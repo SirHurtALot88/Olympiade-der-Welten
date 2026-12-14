@@ -32,15 +32,15 @@ GEBIETE = {
     "frostpass": dict(roh="f3_tor_breit", boden="zf-frostpass/boden.png", modus="rechts", x_l=186, x_r=202, dy=9, x_b1=186, zu_rechts=[(180, 186, 285)], balken_y=(84, 172),
                       saum=(160, 0.5625), fuss_l=(82, 268), fuss_r=(232, 355), halb=48, w0=54, platte=None, tuch=dict(x0=108, x1=156, oben_links=70, neigung=0.5, unten=210)),
     "wuestenpfad": dict(roh="w_tor_breit", boden="zf-wuestenpfad/boden.png", x_l=194, x_r=206, x_b0=112, x_b1=192, balken_y=(86, 132), tuch_ende=None,
-                        fuss_l=(80, 295), fuss_r=(247, 378), halb=40, w0=85, platte=None, splitter=(0, 13, 140), oben_weg=(0, 9, 56), tuch=dict(x0=3, x1=78, oben_links=57, neigung=0.5, unten=190)),
+                        fuss_l=(80, 295), fuss_r=(247, 378), halb=40, w0=85, tor8_bereinigen=True, platte=None, splitter=(0, 13, 140), oben_weg=(0, 9, 56), tuch=dict(x0=3, x1=78, oben_links=57, neigung=0.5, unten=190)),
     # Moorwald: Rohbild fiel nach rechts steigend aus und wird gespiegelt (Balken faellt dann wie bei den anderen nach rechts ab). Tuch bleibt links am Pfeiler, die Balkenstuecke
     # (nur Holz, Tuch weg) kommen rechts vom Tuch hinein; Wurzelfuesse des rechten Pfeilers, die unter das Tuch ragen, wandern mit dem rechten Pfeiler.
-    "moorwald": dict(roh="m_tor_breit", boden="zf-moorwald/boden.png", modus="rechts", spiegeln=True, weiss_weg=True, nur_holz=True,
+    "moorwald": dict(roh="m_tor_breit", boden="zf-moorwald/boden.png", modus="rechts", tor8_bereinigen=True, spiegeln=True, weiss_weg=True, nur_holz=True,
                      x_l=157, x_r=182, dy=10, x_b1=192, zu_rechts=[(165, 192, 236)], balken_y=(80, 140),
                      fuss_l=(75, 280), fuss_r=(240, 350), halb=45, w0=75, platte=None, tuch=dict(x0=118, x1=190, oben_links=100, neigung=0.4, unten=232)),
     # Hoellenschlund: Balken liegt hinter dem Tuch, deshalb besteht das Mittelstueck aus Balken samt Tuch (Tuch wird einfach laenger, der Saum unten ist eine Schraege),
     # Schnitt mitten im Tuch (x_b1 = x_r), Pfeiler und Tuchende rechts wandern weiter
-    "hoellenschlund": dict(roh="h_tor_breit", boden="hoellenschlund-iso/boden.png", modus="rechts", x_l=140, x_r=155, dy=9, x_b1=155, zu_rechts=[], balken_y=(80, 230),
+    "hoellenschlund": dict(roh="h_tor_breit", boden="hoellenschlund-iso/boden.png", modus="rechts", tuch_kurz=(104, 0.6, 70, 250), x_l=140, x_r=155, dy=9, x_b1=155, zu_rechts=[], balken_y=(80, 230),
                            saum=(201, 0.6), fuss_l=(95, 292), fuss_r=(232, 372), halb=38, w0=61, platte=None, tuch=dict(x0=131, x1=170, oben_links=82, neigung=0.6, unten=222)),
 }
 
@@ -78,7 +78,23 @@ def tor_roh(g):
     if c.get("spiegeln"): im = im.transpose(Image.FLIP_LEFT_RIGHT)
     if c.get("weiss_weg"):   # helle Fehlpixel (weisser Strich neben dem Tuch)
         a = np.array(im); a[(a[..., :3].min(axis=2) > 235) & (a[..., 3] > 8), 3] = 0; im = Image.fromarray(a, "RGBA")
+    if c.get("tuch_kurz"): im = tuch_kuerzen(im, c)
     return platte_weg(im, c["platte"]) if c["platte"] else G.bereinige(im, anteil=0.02)
+
+
+def tuch_kuerzen(im, c):
+    """S1: Tuch, das den ganzen Weg zuhaengt (Hoellenschlund), auf einen schmalen Fransenstreifen unter dem Balken kuerzen: alle Tuch-Bildpunkte (rotes Tuch, nicht Stein oder Lava)
+    unterhalb der Schraege (ya bei x_l, Steigung wie der Balken, kleine Zaehne) fallen weg. tuch_kurz = (ya, steigung, x0, x1): nur Spalten x0 bis x1 (zwischen den Pfeilern)."""
+    ya, steig, x0, x1 = c["tuch_kurz"]
+    a = np.array(im); h, w = a.shape[:2]; a16 = a.astype(np.int16)
+    tuch = (a16[..., 0] > a16[..., 1] * 2 + 10) & (a16[..., 0] > a16[..., 2] + 30) & (a16[..., 0] < 200) & (a16[..., 3] > 8)
+    for x in range(x0, min(x1, w)):
+        y0 = int(ya + (x - c["x_l"]) * steig) + (3 if (x // 3) % 2 else 0)
+        col = tuch[:, x].copy()
+        if 138 <= x < 192: col = a[:, x, 3] > 0   # zwischen den Pfeilern fliegt unter der Schraege alles weg (auch die dunkle Umrisslinie des Tuchs)
+        col[:max(0, y0)] = False
+        a[col, x, 3] = 0
+    return Image.fromarray(a, "RGBA")
 
 
 def streifen_rechts(g):
@@ -258,8 +274,22 @@ def baue(g):
     print("gebaut", g, "->", ziel)
 
 
+def tor8(g):
+    """S1 (Strecken-Abschnitte): das breite Tor fuer acht Spuren (12,3 m Durchfahrt) als EIN Bild nach <gebiet>/tor_8.png; Fusspunkt = Mitte der Pfeilerfuesse im zugeschnittenen Bild
+    (links unveraendert, rechts um (k-1) bzw. a Perioden versetzt). Gibt den Fusspunkt fuer ZFH_GEBIET.fuss aus."""
+    c = GEBIETE[g]; im, k, (ox, oy) = tor_zusammen(g, 8)
+    P = c["x_r"] - c["x_l"]; DY = c["dy"] if c.get("modus") == "rechts" else P // 2
+    n = (k - 1)
+    fr = (c["fuss_r"][0] + n * P, c["fuss_r"][1] + n * DY)
+    fx, fy = round((c["fuss_l"][0] + fr[0]) / 2) - ox, round((c["fuss_l"][1] + fr[1]) / 2) - oy
+    if c.get("tor8_bereinigen"): im = G.bereinige(im, anteil=0.05, dilatiere=1)   # lose Splitter aus den Schnittstellen der Bausteine (unter dem Tuch) fliegen raus
+    im.save(os.path.join(AUS, g, "tor_8.png"))
+    print("tor_8", g, im.size, "Fusspunkt", [fx, fy])
+
+
 if __name__ == "__main__":
     gl = [x for x in sys.argv[1:] if not x.startswith("--")] or [g for g, c in GEBIETE.items() if os.path.exists(os.path.join(ROH, c["roh"] + ".png"))]
     for g in gl:
         baue(g)
+        if "--tor8" in sys.argv: tor8(g)
         if "--bogen" in sys.argv: bogen(g, "/mnt/project-files/strecken-assets-probe")
