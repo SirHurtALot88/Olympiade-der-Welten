@@ -56561,7 +56561,7 @@
   let zfBandPunkte=[];
   function zeichneZfProfilstreifen(){
     const A=BA(), cps=A.zwischenzeiten||[];
-    const iso=zfIso(), bx0=40, bx1=W-40, bw=bx1-bx0, yT=iso?H-40:H-66, yB=iso?H-15:H-19, hPx=iso?14:28;
+    const iso=zfIso(), bx0=40, bx1=W-40, bw=bx1-bx0, yT=iso?H-40-ZFR_PROFIL_EXTRA:H-66, yB=iso?H-15:H-19, hPx=iso?14+ZFR_PROFIL_EXTRA-6:28;   // Iso: hoeher (61-10), damit die Berge des Bildes im Profil zu sehen sind
     let hMax=1; for(let i=0;i<=100;i++)hMax=Math.max(hMax,zfHoehe(i/100));
     const bandX=f=>bx0+Math.max(0,Math.min(1,f))*bw;
     const profY=f=>yB-zfHoehe(f)/hMax*hPx;
@@ -56585,6 +56585,7 @@
         ctx.strokeStyle="rgba(240,235,220,.22)"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(bx0,y); ctx.lineTo(bx1,y); ctx.stroke();
         if(m+2>hMax*ZF_ISO_HM)ctx.fillStyle="#97a1b3",ctx.fillText("+"+m+" m",bx0-17,y+3); }
       ctx.setLineDash([]); ctx.fillStyle="#cfd6e4"; ctx.font="800 9px "+ZF_SCHRIFT; ctx.fillText("HÖHENPROFIL · alle Läufer",bx0+6,yT-1);
+      zfRProfilBeschriftung(bandX,profY,yT);
     }
     // Zwischenzeiten
     for(let ci=0;ci<cps.length;ci++){
@@ -57839,13 +57840,14 @@
   // Szene einflechten: alles mit Schluessel <= key, das noch nicht gezeichnet ist (die Laeufer laufen aufsteigend nach gx+gy)
   function zfIsoSzeneBis(key){
     const f=zfIsoF; if(!f)return;
+    zfRRunde();                                  // der Laeufer davor ist gezeichnet: Gelaende vor ihm zudecken (61-10)
     const w=f.welt, pal=f.pal, s=w.szene;
     while(f.zeiger<s.length&&s[f.zeiger].key<=key){
       const e=s[f.zeiger++];
       if(e.k==="t")zfIsoKachelZeichnen(w,pal,e.i,e.j,true); else zfIsoRequisitZeichnen(w,pal,e);
     }
   }
-  const zfIsoSchluessel=(u,platz)=>{ const f=zfIsoFuss(u,platz); return f.gx+f.gy; };
+  const zfIsoSchluessel=(u,platz)=>{ const f=zfIsoFuss(u,platz); zfRLaeuferMerken(u,platz,f); return f.gx+f.gy; };
 
   // Der Boden einmal: Himmel, Sockel, alle Kacheln (nur sichtbare), danach beginnt die Szene
   function zfIsoBoden(){
@@ -57997,7 +57999,7 @@
   function zfIsoKarteZeichnen(){
     const w=zfIsoWelt(), a=KERN_ANSICHTEN.raute, MT=3.0;
     const bx=-w.HB*0.5, by0=-1.6, bb=(w.WB+w.HB)*0.5*MT, bh=((w.WB+w.HB)*0.25+2.4)*MT;
-    const X=14, Y=H-52-bh-8, ox=X-bx*MT, oy=Y-by0*MT;
+    const X=14, Y=H-52-ZFR_PROFIL_EXTRA-bh-8, ox=X-bx*MT, oy=Y-by0*MT;
     zfIsoKarteHit={x:X-6,y:Y-6,b:bb+12,h:bh+12,T:MT,ox,oy,punkte:[]};
     const pal=zfIsoF?zfIsoF.pal:zfIsoPalette();
     ctx.save();
@@ -58076,7 +58078,7 @@
     ctx.save(); ctx.textAlign="left"; ctx.font="800 10px "+ZF_SCHRIFT;
     zeilen.forEach((z,q)=>{
       let w=14; for(const t of z)w+=ctx.measureText(t[0]).width;
-      const x=W-14-w, y=H-52-(zeilen.length-q)*19;
+      const x=W-14-w, y=H-52-ZFR_PROFIL_EXTRA-(zeilen.length-q)*19;
       ctx.fillStyle="rgba(10,12,18,.8)"; zfRundRechteck(x,y,w,16,5); ctx.fill();
       let tx=x+7; for(const t of z){ ctx.fillStyle=t[1]; ctx.fillText(t[0],tx,y+12); tx+=ctx.measureText(t[0]).width; }
     });
@@ -58187,7 +58189,7 @@
     return ZFH_GEFAHR_HOELLE;
   }
   const ZFH_PX=24;                            // Bildpunkte je Meter Hoehe bei Kachelbreite 48 (eine Stufe = halbe Kachel)
-  const ZFH_AY0=100;                          // Kopfraum des Atlas ueber der Weltspitze (Hoehen bis etwa +60 Bildpunkte)
+  const ZFH_AY0=420;                          // Kopfraum des Atlas ueber der Weltspitze (Hoehen bis etwa +250 Bildpunkte, 61-10)
   const zfHSt={welten:Object.create(null)};   // Bilder-Zustand je Welt: {map,gesamt,fertig,gestartet,plant}
   const zfHZ=(wid)=>zfHSt.welten[wid]||(zfHSt.welten[wid]={map:Object.create(null),gesamt:0,fertig:0,gestartet:false,plant:false});
   let zfHFunken=null;
@@ -58415,23 +58417,24 @@
     // Schlucht als Linse: Laengsachse (nx,ny) -- die feste Strecke hat (0,1), eine erzeugte steht quer zum Weg an der Bruecke
     const SNX=S.nx==null?0:S.nx, SNY=S.ny==null?1:S.ny, SV=G.sv||0;
     const gorgeBreite=(an)=>{ const u=an/S.halb; return u*u>=1?0:S.br*Math.sqrt(1-u*u); };
-    const RE=G.relief||{amp:1,skala:1}, baseD=(x,y)=>-16+(zfHRausch(x,y,10*RE.skala,21+SV)-0.5)*46*RE.amp+(zfHRausch(x,y,4.5*RE.skala,22+SV)-0.5)*16*RE.amp;   // Relief je Seed (amp/skala), fest = 1
     const D={gw,gh,fh,dd,sS,lk,gk,DR,PS:w.rhPx,DS,n,tx,ty};
+    const RM=zfRRelief(w,G,SV);                  // Hoehenrelief (61-10): Bergmasse aus der Hoehe des Weges
     for(let gj=0;gj<gh;gj++)for(let gi=0;gi<gw;gi++){
       const x=gi/DR, y=gj/DR, id=gj*gw+gi;
       let bi=0, bd=1e9;
       for(let i=0;i<n;i++){ const dx=w.rx[i]-x, dy=w.ry[i]-y, d2=dx*dx+dy*dy; if(d2<bd){ bd=d2; bi=i; } }
       const t=zfHK((x-w.rx[bi])*tx[bi]+(y-w.ry[bi])*ty[bi],-DS,DS), s=bi*DS+t, dist=Math.sqrt(bd);
       const f=zfHK(s,0,(n-1)*DS)/DS, i0=Math.min(n-2,Math.floor(f)), hr=zfHL(w.rhPx[i0],w.rhPx[i0+1],f-i0), dr=dist-zfHHalbBreite(s);
-      let h=zfHL(hr,baseD(x,y),zfHGl(0.5,3.9,dr));
+      let h=RM.hoehe(x,y,hr,dr);
       let nl=zfHRausch(x,y,7.5,31+SV)*0.65+zfHRausch(x,y,3.2,32+SV)*0.35;
       if(G.lavaSeen){ nl*=G.lavaFaktor; for(const b of G.lavaSeen){ const dx=x-b.x, dy=y-b.y, u=(dx*Math.cos(b.rot)+dy*Math.sin(b.rot))/b.rx, v=(-dx*Math.sin(b.rot)+dy*Math.cos(b.rot))/b.ry; nl+=b.st*Math.exp(-(u*u+v*v)*1.6); } }   // grosse Seen je Seed (sonst verstreute Teiche)
-      const l=zfHGl(0.60,0.78,nl)*zfHGl(3.4,5.6,dr)*zfHGl(5,9,Math.min(x,y,WB-x,HB-y));          // Lavasee
+      const l=zfHGl(0.60,0.78,nl)*zfHGl(3.4,5.6,dr)*zfHGl(5,9,Math.min(x,y,WB-x,HB-y))*RM.tal(x,y);          // Lavasee (nur im Tal)
       h=zfHL(h,LV.niveau,l);
       const px=x-S.x, py=y-S.y, gwid=gorgeBreite(px*SNX+py*SNY), g=gwid>0?zfHGl(0,0.9,gwid-Math.abs(px*SNY-py*SNX)):0;   // Schlucht (quer zur Achse: Abstand zur Mittellinie)
       h=zfHL(h,S.boden,g);
       fh[id]=h; dd[id]=dr; sS[id]=s; lk[id]=l; gk[id]=g;
     }
+    let zm=-1e9; for(let q=0;q<N;q++)if(fh[q]>zm)zm=fh[q]; D.zMax=zm;
     return D;
   }
   function zfHSamp(D,arr,x,y){
@@ -58450,7 +58453,7 @@
       const s=k*DS; while(j<pts.length-2&&cum[j+1]<s)j++;
       const q=(s-cum[j])/((cum[j+1]-cum[j])||1);
       rx[k]=zfHL(pts[j][0],pts[j+1][0],q); ry[k]=zfHL(pts[j][1],pts[j+1][1],q);
-      rf[k]=zfHK((s-EXT)/L,0,1); roh[k]=zfHoehe(rf[k])*ZF_ISO_HM*G.pxm;
+      rf[k]=zfHK((s-EXT)/L,0,1); roh[k]=zfHoehe(rf[k])*ZF_ISO_HM*ZFR_PXM;
     }
     for(let k=0;k<n;k++){ let a=0, c2=0; for(let d=-10;d<=10;d+=2){ a+=roh[zfHK(k+d,0,n-1)]; c2++; } rhPx[k]=a/c2; rh[k]=rhPx[k]/ZFH_PX; }
     const lerpAt=(arr,f)=>{ const k=Math.min(n-2,Math.floor(f)); return zfHL(arr[k],arr[k+1],f-k); };
@@ -58460,9 +58463,9 @@
       return {gx:zfHL(rx[k],rx[k+1],t)-dy*quer, gy:zfHL(ry[k],ry[k+1],t)+dx*quer, h:zfHL(rh[k],rh[k+1],t), tx:dx, ty:dy};
     };
     const wp=(frac,quer)=>stelle(EXT+zfHK(frac,0,1)*L,quer);
-    const w={welt:wid,schluessel:schl,WB,HB,c:null,wr:null,typ:null,zone:null,ton:null,szene:[],L,EXT,rx,ry,rh,rhPx,rf,n,SCHRITT:DS,len,wp,stelle,kosten:null,gemalt:true,atlas:null,atlasFehler:null,D:null,thema,AX0:HB*24,AH:(WB+HB)*12+ZFH_AY0+120,AW:(WB+HB)*24};
+    const w={welt:wid,schluessel:schl,WB,HB,c:null,wr:null,typ:null,zone:null,ton:null,szene:[],L,EXT,rx,ry,rh,rhPx,rf,n,SCHRITT:DS,len,wp,stelle,kosten:null,gemalt:true,atlas:null,atlasFehler:null,D:null,thema,AX0:HB*24,AH:(WB+HB)*12+ZFH_AY0+200,AW:(WB+HB)*24};
     w.nahe=(x,y)=>{ let b=0, bd=1e9; for(let k=0;k<n;k++){ const d=(rx[k]-x)*(rx[k]-x)+(ry[k]-y)*(ry[k]-y); if(d<bd){ bd=d; b=k; } } return [b,Math.sqrt(bd)]; };
-    const D=w.D=zfHGelaende(w,G);
+    const D=w.D=zfHGelaende(w,G); w.zMax=D.zMax;
     // Bruecke: auf dem Weg bei der Schlucht
     { const S=G.schlucht; let best=0, bd=1e9; for(let k=0;k<n;k++){ const d=Math.abs(ry[k]-S.y)+Math.abs(rx[k]-S.x); if(d<bd){ bd=d; best=k; } } w.brueckeS=best*DS; }
     // grobe Zellenfelder (Karte, Sonde, Props): Hoehe in Metern, Typ 2 Weg, 3 Bruecke, 0 Gelaende
@@ -58566,34 +58569,37 @@
       g.closePath(); g.fill(); g.setTransform(1,0,0,1,0,0); return true; };
     const schattenAlpha=(V3)=>{
       const [a,b,c2]=V3, det=(b[0]-a[0])*(c2[1]-a[1])-(c2[0]-a[0])*(b[1]-a[1]); if(Math.abs(det)<1e-9)return 0;
-      const gx=((b[2]-a[2])*(c2[1]-a[1])-(c2[2]-a[2])*(b[1]-a[1]))/det, gy=((b[0]-a[0])*(c2[2]-a[2])-(c2[0]-a[0])*(b[2]-a[2]))/det, K=15;
+      const gx=((b[2]-a[2])*(c2[1]-a[1])-(c2[2]-a[2])*(b[1]-a[1]))/det, gy=((b[0]-a[0])*(c2[2]-a[2])-(c2[0]-a[0])*(b[2]-a[2]))/det, K=9;
       return (gx*0.8+gy*0.45+K*0.9)/(Math.hypot(gx,gy,K)*1.3)-0.69; };
-    const tonung=(sg,Pp,diff)=>{
+    const TF=new Int16Array(AW*AH), TR=new Int16Array(AW*AH), zTop=Math.max(120,w.zMax||0), tonH=ZFR_TON[w.welt]||ZFR_TON.hoellenschlund, tonT=ZFR_TAL[w.welt]||ZFR_TAL.hoellenschlund;   // Tiefenbilder Gelaende/Weg (61-10)
+    const tonung=(sg,Pp,diff,hoch)=>{
       const q=zfHK(Math.round(diff/0.04)*0.04,-0.45,0.3), cx=(Pp[0][0]+Pp[1][0]+Pp[2][0])/3, cy=(Pp[0][1]+Pp[1][1]+Pp[2][1])/3;
-      sg.fillStyle="rgb("+Math.round(128+q*300)+",0,0)"; sg.beginPath();
+      sg.fillStyle="rgb("+Math.round(128+q*300)+","+Math.round(zfHK((hoch+40)/(zTop+40),0,1)*255)+",0)"; sg.beginPath();
       for(let k=0;k<3;k++){ const dx=Pp[k][0]-cx, dy=Pp[k][1]-cy, l=Math.hypot(dx,dy)||1, x=Pp[k][0]+dx/l*0.9, y=Pp[k][1]+dy/l*0.9; k?sg.lineTo(x,y):sg.moveTo(x,y); }
       sg.closePath(); sg.fill(); };
     const schattenAnwenden=(g,sh)=>{
       const A=g.getImageData(0,0,AW,AH), S=sh.getContext("2d").getImageData(0,0,AW,AH), a=A.data, b=S.data;
       for(let o=0;o<a.length;o+=4){ if(b[o+3]<200||a[o+3]===0)continue; const q=(b[o]-128)/300;
         if(q<-0.04){ const k=Math.min(0.6,-q*1.35); a[o]=a[o]*(1-k)+8*k; a[o+1]=a[o+1]*(1-k); a[o+2]=a[o+2]*(1-k)+2*k; }
-        else if(q>0.04){ const k=Math.min(0.3,q*0.8); a[o]=a[o]*(1-k)+255*k; a[o+1]=a[o+1]*(1-k)+196*k; a[o+2]=a[o+2]*(1-k)+140*k; } }
+        else if(q>0.04){ const k=Math.min(0.3,q*0.8); a[o]=a[o]*(1-k)+255*k; a[o+1]=a[o+1]*(1-k)+196*k; a[o+2]=a[o+2]*(1-k)+140*k; }
+        zfRHoehenTon(a,o,b[o+1]/255,tonH,tonT); }                                                                       // Hoehenfarbe (61-10)
       g.putImageData(A,0,0); };
     const atl=zfHLeinwand(AW,AH,true), g=atl.getContext("2d"); g.imageSmoothingEnabled=true;
     const SH=zfHLeinwand(AW,AH,true), sg=SH.getContext("2d");
     const patG=g.createPattern(GT,"repeat"), kl=zfHBild("w_klippe"), patW=kl?g.createPattern(kl,"repeat"):"#2a1c1a";
     const mw=WB*MZ, mh=HB*MZ, vz=(i,j)=>hD(i/MZ,j/MZ);
     const tri=(A,B,C)=>{
-      const Pp=[A,B,C].map(v=>scr(v[0],v[1],v[2])), dz=Math.max(Math.abs(A[2]-B[2]),Math.abs(B[2]-C[2]),Math.abs(A[2]-C[2])), diff=schattenAlpha([A,B,C]);
-      if(dz>17){ const T=[A,B,C].map(v=>[(v[0]+v[1])*HALB+7,-v[2]+40]); if(dreieck(g,patW,Pp,T,0.8)){ tonung(sg,Pp,diff*0.6-0.22); return; } }
-      const T=[A,B,C].map(v=>[v[0]*PPT,v[1]*PPT]); dreieck(g,patG,Pp,T,0.7); tonung(sg,Pp,diff); };
+      const Pp=[A,B,C].map(v=>scr(v[0],v[1],v[2])), dz=Math.max(Math.abs(A[2]-B[2]),Math.abs(B[2]-C[2]),Math.abs(A[2]-C[2])), diff=schattenAlpha([A,B,C]), hoch=(A[2]+B[2]+C[2])/3, dk=[A[0]+A[1],B[0]+B[1],C[0]+C[1]];
+      if(dz>17){ const T=[A,B,C].map(v=>[(v[0]+v[1])*HALB+7,-v[2]+40]); if(dreieck(g,patW,Pp,T,0.8)){ tonung(sg,Pp,diff*0.6-0.22,hoch); zfRTiefeDreieck(TF,AW,AH,Pp,dk); zfRLinien(g,Pp,[A,B,C]); return; } }
+      const T=[A,B,C].map(v=>[v[0]*PPT,v[1]*PPT]); dreieck(g,patG,Pp,T,0.7); tonung(sg,Pp,diff,hoch); zfRTiefeDreieck(TF,AW,AH,Pp,dk); zfRLinien(g,Pp,[A,B,C]); };
     for(let d=0;d<=mw+mh-2;d++)for(let i=Math.max(0,d-mh+1);i<=Math.min(d,mw-1);i++){
       const j=d-i, x0=i/MZ, x1=(i+1)/MZ, y0=j/MZ, y1=(j+1)/MZ, z00=vz(i,j), z10=vz(i+1,j), z11=vz(i+1,j+1), z01=vz(i,j+1);
       tri([x0,y0,z00],[x1,y0,z10],[x1,y1,z11]); tri([x0,y0,z00],[x1,y1,z11],[x0,y1,z01]); }
     // Weltrand vorn (x = WB, y = HB): Felswand nach unten, die Insel endet nicht im Nichts
-    for(let j=0;j<mh;j++){ const y0=j/MZ, y1=(j+1)/MZ, za=vz(mw,j), zb=vz(mw,j+1); tri([WB,y0,za],[WB,y1,zb],[WB,y1,zb-160]); tri([WB,y0,za],[WB,y1,zb-160],[WB,y0,za-160]); }
-    for(let i=0;i<mw;i++){ const x0=i/MZ, x1=(i+1)/MZ, za=vz(i,mh), zb=vz(i+1,mh); tri([x0,HB,za],[x1,HB,zb],[x1,HB,zb-160]); tri([x0,HB,za],[x1,HB,zb-160],[x0,HB,za-160]); }
+    for(let j=0;j<mh;j++){ const y0=j/MZ, y1=(j+1)/MZ, za=vz(mw,j), zb=vz(mw,j+1); tri([WB,y0,za],[WB,y1,zb],[WB,y1,ZFR_SOCKEL]); tri([WB,y0,za],[WB,y1,ZFR_SOCKEL],[WB,y0,ZFR_SOCKEL]); }
+    for(let i=0;i<mw;i++){ const x0=i/MZ, x1=(i+1)/MZ, za=vz(i,mh), zb=vz(i+1,mh); tri([x0,HB,za],[x1,HB,zb],[x1,HB,ZFR_SOCKEL]); tri([x0,HB,za],[x1,HB,ZFR_SOCKEL],[x0,HB,ZFR_SOCKEL]); }
     schattenAnwenden(g,SH);
+    const T0=g.getImageData(0,0,AW,AH);           // Gelaende ohne Weg (der Weg wird dort zurueckgenommen, wo Gelaende vor ihm liegt, 61-10)
     // --- Strasse als Band entlang der Kurve (Pflaster, Randsteine), Randrauschen ---
     const SHR=zfHLeinwand(AW,AH,true), shr=SHR.getContext("2d"), RL=zfHLeinwand(AW,AH,true), rg=RL.getContext("2d"), ML=zfHLeinwand(AW,AH,true), mg=ML.getContext("2d");
     rg.imageSmoothingEnabled=false; mg.imageSmoothingEnabled=false;
@@ -58607,8 +58613,9 @@
       const u0=brk?(q.s-SB0)*PPR:q.s*PPR, u1=brk?(q.s1-SB0)*PPR:q.s1*PPR, pat=brk?patB:patR, T0=[u0,0], T1=[u0,ZH], T2=[u1,0], T3=[u1,ZH];
       const Pq=[scr(...a0),scr(...a1),scr(...b0),scr(...b1)], dA=schattenAlpha([a0,a1,b0]), dB=schattenAlpha([a1,b1,b0]);
       if(brk)brueckenSeite.push({a0,a1,b0,b1});
-      dreieck(rg,pat,[Pq[0],Pq[1],Pq[2]],[T0,T1,T2],0.8); tonung(shr,[Pq[0],Pq[1],Pq[2]],dA);
-      dreieck(rg,pat,[Pq[1],Pq[3],Pq[2]],[T1,T3,T2],0.8); tonung(shr,[Pq[1],Pq[3],Pq[2]],dB);
+      dreieck(rg,pat,[Pq[0],Pq[1],Pq[2]],[T0,T1,T2],0.8); tonung(shr,[Pq[0],Pq[1],Pq[2]],dA,(a0[2]+a1[2]+b0[2])/3);
+      dreieck(rg,pat,[Pq[1],Pq[3],Pq[2]],[T1,T3,T2],0.8); tonung(shr,[Pq[1],Pq[3],Pq[2]],dB,(a1[2]+b1[2]+b0[2])/3);
+      zfRTiefeDreieck(TR,AW,AH,[Pq[0],Pq[1],Pq[2]],[a0[0]+a0[1],a1[0]+a1[1],b0[0]+b0[1]]); zfRTiefeDreieck(TR,AW,AH,[Pq[1],Pq[3],Pq[2]],[a1[0]+a1[1],b1[0]+b1[1],b0[0]+b0[1]]);
       dreieck(mg,patM,[Pq[0],Pq[1],Pq[2]],[[0,0],[0,ZH],[2,0]],0.8); dreieck(mg,patM,[Pq[1],Pq[3],Pq[2]],[[0,ZH],[2,ZH],[2,0]],0.8);
     }
     schattenAnwenden(rg,SHR);
@@ -58622,6 +58629,12 @@
       g.fillStyle=gb.steg[0]; g.beginPath(); g.moveTo(p0[0],p0[1]); g.lineTo(p1[0],p1[1]); g.lineTo(p1[0],p1[1]+H_); g.lineTo(p0[0],p0[1]+H_); g.closePath(); g.fill();
       g.fillStyle="rgba(0,0,0,.35)"; g.fill(); g.strokeStyle="rgba(20,10,8,.8)"; g.lineWidth=1; g.stroke(); }
     g.drawImage(RL,0,0);
+    zfRZonenpfeile(g,w,scr);
+    { // Gelaende vor dem Weg verdeckt ihn (61-10); aus Weg und Gelaende wird das Tiefenbild fuer Figuren und Requisiten
+      const AD0=g.getImageData(0,0,AW,AH), ad=AD0.data, t0=T0.data, mgn=Math.round(ZFR_RAND*ZFR_TIEFE_F*0.7);
+      for(let p=0,o=0;p<AW*AH;p++,o+=4){ const r=TR[p]; if(r===0)continue; if(TF[p]>r+mgn){ ad[o]=t0[o]; ad[o+1]=t0[o+1]; ad[o+2]=t0[o+2]; ad[o+3]=t0[o+3]; } else if(r>TF[p])TF[p]=r; }
+      g.putImageData(AD0,0,0);
+    }
     for(const q of brueckenSeite){ for(const sgn of [0,1]){ const e0=sgn?q.a1:q.a0, e1=sgn?q.b1:q.b0, p0=scr(...e0), p1=scr(...e1), Hh_=9;
       g.save(); g.beginPath(); g.moveTo(p0[0],p0[1]); g.lineTo(p1[0],p1[1]+0.5); g.lineTo(p1[0],p1[1]-Hh_); g.lineTo(p0[0],p0[1]-Hh_); g.closePath(); g.clip(); g.fillStyle=gb.steg[1]; g.fillRect(0,0,AW,AH); g.restore();
       g.strokeStyle=gb.steg[2]; g.lineWidth=1.5; g.beginPath(); g.moveTo(p0[0],p0[1]-Hh_); g.lineTo(p1[0],p1[1]-Hh_); g.stroke();
@@ -58645,7 +58658,7 @@
       if(zfHRausch(x,y,46,71+SV)>0.42){ da.data[o]=r; da.data[o+1]=gr; da.data[o+2]=b; da.data[o+3]=255; }
       if(zfHRausch(x,y,46,72+SV)>0.42){ db.data[o]=r; db.data[o+1]=gr; db.data[o+2]=b; db.data[o+3]=255; } }
     ga.putImageData(da,0,0); gbc.putImageData(db,0,0);
-    return {atl,GA,GB};
+    return {atl,GA,GB,tiefe:TF};
   }
   // Atlas (oder eine Glueh-Schicht) ins Bild: Atlas-Punkt (X,Y) liegt bei ox+T*((X-AX0)/48-cx), oy+T*((Y-AY0)/48-cy); nur der sichtbare Teil
   function zfHAtlasZeichnen(w,bild){
@@ -58667,7 +58680,7 @@
   // Der Boden einer gemalten Welt: Himmel, Horizont, Atlas, Gluehen; ohne Atlas (Bilder laden noch / fehlen) ein Platzhalter (Weg als Band)
   function zfHBoden(w){
     zfIsoKameraEinrichten();
-    zfIsoF=Object.assign(zfIsoRahmen(),{welt:w,pal:zfIsoPalette(),zeiger:0});
+    zfIsoF=Object.assign(zfIsoRahmen(),{welt:w,pal:zfIsoPalette(),zeiger:0}); zfRZuruecksetzen();
     ctx.save();
     zfHHimmel();
     const T=zfIsoF.T;
@@ -58695,8 +58708,10 @@
     const wid=zfIsoF.welt.welt, im=zfHBild(s.name,wid); if(!im)return;
     const fu=zfHGb(wid).fuss[s.name]||[im.naturalWidth/2,im.naturalHeight-2], z=zfIsoF.T/48*s.sc, imS=ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled=z<1;
-    ctx.drawImage(im,Math.round(p[0]-fu[0]*z),Math.round(p[1]-fu[1]*z),Math.round(im.naturalWidth*z),Math.round(im.naturalHeight*z));
+    const bx=Math.round(p[0]-fu[0]*z), by=Math.round(p[1]-fu[1]*z), bw=Math.round(im.naturalWidth*z), bh=Math.round(im.naturalHeight*z);
+    ctx.drawImage(im,bx,by,bw,bh);
     ctx.imageSmoothingEnabled=imS;
+    if(s.key!=null)zfRVerdeckung(s.key,bx,by,bx+bw,by+bh);   // hinter einem Hang: das Gelaende davor zudecken (61-10)
   }
   // Nach der Szene: Lichtschein der Feuer (additiv), Funken und Asche, Glutdunst oben, dunkler Rand
   function zfHEffekte(w){
@@ -58748,11 +58763,181 @@
   function zfHKarteBild(w,X,Y,bb,bh,MT){
     if(!w.atlas)return false;
     const im=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=true;
-    ctx.drawImage(w.atlas.atl,0,ZFH_AY0-1.6*48,w.AW,bh/MT*48,X,Y,bb,bh);
+    ctx.drawImage(w.atlas.atl,0,ZFH_AY0-1.6*48-(w.zMax>0?w.zMax:0),w.AW,bh/MT*48,X,Y,bb,bh);   // 61-10: die Karte beginnt ueber dem hoechsten Gipfel
     ctx.imageSmoothingEnabled=im; return true;
   }
   // Vorladen beim Neustart des Rennens (aus zfIsoReset): Welt bauen, Bilder starten, Atlas backen sobald alle Bilder da sind
   function zfHVorladen(){ try{ if(zfIso()){ const w=zfIsoWelt(); if(w.gemalt){ zfHBilderStart(w.welt); zfHBackenPlanen(w.welt); } } }catch(e){ try{ console.warn("Zeitfahren-Welt Vorladen: "+(e&&e.message||e)); }catch{} } }
+  // ==================== ZEITFAHREN: ECHTES HOEHENRELIEF (14.12.): BERGE, HAENGE, TIEFENSORTIERUNG ====================
+  // Chris, 13.12.: "Rahel rennt einen Berg hoch, aber optisch sieht es aus, als wuerde sie in ein Tal laufen. Wenn da ein Berg ist, muss er aussehen wie
+  // ein richtiger Berg; man muss in der Hoehe unterscheiden koennen, was Berg ist und was nicht." Allgemeiner Baustein fuer die gemalten Zeitfahr-Welten
+  // (Hoellenschlund, Frostpass, Wuestenpfad, Moorwald) und spaeter jede Disziplin mit Hoehe. Zum Lesen zuerst docs/design/zeitfahren-hoehenrelief-14-12.md.
+  //
+  // NUR DARSTELLUNG, wie 61-09: kein rr(), kein Math.random() (feste Hashes), kein neues Feld an Laeufer-/Spielerobjekten, nichts im Node-Motor
+  // (dort ist zfSeite() falsch). BILD = WERTUNG: die Hoehe des Weges ist weiter zfHoehe(pos) aus den Steigungs- und Gefaelle-Zonen der Rechnung
+  // (BA().gelaende), nur mit anderem Massstab (ZFR_PXM statt thema.gemalt.pxm); die Zonenliste, u.pos und die Wertung bleiben unberuehrt.
+  //
+  // WAS ES GIBT:
+  //  1 MASSIV: das Gelaende um den Weg folgt der Hoehe des Weges. Je Punkt der Welt die gewichtete Hoehe der Wegstuecke ringsum (Gauss, 6,5 m) ist die Bergmasse;
+  //    sie faellt ueber einen Hang (Breite wechselt per Rauschen, also mal sanft, mal Felswand) auf den Talboden. Der Weg liegt damit auf dem Kamm bzw. an
+  //    der Flanke eines Berges, der mit der Steigung waechst; wo die Rechnung flach ist, liegt er im Tal. Gipfel und Grate nur weit weg vom Weg (nie ein
+  //    Hang, der den Weg versperrt). Der Lavasee/-See liegt nur im Tal (nie mitten im Berg). Eine Hoehenstufe (Meter des Profils) = 24 Bildpunkte.
+  //  2 LESBARKEIT: Hoehenlinien (eine je Meter, jede fuenfte kraeftiger), Hangschatten, Hoehenfarbe (oben hell und kalt, im Tal dunkel), Zonenpfeile auf dem
+  //    Weg in den Farben des Hoehenprofils (Steigung orange, Gefaelle blau).
+  //  3 TIEFENSORTIERUNG: beim Backen des Atlas entsteht ein Tiefenbild (gx+gy je Bildpunkt). Figuren und Requisiten, die HINTER einem Hang oder einer Kuppe stehen,
+  //    werden nach dem Zeichnen von diesem Gelaende teilweise wieder zugedeckt (zfRVerdeckung); der Weg selbst verschwindet hinter einem Berg vor ihm.
+  //  4 PROFIL: das Hoehenprofil unten ist hoeher, mit Metern, Prozentangabe je Zone und Marke der Kamera (61-06, zeichneZfProfilstreifen).
+  const ZFR_PXM=36;                              // Bildpunkte je Meter des Hoehenprofils bei Kachelbreite 48 (Berge ueberhoeht: sonst sind 4 m Steigung kaum zu sehen)
+  const ZFR_LINIE=ZFR_PXM;                            // Abstand der Hoehenlinien (Bildpunkte)
+  const ZFR_TIEFE_F=64;                          // Tiefenbild: gx+gy mal 64 (Int16)
+  const ZFR_SOCKEL=-170;                         // Unterkante der Felswand am Weltrand (fest: der Sockel der Insel ist eben)
+  const ZFR_PROFIL_EXTRA=30;                     // so viel hoeher als bisher ist der Profilstreifen in der Iso-Sicht (Karte und Kopf ruecken mit)
+  const ZFR_RAND=0.9;                            // so viel (in gx+gy) darf Gelaende naeher liegen, ohne zu verdecken
+  const ZFR_TON={hoellenschlund:[214,168,150],frostpass:[238,246,255],wuestenpfad:[244,222,170],moorwald:[168,190,150]};   // Farbe der Gipfel je Gebiet (Mischung nach Hoehe)
+  const ZFR_TAL={hoellenschlund:[26,8,10],frostpass:[8,18,34],wuestenpfad:[44,20,10],moorwald:[8,20,12]};   // Farbe der Taeler
+
+  // ---- 1 Massiv --------------------------------------------------------------------------------------------------------------------
+  function zfRRelief(w,G,SV){
+    const n=w.n, DS=w.SCHRITT, WB=G.WB, HB=G.HB, st=Math.max(1,Math.round(1/DS)), px=[], py=[], ph=[];
+    for(let k=0;k<n;k+=st){ px.push(w.rx[k]); py.push(w.ry[k]); ph.push(w.rhPx[k]); }
+    const M=new Float32Array((WB+1)*(HB+1)), M2=new Float32Array((WB+1)*(HB+1)), k2=1/(2*6.5*6.5), k3=1/(2*13*13), nn=px.length;
+    for(let j=0;j<=HB;j++)for(let i=0;i<=WB;i++){
+      let dm=1e9; for(let q=0;q<nn;q++){ const d2=(px[q]-i)*(px[q]-i)+(py[q]-j)*(py[q]-j); if(d2<dm)dm=d2; }
+      let sw=0, sh=0, sw2=0, sh2=0; for(let q=0;q<nn;q++){ const d2=(px[q]-i)*(px[q]-i)+(py[q]-j)*(py[q]-j), e=Math.exp(-(d2-dm)*k2), e2=Math.exp(-(d2-dm)*k3); sw+=e; sh+=e*ph[q]; sw2+=e2; sh2+=e2*ph[q]; }
+      M[j*(WB+1)+i]=sh/sw; M2[j*(WB+1)+i]=sh2/sw2;
+    }
+    const lies=(A,x,y)=>{ const fx=zfHK(x,0,WB-0.001), fy=zfHK(y,0,HB-0.001), i=fx|0, j=fy|0, u=fx-i, v=fy-j, s=WB+1;
+      return zfHL(zfHL(A[j*s+i],A[j*s+i+1],u),zfHL(A[(j+1)*s+i],A[(j+1)*s+i+1],u),v); };
+    const masse=(x,y)=>lies(M,x,y), breit=(x,y)=>lies(M2,x,y);
+    const boden=(x,y)=>-18+(zfHRausch(x,y,9,21+SV)-0.5)*18+(zfHRausch(x,y,4,22+SV)-0.5)*7;     // Talboden: sanfte Wellen
+    const hoeheUeber=(x,y)=>Math.max(0,masse(x,y)-boden(x,y));
+    return {
+      masse, boden,
+      // Gelaendehoehe (Bildpunkte) an (x,y): hr = Wegbogen-Hoehe an der naechsten Wegstelle, dr = Abstand zum Wegrand
+      hoehe(x,y,hr,dr){
+        const hm=hoeheUeber(x,y), f=boden(x,y), br=zfHRausch(x,y,6,23+SV), de=dr+(br-0.5)*9;
+        const fl=1-zfHGl(1.0,1.0+2+hm*0.012,de);                                              // Hang: breit/sanft oder kurz/Felswand, je nach Rauschen
+        const grat=Math.pow(zfHRausch(x,y,5,24+SV)*0.6+zfHRausch(x,y,2.4,25+SV)*0.4,2.2);      // Grate und Gipfel auf der Masse
+        // eigene Berge im Tal neben dem Weg: so hoch wie das Gebirge ringsum (breites Mittel der Wegehoehe), Kegel aus Rauschen, nie nah am Weg
+        const kegel=zfHGl(0.5,0.85,zfHRausch(x,y,7.5,26+SV)*0.7+zfHRausch(x,y,3.2,27+SV)*0.3), berg=Math.max(0,breit(x,y)-f+30)*1.15*kegel*zfHGl(6,9.5,dr);
+        const land=Math.max(f+hm*fl+grat*hm*0.45*fl*zfHGl(5,11,dr),f+berg);
+        return zfHL(hr,land,zfHGl(0.3,1.6,dr));
+      },
+      // 0 auf dem Berg, 1 im Tal: nur dort darf ein See liegen
+      tal(x,y){ return 1-zfHGl(8,30,hoeheUeber(x,y)); }
+    };
+  }
+  function zfRTonFuer(wid,tabelle,vorgabe){ return tabelle[wid]||vorgabe; }
+
+  // ---- 2 Lesbarkeit: Hoehenlinien, Tiefenbild --------------------------------------------------------------------------------------
+  // Tiefenbild: je Bildpunkt gx+gy der sichtbaren Oberflaeche (Int16, mal 64), von hinten nach vorn ueberschrieben wie das Bild selbst.
+  function zfRTiefeDreieck(buf,AW,AH,Pp,dk){
+    const x0=Math.max(0,Math.floor(Math.min(Pp[0][0],Pp[1][0],Pp[2][0]))), x1=Math.min(AW-1,Math.ceil(Math.max(Pp[0][0],Pp[1][0],Pp[2][0])));
+    const y0=Math.max(0,Math.floor(Math.min(Pp[0][1],Pp[1][1],Pp[2][1]))), y1=Math.min(AH-1,Math.ceil(Math.max(Pp[0][1],Pp[1][1],Pp[2][1])));
+    const ax=Pp[0][0], ay=Pp[0][1], bx=Pp[1][0]-ax, by=Pp[1][1]-ay, cx=Pp[2][0]-ax, cy=Pp[2][1]-ay, det=bx*cy-cx*by;
+    if(Math.abs(det)<1e-6)return;
+    const id=1/det, e=-0.03;
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+      const dx=x+0.5-ax, dy=y+0.5-ay, u=(dx*cy-cx*dy)*id, v=(bx*dy-dx*by)*id, t=1-u-v;
+      if(u<e||v<e||t<e)continue;
+      buf[y*AW+x]=Math.round((dk[0]*t+dk[1]*u+dk[2]*v)*ZFR_TIEFE_F);
+    }
+  }
+  // Hoehenlinien eines Dreiecks (Eckpunkte A,B,C = [x,y,z], Bildpunkte Pp): eine Linie je ZFR_LINIE, jede fuenfte kraeftiger
+  function zfRLinien(g,Pp,V){
+    const zs=[V[0][2],V[1][2],V[2][2]], lo=Math.min(zs[0],zs[1],zs[2]), hi=Math.max(zs[0],zs[1],zs[2]);
+    if(hi-lo<0.5)return;
+    const k0=Math.ceil(lo/ZFR_LINIE), k1=Math.floor(hi/ZFR_LINIE);
+    for(let k=k0;k<=k1;k++){
+      const L=k*ZFR_LINIE, pts=[];
+      for(let a=0;a<3;a++){ const b=(a+1)%3, za=zs[a], zb=zs[b]; if((za-L)*(zb-L)>0||za===zb)continue; const t=(L-za)/(zb-za); pts.push([Pp[a][0]+(Pp[b][0]-Pp[a][0])*t,Pp[a][1]+(Pp[b][1]-Pp[a][1])*t]); }
+      if(pts.length<2)continue;
+      g.strokeStyle=(k%5===0)?"rgba(8,4,6,.7)":"rgba(8,4,6,.42)"; g.lineWidth=(k%5===0)?2:1.4;
+      g.beginPath(); g.moveTo(pts[0][0],pts[0][1]); g.lineTo(pts[1][0],pts[1][1]); g.stroke();
+    }
+  }
+  // Farbe nach Hoehe in ein Pixel (a = Feld, o = Index, f = Hoehenanteil 0..1): oben hell und kalt, im Tal dunkel
+  function zfRHoehenTon(a,o,f,hell,dunkel){
+    if(f>0.4){ const k=Math.min(0.5,(f-0.4)*0.9); a[o]+= (hell[0]-a[o])*k; a[o+1]+=(hell[1]-a[o+1])*k; a[o+2]+=(hell[2]-a[o+2])*k; }
+    else if(f<0.22){ const k=Math.min(0.4,(0.22-f)*1.6); a[o]+=(dunkel[0]-a[o])*k; a[o+1]+=(dunkel[1]-a[o+1])*k; a[o+2]+=(dunkel[2]-a[o+2])*k; }
+  }
+  // Zonenpfeile auf dem Weg in den Farben des Hoehenprofils (zeichneZfProfilstreifen): Steigung orange, Gefaelle blau, alle 2,6 m ein Pfeil in Laufrichtung
+  function zfRZonenpfeile(g,w,scr){
+    const zonen=(BA().gelaende||[]).filter(z=>z.art==="steigung"||z.art==="abfahrt");
+    for(const z of zonen){
+      const farbe=z.art==="steigung"?"rgba(240,150,100,.62)":"rgba(140,195,245,.6)", rand=z.art==="steigung"?"rgba(60,24,10,.55)":"rgba(10,30,60,.5)";
+      for(let s=w.EXT+(z.von+0.012)*w.L;s<w.EXT+(z.bis-0.012)*w.L;s+=2.6){
+        const pt=(a,q)=>{ const p=w.stelle(s+a,q); return scr(p.gx,p.gy,p.h*ZFH_PX); };
+        g.beginPath(); [[1.0,0],[-0.4,-1.9],[-1.3,-1.9],[0.1,0],[-1.3,1.9],[-0.4,1.9]].forEach(([a,q],i)=>{ const P=pt(a,q); i?g.lineTo(P[0],P[1]):g.moveTo(P[0],P[1]); }); g.closePath();
+        g.fillStyle=farbe; g.fill(); g.strokeStyle=rand; g.lineWidth=1; g.stroke();
+      }
+    }
+  }
+
+  // ---- 3 Tiefensortierung ----------------------------------------------------------------------------------------------------------
+  // Ein Sprite wurde gezeichnet (Fusspunkt-Schluessel key, Bildrechteck x0,y0,x1,y1 in logischen Punkten): alles, was das Gelaende davor liegt, zeichnet
+  // das Gelaende noch einmal darueber. Ohne Tiefenbild (Atlas nicht gebacken) und ohne Treffer kostet es fast nichts.
+  let zfRTmp=null, zfRAusstehend=null;
+  const zfRStat={pruefungen:0,verdeckt:0,punkte:0};   // nur fuer die Sonde zfRelief
+  function zfRVerdeckung(key,x0,y0,x1,y1){
+    const f=zfIsoF; if(!f||!f.welt||!f.welt.atlas||!f.welt.atlas.tiefe)return;
+    const w=f.welt, T=f.T, z=T/48, AW=w.AW, AH=w.AH, tf=w.atlas.tiefe, schwelle=Math.round((key+ZFR_RAND)*ZFR_TIEFE_F);
+    const dx0=Math.round(f.ox+T*((0-w.AX0)/48-f.cx)), dy0=Math.round(f.oy+T*((0-ZFH_AY0)/48-f.cy));
+    x0=Math.max(0,Math.floor(x0)); y0=Math.max(0,Math.floor(y0)); x1=Math.min(W,Math.ceil(x1)); y1=Math.min(H,Math.ceil(y1));
+    if(x1<=x0||y1<=y0)return;
+    let treffer=false;
+    for(let y=y0;y<y1&&!treffer;y+=2){ const ay=Math.floor((y-dy0)/z); if(ay<0||ay>=AH)continue;
+      for(let x=x0;x<x1;x+=2){ const ax=Math.floor((x-dx0)/z); if(ax<0||ax>=AW)continue; if(tf[ay*AW+ax]>schwelle){ treffer=true; break; } } }
+    zfRStat.pruefungen++;
+    if(!treffer)return;
+    zfRStat.verdeckt++;
+    const sf=Math.max(1,(typeof cv!=="undefined"&&cv&&cv.width&&W?cv.width/W:1)), bw=x1-x0, bh=y1-y0, pw=Math.max(1,Math.round(bw*sf)), ph=Math.max(1,Math.round(bh*sf));
+    if(!zfRTmp)zfRTmp=document.createElement("canvas");
+    if(zfRTmp.width!==pw||zfRTmp.height!==ph){ zfRTmp.width=pw; zfRTmp.height=ph; }
+    const q=zfRTmp.getContext("2d",{willReadFrequently:true}); q.setTransform(1,0,0,1,0,0); q.clearRect(0,0,pw,ph);
+    q.imageSmoothingEnabled=T<48;
+    // der Ausschnitt des Atlas hinter dem Rechteck, im selben Massstab wie im Bild
+    q.drawImage(w.atlas.atl,(x0-dx0)/z,(y0-dy0)/z,bw/z,bh/z,0,0,pw,ph);
+    const id=q.getImageData(0,0,pw,ph), d=id.data;
+    for(let py=0;py<ph;py++){ const ay=Math.floor((y0+py/sf-dy0)/z); const zeile=(ay<0||ay>=AH)?-1:ay*AW;
+      for(let pxl=0;pxl<pw;pxl++){ const o=(py*pw+pxl)*4; if(zeile<0){ d[o+3]=0; continue; } const ax=Math.floor((x0+pxl/sf-dx0)/z);
+        if(ax<0||ax>=AW||tf[zeile+ax]<=schwelle)d[o+3]=0; } }
+    for(let o=3;o<d.length;o+=4)if(d[o])zfRStat.punkte++;
+    q.putImageData(id,0,0);
+    ctx.drawImage(zfRTmp,x0,y0,bw,bh);
+  }
+  // Laeufer: zfIsoSchluessel (65-02 ruft es vor jedem Laeufer) merkt Fusspunkt und Rechteck; erst wenn der naechste Laeufer (oder der Rest der Szene)
+  // drankommt, ist der vorige gezeichnet: zfRRunde (aus zfIsoSzeneBis) deckt dann das Gelaende vor ihm zu.
+  let zfRNeu=null;
+  function zfRLaeuferMerken(u,platz,f){
+    if(!zfIsoF||!zfIsoF.welt||!zfIsoF.welt.gemalt){ zfRNeu=null; return; }
+    const p=zfIsoBild(f.gx,f.gy,f.h), sk=zfIsoFigur(), gf=Math.max(1,Math.min(2.2,0.65+0.12*(u.groesse||4)));
+    zfRNeu={key:f.gx+f.gy,x0:p[0]-70*sk*gf,x1:p[0]+70*sk*gf,y0:p[1]-150*sk*gf,y1:p[1]+22*sk};
+  }
+  function zfRRunde(){
+    const a=zfRAusstehend; zfRAusstehend=zfRNeu; zfRNeu=null;
+    if(a&&zfIsoF&&zfIsoF.welt&&zfIsoF.welt.gemalt)zfRVerdeckung(a.key,a.x0,a.y0,a.x1,a.y1);
+  }
+  function zfRZuruecksetzen(){ zfRAusstehend=null; zfRNeu=null; }
+  // ---- 4 Profil: Prozent je Steigung/Gefaelle in den Farben der Zonenpfeile, Hoehe in Metern am Zonenende ------------------------------
+  function zfRProfilBeschriftung(bandX,profY,yT){
+    let w=null; try{ w=zfIsoWelt(); }catch(e){ return; }
+    if(!w||!w.L)return;
+    ctx.save(); ctx.font="800 9px "+ZF_SCHRIFT; ctx.textAlign="center";
+    for(const z of (BA().gelaende||[])){
+      if(z.art!=="steigung"&&z.art!=="abfahrt")continue;
+      const d=(zfHoehe(z.bis)-zfHoehe(z.von))*ZF_ISO_HM, laenge=(z.bis-z.von)*w.L, proz=Math.round(Math.abs(d)/laenge*100), m=(z.von+z.bis)/2;
+      const x=bandX(m), y=Math.max(yT+11,profY(m)-9);
+      const t=(d>0?"▲ ":"▼ ")+proz+" %", tw=ctx.measureText(t).width;
+      ctx.fillStyle="rgba(8,10,14,.82)"; zfRundRechteck(x-tw/2-4,y-9,tw+8,12,3); ctx.fill();
+      ctx.fillStyle=d>0?"#f0a070":"#8fc3f5"; ctx.fillText(t,x,y);
+    }
+    ctx.restore();
+  }
+  function zfRProbe(){
+    let w=null; try{ w=zfIsoWelt(); }catch(e){}
+    return {zMax:w&&w.zMax!=null?Math.round(w.zMax):null,atlas:!!(w&&w.atlas),tiefe:!!(w&&w.atlas&&w.atlas.tiefe),pxm:ZFR_PXM,pruefungen:zfRStat.pruefungen,verdeckt:zfRStat.verdeckt,punkte:zfRStat.punkte};
+  }
   // ================== CLIMBING: EINE ECHTE WAND STATT EINER GERAUTEN BAHN (bodenWand, =======
   // ================== Climbing-Neubau PR 1, 24.09., ersetzt bodenClimbing() vom 17.09.) =====
   // Chris, 22.09., woertlich: "climbing ist total falsch geworden, das ist ja n hindernislauf
@@ -68411,6 +68596,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Welt-Id erzwingen (QA, "hoellenschlund" | "standard"; null = Wahl nach Kulisse); gibt die Welt-Daten zurueck (H2: welt, gemalt, atlas gebacken)
     zfStrecke:(k)=>{ if(k!==undefined)zfIsoStreckeQa=(k===null||k==="")?null:String(k); const w=zfIsoWelt(); try{ draw(); }catch(e){} return {gemalt:!!w.gemalt,schluessel:zfIsoStreckeSchluessel(),atlas:!!w.atlas,erzeugt:(w.thema&&w.thema.gemalt&&w.thema.gemalt.erzeugt)||null}; },   // Strecke aus Seed (61-09): "fest" = alte Strecke, Text = Seed, null = aus dem Spiel
     zfStreckeProbe:()=>zfIsoStreckeProbe(),
+    zfRelief:()=>zfRProbe(),   // Hoehenrelief (61-10): hoechster Punkt, Tiefenbild da, wie oft Gelaende Figuren/Requisiten zugedeckt hat
     zfStreckeKarte:(breite)=>{ const w=zfIsoWelt(); if(!w.gemalt||!w.atlas)return null; const b=breite||1344, k=document.createElement("canvas"); k.width=b; k.height=Math.round(w.AH*b/w.AW); k.getContext("2d").drawImage(w.atlas.atl,0,0,k.width,k.height); return k.toDataURL("image/jpeg",0.85); },   // QA/Kontaktbogen: der ganze gemalte Atlas der Strecke als Bild
     zfFussProbe:()=>zfIsoFussProbe(),   // H2 Nachbesserung 2: Randlage der angezeigten Fuesse (61-09)
     zfIsoWelt:(id)=>{ if(id!==undefined)zfIsoWeltQa=id||null; const w=zfIsoWelt(); let hmax=-9,hmin=9; for(const v of w.c){ hmax=Math.max(hmax,v); hmin=Math.min(hmin,v); } return {WB:w.WB,HB:w.HB,L:w.L,hmax,hmin,szene:w.szene.length,bruecke:Array.from(w.typ).filter(t=>t===3).length,welt:w.welt,gemalt:!!w.gemalt,atlas:!!w.atlas,atlasFehler:w.atlasFehler||null}; },
