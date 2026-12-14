@@ -311,11 +311,9 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
               {gruppen.map((g) => (
                 <span key={g.schluessel} className={`rk-gl ${bk(g.achse ?? "ges")}`} style={{ gridColumn: `span ${g.n}` }}>
                   {g.achse ? (
-                    <>
-                      <b>{RANKS_ACHSEN_LABEL[g.achse]}</b> {ACHSE_NAME[g.achse]}
-                    </>
+                    ACHSE_NAME[g.achse]
                   ) : (
-                    <>Gesamt und Bereiche</>
+                    "Total"
                   )}
                 </span>
               ))}
@@ -595,7 +593,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
           {RANKS_ACHSEN.map((a) => (
             <div className={`rk-dzg ${bk(a)}`} key={a} role="group" aria-label={`${RANKS_ACHSEN_LABEL[a]} ${ACHSE_NAME[a]}`}>
               <span className="gl">
-                <b>{RANKS_ACHSEN_LABEL[a]}</b> {ACHSE_NAME[a]}
+                {ACHSE_NAME[a]}
               </span>
               <span className="gb">
                 {modell.disziplinen
