@@ -11,7 +11,7 @@ import { getClassColorToken, getClassIconSrc } from "@/app/foundation/classVisua
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
-import { de1, vorzeichen1, type HudMotorDuell } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
+import { de1, spanneText, vorzeichen1, type HudMotorDuell } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import type { LiveSpieltag, LiveZeile } from "@/lib/foundation/battle-arena/arena-overlay-live";
 import {
@@ -49,6 +49,8 @@ export type SpielendeSpieler = {
   impact: number;
   erwartung: number;
   erwartungSpanne: [number, number] | null;
+  /** Kurzer Satz, wie die Erwartung entsteht: „Eignung 61 = Rang 47 von 128 → üblich 1,9 PP“. */
+  erwartungHinweis?: string;
   delta: number;
   nebel: { von: number; bis: number; mitte: number; exakt: boolean } | null;
   gebucht: boolean;
@@ -444,7 +446,7 @@ function TafelLeistung({ p, stern }: { p: ArenaSpielendeProps; stern: string | n
   const maxAbw = Math.max(0.5, ...p.spieler.map((x) => Math.abs(x.delta)));
   const festeSpalten: Array<{ id: string; kopf: string; tip: string; w: string }> = [
     { id: "imp", kopf: "Imp", tip: p.spieler.every((x) => x.gebucht) ? "Gebuchte PP des Spielers" : "Spielerwert der Buchung: diese Zahl wird gebucht", w: "3.9" },
-    { id: "erw", kopf: "Erw.", tip: "Impact, den seine Eignung im Mittel bringt", w: "3.6" },
+    { id: "erw", kopf: "Erw.", tip: "Erwartung: so viele PP bringt ein Spieler mit diesem Rang in der Eignung unter allen Eingesetzten des Spieltags üblicherweise. Mit der Maus über die Zahl: die Rechnung zum Spieler.", w: "3.6" },
     { id: "dif", kopf: "± Erw.", tip: "Impact gegen Erwartung: grün = mehr geliefert als die Eignung erwarten ließ", w: "8" },
     { id: "eig", kopf: "Eig", tip: "Eignung für diese Disziplin", w: "3" },
   ];
@@ -517,7 +519,7 @@ function TafelLeistung({ p, stern }: { p: ArenaSpielendeProps; stern: string | n
           );
         })}
         <span className={`imp ${bestImp ? "best" : ""}`}>{de1(x.impact)}</span>
-        <span className="erw">{grob && x.erwartungSpanne ? `${de1(x.erwartungSpanne[0])}–${de1(x.erwartungSpanne[1])}` : de1(x.erwartung)}</span>
+        <span className="erw" title={x.erwartungHinweis}>{grob && x.erwartungSpanne ? spanneText(x.erwartungSpanne) : de1(x.erwartung)}</span>
         <span className={`dif ${dk}`}>
           <span>
             {grob ? "≈" : ""}
@@ -527,7 +529,7 @@ function TafelLeistung({ p, stern }: { p: ArenaSpielendeProps; stern: string | n
             <i className={x.delta < 0 ? "m" : ""} style={{ [x.delta < 0 ? "right" : "left"]: "50%", width: `${b.toFixed(1)}%` }} />
           </span>
         </span>
-        <span className="eig">{x.nebel ? (grob ? `${x.nebel.von}–${x.nebel.bis}` : Math.round(x.nebel.mitte)) : "–"}</span>
+        <span className="eig" title={x.erwartungHinweis}>{x.nebel ? (grob ? `${x.nebel.von}–${x.nebel.bis}` : Math.round(x.nebel.mitte)) : "–"}</span>
       </div>
     );
   };
@@ -561,10 +563,16 @@ function TafelLeistung({ p, stern }: { p: ArenaSpielendeProps; stern: string | n
     );
   };
 
+  const beispiel = (() => {
+    const mitHinweis = p.spieler.filter((x) => x.erwartungHinweis && x.nebel?.exakt && x.seite === (p.ownTeamId === p.gastTeamId ? 1 : 0));
+    const liste = mitHinweis.length ? mitHinweis : p.spieler.filter((x) => x.erwartungHinweis && x.nebel?.exakt);
+    // das anschaulichste Beispiel: die höchste Erwartung (nicht die Untergrenze), bei Gleichstand der bessere Impact
+    return [...liste].sort((a, b) => b.erwartung - a.erwartung || b.impact - a.impact)[0] ?? null;
+  })();
   const legende = [
     ...kz.filter((c) => c.titel).map((c) => [c.kopf, c.titel!] as const),
     ["Imp", "Spielerwert der Buchung"],
-    ["Erw.", "Impact, den die Eignung im Mittel bringt"],
+    ["Erw.", "übliche PP bei diesem Rang in der Eignung"],
     ["Eig", "Eignung"],
   ];
   return (
@@ -596,6 +604,12 @@ function TafelLeistung({ p, stern }: { p: ArenaSpielendeProps; stern: string | n
           </span>
         ))}
         {" · "}Gold = Bestwert des Spiels, ★ = Spieler des Spiels.
+        {beispiel ? (
+          <div className="erk" data-testid="arena-spielende-erwartung-erklaert">
+            <b>So entsteht „Erw.“:</b> Alle Eingesetzten des Spieltags (beide Ligen) werden nach Eignung gereiht; je weiter vorn, desto mehr PP sind üblich. Beispiel{" "}
+            <b>{beispiel.n}</b>: {beispiel.erwartungHinweis}. Geholt: <b>{de1(beispiel.impact)} PP</b>.
+          </div>
+        ) : null}
       </div>
     </section>
   );

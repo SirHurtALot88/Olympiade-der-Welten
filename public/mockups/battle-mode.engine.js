@@ -57001,6 +57001,7 @@
   const ZF_ISO_ENGE=Object.freeze({x0:34,x1:44,h:2});
   let zfIsoWeltSpeicher=null;                 // {schluessel, welt}
   let zfIsoF=null;                            // Bildzustand des laufenden draw()
+  const zfBlickGezeigt=new WeakMap();         // Laeufer -> die zuletzt GEZEIGTE Blickrichtung (blickAus-Schluessel, 65-02); nur fuer den Sicht-Waechter
   let zfIsoSicht=[];                          // [{id,x,y}] Laeufer im Bild (fuer Klicks)
   let zfIsoMarken=[];                         // Kuerzel am Boden, nach der Szene gezeichnet
   let zfIsoKarteHit=null;                     // Mini-Karte: {x,y,b,h,T,ox,oy}
@@ -57430,7 +57431,7 @@
       const titel=halt.art==="sturz"?"Lava-Sturz":"Tackle";
       if(k.einstellung!==titel||k.id!==halt.b.id){
         k.id=halt.b.id; k.cutSeit=rennT; k.cutBis=null; k.ansage="";
-        if(Math.hypot(zx-k.x,zy-k.y)>3){ k.x=zx; k.y=zy; }
+        k.x=zx; k.y=zy;      // harter Schnitt: Opfer sofort in der Bildmitte (bisher nur bei mehr als 3 Einheiten Abstand; bei Abfahrten und laengeren Strecken lag das Opfer sonst anfangs unten ausserhalb des Bildes)
         k.einstellung=titel; k.stufe="nah"; k.stufeSeit=rennT;
       }
       k.grund=halt.a.n+" und "+halt.b.n+(halt.art==="sturz"?": Sturz von der Brücke":": raus aus der Spur");
@@ -57723,77 +57724,143 @@
     const meta=(echterKader&&echterKader.meta)||{}, saat=gebuchteSaatFuerAktuelleDisziplin();
     zfIsoStreckeSchl=["strecke",disc,saat==null?"":String(saat),meta.heimTeamId||"",meta.gastTeamId||"",meta.spieltag??""].join("|");
   }
+  // Grundformen (14.12.): je Seed eine Grundform der drei Kurven-Zonen -- Drehsinn (+1/-1, 0 = frei) und Spanne des Gesamtwinkels in Grad. Die Zonenfolge
+  // bleibt (Kurve, Gerade, Kurve, ...), nur die Form der Kurven wechselt: Schleife, Haken, Serpentine, weite Boegen, Spirale, Zickzack, Doppelhaken (Formen, die nicht in die 64x48-Welt passen, sind weggelassen).
   function zfHStreckeBauen(hash,zonen,WB,HB,EXT,S){
+    const ZFH_FORMEN=[
+      {n:"schleife",s:[1,1,1],a:[[105,185],[55,95],[105,185]]},
+      {n:"serpentine",s:[1,-1,1],a:[[130,195],[55,95],[130,195]]},
+      {n:"haken-vorn",s:[1,0,0],a:[[160,200],[55,95],[100,150]]},
+      {n:"haken-hinten",s:[0,0,1],a:[[100,150],[55,95],[160,200]]},
+      {n:"weite-boegen",s:[0,0,0],a:[[55,100],[55,95],[55,100]]},
+      {n:"spirale",s:[1,1,1],a:[[55,90],[60,95],[150,195]]},
+      {n:"zickzack",s:[1,-1,-1],a:[[95,135],[60,95],[95,135]]},
+      {n:"doppelhaken",s:[1,-1,0],a:[[150,195],[55,95],[150,195]]},
+      {n:"s-form",s:[1,-1,1],a:[[100,150],[60,95],[80,130]]},
+      {n:"kehre-bogen",s:[1,1,0],a:[[150,195],[80,105],[60,100]]},
+      {n:"runde",s:[1,1,1],a:[[100,140],[80,105],[100,140]]},
+      {n:"gegenlauf",s:[1,-1,0],a:[[55,95],[60,95],[150,195]]}
+    ];
     const R=zfHMul(hash), PI=Math.PI, GR=PI/180, zl=zonen.slice().sort((a,b)=>a.von-b.von), ab=[]; let p0=0;
     for(const z of zl){ if(z.von>p0)ab.push({von:p0,bis:z.von,art:"gerade"}); ab.push({von:z.von,bis:z.bis,art:z.art}); p0=z.bis; }
     if(p0<1)ab.push({von:p0,bis:1,art:"gerade"});
-    const grenze=(a)=>a.art==="kurve"?[55*GR,160*GR]:a.art==="gerade"?[0,Math.min(32,(a.bis-a.von)*140*2.2)*GR]:[0,10*GR];   // Betrag des Gesamtwinkels je Abschnitt (Luecken zwischen den Zonen: hoechstens 2,2 Grad je Meter, kein Knick)
-    const M=5.5, MIN=12.5, DS=2;
+    const M=5, MIN=11.5, DS=2, KAPPA=0.25, LMIN=138-2*EXT;     // KAPPA: groesste Kruemmung (rad/m), Kurvenradius >= 4 m wie bei der festen Strecke
+    // Kruemmungsprofil einer Zone (auf Flaeche 1 normiert): 0 = Sinus (wie bisher), sonst Spitze/Bogen/Plateau mit Scheitel u0
+    const profil=(art,breitBrauchen)=>{
+      const T=new Float64Array(65), tail=0.5*R(), typ=breitBrauchen?0.7+R()*0.3:R(), u0=0.3+R()*0.4, sig=typ<0.3?0.16:typ<0.7?0.28:0.5, plateau=typ>=0.85; let sum=0;
+      // art 2 = mittlere Kurve: die ganze Drehung in der ersten Haelfte der Zone, danach gerade -- dort liegt die Bruecke der Rechnung (ZF_KO.bruecke 0,4837 bis 0,5423)
+      for(let j=0;j<=64;j++){ const u=j/64, sn=Math.sin(PI*u); T[j]=art===2?(u<0.5?Math.pow(Math.sin(PI*u/0.5),0.6):tail*Math.sin(PI*(u-0.5)/0.5)):art===0?sn:plateau?Math.pow(sn,0.3):sn*(0.22+Math.exp(-Math.pow((u-u0)/sig,2))); sum+=T[j]*(j===0||j===64?0.5:1)/64; }
+      let mx=0; for(let j=0;j<=64;j++){ T[j]/=sum; if(T[j]>mx)mx=T[j]; }
+      return {T,mx};
+    };
+    const qAt=(pr,u)=>{ const x=u*64, i=Math.min(63,Math.floor(x)); return pr.T[i]+(pr.T[i+1]-pr.T[i])*(x-i); };
     const abtasten=(P)=>{
       const L=P.laenge-2*EXT, N=Math.round(P.laenge/DS), xs=new Float64Array(N+1), ys=new Float64Array(N+1); let th=0, x=0, y=0;
       for(let k=1;k<=N;k++){
         const f=((k-0.5)*DS-EXT)/L; let dth=0;
-        if(f>0&&f<1)for(let i=0;i<ab.length;i++){ const a=ab[i]; if(f>=a.von&&f<a.bis){ dth=P.w[i]*(PI/2*Math.sin(PI*(f-a.von)/(a.bis-a.von)))/((a.bis-a.von)*L)*DS; break; } }
+        if(f>0&&f<1)for(let i=0;i<ab.length;i++){ const a=ab[i]; if(f>=a.von&&f<a.bis){ dth=P.w[i]*qAt(P.pr[i],(f-a.von)/(a.bis-a.von))/((a.bis-a.von)*L)*DS; break; } }
         th+=dth; x+=Math.cos(th)*DS; y+=Math.sin(th)*DS; xs[k]=x; ys[k]=y;
       }
       return {xs,ys,N};
     };
+    // Ueberstand ueber die Welt (Rand M) bei Drehung t
+    const ueber=(xs,ys,N,t)=>{ const co=Math.cos(t), si=Math.sin(t); let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+      for(let k=0;k<=N;k++){ const u=xs[k]*co-ys[k]*si, v=xs[k]*si+ys[k]*co; if(u<x0)x0=u; if(u>x1)x1=u; if(v<y0)y0=v; if(v>y1)y1=v; }
+      return Math.max(0,(x1-x0)-(WB-2*M))+Math.max(0,(y1-y0)-(HB-2*M)); };
     const kosten=(P)=>{
-      const {xs,ys,N}=abtasten(P), Z=Math.ceil(24/DS); let c=0, best=1e9, bw=0;
+      const {xs,ys,N}=abtasten(P), Z=Math.ceil(24/DS); let c=0, best=1e9;
       for(let a=0;a<=N;a++)for(let b=a+Z;b<=N;b++){ const dx=xs[a]-xs[b], dy=ys[a]-ys[b], d2=dx*dx+dy*dy; if(d2<MIN*MIN)c+=MIN-Math.sqrt(d2); }
-      for(let r=0;r<24;r++){ const t=r*PI/12, co=Math.cos(t), si=Math.sin(t); let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-        for(let k=0;k<=N;k++){ const u=xs[k]*co-ys[k]*si, v=xs[k]*si+ys[k]*co; if(u<x0)x0=u; if(u>x1)x1=u; if(v<y0)y0=v; if(v>y1)y1=v; }
-        const o=Math.max(0,(x1-x0)-(WB-2*M))+Math.max(0,(y1-y0)-(HB-2*M)); if(o<best){ best=o; bw=t; } }
-      return {c:c+best*2,rot:bw,xs,ys,N};
+      for(let r=0;r<24;r++){ const o=ueber(xs,ys,N,r*PI/12); if(o<best)best=o; }
+      return {c:c+best*2,xs,ys,N};
     };
-    for(let versuch=0;versuch<12;versuch++){
-      const P={laenge:140+R()*36, w:ab.map(a=>{ const g=grenze(a); return (R()<0.5?-1:1)*(g[0]+R()*(g[1]-g[0])); })};
+    const form0=ZFH_FORMEN[Math.floor(R()*ZFH_FORMEN.length)];
+    for(let versuch=0;versuch<30;versuch++){
+      const forma=versuch<12?form0:ZFH_FORMEN[Math.floor(R()*ZFH_FORMEN.length)];
+      // Spanne und Vorzeichen je Abschnitt (Betrag des Gesamtwinkels in rad); Profil je Abschnitt
+      let ki=0; const pr=[], lo=[], hi=[], sg=[];
+      ab.forEach((a,i)=>{
+        if(a.art==="kurve"){
+          const j=ki++%3, br=forma.a[j][1]>150, p=profil(j===1?2:1,br), zlm=(a.bis-a.von)*LMIN, cap=KAPPA*zlm/p.mx;
+          pr[i]=p; hi[i]=Math.min(forma.a[j][1]*GR,cap); lo[i]=Math.min(forma.a[j][0]*GR,hi[i]*0.9); sg[i]=forma.s[j];
+        } else {
+          pr[i]=profil(0,false); lo[i]=0; sg[i]=0;
+          hi[i]=a.art==="gerade"?Math.min(32,(a.bis-a.von)*140*2.2)*GR:13*GR;    // Luecken zwischen den Zonen: hoechstens 2,2 Grad je Meter; Steigung/Abfahrt fast gerade
+        }
+      });
+      const P={laenge:140+R()*36, pr, w:ab.map((a,i)=>(sg[i]||(R()<0.5?-1:1))*(lo[i]+R()*(hi[i]-lo[i])))};
       let K=kosten(P);
       for(let it=0;it<2500&&K.c>0;it++){
-        const Q={laenge:P.laenge, w:P.w.slice()}, i=Math.floor(R()*(ab.length+1));
+        const Q={laenge:P.laenge, pr, w:P.w.slice()}, i=Math.floor(R()*(ab.length+1));
         if(i===ab.length)Q.laenge=Math.max(138,Math.min(176,P.laenge+(R()-0.5)*14));
-        else { const g=grenze(ab[i]), v=P.w[i]+(R()-0.5)*0.9, vv=R()<0.06?-v:v, b=Math.max(g[0],Math.min(g[1],Math.abs(vv))); Q.w[i]=(vv<0?-1:1)*b; }
+        else { const v=Math.abs(P.w[i])+(R()-0.5)*0.9, s0=sg[i]||(R()<0.06?-Math.sign(P.w[i]||1):Math.sign(P.w[i]||1)); Q.w[i]=s0*Math.max(lo[i],Math.min(hi[i],v)); }
         const K2=kosten(Q); if(K2.c<=K.c){ P.laenge=Q.laenge; P.w=Q.w; K=K2; }
       }
       if(K.c>0)continue;
-      // in die Welt legen: beste Drehung, zufaellig gespiegelt und um 180 Grad gedreht, zufaellig verschoben
-      const co=Math.cos(K.rot), si=Math.sin(K.rot), spieg=R()<0.5?-1:1, N=K.N, xs=new Float64Array(N+1), ys=new Float64Array(N+1), dreh=R()<0.5?0:PI, c2=Math.cos(dreh), s2=Math.sin(dreh);
+      // in die Welt legen: zufaellige Drehung unter allen, bei denen der Weg passt (72 Stufen), zufaellig gespiegelt, zufaellig verschoben
+      const N=K.N, rots=[]; for(let r=0;r<72;r++)if(ueber(K.xs,K.ys,N,r*PI/36)<=0)rots.push(r*PI/36);
+      if(!rots.length)continue;
+      const rot=rots[Math.floor(R()*rots.length)], co=Math.cos(rot), si=Math.sin(rot), spieg=R()<0.5?-1:1, xs=new Float64Array(N+1), ys=new Float64Array(N+1);
       let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-      for(let k=0;k<=N;k++){ const u=K.xs[k]*co-K.ys[k]*si, v=(K.xs[k]*si+K.ys[k]*co)*spieg, u2=u*c2-v*s2, v2=u*s2+v*c2; xs[k]=u2; ys[k]=v2; x0=Math.min(x0,u2); x1=Math.max(x1,u2); y0=Math.min(y0,v2); y1=Math.max(y1,v2); }
+      for(let k=0;k<=N;k++){ const u=K.xs[k]*co-K.ys[k]*si, v=(K.xs[k]*si+K.ys[k]*co)*spieg; xs[k]=u; ys[k]=v; x0=Math.min(x0,u); x1=Math.max(x1,u); y0=Math.min(y0,v); y1=Math.max(y1,v); }
       const ox=M+R()*Math.max(0,WB-2*M-(x1-x0))-x0, oy=M+R()*Math.max(0,HB-2*M-(y1-y0))-y0;
       for(let k=0;k<=N;k++){ xs[k]+=ox; ys[k]+=oy; }
-      // Schlucht: auf einem geraden Stueck (nicht in einer Kurvenzone), Linse quer zum Weg, fern von allen anderen Wegteilen und ganz in der Welt
-      const L=P.laenge-2*EXT, kand=[];
+      // Schlucht: Groesse je Seed, auf einem geraden Stueck (nicht in einer Kurvenzone), Linse quer zum Weg, fern von allen anderen Wegteilen und ganz in der Welt
+      // Groesse je Seed; passt die lange Schlucht nicht zwischen die Wegstuecke daneben, wird sie kuerzer (Laenge 0,55 bis 1,25 mal)
+      const L=P.laenge-2*EXT, brF=0.86+R()*0.34; let SG=null, kand=[];
+      for(let hf=0.82+R()*0.42; hf>=0.5&&!kand.length; hf-=0.12){
+      SG={halb:S.halb*hf, br:S.br*brF}; kand=[];
       for(let k=4;k<N-4;k++){
-        const f=(k*DS-EXT)/L; if(f<0.06||f>0.94)continue;
-        let inK=false; for(const z of zl)if(z.art==="kurve"&&f>z.von-0.03&&f<z.bis+0.03)inK=true; if(inK)continue;
-        const a=Math.atan2(ys[k+4]-ys[k],xs[k+4]-xs[k]), b=Math.atan2(ys[k]-ys[k-4],xs[k]-xs[k-4]); let d=Math.abs(a-b); d=Math.min(d,2*PI-d); if(d>0.1)continue;
+        // die Bruecke liegt dort, wo die Rechnung sie hat (ZF_KO.bruecke 0,4837 bis 0,5423, Mitte 0,513): nur die Stellen um diese Mitte sind Kandidaten
+        const f=(k*DS-EXT)/L; if(Math.abs(f-0.513)>0.02)continue;
+        const a=Math.atan2(ys[k+2]-ys[k-2],xs[k+2]-xs[k-2]), b=Math.atan2(ys[k+2]-ys[k],xs[k+2]-xs[k]), c=Math.atan2(ys[k]-ys[k-2],xs[k]-xs[k-2]); let d=Math.abs(b-c); d=Math.min(d,2*PI-d); if(d>0.2)continue;
         const tx=Math.cos(a), ty=Math.sin(a), nx=-ty, ny=tx, cx=xs[k], cy=ys[k]; let gut=true;
-        for(let j=0;j<=N;j++){ if(Math.abs(j-k)*DS<=11)continue; const px=xs[j]-cx, py=ys[j]-cy, an=px*nx+py*ny, at=px*tx+py*ty, u=Math.abs(an)/S.halb;
-          const dd=u>=1?Math.hypot(at,Math.abs(an)-S.halb):Math.abs(at)-S.br*Math.sqrt(1-u*u); if(dd<4.6){ gut=false; break; } }
+        for(let j=0;j<=N;j++){ if(Math.abs(j-k)*DS<=11)continue; const px=xs[j]-cx, py=ys[j]-cy, an=px*nx+py*ny, at=px*tx+py*ty, u=Math.abs(an)/SG.halb;
+          const dd=u>=1?Math.hypot(at,Math.abs(an)-SG.halb):Math.abs(at)-SG.br*Math.sqrt(1-u*u); if(dd<4.6){ gut=false; break; } }
         if(!gut)continue;
-        for(const e of [[cx+nx*S.halb,cy+ny*S.halb],[cx-nx*S.halb,cy-ny*S.halb]])if(e[0]<4||e[1]<4||e[0]>WB-4||e[1]>HB-4)gut=false;
+        for(const e of [[cx+nx*SG.halb,cy+ny*SG.halb],[cx-nx*SG.halb,cy-ny*SG.halb]])if(e[0]<4||e[1]<4||e[0]>WB-4||e[1]>HB-4)gut=false;
         if(gut)kand.push({x:cx,y:cy,nx,ny});
+      }
       }
       if(!kand.length)continue;
       const gw=kand[Math.floor(R()*kand.length)], punkte=[]; for(let k=0;k<=N;k++)punkte.push([xs[k],ys[k]]);
-      return {punkte,schlucht:{x:gw.x,y:gw.y,nx:gw.nx,ny:gw.ny},laenge:P.laenge,versuche:versuch+1};
+      return {punkte,schlucht:{x:gw.x,y:gw.y,nx:gw.nx,ny:gw.ny,halb:SG.halb,br:SG.br},laenge:P.laenge,versuche:versuch+1,form:forma.n};
     }
     return null;
   }
   // Die Welt-Beschreibung fuer einen Seed-Schluessel: "fest" (oder keine passende Strecke) = der unveraenderte Eintrag
   function zfHThemaFuerSeed(thema,schluessel){
     if(schluessel==="fest")return thema;
-    const G=thema.gemalt, h=kulisseHash(schluessel)>>>0, str=zfHStreckeBauen(h,BA().gelaende||[],G.WB,G.HB,6,G.schlucht);
+    const G=thema.gemalt, h=kulisseHash(schluessel)>>>0, WB0=G.WB+8, HB0=G.HB+4, str=zfHStreckeBauen(h,BA().gelaende||[],WB0,HB0,6,G.schlucht);   // erzeugte Strecken bekommen eine etwas groessere Welt (72 x 52 statt 64 x 48): mehr Platz fuer verschiedene Formen
     if(!str)return thema;
-    const R=zfHMul(h^0x5bd1e995), sv=1+(h&0xfff);
-    // Vulkan am hinteren Rand (y = 1): die der Strecke fernste von acht Stellen
-    let vx=G.vulkan[0], bd=-1;
-    for(let q=0;q<8;q++){ const x=12+R()*40; let m=1e9; for(const p of str.punkte){ const d=Math.hypot(p[0]-x,p[1]-1); if(d<m)m=d; } if(m>bd){ bd=m; vx=Math.round(x); } }
-    // Requisiten: Dichte und Mischung wechseln (Gewichte 0,5 bis 1,5 mal), Zuschauer-Abschnitte leicht verschoben
-    const typen=thema.deko.typen.map(([nm,wt])=>[nm,wt*(0.5+R())]), zu=thema.deko.zuschauer.map(([a,b])=>{ const d=(R()-0.5)*0.04; return [Math.max(0.02,a+d),Math.min(0.97,b+d)]; });
-    const g2=Object.assign({},G,{punkte:str.punkte,schlucht:Object.assign({},G.schlucht,str.schlucht),vulkan:[vx,1],sv,breitePh:[R()*6.283,R()*6.283],erzeugt:{schluessel,laenge:str.laenge,versuche:str.versuche}});
-    return Object.assign({},thema,{gemalt:g2,deko:Object.assign({},thema.deko,{saat:77+sv,dicht:thema.deko.dicht*(0.8+R()*0.5),typen,zuschauer:zu})});
+    str.WB=WB0; str.HB=HB0;
+    const R=zfHMul(h^0x5bd1e995), sv=1+(h&0xfff), WB=WB0, HB=HB0;
+    const abstand=(x,y)=>{ let m=1e9; for(const p of str.punkte){ const d=Math.hypot(p[0]-x,p[1]-y); if(d<m)m=d; } return m; };
+    // Vulkan an einem der beiden hinteren Raender (y = 1 oder x = 1): zufaellig unter den vom Weg weit entfernten Stellen
+    const vk=[]; for(let q=0;q<24;q++){ const hinten=R()<0.55, x=hinten?10+R()*(WB-20):1, y=hinten?1:8+R()*(HB-16); vk.push({x:Math.round(x),y:Math.round(y),d:abstand(x,y)}); }
+    vk.sort((a,b)=>b.d-a.d); const vul=vk[Math.floor(R()*8)];
+    // Lavasee: 1 oder 2 grosse Seen weit vom Weg und von der Schlucht, oder (je nach Seed) die verstreuten kleinen Teiche wie bisher
+    const sch=str.schlucht, modus=R(), seen=[];
+    const anzahl=modus<0.25?0:modus<0.75?1:2;
+    for(let n=0;n<anzahl;n++){
+      let best=null;
+      for(let q=0;q<30;q++){
+        const x=9+R()*(WB-18), y=9+R()*(HB-18), d=abstand(x,y), ds=Math.hypot(x-sch.x,y-sch.y), dz=seen.length?Math.hypot(x-seen[0].x,y-seen[0].y):99;
+        if(d<8.5||ds<9||dz<16)continue; if(!best||d>best.d*(0.8+R()*0.4))best={x,y,d};
+      }
+      if(best)seen.push({x:best.x,y:best.y,rx:7+R()*8,ry:5+R()*7,rot:R()*3.1416,st:0.55+R()*0.2});
+    }
+    // Untergrund: Farbstimmung, Relief und Gelaendegroesse
+    const PAL=[["glut",[1,1,1],1,1],["asche",[0.93,0.96,1.06],0.55,0.96],["rost",[1.1,0.96,0.78],1.15,1],["schwefel",[1.0,1.1,0.72],1,1.02],["basalt",[0.86,0.95,1.2],0.7,0.9],["blut",[1.2,0.82,0.82],1.2,0.98]];
+    const pal=PAL[Math.floor(R()*PAL.length)], jit=()=>1+(R()-0.5)*0.08;
+    const boden={name:pal[0],t:[pal[1][0]*jit(),pal[1][1]*jit(),pal[1][2]*jit()],sat:pal[2],hell:pal[3]};
+    const relief={amp:0.6+R()*0.9,skala:0.7+R()*0.7};
+    // Requisiten: ein bis zwei Leitmotive (3-fach), ein bis zwei fast weg, Dichte, Seiten-Vorliebe, Zuschauer-Abschnitte (2 bis 5, zufaellige Lage)
+    const nT=thema.deko.typen.length, lei=Math.floor(R()*nT), lei2=R()<0.5?Math.floor(R()*nT):-1, weg=Math.floor(R()*nT), weg2=R()<0.5?Math.floor(R()*nT):-1;
+    const typen=thema.deko.typen.map(([nm,wt],i)=>[nm,wt*(0.6+R()*0.8)*((i===lei||i===lei2)?3:1)*((i===weg||i===weg2)&&i!==lei?0.12:1)]);
+    const zu=[]; { const k=2+Math.floor(R()*4); let s=0.03+R()*0.1; for(let q=0;q<k&&s<0.9;q++){ const l=0.04+R()*0.06; zu.push([s,Math.min(0.97,s+l)]); s+=l+0.06+R()*(0.9-s)/(k-q+0.5); } }
+    const g2=Object.assign({},G,{WB:str.WB,HB:str.HB,punkte:str.punkte,schlucht:Object.assign({},G.schlucht,str.schlucht),vulkan:[vul.x,vul.y],sv,breitePh:[R()*6.283,R()*6.283],
+      lavaSeen:seen.length?seen:null,lavaFaktor:seen.length?0.74:1,boden,relief,erzeugt:{schluessel,laenge:str.laenge,versuche:str.versuche,form:str.form,untergrund:pal[0],seen:seen.length}});
+    return Object.assign({},thema,{gemalt:g2,deko:Object.assign({},thema.deko,{saat:77+sv,dicht:thema.deko.dicht*(0.7+R()*0.8),typen,zuschauer:zu,seite:[0.12+R()*0.42,0.12+R()*0.42]})});
   }
 
   // ---- Die Welt als Daten: Weg (Catmull-Rom), Gelaende (Dreiecksnetz-Hoehen), Props ---------------------------------------------------
@@ -57830,7 +57897,8 @@
       const t=zfHK((x-w.rx[bi])*tx[bi]+(y-w.ry[bi])*ty[bi],-DS,DS), s=bi*DS+t, dist=Math.sqrt(bd);
       const f=zfHK(s,0,(n-1)*DS)/DS, i0=Math.min(n-2,Math.floor(f)), hr=zfHL(w.rhPx[i0],w.rhPx[i0+1],f-i0), dr=dist-zfHHalbBreite(s);
       let h=RM.hoehe(x,y,hr,dr);
-      const nl=zfHRausch(x,y,7.5,31+SV)*0.65+zfHRausch(x,y,3.2,32+SV)*0.35;
+      let nl=zfHRausch(x,y,7.5,31+SV)*0.65+zfHRausch(x,y,3.2,32+SV)*0.35;
+      if(G.lavaSeen){ nl*=G.lavaFaktor; for(const b of G.lavaSeen){ const dx=x-b.x, dy=y-b.y, u=(dx*Math.cos(b.rot)+dy*Math.sin(b.rot))/b.rx, v=(-dx*Math.sin(b.rot)+dy*Math.cos(b.rot))/b.ry; nl+=b.st*Math.exp(-(u*u+v*v)*1.6); } }   // grosse Seen je Seed (sonst verstreute Teiche)
       const l=zfHGl(0.60,0.78,nl)*zfHGl(3.4,5.6,dr)*zfHGl(5,9,Math.min(x,y,WB-x,HB-y))*RM.tal(x,y);          // Lavasee (nur im Tal)
       h=zfHL(h,LV.niveau,l);
       const px=x-S.x, py=y-S.y, gwid=gorgeBreite(px*SNX+py*SNY), g=gwid>0?zfHGl(0,0.9,gwid-Math.abs(px*SNY-py*SNX)):0;   // Schlucht (quer zur Achse: Abstand zur Mittellinie)
@@ -57892,7 +57960,7 @@
     const R=zfHMul(thema.deko.saat||77), dekoTypen=thema.deko.typen, tot=dekoTypen.reduce((a,b)=>a+b[1],0), S=G.schlucht;
     for(let s=14;s<len-4;s+=thema.deko.dicht*(0.7+R()*0.6)){
       for(const sg of [-1,1]){
-        if(R()<0.28)continue;
+        if(R()<(thema.deko.seite?thema.deko.seite[sg<0?0:1]:0.28))continue;
         const p=posS(s,sg*(4.9+R()*2.6)), cx=Math.floor(p.gx), cy=Math.floor(p.gy);
         let r=R()*tot, id=dekoTypen[0][0]; for(const [nm,wt] of dekoTypen){ r-=wt; if(r<=0){ id=nm; break; } }
         if(cx<1||cy<1||cx>=WB-1||cy>=HB-1)continue;
@@ -57915,7 +57983,7 @@
     const hD=(x,y)=>zfHSamp(D,D.fh,x,y);
     // --- Boden (gemalt, gespiegelt gekachelt) ---
     const TW=WB*PPT, TH=HB*PPT, GT=zfHLeinwand(TW,TH,true), g0=GT.getContext("2d"); g0.imageSmoothingEnabled=false;
-    const base=zfHBild("boden"), R=zfHMul(88+SV);
+    const base=zfHBild("boden"), R=zfHMul(88+SV), BT=G.boden||null;
     if(base){ for(let by=0;by<TH;by+=512)for(let bx=0;bx<TW;bx+=512){ g0.save(); const fx=R()<0.5, fy=R()<0.5; g0.translate(bx+(fx?512:0),by+(fy?512:0)); g0.scale(fx?-1:1,fy?-1:1); g0.drawImage(base,0,0); g0.restore(); } }
     else { g0.fillStyle="#1d1a1c"; g0.fillRect(0,0,TW,TH); }
     const gd=g0.getImageData(0,0,TW,TH), P=gd.data;
@@ -57927,6 +57995,7 @@
       const x=(tx+0.5)/PPT, y=(ty+0.5)/PPT, o=(ty*TW+tx)*4, l=zfHSamp(D,D.lk,x,y), gk=zfHSamp(D,D.gk,x,y), dr=zfHSamp(D,D.dd,x,y);
       let r=P[o], gg=P[o+1], b=P[o+2];
       const mv=0.82+0.34*zfHRausch(tx,ty,70,51+SV)+0.1*(zfHRausch(tx,ty,19,52+SV)-0.5); r*=mv; gg*=mv; b*=mv;       // grosse Helligkeitsschwankung
+      if(BT){ const y0=0.3*r+0.59*gg+0.11*b; r=(y0+(r-y0)*BT.sat)*BT.t[0]*BT.hell; gg=(y0+(gg-y0)*BT.sat)*BT.t[1]*BT.hell; b=(y0+(b-y0)*BT.sat)*BT.t[2]*BT.hell; }   // Untergrund-Stimmung je Seed (Asche, Rost, Schwefel, Basalt, Blut)
       if(dr<1.6){ const f=0.48+0.52*zfHGl(0,1.6,dr); r*=f; gg*=f; b*=f; }                                        // Russ neben der Strasse
       const ed=Math.min(x,y,WB-x,HB-y); if(ed<4){ const f=0.5+0.5*zfHGl(0,4,ed); r*=f; gg*=f; b*=f; }           // Weltrand dunkel
       const lv=Math.max(l,gk>0.1?1:0), thr=0.46+(zfHHash(tx,ty,9+SV)-0.5)*0.2;
@@ -57949,6 +58018,7 @@
     const heller=(k,f,c0)=>{ const q=k.getContext("2d"), d=q.getImageData(0,0,k.width,k.height), p=d.data; for(let i=0;i<p.length;i+=4)for(let qq=0;qq<3;qq++)p[i+qq]=zfHK((p[i+qq]-c0)*f+c0+8,0,255); q.putImageData(d,0,0); return k; };
     const spiegel=(o)=>{ const k=zfHLeinwand(o.width*2,o.height,true), q=k.getContext("2d"); q.imageSmoothingEnabled=false; q.drawImage(o,0,0); q.translate(o.width*2,0); q.scale(-1,1); q.drawImage(o,0,0); return k; };
     const ring=heller(spiegel(nahtlos(streifen(v1,0,384),320,64)),1.22,64), br=heller(streifen(st,118,272),1.22,64);
+    if(BT){ for(const k of [ring,br]){ const q=k.getContext("2d"), d=q.getImageData(0,0,k.width,k.height), p2=d.data; for(let o=0;o<p2.length;o+=4)for(let c=0;c<3;c++)p2[o+c]=zfHK(p2[o+c]*(1+(BT.t[c]-1)*0.5)*(1+(BT.hell-1)*0.5),0,255); q.putImageData(d,0,0); } }   // Pflaster nimmt die Stimmung des Untergrunds zur Haelfte an
     const ramp=zfHLeinwand(2,ZH,true), rq=ramp.getContext("2d"); for(let y=0;y<ZH;y++){ const e=Math.abs(y+0.5-ZH/2)/(ZH/2); rq.fillStyle="rgb("+Math.round(e*255)+",0,0)"; rq.fillRect(0,y,2,1); }
     // --- Dreiecke mit Textur ---
     const dreieck=(g,pat,Pp,T,exp)=>{
@@ -67698,6 +67768,60 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
 
   // ===================================================================================
+  // SICHT-WAECHTER-SONDE (13.12., Chris: "Bild = Wertung"; docs/regeln/sicht-waechter.md, lib/battle/sicht-waechter.ts): faehrt EIN Zeitfahren stumm
+  // Schritt fuer Schritt und schreibt eine SPUR auf: je Kontakt-Ereignis, wer wen getroffen hat und wie weit beide in der Rechnung (u.pos mal Streckenlaenge)
+  // und im Bild (Fuss auf dem Boden, Pixel auf dem Schirm) auseinanderstehen; je Messbild, wo jeder Laeufer auf dem Schirm steht, in welche Richtung er
+  // sich bewegt, welche Richtung die Figur ZEIGT (gezeichnet, 65-02 -> zfBlickGezeigt), wie weit sein Fuss vom Wegrand ist und wo die Kamera steht.
+  // Die Pruefungen selbst liegen ausserhalb (reines TypeScript, mit absichtlich kaputten Spuren getestet). Die Sonde ist nur Anzeige-Lesen: sie ruft
+  // dieselben Funktionen wie das Spiel (stepSpurt, draw, laeuferXY, zfIsoFuss), schreibt kein Feld an Laeufer-Objekten und stellt alle QA-Schalter zurueck.
+  function zfSichtLauf(saat,opt){
+    opt=opt||{};
+    const M=MOTOREN["time-trial"], g0=M.sichern(), koV=ZF_KO_EXPLIZIT, ansV=zfAnsichtQa, weltV=zfIsoWeltQa;
+    const schritt=Math.max(1,opt.schritt||3), zeichnen=opt.zeichnen!==false;
+    ZF_KO_EXPLIZIT=opt.kontakt===undefined?"neu":opt.kontakt; zfAnsichtQa=null;
+    if(opt.welt!==undefined)zfIsoWeltQa=opt.welt||null;
+    stumm=true;
+    const aus={saat:saat||1337, kontakt:ZF_KO_EXPLIZIT, iso:false, welt:null, gemalt:false, weltM:0, ds:zfKoDS(), blickStufen:BLICK_STUFEN, bildB:W, bildH:H, zeichenFehler:0, schritte:0, ereignisse:[], bilder:[]};
+    const finde=(n)=>LAEUFER.find(o=>o.n===n);
+    try{
+      if(M.vorher)M.vorher(); M.bau(saat||1337);
+      const w=zfIsoWelt(); aus.iso=zfIso(); aus.welt=w.welt; aus.gemalt=!!w.gemalt; aus.weltM=w.L; aus.ds=zfKoDS();
+      let g=0, nLog=0, k=0;
+      const DS=()=>zfKoDS();
+      const fussWelt=(u)=>{ const f=zfIsoFuss(u,rennFertig.indexOf(u)); return f; };
+      const abstandBild=(a,b)=>{ const p=laeuferXY(a), q=laeuferXY(b); return Math.hypot(p.x-q.x,p.y-q.y); };
+      const abstandBoden=(a,b)=>{ const p=fussWelt(a), q=fussWelt(b); return Math.hypot(p.gx-q.gx,p.gy-q.gy); };
+      while(!done&&g<bahnMaxT()){
+        stepSpurt(1/60); g+=1/60; k++;
+        const R=zfKoR, log=R?R.log:[];
+        while(nLog<log.length){
+          const e=log[nLog++], a=finde(e.a), b=finde(e.b); if(!a||!b)continue;
+          const zb=zfKoU.get(b), za=zfKoU.get(a), z=(zb&&zb.rest>0)?zb:((za&&za.rest>0)?za:null);
+          aus.ereignisse.push({t:+rennT.toFixed(3),art:e.art,akteur:a.id,ziel:b.id,
+            rechnungM:+(Math.abs(a.pos-b.pos)*w.L).toFixed(2), bodenM:+abstandBoden(a,b).toFixed(2), bildPx:+abstandBild(a,b).toFixed(1),
+            dauerAnzS:z?+(z.dauer*DS()).toFixed(2):0});
+        }
+        if(k%schritt)continue;
+        if(zeichnen){ try{ draw(); }catch(err){ aus.zeichenFehler++; } }
+        const fig=64*zfIsoFigur(), kam=zfIsoK, fp=(w.gemalt&&zfIsoFussProbe)?zfIsoFussProbe().laeufer:[];
+        const jede=[];
+        for(const u of LAEUFER){
+          const xy=laeuferXY(u), x=xy.x, y=xy.y+16, z=zfKoU.get(u), sp=(z&&z.rest>0)?z.art:null;
+          const st=u.fertig!=null?"ziel":((u.startT||0)>rennT?"warte":"lauf");
+          const f=fp.find(q=>q.id===u.id), gz=zfBlickGezeigt.get(u);
+          const fw=fussWelt(u), zw=zfIsoZiel(fw.gx,fw.gy,fw.h);   // wx,wy: Fuss in Schirmeinheiten OHNE Kamera und Zoom (die Bewegungsrichtung auf dem Schirm, unabhaengig davon, wohin die Kamera schwenkt)
+          jede.push({id:u.id,x:+x.toFixed(1),y:+y.toFixed(1),wx:+zw[0].toFixed(3),wy:+zw[1].toFixed(3),st,sperre:sp,blick:gz===undefined?null:gz,dd:f?+f.dd.toFixed(3):null,pos:+u.pos.toFixed(5)});
+        }
+        aus.bilder.push({t:+rennT.toFixed(3),fig:+fig.toFixed(1),kamera:[+kam.x.toFixed(2),+kam.y.toFixed(2)],einstellung:kam.einstellung,stufe:kam.stufe,laeufer:jede});
+      }
+      aus.schritte=k;
+    } finally {
+      stumm=false; ZF_KO_EXPLIZIT=koV; zfAnsichtQa=ansV; zfIsoWeltQa=weltV; M.zurueck(g0);
+    }
+    return aus;
+  }
+
+  // ===================================================================================
   // SONDEN ZEITFAHREN (time-trial) (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
   // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
   // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenTimeTrial()`
@@ -67707,6 +67831,15 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // BAHN-KONTAKT (H4b): Messhebel bahnKontakt("neu"|"alt"|null) (vor dem Umschlag), Stand des zuletzt gebauten Rennens mit Zaehlern und Ereignisliste.
     bahnKontakt:(r)=>{ const vorher=ZF_KO_EXPLIZIT; ZF_KO_EXPLIZIT=(r==='neu'||r==='alt'||/^qa\d*$/.test(String(r)))?r:null; return vorher; },
     bahnKontaktStand:()=>zfKontaktStand(),
+    // QA/Aufnahme (14.12.): im laufenden Rennen zwei fahrende Laeufer (Gast und Heim) dicht an die Bruecke der Rechnung stellen (Opfer 0,505, Angreifer 0,495, Angreifer schneller)
+    // und den naechsten Rempler zum Lava-Sturz erzwingen; bahnKontaktSturz(false) hebt das wieder auf. Nur Messhebel, nie im Spiel.
+    bahnKontaktSturz:(an)=>{
+      if(an===false){ ZF_KO_TEST=null; return null; }
+      const f=LAEUFER.filter(u=>u.fertig==null&&(u.startT||0)<=rennT), b=f.find(u=>u.seite===1)||f[1], a=f.find(u=>u.seite===0&&u!==b)||f.find(u=>u!==b);
+      if(!a||!b)return null;
+      ZF_KO_TEST={stoss:true,sturz:true,hilfe:false}; b.pos=0.505; a.pos=0.495; a.v=300; b.v=100;
+      return {angreifer:a.n,opfer:b.n};
+    },
     // BAHN-KONTAKT-PROBE (H4b): stellt zwei Laeufer an eine feste Stelle und erzwingt "raus", "sturz" oder "hilfe"; liefert Ausgangspunkt, Verlauf von
     // u.pos waehrend der Sperre und den Wiedereinstieg (Test: der Gesperrte laeuft erst nach der Rueckkehr an den Ausgangspunkt weiter).
     bahnKontaktProbe:(modus,saat)=>{
@@ -67748,8 +67881,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // ZEITFAHREN ISO (61-09, 12.12.): "seite" schaltet auf die bisherige Seitenansicht zurueck, "iso" (oder null) auf die Iso-Welt; ohne Argument nur die Abfrage.
     zfAnsicht:(v)=>{ if(v!==undefined)zfAnsichtQa=(v==="seite")?"seite":null; return zfIso()?"iso":(zfSeite()?"seite":"keine"); },
     // Lesesonde der Iso-Regie: Stufe, Einstellung, Grund, Ansage, Kamera, Laeufer im Bild (nur Anzeige, schreibt nichts)
+    // SICHT-WAECHTER (13.12.): die Spur eines ganzen Zeitfahrens fuer lib/battle/sicht-waechter.ts (opt: kontakt "neu"|"qa"|"qa1", welt, schritt, zeichnen)
+    zfSichtLauf:(saat,opt)=>zfSichtLauf(saat,opt),
     zfIsoProbe:()=>({an:zfIso(), stufe:zfIsoK.stufe, T:zfIsoStufe(), einstellung:zfIsoK.einstellung, grund:zfIsoK.grund, ansage:zfIsoK.ansage, frei:!!zfIsoK.frei,
-      kamera:[zfIsoK.x,zfIsoK.y], folgt:zfIsoK.id, fokus:bahnFokus, auto:bahnFokusAuto, rennT, bild:zfIsoSicht.map(q=>({...q})), karte:zfIsoKarteHit?{x:zfIsoKarteHit.x,y:zfIsoKarteHit.y,b:zfIsoKarteHit.b,h:zfIsoKarteHit.h}:null}),
+      kamera:[zfIsoK.x,zfIsoK.y], ziele:LAEUFER.map(u=>{ const z=zfIsoLaeuferZiel(u); return [u.id,+z[0].toFixed(2),+z[1].toFixed(2)]; }), folgt:zfIsoK.id, fokus:bahnFokus, auto:bahnFokusAuto, rennT, bild:zfIsoSicht.map(q=>({...q})), karte:zfIsoKarteHit?{x:zfIsoKarteHit.x,y:zfIsoKarteHit.y,b:zfIsoKarteHit.b,h:zfIsoKarteHit.h}:null}),
     // Welt-Daten fuer Pruefungen: Masse, hoechste und tiefste Stufe, Weglaenge
     // Welt-Id erzwingen (QA, "hoellenschlund" | "standard"; null = Wahl nach Kulisse); gibt die Welt-Daten zurueck (H2: welt, gemalt, atlas gebacken)
     zfStrecke:(k)=>{ if(k!==undefined)zfIsoStreckeQa=(k===null||k==="")?null:String(k); const w=zfIsoWelt(); try{ draw(); }catch(e){} return {gemalt:!!w.gemalt,schluessel:zfIsoStreckeSchluessel(),atlas:!!w.atlas,erzeugt:(w.thema&&w.thema.gemalt&&w.thema.gemalt.erzeugt)||null}; },   // Strecke aus Seed (61-09): "fest" = alte Strecke, Text = Seed, null = aus dem Spiel
@@ -69458,6 +69593,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         :(tg?blickAusWinkel(u,tg.tx,tg.ty)
         :(istRoute()&&!istWand()?blickAusWinkel(u,0,0)
         :(!istWand()&&!istHyroxHalle()?3:undefined)));
+      if(zfIsoAn)zfBlickGezeigt.set(u,bahnBlickR);   // Sicht-Waechter (64-06 zfSichtLauf): die gezeigte Richtung, nur Anzeige (WeakMap, kein Feld am Laeufer)
       // Richtung fuer das Startnummernband unten -- dieselbe Richtung wie der zeichneSprite()-Aufruf
       // direkt darunter, damit Band und Laeufer nie auseinanderlaufen.
       const parcRicht=parcTakeshi
