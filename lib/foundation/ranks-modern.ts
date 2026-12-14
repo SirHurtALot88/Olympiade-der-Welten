@@ -25,6 +25,7 @@ import { isPlayerAvailabilityInjured } from "@/lib/fatigue/fatigue-injury-servic
 import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-discipline-rank-engine";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { getTeamLogoModel, getPlayerPortraitMediaModel, getPlayerPortraitInitials } from "@/lib/data/mediaAssets";
+import { baueStufenSchwellen, stufenKlasseFuer, type StufenSchwellen } from "@/lib/foundation/stufen-farbe";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { getEffectiveScoutingLevel } from "@/lib/scouting/scouting-reveal-state";
 import { buildSeasonDisciplinePlayerCountMap } from "@/lib/season/season-discipline-schedule";
@@ -309,6 +310,44 @@ export function teamRangTabelle(modell: RanksModell, teams: readonly RanksTeam[]
     tabelle[schluessel] = vergibRaenge(teams.map((t) => ({ id: t.teamId, wert: teamWert(t, schluessel, mass) })));
   }
   return tabelle;
+}
+
+/**
+ * Stufenfarbe der Ranks-Seite (Chris, 14.12.: einheitliche Nebel-Farbe wie Spielerliste und Markt, siehe `stufen-farbe.ts`).
+ * Skala je Spalte aus den WAHREN Werten aller Teams bzw. Spieler der Liga (Quintile), fuer jeden Betrachter gleich;
+ * gefaerbt wird spaeter nur nach Untergrenze der sichtbaren Stufe. Teams: die Rangfolge ist ohnehin oeffentlich.
+ * Reine Anzeige, keine Wertung. Schluessel: `t:<teamSpalte>` (Staerke), `s:ges`, `s:<achse>`, `s:<disziplinId>`.
+ */
+export function ranksStufenSchwellen(modell: Pick<RanksModell, "disziplinen" | "teams" | "spieler">): StufenSchwellen {
+  const pools: Record<string, number[]> = {};
+  const lege = (k: string, w: number | null | undefined) => {
+    if (typeof w === "number" && Number.isFinite(w)) (pools[k] ??= []).push(w);
+  };
+  for (const t of modell.teams) for (const k of ranksSpalten(modell)) lege(`t:${k}`, t.staerke[k]);
+  for (const sp of modell.spieler) {
+    lege("s:ges", sp.roh.ges);
+    for (const a of RANKS_ACHSEN) lege(`s:${a}`, sp.roh.achsen[a]);
+    for (const d of modell.disziplinen) lege(`s:${d.id}`, sp.roh.eignung[d.id]);
+  }
+  return baueStufenSchwellen(pools);
+}
+
+/** Klasse fuer einen Teamwert (Staerke); bei Nebel zaehlt die Untergrenze der 5er-Stufe, sonst der exakte Wert. */
+export function teamStufenKlasse(
+  schwellen: StufenSchwellen,
+  modell: Pick<RanksModell, "nebel" | "ownTeamId">,
+  team: RanksTeam,
+  schluessel: string,
+): string {
+  const w = team.staerke[schluessel];
+  if (typeof w !== "number") return "";
+  const nebel = modell.nebel && team.teamId !== modell.ownTeamId;
+  return stufenKlasseFuer(nebel ? Math.floor(w / 5) * 5 : w, `t:${schluessel}`, schwellen);
+}
+
+/** Klasse fuer einen sichtbaren Spielerwert (`SichtWert.sort` = exakt oder Untergrenze der Stufe). */
+export function spielerStufenKlasse(schwellen: StufenSchwellen, schluessel: string, sicht: Pick<SichtWert, "sort">): string {
+  return stufenKlasseFuer(sicht.sort, `s:${schluessel}`, schwellen);
 }
 
 /** 5er-Stufe eines Teamwerts, z. B. „40–45“. */
