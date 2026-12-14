@@ -31,7 +31,8 @@ try {
   if (STRECKE) await seite.evaluate((v) => window.__arena.zfStrecke(v), STRECKE);
   await seite.evaluate(() => document.getElementById("play").click());
   await warteAufAnpfiff(seite);
-  await seite.evaluate(() => window.__arena.testKader({ heim: ["Draco", "Lava Golem", "Krolach", "Johanna", "Gram", "King Arlen Morgolor"], gast: ["Camille", "Xelara", "Abu T", "Akali", "Alyssa", "Amber"] }));
+  const heim = (process.env.HEIM || "Draco,Lava Golem,Krolach,Johanna,Gram,King Arlen Morgolor").split(","), gast = (process.env.GAST || "Camille,Xelara,Abu T,Akali,Alyssa,Amber").split(",");   // HEIM/GAST: Spielernamen mit Komma (14.12.)
+  await seite.evaluate((k) => window.__arena.testKader(k), { heim, gast });
   const tempo = () => seite.evaluate(() => (document.getElementById("spd").textContent || "").trim());
   const stelle = async (z) => { for (let i = 0; i < 6 && !(await tempo()).includes(z); i++) await seite.evaluate(() => document.getElementById("spd").click()); };
   await stelle("1×");
