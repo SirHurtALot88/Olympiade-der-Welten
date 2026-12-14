@@ -64,5 +64,104 @@
    128,
    96
   ]
+ },
+ "f_tafel": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a frost covered stone timing tablet standing on two thick posts, turned 45 degrees and seen diagonally with its side face visible, a glowing blue rune clock dial in the middle of the slab, cracked stone, ice crusts and icicles on top, a small burning lantern with blue flame beside it, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light",
+  "saat": 10021,
+  "zweck": "Zwischenzeit-Tafel Iso ohne Sockel",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T19:19:32Z",
+  "gen_vorher": 1675.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1674.046,
+  "dateien": [
+   "f_tafel.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "f_zentrum": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a towering frozen mountain peak landmark, jagged slate grey cliffs with thick snow and ice crusts, a ring of glowing blue ice crystals crowning the summit, frozen waterfalls of glowing blue ice running down its sides, a cave mouth at the foot, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light",
+  "saat": 10031,
+  "zweck": "Zentrum (Wahrzeichen) Iso ohne Sockel",
+  "gen": [
+   160,
+   160
+  ],
+  "datum": "2026-12-14T19:19:45Z",
+  "gen_vorher": 1674.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1673.046,
+  "dateien": [
+   "f_zentrum.png"
+  ],
+  "groesse": [
+   160,
+   160
+  ]
+ },
+ "f_zentrum2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a lone towering frozen mountain with a steep snowy peak, gentle snow covered foothills spreading out at its base and fading into the snow, a ring of glowing blue ice crystals on the summit, frozen glowing blue waterfalls running down its sides, jagged slate grey rock ridges, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light",
+  "saat": 10041,
+  "zweck": "Zentrum (Wahrzeichen) Iso ohne Sockel",
+  "gen": [
+   160,
+   160
+  ],
+  "datum": "2026-12-14T19:20:12Z",
+  "gen_vorher": 1673.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1672.046,
+  "dateien": [
+   "f_zentrum2.png"
+  ],
+  "groesse": [
+   160,
+   160
+  ]
  }
 }

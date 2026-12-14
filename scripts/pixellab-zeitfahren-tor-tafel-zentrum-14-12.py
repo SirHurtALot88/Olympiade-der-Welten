@@ -38,7 +38,16 @@ TEXT = {
 TEXT["f_tor2"] = ("a tall frost covered stone archway gate turned 45 degrees and seen diagonally from a corner, two thick cracked stone pillars with both side faces visible, "
                   "a heavy arched top beam with a blue and white checkered start and finish banner hanging below it, thick ice crusts and long icicles, "
                   "a burning iron lantern with blue flame on one pillar, snow drifting softly around the pillar feet, wide enough for runners to pass through")
-SAAT = {"f_tor": 9600 + 301, "f_tor2": 9600 + 411}
+# Tafel und Zentrum Frostpass: gleich von Anfang an um 45 Grad gedreht bzw. schraeg von oben, mit Einzelheiten (Koordinator 14.12.)
+TEXT["f_tafel"] = ("a frost covered stone timing tablet standing on two thick posts, turned 45 degrees and seen diagonally with its side face visible, "
+                   "a glowing blue rune clock dial in the middle of the slab, cracked stone, ice crusts and icicles on top, a small burning lantern with blue flame beside it")
+TEXT["f_zentrum"] = ("a towering frozen mountain peak landmark, jagged slate grey cliffs with thick snow and ice crusts, a ring of glowing blue ice crystals crowning the summit, "
+                     "frozen waterfalls of glowing blue ice running down its sides, a cave mouth at the foot, seen diagonally from above")
+# f_zentrum kam auf einem eckigen Felsblock (Diorama-Sockel). f_zentrum2: Berg mit auslaufenden Vorbergen und unregelmaessigem Fuss, kein Wuerfel (Versuch 2 von 2)
+TEXT["f_zentrum2"] = ("a lone towering frozen mountain with a steep snowy peak, gentle snow covered foothills spreading out at its base and fading into the snow, "
+                      "a ring of glowing blue ice crystals on the summit, frozen glowing blue waterfalls running down its sides, jagged slate grey rock ridges")
+GROESSE["zentrum"] = (160, 160)
+SAAT = {"f_tor": 9600 + 301, "f_tor2": 9600 + 411, "f_tafel": 9600 + 421, "f_zentrum": 9600 + 431, "f_zentrum2": 9600 + 441}
 ZWECK = {"tor": "Start-/Ziel-Tor", "tafel": "Zwischenzeit-Tafel", "zentrum": "Zentrum (Wahrzeichen)"}
 
 

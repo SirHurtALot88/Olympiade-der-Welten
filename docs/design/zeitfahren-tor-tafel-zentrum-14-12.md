@@ -11,9 +11,9 @@ Nur Bilder, Bestell- und Bauskript. Der Einbau in die Welt (`arena-engine/61-09`
 
 | Gebiet | Tor | Tafel | Zentrum |
 |---|---|---|---|
-| Frostpass | Probe 1 `f_tor` (frontal, wirkte flach wie ein Pappaufsteller, nicht gewählt); Probe 2 `f_tor2` (um 45 Grad gedreht, Seitenflächen, Laternen; 2 Generationen insgesamt) | offen | offen |
+| Frostpass | Tor: `tor2` freigegeben (Start/Ziel macht später der Einbau über eine karierte Linie am Boden; Banner nicht nachbestellt). Tafel: `f_tafel` (1 Versuch, Steinturm mit leuchtender Runenuhr). Zentrum: `f_zentrum` kam auf eckigem Felsblock, `f_zentrum2` wieder auf Block (kein Kristallkranz); gebaut wird `f_zentrum` mit `BLOCK_WEG` (Seitenflächen des Blocks je Spalte weg) und weich auslaufender Schneewehe. Davor Probe 1 `f_tor` (frontal, wirkte flach wie ein Pappaufsteller, nicht gewählt); Probe 2 `f_tor2` (um 45 Grad gedreht, Seitenflächen, Laternen; 2 Generationen insgesamt) | siehe links | siehe links |
 | Wüstenpfad, Moorwald, Höllenschlund | offen (nach Freigabe) | offen | offen |
 
-Probe 2 (`tor2.png`): Schneeplatte wird im Bauskript (`schnee_auslaufen`) zur Schneewehe, die im Bayer-Raster zum Rand hin ausdünnt; grauer Stein bleibt. Offen: Banner ist blau mit Zeichen, nicht kariert, das Start/Ziel-Zeichen müsste die Engine ergänzen oder eine weitere Generation bringen.
+Probe 2 (`tor2.png`): Schneeplatte wird im Bauskript (`schnee_auslaufen`) zur Schneewehe, die weich (Deckkraft nach Randabstand; das Bayer-Raster sah auf dem Boden gepunktet aus) zum Rand hin ausläuft, dunkle Umrissreste werden entfernt; grauer Stein bleibt. Offen: Banner ist blau mit Zeichen, nicht kariert, das Start/Ziel-Zeichen müsste die Engine ergänzen oder eine weitere Generation bringen.
 
 Probe 1 (frontal, `tor.png`): zwei Steinpfeiler mit Schneekappen, blau-weiß kariertes Start-/Ziel-Banner mit Eiszapfen, Kristall-Laterne; Pfeilerfüße enden flach (Schnitt), der Schatten kommt aus dem Bauskript.

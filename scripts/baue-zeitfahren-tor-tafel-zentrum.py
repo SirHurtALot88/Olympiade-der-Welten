@@ -20,7 +20,7 @@ R = importlib.util.module_from_spec(spec); spec.loader.exec_module(R)
 G = R.G
 
 GEBIETE = {"frostpass": "f", "wuestenpfad": "w", "moorwald": "m", "hoellenschlund": "h"}
-ARTEN = ["tor2", "tor", "tafel", "zentrum"]
+ARTEN = ["tor2", "tor", "tafel", "zentrum"]   # tor = erste, frontale Probe (nur zum Vergleich)
 R.BODENTON["f"] = "zf-frostpass/boden.png"
 # Schneefleck des Frostpass: hell, leicht bläulich
 R.FARBEN["blau"] = lambda a: (a[..., 2] > a[..., 0] + 50)   # Schnee- und Eisplatte (blau), die grauen Pfeiler und die Flammen bleiben
@@ -29,7 +29,9 @@ R.FARBEN_FLECK["schnee"] = lambda a: (a[..., :3].min(axis=2) > 150) & (a[..., 2]
 
 # Nachbereitung je Teil (nach Sichtung der Rohbilder). FLECK: Bodenfleck zum Bodenton abdunkeln und Rand weich ausblenden (ab = Hoehenanteil, ab dem gesucht wird);
 # PLATTE: Schnitt auf Hoehenanteil und/oder Farbe (siehe baue-zeitfahren-requisiten.py)
-SCHNEE_WEG = {("f", "tor2"): dict(ab=0.6, breite=12)}
+SCHNEE_WEG = {("f", "tor2"): dict(ab=0.6, breite=12, umriss=2, umriss_ab=0.78), ("f", "tafel"): dict(ab=0.72, breite=8), ("f", "zentrum"): dict(ab=0.55, breite=14)}
+# Felsblock unter dem Berg (Diorama-Sockel): je Spalte alles unterhalb des tiefsten hellen Schneebildpunkts weg, danach laeuft der Schnee der Oberseite im Raster aus
+BLOCK_WEG = {("f", "zentrum"): dict(ab=0.5, zugabe=1)}
 FLECK = {}
 # Frost-Tor: die Raute aus hellem Schnee unter den Pfeilern fliegt raus (Farbe), Reste duenner Randlinien auch (offnen); Pfeiler-Fuesse bleiben
 PLATTE = { ("f", "tor"): dict(schnitt=1.0, farbe=("schnee_hell", 0.66), offnen=True)}
@@ -71,8 +73,27 @@ def schnee_auslaufen(im, spec):
     m = (hell | rand) & sil; m[:int(h * spec["ab"])] = False
     f = np.clip((d - 2) / float(spec["breite"]), 0.0, 1.0)
     t = np.tile(BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w]
-    weg = m & ((f <= t) | (d <= 2))
-    a[weg, 3] = 0
+    # weich statt Raster (Koordinator 14.12.: Bayer-Raster sieht auf dem Boden gepunktet aus): Deckkraft laeuft mit dem Abstand zum Rand von 0 auf 1
+    glatt = f * f * (3 - 2 * f)
+    al = a[..., 3].astype(np.float32)
+    al = np.where(m, np.where(d <= 2, 0.0, al * glatt), al)
+    a[..., 3] = al.astype(np.uint8)
+    # verwaiste dunkle Umrisspixel (Strich der Platte an Fackelschalen und Fuessen): dunkel, tief im Bild, am transparenten Rand, zwei Durchgaenge
+    for _ in range(spec.get("umriss", 0)):
+        ok = a[..., 3] > 8
+        rand = np.zeros_like(ok)
+        rand[1:-1, 1:-1] = ~(ok[:-2, 1:-1] & ok[2:, 1:-1] & ok[1:-1, :-2] & ok[1:-1, 2:])
+        dunkel = a[..., :3].max(axis=2) < 80; dunkel[:int(h * spec.get("umriss_ab", 0.8))] = False
+        a[ok & rand & dunkel, 3] = 0
+    return Image.fromarray(a, "RGBA")
+
+
+def block_weg(im, spec):
+    a = np.array(im); h, w = a.shape[:2]
+    hell = R.FARBEN["schnee_hell"](a.astype(np.int16)) & (a[..., 3] > 8)
+    for x in range(w):
+        ys = np.nonzero(hell[int(h * spec["ab"]):, x])[0]
+        if len(ys): a[int(h * spec["ab"]) + ys[-1] + 1 + spec["zugabe"]:, x, 3] = 0
     return Image.fromarray(a, "RGBA")
 
 
@@ -83,6 +104,8 @@ def teil(k, art):
     im = Image.open(os.path.join(ROH, name + ".png")).convert("RGBA")
     if (k, art) in PLATTE:
         im = R.platte_weg(im, PLATTE[(k, art)])
+    if (k, art) in BLOCK_WEG:
+        im = block_weg(im, BLOCK_WEG[(k, art)])
     if (k, art) in SCHNEE_WEG:
         im = schnee_auslaufen(im, SCHNEE_WEG[(k, art)])
     if (k, art) in FLECK:
