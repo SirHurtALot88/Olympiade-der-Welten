@@ -180,6 +180,8 @@ export const ENTWICKLUNGS_PARAMETER_NEU4: EntwicklungsParameter = {
  */
 export const ENTWICKLUNGS_PARAMETER_NEU5: EntwicklungsParameter = {
   ...ENTWICKLUNGS_PARAMETER_NEU4,
+  // Kein negativer Schwung mehr: wer schon im Minus liegt, verliert bei schwachen Spielen nicht mehr bis zu 4,6-fach (Treiber der Ausreisser unter -15).
+  schwungMaxNegativ: 0,
   saisonMinusStart: 10,
   saisonMinusMax: 16,
   saisonMinusExponent: 2,

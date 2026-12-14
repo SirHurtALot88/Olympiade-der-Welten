@@ -15,7 +15,7 @@
  *   "neu2"  Entwicklung mit Verteilung 10/20/40/20/10 (Chris, 23.11.): wie "neu", dazu eine Trainingsguete je Spieler (Passung der Intensitaet,
  *           Vorlieben, Wunsch, Fokus, Belastung) und Entfaltung je Saison, die die Gesamtwert-Aenderung (OVR) spreizt
  *           (docs/design/entwicklung-balance-22-11.md, Abschnitt "Verteilung 10/20/40/20/10")
- *   "neu5"  VORGABE seit 14.12.: wie "neu4", dazu weiche Bremse nach unten (Saison-Netto ab -10 bremst Abbau und negative Leistung, bei -16 null;
+ *   "neu5"  VORGABE seit 14.12.: wie "neu4", dazu kein negativer Schwung mehr und eine weiche Bremse nach unten (Saison-Netto ab -10 bremst Abbau und negative Leistung, bei -16 null;
  *           Chris 14.12.: kaum jemand unter -15, schwache Spielleistung im Schnitt etwa -6,5); Messung: docs/design/entwicklung-balance-22-11.md Abschnitt 13.
  *   "neu4"  Vorgabe vom 13.12. bis 14.12. (Korridor): wie "neu3", dazu gebremste Spitze und Saison-Deckel 20 (Chris 13.12.: Liga-Schnitt -1..+1, Top-Spieler etwa +15,
  *           +30 ist verrueckt); Messung: docs/design/entwicklung-balance-22-11.md Abschnitt 12.

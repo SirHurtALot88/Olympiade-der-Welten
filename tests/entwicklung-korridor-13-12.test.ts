@@ -15,6 +15,7 @@ import {
   ENTWICKLUNGS_PARAMETER_NEU4,
   ENTWICKLUNGS_PARAMETER_NEU5,
   entwicklungsParameterFuer,
+  schwungFaktor,
 } from "@/lib/training/entwicklung-neu";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
 import { fuehreTagZusammen } from "@/lib/training/entwicklung-tag";
@@ -170,6 +171,12 @@ describe("Weiche Bremse nach unten (neu5, 14.12.)", () => {
     expect(entwicklungsParameterFuer(stand("neu4")).saisonMinusStart).toBeGreaterThanOrEqual(entwicklungsParameterFuer(stand("neu4")).saisonMinusMax);
     expect(saisonMinusBremsFaktor(-40, ENTWICKLUNGS_PARAMETER_NEU4)).toBe(1);
     expect(saisonMinusBremsFaktor(-40, ENTWICKLUNGS_PARAMETER_NEU3)).toBe(1);
+  });
+
+  it("neu5 hat keinen negativen Schwung (Faktor 1), neu4 weiter bis 4,6-fach; positiver Schwung bleibt", () => {
+    expect(schwungFaktor(-20, -1, p5)).toBe(1);
+    expect(schwungFaktor(-20, -1, ENTWICKLUNGS_PARAMETER_NEU4)).toBeGreaterThan(4);
+    expect(schwungFaktor(15, 1, p5)).toBe(schwungFaktor(15, 1, ENTWICKLUNGS_PARAMETER_NEU4));
   });
 
   it("Faktor 1 bis zum Start, danach fallend, am Rand 0; Zuwachs bremst das nie", () => {

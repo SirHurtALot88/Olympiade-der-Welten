@@ -21,7 +21,7 @@ Bremse ab Netto +12 und der Saison-Deckel 20 als Sicherung; Messung eine Saison,
 Live-Stand lief bis dahin noch auf „neu2“ (Tempo 3,9, doppelt so schnell); eine laufende Saison wird beim Laden ab dem nächsten Spieltag umgestempelt.
 Rückweg `OLY_ENTWICKLUNG=neu3` (Deckel 30) bzw. `neu2`; Doku `docs/design/entwicklung-balance-22-11.md` Abschnitt 12.
 **Nach unten dasselbe (Chris, 14.12.): „Negativ gilt das gleiche wie positiv, da soll kaum jemand unter −15 liegen“ und die schwache Spielleistung im Schnitt bei
-etwa −6,5, damit der Liga-Schnitt über die Saisons leicht im Plus bleibt.** Seit 14.12. gilt „neu5“ = „neu4“ plus weiche Bremse nach unten (ab Saison-Minus 10
+etwa −6,5, damit der Liga-Schnitt über die Saisons leicht im Plus bleibt.** Seit 14.12. gilt „neu5“ = „neu4“ ohne negativen Schwung (`schwungMaxNegativ` 0) plus weiche Bremse nach unten (ab Saison-Minus 10
 schrumpfen Abbau und negative Leistung, bei −16 null; `saisonMinusStart/Max/Exponent`). Rückweg `OLY_ENTWICKLUNG=neu4`; Doku Abschnitt 13.
 
 ## Spieler-Form, Moral und Formkarten-Farbregel sind scharf (18.11.)
