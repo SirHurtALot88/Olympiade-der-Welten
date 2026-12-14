@@ -22,7 +22,7 @@ Messwerkzeug: `node scripts/messe-spielstand-blob.mjs <abbild.sqlite> [saveId]`.
 1. **Gepackte Ablage von `season_states`** (dieser PR). Lesen versteht Text und gepackt, Schreiben packt nur bei Schalter
    `OLY_BLOB_ABLAGE=gz`, **Standard bleibt Text**. Am echten Abbild (CF1 und der 17-MB-Stand) geprüft: Speichern, frisch Laden,
    Spielstand unverändert (Tests und `scripts/pruefe-blob-ablage-am-abbild.ts`).
-2. **Standard auf gepackt stellen** (kleiner Folge-PR, erst wenn Schritt 1 auf dem Server läuft). Chris' Stand wandert beim
+2. **Standard auf gepackt stellen** (**erledigt 14.12.**, `blobAblageModus`: leer = gepackt, nur `OLY_BLOB_ABLAGE=text` schreibt Text; kleiner Folge-PR, erst wenn Schritt 1 auf dem Server läuft). Chris' Stand wandert beim
    nächsten normalen Speichern von selbst, ohne Handgriff und ohne Spielstand zurückzuspielen. Wachstum der Zeile: etwa 1 MB je Saison statt 9.
 3. **`game_metadata` packen** (etwa minus 2 MB je Spielstand): vorher `json_extract` in `save-retention.ts`, `save-backup.ts`,
    `overwrite-save-from-source-db.ts` auf ein Lesen über den Codec umstellen.

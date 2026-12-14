@@ -29,6 +29,9 @@ import {
   teamRangTabelle,
   teamWert,
   teamWertText,
+  ranksStufenSchwellen,
+  teamStufenKlasse,
+  spielerStufenKlasse,
   vergibRaenge,
   type RanksAchse,
   type RanksLiga,
@@ -190,6 +193,8 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
 
   /* Ränge unter allen 32 und in der gewählten Liga, je Lesart */
   const raengeAlle = useMemo(() => ({ staerke: teamRangTabelle(modell, modell.teams, "staerke"), punkte: teamRangTabelle(modell, modell.teams, "punkte") }), [modell]);
+  /* Stufenfarbe (Chris, 14.12.): dieselbe Skala-Logik wie Spielerliste und Markt, Skala aus den wahren Werten der ganzen Liga. */
+  const stufenSchw = useMemo(() => ranksStufenSchwellen(modell), [modell]);
   const teamsInLiga = useMemo(() => modell.teams.filter(inLiga), [modell.teams, inLiga]);
   const raengeLiga = useMemo(() => teamRangTabelle(modell, teamsInLiga, mass), [modell, teamsInLiga, mass]);
 
@@ -373,7 +378,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
                       {v == null ? (
                         <span className="rk-zelle leer">–</span>
                       ) : (
-                        <span data-tip={tipp} className={`rk-zelle w t ${fremd ? "neb" : zelleKlasse(r, n)}${sp}`}>
+                        <span data-tip={tipp} className={`rk-zelle w t ${fremd ? `neb ${teamStufenKlasse(stufenSchw, modell, t, k)}` : zelleKlasse(r, n)}${sp}`}>
                           {teamWertText(modell, t, k, mass)}
                         </span>
                       )}
@@ -468,7 +473,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
                   <span className="rk-bk">
                     <i style={{ width: `${Math.min(100, ((t.staerke[k] ?? 0) / 70) * 100)}%`, ["--bf" as string]: farbe }} />
                   </span>
-                  <span className="t r leise" style={{ fontSize: ".9em" }}>
+                  <span className={`t r leise ${fremd ? teamStufenKlasse(stufenSchw, modell, t, k) : ""}`} style={{ fontSize: ".9em" }}>
                     {fremd ? stufenText(t.staerke[k] ?? 0, 5) : z1(t.staerke[k] ?? 0)}
                   </span>
                 </span>
@@ -660,14 +665,14 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
                   {z.rasse}
                 </span>
                 <TeamZelle team={team} kurz />
-                <span className="r z t">{z.ges.text}</span>
+                <span className={`r z t ${spielerStufenKlasse(stufenSchw, "ges", z.ges)}`}>{z.ges.text}</span>
                 {RANKS_ACHSEN.map((a) => (
-                  <span key={a} className={`r t rk-aw ${bk(a)}${z.achsen[a].exakt ? "" : " stumm"}`} style={z.achsen[a].exakt ? undefined : { fontSize: ".86em" }}>
+                  <span key={a} className={`r t rk-aw ${bk(a)} ${spielerStufenKlasse(stufenSchw, a, z.achsen[a])}${z.achsen[a].exakt ? "" : " stumm"}`} style={z.achsen[a].exakt ? undefined : { fontSize: ".86em" }}>
                     {z.achsen[a].text}
                   </span>
                 ))}
                 <span className="rk-eig">
-                  <b className={`t${fog ? " leise" : ""}`} style={fog ? { fontSize: ".92em" } : undefined}>
+                  <b className={`t ${dId ? spielerStufenKlasse(stufenSchw, dId, z.eig) : ""}${fog ? " leise" : ""}`} style={fog ? { fontSize: ".92em" } : undefined}>
                     {z.eig.text}
                   </b>
                   <span className="rk-bk" style={{ height: ".6em" }}>
@@ -748,7 +753,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
                   <span className="rk-bk">
                     {b.sicht.exakt ? <i style={{ width: `${b.sicht.von}%`, ["--bf" as string]: farbeB }} /> : <i style={{ left: `${b.sicht.von}%`, width: `${b.sicht.bis - b.sicht.von}%`, ["--bf" as string]: "#9aa7ba" }} />}
                   </span>
-                  <span className="r t">
+                  <span className={`r t ${spielerStufenKlasse(stufenSchw, b.schluessel, b.sicht)}`}>
                     <b>{b.sicht.text}</b>
                   </span>
                   <span className="rk-rgc t">{b.rang ?? "–"}</span>
@@ -773,7 +778,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
                   <DiszIcon id={d.id} name={d.name} />
                 </span>
                 <b style={{ color: ACHSE_FARBE[d.achse] }}>{d.name}</b>
-                <span className="r t">{d.sicht.text}</span>
+                <span className={`r t ${spielerStufenKlasse(stufenSchw, d.id, d.sicht)}`}>{d.sicht.text}</span>
                 <span className="rk-rgc t">{d.rang ?? "–"}</span>
                 <span className="r t leise">{d.pp != null ? z1(d.pp) : "–"}</span>
               </div>

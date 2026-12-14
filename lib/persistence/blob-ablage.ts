@@ -9,9 +9,10 @@ import zlib from "node:zlib";
  *
  * - Lesen versteht IMMER beides: Text (altes JSON) und gepackte Zeilen (gzip, erkennbar am Kopf 1f 8b).
  *   Eine gepackte Zeile ist ein BLOB, JSON-Text ist nie ein BLOB, die Unterscheidung ist also eindeutig.
- * - Schreiben haengt am Schalter `OLY_BLOB_ABLAGE`: `gz` = packen, alles andere (Standard) = Text wie bisher.
+ * - Schreiben haengt am Schalter `OLY_BLOB_ABLAGE`: Standard (leer, 14.12.) = packen, nur `text` schreibt wieder Text wie vor #2189.
  *   Das ist eine reine Ablageform ohne Spielregel, deshalb kein Stempel im Spielstand: jede Zeile
  *   traegt ihre Form selbst. Rueckweg: `OLY_BLOB_ABLAGE=text`, der naechste Speichervorgang schreibt wieder Text.
+ *   Nie auf ein Image von vor #2189 zurueckgehen, solange gepackte Zeilen liegen (erst `text` setzen und einmal speichern lassen).
  * - Es wird nichts von Hand umgestellt: eine Zeile wird beim naechsten Speichern des Spielstands neu
  *   geschrieben, in der dann gewaehlten Form.
  * - Nur Zeilen ab `BLOB_MINDESTGROESSE` werden gepackt (kleine Tabellen bleiben mit `json_extract` lesbar).
@@ -25,7 +26,7 @@ const GZIP_KOPF_0 = 0x1f;
 const GZIP_KOPF_1 = 0x8b;
 
 export function blobAblageModus(env: Record<string, string | undefined> = process.env): BlobAblageModus {
-  return env.OLY_BLOB_ABLAGE?.trim().toLowerCase() === "gz" ? "gz" : "text";
+  return env.OLY_BLOB_ABLAGE?.trim().toLowerCase() === "text" ? "text" : "gz";
 }
 
 export function istGepackteZeile(wert: unknown): boolean {

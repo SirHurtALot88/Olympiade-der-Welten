@@ -15,11 +15,13 @@ import { getDatabase, resetDatabaseForTests } from "@/lib/persistence/sqlite";
 describe("Blob-Ablage (O25): Codec", () => {
   const gross = JSON.stringify({ liste: Array.from({ length: 5000 }, (_, i) => ({ id: `eintrag-${i}`, wert: i })) });
 
-  it("Standard und unbekannter Wert schreiben Text wie bisher", () => {
-    expect(blobAblageModus({})).toBe("text");
-    expect(blobAblageModus({ OLY_BLOB_ABLAGE: "text" })).toBe("text");
-    expect(blobAblageModus({ OLY_BLOB_ABLAGE: "unsinn" })).toBe("text");
+  it("Standard (leer) und unbekannter Wert packen, nur `text` schreibt Text (Rueckweg)", () => {
+    expect(blobAblageModus({})).toBe("gz");
+    expect(blobAblageModus({ OLY_BLOB_ABLAGE: "" })).toBe("gz");
+    expect(blobAblageModus({ OLY_BLOB_ABLAGE: "unsinn" })).toBe("gz");
     expect(blobAblageModus({ OLY_BLOB_ABLAGE: " GZ " })).toBe("gz");
+    expect(blobAblageModus({ OLY_BLOB_ABLAGE: "text" })).toBe("text");
+    expect(blobAblageModus({ OLY_BLOB_ABLAGE: " TEXT " })).toBe("text");
     expect(kodiereJsonSpalte(gross, "text")).toBe(gross);
   });
 
@@ -56,8 +58,9 @@ describe("Blob-Ablage (O25): Speichern und Laden ueber das Repository", () => {
     resetDatabaseForTests();
   });
 
-  function speichereGross(modus: "gz" | "text") {
-    process.env.OLY_BLOB_ABLAGE = modus;
+  function speichereGross(modus: "gz" | "text" | "standard") {
+    if (modus === "standard") delete process.env.OLY_BLOB_ABLAGE;
+    else process.env.OLY_BLOB_ABLAGE = modus;
     const persistence = createPersistenceService();
     const erster = persistence.bootstrapSingleplayerSave();
     const gameState = createSingleplayerGameState();
@@ -90,7 +93,13 @@ describe("Blob-Ablage (O25): Speichern und Laden ueber das Repository", () => {
     expect(typeof meta.payload_json).toBe("string");
   });
 
-  it("ohne Schalter bleibt es Text; ein spaeterer Wechsel auf gz und zurueck verliert nichts", () => {
+  it("ohne Schalter (Standard seit 14.12.) liegt der Spielstand gepackt, alter Text bleibt ladbar", () => {
+    const { persistence, saveId } = speichereGross("standard");
+    expect(istGepackteZeile(rohZeile(saveId).payload_json)).toBe(true);
+    expect(persistence.getSaveById(saveId)!.gameState.seasonState).toBeTruthy();
+  });
+
+  it("mit `text` bleibt es Text; ein spaeterer Wechsel auf gz und zurueck verliert nichts", () => {
     const { persistence, saveId } = speichereGross("text");
     expect(typeof rohZeile(saveId).payload_json).toBe("string");
 
