@@ -64,8 +64,10 @@ describe("Zeitfahren Iso · Laufrichtung der Figuren", () => {
 
   it("nur das Iso-Zeitfahren setzt vizBlick8; alle anderen Zeichenwege bleiben bei ihrer Richtung", () => {
     const treffer = MOTOR.match(/[ ,{]vizBlick8:/g) || [];
-    expect(treffer.length).toBe(1);
+    // zwei Stellen, beide im Iso-Zeitfahren: die Laeufer (zfBlick) und die Geist-Figur der Zeitfahr-Anzeige (61-09, Blickfeld bl.k, #2251)
+    expect(treffer.length).toBe(2);
     expect(MOTOR).toContain("vizBlick8:zfBlick?zfBlick.k:undefined");
+    expect(MOTOR).toContain("vizBlick:bl.r4,vizBlick8:bl.k,vizAniPhase:fok.vizSchritt");
     expect(MOTOR).toContain("const zfBlick=zfIsoAn?zfIsoBlick(u,platz):null;");
     // Sicht-Waechter: Figuren mit Diagonalen melden den Sektor (10 + k), alle anderen die Grundrichtung
     expect(MOTOR).toContain("zfBlickGezeigt.set(u,(zfBlick&&figurHatDiagonale(u))?10+zfBlick.k:bahnBlickR)");

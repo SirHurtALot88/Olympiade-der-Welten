@@ -1,5 +1,5 @@
 // ABNAHME ZEITFAHREN = DIESES SKRIPT (14.12., docs/regeln/abnahme-arena.md, Abschnitt "Abnahme Zeitfahren"). Ein Befehl, immer dasselbe Paket:
-//   node scripts/abnahme-zeitfahren.mjs --gebiet=<hoellenschlund|frostpass|wuestenpfad|moorwald> --typ=<klassisch|flach|bergig|kopfstein|dirt> --saat=<n> [--name=<text>] [--kontakt=neu|qa] [--gross] [--ohne-bilder] [--max-ereignisse=8] [--ausgabe=<ordner>] [--fingerabdruck-voll]
+//   node scripts/abnahme-zeitfahren.mjs --gebiet=<hoellenschlund|frostpass|wuestenpfad|moorwald> --typ=<klassisch|flach|bergig|kopfstein|dirt> --saat=<n> [--name=<text>] [--kontakt=neu|qa|qaabprall] [--gross] [--ohne-bilder] [--max-ereignisse=8] [--ausgabe=<ordner>] [--fingerabdruck-voll]
 //   Browser nur fuer die Bilder, immer unter:  flock /tmp/oly-aufnahme.lock node scripts/abnahme-zeitfahren.mjs ...
 // Paket (Standard /mnt/project-files/abnahme/<datum>-<name>/):
 //   * 4 Bilder bei 1920x1080: start, anstieg (erste Steigung des Typs, sonst die Bruecke bei 50 %), mitte (halbe Rennzeit), ziel; mit --gross zusaetzlich 2560x1440.
@@ -64,7 +64,7 @@ const tErsterZiel = Math.min(...zielzeiten.values());
 // ---------------------------------------------------------------------------------------------------------------- 2. Sicht-Waechter
 const waechter = {};
 for (const p of Object.keys(PRUEFUNGEN)) {
-  if (KONTAKT === "qa" && p === "kamera") { waechter[p] = { befunde: 0, urteil: "nicht gewertet (Messhebel qa erzwingt Ereignisse an beliebiger Stelle, docs/regeln/sicht-waechter.md)", grund: null, beispiele: [] }; continue; }
+  if ((KONTAKT === "qa" || KONTAKT === "qaabprall") && p === "kamera") { waechter[p] = { befunde: 0, urteil: "nicht gewertet (Messhebel qa erzwingt Ereignisse an beliebiger Stelle, docs/regeln/sicht-waechter.md)", grund: null, beispiele: [] }; continue; }
   const befunde = PRUEFUNGEN[p](spur), schluessel = `time-trial/${KONTAKT}/${p}`, grund = ERWARTET_ROT[schluessel] || null;
   waechter[p] = { befunde: befunde.length, urteil: grund ? (befunde.length ? "erwartet rot (bekannt)" : "FEHLER: erwartet rot, ist aber gruen") : befunde.length ? "FEHLER" : "gruen", grund, beispiele: befunde.slice(0, 5).map((b) => `t=${b.t} s: ${b.text}`) };
 }
@@ -155,6 +155,18 @@ else {
       await s.evaluate(() => document.getElementById("play").click());
       await warteAufAnpfiff(s);
       if (!hat("ohne-figuren")) await s.evaluate(() => window.__arena.testKader({ heim: ["Draco", "Lava Golem", "Krolach", "Johanna", "Gram", "King Arlen Morgolor"], gast: ["Camille", "Xelara", "Abu T", "Akali", "Alyssa", "Amber"] }));
+      // ABPRALL-BILD (14.12.): der Angreifer taumelt nur etwa 0,4 Rennsekunden. Ein Waechter im Browser haelt das Rennen deshalb bei Ereignis+0,03 s und Ereignis+0,13 s an (Pause),
+      // das Skript macht das Bild und setzt fort. Nur bei 1920 und hoechstens so oft, wie Bilder gewollt sind (sonst bliebe das Rennen stehen).
+      if (VW === 1920) await s.evaluate((max) => {
+        const S = (window.__abp = { n: 0, ziele: [], pausiert: false, rest: max }), A = window.__arena;
+        const tick = () => {
+          const l = A.bahnKontaktStand().log;
+          while (S.n < l.length) { const e = l[S.n++]; if (e.art === "abprall" && S.rest > 0) { S.rest--; S.ziele.push(e.t + 0.03, e.t + 0.13); } }
+          if (S.ziele.length && !S.pausiert && A.zfProbe().rennT >= S.ziele[0]) { S.ziele.shift(); S.pausiert = true; document.getElementById("play").click(); }
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }, MAX_EREIGNISSE);
       const tempo = () => s.evaluate(() => (document.getElementById("spd")?.textContent || "").trim());
       const stelle = async (z) => { for (let i = 0; i < 6 && !(await tempo()).includes(z); i++) await s.evaluate(() => document.getElementById("spd").click()); };
       const namenBrowser = new Map(await s.evaluate(() => window.__arena.zfProbe().laeufer.map((l) => [l.id, l.n])));
@@ -186,8 +198,15 @@ else {
           if (VW !== 1920 || gezeigteKontakte.length >= MAX_EREIGNISSE) continue;
           const mess = st;   // Abstaende und Blick im Augenblick des Ereignisses lesen (kurz danach fliegt der Gestossene weg und der Boden-Abstand waere verfaelscht)
           await stelle("1×");
-          await s.waitForFunction((x) => window.__arena.zfProbe().rennT >= x || window.__arena.zfProbe().done, e.t + 0.12, { timeout: 120000, polling: 20 });
-          const nr = gezeigteKontakte.length + 1, { datei, probe } = await schiessen(`ereignis-${String(nr).padStart(2, "0")}-${e.art}`, `Ereignis ${nr} ${e.art}`, "ereignis");
+          if (e.art !== "abprall") await s.waitForFunction((x) => window.__arena.zfProbe().rennT >= x || window.__arena.zfProbe().done, e.t + 0.12, { timeout: 120000, polling: 20 });
+          const pauseBild = async (name, was) => {   // Abprall: Waechter hat das Rennen angehalten, Bild, dann weiter
+            await s.waitForFunction(() => window.__abp.pausiert, null, { timeout: 60000, polling: 10 });
+            const r = await schiessen(name, was, "ereignis");
+            await s.evaluate(() => { window.__abp.pausiert = false; document.getElementById("play").click(); });
+            return r;
+          };
+          const nr = gezeigteKontakte.length + 1, nm = `ereignis-${String(nr).padStart(2, "0")}-${e.art}`, { datei, probe } = e.art === "abprall" ? await pauseBild(nm, `Ereignis ${nr} ${e.art}, Aufprall`) : await schiessen(nm, `Ereignis ${nr} ${e.art}`, "ereignis");
+          if (e.art === "abprall") await pauseBild(nm + "-taumeln", `Ereignis ${nr} ${e.art}, Taumeln`);   // zweites Bild mitten im Taumeln
           const ida = [...namenBrowserKarte].find(([, n]) => n === e.a)?.[0], idz = [...namenBrowserKarte].find(([, n]) => n === e.b)?.[0];
           const pa = mess.pos.find((x) => x[0] === ida), pz = mess.pos.find((x) => x[0] === idz), fa = mess.fuss.find((x) => x[0] === ida), fz = mess.fuss.find((x) => x[0] === idz), ba = mess.bild.find((x) => x[0] === ida), bz = mess.bild.find((x) => x[0] === idz);
           const boden = fa && fz ? r2(Math.hypot(fa[1] - fz[1], fa[2] - fz[2])) : null, bildPx = ba && bz ? r1(Math.hypot(ba[1] - bz[1], ba[2] - bz[2])) : null;
@@ -200,7 +219,7 @@ else {
         const z = festeOffen[0];
         if (z && st.rennT >= z.t) { festeOffen.shift(); await schiessen(z.name, z.was, "fest"); continue; }
         if (st.done) { fertigLauf = true; break; }
-        if (z && z.t - st.rennT < 1.2) await stelle("1×"); else await stelle("4×");
+        if ((z && z.t - st.rennT < 1.2) || KONTAKT === "qaabprall") await stelle("1×"); else await stelle("4×");   // qaabprall: immer 1×, sonst ist der kurze Abprall schon vorbei, bevor das Bild kommt
         await s.waitForTimeout(30);
         if (!z && VW !== 1920) fertigLauf = true;   // 2560: nur die festen Bilder
         if (!z && gezeigteKontakte.length >= MAX_EREIGNISSE) fertigLauf = true;
