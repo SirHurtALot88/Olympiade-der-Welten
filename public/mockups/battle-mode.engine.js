@@ -57538,7 +57538,7 @@
   }
   function zfIsoWelt(){
     const zonen=BA().gelaende||[];
-    const wid=zfIsoWeltId(), thema0=ZF_ISO_WELTEN[wid], sk=thema0.gemalt?zfIsoStreckeSchluessel():"", schl=wid+(sk?"|"+sk:"")+JSON.stringify(zonen)+"|"+bahnZfTyp+JSON.stringify(BA().belag||null);   // der Streckentyp (61-11) steht im Schluessel: Belag und Requisiten wechseln mit ihm
+    const wid=zfIsoWeltId(), thema0=ZF_ISO_WELTEN[wid], sk=thema0.gemalt?zfIsoStreckeSchluessel():"", schl=wid+(sk?"|"+sk:"")+JSON.stringify(zonen)+"|"+bahnZfTyp+JSON.stringify(BA().belag||null)+(zfAbAn()?"|ab":"");   // der Streckentyp (61-11) steht im Schluessel: Belag und Requisiten wechseln mit ihm
     if(thema0.gemalt)zfHWid=wid;
     if(zfIsoWeltSpeicher&&zfIsoWeltSpeicher.schluessel===schl)return zfIsoWeltSpeicher.welt;
     if(thema0.gemalt){ const wg=zfHWelt(wid,zfHThemaFuerSeed(thema0,sk),schl); zfIsoWeltSpeicher={schluessel:schl,welt:wg}; return wg; }
@@ -57986,7 +57986,7 @@
     if(total&&!k.frei){
       const w=zfIsoWelt(), vorStart=rennT<2.5&&w.gemalt&&w.wp, sw=vorStart?(zfRfGridAn()?w.stelle(w.EXT-2.4,0):w.wp(0.07,0)):null, m=sw?zfIsoZiel(sw.gx,sw.gy,sw.h):zfIsoZiel(w.WB/2,w.HB/2,1);   // 14.12.: vor dem Start liegt Start und Aufstellung in der Bildmitte (nicht unter der Seitenleiste)
       zx=m[0]; zy=m[1];
-      const stu=(zfRfGridAn()&&rennT<2.5)?"mittel":"weit";   // 61-12 (R3): die Startaufstellung im Massenstart (zwei Reihen) steht gross im Bild, damit die Namen nicht uebereinanderliegen
+      const stu=(zfRfGridAn()&&rennT<2.5)?(zfAbAn()?"nah":"mittel"):"weit";   // 61-12 (R3): die Startaufstellung im Massenstart (zwei Reihen) steht gross im Bild, damit die Namen nicht uebereinanderliegen
       if(k.stufe!==stu){ k.stufe=stu; k.stufeSeit=rennT; }
       k.einstellung="Totale"; k.grund=aktiv.length?"Lage vor dem Start: die Welt ist größer als der Schirm":(wartend?"Lage vor dem Start":"Alle im Ziel: die Strecke im Überblick");
       k.id=fok?fok.id:null; k.ansage="";
@@ -58393,7 +58393,7 @@
   }
   // Grundformen (14.12.): je Seed eine Grundform der drei Kurven-Zonen -- Drehsinn (+1/-1, 0 = frei) und Spanne des Gesamtwinkels in Grad. Die Zonenfolge
   // bleibt (Kurve, Gerade, Kurve, ...), nur die Form der Kurven wechselt: Schleife, Haken, Serpentine, weite Boegen, Spirale, Zickzack, Doppelhaken (Formen, die nicht in die 64x48-Welt passen, sind weggelassen).
-  function zfHStreckeBauen(hash,zonen,WB,HB,EXT,S){
+  function zfHStreckeBauen(hash,zonen,WB,HB,EXT,S,gross){   // gross: null (die bisherige Strecke) oder [kleinste, groesste Weglaenge] der grossen Karte (S1)
     const ZFH_FORMEN=[
       {n:"schleife",s:[1,1,1],a:[[105,185],[55,95],[105,185]]},
       {n:"serpentine",s:[1,-1,1],a:[[130,195],[55,95],[130,195]]},
@@ -58408,13 +58408,22 @@
       {n:"runde",s:[1,1,1],a:[[100,140],[80,105],[100,140]]},
       {n:"gegenlauf",s:[1,-1,0],a:[[55,95],[60,95],[150,195]]}
     ];
+    // S1 (gross): die lange Strecke (300 bis 380 m) passt nur in die 104 x 72-Karte, wenn der Weg in Kehren liegt (je Kurvenzone eine Kehre von etwa 180 Grad, Drehsinn wechselnd oder gleich, dazu eine Haarnadel-Kruemmung)
+    const ZFH_FORMEN_GROSS=[
+      {n:"kehren-wechsel",s:[1,-1,1],a:[[150,195],[150,195],[150,195]]},
+      {n:"kehren-schlange",s:[1,-1,1],a:[[160,195],[120,175],[160,195]]},
+      {n:"kehren-haken",s:[1,-1,0],a:[[150,195],[150,195],[60,120]]},
+      {n:"haken-kehren",s:[0,1,-1],a:[[60,120],[150,195],[150,195]]},
+      {n:"kehre-bogen-kehre",s:[1,0,-1],a:[[150,195],[60,110],[150,195]]},
+      {n:"doppel-kehre",s:[1,-1,-1],a:[[150,195],[150,195],[60,110]]}
+    ];
     const R=zfHMul(hash), PI=Math.PI, GR=PI/180, zl=zonen.slice().sort((a,b)=>a.von-b.von), ab=[]; let p0=0;
     for(const z of zl){ if(z.von>p0)ab.push({von:p0,bis:z.von,art:"gerade"}); ab.push({von:z.von,bis:z.bis,art:z.art,h:z.h}); p0=z.bis; }
     if(p0<1)ab.push({von:p0,bis:1,art:"gerade"});
-    const M=5, MIN=11.5, DS=2, KAPPA=0.25, LMIN=138-2*EXT;     // KAPPA: groesste Kruemmung (rad/m), Kurvenradius >= 4 m wie bei der festen Strecke
+    const M=5, MIN=11.5, DS=2, KAPPA=0.25, LMIN=(gross?gross[0]:138)-2*EXT, NOM=gross?gross[0]+20:140, LA=gross?gross[0]:138, LB=gross?gross[1]:176;     // KAPPA: groesste Kruemmung (rad/m), Kurvenradius >= 4 m wie bei der festen Strecke
     // Kruemmungsprofil einer Zone (auf Flaeche 1 normiert): 0 = Sinus (wie bisher), sonst Spitze/Bogen/Plateau mit Scheitel u0
     const profil=(art,breitBrauchen)=>{
-      const T=new Float64Array(65), tail=0.5*R(), typ=breitBrauchen?0.7+R()*0.3:R(), u0=0.3+R()*0.4, sig=typ<0.3?0.16:typ<0.7?0.28:0.5, plateau=typ>=0.85; let sum=0;
+      const T=new Float64Array(65), tail=0.5*R(), typ=breitBrauchen?0.7+R()*0.3:gross?R()*0.45:R(), u0=0.3+R()*0.4, sig=typ<0.3?0.16:typ<0.7?0.28:0.5, plateau=typ>=0.85; let sum=0;
       // art 2 = mittlere Kurve: die ganze Drehung in der ersten Haelfte der Zone, danach gerade -- dort liegt die Bruecke der Rechnung (ZF_KO.bruecke 0,4837 bis 0,5423)
       for(let j=0;j<=64;j++){ const u=j/64, sn=Math.sin(PI*u); T[j]=art===2?(u<0.5?Math.pow(Math.sin(PI*u/0.5),0.6):tail*Math.sin(PI*(u-0.5)/0.5)):art===0?sn:plateau?Math.pow(sn,0.3):sn*(0.22+Math.exp(-Math.pow((u-u0)/sig,2))); sum+=T[j]*(j===0||j===64?0.5:1)/64; }
       let mx=0; for(let j=0;j<=64;j++){ T[j]/=sum; if(T[j]>mx)mx=T[j]; }
@@ -58440,9 +58449,9 @@
       for(let r=0;r<24;r++){ const o=ueber(xs,ys,N,r*PI/12); if(o<best)best=o; }
       return {c:c+best*2,xs,ys,N};
     };
-    const form0=ZFH_FORMEN[Math.floor(R()*ZFH_FORMEN.length)];
+    const FORMEN=gross?ZFH_FORMEN_GROSS:ZFH_FORMEN, form0=FORMEN[Math.floor(R()*FORMEN.length)];
     for(let versuch=0;versuch<30;versuch++){
-      const forma=versuch<12?form0:ZFH_FORMEN[Math.floor(R()*ZFH_FORMEN.length)];
+      const forma=versuch<12?form0:FORMEN[Math.floor(R()*FORMEN.length)];
       // Spanne und Vorzeichen je Abschnitt (Betrag des Gesamtwinkels in rad); Profil je Abschnitt
       let ki=0; const pr=[], lo=[], hi=[], sg=[];
       ab.forEach((a,i)=>{
@@ -58451,14 +58460,14 @@
           pr[i]=p; hi[i]=Math.min(forma.a[j][1]*GR,cap); lo[i]=Math.min(forma.a[j][0]*GR,hi[i]*0.9); sg[i]=forma.s[j];
         } else {
           pr[i]=profil(0,false); lo[i]=0; sg[i]=0;
-          hi[i]=a.art==="gerade"?Math.min(32,(a.bis-a.von)*140*2.2)*GR:(a.art==="steigung"&&(a.h??50)>=62)?Math.min(50,(a.bis-a.von)*140*2.2)*GR:13*GR;    // Luecken zwischen den Zonen: hoechstens 2,2 Grad je Meter; Steigung/Abfahrt fast gerade
+          hi[i]=a.art==="gerade"?Math.min(gross?90:32,(a.bis-a.von)*NOM*2.2)*GR:(a.art==="steigung"&&(a.h??50)>=62)?Math.min(50,(a.bis-a.von)*NOM*2.2)*GR:13*GR;    // Luecken zwischen den Zonen: hoechstens 2,2 Grad je Meter; Steigung/Abfahrt fast gerade
         }
       });
-      const P={laenge:140+R()*36, pr, w:ab.map((a,i)=>(sg[i]||(R()<0.5?-1:1))*(lo[i]+R()*(hi[i]-lo[i])))};
+      const P={laenge:gross?LA+R()*(LB-LA):140+R()*36, pr, w:ab.map((a,i)=>(sg[i]||(R()<0.5?-1:1))*(lo[i]+R()*(hi[i]-lo[i])))};
       let K=kosten(P);
       for(let it=0;it<2500&&K.c>0;it++){
         const Q={laenge:P.laenge, pr, w:P.w.slice()}, i=Math.floor(R()*(ab.length+1));
-        if(i===ab.length)Q.laenge=Math.max(138,Math.min(176,P.laenge+(R()-0.5)*14));
+        if(i===ab.length)Q.laenge=Math.max(LA,Math.min(LB,P.laenge+(R()-0.5)*(gross?40:14)));
         else { const v=Math.abs(P.w[i])+(R()-0.5)*0.9, s0=sg[i]||(R()<0.06?-Math.sign(P.w[i]||1):Math.sign(P.w[i]||1)); Q.w[i]=s0*Math.max(lo[i],Math.min(hi[i],v)); }
         const K2=kosten(Q); if(K2.c<=K.c){ P.laenge=Q.laenge; P.w=Q.w; K=K2; }
       }
@@ -58483,6 +58492,25 @@
           if(ok)gute.push([r,sp]);
         }
         if(gute.length){ const g=gute[Math.floor(R()*gute.length)]; rot=g[0]; spieg=g[1]; }
+      }
+      // S1 (gross): der Start liegt in der vorderen Haelfte der Karte (grosse x+y), damit die Aufstellung nicht am hinteren Kartenrand vor leerem Himmel steht; bleibt nichts uebrig, gilt die Wahl von oben
+      if(gross){
+        const vorn=[];
+        for(const r of rots)for(const sp of [-1,1]){
+          const c0=Math.cos(r), s0=Math.sin(r); let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
+          for(let k=0;k<=N;k+=3){ const u=K.xs[k]*c0-K.ys[k]*s0, v=(K.xs[k]*s0+K.ys[k]*c0)*sp; u0=Math.min(u0,u); u1=Math.max(u1,u); v0=Math.min(v0,v); v1=Math.max(v1,v); }
+          const su=K.xs[0]*c0-K.ys[0]*s0, sv=(K.xs[0]*s0+K.ys[0]*c0)*sp;
+          if((su-(u0+u1)/2)+(sv-(v0+v1)/2)>0.1*Math.hypot(u1-u0,v1-v0)){
+            let ok=true; const LL=P.laenge-2*EXT;
+            for(const b of berge){
+              const ka=Math.max(0,Math.min(N,Math.round((EXT+b.von*LL)/DS))), kb=Math.max(0,Math.min(N,Math.round((EXT+b.bis*LL)/DS)));
+              const pa=[K.xs[ka]*c0-K.ys[ka]*s0,(K.xs[ka]*s0+K.ys[ka]*c0)*sp], pb=[K.xs[kb]*c0-K.ys[kb]*s0,(K.xs[kb]*s0+K.ys[kb]*c0)*sp], ch=Math.hypot(pb[0]-pa[0],pb[1]-pa[1])||1;
+              if(((pb[0]+pb[1])-(pa[0]+pa[1]))>-0.45*ch*1.4142){ ok=false; break; }
+            }
+            if(ok)vorn.push([r,sp]);
+          }
+        }
+        if(vorn.length){ const g=vorn[Math.floor(R()*vorn.length)]; rot=g[0]; spieg=g[1]; }
       }
       const co=Math.cos(rot), si=Math.sin(rot), xs=new Float64Array(N+1), ys=new Float64Array(N+1);
       let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
@@ -58513,9 +58541,10 @@
     return null;
   }
   // Die Welt-Beschreibung fuer einen Seed-Schluessel: "fest" (oder keine passende Strecke) = der unveraenderte Eintrag
+  const ZF_AB_KARTE=Object.freeze([104,72]), ZF_AB_LAENGE=Object.freeze([300,340]), ZF_AB_LAENGE_NOT=Object.freeze([260,300]);   // S1: Karte in Kacheln (Konzept Abschnitt 2: 104 x 72), Weglaenge des erzeugten Weges in m (das Konzept nennt etwa 490; mit drei Kurvenzonen und 11,5 m Abstand zwischen den Wegteilen passen in die Karte 300 bis 340, notfalls 260 bis 300)
   function zfHThemaFuerSeed(thema,schluessel){
     if(schluessel==="fest")return thema;
-    const G=thema.gemalt, h=kulisseHash(schluessel)>>>0, WB0=G.WB+8, HB0=G.HB+4, str=zfHStreckeBauen(h,BA().gelaende||[],WB0,HB0,6,G.schlucht);   // erzeugte Strecken bekommen eine etwas groessere Welt (72 x 52 statt 64 x 48): mehr Platz fuer verschiedene Formen
+    const G=thema.gemalt, h=kulisseHash(schluessel)>>>0, gross=zfAbAn(), WB0=gross?ZF_AB_KARTE[0]:G.WB+8, HB0=gross?ZF_AB_KARTE[1]:G.HB+4, str=zfHStreckeBauen(h,BA().gelaende||[],WB0,HB0,6,G.schlucht,gross?ZF_AB_LAENGE:null)||(gross?zfHStreckeBauen(h,BA().gelaende||[],WB0,HB0,6,G.schlucht,ZF_AB_LAENGE_NOT):null);   // erzeugte Strecken bekommen eine etwas groessere Welt (72 x 52 statt 64 x 48): mehr Platz fuer verschiedene Formen
     if(!str)return thema;
     str.WB=WB0; str.HB=HB0;
     const R=zfHMul(h^0x5bd1e995), sv=1+(h&0xfff), WB=WB0, HB=HB0;
@@ -58543,7 +58572,7 @@
     const nT=thema.deko.typen.length, lei=Math.floor(R()*nT), lei2=R()<0.5?Math.floor(R()*nT):-1, weg=Math.floor(R()*nT), weg2=R()<0.5?Math.floor(R()*nT):-1;
     const typen=thema.deko.typen.map(([nm,wt],i)=>[nm,wt*(0.6+R()*0.8)*((i===lei||i===lei2)?3:1)*((i===weg||i===weg2)&&i!==lei?0.12:1)]);
     const zu=[]; { const k=2+Math.floor(R()*4); let s=0.03+R()*0.1; for(let q=0;q<k&&s<0.9;q++){ const l=0.04+R()*0.06; zu.push([s,Math.min(0.97,s+l)]); s+=l+0.06+R()*(0.9-s)/(k-q+0.5); } }
-    const g2=Object.assign({},G,{WB:str.WB,HB:str.HB,punkte:str.punkte,schlucht:Object.assign({},G.schlucht,str.schlucht),vulkan:[vul.x,vul.y],sv,breitePh:[R()*6.283,R()*6.283],
+    const g2=Object.assign({},G,{gross:gross||undefined,WB:str.WB,HB:str.HB,punkte:str.punkte,schlucht:Object.assign({},G.schlucht,str.schlucht),vulkan:[vul.x,vul.y],sv,breitePh:[R()*6.283,R()*6.283],
       lavaSeen:seen.length?seen:null,lavaFaktor:seen.length?0.74:1,boden,relief,erzeugt:{schluessel,laenge:str.laenge,versuche:str.versuche,form:str.form,untergrund:pal[0],seen:seen.length}});
     return Object.assign({},thema,{gemalt:g2,deko:Object.assign({},thema.deko,{saat:77+sv,dicht:thema.deko.dicht*(0.7+R()*0.8),typen,zuschauer:zu,seite:[0.12+R()*0.42,0.12+R()*0.42]})});
   }
@@ -58563,7 +58592,19 @@
   }
   // halbe Strassenbreite je Bogenlaenge (wechselt leicht)
   let zfHBreitePh=[0,0];                      // Phasen der Wegbreite (je Strecke aus dem Seed, zfHWelt setzt sie); [0,0] = die feste Strecke
-  const zfHHalbBreite=(s)=>3.45+0.25*Math.sin(s*0.11+zfHBreitePh[0])+0.12*Math.sin(s*0.27+1.3+zfHBreitePh[1]);
+  // S1 STRECKEN-ABSCHNITTE (61-12 zfAbAn): die Strasse als SPUREN (eine Spur = 1,25 m fuer einen mittelgrossen Laeufer, dazu je Seite 0,7 m Randstein). Start und Ziel sechs Spuren breit (Aufstellung 6 x 2, Sprint),
+  // dazwischen drei; Trichter: nach dem Startfeld laeuft die Strasse auf einer Laenge von ZF_AB_TRICHTER_M Metern auf drei Spuren zusammen, vor dem Ziel ebenso wieder auseinander. zfHBreiteAb = {EXT,L} der Welt oder null.
+  const ZF_AB_HALB6=4.45, ZF_AB_HALB3=2.6, ZF_AB_FELD_M=14, ZF_AB_TRICHTER_M=46;
+  let zfHBreiteAb=null;
+  const ZF_AB_TOR_F=1.2, ZF_AB_TOR_Q=2.25;   // Massstab und Querabstand (m von der Mitte) der zwei Tore
+  const zfHAbSpur=(m)=>{ const t=zfHK((m-ZF_AB_FELD_M)/ZF_AB_TRICHTER_M,0,1); return t*t*(3-2*t); };    // 0 = sechs Spuren, 1 = drei Spuren, weiche Flanke
+  function zfHHalbBreite(s){
+    if(zfHBreiteAb){
+      const m=s-zfHBreiteAb.EXT, L=zfHBreiteAb.L, k=m<L/2?zfHAbSpur(m):zfHAbSpur(L-m);   // erste Haelfte: Trichter nach dem Start, zweite: Aufweitung vor dem Ziel
+      return ZF_AB_HALB6+(ZF_AB_HALB3-ZF_AB_HALB6)*k+0.1*k*Math.sin(s*0.11+zfHBreitePh[0])+0.05*k*Math.sin(s*0.27+1.3+zfHBreitePh[1]);
+    }
+    return 3.45+0.25*Math.sin(s*0.11+zfHBreitePh[0])+0.12*Math.sin(s*0.27+1.3+zfHBreitePh[1]);
+  }
   function zfHGelaende(w,G){
     const WB=G.WB, HB=G.HB, DR=4, DS=w.SCHRITT, n=w.n, S=G.schlucht, LV=G.lava;
     const gw=WB*DR+1, gh=HB*DR+1, N=gw*gh;
@@ -58673,9 +58714,11 @@
   function zfHWelt(wid,thema,schl){
     const G=thema.gemalt, WB=G.WB, HB=G.HB, EXT=6, DS=0.25, gc=zfHGb(wid);
     zfHBreitePh=G.breitePh||[0,0];
+    zfHBreiteAb=G.gross?{EXT,L:0}:null;   // L kommt unten, sobald die Weglaenge feststeht
     const pts=zfHCatmull(G.punkte), cum=[0];
     for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
     const len=cum[cum.length-1], n=Math.floor(len/DS+1e-6)+1, L=len-2*EXT;
+    if(zfHBreiteAb)zfHBreiteAb.L=L;
     const rx=new Float32Array(n), ry=new Float32Array(n), rf=new Float32Array(n), roh=new Float32Array(n), rhPx=new Float32Array(n), rh=new Float32Array(n);
     let j=0;
     for(let k=0;k<n;k++){
@@ -58717,7 +58760,14 @@
     { const a=wp(0,0), b=wp(1,0);
       // START UND ZIEL (14.12., PR #2263): das freigestellte Tor mit Schatten, am Start knapp vor der Linie, am Ziel auf der Linie; quer zur Strasse gespiegelt, wie es der Weg verlangt
       const quer=(t)=>Math.abs(t.tx)>Math.abs(t.ty);
+      if(G.gross){
+        // S1: die Strasse ist am Start und Ziel sechs Spuren breit (8,9 m), ein Tor deckt nur etwa vier: ZWEI vorhandene Tore nebeneinander (das breite Tor aus PR #2269 ersetzt das spaeter). Das Starttor steht HINTER der Aufstellung
+        // am Ende des Anlaufs (die Figuren stehen zwischen Tor und karierter Linie und werden nicht verdeckt), das Zieltor auf der Linie.
+        const dop=(s0,ref,sp)=>{ for(const sg of [-1,1]){ const p=stelle(s0,sg*ZF_AB_TOR_Q); prop(gc.tor,p.gx,p.gy,ref.h*ZFH_PX,gc.torSk*ZF_AB_TOR_F,{tor:true,spiegel:sp}); } };
+        dop(EXT-5.6,a,quer(a)); dop(EXT+L,b,quer(b));
+      } else {
       prop(gc.tor,a.gx+a.tx*3.2,a.gy+a.ty*3.2,a.h*ZFH_PX,gc.torSk,{tor:true,spiegel:quer(a)}); prop(gc.tor,b.gx,b.gy,b.h*ZFH_PX,gc.torSk,{tor:true,spiegel:quer(b)});
+      }
     }
     (BA().zwischenzeiten||[]).forEach((fr)=>{ const a=wp(fr,4.6); prop(gc.tafel,a.gx,a.gy,a.h*ZFH_PX,gc.tafelSk,{tafel:true}); });
     if(!gc.req)for(let s=1.2,k=0;s<EXT;s+=2.4,k++){ const m=k%2?gc.start[0]:gc.start[1]; for(const sg of [-3.7,3.7]){ const a=posS(s,sg); prop(m,a.gx,a.gy,a.h*ZFH_PX,1.4); } }
@@ -59337,6 +59387,7 @@
   const ZF_RF_ETAPPEN_N=3;
   let ZF_RF_QA=null;                       // nur Messhebel/Test: erzwungener Satz (Array aus drei Etappen) oder null
   let zfRfSatz=null, zfRfIdx=0, zfRfSaat0=0, zfRfUebergang=false;
+  let ZF_AB_QA=null, zfAbFlag=false;       // S1 (Stempel streckenAbschnitte): Messhebel null|true|false und das Umschlag-Feld des laufenden Spiels (nur mit Rundfahrt, s. unten)
   const zfRfVorher=new Map();              // Schluessel -> Summe der Zeiten aller abgeschlossenen Etappen (Sim-s)
   const zfRfDauer=[];                      // R3: je abgeschlossener Etappe die Rennuhr (Sim-s) beim Zieleinlauf des Letzten -- nur Messung und Sonde, nie zurueck in die Rechnung
   const zfRfEtappenZeit=[];                // je abgeschlossener Etappe: Map Schluessel -> Zeit dieser Etappe (Sim-s), fuer die Anzeige (R2)
@@ -59365,10 +59416,14 @@
   function zfRfBeiBau(saat){
     if(zfRfUebergang){ zfRfUebergang=false; return; }
     zfRfSatz=zfRfSatzLesen(); zfRfIdx=0; zfRfSaat0=normalisiereSaat(saat); zfRfVorher.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null;
+    zfAbFlag=ZF_AB_QA!=null?!!ZF_AB_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.streckenAbschnitte==="abschnitte");
   }
   // Aufruf in bauSpurt() fuer jede andere Bahn: kein Rundfahrt-Zustand ausserhalb des Zeitfahrens.
-  function zfRfAus(){ zfRfSatz=null; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; }
+  function zfRfAus(){ zfRfSatz=null; zfAbFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; }
   // Streckentyp der laufenden Etappe (zfTypWaehlen in 61-11 fragt zuerst hier).
+  // S1 STRECKEN-ABSCHNITTE (Stempel streckenAbschnitte, Konzept docs/design/strecken-abschnitte-14-12.md): NUR in einer Rundfahrt UND mit Umschlag-Feld. Ohne beides liefert zfAbAn() falsch und jede Stelle,
+  // die danach fragt, bleibt bit-gleich (Fingerabdruck). Wirkung: Karte 104 x 72 (61-09), Weg als Spuren (Start/Ziel 6, danach 3), Massenstart 6 x 2 nach Slots (hier), Einzelstart des Zeitfahrens von Slot 6 bis Slot 1.
+  const zfAbAn=()=>zfRfAn()&&zfAbFlag;
   const zfRfTyp=()=>zfRfSatz&&zfRfSatz[zfRfIdx]?zfRfSatz[zfRfIdx].typ:null;
   // Saatwert der Etappe idx: abgeleitet vom Saatwert des Spiels, damit jede Etappe ihren eigenen Rennverlauf hat und das Spiel trotzdem deterministisch bleibt.
   const zfRfSaatEtappe=(idx)=>((zfRfSaat0^Math.imul(idx+1,0x9E3779B1))>>>0)||1;
@@ -59432,10 +59487,10 @@
   // Stufe einer Steigung fuer Anzeige (Profil-Beschriftung): ab 5 m Berg, darunter Huegel (die festen 4 m der Klassik bleiben Huegel). Reine Anzeige, liest nur die Zone.
   const zfRfBergStufe=(z)=>z&&z.art==="steigung"?((z.h??50)*0.08>=5?"berg":"huegel"):null;
   // Sichern/Zurueck fuer MOTOREN["time-trial"] (83-02): ein Mess- oder Endstand-Lauf mitten in einem Live-Rennen darf dessen Stand nicht zerstoeren.
-  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel}; }
+  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,ab:zfAbFlag,abQa:ZF_AB_QA}; }
   function zfRfZurueck(a){
     if(!a){ zfRfAus(); return; }
-    zfRfSatz=a.satz; zfRfIdx=a.idx; zfRfSaat0=a.saat0; zfRfUebergang=a.uebergang;
+    zfRfSatz=a.satz; zfRfIdx=a.idx; zfRfSaat0=a.saat0; zfRfUebergang=a.uebergang; zfAbFlag=!!a.ab;
     zfRfVorher.clear(); for(const [k,v] of a.vorher)zfRfVorher.set(k,v);
     zfRfEtappenZeit.length=0; for(const m of a.zeit)zfRfEtappenZeit.push(m);
     zfRfDauer.length=0; for(const d of (a.dauer||[]))zfRfDauer.push(d);
@@ -59446,7 +59501,7 @@
     if(!zfRfAn())return null;
     return {etappe:zfRfIdx+1, von:ZF_RF_ETAPPEN_N, satz:zfRfSatz.map(e=>({...e})),
       etappenZeiten:zfRfEtappenZeit.map(m=>Object.fromEntries(m)), vorher:Object.fromEntries(zfRfVorher),
-      dauer:zfRfDauer.concat(done&&zfRfIdx>=ZF_RF_ETAPPEN_N-1?[rennT]:[]).map(d=>+d.toFixed(2)), strecke:zfRfStrecke()};
+      dauer:zfRfDauer.concat(done&&zfRfIdx>=ZF_RF_ETAPPEN_N-1?[rennT]:[]).map(d=>+d.toFixed(2)), strecke:zfRfStrecke(), ...(zfAbAn()?{abschnitte:true}:{})};   // S1: Schluessel nur MIT Stempel (Schutzsumme der Rundfahrt ohne ihn unveraendert)
   }
 
   // ==================== R3: WELT UND DAUER JE ETAPPE (14.12.): jede Etappe in ihrem Gebiet, je etwa 80 bis 90 Zuschauersekunden ====================
@@ -59475,6 +59530,7 @@
   // Der Slot-Rang kommt aus der Aufstellung (63-02 meldet ihn mit zfRfSlotMerken), nie aus der Eignung. Zustand nur in WeakMaps (nie am Laeufer, Fingerabdruck).
   // Kontakte (zfKontaktSchritt, 64-06) beginnen im Raster erst ab 10 % der Strecke statt 3 %: bis dahin hat sich das Feld auseinandergezogen und die Reihen stehen nicht mehr aufeinander.
   const ZF_RF_AUFSTELLUNG_S=1.0, ZF_RF_REIHE_M=2.6, ZF_RF_VERSATZ_M=0.7, ZF_RF_WELT_L=126, ZF_RF_SPUR_M=1.25, ZF_RF_REIHE_N=3, ZF_RF_KONTAKT_AB_RASTER=0.10;
+  const ZF_AB_WELT_L=310, ZF_AB_SPUR_VON_RANG=Object.freeze([1,2,0]);   // S1: Nennlaenge fuer die Meter-Abstaende der Aufstellung (die groessere Karte, 61-09); Rang in der Reihe -> Spur (0 innen, 1 Mitte, 2 aussen): Slot 1 Mitte, Slot 2 aussen, Slot 3 innen
   const zfRfRaster=new WeakMap(), zfRfSlot=new WeakMap();
   const zfRfGridAn=()=>zfRfAn()&&!!zfRfSatz[zfRfIdx]&&zfRfSatz[zfRfIdx].art==="feld";
   const zfRfRasterVon=(u)=>zfRfRaster.get(u)||null;
@@ -59489,22 +59545,31 @@
     return jeTeam;
   }
   // Startfolge im Zeitfahren der Rundfahrt: Slot 1 des Heim-Teams, Slot 1 des Gast-Teams, Slot 2 ... (Einzelstart, Teams im Wechsel).
+  // S1 (zfAbAn): umgekehrt, der hoechste Slot startet zuerst und Slot 1 (Kapitaen) zuletzt, wie im echten Zeitfahren der Beste (Konzept Abschnitt 8).
   function zfRfSlotFolge(laeufer){
     const jeTeam=zfRfNachSlot(laeufer), teams=[...jeTeam.keys()].sort((a,b)=>a-b), folge=[];
+    if(zfAbAn()){
+      let mx=0; for(const l of jeTeam.values())mx=Math.max(mx,l.length);
+      for(let r=mx-1;r>=0;r--)for(const t of teams)if(jeTeam.get(t)[r])folge.push(jeTeam.get(t)[r]);
+      return folge;
+    }
     for(let r=0;folge.length<laeufer.length;r++)for(const t of teams)if(jeTeam.get(t)[r])folge.push(jeTeam.get(t)[r]);
     return folge;
   }
   function zfRfRasterSetzen(laeufer){
     if(!zfRfGridAn())return;
     const jeTeam=zfRfNachSlot(laeufer), teams=[...jeTeam.keys()].sort((a,b)=>a-b);
+    const ab=zfAbAn();
     teams.forEach((t,ti)=>jeTeam.get(t).forEach((u,i)=>{
       const reihe=Math.floor(i/ZF_RF_REIHE_N), k=i%ZF_RF_REIHE_N, vz=ti===0?-1:1;
-      u.startT=ZF_RF_AUFSTELLUNG_S; u.pos=-(reihe*ZF_RF_REIHE_M+k*ZF_RF_VERSATZ_M)/ZF_RF_WELT_L;
-      zfRfRaster.set(u,{reihe,quer:vz*(0.6+k*ZF_RF_SPUR_M)});
+      // S1: Slot 1 steht vorn Mitte (Spur 1 von aussen = Mitte), Slot 2 aussen, Slot 3 innen neben dem Gegner; hinten ebenso (4 hinter dem Kapitaen, 5 aussen, 6 innen). Der Versatz nach hinten bleibt je Platz in der Reihe.
+      const spur=ZF_AB_SPUR_VON_RANG[k];     // 0 = innen (neben dem Gegner), 2 = aussen
+      u.startT=ZF_RF_AUFSTELLUNG_S; u.pos=-(reihe*ZF_RF_REIHE_M+k*ZF_RF_VERSATZ_M)/(ab?ZF_AB_WELT_L:ZF_RF_WELT_L);
+      zfRfRaster.set(u,{reihe,quer:vz*(0.6+(ab?spur:k)*ZF_RF_SPUR_M)});
     }));
   }
   // Der Gebiets-Teil des Strecken-Seeds (zfIsoStreckeSetzen): "" ausserhalb der Rundfahrt, sonst die Etappe.
-  const zfRfSeedTeil=()=>zfRfAn()?"|etappe"+(zfRfIdx+1):"";
+  const zfRfSeedTeil=()=>zfRfAn()?"|etappe"+(zfRfIdx+1)+(zfAbAn()?"|ab":""):"";
 
   // ==================== R2: ANZEIGE DER RUNDFAHRT (14.12.): Etappe x von 3, Etappentafel, Gesamtzeit-Stand, Endstand ====================
   // NUR ANZEIGE (Fingerabdruck): gelesen werden Zeiten, Satz und die Etappenzeiten aus R1; geschrieben wird nur der modulweite Tafel-Zustand `zfRfTafel` (kein Feld am
@@ -69538,6 +69603,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // ZEITFAHREN-RUNDFAHRT (61-12): Messhebel zeitfahrenRundfahrt([{art,typ,gebiet}x3]|null) VOR dem Bau (gibt den vorigen Wert zurueck); Stand der laufenden Rundfahrt.
     zeitfahrenRundfahrt:(satz)=>{ const vorher=ZF_RF_QA; ZF_RF_QA=Array.isArray(satz)?satz:null; return vorher; },
     zeitfahrenRundfahrtStand:()=>zfRfStand(),
+    streckenAbschnitte:(an)=>{ const vorher=ZF_AB_QA; ZF_AB_QA=an==null?null:!!an; return vorher; },   // S1: Messhebel (null = Umschlag-Feld, true/false erzwingt); wirkt beim naechsten Bau und nur in einer Rundfahrt
     zeitfahrenRundfahrtStrecke:(t)=>{ const vorher=ZF_RF_STRECKE_QA; ZF_RF_STRECKE_QA=t&&typeof t==='object'?t:null; return vorher; },   // R3: Messhebel Faktor/Startabstand je Etappenart, null = Tabelle
     zeitfahrenRundfahrtWeiter:()=>zfRfTafelWeiter(),   // R2: die Etappentafel wegklicken (HUD-Knopf), gibt zurueck, ob eine Tafel stand
     // BAHN-KONTAKT (H4b): Messhebel bahnKontakt("neu"|"alt"|null) (vor dem Umschlag), Stand des zuletzt gebauten Rennens mit Zaehlern und Ereignisliste.

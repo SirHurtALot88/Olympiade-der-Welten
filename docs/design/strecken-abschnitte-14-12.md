@@ -1,6 +1,6 @@
 # Größere Strecken mit Abschnitten (Konzept, 14.12.)
 
-Stand: Konzept und Mockup. **Nichts davon ist gebaut, nichts gemessen, nichts bestellt.** Die Eignungsmatrix bleibt unangetastet.
+Stand: Konzept und Mockup. **Gebaut ist nur Scheibe S1 (Abschnitt 18, dunkel hinter dem Stempel `streckenAbschnitte`); alles andere ist nicht gebaut, nichts gemessen, nichts bestellt.** Die Eignungsmatrix bleibt unangetastet.
 
 **Entschieden (Chris, 14.12. abends): Variante B „Große Rundfahrt“, 6:22.** Die Rundfahrt darf damit bis 6:30 dauern (Abschnitt 10).
 
@@ -428,3 +428,25 @@ Noch offen, beides klein:
 ## 17. Verbrauch
 
 100 % Fable, 0 % Opus, 0 % Sonnet, keine Subagenten. Selbstschätzung 25 bis 35 Mio. Tokens (mit den zwei Überarbeitungen nach Chris' Antworten), überwiegend Cache-Lesen (der Thread hat einen langen Mockup-Bau hinter sich). Selbstschätzungen lagen bisher deutlich zu tief, die echte Zahl steht in der App.
+
+## 18. Scheibe S1 gebaut (14.12.): größere Karte und breiter Start (dunkel)
+
+**Stempel** `seasonState.streckenAbschnitte` (`aus` | `abschnitte`, Standard aus, Rückweg `OLY_STRECKEN_ABSCHNITTE=aus`, Notbremse `aus-sofort`, Code `lib/resolve/strecken-abschnitte.ts`). Er wirkt nur zusammen mit der Rundfahrt (`zeitfahrenRundfahrt` = „rundfahrt“): der Kader-Umschlag trägt dann `streckenAbschnitte: "abschnitte"`, sonst fehlt das Feld und alles bleibt byte-gleich. Neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel. Fingerabdruck GESAMT unverändert.
+
+**Was S1 ändert (alles in `arena-engine/61-09` und `61-12`):**
+
+| Punkt | Wert |
+|---|---|
+| Karte | 104 × 72 Kacheln statt 72 × 52 |
+| Weglänge | 300 bis 340 m (Kehren), Notstufe 260 bis 300 m. Das Konzept nannte etwa 490 m; mit drei Kurvenzonen und 11,5 m Abstand zwischen den Wegteilen passt mehr nicht in die Karte. Mehr Länge braucht mehr Kurvenzonen (Wertung) oder mehr Dauer (Abschnitt 10). |
+| Wegerzeuger | neue Kehren-Formen (`ZFH_FORMEN_GROSS`), schmale Haarnadel-Krümmung, Start in der vorderen Kartenhälfte; 40 von 40 Seeds ohne Notstrecke |
+| Breite als Spuren | Start und Ziel 6 Spuren (Halbbreite 4,45 m), nach 14 m Startfeld ein Trichter über 46 m auf 3 Spuren (2,6 m), vor dem Ziel ebenso wieder auf 6 |
+| Tore | zwei vorhandene Tore nebeneinander (Maßstab 1,2, ±2,25 m); Starttor hinter der Aufstellung, Zieltor auf der Linie. Das breite Tor aus PR #2269 ersetzt das später |
+| Massenstart | 6 × 2: je Team Slot 1 vorn Mitte, Slot 2 außen, Slot 3 innen neben dem Gegner, Slot 4 dahinter in der Mitte, 5 außen, 6 innen; Heim links, Gast rechts; Aufstellung wird in der Nahen Einstellung gezeigt |
+| Zeitfahr-Etappe | Einzelstart von Slot 6 bis Slot 1, Teams im Wechsel (Kapitän zuletzt) |
+
+**Nicht in S1:** Abschnitte und Beläge, Engstellen, Körpergröße, Eis, Slot-Rollen, die Dauer. Die Rechnung läuft eindimensional wie vorher; die Karte ist länger, die Dauer je Etappe (Streckenfaktor in `ZF_RF_STRECKE`) unverändert. Die Figuren laufen im Bild darum schneller als im Konzept gedacht, bis die Dauer-Scheibe den Faktor anhebt. Neue Messungen: keine.
+
+**Bekannt:** Die Kamera zeigt am Kartenrand die leere Welt hinter der Karte (wie vorher, bei der größeren Karte nicht schlimmer). Start und Ziel liegen nach dem Kehrenmuster nah beieinander, das Zieltor steht dann im Vordergrund und verdeckt kurz einzelne Läufer.
+
+**Aufnahmen:** `node scripts/aufnahme-strecken-abschnitte-14-12.mjs <ordner> <präfix> --zeiten=0.5,3,21.5 --strecke=<text> --canvas --cvgroesse=1920x1080` (Messhebel `__arena.streckenAbschnitte(true)`, ohne Browser-Rennen `bahnLauf`; Tests `tests/strecken-abschnitte-*.test.ts`).
