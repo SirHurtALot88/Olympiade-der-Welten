@@ -73,6 +73,7 @@ const WATCH_ONLY_SOURCES = new Set<string>([
   "team_season_objectives",
   // Postfach 21.11.: reine Information, hält nie einen Spieltag auf.
   "vorstand_freigabe",
+  "baufreigabe",
   "moral_gekippt",
   "ki_interesse",
 ]);
