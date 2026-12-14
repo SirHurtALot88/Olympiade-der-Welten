@@ -963,6 +963,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenTimeTrial(){ return {
+    // ZEITFAHREN-RUNDFAHRT (61-12): Messhebel zeitfahrenRundfahrt([{art,typ,gebiet}x3]|null) VOR dem Bau (gibt den vorigen Wert zurueck); Stand der laufenden Rundfahrt.
+    zeitfahrenRundfahrt:(satz)=>{ const vorher=ZF_RF_QA; ZF_RF_QA=Array.isArray(satz)?satz:null; return vorher; },
+    zeitfahrenRundfahrtStand:()=>zfRfStand(),
     // BAHN-KONTAKT (H4b): Messhebel bahnKontakt("neu"|"alt"|null) (vor dem Umschlag), Stand des zuletzt gebauten Rennens mit Zaehlern und Ereignisliste.
     bahnKontakt:(r)=>{ const vorher=ZF_KO_EXPLIZIT; ZF_KO_EXPLIZIT=(r==='neu'||r==='alt'||r==='qaabprall'||/^qa\d*$/.test(String(r)))?r:null; return vorher; },
     bahnKontaktStand:()=>zfKontaktStand(),

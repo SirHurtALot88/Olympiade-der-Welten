@@ -284,4 +284,9 @@
   // waehrend des Rennens pro Bein um, misst sich aber ueber `bahnLeistung`/`etappenZeit`,
   // nicht hierueber) — deshalb ist dieser Wechsel fuer Spurt/Climbing/Takeshi
   // bit-identisch: `bahnZeit(u) === u.fertig` dort in jedem Fall.
-  function bahnZeit(u){ return u.fertig==null?null:u.fertig-(u.startT||0); }
+  function bahnZeit(u){
+    if(u.fertig==null)return null;
+    // ZEITFAHREN-RUNDFAHRT (61-12): die Zeiten der abgeschlossenen Etappen kommen dazu (Gesamtzeit); ohne Rundfahrt 0 und der Wert bleibt exakt der alte.
+    const rf=zfRfVorherVon(u);
+    return rf?u.fertig-(u.startT||0)+rf:u.fertig-(u.startT||0);
+  }

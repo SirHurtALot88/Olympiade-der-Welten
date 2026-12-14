@@ -99,4 +99,4 @@
   const tkKursF=()=>BA().kursF||1;
   // Breite der Welt des Takeshi-Kurses (Kurs weit: 2,2 W; sonst W) -- Kamera-Klemme, Boden und Boden-Cache lesen sie.
   const tkWeltW=()=>W*(BA().weltF||1);
-  const bahnMaxT=()=>90*tkKursF()*(bahnCanyonLang?4:1);
+  const bahnMaxT=()=>90*tkKursF()*(bahnCanyonLang?4:1)*zfRfEtappenN();   // Zeitfahren-Rundfahrt: drei Rennen hintereinander (sonst Faktor 1)

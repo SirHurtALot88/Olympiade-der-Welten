@@ -78,7 +78,9 @@
       sichern:()=>({disc, bahnDisc, LAEUFER, rennFertig, rennT, done, anzeige:bahnAnzeigeSichern(),
                     podKader:bahnPodKader, podJeTeam:bahnPodJeTeam,
                     // KONTAKT (Schritt 1): eigener Strom und Laeuferliste des laufenden Rennens.
-                    kontaktSeed, kontaktLetzteBahn}),
+                    kontaktSeed, kontaktLetzteBahn,
+                    // ZEITFAHREN-RUNDFAHRT (61-12): Satz, Etappe und Zeitsummen des laufenden Rennens.
+                    rundfahrt:zfRfSichern()}),
       zurueck:(a)=>{disc=a.disc; bahnDisc=a.bahnDisc; LAEUFER=a.LAEUFER;
                     bahnPodKader=a.podKader??null; bahnPodJeTeam=a.podJeTeam??null;
                     if(a.kontaktSeed!=null)kontaktSeed=a.kontaktSeed;
@@ -92,7 +94,7 @@
                     floats.length=0;
                     // Anzeige-Zustand ZULETZT zurueckstellen (Time-Trial-Broadcast-Paket
                     // 07.10.): bauSpurt() im Zweitlauf hat ihn geleert, hier kommt er zurueck.
-                    bahnAnzeigeZurueck(a.anzeige);},
+                    bahnAnzeigeZurueck(a.anzeige); zfRfZurueck(a.rundfahrt);},
       vorher:()=>{disc=bd; bahnDisc=bd; bahnPodKader=null; bahnPodJeTeam=null;},
       bau:(saat)=>{bahnDisc=bd; bauSpurt(saat);},
       lauf:()=>{let g=0; while(!done&&g<bahnMaxT()){ stepSpurt(1/60); g+=1/60; }},
@@ -247,7 +249,7 @@
     // hinterlassen — dieselbe Klammer wie stepSimStumm im Kampf.
     stumm=true;
     try{
-      while(!done&&rennT<bahnMaxT()&&guard<20000){
+      while(!done&&rennT<bahnMaxT()&&guard<20000*zfRfEtappenN()){
         for(const a of offen){
           if(a.getan)continue;
           const u=LAEUFER.find(x=>x.n===a.n&&x.seite===0&&x.fertig==null);
@@ -269,6 +271,8 @@
     const w=bahnRangliste(), st=bahnTeamstand();
     const erg={disziplin:bd, saat:saat||1337, zeit:+rennT.toFixed(3),
       wertung:BAHN_ART[bd].wertung||"zieleinlauf", seiten:st.seiten, gewertet:st.gewertet,
+      // ZEITFAHREN-RUNDFAHRT (61-12): nur in einer Rundfahrt (Satz, Etappenzeiten, Summe der abgeschlossenen Etappen); sonst fehlt der Schluessel ganz (Fingerabdruck).
+      ...(zfRfAn()?{rundfahrt:zfRfStand()}:{}),
       laeufer:w.reihe.map((u,pl)=>({
         platz:pl+1, n:u.n, seite:u.seite, plan:u.plan,
         punkte:st.punkte?st.punkte.get(u.id):null, rangpunkte:w.punkte.get(u.id),

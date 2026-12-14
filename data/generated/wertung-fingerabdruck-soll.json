@@ -113,6 +113,14 @@
       "hash": "d933bcc861df",
       "eintraege": 6
     },
+    "ZEITFAHREN-TYP": {
+      "hash": "00ff6797a0ab",
+      "eintraege": 12
+    },
+    "ZEITFAHREN-RUNDFAHRT": {
+      "hash": "8e97c9ba57e3",
+      "eintraege": 3
+    },
     "TAKESHI-KURS-ALT": {
       "hash": "1a566bff70bd",
       "eintraege": 4
@@ -144,10 +152,6 @@
     "SPIELZEIT-ALT": {
       "hash": "59c940074c25",
       "eintraege": 15
-    },
-    "ZEITFAHREN-TYP": {
-      "hash": "00ff6797a0ab",
-      "eintraege": 12
     }
   },
   "zeilen": {
@@ -437,6 +441,21 @@
     "spieleBahn time-trial/kontakt-neu 1": "9ffd442d9225",
     "spieleBahn time-trial/kontakt-neu 7": "8d3f0e31f596",
     "spieleBahn time-trial/kontakt-neu 42": "7a4bb0403565",
+    "spieleBahn time-trial/typ-flach 1": "2837c9c0acd3",
+    "spieleBahn time-trial/typ-flach 7": "f25d403bc960",
+    "spieleBahn time-trial/typ-flach 42": "bda67865509b",
+    "spieleBahn time-trial/typ-bergig 1": "f67a8e428f84",
+    "spieleBahn time-trial/typ-bergig 7": "f2ad61d82381",
+    "spieleBahn time-trial/typ-bergig 42": "0fe6c7877eff",
+    "spieleBahn time-trial/typ-kopfstein 1": "82a7845b37ea",
+    "spieleBahn time-trial/typ-kopfstein 7": "72139a65f102",
+    "spieleBahn time-trial/typ-kopfstein 42": "a651c68bbedb",
+    "spieleBahn time-trial/typ-dirt 1": "6d681186bafc",
+    "spieleBahn time-trial/typ-dirt 7": "3db392bc2dda",
+    "spieleBahn time-trial/typ-dirt 42": "fa9c8b09a98a",
+    "spieleBahn time-trial/rundfahrt 1": "c3c570c14738",
+    "spieleBahn time-trial/rundfahrt 7": "6e7a0a2dc9e4",
+    "spieleBahn time-trial/rundfahrt 42": "50844797dee8",
     "spiele takeshis-castle/kurs-alt 1": "805eb59fb17d",
     "spiele takeshis-castle/kurs-alt 7": "d908e2967e81",
     "spiele takeshis-castle/kurs-alt 42": "c2f0477dfcb8",
@@ -522,18 +541,6 @@
     "spiele spurt/hatz/spielzeit-alt 42": "f10e007f81f3",
     "spieleBuehneHeben gewichtheben/spielzeit-alt 1": "644f3dd0e40e",
     "spieleBuehneHeben gewichtheben/spielzeit-alt 7": "4940c581d09e",
-    "spieleBuehneHeben gewichtheben/spielzeit-alt 42": "b70cd2248089",
-    "spieleBahn time-trial/typ-flach 1": "2837c9c0acd3",
-    "spieleBahn time-trial/typ-flach 7": "f25d403bc960",
-    "spieleBahn time-trial/typ-flach 42": "bda67865509b",
-    "spieleBahn time-trial/typ-bergig 1": "f67a8e428f84",
-    "spieleBahn time-trial/typ-bergig 7": "f2ad61d82381",
-    "spieleBahn time-trial/typ-bergig 42": "0fe6c7877eff",
-    "spieleBahn time-trial/typ-kopfstein 1": "82a7845b37ea",
-    "spieleBahn time-trial/typ-kopfstein 7": "72139a65f102",
-    "spieleBahn time-trial/typ-kopfstein 42": "a651c68bbedb",
-    "spieleBahn time-trial/typ-dirt 1": "6d681186bafc",
-    "spieleBahn time-trial/typ-dirt 7": "3db392bc2dda",
-    "spieleBahn time-trial/typ-dirt 42": "fa9c8b09a98a"
+    "spieleBuehneHeben gewichtheben/spielzeit-alt 42": "b70cd2248089"
   }
 }

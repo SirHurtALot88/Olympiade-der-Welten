@@ -1,6 +1,6 @@
 # Zeitfahren wird Rundfahrt: drei Etappen, eine Gesamtwertung (Konzept, 14.12.)
 
-**Stand:** Konzept und Mockup. Kein Spielcode, keine Wertung geändert, nichts gemessen.
+**Stand:** Konzept und Mockup; **R1 (Gerüst, Stempel, drei Etappen nacheinander, Gesamtzeit) gebaut am 14.12., dunkel (Stempel aus), nichts gemessen.** Chris' Entscheidungen vom 14.12. stehen in Abschnitt 2a und gehen allem anderen in diesem Papier vor.
 **Mockup:** `public/mockups/zeitfahren-rundfahrt-14-12.html` (interaktiv, Bedienung in Abschnitt 12).
 **Bilder:** `docs/design/zeitfahren-rundfahrt-14-12/` (vier Aufnahmen bei 1920×1080: Zeitfahren, Attacke mit Windschatten, Berg, Etappentafel).
 **Baut auf:** Höllenschlund-Zeitfahren (Benchmark Bahn), Gebiete (#2222), Streckentypen (#2235), Höhenrelief (#2227), Zeitfahr-Anzeige (#2224, #2233), Konzept H4a (Branch `claude/zeitfahren-h4-konzept`, von dort stammt der reservierte Stempelname).
@@ -23,6 +23,18 @@ In den zwei Feld-Etappen starten alle zwölf zusammen. Wer im Feld läuft, spart
 - Keine erzwungenen Kontakte (Zeitfahren ist ein Solo-Rennen), keine Hindernisse und Fallen.
 - Feste Regel: ein Zeitfahren ist fix, zwei Etappen sind keins, die anderen können variieren.
 
+## 2a. Entscheidungen (Chris, 14.12. 14:46 und 14:57, gelten vor dem Rest des Papiers)
+
+| Frage | Entscheidung | Folge im Papier |
+|---|---|---|
+| 1. Reihenfolge | **Das Zeitfahren kann die erste, zweite oder dritte Etappe sein.** Immer genau ein Zeitfahren, zwei Etappen sind keins. | Der Satz zieht den Platz des Zeitfahrens (1 bis 3) aus dem Seed; die Tabelle in 3.1 zeigt nur die Arten, nicht die Reihenfolge. Die Empfehlung „Zeitfahren zuerst“ entfällt. |
+| 2. Start im Zeitfahren | **Einzelstart, nicht paarweise.** | Abschnitt 4 „Start paarweise“ entfällt; R4 heißt jetzt „Zeitfahr-Etappe kurz mit Einzelstart“. Der Einzelstart ist der heutige Intervallstart (Abstand wie im Stempel `zeitfahrenStrecke`). |
+| 3. Immer Rundfahrt? | Die Disziplin hat **immer drei Etappen**. Das Zeitfahren selbst muss keine Rundfahrt sein, es hat einen Start und ein Ziel. **Rundkurse sind möglich, aber nicht Pflicht** (14:57). | Jede Etappe darf Start und Ziel an verschiedenen Orten haben; ein Rundkurs ist ein späterer Streckentyp, kein Muss. Das einzelne Zeitfahren bleibt als Rückweg (`aus`). |
+| 4. Kapitän | **Das Spiel bestimmt den Kapitän selbst:** das Team wählt den Fahrer mit den besten Tageschancen. Der Manager legt ihn nicht fest. | Kein Auswahlfeld. Die Tageschance wird in R6 aus Eignung, Form und Etappenprofil gerechnet und gut durchdacht dokumentiert. |
+| 5. Bonus | **Keine Bonussekunden.** Die Etappen sind viel kürzer als im Radsport (etwa eine Minute zwanzig); echte Sekunden-Boni wären dort übermächtig. | Es zählt die reine Zeit. Falls später etwas Bonusartiges gewünscht wird, dann in Bonus-Zehnteln im Verhältnis zur Etappenlänge, nur nach Messung und nur mit Chris' Ja. |
+
+Chris, 14.12.: Messen erst nach dem Anlegen, das Konzept zuerst sauber durchziehen und alles anlegen.
+
 ## 3. Aufbau einer Rundfahrt
 
 ### 3.1 Etappen-Sätze
@@ -38,7 +50,7 @@ Je Spiel wird aus dem Seed ein Satz gezogen. Jeder Satz hat genau ein Zeitfahren
 
 Die Gebiete (Höllenschlund, Frostpass, Wüstenpfad, Moorwald) werden dazu gelost, keins doppelt. Die Beläge kommen aus den Streckentypen (#2235), die Berge aus dem Höhenrelief (#2227).
 
-**Empfehlung:** Das Zeitfahren zuerst. Dann gibt es ab Etappe 2 schon eine Gesamtwertung, einen Führenden mit Abzeichen und einen Grund, warum jemand angreifen muss. Der Satz mit Zeitfahren am Schluss ist reizvoll (Jagdstart-Gefühl), kommt aber erst danach (Frage 1).
+**Entschieden (Chris, 14.12.):** Das Zeitfahren kann an Stelle 1, 2 oder 3 liegen; der Seed zieht den Platz. Liegt es vorn, gibt es ab Etappe 2 einen Führenden mit Abzeichen; liegt es hinten, ist es das Abschluss-Zeitfahren (der Führende startet zuletzt, Jagdstart-Gefühl).
 
 ### 3.2 Zeit
 
@@ -58,11 +70,11 @@ Das sind Planwerte, keine Messwerte. Eine Feld-Etappe ist kurz, weil alle zuglei
 ## 4. Die Zeitfahr-Etappe
 
 - Kurze Strecke, etwa ein Drittel der heutigen Länge.
-- **Start paarweise:** Heim Nr. n und Gast Nr. n starten gleichzeitig auf zwei Spuren, alle paar Sekunden das nächste Paar. Die schwächsten zuerst, die Besten zuletzt.
-- Kein Windschatten, kein Kontakt, keine Hilfe. Jeder läuft gegen die Uhr, das Paar ist nur Bild und Vergleich.
+- **Einzelstart (Chris, 14.12.; ersetzt den Vorschlag „paarweise“):** Jeder startet einzeln im festen Abstand (wie heute, Stempel `zeitfahrenStrecke`), die Schwächsten zuerst, die Besten zuletzt. Heim und Gast wechseln sich in der Startfolge ab.
+- Kein Windschatten, kein Kontakt, keine Hilfe. Jeder läuft gegen die Uhr.
 - Gezeigt wird: wer läuft, wer im Ziel ist, Zielzeit mit Platz unter den bisher Angekommenen. Wer noch nicht gestartet ist, steht in der Wertung als „offen“ (im Mockup so gebaut, keine vorweggenommenen Plätze).
 
-Warum paarweise: Zwölf Einzelstarts brauchen bei 2 s Abstand und einer sinnvollen Laufzeit schon über eine Minute Wartebild. Sechs Paare halbieren das und zeigen immer ein direktes Duell Heim gegen Gast. Die Alternative Einzelstart steht in Frage 2.
+Zur Dauer: Zwölf Einzelstarts brauchen bei 2 s Abstand schon über 20 Sekunden Wartebild. Das ist der Preis der Entscheidung; die Stellschrauben sind Streckenlänge und Startabstand (Abschnitt 10), nie Zeitlupe.
 
 ## 5. Die Feld-Etappen
 
@@ -215,10 +227,10 @@ Die Zahlen in diesem Papier sind Vorschläge. **Gemessen wird erst nach Chris' J
 
 | Nr. | Scheibe | Art | Prüfung |
 |---|---|---|---|
-| R1 | Etappen-Gerüst: Stempel, Satz-Ziehung, drei Etappen nacheinander in einem Spiel, Zeiten summieren, Wertung auf die Gesamtzeit. Alle drei Etappen laufen noch im heutigen Intervall-Start. | Wertung, dunkel | Fingerabdruck alt gleich, neue Schutzsumme, Opus-Review |
+| R1 | Etappen-Gerüst: Stempel, Satz-Ziehung, drei Etappen nacheinander in einem Spiel, Zeiten summieren, Wertung auf die Gesamtzeit. Alle drei Etappen laufen noch im heutigen Intervall-Start. **Gebaut 14.12.**, Abschnitt 14. | Wertung, dunkel | Fingerabdruck alt gleich, neue Schutzsumme, Opus-Review |
 | R2 | Anzeige Rundfahrt: „Etappe x von 3“, Etappen-Leiste, Etappentafel, Gesamtwertung auf Tab, Endstand | nur Anzeige | Abgleich mit dem Mockup |
 | R3 | Welt je Etappe: Gebiet, Belag, Start und Ziel mit Assets, Berg mit Höhenrelief (Anstieg nach hinten) | nur Anzeige, PixelLab für fehlende Beläge je Gebiet | eigene Aufnahme je Gebiet |
-| R4 | Zeitfahr-Etappe kurz mit Paar-Start | Wertung | Dauer, Opus-Review |
+| R4 | Zeitfahr-Etappe kurz mit Einzelstart (kein Paar-Start, Chris 14.12.) | Wertung | Dauer, Opus-Review |
 | R5 | Massenstart, Gruppen, Windschatten spart Kraft, Führungsarbeit | Wertung | Nähe-Wächter, Opus-Review |
 | R6 | Angriff, Mitgehen, Nachjagen, Abreißen, Sprint, Fahrertypen als Etikett | Wertung | Opus-Review |
 | R7 | Anzeige Feld: Gruppenleiste, Windschatten im Bild, Einblender, Regie, Kommentar-Anschluss | nur Anzeige | Sicht-Wächter, Aufnahme jeder Aktion mit Abstand |
@@ -238,7 +250,7 @@ R1 bis R3 können sofort starten und liefern schon „drei Gebiete, Etappe x von
 
 Was im Mockup noch nicht stimmt und in den Bau gehört: Kopfstein-Belag gibt es als Bild bisher nur im Höllenschlund-Stil, je Gebiet fehlt er (R3). Tribünen stehen teils dicht am Weg. Der Paar-Start im Prolog ist stark gerafft.
 
-## 13. Offene Fragen an Chris (fünf)
+## 13. Fragen an Chris (am 14.12. alle fünf beantwortet, siehe Abschnitt 2a)
 
 1. **Reihenfolge.** Zeitfahren immer als erste Etappe (Empfehlung, dann hat Etappe 2 schon einen Führenden), oder soll es auch Sätze mit Zeitfahren am Schluss geben, bei denen der Führende zuletzt startet?
 2. **Start im Zeitfahren.** Paarweise Heim gegen Gast (Empfehlung, kürzer und immer ein Duell) oder jeder einzeln wie heute (dann dauert die Rundfahrt eher 4:30)?
@@ -246,6 +258,15 @@ Was im Mockup noch nicht stimmt und in den Bau gehört: Kopfstein-Belag gibt es 
 4. **Kapitän.** Bestimmt das Spiel den Kapitän von selbst (bester der Gesamtwertung im Team, Empfehlung für den Start), oder soll der Manager ihn vor dem Spiel festlegen können?
 5. **Bonus.** Bekommt ein Etappensieger Bonussekunden wie im echten Radsport, oder bleibt es bei der reinen Zeit (Empfehlung: reine Zeit, Etappensieg ist eine Ehrung)?
 
-## 14. Verbrauch
+## 14. R1 gebaut (14.12.): was im Code steht
+
+- **Stempel** `seasonState.zeitfahrenRundfahrt` (Werte `aus` | `rundfahrt`, Standard `aus`), `lib/resolve/zeitfahren-rundfahrt.ts`, Abfrage nur über `zeitfahrenRundfahrtFuer(gameState, matchdayId)`. Rückweg `OLY_ZEITFAHREN_RUNDFAHRT=aus`, Notbremse `=aus-sofort` (jeder Rechenweg sofort wieder das einzelne Zeitfahren). Neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel. Der Stempel bleibt aus, bis die Abnahme (R8) steht; Einschalten nur mit `OLY_ZEITFAHREN_RUNDFAHRT=rundfahrt` für Tests.
+- **Satz** aus Saison und Spieltag gezogen (`zieheRundfahrtSatz`, deterministisch): drei Satz-Arten (Klassiker: flach + Kopfstein + flach; Bergtour: flach + Kopfstein + bergig; Dreckstour: klassisch + Dirt + bergig), der Platz des Zeitfahrens (1 bis 3) und drei verschiedene der vier Gebiete. Reist im Kader-Umschlag `formatByDisciplineId.zeitfahrenRundfahrt` (drei Einträge `{art, typ, gebiet}`) und im Eingabe-Hash; ohne Rundfahrt fehlt das Feld, der Umschlag bleibt byte-gleich.
+- **Motor** `arena-engine/61-12-zeitfahren-rundfahrt.js`: Nach dem Ziel der Etappe (Rennende in `stepSpurt`) baut `zfRfEtappenEnde()` das nächste Rennen mit demselben Kader, einem abgeleiteten Saatwert und dem Streckentyp der nächsten Etappe, ohne das Spielende zu melden. `bahnZeit()` addiert die Zeiten der abgeschlossenen Etappen; `bahnRangliste` (80 % Rang, 20 % Abstand), Team-Summe und Punkte laufen damit auf der **Gesamtzeit**. Keine Bonussekunden. Der Zustand liegt in modulweiten Maps, nie am Läufer. Sichern/Zurück (Endstand-Läufe, Messungen) retten den Stand; `bahnMaxT()` und die Schrittgrenzen der Läufe wachsen mit der Etappenzahl.
+- **Messhebel** `window.__arena.zeitfahrenRundfahrt([{art,typ,gebiet}×3]|null)` vor dem Bau, `zeitfahrenRundfahrtStand()`; `bahnLauf` meldet bei einer Rundfahrt den Block `rundfahrt` (Satz, Etappenzeiten, Summe).
+- **Noch nicht** (spätere Scheiben): Gebiet und Welt je Etappe (R3, die Gebietsangabe ist schon im Satz), Anzeige „Etappe x von 3“ und Etappentafel (R2), Massenstart, Windschatten, Angriffe (R5/R6). Die Dauer ist mit drei heutigen Zeitfahren (gemessen etwa 17 Sim-Sekunden je Etappe, in der App je rund 2:30) noch weit über dem Ziel von 3 bis 5 Minuten; die kürzeren Etappen kommen mit R3/R4, bis dahin bleibt der Stempel aus.
+- **Fingerabdruck:** bei Stempel `aus` unverändert (GESAMT 651201f3ecfb). Tests: `tests/zeitfahren-rundfahrt-stempel.test.ts` (Stempel, Schalter, Satz-Ziehung, Umschlag), `tests/zeitfahren-rundfahrt-motor.test.ts` (drei Etappen, Summe, Wertung auf Gesamtzeit, ungültiger Satz wird ignoriert).
+
+## 15. Verbrauch
 
 Konzept-Thread, 100 % Fable, keine Subagenten. Selbstschätzung grob 12 bis 18 Mio. Tokens (viel Bildsichtung). Die echte Zahl steht in der App, die Schätzungen der Threads liegen erfahrungsgemäß zu tief.
