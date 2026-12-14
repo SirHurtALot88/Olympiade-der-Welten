@@ -109,6 +109,10 @@
       "hash": "7c2becba6c6d",
       "eintraege": 6
     },
+    "ZEITFAHREN-TYP": {
+      "hash": "00ff6797a0ab",
+      "eintraege": 12
+    },
     "TAKESHI-KURS-ALT": {
       "hash": "1a566bff70bd",
       "eintraege": 4
@@ -423,6 +427,18 @@
     "spieleBahn time-trial/kontakt-neu 1": "5119253d474d",
     "spieleBahn time-trial/kontakt-neu 7": "9b62ae63c05d",
     "spieleBahn time-trial/kontakt-neu 42": "243407478f0f",
+    "spieleBahn time-trial/typ-flach 1": "2837c9c0acd3",
+    "spieleBahn time-trial/typ-flach 7": "f25d403bc960",
+    "spieleBahn time-trial/typ-flach 42": "bda67865509b",
+    "spieleBahn time-trial/typ-bergig 1": "f67a8e428f84",
+    "spieleBahn time-trial/typ-bergig 7": "f2ad61d82381",
+    "spieleBahn time-trial/typ-bergig 42": "0fe6c7877eff",
+    "spieleBahn time-trial/typ-kopfstein 1": "82a7845b37ea",
+    "spieleBahn time-trial/typ-kopfstein 7": "72139a65f102",
+    "spieleBahn time-trial/typ-kopfstein 42": "a651c68bbedb",
+    "spieleBahn time-trial/typ-dirt 1": "6d681186bafc",
+    "spieleBahn time-trial/typ-dirt 7": "3db392bc2dda",
+    "spieleBahn time-trial/typ-dirt 42": "fa9c8b09a98a",
     "spiele takeshis-castle/kurs-alt 1": "805eb59fb17d",
     "spiele takeshis-castle/kurs-alt 7": "d908e2967e81",
     "spiele takeshis-castle/kurs-alt 42": "c2f0477dfcb8",
