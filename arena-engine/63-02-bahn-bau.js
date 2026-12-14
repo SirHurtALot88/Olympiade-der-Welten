@@ -85,6 +85,8 @@
     // ZEITFAHREN-STRECKE (28.11., s. ZF_STRECKE_KONSTANTE): einmal je Rennen gewaehlt, jede andere Bahn faehrt mit Faktor 1.
     bahnZfStrecke=art.zeitfahren?zeitfahrenStreckeWaehlen():ZF_STRECKE_KONSTANTE.alt;
     // ZEITFAHREN-STRECKENTYP (14.12., 61-11): einmal je Rennen aus dem Umschlag; Klassik legt die Basis wieder frei.
+    // ZEITFAHREN-RUNDFAHRT (14.12., 61-12): Satz aus dem Umschlag lesen (nur beim ersten Bau eines Spiels, nicht beim Uebergang zur naechsten Etappe); jede andere Bahn raeumt auf.
+    if(art.zeitfahren)zfRfBeiBau(saat); else zfRfAus();
     if(art.zeitfahren){ bahnZfTyp=zfTypWaehlen(); zfTypSetzen(art,bahnZfTyp); }
     // ERSATZAUFSTELLUNG. Fuer Spurt stellt Chris von Hand auf; fuer die anderen Bahnen
     // gibt es noch keine Aufstellung, und ohne Laeufer laesst sich nichts messen. Also:

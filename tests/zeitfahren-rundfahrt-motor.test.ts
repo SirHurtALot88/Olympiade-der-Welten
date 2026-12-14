@@ -1,0 +1,92 @@
+/**
+ * ZEITFAHREN-RUNDFAHRT, Motor (R1, 14.12., arena-engine/61-12). Mit dem Umschlag `formatByDisciplineId.zeitfahrenRundfahrt` fahren die zwoelf Laeufer drei
+ * Etappen nacheinander im selben Spiel; die Zeiten werden summiert, die Wertung laeuft auf der Gesamtzeit. Ohne Umschlag bleibt das Zeitfahren wie vorher.
+ */
+import path from "node:path";
+import vm from "node:vm";
+
+import { beforeAll, describe, expect, it } from "vitest";
+
+import { baueMotorKontext, ladeMotorSkripte } from "@/lib/battle/arena-node-motor.mjs";
+
+type Etappe = { art: "zeitfahren" | "feld"; typ: string; gebiet: string };
+type Lauf = {
+  zeit: number;
+  seiten: [number, number];
+  laeufer: Array<{ n: string; seite: number; zeit: number | null; punkte: number | null; platz: number }>;
+  rundfahrt?: { etappe: number; von: number; satz: Etappe[]; etappenZeiten: Array<Record<string, number>>; vorher: Record<string, number> };
+};
+type Arena = { bahnLauf: (d: string, saat: number) => Lauf; zeitfahrenTyp: (t: unknown) => unknown; zeitfahrenRundfahrt: (s: unknown) => unknown };
+
+const MOCKUPS = path.resolve(process.cwd(), "public", "mockups");
+const SATZ: Etappe[] = [
+  { art: "feld", typ: "kopfstein", gebiet: "moorwald" },
+  { art: "zeitfahren", typ: "flach", gebiet: "frostpass" },
+  { art: "feld", typ: "bergig", gebiet: "wuestenpfad" },
+];
+
+async function oeffne(umschlag?: Record<string, unknown>) {
+  const skripte = ladeMotorSkripte(MOCKUPS);
+  const kontext = baueMotorKontext();
+  if (umschlag) {
+    kontext.fenster.__olyNodeUebergabe = JSON.stringify({ formatByDisciplineId: umschlag });
+    vm.runInContext("window.__olyArenaKader = JSON.parse(window.__olyNodeUebergabe); delete window.__olyNodeUebergabe;", kontext.fenster);
+  }
+  skripte.rezepte.runInContext(kontext.fenster);
+  skripte.engine.runInContext(kontext.fenster);
+  for (let i = 0; i < 200 && !kontext.fenster.__arena; i += 1) await new Promise((resolve) => setImmediate(resolve));
+  return kontext.fenster.__arena as Arena;
+}
+
+describe("Zeitfahren-Rundfahrt im Motor", () => {
+  let ohne: Lauf;
+  let mit: Lauf;
+  let mitZwei: Lauf;
+  beforeAll(async () => {
+    ohne = (await oeffne()).bahnLauf("time-trial", 7);
+    mit = (await oeffne({ zeitfahrenRundfahrt: SATZ })).bahnLauf("time-trial", 7);
+    // Ungueltiger Satz (zwei Zeitfahren) wird ignoriert: das Zeitfahren laeuft wie ohne Umschlag.
+    mitZwei = (await oeffne({ zeitfahrenRundfahrt: [SATZ[1], SATZ[1], SATZ[2]] })).bahnLauf("time-trial", 7);
+  }, 120000);
+
+  it("ohne Umschlag: einzelnes Zeitfahren, kein Rundfahrt-Block (Fingerabdruck bleibt)", () => {
+    expect(ohne.rundfahrt).toBeUndefined();
+    expect(mitZwei.rundfahrt).toBeUndefined();
+    expect(mitZwei.zeit).toBe(ohne.zeit);
+    expect(mitZwei.laeufer.map((l) => l.zeit)).toEqual(ohne.laeufer.map((l) => l.zeit));
+  });
+
+  it("drei Etappen nacheinander: Stand 3 von 3, zwei abgeschlossene Etappen mit Zeiten je Laeufer", () => {
+    expect(mit.rundfahrt).toBeTruthy();
+    const r = mit.rundfahrt!;
+    expect(r.etappe).toBe(3);
+    expect(r.von).toBe(3);
+    expect(r.satz).toEqual(SATZ);
+    expect(r.etappenZeiten).toHaveLength(2);
+    expect(Object.keys(r.etappenZeiten[0]!)).toHaveLength(12);
+    // Jede Etappe hat ihren eigenen Rennverlauf (abgeleiteter Saatwert), nicht dieselben Zeiten dreimal.
+    expect(r.etappenZeiten[0]).not.toEqual(r.etappenZeiten[1]);
+  });
+
+  it("Gesamtzeit = Summe der drei Etappen; ein einzelnes Zeitfahren ist kuerzer", () => {
+    const r = mit.rundfahrt!;
+    for (const l of mit.laeufer) {
+      const k = `${l.seite}|${l.n}`;
+      const bisher = r.etappenZeiten[0]![k]! + r.etappenZeiten[1]![k]!;
+      expect(r.vorher[k]).toBeCloseTo(bisher, 6);
+      // Die Gesamtzeit enthaelt die zwei abgeschlossenen Etappen und eine dritte dazu.
+      expect(l.zeit!).toBeGreaterThan(bisher);
+    }
+    const bestGesamt = Math.min(...mit.laeufer.map((l) => l.zeit!));
+    const bestEinzel = Math.min(...ohne.laeufer.map((l) => l.zeit!));
+    expect(bestGesamt).toBeGreaterThan(bestEinzel * 2);
+  });
+
+  it("die Wertung laeuft auf der Gesamtzeit: die Plaetze folgen der Summe, Punkte hoeher bei kleinerer Zeit", () => {
+    const fertig = mit.laeufer.filter((l) => l.zeit != null);
+    expect(fertig).toHaveLength(12);
+    const nachZeit = [...fertig].sort((a, b) => a.zeit! - b.zeit!);
+    expect(nachZeit.map((l) => l.n)).toEqual(fertig.map((l) => l.n));
+    for (let i = 1; i < fertig.length; i += 1) expect(fertig[i - 1]!.punkte!).toBeGreaterThanOrEqual(fertig[i]!.punkte!);
+  });
+});

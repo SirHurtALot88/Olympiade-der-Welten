@@ -1031,7 +1031,7 @@
       const gesichert=M.sichern(); M.vorher(); M.bau(saat||1337);
       const spur=[]; let guard=0;
       stumm=true;
-      try{ while(!done&&rennT<bahnMaxT()&&guard<20000){ stepSpurt(1/60); guard++; spur.push(LAEUFER.map(u=>u.pos)); } }
+      try{ while(!done&&rennT<bahnMaxT()&&guard<20000*zfRfEtappenN()){ stepSpurt(1/60); guard++; spur.push(LAEUFER.map(u=>u.pos)); } }
       finally { stumm=false; }
       const namen=LAEUFER.map(u=>({id:u.id, n:u.n, seite:u.seite}));
       M.zurueck(gesichert);

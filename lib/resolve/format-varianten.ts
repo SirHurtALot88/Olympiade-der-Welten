@@ -195,7 +195,7 @@ function hash32(text: string): number {
 }
 
 /** Gleichverteilt in [0, n) aus den OBEREN Bits (kein `% n`, s. CLAUDE.md zur Formkarten-Stichprobe von vier). */
-function ziehe(text: string, n: number): number {
+export function ziehe(text: string, n: number): number {
   return Math.min(n - 1, Math.floor((hash32(text) / 4294967296) * n));
 }
 

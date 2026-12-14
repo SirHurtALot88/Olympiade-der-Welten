@@ -34,6 +34,8 @@
   let ZF_TYP_EXPLIZIT=null, ZF_TYP_UEBER=null, bahnZfTyp="klassisch", ZF_TYP_BASIS=null;   // ZF_TYP_UEBER: nur Messhebel (Kalibrierung), nie im Spiel
   function zfTypWaehlen(){
     if(ZF_TYP_EXPLIZIT)return ZF_TYP_EXPLIZIT;
+    const rf=zfRfTyp();   // Rundfahrt (61-12): der Streckentyp der laufenden Etappe
+    if(rf&&ZF_TYPEN[rf])return rf;
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenTyp;
     return (typeof f==="string"&&f!=="klassisch"&&ZF_TYPEN[f])?f:"klassisch";
   }

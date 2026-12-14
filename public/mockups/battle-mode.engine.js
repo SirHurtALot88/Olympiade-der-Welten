@@ -51829,7 +51829,12 @@
   // waehrend des Rennens pro Bein um, misst sich aber ueber `bahnLeistung`/`etappenZeit`,
   // nicht hierueber) — deshalb ist dieser Wechsel fuer Spurt/Climbing/Takeshi
   // bit-identisch: `bahnZeit(u) === u.fertig` dort in jedem Fall.
-  function bahnZeit(u){ return u.fertig==null?null:u.fertig-(u.startT||0); }
+  function bahnZeit(u){
+    if(u.fertig==null)return null;
+    // ZEITFAHREN-RUNDFAHRT (61-12): die Zeiten der abgeschlossenen Etappen kommen dazu (Gesamtzeit); ohne Rundfahrt 0 und der Wert bleibt exakt der alte.
+    const rf=zfRfVorherVon(u);
+    return rf?u.fertig-(u.startT||0)+rf:u.fertig-(u.startT||0);
+  }
   // ===================================================================================
   // DIE ANGEZEIGTE ZEIT IST DIE ZEIT, DIE MAN ZUGESCHAUT HAT (Chris' Fund 13.09.).
   //
@@ -59102,6 +59107,8 @@
   let ZF_TYP_EXPLIZIT=null, ZF_TYP_UEBER=null, bahnZfTyp="klassisch", ZF_TYP_BASIS=null;   // ZF_TYP_UEBER: nur Messhebel (Kalibrierung), nie im Spiel
   function zfTypWaehlen(){
     if(ZF_TYP_EXPLIZIT)return ZF_TYP_EXPLIZIT;
+    const rf=zfRfTyp();   // Rundfahrt (61-12): der Streckentyp der laufenden Etappe
+    if(rf&&ZF_TYPEN[rf])return rf;
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenTyp;
     return (typeof f==="string"&&f!=="klassisch"&&ZF_TYPEN[f])?f:"klassisch";
   }
@@ -59145,6 +59152,84 @@
     if(t==="bergig"){ for(const z of (BA().gelaende||[]))if(frac>=z.von&&frac<=z.bis&&(z.art==="steigung"||z.art==="abfahrt"))return "b_bergig"; return null; }
     for(const z of (BA().belag||[]))if(frac>=z.von&&frac<=z.bis)return z.art==="pflaster"?"b_kopfstein":z.art==="dirt"?"b_dirt":null;
     return null;
+  }
+  // ==================== ZEITFAHREN: RUNDFAHRT AUS DREI ETAPPEN (R1, 14.12.): Satz, Etappen nacheinander, Gesamtzeit ====================
+  // Konzept: docs/design/zeitfahren-rundfahrt-14-12.md. Chris 14.12.: die Disziplin hat IMMER drei Etappen, genau EINE ist ein Zeitfahren (an Stelle 1, 2 oder 3),
+  // zwei sind keins (Feld-Etappen); Etappen koennen Rundkurse sein, muessen nicht; keine Bonussekunden; den Kapitaen bestimmt das Spiel selbst.
+  //
+  // WAS R1 TUT: der Satz (drei Etappen mit Art, Streckentyp, Gebiet) kommt aus dem Kader-Umschlag `formatByDisciplineId.zeitfahrenRundfahrt` (Stempel
+  // `seasonState.zeitfahrenRundfahrt`, je Spiel aus Saison und Spieltag gezogen: lib/resolve/zeitfahren-rundfahrt.ts), nie aus dem Zufall des Rennens. Das erste
+  // Rennen baut bauSpurt() wie immer; ist es im Ziel (stepSpurt, Rennende), baut zfRfEtappenEnde() das naechste Rennen mit demselben Kader, einem abgeleiteten
+  // Saatwert und dem Streckentyp der naechsten Etappe -- OHNE `done` zu melden: kein Sprung zur naechsten Disziplin, der Endstand kommt erst nach der dritten
+  // Etappe. Die Zeiten der abgeschlossenen Etappen summiert zfRfVorher (u.seite|u.n -> Sim-s); bahnZeit() addiert sie, damit bahnRangliste() (80 % Rangpunkte,
+  // 20 % Zeitabstand), Team-Summe und Wertung auf der GESAMTZEIT laufen. Keine Bonussekunden, keine Zusatzpunkte.
+  // Feld-Etappen laufen in R1 noch im heutigen Intervallstart; Massenstart, Windschatten, Angriffe und Fahrertypen sind R5 bis R7.
+  //
+  // FINGERABDRUCK: ohne Umschlagfeld bleibt zfRfSatz null, bahnZeit() liefert exakt den alten Wert und es entsteht keine Zufallszahl. Neue Zustaende stehen modulweit
+  // (Map/Array), nie am Laeufer- oder Spielerobjekt. Kein rr(), kein Math.random(). Messhebel: window.__arena.zeitfahrenRundfahrt([{art,typ,gebiet}x3]|null) vor dem Bau.
+  const ZF_RF_ETAPPEN_N=3;
+  let ZF_RF_QA=null;                       // nur Messhebel/Test: erzwungener Satz (Array aus drei Etappen) oder null
+  let zfRfSatz=null, zfRfIdx=0, zfRfSaat0=0, zfRfUebergang=false;
+  const zfRfVorher=new Map();              // Schluessel -> Summe der Zeiten aller abgeschlossenen Etappen (Sim-s)
+  const zfRfEtappenZeit=[];                // je abgeschlossener Etappe: Map Schluessel -> Zeit dieser Etappe (Sim-s), fuer die Anzeige (R2)
+  const zfRfSchluessel=(u)=>u.seite+"|"+u.n;
+  const ZF_RF_TYPEN=Object.freeze({klassisch:1,flach:1,bergig:1,kopfstein:1,dirt:1});
+  function zfRfPruefen(a){
+    if(!Array.isArray(a)||a.length!==ZF_RF_ETAPPEN_N)return null;
+    let zf=0;
+    for(const e of a){
+      if(!e||(e.art!=="zeitfahren"&&e.art!=="feld")||!ZF_RF_TYPEN[e.typ])return null;
+      if(e.art==="zeitfahren")zf++;
+    }
+    if(zf!==1)return null;                 // genau ein Zeitfahren, zwei Feld-Etappen (Chris, 14.12.)
+    return a.map(e=>({art:e.art,typ:e.typ,gebiet:String(e.gebiet||"")}));
+  }
+  function zfRfSatzLesen(){
+    if(ZF_RF_QA)return zfRfPruefen(ZF_RF_QA);
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenRundfahrt;
+    return zfRfPruefen(f);
+  }
+  const zfRfAn=()=>!!zfRfSatz&&bahnDisc==="time-trial";
+  const zfRfEtappenN=()=>zfRfAn()?ZF_RF_ETAPPEN_N:1;
+  const zfRfVorherVon=(u)=>zfRfAn()?(zfRfVorher.get(zfRfSchluessel(u))||0):0;
+  // Aufruf in bauSpurt() fuer das Zeitfahren, VOR der Wahl des Streckentyps. Ein Uebergang (zfRfEtappenEnde) behaelt den Stand, jeder andere Bau startet neu.
+  function zfRfBeiBau(saat){
+    if(zfRfUebergang){ zfRfUebergang=false; return; }
+    zfRfSatz=zfRfSatzLesen(); zfRfIdx=0; zfRfSaat0=normalisiereSaat(saat); zfRfVorher.clear(); zfRfEtappenZeit.length=0;
+  }
+  // Aufruf in bauSpurt() fuer jede andere Bahn: kein Rundfahrt-Zustand ausserhalb des Zeitfahrens.
+  function zfRfAus(){ zfRfSatz=null; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfEtappenZeit.length=0; }
+  // Streckentyp der laufenden Etappe (zfTypWaehlen in 61-11 fragt zuerst hier).
+  const zfRfTyp=()=>zfRfSatz&&zfRfSatz[zfRfIdx]?zfRfSatz[zfRfIdx].typ:null;
+  // Saatwert der Etappe idx: abgeleitet vom Saatwert des Spiels, damit jede Etappe ihren eigenen Rennverlauf hat und das Spiel trotzdem deterministisch bleibt.
+  const zfRfSaatEtappe=(idx)=>((zfRfSaat0^Math.imul(idx+1,0x9E3779B1))>>>0)||1;
+  // Rennende (stepSpurt): ist noch eine Etappe offen, die Zeiten sichern und das naechste Rennen bauen. Gibt true zurueck, wenn weitergefahren wird.
+  function zfRfEtappenEnde(){
+    if(!zfRfAn()||zfRfIdx>=ZF_RF_ETAPPEN_N-1)return false;
+    const z=new Map();
+    for(const u of LAEUFER){
+      const k=zfRfSchluessel(u), alt=zfRfVorher.get(k)||0, gesamt=bahnZeit(u);
+      const neu=gesamt==null?alt:gesamt;
+      z.set(k,neu-alt); zfRfVorher.set(k,neu);
+    }
+    zfRfEtappenZeit.push(z);
+    zfRfIdx++; zfRfUebergang=true;
+    bauSpurt(zfRfSaatEtappe(zfRfIdx));
+    return true;
+  }
+  // Sichern/Zurueck fuer MOTOREN["time-trial"] (83-02): ein Mess- oder Endstand-Lauf mitten in einem Live-Rennen darf dessen Stand nicht zerstoeren.
+  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),zeit:zfRfEtappenZeit.slice(),qa:ZF_RF_QA}; }
+  function zfRfZurueck(a){
+    if(!a){ zfRfAus(); return; }
+    zfRfSatz=a.satz; zfRfIdx=a.idx; zfRfSaat0=a.saat0; zfRfUebergang=a.uebergang;
+    zfRfVorher.clear(); for(const [k,v] of a.vorher)zfRfVorher.set(k,v);
+    zfRfEtappenZeit.length=0; for(const m of a.zeit)zfRfEtappenZeit.push(m);
+  }
+  // Stand fuer Anzeige und Sonde: laufende Etappe (1 bis 3), der Satz und die Etappenzeiten je Laeufer. Reiner Lesezugriff.
+  function zfRfStand(){
+    if(!zfRfAn())return null;
+    return {etappe:zfRfIdx+1, von:ZF_RF_ETAPPEN_N, satz:zfRfSatz.map(e=>({...e})),
+      etappenZeiten:zfRfEtappenZeit.map(m=>Object.fromEntries(m)), vorher:Object.fromEntries(zfRfVorher)};
   }
   // ================== CLIMBING: EINE ECHTE WAND STATT EINER GERAUTEN BAHN (bodenWand, =======
   // ================== Climbing-Neubau PR 1, 24.09., ersetzt bodenClimbing() vom 17.09.) =====
@@ -63227,7 +63312,7 @@
   const tkKursF=()=>BA().kursF||1;
   // Breite der Welt des Takeshi-Kurses (Kurs weit: 2,2 W; sonst W) -- Kamera-Klemme, Boden und Boden-Cache lesen sie.
   const tkWeltW=()=>W*(BA().weltF||1);
-  const bahnMaxT=()=>90*tkKursF()*(bahnCanyonLang?4:1);
+  const bahnMaxT=()=>90*tkKursF()*(bahnCanyonLang?4:1)*zfRfEtappenN();   // Zeitfahren-Rundfahrt: drei Rennen hintereinander (sonst Faktor 1)
   function bauSpurt(saat){
     // TAKESHI-KURS (29.11., s. TK_KURS_KONSTANTE): VOR dem ersten BA() dieses Rennens (Kurswahl, Stationen, Route lesen es schon).
     bahnTkKurs=bahnDisc==="takeshis-castle"?takeshiKursWaehlen():TK_KURS_KONSTANTE.alt;
@@ -63315,6 +63400,8 @@
     // ZEITFAHREN-STRECKE (28.11., s. ZF_STRECKE_KONSTANTE): einmal je Rennen gewaehlt, jede andere Bahn faehrt mit Faktor 1.
     bahnZfStrecke=art.zeitfahren?zeitfahrenStreckeWaehlen():ZF_STRECKE_KONSTANTE.alt;
     // ZEITFAHREN-STRECKENTYP (14.12., 61-11): einmal je Rennen aus dem Umschlag; Klassik legt die Basis wieder frei.
+    // ZEITFAHREN-RUNDFAHRT (14.12., 61-12): Satz aus dem Umschlag lesen (nur beim ersten Bau eines Spiels, nicht beim Uebergang zur naechsten Etappe); jede andere Bahn raeumt auf.
+    if(art.zeitfahren)zfRfBeiBau(saat); else zfRfAus();
     if(art.zeitfahren){ bahnZfTyp=zfTypWaehlen(); zfTypSetzen(art,bahnZfTyp); }
     // ERSATZAUFSTELLUNG. Fuer Spurt stellt Chris von Hand auf; fuer die anderen Bahnen
     // gibt es noch keine Aufstellung, und ohne Laeufer laesst sich nichts messen. Also:
@@ -67092,6 +67179,8 @@
     if(rennFertig.length>=LAEUFER.length||rennT>bahnDeckelSek()){
       if(!BA().staffel)for(const u of LAEUFER)if(u.fertig==null)bahnZeitHochrechnen(u);
       done=true;
+      // ZEITFAHREN-RUNDFAHRT (61-12): ist noch eine Etappe offen, wird das naechste Rennen gebaut (setzt done wieder zurueck); sonst bleibt es beim Spielende.
+      if(BA().zeitfahren)zfRfEtappenEnde();
     }
   }
   // Sicherheitsdeckel jeder Bahn in Sim-Sekunden (s. Kommentar am Rennende in stepSpurt()).
@@ -69037,6 +69126,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenTimeTrial(){ return {
+    // ZEITFAHREN-RUNDFAHRT (61-12): Messhebel zeitfahrenRundfahrt([{art,typ,gebiet}x3]|null) VOR dem Bau (gibt den vorigen Wert zurueck); Stand der laufenden Rundfahrt.
+    zeitfahrenRundfahrt:(satz)=>{ const vorher=ZF_RF_QA; ZF_RF_QA=Array.isArray(satz)?satz:null; return vorher; },
+    zeitfahrenRundfahrtStand:()=>zfRfStand(),
     // BAHN-KONTAKT (H4b): Messhebel bahnKontakt("neu"|"alt"|null) (vor dem Umschlag), Stand des zuletzt gebauten Rennens mit Zaehlern und Ereignisliste.
     bahnKontakt:(r)=>{ const vorher=ZF_KO_EXPLIZIT; ZF_KO_EXPLIZIT=(r==='neu'||r==='alt'||/^qa\d*$/.test(String(r)))?r:null; return vorher; },
     bahnKontaktStand:()=>zfKontaktStand(),
@@ -84165,7 +84257,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       sichern:()=>({disc, bahnDisc, LAEUFER, rennFertig, rennT, done, anzeige:bahnAnzeigeSichern(),
                     podKader:bahnPodKader, podJeTeam:bahnPodJeTeam,
                     // KONTAKT (Schritt 1): eigener Strom und Laeuferliste des laufenden Rennens.
-                    kontaktSeed, kontaktLetzteBahn}),
+                    kontaktSeed, kontaktLetzteBahn,
+                    // ZEITFAHREN-RUNDFAHRT (61-12): Satz, Etappe und Zeitsummen des laufenden Rennens.
+                    rundfahrt:zfRfSichern()}),
       zurueck:(a)=>{disc=a.disc; bahnDisc=a.bahnDisc; LAEUFER=a.LAEUFER;
                     bahnPodKader=a.podKader??null; bahnPodJeTeam=a.podJeTeam??null;
                     if(a.kontaktSeed!=null)kontaktSeed=a.kontaktSeed;
@@ -84179,7 +84273,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
                     floats.length=0;
                     // Anzeige-Zustand ZULETZT zurueckstellen (Time-Trial-Broadcast-Paket
                     // 07.10.): bauSpurt() im Zweitlauf hat ihn geleert, hier kommt er zurueck.
-                    bahnAnzeigeZurueck(a.anzeige);},
+                    bahnAnzeigeZurueck(a.anzeige); zfRfZurueck(a.rundfahrt);},
       vorher:()=>{disc=bd; bahnDisc=bd; bahnPodKader=null; bahnPodJeTeam=null;},
       bau:(saat)=>{bahnDisc=bd; bauSpurt(saat);},
       lauf:()=>{let g=0; while(!done&&g<bahnMaxT()){ stepSpurt(1/60); g+=1/60; }},
@@ -84334,7 +84428,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // hinterlassen — dieselbe Klammer wie stepSimStumm im Kampf.
     stumm=true;
     try{
-      while(!done&&rennT<bahnMaxT()&&guard<20000){
+      while(!done&&rennT<bahnMaxT()&&guard<20000*zfRfEtappenN()){
         for(const a of offen){
           if(a.getan)continue;
           const u=LAEUFER.find(x=>x.n===a.n&&x.seite===0&&x.fertig==null);
@@ -84356,6 +84450,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const w=bahnRangliste(), st=bahnTeamstand();
     const erg={disziplin:bd, saat:saat||1337, zeit:+rennT.toFixed(3),
       wertung:BAHN_ART[bd].wertung||"zieleinlauf", seiten:st.seiten, gewertet:st.gewertet,
+      // ZEITFAHREN-RUNDFAHRT (61-12): nur in einer Rundfahrt (Satz, Etappenzeiten, Summe der abgeschlossenen Etappen); sonst fehlt der Schluessel ganz (Fingerabdruck).
+      ...(zfRfAn()?{rundfahrt:zfRfStand()}:{}),
       laeufer:w.reihe.map((u,pl)=>({
         platz:pl+1, n:u.n, seite:u.seite, plan:u.plan,
         punkte:st.punkte?st.punkte.get(u.id):null, rangpunkte:w.punkte.get(u.id),
@@ -86864,7 +86960,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const gesichert=M.sichern(); M.vorher(); M.bau(saat||1337);
       const spur=[]; let guard=0;
       stumm=true;
-      try{ while(!done&&rennT<bahnMaxT()&&guard<20000){ stepSpurt(1/60); guard++; spur.push(LAEUFER.map(u=>u.pos)); } }
+      try{ while(!done&&rennT<bahnMaxT()&&guard<20000*zfRfEtappenN()){ stepSpurt(1/60); guard++; spur.push(LAEUFER.map(u=>u.pos)); } }
       finally { stumm=false; }
       const namen=LAEUFER.map(u=>({id:u.id, n:u.n, seite:u.seite}));
       M.zurueck(gesichert);
