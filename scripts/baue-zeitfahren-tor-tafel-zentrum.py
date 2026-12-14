@@ -29,7 +29,10 @@ R.FARBEN_FLECK["schnee"] = lambda a: (a[..., :3].min(axis=2) > 150) & (a[..., 2]
 
 # Nachbereitung je Teil (nach Sichtung der Rohbilder). FLECK: Bodenfleck zum Bodenton abdunkeln und Rand weich ausblenden (ab = Hoehenanteil, ab dem gesucht wird);
 # PLATTE: Schnitt auf Hoehenanteil und/oder Farbe (siehe baue-zeitfahren-requisiten.py)
-SCHNEE_WEG = {("f", "tor2"): dict(ab=0.6, breite=12, umriss=2, umriss_ab=0.78), ("f", "tafel"): dict(ab=0.72, breite=8), ("f", "zentrum"): dict(ab=0.72, breite=9, alle=True)}
+SCHNEE_WEG = {("f", "tor2"): dict(ab=0.6, breite=12, umriss=2, umriss_ab=0.78), ("f", "tafel"): dict(ab=0.72, breite=8), ("f", "zentrum"): dict(ab=0.72, breite=9, alle=True),
+              # Wuestenpfad: Sandflecken und Bodenplatte laufen mit dem ganzen Fuss weich aus
+              ("w", "tor"): dict(ab=0.68, breite=12, alle=True, umriss=2, umriss_ab=0.78), ("w", "tafel"): dict(ab=0.7, breite=10, alle=True, umriss=1, umriss_ab=0.8),
+              ("w", "zentrum"): dict(ab=0.62, breite=16, alle=True)}
 # Felsblock unter dem Berg (Diorama-Sockel): je Spalte alles unterhalb des tiefsten hellen Schneebildpunkts weg, danach laeuft der Schnee der Oberseite im Raster aus
 BLOCK_WEG = {("f", "zentrum"): dict(ab=0.5, zugabe=1)}
 FLECK = {}

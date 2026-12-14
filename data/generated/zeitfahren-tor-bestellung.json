@@ -163,5 +163,104 @@
    160,
    160
   ]
+ },
+ "w_tor": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall weathered sandstone archway gate turned 45 degrees and seen diagonally from a corner, two thick cracked carved sandstone pillars with both side faces visible, a heavy arched top beam with a turquoise cloth banner hanging below it and bleached skulls as ornaments, a burning iron brazier with orange flame on a pillar, sand drifting softly around the pillar feet, wide enough for runners to pass through, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, turquoise accents",
+  "saat": 10151,
+  "zweck": "Start-/Ziel-Tor Iso ohne Sockel",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-14T19:21:59Z",
+  "gen_vorher": 1672.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1671.046,
+  "dateien": [
+   "w_tor.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "w_tafel": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a weathered sandstone timing tablet standing on two thick posts, turned 45 degrees and seen diagonally with its side face visible, a glowing turquoise glyph clock dial in the middle of the slab, cracked stone, bleached bones and a torn turquoise cloth, a small burning lantern beside it, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, turquoise accents",
+  "saat": 10161,
+  "zweck": "Zwischenzeit-Tafel Iso ohne Sockel",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T19:22:22Z",
+  "gen_vorher": 1671.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1670.046,
+  "dateien": [
+   "w_tafel.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "w_zentrum": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a huge ancient sandstone pyramid with a giant carved stone pharaoh head at one side, ruined broken pillars, weathered blocks and cracks, rising straight out of rolling sand dunes with its base buried in drifting sand, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, turquoise accents",
+  "saat": 10171,
+  "zweck": "Zentrum (Wahrzeichen) Iso ohne Sockel",
+  "gen": [
+   160,
+   160
+  ],
+  "datum": "2026-12-14T19:22:41Z",
+  "gen_vorher": 1670.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1669.046,
+  "dateien": [
+   "w_zentrum.png"
+  ],
+  "groesse": [
+   160,
+   160
+  ]
  }
 }
