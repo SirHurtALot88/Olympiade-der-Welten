@@ -14,9 +14,18 @@ import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data
 import { entwicklungNeuFuer } from "@/lib/resolve/entwicklung-regel";
 import { saisonZuwachsDeckelFuer } from "@/lib/resolve/saison-zuwachs-deckel";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
+import { entwicklungsParameterFuer } from "@/lib/training/entwicklung-neu";
 
-/** Hoechstes Netto einer Saison, je Attribut und als Summe der zwoelf Attribute (Chris, 13.12.). */
+/**
+ * Hoechstes Netto einer Saison, je Attribut und als Summe der zwoelf Attribute (Chris, 13.12.): 30 bei den Stempeln "neu", "neu2", "neu3".
+ * Seit "neu4" (13.12., Korridor) haengt die Hoehe am Stempel: `saisonZuwachsMaxFuer(gameState)` (20, nur noch Sicherung).
+ */
 export const SAISON_ZUWACHS_MAX = 30;
+
+/** Der Saison-Deckel DIESER Saison (aus den Entwicklungsparametern des Stempels). */
+export function saisonZuwachsMaxFuer(gameState: GameState): number {
+  return entwicklungsParameterFuer(gameState).saisonZuwachsMax;
+}
 
 type Werte = Partial<Record<PlayerGeneratorAttributeName, number>>;
 
@@ -25,7 +34,16 @@ export type SaisonRest = {
   summe: number;
   /** Je Attribut dasselbe. */
   jeAttribut: Werte;
+  /** Weiche Bremse (nur "neu4", 0..1): Faktor auf die Zuwaechse des Tages, der gegen den Deckel auf 0 faellt; 1 = keine Bremse. */
+  faktor: number;
 };
+
+/** Bremsfaktor aus dem bisherigen Netto der Saison; 1 bis zum Start, danach 1 - x^Exponent, am Deckel 0. */
+export function saisonBremsFaktor(netto: number, p: { saisonZuwachsMax: number; saisonTaperStart: number; saisonTaperExponent: number }): number {
+  if (p.saisonTaperStart >= p.saisonZuwachsMax || netto <= p.saisonTaperStart) return 1;
+  const x = Math.min(1, (netto - p.saisonTaperStart) / (p.saisonZuwachsMax - p.saisonTaperStart));
+  return Math.max(0, 1 - Math.pow(x, p.saisonTaperExponent));
+}
 
 function r3(wert: number): number {
   return Math.round(wert * 1000) / 1000;
@@ -63,14 +81,16 @@ export function saisonRestFuer(input: {
   const akku = player.seasonTrainingAccumulator;
   const gebuchterStart = akku && akku.seasonId === gameState.season?.id ? akku.startAttribute : undefined;
   const start = input.saisonStart ?? gebuchterStart ?? jetzt;
+  const parameter = entwicklungsParameterFuer(gameState);
+  const max = parameter.saisonZuwachsMax;
   const jeAttribut: Werte = {};
   let bisher = 0;
   for (const a of PROGRESSION_ATTRIBUTE_ORDER) {
     const delta = (jetzt[a] as number) - (start[a] ?? (jetzt[a] as number));
     bisher += delta;
-    jeAttribut[a] = r3(Math.max(0, SAISON_ZUWACHS_MAX - delta));
+    jeAttribut[a] = r3(Math.max(0, max - delta));
   }
-  return { summe: r3(Math.max(0, SAISON_ZUWACHS_MAX - bisher)), jeAttribut };
+  return { summe: r3(Math.max(0, max - bisher)), jeAttribut, faktor: r3(saisonBremsFaktor(bisher, parameter)) };
 }
 
 /**
@@ -82,7 +102,10 @@ export function kappeZuwachsAufRest(zuwachs: Werte, rest: SaisonRest | null): We
   const neu: Werte = {};
   let summe = 0;
   let geaendert = false;
-  for (const [a, w] of Object.entries(zuwachs) as Array<[PlayerGeneratorAttributeName, number]>) {
+  const bremse = rest.faktor ?? 1;
+  for (const [a, w0] of Object.entries(zuwachs) as Array<[PlayerGeneratorAttributeName, number]>) {
+    const w = bremse < 1 ? r3(w0 * bremse) : w0;
+    if (w !== w0) geaendert = true;
     const grenze = rest.jeAttribut[a] ?? Infinity;
     const wert = Math.min(w, grenze);
     if (wert !== w) geaendert = true;
