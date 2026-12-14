@@ -1,6 +1,6 @@
 # Größere Strecken mit Abschnitten (Konzept, 14.12.)
 
-Stand: Konzept und Mockup. **Nichts davon ist gebaut, nichts gemessen, nichts bestellt.** Die Eignungsmatrix bleibt unangetastet.
+Stand: Konzept und Mockup. **Gebaut ist nur Scheibe S1 (Abschnitt 18, dunkel hinter dem Stempel `streckenAbschnitte`); alles andere ist nicht gebaut, nichts gemessen, nichts bestellt.** Die Eignungsmatrix bleibt unangetastet.
 
 **Entschieden (Chris, 14.12. abends): Variante B „Große Rundfahrt“, 6:22.** Die Rundfahrt darf damit bis 6:30 dauern (Abschnitt 10).
 
@@ -428,3 +428,26 @@ Noch offen, beides klein:
 ## 17. Verbrauch
 
 100 % Fable, 0 % Opus, 0 % Sonnet, keine Subagenten. Selbstschätzung 25 bis 35 Mio. Tokens (mit den zwei Überarbeitungen nach Chris' Antworten), überwiegend Cache-Lesen (der Thread hat einen langen Mockup-Bau hinter sich). Selbstschätzungen lagen bisher deutlich zu tief, die echte Zahl steht in der App.
+
+## 18. Scheibe S1 gebaut (14.12.): größere Karte und breiter Start (dunkel)
+
+**Stempel** `seasonState.streckenAbschnitte` (`aus` | `abschnitte`, Standard aus, Rückweg `OLY_STRECKEN_ABSCHNITTE=aus`, Notbremse `aus-sofort`, Code `lib/resolve/strecken-abschnitte.ts`). Er wirkt nur zusammen mit der Rundfahrt (`zeitfahrenRundfahrt` = „rundfahrt“): der Kader-Umschlag trägt dann `streckenAbschnitte: "abschnitte"`, sonst fehlt das Feld und alles bleibt byte-gleich. Neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel. Fingerabdruck GESAMT unverändert.
+
+**Was S1 ändert (alles in `arena-engine/61-09` und `61-12`):**
+
+| Punkt | Wert |
+|---|---|
+| Karte | 104 × 72 Kacheln statt 72 × 52 |
+| Weglänge | 280 bis 300 m (Kehren), Notstufe 250 bis 280 m (40 von 40 Seeds, 37 in der Hauptstufe). Das Konzept nannte etwa 490 m; mit drei Kurvenzonen und 11,5 m Abstand zwischen den Wegteilen passt mehr nicht in die Karte. Mehr Länge braucht mehr Kurvenzonen (Wertung) oder mehr Dauer (Abschnitt 10). |
+| Wegerzeuger | neue Kehren-Formen (`ZFH_FORMEN_GROSS`), schmale Haarnadel-Krümmung, Start in der vorderen Kartenhälfte. **Start- und Zielrichtung liegen genau auf einer Weltachse** (Drehung nur um 0/90/180/270 Grad, Gesamtdrehung des Weges ein Vielfaches von 90 Grad, Strafe in der Kostenfunktion), damit Start- und Zieltor immer quer zum Weg stehen (Chris 14.12.). 40 von 40 Seeds ergeben einen Weg |
+| Breite als Spuren | Start und Ziel 6 Spuren zu je 2,0 m (Halbbreite 6,6 m, 13,2 m Weg), nach 14 m Startfeld ein Trichter über 46 m auf 3 Spuren (Halbbreite 2,6 m), vor dem Ziel ebenso wieder auf 6. Im Massenstart laufen die Zwölf über die ganze Wegbreite (je Platz ein Streifen), die Regie zeigt den Trichter als Totale (Zoom „weit“) auf das Feld und die Trichtermitte, solange der mittlere Läufer unter 17 % der Strecke ist |
+| Tore | EIN breites Tor quer über dem Weg: das Frostpass-Tor aus PR #2269, mit `tor_zusammen('frostpass', 8)` aus dem Rohbild zusammengesetzt (`public/sprites/welten/zf-strecken/frostpass/tor_8.png`, 12,3 m Durchfahrt, Fußpunkt `[250, 357]` in der Mitte zwischen den Pfeilerfüßen, Maßstab 1, Schlüssel `r_tor8`, `torBreit` im Gebiet). Starttor hinter der Aufstellung, Zieltor auf der Linie. Die anderen Gebiete haben noch kein breites Tor (zwei vorhandene Tore nebeneinander), sie folgen nach der Frostpass-Freigabe |
+| Massenstart | 6 × 2: je Team Slot 1 vorn Mitte, Slot 2 außen, Slot 3 innen neben dem Gegner, Slot 4 dahinter in der Mitte, 5 außen, 6 innen; Heim links, Gast rechts; Spur 2,0 m (Figuren sind breiter als die 1,5 m der ersten Fassung), Reihe 3,0 m, die vordere Reihe 0,8 m hinter der Linie; Aufstellung wird in der Nahen Einstellung gezeigt |
+| Zeitfahr-Etappe | Einzelstart von Slot 6 bis Slot 1, Teams im Wechsel (Kapitän zuletzt) |
+| Tempo und Dauer | Der Weg ist 280 bis 300 m lang (Notstufe 250 bis 280), etwa doppelt so lang wie die alte Strecke (126 bis 164 m). Mit dem Stempel ist der Streckenfaktor in `zfRfStrecke` mal `ZF_AB_DAUER_F` (Feld 1,956, Zeitfahren 1,64): die Figuren laufen im Bild so schnell wie vorher (Ausdauer je Meter bleibt, 64-02), und die Rundfahrt liegt bei Chris' Wahl B. Der Einzelstart im Zeitfahren ist mit Stempel 2,0 s Anzeige-Zeit (`ZF_AB_START_S` = 2,0 / 4,38 Sim-s) statt 2,0 Sim-s, sonst allein 96 s. Motor-Zahl (nur Rechnung, `bahnLauf`, kein Saisonlauf), Saaten 7, 11, 23: Etappen 148 / 59 / 162 s, 150 / 59 / 161 s, 149 / 59 / 160 s, mit zwei Tafeln 380 bis 382 s gleich 6:20 bis 6:22 |
+
+**Nicht in S1:** Abschnitte und Beläge, Engstellen, Körpergröße, Eis, Slot-Rollen. Die Rechnung läuft eindimensional wie vorher; die Karte ist länger, die Dauer wächst mit dem Weg (Faktoren und Rundfahrt-Zeit siehe Tabelle, Bildtempo wie vorher). Neue Messungen: keine, nur die Motor-Zahl aus `bahnLauf`.
+
+**Bekannt:** Die Kamera zeigt am Kartenrand die leere Welt hinter der Karte (wie vorher, bei der größeren Karte nicht schlimmer). Start und Ziel liegen nach dem Kehrenmuster nah beieinander, das Zieltor steht dann im Vordergrund und verdeckt kurz einzelne Läufer.
+
+**Aufnahmen:** `node scripts/aufnahme-strecken-abschnitte-14-12.mjs <ordner> <präfix> --zeiten=0.5,3,21.5 --strecke=<text> --canvas --cvgroesse=1920x1080` (Messhebel `__arena.streckenAbschnitte(true)`, ohne Browser-Rennen `bahnLauf`; Tests `tests/strecken-abschnitte-*.test.ts`).
