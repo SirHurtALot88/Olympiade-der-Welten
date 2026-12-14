@@ -1051,7 +1051,7 @@
       // des Bands und die Zahl oben dieselbe Rechnung zeigen; am Ende (alle im Ziel) ist es ohnehin bahnRangliste. Die Wertung bleibt unberuehrt.
       let zfA=null;
       if(tt){
-        zfA=zfAnzeigeStand(); basis.zf=zfA;
+        zfA=zfAnzeigeStand(); basis.zf=zfA; zfA.regie=zfRegieAusgabe();
         if(basis.einMass&&!zfA.alleFertig&&!done&&basis.seiten)basis.seiten=[zfA.seiten[0],zfA.seiten[1]];
       }
       for(const u of LAEUFER){

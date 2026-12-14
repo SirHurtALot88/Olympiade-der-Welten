@@ -925,20 +925,10 @@
           }
         }
       }
-      // J2-REGIE (optional, Klasse A): die Kamera-Automatik springt auf den Fahrer, der am
-      // letzten Messpunkt innerhalb von 3 % des Hot Seats liegt — statt stur nach
-      // Startnummer —, mit einer Mindestverweildauer von 4 echten Sekunden, damit sie nicht
-      // zwischen Kandidaten flackert. Nur im Auto-Modus und erst mit einem Hot Seat; ohne
-      // Kandidaten bleibt die alte Automatik (naechster nach Startnummer, s. stepSpurt).
-      if(hs&&bahnFokusAuto&&!done&&!zfKontaktHalt()&&(rennT-ttRegieSeit)*zeitFaktor()>=TT_REGIE_MIN_SEK){
-        let kand=null;
-        for(const u of LAEUFER){
-          if(u.fertig!=null||!u.vizAmpel||(u.startT||0)>rennT)continue;
-          if(Math.abs(u.vizAmpel.delta)>TT_REGIE_NAEHE*u.vizAmpel.ref)continue;
-          if(!kand||u.vizAmpel.k>kand.vizAmpel.k||(u.vizAmpel.k===kand.vizAmpel.k&&Math.abs(u.vizAmpel.delta)<Math.abs(kand.vizAmpel.delta)))kand=u;
-        }
-        if(kand&&kand.id!==bahnFokus){ bahnFokus=kand.id; ttRegieSeit=rennT; }
-      }
+      // J2-REGIE ABGELOEST (14.12., Zeitfahr-Anzeige Scheibe 3): die Kamera-Automatik des Zeitfahrens folgt jetzt den sieben Regie-Regeln aus
+      // docs/design/zeitfahren-anzeige-13-12.md Abschnitt 4 (zfRegieSchritt in 64-06; Entscheidung, Zieleinlauf um einen Platz, Messpunkt-Moment,
+      // enges Duell, Bester auf der Strecke, ruhige Phase), dazu die Rennmomente (Einblender) und der Bestzeit-Geist. Reine Anzeige, schreibt nur bahnFokus.
+      zfRegieSchritt();
     }
     // POD: Kopfzeile, Balken und Endstand fuer vier Teams (s. updateHudBahnPod).
     if(bahnPodAnzeigeAktiv()){ updateHudBahnPod(); return; }

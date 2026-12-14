@@ -1022,6 +1022,7 @@
       const frac=bahnGeistPosition(hs,te);
       // Seitenansicht (Task #155): der Geist steht auf der Strasse an dieser Stelle, nicht auf einer Spur.
       let gx=camX(frac), gy=zfSeiteAn?zfMitteY(frac)+5-16:bahnY(fok.bahnZ);
+      if(zfSeiteAn&&zfIso()&&zfIsoGeistFigur())return;   // Zeitfahr-Anzeige Scheibe 2: im letzten Viertel, wenn es um etwas geht, laeuft der Bestzeit-Halter als durchscheinende Figur mit (61-09)
       if(zfSeiteAn&&zfIso()){ const q=zfIsoPunkt(frac), b=zfIsoBild(q.gx,q.gy,q.h); gx=b[0]; gy=b[1]-16; }
       if(gx>-20&&gx<W+20){
         ctx.save(); ctx.globalAlpha=0.75;

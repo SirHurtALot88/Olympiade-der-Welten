@@ -173,6 +173,8 @@ export type ArenaSpielendeProps = {
   wurzel: HTMLElement;
   /** Vierergruppe bzw. Spiel ohne Spielerkarten: das bestehende Leistungsblatt des HUD als Inhalt. */
   leistungSlot: ReactNode;
+  /** Zeitfahren: Endstand-Tabelle mit der Kette (Zeit, Platz, Punkte, Team-Score, Ergebnis, Liga) als erster Reiter der Spielerleistung. */
+  zfEndstand?: ReactNode;
   /** Wiederholung auf dem heutigen Spielstand: ohne gebuchte Punkte. */
   gebuchtZeigen: boolean;
 };
@@ -402,7 +404,7 @@ export default function ArenaSpielende(p: ArenaSpielendeProps) {
 function TafelLeistung({ p, stern }: { p: ArenaSpielendeProps; stern: string | null }) {
   const tabelle = useMotorTabelle();
   const kz = useMemo(() => kennzahlSpalten(tabelle).slice(0, 7), [tabelle]);
-  const [tab, setTab] = useState<"team" | "alle">("team");
+  const [tab, setTab] = useState<"zf" | "team" | "alle">(p.zfEndstand ? "zf" : "team");
   const [s, setS] = useState<LeistungSort>({ spalte: "imp", richtung: -1 });
   const mitImpact = !p.istPod && p.spieler.length > 0;
 
@@ -582,10 +584,15 @@ function TafelLeistung({ p, stern }: { p: ArenaSpielendeProps; stern: string | n
         <small>Impact gegen Erwartung · Klick auf eine Spalte sortiert · Rang 1 ist der beste</small>
         <span className="sp" />
         <div className="umsch">
+          {p.zfEndstand ? <a className={tab === "zf" ? "an" : ""} onClick={() => setTab("zf")}>Zeiten</a> : null}
           <a className={tab === "team" ? "an" : ""} onClick={() => setTab("team")}>Je Team</a>
           <a className={tab === "alle" ? "an" : ""} onClick={() => setTab("alle")}>Alle {p.spieler.length}</a>
         </div>
       </div>
+      {tab === "zf" && p.zfEndstand ? (
+        <div className="slot">{p.zfEndstand}</div>
+      ) : (
+        <>
       {kopfzeile}
       <div className={`bloecke ${p.spieler.length > 12 ? "dicht" : ""}`}>
         {tab === "team" ? (
@@ -611,6 +618,8 @@ function TafelLeistung({ p, stern }: { p: ArenaSpielendeProps; stern: string | n
           </div>
         ) : null}
       </div>
+        </>
+      )}
     </section>
   );
 }

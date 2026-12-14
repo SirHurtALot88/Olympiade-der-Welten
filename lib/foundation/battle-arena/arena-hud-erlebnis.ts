@@ -87,6 +87,9 @@ export type HudMotorDuell = {
  * Zeiten in Zuschauzeit (Sekunden). `schaetzung` = Hochrechnung oder noch ohne Platz (Anzeige mit „~“). Reine Anzeige, gerechnet in 64-06 (`zfAnzeigeStand`).
  */
 export type HudZfEintrag = {
+  id: number;
+  /** Startnummer (Platz in der Startfolge). */
+  nr: number;
   n: string;
   seite: number;
   art: "ziel" | "faehrt" | "wartet" | "raus";
@@ -102,6 +105,29 @@ export type HudZfEintrag = {
   mp: Array<number | null>;
   fokus: boolean;
 };
+/** Zeitfahren, Scheibe 2: ein Rennmoment als Einblender (Zwischenzeit, neue Bestzeit, knapp, Entscheidung, Sieg steht fest). Texte kommen fertig aus der Engine. */
+export type HudZfEinblender = {
+  id: string;
+  art: "zz" | "best" | "knapp" | "letzter" | "fest";
+  seite: number;
+  n: string;
+  kopf: string;
+  titel: string;
+  zeilen: Array<[string, string]>;
+};
+/** Zeitfahren, Scheiben 2 und 3: Zustand der Regie (welche Regel gilt, Einblender, Tabelle in ruhiger Phase, Bestzeit-Geist). Reine Anzeige. */
+export type HudZfRegie = {
+  /** 0 keine, 1 Kontakt-Halt, 2 Entscheidung, 3 Zieleinlauf um einen Platz, 4 Messpunkt, 5 Duell, 6 Bester auf der Strecke. */
+  regel: number;
+  grund: string;
+  id: number | null;
+  einb: HudZfEinblender | null;
+  /** Die Regie blendet die Gesamttabelle ein (ruhige Phase, höchstens dreimal je Rennen). */
+  tabelle: boolean;
+  tabellenAnz: number;
+  geist: { n: string; abstand: number | null; zeit: number } | null;
+  duell: { a: number; b: number } | null;
+};
 export type HudZfMessBeste = { n: string; seite: number; zeit: number } | null;
 export type HudZfStand = {
   reihe: HudZfEintrag[];
@@ -111,6 +137,8 @@ export type HudZfStand = {
   mp: number[];
   mpBest: HudZfMessBeste[];
   zielBest: HudZfMessBeste;
+  /** Scheiben 2 und 3: Rennmomente, Tabelle in ruhigen Phasen, Geist; fehlt ausserhalb des Zeitfahrens. */
+  regie?: HudZfRegie | null;
 };
 
 export type HudMotorStand = {
