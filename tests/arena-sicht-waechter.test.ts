@@ -142,7 +142,9 @@ describe("Sicht-Waechter, Selbsttest: gute Spur gruen, kaputte Spur rot", () => 
 
 // ---------------------------------------------------------------------------------------------------------------- B. Echte Rennen
 type Lauf = { id: string; titel: string; spuren: () => SichtSpur[]; pruefungen: PruefName[]; mindestEreignisse?: number };
-const SAATEN = [1337, 1, 2, 3, 4, 5, 6, 7];
+// Seit der Naehe-Regel (Kontakt nur bei hoechstens 1,4 m, 13.12.) sind Koerperkontakte selten (rund einer je vier Spiele): feste Saaten, in denen die Spielregel Kontakt hat
+// (gefunden mit der Spur, scripts/pruefe-sicht-waechter.ts), damit Kamera und Naehe etwas zu pruefen haben.
+const SAATEN = [1337, 6, 10, 16, 17, 18, 25, 45, 58, 60];
 const SAATEN_QA = [1337, 1];
 
 /** Eine Disziplin = ein Eintrag. Weitere Disziplinen (TDM, Staffel, ...) tragen sich hier ein, sobald ihr Motor die Spur schreibt. */

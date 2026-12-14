@@ -126,6 +126,9 @@
       try{draw();}catch(e){}
       return gesetzt;
     },
+    // SAAT-QA (13.12., nur Aufnahme/Sichtpruefung): pinnt die Spielsaat der laufenden Disziplin und baut das Spiel neu auf (reset), damit eine Aufnahme ein bestimmtes echtes Rennen zeigt
+    // (z. B. eines mit Begegnung). Schreibt nichts in Spielstand oder Wertung; nach einem Neuladen ist sie weg.
+    saatQa:(saat)=>{ if(echterKader){ (echterKader.seedByDisciplineId||(echterKader.seedByDisciplineId={}))[disc]=saat; } running=false; reset(); try{renderAll();}catch(e){} return gebuchteSaatFuerAktuelleDisziplin(); },
     kulisseQa:(id)=>{ kulisseQaId=id||null; kulisseWaehlen(seed); try{draw();}catch(e){} return kulisseAktiv?{...kulisseAktiv}:null; },
     // OBERFLAECHEN-EFFEKTE (08.11.): die Profile (Kopie), die Varianten-Wahl fuer eine Saat ohne
     // Bau, die Variante des zuletzt gebauten Buehnen-Spiels und W_variante -- reine Lesezugriffe
