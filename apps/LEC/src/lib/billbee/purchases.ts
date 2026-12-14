@@ -73,3 +73,25 @@ export async function recordPurchases(prisma: PrismaClient, increases: StockIncr
   }
   return written;
 }
+
+/** Zeitfenster, in dem ein frisch erkannter Einkauf bei einer EK-Änderung noch nachbewertet wird. */
+export const NACHBEWERTUNG_MS = 2 * 3_600_000;
+
+/**
+ * Chris (14.12.2026): Beim Einkauf erhöht er Bestand UND EK in Billbee, nicht gleichzeitig. Sieht ein Abgleich den neuen Bestand vor dem neuen EK, wäre der
+ * Zugang mit dem ALTEN EK gebucht. Ändert sich der EK kurz danach, bewertet diese Funktion die frisch erkannten, noch unbestätigten Zugänge dieses Artikels
+ * mit dem NEUEN EK nach (Einkauf und, solange der Topf nicht bestätigt ist, das zugehörige Los). Nur Zugänge aus dem Billbee-Abgleich der letzten zwei
+ * Stunden, deren EK dem bisherigen EK entspricht. Gibt die Zahl der nachbewerteten Einkäufe zurück.
+ */
+export async function revaluePurchasesOnEkChange(prisma: PrismaClient, articleId: string, oldEk: number | null, newEk: number, now: Date): Promise<number> {
+  if (oldEk === null || !(newEk > 0) || Math.abs(oldEk - newEk) <= 0.004) return 0;
+  const recent = await prisma.purchase.findMany({
+    where: { articleId, source: PURCHASE_SOURCE, date: { gte: new Date(now.getTime() - NACHBEWERTUNG_MS) } },
+    select: { id: true, unitEk: true },
+  });
+  const ids = recent.filter((p) => Math.abs(p.unitEk - oldEk) <= 0.004).map((p) => p.id);
+  if (ids.length === 0) return 0;
+  await prisma.purchase.updateMany({ where: { id: { in: ids } }, data: { unitEk: newEk } });
+  await prisma.stockLot.updateMany({ where: { purchaseId: { in: ids }, topfBestaetigt: null }, data: { ekBrutto: newEk } });
+  return ids.length;
+}
