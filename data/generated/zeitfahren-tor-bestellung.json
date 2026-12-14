@@ -262,5 +262,104 @@
    160,
    160
   ]
+ },
+ "m_tor": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall gnarled dead wood and mossy stone archway gate turned 45 degrees and seen diagonally from a corner, two thick twisted trunk pillars with both side faces visible, a heavy arched top beam with a purple cloth banner hanging below it, glowing green lanterns hanging from it, thick moss and hanging vines, roots spreading softly into the mud around the pillar feet, wide enough for runners to pass through, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+  "saat": 10281,
+  "zweck": "Start-/Ziel-Tor Iso ohne Sockel",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-14T19:24:05Z",
+  "gen_vorher": 1669.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1668.046,
+  "dateien": [
+   "m_tor.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "m_tafel": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a mossy stone timing tablet standing on two gnarled wooden posts, turned 45 degrees and seen diagonally with its side face visible, a glowing green rune clock dial in the middle of the slab, cracked stone, hanging vines and small glowing mushrooms, a small hanging green lantern beside it, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+  "saat": 10291,
+  "zweck": "Zwischenzeit-Tafel Iso ohne Sockel",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T19:24:23Z",
+  "gen_vorher": 1668.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1667.046,
+  "dateien": [
+   "m_tafel.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "m_zentrum": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a gigantic ancient gnarled swamp tree with a huge twisted trunk and a glowing orange hollow in it, thick roots spreading out and sinking into the mud, hanging moss and glowing green lanterns on its branches, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+  "saat": 10301,
+  "zweck": "Zentrum (Wahrzeichen) Iso ohne Sockel",
+  "gen": [
+   160,
+   160
+  ],
+  "datum": "2026-12-14T19:24:40Z",
+  "gen_vorher": 1667.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1666.046,
+  "dateien": [
+   "m_zentrum.png"
+  ],
+  "groesse": [
+   160,
+   160
+  ]
  }
 }

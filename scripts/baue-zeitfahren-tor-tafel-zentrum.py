@@ -23,6 +23,8 @@ GEBIETE = {"frostpass": "f", "wuestenpfad": "w", "moorwald": "m", "hoellenschlun
 ARTEN = ["tor2", "tor", "tafel", "zentrum"]   # tor = erste, frontale Probe (nur zum Vergleich)
 R.BODENTON["f"] = "zf-frostpass/boden.png"
 # Schneefleck des Frostpass: hell, leicht bläulich
+R.FARBEN["gras"] = lambda a: (a[..., 1] > 140) & (a[..., 1] > a[..., 0] + 50) & (a[..., 1] > a[..., 2] + 50)
+R.FARBEN["pfad"] = lambda a: (a[..., 0] > 140) & (a[..., 1] > 95) & (a[..., 2] < 110) & (a[..., 0] > a[..., 1])
 R.FARBEN["blau"] = lambda a: (a[..., 2] > a[..., 0] + 50)   # Schnee- und Eisplatte (blau), die grauen Pfeiler und die Flammen bleiben
 R.FARBEN["schnee_hell"] = lambda a: (a[..., :3].min(axis=2) > 150) & (a[..., 2] >= a[..., 0])
 R.FARBEN_FLECK["schnee"] = lambda a: (a[..., :3].min(axis=2) > 150) & (a[..., 2] >= a[..., 0]) & (a[..., 2] > 195)
@@ -32,9 +34,14 @@ R.FARBEN_FLECK["schnee"] = lambda a: (a[..., :3].min(axis=2) > 150) & (a[..., 2]
 SCHNEE_WEG = {("f", "tor2"): dict(ab=0.6, breite=12, umriss=2, umriss_ab=0.78), ("f", "tafel"): dict(ab=0.72, breite=8), ("f", "zentrum"): dict(ab=0.72, breite=9, alle=True),
               # Wuestenpfad: Sandflecken und Bodenplatte laufen mit dem ganzen Fuss weich aus
               ("w", "tor"): dict(ab=0.68, breite=12, alle=True, umriss=2, umriss_ab=0.78), ("w", "tafel"): dict(ab=0.7, breite=10, alle=True, umriss=1, umriss_ab=0.8),
-              ("w", "zentrum"): dict(ab=0.62, breite=16, alle=True)}
+              ("w", "zentrum"): dict(ab=0.62, breite=16, alle=True),
+              ("m", "tor"): dict(ab=0.72, breite=8, alle=True), ("m", "tafel"): dict(ab=0.75, breite=7, alle=True), ("m", "zentrum"): dict(ab=0.72, breite=10, alle=True)}
 # Felsblock unter dem Berg (Diorama-Sockel): je Spalte alles unterhalb des tiefsten hellen Schneebildpunkts weg, danach laeuft der Schnee der Oberseite im Raster aus
-BLOCK_WEG = {("f", "zentrum"): dict(ab=0.5, zugabe=1)}
+BLOCK_WEG = {("f", "zentrum"): dict(ab=0.5, zugabe=1),
+             # Moorwald: Grasplatte (helles Gruen) und Pfad unter den Teilen; Spalte fuer Spalte alles unterhalb des tiefsten Grases weg, Gras selbst auch
+             ("m", "tor"): dict(ab=0.6, zugabe=0, farbe="gras", entfernen=True, auch=["pfad"]),
+             ("m", "tafel"): dict(ab=0.62, zugabe=0, farbe="gras", entfernen=True),
+             ("m", "zentrum"): dict(ab=0.6, zugabe=0, farbe="gras", entfernen=True)}
 FLECK = {("w", "tafel"): dict(ab=0.78, farbe="sand", tint=0.6, breite=6)}   # heller Sandfleck unter der Tafel zum Bodenton abdunkeln
 # Frost-Tor: die Raute aus hellem Schnee unter den Pfeilern fliegt raus (Farbe), Reste duenner Randlinien auch (offnen); Pfeiler-Fuesse bleiben
 PLATTE = { ("f", "tor"): dict(schnitt=1.0, farbe=("schnee_hell", 0.66), offnen=True)}
@@ -84,6 +91,7 @@ def schnee_auslaufen(im, spec):
     glatt = f * f * (3 - 2 * f)
     al = a[..., 3].astype(np.float32)
     al = np.where(m, np.where(d <= 2, 0.0, al * glatt), al)
+    al[(al < 34) & m] = 0.0   # fast durchsichtige Schlieren am Rand ganz weg (sonst bleiben graue Schmierpixel unter dem Teil)
     a[..., 3] = al.astype(np.uint8)
     # verwaiste dunkle Umrisspixel (Strich der Platte an Fackelschalen und Fuessen): dunkel, tief im Bild, am transparenten Rand, zwei Durchgaenge
     for _ in range(spec.get("umriss", 0)):
@@ -97,10 +105,18 @@ def schnee_auslaufen(im, spec):
 
 def block_weg(im, spec):
     a = np.array(im); h, w = a.shape[:2]
-    hell = R.FARBEN["schnee_hell"](a.astype(np.int16)) & (a[..., 3] > 8)
+    a16 = a.astype(np.int16)
+    hell = R.FARBEN[spec.get("farbe", "schnee_hell")](a16) & (a[..., 3] > 8)
+    y0 = int(h * spec["ab"])
     for x in range(w):
-        ys = np.nonzero(hell[int(h * spec["ab"]):, x])[0]
-        if len(ys): a[int(h * spec["ab"]) + ys[-1] + 1 + spec["zugabe"]:, x, 3] = 0
+        ys = np.nonzero(hell[y0:, x])[0]
+        if len(ys): a[y0 + ys[-1] + 1 + spec["zugabe"]:, x, 3] = 0
+    if spec.get("entfernen"):
+        m = hell.copy()
+        for n in spec.get("auch", []):
+            m |= R.FARBEN[n](a16) & (a[..., 3] > 8)
+        m[:y0] = False
+        a[m, 3] = 0
     return Image.fromarray(a, "RGBA")
 
 

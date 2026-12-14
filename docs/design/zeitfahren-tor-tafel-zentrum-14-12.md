@@ -13,8 +13,11 @@ Nur Bilder, Bestell- und Bauskript. Der Einbau in die Welt (`arena-engine/61-09`
 |---|---|---|---|
 | Frostpass | Tor: `tor2` freigegeben (Start/Ziel macht später der Einbau über eine karierte Linie am Boden; Banner nicht nachbestellt). Tafel: `f_tafel` (1 Versuch, Steinturm mit leuchtender Runenuhr). Zentrum: `f_zentrum` kam auf eckigem Felsblock, `f_zentrum2` wieder auf Block (kein Kristallkranz); gebaut wird `f_zentrum` mit `BLOCK_WEG` (Seitenflächen des Blocks je Spalte weg) und weich auslaufender Schneewehe. Davor Probe 1 `f_tor` (frontal, wirkte flach wie ein Pappaufsteller, nicht gewählt); Probe 2 `f_tor2` (um 45 Grad gedreht, Seitenflächen, Laternen; 2 Generationen insgesamt) | siehe links | siehe links |
 | Wüstenpfad | `w_tor` (Sandsteinbogen, türkises Tuch, Schädel, Feuerschale) | `w_tafel` (Sandsteintafel mit türkiser Glyphenuhr) | `w_zentrum` (Pyramide mit Wächterfiguren) – je 1 Versuch, Fuß und Sandfläche laufen weich aus (`alle=True`) |
-| Moorwald, Höllenschlund | offen (nach Freigabe) | offen | offen |
+| Moorwald | `m_tor` (Baumstamm-Bogen, violettes Banner, grüne Laternen) | `m_tafel` (Steintafel mit grüner Runenuhr auf Wurzelpfosten) | `m_zentrum` (Riesenbaum mit glühender Höhle); Grasplatte und Pfad per `BLOCK_WEG` (Farbe Gras, Spalte für Spalte) weg, Fuß weich aus – je 1 Versuch |
+| Höllenschlund | offen (nach Freigabe) | offen | offen |
 
 Probe 2 (`tor2.png`): Schneeplatte wird im Bauskript (`schnee_auslaufen`) zur Schneewehe, die weich (Deckkraft nach Randabstand; das Bayer-Raster sah auf dem Boden gepunktet aus) zum Rand hin ausläuft, dunkle Umrissreste werden entfernt; grauer Stein bleibt. Offen: Banner ist blau mit Zeichen, nicht kariert, das Start/Ziel-Zeichen müsste die Engine ergänzen oder eine weitere Generation bringen.
 
 Probe 1 (frontal, `tor.png`): zwei Steinpfeiler mit Schneekappen, blau-weiß kariertes Start-/Ziel-Banner mit Eiszapfen, Kristall-Laterne; Pfeilerfüße enden flach (Schnitt), der Schatten kommt aus dem Bauskript.
+
+Wüstenpfad-Nachbesserung (14.12.): Sandfleck unter der Tafel zum Bodenton abgedunkelt (`FLECK`), loses graues Becken am Tor weg (`WEG`).
