@@ -11,6 +11,7 @@ import { buildCardmarketSearchUrl, buildCardmarketUrl } from "@/lib/pricing/mark
 import { toEnglishSetCode } from "@/lib/images/ygoprodeck";
 import { baueTitel, preisVorschlag, type Auflage } from "@/lib/einstellen/einstellen";
 import { einstellKatalog } from "@/lib/einstellen/katalog";
+import { artikelmerkmale, steuertopfHinweis } from "@/lib/einstellen/artikelmerkmale";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export const maxDuration = 120;
 
 /**
  * Neue Karten einstellen (Chris 14.12.2026). POST { karten: [{ code, seltenheit, name?, auflage?, zustand?, pack?, ek?, cm? }] }
- * → je Karte Titel, Cardmarket-Werte und -Link, Marktwert, Spanne, Einstiegspreis, Marge und ob es den Artikel schon gibt.
+ * → je Karte Titel, Artikelmerkmale für eBay, Steuertopf, Cardmarket-Werte und -Link, Marktwert, Spanne, Einstiegspreis, Marge und ob es den Artikel schon gibt.
  * Nur lesen, nichts wird angelegt. Rechnung wie im Sortiment. Anleitung: docs/enterich-cards/KARTEN_EINSTELLEN.md.
  */
 
@@ -130,6 +131,15 @@ export async function POST(req: NextRequest) {
       seltenheit: seltenheitName,
       zustand,
       pack,
+      artikelmerkmale: artikelmerkmale({
+        code,
+        name,
+        seltenheit: seltenheitName,
+        zustand,
+        auflage: auflageVon(k.auflage),
+        details: katalog.details.get(toEnglishSetCode(code)) ?? null,
+      }),
+      steuer: steuertopfHinweis(ek),
       cardmarket: {
         qualitaet: res.quality,
         idProduct: res.quality === "eindeutig" ? res.idProduct : null,
