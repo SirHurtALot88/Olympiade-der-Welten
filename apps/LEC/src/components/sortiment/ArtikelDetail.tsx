@@ -594,11 +594,9 @@ export function ArtikelDetail({ row, imageSrc, onClose, onRefresh }: { row: Sort
               <span>Marktwert</span>
               <b>
                 {eur(m?.value)}
-                {m && (
-                  <button type="button" className="bd-link-btn" onClick={() => setOvOpen((o) => !o)} style={{ marginLeft: 8, fontWeight: 600, fontSize: 11.5, background: "none", border: 0, color: "var(--accent)", cursor: "pointer" }}>
-                    {ovOpen ? "schließen" : "von Hand setzen"}
-                  </button>
-                )}
+                <button type="button" className="bd-link-btn" onClick={() => setOvOpen((o) => !o)} style={{ marginLeft: 8, fontWeight: 600, fontSize: 11.5, background: "none", border: 0, color: "var(--accent)", cursor: "pointer" }}>
+                  {ovOpen ? "schließen" : "von Hand setzen"}
+                </button>
               </b>
             </div>
     {ovOpen && (
