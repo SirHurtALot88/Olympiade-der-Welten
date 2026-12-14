@@ -79,8 +79,11 @@ TEXT["h_tafel"] = ("a cracked black basalt timing tablet standing on two thick b
                    "a glowing orange rune clock dial in the middle of the slab, lava glowing in its cracks, a horned skull on top and a small burning iron brazier beside it")
 TEXT["h_zentrum"] = ("a lone towering black basalt volcano landmark with a smoking crater and glowing embers at the summit, glowing orange lava rivers running down its jagged sides, "
                      "ash covered foothills spreading out and fading into the ground at its base, seen diagonally from above")
+# h_zentrum wirkte wie ein Vorhang (lange Lavastreifen) und trug einen grauen Rauchklumpen; Versuch 2 von 2: massiger Kegel, zerklueftete Flanken, kurze Rinnen, kein Rauch
+TEXT["h_zentrum2"] = ("a massive squat cone shaped black basalt volcano with rugged jagged cracked basalt cliffs on its flanks, a few short glowing orange lava channels, "
+                      "a wide glowing orange lava crater at the top, big broken boulders around its base, no smoke, no clouds, seen diagonally from above")
 GROESSE["zentrum"] = (160, 160)
-SAAT = {"f_tor": 9600 + 301, "f_tor2": 9600 + 411, "f_tafel": 9600 + 421, "f_zentrum": 9600 + 431, "f_zentrum2": 9600 + 441, "w_tor": 9700 + 451, "w_tafel": 9700 + 461, "w_zentrum": 9700 + 471, "m_tor": 9800 + 481, "m_tafel": 9800 + 491, "m_zentrum": 9800 + 501, "m_tor2": 9800 + 511, "m_zentrum2": 9800 + 521, "m_zentrum3": 9800 + 531, "h_tor": 9500 + 541, "h_tafel": 9500 + 551, "h_zentrum": 9500 + 561}
+SAAT = {"f_tor": 9600 + 301, "f_tor2": 9600 + 411, "f_tafel": 9600 + 421, "f_zentrum": 9600 + 431, "f_zentrum2": 9600 + 441, "w_tor": 9700 + 451, "w_tafel": 9700 + 461, "w_zentrum": 9700 + 471, "m_tor": 9800 + 481, "m_tafel": 9800 + 491, "m_zentrum": 9800 + 501, "m_tor2": 9800 + 511, "m_zentrum2": 9800 + 521, "m_zentrum3": 9800 + 531, "h_tor": 9500 + 541, "h_tafel": 9500 + 551, "h_zentrum": 9500 + 561, "h_zentrum2": 9500 + 571}
 ZWECK = {"tor": "Start-/Ziel-Tor", "tafel": "Zwischenzeit-Tafel", "zentrum": "Zentrum (Wahrzeichen)"}
 
 

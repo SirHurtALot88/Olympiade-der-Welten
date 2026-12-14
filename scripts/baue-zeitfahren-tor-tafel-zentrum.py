@@ -22,7 +22,7 @@ G = R.G
 GEBIETE = {"frostpass": "f", "wuestenpfad": "w", "moorwald": "m", "hoellenschlund": "h"}
 ARTEN = ["tor", "tafel", "zentrum"]
 # welches Rohbild je Gebiet und Teil gilt, wenn es nicht <k>_<art> heisst (Nachbestellungen); die Rohbilder der verworfenen Versuche bleiben zum Vergleich in data/generated
-ROHWAHL = {("f", "tor"): "tor2", ("m", "tor"): "tor2", ("m", "zentrum"): "zentrum3"}
+ROHWAHL = {("f", "tor"): "tor2", ("m", "tor"): "tor2", ("m", "zentrum"): "zentrum3", ("h", "zentrum"): "zentrum2"}
 R.BODENTON["f"] = "zf-frostpass/boden.png"
 # Schneefleck des Frostpass: hell, leicht bläulich
 R.FARBEN["gras"] = lambda a: (a[..., 1] > 140) & (a[..., 1] > a[..., 0] + 50) & (a[..., 1] > a[..., 2] + 50)
@@ -44,7 +44,7 @@ SCHNEE_WEG = {("f", "tor2"): dict(ab=0.6, breite=12, umriss=2, umriss_ab=0.78), 
               ("w", "zentrum"): dict(ab=0.62, breite=16, alle=True),
               ("m", "tor2"): dict(ab=0.78, breite=6, alle=True), ("m", "tafel"): dict(ab=0.75, breite=7, alle=True), ("m", "zentrum2"): dict(ab=0.78, breite=8, alle=True), ("m", "zentrum3"): dict(ab=0.66, breite=16, alle=True),
               # Hoellenschlund: Platten unter Tafel und Vulkan laufen aus, Tor steht auf Geroell (nur Flecken und Feuerstelle zwischen den Pfeilern weg)
-              ("h", "tafel"): dict(ab=0.74, breite=10, alle=True, umriss=1, umriss_ab=0.85), ("h", "zentrum"): dict(ab=0.55, breite=18, alle=True)}
+              ("h", "tafel"): dict(ab=0.74, breite=10, alle=True, umriss=1, umriss_ab=0.85), ("h", "zentrum2"): dict(ab=0.5, breite=16, alle=True)}
 # Felsblock unter dem Berg (Diorama-Sockel): je Spalte alles unterhalb des tiefsten hellen Schneebildpunkts weg, danach laeuft der Schnee der Oberseite im Raster aus
 BLOCK_WEG = {("f", "zentrum"): dict(ab=0.5, zugabe=1),
              # Moorwald: Grasplatte (helles Gruen) und Pfad unter den Teilen; Spalte fuer Spalte alles unterhalb des tiefsten Grases weg, Gras selbst auch
@@ -54,7 +54,7 @@ BLOCK_WEG = {("f", "zentrum"): dict(ab=0.5, zugabe=1),
              # m_zentrum3: dunkle Platte mit Schleimstreifen; Vorderkanten der Platte (Anteile von Breite/Hoehe, links-unten-rechts) schneiden die schwarzen Seitenflaechen weg,
              # leuchtendes Gruen im unteren Drittel (Schleimstreifen) auch; die Giftglut-Hoehle im Stamm (hoeher im Bild) bleibt
              # Hoellen-Vulkan steht auf einem Felsblock: Vorderkanten der Oberflaeche (links, Ecke unten, rechts), Seitenflaechen darunter weg; Lava ueber der Kante faellt mit weg
-             ("h", "zentrum"): dict(ab=0.6, zugabe=0, kante=[(0.0, 0.60), (0.5, 0.835), (1.0, 0.60)], kante_rand=3),
+             ("h", "zentrum2"): dict(ab=0.6, zugabe=0, kante=[(0.0, 0.575), (0.5, 0.775), (1.0, 0.585)], kante_rand=2),
              ("m", "zentrum3"): dict(ab=0.72, zugabe=0, farbe="leuchtend", entfernen=True, kante=[(0.0, 0.70), (0.52, 0.875), (1.0, 0.68)], kante_rand=5)}
 FLECK = {("w", "tafel"): dict(ab=0.78, farbe="sand", tint=0.6, breite=6)}   # heller Sandfleck unter der Tafel zum Bodenton abdunkeln
 # Frost-Tor: die Raute aus hellem Schnee unter den Pfeilern fliegt raus (Farbe), Reste duenner Randlinien auch (offnen); Pfeiler-Fuesse bleiben
@@ -138,6 +138,17 @@ def block_weg(im, spec):
     return Image.fromarray(a, "RGBA")
 
 
+# grauer Rauch ueber dem Krater (die Engine macht den Rauch selbst): helles, unbuntes Grau im oberen Drittel weg
+RAUCH_WEG = {("h", "zentrum2")}
+
+
+def rauch_weg(im):
+    a = np.array(im); h = a.shape[0]; a16 = a.astype(np.int16)
+    m = (a16[..., :3].min(axis=2) > 105) & (abs(a16[..., 0] - a16[..., 2]) < 30) & (a[..., 3] > 8); m[int(h * 0.3):] = False
+    a[m, 3] = 0
+    return Image.fromarray(a, "RGBA")
+
+
 def teil(k, art):
     art = ROHWAHL.get((k, art), art)   # ab hier heisst art wie das Rohbild-Teil (tor2, zentrum2 ...), die Nachbereitungs-Tabellen oben sind damit verschluesselt
     name = f"{k}_{art}"
@@ -146,6 +157,8 @@ def teil(k, art):
     im = Image.open(os.path.join(ROH, name + ".png")).convert("RGBA")
     if (k, art) in PLATTE:
         im = R.platte_weg(im, PLATTE[(k, art)])
+    if (k, art) in RAUCH_WEG:
+        im = rauch_weg(im)
     if (k, art) in BLOCK_WEG:
         im = block_weg(im, BLOCK_WEG[(k, art)])
     if (k, art) in SCHNEE_WEG:

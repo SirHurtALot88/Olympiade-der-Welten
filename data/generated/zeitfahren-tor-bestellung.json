@@ -559,5 +559,38 @@
    160,
    160
   ]
+ },
+ "h_zentrum2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a massive squat cone shaped black basalt volcano with rugged jagged cracked basalt cliffs on its flanks, a few short glowing orange lava channels, a wide glowing orange lava crater at the top, big broken boulders around its base, no smoke, no clouds, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers",
+  "saat": 10071,
+  "zweck": "Zentrum (Wahrzeichen) Iso ohne Sockel",
+  "gen": [
+   160,
+   160
+  ],
+  "datum": "2026-12-14T19:31:16Z",
+  "gen_vorher": 1660.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1659.046,
+  "dateien": [
+   "h_zentrum2.png"
+  ],
+  "groesse": [
+   160,
+   160
+  ]
  }
 }
