@@ -21,6 +21,7 @@ import { buildSeasonStrategyState } from "@/lib/ai/ai-manager-doctrine-service";
 import { resolveAiEarlyPayoffDecision, resolveAiLoanDecision } from "@/lib/ai/ai-loan-decision-service";
 import { applyEarlyPayoff, buildLoanOffers, originateLoan } from "@/lib/finance/loan-service";
 import { entscheideKiVorstandMassnahmen } from "@/lib/finance/vorstand-budget-aktionen";
+import { kiBitten, kiVerhandeltFuer } from "@/lib/finance/ki-vorstand-bitten";
 import {
   createLocalTransfermarktRunContext,
   executeLocalTransfermarktBuy,
@@ -512,7 +513,7 @@ async function runTeamCycle(input: {
     // FINANZKONZEPT V2 (Finanzseite): die KI entscheidet einmal je Fenster, was sie mit den zwei Toepfen tut
     // (Umschichten nach Charakter, Ruecklage anzapfen, „Alles auf eine Karte“ — selten und begruendet), BEVOR sie plant.
     // Dieselben Funktionen und Grenzen wie beim Menschen; geschrieben wird in den Spielstand, damit die harte Sperre sie sieht.
-    const vorstandMassnahmen = entscheideKiVorstandMassnahmen(save.gameState, input.teamId);
+    const vorstandMassnahmen = entscheideKiVorstandMassnahmen(save.gameState, input.teamId, kiVerhandeltFuer(save.gameState) ? kiBitten : undefined);
     if (vorstandMassnahmen.gameState !== save.gameState) {
       const persistiert = input.persistence.saveSingleplayerState(input.saveId, vorstandMassnahmen.gameState);
       if (input.sessionRunContext) input.sessionRunContext.save = persistiert;

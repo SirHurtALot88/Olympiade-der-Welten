@@ -4748,6 +4748,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_VORSTAND_VERHANDLUNG (14.12., lib/resolve/ki-vorstand-verhandlung.ts): Wechselliste der laufenden Saison. */
+  kiVorstandVerhandlung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ZEITFAHREN_RUNDFAHRT (14.12., lib/resolve/zeitfahren-rundfahrt.ts): Wechselliste der laufenden Saison; Standard aus, Rueckweg OLY_ZEITFAHREN_RUNDFAHRT=aus. */
   zeitfahrenRundfahrt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "aus" | "rundfahrt" }> } | null;
   /** DREI_PUNKTE (13.12., lib/resolve/drei-punkte.ts): Wechselliste der laufenden Saison. */
