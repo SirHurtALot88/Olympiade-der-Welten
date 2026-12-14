@@ -67,6 +67,12 @@
             +" ("+Math.round(z.von*100)+"–"+Math.round(z.bis*100)+" %)";
           prof.appendChild(b);
         }
+        for(const bz of (BA().belag||[])){
+          const b=el("div","ttzone belag-"+bz.art);
+          b.style.left=(bz.von*100)+"%"; b.style.width=((bz.bis-bz.von)*100)+"%";
+          b.title=(bz.art==="pflaster"?"Kopfsteinpflaster":"Lockerer Dirt-Pfad")+" ("+Math.round(bz.von*100)+"–"+Math.round(bz.bis*100)+" %)";
+          prof.appendChild(b);
+        }
         cps.forEach((cp,ci)=>{
           const m=el("div","ttcp"); m.style.left=(cp*100)+"%";
           m.appendChild(el("b",null,"ZZ"+(ci+1)));

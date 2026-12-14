@@ -782,6 +782,8 @@
   .oly-battle-arena.oly-battle-arena .ttzone.berg{background:color-mix(in srgb,var(--crit) 30%,transparent)}
   .oly-battle-arena.oly-battle-arena .ttzone.tal{background:color-mix(in srgb,var(--away) 26%,transparent)}
   .oly-battle-arena.oly-battle-arena .ttzone.kurve{background:color-mix(in srgb,var(--home) 30%,transparent)}
+  .oly-battle-arena.oly-battle-arena .ttzone.belag-pflaster{top:auto;height:35%;background:rgba(190,184,172,.6)}
+  .oly-battle-arena.oly-battle-arena .ttzone.belag-dirt{top:auto;height:35%;background:rgba(214,166,96,.65)}
   .oly-battle-arena.oly-battle-arena .ttcp{position:absolute;top:-3px;bottom:-3px;width:2px;
     background:var(--ink);opacity:.55}
   .oly-battle-arena.oly-battle-arena .ttcp b{position:absolute;top:-15px;left:50%;transform:translateX(-50%);

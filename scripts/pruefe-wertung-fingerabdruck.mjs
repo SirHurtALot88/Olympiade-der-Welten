@@ -529,6 +529,18 @@ try {
         }
       }
     }
+    // ZEITFAHREN-STRECKENTYP (14.12., arena-engine/61-11, docs/design/zeitfahren-streckentypen-14-12.md): GESAMT rechnet die Klassik-Strecke
+    // (Motor-Vorgabe ohne Umschlag). Flach, Bergig, Kopfstein, Dirt als `ZEITFAHREN-TYP` AUSSERHALB von GESAMT -- zwoelf Zeilen.
+    const zeitfahrenTyp = [];
+    if (A.zeitfahrenTyp) {
+      for (const typ of ["flach", "bergig", "kopfstein", "dirt"]) {
+        for (const s of SAATEN) {
+          try { A.zeitfahrenTyp(typ); zeitfahrenTyp.push([`spieleBahn time-trial/typ-${typ} ${s}`, A.spieleBahn("time-trial", s)]); }
+          catch (e) { zeitfahrenTyp.push([`spieleBahn time-trial/typ-${typ} ${s}`, "FEHLER " + String(e)]); }
+          finally { A.zeitfahrenTyp(null); }
+        }
+      }
+    }
     // TAKESHI-KURS (29.11., docs/design/spieldauer-runde2-29-11.md): GESAMT rechnet den langen Kurs (Motor-Vorgabe "lang"). Der
     // Grundkurs (Rueckweg OLY_TAKESHI_KURS=alt) als `TAKESHI-KURS-ALT` AUSSERHALB von GESAMT -- die vier Zeilen muessen die frueheren
     // GESAMT-Zeilen `spiele takeshis-castle 1|7|42` und `spieleBahnPod takeshis-castle` treffen.
@@ -684,7 +696,7 @@ try {
       });
       if (A.spieleTdmGefecht) for (const s of SAATEN) ga(`spieleTdmGefecht ${s}`, () => A.spieleTdmGefecht("tdm", s));
     }
-    return { gastAlt, dauerNeu, gauntletNeu2, tdmEinzel, tdmSerieMax5, spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, miniDmFfaEinzel, torwartAlt, pusteAlt, defenseAlt, rangAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, streckeDicht, kontaktNeu, kursAlt, kursLang, inhaltAlt, routeKurz };
+    return { gastAlt, dauerNeu, gauntletNeu2, tdmEinzel, tdmSerieMax5, spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, miniDmFfaEinzel, torwartAlt, pusteAlt, defenseAlt, rangAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, streckeDicht, kontaktNeu, zeitfahrenTyp, kursAlt, kursLang, inhaltAlt, routeKurz };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG, DAUER_FEST });
 
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
@@ -743,6 +755,8 @@ try {
   if (ergebnis.streckeDicht?.length) console.log(`ZEITFAHREN-DICHT ${h(ergebnis.streckeDicht)} (${ergebnis.streckeDicht.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.kontaktNeu || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.kontaktNeu?.length) console.log(`BAHN-KONTAKT-NEU ${h(ergebnis.kontaktNeu)} (${ergebnis.kontaktNeu.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.zeitfahrenTyp || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.zeitfahrenTyp?.length) console.log(`ZEITFAHREN-TYP ${h(ergebnis.zeitfahrenTyp)} (${ergebnis.zeitfahrenTyp.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.kursAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.kursAlt?.length) console.log(`TAKESHI-KURS-ALT ${h(ergebnis.kursAlt)} (${ergebnis.kursAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.kursLang || []) console.log(`${h(wert)}  ${name}`);

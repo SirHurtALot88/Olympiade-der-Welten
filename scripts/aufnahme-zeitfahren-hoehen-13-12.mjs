@@ -20,6 +20,8 @@ const [aus, praefix] = args.filter((a) => !a.startsWith("--"));
 const [VW, VH] = flag("viewport", "1920x1080").split("x").map(Number);
 const ZEITEN = flag("zeiten", "1,10,30").split(",").map(Number);
 const WELT = flag("welt", null), VIDEO = flag("video", null), STRECKE = flag("strecke", null);   // --strecke=<Seed-Text|fest> erzwingt die Strecke der Hoellenschlund-Welt (13.12.); --welt=hoellenschlund erzwingt die Welt (QA-Schalter), --video=<ordner> nimmt ein webm auf
+const TYP = flag("typ", null);   // --typ=flach|bergig|kopfstein|dirt (14.12.): Streckentyp per Messhebel erzwingen
+const CVG = flag("cvgroesse", null);   // --cvgroesse=1920x1080: logische Leinwand wie im Arena-Vollbild (nur Aufnahme)
 const NUR_CANVAS = flag("canvas", null) !== null;   // --canvas: nur die Arena-Leinwand aufnehmen (Detailpruefung)
 const KULISSE = flag("kulisse", null), ANSICHT = flag("ansicht", "iso"), GROESSEN = flag("groessen", null);   // z. B. --groessen='{"Lava Golem":10,"Johanna":2}' (nur Aufnahme)
 mkdirSync(aus, { recursive: true });
@@ -39,8 +41,11 @@ try {
   seite.on("response", (r) => { if (r.status() >= 400) protokoll.konsole.push(r.status() + " " + r.url().replace(/^http:\/\/127\.0\.0\.1:\d+/, "")); });
   seite.on("console", (m) => { if (m.type() === "error") protokoll.konsole.push(m.text()); });
   await seite.addInitScript(() => { window.AudioContext = undefined; window.webkitAudioContext = undefined; });
+  if (CVG) await seite.route("**/mockups/battle-mode.html*", async (r) => { const [a, b] = CVG.split("x"); const t = (await r.fetch()).text(); await r.fulfill({ contentType: "text/html", body: (await t).replace('<canvas id="cv" width="1240" height="470">', `<canvas id="cv" width="${a}" height="${b}">`) }); });
+  if (CVG) await seite.addInitScript((g) => { document.addEventListener("DOMContentLoaded", () => { const st = document.createElement("style"); st.textContent = `#cv{position:fixed!important;left:0!important;top:0!important;z-index:99999!important;width:${g.split("x")[0]}px!important;height:${g.split("x")[1]}px!important;max-width:none!important}`; document.head.appendChild(st); }); }, CVG);
   await seite.goto(`http://127.0.0.1:${server.address().port}/mockups/battle-mode.html`, { waitUntil: "domcontentloaded" });
   await seite.waitForFunction(() => window.__arena && window.__arena.setDisc, null, { timeout: 60000 });
+  if (TYP) await seite.evaluate((t) => window.__arena.zeitfahrenTyp(t), TYP);
   await seite.evaluate(() => window.__arena.setDisc("time-trial"));
   await seite.evaluate(() => document.getElementById("t2").click());
   await sendungsrahmenAus(seite, { countdown: true, finale: true, nachlauf: false });
@@ -70,6 +75,7 @@ try {
     else await seite.screenshot({ path: path.join(aus, name), type: "jpeg", quality: 85 });
     protokoll.bilder.push({ name, probe: await seite.evaluate(() => window.__arena.zfIsoProbe ? window.__arena.zfIsoProbe() : null), relief: await seite.evaluate(() => window.__arena.zfRelief && window.__arena.zfRelief()) });
   }
+  protokoll.typStand = await seite.evaluate(() => window.__arena.zeitfahrenTypStand && (({ waehlt, rennen, gelaende }) => ({ waehlt, rennen, zonen: gelaende.length }))(window.__arena.zeitfahrenTypStand()));
   if (flag("atlas", null) !== null) {   // --atlas=<breite>: die ganze gebackene Welt (Atlas) als Bild, zur Pruefung des Reliefs
     const url = await seite.evaluate((b) => window.__arena.zfStreckeKarte(b), Number(flag("atlas", "2688")));
     if (url) writeFileSync(path.join(aus, `${praefix}-atlas.png`), Buffer.from(url.split(",")[1], "base64"));
