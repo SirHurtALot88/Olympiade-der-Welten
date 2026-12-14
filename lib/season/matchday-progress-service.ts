@@ -10,6 +10,7 @@ import type { PersistenceService } from "@/lib/persistence/types";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { requireLocalPersistedSave } from "@/lib/persistence/resolve-local-save";
 import { advanceScoutIntelTick } from "@/lib/scouting/facility-scout-pipeline-service";
+import { fuehreScoutAuftraegeMitChefscout } from "@/lib/scouting/scout-chefscout";
 import { advancePlayerPotentialRevealTick } from "@/lib/progression/player-potential-service";
 import { maybeGenerateSponsorEvents } from "@/lib/sponsor/sponsor-event-service";
 import { bucheSpieltagFinanzen } from "@/lib/finance/finanzen-je-spieltag-buchung";
@@ -90,6 +91,20 @@ function berechneKiMerklisteBeimAbschluss(gameState: GameState, saveId: string):
     return aktualisiereKiMerkliste(gameState, saveId);
   } catch (error) {
     console.warn("[ki-merkliste] Neuberechnung beim Spieltagsabschluss uebersprungen:", error);
+    return gameState;
+  }
+}
+
+/**
+ * SCOUTING-AUFTRÄGE (13.12.): Chefscout, KI-Aufträge, Sichtung, Auto-Wunschliste und Gerüchte nach dem Spieltag. Hier (Server) und nicht im
+ * Scouting-Dienst, weil die Bedarfsrechnung der KI an der Persistenz hängt und der Dienst auch im Browser-Bundle liegt. Ohne Stempel dieselbe
+ * Referenz; eine Störung hält den Abschluss nie auf (jeder Schritt warnt selbst).
+ */
+function scoutAuftraegeNachSpieltag(gameState: GameState, matchdayId: string): GameState {
+  try {
+    return fuehreScoutAuftraegeMitChefscout(gameState, { matchdayId });
+  } catch (error) {
+    console.warn("[scout-auftraege] Spieltag uebersprungen:", error);
     return gameState;
   }
 }
@@ -331,7 +346,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   };
 
   const nextGameStateOhneFinanzen: GameState = maybeGenerateSponsorEvents(
-    advancePlayerPotentialRevealTick(advanceScoutIntelTick({
+    advancePlayerPotentialRevealTick(scoutAuftraegeNachSpieltag(advanceScoutIntelTick({
       gameState: {
         ...save.gameState,
         gamePhase: prepared.nextMatchdayId ? "season_active" : "season_completed",
@@ -370,7 +385,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
       },
       phase: "matchday",
       matchdayId: prepared.currentMatchdayId,
-    })),
+    }), prepared.currentMatchdayId)),
     prepared.saveId,
   );
   // FINANZEN JE SPIELTAG (22.11., docs/design/finanzen-je-spieltag-22-11.md): Gehalt, Sponsor-Basis, Gebaeude-Einnahme

@@ -413,6 +413,12 @@ export function fuehreTagZusammen(input: {
     let tt = Math.max(0, input.t[attribute] ?? 0);
     let aa = Math.max(0, input.a[attribute] ?? 0);
     let pp = input.l[attribute] ?? 0;
+    // Weiche Bremse nach unten ("neu5"): Abbau und negative Leistung schrumpfen mit dem Minus der Saison (Spiegel der Bremse nach oben).
+    const minusFaktor = input.saisonRest?.minusFaktor ?? 1;
+    if (minusFaktor < 1) {
+      aa *= minusFaktor;
+      if (pp < 0) pp *= minusFaktor;
+    }
     if (pp > 0) pp *= Math.max(0.3, ertragsFaktor(deckel - vorher));
     // Weiche Bremse des Saison-Deckels ("neu4"): nur die Leistung; das Training kommt schon gebremst aus `berechneSpieltagsZuwachs`.
     if (pp > 0 && input.saisonRest && (input.saisonRest.faktor ?? 1) < 1) pp *= input.saisonRest.faktor;
