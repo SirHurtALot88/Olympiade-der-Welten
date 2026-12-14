@@ -3874,5 +3874,71 @@
    96,
    96
   ]
+ },
+ "h_zuschauer_iso3": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a crowd of three small horned demons raising tattered red flags, standing directly on bare cracked black ground, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, no text, dark fantasy hellish volcano, black basalt, glowing orange lava veins",
+  "saat": 9693,
+  "zweck": "Zuschauer Hoellenschlund (Iso, Versuch 3, einziger)",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-14T17:05:49Z",
+  "gen_vorher": 1684.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1683.046,
+  "dateien": [
+   "h_zuschauer_iso3.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ },
+ "m_bergwertung_iso2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "two tall mossy dead tree trunks joined by a wooden beam with a tattered purple banner and hanging lanterns, wide enough for runners to pass through, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, no text, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+  "saat": 9951,
+  "zweck": "Bergwertung Moorwald (Iso, Probeteil grimy)",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-14T17:06:07Z",
+  "gen_vorher": 1683.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1682.046,
+  "dateien": [
+   "m_bergwertung_iso2.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
  }
 }

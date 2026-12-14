@@ -58,7 +58,7 @@ FARBEN = {"dunkelblau": lambda a: (a[..., 2] > a[..., 0] + 25) & (a[..., :3].max
 
 
 # Rohnamen der Iso-Proben "grimy" (Nachbestellung 14.12.), wo sie die erste Iso-Fassung ersetzen
-ISO_ROH = {("h", "bergwertung"): "h_bergwertung_iso2", ("w", "fels_gross"): "w_fels_gross_iso2"}
+ISO_ROH = {("m", "bergwertung"): "m_bergwertung_iso2", ("h", "bergwertung"): "h_bergwertung_iso2", ("w", "fels_gross"): "w_fels_gross_iso2"}
 # Bodenflecken, die zu hell und zu scharf am Rand sind (Wuestenpfad: helle Sandinseln): Fleckfarbe zum Bodenton hin abdunkeln und den Rand weich ausblenden.
 # (ab = Hoehenanteil, ab dem der Fleck gesucht wird; farbe = Farbname; ton = Bodenton gemischt mit Anteil tint; breite = Auslaufbreite in Bildpunkten)
 FLECK = {
@@ -127,7 +127,13 @@ def weich_unten(im, stufen):
 ISO = "--seite" not in sys.argv   # Standard seit 14.12.: Iso-Fassung (Rohnamen mit Endung _iso); --seite baut die Seitenansicht aus #2258
 
 
+# Teile, die es in der Iso-Fassung (noch) nicht gibt: Zuschauer Hoellenschlund (drei Versuche, immer auf Platte), Moorwald-Zuschauer
+AUSLASSEN = {("h", "zuschauer"), ("m", "zuschauer")}
+
+
 def teil(k, art):
+    if ISO and (k, art) in AUSLASSEN:
+        return None, None
     name = ISO_ROH.get((k, art), f"{k}_{art}_iso") if ISO else ROHNAME.get((k, art), f"{k}_{art}")
     if not os.path.exists(os.path.join(ROH, name + ".png")):
         return None, None
@@ -198,6 +204,8 @@ def gruppe(teile, liste):
 def baue(gebiet):
     k = GEBIETE[gebiet]
     ziel = os.path.join(AUS, gebiet); os.makedirs(ziel, exist_ok=True)
+    for alt in os.listdir(ziel):   # keine Reste aus einer anderen Ansicht (Seite/Iso) stehen lassen
+        if alt.endswith(".png"): os.remove(os.path.join(ziel, alt))
     index, quellen, teile = {}, {}, {}
     for art in TEILE:
         im, roh = teil(k, art)

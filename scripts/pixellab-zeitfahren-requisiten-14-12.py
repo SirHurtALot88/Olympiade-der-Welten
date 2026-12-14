@@ -160,6 +160,11 @@ pixen("h_bergwertung_iso2", (128, 96), "two tall black basalt pillars with skull
 pixen("w_fels_gross_iso2", (96, 96), "one large terracotta sandstone boulder with wind carved layers and cracks, " + _GRIMY + ", dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta", 9700 + 2 + 140, "Grosser Fels Wuestenpfad (Iso, Probe grimy)", isometric=True, view="low top-down")
 
 
+# Freigabe Koordinator 14.12.: genau ein Versuch fuer die Hoellen-Zuschauer ohne Platte; ein Probeteil Moorwald mit Grimy-Prompt
+pixen("h_zuschauer_iso3", (96, 64), "a crowd of three small horned demons raising tattered red flags, standing directly on bare cracked black ground, " + _GRIMY + ", dark fantasy hellish volcano, black basalt, glowing orange lava veins", 9500 + 13 + 180, "Zuschauer Hoellenschlund (Iso, Versuch 3, einziger)", isometric=True, view="low top-down")
+pixen("m_bergwertung_iso2", (128, 96), "two tall mossy dead tree trunks joined by a wooden beam with a tattered purple banner and hanging lanterns, wide enough for runners to pass through, " + _GRIMY + ", dark fantasy undead swamp forest, murky green and deep purple, glowing green mist", 9800 + 11 + 140, "Bergwertung Moorwald (Iso, Probeteil grimy)", isometric=True, view="low top-down")
+
+
 def protokoll():
     return json.load(open(PROTOKOLL)) if os.path.exists(PROTOKOLL) else {}
 
