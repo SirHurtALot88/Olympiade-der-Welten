@@ -29,6 +29,7 @@ import {
 import { inboxEintragIstDoppelt } from "@/lib/foundation/startseite-modern-zustand";
 import { formatNlCoins } from "@/components/foundation/new-look/nl-format";
 import "./home-modern.css";
+import { PassendText } from "@/components/foundation/PassendText";
 
 const ZAHL = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const de = (x: number, nk = 1) => new Intl.NumberFormat("de-DE", { minimumFractionDigits: nk, maximumFractionDigits: nk }).format(x);
@@ -150,7 +151,7 @@ function Kopf({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | null }) {
         </span>
         <div style={{ minWidth: 0 }}>
           <em>{kicker}</em>
-          <h2 className="hm-name">{p.teamName}</h2>
+          <PassendText as="h2" className="hm-name" mindest={0.6}>{p.teamName}</PassendText>
           <span className="hm-lage">
             {eigene && eigene.rang != null ? <b>{eigene.rang}. in {sd?.ligaName}</b> : <b>{sd?.ligaName ?? "Liga"}</b>}
             {lage ? <> · {lage}</> : null}
@@ -435,7 +436,7 @@ function Entscheidungen({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten |
           items.map((e) => (
             <button key={e.id} type="button" className={`hm-ent ${e.klasse}`} onClick={e.oeffne}>
               <span className="hm-ik">{e.icon}</span>
-              <span className="hm-tx">{e.titel}<small>{e.detail}</small></span>
+              <span className="hm-tx">{e.titel}<PassendText as="small" mindest={0.8}>{e.detail}</PassendText></span>
               <span className="hm-go">{e.ziel}</span>
             </button>
           ))
@@ -492,7 +493,7 @@ function Kader({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | null }) 
                 ) : null}
                 <span className="hm-rg hm-t">{i + 1}</span>
                 <span className="hm-un">
-                  <b>{pl.name}</b>
+                  <PassendText as="b">{pl.name}</PassendText>
                   <small>{pl.className || pl.race ? [pl.className, pl.race].filter(Boolean).join(" · ") : pl.contractLength != null ? `Vertrag ${pl.contractLength} ${pl.contractLength === 1 ? "Jahr" : "Jahre"}` : "\u00a0"}</small>
                   <span className="hm-ov hm-t">
                     <strong>{pl.playerOvr != null ? ZAHL.format(pl.playerOvr) : "–"}</strong>

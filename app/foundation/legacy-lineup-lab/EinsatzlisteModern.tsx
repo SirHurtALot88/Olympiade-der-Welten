@@ -91,6 +91,7 @@ import { berechneKartenWirkung, wertungsPfad } from "@/lib/lineups/formkarten-wi
 import { getFormCardColorForDisciplineCategory, getPlayerClassColor } from "@/lib/lineups/legacy-lineup-modifiers";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import { hockeyRollenAnzeigeFuer } from "@/lib/lineups/hockey-rollen-anzeige";
+import { PassendText } from "@/components/foundation/PassendText";
 import "./einsatzliste-modern.css";
 import "./einsatzliste-optik.css";
 
@@ -1314,7 +1315,7 @@ export default function EinsatzlisteModern(props: Props) {
         {karte ? (
           <>
             <SpielerKreis klasse="elm-slot__por" spielerId={karte.id} url={karte.portraitUrl} name={karte.name} />
-            <span className="elm-slot__nm" data-bc-tip={karte.name}>{karte.name}</span>
+            <PassendText className="elm-slot__nm" data-bc-tip={karte.name}>{karte.name}</PassendText>
             <span className="elm-slot__ze bc-t">
               <strong>{f1(vorschau?.projected.totalProjected)}</strong>
               {glyphe ? <span className={`pg ${GLYPHEN_TON[glyphe]}`} data-bc-tip={`Rollenpassung ${rollenAufschlag != null ? `${rollenAufschlag > 0 ? "+" : ""}${f1(rollenAufschlag)}` : ""} Punkte (Aufschlag der Rolle, steht in der Aufschlüsselung Form & Moral)`}>{glyphe}</span> : null}

@@ -19,6 +19,7 @@ import { getPlayerPortraitBrowserUrl, getStaticTeamLogoUrl } from "@/lib/data/me
 import { buildSeasonFormCardBonusByTeamId } from "@/lib/foundation/season-form-card-bonus";
 import { berechneDisziRang } from "@/lib/lineups/einsatzliste-diszi-rang";
 import { baueGruppenStand, duellStand, spannenMitte, type GruppenEingang } from "@/lib/lineups/einsatzliste-gegner-vergleich";
+import { PassendText } from "@/components/foundation/PassendText";
 import { schaetzeGegnerAufstellung, type GegnerSchaetzung, type GegnerSeite } from "@/lib/lineups/gegner-schaetzung";
 
 const ZAHL = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: 1 });
@@ -216,7 +217,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
               <div key={z.id} className={`gg-grp${z.wir ? " is-wir" : ""}`}>
                 <span className="gg-grp__n" aria-hidden="true" />
                 <TeamLogo teamId={z.id} name={z.name} />
-                <span className="gg-grp__nm"><b>{z.name}</b><small>{z.wir ? "Dein Team" : "Gegner"}</small></span>
+                <span className="gg-grp__nm"><PassendText as="b">{z.name}</PassendText><small>{z.wir ? "Dein Team" : "Gegner"}</small></span>
                 <span
                   className="gg-grp__w bc-t"
                   title={f ? `${ZAHL.format(f.rest)} von ${ZAHL.format(f.pool)} Pluspunkten der Saison noch ungespielt${f.minus < 0 ? `; offene Minuskarten ${ZAHL.format(f.minus)} kosten am Saisonende Punkte` : ""}` : "Keine Formkarten in dieser Saison"}
@@ -281,7 +282,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
                 <span className="gg-grp__n bc-t">{z.platz}.</span>
                 <TeamLogo teamId={z.teamId} name={z.name} />
                 <span className="gg-grp__nm">
-                  <b>{z.name}</b>
+                  <PassendText as="b">{z.name}</PassendText>
                   <small>
                     {z.wir ? "Deine Besetzung" : rangText(z.teamId)}
                   </small>
@@ -306,7 +307,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
             <div key={r.teamId} className="gg-grp">
               <span className="gg-grp__n bc-t">{r.rank}.</span>
               <TeamLogo teamId={r.teamId} name={r.teamName} />
-              <span className="gg-grp__nm"><b>{r.teamName}</b><small>{p.disziplinName}-Rang {r.rank}</small></span>
+              <span className="gg-grp__nm"><PassendText as="b">{r.teamName}</PassendText><small>{p.disziplinName}-Rang {r.rank}</small></span>
               <span className="bc-marke is-gelb">RIVALE</span>
             </div>
           ))}

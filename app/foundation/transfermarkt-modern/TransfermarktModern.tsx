@@ -66,6 +66,7 @@ import { betragC, begrenze, de, jeSpieltag, rangText } from "./tm-format";
 import type { TransfermarktModernProps } from "./tm-typen";
 import "./transfermarkt-modern.css";
 import { spalteDisziplin, stufenKlasseFuer, stufenKlasseFuerSichtWert, type StufenSchwellen } from "@/lib/foundation/stufen-farbe";
+import { PassendText } from "@/components/foundation/PassendText";
 
 export type { TransfermarktModernProps } from "./tm-typen";
 
@@ -589,7 +590,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     <Fragment key={d}>
                       {neueGruppe ? <div className="kg" style={{ color: ACHSEN_FARBE_HEX[achse!], borderColor: ACHSEN_FARBE_HEX[achse!] }} data-testid="tm-staerke-gruppe"><b>{achse}</b></div> : null}
                       <button type="button" className={`kz${d === disziplin ? " an" : ""}`} onClick={() => { setDisziplin(d); setBlatt(0); }} title={`${disziplinNamen[d]}: ${spielplanLang(b, slotsGesamt)}. ${u.text}. Markt nach ${disziplinNamen[d]} ausrichten`} data-testid={`tm-disziplin-${d}`}>
-                        <span className="n" style={achse ? { borderLeft: `3px solid ${ACHSEN_FARBE_HEX[achse]}` } : undefined}><i className={`bd ${u.art}`} />{disziplinNamen[d]}</span>
+                        <PassendText className="n" style={achse ? { borderLeft: `3px solid ${ACHSEN_FARBE_HEX[achse]}` } : undefined}><i className={`bd ${u.art}`} />{disziplinNamen[d]}</PassendText>
                         <span className="t sz">{spielplanKurz(b).replace(/^ST /, "")}</span>
                         <span className="t sz" data-testid="tm-slots-zelle">
                           {b && b.auftritte.length > 0
