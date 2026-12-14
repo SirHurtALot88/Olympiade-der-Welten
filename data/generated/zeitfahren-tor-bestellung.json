@@ -31,5 +31,38 @@
    128,
    96
   ]
+ },
+ "f_tor2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall frost covered stone archway gate turned 45 degrees and seen diagonally from a corner, two thick cracked stone pillars with both side faces visible, a heavy arched top beam with a blue and white checkered start and finish banner hanging below it, thick ice crusts and long icicles, a burning iron lantern with blue flame on one pillar, snow drifting softly around the pillar feet, wide enough for runners to pass through, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light",
+  "saat": 10011,
+  "zweck": "Start-/Ziel-Tor Iso ohne Sockel",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-14T19:17:26Z",
+  "gen_vorher": 1676.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1675.046,
+  "dateien": [
+   "f_tor2.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
  }
 }

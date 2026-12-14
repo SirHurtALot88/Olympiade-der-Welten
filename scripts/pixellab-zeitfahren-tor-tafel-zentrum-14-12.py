@@ -34,7 +34,11 @@ TEXT = {
     "f_tor": "a tall frost covered stone archway gate, two thick stone pillars joined by a heavy arched top, a wide blue and white checkered start and finish banner hanging across the top, "
              "glowing blue crystal lanterns on the pillars and hanging icicles, the pillar feet end in rough uneven rock, wide enough for runners to pass through",
 }
-SAAT = {"f_tor": 9600 + 301}
+# f_tor kam frontal und flach (wie ein Pappaufsteller). f_tor2: um 45 Grad gedreht, Seitenflaechen der Pfeiler sichtbar, mehr Einzelheiten (Koordinator 14.12.)
+TEXT["f_tor2"] = ("a tall frost covered stone archway gate turned 45 degrees and seen diagonally from a corner, two thick cracked stone pillars with both side faces visible, "
+                  "a heavy arched top beam with a blue and white checkered start and finish banner hanging below it, thick ice crusts and long icicles, "
+                  "a burning iron lantern with blue flame on one pillar, snow drifting softly around the pillar feet, wide enough for runners to pass through")
+SAAT = {"f_tor": 9600 + 301, "f_tor2": 9600 + 411}
 ZWECK = {"tor": "Start-/Ziel-Tor", "tafel": "Zwischenzeit-Tafel", "zentrum": "Zentrum (Wahrzeichen)"}
 
 

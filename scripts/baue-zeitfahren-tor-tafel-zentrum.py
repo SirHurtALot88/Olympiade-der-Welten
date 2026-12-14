@@ -20,17 +20,19 @@ R = importlib.util.module_from_spec(spec); spec.loader.exec_module(R)
 G = R.G
 
 GEBIETE = {"frostpass": "f", "wuestenpfad": "w", "moorwald": "m", "hoellenschlund": "h"}
-ARTEN = ["tor", "tafel", "zentrum"]
+ARTEN = ["tor2", "tor", "tafel", "zentrum"]
 R.BODENTON["f"] = "zf-frostpass/boden.png"
 # Schneefleck des Frostpass: hell, leicht bläulich
+R.FARBEN["blau"] = lambda a: (a[..., 2] > a[..., 0] + 50)   # Schnee- und Eisplatte (blau), die grauen Pfeiler und die Flammen bleiben
 R.FARBEN["schnee_hell"] = lambda a: (a[..., :3].min(axis=2) > 150) & (a[..., 2] >= a[..., 0])
 R.FARBEN_FLECK["schnee"] = lambda a: (a[..., :3].min(axis=2) > 150) & (a[..., 2] >= a[..., 0]) & (a[..., 2] > 195)
 
 # Nachbereitung je Teil (nach Sichtung der Rohbilder). FLECK: Bodenfleck zum Bodenton abdunkeln und Rand weich ausblenden (ab = Hoehenanteil, ab dem gesucht wird);
 # PLATTE: Schnitt auf Hoehenanteil und/oder Farbe (siehe baue-zeitfahren-requisiten.py)
+SCHNEE_WEG = {("f", "tor2"): dict(ab=0.6, breite=12)}
 FLECK = {}
 # Frost-Tor: die Raute aus hellem Schnee unter den Pfeilern fliegt raus (Farbe), Reste duenner Randlinien auch (offnen); Pfeiler-Fuesse bleiben
-PLATTE = {("f", "tor"): dict(schnitt=1.0, farbe=("schnee_hell", 0.66), offnen=True)}
+PLATTE = { ("f", "tor"): dict(schnitt=1.0, farbe=("schnee_hell", 0.66), offnen=True)}
 
 
 # Rechtecke (x0, x1, y0, y1 als Anteil des zugeschnittenen Bildes), die nach dem Schnitt wegfallen: Reste von Platte und Schneekruemeln zwischen und neben den Pfeilern
@@ -45,6 +47,35 @@ def rechtecke_weg(im, rects):
     return im.crop(im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox())
 
 
+BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], np.float32) / 16.0 + 1 / 32.0
+
+
+def dithern(im):
+    """Halbdurchsichtige Bildpunkte (weicher Auslauf des Schneefleckens) zu Pixelkunst: geordnetes Raster (Bayer 4x4), nur ganz oder gar nicht deckend."""
+    a = np.array(im); h, w = a.shape[:2]
+    t = np.tile(BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w]
+    al = a[..., 3].astype(np.float32) / 255.0
+    teil_ = (al > 0.02) & (al < 0.98)
+    a[..., 3] = np.where(teil_, np.where(al > t, 255, 0), np.where(al >= 0.98, 255, 0)).astype(np.uint8)
+    return Image.fromarray(a, "RGBA")
+
+
+def schnee_auslaufen(im, spec):
+    """Schneeplatte unter dem Teil (heller Schnee plus dunkelblauer Randstrich) wird zu einer Schneewehe, die in geordnetem Raster (Bayer) zum Rand hin ausduennt.
+    Grauer Stein (auch mit blauem Schimmer) bleibt unberuehrt: nur heller Schnee und der Randstrich in den aeusseren zwei Bildpunkten werden angefasst."""
+    a = np.array(im); h, w = a.shape[:2]
+    sil = a[..., 3] > 8
+    d = R.abstand(sil, spec["breite"])
+    hell = R.FARBEN["schnee_hell"](a.astype(np.int16))
+    rand = R.FARBEN["blau"](a.astype(np.int16)) & (d <= 2)
+    m = (hell | rand) & sil; m[:int(h * spec["ab"])] = False
+    f = np.clip((d - 2) / float(spec["breite"]), 0.0, 1.0)
+    t = np.tile(BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w]
+    weg = m & ((f <= t) | (d <= 2))
+    a[weg, 3] = 0
+    return Image.fromarray(a, "RGBA")
+
+
 def teil(k, art):
     name = f"{k}_{art}"
     if not os.path.exists(os.path.join(ROH, name + ".png")):
@@ -52,8 +83,11 @@ def teil(k, art):
     im = Image.open(os.path.join(ROH, name + ".png")).convert("RGBA")
     if (k, art) in PLATTE:
         im = R.platte_weg(im, PLATTE[(k, art)])
+    if (k, art) in SCHNEE_WEG:
+        im = schnee_auslaufen(im, SCHNEE_WEG[(k, art)])
     if (k, art) in FLECK:
         im = R.fleck_weich(im, k, FLECK[(k, art)])
+        if FLECK[(k, art)].get("dither"): im = dithern(im)
     im = G.bereinige(im, anteil=0.3)
     bb = im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
     im = im.crop(bb)
