@@ -192,9 +192,9 @@ describe("Scouting-Aufträge: Ändern", () => {
     expect(nachher).toHaveLength(1);
     expect(nachher[0]).toMatchObject({ id, quelle: "mensch", gesichtet: [], funde: [], knappDaneben: [], abgelehnt: ["p-9"] });
     expect(nachher[0]!.bereich).toEqual({ art: "achse", achse: "pow", ab: 55 });
-    // Das Wissen der alten Funde (Quelle Auftrag) geht mit ihnen.
+    // Das Wissen der alten Funde (Quelle Auftrag) bleibt (14.12.), es verblasst nur langsam.
     const records = r.gameState.seasonState.scoutIntelByTeamId?.[TEAM] ?? [];
-    expect(records.filter((x) => x.source === "auftrag")).toHaveLength(0);
+    expect(records.filter((x) => x.source === "auftrag").length).toBeGreaterThan(0);
   });
 
   it("lehnt Unsinn ab", () => {

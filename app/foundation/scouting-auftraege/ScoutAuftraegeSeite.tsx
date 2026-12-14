@@ -132,7 +132,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
 
   const karten = modell.karten;
   const aktuelleKarte: ScoutAuftragKarte | null = karten.find((k) => k.id === gewaehlterAuftrag) ?? karten[0] ?? null;
-  const alleFunde = aktuelleKarte ? [...aktuelleKarte.funde, ...aktuelleKarte.knapp] : [];
+  const alleFunde = aktuelleKarte ? [...aktuelleKarte.funde, ...aktuelleKarte.knapp, ...modell.kurzberichte] : [];
   const aktuellerFund = alleFunde.find((z) => z.playerId === gewaehlterFund) ?? aktuelleKarte?.funde[0] ?? aktuelleKarte?.knapp[0] ?? null;
   const frei = Math.max(0, modell.plaetze - karten.length);
   const naechsterPlatz = SCOUT_AUFTRAG_STUFEN.findIndex((s, i) => i > modell.buero && s.plaetze > modell.plaetze);
@@ -352,7 +352,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
       <span className="sau-ziele">{z.ziele.length === 0 ? <em className="null">offen</em> : z.ziele.map((ziel, i) => <Wert key={i} z={ziel} />)}</span>
       <span className="bc-t">{geld(z.marktwert)}</span>
       <span className="bc-t">{geld(z.gehalt)}</span>
-      <span className="bc-t sau-note">{z.ziele.length === 0 ? "—" : z.note.toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: 1 })}</span>
+      <span className="bc-t sau-note">{z.ziele.length === 0 || z.note === 0 ? "—" : z.note.toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: 1 })}</span>
       <span className="sau-st">{z.aufWunschliste ? "★" : ""}</span>
     </div>
   );
@@ -389,7 +389,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
             <h3>Noch keine Aufträge</h3>
             <p>Lege einen Auftrag an, dann deckt dein Scout jeden Spieltag neue Spieler auf. Gefundene Spieler erscheinen hier und im Transfermarkt mit einer Marke.</p>
           </div>
-        ) : aktuelleKarte.funde.length === 0 && aktuelleKarte.knapp.length === 0 ? (
+        ) : aktuelleKarte.funde.length === 0 && aktuelleKarte.knapp.length === 0 && modell.kurzberichte.length === 0 ? (
           <div className="scm-leer" data-testid="sau-leer">
             <h3>Noch keine Funde</h3>
             <p>{aktuelleKarte.pausiert ? "Der Auftrag ist pausiert." : `Der Scout sichtet ${modell.tempo} ${modell.tempo === 1 ? "Spieler" : "Spieler"} je Spieltag. Das Suchfeld hat ${aktuelleKarte.suchfeld} Spieler, ${aktuelleKarte.gesichtet} sind schon gesichtet.`}</p>
@@ -397,11 +397,18 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
         ) : (
           <>
             {fundKopf}
+            {aktuelleKarte.funde.length === 0 ? <p className="scm-hinw" data-testid="sau-keine-funde">Noch keine Funde in diesem Auftrag.</p> : null}
             {sortiert(aktuelleKarte.funde).map(zeile)}
             {aktuelleKarte.knapp.length > 0 ? (
               <>
                 <div className="sau-gruppe">Knapp daneben <span>gesichtet, erfüllen den Auftrag aber nicht ganz</span></div>
                 {sortiert(aktuelleKarte.knapp).map(zeile)}
+              </>
+            ) : null}
+            {modell.kurzberichte.length > 0 ? (
+              <>
+                <div className="sau-gruppe" data-testid="sau-kurz-kopf">Weitere Gesichtete <span>passen nicht, du weißt aber etwas über sie; das Wissen verblasst langsam</span></div>
+                {sortiert(modell.kurzberichte).map(zeile)}
               </>
             ) : null}
           </>
@@ -423,7 +430,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
           <div className="scm-kopf3">
             <Portrait id={aktuellerFund.playerId} name={aktuellerFund.name} />
             <div>
-              <span className={`scm-mk ${aktuellerFund.knapp ? "q" : "p"}`}>{aktuellerFund.knapp ? "Knapp daneben" : "Fund"}</span>
+              <span className={`scm-mk ${aktuellerFund.knapp ? "q" : "p"}`}>{aktuellerFund.knapp ? (modell.kurzberichte.some((k) => k.playerId === aktuellerFund.playerId) ? "Kurzbericht, passt nicht" : "Knapp daneben") : "Fund"}</span>
               <h3>{aktuellerFund.name}</h3>
               <small className="scm-sub"><KlassenFarbTag className={aktuellerFund.className} mitAchse={false} /> · {aktuellerFund.race}</small>
             </div>

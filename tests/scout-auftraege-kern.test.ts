@@ -15,8 +15,8 @@ import {
   setzeScoutAutoWunschliste,
   sichtbarerBereich,
 } from "@/lib/scouting/scout-auftraege";
-import { SCOUT_AUFTRAG_STUFEN, scoutAuftragGebuehr } from "@/lib/scouting/scout-auftrag-tabelle";
-import { getTeamScoutIntelRecords } from "@/lib/scouting/scouting-reveal-state";
+import { SCOUT_AUFTRAG_STUFEN, SCOUT_KURZBERICHT_MAX, scoutAuftragGebuehr } from "@/lib/scouting/scout-auftrag-tabelle";
+import { getEffectiveScoutingLevel, getPlayerScoutCertainty, getTeamScoutIntelRecords } from "@/lib/scouting/scouting-reveal-state";
 import { buildKontoauszuege } from "@/lib/finance/kontoauszug";
 
 const TEAM = "M-M";
@@ -242,19 +242,19 @@ describe("Scouting-Aufträge: Sichtung und Fund", () => {
     expect(aufträge.filter((r) => r.parked)).toHaveLength(14);
   });
 
-  it("„Passt nicht“ entfernt den Fund und der Scout zeigt ihn nie wieder", () => {
+  it("„Passt nicht“ nimmt den Fund aus der Liste, das Wissen bleibt, und der Scout zeigt ihn nie wieder", () => {
     const start = lege(spielstand({ buero: 0, nebelAus: true }), { art: "disziplin", disziplinId: DISZ, stufe: "solide" });
     let gs = tag(start.gs, 1);
     const r = lehneScoutFundAb(gs, TEAM, start.id, "p-40");
     if (!r.ok) throw new Error(r.fehler);
     gs = r.gameState;
     expect(scoutAuftragStand(gs, TEAM).auftraege[0]!.funde).toHaveLength(0);
-    expect(getTeamScoutIntelRecords(gs, TEAM).find((x) => x.playerId === "p-40")).toBeUndefined();
+    expect(getTeamScoutIntelRecords(gs, TEAM).find((x) => x.playerId === "p-40")?.certainty).toBe(25);
     gs = tag(gs, 2);
     expect(scoutAuftragStand(gs, TEAM).auftraege[0]!.funde.map((f) => f.playerId)).not.toContain("p-40");
   });
 
-  it("neue Saison: die Fundliste fängt neu an, „Passt nicht“ bleibt", () => {
+  it("neue Saison: kein Neustart, Funde und „Passt nicht“ bleiben, vergessene Spieler werden wieder gesichtet", () => {
     const start = lege(spielstand({ buero: 3, nebelAus: true }), { art: "disziplin", disziplinId: DISZ, stufe: "solide" });
     let gs = tag(start.gs, 1);
     const r = lehneScoutFundAb(gs, TEAM, start.id, scoutAuftragStand(gs, TEAM).auftraege[0]!.funde[0]!.playerId);
@@ -266,7 +266,9 @@ describe("Scouting-Aufträge: Sichtung und Fund", () => {
     const auftrag = scoutAuftragStand(neu, TEAM).auftraege[0]!;
     expect(auftrag.saisonId).toBe("season-2");
     expect(auftrag.abgelehnt).toEqual(abgelehnt);
-    expect(auftrag.gesichtet).toHaveLength(SCOUT_AUFTRAG_STUFEN[3]!.tempo);
+    // Die Funde reifen weiter (sie bleiben gesichtet), dazu kommen die neu gesichteten.
+    expect(auftrag.gesichtet.length).toBeGreaterThan(SCOUT_AUFTRAG_STUFEN[3]!.tempo);
+    expect(auftrag.funde.length).toBeGreaterThan(0);
     expect(auftrag.funde.map((f) => f.playerId)).not.toContain(abgelehnt[0]);
   });
 });
@@ -382,13 +384,95 @@ describe("Scouting-Aufträge: Anbindung an den Spieltag und Mehrspieler", () => 
     expect(scoutAuftragStand(nurEines, ANDERES).auftraege[0]!.gesichtet).toHaveLength(0);
   });
 
-  it("beenden räumt die Records des Auftrags, die Wunschliste bleibt unberührt", () => {
+  it("beenden nimmt die Funde aus der Liste, das Wissen bleibt als Kurzbericht", () => {
     const start = lege(spielstand({ buero: 3, nebelAus: true }), { art: "disziplin", disziplinId: DISZ, stufe: "solide" });
     const nach = tag(start.gs, 1);
     expect(getTeamScoutIntelRecords(nach, TEAM).some((r) => r.source === "auftrag")).toBe(true);
     const ende = beendeScoutAuftrag(nach, TEAM, start.id);
     if (!ende.ok) throw new Error(ende.fehler);
-    expect(getTeamScoutIntelRecords(ende.gameState, TEAM).some((r) => r.source === "auftrag")).toBe(false);
+    expect(getTeamScoutIntelRecords(ende.gameState, TEAM).some((r) => r.source === "auftrag")).toBe(true);
     expect(scoutAuftragStand(ende.gameState, TEAM).auftraege).toHaveLength(0);
+  });
+});
+
+describe("Scouting-Aufträge: Wissen für alle Gesichteten (14.12.)", () => {
+  // Büro 0, Ziel „stark“ (65): die Spieler 40 und 39 (Wert 69/68) passen, die niedrigeren nicht.
+  const start = () => lege(spielstand({ buero: 5, nebelAus: true, werte: [90, 50, ...Array.from({ length: 38 }, (_, i) => 30 + i)] }), { art: "disziplin", disziplinId: DISZ, stufe: "stark" });
+
+  it("auch wer nicht passt, bringt den Kurzbericht, mit Grund; er zählt nicht als Fund", () => {
+    // Nur Spieler mit dem Wert 30 bis 40 im Suchfeld: keiner erreicht 65.
+    const gs = lege(spielstand({ buero: 0, nebelAus: true, werte: [90, 50, 30, 31, 32, 33] }), { art: "disziplin", disziplinId: DISZ, stufe: "stark" }).gs;
+    const nach = tag(gs, 1);
+    const auftrag = scoutAuftragStand(nach, TEAM).auftraege[0]!;
+    expect(auftrag.gesichtet).toHaveLength(1);
+    expect(auftrag.funde).toHaveLength(0);
+    const record = getTeamScoutIntelRecords(nach, TEAM).find((r) => r.playerId === auftrag.gesichtet[0])!;
+    expect(record).toMatchObject({ source: "auftrag", certainty: 25 });
+    expect(record.grund).toBe(`disziplin:${DISZ}:65`);
+  });
+
+  it("das Wissen gilt für jeden Auftrag: der Spieler bleibt gesichtet und wird nicht voll ausgescoutet", () => {
+    const gs = lege(spielstand({ buero: 0, nebelAus: true, werte: [90, 50, 30, 31, 32, 33] }), { art: "disziplin", disziplinId: DISZ, stufe: "stark" }).gs;
+    let nach = tag(gs, 1);
+    nach = tag(nach, 2);
+    nach = tag(nach, 3);
+    const records = getTeamScoutIntelRecords(nach, TEAM).filter((r) => r.source === "auftrag");
+    expect(records).toHaveLength(3);
+    expect(records.every((r) => r.certainty === 25)).toBe(true);
+  });
+
+  it("das Wissen verblasst stufenweise und fällt nach etwa einer Saison ganz weg", () => {
+    const gs = lege(spielstand({ buero: 0, nebelAus: true, werte: [90, 50, 30, 31, 32, 33] }), { art: "disziplin", disziplinId: DISZ, stufe: "stark" }).gs;
+    const nach = tag(gs, 1);
+    const playerId = scoutAuftragStand(nach, TEAM).auftraege[0]!.gesichtet[0]!;
+    const frisch = getPlayerScoutCertainty(nach, TEAM, playerId);
+    expect(frisch).toBe(25);
+    // 8 Spieltage je Saison, ein Schritt je 0,8 Saisons (6,4 Spieltage): nach 7 Spieltagen ist die Stufe weg.
+    const spaeter = { ...nach, season: { ...nach.season, currentMatchday: 8 } };
+    expect(getPlayerScoutCertainty(spaeter, TEAM, playerId)).toBe(0);
+    // In der nächsten Saison zählt der Record weiter (nicht mehr ohne Stempel): mit Büro 3 bleibt dann nur das Büro.
+    const naechste = { ...nach, season: { ...nach.season, id: "season-2", year: 2 }, seasonState: { ...nach.seasonState, seasonId: "season-2", scoutAuftragRegel: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" as const }] } } };
+    expect(getPlayerScoutCertainty(naechste, TEAM, playerId)).toBe(0);
+    expect(getTeamScoutIntelRecords(naechste, TEAM)).toHaveLength(0);
+  });
+
+  it("mit höherer Sicherheit verblasst es langsamer und bleibt über die Saisongrenze sichtbar", () => {
+    const { gs } = start();
+    let nach = gs;
+    for (let nr = 1; nr <= 3; nr += 1) nach = tag(nach, nr);
+    const fund = scoutAuftragStand(nach, TEAM).auftraege[0]!.funde[0]!.playerId;
+    const vorher = getPlayerScoutCertainty(nach, TEAM, fund);
+    expect(vorher).toBeGreaterThanOrEqual(25);
+    const naechste = { ...nach, season: { ...nach.season, id: "season-2", year: 2, currentMatchday: 1 }, seasonState: { ...nach.seasonState, seasonId: "season-2", scoutAuftragRegel: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" as const }] } } };
+    const danach = getPlayerScoutCertainty(naechste, TEAM, fund);
+    expect(danach).toBeLessThan(vorher);
+    expect(danach).toBeGreaterThanOrEqual(0);
+  });
+
+  it("die Obergrenze hält die Kurzberichte klein, ein ganz verblasster Record fällt weg", () => {
+    let gs = lege(spielstand({ buero: 5, nebelAus: true, werte: [90, 50, ...Array.from({ length: 200 }, () => 30)] }), { art: "disziplin", disziplinId: DISZ, stufe: "spitze" }).gs;
+    for (let nr = 1; nr <= 8; nr += 1) gs = tag(gs, nr);
+    const kurz = getTeamScoutIntelRecords(gs, TEAM).filter((r) => r.source === "auftrag");
+    expect(kurz.length).toBeGreaterThan(0);
+    expect(kurz.length).toBeLessThanOrEqual(SCOUT_KURZBERICHT_MAX);
+  });
+
+  it("verkaufte eigene Spieler kennt man zunächst zu 100 %, dann verschwimmt es", () => {
+    const gs = spielstand({ buero: 0 });
+    const verkauft: GameState = {
+      ...gs,
+      rosters: gs.rosters.filter((r) => r.playerId !== "p-1"),
+      transferHistory: [{ id: "t1", playerId: "p-1", seasonId: "season-1", matchdayId: "md-2", seasonLabel: "S1", transferType: "sell", fromTeamId: TEAM, toTeamId: ANDERES, fee: 5, salary: 1, marketValue: 5, remainingContractLength: 2, happenedAt: "2026-12-13T00:00:00.000Z" }],
+    };
+    expect(getEffectiveScoutingLevel(verkauft, TEAM, "p-1")).toBe(5);
+    expect(getEffectiveScoutingLevel(verkauft, TEAM, "p-3")).toBe(0);
+    const spaeter = { ...verkauft, season: { ...verkauft.season, id: "season-2", year: 2, currentMatchday: 1 }, seasonState: { ...verkauft.seasonState, scoutAuftragRegel: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" as const }] } } };
+    expect(getEffectiveScoutingLevel(spaeter, TEAM, "p-1")).toBeLessThan(5);
+    expect(getEffectiveScoutingLevel(spaeter, TEAM, "p-1")).toBeGreaterThan(0);
+    const viel = { ...verkauft, season: { ...verkauft.season, id: "season-6", year: 6 } };
+    expect(getEffectiveScoutingLevel(viel, TEAM, "p-1")).toBe(0);
+    // Rückweg: ohne Stempel „neu“ gilt das alte Verhalten.
+    const alt = spielstand({ buero: 0, regel: "alt" });
+    expect(getEffectiveScoutingLevel({ ...alt, rosters: [], transferHistory: verkauft.transferHistory }, TEAM, "p-1")).toBe(0);
   });
 });

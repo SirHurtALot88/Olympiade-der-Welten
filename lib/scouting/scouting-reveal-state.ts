@@ -1,5 +1,6 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getFacilityLevel, getTeamFacilityState } from "@/lib/facilities/facility-effects";
+import { scoutEhemaligenStufe, scoutRecordSicherheit, scoutWissenAktivFuer } from "@/lib/scouting/scout-wissen";
 
 /**
  * Lesende Scouting-Zustandsfragen („wie viel weiß Team X über Spieler Y?").
@@ -26,7 +27,10 @@ export function getPlayerScoutCertainty(gameState: GameState, teamId: string, pl
     return 100;
   }
   const record = getTeamScoutIntelRecords(gameState, teamId).find((entry) => entry.playerId === playerId) ?? null;
-  return record?.certainty ?? 0;
+  // Wissen für alle Gesichteten (14.12.): Records der Aufträge verblassen und gelten über die Saisongrenze hinaus (nur mit Stempel „neu“).
+  if (!scoutWissenAktivFuer(gameState)) return record?.certainty ?? 0;
+  const altRecord = (gameState.seasonState.scoutIntelByTeamId?.[teamId] ?? []).find((entry) => entry.playerId === playerId && entry.source === "auftrag" && entry.sichtJahr != null) ?? null;
+  return Math.max(record ? scoutRecordSicherheit(gameState, record, true) : 0, altRecord ? scoutRecordSicherheit(gameState, altRecord, true) : 0);
 }
 
 /**
@@ -57,7 +61,8 @@ export function getScoutingOfficeLevel(gameState: GameState, teamId: string) {
 export function getEffectiveScoutingLevel(gameState: GameState, teamId: string, playerId: string) {
   const facilityLevel = getScoutingOfficeLevel(gameState, teamId);
   const certainty = getEffectiveRevealConfidence(gameState, teamId, playerId);
-  return clamp(facilityLevel + Math.floor(certainty / 25), 0, 5);
+  // Früher eigene Spieler: zunächst exakt bekannt, die Stufe verblasst langsam (14.12.).
+  return clamp(Math.max(facilityLevel + Math.floor(certainty / 25), scoutEhemaligenStufe(gameState, teamId, playerId)), 0, 5);
 }
 
 /**
