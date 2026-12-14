@@ -2,18 +2,20 @@
 
 Stand: Konzept und Mockup. **Nichts davon ist gebaut, nichts gemessen, nichts bestellt.** Die Eignungsmatrix bleibt unangetastet.
 
+**Entschieden (Chris, 14.12. abends): Variante B „Große Rundfahrt“, 6:22.** Die Rundfahrt darf damit bis 6:30 dauern (Abschnitt 10).
+
 Mockup: `public/mockups/strecken-abschnitte-14-12.html` (Bedienung in Abschnitt 14).
 
 ## 0. Kurzfassung
 
 - **Ja, die Karten lassen sich einfach größer machen.** Die Strecke kommt schon heute aus einem Generator. Vorschlag: Karte von 64 × 48 auf 104 × 72 Felder, der Weg wird damit etwa 2,3-mal so lang.
-- **Eine Etappe besteht aus 10 bis 14 Abschnitten.** Jeder Abschnitt hat einen Untergrund, eine Breite und eine Höhe. Die Eis-Etappe ist damit etwa zur Hälfte geräumter Weg, zu einem Drittel Schnee und nur zu 15 % Eis. Die Kopfstein-Etappe hat drei Pflaster-Stücke, zusammen 35 %.
+- **Eine Etappe besteht aus 12 bis 16 Abschnitten** (im Mockup 12 und 14). Jeder Abschnitt hat einen Untergrund, eine Breite und eine Höhe. Die Eis-Etappe ist damit etwa zur Hälfte geräumter Weg, zu einem Drittel Schnee und nur zu 15 % Eis. Die Kopfstein-Etappe hat drei Pflaster-Stücke, zusammen 35 %.
 - **Breite in Spuren.** Start und Ziel sind 6 Spuren breit, normal sind 3, Überholstellen 4 bis 5, Engstellen 2, ein Nadelöhr (schmale Brücke) 1.
 - **An Engstellen zählt die Körpergröße.** Vorbei kommt nur, wer neben den Vordermann passt. Hinter dem Lavagolem passt in der Engstelle niemand vorbei. Wer trotzdem will, muss tackeln, und ein kleiner Läufer hat gegen einen großen fast keine Chance (5 %).
 - **Auf Eis kann man ausrutschen**, wenn man schneller läuft, als die eigene Fahrsicherheit trägt.
 - **Startaufstellung 6 nebeneinander, 2 Reihen.** Jedes Team hat 3 vorn und 3 dahinter. Der Platz kommt aus dem Slot der Aufstellung, und der Slot trägt eine Rolle (Slot 1 ist der Kapitän).
 - **Start und Ziel als Baukasten** für alle Renndisziplinen, auch Takeshi: ein breites Tor je Gebiet, das sich auf 2 bis 8 Spuren ziehen lässt. Asset-Liste mit Maßen in Abschnitt 9.
-- **Offener Konflikt Spieldauer:** Die Bibel verlangt 3 bis 5 Minuten. Drei Varianten in Abschnitt 10, Empfehlung Variante A (4:52).
+- **Spieldauer entschieden:** Die Bibel verlangt 3 bis 5 Minuten. Chris hat aus drei Varianten die **Variante B (6:22)** gewählt, die Rundfahrt bekommt eine Ausnahme bis 6:30 (Abschnitt 10).
 
 ## 1. Was Chris gesagt hat (14.12.)
 
@@ -34,7 +36,7 @@ Ja. Der Weg wird schon heute aus der Saat des Spiels erzeugt. Für größere Kar
 | Karte | 64 × 48 Felder | 104 × 72 Felder |
 | Weglänge | etwa 200 bis 230 Felder | etwa 470 bis 500 Felder |
 | Kehren | 4 Reihen | 5 Reihen |
-| Abschnitte | 1 Untergrund je Etappe | 10 bis 14 Abschnitte |
+| Abschnitte | 1 Untergrund je Etappe | 12 bis 16 Abschnitte |
 | Berge je Etappe | 1 bis 2 | 3 bis 4 Anstiege, 2 bis 3 Abfahrten, dazwischen Flachstücke |
 
 **Dauer hängt an zwei Stellschrauben:** der Weglänge und dem Lauftempo im Bild. Im Mockup laufen die Figuren mit etwa 4,3 Feldern je Sekunde durchs Bild, im Spiel sind es heute geschätzt 2,7 (geschätzt, nicht gemessen).
@@ -48,6 +50,15 @@ Ja. Der Weg wird schon heute aus der Saat des Spiels erzeugt. Für größere Kar
 Das ist keine Zeitlupe und kein Zeitraffer, die Figuren laufen einfach eine längere Strecke zügiger. Ob das Tempo im Mockup gut aussieht, ist eine Geschmacksfrage an Chris (Frage 2). Falls nicht: mittlere Karte bei heutigem Tempo ergibt dieselben knapp zwei Minuten, dann mit 8 bis 10 Abschnitten.
 
 Im Mockup (Schau-Rechnung, nicht die Engine): Eis-Etappe Sieger 1:52, Letzter 2:09. Kopfstein-Etappe Sieger 1:53, Letzter 2:00.
+
+**Für die gewählte Variante B (Feld-Etappen 2:30 und 2:40)** gibt es zwei Wege:
+
+| Weg | Karte | Bildtempo | Etappe |
+|---|---|---|---|
+| **ruhiger laufen (Empfehlung)** | 104 × 72, etwa 490 Felder | etwa 3,2 Felder je Sekunde, zwischen heute und Mockup | 2:30 |
+| noch größere Karte | etwa 120 × 84, etwa 650 Felder | wie im Mockup, 4,3 | 2:30 |
+
+Empfehlung: dieselbe Karte wie im Mockup, die Figuren laufen etwas ruhiger. Das ist weniger zu malen, und die Engstellen und Untergründe bleiben länger im Bild. Die Königsetappe (2:40) bekommt einen Anstieg mehr. Das Mockup läuft weiter mit dem schnelleren Tempo, dort dauert eine Etappe deshalb knapp zwei Minuten.
 
 ## 3. Abschnitte: der Baukasten
 
@@ -75,11 +86,11 @@ Je Gebiet drei Untergründe (ein fester, zwei besondere):
 
 ### Regeln für den Generator
 
-- 10 bis 14 Abschnitte je Etappe, jeder 4 bis 14 % der Länge (etwa 75 bis 260 m).
+- 12 bis 16 Abschnitte je Feld-Etappe (Zeitfahr-Etappe 6 bis 8), jeder 4 bis 14 % der Länge (etwa 75 bis 260 m).
 - Der prägende Untergrund kommt in 2 bis 4 getrennten Stücken und macht zusammen 30 bis 50 % aus.
 - Eis höchstens 15 %, nie in einer Engstelle, nie im Nadelöhr, nie auf der Zielgeraden.
 - Fester Weg mindestens 40 %, immer am Start und im Ziel.
-- Höchstens 1 Engstelle und 1 Nadelöhr je Etappe (Variante A), zusammen höchstens 12 % der Länge. **Nach jeder Engstelle folgt eine Überholstelle**, mindestens anderthalbmal so lang.
+- Höchstens 2 Engstellen und 1 Nadelöhr je Feld-Etappe (im Mockup 1 und 1), zusammen höchstens 12 % der Länge. **Nach jeder Engstelle folgt eine Überholstelle**, mindestens anderthalbmal so lang.
 - Anstiege führen von der Kamera weg nach hinten (Lehre aus der Rundfahrt), damit ein Berg wie ein Berg aussieht.
 - Der Übergang zwischen zwei Untergründen ist gemalt und weich, kein Schnitt, kein Gitter.
 
@@ -143,7 +154,7 @@ Wer nicht vorbeipasst, hat zwei Möglichkeiten: **dahinter bleiben** (und im Win
 - **Gelingt** der Tackle: Der Angreifer ist vorbei, der Vordermann taumelt etwa 0,6 s.
 - **Misslingt** er: Der Angreifer prallt sichtbar ab, verliert etwa 0,7 s und etwas Kraft, danach Pause von einigen Sekunden.
 
-Zielgröße: **2 bis 5 Tackle-Versuche je Etappe**, alle an Engstelle oder Nadelöhr. Im Mockup sind es 9, das ist zu viel und wird beim Bau über längere Pausen gesenkt.
+Zielgröße: **2 bis 5 Tackle-Versuche je Etappe** (bei den längeren Etappen der Variante B bis 6), alle an Engstelle oder Nadelöhr. Im Mockup sind es 9, das ist zu viel und wird beim Bau über längere Pausen gesenkt.
 
 Das ändert Chris' Linie vom 14.12. mittags („keine Kontakte erzwingen“) nicht: Es wird nichts erzwungen. Die Nähe entsteht von selbst, weil der Weg schmal ist.
 
@@ -159,7 +170,7 @@ Fahrsicherheit kommt aus Dexterity und Awareness, die im Zeitfahren zusammen 37 
 
 ## 7. Ausdauer bekommt Zeit
 
-Jeder Läufer hat einen Kraftvorrat. Wer über seinem Dauertempo läuft oder im Wind führt, verbraucht ihn, wer im Windschatten läuft, schont ihn. Wer 5 % über seinem Dauertempo läuft, ist nach etwa 50 bis 80 s leer. In einer Etappe von 85 s merkt man das kaum. Bei knapp zwei Minuten entscheidet es das Finale: Im Mockup sind auf dem Schlussanstieg drei Läufer leer, die lange im Wind waren, und die Helfer aus dem Feld kommen frisch an.
+Jeder Läufer hat einen Kraftvorrat. Wer über seinem Dauertempo läuft oder im Wind führt, verbraucht ihn, wer im Windschatten läuft, schont ihn. Wer 5 % über seinem Dauertempo läuft, ist nach etwa 50 bis 80 s leer. In einer Etappe von 85 s merkt man das kaum. Bei zwei bis zweieinhalb Minuten entscheidet es das Finale: Im Mockup sind auf dem Schlussanstieg drei Läufer leer, die lange im Wind waren, und die Helfer aus dem Feld kommen frisch an.
 
 Achtung für die Abnahme: Längere Etappen verschieben das Gewicht Richtung Stamina (Matrix 15 %). Ob das Budget hält, zeigt erst die Messung. Der Hebel dafür ist die Größe des Kraftvorrats.
 
@@ -233,7 +244,14 @@ Die Bibel verlangt 3 bis 5 Minuten je Disziplin. Die Rundfahrt liegt heute bei e
 
 (Summen mit zwei Tafeln zu je 6 s.)
 
-**Empfehlung A.** Das Zeitfahren wird ein kurzer Prolog, denn dort gibt es weder Feld noch Engstelle, also am wenigsten zu sehen. Die zwei Feld-Etappen bekommen die Zeit: knapp zwei Minuten mit 10 bis 14 Abschnitten. Das ist gut ein Drittel mehr als heute je Etappe, und die Bibel bleibt, wie sie ist. Wenn A im Spiel gefällt und Chris mehr will, ist B derselbe Baukasten mit längeren Etappen.
+**Entscheidung (Chris, 14.12., Entscheidungskarte): Variante B „Große Rundfahrt“.** Meine Empfehlung war A, Chris will die längere Fassung.
+
+Was daraus folgt:
+- Zeitfahr-Etappe 1:00, Feld-Etappe 2:30, Königsetappe 2:40, dazu zwei Tafeln zu je 6 s, zusammen 6:22.
+- **Ausnahme von der 5-Minuten-Regel nur für die Rundfahrt, Obergrenze 6:30.** Alle anderen Disziplinen bleiben bei 3 bis 5 Minuten. Die Ausnahme steht mit Datum in `docs/regeln/abnahme-arena.md` (Abschnitt Spieldauer) und gilt erst, wenn die größeren Strecken mit Stempel gebaut sind.
+- Die Bibel sagt dazu: Chris spult bei Bedarf schneller. Das Abspieltempo bleibt natürlich, keine Zeitlupe.
+- Die Dauer-Messung der Abnahme prüft die Rundfahrt dann gegen 5:30 bis 6:30 statt 3 bis 5 Minuten.
+- Mehr Länge heißt mehr Gewicht für Ausdauer. Das Matrix-Budget (Stamina 15 %) wird in der Abnahme besonders geprüft, Hebel ist der Kraftvorrat (Abschnitt 7).
 
 ## 11. Wertung, Stempel, Risiken
 
@@ -256,7 +274,7 @@ Die Bibel verlangt 3 bis 5 Minuten je Disziplin. Die Rundfahrt liegt heute bei e
 | Kraft leer | Kraftbalken in der Karte, Einblender, Figur wird sichtbar langsamer |
 | Startplatz aus Slot | Startfelder in Teamfarbe am Boden, Rolle und Slot am Namen |
 
-Kontakt-Check der Bibel: Kontakt nur bei echter Nähe (ja, höchstens 1,4 m, entsteht aus der Strecke), Akteur und Ziel zusammen im Bild (ja, Regie zoomt auf beide), Ursache verständlich (ja, Statur und Chance im Einblender), Dauer 3 bis 5 Minuten (Variante A ja, B nein).
+Kontakt-Check der Bibel: Kontakt nur bei echter Nähe (ja, höchstens 1,4 m, entsteht aus der Strecke), Akteur und Ziel zusammen im Bild (ja, Regie zoomt auf beide), Ursache verständlich (ja, Statur und Chance im Einblender), Dauer: 6:22 mit der von Chris entschiedenen Ausnahme bis 6:30 für die Rundfahrt.
 
 ## 13. Ausblick: Staffel-Rundkurse und Kampfarenen
 
@@ -296,9 +314,9 @@ Eine Arena, ein Thread: Diese Scheiben kommen nach den laufenden Rundfahrt-Schri
 
 ## 16. Fragen an Chris
 
-1. **Dauer:** Variante A (4:52, Zeitfahren als kurzer Prolog, zwei Etappen von knapp zwei Minuten), B (6:22, Ausnahme von der 5-Minuten-Regel) oder C (nur zwei Etappen)? Empfehlung: **A**.
-2. **Lauftempo:** Die Figuren laufen im Mockup zügiger durchs Bild als heute im Spiel. Passt das? Empfehlung: **ja**. Wenn nein, nehmen wir die mittlere Karte bei heutigem Tempo.
-3. **Engstellen:** 1 Engstelle und 1 Nadelöhr je Etappe, 2 bis 5 Tackle-Versuche, klein gegen groß fast chancenlos. Passt das? Empfehlung: **ja**.
+1. **Dauer:** entschieden am 14.12., **Variante B** (6:22, Ausnahme bis 6:30).
+2. **Lauftempo und Karte für Variante B:** dieselbe Karte wie im Mockup, die Figuren laufen etwas ruhiger als dort (zwischen heute und Mockup)? Empfehlung: **ja**. Die andere Möglichkeit ist eine noch größere Karte bei Mockup-Tempo.
+3. **Engstellen:** 1 bis 2 Engstellen und 1 Nadelöhr je Etappe, 2 bis 6 Tackle-Versuche, klein gegen groß fast chancenlos. Passt das? Empfehlung: **ja**.
 4. **Statur** in vier Klassen aus der Bildgröße der Figur (klein, mittel, groß, riesig)? Empfehlung: **ja**.
 5. **Slot-Rollen:** Slot 1 Kapitän, 2 Sprinter, 3 Angreifer, 4 Edelhelfer, 5 und 6 Helfer. Rollen sind nur Verhalten, kein Bonus, und gelten nur im Team-Modus. Passt das? Empfehlung: **ja**.
 6. **Eis:** 1 bis 3 Ausrutscher je Etappe, knapp jeder dritte ein Sturz. Passt das? Empfehlung: **ja**.

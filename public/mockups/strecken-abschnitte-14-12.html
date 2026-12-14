@@ -1219,19 +1219,19 @@ function blattZeichne(S){
 function setzeBlatt(an){ Z.blatt=an; $("blatt").classList.toggle("auf",an); document.body.classList.toggle("blatt",an); if(an)blattZeichne(stand(Z.T)); }
 // ---------- Tafel: Wie lang darf die Disziplin sein? Drei Varianten zum Vergleich ----------
 const VARIANTEN=[
-  {k:"A",n:"Im Rahmen",sum:"4:52",bibel:"hält die 5 Minuten",teile:[["Prolog",50,"z"],["Tafel",6,"t"],["Etappe",115,"f"],["Tafel",6,"t"],["Etappe",115,"f"]],txt:"Das Zeitfahren wird ein kurzer Prolog. Die zwei Feld-Etappen werden knapp zwei Minuten lang, mit 10 bis 14 Abschnitten.",emp:true},
-  {k:"B",n:"Große Rundfahrt",sum:"6:22",bibel:"braucht eine Ausnahme bis 6:30",teile:[["Zeitfahren",60,"z"],["Tafel",6,"t"],["Etappe",150,"f"],["Tafel",6,"t"],["Königsetappe",160,"f"]],txt:"Alles länger: 14 bis 18 Abschnitte je Etappe, die Ausdauer entscheidet deutlich mehr. Du spulst öfter vor."},
+  {k:"A",n:"Im Rahmen",sum:"4:52",bibel:"hält die 5 Minuten",teile:[["Prolog",50,"z"],["Tafel",6,"t"],["Etappe",115,"f"],["Tafel",6,"t"],["Etappe",115,"f"]],txt:"Das Zeitfahren wird ein kurzer Prolog. Die zwei Feld-Etappen werden knapp zwei Minuten lang, mit 10 bis 14 Abschnitten."},
+  {k:"B",n:"Große Rundfahrt",sum:"6:22",emp:true,bibel:"Ausnahme bis 6:30 nur für die Rundfahrt",teile:[["Zeitfahren",60,"z"],["Tafel",6,"t"],["Etappe",150,"f"],["Tafel",6,"t"],["Königsetappe",160,"f"]],txt:"Alles länger: 12 bis 16 Abschnitte je Etappe, die Ausdauer entscheidet deutlich mehr. Du spulst öfter vor."},
   {k:"C",n:"Zwei große Etappen",sum:"4:36",bibel:"hält die 5 Minuten, bricht aber „immer drei Etappen“",teile:[["Zeitfahren",60,"z"],["Tafel",6,"t"],["Große Etappe",210,"f"]],txt:"Eine einzige, sehr lange Feld-Etappe von dreieinhalb Minuten. Weniger Abwechslung bei den Gebieten."},
   {k:"H",n:"Heute",sum:"4:55",bibel:"Stand heute",teile:[["Zeitfahren",85,"z"],["Tafel",6,"t"],["Etappe",85,"f"],["Tafel",6,"t"],["Etappe",85,"f"]],txt:"Drei Etappen zu je knapp anderthalb Minuten auf der kleinen Karte, je Etappe ein Untergrund."}
 ];
 function tafelZeigen(an){
   Z.tafel=an; const el=$("tafel"); el.classList.toggle("auf",an); if(!an)return; Z.play=false; bedZeichne();
   const mm=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
-  el.innerHTML='<div class="tw glas"><div class="tk"><div><small>Frage an Chris · Spieldauer</small><b>Wie lang darf die Rundfahrt werden?</b></div><span class="x"></span><button class="zu" data-b="tafel">schließen</button></div><div class="vg">'+
+  el.innerHTML='<div class="tw glas"><div class="tk"><div><small>Entschieden · Spieldauer</small><b>Wie lang darf die Rundfahrt werden?</b></div><span class="x"></span><button class="zu" data-b="tafel">schließen</button></div><div class="vg">'+
     VARIANTEN.map(v=>'<div class="vk'+(v.emp?" emp":"")+(v.k==="H"?" heute":"")+'"><div class="vh"><i>'+v.k+'</i><b>'+v.n+'</b><strong class="t">'+v.sum+'</strong></div>'+
       '<div class="vb">'+v.teile.map(p=>'<u class="'+p[2]+'" style="width:'+(p[1]/400*100).toFixed(2)+'%" title="'+p[0]+'">'+(p[2]==="t"?"":'<s>'+p[0]+'</s><em class="t">'+mm(p[1])+'</em>')+'</u>').join("")+'<span class="g5"></span></div>'+
-      '<p>'+v.txt+'</p><small>'+(v.emp?"Empfehlung · ":"")+v.bibel+'</small></div>').join("")+
-    '</div><div class="vf">Der helle Strich ist die Grenze der Bibel bei 5 Minuten. Die Balken zeigen Planwerte, gemessen wird erst nach deinem Ja. Dieses Mockup zeigt eine Etappe der Variante A (knapp zwei Minuten).</div></div>';
+      '<p>'+v.txt+'</p><small>'+(v.emp?"Gewählt von Chris am 14.12. · ":"")+v.bibel+'</small></div>').join("")+
+    '</div><div class="vf">Der helle Strich ist die Bibel-Grenze bei 5 Minuten. Planwerte, gemessen wird erst nach deinem Ja. Im Mockup läuft die Etappe schneller (knapp zwei Minuten), in Variante B ruhiger in 2:30.</div></div>';
 }
 // ---------- Etappenprofil: Höhe, Untergrund und Breite in einem Bild ----------
 const cProfil=$("cProfil"),pg=cProfil.getContext("2d"),cKarte=$("cKarte"),kg=cKarte.getContext("2d");
