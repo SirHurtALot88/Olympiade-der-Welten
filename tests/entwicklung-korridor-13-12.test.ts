@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   aktuellerSpieltagUnberuehrt,
   entwicklungKorridorNeu4Fuer,
+  entwicklungMinusBremseNeu5Fuer,
   entwicklungNeuFuer,
   entwicklungVerteilungFuer,
   entwicklungsRegelFuer,
@@ -12,13 +13,14 @@ import {
 import {
   ENTWICKLUNGS_PARAMETER_NEU3,
   ENTWICKLUNGS_PARAMETER_NEU4,
+  ENTWICKLUNGS_PARAMETER_NEU5,
   entwicklungsParameterFuer,
 } from "@/lib/training/entwicklung-neu";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
 import { fuehreTagZusammen } from "@/lib/training/entwicklung-tag";
-import { kappeZuwachsAufRest, saisonBremsFaktor, saisonRestFuer, saisonZuwachsMaxFuer } from "@/lib/training/saison-zuwachs-deckel";
+import { kappeZuwachsAufRest, saisonBremsFaktor, saisonMinusBremsFaktor, saisonRestFuer, saisonZuwachsMaxFuer } from "@/lib/training/saison-zuwachs-deckel";
 
-type Regel = "neu2" | "neu3" | "neu4";
+type Regel = "neu2" | "neu3" | "neu4" | "neu5";
 
 /** Eine laufende Battle-Saison mit zwei gebuchten Spieltagen (md-1, md-2); md-3 ist der aktuelle. */
 function laufend(regel: Regel, opts: { verlaufHeute?: boolean; status?: string } = {}) {
@@ -43,8 +45,10 @@ afterEach(() => {
 });
 
 describe("Entwicklung neu4 (Korridor, 13.12.)", () => {
-  it("Vorgabe ist neu4, Rueckweg ueber OLY_ENTWICKLUNG=neu3 und neu2", () => {
+  it("Vorgabe ist neu5, Rueckweg ueber OLY_ENTWICKLUNG=neu4, neu3 und neu2", () => {
     delete process.env.OLY_ENTWICKLUNG;
+    expect(entwicklungsRegelSchalter()).toBe("neu5");
+    process.env.OLY_ENTWICKLUNG = "neu4";
     expect(entwicklungsRegelSchalter()).toBe("neu4");
     process.env.OLY_ENTWICKLUNG = "neu3";
     expect(entwicklungsRegelSchalter()).toBe("neu3");
@@ -152,5 +156,54 @@ describe("Weiche Bremse vor dem Saison-Deckel (neu4)", () => {
   it("ohne Bremse (faktor fehlt oder 1) rechnet alles bit-gleich wie zuvor", () => {
     const zuwachs = { power: 1.234, will: 0.5 };
     expect(kappeZuwachsAufRest(zuwachs, { summe: 99, jeAttribut: { power: 99, will: 99 }, faktor: 1 } as never)).toBe(zuwachs);
+  });
+});
+
+describe("Weiche Bremse nach unten (neu5, 14.12.)", () => {
+  const p5 = ENTWICKLUNGS_PARAMETER_NEU5;
+
+  it("neu5 ist neu4 plus Minus-Bremse; neu4 und aeltere bremsen nach unten nicht", () => {
+    expect(entwicklungKorridorNeu4Fuer(stand("neu5"))).toBe(true);
+    expect(entwicklungMinusBremseNeu5Fuer(stand("neu5"))).toBe(true);
+    expect(entwicklungMinusBremseNeu5Fuer(stand("neu4"))).toBe(false);
+    expect(entwicklungsParameterFuer(stand("neu5")).saisonMinusStart).toBe(p5.saisonMinusStart);
+    expect(entwicklungsParameterFuer(stand("neu4")).saisonMinusStart).toBeGreaterThanOrEqual(entwicklungsParameterFuer(stand("neu4")).saisonMinusMax);
+    expect(saisonMinusBremsFaktor(-40, ENTWICKLUNGS_PARAMETER_NEU4)).toBe(1);
+    expect(saisonMinusBremsFaktor(-40, ENTWICKLUNGS_PARAMETER_NEU3)).toBe(1);
+  });
+
+  it("Faktor 1 bis zum Start, danach fallend, am Rand 0; Zuwachs bremst das nie", () => {
+    expect(saisonMinusBremsFaktor(5, p5)).toBe(1);
+    expect(saisonMinusBremsFaktor(-p5.saisonMinusStart, p5)).toBe(1);
+    expect(saisonMinusBremsFaktor(-p5.saisonMinusMax, p5)).toBe(0);
+    expect(saisonMinusBremsFaktor(-99, p5)).toBe(0);
+    let vorher = 1;
+    for (let n = 0; n >= -20; n -= 1) {
+      const f = saisonMinusBremsFaktor(n, p5);
+      expect(f).toBeLessThanOrEqual(vorher + 1e-12);
+      vorher = f;
+    }
+  });
+
+  it("Abbau und negative Leistung werden gebremst, Zuwachs nicht", () => {
+    const rest = (minusFaktor: number) => ({ summe: 50, jeAttribut: { power: 50 }, faktor: 1, minusFaktor }) as never;
+    const ohne = fuehreTagZusammen({ vorher: { power: 40 }, deckel: { power: 90 }, t: {}, a: { power: 1 }, l: { power: -2 }, saisonRest: rest(1) });
+    const mit = fuehreTagZusammen({ vorher: { power: 40 }, deckel: { power: 90 }, t: {}, a: { power: 1 }, l: { power: -2 }, saisonRest: rest(0.5) });
+    expect(mit.a.power).toBeCloseTo((ohne.a.power ?? 0) / 2, 3);
+    expect(mit.p.power).toBeCloseTo((ohne.p.power ?? 0) / 2, 3);
+    const plus = fuehreTagZusammen({ vorher: { power: 40 }, deckel: { power: 90 }, t: { power: 1 }, a: {}, l: { power: 2 }, saisonRest: rest(0.2) });
+    const plusOhne = fuehreTagZusammen({ vorher: { power: 40 }, deckel: { power: 90 }, t: { power: 1 }, a: {}, l: { power: 2 }, saisonRest: rest(1) });
+    expect(plus).toEqual(plusOhne);
+  });
+
+  it("ohne minusFaktor (alte Rest-Objekte, neu4) rechnet alles wie zuvor", () => {
+    const alt = fuehreTagZusammen({ vorher: { power: 40 }, deckel: { power: 90 }, t: {}, a: { power: 1 }, l: { power: -2 }, saisonRest: { summe: 50, jeAttribut: { power: 50 }, faktor: 1 } as never });
+    const mit1 = fuehreTagZusammen({ vorher: { power: 40 }, deckel: { power: 90 }, t: {}, a: { power: 1 }, l: { power: -2 }, saisonRest: { summe: 50, jeAttribut: { power: 50 }, faktor: 1, minusFaktor: 1 } as never });
+    expect(mit1).toEqual(alt);
+  });
+
+  it("Rueckweg: neu5 laeuft ab dem naechsten Spieltag zurueck auf neu4; neu4 wird neu5", () => {
+    expect(entwicklungsRegelFuer(stempleEntwicklungsRegelNachLaden(laufend("neu5"), "neu4"))).toBe("neu4");
+    expect(entwicklungsRegelFuer(stempleEntwicklungsRegelNachLaden(laufend("neu4"), "neu5"))).toBe("neu5");
   });
 });

@@ -14,7 +14,7 @@
  * `setzeEntwicklungsParameterFuerMessung` (`scripts/miss-entwicklung.ts`); die Umgebung wird im Spiel nie gelesen.
  */
 
-import { entwicklungKorridorNeu4Fuer, entwicklungTempoNeu3Fuer, entwicklungVerteilungFuer, type EntwicklungsRegelQuelle } from "@/lib/resolve/entwicklung-regel";
+import { entwicklungKorridorNeu4Fuer, entwicklungMinusBremseNeu5Fuer, entwicklungTempoNeu3Fuer, entwicklungVerteilungFuer, type EntwicklungsRegelQuelle } from "@/lib/resolve/entwicklung-regel";
 
 export type EntwicklungsParameter = {
   /** Gewichte Training / Leistung (Chris, 22.11.: 60 / 40) und fuer Spieler mit dem Merkmal Diligent (75 / 25). */
@@ -73,6 +73,14 @@ export type EntwicklungsParameter = {
    */
   saisonTaperStart: number;
   saisonTaperExponent: number;
+  /**
+   * Weiche Bremse nach unten (nur "neu5", Chris 14.12.: "nach unten gilt dasselbe wie nach oben, kaum jemand unter -15"): ab diesem Minus der Saison
+   * (Summe der zwoelf Attribute, als Betrag) schrumpfen Abbau und negative Leistung des Tages mit 1 - ((Minus - Start) / (Max - Start))^Exponent,
+   * bei `saisonMinusMax` auf 0. `saisonMinusStart >= saisonMinusMax` heisst: keine Bremse (alle Fassungen vor "neu5").
+   */
+  saisonMinusStart: number;
+  saisonMinusMax: number;
+  saisonMinusExponent: number;
 };
 
 export const ENTWICKLUNGS_PARAMETER_STANDARD: EntwicklungsParameter = {
@@ -103,6 +111,9 @@ export const ENTWICKLUNGS_PARAMETER_STANDARD: EntwicklungsParameter = {
   saisonZuwachsMax: 30,
   saisonTaperStart: 30,
   saisonTaperExponent: 2,
+  saisonMinusStart: 99,
+  saisonMinusMax: 99,
+  saisonMinusExponent: 2,
 };
 
 /**
@@ -162,10 +173,23 @@ export const ENTWICKLUNGS_PARAMETER_NEU4: EntwicklungsParameter = {
   saisonTaperExponent: 2,
 };
 
+/**
+ * Stempel "neu5" (Vorgabe seit 14.12.; Chris: „Mach die schwachen so dass die bei -6,5 liegen, ich will lieber ueber die Seasons leicht plus als minus“ und
+ * „nach unten gilt das gleiche wie positiv, da soll kaum jemand unter -15 liegen“): "neu4" plus eine weiche Bremse nach unten (Spiegel der Bremse ab +12).
+ * Messung: docs/design/entwicklung-balance-22-11.md Abschnitt 13.
+ */
+export const ENTWICKLUNGS_PARAMETER_NEU5: EntwicklungsParameter = {
+  ...ENTWICKLUNGS_PARAMETER_NEU4,
+  saisonMinusStart: 10,
+  saisonMinusMax: 16,
+  saisonMinusExponent: 2,
+};
+
 let parameterCache: EntwicklungsParameter | null = null;
 let parameterNeu2Cache: EntwicklungsParameter | null = null;
 let parameterNeu3Cache: EntwicklungsParameter | null = null;
 let parameterNeu4Cache: EntwicklungsParameter | null = null;
+let parameterNeu5Cache: EntwicklungsParameter | null = null;
 let messUeberschreibung: Partial<EntwicklungsParameter> = {};
 
 /**
@@ -178,6 +202,7 @@ export function setzeEntwicklungsParameterFuerMessung(ueberschreibung: Partial<E
   parameterNeu2Cache = null;
   parameterNeu3Cache = null;
   parameterNeu4Cache = null;
+  parameterNeu5Cache = null;
 }
 
 export function entwicklungsParameter(): EntwicklungsParameter {
@@ -189,6 +214,10 @@ export function entwicklungsParameter(): EntwicklungsParameter {
 /** Die Parameter der Saison: Stempel "neu2" (Verteilung, 23.11.) rechnet mit `ENTWICKLUNGS_PARAMETER_NEU2`, "neu" mit dem Stand vom 22.11. */
 export function entwicklungsParameterFuer(gameState: EntwicklungsRegelQuelle): EntwicklungsParameter {
   if (!entwicklungVerteilungFuer(gameState)) return entwicklungsParameter();
+  if (entwicklungMinusBremseNeu5Fuer(gameState)) {
+    if (!parameterNeu5Cache) parameterNeu5Cache = { ...ENTWICKLUNGS_PARAMETER_NEU5, ...messUeberschreibung };
+    return parameterNeu5Cache;
+  }
   if (entwicklungKorridorNeu4Fuer(gameState)) {
     if (!parameterNeu4Cache) parameterNeu4Cache = { ...ENTWICKLUNGS_PARAMETER_NEU4, ...messUeberschreibung };
     return parameterNeu4Cache;
