@@ -1830,7 +1830,9 @@
    "ereignis": "zf_wechselrede",
    "dauer_ms": 4700,
    "stimmung": "sachlich",
-   "name_fassung": null
+   "name_fassung": null,
+   "paar": "zf_wechselrede_01",
+   "folge": 1
   },
   {
    "id": "zf_wechselrede_01__vex",
@@ -1842,7 +1844,9 @@
    "ereignis": "zf_wechselrede",
    "dauer_ms": 4954,
    "stimmung": "spoettisch",
-   "name_fassung": null
+   "name_fassung": null,
+   "paar": "zf_wechselrede_01",
+   "folge": 2
   },
   {
    "id": "zf_wechselrede_02__gorrak",
@@ -1854,7 +1858,9 @@
    "ereignis": "zf_wechselrede",
    "dauer_ms": 4898,
    "stimmung": "sachlich",
-   "name_fassung": null
+   "name_fassung": null,
+   "paar": "zf_wechselrede_02",
+   "folge": 1
   },
   {
    "id": "zf_wechselrede_02__vex",
@@ -1866,7 +1872,9 @@
    "ereignis": "zf_wechselrede",
    "dauer_ms": 3411,
    "stimmung": "spoettisch",
-   "name_fassung": null
+   "name_fassung": null,
+   "paar": "zf_wechselrede_02",
+   "folge": 2
   },
   {
    "id": "zf_wechselrede_03__gorrak",
@@ -1878,7 +1886,9 @@
    "ereignis": "zf_wechselrede",
    "dauer_ms": 2469,
    "stimmung": "sachlich",
-   "name_fassung": null
+   "name_fassung": null,
+   "paar": "zf_wechselrede_03",
+   "folge": 1
   },
   {
    "id": "zf_wechselrede_03__vex",
@@ -1890,7 +1900,9 @@
    "ereignis": "zf_wechselrede",
    "dauer_ms": 2096,
    "stimmung": "sachlich",
-   "name_fassung": null
+   "name_fassung": null,
+   "paar": "zf_wechselrede_03",
+   "folge": 2
   },
   {
    "id": "zf_wechselrede_04__gorrak",
@@ -1902,7 +1914,9 @@
    "ereignis": "zf_wechselrede",
    "dauer_ms": 3256,
    "stimmung": "sachlich",
-   "name_fassung": null
+   "name_fassung": null,
+   "paar": "zf_wechselrede_04",
+   "folge": 1
   },
   {
    "id": "zf_wechselrede_04__vex",
@@ -1914,7 +1928,9 @@
    "ereignis": "zf_wechselrede",
    "dauer_ms": 3970,
    "stimmung": "spoettisch",
-   "name_fassung": null
+   "name_fassung": null,
+   "paar": "zf_wechselrede_04",
+   "folge": 2
   },
   {
    "id": "zf_wechselrede_05__gorrak",
@@ -1926,7 +1942,9 @@
    "ereignis": "zf_wechselrede",
    "dauer_ms": 3976,
    "stimmung": "sachlich",
-   "name_fassung": null
+   "name_fassung": null,
+   "paar": "zf_wechselrede_05",
+   "folge": 1
   },
   {
    "id": "zf_wechselrede_05__vex",
@@ -1938,7 +1956,9 @@
    "ereignis": "zf_wechselrede",
    "dauer_ms": 3137,
    "stimmung": "sachlich",
-   "name_fassung": null
+   "name_fassung": null,
+   "paar": "zf_wechselrede_05",
+   "folge": 2
   },
   {
    "id": "zf_wechselrede_06__gorrak",
@@ -1950,7 +1970,9 @@
    "ereignis": "zf_wechselrede",
    "dauer_ms": 2823,
    "stimmung": "empoert",
-   "name_fassung": null
+   "name_fassung": null,
+   "paar": "zf_wechselrede_06",
+   "folge": 1
   },
   {
    "id": "zf_wechselrede_06__vex",
@@ -1962,7 +1984,9 @@
    "ereignis": "zf_wechselrede",
    "dauer_ms": 2832,
    "stimmung": "spoettisch",
-   "name_fassung": null
+   "name_fassung": null,
+   "paar": "zf_wechselrede_06",
+   "folge": 2
   },
   {
    "id": "zf_wechselrede_07__gorrak",
@@ -1974,7 +1998,9 @@
    "ereignis": "zf_wechselrede",
    "dauer_ms": 2552,
    "stimmung": "empoert",
-   "name_fassung": null
+   "name_fassung": null,
+   "paar": "zf_wechselrede_07",
+   "folge": 1
   },
   {
    "id": "zf_wechselrede_07__vex",
@@ -1986,7 +2012,9 @@
    "ereignis": "zf_wechselrede",
    "dauer_ms": 3190,
    "stimmung": "sachlich",
-   "name_fassung": null
+   "name_fassung": null,
+   "paar": "zf_wechselrede_07",
+   "folge": 2
   },
   {
    "id": "zf_wechselrede_08__gorrak",
@@ -1998,7 +2026,9 @@
    "ereignis": "zf_wechselrede",
    "dauer_ms": 2452,
    "stimmung": "sachlich",
-   "name_fassung": null
+   "name_fassung": null,
+   "paar": "zf_wechselrede_08",
+   "folge": 1
   },
   {
    "id": "zf_wechselrede_08__vex",
@@ -2010,7 +2040,9 @@
    "ereignis": "zf_wechselrede",
    "dauer_ms": 3791,
    "stimmung": "sachlich",
-   "name_fassung": null
+   "name_fassung": null,
+   "paar": "zf_wechselrede_08",
+   "folge": 2
   },
   {
    "id": "zf_wechselrede_09__gorrak",
@@ -2022,7 +2054,9 @@
    "ereignis": "zf_wechselrede",
    "dauer_ms": 2757,
    "stimmung": "empoert",
-   "name_fassung": null
+   "name_fassung": null,
+   "paar": "zf_wechselrede_09",
+   "folge": 1
   },
   {
    "id": "zf_wechselrede_09__vex",
@@ -2034,7 +2068,9 @@
    "ereignis": "zf_wechselrede",
    "dauer_ms": 4110,
    "stimmung": "spoettisch",
-   "name_fassung": null
+   "name_fassung": null,
+   "paar": "zf_wechselrede_09",
+   "folge": 2
   },
   {
    "id": "zf_wechselrede_10__gorrak",
@@ -2046,7 +2082,9 @@
    "ereignis": "zf_wechselrede",
    "dauer_ms": 3031,
    "stimmung": "theatralisch",
-   "name_fassung": null
+   "name_fassung": null,
+   "paar": "zf_wechselrede_10",
+   "folge": 1
   },
   {
    "id": "zf_wechselrede_10__vex",
@@ -2058,7 +2096,9 @@
    "ereignis": "zf_wechselrede",
    "dauer_ms": 3109,
    "stimmung": "sachlich",
-   "name_fassung": null
+   "name_fassung": null,
+   "paar": "zf_wechselrede_10",
+   "folge": 2
   },
   {
    "id": "allg_begruessung__gorrak_1",
@@ -3160,6 +3200,872 @@
    "dauer_ms": 3743,
    "stimmung": "empoert",
    "name_fassung": null
+  },
+  {
+   "id": "fue_zwischenstand__gorrak_1",
+   "sprecher": "gorrak",
+   "datei": "gorrak/fue_zwischenstand__gorrak_1.ogg",
+   "text": "Vorn die Mutigen, hinten die Feiglinge. So gehört sich das.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "fue_zwischenstand",
+   "dauer_ms": 4691,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "fue_zwischenstand__gorrak_2",
+   "sprecher": "gorrak",
+   "datei": "gorrak/fue_zwischenstand__gorrak_2.ogg",
+   "text": "Das ist mir alles zu brav. Wer vorn liegt, soll gefälligst nachlegen!",
+   "emotion": "angry",
+   "quelle": "fueller",
+   "ereignis": "fue_zwischenstand",
+   "dauer_ms": 4097,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "fue_zwischenstand__gorrak_3",
+   "sprecher": "gorrak",
+   "datei": "gorrak/fue_zwischenstand__gorrak_3.ogg",
+   "text": "Zwischenstand: Es lebt noch jeder. Das ändert sich.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "fue_zwischenstand",
+   "dauer_ms": 4404,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "fue_zwischenstand__vex_1",
+   "sprecher": "vex",
+   "datei": "vex/fue_zwischenstand__vex_1.ogg",
+   "text": "Zwischenstand. Vorn wird gelächelt, hinten gerechnet.",
+   "emotion": "deadpan",
+   "quelle": "fueller",
+   "ereignis": "fue_zwischenstand",
+   "dauer_ms": 4410,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "fue_zwischenstand__vex_2",
+   "sprecher": "vex",
+   "datei": "vex/fue_zwischenstand__vex_2.ogg",
+   "text": "Das Feld hat sich sortiert. Wer hinten liegt, nennt das jetzt Taktik.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "fue_zwischenstand",
+   "dauer_ms": 4558,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "fue_zwischenstand__vex_3",
+   "sprecher": "vex",
+   "datei": "vex/fue_zwischenstand__vex_3.ogg",
+   "text": "Zwischenbilanz: Noch glauben alle an sich. Rührend.",
+   "emotion": "deadpan",
+   "quelle": "fueller",
+   "ereignis": "fue_zwischenstand",
+   "dauer_ms": 4334,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "fue_fuehrung__gorrak_1",
+   "sprecher": "gorrak",
+   "datei": "gorrak/fue_fuehrung__gorrak_1.ogg",
+   "text": "Noch kein Grund zum Feiern. Vorn liegt derzeit {name}!",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "fue_fuehrung",
+   "platzhalter": "name",
+   "position": "ende",
+   "text_ohne_platzhalter": "Noch kein Grund zum Feiern. Vorn liegt derzeit",
+   "dauer_ms": 3804,
+   "stimmung": "sachlich",
+   "name_fassung": "ruhig"
+  },
+  {
+   "id": "fue_fuehrung__gorrak_2",
+   "sprecher": "gorrak",
+   "datei": "gorrak/fue_fuehrung__gorrak_2.ogg",
+   "text": "Alle jagen jetzt nur noch einen: {name}!",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "fue_fuehrung",
+   "platzhalter": "name",
+   "position": "ende",
+   "text_ohne_platzhalter": "Alle jagen jetzt nur noch einen:",
+   "dauer_ms": 2400,
+   "stimmung": "sachlich",
+   "name_fassung": "ruhig"
+  },
+  {
+   "id": "fue_fuehrung__vex_1",
+   "sprecher": "vex",
+   "datei": "vex/fue_fuehrung__vex_1.ogg",
+   "text": "{name}! Führt. Die anderen dürfen aufholen oder es bleiben lassen.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "fue_fuehrung",
+   "platzhalter": "name",
+   "position": "anfang",
+   "text_ohne_platzhalter": "Führt. Die anderen dürfen aufholen oder es bleiben lassen.",
+   "dauer_ms": 3800,
+   "stimmung": "sachlich",
+   "name_fassung": "ruhig"
+  },
+  {
+   "id": "fue_fuehrung__vex_2",
+   "sprecher": "vex",
+   "datei": "vex/fue_fuehrung__vex_2.ogg",
+   "text": "{name}! Liegt vorn. Ob das hält, entscheidet der Rest des Feldes.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "fue_fuehrung",
+   "platzhalter": "name",
+   "position": "anfang",
+   "text_ohne_platzhalter": "Liegt vorn. Ob das hält, entscheidet der Rest des Feldes.",
+   "dauer_ms": 4168,
+   "stimmung": "sachlich",
+   "name_fassung": "ruhig"
+  },
+  {
+   "id": "fue_platzierung__gorrak_1",
+   "sprecher": "gorrak",
+   "datei": "gorrak/fue_platzierung__gorrak_1.ogg",
+   "text": "Die Ersten sind im Ziel. Jetzt wird gezählt, wer noch was taugt.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "fue_platzierung",
+   "dauer_ms": 4440,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "fue_platzierung__gorrak_2",
+   "sprecher": "gorrak",
+   "datei": "gorrak/fue_platzierung__gorrak_2.ogg",
+   "text": "Die Ersten sind durch. Jetzt zeigt mal, dass ihr's besser könnt!",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "fue_platzierung",
+   "dauer_ms": 3627,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "fue_platzierung__gorrak_3",
+   "sprecher": "gorrak",
+   "datei": "gorrak/fue_platzierung__gorrak_3.ogg",
+   "text": "Platz eins ist noch zu holen! Wer noch läuft: angreifen!",
+   "emotion": "angry",
+   "quelle": "fueller",
+   "ereignis": "fue_platzierung",
+   "dauer_ms": 4230,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "fue_platzierung__vex_1",
+   "sprecher": "vex",
+   "datei": "vex/fue_platzierung__vex_1.ogg",
+   "text": "Die Rangliste füllt sich. Platz eins ist begehrt, der Rest wird schöngeredet.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "fue_platzierung",
+   "dauer_ms": 5489,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "fue_platzierung__vex_2",
+   "sprecher": "vex",
+   "datei": "vex/fue_platzierung__vex_2.ogg",
+   "text": "Noch nicht alle im Ziel. Der letzte Platz ist übrigens noch zu haben.",
+   "emotion": "deadpan",
+   "quelle": "fueller",
+   "ereignis": "fue_platzierung",
+   "dauer_ms": 5023,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "fue_platzierung__vex_3",
+   "sprecher": "vex",
+   "datei": "vex/fue_platzierung__vex_3.ogg",
+   "text": "Die ersten Zeiten stehen. Wer noch läuft, jagt jetzt eine Zahl.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "fue_platzierung",
+   "dauer_ms": 4510,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "fue_rueckblick_sturz__gorrak_1",
+   "sprecher": "gorrak",
+   "datei": "gorrak/fue_rueckblick_sturz__gorrak_1.ogg",
+   "text": "Der Sturz von vorhin war sehenswert. Da hat jemand Schwung mit Talent verwechselt.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "fue_rueckblick_sturz",
+   "dauer_ms": 5673,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "fue_rueckblick_sturz__gorrak_2",
+   "sprecher": "gorrak",
+   "datei": "gorrak/fue_rueckblick_sturz__gorrak_2.ogg",
+   "text": "Wer hat sich vorhin so schön hingelegt? {name}!",
+   "emotion": "deadpan",
+   "quelle": "fueller",
+   "ereignis": "fue_rueckblick_sturz",
+   "platzhalter": "name",
+   "position": "ende",
+   "text_ohne_platzhalter": "Wer hat sich vorhin so schön hingelegt?",
+   "dauer_ms": 3326,
+   "stimmung": "spoettisch",
+   "name_fassung": "spott"
+  },
+  {
+   "id": "fue_rueckblick_sturz__vex_1",
+   "sprecher": "vex",
+   "datei": "vex/fue_rueckblick_sturz__vex_1.ogg",
+   "text": "Kurz zurück zum Sturz von vorhin. Einfach, weil er so schön war.",
+   "emotion": "deadpan",
+   "quelle": "fueller",
+   "ereignis": "fue_rueckblick_sturz",
+   "dauer_ms": 4934,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "fue_rueckblick_sturz__vex_2",
+   "sprecher": "vex",
+   "datei": "vex/fue_rueckblick_sturz__vex_2.ogg",
+   "text": "{name}! Vorhin gestürzt. Die Würde liegt da hinten immer noch.",
+   "emotion": "deadpan",
+   "quelle": "fueller",
+   "ereignis": "fue_rueckblick_sturz",
+   "platzhalter": "name",
+   "position": "anfang",
+   "text_ohne_platzhalter": "Vorhin gestürzt. Die Würde liegt da hinten immer noch.",
+   "dauer_ms": 3918,
+   "stimmung": "spoettisch",
+   "name_fassung": "spott"
+  },
+  {
+   "id": "fue_rueckblick_foul__gorrak_1",
+   "sprecher": "gorrak",
+   "datei": "gorrak/fue_rueckblick_foul__gorrak_1.ogg",
+   "text": "Das Foul von vorhin war sauber. Ich hab genau hingesehen.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "fue_rueckblick_foul",
+   "dauer_ms": 4039,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "fue_rueckblick_foul__gorrak_2",
+   "sprecher": "gorrak",
+   "datei": "gorrak/fue_rueckblick_foul__gorrak_2.ogg",
+   "text": "Das Foul von vorhin war mir zu zaghaft. Da fehlte der Nachdruck.",
+   "emotion": "angry",
+   "quelle": "fueller",
+   "ereignis": "fue_rueckblick_foul",
+   "dauer_ms": 4122,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "fue_rueckblick_foul__vex_1",
+   "sprecher": "vex",
+   "datei": "vex/fue_rueckblick_foul__vex_1.ogg",
+   "text": "Das Foul von vorhin hat der Schiri gesehen. Behauptet er zumindest.",
+   "emotion": "deadpan",
+   "quelle": "fueller",
+   "ereignis": "fue_rueckblick_foul",
+   "dauer_ms": 4511,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "fue_rueckblick_foul__vex_2",
+   "sprecher": "vex",
+   "datei": "vex/fue_rueckblick_foul__vex_2.ogg",
+   "text": "Das Foul von vorhin ist noch nicht abgehakt. Mein Wettschein hat es sich gemerkt.",
+   "emotion": "deadpan",
+   "quelle": "fueller",
+   "ereignis": "fue_rueckblick_foul",
+   "dauer_ms": 5470,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "hs_silas_ansage__silas_1",
+   "sprecher": "silas",
+   "datei": "silas/hs_silas_ansage__silas_1.ogg",
+   "text": "Verehrtes Publikum, bleiben Sie sitzen! Das Beste kommt noch, und es kommt blutig.",
+   "emotion": "excited theatrical",
+   "quelle": "fueller",
+   "ereignis": "hs_silas_ansage",
+   "dauer_ms": 5826,
+   "stimmung": "begeistert",
+   "name_fassung": null
+  },
+  {
+   "id": "hs_silas_ansage__silas_2",
+   "sprecher": "silas",
+   "datei": "silas/hs_silas_ansage__silas_2.ogg",
+   "text": "Verehrte Gäste, Getränke gibt es an den Ständen, Sanitäter überall.",
+   "emotion": "excited theatrical",
+   "quelle": "fueller",
+   "ereignis": "hs_silas_ansage",
+   "dauer_ms": 4665,
+   "stimmung": "begeistert",
+   "name_fassung": null
+  },
+  {
+   "id": "hs_silas_ansage__silas_3",
+   "sprecher": "silas",
+   "datei": "silas/hs_silas_ansage__silas_3.ogg",
+   "text": "Dieser Abschnitt wird präsentiert vom Sanitätsdienst Ruhepuls. Am Ende wird jeder Puls ruhig.",
+   "emotion": "excited theatrical",
+   "quelle": "fueller",
+   "ereignis": "hs_silas_ansage",
+   "dauer_ms": 5997,
+   "stimmung": "begeistert",
+   "name_fassung": null
+  },
+  {
+   "id": "hs_silas_ansage__silas_4",
+   "sprecher": "silas",
+   "datei": "silas/hs_silas_ansage__silas_4.ogg",
+   "text": "Hinweis der Verwaltung: Wer hier verstirbt, räumt bitte seinen Platz. Es gibt eine Warteliste.",
+   "emotion": "excited theatrical",
+   "quelle": "fueller",
+   "ereignis": "hs_silas_ansage",
+   "dauer_ms": 5862,
+   "stimmung": "begeistert",
+   "name_fassung": null
+  },
+  {
+   "id": "hs_silas_ansage__silas_5",
+   "sprecher": "silas",
+   "datei": "silas/hs_silas_ansage__silas_5.ogg",
+   "text": "Applaus, verehrtes Publikum! Wer klatscht, lebt noch, und das ist heute schon etwas wert.",
+   "emotion": "excited theatrical",
+   "quelle": "fueller",
+   "ereignis": "hs_silas_ansage",
+   "dauer_ms": 5941,
+   "stimmung": "begeistert",
+   "name_fassung": null
+  },
+  {
+   "id": "hs_silas_ansage__silas_6",
+   "sprecher": "silas",
+   "datei": "silas/hs_silas_ansage__silas_6.ogg",
+   "text": "Ein Dank an Heiltrank Express! Ohne die wäre das halbe Feld längst begraben.",
+   "emotion": "excited theatrical",
+   "quelle": "fueller",
+   "ereignis": "hs_silas_ansage",
+   "dauer_ms": 4782,
+   "stimmung": "begeistert",
+   "name_fassung": null
+  },
+  {
+   "id": "hs_silas_ende__silas_1",
+   "sprecher": "silas",
+   "datei": "silas/hs_silas_ende__silas_1.ogg",
+   "text": "Das war's, verehrtes Publikum! Die Siegerehrung folgt, sobald die Sieger wieder bei Bewusstsein sind.",
+   "emotion": "excited theatrical",
+   "quelle": "fueller",
+   "ereignis": "hs_silas_ende",
+   "dauer_ms": 5983,
+   "stimmung": "begeistert",
+   "name_fassung": null
+  },
+  {
+   "id": "hs_silas_ende__silas_2",
+   "sprecher": "silas",
+   "datei": "silas/hs_silas_ende__silas_2.ogg",
+   "text": "Ein Applaus für alle Beteiligten! Die Verlierer hören ihn im Lazarett.",
+   "emotion": "excited theatrical",
+   "quelle": "fueller",
+   "ereignis": "hs_silas_ende",
+   "dauer_ms": 4282,
+   "stimmung": "begeistert",
+   "name_fassung": null
+  },
+  {
+   "id": "hs_silas_ende__silas_3",
+   "sprecher": "silas",
+   "datei": "silas/hs_silas_ende__silas_3.ogg",
+   "text": "Kommen Sie gut nach Hause, verehrte Gäste. Ich bleibe hier. Ich wohne hier.",
+   "emotion": "excited theatrical",
+   "quelle": "fueller",
+   "ereignis": "hs_silas_ende",
+   "dauer_ms": 4586,
+   "stimmung": "begeistert",
+   "name_fassung": null
+  },
+  {
+   "id": "hs_dj_spot__dj_1",
+   "sprecher": "dj",
+   "datei": "dj/hs_dj_spot__dj_1.ogg",
+   "text": "Zähne verloren? Zahnarztpraxis Doktor Hackebeil. Betäubung kostet extra.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "hs_dj_spot",
+   "dauer_ms": 5122,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "hs_dj_spot__dj_2",
+   "sprecher": "dj",
+   "datei": "dj/hs_dj_spot__dj_2.ogg",
+   "text": "Sargtischlerei Eisenholz. Auf Wunsch beheizt. Die Ewigkeit ist lang.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "hs_dj_spot",
+   "dauer_ms": 5546,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "hs_dj_spot__dj_3",
+   "sprecher": "dj",
+   "datei": "dj/hs_dj_spot__dj_3.ogg",
+   "text": "Trollbräu, das Bier mit dem gewissen Etwas. Das Etwas wollen Sie nicht wissen.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "hs_dj_spot",
+   "dauer_ms": 5383,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "hs_dj_spot__dj_4",
+   "sprecher": "dj",
+   "datei": "dj/hs_dj_spot__dj_4.ogg",
+   "text": "Heiltrank Express. Zu Risiken und Nebenwirkungen fragen Sie Ihren Nekromanten.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "hs_dj_spot",
+   "dauer_ms": 4238,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "hs_dj_spot__dj_5",
+   "sprecher": "dj",
+   "datei": "dj/hs_dj_spot__dj_5.ogg",
+   "text": "Wettbüro Goldzahn. Sie setzen, wir gewinnen. Seit über hundert Jahren, ohne Unterbrechung.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "hs_dj_spot",
+   "dauer_ms": 6613,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "hs_dj_spot__dj_6",
+   "sprecher": "dj",
+   "datei": "dj/hs_dj_spot__dj_6.ogg",
+   "text": "Sanitätsdienst Ruhepuls: Wir sind schon da, wenn Sie umfallen. Meistens sogar davor.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "hs_dj_spot",
+   "dauer_ms": 5438,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "hs_dj_spot__dj_7",
+   "sprecher": "dj",
+   "datei": "dj/hs_dj_spot__dj_7.ogg",
+   "text": "Hexenküche Morgengrauen. Unser Eintopf ist so frisch, er wehrt sich noch.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "hs_dj_spot",
+   "dauer_ms": 5229,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "hs_dj_spot__dj_8",
+   "sprecher": "dj",
+   "datei": "dj/hs_dj_spot__dj_8.ogg",
+   "text": "Rüstungshaus Dornfeld. Unsere Schilde halten alles aus. Ihr Arm vielleicht nicht.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "hs_dj_spot",
+   "dauer_ms": 5636,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "hs_dj_ansage__dj_1",
+   "sprecher": "dj",
+   "datei": "dj/hs_dj_ansage__dj_1.ogg",
+   "text": "Radio Olympiade, die Stimme der Halle. Wir senden, bis jemand den Stecker zieht.",
+   "emotion": "excited",
+   "quelle": "fueller",
+   "ereignis": "hs_dj_ansage",
+   "dauer_ms": 5517,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "hs_dj_ansage__dj_2",
+   "sprecher": "dj",
+   "datei": "dj/hs_dj_ansage__dj_2.ogg",
+   "text": "Radio Olympiade, wo die Hits nie sterben. Die Hörer schon.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "hs_dj_ansage",
+   "dauer_ms": 4376,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "hs_dj_ansage__dj_3",
+   "sprecher": "dj",
+   "datei": "dj/hs_dj_ansage__dj_3.ogg",
+   "text": "Hörerwünsche nehmen wir gern entgegen. Erfüllt werden sie nie.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "hs_dj_ansage",
+   "dauer_ms": 3604,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "hs_dj_ansage__dj_4",
+   "sprecher": "dj",
+   "datei": "dj/hs_dj_ansage__dj_4.ogg",
+   "text": "Ein Hinweis aus der Halle: Notausgänge gibt es keine. Das erspart Ihnen die Entscheidung.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "hs_dj_ansage",
+   "dauer_ms": 5227,
+   "stimmung": "sachlich",
+   "name_fassung": null
+  },
+  {
+   "id": "allg_wechselrede_01__gorrak",
+   "sprecher": "gorrak",
+   "datei": "gorrak/allg_wechselrede_01__gorrak.ogg",
+   "text": "Früher gab's nach dem Spiel ein Festessen. Der Verlierer war der Hauptgang.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "allg_wechselrede",
+   "dauer_ms": 4932,
+   "stimmung": "sachlich",
+   "name_fassung": null,
+   "paar": "allg_wechselrede_01",
+   "folge": 1
+  },
+  {
+   "id": "allg_wechselrede_01__vex",
+   "sprecher": "vex",
+   "datei": "vex/allg_wechselrede_01__vex.ogg",
+   "text": "Du warst offensichtlich nie der Hauptgang. Schade eigentlich.",
+   "emotion": "deadpan",
+   "quelle": "fueller",
+   "ereignis": "allg_wechselrede",
+   "dauer_ms": 4276,
+   "stimmung": "spoettisch",
+   "name_fassung": null,
+   "paar": "allg_wechselrede_01",
+   "folge": 2
+  },
+  {
+   "id": "allg_wechselrede_02__gorrak",
+   "sprecher": "gorrak",
+   "datei": "gorrak/allg_wechselrede_02__gorrak.ogg",
+   "text": "Ich brauche keine Statistik. Ich sehe, wer gewinnt.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "allg_wechselrede",
+   "dauer_ms": 3898,
+   "stimmung": "sachlich",
+   "name_fassung": null,
+   "paar": "allg_wechselrede_02",
+   "folge": 1
+  },
+  {
+   "id": "allg_wechselrede_02__vex",
+   "sprecher": "vex",
+   "datei": "vex/allg_wechselrede_02__vex.ogg",
+   "text": "Das hast du vor jeder deiner Niederlagen auch gesagt.",
+   "emotion": "deadpan",
+   "quelle": "fueller",
+   "ereignis": "allg_wechselrede",
+   "dauer_ms": 3286,
+   "stimmung": "spoettisch",
+   "name_fassung": null,
+   "paar": "allg_wechselrede_02",
+   "folge": 2
+  },
+  {
+   "id": "allg_wechselrede_03__vex",
+   "sprecher": "vex",
+   "datei": "vex/allg_wechselrede_03__vex.ogg",
+   "text": "Gorrak, kurze Frage: Warum hast du eigentlich nie verloren?",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "allg_wechselrede",
+   "dauer_ms": 4115,
+   "stimmung": "sachlich",
+   "name_fassung": null,
+   "paar": "allg_wechselrede_03",
+   "folge": 1
+  },
+  {
+   "id": "allg_wechselrede_03__gorrak",
+   "sprecher": "gorrak",
+   "datei": "gorrak/allg_wechselrede_03__gorrak.ogg",
+   "text": "Weil ich es nie zugegeben habe.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "allg_wechselrede",
+   "dauer_ms": 2161,
+   "stimmung": "sachlich",
+   "name_fassung": null,
+   "paar": "allg_wechselrede_03",
+   "folge": 2
+  },
+  {
+   "id": "allg_wechselrede_04__gorrak",
+   "sprecher": "gorrak",
+   "datei": "gorrak/allg_wechselrede_04__gorrak.ogg",
+   "text": "Wer nicht schwitzt, hat nicht gekämpft.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "allg_wechselrede",
+   "dauer_ms": 2749,
+   "stimmung": "sachlich",
+   "name_fassung": null,
+   "paar": "allg_wechselrede_04",
+   "folge": 1
+  },
+  {
+   "id": "allg_wechselrede_04__vex",
+   "sprecher": "vex",
+   "datei": "vex/allg_wechselrede_04__vex.ogg",
+   "text": "Ich schwitze nie. Ich lasse schwitzen.",
+   "emotion": "deadpan",
+   "quelle": "fueller",
+   "ereignis": "allg_wechselrede",
+   "dauer_ms": 3618,
+   "stimmung": "spoettisch",
+   "name_fassung": null,
+   "paar": "allg_wechselrede_04",
+   "folge": 2
+  },
+  {
+   "id": "allg_wechselrede_05__gorrak",
+   "sprecher": "gorrak",
+   "datei": "gorrak/allg_wechselrede_05__gorrak.ogg",
+   "text": "Elf Knochen hab ich in meiner Karriere gebrochen. Die meisten gehörten anderen.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "allg_wechselrede",
+   "dauer_ms": 4850,
+   "stimmung": "sachlich",
+   "name_fassung": null,
+   "paar": "allg_wechselrede_05",
+   "folge": 1
+  },
+  {
+   "id": "allg_wechselrede_05__vex",
+   "sprecher": "vex",
+   "datei": "vex/allg_wechselrede_05__vex.ogg",
+   "text": "Und der Rest? Beim Jubeln, nehme ich an.",
+   "emotion": "deadpan",
+   "quelle": "fueller",
+   "ereignis": "allg_wechselrede",
+   "dauer_ms": 3217,
+   "stimmung": "spoettisch",
+   "name_fassung": null,
+   "paar": "allg_wechselrede_05",
+   "folge": 2
+  },
+  {
+   "id": "allg_wechselrede_06__gorrak",
+   "sprecher": "gorrak",
+   "datei": "gorrak/allg_wechselrede_06__gorrak.ogg",
+   "text": "Das Publikum ist heute zahm.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "allg_wechselrede",
+   "dauer_ms": 2335,
+   "stimmung": "sachlich",
+   "name_fassung": null,
+   "paar": "allg_wechselrede_06",
+   "folge": 1
+  },
+  {
+   "id": "allg_wechselrede_06__vex",
+   "sprecher": "vex",
+   "datei": "vex/allg_wechselrede_06__vex.ogg",
+   "text": "Das Bier ist verdünnt. Auf meine Anweisung.",
+   "emotion": "deadpan",
+   "quelle": "fueller",
+   "ereignis": "allg_wechselrede",
+   "dauer_ms": 3988,
+   "stimmung": "spoettisch",
+   "name_fassung": null,
+   "paar": "allg_wechselrede_06",
+   "folge": 2
+  },
+  {
+   "id": "allg_wechselrede_07__gorrak",
+   "sprecher": "gorrak",
+   "datei": "gorrak/allg_wechselrede_07__gorrak.ogg",
+   "text": "Wenn ich noch könnte, würde ich da unten mitlaufen.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "allg_wechselrede",
+   "dauer_ms": 3154,
+   "stimmung": "sachlich",
+   "name_fassung": null,
+   "paar": "allg_wechselrede_07",
+   "folge": 1
+  },
+  {
+   "id": "allg_wechselrede_07__vex",
+   "sprecher": "vex",
+   "datei": "vex/allg_wechselrede_07__vex.ogg",
+   "text": "Wenn du noch könntest, würde ich wetten. Gegen dich.",
+   "emotion": "deadpan",
+   "quelle": "fueller",
+   "ereignis": "allg_wechselrede",
+   "dauer_ms": 3919,
+   "stimmung": "spoettisch",
+   "name_fassung": null,
+   "paar": "allg_wechselrede_07",
+   "folge": 2
+  },
+  {
+   "id": "allg_wechselrede_08__vex",
+   "sprecher": "vex",
+   "datei": "vex/allg_wechselrede_08__vex.ogg",
+   "text": "Manche Karrieren enden mit einem Pokal.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "allg_wechselrede",
+   "dauer_ms": 2725,
+   "stimmung": "sachlich",
+   "name_fassung": null,
+   "paar": "allg_wechselrede_08",
+   "folge": 1
+  },
+  {
+   "id": "allg_wechselrede_08__gorrak",
+   "sprecher": "gorrak",
+   "datei": "gorrak/allg_wechselrede_08__gorrak.ogg",
+   "text": "Meine endete mit einem Pokal. Im Gesicht.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "allg_wechselrede",
+   "dauer_ms": 3980,
+   "stimmung": "sachlich",
+   "name_fassung": null,
+   "paar": "allg_wechselrede_08",
+   "folge": 2
+  },
+  {
+   "id": "allg_wechselrede_09__gorrak",
+   "sprecher": "gorrak",
+   "datei": "gorrak/allg_wechselrede_09__gorrak.ogg",
+   "text": "Sag mal was Nettes über mich, Vex.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "allg_wechselrede",
+   "dauer_ms": 2279,
+   "stimmung": "sachlich",
+   "name_fassung": null,
+   "paar": "allg_wechselrede_09",
+   "folge": 1
+  },
+  {
+   "id": "allg_wechselrede_09__vex",
+   "sprecher": "vex",
+   "datei": "vex/allg_wechselrede_09__vex.ogg",
+   "text": "Gern. Sobald wir nicht mehr auf Sendung sind.",
+   "emotion": "deadpan",
+   "quelle": "fueller",
+   "ereignis": "allg_wechselrede",
+   "dauer_ms": 3166,
+   "stimmung": "spoettisch",
+   "name_fassung": null,
+   "paar": "allg_wechselrede_09",
+   "folge": 2
+  },
+  {
+   "id": "allg_wechselrede_10__gorrak",
+   "sprecher": "gorrak",
+   "datei": "gorrak/allg_wechselrede_10__gorrak.ogg",
+   "text": "Die Zuschauer auf den billigen Plätzen sind gefährlicher als jeder Spieler.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "allg_wechselrede",
+   "dauer_ms": 4927,
+   "stimmung": "sachlich",
+   "name_fassung": null,
+   "paar": "allg_wechselrede_10",
+   "folge": 1
+  },
+  {
+   "id": "allg_wechselrede_10__vex",
+   "sprecher": "vex",
+   "datei": "vex/allg_wechselrede_10__vex.ogg",
+   "text": "Deshalb sitze ich neben dir. Du fängst mehr ab.",
+   "emotion": "deadpan",
+   "quelle": "fueller",
+   "ereignis": "allg_wechselrede",
+   "dauer_ms": 3592,
+   "stimmung": "spoettisch",
+   "name_fassung": null,
+   "paar": "allg_wechselrede_10",
+   "folge": 2
+  },
+  {
+   "id": "allg_wechselrede_11__vex",
+   "sprecher": "vex",
+   "datei": "vex/allg_wechselrede_11__vex.ogg",
+   "text": "Gorrak, hast du eigentlich je einen Gegner umarmt?",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "allg_wechselrede",
+   "dauer_ms": 3592,
+   "stimmung": "sachlich",
+   "name_fassung": null,
+   "paar": "allg_wechselrede_11",
+   "folge": 1
+  },
+  {
+   "id": "allg_wechselrede_11__gorrak",
+   "sprecher": "gorrak",
+   "datei": "gorrak/allg_wechselrede_11__gorrak.ogg",
+   "text": "Ja. Von hinten. Bis es knackte.",
+   "emotion": null,
+   "quelle": "fueller",
+   "ereignis": "allg_wechselrede",
+   "dauer_ms": 3212,
+   "stimmung": "sachlich",
+   "name_fassung": null,
+   "paar": "allg_wechselrede_11",
+   "folge": 2
   }
  ]
 }

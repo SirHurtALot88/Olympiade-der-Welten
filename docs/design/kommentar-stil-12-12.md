@@ -83,6 +83,13 @@ Jede Zeile trägt drei Felder: `emotion` (Fish-Marke für den Satz), `stimmung` 
 - **Lautstärke (Chris 13.12.):** alle Satz- und Namensaufnahmen sind auf −19 LUFS (integriert) angeglichen, Spitze begrenzt auf −1,5 dBFS; Messung mit ffmpeg `ebur128`, Streuung danach unter ±1 LUFS für 29 von 4.963 Dateien ausgenommen (sehr kurze, spitze Namen, bis −23 LUFS). Neue Aufnahmen immer mit denselben Werten angleichen; Laute (`laute/`) sind nicht angeglichen. Der Pool auf `kommentar-audio-pool` ist noch nicht angeglichen.
 - Vertont mit `scripts/kommentar-vertonen.py` (Auftragsliste rein, fertige Opus-Dateien raus).
 
+## Stand 13.12. (abends): Füller und Hallensprecher
+
+- `data/kommentar/bausteine-fueller.json` (67 Zeilen): Füller `fue_zwischenstand`, `fue_fuehrung`, `fue_platzierung`, `fue_rueckblick_sturz`, `fue_rueckblick_foul`, Wortwechsel `allg_wechselrede` (11 Paare), Hallensprecher `hs_silas_ansage`, `hs_silas_ende` (Silas, Marken `(excited) (theatrical)`), `hs_dj_spot`, `hs_dj_ansage` (Werbesprecher, Stimme „Classic Radio DJ“). Sprecher `silas` und `dj` stehen jetzt im Index.
+- Erfundene Marken der Spots (nicht doppelt verwenden, nicht mit echten Sponsoren des Spiels vermischen): Zahnarztpraxis Doktor Hackebeil, Sargtischlerei Eisenholz, Trollbräu, Heiltrank Express, Wettbüro Goldzahn, Sanitätsdienst Ruhepuls, Hexenküche Morgengrauen, Rüstungshaus Dornfeld; Radiosender „Radio Olympiade“. „Dr.“ nie ausgeschrieben lassen (die Stimme liest es falsch): „Doktor“.
+- Sprachprüfung durch einen getrennten Prüfer (Opus): 31 von 67 Zeilen geändert (Lehnübersetzungen, Doppelungen mit der alten Bibliothek, ein Witz über den Körper gestrichen). Die Prüfung findet vor jedem Vertonen statt.
+- Vertont mit `scripts/kommentar-vertonen.py` (Lautheit jetzt eingebaut: −19 LUFS, Gain höchstens ±14 dB, `alimiter` mit `level=0`; Messung neuer Dateien −20,0 bis −18,9 LUFS). Index und Dateien: `scripts/kommentar-fueller-bauen.py`.
+
 ## Für die nächste Lieferung
 
 - Je Ereignis 4 bis 6 Varianten, etwa hälftig auf beide Figuren. IDs: `<ereignis>__<sprecher>_<nr>`, Ereignisse je Disziplin mit Kürzel (`zf_…`), übergreifend `allg_…`.

@@ -57017,6 +57017,7 @@
   const ZF_ISO_ENGE=Object.freeze({x0:34,x1:44,h:2});
   let zfIsoWeltSpeicher=null;                 // {schluessel, welt}
   let zfIsoF=null;                            // Bildzustand des laufenden draw()
+  const zfBlickGezeigt=new WeakMap();         // Laeufer -> die zuletzt GEZEIGTE Blickrichtung (blickAus-Schluessel, 65-02); nur fuer den Sicht-Waechter
   let zfIsoSicht=[];                          // [{id,x,y}] Laeufer im Bild (fuer Klicks)
   let zfIsoMarken=[];                         // Kuerzel am Boden, nach der Szene gezeichnet
   let zfIsoKarteHit=null;                     // Mini-Karte: {x,y,b,h,T,ox,oy}
@@ -67698,6 +67699,60 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
 
   // ===================================================================================
+  // SICHT-WAECHTER-SONDE (13.12., Chris: "Bild = Wertung"; docs/regeln/sicht-waechter.md, lib/battle/sicht-waechter.ts): faehrt EIN Zeitfahren stumm
+  // Schritt fuer Schritt und schreibt eine SPUR auf: je Kontakt-Ereignis, wer wen getroffen hat und wie weit beide in der Rechnung (u.pos mal Streckenlaenge)
+  // und im Bild (Fuss auf dem Boden, Pixel auf dem Schirm) auseinanderstehen; je Messbild, wo jeder Laeufer auf dem Schirm steht, in welche Richtung er
+  // sich bewegt, welche Richtung die Figur ZEIGT (gezeichnet, 65-02 -> zfBlickGezeigt), wie weit sein Fuss vom Wegrand ist und wo die Kamera steht.
+  // Die Pruefungen selbst liegen ausserhalb (reines TypeScript, mit absichtlich kaputten Spuren getestet). Die Sonde ist nur Anzeige-Lesen: sie ruft
+  // dieselben Funktionen wie das Spiel (stepSpurt, draw, laeuferXY, zfIsoFuss), schreibt kein Feld an Laeufer-Objekten und stellt alle QA-Schalter zurueck.
+  function zfSichtLauf(saat,opt){
+    opt=opt||{};
+    const M=MOTOREN["time-trial"], g0=M.sichern(), koV=ZF_KO_EXPLIZIT, ansV=zfAnsichtQa, weltV=zfIsoWeltQa;
+    const schritt=Math.max(1,opt.schritt||3), zeichnen=opt.zeichnen!==false;
+    ZF_KO_EXPLIZIT=opt.kontakt===undefined?"neu":opt.kontakt; zfAnsichtQa=null;
+    if(opt.welt!==undefined)zfIsoWeltQa=opt.welt||null;
+    stumm=true;
+    const aus={saat:saat||1337, kontakt:ZF_KO_EXPLIZIT, iso:false, welt:null, gemalt:false, weltM:0, ds:zfKoDS(), blickStufen:BLICK_STUFEN, bildB:W, bildH:H, zeichenFehler:0, schritte:0, ereignisse:[], bilder:[]};
+    const finde=(n)=>LAEUFER.find(o=>o.n===n);
+    try{
+      if(M.vorher)M.vorher(); M.bau(saat||1337);
+      const w=zfIsoWelt(); aus.iso=zfIso(); aus.welt=w.welt; aus.gemalt=!!w.gemalt; aus.weltM=w.L; aus.ds=zfKoDS();
+      let g=0, nLog=0, k=0;
+      const DS=()=>zfKoDS();
+      const fussWelt=(u)=>{ const f=zfIsoFuss(u,rennFertig.indexOf(u)); return f; };
+      const abstandBild=(a,b)=>{ const p=laeuferXY(a), q=laeuferXY(b); return Math.hypot(p.x-q.x,p.y-q.y); };
+      const abstandBoden=(a,b)=>{ const p=fussWelt(a), q=fussWelt(b); return Math.hypot(p.gx-q.gx,p.gy-q.gy); };
+      while(!done&&g<bahnMaxT()){
+        stepSpurt(1/60); g+=1/60; k++;
+        const R=zfKoR, log=R?R.log:[];
+        while(nLog<log.length){
+          const e=log[nLog++], a=finde(e.a), b=finde(e.b); if(!a||!b)continue;
+          const zb=zfKoU.get(b), za=zfKoU.get(a), z=(zb&&zb.rest>0)?zb:((za&&za.rest>0)?za:null);
+          aus.ereignisse.push({t:+rennT.toFixed(3),art:e.art,akteur:a.id,ziel:b.id,
+            rechnungM:+(Math.abs(a.pos-b.pos)*w.L).toFixed(2), bodenM:+abstandBoden(a,b).toFixed(2), bildPx:+abstandBild(a,b).toFixed(1),
+            dauerAnzS:z?+(z.dauer*DS()).toFixed(2):0});
+        }
+        if(k%schritt)continue;
+        if(zeichnen){ try{ draw(); }catch(err){ aus.zeichenFehler++; } }
+        const fig=64*zfIsoFigur(), kam=zfIsoK, fp=(w.gemalt&&zfIsoFussProbe)?zfIsoFussProbe().laeufer:[];
+        const jede=[];
+        for(const u of LAEUFER){
+          const xy=laeuferXY(u), x=xy.x, y=xy.y+16, z=zfKoU.get(u), sp=(z&&z.rest>0)?z.art:null;
+          const st=u.fertig!=null?"ziel":((u.startT||0)>rennT?"warte":"lauf");
+          const f=fp.find(q=>q.id===u.id), gz=zfBlickGezeigt.get(u);
+          const fw=fussWelt(u), zw=zfIsoZiel(fw.gx,fw.gy,fw.h);   // wx,wy: Fuss in Schirmeinheiten OHNE Kamera und Zoom (die Bewegungsrichtung auf dem Schirm, unabhaengig davon, wohin die Kamera schwenkt)
+          jede.push({id:u.id,x:+x.toFixed(1),y:+y.toFixed(1),wx:+zw[0].toFixed(3),wy:+zw[1].toFixed(3),st,sperre:sp,blick:gz===undefined?null:gz,dd:f?+f.dd.toFixed(3):null,pos:+u.pos.toFixed(5)});
+        }
+        aus.bilder.push({t:+rennT.toFixed(3),fig:+fig.toFixed(1),kamera:[+kam.x.toFixed(2),+kam.y.toFixed(2)],einstellung:kam.einstellung,stufe:kam.stufe,laeufer:jede});
+      }
+      aus.schritte=k;
+    } finally {
+      stumm=false; ZF_KO_EXPLIZIT=koV; zfAnsichtQa=ansV; zfIsoWeltQa=weltV; M.zurueck(g0);
+    }
+    return aus;
+  }
+
+  // ===================================================================================
   // SONDEN ZEITFAHREN (time-trial) (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
   // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
   // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenTimeTrial()`
@@ -67757,6 +67812,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // ZEITFAHREN ISO (61-09, 12.12.): "seite" schaltet auf die bisherige Seitenansicht zurueck, "iso" (oder null) auf die Iso-Welt; ohne Argument nur die Abfrage.
     zfAnsicht:(v)=>{ if(v!==undefined)zfAnsichtQa=(v==="seite")?"seite":null; return zfIso()?"iso":(zfSeite()?"seite":"keine"); },
     // Lesesonde der Iso-Regie: Stufe, Einstellung, Grund, Ansage, Kamera, Laeufer im Bild (nur Anzeige, schreibt nichts)
+    // SICHT-WAECHTER (13.12.): die Spur eines ganzen Zeitfahrens fuer lib/battle/sicht-waechter.ts (opt: kontakt "neu"|"qa"|"qa1", welt, schritt, zeichnen)
+    zfSichtLauf:(saat,opt)=>zfSichtLauf(saat,opt),
     zfIsoProbe:()=>({an:zfIso(), stufe:zfIsoK.stufe, T:zfIsoStufe(), einstellung:zfIsoK.einstellung, grund:zfIsoK.grund, ansage:zfIsoK.ansage, frei:!!zfIsoK.frei,
       kamera:[zfIsoK.x,zfIsoK.y], ziele:LAEUFER.map(u=>{ const z=zfIsoLaeuferZiel(u); return [u.id,+z[0].toFixed(2),+z[1].toFixed(2)]; }), folgt:zfIsoK.id, fokus:bahnFokus, auto:bahnFokusAuto, rennT, bild:zfIsoSicht.map(q=>({...q})), karte:zfIsoKarteHit?{x:zfIsoKarteHit.x,y:zfIsoKarteHit.y,b:zfIsoKarteHit.b,h:zfIsoKarteHit.h}:null}),
     // Welt-Daten fuer Pruefungen: Masse, hoechste und tiefste Stufe, Weglaenge
@@ -69476,6 +69533,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         :(tg?blickAusWinkel(u,tg.tx,tg.ty)
         :(istRoute()&&!istWand()?blickAusWinkel(u,0,0)
         :(!istWand()&&!istHyroxHalle()?3:undefined)));
+      if(zfIsoAn)zfBlickGezeigt.set(u,bahnBlickR);   // Sicht-Waechter (64-06 zfSichtLauf): die gezeigte Richtung, nur Anzeige (WeakMap, kein Feld am Laeufer)
       // Richtung fuer das Startnummernband unten -- dieselbe Richtung wie der zeichneSprite()-Aufruf
       // direkt darunter, damit Band und Laeufer nie auseinanderlaufen.
       const parcRicht=parcTakeshi
@@ -73055,8 +73113,35 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zf_bestzeit:{prio:2,wartS:5,kuehlS:0,rolle:"Laeufer"},
     // Ende: nur Saetze, die ohne Gewinner-/Verlierer-Bezug stimmen (kein "verloren", kein {team}).
     allg_ergebnis:{prio:1,wartS:14,kuehlS:0,nur:["allg_ergebnis__gorrak_1","allg_ergebnis__gorrak_3","allg_ergebnis__vex_2","allg_ergebnis__vex_4"]},
-    allg_verabschiedung:{prio:3,wartS:20,kuehlS:0}
+    allg_verabschiedung:{prio:3,wartS:20,kuehlS:0},
+    hs_silas_ende:{prio:3,wartS:25,kuehlS:0,halle:true}     // Hallensprecher: nur Silas, daher nur ein Sprecher
   });
+  // ---- Fueller und Hallensprecher (13.12.) ---------------------------------------------------------------
+  // Fueller (prio 4) sprechen NUR in Luecken: nichts gesprochen, nichts gemeldet, nichts wartend, mit Mindestabstaenden; eine
+  // Meldung der Stufen 1 bis 3 bricht einen laufenden Fueller ab. Hallensprecher (Silas, Werbesprecher) kommen noch seltener.
+  const KOM_FUELLER_RUHE_MS=7000;        // so lange muss es nach dem letzten Satz und der letzten Meldung ruhig gewesen sein
+  const KOM_FUELLER_ABSTAND_MS=22000;    // Mindestabstand zwischen zwei Fuellern (Ende bis Anfang)
+  const KOM_FUELLER_START_MS=14000;      // fruehestens so lange nach Spielbeginn
+  const KOM_FUELLER_MAX=6;               // Fueller je Spiel (ohne Hallensprecher)
+  const KOM_FUELLER_TEMPO_MAX=1.5;       // schneller als das: kein Fueller
+  const KOM_HALLE_ABSTAND_MS=75000, KOM_HALLE_START_MS=35000, KOM_HALLE_MAX=3;
+  const KOM_PAAR_LUECKE_MS=380;
+  const KOM_PAAR_RUHE_MS=12000;          // ein Wortwechsel dauert 7 bis 9 s: davor muss es laenger ruhig gewesen sein          // Pause zwischen den zwei Zeilen einer Wechselrede
+  // wann: Bedingung aus komFuellerLage(); gew: Gewicht bei der Wahl; kuehlS: Mindestabstand zur selben Art.
+  const KOM_FUELLER=Object.freeze({
+    fue_rueckblick_sturz:{gew:3,kuehlS:90,wann:"sturz"},
+    fue_rueckblick_foul:{gew:2.5,kuehlS:90,wann:"foul"},
+    fue_fuehrung:{gew:2,kuehlS:50,wann:"fuehrung"},
+    fue_platzierung:{gew:2,kuehlS:60,wann:"platz"},
+    fue_zwischenstand:{gew:1.6,kuehlS:80,wann:"mitte"},
+    allg_fueller:{gew:1,kuehlS:60,wann:"immer"},
+    wechselrede:{gew:2,kuehlS:45,wann:"immer",paar:true}
+  });
+  // Reihenfolge der Hallensprecher-Einwuerfe (je Spiel hoechstens KOM_HALLE_MAX, jeder Typ einmal)
+  const KOM_HALLE=Object.freeze(["hs_dj_spot","hs_silas_ansage","hs_dj_ansage"]);
+  // Wechselreden des Zeitfahrens, die ohne Bezug zur Strecke und zum Ereignis stimmen (04 und 08 nur mit Anlass):
+  const KOM_PAARE_ZF=Object.freeze({zf_wechselrede_01:"immer",zf_wechselrede_02:"immer",zf_wechselrede_03:"immer",zf_wechselrede_04:"gut",
+    zf_wechselrede_05:"immer",zf_wechselrede_07:"immer",zf_wechselrede_08:"ziel",zf_wechselrede_10:"immer"});
   let komSchalter=(()=>{ try{ return localStorage.getItem("kommentarAn")!=="0"; }catch(e){ return true; } })();
   let komDaten=null, komLadeStatus="leer";      // komDaten={saetze:Map ereignis->[], namen:Map kleinname->Eintrag}
   let komQueue=[];                              // wartende Meldungen {key,ctx,prio,t0,wartS}
@@ -73067,6 +73152,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   let komGesprochen=new Set(), komLetzterSprecher=null, komLetzteMeldung=new Map(), komLog=[];
   let komSeed=1, komSpielKennung=null;
   let komZf=null;                               // Beobachter-Zustand Zeitfahren (nur dieses Spiel)
+  let komLetzteCtx=new Map(), komLetzteAny=0, komRedeEnde=0, komSpielStartMs=0, komRuheAb=0;
+  let komFuellerEnde=0, komFuellerAnzahl=0, komHalleEnde=0, komHalleAnzahl=0, komArtLetzt=new Map();
 
   function kommentarAn(){
     if(!komSchalter||stumm||schnelldurchAktiv||instanzGestoppt)return false;
@@ -73112,7 +73199,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(speed>2&&def.prio>1)return;
       const letzte=komLetzteMeldung.get(key);
       if(def.kuehlS&&letzte!=null&&jetzt-letzte<def.kuehlS*1000)return;
-      komLetzteMeldung.set(key,jetzt);
+      komLetzteMeldung.set(key,jetzt); komLetzteCtx.set(key,ctx||{}); komLetzteAny=jetzt;
       komLaden();
       komQueue.push({key,ctx:ctx||{},prio:def.prio,t0:jetzt,wartS:def.wartS});
       // Entscheidendes zuerst; zu volle Warteschlange: das Unwichtigste faellt weg.
@@ -73132,7 +73219,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   // gibt {satz,nameClip} oder null; ein Satz mit {name} braucht die Namensaufnahme in genau der Fassung
   function komSatzWaehlen(key,ctx){
-    const def=KOM_EV[key], alle=(komDaten.saetze.get(key)||[]).filter(x=>!def.nur||def.nur.indexOf(x.id)>=0);
+    const def=KOM_EV[key]||KOM_FUELLER[key]||{}, alle=(komDaten.saetze.get(key)||[]).filter(x=>!def.nur||def.nur.indexOf(x.id)>=0);
     if(!alle.length)return null;
     const ring=new Set(komRingLesen());
     const kandidaten=[];
@@ -73160,7 +73247,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const gen=++komGen;
     const a={audio:null,id:satz.id,prio,gen,sprecher:satz.sprecher,rest:clips.slice(),start:wandMs()};
     komAktuell=a;
-    const gesamt=clips.reduce((s,c)=>s+(c.dauerMs||0),0);
+    const gesamt=clips.reduce((s,c)=>s+(c.dauerMs||0)+(c.luecke||0),0);
+    a.endeGeschaetzt=a.start+gesamt;
     try{ tonLoopDuck(gesamt/1000+0.4); }catch(e){}
     const naechster=()=>{
       if(komAktuell!==a||a.gen!==komGen)return;
@@ -73169,7 +73257,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       let au;
       try{ au=new Audio(clip.datei); }catch(e){ komSatzEnde(a); return; }
       a.audio=au; au.volume=komVol();
-      au.addEventListener("ended",()=>{ if(a.rest.length)setTimeout(naechster,KOM_NAME_LUECKE_MS); else komSatzEnde(a); });
+      au.addEventListener("ended",()=>{ if(a.rest.length)setTimeout(naechster,clip.luecke||KOM_NAME_LUECKE_MS); else komSatzEnde(a); });
       au.addEventListener("error",()=>komSatzEnde(a));
       const p=au.play(); if(p&&p.catch)p.catch(()=>komSatzEnde(a));   // gesperrt (keine Nutzergeste): still verwerfen
     };
@@ -73177,11 +73265,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   function komSatzEnde(a){
     if(komAktuell!==a)return;
-    komAktuell=null; komFreiAb=wandMs()+KOM_LUECKE_MS;
+    komAktuell=null; komFreiAb=wandMs()+KOM_LUECKE_MS; komRedeEnde=wandMs();
+    if(a.prio===4)komFuellerEnde=komRedeEnde;
   }
   function komAbbrechen(){
     const a=komAktuell; if(!a)return;
-    komAktuell=null; komGen++; komFreiAb=wandMs()+KOM_FADE_MS+KOM_LUECKE_MS;
+    komAktuell=null; komGen++; komFreiAb=wandMs()+KOM_FADE_MS+KOM_LUECKE_MS; komRedeEnde=wandMs();
+    if(a.prio===4)komFuellerEnde=komRedeEnde;
     const au=a.audio; if(!au)return;
     const v0=au.volume, t0=wandMs();
     const f=setInterval(()=>{
@@ -73189,6 +73279,118 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       try{ au.volume=Math.max(0,v0*(1-p)); }catch(e){}
       if(p>=1){ clearInterval(f); try{ au.pause(); }catch(e){} }
     },20);
+  }
+  // spielt einen gewaehlten Satz (mit Namensruf davor oder danach) ab und merkt ihn
+  function komSatzSpielen(w,key,ctx,prio,jetzt){
+    const s=w.satz, urls=[];
+    const satzClip={datei:KOM_SAETZE_PFAD+s.datei,dauerMs:s.dauer_ms||2500};
+    if(w.nameClip&&s.position==="ende")urls.push(satzClip,w.nameClip);
+    else if(w.nameClip)urls.push(w.nameClip,satzClip);
+    else urls.push(satzClip);
+    komGesprochen.add(s.id); komLetzterSprecher=s.sprecher; komRingMerken(s.id);
+    komLog.push({id:s.id,ereignis:key,name:ctx.name||null,prio,t:Math.round(jetzt)});
+    komKetteSpielen(urls,s,prio);
+  }
+  // Wortwechsel: beide Zeilen als eine Kette (nie getrennt); nur Paare, deren zwei Dateien da sind und die zur Lage passen
+  function komPaarWaehlen(L){
+    const paare=new Map();
+    for(const art of ["zf_wechselrede","allg_wechselrede"])for(const x of (komDaten.saetze.get(art)||[])){
+      if(!x.paar)continue;
+      if(!paare.has(x.paar))paare.set(x.paar,[]);
+      paare.get(x.paar).push(x);
+    }
+    const ring=new Set(komRingLesen()), kand=[];
+    for(const [id,z] of paare){
+      if(z.length!==2||komGesprochen.has(id))continue;
+      if(id.indexOf("zf_")===0){ const w=KOM_PAARE_ZF[id]; if(!w||(w!=="immer"&&!L[w]))continue; }
+      z.sort((a,b)=>a.folge-b.folge);
+      let gew=1;
+      if(z[0].sprecher===komLetzterSprecher)gew*=0.4;
+      if(ring.has(id))gew*=0.3;
+      kand.push({id,z,gew});
+    }
+    if(!kand.length)return null;
+    let summe=0; for(const k of kand)summe+=k.gew;
+    let r=komRnd()*summe;
+    for(const k of kand){ r-=k.gew; if(r<=0)return k; }
+    return kand[kand.length-1];
+  }
+  // Lage des Spiels fuer die Fueller (Zeitfahren: aus dem Beobachter), nur Lesen
+  function komFuellerLage(jetzt){
+    const L={mitte:false,platz:false,fuehrung:null,sturz:null,foul:false,ziel:false,gut:false,ende:false};
+    const Z=komZf; if(!Z||!LAEUFER||!LAEUFER.length)return L;
+    const N=LAEUFER.length, fertig=Z.fertig.size;
+    const vor=(k)=>{ const t=komLetzteMeldung.get(k); return t==null?null:(jetzt-t)/1000; };
+    L.mitte=Z.gestartet.size>=Math.ceil(N/2)&&fertig<N;
+    L.ziel=fertig>=1; L.platz=fertig>=1&&fertig<N; L.ende=fertig>=N-1;   // Schluss naht: kein Fueller mehr
+    if(L.platz&&Z.zeiten.length){ let b=Z.zeiten[0]; for(const o of Z.zeiten)if(o.t<b.t)b=o; L.fuehrung=b.n; }
+    const sv=vor("zf_sturz"); if(sv!=null&&sv>=12&&sv<=100){ const c=komLetzteCtx.get("zf_sturz"); L.sturz=(c&&c.name)||""; }
+    const fv=vor("allg_foul"); L.foul=fv!=null&&fv>=12&&fv<=100;
+    const bv=vor("zf_bestzeit"), pv=vor("zf_sprint_finale");
+    L.gut=(bv!=null&&bv<=30)||(pv!=null&&pv<=30);
+    return L;
+  }
+  // Nur in der Luecke: ruhig, nichts wartend, Mindestabstaende; waehlt Fueller oder (selten) einen Hallensprecher.
+  function komFuellerPruefen(jetzt){
+    if(komPausiert||komAktuell||komQueue.length||bkMuted||komLadeStatus!=="bereit"||jetzt<komFreiAb)return;
+    if(!komZf||komSpielStartMs===0||speed>KOM_FUELLER_TEMPO_MAX)return;
+    const seit=jetzt-komSpielStartMs;
+    if(seit<KOM_FUELLER_START_MS||jetzt<komRuheAb)return;
+    if(jetzt-komLetzteAny<KOM_FUELLER_RUHE_MS||jetzt-komRedeEnde<KOM_FUELLER_RUHE_MS)return;
+    if(jetzt-komFuellerEnde<KOM_FUELLER_ABSTAND_MS)return;
+    const halleMoeglich=komHalleAnzahl<KOM_HALLE_MAX&&seit>=KOM_HALLE_START_MS&&jetzt-komHalleEnde>=KOM_HALLE_ABSTAND_MS;
+    const fuellerMoeglich=komFuellerAnzahl<KOM_FUELLER_MAX;
+    if(!halleMoeglich&&!fuellerMoeglich)return;
+    const L=komFuellerLage(jetzt);
+    if(L.ende)return;
+    const arten=[];
+    if(fuellerMoeglich)for(const key of Object.keys(KOM_FUELLER)){
+      const d=KOM_FUELLER[key];
+      if(d.wann!=="immer"&&(L[d.wann]===null||L[d.wann]===false))continue;   // "" (Sturz ohne bekannten Namen) zaehlt als erfuellt
+      const l=komArtLetzt.get(key); if(l!=null&&jetzt-l<d.kuehlS*1000)continue;
+      if(d.paar&&(jetzt-komLetzteAny<KOM_PAAR_RUHE_MS||jetzt-komRedeEnde<KOM_PAAR_RUHE_MS))continue;
+      arten.push({key,gew:d.gew});
+    }
+    if(halleMoeglich){
+      // je laenger der letzte Einwurf her ist, desto eher kommt der naechste (der Werbesprecher soll auch zu hoeren sein)
+      const bezug=komHalleAnzahl?komHalleEnde:komSpielStartMs+KOM_HALLE_START_MS-KOM_HALLE_ABSTAND_MS;
+      arten.push({key:"halle",gew:1.5+Math.min(8,Math.max(0,jetzt-bezug-KOM_HALLE_ABSTAND_MS)/8000)});
+    }
+    // Wahl nach Gewicht; scheitert eine Art (nichts Freies), die naechste
+    while(arten.length){
+      let summe=0; for(const a of arten)summe+=a.gew;
+      let r=komRnd()*summe, i=0;
+      for(;i<arten.length;i++){ r-=arten[i].gew; if(r<=0)break; }
+      const art=arten.splice(Math.min(i,arten.length-1),1)[0];
+      if(art.key==="halle"){
+        const key=KOM_HALLE[komHalleAnzahl%KOM_HALLE.length];
+        const w=komSatzWaehlen(key,{});
+        if(!w){ komHalleAnzahl++; continue; }
+        komHalleAnzahl++; komArtLetzt.set("halle",jetzt);
+        komSatzSpielen(w,key,{},4,jetzt);
+        komHalleEnde=jetzt+(w.satz.dauer_ms||3000);
+        return;
+      }
+      if(KOM_FUELLER[art.key].paar){
+        const k=komPaarWaehlen(L); if(!k)continue;
+        komGesprochen.add(k.id); komArtLetzt.set(art.key,jetzt); komFuellerAnzahl++;
+        komLetzterSprecher=k.z[1].sprecher; komRingMerken(k.id);
+        komLog.push({id:k.id,ereignis:art.key,name:null,prio:4,t:Math.round(jetzt)});
+        const clips=k.z.map((x,n)=>({datei:KOM_SAETZE_PFAD+x.datei,dauerMs:x.dauer_ms||3000,luecke:n===0?KOM_PAAR_LUECKE_MS:0}));
+        komKetteSpielen(clips,{id:k.id,sprecher:k.z[1].sprecher},4);
+        if(komAktuell)komAktuell.paar=true;
+        komFuellerEnde=jetzt+clips.reduce((s,c)=>s+c.dauerMs+c.luecke,0);
+        return;
+      }
+      const ctx={};
+      if(art.key==="fue_fuehrung")ctx.name=L.fuehrung;
+      else if(art.key==="fue_rueckblick_sturz"&&L.sturz)ctx.name=L.sturz;
+      const w=komSatzWaehlen(art.key,ctx); if(!w)continue;
+      komArtLetzt.set(art.key,jetzt); komFuellerAnzahl++;
+      komSatzSpielen(w,art.key,ctx,4,jetzt);
+      komFuellerEnde=jetzt+(w.satz.dauer_ms||3000);
+      return;
+    }
   }
   function komPumpe(){
     try{
@@ -73201,24 +73403,24 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         // Entscheidendes unterbricht einen Satz niedrigerer Stufe
         const m=komQueue[0];
         if(m&&m.prio===1&&komAktuell.prio>1)komAbbrechen();
+        // Fueller weichen einer Meldung der Stufe 2/3 nur, wenn die Meldung sonst verfiele (sie wartet, solange es geht); Stufe 1 siehe oben
+        else if(m&&komAktuell.prio===4&&m.prio<=3&&!(komAktuell.paar&&m.prio===3)&&(komAktuell.endeGeschaetzt||0)-jetzt>Math.max(1200,m.wartS*1000-(jetzt-m.t0)-300))komAbbrechen();
         else if(jetzt-komAktuell.start>20000)komSatzEnde(komAktuell);   // Notbremse: Satz haengt (kein ended-Ereignis)
         return;
       }
-      if(!komQueue.length){ if(!done&&!running){/* Pause des Spiels: Takt bleibt */} else if(done)komTaktStoppen(); return; }
+      if(!komQueue.length){
+        if(!done&&!running){/* Pause des Spiels: Takt bleibt */}
+        else if(done)komTaktStoppen();
+        else komFuellerPruefen(jetzt);
+        return;
+      }
       if(komLadeStatus==="fehler"){ komQueue=[]; return; }
       if(komLadeStatus!=="bereit"||jetzt<komFreiAb)return;
       while(komQueue.length){
         const m=komQueue.shift();
         const w=komSatzWaehlen(m.key,m.ctx);
         if(!w)continue;
-        const s=w.satz, urls=[];
-        const satzClip={datei:KOM_SAETZE_PFAD+s.datei,dauerMs:s.dauer_ms||2500};
-        if(w.nameClip&&s.position==="ende")urls.push(satzClip,w.nameClip);
-        else if(w.nameClip)urls.push(w.nameClip,satzClip);
-        else urls.push(satzClip);
-        komGesprochen.add(s.id); komLetzterSprecher=s.sprecher; komRingMerken(s.id);
-        komLog.push({id:s.id,ereignis:m.key,name:m.ctx.name||null,prio:m.prio,t:Math.round(jetzt)});
-        komKetteSpielen(urls,s,m.prio);
+        komSatzSpielen(w,m.key,m.ctx,m.prio,jetzt);
         break;
       }
     }catch(e){}
@@ -73227,7 +73429,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function kommentarSpielLaeuft(an){
     try{
       if(done)return;
-      komPausiert=!an;
+      komPausiert=!an; if(an)komRuheAb=wandMs()+KOM_FUELLER_RUHE_MS;
       const au=komAktuell&&komAktuell.audio; if(!au)return;
       if(an){ const p=au.play(); if(p&&p.catch)p.catch(()=>{}); } else au.pause();
     }catch(e){}
@@ -73247,6 +73449,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function kommentarZuruecksetzen(){
     kommentarStopp();
     komGesprochen=new Set(); komLetzterSprecher=null; komLetzteMeldung=new Map(); komLog=[]; komZf=null; komSpielKennung=null;
+    komFuellerZuruecksetzen();
+  }
+  function komFuellerZuruecksetzen(){
+    komLetzteCtx=new Map(); komLetzteAny=0; komRedeEnde=0; komSpielStartMs=0; komRuheAb=0;
+    komFuellerEnde=0; komFuellerAnzahl=0; komHalleEnde=0; komHalleAnzahl=0; komArtLetzt=new Map();
   }
   // QA/Sonden: reine Ablesung, schreibt nichts ins Spiel
   function kommentarProbe(){
@@ -73267,6 +73474,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(!komZf||komSpielKennung!==kennung){
       kommentarStopp();
       komGesprochen=new Set(); komLetzterSprecher=null; komLetzteMeldung=new Map(); komLog=[];
+      komFuellerZuruecksetzen(); komSpielStartMs=wandMs();
       komSpielKennung=kennung;
       komSeed=komSaatAus("zf|"+LAEUFER.map(u=>u.n).join("|"));
       komZf={vor:new Map(),gestartet:new Set(),fertig:new Set(),zeiten:[],sperre:new Map(),sprint:new Set(),erster:false};
@@ -73317,7 +73525,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       Z.zeiten.push({id:u.id,t,n:u.n});
       if(knapp)kommentarEreignis("zf_ziel_knapp",{name:t>nah.t?u.n:nah.n});
       if(bestzeit&&!knapp)kommentarEreignis("zf_bestzeit",{name:u.n});
-      if(Z.fertig.size===N){ kommentarEreignis("allg_ergebnis",{}); kommentarEreignis("allg_verabschiedung",{}); }
+      if(Z.fertig.size===N){ kommentarEreignis("allg_ergebnis",{}); kommentarEreignis("allg_verabschiedung",{}); kommentarEreignis("hs_silas_ende",{}); }
     }
   }
   // =====================================================================================
