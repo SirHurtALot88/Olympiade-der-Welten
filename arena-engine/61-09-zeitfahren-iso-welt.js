@@ -59,7 +59,7 @@
   }
   function zfIsoWelt(){
     const zonen=BA().gelaende||[];
-    const wid=zfIsoWeltId(), thema0=ZF_ISO_WELTEN[wid], sk=thema0.gemalt?zfIsoStreckeSchluessel():"", schl=wid+(sk?"|"+sk:"")+JSON.stringify(zonen);
+    const wid=zfIsoWeltId(), thema0=ZF_ISO_WELTEN[wid], sk=thema0.gemalt?zfIsoStreckeSchluessel():"", schl=wid+(sk?"|"+sk:"")+JSON.stringify(zonen)+"|"+bahnZfTyp+JSON.stringify(BA().belag||null);   // der Streckentyp (61-11) steht im Schluessel: Belag und Requisiten wechseln mit ihm
     if(zfIsoWeltSpeicher&&zfIsoWeltSpeicher.schluessel===schl)return zfIsoWeltSpeicher.welt;
     if(thema0.gemalt){ const wg=zfHWelt(wid,zfHThemaFuerSeed(thema0,sk),schl); zfIsoWeltSpeicher={schluessel:schl,welt:wg}; return wg; }
     const thema=thema0;
@@ -689,13 +689,16 @@
   const ZFH_BILDER={boden:"welten/hoellenschlund-iso/boden.png",c_v1:"welten/hoellenschlund-iso/c_v1.png",c_steg:"welten/hoellenschlund-iso/c_steg.png",
     w_klippe:"welten/hoellenschlund-iso/w_klippe.png",w_horizont:"welten/hoellenschlund-iso/w_horizont.png",w_vulkan:"welten/hoellenschlund-iso/w_vulkan.png",
     p_knochentor_f:"welten/hoellenschlund-iso/p_knochentor_f.png",p_knochentor:"welten/hoellenschlund-iso/p_knochentor.png",p_runentafel:"welten/hoellenschlund-iso/p_runentafel.png",
+    // STRECKENTYPEN (14.12.): Wegbelag je Typ (Streifen, 96 Zeilen) und Start-/Ziel-Requisiten
+    b_flach:"welten/hoellenschlund-iso/b_flach.png",b_bergig:"welten/hoellenschlund-iso/b_bergig.png",b_kopfstein:"welten/hoellenschlund-iso/b_kopfstein.png",b_dirt:"welten/hoellenschlund-iso/b_dirt.png",
+    p_startblock:"welten/hoellenschlund-iso/p_startblock.png",p_startbogen:"welten/hoellenschlund-iso/p_startbogen.png",p_zielbogen:"welten/hoellenschlund-iso/p_zielbogen.png",
     t_feuerkessel:"welten/hoelle/feuerkessel.png",t_flammenduese:"welten/hoelle/flammenduese.png",t_knochenhaufen:"welten/hoelle/knochenhaufen.png",
     t_schaedelpfeiler:"welten/hoelle/schaedelpfeiler.png",t_daemonenstatue:"welten/hoelle/daemonenstatue.png",t_schwefelquelle:"welten/hoelle/schwefelquelle.png",
     t_ketten:"welten/hoelle/ketten.png",t_zuschauer_a:"welten/hoelle/zuschauer_a.png",t_zuschauer_b:"welten/hoelle/zuschauer_b.png"};
   // Fusspunkt der Props (Bildpunkte) und Lichtschein (dx, dy, Radius) wie im Mockup; ohne Eintrag: Mitte unten
   const ZFH_FUSS={t_daemonenstatue:[24,49],t_feuerkessel:[17,32],t_knochenhaufen:[21,24],t_ketten:[23,46],t_schaedelpfeiler:[19,52],t_schwefelquelle:[24,28],
-    t_flammenduese:[20,46],t_zuschauer_a:[35,24],t_zuschauer_b:[35,28],p_knochentor_f:[48,74],p_knochentor:[48,90],p_runentafel:[32,56]};
-  const ZFH_LICHT={t_feuerkessel:[0,-26,70],t_flammenduese:[0,-46,80],p_knochentor_f:[0,-72,150],p_runentafel:[6,-14,70],t_schwefelquelle:[0,-12,60],t_daemonenstatue:[0,-20,60],t_schaedelpfeiler:[0,-30,50]};
+    t_flammenduese:[20,46],t_zuschauer_a:[35,24],t_zuschauer_b:[35,28],p_knochentor_f:[48,74],p_knochentor:[48,90],p_runentafel:[32,56],p_startblock:[42,48],p_startbogen:[31,74],p_zielbogen:[44,76]};
+  const ZFH_LICHT={t_feuerkessel:[0,-26,70],t_flammenduese:[0,-46,80],p_knochentor_f:[0,-72,150],p_startbogen:[0,-58,110],p_zielbogen:[0,-62,120],p_startblock:[0,-14,60],p_runentafel:[6,-14,70],t_schwefelquelle:[0,-12,60],t_daemonenstatue:[0,-20,60],t_schaedelpfeiler:[0,-30,50]};
   const ZFH_PX=24;                            // Bildpunkte je Meter Hoehe bei Kachelbreite 48 (eine Stufe = halbe Kachel)
   const ZFH_AY0=100;                          // Kopfraum des Atlas ueber der Weltspitze (Hoehen bis etwa +60 Bildpunkte)
   const zfHSt={map:Object.create(null),gesamt:0,fertig:0,gestartet:false,plant:false};
@@ -987,7 +990,11 @@
     const hAt=(x,y)=>zfHSamp(D,D.fh,x,y);
     const posS=(s,d)=>stelle(s,d);
     { const a=wp(0,0), b=wp(1,0);
-      prop("p_knochentor_f",a.gx+a.tx*3.2,a.gy+a.ty*3.2,a.h*ZFH_PX,1.9,{tor:true}); prop("p_knochentor_f",b.gx,b.gy,b.h*ZFH_PX,1.9,{tor:true}); }
+      // START UND ZIEL (14.12.): Startbogen mit Banner ueber der Strasse, Startbloecke am Rand der Aufstellung, Zielbogen mit Zielflagge; der Zielbogen wird so gespiegelt, dass er quer zur Strasse steht
+      const quer=(t)=>Math.abs(t.tx)>Math.abs(t.ty);
+      prop("p_startbogen",a.gx+a.tx*3.2,a.gy+a.ty*3.2,a.h*ZFH_PX,3.0,{tor:true});
+      for(const sg of [-1,1]){ const sb=wp(0,sg*4.9); prop("p_startblock",sb.gx-sb.tx*0.6,sb.gy-sb.ty*0.6,sb.h*ZFH_PX,1.7); }
+      prop("p_zielbogen",b.gx,b.gy,b.h*ZFH_PX,2.9,{tor:true,spiegel:quer(b)}); }
     (BA().zwischenzeiten||[]).forEach((fr)=>{ const a=wp(fr,4.6); prop("p_runentafel",a.gx,a.gy,a.h*ZFH_PX,1.5,{tafel:true}); });
     for(let s=1.2,k=0;s<EXT;s+=2.4,k++){ const m=k%2?"t_feuerkessel":"t_flammenduese"; for(const sg of [-3.7,3.7]){ const a=posS(s,sg); prop(m,a.gx,a.gy,a.h*ZFH_PX,1.4); } }
     const R=zfHMul(thema.deko.saat||77), dekoTypen=thema.deko.typen, tot=dekoTypen.reduce((a,b)=>a+b[1],0), S=G.schlucht;
@@ -1101,13 +1108,22 @@
     const SHR=zfHLeinwand(AW,AH,true), shr=SHR.getContext("2d"), RL=zfHLeinwand(AW,AH,true), rg=RL.getContext("2d"), ML=zfHLeinwand(AW,AH,true), mg=ML.getContext("2d");
     rg.imageSmoothingEnabled=false; mg.imageSmoothingEnabled=false;
     const patR=rg.createPattern(ring,"repeat"), patB=rg.createPattern(br,"repeat"), patM=mg.createPattern(ramp,"repeat");
+    // STREckENTYP (14.12., 61-11): Belag-Streifen je Name, gespiegelt nahtlos wie der Strassenring, Stimmung des Untergrunds zur Haelfte
+    const belagMuster={}, belagPat=(nm)=>{
+      if(belagMuster[nm]!==undefined)return belagMuster[nm];
+      const im=zfHBild(nm); if(!im)return belagMuster[nm]=null;
+      const k=zfHLeinwand(im.naturalWidth,ZH,true), q0=k.getContext("2d"); q0.imageSmoothingEnabled=false; q0.drawImage(im,0,0);
+      const kk=spiegel(k);
+      if(BT){ const q=kk.getContext("2d"), d=q.getImageData(0,0,kk.width,kk.height), p2=d.data; for(let o=0;o<p2.length;o+=4)for(let c=0;c<3;c++)p2[o+c]=zfHK(p2[o+c]*(1+(BT.t[c]-1)*0.5)*(1+(BT.hell-1)*0.5),0,255); q.putImageData(d,0,0); }
+      return belagMuster[nm]=rg.createPattern(kk,"repeat");
+    };
     const SB0=w.brueckeS-4.8, SB1=w.brueckeS+4.8, quads=[];
     for(let s=0;s<w.len-0.01;s+=0.5){ const s1=Math.min(w.len,s+0.5); quads.push({s,s1,k:(s+s1)/2}); }
     const rv=(s,sgn)=>{ const q=w.stelle(s,0), hw=zfHHalbBreite(s), f=zfHK(s,0,w.len)/w.SCHRITT, k=Math.min(w.n-2,Math.floor(f)); return [q.gx-q.ty*sgn*hw,q.gy+q.tx*sgn*hw,zfHL(w.rhPx[k],w.rhPx[k+1],f-k)]; };
     const brueckenSeite=[];
     for(const q of quads){
       const brk=q.k>=SB0&&q.k<=SB1, a0=rv(q.s,-1), a1=rv(q.s,1), b0=rv(q.s1,-1), b1=rv(q.s1,1);
-      const u0=brk?(q.s-SB0)*PPR:q.s*PPR, u1=brk?(q.s1-SB0)*PPR:q.s1*PPR, pat=brk?patB:patR, T0=[u0,0], T1=[u0,ZH], T2=[u1,0], T3=[u1,ZH];
+      const bn=brk?null:zfBelagStreifenFuer(zfHK((q.k-w.EXT)/w.L,0,1)), u0=brk?(q.s-SB0)*PPR:q.s*PPR, u1=brk?(q.s1-SB0)*PPR:q.s1*PPR, pat=brk?patB:(bn&&belagPat(bn))||patR, T0=[u0,0], T1=[u0,ZH], T2=[u1,0], T3=[u1,ZH];
       const Pq=[scr(...a0),scr(...a1),scr(...b0),scr(...b1)], dA=schattenAlpha([a0,a1,b0]), dB=schattenAlpha([a1,b1,b0]);
       if(brk)brueckenSeite.push({a0,a1,b0,b1});
       dreieck(rg,pat,[Pq[0],Pq[1],Pq[2]],[T0,T1,T2],0.8); tonung(shr,[Pq[0],Pq[1],Pq[2]],dA);
@@ -1193,7 +1209,8 @@
     const im=zfHBild(s.name); if(!im)return;
     const fu=ZFH_FUSS[s.name]||[im.naturalWidth/2,im.naturalHeight-2], z=zfIsoF.T/48*s.sc, imS=ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled=z<1;
-    ctx.drawImage(im,Math.round(p[0]-fu[0]*z),Math.round(p[1]-fu[1]*z),Math.round(im.naturalWidth*z),Math.round(im.naturalHeight*z));
+    if(s.spiegel){ ctx.save(); ctx.translate(Math.round(p[0]),0); ctx.scale(-1,1); ctx.drawImage(im,Math.round(-fu[0]*z),Math.round(p[1]-fu[1]*z),Math.round(im.naturalWidth*z),Math.round(im.naturalHeight*z)); ctx.restore(); }
+    else ctx.drawImage(im,Math.round(p[0]-fu[0]*z),Math.round(p[1]-fu[1]*z),Math.round(im.naturalWidth*z),Math.round(im.naturalHeight*z));
     ctx.imageSmoothingEnabled=imS;
   }
   // Nach der Szene: Lichtschein der Feuer (additiv), Funken und Asche, Glutdunst oben, dunkler Rand

@@ -38,7 +38,7 @@ import { basketballFormatFuer, type BasketballFormat } from "@/lib/resolve/baske
 import { hockeyFormatFuer, type HockeyFormat } from "@/lib/resolve/hockey-rollen";
 import { hockeyModusUmschlag } from "@/lib/resolve/hockey-modus";
 import { breakingFormatFuer, type BreakingFormat } from "@/lib/resolve/breaking-format";
-import { basketballFormatUmschlag, footballFormatUmschlag, gewichthebenFormatUmschlag, spurtFormatUmschlag, type SpurtFormat } from "@/lib/resolve/format-varianten";
+import { basketballFormatUmschlag, footballFormatUmschlag, gewichthebenFormatUmschlag, spurtFormatUmschlag, zeitfahrenTypUmschlag, type SpurtFormat, type ZeitfahrenTyp } from "@/lib/resolve/format-varianten";
 import { WERTUNG_EIN_MASS_DISZIPLINEN, wertungEinMassFuer, type WertungEinMass } from "@/lib/resolve/wertung-ein-mass";
 import { WERTUNGS_MODUS_BEIDE, wertungsModusUmschlag, type WertungsModus } from "@/lib/resolve/wertungs-modus";
 import { kampfRegelFuer, type KampfRegel } from "@/lib/resolve/kampf-regel";
@@ -200,6 +200,8 @@ export type ArenaFormatByDisciplineId = {
   zeitfahrenStrecke?: ZeitfahrenStrecke;
   /** BAHN-KONTAKT (13.12., lib/resolve/bahn-kontakt.ts): Begegnung, Rausschub, Sturz und Support im Zeitfahren; fehlt unter "alt" (Umschlag byte-gleich). */
   bahnKontakt?: "neu";
+  /** ZEITFAHREN-STRECKENTYP (14.12., lib/resolve/format-varianten.ts): der gezogene Typ dieses Spiels; fehlt in der Klassik-Strecke (Umschlag byte-gleich). */
+  zeitfahrenTyp?: ZeitfahrenTyp;
   /** CLIMBING-ROUTE (30.11., lib/resolve/climbing-route.ts): die lange Route in drei Gebieten oder die eine Canyon-Wand ("kurz" | "lang"). */
   climbingRoute?: ClimbingRoute;
   /** TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): laengerer Parcours mit mehr Fallen ("alt" | "lang"). */
@@ -290,6 +292,7 @@ function arenaFormatOhneModus(
       einMass: wertungEinMassFuer(gameState, matchdayId),
       zeitfahrenStrecke: zeitfahrenStreckeFuer(gameState, matchdayId),
       ...(bahnKontaktAktivFuer(gameState, matchdayId) ? { bahnKontakt: "neu" as const } : {}),
+      ...zeitfahrenTypUmschlag(gameState, matchdayId),
     };
   // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): Showcase, Wettessen, Speed-Schach -- die Blockregel der Saison.
   if (disziplin === "showcase") return { showcase: buehneInhaltFuer(gameState, "showcase", matchdayId) };
@@ -319,6 +322,7 @@ function arenaFormatOhneModus(
       kampf: kampfRegelFuer(gameState, matchdayId),
       zeitfahrenStrecke: zeitfahrenStreckeFuer(gameState, matchdayId),
       ...(bahnKontaktAktivFuer(gameState, matchdayId) ? { bahnKontakt: "neu" as const } : {}),
+      ...zeitfahrenTypUmschlag(gameState, matchdayId),
       takeshiKurs: takeshiKursFuer(gameState, matchdayId),
       ...buehneInhaltUmschlagAlle(gameState, matchdayId),
       ...spielzeitUmschlagAlle(gameState, matchdayId),

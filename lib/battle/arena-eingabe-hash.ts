@@ -29,7 +29,7 @@ import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
 import { hockeyModusFuer } from "@/lib/resolve/hockey-modus";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { gastRueckfallUmschlag } from "@/lib/resolve/gast-rueckfall";
-import { basketballFormatUmschlag, footballFormatUmschlag, gewichthebenFormatUmschlag, spurtFormatUmschlag } from "@/lib/resolve/format-varianten";
+import { basketballFormatUmschlag, footballFormatUmschlag, gewichthebenFormatUmschlag, spurtFormatUmschlag, zeitfahrenTypUmschlag } from "@/lib/resolve/format-varianten";
 import { WERTUNG_EIN_MASS_DISZIPLINEN, wertungEinMassFuer } from "@/lib/resolve/wertung-ein-mass";
 import { wertungsModusAnders, wertungsModusFuer } from "@/lib/resolve/wertungs-modus";
 
@@ -186,6 +186,8 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "time-trial" ? { zeitfahrenStrecke: zeitfahrenStreckeFuer(input.gameState, input.matchdayId) } : {}),
       // BAHN-KONTAKT (13.12., lib/resolve/bahn-kontakt.ts): nur fuer Zeitfahren und nur unter "neu" (unter "alt" bleibt der Hash wie vorher).
       ...(input.disciplineId === "time-trial" && bahnKontaktAktivFuer(input.gameState, input.matchdayId) ? { bahnKontakt: "neu" } : {}),
+      // ZEITFAHREN-STRECKENTYP (14.12., lib/resolve/format-varianten.ts): nur in einem der vier Typen -- eine Klassik-Strecke behaelt ihren Hash.
+      ...(input.disciplineId === "time-trial" ? zeitfahrenTypUmschlag(input.gameState, input.matchdayId) : {}),
       // CLIMBING-ROUTE (30.11., lib/resolve/climbing-route.ts): nur fuer Climbing; jede andere Disziplin behaelt ihren Hash.
       ...(input.disciplineId === "climbing" ? { climbingRoute: climbingRouteFuer(input.gameState, input.matchdayId) } : {}),
       // TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): nur fuer Takeshi; jede andere Disziplin behaelt ihren Hash.

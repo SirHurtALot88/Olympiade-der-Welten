@@ -695,6 +695,16 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     },
     // Die Regel, die ein jetzt gebautes Zeitfahren nehmen wuerde, und die des zuletzt gebauten Bahnrennens (Tests/HUD-Sonden).
     zeitfahrenStreckeStand:()=>({waehlt:{...zeitfahrenStreckeWaehlen()}, rennen:{...bahnZfStrecke}}),
+    // ZEITFAHREN-STRECKENTYP (14.12., 61-11) -- MESSHEBEL: zeitfahrenTyp("flach"|"bergig"|"kopfstein"|"dirt"|"klassisch") setzt den Typ ausdruecklich (vor dem
+    // Kader-Umschlag), null = Umschlag/Klassik. Wirkt ab dem naechsten gebauten Rennen. Liefert den vorherigen Hebel zurueck.
+    zeitfahrenTyp:(r)=>{
+      const vorher={typ:ZF_TYP_EXPLIZIT, ueber:ZF_TYP_UEBER};
+      // Objekt {typ, ueber:{feld:wert}} (nur Kalibrierung): einzelne Felder des Typs ueberschreiben, z. B. {typ:"kopfstein",ueber:{pflasterKosten:0.3}}
+      if(r&&typeof r==="object"){ ZF_TYP_EXPLIZIT=ZF_TYPEN[r.typ]?r.typ:null; ZF_TYP_UEBER=r.ueber||null; }
+      else { ZF_TYP_EXPLIZIT=(typeof r==="string"&&ZF_TYPEN[r])?r:null; ZF_TYP_UEBER=null; }
+      return vorher; },
+    // Typ, den ein jetzt gebautes Zeitfahren nehmen wuerde, und der des zuletzt gebauten Rennens samt Zonen und Belag (Tests, HUD-Sonden).
+    zeitfahrenTypStand:()=>({waehlt:zfTypWaehlen(), rennen:bahnZfTyp, gelaende:(BA().gelaende||[]).map(z=>({...z})), belag:(BAHN_ART["time-trial"].belag||[]).map(z=>({...z}))}),
     // ZEITFAHR-WESTE GEGEN DEN VOLLEN KADER (Review-Fund an PR #952, 16.09.): derselbe
     // Fehler wie beim urspruenglichen Aero-Helm-Entwurf darf sich hier nicht wiederholen —
     // "an ein, zwei Beispielfiguren sieht gut aus" ist keine Verifikation gegen die 17

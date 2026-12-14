@@ -743,6 +743,13 @@
       "inhalt": "Zeitfahren Iso (Z1-Z3): Welt mit Hoehenstufen aus den Zonen, Klippen, Schlucht mit Bruecke, Szenen-Reihenfolge, Regie-Kamera, Mini-Karte, Regie-Feld, Klicks"
     },
     {
+      "datei": "61-11-zeitfahren-streckentyp.js",
+      "anker": "  // ==================== ZEITFAHREN: STRECKENTYP JE SPIEL (14.12.)",
+      "davor": 0,
+      "disziplinen": ["time-trial"],
+      "inhalt": "Zeitfahren Streckentyp je Spiel: Typen flach, bergig, Kopfstein, Dirt (Zonen, Belag, Kosten), Wahl aus dem Umschlag, Belag-Tempo und -Zehrung"
+    },
+    {
       "datei": "61-07-climbing-wand-kulisse.js",
       "anker": "  // ================== CLIMBING: EINE ECHTE W",
       "davor": 0,
