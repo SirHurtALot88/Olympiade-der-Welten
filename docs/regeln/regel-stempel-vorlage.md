@@ -50,3 +50,12 @@ Verhalten nachweislich dasselbe ist.
 Tests, die den Kader-Umschlag (`arenaFormatByDisciplineId`) mit `toEqual` auf das ganze Objekt verglichen, brachen bei jedem
 neuen Feld. Sie pruefen jetzt mit `toMatchObject` die Felder, um die es dem Test geht. Bewusst exakt geblieben:
 `tests/hockey-shootout-29-11.test.ts` (dort ist das Fehlen von `hockeyModus` der Testzweck).
+
+## Aus der Wurzel-CLAUDE.md (wörtlich verschoben 14.12.): Regel-Stempel-Muster (gilt für jede neue Regel)
+
+- **Die Regel steht im Spielstand (`seasonState.<regel>`), nie in einer Prozessvariable.** Jeder Rechenweg fragt die `…Fuer(gameState)`-Funktion des Moduls in `lib/resolve/`, nie `process.env`.
+- Neues Spiel: ab Saison 1; laufender Spielstand: ab dem nächsten Saisonwechsel (bzw. Spieltag, wie im Modul dokumentiert); gebuchte Spieltage behalten ihre Regel.
+- **Rückweg-Schalter `OLY_…=alt` bzw. `=aus`, Notbremse `=aus-sofort`/`…-sofort`**, nur Server (compose + `deploy/hetzner/.env`; `NEXT_PUBLIC_*` nur wo nötig, dann auch Dockerfile und GHCR-Workflow).
+- **Ligaregeln nur befristet** (wenige Spieltage bis höchstens eine Saison) als Stempel, nie dauerhaft im Code; ligaweite Ereignisse treffen alle Teams gleich. Ligaformat vorerst 2×16.
+- Gezeigt = gebucht: Anzeige und Buchung lesen dieselbe Funktion.
+- **Neue Regel anlegen:** `node scripts/neue-regel.mjs <name> --env OLY_… [--umschlag] [--build-arg] [--trocken]` (Kern `lib/resolve/regel-stempel-kern.ts`); er druckt die verbleibenden Handstellen als Checkliste (`docs/regeln/regel-stempel-vorlage.md`).

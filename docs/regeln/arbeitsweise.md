@@ -137,3 +137,51 @@ Wörtlich: „wenn du zb assets erstellst etc bitte erst sichtprüfung machen be
 - **Assets und jede sichtbare Änderung gelten erst als fertig, wenn der Agent selbst eine Aufnahme bzw. die Darstellung im Spiel angesehen hat.** Bild bestellt, Datei da oder Test grün genügt nicht.
 - Im Bericht steht, was angesehen wurde (Pfad der Aufnahme) und was dabei auffiel; Mängel werden vor der Fertigmeldung behoben oder offen genannt.
 - Ergänzt die Kontaktbogen-Pflicht (`docs/regeln/ui-stil.md`) und die Sichtprüfung am echten Spielstand; ersetzt sie nicht.
+
+## Aus der Wurzel-CLAUDE.md (wörtlich verschoben 14.12.): Pflege dieser Datei
+
+- **Höchstgröße 25.000 Zeichen** (Wächter `tests/claude-md-groesse.test.ts`). Jeder Agent liest diese Datei bei jedem Auftrag komplett; was nicht jeder Auftrag braucht, steht in `docs/regeln/*.md`.
+- **Neue Stände ersetzen alte.** Verlauf und Überholtes wandern nach `docs/CLAUDE-ALT.md` (zum Nachschlagen, wird nie automatisch geladen).
+- **Keine Messprotokolle und keine Fingerabdruck-Historie in der Wurzel.** Fachdetails gehören in `docs/regeln/*.md`; die Wurzel hat Kurzform und Verbote.
+- **Kein `@`-Import in irgendeiner CLAUDE.md** (er würde alles wieder immer laden). Unterordner-CLAUDE.md sind 2 bis 5 Zeilen mit Verweis auf die Fachregel.
+- Neue Chris-Regel: ins passende `docs/regeln/*.md` wörtlich mit Datum, hier höchstens ein Einzeiler; neue Fachdatei im Verzeichnis ganz unten eintragen.
+
+## Aus der Wurzel-CLAUDE.md (wörtlich verschoben 14.12.): Mehrspieler ist Pflicht (Details `docs/regeln/arbeitsweise.md`)
+
+Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jede neue Seite und Mechanik:
+- **Nie hart „Chris“, `user_local`, „erstes menschliches Team“ oder `teams[0]`:** aktives Team aus `activeManagerTeamId`, Besitz aus `ownerId` (`canOwnerManageTeam`), Online über `isOnlineSaveMode()`. Schreibwege nur über `authorizeServerRoomWrite` mit `resolveAuthoritativeWriteOwnerId`, frisch vom Server lesen.
+- **Zustände je Team/Manager getrennt** (Merkliste, Scouting, Fog of War, Vorstands-Freigabe, Trainingsplan, Formkarten-Plan).
+- **Delegierbar** (`isBereichDelegiert`, `lib/foundation/team-delegation.ts`): Voll selbst / Halbautomatik / Voll KI; die KI füllt nur, was der Mensch nicht gesetzt hat; ein Spieltag wartet nie auf einen abwesenden Menschen mit delegiertem Bereich.
+
+## Aus der Wurzel-CLAUDE.md (wörtlich verschoben 14.12.): Rollen der Modelle
+
+**Opus führt** (Projektmanagement: Ziele, kleine Fragen selbst entscheiden und dokumentieren, Bugs fixen, Agenten prüfen, committen, PRs bis grün führen und mergen; nur echte Grundsatzfragen an Chris), **Sonnet baut** (Umsetzung nach fertigem Entwurf, Doku, Tests, Screenshots), **Fable berät** (teurer externer Berater: Design, Mockups, Konzepte, Asset-Bestellungen; nicht fürs Ausbauen). Opus als Agent nur für unabhängige Reviews von Wertungsänderungen und heikle Arena-Engine-Eingriffe. Priorität: Assets und HUD/UI vor neuen Posen/Animationen.
+
+**Regel-Wächter (Chris, 08.12.):** höchstens 5 Agenten gleichzeitig, Umsetzung immer Sonnet, Opus/Fable nur mit `Modell-Grund:`-Zeile im Prompt, Konzept-Aufträge nennen `docs/design/spiel-bibel.md`; Hooks in `.claude/settings.json`, Status `node scripts/pm-status.mjs`, Details `docs/regeln/arbeitsweise.md`.
+
+## Aus der Wurzel-CLAUDE.md (wörtlich verschoben 14.12.): Weitere Einzeiler-Verbote
+
+- **Breaking ist Folter (Schmerz zufügen, aushalten, wechseln bis einer aufgibt), NICHT Breakdance**; nie Breakdance recherchieren.
+- **Kein Force-Push** auf `main` oder fremde Branches; PRs nicht ohne grüne CI mergen.
+- **Kein neuer harter Gehaltsdeckel, keine Geldstrafen durch den Vorstand, keine Kadergrößen-Bremse auf Verkäufe.**
+- **Nie eine Prozess-Variable statt des Spielstand-Stempels abfragen**; nie hart ein Team, einen Benutzer oder `teams[0]` annehmen.
+- **Nie Spielstände von Hand zurückspielen** (nur `pull-repaired-save.sh`); nie die Hauptdatei der SQLite ohne WAL/SHM tauschen.
+- **Nie Passwörter, Schlüssel oder `.env` ins Repo.**
+- **Keine Zeitlupe** zum Strecken einer Disziplin; zu kurz heißt mehr Inhalt, zu lang kürzere Abschnitte (mit Stempel und Neuabnahme).
+- **Arena-Engine nie direkt bearbeiten:** Module unter `arena-engine/` ändern, dann `node scripts/engine-zusammensetzen.mjs` (Details `arena-engine/CLAUDE.md`). Welche Module eine Disziplin braucht: `node scripts/engine-zusammensetzen.mjs --liste <disziplin>`.
+- **Wertung nicht anfassen bei reiner Anzeige**; absichtliche Wertungsänderung: Soll-Datei neu schreiben und Zeilen im PR nennen.
+
+## Aus der Wurzel-CLAUDE.md (wörtlich verschoben 14.12.): PR, Merge, CI
+
+- **Agenten mergen selbst** (Chris, 10.11.): PR grün (CI durchgelaufen, `mergeable_state: clean`, keine offenen Findings), aus dem Draft nehmen und mergen; `auto-deploy.sh` rollt `main` automatisch aus.
+- **CI-Weiche:** ein Push/PR nur mit Kartenschmiede-Dateien (`scripts/ci-nur-kartenschmiede.sh`) fährt nur den Job `kartenschmiede`; nur `apps/LEC`/`docs/enterich-cards` nur `lec`. **Jeder neue CI-Job braucht die Weiche** (`needs: weiche`, `if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' }}`), sonst wird `tests/kartenschmiede.test.ts` rot.
+- **CI auf PRs wählt Tests aus** (betroffene laut Modulgraph + Wächterliste, Arena/Browser nur bei Arena-Pfaden, `scripts/ci-umfang.sh`); `main` fährt alles. Label `volle-ci` erzwingt die volle Prüfung auf einem PR.
+- Speicher ist knapp, Vitest nur gezielt: `npx vitest run <datei> --pool=forks --maxWorkers=2`.
+
+## Kosten und Threads (Chris, 13./14.12.)
+
+- **Eine Aufgabe = ein frischer, schlanker Thread, höchstens 1 PR, danach Schluss** (Chris, 13.12.); keine Folgeaufgaben an lange Threads hängen.
+- **Nicht im Thread auf CI warten:** Auto-Merge setzen, kurzer Bericht, Ende; der Merge geschieht in einem kurzen Folgeschritt (Chris, 14.12., Cache-Kosten: 1,2 von 1,3 Mrd. Tokens waren Cache-Lesen langer Verläufe).
+- **Teure Messläufe** (Saisonläufe, viele Spiele, mehrere Saatstämme) **nur nach Chris' Ja**; bei einfachen Zahl-Wünschen die Zahl direkt ändern und fragen „Soll ich messen?“ (Chris, 14.12.).
+- **Nur lesen, was der Auftrag braucht:** die Bibel nie ganz, nur die Themen-Datei unter `docs/design/spiel-bibel/` (Verzeichnis `docs/design/spiel-bibel.md`); von den Fachregeln nur die Datei zum Thema; große Dateien gezielt (Bereich/Zeilen), Lesearbeit an Subagenten.
+- **Sichtung vor „fertig“:** Disziplinen (Bewegung, Interaktion, Strecken) werden vor der Meldung an Chris selbst angesehen (Einzelbilder aus Videos), Kleinkram nicht.

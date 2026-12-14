@@ -9,7 +9,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import {
-  agentIdAusPfad, autoVerstoesse, bibelKern, BIBEL_PFAD, hatLaufendeHintergrundarbeit, kontextFuerVerstoesse, neuerVerstoss, ordneEndeZu, pruefeBashBefehl,
+  agentIdAusPfad, autoVerstoesse, bibelKern, hatLaufendeHintergrundarbeit, kontextFuerVerstoesse, neuerVerstoss, ordneEndeZu, pruefeBashBefehl,
   summiereTokens, tageswarnungsVerstoss, tokensAusToolResponse,
 } from "./waechter-kern.mjs";
 import {
@@ -126,7 +126,8 @@ function start(sessionId) {
     const r = spawnSync(process.execPath, [skript, "--kurz", ...(sessionId ? ["--sitzung", sessionId] : [])], { cwd: dir, timeout: 5000, encoding: "utf8" });
     if (r.stdout && r.stdout.trim()) zeilen.push(r.stdout.trim());
   }
-  const bibel = path.join(dir, BIBEL_PFAD);
+  // Bibel ist seit 14.12. in Themen-Dateien aufgeteilt; der Kern steht in kern-ton.md (spiel-bibel.md ist nur Verzeichnis).
+  const bibel = path.join(dir, "docs/design/spiel-bibel/kern-ton.md");
   if (existsSync(bibel)) {
     const kern = bibelKern(readFileSync(bibel, "utf8"));
     if (kern) zeilen.push(kern);

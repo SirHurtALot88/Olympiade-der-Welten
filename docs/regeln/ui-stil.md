@@ -177,3 +177,16 @@ Maßgeblich ist die **Untergrenze des sichtbaren Bereichs** bzw. der exakte Wert
 
 - Overlay und Touren: `lib/tutorial/`, `app/foundation/tutorial/`; Ziele sind stabile `data-testid`, nie Texte. Neue Seite oder Umbau: Ziel-IDs in `lib/tutorial/touren.ts` mitpflegen (Wächter `tests/tutorial-touren.test.ts` prüft, dass jede ID im Quelltext existiert).
 - Reine Anzeige, Stand je Manager in `seasonState.tutorialStand[ownerId]`, Notbremse `OLY_TUTORIAL=aus`; berührt nie Wertung oder Taktgeber. Konzept und Abweichungen: `docs/design/tutorial-konzept-07-12.md`.
+
+## Aus der Wurzel-CLAUDE.md (wörtlich verschoben 14.12.): Stil und Bau (Details `docs/regeln/ui-stil.md`)
+
+- **Neuer Stil überall, Seite für Seite neu bauen, nicht mischen** (Chris, 18.11.): eigene Komponente, eigenes CSS im Mockup-Stil, alte Fassung fliegt raus (Fahrplan `docs/design/seiten-umbau-fahrplan-18-11.md`). Verbindliche Mockups: `public/mockups/basketball-ui-mockup-17-11.html`, `einsatzliste-modern-17-11.html`, `oly-start-modern-17-11.html`; Plan `docs/design/oly-seiten-modern-17-11.md`.
+- **Größere Konzepte immer zuerst Mockup + Erklärung**, erst nach Chris' „bau das“ bauen.
+- **Assets und sichtbare Änderungen gelten erst nach selbst angesehener Aufnahme bzw. Darstellung im Spiel als fertig** (Chris, 12.12.; `docs/regeln/arbeitsweise.md`, `pixellab.md`).
+- **Jeder Bau endet mit Abgleich gegen das Mockup:** Aufnahmen aus der echten App bei 1920×1080 und 2560×1440 neben dem Mockup, Liste drin / angepasst / fehlt, Korrekturschleife; Stichproben über Feldspiel, Bahn, Bühne, Mini-DM/Spurt. Aufnahmen unter `flock /tmp/oly-aufnahme.lock`. Kein Seitenscroll, keine Überlappung, kein abgeschnittener Text, kein Platzhaltertext.
+- **Sichtprüfung am aktuellen echten Spielstand** (siehe oben), nicht am frischen Testspiel.
+- **Arena: Was Chris an einer Disziplin bemängelt, gilt für alle 20 und jedes Format** (Liste und Kontaktbogen-Pflicht: `docs/regeln/ui-stil.md`, Abschnitt „Arena: eine Regel für alle 20“, 07.12.); nie „überall fertig“ ohne Kontaktbogen.
+- **Zielbildschirme:** Hauptziel 32"-4K-Monitor in 16:9 (2560×1440 und 1920×1080 zuerst), dann MacBook 15" M4 (1710×1112). Jeder Screen nutzt so viel Bildschirm wie möglich, die Arena jeden cm; keine zentrierte Schmalspalte.
+- **Arena immer 2D-isometrisch** (Iso-Raute mit Höhenstufen, Welt größer als der Schirm, Regie-Kamera; `docs/design/iso-alle-20-konzept-12-12.md`, Mockup `public/mockups/iso-alle-20-12-12.html`): nie eine flache Seiten- oder Draufsicht bauen, auch nicht im Mockup; an der alten flachen Bühne nichts mehr verschönern, nur echte Blocker beheben (Chris, 13.12.).
+- **Schrift:** RaniraSeason für Überschriften und Namen, Barlow Condensed für Fließtext, Zahlen, Labels, beide lokal (`--schrift-haus`, `--schrift-zahl`); Seiten tragen keine eigene Schrift ein.
+- Alle Tabellen sortierbar; steht eine Zahl, keine Notenstufe daneben; Klassen immer in Klassenfarbe.

@@ -44,7 +44,7 @@ export function baueAuftrag({ bereich, aufgabe, konzept = false, modell = "sonne
   }
 
   const kopf = [`Bereich: ${b}`];
-  if (konzept) kopf.push(`Lies zuerst ${BIBEL_PFAD}`);
+  if (konzept) kopf.push(`Lies zuerst ${BIBEL_PFAD} (nur Inhaltsverzeichnis; danach nur die Themen-Datei unter docs/design/spiel-bibel/, die zum Auftrag passt, nie die ganze Bibel)`);
   if (m !== "sonnet") kopf.push(`Modell-Grund: ${g}`);
 
   return [
