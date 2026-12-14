@@ -79,6 +79,7 @@ FLECK = {
     ("m", "fels_breit"): dict(ab=0.6, farbe="moos"), ("m", "baum_a"): dict(ab=0.88, farbe="moos"), ("m", "baum_b"): dict(ab=0.88, farbe="moos"),
     ("m", "spez_a"): dict(ab=0.85, farbe="moos"),
 }
+FLECK_GRUPPE = {("w", "gruppe_felsen"): dict(ab=0.5, tint=0.75), ("w", "gruppe_hang"): dict(ab=0.5, tint=0.75), ("w", "gruppe_wald"): dict(ab=0.5, tint=0.75), ("w", "gruppe_gebiet"): dict(ab=0.5, tint=0.75)}
 BODENTON = {"m": "zf-moorwald/boden.png", "w": "zf-wuestenpfad/boden.png", "h": "hoellenschlund-iso/boden.png"}
 FARBEN_FLECK = {"sand": lambda a: (a[..., 0] > 190) & (a[..., 1] > 125) & (a[..., 2] < 165) & (a[..., 1] > a[..., 2] + 25),
                 "dunkel": lambda a: a[..., :3].max(axis=2) < 110,
@@ -228,6 +229,7 @@ def baue(gebiet):
     for g, liste in GRUPPEN.items():
         im = gruppe(teile, liste)
         if im is not None:
+            if (k, g) in FLECK_GRUPPE: im = fleck_weich(im, k, FLECK_GRUPPE[(k, g)])   # Gruppen tragen den hellen Sandfleck der Einzelteile am Fuss: wie dort abdunkeln und weich ausblenden
             ausgabe[g] = im; quellen[f"{g}.png"] = "zusammengesetzt aus " + ", ".join(sorted({a for a, *_ in liste if a in teile}))
     for n, im in ausgabe.items():
         im.save(os.path.join(ziel, n + ".png"), "PNG")

@@ -82,7 +82,8 @@ describe("Zeitfahren Iso-Welt (Z1 bis Z3)", () => {
     it("stehen als Welten-Eintraege und in der Kulissen-Zuordnung (Berg/Pass, Hitze, Mittelgebirge/Weinberg)", () => {
       for (const g of gebiete) {
         expect(code).toMatch(new RegExp(g + ":zfHGebietEintrag\\("));
-        expect(tabelle).toContain(g + ":Object.freeze({bilder:zfHGebietBilder(\"" + g + "\"");
+        expect(tabelle).toContain(g + ":Object.freeze({");
+        expect(tabelle).toContain("zfHGebietBilder(\"" + g + "\"");   // seit 14.12. mit eingebetteten Requisiten (req:...) vor den Bildern
       }
       const zuordnung = /ZF_ISO_WELT_JE_KULISSE=Object\.freeze\(\{([\s\S]*?)\}\);/.exec(modul)?.[1] ?? "";
       for (const k of ["bergzeitfahren-alpen", "etappe-pass", "abfahrt-kamm", "wueste-hitze", "etappe-mittelgebirge", "huegel-weinberge"]) expect(zuordnung).toContain('"' + k + '":');

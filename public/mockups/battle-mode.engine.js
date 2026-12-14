@@ -58294,7 +58294,7 @@
       geroell:Object.freeze(["#aab8c8","#8fa0b4","#6f8197","#c8d6e4"]),geroellLicht:"#eef6ff",steg:Object.freeze(["#2a3340","#3e4a5a","#9fb4c8"]),
       tor:"tor",torSk:1.9,tafel:"tafel",tafelSk:1.5,zentrum:"zentrum",zentrumSk:1.7,zentrumTief:6,start:Object.freeze(["t_fackel","t_fackel"]),effekt:"schnee",
       gefahr:Object.freeze({wort:"Gletscherspalte",titel:"Spalten-Sturz",fall:"in die Gletscherspalte",spritzer:Object.freeze(["#ffffff","#9fe0ff"]),ring:"#bfeaff",blasen:Object.freeze(["#e8f8ff","#7fd0ff"])})}),
-    wuestenpfad:Object.freeze({req:ZFH_REQ_WUESTENPFAD,bilder:Object.freeze(Object.assign({},zfHGebietBilder("wuestenpfad",[]),ZFH_REQ_WUESTENPFAD.bilder)),fuss:ZFH_REQ_WUESTENPFAD.fuss,licht:Object.freeze({tor:[0,-60,110],tafel:[4,-14,60]}),lichtTon:Object.freeze(["255,200,110","255,150,50","255,110,20"]),
+    wuestenpfad:Object.freeze({req:ZFH_REQ_WUESTENPFAD,reqBlock:Object.freeze({namen:Object.freeze(["fels_gross","fels_breit","fels_klein","gruppe_felsen","gruppe_hang"]),max:3,abstand:18,ersatz:Object.freeze(["fels_spitz","baum_a","pflanze","busch","fels_spitz","baum_b"])}),bilder:Object.freeze(Object.assign({},zfHGebietBilder("wuestenpfad",[]),ZFH_REQ_WUESTENPFAD.bilder)),fuss:ZFH_REQ_WUESTENPFAD.fuss,licht:Object.freeze({tor:[0,-60,110],tafel:[4,-14,60]}),lichtTon:Object.freeze(["255,200,110","255,150,50","255,110,20"]),
       himmel:Object.freeze(["#7a3b2a","#4a2218","#24100c"]),vig:0.38,fade:"36,16,12",dunst:Object.freeze(["120,60,30","120,60,30","120,60,30"]),grund:"#3a2a1c",
       russ:0.8,streifenZ0:0,stegX:null,wegHell:null,ufer:Object.freeze([0.7,0.62,0.5]),schlund:Object.freeze([0.6,0.55,0.5]),gefahrBild:"gefahr",gluehen:null,gluehStaerke:0,
       geroell:Object.freeze(["#8a6a44","#a07a4c","#6e5233","#b78e5a"]),geroellLicht:"#e0c08a",steg:Object.freeze(["#3a2a1c","#5a4430","#c9a66e"]),
@@ -58595,7 +58595,16 @@
     // Hangneigung in Bildpunkten Hoehe je Kachel (aus dem Hoehenfeld des Gelaendes)
     const steil=(x,y)=>Math.hypot(hAt(x+1.4,y)-hAt(x-1.4,y),hAt(x,y+1.4)-hAt(x,y-1.4))/2.8;
     const ers=gc.reqErsatz||{}, hat=(n)=>!!gc.req.fuss["r_"+n];
-    const setze=(name0,p,extra)=>{ const name=ers[name0]||name0; stat.namen[name]=(stat.namen[name]||0)+1; prop("r_"+name,p.gx,p.gy,hAt(p.gx,p.gy),1,Object.assign({spiegel:R()<0.5},extra||{})); gesetzt.push([p.gx,p.gy]); };
+    // Eckige Bloecke selten (Wuestenpfad: Sandsteinbloecke wirken wie Kisten): hoechstens blk.max je Welt und nie naeher als blk.abstand Zellen beieinander, sonst Nadeln, Kakteen, Palmen
+    const blk=gc.reqBlock||null, bloecke=[];
+    const tausch=(n,p)=>{
+      if(!blk||blk.namen.indexOf(n)<0)return n;
+      const ersatz=()=>blk.ersatz[Math.floor(R()*blk.ersatz.length)];
+      if(bloecke.length>=blk.max)return ersatz();
+      for(const q of bloecke)if(Math.hypot(q[0]-p.gx,q[1]-p.gy)<blk.abstand)return ersatz();
+      bloecke.push([p.gx,p.gy]); return n;
+    };
+    const setze=(name00,p,extra)=>{ const name0=tausch(name00,p), name=ers[name0]||name0; stat.namen[name]=(stat.namen[name]||0)+1; prop("r_"+name,p.gx,p.gy,hAt(p.gx,p.gy),1,Object.assign({spiegel:R()<0.5},extra||{})); gesetzt.push([p.gx,p.gy]); };
     // Halt (Chris-Regel 14.12.): der Fusspunkt UND die halbe Breite des Teils liegen auf Boden (Rand/Ebene), nichts haengt ueber Kanten, Weltrand, Schlucht, See oder Weg;
     // dazu darf die Hoehe ringsum nicht abbrechen (Klippe). Bildbreite b: eine Zelle ist in der Raute 48 Bildpunkte breit, die Diagonale (d,-d) liegt waagerecht im Bild.
     const halt=(p,name0)=>{
@@ -58970,7 +58979,7 @@
     if(s.spiegel){ ctx.save(); ctx.translate(Math.round(p[0]),0); ctx.scale(-1,1); ctx.drawImage(im,Math.round(-fu[0]*z),by,bw,bh); ctx.restore(); }
     else ctx.drawImage(im,bx,by,bw,bh);
     ctx.imageSmoothingEnabled=imS;
-    if(s.key!=null)zfRVerdeckung(s.key,ux0,uy0,ux1,uy1);   // hinter einem Hang: das Gelaende davor zudecken (61-10)
+    if(s.key!=null){ if(sch)zfRVerdeckung(s.key,ux0,uy0,ux1,uy1); zfRVerdeckung(s.key,bx,by,bx+bw,by+bh); }   // hinter einem Hang: das Gelaende davor zudecken (61-10), Schatten und Teil
   }
   // Nach der Szene: Lichtschein der Feuer (additiv), Funken und Asche, Glutdunst oben, dunkler Rand
   function zfHEffekte(w){
