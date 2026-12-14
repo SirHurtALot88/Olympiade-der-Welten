@@ -57431,7 +57431,7 @@
     const total=rennT<2.5||(!aktiv.length&&!wartend);
     const halt=zfKontaktHalt();
     if(total&&!k.frei){
-      const w=zfIsoWelt(), m=zfIsoZiel(w.WB/2,w.HB/2,1);
+      const w=zfIsoWelt(), vorStart=rennT<2.5&&w.gemalt&&w.wp, sw=vorStart?w.wp(0.07,0):null, m=sw?zfIsoZiel(sw.gx,sw.gy,sw.h):zfIsoZiel(w.WB/2,w.HB/2,1);   // 14.12.: vor dem Start liegt Start und Aufstellung in der Bildmitte (nicht unter der Seitenleiste)
       zx=m[0]; zy=m[1];
       if(k.stufe!=="weit"){ k.stufe="weit"; k.stufeSeit=rennT; }
       k.einstellung="Totale"; k.grund=aktiv.length?"Lage vor dem Start: die Welt ist größer als der Schirm":(wartend?"Lage vor dem Start":"Alle im Ziel: die Strecke im Überblick");
@@ -57973,8 +57973,8 @@
     { const a=wp(0,0), b=wp(1,0);
       // START UND ZIEL (14.12.): Startbogen mit Banner ueber der Strasse, Startbloecke am Rand der Aufstellung, Zielbogen mit Zielflagge; der Zielbogen wird so gespiegelt, dass er quer zur Strasse steht
       const quer=(t)=>Math.abs(t.tx)>Math.abs(t.ty);
-      prop("p_startbogen",a.gx+a.tx*3.4,a.gy+a.ty*3.4,a.h*ZFH_PX,4.7,{tor:true});
-      for(const sg of [-1,1]){ const sb=wp(0,sg*5.2); prop("p_startblock",sb.gx-sb.tx*0.6,sb.gy-sb.ty*0.6,sb.h*ZFH_PX,2.3); }
+      { const hb=stelle(0.5,0); prop("p_startbogen",hb.gx,hb.gy,hb.h*ZFH_PX,4.7,{tor:true}); }   // hinter der Startgruppe: die Wartenden stehen davor und werden nicht vom Bogen verdeckt
+      for(const sg of [-1,1]){ const sb=stelle(EXT-3.2,sg*5.2); prop("p_startblock",sb.gx,sb.gy,sb.h*ZFH_PX,2.3); }
       prop("p_zielbogen",b.gx,b.gy,b.h*ZFH_PX,4.5,{tor:true,spiegel:quer(b)}); }
     (BA().zwischenzeiten||[]).forEach((fr)=>{ const a=wp(fr,4.6); prop("p_runentafel",a.gx,a.gy,a.h*ZFH_PX,1.5,{tafel:true}); });
     for(let s=1.2,k=0;s<EXT;s+=2.4,k++){ const m=k%2?"t_feuerkessel":"t_flammenduese"; for(const sg of [-3.7,3.7]){ const a=posS(s,sg); prop(m,a.gx,a.gy,a.h*ZFH_PX,1.4); } }

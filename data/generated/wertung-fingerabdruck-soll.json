@@ -144,6 +144,10 @@
     "SPIELZEIT-ALT": {
       "hash": "59c940074c25",
       "eintraege": 15
+    },
+    "ZEITFAHREN-TYP": {
+      "hash": "00ff6797a0ab",
+      "eintraege": 12
     }
   },
   "zeilen": {
@@ -518,6 +522,18 @@
     "spiele spurt/hatz/spielzeit-alt 42": "f10e007f81f3",
     "spieleBuehneHeben gewichtheben/spielzeit-alt 1": "644f3dd0e40e",
     "spieleBuehneHeben gewichtheben/spielzeit-alt 7": "4940c581d09e",
-    "spieleBuehneHeben gewichtheben/spielzeit-alt 42": "b70cd2248089"
+    "spieleBuehneHeben gewichtheben/spielzeit-alt 42": "b70cd2248089",
+    "spieleBahn time-trial/typ-flach 1": "2837c9c0acd3",
+    "spieleBahn time-trial/typ-flach 7": "f25d403bc960",
+    "spieleBahn time-trial/typ-flach 42": "bda67865509b",
+    "spieleBahn time-trial/typ-bergig 1": "f67a8e428f84",
+    "spieleBahn time-trial/typ-bergig 7": "f2ad61d82381",
+    "spieleBahn time-trial/typ-bergig 42": "0fe6c7877eff",
+    "spieleBahn time-trial/typ-kopfstein 1": "82a7845b37ea",
+    "spieleBahn time-trial/typ-kopfstein 7": "72139a65f102",
+    "spieleBahn time-trial/typ-kopfstein 42": "a651c68bbedb",
+    "spieleBahn time-trial/typ-dirt 1": "6d681186bafc",
+    "spieleBahn time-trial/typ-dirt 7": "3db392bc2dda",
+    "spieleBahn time-trial/typ-dirt 42": "fa9c8b09a98a"
   }
 }
