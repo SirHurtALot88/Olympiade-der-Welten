@@ -1,0 +1,150 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { prisma } from "@/lib/db/client";
+import { loadArticleAggregatesCached } from "@/lib/dashboard/sortimentCache";
+import { shopVolumeFromAggregates } from "@/lib/dashboard/viewModel";
+import { cardmarketCode } from "@/lib/dashboard/board";
+import { resolveMarket } from "@/lib/market/catalog";
+import { cardmarketDirektPfad } from "@/lib/market/cardmarketDirekt";
+import { CONDITION_FACTOR, type CardCondition } from "@/lib/market/condition";
+import { parseSetCode, rarityFromTitle } from "@/lib/market/rarity";
+import { buildCardmarketSearchUrl, buildCardmarketUrl } from "@/lib/pricing/marketPrice";
+import { toEnglishSetCode } from "@/lib/images/ygoprodeck";
+import { baueTitel, preisVorschlag, type Auflage } from "@/lib/einstellen/einstellen";
+import { einstellKatalog } from "@/lib/einstellen/katalog";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 120;
+
+/**
+ * Neue Karten einstellen (Chris 14.12.2026). POST { karten: [{ code, seltenheit, name?, auflage?, zustand?, pack?, ek?, cm? }] }
+ * → je Karte Titel, Cardmarket-Werte und -Link, Marktwert, Spanne, Einstiegspreis, Marge und ob es den Artikel schon gibt.
+ * Nur lesen, nichts wird angelegt. Rechnung wie im Sortiment. Anleitung: docs/enterich-cards/KARTEN_EINSTELLEN.md.
+ */
+
+interface KarteIn {
+  code?: unknown;
+  seltenheit?: unknown;
+  name?: unknown;
+  auflage?: unknown;
+  zustand?: unknown;
+  pack?: unknown;
+  ek?: unknown;
+  /** Werte der richtigen Cardmarket-Version, von Chris abgelesen (bei mehrdeutiger Version): { trend, avg1, avg7, avg30, ab? }. */
+  cm?: unknown;
+}
+
+const ZUSTAENDE = Object.keys(CONDITION_FACTOR) as CardCondition[];
+const MAX_KARTEN = 60;
+
+const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+const zahl = (v: unknown) => (typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v.replace(",", ".")) : NaN);
+
+function auflageVon(v: unknown): Auflage {
+  const s = text(v).toLowerCase();
+  if (s.startsWith("unl")) return "Unlimited";
+  if (s.startsWith("lim")) return "Limitiert";
+  return "1st";
+}
+
+export async function POST(req: NextRequest) {
+  const body = (await req.json().catch(() => null)) as { karten?: KarteIn[] } | null;
+  const karten = Array.isArray(body?.karten) ? body.karten : [];
+  if (karten.length === 0) return NextResponse.json({ error: "karten fehlt: [{ code, seltenheit, … }]" }, { status: 400 });
+  if (karten.length > MAX_KARTEN) return NextResponse.json({ error: `höchstens ${MAX_KARTEN} Karten je Abfrage` }, { status: 400 });
+
+  let katalog;
+  try {
+    katalog = await einstellKatalog();
+  } catch (e) {
+    return NextResponse.json({ error: `Katalog nicht ladbar: ${e instanceof Error ? e.message : "unbekannt"}` }, { status: 502 });
+  }
+  const { allAggregates, costSettings } = await loadArticleAggregatesCached(prisma);
+  const shop = shopVolumeFromAggregates(allAggregates, costSettings);
+
+  const codes = [...new Set(karten.map((k) => text(k.code).toUpperCase()).filter(Boolean))];
+  const vorhanden = codes.length
+    ? await prisma.article.findMany({
+        where: { setCode: { in: codes } },
+        select: { id: true, nameRaw: true, setCode: true, stock: true, active: true, hidden: true, currentVk: true, ebayItemId: true },
+      })
+    : [];
+
+  const ergebnis = karten.map((k) => {
+    const code = text(k.code).toUpperCase();
+    const seltenheit = text(k.seltenheit);
+    const zustandRoh = text(k.zustand).toUpperCase();
+    const zustand: CardCondition = (ZUSTAENDE as string[]).includes(zustandRoh) ? (zustandRoh as CardCondition) : "NM";
+    const pack = Number.isInteger(zahl(k.pack)) && zahl(k.pack) > 1 ? zahl(k.pack) : 1;
+    const ekZahl = zahl(k.ek);
+    const ek = Number.isFinite(ekZahl) && ekZahl > 0 ? ekZahl : null;
+    const hinweise: string[] = [];
+    if (!parseSetCode(code)) return { code, fehler: "Set-Code nicht lesbar (Muster SET-DE123)." };
+    const seltenheitName = rarityFromTitle(`x ${seltenheit}`) ?? (seltenheit || null);
+    if (!seltenheitName) hinweise.push("Seltenheit fehlt: ohne sie ist die Cardmarket-Version bei mehreren Seltenheiten nicht eindeutig.");
+
+    const namen = katalog.namen.get(toEnglishSetCode(code)) ?? null;
+    const englisch = /-EN/i.test(code);
+    const name = text(k.name) || (englisch ? namen?.en : namen?.de ?? namen?.en) || "";
+    if (!text(k.name) && !name) hinweise.push("Kartenname unbekannt: bitte vom Foto übernehmen.");
+    if (text(k.name) && namen?.de && !englisch && text(k.name).toLowerCase() !== namen.de.toLowerCase())
+      hinweise.push(`Name auf dem Foto weicht von YGOPRODeck ab („${namen.de}“): Code und Name prüfen.`);
+    const titel = baueTitel({ code, name: name || "<Name>", seltenheit: seltenheitName ?? "<Seltenheit>", zustand, auflage: auflageVon(k.auflage), pack });
+
+    const res = resolveMarket(katalog.index, code, `${titel}`, katalog.rarityMap);
+    const pfad = cardmarketDirektPfad(code, seltenheitName);
+    const link = pfad
+      ? buildCardmarketUrl(`https://www.cardmarket.com/de/YuGiOh/Products/Singles/${pfad}`, pack, englisch ? "EN" : "DE")
+      : buildCardmarketSearchUrl(cardmarketCode(code), pack);
+    let preis = null;
+    const cmIn = k.cm && typeof k.cm === "object" ? (k.cm as Record<string, unknown>) : null;
+    const cmWert = (key: string) => {
+      const v = cmIn ? zahl(cmIn[key]) : NaN;
+      return Number.isFinite(v) && v > 0 ? v : null;
+    };
+    const vonHand = cmIn && [cmWert("trend"), cmWert("avg1"), cmWert("avg7"), cmWert("avg30")].some((v) => v !== null);
+    if (vonHand) {
+      preis = preisVorschlag({ idProduct: 0, avg: null, low: cmWert("ab"), trend: cmWert("trend"), avg1: cmWert("avg1"), avg7: cmWert("avg7"), avg30: cmWert("avg30") }, { pack, zustand, ek }, costSettings, shop);
+      hinweise.push("Cardmarket-Werte von Hand übergeben (abgelesen), nicht aus dem Preisführer.");
+    } else if (res.quality === "eindeutig") {
+      preis = preisVorschlag(res.price, { pack, zustand, ek }, costSettings, shop);
+      if (!preis) hinweise.push("Cardmarket hat für diese Version keine Preise.");
+    } else if (res.quality === "mehrdeutig") {
+      hinweise.push(
+        `Cardmarket-Version nicht eindeutig (${res.variants} Versionen, ${res.why}); Spanne der Werte ${res.trendMin ?? "?"} bis ${res.trendMax ?? "?"} €. Version über den Link prüfen, Chris Trend, Ø 1, Ø 7, Ø 30 der richtigen Version ablesen lassen und mit "cm" erneut abfragen.`,
+      );
+    } else hinweise.push(`Kein Cardmarket-Eintrag gefunden (${res.reason}).`);
+    if (preis && !preis.spanne.margeErreichbar) hinweise.push("Der Markt gibt die 25-%-Marge nicht her (Marktdeckel): Einstieg am Deckel.");
+    if (preis && preis.marktwert >= 25 && !ek) hinweise.push("Teure Karte (Marktwert ab 25 €): Marge mit EK 25 € gerechnet (Einmalverkauf); echten EK angeben, falls bekannt.");
+
+    const gleich = vorhanden.filter((a) => (a.setCode ?? "").toUpperCase() === code);
+    const gleicheSeltenheit = seltenheitName ? gleich.filter((a) => rarityFromTitle(a.nameRaw) === seltenheitName) : gleich;
+    const schonDa = gleicheSeltenheit.map((a) => ({ id: a.id, titel: a.nameRaw, bestand: a.stock, aktiv: a.active && !a.hidden, vk: a.currentVk, ebayItemId: a.ebayItemId }));
+    if (schonDa.length > 0) hinweise.push("Gibt es schon: bei gleicher Auflage und gleichem Zustand nur den Bestand am bestehenden Artikel erhöhen, kein neues Angebot.");
+
+    return {
+      code,
+      titel,
+      titelLaenge: titel.length,
+      name,
+      seltenheit: seltenheitName,
+      zustand,
+      pack,
+      cardmarket: {
+        qualitaet: res.quality,
+        idProduct: res.quality === "eindeutig" ? res.idProduct : null,
+        link,
+        direktlink: !!pfad,
+      },
+      preis,
+      schonDa,
+      hinweise,
+    };
+  });
+
+  return NextResponse.json({
+    ok: true,
+    preisfuehrerStand: katalog.preisStand,
+    karten: ergebnis,
+  });
+}
