@@ -3940,5 +3940,170 @@
    128,
    96
   ]
+ },
+ "m_pflanze_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one clump of tall swamp reeds and cattails, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9868,
+  "zweck": "Pflanze (Iso)",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-14T17:07:20Z",
+  "gen_vorher": 1682.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1681.046,
+  "dateien": [
+   "m_pflanze_iso.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "m_busch_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one low clump of dark purple ferns and brambles, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9869,
+  "zweck": "niedriger Busch (Iso)",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-14T17:07:35Z",
+  "gen_vorher": 1681.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1680.046,
+  "dateien": [
+   "m_busch_iso.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "m_spez_a_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one large glowing green mushroom, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9870,
+  "zweck": "Gebietsteil A (Kristall/Rippen/Pilz) (Iso)",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T17:07:52Z",
+  "gen_vorher": 1680.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1679.046,
+  "dateien": [
+   "m_spez_a_iso.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "m_spez_b_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one small crooked mossy stone cross grave marker with a few vines, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9871,
+  "zweck": "Gebietsteil B (Splitter/Obelisk/Grabstein) (Iso)",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-14T17:08:06Z",
+  "gen_vorher": 1679.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1678.046,
+  "dateien": [
+   "m_spez_b_iso.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "m_gipfel_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a mossy stone cairn with a crooked wooden pole and a small purple summit flag, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9873,
+  "zweck": "Gipfelmarke ohne Sockel (Iso)",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T17:08:24Z",
+  "gen_vorher": 1678.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1677.046,
+  "dateien": [
+   "m_gipfel_iso.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
  }
 }

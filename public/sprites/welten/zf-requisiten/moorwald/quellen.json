@@ -10,10 +10,16 @@
   "fels_breit.png": "m_fels_breit_iso",
   "baum_a.png": "m_baum_a_iso",
   "baum_b.png": "m_baum_b_iso",
+  "pflanze.png": "m_pflanze_iso",
+  "busch.png": "m_busch_iso",
+  "spez_a.png": "m_spez_a_iso",
+  "spez_b.png": "m_spez_b_iso",
   "bergwertung.png": "m_bergwertung_iso2",
+  "gipfel.png": "m_gipfel_iso",
   "gruppe_felsen.png": "zusammengesetzt aus fels_gross, fels_klein",
   "gruppe_hang.png": "zusammengesetzt aus fels_breit, fels_klein, fels_spitz",
-  "gruppe_wald.png": "zusammengesetzt aus baum_a, baum_b"
+  "gruppe_wald.png": "zusammengesetzt aus baum_a, baum_b, busch, pflanze",
+  "gruppe_gebiet.png": "zusammengesetzt aus spez_a, spez_b"
  },
  "hinweis": "freigestellte Requisiten ohne Boden und Sockel; zu jedem Teil <name>_schatten.png (weicher Bodenschatten, Anker = Fusspunkt); Gruppen aus Einzelteilen zusammengesetzt; keine Figuren, keine Animationen"
 }

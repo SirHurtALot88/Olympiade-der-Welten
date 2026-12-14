@@ -48,6 +48,7 @@ PLATTE = {
     ("h", "busch"): dict(schnitt=0.74),
     ("h", "gipfel"): dict(schnitt=0.85),
     ("w", "spez_a"): dict(schnitt=0.77),
+    ("m", "spez_b"): dict(schnitt=0.60, offnen=True),
     ("w", "zuschauer"): dict(schnitt=0.72, farbe=[("sand", 0.36), ("braun", 0.5)], offnen=True),
 }
 # nicht sauber wegzuschneiden (Platte hat dieselben Farben wie das Teil oder hoeher als der Fuss): Nachbestell-Liste
@@ -66,10 +67,16 @@ FLECK = {
     ("w", "baum_a"): dict(ab=0.8), ("w", "baum_b"): dict(ab=0.88), ("w", "pflanze"): dict(ab=0.7), ("w", "busch"): dict(ab=0.7),
     ("w", "spez_b"): dict(ab=0.65), ("w", "bergwertung"): dict(ab=0.65), ("w", "gipfel"): dict(ab=0.7),
     ("h", "bergwertung"): dict(ab=0.72, farbe="dunkel", tint=0.0),
+    # Moorwald: hellgruene Moosflecken zum Bodenton abdunkeln und weich auslaufen lassen
+    ("m", "fels_klein"): dict(ab=0.7, farbe="moos"), ("m", "fels_gross"): dict(ab=0.78, farbe="moos"), ("m", "fels_spitz"): dict(ab=0.8, farbe="moos"),
+    ("m", "fels_breit"): dict(ab=0.6, farbe="moos"), ("m", "baum_a"): dict(ab=0.88, farbe="moos"), ("m", "baum_b"): dict(ab=0.88, farbe="moos"),
+    ("m", "pflanze"): dict(ab=0.75, farbe="dunkel", tint=0.0), ("m", "busch"): dict(ab=0.7, farbe="dunkel", tint=0.0),
+    ("m", "spez_a"): dict(ab=0.85, farbe="moos"), ("m", "gipfel"): dict(ab=0.8, farbe="moos"),
 }
-BODENTON = {"w": "zf-wuestenpfad/boden.png", "h": "hoellenschlund-iso/boden.png"}
+BODENTON = {"m": "zf-moorwald/boden.png", "w": "zf-wuestenpfad/boden.png", "h": "hoellenschlund-iso/boden.png"}
 FARBEN_FLECK = {"sand": lambda a: (a[..., 0] > 190) & (a[..., 1] > 125) & (a[..., 2] < 165) & (a[..., 1] > a[..., 2] + 25),
-                "dunkel": lambda a: a[..., :3].max(axis=2) < 95}
+                "dunkel": lambda a: a[..., :3].max(axis=2) < 110,
+                "moos": lambda a: (a[..., 1] > a[..., 0] + 35) & (a[..., 1] > a[..., 2] + 35) & (a[..., 1] > 110)}
 
 
 def abstand(a, maxi):
