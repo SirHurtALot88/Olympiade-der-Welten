@@ -284,3 +284,20 @@ Nur Anzeige, Fingerabdruck bei Stempel `aus` unverändert (GESAMT 651201f3ecfb).
 - **Nebenbefund behoben:** `zeitText` zeigte bei Zeiten wie 119,97 s „1:60,0“; gerundet wird jetzt vor dem Trennen in Minuten und Sekunden (HUD und Tabelle).
 - **Code:** `ArenaHudZeitfahren.tsx` (`ZfEtappenLeiste`, `ZfEtappenTafel`, `ZfRundfahrtEnde`), Anbindung in `ArenaHudErlebnis.tsx`, CSS am Ende von `arena-hud-erlebnis.css`, Typen `HudZfRundfahrt`, `HudZfTafel`, `HudZfEtappe` in `lib/foundation/battle-arena/arena-hud-erlebnis.ts`. Wächter `tests/zeitfahren-rundfahrt-anzeige.test.ts` (Chromium, ein Live-Rennen mit drei Etappen im Tempo 8×, etwa 2,5 Minuten).
 - **Nicht gebaut:** Gruppenleiste und Windschatten im Bild (R7), Etappen-Welten je Etappe (R3), Kommentar-Anschluss der Tafel. Bilder: `/mnt/project-files/rundfahrt-anzeige/`.
+
+## 17. R3 gebaut (14.12.): Gebiet und Dauer je Etappe
+
+Nur hinter dem Stempel `zeitfahrenRundfahrt` (bleibt aus); ohne Satz liefern die neuen Funktionen `null`, GESAMT 651201f3ecfb bleibt gleich (nur die Schutzsumme `ZEITFAHREN-RUNDFAHRT` ist neu, sie läuft nicht in GESAMT).
+
+- **Gebiet je Etappe:** `zfRfGebiet()` (Modul 61-12) liefert das Gebiet der laufenden Etappe aus dem Satz; `zfIsoWeltId()` (61-09) fragt es vor der Kulisse. Jede Etappe fährt also in Frostpass, Wüstenpfad, Moorwald oder Höllenschlund, im Satz keins doppelt. Der Strecken-Seed (`zfIsoStreckeSetzen`) bekommt die Etappe dazu, damit jede Etappe einen eigenen Weg hat.
+- **Dauer je Etappe:** `zfRfStrecke()` wählt Streckenfaktor und Startabstand je Etappenart statt der Vorgabe „lang“ (Tabelle `ZF_RF_STRECKE` in 61-12, Einhängen in `bauSpurt`, 63-02; ein Messhebel `zeitfahrenStrecke` aus 62-09 gewinnt weiter).
+
+| Art | Faktor | Startabstand (Sim-s) | Anzeige-Dauer (Sim-s mal 4,38) |
+|---|---|---|---|
+| Zeitfahren, Einzelstart | 0,62 | 1,0 | etwa 79 bis 88 s |
+| Feld-Etappe (dichter Start, echter Massenstart erst R5) | 0,92 | 0,5 | etwa 80 bis 90 s |
+
+  Gemessen im Node-Motor an je zwei Saaten mit drei Sätzen (flach/Kopfstein/bergig, klassisch/Dirt/bergig, flach/Kopfstein/flach) und Zeitfahren an Stelle 1 und 2: alle Etappen 75 bis 95 Zuschauersekunden, Dirt-Feld am oberen Rand. Das ist **Dauer bis der Letzte im Ziel ist**, nicht bis zum Ersten. Die Rundfahrt mit zwei Tafeln dauert damit etwa 4:15 bis 4:40, innerhalb von 3 bis 5 Minuten, ohne Zeitlupe: die Strecke ist kürzer (kleinerer Faktor), die Figuren laufen dadurch in der Welt schneller statt langsamer.
+- **Sonde:** `zeitfahrenRundfahrtStand()` liefert `dauer` (Rennuhr je Etappe in Sim-s) und `strecke` (die Regel der laufenden Etappe); `__arena.zeitfahrenRundfahrtStrecke({zeitfahren:{faktor,startAbstand},feld:{…}}|null)` überschreibt die Tabelle nur zum Kalibrieren.
+- **Noch nicht:** Massenstart, Windschatten, Angriffe, Fahrertypen (R5 bis R7); die Feld-Etappen laufen im dichten Einzelstart. Keine Messläufe (Rangtreue, Pp) gemacht, das ist R8.
+- Bilder aus der echten App bei 1920×1080: `/mnt/project-files/rundfahrt-r3/` (je Etappe eines).

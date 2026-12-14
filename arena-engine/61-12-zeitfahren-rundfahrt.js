@@ -16,6 +16,7 @@
   let ZF_RF_QA=null;                       // nur Messhebel/Test: erzwungener Satz (Array aus drei Etappen) oder null
   let zfRfSatz=null, zfRfIdx=0, zfRfSaat0=0, zfRfUebergang=false;
   const zfRfVorher=new Map();              // Schluessel -> Summe der Zeiten aller abgeschlossenen Etappen (Sim-s)
+  const zfRfDauer=[];                      // R3: je abgeschlossener Etappe die Rennuhr (Sim-s) beim Zieleinlauf des Letzten -- nur Messung und Sonde, nie zurueck in die Rechnung
   const zfRfEtappenZeit=[];                // je abgeschlossener Etappe: Map Schluessel -> Zeit dieser Etappe (Sim-s), fuer die Anzeige (R2)
   let zfRfTafel=null;                      // R2: Etappentafel zwischen zwei Etappen {bis:Wanduhr-s, daten} -- nur Anzeige im Live-Rennen, nie in Mess- oder Endstand-Laeufen (stumm)
   const zfRfSchluessel=(u)=>u.seite+"|"+u.n;
@@ -41,10 +42,10 @@
   // Aufruf in bauSpurt() fuer das Zeitfahren, VOR der Wahl des Streckentyps. Ein Uebergang (zfRfEtappenEnde) behaelt den Stand, jeder andere Bau startet neu.
   function zfRfBeiBau(saat){
     if(zfRfUebergang){ zfRfUebergang=false; return; }
-    zfRfSatz=zfRfSatzLesen(); zfRfIdx=0; zfRfSaat0=normalisiereSaat(saat); zfRfVorher.clear(); zfRfEtappenZeit.length=0; zfRfTafel=null;
+    zfRfSatz=zfRfSatzLesen(); zfRfIdx=0; zfRfSaat0=normalisiereSaat(saat); zfRfVorher.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null;
   }
   // Aufruf in bauSpurt() fuer jede andere Bahn: kein Rundfahrt-Zustand ausserhalb des Zeitfahrens.
-  function zfRfAus(){ zfRfSatz=null; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfEtappenZeit.length=0; zfRfTafel=null; }
+  function zfRfAus(){ zfRfSatz=null; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; }
   // Streckentyp der laufenden Etappe (zfTypWaehlen in 61-11 fragt zuerst hier).
   const zfRfTyp=()=>zfRfSatz&&zfRfSatz[zfRfIdx]?zfRfSatz[zfRfIdx].typ:null;
   // Saatwert der Etappe idx: abgeleitet vom Saatwert des Spiels, damit jede Etappe ihren eigenen Rennverlauf hat und das Spiel trotzdem deterministisch bleibt.
@@ -58,7 +59,7 @@
       const neu=gesamt==null?alt:gesamt;
       z.set(k,neu-alt); zfRfVorher.set(k,neu);
     }
-    zfRfEtappenZeit.push(z);
+    zfRfEtappenZeit.push(z); zfRfDauer.push(rennT);
     const tafel=stumm?null:zfRfTafelDaten(z,zfRfIdx);   // R2: Daten der gelaufenen Etappe, solange LAEUFER noch das alte Rennen ist
     zfRfIdx++; zfRfUebergang=true;
     bauSpurt(zfRfSaatEtappe(zfRfIdx));
@@ -109,20 +110,44 @@
   // Stufe einer Steigung fuer Anzeige (Profil-Beschriftung): ab 5 m Berg, darunter Huegel (die festen 4 m der Klassik bleiben Huegel). Reine Anzeige, liest nur die Zone.
   const zfRfBergStufe=(z)=>z&&z.art==="steigung"?((z.h??50)*0.08>=5?"berg":"huegel"):null;
   // Sichern/Zurueck fuer MOTOREN["time-trial"] (83-02): ein Mess- oder Endstand-Lauf mitten in einem Live-Rennen darf dessen Stand nicht zerstoeren.
-  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),zeit:zfRfEtappenZeit.slice(),qa:ZF_RF_QA,tafel:zfRfTafel}; }
+  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel}; }
   function zfRfZurueck(a){
     if(!a){ zfRfAus(); return; }
     zfRfSatz=a.satz; zfRfIdx=a.idx; zfRfSaat0=a.saat0; zfRfUebergang=a.uebergang;
     zfRfVorher.clear(); for(const [k,v] of a.vorher)zfRfVorher.set(k,v);
     zfRfEtappenZeit.length=0; for(const m of a.zeit)zfRfEtappenZeit.push(m);
+    zfRfDauer.length=0; for(const d of (a.dauer||[]))zfRfDauer.push(d);
     zfRfTafel=a.tafel||null;
   }
   // Stand fuer Anzeige und Sonde: laufende Etappe (1 bis 3), der Satz und die Etappenzeiten je Laeufer. Reiner Lesezugriff.
   function zfRfStand(){
     if(!zfRfAn())return null;
     return {etappe:zfRfIdx+1, von:ZF_RF_ETAPPEN_N, satz:zfRfSatz.map(e=>({...e})),
-      etappenZeiten:zfRfEtappenZeit.map(m=>Object.fromEntries(m)), vorher:Object.fromEntries(zfRfVorher)};
+      etappenZeiten:zfRfEtappenZeit.map(m=>Object.fromEntries(m)), vorher:Object.fromEntries(zfRfVorher),
+      dauer:zfRfDauer.concat(done&&zfRfIdx>=ZF_RF_ETAPPEN_N-1?[rennT]:[]).map(d=>+d.toFixed(2)), strecke:zfRfStrecke()};
   }
+
+  // ==================== R3: WELT UND DAUER JE ETAPPE (14.12.): jede Etappe in ihrem Gebiet, je etwa 80 bis 90 Zuschauersekunden ====================
+  // NUR MIT RUNDFAHRT (zfRfAn): ohne Satz liefern beide Funktionen null und die Strecke bleibt bit-gleich (Fingerabdruck). Zwei Dinge, beide ohne rr() und ohne neues Feld am Laeufer:
+  //  1. GEBIET: die Welt der Etappe ist das Gebiet aus dem Satz (zfIsoWeltId in 61-09 fragt zfRfGebiet() vor der Kulisse), also Frostpass, Wuestenpfad, Moorwald oder Hoellenschlund;
+  //     der Satz zieht drei verschiedene. Der Strecken-Seed (zfIsoStreckeSetzen) bekommt die Etappe dazu, damit jede Etappe einen eigenen Wegverlauf hat.
+  //  2. DAUER: bahnZfStrecke (Faktor und Startabstand, 62-09) wird je Etappe gewaehlt statt der Vorgabe "lang". Ziel (Chris 14.12.): jede Etappe etwa 80 bis 90 Sekunden Zuschauzeit,
+  //     die Rundfahrt mit zwei Tafeln also etwa 4:30 -- innerhalb der Disziplin-Vorgabe 3 bis 5 Minuten, ohne Zeitlupe (kuerzere Strecke statt langsamerer Abspielung).
+  //     Zeitfahr-Etappe: EINZELSTART im festen Abstand (nicht paarweise, Chris 14.12.). Feld-Etappe: dichter Abstand, kein echter Massenstart (der kommt mit R5).
+  // Zahlen stehen hier an einer Stelle; der Messhebel zeitfahrenRundfahrtStrecke({zeitfahren:{faktor,startAbstand},feld:{...}}|null) ueberschreibt sie nur zum Kalibrieren.
+  const ZF_RF_STRECKE=Object.freeze({
+    zeitfahren:Object.freeze({regel:"etappe-zeitfahren", faktor:0.62, startAbstand:1.0}),
+    feld:Object.freeze({regel:"etappe-feld", faktor:0.92, startAbstand:0.5})
+  });
+  let ZF_RF_STRECKE_QA=null;
+  const zfRfGebiet=()=>zfRfAn()&&zfRfSatz[zfRfIdx]?(zfRfSatz[zfRfIdx].gebiet||null):null;
+  function zfRfStrecke(){
+    if(!zfRfAn()||!zfRfSatz[zfRfIdx])return null;
+    const t=(ZF_RF_STRECKE_QA||ZF_RF_STRECKE)[zfRfSatz[zfRfIdx].art==="zeitfahren"?"zeitfahren":"feld"];
+    return t?{regel:t.regel||"etappe",faktor:t.faktor,startAbstand:t.startAbstand}:null;
+  }
+  // Der Gebiets-Teil des Strecken-Seeds (zfIsoStreckeSetzen): "" ausserhalb der Rundfahrt, sonst die Etappe.
+  const zfRfSeedTeil=()=>zfRfAn()?"|etappe"+(zfRfIdx+1):"";
 
   // ==================== R2: ANZEIGE DER RUNDFAHRT (14.12.): Etappe x von 3, Etappentafel, Gesamtzeit-Stand, Endstand ====================
   // NUR ANZEIGE (Fingerabdruck): gelesen werden Zeiten, Satz und die Etappenzeiten aus R1; geschrieben wird nur der modulweite Tafel-Zustand `zfRfTafel` (kein Feld am

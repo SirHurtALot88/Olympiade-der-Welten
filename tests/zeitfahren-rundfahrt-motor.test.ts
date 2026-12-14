@@ -14,7 +14,7 @@ type Lauf = {
   zeit: number;
   seiten: [number, number];
   laeufer: Array<{ n: string; seite: number; zeit: number | null; punkte: number | null; platz: number }>;
-  rundfahrt?: { etappe: number; von: number; satz: Etappe[]; etappenZeiten: Array<Record<string, number>>; vorher: Record<string, number> };
+  rundfahrt?: { etappe: number; von: number; satz: Etappe[]; etappenZeiten: Array<Record<string, number>>; vorher: Record<string, number>; dauer: number[]; strecke: { regel: string; faktor: number; startAbstand: number } | null };
 };
 type Arena = { bahnLauf: (d: string, saat: number) => Lauf; zeitfahrenTyp: (t: unknown) => unknown; zeitfahrenRundfahrt: (s: unknown) => unknown };
 
@@ -77,9 +77,28 @@ describe("Zeitfahren-Rundfahrt im Motor", () => {
       // Die Gesamtzeit enthaelt die zwei abgeschlossenen Etappen und eine dritte dazu.
       expect(l.zeit!).toBeGreaterThan(bisher);
     }
+    // R3: die Etappen sind kuerzer als das einzelne Zeitfahren (ca. 80 bis 90 Zuschauersekunden je Etappe), die Summe der drei aber laenger als eines.
     const bestGesamt = Math.min(...mit.laeufer.map((l) => l.zeit!));
     const bestEinzel = Math.min(...ohne.laeufer.map((l) => l.zeit!));
-    expect(bestGesamt).toBeGreaterThan(bestEinzel * 2);
+    expect(bestGesamt).toBeGreaterThan(bestEinzel);
+    expect(Math.min(...Object.values(r.etappenZeiten[0]!))).toBeLessThan(bestEinzel);
+  });
+
+  it("R3: jede Etappe dauert etwa 80 bis 90 Zuschauersekunden (Sim-Sekunden mal 4,38), das Zeitfahren mit Einzelstart", () => {
+    const r = mit.rundfahrt!;
+    expect(r.dauer).toHaveLength(3);
+    for (const d of r.dauer) {
+      const zuschau = d * 4.38;
+      expect(zuschau).toBeGreaterThan(72);
+      expect(zuschau).toBeLessThan(98);
+    }
+    // Die letzte Etappe des Satzes ist eine Feld-Etappe: dichter Abstand; das Zeitfahren (Etappe 2) laeuft im festen Einzelstart-Abstand.
+    expect(r.strecke!.regel).toBe("etappe-feld");
+    expect(r.strecke!.startAbstand).toBeLessThan(1);
+  });
+
+  it("R3: ohne Rundfahrt keine Etappen-Strecke (Strecke und Fingerabdruck wie vorher)", () => {
+    expect(ohne.rundfahrt).toBeUndefined();
   });
 
   it("die Wertung laeuft auf der Gesamtzeit: die Plaetze folgen der Summe, Punkte hoeher bei kleinerer Zeit", () => {
