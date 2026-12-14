@@ -502,7 +502,7 @@ function dauerTempo(r,s,inSpur){
 const SIM={frames:0}; let ERG=null;
 function simRennen(psFn){
   const dt=1/FPS, S0=START_S, Z1=ZIEL_S, T0=T_START, RNG=mulberry(ET.saat*131+7+SAAT), ev=[];
-  const eisSturz={};   // höchstens ein Sturz je Eisfläche
+  const eisSturz={};   // je Läufer höchstens ein Sturz je Eisfläche
   const st=LAEUFER.map(r=>{ const g=GITTER[r.team][r.slot], d=(g[1]-2.5)*LANE; return {s:S0-1.0-2.1*g[0],d,dZ:d,v:0,vZ:0,vD:r.tempo,vSafe:0,P:100,ziel:null,rest:null,stun:0,stunF:1,liegt:0,cool:0,blockT:0,durch:-1,durchBis:0,
     wind:1,vor:-1,modus:0,blk:-1,leer:false,tk:0,tkOk:0,rut:0,windT:0,blockSum:0,stauT:-99}; });
   const zeit=new Array(NR).fill(null); let fertig=0,tEnde=null,nF=0,secVorn=0;
@@ -563,7 +563,7 @@ function simRennen(psFn){
         else { let vz=q.vZ; if(q.stun>0){ q.stun-=dt; vz*=q.stunF; q.modus=3; }
           q.v=lerp(q.v,vz,Math.min(1,3.2*dt)); q.d+=klemm((q.dZ-q.d)*3,-2.6,2.6)*dt;
           if(B.rutsch&&q.vSafe>0&&q.stun<=0){ const lam=.006+.32*Math.max(0,q.v/q.vSafe-1);
-            if(RNG()<lam*dt){ const eNr=secAt(q.s).nr, sturz=RNG()<.3&&!eisSturz[eNr]; if(sturz){ q.liegt=1.6; eisSturz[eNr]=1; } else { q.stun=.7; q.stunF=.45; } q.rut++; ev.push({t,typ:"rutsch",i,sturz,s:q.s,nr:secAt(q.s).nr}); } }
+            if(RNG()<lam*dt){ const eNr=secAt(q.s).nr+"|"+i, sturz=RNG()<.3&&!eisSturz[eNr]; if(sturz){ q.liegt=1.6; eisSturz[eNr]=1; } else { q.stun=.7; q.stunF=.45; } q.rut++; ev.push({t,typ:"rutsch",i,sturz,s:q.s,nr:secAt(q.s).nr}); } }
           const dh=steigung(q.s), wg=dh>.8?.3:dh<-.8?.6:B.wind, wf=q.wind===2?1-WIND_RAD*wg:q.wind===3?1-WIND_FELD*wg:1;
           const verbrauch=C0*Math.pow(q.v/q.vD,3)*B.zehr*wf*(1+(dh>0?.1*dh*(1.2-r.berg):0)), regen=C0*(.78+.2*r.ausd);
           q.P=klemm(q.P+(regen-verbrauch)*dt,0,100);

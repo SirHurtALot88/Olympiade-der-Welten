@@ -16,7 +16,7 @@ Mockup: `public/mockups/strecken-abschnitte-14-12.html` (Bedienung in Abschnitt 
 - **Jede Etappe ist anders gemischt.** Engstellen, steile Anstiege und Eisflächen kommen je Etappe als Spanne von 0 bis 4 aus der Saat. So gibt es Tage für Kletterer, Tage zum Drängeln und Tage zum Rollen.
 - **An Engstellen zählt die Körpergröße, und zwar der Wert 1 bis 10 aus dem Spielerbogen, 1:1.** Vorbei kommt nur, wer neben den Vordermann passt. Hinter dem Lavagolem (Größe 7) schlüpft in der Engstelle höchstens ein Zwerg durch. Wer trotzdem will, muss tackeln, und ein Kleiner hat gegen einen Großen kaum eine Chance.
 - **Spezialisten sieht man im passenden Moment:** Am Fuß eines steilen Anstiegs erscheint kurz „Kletterer“ über der Figur, auf der Zielgeraden „Sprinter“ (Abschnitt 8a).
-- **Auf Eis wählt jeder Läufer:** vorsichtig und sicher oder mit Risiko und schneller. Höchstens ein Sturz je Eisfläche.
+- **Auf Eis wählt jeder Läufer:** vorsichtig und sicher oder mit Risiko und schneller. Jeder Läufer stürzt je Eisfläche höchstens einmal.
 - **Startaufstellung 6 nebeneinander, 2 Reihen.** Jedes Team hat 3 vorn und 3 dahinter. Der Platz kommt aus dem Slot der Aufstellung, und der Slot trägt eine Rolle (Slot 1 ist der Kapitän). Rollen sind reines Verhalten und gelten im Team- und im Solo-Modus.
 - **Start und Ziel als Baukasten** für alle Renndisziplinen, auch Takeshi: ein breites Tor je Gebiet, das sich auf 2 bis 8 Spuren ziehen lässt. Asset-Liste mit Maßen in Abschnitt 9.
 - **Spieldauer entschieden:** Die Bibel verlangt 3 bis 5 Minuten. Chris hat aus drei Varianten die **Variante B (6:22)** gewählt, die Rundfahrt bekommt eine Ausnahme bis 6:30 (Abschnitt 10).
@@ -216,8 +216,8 @@ Auf jeder Eisfläche entscheidet sich jeder Läufer (Chris, 14.12.: „Man kann 
 
 - Ein sehr sicherer Läufer ist auch vorsichtig fast so schnell wie alle anderen. Ein unsicherer verliert vorsichtig bis zu 10 % Tempo oder geht ins Risiko.
 - **Wer was wählt, ist Verhalten:** Risikofreudige und Angreifer pushen, wer führt oder den Kapitän beschützt, bleibt eher vorsichtig, wer zurückliegt, riskiert mehr. Die Karte zeigt es: „Eis: vorsichtig“ oder „Eis: volles Risiko“.
-- **Höchstens ein Sturz je Eisfläche für das ganze Feld.** Danach gibt es auf dieser Fläche nur noch Taumeln (0,7 s). Ein Sturz kostet 1,6 s.
-- Erwartung: Auf etwa jeder zweiten Eisfläche stürzt jemand, auf der anderen niemand. Dazu je Fläche 0 bis 2 Taumler.
+- **Je Läufer höchstens ein Sturz je Eisfläche** (Chris, 14.12.: nicht fünfmal hinlegen, „mal einmal pro Eisfläche oder halt nicht“). Wer auf einer Fläche schon gestürzt ist, kann dort nur noch taumeln (0,7 s). Ein Sturz kostet 1,6 s.
+- Erwartung im ganzen Feld: je Eisfläche meist 0 oder 1 Sturz, selten 2, dazu 0 bis 2 Taumler. Die meisten Läufer kommen ohne Sturz über eine Fläche.
 - Ein Sturz reißt in der ersten Fassung niemanden mit.
 
 Fahrsicherheit kommt aus Dexterity und Awareness, die im Zeitfahren zusammen 37 % der Matrix ausmachen. Das Eis belohnt also, was die Matrix ohnehin belohnt.
@@ -403,7 +403,7 @@ Eine Arena, ein Thread: Diese Scheiben kommen nach den laufenden Rundfahrt-Schri
 2. Untergrund wirkt (Tempo, Kraft, Windschatten-Anteil), mit Stempel.
 3. Spuren und Breite, Startfeld 6 × 2, Startplatz aus dem Slot.
 4. Engstelle und Nadelöhr: Vorbeikommen nach Körpergröße 1 bis 10, Tackle-Regel, alles sichtbar. Dazu die Spannen aus der Saat und der Charakter der Etappe auf der Tafel.
-5. Eis: Wahl vorsichtig oder Risiko, höchstens ein Sturz je Fläche, sichtbar.
+5. Eis: Wahl vorsichtig oder Risiko, je Läufer höchstens ein Sturz je Fläche, sichtbar.
 6. Assets: Probe Frostpass, Sichtung, dann die anderen Gebiete.
 7. Slot-Rollen in der Aufstellung und im Verhalten, Team und Solo (zusammen mit Angriffe, Typen, Kapitän), dazu die Spezialisten-Anzeige aus Abschnitt 8a.
 8. Abnahme. Messung nur nach Chris' Ja.
@@ -417,7 +417,7 @@ Eine Arena, ein Thread: Diese Scheiben kommen nach den laufenden Rundfahrt-Schri
 | Engstellen | keine feste Zahl, **Spanne 0 bis 4 je Etappe**, genauso bei den Bergen (Abschnitt 3) |
 | Körpergröße | **1 bis 10 wie vorhanden, 1:1**, keine vier Klassen (Abschnitt 5) |
 | Slot-Rollen | **nur Verhalten, kein Bonus, auch im Solo-Modus** (Abschnitt 8) |
-| Eis | **Wahl vorsichtig oder Risiko**, höchstens etwa ein Sturz je Eisfläche (Abschnitt 6) |
+| Eis | **Wahl vorsichtig oder Risiko**, je Läufer höchstens ein Sturz je Eisfläche (Abschnitt 6) |
 | Asset-Probe Frostpass | **freigegeben**, eigener Thread |
 | Spezialisten zeigen | Chris weiß noch nicht wie. Vorschlag in Abschnitt 8a, Stufe 2 ist im Mockup zu sehen |
 
