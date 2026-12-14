@@ -59,7 +59,7 @@ describe("Zeitfahren Iso-Welt (Z1 bis Z3)", () => {
       for (const pfad of pfade) expect(existsSync(join(wurzel, "public/sprites", pfad)), pfad).toBe(true);
       expect(code).not.toMatch(/https?:\/\//);
       expect(code).toContain('engineBild("../sprites/"+liste[name])');
-      expect(code).toContain("bilder:ZFH_BILDER");
+      expect(code).toContain("Object.assign({},ZFH_BILDER,ZFH_REQ_HOELLE.bilder)");   // seit 14.12.: Hoelle-Bilder plus eingebettete Requisiten
     });
     it("die Quelle der gemalten Bilder ist vermerkt", () => {
       const q = JSON.parse(readFileSync(join(wurzel, "public/sprites/welten/hoellenschlund-iso/quellen.json"), "utf8"));
@@ -82,7 +82,8 @@ describe("Zeitfahren Iso-Welt (Z1 bis Z3)", () => {
     it("stehen als Welten-Eintraege und in der Kulissen-Zuordnung (Berg/Pass, Hitze, Mittelgebirge/Weinberg)", () => {
       for (const g of gebiete) {
         expect(code).toMatch(new RegExp(g + ":zfHGebietEintrag\\("));
-        expect(tabelle).toContain(g + ":Object.freeze({bilder:zfHGebietBilder(\"" + g + "\"");
+        expect(tabelle).toContain(g + ":Object.freeze({");
+        expect(tabelle).toContain("zfHGebietBilder(\"" + g + "\"");   // seit 14.12. mit eingebetteten Requisiten (req:...) vor den Bildern
       }
       const zuordnung = /ZF_ISO_WELT_JE_KULISSE=Object\.freeze\(\{([\s\S]*?)\}\);/.exec(modul)?.[1] ?? "";
       for (const k of ["bergzeitfahren-alpen", "etappe-pass", "abfahrt-kamm", "wueste-hitze", "etappe-mittelgebirge", "huegel-weinberge"]) expect(zuordnung).toContain('"' + k + '":');
