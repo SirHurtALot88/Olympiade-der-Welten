@@ -2079,7 +2079,13 @@ export type ScoutAuftragBereich =
   | { art: "disziplin"; disziplinId: string; stufe: ScoutStaerkeStufe }
   | { art: "klasse"; className: string }
   | { art: "rasse"; race: string }
+  /** Kampfrolle (öffentlich sichtbar, Quelle `data/generated/kampfrollen.json` plus Heiler-Tags). */
+  | { art: "rolle"; rolle: ScoutRolle }
+  /** „Bedarf“: der Chefscout wählt je Spieltag die größte Lücke des Kaders (`ScoutAuftragTeamStand.bedarf`); der k-te Bedarfs-Auftrag nimmt die k-te Lücke. */
+  | { art: "bedarf" }
   | { art: "offen" };
+
+export type ScoutRolle = "nahkampf" | "fernkampf" | "magie" | "heiler" | "assassine";
 
 /** Stärke (bis zu zwei je Auftrag). */
 export type ScoutAuftragStaerke =
@@ -2124,6 +2130,8 @@ export type ScoutAuftrag = {
   knappDaneben: ScoutFund[];
   /** Zuletzt ausgeführter Spieltag-Schlüssel und ob der Auftrag dort wegen leerer Kasse ruhte. */
   letzterLauf?: { schluessel: string; ruhte: boolean } | null;
+  /** Nur bei Bereich „Bedarf“: der Bereich, in den er zuletzt aufgelöst wurde (Wanderung des Bedarfs = neuer Anfang). */
+  aufgeloest?: string | null;
 };
 
 export type ScoutAuftragGebuehr = {
@@ -2137,10 +2145,43 @@ export type ScoutAuftragGebuehr = {
   zeit: string;
 };
 
+/**
+ * Der Bedarf eines Teams an einem Spieltag, gerechnet mit derselben Bedarfsrechnung wie der KI-Kauf (`computeDisciplineNeeds` über
+ * `buildOrganicDraftFrame`). Der Chefscout schreibt ihn je Spieltag; der Kern liest nur diese Zeile (kein Import der schweren Rechnung).
+ */
+export type ScoutBedarf = {
+  /** Spieltag-Schlüssel (Saison:Spieltag), an dem gerechnet wurde. */
+  schluessel: string;
+  /** Größte Lücke zuerst (Bedarfsgewicht absteigend, dann weniger Abdeckung, dann Kennung). Höchstens 6. */
+  disziplinen: Array<{ disziplinId: string; stufe: ScoutStaerkeStufe; abgedeckt: number }>;
+  /** Marktwert höchstens so hoch wie die Freigabe des Vorstands (sonst Kasse); `null` = keine Grenze. */
+  marktwertBis: number | null;
+  /** Gehalt (je Saison) höchstens wie der teuerste eigene Spieler; `null` = keine Grenze. */
+  gehaltBis: number | null;
+};
+
+/** Ein Gerücht für die Liga-News: nur der Suchbereich eines Teams, nie Filter, nie Funde (für alle Teams gleich). */
+export type ScoutGeruecht = {
+  id: string;
+  seasonId: string;
+  /** Spieltag-Schlüssel. */
+  schluessel: string;
+  teamId: string;
+  art: "achse" | "disziplin" | "klasse" | "rasse" | "rolle";
+  /** Achse (pow, spe, men, soc), Disziplin-Kennung, Klasse, Rasse oder Rolle. */
+  wert: string;
+};
+
 export type ScoutAuftragTeamStand = {
   auftraege: ScoutAuftrag[];
-  /** Chefscout füllt freie Plätze (Standard an; die Automatik kommt in einem eigenen Schritt). */
+  /** Chefscout füllt freie Plätze nach Bedarf (Standard an; bei delegierten Käufen immer an). */
   chefscout: boolean;
+  /** Beste Funde kommen von selbst auf die Wunschliste (Standard an, nur Menschen). */
+  autoWunschliste?: boolean;
+  /** Bedarf des Teams, vom Chefscout je Spieltag geschrieben. */
+  bedarf?: ScoutBedarf | null;
+  /** Letztes Gerücht über dieses Team (Saison und Spieltag-Nummer), für die Pause zwischen zwei Gerüchten. */
+  letztesGeruecht?: { seasonId: string; spieltag: number } | null;
   naechsteNr: number;
   gebuehren: ScoutAuftragGebuehr[];
   /** Rundungsrest der Gebühr (unter 0,1 C), geht in den nächsten Spieltag. */
@@ -3052,6 +3093,8 @@ export type TransferWishlistEntry = {
   ki?: KiWunschMeta;
   /** Scouting focus queue order — lower rank scouts first. Falls back to createdAt for legacy entries. */
   priorityRank?: number | null;
+  /** Scouting-Aufträge (13.12.): der Eintrag kam von selbst aus der Fundliste dieses Auftrags (Auto-Wunschliste). Fehlt bei Handeinträgen. */
+  autoScout?: { auftragId: string; seit: string } | null;
   /**
    * Projected yearly salary schedule this (not-yet-signed) target would command
    * if signed today — view-model-only, computed via `projectWishlistSalarySchedule`
@@ -4995,6 +5038,8 @@ export type SeasonState = {
   scoutIntelByTeamId?: Record<string, PlayerScoutIntelRecord[]>;
   /** SCOUTING-AUFTRÄGE (13.12.): Aufträge, Funde und Gebühren je Team; nur mit Stempel `scoutAuftragRegel` „neu“. */
   scoutAuftraegeByTeamId?: Record<string, ScoutAuftragTeamStand>;
+  /** Gerüchte über den Suchbereich von Teams (Liga-News, für alle Teams gleich); höchstens `SCOUT_GERUECHTE_MAX`, die ältesten fallen weg. */
+  scoutGeruechte?: ScoutGeruecht[];
   formCards?: FormCardRecord[];
   formCardPlans?: FormCardPlanRecord[];
   teamPowers?: TeamPowerRecord[];
