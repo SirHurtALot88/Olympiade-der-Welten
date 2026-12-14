@@ -51,10 +51,49 @@ PLATTE = {
     ("w", "zuschauer"): dict(schnitt=0.72, farbe=[("sand", 0.36), ("braun", 0.5)], offnen=True),
 }
 # nicht sauber wegzuschneiden (Platte hat dieselben Farben wie das Teil oder hoeher als der Fuss): Nachbestell-Liste
-NACHBESTELLEN = [("h", "zuschauer"), ("h", "bergwertung"), ("w", "fels_gross")]
+NACHBESTELLEN = [("h", "zuschauer")]   # Probe h_zuschauer_iso2 stand wieder auf Platte
 FARBEN = {"dunkelblau": lambda a: (a[..., 2] > a[..., 0] + 25) & (a[..., :3].max(axis=2) < 120),
           "braun": lambda a: (a[..., 0] > 130) & (a[..., 1] > 80) & (a[..., 2] < 95) & (a[..., 0] - a[..., 1] > 35) & (a[..., 1] > 75),
           "weiss": lambda a: a[..., :3].min(axis=2) > 185, "sand": lambda a: (a[..., 0] > 190) & (a[..., 1] > 125) & (a[..., 2] < 160) & (a[..., 1] > a[..., 2] + 30)}
+
+
+# Rohnamen der Iso-Proben "grimy" (Nachbestellung 14.12.), wo sie die erste Iso-Fassung ersetzen
+ISO_ROH = {("h", "bergwertung"): "h_bergwertung_iso2", ("w", "fels_gross"): "w_fels_gross_iso2"}
+# Bodenflecken, die zu hell und zu scharf am Rand sind (Wuestenpfad: helle Sandinseln): Fleckfarbe zum Bodenton hin abdunkeln und den Rand weich ausblenden.
+# (ab = Hoehenanteil, ab dem der Fleck gesucht wird; farbe = Farbname; ton = Bodenton gemischt mit Anteil tint; breite = Auslaufbreite in Bildpunkten)
+FLECK = {
+    ("w", "fels_klein"): dict(ab=0.55), ("w", "fels_gross"): dict(ab=0.6), ("w", "fels_spitz"): dict(ab=0.7), ("w", "fels_breit"): dict(ab=0.45),
+    ("w", "baum_a"): dict(ab=0.8), ("w", "baum_b"): dict(ab=0.88), ("w", "pflanze"): dict(ab=0.7), ("w", "busch"): dict(ab=0.7),
+    ("w", "spez_b"): dict(ab=0.65), ("w", "bergwertung"): dict(ab=0.65), ("w", "gipfel"): dict(ab=0.7),
+    ("h", "bergwertung"): dict(ab=0.72, farbe="dunkel", tint=0.0),
+}
+BODENTON = {"w": "zf-wuestenpfad/boden.png", "h": "hoellenschlund-iso/boden.png"}
+FARBEN_FLECK = {"sand": lambda a: (a[..., 0] > 190) & (a[..., 1] > 125) & (a[..., 2] < 165) & (a[..., 1] > a[..., 2] + 25),
+                "dunkel": lambda a: a[..., :3].max(axis=2) < 95}
+
+
+def abstand(a, maxi):
+    """Abstand jedes deckenden Bildpunkts zum Rand der Silhouette (Schritte der 4er-Nachbarschaft, bis maxi)."""
+    d = np.zeros(a.shape, np.int32); cur = a.copy()
+    for i in range(1, maxi + 1):
+        e = cur.copy(); e[1:-1, 1:-1] = cur[1:-1, 1:-1] & cur[:-2, 1:-1] & cur[2:, 1:-1] & cur[1:-1, :-2] & cur[1:-1, 2:]
+        e[0, :] = e[-1, :] = e[:, 0] = e[:, -1] = False
+        d[cur & ~e] = i; cur = e
+    d[cur] = maxi + 1
+    return d
+
+
+def fleck_weich(im, k, spec):
+    arr = np.array(im).astype(np.float32); h = arr.shape[0]
+    boden = np.array(Image.open(os.path.join(WURZEL, "public", "sprites", "welten", BODENTON[k])).convert("RGB")).reshape(-1, 3).astype(np.float32).mean(axis=0)
+    m = FARBEN_FLECK[spec.get("farbe", "sand")](arr) & (arr[..., 3] > 8); m[:int(h * spec["ab"])] = False
+    t = spec.get("tint", 0.55)
+    arr[..., :3][m] = arr[..., :3][m] * (1 - t) + boden * t
+    br = spec.get("breite", 6)
+    d = abstand(arr[..., 3] > 8, br)
+    f = np.clip(d / (br + 1.0), 0.0, 1.0); f = f * f * (3 - 2 * f)
+    arr[..., 3] = np.where(m, arr[..., 3] * np.maximum(f, 0.0), arr[..., 3])
+    return Image.fromarray(arr.astype(np.uint8), "RGBA")
 
 
 def platte_weg(im, spec):
@@ -89,7 +128,7 @@ ISO = "--seite" not in sys.argv   # Standard seit 14.12.: Iso-Fassung (Rohnamen 
 
 
 def teil(k, art):
-    name = f"{k}_{art}_iso" if ISO else ROHNAME.get((k, art), f"{k}_{art}")
+    name = ISO_ROH.get((k, art), f"{k}_{art}_iso") if ISO else ROHNAME.get((k, art), f"{k}_{art}")
     if not os.path.exists(os.path.join(ROH, name + ".png")):
         return None, None
     if name is None:
@@ -98,6 +137,8 @@ def teil(k, art):
     # Zuschauer sind drei getrennte Figuren: niedrige Schwelle, damit keine wegfaellt
     if ISO and (k, art) in PLATTE:
         im = platte_weg(im, PLATTE[(k, art)])
+    if ISO and (k, art) in FLECK:
+        im = fleck_weich(im, k, FLECK[(k, art)])
     im = G.bereinige(im, anteil=0.08 if art == "zuschauer" else 0.3)
     bb = im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
     im = im.crop(bb)

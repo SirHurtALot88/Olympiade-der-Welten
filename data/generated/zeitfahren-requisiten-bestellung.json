@@ -3775,5 +3775,104 @@
    96,
    64
   ]
+ },
+ "h_zuschauer_iso2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "three small horned demon spectators with tattered red flags standing close together, black skin, glowing red eyes, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, no text, dark fantasy hellish volcano, black basalt, glowing orange lava veins",
+  "saat": 9653,
+  "zweck": "Zuschauer Hoellenschlund (Iso, Probe grimy)",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-14T17:03:41Z",
+  "gen_vorher": 1687.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1686.046,
+  "dateien": [
+   "h_zuschauer_iso2.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ },
+ "h_bergwertung_iso2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "two tall black basalt pillars with skull ornaments joined by a wooden beam with a tattered red banner, wide enough for runners to pass through, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, no text, dark fantasy hellish volcano, black basalt, glowing orange lava veins",
+  "saat": 9651,
+  "zweck": "Bergwertung Hoellenschlund (Iso, Probe grimy)",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-14T17:03:53Z",
+  "gen_vorher": 1686.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1685.046,
+  "dateien": [
+   "h_bergwertung_iso2.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "w_fels_gross_iso2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one large terracotta sandstone boulder with wind carved layers and cracks, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, no text, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta",
+  "saat": 9842,
+  "zweck": "Grosser Fels Wuestenpfad (Iso, Probe grimy)",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-14T17:04:29Z",
+  "gen_vorher": 1685.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1684.046,
+  "dateien": [
+   "w_fels_gross_iso2.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
  }
 }

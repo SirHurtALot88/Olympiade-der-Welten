@@ -153,6 +153,13 @@ for _p in "hfwm":
 pixen("f_zuschauer_iso2", (96, 64), "three small cheering people in thick fur coats with scarves and a blue flag, standing close together, seen from slightly above at a three quarter angle, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, " + FREI.replace("side view", "three quarter view from slightly above"), 9600 + 13 + 120, "Zuschauer-Grueppchen Frostpass (Iso, ohne Platte, Versuch 1)", isometric=False, view="low top-down")
 
 
+# Proben fuer die drei nicht schneidbaren Iso-Teile (Freigabe Koordinator 14.12.): "grimy, dark fantasy, gritty", isometrisch, Boden nicht erwaehnt
+_GRIMY = "grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, no text"
+pixen("h_zuschauer_iso2", (96, 64), "three small horned demon spectators with tattered red flags standing close together, black skin, glowing red eyes, " + _GRIMY + ", dark fantasy hellish volcano, black basalt, glowing orange lava veins", 9500 + 13 + 140, "Zuschauer Hoellenschlund (Iso, Probe grimy)", isometric=True, view="low top-down")
+pixen("h_bergwertung_iso2", (128, 96), "two tall black basalt pillars with skull ornaments joined by a wooden beam with a tattered red banner, wide enough for runners to pass through, " + _GRIMY + ", dark fantasy hellish volcano, black basalt, glowing orange lava veins", 9500 + 11 + 140, "Bergwertung Hoellenschlund (Iso, Probe grimy)", isometric=True, view="low top-down")
+pixen("w_fels_gross_iso2", (96, 96), "one large terracotta sandstone boulder with wind carved layers and cracks, " + _GRIMY + ", dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta", 9700 + 2 + 140, "Grosser Fels Wuestenpfad (Iso, Probe grimy)", isometric=True, view="low top-down")
+
+
 def protokoll():
     return json.load(open(PROTOKOLL)) if os.path.exists(PROTOKOLL) else {}
 
