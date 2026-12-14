@@ -55,5 +55,6 @@ Chris (12.12.): Beim Zeitfahren darf die Abweichung je Strecke höher sein, weil
 ## Nicht enthalten
 
 - Die Höllenschlund-Welt gilt nur für die Kulisse `etappe-vulkan`; die anderen Karten nutzen den Typ in der Rechnung, zeigen den Boden aber noch nicht.
-- Das Höhenrelief aus PR #2227 (Berge als Gelände) ist hier noch nicht eingebaut; Bergig zeigt die Steigung über Boden, Pfeile und Profil.
+- Höhenrelief (14.12., Stand nach Zusammenführung mit #2227): Bergig liest seine Zonen (`BA().gelaende`) wie jeder Typ, das Relief (Modul 61-10) baut daraus Gelände: drei Anstiege werden zu Terrassen mit Felswänden, die Abfahrten zu Hängen, die Brücke liegt über der Schlucht. Es ist keine eigene Bildlogik nötig, nur Darstellung, Fingerabdruck unverändert. Bilder: `/mnt/project-files/zeitfahren-bergig/` (Vergleich ganze Welt Klassik gegen Bergig, Start, Anstieg/Abfahrt, Frostpass).
+- Aufnahme eines Typs: Der Messhebel wirkt erst auf das NÄCHSTE gebaute Rennen, `--typ=` muss also VOR `setDisc` gesetzt werden (`scripts/aufnahme-zeitfahren-hoehen-13-12.mjs --typ=bergig`, Kontrolle `typStand.rennen` in der JSON). Setzt man ihn danach, zeigt die Aufnahme still die Klassik-Strecke; so sah Bergig bei der ersten Sichtung flach aus. `--cvgroesse=1920x1080 --viewport=1920x1080 --canvas=1` nimmt die Leinwand in Arena-Vollbildgröße auf.
 - Mehrtägige Rundfahrt (H4a) bleibt offen.
