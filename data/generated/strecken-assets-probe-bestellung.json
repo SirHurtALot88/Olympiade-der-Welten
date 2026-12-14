@@ -1,0 +1,163 @@
+{
+ "f_tor_breit": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a very wide frost covered stone gate turned 45 degrees and seen diagonally from a corner, two massive cracked stone pillars far apart with both side faces visible, joined by one long straight heavy stone beam, a long plain pale blue cloth banner hanging evenly under the whole beam, the same thickness all along, thick snow and ice crusts and short icicles on the beam, a burning iron lantern with blue flame on each pillar, snow drifting softly around the pillar feet, an open wide passage between the pillars, the gate is much wider than the runners, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, frozen glacier pass, pale blue, white and slate grey, cold blue light",
+  "saat": 14201,
+  "zweck": "breites Start-/Ziel-Tor Frostpass (6 Spuren), Bauskript schneidet Pfeiler + Mittelstueck",
+  "gen": [
+   320,
+   300
+  ],
+  "datum": "2026-12-14T20:38:23Z",
+  "gen_vorher": 1659.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1658.046,
+  "dateien": [
+   "f_tor_breit.png"
+  ],
+  "groesse": [
+   320,
+   300
+  ]
+ },
+ "f_b_geraeumt": {
+  "endpunkt": "/v2/create-image-pixen",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "high top-down",
+   "no_background": false
+  },
+  "prompt": "race route ground segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture, about 100 pixels wide, a perfectly straight horizontal road, a freshly cleared path of dark wet slate grey packed frozen earth and flattened grit, smooth and even, with low piled snow banks along both sides, the ground left and right of the road is soft untouched deep snow, no text, no letters, no characters, no people, no creatures, no grid, no tiles, no bricks, beautifully hand painted chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold light, grimy",
+  "saat": 14211,
+  "zweck": "Belag geraeumter Weg Frostpass",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-14T20:39:22Z",
+  "gen_vorher": 1658.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1657.046,
+  "dateien": [
+   "f_b_geraeumt.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "f_b_schnee": {
+  "endpunkt": "/v2/create-image-pixen",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "high top-down",
+   "no_background": false
+  },
+  "prompt": "race route ground segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture, about 100 pixels wide, a perfectly straight horizontal road, a road of deep soft white powder snow with gentle wind drifts, wavy ripples and a few boot tracks, one continuous soft snowy surface, the ground left and right of the road is soft untouched deep snow, no text, no letters, no characters, no people, no creatures, no grid, no tiles, no bricks, beautifully hand painted chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold light, grimy",
+  "saat": 14212,
+  "zweck": "Belag Schnee Frostpass",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-14T20:39:41Z",
+  "gen_vorher": 1657.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1656.046,
+  "dateien": [
+   "f_b_schnee.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "f_b_eis": {
+  "endpunkt": "/v2/create-image-pixen",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "high top-down",
+   "no_background": false
+  },
+  "prompt": "race route ground segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture, about 100 pixels wide, a perfectly straight horizontal road, a road of one smooth sheet of glossy blue black ice with fine white scratches, soft frost patches and a few thin hairline cracks, shiny reflections, the ground left and right of the road is soft untouched deep snow, no text, no letters, no characters, no people, no creatures, no grid, no tiles, no bricks, beautifully hand painted chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold light, grimy",
+  "saat": 14213,
+  "zweck": "Belag Eis Frostpass",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-14T20:40:11Z",
+  "gen_vorher": 1656.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1655.046,
+  "dateien": [
+   "f_b_eis.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "f_b_eis2": {
+  "endpunkt": "/v2/create-image-pixen",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "high top-down",
+   "no_background": false
+  },
+  "prompt": "oblique top-down map view of one single wide frozen river, a long band of one smooth sheet of glossy dark blue black ice, running HORIZONTALLY across the whole picture from the left edge to the right edge, exactly in the vertical middle of the picture, about 100 pixels wide, perfectly straight, empty ice surface with fine white scratches, soft pale frost patches and a few thin hairline cracks, the river banks left and right are soft deep white snow with small snow drifts, beautifully hand painted chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold light, grimy",
+  "saat": 14214,
+  "zweck": "Belag Eis Frostpass (zweiter Versuch, zugefrorener Fluss)",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-14T20:41:14Z",
+  "gen_vorher": 1655.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1654.046,
+  "dateien": [
+   "f_b_eis2.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ }
+}
