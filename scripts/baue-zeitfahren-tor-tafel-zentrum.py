@@ -29,7 +29,7 @@ R.FARBEN_FLECK["schnee"] = lambda a: (a[..., :3].min(axis=2) > 150) & (a[..., 2]
 
 # Nachbereitung je Teil (nach Sichtung der Rohbilder). FLECK: Bodenfleck zum Bodenton abdunkeln und Rand weich ausblenden (ab = Hoehenanteil, ab dem gesucht wird);
 # PLATTE: Schnitt auf Hoehenanteil und/oder Farbe (siehe baue-zeitfahren-requisiten.py)
-SCHNEE_WEG = {("f", "tor2"): dict(ab=0.6, breite=12, umriss=2, umriss_ab=0.78), ("f", "tafel"): dict(ab=0.72, breite=8), ("f", "zentrum"): dict(ab=0.55, breite=14)}
+SCHNEE_WEG = {("f", "tor2"): dict(ab=0.6, breite=12, umriss=2, umriss_ab=0.78), ("f", "tafel"): dict(ab=0.72, breite=8), ("f", "zentrum"): dict(ab=0.72, breite=9, alle=True)}
 # Felsblock unter dem Berg (Diorama-Sockel): je Spalte alles unterhalb des tiefsten hellen Schneebildpunkts weg, danach laeuft der Schnee der Oberseite im Raster aus
 BLOCK_WEG = {("f", "zentrum"): dict(ab=0.5, zugabe=1)}
 FLECK = {}
@@ -70,7 +70,10 @@ def schnee_auslaufen(im, spec):
     d = R.abstand(sil, spec["breite"])
     hell = R.FARBEN["schnee_hell"](a.astype(np.int16))
     rand = R.FARBEN["blau"](a.astype(np.int16)) & (d <= 2)
-    m = (hell | rand) & sil; m[:int(h * spec["ab"])] = False
+    m = (hell | rand) & sil
+    if spec.get("alle"):   # Berg: auch der dunkle Fels am Fuss blendet aus (sonst bleiben abgeschnittene dunkle Streifen als Schmierpixel stehen)
+        m = sil.copy()
+    m[:int(h * spec["ab"])] = False
     f = np.clip((d - 2) / float(spec["breite"]), 0.0, 1.0)
     t = np.tile(BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w]
     # weich statt Raster (Koordinator 14.12.: Bayer-Raster sieht auf dem Boden gepunktet aus): Deckkraft laeuft mit dem Abstand zum Rand von 0 auf 1
