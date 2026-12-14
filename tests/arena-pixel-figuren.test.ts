@@ -154,9 +154,12 @@ describe("Arena · Schiedsrichter als PixelLab-Figur", () => {
       { s: string; r: string[]; a: Record<string, Record<string, unknown>> }
     >;
     expect(tabelle.__schiri?.s).toBe("__schiri");
-    expect(new Set(tabelle.__schiri!.r)).toEqual(new Set(["south", "east", "west", "north"]));
+    // Seit 14.12. mit Schraegbildern (acht Richtungen), Lauf zusaetzlich Suedost/Nordost.
+    expect(new Set(tabelle.__schiri!.r)).toEqual(
+      new Set(["south", "east", "west", "north", "south-east", "south-west", "north-east", "north-west"]),
+    );
     expect(Object.keys(tabelle.__schiri!.a.pfiff ?? {}).sort()).toEqual(["east", "north", "south"]);
-    expect(Object.keys(tabelle.__schiri!.a.walk ?? {}).sort()).toEqual(["east", "north", "south"]);
+    expect(Object.keys(tabelle.__schiri!.a.walk ?? {}).sort()).toEqual(["east", "north", "north-east", "south", "south-east"]);
     expect((spieler as { name: string }[]).some((p) => p.name.startsWith("__"))).toBe(false);
   });
 
