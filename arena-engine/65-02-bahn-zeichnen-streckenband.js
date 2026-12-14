@@ -234,11 +234,13 @@
       //   - Wand (Climbing): unveraendert (vy:-4 = Ruecken).
       // Das Ergebnis geht als `vizBlick` ins Sprite-Argument (ein Zeichen-Stellvertreter, kein Laeuferfeld).
       const ovalBew=istOval()?staffelAnzeigeBewegung(u,feierBild):null;
-      const bahnBlickR=ovalBew?ovalBew.r
+      // ZEITFAHREN ISO (Chris, 13.12.): Blick aus der Wegrichtung im Bild, acht Sektoren (zfIsoBlick in 61-09); sonst unveraendert.
+      const zfBlick=zfIsoAn?zfIsoBlick(u,platz):null;
+      const bahnBlickR=zfBlick?zfBlick.r4:ovalBew?ovalBew.r
         :(tg?blickAusWinkel(u,tg.tx,tg.ty)
         :(istRoute()&&!istWand()?blickAusWinkel(u,0,0)
         :(!istWand()&&!istHyroxHalle()?3:undefined)));
-      if(zfIsoAn)zfBlickGezeigt.set(u,bahnBlickR);   // Sicht-Waechter (64-06 zfSichtLauf): die gezeigte Richtung, nur Anzeige (WeakMap, kein Feld am Laeufer)
+      if(zfIsoAn)zfBlickGezeigt.set(u,(zfBlick&&figurHatDiagonale(u))?10+zfBlick.k:bahnBlickR);   // Sicht-Waechter (64-06 zfSichtLauf): die gezeigte Richtung, nur Anzeige (WeakMap, kein Feld am Laeufer)
       // Richtung fuer das Startnummernband unten -- dieselbe Richtung wie der zeichneSprite()-Aufruf
       // direkt darunter, damit Band und Laeufer nie auseinanderlaufen.
       const parcRicht=parcTakeshi
@@ -275,9 +277,9 @@
         // vx:0 statt der sonst ueberall geltenden 4, wenn u wartet -- AUSSER er ist der
         // Naechste in der Wechselzone und laut vizAnlauf schon am Anlaufen.
         // STAFFEL-OVAL (07.12.): Gang und Richtung aus staffelAnzeigeBewegung() (s. oben).
-        vx:ovalBew?(ovalBew.laeuft?ovalBew.tx*4:0):(u.stolper>0?0:(tg?tg.tx*4:(wandBlick?0:((wartet&&!anlaufLaeuft)?0:4)))),
-        vy:ovalBew?(ovalBew.laeuft?ovalBew.ty*4:0):(tg?tg.ty*4:(wandBlick?-4:0)), side:u.seite,
-        vizBlick:bahnBlickR,
+        vx:zfBlick?(u.stolper>0?0:zfBlick.tx*4):ovalBew?(ovalBew.laeuft?ovalBew.tx*4:0):(u.stolper>0?0:(tg?tg.tx*4:(wandBlick?0:((wartet&&!anlaufLaeuft)?0:4)))),
+        vy:zfBlick?(u.stolper>0?0:zfBlick.ty*4):ovalBew?(ovalBew.laeuft?ovalBew.ty*4:0):(tg?tg.ty*4:(wandBlick?-4:0)), side:u.seite,
+        vizBlick:bahnBlickR, vizBlick8:zfBlick?zfBlick.k:undefined,
         // SCHRITTPHASE AUS DEM EIGENEN TEMPO (Zeitfahren, Ziel 8, s. stepZeitfahren):
         // ausschliesslich stepZeitfahren schreibt u.vizSchritt, diese Zeichenfunktion
         // liest es nur. Fuer jede andere Bahn ist es undefined und zeichneSprite faellt

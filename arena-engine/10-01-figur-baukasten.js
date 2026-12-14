@@ -2610,10 +2610,10 @@
   const BLICK_4_AUS_SEKTOR=[3,2,1,0];               // k bei vier Sektoren: O, S, W, N -> blickAus-Schluessel
   const BLICK_8_AUF_4=[3,3,2,1,1,1,0,3];            // k bei acht Sektoren -> blickAus-Schluessel (Rueckfall)
   const blickMerk=new WeakMap();                    // Laeufer -> {k, n} (nur Anzeige)
-  function blickSektor(w,kVorher,n){
+  function blickSektor(w,kVorher,n,hys){
     const breite=2*Math.PI/n;
     const norm=(a)=>{ a%=2*Math.PI; if(a>Math.PI)a-=2*Math.PI; if(a<-Math.PI)a+=2*Math.PI; return a; };
-    if(kVorher!=null&&Math.abs(norm(w-kVorher*breite))<=breite/2+BLICK_HYSTERESE)return kVorher;
+    if(kVorher!=null&&Math.abs(norm(w-kVorher*breite))<=breite/2+(hys==null?BLICK_HYSTERESE:hys))return kVorher;
     return ((Math.round(w/breite)%n)+n)%n;
   }
   // traeger: das Objekt, an dem die Hysterese haengt (der Laeufer); tx/ty: Bewegungsrichtung auf dem
@@ -2627,6 +2627,25 @@
     const k=blickSektor(Math.atan2(ty,tx),m?m.k:null,n);
     if(traeger&&(!m||m.k!==k)){ try{ blickMerk.set(traeger,{k,n}); }catch(e){} }
     return n===8?BLICK_8_AUF_4[k]:BLICK_4_AUS_SEKTOR[k];
+  }
+
+  // ACHT RICHTUNGEN FUER FIGUREN MIT DIAGONAL-STREIFEN (Chris, 13.12.: "Charaktere laufen nach oben, das Modell bewegt sich nach
+  // rechts ... wir haben Nord, Sued, Ost, West und sogar schraeg"). Eigener Weg NEBEN blickAusWinkel(), damit kein anderer
+  // Aufrufer (Takeshi, Staffel, TDM) sich aendert: gerechnet wird in acht Sektoren (k 0 = Osten, im Uhrzeigersinn auf dem Bildschirm:
+  // 1 SO, 2 S, 3 SW, 4 W, 5 NW, 6 N, 7 NO), mit eigener Hysterese in einer eigenen WeakMap NEBEN dem Laeufer (nur Anzeige, kein
+  // Feld am Objekt, kein Zufall). Ergebnis {k, r4}: r4 ist der blickAus()-Schluessel der naechsten der VIER Grundrichtungen
+  // (BLICK_8_AUF_4, der Rueckfall fuer jede Figur OHNE Diagonal-Streifen), k geht als `vizBlick8` ins Zeichen-Argument, wo
+  // zeichnePixelFigur() die Diagonale waehlt, falls die Figur sie hat.
+  const BLICK8_HYSTERESE=0.17;                      // rad (~10 Grad) ueber die Sektorgrenze hinaus
+  const blickMerk8=new WeakMap();                   // Laeufer -> k (nur Anzeige)
+  function blickAusWinkel8(traeger,tx,ty){
+    let k=traeger?blickMerk8.get(traeger):undefined;
+    if(Math.abs(tx)+Math.abs(ty)>1e-9&&isFinite(tx)&&isFinite(ty)){
+      k=blickSektor(Math.atan2(ty,tx),k==null?null:k,8,BLICK8_HYSTERESE);
+      if(traeger){ try{ blickMerk8.set(traeger,k); }catch(e){} }
+    }
+    if(k==null)k=0;
+    return {k,r4:BLICK_8_AUF_4[k]};
   }
 
   // VOLLBILD-CHARAKTERE (24.08.): manche neuen Monster-Blaetter (Golem/Kraken/Werwolf) sind

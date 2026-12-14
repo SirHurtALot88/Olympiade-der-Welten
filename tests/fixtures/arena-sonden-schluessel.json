@@ -1,6 +1,6 @@
 {
   "_hinweis": "Schluessel von window.__arena (Arena-Engine), alphabetisch. Stand vor dem Umzug der Sonden in die Disziplin-Module (Phase 2 Schritt 3, 06.12.). Waechter: tests/arena-sonden-schluessel.test.ts. Wer absichtlich eine Sonde hinzufuegt oder entfernt, traegt sie hier nach.",
-  "anzahl": 332,
+  "anzahl": 333,
   "schluessel": [
     "anpfiffCountdown",
     "anpfiffRitual",
@@ -323,6 +323,7 @@
     "zeitfahrenTypStand",
     "zeitfahrenVizProbe",
     "zfAnsicht",
+    "zfBlickProbe",
     "zfFussProbe",
     "zfIsoProbe",
     "zfIsoWelt",

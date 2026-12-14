@@ -49,8 +49,11 @@ export const KONTAKT_ARTEN: Readonly<Record<string, { naehe: boolean; kamera: bo
   // kommen mit Windschatten und Heilung dazu: windschatten, heilung
 });
 
-/** Sektor der Blickrichtung in Grad auf dem Bildschirm (0 = rechts, 90 = nach unten) je Schluessel der Engine (blickAus: 0 hinten, 1 links, 2 vorn, 3 rechts). Neue Richtungen (Diagonalen) gehoeren hier hinein. */
-export const BLICK_SCHLUESSEL_WINKEL: Readonly<Record<number, number>> = Object.freeze({ 3: 0, 2: 90, 1: 180, 0: 270 });
+/**
+ * Sektor der Blickrichtung in Grad auf dem Bildschirm (0 = rechts, 90 = nach unten) je Schluessel der Engine (blickAus: 0 hinten, 1 links, 2 vorn, 3 rechts).
+ * 10 bis 17: Figuren MIT Diagonal-Streifen zeigen einen von acht Sektoren (10 + k, k = 0 Osten, im Uhrzeigersinn je 45 Grad: 1 SO, 2 S, 3 SW, 4 W, 5 NW, 6 N, 7 NO).
+ */
+export const BLICK_SCHLUESSEL_WINKEL: Readonly<Record<number, number>> = Object.freeze({ 3: 0, 2: 90, 1: 180, 0: 270, 10: 0, 11: 45, 12: 90, 13: 135, 14: 180, 15: 225, 16: 270, 17: 315 });
 
 export type SichtLaeufer = {
   id: number;
@@ -201,5 +204,4 @@ export function pruefeAlle(spur: SichtSpur): Record<PruefName, Befund[]> {
  * (und in docs/regeln/sicht-waechter.md). So bleibt kein Eintrag stehen, der nichts mehr schuetzt. Schluessel: `<disziplin>/<lauf>/<pruefung>`.
  */
 export const ERWARTET_ROT: Readonly<Record<string, string>> = Object.freeze({
-  "time-trial/neu/blick": "Im Zeitfahren zeigt jede Figur immer nach rechts (arena-engine/65-02: bahnBlickR = 3, ohne Tangente), auch auf Kehren, wo sie nach oben oder links laeuft. Behebt der Thread \"Laufrichtung der Figuren korrigieren\".",
 });
