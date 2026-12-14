@@ -30,6 +30,8 @@ import { inboxEintragIstDoppelt } from "@/lib/foundation/startseite-modern-zusta
 import { formatNlCoins } from "@/components/foundation/new-look/nl-format";
 import "./home-modern.css";
 import { PassendText } from "@/components/foundation/PassendText";
+import { getClassIconSrc } from "@/app/foundation/classVisuals";
+import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 
 const ZAHL = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const de = (x: number, nk = 1) => new Intl.NumberFormat("de-DE", { minimumFractionDigits: nk, maximumFractionDigits: nk }).format(x);
@@ -175,7 +177,7 @@ function KarteDuell({ k, ligaName, onOpen }: { k: SpieltagsKarte; ligaName: stri
   return (
     <button type="button" className={`hm-dz${vierer ? " hm-vierer" : ""}`} style={bildStil} onClick={onOpen}>
       <div className="hm-kopf">
-        <b>{k.name}</b>
+        <b><DiszIkon id={k.disciplineId} name={k.name} />{k.name}</b>
         <small title={kopfText}>
           <span className={k.siegPunkte >= 3 || (k.plaetze ?? 0) >= 5 ? "hm-gross" : undefined} data-testid={(k.plaetze ?? 0) >= 5 ? "hm-karte-gross" : undefined}>{kopfAnzeige}</span>
         </small>
@@ -494,7 +496,7 @@ function Kader({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | null }) 
                 <span className="hm-rg hm-t">{i + 1}</span>
                 <span className="hm-un">
                   <PassendText as="b">{pl.name}</PassendText>
-                  <small>{pl.className || pl.race ? [pl.className, pl.race].filter(Boolean).join(" · ") : pl.contractLength != null ? `Vertrag ${pl.contractLength} ${pl.contractLength === 1 ? "Jahr" : "Jahre"}` : "\u00a0"}</small>
+                  <small>{pl.className || pl.race ? <><KlassenIkon klasse={pl.className} />{[pl.className, pl.race].filter(Boolean).join(" · ")}</> : pl.contractLength != null ? `Vertrag ${pl.contractLength} ${pl.contractLength === 1 ? "Jahr" : "Jahre"}` : "\u00a0"}</small>
                   <span className="hm-ov hm-t">
                     <strong>{pl.playerOvr != null ? ZAHL.format(pl.playerOvr) : "–"}</strong>
                     {a ? <FormMoralMarke a={a} /> : null}
@@ -547,12 +549,28 @@ function FinanzenKachel({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten |
 
 /* ------------------------------------------------------------------------------------- Disziplinen */
 
+/** Disziplin-Icon vor dem Namen (gemeinsame Quelle `getDisciplineIconSrc`); ohne Icon-Datei bleibt nur der Text. */
+function DiszIkon({ id, name }: { id?: string | null; name: string }) {
+  const src = getDisciplineIconSrc(id ?? null, name);
+  // eslint-disable-next-line @next/next/no-img-element
+  return src ? <img className="hm-dik" src={src} alt="" aria-hidden="true" width={16} height={16} loading="lazy" decoding="async" /> : null;
+}
+
+function KlassenIkon({ klasse }: { klasse: string | null | undefined }) {
+  const src = getClassIconSrc(klasse);
+  // eslint-disable-next-line @next/next/no-img-element
+  return src ? <img className="hm-kik" src={src} alt="" aria-hidden="true" width={14} height={14} loading="lazy" decoding="async" /> : null;
+}
+
 function Kachel({ d }: { d: DisziplinKachel }) {
   const stil = d.bild ? ({ "--bild": `url("${d.bild}")` } as CSSProperties) : undefined;
   const k = d.ampel ? ` hm-${d.ampel}` : "";
   return (
     <div className={`hm-dk${k}${d.heute ? " hm-h" : ""}${d.gross ? " hm-gross" : ""}`} style={stil} data-bc-tip={`${d.name}: Kaderstärke-Rang ${d.rang ?? "–"}${d.gross ? " · Auftritt mit 5 oder 6 Plätzen: Sieg bringt 3 Punkte" : ""}`}>
-      <small>{d.name}</small>
+      <small>
+        <DiszIkon id={d.disciplineId} name={d.name} />
+        {d.name}
+      </small>
       <strong className="hm-t">{d.rang ? `${d.rang}.` : "–"}</strong>
       <em className="hm-t">{d.moeglich > 0 ? `${d.punkte} / ${d.moeglich} Pkt` : "noch offen"}</em>
     </div>

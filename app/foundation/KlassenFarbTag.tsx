@@ -1,4 +1,4 @@
-import { getClassColorToken } from "./classVisuals";
+import { getClassColorToken, getClassIconSrc } from "./classVisuals";
 
 /**
  * Die Klasse eines Spielers in der Farbe seiner Formkarte. Dieselbe Quelle wie der Formkarten-Code
@@ -21,6 +21,8 @@ export default function KlassenFarbTag({ className, mitAchse = true }: { classNa
   if (!className) return null;
   const f = klassenKartenfarbe(className);
   if (!f) return <span data-testid="klasse-farbe">{className}</span>;
+  // Klassen-Icon vor dem Namen (Chris 14.12.): gleiche Quelle wie ClassIcon, Größe folgt der Schrift, keine Platzvergrößerung der Zeile.
+  const icon = getClassIconSrc(className);
   return (
     <span
       data-testid="klasse-farbe"
@@ -40,6 +42,10 @@ export default function KlassenFarbTag({ className, mitAchse = true }: { classNa
         whiteSpace: "nowrap",
       }}
     >
+      {icon ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={icon} alt="" aria-hidden="true" width={16} height={16} loading="lazy" decoding="async" style={{ width: "1.15em", height: "1.15em", objectFit: "contain", flex: "none", margin: "-0.1em 0" }} />
+      ) : null}
       {className}
       {mitAchse ? <b style={{ fontSize: "0.82em", opacity: 0.85, letterSpacing: ".06em" }}>{f.achse}</b> : null}
     </span>

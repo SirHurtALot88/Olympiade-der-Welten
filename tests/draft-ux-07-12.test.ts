@@ -125,7 +125,7 @@ describe("Klassen in Klassenfarbe im Kader", () => {
         onProfil: () => undefined,
       }),
     );
-    for (const k of ["Bard", "Rogue", "Sprinter"]) expect(html).toMatch(new RegExp(`data-testid="klasse-farbe"[^>]*>${k}`));
+    for (const k of ["Bard", "Rogue", "Sprinter"]) expect(html).toMatch(new RegExp(`data-testid="klasse-farbe"[^>]*>(<img[^>]*>)?${k}`));
     expect(html).not.toMatch(/<small>\s*(Bard|Rogue|Sprinter)\s*<\/small>/);
   });
 });
