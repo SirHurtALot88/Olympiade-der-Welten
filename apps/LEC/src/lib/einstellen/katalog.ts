@@ -2,6 +2,7 @@ import { buildCatalogIndex, CM_PRICE_GUIDE_URL, CM_PRODUCTS_URL, type CatalogInd
 import { buildCodeNames, type CodeName } from "../market/names";
 import rarityMapData from "../market/rarityMap.json";
 import { YGO_CARDINFO_URL } from "../images/ygoprodeck";
+import { baueKartenDetails, type KartenDetails, type YgoKarteVoll } from "./artikelmerkmale";
 
 /**
  * Katalog für „Karten einstellen“: Cardmarket-Preisführer und -Produktliste plus YGOPRODeck (englische und deutsche Namen je Code),
@@ -12,6 +13,8 @@ import { YGO_CARDINFO_URL } from "../images/ygoprodeck";
 export interface EinstellKatalog {
   index: CatalogIndex;
   namen: Map<string, CodeName>;
+  /** Set-Code (englisch) → Set-Name und Kartendaten für die Artikelmerkmale. */
+  details: Map<string, KartenDetails>;
   rarityMap: RarityMap;
   preisStand: string | null;
   geladen: number;
@@ -31,12 +34,13 @@ async function lade(fetchFn: typeof fetch): Promise<EinstellKatalog> {
   const [guide, products, ygo, ygoDe] = await Promise.all([
     json<{ createdAt?: string; priceGuides: CmPrice[] }>(fetchFn, CM_PRICE_GUIDE_URL),
     json<{ products: CmProduct[] }>(fetchFn, CM_PRODUCTS_URL),
-    json<{ data?: { id?: number; name?: string; card_sets?: { set_code?: string }[] }[] }>(fetchFn, YGO_CARDINFO_URL),
+    json<{ data?: (YgoKarteVoll & { id?: number })[] }>(fetchFn, YGO_CARDINFO_URL),
     json<{ data?: { id?: number; name?: string }[] }>(fetchFn, `${YGO_CARDINFO_URL}?language=de`).catch(() => null),
   ]);
   return {
     index: buildCatalogIndex(ygo.data ?? [], products.products, guide.priceGuides),
     namen: buildCodeNames(ygo.data ?? [], ygoDe?.data ?? null),
+    details: baueKartenDetails(ygo.data ?? []),
     rarityMap: rarityMapData as RarityMap,
     preisStand: guide.createdAt ?? null,
     geladen: Date.now(),

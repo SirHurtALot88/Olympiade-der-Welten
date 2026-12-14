@@ -50,6 +50,10 @@ aus LEC selbst (`/api/einstellen`), Cardmarket-Direktlinks für RA01–RA05.
    - `preis.marge`, `preis.gewinn`
    - `cardmarket.link`
    - `schonDa`: diesen Artikel gibt es schon
+   - `artikelmerkmale`: Werte für die eBay-Artikelmerkmale (Spiel, Hersteller, Kartenname, Set, Kartennummer, Seltenheit, Sprache,
+     Auflage, eBay-Zustand „Nicht graduiert“ plus Kartenzustand, Kartentyp, Attribut, Monstertyp, Stufe, ATK, DEF; Kartendaten englisch
+     aus YGOPRODeck, `null` = unbekannt)
+   - `steuer`: Topf (`19 %` Display-Ware ohne EK, `§ 25a` mit EK = privat gekauft) und was Chris dafür in Billbee einträgt
    - `hinweise`
 4. **Ausgabe an Chris** im Format unten. Dann die nächste Runde.
 
@@ -64,6 +68,12 @@ Zuerst der Titel im Codeblock, damit Chris ihn mit einem Tipp kopieren kann, dar
 | 11,20 | 10,90 | 11,00 | 11,03 | 9,50 | 11,03 € | 27,24–32,05 € | **27,99 €** | 26 % | 6,20 € |
 
 [Cardmarket](link) · Hinweise in einer Zeile (z. B. „Version prüfen“, „gibt es schon: Bestand erhöhen“, „Zustand GD angenommen“).
+
+Merkmale: Set Rarity Collection 3 · Nr. RA03-DE266 · Quarter Century Secret Rare · Deutsch · 1. Auflage · Nicht graduiert, Near Mint oder besser · Topf 19 %
+
+- Die Merkmalzeile nur bei neuen Angeboten (nicht bei `schonDa`). Fehlt ein Wert (`null`), weglassen statt raten.
+- **Topf:** Display-Ware ohne EK = 19 %. Privat gekaufte Karten (z. B. die drei Dreireich-Riss) nur mit `ek` abfragen; dann steht § 25a
+  da, und Chris trägt den EK in Billbee ein. Ab 2027 bestätigt Chris jeden Zugang zusätzlich auf der Steuerseite (Topf-Pflicht).
 
 - **Einstieg** ist der Preis zum Einstellen. Spanne und Marge sind nur zur Einordnung.
 - Gibt es den Artikel schon (`schonDa`): **kein neues Angebot**. Chris erhöht nur den Bestand am bestehenden Artikel. Titel und vorhandenen
@@ -100,6 +110,10 @@ Zuerst der Titel im Codeblock, damit Chris ihn mit einem Tipp kopieren kann, dar
 
 ## 6. Nach dem Einstellen
 
+- **Noch nicht aus LEC:** Kategorie, Versandprofil, Beschreibung und Fotos kommen aus Chris' Billbee-/eBay-Vorlage. Die Fotos von Ramona
+  sind die Angebotsfotos. Ein fertiger eBay-Entwurf direkt aus
+  LEC ist geprüft, aber noch nicht gebaut.
+
 - Chris stellt über Billbee und eBay ein. Der neue Artikel kommt mit dem nächsten Billbee-Abgleich automatisch in LEC.
 - Neue Karten aus Displays sind dort richtig eingeordnet, es ist nichts weiter zu tun. Die Anzeige bei eBay setzt die LEC-Automatik nachts.
 
@@ -112,8 +126,8 @@ Zuerst der Titel im Codeblock, damit Chris ihn mit einem Tipp kopieren kann, dar
 ## Technik (für Entwickler)
 
 - Schnittstelle: `apps/LEC/src/app/api/einstellen/route.ts`
-- Rechnung: `apps/LEC/src/lib/einstellen/einstellen.ts`
+- Rechnung: `apps/LEC/src/lib/einstellen/einstellen.ts`; Artikelmerkmale und Steuertopf: `apps/LEC/src/lib/einstellen/artikelmerkmale.ts`
 - Katalog, 6 Stunden im Speicher: `apps/LEC/src/lib/einstellen/katalog.ts`
-- Tests: `einstellen.test.ts`
+- Tests: `einstellen.test.ts`, `artikelmerkmale.test.ts`
 - Die Preisspanne ist dieselbe Funktion wie im Sortiment (`computeMarketTargetRange`). Der Marktwert entspricht `marketValueOf`, die
   Cardmarket-Zuordnung kommt aus `resolveMarket` mit der Seltenheits-Zuordnung (`rarityMap.json`).
