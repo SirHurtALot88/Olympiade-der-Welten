@@ -377,7 +377,8 @@ const ROLLEN={
 };
 const SLOT_ROLLE={1:"kapitaen",2:"sprinter",3:"angreifer",4:"edel",5:"helfer",6:"helfer"};
 // Statur: wie viel Platz eine Figur braucht (in Spuren) und wie schwer sie wegzuschieben ist. Kommt aus der Größe der Figur, kein neuer Wert in der Matrix.
-const STATUR={k:{n:"klein",b:.8,z:0,ring:.82},m:{n:"mittel",b:1,z:1,ring:1},g:{n:"groß",b:1.5,z:2,ring:1.4},r:{n:"riesig",b:2,z:3,ring:1.75}};
+// Körpergröße 1 bis 10 wie im Spiel (5 = Mensch). Platzbedarf in Spuren = Größe / 5.
+const STATUR={k:{n:"Größe 4",gr:4,b:.8,z:0,ring:.82},m:{n:"Größe 5",gr:5,b:1,z:1,ring:1},g:{n:"Größe 7",gr:7,b:1.4,z:2,ring:1.4},r:{n:"Größe 10",gr:10,b:2,z:3,ring:1.75}};
 const LANE=1.25;          // eine Spur in Kacheln
 // tempo: Dauertempo in Kacheln je Sekunde. berg, pfl (Fahrsicherheit), antr, ausd, kraft, risiko: 0 bis 1.
 const LAEUFER=[
@@ -501,6 +502,7 @@ function dauerTempo(r,s,inSpur){
 const SIM={frames:0}; let ERG=null;
 function simRennen(psFn){
   const dt=1/FPS, S0=START_S, Z1=ZIEL_S, T0=T_START, RNG=mulberry(ET.saat*131+7+SAAT), ev=[];
+  const eisSturz={};   // höchstens ein Sturz je Eisfläche
   const st=LAEUFER.map(r=>{ const g=GITTER[r.team][r.slot], d=(g[1]-2.5)*LANE; return {s:S0-1.0-2.1*g[0],d,dZ:d,v:0,vZ:0,vD:r.tempo,vSafe:0,P:100,ziel:null,rest:null,stun:0,stunF:1,liegt:0,cool:0,blockT:0,durch:-1,durchBis:0,
     wind:1,vor:-1,modus:0,blk:-1,leer:false,tk:0,tkOk:0,rut:0,windT:0,blockSum:0,stauT:-99}; });
   const zeit=new Array(NR).fill(null); let fertig=0,tEnde=null,nF=0,secVorn=0;
@@ -538,7 +540,7 @@ function simRennen(psFn){
             if(q.blockT>1.1&&t-q.stauT>9&&schmal){ q.stauT=t; ev.push({t,typ:"stau",i,j:blk,s:q.s,spuren:spurenAt(q.s),nr:sec.nr}); }
             const warte=schmal?2.5-1.5*r.risiko:5;
             if(q.blockT>warte&&q.cool<=0&&q.P>30&&gap<1.8&&o.stun<=0&&o.liegt<=0&&rb.team!==r.team&&r.risiko>.45&&sec.s1-q.s>4){
-              const p=klemm(.30+.13*(STATUR[r.statur].z-STATUR[rb.statur].z)+.25*(r.kraft-rb.kraft),.05,.75), ok=RNG()<p;
+              const p=klemm(.30+.06*(STATUR[r.statur].gr-STATUR[rb.statur].gr)+.25*(r.kraft-rb.kraft),.05,.75), ok=RNG()<p;
               q.tk++; q.blockT=0;
               if(ok){ q.tkOk++; o.stun=.9; o.stunF=.5; const seite=o.d>=0?1:-1; o.dZ=klemm(o.d+seite*.9,-Math.max(0,hwL-bw(blk)/2),Math.max(0,hwL-bw(blk)/2)); q.durch=blk; q.durchBis=t+2.4; q.cool=3; q.modus=1; }
               else { q.stun=.8; q.stunF=.45; q.cool=5; }
@@ -561,7 +563,7 @@ function simRennen(psFn){
         else { let vz=q.vZ; if(q.stun>0){ q.stun-=dt; vz*=q.stunF; q.modus=3; }
           q.v=lerp(q.v,vz,Math.min(1,3.2*dt)); q.d+=klemm((q.dZ-q.d)*3,-2.6,2.6)*dt;
           if(B.rutsch&&q.vSafe>0&&q.stun<=0){ const lam=.006+.32*Math.max(0,q.v/q.vSafe-1);
-            if(RNG()<lam*dt){ const sturz=RNG()<.3; if(sturz)q.liegt=1.6; else { q.stun=.7; q.stunF=.45; } q.rut++; ev.push({t,typ:"rutsch",i,sturz,s:q.s,nr:secAt(q.s).nr}); } }
+            if(RNG()<lam*dt){ const eNr=secAt(q.s).nr, sturz=RNG()<.3&&!eisSturz[eNr]; if(sturz){ q.liegt=1.6; eisSturz[eNr]=1; } else { q.stun=.7; q.stunF=.45; } q.rut++; ev.push({t,typ:"rutsch",i,sturz,s:q.s,nr:secAt(q.s).nr}); } }
           const dh=steigung(q.s), wg=dh>.8?.3:dh<-.8?.6:B.wind, wf=q.wind===2?1-WIND_RAD*wg:q.wind===3?1-WIND_FELD*wg:1;
           const verbrauch=C0*Math.pow(q.v/q.vD,3)*B.zehr*wf*(1+(dh>0?.1*dh*(1.2-r.berg):0)), regen=C0*(.78+.2*r.ausd);
           q.P=klemm(q.P+(regen-verbrauch)*dt,0,100);
@@ -1013,8 +1015,8 @@ function zeichneLaeufer(i,t,fokus){
   if(spiegel)c.scale(-1,1);
   c.drawImage(im,walk?fr*fw:0,0,fw,fh,-fw/2*z,-fuss*z,fw*z,fh*z);
   c.restore();
-  const zeig=fokus||gelb||att||p.zu!==1||p.wind===1||[2,3,4,7].indexOf(p.modus)>=0;
-  if(zeig)LABELS.push({kz:(p.zu===0?ROLLEN[r.rolle].k+" · ":"")+(gelb?"◆ ":"")+r.kz,col:fokus?"#fff":gelb?"#f0c35a":r.col,x:sx,y:sy+12*z,z:z});
+  const spz=spezTagT(i,t); const zeig=spz||fokus||gelb||att||p.zu!==1||p.wind===1||[2,3,4,7].indexOf(p.modus)>=0;
+  if(zeig)LABELS.push({kz:(p.zu===0?ROLLEN[r.rolle].k+" · ":"")+(gelb?"◆ ":"")+r.kz+(spz?" "+spz.z+" "+spz.n:""),col:fokus?"#fff":gelb?"#f0c35a":r.col,x:sx,y:sy+12*z,z:z});
   hits.push({i,x:sx,y:sy-34*z,r:30*z});
 }
 // ---------- Windschatten, Wind, Antritt: was gerechnet wird, ist zu sehen ----------
@@ -1153,11 +1155,20 @@ function stand(t){
   const team=[0,0]; for(let i=0;i<NR;i++)team[LAEUFER[i].team]+=pts[i];
   return {k,phase,ord,rang,ab,pts,team,vorn:v0,fertig:phase.filter(p=>p==="ziel").length,sec:secAt(SIM.s[k*NR+(Z.mode==="folgen"?Z.folge:v0)])};
 }
+// Spezialisten zeigen sich nur im passenden Moment: in den ersten Sekunden eines Abschnitts, der zu ihnen passt
+const SPEZ={berg:{n:"Kletterer",z:"▲"},ab:{n:"Abfahrer",z:"▼"},sprint:{n:"Sprinter",z:"»"},eis:{n:"Eisläufer",z:"✦"},pfl:{n:"Pflaster-Spezialist",z:"▦"},schnee:{n:"Dauerläufer",z:"❄"},eng:{n:"Brecher",z:"■"}};
+function spezTag(i,k){ const r=LAEUFER[i], n=k*NR+i; if(SIM.zustand[n]!==1)return null; const s=SIM.s[n], q=secAt(s); if(s-q.s0>26)return null; const st=steigung(s), B=BODEN[q.boden];
+  if(q.art==="ziel")return r.antr>=.9?SPEZ.sprint:null; if(q.art==="eng"||q.art==="nadel")return r.kraft>=.9?SPEZ.eng:null;
+  if(B.rutsch&&r.pfl>=.9)return SPEZ.eis; if(q.boden==="kopfstein"&&r.pfl>=.9)return SPEZ.pfl;
+  if(st>.8&&r.berg>=.9)return SPEZ.berg; if(st<-.8&&r.pfl>=.9)return SPEZ.ab; if(q.boden==="schnee"&&r.ausd>=.9)return SPEZ.schnee; return null; }
+function spezTagT(i,t){ return spezTag(i,klemm(Math.floor(t*FPS),0,SIM.frames-1)); }
 function lage(i,k,S){ const n=k*NR+i,mo=SIM.modus[n],wi=SIM.wind[n],r=LAEUFER[i],g=GITTER[r.team][r.slot];
   if(S.phase[i]==="ziel")return ["ziel","im Ziel · Platz "+S.rang[i]];
   if(S.phase[i]==="start")return ["feld","Reihe "+(g[0]+1)+" · Spur "+(g[1]+1)];
   if(mo===7)return ["leer","gestürzt"]; if(mo===3)return ["leer","taumelt"]; if(mo===1)return ["att","Tackle, vorbei!"];
   if(mo===2)return ["wind","kein Platz hinter "+LAEUFER[SIM.blk[n]].kz]; if(mo===5)return ["att","Sprint"]; if(mo===4)return ["leer","Kraft leer"]; if(mo===6)return ["wind","führt, im Wind"];
+  const sp=spezTag(i,k); if(sp)return ["att",sp.z+" "+sp.n+" in seinem Gelände"];
+  if(BODEN[secAt(SIM.s[n]).boden].rutsch)return ["wind",r.risiko>=.6?"Eis: volles Risiko":"Eis: vorsichtig"];
   return wi===2?["rad","am Hinterrad"]:wi===3?["feld","im Feld"]:["wind","im Wind"]; }
 function karteHtml(i,S,k){ const r=LAEUFER[i],n=k*NR+i,P=SIM.P[n],L=lage(i,k,S),fok=Z.mode==="folgen"&&Z.folge===i;
   return '<div class="fk glas '+L[0]+(fok?" fok":"")+(i===S.vorn&&S.phase[i]!=="start"?" gelb":"")+'" data-i="'+i+'"><span class="rnr t">'+(S.phase[i]==="start"?r.slot:S.rang[i])+'</span>'+por(i)+
@@ -1209,7 +1220,7 @@ function hudZeichne(t){
 function blattZeichne(S){
   const sp="--sp:2rem minmax(0,1.4fr) 3.4rem minmax(0,1fr) 4.4rem 6.4rem 4.6rem 4.4rem 5.4rem 5.4rem 4.2rem";
   let h='<div class="bk"><a class="an">Aufstellung und Bilanz <kbd>Tab</kbd></a><span class="x"></span><small>Slot bestimmt Rolle und Startplatz. Slot 1 ist der Kapitän.</small><button data-b="blatt">×</button></div><div class="bb"><div>'+
-    '<div class="z k" style="'+sp+'"><span class="r">#</span><span>Läufer</span><span>Slot</span><span>Rolle</span><span>Statur</span><span>Startplatz</span><span class="r">Zeit</span><span class="r">Tackles</span><span class="r">Ausrutscher</span><span class="r">Windschatten</span><span class="r">Kraft</span></div>';
+    '<div class="z k" style="'+sp+'"><span class="r">#</span><span>Läufer</span><span>Slot</span><span>Rolle</span><span>Größe · Platz</span><span>Startplatz</span><span class="r">Zeit</span><span class="r">Tackles</span><span class="r">Ausrutscher</span><span class="r">Windschatten</span><span class="r">Kraft</span></div>';
   const jetzt=LAEUFER.map(()=>({tk:0,ok:0,rut:0})); for(const e of ERG.ereignisse){ if(e.t>Z.T)break; if(e.typ==="tackle"){ jetzt[e.i].tk++; if(e.ok)jetzt[e.i].ok++; } else if(e.typ==="rutsch")jetzt[e.i].rut++; }
   for(const i of S.ord){ const r=LAEUFER[i],g=GITTER[r.team][r.slot],b=ERG.bilanz[i],zi=S.phase[i]==="ziel";
     h+='<div class="z '+(r.team?"gz_":"ich")+'" style="'+sp+'"><span class="r t">'+S.rang[i]+'</span><span>'+por(i)+'<b>'+esc(r.name)+'</b></span><span class="t">'+r.slot+'</span><span>'+ROLLEN[r.rolle].n+'</span><span>'+STATUR[r.statur].n+' · '+de(STATUR[r.statur].b,1)+'</span><span>Reihe '+(g[0]+1)+' · Spur '+(g[1]+1)+'</span>'+

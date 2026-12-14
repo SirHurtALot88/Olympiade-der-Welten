@@ -4,6 +4,8 @@ Stand: Konzept und Mockup. **Nichts davon ist gebaut, nichts gemessen, nichts be
 
 **Entschieden (Chris, 14.12. abends): Variante B „Große Rundfahrt“, 6:22.** Die Rundfahrt darf damit bis 6:30 dauern (Abschnitt 10).
 
+**Chris' Antworten vom 14.12., 21:27, sind eingearbeitet** (Übersicht in Abschnitt 16): Engstellen und Berge als Spanne von 0 bis 4, Körpergröße 1 bis 10 statt vier Klassen, Rollen als Verhalten auch im Solo-Modus, auf Eis die Wahl zwischen vorsichtig und Risiko, Asset-Probe freigegeben.
+
 Mockup: `public/mockups/strecken-abschnitte-14-12.html` (Bedienung in Abschnitt 14).
 
 ## 0. Kurzfassung
@@ -11,9 +13,11 @@ Mockup: `public/mockups/strecken-abschnitte-14-12.html` (Bedienung in Abschnitt 
 - **Ja, die Karten lassen sich einfach größer machen.** Die Strecke kommt schon heute aus einem Generator. Vorschlag: Karte von 64 × 48 auf 104 × 72 Felder, der Weg wird damit etwa 2,3-mal so lang.
 - **Eine Etappe besteht aus 12 bis 16 Abschnitten** (im Mockup 12 und 14). Jeder Abschnitt hat einen Untergrund, eine Breite und eine Höhe. Die Eis-Etappe ist damit etwa zur Hälfte geräumter Weg, zu einem Drittel Schnee und nur zu 15 % Eis. Die Kopfstein-Etappe hat drei Pflaster-Stücke, zusammen 35 %.
 - **Breite in Spuren.** Start und Ziel sind 6 Spuren breit, normal sind 3, Überholstellen 4 bis 5, Engstellen 2, ein Nadelöhr (schmale Brücke) 1.
-- **An Engstellen zählt die Körpergröße.** Vorbei kommt nur, wer neben den Vordermann passt. Hinter dem Lavagolem passt in der Engstelle niemand vorbei. Wer trotzdem will, muss tackeln, und ein kleiner Läufer hat gegen einen großen fast keine Chance (5 %).
-- **Auf Eis kann man ausrutschen**, wenn man schneller läuft, als die eigene Fahrsicherheit trägt.
-- **Startaufstellung 6 nebeneinander, 2 Reihen.** Jedes Team hat 3 vorn und 3 dahinter. Der Platz kommt aus dem Slot der Aufstellung, und der Slot trägt eine Rolle (Slot 1 ist der Kapitän).
+- **Jede Etappe ist anders gemischt.** Engstellen, steile Anstiege und Eisflächen kommen je Etappe als Spanne von 0 bis 4 aus der Saat. So gibt es Tage für Kletterer, Tage zum Drängeln und Tage zum Rollen.
+- **An Engstellen zählt die Körpergröße, und zwar der Wert 1 bis 10 aus dem Spielerbogen, 1:1.** Vorbei kommt nur, wer neben den Vordermann passt. Hinter dem Lavagolem (Größe 7) schlüpft in der Engstelle höchstens ein Zwerg durch. Wer trotzdem will, muss tackeln, und ein Kleiner hat gegen einen Großen kaum eine Chance.
+- **Spezialisten sieht man im passenden Moment:** Am Fuß eines steilen Anstiegs erscheint kurz „Kletterer“ über der Figur, auf der Zielgeraden „Sprinter“ (Abschnitt 8a).
+- **Auf Eis wählt jeder Läufer:** vorsichtig und sicher oder mit Risiko und schneller. Höchstens ein Sturz je Eisfläche.
+- **Startaufstellung 6 nebeneinander, 2 Reihen.** Jedes Team hat 3 vorn und 3 dahinter. Der Platz kommt aus dem Slot der Aufstellung, und der Slot trägt eine Rolle (Slot 1 ist der Kapitän). Rollen sind reines Verhalten und gelten im Team- und im Solo-Modus.
 - **Start und Ziel als Baukasten** für alle Renndisziplinen, auch Takeshi: ein breites Tor je Gebiet, das sich auf 2 bis 8 Spuren ziehen lässt. Asset-Liste mit Maßen in Abschnitt 9.
 - **Spieldauer entschieden:** Die Bibel verlangt 3 bis 5 Minuten. Chris hat aus drei Varianten die **Variante B (6:22)** gewählt, die Rundfahrt bekommt eine Ausnahme bis 6:30 (Abschnitt 10).
 
@@ -26,6 +30,7 @@ Mockup: `public/mockups/strecken-abschnitte-14-12.html` (Bedienung in Abschnitt 
 5. Staffel soll nicht immer das Oval sein, interessantere Rundkurse.
 6. Nachtrag: je Team 3 in der ersten und 3 in der zweiten Reihe, abhängig von der Aufstellung. Slots können Rollen tragen (Kapitän, Helfer, Sprinter). Auch im Time Trial.
 7. Nachtrag: Start und Ziel breiter, Torbögen für bis zu 6 nebeneinander. Solche Assets braucht später auch Takeshi (4 Teams, Gruppenstarts).
+8. Antworten auf das Konzept (21:27): Tempo im Mockup ist erstmal okay. Keine feste Zahl Engstellen je Etappe, sondern eine Spanne („mal haben wir 0, mal haben wir vielleicht 4“), genauso bei den Bergen, damit sich Bergspezialisten hervortun können. Das soll man sehen, aber nicht permanent. Körpergröße nicht in vier Klassen, sondern 1 bis 10 wie vorhanden, 1:1. Slot-Rollen nur als Verhalten, auch im Solo-Modus (Helfer opfert sich oder holt selbst Punkte). Auf Eis: langsamer ist sicherer, durchpushen ist riskanter, aber nicht fünf Stürze je Eisfläche, eher einer oder keiner. Asset-Probe ist freigegeben.
 
 ## 2. Kann man die Karten einfach größer machen?
 
@@ -90,9 +95,30 @@ Je Gebiet drei Untergründe (ein fester, zwei besondere):
 - Der prägende Untergrund kommt in 2 bis 4 getrennten Stücken und macht zusammen 30 bis 50 % aus.
 - Eis höchstens 15 %, nie in einer Engstelle, nie im Nadelöhr, nie auf der Zielgeraden.
 - Fester Weg mindestens 40 %, immer am Start und im Ziel.
-- Höchstens 2 Engstellen und 1 Nadelöhr je Feld-Etappe (im Mockup 1 und 1), zusammen höchstens 12 % der Länge. **Nach jeder Engstelle folgt eine Überholstelle**, mindestens anderthalbmal so lang.
+- **Nach jeder Engstelle folgt eine Überholstelle**, mindestens anderthalbmal so lang. Alle schmalen Stücke zusammen höchstens 15 % der Länge: Bei vier Engstellen ist jede einzelne kürzer.
 - Anstiege führen von der Kamera weg nach hinten (Lehre aus der Rundfahrt), damit ein Berg wie ein Berg aussieht.
 - Der Übergang zwischen zwei Untergründen ist gemalt und weich, kein Schnitt, kein Gitter.
+
+### Spannen statt fester Zahlen (Chris, 14.12.)
+
+Keine Etappe hat eine feste Zahl Engstellen oder Berge. Die Saat des Spiels würfelt je Feld-Etappe innerhalb dieser Spannen:
+
+| Baustein | Spanne je Etappe | Wer sich dort hervortut |
+|---|---|---|
+| Engstellen (2 Spuren) und Nadelöhre (1 Spur) zusammen | 0 bis 4, davon höchstens 1 Nadelöhr | Große und Kräftige, Tackler |
+| steile Anstiege | 0 bis 4 | Kletterer |
+| steile Abfahrten | 0 bis 3 | Abfahrer |
+| Eisflächen (nur Gebiete mit Eis) | 0 bis 3 | sichere Läufer |
+| Stücke des prägenden Untergrunds | 2 bis 4 | je nach Untergrund |
+| Überholstellen | mindestens so viele wie Engstellen, mindestens 1 | Schnelle |
+
+Daraus ergibt sich der **Charakter der Etappe**, und der steht vor dem Start auf der Etappentafel: zum Beispiel „Klettertag: 4 steile Anstiege, keine Engstelle“ oder „Drängeltag: 3 Engstellen, 1 Brücke, flach“ oder „Rolltag: flach, breit, langer Sprint“.
+
+Zwei Sicherungen, damit die Wertung fair bleibt:
+- **Über die drei Etappen einer Rundfahrt gleicht es sich aus.** Die Saat zieht die drei Etappen als Satz: zusammen 3 bis 7 steile Anstiege und 2 bis 6 Engstellen. Es gibt also keine Rundfahrt ganz ohne Berge und keine, die nur aus Engstellen besteht. Über den Satz müssen die Profile weiter die Matrix ergeben (Regel aus dem Rundfahrt-Konzept).
+- Die Zeitfahr-Etappe bekommt Anstiege und Untergründe aus denselben Spannen, aber höchstens 1 Engstelle und kein Nadelöhr.
+
+Das Mockup zeigt je Etappe eine feste Mischung (1 Engstelle, 1 Nadelöhr), die Spannen sind dort noch nicht gewürfelt.
 
 Beispiel aus dem Mockup, Eis-Etappe „Eisrinne“ (Frostpass, 1861 m): Startfeld, geräumte Gerade, Schneefeld, **Hohlweg am Vorberg (Engstelle)**, verschneite Kuppe, Abfahrt ins Tal (Überholstelle), gefrorener See (Eis), Schneehang, **Gletscherbrücke (Nadelöhr)**, Überholgerade, vereiste Abfahrt, Schlussanstieg im Schnee, Passstraße, Zielgerade. Anteile: geräumt 52 %, Schnee 34 %, Eis 15 %.
 
@@ -112,16 +138,30 @@ Eine Spur ist der Platz für einen mittelgroßen Läufer (1,25 Felder).
 
 ## 5. Engstellen: Wer kommt vorbei?
 
-### Statur
+### Körpergröße 1 bis 10, 1:1 (Chris, 14.12.)
 
-Jede Figur bekommt eine feste Statur aus der Größe ihres Bildes. Das ist kein neuer Wert in der Matrix und kein Attribut, sondern nur der Platz, den die Figur im Bild ohnehin einnimmt.
+Es gibt keinen neuen Wert und keine Klassen. Gerechnet wird mit der **Körpergröße 1 bis 10, die jeder Spieler schon im Spielerbogen hat** (Feld `height`). 5 ist Menschengröße. Die Größe bestimmt drei Dinge im gleichen Verhältnis: wie groß die Figur im Bild ist, wie viel Platz sie auf dem Weg braucht, und wie schwer sie wegzuschieben ist.
 
-| Statur | Platzbedarf | Beispiele |
-|---|---|---|
-| klein | 0,8 Spuren | Katniss, Diana, Akali |
-| mittel | 1,0 | die meisten |
-| groß | 1,5 | Lavagolem, Greybeard |
-| riesig | 2,0 | die Riesen |
+| Größe | Chris' Beispiel | Figur im Bild | Platz auf dem Weg |
+|---|---|---|---|
+| 1 | sehr, sehr klein, wie ein kleines Hündchen | etwa ein Viertel | 0,2 Spuren |
+| 2 | Gnom | halb so groß | 0,4 |
+| 3 | Zwerg | 0,6 | 0,6 |
+| 4 | kleine Elfen | 0,8 | 0,8 |
+| 5 | Menschen, große Elfen | Standard | 1,0 |
+| 6 | Orks | 1,2 | 1,2 |
+| 7 | Giants | 1,4 | 1,4 |
+| 8 | Behemoths | 1,6 | 1,6 |
+| 9 | monströs große Viecher | 1,8 | 1,8 |
+| 10 | monströs, etwa doppelt so groß wie ein Mensch | 2,0 | 2,0 |
+
+Faustformel: **Platz in Spuren = Größe geteilt durch 5.**
+
+Zwei Hinweise dazu:
+- Die Größenwerte im Bestand sind heute zum Teil Schätzungen aus Rasse und Subklasse (im Datensatz als vorläufig markiert), bis Chris' echte Liste eingespielt ist. Die Regel rechnet mit dem, was im Spielerbogen steht.
+- Wo das Bild einer Figur heute nicht zu ihrem Größenwert passt, muss das Bild angeglichen werden. Das ist eine eigene kleine Aufgabe (Liste der Abweichungen, dann Entscheidung je Figur), keine neue Figur wird ohne Freigabe bestellt.
+
+Im Mockup sind die Größen aus der Bildhöhe geschätzt: Katniss, Akali, Diana, Alyssa Größe 4, die meisten Größe 5, Lavagolem und Greybeard Größe 7.
 
 ### Die Regel
 
@@ -129,41 +169,55 @@ Jede Figur bekommt eine feste Statur aus der Größe ihres Bildes. Das ist kein 
 
 | Weg | Vordermann | frei | Wer passt vorbei |
 |---|---|---|---|
-| Engstelle (2) | Lavagolem (1,5) | 0,5 | niemand |
-| Engstelle (2) | mittel (1,0) | 1,0 | klein und mittel |
-| normal (3) | Lavagolem (1,5) | 1,5 | alle außer Riesen |
-| normal (3) | zwei Mittlere nebeneinander (2,0) | 1,0 | klein und mittel |
-| Nadelöhr (1) | egal | 0 | niemand |
+| Engstelle (2) | Lavagolem, Größe 7 (1,4) | 0,6 | nur Größe 1 bis 3 (Hündchen, Gnom, Zwerg) |
+| Engstelle (2) | Mensch, Größe 5 (1,0) | 1,0 | Größe 1 bis 5 |
+| Engstelle (2) | Größe 10 (2,0) | 0 | niemand |
+| normal (3) | Lavagolem, Größe 7 (1,4) | 1,6 | Größe 1 bis 8 |
+| normal (3) | zwei Menschen nebeneinander (2,0) | 1,0 | Größe 1 bis 5 |
+| Nadelöhr (1) | Mensch, Größe 5 (1,0) | 0 | niemand |
+| Nadelöhr (1) | Zwerg, Größe 3 (0,6) | 0,4 | nur Größe 1 und 2 |
 
-Wer nicht vorbeipasst, hat zwei Möglichkeiten: **dahinter bleiben** (und im Windschatten Kraft sparen) oder **tackeln**. Was ein Läufer tut, hängt von seiner Art ab (Angreifer und Risikofreudige tackeln eher, Helfer und Kapitäne warten eher).
+Klein sein hat also einen eigenen Vorteil: Ein Gnom flitzt an Stellen durch, an denen ein Mensch festhängt. Groß sein heißt: Man ist eine Wand und gewinnt die Tackles, wird dafür aber selbst von fast jedem Vordermann aufgehalten. Allein passt jeder durch jede Stelle, auch eine 10 durch das Nadelöhr.
+
+Wer nicht vorbeipasst, hat zwei Möglichkeiten: **dahinter bleiben** (und im Windschatten Kraft sparen) oder **tackeln**. Was ein Läufer tut, hängt von seiner Art und seiner Rolle ab (Angreifer und Risikofreudige tackeln eher, Helfer und Kapitäne warten eher).
 
 ### Tackle an der Engstelle
 
 - Nur gegen Gegner, nie gegen Teamkollegen.
 - Nur bei echter Nähe (höchstens 1,4 m, wie die bestehende Regel) und erst, wenn man mindestens 1,1 s hinter dem Vordermann festhängt.
-- Chance = 30 % + 13 Punkte je Statur-Stufe Unterschied + 25 Punkte mal Kraft-Unterschied, mindestens 5 %, höchstens 75 %.
+- Chance = 30 % + 6 Punkte je Größenpunkt Unterschied + 25 Punkte mal Kraft-Unterschied, mindestens 5 %, höchstens 75 %.
 
 | Angreifer gegen Vordermann | Chance (gleiche Kraft) |
 |---|---|
-| klein gegen groß | 5 % |
-| mittel gegen groß | 17 % |
+| Größe 4 gegen 7 | 12 % |
+| Größe 5 gegen 7 | 18 % |
 | gleich groß | 30 % |
-| mittel gegen klein | 43 % |
-| groß gegen klein | 56 % |
+| Größe 5 gegen 4 | 36 % |
+| Größe 7 gegen 4 | 48 % |
+| Größe 10 gegen 2 | 75 % (Deckel) |
+
+Im Mockup hat Akali (Größe 4, wenig Kraft) gegen den Lavagolem (Größe 7, viel Kraft) 5 %.
 
 - **Gelingt** der Tackle: Der Angreifer ist vorbei, der Vordermann taumelt etwa 0,6 s.
 - **Misslingt** er: Der Angreifer prallt sichtbar ab, verliert etwa 0,7 s und etwas Kraft, danach Pause von einigen Sekunden.
 
-Zielgröße: **2 bis 5 Tackle-Versuche je Etappe** (bei den längeren Etappen der Variante B bis 6), alle an Engstelle oder Nadelöhr. Im Mockup sind es 9, das ist zu viel und wird beim Bau über längere Pausen gesenkt.
+Zielgröße: etwa **1 bis 2 Tackle-Versuche je Engstelle**. Eine Etappe ohne Engstelle hat also keine, eine mit vier Engstellen etwa 4 bis 8. Im Mockup sind es an zwei schmalen Stellen 8, das ist zu viel und wird beim Bau über längere Pausen gesenkt.
 
 Das ändert Chris' Linie vom 14.12. mittags („keine Kontakte erzwingen“) nicht: Es wird nichts erzwungen. Die Nähe entsteht von selbst, weil der Weg schmal ist.
 
-## 6. Eis: Ausrutschen
+## 6. Eis: vorsichtig oder Risiko
 
-- Jeder Läufer hat auf Eis ein sicheres Tempo: Dauertempo mal (0,90 + 0,13 mal Fahrsicherheit). Wer sehr sicher läuft, darf Vollgas geben, ein Unsicherer muss auf 90 % zurück oder riskiert etwas.
-- Grundrisiko 0,6 % je Sekunde. Je 10 % über dem sicheren Tempo kommen 3,2 Punkte je Sekunde dazu.
-- 30 % der Ausrutscher sind ein Sturz (1,6 s liegen), der Rest ein Taumeln (0,7 s).
-- Erwartung bei 15 % Eis: 1 bis 3 Ausrutscher je Etappe mit 12 Läufern. Im Mockup: 2.
+Auf jeder Eisfläche entscheidet sich jeder Läufer (Chris, 14.12.: „Man kann sich ein bisschen langsamer bewegen, dann ist die Wahrscheinlichkeit, dass man fällt, geringer. Oder man versucht durchzupushen“):
+
+| Wahl | Tempo | Risiko |
+|---|---|---|
+| **vorsichtig** | nur das sichere Tempo: Dauertempo mal (0,90 + 0,13 mal Fahrsicherheit) | fast keins |
+| **Risiko** | volles Tempo, bis 3 % über Dauertempo | je 10 % über dem sicheren Tempo 3,2 Punkte je Sekunde |
+
+- Ein sehr sicherer Läufer ist auch vorsichtig fast so schnell wie alle anderen. Ein unsicherer verliert vorsichtig bis zu 10 % Tempo oder geht ins Risiko.
+- **Wer was wählt, ist Verhalten:** Risikofreudige und Angreifer pushen, wer führt oder den Kapitän beschützt, bleibt eher vorsichtig, wer zurückliegt, riskiert mehr. Die Karte zeigt es: „Eis: vorsichtig“ oder „Eis: volles Risiko“.
+- **Höchstens ein Sturz je Eisfläche für das ganze Feld.** Danach gibt es auf dieser Fläche nur noch Taumeln (0,7 s). Ein Sturz kostet 1,6 s.
+- Erwartung: Auf etwa jeder zweiten Eisfläche stürzt jemand, auf der anderen niemand. Dazu je Fläche 0 bis 2 Taumler.
 - Ein Sturz reißt in der ersten Fassung niemanden mit.
 
 Fahrsicherheit kommt aus Dexterity und Awareness, die im Zeitfahren zusammen 37 % der Matrix ausmachen. Das Eis belohnt also, was die Matrix ohnehin belohnt.
@@ -188,14 +242,48 @@ Beide Teams stehen nebeneinander, Heim auf den Spuren 1 bis 3, Gast auf 4 bis 6.
 | 4 | Edelhelfer | hinten, hinter dem Kapitän | bleibt bis zum letzten Anstieg beim Kapitän |
 | 5 und 6 | Helfer | hinten außen und innen | führen früh im Wind, halten das Feld zusammen |
 
-- **Rollen sind Verhalten, keine Bonuswerte.** Kein Slot macht jemanden schneller. Wie gut jemand eine Rolle ausfüllt, kommt aus seinen eigenen Werten. Damit bleibt die Matrix unberührt.
-- **Slot 1 ist der Kapitän.** Die automatische Aufstellung und die KI setzen wie bisher den Spieler mit den besten Tageschancen auf Slot 1. Das passt zu Chris' Antwort vom 14.12. („der Kapitän bestimmt das Spiel“). Ein Mensch kann das umstellen.
+- **Rollen sind reines Verhalten, es gibt keine Bonuswerte** (Chris, 14.12.). Kein Slot macht jemanden schneller. Wie gut jemand eine Rolle ausfüllt, kommt aus seinen eigenen Werten. Damit bleibt die Matrix unberührt.
+- **Slot 1 ist der Kapitän.** Die automatische Aufstellung und die KI setzen wie bisher den Spieler mit den besten Tageschancen auf Slot 1. Ein Mensch kann das umstellen.
 - In der Aufstellung steht neben jedem Slot die Rolle und ein Hinweis, ob der Spieler dazu passt (Etikett aus den Fahrertypen der Rundfahrt: Sprinter, Kletterer, Helfer und so weiter).
-- **Solo-Modus:** Slots bestimmen nur den Startplatz, keine Teamtaktik. **Team-Modus:** Slots bestimmen Startplatz und Rolle.
+
+### Rollen gelten im Team- und im Solo-Modus (Chris, 14.12.)
+
+Ein Helfer hat in jeder Etappe zwei Möglichkeiten, und er wählt nach Lage:
+
+| Verhalten | Was er tut | Wann |
+|---|---|---|
+| **opfert sich** (Teamplayer) | zieht den Kapitän, gibt ihm Windschatten, verausgabt sich bis die Kraft leer ist | wenn der Kapitän in Reichweite ist und vorn etwas holen kann |
+| **läuft auf eigene Rechnung** | spart Kraft und holt selbst einen guten Platz | wenn der Kapitän weg ist oder der Helfer selbst weit vorn liegt |
+
+- Im **Team-Modus** (Gesamtzeit) lohnt sich das Opfern öfter, weil die Zeit des Kapitäns zählt.
+- Im **Solo-Modus** (Punkte je Etappe) wägt der Helfer ab: Bringt es mehr, den Kapitän nach vorn zu bringen, oder selbst Punkte zu holen? Ein Helfer, der vor dem Kapitän startet, kann ihn anfangs ziehen und sich dann fallen lassen, oder er läuft sein eigenes Rennen.
+- Wie teamdienlich ein Spieler ist, kommt aus seinem Charakter und seiner Rolle, nicht aus einem Bonus. Das ist dieselbe Stelle wie „Support“ und „Hilfsbereitester der Saison“.
+- **Man sieht es:** Die Karte zeigt „zieht für KAT“ oder „läuft auf eigene Rechnung“, und wenn ein Helfer leer ist, nachdem er gezogen hat, kommt der Einblender „Rahel hat sich für Katniss geopfert“.
 
 ### Zeitfahr-Etappe (Time Trial)
 
-Einzelstart bleibt. Die Reihenfolge kommt aus den Slots: Slot 6 startet zuerst, Slot 1 zuletzt, Heim und Gast abwechselnd. Der Kapitän läuft also am Schluss, wie im echten Zeitfahren der Beste. Gestartet wird durch dasselbe breite Tor, die nächsten zwei warten sichtbar im Startfeld. Die Zeitfahr-Etappe bekommt Abschnitte und Untergründe, aber kein Nadelöhr.
+Einzelstart bleibt. Die Reihenfolge kommt aus den Slots: Slot 6 startet zuerst, Slot 1 zuletzt, Heim und Gast abwechselnd. Der Kapitän läuft also am Schluss, wie im echten Zeitfahren der Beste. Gestartet wird durch dasselbe breite Tor, die nächsten zwei warten sichtbar im Startfeld. Wird ein Helfer vom eigenen Kapitän eingeholt, kann er ihm ein Stück Windschatten geben (nur bei echter Nähe).
+
+## 8a. Spezialisten sichtbar machen, aber nicht dauerhaft
+
+Chris, 14.12.: Bei zwei supersteilen Anstiegen müssen sich Bergspezialisten hervortun, und das muss man sehen, aber nicht permanent. Vorschlag in vier Stufen, vom Leisesten zum Lautesten:
+
+1. **Vor dem Start, auf der Etappentafel:** Charakter der Etappe und die Favoriten dazu. „Klettertag. Stark heute: Rahel, Camille.“
+2. **Am Beginn eines passenden Abschnitts, etwa 5 Sekunden lang:** Über der Figur erscheint ein kleines Zeichen mit Wort, zum Beispiel „▲ Kletterer“. Danach verschwindet es wieder. Gleichzeitig leuchtet die Karte des Spielers: „Kletterer in seinem Gelände“.
+3. **Wenn der Spezialist dort wirklich etwas gewinnt:** Einblender und Kamera. „Rahel, Kletterin, macht am Schlussanstieg drei Plätze gut.“ Ohne Gewinn kein Einblender.
+4. **Nach der Etappe, in der Tabelle:** Ehrung je Gelände („Bester am Berg“, „Schnellster auf Eis“), nur Anzeige.
+
+| Spezialist | zeigt sich | kommt aus (vorhandene Werte) |
+|---|---|---|
+| ▲ Kletterer | steiler Anstieg | Etikett Kletterer |
+| ▼ Abfahrer | steile Abfahrt | Fahrsicherheit |
+| » Sprinter | Zielgerade | Etikett Sprinter |
+| ✦ Eisläufer | Eisfläche | Fahrsicherheit |
+| ▦ Pflaster-Spezialist | Kopfstein | Etikett Pflaster-Spezialist |
+| ❄ Dauerläufer | Schnee, lange Stücke | Ausdauer |
+| ■ Brecher | Engstelle, Nadelöhr | Größe und Kraft |
+
+Die Etiketten gibt es schon aus dem Rundfahrt-Konzept (Fahrertypen aus den Sub-Skills). Es kommt kein neuer Wert dazu, und ein Etikett macht niemanden schneller. Stufe 2 ist im Mockup zu sehen (Amber auf dem Eis, Rahel und Camille am Berg, die Sprinter auf der Zielgeraden).
 
 ## 9. Start und Ziel als Baukasten für alle Renndisziplinen
 
@@ -227,7 +315,7 @@ Alle Teile isometrisch wie die Welt, freigestellt, ohne Sockel oder Platte, pass
 | 9 | Team-Wimpel, einfärbbar | 32 × 48 | 1 (für alle Gebiete) | am Startplatz |
 | – | Abschnitts-Tafel | vorhanden | – | aus dem Tafel-PR |
 
-Umfang: etwa 12 Bilder je Gebiet, bei vier Gebieten rund 45 bis 50 Generationen. **Probe vor Masse:** zuerst nur Frostpass mit Tor, einem Felsentor und einem Belag-Streifen (3 bis 5 Generationen), dann Halt und Sichtung durch den PM.
+Umfang: etwa 12 Bilder je Gebiet, bei vier Gebieten rund 45 bis 50 Generationen. **Probe vor Masse:** zuerst nur Frostpass mit Tor, einem Felsentor und einem Belag-Streifen (3 bis 5 Generationen), dann Halt und Sichtung durch den PM. **Chris hat die Probe am 14.12. freigegeben**, sie läuft in einem eigenen kurzen Thread.
 
 Die Startplätze (6 × 2 Felder in Teamfarbe) malt das Spiel selbst auf den Boden, dafür braucht es kein Asset.
 
@@ -257,9 +345,10 @@ Was daraus folgt:
 
 - **Neuer Stempel** `streckenAbschnitte` (aus oder an), Rückweg `OLY_STRECKEN_ABSCHNITTE=aus`, Notbremse `aus-sofort`, eigene Schutzsumme. Er wirkt nur zusammen mit dem Stempel der Rundfahrt. Solange er aus ist, bleibt der Fingerabdruck gleich.
 - **Matrix unangetastet.** Untergrund, Eis und Ausdauer greifen auf Werte zu, die die Matrix fürs Zeitfahren ohnehin gewichtet (Dexterity 25, Speed 22, Intelligence 18, Stamina 15, Awareness 12).
-- **Risiko Engstelle:** Power hat im Zeitfahren nur 5 % Gewicht, Torment 3 %. Engstellen dürfen das Ergebnis deshalb nur wenig bewegen. Darum: höchstens 12 % der Strecke schmal, danach immer eine Überholstelle, 2 bis 5 Tackle-Versuche je Etappe.
+- **Risiko Engstelle:** Power hat im Zeitfahren nur 5 % Gewicht, Torment 3 %. Engstellen dürfen das Ergebnis deshalb über die ganze Rundfahrt nur wenig bewegen. Darum: höchstens 15 % der Strecke schmal, danach immer eine Überholstelle, 1 bis 2 Tackle-Versuche je Engstelle, und über die drei Etappen gleicht der Satz aus.
+- **Risiko Körpergröße:** Die Größe ist kein Matrix-Wert, wirkt jetzt aber an Engstellen. Groß (Wand, gewinnt Tackles) und klein (schlüpft durch) haben je einen Vorteil. Ob sich das die Waage hält, prüft die Abnahme mit eigenen Zahlen je Größe.
 - **Risiko Rangtreue:** Ein langsamer Großer kann Schnellere aufhalten. Das ist gewollt, darf die Abnahmezahl aber nicht unter die Schranke drücken. Stellschrauben: Länge der Engstellen und Länge der Überholstellen danach.
-- **Statur** ist eine feste Tabelle je Figur, kein Attribut und kein Trainingswert.
+- **Körpergröße** ist der vorhandene Wert 1 bis 10 aus dem Spielerbogen, kein neues Attribut und kein Trainingswert.
 - **Gemessen wird erst nach Chris' Ja**, und zuerst mit einem Rechenmodell, nicht mit Saisonläufen.
 
 ## 12. Alles Gerechnete ist im Bild
@@ -269,16 +358,20 @@ Was daraus folgt:
 | Untergrund wirkt | gemalter Belag, Tafel am Abschnittsbeginn, Zeile „Abschnitt x von n“ mit Erklärung, Farbband im Höhenprofil |
 | Wegbreite | der Weg ist sichtbar schmaler, Felsen an beiden Kanten, Breitenband im Profil (orange = Engstelle) |
 | kein Platz zum Überholen | Läufer hängt sichtbar direkt hinter dem Vordermann, Karte zeigt „kein Platz hinter GOL“ |
+| Körpergröße | Figur ist entsprechend groß, Größe steht in der Karte, Ring am Boden zeigt den Platzbedarf |
+| Wahl auf Eis | Karte zeigt „Eis: vorsichtig“ oder „Eis: volles Risiko“, der Vorsichtige wird sichtbar langsamer |
+| Spezialist in seinem Gelände | Zeichen über der Figur für etwa 5 s, Karte leuchtet, Einblender nur bei echtem Gewinn |
+| Helfer opfert sich | Helfer läuft sichtbar vor dem Kapitän im Wind, Karte „zieht für KAT“, Einblender wenn er leer ist |
 | Tackle gelingt oder misslingt | beide Figuren direkt nebeneinander, Stoß, Taumeln oder Abprall, Einblender mit Chance, Kamera hält drauf |
 | Ausrutscher | Rutschspur, Figur taumelt oder liegt, Einblender |
 | Kraft leer | Kraftbalken in der Karte, Einblender, Figur wird sichtbar langsamer |
 | Startplatz aus Slot | Startfelder in Teamfarbe am Boden, Rolle und Slot am Namen |
 
-Kontakt-Check der Bibel: Kontakt nur bei echter Nähe (ja, höchstens 1,4 m, entsteht aus der Strecke), Akteur und Ziel zusammen im Bild (ja, Regie zoomt auf beide), Ursache verständlich (ja, Statur und Chance im Einblender), Dauer: 6:22 mit der von Chris entschiedenen Ausnahme bis 6:30 für die Rundfahrt.
+Kontakt-Check der Bibel: Kontakt nur bei echter Nähe (ja, höchstens 1,4 m, entsteht aus der Strecke), Akteur und Ziel zusammen im Bild (ja, Regie zoomt auf beide), Ursache verständlich (ja, Größe und Chance im Einblender), Dauer: 6:22 mit der von Chris entschiedenen Ausnahme bis 6:30 für die Rundfahrt.
 
 ## 13. Ausblick: Staffel-Rundkurse und Kampfarenen
 
-**Staffel:** Derselbe Generator kann den Weg zu einer Runde schließen. Dann sind statt des Ovals möglich: eine Acht mit Brücke, eine Niere mit einer Engstelle, ein Stadtkurs mit engen Kehren, Berg und Tal mit einem Anstieg je Runde. Die Wechselzone ist einfach ein breiter Abschnitt vor dem Start-und-Ziel-Tor. Abschnitte, Spuren und Statur gelten genauso: Wer in der Engstelle den Stab übernimmt, hat ein Problem. Für die Staffel reicht eine kleinere Karte, weil die Runde mehrfach gelaufen wird.
+**Staffel:** Derselbe Generator kann den Weg zu einer Runde schließen. Dann sind statt des Ovals möglich: eine Acht mit Brücke, eine Niere mit einer Engstelle, ein Stadtkurs mit engen Kehren, Berg und Tal mit einem Anstieg je Runde. Die Wechselzone ist einfach ein breiter Abschnitt vor dem Start-und-Ziel-Tor. Abschnitte, Spuren und Körpergröße gelten genauso: Wer in der Engstelle den Stab übernimmt, hat ein Problem. Für die Staffel reicht eine kleinere Karte, weil die Runde mehrfach gelaufen wird.
 
 **Kampfarenen:** Dort wird meist an einer Stelle gekämpft, eine größere Karte bringt wenig. Dynamik entsteht dort eher über Rollen-Positionen und benutzbare Hindernisse (läuft im TDM-Plan). Die Idee „Engstelle, an der Größe zählt“ lässt sich später als Tor oder Brücke in einer Arena wiederverwenden.
 
@@ -295,7 +388,10 @@ Datei `public/mockups/strecken-abschnitte-14-12.html`, läuft ohne Server-Daten.
 - Das ist eine Schau-Rechnung, nicht die Engine. Die Zahlen zeigen die Richtung, sie sind keine Messung.
 - Platzhalter: Das breite Tor ist aus zwei vorhandenen Pfeilern und einem gezeichneten Tuch gebaut. Schnee und Eis auf dem Weg sind per Programm gemalt. Die echten Teile stehen in der Asset-Liste.
 - An der Engstelle verdecken hohe Felsen an der vorderen Kante manchmal eine Figur. Deshalb steht in der Liste ein flaches Felsentor für vorn.
-- Im Mockup wird zu oft getackelt (9 Versuche statt 2 bis 5).
+- Im Mockup wird zu oft getackelt (8 Versuche an zwei schmalen Stellen statt 2 bis 4).
+- Die Spannen (0 bis 4 Engstellen, 0 bis 4 Anstiege) würfelt das Mockup noch nicht, jede der zwei Etappen hat eine feste Mischung.
+- Die Körpergrößen im Mockup sind aus der Bildhöhe geschätzt, und die Figuren sind dort nicht neu skaliert.
+- Das Verhalten „Helfer opfert sich“ ist im Mockup nicht eigens gerechnet, nur der Windschatten.
 
 Bilder aus dem Mockup: `/mnt/project-files/strecken-abschnitte/` (Start 6 breit, Verengung, Engstelle mit Tackle, Eis und Schnee, Nadelöhr, Ziel, Höllenschlund, Dauer-Varianten, Tabelle).
 
@@ -306,22 +402,29 @@ Eine Arena, ein Thread: Diese Scheiben kommen nach den laufenden Rundfahrt-Schri
 1. Generator größer, Abschnitte nur als Bild und Anzeige (Stempel aus, Wertung unverändert).
 2. Untergrund wirkt (Tempo, Kraft, Windschatten-Anteil), mit Stempel.
 3. Spuren und Breite, Startfeld 6 × 2, Startplatz aus dem Slot.
-4. Engstelle und Nadelöhr: Vorbeikommen nach Statur, Tackle-Regel, alles sichtbar.
-5. Eis: Ausrutschen sichtbar.
+4. Engstelle und Nadelöhr: Vorbeikommen nach Körpergröße 1 bis 10, Tackle-Regel, alles sichtbar. Dazu die Spannen aus der Saat und der Charakter der Etappe auf der Tafel.
+5. Eis: Wahl vorsichtig oder Risiko, höchstens ein Sturz je Fläche, sichtbar.
 6. Assets: Probe Frostpass, Sichtung, dann die anderen Gebiete.
-7. Slot-Rollen in der Aufstellung und im Verhalten (zusammen mit Angriffe, Typen, Kapitän).
+7. Slot-Rollen in der Aufstellung und im Verhalten, Team und Solo (zusammen mit Angriffe, Typen, Kapitän), dazu die Spezialisten-Anzeige aus Abschnitt 8a.
 8. Abnahme. Messung nur nach Chris' Ja.
 
-## 16. Fragen an Chris
+## 16. Chris' Entscheidungen (14.12.) und was noch offen ist
 
-1. **Dauer:** entschieden am 14.12., **Variante B** (6:22, Ausnahme bis 6:30).
-2. **Lauftempo und Karte für Variante B:** dieselbe Karte wie im Mockup, die Figuren laufen etwas ruhiger als dort (zwischen heute und Mockup)? Empfehlung: **ja**. Die andere Möglichkeit ist eine noch größere Karte bei Mockup-Tempo.
-3. **Engstellen:** 1 bis 2 Engstellen und 1 Nadelöhr je Etappe, 2 bis 6 Tackle-Versuche, klein gegen groß fast chancenlos. Passt das? Empfehlung: **ja**.
-4. **Statur** in vier Klassen aus der Bildgröße der Figur (klein, mittel, groß, riesig)? Empfehlung: **ja**.
-5. **Slot-Rollen:** Slot 1 Kapitän, 2 Sprinter, 3 Angreifer, 4 Edelhelfer, 5 und 6 Helfer. Rollen sind nur Verhalten, kein Bonus, und gelten nur im Team-Modus. Passt das? Empfehlung: **ja**.
-6. **Eis:** 1 bis 3 Ausrutscher je Etappe, knapp jeder dritte ein Sturz. Passt das? Empfehlung: **ja**.
-7. **Assets:** Probe für den Frostpass bestellen (3 bis 5 Generationen: breites Tor, Felsentor, Belag), sobald das Konzept steht? Empfehlung: **ja**, in einem eigenen kurzen Thread.
+| Frage | Entscheidung |
+|---|---|
+| Dauer | **Variante B**, 6:22, Ausnahme bis 6:30 nur für die Rundfahrt |
+| Lauftempo im Mockup | „erstmal okay“. Für Variante B laufen die Figuren auf derselben Karte etwas ruhiger (Abschnitt 2) |
+| Engstellen | keine feste Zahl, **Spanne 0 bis 4 je Etappe**, genauso bei den Bergen (Abschnitt 3) |
+| Körpergröße | **1 bis 10 wie vorhanden, 1:1**, keine vier Klassen (Abschnitt 5) |
+| Slot-Rollen | **nur Verhalten, kein Bonus, auch im Solo-Modus** (Abschnitt 8) |
+| Eis | **Wahl vorsichtig oder Risiko**, höchstens etwa ein Sturz je Eisfläche (Abschnitt 6) |
+| Asset-Probe Frostpass | **freigegeben**, eigener Thread |
+| Spezialisten zeigen | Chris weiß noch nicht wie. Vorschlag in Abschnitt 8a, Stufe 2 ist im Mockup zu sehen |
+
+Noch offen, beides klein:
+1. **Spezialisten-Anzeige:** Passt der Vorschlag aus Abschnitt 8a (Zeichen über der Figur für etwa 5 Sekunden, Einblender nur bei echtem Gewinn)?
+2. **Bildgröße der Figuren:** Wo das Bild nicht zum Größenwert passt, soll das Bild angeglichen werden. Dafür braucht es zuerst die Liste der Abweichungen.
 
 ## 17. Verbrauch
 
-100 % Fable, 0 % Opus, 0 % Sonnet, keine Subagenten. Selbstschätzung 15 bis 25 Mio. Tokens, überwiegend Cache-Lesen (der Thread hat einen langen Mockup-Bau hinter sich). Selbstschätzungen lagen bisher deutlich zu tief, die echte Zahl steht in der App.
+100 % Fable, 0 % Opus, 0 % Sonnet, keine Subagenten. Selbstschätzung 25 bis 35 Mio. Tokens (mit den zwei Überarbeitungen nach Chris' Antworten), überwiegend Cache-Lesen (der Thread hat einen langen Mockup-Bau hinter sich). Selbstschätzungen lagen bisher deutlich zu tief, die echte Zahl steht in der App.
