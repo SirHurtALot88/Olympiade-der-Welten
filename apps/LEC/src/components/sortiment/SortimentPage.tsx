@@ -283,7 +283,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
   );
   const noShopCount = useMemo(() => rows.filter(notAtEbay).length, [rows, notAtEbay]);
   const [onlyMarked, setOnlyMarked] = useState(initialFlags.has("auslistenmarkiert"));
-  const markedCount = useMemo(() => rows.filter((r) => !!r.delistMarkedAt && !r.hidden).length, [rows]);
+  const markedCount = serverTasks.markiert;
   const [onlyDup, setOnlyDup] = useState(initialFlags.has("doppelt"));
   // Unstimmige Verkaufsfenster (S3): ein längeres Fenster war kleiner als ein kürzeres und wurde durch das kürzere ersetzt – Spur zu Zuordnungsfehlern.
   const [onlyWindowsFixed, setOnlyWindowsFixed] = useState(initialFlags.has("fensterfix"));
@@ -379,7 +379,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
     };
   }, [needHidden, hiddenRows, hiddenError, visibleRows]);
   const hiddenLoading = needHidden && hiddenRows === null && !hiddenError;
-  const needRuhend = ruhendCount > 0 && (showDiscontinued || (detailId !== null && !visibleRows.some((r) => r.articleId === detailId)));
+  const needRuhend = ruhendCount > 0 && (showDiscontinued || onlyMarked || task === "markiert" || query.trim().length > 0 || (detailId !== null && !visibleRows.some((r) => r.articleId === detailId)));
   useEffect(() => {
     if (!needRuhend || ruhendRows !== null || ruhendError) return;
     let alive = true;
@@ -539,7 +539,9 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
       result = result.filter((r) => r.stock > 0 && r.market?.trend7vs30 != null && r.market.trend7vs30 < -0.05);
     }
     if (!showDiscontinued && !showHidden && !onlyEnded) {
-      result = result.filter((r) => r.active);
+      // Zum Auslisten vorgemerkte (auch die nach 30 Tagen aus der Übersicht verschwundenen) bleiben über Suche und Filter auffindbar.
+      const vorgemerktFinden = !!normalizedQuery || onlyMarked || task === "markiert";
+      result = result.filter((r) => r.active || (vorgemerktFinden && !!r.delistMarkedAt));
     }
     // Mit Suchbegriff (z. B. Link aus den Empfehlungen) auch ausverkaufte Artikel zeigen.
     if (task !== "alle") {
@@ -791,8 +793,8 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
             }}
             title={
               campaignSynced
-                ? "Artikel, die Billbee als aktiv führt, die der eBay-Kampagnenbericht aber nicht als aktives Angebot kennt: Packs und andere Spiele, die nicht in der Kampagne laufen, oder Angebote, die du bei eBay beendet hast und Billbee noch führt. eBay ist die Wahrheit: prüfen und bei Bedarf ausblenden."
-                : "Aktive Artikel, die der eBay-Shop-Abruf nicht findet: das Angebot ist beendet oder der Artikel nie eingestellt, oder der Titel passt nicht zum Billbee-Namen. Prüfen und bei Bedarf ausblenden/auslisten."
+                ? "Artikel, die Billbee als aktiv führt, die der eBay-Kampagnenbericht aber nicht als aktives Angebot kennt: Packs und andere Spiele, die nicht in der Kampagne laufen, oder Angebote, die du bei eBay beendet hast und Billbee noch führt. eBay ist die Wahrheit: prüfen und bei Bedarf zum Auslisten vormerken."
+                : "Aktive Artikel, die der eBay-Shop-Abruf nicht findet: das Angebot ist beendet oder der Artikel nie eingestellt, oder der Titel passt nicht zum Billbee-Namen. Prüfen und bei Bedarf zum Auslisten vormerken."
             }
           >
             {campaignSynced ? "Nicht aktiv bei eBay" : "Nicht im eBay-Shop gefunden"} ({noShopCount})

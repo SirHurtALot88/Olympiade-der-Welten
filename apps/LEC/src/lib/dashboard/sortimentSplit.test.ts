@@ -71,3 +71,26 @@ describe("Sortiment-Zähler serverseitig (U2)", () => {
     expect(sortimentCounts([])).toEqual({ total: 0, active: 0, discontinued: 0, ladenhueter: 0, hidden: 0, ended: 0, life: 0, shopSynced: false, campaignSynced: false, stockKnown: false });
   });
 });
+
+describe("Auslisten vorgemerkt: nach 30 Tagen aus der Übersicht, aber nicht aus den Zählern", () => {
+  const vor = (tage: number) => new Date(Date.now() - tage * 86_400_000).toISOString();
+  const liste: SortimentRow[] = [
+    row("neu", { stock: 2, delistMarkedAt: vor(3) }),
+    row("alt", { stock: 2, delistMarkedAt: vor(31) }),
+    row("normal", { stock: 1 }),
+  ];
+  it("neu vorgemerkt bleibt sichtbar, alt vorgemerkt kommt nur über das Nachladen", () => {
+    const s = splitSortimentForClient(liste);
+    expect(s.visible.map((r) => r.articleId).sort()).toEqual(["neu", "normal"]);
+    expect(ruhendeSortimentRows(liste).map((r) => r.articleId)).toEqual(["alt"]);
+    expect(s.ruhend).toBe(1);
+  });
+  it("Zähler und Aufgaben-Zahl enthalten auch die ausgeblendeten Vorgemerkten", () => {
+    const s = splitSortimentForClient(liste);
+    expect(s.counts.total).toBe(3);
+    expect(s.tasks.markiert).toBe(2);
+  });
+  it("nichts wird als hidden markiert", () => {
+    expect(hiddenSortimentRows(liste)).toEqual([]);
+  });
+});

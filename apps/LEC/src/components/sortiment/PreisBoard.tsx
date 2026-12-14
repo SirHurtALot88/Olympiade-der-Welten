@@ -11,6 +11,7 @@ import { rarityFromTitle } from "@/lib/market/rarity";
 import { reportDaysOf, viewedButRarelyBought } from "@/lib/traffic/assess";
 import { angebotIsTask } from "@/lib/traffic/angebotCheck";
 import { formatEuroCents, formatPercent } from "@/lib/format";
+import { auslistText } from "@/lib/dashboard/auslisten";
 
 const LETZTER_VERKAUF_FMT = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
 
@@ -311,7 +312,7 @@ export function PreisBoard({ rows, dupGroups, sortKey, reversed, onSort, imageVe
                         {row.setCode && <CopyCode setCode={row.setCode} />}
                         {rarity && <span className="bd-rar">{rarity}</span>}
                         {row.kartenart && <span className="bd-rar" title={row.ordner ?? undefined}>{row.kartenart}</span>}
-                        {row.delistMarkedAt && <span className="bd-rar" style={{ color: "var(--crit)" }} title="Von dir zum Auslisten markiert">zum Auslisten</span>}
+                        {row.delistMarkedAt && <span className="bd-rar" style={{ color: "var(--crit)" }} title={`${auslistText(row.delistMarkedAt)}. Der Artikel bleibt in allen Auswertungen und über Suche und Filter „Zum Auslisten markiert“ auffindbar.`}>Auslisten vorgemerkt</span>}
                         {clean.pack > 1 && <span className="bd-rar bd-pack">{clean.pack}er-Pack</span>}
                         {clean.edition && <span className="bd-ed">{clean.edition}</span>}
                         {!row.active && <span className="bd-rar">ausgelaufen</span>}
@@ -479,7 +480,7 @@ export function PreisBoard({ rows, dupGroups, sortKey, reversed, onSort, imageVe
                       return (
                         <>
                           {task === "auslisten" && onMark && (
-                            <button type="button" className={`chip${isMarked ? " on" : ""}`} disabled={busyMark} onClick={() => onMark(row.articleId, !isMarked)} title={isMarked ? "Markierung zurücknehmen." : "Karte zum Auslisten vormerken (nur eine Markierung in LEC, bei eBay passiert nichts)."}>
+                            <button type="button" className={`chip${isMarked ? " on" : ""}`} disabled={busyMark} onClick={() => onMark(row.articleId, !isMarked)} title={isMarked ? "Vormerkung zurücknehmen." : "Zum Auslisten vormerken: bleibt 30 Tage in der Übersicht, danach nur noch über Suche und Filter; in allen Auswertungen bleibt der Artikel. Bei eBay passiert nichts, dort beendest du das Angebot selbst."}>
                               {isMarked ? "Vorgemerkt · Rückgängig" : "Vormerken"}
                             </button>
                           )}
