@@ -240,7 +240,7 @@
         :(tg?blickAusWinkel(u,tg.tx,tg.ty)
         :(istRoute()&&!istWand()?blickAusWinkel(u,0,0)
         :(!istWand()&&!istHyroxHalle()?3:undefined)));
-      if(zfIsoAn)zfBlickGezeigt.set(u,bahnBlickR);   // Sicht-Waechter (64-06 zfSichtLauf): die gezeigte Richtung, nur Anzeige (WeakMap, kein Feld am Laeufer)
+      if(zfIsoAn)zfBlickGezeigt.set(u,(zfBlick&&figurHatDiagonale(u))?10+zfBlick.k:bahnBlickR);   // Sicht-Waechter (64-06 zfSichtLauf): die gezeigte Richtung, nur Anzeige (WeakMap, kein Feld am Laeufer)
       // Richtung fuer das Startnummernband unten -- dieselbe Richtung wie der zeichneSprite()-Aufruf
       // direkt darunter, damit Band und Laeufer nie auseinanderlaufen.
       const parcRicht=parcTakeshi

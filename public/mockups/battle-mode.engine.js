@@ -4937,6 +4937,11 @@
   // zeichneSpurt() fuer genau diesen Fall mitgibt) -- eine Ausfallschritt-Pose statt der
   // vorherigen liegenden "tod"-Pose, ohne dass diese Funktion dafuer eine eigene Formel braucht.
   const HYROX_PIXEL_ART={technik:"hyroxTechnik", kletter:"hyroxKletter", kraft:"hyroxKraft"};
+  // Hat die Figur Diagonal-Streifen zum Laufen (south-east UND north-east)? Nur Lesen, fuer die Blickwahl und den Sicht-Waechter.
+  function figurHatDiagonale(u){
+    const z=PIXEL_FIGUR_AKTIV?pixelFigurLaden(u.n):null, w=z&&z.fig&&z.fig.a&&z.fig.a.walk;
+    return !!(w&&w["south-east"]&&w["north-east"]);
+  }
   function zeichnePixelFigur(ctx,u,x,y,G,z,r0){
     const fig=z.fig;
     const grund=z.bilder.get("south.png")||z.bilder.get(fig.r[0]+".png");
@@ -57233,7 +57238,9 @@
     let dx=pb[0]-pa[0], dy=pb[1]-pa[1]; const l=Math.hypot(dx,dy);
     if(l>1e-6){ dx/=l; dy/=l; } else { dx=0; dy=0; }
     const r=blickAusWinkel8(u,dx,dy);
-    return {tx:dx,ty:dy,k:r.k,r4:r.r4};
+    // r4: die vier Grundrichtungen mit der gewohnten Hysterese (14 Grad) fuer Figuren OHNE Diagonal-Streifen; so weicht ihr Bild nie mehr als eine
+    // Viertelrunde plus Hysterese von der Laufrichtung ab (ein Rueckfall aus den acht Sektoren waere bis 67 Grad daneben).
+    return {tx:dx,ty:dy,k:r.k,r4:blickAusWinkel(u,dx,dy)};
   }
 
   // Pruefsonde Laufrichtung: je Laeufer Position des Fusses in Welt-Bildeinheiten (ohne Kamera), Sektor k (0 = O, im Uhrzeigersinn, 8 Sektoren), gezeigte Grundrichtung r4 (0 N, 1 W, 2 S, 3 O) und ob
@@ -57243,7 +57250,7 @@
       const platz=rennFertig.indexOf(u), b=zfIsoBlick(u,platz), f=zfIsoFuss(u,platz), p0=zfIsoZiel(f.gx,f.gy,f.h), z=(typeof pixelFigurLaden==="function")?pixelFigurLaden(u.n):null;
       const w=z&&z.fig&&z.fig.a&&z.fig.a.walk;
       return {id:u.id,n:u.n,st:u.fertig!=null?"ziel":((u.startT||0)>rennT?"warte":"lauf"),x:p0[0],y:p0[1],k:b.k,r4:b.r4,tx:b.tx,ty:b.ty,
-        winkel:Math.round(Math.atan2(b.ty,b.tx)*180/Math.PI),diag:!!(w&&w["south-east"]&&w["north-east"]),pixel:!!z};
+        winkel:Math.round(Math.atan2(b.ty,b.tx)*180/Math.PI),diag:figurHatDiagonale(u),pixel:!!z};
     });
   }
 
@@ -69467,7 +69474,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         :(tg?blickAusWinkel(u,tg.tx,tg.ty)
         :(istRoute()&&!istWand()?blickAusWinkel(u,0,0)
         :(!istWand()&&!istHyroxHalle()?3:undefined)));
-      if(zfIsoAn)zfBlickGezeigt.set(u,bahnBlickR);   // Sicht-Waechter (64-06 zfSichtLauf): die gezeigte Richtung, nur Anzeige (WeakMap, kein Feld am Laeufer)
+      if(zfIsoAn)zfBlickGezeigt.set(u,(zfBlick&&figurHatDiagonale(u))?10+zfBlick.k:bahnBlickR);   // Sicht-Waechter (64-06 zfSichtLauf): die gezeigte Richtung, nur Anzeige (WeakMap, kein Feld am Laeufer)
       // Richtung fuer das Startnummernband unten -- dieselbe Richtung wie der zeichneSprite()-Aufruf
       // direkt darunter, damit Band und Laeufer nie auseinanderlaufen.
       const parcRicht=parcTakeshi

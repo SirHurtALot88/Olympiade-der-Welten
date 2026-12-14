@@ -334,6 +334,11 @@
   // zeichneSpurt() fuer genau diesen Fall mitgibt) -- eine Ausfallschritt-Pose statt der
   // vorherigen liegenden "tod"-Pose, ohne dass diese Funktion dafuer eine eigene Formel braucht.
   const HYROX_PIXEL_ART={technik:"hyroxTechnik", kletter:"hyroxKletter", kraft:"hyroxKraft"};
+  // Hat die Figur Diagonal-Streifen zum Laufen (south-east UND north-east)? Nur Lesen, fuer die Blickwahl und den Sicht-Waechter.
+  function figurHatDiagonale(u){
+    const z=PIXEL_FIGUR_AKTIV?pixelFigurLaden(u.n):null, w=z&&z.fig&&z.fig.a&&z.fig.a.walk;
+    return !!(w&&w["south-east"]&&w["north-east"]);
+  }
   function zeichnePixelFigur(ctx,u,x,y,G,z,r0){
     const fig=z.fig;
     const grund=z.bilder.get("south.png")||z.bilder.get(fig.r[0]+".png");

@@ -240,7 +240,9 @@
     let dx=pb[0]-pa[0], dy=pb[1]-pa[1]; const l=Math.hypot(dx,dy);
     if(l>1e-6){ dx/=l; dy/=l; } else { dx=0; dy=0; }
     const r=blickAusWinkel8(u,dx,dy);
-    return {tx:dx,ty:dy,k:r.k,r4:r.r4};
+    // r4: die vier Grundrichtungen mit der gewohnten Hysterese (14 Grad) fuer Figuren OHNE Diagonal-Streifen; so weicht ihr Bild nie mehr als eine
+    // Viertelrunde plus Hysterese von der Laufrichtung ab (ein Rueckfall aus den acht Sektoren waere bis 67 Grad daneben).
+    return {tx:dx,ty:dy,k:r.k,r4:blickAusWinkel(u,dx,dy)};
   }
 
   // Pruefsonde Laufrichtung: je Laeufer Position des Fusses in Welt-Bildeinheiten (ohne Kamera), Sektor k (0 = O, im Uhrzeigersinn, 8 Sektoren), gezeigte Grundrichtung r4 (0 N, 1 W, 2 S, 3 O) und ob
@@ -250,7 +252,7 @@
       const platz=rennFertig.indexOf(u), b=zfIsoBlick(u,platz), f=zfIsoFuss(u,platz), p0=zfIsoZiel(f.gx,f.gy,f.h), z=(typeof pixelFigurLaden==="function")?pixelFigurLaden(u.n):null;
       const w=z&&z.fig&&z.fig.a&&z.fig.a.walk;
       return {id:u.id,n:u.n,st:u.fertig!=null?"ziel":((u.startT||0)>rennT?"warte":"lauf"),x:p0[0],y:p0[1],k:b.k,r4:b.r4,tx:b.tx,ty:b.ty,
-        winkel:Math.round(Math.atan2(b.ty,b.tx)*180/Math.PI),diag:!!(w&&w["south-east"]&&w["north-east"]),pixel:!!z};
+        winkel:Math.round(Math.atan2(b.ty,b.tx)*180/Math.PI),diag:figurHatDiagonale(u),pixel:!!z};
     });
   }
 

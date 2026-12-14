@@ -67,5 +67,7 @@ describe("Zeitfahren Iso · Laufrichtung der Figuren", () => {
     expect(treffer.length).toBe(1);
     expect(MOTOR).toContain("vizBlick8:zfBlick?zfBlick.k:undefined");
     expect(MOTOR).toContain("const zfBlick=zfIsoAn?zfIsoBlick(u,platz):null;");
+    // Sicht-Waechter: Figuren mit Diagonalen melden den Sektor (10 + k), alle anderen die Grundrichtung
+    expect(MOTOR).toContain("zfBlickGezeigt.set(u,(zfBlick&&figurHatDiagonale(u))?10+zfBlick.k:bahnBlickR)");
   });
 });
