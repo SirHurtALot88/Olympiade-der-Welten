@@ -71,8 +71,16 @@ TEXT["m_zentrum2"] = ("a gigantic gnarled ancient swamp tree with a dark twisted
 # m_zentrum2: Giftglut-Hoehle sass am Fuss und fiel mit dem Schnitt weg; Versuch 2 von 2: Hoehle hoch in der Stammmitte, tuerhoch
 TEXT["m_zentrum3"] = ("a gigantic gnarled ancient swamp tree with a dark twisted mossy trunk, a large door sized hollow in the middle of the front of the trunk glowing toxic green from inside, "
                       "a drooping canopy of dark murky green and purple leaves with long hanging vines and moss, huge roots sinking into the black mud, seen diagonally from above")
+# Hoellenschlund
+TEXT["h_tor"] = ("a tall black basalt archway gate turned 45 degrees and seen diagonally from a corner, two thick cracked basalt pillars with both side faces visible and glowing orange lava cracks, "
+                 "a heavy arched top beam with a tattered red banner and horned skull ornaments, hanging iron chains and drifting embers, rough broken rocks and ash heaped around the pillar feet, "
+                 "wide enough for runners to pass through")
+TEXT["h_tafel"] = ("a cracked black basalt timing tablet standing on two thick basalt posts, turned 45 degrees and seen diagonally with its side face visible, "
+                   "a glowing orange rune clock dial in the middle of the slab, lava glowing in its cracks, a horned skull on top and a small burning iron brazier beside it")
+TEXT["h_zentrum"] = ("a lone towering black basalt volcano landmark with a smoking crater and glowing embers at the summit, glowing orange lava rivers running down its jagged sides, "
+                     "ash covered foothills spreading out and fading into the ground at its base, seen diagonally from above")
 GROESSE["zentrum"] = (160, 160)
-SAAT = {"f_tor": 9600 + 301, "f_tor2": 9600 + 411, "f_tafel": 9600 + 421, "f_zentrum": 9600 + 431, "f_zentrum2": 9600 + 441, "w_tor": 9700 + 451, "w_tafel": 9700 + 461, "w_zentrum": 9700 + 471, "m_tor": 9800 + 481, "m_tafel": 9800 + 491, "m_zentrum": 9800 + 501, "m_tor2": 9800 + 511, "m_zentrum2": 9800 + 521, "m_zentrum3": 9800 + 531}
+SAAT = {"f_tor": 9600 + 301, "f_tor2": 9600 + 411, "f_tafel": 9600 + 421, "f_zentrum": 9600 + 431, "f_zentrum2": 9600 + 441, "w_tor": 9700 + 451, "w_tafel": 9700 + 461, "w_zentrum": 9700 + 471, "m_tor": 9800 + 481, "m_tafel": 9800 + 491, "m_zentrum": 9800 + 501, "m_tor2": 9800 + 511, "m_zentrum2": 9800 + 521, "m_zentrum3": 9800 + 531, "h_tor": 9500 + 541, "h_tafel": 9500 + 551, "h_zentrum": 9500 + 561}
 ZWECK = {"tor": "Start-/Ziel-Tor", "tafel": "Zwischenzeit-Tafel", "zentrum": "Zentrum (Wahrzeichen)"}
 
 

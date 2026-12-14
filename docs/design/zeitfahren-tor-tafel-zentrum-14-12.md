@@ -14,7 +14,7 @@ Nur Bilder, Bestell- und Bauskript. Der Einbau in die Welt (`arena-engine/61-09`
 | Frostpass | Tor: `tor2` freigegeben (Start/Ziel macht später der Einbau über eine karierte Linie am Boden; Banner nicht nachbestellt). Tafel: `f_tafel` (1 Versuch, Steinturm mit leuchtender Runenuhr). Zentrum: `f_zentrum` kam auf eckigem Felsblock, `f_zentrum2` wieder auf Block (kein Kristallkranz); gebaut wird `f_zentrum` mit `BLOCK_WEG` (Seitenflächen des Blocks je Spalte weg) und weich auslaufender Schneewehe. Davor Probe 1 `f_tor` (frontal, wirkte flach wie ein Pappaufsteller, nicht gewählt); Probe 2 `f_tor2` (um 45 Grad gedreht, Seitenflächen, Laternen; 2 Generationen insgesamt) | siehe links | siehe links |
 | Wüstenpfad | `w_tor` (Sandsteinbogen, türkises Tuch, Schädel, Feuerschale) | `w_tafel` (Sandsteintafel mit türkiser Glyphenuhr) | `w_zentrum` (Pyramide mit Wächterfiguren) – je 1 Versuch, Fuß und Sandfläche laufen weich aus (`alle=True`) |
 | Moorwald | `m_tor2` (Neubestellung nach Koordinator: Steinpfeiler mit Wurzelfüßen, schräg, violettes Banner; `m_tor` war frontal und unten gerade abgeschnitten, verworfen) | `m_tafel` (Steintafel mit grüner Runenuhr auf Wurzelpfosten) | `m_zentrum3` (düsterer Riesenbaum, giftgrün glühende Höhle; `m_zentrum` blaue flache Krone und „Karotten“-Höhle, `m_zentrum2` Höhle fiel mit dem Schnitt weg, beide verworfen); Platte per `BLOCK_WEG` (Farbe, Kante) weg, Fuß weich aus |
-| Höllenschlund | offen (nach Freigabe) | offen | offen |
+| Höllenschlund | `h_tor` (Basaltbogen, rotes Banner, Geröllfüße; Bodenfleck und Feuerstelle zwischen den Pfeilern per Farbe weg) | `h_tafel` (Basalttafel mit glühender Runenuhr; Steinplatte läuft aus) | `h_zentrum` (Vulkan; Felsblock per `kante` weg, Fuß weich aus, wirkt unten etwas wie ein Vorhang) – je 1 Versuch |
 
 Probe 2 (`tor2.png`): Schneeplatte wird im Bauskript (`schnee_auslaufen`) zur Schneewehe, die weich (Deckkraft nach Randabstand; das Bayer-Raster sah auf dem Boden gepunktet aus) zum Rand hin ausläuft, dunkle Umrissreste werden entfernt; grauer Stein bleibt. Offen: Banner ist blau mit Zeichen, nicht kariert, das Start/Ziel-Zeichen müsste die Engine ergänzen oder eine weitere Generation bringen.
 
@@ -22,4 +22,4 @@ Probe 1 (frontal, `tor.png`): zwei Steinpfeiler mit Schneekappen, blau-weiß kar
 
 Wüstenpfad-Nachbesserung (14.12.): Sandfleck unter der Tafel zum Bodenton abgedunkelt (`FLECK`), loses graues Becken am Tor weg (`WEG`).
 
-Bauskript: `ROHWAHL` nennt je Gebiet und Teil das gültige Rohbild (z. B. Frostpass-Tor = `f_tor2`), Ausgabe immer `tor.png`, `tafel.png`, `zentrum.png`. Verbrauch gesamt 14 von 40 Generationen.
+Bauskript: `ROHWAHL` nennt je Gebiet und Teil das gültige Rohbild (z. B. Frostpass-Tor = `f_tor2`), Ausgabe immer `tor.png`, `tafel.png`, `zentrum.png`. Verbrauch gesamt 17 von 40 Generationen.

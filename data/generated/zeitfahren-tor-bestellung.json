@@ -460,5 +460,104 @@
    160,
    160
   ]
+ },
+ "h_tor": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall black basalt archway gate turned 45 degrees and seen diagonally from a corner, two thick cracked basalt pillars with both side faces visible and glowing orange lava cracks, a heavy arched top beam with a tattered red banner and horned skull ornaments, hanging iron chains and drifting embers, rough broken rocks and ash heaped around the pillar feet, wide enough for runners to pass through, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers",
+  "saat": 10041,
+  "zweck": "Start-/Ziel-Tor Iso ohne Sockel",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-14T19:28:57Z",
+  "gen_vorher": 1663.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1662.046,
+  "dateien": [
+   "h_tor.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "h_tafel": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a cracked black basalt timing tablet standing on two thick basalt posts, turned 45 degrees and seen diagonally with its side face visible, a glowing orange rune clock dial in the middle of the slab, lava glowing in its cracks, a horned skull on top and a small burning iron brazier beside it, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers",
+  "saat": 10051,
+  "zweck": "Zwischenzeit-Tafel Iso ohne Sockel",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T19:29:17Z",
+  "gen_vorher": 1662.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1661.046,
+  "dateien": [
+   "h_tafel.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "h_zentrum": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a lone towering black basalt volcano landmark with a smoking crater and glowing embers at the summit, glowing orange lava rivers running down its jagged sides, ash covered foothills spreading out and fading into the ground at its base, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers",
+  "saat": 10061,
+  "zweck": "Zentrum (Wahrzeichen) Iso ohne Sockel",
+  "gen": [
+   160,
+   160
+  ],
+  "datum": "2026-12-14T19:29:36Z",
+  "gen_vorher": 1661.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1660.046,
+  "dateien": [
+   "h_zentrum.png"
+  ],
+  "groesse": [
+   160,
+   160
+  ]
  }
 }

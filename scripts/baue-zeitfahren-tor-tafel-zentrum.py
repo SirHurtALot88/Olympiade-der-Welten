@@ -29,6 +29,8 @@ R.FARBEN["gras"] = lambda a: (a[..., 1] > 140) & (a[..., 1] > a[..., 0] + 50) & 
 R.FARBEN["pfuetze"] = lambda a: (a[..., 1] >= 130) & (a[..., 1] > a[..., 0] + 30) & (a[..., 1] > a[..., 2] + 40)   # blasse Schleimpfuetze (Wurzeln sind dunkler und satter)
 R.FARBEN["gras2"] = lambda a: (a[..., 1] > 100) & (a[..., 1] < 200) & (a[..., 1] > a[..., 0] + 30) & (a[..., 1] > a[..., 2] + 30)   # Grasplatte, leuchtendes Gift (g >= 200) bleibt
 R.FARBEN["leuchtend"] = lambda a: (a[..., 1] > 200) & (a[..., 1] > a[..., 0] + 40)
+R.FARBEN["violett_h"] = lambda a: (a[..., 0] > a[..., 1] + 20) & (a[..., 2] > a[..., 1] + 8) & (a[..., :3].max(axis=2) < 170)   # purpurner Bodenfleck unter dem Tor (Banner liegt hoeher)
+R.FARBEN["feuer"] = lambda a: (a[..., 0] > 200) & (a[..., 1] > 90) & (a[..., 2] < 100)
 R.FARBEN["pfad"] = lambda a: (a[..., 0] > 140) & (a[..., 1] > 95) & (a[..., 2] < 110) & (a[..., 0] > a[..., 1])
 R.FARBEN["blau"] = lambda a: (a[..., 2] > a[..., 0] + 50)   # Schnee- und Eisplatte (blau), die grauen Pfeiler und die Flammen bleiben
 R.FARBEN["schnee_hell"] = lambda a: (a[..., :3].min(axis=2) > 150) & (a[..., 2] >= a[..., 0])
@@ -40,7 +42,9 @@ SCHNEE_WEG = {("f", "tor2"): dict(ab=0.6, breite=12, umriss=2, umriss_ab=0.78), 
               # Wuestenpfad: Sandflecken und Bodenplatte laufen mit dem ganzen Fuss weich aus
               ("w", "tor"): dict(ab=0.68, breite=12, alle=True, umriss=2, umriss_ab=0.78), ("w", "tafel"): dict(ab=0.7, breite=10, alle=True, umriss=1, umriss_ab=0.8),
               ("w", "zentrum"): dict(ab=0.62, breite=16, alle=True),
-              ("m", "tor2"): dict(ab=0.78, breite=6, alle=True), ("m", "tafel"): dict(ab=0.75, breite=7, alle=True), ("m", "zentrum2"): dict(ab=0.78, breite=8, alle=True), ("m", "zentrum3"): dict(ab=0.66, breite=16, alle=True)}
+              ("m", "tor2"): dict(ab=0.78, breite=6, alle=True), ("m", "tafel"): dict(ab=0.75, breite=7, alle=True), ("m", "zentrum2"): dict(ab=0.78, breite=8, alle=True), ("m", "zentrum3"): dict(ab=0.66, breite=16, alle=True),
+              # Hoellenschlund: Platten unter Tafel und Vulkan laufen aus, Tor steht auf Geroell (nur Flecken und Feuerstelle zwischen den Pfeilern weg)
+              ("h", "tafel"): dict(ab=0.74, breite=10, alle=True, umriss=1, umriss_ab=0.85), ("h", "zentrum"): dict(ab=0.55, breite=18, alle=True)}
 # Felsblock unter dem Berg (Diorama-Sockel): je Spalte alles unterhalb des tiefsten hellen Schneebildpunkts weg, danach laeuft der Schnee der Oberseite im Raster aus
 BLOCK_WEG = {("f", "zentrum"): dict(ab=0.5, zugabe=1),
              # Moorwald: Grasplatte (helles Gruen) und Pfad unter den Teilen; Spalte fuer Spalte alles unterhalb des tiefsten Grases weg, Gras selbst auch
@@ -49,10 +53,12 @@ BLOCK_WEG = {("f", "zentrum"): dict(ab=0.5, zugabe=1),
              ("m", "zentrum2"): dict(ab=0.68, zugabe=0, farbe="gras2", entfernen=True),
              # m_zentrum3: dunkle Platte mit Schleimstreifen; Vorderkanten der Platte (Anteile von Breite/Hoehe, links-unten-rechts) schneiden die schwarzen Seitenflaechen weg,
              # leuchtendes Gruen im unteren Drittel (Schleimstreifen) auch; die Giftglut-Hoehle im Stamm (hoeher im Bild) bleibt
+             # Hoellen-Vulkan steht auf einem Felsblock: Vorderkanten der Oberflaeche (links, Ecke unten, rechts), Seitenflaechen darunter weg; Lava ueber der Kante faellt mit weg
+             ("h", "zentrum"): dict(ab=0.6, zugabe=0, kante=[(0.0, 0.60), (0.5, 0.835), (1.0, 0.60)], kante_rand=3),
              ("m", "zentrum3"): dict(ab=0.72, zugabe=0, farbe="leuchtend", entfernen=True, kante=[(0.0, 0.70), (0.52, 0.875), (1.0, 0.68)], kante_rand=5)}
 FLECK = {("w", "tafel"): dict(ab=0.78, farbe="sand", tint=0.6, breite=6)}   # heller Sandfleck unter der Tafel zum Bodenton abdunkeln
 # Frost-Tor: die Raute aus hellem Schnee unter den Pfeilern fliegt raus (Farbe), Reste duenner Randlinien auch (offnen); Pfeiler-Fuesse bleiben
-PLATTE = {}
+PLATTE = {("h", "tor"): dict(schnitt=1.0, farbe=[("violett_h", 0.68), ("feuer", 0.72)])}
 
 
 # Rechtecke (x0, x1, y0, y1 als Anteil des zugeschnittenen Bildes), die nach dem Schnitt wegfallen: Reste von Platte und Schneekruemeln zwischen und neben den Pfeilern
