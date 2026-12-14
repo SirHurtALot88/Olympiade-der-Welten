@@ -1,0 +1,339 @@
+{
+ "frames": [
+  {
+   "filename": "fx-lavakugel 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.6144578313253012,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-lavakugel 1.png",
+   "frame": {
+    "x": 83,
+    "y": 0,
+    "w": 83,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.6144578313253012,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-lavakugel 2.png",
+   "frame": {
+    "x": 166,
+    "y": 0,
+    "w": 83,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.6144578313253012,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-lavakugel 3.png",
+   "frame": {
+    "x": 249,
+    "y": 0,
+    "w": 83,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.6144578313253012,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-lavakugel 4.png",
+   "frame": {
+    "x": 0,
+    "y": 44,
+    "w": 83,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.6144578313253012,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-lavakugel 5.png",
+   "frame": {
+    "x": 83,
+    "y": 44,
+    "w": 83,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.6144578313253012,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-lavakugel 6.png",
+   "frame": {
+    "x": 166,
+    "y": 44,
+    "w": 83,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.6144578313253012,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-lavakugel 7.png",
+   "frame": {
+    "x": 249,
+    "y": 44,
+    "w": 83,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.6144578313253012,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-lavakugel 8.png",
+   "frame": {
+    "x": 0,
+    "y": 88,
+    "w": 83,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.6144578313253012,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-lavakugel 9.png",
+   "frame": {
+    "x": 83,
+    "y": 88,
+    "w": 83,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.6144578313253012,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-lavakugel 10.png",
+   "frame": {
+    "x": 166,
+    "y": 88,
+    "w": 83,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.6144578313253012,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-lavakugel 11.png",
+   "frame": {
+    "x": 249,
+    "y": 88,
+    "w": 83,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.6144578313253012,
+    "y": 0.5
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "fx-lavakugel.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 332,
+   "h": 132
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 51,
+   "y": 22
+  },
+  "frameTags": [
+   {
+    "name": "fx-lavakugel",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ]
+ }
+}

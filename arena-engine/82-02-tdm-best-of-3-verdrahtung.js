@@ -737,6 +737,9 @@
   // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenTdm(){ return {
+    // <hash-aus> P5 (13.12.): Sonden der TDM-Regie (82-04).
+    ...sondenTdmRegie(),
+    // </hash-aus>
     // ARENA-KERN P1 (13.12.): Messhebel `arenaKern("alt"|"neu"|null)` (gibt den Stand davor zurueck) und die Leseschnittstelle `tdmEreignisInfo(e)` des Ereignisstroms.
     arenaKern:(r)=>{ const vorher=ARENA_KERN_EXPLIZIT; ARENA_KERN_EXPLIZIT=(r==="alt"||r==="neu")?r:null; arenaKernRollenHebel(r); return vorher; },
     tdmEreignisInfo,
@@ -747,6 +750,8 @@
     kampfWaffe,
     istHeiler,
     kampfHeilt,
+    // TDM-BUEHNE P4 (13.12., 61-10): QA-Hebel der gemalten Buehne (nur Darstellung). tdmBuehne({tore:"offen"|"zu"|null, effekte:true|false}) setzt, ohne Argument liest er nur; gibt den Stand zurueck.
+    tdmBuehne:(o)=>{ if(o){ if("tore" in o)tdmBSt.tore=(o.tore==="zu"||o.tore==="offen")?o.tore:null; if("effekte" in o)tdmBSt.effekte=!!o.effekte; } return {tore:tdmBSt.tore,effekte:tdmBSt.effekte,atlas:!!tdmBSt.atlas,atlasFehler:tdmBSt.atlasFehler,bilder:[tdmBSt.fertig,tdmBSt.gesamt],gemalt:!!(kernAktuell&&kernAktuell.gemalt)}; },
     // BEST OF 3 (01.12.): Messhebel `tdmSerie(true|false|null)` schaltet die TDM-Serie unabhaengig von der Dauer-Regel (null = Regel gilt); gibt den Stand davor zurueck.
     tdmSerieMax:(v)=>{ const vorher=TDM_SERIE_MAX; TDM_SERIE_MAX=(v===5||v===7)?v:null; return vorher; },
     tdmSerie:(v)=>{ const vorher=TDM_SERIE_EXPLIZIT; TDM_SERIE_EXPLIZIT=(v===true||v===false)?v:null; return vorher; },

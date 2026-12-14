@@ -1,0 +1,1195 @@
+{
+ "boden_sand_a": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "seamless flat top-down texture of arena sand ground, tan and ochre packed sand, trampled and scuffed by many boots, faint scrape marks and footprints, small pebbles, a few old dark red blood stains, even flat lighting without shadows, no perspective, no objects, beautifully hand painted chunky 16-bit pixel art, ancient dark fantasy gladiator arena, grimy and dirty, rich mottled detail, soft dithered shading, no text, no letters, no characters, no people",
+  "saat": 8001,
+  "zweck": "Boden: Sand zertreten (Stilprobe)",
+  "gen": [
+   256,
+   256
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "high top-down",
+   "no_background": false
+  },
+  "datum": "2026-12-13T14:43:06Z",
+  "gen_vorher": 2475.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2474.046,
+  "dateien": [
+   "boden_sand_a.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "saeule_heil_a": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a standing round stone column with a square base and a capital on top, carved weathered sandstone blocks, with an iron fire bowl burning on top, a few old blood stains on it, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 8101,
+  "zweck": "Saeule heil (Stilprobe)",
+  "gen": [
+   64,
+   96
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "datum": "2026-12-13T14:43:31Z",
+  "gen_vorher": 2474.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2473.046,
+  "dateien": [
+   "saeule_heil_a.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "mauer_front_a": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "seamless horizontally tiling front view of a gladiator arena wall: large weathered sandstone blocks in neat rows with a capstone row at the top, dark mortar lines, a few old dark red blood stains and cracks, flat even lighting, beautifully hand painted chunky 16-bit pixel art, ancient dark fantasy gladiator arena, grimy and dirty, rich mottled detail, soft dithered shading, no text, no letters, no characters, no people",
+  "saat": 8201,
+  "zweck": "Mauer Frontansicht (Stilprobe)",
+  "gen": [
+   256,
+   128
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "side",
+   "no_background": false
+  },
+  "datum": "2026-12-13T14:44:08Z",
+  "gen_vorher": 2473.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2472.046,
+  "dateien": [
+   "mauer_front_a.png"
+  ],
+  "groesse": [
+   256,
+   128
+  ]
+ },
+ "boden_sand_a2": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "top-down close-up of plain sandy dirt ground that fills the entire image edge to edge, noisy mottled tan and ochre sand with fine grain, small pebbles, faint boot scuffs and a few drag marks, uniform natural ground without any pattern, no walls, no border, no frame, no tiles, no stones arranged in rows, no skulls, beautifully hand painted chunky 16-bit pixel art, ancient dark fantasy gladiator arena, grimy and dirty, rich mottled detail, soft dithered shading, no text, no letters, no characters, no people",
+  "saat": 8011,
+  "zweck": "Boden: Sand, zweiter Versuch ohne Rahmen",
+  "gen": [
+   256,
+   256
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "high top-down",
+   "no_background": false
+  },
+  "datum": "2026-12-13T14:45:03Z",
+  "gen_vorher": 2472.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2471.046,
+  "dateien": [
+   "boden_sand_a2.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "boden_sand_b2": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "top-down close-up of plain pale windswept desert sand that fills the entire image edge to edge, light cream and tan, soft ripples and fine grain, a few tiny pebbles, uniform natural ground without any pattern, no walls, no border, no frame, no tiles, beautifully hand painted chunky 16-bit pixel art, ancient dark fantasy gladiator arena, grimy and dirty, rich mottled detail, soft dithered shading, no text, no letters, no characters, no people",
+  "saat": 8012,
+  "zweck": "Boden: Sand hell, verweht, ohne Rahmen",
+  "gen": [
+   256,
+   256
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "high top-down",
+   "no_background": false
+  },
+  "datum": "2026-12-13T14:45:26Z",
+  "gen_vorher": 2471.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2470.046,
+  "dateien": [
+   "boden_sand_b2.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "boden_sand_c2": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "top-down close-up of heavily trampled dark brown packed dirt ground that fills the entire image edge to edge, deep boot scuffs, drag marks and a few old dark red blood stains, uniform natural ground without any pattern, no walls, no border, no frame, no tiles, beautifully hand painted chunky 16-bit pixel art, ancient dark fantasy gladiator arena, grimy and dirty, rich mottled detail, soft dithered shading, no text, no letters, no characters, no people",
+  "saat": 8013,
+  "zweck": "Boden: Sand/Dreck stark zertreten, dunkel, ohne Rahmen",
+  "gen": [
+   256,
+   256
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "high top-down",
+   "no_background": false
+  },
+  "datum": "2026-12-13T14:45:46Z",
+  "gen_vorher": 2470.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2469.046,
+  "dateien": [
+   "boden_sand_c2.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "boden_sand_a3": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "coarse ochre and tan arena sand texture with scattered fine pebbles, shallow scuffs and a few faint boot prints, extreme close-up macro texture of ground, pixel art, the texture fills the whole frame completely edge to edge, seamless, flat even lighting, no border, no frame, no vignette, no walls, no objects, no tiles, no grid lines, no symbols, no skulls, no text",
+  "saat": 8021,
+  "zweck": "Boden: Sand ocker, Textur",
+  "gen": [
+   256,
+   256
+  ],
+  "parameter": {
+   "outline": "lineless",
+   "detail": "medium detail",
+   "view": "high top-down",
+   "no_background": false
+  },
+  "datum": "2026-12-13T14:46:48Z",
+  "gen_vorher": 2469.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2468.046,
+  "dateien": [
+   "boden_sand_a3.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "boden_sand_b3": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "pale cream windswept sand texture with soft wavy ripples and fine grain, extreme close-up macro texture of ground, pixel art, the texture fills the whole frame completely edge to edge, seamless, flat even lighting, no border, no frame, no vignette, no walls, no objects, no tiles, no grid lines, no symbols, no skulls, no text",
+  "saat": 8022,
+  "zweck": "Boden: Sand hell, Wellen",
+  "gen": [
+   256,
+   256
+  ],
+  "parameter": {
+   "outline": "lineless",
+   "detail": "medium detail",
+   "view": "high top-down",
+   "no_background": false
+  },
+  "datum": "2026-12-13T14:47:17Z",
+  "gen_vorher": 2468.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2467.046,
+  "dateien": [
+   "boden_sand_b3.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "boden_sand_c3": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "dark brown packed dirt texture, trampled with deep scuffs and drag marks, mottled with darker stains, extreme close-up macro texture of ground, pixel art, the texture fills the whole frame completely edge to edge, seamless, flat even lighting, no border, no frame, no vignette, no walls, no objects, no tiles, no grid lines, no symbols, no skulls, no text",
+  "saat": 8023,
+  "zweck": "Boden: Dreck dunkel zertreten",
+  "gen": [
+   256,
+   256
+  ],
+  "parameter": {
+   "outline": "lineless",
+   "detail": "medium detail",
+   "view": "high top-down",
+   "no_background": false
+  },
+  "datum": "2026-12-13T14:47:56Z",
+  "gen_vorher": 2467.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2466.046,
+  "dateien": [
+   "boden_sand_c3.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "saeule_heil_b": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a standing round stone column with a square base and a capital on top, carved weathered sandstone blocks, a small carved demon skull ornament in the middle of the shaft and a rusty iron ring with a hanging chain, a few old blood stains on it, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 8102,
+  "zweck": "Saeule heil, Variante b (Schaedel, Kette)",
+  "gen": [
+   64,
+   96
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "datum": "2026-12-13T14:49:06Z",
+  "gen_vorher": 2466.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2465.046,
+  "dateien": [
+   "saeule_heil_b.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "saeule_bruch_a": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a broken round stone column, the shaft snapped off halfway with a jagged top edge, a fallen column drum and chunks of rubble lying at its base, carved weathered sandstone blocks, cracks, a few old blood stains, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 8103,
+  "zweck": "Saeule zerbrochen a",
+  "gen": [
+   64,
+   96
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "datum": "2026-12-13T14:49:44Z",
+  "gen_vorher": 2465.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2464.046,
+  "dateien": [
+   "saeule_bruch_a.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "saeule_bruch_b": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a ruined stone column stump with a square base, only the lower third left standing with a jagged broken top, small rubble and a cracked stone ball lying beside it, carved weathered sandstone, a few old blood stains, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 8104,
+  "zweck": "Saeule zerbrochen b",
+  "gen": [
+   64,
+   96
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "datum": "2026-12-13T14:50:30Z",
+  "gen_vorher": 2464.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2463.046,
+  "dateien": [
+   "saeule_bruch_b.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "barrikade_a": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a low wooden barricade of sharpened wooden stakes slanted outward and lashed together with rope on two thick horizontal beams, a row of sharp spikes, the barricade runs diagonally from the upper left to the lower right, a few old blood stains, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 8111,
+  "zweck": "Barrikade a: Pfahlsperre",
+  "gen": [
+   96,
+   64
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "datum": "2026-12-13T14:51:09Z",
+  "gen_vorher": 2463.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2462.046,
+  "dateien": [
+   "barrikade_a.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ },
+ "barrikade_b": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a low barricade made of stacked rough sandstone blocks and heavy wooden planks with rusty iron spikes sticking out on top, broken wooden shield pieces leaning on it, the barricade runs diagonally from the upper right to the lower left, a few old blood stains, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 8112,
+  "zweck": "Barrikade b: Stein und Holz",
+  "gen": [
+   96,
+   64
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "datum": "2026-12-13T14:51:51Z",
+  "gen_vorher": 2462.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2461.046,
+  "dateien": [
+   "barrikade_b.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ },
+ "kabine_a": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a commentator booth for an arena: a small wooden and sandstone box with a big glowing open window and a striped awning, mounted on thick stone stilts, two small speaker horns on the roof, a banner hanging at the front, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 8121,
+  "zweck": "Kommentatoren-Kabine",
+  "gen": [
+   128,
+   96
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "datum": "2026-12-13T14:52:40Z",
+  "gen_vorher": 2461.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2460.046,
+  "dateien": [
+   "kabine_a.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "tor_heim_zu_a": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a stone arched gateway built into a thick sandstone wall segment, the wall runs diagonally from the upper right to the lower left and the arch opening faces the lower right, two burning wall torches beside the arch, a heavy iron portcullis grate is fully lowered and closes the opening, dark ground behind it, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 8131,
+  "zweck": "Heim-Tor zu (Bogen mit Gitter)",
+  "gen": [
+   128,
+   112
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "datum": "2026-12-13T14:53:05Z",
+  "gen_vorher": 2460.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2459.046,
+  "dateien": [
+   "tor_heim_zu_a.png"
+  ],
+  "groesse": [
+   128,
+   112
+  ]
+ },
+ "tor_heim_offen_a": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a stone arched gateway built into a thick sandstone wall segment, the wall runs diagonally from the upper right to the lower left and the arch opening faces the lower right, two burning wall torches beside the arch, the iron portcullis grate is raised up into the arch showing its spikes at the top of the opening, the opening is a dark empty passage with a warm orange glow inside, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 8132,
+  "zweck": "Heim-Tor offen",
+  "gen": [
+   128,
+   112
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "datum": "2026-12-13T14:53:25Z",
+  "gen_vorher": 2459.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2458.046,
+  "dateien": [
+   "tor_heim_offen_a.png"
+  ],
+  "groesse": [
+   128,
+   112
+  ]
+ },
+ "tor_gast_zu_a": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a pair of two tall wooden posts with iron caps standing apart on sandy ground, each post carries a large teal blue cloth banner with a gold fringe, the pair spans diagonally from the upper right to the lower left, a thick rope with iron rings is stretched between the two posts, closing the gap, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 8141,
+  "zweck": "Gast-Tor zu (Fahnenpfosten mit Seil)",
+  "gen": [
+   128,
+   96
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "datum": "2026-12-13T14:53:50Z",
+  "gen_vorher": 2458.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2457.046,
+  "dateien": [
+   "tor_gast_zu_a.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "tor_gast_offen_a": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a pair of two tall wooden posts with iron caps standing apart on sandy ground, each post carries a large teal blue cloth banner with a gold fringe, the pair spans diagonally from the upper right to the lower left, nothing between the posts, the gap is open, the rope hangs loose on the ground, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 8142,
+  "zweck": "Gast-Tor offen",
+  "gen": [
+   128,
+   96
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "datum": "2026-12-13T14:54:13Z",
+  "gen_vorher": 2457.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2456.046,
+  "dateien": [
+   "tor_gast_offen_a.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "tor_heim_offen_b": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a stone arched gateway built into a thick sandstone wall segment, the wall runs diagonally from the upper right to the lower left and the arch opening faces the lower right, two burning wall torches beside the arch, a heavy iron portcullis grate is raised up into the arch, only its spikes are visible at the top of the opening, the opening is an empty dark passage, dark ground behind it, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 8131,
+  "zweck": "Heim-Tor offen, gleiche Saat wie zu_a",
+  "gen": [
+   128,
+   112
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "datum": "2026-12-13T14:55:37Z",
+  "gen_vorher": 2456.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2455.046,
+  "dateien": [
+   "tor_heim_offen_b.png"
+  ],
+  "groesse": [
+   128,
+   112
+  ]
+ },
+ "tor_gast_offen_b": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a pair of two tall wooden posts with iron caps standing apart on sandy ground, each post carries a large teal blue cloth banner with a gold fringe, the pair spans diagonally from the upper right to the lower left, no rope between the posts, the gap is completely open, a short loose rope lies curled on the sand, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 8141,
+  "zweck": "Gast-Tor offen, gleiche Saat wie zu_a",
+  "gen": [
+   128,
+   96
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "datum": "2026-12-13T14:56:29Z",
+  "gen_vorher": 2455.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2454.046,
+  "dateien": [
+   "tor_gast_offen_b.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "publikum_jubel_a": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "four cheering spectators with both arms raised and open mouths, chunky 16-bit pixel art, dark fantasy gladiator arena crowd, front view, upper bodies of a tight group of four spectators side by side, a mix of fantasy creatures (orc, red demon, human, skeleton, goblin) in colorful ragged clothes, cute chibi proportions, small sprite on transparent background, no text, no letters",
+  "saat": 8301,
+  "zweck": "Publikum jubelnd a",
+  "gen": [
+   64,
+   48
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "datum": "2026-12-13T14:56:52Z",
+  "gen_vorher": 2454.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2453.046,
+  "dateien": [
+   "publikum_jubel_a.png"
+  ],
+  "groesse": [
+   64,
+   48
+  ]
+ },
+ "publikum_jubel_b": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "four cheering spectators, two of them waving fists and one holding a small banner, chunky 16-bit pixel art, dark fantasy gladiator arena crowd, front view, upper bodies of a tight group of four spectators side by side, a mix of fantasy creatures (orc, red demon, human, skeleton, goblin) in colorful ragged clothes, cute chibi proportions, small sprite on transparent background, no text, no letters",
+  "saat": 8302,
+  "zweck": "Publikum jubelnd b",
+  "gen": [
+   64,
+   48
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "datum": "2026-12-13T14:57:13Z",
+  "gen_vorher": 2453.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2452.046,
+  "dateien": [
+   "publikum_jubel_b.png"
+  ],
+  "groesse": [
+   64,
+   48
+  ]
+ },
+ "publikum_sitz_a": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "four seated spectators sitting calmly on a stone bench, watching, one eating, chunky 16-bit pixel art, dark fantasy gladiator arena crowd, front view, upper bodies of a tight group of four spectators side by side, a mix of fantasy creatures (orc, red demon, human, skeleton, goblin) in colorful ragged clothes, cute chibi proportions, small sprite on transparent background, no text, no letters",
+  "saat": 8311,
+  "zweck": "Publikum sitzend a",
+  "gen": [
+   64,
+   40
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "datum": "2026-12-13T14:57:42Z",
+  "gen_vorher": 2452.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2451.046,
+  "dateien": [
+   "publikum_sitz_a.png"
+  ],
+  "groesse": [
+   64,
+   40
+  ]
+ },
+ "publikum_sitz_b": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "four seated spectators sitting on a stone bench leaning forward and pointing, one holding a mug, chunky 16-bit pixel art, dark fantasy gladiator arena crowd, front view, upper bodies of a tight group of four spectators side by side, a mix of fantasy creatures (orc, red demon, human, skeleton, goblin) in colorful ragged clothes, cute chibi proportions, small sprite on transparent background, no text, no letters",
+  "saat": 8312,
+  "zweck": "Publikum sitzend b",
+  "gen": [
+   64,
+   40
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "datum": "2026-12-13T14:58:17Z",
+  "gen_vorher": 2451.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2450.046,
+  "dateien": [
+   "publikum_sitz_b.png"
+  ],
+  "groesse": [
+   64,
+   40
+  ]
+ },
+ "stein_oben_a": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "worn sandstone paving slabs with narrow dark joints, scuffed and cracked, a few old dark red blood stains, extreme close-up macro texture of ground, pixel art, the texture fills the whole frame completely edge to edge, seamless, flat even lighting, no border, no frame, no vignette, no walls, no objects, no tiles, no grid lines, no symbols, no skulls, no text",
+  "saat": 8401,
+  "zweck": "Tribuene: Steinplatten Oberflaeche",
+  "gen": [
+   256,
+   256
+  ],
+  "parameter": {
+   "outline": "lineless",
+   "detail": "medium detail",
+   "view": "high top-down",
+   "no_background": false
+  },
+  "datum": "2026-12-13T14:58:45Z",
+  "gen_vorher": 2450.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2449.046,
+  "dateien": [
+   "stein_oben_a.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "fx_zauberkreis": {
+  "endpunkt": "/v2/vfx",
+  "prompt": "pixel art effect for a dark fantasy arena game, chunky 16-bit pixels, strong readable shape, transparent background, loops smoothly, no text, no letters. A magic circle lying flat on the ground seen in 2:1 isometric perspective as a wide ellipse: glowing orange and violet runes on two concentric rings with a pulsing inner glow and a few sparks rising, about 128 pixels wide.",
+  "zweck": "Zauberkreis am Boden (Magier kuendigt Flaechenzauber an)",
+  "parameter": {
+   "artist": "lite"
+  },
+  "datum": "2026-12-13T14:59:37Z",
+  "gen_vorher": 2449.046,
+  "status": "ok",
+  "job": "f12ad5e0-c28b-4878-9da5-cfa494a48fd9",
+  "quote": 1,
+  "antwort": {
+   "effect_id": "ad821a78-51a5-428a-b075-e5d26fa128f0",
+   "name": "fx_zauberkreis",
+   "canvas": {
+    "h": 107,
+    "w": 193
+   },
+   "frames": 12,
+   "fps": 12,
+   "loop": true,
+   "anchor": {
+    "x": 125,
+    "y": 72,
+    "kind": "origin"
+   },
+   "message": "Here's a 12-frame seamless loop of a flat magic circle in 2:1 isometric: an orange outer ring and violet inner ring with a pulsing ember core, a spinning violet hexagram, and orange and violet tick marks around the rings, with sparks rising off it. The ellipse is about 128 px wide on a transparent background, with no text. Try the spark count and rise speed to change how busy the rising sparks look; they drift a little wide of the circle, so trim the canvas if that shows in your game."
+  },
+  "usage": {
+   "type": "generations",
+   "generations": 2.0
+  },
+  "generationen": 2.0,
+  "gen_nachher": 2447.046,
+  "dateien": [
+   "fx_zauberkreis__fx-zauberkreis.gif",
+   "fx_zauberkreis__fx-zauberkreis.png",
+   "fx_zauberkreis__fx-zauberkreis.json"
+  ],
+  "hinweis": "Job war bezahlt; Dateien per GET abgeholt (Konto-Differenz kann bei parallelen Bestellern abweichen)"
+ },
+ "tor_heim_zu_b": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a stone arched gateway built into a thick sandstone wall segment, the wall runs diagonally from the upper right to the lower left and the arch opening faces the lower right, two burning wall torches beside the arch, a heavy iron portcullis grate is fully lowered in the arch and closes the opening, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 8132,
+  "zweck": "Heim-Tor zu, Variante b (gleicher Stil wie offen_b)",
+  "gen": [
+   128,
+   112
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "datum": "2026-12-13T15:03:52Z",
+  "gen_vorher": 2447.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2446.046,
+  "dateien": [
+   "tor_heim_zu_b.png"
+  ],
+  "groesse": [
+   128,
+   112
+  ]
+ },
+ "fx_heilstrahl": {
+  "endpunkt": "/v2/vfx",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A horizontal healing beam: a straight glowing ribbon of green and gold light with small plus-shaped sparkles flowing along it from left to right, about 96 pixels long and 24 pixels tall.",
+  "zweck": "Heilstrahl von Heiler zu Ziel",
+  "parameter": {
+   "artist": "lite"
+  },
+  "datum": "2026-12-13T15:04:16Z",
+  "gen_vorher": 2446.046,
+  "status": "ok",
+  "job": "3aee3f50-1a95-41eb-81ef-dbcd4cce0f39",
+  "quote": 1,
+  "antwort": {
+   "effect_id": "8a238d0b-5fa3-4fa0-9a34-3c1feebd72f9",
+   "name": "fx_heilstrahl",
+   "canvas": {
+    "h": 24,
+    "w": 96
+   },
+   "frames": 12,
+   "fps": 12,
+   "loop": true,
+   "anchor": {
+    "x": 48,
+    "y": 12,
+    "kind": "origin"
+   },
+   "message": "A 96x24 looping healing beam: a straight green-and-gold ribbon with a bright gold core, and small gold plus-shaped sparkles drifting from left to right along it, with no background and no text. The beam is set up so its speed and sparkle count can be tuned on the page."
+  },
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2445.046,
+  "dateien": [
+   "fx_heilstrahl__fx-heilstrahl.gif",
+   "fx_heilstrahl__fx-heilstrahl.png",
+   "fx_heilstrahl__fx-heilstrahl.json"
+  ]
+ },
+ "fx_heilpuls": {
+  "endpunkt": "/v2/vfx",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A healing pulse flat on the ground in 2:1 isometric perspective: a green and gold ring of light expands outward as a wide ellipse with rising plus-shaped sparkles, about 128 pixels wide.",
+  "zweck": "Heilpuls auf alle im Umkreis",
+  "parameter": {
+   "artist": "lite"
+  },
+  "datum": "2026-12-13T15:04:43Z",
+  "gen_vorher": 2445.046,
+  "status": "ok",
+  "job": "717e8e71-22e6-41d0-bd0a-d2b882fe45ce",
+  "quote": 1,
+  "antwort": {
+   "effect_id": "3c85dff7-990e-4c6d-a6b8-67a9cb526052",
+   "name": "fx_heilpuls",
+   "canvas": {
+    "h": 100,
+    "w": 128
+   },
+   "frames": 16,
+   "fps": 12,
+   "loop": true,
+   "anchor": {
+    "x": 64,
+    "y": 56,
+    "kind": "origin"
+   },
+   "message": "A 16-frame seamless loop on a transparent 128x100 canvas: a green ring and a gold ring expand outward as wide 2:1 isometric ellipses (about 114 px across at full spread), fading as they go, with a small green glow at the centre and gold plus-shaped sparkles rising off the ground. It's pixel-hard with a five-colour green-to-gold ramp and no outline. To tune it, try the ring sizes and the sparkle speed; the green ring's intensity controls how bright it reads."
+  },
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2444.046,
+  "dateien": [
+   "fx_heilpuls__fx-heilpuls.gif",
+   "fx_heilpuls__fx-heilpuls.png",
+   "fx_heilpuls__fx-heilpuls.json"
+  ]
+ },
+ "fx_schutzbogen": {
+  "endpunkt": "/v2/vfx",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A protective shield dome: a translucent cyan and white energy half-dome with a bright rim and faint hexagon pattern, flickering, about 96 pixels wide and 80 pixels tall.",
+  "zweck": "Schutzbogen (Beschuetzer deckt)",
+  "parameter": {
+   "artist": "lite"
+  },
+  "datum": "2026-12-13T15:05:17Z",
+  "gen_vorher": 2444.046,
+  "status": "ok",
+  "job": "e549612d-9ea1-495e-89b5-c45ea0d78afb",
+  "quote": 1,
+  "antwort": {
+   "effect_id": "871b2050-8edb-4674-a0a4-f8b5606694fa",
+   "name": "fx_schutzbogen",
+   "canvas": {
+    "h": 80,
+    "w": 96
+   },
+   "frames": 16,
+   "fps": 12,
+   "loop": true,
+   "anchor": {
+    "x": 48,
+    "y": 40,
+    "kind": "origin"
+   },
+   "message": "A 96×80 looping shield dome: a cyan and white hex-cell half-dome with a bright rim, flickering as the cells shimmer. It is drawn in four colours with hard edges and no dither, for a chunky 16-bit look, and the dome itself is about 88×58 px on the canvas. Try the speed slider for a faster or slower flicker, the see slider for how solid the dome looks, and the colour slider to shift the palette."
+  },
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2443.046,
+  "dateien": [
+   "fx_schutzbogen__fx-schutzbogen.gif",
+   "fx_schutzbogen__fx-schutzbogen.png",
+   "fx_schutzbogen__fx-schutzbogen.json"
+  ]
+ },
+ "fx_respawn_licht": {
+  "endpunkt": "/v2/vfx",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A respawn light: a tall column of warm white and gold light standing on a glowing ground ellipse with sparks floating upward, about 64 pixels wide and 112 pixels tall.",
+  "zweck": "Respawn-Licht am Tor",
+  "parameter": {
+   "artist": "lite"
+  },
+  "datum": "2026-12-13T15:05:53Z",
+  "gen_vorher": 2443.046,
+  "status": "ok",
+  "job": "21ac8afe-b59e-4bce-9ffb-53cfb7938cca",
+  "quote": 1,
+  "antwort": {
+   "effect_id": "e293b81a-4e04-4b91-a1c1-4db6b7ed8a53",
+   "name": "fx_respawn_licht",
+   "canvas": {
+    "h": 112,
+    "w": 64
+   },
+   "frames": 12,
+   "fps": 12,
+   "loop": true,
+   "anchor": {
+    "x": 32,
+    "y": 98,
+    "kind": "origin"
+   },
+   "message": "A 64×112 respawn light: a warm white-and-gold column standing on a glowing ground ring, with sparks rising up through it, looping seamlessly over 12 frames on a transparent background. The sparks are the most visible thing to tweak; the column and ring brightness are set for a dark arena, so you can dim them if the glow washes out your sprite."
+  },
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2442.046,
+  "dateien": [
+   "fx_respawn_licht__fx-respawn-licht.gif",
+   "fx_respawn_licht__fx-respawn-licht.png",
+   "fx_respawn_licht__fx-respawn-licht.json"
+  ]
+ },
+ "fx_pfeil": {
+  "endpunkt": "/v2/vfx",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A flying arrow pointing to the right with a short motion streak behind it: wooden shaft, steel tip, feather fletching, about 64 pixels wide and 16 pixels tall.",
+  "zweck": "Pfeil des Fernkaempfers",
+  "parameter": {
+   "artist": "lite"
+  },
+  "datum": "2026-12-13T15:06:14Z",
+  "gen_vorher": 2442.046,
+  "status": "ok",
+  "job": "250d1929-db33-485d-909f-5814f5df66c3",
+  "quote": 1,
+  "antwort": {
+   "effect_id": "6804c267-198a-4670-b11b-e899b9a18b40",
+   "name": "fx_pfeil",
+   "canvas": {
+    "h": 24,
+    "w": 108
+   },
+   "frames": 8,
+   "fps": 12,
+   "loop": true,
+   "anchor": {
+    "x": 54,
+    "y": 12,
+    "kind": "origin"
+   },
+   "message": "A looping 16-bit arrow flying right: a 64×16 pixel arrow with a dark red feather fletching, brown wooden shaft and steel head, with a short streak of violet motion sparks trailing behind it. It bobs gently in place over 8 frames at 12 fps, so the loop is seamless, and the background is transparent. Try the streak count and speed sliders in the layers if you want a longer or busier trail; the arrow is drawn by hand, so tell me if you'd like the feathers or head reshaped."
+  },
+  "usage": {
+   "type": "generations",
+   "generations": 2.0
+  },
+  "generationen": 2.0,
+  "gen_nachher": 2440.046,
+  "dateien": [
+   "fx_pfeil__fx-pfeil.gif",
+   "fx_pfeil__fx-pfeil.png",
+   "fx_pfeil__fx-pfeil.json"
+  ]
+ },
+ "fx_lavakugel": {
+  "endpunkt": "/v2/vfx",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A molten lava fireball flying to the right: a round glowing orange and red ball with dark crust cracks and a trail of flames and embers behind it, about 64 pixels wide and 40 pixels tall.",
+  "zweck": "Lavakugel des Magiers",
+  "parameter": {
+   "artist": "lite"
+  },
+  "datum": "2026-12-13T15:07:56Z",
+  "gen_vorher": 2440.046,
+  "status": "ok",
+  "job": "4c28c2c9-b8b3-41a1-a863-d823a19f327a",
+  "quote": 1,
+  "antwort": {
+   "effect_id": "a26f2e64-0bd6-4901-b52f-9be48c36f6aa",
+   "name": "fx_lavakugel",
+   "canvas": {
+    "h": 44,
+    "w": 83
+   },
+   "frames": 12,
+   "fps": 12,
+   "loop": true,
+   "anchor": {
+    "x": 51,
+    "y": 22,
+    "kind": "origin"
+   },
+   "message": "Here's a looping lava fireball flying right: a round orange-and-yellow ball about 38 px tall with dark crust cracks, a flame trail streaming behind it, and a few embers drifting off. It's a 12-frame loop at 12 fps on a transparent background, in a 4-tone palette with hard pixel edges and a dark outline. To tune it, the trail length and the embers are the main things to adjust. I didn't add a specific sprite, so the fireball is standalone."
+  },
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2439.046,
+  "dateien": [
+   "fx_lavakugel__fx-lavakugel.gif",
+   "fx_lavakugel__fx-lavakugel.png",
+   "fx_lavakugel__fx-lavakugel.json"
+  ]
+ },
+ "fx_zauberkugel": {
+  "endpunkt": "/v2/vfx",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A magic orb flying to the right: a round glowing violet and white energy ball with a short comet tail of violet light behind it, about 48 pixels wide and 32 pixels tall.",
+  "zweck": "Zauberkugel",
+  "parameter": {
+   "artist": "lite"
+  },
+  "datum": "2026-12-13T15:08:39Z",
+  "gen_vorher": 2439.046,
+  "status": "ok",
+  "job": "6fc6f6f4-c44c-4995-894a-4ac57028b53c",
+  "quote": 1,
+  "antwort": {
+   "effect_id": "757ce64b-87c5-466f-b035-74c633c2146e",
+   "name": "fx_zauberkugel",
+   "canvas": {
+    "h": 35,
+    "w": 78
+   },
+   "frames": 8,
+   "fps": 12,
+   "loop": true,
+   "anchor": {
+    "x": 53,
+    "y": 17,
+    "kind": "origin"
+   },
+   "message": "Here's a looping violet magic orb flying right: a bright white-violet core, a violet glow, a short comet tail and a few sparks, on a transparent background. The whole effect fits a 78x35 canvas, and the orb itself is about 20 px across; I enlarged it to read as chunky 16-bit, so if you need the full frame to be exactly 48x32 I can shrink the tail to fit. Try the Size slider for the orb and the Length slider for the tail."
+  },
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2438.046,
+  "dateien": [
+   "fx_zauberkugel__fx-zauberkugel.gif",
+   "fx_zauberkugel__fx-zauberkugel.png",
+   "fx_zauberkugel__fx-zauberkugel.json"
+  ]
+ }
+}
