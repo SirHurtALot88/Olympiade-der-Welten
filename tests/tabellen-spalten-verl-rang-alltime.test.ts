@@ -1,0 +1,58 @@
+/**
+ * Fehlende Tabellen-Spalten (14.12., Sichtung offene Punkte, Meldungen M28/M39/M41/M63):
+ * Saisonstand mit Spalte „Verl." und Disziplin-Platz in der Matrix, Spielerprofil mit All-Time-PP je Disziplin,
+ * Team-Historie mit Spalte „Verl." — nur Anzeige, am Quelltext abgesichert (kein jsdom in dieser Suite).
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const lies = (pfad: string) => readFileSync(join(process.cwd(), pfad), "utf8");
+const SAISONSTAND = lies("app/foundation/season-v2/SeasonStandingsModern.tsx");
+const SAISONSTAND_CSS = lies("app/foundation/season-v2/saisonstand-modern.css");
+const DISZI = lies("app/foundation/spielerprofil/TabDisziplinen.tsx");
+const HISTORIE = lies("components/foundation/historie/HistorieTeamHistorie.tsx");
+
+describe("Saisonstand modern: Spalte Verl. und Platz je Disziplin", () => {
+  it("Verl. kommt aus der Zeile (`injuries`), ist sortierbar, weniger ist besser, nicht gezählt bleibt hinten", () => {
+    expect(SAISONSTAND).toMatch(/key: "verl", kopf: "Verl\."/);
+    expect(SAISONSTAND).toMatch(/sk\("injuries"\)/);
+    expect(SAISONSTAND).toMatch(/case "injuries": return z\.injuries != null && Number\.isFinite\(z\.injuries\) \? -z\.injuries : Number\.NEGATIVE_INFINITY/);
+    expect(SAISONSTAND).not.toMatch(/countTeamSeasonInjuries/);
+  });
+  it("0 Verletzungen ist grün, die Spalte fehlt am Handy", () => {
+    expect(SAISONSTAND).toMatch(/z\.injuries === 0 \? " bc-delta bc-plus"/);
+    expect(SAISONSTAND).toMatch(/hatVerletzungen && !phone/);
+  });
+  it("die Matrix zeigt den Platz je Disziplin als Zahl (nicht nur als Farbe), im Duell- wie im Alt-Modus", () => {
+    expect(SAISONSTAND).toMatch(/matrixRaenge/);
+    expect(SAISONSTAND.match(/ssm-zelle__rang/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(SAISONSTAND_CSS).toContain(".ssm-zelle__rang");
+  });
+});
+
+describe("Spielerprofil, Tab Disziplinen: All-Time", () => {
+  it("jede Kachel zeigt All-Time-PP und Rang aus den Disziplin-Daten, im Nebel nichts", () => {
+    expect(DISZI).toMatch(/zeile\.allTimePoints/);
+    expect(DISZI).toMatch(/zeile\.allTimePointsRank/);
+    expect(DISZI).toMatch(/!nebel \? \(\s*<span className="spr-fu spr-fu--zeit"/);
+  });
+  it("die Erklärung nennt All-Time-PP und Rang", () => {
+    expect(DISZI).toContain("spielerprofil-diszi-alltime-zeile");
+  });
+});
+
+describe("Team-Historie: Spalte Verl.", () => {
+  it("zählt wie der Saisonstand (`countTeamSeasonInjuries`), ist sortierbar, weniger zuerst", () => {
+    expect(HISTORIE).toMatch(/countTeamSeasonInjuries\(gameState, z\.teamId, s\.seasonId\)/);
+    expect(HISTORIE).toMatch(/\{ text: "Verl\.", \.\.\.kopfTeam\("verletzungen"\) \}/);
+    expect(HISTORIE).toMatch(/ab: key === "verletzungen"/);
+  });
+  it("Spaltenraster und Kopfzeile haben gleich viele Spalten (15)", () => {
+    const raster = HISTORIE.match(/const teamCols = `([^`]+)`/)?.[1] ?? "";
+    const spalten = raster.replace("${spalteSaison}", "X").trim().split(/\s+/).length;
+    const kopf = HISTORIE.slice(HISTORIE.indexOf("raster={teamCols}"), HISTORIE.indexOf("{teamSortiert.length === 0"));
+    expect(spalten).toBe(15);
+    expect((kopf.match(/\{ text: /g) ?? []).length).toBe(15);
+  });
+});
