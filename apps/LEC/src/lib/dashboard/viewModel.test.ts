@@ -44,6 +44,14 @@ function article(nameRaw: string, overrides: Partial<ArticleAggregate> = {}): Ar
 }
 
 describe("buildDashboardViewModel", () => {
+  it("Fensterkennzahlen zählen ausgeblendete Artikel mit (Ausblenden nimmt keine Verkäufe aus den Stats)", () => {
+    const sichtbar = article("A", { windows: { "365": agg({ revenue: 10, qty: 1, dbI: 7, dbII: 5 }) } });
+    const ausgeblendet = article("B", { hidden: true, windows: { "365": agg({ revenue: 20, qty: 2, dbI: 14, dbII: 10 }) } });
+    const vm = buildDashboardViewModel([sichtbar], DEFAULT_COST_SETTINGS, [sichtbar, ausgeblendet]);
+    expect(vm.windows["365"].revenue).toBe(30);
+    expect(vm.windows["365"].qty).toBe(3);
+  });
+
   it("summiert Umsatz/Menge/DB je Fenster ueber alle Artikel", () => {
     const articles: ArticleAggregate[] = [
       article("A", { windows: { "30": agg({ revenue: 10, qty: 1, dbI: 7, dbII: 5 }) } }),

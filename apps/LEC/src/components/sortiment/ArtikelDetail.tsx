@@ -21,6 +21,7 @@ import { conditionOf } from "@/lib/market/condition";
 import { formatEuroCents, formatPercent } from "@/lib/format";
 import { angebotIsTask, seitPruefungText } from "@/lib/traffic/angebotCheck";
 import { salesPattern, type PriceEffect } from "@/lib/dashboard/kennzahlen";
+import { auslistText } from "@/lib/dashboard/auslisten";
 
 /** Detail-Fenster zu einem Artikel: Preise, Verkaeufe, Einkauf, Bestand. Rein lesend. */
 
@@ -1075,15 +1076,18 @@ function EbayActions({ row, cardmarketPfad, hidden, busy, onToggleHidden, onTogg
         disabled={busy}
         title={
           row.delistMarkedAt
-            ? "Markierung zurücknehmen."
-            : `Karte zum Auslisten vormerken, damit du sie später im Ordner findest (Filter „Zum Auslisten markiert“)${row.ordner ? ` · ${row.ordner}` : ""}.`
+            ? "Vormerkung zurücknehmen."
+            : `Karte zum Auslisten vormerken: sie bleibt 30 Tage in der Übersicht, danach nur noch über Suche und Filter „Zum Auslisten markiert“ (Auswertungen, Umsatz und Steuer bleiben unverändert). Bei eBay beendest du das Angebot selbst${row.ordner ? ` · ${row.ordner}` : ""}.`
         }
       >
-        {row.delistMarkedAt ? "✓ Vorgemerkt" : "Auslisten vormerken"}
+        {row.delistMarkedAt ? "✓ Auslisten vorgemerkt" : "Auslisten vormerken"}
       </button>
-      <button type="button" className="chip" onClick={onToggleHidden} disabled={busy} title={hidden ? "Artikel wieder in die Listen aufnehmen." : "Artikel aus allen Listen ausblenden (Daten bleiben erhalten)."}>
-        {hidden ? "Wieder einblenden" : "Ausblenden"}
-      </button>
+      {hidden && (
+        <button type="button" className="chip" onClick={onToggleHidden} disabled={busy} title="Der Artikel wurde automatisch ausgeblendet (z. B. bei eBay beendet). Wieder in die Listen aufnehmen.">
+          Wieder einblenden
+        </button>
+      )}
+      {row.delistMarkedAt && <span className="muted" style={{ fontSize: 12.5, alignSelf: "center" }}>{auslistText(row.delistMarkedAt)}</span>}
     </div>
   );
 }
