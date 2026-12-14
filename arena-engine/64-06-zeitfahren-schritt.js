@@ -270,6 +270,7 @@
     reihenfolge.push(favorit);
     const abstand=art.zeitfahren?bahnZfStrecke.startAbstand:art.startAbstand;
     reihenfolge.forEach((u,i)=>{u.startT=i*abstand;});
+    zfRfRasterSetzen(reihenfolge);   // 61-12 (R3): Feld-Etappe der Rundfahrt = Massenstart im Raster (sonst nichts)
   }
 
   // ============ BAHN-KONTAKT (H4b, 13.12., lib/resolve/bahn-kontakt.ts, docs/design/zeitfahren-benchmark-h4-konzept-13-12.md) ============
@@ -355,7 +356,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Eine Begegnung je Annaeherung: das Paar ist gesperrt, bis der Verfolger vorbei ist oder sich wieder mehr als die doppelte Naehe loest.
     for(const [key,p] of R.paarAktiv){ const g=p.b.pos-p.a.pos; if(g<0||g>2*NAEHE||p.a.fertig!=null||p.b.fertig!=null)R.paarAktiv.delete(key); }
     for(const a of LAEUFER){
-      if(!fahrend(a)||a.pos<0.03||a.pos>0.97)continue;
+      if(!fahrend(a)||a.pos<zfRfKontaktAb()||a.pos>0.97)continue;
       const za=zfKoU.get(a); if(!za||za.rest>0)continue;
       let b=null, bg=1;
       for(const o of LAEUFER){

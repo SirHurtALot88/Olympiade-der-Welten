@@ -57646,6 +57646,12 @@
         const s=w.EXT+w.L+Math.min(w.EXT-0.8,1.8+Math.floor(platz/6)*1.0), q=((platz%6)-2.5)*0.9, a=w.stelle(s,Math.max(-rand(s),Math.min(rand(s),q))), e=w.wp(1,0);
         return {gx:a.gx,gy:a.gy,h:e.h};
       }
+      { const rs=zfRfRasterVon(u);   // 61-12 (R3): Massenstart-Raster, drei Spuren, hinter der Linie; ab 12 % Strecke gleitet die Spur ganz in die gewohnte Lage
+        if(rs&&u.fertig==null&&u.pos<0.12){
+          const lq=[-1.5,0,1.5][rs.spur%3], t=Math.max(0,u.pos)/0.12, s0=w.EXT+u.pos*w.L, m0=rand(s0), q=Math.max(-m0,Math.min(m0,lq*(1-t)+quer*t));
+          if(u.pos<0){ const a=w.stelle(s0,q); return {gx:a.gx,gy:a.gy,h:a.h}; }
+          const a=w.wp(u.pos,q); return {gx:a.gx,gy:a.gy,h:a.h};
+        } }
       const sp=w.EXT+Math.max(0,Math.min(1,u.pos))*w.L, m=rand(sp);
       // BAHN-KONTAKT (H4b): Rausschub und Lava-Sturz stehen dort, wo die Rechnung sie hat (u.pos bleibt am Ausgangspunkt, quer ueber den Wegrand hinaus).
       const ko=zfKontaktVersatz(u,m);
@@ -58021,12 +58027,14 @@
       const vor=zfIsoWelt().wp(Math.min(1,ak.fertig!=null?1:ak.pos+0.012),0), vz=zfIsoZiel(vor.gx,vor.gy,vor.h);
       const lauf=ak.fertig==null&&(ak.startT||0)<=rennT;
       zx=lauf?z2[0]*0.65+vz[0]*0.35:z2[0]; zy=lauf?z2[1]*0.65+vz[1]*0.35:z2[1];
+      // 61-12 (R3): im Zieleinlauf der Rundfahrt liegt der Zielbogen im Bild (die Kamera rueckt ab 88 % Richtung Ziellinie, bis zu 60 %); nur Regie, keine Rechnung
+      if(lauf&&zfRfAn()&&ak.pos>0.88){ const zl=zfIsoWelt().wp(1,0), zz=zfIsoZiel(zl.gx,zl.gy,zl.h), b=Math.min(1,(ak.pos-0.88)/0.08)*0.6; zx=zx*(1-b)+zz[0]*b; zy=zy*(1-b)+zz[1]*b; }
       // Zoomstufe: nah beim Einholen (ein anderer Laeufer auf der Strecke innerhalb von etwa 7 m), sonst mittel; mindestens 2 s je Stufe
       let wunsch="mittel", grundZ="";
       if(lauf){
         const w=zfIsoWelt(); let nahe=null, nd=1e9;
         for(const o of aktiv){ if(o===ak)continue; const d=Math.abs(o.pos-ak.pos)*w.L; if(d<nd){ nd=d; nahe=o; } }
-        if(nahe&&nd<=7){ wunsch="nah"; grundZ="Einholen: "+nahe.n+" "+nd.toFixed(0)+" m "+(nahe.pos>ak.pos?"voraus":"dahinter"); }
+        if(nahe&&nd<=7&&!(zfRfAn()&&ak.pos>0.9)){ wunsch="nah"; grundZ="Einholen: "+nahe.n+" "+nd.toFixed(0)+" m "+(nahe.pos>ak.pos?"voraus":"dahinter"); }
       }
       if(wunsch!==k.stufe&&rennT-k.stufeSeit>=2){ k.stufe=wunsch; k.stufeSeit=rennT; }
       if(k.einstellung==="Verfolgerfahrt"||k.einstellung==="Schnitt"){ if(k.stufe==="nah"){ k.einstellung="Nahaufnahme"; k.grund=grundZ||k.grund; } }
@@ -59446,6 +59454,26 @@
     if(!zfRfAn()||!zfRfSatz[zfRfIdx])return null;
     const t=(ZF_RF_STRECKE_QA||ZF_RF_STRECKE)[zfRfSatz[zfRfIdx].art==="zeitfahren"?"zeitfahren":"feld"];
     return t?{regel:t.regel||"etappe",faktor:t.faktor,startAbstand:t.startAbstand}:null;
+  }
+  // MASSENSTART ALS RASTER (Chris 14.12.: "bei allen anderen Modi starten ALLE gleichzeitig im Peloton"; Koordinator: drei bis vier Reihen gestaffelt, nebeneinander, alle in Laufrichtung,
+  // kein Knaeuel, keine Rempler-Flut in den ersten Sekunden). Nur in Feld-Etappen der Rundfahrt (zfRfGridAn). Alle starten zur selben Zeit (startT 0); die hinteren Reihen stehen
+  // einfach HINTER der Startlinie: ihr Fortschritt `pos` beginnt leicht unter 0 (je Reihe 1,4 m, bei etwa 126 m Strecke), die Rechnung und das Bild sehen dieselbe Aufstellung und das Rennen
+  // kostet die hinteren Reihen die Zeit, die der Weg bis zur Linie braucht. Drei Spuren je Reihe (Bild: zfIsoFuss in 61-09), die staerksten vorn. Zustand nur in einer WeakMap (nie am Laeufer).
+  // Kontakte (zfKontaktSchritt, 64-06) beginnen im Raster erst ab 10 % der Strecke statt 3 %: bis dahin hat sich das Feld auseinandergezogen und die Reihen stehen nicht mehr aufeinander.
+  const ZF_RF_REIHE_M=1.4, ZF_RF_WELT_L=126, ZF_RF_SPUREN=3, ZF_RF_KONTAKT_AB_RASTER=0.10;
+  const zfRfRaster=new WeakMap();
+  const zfRfGridAn=()=>zfRfAn()&&!!zfRfSatz[zfRfIdx]&&zfRfSatz[zfRfIdx].art==="feld";
+  const zfRfRasterVon=(u)=>zfRfRaster.get(u)||null;
+  const zfRfKontaktAb=()=>zfRfGridAn()?ZF_RF_KONTAKT_AB_RASTER:0.03;
+  // Aufruf am Ende von zeitfahrenStartfolge (64-06) mit der fertigen Startfolge (schwach nach stark): die Besten stehen vorn.
+  function zfRfRasterSetzen(folge){
+    if(!zfRfGridAn())return;
+    const n=folge.length;
+    folge.forEach((u,i)=>{
+      const j=n-1-i, reihe=Math.floor(j/ZF_RF_SPUREN), spur=j%ZF_RF_SPUREN;
+      u.startT=0; u.pos=-reihe*ZF_RF_REIHE_M/ZF_RF_WELT_L;
+      zfRfRaster.set(u,{reihe,spur});
+    });
   }
   // Der Gebiets-Teil des Strecken-Seeds (zfIsoStreckeSetzen): "" ausserhalb der Rundfahrt, sonst die Etappe.
   const zfRfSeedTeil=()=>zfRfAn()?"|etappe"+(zfRfIdx+1):"";
@@ -68773,6 +68801,7 @@
     reihenfolge.push(favorit);
     const abstand=art.zeitfahren?bahnZfStrecke.startAbstand:art.startAbstand;
     reihenfolge.forEach((u,i)=>{u.startT=i*abstand;});
+    zfRfRasterSetzen(reihenfolge);   // 61-12 (R3): Feld-Etappe der Rundfahrt = Massenstart im Raster (sonst nichts)
   }
 
   // ============ BAHN-KONTAKT (H4b, 13.12., lib/resolve/bahn-kontakt.ts, docs/design/zeitfahren-benchmark-h4-konzept-13-12.md) ============
@@ -68858,7 +68887,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Eine Begegnung je Annaeherung: das Paar ist gesperrt, bis der Verfolger vorbei ist oder sich wieder mehr als die doppelte Naehe loest.
     for(const [key,p] of R.paarAktiv){ const g=p.b.pos-p.a.pos; if(g<0||g>2*NAEHE||p.a.fertig!=null||p.b.fertig!=null)R.paarAktiv.delete(key); }
     for(const a of LAEUFER){
-      if(!fahrend(a)||a.pos<0.03||a.pos>0.97)continue;
+      if(!fahrend(a)||a.pos<zfRfKontaktAb()||a.pos>0.97)continue;
       const za=zfKoU.get(a); if(!za||za.rest>0)continue;
       let b=null, bg=1;
       for(const o of LAEUFER){

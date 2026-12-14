@@ -146,6 +146,26 @@
     const t=(ZF_RF_STRECKE_QA||ZF_RF_STRECKE)[zfRfSatz[zfRfIdx].art==="zeitfahren"?"zeitfahren":"feld"];
     return t?{regel:t.regel||"etappe",faktor:t.faktor,startAbstand:t.startAbstand}:null;
   }
+  // MASSENSTART ALS RASTER (Chris 14.12.: "bei allen anderen Modi starten ALLE gleichzeitig im Peloton"; Koordinator: drei bis vier Reihen gestaffelt, nebeneinander, alle in Laufrichtung,
+  // kein Knaeuel, keine Rempler-Flut in den ersten Sekunden). Nur in Feld-Etappen der Rundfahrt (zfRfGridAn). Alle starten zur selben Zeit (startT 0); die hinteren Reihen stehen
+  // einfach HINTER der Startlinie: ihr Fortschritt `pos` beginnt leicht unter 0 (je Reihe 1,4 m, bei etwa 126 m Strecke), die Rechnung und das Bild sehen dieselbe Aufstellung und das Rennen
+  // kostet die hinteren Reihen die Zeit, die der Weg bis zur Linie braucht. Drei Spuren je Reihe (Bild: zfIsoFuss in 61-09), die staerksten vorn. Zustand nur in einer WeakMap (nie am Laeufer).
+  // Kontakte (zfKontaktSchritt, 64-06) beginnen im Raster erst ab 10 % der Strecke statt 3 %: bis dahin hat sich das Feld auseinandergezogen und die Reihen stehen nicht mehr aufeinander.
+  const ZF_RF_REIHE_M=1.4, ZF_RF_WELT_L=126, ZF_RF_SPUREN=3, ZF_RF_KONTAKT_AB_RASTER=0.10;
+  const zfRfRaster=new WeakMap();
+  const zfRfGridAn=()=>zfRfAn()&&!!zfRfSatz[zfRfIdx]&&zfRfSatz[zfRfIdx].art==="feld";
+  const zfRfRasterVon=(u)=>zfRfRaster.get(u)||null;
+  const zfRfKontaktAb=()=>zfRfGridAn()?ZF_RF_KONTAKT_AB_RASTER:0.03;
+  // Aufruf am Ende von zeitfahrenStartfolge (64-06) mit der fertigen Startfolge (schwach nach stark): die Besten stehen vorn.
+  function zfRfRasterSetzen(folge){
+    if(!zfRfGridAn())return;
+    const n=folge.length;
+    folge.forEach((u,i)=>{
+      const j=n-1-i, reihe=Math.floor(j/ZF_RF_SPUREN), spur=j%ZF_RF_SPUREN;
+      u.startT=0; u.pos=-reihe*ZF_RF_REIHE_M/ZF_RF_WELT_L;
+      zfRfRaster.set(u,{reihe,spur});
+    });
+  }
   // Der Gebiets-Teil des Strecken-Seeds (zfIsoStreckeSetzen): "" ausserhalb der Rundfahrt, sonst die Etappe.
   const zfRfSeedTeil=()=>zfRfAn()?"|etappe"+(zfRfIdx+1):"";
 
