@@ -1307,6 +1307,7 @@
     zielansage:"ZIELANSAGE",
     rausgetackelt:"RAUSGETACKELT",
     lavasturz:"LAVA-STURZ",
+    abprall:"ABGEPRALLT",
     support:"SUPPORT",
     trade:"TRADE",
     // FELDSPIEL (basketball, hockey, football)

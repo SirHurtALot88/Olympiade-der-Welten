@@ -22,6 +22,8 @@ import { hatKiMerkliste, KI_MERKLISTE_STUFE_WORT, kiInteresseAnSpieler, kiMerkli
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
 import { VORSTAND_STUFEN, resolveVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { klemmeMoral, moralStufe } from "@/lib/morale/moral-anzeige";
+import { scoutAuftraegeAktivFuer, scoutAuftragStand } from "@/lib/scouting/scout-auftraege";
+import { scoutGeruchtText } from "@/lib/scouting/scout-geruechte-text";
 
 type NeueMeldungenInput = {
   saveId: string;
@@ -173,7 +175,78 @@ export function buildKiInteresseMeldungen(input: NeueMeldungenInput): GameInboxI
     .map((zeile) => zeile.item);
 }
 
+/** Wie viele Gerüchte die Liga-News gleichzeitig zeigen (die jüngsten). */
+const SCOUT_GERUECHT_MELDUNGEN_MAX = 3;
+
+/**
+ * SCOUTING-AUFTRÄGE (13.12.): EINE Meldung je Spieltag mit allen neuen Funden der eigenen Aufträge, nie eine Meldung je Spieler. Aus dem Stand
+ * abgeleitet (`seit` des Funds = letzter Spieltag des Auftrag-Stands), ohne eigenen Zustand. Nennt nur Namen und Bereich, keine verdeckten Werte.
+ */
+export function buildScoutFundeMeldung(input: NeueMeldungenInput): GameInboxItem[] {
+  if (!scoutAuftraegeAktivFuer(input.gameState)) return [];
+  const stand = scoutAuftragStand(input.gameState, input.team.teamId);
+  const heute = stand.letzterSpieltag;
+  if (!heute) return [];
+  const neue = new Set<string>();
+  for (const auftrag of stand.auftraege) {
+    if (auftrag.letzterLauf?.ruhte) continue;
+    for (const fund of auftrag.funde) if (fund.seit === heute) neue.add(fund.playerId);
+  }
+  if (neue.size === 0) return [];
+  const namen = [...neue].map((id) => input.playerById.get(id)?.name ?? id);
+  const autoWunsch = (input.gameState.seasonState.transferWishlist ?? []).filter((e) => e.teamId === input.team.teamId && e.autoScout?.seit === heute).length;
+  const liste = namen.length <= 4 ? namen.join(", ") : `${namen.slice(0, 4).join(", ")} und ${namen.length - 4} weitere`;
+  return [
+    {
+      ...basis(input),
+      itemId: `scout_funde:${input.saveId}:${heute}:${input.team.teamId}`,
+      category: "transfer",
+      severity: "info",
+      title: neue.size === 1 ? "Scouting: ein neuer Fund" : `Scouting: ${neue.size} neue Funde`,
+      description: `Deine Scouts melden ${liste}.${autoWunsch > 0 ? ` ${autoWunsch === 1 ? "Der beste Fund steht" : `${autoWunsch} Funde stehen`} jetzt am Ende deiner Wunschliste.` : ""} Die Fundlisten stehen bei den Aufträgen im Scouting.`,
+      ctaLabel: "Scouting öffnen",
+      targetView: "scoutingCenterV2",
+      targetParams: { team: input.team.teamId },
+      source: "scout_funde",
+    },
+  ];
+}
+
+/**
+ * LIGA-NEWS (13.12.): Gerüchte über den Suchbereich anderer Teams (`seasonState.scoutGeruechte`). Für alle Teams gleich, nur der Bereich:
+ * nie Filter, nie Funde. Das eigene Team bekommt kein Gerücht über sich selbst.
+ */
+export function buildScoutGeruechtMeldungen(input: NeueMeldungenInput): GameInboxItem[] {
+  if (!scoutAuftraegeAktivFuer(input.gameState)) return [];
+  const geruechte = (input.gameState.seasonState.scoutGeruechte ?? []).filter((g) => g.seasonId === input.gameState.season.id && g.teamId !== input.team.teamId);
+  const items: GameInboxItem[] = [];
+  for (const gerucht of geruechte.slice(-SCOUT_GERUECHT_MELDUNGEN_MAX).reverse()) {
+    const text = scoutGeruchtText(input.gameState, gerucht);
+    if (!text) continue;
+    items.push({
+      ...basis(input),
+      itemId: `scout_geruecht:${input.saveId}:${gerucht.id}:${input.team.teamId}`,
+      category: "news",
+      severity: "info",
+      title: text.titel,
+      description: text.text,
+      ctaLabel: "Team ansehen",
+      targetView: "teams",
+      targetParams: { team: gerucht.teamId },
+      source: "scout_geruecht",
+    });
+  }
+  return items;
+}
+
 export function buildNeueMeldungenFuerTeam(input: NeueMeldungenInput): GameInboxItem[] {
   if (input.controlMode !== "manual") return [];
-  return [...buildWiederEinsetzbarMeldungen(input), ...buildMoralGekippt(input), ...buildVorstandFreigabeMeldung(input), ...buildKiInteresseMeldungen(input)];
+  return [
+    ...buildWiederEinsetzbarMeldungen(input),
+    ...buildMoralGekippt(input),
+    ...buildVorstandFreigabeMeldung(input),
+    ...buildKiInteresseMeldungen(input),
+    ...buildScoutFundeMeldung(input),
+    ...buildScoutGeruechtMeldungen(input),
+  ];
 }

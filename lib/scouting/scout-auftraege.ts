@@ -40,17 +40,20 @@ import type {
 } from "@/lib/data/olyDataTypes";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { scoutAuftragRegelFuer } from "@/lib/resolve/scout-auftrag-regel";
+import { istScoutRolle, spielerHatScoutRolle } from "@/lib/scouting/scout-rollen";
 import {
   SCOUT_FUNDE_MAX,
   SCOUT_FUND_REIFE_MAX,
   SCOUT_KNAPP_ABSTAND,
   SCOUT_KNAPP_MAX,
+  SCOUT_KURZBERICHT_MAX,
   SCOUT_SICHTUNG_SICHERHEIT,
   SCOUT_STAERKEN_MAX,
   SCOUT_STAERKE_SCHWELLE,
   scoutAuftragStufe,
 } from "@/lib/scouting/scout-auftrag-tabelle";
 import { getPlayerRevealConfidence, getScoutingOfficeLevel } from "@/lib/scouting/scouting-reveal-state";
+import { scoutEhemaligenStufe, scoutSichtStempel, scoutWissenSicherheit } from "@/lib/scouting/scout-wissen";
 
 const ACHSEN: readonly ScoutAuftragAchse[] = ["pow", "spe", "men", "soc"];
 const ATTRIBUTE: readonly ScoutAttributName[] = [
@@ -74,6 +77,24 @@ export function leererScoutAuftragStand(): ScoutAuftragTeamStand {
 
 export function scoutAuftragStand(gameState: GameState, teamId: string): ScoutAuftragTeamStand {
   return gameState.seasonState.scoutAuftraegeByTeamId?.[teamId] ?? leererScoutAuftragStand();
+}
+
+/**
+ * Löst „Bedarf“ in einen echten Suchbereich auf: der k-te nicht pausierte Bedarfs-Auftrag des Teams nimmt die k-te Lücke aus
+ * `stand.bedarf` (vom Chefscout je Spieltag geschrieben, derselben Bedarfsrechnung wie beim KI-Kauf). Alle anderen Bereiche bleiben.
+ * Gibt es (noch) keine Lücke, ist das Ergebnis `null`: der Auftrag sichtet an diesem Spieltag nichts.
+ */
+export function loeseScoutBereichAuf(stand: ScoutAuftragTeamStand, auftrag: ScoutAuftrag): ScoutAuftragBereich | null {
+  if (auftrag.bereich.art !== "bedarf") return auftrag.bereich;
+  const bedarfsAuftraege = stand.auftraege.filter((a) => a.bereich.art === "bedarf" && !a.pausiert);
+  const index = bedarfsAuftraege.findIndex((a) => a.id === auftrag.id);
+  const luecke = index >= 0 ? stand.bedarf?.disziplinen[index] : undefined;
+  return luecke ? { art: "disziplin", disziplinId: luecke.disziplinId, stufe: luecke.stufe } : null;
+}
+
+/** Schreibt den Stand eines Teams in den Spielstand (rein). Für den Chefscout (`scout-chefscout.ts`); die Seite schreibt über die Anlege- und Änderungsfunktionen. */
+export function setzeScoutAuftragStand(gameState: GameState, teamId: string, stand: ScoutAuftragTeamStand): GameState {
+  return mitStand(gameState, teamId, stand);
 }
 
 function mitStand(gameState: GameState, teamId: string, stand: ScoutAuftragTeamStand): GameState {
@@ -130,6 +151,8 @@ function bereichOk(bereich: ScoutAuftragBereich): boolean {
     case "disziplin": return bereich.disziplinId.length > 0 && bereich.stufe in SCOUT_STAERKE_SCHWELLE;
     case "klasse": return bereich.className.length > 0;
     case "rasse": return bereich.race.length > 0;
+    case "rolle": return istScoutRolle(bereich.rolle);
+    case "bedarf":
     case "offen": return true;
     default: return false;
   }
@@ -194,11 +217,7 @@ export function legeScoutAuftragAn(gameState: GameState, teamId: string, eingabe
     knappDaneben: [],
     letzterLauf: null,
   };
-  let next = mitStand(gameState, teamId, { ...stand, auftraege: [...auftraege, auftrag], naechsteNr: stand.naechsteNr + 1 });
-  if (verdraengt) {
-    const weg = stand.auftraege.find((a) => a.id === verdraengt);
-    next = entferneAuftragRecords(next, teamId, weg ? [...weg.funde, ...weg.knappDaneben].map((f) => f.playerId) : [], new Set(auftraege.flatMap(fundIds)));
-  }
+  const next = mitStand(gameState, teamId, { ...stand, auftraege: [...auftraege, auftrag], naechsteNr: stand.naechsteNr + 1 });
   return { ok: true, gameState: next, auftragId: id, ...(verdraengt ? { verdraengt } : {}) };
 }
 
@@ -206,26 +225,16 @@ function fundIds(auftrag: ScoutAuftrag): string[] {
   return [...auftrag.funde, ...auftrag.knappDaneben].map((fund) => fund.playerId);
 }
 
-/** Entfernt Auftrags-Records der Spieler, die kein anderer Auftrag mehr hält. Das Wissen aus Wunschliste und Co. bleibt. */
-function entferneAuftragRecords(gameState: GameState, teamId: string, playerIds: string[], behalten: ReadonlySet<string>): GameState {
-  const weg = new Set(playerIds.filter((id) => !behalten.has(id)));
-  if (weg.size === 0) return gameState;
-  const records = gameState.seasonState.scoutIntelByTeamId?.[teamId];
-  if (!records) return gameState;
-  const rest = records.filter((r) => !(r.source === "auftrag" && weg.has(r.playerId)));
-  if (rest.length === records.length) return gameState;
-  return {
-    ...gameState,
-    seasonState: { ...gameState.seasonState, scoutIntelByTeamId: { ...(gameState.seasonState.scoutIntelByTeamId ?? {}), [teamId]: rest } },
-  };
-}
+// Wissen bleibt (Chris, 14.12.): Beenden, Ändern, „Passt nicht“ und Verdrängen nehmen den Spieler aus der Fundliste, aber nie sein Wissen. Es
+// verblasst nur langsam (`scout-wissen.ts`); ist der Spieler in keiner Fundliste mehr, zählt der Record als Kurzbericht und fällt erst mit dem
+// Verblassen oder der Obergrenze `SCOUT_KURZBERICHT_MAX` weg (`kuerzeKurzberichte`).
 
 export function beendeScoutAuftrag(gameState: GameState, teamId: string, auftragId: string): ScoutAuftragErgebnis {
   const stand = scoutAuftragStand(gameState, teamId);
   const auftrag = stand.auftraege.find((a) => a.id === auftragId);
   if (!auftrag) return { ok: false, fehler: "unbekannter_auftrag" };
   const uebrige = stand.auftraege.filter((a) => a.id !== auftragId);
-  const next = entferneAuftragRecords(mitStand(gameState, teamId, { ...stand, auftraege: uebrige }), teamId, fundIds(auftrag), new Set(uebrige.flatMap(fundIds)));
+  const next = mitStand(gameState, teamId, { ...stand, auftraege: uebrige });
   return { ok: true, gameState: next, auftragId };
 }
 
@@ -255,7 +264,7 @@ export function aendereScoutAuftrag(gameState: GameState, teamId: string, auftra
     letzterLauf: null,
   };
   const auftraege = stand.auftraege.map((a) => (a.id === auftragId ? neu : a));
-  const next = entferneAuftragRecords(mitStand(gameState, teamId, { ...stand, auftraege }), teamId, fundIds(alt), new Set(auftraege.flatMap(fundIds)));
+  const next = mitStand(gameState, teamId, { ...stand, auftraege });
   return { ok: true, gameState: next, auftragId };
 }
 
@@ -278,13 +287,19 @@ export function lehneScoutFundAb(gameState: GameState, teamId: string, auftragId
     abgelehnt: auftrag.abgelehnt.includes(playerId) ? auftrag.abgelehnt : [...auftrag.abgelehnt, playerId],
   };
   const auftraege = stand.auftraege.map((a) => (a.id === auftragId ? neu : a));
-  const next = entferneAuftragRecords(mitStand(gameState, teamId, { ...stand, auftraege }), teamId, [playerId], new Set(auftraege.flatMap(fundIds)));
+  const next = mitStand(gameState, teamId, { ...stand, auftraege });
   return { ok: true, gameState: next, auftragId };
 }
 
 export function setzeScoutChefscout(gameState: GameState, teamId: string, an: boolean): GameState {
   const stand = scoutAuftragStand(gameState, teamId);
   return stand.chefscout === an && gameState.seasonState.scoutAuftraegeByTeamId?.[teamId] ? gameState : mitStand(gameState, teamId, { ...stand, chefscout: an });
+}
+
+/** Schalter „Beste Funde von selbst auf die Wunschliste“ (Standard an). */
+export function setzeScoutAutoWunschliste(gameState: GameState, teamId: string, an: boolean): GameState {
+  const stand = scoutAuftragStand(gameState, teamId);
+  return (stand.autoWunschliste !== false) === an && gameState.seasonState.scoutAuftraegeByTeamId?.[teamId] ? gameState : mitStand(gameState, teamId, { ...stand, autoWunschliste: an });
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -338,6 +353,7 @@ function erfuelltOeffentliches(player: Player, bereich: ScoutAuftragBereich, sta
   if (bereich.art === "achse" && (player.coreStats?.[bereich.achse] ?? 0) < bereich.ab) return false;
   if (bereich.art === "klasse" && player.className !== bereich.className) return false;
   if (bereich.art === "rasse" && player.race !== bereich.race) return false;
+  if (bereich.art === "rolle" && !spielerHatScoutRolle(player, bereich.rolle)) return false;
   for (const staerke of staerken) {
     if (staerke.art === "achse" && (player.coreStats?.[staerke.achse] ?? 0) < staerke.ab) return false;
   }
@@ -349,8 +365,15 @@ export function scoutSuchfeldGroesse(gameState: GameState, teamId: string, einga
   const kontext = baueSuchfeldKontext(gameState, teamId);
   const staerken = eingabe.staerken ?? [];
   const filter = eingabe.filter ?? {};
+  // Ein neuer Bedarfs-Auftrag nimmt die Lücke, die als nächste frei ist (hinter den schon laufenden Bedarfs-Aufträgen).
+  const stand = scoutAuftragStand(gameState, teamId);
+  const belegt = stand.auftraege.filter((a) => a.bereich.art === "bedarf" && !a.pausiert).length;
+  const luecke = eingabe.bereich.art === "bedarf" ? stand.bedarf?.disziplinen[belegt] : undefined;
+  // Disziplin-Bereiche sind nur im Nebel Kriterien; öffentlich zählen nur Filter. „Bedarf“ ohne Lücke: leeres Suchfeld.
+  if (eingabe.bereich.art === "bedarf" && !luecke) return 0;
+  const bereich: ScoutAuftragBereich = luecke ? { art: "disziplin", disziplinId: luecke.disziplinId, stufe: luecke.stufe } : eingabe.bereich;
   let anzahl = 0;
-  for (const player of gameState.players) if (erfuelltOeffentliches(player, eingabe.bereich, staerken, filter, kontext)) anzahl += 1;
+  for (const player of gameState.players) if (erfuelltOeffentliches(player, bereich, staerken, filter, kontext)) anzahl += 1;
   return anzahl;
 }
 
@@ -371,13 +394,13 @@ export function sichtbarerBereich(wahr: number, stufe: number, nebelAus: boolean
 
 function wissensStufeNach(gameState: GameState, teamId: string, playerId: string, sicherheit: number, buero: number): number {
   const effektiv = Math.max(sicherheit, getPlayerRevealConfidence(gameState, playerId));
-  return Math.min(5, Math.max(0, buero + Math.floor(effektiv / 25)));
+  return Math.min(5, Math.max(0, buero + Math.floor(effektiv / 25), scoutEhemaligenStufe(gameState, teamId, playerId)));
 }
 
 /** Wissensstufe (0 bis 5), mit der dieses Team den Spieler jetzt sieht; dieselbe Rechnung wie bei der Bewertung des Funds (für die Seite). */
 export function scoutFundWissensStufe(gameState: GameState, teamId: string, playerId: string): number {
   const record = gameState.seasonState.scoutIntelByTeamId?.[teamId]?.find((r) => r.playerId === playerId);
-  return wissensStufeNach(gameState, teamId, playerId, record?.certainty ?? 0, getScoutingOfficeLevel(gameState, teamId));
+  return wissensStufeNach(gameState, teamId, playerId, record ? scoutWissenSicherheit(gameState, record) : 0, getScoutingOfficeLevel(gameState, teamId));
 }
 
 /** Ein verdecktes Ziel eines Auftrags, so wie die Seite es zeigt: Schlüssel, Schwelle und der Bereich, den der Scout JETZT zeigt (nie der wahre Wert). */
@@ -399,7 +422,7 @@ export function scoutZielAnzeigen(gameState: GameState, teamId: string, auftrag:
   }));
 }
 
-type Bewertung = { art: "fund" | "knapp" | "nein"; note: number };
+type Bewertung = { art: "fund" | "knapp" | "nein"; note: number; grund?: string };
 
 /** Entscheidet nach dem GEZEIGTEN Bereich: obere Grenze auf oder über der Schwelle = Fund, höchstens 10 darunter = knapp daneben. */
 function bewerte(player: Player, ziele: readonly VerdecktesZiel[], stufe: number, nebelAus: boolean): Bewertung {
@@ -411,7 +434,7 @@ function bewerte(player: Player, ziele: readonly VerdecktesZiel[], stufe: number
     summeVon += bereich.von;
     if (bereich.bis >= ziel.schwelle) continue;
     if (bereich.bis >= ziel.schwelle - SCOUT_KNAPP_ABSTAND) knapp = true;
-    else return { art: "nein", note: 0 };
+    else return { art: "nein", note: 0, grund: `${ziel.art}:${ziel.schluessel}:${ziel.schwelle}` };
   }
   return { art: knapp ? "knapp" : "fund", note: Math.round((summeVon / ziele.length) * 10) / 10 };
 }
@@ -434,6 +457,18 @@ function ordneFunde(liste: ScoutFund[], spielerNach: ReadonlyMap<string, Player>
   });
 }
 
+/** Kurzschlüssel eines aufgelösten Bereichs (für den Vergleich „hat sich der Bedarf verschoben?“). */
+function bereichSchluessel(bereich: ScoutAuftragBereich): string {
+  switch (bereich.art) {
+    case "disziplin": return `disziplin:${bereich.disziplinId}:${bereich.stufe}`;
+    case "achse": return `achse:${bereich.achse}:${bereich.ab}`;
+    case "klasse": return `klasse:${bereich.className}`;
+    case "rasse": return `rasse:${bereich.race}`;
+    case "rolle": return `rolle:${bereich.rolle}`;
+    default: return bereich.art;
+  }
+}
+
 /** Wert, nach dem der Scout das Suchfeld ordnet: die vernebelte Sicht des Teams auf das Suchziel. */
 function suchzielWert(player: Player, bereich: ScoutAuftragBereich, ziele: readonly VerdecktesZiel[], sichtKontext: KiSichtKontext | null): number {
   const sicht = sichtKontext ? kiSichtAufSpieler(sichtKontext, player, null).disciplineRatings : player.disciplineRatings ?? {};
@@ -451,13 +486,39 @@ function suchzielWert(player: Player, bereich: ScoutAuftragBereich, ziele: reado
   return beste.length === 0 ? 0 : beste.reduce((a, b) => a + b, 0) / beste.length;
 }
 
-function upsertRecord(records: PlayerScoutIntelRecord[], neu: PlayerScoutIntelRecord): PlayerScoutIntelRecord[] {
+function upsertRecord(records: PlayerScoutIntelRecord[], neu: PlayerScoutIntelRecord, bisher: number): PlayerScoutIntelRecord[] {
   const index = records.findIndex((r) => r.playerId === neu.playerId);
   if (index < 0) return [...records, neu];
   const alt = records[index]!;
   // Wissen aus Wunschliste oder Beobachtung bleibt, wie es ist: die Sichtung gibt höchstens die 25 des Kurzberichts.
   if (alt.source !== "auftrag") return records.map((r, i) => (i === index ? { ...alt, certainty: Math.max(alt.certainty, neu.certainty) } : r));
-  return records.map((r, i) => (i === index ? { ...alt, certainty: Math.max(alt.certainty, neu.certainty), auftragId: neu.auftragId } : r));
+  // Eigenes Wissen aus Aufträgen: das verblasste Wissen von jetzt (`bisher`) bleibt, die Sichtung frischt es auf (Stempel, Saison, Grund).
+  const ohneGrund: PlayerScoutIntelRecord = { ...alt };
+  delete ohneGrund.grund;
+  return records.map((r, i) =>
+    i === index
+      ? { ...ohneGrund, certainty: Math.max(bisher, neu.certainty), auftragId: neu.auftragId, seasonId: neu.seasonId, sichtJahr: neu.sichtJahr, sichtSpieltag: neu.sichtSpieltag, ...(neu.grund ? { grund: neu.grund } : {}) }
+      : r,
+  );
+}
+
+/** Kurzberichte (Records der Aufträge außerhalb aller Fundlisten): Ganz Verblasstes fällt weg, dann gilt die Obergrenze (schwächste und älteste zuerst). */
+function kuerzeKurzberichte(gameState: GameState, records: PlayerScoutIntelRecord[], inListe: ReadonlySet<string>): PlayerScoutIntelRecord[] {
+  const stempel = scoutSichtStempel(gameState);
+  const angepasst = records.map((r) => (r.source === "auftrag" && r.sichtJahr == null ? { ...r, ...stempel } : r));
+  const kurz = angepasst.filter((r) => r.source === "auftrag" && !inListe.has(r.playerId) && scoutWissenSicherheit(gameState, r) > 0);
+  const behalten = new Set(
+    [...kurz]
+      .sort((a, b) => {
+        const diff = scoutWissenSicherheit(gameState, b) - scoutWissenSicherheit(gameState, a);
+        if (diff !== 0) return diff;
+        const jung = ((b.sichtJahr ?? 0) * 1000 + (b.sichtSpieltag ?? 0)) - ((a.sichtJahr ?? 0) * 1000 + (a.sichtSpieltag ?? 0));
+        return jung !== 0 ? jung : a.playerId < b.playerId ? -1 : 1;
+      })
+      .slice(0, SCOUT_KURZBERICHT_MAX)
+      .map((r) => r.playerId),
+  );
+  return angepasst.filter((r) => r.source !== "auftrag" || inListe.has(r.playerId) || behalten.has(r.playerId));
 }
 
 export type ScoutAuftragLaufOptionen = {
@@ -493,11 +554,14 @@ function laufeTeam(gameState: GameState, teamId: string, schluessel: string, jet
   const buero = getScoutingOfficeLevel(gameState, teamId);
   const stufe = scoutAuftragStufe(buero);
 
-  // Neue Saison: das Wissen gilt je Saison, die Fundlisten fangen neu an. „Passt nicht“ bleibt.
-  let auftraege = stand.auftraege.map((a) => (a.saisonId === saisonId ? a : { ...a, saisonId, gesichtet: [], funde: [], knappDaneben: [] }));
+  // Neue Saison (Chris, 14.12.): kein Neustart. Das Wissen bleibt und verblasst nur langsam, Funde und „Passt nicht“ bleiben; wer ganz vergessen
+  // ist, wird unten wieder aus `gesichtet` genommen und kann neu gesichtet werden.
+  let auftraege = stand.auftraege.map((a) => (a.saisonId === saisonId ? a : { ...a, saisonId }));
+  const stempel = scoutSichtStempel(gameState);
 
   // 1. Wer läuft: die ersten `plaetze` nicht pausierten Aufträge; der erste davon ist gratis.
-  const laufende = auftraege.filter((a) => !a.pausiert).slice(0, stufe.plaetze);
+  // Aufträge des Menschen zuerst: der gratis Auftrag gehört ihm, nicht dem Chefscout (stabil, sonst bleibt die Reihenfolge der Liste).
+  const laufende = [...auftraege.filter((a) => !a.pausiert && a.quelle === "mensch"), ...auftraege.filter((a) => !a.pausiert && a.quelle !== "mensch")].slice(0, stufe.plaetze);
   const bezahlteLaufende = Math.max(0, laufende.length - 1);
   const team = gameState.teams.find((t) => t.teamId === teamId);
   const kasse = team?.cash ?? 0;
@@ -520,38 +584,58 @@ function laufeTeam(gameState: GameState, teamId: string, schluessel: string, jet
   const sichtKontext = baueKiSichtKontext(gameState, teamId);
   const suchKontext = baueSuchfeldKontext(gameState, teamId);
 
-  auftraege = auftraege.map((auftrag) => {
-    if (!laeuftId.has(auftrag.id)) return { ...auftrag, letzterLauf: { schluessel, ruhte: true } };
-    const ziele = verdeckteZiele(auftrag.bereich, auftrag.staerken);
+  auftraege = auftraege.map((auftragRoh) => {
+    if (!laeuftId.has(auftragRoh.id)) return { ...auftragRoh, letzterLauf: { schluessel, ruhte: true } };
+    // „Bedarf“ wird für diesen Spieltag in einen echten Bereich aufgelöst; ohne Lücke sichtet der Auftrag nichts (Reifen läuft weiter).
+    const bereich = loeseScoutBereichAuf(stand, auftragRoh);
+    const bereichKey = bereich ? bereichSchluessel(bereich) : null;
+    let auftrag = auftragRoh;
+    // Wandert der Bedarf zu einer anderen Disziplin, fängt der Auftrag neu an: die alten Funde passen nicht mehr zum Ziel. Ihr Wissen bleibt
+    // (geparkt, wie im Archiv), die Fundliste und die Liste der Gesichteten werden leer.
+    if (auftragRoh.bereich.art === "bedarf" && bereichKey && auftragRoh.aufgeloest && auftragRoh.aufgeloest !== bereichKey) {
+      const alte = new Set([...auftragRoh.funde, ...auftragRoh.knappDaneben].map((f) => f.playerId));
+      records = records.map((r) => (r.source === "auftrag" && r.auftragId === auftragRoh.id && alte.has(r.playerId) ? { ...r, parked: true } : r));
+      auftrag = { ...auftragRoh, funde: [], knappDaneben: [], gesichtet: [] };
+    }
+    const ziele = bereich ? verdeckteZiele(bereich, auftrag.staerken) : [];
     const stufeVon = (playerId: string) => {
       const record = records.find((r) => r.playerId === playerId);
-      return wissensStufeNach(gameState, teamId, playerId, record?.certainty ?? 0, buero);
+      return wissensStufeNach(gameState, teamId, playerId, record ? scoutWissenSicherheit(gameState, record) : 0, buero);
     };
 
-    // 2. Reifen und neu bewerten.
+    // 2. Reifen und neu bewerten: Funde in der Liste werden gepflegt (reifen bis 50, frischen den Stempel auf); alles andere verblasst.
+    const inDieserListe = new Set([...auftrag.funde, ...auftrag.knappDaneben].map((f) => f.playerId));
     records = records.map((r) => {
-      const gehoert = r.source === "auftrag" && !r.parked && r.seasonId === saisonId && [...auftrag.funde, ...auftrag.knappDaneben].some((f) => f.playerId === r.playerId);
-      return gehoert && r.certainty < SCOUT_FUND_REIFE_MAX
-        ? { ...r, certainty: Math.min(SCOUT_FUND_REIFE_MAX, r.certainty + stufe.reifenJeSpieltag), lastTickAt: jetzt, ticksCompleted: r.ticksCompleted + 1 }
+      if (r.source !== "auftrag" || r.parked || !inDieserListe.has(r.playerId)) return r;
+      const jetztSicher = scoutWissenSicherheit(gameState, r);
+      return jetztSicher < SCOUT_FUND_REIFE_MAX
+        ? { ...r, certainty: Math.min(SCOUT_FUND_REIFE_MAX, jetztSicher + stufe.reifenJeSpieltag), seasonId: saisonId, ...stempel, lastTickAt: jetzt, ticksCompleted: r.ticksCompleted + 1 }
         : r;
     });
     let funde: ScoutFund[] = [];
     let knapp: ScoutFund[] = [];
-    for (const fund of [...auftrag.funde, ...auftrag.knappDaneben]) {
-      const player = spielerNach.get(fund.playerId);
-      if (!player) continue;
-      const urteil = bewerte(player, ziele, stufeVon(fund.playerId), nebelAus);
-      if (urteil.art === "fund") funde.push({ ...fund, note: urteil.note });
-      else if (urteil.art === "knapp") knapp.push({ ...fund, note: urteil.note });
+    if (!bereich) {
+      funde = [...auftrag.funde];
+      knapp = [...auftrag.knappDaneben];
+    } else {
+      for (const fund of [...auftrag.funde, ...auftrag.knappDaneben]) {
+        const player = spielerNach.get(fund.playerId);
+        if (!player) continue;
+        const urteil = bewerte(player, ziele, stufeVon(fund.playerId), nebelAus);
+        if (urteil.art === "fund") funde.push({ ...fund, note: urteil.note });
+        else if (urteil.art === "knapp") knapp.push({ ...fund, note: urteil.note });
+      }
     }
 
     // 3. und 4. Suchfeld, Reihenfolge, 5. Sichtung.
     const schon = new Set([...auftrag.gesichtet, ...auftrag.abgelehnt]);
     const kandidaten: Array<{ player: Player; wert: number }> = [];
-    for (const player of gameState.players) {
-      if (schon.has(player.id)) continue;
-      if (!erfuelltOeffentliches(player, auftrag.bereich, auftrag.staerken, auftrag.filter, suchKontext)) continue;
-      kandidaten.push({ player, wert: suchzielWert(player, auftrag.bereich, ziele, sichtKontext) });
+    if (bereich) {
+      for (const player of gameState.players) {
+        if (schon.has(player.id)) continue;
+        if (!erfuelltOeffentliches(player, bereich, auftrag.staerken, auftrag.filter, suchKontext)) continue;
+        kandidaten.push({ player, wert: suchzielWert(player, bereich, ziele, sichtKontext) });
+      }
     }
     kandidaten.sort((a, b) => {
       if (b.wert !== a.wert) return b.wert - a.wert;
@@ -560,39 +644,44 @@ function laufeTeam(gameState: GameState, teamId: string, schluessel: string, jet
       if (marktA !== marktB) return marktA - marktB;
       return a.player.id < b.player.id ? -1 : 1;
     });
-    const gesichtet = [...auftrag.gesichtet];
+    // Wissen für alle Gesichteten: wer ganz vergessen ist (kein Record mit Sicherheit), kann wieder gesichtet werden.
+    const bekannt = new Set(records.filter((r) => scoutWissenSicherheit(gameState, r) > 0).map((r) => r.playerId));
+    const gesichtet = auftrag.gesichtet.filter((id) => bekannt.has(id) || auftrag.abgelehnt.includes(id) || inDieserListe.has(id));
     for (const { player } of kandidaten.slice(0, stufe.tempo)) {
       gesichtet.push(player.id);
-      // 6. Fund oder nicht, nach dem Bereich, den der Scout nach dieser Sichtung zeigt.
-      const neueSicherheit = Math.max(records.find((r) => r.playerId === player.id)?.certainty ?? 0, SCOUT_SICHTUNG_SICHERHEIT);
+      // 6. Fund oder nicht, nach dem Bereich, den der Scout nach dieser Sichtung zeigt. JEDER Gesichtete bekommt den Kurzbericht (Chris, 14.12.):
+      // er zählt für alle Aufträge, auch wenn er hier nicht passt (dann mit Grund). Nur Funde reifen weiter, der Scout geht zügig zum nächsten.
+      const alt = records.find((r) => r.playerId === player.id);
+      const bisher = alt ? scoutWissenSicherheit(gameState, alt) : 0;
+      const neueSicherheit = Math.max(bisher, SCOUT_SICHTUNG_SICHERHEIT);
       const urteil = bewerte(player, ziele, wissensStufeNach(gameState, teamId, player.id, neueSicherheit, buero), nebelAus);
+      records = upsertRecord(
+        records,
+        {
+          playerId: player.id, teamId, seasonId: saisonId, source: "auftrag", auftragId: auftrag.id,
+          certainty: SCOUT_SICHTUNG_SICHERHEIT, startedAt: jetzt, lastTickAt: jetzt, ticksCompleted: 0, ...stempel,
+          ...(urteil.art === "nein" && urteil.grund ? { grund: urteil.grund } : {}),
+        },
+        bisher,
+      );
       if (urteil.art === "nein") continue;
-      records = upsertRecord(records, {
-        playerId: player.id, teamId, seasonId: saisonId, source: "auftrag", auftragId: auftrag.id,
-        certainty: SCOUT_SICHTUNG_SICHERHEIT, startedAt: jetzt, lastTickAt: jetzt, ticksCompleted: 0,
-      });
       (urteil.art === "fund" ? funde : knapp).push({ playerId: player.id, note: urteil.note, seit: schluessel });
     }
 
     // Fundliste: höchstens 10, beste Note oben; der Überschuss rutscht ins Archiv (Wissen bleibt, geparkt). Knapp daneben höchstens 5.
     funde = ordneFunde(funde, spielerNach);
     knapp = ordneFunde(knapp, spielerNach);
-    const archiv = funde.slice(SCOUT_FUNDE_MAX).map((f) => f.playerId);
-    const verworfen = knapp.slice(SCOUT_KNAPP_MAX).map((f) => f.playerId);
+    const archiv = new Set(funde.slice(SCOUT_FUNDE_MAX).map((f) => f.playerId));
     funde = funde.slice(0, SCOUT_FUNDE_MAX);
     knapp = knapp.slice(0, SCOUT_KNAPP_MAX);
-    const inListe = new Set([...funde, ...knapp].map((f) => f.playerId));
-    const anderswo = new Set(auftraege.filter((a) => a.id !== auftrag.id).flatMap(fundIds));
-    records = records.flatMap((r) => {
-      if (r.source !== "auftrag" || r.auftragId !== auftrag.id) return [r];
-      if (inListe.has(r.playerId) || anderswo.has(r.playerId)) return [r];
-      if (archiv.includes(r.playerId)) return [{ ...r, parked: true }];
-      if (verworfen.includes(r.playerId) || !r.parked) return [];
-      return [r];
-    });
+    // Der Überschuss der Fundliste rutscht ins Archiv (Wissen bleibt, geparkt). Alles andere Wissen bleibt als Kurzbericht.
+    records = records.map((r) => (r.source === "auftrag" && archiv.has(r.playerId) ? { ...r, parked: true } : r));
 
-    return { ...auftrag, gesichtet, funde, knappDaneben: knapp, letzterLauf: { schluessel, ruhte: false } };
+    return { ...auftrag, gesichtet, funde, knappDaneben: knapp, letzterLauf: { schluessel, ruhte: false }, ...(bereichKey ? { aufgeloest: bereichKey } : {}) };
   });
+
+  // Obergrenze und Verblassen der Kurzberichte (Records außerhalb aller Fundlisten).
+  records = kuerzeKurzberichte(gameState, records, new Set(auftraege.flatMap(fundIds)));
 
   const gebuehren = betrag > 0 ? [...stand.gebuehren, { seasonId: saisonId, schluessel, betrag, auftraege: k, zeit: jetzt }] : stand.gebuehren;
   const gebucht = mitStand(gameState, teamId, { ...stand, auftraege, gebuehren, gebuehrRest: rest, letzterSpieltag: schluessel });

@@ -1,0 +1,366 @@
+{
+ "f_bergwertung": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "two tall frost covered stone pillars joined by a wooden beam with a blue banner and hanging icicles, a banner arch spanning a mountain pass road with a pennant for the king of the mountain prize, wide enough for runners to pass through, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people, nothing else around it, no ground scene",
+  "saat": 9411,
+  "zweck": "Bergwertungs-Bogen am Gipfel",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-14T14:57:42Z",
+  "gen_vorher": 1818.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1817.046,
+  "dateien": [
+   "f_bergwertung.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "f_gipfel": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a snow capped stone cairn with a pole and a small blue flag, ice crystals at its foot, a summit marker standing at the top of a mountain, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people, nothing else around it, no ground scene",
+  "saat": 9412,
+  "zweck": "Gipfelmarke",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T14:57:55Z",
+  "gen_vorher": 1817.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1816.046,
+  "dateien": [
+   "f_gipfel.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "f_fels": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "tall pale blue ice and slate grey rock spires with snow caps, a cluster of tall jagged rock spires and boulders for the slope next to a mountain road, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people, nothing else around it, no ground scene",
+  "saat": 9413,
+  "zweck": "Felsnadeln am Hang",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-14T14:58:16Z",
+  "gen_vorher": 1816.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1815.046,
+  "dateien": [
+   "f_fels.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "f_fels2": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "tall pale blue ice and slate grey rock spires with snow caps, a cluster of tall jagged rock spires and boulders standing on a small plain square slab of natural ground, no road, no path, no asphalt, no markings, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people, nothing else around it, no ground scene",
+  "saat": 9413,
+  "zweck": "Felsnadeln am Hang (zweite Fassung ohne Strasse)",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-14T14:58:42Z",
+  "gen_vorher": 1815.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1814.046,
+  "dateien": [
+   "f_fels2.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "h_bergwertung": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "two tall black basalt pillars with glowing lava cracks joined by a beam with a tattered red banner and skull ornaments, a banner arch spanning a mountain pass road with a pennant for the king of the mountain prize, wide enough for runners to pass through, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people, nothing else around it, no ground scene",
+  "saat": 9401,
+  "zweck": "Bergwertungs-Bogen am Gipfel",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-14T14:58:56Z",
+  "gen_vorher": 1814.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1813.046,
+  "dateien": [
+   "h_bergwertung.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "h_gipfel": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a tall black basalt stone pole with a tattered red flag and a small glowing ember bowl and a pile of rocks at its foot, a summit marker standing at the top of a mountain, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people, nothing else around it, no ground scene",
+  "saat": 9402,
+  "zweck": "Gipfelmarke",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T14:59:16Z",
+  "gen_vorher": 1813.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1812.046,
+  "dateien": [
+   "h_gipfel.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "h_fels2": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "black basalt spires with glowing orange cracks and a few skulls, a cluster of tall jagged rock spires and boulders standing on a small plain square slab of natural ground, no road, no path, no asphalt, no markings, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people, nothing else around it, no ground scene",
+  "saat": 9403,
+  "zweck": "Felsnadeln am Hang (zweite Fassung ohne Strasse)",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-14T14:59:41Z",
+  "gen_vorher": 1812.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1811.046,
+  "dateien": [
+   "h_fels2.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "w_bergwertung": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "two tall carved sandstone pillars joined by a heavy beam with a turquoise cloth banner, a banner arch spanning a mountain pass road with a pennant for the king of the mountain prize, wide enough for runners to pass through, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people, nothing else around it, no ground scene",
+  "saat": 9421,
+  "zweck": "Bergwertungs-Bogen am Gipfel",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-14T15:00:00Z",
+  "gen_vorher": 1811.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1810.046,
+  "dateien": [
+   "w_bergwertung.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "w_gipfel": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a sandstone cairn with a wooden pole and a torn turquoise flag, bleached bones at its foot, a summit marker standing at the top of a mountain, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people, nothing else around it, no ground scene",
+  "saat": 9422,
+  "zweck": "Gipfelmarke",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T15:00:14Z",
+  "gen_vorher": 1810.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1809.046,
+  "dateien": [
+   "w_gipfel.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "w_fels2": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "tall golden and terracotta sandstone rock spires and mesas with bleached bones, a cluster of tall jagged rock spires and boulders standing on a small plain square slab of natural ground, no road, no path, no asphalt, no markings, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people, nothing else around it, no ground scene",
+  "saat": 9423,
+  "zweck": "Felsnadeln am Hang (zweite Fassung ohne Strasse)",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-14T15:00:36Z",
+  "gen_vorher": 1809.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1808.046,
+  "dateien": [
+   "w_fels2.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "m_bergwertung": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "two tall mossy dead tree trunks joined by a beam with a purple banner and hanging lanterns, a banner arch spanning a mountain pass road with a pennant for the king of the mountain prize, wide enough for runners to pass through, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people, nothing else around it, no ground scene",
+  "saat": 9431,
+  "zweck": "Bergwertungs-Bogen am Gipfel",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-14T15:00:53Z",
+  "gen_vorher": 1808.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1807.046,
+  "dateien": [
+   "m_bergwertung.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "m_gipfel": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a mossy stone cairn with a crooked wooden pole and a small purple flag, glowing mushrooms at its foot, a summit marker standing at the top of a mountain, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people, nothing else around it, no ground scene",
+  "saat": 9432,
+  "zweck": "Gipfelmarke",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T15:01:08Z",
+  "gen_vorher": 1807.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1806.046,
+  "dateien": [
+   "m_gipfel.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "m_fels2": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "tall dark mossy rock spires with twisted roots and glowing green fungus, a cluster of tall jagged rock spires and boulders standing on a small plain square slab of natural ground, no road, no path, no asphalt, no markings, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people, nothing else around it, no ground scene",
+  "saat": 9433,
+  "zweck": "Felsnadeln am Hang (zweite Fassung ohne Strasse)",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-14T15:01:32Z",
+  "gen_vorher": 1806.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1805.046,
+  "dateien": [
+   "m_fels2.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "w_gipfel2": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a sandstone cairn with a wooden pole and a torn turquoise flag on a small plain square sandstone slab, a summit marker standing at the top of a mountain, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy desert, warm gold, ochre and terracotta, grimy, soft dithered shading, small sprite on transparent background, no mountains in the background, no distant scenery, no bones around it, no text, no letters, no characters, no people, nothing else around it",
+  "saat": 9425,
+  "zweck": "Gipfelmarke Wuestenpfad, zweite Fassung (ohne Hintergrund)",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T15:02:06Z",
+  "gen_vorher": 1805.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1804.046,
+  "dateien": [
+   "w_gipfel2.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ }
+}

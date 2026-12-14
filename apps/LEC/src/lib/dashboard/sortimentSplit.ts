@@ -1,6 +1,7 @@
 import type { SortimentRow } from "./viewModel";
 import { findDuplicateGroups } from "./board";
 import { taskCounts, type TaskKey } from "./tasks";
+import { istAuslistAusgeblendet } from "./auslisten";
 
 /**
  * Sortiment-Zeilen für den Browser (U2, Review 02.12.): ausgeblendete Zeilen (bei eBay beendet, von Hand ausgeblendet) machen über die
@@ -55,8 +56,8 @@ export function sortimentCounts(rows: ReadonlyArray<SortimentRow>): SortimentCou
  * ohne festgehaltene Fenster und ohne Lebenszyklus-Maßnahme. Das ist über die Hälfte des Sortiments; die Liste zeigt sie nur mit „Ausgelaufene“
  * (oder per Direktlink), und in keinen Zähler der Seite gehen sie anders ein als über `dupGroups`/`taskCounts`, die hier auf dem Server entstehen.
  */
-export const istRuhend = (r: SortimentRow): boolean =>
-  r.hidden !== true && !r.active && r.stock <= 0 && !r.delistMarkedAt && r.windowsFixed !== true && !r.lifecycle;
+export const istRuhend = (r: SortimentRow, now: number = Date.now()): boolean =>
+  r.hidden !== true && ((!r.active && r.stock <= 0 && !r.delistMarkedAt && r.windowsFixed !== true && !r.lifecycle) || istAuslistAusgeblendet(r, now));
 
 /** Sichtbare Zeilen (ohne ausgeblendete und ruhende) plus Zähler, Doppelte und Aufgaben-Zähler über alle Zeilen. */
 export function splitSortimentForClient(rows: ReadonlyArray<SortimentRow>): {
@@ -68,7 +69,8 @@ export function splitSortimentForClient(rows: ReadonlyArray<SortimentRow>): {
 } {
   const nichtAusgeblendet = rows.filter((r) => r.hidden !== true);
   const dup = findDuplicateGroups(nichtAusgeblendet);
-  const visible = nichtAusgeblendet.filter((r) => !istRuhend(r));
+  const now = Date.now();
+  const visible = nichtAusgeblendet.filter((r) => !istRuhend(r, now));
   return {
     visible,
     counts: sortimentCounts(rows),
@@ -80,7 +82,8 @@ export function splitSortimentForClient(rows: ReadonlyArray<SortimentRow>): {
 
 /** Die ruhenden Zeilen (für das Nachladen bei „Ausgelaufene“). */
 export function ruhendeSortimentRows(rows: ReadonlyArray<SortimentRow>): SortimentRow[] {
-  return rows.filter(istRuhend);
+  const now = Date.now();
+  return rows.filter((r) => istRuhend(r, now));
 }
 
 /** Die ausgeblendeten Zeilen (für das Nachladen). */

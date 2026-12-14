@@ -20,6 +20,7 @@ import {
 import { figurEinpassen, useFigurHuelle } from "./figur-huelle";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import "./spielerprofil.css";
+import { KlasseUndRasse } from "@/app/foundation/ClassIcon";
 
 /* ------------------------------------------------------------------ kleine Helfer */
 
@@ -221,7 +222,7 @@ export function FigurBuehne({
     <div className="spr-fb__un">
       <h3>{data.name}</h3>
       <p>
-        {[data.className, data.race].filter(Boolean).join(" · ")}
+        <KlasseUndRasse klasse={data.className} rasse={data.race} />
         {data.subclasses.length > 0 ? ` · ${data.subclasses.slice(0, 2).join(", ")}` : ""}
       </p>
       <div className="spr-fb__tr">

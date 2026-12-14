@@ -4,6 +4,7 @@ import { notifyNewOrders } from "../orders/notify";
 import { runTracked } from "../syncStatus";
 import { steuerTakt } from "../tax/steuerTakt";
 import { syncEbayOrders } from "../ebay/orders";
+import { reconcileStockFromBillbee } from "./stockReconcile";
 
 /**
  * Loest den kompakten Bestellabruf samt Meldung aus. Hoechstens ein Lauf gleichzeitig je Prozess; kommt waehrend eines Laufs eine
@@ -16,6 +17,25 @@ declare global {
 }
 
 export const FOLLOW_UP_MS = 90_000;
+/** Billbee bucht den Bestand eBay-Bestellungen manchmal erst nach Minuten ab: nach neuen Bestellungen ein Voll-Abgleich der Bestände. */
+export const STOCK_RECONCILE_MS = 6 * 60_000;
+
+/** Bestandsabgleich aller Artikel mit Billbee (Billbee ist die Wahrheit); ein Fehler wird nur protokolliert. */
+export async function runStockReconcile(prisma: PrismaClient): Promise<void> {
+  await runTracked("bestand-abgleich", () => reconcileStockFromBillbee(prisma), (r) => `${r.corrected} von ${r.checked} Beständen korrigiert`).catch((e: unknown) =>
+    console.error("[bestand-abgleich] fehlgeschlagen:", e)
+  );
+}
+
+let reconcileTimer: ReturnType<typeof setTimeout> | null = null;
+function scheduleStockReconcile(prisma: PrismaClient): void {
+  if (reconcileTimer) return;
+  reconcileTimer = setTimeout(() => {
+    reconcileTimer = null;
+    void runStockReconcile(prisma);
+  }, STOCK_RECONCILE_MS);
+  reconcileTimer.unref?.();
+}
 
 async function once(prisma: PrismaClient): Promise<void> {
   // Zuerst direkt aus eBay (Chris 09.12.: nicht auf Billbee warten); ein Fehler (z. B. eBay nicht verbunden) kippt den Billbee-Abruf nicht.
@@ -32,6 +52,7 @@ async function once(prisma: PrismaClient): Promise<void> {
         await notifyNewOrders(prisma);
         // Ab 01.01.2027: Steuerart der neuen Bestellungen in Billbee setzen (vorher ohne Wirkung); ein Fehler kippt den Abruf nicht.
         await steuerTakt(prisma).catch((e: unknown) => console.error("[steuer] Steuerart fehlgeschlagen:", e));
+        if (r.newRefs.length > 0) scheduleStockReconcile(prisma);
         return r;
       },
       (r) => (r.newRefs.length > 0 ? `${r.newRefs.length} neue Bestellung${r.newRefs.length === 1 ? "" : "en"}` : "keine neue Bestellung")

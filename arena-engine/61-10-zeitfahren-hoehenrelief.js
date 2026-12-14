@@ -21,7 +21,7 @@
   const ZFR_LINIE=ZFR_PXM;                            // Abstand der Hoehenlinien (Bildpunkte)
   const ZFR_TIEFE_F=64;                          // Tiefenbild: gx+gy mal 64 (Int16)
   const ZFR_SOCKEL=-170;                         // Unterkante der Felswand am Weltrand (fest: der Sockel der Insel ist eben)
-  const ZFR_PROFIL_EXTRA=30;                     // so viel hoeher als bisher ist der Profilstreifen in der Iso-Sicht (Karte und Kopf ruecken mit)
+  const ZFR_PROFIL_EXTRA=80;                     // so viel hoeher als bisher ist der Profilstreifen in der Iso-Sicht (Karte und Kopf ruecken mit)
   const ZFR_RAND=0.9;                            // so viel (in gx+gy) darf Gelaende naeher liegen, ohne zu verdecken
   const ZFR_TON={hoellenschlund:[214,168,150],frostpass:[238,246,255],wuestenpfad:[244,222,170],moorwald:[168,190,150]};   // Farbe der Gipfel je Gebiet (Mischung nach Hoehe)
   const ZFR_TAL={hoellenschlund:[26,8,10],frostpass:[8,18,34],wuestenpfad:[44,20,10],moorwald:[8,20,12]};   // Farbe der Taeler
@@ -112,7 +112,7 @@
   function zfRVerdeckung(key,x0,y0,x1,y1){
     const f=zfIsoF; if(!f||!f.welt||!f.welt.atlas||!f.welt.atlas.tiefe)return;
     const w=f.welt, T=f.T, z=T/48, AW=w.AW, AH=w.AH, tf=w.atlas.tiefe, schwelle=Math.round((key+ZFR_RAND)*ZFR_TIEFE_F);
-    const dx0=Math.round(f.ox+T*((0-w.AX0)/48-f.cx)), dy0=Math.round(f.oy+T*((0-ZFH_AY0)/48-f.cy));
+    const dx0=Math.round(f.ox+T*((0-w.AX0)/48-f.cx)), dy0=Math.round(f.oy+T*((0-w.AY0)/48-f.cy));
     x0=Math.max(0,Math.floor(x0)); y0=Math.max(0,Math.floor(y0)); x1=Math.min(W,Math.ceil(x1)); y1=Math.min(H,Math.ceil(y1));
     if(x1<=x0||y1<=y0)return;
     let treffer=false;
@@ -150,15 +150,25 @@
   }
   function zfRZuruecksetzen(){ zfRAusstehend=null; zfRNeu=null; }
   // ---- 4 Profil: Prozent je Steigung/Gefaelle in den Farben der Zonenpfeile, Hoehe in Metern am Zonenende ------------------------------
+  // Chris 14.12.: "26 %" bei Anstieg UND Abfahrt, und das Profil sah aus wie ein langgezogener Huegel. Die Prozent kamen schon aus Hoehe/Laenge (die Zonen der
+  // Rechnung haben im Klassisch-Typ wirklich dieselbe Steigung: 4 m auf 15,6 m, 2 m auf 7,8 m); neu: Laenge und Hoehe stehen dabei (Anstieg 16 m lang, Abfahrt 8 m),
+  // und der Massstab des Profils ist ehrlich benannt (Hoehe : Laenge). Der Streifen ist hoeher (ZFR_PROFIL_EXTRA), damit die Hoehe nicht flacher gezeichnet wird als sie ist.
   function zfRProfilBeschriftung(bandX,profY,yT){
     let w=null; try{ w=zfIsoWelt(); }catch(e){ return; }
     if(!w||!w.L)return;
+    let fm=0,hm=0; for(let i=0;i<=100;i++){ const h=zfHoehe(i/100); if(h>hm){ hm=h; fm=i/100; } }
     ctx.save(); ctx.font="800 9px "+ZF_SCHRIFT; ctx.textAlign="center";
+    if(hm>0){
+      const vpm=(profY(0)-profY(fm))/(hm*ZF_ISO_HM), hpm=(bandX(1)-bandX(0))/w.L, k=vpm/hpm;
+      ctx.textAlign="left"; ctx.fillStyle="#97a1b3"; ctx.font="700 8px "+ZF_SCHRIFT;
+      ctx.fillText(Math.abs(k-1)<0.12?"Maßstab Höhe : Länge = 1 : 1 (echte Steilheit)":"Maßstab Höhe : Länge = "+(Math.round(k*10)/10).toString().replace(".",",")+" : 1",bandX(0)+196,yT-1);
+      ctx.font="800 9px "+ZF_SCHRIFT; ctx.textAlign="center";
+    }
     for(const z of (BA().gelaende||[])){
       if(z.art!=="steigung"&&z.art!=="abfahrt")continue;
       const d=(zfHoehe(z.bis)-zfHoehe(z.von))*ZF_ISO_HM, laenge=(z.bis-z.von)*w.L, proz=Math.round(Math.abs(d)/laenge*100), m=(z.von+z.bis)/2;
-      const x=bandX(m), y=Math.max(yT+11,profY(m)-9);
-      const t=(d>0?"▲ ":"▼ ")+proz+" %", tw=ctx.measureText(t).width;
+      const x=bandX(m), y=Math.max(yT+11,Math.min(profY(z.von),profY(z.bis),profY(m))-9);
+      const t=(d>0?"▲ ":"▼ ")+proz+" % · "+(d>0?"+":"−")+Math.round(Math.abs(d)*10)/10+" m auf "+Math.round(laenge)+" m"+(z.h!=null&&z.art==="steigung"?(zfRfBergStufe(z)==="berg"?" · BERG":" · Hügel"):""), tw=ctx.measureText(t).width;   // Rundfahrt: Berg und Huegel benannt (61-12)
       ctx.fillStyle="rgba(8,10,14,.82)"; zfRundRechteck(x-tw/2-4,y-9,tw+8,12,3); ctx.fill();
       ctx.fillStyle=d>0?"#f0a070":"#8fc3f5"; ctx.fillText(t,x,y);
     }

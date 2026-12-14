@@ -1,5 +1,6 @@
   function stepSpurt(dt){
     if(done)return;
+    if(zfRfTafelHalt())return;   // Zeitfahren-Rundfahrt (61-12, R2): die Etappentafel haelt das naechste Rennen kurz an (sonst false)
     if(bahnCanyonAktiv){ stepClimbingCanyon(dt); return; }
     if(bahnHatzAktiv){ stepSpurtHatz(dt); return; }
     if(bahnHyroxAktiv){ stepSpurtHyrox(dt); return; }
@@ -779,6 +780,8 @@
     if(rennFertig.length>=LAEUFER.length||rennT>bahnDeckelSek()){
       if(!BA().staffel)for(const u of LAEUFER)if(u.fertig==null)bahnZeitHochrechnen(u);
       done=true;
+      // ZEITFAHREN-RUNDFAHRT (61-12): ist noch eine Etappe offen, wird das naechste Rennen gebaut (setzt done wieder zurueck); sonst bleibt es beim Spielende.
+      if(BA().zeitfahren)zfRfEtappenEnde();
     }
   }
   // Sicherheitsdeckel jeder Bahn in Sim-Sekunden (s. Kommentar am Rennende in stepSpurt()).

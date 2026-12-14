@@ -4306,10 +4306,10 @@
   const BLICK_4_AUS_SEKTOR=[3,2,1,0];               // k bei vier Sektoren: O, S, W, N -> blickAus-Schluessel
   const BLICK_8_AUF_4=[3,3,2,1,1,1,0,3];            // k bei acht Sektoren -> blickAus-Schluessel (Rueckfall)
   const blickMerk=new WeakMap();                    // Laeufer -> {k, n} (nur Anzeige)
-  function blickSektor(w,kVorher,n){
+  function blickSektor(w,kVorher,n,hys){
     const breite=2*Math.PI/n;
     const norm=(a)=>{ a%=2*Math.PI; if(a>Math.PI)a-=2*Math.PI; if(a<-Math.PI)a+=2*Math.PI; return a; };
-    if(kVorher!=null&&Math.abs(norm(w-kVorher*breite))<=breite/2+BLICK_HYSTERESE)return kVorher;
+    if(kVorher!=null&&Math.abs(norm(w-kVorher*breite))<=breite/2+(hys==null?BLICK_HYSTERESE:hys))return kVorher;
     return ((Math.round(w/breite)%n)+n)%n;
   }
   // traeger: das Objekt, an dem die Hysterese haengt (der Laeufer); tx/ty: Bewegungsrichtung auf dem
@@ -4323,6 +4323,25 @@
     const k=blickSektor(Math.atan2(ty,tx),m?m.k:null,n);
     if(traeger&&(!m||m.k!==k)){ try{ blickMerk.set(traeger,{k,n}); }catch(e){} }
     return n===8?BLICK_8_AUF_4[k]:BLICK_4_AUS_SEKTOR[k];
+  }
+
+  // ACHT RICHTUNGEN FUER FIGUREN MIT DIAGONAL-STREIFEN (Chris, 13.12.: "Charaktere laufen nach oben, das Modell bewegt sich nach
+  // rechts ... wir haben Nord, Sued, Ost, West und sogar schraeg"). Eigener Weg NEBEN blickAusWinkel(), damit kein anderer
+  // Aufrufer (Takeshi, Staffel, TDM) sich aendert: gerechnet wird in acht Sektoren (k 0 = Osten, im Uhrzeigersinn auf dem Bildschirm:
+  // 1 SO, 2 S, 3 SW, 4 W, 5 NW, 6 N, 7 NO), mit eigener Hysterese in einer eigenen WeakMap NEBEN dem Laeufer (nur Anzeige, kein
+  // Feld am Objekt, kein Zufall). Ergebnis {k, r4}: r4 ist der blickAus()-Schluessel der naechsten der VIER Grundrichtungen
+  // (BLICK_8_AUF_4, der Rueckfall fuer jede Figur OHNE Diagonal-Streifen), k geht als `vizBlick8` ins Zeichen-Argument, wo
+  // zeichnePixelFigur() die Diagonale waehlt, falls die Figur sie hat.
+  const BLICK8_HYSTERESE=0.17;                      // rad (~10 Grad) ueber die Sektorgrenze hinaus
+  const blickMerk8=new WeakMap();                   // Laeufer -> k (nur Anzeige)
+  function blickAusWinkel8(traeger,tx,ty){
+    let k=traeger?blickMerk8.get(traeger):undefined;
+    if(Math.abs(tx)+Math.abs(ty)>1e-9&&isFinite(tx)&&isFinite(ty)){
+      k=blickSektor(Math.atan2(ty,tx),k==null?null:k,8,BLICK8_HYSTERESE);
+      if(traeger){ try{ blickMerk8.set(traeger,k); }catch(e){} }
+    }
+    if(k==null)k=0;
+    return {k,r4:BLICK_8_AUF_4[k]};
   }
 
   // VOLLBILD-CHARAKTERE (24.08.): manche neuen Monster-Blaetter (Golem/Kraken/Werwolf) sind
@@ -4918,6 +4937,11 @@
   // zeichneSpurt() fuer genau diesen Fall mitgibt) -- eine Ausfallschritt-Pose statt der
   // vorherigen liegenden "tod"-Pose, ohne dass diese Funktion dafuer eine eigene Formel braucht.
   const HYROX_PIXEL_ART={technik:"hyroxTechnik", kletter:"hyroxKletter", kraft:"hyroxKraft"};
+  // Hat die Figur Diagonal-Streifen zum Laufen (south-east UND north-east)? Nur Lesen, fuer die Blickwahl und den Sicht-Waechter.
+  function figurHatDiagonale(u){
+    const z=PIXEL_FIGUR_AKTIV?pixelFigurLaden(u.n):null, w=z&&z.fig&&z.fig.a&&z.fig.a.walk;
+    return !!(w&&w["south-east"]&&w["north-east"]);
+  }
   function zeichnePixelFigur(ctx,u,x,y,G,z,r0){
     const fig=z.fig;
     const grund=z.bilder.get("south.png")||z.bilder.get(fig.r[0]+".png");
@@ -4958,6 +4982,12 @@
     // Nachgenerierung durch ist), bleibt die bisherige Naeherung: der Ost-Streifen, gespiegelt
     // je nach Lauf-/Blickrichtung links/rechts (`wunsch` unten faellt dann auf "east" zurueck).
     const spiegel=(r0===1)||(r0===0&&(u.vx||0)<0);
+    // ACHT RICHTUNGEN (Chris, 13.12.): `u.vizBlick8` (Sektor 0..7, 0 = Osten, im Uhrzeigersinn: 1 SO, 3 SW, 5 NW, 7 NO) setzt nur ein Zeichen-
+    // Stellvertreter (blickAusWinkel8, 10-01). Hat DIESE Figur fuer die gewuenschte Diagonale einen Streifen (bisher 24 Figuren:
+    // south-east/north-east, West ist Ost gespiegelt), wird er genommen; sonst bleibt es bei r0, der naechsten der vier Grundrichtungen.
+    const k8=(u.vizBlick8!=null&&u.vizBlick8>=0&&u.vizBlick8<8)?u.vizBlick8:-1;
+    const diagName=(k8===1||k8===3)?"south-east":(k8===5||k8===7)?"north-east":null;
+    const diagSpiegel=(k8===3||k8===5);
     const zeichneBild=(e,f,dx,dy,winkel,spiegeln)=>{
       const m=e.mass;
       ctx.save();
@@ -4973,7 +5003,8 @@
       const def=fig.a[art];
       if(def){
         const wunsch=(r0===2)?"south":(r0===0)?"north":"east";
-        const d=def[wunsch]?wunsch:(def.east?"east":"south");
+        const dd=(diagName&&def[diagName])?diagName:null;
+        const d=dd||(def[wunsch]?wunsch:(def.east?"east":"south"));
         const [stamm,n]=def[d];
         const e=z.bilder.get(stamm+"-"+d+".png");
         // Lauf-Streifen mit kaputten Bildern (PIXEL_LAUF_BEREICH): nur der saubere Bereich, sonst Grundpose.
@@ -4997,7 +5028,7 @@
           }
           if(!isFinite(f))f=n-1;
           // Gespiegelt wird nur der Ost-Streifen (fuer Westen); die Front nie.
-          zeichneBild(e,f,0,0,0,spiegel&&d==="east");
+          zeichneBild(e,f,0,0,0,dd?diagSpiegel:(spiegel&&d==="east"));
           return;
         }
       }
@@ -5009,6 +5040,10 @@
     let pe=z.bilder.get(wunschPose+".png"), poseSpiegeln=false;
     if(!geladen(pe)&&wunschPose==="west"&&geladen(z.bilder.get("east.png"))){ pe=z.bilder.get("east.png"); poseSpiegeln=true; }
     if(!geladen(pe))pe=grund;
+    if(diagName){
+      const pd=z.bilder.get((k8===1?"south-east":k8===3?"south-west":k8===5?"north-west":"north-east")+".png");
+      if(geladen(pd)){ pe=pd; poseSpiegeln=false; }
+    }
     let dx=0,dy=0,winkel=0;
     if(art==="walk")dy=-Math.abs(Math.sin((t*7+u.id)*Math.PI/4.5))*1.6*G;
     else if(art==="angriff")dx=(vor||1)*Math.sin(Math.min(1,Math.max(0,1-u.lunge/0.2))*Math.PI)*4*G;
@@ -51794,7 +51829,12 @@
   // waehrend des Rennens pro Bein um, misst sich aber ueber `bahnLeistung`/`etappenZeit`,
   // nicht hierueber) — deshalb ist dieser Wechsel fuer Spurt/Climbing/Takeshi
   // bit-identisch: `bahnZeit(u) === u.fertig` dort in jedem Fall.
-  function bahnZeit(u){ return u.fertig==null?null:u.fertig-(u.startT||0); }
+  function bahnZeit(u){
+    if(u.fertig==null)return null;
+    // ZEITFAHREN-RUNDFAHRT (61-12): die Zeiten der abgeschlossenen Etappen kommen dazu (Gesamtzeit); ohne Rundfahrt 0 und der Wert bleibt exakt der alte.
+    const rf=zfRfVorherVon(u);
+    return rf?u.fertig-(u.startT||0)+rf:u.fertig-(u.startT||0);
+  }
   // ===================================================================================
   // DIE ANGEZEIGTE ZEIT IST DIE ZEIT, DIE MAN ZUGESCHAUT HAT (Chris' Fund 13.09.).
   //
@@ -52722,20 +52762,10 @@
           }
         }
       }
-      // J2-REGIE (optional, Klasse A): die Kamera-Automatik springt auf den Fahrer, der am
-      // letzten Messpunkt innerhalb von 3 % des Hot Seats liegt — statt stur nach
-      // Startnummer —, mit einer Mindestverweildauer von 4 echten Sekunden, damit sie nicht
-      // zwischen Kandidaten flackert. Nur im Auto-Modus und erst mit einem Hot Seat; ohne
-      // Kandidaten bleibt die alte Automatik (naechster nach Startnummer, s. stepSpurt).
-      if(hs&&bahnFokusAuto&&!done&&!zfKontaktHalt()&&(rennT-ttRegieSeit)*zeitFaktor()>=TT_REGIE_MIN_SEK){
-        let kand=null;
-        for(const u of LAEUFER){
-          if(u.fertig!=null||!u.vizAmpel||(u.startT||0)>rennT)continue;
-          if(Math.abs(u.vizAmpel.delta)>TT_REGIE_NAEHE*u.vizAmpel.ref)continue;
-          if(!kand||u.vizAmpel.k>kand.vizAmpel.k||(u.vizAmpel.k===kand.vizAmpel.k&&Math.abs(u.vizAmpel.delta)<Math.abs(kand.vizAmpel.delta)))kand=u;
-        }
-        if(kand&&kand.id!==bahnFokus){ bahnFokus=kand.id; ttRegieSeit=rennT; }
-      }
+      // J2-REGIE ABGELOEST (14.12., Zeitfahr-Anzeige Scheibe 3): die Kamera-Automatik des Zeitfahrens folgt jetzt den sieben Regie-Regeln aus
+      // docs/design/zeitfahren-anzeige-13-12.md Abschnitt 4 (zfRegieSchritt in 64-06; Entscheidung, Zieleinlauf um einen Platz, Messpunkt-Moment,
+      // enges Duell, Bester auf der Strecke, ruhige Phase), dazu die Rennmomente (Einblender) und der Bestzeit-Geist. Reine Anzeige, schreibt nur bahnFokus.
+      zfRegieSchritt();
     }
     // POD: Kopfzeile, Balken und Endstand fuer vier Teams (s. updateHudBahnPod).
     if(bahnPodAnzeigeAktiv()){ updateHudBahnPod(); return; }
@@ -56381,7 +56411,7 @@
     const zonen=BA().gelaende; let h=0;
     for(const z of zonen){
       if(pos<=z.von)return h;
-      const d=z.art==="steigung"?ZF_SEITE_STEIG:z.art==="abfahrt"?-ZF_SEITE_ABF:0;
+      const d=z.art==="steigung"?(z.h??ZF_SEITE_STEIG):z.art==="abfahrt"?-(z.h??ZF_SEITE_ABF):0;   // z.h (Rundfahrt, 61-12): eigene Hoehe der Zone, sonst die festen 50/25
       if(pos>=z.bis){ h=Math.max(0,h+d); continue; }
       const q=(pos-z.von)/(z.bis-z.von);
       return Math.max(0,h+d*q*q*(3-2*q));
@@ -56595,10 +56625,15 @@
       ctx.fillText(pf?"KOPFSTEIN":"DIRT",(x0+x1)/2,yB-4);
     }
     // Zwischenzeiten
+    // ZEITFAHR-ANZEIGE SCHEIBE 1 (14.12.): an jedem Messpunkt und im Ziel steht die beste Zeit dort und wer sie haelt (reine Anzeige, zfMessBeste in 64-06).
+    const mess=zfMessBeste();
+    const messText=(b)=>b?bahnZeitText(b.zeit).replace(" min","")+" "+(b.n.length>11?b.n.slice(0,10)+"…":b.n):"";
     for(let ci=0;ci<cps.length;ci++){
       const x=bandX(cps[ci]); ctx.strokeStyle="rgba(242,215,90,.8)"; ctx.lineWidth=1.2;
       ctx.beginPath(); ctx.moveTo(x,yT+2); ctx.lineTo(x,yB+2); ctx.stroke();
       ctx.font="800 9px "+ZF_SCHRIFT; ctx.textAlign="center"; ctx.fillStyle="#f2d75a"; ctx.fillText("ZZ"+(ci+1),x,yT+2);
+      const bt=messText(mess.mpBest[ci]);
+      if(bt){ ctx.font="700 9px "+ZF_SCHRIFT; ctx.fillStyle="#f4e6c4"; ctx.textAlign="left"; ctx.fillText("Bestzeit "+bt,x+8,yB+13); }
     }
     // Profillinie, nach Zonenart gefaerbt (dieselben Farben wie die Baender im Fokus-Panel)
     ctx.lineWidth=2.4; ctx.lineCap="round";
@@ -56610,6 +56645,7 @@
     // Start und Ziel
     ctx.font="700 8px "+ZF_SCHRIFT; ctx.fillStyle="#97a1b3"; ctx.textAlign="left"; ctx.fillText("START",bx0-12,yB+13);
     ctx.textAlign="right"; ctx.fillText("ZIEL",bx1+12,yB+13);
+    { const bt=messText(mess.zielBest); if(bt){ ctx.font="700 9px "+ZF_SCHRIFT; ctx.fillStyle="#f4e6c4"; ctx.textAlign="right"; ctx.fillText("Bestzeit "+bt,bx1-18,yB+13); } }
     ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(bx1,yT+1); ctx.lineTo(bx1,yB+2); ctx.stroke();
     // Laeufer: ein Punkt je Fahrer auf der Linie. Wartende (Rampe) und Eingelaufene zaehlt der Kopf oben.
     zfBandPunkte=[];
@@ -57321,6 +57357,7 @@
       const frac=bahnGeistPosition(hs,te);
       // Seitenansicht (Task #155): der Geist steht auf der Strasse an dieser Stelle, nicht auf einer Spur.
       let gx=camX(frac), gy=zfSeiteAn?zfMitteY(frac)+5-16:bahnY(fok.bahnZ);
+      if(zfSeiteAn&&zfIso()&&zfIsoGeistFigur())return;   // Zeitfahr-Anzeige Scheibe 2: im letzten Viertel, wenn es um etwas geht, laeuft der Bestzeit-Halter als durchscheinende Figur mit (61-09)
       if(zfSeiteAn&&zfIso()){ const q=zfIsoPunkt(frac), b=zfIsoBild(q.gx,q.gy,q.h); gx=b[0]; gy=b[1]-16; }
       if(gx>-20&&gx<W+20){
         ctx.save(); ctx.globalAlpha=0.75;
@@ -57501,7 +57538,7 @@
   }
   function zfIsoWelt(){
     const zonen=BA().gelaende||[];
-    const wid=zfIsoWeltId(), thema0=ZF_ISO_WELTEN[wid], sk=thema0.gemalt?zfIsoStreckeSchluessel():"", schl=wid+(sk?"|"+sk:"")+JSON.stringify(zonen)+"|"+bahnZfTyp+JSON.stringify(BA().belag||null);   // der Streckentyp (61-11) steht im Schluessel: Belag und Requisiten wechseln mit ihm
+    const wid=zfIsoWeltId(), thema0=ZF_ISO_WELTEN[wid], sk=thema0.gemalt?zfIsoStreckeSchluessel():"", schl=wid+(sk?"|"+sk:"")+JSON.stringify(zonen)+"|"+bahnZfTyp+JSON.stringify(BA().belag||null)+(zfAbAn()?"|ab":"");   // der Streckentyp (61-11) steht im Schluessel: Belag und Requisiten wechseln mit ihm
     if(thema0.gemalt)zfHWid=wid;
     if(zfIsoWeltSpeicher&&zfIsoWeltSpeicher.schluessel===schl)return zfIsoWeltSpeicher.welt;
     if(thema0.gemalt){ const wg=zfHWelt(wid,zfHThemaFuerSeed(thema0,sk),schl); zfIsoWeltSpeicher={schluessel:schl,welt:wg}; return wg; }
@@ -57601,6 +57638,15 @@
       // Die Strasse ist je Bogenlaenge unterschiedlich breit (zfHHalbBreite); davon gehen Randstein und Fussbreite (0,7 m) ab. Wartende stehen
       // auf der Strecke vor dem Start (der Weg beginnt EXT = 6 m davor), Eingelaufene hinter dem Ziel (ebenso EXT), beide folgen der Kurve.
       const rand=(s)=>Math.max(0.3,zfHHalbBreite(s)-0.7);
+      // S1 (v2): im Massenstart mit Stempel laufen die Zwoelf ueber die GANZE Wegbreite (je Platz ein Streifen, 0,9 der Breite), nicht in einer 1,9 m schmalen Reihe: so sieht man den Trichter von sechs auf drei Spuren (nur Anzeige)
+      const abBreit=zfAbAn()&&zfRfGridAn(), qAb=(s)=>abBreit?((u.bahnZ+0.5)/n-0.5)*1.8*rand(s):quer;
+      { const rs=zfRfRasterVon(u);   // 61-12 (R3): Massenstart-Raster, sechs Spuren in zwei Reihen nach Slots, hinter der Linie; ab 12 % Strecke gleitet die Spur ganz in die gewohnte Lage
+        const uebergang=abBreit?0.06:0.12;   // S1: auf dem langen Weg etwa 18 m statt 37 m
+        if(rs&&u.fertig==null&&u.pos<uebergang){
+          const lq=rs.quer, t=Math.max(0,u.pos)/uebergang, s0=w.EXT+u.pos*w.L, m0=rand(s0)+0.4, q=Math.max(-m0,Math.min(m0,lq*(1-t)+qAb(s0)*t));
+          if(u.pos<0){ const a=w.stelle(s0,q); return {gx:a.gx,gy:a.gy,h:a.h}; }
+          const a=w.wp(u.pos,q); return {gx:a.gx,gy:a.gy,h:a.h};
+        } }
       if(u.fertig==null&&(u.startT||0)>rennT){
         const k=zfWarteIndex(u), r=Math.floor(Math.min(k,11)/3), s=w.EXT-(1.8+r*1.15), q=[-1.5,0,1.5][k%3], a=w.stelle(s,Math.max(-rand(s),Math.min(rand(s),q)));   // 14.12.: drei Spuren nebeneinander statt zwei, mehr Abstand, damit die Startgruppe nicht uebereinander steht
         return {gx:a.gx,gy:a.gy,h:a.h};
@@ -57613,7 +57659,7 @@
       // BAHN-KONTAKT (H4b): Rausschub und Lava-Sturz stehen dort, wo die Rechnung sie hat (u.pos bleibt am Ausgangspunkt, quer ueber den Wegrand hinaus).
       const ko=zfKontaktVersatz(u,m);
       if(ko){ const a=w.wp(u.pos,Math.max(-m,Math.min(m,quer))+ko.quer); return {gx:a.gx,gy:a.gy,h:a.h-ko.runter}; }
-      const a=w.wp(u.pos,Math.max(-m,Math.min(m,quer)));
+      const a=w.wp(u.pos,Math.max(-m,Math.min(m,qAb(sp))));
       return {gx:a.gx,gy:a.gy,h:a.h};
     }
     if(u.fertig==null&&(u.startT||0)>rennT){
@@ -57668,6 +57714,35 @@
     return {x:p[0], y:p[1]-16};
   }
   const zfIsoFigur=()=>Math.max(0.55,zfIsoStufe()*0.0285);
+  // LAUFRICHTUNG DER FIGUR (Chris, 13.12.: "Charaktere laufen nach oben, das Modell bewegt sich nach rechts"). Die Figur schaut dorthin, wohin
+  // sie auf dem BILDSCHIRM laeuft: Wegrichtung an ihrer Stelle (Fenster +-1,2 m um den Fortschritt, damit eine Kurve nicht zackt), durch
+  // dieselbe Raute-Umrechnung wie die Figur selbst, Hoehenstufen (Hang, Bruecke) eingerechnet. Wartende schauen in Startrichtung, Eingelaufene
+  // laufen in Zielrichtung aus, wer stuerzt oder getackelt wurde behaelt die Wegrichtung (die Verschiebung zur Seite ist nur Anzeige). Ergebnis:
+  // {tx,ty} Einheitsvektor im Bild, {k,r4} aus blickAusWinkel8 (Hysterese gegen Flackern, Erinnerung neben dem Laeufer). Nur Anzeige, kein rr().
+  function zfIsoBlick(u,platz){
+    const w=zfIsoWelt();
+    const pos=(u.fertig!=null||platz>=0)?1:(((u.startT||0)>rennT)?0:Math.max(0,Math.min(1,u.pos||0)));
+    const d=Math.min(0.5,1.2/Math.max(8,w.L));
+    const a=w.wp(Math.max(0,pos-d),0), b=w.wp(Math.min(1,pos+d),0);
+    const pa=zfIsoBild(a.gx,a.gy,a.h), pb=zfIsoBild(b.gx,b.gy,b.h);
+    let dx=pb[0]-pa[0], dy=pb[1]-pa[1]; const l=Math.hypot(dx,dy);
+    if(l>1e-6){ dx/=l; dy/=l; } else { dx=0; dy=0; }
+    const r=blickAusWinkel8(u,dx,dy);
+    // r4: die vier Grundrichtungen mit der gewohnten Hysterese (14 Grad) fuer Figuren OHNE Diagonal-Streifen; so weicht ihr Bild nie mehr als eine
+    // Viertelrunde plus Hysterese von der Laufrichtung ab (ein Rueckfall aus den acht Sektoren waere bis 67 Grad daneben).
+    return {tx:dx,ty:dy,k:r.k,r4:blickAusWinkel(u,dx,dy)};
+  }
+
+  // Pruefsonde Laufrichtung: je Laeufer Position des Fusses in Welt-Bildeinheiten (ohne Kamera), Sektor k (0 = O, im Uhrzeigersinn, 8 Sektoren), gezeigte Grundrichtung r4 (0 N, 1 W, 2 S, 3 O) und ob
+  // seine Figur Diagonal-Streifen hat (dann wird der Sektor selbst gezeigt, sonst r4). Aus zwei Aufrufen laesst sich die tatsaechliche Bewegung im Bild messen.
+  function zfIsoBlickProbe(){
+    return LAEUFER.map(u=>{
+      const platz=rennFertig.indexOf(u), b=zfIsoBlick(u,platz), f=zfIsoFuss(u,platz), p0=zfIsoZiel(f.gx,f.gy,f.h), z=(typeof pixelFigurLaden==="function")?pixelFigurLaden(u.n):null;
+      const w=z&&z.fig&&z.fig.a&&z.fig.a.walk;
+      return {id:u.id,n:u.n,st:u.fertig!=null?"ziel":((u.startT||0)>rennT?"warte":"lauf"),x:p0[0],y:p0[1],k:b.k,r4:b.r4,tx:b.tx,ty:b.ty,
+        winkel:Math.round(Math.atan2(b.ty,b.tx)*180/Math.PI),diag:figurHatDiagonale(u),pixel:!!z};
+    });
+  }
 
   // ---- Welten als Daten und Asset-Tabelle (Z5) ----------------------------------------------------------------------------------------
   // WELTEN-NEUTRAL (PM 12.12., Chris: Dark-Fantasy-Sci-Fi; Strecken fuehren z. B. durch Hoelle, Himmel, Raumstation, Untoten-Sumpf):
@@ -57709,7 +57784,7 @@
   const ZF_ISO_WELT_JE_KULISSE=Object.freeze({"etappe-vulkan":"hoellenschlund","bergzeitfahren-alpen":"frostpass","etappe-pass":"frostpass","abfahrt-kamm":"frostpass",
     "wueste-hitze":"wuestenpfad","etappe-strade-bianche":"wuestenpfad","etappe-mittelgebirge":"moorwald","huegel-weinberge":"moorwald"});
   let zfIsoWeltQa=null;                       // QA-Schalter: Welt-Id erzwingen (window.__arena.zfIsoWelt("hoellenschlund")), null = Wahl nach Kulisse
-  function zfIsoWeltId(){ if(zfIsoWeltQa&&ZF_ISO_WELTEN[zfIsoWeltQa])return zfIsoWeltQa; const k=kulisseAktiv&&kulisseAktiv.disc===disc?kulisseAktiv.id:""; const w=ZF_ISO_WELT_JE_KULISSE[k]||"standard"; return ZF_ISO_WELTEN[w]?w:"standard"; }
+  function zfIsoWeltId(){ if(zfIsoWeltQa&&ZF_ISO_WELTEN[zfIsoWeltQa])return zfIsoWeltQa; { const rg=zfRfGebiet(); if(rg&&ZF_ISO_WELTEN[rg])return rg; }   /* 61-12: in der Rundfahrt das Gebiet der Etappe */ const k=kulisseAktiv&&kulisseAktiv.disc===disc?kulisseAktiv.id:""; const w=ZF_ISO_WELT_JE_KULISSE[k]||"standard"; return ZF_ISO_WELTEN[w]?w:"standard"; }
   // Asset-Tabelle: "welt/name" -> {w,h,ax,ay,bild:Image} (Bildgroesse im Raster 48 je Meter, Anker = Fusspunkt). Chris hat 300 Generationen
   // freigegeben; die Bilder legt ein anderer Auftrag unter public/sprites/kulissen/zeitfahren/<welt>/<name>.png ab und tragen sich hier ein.
   // Solange ein Eintrag fehlt, zeichnet das Modul den Platzhalter aus Code (kein 404, kein Nachladen zur Laufzeit).
@@ -57909,20 +57984,25 @@
     const wartend=LAEUFER.some(o=>o.fertig==null&&(o.startT||0)>rennT);
     let zx, zy;
     // Totale: vor dem ersten Start und wenn alle im Ziel sind
-    const total=rennT<2.5||(!aktiv.length&&!wartend);
+    // S1 (v2): im Massenstart mit Stempel zeigt die Regie den TRICHTER (sechs Spuren werden drei) als Totale auf das Feld, solange das Feld (der mittlere Laeufer) noch nicht bei 17 % der Strecke ist (nur Bild)
+    const abTrichter=zfAbAn()&&zfRfGridAn()&&rennT>=2.5&&aktiv.length>0&&[...aktiv].map(o=>o.pos).sort((x,y)=>x-y)[aktiv.length>>1]<0.17&&!zfKontaktHalt();
+    const total=rennT<2.5||(!aktiv.length&&!wartend)||abTrichter;
     const halt=zfKontaktHalt();
     if(total&&!k.frei){
-      const w=zfIsoWelt(), vorStart=rennT<2.5&&w.gemalt&&w.wp, sw=vorStart?w.wp(0.07,0):null, m=sw?zfIsoZiel(sw.gx,sw.gy,sw.h):zfIsoZiel(w.WB/2,w.HB/2,1);   // 14.12.: vor dem Start liegt Start und Aufstellung in der Bildmitte (nicht unter der Seitenleiste)
+      const w=zfIsoWelt(), vorStart=rennT<2.5&&w.gemalt&&w.wp, sw=vorStart?(zfRfGridAn()?w.stelle(w.EXT-2.4,0):w.wp(0.07,0)):null, m=sw?zfIsoZiel(sw.gx,sw.gy,sw.h):zfIsoZiel(w.WB/2,w.HB/2,1);   // 14.12.: vor dem Start liegt Start und Aufstellung in der Bildmitte (nicht unter der Seitenleiste)
       zx=m[0]; zy=m[1];
-      if(k.stufe!=="weit"){ k.stufe="weit"; k.stufeSeit=rennT; }
-      k.einstellung="Totale"; k.grund=aktiv.length?"Lage vor dem Start: die Welt ist größer als der Schirm":(wartend?"Lage vor dem Start":"Alle im Ziel: die Strecke im Überblick");
+      if(vorStart&&zfAbAn())zy-=zfHGb(w.welt).torHoch||0;   // S1: das breite Tor ragt (je nach Gebiet und Blickrichtung) ueber den Bildrand, die Kamera haelt hoeher, damit die Pfeilerkappen im Bild bleiben (nur Bild, Gebiet-Merkmal torHoch = Hub in Welteinheiten)
+      if(abTrichter){ let sx=0, sy=0; for(const o of aktiv){ const q=zfIsoLaeuferZiel(o); sx+=q[0]; sy+=q[1]; } const tm=zfIsoWelt().wp(0.1,0), zt=zfIsoZiel(tm.gx,tm.gy,tm.h); zx=0.5*sx/aktiv.length+0.5*zt[0]; zy=0.5*sy/aktiv.length+0.5*zt[1]; }   // Mitte zwischen Feld und Trichtermitte
+      const stu=abTrichter?"weit":(zfRfGridAn()&&rennT<2.5)?(zfAbAn()?"nah":"mittel"):"weit";   // 61-12 (R3): die Startaufstellung im Massenstart (zwei Reihen) steht gross im Bild, damit die Namen nicht uebereinanderliegen
+      if(k.stufe!==stu){ k.stufe=stu; k.stufeSeit=rennT; }
+      k.einstellung="Totale"; k.grund=abTrichter?"Trichter: die Strecke wird von sechs auf drei Spuren schmaler":aktiv.length?"Lage vor dem Start: die Welt ist größer als der Schirm":(wartend?"Lage vor dem Start":"Alle im Ziel: die Strecke im Überblick");
       k.id=fok?fok.id:null; k.ansage="";
     }else if(k.frei){
       zx=k.frei.x; zy=k.frei.y; k.einstellung="Freie Kamera"; k.grund=k.frei.grund||"Auf Klick";
     }else if(halt){
       // REGIE-HALT (nur Anzeige, 64-06 zfKontaktHalt): Tackle bzw. Lava-Sturz. Sofort schneiden (keine Schnittsperre, keine Vorankuendigung), nah, Angreifer und Opfer
       // gemeinsam im Bild; im letzten Drittel gleitet die Kamera zum Opfer, das aufsteht und an den Ausgangspunkt zurueckkehrt.
-      const za=zfIsoLaeuferZiel(halt.a), zb=zfIsoLaeuferZiel(halt.b), q=Math.max(0,Math.min(1,((rennT-halt.t0)/halt.dauer-0.4)/0.4)), w=Math.hypot(za[0]-zb[0],za[1]-zb[1])>12?1:0.5+0.5*q;   // ueber etwa 24 m Abstand (Messhebel qa) nur das Opfer
+      const za=zfIsoLaeuferZiel(halt.a), zb=zfIsoLaeuferZiel(halt.b), q=Math.max(0,Math.min(1,((rennT-halt.t0)/halt.dauer-0.4)/0.4)), w=halt.art==="abprall"?0.5:(Math.hypot(za[0]-zb[0],za[1]-zb[1])>12?1:0.5+0.5*q);   // ueber etwa 24 m Abstand (Messhebel qa) nur das Opfer
       zx=za[0]*(1-w)+zb[0]*w; zy=za[1]*(1-w)+zb[1]*w;
       const titel=halt.art==="sturz"?zfGefahr().titel:halt.art==="abprall"?"Abprall":"Tackle";
       if(k.einstellung!==titel||k.id!==halt.b.id){
@@ -57937,7 +58017,8 @@
       if(fok.id!==k.id){
         const altU=LAEUFER.find(o=>o.id===k.id), alt=altU?zfIsoLaeuferZiel(altU):[k.x,k.y];
         const weit=Math.hypot(ziel[0]-k.x,ziel[1]-k.y)>10;     // mehr als etwa 20 m im Bild: ein Schnitt, keine Fahrt
-        const grund=(altU&&altU.fertig!=null)?"Schnitt: "+fok.n+" ist jetzt auf der Strecke, der Vorgänger im Ziel":"Schnitt: "+fok.n+" liegt knapp am Hot Seat";
+        const rg=(zfRegZ&&zfRegZ.erster===LAEUFER[0]&&zfRegZ.id===fok.id&&zfRegZ.regel>=2&&zfRegZ.grund)?zfRegZ.grund:null;   // Regie-Regel aus 64-06 (Zeitfahr-Anzeige Scheibe 3)
+        const grund=rg?"Schnitt: "+rg:((altU&&altU.fertig!=null)?"Schnitt: "+fok.n+" ist jetzt auf der Strecke, der Vorgänger im Ziel":"Schnitt: "+fok.n+" folgt der Regie");
         if(!weit){ k.id=fok.id; k.cutBis=null; k.einstellung="Verfolgerfahrt"; k.grund="Fahrt zu "+fok.n; }
         else if(!bahnFokusAuto){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; k.cutSeit=rennT; k.cutBis=null; k.ansage=""; k.einstellung="Freie Kamera"; k.grund="Klick auf "+fok.n; }
         else if(k.cutBis==null){
@@ -57954,17 +58035,28 @@
       const vor=zfIsoWelt().wp(Math.min(1,ak.fertig!=null?1:ak.pos+0.012),0), vz=zfIsoZiel(vor.gx,vor.gy,vor.h);
       const lauf=ak.fertig==null&&(ak.startT||0)<=rennT;
       zx=lauf?z2[0]*0.65+vz[0]*0.35:z2[0]; zy=lauf?z2[1]*0.65+vz[1]*0.35:z2[1];
+      // 61-12 (R3): im Zieleinlauf der Rundfahrt liegt der Zielbogen im Bild (die Kamera rueckt ab 88 % Richtung Ziellinie, bis zu 60 %); nur Regie, keine Rechnung
+      // S1: bei dem langen Weg steht das breite Zieltor mit der Linie voll im Bild (Kamera fast ganz auf der Linie)
+      if(lauf&&zfRfAn()&&ak.pos>(zfAbAn()?0.9:0.88)){ const zl=zfIsoWelt().wp(1,0), zz=zfIsoZiel(zl.gx,zl.gy,zl.h), b=zfAbAn()?Math.min(1,(ak.pos-0.9)/0.06)*0.95:Math.min(1,(ak.pos-0.88)/0.08)*0.6; zx=zx*(1-b)+zz[0]*b; zy=zy*(1-b)+zz[1]*b; }
       // Zoomstufe: nah beim Einholen (ein anderer Laeufer auf der Strecke innerhalb von etwa 7 m), sonst mittel; mindestens 2 s je Stufe
       let wunsch="mittel", grundZ="";
       if(lauf){
         const w=zfIsoWelt(); let nahe=null, nd=1e9;
         for(const o of aktiv){ if(o===ak)continue; const d=Math.abs(o.pos-ak.pos)*w.L; if(d<nd){ nd=d; nahe=o; } }
-        if(nahe&&nd<=7){ wunsch="nah"; grundZ="Einholen: "+nahe.n+" "+nd.toFixed(0)+" m "+(nahe.pos>ak.pos?"voraus":"dahinter"); }
+        if(nahe&&nd<=7&&!(zfRfAn()&&ak.pos>0.9)){ wunsch="nah"; grundZ="Einholen: "+nahe.n+" "+nd.toFixed(0)+" m "+(nahe.pos>ak.pos?"voraus":"dahinter"); }
       }
       if(wunsch!==k.stufe&&rennT-k.stufeSeit>=2){ k.stufe=wunsch; k.stufeSeit=rennT; }
       if(k.einstellung==="Verfolgerfahrt"||k.einstellung==="Schnitt"){ if(k.stufe==="nah"){ k.einstellung="Nahaufnahme"; k.grund=grundZ||k.grund; } }
       else if(k.einstellung==="Nahaufnahme"&&k.stufe!=="nah"){ k.einstellung="Verfolgerfahrt"; }
       if(k.einstellung==="Nahaufnahme"&&k.stufe==="nah")k.grund=grundZ||k.grund;
+      // ZEITFAHR-ANZEIGE SCHEIBE 3 (14.12.): Regie-Regeln aus 64-06. Enges Duell = Zweier-Einstellung (beide im Bild, nur wenn auch im BILD nahe beieinander,
+      // Regel 5); sonst nennt das Regie-Feld die gerade geltende Regel (Entscheidung, Zieleinlauf um Platz n, Messpunkt, bester Fahrer).
+      if(k.einstellung==="Zweier-Einstellung")k.einstellung=k.stufe==="nah"?"Nahaufnahme":"Verfolgerfahrt";
+      const dp=lauf?zfRegieDuellPartner(ak):null, zp=dp?zfIsoLaeuferZiel(dp):null;
+      if(zp&&Math.hypot(zp[0]-z2[0],zp[1]-z2[1])<=ZF_REGIE.duellBildE){
+        zx=(z2[0]+zp[0])/2; zy=(z2[1]+zp[1])/2; k.einstellung="Zweier-Einstellung"; k.grund=zfRegZ.grund;
+        if(k.stufe!=="nah"&&rennT-k.stufeSeit>=2){ k.stufe="nah"; k.stufeSeit=rennT; }
+      } else if(zfRegZ&&zfRegZ.erster===LAEUFER[0]&&zfRegZ.id===ak.id&&zfRegZ.regel>=2&&zfRegZ.regel<=6&&zfRegZ.grund&&k.einstellung!=="Tackle")k.grund=zfRegZ.grund;
     }else return;
     const t=Math.min(1,dt*(total?1.5:4));
     if(k.x===0&&k.y===0){ k.x=zx; k.y=zy; }
@@ -57973,7 +58065,8 @@
     if(!k.frei&&fok&&!halt){
       const a=LAEUFER.find(o=>o.id===k.id)||fok, zz=zfIsoLaeuferZiel(a), T=zfIsoStufe();
       const sy=H*0.56+T*(zz[1]-k.y), sx=W*0.46+T*(zz[0]-k.x);
-      if(sy>H*0.64)k.y+=(sy-H*0.64)/T;
+      const syMax=(zfAbAn()&&rennT<2.5&&zfHGb(zfIsoWelt().welt).torHoch)?0.8:0.64;   // S1: vor dem Start haelt die Totale das hohe Tor im Bild, der Fokus-Laeufer darf dort tiefer stehen
+      if(sy>H*syMax)k.y+=(sy-H*syMax)/T;
       if(sy<H*0.3)k.y-=(H*0.3-sy)/T;
       if(sx>W*0.7)k.x+=(sx-W*0.7)/T;
       if(sx<W*0.25)k.x-=(W*0.25-sx)/T;
@@ -58123,6 +58216,26 @@
     zfIsoRegieFeld();
   }
   // Laeufer-Rahmen fuer Klicks (aus der Laeuferschleife in zeichneSpurt aufgerufen)
+  // BESTZEIT-GEIST (Chris, 13.12.: "durchscheinende Figur auf der Strecke, nur im letzten Viertel und nur wenn es um etwas geht"): dieselbe Figur wie der
+  // Halter der Bestzeit (Hot Seat), halbdurchsichtig, dort, wo er nach derselben Fahrzeit war (bahnGeistPosition). REINE ANZEIGE: eine Puppe ausserhalb
+  // von LAEUFER (nicht in der Rechnung, nicht klickbar, keine Begegnung, kein Tackle, kein Windschatten), keine PixelLab-Bestellung. Zustand und Zeitpunkt
+  // kommen aus zfRegieSchritt (64-06, zfRegZ.geist). Rueckgabe wahr, wenn gezeichnet wurde (dann entfaellt die alte Goldmarke).
+  let zfGeistPuppe=null;
+  function zfIsoGeistFigur(){
+    const Z=zfRegZ; if(!zfIso()||!Z||!Z.geist||Z.erster!==LAEUFER[0])return false;
+    const hs=LAEUFER.find(o=>o.id===Z.geist.id), fok=LAEUFER.find(o=>o.id===Z.geist.fahrer); if(!hs||!fok||fok.fertig!=null)return false;
+    if(!zfGeistPuppe||zfGeistPuppe.id!==hs.id)zfGeistPuppe={id:hs.id,n:hs.n,seite:hs.seite,bahnZ:hs.bahnZ,groesse:hs.groesse,fertig:null,startT:0,pos:0};
+    const g=zfGeistPuppe; g.pos=Z.geist.pos;
+    const xy=zfIsoXY(g,-1), x=xy.x, y=xy.y, sk=zfIsoFigur(), bl=zfIsoBlick(g,-1);
+    ctx.save();
+    ctx.imageSmoothingEnabled=false;
+    ctx.globalAlpha=0.28; ctx.fillStyle="#f2d75a"; ctx.beginPath(); ctx.ellipse(x,y+16,16*sk,5.5*sk,0,0,6.283); ctx.fill();
+    ctx.globalAlpha=0.46;
+    ctx.translate(x,y+16); ctx.scale(sk,sk); ctx.translate(-x,-(y+16));
+    zeichneSprite(ctx,{n:hs.n,id:hs.id,vx:bl.tx*4,vy:bl.ty*4,side:hs.seite,vizBlick:bl.r4,vizBlick8:bl.k,vizAniPhase:fok.vizSchritt,lunge:0,down:false,vizSturz:false,hp:1,max:1,groesse:hs.groesse},x,y);
+    ctx.restore();
+    return true;
+  }
   function zfIsoLaeuferMerken(u,x,y,sk){ zfIsoSicht.push({id:u.id,x,y:y+16,b:12*sk,groesse:u.groesse}); }
   // Neues Rennen: Kamera und Merker zuruecksetzen (aufgerufen aus bauSpurt, 63-02). Nur Anzeige.
   function zfIsoReset(){
@@ -58168,36 +58281,50 @@
   const ZFH_ORDNER={frostpass:"zf-frostpass",wuestenpfad:"zf-wuestenpfad",moorwald:"zf-moorwald"};
   function zfHGebietBilder(wid,props){
     const d="welten/"+ZFH_ORDNER[wid]+"/", o={boden:d+"boden.png",c_v1:d+"weg.png",c_steg:d+"steg.png",gefahr:d+"gefahr.png",w_klippe:d+"klippe.png",w_horizont:d+"horizont.png",
-      zentrum:d+"zentrum.png",tor:d+"tor.png",tafel:d+"tafel.png",t_zuschauer_a:d+"t_zuschauer_a.png",t_zuschauer_b:d+"t_zuschauer_b.png"};
+      t_zuschauer_a:d+"t_zuschauer_a.png",t_zuschauer_b:d+"t_zuschauer_b.png"};
     for(const n of props)o["t_"+n]=d+"t_"+n+".png";
     return Object.freeze(o);
   }
+  // EINGEBETTETE REQUISITEN (14.12., public/sprites/welten/zf-requisiten/<gebiet>/, docs/design/zeitfahren-requisiten-14-12.md): freistehende Iso-Teile ohne Sockel, je Teil ein
+  // Schattenbild. idx: Name -> [Fusspunkt x, y, Schatten-Mitte x, y, Breite] (aus index.json); der Schatten liegt mit seiner Mitte auf dem Fusspunkt und wird VOR dem Teil gezeichnet.
+  // Schluessel im Bilder-Satz: r_<name> und r_<name>_s; fuss gilt fuer r_<name>, schAnker fuer r_<name>.
+  // Tor, Tafel und Zentrum (PR #2263, public/sprites/welten/zf-tor/<gebiet>/): ebenfalls freigestellt mit Schatten, derselbe Weg wie die Requisiten (Schluessel r_tor, r_tafel, r_zentrum).
+  function zfHReq(ordner,idx,torIdx){
+    const bilder={}, fuss={}, schAnker={}, breit={};
+    const eintragen=(wurzel,ix)=>{ for(const n of Object.keys(ix)){ bilder["r_"+n]="welten/"+wurzel+"/"+ordner+"/"+n+".png"; bilder["r_"+n+"_s"]="welten/"+wurzel+"/"+ordner+"/"+n+"_schatten.png"; fuss["r_"+n]=[ix[n][0],ix[n][1]]; schAnker["r_"+n]=[ix[n][2],ix[n][3]]; breit["r_"+n]=ix[n][4]; } };
+    eintragen("zf-requisiten",idx); if(torIdx)eintragen("zf-tor",torIdx);
+    return Object.freeze({bilder:Object.freeze(bilder),fuss:Object.freeze(fuss),schAnker:Object.freeze(schAnker),breit:Object.freeze(breit)});
+  }
+  const ZFH_REQ_FROSTPASS=zfHReq("frostpass",{fels_klein:[19,38,27,13,38],fels_gross:[44,68,52,20,88],fels_spitz:[22,86,30,14,45],fels_breit:[46,51,54,21,93],baum_a:[24,65,32,14,48],baum_b:[21,84,29,13,42],pflanze:[23,57,31,14,47],busch:[23,47,31,14,47],spez_a:[20,86,28,13,40],spez_b:[24,55,32,14,49],bergwertung:[51,71,59,21,102],gipfel:[26,74,34,15,52],zuschauer:[23,31,31,14,46],gruppe_felsen:[68,80,76,21,136],gruppe_hang:[63,100,71,21,127],gruppe_wald:[62,100,70,21,124],gruppe_gebiet:[54,100,62,21,109]},{tor:[46,82,54,21,109],tafel:[28,77,36,15,72],zentrum:[72,132,80,21,160]});
+  const ZFH_REQ_WUESTENPFAD=zfHReq("wuestenpfad",{fels_klein:[28,45,36,15,56],fels_gross:[42,77,50,19,85],fels_spitz:[28,88,36,15,56],fels_breit:[53,52,61,21,106],baum_a:[22,80,30,14,45],baum_b:[23,90,31,14,46],pflanze:[27,55,35,15,55],busch:[27,58,35,15,55],spez_a:[28,68,36,15,57],spez_b:[26,55,34,15,53],bergwertung:[55,78,63,21,110],gipfel:[30,87,38,16,60],zuschauer:[26,42,34,15,52],gruppe_felsen:[77,89,85,21,154],gruppe_hang:[69,102,77,21,138],gruppe_wald:[61,106,69,21,123],gruppe_gebiet:[59,82,67,21,118]},{tor:[41,81,49,19,99],tafel:[23,80,31,14,62],zentrum:[72,141,80,21,161]});
+  const ZFH_REQ_MOORWALD=zfHReq("moorwald",{fels_klein:[29,50,37,16,58],fels_gross:[45,92,53,20,90],fels_spitz:[24,88,32,14,48],fels_breit:[58,56,66,21,117],baum_a:[29,90,37,16,58],baum_b:[26,90,34,15,53],pflanze:[27,48,35,15,54],busch:[25,50,33,15,50],spez_a:[24,72,32,14,49],spez_b:[14,34,22,13,28],bergwertung:[55,82,63,21,110],gipfel:[28,68,36,15,56],gruppe_felsen:[78,104,86,21,156],gruppe_hang:[65,102,73,21,130],gruppe_wald:[68,105,76,21,136],gruppe_gebiet:[51,85,59,21,102]},{tor:[51,84,59,21,118],tafel:[25,75,33,15,66],zentrum:[63,121,71,21,142]});
+  const ZFH_REQ_HOELLE=zfHReq("hoellenschlund",{fels_klein:[30,54,38,16,60],fels_gross:[45,91,53,20,90],fels_spitz:[26,88,34,15,53],fels_breit:[53,55,61,21,107],baum_a:[28,89,36,15,56],baum_b:[28,89,36,15,56],pflanze:[28,55,36,15,57],busch:[27,45,35,15,55],spez_a:[25,84,33,15,50],spez_b:[29,56,37,16,58],bergwertung:[59,88,67,21,118],gipfel:[24,80,32,14,49],gruppe_felsen:[79,103,87,21,158],gruppe_hang:[67,102,75,21,135],gruppe_wald:[67,105,75,21,134],gruppe_gebiet:[59,98,67,21,118]},{tor:[52,92,60,21,120],tafel:[30,84,38,16,76],zentrum:[71,99,79,21,158]});
   const ZFH_LICHT_HOELLE=["255,150,50","255,90,20","255,60,10"];
   const ZFH_GEFAHR_HOELLE=Object.freeze({wort:"Lava",titel:"Lava-Sturz",fall:"in die Lava",spritzer:Object.freeze(["#ffd23a","#ff6a1a"]),ring:"#ff8a2a",blasen:Object.freeze(["#ffd23a","#ff7a1a"])});
   // Platzhalter-Welt (Kuestenkarten): keine Lava, eine Schlucht
   const ZFH_GEFAHR_SCHLUCHT=Object.freeze({wort:"Schlucht",titel:"Schlucht-Sturz",fall:"in die Schlucht",spritzer:Object.freeze(["#d8c8a0","#8d8070"]),ring:"#b9aa8f",blasen:Object.freeze(["#d8c8a0","#8d8070"])});
   const ZFH_GEBIET=Object.freeze({
-    hoellenschlund:Object.freeze({bilder:ZFH_BILDER,fuss:ZFH_FUSS,licht:ZFH_LICHT,lichtTon:ZFH_LICHT_HOELLE,himmel:Object.freeze(["#3a0f0d","#1d0a0a","#0b0505"]),vig:0.5,fade:"11,5,5",dunst:Object.freeze(["58,16,12","48,14,10","40,10,8"]),grund:"#1d1a1c",
+    hoellenschlund:Object.freeze({req:ZFH_REQ_HOELLE,reqErsatz:Object.freeze({busch:"spez_b",pflanze:"fels_gross",baum_b:"baum_a"}),bilder:Object.freeze(Object.assign({},ZFH_BILDER,ZFH_REQ_HOELLE.bilder,{r_tor8:"welten/zf-strecken/hoellenschlund/tor_8.png"})),fuss:Object.freeze(Object.assign({},ZFH_FUSS,ZFH_REQ_HOELLE.fuss,{r_tor8:[224,378]})),torBreit:"r_tor8",licht:Object.freeze(Object.assign({r_spez_a:[0,-40,70],r_tor:[0,-70,130],r_tafel:[6,-14,70]},ZFH_LICHT)),lichtTon:ZFH_LICHT_HOELLE,himmel:Object.freeze(["#3a0f0d","#1d0a0a","#0b0505"]),vig:0.5,fade:"11,5,5",dunst:Object.freeze(["58,16,12","48,14,10","40,10,8"]),grund:"#1d1a1c",
       russ:0.48,streifenZ0:80,stegX:Object.freeze([118,272]),wegHell:Object.freeze([1.22,64]),ufer:Object.freeze([0.5,0.42,0.4]),schlund:Object.freeze([0.78,0.62,0.6]),gefahrBild:null,gluehen:"lava",gluehStaerke:0.42,
       geroell:Object.freeze(["#3b3330","#4a403b","#2d2624","#5b4f47"]),geroellLicht:"#7a6a5e",steg:Object.freeze(["#2b2321","#3a302c","#8a7767"]),
-      tor:"p_knochentor_f",torSk:1.9,tafel:"p_runentafel",tafelSk:1.5,zentrum:"w_vulkan",zentrumSk:1.7,zentrumTief:6,start:Object.freeze(["t_feuerkessel","t_flammenduese"]),effekt:"funken",gefahr:ZFH_GEFAHR_HOELLE}),
-    frostpass:Object.freeze({bilder:zfHGebietBilder("frostpass",["tanne","kristall","knochen","fackel","statue"]),fuss:Object.freeze({}),licht:Object.freeze({t_fackel:[0,-24,70],tor:[0,-60,120],tafel:[4,-14,60]}),lichtTon:Object.freeze(["120,190,255","60,120,240","30,80,230"]),
+      tor:"r_tor",torSk:2.6,tafel:"r_tafel",tafelSk:2.0,zentrum:"r_zentrum",zentrumSk:2.8,zentrumTief:6,start:Object.freeze(["t_feuerkessel","t_flammenduese"]),effekt:"funken",gefahr:ZFH_GEFAHR_HOELLE}),
+    frostpass:Object.freeze({req:ZFH_REQ_FROSTPASS,bilder:Object.freeze(Object.assign({},zfHGebietBilder("frostpass",[]),ZFH_REQ_FROSTPASS.bilder,{r_tor8:"welten/zf-strecken/frostpass/tor_8.png"})),fuss:Object.freeze(Object.assign({},ZFH_REQ_FROSTPASS.fuss,{r_tor8:[250,357]})),torBreit:"r_tor8",licht:Object.freeze({t_fackel:[0,-24,70],r_tor:[0,-60,120],r_tafel:[4,-14,60]}),lichtTon:Object.freeze(["120,190,255","60,120,240","30,80,230"]),
       himmel:Object.freeze(["#16283f","#0e1a2b","#070d16"]),vig:0.3,fade:"7,13,22",dunst:Object.freeze(["30,60,95","30,60,95","30,60,95"]),grund:"#0e1a2b",
       russ:0.72,streifenZ0:0,stegX:null,wegHell:null,ufer:Object.freeze([1.08,1.14,1.2]),schlund:Object.freeze([0.55,0.72,0.95]),gefahrBild:"gefahr",gluehen:"kalt",gluehStaerke:0.3,
       geroell:Object.freeze(["#aab8c8","#8fa0b4","#6f8197","#c8d6e4"]),geroellLicht:"#eef6ff",steg:Object.freeze(["#2a3340","#3e4a5a","#9fb4c8"]),
-      tor:"tor",torSk:1.9,tafel:"tafel",tafelSk:1.5,zentrum:"zentrum",zentrumSk:1.7,zentrumTief:6,start:Object.freeze(["t_fackel","t_fackel"]),effekt:"schnee",
+      tor:"r_tor",torSk:2.4,tafel:"r_tafel",tafelSk:2.0,zentrum:"r_zentrum",zentrumSk:2.8,zentrumTief:6,start:Object.freeze(["t_fackel","t_fackel"]),effekt:"schnee",
       gefahr:Object.freeze({wort:"Gletscherspalte",titel:"Spalten-Sturz",fall:"in die Gletscherspalte",spritzer:Object.freeze(["#ffffff","#9fe0ff"]),ring:"#bfeaff",blasen:Object.freeze(["#e8f8ff","#7fd0ff"])})}),
-    wuestenpfad:Object.freeze({bilder:zfHGebietBilder("wuestenpfad",["kaktus","rippen","obelisk","fels","palme"]),fuss:Object.freeze({}),licht:Object.freeze({tor:[0,-60,110],tafel:[4,-14,60]}),lichtTon:Object.freeze(["255,200,110","255,150,50","255,110,20"]),
+    wuestenpfad:Object.freeze({req:ZFH_REQ_WUESTENPFAD,reqBlock:Object.freeze({namen:Object.freeze(["fels_gross","fels_breit","fels_klein","gruppe_felsen","gruppe_hang"]),max:3,abstand:18,ersatz:Object.freeze(["fels_spitz","baum_a","pflanze","busch","fels_spitz","baum_b"])}),bilder:Object.freeze(Object.assign({},zfHGebietBilder("wuestenpfad",[]),ZFH_REQ_WUESTENPFAD.bilder,{r_tor8:"welten/zf-strecken/wuestenpfad/tor_8.png"})),fuss:Object.freeze(Object.assign({},ZFH_REQ_WUESTENPFAD.fuss,{r_tor8:[251,376]})),torBreit:"r_tor8",torHoch:45,licht:Object.freeze({r_tor:[0,-60,110],r_tafel:[4,-14,60]}),lichtTon:Object.freeze(["255,200,110","255,150,50","255,110,20"]),
       himmel:Object.freeze(["#7a3b2a","#4a2218","#24100c"]),vig:0.38,fade:"36,16,12",dunst:Object.freeze(["120,60,30","120,60,30","120,60,30"]),grund:"#3a2a1c",
       russ:0.8,streifenZ0:0,stegX:null,wegHell:null,ufer:Object.freeze([0.7,0.62,0.5]),schlund:Object.freeze([0.6,0.55,0.5]),gefahrBild:"gefahr",gluehen:null,gluehStaerke:0,
       geroell:Object.freeze(["#8a6a44","#a07a4c","#6e5233","#b78e5a"]),geroellLicht:"#e0c08a",steg:Object.freeze(["#3a2a1c","#5a4430","#c9a66e"]),
-      tor:"tor",torSk:1.9,tafel:"tafel",tafelSk:1.5,zentrum:"zentrum",zentrumSk:1.7,zentrumTief:6,start:Object.freeze(["t_obelisk","t_obelisk"]),effekt:"sand",
+      tor:"r_tor",torSk:2.4,tafel:"r_tafel",tafelSk:2.0,zentrum:"r_zentrum",zentrumSk:2.8,zentrumTief:6,start:Object.freeze(["t_obelisk","t_obelisk"]),effekt:"sand",
       gefahr:Object.freeze({wort:"Treibsand",titel:"Treibsand-Sturz",fall:"in den Treibsand",spritzer:Object.freeze(["#f0d28a","#c8963c"]),ring:"#e0b868",blasen:Object.freeze(["#f0d28a","#b8863a"])})}),
-    moorwald:Object.freeze({bilder:zfHGebietBilder("moorwald",["baum","pilz","grab","laterne","wurzel"]),fuss:Object.freeze({}),licht:Object.freeze({t_laterne:[0,-24,70],t_pilz:[0,-12,50],tor:[0,-60,120],tafel:[4,-14,60]}),lichtTon:Object.freeze(["150,255,120","70,200,70","30,160,40"]),
+    moorwald:Object.freeze({req:ZFH_REQ_MOORWALD,reqOhneZuschauer:true,bilder:Object.freeze(Object.assign({},zfHGebietBilder("moorwald",[]),ZFH_REQ_MOORWALD.bilder,{r_tor8:"welten/zf-strecken/moorwald/tor_8.png"})),fuss:Object.freeze(Object.assign({},ZFH_REQ_MOORWALD.fuss,{r_tor8:[265,330]})),torBreit:"r_tor8",licht:Object.freeze({r_spez_a:[0,-34,60],r_tor:[0,-60,120],r_tafel:[4,-14,60]}),lichtTon:Object.freeze(["150,255,120","70,200,70","30,160,40"]),
       himmel:Object.freeze(["#16241c","#0e1812","#060b08"]),vig:0.45,fade:"6,11,8",dunst:Object.freeze(["40,70,50","40,70,50","40,70,50"]),grund:"#0e1812",
       russ:0.6,streifenZ0:0,stegX:null,wegHell:null,ufer:Object.freeze([0.45,0.5,0.38]),schlund:Object.freeze([0.6,0.72,0.55]),gefahrBild:"gefahr",gluehen:"gruen",gluehStaerke:0.34,
       geroell:Object.freeze(["#2a3a2a","#3a4a32","#1e2a1e","#4a5a3c"]),geroellLicht:"#7a9a6a",steg:Object.freeze(["#241c16","#352a20","#6a5a44"]),
-      tor:"tor",torSk:1.9,tafel:"tafel",tafelSk:1.5,zentrum:"zentrum",zentrumSk:1.7,zentrumTief:6,start:Object.freeze(["t_laterne","t_laterne"]),effekt:"irrlicht",
+      tor:"r_tor",torSk:2.4,tafel:"r_tafel",tafelSk:2.0,zentrum:"r_zentrum",zentrumSk:2.8,zentrumTief:6,start:Object.freeze(["t_laterne","t_laterne"]),effekt:"irrlicht",
       gefahr:Object.freeze({wort:"Sumpf",titel:"Sumpf-Sturz",fall:"in den Sumpf",spritzer:Object.freeze(["#b6ff7a","#3fbf3a"]),ring:"#7fe060",blasen:Object.freeze(["#b6ff7a","#4fcf4a"])})})
   });
   let zfHWid="hoellenschlund";                // Welt, deren Bilder und Daten die Zeichner gerade lesen (setzt zfIsoWelt)
@@ -58227,7 +58354,7 @@
 
   // ---- Bilder -----------------------------------------------------------------------------------------------------------------------
   function zfHBilderStart(wid){
-    wid=wid||zfHWid; const Z=zfHZ(wid), liste=zfHGb(wid).bilder;
+    wid=wid||zfHWid; const Z=zfHZ(wid), liste=Object.assign({},zfHGb(wid).bilder,zfHGb(wid).req?{}:zfRfBergBilder(wid));   // 61-12: Berg-Requisiten je Gebiet
     if(Z.gestartet)return; Z.gestartet=true;
     for(const name of Object.keys(liste)){
       const im=engineBild("../sprites/"+liste[name]); Z.map[name]=im; Z.gesamt++;
@@ -58271,11 +58398,11 @@
   // beim Rennstart (zfIsoReset) und bei Bedarf: Seed-Text aus dem Spiel
   function zfIsoStreckeSetzen(){
     const meta=(echterKader&&echterKader.meta)||{}, saat=gebuchteSaatFuerAktuelleDisziplin();
-    zfIsoStreckeSchl=["strecke",disc,saat==null?"":String(saat),meta.heimTeamId||"",meta.gastTeamId||"",meta.spieltag??""].join("|");
+    zfIsoStreckeSchl=["strecke",disc,saat==null?"":String(saat),meta.heimTeamId||"",meta.gastTeamId||"",meta.spieltag??""].join("|")+zfRfSeedTeil();   // 61-12: jede Etappe der Rundfahrt einen eigenen Weg
   }
   // Grundformen (14.12.): je Seed eine Grundform der drei Kurven-Zonen -- Drehsinn (+1/-1, 0 = frei) und Spanne des Gesamtwinkels in Grad. Die Zonenfolge
   // bleibt (Kurve, Gerade, Kurve, ...), nur die Form der Kurven wechselt: Schleife, Haken, Serpentine, weite Boegen, Spirale, Zickzack, Doppelhaken (Formen, die nicht in die 64x48-Welt passen, sind weggelassen).
-  function zfHStreckeBauen(hash,zonen,WB,HB,EXT,S){
+  function zfHStreckeBauen(hash,zonen,WB,HB,EXT,S,gross){   // gross: null (die bisherige Strecke) oder [kleinste, groesste Weglaenge] der grossen Karte (S1)
     const ZFH_FORMEN=[
       {n:"schleife",s:[1,1,1],a:[[105,185],[55,95],[105,185]]},
       {n:"serpentine",s:[1,-1,1],a:[[130,195],[55,95],[130,195]]},
@@ -58290,13 +58417,22 @@
       {n:"runde",s:[1,1,1],a:[[100,140],[80,105],[100,140]]},
       {n:"gegenlauf",s:[1,-1,0],a:[[55,95],[60,95],[150,195]]}
     ];
+    // S1 (gross): die lange Strecke (300 bis 380 m) passt nur in die 104 x 72-Karte, wenn der Weg in Kehren liegt (je Kurvenzone eine Kehre von etwa 180 Grad, Drehsinn wechselnd oder gleich, dazu eine Haarnadel-Kruemmung)
+    const ZFH_FORMEN_GROSS=[
+      {n:"kehren-wechsel",s:[1,-1,1],a:[[150,195],[150,195],[150,195]]},
+      {n:"kehren-schlange",s:[1,-1,1],a:[[160,195],[120,175],[160,195]]},
+      {n:"kehren-haken",s:[1,-1,0],a:[[150,195],[150,195],[60,120]]},
+      {n:"haken-kehren",s:[0,1,-1],a:[[60,120],[150,195],[150,195]]},
+      {n:"kehre-bogen-kehre",s:[1,0,-1],a:[[150,195],[60,110],[150,195]]},
+      {n:"doppel-kehre",s:[1,-1,-1],a:[[150,195],[150,195],[60,110]]}
+    ];
     const R=zfHMul(hash), PI=Math.PI, GR=PI/180, zl=zonen.slice().sort((a,b)=>a.von-b.von), ab=[]; let p0=0;
-    for(const z of zl){ if(z.von>p0)ab.push({von:p0,bis:z.von,art:"gerade"}); ab.push({von:z.von,bis:z.bis,art:z.art}); p0=z.bis; }
+    for(const z of zl){ if(z.von>p0)ab.push({von:p0,bis:z.von,art:"gerade"}); ab.push({von:z.von,bis:z.bis,art:z.art,h:z.h}); p0=z.bis; }
     if(p0<1)ab.push({von:p0,bis:1,art:"gerade"});
-    const M=5, MIN=11.5, DS=2, KAPPA=0.25, LMIN=138-2*EXT;     // KAPPA: groesste Kruemmung (rad/m), Kurvenradius >= 4 m wie bei der festen Strecke
+    const M=5, MIN=11.5, DS=2, KAPPA=0.25, LMIN=(gross?gross[0]:138)-2*EXT, NOM=gross?gross[0]+20:140, LA=gross?gross[0]:138, LB=gross?gross[1]:176;     // KAPPA: groesste Kruemmung (rad/m), Kurvenradius >= 4 m wie bei der festen Strecke
     // Kruemmungsprofil einer Zone (auf Flaeche 1 normiert): 0 = Sinus (wie bisher), sonst Spitze/Bogen/Plateau mit Scheitel u0
     const profil=(art,breitBrauchen)=>{
-      const T=new Float64Array(65), tail=0.5*R(), typ=breitBrauchen?0.7+R()*0.3:R(), u0=0.3+R()*0.4, sig=typ<0.3?0.16:typ<0.7?0.28:0.5, plateau=typ>=0.85; let sum=0;
+      const T=new Float64Array(65), tail=0.5*R(), typ=breitBrauchen?0.7+R()*0.3:gross?R()*0.45:R(), u0=0.3+R()*0.4, sig=typ<0.3?0.16:typ<0.7?0.28:0.5, plateau=typ>=0.85; let sum=0;
       // art 2 = mittlere Kurve: die ganze Drehung in der ersten Haelfte der Zone, danach gerade -- dort liegt die Bruecke der Rechnung (ZF_KO.bruecke 0,4837 bis 0,5423)
       for(let j=0;j<=64;j++){ const u=j/64, sn=Math.sin(PI*u); T[j]=art===2?(u<0.5?Math.pow(Math.sin(PI*u/0.5),0.6):tail*Math.sin(PI*(u-0.5)/0.5)):art===0?sn:plateau?Math.pow(sn,0.3):sn*(0.22+Math.exp(-Math.pow((u-u0)/sig,2))); sum+=T[j]*(j===0||j===64?0.5:1)/64; }
       let mx=0; for(let j=0;j<=64;j++){ T[j]/=sum; if(T[j]>mx)mx=T[j]; }
@@ -58310,21 +58446,23 @@
         if(f>0&&f<1)for(let i=0;i<ab.length;i++){ const a=ab[i]; if(f>=a.von&&f<a.bis){ dth=P.w[i]*qAt(P.pr[i],(f-a.von)/(a.bis-a.von))/((a.bis-a.von)*L)*DS; break; } }
         th+=dth; x+=Math.cos(th)*DS; y+=Math.sin(th)*DS; xs[k]=x; ys[k]=y;
       }
-      return {xs,ys,N};
+      return {xs,ys,N,th};
     };
     // Ueberstand ueber die Welt (Rand M) bei Drehung t
     const ueber=(xs,ys,N,t)=>{ const co=Math.cos(t), si=Math.sin(t); let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
       for(let k=0;k<=N;k++){ const u=xs[k]*co-ys[k]*si, v=xs[k]*si+ys[k]*co; if(u<x0)x0=u; if(u>x1)x1=u; if(v<y0)y0=v; if(v>y1)y1=v; }
       return Math.max(0,(x1-x0)-(WB-2*M))+Math.max(0,(y1-y0)-(HB-2*M)); };
     const kosten=(P)=>{
-      const {xs,ys,N}=abtasten(P), Z=Math.ceil(24/DS); let c=0, best=1e9;
+      const {xs,ys,N,th}=abtasten(P), Z=Math.ceil(24/DS); let c=0, best=1e9;
       for(let a=0;a<=N;a++)for(let b=a+Z;b<=N;b++){ const dx=xs[a]-xs[b], dy=ys[a]-ys[b], d2=dx*dx+dy*dy; if(d2<MIN*MIN)c+=MIN-Math.sqrt(d2); }
-      for(let r=0;r<24;r++){ const o=ueber(xs,ys,N,r*PI/12); if(o<best)best=o; }
-      return {c:c+best*2,xs,ys,N};
+      for(let r=0;r<24;r+=(gross?6:1)){ const o=ueber(xs,ys,N,r*PI/12); if(o<best)best=o; }   // S1 (gross): nur Drehungen um 90 Grad (Start- und Zieltor stehen nur dann genau quer zum Weg)
+      // S1 (gross): auch die Richtung am Ziel muss eine Achse der Welt sein (Gesamtdrehung ein Vielfaches von 90 Grad), sonst steht das Zieltor schief zum Weg
+      let off=0; if(gross){ const q=th/(PI/2); off=Math.abs(q-Math.round(q))*PI/2; if(off<0.02)off=0; }
+      return {c:c+best*2+off*60,xs,ys,N};
     };
-    const form0=ZFH_FORMEN[Math.floor(R()*ZFH_FORMEN.length)];
+    const FORMEN=gross?ZFH_FORMEN_GROSS:ZFH_FORMEN, form0=FORMEN[Math.floor(R()*FORMEN.length)];
     for(let versuch=0;versuch<30;versuch++){
-      const forma=versuch<12?form0:ZFH_FORMEN[Math.floor(R()*ZFH_FORMEN.length)];
+      const forma=versuch<12?form0:FORMEN[Math.floor(R()*FORMEN.length)];
       // Spanne und Vorzeichen je Abschnitt (Betrag des Gesamtwinkels in rad); Profil je Abschnitt
       let ki=0; const pr=[], lo=[], hi=[], sg=[];
       ab.forEach((a,i)=>{
@@ -58333,22 +58471,59 @@
           pr[i]=p; hi[i]=Math.min(forma.a[j][1]*GR,cap); lo[i]=Math.min(forma.a[j][0]*GR,hi[i]*0.9); sg[i]=forma.s[j];
         } else {
           pr[i]=profil(0,false); lo[i]=0; sg[i]=0;
-          hi[i]=a.art==="gerade"?Math.min(32,(a.bis-a.von)*140*2.2)*GR:13*GR;    // Luecken zwischen den Zonen: hoechstens 2,2 Grad je Meter; Steigung/Abfahrt fast gerade
+          hi[i]=a.art==="gerade"?Math.min(gross?90:32,(a.bis-a.von)*NOM*2.2)*GR:(a.art==="steigung"&&(a.h??50)>=62)?Math.min(50,(a.bis-a.von)*NOM*2.2)*GR:13*GR;    // Luecken zwischen den Zonen: hoechstens 2,2 Grad je Meter; Steigung/Abfahrt fast gerade
         }
       });
-      const P={laenge:140+R()*36, pr, w:ab.map((a,i)=>(sg[i]||(R()<0.5?-1:1))*(lo[i]+R()*(hi[i]-lo[i])))};
+      const P={laenge:gross?LA+R()*(LB-LA):140+R()*36, pr, w:ab.map((a,i)=>(sg[i]||(R()<0.5?-1:1))*(lo[i]+R()*(hi[i]-lo[i])))};
       let K=kosten(P);
       for(let it=0;it<2500&&K.c>0;it++){
         const Q={laenge:P.laenge, pr, w:P.w.slice()}, i=Math.floor(R()*(ab.length+1));
-        if(i===ab.length)Q.laenge=Math.max(138,Math.min(176,P.laenge+(R()-0.5)*14));
+        if(i===ab.length)Q.laenge=Math.max(LA,Math.min(LB,P.laenge+(R()-0.5)*(gross?40:14)));
         else { const v=Math.abs(P.w[i])+(R()-0.5)*0.9, s0=sg[i]||(R()<0.06?-Math.sign(P.w[i]||1):Math.sign(P.w[i]||1)); Q.w[i]=s0*Math.max(lo[i],Math.min(hi[i],v)); }
         const K2=kosten(Q); if(K2.c<=K.c){ P.laenge=Q.laenge; P.w=Q.w; K=K2; }
       }
       if(K.c>0)continue;
       // in die Welt legen: zufaellige Drehung unter allen, bei denen der Weg passt (72 Stufen), zufaellig gespiegelt, zufaellig verschoben
-      const N=K.N, rots=[]; for(let r=0;r<72;r++)if(ueber(K.xs,K.ys,N,r*PI/36)<=0)rots.push(r*PI/36);
+      const N=K.N, rots=[]; for(let r=0;r<72;r++)if((!gross||r%18===0)&&ueber(K.xs,K.ys,N,r*PI/36)<=0)rots.push(r*PI/36);   // gross: nur 0, 90, 180, 270 Grad
       if(!rots.length)continue;
-      const rot=rots[Math.floor(R()*rots.length)], co=Math.cos(rot), si=Math.sin(rot), spieg=R()<0.5?-1:1, xs=new Float64Array(N+1), ys=new Float64Array(N+1);
+      let rot=rots[Math.floor(R()*rots.length)], spieg=R()<0.5?-1:1;
+      // BERGE (14.12., 61-12): ein Berg (Steigung ab 5 m Hoehe) muss VON DER KAMERA WEG nach hinten fuehren (kleine x+y), sonst zeigen alle Haenge nach hinten und der Berg
+      // sieht aus wie eine Platte. Nur wenn die Zonenliste so einen Berg hat (also nur Rundfahrt): unter allen passenden Drehungen und Spiegelungen eine mit Anstieg nach hinten.
+      const berge=ab.filter(a=>a.art==="steigung"&&(a.h??50)>=62);
+      if(berge.length){
+        const LL=P.laenge-2*EXT, gute=[];
+        for(const r of rots)for(const sp of [-1,1]){
+          const c0=Math.cos(r), s0=Math.sin(r); let ok=true;
+          for(const b of berge){
+            const ka=Math.max(0,Math.min(N,Math.round((EXT+b.von*LL)/DS))), kb=Math.max(0,Math.min(N,Math.round((EXT+b.bis*LL)/DS)));
+            const pa=[K.xs[ka]*c0-K.ys[ka]*s0,(K.xs[ka]*s0+K.ys[ka]*c0)*sp], pb=[K.xs[kb]*c0-K.ys[kb]*s0,(K.xs[kb]*s0+K.ys[kb]*c0)*sp];
+            const ch=Math.hypot(pb[0]-pa[0],pb[1]-pa[1])||1;
+            if(((pb[0]+pb[1])-(pa[0]+pa[1]))>-0.45*ch*1.4142){ ok=false; break; }
+          }
+          if(ok)gute.push([r,sp]);
+        }
+        if(gute.length){ const g=gute[Math.floor(R()*gute.length)]; rot=g[0]; spieg=g[1]; }
+      }
+      // S1 (gross): der Start liegt in der vorderen Haelfte der Karte (grosse x+y), damit die Aufstellung nicht am hinteren Kartenrand vor leerem Himmel steht; bleibt nichts uebrig, gilt die Wahl von oben
+      if(gross){
+        const vorn=[];
+        for(const r of rots)for(const sp of [-1,1]){
+          const c0=Math.cos(r), s0=Math.sin(r); let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
+          for(let k=0;k<=N;k+=3){ const u=K.xs[k]*c0-K.ys[k]*s0, v=(K.xs[k]*s0+K.ys[k]*c0)*sp; u0=Math.min(u0,u); u1=Math.max(u1,u); v0=Math.min(v0,v); v1=Math.max(v1,v); }
+          const su=K.xs[0]*c0-K.ys[0]*s0, sv=(K.xs[0]*s0+K.ys[0]*c0)*sp;
+          if((su-(u0+u1)/2)+(sv-(v0+v1)/2)>0.1*Math.hypot(u1-u0,v1-v0)){
+            let ok=true; const LL=P.laenge-2*EXT;
+            for(const b of berge){
+              const ka=Math.max(0,Math.min(N,Math.round((EXT+b.von*LL)/DS))), kb=Math.max(0,Math.min(N,Math.round((EXT+b.bis*LL)/DS)));
+              const pa=[K.xs[ka]*c0-K.ys[ka]*s0,(K.xs[ka]*s0+K.ys[ka]*c0)*sp], pb=[K.xs[kb]*c0-K.ys[kb]*s0,(K.xs[kb]*s0+K.ys[kb]*c0)*sp], ch=Math.hypot(pb[0]-pa[0],pb[1]-pa[1])||1;
+              if(((pb[0]+pb[1])-(pa[0]+pa[1]))>-0.45*ch*1.4142){ ok=false; break; }
+            }
+            if(ok)vorn.push([r,sp]);
+          }
+        }
+        if(vorn.length){ const g=vorn[Math.floor(R()*vorn.length)]; rot=g[0]; spieg=g[1]; }
+      }
+      const co=Math.cos(rot), si=Math.sin(rot), xs=new Float64Array(N+1), ys=new Float64Array(N+1);
       let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
       for(let k=0;k<=N;k++){ const u=K.xs[k]*co-K.ys[k]*si, v=(K.xs[k]*si+K.ys[k]*co)*spieg; xs[k]=u; ys[k]=v; x0=Math.min(x0,u); x1=Math.max(x1,u); y0=Math.min(y0,v); y1=Math.max(y1,v); }
       const ox=M+R()*Math.max(0,WB-2*M-(x1-x0))-x0, oy=M+R()*Math.max(0,HB-2*M-(y1-y0))-y0;
@@ -58377,9 +58552,10 @@
     return null;
   }
   // Die Welt-Beschreibung fuer einen Seed-Schluessel: "fest" (oder keine passende Strecke) = der unveraenderte Eintrag
+  const ZF_AB_KARTE=Object.freeze([104,72]), ZF_AB_LAENGE=Object.freeze([280,300]), ZF_AB_LAENGE_NOT=Object.freeze([250,280]);   // S1: Karte in Kacheln (Konzept Abschnitt 2: 104 x 72), Weglaenge des erzeugten Weges in m (das Konzept nennt etwa 490; mit drei Kurvenzonen und 11,5 m Abstand zwischen den Wegteilen passen in die Karte 300 bis 340, notfalls 260 bis 300)
   function zfHThemaFuerSeed(thema,schluessel){
     if(schluessel==="fest")return thema;
-    const G=thema.gemalt, h=kulisseHash(schluessel)>>>0, WB0=G.WB+8, HB0=G.HB+4, str=zfHStreckeBauen(h,BA().gelaende||[],WB0,HB0,6,G.schlucht);   // erzeugte Strecken bekommen eine etwas groessere Welt (72 x 52 statt 64 x 48): mehr Platz fuer verschiedene Formen
+    const G=thema.gemalt, h=kulisseHash(schluessel)>>>0, gross=zfAbAn(), WB0=gross?ZF_AB_KARTE[0]:G.WB+8, HB0=gross?ZF_AB_KARTE[1]:G.HB+4, str=zfHStreckeBauen(h,BA().gelaende||[],WB0,HB0,6,G.schlucht,gross?ZF_AB_LAENGE:null)||(gross?zfHStreckeBauen(h,BA().gelaende||[],WB0,HB0,6,G.schlucht,ZF_AB_LAENGE_NOT):null);   // erzeugte Strecken bekommen eine etwas groessere Welt (72 x 52 statt 64 x 48): mehr Platz fuer verschiedene Formen
     if(!str)return thema;
     str.WB=WB0; str.HB=HB0;
     const R=zfHMul(h^0x5bd1e995), sv=1+(h&0xfff), WB=WB0, HB=HB0;
@@ -58407,7 +58583,7 @@
     const nT=thema.deko.typen.length, lei=Math.floor(R()*nT), lei2=R()<0.5?Math.floor(R()*nT):-1, weg=Math.floor(R()*nT), weg2=R()<0.5?Math.floor(R()*nT):-1;
     const typen=thema.deko.typen.map(([nm,wt],i)=>[nm,wt*(0.6+R()*0.8)*((i===lei||i===lei2)?3:1)*((i===weg||i===weg2)&&i!==lei?0.12:1)]);
     const zu=[]; { const k=2+Math.floor(R()*4); let s=0.03+R()*0.1; for(let q=0;q<k&&s<0.9;q++){ const l=0.04+R()*0.06; zu.push([s,Math.min(0.97,s+l)]); s+=l+0.06+R()*(0.9-s)/(k-q+0.5); } }
-    const g2=Object.assign({},G,{WB:str.WB,HB:str.HB,punkte:str.punkte,schlucht:Object.assign({},G.schlucht,str.schlucht),vulkan:[vul.x,vul.y],sv,breitePh:[R()*6.283,R()*6.283],
+    const g2=Object.assign({},G,{gross:gross||undefined,WB:str.WB,HB:str.HB,punkte:str.punkte,schlucht:Object.assign({},G.schlucht,str.schlucht),vulkan:[vul.x,vul.y],sv,breitePh:[R()*6.283,R()*6.283],
       lavaSeen:seen.length?seen:null,lavaFaktor:seen.length?0.74:1,boden,relief,erzeugt:{schluessel,laenge:str.laenge,versuche:str.versuche,form:str.form,untergrund:pal[0],seen:seen.length}});
     return Object.assign({},thema,{gemalt:g2,deko:Object.assign({},thema.deko,{saat:77+sv,dicht:thema.deko.dicht*(0.7+R()*0.8),typen,zuschauer:zu,seite:[0.12+R()*0.42,0.12+R()*0.42]})});
   }
@@ -58427,7 +58603,19 @@
   }
   // halbe Strassenbreite je Bogenlaenge (wechselt leicht)
   let zfHBreitePh=[0,0];                      // Phasen der Wegbreite (je Strecke aus dem Seed, zfHWelt setzt sie); [0,0] = die feste Strecke
-  const zfHHalbBreite=(s)=>3.45+0.25*Math.sin(s*0.11+zfHBreitePh[0])+0.12*Math.sin(s*0.27+1.3+zfHBreitePh[1]);
+  // S1 STRECKEN-ABSCHNITTE (61-12 zfAbAn): die Strasse als SPUREN (eine Spur = 1,25 m fuer einen mittelgrossen Laeufer, dazu je Seite 0,7 m Randstein). Start und Ziel sechs Spuren breit (Aufstellung 6 x 2, Sprint),
+  // dazwischen drei; Trichter: nach dem Startfeld laeuft die Strasse auf einer Laenge von ZF_AB_TRICHTER_M Metern auf drei Spuren zusammen, vor dem Ziel ebenso wieder auseinander. zfHBreiteAb = {EXT,L} der Welt oder null.
+  const ZF_AB_HALB6=6.6, ZF_AB_HALB3=2.6, ZF_AB_FELD_M=14, ZF_AB_TRICHTER_M=46;
+  let zfHBreiteAb=null;
+  const ZF_AB_TOR_F=1.2, ZF_AB_TOR_Q=2.25;   // Massstab und Querabstand (m von der Mitte) der zwei Tore
+  const zfHAbSpur=(m)=>{ const t=zfHK((m-ZF_AB_FELD_M)/ZF_AB_TRICHTER_M,0,1); return t*t*(3-2*t); };    // 0 = sechs Spuren, 1 = drei Spuren, weiche Flanke
+  function zfHHalbBreite(s){
+    if(zfHBreiteAb){
+      const m=s-zfHBreiteAb.EXT, L=zfHBreiteAb.L, k=m<L/2?zfHAbSpur(m):zfHAbSpur(L-m);   // erste Haelfte: Trichter nach dem Start, zweite: Aufweitung vor dem Ziel
+      return ZF_AB_HALB6+(ZF_AB_HALB3-ZF_AB_HALB6)*k+0.1*k*Math.sin(s*0.11+zfHBreitePh[0])+0.05*k*Math.sin(s*0.27+1.3+zfHBreitePh[1]);
+    }
+    return 3.45+0.25*Math.sin(s*0.11+zfHBreitePh[0])+0.12*Math.sin(s*0.27+1.3+zfHBreitePh[1]);
+  }
   function zfHGelaende(w,G){
     const WB=G.WB, HB=G.HB, DR=4, DS=w.SCHRITT, n=w.n, S=G.schlucht, LV=G.lava;
     const gw=WB*DR+1, gh=HB*DR+1, N=gw*gh;
@@ -58461,12 +58649,87 @@
     const fx=zfHK(x*D.DR,0,D.gw-1.001), fy=zfHK(y*D.DR,0,D.gh-1.001), i=fx|0, j=fy|0, u=fx-i, v=fy-j, w=D.gw;
     return zfHL(zfHL(arr[j*w+i],arr[j*w+i+1],u),zfHL(arr[(j+1)*w+i],arr[(j+1)*w+i+1],u),v);
   }
+  // EINGEBETTETE REQUISITEN setzen (nur Gebiete mit gc.req). Regeln (docs/design/zeitfahren-requisiten-14-12.md): nichts auf dem Weg und nichts auf der freien Flaeche,
+  // sondern Gruppen am Wegrand und Felsen an Haengen und Kanten; sparsam und ungleichmaessig; Massstab immer 1 (kein Skalieren), Abwechslung ueber Spiegeln und die Wahl der Teile.
+  // Feste Hashes (zfHMul), kein rr(): Darstellung, nicht Wertung.
+  function zfHReqSetzen(w,gc,thema,c){
+    const stat={gruppen:0,einzel:0,hang:0,namen:{}}, {prop,posS,hAt,cellTyp,wp,WB,HB,EXT,L,len,S}=c, R=zfHMul((thema.deko.saat||77)+9001), gesetzt=[], ph=R()*6.283;
+    const nah=(x,y,d)=>{ for(const q of gesetzt)if(Math.hypot(q[0]-x,q[1]-y)<d)return true; return false; };
+    // Hangneigung in Bildpunkten Hoehe je Kachel (aus dem Hoehenfeld des Gelaendes)
+    const steil=(x,y)=>Math.hypot(hAt(x+1.4,y)-hAt(x-1.4,y),hAt(x,y+1.4)-hAt(x,y-1.4))/2.8;
+    const ers=gc.reqErsatz||{}, hat=(n)=>!!gc.req.fuss["r_"+n];
+    // Eckige Bloecke selten (Wuestenpfad: Sandsteinbloecke wirken wie Kisten): hoechstens blk.max je Welt und nie naeher als blk.abstand Zellen beieinander, sonst Nadeln, Kakteen, Palmen
+    const blk=gc.reqBlock||null, bloecke=[];
+    const tausch=(n,p)=>{
+      if(!blk||blk.namen.indexOf(n)<0)return n;
+      const ersatz=()=>blk.ersatz[Math.floor(R()*blk.ersatz.length)];
+      if(bloecke.length>=blk.max)return ersatz();
+      for(const q of bloecke)if(Math.hypot(q[0]-p.gx,q[1]-p.gy)<blk.abstand)return ersatz();
+      bloecke.push([p.gx,p.gy]); return n;
+    };
+    const setze=(name00,p,extra)=>{ const name0=tausch(name00,p), name=ers[name0]||name0; stat.namen[name]=(stat.namen[name]||0)+1; prop("r_"+name,p.gx,p.gy,hAt(p.gx,p.gy),1,Object.assign({spiegel:R()<0.5},extra||{})); gesetzt.push([p.gx,p.gy]); };
+    // Halt (Chris-Regel 14.12.): der Fusspunkt UND die halbe Breite des Teils liegen auf Boden (Rand/Ebene), nichts haengt ueber Kanten, Weltrand, Schlucht, See oder Weg;
+    // dazu darf die Hoehe ringsum nicht abbrechen (Klippe). Bildbreite b: eine Zelle ist in der Raute 48 Bildpunkte breit, die Diagonale (d,-d) liegt waagerecht im Bild.
+    const halt=(p,name0)=>{
+      const name=ers[name0]||name0, b=gc.req.breit["r_"+name]||40, d=Math.max(0.7,b/48*0.6), h0=hAt(p.gx,p.gy);
+      for(const [dx,dy] of [[d,-d],[-d,d],[d,0],[-d,0],[0,d],[0,-d],[d*0.5,-d*0.5],[-d*0.5,d*0.5]]){
+        const x=p.gx+dx, y=p.gy+dy, cx=Math.floor(x), cy=Math.floor(y);
+        if(cx<3||cy<3||cx>=WB-3||cy>=HB-3)return false;
+        const ct=cellTyp[cy*WB+cx]; if(ct!==1&&ct!==2)return false;
+        if(Math.abs(hAt(x,y)-h0)>90)return false;
+      }
+      return true;
+    };
+    const ok=(p,min)=>{ const cx=Math.floor(p.gx), cy=Math.floor(p.gy); if(cx<2||cy<2||cx>=WB-2||cy>=HB-2)return false; const ct=cellTyp[cy*WB+cx]; if(ct!==1&&ct!==2)return false;
+      if(w.nahe(p.gx,p.gy)[1]<min)return false;   // nie auf den Weg, auch nicht an seinen Rand
+      if(Math.abs((p.gx-S.x)*(S.ny==null?1:S.ny)-(p.gy-S.y)*(S.nx||0))<5&&Math.abs((p.gx-S.x)*(S.nx||0)+(p.gy-S.y)*(S.ny==null?1:S.ny))<13)return false;   // nicht in die Schlucht
+      return true; };
+    // 1) Am Wegrand und an den Haengen daneben: Gruppen als Hauptmittel, Einzelteile zum Auffuellen
+    for(let s=EXT+6;s<len-4;s+=3.6+R()*3.6){
+      for(const sg of [-1,1]){
+        if(R()<0.62-0.42*Math.sin(s*0.23+ph*(sg+2)))continue;   // ungleichmaessig: dichte und leere Abschnitte wechseln, nie ein Raster
+        for(let v=0;v<6;v++){   // bis zu sechs Versuche je Stelle: erste Stelle, an der das Teil sicher steht (Weg, Rand, Halt)
+          const quer=5.3+R()*5.8, p=posS(s+R()*3,sg*quer); if(!ok(p,4.7))continue;
+          const st=steil(p.gx,p.gy), nahSchlucht=Math.hypot(p.gx-S.x,p.gy-S.y)<17, r=R();
+          let name, gross=true, hang=false;
+          if(st>9){ name=r<0.4?"gruppe_hang":r<0.7?"fels_gross":"fels_spitz"; hang=true; }
+          else if(nahSchlucht){ name=r<0.3?"gruppe_felsen":r<0.58?"fels_breit":r<0.85?"fels_gross":"fels_klein"; }
+          else if(quer>7.4){ name=r<0.26?"baum_a":r<0.44?"baum_b":r<0.66?"busch":r<0.86?"pflanze":"fels_klein"; gross=false; }
+          else { name=r<0.27?"gruppe_wald":r<0.5?"gruppe_gebiet":r<0.62?"baum_a":r<0.72?"baum_b":r<0.8?"busch":r<0.9?"spez_a":"spez_b"; gross=/^gruppe/.test(name); }
+          if(nah(p.gx,p.gy,gross?5.6:4.8)||!halt(p,name))continue;
+          setze(name,p); if(hang)stat.hang++; if(gross)stat.gruppen++; else stat.einzel++;
+          break;
+        }
+      }
+    }
+    // 2) Zuschauer an den Zuschauer-Abschnitten, ruhig am Wegrand (sparsamer als frueher)
+    for(const [a0,b0] of thema.deko.zuschauer){ for(let s=EXT+a0*L;s<EXT+b0*L;s+=4.2){
+      const p=posS(s,(R()<0.5?-1:1)*(4.3+R()*0.5)); if(!ok(p,3.9)||nah(p.gx,p.gy,3.2))continue;
+      if(hat("zuschauer")){ if(halt(p,"zuschauer"))setze("zuschauer",p); }else if(!gc.reqOhneZuschauer)prop("t_zuschauer_"+(R()<0.5?"a":"b"),p.gx,p.gy,hAt(p.gx,p.gy),1); } }   // Gebiete ohne neue Zuschauer (Hoelle, Moor) behalten die alten
+    // 3) Berge (Rundfahrt): Bergwertungs-Bogen quer ueber den Weg kurz vor dem Gipfel, Gipfelmarke daneben, Felsnadeln und Brocken an den Haengen beiderseits
+    for(const z of (BA().gelaende||[])){
+      if(z.art!=="steigung"||(z.h??50)<62)continue;
+      const gipfel=wp(Math.max(z.von,z.bis-0.025),0), quer=Math.abs(gipfel.tx)>Math.abs(gipfel.ty), Rb=zfHMul(Math.round(z.von*1000)+4711);
+      prop("r_bergwertung",gipfel.gx,gipfel.gy,gipfel.h*ZFH_PX,1,{tor:true,spiegel:quer}); gesetzt.push([gipfel.gx,gipfel.gy]); stat.namen.bergwertung=(stat.namen.bergwertung||0)+1;
+      for(const sq of [4.8,-4.8,6,-6]){ const gm=wp(Math.max(z.von,z.bis-0.03),sq); if(!halt(gm,"gipfel"))continue; prop("r_gipfel",gm.gx,gm.gy,gm.h*ZFH_PX,1); gesetzt.push([gm.gx,gm.gy]); stat.namen.gipfel=(stat.namen.gipfel||0)+1; break; }   // Gipfelmarke: erste Seite, auf der sie sicher steht
+      for(let s2=EXT+(z.von+0.015)*L;s2<EXT+(z.bis-0.04)*L;s2+=6.5+Rb()*6){
+        for(const sg of [-1,1]){
+          if(Rb()<0.55)continue;
+          const p=posS(s2+Rb()*3,sg*(5.8+Rb()*6)); if(!ok(p,5.0)||nah(p.gx,p.gy,4.2))continue;
+          const r=Rb(), nm=r<0.35?"fels_spitz":r<0.6?"gruppe_hang":"fels_gross"; if(!halt(p,nm))continue; setze(nm,p); stat.hang++;
+        }
+      }
+    }
+    w.reqStat=stat;
+  }
   function zfHWelt(wid,thema,schl){
     const G=thema.gemalt, WB=G.WB, HB=G.HB, EXT=6, DS=0.25, gc=zfHGb(wid);
     zfHBreitePh=G.breitePh||[0,0];
+    zfHBreiteAb=G.gross?{EXT,L:0}:null;   // L kommt unten, sobald die Weglaenge feststeht
     const pts=zfHCatmull(G.punkte), cum=[0];
     for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
     const len=cum[cum.length-1], n=Math.floor(len/DS+1e-6)+1, L=len-2*EXT;
+    if(zfHBreiteAb)zfHBreiteAb.L=L;
     const rx=new Float32Array(n), ry=new Float32Array(n), rf=new Float32Array(n), roh=new Float32Array(n), rhPx=new Float32Array(n), rh=new Float32Array(n);
     let j=0;
     for(let k=0;k<n;k++){
@@ -58483,7 +58746,10 @@
       return {gx:zfHL(rx[k],rx[k+1],t)-dy*quer, gy:zfHL(ry[k],ry[k+1],t)+dx*quer, h:zfHL(rh[k],rh[k+1],t), tx:dx, ty:dy};
     };
     const wp=(frac,quer)=>stelle(EXT+zfHK(frac,0,1)*L,quer);
-    const w={welt:wid,schluessel:schl,WB,HB,c:null,wr:null,typ:null,zone:null,ton:null,szene:[],L,EXT,rx,ry,rh,rhPx,rf,n,SCHRITT:DS,len,wp,stelle,kosten:null,gemalt:true,atlas:null,atlasFehler:null,D:null,thema,AX0:HB*24,AH:(WB+HB)*12+ZFH_AY0+200,AW:(WB+HB)*24};
+    // Kopfraum des Atlas waechst mit dem hoechsten Wegpunkt (Berge der Rundfahrt, 61-12): bis 250 Bildpunkte Weghoehe reicht der feste Wert
+    let rMax=0; for(let k=0;k<n;k++)if(rhPx[k]>rMax)rMax=rhPx[k];
+    const AY0w=ZFH_AY0+Math.max(0,Math.round(rMax*1.75)-250);
+    const w={welt:wid,schluessel:schl,WB,HB,c:null,wr:null,typ:null,zone:null,ton:null,szene:[],L,EXT,rx,ry,rh,rhPx,rf,n,SCHRITT:DS,len,wp,stelle,kosten:null,gemalt:true,atlas:null,atlasFehler:null,D:null,thema,AX0:HB*24,AY0:AY0w,AH:(WB+HB)*12+AY0w+200,AW:(WB+HB)*24};
     w.nahe=(x,y)=>{ let b=0, bd=1e9; for(let k=0;k<n;k++){ const d=(rx[k]-x)*(rx[k]-x)+(ry[k]-y)*(ry[k]-y); if(d<bd){ bd=d; b=k; } } return [b,Math.sqrt(bd)]; };
     const D=w.D=zfHGelaende(w,G); w.zMax=D.zMax;
     // Bruecke: auf dem Weg bei der Schlucht
@@ -58503,18 +58769,25 @@
     const hAt=(x,y)=>zfHSamp(D,D.fh,x,y);
     const posS=(s,d)=>stelle(s,d);
     { const a=wp(0,0), b=wp(1,0);
-      if(wid==="hoellenschlund"){
-      // START UND ZIEL (14.12.): Startbogen mit Banner ueber der Strasse, Startbloecke am Rand der Aufstellung, Zielbogen mit Zielflagge; der Zielbogen wird so gespiegelt, dass er quer zur Strasse steht
+      // START UND ZIEL (14.12., PR #2263): das freigestellte Tor mit Schatten, am Start knapp vor der Linie, am Ziel auf der Linie; quer zur Strasse gespiegelt, wie es der Weg verlangt
       const quer=(t)=>Math.abs(t.tx)>Math.abs(t.ty);
-      { const hb=stelle(0.5,0); prop("p_startbogen",hb.gx,hb.gy,hb.h*ZFH_PX,4.7,{tor:true}); }   // hinter der Startgruppe: die Wartenden stehen davor und werden nicht vom Bogen verdeckt
-      for(const sg of [-1,1]){ const sb=stelle(EXT-3.2,sg*5.2); prop("p_startblock",sb.gx,sb.gy,sb.h*ZFH_PX,2.3); }
-      prop("p_zielbogen",b.gx,b.gy,b.h*ZFH_PX,4.5,{tor:true,spiegel:quer(b)});
-      }else{
-        prop(gc.tor,a.gx+a.tx*3.2,a.gy+a.ty*3.2,a.h*ZFH_PX,gc.torSk,{tor:true}); prop(gc.tor,b.gx,b.gy,b.h*ZFH_PX,gc.torSk,{tor:true});
-      } }
+      if(G.gross){
+        // S1: die Strasse ist am Start und Ziel sechs Spuren breit (8,9 m), ein Tor deckt nur etwa vier: ZWEI vorhandene Tore nebeneinander (das breite Tor aus PR #2269 ersetzt das spaeter). Das Starttor steht HINTER der Aufstellung
+        // am Ende des Anlaufs (die Figuren stehen zwischen Tor und karierter Linie und werden nicht verdeckt), das Zieltor auf der Linie.
+        const dop=(s0,ref,sp)=>{ for(const sg of [-1,1]){ const p=stelle(s0,sg*ZF_AB_TOR_Q); prop(gc.tor,p.gx,p.gy,ref.h*ZFH_PX,gc.torSk*ZF_AB_TOR_F,{tor:true,spiegel:sp}); } };
+        // S1 v2 (Koordinator-Sichtung): das BREITE Tor aus PR #2269 (zusammengesetzt fuer acht Spuren (12,3 m Durchfahrt), Frostpass: public/sprites/welten/zf-strecken/frostpass/tor_8.png, Fusspunkt = Mitte zwischen den Pfeilerfuessen)
+        // steht EIN Mal quer ueber der Strasse; Gebiete ohne breites Tor behalten vorerst die zwei Tore nebeneinander.
+        const breit=(s0,ref,sp)=>{ const p=stelle(s0,0); prop(gc.torBreit,p.gx,p.gy,ref.h*ZFH_PX,1,{tor:true,spiegel:sp}); };
+        if(gc.torBreit){ breit(EXT-6.0,a,quer(a)); breit(EXT+L,b,quer(b)); } else { dop(EXT-5.6,a,quer(a)); dop(EXT+L,b,quer(b)); }
+      } else {
+      prop(gc.tor,a.gx+a.tx*3.2,a.gy+a.ty*3.2,a.h*ZFH_PX,gc.torSk,{tor:true,spiegel:quer(a)}); prop(gc.tor,b.gx,b.gy,b.h*ZFH_PX,gc.torSk,{tor:true,spiegel:quer(b)});
+      }
+    }
     (BA().zwischenzeiten||[]).forEach((fr)=>{ const a=wp(fr,4.6); prop(gc.tafel,a.gx,a.gy,a.h*ZFH_PX,gc.tafelSk,{tafel:true}); });
-    for(let s=1.2,k=0;s<EXT;s+=2.4,k++){ const m=k%2?gc.start[0]:gc.start[1]; for(const sg of [-3.7,3.7]){ const a=posS(s,sg); prop(m,a.gx,a.gy,a.h*ZFH_PX,1.4); } }
+    if(!gc.req)for(let s=1.2,k=0;s<EXT;s+=2.4,k++){ const m=k%2?gc.start[0]:gc.start[1]; for(const sg of [-3.7,3.7]){ const a=posS(s,sg); prop(m,a.gx,a.gy,a.h*ZFH_PX,1.4); } }
     const R=zfHMul(thema.deko.saat||77), dekoTypen=thema.deko.typen, tot=dekoTypen.reduce((a,b)=>a+b[1],0), S=G.schlucht;
+    if(gc.req)zfHReqSetzen(w,gc,thema,{prop,posS,hAt,cellTyp,wp,WB,HB,EXT,L,len,D,S});
+    else{
     for(let s=14;s<len-4;s+=thema.deko.dicht*(0.7+R()*0.6)){
       for(const sg of [-1,1]){
         if(R()<(thema.deko.seite?thema.deko.seite[sg<0?0:1]:0.28))continue;
@@ -58528,7 +58801,25 @@
     for(const [a0,b0] of thema.deko.zuschauer){ for(let s=EXT+a0*L;s<EXT+b0*L;s+=2.6){
       const p=posS(s,(R()<0.5?-1:1)*(4.1+R()*0.4)), ct=cellTyp[Math.floor(p.gy)*WB+Math.floor(p.gx)];
       const nm="t_zuschauer_"+(R()<0.5?"a":"b"); if(ct!==1&&ct!==2)continue; prop(nm,p.gx,p.gy,hAt(p.gx,p.gy),1); } }
+    }
     { const vx=G.vulkan[0], vy=G.vulkan[1]; prop(gc.zentrum,vx+0.5,vy+0.5,hAt(vx,vy)-gc.zentrumTief,gc.zentrumSk,{vulkan:true}); }
+    // BERGE (14.12., 61-12): nur wenn die Zonenliste echte Berge hat (Rundfahrt, Steigung ab 5 m): Bergwertungs-Bogen quer ueber den Weg kurz vor dem Gipfel, Gipfelmarke daneben,
+    // Felsnadeln an den Haengen beiderseits des Weges (feste Hashes, kein rr()). Dieselbe Zonenliste wie die Rechnung, nichts im Node-Motor.
+    if(!gc.req)for(const z of (BA().gelaende||[])){
+      if(z.art!=="steigung"||(z.h??50)<62)continue;
+      const gipfel=wp(Math.max(z.von,z.bis-0.025),0), quer=Math.abs(gipfel.tx)>Math.abs(gipfel.ty), Rb=zfHMul(Math.round(z.von*1000)+4711);
+      prop("b_bergwertung",gipfel.gx,gipfel.gy,gipfel.h*ZFH_PX,gc.torSk,{tor:true,spiegel:quer});
+      const gm=wp(Math.max(z.von,z.bis-0.03),4.4); prop("b_gipfel",gm.gx,gm.gy,gm.h*ZFH_PX,1.5);
+      for(let s2=EXT+(z.von+0.015)*L;s2<EXT+(z.bis-0.04)*L;s2+=3.2+Rb()*2.6){
+        for(const sg of [-1,1]){
+          if(Rb()<0.35)continue;
+          const p=posS(s2,sg*(5.6+Rb()*2.4)), cx=Math.floor(p.gx), cy=Math.floor(p.gy);
+          if(cx<1||cy<1||cx>=WB-1||cy>=HB-1)continue;
+          const ct=cellTyp[cy*WB+cx]; if(ct!==1&&ct!==2)continue;
+          prop("b_fels",p.gx,p.gy,hAt(p.gx,p.gy),1.1+Rb()*0.6,{spiegel:Rb()<0.5});
+        }
+      }
+    }
     szene.sort((a,b)=>a.key-b.key);
     return w;
   }
@@ -58537,7 +58828,7 @@
   function zfHBodenTon(b,gb){ if(!b)return null; if(gb.gluehen==="lava")return b; const m=(v,f)=>1+(v-1)*f; return {name:b.name,t:[m(b.t[0],0.3),m(b.t[1],0.3),m(b.t[2],0.3)],sat:m(b.sat,0.4),hell:m(b.hell,0.4)}; }
   // ---- Der Atlas: die ganze Welt einmal gemalt (Mockup baueWeltD) ----------------------------------------------------------------------
   function zfHAtlas(w){
-    const G=w.thema.gemalt, WB=w.WB, HB=w.HB, D=w.D, PPT=24, PPR=16, HALB=24, AX0=w.AX0, AY0=ZFH_AY0, AW=w.AW, AH=w.AH, MZ=2, SV=G.sv||0;   // SV: Seed-Versatz der Rauschfelder (0 = feste Strecke)
+    const G=w.thema.gemalt, WB=w.WB, HB=w.HB, D=w.D, PPT=24, PPR=16, HALB=24, AX0=w.AX0, AY0=w.AY0, AW=w.AW, AH=w.AH, MZ=2, SV=G.sv||0;   // SV: Seed-Versatz der Rauschfelder (0 = feste Strecke)
     const gb=zfHGb(w.welt), scr=(x,y,z)=>[(x-y)*HALB+AX0,(x+y)*12-z+AY0];
     zfHWid=w.welt;
     const hD=(x,y)=>zfHSamp(D,D.fh,x,y);
@@ -58667,6 +58958,7 @@
       g.fillStyle="rgba(0,0,0,.35)"; g.fill(); g.strokeStyle="rgba(20,10,8,.8)"; g.lineWidth=1; g.stroke(); }
     g.drawImage(RL,0,0);
     zfRZonenpfeile(g,w,scr);
+    if(zfRfAn())zfHZielLinien(g,w,scr);   // 61-12 (R3): karierte Linie auf dem Boden an Start und Ziel (nur Rundfahrt, nur Bild)
     { // Gelaende vor dem Weg verdeckt ihn (61-10); aus Weg und Gelaende wird das Tiefenbild fuer Figuren und Requisiten
       const AD0=g.getImageData(0,0,AW,AH), ad=AD0.data, t0=T0.data, mgn=Math.round(ZFR_RAND*ZFR_TIEFE_F*0.7);
       for(let p=0,o=0;p<AW*AH;p++,o+=4){ const r=TR[p]; if(r===0)continue; if(TF[p]>r+mgn){ ad[o]=t0[o]; ad[o+1]=t0[o+1]; ad[o+2]=t0[o+2]; ad[o+3]=t0[o+3]; } else if(r>TF[p])TF[p]=r; }
@@ -58698,9 +58990,23 @@
     return {atl,GA,GB,tiefe:TF};
   }
   // Atlas (oder eine Glueh-Schicht) ins Bild: Atlas-Punkt (X,Y) liegt bei ox+T*((X-AX0)/48-cx), oy+T*((Y-AY0)/48-cy); nur der sichtbare Teil
+  // KARIERTE LINIE (Koordinator 14.12.): am Start und am Ziel quer ueber die Strasse zwei Reihen weisse und schwarze Felder, mit der Strasse mitgebogen und in der Hoehe der Strasse.
+  // Nur Bild, im Atlas gemalt (unter allen Figuren und Requisiten); die Linie liegt auf s = EXT (Start) und s = EXT+L (Ziel), wie wp(0,0) und wp(1,0).
+  function zfHZielLinien(g,w,scr){
+    const FELD=0.55, REIHEN=2;
+    const pkt=(s,q)=>{ const p=w.stelle(s,q), f=zfHK(s,0,w.len)/w.SCHRITT, k=Math.min(w.n-2,Math.floor(f)); return scr(p.gx,p.gy,zfHL(w.rhPx[k],w.rhPx[k+1],f-k)); };
+    for(const s0 of [w.EXT, w.EXT+w.L]){
+      const hw=Math.max(1,zfHHalbBreite(s0)-0.1), nq=Math.max(2,Math.round(2*hw/FELD)), dq=2*hw/nq, sA=s0-FELD*REIHEN/2;
+      for(let r=0;r<REIHEN;r++)for(let c=0;c<nq;c++){
+        const sa=sA+r*FELD, sb=sa+FELD, qa=-hw+c*dq, qb=qa+dq;
+        const P1=pkt(sa,qa), P2=pkt(sa,qb), P3=pkt(sb,qb), P4=pkt(sb,qa);
+        g.fillStyle=(r+c)%2?"rgba(18,18,20,0.92)":"rgba(244,244,240,0.94)"; g.beginPath(); g.moveTo(P1[0],P1[1]); g.lineTo(P2[0],P2[1]); g.lineTo(P3[0],P3[1]); g.lineTo(P4[0],P4[1]); g.closePath(); g.fill();
+      }
+    }
+  }
   function zfHAtlasZeichnen(w,bild){
     const f=zfIsoF, T=f.T, z=T/48;
-    const dx0=Math.round(f.ox+T*((0-w.AX0)/48-f.cx)), dy0=Math.round(f.oy+T*((0-ZFH_AY0)/48-f.cy));
+    const dx0=Math.round(f.ox+T*((0-w.AX0)/48-f.cx)), dy0=Math.round(f.oy+T*((0-w.AY0)/48-f.cy));
     const sx0=Math.max(0,Math.floor(-dx0/z)), sy0=Math.max(0,Math.floor(-dy0/z)), sx1=Math.min(w.AW,Math.ceil((W-dx0)/z)), sy1=Math.min(w.AH,Math.ceil((H-dy0)/z));
     if(sx1<=sx0||sy1<=sy0)return;
     ctx.drawImage(bild,sx0,sy0,sx1-sx0,sy1-sy0,dx0+sx0*z,dy0+sy0*z,(sx1-sx0)*z,(sy1-sy0)*z);
@@ -58743,13 +59049,22 @@
   // Ein Prop aus der Szene (Bild mit Fusspunkt, Massstab = Zoom * sc); true, wenn gezeichnet
   function zfHPropZeichnen(s,p){
     const wid=zfIsoF.welt.welt, im=zfHBild(s.name,wid); if(!im)return;
-    const fu=zfHGb(wid).fuss[s.name]||[im.naturalWidth/2,im.naturalHeight-2], z=zfIsoF.T/48*s.sc, imS=ctx.imageSmoothingEnabled;
+    const gb=zfHGb(wid), fu=gb.fuss[s.name]||[im.naturalWidth/2,im.naturalHeight-2], z=zfIsoF.T/48*s.sc, imS=ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled=z<1;
     const bx=Math.round(p[0]-fu[0]*z), by=Math.round(p[1]-fu[1]*z), bw=Math.round(im.naturalWidth*z), bh=Math.round(im.naturalHeight*z);
+    // eingebettetes Requisit: weicher Schatten mit seiner Mitte auf dem Fusspunkt, VOR dem Teil (Sockel-Look entfaellt)
+    let ux0=bx, uy0=by, ux1=bx+bw, uy1=by+bh;
+    const sch=gb.req&&gb.req.schAnker[s.name]?zfHBild(s.name+"_s",wid):null;
+    if(sch){
+      const ma=gb.req.schAnker[s.name], sw=Math.round(sch.naturalWidth*z), sh=Math.round(sch.naturalHeight*z), sy=Math.round(p[1]-ma[1]*z), sx=s.spiegel?Math.round(p[0]-(sch.naturalWidth-ma[0])*z):Math.round(p[0]-ma[0]*z);
+      if(s.spiegel){ ctx.save(); ctx.translate(Math.round(p[0]),0); ctx.scale(-1,1); ctx.drawImage(sch,Math.round(-ma[0]*z),sy,sw,sh); ctx.restore(); }
+      else ctx.drawImage(sch,sx,sy,sw,sh);
+      ux0=Math.min(ux0,sx); uy0=Math.min(uy0,sy); ux1=Math.max(ux1,sx+sw); uy1=Math.max(uy1,sy+sh);
+    }
     if(s.spiegel){ ctx.save(); ctx.translate(Math.round(p[0]),0); ctx.scale(-1,1); ctx.drawImage(im,Math.round(-fu[0]*z),by,bw,bh); ctx.restore(); }
     else ctx.drawImage(im,bx,by,bw,bh);
     ctx.imageSmoothingEnabled=imS;
-    if(s.key!=null)zfRVerdeckung(s.key,bx,by,bx+bw,by+bh);   // hinter einem Hang: das Gelaende davor zudecken (61-10)
+    if(s.key!=null){ if(sch)zfRVerdeckung(s.key,ux0,uy0,ux1,uy1); zfRVerdeckung(s.key,bx,by,bx+bw,by+bh); }   // hinter einem Hang: das Gelaende davor zudecken (61-10), Schatten und Teil
   }
   // Nach der Szene: Lichtschein der Feuer (additiv), Funken und Asche, Glutdunst oben, dunkler Rand
   function zfHEffekte(w){
@@ -58801,7 +59116,7 @@
   function zfHKarteBild(w,X,Y,bb,bh,MT){
     if(!w.atlas)return false;
     const im=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=true;
-    ctx.drawImage(w.atlas.atl,0,ZFH_AY0-1.6*48-(w.zMax>0?w.zMax:0),w.AW,bh/MT*48,X,Y,bb,bh);   // 61-10: die Karte beginnt ueber dem hoechsten Gipfel
+    ctx.drawImage(w.atlas.atl,0,w.AY0-1.6*48-(w.zMax>0?w.zMax:0),w.AW,bh/MT*48,X,Y,bb,bh);   // 61-10: die Karte beginnt ueber dem hoechsten Gipfel
     ctx.imageSmoothingEnabled=im; return true;
   }
   // Vorladen beim Neustart des Rennens (aus zfIsoReset): Welt bauen, Bilder starten, Atlas backen sobald alle Bilder da sind
@@ -58829,7 +59144,7 @@
   const ZFR_LINIE=ZFR_PXM;                            // Abstand der Hoehenlinien (Bildpunkte)
   const ZFR_TIEFE_F=64;                          // Tiefenbild: gx+gy mal 64 (Int16)
   const ZFR_SOCKEL=-170;                         // Unterkante der Felswand am Weltrand (fest: der Sockel der Insel ist eben)
-  const ZFR_PROFIL_EXTRA=30;                     // so viel hoeher als bisher ist der Profilstreifen in der Iso-Sicht (Karte und Kopf ruecken mit)
+  const ZFR_PROFIL_EXTRA=80;                     // so viel hoeher als bisher ist der Profilstreifen in der Iso-Sicht (Karte und Kopf ruecken mit)
   const ZFR_RAND=0.9;                            // so viel (in gx+gy) darf Gelaende naeher liegen, ohne zu verdecken
   const ZFR_TON={hoellenschlund:[214,168,150],frostpass:[238,246,255],wuestenpfad:[244,222,170],moorwald:[168,190,150]};   // Farbe der Gipfel je Gebiet (Mischung nach Hoehe)
   const ZFR_TAL={hoellenschlund:[26,8,10],frostpass:[8,18,34],wuestenpfad:[44,20,10],moorwald:[8,20,12]};   // Farbe der Taeler
@@ -58920,7 +59235,7 @@
   function zfRVerdeckung(key,x0,y0,x1,y1){
     const f=zfIsoF; if(!f||!f.welt||!f.welt.atlas||!f.welt.atlas.tiefe)return;
     const w=f.welt, T=f.T, z=T/48, AW=w.AW, AH=w.AH, tf=w.atlas.tiefe, schwelle=Math.round((key+ZFR_RAND)*ZFR_TIEFE_F);
-    const dx0=Math.round(f.ox+T*((0-w.AX0)/48-f.cx)), dy0=Math.round(f.oy+T*((0-ZFH_AY0)/48-f.cy));
+    const dx0=Math.round(f.ox+T*((0-w.AX0)/48-f.cx)), dy0=Math.round(f.oy+T*((0-w.AY0)/48-f.cy));
     x0=Math.max(0,Math.floor(x0)); y0=Math.max(0,Math.floor(y0)); x1=Math.min(W,Math.ceil(x1)); y1=Math.min(H,Math.ceil(y1));
     if(x1<=x0||y1<=y0)return;
     let treffer=false;
@@ -58958,15 +59273,25 @@
   }
   function zfRZuruecksetzen(){ zfRAusstehend=null; zfRNeu=null; }
   // ---- 4 Profil: Prozent je Steigung/Gefaelle in den Farben der Zonenpfeile, Hoehe in Metern am Zonenende ------------------------------
+  // Chris 14.12.: "26 %" bei Anstieg UND Abfahrt, und das Profil sah aus wie ein langgezogener Huegel. Die Prozent kamen schon aus Hoehe/Laenge (die Zonen der
+  // Rechnung haben im Klassisch-Typ wirklich dieselbe Steigung: 4 m auf 15,6 m, 2 m auf 7,8 m); neu: Laenge und Hoehe stehen dabei (Anstieg 16 m lang, Abfahrt 8 m),
+  // und der Massstab des Profils ist ehrlich benannt (Hoehe : Laenge). Der Streifen ist hoeher (ZFR_PROFIL_EXTRA), damit die Hoehe nicht flacher gezeichnet wird als sie ist.
   function zfRProfilBeschriftung(bandX,profY,yT){
     let w=null; try{ w=zfIsoWelt(); }catch(e){ return; }
     if(!w||!w.L)return;
+    let fm=0,hm=0; for(let i=0;i<=100;i++){ const h=zfHoehe(i/100); if(h>hm){ hm=h; fm=i/100; } }
     ctx.save(); ctx.font="800 9px "+ZF_SCHRIFT; ctx.textAlign="center";
+    if(hm>0){
+      const vpm=(profY(0)-profY(fm))/(hm*ZF_ISO_HM), hpm=(bandX(1)-bandX(0))/w.L, k=vpm/hpm;
+      ctx.textAlign="left"; ctx.fillStyle="#97a1b3"; ctx.font="700 8px "+ZF_SCHRIFT;
+      ctx.fillText(Math.abs(k-1)<0.12?"Maßstab Höhe : Länge = 1 : 1 (echte Steilheit)":"Maßstab Höhe : Länge = "+(Math.round(k*10)/10).toString().replace(".",",")+" : 1",bandX(0)+196,yT-1);
+      ctx.font="800 9px "+ZF_SCHRIFT; ctx.textAlign="center";
+    }
     for(const z of (BA().gelaende||[])){
       if(z.art!=="steigung"&&z.art!=="abfahrt")continue;
       const d=(zfHoehe(z.bis)-zfHoehe(z.von))*ZF_ISO_HM, laenge=(z.bis-z.von)*w.L, proz=Math.round(Math.abs(d)/laenge*100), m=(z.von+z.bis)/2;
-      const x=bandX(m), y=Math.max(yT+11,profY(m)-9);
-      const t=(d>0?"▲ ":"▼ ")+proz+" %", tw=ctx.measureText(t).width;
+      const x=bandX(m), y=Math.max(yT+11,Math.min(profY(z.von),profY(z.bis),profY(m))-9);
+      const t=(d>0?"▲ ":"▼ ")+proz+" % · "+(d>0?"+":"−")+Math.round(Math.abs(d)*10)/10+" m auf "+Math.round(laenge)+" m"+(z.h!=null&&z.art==="steigung"?(zfRfBergStufe(z)==="berg"?" · BERG":" · Hügel"):""), tw=ctx.measureText(t).width;   // Rundfahrt: Berg und Huegel benannt (61-12)
       ctx.fillStyle="rgba(8,10,14,.82)"; zfRundRechteck(x-tw/2-4,y-9,tw+8,12,3); ctx.fill();
       ctx.fillStyle=d>0?"#f0a070":"#8fc3f5"; ctx.fillText(t,x,y);
     }
@@ -59012,6 +59337,8 @@
   let ZF_TYP_EXPLIZIT=null, ZF_TYP_UEBER=null, bahnZfTyp="klassisch", ZF_TYP_BASIS=null;   // ZF_TYP_UEBER: nur Messhebel (Kalibrierung), nie im Spiel
   function zfTypWaehlen(){
     if(ZF_TYP_EXPLIZIT)return ZF_TYP_EXPLIZIT;
+    const rf=zfRfTyp();   // Rundfahrt (61-12): der Streckentyp der laufenden Etappe
+    if(rf&&ZF_TYPEN[rf])return rf;
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenTyp;
     return (typeof f==="string"&&f!=="klassisch"&&ZF_TYPEN[f])?f:"klassisch";
   }
@@ -59022,6 +59349,7 @@
     for(const f of ZF_TYP_FELDER){ const b=ZF_TYP_BASIS[f]; if(b)art[f]=b.v; else delete art[f]; }
     const o=ZF_TYPEN[typ]&&ZF_TYPEN[typ].art;
     if(o)for(const k of Object.keys(o))art[k]=o[k];
+    { const rp=zfRfProfil(typ); if(rp)art.gelaende=rp; }   // Rundfahrt (61-12): Berg-Etappe mit echten Bergen und Huegeln
     if(ZF_TYP_UEBER)for(const k of Object.keys(ZF_TYP_UEBER))art[k]=ZF_TYP_UEBER[k];
   }
   // Belag an der Stelle pos (Anteil der Strecke): {art, staerke} oder null. Plateau statt Spitze: in den ersten und letzten 17 % des Abschnitts
@@ -59055,6 +59383,283 @@
     if(t==="bergig"){ for(const z of (BA().gelaende||[]))if(frac>=z.von&&frac<=z.bis&&(z.art==="steigung"||z.art==="abfahrt"))return "b_bergig"; return null; }
     for(const z of (BA().belag||[]))if(frac>=z.von&&frac<=z.bis)return z.art==="pflaster"?"b_kopfstein":z.art==="dirt"?"b_dirt":null;
     return null;
+  }
+  // ==================== ZEITFAHREN: RUNDFAHRT AUS DREI ETAPPEN (R1, 14.12.): Satz, Etappen nacheinander, Gesamtzeit ====================
+  // Konzept: docs/design/zeitfahren-rundfahrt-14-12.md. Chris 14.12.: die Disziplin hat IMMER drei Etappen, genau EINE ist ein Zeitfahren (an Stelle 1, 2 oder 3),
+  // zwei sind keins (Feld-Etappen); Etappen koennen Rundkurse sein, muessen nicht; keine Bonussekunden; den Kapitaen bestimmt das Spiel selbst.
+  //
+  // WAS R1 TUT: der Satz (drei Etappen mit Art, Streckentyp, Gebiet) kommt aus dem Kader-Umschlag `formatByDisciplineId.zeitfahrenRundfahrt` (Stempel
+  // `seasonState.zeitfahrenRundfahrt`, je Spiel aus Saison und Spieltag gezogen: lib/resolve/zeitfahren-rundfahrt.ts), nie aus dem Zufall des Rennens. Das erste
+  // Rennen baut bauSpurt() wie immer; ist es im Ziel (stepSpurt, Rennende), baut zfRfEtappenEnde() das naechste Rennen mit demselben Kader, einem abgeleiteten
+  // Saatwert und dem Streckentyp der naechsten Etappe -- OHNE `done` zu melden: kein Sprung zur naechsten Disziplin, der Endstand kommt erst nach der dritten
+  // Etappe. Die Zeiten der abgeschlossenen Etappen summiert zfRfVorher (u.seite|u.n -> Sim-s); bahnZeit() addiert sie, damit bahnRangliste() (80 % Rangpunkte,
+  // 20 % Zeitabstand), Team-Summe und Wertung auf der GESAMTZEIT laufen. Keine Bonussekunden, keine Zusatzpunkte.
+  // Feld-Etappen laufen in R1 noch im heutigen Intervallstart; Massenstart, Windschatten, Angriffe und Fahrertypen sind R5 bis R7.
+  //
+  // FINGERABDRUCK: ohne Umschlagfeld bleibt zfRfSatz null, bahnZeit() liefert exakt den alten Wert und es entsteht keine Zufallszahl. Neue Zustaende stehen modulweit
+  // (Map/Array), nie am Laeufer- oder Spielerobjekt. Kein rr(), kein Math.random(). Messhebel: window.__arena.zeitfahrenRundfahrt([{art,typ,gebiet}x3]|null) vor dem Bau.
+  const ZF_RF_ETAPPEN_N=3;
+  let ZF_RF_QA=null;                       // nur Messhebel/Test: erzwungener Satz (Array aus drei Etappen) oder null
+  let zfRfSatz=null, zfRfIdx=0, zfRfSaat0=0, zfRfUebergang=false;
+  let ZF_AB_QA=null, zfAbFlag=false;       // S1 (Stempel streckenAbschnitte): Messhebel null|true|false und das Umschlag-Feld des laufenden Spiels (nur mit Rundfahrt, s. unten)
+  const zfRfVorher=new Map();              // Schluessel -> Summe der Zeiten aller abgeschlossenen Etappen (Sim-s)
+  const zfRfDauer=[];                      // R3: je abgeschlossener Etappe die Rennuhr (Sim-s) beim Zieleinlauf des Letzten -- nur Messung und Sonde, nie zurueck in die Rechnung
+  const zfRfEtappenZeit=[];                // je abgeschlossener Etappe: Map Schluessel -> Zeit dieser Etappe (Sim-s), fuer die Anzeige (R2)
+  let zfRfTafel=null;                      // R2: Etappentafel zwischen zwei Etappen {bis:Wanduhr-s, daten} -- nur Anzeige im Live-Rennen, nie in Mess- oder Endstand-Laeufen (stumm)
+  const zfRfSchluessel=(u)=>u.seite+"|"+u.n;
+  const ZF_RF_TYPEN=Object.freeze({klassisch:1,flach:1,bergig:1,kopfstein:1,dirt:1});
+  function zfRfPruefen(a){
+    if(!Array.isArray(a)||a.length!==ZF_RF_ETAPPEN_N)return null;
+    let zf=0;
+    for(const e of a){
+      if(!e||(e.art!=="zeitfahren"&&e.art!=="feld")||!ZF_RF_TYPEN[e.typ])return null;
+      if(e.art==="zeitfahren")zf++;
+    }
+    if(zf!==1)return null;                 // genau ein Zeitfahren, zwei Feld-Etappen (Chris, 14.12.)
+    return a.map(e=>({art:e.art,typ:e.typ,gebiet:String(e.gebiet||"")}));
+  }
+  function zfRfSatzLesen(){
+    if(ZF_RF_QA)return zfRfPruefen(ZF_RF_QA);
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenRundfahrt;
+    return zfRfPruefen(f);
+  }
+  const zfRfAn=()=>!!zfRfSatz&&bahnDisc==="time-trial";
+  const zfRfEtappenN=()=>zfRfAn()?ZF_RF_ETAPPEN_N:1;
+  const zfRfVorherVon=(u)=>zfRfAn()?(zfRfVorher.get(zfRfSchluessel(u))||0):0;
+  // Aufruf in bauSpurt() fuer das Zeitfahren, VOR der Wahl des Streckentyps. Ein Uebergang (zfRfEtappenEnde) behaelt den Stand, jeder andere Bau startet neu.
+  function zfRfBeiBau(saat){
+    if(zfRfUebergang){ zfRfUebergang=false; return; }
+    zfRfSatz=zfRfSatzLesen(); zfRfIdx=0; zfRfSaat0=normalisiereSaat(saat); zfRfVorher.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null;
+    zfAbFlag=ZF_AB_QA!=null?!!ZF_AB_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.streckenAbschnitte==="abschnitte");
+  }
+  // Aufruf in bauSpurt() fuer jede andere Bahn: kein Rundfahrt-Zustand ausserhalb des Zeitfahrens.
+  function zfRfAus(){ zfRfSatz=null; zfAbFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; }
+  // Streckentyp der laufenden Etappe (zfTypWaehlen in 61-11 fragt zuerst hier).
+  // S1 STRECKEN-ABSCHNITTE (Stempel streckenAbschnitte, Konzept docs/design/strecken-abschnitte-14-12.md): NUR in einer Rundfahrt UND mit Umschlag-Feld. Ohne beides liefert zfAbAn() falsch und jede Stelle,
+  // die danach fragt, bleibt bit-gleich (Fingerabdruck). Wirkung: Karte 104 x 72 (61-09), Weg als Spuren (Start/Ziel 6, danach 3), Massenstart 6 x 2 nach Slots (hier), Einzelstart des Zeitfahrens von Slot 6 bis Slot 1.
+  const zfAbAn=()=>zfRfAn()&&zfAbFlag;
+  const zfRfTyp=()=>zfRfSatz&&zfRfSatz[zfRfIdx]?zfRfSatz[zfRfIdx].typ:null;
+  // Saatwert der Etappe idx: abgeleitet vom Saatwert des Spiels, damit jede Etappe ihren eigenen Rennverlauf hat und das Spiel trotzdem deterministisch bleibt.
+  const zfRfSaatEtappe=(idx)=>((zfRfSaat0^Math.imul(idx+1,0x9E3779B1))>>>0)||1;
+  // Rennende (stepSpurt): ist noch eine Etappe offen, die Zeiten sichern und das naechste Rennen bauen. Gibt true zurueck, wenn weitergefahren wird.
+  function zfRfEtappenEnde(){
+    if(!zfRfAn()||zfRfIdx>=ZF_RF_ETAPPEN_N-1)return false;
+    const z=new Map();
+    for(const u of LAEUFER){
+      const k=zfRfSchluessel(u), alt=zfRfVorher.get(k)||0, gesamt=bahnZeit(u);
+      const neu=gesamt==null?alt:gesamt;
+      z.set(k,neu-alt); zfRfVorher.set(k,neu);
+    }
+    zfRfEtappenZeit.push(z); zfRfDauer.push(rennT);
+    const tafel=stumm?null:zfRfTafelDaten(z,zfRfIdx);   // R2: Daten der gelaufenen Etappe, solange LAEUFER noch das alte Rennen ist
+    zfRfIdx++; zfRfUebergang=true;
+    bauSpurt(zfRfSaatEtappe(zfRfIdx));
+    if(tafel){ tafel.naechste=zfRfEtappenInfo(zfRfIdx); zfRfTafel={bis:zfRfJetzt()+ZF_RF_TAFEL_S,daten:tafel}; }
+    return true;
+  }
+  // ECHTE BERGE (14.12., Chris: "dass die Berge richtig krasse Berge sind, dass man unterscheiden kann, wo ein Berg ist und wo ein Huegel; ein Berg darf auch mal
+  // 30 Sekunden den Berg hochgehen, es koennen auch zwei sein"). NUR in der Rundfahrt und nur fuer Etappen vom Typ "bergig": eigene Hoehenprofile mit Huegeln (kurz,
+  // 2,5 m) und Bergen (bis 30 % der Etappe lang, 5,5 bis 11 m). Jede Zone traegt ihre Hoehe (`h` in Hoehenpunkten, 1 Punkt = ZF_ISO_HM = 0,08 m, siehe zfHoehe in 61-06);
+  // ohne `h` gelten die festen 50/25 der Klassik, die anderen Typen und jede Nicht-Rundfahrt bleiben also bit-gleich. Die Bruecke liegt weiter in der Kurvenzone
+  // 0,42 bis 0,55 (ZF_KO.bruecke), dort ist es eben, die Berge liegen davor und danach. Prozent im Profil rechnet 71-06/61-10 aus Hoehe und Laenge, nie aus der Zone.
+  // Zwei Profile, je Etappe deterministisch aus dem Satz-Saatwert gewaehlt (kein rr()): "zwei" (zwei Berge, Bergankunft) und "abfahrt" (ein Berg, lange Abfahrt ins Ziel).
+  const ZF_RF_PROFILE=Object.freeze({
+    zwei:Object.freeze([                                                                           // zwei Berge, Bergankunft
+      {von:0.02,bis:0.06,art:"kurve"},
+      {von:0.08,bis:0.24,art:"steigung",h:70},{von:0.24,bis:0.40,art:"abfahrt",h:70},               // Berg 1: 5,6 m, runter bis zur Bruecke
+      {von:0.42,bis:0.55,art:"kurve"},
+      {von:0.58,bis:0.64,art:"steigung",h:30},{von:0.64,bis:0.68,art:"abfahrt",h:30},               // Huegel (2,4 m)
+      {von:0.70,bis:0.98,art:"steigung",h:140}                                                     // Bergankunft: 28 % der Etappe bergauf, 11 m
+    ]),
+    abfahrt:Object.freeze([                                                                        // ein langer Berg, steile Abfahrt ins Ziel
+      {von:0.02,bis:0.06,art:"kurve"},
+      {von:0.08,bis:0.15,art:"steigung",h:32},{von:0.15,bis:0.19,art:"abfahrt",h:32},               // Huegel (2,6 m)
+      {von:0.42,bis:0.55,art:"kurve"},
+      {von:0.56,bis:0.82,art:"steigung",h:105},{von:0.82,bis:0.98,art:"abfahrt",h:105}              // ein langer Berg (26 %, 8,4 m), danach steil ins Ziel
+    ])
+  });
+  // Berg-Requisiten (PixelLab, scripts/pixellab-zeitfahren-berge-14-12.py, public/sprites/welten/zf-berge/): Bergwertungs-Bogen, Gipfelmarke, Felsnadeln je Gebiet.
+  const ZF_RF_BERGKUERZEL=Object.freeze({hoellenschlund:"h",frostpass:"f",wuestenpfad:"w",moorwald:"m"});
+  function zfRfBergBilder(wid){
+    const k=ZF_RF_BERGKUERZEL[wid]; if(!k)return {};
+    const d="welten/zf-berge/"+k+"_";
+    return {b_bergwertung:d+"bergwertung.png",b_gipfel:d+"gipfel.png",b_fels:d+"fels.png"};
+  }
+  let ZF_RF_PROFIL_QA=null;
+  function zfRfProfilNameFuer(i){
+    if(ZF_RF_PROFIL_QA&&ZF_RF_PROFILE[ZF_RF_PROFIL_QA])return ZF_RF_PROFIL_QA;
+    const q=ZF_RF_QA&&ZF_RF_QA[i]&&ZF_RF_QA[i].profil;
+    if(q&&ZF_RF_PROFILE[q])return q;
+    return (zfRfSaatEtappe(i)>>>5)&1?"zwei":"abfahrt";
+  }
+  const zfRfProfilName=()=>zfRfProfilNameFuer(zfRfIdx);
+  // Zonenliste fuer die laufende Etappe, wenn die Rundfahrt an ist und die Etappe "bergig" heisst; sonst null (Typ-Tabelle gilt).
+  function zfRfProfil(typ){
+    if(!zfRfAn()||typ!=="bergig")return null;
+    return ZF_RF_PROFILE[zfRfProfilName()];
+  }
+  // Stufe einer Steigung fuer Anzeige (Profil-Beschriftung): ab 5 m Berg, darunter Huegel (die festen 4 m der Klassik bleiben Huegel). Reine Anzeige, liest nur die Zone.
+  const zfRfBergStufe=(z)=>z&&z.art==="steigung"?((z.h??50)*0.08>=5?"berg":"huegel"):null;
+  // Sichern/Zurueck fuer MOTOREN["time-trial"] (83-02): ein Mess- oder Endstand-Lauf mitten in einem Live-Rennen darf dessen Stand nicht zerstoeren.
+  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,ab:zfAbFlag,abQa:ZF_AB_QA}; }
+  function zfRfZurueck(a){
+    if(!a){ zfRfAus(); return; }
+    zfRfSatz=a.satz; zfRfIdx=a.idx; zfRfSaat0=a.saat0; zfRfUebergang=a.uebergang; zfAbFlag=!!a.ab;
+    zfRfVorher.clear(); for(const [k,v] of a.vorher)zfRfVorher.set(k,v);
+    zfRfEtappenZeit.length=0; for(const m of a.zeit)zfRfEtappenZeit.push(m);
+    zfRfDauer.length=0; for(const d of (a.dauer||[]))zfRfDauer.push(d);
+    zfRfTafel=a.tafel||null;
+  }
+  // Stand fuer Anzeige und Sonde: laufende Etappe (1 bis 3), der Satz und die Etappenzeiten je Laeufer. Reiner Lesezugriff.
+  function zfRfStand(){
+    if(!zfRfAn())return null;
+    return {etappe:zfRfIdx+1, von:ZF_RF_ETAPPEN_N, satz:zfRfSatz.map(e=>({...e})),
+      etappenZeiten:zfRfEtappenZeit.map(m=>Object.fromEntries(m)), vorher:Object.fromEntries(zfRfVorher),
+      dauer:zfRfDauer.concat(done&&zfRfIdx>=ZF_RF_ETAPPEN_N-1?[rennT]:[]).map(d=>+d.toFixed(2)), strecke:zfRfStrecke(), ...(zfAbAn()?{abschnitte:true}:{})};   // S1: Schluessel nur MIT Stempel (Schutzsumme der Rundfahrt ohne ihn unveraendert)
+  }
+
+  // ==================== R3: WELT UND DAUER JE ETAPPE (14.12.): jede Etappe in ihrem Gebiet, je etwa 80 bis 90 Zuschauersekunden ====================
+  // NUR MIT RUNDFAHRT (zfRfAn): ohne Satz liefern beide Funktionen null und die Strecke bleibt bit-gleich (Fingerabdruck). Zwei Dinge, beide ohne rr() und ohne neues Feld am Laeufer:
+  //  1. GEBIET: die Welt der Etappe ist das Gebiet aus dem Satz (zfIsoWeltId in 61-09 fragt zfRfGebiet() vor der Kulisse), also Frostpass, Wuestenpfad, Moorwald oder Hoellenschlund;
+  //     der Satz zieht drei verschiedene. Der Strecken-Seed (zfIsoStreckeSetzen) bekommt die Etappe dazu, damit jede Etappe einen eigenen Wegverlauf hat.
+  //  2. DAUER: bahnZfStrecke (Faktor und Startabstand, 62-09) wird je Etappe gewaehlt statt der Vorgabe "lang". Ziel (Chris 14.12.): jede Feld-Etappe etwa 80 bis 90 Sekunden Zuschauzeit,
+  //     das Zeitfahren mit 2,0 s Einzelstart knapp 2 Minuten (zwoelf Starts allein 96 s), die Rundfahrt mit zwei Tafeln also etwa 4:55 -- innerhalb der Disziplin-Vorgabe 3 bis 5 Minuten, ohne Zeitlupe (kuerzere Strecke statt langsamerer Abspielung).
+  //     Zeitfahr-Etappe: EINZELSTART im festen Abstand 2,0 Sim-s (nicht paarweise, Chris 14.12.). Feld-Etappe: MASSENSTART, alle gleichzeitig ohne Abstand (Chris 14.12.: "beim Zeitfahren gibts Abstand, bei allen anderen Modi starten ALLE gleichzeitig im Peloton"); Windschatten und Taktik kommen mit R5.
+  // Zahlen stehen hier an einer Stelle; der Messhebel zeitfahrenRundfahrtStrecke({zeitfahren:{faktor,startAbstand},feld:{...}}|null) ueberschreibt sie nur zum Kalibrieren.
+  const ZF_RF_STRECKE=Object.freeze({
+    zeitfahren:Object.freeze({regel:"etappe-zeitfahren", faktor:0.32, startAbstand:2.0}),
+    feld:Object.freeze({regel:"etappe-feld", faktor:0.9, startAbstand:0})
+  });
+  let ZF_RF_STRECKE_QA=null;
+  const zfRfGebiet=()=>zfRfAn()&&zfRfSatz[zfRfIdx]?(zfRfSatz[zfRfIdx].gebiet||null):null;
+  function zfRfStrecke(){
+    if(!zfRfAn()||!zfRfSatz[zfRfIdx])return null;
+    const art=zfRfSatz[zfRfIdx].art==="zeitfahren"?"zeitfahren":"feld", t=(ZF_RF_STRECKE_QA||ZF_RF_STRECKE)[art], ab=zfAbAn();
+    // S1: der Weg ist etwa 2-mal so lang wie die alte Strecke (280 bis 300 m statt 126 bis 164 m): der Faktor mal ZF_AB_DAUER_F[art] haelt das Bildtempo (Ausdauer je Meter bleibt, 64-02) und
+    // die Rundfahrt bei etwa 6:22 (Chris' Wahl B: Feld 2:30 und 2:40, Zeitfahren 1:00, zwei Tafeln); Einzelstart im Zeitfahren 2,0 s ANZEIGE-Zeit (ZF_AB_START_S) statt 2,0 Sim-s
+    return t?{regel:t.regel||"etappe",faktor:t.faktor*(ab?ZF_AB_DAUER_F[art]:1),startAbstand:ab&&art==="zeitfahren"?ZF_AB_START_S:t.startAbstand}:null;
+  }
+  // MASSENSTART ALS RASTER NACH SLOTS (Chris 14.12.: "bei allen anderen Modi starten ALLE gleichzeitig im Peloton"; "beide Teams haben 3 Leute in der ersten Reihe und 3 in der zweiten ... je nachdem,
+  // wie man seine Aufstellung markiert"). Nur in Feld-Etappen der Rundfahrt (zfRfGridAn). Alle starten zur selben Zeit (nach 1,0 Sim-s Aufstellung im Bild, ZF_RF_AUFSTELLUNG_S; startT ist fuer alle gleich, die Wertung zaehlt ab dort), die zweite Reihe steht HINTER der Startlinie: ihr Fortschritt `pos`
+  // beginnt leicht unter 0 (2,0 m, bei etwa 126 m Strecke), Rechnung und Bild sehen dieselbe Aufstellung und das Rennen kostet die hintere Reihe den Weg bis zur Linie.
+  // Je Team stehen die Slots 1 bis 3 vorn (Slot 1 in der Mitte und vorn, Slot 2 und 3 nach aussen und je 0,7 m weiter hinten: gestaffelt, damit sich Koerper und Namen im Bild nicht decken), die Slots 4 bis 6 dahinter, das Heim-Team links, das Gast-Team rechts: sechs Fahrer nebeneinander, zwei Reihen.
+  // Der Slot-Rang kommt aus der Aufstellung (63-02 meldet ihn mit zfRfSlotMerken), nie aus der Eignung. Zustand nur in WeakMaps (nie am Laeufer, Fingerabdruck).
+  // Kontakte (zfKontaktSchritt, 64-06) beginnen im Raster erst ab 10 % der Strecke statt 3 %: bis dahin hat sich das Feld auseinandergezogen und die Reihen stehen nicht mehr aufeinander.
+  const ZF_RF_AUFSTELLUNG_S=1.0, ZF_RF_REIHE_M=2.6, ZF_RF_VERSATZ_M=0.7, ZF_RF_WELT_L=126, ZF_RF_SPUR_M=1.25, ZF_RF_REIHE_N=3, ZF_RF_KONTAKT_AB_RASTER=0.10;
+  const ZF_AB_WELT_L=310, ZF_AB_DAUER_F=Object.freeze({feld:1.956,zeitfahren:1.64}), ZF_AB_START_S=2.0/4.38, ZF_AB_SPUR_M=2.0, ZF_AB_REIHE_M=3.0, ZF_AB_VORN_M=0.8, ZF_AB_SPUR_VON_RANG=Object.freeze([1,2,0]);   // S1: Nennlaenge fuer die Meter-Abstaende der Aufstellung (die groessere Karte, 61-09); Rang in der Reihe -> Spur (0 innen, 1 Mitte, 2 aussen): Slot 1 Mitte, Slot 2 aussen, Slot 3 innen
+  const zfRfRaster=new WeakMap(), zfRfSlot=new WeakMap();
+  const zfRfGridAn=()=>zfRfAn()&&!!zfRfSatz[zfRfIdx]&&zfRfSatz[zfRfIdx].art==="feld";
+  const zfRfRasterVon=(u)=>zfRfRaster.get(u)||null;
+  const zfRfKontaktAb=()=>zfRfGridAn()?ZF_RF_KONTAKT_AB_RASTER:0.03;
+  // Aufruf aus 63-02 (setz): Platz des Fahrers in der Aufstellung seines Teams (0 = Slot 1). Nur Merker, kein Feld am Laeufer.
+  function zfRfSlotMerken(u,rang){ zfRfSlot.set(u,rang); }
+  // Fahrer je Team in Slot-Reihenfolge (Slot 1 zuerst); gleicher Slot-Rang bleibt in Bahn-Reihenfolge.
+  function zfRfNachSlot(laeufer){
+    const jeTeam=new Map();
+    for(const u of laeufer){ if(!jeTeam.has(u.seite))jeTeam.set(u.seite,[]); jeTeam.get(u.seite).push(u); }
+    for(const l of jeTeam.values())l.sort((a,b)=>(zfRfSlot.get(a)??99)-(zfRfSlot.get(b)??99)||a.bahn-b.bahn);
+    return jeTeam;
+  }
+  // Startfolge im Zeitfahren der Rundfahrt: Slot 1 des Heim-Teams, Slot 1 des Gast-Teams, Slot 2 ... (Einzelstart, Teams im Wechsel).
+  // S1 (zfAbAn): umgekehrt, der hoechste Slot startet zuerst und Slot 1 (Kapitaen) zuletzt, wie im echten Zeitfahren der Beste (Konzept Abschnitt 8).
+  function zfRfSlotFolge(laeufer){
+    const jeTeam=zfRfNachSlot(laeufer), teams=[...jeTeam.keys()].sort((a,b)=>a-b), folge=[];
+    if(zfAbAn()){
+      let mx=0; for(const l of jeTeam.values())mx=Math.max(mx,l.length);
+      for(let r=mx-1;r>=0;r--)for(const t of teams)if(jeTeam.get(t)[r])folge.push(jeTeam.get(t)[r]);
+      return folge;
+    }
+    for(let r=0;folge.length<laeufer.length;r++)for(const t of teams)if(jeTeam.get(t)[r])folge.push(jeTeam.get(t)[r]);
+    return folge;
+  }
+  function zfRfRasterSetzen(laeufer){
+    if(!zfRfGridAn())return;
+    const jeTeam=zfRfNachSlot(laeufer), teams=[...jeTeam.keys()].sort((a,b)=>a-b);
+    const ab=zfAbAn();
+    teams.forEach((t,ti)=>jeTeam.get(t).forEach((u,i)=>{
+      const reihe=Math.floor(i/ZF_RF_REIHE_N), k=i%ZF_RF_REIHE_N, vz=ti===0?-1:1;
+      // S1: Slot 1 steht vorn Mitte (Spur 1 von aussen = Mitte), Slot 2 aussen, Slot 3 innen neben dem Gegner; hinten ebenso (4 hinter dem Kapitaen, 5 aussen, 6 innen). Der Versatz nach hinten bleibt je Platz in der Reihe.
+      const spur=ZF_AB_SPUR_VON_RANG[k];     // 0 = innen (neben dem Gegner), 2 = aussen
+      u.startT=ZF_RF_AUFSTELLUNG_S; u.pos=-((ab?ZF_AB_VORN_M:0)+reihe*(ab?ZF_AB_REIHE_M:ZF_RF_REIHE_M)+k*ZF_RF_VERSATZ_M)/(ab?ZF_AB_WELT_L:ZF_RF_WELT_L);
+      zfRfRaster.set(u,{reihe,quer:vz*(ab?1.0+spur*ZF_AB_SPUR_M:0.6+k*ZF_RF_SPUR_M)});
+    }));
+  }
+  // Der Gebiets-Teil des Strecken-Seeds (zfIsoStreckeSetzen): "" ausserhalb der Rundfahrt, sonst die Etappe.
+  const zfRfSeedTeil=()=>zfRfAn()?"|etappe"+(zfRfIdx+1)+(zfAbAn()?"|ab":""):"";
+
+  // ==================== R2: ANZEIGE DER RUNDFAHRT (14.12.): Etappe x von 3, Etappentafel, Gesamtzeit-Stand, Endstand ====================
+  // NUR ANZEIGE (Fingerabdruck): gelesen werden Zeiten, Satz und die Etappenzeiten aus R1; geschrieben wird nur der modulweite Tafel-Zustand `zfRfTafel` (kein Feld am
+  // Laeufer, kein rr()). Die Tafel steht nur im Live-Rennen (stumm=false): sie haelt das naechste Rennen kurz an (`zfRfTafelHalt` in stepSpurt, rennT laeuft nicht weiter),
+  // Mess- und Endstand-Laeufe (stumm) kennen keine Tafel und rechnen exakt wie ohne R2. Zeiten fuer Zuschauer in Zuschauzeit (bahnRealSek).
+  // Chris 14.12.: keine Bonussekunden, der Etappensieg ist nur eine Ehrung; vor der ersten Zeit keine hochgerechneten Plaetze ("offen").
+  const ZF_RF_TAFEL_S=6;                    // Zuschauersekunden (Uhr der Wand, nicht das Spieltempo), die die Tafel steht (Konzept Abschnitt 3.2: zwei Tafeln a 6 s)
+  // Schritt der Tafel (Aufruf am Anfang von stepSpurt): true, solange das Rennen angehalten ist. Die Tafel laeuft nach der Wanduhr, damit sie auch bei 4x oder 8x lesbar bleibt.
+  const zfRfJetzt=()=>(typeof performance!=="undefined"&&performance.now?performance.now():Date.now())/1000;
+  function zfRfTafelHalt(){
+    if(!zfRfTafel)return false;
+    if(zfRfJetzt()>=zfRfTafel.bis){ zfRfTafel=null; return false; }
+    return true;
+  }
+  // Weiter-Knopf der Tafel (HUD) und Messhebel.
+  function zfRfTafelWeiter(){ const war=!!zfRfTafel; zfRfTafel=null; return war; }
+  // Beschreibung einer Etappe fuer die Anzeige: Art, Typ, Gebiet und bei Berg-Etappen das Profil (Berge, Huegel, Bergankunft, Hoehenlinie in Metern).
+  function zfRfEtappenInfo(i){
+    const e=zfRfSatz&&zfRfSatz[i]; if(!e)return null;
+    const r={nr:i+1,art:e.art,typ:e.typ,gebiet:e.gebiet,profil:null,berge:0,huegel:0,bergankunft:false,abfahrtZiel:false};
+    if(e.typ==="bergig"){
+      const zonen=ZF_RF_PROFILE[zfRfProfilNameFuer(i)]; let hoehe=0; const linie=[[0,0]];
+      for(const z of zonen){
+        if(z.art==="steigung"){ if(zfRfBergStufe(z)==="berg")r.berge++; else r.huegel++; }
+        if(z.art==="steigung"||z.art==="abfahrt"){
+          linie.push([z.von,+hoehe.toFixed(2)]);
+          hoehe+=(z.art==="steigung"?1:-1)*(z.h??50)*0.08; linie.push([z.bis,+hoehe.toFixed(2)]);
+        }
+      }
+      linie.push([1,+hoehe.toFixed(2)]);
+      const letzte=zonen[zonen.length-1];
+      r.bergankunft=letzte.art==="steigung"&&letzte.bis>=0.95; r.abfahrtZiel=letzte.art==="abfahrt"&&letzte.bis>=0.95;
+      r.profil=linie;
+    }
+    return r;
+  }
+  // Daten der Tafel nach einer gelaufenen Etappe (idx = deren Nummer minus 1): Etappenzeiten, Gesamtwertung mit Veraenderung gegen vorher. `z` = Etappenzeiten (Sim-s).
+  function zfRfTafelDaten(z,idx){
+    const zeile=(u)=>({n:u.n,seite:u.seite});
+    const lauf=LAEUFER.filter(u=>!u.raus);
+    const etappe=lauf.map(u=>({...zeile(u),sim:z.get(zfRfSchluessel(u))??null,id:u.id})).filter(x=>x.sim!=null).sort((a,b)=>a.sim-b.sim||a.id-b.id);
+    const gesamt=lauf.map(u=>({...zeile(u),sim:zfRfVorher.get(zfRfSchluessel(u))||0,alt:(zfRfVorher.get(zfRfSchluessel(u))||0)-(z.get(zfRfSchluessel(u))||0),id:u.id})).sort((a,b)=>a.sim-b.sim||a.id-b.id);
+    const altRang=idx>0?new Map([...gesamt].sort((a,b)=>a.alt-b.alt||a.id-b.id).map((x,k)=>[x.id,k+1])):null;
+    const bestE=etappe.length?etappe[0].sim:0, bestG=gesamt.length?gesamt[0].sim:0;
+    const e=zfRfSatz&&zfRfSatz[idx]||{};
+    return {nr:idx+1,von:ZF_RF_ETAPPEN_N,art:e.art||"",typ:e.typ||"",gebiet:e.gebiet||"",letzte:idx>=ZF_RF_ETAPPEN_N-1,
+      etappe:etappe.map((x,k)=>({n:x.n,seite:x.seite,platz:k+1,zeit:bahnRealSek(x.sim),ab:bahnRealSek(x.sim-bestE)})),
+      gesamt:gesamt.map((x,k)=>({n:x.n,seite:x.seite,platz:k+1,zeit:bahnRealSek(x.sim),ab:bahnRealSek(x.sim-bestG),vorher:altRang?altRang.get(x.id)||null:null})),
+      naechste:null};
+  }
+  // Der Block `rundfahrt` im Anzeige-Stand (zfAnzeigeStand in 64-06): Etappe x von 3, die drei Etappen, "offen" vor der ersten Zeit, Etappensieger, die laufende Tafel.
+  // `eintraege` sind die schon fertigen Rangband-Eintraege (Gesamtzeit live); hier kommen nur die Etappenzeiten je Fahrer dazu (`etappen`).
+  function zfRfAnzeige(eintraege){
+    const idx=zfRfIdx, N=ZF_RF_ETAPPEN_N, fertigAlle=LAEUFER.length>0&&LAEUFER.every(u=>u.fertig!=null);
+    const siegerVon=(map)=>{ let b=null; for(const u of LAEUFER){ if(u.raus)continue; const v=map(u); if(v==null)continue; if(!b||v<b.v||(v===b.v&&u.id<b.u.id))b={u,v}; } return b?{n:b.u.n,seite:b.u.seite,zeit:bahnRealSek(b.v)}:null; };
+    const sieger=[];
+    for(let k=0;k<idx;k++)sieger.push(siegerVon(u=>{ const v=zfRfEtappenZeit[k]&&zfRfEtappenZeit[k].get(zfRfSchluessel(u)); return v==null?null:v; }));
+    if(fertigAlle)sieger.push(siegerVon(u=>bahnZeit(u)-zfRfVorherVon(u)));
+    for(const e of eintraege){
+      const u=LAEUFER.find(x=>x.id===e.id); const vor=u?zfRfVorherVon(u):0;
+      const feld=[];
+      for(let k=0;k<N;k++){
+        let v=null;
+        if(u&&k<idx){ const m=zfRfEtappenZeit[k]&&zfRfEtappenZeit[k].get(zfRfSchluessel(u)); v=m==null?null:bahnRealSek(m); }
+        else if(u&&k===idx&&e.zeit!=null&&(e.art==="ziel"||e.art==="faehrt"))v=+(e.zeit-bahnRealSek(vor)).toFixed(3);
+        feld.push(v);
+      }
+      e.etappen=feld;
+    }
+    const keinePlaetze=!eintraege.some(e=>e.platz!=null);
+    return {etappe:idx+1,von:N,
+      satz:zfRfSatz.map((e,i)=>({...zfRfEtappenInfo(i),stufe:i<idx?"fertig":i===idx?(fertigAlle?"fertig":"laeuft"):"offen"})),
+      offen:keinePlaetze, sieger,
+      tafel:zfRfTafelHalt()?{rest:+Math.max(0,zfRfTafel.bis-zfRfJetzt()).toFixed(2),...zfRfTafel.daten}:null};
   }
   // ================== CLIMBING: EINE ECHTE WAND STATT EINER GERAUTEN BAHN (bodenWand, =======
   // ================== Climbing-Neubau PR 1, 24.09., ersetzt bodenClimbing() vom 17.09.) =====
@@ -63137,7 +63742,7 @@
   const tkKursF=()=>BA().kursF||1;
   // Breite der Welt des Takeshi-Kurses (Kurs weit: 2,2 W; sonst W) -- Kamera-Klemme, Boden und Boden-Cache lesen sie.
   const tkWeltW=()=>W*(BA().weltF||1);
-  const bahnMaxT=()=>90*tkKursF()*(bahnCanyonLang?4:1);
+  const bahnMaxT=()=>90*tkKursF()*(bahnCanyonLang?4:1)*zfRfEtappenN();   // Zeitfahren-Rundfahrt: drei Rennen hintereinander (sonst Faktor 1)
   function bauSpurt(saat){
     // TAKESHI-KURS (29.11., s. TK_KURS_KONSTANTE): VOR dem ersten BA() dieses Rennens (Kurswahl, Stationen, Route lesen es schon).
     bahnTkKurs=bahnDisc==="takeshis-castle"?takeshiKursWaehlen():TK_KURS_KONSTANTE.alt;
@@ -63225,6 +63830,9 @@
     // ZEITFAHREN-STRECKE (28.11., s. ZF_STRECKE_KONSTANTE): einmal je Rennen gewaehlt, jede andere Bahn faehrt mit Faktor 1.
     bahnZfStrecke=art.zeitfahren?zeitfahrenStreckeWaehlen():ZF_STRECKE_KONSTANTE.alt;
     // ZEITFAHREN-STRECKENTYP (14.12., 61-11): einmal je Rennen aus dem Umschlag; Klassik legt die Basis wieder frei.
+    // ZEITFAHREN-RUNDFAHRT (14.12., 61-12): Satz aus dem Umschlag lesen (nur beim ersten Bau eines Spiels, nicht beim Uebergang zur naechsten Etappe); jede andere Bahn raeumt auf.
+    if(art.zeitfahren)zfRfBeiBau(saat); else zfRfAus();
+    if(art.zeitfahren&&!ZF_STRECKE_EXPLIZIT){ const rs=zfRfStrecke(); if(rs)bahnZfStrecke=rs; }   // 61-12 (R3): Strecke und Startabstand je Etappe der Rundfahrt (sonst null, nichts aendert sich)
     if(art.zeitfahren){ bahnZfTyp=zfTypWaehlen(); zfTypSetzen(art,bahnZfTyp); }
     // ERSATZAUFSTELLUNG. Fuer Spurt stellt Chris von Hand auf; fuer die anderen Bahnen
     // gibt es noch keine Aufstellung, und ohne Laeufer laesst sich nichts messen. Also:
@@ -63465,6 +64073,7 @@
       // `u.formTag` undefined und tempoVon() liest `(u.formTag||1)` als 1.
       if(art.tagesform)L.formTag=1+(rr()-0.5)*2*art.tagesform;
       zfKoAttr.set(L,attr);   // BAHN-KONTAKT (H4b): Attribute fuer die Kontakt-Rezepte, nur in einer WeakMap
+      { const si=slotListe.findIndex(s=>s.id===sl); zfRfSlotMerken(L,si<0?idx:si); }   // 61-12 (R3): Slot-Rang fuer Startaufstellung, nur WeakMap
       LAEUFER.push(L);
     };
     // Bahn i*N+s: die Teams liegen im Wechsel nebeneinander. Fuer N=2 genau die alten zwei
@@ -66223,6 +66832,7 @@
 
   function stepSpurt(dt){
     if(done)return;
+    if(zfRfTafelHalt())return;   // Zeitfahren-Rundfahrt (61-12, R2): die Etappentafel haelt das naechste Rennen kurz an (sonst false)
     if(bahnCanyonAktiv){ stepClimbingCanyon(dt); return; }
     if(bahnHatzAktiv){ stepSpurtHatz(dt); return; }
     if(bahnHyroxAktiv){ stepSpurtHyrox(dt); return; }
@@ -67002,6 +67612,8 @@
     if(rennFertig.length>=LAEUFER.length||rennT>bahnDeckelSek()){
       if(!BA().staffel)for(const u of LAEUFER)if(u.fertig==null)bahnZeitHochrechnen(u);
       done=true;
+      // ZEITFAHREN-RUNDFAHRT (61-12): ist noch eine Etappe offen, wird das naechste Rennen gebaut (setzt done wieder zurueck); sonst bleibt es beim Spielende.
+      if(BA().zeitfahren)zfRfEtappenEnde();
     }
   }
   // Sicherheitsdeckel jeder Bahn in Sim-Sekunden (s. Kommentar am Rennende in stepSpurt()).
@@ -68278,6 +68890,12 @@
     // Tick-Quantisierung am Startgatter, die der letzte Startfolge-Umbau schon auf 0,003
     // (innerhalb der Kader-Spannweite) bezifferte — hier mit `miss-alle-disziplinen.mjs 24
     // time-trial` vor/nach erneut nachgemessen, s. PR-Beschreibung.
+    if(zfRfAn()){   // 61-12 (R3): Rundfahrt = Startfolge nach Slots der Aufstellung (Zeitfahren: Einzelstart Slot 1 zuerst, Feld: Raster), nie nach Eignung
+      const folge=zfRfSlotFolge(LAEUFER), ab=art.zeitfahren?bahnZfStrecke.startAbstand:art.startAbstand;
+      folge.forEach((u,i)=>{u.startT=i*ab;});
+      zfRfRasterSetzen(LAEUFER);
+      return;
+    }
     const favorit=LAEUFER.reduce((a,b)=>b.eig>a.eig?b:a);
     const rest=LAEUFER.filter(u=>u!==favorit);
     const jeTeam=new Map();
@@ -68335,8 +68953,9 @@
   // Nur im Auto-Modus: wer selbst einen Laeufer angeklickt hat, behaelt seine Kamera. Liest und schreibt keine Wertung (bahnFokus liest sie nicht), kein rr().
   const ZF_KO_HALT=Object.freeze({raus:2.6, sturz:3.2, abprall:1.8});
   let zfKoSchnitt=null, zfKoVersatzAus=false;
+  const ZF_KO_TAUMEL_S=1.8, zfKoTaumelN=new WeakMap();   // Anzeige: Angreifer -> {t0,dauer (Rennsekunden),b}; nur Bild, kein Feld am Laeuferobjekt (Fingerabdruck)
   function zfKoWaehlen(){
-    if(ZF_KO_EXPLIZIT!=null)return ZF_KO_EXPLIZIT==="neu"||/^qa\d*$/.test(ZF_KO_EXPLIZIT);
+    if(ZF_KO_EXPLIZIT!=null)return ZF_KO_EXPLIZIT==="neu"||ZF_KO_EXPLIZIT==="qaabprall"||/^qa\d*$/.test(ZF_KO_EXPLIZIT);
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.bahnKontakt;
     return f==="neu";
   }
@@ -68344,7 +68963,9 @@
 // jede Begegnung im eigenen Team zum Anschieben -- derselbe Rechenweg, nur ohne Wuerfel, damit ein Tackel- und ein Support-Moment im Bild zu sehen sind.
 // Seit 13.12. (Fehler "Lolli rausgetackelt von Rahel bei 24 % zu 3 %") erzeugen qa, qa1, qa2, qa3 ... alle nur echte Naehe; die Zahl hinter "qa" ist wirkungslos (alte Aufnahme-Skripte laufen weiter).
 const ZF_KO_QA=Object.freeze({stoss:true,sturz:true,hilfe:true,team:true});
-const zfKoT=()=>ZF_KO_TEST||(ZF_KO_EXPLIZIT&&/^qa\d*$/.test(ZF_KO_EXPLIZIT)?ZF_KO_QA:null);
+// Messhebel "qaabprall" (14.12., nur Aufnahme, nie im Spiel): wie qa, aber jeder Rempler MISSLINGT -- damit der sichtbare Abprall im Bild aufgenommen werden kann (bei qa gelingt jeder Angriff).
+const ZF_KO_QA_ABPRALL=Object.freeze({stoss:true,sturz:false,hilfe:true,team:true,abprall:true});
+const zfKoT=()=>ZF_KO_TEST||(ZF_KO_EXPLIZIT==="qaabprall"?ZF_KO_QA_ABPRALL:(ZF_KO_EXPLIZIT&&/^qa\d*$/.test(ZF_KO_EXPLIZIT)?ZF_KO_QA:null));
 const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZEPT[name])/100:0.5; };
   const zfKoDS=()=>ZEIT_DEHNUNG["time-trial"];
   // Engstelle: die Bruecke (kein Platz) und die Kehren (enge Kurven, halbe Neigung). Sonst ist der Weg breit.
@@ -68381,7 +69002,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Eine Begegnung je Annaeherung: das Paar ist gesperrt, bis der Verfolger vorbei ist oder sich wieder mehr als die doppelte Naehe loest.
     for(const [key,p] of R.paarAktiv){ const g=p.b.pos-p.a.pos; if(g<0||g>2*NAEHE||p.a.fertig!=null||p.b.fertig!=null)R.paarAktiv.delete(key); }
     for(const a of LAEUFER){
-      if(!fahrend(a)||a.pos<0.03||a.pos>0.97)continue;
+      if(!fahrend(a)||a.pos<zfRfKontaktAb()||a.pos>0.97)continue;
       const za=zfKoU.get(a); if(!za||za.rest>0)continue;
       let b=null, bg=1;
       for(const o of LAEUFER){
@@ -68424,7 +69045,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // REMPLER an der Engstelle
       R.rempler++;
       const pE=klemme(0.5+2.5*(st-ha),0.08,0.92);
-      if(T||g(3)<pE){
+      if(T?!T.abprall:g(3)<pE){
         zfKoSperre(a,za,"stoss",0.3,0.5);
         const sturz=eng==="bruecke"&&(T?T.sturz:g(4)<klemme(0.2+1.5*(st-ha),0.05,0.4));
         zb.vorz=g(6)<0.5?1:-1;
@@ -68448,6 +69069,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       } else {
         R.abgeprallt++; zfKoSperre(a,za,"abprall",0.6,0);
         ereignis("abprall");
+        // SICHTBARER ABPRALL (nur Anzeige, 14.12., Chris: "nicht jeder Angriff gelingt, der Angreifer kann auch aus dem Gleichgewicht geraten"): Angreifer taumelt kurz zurueck, Funken am Aufprall,
+        // Einblender; Sperre und Wertung bleiben, wie sie waren (0,6 s Stillstand).
+        zfKoTaumelN.set(a,{t0:rennT,dauer:ZF_KO_TAUMEL_S/zfKoDS(),b});
+        feed(a.seite,a.n+" prallt an "+b.n+" ab.",true,"Angriff misslungen · "+a.n+" taumelt kurz","abprall");
         zfKoSchnittSetzen(a,b,"abprall");   // Sicht-Waechter (Kamera): auch der misslungene Angriff ist ein Koerperkontakt, Angreifer und Vorderer bleiben im Bild
       }
       return;
@@ -68501,8 +69126,46 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const s=Math.min(1,p/0.12); return {quer:z.vorz*s*(rand+0.9),runter:Math.max(0,Math.min(1,(p-0.12)/0.25))*2.4};
   }
   // Pose des Gesperrten: Rausschub = Treffer-Blatt (schnell), Lava-Sturz = Tod-Blatt; Fortschritt 0..1, danach bleibt das letzte Bild stehen.
-  const zfKoArt=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; return z&&z.rest>0?(z.art==="raus"?"treffer":z.art==="sturz"?"tod":undefined):undefined; };
-  const zfKoProg=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; if(!z||z.rest<=0)return undefined; const p=1-z.rest/Math.max(1e-6,z.dauer); return Math.min(1,p/(z.art==="sturz"?0.3:0.4)); };
+  // Taumeln nach misslungenem Angriff: {p 0..1, b} solange die Anzeige laeuft, sonst null (reine Anzeige, kein rr())
+  function zfKoTaumel(u){
+    const r=zfKoAn?zfKoTaumelN.get(u):null; if(!r||rennT<r.t0||rennT>=r.t0+r.dauer)return null;
+    return {p:(rennT-r.t0)/r.dauer,b:r.b};
+  }
+  const zfKoArt=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; if(z&&z.rest>0)return z.art==="raus"?"treffer":z.art==="sturz"?"tod":(z.art==="abprall"?"treffer":undefined); const k=zfKoTaumel(u); return k&&k.p<0.33?"treffer":undefined; };
+  const zfKoProg=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; if(!z||z.rest<=0){ const k=zfKoTaumel(u); return k&&k.p<0.33?Math.min(1,k.p/0.2):undefined; } const p=1-z.rest/Math.max(1e-6,z.dauer); return Math.min(1,p/(z.art==="sturz"?0.3:(z.art==="abprall"?0.5:0.4))); };
+  // Drehwinkel des Taumelnden (Bogenmass, Vorzeichen nach der Bildseite: weg vom Getroffenen): erst kippt der Oberkoerper zurueck, dann schwingt er gedaempft aus.
+  function zfKoTaumelWinkel(u,x){
+    const k=zfKoTaumel(u); if(!k)return 0;
+    const sg=x>=laeuferXY(k.b).x?1:-1, p=k.p;
+    return sg*(p<0.12?0.7*p/0.12:0.7*Math.exp(-3.5*(p-0.12))*Math.cos(Math.PI*6*(p-0.12)));
+  }
+  // kleiner Rueckhuepfer (0..1) im Moment des Abpralls
+  function zfKoTaumelSprung(u){ const k=zfKoTaumel(u); return (k&&k.p<0.15)?Math.sin(Math.PI*k.p/0.15):0; }
+  // ABPRALL-EFFEKT (Pixel-Block-Optik wie der Treffer-Effekt, aber kalt weiss/blau statt orange): Stossblitz zwischen den beiden Figuren, Staub am Fuss des Angreifers, kreisende Sternchen ueber seinem Kopf.
+  function zfKoAbprallEffekt(u,x,y,sk){
+    const k=zfKoTaumel(u); if(!k)return;
+    const p=k.p, g=Math.max(2,Math.round(zfIsoStufe()/18)), bx=laeuferXY(k.b);
+    const blk=(px,py,w,farbe,a)=>{ ctx.globalAlpha=a; ctx.fillStyle=farbe; ctx.fillRect(Math.round(px/g)*g,Math.round(py/g)*g,w*g,w*g); };
+    const mx=(x+bx.x)/2, my=(y+bx.y)/2+16-8*g*sk;
+    ctx.save(); ctx.imageSmoothingEnabled=false;
+    if(p<0.2){
+      const q=p/0.2, r=(3+q*8)*g*sk, a=1-q*q;
+      for(let i=0;i<8;i++){
+        const w=i*Math.PI/4, l=(i%2?0.6:1)*r;
+        for(let n=1;n<=Math.ceil(l/g);n++)blk(mx+Math.cos(w)*n*g,my+Math.sin(w)*n*g*0.7,1,n<l/g*0.5?"#ffffff":"#8fc4ff",a);
+      }
+      blk(mx-g,my-g,2,"#ffffff",a);
+    }
+    if(p>0.03&&p<0.4){
+      const q=(p-0.03)/0.37, a=0.6*(1-q);
+      for(let i=0;i<6;i++){ const w=(i+u.id*0.7)*1.05, r0=(2+q*5)*g*sk*(0.6+0.4*((i*37)%5)/5); blk(x+Math.cos(w)*r0,y+16+Math.sin(w)*r0*0.45-q*3*g,2,i%2?"#b9aa8f":"#8d8070",a); }
+    }
+    if(p>0.1){
+      const q=(p-0.1)/0.9, a=Math.min(1,(1-q)*2.2);
+      for(let i=0;i<3;i++){ const w=q*9+i*2.094; blk(x+Math.cos(w)*7*g*sk,y+16-44*sk+Math.sin(w)*2.2*g*sk,3,i%2?"#ffe27a":"#ffffff",a); }
+    }
+    ctx.restore();
+  }
   const zfKoLunge=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; return z&&z.rest>0&&z.art==="stoss"?0.15:0; };
   function zfKoSchnittSetzen(a,b,art){
     if(!bahnFokusAuto)return;
@@ -68545,7 +69208,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // TREFFER-EFFEKT (Pixel-Block-Optik, deterministisch aus Fortschritt und Laeufer-Id, kein Zufall): Raute mit Stern am Aufprall, Staubringe,
   // beim Lava-Sturz Lavaspritzer am Aufschlag. x,y = Bildpunkt des Opfers (mit Versatz), g = Pixelblock in Bildpunkten, sk = Figurenmass.
   function zfKoEffektZeichnen(u,x,y,sk){
-    const k=zfKoAnim(u); if(!k)return;
+    const k=zfKoAnim(u); if(!k){ zfKoAbprallEffekt(u,x,y,sk); return; }
     const p=k.p, g=Math.max(2,Math.round(zfIsoStufe()/18)), kx=zfKoKontaktXY(u), fx=kx.x, fy=kx.y+16;
     const blk=(bx,by,w,farbe,a)=>{ ctx.globalAlpha=a; ctx.fillStyle=farbe; ctx.fillRect(Math.round(bx/g)*g,Math.round(by/g)*g,w*g,w*g); };
     ctx.save(); ctx.imageSmoothingEnabled=false;
@@ -68595,6 +69258,91 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
 
   // ===================================================================================
+  // ZEITFAHR-ANZEIGE, SCHEIBE 1 (14.12., docs/design/zeitfahren-anzeige-13-12.md Abschnitte 3.1 bis 3.3 und 5): REINE ANZEIGE.
+  // Chris: "wer welche Zeit hatte und wie die sich gegen andere rankt, daraus werde ich nicht schlau". Die Wertung bleibt
+  // unangetastet (bahnRangliste/bahnTeamstand werden nur GELESEN). Solange jemand faehrt, sortiert bahnRangliste ihn hinter alle
+  // im Ziel -- der Zwischenstand zeigt dann die Startreihenfolge. Die Anzeige rechnet deshalb einen eigenen LIVE-PLATZ: wer im
+  // Ziel ist, steht mit seiner Zeit; wer faehrt, steht mit der Hochrechnung dort, wo er nach jetzigem Tempo landet (erst ab
+  // Messpunkt 1, davor gibt es nichts Belastbares); wer noch keine Zeit hat, teilt sich die uebrigen Plaetze, damit kein Team
+  // nur deshalb vorn liegt, weil mehr seiner Fahrer schon unterwegs sind. Die Punktformel ist dieselbe wie in bahnRangliste
+  // (marginAnteil). Sind alle im Ziel, gelten Platz und Punkte AUS bahnRangliste (gezeigt = gebucht, inklusive Support-Zuschlag).
+  // Kein rr(), keine Felder an Laeufer- oder Spielerobjekten (Fingerabdruck), Zeiten in Zuschauzeit (bahnRealSek).
+  function zfMessBeste(){
+    const cps=BA().zwischenzeiten||[], mp=cps.map(()=>null);
+    let ziel=null;
+    for(const u of LAEUFER){
+      cps.forEach((cp,k)=>{ const v=u.zz&&u.zz[k]; if(v!=null&&(mp[k]==null||v<mp[k].sim))mp[k]={u,sim:v}; });
+      if(u.fertig!=null&&!u.raus){ const z=bahnZeit(u); if(ziel==null||z<ziel.sim)ziel={u,sim:z}; }
+    }
+    const f=(b)=>b?{n:b.u.n,seite:b.u.seite,zeit:bahnRealSek(b.sim)}:null;
+    return {mp:cps.slice(), mpBest:mp.map(f), zielBest:f(ziel)};
+  }
+  function zfAnzeigeStand(){
+    const A=BA(), N=LAEUFER.length, cps=A.zwischenzeiten||[], marg=A.marginAnteil||0;
+    const alleFertig=N>0&&LAEUFER.every(u=>u.fertig!=null);
+    // Typischer Zeitverlauf der Fertigen: Anteil der Fahrzeit, der bei Streckenanteil p vorbei ist (Mittel ueber alle im Ziel), null ohne Fertige.
+    const fertige=LAEUFER.filter(u=>u.fertig!=null&&!u.raus&&u.mp&&bahnZeit(u)>0);
+    const profil=(p)=>{
+      if(!fertige.length)return null;
+      let sum=0, n=0;
+      for(const r of fertige){
+        const Z=bahnZeit(r)-zfRfVorherVon(r), pk=[0,...(A.ampelPunkte||[]),1], tk=[0,...(A.ampelPunkte||[]).map((c,k)=>r.mp[k]),Z];
+        if(tk.some(v=>v==null))continue;
+        let i=1; while(i<pk.length-1&&pk[i]<p)i++;
+        const f=(tk[i-1]+(tk[i]-tk[i-1])*(p-pk[i-1])/Math.max(1e-9,pk[i]-pk[i-1]))/Z;
+        sum+=f; n++;
+      }
+      return n?sum/n:null;
+    };
+    const zeilen=LAEUFER.map(u=>{
+      const ziel=u.fertig!=null&&!u.raus, rampe=u.fertig==null&&(u.startT||0)>rennT;
+      const art=u.raus?"raus":ziel?"ziel":rampe?"wartet":"faehrt";
+      let sim=null;
+      if(ziel)sim=bahnZeit(u);
+      else if(art==="faehrt"&&cps.length&&u.pos>=cps[0]){
+        // Hochrechnung: das bisherige Mitteltempo (bahnHochrechnung) ignoriert Anstiege und Abfahrten und rechnete z. B. 0:48 hoch, wo 1:05 herauskam.
+        // Besser, sobald schon jemand im Ziel ist: dessen Zeitverlauf (stille Messpunkte u.mp alle 10 %) sagt, welcher Anteil der Fahrzeit an dieser
+        // Stelle der Strecke typischerweise vorbei ist. Gemittelt ueber alle im Ziel, nur Anzeige.
+        const f=profil(u.pos); const el=rennT-(u.startT||0);
+        if(f!=null&&f>0.05)sim=el/f;
+        else { const h=bahnHochrechnung(u); if(Number.isFinite(h))sim=h; }
+        if(sim!=null)sim+=zfRfVorherVon(u);   // Rundfahrt (61-12): Gesamtzeit = Zeiten der gelaufenen Etappen + Hochrechnung dieser Etappe (ohne Rundfahrt +0)
+      }
+      return {u,art,sim,platz:null,punkte:0,schaetzung:true};
+    });
+    const mit=zeilen.filter(r=>r.sim!=null).sort((a,b)=>a.sim-b.sim||a.u.id-b.u.id);
+    const rang=(r)=>r.art==="faehrt"?0:r.art==="wartet"?1:2;
+    const ohne=zeilen.filter(r=>r.sim==null).sort((a,b)=>rang(a)-rang(b)||(a.u.startT||0)-(b.u.startT||0)||a.u.id-b.u.id);
+    const best=mit.length?mit[0].sim:0, spanne=mit.length?mit[mit.length-1].sim-best:0;
+    mit.forEach((r,i)=>{
+      r.platz=i+1; r.schaetzung=false;
+      const rp=N-i, mpP=spanne>0?N-(r.sim-best)/spanne*(N-1):rp;
+      r.punkte=(1-marg)*rp+marg*mpP;
+    });
+    // Noch niemand hat eine Zeit: wie bahnRangliste vor dem Start (0 Punkte, kein Stand, der wie ein Ergebnis aussieht).
+    const rest=mit.length&&ohne.length?(ohne.length+1)/2:0;
+    ohne.forEach(r=>{ r.punkte=rest; });
+    if(alleFertig){
+      const w=bahnRangliste();
+      w.reihe.forEach((u,i)=>{ const r=zeilen.find(z=>z.u===u); if(r){ r.platz=i+1; r.punkte=w.punkte.get(u.id)??r.punkte; r.schaetzung=false; } });
+    }
+    const reihe=[...mit,...ohne];
+    const rs=(r)=>r.sim==null?null:bahnRealSek(r.sim);
+    const nrVon=new Map([...LAEUFER].sort((a,b)=>(a.startT||0)-(b.startT||0)||a.id-b.id).map((u,i)=>[u,i+1]));   // Startnummer = Platz in der Startfolge
+    const eintraege=reihe.map((r,i)=>{
+      const u=r.u, davor=i>0&&r.sim!=null?reihe[i-1]:null;
+      return {id:u.id, nr:nrVon.get(u)||0, n:u.n, seite:u.seite, art:r.art, platz:r.platz, schaetzung:r.schaetzung||r.art==="faehrt",
+        zeit:rs(r), zumErsten:r.sim!=null&&mit.length?+(bahnRealSek(r.sim)-bahnRealSek(mit[0].sim)).toFixed(3):null,
+        zumVorder:davor&&davor.sim!=null?+(bahnRealSek(r.sim)-bahnRealSek(davor.sim)).toFixed(3):null,
+        vorder:davor&&davor.sim!=null?davor.u.n:null,
+        punkte:+r.punkte.toFixed(3), pos:r.art==="ziel"?1:r.art==="wartet"?0:Math.max(0,Math.min(1,u.pos||0)),
+        startIn:r.art==="wartet"?bahnRealSek(Math.max(0,(u.startT||0)-rennT)):null,
+        mp:cps.map((cp,k)=>u.zz&&u.zz[k]!=null?bahnRealSek(u.zz[k]):null), fokus:bahnFokus===u.id};
+    });
+    const seiten=[0,0]; reihe.forEach(r=>{ seiten[r.u.seite]+=r.punkte; });
+    return {reihe:eintraege, seiten:[Math.round(seiten[0]*10)/10,Math.round(seiten[1]*10)/10], alleFertig, ...zfMessBeste(), ...(zfRfAn()?{rundfahrt:zfRfAnzeige(eintraege)}:{})};
+  }
+
   // SICHT-WAECHTER-SONDE (13.12., Chris: "Bild = Wertung"; docs/regeln/sicht-waechter.md, lib/battle/sicht-waechter.ts): faehrt EIN Zeitfahren stumm
   // Schritt fuer Schritt und schreibt eine SPUR auf: je Kontakt-Ereignis, wer wen getroffen hat und wie weit beide in der Rechnung (u.pos mal Streckenlaenge)
   // und im Bild (Fuss auf dem Boden, Pixel auf dem Schirm) auseinanderstehen; je Messbild, wo jeder Laeufer auf dem Schirm steht, in welche Richtung er
@@ -68649,14 +69397,233 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
 
   // ===================================================================================
+  // ZEITFAHR-ANZEIGE, SCHEIBEN 2 UND 3 (14.12., docs/design/zeitfahren-anzeige-13-12.md Abschnitte 3.4 bis 3.6, 4 und 5): REINE ANZEIGE.
+  // Rennmomente (Einblender), Bestzeit-Geist, Gesamttabelle in ruhigen Phasen und die sieben Regeln der Regie. Die Wertung bleibt unberuehrt:
+  // gelesen werden nur Zeiten (bahnZeit, u.zz, u.fertig), der Live-Stand der Anzeige (zfAnzeigeStand) und die Position; geschrieben wird nur
+  // `bahnFokus` (wie schon die J2-Regie und der Kontakt-Halt) und der Anzeige-Zustand `zfRegZ` (modulweit, NICHT an Laeufer- oder Spielerobjekten, Fingerabdruck).
+  // Kein rr(). Zeiten fuer Zuschauer in Zuschauzeit (bahnRealSek); Dauern der Anzeige sind Zuschauzeit und werden mit zfSimVon in Rechenzeit umgerechnet.
+  let zfRegZ=null;
+  const ZF_REGIE=Object.freeze({minS:4, entscheidungAb:0.85, platzNaheS:1.0, duellM:8, duellBildE:4, messpunktNahe:0.03, ruhigS:20, tabelleS:6, tabelleMax:3,
+    einbS:3.8, einbLetzteS:4.6, einbWarteS:2.5, geistAb:0.75, geistNaheS:1.5, knappS:0.5});
+  const zfSimVon=(zs)=>zs/Math.max(1e-6,bahnRealSek(1));
+  const zfAbstText=(realS)=>(realS<0?"−":"+")+Math.abs(realS).toFixed(1).replace(".",",")+" s";
+  function zfRegZustand(){
+    if(!zfRegZ||zfRegZ.erster!==LAEUFER[0]||rennT<zfRegZ.t-0.5){
+      zfRegZ={erster:LAEUFER[0], t:rennT, gemeldet:new Set(), einb:null, warte:null, einbEnde:-99, tabelle:null, tabAnz:0, ruhe:0, tRuhe:null, ent:null,
+        seit:-99, id:null, regel:0, grund:"", halt:null, duell:null, geist:null, pulse:null};
+    }
+    zfRegZ.t=rennT; return zfRegZ;
+  }
+  // Teampunkte beider Seiten, wenn die Zeiten `liste` ([{seite,t}], Rechenzeit) genau so ins Ziel kommen: dieselbe Formel wie bahnRangliste
+  // (80 % Platz-Punkte N..1, 20 % Zeitabstand, marginAnteil), ohne den Hilfen-Zuschlag des Kontakts (kleine Abweichung, nur fuer die Entscheidungs-Aussage).
+  function zfPunkteSeiten(liste){
+    const N=LAEUFER.length, marg=BA().marginAnteil||0, s=[0,0], L=[...liste].sort((a,b)=>a.t-b.t);
+    if(!L.length)return s;
+    const best=L[0].t, spanne=L[L.length-1].t-best;
+    L.forEach((r,i)=>{ const rp=N-i, mp=spanne>0?N-(r.t-best)/spanne*(N-1):rp; s[r.seite]+=(1-marg)*rp+marg*mp; });
+    return s;
+  }
+  // Was braucht der letzte offene Fahrer? art "grenze" (braucht t oder schneller), "sicher" (sein Team gewinnt in jedem Fall), "aus" (es kann nicht mehr gewinnen).
+  function zfEntscheidungsRechnung(u){
+    const andere=LAEUFER.filter(o=>o!==u&&o.fertig!=null).map(o=>({seite:o.seite,t:bahnZeit(o)}));
+    if(!andere.length||andere.length!==LAEUFER.length-1)return null;
+    const ts=andere.map(o=>o.t), lo=Math.min(...ts)*0.75, hi=Math.max(...ts)*1.3, G=300, me=u.seite;
+    const d=[];
+    for(let i=0;i<=G;i++){ const t=lo+(hi-lo)*i/G, s=zfPunkteSeiten([...andere,{seite:me,t}]); d.push([t,s[me]-s[1-me]]); }
+    if(d.every(q=>q[1]>0))return {art:"sicher"};
+    if(d.every(q=>q[1]<=0))return {art:"aus"};
+    let k=-1; for(let i=0;i<d.length;i++)if(d[i][1]>0)k=i;
+    if(k<0||k>=d.length-1)return {art:d[0][1]>0?"sicher":"aus"};
+    const [t0,v0]=d[k],[t1,v1]=d[k+1], t=t0+(t1-t0)*(v0/(v0-v1));
+    return {art:"grenze",t};
+  }
+  function zfEinbRang(a){ return {fest:5,letzter:4,best:3,knapp:2,zz:1}[a]||0; }
+  function zfEinbLegen(Z,e){
+    const laeuft=Z.einb&&rennT<Z.einb.bis;
+    if(!laeuft&&(!Z.warte||zfEinbRang(e.art)>=zfEinbRang(Z.warte.art))&&rennT-Z.einbEnde>=0){ Z.einb=Object.assign(e,{bis:rennT+zfSimVon(e.art==="letzter"||e.art==="fest"?ZF_REGIE.einbLetzteS:ZF_REGIE.einbS)}); Z.warte=null; return; }
+    if(!Z.warte||zfEinbRang(e.art)>zfEinbRang(Z.warte.art)){ e.verfall=rennT+zfSimVon(ZF_REGIE.einbWarteS+(laeuft?Math.max(0,(Z.einb.bis-rennT)*bahnRealSek(1)):0)); Z.warte=e; }
+  }
+  function zfRegieEreignisse(Z,A){
+    const cps=BA().zwischenzeiten||[], kurz=(s)=>(VEREIN[s]&&VEREIN[s].kurz)||"";
+    const zt=(sim)=>bahnZeitText(bahnRealSek(sim)).replace(/ min$/,"");
+    // laufender Einblender abgelaufen, wartender startet (nur, solange er noch gilt)
+    if(Z.einb&&rennT>=Z.einb.bis){ Z.einb=null; Z.einbEnde=rennT; }
+    if(!Z.einb&&Z.warte){ const w=Z.warte; Z.warte=null; if(rennT<=w.verfall){ Z.einb=Object.assign(w,{bis:rennT+zfSimVon(w.art==="letzter"||w.art==="fest"?ZF_REGIE.einbLetzteS:ZF_REGIE.einbS)}); } }
+    // Zwischenzeit: Messpunkt ueberquert, dort unter den ersten drei und hoechstens 3 % hinter der bisher besten Zeit
+    cps.forEach((cp,k)=>{
+      for(const u of LAEUFER){
+        const v=u.zz&&u.zz[k]; if(v==null)continue;
+        const key="zz|"+u.id+"|"+k; if(Z.gemeldet.has(key))continue; Z.gemeldet.add(key);
+        const alle=LAEUFER.filter(o=>o.zz&&o.zz[k]!=null).sort((a,b)=>a.zz[k]-b.zz[k]||a.id-b.id);
+        const platz=alle.indexOf(u)+1, best=alle[0].zz[k];
+        if(alle.length<2||platz>3||(v-best)/best>ZF_REGIE.messpunktNahe)continue;
+        zfEinbLegen(Z,{art:"zz",id:key,seite:u.seite,n:u.n,kopf:"Messpunkt "+(k+1),titel:u.n+" · "+kurz(u.seite),
+          zeilen:[["Zeit",zt(v)],["Platz am Messpunkt",platz+"."],[platz===1?"Vorsprung":"Abstand",platz===1?zfAbstText(-bahnRealSek(alle[1].zz[k]-v)):zfAbstText(bahnRealSek(v-best))]]
+            .concat(alle.slice(0,3).map((o,i)=>[(i+1)+". "+o.n,i===0?zt(o.zz[k]):zfAbstText(bahnRealSek(o.zz[k]-best))]))});
+      }
+    });
+    // Zieleinlauf: neue Bestzeit oder knapp hinter dem Vordermann
+    for(const u of LAEUFER){
+      if(u.fertig==null||u.raus)continue;
+      const key="ziel|"+u.id; if(Z.gemeldet.has(key))continue; Z.gemeldet.add(key);
+      const fertige=LAEUFER.filter(o=>o.fertig!=null&&!o.raus).sort((a,b)=>bahnZeit(a)-bahnZeit(b)||a.id-b.id), i=fertige.indexOf(u), z=bahnZeit(u);
+      if(fertige.length<2)continue;
+      const e=A.reihe.find(r=>r.id===u.id), team=A.seiten[u.seite];
+      if(i===0){
+        zfEinbLegen(Z,{art:"best",id:key,seite:u.seite,n:u.n,kopf:"Neue Bestzeit",titel:u.n+" · "+kurz(u.seite),
+          zeilen:[["Zeit",zt(z)],["Vorsprung",zfAbstText(-bahnRealSek(bahnZeit(fertige[1])-z))],["Punkte fürs Team",e?e.punkte.toFixed(1).replace(".",","):"–"],["Team "+kurz(u.seite),String(team).replace(".",",")]]});
+      } else {
+        const vor=fertige[i-1], d=bahnRealSek(z-bahnZeit(vor));
+        if(d<ZF_REGIE.knappS){
+          const k2=cps.length-1, mine=u.zz&&u.zz[k2]!=null?u.zz[k2]:null, ref=vor.zz&&vor.zz[k2]!=null?vor.zz[k2]:null;
+          zfEinbLegen(Z,{art:"knapp",id:key,seite:u.seite,n:u.n,kopf:"Knapp",titel:u.n+" · "+kurz(u.seite),
+            zeilen:[["Zeit",zt(z)],["Platz",(i+1)+"."],["Abstand auf "+vor.n,zfAbstText(d)]].concat(mine!=null&&ref!=null?[["Am Messpunkt "+(k2+1),zfAbstText(bahnRealSek(mine-ref))]]:[])});
+        }
+      }
+    }
+    // Entscheidung: nur noch ein Fahrer offen
+    const offen=LAEUFER.filter(o=>o.fertig==null);
+    if(offen.length===1){
+      const u=offen[0], key="letzter|"+u.id;
+      if(!Z.gemeldet.has(key)){
+        const r=zfEntscheidungsRechnung(u); Z.gemeldet.add(key);
+        if(r){
+          const eig=VEREIN[u.seite].name, geg=VEREIN[1-u.seite].name;
+          if(r.art==="grenze")zfEinbLegen(Z,{art:"letzter",id:key,seite:u.seite,n:u.n,kopf:"Die Entscheidung",titel:u.n+" fährt als Letzter",zeilen:[[u.n+" braucht",zt(r.t)+" oder schneller"],["Dann gewinnt",eig]]});
+          else zfEinbLegen(Z,{art:"fest",id:key,seite:r.art==="sicher"?u.seite:1-u.seite,n:u.n,kopf:"Sieg steht fest",titel:(r.art==="sicher"?eig:geg)+" ist nicht mehr einzuholen",zeilen:[[u.n+" fährt noch","aber es ändert nichts am Teamsieg"]]});
+        }
+      }
+    }
+  }
+  // Regie-Wahl nach Abschnitt 4 des Entwurfs, von oben nach unten, die erste zutreffende Regel gilt. Regel 1 (sichtbare Aktion) schneidet schon der Kontakt-Halt.
+  function zfRegieWahl(Z,A,fahrende,offen){
+    const reihe=A.reihe, nach=(u)=>reihe.find(r=>r.id===u.id);
+    if(Z.halt){ const h=LAEUFER.find(o=>o.id===Z.halt.id); if(h&&h.fertig==null)return Z.halt; Z.halt=null; }   // Entscheidung und Zieleinlauf bleiben bis ins Ziel
+    const fertigeZeiten=reihe.filter(r=>r.art==="ziel"&&r.zeit!=null).map(r=>r.zeit).sort((a,b)=>a-b).slice(0,3);
+    // 61-12 (R3): Feld-Etappe der Rundfahrt = Massenstart; die Spitze auf den letzten Metern ist das Bild (Zielbogen und Ziellinie im Blick), bis sie im Ziel ist. Nur Regie, keine Rechnung.
+    if(zfRfGridAn()&&!reihe.some(r=>r.art==="ziel")){
+      const spitze=[...fahrende].sort((a,b)=>b.pos-a.pos)[0];
+      if(spitze&&spitze.pos>=ZF_REGIE.entscheidungAb)return {id:spitze.id,regel:3,grund:"Zieleinlauf · "+spitze.n+" führt das Feld ins Ziel"};
+    }
+    // Regel 2: Entscheidung
+    const gap=Math.abs(A.seiten[0]-A.seiten[1]);
+    for(const u of fahrende){
+      if(u.pos<ZF_REGIE.entscheidungAb)continue;
+      if(offen.length===1)return {id:u.id,regel:2,grund:"Entscheidung · "+u.n+" fährt als Letzter"};
+      if(offen.length<=2&&gap<=3)return {id:u.id,regel:2,grund:"Entscheidung · "+u.n+" kann die Führung der Teams drehen"};
+    }
+    // Regel 3: Zieleinlauf um einen Platz (Hochrechnung hoechstens 1,0 s von Platz 1 bis 3 entfernt)
+    let c3=null;
+    const genug=reihe.filter(r=>r.art==="ziel").length>=Math.max(4,Math.ceil(LAEUFER.length/3));   // erst mit einem belastbaren Feld ist "Platz 1 bis 3" mehr als ein Zwischenstand
+    for(const u of fahrende){
+      if(!genug||u.pos<ZF_REGIE.entscheidungAb)continue;
+      const e=nach(u); if(!e||e.zeit==null)continue;
+      fertigeZeiten.forEach((t,i)=>{ const d=Math.abs(e.zeit-t); if(d<=ZF_REGIE.platzNaheS&&(!c3||d<c3.d))c3={d,id:u.id,platz:i+1,u}; });
+    }
+    if(c3)return {id:c3.id,regel:3,grund:"Zieleinlauf · es geht um Platz "+c3.platz};
+    // Regel 4: Messpunkt-Moment (zwei Sekunden vorher, wenn der Fahrer am letzten Messpunkt hoechstens 3 % hinter der besten Zeit lag)
+    const cps=BA().zwischenzeiten||[];
+    let c4=null;
+    for(const u of fahrende){
+      const kn=cps.filter((c,k)=>u.zz&&u.zz[k]!=null).length;
+      if(kn<1||kn>=cps.length)continue;
+      const k=kn-1, best=Math.min(...LAEUFER.filter(o=>o.zz&&o.zz[k]!=null).map(o=>o.zz[k])), abw=(u.zz[k]-best)/best;
+      if(abw>ZF_REGIE.messpunktNahe)continue;
+      const bis=(cps[kn]-u.pos)*ZF_KO.weltM, vS=Math.max(1,(u.pos-0)*ZF_KO.weltM/Math.max(1,rennT-(u.startT||0)));   // m bis zum Messpunkt, mittleres Tempo in m je Rechensekunde
+      if(bis<0||bis/vS>zfSimVon(2))continue;
+      if(!c4||abw<c4.abw)c4={abw,id:u.id,u,k:kn};
+    }
+    if(c4)return {id:c4.id,regel:4,grund:"Messpunkt "+(c4.k+1)+" · "+c4.u.n+" lag zuletzt knapp an der Bestzeit"};
+    // Regel 5: enges Duell auf der Strecke (in der Rechnung nahe beieinander; im Bild prueft die Kamera denselben Abstand)
+    let c5=null;
+    for(let i=0;i<fahrende.length;i++)for(let j=i+1;j<fahrende.length;j++){
+      const a=fahrende[i], b=fahrende[j], d=Math.abs(a.pos-b.pos)*ZF_KO.weltM;
+      if(d<=ZF_REGIE.duellM&&(!c5||d<c5.d))c5={d,a:a.pos<b.pos?a:b,b:a.pos<b.pos?b:a};
+    }
+    if(c5)return {id:c5.a.id,regel:5,duell:c5.b.id,grund:"Duell · "+c5.a.n+" holt "+c5.b.n+" ein ("+Math.round(c5.d)+" m)"};
+    // Regel 6: der Fahrende mit dem besten Live-Platz; ohne belastbare Hochrechnung der, der am laengsten faehrt
+    let c6=null;
+    for(const u of fahrende){ const e=nach(u); if(e&&e.platz!=null&&(!c6||e.platz<c6.e.platz))c6={u,e}; }
+    if(c6)return {id:c6.u.id,regel:6,grund:"Beste Zwischenzeit · "+c6.u.n+" liegt auf Platz "+c6.e.platz};
+    const alt=[...fahrende].sort((a,b)=>(a.startT||0)-(b.startT||0))[0];
+    return alt?{id:alt.id,regel:6,grund:"Der nächste Fahrer auf der Strecke"}:null;
+  }
+  // Wird in jedem Anzeigeschritt aufgerufen (updateHudBahn). Ereignisse laufen immer, der Kamerawechsel nur im Auto-Modus und ohne Kontakt-Halt.
+  function zfRegieSchritt(){
+    if(!BA().startAbstand||!LAEUFER.length)return;
+    const Z=zfRegZustand(), A=zfAnzeigeStand();
+    zfRegieEreignisse(Z,A);
+    const offen=LAEUFER.filter(u=>u.fertig==null), fahrende=offen.filter(u=>(u.startT||0)<=rennT);
+    const halt=zfKontaktHalt();
+    Z.duell=null; Z.geist=null;
+    if(done||!fahrende.length){ Z.regel=0; Z.tabelle=null; Z.ruhe=0; return; }
+    // Tabelle laeuft ab (oder wird von Halt/Zieleinlauf verdraengt)
+    if(Z.tabelle&&(rennT>=Z.tabelle.bis||halt))Z.tabelle=null;
+    const w=(bahnFokusAuto&&!halt)?zfRegieWahl(Z,A,fahrende,offen):null;
+    const fok=bahnFokus!=null?LAEUFER.find(o=>o.id===bahnFokus):null;
+    if(w&&bahnFokusAuto&&!halt){
+      if(w.regel===2||w.regel===3)Z.halt=Object.assign({},w);          // bleibt bis ins Ziel, kein Schnitt weg von einem Zieleinlauf
+      const minSim=zfSimVon(ZF_REGIE.minS), imFokus=fok&&fok.fertig==null&&(fok.startT||0)<=rennT;
+      // mindestens 4 s auf einer Einstellung; sofort nur, wenn der bisherige Fahrer nicht mehr fahren kann oder Entscheidung/Zieleinlauf anstehen
+      const wechsel=w.id!==bahnFokus&&(!imFokus||rennT-Z.seit>=minSim||(w.regel<=3&&Z.regel>3));
+      if(wechsel){ bahnFokus=w.id; Z.seit=rennT; ttRegieSeit=rennT; }
+      if(w.id===bahnFokus){ Z.id=w.id; Z.regel=w.regel; Z.grund=w.grund; if(w.regel===5)Z.duell={a:w.id,b:w.duell}; }
+    } else if(!bahnFokusAuto||halt){ Z.regel=halt?1:0; Z.id=null; }
+    // Bestzeit-Geist: letztes Viertel des gerade gefilmten Fahrers, nur wenn es um einen Platz oder den Teamsieg geht (Chris, 13.12.)
+    const f=bahnFokus!=null?LAEUFER.find(o=>o.id===bahnFokus):null, hs=bahnHotSeat();
+    if(f&&f.fertig==null&&(f.startT||0)<=rennT&&hs&&hs.u!==f&&f.pos>=ZF_REGIE.geistAb&&!halt){
+      const e=A.reihe.find(r=>r.id===f.id), fertigeZeiten=A.reihe.filter(r=>r.art==="ziel"&&r.zeit!=null).map(r=>r.zeit).sort((a,b)=>a-b).slice(0,3);
+      const genug=A.reihe.filter(r=>r.art==="ziel").length>=Math.max(4,Math.ceil(LAEUFER.length/3));
+      const platzNah=genug&&e&&e.zeit!=null&&fertigeZeiten.some(t=>Math.abs(e.zeit-t)<=ZF_REGIE.geistNaheS);
+      const teamNah=offen.length<=2&&Math.abs(A.seiten[0]-A.seiten[1])<=3;
+      if(!Z.ent||Z.ent.id!==f.id)Z.ent={id:f.id,r:offen.length===1?zfEntscheidungsRechnung(f):null};     // einmal je Fahrer gerechnet
+      const offenEntschieden=offen.length===1&&Z.ent.r&&Z.ent.r.art!=="grenze";                          // steht der Sieg schon fest, geht es um nichts mehr
+      if(!offenEntschieden&&(platzNah||teamNah||offen.length===1)){
+        const te=Math.max(0,rennT-(f.startT||0)), pos=bahnGeistPosition(hs,te);
+        Z.geist={id:hs.u.id,n:hs.u.n,pos,fahrer:f.id,abstand:e&&e.zeit!=null?+(e.zeit-bahnRealSek(hs.zeit)).toFixed(2):null,zeit:bahnRealSek(hs.zeit)};
+      }
+    }
+    // Regel 7: ruhige Phase. Ruhe zaehlt, solange nur Regel 4 oder 6 gilt (oder keine); ein Duell (5) haelt den Zaehler an, Halt, Entscheidung, Zieleinlauf um einen
+    // Platz und jeder Fahrer ueber 85 % setzen ihn zurueck. Nach 20 s Ruhe zeigt die Regie die Gesamttabelle etwa 6 s, hoechstens dreimal je Rennen, nie bei einem
+    // Einblender. (Zuschauzeit; ein Rennen hat fast immer irgendwo ein Duell, deshalb zaehlt die Ruhe zusammen statt am Stueck.)
+    const dt=Math.max(0,Math.min(0.5,rennT-(Z.tRuhe==null?rennT:Z.tRuhe))); Z.tRuhe=rennT;
+    const nahZiel=fahrende.some(u=>u.pos>=0.95)||!A.reihe.some(r=>r.art==="ziel");     // ein Zieleinlauf laeuft gerade (oder es gibt noch nichts zu vergleichen): Zaehler pausiert, keine Tabelle
+    if(Z.halt||halt||nahZiel){ Z.tabelle=null; }          // Zaehler pausiert (zaehlt ueber das ganze Rennen zusammen), nie eine Tabelle ueber Halt oder Zieleinlauf
+    else if(Z.tabelle){ if(Z.einb||Z.regel===5)Z.tabelle=null; }
+    else {
+      if(Z.regel===0||Z.regel===4||Z.regel===6)Z.ruhe=(Z.ruhe||0)+dt;
+      if(!Z.einb&&!Z.warte&&Z.regel!==5&&(Z.ruhe||0)>=zfSimVon(ZF_REGIE.ruhigS)&&Z.tabAnz<ZF_REGIE.tabelleMax){ Z.tabelle={bis:rennT+zfSimVon(ZF_REGIE.tabelleS)}; Z.tabAnz++; Z.ruhe=0; }
+    }
+  }
+  // Der Teil des Regie-Zustands, den HUD und Kamera lesen (reine Ausgabe, kein Rechnen).
+  function zfRegieAusgabe(){
+    const Z=zfRegZ; if(!Z||Z.erster!==LAEUFER[0])return null;
+    const einb=!done&&Z.einb&&rennT<Z.einb.bis?{id:Z.einb.id,art:Z.einb.art,seite:Z.einb.seite,n:Z.einb.n,kopf:Z.einb.kopf,titel:Z.einb.titel,zeilen:Z.einb.zeilen}:null;
+    return {regel:Z.regel,grund:Z.grund,id:Z.id,einb,tabelle:!done&&!!(Z.tabelle&&rennT<Z.tabelle.bis),tabellenAnz:Z.tabAnz,
+      geist:!done&&Z.geist?{n:Z.geist.n,abstand:Z.geist.abstand,zeit:Z.geist.zeit}:null,duell:Z.duell?{a:Z.duell.a,b:Z.duell.b}:null};
+  }
+  // Die Kamera fragt: gehoert zu diesem Fahrer ein Duell-Partner, dessen Bild-Naehe ebenfalls stimmt? (61-09, Zweier-Einstellung)
+  function zfRegieDuellPartner(u){
+    const Z=zfRegZ; if(!Z||!Z.duell||Z.erster!==LAEUFER[0])return null;
+    const id=Z.duell.a===u.id?Z.duell.b:(Z.duell.b===u.id?Z.duell.a:null);
+    return id==null?null:(LAEUFER.find(o=>o.id===id&&o.fertig==null)||null);
+  }
+
+  // ===================================================================================
   // SONDEN ZEITFAHREN (time-trial) (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
   // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
   // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenTimeTrial()`
   // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenTimeTrial(){ return {
+    // ZEITFAHREN-RUNDFAHRT (61-12): Messhebel zeitfahrenRundfahrt([{art,typ,gebiet}x3]|null) VOR dem Bau (gibt den vorigen Wert zurueck); Stand der laufenden Rundfahrt.
+    zeitfahrenRundfahrt:(satz)=>{ const vorher=ZF_RF_QA; ZF_RF_QA=Array.isArray(satz)?satz:null; return vorher; },
+    zeitfahrenRundfahrtStand:()=>zfRfStand(),
+    streckenAbschnitte:(an)=>{ const vorher=ZF_AB_QA; ZF_AB_QA=an==null?null:!!an; return vorher; },   // S1: Messhebel (null = Umschlag-Feld, true/false erzwingt); wirkt beim naechsten Bau und nur in einer Rundfahrt
+    zeitfahrenRundfahrtStrecke:(t)=>{ const vorher=ZF_RF_STRECKE_QA; ZF_RF_STRECKE_QA=t&&typeof t==='object'?t:null; return vorher; },   // R3: Messhebel Faktor/Startabstand je Etappenart, null = Tabelle
+    zeitfahrenRundfahrtWeiter:()=>zfRfTafelWeiter(),   // R2: die Etappentafel wegklicken (HUD-Knopf), gibt zurueck, ob eine Tafel stand
     // BAHN-KONTAKT (H4b): Messhebel bahnKontakt("neu"|"alt"|null) (vor dem Umschlag), Stand des zuletzt gebauten Rennens mit Zaehlern und Ereignisliste.
-    bahnKontakt:(r)=>{ const vorher=ZF_KO_EXPLIZIT; ZF_KO_EXPLIZIT=(r==='neu'||r==='alt'||/^qa\d*$/.test(String(r)))?r:null; return vorher; },
+    bahnKontakt:(r)=>{ const vorher=ZF_KO_EXPLIZIT; ZF_KO_EXPLIZIT=(r==='neu'||r==='alt'||r==='qaabprall'||/^qa\d*$/.test(String(r)))?r:null; return vorher; },
     bahnKontaktStand:()=>zfKontaktStand(),
     // QA/Aufnahme (14.12.): im laufenden Rennen zwei fahrende Laeufer (Gast und Heim) dicht an die Bruecke der Rechnung stellen (Opfer 0,505, Angreifer 0,495, Angreifer schneller)
     // und den naechsten Rempler zum Lava-Sturz erzwingen; bahnKontaktSturz(false) hebt das wieder auf. Nur Messhebel, nie im Spiel.
@@ -68718,8 +69685,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zfStreckeProbe:()=>zfIsoStreckeProbe(),
     zfRelief:()=>zfRProbe(),   // Hoehenrelief (61-10): hoechster Punkt, Tiefenbild da, wie oft Gelaende Figuren/Requisiten zugedeckt hat
     zfStreckeKarte:(breite)=>{ const w=zfIsoWelt(); if(!w.gemalt||!w.atlas)return null; const b=breite||1344, k=document.createElement("canvas"); k.width=b; k.height=Math.round(w.AH*b/w.AW); k.getContext("2d").drawImage(w.atlas.atl,0,0,k.width,k.height); return k.toDataURL("image/jpeg",0.85); },   // QA/Kontaktbogen: der ganze gemalte Atlas der Strecke als Bild
+    zfBlickProbe:()=>zfIsoBlickProbe(),   // Laufrichtung (13.12.): Sektor, gezeigte Richtung, Bildposition je Laeufer (61-09)
     zfFussProbe:()=>zfIsoFussProbe(),   // H2 Nachbesserung 2: Randlage der angezeigten Fuesse (61-09)
-    zfIsoWelt:(id)=>{ if(id!==undefined)zfIsoWeltQa=id||null; const w=zfIsoWelt(); let hmax=-9,hmin=9; for(const v of w.c){ hmax=Math.max(hmax,v); hmin=Math.min(hmin,v); } return {WB:w.WB,HB:w.HB,L:w.L,hmax,hmin,szene:w.szene.length,bruecke:Array.from(w.typ).filter(t=>t===3).length,welt:w.welt,gemalt:!!w.gemalt,atlas:!!w.atlas,atlasFehler:w.atlasFehler||null}; },
+    zfIsoWelt:(id)=>{ if(id!==undefined)zfIsoWeltQa=id||null; const w=zfIsoWelt(); let hmax=-9,hmin=9; for(const v of w.c){ hmax=Math.max(hmax,v); hmin=Math.min(hmin,v); } return {WB:w.WB,HB:w.HB,L:w.L,hmax,hmin,szene:w.szene.length,bruecke:Array.from(w.typ).filter(t=>t===3).length,welt:w.welt,gemalt:!!w.gemalt,atlas:!!w.atlas,atlasFehler:w.atlasFehler||null,requisiten:w.reqStat||null}; },
     // ZEITFAHREN-FOLGEKAMERA (Rework 16.11.): Lesesonde fuer QA/Screenshots -- wer ist Fokus, wo steht die Kamera,
     // wie weit sind die Laeufer, wie voll ist ihre Puste und in welche Richtung bewegt sie sich. Schreibt nichts.
     zfProbe:()=>({rennT, fokus:bahnFokus, auto:bahnFokusAuto, done, zoom:cam.zoom, cx:cam.cx, seite:zfSeite(),
@@ -70303,7 +71271,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // Nur der naechste Starter traegt Etiketten (und von den Eingelaufenen nur die letzten drei plus der Hot Seat), die uebrigen sind schlichte Figuren (die
       // Rampenuhr nennt den Naechsten ohnehin). `zfWk` -1 = steht nicht auf der Rampe.
       const zfWk=(zfSeiteAn&&u.fertig==null&&(u.startT||0)>rennT)?zfWarteIndex(u):-1;
-      if(zfWk>=ZF_RAMPE_SICHT&&u.id!==bahnFokus)continue;     // mehr als fuenf Wartende passen nicht aufs Podest, die uebrigen stehen dahinter (Rampenuhr zaehlt sie)
+      if(zfWk>=ZF_RAMPE_SICHT&&u.id!==bahnFokus&&!zfRfRasterVon(u))continue;   // 61-12 (R3): in der Aufstellung des Massenstarts stehen alle zwoelf sichtbar     // mehr als fuenf Wartende passen nicht aufs Podest, die uebrigen stehen dahinter (Rampenuhr zaehlt sie)
       const zfFokusU=zfSeiteAn&&u.id===bahnFokus;                          // der Laeufer, dem die Kamera folgt
       const zfFremd=zfSeiteAn&&!zfIsoAn&&!zfFokusU&&u.fertig==null;                  // unterwegs oder auf der Rampe, aber nicht im Fokus: nur Startnummer, gedaempft
       const zfBlase=zfFokusU&&!zfIsoAn&&u.fertig==null;                              // der Fokus traegt die Blase statt Name/Plan (auf der Rampe mit dem Countdown)
@@ -70427,11 +71395,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       //   - Wand (Climbing): unveraendert (vy:-4 = Ruecken).
       // Das Ergebnis geht als `vizBlick` ins Sprite-Argument (ein Zeichen-Stellvertreter, kein Laeuferfeld).
       const ovalBew=istOval()?staffelAnzeigeBewegung(u,feierBild):null;
-      const bahnBlickR=ovalBew?ovalBew.r
+      // ZEITFAHREN ISO (Chris, 13.12.): Blick aus der Wegrichtung im Bild, acht Sektoren (zfIsoBlick in 61-09); sonst unveraendert.
+      const zfBlick=zfIsoAn?zfIsoBlick(u,platz):null;
+      const bahnBlickR=zfBlick?zfBlick.r4:ovalBew?ovalBew.r
         :(tg?blickAusWinkel(u,tg.tx,tg.ty)
         :(istRoute()&&!istWand()?blickAusWinkel(u,0,0)
         :(!istWand()&&!istHyroxHalle()?3:undefined)));
-      if(zfIsoAn)zfBlickGezeigt.set(u,bahnBlickR);   // Sicht-Waechter (64-06 zfSichtLauf): die gezeigte Richtung, nur Anzeige (WeakMap, kein Feld am Laeufer)
+      if(zfIsoAn)zfBlickGezeigt.set(u,(zfBlick&&figurHatDiagonale(u))?10+zfBlick.k:bahnBlickR);   // Sicht-Waechter (64-06 zfSichtLauf): die gezeigte Richtung, nur Anzeige (WeakMap, kein Feld am Laeufer)
       // Richtung fuer das Startnummernband unten -- dieselbe Richtung wie der zeichneSprite()-Aufruf
       // direkt darunter, damit Band und Laeufer nie auseinanderlaufen.
       const parcRicht=parcTakeshi
@@ -70468,9 +71438,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         // vx:0 statt der sonst ueberall geltenden 4, wenn u wartet -- AUSSER er ist der
         // Naechste in der Wechselzone und laut vizAnlauf schon am Anlaufen.
         // STAFFEL-OVAL (07.12.): Gang und Richtung aus staffelAnzeigeBewegung() (s. oben).
-        vx:ovalBew?(ovalBew.laeuft?ovalBew.tx*4:0):(u.stolper>0?0:(tg?tg.tx*4:(wandBlick?0:((wartet&&!anlaufLaeuft)?0:4)))),
-        vy:ovalBew?(ovalBew.laeuft?ovalBew.ty*4:0):(tg?tg.ty*4:(wandBlick?-4:0)), side:u.seite,
-        vizBlick:bahnBlickR,
+        vx:zfBlick?(u.stolper>0?0:zfBlick.tx*4):ovalBew?(ovalBew.laeuft?ovalBew.tx*4:0):(u.stolper>0?0:(tg?tg.tx*4:(wandBlick?0:((wartet&&!anlaufLaeuft)?0:4)))),
+        vy:zfBlick?(u.stolper>0?0:zfBlick.ty*4):ovalBew?(ovalBew.laeuft?ovalBew.ty*4:0):(tg?tg.ty*4:(wandBlick?-4:0)), side:u.seite,
+        vizBlick:bahnBlickR, vizBlick8:zfBlick?zfBlick.k:undefined,
         // SCHRITTPHASE AUS DEM EIGENEN TEMPO (Zeitfahren, Ziel 8, s. stepZeitfahren):
         // ausschliesslich stepZeitfahren schreibt u.vizSchritt, diese Zeichenfunktion
         // liest es nur. Fuer jede andere Bahn ist es undefined und zeichneSprite faellt
@@ -70547,8 +71517,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const zfErsch=zfAufStrecke?Math.max(0,Math.min(1,u.vizErschoepft||0)):0;
       if(zfIsoAn)zfIsoBodenmarke(u,x,y,u.fertig!=null);   // Ring und Kuerzel am Boden statt Namen und Zahlen ueber dem Kopf
       // BAHN-KONTAKT (H4b, Anzeige): das getackelte Opfer hebt ab und kippt zur Seite des Versatzes (Drehpunkt Fuss), danach steht es wieder auf
-      const zfKoKipp=zfIsoAn?zfKoKippen(u):0, zfKoWinkel=zfKoKipp>0?zfKoKipp*(x>=zfKoKontaktXY(u).x?1:-1):0, zfKoDeck=zfIsoAn?zfKoDeckkraft(u):1, zfKoHopPx=zfIsoAn?zfKoSprung(u)*10*sk0:0;
-      ctx.save(); ctx.translate(x,y+16-parcHop-huerdeHop+feierDy-zfKoHopPx); if(parcTaumel||zfTilt||zfSeiteWinkel||zfErsch||zfKoWinkel)ctx.rotate(parcTaumel+zfTilt+zfSeiteWinkel+zfErsch*0.12+zfKoWinkel);
+      const zfKoKipp=zfIsoAn?zfKoKippen(u):0, zfKoWinkel=zfKoKipp>0?zfKoKipp*(x>=zfKoKontaktXY(u).x?1:-1):0, zfKoDeck=zfIsoAn?zfKoDeckkraft(u):1, zfKoHopPx=zfIsoAn?(zfKoSprung(u)+zfKoTaumelSprung(u)*0.6)*10*sk0:0, zfKoTaumelW=zfIsoAn?zfKoTaumelWinkel(u,x):0;
+      ctx.save(); ctx.translate(x,y+16-parcHop-huerdeHop+feierDy-zfKoHopPx); if(parcTaumel||zfTilt||zfSeiteWinkel||zfErsch||zfKoWinkel||zfKoTaumelW)ctx.rotate(parcTaumel+zfTilt+zfSeiteWinkel+zfErsch*0.12+zfKoWinkel+zfKoTaumelW);
       ctx.scale(sk,sk*parcDuck*zfHaltung*huerdeHaltung*hyroxKraftHaltung*(1-zfErsch*0.06)); ctx.translate(-x,-(y+16));
       if(zfKoDeck<1)ctx.globalAlpha*=zfKoDeck;
       // ENTSAETTIGT STATT VOLLFARBIG (s. Kommentar an `raus` oben): `ctx.filter` gilt nur
@@ -72349,6 +73319,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zielansage:"ZIELANSAGE",
     rausgetackelt:"RAUSGETACKELT",
     lavasturz:"LAVA-STURZ",
+    abprall:"ABGEPRALLT",
     support:"SUPPORT",
     trade:"TRADE",
     // FELDSPIEL (basketball, hockey, football)
@@ -75478,6 +76449,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // der Rampe steht und ob die Kamera ihm folgt. Reine Anzeige: liest nur, was die Leinwand ohnehin zeigt.
       const tt=!!BA().startAbstand&&!bahnPodAnzeigeAktiv();
       const reihe=tt?bahnRangliste().reihe:null;
+      // ZEITFAHR-ANZEIGE SCHEIBE 1 (14.12.): Rangband, Karten nach Platz, Messpunkt-Bestzeiten (zfAnzeigeStand in 64-06). Reine Anzeige:
+      // Im Team-Score-Mass (einMass) steht der Live-Stand der Anzeige (Summe der Rangband-Punkte) statt der Start-Reihenfolge, damit die Felder
+      // des Bands und die Zahl oben dieselbe Rechnung zeigen; am Ende (alle im Ziel) ist es ohnehin bahnRangliste. Die Wertung bleibt unberuehrt.
+      let zfA=null;
+      if(tt){
+        zfA=zfAnzeigeStand(); basis.zf=zfA; zfA.regie=zfRegieAusgabe();
+        if(basis.einMass&&!zfA.alleFertig&&!done&&basis.seiten)basis.seiten=[zfA.seiten[0],zfA.seiten[1]];
+      }
       for(const u of LAEUFER){
         const z=bahnZeit(u);
         let live=z!=null&&!u.raus?{zeit:bahnRealSek(z)}:null;
@@ -75498,7 +76477,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const ts=canyonTeamStat(u);
         const team=ts&&(ts.gegeben||ts.bekommen)?{gegeben:ts.gegeben,bekommen:ts.bekommen,gezogen:ts.gezogen,geschoben:ts.geschoben,
           opferSek:+bahnRealSek(ts.opferS).toFixed(2),gespartSek:+bahnRealSek(ts.gespartS).toFixed(2)}:null;
-        basis.spieler.push({n:u.n, seite:u.seite, wert:punkte?(punkte.get(u.id)??0):0, fortschritt:done?1:(u.fertig!=null?1:kl01(u.pos)),
+        // Zeitfahren: der Live-Wert der Karte (Impact) ist der Punktwert des Live-Platzes der Anzeige (Fahrende stehen mit ihrer Hochrechnung
+        // dort, wo sie landen), nicht der Startreihenfolge; am Ende identisch mit bahnRangliste.
+        const zfE=zfA&&!zfA.alleFertig?zfA.reihe.find(e=>e.n===u.n&&e.seite===u.seite):null;
+        basis.spieler.push({n:u.n, seite:u.seite, wert:zfE?zfE.punkte:(punkte?(punkte.get(u.id)??0):0), fortschritt:done?1:(u.fertig!=null?1:kl01(u.pos)),
           art:"stand", live, ...(team?{team}:{})});
       }
       return basis;
@@ -83769,7 +84751,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       sichern:()=>({disc, bahnDisc, LAEUFER, rennFertig, rennT, done, anzeige:bahnAnzeigeSichern(),
                     podKader:bahnPodKader, podJeTeam:bahnPodJeTeam,
                     // KONTAKT (Schritt 1): eigener Strom und Laeuferliste des laufenden Rennens.
-                    kontaktSeed, kontaktLetzteBahn}),
+                    kontaktSeed, kontaktLetzteBahn,
+                    // ZEITFAHREN-RUNDFAHRT (61-12): Satz, Etappe und Zeitsummen des laufenden Rennens.
+                    rundfahrt:zfRfSichern()}),
       zurueck:(a)=>{disc=a.disc; bahnDisc=a.bahnDisc; LAEUFER=a.LAEUFER;
                     bahnPodKader=a.podKader??null; bahnPodJeTeam=a.podJeTeam??null;
                     if(a.kontaktSeed!=null)kontaktSeed=a.kontaktSeed;
@@ -83783,7 +84767,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
                     floats.length=0;
                     // Anzeige-Zustand ZULETZT zurueckstellen (Time-Trial-Broadcast-Paket
                     // 07.10.): bauSpurt() im Zweitlauf hat ihn geleert, hier kommt er zurueck.
-                    bahnAnzeigeZurueck(a.anzeige);},
+                    bahnAnzeigeZurueck(a.anzeige); zfRfZurueck(a.rundfahrt);},
       vorher:()=>{disc=bd; bahnDisc=bd; bahnPodKader=null; bahnPodJeTeam=null;},
       bau:(saat)=>{bahnDisc=bd; bauSpurt(saat);},
       lauf:()=>{let g=0; while(!done&&g<bahnMaxT()){ stepSpurt(1/60); g+=1/60; }},
@@ -83938,7 +84922,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // hinterlassen — dieselbe Klammer wie stepSimStumm im Kampf.
     stumm=true;
     try{
-      while(!done&&rennT<bahnMaxT()&&guard<20000){
+      while(!done&&rennT<bahnMaxT()&&guard<20000*zfRfEtappenN()){
         for(const a of offen){
           if(a.getan)continue;
           const u=LAEUFER.find(x=>x.n===a.n&&x.seite===0&&x.fertig==null);
@@ -83960,6 +84944,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const w=bahnRangliste(), st=bahnTeamstand();
     const erg={disziplin:bd, saat:saat||1337, zeit:+rennT.toFixed(3),
       wertung:BAHN_ART[bd].wertung||"zieleinlauf", seiten:st.seiten, gewertet:st.gewertet,
+      // ZEITFAHREN-RUNDFAHRT (61-12): nur in einer Rundfahrt (Satz, Etappenzeiten, Summe der abgeschlossenen Etappen); sonst fehlt der Schluessel ganz (Fingerabdruck).
+      ...(zfRfAn()?{rundfahrt:zfRfStand()}:{}),
       laeufer:w.reihe.map((u,pl)=>({
         platz:pl+1, n:u.n, seite:u.seite, plan:u.plan,
         punkte:st.punkte?st.punkte.get(u.id):null, rangpunkte:w.punkte.get(u.id),
@@ -86468,7 +87454,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const gesichert=M.sichern(); M.vorher(); M.bau(saat||1337);
       const spur=[]; let guard=0;
       stumm=true;
-      try{ while(!done&&rennT<bahnMaxT()&&guard<20000){ stepSpurt(1/60); guard++; spur.push(LAEUFER.map(u=>u.pos)); } }
+      try{ while(!done&&rennT<bahnMaxT()&&guard<20000*zfRfEtappenN()){ stepSpurt(1/60); guard++; spur.push(LAEUFER.map(u=>u.pos)); } }
       finally { stumm=false; }
       const namen=LAEUFER.map(u=>({id:u.id, n:u.n, seite:u.seite}));
       M.zurueck(gesichert);

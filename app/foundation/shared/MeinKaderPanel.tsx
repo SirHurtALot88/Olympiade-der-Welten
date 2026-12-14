@@ -16,6 +16,7 @@ import { hebtInDisziplinen, type RangWirkung } from "@/lib/market/transfermarkt-
 import { de, rangText } from "@/app/foundation/transfermarkt-modern/tm-format";
 import { baueKaderListe, baueZaehler, groessteSpruenge, type EigenerSpieler, type KandidatEintrag, type KasseAnsicht } from "./mein-kader-daten";
 import "./mein-kader-panel.css";
+import { PassendText } from "@/components/foundation/PassendText";
 
 const C = (x: number) => `${x < 0 ? "−" : ""}${de(Math.abs(x), 1)} C`;
 
@@ -80,13 +81,13 @@ export function MeinKaderListe({
               <span className="p t">{z.platz != null ? `${z.platz}.` : ""}</span>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {z.portraitUrl ? <img src={z.portraitUrl} alt="" loading="lazy" /> : <span className="bildleer" />}
-              <span className="n">
+              <PassendText className="n" title={z.name}>
                 {z.name}
                 <small>
                   {/* Klassen immer in Klassenfarbe (Chris 07.12.: wegen der Formkarten relevant) */}
                   {z.neu ? <>NEU · <KlassenFarbTag className={z.className} mitAchse={false} /></> : z.raus ? <><KlassenFarbTag className={z.className} mitAchse={false} /> · <i className="rausmark">raus aus Top 6</i></> : z.verletzt ? <><KlassenFarbTag className={z.className} mitAchse={false} /> · <i className="rausmark">verletzt</i></> : <KlassenFarbTag className={z.className} mitAchse={false} />}
                 </small>
-              </span>
+              </PassendText>
               <span className="mkbal"><i className={z.neu ? "" : "z"} style={{ width: `${Math.max(0, Math.min(100, z.wert))}%` }} /></span>
               <span className="w t">{z.text}</span>
             </div>

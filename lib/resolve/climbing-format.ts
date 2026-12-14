@@ -43,6 +43,8 @@ import { WERTUNG_EIN_MASS_DISZIPLINEN, wertungEinMassFuer, type WertungEinMass }
 import { WERTUNGS_MODUS_BEIDE, wertungsModusUmschlag, type WertungsModus } from "@/lib/resolve/wertungs-modus";
 import { kampfRegelFuer, type KampfRegel } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeFuer, type ZeitfahrenStrecke } from "@/lib/resolve/zeitfahren-strecke";
+import { zeitfahrenRundfahrtUmschlag, type RundfahrtEtappe } from "@/lib/resolve/zeitfahren-rundfahrt";
+import { streckenAbschnitteUmschlag } from "@/lib/resolve/strecken-abschnitte";
 import { bahnKontaktAktivFuer } from "@/lib/resolve/bahn-kontakt";
 import { takeshiKursFuer, type TakeshiKurs } from "@/lib/resolve/takeshi-kurs";
 import { dauerRegelFuer, hatDauerRegel, type DauerRegel } from "@/lib/resolve/dauer-nach-kadergroesse";
@@ -202,6 +204,10 @@ export type ArenaFormatByDisciplineId = {
   bahnKontakt?: "neu";
   /** ZEITFAHREN-STRECKENTYP (14.12., lib/resolve/format-varianten.ts): der gezogene Typ dieses Spiels; fehlt in der Klassik-Strecke (Umschlag byte-gleich). */
   zeitfahrenTyp?: ZeitfahrenTyp;
+  /** ZEITFAHREN-RUNDFAHRT (14.12., lib/resolve/zeitfahren-rundfahrt.ts): die drei Etappen des Spiels; fehlt ausser in einer Rundfahrt (Umschlag sonst byte-gleich). */
+  zeitfahrenRundfahrt?: RundfahrtEtappe[];
+  /** STRECKEN-ABSCHNITTE (14.12., lib/resolve/strecken-abschnitte.ts): groessere Karte und breiter Start der Rundfahrt; fehlt ausser in einer Rundfahrt mit Stempel (Umschlag sonst byte-gleich). */
+  streckenAbschnitte?: "abschnitte";
   /** CLIMBING-ROUTE (30.11., lib/resolve/climbing-route.ts): die lange Route in drei Gebieten oder die eine Canyon-Wand ("kurz" | "lang"). */
   climbingRoute?: ClimbingRoute;
   /** TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): laengerer Parcours mit mehr Fallen ("alt" | "lang"). */
@@ -236,6 +242,8 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof wertungsModusUmschlag>[0] &
     Parameters<typeof kampfRegelFuer>[0] &
     Parameters<typeof zeitfahrenStreckeFuer>[0] &
+    Parameters<typeof zeitfahrenRundfahrtUmschlag>[0] &
+    Parameters<typeof streckenAbschnitteUmschlag>[0] &
     Parameters<typeof bahnKontaktAktivFuer>[0] &
     Parameters<typeof takeshiKursFuer>[0] &
     Parameters<typeof climbingRouteFuer>[0] &
@@ -293,6 +301,8 @@ function arenaFormatOhneModus(
       zeitfahrenStrecke: zeitfahrenStreckeFuer(gameState, matchdayId),
       ...(bahnKontaktAktivFuer(gameState, matchdayId) ? { bahnKontakt: "neu" as const } : {}),
       ...zeitfahrenTypUmschlag(gameState, matchdayId),
+      ...zeitfahrenRundfahrtUmschlag(gameState, matchdayId),
+      ...streckenAbschnitteUmschlag(gameState, matchdayId),
     };
   // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): Showcase, Wettessen, Speed-Schach -- die Blockregel der Saison.
   if (disziplin === "showcase") return { showcase: buehneInhaltFuer(gameState, "showcase", matchdayId) };
@@ -323,6 +333,8 @@ function arenaFormatOhneModus(
       zeitfahrenStrecke: zeitfahrenStreckeFuer(gameState, matchdayId),
       ...(bahnKontaktAktivFuer(gameState, matchdayId) ? { bahnKontakt: "neu" as const } : {}),
       ...zeitfahrenTypUmschlag(gameState, matchdayId),
+      ...zeitfahrenRundfahrtUmschlag(gameState, matchdayId),
+      ...streckenAbschnitteUmschlag(gameState, matchdayId),
       takeshiKurs: takeshiKursFuer(gameState, matchdayId),
       ...buehneInhaltUmschlagAlle(gameState, matchdayId),
       ...spielzeitUmschlagAlle(gameState, matchdayId),

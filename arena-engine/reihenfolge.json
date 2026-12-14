@@ -766,6 +766,13 @@
       "inhalt": "Zeitfahren Streckentyp je Spiel: Typen flach, bergig, Kopfstein, Dirt (Zonen, Belag, Kosten), Wahl aus dem Umschlag, Belag-Tempo und -Zehrung"
     },
     {
+      "datei": "61-12-zeitfahren-rundfahrt.js",
+      "anker": "  // ==================== ZEITFAHREN: RUNDFAHRT AUS DREI ETAPPEN (R1, 14.12.)",
+      "davor": 0,
+      "disziplinen": ["time-trial"],
+      "inhalt": "Zeitfahren Rundfahrt (R1): Satz aus drei Etappen aus dem Umschlag, Etappen nacheinander im selben Spiel, Gesamtzeit als Summe (bahnZeit), Sichern/Zurueck, Stand"
+    },
+    {
       "datei": "61-07-climbing-wand-kulisse.js",
       "anker": "  // ================== CLIMBING: EINE ECHTE W",
       "davor": 0,

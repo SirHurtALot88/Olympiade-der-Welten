@@ -17,7 +17,10 @@ import {
   baueRanksModell,
   baueSpielerListe,
   baueSpielerProfil,
+  ranksStufenSchwellen,
   sichtWert,
+  spielerStufenKlasse,
+  teamStufenKlasse,
   stufenText,
   teamRangTabelle,
   teamWertText,
@@ -216,5 +219,34 @@ describe("Stärke kommt aus der kanonischen Rangfunktion", () => {
     const m = baueRanksModell({ gameState: g, ownTeamId: "A-A", duell: null });
     expect(m.nebel).toBe(false);
     expect(m.spieler.every((s) => s.breite === 1)).toBe(true);
+  });
+});
+
+describe("Ranks: einheitliche Nebel-Stufenfarbe (14.12.)", () => {
+  const m: RanksModell = {
+    ...modell(0),
+    teams: [team("A-A", 1, 50), team("B-B", 1, 47.1), team("C-C", 2, 48.9), team("D-D", 2, 44), team("E-E", 2, 38), team("F-F", 1, 30), team("G-G", 1, 61)],
+    spieler: Array.from({ length: 10 }, (_, i) => spieler(`q${i}`, `Spieler${i}`, "B-B", 10, 30 + i * 5, 30 + i * 5)),
+  };
+  const schw = ranksStufenSchwellen(m);
+  const t = (id: string) => m.teams.find((x) => x.teamId === id)!;
+
+  it("gleiche sichtbare Stufe, gleiche Farbe: der wahre Wert (47,1 gegen 48,9) verraet sich nicht", () => {
+    expect(teamStufenKlasse(schw, m, t("B-B"), "ges")).toBe(teamStufenKlasse(schw, m, t("C-C"), "ges"));
+    expect(teamStufenKlasse(schw, m, t("B-B"), "ges")).not.toBe("");
+  });
+
+  it("Skala folgt der Liga: bestes Team blau, schwaechstes rot; eigenes Team zaehlt exakt", () => {
+    expect(teamStufenKlasse(schw, m, t("G-G"), "ges")).toBe("sf-blau");
+    expect(teamStufenKlasse(schw, m, t("F-F"), "ges")).toBe("sf-rot");
+    expect(teamStufenKlasse(schw, m, t("A-A"), "ges")).toBe("sf-blau");
+  });
+
+  it("Spieler: Farbe nach Untergrenze der sichtbaren Stufe, ohne Skala keine Farbe", () => {
+    const hoch = sichtWert(m.spieler[9]!, "ges");
+    const tief = sichtWert(m.spieler[0]!, "ges");
+    expect(spielerStufenKlasse(schw, "ges", hoch)).toBe("sf-blau");
+    expect(spielerStufenKlasse(schw, "ges", tief)).toBe("sf-rot");
+    expect(spielerStufenKlasse({}, "ges", hoch)).toBe("");
   });
 });

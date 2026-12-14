@@ -121,7 +121,7 @@
 .hm-ent .hm-ik{width:1.25rem;height:1.25rem;border-radius:50%;display:grid;place-items:center;font-size:.75rem;font-weight:700;background:var(--warn);color:#fff}
 .hm-ent.hm-w .hm-ik{background:var(--acht);color:#0b0d12} .hm-ent.hm-h .hm-ik{background:var(--flaeche-3);color:var(--leise);border:1px solid var(--linie-2)} .hm-ent.hm-ok .hm-ik{background:var(--gut);color:#0b0d12}
 .hm-ent span.hm-tx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hm-ent small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;font-size:.82rem;line-height:1.1;color:var(--leise);overflow:hidden;text-overflow:ellipsis}
+.hm-ent small{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;font-size:.82rem;line-height:1.1;color:var(--leise);overflow:hidden;text-overflow:ellipsis}
 .hm-ent span.hm-go{color:var(--gold);font-size:.85rem;font-weight:600;white-space:nowrap}
 
 /* LIGA-TABELLE: 16 Zeilen teilen sich die Hoehe */
@@ -293,3 +293,10 @@ svg.hm-ges{width:1.25em;height:1.25em;flex:none;vertical-align:-.25em}
 .hm-dk.hm-gross small{color:var(--gut,#62d394)}
 .hm-dk.hm-gross small{font-weight:700}
 .hm-kopf small .hm-gross{color:var(--gut,#62d394);font-weight:700}
+
+/* Klassen- und Disziplin-Icons (Chris 14.12.): klein, vor dem Namen, nehmen der Zeile nichts weg (`.hm img` ist sonst block) */
+.hm img.hm-dik,.hm .hm-sk img.hm-kik{display:inline-block;position:static;inset:auto;flex:none;object-fit:contain;vertical-align:-.17em;margin-right:.3em}
+.hm img.hm-dik{width:1.05em;height:1.05em;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+.hm .hm-dk small img.hm-dik{width:1.25em;height:1.25em;vertical-align:-.3em;margin-right:.35em}
+.hm .hm-dz .hm-kopf b img.hm-dik{width:1.1em;height:1.1em;vertical-align:-.15em;margin-right:.35em}
+.hm .hm-sk img.hm-kik{width:1.05em;height:1.05em;vertical-align:-.2em}

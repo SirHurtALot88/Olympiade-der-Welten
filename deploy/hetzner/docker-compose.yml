@@ -200,8 +200,8 @@ services:
       # der Saison). Nur Server: der Browser loest die Regel nie selbst auf, sie steht im Spielstand. Siehe deploy/hetzner/.env.example.
       OLY_FORMKARTEN_PLUSMINUS: ${OLY_FORMKARTEN_PLUSMINUS:-}
       # Spielerentwicklung (22.11./07.12./13.12., docs/design/entwicklung-balance-22-11.md Abschnitt 12): leer = Standard (neue Saisons und eine
-      # laufende Saison ab dem naechsten Spieltag bekommen die Regel neu4: Liga-Schnitt -1..+1, Spitze etwa +15, Saison-Deckel 20), "neu3" = Rueckweg
-      # auf die Fassung vom 07.12. (Deckel 30), "neu2" = Rueckweg auf das Tempo vom 23.11., "alt" = wie vor dem 22.11. (gespielte Saisons rechnen
+      # laufende Saison ab dem naechsten Spieltag bekommen die Regel neu5: Liga-Schnitt -1..+1, Spitze etwa +15, Saison-Deckel 20, weiche Bremse nach unten), "neu4" = Rueckweg
+      # auf die Fassung vom 13.12. (nur Bremse nach oben), "neu3" = Rueckweg auf die Fassung vom 07.12. (Deckel 30), "neu2" = Rueckweg auf das Tempo vom 23.11., "alt" = wie vor dem 22.11. (gespielte Saisons rechnen
       # weiter wie gestempelt). Nur Server: die Regel steht im Spielstand. Siehe .env.example.
       OLY_ENTWICKLUNG: ${OLY_ENTWICKLUNG:-}
       # Marketing (22.11., docs/design/marketing-bau-22-11.md): leer = Standard (neue Saisons bekommen Werbegeld, Team-Anteil, Teammarke und
@@ -306,6 +306,10 @@ services:
       OLY_SAISON_ZUWACHS_DECKEL: ${OLY_SAISON_ZUWACHS_DECKEL:-}
       # scout-auftrag-regel (lib/resolve/scout-auftrag-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SCOUT_AUFTRAEGE: ${OLY_SCOUT_AUFTRAEGE:-}
+      # zeitfahren-rundfahrt (lib/resolve/zeitfahren-rundfahrt.ts): leer/"aus" = einzelnes Zeitfahren (Standard bis zur Abnahme), "rundfahrt" = drei Etappen fuer neue Saisons, "aus-sofort" = Notbremse.
+      OLY_ZEITFAHREN_RUNDFAHRT: ${OLY_ZEITFAHREN_RUNDFAHRT:-}
+      # strecken-abschnitte (lib/resolve/strecken-abschnitte.ts): leer/"aus" = wie heute (Standard bis zur Abnahme), "abschnitte" = groessere Karte und breiter Start fuer neue Saisons (nur mit Rundfahrt), "aus-sofort" = Notbremse.
+      OLY_STRECKEN_ABSCHNITTE: ${OLY_STRECKEN_ABSCHNITTE:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

@@ -50,7 +50,7 @@ export const istOffiziellerSlug = (slug) => String(slug).startsWith("__");
 /**
  * @param {Record<string, {canvas:number, rotationen:string[], animationen:{name:string,kind:string,frames:number,dirs:string[]}[]}>} index
  * @param {{id:string,name:string}[]} spieler
- * @returns {Record<string, {s:string,c:number,r:string[],a:Record<string,Partial<Record<"east"|"south"|"north",[string,number]>>>}>}
+ * @returns {Record<string, {s:string,c:number,r:string[],a:Record<string,Partial<Record<"east"|"south"|"north"|"south-east"|"north-east",[string,number]>>>}>}
  */
 export function baueArenaFigurenTabelle(index, spieler) {
   const tabelle = {};
@@ -63,13 +63,17 @@ export function baueArenaFigurenTabelle(index, spieler) {
     // sie einer Figur, liest zeichnePixelFigur() im Motor weiterhin die bisherige Ost-Naeherung.
     for (const art of ARTEN) {
       const je = {};
-      for (const dir of ["east", "south", "north"]) {
-        const gruppe = e.animationen.find((g) => g.kind === art && g.dirs.includes(dir));
+      // LAUFRICHTUNG (Chris, 13.12.): die Diagonalen (south-east, north-east; West ist Ost gespiegelt) stehen im Index unter
+      // `diagonalDirs` der Gruppe. Nur wer sie hat (Stand 14.12.: 183 Figuren), bekommt die Eintraege; alle anderen bleiben bei vier Richtungen.
+      for (const dir of ["east", "south", "north", "south-east", "north-east"]) {
+        const gruppe = e.animationen.find((g) => g.kind === art && (g.dirs.includes(dir) || (g.diagonalDirs || []).includes(dir)));
         if (gruppe) je[dir] = [gruppe.name, gruppe.frames];
       }
       if (Object.keys(je).length) a[art] = je;
     }
-    return { s: slug, c: e.canvas, r: [...e.rotationen], a };
+    // Grundposen der Diagonalen (Stehen), nur wenn der Index acht Rotationen kennt.
+    const diag = (e.rotationen8 || []).filter((d) => d === "south-east" || d === "north-east" || d === "south-west" || d === "north-west");
+    return { s: slug, c: e.canvas, r: [...e.rotationen, ...diag], a };
   };
   const namen = [...spieler].sort((a, b) => a.id.localeCompare(b.id));
   for (const p of namen) {

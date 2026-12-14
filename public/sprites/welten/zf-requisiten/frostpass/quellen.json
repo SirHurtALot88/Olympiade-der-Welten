@@ -1,0 +1,26 @@
+{
+ "ansicht": "iso (isometric=true, view low top-down)",
+ "quelle": "PixelLab pixflux (v2/create-image-pixflux), bestellt mit scripts/pixellab-zeitfahren-requisiten-14-12.py, Protokoll data/generated/zeitfahren-requisiten-bestellung.json",
+ "datum": "2026-12-14",
+ "bau": "python3 -I scripts/baue-zeitfahren-requisiten.py frostpass",
+ "dateien": {
+  "fels_klein.png": "f_fels_klein_iso",
+  "fels_gross.png": "f_fels_gross_iso",
+  "fels_spitz.png": "f_fels_spitz_iso",
+  "fels_breit.png": "f_fels_breit_iso",
+  "baum_a.png": "f_baum_a_iso",
+  "baum_b.png": "f_baum_b_iso",
+  "pflanze.png": "f_pflanze_iso",
+  "busch.png": "f_busch_iso",
+  "spez_a.png": "f_spez_a_iso",
+  "spez_b.png": "f_spez_b_iso",
+  "bergwertung.png": "f_bergwertung_iso",
+  "gipfel.png": "f_gipfel_iso",
+  "zuschauer.png": "f_zuschauer_iso",
+  "gruppe_felsen.png": "zusammengesetzt aus fels_gross, fels_klein",
+  "gruppe_hang.png": "zusammengesetzt aus fels_breit, fels_klein, fels_spitz",
+  "gruppe_wald.png": "zusammengesetzt aus baum_a, baum_b, busch, pflanze",
+  "gruppe_gebiet.png": "zusammengesetzt aus spez_a, spez_b"
+ },
+ "hinweis": "freigestellte Requisiten ohne Boden und Sockel; zu jedem Teil <name>_schatten.png (weicher Bodenschatten, Anker = Fusspunkt); Gruppen aus Einzelteilen zusammengesetzt; keine Figuren, keine Animationen"
+}

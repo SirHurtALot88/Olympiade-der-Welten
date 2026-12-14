@@ -586,3 +586,177 @@ body:has(.oly-arena-buehne[data-voll="1"])>*:not(.oly-arena-buehne){max-height:1
 .oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .pips.eng .pip{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:calc(.3*var(--r))}
 .oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .pips.eng .pip .por{display:none}
 .oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .pips.eng .pip .st{font-size:calc(1.2*var(--r))}
+
+/* ZEITFAHREN, ANZEIGE SCHEIBE 1 (14.12., Entwurf docs/design/zeitfahren-anzeige-13-12.md, Mockup public/mockups/zeitfahren-anzeige-13-12.html):
+   Rangband unter dem Stand (statt der Impact-Balken), Karten nach Platz mit Zeit gross und Impact klein, drei Messungen auf der Fokuskarte. */
+.oly-hud-erlebnis .sb.zf{width:calc(74*var(--r))}
+.oly-hud-erlebnis .viz.zfb{padding:0}
+.oly-hud-erlebnis .zfband{display:grid;gap:calc(.2*var(--r));padding:calc(.7*var(--r)) calc(.5*var(--r)) calc(.45*var(--r))}
+.oly-hud-erlebnis .bz{--c:var(--heim);position:relative;height:calc(4.6*var(--r));line-height:1.1;padding:calc(.2*var(--r)) calc(.35*var(--r)) 0 calc(.4*var(--r));border-radius:calc(.25*var(--r));border-top:calc(.22*var(--r)) solid var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 26%,#0c1017),#0c1017 85%);min-width:0}
+.oly-hud-erlebnis .bz.g{--c:var(--gast)}
+.oly-hud-erlebnis .bz .k{display:flex;align-items:baseline;gap:calc(.25*var(--r));white-space:nowrap;overflow:hidden}
+.oly-hud-erlebnis .bz .k i{font-style:normal;font-weight:700;font-size:calc(.95*var(--r));color:var(--c)}
+.oly-hud-erlebnis .bz .k b{font-weight:600;font-size:calc(.86*var(--r));overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .bz .z{font-size:calc(1.12*var(--r));font-weight:700;line-height:1.15;white-space:nowrap}
+.oly-hud-erlebnis .bz .p{display:flex;justify-content:space-between;align-items:baseline;font-size:calc(.78*var(--r));color:var(--leise);white-space:nowrap}
+.oly-hud-erlebnis .bz .p b{color:var(--creme);font-weight:700;font-size:calc(.86*var(--r))}
+.oly-hud-erlebnis .bz .ab{position:absolute;left:calc(-.1*var(--r));top:calc(-.62*var(--r));transform:translateX(-50%);padding:0 calc(.25*var(--r));height:calc(.9*var(--r));line-height:calc(.9*var(--r));border-radius:calc(.45*var(--r));background:#05070a;border:1px solid var(--linie-2);font-size:calc(.66*var(--r));font-weight:700;color:var(--creme);z-index:2;white-space:nowrap}
+.oly-hud-erlebnis .bz .ab.eng{background:var(--gold);color:#17120a;border-color:var(--gold)}
+.oly-hud-erlebnis .bz.faehrt{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 20%,#0c1017) 0 calc(.35*var(--r)),color-mix(in srgb,var(--c) 9%,#0c1017) calc(.35*var(--r)) calc(.7*var(--r)))}
+.oly-hud-erlebnis .bz.faehrt .z{font-style:italic;font-weight:600;color:var(--creme)}
+.oly-hud-erlebnis .bz.faehrt::after{content:"";position:absolute;left:0;bottom:0;height:calc(.16*var(--r));width:var(--pos);background:var(--c)}
+.oly-hud-erlebnis .bz.wartet{border-top-style:dashed;opacity:.62}
+.oly-hud-erlebnis .bz.wartet .z{font-size:calc(.9*var(--r));font-weight:600;color:var(--leise)}
+.oly-hud-erlebnis .bz.fokus{box-shadow:0 0 0 2px var(--gold)}
+.oly-hud-erlebnis .bz.best .z{color:var(--gold)}
+.oly-hud-erlebnis .zfleg{display:flex;line-height:1.2;gap:calc(1.1*var(--r));justify-content:center;padding:0 calc(.8*var(--r)) calc(.4*var(--r));font-size:calc(.72*var(--r));letter-spacing:.08em;text-transform:uppercase;color:var(--stumm);font-weight:600;white-space:nowrap}
+.oly-hud-erlebnis .zfleg i{display:inline-block;width:calc(.9*var(--r));height:calc(.55*var(--r));margin-right:calc(.3*var(--r));border-radius:calc(.1*var(--r));background:var(--creme)}
+.oly-hud-erlebnis .zfleg i.f{background:repeating-linear-gradient(135deg,var(--creme) 0 calc(.15*var(--r)),transparent calc(.15*var(--r)) calc(.3*var(--r)));border:1px solid var(--creme)}
+.oly-hud-erlebnis .zfleg i.w{background:none;border:1px dashed var(--leise)}
+.oly-hud-erlebnis .sph .zfs{display:inline-flex;gap:calc(.3*var(--r))}
+.oly-hud-erlebnis .sph .zfs a{padding:calc(.05*var(--r)) calc(.4*var(--r));border-radius:calc(.6*var(--r));color:var(--leise)}
+.oly-hud-erlebnis .sph .zfs a.an{background:var(--gold);color:#17120a}
+.oly-hud-erlebnis .sk.zfk.flach .na span:not(.zu):not(.zr):not(.eg){display:block}
+.oly-hud-erlebnis .sk.zfk .im.zfz b{font-size:calc(1.35*var(--r));color:var(--creme)}
+.oly-hud-erlebnis .sk.zfk .im.zfz em{font-size:calc(.72*var(--r));font-weight:700}
+.oly-hud-erlebnis .sk.zfk.fokus .im.zfz small{display:block}
+.oly-hud-erlebnis .sk.zfk.fokus .im.zfz b{font-style:normal}
+.oly-hud-erlebnis .sk .mess{grid-column:1 / span 3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(.3*var(--r))}
+.oly-hud-erlebnis .sk .mess>span{padding:calc(.12*var(--r)) calc(.4*var(--r));border-radius:calc(.2*var(--r));background:rgba(255,255,255,.06);font-size:calc(.78*var(--r));white-space:nowrap;overflow:hidden}
+.oly-hud-erlebnis .sk .mess small{display:block;font-size:calc(.6*var(--r));letter-spacing:.1em;text-transform:uppercase;color:var(--leise);font-weight:700}
+.oly-hud-erlebnis .sk .mess b{font-weight:700;color:var(--tinte)}
+.oly-hud-erlebnis .sk .mess em{font-style:normal;font-weight:700}
+.oly-hud-erlebnis .sk .mess>span.offen{opacity:.5}
+.oly-hud-erlebnis:has(.sb.zf) .einb{top:calc(20*var(--r))}
+/* Zeitfahren: der Einblender steht unter der Legende des Bandes (top 20r), die Meldung des Motors rutscht darunter, nie darüber. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-zf][data-hud-einb] #p2 .arenaraum>.bbugcallout{top:calc(9.4*var(--r))!important}
+
+/* ZEITFAHREN, ANZEIGE SCHEIBEN 2 UND 3 (14.12., Entwurf docs/design/zeitfahren-anzeige-13-12.md 3.4 bis 3.6, Mockup public/mockups/zeitfahren-anzeige-13-12.html):
+   Einblender der Rennmomente, Balken „gegen die Uhr“, Gesamttabelle (Tab, Regie in ruhigen Phasen, Endstand) mit Kette und Team-Rechnung. */
+.oly-hud-erlebnis .zfeinb{top:calc(20*var(--r));left:50%;transform:translateX(-50%);display:none;align-items:stretch;gap:calc(1*var(--r));min-width:calc(46*var(--r));max-width:calc(74*var(--r));padding:calc(.5*var(--r)) calc(1.2*var(--r)) calc(.5*var(--r)) calc(.5*var(--r));background:linear-gradient(90deg,var(--ez,#2c7a58),color-mix(in srgb,var(--ez,#2c7a58) 55%,#0b1018));border-left:calc(.3*var(--r)) solid var(--ez,#2c7a58);box-shadow:0 calc(.8*var(--r)) calc(2*var(--r)) rgba(0,0,0,.6);color:#fff;white-space:nowrap}
+.oly-hud-erlebnis .zfeinb.auf{display:flex;animation:ohe-wisch .35s cubic-bezier(.2,.8,.3,1) both}
+.oly-hud-erlebnis .zfeinb.zz{--ez:#2f8a63}
+.oly-hud-erlebnis .zfeinb.best{--ez:#b8860b}
+.oly-hud-erlebnis .zfeinb.knapp{--ez:#c2610c}
+.oly-hud-erlebnis .zfeinb.letzter,.oly-hud-erlebnis .zfeinb.fest{--ez:#7a2f9a}
+.oly-hud-erlebnis .zfeinb .por{width:calc(4*var(--r));height:calc(4*var(--r));border-radius:calc(.3*var(--r));border:2px solid #fff;align-self:center}
+.oly-hud-erlebnis .zfeinb .zfe-text{align-self:center;min-width:0}
+.oly-hud-erlebnis .zfeinb h4{margin:0;font:400 calc(2*var(--r))/1.05 var(--haus);font-style:italic}
+.oly-hud-erlebnis .zfeinb h4 b{font-family:var(--haus);font-weight:400}
+.oly-hud-erlebnis .zfeinb p{margin:calc(.2*var(--r)) 0 0;font-size:calc(1.05*var(--r));font-weight:700}
+.oly-hud-erlebnis .zfeinb p small{font-weight:400;opacity:.85}
+.oly-hud-erlebnis .zfeinb .zfe-zeilen{margin:0;align-self:center;display:grid;gap:calc(.05*var(--r));padding-left:calc(1*var(--r));border-left:1px solid rgba(255,255,255,.28);font-size:calc(.95*var(--r))}
+.oly-hud-erlebnis .zfeinb .zfe-zeilen>div{display:flex;justify-content:space-between;gap:calc(1.2*var(--r))}
+.oly-hud-erlebnis .zfeinb .zfe-zeilen dt{opacity:.85}
+.oly-hud-erlebnis .zfeinb .zfe-zeilen dd{margin:0;font-weight:700}
+.oly-hud-erlebnis.hudklein .zfeinb,.oly-hud-erlebnis.hudklein .zfuhr{display:none!important}
+.oly-hud-erlebnis .zfuhr{left:50%;bottom:calc(11.5*var(--r));transform:translateX(-50%);display:flex;align-items:center;gap:calc(.9*var(--r));padding:calc(.5*var(--r)) calc(1.1*var(--r));max-width:calc(70*var(--r));font-size:calc(.95*var(--r))}
+.oly-hud-erlebnis .zfuhr .zfu-k{font:400 calc(1.3*var(--r))/1 var(--haus);font-style:italic;color:var(--gold);white-space:nowrap}
+.oly-hud-erlebnis .zfuhr .zfu-bar{position:relative;flex:0 0 calc(14*var(--r));height:calc(.7*var(--r));border-radius:calc(.35*var(--r));background:rgba(255,255,255,.14)}
+.oly-hud-erlebnis .zfuhr .zfu-bar u{position:absolute;left:50%;top:calc(-.3*var(--r));bottom:calc(-.3*var(--r));width:2px;background:var(--gold)}
+.oly-hud-erlebnis .zfuhr .zfu-bar i{position:absolute;top:0;bottom:0;border-radius:calc(.35*var(--r))}
+.oly-hud-erlebnis .zfuhr .zfu-bar i.vor{background:#62d394}
+.oly-hud-erlebnis .zfuhr .zfu-bar i.nach{background:#ff6058}
+.oly-hud-erlebnis .zfuhr .zfu-t b{font-weight:700}
+.oly-hud-erlebnis .zftab{top:calc(20*var(--r));left:50%;transform:translateX(-50%);width:calc(74*var(--r));max-height:calc(100% - 41*var(--r));overflow:hidden;animation:ohe-wisch .35s cubic-bezier(.2,.8,.3,1) both}
+.oly-hud-erlebnis .zftab-i{padding:calc(.7*var(--r)) calc(1*var(--r)) calc(.8*var(--r));font-size:calc(1*var(--r));display:flex;flex-direction:column;gap:calc(.35*var(--r));min-height:0}
+.oly-hud-erlebnis .zftab-i .zt-k{display:flex;align-items:baseline;gap:calc(.9*var(--r))}
+.oly-hud-erlebnis .zftab-i .zt-k h3{margin:0;font:400 calc(1.9*var(--r))/1.05 var(--haus);font-style:italic;color:var(--creme)}
+.oly-hud-erlebnis .zftab-i .zt-k h3 em{font:400 calc(.95*var(--r))/1 var(--zahl);font-style:normal;color:var(--leise);margin-left:calc(.5*var(--r))}
+.oly-hud-erlebnis .zftab-i .zt-k small{color:var(--leise);font-size:calc(.9*var(--r))}
+.oly-hud-erlebnis .zftab-i .zt-k .x{flex:1}
+.oly-hud-erlebnis .zftab-i .zt-k kbd{font-size:calc(.7*var(--r));padding:0 calc(.4*var(--r));border:1px solid var(--leise);border-radius:calc(.2*var(--r));color:var(--leise)}
+.oly-hud-erlebnis .zt-kette{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:calc(.35*var(--r));margin:calc(.1*var(--r)) 0 calc(.2*var(--r))}
+.oly-hud-erlebnis .zt-kette>div{padding:calc(.25*var(--r)) calc(.6*var(--r));border-top:calc(.2*var(--r)) solid var(--gold);background:rgba(255,255,255,.06);border-radius:calc(.2*var(--r));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .zt-kette small{display:block;font-size:calc(.68*var(--r));letter-spacing:.1em;text-transform:uppercase;color:var(--leise);font-weight:700}
+.oly-hud-erlebnis .zt-kette b{font-size:calc(1.05*var(--r));font-weight:700}
+.oly-hud-erlebnis .zt-kette>div.hell{background:var(--gold);color:#17120a}
+.oly-hud-erlebnis .zt-kette>div.hell small{color:#4a3a12}
+.oly-hud-erlebnis .zt-kopf,.oly-hud-erlebnis .zt-z{display:grid;grid-template-columns:var(--zfs);align-items:center;column-gap:calc(.5*var(--r))}
+.oly-hud-erlebnis .zt-kopf{font-size:calc(.68*var(--r));letter-spacing:.1em;text-transform:uppercase;color:var(--leise);font-weight:700;padding:0 calc(.4*var(--r));border-bottom:1px solid rgba(255,255,255,.18);padding-bottom:calc(.2*var(--r))}
+.oly-hud-erlebnis .zt-kopf span:nth-child(n+4),.oly-hud-erlebnis .zt-z>.t{text-align:right}
+.oly-hud-erlebnis .zt-liste{display:grid;min-height:0}
+.oly-hud-erlebnis .zt-z{height:calc(2.2*var(--r));padding:0 calc(.4*var(--r));border-left:calc(.22*var(--r)) solid var(--heim);border-bottom:1px solid rgba(255,255,255,.07);font-size:calc(.95*var(--r))}
+.oly-hud-erlebnis .zt-z.g{border-left-color:var(--gast)}
+.oly-hud-erlebnis .zt-z.fokus{background:rgba(255,215,120,.12)}
+.oly-hud-erlebnis .zt-z .fa{display:flex;align-items:center;gap:calc(.5*var(--r));min-width:0}
+.oly-hud-erlebnis .zt-z .fa .por{width:calc(1.7*var(--r));height:calc(1.7*var(--r));border-radius:calc(.2*var(--r))}
+.oly-hud-erlebnis .zt-z .fa b{font:400 calc(1.2*var(--r))/1 var(--haus);font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .zt-z .tm{font-weight:700;color:var(--heim)}
+.oly-hud-erlebnis .zt-z .tm.g{color:var(--gast)}
+.oly-hud-erlebnis .zt-z .pl{font-size:calc(1.1*var(--r));font-weight:700}
+.oly-hud-erlebnis .zt-z .k{font-style:italic;color:var(--creme)}
+.oly-hud-erlebnis .zt-z.wartet,.oly-hud-erlebnis .zt-z.faehrt{opacity:.9}
+.oly-hud-erlebnis .pkt{display:inline-block;width:calc(.55*var(--r));height:calc(.55*var(--r));margin-left:calc(.3*var(--r));border-radius:50%;background:var(--gold)}
+.oly-hud-erlebnis .zt-teams{display:grid;grid-template-columns:1fr 1fr;gap:calc(.5*var(--r));margin-top:calc(.2*var(--r))}
+.oly-hud-erlebnis .zt-team{display:flex;align-items:baseline;gap:calc(.6*var(--r));padding:calc(.3*var(--r)) calc(.7*var(--r));border-left:calc(.22*var(--r)) solid var(--heim);background:rgba(255,255,255,.06);font-size:calc(.85*var(--r));white-space:nowrap;overflow:hidden}
+.oly-hud-erlebnis .zt-team.g{border-left-color:var(--gast)}
+.oly-hud-erlebnis .zt-team strong{font-size:calc(1.5*var(--r))}
+.oly-hud-erlebnis .zt-team span{color:var(--leise);overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .zt-erkl{margin:calc(.2*var(--r)) 0 0;font-size:calc(.8*var(--r));line-height:1.3;color:var(--leise)}
+.oly-hud-erlebnis .bz.puls{animation:ohe-puls 1s ease-in-out 3}
+@keyframes ohe-puls{50%{box-shadow:0 0 0 3px var(--gold)}}
+.oly-hud-erlebnis .bogen .zftab-i{padding-top:0}
+.oly-spielende .zfend .zftab-i{font-size:inherit}
+/* Regie-Tabelle (auto): kompakt, damit alle zwoelf Zeilen zwischen Rangband und Hoehenprofil stehen; die Erklaerung steht nur auf Tab und im Endstand. */
+.oly-hud-erlebnis .zftab.auto{max-height:calc(100% - 20*var(--r) - 13.5*var(--r))}
+.oly-hud-erlebnis .zftab.auto .zt-erkl{display:none}
+.oly-hud-erlebnis .zftab.auto .zt-z{height:calc(1.8*var(--r))}
+.oly-hud-erlebnis .zftab.auto .zt-z .fa .por{width:calc(1.45*var(--r));height:calc(1.45*var(--r))}
+.oly-hud-erlebnis .zftab.auto .zftab-i{gap:calc(.2*var(--r));padding-bottom:calc(.5*var(--r))}
+.oly-hud-erlebnis .zftab-i .zt-kopf span{cursor:pointer}
+.oly-hud-erlebnis .zftab-i .zt-kopf span.so{color:var(--gold)}
+/* ===== Zeitfahren-Rundfahrt, Anzeige R2 (14.12., docs/design/zeitfahren-rundfahrt-14-12.md): Etappenleiste, Etappentafel, Endstand ===== */
+.oly-hud-erlebnis .mass .zfrf{display:flex;align-items:center;gap:calc(.6*var(--r));min-width:0;flex:1 1 auto;overflow:hidden;white-space:nowrap}
+.oly-hud-erlebnis .zfrf .zfrf-x{flex:none;font:400 calc(1.25*var(--r))/1 var(--haus);font-style:italic;color:var(--gold)}
+.oly-hud-erlebnis .zfrf .zfrf-e{flex:none;display:inline-flex;align-items:center;gap:calc(.3*var(--r));height:calc(1.45*var(--r));padding:0 calc(.5*var(--r)) 0 calc(.25*var(--r));border-radius:calc(.2*var(--r));background:rgba(255,255,255,.07);color:var(--leise);font-size:calc(.8*var(--r));font-weight:700;border:1px solid rgba(255,255,255,.12)}
+.oly-hud-erlebnis .zfrf .zfrf-e i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:calc(1.1*var(--r));height:calc(1.1*var(--r));border-radius:50%;background:rgba(255,255,255,.14);font-size:calc(.75*var(--r));color:var(--creme)}
+.oly-hud-erlebnis .zfrf .zfrf-e.laeuft{background:var(--gold);color:#17120a;border-color:var(--gold)}
+.oly-hud-erlebnis .zfrf .zfrf-e.laeuft i{background:#17120a;color:var(--gold)}
+.oly-hud-erlebnis .zfrf .zfrf-e.fertig{color:var(--creme);border-color:rgba(98,211,148,.55)}
+.oly-hud-erlebnis .zfrf .zfrf-e.fertig i{background:#2f8a63;color:#fff}
+.oly-hud-erlebnis .zfrf em{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--tinte);font-size:calc(.82*var(--r))}
+.oly-hud-erlebnis .zfleg .rf b{color:var(--gold);font-weight:700}
+.oly-hud-erlebnis .zftafel{inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(4,6,10,.72);animation:ohe-wisch .35s cubic-bezier(.2,.8,.3,1) both}
+.oly-hud-erlebnis .zftafel-w{width:calc(84*var(--r));max-width:96%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 calc(2*var(--r)) calc(5*var(--r)) rgba(0,0,0,.8);color:var(--creme)}
+.oly-hud-erlebnis .zftafel .tk{display:flex;align-items:center;gap:calc(1*var(--r));padding:calc(.7*var(--r)) calc(1.2*var(--r));border-bottom:1px solid var(--linie);background:linear-gradient(90deg,rgba(240,195,90,.18),transparent)}
+.oly-hud-erlebnis .zftafel .tk small{display:block;font-size:calc(.78*var(--r));letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--gold)}
+.oly-hud-erlebnis .zftafel .tk b{font:400 calc(2*var(--r))/1.1 var(--haus);font-style:italic;color:#fff}
+.oly-hud-erlebnis .zftafel .tk .x{flex:1}
+.oly-hud-erlebnis .zftafel .tst{font-size:calc(.95*var(--r));letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--leise)}
+.oly-hud-erlebnis .zftafel .tg{display:grid;grid-template-columns:1fr 1.1fr .8fr;gap:calc(1.2*var(--r));padding:calc(.8*var(--r)) calc(1.2*var(--r))}
+.oly-hud-erlebnis .zftafel .ts h4{margin:0 0 calc(.4*var(--r));font:400 calc(1.25*var(--r))/1 var(--haus);font-style:italic;color:var(--creme);display:flex;align-items:baseline;gap:calc(.5*var(--r));white-space:nowrap}
+.oly-hud-erlebnis .zftafel .ts h4 small{font:700 calc(.7*var(--r))/1 var(--zahl);font-style:normal;letter-spacing:.12em;text-transform:uppercase;color:var(--leise)}
+.oly-hud-erlebnis .zftafel .tz{display:grid;grid-template-columns:calc(1.3*var(--r)) calc(2.1*var(--r)) minmax(0,1fr) auto calc(4*var(--r)) calc(2*var(--r));align-items:center;gap:calc(.5*var(--r));height:calc(2.7*var(--r));padding:0 calc(.5*var(--r));border-top:1px solid rgba(244,230,196,.08);border-left:calc(.22*var(--r)) solid var(--heim);white-space:nowrap}
+.oly-hud-erlebnis .zftafel .tz.g{border-left-color:var(--gast)}
+.oly-hud-erlebnis .zftafel .tz i{font-style:normal;font-weight:700;color:var(--gold);font-size:calc(1.15*var(--r));text-align:right}
+.oly-hud-erlebnis .zftafel .tz .por{width:calc(2.1*var(--r));height:calc(2.1*var(--r));border-radius:calc(.25*var(--r))}
+.oly-hud-erlebnis .zftafel .tz>span{min-width:0;font-size:calc(.78*var(--r));color:var(--leise);line-height:1.1;overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .zftafel .tz>span b{display:block;font:400 calc(1.1*var(--r))/1.1 var(--haus);font-style:italic;color:#fff;overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .zftafel .tz em{font-style:normal;font-weight:700;font-size:calc(1.1*var(--r));color:var(--creme);text-align:right}
+.oly-hud-erlebnis .zftafel .tz u{text-decoration:none;text-align:right;color:var(--leise);font-size:calc(.95*var(--r))}
+.oly-hud-erlebnis .zftafel .tz s{text-decoration:none;font-size:calc(.85*var(--r));font-weight:700;text-align:right}
+.oly-hud-erlebnis .zftafel .tz s.plus{color:var(--gut)} .oly-hud-erlebnis .zftafel .tz s.minus{color:var(--warn)} .oly-hud-erlebnis .zftafel .tz s.null{color:var(--leise)}
+.oly-hud-erlebnis .eh{display:flex;align-items:center;gap:calc(.6*var(--r));height:calc(3.2*var(--r));padding:0 calc(.5*var(--r));border-top:1px solid rgba(244,230,196,.08);white-space:nowrap;min-width:0}
+.oly-hud-erlebnis .eh .por{width:calc(2.5*var(--r));height:calc(2.5*var(--r));border-radius:calc(.3*var(--r));flex:none}
+.oly-hud-erlebnis .eh span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .eh small{display:block;font-size:calc(.68*var(--r));letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--leise)}
+.oly-hud-erlebnis .eh b{font:400 calc(1.1*var(--r))/1.1 var(--haus);font-style:italic;color:#fff}
+.oly-hud-erlebnis .eh b i{font-style:normal;font-family:var(--zahl);font-weight:700;color:var(--creme)}
+.oly-hud-erlebnis .eh.gelb small{color:var(--gold)} .oly-hud-erlebnis .eh.gelb .por{box-shadow:0 0 0 2px var(--gold)}
+.oly-hud-erlebnis .zftafel .tn{display:grid;grid-template-columns:minmax(0,1fr) calc(22*var(--r)) auto;gap:calc(.4*var(--r)) calc(1.4*var(--r));align-items:center;padding:calc(.8*var(--r)) calc(1.2*var(--r));border-top:1px solid var(--linie);background:rgba(0,0,0,.4)}
+.oly-hud-erlebnis .zftafel .tv small{font-size:calc(.76*var(--r));letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--gold)}
+.oly-hud-erlebnis .zftafel .tv>b{display:block;font:400 calc(1.7*var(--r))/1.15 var(--haus);font-style:italic;color:#fff}
+.oly-hud-erlebnis .zftafel .tv p{margin:calc(.2*var(--r)) 0 0;font-size:calc(1.05*var(--r));color:var(--tinte)}
+.oly-hud-erlebnis .zftafel .tp svg{display:block;width:100%;height:calc(4.2*var(--r))}
+.oly-hud-erlebnis .zftafel .tp small{font-size:calc(.78*var(--r));color:var(--leise)}
+.oly-hud-erlebnis .zftafel .weiter{height:calc(3.2*var(--r));padding:0 calc(1.4*var(--r));border-radius:calc(.4*var(--r));background:var(--gold);color:#17120a;font-weight:700;font-size:calc(1.1*var(--r));letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;border:0;cursor:pointer;font-family:inherit}
+.oly-hud-erlebnis .zftafel .weiter kbd{font:600 calc(.75*var(--r))/1 var(--zahl);border:1px solid rgba(23,18,10,.5);border-radius:calc(.15*var(--r));padding:calc(.1*var(--r)) calc(.35*var(--r));margin-left:calc(.5*var(--r))}
+.oly-hud-erlebnis.hudklein .zftafel .tg{grid-template-columns:1fr 1fr}
+.oly-hud-erlebnis.hudklein .zftafel .tg .re{display:none}
+.oly-hud-erlebnis .zfrf-ende{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));min-width:0;gap:calc(.5*var(--r));margin:calc(.1*var(--r)) 0 calc(.3*var(--r))}
+.oly-hud-erlebnis .zfrf-ende .eh{border:1px solid rgba(255,255,255,.1);border-top:calc(.2*var(--r)) solid var(--creme);border-radius:calc(.2*var(--r));background:rgba(255,255,255,.06);padding:0 calc(.6*var(--r))}
+.oly-hud-erlebnis .zfrf-ende .eh.gelb{border-top-color:var(--gold);background:rgba(240,195,90,.14)}
+.oly-hud-erlebnis .eh em{display:block;font-style:normal;font-size:calc(.82*var(--r));color:var(--leise);overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .zfrf-ende .eh{min-width:0;overflow:hidden}
+.oly-hud-erlebnis .zfrf-ende .eh small{letter-spacing:.02em;font-size:calc(.64*var(--r))}

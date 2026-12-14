@@ -623,3 +623,39 @@ Zwei Saisons hintereinander (Läufe `--saisons 2`, Saatstamm 1; die erste Saison
 Faustregel: Spitze zu lang → `saisonTaperStart` runter; Top-Spieler zu schwach → rauf. Das Liga-Mittel gleicht der Ligafaktor des Abbaus aus (Abschnitt 8.1), bei Abweichung bleibt `abbauBasis` der Regler.
 Tests: `tests/entwicklung-korridor-13-12.test.ts` (Vorgabe, Rückweg, Deckel je Stempel, Bremsfaktor, Umstempeln mitten in der Saison, bit-gleich ohne Bremse), angepasst `tests/entwicklung-neu3-07-12.test.ts`, `entwicklung-regel.test.ts`, `entwicklung-review-22-11.test.ts`.
 Aufnahme der Trainingsseite am Live-Abbild (1920, vorher „neu2“, nachher „neu4“): `scripts/training-korridor-daten-extrahieren.ts`, `scripts/training-korridor-harness.tsx`, `scripts/aufnahme-training-korridor-13-12.mjs`; Bilder in `/mnt/project-files/training-korridor/`. Spalte „Netto Saison“ der besten Spieler des Teams: vorher +23,2 / +29,4 / +30,0, nachher +17,2 / +16,8 / +19,1 (gebuchte Spieltage bleiben, nur der Rest der Saison rechnet neu).
+
+## 13. „neu5“: schwache Leistung bei etwa −6,5, kaum jemand unter −15 (Chris, 14.12.)
+
+Chris, 14.12., wörtlich: „Mach die schwachen so dass die bei −6,5 liegen, ich will lieber über die Seasons dann leicht + als minus“, dazu „Negativ gilt das gleiche wie positiv, da soll kaum jemand unter −15 liegen“ und „wenn das so viele sind, weißt du ja, wer den Schnitt killt“. Dazu: Messläufe über mehrere Saisons nur nach seinem Ja; Prognose statt Simulation.
+
+### 13.1 Befund (vorhandene Läufe „neu4“, Saison 1, 32 KI-Teams, zwei Saatstämme, 329 und 322 Spieler)
+
+- 22 bzw. 19 Spieler (6,7 % / 5,9 %) liegen unter −15, tiefster Wert −63 bzw. −39. Sie ziehen den Liga-Schnitt um −1,8 bzw. −1,4; der Rest liegt bei +2,2 bzw. +1,8.
+- **Der Verlust ist negative Leistung, nicht Abbau:** Leistung −26,8 / −24,4 gegen −6,2 / −6,5 beim Rest; Abbau 6,7 / 6,5 gegen 6,0; Training und positive Leistung sind bei den Tiefen kleiner (4,3 / 2,5), aber nicht der Treiber.
+- **Chris' Vermutung stimmt in der Richtung:** das obere Stärke-Drittel (die teuren Spieler) hat 11 bis 12 % unter −15, das untere nur 2 bis 4 %. Die „Prozent-Komponente“ ist aber nicht der Marktwert-Abbau, sondern der **negative Schwung**: wer schon im Minus liegt, dessen schwache Spiele zählen mit `1 + 2,4 · min(1,5; (|Netto| / 14,8)^2,75)`, also bei −10 etwa 1,8-fach, ab −20 bis 4,6-fach. Das schaukelt sich auf.
+- Die schwache Leistung insgesamt liegt im Schnitt bei −7,6 (Chris will etwa −6,5).
+
+### 13.2 Die Regel „neu5“
+
+Stempel `entwicklungsRegel = "neu5"` (Vorgabe für neue Saisons und für laufende Saisons ab dem nächsten Spieltag), Rückweg **`OLY_ENTWICKLUNG=neu4`** (Fassung vom 13.12.). Wie „neu4“, dazu:
+
+- **Kein negativer Schwung mehr** (`schwungMaxNegativ` 0): schwache Spiele zählen einfach, ohne Verstärkung. Der positive Schwung bleibt.
+- **Weiche Bremse nach unten als Sicherung** (`saisonMinusStart` 10, `saisonMinusMax` 16, `saisonMinusExponent` 2; `saisonMinusBremsFaktor`, `minusFaktor` im `SaisonRest`): ab einem Saison-Minus von 10 schrumpfen Abbau und negative Leistung des Tages mit `1 − ((Minus − 10) / 6)^2`, bei 16 auf 0. Spiegel der Bremse ab +12. Wirkt in `fuehreTagZusammen`, damit Buchung, Prognose und Anzeige dasselbe rechnen.
+- Die Wertung der Spiele (PP, Arena, rho) ist nicht berührt.
+
+### 13.3 Prognose ohne Simulation (Rechenmodell, nicht gemessen)
+
+Je Spieler aus den Zeilen der „neu4“-Läufe: täglicher Verlust so kalibriert, dass das Modell die gemessene Saison trifft (Schnitt +0,37 gegen gemessen +0,29, Leistung −7,57 gegen −7,57, Anteil unter −15 6,7 % gegen 6,7 %), dann mit den neuen Parametern neu gelaufen. Ligafaktor und Rückkopplungen der anderen Spieler sind nicht eingerechnet. Werkzeug und Ausgabe: `/mnt/project-files/entwicklung-minus/` (`prognose.py`, `prognose-ausgabe.txt`).
+
+| Variante (Saison 1, Saatstamm 1 / 2) | Liga-Schnitt | schwache Leistung Ø | unter −15 | stark schlechter (≤ −8) |
+|---|---|---|---|---|
+| „neu4“ (Modell) | +0,37 / +0,39 | −7,57 / −7,59 | 6,7 / 5,6 % | 15,4 % |
+| nur Bremse 10/16 (gemessen: +0,77 / +0,79, unter −15 noch 6,3 / 5,2 %) | +1,14 / +0,91 | −6,87 / −7,12 | 4,9 / 4,3 % | 15,4 % |
+| nur Schwung aus | +1,45 / +1,31 | −6,49 / −6,67 | 2,4 / 1,2 % | 12,1 % |
+| **„neu5“: Schwung aus plus Bremse 10/16** | **+1,52 / +1,34** | **−6,44 / −6,65** | **0,3 / 0 %** | 12,1 % |
+
+Gelesen: die Bremse allein senkt den Anteil unter −15 kaum (die Spieler stauen sich zwischen −16 und −19), der Schwung ist der Hebel. Mit beiden liegt die schwache Leistung bei etwa −6,5 und kaum jemand unter −15. Das Liga-Mittel liegt in Saison 1 bei etwa +1,3 bis +1,5 (leicht im Plus, wie Chris es will); der Ligafaktor des Abbaus gleicht einen Teil aus, und der frühere Rutsch in Saison 2 (−0,8 bis −2,0) wird damit voraussichtlich aufgefangen. Chris hat den Bau ohne Messlauf freigegeben (14.12.); eine Messung über mehrere Saisons steht aus und braucht sein Ja.
+
+### 13.4 Tests
+
+`tests/entwicklung-korridor-13-12.test.ts` (Block „Weiche Bremse nach unten (neu5)“: Vorgabe und Rückweg, Faktor, kein negativer Schwung, Bremse auf Abbau und negative Leistung, Zuwachs bleibt unberührt, bit-gleich ohne `minusFaktor`), angepasst `entwicklung-regel`, `entwicklung-neu3-07-12`, `entwicklung-review-22-11`.

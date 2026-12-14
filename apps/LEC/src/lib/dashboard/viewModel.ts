@@ -426,7 +426,8 @@ export function buildDashboardViewModel(
     let qty = 0;
     let dbI = 0;
     let dbII = 0;
-    for (const article of articles) {
+    // Umsatz, Menge und Deckungsbeitraege zaehlen ALLE Artikel, auch ausgeblendete: Ausblenden darf keine Verkaeufe aus den Kennzahlen nehmen.
+    for (const article of shopArticles ?? articles) {
       const agg = article.windows[w];
       if (!agg) continue;
       revenue += agg.revenue;

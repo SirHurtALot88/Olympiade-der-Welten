@@ -15,6 +15,7 @@ import {
 } from "@/lib/foundation/spielerprofil-modell";
 import { Tafel, achseKlasse, kategorieAchse, kulisseStil, zahl } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
+import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 
 type Zeile = PlayerDetailDrawerData["disciplineValues"][number];
 
@@ -43,7 +44,7 @@ function Kachel({
       aria-pressed={gewaehlt}
     >
       {top && !nebel ? <span className="spr-hz">TOP</span> : null}
-      <b className="n">{zeile.label}</b>
+      <b className="n"><DisziplinIkon disciplineId={zeile.id} label={zeile.label} size="1.4em" />{zeile.label}</b>
       <strong className="spr-t">{nebel ? (grobBereich(zeile.value, modell.nebelBreite) ?? "?") : zahl(zeile.value, 0)}</strong>
       <span className="spr-kr">
         {rang ? (
@@ -75,6 +76,16 @@ function Kachel({
           </>
         )}
       </span>
+      {!nebel ? (
+        <span className="spr-fu spr-fu--zeit" data-testid={`spielerprofil-diszi-alltime-${zeile.id}`} title="Alle Saisons zusammen: PP in dieser Disziplin und Rang unter allen Spielern">
+          <span>
+            All-Time PP <b>{zeile.allTimePoints != null ? zahl(zeile.allTimePoints, 1) : "—"}</b>
+            {zeile.allTimePointsRank != null ? <> · Rang #{zeile.allTimePointsRank}</> : null}
+          </span>
+          <span className="spr-sp" />
+          {zeile.allTimeAppearances != null ? <span title="Einsätze in allen Saisons">{zeile.allTimeAppearances}×</span> : null}
+        </span>
+      ) : null}
     </button>
   );
 }
@@ -165,6 +176,16 @@ function Erklaerung({ data, modell, zeile }: { data: PlayerDetailDrawerData; mod
               </strong>
             </div>
           ) : null}
+          <div className="spr-zeile" data-testid="spielerprofil-diszi-alltime-zeile">
+            <span>
+              All-Time
+              <small>{zeile.allTimeAppearances != null ? `${zeile.allTimeAppearances} ${zeile.allTimeAppearances === 1 ? "Einsatz" : "Einsätze"} in allen Saisons` : "alle Saisons zusammen"}</small>
+            </span>
+            <strong>
+              {zeile.allTimePoints != null ? `${zahl(zeile.allTimePoints, 1)} PP` : "—"}
+              {zeile.allTimePointsRank != null ? ` · Rang #${zeile.allTimePointsRank}` : ""}
+            </strong>
+          </div>
           <span className="spr-gk">Die besten 6 des Kaders (Kaderstärke)</span>
           <div className="spr-k6" data-testid="spielerprofil-kader-beste6">
             {mitEigenem.map((eintrag) => {

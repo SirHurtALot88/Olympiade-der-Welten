@@ -1,0 +1,277 @@
+  // ==================== ZEITFAHREN: RUNDFAHRT AUS DREI ETAPPEN (R1, 14.12.): Satz, Etappen nacheinander, Gesamtzeit ====================
+  // Konzept: docs/design/zeitfahren-rundfahrt-14-12.md. Chris 14.12.: die Disziplin hat IMMER drei Etappen, genau EINE ist ein Zeitfahren (an Stelle 1, 2 oder 3),
+  // zwei sind keins (Feld-Etappen); Etappen koennen Rundkurse sein, muessen nicht; keine Bonussekunden; den Kapitaen bestimmt das Spiel selbst.
+  //
+  // WAS R1 TUT: der Satz (drei Etappen mit Art, Streckentyp, Gebiet) kommt aus dem Kader-Umschlag `formatByDisciplineId.zeitfahrenRundfahrt` (Stempel
+  // `seasonState.zeitfahrenRundfahrt`, je Spiel aus Saison und Spieltag gezogen: lib/resolve/zeitfahren-rundfahrt.ts), nie aus dem Zufall des Rennens. Das erste
+  // Rennen baut bauSpurt() wie immer; ist es im Ziel (stepSpurt, Rennende), baut zfRfEtappenEnde() das naechste Rennen mit demselben Kader, einem abgeleiteten
+  // Saatwert und dem Streckentyp der naechsten Etappe -- OHNE `done` zu melden: kein Sprung zur naechsten Disziplin, der Endstand kommt erst nach der dritten
+  // Etappe. Die Zeiten der abgeschlossenen Etappen summiert zfRfVorher (u.seite|u.n -> Sim-s); bahnZeit() addiert sie, damit bahnRangliste() (80 % Rangpunkte,
+  // 20 % Zeitabstand), Team-Summe und Wertung auf der GESAMTZEIT laufen. Keine Bonussekunden, keine Zusatzpunkte.
+  // Feld-Etappen laufen in R1 noch im heutigen Intervallstart; Massenstart, Windschatten, Angriffe und Fahrertypen sind R5 bis R7.
+  //
+  // FINGERABDRUCK: ohne Umschlagfeld bleibt zfRfSatz null, bahnZeit() liefert exakt den alten Wert und es entsteht keine Zufallszahl. Neue Zustaende stehen modulweit
+  // (Map/Array), nie am Laeufer- oder Spielerobjekt. Kein rr(), kein Math.random(). Messhebel: window.__arena.zeitfahrenRundfahrt([{art,typ,gebiet}x3]|null) vor dem Bau.
+  const ZF_RF_ETAPPEN_N=3;
+  let ZF_RF_QA=null;                       // nur Messhebel/Test: erzwungener Satz (Array aus drei Etappen) oder null
+  let zfRfSatz=null, zfRfIdx=0, zfRfSaat0=0, zfRfUebergang=false;
+  let ZF_AB_QA=null, zfAbFlag=false;       // S1 (Stempel streckenAbschnitte): Messhebel null|true|false und das Umschlag-Feld des laufenden Spiels (nur mit Rundfahrt, s. unten)
+  const zfRfVorher=new Map();              // Schluessel -> Summe der Zeiten aller abgeschlossenen Etappen (Sim-s)
+  const zfRfDauer=[];                      // R3: je abgeschlossener Etappe die Rennuhr (Sim-s) beim Zieleinlauf des Letzten -- nur Messung und Sonde, nie zurueck in die Rechnung
+  const zfRfEtappenZeit=[];                // je abgeschlossener Etappe: Map Schluessel -> Zeit dieser Etappe (Sim-s), fuer die Anzeige (R2)
+  let zfRfTafel=null;                      // R2: Etappentafel zwischen zwei Etappen {bis:Wanduhr-s, daten} -- nur Anzeige im Live-Rennen, nie in Mess- oder Endstand-Laeufen (stumm)
+  const zfRfSchluessel=(u)=>u.seite+"|"+u.n;
+  const ZF_RF_TYPEN=Object.freeze({klassisch:1,flach:1,bergig:1,kopfstein:1,dirt:1});
+  function zfRfPruefen(a){
+    if(!Array.isArray(a)||a.length!==ZF_RF_ETAPPEN_N)return null;
+    let zf=0;
+    for(const e of a){
+      if(!e||(e.art!=="zeitfahren"&&e.art!=="feld")||!ZF_RF_TYPEN[e.typ])return null;
+      if(e.art==="zeitfahren")zf++;
+    }
+    if(zf!==1)return null;                 // genau ein Zeitfahren, zwei Feld-Etappen (Chris, 14.12.)
+    return a.map(e=>({art:e.art,typ:e.typ,gebiet:String(e.gebiet||"")}));
+  }
+  function zfRfSatzLesen(){
+    if(ZF_RF_QA)return zfRfPruefen(ZF_RF_QA);
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenRundfahrt;
+    return zfRfPruefen(f);
+  }
+  const zfRfAn=()=>!!zfRfSatz&&bahnDisc==="time-trial";
+  const zfRfEtappenN=()=>zfRfAn()?ZF_RF_ETAPPEN_N:1;
+  const zfRfVorherVon=(u)=>zfRfAn()?(zfRfVorher.get(zfRfSchluessel(u))||0):0;
+  // Aufruf in bauSpurt() fuer das Zeitfahren, VOR der Wahl des Streckentyps. Ein Uebergang (zfRfEtappenEnde) behaelt den Stand, jeder andere Bau startet neu.
+  function zfRfBeiBau(saat){
+    if(zfRfUebergang){ zfRfUebergang=false; return; }
+    zfRfSatz=zfRfSatzLesen(); zfRfIdx=0; zfRfSaat0=normalisiereSaat(saat); zfRfVorher.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null;
+    zfAbFlag=ZF_AB_QA!=null?!!ZF_AB_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.streckenAbschnitte==="abschnitte");
+  }
+  // Aufruf in bauSpurt() fuer jede andere Bahn: kein Rundfahrt-Zustand ausserhalb des Zeitfahrens.
+  function zfRfAus(){ zfRfSatz=null; zfAbFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; }
+  // Streckentyp der laufenden Etappe (zfTypWaehlen in 61-11 fragt zuerst hier).
+  // S1 STRECKEN-ABSCHNITTE (Stempel streckenAbschnitte, Konzept docs/design/strecken-abschnitte-14-12.md): NUR in einer Rundfahrt UND mit Umschlag-Feld. Ohne beides liefert zfAbAn() falsch und jede Stelle,
+  // die danach fragt, bleibt bit-gleich (Fingerabdruck). Wirkung: Karte 104 x 72 (61-09), Weg als Spuren (Start/Ziel 6, danach 3), Massenstart 6 x 2 nach Slots (hier), Einzelstart des Zeitfahrens von Slot 6 bis Slot 1.
+  const zfAbAn=()=>zfRfAn()&&zfAbFlag;
+  const zfRfTyp=()=>zfRfSatz&&zfRfSatz[zfRfIdx]?zfRfSatz[zfRfIdx].typ:null;
+  // Saatwert der Etappe idx: abgeleitet vom Saatwert des Spiels, damit jede Etappe ihren eigenen Rennverlauf hat und das Spiel trotzdem deterministisch bleibt.
+  const zfRfSaatEtappe=(idx)=>((zfRfSaat0^Math.imul(idx+1,0x9E3779B1))>>>0)||1;
+  // Rennende (stepSpurt): ist noch eine Etappe offen, die Zeiten sichern und das naechste Rennen bauen. Gibt true zurueck, wenn weitergefahren wird.
+  function zfRfEtappenEnde(){
+    if(!zfRfAn()||zfRfIdx>=ZF_RF_ETAPPEN_N-1)return false;
+    const z=new Map();
+    for(const u of LAEUFER){
+      const k=zfRfSchluessel(u), alt=zfRfVorher.get(k)||0, gesamt=bahnZeit(u);
+      const neu=gesamt==null?alt:gesamt;
+      z.set(k,neu-alt); zfRfVorher.set(k,neu);
+    }
+    zfRfEtappenZeit.push(z); zfRfDauer.push(rennT);
+    const tafel=stumm?null:zfRfTafelDaten(z,zfRfIdx);   // R2: Daten der gelaufenen Etappe, solange LAEUFER noch das alte Rennen ist
+    zfRfIdx++; zfRfUebergang=true;
+    bauSpurt(zfRfSaatEtappe(zfRfIdx));
+    if(tafel){ tafel.naechste=zfRfEtappenInfo(zfRfIdx); zfRfTafel={bis:zfRfJetzt()+ZF_RF_TAFEL_S,daten:tafel}; }
+    return true;
+  }
+  // ECHTE BERGE (14.12., Chris: "dass die Berge richtig krasse Berge sind, dass man unterscheiden kann, wo ein Berg ist und wo ein Huegel; ein Berg darf auch mal
+  // 30 Sekunden den Berg hochgehen, es koennen auch zwei sein"). NUR in der Rundfahrt und nur fuer Etappen vom Typ "bergig": eigene Hoehenprofile mit Huegeln (kurz,
+  // 2,5 m) und Bergen (bis 30 % der Etappe lang, 5,5 bis 11 m). Jede Zone traegt ihre Hoehe (`h` in Hoehenpunkten, 1 Punkt = ZF_ISO_HM = 0,08 m, siehe zfHoehe in 61-06);
+  // ohne `h` gelten die festen 50/25 der Klassik, die anderen Typen und jede Nicht-Rundfahrt bleiben also bit-gleich. Die Bruecke liegt weiter in der Kurvenzone
+  // 0,42 bis 0,55 (ZF_KO.bruecke), dort ist es eben, die Berge liegen davor und danach. Prozent im Profil rechnet 71-06/61-10 aus Hoehe und Laenge, nie aus der Zone.
+  // Zwei Profile, je Etappe deterministisch aus dem Satz-Saatwert gewaehlt (kein rr()): "zwei" (zwei Berge, Bergankunft) und "abfahrt" (ein Berg, lange Abfahrt ins Ziel).
+  const ZF_RF_PROFILE=Object.freeze({
+    zwei:Object.freeze([                                                                           // zwei Berge, Bergankunft
+      {von:0.02,bis:0.06,art:"kurve"},
+      {von:0.08,bis:0.24,art:"steigung",h:70},{von:0.24,bis:0.40,art:"abfahrt",h:70},               // Berg 1: 5,6 m, runter bis zur Bruecke
+      {von:0.42,bis:0.55,art:"kurve"},
+      {von:0.58,bis:0.64,art:"steigung",h:30},{von:0.64,bis:0.68,art:"abfahrt",h:30},               // Huegel (2,4 m)
+      {von:0.70,bis:0.98,art:"steigung",h:140}                                                     // Bergankunft: 28 % der Etappe bergauf, 11 m
+    ]),
+    abfahrt:Object.freeze([                                                                        // ein langer Berg, steile Abfahrt ins Ziel
+      {von:0.02,bis:0.06,art:"kurve"},
+      {von:0.08,bis:0.15,art:"steigung",h:32},{von:0.15,bis:0.19,art:"abfahrt",h:32},               // Huegel (2,6 m)
+      {von:0.42,bis:0.55,art:"kurve"},
+      {von:0.56,bis:0.82,art:"steigung",h:105},{von:0.82,bis:0.98,art:"abfahrt",h:105}              // ein langer Berg (26 %, 8,4 m), danach steil ins Ziel
+    ])
+  });
+  // Berg-Requisiten (PixelLab, scripts/pixellab-zeitfahren-berge-14-12.py, public/sprites/welten/zf-berge/): Bergwertungs-Bogen, Gipfelmarke, Felsnadeln je Gebiet.
+  const ZF_RF_BERGKUERZEL=Object.freeze({hoellenschlund:"h",frostpass:"f",wuestenpfad:"w",moorwald:"m"});
+  function zfRfBergBilder(wid){
+    const k=ZF_RF_BERGKUERZEL[wid]; if(!k)return {};
+    const d="welten/zf-berge/"+k+"_";
+    return {b_bergwertung:d+"bergwertung.png",b_gipfel:d+"gipfel.png",b_fels:d+"fels.png"};
+  }
+  let ZF_RF_PROFIL_QA=null;
+  function zfRfProfilNameFuer(i){
+    if(ZF_RF_PROFIL_QA&&ZF_RF_PROFILE[ZF_RF_PROFIL_QA])return ZF_RF_PROFIL_QA;
+    const q=ZF_RF_QA&&ZF_RF_QA[i]&&ZF_RF_QA[i].profil;
+    if(q&&ZF_RF_PROFILE[q])return q;
+    return (zfRfSaatEtappe(i)>>>5)&1?"zwei":"abfahrt";
+  }
+  const zfRfProfilName=()=>zfRfProfilNameFuer(zfRfIdx);
+  // Zonenliste fuer die laufende Etappe, wenn die Rundfahrt an ist und die Etappe "bergig" heisst; sonst null (Typ-Tabelle gilt).
+  function zfRfProfil(typ){
+    if(!zfRfAn()||typ!=="bergig")return null;
+    return ZF_RF_PROFILE[zfRfProfilName()];
+  }
+  // Stufe einer Steigung fuer Anzeige (Profil-Beschriftung): ab 5 m Berg, darunter Huegel (die festen 4 m der Klassik bleiben Huegel). Reine Anzeige, liest nur die Zone.
+  const zfRfBergStufe=(z)=>z&&z.art==="steigung"?((z.h??50)*0.08>=5?"berg":"huegel"):null;
+  // Sichern/Zurueck fuer MOTOREN["time-trial"] (83-02): ein Mess- oder Endstand-Lauf mitten in einem Live-Rennen darf dessen Stand nicht zerstoeren.
+  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,ab:zfAbFlag,abQa:ZF_AB_QA}; }
+  function zfRfZurueck(a){
+    if(!a){ zfRfAus(); return; }
+    zfRfSatz=a.satz; zfRfIdx=a.idx; zfRfSaat0=a.saat0; zfRfUebergang=a.uebergang; zfAbFlag=!!a.ab;
+    zfRfVorher.clear(); for(const [k,v] of a.vorher)zfRfVorher.set(k,v);
+    zfRfEtappenZeit.length=0; for(const m of a.zeit)zfRfEtappenZeit.push(m);
+    zfRfDauer.length=0; for(const d of (a.dauer||[]))zfRfDauer.push(d);
+    zfRfTafel=a.tafel||null;
+  }
+  // Stand fuer Anzeige und Sonde: laufende Etappe (1 bis 3), der Satz und die Etappenzeiten je Laeufer. Reiner Lesezugriff.
+  function zfRfStand(){
+    if(!zfRfAn())return null;
+    return {etappe:zfRfIdx+1, von:ZF_RF_ETAPPEN_N, satz:zfRfSatz.map(e=>({...e})),
+      etappenZeiten:zfRfEtappenZeit.map(m=>Object.fromEntries(m)), vorher:Object.fromEntries(zfRfVorher),
+      dauer:zfRfDauer.concat(done&&zfRfIdx>=ZF_RF_ETAPPEN_N-1?[rennT]:[]).map(d=>+d.toFixed(2)), strecke:zfRfStrecke(), ...(zfAbAn()?{abschnitte:true}:{})};   // S1: Schluessel nur MIT Stempel (Schutzsumme der Rundfahrt ohne ihn unveraendert)
+  }
+
+  // ==================== R3: WELT UND DAUER JE ETAPPE (14.12.): jede Etappe in ihrem Gebiet, je etwa 80 bis 90 Zuschauersekunden ====================
+  // NUR MIT RUNDFAHRT (zfRfAn): ohne Satz liefern beide Funktionen null und die Strecke bleibt bit-gleich (Fingerabdruck). Zwei Dinge, beide ohne rr() und ohne neues Feld am Laeufer:
+  //  1. GEBIET: die Welt der Etappe ist das Gebiet aus dem Satz (zfIsoWeltId in 61-09 fragt zfRfGebiet() vor der Kulisse), also Frostpass, Wuestenpfad, Moorwald oder Hoellenschlund;
+  //     der Satz zieht drei verschiedene. Der Strecken-Seed (zfIsoStreckeSetzen) bekommt die Etappe dazu, damit jede Etappe einen eigenen Wegverlauf hat.
+  //  2. DAUER: bahnZfStrecke (Faktor und Startabstand, 62-09) wird je Etappe gewaehlt statt der Vorgabe "lang". Ziel (Chris 14.12.): jede Feld-Etappe etwa 80 bis 90 Sekunden Zuschauzeit,
+  //     das Zeitfahren mit 2,0 s Einzelstart knapp 2 Minuten (zwoelf Starts allein 96 s), die Rundfahrt mit zwei Tafeln also etwa 4:55 -- innerhalb der Disziplin-Vorgabe 3 bis 5 Minuten, ohne Zeitlupe (kuerzere Strecke statt langsamerer Abspielung).
+  //     Zeitfahr-Etappe: EINZELSTART im festen Abstand 2,0 Sim-s (nicht paarweise, Chris 14.12.). Feld-Etappe: MASSENSTART, alle gleichzeitig ohne Abstand (Chris 14.12.: "beim Zeitfahren gibts Abstand, bei allen anderen Modi starten ALLE gleichzeitig im Peloton"); Windschatten und Taktik kommen mit R5.
+  // Zahlen stehen hier an einer Stelle; der Messhebel zeitfahrenRundfahrtStrecke({zeitfahren:{faktor,startAbstand},feld:{...}}|null) ueberschreibt sie nur zum Kalibrieren.
+  const ZF_RF_STRECKE=Object.freeze({
+    zeitfahren:Object.freeze({regel:"etappe-zeitfahren", faktor:0.32, startAbstand:2.0}),
+    feld:Object.freeze({regel:"etappe-feld", faktor:0.9, startAbstand:0})
+  });
+  let ZF_RF_STRECKE_QA=null;
+  const zfRfGebiet=()=>zfRfAn()&&zfRfSatz[zfRfIdx]?(zfRfSatz[zfRfIdx].gebiet||null):null;
+  function zfRfStrecke(){
+    if(!zfRfAn()||!zfRfSatz[zfRfIdx])return null;
+    const art=zfRfSatz[zfRfIdx].art==="zeitfahren"?"zeitfahren":"feld", t=(ZF_RF_STRECKE_QA||ZF_RF_STRECKE)[art], ab=zfAbAn();
+    // S1: der Weg ist etwa 2-mal so lang wie die alte Strecke (280 bis 300 m statt 126 bis 164 m): der Faktor mal ZF_AB_DAUER_F[art] haelt das Bildtempo (Ausdauer je Meter bleibt, 64-02) und
+    // die Rundfahrt bei etwa 6:22 (Chris' Wahl B: Feld 2:30 und 2:40, Zeitfahren 1:00, zwei Tafeln); Einzelstart im Zeitfahren 2,0 s ANZEIGE-Zeit (ZF_AB_START_S) statt 2,0 Sim-s
+    return t?{regel:t.regel||"etappe",faktor:t.faktor*(ab?ZF_AB_DAUER_F[art]:1),startAbstand:ab&&art==="zeitfahren"?ZF_AB_START_S:t.startAbstand}:null;
+  }
+  // MASSENSTART ALS RASTER NACH SLOTS (Chris 14.12.: "bei allen anderen Modi starten ALLE gleichzeitig im Peloton"; "beide Teams haben 3 Leute in der ersten Reihe und 3 in der zweiten ... je nachdem,
+  // wie man seine Aufstellung markiert"). Nur in Feld-Etappen der Rundfahrt (zfRfGridAn). Alle starten zur selben Zeit (nach 1,0 Sim-s Aufstellung im Bild, ZF_RF_AUFSTELLUNG_S; startT ist fuer alle gleich, die Wertung zaehlt ab dort), die zweite Reihe steht HINTER der Startlinie: ihr Fortschritt `pos`
+  // beginnt leicht unter 0 (2,0 m, bei etwa 126 m Strecke), Rechnung und Bild sehen dieselbe Aufstellung und das Rennen kostet die hintere Reihe den Weg bis zur Linie.
+  // Je Team stehen die Slots 1 bis 3 vorn (Slot 1 in der Mitte und vorn, Slot 2 und 3 nach aussen und je 0,7 m weiter hinten: gestaffelt, damit sich Koerper und Namen im Bild nicht decken), die Slots 4 bis 6 dahinter, das Heim-Team links, das Gast-Team rechts: sechs Fahrer nebeneinander, zwei Reihen.
+  // Der Slot-Rang kommt aus der Aufstellung (63-02 meldet ihn mit zfRfSlotMerken), nie aus der Eignung. Zustand nur in WeakMaps (nie am Laeufer, Fingerabdruck).
+  // Kontakte (zfKontaktSchritt, 64-06) beginnen im Raster erst ab 10 % der Strecke statt 3 %: bis dahin hat sich das Feld auseinandergezogen und die Reihen stehen nicht mehr aufeinander.
+  const ZF_RF_AUFSTELLUNG_S=1.0, ZF_RF_REIHE_M=2.6, ZF_RF_VERSATZ_M=0.7, ZF_RF_WELT_L=126, ZF_RF_SPUR_M=1.25, ZF_RF_REIHE_N=3, ZF_RF_KONTAKT_AB_RASTER=0.10;
+  const ZF_AB_WELT_L=310, ZF_AB_DAUER_F=Object.freeze({feld:1.956,zeitfahren:1.64}), ZF_AB_START_S=2.0/4.38, ZF_AB_SPUR_M=2.0, ZF_AB_REIHE_M=3.0, ZF_AB_VORN_M=0.8, ZF_AB_SPUR_VON_RANG=Object.freeze([1,2,0]);   // S1: Nennlaenge fuer die Meter-Abstaende der Aufstellung (die groessere Karte, 61-09); Rang in der Reihe -> Spur (0 innen, 1 Mitte, 2 aussen): Slot 1 Mitte, Slot 2 aussen, Slot 3 innen
+  const zfRfRaster=new WeakMap(), zfRfSlot=new WeakMap();
+  const zfRfGridAn=()=>zfRfAn()&&!!zfRfSatz[zfRfIdx]&&zfRfSatz[zfRfIdx].art==="feld";
+  const zfRfRasterVon=(u)=>zfRfRaster.get(u)||null;
+  const zfRfKontaktAb=()=>zfRfGridAn()?ZF_RF_KONTAKT_AB_RASTER:0.03;
+  // Aufruf aus 63-02 (setz): Platz des Fahrers in der Aufstellung seines Teams (0 = Slot 1). Nur Merker, kein Feld am Laeufer.
+  function zfRfSlotMerken(u,rang){ zfRfSlot.set(u,rang); }
+  // Fahrer je Team in Slot-Reihenfolge (Slot 1 zuerst); gleicher Slot-Rang bleibt in Bahn-Reihenfolge.
+  function zfRfNachSlot(laeufer){
+    const jeTeam=new Map();
+    for(const u of laeufer){ if(!jeTeam.has(u.seite))jeTeam.set(u.seite,[]); jeTeam.get(u.seite).push(u); }
+    for(const l of jeTeam.values())l.sort((a,b)=>(zfRfSlot.get(a)??99)-(zfRfSlot.get(b)??99)||a.bahn-b.bahn);
+    return jeTeam;
+  }
+  // Startfolge im Zeitfahren der Rundfahrt: Slot 1 des Heim-Teams, Slot 1 des Gast-Teams, Slot 2 ... (Einzelstart, Teams im Wechsel).
+  // S1 (zfAbAn): umgekehrt, der hoechste Slot startet zuerst und Slot 1 (Kapitaen) zuletzt, wie im echten Zeitfahren der Beste (Konzept Abschnitt 8).
+  function zfRfSlotFolge(laeufer){
+    const jeTeam=zfRfNachSlot(laeufer), teams=[...jeTeam.keys()].sort((a,b)=>a-b), folge=[];
+    if(zfAbAn()){
+      let mx=0; for(const l of jeTeam.values())mx=Math.max(mx,l.length);
+      for(let r=mx-1;r>=0;r--)for(const t of teams)if(jeTeam.get(t)[r])folge.push(jeTeam.get(t)[r]);
+      return folge;
+    }
+    for(let r=0;folge.length<laeufer.length;r++)for(const t of teams)if(jeTeam.get(t)[r])folge.push(jeTeam.get(t)[r]);
+    return folge;
+  }
+  function zfRfRasterSetzen(laeufer){
+    if(!zfRfGridAn())return;
+    const jeTeam=zfRfNachSlot(laeufer), teams=[...jeTeam.keys()].sort((a,b)=>a-b);
+    const ab=zfAbAn();
+    teams.forEach((t,ti)=>jeTeam.get(t).forEach((u,i)=>{
+      const reihe=Math.floor(i/ZF_RF_REIHE_N), k=i%ZF_RF_REIHE_N, vz=ti===0?-1:1;
+      // S1: Slot 1 steht vorn Mitte (Spur 1 von aussen = Mitte), Slot 2 aussen, Slot 3 innen neben dem Gegner; hinten ebenso (4 hinter dem Kapitaen, 5 aussen, 6 innen). Der Versatz nach hinten bleibt je Platz in der Reihe.
+      const spur=ZF_AB_SPUR_VON_RANG[k];     // 0 = innen (neben dem Gegner), 2 = aussen
+      u.startT=ZF_RF_AUFSTELLUNG_S; u.pos=-((ab?ZF_AB_VORN_M:0)+reihe*(ab?ZF_AB_REIHE_M:ZF_RF_REIHE_M)+k*ZF_RF_VERSATZ_M)/(ab?ZF_AB_WELT_L:ZF_RF_WELT_L);
+      zfRfRaster.set(u,{reihe,quer:vz*(ab?1.0+spur*ZF_AB_SPUR_M:0.6+k*ZF_RF_SPUR_M)});
+    }));
+  }
+  // Der Gebiets-Teil des Strecken-Seeds (zfIsoStreckeSetzen): "" ausserhalb der Rundfahrt, sonst die Etappe.
+  const zfRfSeedTeil=()=>zfRfAn()?"|etappe"+(zfRfIdx+1)+(zfAbAn()?"|ab":""):"";
+
+  // ==================== R2: ANZEIGE DER RUNDFAHRT (14.12.): Etappe x von 3, Etappentafel, Gesamtzeit-Stand, Endstand ====================
+  // NUR ANZEIGE (Fingerabdruck): gelesen werden Zeiten, Satz und die Etappenzeiten aus R1; geschrieben wird nur der modulweite Tafel-Zustand `zfRfTafel` (kein Feld am
+  // Laeufer, kein rr()). Die Tafel steht nur im Live-Rennen (stumm=false): sie haelt das naechste Rennen kurz an (`zfRfTafelHalt` in stepSpurt, rennT laeuft nicht weiter),
+  // Mess- und Endstand-Laeufe (stumm) kennen keine Tafel und rechnen exakt wie ohne R2. Zeiten fuer Zuschauer in Zuschauzeit (bahnRealSek).
+  // Chris 14.12.: keine Bonussekunden, der Etappensieg ist nur eine Ehrung; vor der ersten Zeit keine hochgerechneten Plaetze ("offen").
+  const ZF_RF_TAFEL_S=6;                    // Zuschauersekunden (Uhr der Wand, nicht das Spieltempo), die die Tafel steht (Konzept Abschnitt 3.2: zwei Tafeln a 6 s)
+  // Schritt der Tafel (Aufruf am Anfang von stepSpurt): true, solange das Rennen angehalten ist. Die Tafel laeuft nach der Wanduhr, damit sie auch bei 4x oder 8x lesbar bleibt.
+  const zfRfJetzt=()=>(typeof performance!=="undefined"&&performance.now?performance.now():Date.now())/1000;
+  function zfRfTafelHalt(){
+    if(!zfRfTafel)return false;
+    if(zfRfJetzt()>=zfRfTafel.bis){ zfRfTafel=null; return false; }
+    return true;
+  }
+  // Weiter-Knopf der Tafel (HUD) und Messhebel.
+  function zfRfTafelWeiter(){ const war=!!zfRfTafel; zfRfTafel=null; return war; }
+  // Beschreibung einer Etappe fuer die Anzeige: Art, Typ, Gebiet und bei Berg-Etappen das Profil (Berge, Huegel, Bergankunft, Hoehenlinie in Metern).
+  function zfRfEtappenInfo(i){
+    const e=zfRfSatz&&zfRfSatz[i]; if(!e)return null;
+    const r={nr:i+1,art:e.art,typ:e.typ,gebiet:e.gebiet,profil:null,berge:0,huegel:0,bergankunft:false,abfahrtZiel:false};
+    if(e.typ==="bergig"){
+      const zonen=ZF_RF_PROFILE[zfRfProfilNameFuer(i)]; let hoehe=0; const linie=[[0,0]];
+      for(const z of zonen){
+        if(z.art==="steigung"){ if(zfRfBergStufe(z)==="berg")r.berge++; else r.huegel++; }
+        if(z.art==="steigung"||z.art==="abfahrt"){
+          linie.push([z.von,+hoehe.toFixed(2)]);
+          hoehe+=(z.art==="steigung"?1:-1)*(z.h??50)*0.08; linie.push([z.bis,+hoehe.toFixed(2)]);
+        }
+      }
+      linie.push([1,+hoehe.toFixed(2)]);
+      const letzte=zonen[zonen.length-1];
+      r.bergankunft=letzte.art==="steigung"&&letzte.bis>=0.95; r.abfahrtZiel=letzte.art==="abfahrt"&&letzte.bis>=0.95;
+      r.profil=linie;
+    }
+    return r;
+  }
+  // Daten der Tafel nach einer gelaufenen Etappe (idx = deren Nummer minus 1): Etappenzeiten, Gesamtwertung mit Veraenderung gegen vorher. `z` = Etappenzeiten (Sim-s).
+  function zfRfTafelDaten(z,idx){
+    const zeile=(u)=>({n:u.n,seite:u.seite});
+    const lauf=LAEUFER.filter(u=>!u.raus);
+    const etappe=lauf.map(u=>({...zeile(u),sim:z.get(zfRfSchluessel(u))??null,id:u.id})).filter(x=>x.sim!=null).sort((a,b)=>a.sim-b.sim||a.id-b.id);
+    const gesamt=lauf.map(u=>({...zeile(u),sim:zfRfVorher.get(zfRfSchluessel(u))||0,alt:(zfRfVorher.get(zfRfSchluessel(u))||0)-(z.get(zfRfSchluessel(u))||0),id:u.id})).sort((a,b)=>a.sim-b.sim||a.id-b.id);
+    const altRang=idx>0?new Map([...gesamt].sort((a,b)=>a.alt-b.alt||a.id-b.id).map((x,k)=>[x.id,k+1])):null;
+    const bestE=etappe.length?etappe[0].sim:0, bestG=gesamt.length?gesamt[0].sim:0;
+    const e=zfRfSatz&&zfRfSatz[idx]||{};
+    return {nr:idx+1,von:ZF_RF_ETAPPEN_N,art:e.art||"",typ:e.typ||"",gebiet:e.gebiet||"",letzte:idx>=ZF_RF_ETAPPEN_N-1,
+      etappe:etappe.map((x,k)=>({n:x.n,seite:x.seite,platz:k+1,zeit:bahnRealSek(x.sim),ab:bahnRealSek(x.sim-bestE)})),
+      gesamt:gesamt.map((x,k)=>({n:x.n,seite:x.seite,platz:k+1,zeit:bahnRealSek(x.sim),ab:bahnRealSek(x.sim-bestG),vorher:altRang?altRang.get(x.id)||null:null})),
+      naechste:null};
+  }
+  // Der Block `rundfahrt` im Anzeige-Stand (zfAnzeigeStand in 64-06): Etappe x von 3, die drei Etappen, "offen" vor der ersten Zeit, Etappensieger, die laufende Tafel.
+  // `eintraege` sind die schon fertigen Rangband-Eintraege (Gesamtzeit live); hier kommen nur die Etappenzeiten je Fahrer dazu (`etappen`).
+  function zfRfAnzeige(eintraege){
+    const idx=zfRfIdx, N=ZF_RF_ETAPPEN_N, fertigAlle=LAEUFER.length>0&&LAEUFER.every(u=>u.fertig!=null);
+    const siegerVon=(map)=>{ let b=null; for(const u of LAEUFER){ if(u.raus)continue; const v=map(u); if(v==null)continue; if(!b||v<b.v||(v===b.v&&u.id<b.u.id))b={u,v}; } return b?{n:b.u.n,seite:b.u.seite,zeit:bahnRealSek(b.v)}:null; };
+    const sieger=[];
+    for(let k=0;k<idx;k++)sieger.push(siegerVon(u=>{ const v=zfRfEtappenZeit[k]&&zfRfEtappenZeit[k].get(zfRfSchluessel(u)); return v==null?null:v; }));
+    if(fertigAlle)sieger.push(siegerVon(u=>bahnZeit(u)-zfRfVorherVon(u)));
+    for(const e of eintraege){
+      const u=LAEUFER.find(x=>x.id===e.id); const vor=u?zfRfVorherVon(u):0;
+      const feld=[];
+      for(let k=0;k<N;k++){
+        let v=null;
+        if(u&&k<idx){ const m=zfRfEtappenZeit[k]&&zfRfEtappenZeit[k].get(zfRfSchluessel(u)); v=m==null?null:bahnRealSek(m); }
+        else if(u&&k===idx&&e.zeit!=null&&(e.art==="ziel"||e.art==="faehrt"))v=+(e.zeit-bahnRealSek(vor)).toFixed(3);
+        feld.push(v);
+      }
+      e.etappen=feld;
+    }
+    const keinePlaetze=!eintraege.some(e=>e.platz!=null);
+    return {etappe:idx+1,von:N,
+      satz:zfRfSatz.map((e,i)=>({...zfRfEtappenInfo(i),stufe:i<idx?"fertig":i===idx?(fertigAlle?"fertig":"laeuft"):"offen"})),
+      offen:keinePlaetze, sieger,
+      tafel:zfRfTafelHalt()?{rest:+Math.max(0,zfRfTafel.bis-zfRfJetzt()).toFixed(2),...zfRfTafel.daten}:null};
+  }

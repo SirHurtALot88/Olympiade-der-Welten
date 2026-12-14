@@ -21,6 +21,7 @@ import { conditionOf } from "@/lib/market/condition";
 import { formatEuroCents, formatPercent } from "@/lib/format";
 import { angebotIsTask, seitPruefungText } from "@/lib/traffic/angebotCheck";
 import { salesPattern, type PriceEffect } from "@/lib/dashboard/kennzahlen";
+import { auslistText } from "@/lib/dashboard/auslisten";
 
 /** Detail-Fenster zu einem Artikel: Preise, Verkaeufe, Einkauf, Bestand. Rein lesend. */
 
@@ -87,13 +88,19 @@ export function ArtikelDetail({ row, imageSrc, onClose, onRefresh }: { row: Sort
   }
 
   const [reorderQty, setReorderQty] = useState(3);
+  const [reorderEk, setReorderEk] = useState("");
+  /** EK-Eingabe ("2,50" oder "2.5") als Zahl; leer oder ungültig = kein EK. */
+  function ekZahl(v: string): number | null {
+    const n = Number(v.trim().replace(",", "."));
+    return Number.isFinite(n) && n > 0 ? n : null;
+  }
   async function setReordered(reordered: boolean) {
     setBusy(true);
     try {
       const r = await fetch(`/api/article-reordered/${encodeURIComponent(row.articleId)}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ reordered, qty: reordered ? reorderQty : null }),
+        body: JSON.stringify({ reordered, qty: reordered ? reorderQty : null, ek: reordered && ekZahl(reorderEk) !== null ? ekZahl(reorderEk) : null }),
       });
       if (r.ok) {
         refresh();
@@ -103,6 +110,22 @@ export function ArtikelDetail({ row, imageSrc, onClose, onRefresh }: { row: Sort
       setBusy(false);
     }
   }
+
+  const nachbestelltAktion = (
+    <div className="bd-dec-act">
+      <button type="button" className="chip" disabled={busy} onClick={() => void setReordered(true)} title="Du hast gerade nachbestellt: der Hinweis „Nachbestellen“ verschwindet, bis der Bestand steigt. Mit EK: der Zugang wird mit diesem Einkaufspreis bewertet, solange Billbee den EK nicht selbst ändert.">
+        Gerade nachbestellt
+      </button>
+      <select value={reorderQty} onChange={(e) => setReorderQty(Number(e.target.value))} aria-label="Menge nachbestellt">
+        {[1, 2, 3, 4, 5, 6, 8, 10, 15, 20].map((n) => (
+          <option key={n} value={n}>
+            {n} Stk
+          </option>
+        ))}
+      </select>
+      <input type="text" inputMode="decimal" className="chip" style={{ width: "6.5em" }} placeholder="EK je Stk €" value={reorderEk} onChange={(e) => setReorderEk(e.target.value)} aria-label="Neuer Einkaufspreis je Stück" />
+    </div>
+  );
 
   const [ovInput, setOvInput] = useState("");
   const [ovOpen, setOvOpen] = useState(false);
@@ -351,18 +374,7 @@ export function ArtikelDetail({ row, imageSrc, onClose, onRefresh }: { row: Sort
                     <option value={180}>180 T</option>
                   </select>
                 </div>
-                <div className="bd-dec-act">
-                  <button type="button" className="chip" disabled={busy} onClick={() => void setReordered(true)} title="Du hast gerade nachbestellt: der Hinweis „Nachbestellen“ verschwindet, bis der Bestand steigt.">
-                    Gerade nachbestellt
-                  </button>
-                  <select value={reorderQty} onChange={(e) => setReorderQty(Number(e.target.value))} aria-label="Menge nachbestellt">
-                    {[1, 2, 3, 4, 5, 6, 8, 10, 15, 20].map((n) => (
-                      <option key={n} value={n}>
-                        {n} Stk
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                {nachbestelltAktion}
               </>
             ) : row.reorderedAt ? (
               <>
@@ -386,11 +398,13 @@ export function ArtikelDetail({ row, imageSrc, onClose, onRefresh }: { row: Sort
                     Aktivieren
                   </button>
                 </div>
+                {row.active && nachbestelltAktion}
               </>
             ) : (
               <>
                 <b>{row.reorderSkipReason ? "kein Nachkauf" : row.stock > 0 ? (row.stockMonthsCover ? `reicht ${de1(row.stockMonthsCover)} Monate` : "kein Verkaufstempo") : "kein Bestand"}</b>
                 {row.stock > 0 && <small>Bestand {row.stock} Stk</small>}
+                {row.active && nachbestelltAktion}
               </>
             )}
           </div>
@@ -594,11 +608,9 @@ export function ArtikelDetail({ row, imageSrc, onClose, onRefresh }: { row: Sort
               <span>Marktwert</span>
               <b>
                 {eur(m?.value)}
-                {m && (
-                  <button type="button" className="bd-link-btn" onClick={() => setOvOpen((o) => !o)} style={{ marginLeft: 8, fontWeight: 600, fontSize: 11.5, background: "none", border: 0, color: "var(--accent)", cursor: "pointer" }}>
-                    {ovOpen ? "schließen" : "von Hand setzen"}
-                  </button>
-                )}
+                <button type="button" className="bd-link-btn" onClick={() => setOvOpen((o) => !o)} style={{ marginLeft: 8, fontWeight: 600, fontSize: 11.5, background: "none", border: 0, color: "var(--accent)", cursor: "pointer" }}>
+                  {ovOpen ? "schließen" : "von Hand setzen"}
+                </button>
               </b>
             </div>
     {ovOpen && (
@@ -1077,15 +1089,18 @@ function EbayActions({ row, cardmarketPfad, hidden, busy, onToggleHidden, onTogg
         disabled={busy}
         title={
           row.delistMarkedAt
-            ? "Markierung zurücknehmen."
-            : `Karte zum Auslisten vormerken, damit du sie später im Ordner findest (Filter „Zum Auslisten markiert“)${row.ordner ? ` · ${row.ordner}` : ""}.`
+            ? "Vormerkung zurücknehmen."
+            : `Karte zum Auslisten vormerken: sie bleibt 30 Tage in der Übersicht, danach nur noch über Suche und Filter „Zum Auslisten markiert“ (Auswertungen, Umsatz und Steuer bleiben unverändert). Bei eBay beendest du das Angebot selbst${row.ordner ? ` · ${row.ordner}` : ""}.`
         }
       >
-        {row.delistMarkedAt ? "✓ Vorgemerkt" : "Auslisten vormerken"}
+        {row.delistMarkedAt ? "✓ Auslisten vorgemerkt" : "Auslisten vormerken"}
       </button>
-      <button type="button" className="chip" onClick={onToggleHidden} disabled={busy} title={hidden ? "Artikel wieder in die Listen aufnehmen." : "Artikel aus allen Listen ausblenden (Daten bleiben erhalten)."}>
-        {hidden ? "Wieder einblenden" : "Ausblenden"}
-      </button>
+      {hidden && (
+        <button type="button" className="chip" onClick={onToggleHidden} disabled={busy} title="Der Artikel wurde automatisch ausgeblendet (z. B. bei eBay beendet). Wieder in die Listen aufnehmen.">
+          Wieder einblenden
+        </button>
+      )}
+      {row.delistMarkedAt && <span className="muted" style={{ fontSize: 12.5, alignSelf: "center" }}>{auslistText(row.delistMarkedAt)}</span>}
     </div>
   );
 }

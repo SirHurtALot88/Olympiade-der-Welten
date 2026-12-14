@@ -12,6 +12,7 @@
 import { createRequire } from "node:module";
 
 import { getInjuryRiskPercent } from "@/lib/fatigue/fatigue-calibration";
+import { dekodiereJsonSpalte } from "@/lib/persistence/blob-ablage";
 
 const require_ = createRequire(import.meta.url);
 const Database = require_("better-sqlite3");
@@ -29,13 +30,13 @@ const zeilen = db
        FROM saves s JOIN season_states ss ON ss.save_id = s.save_id
       ORDER BY s.updated_at DESC`,
   )
-  .all() as Array<{ saveId: string; updatedAt: string; payload: string }>;
+  .all() as Array<{ saveId: string; updatedAt: string; payload: string | Uint8Array }>;
 
 let gewaehlt: { saveId: string; updatedAt: string; wuerfe: Wurf[] } | null = null;
 for (const zeile of zeilen) {
   let d: any;
   try {
-    d = JSON.parse(zeile.payload);
+    d = JSON.parse(dekodiereJsonSpalte(zeile.payload));
   } catch {
     continue;
   }

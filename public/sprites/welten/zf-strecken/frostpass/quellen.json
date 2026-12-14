@@ -1,0 +1,9 @@
+{
+ "quelle": "PixelLab v2/create-image-pixflux, bestellt mit scripts/pixellab-strecken-assets-probe-14-12.py, Protokoll data/generated/strecken-assets-probe-bestellung.json",
+ "datum": "2026-12-14",
+ "bau": "python3 -I scripts/baue-strecken-assets-probe.py frostpass",
+ "dateien": {
+  "tor_*.png": "f3_tor_breit"
+ },
+ "hinweis": "freigestellt ohne Boden; nicht eingebaut; keine Figuren, keine Animationen"
+}

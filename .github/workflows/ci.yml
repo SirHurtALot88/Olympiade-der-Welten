@@ -56,7 +56,7 @@ jobs:
       docker_laufen: ${{ steps.umfang.outputs.docker_laufen }}
       seiten_laufen: ${{ steps.umfang.outputs.seiten_laufen }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: pruefe
         env:
           BASIS: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'push' && github.event.before || '' }}
@@ -89,8 +89,8 @@ jobs:
       run:
         working-directory: apps/LEC
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "20"
           cache: npm
@@ -111,7 +111,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/npm-install
       - name: ESLint app/lib/components
         run: NODE_OPTIONS=--max-old-space-size=6144 npx eslint app lib components --quiet
@@ -122,8 +122,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "20"
           cache: npm
@@ -158,7 +158,7 @@ jobs:
     # ueber dem schlechtesten beobachteten Fall (siehe PR-Beschreibung fuer die volle Messreihe).
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set CI SQLite path
         run: echo "OLY_APP_SQLITE_PATH=${RUNNER_TEMP}/ci-oly.sqlite" >> "$GITHUB_ENV"
       - uses: ./.github/actions/npm-install
@@ -212,11 +212,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set CI SQLite path
         run: echo "OLY_APP_SQLITE_PATH=${RUNNER_TEMP}/ci-oly-build.sqlite" >> "$GITHUB_ENV"
       - uses: ./.github/actions/npm-install
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: .next/cache
           key: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
@@ -243,11 +243,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set CI SQLite path
         run: echo "OLY_APP_SQLITE_PATH=${RUNNER_TEMP}/ci-oly-seiten.sqlite" >> "$GITHUB_ENV"
       - uses: ./.github/actions/npm-install
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: .next/cache
           key: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
@@ -278,7 +278,7 @@ jobs:
         timeout-minutes: 15
       - name: Bericht und Bilder sichern
         if: ${{ always() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: seiten-waechter
           path: ${{ runner.temp }}/seiten-waechter
@@ -296,11 +296,11 @@ jobs:
     # 40 Minuten wie zuvor im Gesamtjob (Begruendung dort: Gameplay-Smoke 15:43-16:02, Schwankung der Installation).
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set CI SQLite path
         run: echo "OLY_APP_SQLITE_PATH=${RUNNER_TEMP}/ci-oly.sqlite" >> "$GITHUB_ENV"
       - uses: ./.github/actions/npm-install
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: .next/cache
           key: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
@@ -525,7 +525,7 @@ jobs:
     env:
       SHARD_ANZAHL: ${{ needs.weiche.outputs.volle_suite == 'true' && 4 || 2 }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set CI SQLite path
         run: echo "OLY_APP_SQLITE_PATH=${RUNNER_TEMP}/ci-oly-full-suite-shard-${{ matrix.shard }}.sqlite" >> "$GITHUB_ENV"
       - uses: ./.github/actions/npm-install
@@ -623,7 +623,7 @@ jobs:
         gruppe: [A, B, C]
     name: arena-chromium-tests (Gruppe ${{ matrix.gruppe }})
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set CI SQLite path
         run: echo "OLY_APP_SQLITE_PATH=${RUNNER_TEMP}/ci-oly-arena-chromium-${{ matrix.gruppe }}.sqlite" >> "$GITHUB_ENV"
       - uses: ./.github/actions/npm-install
@@ -761,7 +761,7 @@ jobs:
         shard: [1, 2, 3, 4]
     name: persistenz-suiten (Shard ${{ matrix.shard }}/4)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set CI SQLite path
         run: echo "OLY_APP_SQLITE_PATH=${RUNNER_TEMP}/ci-oly-persistenz.sqlite" >> "$GITHUB_ENV"
       - uses: ./.github/actions/npm-install
@@ -794,7 +794,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/npm-install
       - name: PPS-Referenz-Frische (informativ, blockiert den Merge nicht)
         continue-on-error: true
@@ -859,7 +859,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Baseline-Image bauen (main, OHNE Chromium -- fuer den Delta-Vergleich)
         run: |
           git fetch origin main
@@ -963,7 +963,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: "libc-Felder in package-lock.json: mindestens 40"
         run: |
           COUNT=$(grep -c '"libc"' package-lock.json)

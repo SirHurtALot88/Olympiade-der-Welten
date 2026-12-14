@@ -172,6 +172,7 @@
 .ssm-matrix tbody td.ssm-zelle[data-bc-tip]:hover::after { white-space: pre-line; max-width: 380px; z-index: 95; }
 .ssm-matrix tbody tr:nth-last-child(-n+4) td.ssm-zelle[data-bc-tip]:hover::after { top: auto; bottom: calc(100% + 7px); }
 .ssm-matrix tbody td.ssm-zelle { border-radius: 4px; min-width: 34px; color: var(--bc-creme); }
+.ssm-zelle__rang { font-size: 9.5px; font-weight: 600; margin-left: 2px; opacity: 0.62; vertical-align: top; letter-spacing: 0; }
 .ssm-stufe-4 { background: #1f8a4c; color: #f2fff6 !important; font-weight: 800 !important; }
 .ssm-stufe-3 { background: #2c5a3c; }
 .ssm-stufe-2 { background: rgba(244, 230, 196, 0.07); color: var(--bc-leise) !important; }

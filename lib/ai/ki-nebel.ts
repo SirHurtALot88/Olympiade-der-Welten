@@ -25,6 +25,7 @@ import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { getFacilityLevel, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { getScoutingUncertainty } from "@/lib/progression/player-potential-service";
+import { scoutEhemaligenStufen, scoutRecordSicherheit, scoutWissenAktivFuer } from "@/lib/scouting/scout-wissen";
 
 /** Vielfaches der Scouting-Amplituden des Marktes. Begründung und Messung: docs/design/ki-nebel-21-11.md. */
 export const KI_NEBEL_STAERKE_STANDARD = 1;
@@ -96,6 +97,8 @@ export type KiSichtKontext = {
   eigeneIds: ReadonlySet<string>;
   sicherheitJeSpieler: ReadonlyMap<string, number>;
   potenzialSicherheit: ReadonlyMap<string, number>;
+  /** Früher eigene Spieler: Wissensstufe (5 beim Abgang, dann verblassend), nur mit Stempel „neu“. */
+  ehemaligeStufe: ReadonlyMap<string, number>;
 };
 
 /**
@@ -110,8 +113,11 @@ export function baueKiSichtKontext(gameState: GameState, teamId: string): KiSich
   const eigeneIds = new Set<string>();
   for (const eintrag of gameState.rosters ?? []) if (eintrag.teamId === teamId) eigeneIds.add(eintrag.playerId);
   const sicherheitJeSpieler = new Map<string, number>();
+  const wissenAktiv = scoutWissenAktivFuer(gameState);
   for (const eintrag of gameState.seasonState?.scoutIntelByTeamId?.[teamId] ?? []) {
-    if (eintrag.seasonId === saisonId) sicherheitJeSpieler.set(eintrag.playerId, eintrag.certainty ?? 0);
+    // Wissen für alle Gesichteten (14.12.): Aufträge-Records verblassen und gelten über die Saisongrenze (nur mit Stempel „neu“).
+    const sicherheit = scoutRecordSicherheit(gameState, eintrag, wissenAktiv);
+    if (sicherheit > (sicherheitJeSpieler.get(eintrag.playerId) ?? -1)) sicherheitJeSpieler.set(eintrag.playerId, sicherheit);
   }
   const potenzialSicherheit = new Map<string, number>();
   for (const eintrag of gameState.playerPotential ?? []) potenzialSicherheit.set(eintrag.playerId, eintrag.confidence ?? 0);
@@ -123,6 +129,7 @@ export function baueKiSichtKontext(gameState: GameState, teamId: string): KiSich
     eigeneIds,
     sicherheitJeSpieler,
     potenzialSicherheit,
+    ehemaligeStufe: scoutEhemaligenStufen(gameState, teamId, wissenAktiv),
   };
 }
 
@@ -130,7 +137,7 @@ export function baueKiSichtKontext(gameState: GameState, teamId: string): KiSich
 export function kiWissensStufe(kontext: KiSichtKontext, playerId: string): number {
   if (kontext.eigeneIds.has(playerId)) return 5;
   const sicherheit = Math.max(kontext.sicherheitJeSpieler.get(playerId) ?? 0, Math.min(100, Math.max(0, kontext.potenzialSicherheit.get(playerId) ?? 0)));
-  return Math.min(5, Math.max(0, kontext.bueroStufe + Math.floor(sicherheit / 25)));
+  return Math.min(5, Math.max(0, kontext.bueroStufe + Math.floor(sicherheit / 25), kontext.ehemaligeStufe.get(playerId) ?? 0));
 }
 
 function verrausche(
