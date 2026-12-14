@@ -1,0 +1,42 @@
+/* HUD: REGIE-FELD, KLEINES FENSTER, KARTE (13.12., TDM-Benchmark P5, Mockup public/mockups/tdm-benchmark-13-12.html Szene 2). Sitzt auf dem HUD "Spielerlebnis"
+   (arena-hud-erlebnis.css, Tokens --r, --heim, --gast, --glas ...). Schrift: --haus fuer Ueberschriften, --zahl fuer Fliesstext, Zahlen und Labels (nie eine eigene Schrift).
+   Die rechte Spalte unten: Regie-Feld und darunter der Rahmen des kleinen Fensters (durchsichtig, die Engine malt in die Leinwand darunter). Die Karte steht unten in der Mitte,
+   links neben der rechten Spalte. */
+.oly-hud-erlebnis .hud.rg-spalte{right:calc(.8*var(--r));bottom:max(var(--rg-unten,0px),calc(3.7*var(--r)));width:calc(19.5*var(--r));display:flex;flex-direction:column;gap:calc(.4*var(--r));z-index:6}
+.oly-hud-erlebnis .rg-feld{padding:calc(.45*var(--r)) calc(.7*var(--r)) calc(.45*var(--r));display:flex;flex-direction:column;gap:calc(.22*var(--r));min-height:calc(8.2*var(--r))}
+.oly-hud-erlebnis .rg-feld.ansage{border-color:rgba(255,96,88,.6)}
+.oly-hud-erlebnis .rg-feld.frei{border-color:rgba(240,195,90,.55)}
+.oly-hud-erlebnis .rg-kopf{display:flex;align-items:center;justify-content:space-between;gap:calc(.5*var(--r));font:700 calc(.72*var(--r))/1.1 var(--zahl);letter-spacing:.13em;text-transform:uppercase;color:var(--gold)}
+.oly-hud-erlebnis .rg-kopf span{min-width:0}
+.oly-hud-erlebnis .rg-zurueck{flex:none;display:inline-flex;align-items:center;gap:calc(.35*var(--r));height:calc(1.45*var(--r));padding:0 calc(.6*var(--r));border:1px solid var(--linie-2);border-radius:calc(.3*var(--r));background:var(--flaeche-3);color:var(--creme);font:700 calc(.7*var(--r))/1 var(--zahl);letter-spacing:.1em;text-transform:uppercase}
+.oly-hud-erlebnis .rg-zurueck kbd{font:700 calc(.62*var(--r))/1 var(--zahl);color:var(--leise);border:1px solid var(--linie);border-radius:calc(.2*var(--r));padding:calc(.12*var(--r)) calc(.3*var(--r))}
+.oly-hud-erlebnis .rg-zurueck:hover{border-color:var(--gold)}
+.oly-hud-erlebnis .rg-text{margin:0;font:600 calc(.98*var(--r))/1.2 var(--zahl);color:var(--tinte)}
+.oly-hud-erlebnis .rg-chips{display:flex;flex-wrap:wrap;gap:calc(.3*var(--r))}
+.oly-hud-erlebnis .rg-chips i{font:700 calc(.6*var(--r))/1 var(--zahl);font-style:normal;letter-spacing:.1em;text-transform:uppercase;color:var(--creme);border:1px solid var(--linie-2);border-radius:calc(.2*var(--r));padding:calc(.14*var(--r)) calc(.4*var(--r));background:rgba(240,195,90,.08)}
+.oly-hud-erlebnis .rg-ansage{margin:0;font:600 calc(.82*var(--r))/1.2 var(--zahl);color:var(--stumm);min-height:calc(2*var(--r))}
+.oly-hud-erlebnis .rg-ansage.da{color:var(--warn);font-weight:700}
+.oly-hud-erlebnis .rg-hinweis{margin:0;font:600 calc(.66*var(--r))/1.2 var(--zahl);color:var(--stumm);letter-spacing:.02em}
+
+/* Kleines Fenster: nur der Rahmen; die Engine malt Boden und Figuren in die Leinwand dahinter. Kopf und Unterzeile liegen auf einem dunklen Verlauf. */
+.oly-hud-erlebnis .rg-fenster{position:relative;height:calc(8.6*var(--r));border:1px solid var(--linie-2);border-radius:calc(.5*var(--r));overflow:hidden;box-shadow:0 calc(.5*var(--r)) calc(1.4*var(--r)) rgba(0,0,0,.55)}
+.oly-hud-erlebnis .rg-fk{position:absolute;left:0;right:0;top:0;padding:calc(.3*var(--r)) calc(.6*var(--r)) calc(.9*var(--r));background:linear-gradient(180deg,rgba(6,8,12,.9),rgba(6,8,12,0));font:400 calc(.95*var(--r))/1.1 var(--haus);font-style:italic;color:var(--creme);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .rg-fu{position:absolute;left:0;right:0;bottom:0;padding:calc(.9*var(--r)) calc(.6*var(--r)) calc(.3*var(--r));background:linear-gradient(0deg,rgba(6,8,12,.92),rgba(6,8,12,0));font:600 calc(.76*var(--r))/1.2 var(--zahl);color:var(--tinte)}
+.oly-hud-erlebnis .rg-fu em{font-style:normal;color:var(--stumm);letter-spacing:.04em}
+
+/* Karte */
+.oly-hud-erlebnis .hud.rg-karte{right:calc(21.2*var(--r));bottom:max(var(--rg-unten,0px),calc(3.7*var(--r)));width:calc(17*var(--r));padding:calc(.4*var(--r)) calc(.6*var(--r)) calc(.5*var(--r));z-index:5}
+.oly-hud-erlebnis .rg-kk{display:flex;justify-content:space-between;align-items:baseline;gap:calc(.5*var(--r));margin-bottom:calc(.2*var(--r))}
+.oly-hud-erlebnis .rg-kk b{font:400 calc(.95*var(--r))/1.1 var(--haus);font-style:italic;color:var(--creme)}
+.oly-hud-erlebnis .rg-kk span{font:700 calc(.6*var(--r))/1 var(--zahl);letter-spacing:.12em;text-transform:uppercase;color:var(--stumm);white-space:nowrap}
+.oly-hud-erlebnis .rg-karte svg{display:block;width:100%;height:auto;aspect-ratio:2/1;cursor:crosshair}
+.oly-hud-erlebnis .rg-boden{fill:#6a5738;stroke:rgba(244,230,196,.55);stroke-width:.12}
+.oly-hud-erlebnis .rg-mitte{stroke:rgba(244,230,196,.4);stroke-width:.1}
+.oly-hud-erlebnis .rg-ausschnitt{fill:rgba(255,255,255,.07);stroke:rgba(255,255,255,.9);stroke-width:.12;pointer-events:none}
+.oly-hud-erlebnis .rg-marke{fill:none;stroke:var(--gold);stroke-width:.12;stroke-dasharray:.25 .2;pointer-events:none}
+.oly-hud-erlebnis .rg-pt{stroke:#0b0e14;stroke-width:.1}
+.oly-hud-erlebnis .rg-pt.s0{fill:var(--heim)}
+.oly-hud-erlebnis .rg-pt.s1{fill:var(--gast)}
+.oly-hud-erlebnis .rg-pt.raus{opacity:.3}
+.oly-hud-erlebnis .rg-pt.fokus{stroke:#fff;stroke-width:.2}
+.oly-hud-erlebnis.hudklein .rg-spalte,.oly-hud-erlebnis.hudklein .rg-karte,.oly-hud-erlebnis.ohne-karten .rg-spalte,.oly-hud-erlebnis.ohne-karten .rg-karte,.oly-hud-erlebnis.sp-verdeckt .rg-spalte,.oly-hud-erlebnis.sp-verdeckt .rg-karte{display:none!important}

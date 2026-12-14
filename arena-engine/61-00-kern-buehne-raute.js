@@ -39,7 +39,7 @@
   // Welche Kachelkarte und Ansicht eine Disziplin bekommt. Nur TDM; die anderen Kampf-Disziplinen (Mini-DM, Battlefield)
   // und alle Chassis behalten ihre Zeichnung, bis sie dran sind (Fahrplan Abschnitt 7).
   const KERN_BUEHNEN=Object.freeze({
-    tdm:Object.freeze({ansicht:"raute",breite:28,tiefe:18,innen:2.4,zone:3.4,kreis:2.6,saeulen:Object.freeze([[-0.9,-0.9],[28.9,-0.9],[-0.9,18.9],[28.9,18.9]])})
+    tdm:Object.freeze({ansicht:"raute",breite:28,tiefe:18,innen:2.4,innenGemalt:0.2,zone:3.4,kreis:2.6,saeulen:Object.freeze([[-0.9,-0.9],[28.9,-0.9],[-0.9,18.9],[28.9,18.9]])})
   });
   // Kachelbilder je Kulisse der Disziplin (kulisseAktiv.id): Bild aus A_TEILE, Farbton, Abdunklung, Fugenfarbe.
   const KERN_BODEN_TDM=Object.freeze({
@@ -100,10 +100,10 @@
   function kernTiefe(kr,x,y){ return kr.ey+kr.T*(kr.ans.b*x*kr.mx+kr.ans.d*y*kr.my); }
 
   // ---- Die Totale: ganze Karte im Bild, Leinwand voll ausgenutzt ----------------------------------------------
-  function kernKameraBauen(ans,buehne,variante){
+  function kernKameraBauen(ans,buehne,variante,gemalt){
     const reserveOben=1.0, reserveUnten=38, rand=4;  // oben Platz fuer Koepfe an der hinteren Ecke (in T), unten fuer Name und Balken (in Punkten)
     // Eingepasst wird der Innenbereich (`innen` Meter Abstand zum Rand): die Raute fuellt das Bildfeld, die aeussersten Kacheln laufen aus dem Bild; die Figuren stehen im Innenbereich.
-    const ni=buehne.innen||0;
+    const ni=(gemalt&&buehne.innenGemalt!=null)?buehne.innenGemalt:(buehne.innen||0);
     const ecken=[[ni,ni],[buehne.breite-ni,ni],[ni,buehne.tiefe-ni],[buehne.breite-ni,buehne.tiefe-ni]].map(p=>[ans.a*p[0]+ans.c*p[1],ans.b*p[0]+ans.d*p[1]]);
     const xs=ecken.map(e=>e[0]), ys=ecken.map(e=>e[1]);
     const minX=Math.min(...xs), maxX=Math.max(...xs), minY=Math.min(...ys), maxY=Math.max(...ys);
@@ -114,7 +114,8 @@
       // Matrix Leinwandpunkt -> Bild (fuer Zeichnungen, die in Leinwandpunkten gerechnet sind, z. B. Blutflecken am Boden)
       m:[T*ans.a*mx,T*ans.b*mx,T*ans.c*my,T*ans.d*my,ex,ey],
       koerperHoch:19,   // Fuss/Ring liegen 19 Punkte unter der Koerpermitte der Simulation
-      fig:Math.max(0.6,Math.min(1.5,T*0.0285)), // Figurenmass ueber T (eine Stelle): Figur etwa 2 Kacheln hoch wie im Mockup, mindestens so gross wie in der alten Draufsicht
+      // P4 (gemalte TDM-Buehne, 61-10): Figur etwa 1,7 Kacheln hoch (Sprite 80 Punkte bei Kachel 48), damit sie zur Welt (Tribuene, Saeulen, Tore) passt
+      fig:gemalt?Math.max(0.5,Math.min(1.5,T*0.0205)):Math.max(0.6,Math.min(1.5,T*0.0285)), // Figurenmass ueber T (eine Stelle): Figur etwa 2 Kacheln hoch wie im Mockup, mindestens so gross wie in der alten Draufsicht
       mass:Math.max(0.35,T*0.021),              // Laengenmass fuer Wellen und Strahlen (Leinwandpunkte -> Bild)
       ringRx:ans.ringRx*0.5*T, ringRy:ans.ringRy*0.5*T,
       variante,boden:null,bodenSchluessel:null};
@@ -124,12 +125,17 @@
     const ans=kernAnsichtFuer(disc); if(!ans)return null;
     const b=KERN_BUEHNEN[disc];
     const variante=(kulisseAktiv&&kulisseAktiv.disc===disc&&KERN_BODEN_TDM[kulisseAktiv.id])?kulisseAktiv.id:"basis";
-    const s=ans.id+"|"+disc+"|"+variante+"|"+W+"x"+H;
+    const gemalt=disc==="tdm"&&typeof arenaKernAktiv==="function"&&arenaKernAktiv();   // P4: gemalte Buehne nur mit Stempel (61-10), sonst das alte Bild
+    const s=ans.id+"|"+disc+"|"+variante+"|"+W+"x"+H+(gemalt?"|gemalt":"");
     if(!kernKameraSpeicher||kernKameraSpeicher.schluessel!==s){
-      const kr=kernKameraBauen(ans,b,variante);
+      const kr=kernKameraBauen(ans,b,variante,gemalt);
+      kr.gemalt=gemalt;
       kr.karte=kernKarteFuer(disc,variante);
       kernKameraSpeicher={schluessel:s,kr};
     }
+    // <hash-aus> P5 (13.12.): die Regie-Kamera (82-04) liefert die Totale selbst (weit, Stempel "alt", kein Replay) oder eine Kamera mit Zoom; reine Anzeige.
+    if(typeof kernRegieKameraFuer==="function")return kernRegieKameraFuer(kernKameraSpeicher.kr);
+    // </hash-aus>
     return kernKameraSpeicher.kr;
   }
 
@@ -185,13 +191,15 @@
   let kernRequisitenListe=[], kernRequisitenNaechste=0;
   function kernRequisitenBereitstellen(kr){
     const k=kr.karte;
+    if(kr.gemalt){ kernRequisitenListe=tdmBRequisiten(kr); kernRequisitenNaechste=0; return; }   // P4 (61-10): Saeulen, Barrikaden, Kessel, Tor
     kernRequisitenListe=(k&&k.saeulen?k.saeulen:[]).map(s=>({gx:s[0],gy:s[1],t:kernProjekt(kr,s[0],s[1])[1]}));
     kernRequisitenListe.sort((p,q)=>p.t-q.t);
     kernRequisitenNaechste=0;
   }
   function kernRequisitenBis(kr,grenze){
     while(kernRequisitenNaechste<kernRequisitenListe.length&&kernRequisitenListe[kernRequisitenNaechste].t<=grenze){
-      kernSaeuleZeichnen(kr,kernRequisitenListe[kernRequisitenNaechste++]);
+      const it=kernRequisitenListe[kernRequisitenNaechste++];
+      if(it.zeichne)it.zeichne(kr,it); else kernSaeuleZeichnen(kr,it);
     }
   }
   function kernSaeuleZeichnen(kr,s){
@@ -246,6 +254,7 @@
 
   // ---- Der Boden in der Zwischenflaeche -----------------------------------------------------------------------------
   function kernBodenZeichnen(kr){
+    if(kr.gemalt){ tdmBBodenZeichnen(kr); return; }   // P4 (61-10): gemalte Buehne (Atlas), nur mit Stempel arenaKern
     const k=(typeof cvScharf!=="undefined"&&cvScharf&&cvScharf.faktor)?cvScharf.faktor():1;
     const pal=KERN_BODEN_TDM[kr.variante]||KERN_BODEN_TDM.basis;
     const texDa=aDa(pal.tex);

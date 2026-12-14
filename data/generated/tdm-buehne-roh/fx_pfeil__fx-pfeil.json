@@ -1,0 +1,235 @@
+{
+ "frames": [
+  {
+   "filename": "fx-pfeil 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 108,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-pfeil 1.png",
+   "frame": {
+    "x": 108,
+    "y": 0,
+    "w": 108,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 108,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-pfeil 2.png",
+   "frame": {
+    "x": 216,
+    "y": 0,
+    "w": 108,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 108,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-pfeil 3.png",
+   "frame": {
+    "x": 0,
+    "y": 24,
+    "w": 108,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 108,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-pfeil 4.png",
+   "frame": {
+    "x": 108,
+    "y": 24,
+    "w": 108,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 108,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-pfeil 5.png",
+   "frame": {
+    "x": 216,
+    "y": 24,
+    "w": 108,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 108,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-pfeil 6.png",
+   "frame": {
+    "x": 0,
+    "y": 48,
+    "w": 108,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 108,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-pfeil 7.png",
+   "frame": {
+    "x": 108,
+    "y": 48,
+    "w": 108,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 108,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "fx-pfeil.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 324,
+   "h": 72
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 54,
+   "y": 12
+  },
+  "frameTags": [
+   {
+    "name": "fx-pfeil",
+    "from": 0,
+    "to": 7,
+    "direction": "forward"
+   }
+  ]
+ }
+}
