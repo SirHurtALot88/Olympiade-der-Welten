@@ -64,7 +64,7 @@ export function baueArenaFigurenTabelle(index, spieler) {
     for (const art of ARTEN) {
       const je = {};
       // LAUFRICHTUNG (Chris, 13.12.): die Diagonalen (south-east, north-east; West ist Ost gespiegelt) stehen im Index unter
-      // `diagonalDirs` der Gruppe. Nur wer sie hat (heute 24 Figuren), bekommt die Eintraege; alle anderen bleiben bei vier Richtungen.
+      // `diagonalDirs` der Gruppe. Nur wer sie hat (Stand 14.12.: 183 Figuren), bekommt die Eintraege; alle anderen bleiben bei vier Richtungen.
       for (const dir of ["east", "south", "north", "south-east", "north-east"]) {
         const gruppe = e.animationen.find((g) => g.kind === art && (g.dirs.includes(dir) || (g.diagonalDirs || []).includes(dir)));
         if (gruppe) je[dir] = [gruppe.name, gruppe.frames];
