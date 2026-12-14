@@ -84,17 +84,25 @@ describe("Zeitfahren-Rundfahrt im Motor", () => {
     expect(Math.min(...Object.values(r.etappenZeiten[0]!))).toBeLessThan(bestEinzel);
   });
 
-  it("R3: jede Etappe dauert etwa 80 bis 90 Zuschauersekunden (Sim-Sekunden mal 4,38), das Zeitfahren mit Einzelstart", () => {
+  it("R3: Feld-Etappen etwa 80 bis 90 Zuschauersekunden, das Zeitfahren mit 2,0 s Einzelstart knapp 2 Minuten (Sim-Sekunden mal 4,38)", () => {
     const r = mit.rundfahrt!;
     expect(r.dauer).toHaveLength(3);
-    for (const d of r.dauer) {
+    r.dauer.forEach((d, i) => {
       const zuschau = d * 4.38;
-      expect(zuschau).toBeGreaterThan(72);
-      expect(zuschau).toBeLessThan(98);
-    }
-    // Die letzte Etappe des Satzes ist eine Feld-Etappe: dichter Abstand; das Zeitfahren (Etappe 2) laeuft im festen Einzelstart-Abstand.
+      if (SATZ[i]!.art === "zeitfahren") {
+        // zwoelf Einzelstarts im Abstand 2,0 Sim-s brauchen allein 96 Zuschauersekunden
+        expect(zuschau).toBeGreaterThan(100);
+        expect(zuschau).toBeLessThan(125);
+      } else {
+        expect(zuschau).toBeGreaterThan(72);
+        expect(zuschau).toBeLessThan(98);
+      }
+    });
+    // Die Rundfahrt zusammen (mit zwei Tafeln a 6 s) bleibt bei hoechstens etwa 5 Minuten.
+    expect(r.dauer.reduce((a, d) => a + d * 4.38, 0) + 12).toBeLessThan(305);
+    // Die letzte Etappe des Satzes ist eine Feld-Etappe: Massenstart, alle gleichzeitig, ohne Abstand (Chris 14.12.).
     expect(r.strecke!.regel).toBe("etappe-feld");
-    expect(r.strecke!.startAbstand).toBeLessThan(1);
+    expect(r.strecke!.startAbstand).toBe(0);
   });
 
   it("R3: ohne Rundfahrt keine Etappen-Strecke (Strecke und Fingerabdruck wie vorher)", () => {

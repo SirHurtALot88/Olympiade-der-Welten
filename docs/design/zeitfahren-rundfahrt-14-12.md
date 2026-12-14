@@ -290,14 +290,14 @@ Nur Anzeige, Fingerabdruck bei Stempel `aus` unverändert (GESAMT 651201f3ecfb).
 Nur hinter dem Stempel `zeitfahrenRundfahrt` (bleibt aus); ohne Satz liefern die neuen Funktionen `null`, GESAMT 651201f3ecfb bleibt gleich (nur die Schutzsumme `ZEITFAHREN-RUNDFAHRT` ist neu, sie läuft nicht in GESAMT).
 
 - **Gebiet je Etappe:** `zfRfGebiet()` (Modul 61-12) liefert das Gebiet der laufenden Etappe aus dem Satz; `zfIsoWeltId()` (61-09) fragt es vor der Kulisse. Jede Etappe fährt also in Frostpass, Wüstenpfad, Moorwald oder Höllenschlund, im Satz keins doppelt. Der Strecken-Seed (`zfIsoStreckeSetzen`) bekommt die Etappe dazu, damit jede Etappe einen eigenen Weg hat.
-- **Dauer je Etappe:** `zfRfStrecke()` wählt Streckenfaktor und Startabstand je Etappenart statt der Vorgabe „lang“ (Tabelle `ZF_RF_STRECKE` in 61-12, Einhängen in `bauSpurt`, 63-02; ein Messhebel `zeitfahrenStrecke` aus 62-09 gewinnt weiter).
+- **Dauer je Etappe:** `zfRfStrecke()` wählt Streckenfaktor und Startabstand je Etappenart statt der Vorgabe „lang“ (Tabelle `ZF_RF_STRECKE` in 61-12, Einhängen in `bauSpurt`, 63-02; ein Messhebel `zeitfahrenStrecke` aus 62-09 gewinnt weiter). **Chris 14.12. 19:18: „beim Zeitfahren gibts Abstand, bei allen anderen Modi starten ALLE gleichzeitig im Peloton“.**
 
 | Art | Faktor | Startabstand (Sim-s) | Anzeige-Dauer (Sim-s mal 4,38) |
 |---|---|---|---|
-| Zeitfahren, Einzelstart | 0,62 | 1,0 | etwa 79 bis 88 s |
-| Feld-Etappe (dichter Start, echter Massenstart erst R5) | 0,92 | 0,5 | etwa 80 bis 90 s |
+| Zeitfahren, Einzelstart | 0,4 | 2,0 | etwa 113 s |
+| Feld-Etappe, Massenstart (alle gleichzeitig, ohne Abstand) | 0,95 | 0 | etwa 80 bis 90 s (Dirt am oberen Rand) |
 
-  Gemessen im Node-Motor an je zwei Saaten mit drei Sätzen (flach/Kopfstein/bergig, klassisch/Dirt/bergig, flach/Kopfstein/flach) und Zeitfahren an Stelle 1 und 2: alle Etappen 75 bis 95 Zuschauersekunden, Dirt-Feld am oberen Rand. Das ist **Dauer bis der Letzte im Ziel ist**, nicht bis zum Ersten. Die Rundfahrt mit zwei Tafeln dauert damit etwa 4:15 bis 4:40, innerhalb von 3 bis 5 Minuten, ohne Zeitlupe: die Strecke ist kürzer (kleinerer Faktor), die Figuren laufen dadurch in der Welt schneller statt langsamer.
+  Gemessen im Node-Motor (Saat 7, drei Sätze): Feld 76 bis 94 s je nach Belag (bei 0,95 etwa 80 bis 90), Zeitfahren 113 s. **Warum das Zeitfahren nicht auf 80 bis 90 s kommt:** zwölf Einzelstarts im Abstand 2,0 Sim-s brauchen allein 22 Sim-s = 96 Zuschauersekunden, bis der Letzte losfährt; selbst mit sehr kurzer Strecke (Faktor 0,3) bleibt es bei 108 s. Gemessen ist **die Dauer bis der Letzte im Ziel ist**. Die Rundfahrt mit zwei Tafeln dauert damit etwa 4:55 (113 + 85 + 85 + 12), innerhalb der 5 Minuten, ohne Zeitlupe: kürzere Strecke statt langsamerer Abspielung, die Figuren laufen in der Welt schneller.
 - **Sonde:** `zeitfahrenRundfahrtStand()` liefert `dauer` (Rennuhr je Etappe in Sim-s) und `strecke` (die Regel der laufenden Etappe); `__arena.zeitfahrenRundfahrtStrecke({zeitfahren:{faktor,startAbstand},feld:{…}}|null)` überschreibt die Tabelle nur zum Kalibrieren.
-- **Noch nicht:** Massenstart, Windschatten, Angriffe, Fahrertypen (R5 bis R7); die Feld-Etappen laufen im dichten Einzelstart. Keine Messläufe (Rangtreue, Pp) gemacht, das ist R8.
+- **Noch nicht:** geordnete Startaufstellung, Windschatten, Angriffe, Fahrertypen (R5 bis R7). Der Massenstart ist da, aber ohne Aufstellung: alle zwölf stehen am selben Startpunkt und es gibt in den ersten Sekunden viele Rempler und Vorbeifahrten (Abnahme-Skript: 11 gerechnete Kontakte in 84 s). Die Sicht-Wächter „Blick“ (Startbild, Figur schaut 90 Grad falsch) und „Kamera“ (Akteur und Ziel nicht beide im Bild) melden dort Fehler, die vorher im Einzelstart nicht auftraten; Regie und Aufstellung sind R5 bis R7. Keine Messläufe (Rangtreue, Pp) gemacht, das ist R8.
 - Bilder aus der echten App bei 1920×1080: `/mnt/project-files/rundfahrt-r3/` (je Etappe eines).

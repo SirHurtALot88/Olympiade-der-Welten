@@ -59432,13 +59432,13 @@
   // NUR MIT RUNDFAHRT (zfRfAn): ohne Satz liefern beide Funktionen null und die Strecke bleibt bit-gleich (Fingerabdruck). Zwei Dinge, beide ohne rr() und ohne neues Feld am Laeufer:
   //  1. GEBIET: die Welt der Etappe ist das Gebiet aus dem Satz (zfIsoWeltId in 61-09 fragt zfRfGebiet() vor der Kulisse), also Frostpass, Wuestenpfad, Moorwald oder Hoellenschlund;
   //     der Satz zieht drei verschiedene. Der Strecken-Seed (zfIsoStreckeSetzen) bekommt die Etappe dazu, damit jede Etappe einen eigenen Wegverlauf hat.
-  //  2. DAUER: bahnZfStrecke (Faktor und Startabstand, 62-09) wird je Etappe gewaehlt statt der Vorgabe "lang". Ziel (Chris 14.12.): jede Etappe etwa 80 bis 90 Sekunden Zuschauzeit,
-  //     die Rundfahrt mit zwei Tafeln also etwa 4:30 -- innerhalb der Disziplin-Vorgabe 3 bis 5 Minuten, ohne Zeitlupe (kuerzere Strecke statt langsamerer Abspielung).
-  //     Zeitfahr-Etappe: EINZELSTART im festen Abstand (nicht paarweise, Chris 14.12.). Feld-Etappe: dichter Abstand, kein echter Massenstart (der kommt mit R5).
+  //  2. DAUER: bahnZfStrecke (Faktor und Startabstand, 62-09) wird je Etappe gewaehlt statt der Vorgabe "lang". Ziel (Chris 14.12.): jede Feld-Etappe etwa 80 bis 90 Sekunden Zuschauzeit,
+  //     das Zeitfahren mit 2,0 s Einzelstart knapp 2 Minuten (zwoelf Starts allein 96 s), die Rundfahrt mit zwei Tafeln also etwa 4:55 -- innerhalb der Disziplin-Vorgabe 3 bis 5 Minuten, ohne Zeitlupe (kuerzere Strecke statt langsamerer Abspielung).
+  //     Zeitfahr-Etappe: EINZELSTART im festen Abstand 2,0 Sim-s (nicht paarweise, Chris 14.12.). Feld-Etappe: MASSENSTART, alle gleichzeitig ohne Abstand (Chris 14.12.: "beim Zeitfahren gibts Abstand, bei allen anderen Modi starten ALLE gleichzeitig im Peloton"); Windschatten und Taktik kommen mit R5.
   // Zahlen stehen hier an einer Stelle; der Messhebel zeitfahrenRundfahrtStrecke({zeitfahren:{faktor,startAbstand},feld:{...}}|null) ueberschreibt sie nur zum Kalibrieren.
   const ZF_RF_STRECKE=Object.freeze({
-    zeitfahren:Object.freeze({regel:"etappe-zeitfahren", faktor:0.62, startAbstand:1.0}),
-    feld:Object.freeze({regel:"etappe-feld", faktor:0.92, startAbstand:0.5})
+    zeitfahren:Object.freeze({regel:"etappe-zeitfahren", faktor:0.4, startAbstand:2.0}),
+    feld:Object.freeze({regel:"etappe-feld", faktor:0.95, startAbstand:0})
   });
   let ZF_RF_STRECKE_QA=null;
   const zfRfGebiet=()=>zfRfAn()&&zfRfSatz[zfRfIdx]?(zfRfSatz[zfRfIdx].gebiet||null):null;
