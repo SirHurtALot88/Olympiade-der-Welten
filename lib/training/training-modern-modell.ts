@@ -49,7 +49,7 @@ import { getAttributesForAxis } from "@/lib/scouting/player-attribute-ceiling-se
 import { DEVELOPMENT_MAX_ATTRIBUTE_VALUE } from "@/lib/training/training-levelup-service";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
 import { baueSaisonFortschritt, spBisSaisonende } from "@/lib/training/training-heatmap";
-import { nettoSeitSaisonstart } from "@/lib/training/saison-zuwachs-deckel";
+import { nettoSeitSaisonstart, saisonZuwachsMaxFuer } from "@/lib/training/saison-zuwachs-deckel";
 import { leiteTrainingsVorliebenAb, vorliebeArt, type VorliebeArt } from "@/lib/training/trainings-vorlieben";
 import {
   ORGANIC_GAP_ACCEL_CAP,
@@ -155,6 +155,8 @@ export type TrainingZeile = {
   netto: number;
   /** Was er in dieser Saison schon gebucht hat (Netto seit dem ersten gebuchten Spieltag, Summe der zwoelf Attribute). */
   nettoBisher: number;
+  /** Saison-Deckel dieser Saison (Summe und je Attribut), steht im Tooltip der Netto-Spalte. */
+  saisonMax: number;
   /** Zerlegung des Netto fuer die Anzeige, `null` ohne Projektion (dann ist `netto` die Saisonend-Rechnung). */
   nettoTeile: NettoTeile | null;
   /** Transparenz des nächsten Spieltags (Potenzial-Beschleuniger, Deckel-Bremse), `null` bei Verletzung/ohne Ziel. */
@@ -270,6 +272,7 @@ export function baueTrainingZeilen(input: {
       potenzialRest: gesamt != null && potenzial != null ? Math.max(0, potenzial - gesamt) : null,
       netto: saison ? Number(saison.nettoSumme.toFixed(2)) : row.organicForecast.netSetpoints,
       nettoBisher: player ? nettoSeitSaisonstart(gameState, player) : 0,
+      saisonMax: saisonZuwachsMaxFuer(gameState),
       nettoTeile: saison
         ? {
             training: saison.trainingSumme,
