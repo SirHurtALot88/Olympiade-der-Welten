@@ -84,3 +84,5 @@
 {"id":"v-mxln04fm-ql8","art":"agent-zu-lang","text":"Agent \"Budget-Gespräch bauen nach #2024\" (sonnet) läuft seit 135 min ohne Ende (Grenze 120 min). Stoppen oder prüfen.","schluessel":"lang-toolu_01JMmr9S1gEYmbagBXEJPSy4","session_id":"6cb399a5-893c-5fd0-85d0-ddcf10867469","typ":"verstoss","t":1797153853810}
 {"typ":"erledigt","id":"v-mxln04fm-ql8","t":1797153888555,"was":"Budget-Agent fertig, #2170 gemergt"}
 {"typ":"erledigt","id":"v-mxln04fm-bml","t":1797153898793,"was":"Tutorial-Agent zum Abschluss aufgefordert"}
+{"id":"v-mxmjhyav-ieu","art":"agent-zu-lang","text":"Agent \"LEC: beendete Angebote als Status\" (sonnet) läuft seit 1057 min ohne Ende (Grenze 120 min). Stoppen oder prüfen.","schluessel":"lang-toolu_017HgFurfZtrPJUUVvgV1cQ4","session_id":"ab743cb5-9459-5028-9c6c-ef816920b665","typ":"verstoss","t":1797208433383}
+{"id":"v-mxmjhyav-bu3","art":"agent-zu-lang","text":"Agent \"Cardmarket-Bestseller Datenquellen\" (sonnet) läuft seit 1057 min ohne Ende (Grenze 120 min). Stoppen oder prüfen.","schluessel":"lang-toolu_01Hy8eoquWm4unqLmhQCfaH4","session_id":"ab743cb5-9459-5028-9c6c-ef816920b665","typ":"verstoss","t":1797208433383}
