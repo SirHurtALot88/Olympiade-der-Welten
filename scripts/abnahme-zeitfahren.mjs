@@ -135,9 +135,11 @@ else {
       s.on("pageerror", (e) => bilderErgebnis.konsole.push("pageerror: " + e.message));
       s.on("console", (m) => { if (m.type() === "error") bilderErgebnis.konsole.push(m.text().slice(0, 200)); });
       await s.addInitScript((saat) => { window.AudioContext = undefined; window.webkitAudioContext = undefined; window.__olyArenaKader = { seedByDisciplineId: { "time-trial": saat } }; }, SAAT);
-      // logische Leinwand wie im Arena-Vollbild (nur Aufnahme), wie scripts/aufnahme-zeitfahren-hoehen-13-12.mjs --cvgroesse
-      await s.route("**/mockups/battle-mode.html*", async (r) => { const t = await (await r.fetch()).text(); await r.fulfill({ contentType: "text/html", body: t.replace('<canvas id="cv" width="1240" height="470">', `<canvas id="cv" width="${VW}" height="${VH}">`) }); });
-      await s.addInitScript((g) => { document.addEventListener("DOMContentLoaded", () => { const st = document.createElement("style"); st.textContent = `#cv{position:fixed!important;left:0!important;top:0!important;z-index:99999!important;width:${g[0]}px!important;height:${g[1]}px!important;max-width:none!important}`; document.head.appendChild(st); }); }, [VW, VH]);
+      // Leinwand wie im Spiel: LOGISCH bleibt sie 1240x470 (Motor-Koordinaten = Wertung, W = cv.width bestimmt die Streckenlaenge in stepSpurt; docs/regeln/abnahme-arena.md
+      // "Live = Spur", Fund 14.12.: mit einer 1920x1080-Leinwand fuhr die Motor-Seite ein anderes, laengeres Rennen als die Spur). Nur die ANZEIGE wird gross (CSS, die Motor-Seite
+      // zeichnet sich ueber leinwandScharf() selbst scharf nach), genau wie ArenaVollflaecheBuehne im Spiel.
+      const CV_H = Math.round((VW * 470) / 1240);
+      await s.addInitScript((g) => { document.addEventListener("DOMContentLoaded", () => { const st = document.createElement("style"); st.textContent = `#cv{position:fixed!important;left:0!important;top:0!important;z-index:99999!important;width:${g[0]}px!important;height:${g[1]}px!important;max-width:none!important}`; document.head.appendChild(st); }); }, [VW, CV_H]);
       await s.goto(`http://127.0.0.1:${server.address().port}/mockups/battle-mode.html`, { waitUntil: "domcontentloaded" });
       await s.waitForFunction(() => window.__arena && window.__arena.setDisc, null, { timeout: 60000 });
       await s.evaluate((a) => { const A = window.__arena; A.bahnKontakt(a.kontakt); A.zeitfahrenTyp(a.typ); A.kulisseQa(a.kulisse); }, { kontakt: KONTAKT, typ: TYP, kulisse: KULISSE });   // Typ und Kontakt VOR dem Neubau
@@ -164,12 +166,12 @@ else {
       const schiessen = async (name, was, art, extra) => {
         await s.mouse.move(2, 2);
         const datei = `${name}${suffix}.jpg`;
-        await s.screenshot({ path: path.join(AUSGABE, datei), type: "jpeg", quality: 88 });
+        await s.screenshot({ path: path.join(AUSGABE, datei), type: "jpeg", quality: 88, clip: { x: 0, y: 0, width: VW, height: CV_H } });
         const probe = await LIES();
         bilderErgebnis.aufgenommen.push({ datei, name, was, viewport: vp, rennT: r2(probe.rennT), einstellung: probe.einstellung || null, art, ...(extra || {}) });
         return { datei, probe };
       };
-      const imBild = (probe, id) => { const q = probe.bild.find((x) => x[0] === id); return q ? q[1] >= 0 && q[1] <= VW && q[2] >= 0 && q[2] <= VH : false; };
+      const imBild = (probe, id) => { const q = probe.bild.find((x) => x[0] === id); return q ? q[1] >= 0 && q[1] <= spur.bildB && q[2] >= 0 && q[2] <= spur.bildH : false; };   // Bildpunkte sind Motor-Koordinaten (1240x470), nicht Anzeige-Pixel
       const blickZeile = (probe, id) => {
         const q = probe.blick.find((x) => x[0] === id); if (!q) return "keine Daten"; if (q[1] !== "lauf") return `steht (${q[1]})`;
         const gez = sektorGrad[q[3]]; if (gez === undefined) return "nicht gezeichnet";
@@ -209,10 +211,10 @@ else {
       if (festeOffen.length) bilderErgebnis.konsole.push(`feste Bilder nicht aufgenommen (Rennen zu frueh vorbei): ${festeOffen.map((f) => f.name).join(", ")}`);
       if (VW === 1920) {
         // Gegenprobe: das gezeigte Rennen gegen die Spur (die Live-Motor-Seite rechnet mit dem Anzeigetakt, die Spur mit festen 1/60 s)
-        const logB = (await LIES()).log, bisT = Math.min(spur.ereignisse.at(-1)?.t ?? 0, bilderErgebnis.aufgenommen.at(-1)?.rennT ?? 0);
+        const logB = (await LIES()).log, rennenFertig = !!bilderErgebnis.ende?.done, bisT = rennenFertig ? Infinity : Math.min(spur.ereignisse.at(-1)?.t ?? 0, bilderErgebnis.aufgenommen.at(-1)?.rennT ?? 0);   // lief das gezeigte Rennen bis zum Ende, zaehlt die GANZE Liste
         const soll = spur.ereignisse.filter((e) => e.t <= bisT), ist = logB.filter((e) => e.t <= bisT);
         const gleich = soll.length === ist.length && soll.every((e, i) => ist[i].art === e.art && Math.abs(ist[i].t - e.t) < 0.1);
-        bilderErgebnis.reproduziert = { gleich, bisRennT: r2(bisT), ereignisseSpur: soll.length, ereignisseSeite: ist.length, spur: soll.map((e) => [e.t, e.art]), seite: ist.map((e) => [r2(e.t), e.art]) };
+        bilderErgebnis.reproduziert = { gleich, bisRennT: rennenFertig ? "ganzes Rennen" : r2(bisT), ereignisseSpur: soll.length, ereignisseSeite: ist.length, spur: soll.map((e) => [e.t, e.art]), seite: ist.map((e) => [r2(e.t), e.art]) };
       }
       await ctx.close();
     }
@@ -251,14 +253,14 @@ const md = [
   `**Ergebnis: ${gesamt}.** Gebiet ${GEBIET} (Welt ${spur.welt}), Typ ${TYP}${typStand && typStand.rennen !== TYP ? ` (gefahren: ${typStand.rennen})` : ""}, Saat ${SAAT}, Kontakt-Regel ${KONTAKT}. Iso-Welt ${spur.iso ? "aktiv" : "NICHT AKTIV"}.`, "",
   `- **Dauer:** ${r1(tEnde)} s Rechenzeit, ${r1(tEnde * DS)} s Anzeige (${r2((tEnde * DS) / 60)} min); erster im Ziel nach ${r1(tErsterZiel * DS)} s.`,
   `- **Rennen-Fingerabdruck:** ${rennFingerabdruck}; Soll Wertung GESAMT laut Datei: ${sollGesamt || "?"}${wertungVoll ? `; voll gefahren: Exit ${wertungVoll.exit}` : " (voll nur mit --fingerabdruck-voll)"}.`,
-  bilderErgebnis.reproduziert ? `- **Motor-Seite = Spur:** ${bilderErgebnis.reproduziert.gleich ? "ja" : "NEIN"} (${bilderErgebnis.reproduziert.ereignisseSeite} von ${bilderErgebnis.reproduziert.ereignisseSpur} Ereignissen bis Rechenzeit ${bilderErgebnis.reproduziert.bisRennT} s gleich).` : `- **Bilder:** ${bilderErgebnis.uebersprungen || "keine"}.`,
+  bilderErgebnis.reproduziert ? `- **Motor-Seite = Spur:** ${bilderErgebnis.reproduziert.gleich ? "ja" : "NEIN"} (${bilderErgebnis.reproduziert.ereignisseSeite} von ${bilderErgebnis.reproduziert.ereignisseSpur} Ereignissen gleich, geprüft: ${bilderErgebnis.reproduziert.bisRennT === "ganzes Rennen" ? "ganzes Rennen" : "bis Rechenzeit " + bilderErgebnis.reproduziert.bisRennT + " s"}).` : `- **Bilder:** ${bilderErgebnis.uebersprungen || "keine"}.`,
   "", "## Sicht-Wächter", "", "| Prüfung | Befunde | Urteil |", "|---|---|---|",
   ...Object.entries(waechter).map(([p, w]) => `| ${p} | ${w.befunde} | ${w.urteil}${w.grund ? ` (${w.grund})` : ""} |`),
   ...Object.entries(waechter).flatMap(([p, w]) => w.beispiele.map((b) => `\n- ${p}: ${b}`)),
   "", `## Gezeigte Kontakte mit Bild (${gezeigteKontakte.length}, davon ${fehlerGezeigt.length} zu weit, ${nichtImBild.length} nicht beide im Bild)`, "",
   "Das Rennen der Motor-Seite, das man im Spiel sieht. Abstand = Rechnung (im Ereignis exakt, Urteil) / Boden / Bild in Pixeln bei 1920 (beide kurz nach dem Ereignis gelesen, nur Hinweis: der Gestoßene fliegt schon). Grenze: höchstens 2,0 m Rechnung; Boden und Bild prüft der Wächter auf der Spur im Augenblick des Ereignisses.", "",
   gezeigteKontakte.length ? ["| Nr | Rennuhr | Art | Akteur | Ziel | Abstand | Position beider (Differenz in Prozentpunkten) | Blick Akteur | Blick Ziel | beide im Bild | Urteil | Bild |", "|---|---|---|---|---|---|---|---|---|---|---|---|", ...gezeigteKontakte.map((e) => `| ${e.nr} | ${e.rennT} s | ${e.art} | ${e.akteur} | ${e.ziel} | ${e.abstand.rechnungM} m / ${e.abstand.bodenM} m / ${e.abstand.bildPx} px | ${e.positionProzent.akteur} % / ${e.positionProzent.ziel} % (Δ ${e.positionProzent.differenz}) | ${e.blick.akteur} | ${e.blick.ziel} | ${e.beideImBild ? "ja" : "NEIN"} | ${e.naeheUrteil} | ${e.bild} |`)].join("\n") : "Im gezeigten Rennen gab es keinen Körperkontakt.",
-  bilderErgebnis.reproduziert && !bilderErgebnis.reproduziert.gleich ? `\n**Hinweis:** Die Motor-Seite (Live-Takt) fuhr nicht genau dasselbe Rennen wie die Spur (feste 1/60 s): gerechnet ${kontakte.length} Kontakte, gezeigt ${gezeigteKontakte.length}. Beide Listen werden geprüft, Bilder gibt es nur zum gezeigten Rennen. Wer eine bestimmte Spur-Begegnung im Bild braucht, nimmt \`--kontakt=qa\` (viele Begegnungen) oder eine andere Saat.` : "",
+  bilderErgebnis.reproduziert && !bilderErgebnis.reproduziert.gleich ? `\n**Hinweis:** Die Motor-Seite fuhr nicht dasselbe Rennen wie die Spur (FEHLER: Leinwand 1240x470 geaendert? Saat nicht gepinnt? sonst echter Befund fuer den Motor): gerechnet ${kontakte.length} Kontakte, gezeigt ${gezeigteKontakte.length}. Beide Listen werden geprüft, Bilder gibt es nur zum gezeigten Rennen. Wer eine bestimmte Spur-Begegnung im Bild braucht, nimmt \`--kontakt=qa\` (viele Begegnungen) oder eine andere Saat.` : "",
   "", `## Gerechnete Ereignisse der Spur (${kontakte.length} Kontakte, davon ${fehlerKontakt.length} zu weit; ${ereignisse.length - kontakte.length} Vorbeifahrten)`, "",
   "Node-Motor, feste Schritte, ohne Bild. Abstand = Rechnung / Boden / Bild in Figurenhöhen. Grenzen: Kontakt höchstens 2,0 m Rechnung, 2,5 m Boden, 1,0 Figurenhöhe im Bild.", "",
   ereignisse.length ? ["| Nr | Zeit | Art | Akteur | Ziel | Abstand | Position beider (Differenz in Prozentpunkten) | Blick | beide im Bild | Urteil | Bild |", "|---|---|---|---|---|---|---|---|---|---|---|", ...ereignisse.map(zeile)].join("\n") : "Keine Ereignisse in diesem Rennen.",
