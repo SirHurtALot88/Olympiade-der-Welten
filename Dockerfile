@@ -186,7 +186,8 @@ ENV HOME=/home/oly
 # CI-Waechter `tests/arena-chromium-revision-goldentest.test.ts` dafuer eingefuehrt; ein
 # echter Versions-MISMATCH zwischen dieser Zeile und dem Lockfile wuerde der Goldentest aber
 # nur LOKAL auffangen, wenn beide Revisionen vorhanden sind -- hier zaehlt vor allem die
-# Disziplin, beide Stellen gemeinsam zu pflegen).
+# Disziplin, beide Stellen gemeinsam zu pflegen; `tests/dockerfile-playwright-pin.test.ts` faengt
+# einen Versions-Mismatch zwischen dieser Zeile und dem Lockfile jetzt ab).
 #
 # `--no-shell`: Der Rueckfall in `ermittleChromiumLaunchOptions()`
 # (`arena-headless-runner.ts:396-408`) erzwingt `channel: "chromium"`, also IMMER das volle
@@ -207,7 +208,7 @@ ENV HOME=/home/oly
 # Chromium-Lauf parallel zu einem anderen Agenten zu starten), stehen in der PR-Beschreibung.
 # Der neue CI-Job `arena-image-chromium-probe` (.github/workflows/ci.yml) ist der erste
 # echte Test davon.
-RUN npx -y playwright@1.60.0 install --with-deps --no-shell chromium \
+RUN npx -y playwright@1.66.0 install --with-deps --no-shell chromium \
   && chmod -R a+rX "$PLAYWRIGHT_BROWSERS_PATH" \
   && rm -rf /var/lib/apt/lists/* /root/.npm
 
