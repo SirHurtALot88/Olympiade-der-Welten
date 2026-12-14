@@ -6,7 +6,7 @@ Gipfelmarke, Zuschauer-Grueppchen) - ohne Boden, Platte oder Sockel, damit sie i
     python3 -I scripts/pixellab-zeitfahren-requisiten-14-12.py guthaben | summe | liste
 
 Je Name genau EIN POST (create-image-pixflux, 1 Generation), keine Wiederholung (ein Name im Protokoll wird nie ein zweites Mal bestellt; eine Neubestellung
-heisst eine neue Namensendung, z. B. f_fels_gross2, von Hand). Obergrenze 80 Generationen. Der Netzwerk-Proxy setzt den Schluessel (Platzhalter-Header).
+heisst eine neue Namensendung, z. B. f_fels_gross2, von Hand). Obergrenze 130 Generationen (80 + 50 Iso). Der Netzwerk-Proxy setzt den Schluessel (Platzhalter-Header).
 Keine Figuren, keine Animationen: nur Requisiten (Zuschauer-Gruppen sind ruhende Bilder). Rohbilder data/generated/zeitfahren-requisiten-roh/,
 Protokoll data/generated/zeitfahren-requisiten-bestellung.json. Nachbereiten (Zuschnitt, Schatten): scripts/baue-zeitfahren-requisiten.py
 """
@@ -17,7 +17,7 @@ WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API = "https://api.pixellab.ai/v2"
 ROH = os.path.join(WURZEL, "data", "generated", "zeitfahren-requisiten-roh")
 PROTOKOLL = os.path.join(WURZEL, "data", "generated", "zeitfahren-requisiten-bestellung.json")
-OBERGRENZE, SCHRANKE = 80.0, 78.0
+OBERGRENZE, SCHRANKE = 130.0, 128.0   # 80 laut Auftrag, +50 fuer den Iso-Satz (Chris 14.12., Entscheidungskarte)
 A = {}
 
 
@@ -136,9 +136,16 @@ for _n, _t in _NEU.items():
 pixen("m_zuschauer3", (96, 64), "three small hooded figures in purple robes holding up glowing lanterns, standing side by side on a small patch of bare mud, plain empty background, dark fantasy undead swamp forest, murky green and deep purple, " + FREI, 9800 + 13 + 80, "Zuschauer-Grueppchen (ruhend), dritte Fassung")
 
 
-# Iso-Probe (Chris 14.12.: die Seitenansicht wirkt flach, Arena ist immer 2D-isometrisch): gleiche Prompts, isometric=True, view "low top-down"
-for _n in ("f_fels_gross", "f_spez_a", "f_bergwertung"):
-    _a = A[_n]; pixen(_n + "_iso", _a["gen"], _a["prompt"].replace("side view", "isometric view"), _a["saat"] + 61, _a["zweck"] + " (Iso-Probe)", isometric=True, view="low top-down")
+# Iso-Fassung (Chris 14.12.: die Seitenansicht wirkt flach, Arena ist immer 2D-isometrisch; Probe f_fels_gross_iso, f_spez_a_iso, f_bergwertung_iso war gut):
+# alle Teile aller Gebiete noch einmal mit isometric=True, view "low top-down", Endung _iso. Die Texte der Nachbestellungen (_NEU) gelten gleich von Anfang an.
+for _p in "hfwm":
+    for _n in GROESSE:
+        _k = _p + "_" + _n
+        _a = A[_k]
+        _pr = _a["prompt"].replace("side view", "isometric view").replace(", seen from the front", "")
+        if _k in _NEU:
+            _pr = _pr.replace(_a["prompt"].split(", ", 1)[0], _NEU[_k], 1).replace("side view", "isometric view").replace(", seen from the front", "")
+        pixen(_k + "_iso", _a["gen"], _pr, _a["saat"] + 61, _a["zweck"] + " (Iso)", isometric=True, view="low top-down")
 
 
 def protokoll():

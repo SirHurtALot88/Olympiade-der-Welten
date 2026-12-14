@@ -2,7 +2,7 @@
 """Zeitfahren-Requisiten ohne Sockel (14.12.): aus den PixelLab-Rohbildern (data/generated/zeitfahren-requisiten-roh/) die Spielbilder unter
 public/sprites/welten/zf-requisiten/<gebiet>/ bauen. Deterministisch, ohne Netz.
 
-    python3 -I scripts/baue-zeitfahren-requisiten.py [hoellenschlund|frostpass|wuestenpfad|moorwald ...]
+    python3 -I scripts/baue-zeitfahren-requisiten.py [hoellenschlund|frostpass|wuestenpfad|moorwald ...] [--seite]
     python3 -I scripts/baue-zeitfahren-requisiten.py --bogen    # Kontaktboegen nach /mnt/project-files/requisiten-neu/
 
 Je Gebiet entstehen:
@@ -50,8 +50,13 @@ def weich_unten(im, stufen):
     return Image.fromarray(arr.astype(np.uint8), "RGBA")
 
 
+ISO = "--seite" not in sys.argv   # Standard seit 14.12.: Iso-Fassung (Rohnamen mit Endung _iso); --seite baut die Seitenansicht aus #2258
+
+
 def teil(k, art):
-    name = ROHNAME.get((k, art), f"{k}_{art}")
+    name = f"{k}_{art}_iso" if ISO else ROHNAME.get((k, art), f"{k}_{art}")
+    if not os.path.exists(os.path.join(ROH, name + ".png")):
+        return None, None
     if name is None:
         return None, None
     im = lade(name)
@@ -129,7 +134,7 @@ def baue(gebiet):
         s.save(os.path.join(ziel, n + "_schatten.png"), "PNG")
         index[n] = {"w": im.width, "h": im.height, "fuss": [im.width // 2, im.height], "schatten": {"w": s.width, "h": s.height, "mitte": list(mitte)}}
     json.dump(index, open(os.path.join(ziel, "index.json"), "w"), indent=1)
-    json.dump({"quelle": "PixelLab pixflux (v2/create-image-pixflux), bestellt mit scripts/pixellab-zeitfahren-requisiten-14-12.py, Protokoll data/generated/zeitfahren-requisiten-bestellung.json",
+    json.dump({"ansicht": "iso (isometric=true, view low top-down)" if ISO else "seite", "quelle": "PixelLab pixflux (v2/create-image-pixflux), bestellt mit scripts/pixellab-zeitfahren-requisiten-14-12.py, Protokoll data/generated/zeitfahren-requisiten-bestellung.json",
                "datum": "2026-12-14", "bau": "python3 -I scripts/baue-zeitfahren-requisiten.py " + gebiet, "dateien": quellen,
                "hinweis": "freigestellte Requisiten ohne Boden und Sockel; zu jedem Teil <name>_schatten.png (weicher Bodenschatten, Anker = Fusspunkt); Gruppen aus Einzelteilen zusammengesetzt; keine Figuren, keine Animationen"},
               open(os.path.join(ziel, "quellen.json"), "w"), indent=1, ensure_ascii=False)
