@@ -58268,22 +58268,23 @@
     return Object.freeze(o);
   }
   // EINGEBETTETE REQUISITEN (14.12., public/sprites/welten/zf-requisiten/<gebiet>/, docs/design/zeitfahren-requisiten-14-12.md): freistehende Iso-Teile ohne Sockel, je Teil ein
-  // Schattenbild. idx: Name -> [Fusspunkt x, y, Schatten-Mitte x, y] (aus index.json); der Schatten liegt mit seiner Mitte auf dem Fusspunkt und wird VOR dem Teil gezeichnet.
+  // Schattenbild. idx: Name -> [Fusspunkt x, y, Schatten-Mitte x, y, Breite] (aus index.json); der Schatten liegt mit seiner Mitte auf dem Fusspunkt und wird VOR dem Teil gezeichnet.
   // Schluessel im Bilder-Satz: r_<name> und r_<name>_s; fuss gilt fuer r_<name>, schAnker fuer r_<name>.
   function zfHReq(ordner,idx){
-    const bilder={}, fuss={}, schAnker={};
-    for(const n of Object.keys(idx)){ bilder["r_"+n]="welten/zf-requisiten/"+ordner+"/"+n+".png"; bilder["r_"+n+"_s"]="welten/zf-requisiten/"+ordner+"/"+n+"_schatten.png"; fuss["r_"+n]=[idx[n][0],idx[n][1]]; schAnker["r_"+n]=[idx[n][2],idx[n][3]]; }
-    return Object.freeze({bilder:Object.freeze(bilder),fuss:Object.freeze(fuss),schAnker:Object.freeze(schAnker)});
+    const bilder={}, fuss={}, schAnker={}, breit={};
+    for(const n of Object.keys(idx)){ bilder["r_"+n]="welten/zf-requisiten/"+ordner+"/"+n+".png"; bilder["r_"+n+"_s"]="welten/zf-requisiten/"+ordner+"/"+n+"_schatten.png"; fuss["r_"+n]=[idx[n][0],idx[n][1]]; schAnker["r_"+n]=[idx[n][2],idx[n][3]]; breit["r_"+n]=idx[n][4]; }
+    return Object.freeze({bilder:Object.freeze(bilder),fuss:Object.freeze(fuss),schAnker:Object.freeze(schAnker),breit:Object.freeze(breit)});
   }
-  const ZFH_REQ_FROSTPASS=zfHReq("frostpass",{fels_klein:[19,38,27,13],fels_gross:[44,68,52,20],fels_spitz:[22,86,30,14],fels_breit:[46,51,54,21],baum_a:[24,65,32,14],baum_b:[21,84,29,13],
-    pflanze:[23,57,31,14],busch:[23,47,31,14],spez_a:[20,86,28,13],spez_b:[24,55,32,14],bergwertung:[51,71,59,21],gipfel:[26,74,34,15],zuschauer:[23,31,31,14],
-    gruppe_felsen:[68,80,76,21],gruppe_hang:[63,100,71,21],gruppe_wald:[62,100,70,21],gruppe_gebiet:[54,100,62,21]});
+  const ZFH_REQ_FROSTPASS=zfHReq("frostpass",{fels_klein:[19,38,27,13,38],fels_gross:[44,68,52,20,88],fels_spitz:[22,86,30,14,45],fels_breit:[46,51,54,21,93],baum_a:[24,65,32,14,48],baum_b:[21,84,29,13,42],pflanze:[23,57,31,14,47],busch:[23,47,31,14,47],spez_a:[20,86,28,13,40],spez_b:[24,55,32,14,49],bergwertung:[51,71,59,21,102],gipfel:[26,74,34,15,52],zuschauer:[23,31,31,14,46],gruppe_felsen:[68,80,76,21,136],gruppe_hang:[63,100,71,21,127],gruppe_wald:[62,100,70,21,124],gruppe_gebiet:[54,100,62,21,109]});
+  const ZFH_REQ_WUESTENPFAD=zfHReq("wuestenpfad",{fels_klein:[28,45,36,15,56],fels_gross:[42,77,50,19,85],fels_spitz:[28,88,36,15,56],fels_breit:[53,52,61,21,106],baum_a:[22,80,30,14,45],baum_b:[23,90,31,14,46],pflanze:[27,55,35,15,55],busch:[27,58,35,15,55],spez_a:[28,68,36,15,57],spez_b:[26,55,34,15,53],bergwertung:[55,78,63,21,110],gipfel:[30,87,38,16,60],zuschauer:[26,42,34,15,52],gruppe_felsen:[77,89,85,21,154],gruppe_hang:[69,102,77,21,138],gruppe_wald:[61,106,69,21,123],gruppe_gebiet:[59,82,67,21,118]});
+  const ZFH_REQ_MOORWALD=zfHReq("moorwald",{fels_klein:[29,50,37,16,58],fels_gross:[45,92,53,20,90],fels_spitz:[24,88,32,14,48],fels_breit:[58,56,66,21,117],baum_a:[29,90,37,16,58],baum_b:[26,90,34,15,53],pflanze:[27,48,35,15,54],busch:[25,50,33,15,50],spez_a:[24,72,32,14,49],spez_b:[14,34,22,13,28],bergwertung:[55,82,63,21,110],gipfel:[28,68,36,15,56],gruppe_felsen:[78,104,86,21,156],gruppe_hang:[65,102,73,21,130],gruppe_wald:[68,105,76,21,136],gruppe_gebiet:[51,85,59,21,102]});
+  const ZFH_REQ_HOELLE=zfHReq("hoellenschlund",{fels_klein:[30,54,38,16,60],fels_gross:[45,91,53,20,90],fels_spitz:[26,88,34,15,53],fels_breit:[53,55,61,21,107],baum_a:[28,89,36,15,56],baum_b:[28,89,36,15,56],pflanze:[28,55,36,15,57],busch:[27,45,35,15,55],spez_a:[25,84,33,15,50],spez_b:[29,56,37,16,58],bergwertung:[59,88,67,21,118],gipfel:[24,80,32,14,49],gruppe_felsen:[79,103,87,21,158],gruppe_hang:[67,102,75,21,135],gruppe_wald:[67,105,75,21,134],gruppe_gebiet:[59,98,67,21,118]});
   const ZFH_LICHT_HOELLE=["255,150,50","255,90,20","255,60,10"];
   const ZFH_GEFAHR_HOELLE=Object.freeze({wort:"Lava",titel:"Lava-Sturz",fall:"in die Lava",spritzer:Object.freeze(["#ffd23a","#ff6a1a"]),ring:"#ff8a2a",blasen:Object.freeze(["#ffd23a","#ff7a1a"])});
   // Platzhalter-Welt (Kuestenkarten): keine Lava, eine Schlucht
   const ZFH_GEFAHR_SCHLUCHT=Object.freeze({wort:"Schlucht",titel:"Schlucht-Sturz",fall:"in die Schlucht",spritzer:Object.freeze(["#d8c8a0","#8d8070"]),ring:"#b9aa8f",blasen:Object.freeze(["#d8c8a0","#8d8070"])});
   const ZFH_GEBIET=Object.freeze({
-    hoellenschlund:Object.freeze({bilder:ZFH_BILDER,fuss:ZFH_FUSS,licht:ZFH_LICHT,lichtTon:ZFH_LICHT_HOELLE,himmel:Object.freeze(["#3a0f0d","#1d0a0a","#0b0505"]),vig:0.5,fade:"11,5,5",dunst:Object.freeze(["58,16,12","48,14,10","40,10,8"]),grund:"#1d1a1c",
+    hoellenschlund:Object.freeze({req:ZFH_REQ_HOELLE,reqErsatz:Object.freeze({busch:"spez_b",pflanze:"fels_gross",baum_b:"baum_a"}),bilder:Object.freeze(Object.assign({},ZFH_BILDER,ZFH_REQ_HOELLE.bilder)),fuss:Object.freeze(Object.assign({},ZFH_FUSS,ZFH_REQ_HOELLE.fuss)),licht:Object.freeze(Object.assign({r_spez_a:[0,-40,70]},ZFH_LICHT)),lichtTon:ZFH_LICHT_HOELLE,himmel:Object.freeze(["#3a0f0d","#1d0a0a","#0b0505"]),vig:0.5,fade:"11,5,5",dunst:Object.freeze(["58,16,12","48,14,10","40,10,8"]),grund:"#1d1a1c",
       russ:0.48,streifenZ0:80,stegX:Object.freeze([118,272]),wegHell:Object.freeze([1.22,64]),ufer:Object.freeze([0.5,0.42,0.4]),schlund:Object.freeze([0.78,0.62,0.6]),gefahrBild:null,gluehen:"lava",gluehStaerke:0.42,
       geroell:Object.freeze(["#3b3330","#4a403b","#2d2624","#5b4f47"]),geroellLicht:"#7a6a5e",steg:Object.freeze(["#2b2321","#3a302c","#8a7767"]),
       tor:"p_knochentor_f",torSk:1.9,tafel:"p_runentafel",tafelSk:1.5,zentrum:"w_vulkan",zentrumSk:1.7,zentrumTief:6,start:Object.freeze(["t_feuerkessel","t_flammenduese"]),effekt:"funken",gefahr:ZFH_GEFAHR_HOELLE}),
@@ -58293,13 +58294,13 @@
       geroell:Object.freeze(["#aab8c8","#8fa0b4","#6f8197","#c8d6e4"]),geroellLicht:"#eef6ff",steg:Object.freeze(["#2a3340","#3e4a5a","#9fb4c8"]),
       tor:"tor",torSk:1.9,tafel:"tafel",tafelSk:1.5,zentrum:"zentrum",zentrumSk:1.7,zentrumTief:6,start:Object.freeze(["t_fackel","t_fackel"]),effekt:"schnee",
       gefahr:Object.freeze({wort:"Gletscherspalte",titel:"Spalten-Sturz",fall:"in die Gletscherspalte",spritzer:Object.freeze(["#ffffff","#9fe0ff"]),ring:"#bfeaff",blasen:Object.freeze(["#e8f8ff","#7fd0ff"])})}),
-    wuestenpfad:Object.freeze({bilder:zfHGebietBilder("wuestenpfad",["kaktus","rippen","obelisk","fels","palme"]),fuss:Object.freeze({}),licht:Object.freeze({tor:[0,-60,110],tafel:[4,-14,60]}),lichtTon:Object.freeze(["255,200,110","255,150,50","255,110,20"]),
+    wuestenpfad:Object.freeze({req:ZFH_REQ_WUESTENPFAD,bilder:Object.freeze(Object.assign({},zfHGebietBilder("wuestenpfad",[]),ZFH_REQ_WUESTENPFAD.bilder)),fuss:ZFH_REQ_WUESTENPFAD.fuss,licht:Object.freeze({tor:[0,-60,110],tafel:[4,-14,60]}),lichtTon:Object.freeze(["255,200,110","255,150,50","255,110,20"]),
       himmel:Object.freeze(["#7a3b2a","#4a2218","#24100c"]),vig:0.38,fade:"36,16,12",dunst:Object.freeze(["120,60,30","120,60,30","120,60,30"]),grund:"#3a2a1c",
       russ:0.8,streifenZ0:0,stegX:null,wegHell:null,ufer:Object.freeze([0.7,0.62,0.5]),schlund:Object.freeze([0.6,0.55,0.5]),gefahrBild:"gefahr",gluehen:null,gluehStaerke:0,
       geroell:Object.freeze(["#8a6a44","#a07a4c","#6e5233","#b78e5a"]),geroellLicht:"#e0c08a",steg:Object.freeze(["#3a2a1c","#5a4430","#c9a66e"]),
       tor:"tor",torSk:1.9,tafel:"tafel",tafelSk:1.5,zentrum:"zentrum",zentrumSk:1.7,zentrumTief:6,start:Object.freeze(["t_obelisk","t_obelisk"]),effekt:"sand",
       gefahr:Object.freeze({wort:"Treibsand",titel:"Treibsand-Sturz",fall:"in den Treibsand",spritzer:Object.freeze(["#f0d28a","#c8963c"]),ring:"#e0b868",blasen:Object.freeze(["#f0d28a","#b8863a"])})}),
-    moorwald:Object.freeze({bilder:zfHGebietBilder("moorwald",["baum","pilz","grab","laterne","wurzel"]),fuss:Object.freeze({}),licht:Object.freeze({t_laterne:[0,-24,70],t_pilz:[0,-12,50],tor:[0,-60,120],tafel:[4,-14,60]}),lichtTon:Object.freeze(["150,255,120","70,200,70","30,160,40"]),
+    moorwald:Object.freeze({req:ZFH_REQ_MOORWALD,reqOhneZuschauer:true,bilder:Object.freeze(Object.assign({},zfHGebietBilder("moorwald",[]),ZFH_REQ_MOORWALD.bilder)),fuss:ZFH_REQ_MOORWALD.fuss,licht:Object.freeze({r_spez_a:[0,-34,60],tor:[0,-60,120],tafel:[4,-14,60]}),lichtTon:Object.freeze(["150,255,120","70,200,70","30,160,40"]),
       himmel:Object.freeze(["#16241c","#0e1812","#060b08"]),vig:0.45,fade:"6,11,8",dunst:Object.freeze(["40,70,50","40,70,50","40,70,50"]),grund:"#0e1812",
       russ:0.6,streifenZ0:0,stegX:null,wegHell:null,ufer:Object.freeze([0.45,0.5,0.38]),schlund:Object.freeze([0.6,0.72,0.55]),gefahrBild:"gefahr",gluehen:"gruen",gluehStaerke:0.34,
       geroell:Object.freeze(["#2a3a2a","#3a4a32","#1e2a1e","#4a5a3c"]),geroellLicht:"#7a9a6a",steg:Object.freeze(["#241c16","#352a20","#6a5a44"]),
@@ -58589,47 +58590,61 @@
   // sondern Gruppen am Wegrand und Felsen an Haengen und Kanten; sparsam und ungleichmaessig; Massstab immer 1 (kein Skalieren), Abwechslung ueber Spiegeln und die Wahl der Teile.
   // Feste Hashes (zfHMul), kein rr(): Darstellung, nicht Wertung.
   function zfHReqSetzen(w,gc,thema,c){
-    const {prop,posS,hAt,cellTyp,wp,WB,HB,EXT,L,len,S}=c, R=zfHMul((thema.deko.saat||77)+9001), gesetzt=[], ph=R()*6.283;
+    const stat={gruppen:0,einzel:0,hang:0,namen:{}}, {prop,posS,hAt,cellTyp,wp,WB,HB,EXT,L,len,S}=c, R=zfHMul((thema.deko.saat||77)+9001), gesetzt=[], ph=R()*6.283;
     const nah=(x,y,d)=>{ for(const q of gesetzt)if(Math.hypot(q[0]-x,q[1]-y)<d)return true; return false; };
     // Hangneigung in Bildpunkten Hoehe je Kachel (aus dem Hoehenfeld des Gelaendes)
     const steil=(x,y)=>Math.hypot(hAt(x+1.4,y)-hAt(x-1.4,y),hAt(x,y+1.4)-hAt(x,y-1.4))/2.8;
-    const setze=(name,p,extra)=>{ prop("r_"+name,p.gx,p.gy,hAt(p.gx,p.gy),1,Object.assign({spiegel:R()<0.5},extra||{})); gesetzt.push([p.gx,p.gy]); };
+    const ers=gc.reqErsatz||{}, hat=(n)=>!!gc.req.fuss["r_"+n];
+    const setze=(name0,p,extra)=>{ const name=ers[name0]||name0; stat.namen[name]=(stat.namen[name]||0)+1; prop("r_"+name,p.gx,p.gy,hAt(p.gx,p.gy),1,Object.assign({spiegel:R()<0.5},extra||{})); gesetzt.push([p.gx,p.gy]); };
+    // Halt (Chris-Regel 14.12.): der Fusspunkt UND die halbe Breite des Teils liegen auf Boden (Rand/Ebene), nichts haengt ueber Kanten, Weltrand, Schlucht, See oder Weg;
+    // dazu darf die Hoehe ringsum nicht abbrechen (Klippe). Bildbreite b: eine Zelle ist in der Raute 48 Bildpunkte breit, die Diagonale (d,-d) liegt waagerecht im Bild.
+    const halt=(p,name0)=>{
+      const name=ers[name0]||name0, b=gc.req.breit["r_"+name]||40, d=Math.max(0.7,b/48*0.6), h0=hAt(p.gx,p.gy);
+      for(const [dx,dy] of [[d,-d],[-d,d],[d,0],[-d,0],[0,d],[0,-d],[d*0.5,-d*0.5],[-d*0.5,d*0.5]]){
+        const x=p.gx+dx, y=p.gy+dy, cx=Math.floor(x), cy=Math.floor(y);
+        if(cx<3||cy<3||cx>=WB-3||cy>=HB-3)return false;
+        const ct=cellTyp[cy*WB+cx]; if(ct!==1&&ct!==2)return false;
+        if(Math.abs(hAt(x,y)-h0)>90)return false;
+      }
+      return true;
+    };
     const ok=(p,min)=>{ const cx=Math.floor(p.gx), cy=Math.floor(p.gy); if(cx<2||cy<2||cx>=WB-2||cy>=HB-2)return false; const ct=cellTyp[cy*WB+cx]; if(ct!==1&&ct!==2)return false;
       if(w.nahe(p.gx,p.gy)[1]<min)return false;   // nie auf den Weg, auch nicht an seinen Rand
       if(Math.abs((p.gx-S.x)*(S.ny==null?1:S.ny)-(p.gy-S.y)*(S.nx||0))<5&&Math.abs((p.gx-S.x)*(S.nx||0)+(p.gy-S.y)*(S.ny==null?1:S.ny))<13)return false;   // nicht in die Schlucht
       return true; };
     // 1) Am Wegrand und an den Haengen daneben: Gruppen als Hauptmittel, Einzelteile zum Auffuellen
-    const stat={gruppen:0,einzel:0,hang:0};
     for(let s=EXT+6;s<len-4;s+=3.6+R()*3.6){
       for(const sg of [-1,1]){
         if(R()<0.62-0.42*Math.sin(s*0.23+ph*(sg+2)))continue;   // ungleichmaessig: dichte und leere Abschnitte wechseln, nie ein Raster
-        let quer=0, p=null;
-        for(let v=0;v<5&&!p;v++){ quer=5.3+R()*5.8; const q=posS(s+R()*3,sg*quer); if(ok(q,4.7))p=q; }   // bis zu fuenf Versuche je Stelle: erste freie Stelle am Rand
-        if(!p)continue;
-        const st=steil(p.gx,p.gy), nahSchlucht=Math.hypot(p.gx-S.x,p.gy-S.y)<17, r=R();
-        let name, gross=true;
-        if(st>9){ name=r<0.4?"gruppe_hang":r<0.7?"fels_gross":"fels_spitz"; stat.hang++; }
-        else if(nahSchlucht){ name=r<0.3?"gruppe_felsen":r<0.65?"fels_breit":"fels_gross"; }
-        else if(quer>7.4){ name=r<0.3?"baum_a":r<0.5?"baum_b":r<0.78?"busch":"pflanze"; gross=false; }
-        else { name=r<0.3?"gruppe_wald":r<0.55?"gruppe_gebiet":r<0.7?"baum_a":r<0.82?"baum_b":r<0.9?"busch":r<0.95?"spez_a":"spez_b"; gross=/^gruppe/.test(name); }
-        if(nah(p.gx,p.gy,gross?5.6:3.4))continue;
-        setze(name,p); if(gross)stat.gruppen++; else stat.einzel++;
+        for(let v=0;v<6;v++){   // bis zu sechs Versuche je Stelle: erste Stelle, an der das Teil sicher steht (Weg, Rand, Halt)
+          const quer=5.3+R()*5.8, p=posS(s+R()*3,sg*quer); if(!ok(p,4.7))continue;
+          const st=steil(p.gx,p.gy), nahSchlucht=Math.hypot(p.gx-S.x,p.gy-S.y)<17, r=R();
+          let name, gross=true, hang=false;
+          if(st>9){ name=r<0.4?"gruppe_hang":r<0.7?"fels_gross":"fels_spitz"; hang=true; }
+          else if(nahSchlucht){ name=r<0.3?"gruppe_felsen":r<0.58?"fels_breit":r<0.85?"fels_gross":"fels_klein"; }
+          else if(quer>7.4){ name=r<0.26?"baum_a":r<0.44?"baum_b":r<0.66?"busch":r<0.86?"pflanze":"fels_klein"; gross=false; }
+          else { name=r<0.27?"gruppe_wald":r<0.5?"gruppe_gebiet":r<0.62?"baum_a":r<0.72?"baum_b":r<0.8?"busch":r<0.9?"spez_a":"spez_b"; gross=/^gruppe/.test(name); }
+          if(nah(p.gx,p.gy,gross?5.6:4.8)||!halt(p,name))continue;
+          setze(name,p); if(hang)stat.hang++; if(gross)stat.gruppen++; else stat.einzel++;
+          break;
+        }
       }
     }
     // 2) Zuschauer an den Zuschauer-Abschnitten, ruhig am Wegrand (sparsamer als frueher)
     for(const [a0,b0] of thema.deko.zuschauer){ for(let s=EXT+a0*L;s<EXT+b0*L;s+=4.2){
-      const p=posS(s,(R()<0.5?-1:1)*(4.3+R()*0.5)); if(!ok(p,3.9)||nah(p.gx,p.gy,3.2))continue; setze("zuschauer",p); } }
+      const p=posS(s,(R()<0.5?-1:1)*(4.3+R()*0.5)); if(!ok(p,3.9)||nah(p.gx,p.gy,3.2))continue;
+      if(hat("zuschauer")){ if(halt(p,"zuschauer"))setze("zuschauer",p); }else if(!gc.reqOhneZuschauer)prop("t_zuschauer_"+(R()<0.5?"a":"b"),p.gx,p.gy,hAt(p.gx,p.gy),1); } }   // Gebiete ohne neue Zuschauer (Hoelle, Moor) behalten die alten
     // 3) Berge (Rundfahrt): Bergwertungs-Bogen quer ueber den Weg kurz vor dem Gipfel, Gipfelmarke daneben, Felsnadeln und Brocken an den Haengen beiderseits
     for(const z of (BA().gelaende||[])){
       if(z.art!=="steigung"||(z.h??50)<62)continue;
       const gipfel=wp(Math.max(z.von,z.bis-0.025),0), quer=Math.abs(gipfel.tx)>Math.abs(gipfel.ty), Rb=zfHMul(Math.round(z.von*1000)+4711);
-      prop("r_bergwertung",gipfel.gx,gipfel.gy,gipfel.h*ZFH_PX,1,{tor:true,spiegel:quer}); gesetzt.push([gipfel.gx,gipfel.gy]);
-      const gm=wp(Math.max(z.von,z.bis-0.03),4.6); prop("r_gipfel",gm.gx,gm.gy,gm.h*ZFH_PX,1); gesetzt.push([gm.gx,gm.gy]);
+      prop("r_bergwertung",gipfel.gx,gipfel.gy,gipfel.h*ZFH_PX,1,{tor:true,spiegel:quer}); gesetzt.push([gipfel.gx,gipfel.gy]); stat.namen.bergwertung=(stat.namen.bergwertung||0)+1;
+      for(const sq of [4.8,-4.8,6,-6]){ const gm=wp(Math.max(z.von,z.bis-0.03),sq); if(!halt(gm,"gipfel"))continue; prop("r_gipfel",gm.gx,gm.gy,gm.h*ZFH_PX,1); gesetzt.push([gm.gx,gm.gy]); stat.namen.gipfel=(stat.namen.gipfel||0)+1; break; }   // Gipfelmarke: erste Seite, auf der sie sicher steht
       for(let s2=EXT+(z.von+0.015)*L;s2<EXT+(z.bis-0.04)*L;s2+=6.5+Rb()*6){
         for(const sg of [-1,1]){
-          if(Rb()<0.5)continue;
-          const p=posS(s2,sg*(5.8+Rb()*3.4)); if(!ok(p,5.0)||nah(p.gx,p.gy,4.2))continue;
-          const r=Rb(); setze(r<0.35?"fels_spitz":r<0.6?"gruppe_hang":"fels_gross",p); stat.hang++;
+          if(Rb()<0.55)continue;
+          const p=posS(s2+Rb()*3,sg*(5.8+Rb()*6)); if(!ok(p,5.0)||nah(p.gx,p.gy,4.2))continue;
+          const r=Rb(), nm=r<0.35?"fels_spitz":r<0.6?"gruppe_hang":"fels_gross"; if(!halt(p,nm))continue; setze(nm,p); stat.hang++;
         }
       }
     }
