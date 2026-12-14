@@ -451,3 +451,16 @@ Noch offen, beides klein:
 **Bekannt:** Die Kamera zeigt am Kartenrand die leere Welt hinter der Karte (wie vorher, bei der größeren Karte nicht schlimmer). Start und Ziel liegen nach dem Kehrenmuster nah beieinander, das Zieltor steht dann im Vordergrund und verdeckt kurz einzelne Läufer.
 
 **Aufnahmen:** `node scripts/aufnahme-strecken-abschnitte-14-12.mjs <ordner> <präfix> --zeiten=0.5,3,21.5 --strecke=<text> --canvas --cvgroesse=1920x1080` (Messhebel `__arena.streckenAbschnitte(true)`, ohne Browser-Rennen `bahnLauf`; Tests `tests/strecken-abschnitte-*.test.ts`).
+
+## 19. S1 auf weitere Gebiete übertragen (14.12.): Wüstenpfad zuerst
+
+Das breite Tor aus PR #2269 gibt es je Gebiet als Bausteine; für S1 wird je Gebiet EIN Bild für acht Spuren zusammengesetzt (`python3 -I scripts/baue-strecken-assets-probe.py <gebiet> --tor8` schreibt `<gebiet>/tor_8.png` und druckt den Fußpunkt für `ZFH_GEBIET.fuss`; für Frostpass reproduziert es `[250, 357]` und das vorhandene Bild bit-gleich). Im Gebiet stehen dann `bilder.r_tor8`, `fuss.r_tor8` und `torBreit:"r_tor8"`; der Wegbau (61-09) liest nur `torBreit`.
+
+| Gebiet | Stand | Bild | Fußpunkt |
+|---|---|---|---|
+| Frostpass | in PR #2271 | `frostpass/tor_8.png` | `[250, 357]` |
+| Wüstenpfad | gebaut (Probe, PM-Sichtung offen) | `wuestenpfad/tor_8.png` (492 × 474, 18 Teile; lose Splitter unter dem Tuch fallen im Bauskript weg: `tor8_bereinigen`) | `[251, 376]` |
+| Moorwald | gebaut (Probe) | `moorwald/tor_8.png` (535 × 424, Bereinigung an) | `[265, 330]` |
+| Höllenschlund | gebaut (Probe) | `hoellenschlund/tor_8.png` (445 × 490): das Tuch hängt über die ganze Breite, kein offener Balken; Läufer gehen darunter durch | `[224, 378]` |
+
+Das Wüsten-Tor ist rund 1,4-mal so hoch wie das Frostpass-Tor. Damit die Pfeilerkappen vor dem Start im Bild bleiben, hält die Kamera in der Aufstellung höher (Gebiet-Merkmal `torHoch` nur im Wüstenpfad: Zielpunkt 45 Einheiten höher, Fokus-Läufer darf bis 80 % der Bildhöhe tief stehen; nur Bild, die anderen Gebiete unverändert; im Höllenschlund schaut die rechte Pfeilerkappe in der Aufstellung knapp über den Bildrand, dort stand der Läufer bei 0,8 zu tief im Profil). Stempel `streckenAbschnitte` bleibt aus, Fingerabdruck unverändert. Aufnahmen: `/mnt/project-files/strecken-s1/{wueste,moor,hoelle}-{1-aufstellung,2-verengung,3-ziel}-1920.jpg` (Seeds `wueste-s1`, `moor-s1`, `hoelle-s1`; Kulissen `wueste-hitze`, `etappe-mittelgebirge`, `etappe-vulkan`).
