@@ -2059,6 +2059,14 @@ export type PlayerScoutIntelRecord = {
   parked?: boolean;
   /** Quelle `auftrag` (Scouting-Aufträge, 13.12.): der Auftrag, der den Spieler gesichtet hat (`seasonState.scoutAuftraegeByTeamId`). */
   auftragId?: string;
+  /**
+   * Quelle `auftrag`, Wissen für alle Gesichteten (14.12.): Zeitpunkt der letzten Sichtung bzw. Pflege (Spieljahr und Spieltag). Daraus verblasst die
+   * Sicherheit (`lib/scouting/scout-wissen.ts`). Fehlt = altes Wissen ohne Verblassen.
+   */
+  sichtJahr?: number;
+  sichtSpieltag?: number;
+  /** Warum der Gesichtete nicht passte: `art:schluessel:schwelle` des ersten verfehlten Ziels (nur Kurzbericht, kein Fund). */
+  grund?: string;
 };
 
 /**

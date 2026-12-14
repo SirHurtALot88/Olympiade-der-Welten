@@ -1,3 +1,4 @@
+import { scoutWissenAktivFuer, scoutWissenSicherheit } from "@/lib/scouting/scout-wissen";
 import type { GameState, Player, PlayerScoutIntelRecord, ScoutIntelSource } from "@/lib/data/olyDataTypes";
 import { getFacilityLevel, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import {
@@ -198,6 +199,7 @@ export function refreshScoutPipeline(gameState: GameState, teamId: string): Game
     if (existing) {
       // Wieder aktiv: das Park-Flag fällt weg, der Fortschritt bleibt.
       const reactivated: PlayerScoutIntelRecord = { ...existing, source };
+      if (existing.source === "auftrag" && source !== "auftrag" && scoutWissenAktivFuer(gameState)) reactivated.certainty = scoutWissenSicherheit(gameState, existing);
       delete reactivated.parked;
       return reactivated;
     }
@@ -238,6 +240,16 @@ export function refreshScoutPipeline(gameState: GameState, teamId: string): Game
     if (existing.source === "auftrag" && !assigned.has(existing.playerId)) {
       records.push(existing);
       assigned.add(existing.playerId);
+    }
+  }
+  // WISSEN FÜR ALLE GESICHTETEN (14.12.): Wissen aus früheren Saisons bleibt erhalten und verblasst nur langsam (`scout-wissen.ts`), es fällt
+  // hier nicht mit dem Saisonwechsel weg. Gilt nur mit Stempel „neu“.
+  if (scoutWissenAktivFuer(gameState)) {
+    for (const alt of gameState.seasonState.scoutIntelByTeamId?.[teamId] ?? []) {
+      if (alt.source === "auftrag" && alt.seasonId !== seasonId && alt.sichtJahr != null && !assigned.has(alt.playerId)) {
+        records.push(alt);
+        assigned.add(alt.playerId);
+      }
     }
   }
 

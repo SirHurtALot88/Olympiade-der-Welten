@@ -19,6 +19,7 @@ import {
   type ScoutZielAnzeige,
 } from "@/lib/scouting/scout-auftraege";
 import { SCOUT_AUFTRAG_STUFEN, scoutAuftragStufe } from "@/lib/scouting/scout-auftrag-tabelle";
+import { scoutWissenSicherheit } from "@/lib/scouting/scout-wissen";
 import { getScoutingOfficeLevel } from "@/lib/scouting/scouting-reveal-state";
 import { getScoutingWatchlistForTeam } from "@/lib/scouting/scouting-watchlist-service";
 
@@ -116,6 +117,11 @@ export type ScoutAuftraegeAnsicht = {
   kaderSchnitt: { pow: number; spe: number; men: number; soc: number };
   karten: ScoutAuftragKarte[];
   neueFundeGesamt: number;
+  /**
+   * Wissen für alle Gesichteten (14.12.): Spieler, die der Scout gesichtet hat und die in keiner Fundliste stehen (sie passten nicht). Sie bringen
+   * trotzdem den Kurzbericht; die Spalte „Gesucht“ zeigt, warum sie nicht passten. Sortiert nach Sicherheit, dann Name; höchstens `SCOUT_KURZBERICHT_MAX`.
+   */
+  kurzberichte: ScoutFundZeile[];
 };
 
 export function disziplinName(gameState: GameState, disziplinId: string): string {
@@ -244,7 +250,7 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
     neu: Boolean(auftrag.letzterLauf && !auftrag.letzterLauf.ruhte && fund.seit === auftrag.letzterLauf.schluessel),
     knapp,
     wissensStufe: scoutFundWissensStufe(gameState, teamId, player.id),
-    wissenProzent: Math.max(0, Math.min(100, record?.certainty ?? 0)),
+    wissenProzent: Math.max(0, Math.min(100, record ? scoutWissenSicherheit(gameState, record) : 0)),
     achsen: { pow: kern?.pow ?? 0, spe: kern?.spe ?? 0, men: kern?.men ?? 0, soc: kern?.soc ?? 0 },
     ziele: scoutZielAnzeigen(gameState, teamId, auftrag, player).map((ziel) => zielZeile(gameState, ziel)),
     marktwert: player.marketValue ?? null,
@@ -304,6 +310,17 @@ export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string):
     };
   });
 
+  const inListe = new Set(stand.auftraege.flatMap((a) => [...a.funde, ...a.knappDaneben].map((f) => f.playerId)));
+  const kurzberichte = (gameState.seasonState.scoutIntelByTeamId?.[teamId] ?? [])
+    .filter((r) => r.source === "auftrag" && !inListe.has(r.playerId) && scoutWissenSicherheit(gameState, r) > 0 && spieler.has(r.playerId))
+    .sort((a, b) => scoutWissenSicherheit(gameState, b) - scoutWissenSicherheit(gameState, a) || (spieler.get(a.playerId)!.name < spieler.get(b.playerId)!.name ? -1 : 1))
+    .flatMap((r) => {
+      const auftrag = stand.auftraege.find((a) => a.id === r.auftragId) ?? stand.auftraege[0];
+      if (!auftrag) return [];
+      const zeile = fundZeile(gameState, teamId, auftrag, { playerId: r.playerId, note: 0, seit: `${gameState.season.id}:md${r.sichtSpieltag ?? ""}` }, true, spieler, vergeben, wunschliste, kader);
+      return zeile ? [zeile] : [];
+    });
+
   const bezahlte = Math.max(0, laufende.length - 1);
   const gebuehrenBisher = stand.gebuehren.filter((g) => g.seasonId === gameState.season.id).reduce((summe, g) => summe + g.betrag, 0);
   const naechste = buero < SCOUT_AUFTRAG_STUFEN.length - 1 ? SCOUT_AUFTRAG_STUFEN[buero + 1]! : null;
@@ -323,6 +340,7 @@ export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string):
     kaderSchnitt: { pow: top6Schnitt(kader.nachAchse.pow), spe: top6Schnitt(kader.nachAchse.spe), men: top6Schnitt(kader.nachAchse.men), soc: top6Schnitt(kader.nachAchse.soc) },
     karten,
     neueFundeGesamt: karten.reduce((summe, k) => summe + k.neueFunde, 0),
+    kurzberichte,
   };
 }
 
