@@ -49,13 +49,16 @@ PLATTE = {
     ("h", "gipfel"): dict(schnitt=0.85),
     ("w", "spez_a"): dict(schnitt=0.77),
     ("m", "spez_b"): dict(schnitt=0.60, offnen=True),
+    ("m", "pflanze"): dict(schnitt=1.0, farbe=[("scheibe", 0.62), ("gruenspur", 0.82)]),                      # dunkle Scheibe unter dem Gras
     ("m", "busch"): dict(schnitt=1.0, farbe=("violett", 0.55)),                        # dunkel-lila Scheibe unter dem Farn
     ("m", "gipfel"): dict(schnitt=0.81, farbe=("moos", 0.62), offnen=True),            # Rasenblock unter dem Turm
     ("w", "zuschauer"): dict(schnitt=0.72, farbe=[("sand", 0.36), ("braun", 0.5)], offnen=True),
 }
 # nicht sauber wegzuschneiden (Platte hat dieselben Farben wie das Teil oder hoeher als der Fuss): Nachbestell-Liste
 NACHBESTELLEN = [("h", "zuschauer")]   # Probe h_zuschauer_iso2 stand wieder auf Platte
-FARBEN = {"violett": lambda a: (a[..., 2] > a[..., 1] + 18) & (a[..., 2] > a[..., 0]) & (a[..., :3].max(axis=2) < 130),
+FARBEN = {"gruenspur": lambda a: (a[..., 1] > a[..., 0] + 30) & (a[..., 1] > a[..., 2] + 25) & (a[..., 1] < 150),
+          "scheibe": lambda a: (((a[..., 2] > a[..., 1] + 18) & (a[..., 2] > a[..., 0])) | ((abs(a[..., 0] - a[..., 1]) < 10) & (a[..., 2] > a[..., 0] + 8))) & (a[..., :3].max(axis=2) < 130),
+          "violett": lambda a: (a[..., 2] > a[..., 1] + 18) & (a[..., 2] > a[..., 0]) & (a[..., :3].max(axis=2) < 130),
           "moos": lambda a: (a[..., 1] > a[..., 0] + 35) & (a[..., 1] > a[..., 2] + 35) & (a[..., 1] > 110),
           "dunkelblau": lambda a: (a[..., 2] > a[..., 0] + 25) & (a[..., :3].max(axis=2) < 120),
           "braun": lambda a: (a[..., 0] > 130) & (a[..., 1] > 80) & (a[..., 2] < 95) & (a[..., 0] - a[..., 1] > 35) & (a[..., 1] > 75),
@@ -74,7 +77,6 @@ FLECK = {
     # Moorwald: hellgruene Moosflecken zum Bodenton abdunkeln und weich auslaufen lassen
     ("m", "fels_klein"): dict(ab=0.7, farbe="moos"), ("m", "fels_gross"): dict(ab=0.78, farbe="moos"), ("m", "fels_spitz"): dict(ab=0.8, farbe="moos"),
     ("m", "fels_breit"): dict(ab=0.6, farbe="moos"), ("m", "baum_a"): dict(ab=0.88, farbe="moos"), ("m", "baum_b"): dict(ab=0.88, farbe="moos"),
-    ("m", "pflanze"): dict(ab=0.75, farbe="dunkel", tint=0.0),
     ("m", "spez_a"): dict(ab=0.85, farbe="moos"),
 }
 BODENTON = {"m": "zf-moorwald/boden.png", "w": "zf-wuestenpfad/boden.png", "h": "hoellenschlund-iso/boden.png"}
@@ -112,7 +114,7 @@ def platte_weg(im, spec):
     arr[int(h * spec["schnitt"]):, :, 3] = 0
     f = spec.get("farbe", [])
     for name, ab in ([f] if isinstance(f, tuple) else f):
-        m = FARBEN[name](arr); m[:int(h * ab)] = False
+        m = FARBEN[name](arr.astype(np.int16)); m[:int(h * ab)] = False
         arr[m, 3] = 0
     if spec.get("offnen"):   # duenne Restlinien (Plattenkante) verschwinden, Figuren (>= 2 Bildpunkte dick) bleiben
         a = arr[..., 3] > 8; y0 = int(h * 0.45)
