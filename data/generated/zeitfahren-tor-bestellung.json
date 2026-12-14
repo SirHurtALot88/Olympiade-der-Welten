@@ -1,0 +1,596 @@
+{
+ "f_tor": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall frost covered stone archway gate, two thick stone pillars joined by a heavy arched top, a wide blue and white checkered start and finish banner hanging across the top, glowing blue crystal lanterns on the pillars and hanging icicles, the pillar feet end in rough uneven rock, wide enough for runners to pass through, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light",
+  "saat": 9901,
+  "zweck": "Start-/Ziel-Tor Iso ohne Sockel",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-14T19:14:05Z",
+  "gen_vorher": 1677.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1676.046,
+  "dateien": [
+   "f_tor.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "f_tor2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall frost covered stone archway gate turned 45 degrees and seen diagonally from a corner, two thick cracked stone pillars with both side faces visible, a heavy arched top beam with a blue and white checkered start and finish banner hanging below it, thick ice crusts and long icicles, a burning iron lantern with blue flame on one pillar, snow drifting softly around the pillar feet, wide enough for runners to pass through, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light",
+  "saat": 10011,
+  "zweck": "Start-/Ziel-Tor Iso ohne Sockel",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-14T19:17:26Z",
+  "gen_vorher": 1676.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1675.046,
+  "dateien": [
+   "f_tor2.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "f_tafel": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a frost covered stone timing tablet standing on two thick posts, turned 45 degrees and seen diagonally with its side face visible, a glowing blue rune clock dial in the middle of the slab, cracked stone, ice crusts and icicles on top, a small burning lantern with blue flame beside it, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light",
+  "saat": 10021,
+  "zweck": "Zwischenzeit-Tafel Iso ohne Sockel",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T19:19:32Z",
+  "gen_vorher": 1675.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1674.046,
+  "dateien": [
+   "f_tafel.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "f_zentrum": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a towering frozen mountain peak landmark, jagged slate grey cliffs with thick snow and ice crusts, a ring of glowing blue ice crystals crowning the summit, frozen waterfalls of glowing blue ice running down its sides, a cave mouth at the foot, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light",
+  "saat": 10031,
+  "zweck": "Zentrum (Wahrzeichen) Iso ohne Sockel",
+  "gen": [
+   160,
+   160
+  ],
+  "datum": "2026-12-14T19:19:45Z",
+  "gen_vorher": 1674.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1673.046,
+  "dateien": [
+   "f_zentrum.png"
+  ],
+  "groesse": [
+   160,
+   160
+  ]
+ },
+ "f_zentrum2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a lone towering frozen mountain with a steep snowy peak, gentle snow covered foothills spreading out at its base and fading into the snow, a ring of glowing blue ice crystals on the summit, frozen glowing blue waterfalls running down its sides, jagged slate grey rock ridges, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light",
+  "saat": 10041,
+  "zweck": "Zentrum (Wahrzeichen) Iso ohne Sockel",
+  "gen": [
+   160,
+   160
+  ],
+  "datum": "2026-12-14T19:20:12Z",
+  "gen_vorher": 1673.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1672.046,
+  "dateien": [
+   "f_zentrum2.png"
+  ],
+  "groesse": [
+   160,
+   160
+  ]
+ },
+ "w_tor": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall weathered sandstone archway gate turned 45 degrees and seen diagonally from a corner, two thick cracked carved sandstone pillars with both side faces visible, a heavy arched top beam with a turquoise cloth banner hanging below it and bleached skulls as ornaments, a burning iron brazier with orange flame on a pillar, sand drifting softly around the pillar feet, wide enough for runners to pass through, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, turquoise accents",
+  "saat": 10151,
+  "zweck": "Start-/Ziel-Tor Iso ohne Sockel",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-14T19:21:59Z",
+  "gen_vorher": 1672.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1671.046,
+  "dateien": [
+   "w_tor.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "w_tafel": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a weathered sandstone timing tablet standing on two thick posts, turned 45 degrees and seen diagonally with its side face visible, a glowing turquoise glyph clock dial in the middle of the slab, cracked stone, bleached bones and a torn turquoise cloth, a small burning lantern beside it, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, turquoise accents",
+  "saat": 10161,
+  "zweck": "Zwischenzeit-Tafel Iso ohne Sockel",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T19:22:22Z",
+  "gen_vorher": 1671.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1670.046,
+  "dateien": [
+   "w_tafel.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "w_zentrum": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a huge ancient sandstone pyramid with a giant carved stone pharaoh head at one side, ruined broken pillars, weathered blocks and cracks, rising straight out of rolling sand dunes with its base buried in drifting sand, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, turquoise accents",
+  "saat": 10171,
+  "zweck": "Zentrum (Wahrzeichen) Iso ohne Sockel",
+  "gen": [
+   160,
+   160
+  ],
+  "datum": "2026-12-14T19:22:41Z",
+  "gen_vorher": 1670.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1669.046,
+  "dateien": [
+   "w_zentrum.png"
+  ],
+  "groesse": [
+   160,
+   160
+  ]
+ },
+ "m_tor": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall gnarled dead wood and mossy stone archway gate turned 45 degrees and seen diagonally from a corner, two thick twisted trunk pillars with both side faces visible, a heavy arched top beam with a purple cloth banner hanging below it, glowing green lanterns hanging from it, thick moss and hanging vines, roots spreading softly into the mud around the pillar feet, wide enough for runners to pass through, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+  "saat": 10281,
+  "zweck": "Start-/Ziel-Tor Iso ohne Sockel",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-14T19:24:05Z",
+  "gen_vorher": 1669.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1668.046,
+  "dateien": [
+   "m_tor.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "m_tafel": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a mossy stone timing tablet standing on two gnarled wooden posts, turned 45 degrees and seen diagonally with its side face visible, a glowing green rune clock dial in the middle of the slab, cracked stone, hanging vines and small glowing mushrooms, a small hanging green lantern beside it, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+  "saat": 10291,
+  "zweck": "Zwischenzeit-Tafel Iso ohne Sockel",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T19:24:23Z",
+  "gen_vorher": 1668.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1667.046,
+  "dateien": [
+   "m_tafel.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "m_zentrum": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a gigantic ancient gnarled swamp tree with a huge twisted trunk and a glowing orange hollow in it, thick roots spreading out and sinking into the mud, hanging moss and glowing green lanterns on its branches, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+  "saat": 10301,
+  "zweck": "Zentrum (Wahrzeichen) Iso ohne Sockel",
+  "gen": [
+   160,
+   160
+  ],
+  "datum": "2026-12-14T19:24:40Z",
+  "gen_vorher": 1667.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1666.046,
+  "dateien": [
+   "m_zentrum.png"
+  ],
+  "groesse": [
+   160,
+   160
+  ]
+ },
+ "m_tor2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall mossy stone archway gate turned 45 degrees and seen diagonally from a corner, two thick cracked mossy stone pillars wrapped in twisted tree roots with both side faces visible, the roots spreading out and sinking into the mud at the pillar feet, a heavy arched top beam of gnarled roots with a purple cloth banner hanging below it, glowing green lanterns, hanging vines, wide enough for runners to pass through, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+  "saat": 10311,
+  "zweck": "Start-/Ziel-Tor Iso ohne Sockel",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-14T19:26:09Z",
+  "gen_vorher": 1666.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1665.046,
+  "dateien": [
+   "m_tor2.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "m_zentrum2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a gigantic gnarled ancient swamp tree with a dark twisted mossy trunk, a drooping canopy of dark murky green and purple leaves with long hanging vines and moss, a deep hollow in the trunk glowing toxic green, huge roots sinking into the black mud, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+  "saat": 10321,
+  "zweck": "Zentrum (Wahrzeichen) Iso ohne Sockel",
+  "gen": [
+   160,
+   160
+  ],
+  "datum": "2026-12-14T19:26:31Z",
+  "gen_vorher": 1665.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1664.046,
+  "dateien": [
+   "m_zentrum2.png"
+  ],
+  "groesse": [
+   160,
+   160
+  ]
+ },
+ "m_zentrum3": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a gigantic gnarled ancient swamp tree with a dark twisted mossy trunk, a large door sized hollow in the middle of the front of the trunk glowing toxic green from inside, a drooping canopy of dark murky green and purple leaves with long hanging vines and moss, huge roots sinking into the black mud, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+  "saat": 10331,
+  "zweck": "Zentrum (Wahrzeichen) Iso ohne Sockel",
+  "gen": [
+   160,
+   160
+  ],
+  "datum": "2026-12-14T19:27:35Z",
+  "gen_vorher": 1664.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1663.046,
+  "dateien": [
+   "m_zentrum3.png"
+  ],
+  "groesse": [
+   160,
+   160
+  ]
+ },
+ "h_tor": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall black basalt archway gate turned 45 degrees and seen diagonally from a corner, two thick cracked basalt pillars with both side faces visible and glowing orange lava cracks, a heavy arched top beam with a tattered red banner and horned skull ornaments, hanging iron chains and drifting embers, rough broken rocks and ash heaped around the pillar feet, wide enough for runners to pass through, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers",
+  "saat": 10041,
+  "zweck": "Start-/Ziel-Tor Iso ohne Sockel",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-14T19:28:57Z",
+  "gen_vorher": 1663.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1662.046,
+  "dateien": [
+   "h_tor.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "h_tafel": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a cracked black basalt timing tablet standing on two thick basalt posts, turned 45 degrees and seen diagonally with its side face visible, a glowing orange rune clock dial in the middle of the slab, lava glowing in its cracks, a horned skull on top and a small burning iron brazier beside it, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers",
+  "saat": 10051,
+  "zweck": "Zwischenzeit-Tafel Iso ohne Sockel",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T19:29:17Z",
+  "gen_vorher": 1662.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1661.046,
+  "dateien": [
+   "h_tafel.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "h_zentrum": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a lone towering black basalt volcano landmark with a smoking crater and glowing embers at the summit, glowing orange lava rivers running down its jagged sides, ash covered foothills spreading out and fading into the ground at its base, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers",
+  "saat": 10061,
+  "zweck": "Zentrum (Wahrzeichen) Iso ohne Sockel",
+  "gen": [
+   160,
+   160
+  ],
+  "datum": "2026-12-14T19:29:36Z",
+  "gen_vorher": 1661.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1660.046,
+  "dateien": [
+   "h_zentrum.png"
+  ],
+  "groesse": [
+   160,
+   160
+  ]
+ },
+ "h_zentrum2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a massive squat cone shaped black basalt volcano with rugged jagged cracked basalt cliffs on its flanks, a few short glowing orange lava channels, a wide glowing orange lava crater at the top, big broken boulders around its base, no smoke, no clouds, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers",
+  "saat": 10071,
+  "zweck": "Zentrum (Wahrzeichen) Iso ohne Sockel",
+  "gen": [
+   160,
+   160
+  ],
+  "datum": "2026-12-14T19:31:16Z",
+  "gen_vorher": 1660.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1659.046,
+  "dateien": [
+   "h_zentrum2.png"
+  ],
+  "groesse": [
+   160,
+   160
+  ]
+ }
+}
