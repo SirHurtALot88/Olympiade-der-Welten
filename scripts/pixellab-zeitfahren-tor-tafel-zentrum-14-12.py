@@ -54,8 +54,16 @@ TEXT["w_tafel"] = ("a weathered sandstone timing tablet standing on two thick po
                    "a glowing turquoise glyph clock dial in the middle of the slab, cracked stone, bleached bones and a torn turquoise cloth, a small burning lantern beside it")
 TEXT["w_zentrum"] = ("a huge ancient sandstone pyramid with a giant carved stone pharaoh head at one side, ruined broken pillars, weathered blocks and cracks, "
                      "rising straight out of rolling sand dunes with its base buried in drifting sand, seen diagonally from above")
+# Moorwald
+TEXT["m_tor"] = ("a tall gnarled dead wood and mossy stone archway gate turned 45 degrees and seen diagonally from a corner, two thick twisted trunk pillars with both side faces visible, "
+                 "a heavy arched top beam with a purple cloth banner hanging below it, glowing green lanterns hanging from it, thick moss and hanging vines, "
+                 "roots spreading softly into the mud around the pillar feet, wide enough for runners to pass through")
+TEXT["m_tafel"] = ("a mossy stone timing tablet standing on two gnarled wooden posts, turned 45 degrees and seen diagonally with its side face visible, "
+                   "a glowing green rune clock dial in the middle of the slab, cracked stone, hanging vines and small glowing mushrooms, a small hanging green lantern beside it")
+TEXT["m_zentrum"] = ("a gigantic ancient gnarled swamp tree with a huge twisted trunk and a glowing orange hollow in it, thick roots spreading out and sinking into the mud, "
+                     "hanging moss and glowing green lanterns on its branches, seen diagonally from above")
 GROESSE["zentrum"] = (160, 160)
-SAAT = {"f_tor": 9600 + 301, "f_tor2": 9600 + 411, "f_tafel": 9600 + 421, "f_zentrum": 9600 + 431, "f_zentrum2": 9600 + 441, "w_tor": 9700 + 451, "w_tafel": 9700 + 461, "w_zentrum": 9700 + 471}
+SAAT = {"f_tor": 9600 + 301, "f_tor2": 9600 + 411, "f_tafel": 9600 + 421, "f_zentrum": 9600 + 431, "f_zentrum2": 9600 + 441, "w_tor": 9700 + 451, "w_tafel": 9700 + 461, "w_zentrum": 9700 + 471, "m_tor": 9800 + 481, "m_tafel": 9800 + 491, "m_zentrum": 9800 + 501}
 ZWECK = {"tor": "Start-/Ziel-Tor", "tafel": "Zwischenzeit-Tafel", "zentrum": "Zentrum (Wahrzeichen)"}
 
 

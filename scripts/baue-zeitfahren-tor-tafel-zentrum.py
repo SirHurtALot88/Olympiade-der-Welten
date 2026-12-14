@@ -35,13 +35,14 @@ SCHNEE_WEG = {("f", "tor2"): dict(ab=0.6, breite=12, umriss=2, umriss_ab=0.78), 
               ("w", "zentrum"): dict(ab=0.62, breite=16, alle=True)}
 # Felsblock unter dem Berg (Diorama-Sockel): je Spalte alles unterhalb des tiefsten hellen Schneebildpunkts weg, danach laeuft der Schnee der Oberseite im Raster aus
 BLOCK_WEG = {("f", "zentrum"): dict(ab=0.5, zugabe=1)}
-FLECK = {}
+FLECK = {("w", "tafel"): dict(ab=0.78, farbe="sand", tint=0.6, breite=6)}   # heller Sandfleck unter der Tafel zum Bodenton abdunkeln
 # Frost-Tor: die Raute aus hellem Schnee unter den Pfeilern fliegt raus (Farbe), Reste duenner Randlinien auch (offnen); Pfeiler-Fuesse bleiben
 PLATTE = { ("f", "tor"): dict(schnitt=1.0, farbe=("schnee_hell", 0.66), offnen=True)}
 
 
 # Rechtecke (x0, x1, y0, y1 als Anteil des zugeschnittenen Bildes), die nach dem Schnitt wegfallen: Reste von Platte und Schneekruemeln zwischen und neben den Pfeilern
-WEG = {("f", "tor"): [(0.26, 0.62, 0.66, 1.0), (0.84, 1.0, 0.80, 1.0), (0.0, 0.08, 0.80, 1.0)]}
+WEG = {("w", "tor"): [(0.30, 0.47, 0.74, 1.0)],   # loses graues Becken (zweite, unbrennende Feuerschale) unten links
+       ("f", "tor"): [(0.26, 0.62, 0.66, 1.0), (0.84, 1.0, 0.80, 1.0), (0.0, 0.08, 0.80, 1.0)]}
 
 
 def rechtecke_weg(im, rects):
