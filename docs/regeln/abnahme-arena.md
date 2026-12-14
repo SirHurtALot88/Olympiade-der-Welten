@@ -215,6 +215,20 @@ Breakdance-Battles.
 
 **Jede Disziplin-Abnahme fährt die Sicht-Wächter** (`tests/arena-sicht-waechter.test.ts`, von Hand `npx tsx scripts/pruefe-sicht-waechter.ts`): Nähe (Akteur und Ziel bei Tackle, Sturz, Foul, Hilfe höchstens eine Körperlänge auseinander, in Rechnung und Bild), Blickrichtung (Figur schaut in ihre Bewegungsrichtung), Kamera (Akteur und Ziel im Bild, solange das Ereignis läuft), Weg (Läufer nie ohne Grund neben dem Weg). Neue Disziplin: eigene Spur anschließen und in `DISZIPLINEN` eintragen; bekannte Fehler nur mit Grund in `ERWARTET_ROT`, nie als übersprungener Test. Alles Weitere: `docs/regeln/sicht-waechter.md`.
 
+## Abnahme Zeitfahren = dieses Skript (Chris, 14.12.)
+
+**Ein Befehl, immer dasselbe Paket** (Browser nur für die Bilder, daher unter `flock`):
+
+`flock /tmp/oly-aufnahme.lock node scripts/abnahme-zeitfahren.mjs --gebiet=<hoellenschlund|frostpass|wuestenpfad|moorwald> --typ=<klassisch|flach|bergig|kopfstein|dirt> --saat=<n>`
+
+Schalter: `--kontakt=neu|qa` (Standard `neu`, `qa` = Messhebel mit vielen Begegnungen, nur für Bild und Nähe; Kamera-Wächter dann nicht gewertet), `--gross` (vier feste Bilder zusätzlich bei 2560×1440), `--max-ereignisse=8`, `--ohne-bilder` (nur Spur, Wächter, Bericht, ohne Chromium), `--ohne-figuren` (keine Testfiguren), `--fingerabdruck-voll` (fährt zusätzlich `pruefe-wertung-fingerabdruck.mjs --node --soll-pruefen`, mehrere Minuten), `--name=`, `--ausgabe=`.
+
+Das Paket liegt in `/mnt/project-files/abnahme/<datum>-<name>/`: `start`, `anstieg` (mittlere Steigung des Typs, sonst die Brücke), `mitte`, `ziel` bei 1920×1080; je **Körperkontakt** (Tackle `raus`, `sturz`, `abprall`, `anschieben`, `hilfe`, später `windschatten`, `heilung`) ein Bild kurz nach dem Ereignis; `bericht.md` und `bericht.json`. **Jede Interaktion steht als Zeile mit Akteur, Ziel, Abstand (Rechnung, Boden, Bild), Streckenposition beider in Prozent samt Differenz, Blickrichtung beider (gezeigt gegen Bewegung) und „beide im Bild“.** Ein Kontakt mit mehr als 2,0 m Rechnungsabstand ist eine FEHLER-Zeile und macht den Bericht ROT (Chris: ein Tackle bei 20 % Streckenabstand muss auffallen, Stichproben der Bilder allein reichen nicht). Der Bericht nennt außerdem Dauer (Rechen- und Anzeigesekunden), das Ergebnis der vier Sicht-Wächter (Nähe, Blick, Kamera, Weg, mit `ERWARTET_ROT`) und den Rennen-Fingerabdruck.
+
+Zwei Datenquellen, bewusst getrennt ausgewiesen: die **Spur** (Node-Motor, feste Schritte 1/60 s, gerechnet, ohne Bild) und das **gezeigte Rennen** der Motor-Seite `battle-mode.html` (Live-Takt, mit Bild). Beide fahren dieselbe Saat, die Ereignisse stimmen aber nicht immer genau überein (gemessen am 14.12.: andere Zeiten, teils andere Zahl der Begegnungen); der Bericht nennt das als Hinweis, prüft beide Listen und liefert Bilder nur zum gezeigten Rennen. Ob das Live-Rennen und das gerechnete Rennen wirklich auseinanderlaufen, ist **offen** (Fund beim Bau des Skripts, nicht untersucht). Körperkontakte sind im echten Spiel selten (etwa einer je vier Saaten); wer ein Kontaktbild braucht, nimmt `--kontakt=qa`.
+
+Grenzen: Der Wächter sieht Rechnung und Bildposition, keine Pixel; ob Gebiet, Start/Ziel, Berge und Figuren gut aussehen, entscheidet weiter die Sichtung der Bilder (PM-Checkliste, `ui-stil.md`). Nur Werkzeug: Wertung und Spielstand bleiben unberührt (Fingerabdruck GESAMT unverändert).
+
 ## Sonden messen symmetrisch (Gast-Modus sym, Standard seit 07.12.)
 
 Beschluss der Projektleitung am 07.12. (`docs/design/sonden-gast-symmetrie-07-12.md`, Empfehlung 1). Ohne gesetzte Aufstellung stellt der Motor
