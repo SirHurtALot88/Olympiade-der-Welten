@@ -248,6 +248,18 @@ Spiel stellen beide Seiten auf, die KI die Besten zuerst. Seither gilt:
 - **Schalter:** `--cache-neu` (neu messen und überschreiben), `--ohne-cache` (weder lesen noch schreiben). **Wann `--ohne-cache`:** für die endgültige Abnahmezahl einer Engine-Änderung, die über ihre Modulgrenze hinauswirkt (Code einer Disziplin liest Code, der nur das Etikett einer anderen trägt; das Manifest ist eine Behauptung, kein Beweis), und wenn die Messskript-Logik geändert wurde, ohne die Versionskonstante hochzuzählen (`MESSSKRIPT_VERSION` im Skript).
 - **Der Fingerabdruck der Wertung bleibt ungecacht** (er ist die Prüfung). Wächter: `tests/messcache.test.ts`.
 
+## Bild = Wertung: Kontakte nur bei echter Nähe (Chris, 13.12.)
+
+Chris wörtlich, 13.12.: „Die Interaktion kann ja nur stattfinden, wenn die Charaktere auch beieinander stehen. Das gilt ja auch für alles. Und ich dachte, du baust eine Simulation, wo das, was man sieht, auch das ist, was passiert und gewertet wird. Und ein Tackle ist ja nicht, ich kann dich vom Start jetzt wegtackeln, sondern […] beim Tackeln musst du da auch berechnen, wo die Figur steht.“ Anlass: Im Zeitfahren „rausgetackelt“ bei 24 % gegen 3 % Streckenposition (Aufnahme mit Messhebel `qa`, 48 m); die echte Regel ließ zudem bis 8 m (Brücke) bzw. 4 m zu.
+
+Regel für **jede Interaktion in jeder Disziplin** (Tackle, Sturz, Platz machen, Tür zumachen, Anschieben, Hilfe, später Windschatten, Schutz im Kampf):
+- Sie gibt es nur, wenn beide Figuren **in der Rechnung UND im Bild direkt beieinander** sind (gleiche Position unter einer Körperlänge, im Zeitfahren `ZF_KO.naeheM` = 1,4 Weltmeter; der Sicht-Wächter erlaubt in der Rechnung 2,0 m und im Bild eine Figurenhöhe) und der Angreifer sichtbar zum Opfer aufschließt (von hinten, schneller).
+- **Messhebel dürfen nur Ergebnisse erzwingen, nie die Nähe aufweichen** (`bahnKontakt("qa")`, `"qa1"`, `"qa2"`, `"qa3"` liefern alle nur echte Nähe; die Zahl dahinter ist wirkungslos).
+- Wächter: `tests/bahn-kontakt-zeitfahren.test.ts` („Echte Naehe“); jeder Eintrag des Kontakt-Protokolls trägt `abstandM`. Messung der Abstandsverteilung: `bahnKontaktStand().log` je Spiel.
+- Folge für die Häufigkeit (Messung 13.12., 60 Spiele, Zeitfahren): Rempler 1,47 → 0,12, Rausschub 0,73 → 0,05, Lava-Sturz 0,40 → 0,00 je Spiel; Begegnungen insgesamt 9,0 → 6,5. Tackles sind seither seltene Ereignisse; mehr davon geht nur über mehr echte Engstellen oder dichtere Felder, nie über größere Abstände.
+- **Dichtere Startfolge (Chris, 14.12.): Startabstand 3,0 → 2,0 s bei Streckenfaktor 1,7 statt 1,4** (Regel `dicht` im Stempel `zeitfahrenStrecke`, Rückweg `OLY_ZEITFAHREN_STRECKE=lang`). Der Abstand ist der Hebel für die Nähe, die Nähe-Regel bleibt (jetzt 1,4 m, #2225); die längere Strecke hält die Spieldauer bei 3:06 (mit 2,0 s und Faktor 1,4 wären es 2:47, unter der Mindestdauer). Messung 200 Spiele: gegnerische Kontakte 0,1 → etwa 1,75 je Spiel, größter Kontaktabstand 1,4 m, rho 0,914, Pp 14,5 / 14,0. Doku `docs/design/zeitfahren-startabstand-14-12.md`.
+- Aufnahmen mit Ereignis: `scripts/suche-zeitfahren-kontakt-saat.mjs` findet eine echte Saat mit Begegnung, `AV_SAAT=<saat> AV_QA=neu` in `aufnahme-zeitfahren-tackle-13-12.mjs` filmt sie ohne Hebel.
+
 ## Wertungs-Fingerabdruck der Arena-Engine (aktueller Stand, ohne Verlauf)
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs --node` lässt die Wertung (alle Disziplinen, Spurt-Formate Hatz/HYROX, Saaten 1/7/42) über den Node-Motor
@@ -284,7 +296,7 @@ Schalter nur auf dem Server (compose + `deploy/hetzner/.env`), Stempel im Spiels
 | TDM-GEFECHT, TDM-GEFECHT-ALT, MINI-DM-FFA, MINI-DM-FFA-ALT | `OLY_KAMPF_REGEL=alt` | `seasonState.kampfRegel` |
 | GAST-RUECKFALL-ALT (Gast ohne Aufstellung: besten n wie Heim, 07.12. → erste n im Array) | `OLY_GAST_RUECKFALL=alt` (ab dem nächsten Spieltag; die neue Regel selbst greift im laufenden Spielstand erst ab Saisonwechsel) | `seasonState.gastRueckfall` |
 | TDM-EINZEL, DAUER-NEU, BREAKING-GAUNTLET-NEU2, DAUER-ALT | `OLY_DAUER_REGEL=neu` bzw. `alt` | `seasonState.dauerRegel` |
-| ZEITFAHREN-STRECKE-ALT | `OLY_ZEITFAHREN_STRECKE=alt` | `seasonState.zeitfahrenStrecke` |
+| ZEITFAHREN-STRECKE-ALT, ZEITFAHREN-DICHT (Startabstand 2,0 s und Strecke Faktor 1,7, 14.12.; Motor-Vorgabe ohne Umschlag bleibt „lang“, GESAMT unverändert) | `OLY_ZEITFAHREN_STRECKE=alt` bzw. `=lang` (Stand bis 14.12.) | `seasonState.zeitfahrenStrecke` |
 | BAHN-KONTAKT-NEU (Zeitfahren: Begegnung, Rausschub mit Wiedereinstieg, Lava-Sturz, Support-Impact; H4b, 13.12.; die Motor-Vorgabe ohne Umschlag bleibt „alt“, GESAMT unverändert) | `OLY_BAHN_KONTAKT=aus` (Notbremse `aus-sofort`) | `seasonState.bahnKontakt` |
 | TAKESHI-KURS-ALT / TAKESHI-KURS-LANG | `OLY_TAKESHI_KURS=alt` bzw. `=lang` | `seasonState.takeshiKurs` |
 | BUEHNE-INHALT-ALT | `OLY_SHOWCASE_FORMAT=alt`, `OLY_WETTESSEN_FORMAT=alt`, `OLY_SPEED_SCHACH_FORMAT=alt` | `seasonState.showcaseFormat` / `wettessenFormat` / `speedSchachFormat` |

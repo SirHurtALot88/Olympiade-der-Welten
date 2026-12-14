@@ -105,13 +105,13 @@
       "hash": "0fd5c9948bfe",
       "eintraege": 6
     },
-    "BAHN-KONTAKT-NEU": {
-      "hash": "7c2becba6c6d",
+    "ZEITFAHREN-DICHT": {
+      "hash": "caf3fea9e25d",
       "eintraege": 6
     },
-    "ZEITFAHREN-TYP": {
-      "hash": "00ff6797a0ab",
-      "eintraege": 12
+    "BAHN-KONTAKT-NEU": {
+      "hash": "d933bcc861df",
+      "eintraege": 6
     },
     "TAKESHI-KURS-ALT": {
       "hash": "1a566bff70bd",
@@ -421,24 +421,18 @@
     "spieleBahn time-trial/strecke-alt 1": "9cc29d3532d1",
     "spieleBahn time-trial/strecke-alt 7": "8a7186082fda",
     "spieleBahn time-trial/strecke-alt 42": "ccdd297bfa76",
-    "spiele time-trial/kontakt-neu 1": "2e373ef5b132",
-    "spiele time-trial/kontakt-neu 7": "50c928cce485",
-    "spiele time-trial/kontakt-neu 42": "63e3c98cc32e",
-    "spieleBahn time-trial/kontakt-neu 1": "5119253d474d",
-    "spieleBahn time-trial/kontakt-neu 7": "9b62ae63c05d",
-    "spieleBahn time-trial/kontakt-neu 42": "243407478f0f",
-    "spieleBahn time-trial/typ-flach 1": "2837c9c0acd3",
-    "spieleBahn time-trial/typ-flach 7": "f25d403bc960",
-    "spieleBahn time-trial/typ-flach 42": "bda67865509b",
-    "spieleBahn time-trial/typ-bergig 1": "f67a8e428f84",
-    "spieleBahn time-trial/typ-bergig 7": "f2ad61d82381",
-    "spieleBahn time-trial/typ-bergig 42": "0fe6c7877eff",
-    "spieleBahn time-trial/typ-kopfstein 1": "82a7845b37ea",
-    "spieleBahn time-trial/typ-kopfstein 7": "72139a65f102",
-    "spieleBahn time-trial/typ-kopfstein 42": "a651c68bbedb",
-    "spieleBahn time-trial/typ-dirt 1": "6d681186bafc",
-    "spieleBahn time-trial/typ-dirt 7": "3db392bc2dda",
-    "spieleBahn time-trial/typ-dirt 42": "fa9c8b09a98a",
+    "spiele time-trial/strecke-dicht 1": "62a12fa72069",
+    "spiele time-trial/strecke-dicht 7": "38233edcb5d3",
+    "spiele time-trial/strecke-dicht 42": "c9f44bb955e0",
+    "spieleBahn time-trial/strecke-dicht 1": "465937083754",
+    "spieleBahn time-trial/strecke-dicht 7": "c8a9590f105b",
+    "spieleBahn time-trial/strecke-dicht 42": "fb4a43bb852a",
+    "spiele time-trial/kontakt-neu 1": "825889a21091",
+    "spiele time-trial/kontakt-neu 7": "212ed3fa34ff",
+    "spiele time-trial/kontakt-neu 42": "7f63c76685f4",
+    "spieleBahn time-trial/kontakt-neu 1": "9ffd442d9225",
+    "spieleBahn time-trial/kontakt-neu 7": "8d3f0e31f596",
+    "spieleBahn time-trial/kontakt-neu 42": "7a4bb0403565",
     "spiele takeshis-castle/kurs-alt 1": "805eb59fb17d",
     "spiele takeshis-castle/kurs-alt 7": "d908e2967e81",
     "spiele takeshis-castle/kurs-alt 42": "c2f0477dfcb8",
