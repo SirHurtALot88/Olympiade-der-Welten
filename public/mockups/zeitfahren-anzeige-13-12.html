@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zeitfahren · Anzeige mit Zeiten, Rangband und Tabelle (Mockup 13.12.)</title>
+<link rel="icon" href="data:,">
+<!--
+  ZEITFAHR-ANZEIGE (13.12.): Erweiterung des Arena-HUD "Spielerlebnis" (28.11., #1779) um das, was eine Zeitfahr-Uebertragung braucht.
+  Erklaerung: docs/design/zeitfahren-anzeige-13-12.md
+  - RANGBAND unter dem Stand: alle zwoelf Fahrer von Platz 1 bis 12, Zeit, Abstand zum Vordermann, Punkte. Die Summe je Farbe ist der Team-Score.
+  - Spielerkarten nach PLATZ statt nach Impact, grosse Zahl = Zeit, darunter der Abstand zum Vordermann.
+  - Zwischenzeiten an den Messpunkten (40 %, 76 %, Ziel) auf der Streckenleiste und als Einblender.
+  - Einblender "Neue Bestzeit", "Knapp", "Entscheidung" (was braucht der letzte Fahrer).
+  - Gesamttabelle ueber dem Bild (Tab), Endstand mit der Kette Zeiten -> Plaetze -> Punkte -> Team-Score -> Ergebnis -> Liga.
+  - Regie-Feld nennt Einstellung UND Grund (Kamera-Regeln im Dokument).
+  ECHT: die Punkte-Formel (arena-engine/60-01 bahnRangliste: 80 % Platz-Punkte 12..1, 20 % nach Zeitabstand), Messpunkte 40 % und 76 %,
+        Namen, Portraits, Wappen. Hintergrund: die Iso-Welt aus hoellenschlund-iso-13-12.html (Fassung D), nur als Bild.
+  BEISPIEL: alle Zeiten, der Rennverlauf, Impact, das Ergebnis 5 : 6. Kein App-Code, 0 PixelLab-Generationen.
+  URL: ?szene=live|zz|best|duell|knapp|tabelle|letzter|ende   ?still=1 (ohne graue Leiste)
+  Tasten: 1 bis 8 Szene · Tab Tabelle · G graue Leiste
+-->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --heim:#F2A03D; --gast:#45B0C9; --gut:#62d394; --warn:#ff6058; --feuer:#ff8a3c;
+  --glas:rgba(8,11,17,.88); --glas2:rgba(18,24,36,.94);
+  --haus:"RaniraSeason",Georgia,serif; --zahl:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --schrift-haus:var(--haus); --schrift-zahl:var(--zahl); --kopf:2.25rem;
+}
+/* Entwurfsmass 120 x 67,5 rem (= 1920 x 1080 bei 16 px), waechst mit Breite UND Hoehe */
+html{font-size:clamp(10px,min(0.8333vw,1.4815vh),34px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#120808;overflow:hidden;color:var(--tinte);font-family:var(--zahl);-webkit-font-smoothing:antialiased;user-select:none}
+body.still{--kopf:0rem}
+a{color:inherit;text-decoration:none} img{display:block}
+.t{font-variant-numeric:tabular-nums} .vor{color:var(--gut)} .nach{color:var(--warn)}
+.demo{height:var(--kopf);display:flex;align-items:center;gap:.5rem;padding:0 .8rem;background:#0d1016;border-bottom:1px solid #222a38;font-size:.86rem;color:var(--leise);white-space:nowrap;overflow:hidden}
+.demo b{color:var(--creme);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:.75rem}
+.demo a{padding:.1rem .55rem;border:1px solid var(--linie);border-radius:1rem}
+.demo a.an{color:#17120a;background:var(--gold);border-color:var(--gold);font-weight:700}
+.demo span{margin-left:.6rem;color:var(--tinte);overflow:hidden;text-overflow:ellipsis}
+body.still .demo{display:none}
+.arena{position:relative;height:calc(100vh - var(--kopf));overflow:hidden;background:#05070a;isolation:isolate}
+iframe#welt{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+.schleier{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(5,7,10,.62) 0%,rgba(5,7,10,0) 24%,rgba(5,7,10,0) 76%,rgba(5,7,10,.7) 100%)}
+.hud{position:absolute;z-index:5}
+.glas{background:var(--glas);border:1px solid var(--linie);border-radius:.5rem}
+.gk{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:700}
+
+/* ---------- Kopf: Stand, Wertungsmass, Rangband ---------- */
+.sb{top:.7rem;left:50%;transform:translateX(-50%);width:74rem;overflow:hidden}
+.sbz{display:grid;grid-template-columns:minmax(0,1fr) auto 13rem auto minmax(0,1fr);align-items:center;height:4.2rem}
+.tm{display:flex;align-items:center;gap:.7rem;padding:0 .9rem;min-width:0;height:100%}
+.tm.h{background:linear-gradient(90deg,rgba(242,160,61,.3),transparent);border-left:.3rem solid var(--heim)}
+.tm.g{flex-direction:row-reverse;text-align:right;background:linear-gradient(270deg,rgba(69,176,201,.3),transparent);border-right:.3rem solid var(--gast)}
+.tm img{width:2.8rem;height:2.8rem;border-radius:.4rem;border:1px solid var(--linie-2);flex:none}
+.tm b{display:block;font:400 1.35rem/1.05 var(--haus);color:#fff;white-space:nowrap}
+.tm small{font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.pt{font-size:3.2rem;font-weight:700;line-height:1;padding:0 1rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pt.h.fuehrt{color:var(--heim)} .pt.g.fuehrt{color:var(--gast)}
+.mi{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;height:100%;border-left:1px solid var(--linie);border-right:1px solid var(--linie);background:rgba(0,0,0,.35);white-space:nowrap}
+.mi .dn{display:flex;align-items:center;gap:.35rem;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--gold)} .mi .dn img{width:1.1rem;height:1.1rem}
+.mi b{font-size:1.35rem;line-height:1;color:var(--creme)} .mi small{font-size:.76rem;color:var(--leise)}
+.mass{display:flex;align-items:center;gap:.7rem;height:2rem;padding:0 .8rem;border-top:1px solid var(--linie);background:rgba(0,0,0,.4);font-size:.9rem;white-space:nowrap}
+.mass .mk{display:inline-flex;align-items:center;gap:.4rem;height:1.45rem;padding:0 .65rem 0 .5rem;font-weight:700;letter-spacing:.11em;text-transform:uppercase;font-size:.8rem;color:#10131a;background:var(--creme);clip-path:polygon(.35rem 0,100% 0,calc(100% - .35rem) 100%,0 100%)}
+.mass .sp{flex:1} .mass .e1{color:var(--leise)} .mass .e1 b{color:var(--creme);font-size:1.1rem;margin-left:.3rem}
+.mass em{font-style:normal;color:var(--leise)}
+/* Rangband: Platz 1 links, Platz 12 rechts. Jede Zelle traegt die Punkte bei, die unten stehen. */
+.band{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:.2rem;padding:.55rem .5rem .45rem;border-top:1px solid var(--linie)}
+.bz{--c:var(--heim);position:relative;height:4.05rem;padding:.2rem .35rem 0 .4rem;border-radius:.25rem;border-top:.22rem solid var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 26%,#0c1017),#0c1017 85%);min-width:0}
+.bz.g{--c:var(--gast)}
+.bz .k{display:flex;align-items:baseline;gap:.25rem;white-space:nowrap;overflow:hidden}
+.bz .k i{font-style:normal;font-weight:700;font-size:.95rem;color:var(--c)} .bz .k b{font-weight:600;font-size:.86rem;overflow:hidden;text-overflow:ellipsis}
+.bz .z{font-size:1.12rem;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bz .p{display:flex;justify-content:space-between;align-items:baseline;font-size:.78rem;color:var(--leise);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bz .p b{color:var(--creme);font-weight:700;font-size:.86rem}
+.bz .ab{position:absolute;left:-.1rem;top:-.62rem;transform:translateX(-50%);padding:0 .25rem;height:.9rem;line-height:.9rem;border-radius:.45rem;background:#05070a;border:1px solid var(--linie-2);font-size:.66rem;font-weight:700;color:var(--creme);font-variant-numeric:tabular-nums;z-index:2;white-space:nowrap}
+.bz .ab.eng{background:var(--gold);color:#17120a;border-color:var(--gold)}
+.bz.faehrt{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 20%,#0c1017) 0 .35rem,color-mix(in srgb,var(--c) 9%,#0c1017) .35rem .7rem)}
+.bz.faehrt .z{font-style:italic;font-weight:600;color:var(--creme)}
+.bz.faehrt::after{content:"";position:absolute;left:0;bottom:0;height:.16rem;width:var(--pos);background:var(--c)}
+.bz.wartet{border-top-style:dashed;opacity:.62} .bz.wartet .z{font-size:.9rem;font-weight:600;color:var(--leise)}
+.bz.fokus{box-shadow:0 0 0 2px var(--gold)}
+.bz.best .z{color:var(--gold)}
+.bz.neu{animation:neu 1.2s ease-in-out infinite alternate} @keyframes neu{to{box-shadow:0 0 0 2px #fff,0 0 1rem var(--gold)}}
+.bleg{display:flex;gap:1.1rem;justify-content:center;padding:0 .8rem .4rem;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--stumm);font-weight:600;white-space:nowrap}
+.bleg i{display:inline-block;width:.9rem;height:.55rem;margin-right:.3rem;border-radius:.1rem;vertical-align:0;background:var(--creme)}
+.bleg i.f{background:repeating-linear-gradient(135deg,var(--creme) 0 .15rem,transparent .15rem .3rem);border:1px solid var(--creme)}
+.bleg i.w{background:none;border:1px dashed var(--leise)}
+
+/* ---------- Team-Spalten: Karten nach Platz ---------- */
+.sp{top:.7rem;width:21.2rem;display:flex;flex-direction:column;gap:.28rem}
+.sp.l{left:.8rem} .sp.r{right:.8rem}
+.sph{display:flex;align-items:baseline;justify-content:space-between;height:1.9rem;padding:0 .2rem}
+.sph b{font:400 1.2rem/1 var(--haus);color:var(--heim)} .sp.r .sph b{color:var(--gast)}
+.sph span{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--leise)}
+.sph span u{text-decoration:none;color:#17120a;background:var(--gold);padding:.05rem .4rem;border-radius:.6rem;margin-right:.3rem}
+.ka{--c:var(--heim);position:relative;display:grid;grid-template-columns:1.9rem 2.5rem minmax(0,1fr) auto;gap:.5rem;align-items:center;height:3.05rem;padding:0 .6rem 0 .2rem;background:var(--glas);border:1px solid var(--linie);border-left:.22rem solid var(--c);border-radius:.4rem}
+.sp.r .ka{--c:var(--gast)}
+.ka .pl{font-size:1.5rem;font-weight:700;text-align:center;color:var(--c);line-height:1}
+.ka .pl small{display:block;font-size:.58rem;letter-spacing:.08em;color:var(--leise);font-weight:700;text-transform:uppercase}
+.ka img{width:2.5rem;height:2.5rem;border-radius:.3rem;object-fit:cover;object-position:center 15%}
+.ka .n{min-width:0} .ka .n b{display:block;font:400 1.02rem/1.1 var(--haus);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ka .n span{display:block;font-size:.8rem;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ka .n span b{display:inline;font:700 .8rem var(--zahl);color:var(--creme)}
+.ka .n .tag{display:inline-block;margin-right:.3rem;padding:0 .3rem;border-radius:.15rem;font-size:.62rem;letter-spacing:.1em;font-weight:700;text-transform:uppercase;vertical-align:.08rem;background:var(--feuer);color:#17120a}
+.ka .n .tag.k{background:#31507a;color:#cfe3fa}
+.ka .w{text-align:right;white-space:nowrap} .ka .w b{display:block;font-size:1.35rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.ka .w small{font-size:.8rem;font-weight:700;font-variant-numeric:tabular-nums}
+.ka.faehrt .w b{font-style:italic;color:var(--creme)} .ka.wartet>*{opacity:.55}
+.ka.fokus{height:6.5rem;align-items:start;padding-top:.45rem;border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.ka.fokus .mess{position:absolute;left:.7rem;right:.7rem;bottom:.45rem;display:grid;grid-template-columns:repeat(3,1fr);gap:.3rem}
+.ka.fokus .mess div{padding:.12rem .4rem;border-radius:.2rem;background:rgba(255,255,255,.06);font-size:.78rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ka.fokus .mess small{display:block;font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--leise);font-weight:700}
+.ka.fokus .mess b{font-weight:700} .ka.fokus .mess div.offen{opacity:.5}
+
+/* ---------- Einblender (Rennmomente gehen vor "On Fire") ---------- */
+.einb{top:14.6rem;left:50%;transform:translateX(-50%) skewX(-8deg);display:none;align-items:stretch;min-width:34rem;max-width:60rem;background:linear-gradient(90deg,var(--c1),var(--c2));color:#17120a;box-shadow:0 .6rem 2rem rgba(0,0,0,.6);white-space:nowrap}
+.einb>*{transform:skewX(8deg)}
+.einb img{width:4.2rem;height:4.2rem;object-fit:cover;object-position:center 15%;margin:.35rem 0 .35rem .9rem;border:2px solid #17120a;border-radius:.3rem}
+.einb .tx{padding:.45rem 1.4rem .45rem .9rem} .einb .tx h3{margin:0;font:400 1.75rem/1.1 var(--haus)}
+.einb .tx p{margin:.1rem 0 0;font-size:1.02rem;font-weight:600} .einb .tx p b{font-weight:700}
+.einb .li{display:flex;flex-direction:column;justify-content:center;gap:.05rem;padding:.3rem 1.2rem .3rem 1rem;background:rgba(10,12,18,.92);color:var(--tinte);font-size:.9rem;font-variant-numeric:tabular-nums}
+.einb .li div{display:grid;grid-template-columns:1.1rem 6rem 3.6rem;gap:.4rem} .einb .li div b{font-weight:700} .einb .li div.ich{color:var(--gold)}
+.einb.best{--c1:#ffe08a;--c2:var(--gold)} .einb.zz{--c1:#bdf0d2;--c2:var(--gut)} .einb.zz.rot{--c1:#ffc2bd;--c2:#ff8a80}
+.einb.knapp{--c1:#fff;--c2:#d9dee8} .einb.ents{--c1:#ffd9b0;--c2:var(--feuer)}
+body.e-an .einb{display:flex}
+/* Duell gegen die Uhr: Balken, wie weit der Fahrende vor oder hinter der Zeit liegt, um die es geht */
+.uhr{bottom:9.4rem;left:50%;transform:translateX(-50%);display:none;width:40rem;padding:.5rem .9rem .6rem}
+body.u-an .uhr{display:block}
+.uhr .o{display:flex;justify-content:space-between;align-items:baseline;white-space:nowrap}
+.uhr .o b{font:400 1.25rem/1.1 var(--haus)} .uhr .o span{font-size:.9rem;color:var(--leise)}
+.uhr .bk{position:relative;height:1.5rem;margin-top:.35rem;border-radius:.2rem;background:linear-gradient(90deg,rgba(98,211,148,.28) 0 50%,rgba(255,96,88,.28) 50% 100%)}
+.uhr .bk::before{content:"";position:absolute;left:50%;top:-.2rem;bottom:-.2rem;width:2px;background:#fff}
+.uhr .bk i{position:absolute;top:.15rem;bottom:.15rem;width:.5rem;border-radius:.1rem;background:#fff;transform:translateX(-50%)}
+.uhr .u{display:flex;justify-content:space-between;margin-top:.25rem;font-size:.78rem;color:var(--leise);text-transform:uppercase;letter-spacing:.08em;font-weight:600;white-space:nowrap}
+.uhr .u b{font-size:1.25rem;letter-spacing:0;font-variant-numeric:tabular-nums}
+
+/* ---------- Blase am Fahrer, dem die Kamera folgt ---------- */
+.blase{left:50%;top:50%;transform:translate(-50%,-100%);padding:.25rem .6rem;border-radius:.3rem;background:var(--glas2);border:1px solid var(--gold);font-size:.92rem;white-space:nowrap;text-align:center}
+.blase b{font-weight:700} .blase small{display:block;font-size:.74rem;color:var(--leise)}
+
+/* ---------- unten: Regie-Feld, Karte, Streckenleiste, Info, Impact ---------- */
+.regie{left:.8rem;bottom:20.3rem;width:21.2rem;padding:.4rem .7rem;border-left:.22rem solid var(--gold)}
+.regie b{display:block;font:400 1.02rem/1.15 var(--haus);color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .regie span{display:block;font-size:.86rem;color:var(--tinte);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.karte{left:.8rem;bottom:9.4rem;width:21.2rem;height:10.5rem;padding:.3rem}
+.karte svg{width:100%;height:100%} .karte .gk{position:absolute;left:.6rem;bottom:.35rem}
+.info{right:.8rem;bottom:9.4rem;width:21.2rem;padding:.45rem .7rem;font-size:.92rem}
+.info div{display:flex;justify-content:space-between;gap:.6rem;white-space:nowrap;line-height:1.45} .info div span{color:var(--leise);text-transform:uppercase;letter-spacing:.1em;font-size:.72rem;font-weight:700} .info div b{font-weight:700;font-variant-numeric:tabular-nums}
+.info div.ents{display:block;white-space:normal;margin-top:.3rem;padding-top:.35rem;border-top:1px solid var(--linie);line-height:1.25} .info div.ents span{display:block;color:var(--feuer)}
+.profil{left:.8rem;right:.8rem;bottom:3.6rem;height:5.4rem;padding:0}
+.profil svg{position:absolute;inset:0;width:100%;height:100%}
+.profil .mp{position:absolute;top:.25rem;transform:translateX(-50%);text-align:center;white-space:nowrap;font-size:.8rem;line-height:1.15}
+.profil .mp small{display:block;font-size:.62rem;letter-spacing:.12em;font-weight:700;color:var(--gold);text-transform:uppercase}
+.profil .mp b{font-weight:700;font-variant-numeric:tabular-nums}
+.profil .mp.ziel{transform:translateX(-100%)} .profil .mp.start{transform:none;color:var(--leise)}
+.profil .fa{position:absolute;bottom:.55rem;width:.85rem;height:.85rem;border-radius:50%;transform:translateX(-50%);border:2px solid #05070a;background:var(--heim)} .profil .fa.g{background:var(--gast)}
+.profil .fa.fokus{width:1.15rem;height:1.15rem;border-color:#fff;z-index:2}
+.profil .fa.geist{width:1.5rem;height:1.5rem;bottom:.22rem;background:none;border:2px dashed #fff;z-index:3}
+.profil .fa span{position:absolute;left:50%;bottom:1.1rem;transform:translateX(-50%);font-size:.72rem;font-weight:700;white-space:nowrap;background:var(--glas2);padding:0 .3rem;border-radius:.15rem}
+.rating{left:.8rem;right:.8rem;bottom:.6rem;height:2.6rem;display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
+.rg{display:flex;align-items:center;gap:.25rem;padding:0 .5rem;min-width:0} .rg+.rg{border-left:1px solid var(--linie-2)}
+.rg>b{font:400 .95rem var(--haus);color:var(--heim);margin-right:.3rem;white-space:nowrap} .rg.g>b{color:var(--gast)} .rg>b small{font:700 .58rem var(--zahl);letter-spacing:.12em;color:var(--leise);margin-left:.25rem}
+.rg span{flex:1;display:flex;justify-content:space-between;align-items:baseline;gap:.3rem;min-width:0;padding:0 .45rem;height:1.9rem;line-height:1.9rem;background:rgba(255,255,255,.05);border-radius:.2rem;font-size:.84rem;white-space:nowrap;overflow:hidden}
+.rg span b{font-weight:700;color:var(--heim);font-variant-numeric:tabular-nums} .rg.g span b{color:var(--gast)}
+
+/* ---------- Gesamttabelle (Tab) und Endstand ---------- */
+.blatt{display:none;top:14.3rem;left:50%;transform:translateX(-50%);width:74rem;background:var(--glas2);border-color:var(--linie-2);padding:.6rem .9rem .7rem;z-index:8;box-shadow:0 1rem 3rem rgba(0,0,0,.7)}
+body.b-an .blatt{display:block} body.b-an .blase,body.b-an .einb,body.b-an .uhr{display:none}
+.blatt h2{margin:0 0 .35rem;display:flex;align-items:baseline;gap:.8rem;font:400 1.45rem/1.1 var(--haus);color:var(--creme);white-space:nowrap}
+.blatt h2 small{font:600 .82rem var(--zahl);color:var(--leise);letter-spacing:.06em}
+.blatt h2 kbd{margin-left:auto;font:700 .72rem var(--zahl);letter-spacing:.1em;color:var(--leise);border:1px solid var(--linie-2);border-radius:.2rem;padding:.05rem .4rem;text-transform:uppercase}
+table{width:100%;border-collapse:collapse;font-size:.98rem;font-variant-numeric:tabular-nums}
+th{height:1.6rem;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--leise);font-weight:700;text-align:right;padding:0 .55rem;border-bottom:1px solid var(--linie-2);white-space:nowrap}
+th:nth-child(-n+3),td:nth-child(-n+3){text-align:left}
+td{height:2.02rem;padding:0 .55rem;text-align:right;border-bottom:1px solid var(--linie);white-space:nowrap}
+td.pl{width:2.6rem;font-size:1.15rem;font-weight:700} td.na b{font:400 1.02rem var(--haus)} td.na img{display:inline-block;width:1.5rem;height:1.5rem;border-radius:.2rem;object-fit:cover;object-position:center 15%;vertical-align:-.4rem;margin-right:.45rem}
+td.te{color:var(--heim);font-weight:700;font-size:.86rem} tr.g td.te{color:var(--gast)} tr td:first-child{border-left:.22rem solid var(--heim)} tr.g td:first-child{border-left-color:var(--gast)}
+td.zi{font-weight:700;font-size:1.08rem} td.pk{font-weight:700;color:var(--creme);font-size:1.08rem} td.lei{color:var(--leise)}
+tr.faehrt td.zi,tr.faehrt td.pk{font-style:italic;font-weight:600} tr.wartet td{opacity:.55} tr.fokus td{background:rgba(240,195,90,.12)}
+td .bst{color:var(--gold);font-weight:700}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:.5rem}
+.sum div{padding:.35rem .7rem;border-radius:.3rem;border-left:.25rem solid var(--heim);background:rgba(242,160,61,.1);font-size:.92rem;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+.sum div.g{border-left-color:var(--gast);background:rgba(69,176,201,.1)} .sum div b{font-size:1.3rem;font-weight:700;margin:0 .35rem} .sum div span{color:var(--leise)}
+.fuss{margin-top:.45rem;font-size:.86rem;color:var(--leise);line-height:1.3}
+.kette{display:none;align-items:stretch;gap:.3rem;margin:.1rem 0 .55rem}
+body.ende .kette{display:flex}
+.kette div{flex:1;padding:.3rem .6rem;border-radius:.25rem;background:rgba(255,255,255,.06);border-top:.18rem solid var(--gold);white-space:nowrap;overflow:hidden}
+.kette div small{display:block;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:700}
+.kette div b{font-size:1.02rem;font-weight:700} .kette div.sieg{background:var(--gold);color:#17120a} .kette div.sieg small{color:#17120a}
+.kette i{align-self:center;font-style:normal;color:var(--leise);font-weight:700}
+</style>
+</head>
+<body>
+<div class="demo"><b>Zeitfahr-Anzeige 13.12.</b><nav id="nav"></nav><span id="erkl"></span></div>
+<div class="arena">
+  <iframe id="welt" title="Iso-Welt" src="hoellenschlund-iso-13-12.html?v=5&hud=0&still=1&pause=1&karte=0&profil=0&t=30"></iframe>
+  <div class="schleier"></div>
+
+  <div class="hud sp l" id="spL"></div>
+  <div class="hud sp r" id="spR"></div>
+
+  <div class="hud sb glas">
+    <div class="sbz">
+      <div class="tm h"><img src="../team-logos/D-P.jpg" alt=""><div><b>Death Peaches</b><small>Heim · 2. Liga 2</small></div></div>
+      <div class="pt h t" id="ptH"></div>
+      <div class="mi"><span class="dn"><img src="../discipline-icons/Time%20Trial.svg" alt="">Time-Trial</span><b class="t" id="uhr"></b><small id="imziel"></small></div>
+      <div class="pt g t" id="ptG"></div>
+      <div class="tm g"><img src="../team-logos/S-C.jpg" alt=""><div><b>Stronghold Crusaders</b><small>Gast · 12. Liga 2</small></div></div>
+    </div>
+    <div class="mass"><span class="mk">Σ Team-Score</span><span>Jeder Platz bringt Punkte: <b>Platz 1 = 12</b> … <b>Platz 12 = 1</b>. Die Summe der sechs Fahrer ist der Team-Score. <em id="massZ"></em></span><span class="sp"></span><span class="e1" id="e1"></span></div>
+    <div class="band" id="band"></div>
+    <div class="bleg"><span><i></i>im Ziel · Zeit steht</span><span><i class="f"></i>fährt · Hochrechnung</span><span><i class="w"></i>wartet auf der Rampe</span><span>Zahl zwischen zwei Feldern = Abstand zum Vordermann</span></div>
+  </div>
+
+  <div class="hud einb" id="einb"></div>
+  <div class="hud uhr glas" id="duhr"></div>
+  <div class="hud blase" id="blase"></div>
+
+  <div class="hud regie glas"><b id="regA"></b><span id="regB"></span></div>
+  <div class="hud karte glas"><svg viewBox="0 0 340 160" id="kSvg"></svg><span class="gk">Karte</span></div>
+  <div class="hud info glas" id="info"></div>
+  <div class="hud profil glas" id="profil"></div>
+  <div class="hud rating glas" id="rating"></div>
+
+  <div class="hud blatt glas" id="blatt"></div>
+</div>
+<script>
+// =====================================================================================================================
+// BEISPIELRENNEN. Zwoelf Fahrer, Start alle 12 s im Wechsel der Teams (wie die echte Startfolge), Messpunkte bei 40 % und 76 %.
+// Jeder Fahrer hat eine Zielzeit und eine Tempoform g (g < 1 startet schnell und laesst nach, g > 1 kommt hinten raus).
+// Alles andere (Plaetze, Abstaende, Hochrechnung, Punkte, Team-Score, "was braucht der Letzte") wird daraus gerechnet.
+// =====================================================================================================================
+const N=12, ABST=12, MP=[0.40,0.76];
+const F=[
+  {n:"Runo",slug:"runo",s:0,z:67.0,g:1.00,erw:4.1},{n:"Johanna",slug:"johanna",s:1,z:68.4,g:1.03,erw:3.9},
+  {n:"Lithara",slug:"lithara",s:0,z:70.9,g:0.97,erw:3.6},{n:"Draco",slug:"draco",s:1,z:74.9,g:1.06,erw:2.6},
+  {n:"Seraphene",slug:"seraphene",s:0,z:73.9,g:0.95,erw:1.0},{n:"Bubblegrim",slug:"bubblegrim",s:1,z:71.2,g:1.02,erw:2.8},
+  {n:"Rahel",slug:"rahel",s:0,z:70.2,g:0.97,erw:3.0,iso:5},{n:"Gram",slug:"gram",s:1,z:70.5,g:1.03,erw:1.6},
+  {n:"Devlish",slug:"devlish",s:0,z:66.6,g:0.99,erw:3.7,iso:3},{n:"Ithuriel",slug:"ithuriel",s:1,z:66.9,g:1.01,erw:4.4,iso:4},
+  {n:"Alyssa",slug:"alyssa",s:0,z:76.4,g:0.99,erw:1.9,iso:0},{n:"Camille",slug:"camille",s:1,z:70.4,g:1.05,erw:3.2,iso:2}
+];
+F.forEach((f,i)=>{f.i=i;f.start=i*ABST;f.mp=MP.map(p=>f.z*Math.pow(p,1/f.g));});
+const TEAM=[{c:"D-P",n:"Death Peaches"},{c:"S-C",n:"Stronghold Crusaders"}];
+const de=(x,n=1)=>Number(x).toFixed(n).replace(".",",");
+const zt=s=>Math.floor(s/60)+":"+de(s%60,1).padStart(4,"0");
+const ab=d=>(d<0?"−":"+")+de(Math.abs(d))+" s";
+
+// Zustand eines Fahrers zur Rennzeit T
+function zustand(f,T){
+  const e=T-f.start;
+  if(e<=0)return {art:"wartet",startIn:-e,pos:0};
+  if(e>=f.z)return {art:"ziel",zeit:f.z,pos:1};
+  const pos=Math.pow(e/f.z,f.g);
+  return {art:"faehrt",pos,e,zeit:pos>=MP[0]?Math.pow(f.z,f.g)*Math.pow(e,1-f.g):null};   // Hochrechnung erst ab Messpunkt 1: vorher gibt es nichts Belastbares zu vergleichen
+}
+// Die Punkte-Formel der Wertung (arena-engine/60-01, bahnRangliste): 80 % Platz-Punkte N..1, 20 % nach Zeitabstand im Feld.
+// Live: Fahrende stehen mit ihrer Hochrechnung dort, wo sie nach jetzigem Tempo landen. Wer noch keine Zeit hat, teilt sich die
+// uebrigen Plaetze (Mittelwert), damit kein Team nur deshalb vorn liegt, weil mehr seiner Fahrer schon unterwegs sind.
+function rangliste(T,ersatz){
+  const zeilen=F.map(f=>{const q=zustand(f,T); if(ersatz&&ersatz.i===f.i){q.art="ziel";q.zeit=ersatz.zeit;q.pos=1;} return {f,...q};});
+  const mit=zeilen.filter(r=>r.zeit!=null).sort((a,b)=>a.zeit-b.zeit), ohne=zeilen.filter(r=>r.zeit==null).sort((a,b)=>a.f.start-b.f.start);
+  const best=mit.length?mit[0].zeit:0, spanne=mit.length?mit[mit.length-1].zeit-best:0;
+  mit.forEach((r,i)=>{r.platz=i+1; const rp=N-i, mp=spanne>0?N-(r.zeit-best)/spanne*(N-1):rp; r.punkte=0.8*rp+0.2*mp; r.zumErsten=r.zeit-best; r.zumVorder=i?r.zeit-mit[i-1].zeit:null; r.vorder=i?mit[i-1].f:null;});
+  const rest=ohne.length?(ohne.length+1)/2:0; ohne.forEach(r=>{r.platz=null;r.punkte=rest;});
+  const reihe=[...mit,...ohne], seiten=[0,1].map(s=>Math.round(reihe.filter(r=>r.f.s===s).reduce((a,r)=>a+r.punkte,0)*10)/10);
+  return {reihe,seiten,imZiel:zeilen.filter(r=>r.art==="ziel").length,best:mit.find(r=>r.art==="ziel")||null};
+}
+// Was braucht der letzte Fahrer? Zielzeit in Zehnteln durchprobieren, bis sein Team nicht mehr gewinnt.
+function entscheidung(T){
+  const offen=F.filter(f=>zustand(f,T).art!=="ziel"); if(offen.length!==1)return null;
+  const f=offen[0]; let grenze=null;
+  for(let k=600;k<=900;k++){ const r=rangliste(T,{i:f.i,zeit:k/10}); if(r.seiten[f.s]>r.seiten[1-f.s])grenze=k/10; }
+  return {f,grenze};
+}
+
+// ---------- Szenen: T = Rennzeit; fokus = wem die Kamera folgt; regie = Einstellung und Grund -------------------------------
+const SZ={
+  live:{t:112,name:"Rennen läuft",fokus:6,iso:41,regie:["Verfolgerfahrt · Bester auf der Strecke","Rahel liegt auf Kurs Platz {platz}"],
+    erkl:"Standardbild: Rangband oben, Karten nach Platz, Zeit und Abstand statt Prozent."},
+  zz:{t:147.2,name:"Zwischenzeit",fokus:8,iso:39,einb:"zz",regie:["Messpunkt 2 · 76 % der Strecke","Devlish ist an der Bestzeit dran"],
+    erkl:"Die Kamera ist 2 Sekunden vor dem Messpunkt da, wenn es dort um die Bestzeit geht."},
+  best:{t:163.2,name:"Neue Bestzeit",fokus:8,iso:45.5,einb:"best",regie:["Zieleinlauf · es ging um Platz 1","Devlish übernimmt die Bestzeit"],
+    erkl:"Zieleinlauf mit Wirkung auf Platz 1: Einblender, das Rangband rückt um, der Team-Score springt."},
+  duell:{t:171.4,name:"Duell gegen die Uhr",fokus:9,iso:45.2,uhr:true,regie:["Zieleinlauf · es geht um Platz 1","Ithuriel gegen die Zeit von Devlish"],
+    erkl:"Kein Gegner im Bild? Dann fährt die Bestzeit als Geist mit (Leiste unten) und der Balken zeigt, wer vorn liegt."},
+  knapp:{t:175.6,name:"Knapp",fokus:9,iso:46.3,einb:"knapp",regie:["Zieleinlauf · es ging um Platz 1","Ithuriel verpasst die Bestzeit knapp"],
+    erkl:"Abstand unter einer halben Sekunde zum Vordermann: Einblender „Knapp“, gelbe Abstandsmarke im Rangband."},
+  tabelle:{t:181,name:"Tabelle (Tab)",fokus:10,iso:36,blatt:true,regie:["Verfolgerfahrt · ruhige Phase","Regie zeigt die Gesamttabelle"],
+    erkl:"Gesamttabelle über dem Bild: mit Tab jederzeit, von der Regie automatisch in ruhigen Phasen."},
+  letzter:{t:199.6,name:"Entscheidung",fokus:11,iso:45.2,einb:"ents",uhr:true,regie:["Zieleinlauf · es geht um den Sieg","Camille entscheidet das Duell der Teams"],
+    erkl:"Letzter Fahrer: die Anzeige sagt, welche Zeit sein Team zum Sieg braucht, und die Kamera bleibt bis ins Ziel bei ihm."},
+  ende:{t:204,name:"Endstand",fokus:11,iso:52,blatt:true,ende:true,regie:["Alle im Ziel","Endstand"],
+    erkl:"Endstand: Tabelle plus die Kette von den Zeiten bis zu den Liga-Punkten."}
+};
+const Q=new URLSearchParams(location.search); let szene=SZ[Q.get("szene")]?Q.get("szene"):"live";
+if(Q.get("still")==="1")document.body.classList.add("still");
+const $=id=>document.getElementById(id), pf=f=>"../portraits/"+f.slug+".jpg";
+
+function zeichne(){
+  const S=SZ[szene], T=S.t, R=rangliste(T), fertig=R.imZiel===N, fokF=F[S.fokus], zf=R.reihe.find(r=>r.f===fokF), fok=fertig?null:fokF, ents=entscheidung(T);
+  document.body.className=(document.body.classList.contains("still")?"still ":"")+(S.einb?"e-an ":"")+(S.uhr&&!S.einb?"u-an ":"")+(S.blatt?"b-an ":"")+(S.ende?"ende":"");
+  $("nav").innerHTML=Object.keys(SZ).map((k,i)=>`<a href="?szene=${k}" class="${k===szene?"an":""}">${i+1} ${SZ[k].name}</a>`).join(" ");
+  $("erkl").textContent=S.erkl;
+  // Kopf
+  $("ptH").textContent=de(R.seiten[0]); $("ptG").textContent=de(R.seiten[1]);
+  $("ptH").classList.toggle("fuehrt",R.seiten[0]>R.seiten[1]); $("ptG").classList.toggle("fuehrt",R.seiten[1]>R.seiten[0]);
+  $("uhr").textContent=zt(Math.min(T,204)); $("imziel").textContent=fertig?"Endstand":R.imZiel+" von 12 im Ziel";
+  $("massZ").textContent=fertig?"":"Zwischenstand, Fahrende sind hochgerechnet.";
+  const d=Math.abs(R.seiten[0]-R.seiten[1]), e1=d<0.05?[5,5]:(R.seiten[0]>R.seiten[1]?[d>4?7:6,d>4?4:5]:[d>4?4:5,d>4?7:6]);
+  $("e1").innerHTML=(fertig?"Ergebnis":"Stand als Ergebnis")+` <b>${e1[0]} : ${e1[1]}</b>`;
+  // Rangband
+  $("band").innerHTML=R.reihe.map((r,i)=>{
+    const kl=["bz",r.f.s?"g":"",r.art,r.f===fok?"fokus":"",i===0&&r.art==="ziel"?"best":"",S.einb==="best"&&r.f===fok?"neu":""].join(" ");
+    const zeit=r.art==="wartet"?"Rampe":r.zeit==null?"gestartet":(r.art==="faehrt"?"~":"")+zt(r.zeit);
+    const gap=r.zumVorder!=null?`<span class="ab ${r.zumVorder<0.5?"eng":""}">+${de(r.zumVorder)}</span>`:"";
+    return `<div class="${kl}" style="--pos:${Math.round(r.pos*100)}%">${gap}<div class="k"><i>${r.platz??"–"}</i><b>${r.f.n}</b></div><div class="z">${zeit}</div><div class="p"><span>${r.art==="ziel"?(i?"+"+de(r.zumErsten):"Bestzeit"):r.art==="faehrt"?Math.round(r.pos*100)+" %":"in "+zt(r.startIn)}</span><b>${r.platz?"":"~"}${de(r.punkte)} P</b></div></div>`;
+  }).join("");
+  // Team-Spalten
+  const impact=r=>Math.max(0.2,r.punkte/12*5.6);
+  const karte=r=>{
+    const f=r.f, fk=f===fok, imp=impact(r), dl=imp-f.erw, tag=r.zeit==null?"":dl>1.2?'<i class="tag">On Fire</i>':dl<-1.2?'<i class="tag k">Läuft nicht</i>':"";
+    const zeile=r.art==="wartet"?`Rampe · Start in <b>${zt(r.startIn)}</b>`:r.zeit==null?"gerade gestartet":r.platz===1?(r.art==="ziel"?"<b>Bestzeit</b>":"auf Kurs <b>Bestzeit</b>"):`<b>${ab(r.zumVorder)}</b> auf ${r.vorder.n}`;
+    const gross=r.art==="wartet"?"":r.zeit==null?Math.round(r.pos*100)+" %":(r.art==="faehrt"?"~":"")+zt(r.zeit);
+    const klein=r.zeit==null?"":`<small class="${dl>0.5?"vor":dl<-0.5?"nach":""}" style="${Math.abs(dl)<=0.5?"color:var(--leise)":""}">Impact ${de(imp)}</small>`;
+    const mess=fk?`<div class="mess">${MP.map((p,k)=>{const da=r.pos>=p, bz=Math.min(...F.filter(o=>o!==f&&zustand(o,T).pos>=p).map(o=>o.mp[k])); return `<div class="${da?"":"offen"}"><small>Messpunkt ${k+1} · ${p*100} %</small>${da?`<b>${zt(f.mp[k])}</b> <span class="${f.mp[k]<bz?"vor":"nach"}">${ab(f.mp[k]-bz)}</span>`:"noch offen"}</div>`;}).join("")}<div class="${r.art==="ziel"?"":"offen"}"><small>Ziel</small>${r.zeit!=null?`<b>${(r.art==="faehrt"?"~":"")+zt(r.zeit)}</b>`:"noch offen"}</div></div>`:"";
+    return `<div class="ka ${r.art} ${fk?"fokus":""}"><div class="pl t">${r.platz??"–"}<small>${r.art==="faehrt"&&r.platz?"jetzt":r.platz?"Platz":""}</small></div><img src="${pf(f)}" alt=""><div class="n"><b>${f.n}</b><span>${tag}${zeile}</span></div><div class="w"><b>${gross}</b>${klein}</div>${mess}</div>`;
+  };
+  [0,1].forEach(s=>{ $(s?"spR":"spL").innerHTML=`<div class="sph"><b>${TEAM[s].n}</b><span><u>nach Platz</u>Impact</span></div>`+R.reihe.filter(r=>r.f.s===s).map(karte).join(""); });
+  // Einblender
+  const E=$("einb"); E.className="hud einb "+(S.einb||"");
+  if(S.einb==="zz"){ const k=1, da=F.filter(o=>zustand(o,T).pos>=MP[k]).sort((a,b)=>a.mp[k]-b.mp[k]), pl=da.indexOf(fok)+1, bz=da.filter(o=>o!==fok)[0], dl=fok.mp[k]-bz.mp[k];
+    E.classList.toggle("rot",dl>0);
+    E.innerHTML=`<img src="${pf(fok)}" alt=""><div class="tx"><h3>Zwischenzeit 2 · ${zt(fok.mp[k])}</h3><p><b>${fok.n}</b> liegt <b>${de(Math.abs(dl))} s ${dl<0?"vor":"hinter"}</b> ${bz.n} · Platz ${pl} von ${da.length} an diesem Messpunkt</p></div><div class="li">${da.slice(0,3).map((o,i)=>`<div class="${o===fok?"ich":""}"><b>${i+1}</b><span>${o.n}</span><span>${i?"+"+de(o.mp[k]-da[0].mp[k]):zt(o.mp[k])}</span></div>`).join("")}</div>`; }
+  if(S.einb==="best"){ const zw=R.reihe[1]; E.innerHTML=`<img src="${pf(fok)}" alt=""><div class="tx"><h3>Neue Bestzeit! ${zt(zf.zeit)}</h3><p><b>${fok.n}</b> ist <b>${de(zw.zeit-zf.zeit)} s schneller</b> als ${zw.f.n} · Platz 1 · <b>${de(zf.punkte)} Punkte</b> für ${TEAM[fok.s].n}</p></div>`; }
+  if(S.einb==="knapp"){ E.innerHTML=`<img src="${pf(fok)}" alt=""><div class="tx"><h3>Knapp! Nur ${de(zf.zumVorder)} s</h3><p><b>${fok.n}</b> ${zt(zf.zeit)} · Platz ${zf.platz} hinter ${zf.vorder.n} · am Messpunkt 2 waren es <b>${de(Math.abs(zf.vorder.mp[1]-fok.mp[1]))} s ${fok.mp[1]<zf.vorder.mp[1]?"Vorsprung":"Rückstand"}</b></p></div>`; }
+  if(S.einb==="ents"&&ents){ E.innerHTML=`<img src="${pf(ents.f)}" alt=""><div class="tx"><h3>Entscheidung im letzten Lauf</h3><p><b>${ents.f.n}</b> braucht <b>${zt(ents.grenze)} oder schneller</b>, dann gewinnt ${TEAM[ents.f.s].n} · Hochrechnung <b>~${zt(zf.zeit)}</b></p></div>`; }
+  // Duell gegen die Uhr (Fahrender gegen die Zeit, um die es geht)
+  if(S.uhr&&zf.art==="faehrt"){ const ziel=S.einb==="ents"&&ents?{n:"Zeit für den Teamsieg",z:ents.grenze}:{n:"Bestzeit "+R.best.f.n,z:R.best.zeit}, dl=zf.zeit-ziel.z;
+    $("duhr").innerHTML=`<div class="o"><b>${fok.n} gegen die Uhr</b><span>${ziel.n} ${zt(ziel.z)} · noch ${Math.round((1-zf.pos)*100)} % Strecke</span></div><div class="bk"><i style="left:${Math.max(4,Math.min(96,50+dl*22))}%"></i></div><div class="u"><span>schneller</span><b class="${dl<0?"vor":"nach"}">${ab(dl)}</b><span>langsamer</span></div>`;
+    document.body.classList.add("u-an"); }
+  // Blase am Fahrer
+  $("blase").innerHTML=zf.art==="faehrt"?`<b>${fokF.n}</b> · jetzt Platz ${zf.platz} · ~${zt(zf.zeit)}<small>${zf.platz===1?"auf Kurs Bestzeit":ab(zf.zumVorder)+" auf "+zf.vorder.n} · ${Math.round(zf.pos*100)} % der Strecke</small>`:`<b>${fokF.n}</b> · Platz ${zf.platz} · ${zt(zf.zeit)}<small>${zf.platz===1?"Bestzeit":ab(zf.zumVorder)+" auf "+zf.vorder.n}</small>`;
+  $("blase").style.display=fertig?"none":"";
+  // Regie-Feld
+  $("regA").textContent=S.regie[0]; $("regB").textContent=S.regie[1].replace("{platz}",zf.platz);
+  // Info rechts unten
+  const naechster=F.find(f=>zustand(f,T).art==="wartet");
+  const eng=R.reihe.filter((r,i)=>r.zumVorder!=null&&(r.art==="faehrt"||R.reihe[i-1].art==="faehrt")).sort((a,b)=>a.zumVorder-b.zumVorder)[0];
+  $("info").innerHTML=(R.best?`<div><span>Bestzeit</span><b>${R.best.f.n} ${zt(R.best.zeit)}</b></div>`:"")+(naechster?`<div><span>Nächster Start</span><b>${naechster.n} in ${zt(naechster.start-T)}</b></div>`:"")+(eng?`<div><span>Engstes Duell</span><b>${eng.f.n} ${ab(eng.zumVorder)} auf ${eng.vorder.n}</b></div>`:"")+(ents&&!fertig?`<div class="ents"><span>Entscheidung</span>${ents.f.n} braucht <b>${zt(ents.grenze)}</b> oder schneller, sonst gewinnt ${TEAM[1-ents.f.s].n}.</div>`:"");
+  // Streckenleiste mit Messpunkten und Bestzeiten je Messpunkt
+  const x=p=>4+p*92, hoehe=p=>62-22*Math.sin(p*3.1)*Math.sin(p*7.5)-10*p;
+  let pfad=""; for(let p=0;p<=1.001;p+=0.02)pfad+=(p?"L":"M")+(x(p)*10).toFixed(0)+" "+hoehe(p).toFixed(1);
+  const bestAn=k=>{const da=F.filter(o=>zustand(o,T).pos>=MP[k]).sort((a,b)=>a.mp[k]-b.mp[k]); return da[0];};
+  const gZiel=S.uhr&&zf.art==="faehrt"?(S.einb==="ents"&&ents?{n:"Zeit für den Sieg "+zt(ents.grenze),z:ents.grenze,g:1}:{n:"Bestzeit "+R.best.f.n,z:R.best.zeit,g:R.best.f.g}):null;
+  const geist=gZiel?Math.pow(Math.min(1,zf.e/gZiel.z),gZiel.g):null;
+  $("profil").innerHTML=`<svg viewBox="0 0 1000 86" preserveAspectRatio="none"><path d="${pfad}" fill="none" stroke="rgba(244,230,196,.55)" stroke-width="2" vector-effect="non-scaling-stroke"/>${[...MP,1].map(p=>`<line x1="${x(p)*10}" x2="${x(p)*10}" y1="30" y2="80" stroke="#f0c35a" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join("")}</svg>`
+    +`<div class="mp start" style="left:.8rem"><small>Start</small>${gZiel?"◌ Geist = "+gZiel.n:"Höhenprofil"}</div>`
+    +MP.map((p,k)=>{const b=bestAn(k); return `<div class="mp" style="left:${x(p)}%"><small>Messpunkt ${k+1}</small>${b?`<b>${zt(b.mp[k])}</b> ${b.n}`:"noch niemand"}</div>`;}).join("")
+    +`<div class="mp ziel" style="left:${x(1)-.4}%"><small>Ziel</small>${R.best?`<b>${zt(R.best.zeit)}</b> ${R.best.f.n}`:"noch niemand"}</div>`
+    +R.reihe.filter(r=>r.art==="faehrt").map(r=>`<i class="fa ${r.f.s?"g":""} ${r.f===fok?"fokus":""}" style="left:${x(r.pos)}%">${r.f===fok?`<span>${r.f.n}</span>`:""}</i>`).join("")
+    +(geist!=null?`<i class="fa geist" style="left:${x(geist)}%"></i>`:"");
+  // Karte (Iso-Blick auf die Schleife, nur Orientierung)
+  const K=$("kSvg"); K.innerHTML=`<path id="kp" d="M30 118 L120 74 Q150 60 176 74 L214 94 Q244 108 268 92 L300 70 Q316 56 296 44 L240 22 Q214 12 190 24 L96 70" fill="none" stroke="rgba(244,230,196,.2)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><use href="#kp" stroke="#6b3a22" stroke-width="9"/>`;
+  const kp=K.querySelector("#kp"), L=kp.getTotalLength(), pt=p=>kp.getPointAtLength(L*p);
+  K.innerHTML+=[...MP,1].map((p,k)=>{const a=pt(p); return `<circle cx="${a.x}" cy="${a.y}" r="6.5" fill="#05070a" stroke="#f0c35a" stroke-width="1.5"/><text x="${a.x}" y="${a.y+3}" text-anchor="middle" font-size="8" font-weight="700" fill="#f0c35a" font-family="Barlow Condensed">${k<2?k+1:"Z"}</text>`;}).join("")
+    +R.reihe.filter(r=>r.art==="faehrt").map(r=>{const a=pt(r.pos); return `<circle cx="${a.x}" cy="${a.y-9}" r="${r.f===fok?5:3.6}" fill="${r.f.s?"#45B0C9":"#F2A03D"}" stroke="${r.f===fok?"#fff":"#05070a"}" stroke-width="1.5"/>`;}).join("");
+  // Impact-Leiste unten (bleibt wie im HUD vom 28.11., hier nur verkleinert angedeutet)
+  $("rating").innerHTML=[0,1].map(s=>`<div class="rg ${s?"g":""}"><b>${TEAM[s].c}<small>IMPACT</small></b>${R.reihe.filter(r=>r.f.s===s).sort((a,b)=>impact(b)-impact(a)).map(r=>`<span>${r.f.n}<b>${r.zeit==null?"–":de(impact(r))}</b></span>`).join("")}</div>`).join("");
+  // Gesamttabelle / Endstand
+  const zeile=r=>{const f=r.f, mpZ=k=>r.pos>=MP[k]?`${zt(f.mp[k])}${bestAn(k)===f?' <span class="bst">●</span>':""}`:"–";
+    return `<tr class="${f.s?"g":""} ${r.art} ${f===fok&&!fertig?"fokus":""}"><td class="pl">${r.platz??"–"}</td><td class="na"><img src="${pf(f)}" alt=""><b>${f.n}</b></td><td class="te">${TEAM[f.s].c}</td><td class="lei">${f.i+1}</td><td>${mpZ(0)}</td><td>${mpZ(1)}</td><td class="zi">${r.zeit!=null?(r.art==="faehrt"?"~":"")+zt(r.zeit):r.art==="wartet"?"Rampe":"gestartet"}</td><td>${r.platz===1?"–":r.platz?"+"+de(r.zumErsten):""}</td><td>${r.zumVorder!=null?"+"+de(r.zumVorder):""}</td><td class="pk">${r.platz?"":"~"}${de(r.punkte)}</td><td class="lei">${r.zeit==null?"–":de(impact(r))}</td></tr>`;};
+  const sieger=R.seiten[0]>R.seiten[1]?0:1;
+  $("blatt").innerHTML=`<h2>${fertig?"Endstand · "+TEAM[sieger].n+" gewinnt "+de(R.seiten[sieger])+" : "+de(R.seiten[1-sieger]):"Gesamttabelle"}<small>${fertig?"Time-Trial · Höllenschlund":R.imZiel+" von 12 im Ziel · kursiv = Hochrechnung"}</small><kbd>Tab</kbd></h2>`
+    +`<div class="kette"><div><small>1 · Zeit</small><b>jeder fährt für sich</b></div><i>›</i><div><small>2 · Platz</small><b>alle zwölf nach Zeit</b></div><i>›</i><div><small>3 · Punkte</small><b>Platz 1 = 12 … Platz 12 = 1</b></div><i>›</i><div><small>4 · Team-Score</small><b>${de(R.seiten[0])} : ${de(R.seiten[1])}</b></div><i>›</i><div><small>5 · Ergebnis</small><b>${e1[0]} : ${e1[1]}</b></div><i>›</i><div class="sieg"><small>6 · Liga</small><b>3 Punkte für ${TEAM[sieger].c}</b></div></div>`
+    +`<table><thead><tr><th>Pl.</th><th>Fahrer</th><th>Team</th><th>Start-Nr.</th><th>Messpunkt 1</th><th>Messpunkt 2</th><th>Zeit</th><th>zum Ersten</th><th>zum Vordermann</th><th>Punkte</th><th>Impact</th></tr></thead><tbody>${R.reihe.map(zeile).join("")}</tbody></table>`
+    +`<div class="sum">${[0,1].map(s=>`<div class="${s?"g":""}">${TEAM[s].n}<b>${de(R.seiten[s])}</b><span>= ${R.reihe.filter(r=>r.f.s===s).map(r=>de(r.punkte)).join(" + ")}</span></div>`).join("")}</div>`
+    +`<div class="fuss">So wird gerechnet: Der Platz bringt die Punkte (Platz 1 = 12, Platz 12 = 1). Ein Fünftel davon hängt am Zeitabstand: Wer dicht am Vordermann bleibt, verliert weniger als einen ganzen Punkt, wer weit zurückliegt, mehr. <span class="bst">●</span> = beste Zeit an diesem Messpunkt. ${fertig?"Der Sieg in einer Disziplin mit sechs Plätzen bringt 3 Liga-Punkte.":"Solange jemand fährt, ist der Team-Score ein Zwischenstand."}</div>`;
+  // Hintergrund: die Iso-Welt auf den passenden Moment stellen und dem Fahrer folgen
+  const w=$("welt").contentWindow; if(w&&w.__oly){ w.__oly.pause(); w.__oly.setT(S.iso); if(fok&&fok.iso!=null)w.__oly.folgen(fok.iso); else w.__oly.regie(); w.__oly.setT(S.iso);
+    setTimeout(()=>{ try{ const h=fok&&w.eval("hits").find(q=>q.i===fok.iso); if(h){ $("blase").style.left=h.x+"px"; $("blase").style.top=(h.y-h.r-6)+"px"; } }catch(e){} },350); }
+}
+function wechsel(k){ if(!SZ[k])return; szene=k; history.replaceState(null,"","?szene="+k+(document.body.classList.contains("still")?"&still=1":"")); zeichne(); }
+document.addEventListener("click",e=>{const a=e.target.closest("#nav a"); if(a){e.preventDefault(); wechsel(new URLSearchParams(a.getAttribute("href").slice(1)).get("szene"));}});
+addEventListener("keydown",e=>{ const k=Object.keys(SZ); if(e.key>="1"&&e.key<="8")wechsel(k[+e.key-1]); else if(e.key==="Tab"){e.preventDefault(); document.body.classList.toggle("b-an");} else if(e.key==="g"||e.key==="G")document.body.classList.toggle("still"); });
+zeichne();
+const warte=setInterval(()=>{ const w=$("welt").contentWindow; if(w&&w.__bereit){ clearInterval(warte); zeichne(); setTimeout(()=>{window.__bereit=true;},600); } },200);
+</script>
+</body>
+</html>
