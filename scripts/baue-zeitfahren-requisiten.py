@@ -39,6 +39,41 @@ GRUPPEN = {
 }
 
 
+# Iso-Fassung: Teile, die das Modell auf eine Platte (Raute, Block) gestellt hat. Platte wird im Bau weggeschnitten, der weiche Schatten ersetzt sie.
+# schnitt = Anteil der Bildhoehe, ab dem alles wegfaellt; farbe = (Farbname, ab Anteil): Bildpunkte dieser Farbe fallen ab dieser Hoehe weg (Plattenoberflaeche).
+# Rohbilder in data/generated/zeitfahren-requisiten-roh/<k>_<art>_iso.png. Nach Sichtung der Rohbilder mit Hoehenlineal gesetzt (14.12.).
+PLATTE = {
+    ("f", "baum_a"): dict(schnitt=0.77),
+    ("f", "zuschauer"): dict(schnitt=0.62, farbe=[("weiss", 0.45), ("dunkelblau", 0.5)], offnen=True),
+    ("h", "busch"): dict(schnitt=0.74),
+    ("h", "gipfel"): dict(schnitt=0.85),
+    ("w", "spez_a"): dict(schnitt=0.77),
+    ("w", "zuschauer"): dict(schnitt=0.72, farbe=[("sand", 0.36), ("braun", 0.5)], offnen=True),
+}
+# nicht sauber wegzuschneiden (Platte hat dieselben Farben wie das Teil oder hoeher als der Fuss): Nachbestell-Liste
+NACHBESTELLEN = [("h", "zuschauer"), ("h", "bergwertung"), ("w", "fels_gross")]
+FARBEN = {"dunkelblau": lambda a: (a[..., 2] > a[..., 0] + 25) & (a[..., :3].max(axis=2) < 120),
+          "braun": lambda a: (a[..., 0] > 130) & (a[..., 1] > 80) & (a[..., 2] < 95) & (a[..., 0] - a[..., 1] > 35) & (a[..., 1] > 75),
+          "weiss": lambda a: a[..., :3].min(axis=2) > 185, "sand": lambda a: (a[..., 0] > 190) & (a[..., 1] > 125) & (a[..., 2] < 160) & (a[..., 1] > a[..., 2] + 30)}
+
+
+def platte_weg(im, spec):
+    arr = np.array(im); h = arr.shape[0]
+    arr[int(h * spec["schnitt"]):, :, 3] = 0
+    f = spec.get("farbe", [])
+    for name, ab in ([f] if isinstance(f, tuple) else f):
+        m = FARBEN[name](arr); m[:int(h * ab)] = False
+        arr[m, 3] = 0
+    if spec.get("offnen"):   # duenne Restlinien (Plattenkante) verschwinden, Figuren (>= 2 Bildpunkte dick) bleiben
+        a = arr[..., 3] > 8; y0 = int(h * 0.45)
+        e = a.copy(); e[1:-1, 1:-1] = a[1:-1, 1:-1] & a[:-2, 1:-1] & a[2:, 1:-1] & a[1:-1, :-2] & a[1:-1, 2:]
+        d = e.copy(); d[1:-1, 1:-1] = e[1:-1, 1:-1] | e[:-2, 1:-1] | e[2:, 1:-1] | e[1:-1, :-2] | e[1:-1, 2:]
+        d &= a
+        a2 = a.copy(); a2[y0:] = d[y0:]
+        arr[..., 3] = np.where(a2, arr[..., 3], 0)
+    return Image.fromarray(arr, "RGBA")
+
+
 def lade(n):
     return Image.open(os.path.join(ROH, n + ".png")).convert("RGBA")
 
@@ -61,9 +96,13 @@ def teil(k, art):
         return None, None
     im = lade(name)
     # Zuschauer sind drei getrennte Figuren: niedrige Schwelle, damit keine wegfaellt
+    if ISO and (k, art) in PLATTE:
+        im = platte_weg(im, PLATTE[(k, art)])
     im = G.bereinige(im, anteil=0.08 if art == "zuschauer" else 0.3)
     bb = im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
     im = im.crop(bb)
+    if ISO and (k, art) in PLATTE:
+        im = weich_unten(im, 4)
     if (k, art) in WEICH_UNTEN:
         im = weich_unten(im, WEICH_UNTEN[(k, art)])
     return im, name
