@@ -62,6 +62,48 @@
     bauSpurt(zfRfSaatEtappe(zfRfIdx));
     return true;
   }
+  // ECHTE BERGE (14.12., Chris: "dass die Berge richtig krasse Berge sind, dass man unterscheiden kann, wo ein Berg ist und wo ein Huegel; ein Berg darf auch mal
+  // 30 Sekunden den Berg hochgehen, es koennen auch zwei sein"). NUR in der Rundfahrt und nur fuer Etappen vom Typ "bergig": eigene Hoehenprofile mit Huegeln (kurz,
+  // 2,5 m) und Bergen (bis 30 % der Etappe lang, 5,5 bis 11 m). Jede Zone traegt ihre Hoehe (`h` in Hoehenpunkten, 1 Punkt = ZF_ISO_HM = 0,08 m, siehe zfHoehe in 61-06);
+  // ohne `h` gelten die festen 50/25 der Klassik, die anderen Typen und jede Nicht-Rundfahrt bleiben also bit-gleich. Die Bruecke liegt weiter in der Kurvenzone
+  // 0,42 bis 0,55 (ZF_KO.bruecke), dort ist es eben, die Berge liegen davor und danach. Prozent im Profil rechnet 71-06/61-10 aus Hoehe und Laenge, nie aus der Zone.
+  // Zwei Profile, je Etappe deterministisch aus dem Satz-Saatwert gewaehlt (kein rr()): "zwei" (zwei Berge, Bergankunft) und "abfahrt" (ein Berg, lange Abfahrt ins Ziel).
+  const ZF_RF_PROFILE=Object.freeze({
+    zwei:Object.freeze([                                                                           // zwei Berge, Bergankunft
+      {von:0.02,bis:0.06,art:"kurve"},
+      {von:0.08,bis:0.24,art:"steigung",h:70},{von:0.24,bis:0.40,art:"abfahrt",h:70},               // Berg 1: 5,6 m, runter bis zur Bruecke
+      {von:0.42,bis:0.55,art:"kurve"},
+      {von:0.58,bis:0.64,art:"steigung",h:30},{von:0.64,bis:0.68,art:"abfahrt",h:30},               // Huegel (2,4 m)
+      {von:0.70,bis:0.98,art:"steigung",h:140}                                                     // Bergankunft: 28 % der Etappe bergauf, 11 m
+    ]),
+    abfahrt:Object.freeze([                                                                        // ein langer Berg, steile Abfahrt ins Ziel
+      {von:0.02,bis:0.06,art:"kurve"},
+      {von:0.08,bis:0.15,art:"steigung",h:32},{von:0.15,bis:0.19,art:"abfahrt",h:32},               // Huegel (2,6 m)
+      {von:0.42,bis:0.55,art:"kurve"},
+      {von:0.56,bis:0.82,art:"steigung",h:105},{von:0.82,bis:0.98,art:"abfahrt",h:105}              // ein langer Berg (26 %, 8,4 m), danach steil ins Ziel
+    ])
+  });
+  // Berg-Requisiten (PixelLab, scripts/pixellab-zeitfahren-berge-14-12.py, public/sprites/welten/zf-berge/): Bergwertungs-Bogen, Gipfelmarke, Felsnadeln je Gebiet.
+  const ZF_RF_BERGKUERZEL=Object.freeze({hoellenschlund:"h",frostpass:"f",wuestenpfad:"w",moorwald:"m"});
+  function zfRfBergBilder(wid){
+    const k=ZF_RF_BERGKUERZEL[wid]; if(!k)return {};
+    const d="welten/zf-berge/"+k+"_";
+    return {b_bergwertung:d+"bergwertung.png",b_gipfel:d+"gipfel.png",b_fels:d+"fels.png"};
+  }
+  let ZF_RF_PROFIL_QA=null;
+  function zfRfProfilName(){
+    if(ZF_RF_PROFIL_QA&&ZF_RF_PROFILE[ZF_RF_PROFIL_QA])return ZF_RF_PROFIL_QA;
+    const q=ZF_RF_QA&&ZF_RF_QA[zfRfIdx]&&ZF_RF_QA[zfRfIdx].profil;
+    if(q&&ZF_RF_PROFILE[q])return q;
+    return (zfRfSaatEtappe(zfRfIdx)>>>5)&1?"zwei":"abfahrt";
+  }
+  // Zonenliste fuer die laufende Etappe, wenn die Rundfahrt an ist und die Etappe "bergig" heisst; sonst null (Typ-Tabelle gilt).
+  function zfRfProfil(typ){
+    if(!zfRfAn()||typ!=="bergig")return null;
+    return ZF_RF_PROFILE[zfRfProfilName()];
+  }
+  // Stufe einer Steigung fuer Anzeige (Profil-Beschriftung): ab 5 m Berg, darunter Huegel (die festen 4 m der Klassik bleiben Huegel). Reine Anzeige, liest nur die Zone.
+  const zfRfBergStufe=(z)=>z&&z.art==="steigung"?((z.h??50)*0.08>=5?"berg":"huegel"):null;
   // Sichern/Zurueck fuer MOTOREN["time-trial"] (83-02): ein Mess- oder Endstand-Lauf mitten in einem Live-Rennen darf dessen Stand nicht zerstoeren.
   function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),zeit:zfRfEtappenZeit.slice(),qa:ZF_RF_QA}; }
   function zfRfZurueck(a){

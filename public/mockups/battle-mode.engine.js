@@ -56411,7 +56411,7 @@
     const zonen=BA().gelaende; let h=0;
     for(const z of zonen){
       if(pos<=z.von)return h;
-      const d=z.art==="steigung"?ZF_SEITE_STEIG:z.art==="abfahrt"?-ZF_SEITE_ABF:0;
+      const d=z.art==="steigung"?(z.h??ZF_SEITE_STEIG):z.art==="abfahrt"?-(z.h??ZF_SEITE_ABF):0;   // z.h (Rundfahrt, 61-12): eigene Hoehe der Zone, sonst die festen 50/25
       if(pos>=z.bis){ h=Math.max(0,h+d); continue; }
       const q=(pos-z.von)/(z.bis-z.von);
       return Math.max(0,h+d*q*q*(3-2*q));
@@ -58322,7 +58322,7 @@
 
   // ---- Bilder -----------------------------------------------------------------------------------------------------------------------
   function zfHBilderStart(wid){
-    wid=wid||zfHWid; const Z=zfHZ(wid), liste=zfHGb(wid).bilder;
+    wid=wid||zfHWid; const Z=zfHZ(wid), liste=Object.assign({},zfHGb(wid).bilder,zfRfBergBilder(wid));   // 61-12: Berg-Requisiten je Gebiet
     if(Z.gestartet)return; Z.gestartet=true;
     for(const name of Object.keys(liste)){
       const im=engineBild("../sprites/"+liste[name]); Z.map[name]=im; Z.gesamt++;
@@ -58386,7 +58386,7 @@
       {n:"gegenlauf",s:[1,-1,0],a:[[55,95],[60,95],[150,195]]}
     ];
     const R=zfHMul(hash), PI=Math.PI, GR=PI/180, zl=zonen.slice().sort((a,b)=>a.von-b.von), ab=[]; let p0=0;
-    for(const z of zl){ if(z.von>p0)ab.push({von:p0,bis:z.von,art:"gerade"}); ab.push({von:z.von,bis:z.bis,art:z.art}); p0=z.bis; }
+    for(const z of zl){ if(z.von>p0)ab.push({von:p0,bis:z.von,art:"gerade"}); ab.push({von:z.von,bis:z.bis,art:z.art,h:z.h}); p0=z.bis; }
     if(p0<1)ab.push({von:p0,bis:1,art:"gerade"});
     const M=5, MIN=11.5, DS=2, KAPPA=0.25, LMIN=138-2*EXT;     // KAPPA: groesste Kruemmung (rad/m), Kurvenradius >= 4 m wie bei der festen Strecke
     // Kruemmungsprofil einer Zone (auf Flaeche 1 normiert): 0 = Sinus (wie bisher), sonst Spitze/Bogen/Plateau mit Scheitel u0
@@ -58428,7 +58428,7 @@
           pr[i]=p; hi[i]=Math.min(forma.a[j][1]*GR,cap); lo[i]=Math.min(forma.a[j][0]*GR,hi[i]*0.9); sg[i]=forma.s[j];
         } else {
           pr[i]=profil(0,false); lo[i]=0; sg[i]=0;
-          hi[i]=a.art==="gerade"?Math.min(32,(a.bis-a.von)*140*2.2)*GR:13*GR;    // Luecken zwischen den Zonen: hoechstens 2,2 Grad je Meter; Steigung/Abfahrt fast gerade
+          hi[i]=a.art==="gerade"?Math.min(32,(a.bis-a.von)*140*2.2)*GR:(a.art==="steigung"&&(a.h??50)>=62)?Math.min(50,(a.bis-a.von)*140*2.2)*GR:13*GR;    // Luecken zwischen den Zonen: hoechstens 2,2 Grad je Meter; Steigung/Abfahrt fast gerade
         }
       });
       const P={laenge:140+R()*36, pr, w:ab.map((a,i)=>(sg[i]||(R()<0.5?-1:1))*(lo[i]+R()*(hi[i]-lo[i])))};
@@ -58443,7 +58443,25 @@
       // in die Welt legen: zufaellige Drehung unter allen, bei denen der Weg passt (72 Stufen), zufaellig gespiegelt, zufaellig verschoben
       const N=K.N, rots=[]; for(let r=0;r<72;r++)if(ueber(K.xs,K.ys,N,r*PI/36)<=0)rots.push(r*PI/36);
       if(!rots.length)continue;
-      const rot=rots[Math.floor(R()*rots.length)], co=Math.cos(rot), si=Math.sin(rot), spieg=R()<0.5?-1:1, xs=new Float64Array(N+1), ys=new Float64Array(N+1);
+      let rot=rots[Math.floor(R()*rots.length)], spieg=R()<0.5?-1:1;
+      // BERGE (14.12., 61-12): ein Berg (Steigung ab 5 m Hoehe) muss VON DER KAMERA WEG nach hinten fuehren (kleine x+y), sonst zeigen alle Haenge nach hinten und der Berg
+      // sieht aus wie eine Platte. Nur wenn die Zonenliste so einen Berg hat (also nur Rundfahrt): unter allen passenden Drehungen und Spiegelungen eine mit Anstieg nach hinten.
+      const berge=ab.filter(a=>a.art==="steigung"&&(a.h??50)>=62);
+      if(berge.length){
+        const LL=P.laenge-2*EXT, gute=[];
+        for(const r of rots)for(const sp of [-1,1]){
+          const c0=Math.cos(r), s0=Math.sin(r); let ok=true;
+          for(const b of berge){
+            const ka=Math.max(0,Math.min(N,Math.round((EXT+b.von*LL)/DS))), kb=Math.max(0,Math.min(N,Math.round((EXT+b.bis*LL)/DS)));
+            const pa=[K.xs[ka]*c0-K.ys[ka]*s0,(K.xs[ka]*s0+K.ys[ka]*c0)*sp], pb=[K.xs[kb]*c0-K.ys[kb]*s0,(K.xs[kb]*s0+K.ys[kb]*c0)*sp];
+            const ch=Math.hypot(pb[0]-pa[0],pb[1]-pa[1])||1;
+            if(((pb[0]+pb[1])-(pa[0]+pa[1]))>-0.45*ch*1.4142){ ok=false; break; }
+          }
+          if(ok)gute.push([r,sp]);
+        }
+        if(gute.length){ const g=gute[Math.floor(R()*gute.length)]; rot=g[0]; spieg=g[1]; }
+      }
+      const co=Math.cos(rot), si=Math.sin(rot), xs=new Float64Array(N+1), ys=new Float64Array(N+1);
       let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
       for(let k=0;k<=N;k++){ const u=K.xs[k]*co-K.ys[k]*si, v=(K.xs[k]*si+K.ys[k]*co)*spieg; xs[k]=u; ys[k]=v; x0=Math.min(x0,u); x1=Math.max(x1,u); y0=Math.min(y0,v); y1=Math.max(y1,v); }
       const ox=M+R()*Math.max(0,WB-2*M-(x1-x0))-x0, oy=M+R()*Math.max(0,HB-2*M-(y1-y0))-y0;
@@ -58578,7 +58596,10 @@
       return {gx:zfHL(rx[k],rx[k+1],t)-dy*quer, gy:zfHL(ry[k],ry[k+1],t)+dx*quer, h:zfHL(rh[k],rh[k+1],t), tx:dx, ty:dy};
     };
     const wp=(frac,quer)=>stelle(EXT+zfHK(frac,0,1)*L,quer);
-    const w={welt:wid,schluessel:schl,WB,HB,c:null,wr:null,typ:null,zone:null,ton:null,szene:[],L,EXT,rx,ry,rh,rhPx,rf,n,SCHRITT:DS,len,wp,stelle,kosten:null,gemalt:true,atlas:null,atlasFehler:null,D:null,thema,AX0:HB*24,AH:(WB+HB)*12+ZFH_AY0+200,AW:(WB+HB)*24};
+    // Kopfraum des Atlas waechst mit dem hoechsten Wegpunkt (Berge der Rundfahrt, 61-12): bis 250 Bildpunkte Weghoehe reicht der feste Wert
+    let rMax=0; for(let k=0;k<n;k++)if(rhPx[k]>rMax)rMax=rhPx[k];
+    const AY0w=ZFH_AY0+Math.max(0,Math.round(rMax*1.75)-250);
+    const w={welt:wid,schluessel:schl,WB,HB,c:null,wr:null,typ:null,zone:null,ton:null,szene:[],L,EXT,rx,ry,rh,rhPx,rf,n,SCHRITT:DS,len,wp,stelle,kosten:null,gemalt:true,atlas:null,atlasFehler:null,D:null,thema,AX0:HB*24,AY0:AY0w,AH:(WB+HB)*12+AY0w+200,AW:(WB+HB)*24};
     w.nahe=(x,y)=>{ let b=0, bd=1e9; for(let k=0;k<n;k++){ const d=(rx[k]-x)*(rx[k]-x)+(ry[k]-y)*(ry[k]-y); if(d<bd){ bd=d; b=k; } } return [b,Math.sqrt(bd)]; };
     const D=w.D=zfHGelaende(w,G); w.zMax=D.zMax;
     // Bruecke: auf dem Weg bei der Schlucht
@@ -58624,6 +58645,23 @@
       const p=posS(s,(R()<0.5?-1:1)*(4.1+R()*0.4)), ct=cellTyp[Math.floor(p.gy)*WB+Math.floor(p.gx)];
       const nm="t_zuschauer_"+(R()<0.5?"a":"b"); if(ct!==1&&ct!==2)continue; prop(nm,p.gx,p.gy,hAt(p.gx,p.gy),1); } }
     { const vx=G.vulkan[0], vy=G.vulkan[1]; prop(gc.zentrum,vx+0.5,vy+0.5,hAt(vx,vy)-gc.zentrumTief,gc.zentrumSk,{vulkan:true}); }
+    // BERGE (14.12., 61-12): nur wenn die Zonenliste echte Berge hat (Rundfahrt, Steigung ab 5 m): Bergwertungs-Bogen quer ueber den Weg kurz vor dem Gipfel, Gipfelmarke daneben,
+    // Felsnadeln an den Haengen beiderseits des Weges (feste Hashes, kein rr()). Dieselbe Zonenliste wie die Rechnung, nichts im Node-Motor.
+    for(const z of (BA().gelaende||[])){
+      if(z.art!=="steigung"||(z.h??50)<62)continue;
+      const gipfel=wp(Math.max(z.von,z.bis-0.025),0), quer=Math.abs(gipfel.tx)>Math.abs(gipfel.ty), Rb=zfHMul(Math.round(z.von*1000)+4711);
+      prop("b_bergwertung",gipfel.gx,gipfel.gy,gipfel.h*ZFH_PX,gc.torSk,{tor:true,spiegel:quer});
+      const gm=wp(Math.max(z.von,z.bis-0.03),4.4); prop("b_gipfel",gm.gx,gm.gy,gm.h*ZFH_PX,1.5);
+      for(let s2=EXT+(z.von+0.015)*L;s2<EXT+(z.bis-0.04)*L;s2+=3.2+Rb()*2.6){
+        for(const sg of [-1,1]){
+          if(Rb()<0.35)continue;
+          const p=posS(s2,sg*(5.6+Rb()*2.4)), cx=Math.floor(p.gx), cy=Math.floor(p.gy);
+          if(cx<1||cy<1||cx>=WB-1||cy>=HB-1)continue;
+          const ct=cellTyp[cy*WB+cx]; if(ct!==1&&ct!==2)continue;
+          prop("b_fels",p.gx,p.gy,hAt(p.gx,p.gy),1.1+Rb()*0.6,{spiegel:Rb()<0.5});
+        }
+      }
+    }
     szene.sort((a,b)=>a.key-b.key);
     return w;
   }
@@ -58632,7 +58670,7 @@
   function zfHBodenTon(b,gb){ if(!b)return null; if(gb.gluehen==="lava")return b; const m=(v,f)=>1+(v-1)*f; return {name:b.name,t:[m(b.t[0],0.3),m(b.t[1],0.3),m(b.t[2],0.3)],sat:m(b.sat,0.4),hell:m(b.hell,0.4)}; }
   // ---- Der Atlas: die ganze Welt einmal gemalt (Mockup baueWeltD) ----------------------------------------------------------------------
   function zfHAtlas(w){
-    const G=w.thema.gemalt, WB=w.WB, HB=w.HB, D=w.D, PPT=24, PPR=16, HALB=24, AX0=w.AX0, AY0=ZFH_AY0, AW=w.AW, AH=w.AH, MZ=2, SV=G.sv||0;   // SV: Seed-Versatz der Rauschfelder (0 = feste Strecke)
+    const G=w.thema.gemalt, WB=w.WB, HB=w.HB, D=w.D, PPT=24, PPR=16, HALB=24, AX0=w.AX0, AY0=w.AY0, AW=w.AW, AH=w.AH, MZ=2, SV=G.sv||0;   // SV: Seed-Versatz der Rauschfelder (0 = feste Strecke)
     const gb=zfHGb(w.welt), scr=(x,y,z)=>[(x-y)*HALB+AX0,(x+y)*12-z+AY0];
     zfHWid=w.welt;
     const hD=(x,y)=>zfHSamp(D,D.fh,x,y);
@@ -58795,7 +58833,7 @@
   // Atlas (oder eine Glueh-Schicht) ins Bild: Atlas-Punkt (X,Y) liegt bei ox+T*((X-AX0)/48-cx), oy+T*((Y-AY0)/48-cy); nur der sichtbare Teil
   function zfHAtlasZeichnen(w,bild){
     const f=zfIsoF, T=f.T, z=T/48;
-    const dx0=Math.round(f.ox+T*((0-w.AX0)/48-f.cx)), dy0=Math.round(f.oy+T*((0-ZFH_AY0)/48-f.cy));
+    const dx0=Math.round(f.ox+T*((0-w.AX0)/48-f.cx)), dy0=Math.round(f.oy+T*((0-w.AY0)/48-f.cy));
     const sx0=Math.max(0,Math.floor(-dx0/z)), sy0=Math.max(0,Math.floor(-dy0/z)), sx1=Math.min(w.AW,Math.ceil((W-dx0)/z)), sy1=Math.min(w.AH,Math.ceil((H-dy0)/z));
     if(sx1<=sx0||sy1<=sy0)return;
     ctx.drawImage(bild,sx0,sy0,sx1-sx0,sy1-sy0,dx0+sx0*z,dy0+sy0*z,(sx1-sx0)*z,(sy1-sy0)*z);
@@ -58896,7 +58934,7 @@
   function zfHKarteBild(w,X,Y,bb,bh,MT){
     if(!w.atlas)return false;
     const im=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=true;
-    ctx.drawImage(w.atlas.atl,0,ZFH_AY0-1.6*48-(w.zMax>0?w.zMax:0),w.AW,bh/MT*48,X,Y,bb,bh);   // 61-10: die Karte beginnt ueber dem hoechsten Gipfel
+    ctx.drawImage(w.atlas.atl,0,w.AY0-1.6*48-(w.zMax>0?w.zMax:0),w.AW,bh/MT*48,X,Y,bb,bh);   // 61-10: die Karte beginnt ueber dem hoechsten Gipfel
     ctx.imageSmoothingEnabled=im; return true;
   }
   // Vorladen beim Neustart des Rennens (aus zfIsoReset): Welt bauen, Bilder starten, Atlas backen sobald alle Bilder da sind
@@ -59015,7 +59053,7 @@
   function zfRVerdeckung(key,x0,y0,x1,y1){
     const f=zfIsoF; if(!f||!f.welt||!f.welt.atlas||!f.welt.atlas.tiefe)return;
     const w=f.welt, T=f.T, z=T/48, AW=w.AW, AH=w.AH, tf=w.atlas.tiefe, schwelle=Math.round((key+ZFR_RAND)*ZFR_TIEFE_F);
-    const dx0=Math.round(f.ox+T*((0-w.AX0)/48-f.cx)), dy0=Math.round(f.oy+T*((0-ZFH_AY0)/48-f.cy));
+    const dx0=Math.round(f.ox+T*((0-w.AX0)/48-f.cx)), dy0=Math.round(f.oy+T*((0-w.AY0)/48-f.cy));
     x0=Math.max(0,Math.floor(x0)); y0=Math.max(0,Math.floor(y0)); x1=Math.min(W,Math.ceil(x1)); y1=Math.min(H,Math.ceil(y1));
     if(x1<=x0||y1<=y0)return;
     let treffer=false;
@@ -59071,7 +59109,7 @@
       if(z.art!=="steigung"&&z.art!=="abfahrt")continue;
       const d=(zfHoehe(z.bis)-zfHoehe(z.von))*ZF_ISO_HM, laenge=(z.bis-z.von)*w.L, proz=Math.round(Math.abs(d)/laenge*100), m=(z.von+z.bis)/2;
       const x=bandX(m), y=Math.max(yT+11,Math.min(profY(z.von),profY(z.bis),profY(m))-9);
-      const t=(d>0?"▲ ":"▼ ")+proz+" % · "+(d>0?"+":"−")+Math.round(Math.abs(d)*10)/10+" m auf "+Math.round(laenge)+" m", tw=ctx.measureText(t).width;
+      const t=(d>0?"▲ ":"▼ ")+proz+" % · "+(d>0?"+":"−")+Math.round(Math.abs(d)*10)/10+" m auf "+Math.round(laenge)+" m"+(z.h!=null&&z.art==="steigung"?(zfRfBergStufe(z)==="berg"?" · BERG":" · Hügel"):""), tw=ctx.measureText(t).width;   // Rundfahrt: Berg und Huegel benannt (61-12)
       ctx.fillStyle="rgba(8,10,14,.82)"; zfRundRechteck(x-tw/2-4,y-9,tw+8,12,3); ctx.fill();
       ctx.fillStyle=d>0?"#f0a070":"#8fc3f5"; ctx.fillText(t,x,y);
     }
@@ -59129,6 +59167,7 @@
     for(const f of ZF_TYP_FELDER){ const b=ZF_TYP_BASIS[f]; if(b)art[f]=b.v; else delete art[f]; }
     const o=ZF_TYPEN[typ]&&ZF_TYPEN[typ].art;
     if(o)for(const k of Object.keys(o))art[k]=o[k];
+    { const rp=zfRfProfil(typ); if(rp)art.gelaende=rp; }   // Rundfahrt (61-12): Berg-Etappe mit echten Bergen und Huegeln
     if(ZF_TYP_UEBER)for(const k of Object.keys(ZF_TYP_UEBER))art[k]=ZF_TYP_UEBER[k];
   }
   // Belag an der Stelle pos (Anteil der Strecke): {art, staerke} oder null. Plateau statt Spitze: in den ersten und letzten 17 % des Abschnitts
@@ -59227,6 +59266,48 @@
     bauSpurt(zfRfSaatEtappe(zfRfIdx));
     return true;
   }
+  // ECHTE BERGE (14.12., Chris: "dass die Berge richtig krasse Berge sind, dass man unterscheiden kann, wo ein Berg ist und wo ein Huegel; ein Berg darf auch mal
+  // 30 Sekunden den Berg hochgehen, es koennen auch zwei sein"). NUR in der Rundfahrt und nur fuer Etappen vom Typ "bergig": eigene Hoehenprofile mit Huegeln (kurz,
+  // 2,5 m) und Bergen (bis 30 % der Etappe lang, 5,5 bis 11 m). Jede Zone traegt ihre Hoehe (`h` in Hoehenpunkten, 1 Punkt = ZF_ISO_HM = 0,08 m, siehe zfHoehe in 61-06);
+  // ohne `h` gelten die festen 50/25 der Klassik, die anderen Typen und jede Nicht-Rundfahrt bleiben also bit-gleich. Die Bruecke liegt weiter in der Kurvenzone
+  // 0,42 bis 0,55 (ZF_KO.bruecke), dort ist es eben, die Berge liegen davor und danach. Prozent im Profil rechnet 71-06/61-10 aus Hoehe und Laenge, nie aus der Zone.
+  // Zwei Profile, je Etappe deterministisch aus dem Satz-Saatwert gewaehlt (kein rr()): "zwei" (zwei Berge, Bergankunft) und "abfahrt" (ein Berg, lange Abfahrt ins Ziel).
+  const ZF_RF_PROFILE=Object.freeze({
+    zwei:Object.freeze([                                                                           // zwei Berge, Bergankunft
+      {von:0.02,bis:0.06,art:"kurve"},
+      {von:0.08,bis:0.24,art:"steigung",h:70},{von:0.24,bis:0.40,art:"abfahrt",h:70},               // Berg 1: 5,6 m, runter bis zur Bruecke
+      {von:0.42,bis:0.55,art:"kurve"},
+      {von:0.58,bis:0.64,art:"steigung",h:30},{von:0.64,bis:0.68,art:"abfahrt",h:30},               // Huegel (2,4 m)
+      {von:0.70,bis:0.98,art:"steigung",h:140}                                                     // Bergankunft: 28 % der Etappe bergauf, 11 m
+    ]),
+    abfahrt:Object.freeze([                                                                        // ein langer Berg, steile Abfahrt ins Ziel
+      {von:0.02,bis:0.06,art:"kurve"},
+      {von:0.08,bis:0.15,art:"steigung",h:32},{von:0.15,bis:0.19,art:"abfahrt",h:32},               // Huegel (2,6 m)
+      {von:0.42,bis:0.55,art:"kurve"},
+      {von:0.56,bis:0.82,art:"steigung",h:105},{von:0.82,bis:0.98,art:"abfahrt",h:105}              // ein langer Berg (26 %, 8,4 m), danach steil ins Ziel
+    ])
+  });
+  // Berg-Requisiten (PixelLab, scripts/pixellab-zeitfahren-berge-14-12.py, public/sprites/welten/zf-berge/): Bergwertungs-Bogen, Gipfelmarke, Felsnadeln je Gebiet.
+  const ZF_RF_BERGKUERZEL=Object.freeze({hoellenschlund:"h",frostpass:"f",wuestenpfad:"w",moorwald:"m"});
+  function zfRfBergBilder(wid){
+    const k=ZF_RF_BERGKUERZEL[wid]; if(!k)return {};
+    const d="welten/zf-berge/"+k+"_";
+    return {b_bergwertung:d+"bergwertung.png",b_gipfel:d+"gipfel.png",b_fels:d+"fels.png"};
+  }
+  let ZF_RF_PROFIL_QA=null;
+  function zfRfProfilName(){
+    if(ZF_RF_PROFIL_QA&&ZF_RF_PROFILE[ZF_RF_PROFIL_QA])return ZF_RF_PROFIL_QA;
+    const q=ZF_RF_QA&&ZF_RF_QA[zfRfIdx]&&ZF_RF_QA[zfRfIdx].profil;
+    if(q&&ZF_RF_PROFILE[q])return q;
+    return (zfRfSaatEtappe(zfRfIdx)>>>5)&1?"zwei":"abfahrt";
+  }
+  // Zonenliste fuer die laufende Etappe, wenn die Rundfahrt an ist und die Etappe "bergig" heisst; sonst null (Typ-Tabelle gilt).
+  function zfRfProfil(typ){
+    if(!zfRfAn()||typ!=="bergig")return null;
+    return ZF_RF_PROFILE[zfRfProfilName()];
+  }
+  // Stufe einer Steigung fuer Anzeige (Profil-Beschriftung): ab 5 m Berg, darunter Huegel (die festen 4 m der Klassik bleiben Huegel). Reine Anzeige, liest nur die Zone.
+  const zfRfBergStufe=(z)=>z&&z.art==="steigung"?((z.h??50)*0.08>=5?"berg":"huegel"):null;
   // Sichern/Zurueck fuer MOTOREN["time-trial"] (83-02): ein Mess- oder Endstand-Lauf mitten in einem Live-Rennen darf dessen Stand nicht zerstoeren.
   function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),zeit:zfRfEtappenZeit.slice(),qa:ZF_RF_QA}; }
   function zfRfZurueck(a){
