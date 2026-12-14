@@ -29,6 +29,7 @@ import {
   zahl,
 } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
+import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 
 const EXPERTEN_ANZAHL = 6;
 
@@ -287,7 +288,7 @@ export function ExperteTafel({ data, modell, onOpenDisziplin }: { data: PlayerDe
             const rangZeilen = baueRangZeilen(modell.raenge?.disziplinen.get(zeile.id), modell.raenge, true);
             return (
               <div key={zeile.id} className={`spr-ex ${achseKlasse(kategorieAchse(zeile.category))}`} style={kulisseStil(zeile.id)}>
-                <b className="n">{zeile.label}</b>
+                <b className="n"><DisziplinIkon disciplineId={zeile.id} label={zeile.label} size="1.2em" />{zeile.label}</b>
                 <strong>{grobBereich(zeile.value, modell.nebelBreite) ?? "?"}</strong>
                 <span className="spr-weg">Bereich statt Wert, Weg unbekannt</span>
                 <RangReihe zeilen={rangZeilen} />
@@ -314,7 +315,7 @@ export function ExperteTafel({ data, modell, onOpenDisziplin }: { data: PlayerDe
               title="Zur Disziplin"
               data-disziplin={experte.disziplinId}
             >
-              <b className="n">{experte.label}</b>
+              <b className="n"><DisziplinIkon disciplineId={experte.disziplinId} label={experte.label} size="1.2em" />{experte.label}</b>
               <strong className="spr-t">{zahl(experte.wert, 0)}</strong>
               <WegText experte={experte} />
               <RangReihe zeilen={rangZeilen} />

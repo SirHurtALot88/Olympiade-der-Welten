@@ -63,6 +63,8 @@ import {
 } from "@/lib/season/saisonstand-modern-logik";
 import type { SpieltagsPaarung, SpieltagsUebersicht } from "@/lib/foundation/season-matchday-fixtures-overview";
 import "./saisonstand-modern.css";
+import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
+import { KlasseIkon } from "@/app/foundation/ClassIcon";
 
 type Zeile = SeasonV2StandingsRow;
 type Ansicht = "tabelle" | "matrix" | "verlauf" | "spieltage" | "bestenliste";
@@ -666,7 +668,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
             <button key={s.playerId} type="button" className="ssm-spieler" onClick={() => onOpenPlayer(s.playerId)}>
               <Portrait name={s.name} url={s.portraitUrl} />
               <span className="ssm-spieler__name">{s.name}</span>
-              <span className="ssm-spieler__kl">{s.className ?? ""}</span>
+              <span className="ssm-spieler__kl"><KlasseIkon klasse={s.className} size="1.05em" />{s.className ?? ""}</span>
               <strong className="bc-t">{s.ovr != null ? Math.round(s.ovr) : "–"}</strong>
             </button>
           ))}
@@ -680,7 +682,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
             const stark = staerkeInLiga(kartenTeam.teamId, SEASON_DISCIPLINE_KEY_TO_CATALOG_ID[key]);
             return (
               <span key={key} className="ssm-kachel" data-bc-tip={`${SEASON_DISCIPLINE_LABELS[key]}: ${punkte == null ? "noch nicht gespielt" : `${zahl(punkte)} Punkte`}${stark ? `, Kaderstärke Platz ${stark}` : ""}`}>
-                <b>{SEASON_DISCIPLINE_LABELS[key]}</b>
+                <b>{getDisciplineIconSrc(SEASON_DISCIPLINE_KEY_TO_CATALOG_ID[key], null) ? <DisziplinIkon disciplineId={SEASON_DISCIPLINE_KEY_TO_CATALOG_ID[key]} label={SEASON_DISCIPLINE_LABELS[key]} size="1.6em" rand="0" /> : SEASON_DISCIPLINE_LABELS[key]}</b>
                 <strong className="bc-t">{zahl(punkte)}</strong>
                 <em className="bc-t">{stark ? `#${stark}` : ""}</em>
               </span>
@@ -779,7 +781,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
                 {g.keys.map((key) => (
                   <th key={key} className={`ssm-matrix__diszi ssm-bereich-${g.id}${naechsteDisziplinen.has(SEASON_DISCIPLINE_KEY_TO_CATALOG_ID[key]) ? " is-naechster" : ""}`}>
                     <button type="button" className={matrixSort === key ? "is-an" : undefined} onClick={() => klickMatrix(key)} data-bc-tip="Nach dieser Disziplin sortieren, nochmal klicken dreht die Richtung">
-                      {SEASON_DISCIPLINE_LABELS[key]}{matrixSort === key ? (matrixAuf ? " ▴" : " ▾") : ""}
+                      <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2 }}><DisziplinIkon disciplineId={SEASON_DISCIPLINE_KEY_TO_CATALOG_ID[key]} label={SEASON_DISCIPLINE_LABELS[key]} size="1.5em" rand="0" />{SEASON_DISCIPLINE_LABELS[key]}{matrixSort === key ? (matrixAuf ? " ▴" : " ▾") : ""}</span>
                     </button>
                   </th>
                 ))}

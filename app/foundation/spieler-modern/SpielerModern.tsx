@@ -15,6 +15,7 @@ import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
+import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getRaceIconSrc } from "@/app/foundation/RaceIcon";
 import { getPlayerPortraitModel, getTeamLogoModel } from "@/app/foundation/foundation-page-client-exports";
@@ -139,10 +140,11 @@ import {
   type StufenSchwellen,
 } from "@/lib/foundation/stufen-farbe";
 
-function DTag({ index, namen, achsen, zusatz }: { index: number; namen: Array<{ kuerzel: string; name: string }>; achsen: number[]; zusatz?: ReactNode }) {
+function DTag({ index, namen, achsen, zusatz, nurIkon }: { index: number; namen: Array<{ kuerzel: string; name: string; id?: string }>; achsen: number[]; zusatz?: ReactNode; nurIkon?: boolean }) {
   return (
     <span className={`spm-dt a${achsen[index]}`} title={namen[index]?.name}>
-      {namen[index]?.kuerzel}
+      <DisziplinIkon disciplineId={namen[index]?.id} label={namen[index]?.name} size="1em" />
+      {nurIkon && getDisciplineIconSrc(namen[index]?.id, namen[index]?.name) ? null : namen[index]?.kuerzel}
       {zusatz}
     </span>
   );
@@ -262,7 +264,7 @@ export default function SpielerModern(props: SpielerModernProps) {
   const meineLigaNr = meineLiga === "liga1" ? 1 : meineLiga === "liga2" ? 2 : null;
   const nebelAus = isScoutingNebelAus(gameState);
   const disziplinen = useMemo(() => buildOrderedFoundationDisciplines(gameState.disciplines), [gameState.disciplines]);
-  const dNamen = useMemo(() => disziplinen.map((d) => ({ kuerzel: disziplinKuerzel(d), name: d.name })), [disziplinen]);
+  const dNamen = useMemo(() => disziplinen.map((d) => ({ kuerzel: disziplinKuerzel(d), name: d.name, id: d.id })), [disziplinen]);
   const dNamenById = useMemo(() => new Map(disziplinen.map((d) => [d.id, d.name] as const)), [disziplinen]);
   const dAchse = useMemo(() => disziplinen.map((d) => KATEGORIE_ACHSE[d.category] ?? 0), [disziplinen]);
   const saisonNr = gameState.season?.name ?? gameState.season?.id ?? "";
@@ -753,7 +755,7 @@ export default function SpielerModern(props: SpielerModernProps) {
           const i = z.besteIdx[0];
           return i == null ? <span className="spm-zu">–</span> : <DTag index={i} namen={dNamen} achsen={dAchse} zusatz={<small className={`${sfk(z.d[i], z, spalteDisziplin(disziplinen[i]!.id))} sf-kante`}> {nebelText(z.d[i], 1)}</small>} />;
         }
-        return <>{z.besteIdx.map((i) => <DTag key={i} index={i} namen={dNamen} achsen={dAchse} zusatz={<b className={sfk(z.d[i], z, spalteDisziplin(disziplinen[i]!.id))}> {Math.round(z.d[i]!)}</b>} />)}</>;
+        return <>{z.besteIdx.map((i) => <DTag key={i} nurIkon index={i} namen={dNamen} achsen={dAchse} zusatz={<b className={sfk(z.d[i], z, spalteDisziplin(disziplinen[i]!.id))}> {Math.round(z.d[i]!)}</b>} />)}</>;
       },
     },
     pps: { key: "pps", titel: zeitraum === "alltime" ? "PP gesamt" : "PP Saison", breite: W(5.2), rechts: true, tip: zeitraum === "alltime" ? "Player Points über alle Saisons" : "Player Points dieser Saison, klein der Rang in der Liga des Spielers. Öffentlich.", zelle: (z) => <span title={ppTitel(z)}>{ppZelle(z)}</span> },
@@ -799,7 +801,7 @@ export default function SpielerModern(props: SpielerModernProps) {
           .filter((e) => e.v > 0)
           .sort((a, b) => b.v - a.v || a.i - b.i)
           .slice(0, 3);
-        return top.length ? <>{top.map((e) => <DTag key={e.i} index={e.i} namen={dNamen} achsen={dAchse} zusatz={<b> {de(e.v)}</b>} />)}</> : <span className="spm-zu">–</span>;
+        return top.length ? <>{top.map((e) => <DTag key={e.i} nurIkon index={e.i} namen={dNamen} achsen={dAchse} zusatz={<b> {de(e.v)}</b>} />)}</> : <span className="spm-zu">–</span>;
       },
     },
     fv: { key: "fv", titel: "Form-Verlauf", breite: W(7.5), tip: "Form über die gespielten Spieltage", zelle: spark },
@@ -1279,7 +1281,7 @@ export default function SpielerModern(props: SpielerModernProps) {
                 <h4>Disziplin-Eignung <small>{filter.disziplin == null ? "Disziplin wählen" : dNamen[filter.disziplin]?.name}</small></h4>
                 <div className="dli">
                   {dNamen.map((d, i) => (
-                    <button key={i} type="button" className={`a${dAchse[i]}${filter.disziplin === i ? " an" : ""}`} aria-pressed={filter.disziplin === i} title={d.name} onClick={() => waehleDisziplin(i)}>{d.kuerzel}</button>
+                    <button key={i} type="button" className={`a${dAchse[i]}${filter.disziplin === i ? " an" : ""}`} aria-pressed={filter.disziplin === i} title={d.name} onClick={() => waehleDisziplin(i)}><DisziplinIkon disciplineId={d.id} label={d.name} size="1.5em" />{d.id ? null : d.kuerzel}</button>
                   ))}
                 </div>
                 <div className="ch">

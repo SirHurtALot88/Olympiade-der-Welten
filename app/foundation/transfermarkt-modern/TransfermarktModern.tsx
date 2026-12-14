@@ -36,6 +36,7 @@ import { erfuelltFitSchwelle, FIT_AUS, fitSortWert, istFitSichtbar, naechsteFitS
 import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
 import { achseDerDisziplin, ACHSEN_FARBE_HEX, DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import WeitereFilterPanel, { GeschlechtChips } from "./WeitereFilterPanel";
 import {
   erfuelltFilter,
@@ -590,7 +591,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     <Fragment key={d}>
                       {neueGruppe ? <div className="kg" style={{ color: ACHSEN_FARBE_HEX[achse!], borderColor: ACHSEN_FARBE_HEX[achse!] }} data-testid="tm-staerke-gruppe"><b>{achse}</b></div> : null}
                       <button type="button" className={`kz${d === disziplin ? " an" : ""}`} onClick={() => { setDisziplin(d); setBlatt(0); }} title={`${disziplinNamen[d]}: ${spielplanLang(b, slotsGesamt)}. ${u.text}. Markt nach ${disziplinNamen[d]} ausrichten`} data-testid={`tm-disziplin-${d}`}>
-                        <PassendText className="n" style={achse ? { borderLeft: `3px solid ${ACHSEN_FARBE_HEX[achse]}` } : undefined}><i className={`bd ${u.art}`} />{disziplinNamen[d]}</PassendText>
+                        <PassendText className="n" style={achse ? { borderLeft: `3px solid ${ACHSEN_FARBE_HEX[achse]}` } : undefined}><i className={`bd ${u.art}`} /><DisziplinIkon disciplineId={d} label={disziplinNamen[d]} size="1.05em" />{disziplinNamen[d]}</PassendText>
                         <span className="t sz">{spielplanKurz(b).replace(/^ST /, "")}</span>
                         <span className="t sz" data-testid="tm-slots-zelle">
                           {b && b.auftritte.length > 0
@@ -626,7 +627,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
           <section className="pan" id="m-liste" aria-label="Markt">
             <div className="fl">
               <input placeholder="Name, Klasse, Rasse" value={suche} onChange={(e) => { setSuche(e.target.value); setBlatt(0); }} aria-label="Suche" data-testid="tm-suche" />
-              <span className="diszi" title={fokusBedarf.text}><small>Disziplin</small>{disziplinNamen[disziplin]}<small style={{ color: "var(--leise)" }}>{bedarf[disziplin] ? `${spielplanKurz(bedarf[disziplin])} · Slots ${slotsKurz(bedarf[disziplin])}` : ""}</small></span>
+              <span className="diszi" title={fokusBedarf.text}><DisziplinIkon disciplineId={disziplin} label={disziplinNamen[disziplin]} size="1.3em" />{disziplinNamen[disziplin]}<small style={{ color: "var(--leise)" }}>{bedarf[disziplin] ? `${spielplanKurz(bedarf[disziplin])} · Slots ${slotsKurz(bedarf[disziplin])}` : ""}</small></span>
               <button type="button" className={`fc${nurBezahlbar ? " an" : ""}`} onClick={() => { setNurBezahlbar((v) => !v); setBlatt(0); }}>bezahlbar</button>
               <button type="button" className={`fc${nurHebt ? " an" : ""}`} onClick={() => { setNurHebt((v) => !v); setBlatt(0); }} title="Könnte den Kaderrang heben (obere Grenze der sichtbaren Spanne)">kann meinen Rang heben</button>
               <button type="button" className={`fc${nurMerkliste ? " an" : ""}`} onClick={() => { setNurMerkliste((v) => !v); setBlatt(0); }}>★ Merkliste</button>
@@ -709,7 +710,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     {bild ? <img className="por" src={bild} alt="" loading="lazy" data-testid="tm-portrait" onMouseEnter={(e) => vorschau.zeige(e.currentTarget, vorschauDaten(it, z.sicht, bild))} onMouseLeave={vorschau.verstecke} /> : <span className="por" />}
                     <span className="nm">
                       <b><u className="tmk-pl" role="link" title="Name: wählt aus und öffnet das Profil" onClick={(e) => { e.stopPropagation(); nameKlickAuswahlUndProfil(it.playerId, true, () => waehle(it.playerId, it.name), profilOeffnen); }} data-testid="tm-profil-link">{it.name}</u></b>
-                      <small><KlassenFarbTag className={it.className} /> · {it.race} <span className={`tag ${wege.urteil.art === "primaer" ? "g" : wege.urteil.art === "neben" ? "go" : wege.urteil.art === "kein" ? "w" : ""}`} title={wege.urteil.text}>{wege.urteil.titel}</span>{auftragsFunde.has(it.playerId) ? <span className="tag g" title="Fund aus einem Scouting-Auftrag deines Teams" data-testid="tm-auftrag-fund">Fund</span> : null}</small>
+                      <small><KlassenFarbTag className={it.className} mitAchse={false} /> · {it.race} <span className={`tag ${wege.urteil.art === "primaer" ? "g" : wege.urteil.art === "neben" ? "go" : wege.urteil.art === "kein" ? "w" : ""}`} title={wege.urteil.text}>{wege.urteil.titel}</span>{auftragsFunde.has(it.playerId) ? <span className="tag g" title="Fund aus einem Scouting-Auftrag deines Teams" data-testid="tm-auftrag-fund">Fund</span> : null}</small>
                     </span>
                     <span className="eg" title={wert ? (wert.exakt ? "Eignung (gescoutet)" : `Eignung als Stufe ${wert.text} (Scouting-Stufe ${z.sicht.stufe}); Scouten schärft das Bild`) : "unbekannt"}>
                       <b className={`t ${stufenKlasseFuerSichtWert(wert, spalteDisziplin(disziplin), props.stufenSchwellen)}${wert && !wert.exakt ? " sf-kante" : ""}`.trim()}>{eignungText(z.sicht, disziplin)}</b>

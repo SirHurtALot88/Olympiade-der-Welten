@@ -22,6 +22,7 @@ import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
 import { offeneForderungenVon } from "@/lib/morale/forderungs-anzeige";
 import type { VertragsAktionen } from "./TabVertrag";
+import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 
 export type KurzReiterId = "ueberblick" | "disziplinen" | "entwicklung" | "leistung" | "vertrag" | "karriere";
 
@@ -221,6 +222,7 @@ function Staerken({ data, modell, onOpenFull }: Gemeinsam & { onOpenFull: (tab: 
             <button key={eintrag.id} type="button" className={`spr-dr-zl ${achseKlasse(eintrag.achse)}`} onClick={() => onOpenFull("disciplines", eintrag.id)}>
               <i aria-hidden="true" />
               <span>
+                <DisziplinIkon disciplineId={eintrag.id} label={eintrag.label} />
                 {eintrag.label}
                 {eintrag.weg ? <small>{eintrag.weg}</small> : null}
               </span>
@@ -283,7 +285,7 @@ export function ReiterDisziplinen({ data, modell, onOpenFull }: Gemeinsam & { on
                 onClick={() => onOpenFull("disciplines", zeile.id)}
                 title={`${zeile.label}: im Profil erklären`}
               >
-                <span>{zeile.label}</span>
+                <span><DisziplinIkon disciplineId={zeile.id} label={zeile.label} size="1.4em" />{zeile.label}</span>
                 <b className="spr-t">{nebel ? (grobBereich(zeile.value, modell.nebelBreite) ?? "?") : zahl(zeile.value, 0)}</b>
                 <small>{nebel ? (grobeRangStufe(rang?.aktivRang, rang?.aktivVon) ?? "") : rang?.ligaRang != null ? `Liga #${rang.ligaRang}` : ""}</small>
               </button>

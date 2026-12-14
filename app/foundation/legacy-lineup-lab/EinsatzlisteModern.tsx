@@ -18,6 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 
 import { BcHero, BcIcon, BcMarke, BcPanel, BcReiter, BcSeg, BcSheet, BcTable, BcChip, BcLast, type BcTableColumn } from "@/components/foundation/broadcast";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
+import { KlasseIkon } from "@/app/foundation/ClassIcon";
 import { getPlayerPortraitInitials, getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { figurPoseUrl, getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
 import { SpielerKreis, porträtUrlFuer } from "./SpielerKreis";
@@ -1431,7 +1432,7 @@ export default function EinsatzlisteModern(props: Props) {
                 {z.platz.startsWith("d1") ? "D1" : "D2"} {kuerzelJeSlot.get(z.platz) ?? ""}
               </BcMarke>
             ) : null}
-            {z.karte.className ? <span className="elm-kl" style={{ "--kl": klassenFarbeVon(z.karte.className) ?? "var(--bc-stumm)" } as React.CSSProperties} data-bc-tip={`Klasse ${z.karte.className}`}>{z.karte.className}</span> : null}
+            {z.karte.className ? <span className="elm-kl" style={{ "--kl": klassenFarbeVon(z.karte.className) ?? "var(--bc-stumm)" } as React.CSSProperties} data-bc-tip={`Klasse ${z.karte.className}`}><KlasseIkon klasse={z.karte.className} size="1.1em" />{z.karte.className}</span> : null}
           </span>
         </span>
       ),
@@ -1700,7 +1701,7 @@ export default function EinsatzlisteModern(props: Props) {
               <Por klasse="por" url={fokusKarte.portraitUrl} name={fokusKarte.name} />
               <div>
                 <b>{fokusKarte.name}</b>
-                <span>{fokusKarte.className ?? ""}</span>
+                <span><KlasseIkon klasse={fokusKarte.className} />{fokusKarte.className ?? ""}</span>
               </div>
             </div>
             {fokusVorschau ? (

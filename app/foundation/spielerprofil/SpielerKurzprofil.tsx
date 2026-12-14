@@ -25,6 +25,7 @@ import type { VertragsAktionen } from "./TabVertrag";
 import { useSpielerMerken } from "./use-spieler-merken";
 import { useSpielerprofilModell } from "./use-spielerprofil-modell";
 import "./spielerprofil.css";
+import { KlasseUndRasse } from "@/app/foundation/ClassIcon";
 
 export type SpielerKurzprofilProps = {
   data: PlayerDetailDrawerData;
@@ -100,7 +101,7 @@ export default function SpielerKurzprofil({ data, onClose, onOpenFull, aktionen,
           <div style={{ minWidth: 0 }}>
             <h2>{data.name}</h2>
             <small>
-              {data.teamName ?? "Vertragslos"} · {[data.className, data.race].filter(Boolean).join(" · ")}
+              {data.teamName ?? "Vertragslos"} · <KlasseUndRasse klasse={data.className} rasse={data.race} />
             </small>
           </div>
           <button type="button" className="spr-dr-zu" onClick={onClose} aria-label="Schließen" data-testid="spielerkurzprofil-zu">

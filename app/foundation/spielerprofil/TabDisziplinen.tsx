@@ -15,6 +15,7 @@ import {
 } from "@/lib/foundation/spielerprofil-modell";
 import { Tafel, achseKlasse, kategorieAchse, kulisseStil, zahl } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
+import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 
 type Zeile = PlayerDetailDrawerData["disciplineValues"][number];
 
@@ -43,7 +44,7 @@ function Kachel({
       aria-pressed={gewaehlt}
     >
       {top && !nebel ? <span className="spr-hz">TOP</span> : null}
-      <b className="n">{zeile.label}</b>
+      <b className="n"><DisziplinIkon disciplineId={zeile.id} label={zeile.label} size="1.4em" />{zeile.label}</b>
       <strong className="spr-t">{nebel ? (grobBereich(zeile.value, modell.nebelBreite) ?? "?") : zahl(zeile.value, 0)}</strong>
       <span className="spr-kr">
         {rang ? (

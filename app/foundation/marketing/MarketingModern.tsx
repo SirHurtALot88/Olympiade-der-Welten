@@ -11,7 +11,7 @@
 
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { pronomen } from "@/lib/text/pronomen";
 import { BcHero, BcIcon, BcMoralGesicht, BcReiter } from "@/components/foundation/broadcast";
@@ -28,6 +28,8 @@ import AushaengeschildAnsicht from "./AushaengeschildAnsicht";
 
 import "@/app/foundation/finances/finanzen-modern.css";
 import "./marketing-modern.css";
+import { KlasseIkon } from "@/app/foundation/ClassIcon";
+import { RasseIkon } from "@/app/foundation/RaceIcon";
 
 export type MarketingKontextReiter = "fan" | "spieler" | "verlauf";
 export type MarketingAnsicht = "kader" | "gesicht";
@@ -72,8 +74,8 @@ function tonWort(ton: number): string {
   return "Liebling-Seite";
 }
 
-function Marke({ text, art }: { text: string; art?: "po" | "ne" | "neu" | "leer" }) {
-  return <span className={`mk-marke${art ? ` is-${art}` : ""}`}>{text}</span>;
+function Marke({ text, art, ikon }: { text: string; art?: "po" | "ne" | "neu" | "leer"; ikon?: ReactNode }) {
+  return <span className={`mk-marke${art ? ` is-${art}` : ""}`}>{ikon}{text}</span>;
 }
 
 function SortKopf({
@@ -299,17 +301,17 @@ function Karten({ u, gesicht, klauselRegel, grenze }: { u: ReturnType<typeof mar
 }
 
 function Liste({ titel, daten, art }: { titel: string; daten: { rassen: string[]; klassen: string[]; traits: string[] }; art: "po" | "ne" }) {
-  const zeile = (name: string, items: string[]) => (
+  const zeile = (name: string, items: string[], ikon?: (m: string) => ReactNode) => (
     <div className="mk-lz">
       <em>{name}</em>
-      <span>{items.length ? items.map((m) => <Marke key={m} text={m.toUpperCase()} art={art} />) : <Marke text="KEINE" art="leer" />}</span>
+      <span>{items.length ? items.map((m) => <Marke key={m} text={m.toUpperCase()} art={art} ikon={ikon?.(m)} />) : <Marke text="KEINE" art="leer" />}</span>
     </div>
   );
   return (
     <div className="mk-liste">
       <h4>{titel}</h4>
-      {zeile("Rassen", daten.rassen)}
-      {zeile("Klassen", daten.klassen)}
+      {zeile("Rassen", daten.rassen, (m) => <RasseIkon race={m} size="1.2em" />)}
+      {zeile("Klassen", daten.klassen, (m) => <KlasseIkon klasse={m} size="1.2em" />)}
       {zeile("Traits", daten.traits)}
     </div>
   );

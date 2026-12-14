@@ -20,6 +20,7 @@ import SpielplanKalender from "./SpielplanKalender";
 import SpielplanSaison from "./SpielplanSaison";
 import { Wappen, kuerzelVon, type SpAnsicht, type SpKontext } from "./spielplan-teile";
 import "./spielplan-modern.css";
+import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 
 export type SpielplanModernProps = {
   gameState: GameState;
@@ -234,7 +235,7 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
               title={`${d.name}${d.pod ? " · Vierergruppe" : ""}`}
               onClick={() => setD(d.id)}
             >
-              {kuerzelVon(d.id, d.name)}
+              {getDisciplineIconSrc(d.id, d.name) ? <DisziplinIkon disciplineId={d.id} label={d.name} size="1.45em" rand="0" /> : kuerzelVon(d.id, d.name)}
             </button>
           ))}
         </span>
