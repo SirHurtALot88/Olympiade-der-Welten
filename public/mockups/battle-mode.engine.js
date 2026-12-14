@@ -57445,13 +57445,13 @@
       // gemeinsam im Bild; im letzten Drittel gleitet die Kamera zum Opfer, das aufsteht und an den Ausgangspunkt zurueckkehrt.
       const za=zfIsoLaeuferZiel(halt.a), zb=zfIsoLaeuferZiel(halt.b), q=Math.max(0,Math.min(1,((rennT-halt.t0)/halt.dauer-0.4)/0.4)), w=Math.hypot(za[0]-zb[0],za[1]-zb[1])>12?1:0.5+0.5*q;   // ueber etwa 24 m Abstand (Messhebel qa) nur das Opfer
       zx=za[0]*(1-w)+zb[0]*w; zy=za[1]*(1-w)+zb[1]*w;
-      const titel=halt.art==="sturz"?zfGefahr().titel:"Tackle";
+      const titel=halt.art==="sturz"?zfGefahr().titel:halt.art==="abprall"?"Abprall":"Tackle";
       if(k.einstellung!==titel||k.id!==halt.b.id){
         k.id=halt.b.id; k.cutSeit=rennT; k.cutBis=null; k.ansage="";
         k.x=zx; k.y=zy;      // harter Schnitt: Opfer sofort in der Bildmitte (bisher nur bei mehr als 3 Einheiten Abstand; bei Abfahrten und laengeren Strecken lag das Opfer sonst anfangs unten ausserhalb des Bildes)
         k.einstellung=titel; k.stufe="nah"; k.stufeSeit=rennT;
       }
-      k.grund=halt.a.n+" und "+halt.b.n+(halt.art==="sturz"?": Sturz von der Brücke":": raus aus der Spur");
+      k.grund=halt.a.n+" und "+halt.b.n+(halt.art==="sturz"?": Sturz von der Brücke":halt.art==="abprall"?": Angriff abgeprallt":": raus aus der Spur");
     }else if(fok){
       const ziel=zfIsoLaeuferZiel(fok);
       if(k.id==null||!LAEUFER.some(o=>o.id===k.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; }
@@ -67405,8 +67405,11 @@
   // Power 5 + Torment 3 = 8 von 100 (zusammen); die Kontakt-Rezepte nutzen Power und Torment ZUSAMMEN hoechstens 8 je Rezept (Summe <= 8, kein
   // Rezept ueber der Matrix-Summe), der Rest Dexterity/Awareness/Intelligence (Kontakt ist Linie und Blick, nicht Kraft). Den hoechsten Kraftanteil
   // hat STOSS (Power 4 + Torment 4 = 8), alle anderen liegen darunter.
-  const ZF_KO=Object.freeze({weltM:164, naeheM:4, hilfeM:16, bruecke:Object.freeze([0.4837,0.5423]), pause:6, supportAnteil:0.35,
-    sturzAnzS:2.5, stossNeigung:1.5, kehreFaktor:0.8, bruckeNaeheM:8});
+  // ECHTE NAEHE (Chris, 13.12.: "die Interaktion kann nur stattfinden, wenn die Charaktere beieinander stehen"; gilt fuer Tackle, Sturz, Hilfe und spaeter Windschatten):
+  // eine Interaktion gibt es nur, wenn beide Figuren in der Rechnung UND im Bild direkt beieinander sind (gleiche Streckenposition innerhalb `naeheM` Weltmetern, 1,4 m = unter einer Koerperlaenge und im Bild
+  // hoechstens eine Figurenhoehe, Grenze des Sicht-Waechters lib/battle/sicht-waechter.ts) und der Angreifer von hinten aufschliesst (schneller als der Vordere). Auch an der Bruecke und beim Helfen gilt dasselbe Mass.
+  const ZF_KO=Object.freeze({weltM:164, naeheM:1.4, hilfeM:1.4, bruecke:Object.freeze([0.4837,0.5423]), pause:6, supportAnteil:0.35,
+    sturzAnzS:2.5, stossNeigung:1.5, kehreFaktor:0.8, bruckeNaeheM:1.4});
   const ZF_KO_REZEPT=Object.freeze({
     LUECKE:Object.freeze({dexterity:40,awareness:34,intelligence:20,power:3,torment:3}),
     TUER:Object.freeze({awareness:40,dexterity:30,intelligence:22,power:4,torment:4}),
@@ -67419,18 +67422,18 @@
   // REGIE-HALT (nur Anzeige, 13.12., Chris: "es steht da, aber ich sehe keinen Tackle"): ein erfolgreicher Rempler oder Lava-Sturz haelt die Kamera auf Angreifer UND
   // Opfer (harter Schnitt, nah), solange Anzeige-Sekunden ZF_KO_HALT laufen; die Auto-Regie (J2 in 60-01, Schnittsperre in 61-09) darf dann nicht dazwischenfunken.
   // Nur im Auto-Modus: wer selbst einen Laeufer angeklickt hat, behaelt seine Kamera. Liest und schreibt keine Wertung (bahnFokus liest sie nicht), kein rr().
-  const ZF_KO_HALT=Object.freeze({raus:2.6, sturz:3.2});
+  const ZF_KO_HALT=Object.freeze({raus:2.6, sturz:3.2, abprall:1.8});
   let zfKoSchnitt=null, zfKoVersatzAus=false;
   function zfKoWaehlen(){
     if(ZF_KO_EXPLIZIT!=null)return ZF_KO_EXPLIZIT==="neu"||/^qa\d*$/.test(ZF_KO_EXPLIZIT);
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.bahnKontakt;
     return f==="neu";
   }
-  // QA-Aufnahme (nur Messhebel bahnKontakt("qa"), nie im Spiel): jede Begegnung mit einem Gegner wird zum erfolgreichen Rempler, auf der Bruecke zum Sturz,
+  // QA-Aufnahme (nur Messhebel bahnKontakt("qa"), nie im Spiel): jede ECHTE Begegnung (Abstand wie im Spiel, `naeheM`) mit einem Gegner wird zum erfolgreichen Rempler, auf der Bruecke zum Sturz,
 // jede Begegnung im eigenen Team zum Anschieben -- derselbe Rechenweg, nur ohne Wuerfel, damit ein Tackel- und ein Support-Moment im Bild zu sehen sind.
-const ZF_KO_QA=Object.freeze({stoss:true,sturz:true,hilfe:true,team:true,weit:12});
-// "qa" = Begegnung bis 12 x Naehe (48 m, viele Ereignisse); "qa1" = echte Naehe (4 m, Rempler nur beim wirklichen Einholen), "qa3" = 12 m usw.
-const zfKoT=()=>ZF_KO_TEST||(ZF_KO_EXPLIZIT&&/^qa\d*$/.test(ZF_KO_EXPLIZIT)?(ZF_KO_EXPLIZIT==="qa"?ZF_KO_QA:{...ZF_KO_QA,weit:+ZF_KO_EXPLIZIT.slice(2)}):null);
+// Seit 13.12. (Fehler "Lolli rausgetackelt von Rahel bei 24 % zu 3 %") erzeugen qa, qa1, qa2, qa3 ... alle nur echte Naehe; die Zahl hinter "qa" ist wirkungslos (alte Aufnahme-Skripte laufen weiter).
+const ZF_KO_QA=Object.freeze({stoss:true,sturz:true,hilfe:true,team:true});
+const zfKoT=()=>ZF_KO_TEST||(ZF_KO_EXPLIZIT&&/^qa\d*$/.test(ZF_KO_EXPLIZIT)?ZF_KO_QA:null);
 const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZEPT[name])/100:0.5; };
   const zfKoDS=()=>ZEIT_DEHNUNG["time-trial"];
   // Engstelle: die Bruecke (kein Platz) und die Kehren (enge Kurven, halbe Neigung). Sonst ist der Weg breit.
@@ -67463,7 +67466,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       z.rest-=dt;
       if(z.rest<=0){ z.rest=0; if(z.art==="sturz")u.pos=z.pos1; z.art=null; z.f=1; }
     }
-    const QW=(zfKoT()&&zfKoT().weit)||1, NAEHE=QW*ZF_KO.naeheM/ZF_KO.weltM, fahrend=(u)=>u.fertig==null&&(u.startT||0)<=rennT;
+    const NAEHE=ZF_KO.naeheM/ZF_KO.weltM, fahrend=(u)=>u.fertig==null&&(u.startT||0)<=rennT;
     // Eine Begegnung je Annaeherung: das Paar ist gesperrt, bis der Verfolger vorbei ist oder sich wieder mehr als die doppelte Naehe loest.
     for(const [key,p] of R.paarAktiv){ const g=p.b.pos-p.a.pos; if(g<0||g>2*NAEHE||p.a.fertig!=null||p.b.fertig!=null)R.paarAktiv.delete(key); }
     for(const a of LAEUFER){
@@ -67472,7 +67475,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       let b=null, bg=1;
       for(const o of LAEUFER){
         if(o===a||!fahrend(o))continue;
-        const g=o.pos-a.pos, grenze=zfKoEngstelle(o.pos)==="bruecke"?QW*ZF_KO.bruckeNaeheM/ZF_KO.weltM:NAEHE;
+        const g=o.pos-a.pos, grenze=zfKoEngstelle(o.pos)==="bruecke"?ZF_KO.bruckeNaeheM/ZF_KO.weltM:NAEHE;
         if(g>0&&g<grenze&&g<bg){ b=o; bg=g; }
       }
       if(!b)continue;
@@ -67491,7 +67494,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const eng=zfKoEngstelle(b.pos), lu=zfKoSk(a,"LUECKE"), tu=zfKoSk(b,"TUER"), st=zfKoSk(a,"STOSS"), ha=zfKoSk(b,"HALT");
     const stossP=eng?(pa.kb/100)*(ZF_KO.stossNeigung-0.5*pa.di/100)*(eng==="bruecke"?1:ZF_KO.kehreFaktor):0;
     const klemme=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
-    const ereignis=(art,extra)=>R.log.push({t:+rennT.toFixed(3),art,a:a.n,b:b.n,pos:+b.pos.toFixed(4),...(extra||{})});
+    const ereignis=(art,extra)=>R.log.push({t:+rennT.toFixed(3),art,a:a.n,b:b.n,pos:+b.pos.toFixed(4),abstandM:+((b.pos-a.pos)*ZF_KO.weltM).toFixed(2),...(extra||{})});
     const T=zfKoT();
     // MANNSCHAFT: kein Rempler gegen den eigenen Mann. Am Anstieg oder an der Engstelle schiebt der Schnellere den Langsameren an (Support),
     // sonst macht der Vordere Platz.
@@ -67534,6 +67537,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       } else {
         R.abgeprallt++; zfKoSperre(a,za,"abprall",0.6,0);
         ereignis("abprall");
+        zfKoSchnittSetzen(a,b,"abprall");   // Sicht-Waechter (Kamera): auch der misslungene Angriff ist ein Koerperkontakt, Angreifer und Vorderer bleiben im Bild
       }
       return;
     }
@@ -67571,7 +67575,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zfKoSperre(h,zo,"hilft",0.45*gewinnS,0);
     zo.supSim+=gewinnS/DS; zfKoR.hilfen++;
     feed(h.seite,h.n+" zieht "+b.n+" wieder hoch.",true,"Support +"+gewinnS.toFixed(1).replace(".",",")+" s für "+b.n,"support");
-    zfKoR.log.push({t:+rennT.toFixed(3),art:"hilfe",a:h.n,b:b.n,gewinnS:+gewinnS.toFixed(2)});
+    zfKoR.log.push({t:+rennT.toFixed(3),art:"hilfe",a:h.n,b:b.n,abstandM:+(Math.abs(h.pos-b.pos)*ZF_KO.weltM).toFixed(2),gewinnS:+gewinnS.toFixed(2)});
   }
   // Impact-Gutschrift des Helfers in Punkten der Zeitfahr-Wertung (bahnRangliste): der Teil des Zeitgewinns, im selben Mass wie die Margin-Punkte.
   function zfKontaktSupportPunkte(u,zeitSpanne,N,marginAnteil){
@@ -67591,7 +67595,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const zfKoLunge=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; return z&&z.rest>0&&z.art==="stoss"?0.15:0; };
   function zfKoSchnittSetzen(a,b,art){
     if(!bahnFokusAuto)return;
-    if(zfKoSchnitt&&zfKoSchnitt.art==="sturz"&&rennT<zfKoSchnitt.bis&&art!=="sturz")return;   // ein laufender Lava-Sturz wird nicht von einem Rausschub ueberschnitten
+    if(zfKoSchnitt&&rennT<zfKoSchnitt.bis&&((zfKoSchnitt.art==="sturz"&&art!=="sturz")||(zfKoSchnitt.art==="raus"&&art==="abprall")))return;   // ein laufender Lava-Sturz wird nicht von einem Rausschub, ein Rausschub nicht von einem Abprall ueberschnitten
     const dauer=ZF_KO_HALT[art]/zfKoDS();
     zfKoSchnitt={a,b,art,t0:rennT,bis:rennT+dauer,dauer};
     bahnFokus=b.id; ttRegieSeit=rennT+dauer;
@@ -67763,7 +67767,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const a=LAEUFER.find(u=>u.seite===0), b=LAEUFER.find(u=>u.seite===1), h=LAEUFER.find(u=>u.seite===1&&u!==b);
         for(const u of LAEUFER){ u.startT=(u===a||u===b||u===h)?0:9999; u.pos=0; }
         const pos0=modus==="sturz"?0.52:0.30;
-        b.pos=pos0; a.pos=pos0-0.01; if(h)h.pos=pos0-0.02;
+        b.pos=pos0; a.pos=pos0-0.007; if(h)h.pos=pos0+0.006;   // Helfer ~1 m vor dem Opfer: Hilfe gibt es nur in echter Naehe (ZF_KO.hilfeM)
         a.v=300; b.v=100; if(h)h.v=100;
         let zeile=[], begonnen=false, ende=null, g=0, einstieg=null;
         const zb=zfKoU.get(b);
@@ -84357,6 +84361,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       try{draw();}catch(e){}
       return gesetzt;
     },
+    // SAAT-QA (13.12., nur Aufnahme/Sichtpruefung): pinnt die Spielsaat der laufenden Disziplin und baut das Spiel neu auf (reset), damit eine Aufnahme ein bestimmtes echtes Rennen zeigt
+    // (z. B. eines mit Begegnung). Schreibt nichts in Spielstand oder Wertung; nach einem Neuladen ist sie weg.
+    saatQa:(saat)=>{ if(echterKader){ (echterKader.seedByDisciplineId||(echterKader.seedByDisciplineId={}))[disc]=saat; } running=false; reset(); try{renderAll();}catch(e){} return gebuchteSaatFuerAktuelleDisziplin(); },
     kulisseQa:(id)=>{ kulisseQaId=id||null; kulisseWaehlen(seed); try{draw();}catch(e){} return kulisseAktiv?{...kulisseAktiv}:null; },
     // OBERFLAECHEN-EFFEKTE (08.11.): die Profile (Kopie), die Varianten-Wahl fuer eine Saat ohne
     // Bau, die Variante des zuletzt gebauten Buehnen-Spiels und W_variante -- reine Lesezugriffe

@@ -39,6 +39,9 @@ try {
   await page.evaluate((k) => window.__arena.kulisseQa(k), process.env.AV_KULISSE || "etappe-vulkan");   // AV_KULISSE=<Karte>: Gebiet der Karte (z. B. etappe-pass = Frostpass, wueste-hitze = Wuestenpfad, etappe-mittelgebirge = Moorwald)
   await page.evaluate((q) => window.__arena.bahnKontakt(q), QA);
   await page.evaluate(() => window.__arena.setDisc("time-trial")); await page.waitForTimeout(1500);
+  // AV_SAAT=<zahl>: pinnt die Spielsaat (nur Aufnahme, __arena.saatQa) und baut das Rennen neu; mit AV_QA=neu ist es dann ein echtes Rennen OHNE Messhebel
+  // (suchen: scripts/suche-zeitfahren-kontakt-saat.mjs). Das Kontakt-Gate "neu" muss VOR dem Neubau stehen, sonst rechnet das Rennen ohne Kontakt.
+  if (process.env.AV_SAAT) { await page.evaluate((q) => window.__arena.bahnKontakt(q), QA); await page.evaluate((x) => window.__arena.saatQa(+x), process.env.AV_SAAT); await page.waitForTimeout(1000); }
   await page.evaluate(() => window.__arena.zfAnsicht("iso"));
   if (STRECKE) await page.evaluate((v) => window.__arena.zfStrecke(v), STRECKE);
   const STURZ_HEBEL = process.env.AV_STURZ === "1";   // AV_STURZ=1: statt auf einen Zufallstreffer zu warten, wird kurz nach dem Start ein Lava-Sturz an der Bruecke erzwungen (bahnKontaktSturz, 64-06)
