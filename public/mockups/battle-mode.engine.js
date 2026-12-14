@@ -57991,6 +57991,7 @@
     if(total&&!k.frei){
       const w=zfIsoWelt(), vorStart=rennT<2.5&&w.gemalt&&w.wp, sw=vorStart?(zfRfGridAn()?w.stelle(w.EXT-2.4,0):w.wp(0.07,0)):null, m=sw?zfIsoZiel(sw.gx,sw.gy,sw.h):zfIsoZiel(w.WB/2,w.HB/2,1);   // 14.12.: vor dem Start liegt Start und Aufstellung in der Bildmitte (nicht unter der Seitenleiste)
       zx=m[0]; zy=m[1];
+      if(vorStart&&zfAbAn())zy-=zfHGb(w.welt).torHoch||0;   // S1: das breite Tor ragt (je nach Gebiet und Blickrichtung) ueber den Bildrand, die Kamera haelt hoeher, damit die Pfeilerkappen im Bild bleiben (nur Bild, Gebiet-Merkmal torHoch = Hub in Welteinheiten)
       if(abTrichter){ let sx=0, sy=0; for(const o of aktiv){ const q=zfIsoLaeuferZiel(o); sx+=q[0]; sy+=q[1]; } const tm=zfIsoWelt().wp(0.1,0), zt=zfIsoZiel(tm.gx,tm.gy,tm.h); zx=0.5*sx/aktiv.length+0.5*zt[0]; zy=0.5*sy/aktiv.length+0.5*zt[1]; }   // Mitte zwischen Feld und Trichtermitte
       const stu=abTrichter?"weit":(zfRfGridAn()&&rennT<2.5)?(zfAbAn()?"nah":"mittel"):"weit";   // 61-12 (R3): die Startaufstellung im Massenstart (zwei Reihen) steht gross im Bild, damit die Namen nicht uebereinanderliegen
       if(k.stufe!==stu){ k.stufe=stu; k.stufeSeit=rennT; }
@@ -58064,7 +58065,8 @@
     if(!k.frei&&fok&&!halt){
       const a=LAEUFER.find(o=>o.id===k.id)||fok, zz=zfIsoLaeuferZiel(a), T=zfIsoStufe();
       const sy=H*0.56+T*(zz[1]-k.y), sx=W*0.46+T*(zz[0]-k.x);
-      if(sy>H*0.64)k.y+=(sy-H*0.64)/T;
+      const syMax=(zfAbAn()&&rennT<2.5&&zfHGb(zfIsoWelt().welt).torHoch)?0.8:0.64;   // S1: vor dem Start haelt die Totale das hohe Tor im Bild, der Fokus-Laeufer darf dort tiefer stehen
+      if(sy>H*syMax)k.y+=(sy-H*syMax)/T;
       if(sy<H*0.3)k.y-=(H*0.3-sy)/T;
       if(sx>W*0.7)k.x+=(sx-W*0.7)/T;
       if(sx<W*0.25)k.x-=(W*0.25-sx)/T;
@@ -58302,7 +58304,7 @@
   // Platzhalter-Welt (Kuestenkarten): keine Lava, eine Schlucht
   const ZFH_GEFAHR_SCHLUCHT=Object.freeze({wort:"Schlucht",titel:"Schlucht-Sturz",fall:"in die Schlucht",spritzer:Object.freeze(["#d8c8a0","#8d8070"]),ring:"#b9aa8f",blasen:Object.freeze(["#d8c8a0","#8d8070"])});
   const ZFH_GEBIET=Object.freeze({
-    hoellenschlund:Object.freeze({req:ZFH_REQ_HOELLE,reqErsatz:Object.freeze({busch:"spez_b",pflanze:"fels_gross",baum_b:"baum_a"}),bilder:Object.freeze(Object.assign({},ZFH_BILDER,ZFH_REQ_HOELLE.bilder)),fuss:Object.freeze(Object.assign({},ZFH_FUSS,ZFH_REQ_HOELLE.fuss)),licht:Object.freeze(Object.assign({r_spez_a:[0,-40,70],r_tor:[0,-70,130],r_tafel:[6,-14,70]},ZFH_LICHT)),lichtTon:ZFH_LICHT_HOELLE,himmel:Object.freeze(["#3a0f0d","#1d0a0a","#0b0505"]),vig:0.5,fade:"11,5,5",dunst:Object.freeze(["58,16,12","48,14,10","40,10,8"]),grund:"#1d1a1c",
+    hoellenschlund:Object.freeze({req:ZFH_REQ_HOELLE,reqErsatz:Object.freeze({busch:"spez_b",pflanze:"fels_gross",baum_b:"baum_a"}),bilder:Object.freeze(Object.assign({},ZFH_BILDER,ZFH_REQ_HOELLE.bilder,{r_tor8:"welten/zf-strecken/hoellenschlund/tor_8.png"})),fuss:Object.freeze(Object.assign({},ZFH_FUSS,ZFH_REQ_HOELLE.fuss,{r_tor8:[224,378]})),torBreit:"r_tor8",licht:Object.freeze(Object.assign({r_spez_a:[0,-40,70],r_tor:[0,-70,130],r_tafel:[6,-14,70]},ZFH_LICHT)),lichtTon:ZFH_LICHT_HOELLE,himmel:Object.freeze(["#3a0f0d","#1d0a0a","#0b0505"]),vig:0.5,fade:"11,5,5",dunst:Object.freeze(["58,16,12","48,14,10","40,10,8"]),grund:"#1d1a1c",
       russ:0.48,streifenZ0:80,stegX:Object.freeze([118,272]),wegHell:Object.freeze([1.22,64]),ufer:Object.freeze([0.5,0.42,0.4]),schlund:Object.freeze([0.78,0.62,0.6]),gefahrBild:null,gluehen:"lava",gluehStaerke:0.42,
       geroell:Object.freeze(["#3b3330","#4a403b","#2d2624","#5b4f47"]),geroellLicht:"#7a6a5e",steg:Object.freeze(["#2b2321","#3a302c","#8a7767"]),
       tor:"r_tor",torSk:2.6,tafel:"r_tafel",tafelSk:2.0,zentrum:"r_zentrum",zentrumSk:2.8,zentrumTief:6,start:Object.freeze(["t_feuerkessel","t_flammenduese"]),effekt:"funken",gefahr:ZFH_GEFAHR_HOELLE}),
@@ -58312,13 +58314,13 @@
       geroell:Object.freeze(["#aab8c8","#8fa0b4","#6f8197","#c8d6e4"]),geroellLicht:"#eef6ff",steg:Object.freeze(["#2a3340","#3e4a5a","#9fb4c8"]),
       tor:"r_tor",torSk:2.4,tafel:"r_tafel",tafelSk:2.0,zentrum:"r_zentrum",zentrumSk:2.8,zentrumTief:6,start:Object.freeze(["t_fackel","t_fackel"]),effekt:"schnee",
       gefahr:Object.freeze({wort:"Gletscherspalte",titel:"Spalten-Sturz",fall:"in die Gletscherspalte",spritzer:Object.freeze(["#ffffff","#9fe0ff"]),ring:"#bfeaff",blasen:Object.freeze(["#e8f8ff","#7fd0ff"])})}),
-    wuestenpfad:Object.freeze({req:ZFH_REQ_WUESTENPFAD,reqBlock:Object.freeze({namen:Object.freeze(["fels_gross","fels_breit","fels_klein","gruppe_felsen","gruppe_hang"]),max:3,abstand:18,ersatz:Object.freeze(["fels_spitz","baum_a","pflanze","busch","fels_spitz","baum_b"])}),bilder:Object.freeze(Object.assign({},zfHGebietBilder("wuestenpfad",[]),ZFH_REQ_WUESTENPFAD.bilder)),fuss:ZFH_REQ_WUESTENPFAD.fuss,licht:Object.freeze({r_tor:[0,-60,110],r_tafel:[4,-14,60]}),lichtTon:Object.freeze(["255,200,110","255,150,50","255,110,20"]),
+    wuestenpfad:Object.freeze({req:ZFH_REQ_WUESTENPFAD,reqBlock:Object.freeze({namen:Object.freeze(["fels_gross","fels_breit","fels_klein","gruppe_felsen","gruppe_hang"]),max:3,abstand:18,ersatz:Object.freeze(["fels_spitz","baum_a","pflanze","busch","fels_spitz","baum_b"])}),bilder:Object.freeze(Object.assign({},zfHGebietBilder("wuestenpfad",[]),ZFH_REQ_WUESTENPFAD.bilder,{r_tor8:"welten/zf-strecken/wuestenpfad/tor_8.png"})),fuss:Object.freeze(Object.assign({},ZFH_REQ_WUESTENPFAD.fuss,{r_tor8:[251,376]})),torBreit:"r_tor8",torHoch:45,licht:Object.freeze({r_tor:[0,-60,110],r_tafel:[4,-14,60]}),lichtTon:Object.freeze(["255,200,110","255,150,50","255,110,20"]),
       himmel:Object.freeze(["#7a3b2a","#4a2218","#24100c"]),vig:0.38,fade:"36,16,12",dunst:Object.freeze(["120,60,30","120,60,30","120,60,30"]),grund:"#3a2a1c",
       russ:0.8,streifenZ0:0,stegX:null,wegHell:null,ufer:Object.freeze([0.7,0.62,0.5]),schlund:Object.freeze([0.6,0.55,0.5]),gefahrBild:"gefahr",gluehen:null,gluehStaerke:0,
       geroell:Object.freeze(["#8a6a44","#a07a4c","#6e5233","#b78e5a"]),geroellLicht:"#e0c08a",steg:Object.freeze(["#3a2a1c","#5a4430","#c9a66e"]),
       tor:"r_tor",torSk:2.4,tafel:"r_tafel",tafelSk:2.0,zentrum:"r_zentrum",zentrumSk:2.8,zentrumTief:6,start:Object.freeze(["t_obelisk","t_obelisk"]),effekt:"sand",
       gefahr:Object.freeze({wort:"Treibsand",titel:"Treibsand-Sturz",fall:"in den Treibsand",spritzer:Object.freeze(["#f0d28a","#c8963c"]),ring:"#e0b868",blasen:Object.freeze(["#f0d28a","#b8863a"])})}),
-    moorwald:Object.freeze({req:ZFH_REQ_MOORWALD,reqOhneZuschauer:true,bilder:Object.freeze(Object.assign({},zfHGebietBilder("moorwald",[]),ZFH_REQ_MOORWALD.bilder)),fuss:ZFH_REQ_MOORWALD.fuss,licht:Object.freeze({r_spez_a:[0,-34,60],r_tor:[0,-60,120],r_tafel:[4,-14,60]}),lichtTon:Object.freeze(["150,255,120","70,200,70","30,160,40"]),
+    moorwald:Object.freeze({req:ZFH_REQ_MOORWALD,reqOhneZuschauer:true,bilder:Object.freeze(Object.assign({},zfHGebietBilder("moorwald",[]),ZFH_REQ_MOORWALD.bilder,{r_tor8:"welten/zf-strecken/moorwald/tor_8.png"})),fuss:Object.freeze(Object.assign({},ZFH_REQ_MOORWALD.fuss,{r_tor8:[265,330]})),torBreit:"r_tor8",licht:Object.freeze({r_spez_a:[0,-34,60],r_tor:[0,-60,120],r_tafel:[4,-14,60]}),lichtTon:Object.freeze(["150,255,120","70,200,70","30,160,40"]),
       himmel:Object.freeze(["#16241c","#0e1812","#060b08"]),vig:0.45,fade:"6,11,8",dunst:Object.freeze(["40,70,50","40,70,50","40,70,50"]),grund:"#0e1812",
       russ:0.6,streifenZ0:0,stegX:null,wegHell:null,ufer:Object.freeze([0.45,0.5,0.38]),schlund:Object.freeze([0.6,0.72,0.55]),gefahrBild:"gefahr",gluehen:"gruen",gluehStaerke:0.34,
       geroell:Object.freeze(["#2a3a2a","#3a4a32","#1e2a1e","#4a5a3c"]),geroellLicht:"#7a9a6a",steg:Object.freeze(["#241c16","#352a20","#6a5a44"]),
