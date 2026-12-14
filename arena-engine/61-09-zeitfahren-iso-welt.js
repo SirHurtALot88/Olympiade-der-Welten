@@ -525,7 +525,8 @@
       if(fok.id!==k.id){
         const altU=LAEUFER.find(o=>o.id===k.id), alt=altU?zfIsoLaeuferZiel(altU):[k.x,k.y];
         const weit=Math.hypot(ziel[0]-k.x,ziel[1]-k.y)>10;     // mehr als etwa 20 m im Bild: ein Schnitt, keine Fahrt
-        const grund=(altU&&altU.fertig!=null)?"Schnitt: "+fok.n+" ist jetzt auf der Strecke, der Vorgänger im Ziel":"Schnitt: "+fok.n+" liegt knapp am Hot Seat";
+        const rg=(zfRegZ&&zfRegZ.erster===LAEUFER[0]&&zfRegZ.id===fok.id&&zfRegZ.regel>=2&&zfRegZ.grund)?zfRegZ.grund:null;   // Regie-Regel aus 64-06 (Zeitfahr-Anzeige Scheibe 3)
+        const grund=rg?"Schnitt: "+rg:((altU&&altU.fertig!=null)?"Schnitt: "+fok.n+" ist jetzt auf der Strecke, der Vorgänger im Ziel":"Schnitt: "+fok.n+" folgt der Regie");
         if(!weit){ k.id=fok.id; k.cutBis=null; k.einstellung="Verfolgerfahrt"; k.grund="Fahrt zu "+fok.n; }
         else if(!bahnFokusAuto){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; k.cutSeit=rennT; k.cutBis=null; k.ansage=""; k.einstellung="Freie Kamera"; k.grund="Klick auf "+fok.n; }
         else if(k.cutBis==null){
@@ -553,6 +554,14 @@
       if(k.einstellung==="Verfolgerfahrt"||k.einstellung==="Schnitt"){ if(k.stufe==="nah"){ k.einstellung="Nahaufnahme"; k.grund=grundZ||k.grund; } }
       else if(k.einstellung==="Nahaufnahme"&&k.stufe!=="nah"){ k.einstellung="Verfolgerfahrt"; }
       if(k.einstellung==="Nahaufnahme"&&k.stufe==="nah")k.grund=grundZ||k.grund;
+      // ZEITFAHR-ANZEIGE SCHEIBE 3 (14.12.): Regie-Regeln aus 64-06. Enges Duell = Zweier-Einstellung (beide im Bild, nur wenn auch im BILD nahe beieinander,
+      // Regel 5); sonst nennt das Regie-Feld die gerade geltende Regel (Entscheidung, Zieleinlauf um Platz n, Messpunkt, bester Fahrer).
+      if(k.einstellung==="Zweier-Einstellung")k.einstellung=k.stufe==="nah"?"Nahaufnahme":"Verfolgerfahrt";
+      const dp=lauf?zfRegieDuellPartner(ak):null, zp=dp?zfIsoLaeuferZiel(dp):null;
+      if(zp&&Math.hypot(zp[0]-z2[0],zp[1]-z2[1])<=ZF_REGIE.duellBildE){
+        zx=(z2[0]+zp[0])/2; zy=(z2[1]+zp[1])/2; k.einstellung="Zweier-Einstellung"; k.grund=zfRegZ.grund;
+        if(k.stufe!=="nah"&&rennT-k.stufeSeit>=2){ k.stufe="nah"; k.stufeSeit=rennT; }
+      } else if(zfRegZ&&zfRegZ.erster===LAEUFER[0]&&zfRegZ.id===ak.id&&zfRegZ.regel>=2&&zfRegZ.regel<=6&&zfRegZ.grund&&k.einstellung!=="Tackle")k.grund=zfRegZ.grund;
     }else return;
     const t=Math.min(1,dt*(total?1.5:4));
     if(k.x===0&&k.y===0){ k.x=zx; k.y=zy; }
@@ -711,6 +720,26 @@
     zfIsoRegieFeld();
   }
   // Laeufer-Rahmen fuer Klicks (aus der Laeuferschleife in zeichneSpurt aufgerufen)
+  // BESTZEIT-GEIST (Chris, 13.12.: "durchscheinende Figur auf der Strecke, nur im letzten Viertel und nur wenn es um etwas geht"): dieselbe Figur wie der
+  // Halter der Bestzeit (Hot Seat), halbdurchsichtig, dort, wo er nach derselben Fahrzeit war (bahnGeistPosition). REINE ANZEIGE: eine Puppe ausserhalb
+  // von LAEUFER (nicht in der Rechnung, nicht klickbar, keine Begegnung, kein Tackle, kein Windschatten), keine PixelLab-Bestellung. Zustand und Zeitpunkt
+  // kommen aus zfRegieSchritt (64-06, zfRegZ.geist). Rueckgabe wahr, wenn gezeichnet wurde (dann entfaellt die alte Goldmarke).
+  let zfGeistPuppe=null;
+  function zfIsoGeistFigur(){
+    const Z=zfRegZ; if(!zfIso()||!Z||!Z.geist||Z.erster!==LAEUFER[0])return false;
+    const hs=LAEUFER.find(o=>o.id===Z.geist.id), fok=LAEUFER.find(o=>o.id===Z.geist.fahrer); if(!hs||!fok||fok.fertig!=null)return false;
+    if(!zfGeistPuppe||zfGeistPuppe.id!==hs.id)zfGeistPuppe={id:hs.id,n:hs.n,seite:hs.seite,bahnZ:hs.bahnZ,groesse:hs.groesse,fertig:null,startT:0,pos:0};
+    const g=zfGeistPuppe; g.pos=Z.geist.pos;
+    const xy=zfIsoXY(g,-1), x=xy.x, y=xy.y, sk=zfIsoFigur(), bl=zfIsoBlick(g,-1);
+    ctx.save();
+    ctx.imageSmoothingEnabled=false;
+    ctx.globalAlpha=0.28; ctx.fillStyle="#f2d75a"; ctx.beginPath(); ctx.ellipse(x,y+16,16*sk,5.5*sk,0,0,6.283); ctx.fill();
+    ctx.globalAlpha=0.46;
+    ctx.translate(x,y+16); ctx.scale(sk,sk); ctx.translate(-x,-(y+16));
+    zeichneSprite(ctx,{n:hs.n,id:hs.id,vx:bl.tx*4,vy:bl.ty*4,side:hs.seite,vizBlick:bl.r4,vizBlick8:bl.k,vizAniPhase:fok.vizSchritt,lunge:0,down:false,vizSturz:false,hp:1,max:1,groesse:hs.groesse},x,y);
+    ctx.restore();
+    return true;
+  }
   function zfIsoLaeuferMerken(u,x,y,sk){ zfIsoSicht.push({id:u.id,x,y:y+16,b:12*sk,groesse:u.groesse}); }
   // Neues Rennen: Kamera und Merker zuruecksetzen (aufgerufen aus bauSpurt, 63-02). Nur Anzeige.
   function zfIsoReset(){

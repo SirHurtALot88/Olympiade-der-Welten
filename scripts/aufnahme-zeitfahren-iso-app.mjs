@@ -34,10 +34,14 @@ try {
   await Promise.race([st.waitFor({ state: "visible", timeout: 120000 }), page.getByTestId("arena-hud-erlebnis").waitFor({ state: "visible", timeout: 120000 })]).catch(() => undefined);
   if (await st.isVisible().catch(() => false)) { await st.click().catch(() => undefined); await page.waitForTimeout(2500); }
   await page.getByTestId("arena-hud-erlebnis").waitFor({ state: "visible", timeout: 120000 }).catch(() => undefined);
+  // Steht der Spieltag schon im Endstand (gebuchte Disziplin), liegt der Spielende-Bildschirm ueber der Arena: „Arena ansehen“ blendet ihn aus.
+  const arenaAnsehen = async () => { const b = page.getByText(/Arena ansehen/).first(); if (await b.isVisible().catch(() => false)) { await b.click().catch(() => undefined); await page.waitForTimeout(800); } };
+  await arenaAnsehen();
   await page.waitForFunction(() => window.__arena && window.__arena.zfProbe, null, { timeout: 120000 });
   if (TYP) await page.evaluate((t) => window.__arena.zeitfahrenTyp(t), TYP);
   if (KULISSE) await page.evaluate((k) => window.__arena.kulisseQa(k), KULISSE);   // --kulisse=etappe-vulkan: die Welt kommt wie im Spiel aus der Kulisse (kein Umschalten)
   if (process.env.AV_SETDISC !== "0") { await page.evaluate(() => window.__arena.setDisc("time-trial")); await page.waitForTimeout(1500); }
+  await arenaAnsehen();
   await page.evaluate((a) => window.__arena.zfAnsicht(a), ANSICHT);
   if (WELT) await page.evaluate((v) => window.__arena.zfIsoWelt(v), WELT);
   if (STRECKE) await page.evaluate((v) => window.__arena.zfStrecke(v), STRECKE);

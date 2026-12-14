@@ -113,6 +113,12 @@ Dazu drei feste Grenzen: mindestens 4 Sekunden auf einer Einstellung (außer Reg
 
 Was für das Zeitfahren gilt, gilt danach für Spurt, Climbing und Takeshi (gleiche Rangpunkte, dort ohne Messpunkte). Die Staffel hat eine andere Wertung und braucht einen eigenen Blick.
 
+### Stand Scheibe 1 (14.12., gebaut)
+
+Rangband (12 Felder, Zeit, Rückstand, Punkte, Abstand auf der Naht), Karten nach Platz (Schalter „nach Platz / Impact“, Zeit groß, Impact klein, „+0,6 s auf Johanna“), drei Messungen auf der Fokuskarte und die Bestzeit je Messpunkt und im Ziel auf der Streckenleiste. Gerechnet in `zfAnzeigeStand` und `zfMessBeste` (`arena-engine/64-06`), gelesen über `hudErlebnis().zf`, gezeichnet in `ArenaHudErlebnis.tsx` (`ZfRangband`, `ZfMessungen`). `bahnRangliste` und die Wertung sind unberührt, Fingerabdruck 651201f3ecfb gleich. Wächter: `tests/zeitfahren-rangband.test.ts` (mitten im Rennen stimmig, am Ende Band = bahnRangliste).
+
+Abweichungen vom Mockup: Die Hochrechnung der Fahrenden nimmt den Zeitverlauf der schon Fertigen (stille Messpunkte alle 10 %) statt des Mitteltempos, weil Anstiege sonst 0:48 statt 1:05 ergaben. Der Stand oben (Ein-Mass-Modus) zeigt während des Rennens die Summe der Bandfelder statt der Startreihenfolge. Der alte „On Fire“-Einblender sitzt im Zeitfahren tiefer unter dem Band. „Engstes Duell“ unten rechts, Einblender, Tabelle und Kamera folgen in den Scheiben 2 und 3.
+
 ## 7. Entschieden (Chris, 13.12., über den Koordinator weitergegeben)
 
 Chris übernimmt alle drei Empfehlungen. Der Bau ist damit freigegeben und läuft in frischen Threads (Abschnitt 6).
@@ -126,3 +132,15 @@ Chris übernimmt alle drei Empfehlungen. Der Bau ist damit freigegeben und läuf
 Die falschen Blickrichtungen der Figuren (läuft nach oben, schaut nach rechts) aus derselben Nachricht sind ein Zeichenfehler der Iso-Welt und gehören in einen eigenen Thread. Das Hintergrundbild des Mockups stammt aus `hoellenschlund-iso-13-12.html` (Fassung D) und dient nur als Kulisse. Die sechs Figuren dort laufen ihr eigenes Rennen und passen nicht zum Beispielrennen der Anzeige.
 
 ECHT im Mockup: die Punkte-Formel, die Messpunkte bei 40 % und 76 %, Namen, Portraits, Wappen. BEISPIEL: alle Zeiten, der Rennverlauf, Impact, das Ergebnis 5 : 6. Keine PixelLab-Generation.
+
+## 9. Gebaut (14.12., Scheiben 2 und 3 in einem PR)
+
+Nur Anzeige, Fingerabdruck der Wertung unverändert. Der PR enthält auch Scheibe 1 (Rangband, vorher PR #2233).
+
+- **Regie** `zfRegieWahl` in `arena-engine/64-06` (Zustand in modulweitem `zfRegZ`, nicht an den Läufern). Regeln: 1 Kontakt-Halt (wie bisher), 2 Entscheidung (ein Fahrer offen ab 85 % oder höchstens zwei offene bei höchstens 3 Punkten Teamabstand), 3 Zieleinlauf um einen Platz (Hochrechnung höchstens 1,0 s zu Platz 1 bis 3, genug Fertige), 4 Messpunkt-Moment, 5 enges Duell (höchstens 8 m in der Rechnung und höchstens 4 Bild-Einheiten, Zweier-Einstellung), 6 bester Live-Platz. Mindestens 4 Zuschauersekunden je Einstellung; Regel 2 und 3 halten den Fahrer bis ins Ziel. Die Kamera liest den Grund aus `zfRegZ.grund` (`61-09`).
+- **Einblender** Zwischenzeit (nur die ersten drei am Messpunkt, höchstens 3 % hinter der Bestzeit), Bestzeit, Knapp (unter 0,5 s hinter dem Vordermann), Entscheidung („Sieg steht fest“ / letzter offener Fahrer). Einer zugleich, eine Warteschlange von eins mit Verfallszeit. Die Entscheidungsrechnung (`zfEntscheidungsRechnung`, 300 Zeitpunkte) nimmt Platzpunkte und Zeitabstand, ohne Teamhilfe-Zuschlag.
+- **Gesamttabelle** auf Tab (Blatt „Leistung“) und von selbst in ruhigen Phasen: aufsummierte ruhige Zeit (mindestens 20 Zuschauersekunden, pausiert bei Duell, Halt und Zieleinlauf), 6 s sichtbar, höchstens dreimal, nie zusammen mit einem Einblender. In der Praxis kommt sie etwa einmal je Rennen. Sortierbar, Teamformel „Name 40,6 = 12,0 + …“, Erklärsatz.
+- **Geist** `zfIsoGeistFigur` (`61-09`): dieselbe Figur mit 46 % Deckkraft an `bahnGeistPosition`, nur im letzten Viertel, nur wenn der Ausgang offen ist, ohne Begegnung, keine PixelLab-Bestellung. Dazu der Balken „Gegen die Uhr“.
+- **Endstand** im Spielende-Fenster als Reiter „Zeiten“ mit der Kette Zeit → Platz → Punkte → Team-Score → Ergebnis → Liga.
+- UI: `ArenaHudZeitfahren.tsx` (neu), Anbindung in `ArenaHudErlebnis.tsx` und `ArenaSpielende.tsx`, CSS am Ende von `arena-hud-erlebnis.css`. Wächter `tests/zeitfahren-regie.test.ts` (Chromium, ein Rennen mit 4×).
+- **Nicht gebaut:** Anschluss der Einblender an den Kommentar-Abspieler (`70-02`); Kameraschnitte laufen weiter über `zfIsoKameraUpdate`. Bilder: `/mnt/project-files/zeitfahren-anzeige-2/`.

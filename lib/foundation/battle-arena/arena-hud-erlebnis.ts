@@ -82,6 +82,65 @@ export type HudMotorDuell = {
   einheit?: string;
 };
 
+/**
+ * Zeitfahren, Anzeige Scheibe 1 (14.12., docs/design/zeitfahren-anzeige-13-12.md): ein Eintrag je Fahrer in der Reihenfolge des Rangbands (Live-Platz).
+ * Zeiten in Zuschauzeit (Sekunden). `schaetzung` = Hochrechnung oder noch ohne Platz (Anzeige mit „~“). Reine Anzeige, gerechnet in 64-06 (`zfAnzeigeStand`).
+ */
+export type HudZfEintrag = {
+  id: number;
+  /** Startnummer (Platz in der Startfolge). */
+  nr: number;
+  n: string;
+  seite: number;
+  art: "ziel" | "faehrt" | "wartet" | "raus";
+  platz: number | null;
+  schaetzung: boolean;
+  zeit: number | null;
+  zumErsten: number | null;
+  zumVorder: number | null;
+  vorder: string | null;
+  punkte: number;
+  pos: number;
+  startIn: number | null;
+  mp: Array<number | null>;
+  fokus: boolean;
+};
+/** Zeitfahren, Scheibe 2: ein Rennmoment als Einblender (Zwischenzeit, neue Bestzeit, knapp, Entscheidung, Sieg steht fest). Texte kommen fertig aus der Engine. */
+export type HudZfEinblender = {
+  id: string;
+  art: "zz" | "best" | "knapp" | "letzter" | "fest";
+  seite: number;
+  n: string;
+  kopf: string;
+  titel: string;
+  zeilen: Array<[string, string]>;
+};
+/** Zeitfahren, Scheiben 2 und 3: Zustand der Regie (welche Regel gilt, Einblender, Tabelle in ruhiger Phase, Bestzeit-Geist). Reine Anzeige. */
+export type HudZfRegie = {
+  /** 0 keine, 1 Kontakt-Halt, 2 Entscheidung, 3 Zieleinlauf um einen Platz, 4 Messpunkt, 5 Duell, 6 Bester auf der Strecke. */
+  regel: number;
+  grund: string;
+  id: number | null;
+  einb: HudZfEinblender | null;
+  /** Die Regie blendet die Gesamttabelle ein (ruhige Phase, höchstens dreimal je Rennen). */
+  tabelle: boolean;
+  tabellenAnz: number;
+  geist: { n: string; abstand: number | null; zeit: number } | null;
+  duell: { a: number; b: number } | null;
+};
+export type HudZfMessBeste = { n: string; seite: number; zeit: number } | null;
+export type HudZfStand = {
+  reihe: HudZfEintrag[];
+  seiten: [number, number];
+  alleFertig: boolean;
+  /** Streckenanteile der Messpunkte (0,40 und 0,76) und die beste Zeit dort bzw. im Ziel. */
+  mp: number[];
+  mpBest: HudZfMessBeste[];
+  zielBest: HudZfMessBeste;
+  /** Scheiben 2 und 3: Rennmomente, Tabelle in ruhigen Phasen, Geist; fehlt ausserhalb des Zeitfahrens. */
+  regie?: HudZfRegie | null;
+};
+
 export type HudMotorStand = {
   disc: string;
   chassis: "feldspiel" | "buehne" | "bahn" | "kampf";
@@ -101,6 +160,8 @@ export type HudMotorStand = {
   seiten: [number, number] | null;
   /** Bahn: die Zeitsummen beider Seiten als Text („7:02,2 gegen 5:21,4“, Hochrechnung waehrend des Rennens). */
   zusatz: string | null;
+  /** Zeitfahren (Einzelstart): Rangband, Live-Platz, Abstaende, Messpunkt-Bestzeiten; fehlt in allen anderen Disziplinen. */
+  zf?: HudZfStand | null;
   /** Bahn: `seiten` ist die Punktesumme (Ein Mass, Zeiten nur Info). */
   einMass?: boolean;
   /** Bahn, alte Regel des Zeitfahrens: die Zeitsumme entscheidet, `seiten` ist nur 1/0. */
