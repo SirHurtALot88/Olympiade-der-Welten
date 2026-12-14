@@ -100,7 +100,9 @@ export function pruefeNaehe(spur: SichtSpur): Befund[] {
   const G = SICHT_GRENZEN, aus: Befund[] = [];
   for (const e of spur.ereignisse) {
     if (!KONTAKT_ARTEN[e.art]?.naehe) continue;
-    const fig = spur.bilder.length ? spur.bilder[0].fig : 88;
+    // Figurenhoehe im Bild ZUM ZEITPUNKT des Ereignisses (die Kamera zoomt: 88 Punkte in der Totalen, 131 in der Naheinstellung), nicht die des ersten Bildes.
+    let fig = 88, naechst = Infinity;
+    for (const b of spur.bilder) { const d = Math.abs(b.t - e.t); if (d < naechst) { naechst = d; fig = b.fig; } }
     const teile: string[] = [];
     if (e.rechnungM > G.koerperlaengeM) teile.push(`in der Rechnung ${r1(e.rechnungM)} m (erlaubt ${r1(G.koerperlaengeM)} m)`);
     if (e.bodenM > G.bodenM) teile.push(`auf dem Boden ${r1(e.bodenM)} m (erlaubt ${r1(G.bodenM)} m)`);
@@ -202,6 +204,4 @@ export function pruefeAlle(spur: SichtSpur): Record<PruefName, Befund[]> {
  * (und in docs/regeln/sicht-waechter.md). So bleibt kein Eintrag stehen, der nichts mehr schuetzt. Schluessel: `<disziplin>/<lauf>/<pruefung>`.
  */
 export const ERWARTET_ROT: Readonly<Record<string, string>> = Object.freeze({
-  "time-trial/neu/naehe": "Tackel- und Sturz-Kontakt in der Spielregel entsteht schon aus 3 bis 6 m (naeheM 4 und bruckeNaeheM 8 der 164-m-Referenzwelt, auf der Strecke mehr). Behebt der Thread \"Tackeln nur bei echter Naehe\".",
-  "time-trial/qa/naehe": "Der Aufnahme-Hebel bahnKontakt(\"qa\") erzeugt Tackles aus bis zu 48 m (\"3 % auf 24 % der Strecke\", Kommentar-Video 13.12.). Messhebel duerfen keine unrealistischen Ereignisse erzeugen. Behebt der Thread \"Tackeln nur bei echter Naehe\".",
 });

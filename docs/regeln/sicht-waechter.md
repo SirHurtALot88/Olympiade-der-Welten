@@ -8,6 +8,7 @@ Die normalen Tests sagen nur, dass das Spiel läuft. Die Sicht-Wächter sagen, o
 
 | Prüfung | Regel | Grenze (`SICHT_GRENZEN` in `lib/battle/sicht-waechter.ts`) |
 |---|---|---|
+| (derzeit keine) | | |
 | **Nähe** | Bei jedem Körperkontakt (`raus`, `sturz`, `abprall`, `anschieben`, `hilfe`; später Windschatten, Heilung) stehen Akteur und Ziel **in der Rechnung und im Bild** höchstens eine Körperlänge auseinander. Vorbeifahrten (`platz`, `tuer`, `ueberholt`) sind kein Kontakt. | Rechnung (Längsabstand `u.pos` mal Streckenlänge) ≤ 2,0 m; Boden (Füße) ≤ 2,5 m (Körperlänge plus 0,5 m Spurversatz); Bild ≤ 1,0 Figurenhöhe |
 | **Blick** | Die gezeigte Blickrichtung passt zur Bewegungsrichtung auf dem Bildschirm (ohne Kamera gerechnet). Gesperrte (Rausschub, Sturz), Stehende und nicht gezeichnete Figuren werden nicht beurteilt. | halbe Sektorbreite (180° geteilt durch `BLICK_STUFEN`: 45° bei vier, 22,5° bei acht Richtungen; Figuren mit Diagonal-Streifen melden Schlüssel 10 bis 17 = acht Sektoren) plus 24° (Hysterese 14°, Kurvenschlupf 10°); erst drei aufeinanderfolgende falsche Messbilder (0,15 s Rechenzeit) sind ein Befund |
 | **Kamera** | Während jedes Körperkontakts liegen Akteur **und** Ziel (ganze Figur, Kopf bis Fuß) im Bildausschnitt 1240×470. | nach 0,1 s Rechenzeit Schonfrist in mindestens 90 % der Messbilder des Ereignisses |
@@ -29,10 +30,9 @@ Der Wächter findet schon auf main echte Fehler. Sie stehen in `ERWARTET_ROT` (`
 
 | Schlüssel | Fehler | Behebt |
 |---|---|---|
-| `time-trial/neu/naehe` | Kontakt in der Spielregel entsteht schon aus 3 bis 6 m (`naeheM` 4 und `bruckeNaeheM` 8 der 164-m-Referenzwelt; auf der längeren Strecke entsprechend mehr), Soll höchstens eine Körperlänge | Thread „Tackeln nur bei echter Nähe“ |
-| `time-trial/qa/naehe` | der Aufnahme-Hebel `bahnKontakt("qa")` erzeugt Tackles aus bis zu 48 m (der Fall „von 3 % auf 24 % der Strecke“ im Kommentar-Video). Messhebel dürfen keine unrealistischen Ereignisse erzeugen | derselbe Thread |
+| (derzeit keine) | | |
 
-Kamera und Weg sind auf main grün. Die Kamera-Prüfung im Hebel `qa` wird bewusst nicht gefahren: Tackles aus 24 m liegen nie gemeinsam im Bild, das ist nur das Symptom des Nähe-Fehlers.
+Kamera und Weg sind auf main grün. Die Kamera-Prüfung im Hebel `qa` wird bewusst nicht gefahren (der Hebel erzwingt Ereignisse an beliebiger Stelle, auch dort, wo die Regie schon anderes zeigt). Nähe ist seit #2225 grün: Kontakt nur bei höchstens 1,4 m in der Rechnung. Die Figurenhöhe für die Bildgrenze wird zum Zeitpunkt des Ereignisses gelesen (die Kamera zoomt zwischen 88 und 131 Punkten). Körperkontakte sind selten (etwa einer je vier Spiele): die Saaten des Zeitfahren-Laufs sind feste Saaten mit Kontakt (`SAATEN` im Test).
 
 ## Neue Disziplin anschließen (TDM, Staffel, …)
 
