@@ -2,7 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import type { ImportPlan } from "./importPlan";
 import type { SaleWindowKey } from "../parsing/date";
 import type { BillbeeArtikelRow } from "./rows";
-import { laterOf } from "../billbee/purchases";
+import { laterOf, revaluePurchasesOnEkChange } from "../billbee/purchases";
 
 export interface PersistResult {
   articlesUpserted: number;
@@ -162,6 +162,8 @@ export async function persistBillbeeArtikel(
     // EK-Aenderung mitschreiben (Chris, 13.11.): zeigt, wie aktuell der Einkaufspreis ist.
     if (hadApiRun && prev && prev.ek !== null && row.currentEk !== null && Math.abs(prev.ek - row.currentEk) > 0.004) {
       await prisma.ekChange.create({ data: { articleId: prev.id, before: prev.ek, after: row.currentEk } });
+      // EK kam kurz nach dem Bestand: frisch erkannte Zugänge mit dem NEUEN EK bewerten (Chris 14.12.2026).
+      if (!(row.stock > prev.stock)) await revaluePurchasesOnEkChange(prisma, prev.id, prev.ek, row.currentEk, now);
     }
     await prisma.article.upsert({
       where: { nameNormalized: row.nameNormalized },

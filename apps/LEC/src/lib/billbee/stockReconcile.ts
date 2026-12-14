@@ -5,6 +5,7 @@ import { mapProduct, type MasterProduct } from "./map";
 import { pickBestMasters } from "./masters";
 import { BillbeeNotConfigured } from "./sync";
 import { applyStockChange } from "../orders/persist";
+import { revaluePurchasesOnEkChange } from "./purchases";
 
 export interface StockCorrection {
   name: string;
@@ -22,6 +23,10 @@ export interface StockReconcileReport {
   tooLow: number;
   /** Aktive LEC-Artikel ohne Billbee-Zeile: bleiben unverändert (nichts wird gelöscht oder ausgelistet). */
   notInBillbee: number;
+  /** Artikel, deren Einkaufspreis von Billbee abwich (EK wird mit dem Bestand zusammen übernommen). */
+  ekCorrected: number;
+  /** Einkäufe, die mit dem neuen EK nachbewertet wurden (EK kam kurz nach dem Bestand). */
+  purchasesRevalued: number;
   dryRun: boolean;
   items: StockCorrection[];
   startedAt: string;
@@ -54,6 +59,8 @@ export async function reconcileStockFromBillbee(
   let tooHigh = 0;
   let tooLow = 0;
   let notInBillbee = 0;
+  let ekCorrected = 0;
+  let purchasesRevalued = 0;
   for (const a of articles) {
     const m = byName.get(a.nameNormalized);
     if (!m) {
@@ -62,11 +69,23 @@ export async function reconcileStockFromBillbee(
     }
     checked++;
     const after = m.row.stock;
+    // EK und Bestand kommen aus derselben Billbee-Zeile: ein Zugang wird mit dem NEUEN EK bewertet (Chris 14.12.2026), nie erst mit dem alten.
+    const newEk = m.row.currentEk !== null && m.row.currentEk > 0 ? m.row.currentEk : null;
+    const ekDiffers = newEk !== null && (a.currentEk === null || Math.abs(a.currentEk - newEk) > 0.004);
+    if (ekDiffers) {
+      ekCorrected++;
+      if (!opts.dryRun) {
+        if (a.currentEk !== null) await prisma.ekChange.create({ data: { articleId: a.id, before: a.currentEk, after: newEk as number } });
+        await prisma.article.update({ where: { id: a.id }, data: { currentEk: newEk } });
+        // Stieg der Bestand im selben Lauf, entsteht gleich ein neuer Einkauf zum neuen EK; sonst ältere Zugänge nachbewerten.
+        if (after <= a.stock) purchasesRevalued += await revaluePurchasesOnEkChange(prisma, a.id, a.currentEk, newEk as number, now);
+      }
+    }
     if (after === a.stock) continue;
     if (after < a.stock) tooHigh++;
     else tooLow++;
     items.push({ name: a.nameRaw, before: a.stock, after });
-    if (!opts.dryRun) await applyStockChange(prisma, a.id, a.stock, after, true, { ek: m.row.currentEk ?? a.currentEk, now });
+    if (!opts.dryRun) await applyStockChange(prisma, a.id, a.stock, after, true, { ek: newEk ?? a.currentEk, now });
   }
-  return { checked, corrected: items.length, tooHigh, tooLow, notInBillbee, dryRun: !!opts.dryRun, items, startedAt, finishedAt: new Date().toISOString() };
+  return { checked, corrected: items.length, tooHigh, tooLow, notInBillbee, ekCorrected, purchasesRevalued, dryRun: !!opts.dryRun, items, startedAt, finishedAt: new Date().toISOString() };
 }
