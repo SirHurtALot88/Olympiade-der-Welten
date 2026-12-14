@@ -1,0 +1,51 @@
+{
+ "tor": {
+  "links": [
+   112,
+   400
+  ],
+  "tuch": [
+   80,
+   400
+  ],
+  "mitte": [
+   12,
+   46
+  ],
+  "rechts": [
+   114,
+   400
+  ],
+  "tuch_flaeche": {
+   "x0": 3,
+   "x1": 78,
+   "oben_links": 57,
+   "neigung": 0.5,
+   "unten": 190
+  },
+  "regel": {
+   "x_b0": 112,
+   "x_b1": 192,
+   "x_l": 194,
+   "x_r": 206,
+   "periode_dx": 12,
+   "periode_dy": 6,
+   "balken_y": [
+    86,
+    132
+   ],
+   "spur_px": 36,
+   "durchgang_w0": 85,
+   "fuss_links": [
+    80,
+    295
+   ],
+   "fuss_rechts": [
+    247,
+    378
+   ],
+   "pfeiler_halb": 40,
+   "text": "k = max(1, 1 + round((spur_px*spuren - w0) / dx)), k1 = k // 2, k2 = k - k1. Zusammenbau: links bei (0,0); Mittelstueck i < k1 bei (x_b0 + i*dx, balken_y0 + (x_b0 - x_l)/2 + i*dy); Tuchzone bei (x_b0 + k1*dx, k1*dy); Mittelstueck j < k2 bei (x_b1 + (k1+j)*dx, balken_y0 + (x_b1 - x_l)/2 + (k1+j)*dy); rechts bei (x_r + (k-1)*dx, (k-1)*dy). Reihenfolge links, Mitte, Tuch, Mitte, rechts (rechts zuletzt). Referenz: tor_zusammen() in scripts/baue-strecken-assets-probe.py"
+  }
+ }
+}
