@@ -4,9 +4,9 @@
  "datum": "2026-12-14",
  "bau": "python3 -I scripts/baue-zeitfahren-tor-tafel-zentrum.py moorwald",
  "dateien": {
-  "tor.png": "m_tor",
+  "tor.png": "m_tor2",
   "tafel.png": "m_tafel",
-  "zentrum.png": "m_zentrum"
+  "zentrum.png": "m_zentrum3"
  },
  "hinweis": "freigestellt ohne Boden und Sockel; zu jedem Teil <art>_schatten.png (Anker = Fusspunkt); keine Figuren, keine Animationen"
 }

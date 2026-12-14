@@ -361,5 +361,104 @@
    160,
    160
   ]
+ },
+ "m_tor2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall mossy stone archway gate turned 45 degrees and seen diagonally from a corner, two thick cracked mossy stone pillars wrapped in twisted tree roots with both side faces visible, the roots spreading out and sinking into the mud at the pillar feet, a heavy arched top beam of gnarled roots with a purple cloth banner hanging below it, glowing green lanterns, hanging vines, wide enough for runners to pass through, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+  "saat": 10311,
+  "zweck": "Start-/Ziel-Tor Iso ohne Sockel",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-14T19:26:09Z",
+  "gen_vorher": 1666.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1665.046,
+  "dateien": [
+   "m_tor2.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "m_zentrum2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a gigantic gnarled ancient swamp tree with a dark twisted mossy trunk, a drooping canopy of dark murky green and purple leaves with long hanging vines and moss, a deep hollow in the trunk glowing toxic green, huge roots sinking into the black mud, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+  "saat": 10321,
+  "zweck": "Zentrum (Wahrzeichen) Iso ohne Sockel",
+  "gen": [
+   160,
+   160
+  ],
+  "datum": "2026-12-14T19:26:31Z",
+  "gen_vorher": 1665.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1664.046,
+  "dateien": [
+   "m_zentrum2.png"
+  ],
+  "groesse": [
+   160,
+   160
+  ]
+ },
+ "m_zentrum3": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a gigantic gnarled ancient swamp tree with a dark twisted mossy trunk, a large door sized hollow in the middle of the front of the trunk glowing toxic green from inside, a drooping canopy of dark murky green and purple leaves with long hanging vines and moss, huge roots sinking into the black mud, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+  "saat": 10331,
+  "zweck": "Zentrum (Wahrzeichen) Iso ohne Sockel",
+  "gen": [
+   160,
+   160
+  ],
+  "datum": "2026-12-14T19:27:35Z",
+  "gen_vorher": 1664.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1663.046,
+  "dateien": [
+   "m_zentrum3.png"
+  ],
+  "groesse": [
+   160,
+   160
+  ]
  }
 }

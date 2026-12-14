@@ -62,8 +62,17 @@ TEXT["m_tafel"] = ("a mossy stone timing tablet standing on two gnarled wooden p
                    "a glowing green rune clock dial in the middle of the slab, cracked stone, hanging vines and small glowing mushrooms, a small hanging green lantern beside it")
 TEXT["m_zentrum"] = ("a gigantic ancient gnarled swamp tree with a huge twisted trunk and a glowing orange hollow in it, thick roots spreading out and sinking into the mud, "
                      "hanging moss and glowing green lanterns on its branches, seen diagonally from above")
+# m_tor kam frontal mit gerader Schnittkante, m_zentrum mit blauer flacher Krone und "Karotten"-Hoehle: je Versuch 2 (Koordinator 14.12.)
+TEXT["m_tor2"] = ("a tall mossy stone archway gate turned 45 degrees and seen diagonally from a corner, two thick cracked mossy stone pillars wrapped in twisted tree roots with both side faces visible, "
+                  "the roots spreading out and sinking into the mud at the pillar feet, a heavy arched top beam of gnarled roots with a purple cloth banner hanging below it, "
+                  "glowing green lanterns, hanging vines, wide enough for runners to pass through")
+TEXT["m_zentrum2"] = ("a gigantic gnarled ancient swamp tree with a dark twisted mossy trunk, a drooping canopy of dark murky green and purple leaves with long hanging vines and moss, "
+                      "a deep hollow in the trunk glowing toxic green, huge roots sinking into the black mud, seen diagonally from above")
+# m_zentrum2: Giftglut-Hoehle sass am Fuss und fiel mit dem Schnitt weg; Versuch 2 von 2: Hoehle hoch in der Stammmitte, tuerhoch
+TEXT["m_zentrum3"] = ("a gigantic gnarled ancient swamp tree with a dark twisted mossy trunk, a large door sized hollow in the middle of the front of the trunk glowing toxic green from inside, "
+                      "a drooping canopy of dark murky green and purple leaves with long hanging vines and moss, huge roots sinking into the black mud, seen diagonally from above")
 GROESSE["zentrum"] = (160, 160)
-SAAT = {"f_tor": 9600 + 301, "f_tor2": 9600 + 411, "f_tafel": 9600 + 421, "f_zentrum": 9600 + 431, "f_zentrum2": 9600 + 441, "w_tor": 9700 + 451, "w_tafel": 9700 + 461, "w_zentrum": 9700 + 471, "m_tor": 9800 + 481, "m_tafel": 9800 + 491, "m_zentrum": 9800 + 501}
+SAAT = {"f_tor": 9600 + 301, "f_tor2": 9600 + 411, "f_tafel": 9600 + 421, "f_zentrum": 9600 + 431, "f_zentrum2": 9600 + 441, "w_tor": 9700 + 451, "w_tafel": 9700 + 461, "w_zentrum": 9700 + 471, "m_tor": 9800 + 481, "m_tafel": 9800 + 491, "m_zentrum": 9800 + 501, "m_tor2": 9800 + 511, "m_zentrum2": 9800 + 521, "m_zentrum3": 9800 + 531}
 ZWECK = {"tor": "Start-/Ziel-Tor", "tafel": "Zwischenzeit-Tafel", "zentrum": "Zentrum (Wahrzeichen)"}
 
 

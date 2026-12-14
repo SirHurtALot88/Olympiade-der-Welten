@@ -20,10 +20,15 @@ R = importlib.util.module_from_spec(spec); spec.loader.exec_module(R)
 G = R.G
 
 GEBIETE = {"frostpass": "f", "wuestenpfad": "w", "moorwald": "m", "hoellenschlund": "h"}
-ARTEN = ["tor2", "tor", "tafel", "zentrum"]   # tor = erste, frontale Probe (nur zum Vergleich)
+ARTEN = ["tor", "tafel", "zentrum"]
+# welches Rohbild je Gebiet und Teil gilt, wenn es nicht <k>_<art> heisst (Nachbestellungen); die Rohbilder der verworfenen Versuche bleiben zum Vergleich in data/generated
+ROHWAHL = {("f", "tor"): "tor2", ("m", "tor"): "tor2", ("m", "zentrum"): "zentrum3"}
 R.BODENTON["f"] = "zf-frostpass/boden.png"
 # Schneefleck des Frostpass: hell, leicht bläulich
 R.FARBEN["gras"] = lambda a: (a[..., 1] > 140) & (a[..., 1] > a[..., 0] + 50) & (a[..., 1] > a[..., 2] + 50)
+R.FARBEN["pfuetze"] = lambda a: (a[..., 1] >= 130) & (a[..., 1] > a[..., 0] + 30) & (a[..., 1] > a[..., 2] + 40)   # blasse Schleimpfuetze (Wurzeln sind dunkler und satter)
+R.FARBEN["gras2"] = lambda a: (a[..., 1] > 100) & (a[..., 1] < 200) & (a[..., 1] > a[..., 0] + 30) & (a[..., 1] > a[..., 2] + 30)   # Grasplatte, leuchtendes Gift (g >= 200) bleibt
+R.FARBEN["leuchtend"] = lambda a: (a[..., 1] > 200) & (a[..., 1] > a[..., 0] + 40)
 R.FARBEN["pfad"] = lambda a: (a[..., 0] > 140) & (a[..., 1] > 95) & (a[..., 2] < 110) & (a[..., 0] > a[..., 1])
 R.FARBEN["blau"] = lambda a: (a[..., 2] > a[..., 0] + 50)   # Schnee- und Eisplatte (blau), die grauen Pfeiler und die Flammen bleiben
 R.FARBEN["schnee_hell"] = lambda a: (a[..., :3].min(axis=2) > 150) & (a[..., 2] >= a[..., 0])
@@ -35,21 +40,23 @@ SCHNEE_WEG = {("f", "tor2"): dict(ab=0.6, breite=12, umriss=2, umriss_ab=0.78), 
               # Wuestenpfad: Sandflecken und Bodenplatte laufen mit dem ganzen Fuss weich aus
               ("w", "tor"): dict(ab=0.68, breite=12, alle=True, umriss=2, umriss_ab=0.78), ("w", "tafel"): dict(ab=0.7, breite=10, alle=True, umriss=1, umriss_ab=0.8),
               ("w", "zentrum"): dict(ab=0.62, breite=16, alle=True),
-              ("m", "tor"): dict(ab=0.72, breite=8, alle=True), ("m", "tafel"): dict(ab=0.75, breite=7, alle=True), ("m", "zentrum"): dict(ab=0.72, breite=10, alle=True)}
+              ("m", "tor2"): dict(ab=0.78, breite=6, alle=True), ("m", "tafel"): dict(ab=0.75, breite=7, alle=True), ("m", "zentrum2"): dict(ab=0.78, breite=8, alle=True), ("m", "zentrum3"): dict(ab=0.66, breite=16, alle=True)}
 # Felsblock unter dem Berg (Diorama-Sockel): je Spalte alles unterhalb des tiefsten hellen Schneebildpunkts weg, danach laeuft der Schnee der Oberseite im Raster aus
 BLOCK_WEG = {("f", "zentrum"): dict(ab=0.5, zugabe=1),
              # Moorwald: Grasplatte (helles Gruen) und Pfad unter den Teilen; Spalte fuer Spalte alles unterhalb des tiefsten Grases weg, Gras selbst auch
-             ("m", "tor"): dict(ab=0.6, zugabe=0, farbe="gras", entfernen=True, auch=["pfad"]),
+             ("m", "tor2"): dict(ab=0.7, zugabe=0, farbe="pfuetze", entfernen=True),
              ("m", "tafel"): dict(ab=0.62, zugabe=0, farbe="gras", entfernen=True),
-             ("m", "zentrum"): dict(ab=0.6, zugabe=0, farbe="gras", entfernen=True)}
+             ("m", "zentrum2"): dict(ab=0.68, zugabe=0, farbe="gras2", entfernen=True),
+             # m_zentrum3: dunkle Platte mit Schleimstreifen; Vorderkanten der Platte (Anteile von Breite/Hoehe, links-unten-rechts) schneiden die schwarzen Seitenflaechen weg,
+             # leuchtendes Gruen im unteren Drittel (Schleimstreifen) auch; die Giftglut-Hoehle im Stamm (hoeher im Bild) bleibt
+             ("m", "zentrum3"): dict(ab=0.72, zugabe=0, farbe="leuchtend", entfernen=True, kante=[(0.0, 0.70), (0.52, 0.875), (1.0, 0.68)], kante_rand=5)}
 FLECK = {("w", "tafel"): dict(ab=0.78, farbe="sand", tint=0.6, breite=6)}   # heller Sandfleck unter der Tafel zum Bodenton abdunkeln
 # Frost-Tor: die Raute aus hellem Schnee unter den Pfeilern fliegt raus (Farbe), Reste duenner Randlinien auch (offnen); Pfeiler-Fuesse bleiben
-PLATTE = { ("f", "tor"): dict(schnitt=1.0, farbe=("schnee_hell", 0.66), offnen=True)}
+PLATTE = {}
 
 
 # Rechtecke (x0, x1, y0, y1 als Anteil des zugeschnittenen Bildes), die nach dem Schnitt wegfallen: Reste von Platte und Schneekruemeln zwischen und neben den Pfeilern
-WEG = {("w", "tor"): [(0.30, 0.47, 0.74, 1.0)],   # loses graues Becken (zweite, unbrennende Feuerschale) unten links
-       ("f", "tor"): [(0.26, 0.62, 0.66, 1.0), (0.84, 1.0, 0.80, 1.0), (0.0, 0.08, 0.80, 1.0)]}
+WEG = {("w", "tor"): [(0.30, 0.47, 0.74, 1.0)]}   # Wuestenpfad: loses graues Becken (zweite, unbrennende Feuerschale) unten links
 
 
 def rechtecke_weg(im, rects):
@@ -108,6 +115,11 @@ def block_weg(im, spec):
     a16 = a.astype(np.int16)
     hell = R.FARBEN[spec.get("farbe", "schnee_hell")](a16) & (a[..., 3] > 8)
     y0 = int(h * spec["ab"])
+    if spec.get("kante"):
+        px = [p[0] * (w - 1) for p in spec["kante"]]; py = [p[1] * (h - 1) - spec.get("kante_rand", 0) for p in spec["kante"]]
+        for x in range(w):
+            a[int(max(0, np.interp(x, px, py))):, x, 3] = 0
+        hell = hell & (a[..., 3] > 8)
     for x in range(w):
         ys = np.nonzero(hell[y0:, x])[0]
         if len(ys): a[y0 + ys[-1] + 1 + spec["zugabe"]:, x, 3] = 0
@@ -121,6 +133,7 @@ def block_weg(im, spec):
 
 
 def teil(k, art):
+    art = ROHWAHL.get((k, art), art)   # ab hier heisst art wie das Rohbild-Teil (tor2, zentrum2 ...), die Nachbereitungs-Tabellen oben sind damit verschluesselt
     name = f"{k}_{art}"
     if not os.path.exists(os.path.join(ROH, name + ".png")):
         return None, None
