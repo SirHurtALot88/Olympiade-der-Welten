@@ -4913,7 +4913,7 @@ export type SeasonState = {
   /** KAMPF-REGEL TDM/MINI-DM (28.11., lib/resolve/kampf-regel.ts): Zielwahl und Laufwege der Gefechte, je Saison. */
   kampfRegel?: { seasonId: string; regel: "alt" | "neu" } | null;
   /** ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): lange Strecke und groesserer Startabstand, je Saison. */
-  zeitfahrenStrecke?: { seasonId: string; regel: "alt" | "lang" } | null;
+  zeitfahrenStrecke?: { seasonId: string; regel: "alt" | "lang" | "dicht" } | null;
   /**
    * KADER-REGEL (29.11., lib/resolve/kader-regel.ts): Kadergroesse +2 (Pflichtkader 10, Team-Opt + 2, Maximum 16) und +40 C Startkasse je Team,
    * je Saison. `startkasseGebucht`: die +40 C sind schon in der Kasse (beim Anlegen im Startbudget, sonst zum Saisonwechsel).

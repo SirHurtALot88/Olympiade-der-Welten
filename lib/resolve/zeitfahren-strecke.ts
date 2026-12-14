@@ -10,6 +10,9 @@
  *         Wertung (Punktesumme aus Rang und relativer Marge) haengt nicht an der Laufzeit-Skala; der Startabstand bewegt nur die
  *         Tick-Quantisierung am Startgatter. Deshalb ist es trotzdem eine Wertungsaenderung und steht im Spielstand.
  *   alt   Strecke und Startabstand bis zum 28.11. (bit-gleich, Fingerabdruck `ZEITFAHREN-STRECKE-ALT`).
+ *   dicht (14.12., Chris: die Laeufer sollen sich oefter einholen, mehr Interaktion) Strecke Faktor 1,7 statt 1,4 (haelt die Spieldauer ueber 3:00) und
+ *         Startabstand 2,0 statt 3,0 Sim-s (Chris, 14.12.: "verkuerze auf 2 Sekunden Abstand"). Die Staffelung ist der Hebel fuer die Naehe, Messwerte siehe Doku. Die Kontakt-Regel (Naehe 2 m) bleibt. Wertungsaenderung: nur mit Stempel, bit-gleich ist
+ *         `lang` (Fingerabdruck `ZEITFAHREN-STRECKE-LANG`). Docs: docs/design/zeitfahren-startabstand-14-12.md.
  *
  * GEZEIGT = GEBUCHT: die Regel steht IM SPIELSTAND (`seasonState.zeitfahrenStrecke`, je Saison), gesetzt beim Anlegen eines Spiels und
  * beim Saisonwechsel (Lade-Migration und Buchung, `stempleZeitfahrenStrecke`). Host, Chromium-Runner und Node-Motor lesen
@@ -18,7 +21,8 @@
  *
  * AB WANN: neues Spiel ab Saison 1; ein laufender Spielstand ab dem NAECHSTEN Saisonwechsel (die begonnene Saison faehrt die alte
  * Strecke zu Ende). SCHALTER `OLY_ZEITFAHREN_STRECKE` (Server; im Browser `NEXT_PUBLIC_OLY_ZEITFAHREN_STRECKE`):
- *   nicht gesetzt | "lang" | "neu" | "an"   lange Strecke fuer neue Saisons (Standard)
+ *   nicht gesetzt | "dicht" | "neu" | "an"  lange Strecke mit Startabstand 2,0 s fuer neue Saisons (Standard seit 14.12.)
+ *   "lang"                                  lange Strecke mit Startabstand 3,0 s (Stand 29.11. bis 14.12.) fuer neue Saisons
  *   "alt" | "aus" | "0" | "false"           neue Saisons wieder mit der alten Strecke; gestempelte Saisons behalten ihre Regel
  *   "aus-sofort"                            Notbremse: jeder Rechenweg rechnet sofort mit der alten Strecke (auch die laufende Saison)
  *
@@ -26,7 +30,7 @@
  */
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 
-export type ZeitfahrenStrecke = "alt" | "lang";
+export type ZeitfahrenStrecke = "alt" | "lang" | "dicht";
 
 export type ZeitfahrenStreckeStempel = {
   /** Die Saison, fuer die der Stempel gilt. Ein Stempel einer anderen Saison zaehlt nicht. */
@@ -34,7 +38,7 @@ export type ZeitfahrenStreckeStempel = {
   regel: ZeitfahrenStrecke;
 };
 
-export const ZEITFAHREN_STRECKE_VORGABE: ZeitfahrenStrecke = "lang";
+export const ZEITFAHREN_STRECKE_VORGABE: ZeitfahrenStrecke = "dicht";
 
 /** Die Disziplin, deren Strecke die Regel bestimmt. */
 export const ZEITFAHREN_STRECKE_DISZIPLIN = "time-trial";
@@ -46,6 +50,7 @@ export const ZEITFAHREN_STRECKE_DISZIPLIN = "time-trial";
 export const ZEITFAHREN_STRECKE_PARAMETER: Readonly<Record<ZeitfahrenStrecke, { faktor: number; startAbstand: number }>> = {
   alt: { faktor: 1, startAbstand: 0.8 },
   lang: { faktor: 1.4, startAbstand: 3.0 },
+  dicht: { faktor: 1.7, startAbstand: 2.0 },
 };
 
 export type ZeitfahrenStreckeSchalter = ZeitfahrenStrecke | "aus-sofort";
@@ -55,7 +60,8 @@ function leseSchalter(wert: string | undefined): ZeitfahrenStreckeSchalter | nul
   if (w === "") return null;
   if (w === "aus-sofort") return "aus-sofort";
   if (w === "alt" || w === "aus" || w === "0" || w === "false" || w === "nein" || w === "off") return "alt";
-  return "lang";
+  if (w === "lang") return "lang";
+  return "dicht";
 }
 
 /** Was der Schalter verlangt. Browser-Variante zuerst, dann Server. */
@@ -83,7 +89,7 @@ function saisonIdVon(gameState: RegelQuelle): string | null {
 function gueltigerStempel(gameState: RegelQuelle): ZeitfahrenStreckeStempel | null {
   const stempel = gameState?.seasonState?.zeitfahrenStrecke;
   const seasonId = saisonIdVon(gameState);
-  if (!stempel || !seasonId || stempel.seasonId !== seasonId || (stempel.regel !== "alt" && stempel.regel !== "lang")) return null;
+  if (!stempel || !seasonId || stempel.seasonId !== seasonId || (stempel.regel !== "alt" && stempel.regel !== "lang" && stempel.regel !== "dicht")) return null;
   return stempel;
 }
 
@@ -101,8 +107,8 @@ export function zeitfahrenStreckeStempelNachLaden(
   const vorhanden = gueltigerStempel(gameState);
   if (vorhanden) return vorhanden;
   const gebucht = (gameState?.seasonState?.matchdayResults ?? []).some((r) => r.seasonId === seasonId);
-  if (gebucht || schalter !== "lang") return { seasonId, regel: "alt" };
-  return { seasonId, regel: "lang" };
+  if (gebucht || schalter === "alt" || schalter === "aus-sofort") return { seasonId, regel: "alt" };
+  return { seasonId, regel: schalter };
 }
 
 /**
@@ -132,7 +138,7 @@ export function zeitfahrenStreckeFuer(gameState: RegelQuelle, _matchdayId?: stri
   const schalter = zeitfahrenStreckeSchalter();
   if (schalter === "aus-sofort") return "alt";
   const stempel = gueltigerStempel(gameState) ?? zeitfahrenStreckeStempelNachLaden(gameState, schalter);
-  return stempel?.regel ?? (schalter === "lang" ? "lang" : "alt");
+  return stempel?.regel ?? (schalter === "alt" ? "alt" : schalter);
 }
 
 /** Anker-Variante der PP-/E1-Anker fuer einen Spieltag dieser Disziplin: "streckeAlt" fuer das Zeitfahren auf der alten Strecke. */
