@@ -113,6 +113,12 @@ Dazu drei feste Grenzen: mindestens 4 Sekunden auf einer Einstellung (außer Reg
 
 Was für das Zeitfahren gilt, gilt danach für Spurt, Climbing und Takeshi (gleiche Rangpunkte, dort ohne Messpunkte). Die Staffel hat eine andere Wertung und braucht einen eigenen Blick.
 
+### Stand Scheibe 1 (14.12., gebaut)
+
+Rangband (12 Felder, Zeit, Rückstand, Punkte, Abstand auf der Naht), Karten nach Platz (Schalter „nach Platz / Impact“, Zeit groß, Impact klein, „+0,6 s auf Johanna“), drei Messungen auf der Fokuskarte und die Bestzeit je Messpunkt und im Ziel auf der Streckenleiste. Gerechnet in `zfAnzeigeStand` und `zfMessBeste` (`arena-engine/64-06`), gelesen über `hudErlebnis().zf`, gezeichnet in `ArenaHudErlebnis.tsx` (`ZfRangband`, `ZfMessungen`). `bahnRangliste` und die Wertung sind unberührt, Fingerabdruck 651201f3ecfb gleich. Wächter: `tests/zeitfahren-rangband.test.ts` (mitten im Rennen stimmig, am Ende Band = bahnRangliste).
+
+Abweichungen vom Mockup: Die Hochrechnung der Fahrenden nimmt den Zeitverlauf der schon Fertigen (stille Messpunkte alle 10 %) statt des Mitteltempos, weil Anstiege sonst 0:48 statt 1:05 ergaben. Der Stand oben (Ein-Mass-Modus) zeigt während des Rennens die Summe der Bandfelder statt der Startreihenfolge. Der alte „On Fire“-Einblender sitzt im Zeitfahren tiefer unter dem Band. „Engstes Duell“ unten rechts, Einblender, Tabelle und Kamera folgen in den Scheiben 2 und 3.
+
 ## 7. Entschieden (Chris, 13.12., über den Koordinator weitergegeben)
 
 Chris übernimmt alle drei Empfehlungen. Der Bau ist damit freigegeben und läuft in frischen Threads (Abschnitt 6).

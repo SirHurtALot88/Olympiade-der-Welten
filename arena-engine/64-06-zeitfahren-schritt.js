@@ -561,6 +561,90 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
 
   // ===================================================================================
+  // ZEITFAHR-ANZEIGE, SCHEIBE 1 (14.12., docs/design/zeitfahren-anzeige-13-12.md Abschnitte 3.1 bis 3.3 und 5): REINE ANZEIGE.
+  // Chris: "wer welche Zeit hatte und wie die sich gegen andere rankt, daraus werde ich nicht schlau". Die Wertung bleibt
+  // unangetastet (bahnRangliste/bahnTeamstand werden nur GELESEN). Solange jemand faehrt, sortiert bahnRangliste ihn hinter alle
+  // im Ziel -- der Zwischenstand zeigt dann die Startreihenfolge. Die Anzeige rechnet deshalb einen eigenen LIVE-PLATZ: wer im
+  // Ziel ist, steht mit seiner Zeit; wer faehrt, steht mit der Hochrechnung dort, wo er nach jetzigem Tempo landet (erst ab
+  // Messpunkt 1, davor gibt es nichts Belastbares); wer noch keine Zeit hat, teilt sich die uebrigen Plaetze, damit kein Team
+  // nur deshalb vorn liegt, weil mehr seiner Fahrer schon unterwegs sind. Die Punktformel ist dieselbe wie in bahnRangliste
+  // (marginAnteil). Sind alle im Ziel, gelten Platz und Punkte AUS bahnRangliste (gezeigt = gebucht, inklusive Support-Zuschlag).
+  // Kein rr(), keine Felder an Laeufer- oder Spielerobjekten (Fingerabdruck), Zeiten in Zuschauzeit (bahnRealSek).
+  function zfMessBeste(){
+    const cps=BA().zwischenzeiten||[], mp=cps.map(()=>null);
+    let ziel=null;
+    for(const u of LAEUFER){
+      cps.forEach((cp,k)=>{ const v=u.zz&&u.zz[k]; if(v!=null&&(mp[k]==null||v<mp[k].sim))mp[k]={u,sim:v}; });
+      if(u.fertig!=null&&!u.raus){ const z=bahnZeit(u); if(ziel==null||z<ziel.sim)ziel={u,sim:z}; }
+    }
+    const f=(b)=>b?{n:b.u.n,seite:b.u.seite,zeit:bahnRealSek(b.sim)}:null;
+    return {mp:cps.slice(), mpBest:mp.map(f), zielBest:f(ziel)};
+  }
+  function zfAnzeigeStand(){
+    const A=BA(), N=LAEUFER.length, cps=A.zwischenzeiten||[], marg=A.marginAnteil||0;
+    const alleFertig=N>0&&LAEUFER.every(u=>u.fertig!=null);
+    // Typischer Zeitverlauf der Fertigen: Anteil der Fahrzeit, der bei Streckenanteil p vorbei ist (Mittel ueber alle im Ziel), null ohne Fertige.
+    const fertige=LAEUFER.filter(u=>u.fertig!=null&&!u.raus&&u.mp&&bahnZeit(u)>0);
+    const profil=(p)=>{
+      if(!fertige.length)return null;
+      let sum=0, n=0;
+      for(const r of fertige){
+        const Z=bahnZeit(r), pk=[0,...(A.ampelPunkte||[]),1], tk=[0,...(A.ampelPunkte||[]).map((c,k)=>r.mp[k]),Z];
+        if(tk.some(v=>v==null))continue;
+        let i=1; while(i<pk.length-1&&pk[i]<p)i++;
+        const f=(tk[i-1]+(tk[i]-tk[i-1])*(p-pk[i-1])/Math.max(1e-9,pk[i]-pk[i-1]))/Z;
+        sum+=f; n++;
+      }
+      return n?sum/n:null;
+    };
+    const zeilen=LAEUFER.map(u=>{
+      const ziel=u.fertig!=null&&!u.raus, rampe=u.fertig==null&&(u.startT||0)>rennT;
+      const art=u.raus?"raus":ziel?"ziel":rampe?"wartet":"faehrt";
+      let sim=null;
+      if(ziel)sim=bahnZeit(u);
+      else if(art==="faehrt"&&cps.length&&u.pos>=cps[0]){
+        // Hochrechnung: das bisherige Mitteltempo (bahnHochrechnung) ignoriert Anstiege und Abfahrten und rechnete z. B. 0:48 hoch, wo 1:05 herauskam.
+        // Besser, sobald schon jemand im Ziel ist: dessen Zeitverlauf (stille Messpunkte u.mp alle 10 %) sagt, welcher Anteil der Fahrzeit an dieser
+        // Stelle der Strecke typischerweise vorbei ist. Gemittelt ueber alle im Ziel, nur Anzeige.
+        const f=profil(u.pos); const el=rennT-(u.startT||0);
+        if(f!=null&&f>0.05)sim=el/f;
+        else { const h=bahnHochrechnung(u); if(Number.isFinite(h))sim=h; }
+      }
+      return {u,art,sim,platz:null,punkte:0,schaetzung:true};
+    });
+    const mit=zeilen.filter(r=>r.sim!=null).sort((a,b)=>a.sim-b.sim||a.u.id-b.u.id);
+    const rang=(r)=>r.art==="faehrt"?0:r.art==="wartet"?1:2;
+    const ohne=zeilen.filter(r=>r.sim==null).sort((a,b)=>rang(a)-rang(b)||(a.u.startT||0)-(b.u.startT||0)||a.u.id-b.u.id);
+    const best=mit.length?mit[0].sim:0, spanne=mit.length?mit[mit.length-1].sim-best:0;
+    mit.forEach((r,i)=>{
+      r.platz=i+1; r.schaetzung=false;
+      const rp=N-i, mpP=spanne>0?N-(r.sim-best)/spanne*(N-1):rp;
+      r.punkte=(1-marg)*rp+marg*mpP;
+    });
+    // Noch niemand hat eine Zeit: wie bahnRangliste vor dem Start (0 Punkte, kein Stand, der wie ein Ergebnis aussieht).
+    const rest=mit.length&&ohne.length?(ohne.length+1)/2:0;
+    ohne.forEach(r=>{ r.punkte=rest; });
+    if(alleFertig){
+      const w=bahnRangliste();
+      w.reihe.forEach((u,i)=>{ const r=zeilen.find(z=>z.u===u); if(r){ r.platz=i+1; r.punkte=w.punkte.get(u.id)??r.punkte; r.schaetzung=false; } });
+    }
+    const reihe=[...mit,...ohne];
+    const rs=(r)=>r.sim==null?null:bahnRealSek(r.sim);
+    const eintraege=reihe.map((r,i)=>{
+      const u=r.u, davor=i>0&&r.sim!=null?reihe[i-1]:null;
+      return {n:u.n, seite:u.seite, art:r.art, platz:r.platz, schaetzung:r.schaetzung||r.art==="faehrt",
+        zeit:rs(r), zumErsten:r.sim!=null&&mit.length?+(bahnRealSek(r.sim)-bahnRealSek(mit[0].sim)).toFixed(3):null,
+        zumVorder:davor&&davor.sim!=null?+(bahnRealSek(r.sim)-bahnRealSek(davor.sim)).toFixed(3):null,
+        vorder:davor&&davor.sim!=null?davor.u.n:null,
+        punkte:+r.punkte.toFixed(3), pos:r.art==="ziel"?1:r.art==="wartet"?0:Math.max(0,Math.min(1,u.pos||0)),
+        startIn:r.art==="wartet"?bahnRealSek(Math.max(0,(u.startT||0)-rennT)):null,
+        mp:cps.map((cp,k)=>u.zz&&u.zz[k]!=null?bahnRealSek(u.zz[k]):null), fokus:bahnFokus===u.id};
+    });
+    const seiten=[0,0]; reihe.forEach(r=>{ seiten[r.u.seite]+=r.punkte; });
+    return {reihe:eintraege, seiten:[Math.round(seiten[0]*10)/10,Math.round(seiten[1]*10)/10], alleFertig, ...zfMessBeste()};
+  }
+
+  // ===================================================================================
   // SONDEN ZEITFAHREN (time-trial) (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
   // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
   // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenTimeTrial()`

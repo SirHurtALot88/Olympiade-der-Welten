@@ -282,10 +282,15 @@
       ctx.setLineDash([]); ctx.fillStyle="#cfd6e4"; ctx.font="800 9px "+ZF_SCHRIFT; ctx.fillText("HÖHENPROFIL · alle Läufer",bx0+6,yT-1);
     }
     // Zwischenzeiten
+    // ZEITFAHR-ANZEIGE SCHEIBE 1 (14.12.): an jedem Messpunkt und im Ziel steht die beste Zeit dort und wer sie haelt (reine Anzeige, zfMessBeste in 64-06).
+    const mess=zfMessBeste();
+    const messText=(b)=>b?bahnZeitText(b.zeit).replace(" min","")+" "+(b.n.length>11?b.n.slice(0,10)+"…":b.n):"";
     for(let ci=0;ci<cps.length;ci++){
       const x=bandX(cps[ci]); ctx.strokeStyle="rgba(242,215,90,.8)"; ctx.lineWidth=1.2;
       ctx.beginPath(); ctx.moveTo(x,yT+2); ctx.lineTo(x,yB+2); ctx.stroke();
       ctx.font="800 9px "+ZF_SCHRIFT; ctx.textAlign="center"; ctx.fillStyle="#f2d75a"; ctx.fillText("ZZ"+(ci+1),x,yT+2);
+      const bt=messText(mess.mpBest[ci]);
+      if(bt){ ctx.font="700 9px "+ZF_SCHRIFT; ctx.fillStyle="#f4e6c4"; ctx.textAlign="left"; ctx.fillText("Bestzeit "+bt,x+8,yB+13); }
     }
     // Profillinie, nach Zonenart gefaerbt (dieselben Farben wie die Baender im Fokus-Panel)
     ctx.lineWidth=2.4; ctx.lineCap="round";
@@ -297,6 +302,7 @@
     // Start und Ziel
     ctx.font="700 8px "+ZF_SCHRIFT; ctx.fillStyle="#97a1b3"; ctx.textAlign="left"; ctx.fillText("START",bx0-12,yB+13);
     ctx.textAlign="right"; ctx.fillText("ZIEL",bx1+12,yB+13);
+    { const bt=messText(mess.zielBest); if(bt){ ctx.font="700 9px "+ZF_SCHRIFT; ctx.fillStyle="#f4e6c4"; ctx.textAlign="right"; ctx.fillText("Bestzeit "+bt,bx1-18,yB+13); } }
     ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(bx1,yT+1); ctx.lineTo(bx1,yB+2); ctx.stroke();
     // Laeufer: ein Punkt je Fahrer auf der Linie. Wartende (Rampe) und Eingelaufene zaehlt der Kopf oben.
     zfBandPunkte=[];

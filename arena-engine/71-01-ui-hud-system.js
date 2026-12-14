@@ -1046,6 +1046,14 @@
       // der Rampe steht und ob die Kamera ihm folgt. Reine Anzeige: liest nur, was die Leinwand ohnehin zeigt.
       const tt=!!BA().startAbstand&&!bahnPodAnzeigeAktiv();
       const reihe=tt?bahnRangliste().reihe:null;
+      // ZEITFAHR-ANZEIGE SCHEIBE 1 (14.12.): Rangband, Karten nach Platz, Messpunkt-Bestzeiten (zfAnzeigeStand in 64-06). Reine Anzeige:
+      // Im Team-Score-Mass (einMass) steht der Live-Stand der Anzeige (Summe der Rangband-Punkte) statt der Start-Reihenfolge, damit die Felder
+      // des Bands und die Zahl oben dieselbe Rechnung zeigen; am Ende (alle im Ziel) ist es ohnehin bahnRangliste. Die Wertung bleibt unberuehrt.
+      let zfA=null;
+      if(tt){
+        zfA=zfAnzeigeStand(); basis.zf=zfA;
+        if(basis.einMass&&!zfA.alleFertig&&!done&&basis.seiten)basis.seiten=[zfA.seiten[0],zfA.seiten[1]];
+      }
       for(const u of LAEUFER){
         const z=bahnZeit(u);
         let live=z!=null&&!u.raus?{zeit:bahnRealSek(z)}:null;
@@ -1066,7 +1074,10 @@
         const ts=canyonTeamStat(u);
         const team=ts&&(ts.gegeben||ts.bekommen)?{gegeben:ts.gegeben,bekommen:ts.bekommen,gezogen:ts.gezogen,geschoben:ts.geschoben,
           opferSek:+bahnRealSek(ts.opferS).toFixed(2),gespartSek:+bahnRealSek(ts.gespartS).toFixed(2)}:null;
-        basis.spieler.push({n:u.n, seite:u.seite, wert:punkte?(punkte.get(u.id)??0):0, fortschritt:done?1:(u.fertig!=null?1:kl01(u.pos)),
+        // Zeitfahren: der Live-Wert der Karte (Impact) ist der Punktwert des Live-Platzes der Anzeige (Fahrende stehen mit ihrer Hochrechnung
+        // dort, wo sie landen), nicht der Startreihenfolge; am Ende identisch mit bahnRangliste.
+        const zfE=zfA&&!zfA.alleFertig?zfA.reihe.find(e=>e.n===u.n&&e.seite===u.seite):null;
+        basis.spieler.push({n:u.n, seite:u.seite, wert:zfE?zfE.punkte:(punkte?(punkte.get(u.id)??0):0), fortschritt:done?1:(u.fertig!=null?1:kl01(u.pos)),
           art:"stand", live, ...(team?{team}:{})});
       }
       return basis;

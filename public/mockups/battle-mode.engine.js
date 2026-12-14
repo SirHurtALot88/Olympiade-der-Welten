@@ -56127,10 +56127,15 @@
       ctx.setLineDash([]); ctx.fillStyle="#cfd6e4"; ctx.font="800 9px "+ZF_SCHRIFT; ctx.fillText("HÖHENPROFIL · alle Läufer",bx0+6,yT-1);
     }
     // Zwischenzeiten
+    // ZEITFAHR-ANZEIGE SCHEIBE 1 (14.12.): an jedem Messpunkt und im Ziel steht die beste Zeit dort und wer sie haelt (reine Anzeige, zfMessBeste in 64-06).
+    const mess=zfMessBeste();
+    const messText=(b)=>b?bahnZeitText(b.zeit).replace(" min","")+" "+(b.n.length>11?b.n.slice(0,10)+"…":b.n):"";
     for(let ci=0;ci<cps.length;ci++){
       const x=bandX(cps[ci]); ctx.strokeStyle="rgba(242,215,90,.8)"; ctx.lineWidth=1.2;
       ctx.beginPath(); ctx.moveTo(x,yT+2); ctx.lineTo(x,yB+2); ctx.stroke();
       ctx.font="800 9px "+ZF_SCHRIFT; ctx.textAlign="center"; ctx.fillStyle="#f2d75a"; ctx.fillText("ZZ"+(ci+1),x,yT+2);
+      const bt=messText(mess.mpBest[ci]);
+      if(bt){ ctx.font="700 9px "+ZF_SCHRIFT; ctx.fillStyle="#f4e6c4"; ctx.textAlign="left"; ctx.fillText("Bestzeit "+bt,x+8,yB+13); }
     }
     // Profillinie, nach Zonenart gefaerbt (dieselben Farben wie die Baender im Fokus-Panel)
     ctx.lineWidth=2.4; ctx.lineCap="round";
@@ -56142,6 +56147,7 @@
     // Start und Ziel
     ctx.font="700 8px "+ZF_SCHRIFT; ctx.fillStyle="#97a1b3"; ctx.textAlign="left"; ctx.fillText("START",bx0-12,yB+13);
     ctx.textAlign="right"; ctx.fillText("ZIEL",bx1+12,yB+13);
+    { const bt=messText(mess.zielBest); if(bt){ ctx.font="700 9px "+ZF_SCHRIFT; ctx.fillStyle="#f4e6c4"; ctx.textAlign="right"; ctx.fillText("Bestzeit "+bt,bx1-18,yB+13); } }
     ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(bx1,yT+1); ctx.lineTo(bx1,yB+2); ctx.stroke();
     // Laeufer: ein Punkt je Fahrer auf der Linie. Wartende (Rampe) und Eingelaufene zaehlt der Kopf oben.
     zfBandPunkte=[];
@@ -67582,6 +67588,90 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
 
   // ===================================================================================
+  // ZEITFAHR-ANZEIGE, SCHEIBE 1 (14.12., docs/design/zeitfahren-anzeige-13-12.md Abschnitte 3.1 bis 3.3 und 5): REINE ANZEIGE.
+  // Chris: "wer welche Zeit hatte und wie die sich gegen andere rankt, daraus werde ich nicht schlau". Die Wertung bleibt
+  // unangetastet (bahnRangliste/bahnTeamstand werden nur GELESEN). Solange jemand faehrt, sortiert bahnRangliste ihn hinter alle
+  // im Ziel -- der Zwischenstand zeigt dann die Startreihenfolge. Die Anzeige rechnet deshalb einen eigenen LIVE-PLATZ: wer im
+  // Ziel ist, steht mit seiner Zeit; wer faehrt, steht mit der Hochrechnung dort, wo er nach jetzigem Tempo landet (erst ab
+  // Messpunkt 1, davor gibt es nichts Belastbares); wer noch keine Zeit hat, teilt sich die uebrigen Plaetze, damit kein Team
+  // nur deshalb vorn liegt, weil mehr seiner Fahrer schon unterwegs sind. Die Punktformel ist dieselbe wie in bahnRangliste
+  // (marginAnteil). Sind alle im Ziel, gelten Platz und Punkte AUS bahnRangliste (gezeigt = gebucht, inklusive Support-Zuschlag).
+  // Kein rr(), keine Felder an Laeufer- oder Spielerobjekten (Fingerabdruck), Zeiten in Zuschauzeit (bahnRealSek).
+  function zfMessBeste(){
+    const cps=BA().zwischenzeiten||[], mp=cps.map(()=>null);
+    let ziel=null;
+    for(const u of LAEUFER){
+      cps.forEach((cp,k)=>{ const v=u.zz&&u.zz[k]; if(v!=null&&(mp[k]==null||v<mp[k].sim))mp[k]={u,sim:v}; });
+      if(u.fertig!=null&&!u.raus){ const z=bahnZeit(u); if(ziel==null||z<ziel.sim)ziel={u,sim:z}; }
+    }
+    const f=(b)=>b?{n:b.u.n,seite:b.u.seite,zeit:bahnRealSek(b.sim)}:null;
+    return {mp:cps.slice(), mpBest:mp.map(f), zielBest:f(ziel)};
+  }
+  function zfAnzeigeStand(){
+    const A=BA(), N=LAEUFER.length, cps=A.zwischenzeiten||[], marg=A.marginAnteil||0;
+    const alleFertig=N>0&&LAEUFER.every(u=>u.fertig!=null);
+    // Typischer Zeitverlauf der Fertigen: Anteil der Fahrzeit, der bei Streckenanteil p vorbei ist (Mittel ueber alle im Ziel), null ohne Fertige.
+    const fertige=LAEUFER.filter(u=>u.fertig!=null&&!u.raus&&u.mp&&bahnZeit(u)>0);
+    const profil=(p)=>{
+      if(!fertige.length)return null;
+      let sum=0, n=0;
+      for(const r of fertige){
+        const Z=bahnZeit(r), pk=[0,...(A.ampelPunkte||[]),1], tk=[0,...(A.ampelPunkte||[]).map((c,k)=>r.mp[k]),Z];
+        if(tk.some(v=>v==null))continue;
+        let i=1; while(i<pk.length-1&&pk[i]<p)i++;
+        const f=(tk[i-1]+(tk[i]-tk[i-1])*(p-pk[i-1])/Math.max(1e-9,pk[i]-pk[i-1]))/Z;
+        sum+=f; n++;
+      }
+      return n?sum/n:null;
+    };
+    const zeilen=LAEUFER.map(u=>{
+      const ziel=u.fertig!=null&&!u.raus, rampe=u.fertig==null&&(u.startT||0)>rennT;
+      const art=u.raus?"raus":ziel?"ziel":rampe?"wartet":"faehrt";
+      let sim=null;
+      if(ziel)sim=bahnZeit(u);
+      else if(art==="faehrt"&&cps.length&&u.pos>=cps[0]){
+        // Hochrechnung: das bisherige Mitteltempo (bahnHochrechnung) ignoriert Anstiege und Abfahrten und rechnete z. B. 0:48 hoch, wo 1:05 herauskam.
+        // Besser, sobald schon jemand im Ziel ist: dessen Zeitverlauf (stille Messpunkte u.mp alle 10 %) sagt, welcher Anteil der Fahrzeit an dieser
+        // Stelle der Strecke typischerweise vorbei ist. Gemittelt ueber alle im Ziel, nur Anzeige.
+        const f=profil(u.pos); const el=rennT-(u.startT||0);
+        if(f!=null&&f>0.05)sim=el/f;
+        else { const h=bahnHochrechnung(u); if(Number.isFinite(h))sim=h; }
+      }
+      return {u,art,sim,platz:null,punkte:0,schaetzung:true};
+    });
+    const mit=zeilen.filter(r=>r.sim!=null).sort((a,b)=>a.sim-b.sim||a.u.id-b.u.id);
+    const rang=(r)=>r.art==="faehrt"?0:r.art==="wartet"?1:2;
+    const ohne=zeilen.filter(r=>r.sim==null).sort((a,b)=>rang(a)-rang(b)||(a.u.startT||0)-(b.u.startT||0)||a.u.id-b.u.id);
+    const best=mit.length?mit[0].sim:0, spanne=mit.length?mit[mit.length-1].sim-best:0;
+    mit.forEach((r,i)=>{
+      r.platz=i+1; r.schaetzung=false;
+      const rp=N-i, mpP=spanne>0?N-(r.sim-best)/spanne*(N-1):rp;
+      r.punkte=(1-marg)*rp+marg*mpP;
+    });
+    // Noch niemand hat eine Zeit: wie bahnRangliste vor dem Start (0 Punkte, kein Stand, der wie ein Ergebnis aussieht).
+    const rest=mit.length&&ohne.length?(ohne.length+1)/2:0;
+    ohne.forEach(r=>{ r.punkte=rest; });
+    if(alleFertig){
+      const w=bahnRangliste();
+      w.reihe.forEach((u,i)=>{ const r=zeilen.find(z=>z.u===u); if(r){ r.platz=i+1; r.punkte=w.punkte.get(u.id)??r.punkte; r.schaetzung=false; } });
+    }
+    const reihe=[...mit,...ohne];
+    const rs=(r)=>r.sim==null?null:bahnRealSek(r.sim);
+    const eintraege=reihe.map((r,i)=>{
+      const u=r.u, davor=i>0&&r.sim!=null?reihe[i-1]:null;
+      return {n:u.n, seite:u.seite, art:r.art, platz:r.platz, schaetzung:r.schaetzung||r.art==="faehrt",
+        zeit:rs(r), zumErsten:r.sim!=null&&mit.length?+(bahnRealSek(r.sim)-bahnRealSek(mit[0].sim)).toFixed(3):null,
+        zumVorder:davor&&davor.sim!=null?+(bahnRealSek(r.sim)-bahnRealSek(davor.sim)).toFixed(3):null,
+        vorder:davor&&davor.sim!=null?davor.u.n:null,
+        punkte:+r.punkte.toFixed(3), pos:r.art==="ziel"?1:r.art==="wartet"?0:Math.max(0,Math.min(1,u.pos||0)),
+        startIn:r.art==="wartet"?bahnRealSek(Math.max(0,(u.startT||0)-rennT)):null,
+        mp:cps.map((cp,k)=>u.zz&&u.zz[k]!=null?bahnRealSek(u.zz[k]):null), fokus:bahnFokus===u.id};
+    });
+    const seiten=[0,0]; reihe.forEach(r=>{ seiten[r.u.seite]+=r.punkte; });
+    return {reihe:eintraege, seiten:[Math.round(seiten[0]*10)/10,Math.round(seiten[1]*10)/10], alleFertig, ...zfMessBeste()};
+  }
+
+  // ===================================================================================
   // SONDEN ZEITFAHREN (time-trial) (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
   // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
   // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenTimeTrial()`
@@ -74242,6 +74332,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // der Rampe steht und ob die Kamera ihm folgt. Reine Anzeige: liest nur, was die Leinwand ohnehin zeigt.
       const tt=!!BA().startAbstand&&!bahnPodAnzeigeAktiv();
       const reihe=tt?bahnRangliste().reihe:null;
+      // ZEITFAHR-ANZEIGE SCHEIBE 1 (14.12.): Rangband, Karten nach Platz, Messpunkt-Bestzeiten (zfAnzeigeStand in 64-06). Reine Anzeige:
+      // Im Team-Score-Mass (einMass) steht der Live-Stand der Anzeige (Summe der Rangband-Punkte) statt der Start-Reihenfolge, damit die Felder
+      // des Bands und die Zahl oben dieselbe Rechnung zeigen; am Ende (alle im Ziel) ist es ohnehin bahnRangliste. Die Wertung bleibt unberuehrt.
+      let zfA=null;
+      if(tt){
+        zfA=zfAnzeigeStand(); basis.zf=zfA;
+        if(basis.einMass&&!zfA.alleFertig&&!done&&basis.seiten)basis.seiten=[zfA.seiten[0],zfA.seiten[1]];
+      }
       for(const u of LAEUFER){
         const z=bahnZeit(u);
         let live=z!=null&&!u.raus?{zeit:bahnRealSek(z)}:null;
@@ -74262,7 +74360,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const ts=canyonTeamStat(u);
         const team=ts&&(ts.gegeben||ts.bekommen)?{gegeben:ts.gegeben,bekommen:ts.bekommen,gezogen:ts.gezogen,geschoben:ts.geschoben,
           opferSek:+bahnRealSek(ts.opferS).toFixed(2),gespartSek:+bahnRealSek(ts.gespartS).toFixed(2)}:null;
-        basis.spieler.push({n:u.n, seite:u.seite, wert:punkte?(punkte.get(u.id)??0):0, fortschritt:done?1:(u.fertig!=null?1:kl01(u.pos)),
+        // Zeitfahren: der Live-Wert der Karte (Impact) ist der Punktwert des Live-Platzes der Anzeige (Fahrende stehen mit ihrer Hochrechnung
+        // dort, wo sie landen), nicht der Startreihenfolge; am Ende identisch mit bahnRangliste.
+        const zfE=zfA&&!zfA.alleFertig?zfA.reihe.find(e=>e.n===u.n&&e.seite===u.seite):null;
+        basis.spieler.push({n:u.n, seite:u.seite, wert:zfE?zfE.punkte:(punkte?(punkte.get(u.id)??0):0), fortschritt:done?1:(u.fertig!=null?1:kl01(u.pos)),
           art:"stand", live, ...(team?{team}:{})});
       }
       return basis;
