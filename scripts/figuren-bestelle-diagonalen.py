@@ -16,6 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API = "https://api.pixellab.ai/v2"
 INDEX = os.path.join(ROOT, "data", "generated", "figuren-sprites.json")
 TEXTE = os.path.join(ROOT, "scripts", "figuren-diagonalen-texte.json")
+TEXTE206 = os.path.join(ROOT, "scripts", "figuren-diagonalen-texte-206.json")  # 14.12.: nur Lauf, Plan aus figuren-diagonalen-plan-206.py
 LOG = os.path.join(ROOT, "data", "generated", "figuren-diagonalen-bestellung.json")
 LOCK = "/tmp/pixellab-bestell.lock"
 RICHTUNGEN = ("south-east", "north-east")
@@ -44,7 +45,10 @@ def protokoll(eintrag):
 
 def baue(slug, art, richtung):
     idx = json.load(open(INDEX))[slug]
-    t = json.load(open(TEXTE))[slug]
+    texte = json.load(open(TEXTE))
+    if os.path.exists(TEXTE206):
+        texte = {**json.load(open(TEXTE206)), **texte}
+    t = texte[slug]
     g = next(a for a in idx["animationen"] if a["kind"] == art)
     var = "text" if richtung == "south-east" else "nord"
     subj = (t["subjekt"] if richtung == "south-east" else t["subjekt_ruecken"])[:300]

@@ -2704,5 +2704,101 @@
   "job_status": "completed",
   "nachbestellung": true,
   "grund": "Reparatur 12.12. (409: Richtung vorher per DELETE geloescht)"
+ },
+ {
+  "slug": "abu-t",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "e8b16ade-7577-428b-bee6-456746169c15",
+  "jobs": [
+   "0a9a9590-f2cc-42a6-9355-197e402c12df"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2375.046,
+  "guthaben_nachher": 2375.046,
+  "diff": 0.0,
+  "zeit": "07:16:02",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "abu-t",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "e8b16ade-7577-428b-bee6-456746169c15",
+  "jobs": [
+   "ca7955e4-bc2a-468f-ba30-8b0f444f12bb"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2375.046,
+  "guthaben_nachher": 2375.046,
+  "diff": 0.0,
+  "zeit": "07:16:06",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "abysskraken",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "78550e2a-d47d-4a42-85b4-52da2a008111",
+  "jobs": [
+   "2d7fc2a2-191b-4bb2-9a4e-c0fdf1de5d12"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2375.046,
+  "guthaben_nachher": 2375.046,
+  "diff": 0.0,
+  "zeit": "07:16:11",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "abysskraken",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "78550e2a-d47d-4a42-85b4-52da2a008111",
+  "jobs": [
+   "75549381-4e09-49c3-8c7b-d4c4e50177bf"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2375.046,
+  "guthaben_nachher": 2375.046,
+  "diff": 0.0,
+  "zeit": "07:16:16",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "abyssalfin",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "1b8edcf0-d578-49c8-9270-2dc82f01638f",
+  "jobs": [
+   "79f6356c-3787-4a38-ae47-861bdfb9da6b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2375.046,
+  "guthaben_nachher": 2375.046,
+  "diff": 0.0,
+  "zeit": "07:16:20",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "abyssalfin",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "1b8edcf0-d578-49c8-9270-2dc82f01638f",
+  "jobs": [
+   "1d21630d-a82e-4973-b38b-020a30943541"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2375.046,
+  "guthaben_nachher": 2375.046,
+  "diff": 0.0,
+  "zeit": "07:16:25",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
  }
 ]
