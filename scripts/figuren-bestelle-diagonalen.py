@@ -52,11 +52,15 @@ def baue(slug, art, richtung):
     g = next(a for a in idx["animationen"] if a["kind"] == art)
     var = "text" if richtung == "south-east" else "nord"
     subj = (t["subjekt"] if richtung == "south-east" else t["subjekt_ruecken"])[:300]
-    return idx["pixellabId"], g, {
-        "character_id": idx["pixellabId"], "mode": "pixminimax", "frame_count": g["frames"] - 1,
+    modus = next((x.split("=", 1)[1] for x in sys.argv if x.startswith("--mode=")), "pixminimax")  # Gruppe aus anderem Modus: --mode=v3
+    body = {
+        "character_id": idx["pixellabId"], "mode": modus, "frame_count": g["frames"] - 1,
         "action_description": t[art][var], "animation_name": art, "subject_description": subj,
         "directions": [richtung], "animation_group_id": g["gid"],
     }
+    if modus != "pixminimax":
+        del body["subject_description"]  # nur pixminimax
+    return idx["pixellabId"], g, body
 
 
 def main():

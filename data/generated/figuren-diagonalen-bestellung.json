@@ -2800,5 +2800,6445 @@
   "diff": 0.0,
   "zeit": "07:16:25",
   "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "__schiri",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "2060368d-393e-4883-a5c5-89a9cf65c362",
+  "jobs": [
+   "0a6b8144-b5ed-4306-9650-fb6a2149d9e9"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2366.046,
+  "guthaben_nachher": 2366.046,
+  "diff": 0.0,
+  "zeit": "07:21:27",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "__schiri",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "2060368d-393e-4883-a5c5-89a9cf65c362",
+  "jobs": [
+   "28f5f2ee-23e3-4cb8-b88d-cf15318886c7"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2366.046,
+  "guthaben_nachher": 2366.046,
+  "diff": 0.0,
+  "zeit": "07:21:30",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "aegirion",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "0b657a5d-8663-4530-84e8-7b19240d2f58",
+  "jobs": [
+   "aa77862d-f67b-4a6f-9dba-ca29fbbc783c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2366.046,
+  "guthaben_nachher": 2366.046,
+  "diff": 0.0,
+  "zeit": "07:21:34",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "aegirion",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "0b657a5d-8663-4530-84e8-7b19240d2f58",
+  "jobs": [
+   "92f1cedd-40a6-47bc-88bd-892ad571d493"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2366.046,
+  "guthaben_nachher": 2366.046,
+  "diff": 0.0,
+  "zeit": "07:21:38",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "aeon-flux",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "aac5f53f-c8b0-492a-a8a2-d0c6de94950c",
+  "jobs": [
+   "a31551af-0ff2-4cff-9690-2db145e6a7ec"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2366.046,
+  "guthaben_nachher": 2366.046,
+  "diff": 0.0,
+  "zeit": "07:21:42",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "aeon-flux",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "aac5f53f-c8b0-492a-a8a2-d0c6de94950c",
+  "jobs": [
+   "5f80b437-7ed8-4b2c-8b78-1cc1b4bc9e12"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2366.046,
+  "guthaben_nachher": 2366.046,
+  "diff": 0.0,
+  "zeit": "07:21:45",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "akali",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "ed2340c8-61e9-41d7-bc38-e964074db94b",
+  "jobs": [
+   "0004cbe7-f1a0-4e24-87bf-5eef2dd31ec8"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2366.046,
+  "guthaben_nachher": 2366.046,
+  "diff": 0.0,
+  "zeit": "07:21:49",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "akali",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "ed2340c8-61e9-41d7-bc38-e964074db94b",
+  "jobs": [
+   "f2cfa603-2775-4833-bf12-4b6ee9048709"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2366.046,
+  "guthaben_nachher": 2364.046,
+  "diff": 2.0,
+  "zeit": "07:21:53",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "amarie",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "59751710-f4ae-410e-ac5e-ad0a2dacfce6",
+  "jobs": [
+   "8abd4d40-cccc-4c41-8cd4-c828c6504e0d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2364.046,
+  "guthaben_nachher": 2364.046,
+  "diff": 0.0,
+  "zeit": "07:21:57",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "amarie",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "59751710-f4ae-410e-ac5e-ad0a2dacfce6",
+  "jobs": [
+   "b309dfb4-ba6d-4d8f-8f63-e3766eadef65"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2364.046,
+  "guthaben_nachher": 2364.046,
+  "diff": 0.0,
+  "zeit": "07:22:00",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "arabelle-stormtide",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "2b8b67f1-3a87-44e6-81c4-3a08a46eea33",
+  "jobs": [
+   "e1ca267e-396a-4b55-af5f-464779b29526"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2364.046,
+  "guthaben_nachher": 2364.046,
+  "diff": 0.0,
+  "zeit": "07:22:04",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "arabelle-stormtide",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "2b8b67f1-3a87-44e6-81c4-3a08a46eea33",
+  "jobs": [
+   "d8e43145-4754-48cc-916d-81811b5ea901"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2364.046,
+  "guthaben_nachher": 2364.046,
+  "diff": 0.0,
+  "zeit": "07:22:07",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "arachna",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "09681de0-0302-42d8-b806-399d7e17f048",
+  "jobs": [
+   "28be90d7-dfe2-421f-9111-7906707ca5a5"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2364.046,
+  "guthaben_nachher": 2362.046,
+  "diff": 2.0,
+  "zeit": "07:22:11",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "arachna",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "09681de0-0302-42d8-b806-399d7e17f048",
+  "jobs": [
+   "38ed700e-612c-4e60-962b-b3ad228210e7"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2362.046,
+  "guthaben_nachher": 2350.046,
+  "diff": 12.0,
+  "zeit": "07:22:55",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "ash",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "bd3efc4e-52fc-4891-8664-ef276e4bcc10",
+  "jobs": [
+   "3c9a546c-d09b-45a1-8c32-becbd5f001b7"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2350.046,
+  "guthaben_nachher": 2350.046,
+  "diff": 0.0,
+  "zeit": "07:22:59",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "ash",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "bd3efc4e-52fc-4891-8664-ef276e4bcc10",
+  "jobs": [
+   "f2ad0298-1ec5-4976-a012-9b3eadcb6e85"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2348.046,
+  "guthaben_nachher": 2348.046,
+  "diff": 0.0,
+  "zeit": "07:23:02",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "ashanti",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "54e36595-cd9e-412f-9a3d-83bcc048c246",
+  "jobs": [
+   "23d0ca82-a426-4725-a816-8e52a679d41c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2348.046,
+  "guthaben_nachher": 2348.046,
+  "diff": 0.0,
+  "zeit": "07:23:06",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "ashanti",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "54e36595-cd9e-412f-9a3d-83bcc048c246",
+  "jobs": [
+   "a046ed93-d959-4b4f-b29d-fabdf7418d0d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2348.046,
+  "guthaben_nachher": 2348.046,
+  "diff": 0.0,
+  "zeit": "07:23:10",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "asher-caligo",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "e9d669f3-6dfc-43a8-8ac9-60bd06450284",
+  "jobs": [
+   "b1e13a66-3dba-48ea-bb24-cab95a5f4324"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2348.046,
+  "guthaben_nachher": 2348.046,
+  "diff": 0.0,
+  "zeit": "07:23:14",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "asher-caligo",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "e9d669f3-6dfc-43a8-8ac9-60bd06450284",
+  "jobs": [
+   "dbc691c9-e31a-4605-b222-d4371ff1babc"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2348.046,
+  "guthaben_nachher": 2348.046,
+  "diff": 0.0,
+  "zeit": "07:23:19",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "babuschinka",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "37a6b60e-aa67-4e49-8b9b-75129ec2d0e3",
+  "jobs": [
+   "d3bb7eec-ece8-46bc-a9a2-c073fe6e6785"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2348.046,
+  "guthaben_nachher": 2348.046,
+  "diff": 0.0,
+  "zeit": "07:23:22",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "babuschinka",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "37a6b60e-aa67-4e49-8b9b-75129ec2d0e3",
+  "jobs": [
+   "5c1021d2-b0df-4318-8101-5ca61477cb62"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2348.046,
+  "guthaben_nachher": 2345.046,
+  "diff": 3.0,
+  "zeit": "07:23:27",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "bana",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "01d9ad16-7c07-42ab-b2f4-254bed7ffc8b",
+  "jobs": [
+   "e6d7978d-94a2-454f-8702-a593662ab87b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2345.046,
+  "guthaben_nachher": 2345.046,
+  "diff": 0.0,
+  "zeit": "07:23:30",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "bana",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "01d9ad16-7c07-42ab-b2f4-254bed7ffc8b",
+  "jobs": [
+   "86e26fcb-c00e-4197-94f4-3c1a383bad50"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2345.046,
+  "guthaben_nachher": 2345.046,
+  "diff": 0.0,
+  "zeit": "07:23:34",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "barkwing",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "b1690f7a-d4d3-4fa4-bd78-6c4eadd8bda2",
+  "jobs": [
+   "3fbf7e39-2169-4427-ae33-d1b63dec5082"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2344.046,
+  "guthaben_nachher": 2343.046,
+  "diff": 1.0,
+  "zeit": "07:23:38",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "barkwing",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "b1690f7a-d4d3-4fa4-bd78-6c4eadd8bda2",
+  "jobs": [
+   "147c3d2b-76ed-4ffc-bd47-563c4398f038"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2343.046,
+  "guthaben_nachher": 2343.046,
+  "diff": 0.0,
+  "zeit": "07:23:42",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "becky",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "24b7016d-4efd-4e46-a1f7-c02cf591ef56",
+  "jobs": [
+   "14b8cb9a-780b-468b-964c-338acc8b090a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2343.046,
+  "guthaben_nachher": 2334.046,
+  "diff": 9.0,
+  "zeit": "07:24:27",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "becky",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "24b7016d-4efd-4e46-a1f7-c02cf591ef56",
+  "jobs": [
+   "fe9f1f47-2ae8-4ba2-8ced-1d33160353de"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2334.046,
+  "guthaben_nachher": 2334.046,
+  "diff": 0.0,
+  "zeit": "07:24:31",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "biteback",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "ba9edbc4-78ef-424a-854a-369bf3018012",
+  "jobs": [
+   "ef654cf0-e4a4-475d-b5f9-5615a8ce2eec"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2333.046,
+  "guthaben_nachher": 2332.046,
+  "diff": 1.0,
+  "zeit": "07:24:35",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "biteback",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "ba9edbc4-78ef-424a-854a-369bf3018012",
+  "jobs": [
+   "02f4332d-5cd5-4eff-80fa-15adfb44f5b8"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2332.046,
+  "guthaben_nachher": 2332.046,
+  "diff": 0.0,
+  "zeit": "07:24:39",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "bloater",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "5263549d-3948-40c0-bcaf-9b00c1f7c5b1",
+  "jobs": [
+   "d72dac70-d1f3-4f95-8994-88d80e134ada"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2332.046,
+  "guthaben_nachher": 2332.046,
+  "diff": 0.0,
+  "zeit": "07:24:43",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "bloater",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "5263549d-3948-40c0-bcaf-9b00c1f7c5b1",
+  "jobs": [
+   "0c45b33e-aa3b-493b-98d2-bb8c6a889862"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2332.046,
+  "guthaben_nachher": 2332.046,
+  "diff": 0.0,
+  "zeit": "07:24:47",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "blood-cook-brutta",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "d0554f58-b7d2-49ed-a10a-1589e6b9cd8f",
+  "jobs": [
+   "7ff3aa8d-e881-4f94-9391-037a3af13435"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2332.046,
+  "guthaben_nachher": 2332.046,
+  "diff": 0.0,
+  "zeit": "07:24:50",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "blood-cook-brutta",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "d0554f58-b7d2-49ed-a10a-1589e6b9cd8f",
+  "jobs": [
+   "226521ad-0c38-4f6b-a2cd-f30216a653a4"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2332.046,
+  "guthaben_nachher": 2332.046,
+  "diff": 0.0,
+  "zeit": "07:24:54",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "blorgh",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "aa9b19f3-31c4-497f-8e5e-c929750db3ce",
+  "jobs": [
+   "47a0c32f-2174-4a4d-84f9-4ada34961a81"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2332.046,
+  "guthaben_nachher": 2332.046,
+  "diff": 0.0,
+  "zeit": "07:24:57",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "blorgh",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "aa9b19f3-31c4-497f-8e5e-c929750db3ce",
+  "jobs": [
+   "fe247ad0-3a54-4a30-ba24-2568942bdbc5"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2332.046,
+  "guthaben_nachher": 2332.046,
+  "diff": 0.0,
+  "zeit": "07:25:01",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "bluschel",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "44bebb88-cbff-4520-9b64-89de512f0d54",
+  "jobs": [
+   "3ee0511b-a052-4cfb-ba44-25c23de9c90b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2332.046,
+  "guthaben_nachher": 2331.046,
+  "diff": 1.0,
+  "zeit": "07:25:05",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "bluschel",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "44bebb88-cbff-4520-9b64-89de512f0d54",
+  "jobs": [
+   "7d8a0495-0ef5-4919-8fff-61d2592d8c00"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2331.046,
+  "guthaben_nachher": 2318.046,
+  "diff": 13.0,
+  "zeit": "07:25:49",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "bombblitzer",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "23f6599a-0406-49e0-9315-1a7b9357e5bd",
+  "jobs": [
+   "5793e257-6456-42f0-a3e1-2d384f09e4bf"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2318.046,
+  "guthaben_nachher": 2318.046,
+  "diff": 0.0,
+  "zeit": "07:25:53",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "bombblitzer",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "23f6599a-0406-49e0-9315-1a7b9357e5bd",
+  "jobs": [
+   "5b7da819-057d-4cbe-acee-71ef669a0501"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2318.046,
+  "guthaben_nachher": 2316.046,
+  "diff": 2.0,
+  "zeit": "07:25:57",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "breeze",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "9f7285fb-8fad-4d59-b840-1c0eb95199ec",
+  "jobs": [
+   "be413db0-0822-40fb-9a30-9c240e006fde"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2316.046,
+  "guthaben_nachher": 2316.046,
+  "diff": 0.0,
+  "zeit": "07:26:00",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "breeze",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "9f7285fb-8fad-4d59-b840-1c0eb95199ec",
+  "jobs": [
+   "27b3ee88-14de-4fb0-9a39-5a264f34c5e8"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2316.046,
+  "guthaben_nachher": 2316.046,
+  "diff": 0.0,
+  "zeit": "07:26:04",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "brightpaw",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "ee41afb5-4228-4da8-a87c-af2602f66339",
+  "jobs": [
+   "8ade0599-0422-48c6-87ec-8e265bb65767"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2316.046,
+  "guthaben_nachher": 2316.046,
+  "diff": 0.0,
+  "zeit": "07:26:08",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "brightpaw",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "ee41afb5-4228-4da8-a87c-af2602f66339",
+  "jobs": [
+   "a78ac43c-9000-49ad-b11a-0c504cc1279a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2316.046,
+  "guthaben_nachher": 2316.046,
+  "diff": 0.0,
+  "zeit": "07:26:12",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "brontar",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "9087c41d-3736-4d65-9e22-052bdb5b2795",
+  "jobs": [
+   "dfcc45b8-a7d3-4871-bc1c-14e8e467d950"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2316.046,
+  "guthaben_nachher": 2316.046,
+  "diff": 0.0,
+  "zeit": "07:26:15",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "bronzebrow",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "2e6933d7-b8bf-4e5f-8bbe-c52d93dbeadc",
+  "jobs": [
+   "cc1d98e3-5aec-4e1d-946b-94a4708f96b0"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2316.046,
+  "guthaben_nachher": 2315.046,
+  "diff": 1.0,
+  "zeit": "07:26:20",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "bronzebrow",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "2e6933d7-b8bf-4e5f-8bbe-c52d93dbeadc",
+  "jobs": [
+   "ecac8222-85d2-4ed7-9659-b5dcc221a553"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2315.046,
+  "guthaben_nachher": 2312.046,
+  "diff": 3.0,
+  "zeit": "07:26:25",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "brunhilde",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "ad0c11ff-e220-4227-b771-3087171911ca",
+  "jobs": [
+   "48838204-3e47-4dce-be4c-cc8444b8b37a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2312.046,
+  "guthaben_nachher": 2312.046,
+  "diff": 0.0,
+  "zeit": "07:26:28",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "brunhilde",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "ad0c11ff-e220-4227-b771-3087171911ca",
+  "jobs": [
+   "d6657e5c-c5fe-4a6d-8b1d-bc7dce5878b0"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2312.046,
+  "guthaben_nachher": 2311.046,
+  "diff": 1.0,
+  "zeit": "07:26:32",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "burster",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "1f5e3c02-0a2b-4ebd-8367-8c7f89e27b90",
+  "jobs": [
+   "4a17ea01-0e77-4961-9f70-bd30ca5c904b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2311.046,
+  "guthaben_nachher": 2311.046,
+  "diff": 0.0,
+  "zeit": "07:26:35",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "burster",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "1f5e3c02-0a2b-4ebd-8367-8c7f89e27b90",
+  "jobs": [
+   "2592a7fb-c1f7-44c8-9e08-d2a38b74b149"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2311.046,
+  "guthaben_nachher": 2309.046,
+  "diff": 2.0,
+  "zeit": "07:26:39",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "butterfly",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "2b02c47e-a411-4e12-a825-644ae0e39ca2",
+  "jobs": [
+   "76a7e23a-4ecf-4510-bbad-71528ba0980f"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2309.046,
+  "guthaben_nachher": 2298.046,
+  "diff": 11.0,
+  "zeit": "07:27:24",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "butterfly",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "2b02c47e-a411-4e12-a825-644ae0e39ca2",
+  "jobs": [
+   "0d7c8170-86b3-4206-8d31-6f70eb73c8b9"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2298.046,
+  "guthaben_nachher": 2298.046,
+  "diff": 0.0,
+  "zeit": "07:27:28",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "byrd",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "1b8903c0-bd66-4331-bbbb-8ccf53513226",
+  "jobs": [
+   "315a67fa-f0fe-46fe-a503-ea610b0cf125"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2297.046,
+  "guthaben_nachher": 2297.046,
+  "diff": 0.0,
+  "zeit": "07:27:32",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "byrd",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "1b8903c0-bd66-4331-bbbb-8ccf53513226",
+  "jobs": [
+   "422d0672-6f64-45a6-b068-7ed18d475fa4"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2297.046,
+  "guthaben_nachher": 2296.046,
+  "diff": 1.0,
+  "zeit": "07:27:36",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "cadrael",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "f1fbb5a8-8ffa-4971-8e68-9c68710c51ff",
+  "jobs": [
+   "86dc7156-5ca1-4102-abdf-a0a54333a2d2"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2296.046,
+  "guthaben_nachher": 2296.046,
+  "diff": 0.0,
+  "zeit": "07:27:40",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "cadrael",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "f1fbb5a8-8ffa-4971-8e68-9c68710c51ff",
+  "jobs": [
+   "92c7fb51-ce64-4da4-9f32-1581c6299e1c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2296.046,
+  "guthaben_nachher": 2296.046,
+  "diff": 0.0,
+  "zeit": "07:27:43",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "calista",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "2325c4a9-6d05-4a80-9a31-540ff1a86762",
+  "jobs": [
+   "c0e7bfff-3dd2-46fc-b028-55bc826a1865"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2296.046,
+  "guthaben_nachher": 2296.046,
+  "diff": 0.0,
+  "zeit": "07:27:47",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "calista",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "2325c4a9-6d05-4a80-9a31-540ff1a86762",
+  "jobs": [
+   "ae53a588-e922-41a7-8b8b-96c06b8402af"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2296.046,
+  "guthaben_nachher": 2296.046,
+  "diff": 0.0,
+  "zeit": "07:27:50",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "cassandra",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "ae2a354d-42b9-401d-afa7-1617ed4ee9dd",
+  "jobs": [
+   "fcdaaf11-7a25-429c-8939-73bb3bbb59dd"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2296.046,
+  "guthaben_nachher": 2296.046,
+  "diff": 0.0,
+  "zeit": "07:27:55",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "cassandra",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "ae2a354d-42b9-401d-afa7-1617ed4ee9dd",
+  "jobs": [
+   "f921c33f-ec23-4b4f-85f6-e0c04237dba6"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2296.046,
+  "guthaben_nachher": 2296.046,
+  "diff": 0.0,
+  "zeit": "07:27:58",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "chyros",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "eef88fe6-2e39-4ecf-b546-2ff589a97a2c",
+  "jobs": [
+   "9ee99865-06eb-464d-a187-55faadbcfc50"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2296.046,
+  "guthaben_nachher": 2284.046,
+  "diff": 12.0,
+  "zeit": "07:28:43",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "chyros",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "eef88fe6-2e39-4ecf-b546-2ff589a97a2c",
+  "jobs": [
+   "850ec3fc-2cf3-46a3-9366-a6d14f6795e9"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2284.046,
+  "guthaben_nachher": 2284.046,
+  "diff": 0.0,
+  "zeit": "07:28:46",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "ciacia",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "4dfe258a-2147-4a95-9918-d90030d797ac",
+  "jobs": [
+   "5a684a25-ed9e-4473-98cc-04da3042e696"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2282.046,
+  "guthaben_nachher": 2282.046,
+  "diff": 0.0,
+  "zeit": "07:28:50",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "ciacia",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "4dfe258a-2147-4a95-9918-d90030d797ac",
+  "jobs": [
+   "e549517c-47d9-486d-aeab-d19b35c58859"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2282.046,
+  "guthaben_nachher": 2282.046,
+  "diff": 0.0,
+  "zeit": "07:28:54",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "clara",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "45e227fa-5b5c-4799-a5d3-d67b2c91ffbe",
+  "jobs": [
+   "e3a626e8-7a3f-45f4-9d74-8eb75d27af3d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2282.046,
+  "guthaben_nachher": 2282.046,
+  "diff": 0.0,
+  "zeit": "07:28:58",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "clara",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "45e227fa-5b5c-4799-a5d3-d67b2c91ffbe",
+  "jobs": [
+   "4b9404ee-cea4-454f-9616-cd3536110e27"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2282.046,
+  "guthaben_nachher": 2282.046,
+  "diff": 0.0,
+  "zeit": "07:29:01",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "conan",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "2303b8d0-705b-40e3-b615-3eafb33289fc",
+  "jobs": [
+   "da0d6fca-718d-4f3f-a651-47cc5d27dd1f"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2282.046,
+  "guthaben_nachher": 2282.046,
+  "diff": 0.0,
+  "zeit": "07:29:05",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "conan",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "2303b8d0-705b-40e3-b615-3eafb33289fc",
+  "jobs": [
+   "545de2d4-cc61-4daa-9950-230db8469064"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2282.046,
+  "guthaben_nachher": 2282.046,
+  "diff": 0.0,
+  "zeit": "07:29:08",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "corsair",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "f6610a34-b151-4eef-a84f-bbc9051cf197",
+  "jobs": [
+   "a73f1ad0-4cd8-4bc8-b25e-f47e41a6031f"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2282.046,
+  "guthaben_nachher": 2282.046,
+  "diff": 0.0,
+  "zeit": "07:29:12",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "corsair",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "f6610a34-b151-4eef-a84f-bbc9051cf197",
+  "jobs": [
+   "6ecb1bf0-57a9-4cc1-9a27-13c38755a2c4"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2282.046,
+  "guthaben_nachher": 2282.046,
+  "diff": 0.0,
+  "zeit": "07:29:16",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "crumbsage",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "b3e1a2dd-7016-4d8e-b7b2-3c6ef3396cb7",
+  "jobs": [
+   "ccbea95b-3c07-493b-951e-7445095c89b8"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2282.046,
+  "guthaben_nachher": 2270.046,
+  "diff": 12.0,
+  "zeit": "07:30:00",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "crumbsage",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "b3e1a2dd-7016-4d8e-b7b2-3c6ef3396cb7",
+  "jobs": [
+   "740f119c-7185-414d-8c60-026a07ab6372"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2270.046,
+  "guthaben_nachher": 2270.046,
+  "diff": 0.0,
+  "zeit": "07:30:04",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "cyra",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "3f7f7ca3-6d13-4545-952d-4f98488e5ca5",
+  "jobs": [
+   "60cd5e27-cd8d-40ff-8115-5e9f02059fd4"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2270.046,
+  "guthaben_nachher": 2269.046,
+  "diff": 1.0,
+  "zeit": "07:30:08",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "cyra",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "3f7f7ca3-6d13-4545-952d-4f98488e5ca5",
+  "jobs": [
+   "4470e868-0641-40e1-b74a-132161759209"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2269.046,
+  "guthaben_nachher": 2269.046,
+  "diff": 0.0,
+  "zeit": "07:30:12",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "cyrn",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "eb580ad3-4cc8-4871-9685-7ae42ca9984c",
+  "jobs": [
+   "fecf8e74-eede-455c-a283-15f8fa82acb4"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2269.046,
+  "guthaben_nachher": 2269.046,
+  "diff": 0.0,
+  "zeit": "07:30:16",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "cyrn",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "eb580ad3-4cc8-4871-9685-7ae42ca9984c",
+  "jobs": [
+   "c6a6d366-9cfe-435f-a8f5-8f27278cf8b0"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2269.046,
+  "guthaben_nachher": 2268.046,
+  "diff": 1.0,
+  "zeit": "07:30:19",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "dawnwhisper",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "3ee027c4-ab09-494c-b73a-9843b596afee",
+  "jobs": [
+   "9e717320-fcb6-4953-8653-0240a7fe6d2b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2268.046,
+  "guthaben_nachher": 2268.046,
+  "diff": 0.0,
+  "zeit": "07:30:23",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "dawnwhisper",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "3ee027c4-ab09-494c-b73a-9843b596afee",
+  "jobs": [
+   "62b57f70-d5d2-4067-b942-960a977f2d8b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2268.046,
+  "guthaben_nachher": 2268.046,
+  "diff": 0.0,
+  "zeit": "07:30:28",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "die-liebenden",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "bf98a7a8-1f4c-42f0-9871-a024ae607910",
+  "jobs": [
+   "672138c4-7f8b-4655-800f-c0cde1b0f987"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2268.046,
+  "guthaben_nachher": 2268.046,
+  "diff": 0.0,
+  "zeit": "07:30:31",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "die-liebenden",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "bf98a7a8-1f4c-42f0-9871-a024ae607910",
+  "jobs": [
+   "5dc06ff5-0ec8-4835-941d-7ee851647792"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2268.046,
+  "guthaben_nachher": 2266.046,
+  "diff": 2.0,
+  "zeit": "07:30:35",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "dr-ironmind",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "1f3bc1ff-5562-4acb-ad85-a41ce0541b97",
+  "jobs": [
+   "a94785b4-1f0e-432a-851f-80e1f3b7f9a6"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2266.046,
+  "guthaben_nachher": 2266.046,
+  "diff": 0.0,
+  "zeit": "07:30:39",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "dr-ironmind",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "1f3bc1ff-5562-4acb-ad85-a41ce0541b97",
+  "jobs": [
+   "3682b3dd-9c6f-4a9d-99e4-33b28bffd9e7"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2266.046,
+  "guthaben_nachher": 2256.046,
+  "diff": 10.0,
+  "zeit": "07:31:24",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "dyrth",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "ac25cb5a-84f7-47a0-a0f4-51cd4f1caca9",
+  "jobs": [
+   "d04e089c-33a0-42aa-be0f-2ab5259195c2"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2256.046,
+  "guthaben_nachher": 2254.046,
+  "diff": 2.0,
+  "zeit": "07:31:28",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "dyrth",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "ac25cb5a-84f7-47a0-a0f4-51cd4f1caca9",
+  "jobs": [
+   "19a60922-f26e-44d9-9e6c-af9235b27b7b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2253.046,
+  "guthaben_nachher": 2253.046,
+  "diff": 0.0,
+  "zeit": "07:31:31",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "eike",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "edd0c9ab-7fdb-4cfd-b954-ba5ff06ba05f",
+  "jobs": [
+   "144f24fe-b287-4efa-8614-3d3f74781f2a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2253.046,
+  "guthaben_nachher": 2253.046,
+  "diff": 0.0,
+  "zeit": "07:31:35",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "eike",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "edd0c9ab-7fdb-4cfd-b954-ba5ff06ba05f",
+  "jobs": [
+   "e9b45ad6-a6cf-432c-b04e-74c0f1d78ff2"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2253.046,
+  "guthaben_nachher": 2253.046,
+  "diff": 0.0,
+  "zeit": "07:31:38",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "elara",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "31c0d7d5-2d81-45e4-b8d3-260dc6f9cf32",
+  "jobs": [
+   "683001ec-0083-421d-bd71-2e91f1635922"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2253.046,
+  "guthaben_nachher": 2253.046,
+  "diff": 0.0,
+  "zeit": "07:31:42",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "elara",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "31c0d7d5-2d81-45e4-b8d3-260dc6f9cf32",
+  "jobs": [
+   "754d1b3a-3590-4b9c-bd42-667c3eab5fdb"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2253.046,
+  "guthaben_nachher": 2253.046,
+  "diff": 0.0,
+  "zeit": "07:31:46",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "elyon",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "a050217d-b409-436e-89e9-48f574476938",
+  "jobs": [
+   "fa477d8f-a800-4d83-9181-da25ec32d40d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2253.046,
+  "guthaben_nachher": 2253.046,
+  "diff": 0.0,
+  "zeit": "07:31:50",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "elyon",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "a050217d-b409-436e-89e9-48f574476938",
+  "jobs": [
+   "23098df0-927f-439a-99c1-0aee3ea181ab"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2253.046,
+  "guthaben_nachher": 2253.046,
+  "diff": 0.0,
+  "zeit": "07:31:54",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "elyssa-nightclaw",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "5debb3fd-eb0c-4011-b1de-2a0440539217",
+  "jobs": [
+   "6ba55716-d970-44b9-9f2b-5123352ef397"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2253.046,
+  "guthaben_nachher": 2253.046,
+  "diff": 0.0,
+  "zeit": "07:31:58",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "elyssa-nightclaw",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "5debb3fd-eb0c-4011-b1de-2a0440539217",
+  "jobs": [
+   "64799d4b-5f95-40cf-aa24-357f185224e8"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2253.046,
+  "guthaben_nachher": 2251.046,
+  "diff": 2.0,
+  "zeit": "07:32:01",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "emilia",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "cb3d59b0-9308-42c7-80b8-a26fe7eb171b",
+  "jobs": [
+   "df767c1e-0f75-4169-891c-3c75e4b5a831"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2249.046,
+  "guthaben_nachher": 2247.046,
+  "diff": 2.0,
+  "zeit": "07:32:05",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "emilia",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "cb3d59b0-9308-42c7-80b8-a26fe7eb171b",
+  "jobs": [
+   "aba32037-ae34-4958-99e2-9a5787b57d11"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2245.046,
+  "guthaben_nachher": 2245.046,
+  "diff": 0.0,
+  "zeit": "07:32:08",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "emphi",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "312842f2-042a-4ae2-821f-d8fa2da0d568",
+  "jobs": [
+   "96983ba0-fe03-4717-939a-0ddff34d5de8"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2245.046,
+  "guthaben_nachher": 2245.046,
+  "diff": 0.0,
+  "zeit": "07:32:12",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "emphi",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "312842f2-042a-4ae2-821f-d8fa2da0d568",
+  "jobs": [
+   "cf415595-a46a-4eb9-b5a6-0a52339f8779"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2245.046,
+  "guthaben_nachher": 2245.046,
+  "diff": 0.0,
+  "zeit": "07:32:16",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "erna-wellenlaut",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "608b5354-1587-4201-acf1-3264d180fdb0",
+  "jobs": [
+   "59f15aa5-93f9-420f-a0fc-7e807badeb98"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2245.046,
+  "guthaben_nachher": 2244.046,
+  "diff": 1.0,
+  "zeit": "07:32:20",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "erna-wellenlaut",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "608b5354-1587-4201-acf1-3264d180fdb0",
+  "jobs": [
+   "a6c055bd-1220-4f3f-89c9-61b3934270f1"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2243.046,
+  "guthaben_nachher": 2243.046,
+  "diff": 0.0,
+  "zeit": "07:32:24",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "eternia",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "75d12cee-3229-4951-a605-b3435d2f25d2",
+  "jobs": [
+   "fcd396ef-dc4f-4a52-8a12-595c3a44ff3a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2243.046,
+  "guthaben_nachher": 2242.046,
+  "diff": 1.0,
+  "zeit": "07:32:28",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "eternia",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "75d12cee-3229-4951-a605-b3435d2f25d2",
+  "jobs": [
+   "e7626a18-d4d0-486d-8720-67361402bba1"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2242.046,
+  "guthaben_nachher": 2242.046,
+  "diff": 0.0,
+  "zeit": "07:32:31",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "falcon",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "c4887f04-2374-4433-8a54-9f05e9412d2e",
+  "jobs": [
+   "557bb184-238c-4d3e-a37f-5f7a72e96b45"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2242.046,
+  "guthaben_nachher": 2234.046,
+  "diff": 8.0,
+  "zeit": "07:33:17",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "falcon",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "c4887f04-2374-4433-8a54-9f05e9412d2e",
+  "jobs": [
+   "4fa6fa1a-efac-4bdc-87da-f955cee7ffff"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2234.046,
+  "guthaben_nachher": 2234.046,
+  "diff": 0.0,
+  "zeit": "07:33:21",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "floralis",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "a0658156-84a0-42be-92b6-4c083ae0a877",
+  "jobs": [
+   "469c1079-85ae-4b8d-8892-ea49641c349a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2232.046,
+  "guthaben_nachher": 2232.046,
+  "diff": 0.0,
+  "zeit": "07:33:24",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "floralis",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "a0658156-84a0-42be-92b6-4c083ae0a877",
+  "jobs": [
+   "27bf7ad4-647c-4ec6-936c-9c0d3996065d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2232.046,
+  "guthaben_nachher": 2230.046,
+  "diff": 2.0,
+  "zeit": "07:33:28",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "fyrn",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "a310cad6-48b8-4930-a2ed-50c129f5e763",
+  "jobs": [
+   "26b04294-f6ea-4fc3-877b-98627a315dda"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2230.046,
+  "guthaben_nachher": 2230.046,
+  "diff": 0.0,
+  "zeit": "07:33:32",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "fyrn",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "a310cad6-48b8-4930-a2ed-50c129f5e763",
+  "jobs": [
+   "cde187e7-3a64-4afa-b558-e35483273f18"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2230.046,
+  "guthaben_nachher": 2230.046,
+  "diff": 0.0,
+  "zeit": "07:33:36",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "gary-the-keeper",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "180dd702-dc00-461d-95e1-c35f425620a5",
+  "jobs": [
+   "7cb90c5f-c38f-42e7-813b-6b075436c08d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2230.046,
+  "guthaben_nachher": 2230.046,
+  "diff": 0.0,
+  "zeit": "07:33:39",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "gary-the-keeper",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "180dd702-dc00-461d-95e1-c35f425620a5",
+  "jobs": [
+   "b06b8554-a433-4596-8861-e0f6b569b90c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2230.046,
+  "guthaben_nachher": 2230.046,
+  "diff": 0.0,
+  "zeit": "07:33:43",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "glorpix",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "358ad7ec-2a5f-4526-bd61-ed9708a69e88",
+  "jobs": [
+   "0dfffbc2-5684-4e95-9984-1b5c35011a9e"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2230.046,
+  "guthaben_nachher": 2230.046,
+  "diff": 0.0,
+  "zeit": "07:33:47",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "glorpix",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "358ad7ec-2a5f-4526-bd61-ed9708a69e88",
+  "jobs": [
+   "693191b5-5341-443b-8049-9c40cf765c3d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2230.046,
+  "guthaben_nachher": 2230.046,
+  "diff": 0.0,
+  "zeit": "07:33:52",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "gralakar",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "95db6199-3381-409e-9119-b2ebfe296498",
+  "jobs": [
+   "b1f9bdb3-4072-4651-ad87-ee3ed995b5e4"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2230.046,
+  "guthaben_nachher": 2229.046,
+  "diff": 1.0,
+  "zeit": "07:33:56",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "gralakar",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "95db6199-3381-409e-9119-b2ebfe296498",
+  "jobs": [
+   "b66e995f-cd9d-42e2-889e-e25c1ac1c180"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2228.046,
+  "guthaben_nachher": 2228.046,
+  "diff": 0.0,
+  "zeit": "07:33:59",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "greenkraut",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "c4c0bc4e-bb0d-4cd4-b3e8-5a44dea350a1",
+  "jobs": [
+   "0db5e4e5-8ac9-40b8-ac16-3ad093cc88c7"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2227.046,
+  "guthaben_nachher": 2227.046,
+  "diff": 0.0,
+  "zeit": "07:34:03",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "greenkraut",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "c4c0bc4e-bb0d-4cd4-b3e8-5a44dea350a1",
+  "jobs": [
+   "5583e7de-86a0-44f2-82bd-8250247a4d99"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2227.046,
+  "guthaben_nachher": 2226.046,
+  "diff": 1.0,
+  "zeit": "07:34:07",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "greybeard",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "3fe3b680-5d46-486c-9a4f-03277e2973f7",
+  "jobs": [
+   "5ae88020-7d1c-4ad0-8dab-f8920f5011f6"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2226.046,
+  "guthaben_nachher": 2218.046,
+  "diff": 8.0,
+  "zeit": "07:34:52",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "greybeard",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "3fe3b680-5d46-486c-9a4f-03277e2973f7",
+  "jobs": [
+   "e2f9f4f3-8964-4bf4-a11e-a6a798c254f9"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2218.046,
+  "guthaben_nachher": 2218.046,
+  "diff": 0.0,
+  "zeit": "07:34:56",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "grizz",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "8be2167b-3ff2-4521-8b20-0e417a69e622",
+  "jobs": [
+   "7894feff-05b6-4247-9ecf-e34bfe7114ce"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2218.046,
+  "guthaben_nachher": 2218.046,
+  "diff": 0.0,
+  "zeit": "07:34:59",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "grizz",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "8be2167b-3ff2-4521-8b20-0e417a69e622",
+  "jobs": [
+   "ce2e65cf-34f6-4b6b-8f2c-a1b5821df8e0"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2218.046,
+  "guthaben_nachher": 2217.046,
+  "diff": 1.0,
+  "zeit": "07:35:03",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "grok-na",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "e5407eb3-2720-4064-b15d-aa7a4446f8f2",
+  "jobs": [
+   "7dff93cb-e16a-4e4f-86e6-4a3fa126c48e"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2217.046,
+  "guthaben_nachher": 2217.046,
+  "diff": 0.0,
+  "zeit": "07:35:07",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "grok-na",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "e5407eb3-2720-4064-b15d-aa7a4446f8f2",
+  "jobs": [
+   "94e033a9-c42c-4814-8ac3-7dfd6914105e"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2217.046,
+  "guthaben_nachher": 2217.046,
+  "diff": 0.0,
+  "zeit": "07:35:11",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "gronkslime",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "1e9d6306-71a2-4cd9-8d2d-97f16491075f",
+  "jobs": [
+   "08c389da-d840-40a9-bfd1-dd2a1519ba2d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2217.046,
+  "guthaben_nachher": 2217.046,
+  "diff": 0.0,
+  "zeit": "07:35:14",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "gronkslime",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "1e9d6306-71a2-4cd9-8d2d-97f16491075f",
+  "jobs": [
+   "3c31200b-d993-4586-bc7a-b21865c39086"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2217.046,
+  "guthaben_nachher": 2216.046,
+  "diff": 1.0,
+  "zeit": "07:35:19",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "haldor",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "b2e03ede-ef28-4f79-9b7f-0b90f0bb0508",
+  "jobs": [
+   "111ea10f-7d77-46e4-ac22-5232b3a8f5ee"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2216.046,
+  "guthaben_nachher": 2216.046,
+  "diff": 0.0,
+  "zeit": "07:35:23",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "haldor",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "b2e03ede-ef28-4f79-9b7f-0b90f0bb0508",
+  "jobs": [
+   "85bd1f82-08f8-4366-86b6-709e888b71d7"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2216.046,
+  "guthaben_nachher": 2216.046,
+  "diff": 0.0,
+  "zeit": "07:35:27",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "harbinger",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "74b7e0ab-0af6-407d-ac89-6a132cf4f58d",
+  "jobs": [
+   "0297954f-6d9d-477e-8d8c-39fd0f692ce2"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2216.046,
+  "guthaben_nachher": 2203.046,
+  "diff": 13.0,
+  "zeit": "07:36:11",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "harbinger",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "74b7e0ab-0af6-407d-ac89-6a132cf4f58d",
+  "jobs": [
+   "673082c2-45b6-4bb3-91b4-e13d4167a7a4"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2203.046,
+  "guthaben_nachher": 2202.046,
+  "diff": 1.0,
+  "zeit": "07:36:14",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "hartmut",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "eebe75c3-d16a-4af5-9ab2-caade65469da",
+  "jobs": [
+   "fb979e61-1bf9-4a9b-8360-84c8e1373036"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2202.046,
+  "guthaben_nachher": 2202.046,
+  "diff": 0.0,
+  "zeit": "07:36:18",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "hartmut",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "eebe75c3-d16a-4af5-9ab2-caade65469da",
+  "jobs": [
+   "13784ad6-3859-4002-ab80-12beaada4946"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2202.046,
+  "guthaben_nachher": 2202.046,
+  "diff": 0.0,
+  "zeit": "07:36:22",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "hegrun",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "be3f6a51-1ee1-4df0-86dd-6d12aa090ddc",
+  "jobs": [
+   "b6e4a01c-f918-45d7-90a8-2994c699c651"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2202.046,
+  "guthaben_nachher": 2202.046,
+  "diff": 0.0,
+  "zeit": "07:36:25",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "hegrun",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "be3f6a51-1ee1-4df0-86dd-6d12aa090ddc",
+  "jobs": [
+   "99d48fa0-7fee-4e4d-8bc5-034dbc9dfe69"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2202.046,
+  "guthaben_nachher": 2202.046,
+  "diff": 0.0,
+  "zeit": "07:36:29",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "hellvoice",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "5af97332-cb97-44fd-b39f-ac5b006d2ceb",
+  "jobs": [
+   "8a7dca1e-0ce8-4778-83fc-68b79aff60d0"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2202.046,
+  "guthaben_nachher": 2202.046,
+  "diff": 0.0,
+  "zeit": "07:36:33",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "hellvoice",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "5af97332-cb97-44fd-b39f-ac5b006d2ceb",
+  "jobs": [
+   "acfc9da7-964f-438a-876e-fa5868aa6990"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2202.046,
+  "guthaben_nachher": 2202.046,
+  "diff": 0.0,
+  "zeit": "07:36:36",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "hisihida",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "09de5a24-f6bb-4d47-8283-19734d978a6d",
+  "jobs": [
+   "a4e20502-f24f-4edc-95b5-393b6ebe910d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2201.046,
+  "guthaben_nachher": 2200.046,
+  "diff": 1.0,
+  "zeit": "07:36:40",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "hisihida",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "09de5a24-f6bb-4d47-8283-19734d978a6d",
+  "jobs": [
+   "6ba91f6e-6c6a-4cec-a8fd-58d57eea0d5e"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2200.046,
+  "guthaben_nachher": 2200.046,
+  "diff": 0.0,
+  "zeit": "07:36:43",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "holzfaust",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "2fd23418-2e80-4bbe-8af9-07ea3d8ba8b0",
+  "jobs": [
+   "30e51cc7-fa94-41dc-98aa-b417093e9947"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2200.046,
+  "guthaben_nachher": 2200.046,
+  "diff": 0.0,
+  "zeit": "07:36:48",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "holzfaust",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "2fd23418-2e80-4bbe-8af9-07ea3d8ba8b0",
+  "jobs": [
+   "457dc655-db13-485e-ab54-21097f6ee647"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2200.046,
+  "guthaben_nachher": 2200.046,
+  "diff": 0.0,
+  "zeit": "07:36:51",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "horst-schlurff",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "8916aa46-6d80-4cd7-8a59-77facd27c07d",
+  "jobs": [
+   "5cea1913-5236-4c72-bcca-dcd47a3b669b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2200.046,
+  "guthaben_nachher": 2190.046,
+  "diff": 10.0,
+  "zeit": "07:37:36",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "horst-schlurff",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "8916aa46-6d80-4cd7-8a59-77facd27c07d",
+  "jobs": [
+   "24a5a767-2130-4014-94cd-0e46442e7c70"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2190.046,
+  "guthaben_nachher": 2190.046,
+  "diff": 0.0,
+  "zeit": "07:37:40",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "hulk",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "91d51472-0965-49de-8c8f-a8ba0b79a29e",
+  "jobs": [
+   "f81f5009-7ce9-496f-8191-08251aae6f31"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2190.046,
+  "guthaben_nachher": 2190.046,
+  "diff": 0.0,
+  "zeit": "07:37:44",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "hulk",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "91d51472-0965-49de-8c8f-a8ba0b79a29e",
+  "jobs": [
+   "b91ab115-3060-4bd0-807d-c24940b394cb"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2190.046,
+  "guthaben_nachher": 2188.046,
+  "diff": 2.0,
+  "zeit": "07:37:48",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "hyperion",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "b22a1b53-91f9-4e88-9215-123cbf7f7171",
+  "jobs": [
+   "63519589-fc9e-43ee-a5cb-cc926a18fe95"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2186.046,
+  "guthaben_nachher": 2186.046,
+  "diff": 0.0,
+  "zeit": "07:37:52",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "hyperion",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "b22a1b53-91f9-4e88-9215-123cbf7f7171",
+  "jobs": [
+   "2cfed1de-2aa3-49d1-8bb0-769a98af6197"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2186.046,
+  "guthaben_nachher": 2184.046,
+  "diff": 2.0,
+  "zeit": "07:37:56",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "impulse",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "ff92316b-761e-4aee-8802-1e50cf9018a0",
+  "jobs": [
+   "6fb2fcea-4a8d-466e-a215-3d6fd539985b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2184.046,
+  "guthaben_nachher": 2184.046,
+  "diff": 0.0,
+  "zeit": "07:37:59",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "impulse",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "ff92316b-761e-4aee-8802-1e50cf9018a0",
+  "jobs": [
+   "0e5a3b27-7308-4980-b15e-1e68adc4135c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2184.046,
+  "guthaben_nachher": 2184.046,
+  "diff": 0.0,
+  "zeit": "07:38:03",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "iska",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "753f43cc-b46c-492b-a736-0cbdc4f078c1",
+  "jobs": [
+   "12611899-b18e-4361-a8e6-a018508cbb4c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2184.046,
+  "guthaben_nachher": 2184.046,
+  "diff": 0.0,
+  "zeit": "07:38:07",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "iska",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "753f43cc-b46c-492b-a736-0cbdc4f078c1",
+  "jobs": [
+   "bf285b21-4bec-4b2f-a10c-f620d89d85c4"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2184.046,
+  "guthaben_nachher": 2184.046,
+  "diff": 0.0,
+  "zeit": "07:38:11",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "issyria",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "bbc46692-0e5d-4f96-9f87-efff737f2c39",
+  "jobs": [
+   "fd20ad57-426a-41b8-828c-438c210eaf12"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2184.046,
+  "guthaben_nachher": 2173.046,
+  "diff": 11.0,
+  "zeit": "07:38:57",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "issyria",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "bbc46692-0e5d-4f96-9f87-efff737f2c39",
+  "jobs": [
+   "57289082-f199-4ffa-9e35-b5f76d8c0732"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2173.046,
+  "guthaben_nachher": 2171.046,
+  "diff": 2.0,
+  "zeit": "07:39:00",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "isuzu",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "31ccf807-8464-4abc-b1c1-64a8a98097db",
+  "jobs": [
+   "dbbff556-e525-4ae1-bf57-dc01d200c1dd"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2171.046,
+  "guthaben_nachher": 2171.046,
+  "diff": 0.0,
+  "zeit": "07:39:04",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "jara",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "dedc1031-4342-4025-b25f-9f27e04852d2",
+  "jobs": [
+   "4b4374b0-f1e1-4956-a4ef-8803d306ad1c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2171.046,
+  "guthaben_nachher": 2171.046,
+  "diff": 0.0,
+  "zeit": "07:39:08",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "jara",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "dedc1031-4342-4025-b25f-9f27e04852d2",
+  "jobs": [
+   "49bd4870-6809-4992-b924-808fc7f0227e"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2171.046,
+  "guthaben_nachher": 2171.046,
+  "diff": 0.0,
+  "zeit": "07:39:11",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "johnny-smoke",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "79a85407-2c17-4d29-aef1-abfb441dc9c5",
+  "jobs": [
+   "a7bdbb6d-2e89-4e5d-a4e2-73cc1a226b92"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2171.046,
+  "guthaben_nachher": 2171.046,
+  "diff": 0.0,
+  "zeit": "07:39:15",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "johnny-smoke",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "79a85407-2c17-4d29-aef1-abfb441dc9c5",
+  "jobs": [
+   "1d92cb59-8520-4418-86cf-2f67ead087ac"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2171.046,
+  "guthaben_nachher": 2171.046,
+  "diff": 0.0,
+  "zeit": "07:39:19",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "jolia-noireclair",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "0991eb28-1628-4452-9431-574ee02af112",
+  "jobs": [
+   "edf06d12-af47-4d86-8cb6-679f9425accd"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2171.046,
+  "guthaben_nachher": 2171.046,
+  "diff": 0.0,
+  "zeit": "07:39:22",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "jolia-noireclair",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "0991eb28-1628-4452-9431-574ee02af112",
+  "jobs": [
+   "8695ca2a-a02a-4578-b6cb-55694e38d2d6"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2171.046,
+  "guthaben_nachher": 2170.046,
+  "diff": 1.0,
+  "zeit": "07:39:26",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "kaelthra",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "0155ad72-7dd3-4863-b877-1cda11e4b313",
+  "jobs": [
+   "6717b4af-9147-45b8-9db3-3df5302c099c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2170.046,
+  "guthaben_nachher": 2170.046,
+  "diff": 0.0,
+  "zeit": "07:39:30",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "kaelthra",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "0155ad72-7dd3-4863-b877-1cda11e4b313",
+  "jobs": [
+   "569bc6f3-dd78-41ab-9b4f-e6faaf467756"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2170.046,
+  "guthaben_nachher": 2170.046,
+  "diff": 0.0,
+  "zeit": "07:39:34",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "kati",
+  "art": "walk",
+  "richtung": "north-east",
+  "fehler": "HTTP 409",
+  "text": "{\"detail\":\"animation group 21b1ea5c-f1a4-4dcb-b300-eb4e766a4e83 was made with mode='v3', frame_count=8, keep_first_frame=true. Every direction of one animation is made on the same model, and this call has mode='pixminimax' (v3 when left out). Pass mode='v3' to add directions to it, or leave animation_group_id out to start a new animation.\"}",
+  "zeit": "07:39:35"
+ },
+ {
+  "slug": "kati",
+  "art": "walk",
+  "richtung": "north-east",
+  "fehler": "HTTP 409",
+  "text": "{\"detail\":\"animation group 21b1ea5c-f1a4-4dcb-b300-eb4e766a4e83 was made with mode='v3', frame_count=8, keep_first_frame=true. Every direction of one animation is made on the same model, and this call has mode='pixminimax' (v3 when left out). Pass mode='v3' to add directions to it, or leave animation_group_id out to start a new animation.\"}",
+  "zeit": "07:40:40"
+ },
+ {
+  "slug": "kati",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "21b1ea5c-f1a4-4dcb-b300-eb4e766a4e83",
+  "jobs": [
+   "6553873d-1bc4-4f73-b6d2-56aeed779867"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2156.046,
+  "guthaben_nachher": 2156.046,
+  "diff": 0.0,
+  "zeit": "07:40:43",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "katniss",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "3cb287be-e3a6-4cc6-82b2-2ff154bcae2f",
+  "jobs": [
+   "66fc4ae8-b3cb-45ad-87b0-5fda815dd571"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2156.046,
+  "guthaben_nachher": 2156.046,
+  "diff": 0.0,
+  "zeit": "07:40:47",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "kento",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "a21759a1-a78d-4397-85c7-8f3892447ba5",
+  "jobs": [
+   "65b167f7-49b1-4b95-aa56-68ce18c9985d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2156.046,
+  "guthaben_nachher": 2156.046,
+  "diff": 0.0,
+  "zeit": "07:40:50",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "kento",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "a21759a1-a78d-4397-85c7-8f3892447ba5",
+  "jobs": [
+   "34f028e3-e7c9-4b8d-bddf-02cc4c59e721"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2156.046,
+  "guthaben_nachher": 2156.046,
+  "diff": 0.0,
+  "zeit": "07:40:54",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "knisterl",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "459b128f-ec9d-4996-9805-59522bb7caf2",
+  "jobs": [
+   "592b3c19-c6bb-4670-84c1-ff8c738c4c55"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2156.046,
+  "guthaben_nachher": 2156.046,
+  "diff": 0.0,
+  "zeit": "07:40:58",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "knisterl",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "459b128f-ec9d-4996-9805-59522bb7caf2",
+  "jobs": [
+   "6eca9542-1533-49f0-b98e-ee255e8c8dda"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2156.046,
+  "guthaben_nachher": 2156.046,
+  "diff": 0.0,
+  "zeit": "07:41:02",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "knoedelsohn",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "ea0806f9-ad08-41ae-9f00-cb9b6d95d711",
+  "jobs": [
+   "a0dd5c8f-404d-4ef6-8496-aac99b7e6762"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2156.046,
+  "guthaben_nachher": 2156.046,
+  "diff": 0.0,
+  "zeit": "07:41:06",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "knoedelsohn",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "ea0806f9-ad08-41ae-9f00-cb9b6d95d711",
+  "jobs": [
+   "de112428-4e52-4ded-be0b-9f518cf542f6"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2152.046,
+  "guthaben_nachher": 2152.046,
+  "diff": 0.0,
+  "zeit": "07:41:10",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "kora",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "288ab690-fb02-4652-8598-eaf139a2e752",
+  "jobs": [
+   "6f385a40-83ca-455c-8b57-bde6e421b208"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2152.046,
+  "guthaben_nachher": 2150.046,
+  "diff": 2.0,
+  "zeit": "07:41:14",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "kora",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "288ab690-fb02-4652-8598-eaf139a2e752",
+  "jobs": [
+   "f67cf427-a774-454a-b5dc-f952c3640425"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2150.046,
+  "guthaben_nachher": 2150.046,
+  "diff": 0.0,
+  "zeit": "07:41:17",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "korgo-velvetmane",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "c19f017c-341e-4d9e-acc6-feb992c3dba9",
+  "jobs": [
+   "d671ec50-fbd2-4dd7-8ad7-41d5434b490c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2150.046,
+  "guthaben_nachher": 2150.046,
+  "diff": 0.0,
+  "zeit": "07:41:21",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "korgo-velvetmane",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "c19f017c-341e-4d9e-acc6-feb992c3dba9",
+  "jobs": [
+   "4c613406-69b1-44af-bce7-2bd0d20397a0"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2150.046,
+  "guthaben_nachher": 2149.046,
+  "diff": 1.0,
+  "zeit": "07:41:25",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "krag-zul",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "03fea1f1-e0f4-4750-b987-4c03e6085a4c",
+  "jobs": [
+   "d4d4211f-ef5e-40c8-b020-138def4dbd6e"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2149.046,
+  "guthaben_nachher": 2149.046,
+  "diff": 0.0,
+  "zeit": "07:41:29",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "krag-zul",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "03fea1f1-e0f4-4750-b987-4c03e6085a4c",
+  "jobs": [
+   "3c8b4031-bcab-446a-9b47-7c2b48e00f24"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2149.046,
+  "guthaben_nachher": 2149.046,
+  "diff": 0.0,
+  "zeit": "07:41:32",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "kreischende-kogge",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "1702bde8-8670-4953-a480-0cf569efd9cd",
+  "jobs": [
+   "83535b78-28e1-4767-b2be-eb6f531f5d83"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2149.046,
+  "guthaben_nachher": 2135.046,
+  "diff": 14.0,
+  "zeit": "07:42:17",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "kreischende-kogge",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "1702bde8-8670-4953-a480-0cf569efd9cd",
+  "jobs": [
+   "57dc942f-0e2c-4760-9794-9ac6e609f5dd"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2135.046,
+  "guthaben_nachher": 2135.046,
+  "diff": 0.0,
+  "zeit": "07:42:20",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "krosis",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "669cb19e-330c-4f4a-b43b-1b5af8c34526",
+  "jobs": [
+   "151908df-aa3f-4429-a505-a507db1a6176"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2135.046,
+  "guthaben_nachher": 2135.046,
+  "diff": 0.0,
+  "zeit": "07:42:24",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "krosis",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "669cb19e-330c-4f4a-b43b-1b5af8c34526",
+  "jobs": [
+   "630153f8-c877-49b4-8c70-133dd97a882f"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2135.046,
+  "guthaben_nachher": 2135.046,
+  "diff": 0.0,
+  "zeit": "07:42:27",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "kyori",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "9dc638e3-8b19-4f05-9406-3bbed1f49692",
+  "jobs": [
+   "585ed64b-ccf2-4e02-a9b3-fcbff09d976d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2135.046,
+  "guthaben_nachher": 2135.046,
+  "diff": 0.0,
+  "zeit": "07:42:31",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "kyori",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "9dc638e3-8b19-4f05-9406-3bbed1f49692",
+  "jobs": [
+   "71a7f3d7-119f-4bcd-8d1d-ef243f8bb11d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2135.046,
+  "guthaben_nachher": 2133.046,
+  "diff": 2.0,
+  "zeit": "07:42:35",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "lady-mournvale",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "9e89d4c7-035d-4231-967e-dd20a1326480",
+  "jobs": [
+   "544a44dd-15c5-431e-902f-375745476cb8"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2133.046,
+  "guthaben_nachher": 2133.046,
+  "diff": 0.0,
+  "zeit": "07:42:38",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "lady-mournvale",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "9e89d4c7-035d-4231-967e-dd20a1326480",
+  "jobs": [
+   "e2b30b05-14ac-4280-b2c4-efc3bb9ad9cf"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2133.046,
+  "guthaben_nachher": 2133.046,
+  "diff": 0.0,
+  "zeit": "07:42:42",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "lava-golem",
+  "art": "walk",
+  "richtung": "south-east",
+  "fehler": "HTTP 422",
+  "text": "{\"detail\":[{\"type\":\"string_too_short\",\"loc\":[\"body\",\"subject_description\"],\"msg\":\"String should have at least 1 character\",\"input\":\"\",\"ctx\":{\"min_length\":1}}]}",
+  "zeit": "07:42:44"
+ },
+ {
+  "slug": "lava-golem",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "7a5f6e1c-4d79-4979-92bf-12038de177e6",
+  "jobs": [
+   "aaddcd80-e882-4e11-8bf9-8333068bac97"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2121.046,
+  "guthaben_nachher": 2121.046,
+  "diff": 0.0,
+  "zeit": "07:51:00",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "lava-golem",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "7a5f6e1c-4d79-4979-92bf-12038de177e6",
+  "jobs": [
+   "b32e1bec-3fbd-47d6-8340-4534519c0771"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2121.046,
+  "guthaben_nachher": 2121.046,
+  "diff": 0.0,
+  "zeit": "07:51:04",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "leviathan",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "1d89da50-3b7a-4a63-8bdb-e06165d1b997",
+  "jobs": [
+   "7073c868-7b4b-443f-b315-854c87526c36"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2121.046,
+  "guthaben_nachher": 2121.046,
+  "diff": 0.0,
+  "zeit": "07:51:07",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "leviathan",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "1d89da50-3b7a-4a63-8bdb-e06165d1b997",
+  "jobs": [
+   "c2beb4ee-34e6-4fa1-a9a3-09141bfd96e3"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2121.046,
+  "guthaben_nachher": 2121.046,
+  "diff": 0.0,
+  "zeit": "07:51:11",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "lilly",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "9c7a4c1f-9400-4397-a885-24ca505c9e21",
+  "jobs": [
+   "b3ce420f-b065-41ff-b0ab-307069ad64d9"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2121.046,
+  "guthaben_nachher": 2121.046,
+  "diff": 0.0,
+  "zeit": "07:51:15",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "lilly",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "9c7a4c1f-9400-4397-a885-24ca505c9e21",
+  "jobs": [
+   "a201f878-9022-4fe7-a1ad-fb713518de5a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2121.046,
+  "guthaben_nachher": 2121.046,
+  "diff": 0.0,
+  "zeit": "07:51:18",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "liluth",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "c2bd6bee-b5d7-4d3f-8aaa-3109feeb2f8c",
+  "jobs": [
+   "12efaf77-dc94-4271-ad6c-048fc35f5113"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2121.046,
+  "guthaben_nachher": 2121.046,
+  "diff": 0.0,
+  "zeit": "07:51:22",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "liluth",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "c2bd6bee-b5d7-4d3f-8aaa-3109feeb2f8c",
+  "jobs": [
+   "6d2b7aa5-5091-46d7-bef9-9da5f6e69aad"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2121.046,
+  "guthaben_nachher": 2120.046,
+  "diff": 1.0,
+  "zeit": "07:51:26",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "lizard",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "97e24eb4-b01f-4726-a6cb-1664445fd9c2",
+  "jobs": [
+   "d61a47ec-7078-4f5f-9338-143b507dca2e"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2119.046,
+  "guthaben_nachher": 2119.046,
+  "diff": 0.0,
+  "zeit": "07:51:29",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "lizard",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "97e24eb4-b01f-4726-a6cb-1664445fd9c2",
+  "jobs": [
+   "2e254d7d-692d-4249-9843-bbfdc7c406eb"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2119.046,
+  "guthaben_nachher": 2119.046,
+  "diff": 0.0,
+  "zeit": "07:51:33",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "lord-amaranth",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "daf10790-1103-4cc0-8517-040b6064454e",
+  "jobs": [
+   "9daf930c-3313-4a11-899b-abed999f4e49"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2119.046,
+  "guthaben_nachher": 2119.046,
+  "diff": 0.0,
+  "zeit": "07:51:37",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "lord-amaranth",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "daf10790-1103-4cc0-8517-040b6064454e",
+  "jobs": [
+   "f0ac5681-9265-43c7-a25d-22b4f4d25334"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2119.046,
+  "guthaben_nachher": 2117.046,
+  "diff": 2.0,
+  "zeit": "07:51:41",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "lucien-valecroft",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "9f5ee7ac-125f-4c4f-8b22-d8ef0e6d3456",
+  "jobs": [
+   "8730390a-2134-4188-91ac-358aeb8cb8e6"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2117.046,
+  "guthaben_nachher": 2117.046,
+  "diff": 0.0,
+  "zeit": "07:51:45",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "lucien-valecroft",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "9f5ee7ac-125f-4c4f-8b22-d8ef0e6d3456",
+  "jobs": [
+   "96c0c25c-e638-4dac-b378-1196e6cb0bc2"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2117.046,
+  "guthaben_nachher": 2116.046,
+  "diff": 1.0,
+  "zeit": "07:51:48",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "lynara",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "ee13dbee-e2da-4b72-870f-e4b31ea0c7ab",
+  "jobs": [
+   "5738f44c-f546-42a0-8f3f-011d1215c21b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2116.046,
+  "guthaben_nachher": 2108.046,
+  "diff": 8.0,
+  "zeit": "07:52:33",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "lynara",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "ee13dbee-e2da-4b72-870f-e4b31ea0c7ab",
+  "jobs": [
+   "80f2263f-c089-4e84-aff8-87134052cd89"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2106.046,
+  "guthaben_nachher": 2106.046,
+  "diff": 0.0,
+  "zeit": "07:52:37",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "lys-puppenkopf",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "21aea6cb-4fda-4f3b-84fe-d55db09b0f31",
+  "jobs": [
+   "76de4e42-2743-4a56-ac5d-86f516344e0d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2104.046,
+  "guthaben_nachher": 2104.046,
+  "diff": 0.0,
+  "zeit": "07:52:41",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "lys-puppenkopf",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "21aea6cb-4fda-4f3b-84fe-d55db09b0f31",
+  "jobs": [
+   "e6a56377-9af3-412f-9426-e8adb393616b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2104.046,
+  "guthaben_nachher": 2104.046,
+  "diff": 0.0,
+  "zeit": "07:52:45",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "malagor",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "3965faa8-1e8d-4aaa-93f7-06fbfd1aadbf",
+  "jobs": [
+   "d69e597f-c099-4b8a-8353-d1fd3bb7bb3d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2104.046,
+  "guthaben_nachher": 2102.046,
+  "diff": 2.0,
+  "zeit": "07:53:06",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "malagor",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "3965faa8-1e8d-4aaa-93f7-06fbfd1aadbf",
+  "jobs": [
+   "233f1f56-ea05-4114-a120-6533da2cf320"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2102.046,
+  "guthaben_nachher": 2101.046,
+  "diff": 1.0,
+  "zeit": "07:53:10",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "matcha",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "de528e31-3784-485d-8ade-eede8cddf6f8",
+  "jobs": [
+   "aa158120-ced4-4c6a-8771-ec6f3793fa5e"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2101.046,
+  "guthaben_nachher": 2101.046,
+  "diff": 0.0,
+  "zeit": "07:53:14",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "matcha",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "de528e31-3784-485d-8ade-eede8cddf6f8",
+  "jobs": [
+   "90aa2196-654c-4950-857f-6c76cfc1fa1b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2101.046,
+  "guthaben_nachher": 2098.046,
+  "diff": 3.0,
+  "zeit": "07:53:19",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "mavra",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "3681becd-05cc-4bbe-a94d-bad433e2e7dc",
+  "jobs": [
+   "97ddcafe-6243-46ff-b1ff-1abf43220dfc"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2098.046,
+  "guthaben_nachher": 2098.046,
+  "diff": 0.0,
+  "zeit": "07:53:23",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "mavra",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "3681becd-05cc-4bbe-a94d-bad433e2e7dc",
+  "jobs": [
+   "12dafe1a-1480-477f-aea5-069465ef71aa"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2098.046,
+  "guthaben_nachher": 2098.046,
+  "diff": 0.0,
+  "zeit": "07:53:28",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "medibull",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "cb70e2ba-3b0b-421a-9338-e18278b04854",
+  "jobs": [
+   "0a949624-dfba-4a22-8d32-6365d58a71ca"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2098.046,
+  "guthaben_nachher": 2098.046,
+  "diff": 0.0,
+  "zeit": "07:53:32",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "medibull",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "cb70e2ba-3b0b-421a-9338-e18278b04854",
+  "jobs": [
+   "c13781af-2b4c-43e3-b8d0-8c0309501e22"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2098.046,
+  "guthaben_nachher": 2098.046,
+  "diff": 0.0,
+  "zeit": "07:53:35",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "mictone",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "8221cbdd-38de-4b31-b540-a88010a1e840",
+  "jobs": [
+   "f9d24984-2841-4d69-b9af-4d4a80725737"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2098.046,
+  "guthaben_nachher": 2096.046,
+  "diff": 2.0,
+  "zeit": "07:53:39",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "mictone",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "8221cbdd-38de-4b31-b540-a88010a1e840",
+  "jobs": [
+   "5ed74ca4-407d-48d6-a1c9-b07ef5378c01"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2096.046,
+  "guthaben_nachher": 2096.046,
+  "diff": 0.0,
+  "zeit": "07:53:43",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "mindtamer",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "80141a28-df39-46fb-baf3-31e8792f1b31",
+  "jobs": [
+   "cd73c971-2e3d-4c9d-ae60-027d43e288bc"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2096.046,
+  "guthaben_nachher": 2096.046,
+  "diff": 0.0,
+  "zeit": "07:53:46",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "mindtamer",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "80141a28-df39-46fb-baf3-31e8792f1b31",
+  "jobs": [
+   "b20d8eeb-7046-40f0-aa64-fa99edeb20a4"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2096.046,
+  "guthaben_nachher": 2095.046,
+  "diff": 1.0,
+  "zeit": "07:53:50",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "moonscourge",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "77f97d00-04a2-449c-b058-927eb2babb35",
+  "jobs": [
+   "c32ac754-2e2c-4830-a6d7-a8ec39c8096a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2095.046,
+  "guthaben_nachher": 2083.046,
+  "diff": 12.0,
+  "zeit": "07:54:34",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "moonscourge",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "77f97d00-04a2-449c-b058-927eb2babb35",
+  "jobs": [
+   "ff1b897b-b9ee-41ad-a9e4-59161269561e"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2081.046,
+  "guthaben_nachher": 2081.046,
+  "diff": 0.0,
+  "zeit": "07:54:38",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "mora-schleck",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "0967d7a1-d186-4ab9-b345-7d8d5a4e75fc",
+  "jobs": [
+   "8c4169fd-6ddc-4a2f-befa-071a6eda53e4"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2081.046,
+  "guthaben_nachher": 2081.046,
+  "diff": 0.0,
+  "zeit": "07:54:42",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "mora-schleck",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "0967d7a1-d186-4ab9-b345-7d8d5a4e75fc",
+  "jobs": [
+   "319e2ae3-6f84-45c4-b29d-c57d9c0e26a7"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2081.046,
+  "guthaben_nachher": 2081.046,
+  "diff": 0.0,
+  "zeit": "07:54:46",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "morphobrick",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "da7e12c6-52d8-4c41-99a4-cbe10b67ba67",
+  "jobs": [
+   "bf6d9738-8c03-4b4a-8f9b-bf165a7df776"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2081.046,
+  "guthaben_nachher": 2081.046,
+  "diff": 0.0,
+  "zeit": "07:54:50",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "morphobrick",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "da7e12c6-52d8-4c41-99a4-cbe10b67ba67",
+  "jobs": [
+   "d5ea8ea7-e6c5-4add-b702-0df9df8c18d8"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2081.046,
+  "guthaben_nachher": 2081.046,
+  "diff": 0.0,
+  "zeit": "07:54:53",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "mortadello",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "a07d2501-5fa9-4527-9dfd-bae8b9a737b5",
+  "jobs": [
+   "04bb1e54-8990-4465-b3ea-68f8044f64ed"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2081.046,
+  "guthaben_nachher": 2081.046,
+  "diff": 0.0,
+  "zeit": "07:54:57",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "mortadello",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "a07d2501-5fa9-4527-9dfd-bae8b9a737b5",
+  "jobs": [
+   "016f19c1-13f9-43cf-a79f-029f062a4c88"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2081.046,
+  "guthaben_nachher": 2081.046,
+  "diff": 0.0,
+  "zeit": "07:55:00",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "murky",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "53024ffb-5b6b-4fe9-92fd-f1602aaeddab",
+  "jobs": [
+   "af144857-b8ae-4a2b-8459-05f3f7451951"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2081.046,
+  "guthaben_nachher": 2078.046,
+  "diff": 3.0,
+  "zeit": "07:55:04",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "murky",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "53024ffb-5b6b-4fe9-92fd-f1602aaeddab",
+  "jobs": [
+   "da0d23de-8eec-486d-9e1f-553d1fad5ed5"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2078.046,
+  "guthaben_nachher": 2078.046,
+  "diff": 0.0,
+  "zeit": "07:55:07",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "mushu",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "cac86abc-509d-42b4-a2cb-14995cfae11d",
+  "jobs": [
+   "4386953a-5502-43f4-a536-7b10eb79eb9f"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2078.046,
+  "guthaben_nachher": 2078.046,
+  "diff": 0.0,
+  "zeit": "07:55:11",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "mushu",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "cac86abc-509d-42b4-a2cb-14995cfae11d",
+  "jobs": [
+   "c9b7757e-604d-4a79-93a6-c6e1ccd3af0e"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2078.046,
+  "guthaben_nachher": 2077.046,
+  "diff": 1.0,
+  "zeit": "07:55:15",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "myrkos",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "46e91948-b5e4-4fc9-a803-acfa3fd56e40",
+  "jobs": [
+   "1f3ff965-0962-46bf-91c5-57f33078a8a6"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2077.046,
+  "guthaben_nachher": 2077.046,
+  "diff": 0.0,
+  "zeit": "07:55:18",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "myrkos",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "46e91948-b5e4-4fc9-a803-acfa3fd56e40",
+  "jobs": [
+   "2d60b0ee-6209-48a5-a1e3-ed44e629ab17"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2077.046,
+  "guthaben_nachher": 2077.046,
+  "diff": 0.0,
+  "zeit": "07:55:22",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "myrth",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "1ff1717d-250d-499c-b24a-09f90c17d17b",
+  "jobs": [
+   "948ddda7-bfa9-42b0-a5e3-3a3eba5cc047"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2077.046,
+  "guthaben_nachher": 2059.046,
+  "diff": 18.0,
+  "zeit": "07:56:06",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "myrth",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "1ff1717d-250d-499c-b24a-09f90c17d17b",
+  "jobs": [
+   "2d73aca0-0004-492e-8937-d6e33320917a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2059.046,
+  "guthaben_nachher": 2059.046,
+  "diff": 0.0,
+  "zeit": "07:56:10",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nachtschatten",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "6d99b4e7-f85b-4487-8f7a-1199cb75063e",
+  "jobs": [
+   "99dd1248-8e2f-44a2-bbec-ad0196550c2f"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2058.046,
+  "guthaben_nachher": 2058.046,
+  "diff": 0.0,
+  "zeit": "07:56:14",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nachtschatten",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "6d99b4e7-f85b-4487-8f7a-1199cb75063e",
+  "jobs": [
+   "701f36c9-ac3d-40c8-a4d1-2eb76eb15d88"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2058.046,
+  "guthaben_nachher": 2056.046,
+  "diff": 2.0,
+  "zeit": "07:56:18",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nebrauk",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "dd7e006f-4420-4a32-8d3f-2483fc33ae85",
+  "jobs": [
+   "11f607c5-de42-4eb0-a044-e6a7468dd71b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2056.046,
+  "guthaben_nachher": 2056.046,
+  "diff": 0.0,
+  "zeit": "07:56:22",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nebrauk",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "dd7e006f-4420-4a32-8d3f-2483fc33ae85",
+  "jobs": [
+   "14d52174-038b-4eb8-9cff-0e049203a973"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2056.046,
+  "guthaben_nachher": 2056.046,
+  "diff": 0.0,
+  "zeit": "07:56:25",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nefar-safety",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "0734e462-7de0-45d4-b57a-df8554160585",
+  "jobs": [
+   "f8e3e92e-98d6-48b2-b102-989d5f8a83da"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2056.046,
+  "guthaben_nachher": 2056.046,
+  "diff": 0.0,
+  "zeit": "07:56:29",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nefar-safety",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "0734e462-7de0-45d4-b57a-df8554160585",
+  "jobs": [
+   "98b81f62-732b-4605-b351-4fe612eaac3f"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2056.046,
+  "guthaben_nachher": 2056.046,
+  "diff": 0.0,
+  "zeit": "07:56:33",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nefruet-pixelwick",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "9868f01b-dd8f-43ef-bb9f-0b42ab5ec260",
+  "jobs": [
+   "c6d79932-9ffd-4c81-9394-27191a2f1eef"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2056.046,
+  "guthaben_nachher": 2056.046,
+  "diff": 0.0,
+  "zeit": "07:56:38",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nefruet-pixelwick",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "9868f01b-dd8f-43ef-bb9f-0b42ab5ec260",
+  "jobs": [
+   "07b40430-6bcc-4daf-a474-7111c5ae9733"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2056.046,
+  "guthaben_nachher": 2055.046,
+  "diff": 1.0,
+  "zeit": "07:56:41",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nekira",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "e6e818a8-a731-4a19-8c25-d1e0d77ee970",
+  "jobs": [
+   "2349c542-81ef-4b98-b0ba-0c370df750ae"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2055.046,
+  "guthaben_nachher": 2055.046,
+  "diff": 0.0,
+  "zeit": "07:56:45",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nekira",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "e6e818a8-a731-4a19-8c25-d1e0d77ee970",
+  "jobs": [
+   "22dcf00e-75aa-4f13-af0e-0b99495fbde5"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2055.046,
+  "guthaben_nachher": 2053.046,
+  "diff": 2.0,
+  "zeit": "07:56:50",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nelchael",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "d3e7ebf6-7e8e-4e5f-9893-484efb143667",
+  "jobs": [
+   "a9b11f56-ae47-459c-9908-532b8a9d71d0"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2053.046,
+  "guthaben_nachher": 2053.046,
+  "diff": 0.0,
+  "zeit": "07:56:55",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nelchael",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "d3e7ebf6-7e8e-4e5f-9893-484efb143667",
+  "jobs": [
+   "861f57e7-d355-4a32-af12-14887b998cf5"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2050.046,
+  "guthaben_nachher": 2050.046,
+  "diff": 0.0,
+  "zeit": "07:56:59",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nemenlirea",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "3d1a2465-b9c3-4957-9774-fa291bba0572",
+  "jobs": [
+   "398d3538-8b5f-4755-bb27-f70edbb34c76"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2050.046,
+  "guthaben_nachher": 2048.046,
+  "diff": 2.0,
+  "zeit": "07:57:03",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nemenlirea",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "3d1a2465-b9c3-4957-9774-fa291bba0572",
+  "jobs": [
+   "f01d2945-8057-42a5-a0a5-e4aefd71eff9"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2048.046,
+  "guthaben_nachher": 2047.046,
+  "diff": 1.0,
+  "zeit": "07:57:07",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nemo",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "4f1e1340-d907-43ee-8a74-a97e9b7be6dd",
+  "jobs": [
+   "7f28f873-1bae-4df1-bf85-6f2d067e7cce"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2047.046,
+  "guthaben_nachher": 2045.046,
+  "diff": 2.0,
+  "zeit": "07:57:10",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nemo",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "4f1e1340-d907-43ee-8a74-a97e9b7be6dd",
+  "jobs": [
+   "70ddc929-9f2a-4b1b-af5c-d13a0fcea167"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2045.046,
+  "guthaben_nachher": 2044.046,
+  "diff": 1.0,
+  "zeit": "07:57:14",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nezhet",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "141f732c-388a-4bf8-bd95-2e0dae8488f0",
+  "jobs": [
+   "f83e8457-699c-4887-b764-d837440c87ad"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2044.046,
+  "guthaben_nachher": 2043.046,
+  "diff": 1.0,
+  "zeit": "07:57:18",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nezhet",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "141f732c-388a-4bf8-bd95-2e0dae8488f0",
+  "jobs": [
+   "0881a4d9-e138-4922-9201-6e456a3dc4a6"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2043.046,
+  "guthaben_nachher": 2042.046,
+  "diff": 1.0,
+  "zeit": "07:57:22",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nhyra-vel",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "b523a3bd-cd28-432b-841a-aa32bec67bb8",
+  "jobs": [
+   "0c041d8c-e433-4c19-8d1d-8dc84a8e3bae"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2042.046,
+  "guthaben_nachher": 2041.046,
+  "diff": 1.0,
+  "zeit": "07:57:25",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nhyra-vel",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "b523a3bd-cd28-432b-841a-aa32bec67bb8",
+  "jobs": [
+   "f4087327-4f72-407d-a682-df4df2991902"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2040.046,
+  "guthaben_nachher": 2040.046,
+  "diff": 0.0,
+  "zeit": "07:57:29",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nimri",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "6d90fc57-586a-4070-8ce2-32652b726089",
+  "jobs": [
+   "fe398977-1c74-488e-925a-ec312eb2111e"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2040.046,
+  "guthaben_nachher": 2040.046,
+  "diff": 0.0,
+  "zeit": "07:57:32",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nimri",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "6d90fc57-586a-4070-8ce2-32652b726089",
+  "jobs": [
+   "74e771cd-1fc5-4906-b94f-0dd8d656d37c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2039.046,
+  "guthaben_nachher": 2039.046,
+  "diff": 0.0,
+  "zeit": "07:57:36",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nocture",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "0a97e468-fcfc-4ab3-9879-e6b92f664dc0",
+  "jobs": [
+   "4e093f75-3210-4baa-84af-383a1c181e9a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2039.046,
+  "guthaben_nachher": 2039.046,
+  "diff": 0.0,
+  "zeit": "07:57:40",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nocture",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "0a97e468-fcfc-4ab3-9879-e6b92f664dc0",
+  "jobs": [
+   "a086c1de-3344-4a3f-869c-b5b532582090"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2039.046,
+  "guthaben_nachher": 2038.046,
+  "diff": 1.0,
+  "zeit": "07:57:44",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "node",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "dcae2dae-b715-440b-8211-fab297f52f42",
+  "jobs": [
+   "2684206f-0fb0-410a-96e0-df275f8760f2"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2038.046,
+  "guthaben_nachher": 2038.046,
+  "diff": 0.0,
+  "zeit": "07:57:47",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "node",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "dcae2dae-b715-440b-8211-fab297f52f42",
+  "jobs": [
+   "fb990724-b1a7-4fce-91a1-eccb280f7d2e"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2038.046,
+  "guthaben_nachher": 2037.046,
+  "diff": 1.0,
+  "zeit": "07:57:51",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nyrell-winterfang",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "ba67c14b-38e2-44c1-ad76-bde5b41063dc",
+  "jobs": [
+   "125a7957-1586-4d7f-b467-5f92d0595640"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2037.046,
+  "guthaben_nachher": 2022.046,
+  "diff": 15.0,
+  "zeit": "07:58:36",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nyrell-winterfang",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "ba67c14b-38e2-44c1-ad76-bde5b41063dc",
+  "jobs": [
+   "2db779e7-903e-4fd8-ba0e-66a05e3177d3"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2022.046,
+  "guthaben_nachher": 2020.046,
+  "diff": 2.0,
+  "zeit": "07:58:40",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nytharos",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "60746f2f-64da-4bf1-a6e9-df853c87c4c4",
+  "jobs": [
+   "74b0e6b7-b370-4829-8265-593eefed4987"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2020.046,
+  "guthaben_nachher": 2020.046,
+  "diff": 0.0,
+  "zeit": "07:58:44",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "nytharos",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "60746f2f-64da-4bf1-a6e9-df853c87c4c4",
+  "jobs": [
+   "87aa03b5-6c5c-4026-a2cc-ca4300715b02"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2020.046,
+  "guthaben_nachher": 2020.046,
+  "diff": 0.0,
+  "zeit": "07:58:48",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "orakelpfropf",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "ae475e0f-ebf6-4040-9fdf-31c87057ac51",
+  "jobs": [
+   "9a914d80-50ff-4214-84bc-59ca9df808dd"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2020.046,
+  "guthaben_nachher": 2020.046,
+  "diff": 0.0,
+  "zeit": "07:58:51",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "orakelpfropf",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "ae475e0f-ebf6-4040-9fdf-31c87057ac51",
+  "jobs": [
+   "481f42de-2ec4-4b8d-bec2-9a55faf4bf49"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2020.046,
+  "guthaben_nachher": 2020.046,
+  "diff": 0.0,
+  "zeit": "07:58:55",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "orichalcos",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "3f6db3f0-5341-4629-bd9b-e3ec62c58c3b",
+  "jobs": [
+   "366c85f4-370a-423e-8218-676b499f7f80"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2020.046,
+  "guthaben_nachher": 2019.046,
+  "diff": 1.0,
+  "zeit": "07:58:59",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "orichalcos",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "3f6db3f0-5341-4629-bd9b-e3ec62c58c3b",
+  "jobs": [
+   "abb82c47-4607-46b9-ac1b-b53d48f7f96c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2019.046,
+  "guthaben_nachher": 2019.046,
+  "diff": 0.0,
+  "zeit": "07:59:02",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "orkessa-glamcrusher",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "8ce9d546-1ac1-4f57-a366-ef38bb730d67",
+  "jobs": [
+   "2150b7a2-dc0f-4b6e-9141-c491de0526f8"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2018.046,
+  "guthaben_nachher": 2018.046,
+  "diff": 0.0,
+  "zeit": "07:59:06",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "orkessa-glamcrusher",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "8ce9d546-1ac1-4f57-a366-ef38bb730d67",
+  "jobs": [
+   "ebbb3878-6af5-4add-a918-eb128f15ae7b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2018.046,
+  "guthaben_nachher": 2018.046,
+  "diff": 0.0,
+  "zeit": "07:59:10",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "orun-hale",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "25798374-4e95-41d1-9360-ea62acbec950",
+  "jobs": [
+   "ef5037b9-89e5-48a2-98a5-0b4e4d2b4f70"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2018.046,
+  "guthaben_nachher": 2018.046,
+  "diff": 0.0,
+  "zeit": "07:59:14",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "orun-hale",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "25798374-4e95-41d1-9360-ea62acbec950",
+  "jobs": [
+   "b07a931e-1fb2-47a8-9ba0-0325a4c14c3a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2018.046,
+  "guthaben_nachher": 2018.046,
+  "diff": 0.0,
+  "zeit": "07:59:17",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "othrama",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "ca11686c-fbcd-4f64-b5eb-bf59fa81319a",
+  "jobs": [
+   "380954f8-bc63-4025-a311-cac132449eb4"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2018.046,
+  "guthaben_nachher": 2018.046,
+  "diff": 0.0,
+  "zeit": "07:59:21",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "othrama",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "ca11686c-fbcd-4f64-b5eb-bf59fa81319a",
+  "jobs": [
+   "13a36442-cd38-4d5c-995e-f9e41f7a231b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2017.046,
+  "guthaben_nachher": 2015.046,
+  "diff": 2.0,
+  "zeit": "07:59:24",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "petra-brezelstein",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "cfb20eae-4967-4d9f-8656-21f416157558",
+  "jobs": [
+   "21279104-7851-4345-83d2-960c26b7d050"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2015.046,
+  "guthaben_nachher": 2014.046,
+  "diff": 1.0,
+  "zeit": "07:59:28",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "petra-brezelstein",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "cfb20eae-4967-4d9f-8656-21f416157558",
+  "jobs": [
+   "a0ad5605-b147-4cad-b117-b2e9e8afb169"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2013.046,
+  "guthaben_nachher": 2013.046,
+  "diff": 0.0,
+  "zeit": "07:59:31",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "phantomblade",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "b3ddb6d4-680e-478a-8b23-de8c935871a7",
+  "jobs": [
+   "1f639172-182e-4f10-b471-3bb7cc195da5"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2013.046,
+  "guthaben_nachher": 2013.046,
+  "diff": 0.0,
+  "zeit": "07:59:35",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "phantomblade",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "b3ddb6d4-680e-478a-8b23-de8c935871a7",
+  "jobs": [
+   "7c08906c-866a-424d-9f96-c66cea7505c7"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2013.046,
+  "guthaben_nachher": 1999.046,
+  "diff": 14.0,
+  "zeit": "08:00:19",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "prinzessin-valeria",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "a0733f89-0dd2-4852-866b-4aea30e49d7f",
+  "jobs": [
+   "d9354b49-4dcc-40ae-be8a-fb3f9d4d9c38"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1999.046,
+  "guthaben_nachher": 1999.046,
+  "diff": 0.0,
+  "zeit": "08:00:23",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "prinzessin-valeria",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "a0733f89-0dd2-4852-866b-4aea30e49d7f",
+  "jobs": [
+   "fd7c1abe-7744-4ad5-82a3-456e872bf31a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1999.046,
+  "guthaben_nachher": 1999.046,
+  "diff": 0.0,
+  "zeit": "08:00:27",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "puschelix",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "3c24577d-eb05-41a7-a7b1-94115743e7fe",
+  "jobs": [
+   "1176297f-1804-4981-8bd5-790d6e35f5d4"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1999.046,
+  "guthaben_nachher": 1999.046,
+  "diff": 0.0,
+  "zeit": "08:00:31",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "puschelix",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "3c24577d-eb05-41a7-a7b1-94115743e7fe",
+  "jobs": [
+   "5da4e2ba-ddec-49dd-8e38-d005452c434d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1999.046,
+  "guthaben_nachher": 1999.046,
+  "diff": 0.0,
+  "zeit": "08:00:35",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "queen-loriana",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "138e2d54-296a-4903-8957-0c46985d1c86",
+  "jobs": [
+   "70a761a5-88f1-4ad3-9507-f35444d00d14"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1999.046,
+  "guthaben_nachher": 1999.046,
+  "diff": 0.0,
+  "zeit": "08:00:39",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "queen-loriana",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "138e2d54-296a-4903-8957-0c46985d1c86",
+  "jobs": [
+   "3900ea1c-db40-4ecf-a5f5-2badbafd6cfd"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1999.046,
+  "guthaben_nachher": 1999.046,
+  "diff": 0.0,
+  "zeit": "08:00:42",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "ralazar-the-balanced",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "19221085-b99e-489a-9089-8d3a911b20cd",
+  "jobs": [
+   "ba5a892f-f34e-43ce-97ed-f6e797b6ca2a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1999.046,
+  "guthaben_nachher": 1999.046,
+  "diff": 0.0,
+  "zeit": "08:00:46",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "ralazar-the-balanced",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "19221085-b99e-489a-9089-8d3a911b20cd",
+  "jobs": [
+   "77c56e89-7203-4f46-af3d-270248658f3d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1999.046,
+  "guthaben_nachher": 1999.046,
+  "diff": 0.0,
+  "zeit": "08:00:50",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "raven",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "1dd6286b-e80a-4912-9dd9-7ce707954de3",
+  "jobs": [
+   "cedbae86-2b89-4cdc-b4c3-a187e737847c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1999.046,
+  "guthaben_nachher": 1999.046,
+  "diff": 0.0,
+  "zeit": "08:00:54",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "raven",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "1dd6286b-e80a-4912-9dd9-7ce707954de3",
+  "jobs": [
+   "c352ac71-1c1b-4dda-a057-9dd0a184dfa4"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1998.046,
+  "guthaben_nachher": 1998.046,
+  "diff": 0.0,
+  "zeit": "08:00:57",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "rex",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "305871c9-5b99-46bf-9d48-74ab54e2649a",
+  "jobs": [
+   "551b0b66-d815-45c6-9e41-0263a1029164"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1998.046,
+  "guthaben_nachher": 1998.046,
+  "diff": 0.0,
+  "zeit": "08:01:01",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "rex",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "305871c9-5b99-46bf-9d48-74ab54e2649a",
+  "jobs": [
+   "85b8d661-5910-4256-a019-4e8f9d7ccf95"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1998.046,
+  "guthaben_nachher": 1986.046,
+  "diff": 12.0,
+  "zeit": "08:01:45",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "riley-le-rouge",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "05c9a9a6-bd3f-4c22-81ad-e75733996185",
+  "jobs": [
+   "be362344-a815-46d7-acaf-c3583909a14f"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1986.046,
+  "guthaben_nachher": 1986.046,
+  "diff": 0.0,
+  "zeit": "08:01:49",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "riley-le-rouge",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "05c9a9a6-bd3f-4c22-81ad-e75733996185",
+  "jobs": [
+   "a39cd1cc-6a2c-4302-82bb-f067ab2c29a2"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1986.046,
+  "guthaben_nachher": 1986.046,
+  "diff": 0.0,
+  "zeit": "08:01:52",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "rootheart",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "0fda6946-02e1-4ab7-b093-b1f107a7a92a",
+  "jobs": [
+   "f6676b1a-4240-4303-a44c-2efd9453c737"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1986.046,
+  "guthaben_nachher": 1986.046,
+  "diff": 0.0,
+  "zeit": "08:01:56",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "rootheart",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "0fda6946-02e1-4ab7-b093-b1f107a7a92a",
+  "jobs": [
+   "0d903c7e-78fe-4c6f-9329-01ca97e7c47c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1986.046,
+  "guthaben_nachher": 1986.046,
+  "diff": 0.0,
+  "zeit": "08:02:00",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "sanctrix",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "39d6d0c8-fbfc-48c2-9f8b-b6175d1c8c99",
+  "jobs": [
+   "b2518dab-a4cb-45af-8973-7603dbe182db"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1986.046,
+  "guthaben_nachher": 1986.046,
+  "diff": 0.0,
+  "zeit": "08:02:04",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "sanctrix",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "39d6d0c8-fbfc-48c2-9f8b-b6175d1c8c99",
+  "jobs": [
+   "72e1f62e-786d-4607-addf-137d940b1874"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1986.046,
+  "guthaben_nachher": 1986.046,
+  "diff": 0.0,
+  "zeit": "08:02:08",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "scavenger",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "fae89735-9b97-44f4-bc5c-3bf2a33982f6",
+  "jobs": [
+   "c9cefc54-3c22-4a23-a8ae-334251c51f48"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1986.046,
+  "guthaben_nachher": 1986.046,
+  "diff": 0.0,
+  "zeit": "08:02:12",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "scavenger",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "fae89735-9b97-44f4-bc5c-3bf2a33982f6",
+  "jobs": [
+   "75a7444c-9b29-4283-ba9b-7c2f6d73d117"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1986.046,
+  "guthaben_nachher": 1986.046,
+  "diff": 0.0,
+  "zeit": "08:02:16",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "seraph-11",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "a9fab284-0ef8-4d38-b85a-5a20afde3393",
+  "jobs": [
+   "2ad9c196-f999-48a8-a4f7-600eaead92d0"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1986.046,
+  "guthaben_nachher": 1984.046,
+  "diff": 2.0,
+  "zeit": "08:02:19",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "seraph-11",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "a9fab284-0ef8-4d38-b85a-5a20afde3393",
+  "jobs": [
+   "bc40368c-5f8d-4502-bf98-7480ab98cbae"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1981.046,
+  "guthaben_nachher": 1980.046,
+  "diff": 1.0,
+  "zeit": "08:02:23",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "shadowsage",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "a96085f8-9555-4d8f-85f6-c35ce8113baf",
+  "jobs": [
+   "46b51895-96a1-489d-a072-b773f465df7b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1980.046,
+  "guthaben_nachher": 1980.046,
+  "diff": 0.0,
+  "zeit": "08:02:26",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "shadowsage",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "a96085f8-9555-4d8f-85f6-c35ce8113baf",
+  "jobs": [
+   "e75615c0-d8be-4505-9b41-ba2a30688d55"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1980.046,
+  "guthaben_nachher": 1980.046,
+  "diff": 0.0,
+  "zeit": "08:02:30",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "shield",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "d4e2398d-682f-48f2-a2b7-ca9aeb369a8f",
+  "jobs": [
+   "cb6aa927-69e0-4557-afd2-97d8a3b0b1a5"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1980.046,
+  "guthaben_nachher": 1980.046,
+  "diff": 0.0,
+  "zeit": "08:02:34",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "shield",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "d4e2398d-682f-48f2-a2b7-ca9aeb369a8f",
+  "jobs": [
+   "ab222c6b-418b-400f-8f63-93be91efe8c2"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1980.046,
+  "guthaben_nachher": 1979.046,
+  "diff": 1.0,
+  "zeit": "08:02:38",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "shroud",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "faf1b105-851d-4ced-b796-d9aa0fc651d5",
+  "jobs": [
+   "b1fccbcf-d946-4e10-8c53-fd100e884596"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1979.046,
+  "guthaben_nachher": 1979.046,
+  "diff": 0.0,
+  "zeit": "08:02:41",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "shroud",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "faf1b105-851d-4ced-b796-d9aa0fc651d5",
+  "jobs": [
+   "98b694b0-b923-4288-bc91-17bfef7e020a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1977.046,
+  "guthaben_nachher": 1977.046,
+  "diff": 0.0,
+  "zeit": "08:02:45",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "sister-ilora",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "eef84aaa-165a-4cd1-aa06-d6f0e604cc88",
+  "jobs": [
+   "5daf85b1-eb70-4255-b3ea-7285ef432fec"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1977.046,
+  "guthaben_nachher": 1976.046,
+  "diff": 1.0,
+  "zeit": "08:02:49",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "sister-ilora",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "eef84aaa-165a-4cd1-aa06-d6f0e604cc88",
+  "jobs": [
+   "556426be-cf76-41f5-a171-72ba5cebff41"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1976.046,
+  "guthaben_nachher": 1973.046,
+  "diff": 3.0,
+  "zeit": "08:02:53",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "skittermind",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "ba788c70-2416-493f-a71e-7bce53affa86",
+  "jobs": [
+   "86fd5609-1905-486f-ad14-6ce0f12be599"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1973.046,
+  "guthaben_nachher": 1973.046,
+  "diff": 0.0,
+  "zeit": "08:02:57",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "skittermind",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "ba788c70-2416-493f-a71e-7bce53affa86",
+  "jobs": [
+   "5672769f-c28e-40e1-934a-8e3adf17ce93"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1973.046,
+  "guthaben_nachher": 1971.046,
+  "diff": 2.0,
+  "zeit": "08:03:00",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "skull-knight",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "c6face46-3e21-4f38-bc71-28c80105f27f",
+  "jobs": [
+   "8fc120cd-88ab-4986-b813-3e0001de7510"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1971.046,
+  "guthaben_nachher": 1958.046,
+  "diff": 13.0,
+  "zeit": "08:03:45",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "skull-knight",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "c6face46-3e21-4f38-bc71-28c80105f27f",
+  "jobs": [
+   "4f55cf2d-4651-4c8e-8d7e-919f49c700f1"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1956.046,
+  "guthaben_nachher": 1954.046,
+  "diff": 2.0,
+  "zeit": "08:03:49",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "sloth",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "3057c648-dbd4-4a4e-97c6-9b309b4fdacf",
+  "jobs": [
+   "2c1550a6-3d9f-4321-a242-d1bfda0ea85f"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1954.046,
+  "guthaben_nachher": 1954.046,
+  "diff": 0.0,
+  "zeit": "08:03:53",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "sloth",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "3057c648-dbd4-4a4e-97c6-9b309b4fdacf",
+  "jobs": [
+   "3a87b8c0-31fc-4c22-8468-ca4fcc77dc27"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1954.046,
+  "guthaben_nachher": 1954.046,
+  "diff": 0.0,
+  "zeit": "08:03:57",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "small-red-machine",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "47782c4b-8c62-4104-8d31-de4a64096270",
+  "jobs": [
+   "d9f25cf3-d6ac-4cfd-b462-ddbc0b7283cd"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1954.046,
+  "guthaben_nachher": 1954.046,
+  "diff": 0.0,
+  "zeit": "08:04:01",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "small-red-machine",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "47782c4b-8c62-4104-8d31-de4a64096270",
+  "jobs": [
+   "ce530fec-9e94-4302-b6ae-f1629677b058"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1954.046,
+  "guthaben_nachher": 1954.046,
+  "diff": 0.0,
+  "zeit": "08:04:04",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "starbound",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "94513e8e-c941-4d9a-ab96-4f4c0bf740e0",
+  "jobs": [
+   "f13bb9ac-9d40-4c4e-bae9-bbf0e99cad81"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1954.046,
+  "guthaben_nachher": 1954.046,
+  "diff": 0.0,
+  "zeit": "08:04:08",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "starbound",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "94513e8e-c941-4d9a-ab96-4f4c0bf740e0",
+  "jobs": [
+   "f3638cd4-e481-424d-81d8-57cbc416fab6"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1954.046,
+  "guthaben_nachher": 1954.046,
+  "diff": 0.0,
+  "zeit": "08:04:11",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "starflame",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "ce082800-c8c8-4cc2-a808-3e54d9491ebc",
+  "jobs": [
+   "e98120fe-cab5-4de6-8b30-d90d96a9a1e3"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1954.046,
+  "guthaben_nachher": 1954.046,
+  "diff": 0.0,
+  "zeit": "08:04:15",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "starflame",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "ce082800-c8c8-4cc2-a808-3e54d9491ebc",
+  "jobs": [
+   "d7932ff9-1dd3-4c45-82c7-25c770f22f86"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1954.046,
+  "guthaben_nachher": 1954.046,
+  "diff": 0.0,
+  "zeit": "08:04:18",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "steel-sinister",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "a37078d8-ad8a-48e5-b457-f29b25ae71df",
+  "jobs": [
+   "2ac04eb0-15ae-49e0-b8f4-7cfa47cfca46"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1954.046,
+  "guthaben_nachher": 1954.046,
+  "diff": 0.0,
+  "zeit": "08:04:22",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "steel-sinister",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "a37078d8-ad8a-48e5-b457-f29b25ae71df",
+  "jobs": [
+   "f6d16a1c-21c6-40c7-8aad-df31225cd770"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1954.046,
+  "guthaben_nachher": 1942.046,
+  "diff": 12.0,
+  "zeit": "08:05:07",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "stormfang",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "279d6e8b-40c4-428b-8204-cb375ca1c3a9",
+  "jobs": [
+   "6625afe6-b54f-4371-80fc-ca8a7e9d86c7"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1942.046,
+  "guthaben_nachher": 1941.046,
+  "diff": 1.0,
+  "zeit": "08:05:11",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "stormfang",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "279d6e8b-40c4-428b-8204-cb375ca1c3a9",
+  "jobs": [
+   "99fc1082-165a-4ac3-9b72-56e6e970955d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1939.046,
+  "guthaben_nachher": 1938.046,
+  "diff": 1.0,
+  "zeit": "08:05:14",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "sunny",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "a639069b-80f0-43b7-a875-dd1683184fd6",
+  "jobs": [
+   "2ca9d65d-ca34-4e64-8932-7fc28daceebb"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1938.046,
+  "guthaben_nachher": 1938.046,
+  "diff": 0.0,
+  "zeit": "08:05:18",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "sunny",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "a639069b-80f0-43b7-a875-dd1683184fd6",
+  "jobs": [
+   "08b57421-db81-45e2-b445-c71ccefb46cc"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1938.046,
+  "guthaben_nachher": 1938.046,
+  "diff": 0.0,
+  "zeit": "08:05:22",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "suzuna",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "6cb4c1ef-c7a2-4afe-9a86-11f8aad3ade4",
+  "jobs": [
+   "820bcf6f-b40a-4ce8-8d1e-5f8d3d030842"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1938.046,
+  "guthaben_nachher": 1938.046,
+  "diff": 0.0,
+  "zeit": "08:05:25",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "suzuna",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "6cb4c1ef-c7a2-4afe-9a86-11f8aad3ade4",
+  "jobs": [
+   "bff1959a-f7c0-4ad5-a9fe-9b7a62213e0b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1938.046,
+  "guthaben_nachher": 1938.046,
+  "diff": 0.0,
+  "zeit": "08:05:29",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "sweet-dreams",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "37a6e5f5-04ef-4406-8068-1c1f48f49591",
+  "jobs": [
+   "0914a60d-3af6-4828-8b27-53f5e5bf526a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1938.046,
+  "guthaben_nachher": 1938.046,
+  "diff": 0.0,
+  "zeit": "08:05:33",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "sweet-dreams",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "37a6e5f5-04ef-4406-8068-1c1f48f49591",
+  "jobs": [
+   "9d292248-662e-4c53-b3c8-7af38ea884d2"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1938.046,
+  "guthaben_nachher": 1938.046,
+  "diff": 0.0,
+  "zeit": "08:05:36",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "sylvara",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "7121fa10-0883-4f4c-a48c-3ac66c32dc37",
+  "jobs": [
+   "56cd6814-5947-422c-9dfc-76c6bd550e58"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1938.046,
+  "guthaben_nachher": 1938.046,
+  "diff": 0.0,
+  "zeit": "08:05:40",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "sylvara",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "7121fa10-0883-4f4c-a48c-3ac66c32dc37",
+  "jobs": [
+   "6e67d281-36f3-4ba2-94e6-03d01954cdf8"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1938.046,
+  "guthaben_nachher": 1936.046,
+  "diff": 2.0,
+  "zeit": "08:05:44",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "talahon",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "5cc9f951-7bd6-40e9-b604-b4853a550d90",
+  "jobs": [
+   "0396b75e-d97a-4264-bc73-6dec36b87a1e"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1936.046,
+  "guthaben_nachher": 1934.046,
+  "diff": 2.0,
+  "zeit": "08:05:48",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "talahon",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "5cc9f951-7bd6-40e9-b604-b4853a550d90",
+  "jobs": [
+   "7e298bc0-8fb1-4b37-a8c3-319e7cf09475"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1934.046,
+  "guthaben_nachher": 1934.046,
+  "diff": 0.0,
+  "zeit": "08:05:52",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "tartarus",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "8bf762d6-c76f-4193-bf9d-36e37ff6f548",
+  "jobs": [
+   "75b2c2d4-a077-4670-b84a-63dcfe48ece6"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1934.046,
+  "guthaben_nachher": 1932.046,
+  "diff": 2.0,
+  "zeit": "08:05:56",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "tartarus",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "8bf762d6-c76f-4193-bf9d-36e37ff6f548",
+  "jobs": [
+   "1dfff9e7-c482-4521-be30-0fb244bc6e43"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1931.046,
+  "guthaben_nachher": 1930.046,
+  "diff": 1.0,
+  "zeit": "08:06:00",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "taryn",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "fcb9b0b5-53fa-4f64-8593-440b30e97247",
+  "jobs": [
+   "93ac1e11-a789-4693-9dfb-d7bd83b126c2"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1930.046,
+  "guthaben_nachher": 1930.046,
+  "diff": 0.0,
+  "zeit": "08:06:04",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "taryn",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "fcb9b0b5-53fa-4f64-8593-440b30e97247",
+  "jobs": [
+   "692e970a-de88-451c-9578-2317612ff5ad"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1929.046,
+  "guthaben_nachher": 1929.046,
+  "diff": 0.0,
+  "zeit": "08:06:07",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "tavascron",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "43a87c27-2fa3-4128-90e6-517a43cecb84",
+  "jobs": [
+   "c0e623b9-9b4f-428a-8271-605886b5086b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1929.046,
+  "guthaben_nachher": 1929.046,
+  "diff": 0.0,
+  "zeit": "08:06:11",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "terradon",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "bfebb05b-6270-4e90-bdd9-5c441e504aac",
+  "jobs": [
+   "2031477c-f30f-42d1-8b7e-a3be91beecac"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1928.046,
+  "guthaben_nachher": 1928.046,
+  "diff": 0.0,
+  "zeit": "08:06:15",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "terradon",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "bfebb05b-6270-4e90-bdd9-5c441e504aac",
+  "jobs": [
+   "0f011d0d-9129-4afc-bcb5-3e61beaada33"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1928.046,
+  "guthaben_nachher": 1927.046,
+  "diff": 1.0,
+  "zeit": "08:06:18",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "terratron",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "058f13a6-c25c-465c-b906-dfa9eb89a1fa",
+  "jobs": [
+   "9db56641-2368-4a00-9ed9-9cce7fbbb5b9"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1926.046,
+  "guthaben_nachher": 1926.046,
+  "diff": 0.0,
+  "zeit": "08:06:22",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "terratron",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "058f13a6-c25c-465c-b906-dfa9eb89a1fa",
+  "jobs": [
+   "f3a527d0-3fc2-4f69-8eca-5ad7cfca5f74"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1925.046,
+  "guthaben_nachher": 1925.046,
+  "diff": 0.0,
+  "zeit": "08:06:26",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "therella",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "8becdab3-d521-4a1a-b94b-00dda22b5091",
+  "jobs": [
+   "3f908adf-e0b5-4273-8497-de884bd07904"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1925.046,
+  "guthaben_nachher": 1925.046,
+  "diff": 0.0,
+  "zeit": "08:06:30",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "therella",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "8becdab3-d521-4a1a-b94b-00dda22b5091",
+  "jobs": [
+   "853f0485-87b2-4d98-aef6-76282d3d475d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1924.046,
+  "guthaben_nachher": 1922.046,
+  "diff": 2.0,
+  "zeit": "08:06:34",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "threnox",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "c29646a4-a5ba-47e7-ac3f-b5b6ab384699",
+  "jobs": [
+   "f0cea4e0-01cb-49b8-af4b-6f7e636344cf"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1922.046,
+  "guthaben_nachher": 1922.046,
+  "diff": 0.0,
+  "zeit": "08:06:38",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "threnox",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "c29646a4-a5ba-47e7-ac3f-b5b6ab384699",
+  "jobs": [
+   "65e7c432-e1fb-498d-b457-bfa6f6df81d1"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1922.046,
+  "guthaben_nachher": 1920.046,
+  "diff": 2.0,
+  "zeit": "08:06:42",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "tidesinger",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "b1fdf2af-93c4-407d-b506-c9a92d26692b",
+  "jobs": [
+   "aa86d75a-38a3-4394-a91f-c1fac8107ea8"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1918.046,
+  "guthaben_nachher": 1917.046,
+  "diff": 1.0,
+  "zeit": "08:06:46",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "tidesinger",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "b1fdf2af-93c4-407d-b506-c9a92d26692b",
+  "jobs": [
+   "0bab1d13-78cd-4bc4-9291-abaeb7e2634a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1917.046,
+  "guthaben_nachher": 1915.046,
+  "diff": 2.0,
+  "zeit": "08:06:51",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "tidesprinter",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "5de591fe-1d14-4ee3-9eff-c2fbb876687a",
+  "jobs": [
+   "8128eab3-e36e-49d5-a053-6e0043c7ab7b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1914.046,
+  "guthaben_nachher": 1914.046,
+  "diff": 0.0,
+  "zeit": "08:06:54",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "tidesprinter",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "5de591fe-1d14-4ee3-9eff-c2fbb876687a",
+  "jobs": [
+   "6700d27b-649b-4f2b-b587-353efd44beaa"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1914.046,
+  "guthaben_nachher": 1914.046,
+  "diff": 0.0,
+  "zeit": "08:06:58",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "timantha",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "309a11cc-909d-4637-97c7-2a4fff91f4f2",
+  "jobs": [
+   "d64c95ae-ea8e-4245-a388-e9f5f75c6f23"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1914.046,
+  "guthaben_nachher": 1912.046,
+  "diff": 2.0,
+  "zeit": "08:07:02",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "timantha",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "309a11cc-909d-4637-97c7-2a4fff91f4f2",
+  "jobs": [
+   "b846ecfe-ecf4-4ddd-81f6-b49dc8db9829"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1912.046,
+  "guthaben_nachher": 1910.046,
+  "diff": 2.0,
+  "zeit": "08:07:05",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "tremble",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "e0609463-e3e7-413d-9774-6882ee9d222b",
+  "jobs": [
+   "42625b70-dce7-426b-8078-d71547663b3f"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1910.046,
+  "guthaben_nachher": 1897.046,
+  "diff": 13.0,
+  "zeit": "08:07:50",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "tremble",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "e0609463-e3e7-413d-9774-6882ee9d222b",
+  "jobs": [
+   "d34c663e-8337-4c7c-8130-e055ec1272d2"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1897.046,
+  "guthaben_nachher": 1895.046,
+  "diff": 2.0,
+  "zeit": "08:07:54",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "tsubaki-cleaning",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "f79e187d-a281-4b0b-b3e9-f87991316cd4",
+  "jobs": [
+   "7fd63ff9-b94e-4dba-bef7-9e149685bdfc"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1895.046,
+  "guthaben_nachher": 1895.046,
+  "diff": 0.0,
+  "zeit": "08:07:57",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "tsubaki-cleaning",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "f79e187d-a281-4b0b-b3e9-f87991316cd4",
+  "jobs": [
+   "567a2c3a-80b5-4881-89e5-8199d13762e0"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1895.046,
+  "guthaben_nachher": 1893.046,
+  "diff": 2.0,
+  "zeit": "08:08:01",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "umbra",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "2b78b804-30d4-4e8e-a2a8-b0832b84fbb7",
+  "jobs": [
+   "b2bf585f-bd22-41e8-9950-8eee7f8e026e"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1893.046,
+  "guthaben_nachher": 1893.046,
+  "diff": 0.0,
+  "zeit": "08:08:04",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "umbra",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "2b78b804-30d4-4e8e-a2a8-b0832b84fbb7",
+  "jobs": [
+   "214eb4b4-4cc5-476a-9f6c-93e8192908d5"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1893.046,
+  "guthaben_nachher": 1893.046,
+  "diff": 0.0,
+  "zeit": "08:08:08",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "untaught-scribe",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "e8c43e96-ab14-4d7e-b05c-23d84e16e3cc",
+  "jobs": [
+   "477484fe-6e7e-4c0c-97a2-267c545c2ce0"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1893.046,
+  "guthaben_nachher": 1893.046,
+  "diff": 0.0,
+  "zeit": "08:08:12",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "untaught-scribe",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "e8c43e96-ab14-4d7e-b05c-23d84e16e3cc",
+  "jobs": [
+   "11f43193-0bd0-4134-8b47-1f26c00435a9"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1893.046,
+  "guthaben_nachher": 1893.046,
+  "diff": 0.0,
+  "zeit": "08:08:15",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "vaelynn",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "f191f4d7-9b06-4fa7-92f4-d08e4b613e74",
+  "jobs": [
+   "7bac41f0-37eb-4afb-9c9e-60bc6f7aaecd"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1893.046,
+  "guthaben_nachher": 1892.046,
+  "diff": 1.0,
+  "zeit": "08:08:19",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "vaelynn",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "f191f4d7-9b06-4fa7-92f4-d08e4b613e74",
+  "jobs": [
+   "33cd8279-a8a6-49ce-8cc6-329cba41a866"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1892.046,
+  "guthaben_nachher": 1892.046,
+  "diff": 0.0,
+  "zeit": "08:08:22",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "valara",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "8e5a598c-097e-43b7-bda9-a8afc30b78cb",
+  "jobs": [
+   "54b22080-c52a-4fad-a592-c3e74253046d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1891.046,
+  "guthaben_nachher": 1891.046,
+  "diff": 0.0,
+  "zeit": "08:08:26",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "valara",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "8e5a598c-097e-43b7-bda9-a8afc30b78cb",
+  "jobs": [
+   "d72c9291-77bc-4264-b264-6a85721e2e39"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1891.046,
+  "guthaben_nachher": 1891.046,
+  "diff": 0.0,
+  "zeit": "08:08:29",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "vargan",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "449977f9-a38c-44a8-a382-3244d9d486b3",
+  "jobs": [
+   "fd81ee8e-1698-4cab-ba52-9c64adcf4b48"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1890.046,
+  "guthaben_nachher": 1889.046,
+  "diff": 1.0,
+  "zeit": "08:08:33",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "vargan",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "449977f9-a38c-44a8-a382-3244d9d486b3",
+  "jobs": [
+   "f34dcfb8-521a-4e54-b17d-464a4907bcb9"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1889.046,
+  "guthaben_nachher": 1889.046,
+  "diff": 0.0,
+  "zeit": "08:08:37",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "varkon-darkheed",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "5cdd155f-6d9f-4d1d-b21f-ca5b038792b2",
+  "jobs": [
+   "72e949bd-e0ea-44ab-99a4-2f12c1dc3ae0"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1889.046,
+  "guthaben_nachher": 1889.046,
+  "diff": 0.0,
+  "zeit": "08:08:41",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "varkon-darkheed",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "5cdd155f-6d9f-4d1d-b21f-ca5b038792b2",
+  "jobs": [
+   "d22189a3-2a47-4b82-bfbe-492521b82ebd"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1887.046,
+  "guthaben_nachher": 1887.046,
+  "diff": 0.0,
+  "zeit": "08:08:45",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "varric-frankenstein",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "7b8e5408-d09d-4f24-813d-ecbc7ec481a6",
+  "jobs": [
+   "0a51d3fa-fd66-4bb7-91ee-a918869ed7c4"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1887.046,
+  "guthaben_nachher": 1887.046,
+  "diff": 0.0,
+  "zeit": "08:08:49",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "varric-frankenstein",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "7b8e5408-d09d-4f24-813d-ecbc7ec481a6",
+  "jobs": [
+   "ba7e5458-6067-4221-af51-63ca2f63403c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1886.046,
+  "guthaben_nachher": 1885.046,
+  "diff": 1.0,
+  "zeit": "08:08:52",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "velza",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "0f3e6069-5742-491c-ab45-0a9b0c4d88bb",
+  "jobs": [
+   "66d38aa5-bde2-46b3-b930-27d3aad27991"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1885.046,
+  "guthaben_nachher": 1884.046,
+  "diff": 1.0,
+  "zeit": "08:08:57",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "velza",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "0f3e6069-5742-491c-ab45-0a9b0c4d88bb",
+  "jobs": [
+   "8491a7c5-74f3-4a6b-b30a-fc650904741d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1882.046,
+  "guthaben_nachher": 1880.046,
+  "diff": 2.0,
+  "zeit": "08:09:00",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "venom",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "82330f0f-a8d9-46bc-92a3-1d7772934a32",
+  "jobs": [
+   "c1c8ca7d-00b2-42d5-9153-6aacf23c5af2"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1880.046,
+  "guthaben_nachher": 1880.046,
+  "diff": 0.0,
+  "zeit": "08:09:04",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "venom",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "82330f0f-a8d9-46bc-92a3-1d7772934a32",
+  "jobs": [
+   "4fac41ad-5f30-43a2-9619-b85c7afec4fb"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1880.046,
+  "guthaben_nachher": 1880.046,
+  "diff": 0.0,
+  "zeit": "08:09:08",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "verla-compliance",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "ca84f2f2-3c93-4675-99f7-88bb56ead399",
+  "jobs": [
+   "556b511c-9ef0-4299-92e8-b23992e21372"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1880.046,
+  "guthaben_nachher": 1879.046,
+  "diff": 1.0,
+  "zeit": "08:09:11",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "verla-compliance",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "ca84f2f2-3c93-4675-99f7-88bb56ead399",
+  "jobs": [
+   "ac35abb7-e2d4-43f2-924f-7c1d60515076"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1879.046,
+  "guthaben_nachher": 1866.046,
+  "diff": 13.0,
+  "zeit": "08:09:56",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "vero",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "4f463811-91ac-4c50-b851-5bddc19f8982",
+  "jobs": [
+   "82341096-c04a-4a19-8479-62aea3e8a139"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1864.046,
+  "guthaben_nachher": 1864.046,
+  "diff": 0.0,
+  "zeit": "08:09:59",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "vero",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "4f463811-91ac-4c50-b851-5bddc19f8982",
+  "jobs": [
+   "da58339a-4fbf-4f8a-9a90-57efc33edd14"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1862.046,
+  "guthaben_nachher": 1860.046,
+  "diff": 2.0,
+  "zeit": "08:10:03",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "vexon",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "e580bb07-367f-4dfc-91c3-1bd145dd113f",
+  "jobs": [
+   "3a6b6692-492f-4b18-81b2-904950a9e20a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1860.046,
+  "guthaben_nachher": 1860.046,
+  "diff": 0.0,
+  "zeit": "08:10:06",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "vexon",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "e580bb07-367f-4dfc-91c3-1bd145dd113f",
+  "jobs": [
+   "e304c460-3d83-4f95-a3fd-332cd7fdfdfb"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1860.046,
+  "guthaben_nachher": 1860.046,
+  "diff": 0.0,
+  "zeit": "08:10:11",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "vigil",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "7fc448ff-0b1e-4269-a82d-4fe492886d3a",
+  "jobs": [
+   "c5772fa5-19cc-4982-b498-b33846d1ba5f"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1860.046,
+  "guthaben_nachher": 1860.046,
+  "diff": 0.0,
+  "zeit": "08:10:14",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "vigil",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "7fc448ff-0b1e-4269-a82d-4fe492886d3a",
+  "jobs": [
+   "9e1e76db-6e43-4ca6-943b-3473b0b8c431"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1860.046,
+  "guthaben_nachher": 1860.046,
+  "diff": 0.0,
+  "zeit": "08:10:18",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "voidrake",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "c90a146f-f7ed-4986-9403-16ee62f6b778",
+  "jobs": [
+   "55fa0618-eb1b-43c4-ac66-185bfb335a31"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1860.046,
+  "guthaben_nachher": 1860.046,
+  "diff": 0.0,
+  "zeit": "08:10:21",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "voidrake",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "c90a146f-f7ed-4986-9403-16ee62f6b778",
+  "jobs": [
+   "a057a235-5869-4a6f-ab29-d17931ddf340"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1860.046,
+  "guthaben_nachher": 1860.046,
+  "diff": 0.0,
+  "zeit": "08:10:25",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "voryne-darkclaw",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "ee6f5eb4-fc9f-43c5-a3cf-4cd0e1b51dcb",
+  "jobs": [
+   "5e15a361-97d2-41a7-bb4b-14e71de909d6"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1860.046,
+  "guthaben_nachher": 1859.046,
+  "diff": 1.0,
+  "zeit": "08:10:29",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "voryne-darkclaw",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "ee6f5eb4-fc9f-43c5-a3cf-4cd0e1b51dcb",
+  "jobs": [
+   "2cf7e1c8-fb9a-451f-b701-c2c9361c737c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1859.046,
+  "guthaben_nachher": 1859.046,
+  "diff": 0.0,
+  "zeit": "08:10:33",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "watcher",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "84a28d55-0165-43d1-be3a-c598b1c915a3",
+  "jobs": [
+   "0f769f62-da1e-4a25-88ad-15811bac78ee"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1859.046,
+  "guthaben_nachher": 1859.046,
+  "diff": 0.0,
+  "zeit": "08:10:37",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "watcher",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "84a28d55-0165-43d1-be3a-c598b1c915a3",
+  "jobs": [
+   "7e91bed6-c6e0-4c8d-894d-b8fa92fa514c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1859.046,
+  "guthaben_nachher": 1849.046,
+  "diff": 10.0,
+  "zeit": "08:11:21",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "whaam",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "0b275c24-bf96-416b-b9fb-ad6d79a328ea",
+  "jobs": [
+   "efceca0c-db59-4a0b-94aa-bc9464b24f3a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1849.046,
+  "guthaben_nachher": 1849.046,
+  "diff": 0.0,
+  "zeit": "08:11:25",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "whaam",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "0b275c24-bf96-416b-b9fb-ad6d79a328ea",
+  "jobs": [
+   "84b2d1ac-53ff-4a85-a333-91e0bc0e14d9"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1849.046,
+  "guthaben_nachher": 1847.046,
+  "diff": 2.0,
+  "zeit": "08:11:28",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "whispra",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "52222259-8271-4182-93b3-a1980e2877f7",
+  "jobs": [
+   "ebc23885-5a6f-4ff1-afa0-fdedc613dad0"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1847.046,
+  "guthaben_nachher": 1847.046,
+  "diff": 0.0,
+  "zeit": "08:11:32",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "whispra",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "52222259-8271-4182-93b3-a1980e2877f7",
+  "jobs": [
+   "8f20cd57-be80-4cf4-b193-9ba96135a6e2"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1847.046,
+  "guthaben_nachher": 1847.046,
+  "diff": 0.0,
+  "zeit": "08:11:36",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "wingless",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "f98c1791-9d4f-4343-be6c-a844329d919f",
+  "jobs": [
+   "2647fbbb-25b0-4ce5-8c39-956b9e84334a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1847.046,
+  "guthaben_nachher": 1847.046,
+  "diff": 0.0,
+  "zeit": "08:11:40",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "wingless",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "f98c1791-9d4f-4343-be6c-a844329d919f",
+  "jobs": [
+   "f215e285-b8af-44fe-a027-f07aabffee73"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1847.046,
+  "guthaben_nachher": 1847.046,
+  "diff": 0.0,
+  "zeit": "08:11:44",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "wu-tang",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "ce079a7f-7ceb-43a4-9ab4-0d8fe356d30c",
+  "jobs": [
+   "142f4fb6-4a2e-415c-a5bc-142ce3127e47"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1847.046,
+  "guthaben_nachher": 1847.046,
+  "diff": 0.0,
+  "zeit": "08:11:48",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "wu-tang",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "ce079a7f-7ceb-43a4-9ab4-0d8fe356d30c",
+  "jobs": [
+   "0d22ef36-71e2-454a-be17-58ff36f235b9"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1847.046,
+  "guthaben_nachher": 1847.046,
+  "diff": 0.0,
+  "zeit": "08:11:51",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "xil-vera",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "ae4dd841-d4a0-4836-9e64-d010e4c56324",
+  "jobs": [
+   "ca2c4725-aab0-4680-b040-f6dd4c78a0b9"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1847.046,
+  "guthaben_nachher": 1847.046,
+  "diff": 0.0,
+  "zeit": "08:11:55",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "xil-vera",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "ae4dd841-d4a0-4836-9e64-d010e4c56324",
+  "jobs": [
+   "39221441-e4e4-4dc9-8112-3954a4ad6b31"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1847.046,
+  "guthaben_nachher": 1846.046,
+  "diff": 1.0,
+  "zeit": "08:11:59",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "xylaris",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "a29ac763-28ee-429b-a6d5-c37e84515164",
+  "jobs": [
+   "1a7ca0e4-8141-474b-8f5d-7ef8c1d461e2"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1846.046,
+  "guthaben_nachher": 1846.046,
+  "diff": 0.0,
+  "zeit": "08:12:03",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "xylaris",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "a29ac763-28ee-429b-a6d5-c37e84515164",
+  "jobs": [
+   "25d390ee-9be4-461f-8714-8ef545ff40ac"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1843.046,
+  "guthaben_nachher": 1842.046,
+  "diff": 1.0,
+  "zeit": "08:12:08",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "yinen",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "77154bf5-774c-44eb-b19d-b786108aa60b",
+  "jobs": [
+   "cc68146d-653d-4116-b40e-df8a843c9596"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1842.046,
+  "guthaben_nachher": 1842.046,
+  "diff": 0.0,
+  "zeit": "08:12:12",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "yinen",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "77154bf5-774c-44eb-b19d-b786108aa60b",
+  "jobs": [
+   "6affa697-6374-408b-b5cb-ef9ab5fbbee6"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1842.046,
+  "guthaben_nachher": 1842.046,
+  "diff": 0.0,
+  "zeit": "08:12:15",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "yuko",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "ad90c469-f33d-4af4-87a1-ed3d84863dfc",
+  "jobs": [
+   "306b2350-be36-48cd-a2e7-0386fbe9e4ee"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1842.046,
+  "guthaben_nachher": 1842.046,
+  "diff": 0.0,
+  "zeit": "08:12:19",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "yuko",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "ad90c469-f33d-4af4-87a1-ed3d84863dfc",
+  "jobs": [
+   "9aef097a-8ce6-489b-82df-07faa2722e0c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1841.046,
+  "guthaben_nachher": 1841.046,
+  "diff": 0.0,
+  "zeit": "08:12:23",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "zynara",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "71dceca6-b5e7-4721-a01d-27f630ddf295",
+  "jobs": [
+   "d4b308d0-66ec-4fe3-b3a2-1c190f93618a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1840.046,
+  "guthaben_nachher": 1840.046,
+  "diff": 0.0,
+  "zeit": "08:12:26",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "zynara",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "71dceca6-b5e7-4721-a01d-27f630ddf295",
+  "jobs": [
+   "f59e4055-16cf-4136-afa6-6f89df8de96b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1840.046,
+  "guthaben_nachher": 1838.046,
+  "diff": 2.0,
+  "zeit": "08:12:30",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "zyra",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "c4df9cd2-fadb-40a1-9ee2-368fef179e0f",
+  "jobs": [
+   "dca7fefc-e6a8-44d2-92d1-a292c826fa30"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1836.046,
+  "guthaben_nachher": 1834.046,
+  "diff": 2.0,
+  "zeit": "08:12:34",
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "zyra",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "c4df9cd2-fadb-40a1-9ee2-368fef179e0f",
+  "jobs": [
+   "9f385aa3-2eeb-4b62-8d12-708653caa681"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1834.046,
+  "guthaben_nachher": 1834.046,
+  "diff": 0.0,
+  "zeit": "08:12:38",
+  "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
  }
 ]

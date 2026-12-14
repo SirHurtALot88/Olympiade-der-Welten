@@ -36,7 +36,7 @@ def subjekt(prompt):
     kurz = re.sub(r"^.{0,80}?of race \w+(, archetype [^.]*)?\.?\s*", "", p)  # "Name, a Klasse of race X, archetype Y." wegschneiden
     if len(kurz) >= 40:
         p = kurz
-    p = p.strip().rstrip(",;:")
+    p = p.strip().rstrip(",;:") or prompt.strip()[:300]
     if len(p) > 300:
         p = p[:300].rsplit(" ", 1)[0].rstrip(",;:")
     return p

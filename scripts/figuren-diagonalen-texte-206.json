@@ -1140,8 +1140,8 @@
    "south-east",
    "north-east"
   ],
-  "subjekt": "",
-  "subjekt_ruecken": ", seen from directly behind",
+  "subjekt": "Lava Golem",
+  "subjekt_ruecken": "Lava Golem, seen from directly behind",
   "walk": {
    "nord": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose",
    "text": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose"
