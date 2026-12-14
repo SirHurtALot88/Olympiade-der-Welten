@@ -1,0 +1,49 @@
+{
+ "tor": {
+  "modus": "rechts",
+  "links": [
+   320,
+   400
+  ],
+  "mitte": [
+   25,
+   60
+  ],
+  "rechts": [
+   155,
+   400
+  ],
+  "tuch_flaeche": {
+   "x0": 118,
+   "x1": 190,
+   "oben_links": 100,
+   "neigung": 0.4,
+   "unten": 232
+  },
+  "regel": {
+   "x_b1": 192,
+   "x_l": 157,
+   "x_r": 182,
+   "rechts_ursprung_x": 165,
+   "periode_dx": 25,
+   "periode_dy": 10,
+   "balken_y": [
+    80,
+    140
+   ],
+   "spiegeln": true,
+   "spur_px": 36,
+   "durchgang_w0": 75,
+   "fuss_links": [
+    75,
+    280
+   ],
+   "fuss_rechts": [
+    240,
+    350
+   ],
+   "pfeiler_halb": 45,
+   "text": "a = max(0, round((spur_px*spuren - w0) / dx)). Zusammenbau: links bei (0,0) (volle Rohbildgroesse, durchsichtig ab x_b1); Mittelstueck j < a bei (x_b1 + j*dx, balken_y0 + round((x_b1 - x_l)*dy/dx) + j*dy); rechts bei (rechts_ursprung_x + a*dx, a*dy). Reihenfolge links, Mitte, rechts. Referenz: tor_zusammen_rechts() in scripts/baue-strecken-assets-probe.py"
+  }
+ }
+}
