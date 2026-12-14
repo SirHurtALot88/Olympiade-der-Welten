@@ -211,6 +211,10 @@ diesen Satz naheliegend nach Breakdance klingt. Jeder Agent, der an dieser Diszi
 recherchiert Folter-/Survival-Formate (Slap-Fighting, Kendo-Kachinuki, K.o.-Teamformate), nicht
 Breakdance-Battles.
 
+## Sicht-Wächter: Bild = Wertung (Chris, 13.12.)
+
+**Jede Disziplin-Abnahme fährt die Sicht-Wächter** (`tests/arena-sicht-waechter.test.ts`, von Hand `npx tsx scripts/pruefe-sicht-waechter.ts`): Nähe (Akteur und Ziel bei Tackle, Sturz, Foul, Hilfe höchstens eine Körperlänge auseinander, in Rechnung und Bild), Blickrichtung (Figur schaut in ihre Bewegungsrichtung), Kamera (Akteur und Ziel im Bild, solange das Ereignis läuft), Weg (Läufer nie ohne Grund neben dem Weg). Neue Disziplin: eigene Spur anschließen und in `DISZIPLINEN` eintragen; bekannte Fehler nur mit Grund in `ERWARTET_ROT`, nie als übersprungener Test. Alles Weitere: `docs/regeln/sicht-waechter.md`.
+
 ## Sonden messen symmetrisch (Gast-Modus sym, Standard seit 07.12.)
 
 Beschluss der Projektleitung am 07.12. (`docs/design/sonden-gast-symmetrie-07-12.md`, Empfehlung 1). Ohne gesetzte Aufstellung stellt der Motor
@@ -249,11 +253,11 @@ Spiel stellen beide Seiten auf, die KI die Besten zuerst. Seither gilt:
 Chris wörtlich, 13.12.: „Die Interaktion kann ja nur stattfinden, wenn die Charaktere auch beieinander stehen. Das gilt ja auch für alles. Und ich dachte, du baust eine Simulation, wo das, was man sieht, auch das ist, was passiert und gewertet wird. Und ein Tackle ist ja nicht, ich kann dich vom Start jetzt wegtackeln, sondern […] beim Tackeln musst du da auch berechnen, wo die Figur steht.“ Anlass: Im Zeitfahren „rausgetackelt“ bei 24 % gegen 3 % Streckenposition (Aufnahme mit Messhebel `qa`, 48 m); die echte Regel ließ zudem bis 8 m (Brücke) bzw. 4 m zu.
 
 Regel für **jede Interaktion in jeder Disziplin** (Tackle, Sturz, Platz machen, Tür zumachen, Anschieben, Hilfe, später Windschatten, Schutz im Kampf):
-- Sie gibt es nur, wenn beide Figuren **in der Rechnung UND im Bild direkt beieinander** sind (gleiche Position innerhalb etwa einer Körperlänge, im Zeitfahren `ZF_KO.naeheM` = 2 Weltmeter) und der Angreifer sichtbar zum Opfer aufschließt (von hinten, schneller).
+- Sie gibt es nur, wenn beide Figuren **in der Rechnung UND im Bild direkt beieinander** sind (gleiche Position unter einer Körperlänge, im Zeitfahren `ZF_KO.naeheM` = 1,4 Weltmeter; der Sicht-Wächter erlaubt in der Rechnung 2,0 m und im Bild eine Figurenhöhe) und der Angreifer sichtbar zum Opfer aufschließt (von hinten, schneller).
 - **Messhebel dürfen nur Ergebnisse erzwingen, nie die Nähe aufweichen** (`bahnKontakt("qa")`, `"qa1"`, `"qa2"`, `"qa3"` liefern alle nur echte Nähe; die Zahl dahinter ist wirkungslos).
 - Wächter: `tests/bahn-kontakt-zeitfahren.test.ts` („Echte Naehe“); jeder Eintrag des Kontakt-Protokolls trägt `abstandM`. Messung der Abstandsverteilung: `bahnKontaktStand().log` je Spiel.
-- Folge für die Häufigkeit (Messung 13.12., 60 Spiele, Zeitfahren): Rempler 1,47 → 0,15, Rausschub 0,73 → 0,02, Lava-Sturz 0,40 → 0,00 je Spiel; Begegnungen insgesamt 9,0 → 6,7. Tackles sind seither seltene Ereignisse; mehr davon geht nur über mehr echte Engstellen oder dichtere Felder, nie über größere Abstände.
-- **Dichtere Startfolge (Chris, 14.12.): Startabstand 3,0 → 2,0 s bei Streckenfaktor 1,7 statt 1,4** (Regel `dicht` im Stempel `zeitfahrenStrecke`, Rückweg `OLY_ZEITFAHREN_STRECKE=lang`). Der Abstand ist der Hebel für die Nähe, die 2-m-Regel bleibt; die längere Strecke hält die Spieldauer bei 3:06 (mit 2,0 s und Faktor 1,4 wären es 2:47, unter der Mindestdauer). Messung 200 Spiele: gegnerische Kontakte 0,1 bis 0,2 → etwa 2 je Spiel, größter Kontaktabstand 2,0 m, rho 0,915, Pp 14,4 / 14,6. Doku `docs/design/zeitfahren-startabstand-14-12.md`.
+- Folge für die Häufigkeit (Messung 13.12., 60 Spiele, Zeitfahren): Rempler 1,47 → 0,12, Rausschub 0,73 → 0,05, Lava-Sturz 0,40 → 0,00 je Spiel; Begegnungen insgesamt 9,0 → 6,5. Tackles sind seither seltene Ereignisse; mehr davon geht nur über mehr echte Engstellen oder dichtere Felder, nie über größere Abstände.
+- **Dichtere Startfolge (Chris, 14.12.): Startabstand 3,0 → 2,0 s bei Streckenfaktor 1,7 statt 1,4** (Regel `dicht` im Stempel `zeitfahrenStrecke`, Rückweg `OLY_ZEITFAHREN_STRECKE=lang`). Der Abstand ist der Hebel für die Nähe, die Nähe-Regel bleibt (jetzt 1,4 m, #2225); die längere Strecke hält die Spieldauer bei 3:06 (mit 2,0 s und Faktor 1,4 wären es 2:47, unter der Mindestdauer). Messung 200 Spiele: gegnerische Kontakte 0,1 bis 0,2 → etwa 2 je Spiel, größter Kontaktabstand 2,0 m, rho 0,915, Pp 14,4 / 14,6. Doku `docs/design/zeitfahren-startabstand-14-12.md`.
 - Aufnahmen mit Ereignis: `scripts/suche-zeitfahren-kontakt-saat.mjs` findet eine echte Saat mit Begegnung, `AV_SAAT=<saat> AV_QA=neu` in `aufnahme-zeitfahren-tackle-13-12.mjs` filmt sie ohne Hebel.
 
 ## Wertungs-Fingerabdruck der Arena-Engine (aktueller Stand, ohne Verlauf)

@@ -15,8 +15,8 @@ import { bahnKontaktAktivFuer, stempleBahnKontakt } from "@/lib/resolve/bahn-kon
  *  3. Rausschub: der Getackelte bleibt waehrend der Sperre an seinem Ausgangspunkt und laeuft erst dann weiter (Wiedereinstieg am Ausgangspunkt).
  *  4. Sturz: Wiedereinstieg am Brueckenkopf nach 2,5 s Anzeigezeit.
  *  5. Support: mit Hilfe ist die Sperre kuerzer und der Helfer bekommt Zeitgewinn gutgeschrieben.
- *  6. ECHTE NAEHE (Chris, 13.12.): jede Interaktion (Tackle, Sturz, Platz, Tuer, Anschieben, Hilfe) nur, wenn beide Figuren hoechstens 2 Weltmeter
- *     (etwa eine Koerperlaenge) auseinander sind -- in der echten Regel UND mit den Messhebeln qa/qa1/qa2/qa3.
+ *  6. ECHTE NAEHE (Chris, 13.12.): jede Interaktion (Tackle, Sturz, Platz, Tuer, Anschieben, Hilfe) nur, wenn beide Figuren hoechstens 1,4 Weltmeter
+ *     (unter einer Koerperlaenge) auseinander sind -- in der echten Regel UND mit den Messhebeln qa/qa1/qa2/qa3.
  */
 type Probe = {
   modus: string; pos0: number; begonnen: boolean; posMin: number; posMax: number; schritte: number; einstieg: number | null; brueckenkopf: number;
@@ -117,9 +117,9 @@ describe("bahn-kontakt im Zeitfahren", () => {
     expect(ohne.supRangliste).toBe(0);
   });
 
-  it("Echte Naehe: jede Begegnung hoechstens 2 m auseinander, auch mit den Messhebeln qa, qa1, qa2, qa3", async () => {
+  it("Echte Naehe: jede Begegnung hoechstens 1,4 m auseinander, auch mit den Messhebeln qa, qa1, qa2, qa3", async () => {
     const A = await oeffne();
-    const MAX_M = 2 + 1e-6;
+    const MAX_M = 1.4 + 1e-6;
     for (const hebel of ["neu", "qa", "qa1", "qa2", "qa3"]) {
       A.bahnKontakt(hebel);
       let eintraege = 0;
