@@ -4,6 +4,7 @@
 // Contains the real Foundation shell UI (previously the monolith return block).
 import { pronomen } from "@/lib/text/pronomen";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
+import { scoutAuftraegeAktivFuer } from "@/lib/scouting/scout-auftraege";
 import { useTrainingLook } from "@/lib/training/training-look";
 import dynamic from "next/dynamic";
 import { getSeasonEndPayoutStatus } from "@/lib/season/season-end-sponsor-payout-status";
@@ -183,6 +184,10 @@ const TeamProfileClient = dynamic(() => import("@/app/foundation/team-profile/Te
 const FacilitiesV2Client = dynamic(() => import("@/app/foundation/facilities-v2/FacilitiesV2Client"), {
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Gebäude werden geladen…" />,
+});
+const ScoutAuftraegeSeite = dynamic(() => import("@/app/foundation/scouting-auftraege/ScoutAuftraegeSeite"), {
+  ssr: false,
+  loading: () => <FoundationPanelSkeleton />,
 });
 const ScoutingModern = dynamic(() => import("@/app/foundation/scouting-modern/ScoutingModern"), {
   ssr: false,
@@ -1278,6 +1283,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               className="foundation-shell-subnav"
               items={[
                 { id: "overview", label: "Übersicht" },
+                ...(scoutAuftraegeAktivFuer(gameState) ? [{ id: "auftraege", label: "Aufträge" }] : []),
                 { id: "reports", label: "Scouting Report" },
                 { id: "merkliste", label: "Merkliste" },
               ]}
@@ -2301,6 +2307,20 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           <section className={`panel foundation-scouting-center-v2-panel${getViewClass("scoutingCenterV2")}`}>
             {activeView === "scoutingCenterV2" && scoutingCenterTab === "merkliste" ? (
               <FoundationMerklisteHost {...foundationMerklisteHostProps} />
+            ) : activeView === "scoutingCenterV2" && scoutingCenterTab === "auftraege" ? (
+              <ScoutAuftraegeSeite
+                gameState={gameState}
+                teamId={activeManagerTeamId ?? null}
+                teamName={selectedTeam?.name ?? "Kein Team"}
+                kannSchreiben={Boolean(selectedTeamCanManage && activeManagerTeamId && !readMeta?.readOnly)}
+                onAendern={props.aendereScoutAuftraege}
+                onOpenMarket={(playerId?: string) => {
+                  if (playerId) props.setMarketFocusPlayerId?.(playerId);
+                  setFoundationView("marketV2", setActiveView);
+                }}
+                onOpenFacilities={() => setFoundationView("facilitiesOverviewV2", setActiveView)}
+                onOpenPlayer={(playerId: string) => void openPlayerDrawerById(playerId)}
+              />
             ) : activeView === "scoutingCenterV2" ? (
               <ScoutingModern
                 scoutingNebelAus={isScoutingNebelAus(gameState)}

@@ -229,6 +229,36 @@ export function beendeScoutAuftrag(gameState: GameState, teamId: string, auftrag
   return { ok: true, gameState: next, auftragId };
 }
 
+/**
+ * Ändert einen Auftrag (Seite „Aufträge“, „Ändern“ bzw. „Übernehmen und ändern“): neue Kriterien, gleicher Platz und gleiche Nummer. Die Sichtungen
+ * und Funde gehörten zu den alten Kriterien und fangen neu an; „Passt nicht“ und die Pause bleiben. Der Auftrag gehört danach dem Menschen
+ * (er überschreibt damit den Chefscout oder die KI). Das Wissen aus Wunschliste und Beobachtung bleibt, wie bei `beendeScoutAuftrag`.
+ */
+export function aendereScoutAuftrag(gameState: GameState, teamId: string, auftragId: string, eingabe: ScoutAuftragEingabe, jetzt: string = new Date().toISOString()): ScoutAuftragErgebnis {
+  if (!scoutAuftraegeAktivFuer(gameState)) return { ok: false, fehler: "regel_aus" };
+  const stand = scoutAuftragStand(gameState, teamId);
+  const alt = stand.auftraege.find((a) => a.id === auftragId);
+  if (!alt) return { ok: false, fehler: "unbekannter_auftrag" };
+  const fehler = pruefeScoutAuftragEingabe(eingabe);
+  if (fehler) return { ok: false, fehler };
+  const neu: ScoutAuftrag = {
+    ...alt,
+    quelle: "mensch",
+    bereich: eingabe.bereich,
+    staerken: [...(eingabe.staerken ?? [])],
+    filter: { ...(eingabe.filter ?? {}) },
+    saisonId: gameState.season.id,
+    gestartetAm: jetzt,
+    gesichtet: [],
+    funde: [],
+    knappDaneben: [],
+    letzterLauf: null,
+  };
+  const auftraege = stand.auftraege.map((a) => (a.id === auftragId ? neu : a));
+  const next = entferneAuftragRecords(mitStand(gameState, teamId, { ...stand, auftraege }), teamId, fundIds(alt), new Set(auftraege.flatMap(fundIds)));
+  return { ok: true, gameState: next, auftragId };
+}
+
 export function pausiereScoutAuftrag(gameState: GameState, teamId: string, auftragId: string, pausiert: boolean): ScoutAuftragErgebnis {
   const stand = scoutAuftragStand(gameState, teamId);
   if (!stand.auftraege.some((a) => a.id === auftragId)) return { ok: false, fehler: "unbekannter_auftrag" };
@@ -342,6 +372,31 @@ export function sichtbarerBereich(wahr: number, stufe: number, nebelAus: boolean
 function wissensStufeNach(gameState: GameState, teamId: string, playerId: string, sicherheit: number, buero: number): number {
   const effektiv = Math.max(sicherheit, getPlayerRevealConfidence(gameState, playerId));
   return Math.min(5, Math.max(0, buero + Math.floor(effektiv / 25)));
+}
+
+/** Wissensstufe (0 bis 5), mit der dieses Team den Spieler jetzt sieht; dieselbe Rechnung wie bei der Bewertung des Funds (für die Seite). */
+export function scoutFundWissensStufe(gameState: GameState, teamId: string, playerId: string): number {
+  const record = gameState.seasonState.scoutIntelByTeamId?.[teamId]?.find((r) => r.playerId === playerId);
+  return wissensStufeNach(gameState, teamId, playerId, record?.certainty ?? 0, getScoutingOfficeLevel(gameState, teamId));
+}
+
+/** Ein verdecktes Ziel eines Auftrags, so wie die Seite es zeigt: Schlüssel, Schwelle und der Bereich, den der Scout JETZT zeigt (nie der wahre Wert). */
+export type ScoutZielAnzeige = {
+  art: "disziplin" | "attribut";
+  schluessel: string;
+  schwelle: number;
+  bereich: SichtbarerBereich;
+};
+
+export function scoutZielAnzeigen(gameState: GameState, teamId: string, auftrag: Pick<ScoutAuftrag, "bereich" | "staerken">, player: Player): ScoutZielAnzeige[] {
+  const stufe = scoutFundWissensStufe(gameState, teamId, player.id);
+  const nebelAus = isScoutingNebelAus(gameState);
+  return verdeckteZiele(auftrag.bereich, auftrag.staerken).map((ziel) => ({
+    art: ziel.art,
+    schluessel: ziel.schluessel,
+    schwelle: ziel.schwelle,
+    bereich: sichtbarerBereich(wahrerWert(player, ziel), stufe, nebelAus),
+  }));
 }
 
 type Bewertung = { art: "fund" | "knapp" | "nein"; note: number };

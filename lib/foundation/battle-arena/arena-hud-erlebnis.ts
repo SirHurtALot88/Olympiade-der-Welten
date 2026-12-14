@@ -238,6 +238,61 @@ export function eignungsLage(eignung: number, gruppe: readonly number[]): number
   return (unter + gleich / 2 + 0.5) / (gruppe.length + 1);
 }
 
+/**
+ * TAGESFAKTOR FUER DIE ANZEIGE (Erwartung vom 13.12., „Erwartete Punkte erklaeren“): Gebucht werden die PP mit dem Tagesanker
+ * (`lib/resolve/pp-tagesanker.ts`): die ungedeckelten C2-PP aller Spieler beider Ligen werden so skaliert, dass die besten drei
+ * des Tages im Mittel bei 5,5 liegen, danach folgt die weiche Kappe. Die Erwartung der Anzeige rechnete bisher ohne diesen Faktor
+ * (mit hartem Deckel 5) und lag damit je nach Disziplin um bis zu 30 bis 40 Prozent unter den gebuchten PP (Hockey, I-Spy,
+ * Eiskunstlauf, Showcase, TDM). Hier der typische Faktor einer Disziplin: die erwarteten besten drei von `feldGroesse` Spielern
+ * (Ordnungsstatistik einer Gleichverteilung) aus der gemessenen Verteilung. Der Faktor schwankt von Tag zu Tag nur wenig
+ * (Standardabweichung 0,0 bis 0,13, nachgemessen mit 150 Zufallstagen je Disziplin). Nur Anzeige; die Buchung bleibt unberuehrt.
+ */
+export function typischerTagesFaktor(input: {
+  quantile: ReadonlyArray<readonly [number, number]>;
+  /** Ungedeckelte C2-PP eines Rohwerts (`ppFuerArenaBoxscoreEintrag` mit `deckel: false`). */
+  ppUngedeckelt: (wert: number) => number;
+  /** Anzahl Spieler, ueber die der Tagesanker verteilt: Eingesetzte beider Ligen in dieser Disziplin. */
+  feldGroesse: number;
+  ziel?: number;
+  topK?: number;
+}): number {
+  const n = Math.max(1, Math.floor(input.feldGroesse));
+  const k = Math.min(input.topK ?? 3, n);
+  let summe = 0;
+  for (let i = 1; i <= k; i += 1) summe += Math.max(0, input.ppUngedeckelt(wertAusQuantil(1 - i / (n + 1), input.quantile)));
+  const anker = summe / k;
+  return anker > 0 ? (input.ziel ?? 5.5) / anker : 1;
+}
+
+/** Rang einer Eignung in der Gruppe (1 = die beste Eignung; Gleichstand teilt sich den besseren Rang). */
+export function eignungsRang(eignung: number, gruppe: readonly number[]): number {
+  let besser = 0;
+  for (const g of gruppe) if (g > eignung) besser += 1;
+  return besser + 1;
+}
+
+/**
+ * KURZER HINWEIS, WIE DIE ERWARTUNG ENTSTEHT (Chris, 13.12.): „Eignung 61 = Rang 47 von 128 → üblich 1,9 PP“. Reine Anzeige zur
+ * selben Rechnung (`erwartungAusEignung`); unter Scouting-Nebel nur die Stufe, nie der genaue Rang (der verriete die Eignung).
+ */
+export function erwartungsHinweis(input: {
+  eignung: number | null;
+  nebel: { von: number; bis: number; exakt: boolean } | null;
+  gruppe: readonly number[];
+  erwartung: number;
+  erwartungSpanne: [number, number] | null;
+}): string {
+  const pp = (x: number) => de1(x);
+  if (input.eignung == null || !input.nebel) return `Eignung unbekannt → mittlere Erwartung ${pp(input.erwartung)} PP`;
+  if (!input.nebel.exakt) {
+    const sp = input.erwartungSpanne;
+    return `Eignung ${input.nebel.von}–${input.nebel.bis} (nicht gescoutet) → üblich ${sp ? spanneText(sp) : pp(input.erwartung)} PP`;
+  }
+  const rang = eignungsRang(input.eignung, input.gruppe);
+  const mind = input.erwartung <= HUD_ERWARTUNG_MINDEST_PP + 1e-9 ? " (Untergrenze)" : "";
+  return `Eignung ${Math.round(input.eignung)} = Rang ${rang} von ${input.gruppe.length} → üblich ${pp(input.erwartung)} PP${mind}`;
+}
+
 export type HudErwartung = { pp: number; wert: number };
 
 /**
@@ -336,6 +391,11 @@ export function erwartungImNebel(
   const nebel = eignungImNebel(eignung, stufe);
   if (nebel.exakt) return { erwartung: erwartungFuer(eignung), spanne: null, nebel };
   return { erwartung: erwartungFuer(nebel.mitte), spanne: [erwartungFuer(nebel.von).pp, erwartungFuer(nebel.bis).pp], nebel };
+}
+
+/** Spanne der Erwartung unter Nebel als Text; sind beide Enden gleich gerundet, steht nur die eine Zahl („0,5“ statt „0,5–0,5“). */
+export function spanneText(sp: readonly [number, number]): string {
+  return de1(sp[0]) === de1(sp[1]) ? de1(sp[1]) : `${de1(sp[0])}–${de1(sp[1])}`;
 }
 
 /** Eine Zahl mit Komma und einer Nachkommastelle. */

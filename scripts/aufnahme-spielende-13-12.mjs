@@ -3,7 +3,8 @@
 // (scripts/spielende-daten-extrahieren.ts) und Beispielwerten für Impact und Protokoll. Kein Dev-Server nötig (der volle Dev-Server der App
 // braucht mehr als 12 GB Arbeitsspeicher und wird in der Sandbox beendet).
 //   OLY_APP_SQLITE_PATH=<kopie> npx tsx scripts/spielende-daten-extrahieren.ts <saveId> D-P matchday-6 <ordner>/daten.json
-//   flock /tmp/oly-aufnahme.lock node scripts/aufnahme-spielende-13-12.mjs <ordner> [1920x1080,2560x1440]
+//   flock /tmp/oly-aufnahme.lock node scripts/aufnahme-spielende-13-12.mjs <ordner> [1920x1080,2560x1440] [fall,fall]
+// Fall `erwartung`: dazu `scripts/spielende-erwartung-daten.ts <saveId> <teamId> <matchdayId> tdm <ordner>/erwartung.json` (echtes gebuchtes Spiel).
 import { build } from "esbuild";
 import { chromium } from "playwright";
 import { createServer } from "node:http";
@@ -41,6 +42,7 @@ const server = createServer((req, res) => {
   let datei;
   if (url.pathname === "/" || url.pathname === "/index.html") { res.setHeader("content-type", "text/html"); res.end(html); return; }
   if (url.pathname === "/daten.json") datei = path.join(OUT, "daten.json");
+  else if (url.pathname === "/erwartung.json") datei = path.join(OUT, "erwartung.json");
   else if (url.pathname.startsWith("/_harness/")) datei = path.join(OUT, url.pathname);
   else datei = path.join(W, "public", decodeURIComponent(url.pathname));
   if (!existsSync(datei)) { res.statusCode = 404; res.end(); return; }
@@ -59,11 +61,13 @@ const faelle = [
   ["mehr-offen", "v=mehr&bereit=0", false],
   ["mehr-bereit", "v=mehr&bereit=1", false],
   ["letzte", "v=letzte", false],
+  ["erwartung", "v=erwartung", true],
 ];
 try {
   for (const [w, h] of VPS) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, colorScheme: "dark" });
     for (const [name, query, pruefen] of faelle) {
+      if (process.argv[4] && !process.argv[4].split(",").includes(name)) continue;
       const page = await ctx.newPage();
       const fehler = [];
       page.on("pageerror", (e) => fehler.push(String(e)));

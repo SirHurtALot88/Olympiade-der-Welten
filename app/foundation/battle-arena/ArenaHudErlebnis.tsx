@@ -21,7 +21,10 @@ import {
   eignungsLage,
   erwartungAusEignung,
   erwartungMitMindestwert,
+  typischerTagesFaktor,
   erwartungsSatz,
+  erwartungsHinweis,
+  spanneText,
   hochrechnung,
   HUD_ZUSTAND_REGEL,
   HUD_ZUSTAND_TEXT,
@@ -66,6 +69,7 @@ import { hockeyRegelFuer } from "@/lib/resolve/hockey-modus";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
 import { basketballFormatVarianteFuer, footballFormatVarianteFuer, gewichthebenFormatVarianteFuer } from "@/lib/resolve/format-varianten";
 import { ppSkalaModus } from "@/lib/resolve/pp-skala";
+import { ppTagesankerFuer, weicheKappe } from "@/lib/resolve/pp-tagesanker";
 import { wertungsModusFuer, WERTUNGS_MODUS_TABELLE } from "@/lib/resolve/wertungs-modus";
 import { nebelStufeFuer } from "@/lib/training/trainings-vorlieben-sicht";
 
@@ -168,6 +172,8 @@ type SpielerModell = {
   kurve: number;
   erwartung: number;
   erwartungSpanne: [number, number] | null;
+  /** Kurzer Satz, wie die Erwartung entsteht (Eignung, Rang in der Gruppe, übliche PP). */
+  erwartungHinweis: string;
   delta: number;
   zustand: HudZustand;
   rang: number;
@@ -671,8 +677,19 @@ export default function ArenaHudErlebnis({
   const kampfJeKey = useMemo(() => new Map<string, HudKampfSpieler>((kampfStand?.spieler ?? []).map((k): [string, HudKampfSpieler] => [`${k.seite === 1 ? 1 : 0}|${k.n}`, k])), [kampfStand]);
   // REGIE (TDM-Benchmark P5): Regie-Feld, kleines Fenster und Karte nur fuer TDM hinter dem Stempel `arenaKern` (gezeigt = gebucht, dieselbe Abfrage wie im Motor-Umschlag).
   const regieAn = useMemo(() => disc === "tdm" && arenaKernAktivFuer(gameState, matchdayId), [gameState, matchdayId, disc]);
-  /** Eignung der Eingesetzten der ganzen Liga (je Team die besten n): die Gruppe, in der die Lage einer Eignung gemessen wird. */
+  /**
+   * Die Gruppe, in der die Lage einer Eignung gemessen wird: die Eignung ALLER Eingesetzten dieser Disziplin an diesem Spieltag
+   * (beide Ligen, Einsatzliste der Vorschau; dieselbe Gruppe, ueber die der Tagesanker die PP verteilt). Fehlt die Liste, ersatzweise
+   * je Team die besten n der ganzen Liga -- die liegen aber ueber den wirklich Eingesetzten und druecken die Erwartung etwas.
+   */
   const gruppe = useMemo(() => {
+    const ids = kontext?.eingesetzteIds ?? [];
+    if (ids.length >= 4) {
+      const eingesetzt = ids
+        .map((id) => playersById.get(id)?.disciplineRatings?.[disc])
+        .filter((w): w is number => typeof w === "number" && Number.isFinite(w));
+      if (eingesetzt.length >= 4) return eingesetzt;
+    }
     const n = Math.max(1, playerCount ?? 4);
     const jeTeam = new Map<string, number[]>();
     for (const r of gameState.rosters) {
@@ -683,7 +700,7 @@ export default function ArenaHudErlebnis({
       jeTeam.set(r.teamId, arr);
     }
     return [...jeTeam.values()].flatMap((arr) => arr.sort((a, b) => b - a).slice(0, n));
-  }, [gameState.rosters, playersById, disc, playerCount]);
+  }, [kontext?.eingesetzteIds, gameState.rosters, playersById, disc, playerCount]);
   const namenJeSeite = useMemo(() => {
     const karte = (kader: ArenaHudKaderSpieler[]) => {
       const zaehl = new Map<string, number>();
@@ -694,17 +711,35 @@ export default function ArenaHudErlebnis({
   }, [heimKader, gastKader]);
   // DAUER NACH KADERGROESSE (30.11.): dieselben Anker-Faktoren wie die Buchung (gezeigt = gebucht).
   const dauerFaktor = useMemo(() => dauerWertFaktorFuer(gameState, disc, playerCount, matchdayId), [gameState, disc, playerCount, matchdayId]);
+  // TAGESANKER (13.12.): gebucht wird mit dem Tagesfaktor und der weichen Kappe (lib/resolve/pp-tagesanker.ts); die Anzeige rechnet
+  // Impact UND Erwartung auf derselben Skala (typischer Faktor der Disziplin), sonst lag die Erwartung 30 bis 40 % zu niedrig.
+  const tagesanker = useMemo(() => ppTagesankerFuer(gameState, matchdayId), [gameState, matchdayId]);
+  const feldQuantile = useMemo(
+    () => arenaPpsQuantile(disc, playerCount, "feld", regel === "alt" ? "alt" : regel === "shootout" ? "shootout" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : regel === "goalline" ? "goalline" : "neu", dauerFaktor),
+    [disc, playerCount, regel, dauerFaktor],
+  );
+  const ppUngedeckelt = useCallback(
+    (wert: number, torwart: boolean) =>
+      ppFuerArenaBoxscoreEintrag({ disciplineId: disc, wert, torwart, playerCount, ppSkala, regel, deckel: false, ...(dauerFaktor ? { dauerFaktor } : {}) }),
+    [disc, playerCount, ppSkala, regel, dauerFaktor],
+  );
+  const tagesFaktor = useMemo(
+    () => (tagesanker && feldQuantile && gruppe.length > 0 ? typischerTagesFaktor({ quantile: feldQuantile, ppUngedeckelt: (w) => ppUngedeckelt(w, false), feldGroesse: gruppe.length }) : null),
+    [tagesanker, feldQuantile, gruppe.length, ppUngedeckelt],
+  );
   const ppAusWert = useCallback(
     (wert: number, torwart: boolean) =>
-      ppFuerArenaBoxscoreEintrag({ disciplineId: disc, wert, torwart, playerCount, ppSkala, regel, deckel: true, ...(dauerFaktor ? { dauerFaktor } : {}) }),
-    [disc, playerCount, ppSkala, regel, dauerFaktor],
+      tagesFaktor != null
+        ? Math.round(weicheKappe(Math.max(0, ppUngedeckelt(wert, torwart)) * tagesFaktor) * 100) / 100
+        : ppFuerArenaBoxscoreEintrag({ disciplineId: disc, wert, torwart, playerCount, ppSkala, regel, deckel: true, ...(dauerFaktor ? { dauerFaktor } : {}) }),
+    [tagesFaktor, ppUngedeckelt, disc, playerCount, ppSkala, regel, dauerFaktor],
   );
   const erwartungCache = useRef(new Map<string, { pp: number; wert: number }>());
   useEffect(() => {
     erwartungCache.current.clear();
     verlaufRef.current.clear();
     gemeldetRef.current.clear();
-  }, [disc, playerCount, ppSkala, regel, dauerFaktor]);
+  }, [disc, playerCount, ppSkala, regel, dauerFaktor, tagesFaktor]);
   const erwartungFuer = useCallback(
     (eignung: number | null, torwart: boolean) => {
       const schluessel = `${eignung ?? "?"}|${torwart ? 1 : 0}`;
@@ -769,6 +804,7 @@ export default function ArenaHudErlebnis({
         kurve: impactRoh,
         erwartung: erw.pp,
         erwartungSpanne: spanne,
+        erwartungHinweis: erwartungsHinweis({ eignung, nebel, gruppe, erwartung: erw.pp, erwartungSpanne: spanne }),
         delta: impact - erw.pp,
         zustand: "norm" as HudZustand,
         rang: 0,
@@ -908,7 +944,7 @@ export default function ArenaHudErlebnis({
       e1 = eigen.heimTeamId === heimTeamId ? [gebuchtesE1[0], gebuchtesE1[1]] : [gebuchtesE1[1], gebuchtesE1[0]];
     }
     return { spieler, alle, zahlen, mass, e1, istPod };
-  }, [stand, namenJeSeite, playersById, disc, heimTeamId, gastTeamId, ownTeamId, gameState, erwartungFuer, kontext, ppAusWert, modus, playerCount, regel, matchdayId, wiedergabe]);
+  }, [stand, namenJeSeite, playersById, disc, heimTeamId, gastTeamId, ownTeamId, gameState, erwartungFuer, gruppe, kontext, ppAusWert, modus, playerCount, regel, matchdayId, wiedergabe]);
 
   // ---------- Einblender: On Fire / laeuft nicht im Moment des Wechsels ----------
   useEffect(() => {
@@ -1274,7 +1310,7 @@ export default function ArenaHudErlebnis({
           setSortierung({ spalte: "imp", richtung: -1 });
           setBlatt("leistung");
         }}
-        title={`${x.n} · Eignung ${x.nebel ? (x.nebel.exakt ? de1(x.nebel.mitte) : `${x.nebel.von}–${x.nebel.bis}`) : "?"} · erwarteter Impact ${nebelText && x.erwartungSpanne ? `${de1(x.erwartungSpanne[0])}–${de1(x.erwartungSpanne[1])}` : de1(x.erwartung)} · jetzt ${de1(x.impact)}${x.gebucht ? " (gebucht)" : ""}`}
+        title={`${x.n} · Eignung ${x.nebel ? (x.nebel.exakt ? de1(x.nebel.mitte) : `${x.nebel.von}–${x.nebel.bis}`) : "?"} · erwarteter Impact ${nebelText && x.erwartungSpanne ? spanneText(x.erwartungSpanne) : de1(x.erwartung)} (${x.erwartungHinweis}) · jetzt ${de1(x.impact)}${x.gebucht ? " (gebucht)" : ""}`}
       >
         {k ? (
           rolle ? <span className="du rolle" style={{ ["--rf" as string]: rolle.farbe } as CSSProperties}>{rolle.name}</span> : null
