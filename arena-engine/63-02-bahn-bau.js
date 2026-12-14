@@ -328,6 +328,7 @@
       // `u.formTag` undefined und tempoVon() liest `(u.formTag||1)` als 1.
       if(art.tagesform)L.formTag=1+(rr()-0.5)*2*art.tagesform;
       zfKoAttr.set(L,attr);   // BAHN-KONTAKT (H4b): Attribute fuer die Kontakt-Rezepte, nur in einer WeakMap
+      { const si=slotListe.findIndex(s=>s.id===sl); zfRfSlotMerken(L,si<0?idx:si); }   // 61-12 (R3): Slot-Rang fuer Startaufstellung, nur WeakMap
       LAEUFER.push(L);
     };
     // Bahn i*N+s: die Teams liegen im Wechsel nebeneinander. Fuer N=2 genau die alten zwei

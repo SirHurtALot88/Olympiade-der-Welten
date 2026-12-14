@@ -110,7 +110,7 @@
       // Nur der naechste Starter traegt Etiketten (und von den Eingelaufenen nur die letzten drei plus der Hot Seat), die uebrigen sind schlichte Figuren (die
       // Rampenuhr nennt den Naechsten ohnehin). `zfWk` -1 = steht nicht auf der Rampe.
       const zfWk=(zfSeiteAn&&u.fertig==null&&(u.startT||0)>rennT)?zfWarteIndex(u):-1;
-      if(zfWk>=ZF_RAMPE_SICHT&&u.id!==bahnFokus)continue;     // mehr als fuenf Wartende passen nicht aufs Podest, die uebrigen stehen dahinter (Rampenuhr zaehlt sie)
+      if(zfWk>=ZF_RAMPE_SICHT&&u.id!==bahnFokus&&!zfRfRasterVon(u))continue;   // 61-12 (R3): in der Aufstellung des Massenstarts stehen alle zwoelf sichtbar     // mehr als fuenf Wartende passen nicht aufs Podest, die uebrigen stehen dahinter (Rampenuhr zaehlt sie)
       const zfFokusU=zfSeiteAn&&u.id===bahnFokus;                          // der Laeufer, dem die Kamera folgt
       const zfFremd=zfSeiteAn&&!zfIsoAn&&!zfFokusU&&u.fertig==null;                  // unterwegs oder auf der Rampe, aber nicht im Fokus: nur Startnummer, gedaempft
       const zfBlase=zfFokusU&&!zfIsoAn&&u.fertig==null;                              // der Fokus traegt die Blase statt Name/Plan (auf der Rampe mit dem Countdown)

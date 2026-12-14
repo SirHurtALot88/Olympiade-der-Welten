@@ -249,6 +249,12 @@
     // Tick-Quantisierung am Startgatter, die der letzte Startfolge-Umbau schon auf 0,003
     // (innerhalb der Kader-Spannweite) bezifferte — hier mit `miss-alle-disziplinen.mjs 24
     // time-trial` vor/nach erneut nachgemessen, s. PR-Beschreibung.
+    if(zfRfAn()){   // 61-12 (R3): Rundfahrt = Startfolge nach Slots der Aufstellung (Zeitfahren: Einzelstart Slot 1 zuerst, Feld: Raster), nie nach Eignung
+      const folge=zfRfSlotFolge(LAEUFER), ab=art.zeitfahren?bahnZfStrecke.startAbstand:art.startAbstand;
+      folge.forEach((u,i)=>{u.startT=i*ab;});
+      zfRfRasterSetzen(LAEUFER);
+      return;
+    }
     const favorit=LAEUFER.reduce((a,b)=>b.eig>a.eig?b:a);
     const rest=LAEUFER.filter(u=>u!==favorit);
     const jeTeam=new Map();
@@ -270,7 +276,6 @@
     reihenfolge.push(favorit);
     const abstand=art.zeitfahren?bahnZfStrecke.startAbstand:art.startAbstand;
     reihenfolge.forEach((u,i)=>{u.startT=i*abstand;});
-    zfRfRasterSetzen(reihenfolge);   // 61-12 (R3): Feld-Etappe der Rundfahrt = Massenstart im Raster (sonst nichts)
   }
 
   // ============ BAHN-KONTAKT (H4b, 13.12., lib/resolve/bahn-kontakt.ts, docs/design/zeitfahren-benchmark-h4-konzept-13-12.md) ============
@@ -854,6 +859,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const reihe=A.reihe, nach=(u)=>reihe.find(r=>r.id===u.id);
     if(Z.halt){ const h=LAEUFER.find(o=>o.id===Z.halt.id); if(h&&h.fertig==null)return Z.halt; Z.halt=null; }   // Entscheidung und Zieleinlauf bleiben bis ins Ziel
     const fertigeZeiten=reihe.filter(r=>r.art==="ziel"&&r.zeit!=null).map(r=>r.zeit).sort((a,b)=>a-b).slice(0,3);
+    // 61-12 (R3): Feld-Etappe der Rundfahrt = Massenstart; die Spitze auf den letzten Metern ist das Bild (Zielbogen und Ziellinie im Blick), bis sie im Ziel ist. Nur Regie, keine Rechnung.
+    if(zfRfGridAn()&&!reihe.some(r=>r.art==="ziel")){
+      const spitze=[...fahrende].sort((a,b)=>b.pos-a.pos)[0];
+      if(spitze&&spitze.pos>=ZF_REGIE.entscheidungAb)return {id:spitze.id,regel:3,grund:"Zieleinlauf · "+spitze.n+" führt das Feld ins Ziel"};
+    }
     // Regel 2: Entscheidung
     const gap=Math.abs(A.seiten[0]-A.seiten[1]);
     for(const u of fahrende){

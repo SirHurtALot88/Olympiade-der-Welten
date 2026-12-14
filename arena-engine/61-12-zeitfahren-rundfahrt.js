@@ -136,8 +136,8 @@
   //     Zeitfahr-Etappe: EINZELSTART im festen Abstand 2,0 Sim-s (nicht paarweise, Chris 14.12.). Feld-Etappe: MASSENSTART, alle gleichzeitig ohne Abstand (Chris 14.12.: "beim Zeitfahren gibts Abstand, bei allen anderen Modi starten ALLE gleichzeitig im Peloton"); Windschatten und Taktik kommen mit R5.
   // Zahlen stehen hier an einer Stelle; der Messhebel zeitfahrenRundfahrtStrecke({zeitfahren:{faktor,startAbstand},feld:{...}}|null) ueberschreibt sie nur zum Kalibrieren.
   const ZF_RF_STRECKE=Object.freeze({
-    zeitfahren:Object.freeze({regel:"etappe-zeitfahren", faktor:0.4, startAbstand:2.0}),
-    feld:Object.freeze({regel:"etappe-feld", faktor:0.95, startAbstand:0})
+    zeitfahren:Object.freeze({regel:"etappe-zeitfahren", faktor:0.32, startAbstand:2.0}),
+    feld:Object.freeze({regel:"etappe-feld", faktor:0.9, startAbstand:0})
   });
   let ZF_RF_STRECKE_QA=null;
   const zfRfGebiet=()=>zfRfAn()&&zfRfSatz[zfRfIdx]?(zfRfSatz[zfRfIdx].gebiet||null):null;
@@ -146,25 +146,40 @@
     const t=(ZF_RF_STRECKE_QA||ZF_RF_STRECKE)[zfRfSatz[zfRfIdx].art==="zeitfahren"?"zeitfahren":"feld"];
     return t?{regel:t.regel||"etappe",faktor:t.faktor,startAbstand:t.startAbstand}:null;
   }
-  // MASSENSTART ALS RASTER (Chris 14.12.: "bei allen anderen Modi starten ALLE gleichzeitig im Peloton"; Koordinator: drei bis vier Reihen gestaffelt, nebeneinander, alle in Laufrichtung,
-  // kein Knaeuel, keine Rempler-Flut in den ersten Sekunden). Nur in Feld-Etappen der Rundfahrt (zfRfGridAn). Alle starten zur selben Zeit (startT 0); die hinteren Reihen stehen
-  // einfach HINTER der Startlinie: ihr Fortschritt `pos` beginnt leicht unter 0 (je Reihe 1,4 m, bei etwa 126 m Strecke), die Rechnung und das Bild sehen dieselbe Aufstellung und das Rennen
-  // kostet die hinteren Reihen die Zeit, die der Weg bis zur Linie braucht. Drei Spuren je Reihe (Bild: zfIsoFuss in 61-09), die staerksten vorn. Zustand nur in einer WeakMap (nie am Laeufer).
+  // MASSENSTART ALS RASTER NACH SLOTS (Chris 14.12.: "bei allen anderen Modi starten ALLE gleichzeitig im Peloton"; "beide Teams haben 3 Leute in der ersten Reihe und 3 in der zweiten ... je nachdem,
+  // wie man seine Aufstellung markiert"). Nur in Feld-Etappen der Rundfahrt (zfRfGridAn). Alle starten zur selben Zeit (nach 1,0 Sim-s Aufstellung im Bild, ZF_RF_AUFSTELLUNG_S; startT ist fuer alle gleich, die Wertung zaehlt ab dort), die zweite Reihe steht HINTER der Startlinie: ihr Fortschritt `pos`
+  // beginnt leicht unter 0 (2,0 m, bei etwa 126 m Strecke), Rechnung und Bild sehen dieselbe Aufstellung und das Rennen kostet die hintere Reihe den Weg bis zur Linie.
+  // Je Team stehen die Slots 1 bis 3 vorn (Slot 1 in der Mitte und vorn, Slot 2 und 3 nach aussen und je 0,7 m weiter hinten: gestaffelt, damit sich Koerper und Namen im Bild nicht decken), die Slots 4 bis 6 dahinter, das Heim-Team links, das Gast-Team rechts: sechs Fahrer nebeneinander, zwei Reihen.
+  // Der Slot-Rang kommt aus der Aufstellung (63-02 meldet ihn mit zfRfSlotMerken), nie aus der Eignung. Zustand nur in WeakMaps (nie am Laeufer, Fingerabdruck).
   // Kontakte (zfKontaktSchritt, 64-06) beginnen im Raster erst ab 10 % der Strecke statt 3 %: bis dahin hat sich das Feld auseinandergezogen und die Reihen stehen nicht mehr aufeinander.
-  const ZF_RF_REIHE_M=1.4, ZF_RF_WELT_L=126, ZF_RF_SPUREN=3, ZF_RF_KONTAKT_AB_RASTER=0.10;
-  const zfRfRaster=new WeakMap();
+  const ZF_RF_AUFSTELLUNG_S=1.0, ZF_RF_REIHE_M=2.6, ZF_RF_VERSATZ_M=0.7, ZF_RF_WELT_L=126, ZF_RF_SPUR_M=1.25, ZF_RF_REIHE_N=3, ZF_RF_KONTAKT_AB_RASTER=0.10;
+  const zfRfRaster=new WeakMap(), zfRfSlot=new WeakMap();
   const zfRfGridAn=()=>zfRfAn()&&!!zfRfSatz[zfRfIdx]&&zfRfSatz[zfRfIdx].art==="feld";
   const zfRfRasterVon=(u)=>zfRfRaster.get(u)||null;
   const zfRfKontaktAb=()=>zfRfGridAn()?ZF_RF_KONTAKT_AB_RASTER:0.03;
-  // Aufruf am Ende von zeitfahrenStartfolge (64-06) mit der fertigen Startfolge (schwach nach stark): die Besten stehen vorn.
-  function zfRfRasterSetzen(folge){
+  // Aufruf aus 63-02 (setz): Platz des Fahrers in der Aufstellung seines Teams (0 = Slot 1). Nur Merker, kein Feld am Laeufer.
+  function zfRfSlotMerken(u,rang){ zfRfSlot.set(u,rang); }
+  // Fahrer je Team in Slot-Reihenfolge (Slot 1 zuerst); gleicher Slot-Rang bleibt in Bahn-Reihenfolge.
+  function zfRfNachSlot(laeufer){
+    const jeTeam=new Map();
+    for(const u of laeufer){ if(!jeTeam.has(u.seite))jeTeam.set(u.seite,[]); jeTeam.get(u.seite).push(u); }
+    for(const l of jeTeam.values())l.sort((a,b)=>(zfRfSlot.get(a)??99)-(zfRfSlot.get(b)??99)||a.bahn-b.bahn);
+    return jeTeam;
+  }
+  // Startfolge im Zeitfahren der Rundfahrt: Slot 1 des Heim-Teams, Slot 1 des Gast-Teams, Slot 2 ... (Einzelstart, Teams im Wechsel).
+  function zfRfSlotFolge(laeufer){
+    const jeTeam=zfRfNachSlot(laeufer), teams=[...jeTeam.keys()].sort((a,b)=>a-b), folge=[];
+    for(let r=0;folge.length<laeufer.length;r++)for(const t of teams)if(jeTeam.get(t)[r])folge.push(jeTeam.get(t)[r]);
+    return folge;
+  }
+  function zfRfRasterSetzen(laeufer){
     if(!zfRfGridAn())return;
-    const n=folge.length;
-    folge.forEach((u,i)=>{
-      const j=n-1-i, reihe=Math.floor(j/ZF_RF_SPUREN), spur=j%ZF_RF_SPUREN;
-      u.startT=0; u.pos=-reihe*ZF_RF_REIHE_M/ZF_RF_WELT_L;
-      zfRfRaster.set(u,{reihe,spur});
-    });
+    const jeTeam=zfRfNachSlot(laeufer), teams=[...jeTeam.keys()].sort((a,b)=>a-b);
+    teams.forEach((t,ti)=>jeTeam.get(t).forEach((u,i)=>{
+      const reihe=Math.floor(i/ZF_RF_REIHE_N), k=i%ZF_RF_REIHE_N, vz=ti===0?-1:1;
+      u.startT=ZF_RF_AUFSTELLUNG_S; u.pos=-(reihe*ZF_RF_REIHE_M+k*ZF_RF_VERSATZ_M)/ZF_RF_WELT_L;
+      zfRfRaster.set(u,{reihe,quer:vz*(0.6+k*ZF_RF_SPUR_M)});
+    }));
   }
   // Der Gebiets-Teil des Strecken-Seeds (zfIsoStreckeSetzen): "" ausserhalb der Rundfahrt, sonst die Etappe.
   const zfRfSeedTeil=()=>zfRfAn()?"|etappe"+(zfRfIdx+1):"";
