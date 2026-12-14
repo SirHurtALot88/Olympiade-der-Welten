@@ -2257,5 +2257,104 @@
    96,
    64
   ]
+ },
+ "f_fels_gross_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one large slate grey boulder with cracks and a cap of snow and a few icicles, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9663,
+  "zweck": "grosser Felsbrocken (Iso-Probe)",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-14T16:44:45Z",
+  "gen_vorher": 1733.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1732.046,
+  "dateien": [
+   "f_fels_gross_iso.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "f_spez_a_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one tall glowing pale blue ice crystal, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9670,
+  "zweck": "Gebietsteil A (Kristall/Rippen/Pilz) (Iso-Probe)",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T16:45:07Z",
+  "gen_vorher": 1732.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1731.046,
+  "dateien": [
+   "f_spez_a_iso.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "f_bergwertung_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "two tall frost covered stone pillars joined by a wooden beam with a blue king of the mountain banner and hanging icicles, the pillar feet end in rough uneven rock, wide enough for runners to pass through, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9672,
+  "zweck": "Bergwertungs-Bogen ohne Sockel (Iso-Probe)",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-14T16:45:21Z",
+  "gen_vorher": 1731.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1730.046,
+  "dateien": [
+   "f_bergwertung_iso.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
  }
 }

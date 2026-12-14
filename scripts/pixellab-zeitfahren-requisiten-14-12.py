@@ -25,7 +25,7 @@ def pixen(name, gen, prompt, saat, zweck, ep="/create-image-pixflux", **extra):
     e = {"outline": "single color black outline", "detail": "highly detailed", "view": "side", "no_background": True, "enhance_prompt": False}
     e.update(extra)
     if ep.endswith("pixflux"):
-        e.pop("enhance_prompt", None); e["isometric"] = False
+        e.pop("enhance_prompt", None); e.setdefault("isometric", False)
     A[name] = dict(gen=gen, prompt=prompt, saat=saat, zweck=zweck, ep=ep, extra={k: v for k, v in e.items() if v is not None})
 
 
@@ -134,6 +134,11 @@ for _n, _t in _NEU.items():
 
 # m_zuschauer2 kam wieder mit Baumrahmen; dritte Fassung ohne Baeume im Text, Figuren vor leerem Hintergrund
 pixen("m_zuschauer3", (96, 64), "three small hooded figures in purple robes holding up glowing lanterns, standing side by side on a small patch of bare mud, plain empty background, dark fantasy undead swamp forest, murky green and deep purple, " + FREI, 9800 + 13 + 80, "Zuschauer-Grueppchen (ruhend), dritte Fassung")
+
+
+# Iso-Probe (Chris 14.12.: die Seitenansicht wirkt flach, Arena ist immer 2D-isometrisch): gleiche Prompts, isometric=True, view "low top-down"
+for _n in ("f_fels_gross", "f_spez_a", "f_bergwertung"):
+    _a = A[_n]; pixen(_n + "_iso", _a["gen"], _a["prompt"].replace("side view", "isometric view"), _a["saat"] + 61, _a["zweck"] + " (Iso-Probe)", isometric=True, view="low top-down")
 
 
 def protokoll():
