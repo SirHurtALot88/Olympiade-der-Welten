@@ -14,7 +14,7 @@
  * `setzeEntwicklungsParameterFuerMessung` (`scripts/miss-entwicklung.ts`); die Umgebung wird im Spiel nie gelesen.
  */
 
-import { entwicklungTempoNeu3Fuer, entwicklungVerteilungFuer, type EntwicklungsRegelQuelle } from "@/lib/resolve/entwicklung-regel";
+import { entwicklungKorridorNeu4Fuer, entwicklungTempoNeu3Fuer, entwicklungVerteilungFuer, type EntwicklungsRegelQuelle } from "@/lib/resolve/entwicklung-regel";
 
 export type EntwicklungsParameter = {
   /** Gewichte Training / Leistung (Chris, 22.11.: 60 / 40) und fuer Spieler mit dem Merkmal Diligent (75 / 25). */
@@ -64,6 +64,15 @@ export type EntwicklungsParameter = {
   fokusStaerke: number;
   /** Ab so vielen Trainingstagen mit Ziel zaehlt der Fokus (davor neutral). */
   fokusMinTage: number;
+  /** Saison-Deckel (Chris, 13.12.): hoechstes Netto einer Saison, je Attribut und als Summe der zwoelf Attribute. "neu"/"neu2"/"neu3": 30, "neu4": 20 (Sicherung). */
+  saisonZuwachsMax: number;
+  /**
+   * Weiche Bremse vor dem Saison-Deckel (nur "neu4"): ab diesem Netto der Saison (Summe der zwoelf Attribute) schrumpfen die Zuwaechse des Tages
+   * (Training und positive Leistung) mit Faktor 1 - ((Netto - Start) / (Deckel - Start))^Exponent, am Deckel auf 0. Wer weit vorne liegt, legt
+   * immer langsamer zu, statt auf den harten Deckel zu prallen. `saisonTaperStart >= saisonZuwachsMax` heisst: keine Bremse ("neu"/"neu2"/"neu3").
+   */
+  saisonTaperStart: number;
+  saisonTaperExponent: number;
 };
 
 export const ENTWICKLUNGS_PARAMETER_STANDARD: EntwicklungsParameter = {
@@ -91,6 +100,9 @@ export const ENTWICKLUNGS_PARAMETER_STANDARD: EntwicklungsParameter = {
   erwartungGewichtTage: 4,
   fokusStaerke: 0.5,
   fokusMinTage: 5,
+  saisonZuwachsMax: 30,
+  saisonTaperStart: 30,
+  saisonTaperExponent: 2,
 };
 
 /**
@@ -138,9 +150,22 @@ export const ENTWICKLUNGS_PARAMETER_NEU3: EntwicklungsParameter = {
   abbauSkala: ENTWICKLUNGS_PARAMETER_STANDARD.abbauSkala * ENTWICKLUNGS_TEMPO_NEU3,
 };
 
+/**
+ * Stempel "neu4" (Vorgabe seit 13.12., Chris: Liga-Schnitt der Netto-Entwicklung -1..+1, Top-Spieler etwa +15 je Saison, +30 ist verrueckt):
+ * Tempo, Training und Abbau wie "neu3" (1,5); die Spitze wird ueber den positiven Schwung gebremst, der Saison-Deckel liegt als Sicherung bei 20.
+ * Messung: docs/design/entwicklung-balance-22-11.md Abschnitt 12.
+ */
+export const ENTWICKLUNGS_PARAMETER_NEU4: EntwicklungsParameter = {
+  ...ENTWICKLUNGS_PARAMETER_NEU3,
+  saisonZuwachsMax: 20,
+  saisonTaperStart: 12,
+  saisonTaperExponent: 2,
+};
+
 let parameterCache: EntwicklungsParameter | null = null;
 let parameterNeu2Cache: EntwicklungsParameter | null = null;
 let parameterNeu3Cache: EntwicklungsParameter | null = null;
+let parameterNeu4Cache: EntwicklungsParameter | null = null;
 let messUeberschreibung: Partial<EntwicklungsParameter> = {};
 
 /**
@@ -152,6 +177,7 @@ export function setzeEntwicklungsParameterFuerMessung(ueberschreibung: Partial<E
   parameterCache = null;
   parameterNeu2Cache = null;
   parameterNeu3Cache = null;
+  parameterNeu4Cache = null;
 }
 
 export function entwicklungsParameter(): EntwicklungsParameter {
@@ -163,6 +189,10 @@ export function entwicklungsParameter(): EntwicklungsParameter {
 /** Die Parameter der Saison: Stempel "neu2" (Verteilung, 23.11.) rechnet mit `ENTWICKLUNGS_PARAMETER_NEU2`, "neu" mit dem Stand vom 22.11. */
 export function entwicklungsParameterFuer(gameState: EntwicklungsRegelQuelle): EntwicklungsParameter {
   if (!entwicklungVerteilungFuer(gameState)) return entwicklungsParameter();
+  if (entwicklungKorridorNeu4Fuer(gameState)) {
+    if (!parameterNeu4Cache) parameterNeu4Cache = { ...ENTWICKLUNGS_PARAMETER_NEU4, ...messUeberschreibung };
+    return parameterNeu4Cache;
+  }
   if (entwicklungTempoNeu3Fuer(gameState)) {
     if (!parameterNeu3Cache) parameterNeu3Cache = { ...ENTWICKLUNGS_PARAMETER_NEU3, ...messUeberschreibung };
     return parameterNeu3Cache;
