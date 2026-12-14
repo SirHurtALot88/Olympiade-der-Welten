@@ -273,6 +273,11 @@ export interface SetzOptionen {
   token?: string;
   /** Angebote, die schon in der LEC-Kampagne stecken, auslassen (neue Angebote nachts aufnehmen). */
   nurNeue?: boolean;
+  /**
+   * Angebote, die bei eBay in einer anderen Kampagne stecken, aber nicht in den Zielen stehen (z. B. ohne Bestand oder LEC unbekannt), mit dem
+   * Startsatz in die LEC-Kampagne holen, damit LEC alle Anzeigen steuert (Chris 14.12.2026, 57 Reste in „Kampagne für Alle“).
+   */
+  waisenUebernehmen?: boolean;
   /** Fehlgeschlagenes Anlegen einmal nach kurzer Pause wiederholen (nach dem Beenden einer alten Kampagne gibt eBay die Angebote verzögert frei). */
   wiederholeAnlegen?: boolean;
   sleep?: (ms: number) => Promise<void>;
@@ -314,6 +319,13 @@ export async function setzeSaetze(prisma: PrismaClient, ziele: Ziel[], opts: Set
   for (const z of ziele) {
     const id = String(z.listingId ?? "").trim();
     if (id) wunsch.set(id, z);
+  }
+
+  if (opts.waisenUebernehmen && lec.id) {
+    for (const [id, liste] of stand.karte) {
+      if (wunsch.has(id) || liste.some((x) => x.campaignId === lec.id)) continue;
+      wunsch.set(id, { listingId: id, satz: LEC_STANDARD_SATZ, name: `nicht in LEC geführt (aus „${liste[0].campaignName}“)` });
+    }
   }
 
   const lecEintrag = (id: string) => stand.karte.get(id)?.find((x) => x.campaignId === lec.id);

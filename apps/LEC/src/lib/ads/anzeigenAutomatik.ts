@@ -142,13 +142,13 @@ export interface LaufOptionen {
 
 /** Vorschau für „Jetzt bei eBay setzen“: alle aktiven Angebote gegen den Stand bei eBay; ändert nichts. */
 export async function vorschauAlle(prisma: PrismaClient, o: LaufOptionen = {}): Promise<SetzErgebnis> {
-  return setzeSaetze(prisma, await ladeAlleZiele(prisma), { ...o, trocken: true, wer: "Vorschau" });
+  return setzeSaetze(prisma, await ladeAlleZiele(prisma), { ...o, trocken: true, wer: "Vorschau", waisenUebernehmen: true });
 }
 
 /** „Jetzt bei eBay setzen“: alle aktiven Angebote auf ihren aktuellen Satz bringen. Gilt als erster Lauf, wenn es noch keinen gab. */
 export async function setzeAlleJetzt(prisma: PrismaClient, wer = "Knopf", o: LaufOptionen = {}): Promise<SetzErgebnis | null> {
   return exklusiv(async () => {
-    const erg = await setzeSaetze(prisma, await ladeAlleZiele(prisma), { ...o, wer });
+    const erg = await setzeSaetze(prisma, await ladeAlleZiele(prisma), { ...o, wer, waisenUebernehmen: true });
     const s = await ladeAutomatikState(prisma);
     if (!s.ersterLaufAm && erg.zaehler.fehler === 0) await speichereState(prisma, { ...s, ersterLaufAm: erg.at });
     return erg;
@@ -168,7 +168,7 @@ export async function runAnzeigenAutomatikIfDue(prisma: PrismaClient, o: LaufOpt
     try {
       let result: SetzErgebnis;
       if (plan.art === "erster") {
-        result = await setzeSaetze(prisma, await ladeAlleZiele(prisma), { fetchFn, now, sleep: o.sleep, wer: "Automatik (erster Lauf)" });
+        result = await setzeSaetze(prisma, await ladeAlleZiele(prisma), { fetchFn, now, sleep: o.sleep, wer: "Automatik (erster Lauf)", waisenUebernehmen: true });
       } else if (plan.art === "runde") {
         const r = await uebernehmeRunde(prisma, now);
         // 409 (schon übernommen) und 404 (keine Änderung) sind kein Hindernis: gesetzt wird trotzdem.
@@ -176,10 +176,10 @@ export async function runAnzeigenAutomatikIfDue(prisma: PrismaClient, o: LaufOpt
         // Immer ALLE aktiven Angebote abgleichen (Review 12.12.2026): setzeSaetze erkennt unveränderte selbst; so kommen auch Startsätze,
         // von Hand gesetzte Sätze und Fehlversuche früherer Läufe sicher bei eBay an, nicht nur die Charge dieser Runde.
         const ziele: ArtikelZiel[] = await ladeAlleZiele(prisma);
-        result = await setzeSaetze(prisma, ziele, { fetchFn, now, sleep: o.sleep, wer: "Automatik (Montags-Runde)" });
+        result = await setzeSaetze(prisma, ziele, { fetchFn, now, sleep: o.sleep, wer: "Automatik (Montags-Runde)", waisenUebernehmen: true });
       } else {
         // Nachts: neue Angebote anlegen und zugleich alles abgleichen, was seit dem letzten Lauf schiefstand (Review 12.12.2026).
-        result = await setzeSaetze(prisma, await ladeAlleZiele(prisma), { fetchFn, now, sleep: o.sleep, wer: "Automatik (nachts: neue Angebote, Abgleich)" });
+        result = await setzeSaetze(prisma, await ladeAlleZiele(prisma), { fetchFn, now, sleep: o.sleep, wer: "Automatik (nachts: neue Angebote, Abgleich)", waisenUebernehmen: true });
       }
       const frisch = await ladeAutomatikState(prisma);
       await speichereState(prisma, {
@@ -215,7 +215,7 @@ export async function uebernehmeAlteKampagne(prisma: PrismaClient, campaignId: s
     const token = await getAccessToken(prisma, fetchFn, now);
     await lecKampagne(prisma, token, fetchFn, { now });
     const { name } = await beendeAlteKampagne(prisma, token, campaignId, fetchFn, { wer, now });
-    const ergebnis = await setzeSaetze(prisma, await ladeAlleZiele(prisma), { fetchFn, now, token, sleep: o.sleep, wer, wiederholeAnlegen: true });
+    const ergebnis = await setzeSaetze(prisma, await ladeAlleZiele(prisma), { fetchFn, now, token, sleep: o.sleep, wer, wiederholeAnlegen: true, waisenUebernehmen: true });
     const s = await ladeAutomatikState(prisma);
     if (!s.ersterLaufAm && ergebnis.zaehler.fehler === 0) await speichereState(prisma, { ...s, ersterLaufAm: ergebnis.at });
     await protokolliere(prisma, { at: now.toISOString(), wer, text: `Nach dem Beenden von „${name}“: ${zusammenfassung(ergebnis)}` });
