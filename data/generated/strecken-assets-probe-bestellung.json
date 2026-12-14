@@ -258,5 +258,71 @@
    320,
    400
   ]
+ },
+ "f2_tor_breit": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a very wide frost covered stone gate turned 45 degrees and seen diagonally from a corner, two massive cracked stone pillars far apart with both side faces visible, joined by one long straight heavy stone beam, a long plain pale blue cloth banner hanging evenly under the whole beam, the same thickness all along, thick snow and ice crusts and short icicles on the beam, a burning iron lantern with blue flame on each pillar, snow drifting softly around the pillar feet, an open wide passage between the pillars, the gate is much wider than the runners, very tall slender pillars and a very high open passage under the beam, the whole gate is tall and imposing, the passage is about one and a half times as high as a normal doorway, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, frozen glacier pass, pale blue, white and slate grey, cold blue light",
+  "saat": 14304,
+  "zweck": "breites Start-/Ziel-Tor 1,4x hoch (6 Spuren), Bauskript schneidet Pfeiler + Mittelstueck",
+  "gen": [
+   320,
+   400
+  ],
+  "datum": "2026-12-14T21:10:13Z",
+  "gen_vorher": 1651.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1650.046,
+  "dateien": [
+   "f2_tor_breit.png"
+  ],
+  "groesse": [
+   320,
+   400
+  ]
+ },
+ "f3_tor_breit": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a very wide frost covered stone gate turned 45 degrees and seen diagonally from a corner, two massive cracked stone pillars far apart with both side faces visible, joined by one very long straight heavy thick stone beam with a snow covered top, the whole long stone beam clearly visible from end to end, a small short narrow pale blue cloth banner hanging from the middle of the beam, covering only a small part of the beam, short icicles on the beam, a burning iron lantern with blue flame on each pillar, snow drifting softly around the pillar feet, an open wide passage between the pillars, the gate is much wider than the runners, very tall slender pillars and a very high open passage under the beam, the whole gate is tall and imposing, the passage is about one and a half times as high as a normal doorway, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, frozen glacier pass, pale blue, white and slate grey, cold blue light",
+  "saat": 14305,
+  "zweck": "breites Start-/Ziel-Tor 1,4x hoch (6 Spuren), Bauskript schneidet Pfeiler + Mittelstueck",
+  "gen": [
+   320,
+   400
+  ],
+  "datum": "2026-12-14T21:11:49Z",
+  "gen_vorher": 1650.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1649.046,
+  "dateien": [
+   "f3_tor_breit.png"
+  ],
+  "groesse": [
+   320,
+   400
+  ]
  }
 }

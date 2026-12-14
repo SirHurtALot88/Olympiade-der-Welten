@@ -1,51 +1,49 @@
 {
  "tor": {
+  "modus": "rechts",
   "links": [
-   128,
-   300
-  ],
-  "tuch": [
-   60,
-   198
+   320,
+   400
   ],
   "mitte": [
-   20,
-   110
+   16,
+   88
   ],
   "rechts": [
-   112,
-   300
+   140,
+   400
   ],
   "tuch_flaeche": {
-   "x0": 3,
-   "x1": 58,
-   "oben_links": 66,
+   "x0": 108,
+   "x1": 156,
+   "oben_links": 70,
    "neigung": 0.5,
-   "unten": 192
+   "unten": 210
   },
   "regel": {
-   "x_b0": 128,
-   "x_b1": 188,
-   "x_l": 188,
-   "x_r": 208,
-   "periode_dx": 20,
-   "periode_dy": 10,
+   "x_b1": 186,
+   "x_l": 186,
+   "x_r": 202,
+   "rechts_ursprung_x": 180,
+   "periode_dx": 16,
+   "periode_dy": 9,
    "balken_y": [
-    40,
-    150
+    84,
+    172
    ],
+   "spiegeln": false,
    "spur_px": 36,
-   "durchgang_w0": 80,
+   "durchgang_w0": 54,
    "fuss_links": [
-    100,
-    205
+    82,
+    268
    ],
    "fuss_rechts": [
-    242,
-    275
+    232,
+    355
    ],
-   "pfeiler_halb": 36,
-   "text": "k = max(1, 1 + round((spur_px*spuren - w0) / dx)), k1 = k // 2, k2 = k - k1. Zusammenbau: links bei (0,0); Mittelstueck i < k1 bei (x_b0 + i*dx, balken_y0 + (x_b0 - x_l)/2 + i*dy); Tuchzone bei (x_b0 + k1*dx, k1*dy); Mittelstueck j < k2 bei (x_b1 + (k1+j)*dx, balken_y0 + (x_b1 - x_l)/2 + (k1+j)*dy); rechts bei (x_r + (k-1)*dx, (k-1)*dy). Reihenfolge links, Mitte, Tuch, Mitte, rechts (rechts zuletzt). Referenz: tor_zusammen() in scripts/baue-strecken-assets-probe.py"
+   "pfeiler_halb": 48,
+   "text": "a = max(0, round((spur_px*spuren - w0) / dx)). Zusammenbau: links bei (0,0) (volle Rohbildgroesse, durchsichtig ab x_b1); Mittelstueck j < a bei (x_b1 + j*dx, balken_y0 + round((x_b1 - x_l)*dy/dx) + j*dy); rechts bei (rechts_ursprung_x + a*dx, a*dy). Reihenfolge links, Mitte, rechts. Referenz: tor_zusammen_rechts() in scripts/baue-strecken-assets-probe.py"
   }
  }
 }

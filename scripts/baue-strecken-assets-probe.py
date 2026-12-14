@@ -27,8 +27,10 @@ TEAM = [(214, 64, 64), (64, 110, 214), (230, 190, 50), (70, 170, 90), (170, 90, 
 # x_l/x_r = Spalten des Mittelstuecks (reiner Balken, Breite P = x_r - x_l, gerade), x_b0/x_b1 = Tuchzone, balken_y = Zeilen des Balkens in den Spalten x_l bis x_r,
 # platte = Schneeplatte unter dem Tor wegnehmen (ab Zeile), tuch = Tuchflaeche in Bildpunkten der Tuchzone (fuer Schrift/Teamfarbe der Engine)
 GEBIETE = {
-    "frostpass": dict(roh="f_tor_breit", boden="zf-frostpass/boden.png", x_l=188, x_r=208, x_b0=128, x_b1=188, balken_y=(40, 150), tuch_ende=198,
-                      fuss_l=(100, 205), fuss_r=(242, 275), halb=36, w0=80, platte=185, tuch=dict(x0=3, x1=58, oben_links=66, neigung=0.5, unten=192)),
+    # Frostpass: dritte Bestellung f3_tor_breit (Versuch 2 der hohen Fassung, Durchfahrt ca. 165 px): dicker Steinbalken mit Schneekappe liegt frei, kleines Tuch links.
+    # Das niedrige erste Tor (f_tor_breit) und die Wand-Fassung (f2_tor_breit, Balken ganz hinter dem Tuch) bleiben als Rohbilder im Repo.
+    "frostpass": dict(roh="f3_tor_breit", boden="zf-frostpass/boden.png", modus="rechts", x_l=186, x_r=202, dy=9, x_b1=186, zu_rechts=[(180, 186, 285)], balken_y=(84, 172),
+                      saum=(160, 0.5625), fuss_l=(82, 268), fuss_r=(232, 355), halb=48, w0=54, platte=None, tuch=dict(x0=108, x1=156, oben_links=70, neigung=0.5, unten=210)),
     "wuestenpfad": dict(roh="w_tor_breit", boden="zf-wuestenpfad/boden.png", x_l=194, x_r=206, x_b0=112, x_b1=192, balken_y=(86, 132), tuch_ende=None,
                         fuss_l=(80, 295), fuss_r=(247, 378), halb=40, w0=85, platte=None, splitter=(0, 13, 140), oben_weg=(0, 9, 56), tuch=dict(x0=3, x1=78, oben_links=57, neigung=0.5, unten=190)),
     # Moorwald: Rohbild fiel nach rechts steigend aus und wird gespiegelt (Balken faellt dann wie bei den anderen nach rechts ab). Tuch bleibt links am Pfeiler, die Balkenstuecke

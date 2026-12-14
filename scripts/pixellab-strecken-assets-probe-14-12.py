@@ -39,6 +39,21 @@ def tor(k, gebiet_stil, text, saat):
         extra={"outline": "single color black outline", "detail": "highly detailed", "view": "low top-down", "no_background": True, "isometric": True})
 
 
+# Frostpass nachbestellt: das erste Tor (f_tor_breit) war niedrig (Durchfahrt ca. 120 px), jetzt mit dem hohen Prompt (Ziel 165 px) wie die anderen
+tor("f2", "frozen glacier pass, pale blue, white and slate grey, cold blue light",
+    "a very wide frost covered stone gate turned 45 degrees and seen diagonally from a corner, two massive cracked stone pillars far apart with both side faces visible, "
+    "joined by one long straight heavy stone beam, a long plain pale blue cloth banner hanging evenly under the whole beam, the same thickness all along, "
+    "thick snow and ice crusts and short icicles on the beam, a burning iron lantern with blue flame on each pillar, snow drifting softly around the pillar feet, "
+    "an open wide passage between the pillars, the gate is much wider than the runners", 14304)
+
+# f2_tor_breit: Balken komplett hinter dem Tuch versteckt (nur Wand aus Tuch), deshalb Versuch 2 von 2 fuer Frostpass: kurzes schmales Tuch, schwerer Steinbalken sichtbar
+tor("f3", "frozen glacier pass, pale blue, white and slate grey, cold blue light",
+    "a very wide frost covered stone gate turned 45 degrees and seen diagonally from a corner, two massive cracked stone pillars far apart with both side faces visible, "
+    "joined by one very long straight heavy thick stone beam with a snow covered top, the whole long stone beam clearly visible from end to end, "
+    "a small short narrow pale blue cloth banner hanging from the middle of the beam, covering only a small part of the beam, "
+    "short icicles on the beam, a burning iron lantern with blue flame on each pillar, snow drifting softly around the pillar feet, "
+    "an open wide passage between the pillars, the gate is much wider than the runners", 14305)
+
 tor("w", "dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, turquoise accents",
     "a very wide weathered sandstone gate turned 45 degrees and seen diagonally from a corner, two massive cracked carved sandstone pillars far apart with both side faces visible, "
     "joined by one long straight heavy sandstone beam, a long plain turquoise cloth banner hanging evenly under the whole beam, the same thickness all along, "
