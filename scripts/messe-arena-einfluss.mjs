@@ -131,6 +131,7 @@ const BB_REGEL = (schalter.find((a) => a.startsWith("--basketball-regel=")) ?? "
 // --zeitfahren-strecke=alt|lang|<json> (28.11., additiv): Messhebel `zeitfahrenStrecke` des Motors (docs/design/zeitfahren-laenger-28-11.md);
 // ohne den Schalter die Motor-Vorgabe "lang".
 const BAHN_KONTAKT = (schalter.find((a) => a.startsWith("--bahn-kontakt=")) ?? "").slice("--bahn-kontakt=".length) || null;   // 13.12. H4b: neu|alt
+const ZF_TYP = (schalter.find((a) => a.startsWith("--zeitfahren-typ=")) ?? "").slice("--zeitfahren-typ=".length) || null;   // 14.12. Streckentypen: flach|bergig|kopfstein|dirt|klassisch
 const ZF_STRECKE = (schalter.find((a) => a.startsWith("--zeitfahren-strecke=")) ?? "").slice("--zeitfahren-strecke=".length) || null;
 // --takeshi-kurs=alt|lang|<json> (29.11., additiv): Messhebel `takeshiKurs` des Motors (docs/design/spieldauer-runde2-29-11.md);
 // ohne den Schalter die Motor-Vorgabe "lang".
@@ -194,6 +195,8 @@ if (ZF_STRECKE) await seite.evaluate((w) => window.__arena.zeitfahrenStrecke(w),
 if (ZF_STRECKE) console.log(`Zeitfahren-Strecke: ${ZF_STRECKE}`);
 if (BAHN_KONTAKT) await seite.evaluate((w) => window.__arena.bahnKontakt(w), BAHN_KONTAKT);
 if (BAHN_KONTAKT) console.log(`Bahn-Kontakt: ${BAHN_KONTAKT}`);
+if (ZF_TYP) await seite.evaluate((w) => window.__arena.zeitfahrenTyp(w), ZF_TYP.startsWith("{") ? JSON.parse(ZF_TYP) : ZF_TYP);
+if (ZF_TYP) console.log(`Zeitfahren-Typ: ${ZF_TYP}`);
 if (TK_KURS) await seite.evaluate((w) => window.__arena.takeshiKurs(w), TK_KURS.startsWith("{") ? JSON.parse(TK_KURS) : TK_KURS);
 if (TK_KURS) console.log(`Takeshi-Kurs: ${TK_KURS}`);
 if (DAUER) await seite.evaluate((w) => window.__arena.dauerBloecke(w), DAUER);

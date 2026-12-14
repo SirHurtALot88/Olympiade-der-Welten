@@ -1,0 +1,531 @@
+{
+ "boden_sand_ocker.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 8021,
+  "prompt": "coarse ochre and tan arena sand texture with scattered fine pebbles, shallow scuffs and a few faint boot prints, extreme close-up macro texture of ground, pixel art, the texture fills the whole frame completely edge to edge, seamless, flat even lighting, no border, no frame, no vignette, no walls, no objects, no tiles, no grid lines, no symbols, no skulls, no text",
+  "parameter": {
+   "outline": "lineless",
+   "detail": "medium detail",
+   "view": "high top-down",
+   "no_background": false
+  },
+  "generationen": 1.0,
+  "zweck": "Boden: Sand ocker, Textur",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#boden_sand_a3",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py"
+ },
+ "boden_sand_verweht.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 8022,
+  "prompt": "pale cream windswept sand texture with soft wavy ripples and fine grain, extreme close-up macro texture of ground, pixel art, the texture fills the whole frame completely edge to edge, seamless, flat even lighting, no border, no frame, no vignette, no walls, no objects, no tiles, no grid lines, no symbols, no skulls, no text",
+  "parameter": {
+   "outline": "lineless",
+   "detail": "medium detail",
+   "view": "high top-down",
+   "no_background": false
+  },
+  "generationen": 1.0,
+  "zweck": "Boden: Sand hell, Wellen",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#boden_sand_b3",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py"
+ },
+ "boden_dreck_dunkel.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 8023,
+  "prompt": "dark brown packed dirt texture, trampled with deep scuffs and drag marks, mottled with darker stains, extreme close-up macro texture of ground, pixel art, the texture fills the whole frame completely edge to edge, seamless, flat even lighting, no border, no frame, no vignette, no walls, no objects, no tiles, no grid lines, no symbols, no skulls, no text",
+  "parameter": {
+   "outline": "lineless",
+   "detail": "medium detail",
+   "view": "high top-down",
+   "no_background": false
+  },
+  "generationen": 1.0,
+  "zweck": "Boden: Dreck dunkel zertreten",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#boden_sand_c3",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py"
+ },
+ "mauer_front.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 8201,
+  "prompt": "seamless horizontally tiling front view of a gladiator arena wall: large weathered sandstone blocks in neat rows with a capstone row at the top, dark mortar lines, a few old dark red blood stains and cracks, flat even lighting, beautifully hand painted chunky 16-bit pixel art, ancient dark fantasy gladiator arena, grimy and dirty, rich mottled detail, soft dithered shading, no text, no letters, no characters, no people",
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "side",
+   "no_background": false
+  },
+  "generationen": 1.0,
+  "zweck": "Mauer Frontansicht (Stilprobe)",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#mauer_front_a",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py"
+ },
+ "stein_oben.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 8401,
+  "prompt": "worn sandstone paving slabs with narrow dark joints, scuffed and cracked, a few old dark red blood stains, extreme close-up macro texture of ground, pixel art, the texture fills the whole frame completely edge to edge, seamless, flat even lighting, no border, no frame, no vignette, no walls, no objects, no tiles, no grid lines, no symbols, no skulls, no text",
+  "parameter": {
+   "outline": "lineless",
+   "detail": "medium detail",
+   "view": "high top-down",
+   "no_background": false
+  },
+  "generationen": 1.0,
+  "zweck": "Tribuene: Steinplatten Oberflaeche",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#stein_oben_a",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py"
+ },
+ "saeule_heil_a.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 8101,
+  "prompt": "a standing round stone column with a square base and a capital on top, carved weathered sandstone blocks, with an iron fire bowl burning on top, a few old blood stains on it, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "generationen": 1.0,
+  "zweck": "Saeule heil (Stilprobe)",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#saeule_heil_a",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py"
+ },
+ "saeule_heil_b.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 8102,
+  "prompt": "a standing round stone column with a square base and a capital on top, carved weathered sandstone blocks, a small carved demon skull ornament in the middle of the shaft and a rusty iron ring with a hanging chain, a few old blood stains on it, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "generationen": 1.0,
+  "zweck": "Saeule heil, Variante b (Schaedel, Kette)",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#saeule_heil_b",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py"
+ },
+ "saeule_bruch_a.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 8103,
+  "prompt": "a broken round stone column, the shaft snapped off halfway with a jagged top edge, a fallen column drum and chunks of rubble lying at its base, carved weathered sandstone blocks, cracks, a few old blood stains, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "generationen": 1.0,
+  "zweck": "Saeule zerbrochen a",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#saeule_bruch_a",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py"
+ },
+ "saeule_bruch_b.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 8104,
+  "prompt": "a ruined stone column stump with a square base, only the lower third left standing with a jagged broken top, small rubble and a cracked stone ball lying beside it, carved weathered sandstone, a few old blood stains, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "generationen": 1.0,
+  "zweck": "Saeule zerbrochen b",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#saeule_bruch_b",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py"
+ },
+ "barrikade_a.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 8111,
+  "prompt": "a low wooden barricade of sharpened wooden stakes slanted outward and lashed together with rope on two thick horizontal beams, a row of sharp spikes, the barricade runs diagonally from the upper left to the lower right, a few old blood stains, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "generationen": 1.0,
+  "zweck": "Barrikade a: Pfahlsperre",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#barrikade_a",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py"
+ },
+ "barrikade_b.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 8112,
+  "prompt": "a low barricade made of stacked rough sandstone blocks and heavy wooden planks with rusty iron spikes sticking out on top, broken wooden shield pieces leaning on it, the barricade runs diagonally from the upper right to the lower left, a few old blood stains, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "generationen": 1.0,
+  "zweck": "Barrikade b: Stein und Holz",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#barrikade_b",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py"
+ },
+ "kabine.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 8121,
+  "prompt": "a commentator booth for an arena: a small wooden and sandstone box with a big glowing open window and a striped awning, mounted on thick stone stilts, two small speaker horns on the roof, a banner hanging at the front, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "generationen": 1.0,
+  "zweck": "Kommentatoren-Kabine",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#kabine_a",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py"
+ },
+ "tor_heim_zu.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 8132,
+  "prompt": "a stone arched gateway built into a thick sandstone wall segment, the wall runs diagonally from the upper right to the lower left and the arch opening faces the lower right, two burning wall torches beside the arch, a heavy iron portcullis grate is fully lowered in the arch and closes the opening, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "generationen": 1.0,
+  "zweck": "Heim-Tor zu, Variante b (gleicher Stil wie offen_b)",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#tor_heim_zu_b",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py"
+ },
+ "tor_heim_offen.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 8131,
+  "prompt": "a stone arched gateway built into a thick sandstone wall segment, the wall runs diagonally from the upper right to the lower left and the arch opening faces the lower right, two burning wall torches beside the arch, a heavy iron portcullis grate is raised up into the arch, only its spikes are visible at the top of the opening, the opening is an empty dark passage, dark ground behind it, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "generationen": 1.0,
+  "zweck": "Heim-Tor offen, gleiche Saat wie zu_a",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#tor_heim_offen_b",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py"
+ },
+ "tor_gast_zu.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 8141,
+  "prompt": "a pair of two tall wooden posts with iron caps standing apart on sandy ground, each post carries a large teal blue cloth banner with a gold fringe, the pair spans diagonally from the upper right to the lower left, a thick rope with iron rings is stretched between the two posts, closing the gap, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "generationen": 1.0,
+  "zweck": "Gast-Tor zu (Fahnenpfosten mit Seil)",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#tor_gast_zu_a",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py"
+ },
+ "tor_gast_offen.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 8141,
+  "prompt": "a pair of two tall wooden posts with iron caps standing apart on sandy ground, each post carries a large teal blue cloth banner with a gold fringe, the pair spans diagonally from the upper right to the lower left, no rope between the posts, the gap is completely open, a short loose rope lies curled on the sand, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, ancient dark fantasy gladiator arena, weathered warm sandstone and dark iron, grimy with a few old dark red blood stains, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "generationen": 1.0,
+  "zweck": "Gast-Tor offen, gleiche Saat wie zu_a",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#tor_gast_offen_b",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py"
+ },
+ "publikum_jubel_a.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 8301,
+  "prompt": "four cheering spectators with both arms raised and open mouths, chunky 16-bit pixel art, dark fantasy gladiator arena crowd, front view, upper bodies of a tight group of four spectators side by side, a mix of fantasy creatures (orc, red demon, human, skeleton, goblin) in colorful ragged clothes, cute chibi proportions, small sprite on transparent background, no text, no letters",
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "generationen": 1.0,
+  "zweck": "Publikum jubelnd a",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#publikum_jubel_a",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py"
+ },
+ "publikum_jubel_b.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 8302,
+  "prompt": "four cheering spectators, two of them waving fists and one holding a small banner, chunky 16-bit pixel art, dark fantasy gladiator arena crowd, front view, upper bodies of a tight group of four spectators side by side, a mix of fantasy creatures (orc, red demon, human, skeleton, goblin) in colorful ragged clothes, cute chibi proportions, small sprite on transparent background, no text, no letters",
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "generationen": 1.0,
+  "zweck": "Publikum jubelnd b",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#publikum_jubel_b",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py"
+ },
+ "publikum_sitz_a.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 8311,
+  "prompt": "four seated spectators sitting calmly on a stone bench, watching, one eating, chunky 16-bit pixel art, dark fantasy gladiator arena crowd, front view, upper bodies of a tight group of four spectators side by side, a mix of fantasy creatures (orc, red demon, human, skeleton, goblin) in colorful ragged clothes, cute chibi proportions, small sprite on transparent background, no text, no letters",
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "generationen": 1.0,
+  "zweck": "Publikum sitzend a",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#publikum_sitz_a",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py"
+ },
+ "publikum_sitz_b.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 8312,
+  "prompt": "four seated spectators sitting on a stone bench leaning forward and pointing, one holding a mug, chunky 16-bit pixel art, dark fantasy gladiator arena crowd, front view, upper bodies of a tight group of four spectators side by side, a mix of fantasy creatures (orc, red demon, human, skeleton, goblin) in colorful ragged clothes, cute chibi proportions, small sprite on transparent background, no text, no letters",
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "generationen": 1.0,
+  "zweck": "Publikum sitzend b",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#publikum_sitz_b",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py"
+ },
+ "fx_zauberkreis.png": {
+  "quelle": "PixelLab /v2/vfx",
+  "datum": "2026-12-13",
+  "saat": null,
+  "prompt": "pixel art effect for a dark fantasy arena game, chunky 16-bit pixels, strong readable shape, transparent background, loops smoothly, no text, no letters. A magic circle lying flat on the ground seen in 2:1 isometric perspective as a wide ellipse: glowing orange and violet runes on two concentric rings with a pulsing inner glow and a few sparks rising, about 128 pixels wide.",
+  "parameter": {
+   "artist": "lite"
+  },
+  "generationen": 2.0,
+  "zweck": "Zauberkreis am Boden (Magier kuendigt Flaechenzauber an)",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#fx_zauberkreis",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py",
+  "effekt": {
+   "canvas": {
+    "h": 107,
+    "w": 193
+   },
+   "frames": 12,
+   "fps": 12,
+   "anker": {
+    "x": 125,
+    "y": 72,
+    "kind": "origin"
+   }
+  }
+ },
+ "fx_heilstrahl.png": {
+  "quelle": "PixelLab /v2/vfx",
+  "datum": "2026-12-13",
+  "saat": null,
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A horizontal healing beam: a straight glowing ribbon of green and gold light with small plus-shaped sparkles flowing along it from left to right, about 96 pixels long and 24 pixels tall.",
+  "parameter": {
+   "artist": "lite"
+  },
+  "generationen": 1.0,
+  "zweck": "Heilstrahl von Heiler zu Ziel",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#fx_heilstrahl",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py",
+  "effekt": {
+   "canvas": {
+    "h": 24,
+    "w": 96
+   },
+   "frames": 12,
+   "fps": 12,
+   "anker": {
+    "x": 48,
+    "y": 12,
+    "kind": "origin"
+   }
+  }
+ },
+ "fx_heilpuls.png": {
+  "quelle": "PixelLab /v2/vfx",
+  "datum": "2026-12-13",
+  "saat": null,
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A healing pulse flat on the ground in 2:1 isometric perspective: a green and gold ring of light expands outward as a wide ellipse with rising plus-shaped sparkles, about 128 pixels wide.",
+  "parameter": {
+   "artist": "lite"
+  },
+  "generationen": 1.0,
+  "zweck": "Heilpuls auf alle im Umkreis",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#fx_heilpuls",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py",
+  "effekt": {
+   "canvas": {
+    "h": 100,
+    "w": 128
+   },
+   "frames": 16,
+   "fps": 12,
+   "anker": {
+    "x": 64,
+    "y": 56,
+    "kind": "origin"
+   }
+  }
+ },
+ "fx_schutzbogen.png": {
+  "quelle": "PixelLab /v2/vfx",
+  "datum": "2026-12-13",
+  "saat": null,
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A protective shield dome: a translucent cyan and white energy half-dome with a bright rim and faint hexagon pattern, flickering, about 96 pixels wide and 80 pixels tall.",
+  "parameter": {
+   "artist": "lite"
+  },
+  "generationen": 1.0,
+  "zweck": "Schutzbogen (Beschuetzer deckt)",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#fx_schutzbogen",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py",
+  "effekt": {
+   "canvas": {
+    "h": 80,
+    "w": 96
+   },
+   "frames": 16,
+   "fps": 12,
+   "anker": {
+    "x": 48,
+    "y": 40,
+    "kind": "origin"
+   }
+  }
+ },
+ "fx_respawn_licht.png": {
+  "quelle": "PixelLab /v2/vfx",
+  "datum": "2026-12-13",
+  "saat": null,
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A respawn light: a tall column of warm white and gold light standing on a glowing ground ellipse with sparks floating upward, about 64 pixels wide and 112 pixels tall.",
+  "parameter": {
+   "artist": "lite"
+  },
+  "generationen": 1.0,
+  "zweck": "Respawn-Licht am Tor",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#fx_respawn_licht",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py",
+  "effekt": {
+   "canvas": {
+    "h": 112,
+    "w": 64
+   },
+   "frames": 12,
+   "fps": 12,
+   "anker": {
+    "x": 32,
+    "y": 98,
+    "kind": "origin"
+   }
+  }
+ },
+ "fx_pfeil.png": {
+  "quelle": "PixelLab /v2/vfx",
+  "datum": "2026-12-13",
+  "saat": null,
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A flying arrow pointing to the right with a short motion streak behind it: wooden shaft, steel tip, feather fletching, about 64 pixels wide and 16 pixels tall.",
+  "parameter": {
+   "artist": "lite"
+  },
+  "generationen": 2.0,
+  "zweck": "Pfeil des Fernkaempfers",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#fx_pfeil",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py",
+  "effekt": {
+   "canvas": {
+    "h": 24,
+    "w": 108
+   },
+   "frames": 8,
+   "fps": 12,
+   "anker": {
+    "x": 54,
+    "y": 12,
+    "kind": "origin"
+   }
+  }
+ },
+ "fx_lavakugel.png": {
+  "quelle": "PixelLab /v2/vfx",
+  "datum": "2026-12-13",
+  "saat": null,
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A molten lava fireball flying to the right: a round glowing orange and red ball with dark crust cracks and a trail of flames and embers behind it, about 64 pixels wide and 40 pixels tall.",
+  "parameter": {
+   "artist": "lite"
+  },
+  "generationen": 1.0,
+  "zweck": "Lavakugel des Magiers",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#fx_lavakugel",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py",
+  "effekt": {
+   "canvas": {
+    "h": 44,
+    "w": 83
+   },
+   "frames": 12,
+   "fps": 12,
+   "anker": {
+    "x": 51,
+    "y": 22,
+    "kind": "origin"
+   }
+  }
+ },
+ "fx_zauberkugel.png": {
+  "quelle": "PixelLab /v2/vfx",
+  "datum": "2026-12-13",
+  "saat": null,
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A magic orb flying to the right: a round glowing violet and white energy ball with a short comet tail of violet light behind it, about 48 pixels wide and 32 pixels tall.",
+  "parameter": {
+   "artist": "lite"
+  },
+  "generationen": 1.0,
+  "zweck": "Zauberkugel",
+  "protokoll": "data/generated/tdm-buehne-bestellung.json#fx_zauberkugel",
+  "skript": "scripts/pixellab-tdm-buehne-13-12.py",
+  "effekt": {
+   "canvas": {
+    "h": 35,
+    "w": 78
+   },
+   "frames": 8,
+   "fps": 12,
+   "anker": {
+    "x": 53,
+    "y": 17,
+    "kind": "origin"
+   }
+  }
+ },
+ "_hinweis": "Alle Bilder in diesem Ordner stammen aus PixelLab (TDM-Benchmark P4, 13.12.): Props/Texturen mit /v2/create-image-pixen, Effekte mit /v2/vfx (lite). Props wurden nur an den transparenten Raendern beschnitten. Fusspunkte und Effekt-Rahmen: info.json. Bestellskript scripts/pixellab-tdm-buehne-13-12.py, Bau scripts/tdm-buehne-assets-bauen.py."
+}

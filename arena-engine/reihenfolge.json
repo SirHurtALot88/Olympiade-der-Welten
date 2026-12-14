@@ -694,6 +694,15 @@
       "inhalt": "Kern-Buehne B1: Kachelkarte, eine Umrechnung Boden -> Bild (Ansicht Raute), Tiefensortierung, Boden in Zwischenflaeche, Figuren-Blickwahl; TDM zeichnet damit"
     },
     {
+      "datei": "61-10-tdm-buehne-gemalt.js",
+      "anker": "  // ==================== TDM-BUEHNE (Benchmark-Schritt P4, 13.12.): DIE GEMALTE ARENA",
+      "davor": 0,
+      "disziplinen": [
+        "kern"
+      ],
+      "inhalt": "TDM-Buehne P4: gemalte Arena (Atlas: Sandboden aus PixelLab-Bildern, Tribuene mit Publikum, Mauer), Requisiten (Saeulen, Barrikaden, Kessel), Tore, Kabine, Effekt-Blaetter; nur mit Stempel arenaKern"
+    },
+    {
       "datei": "61-01-kern-boden-kulisse-ton.js",
       "anker": "  // DER BODEN, auf dem gekaempft wird.",
       "davor": 1,
@@ -743,6 +752,20 @@
       "inhalt": "Zeitfahren Iso (Z1-Z3): Welt mit Hoehenstufen aus den Zonen, Klippen, Schlucht mit Bruecke, Szenen-Reihenfolge, Regie-Kamera, Mini-Karte, Regie-Feld, Klicks"
     },
     {
+      "datei": "61-10-zeitfahren-hoehenrelief.js",
+      "anker": "  // ==================== ZEITFAHREN: ECHTES HOEHENRELIEF (14.12.)",
+      "davor": 0,
+      "disziplinen": ["time-trial"],
+      "inhalt": "Zeitfahren Iso: echtes Hoehenrelief (Bergmasse aus der Rechnung, Hoehenlinien, Hangschatten, Hoehenfarbe, Zonenpfeile), Tiefenbild und Verdeckung von Figuren und Requisiten hinter Haengen"
+    },
+    {
+      "datei": "61-11-zeitfahren-streckentyp.js",
+      "anker": "  // ==================== ZEITFAHREN: STRECKENTYP JE SPIEL (14.12.)",
+      "davor": 0,
+      "disziplinen": ["time-trial"],
+      "inhalt": "Zeitfahren Streckentyp je Spiel: Typen flach, bergig, Kopfstein, Dirt (Zonen, Belag, Kosten), Wahl aus dem Umschlag, Belag-Tempo und -Zehrung"
+    },
+    {
       "datei": "61-07-climbing-wand-kulisse.js",
       "anker": "  // ================== CLIMBING: EINE ECHTE W",
       "davor": 0,
@@ -755,6 +778,13 @@
       "davor": 0,
       "disziplinen": ["staffel"],
       "inhalt": "Staffel: Oval-Boden (bodenSpurtOval)"
+    },
+    {
+      "datei": "61-10-kern-regie.js",
+      "anker": "  // <hash-aus> KERN-REGIE (TDM-Benchmark P5, 13.12.)",
+      "davor": 0,
+      "disziplinen": ["kern"],
+      "inhalt": "Kern-Regie P5 (hash-aus): reine Funktion Ereignisse + Uhr -> Einstellung (Prioritaet, Ansage 1 s vorher, Mindestdauer 2 s, 3 s zwischen harten Schnitten, drei Naehen, kleines Fenster, knappes Ende, freier Modus)"
     },
     {
       "datei": "62-01-bahn-art-kopf.js",
@@ -946,6 +976,13 @@
       "inhalt": "Sichtbare Skill-Effekte, Zeit-Dehnung, Sendungsrahmen-Taktung, Render-Interpolation, Live-Stand"
     },
     {
+      "datei": "70-02-kommentar-abspieler.js",
+      "anker": "  // KOMMENTAR-ABSPIELER (13.12., Chris",
+      "davor": 1,
+      "disziplinen": ["kern"],
+      "inhalt": "Kommentar-Abspieler (Gorrak/Vex): Ereignis-Tabelle KOM_EV, Warteschlange mit Vorrang, Satzwahl ohne Wiederholung, Wiedergabe ueber bkPegel; Zeitfahren-Beobachter kommentarZeitfahrenBeobachten (nur Anzeige und Ton)"
+    },
+    {
       "datei": "71-01-ui-hud-system.js",
       "anker": "  // HUD-SYSTEM (17.11., docs/design/hud-syst",
       "davor": 1,
@@ -1035,6 +1072,13 @@
       "davor": 1,
       "disziplinen": ["battlefield"],
       "inhalt": "Battlefield-Pod: Replay (die sichtbare Arena spielt das fertige Gefecht ab)"
+    },
+    {
+      "datei": "82-04-tdm-regie.js",
+      "anker": "  // <hash-aus> TDM-REGIE (TDM-Benchmark P5, 13.12.)",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Regie P5 (hash-aus): Ereignisstrom des Gefechts fuer die Kern-Regie, Regie-Kamera (Zoom, Fahrt, Schnitt) in kernBuehneBereit, kleines Fenster, freier Modus (Klick, Esc), Lesesonde regieStand, sondenTdmRegie"
     },
     {
       "datei": "83-01-minidm-ffa.js",

@@ -2,7 +2,7 @@
 // (Produktions-Server auf der Spielstand-KOPIE, Spieltag vorbereitet mit scripts/arena-alle-disziplinen-vorbereiten.ts), aber mit Bildfolge je Ereignis:
 // sobald der Zaehler das Ereignis zeigt, laeuft das Rennen mit 1x weiter, und alle ~300 ms wird ein Bild gespeichert (plus Regie-Probe: Einstellung, Fokus).
 // AV_QA: Messhebel bahnKontakt(<wert>): "qa" = viele Ereignisse (Begegnung bis 48 m), "qa1" = nur beim echten Einholen (4 m).
-// Aufruf: AV_SAVE=<saveId> AV_TEAM=D-P AV_PORT=3391 AV_QA=qa1 flock /tmp/oly-aufnahme.lock node scripts/aufnahme-zeitfahren-tackle-13-12.mjs <ordner> <praefix> [--video=<ordner>] [--vp=1920x1080] [--bilder=12] [--takt=300]
+// Aufruf: [AV_KULISSE=<karte>] AV_SAVE=<saveId> AV_TEAM=D-P AV_PORT=3391 AV_QA=qa1 flock /tmp/oly-aufnahme.lock node scripts/aufnahme-zeitfahren-tackle-13-12.mjs <ordner> <praefix> [--video=<ordner>] [--vp=1920x1080] [--bilder=12] [--takt=300]
 import { chromium } from "playwright";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -12,6 +12,7 @@ const flag = (n, d) => { const a = args.find((x) => x.startsWith("--" + n + "=")
 const [OUT, PRAEFIX] = args.filter((a) => !a.startsWith("--"));
 const PORT = process.env.AV_PORT || "3391", SAVE = process.env.AV_SAVE, TEAM = process.env.AV_TEAM || "D-P", QA = process.env.AV_QA || "qa1";
 const VIDEO = flag("video", null), VP = flag("vp", "1920x1080").split("x").map(Number), BILDER = +flag("bilder", "12"), TAKT = +flag("takt", "300");
+const STRECKE = flag("strecke", null);   // --strecke=<Seed-Text|fest>: Strecke der Hoellenschlund-Welt erzwingen (sonst aus dem Spiel)
 const FILM = args.includes("--film"), FILM_MS = +flag("film-ms", "7000");
 const WILL = (flag("ereignisse", "raus,sturz")).split(",");   // raus = Tackle, sturz = Lava-Sturz
 mkdirSync(OUT, { recursive: true });
@@ -35,16 +36,25 @@ try {
   if (await st.isVisible().catch(() => false)) { await st.click().catch(() => undefined); await page.waitForTimeout(2500); }
   await page.getByTestId("arena-hud-erlebnis").waitFor({ state: "visible", timeout: 120000 }).catch(() => undefined);
   await page.waitForFunction(() => window.__arena && window.__arena.zfProbe, null, { timeout: 120000 });
-  await page.evaluate(() => window.__arena.kulisseQa("etappe-vulkan"));
+  await page.evaluate((k) => window.__arena.kulisseQa(k), process.env.AV_KULISSE || "etappe-vulkan");   // AV_KULISSE=<Karte>: Gebiet der Karte (z. B. etappe-pass = Frostpass, wueste-hitze = Wuestenpfad, etappe-mittelgebirge = Moorwald)
   await page.evaluate((q) => window.__arena.bahnKontakt(q), QA);
   await page.evaluate(() => window.__arena.setDisc("time-trial")); await page.waitForTimeout(1500);
+  // AV_SAAT=<zahl>: pinnt die Spielsaat (nur Aufnahme, __arena.saatQa) und baut das Rennen neu; mit AV_QA=neu ist es dann ein echtes Rennen OHNE Messhebel
+  // (suchen: scripts/suche-zeitfahren-kontakt-saat.mjs). Das Kontakt-Gate "neu" muss VOR dem Neubau stehen, sonst rechnet das Rennen ohne Kontakt.
+  if (process.env.AV_SAAT) { await page.evaluate((q) => window.__arena.bahnKontakt(q), QA); await page.evaluate((x) => window.__arena.saatQa(+x), process.env.AV_SAAT); await page.waitForTimeout(1000); }
   await page.evaluate(() => window.__arena.zfAnsicht("iso"));
+  if (STRECKE) await page.evaluate((v) => window.__arena.zfStrecke(v), STRECKE);
+  const STURZ_HEBEL = process.env.AV_STURZ === "1";   // AV_STURZ=1: statt auf einen Zufallstreffer zu warten, wird kurz nach dem Start ein Lava-Sturz an der Bruecke erzwungen (bahnKontaktSturz, 64-06)
   await page.evaluate(() => { const play = document.getElementById("play"); if (play && !/Pause/i.test(play.textContent || "")) play.click(); });
   await page.waitForTimeout(1500);
   const tempo = () => page.evaluate(() => (document.getElementById("spd")?.textContent || "").trim());
   const stelle = async (ziel) => { for (let i = 0; i < 6 && !(await tempo()).includes(ziel); i++) await page.evaluate(() => document.getElementById("spd").click()); };
   await stelle("4×");
   const fertig = new Set();
+  if (STURZ_HEBEL) {
+    await page.waitForFunction(() => window.__arena.zfProbe().rennT >= 11 || window.__arena.zfProbe().done, null, { timeout: 600000, polling: 50 });
+    protokoll.sturzHebel = await page.evaluate(() => window.__arena.bahnKontaktSturz());
+  }
   const t0 = Date.now();
   const lesen = () => page.evaluate(() => { const k = window.__arena.bahnKontaktStand(), z = window.__arena.zfProbe(), i = window.__arena.zfIsoProbe(); return { log: k.log, done: z.done, rennT: z.rennT, fokus: z.fokus, einstellung: i.einstellung, stufe: i.stufe, grund: i.grund, kamera: i.kamera, folgt: i.folgt, bild: (i.bild || []).map((q) => [q.id, Math.round(q.x), Math.round(q.y)]) }; });
   while (fertig.size < WILL.length && Date.now() - t0 < 900000) {
@@ -68,9 +78,9 @@ try {
       for (let i = 0; i < BILDER; i++) {
         const f = `${PRAEFIX}-${art}-${String(i).padStart(2, "0")}.png`;
         await page.mouse.move(2, 2);
-        const probe = await lesen();
+        const probe = await lesen(); probe.ziele = await page.evaluate(() => window.__arena.zfIsoProbe().ziele);
         await page.screenshot({ path: path.join(OUT, f) });
-        protokoll.bilder.push({ f, rennT: +probe.rennT.toFixed(2), einstellung: probe.einstellung, stufe: probe.stufe, fokus: probe.fokus, grund: probe.grund, kamera: probe.kamera, bild: probe.bild, ereignis: ev });
+        protokoll.bilder.push({ f, rennT: +probe.rennT.toFixed(2), einstellung: probe.einstellung, stufe: probe.stufe, fokus: probe.fokus, grund: probe.grund, kamera: probe.kamera, bild: probe.bild, ziele: probe.ziele, ereignis: ev });
         await umschalten(true); await page.waitForTimeout(TAKT); await umschalten(false); await page.waitForTimeout(150);
       }
       await umschalten(true);

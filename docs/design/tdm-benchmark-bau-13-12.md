@@ -152,3 +152,58 @@ Reine Anzeige auf dem fertigen HUD „Spielerlebnis“ (`ArenaHudErlebnis.tsx`),
 **Abgleich mit dem Mockup.** Siehe Bericht; Bilder unter `/mnt/project-files/tdm-benchmark-13-12/p3-hud/`. Nicht gebaut (gehört zu anderen Schritten oder widerspricht früheren Chris-Entscheidungen): Bank der Ersatzspieler, Regie-Kasten, Kommentar und Spielverlauf, Minikarte, Eingriff/Regie-Knöpfe, Schiedsrichterkasten, Top-3-Leiste, Formatzeile „TDM · RESPAWN“, Bodenfläche und Kamera (P4, P5).
 
 **Aufnahme-Skript.** `scripts/aufnahme-tdm-hud-p3.mjs` (Dev-Server auf einer Spielstandkopie; `--rollen=1` legt nur für die Aufnahme Beispielrollen auf die Sonde, `--alt=1` schaltet den Rückweg im Motor).
+
+## P4: gemalte Bühne (Stand 13.12.)
+
+- **Hinter dem Stempel `arenaKern`** (Rückweg `alt` = altes Bild mit Kachelboden und Kästen). Neues Modul `arena-engine/61-10-tdm-buehne-gemalt.js`; `61-00` ruft es nur für TDM mit Stempel `neu` auf (`kr.gemalt`). Gezeichnet wird nur, die Wertung ist unberührt (Fingerabdruck gleich Soll).
+- **Boden:** Sandarena 28 mal 18 m, pro Pixel gemalt aus drei PixelLab-Texturen (je Zelle feste Drehung, Farbverlauf durch eine gemeinsame Sandrampe, keine Kachelfugen), plus festgetretene Mitte, Kreidelinien, Spawn-Zonen, altes Blut. Tribünenring mit fünf Rängen und Publikum (vier Sprites, nach Rang abgedunkelt), Mauer mit Fackeln.
+- **Bühnenbild:** Heimtor (Bogen mit Gitter, offen/zu), Gasttor (Fahnenpfosten, offen/zu), Kommentatorenkabine, Säulen (heil/gebrochen, je zwei Varianten), Barrikaden (zwei Varianten), Feuerschalen und Knochenhaufen aus den Höllen-Requisiten. Deckungsobjekte nur Bild, Wertung unverändert.
+- **Effektbilder** (VFX, je Blatt): Zauberkreis, Heilstrahl, Heilpuls, Schutzbogen, Respawn-Licht, Pfeil, Lavakugel, Zauberkugel. Im Spiel sichtbar ist zunächst das Respawn-Licht an beiden Toren; die übrigen hängen an den Ereignissen aus P1/P7 (QA: `__arena.tdmBuehne({effekte:true})`).
+- **QA-Hebel:** `__arena.tdmBuehne({tore:"offen"|"zu"|null, effekte:bool})`. Tore stehen ohne P7 auf offen.
+- **Kamera:** `KERN_BUEHNEN.tdm.innenGemalt` = 0,2 und Figurgröße `T*0,0205` nur im gemalten Bild.
+- **Assets:** `public/sprites/arena/tdm/` (Herkunft `quellen.json` dort), Bestellskript `scripts/pixellab-tdm-buehne-13-12.py`, Protokoll `data/generated/tdm-buehne-bestellung.json`, Rohbilder `data/generated/tdm-buehne-roh/`, Baukasten `scripts/tdm-buehne-assets-bauen.py`.
+- **Bekannte Abweichungen zum Mockup:** Leinwand der App ist 2,64:1, die Bühne füllt daher nicht den ganzen 16:9-Schirm (App-weit, Vorschlag für P5); Gasttor steht als Requisit statt in der Wand; Kreide, Spawn-Ringe und Blut sind Programmbild über den gemalten Texturen.
+
+## P5: Regie, die Kamera zum Wichtigsten (Stand 13.12.)
+
+Die Kamera geht zum wichtigsten Geschehen, ist vorher da und sagt den Schnitt eine Sekunde vorher an. Alles hinter dem Stempel `arenaKern` (`arenaKernAktivFuer`); bei `alt` bleibt es bei der festen Totale, kein Regie-Feld, `regieStand()` gibt `null`.
+
+### Bausteine
+
+| Datei | Aufgabe |
+|---|---|
+| `arena-engine/61-10-kern-regie.js` | **Die Regie als reine Funktion** `regieSchritt(zustand, eingabe)`: Ereignisse (Zeit, Ort, Wichtigkeit, Etiketten) + Uhr + bisheriger Zustand gibt Einstellung, Ansage, Fensterinhalt. Weiss nichts von TDM; Mini-DM und Battlefield füttern sie mit ihrem Ereignisstrom. Kein Zufall, kein Schreibzugriff auf Spieler. |
+| `arena-engine/82-04-tdm-regie.js` | Anschluss an TDM: Ereignisstrom aus dem vorab gerechneten Gefecht (`tdmRegieEreignisseAus`, Text und Grund auf Deutsch aus den Etiketten, Ortsname), knappes Ende (`tdmRegieKnapp`), Kamera (`kernRegieKameraFuer`, aus `kernBuehneBereit` aufgerufen), kleines Fenster (`kernRegieOben`, am Ende von `draw()`), freier Modus, Lesesonde `regieStand()`. |
+| `lib/foundation/battle-arena/arena-hud-regie.ts`, `app/foundation/battle-arena/ArenaHudRegie.tsx`, `arena-hud-regie.css` | HUD: Regie-Feld, Rahmen des kleinen Fensters, Karte. Eigenes Teilmodul, getrennt von P3 (`ArenaHudKampf`). |
+
+Alle Engine-Zeilen stehen in `// <hash-aus>`-Blöcken: der Motor-Hash des Vorlauf-Eingabe-Hashes ändert sich nicht (gestrippter Text gleich dem von vorher), Vorläufe bleiben gültig.
+
+### Regeln (je Regel ein Test in `tests/arena-regie.test.ts`)
+
+- **Priorität:** das wichtigste Ereignis im Vorlauf (Horizont 4,5 s) gewinnt; bei Gleichstand Verletzung vor Entscheidung (Seite raus, letzter Gegner) vor Kontakt/K.o. vor Führung/Comeback vor Revanche vor Rest, dann das frühere.
+- **Vorher da:** Schnitt mindestens 0,5 s vor dem Ereignis. **Ansage** genau 1,0 s vorher: `in 1,0 s: Schnitt → <Ort>, weil <Grund aus den Etiketten>`.
+- **Mindestdauer** 2,0 s je Einstellung, **3,0 s zwischen harten Schnitten**; liegt das Ziel im selben Ausschnitt gleicher Nähe, **fährt** die Kamera statt zu schneiden.
+- **Drei feste Nähen**, ganze Faktoren auf die Totale: weit (Totale) 1, mittel 2, nah 3. Wichtigkeit unter 4 bleibt Totale, 4 bis 6 mittel, ab 7 nah. Nichts Wichtiges seit 3 s: zurück zur Totale (mit Ansage).
+- **Kleines Fenster** zeigt das zweitwichtigste Geschehen (ab Wichtigkeit 3), wechselt erst nach 2 s, und nie dasselbe wie die Hauptkamera.
+- **Knappes Ende** (beide Seiten haben noch Kämpfer, höchstens 3 je Seite, Unterschied höchstens 1, 2,5 s Vorschau): die Totale bleibt, angesagte Schnitte werden zurückgenommen, ab 4,5 s davor beginnt kein neuer Schnitt mehr. Kein Schnitt vor der Entscheidung.
+- **Freier Modus:** Klick auf eine Figur der Bühne oder der Karte = Kamera folgt; Esc oder Klick ins Leere gibt sie zurück (Esc wird als `arenaVerbraucht` gemeldet, die Hülle verlässt die Arena nicht). Die Regie rechnet weiter und meldet sich im kleinen Fenster.
+- **Keine Zeitlupe.** Uhr der Regie = Zuschauersekunden (`t * zeitFaktor()`); die Kamera beeinflusst nie die Rechnung.
+
+Alle Zahlen stehen in `REGIE_REGELN` und sind fürs End-Balancing einstellbar.
+
+### Sonden
+
+`regieNeu, regieSchritt, regieRegeln, tdmRegieEreignisse, tdmRegieKnapp, regieStand, regieFrei, regieFenster, regieKamera` (alle in `tests/fixtures/arena-sonden-schluessel.json`). `regieStand()` liefert für das HUD: Modus, Nähe, Einstellung, Ort, Text, Grund, Etiketten, Wichtigkeit, Ansage `{inSek, text}`, Fenster, Karte, `ende {knapp, voraus}`.
+
+### Hinweise für die anderen Schritte
+
+- **P4 (Boden):** die Regie baut ihre Kamera mit `kernKameraBauen` neu und legt den Boden-Cache der abgeleiteten Kamera selbst an (Schlüssel auf 0,5 px gerastert). Ändert P4 `kernBodenZeichnen` oder den Cache-Schlüssel, bitte `kernRegieKrBauen` in 82-04 mitprüfen.
+- **P3 (HUD Kampf):** einzige geänderte P3-Datei ist `ArenaHudErlebnis.tsx` (Einbindung `ArenaHudRegie`, Memo `regieAn`). Bei Zusammenführung: gleicher Import `arenaKernAktivFuer` doppelt, `sondenTdm()` in 82-02 trägt eine zusätzliche Zeile `...sondenTdmRegie()`, Fixture `anzahl` = Länge der Schlüsselliste.
+- **Das kleine Fenster wird in die Leinwand gemalt** und muss deshalb ganz auf ihr liegen: das HUD setzt die Spalte höchstens so tief wie die Leinwand (`--rg-unten`).
+- **Mini-DM, Battlefield:** nur Ereignisstrom (`zeit, ort, wichtigkeit, etiketten, text, grund`) und eigene Bindung schreiben; `regieSchritt` bleibt.
+
+### Prüfung
+
+- `tests/arena-regie.test.ts` (17 Tests, auch gegen echte Gefechte über sechs Saaten: Mindestdauer, 3 s Abstand, Ansage, Kamera vor dem Ereignis, knappes Ende bleibt Totale), `tests/arena-hud-regie.test.ts`, Wächter `engine-module-konsistent`, `arena-sonden-schluessel`.
+- Fingerabdruck der Wertung (`--node --soll-pruefen`): siehe PR-Text.
+- Sichtprüfung am echten Spielstand: `scripts/aufnahme-tdm-regie-p5.mjs` (Modi `stills`, `film`, `spur`, `alt`), Bilder unter `/mnt/project-files/tdm-benchmark-13-12/p5-regie/`.

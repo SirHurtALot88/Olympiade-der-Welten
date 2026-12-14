@@ -65,8 +65,8 @@ afterEach(() => {
 const stempelVon = (g: unknown) => (g as { seasonState: { formatVarianten: FormatVariantenStempel } }).seasonState.formatVarianten;
 
 describe("Registry", () => {
-  it("freigegeben sind Spurt, Hockey, Breaking, Basketball, Gewichtheben, Football", () => {
-    expect(freigegebeneFormatDisziplinen().sort()).toEqual(["basketball", "breaking", "football", "gewichtheben", "hockey", "spurt"]);
+  it("freigegeben sind Spurt, Hockey, Breaking, Basketball, Gewichtheben, Football, Zeitfahren", () => {
+    expect(freigegebeneFormatDisziplinen().sort()).toEqual(["basketball", "breaking", "football", "gewichtheben", "hockey", "spurt", "time-trial"]);
     expect(FORMAT_VARIANTEN.basketball!.formate.map((f) => f.id)).toEqual(["spiel", "dreier"]);
     expect(FORMAT_VARIANTEN.gewichtheben!.formate.map((f) => f.id)).toEqual(["hantel", "schicht"]);
     expect(FORMAT_VARIANTEN.football!.formate.map((f) => f.id)).toEqual(["spiel", "goalline"]);
@@ -121,7 +121,7 @@ describe("Stempel", () => {
     const g = stempleFormatVarianten(spielstand("season-5"));
     const s = stempelVon(g);
     expect(s.quelle).toBe("spiel");
-    expect(s.disziplinen.sort()).toEqual(["basketball", "breaking", "football", "gewichtheben", "hockey", "spurt"]);
+    expect(s.disziplinen.sort()).toEqual(["basketball", "breaking", "football", "gewichtheben", "hockey", "spurt", "time-trial"]);
     expect(s.ziehung["md-1"]).toEqual({ spurt: zieheFormat("season-5", "md-1", "spurt") });
     expect(s.ziehung["md-12"]).toEqual({ hockey: zieheFormat("season-5", "md-12", "hockey") });
     expect(Object.keys(s.ziehung)).toHaveLength(12);

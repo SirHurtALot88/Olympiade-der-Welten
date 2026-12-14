@@ -15,6 +15,12 @@ Vorlieben, Potenzial), nicht aus dem Würfel; Stempel `entwicklungsRegel` Versio
 22.11.) bzw. `alt`, Doku `docs/design/entwicklung-balance-22-11.md` Abschnitt 9. Trainingspunkte und Leistung (PP) stehen in
 einem gesunden Verhältnis (60/40).
 
+**Korridor (Chris, 13.12.): „ein Anstieg von 15 Attributpunkten ist schon gut, aber 30? Ist doch crazy“, der Liga-Schnitt der
+Netto-Entwicklung (Summe der zwölf Attribute je Saison) bleibt −1 bis +1.** Seit 13.12. gilt Version „neu4“ (Tempo wie „neu3“ 1,5, dazu eine weiche
+Bremse ab Netto +12 und der Saison-Deckel 20 als Sicherung; Messung eine Saison, 32 KI-Teams: Schnitt ≈ 0, p90 +13,6, p99 +19,7, nichts über +20). Der
+Live-Stand lief bis dahin noch auf „neu2“ (Tempo 3,9, doppelt so schnell); eine laufende Saison wird beim Laden ab dem nächsten Spieltag umgestempelt.
+Rückweg `OLY_ENTWICKLUNG=neu3` (Deckel 30) bzw. `neu2`; Doku `docs/design/entwicklung-balance-22-11.md` Abschnitt 12.
+
 ## Spieler-Form, Moral und Formkarten-Farbregel sind scharf (18.11.)
 
 Seit 18.11. im Spiel aktiv, jeweils per Umgebungsvariable abschaltbar (Details und Messung:
@@ -113,7 +119,7 @@ das sollte sich dafür mehr auf moral und stimmung im team auswirken wenn man ei
 - **Netto und „Eignung bis Saisonende“ rechnen wie die Buchung**: Training + Leistung (Erwartung) − Abbau je Spieltag mit Ziel-Disziplin
   (`lib/training/saison-entwicklung-prognose.ts`), nicht mehr nach Klassenprofil und nicht mehr ohne Abbau.
 
-- **Saison-Deckel 30 (Chris, 13.12.): „kein spieler verbesssert sich >30 in einer season!“** Netto seit Saisonbeginn (Summe der zwölf Attribute und je Attribut) höchstens 30, in Buchung, Prognose, Heatmap gleich (`lib/training/saison-zuwachs-deckel.ts`); Stempel `seasonState.saisonZuwachsDeckel`, Rückweg `OLY_SAISON_ZUWACHS_DECKEL=alt`; Spalte „Netto Saison“ der Trainingsseite = bisher + Prognose; Doku `docs/design/entwicklung-balance-22-11.md` Abschnitt 11.
+- **Saison-Deckel (Chris, 13.12.; seit „neu4“ 20 statt 30, siehe Korridor oben): „kein spieler verbesssert sich >30 in einer season!“** Netto seit Saisonbeginn (Summe der zwölf Attribute und je Attribut) höchstens 30, in Buchung, Prognose, Heatmap gleich (`lib/training/saison-zuwachs-deckel.ts`); Stempel `seasonState.saisonZuwachsDeckel`, Rückweg `OLY_SAISON_ZUWACHS_DECKEL=alt`; Spalte „Netto Saison“ der Trainingsseite = bisher + Prognose; Doku `docs/design/entwicklung-balance-22-11.md` Abschnitt 11.
 
 ## Ausrüstung Phase 2 (Chris, 06.12.: „Empfehlungen ok, bau das“)
 
@@ -141,3 +147,18 @@ Stempel `seasonState.kapitaensProfil = { seasonId, regel: "profil" | "alt" }` (`
 `alt`. Rückweg `OLY_KAPITAENS_PROFIL=alt` (neue Saisons), Notbremse `=alt-sofort`, nur Server. Abnahme: rho/Pp unberührt (gemessen ohne
 Form), Fingerabdruck gleich Soll; Einfluss-Messung `scripts/miss-kapitaens-form.mjs --node`. Bau und Messwerte:
 `docs/design/kapitaen-bau-07-12.md`.
+
+## Drei Punkte für den Sieg in großen Disziplinen (Chris, 13.12.)
+
+Wörtlich: „spieltage mit 5 oder 6 spielern [können] dann 3 punkte bringen … das könnte dann auch markiert werden, also 5+6 dann zb in grün hervorheben, dass man direkt sieht, was die diszis sind die ordentlich punkte bringen – das bringt noch mal bisschen pepp rein. Im saisonstand müsste dann ausgewiesen werden anzahl 3p-2p-unentschieden-niederlagen, bzw. in der ganzen app wo wir das zeigen.“
+- **Regel:** Ein Sieg (im Vierer-Pod Platz 1) in einer Disziplin mit **5 oder 6 Slots** bringt **3 statt 2 Punkte**. Remis bleibt 1, Niederlage 0, Disziplinen mit 2 bis 4 Slots bleiben bei 2. Slots = `legacyScorePlayerCount` der Engine = Spalte „Slots“ der Kaderstärke (je Auftritt, nicht je Disziplin).
+- **Eine Zahl, eine Funktion:** `siegPunkteFuer(gameState, matchdayId, slots)` in `lib/resolve/drei-punkte.ts`. Die Engine bucht damit (`teamPunkteMitDreiPunkte` am `teamPoints` in `legacy-matchday-resolve-engine.ts`), Anzeige (Arena-Vorstellung, Live-HUD, Spielplan, Kaderstärke) und der Höchstwert je Spieltag im Titelrennen (`maxPointsPerMatchdayFor`, 6 statt 4) lesen dieselbe Funktion.
+- **Stempel** `seasonState.dreiPunkte` (nur Battle-Modus). Neues Spiel ab Saison 1, **laufender Spielstand ab dem nächsten Saisonwechsel** (`neuErstAbSaisonwechsel`), gebuchte Spieltage behalten ihre Punkte. Rückweg `OLY_DREI_PUNKTE=alt` (nur Server, wirkt ab dem nächsten gewerteten Spieltag).
+- **Anzeige:** Bilanzspalte heißt überall **3P-2P-U-N** (`BILANZ_KOPF`, `formatiereBilanz`): Saisonstand, Startseite, Bestenliste. 5- und 6-Slot-Disziplinen sind überall grün markiert (Kaderstärke „Slots“, Spielplan-Marken und Kopf, Arena-Vorstellung).
+- **Messung:** `scripts/miss-drei-punkte-saison.ts` (32 KI-Teams, eine Saison, gleicher Draft-Stand, nur der Stempel unterscheidet alt und neu). Ergebnis im PR.
+
+## Erwartung im Arena-HUD und auf dem Spielende-Bildschirm (13.12., nur Anzeige)
+
+- **Erwartung** = Rang der Eignung unter allen Eingesetzten dieser Disziplin an diesem Spieltag (beide Ligen, `kontext.eingesetzteIds`) → übliche PP dieses Rangs aus der gemessenen Verteilung (`erwartungAusEignung`, Rangtreue je Disziplin), mindestens 0,5.
+- **Skala wie die Buchung:** der typische Tagesfaktor der Disziplin (`typischerTagesFaktor`) und die weiche Kappe (`weicheKappe`) gelten für Erwartung UND Live-Impact, wenn der Tagesanker aktiv ist (`ppTagesankerFuer`). Vorher lag die Erwartung ohne Faktor und mit hartem Deckel 5 bis zu 30–40 % unter den gebuchten PP (Hockey, I-Spy, Eiskunstlauf, Showcase, TDM). Der Tagesfaktor schwankt von Tag zu Tag nur wenig (Standardabweichung 0,0–0,13).
+- **Erklär-Satz** `erwartungsHinweis`: „Eignung 61 = Rang 47 von 128 → üblich 1,9 PP“, unter Scouting-Nebel nur die Stufe (nie der Rang). Tooltip auf Erw. und Eig, sichtbare Zeile unter der Spielerleistung.

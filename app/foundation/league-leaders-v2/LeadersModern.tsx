@@ -8,6 +8,7 @@
  * Reine Leseseite. Die Mehrsaison-Inhalte (Rekorde, Legenden, All-Time, Erfolge) liegen unverändert in
  * `LeagueLeadersNewLook` und sind über „Rekorde & Legenden“ im Kopf erreichbar.
  */
+import { BILANZ_KOPF } from "@/lib/standings/standings-bilanz";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import type { LeagueLeadersClientProps } from "@/app/foundation/league-leaders-v2/LeagueLeadersClient";
@@ -434,7 +435,7 @@ export default function LeadersModern(props: LeadersModernProps) {
     const pool = alleTeams.filter((z) => inLiga(z.team.liga));
     const medW = (z: TeamZeile) => { const x = medaillen.jeTeam.get(z.team.teamId); return (x?.gold ?? 0) * 10000 + (x?.silber ?? 0) * 100 + (x?.bronze ?? 0); };
     const W: Record<string, (z: TeamZeile) => string | number | null> = {
-      team: (z) => z.team.name, pkt: (z) => z.punkte, sun: (z) => z.s * 100 + z.u, erg: (z) => z.verhaeltnis, pp: (z) => z.pp, ppe: (z) => z.ppJeEinsatz,
+      team: (z) => z.team.name, pkt: (z) => z.punkte, sun: (z) => z.s3 * 10000 + (z.s - z.s3) * 100 + z.u, erg: (z) => z.verhaeltnis, pp: (z) => z.pp, ppe: (z) => z.ppJeEinsatz,
       best: (z) => z.best?.pp ?? 0, med: medW, a0: (z) => z.pa[0], a1: (z) => z.pa[1], a2: (z) => z.pa[2], a3: (z) => z.pa[3],
     };
     const rk = soT.k === "team" ? "pkt" : soT.k;
@@ -450,8 +451,8 @@ export default function LeadersModern(props: LeadersModernProps) {
           <div className="ld-th">
             <span className="m">#</span>
             <Kopf k="team" so={soT} onSo={onSo}>Team</Kopf>
-            <Kopf k="pkt" so={soT} onSo={onSo} cls="r" tip="Tabellenpunkte: Sieg 2, Remis 1 je Disziplin">Punkte</Kopf>
-            <Kopf k="sun" so={soT} onSo={onSo} cls="m">S-U-N</Kopf>
+            <Kopf k="pkt" so={soT} onSo={onSo} cls="r" tip="Tabellenpunkte: Sieg 2 (3 in Disziplinen mit 5 oder 6 Slots), Remis 1 je Disziplin">Punkte</Kopf>
+            <Kopf k="sun" so={soT} onSo={onSo} cls="m" tip="Siege mit 3 Punkten (Disziplin mit 5 oder 6 Slots) – Siege mit 2 Punkten – Unentschieden – Niederlagen">{BILANZ_KOPF}</Kopf>
             <Kopf k="erg" so={soT} onSo={onSo} cls="r" tip="Verhältnis: Summe der Ergebnis-Abstände aller Begegnungen (Skala E1)">Verh.</Kopf>
             <Kopf k="pp" so={soT} onSo={onSo} tip="Summe der Player Points aller eingesetzten Spieler">Team-PP</Kopf>
             <Kopf k="ppe" so={soT} onSo={onSo} cls="r" tip="PP je Einsatz">Ø</Kopf>
@@ -466,7 +467,7 @@ export default function LeadersModern(props: LeadersModernProps) {
               <span className="rg m t">{rg.get(z.team.teamId) ?? "–"}{aktiveLiga !== "alle" && rgA.get(z.team.teamId) != null ? <small>{rgA.get(z.team.teamId)}/{alleTeams.length}</small> : null}</span>
               <TeamZ team={z.team} />
               <span className="r z t"><b>{z.punkte}</b></span>
-              <span className="m t ld-sun"><i className="plus">{z.s}</i>-<i className="leise">{z.u}</i>-<i className="minus">{z.n}</i></span>
+              <span className="m t ld-sun"><i className="plus drei">{z.s3}</i>-<i className="plus">{z.s - z.s3}</i>-<i className="leise">{z.u}</i>-<i className="minus">{z.n}</i></span>
               <span className={`r t ${z.verhaeltnis > 0 ? "plus" : z.verhaeltnis < 0 ? "minus" : "null"}`}>{z.verhaeltnis > 0 ? "+" : z.verhaeltnis < 0 ? "−" : ""}{Math.abs(z.verhaeltnis).toString().replace(".", ",")}</span>
               <span className="ld-ppz"><b className="t">{z1(z.pp)}</b><span className="ld-bk" style={{ height: ".55em" }}><i style={{ width: `${(z.pp / maxPP) * 100}%` }} /></span></span>
               <span className="r t">{z1(z.ppJeEinsatz)}</span>

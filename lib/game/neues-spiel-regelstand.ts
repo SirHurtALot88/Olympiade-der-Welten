@@ -38,6 +38,7 @@ import { stempleArenaKern } from "@/lib/resolve/arena-kern";
 import { stempleGastRueckfall } from "@/lib/resolve/gast-rueckfall";
 import { stempleTransferBilanzRegel } from "@/lib/resolve/transfer-bilanz-regel";
 import { stempleTrainingsWunsch } from "@/lib/resolve/trainings-wunsch";
+import { stempleDreiPunkte } from "@/lib/resolve/drei-punkte";
 import { stempleSaisonZuwachsDeckel } from "@/lib/resolve/saison-zuwachs-deckel";
 import { stempleScoutAuftragRegel } from "@/lib/resolve/scout-auftrag-regel";
 import { stempleBauzeitRegel } from "@/lib/resolve/bauzeit-regel";
@@ -68,7 +69,7 @@ export type Regelstand = {
   gruppen: RegelstandGruppe[];
 };
 
-const ZEITFAHREN_TEXT = { alt: "Zeitfahren kurz", lang: "Zeitfahren lang" } as const;
+const ZEITFAHREN_TEXT = { alt: "Zeitfahren kurz", lang: "Zeitfahren lang", dicht: "Zeitfahren lang, dichte Startfolge" } as const;
 const TAKESHI_TEXT = { alt: "Takeshi alt", lang: "Takeshi lang", weit: "Takeshi weit" } as const;
 
 /**
@@ -94,7 +95,7 @@ function mitLadeStempeln(gameState: GameState): GameState {
                                 stempleBreakingFormat(
                                   stempleBasketballRegel(
                                     stempleBasketballPuste(
-                                      stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleTrainingsWunsch(gameState))))))))))))))),
+                                      stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleTrainingsWunsch(gameState)))))))))))))))),
                                     ),
                                   ),
                                 ),

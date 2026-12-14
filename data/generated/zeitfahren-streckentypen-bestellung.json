@@ -1,0 +1,236 @@
+{
+ "b_flach": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "race route ground segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture, about 100 pixels wide, a perfectly straight horizontal road, a perfectly smooth flat road of dark grey fused basalt with a thin glowing orange centre line and neat low curbs of black stone on both sides, no cracks, no cobbles, very even and fast looking, the ground left and right of the road is dark charred basalt with glowing lava cracks, no text, no letters, no characters, no people, no creatures, beautifully hand painted chunky 16-bit pixel art, dark fantasy hell, glowing lava cracks, charred basalt, bones and ash, grimy",
+  "saat": 14101,
+  "zweck": "Belag flach: glatter Basaltweg",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-14T00:22:38Z",
+  "gen_vorher": 2384.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2383.046,
+  "dateien": [
+   "b_flach.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "b_bergig": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "race route ground segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture, about 100 pixels wide, a perfectly straight horizontal road, a rough steep mountain path of loose grey rock slabs and rubble with wooden plank steps and a rope line, uneven chunky rocks and gravel, dark rock edges on both sides, the ground left and right of the road is dark charred basalt with glowing lava cracks, no text, no letters, no characters, no people, no creatures, beautifully hand painted chunky 16-bit pixel art, dark fantasy hell, glowing lava cracks, charred basalt, bones and ash, grimy",
+  "saat": 14102,
+  "zweck": "Belag bergig: Felspfad mit Stufen",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-14T00:23:27Z",
+  "gen_vorher": 2383.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2382.046,
+  "dateien": [
+   "b_bergig.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "b_kopfstein": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "race route ground segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture, about 100 pixels wide, a perfectly straight horizontal road, a road paved with many small round bumpy cobblestones like a medieval cobblestone street, each cobble rounded and separate with dark gaps between them, some cobbles are skulls and bone ends, bumpy uneven surface, curbs of black stone on both sides, the ground left and right of the road is dark charred basalt with glowing lava cracks, no text, no letters, no characters, no people, no creatures, beautifully hand painted chunky 16-bit pixel art, dark fantasy hell, glowing lava cracks, charred basalt, bones and ash, grimy",
+  "saat": 14103,
+  "zweck": "Belag Kopfstein: Knochenpflaster",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-14T00:24:01Z",
+  "gen_vorher": 2382.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2381.046,
+  "dateien": [
+   "b_kopfstein.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "b_dirt": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "race route ground segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture, about 100 pixels wide, a perfectly straight horizontal road, a loose dirt road of brown and grey ash soil with two deep wheel ruts, small gravel and scattered pebbles, dusty churned earth with tufts of dead dry grass at the edges, no stones in a pattern, no bricks, the ground left and right of the road is dark charred basalt with glowing lava cracks, no text, no letters, no characters, no people, no creatures, beautifully hand painted chunky 16-bit pixel art, dark fantasy hell, glowing lava cracks, charred basalt, bones and ash, grimy",
+  "saat": 14104,
+  "zweck": "Belag Dirt: Aschepfad mit Fahrrillen",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-14T00:24:29Z",
+  "gen_vorher": 2381.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2380.046,
+  "dateien": [
+   "b_dirt.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "b_bergig2": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "race route ground segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture, about 100 pixels wide, a perfectly straight horizontal road, one single rough mountain road made of uneven grey rock slabs and rubble with a few wooden planks laid across it, chunky rocks and gravel on the road, no crossing roads, no bridge, no junction, no side paths, dark rock edges on both sides, the ground left and right of the road is dark charred basalt with glowing lava cracks, no text, no letters, no characters, no people, no creatures, beautifully hand painted chunky 16-bit pixel art, dark fantasy hell, glowing lava cracks, charred basalt, bones and ash, grimy",
+  "saat": 14105,
+  "zweck": "Belag bergig, zweite Fassung (ein Weg)",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-14T00:25:21Z",
+  "gen_vorher": 2380.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2379.046,
+  "dateien": [
+   "b_bergig2.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "p_startblock": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a stone starting platform for runners with a row of carved basalt starting blocks with foot rests, glowing orange rune lines on the platform edge, two small flame bowls at the sides, wide enough for a row of runners, standing on a small square basalt slab, nothing else around it, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy hell, charred basalt, bones, glowing orange embers, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 14111,
+  "zweck": "Startblock: Startplattform",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-14T00:25:53Z",
+  "gen_vorher": 2379.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2378.046,
+  "dateien": [
+   "p_startblock.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "p_startbogen": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a start gate arch made of two tall black basalt pillars with skull ornaments joined by a heavy iron beam, a big red banner hanging from the beam with a white arrow pointing forward, two flame bowls on top, a single isolated gate on a small square basalt slab, nothing else around it, wide enough for runners to pass through, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy hell, charred basalt, bones, glowing orange embers, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 14112,
+  "zweck": "Startbogen mit Banner",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-14T00:26:09Z",
+  "gen_vorher": 2378.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2377.046,
+  "dateien": [
+   "p_startbogen.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "p_zielbogen": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a finish line gate arch made of two tall black basalt pillars joined by a heavy iron beam, a large black and white checkered finish banner hanging from the beam, two flame bowls on top, a single isolated gate on a small square basalt slab, nothing else around it, wide enough for runners to pass through, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy hell, charred basalt, bones, glowing orange embers, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 14113,
+  "zweck": "Zielbogen mit Zielflagge",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-14T00:26:38Z",
+  "gen_vorher": 2377.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2376.046,
+  "dateien": [
+   "p_zielbogen.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "b_bergig3": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "oblique top-down map view of one single wide straight staircase running HORIZONTALLY across the whole picture from the left edge to the right edge, exactly in the vertical middle of the picture, about 100 pixels wide, steep stone steps each edged with a dark wooden beam, rough grey rock and gravel on the steps, a thin rope along both sides, the ground left and right of it is dark charred basalt with glowing lava cracks, nothing else, no text, no letters, no characters, no people, beautifully hand painted chunky 16-bit pixel art, dark fantasy hell, glowing lava cracks, charred basalt, bones and ash, grimy",
+  "saat": 14106,
+  "zweck": "Belag bergig, dritte Fassung (Treppe)",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-14T00:27:08Z",
+  "gen_vorher": 2376.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2375.046,
+  "dateien": [
+   "b_bergig3.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ }
+}

@@ -11,6 +11,9 @@ import {
   erwartungImNebel,
   erwartungMitMindestwert,
   erwartungsSatz,
+  erwartungsHinweis,
+  eignungsRang,
+  typischerTagesFaktor,
   HUD_ERWARTUNG_MINDEST_PP,
   hochrechnung,
   HUD_RANGTREUE_JE_SPIEL,
@@ -20,6 +23,8 @@ import {
   duellVorn,
 } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 import { arenaPpsQuantile, ppFuerArenaBoxscoreEintrag } from "@/lib/resolve/arena-pp-referenz";
+import { weicheKappe } from "@/lib/resolve/pp-tagesanker";
+import { baueArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import { computeIndividualBoxscorePpsFromFixtureResults } from "@/lib/resolve/battle-mode-arena-team-points";
 import { wertungsModusAnzeige } from "@/lib/resolve/wertungs-modus";
 import type { ArenaFixtureResult } from "@/lib/battle/arena-headless-runner";
@@ -350,5 +355,72 @@ describe("Mindesterwartung (Chris, 13.12.: von keinem Spieler erwartet man 0)", 
     const quelle = readFileSync(join(process.cwd(), "app/foundation/battle-arena/ArenaHudErlebnis.tsx"), "utf8");
     expect(quelle).toContain("erwartungMitMindestwert(");
     expect(quelle).not.toContain("zur Erwartung\n");
+  });
+});
+
+describe("Erwartung auf der Skala der Buchung und Erklaer-Satz (13.12., „Erwartete Punkte erklaeren“)", () => {
+  it("Tagesfaktor: die besten drei des Tages landen bei 5,5; ohne Quantile/Anker bleibt er neutral", () => {
+    const q = arenaPpsQuantile("hockey", 5, "feld", "neu", null)!;
+    const u = (w: number) => ppFuerArenaBoxscoreEintrag({ disciplineId: "hockey", wert: w, playerCount: 5, ppSkala: "an", regel: "neu", deckel: false });
+    const f = typischerTagesFaktor({ quantile: q, ppUngedeckelt: u, feldGroesse: 160 });
+    expect(f).toBeGreaterThan(1.2);
+    expect(f).toBeLessThan(1.7);
+    expect(typischerTagesFaktor({ quantile: q, ppUngedeckelt: () => 0, feldGroesse: 160 })).toBe(1);
+  });
+  it("die Erwartung auf Tagesskala liegt in Hockey ueber der alten (Deckel-5-)Erwartung und reicht nicht an 5 heran", () => {
+    const q = arenaPpsQuantile("hockey", 5, "feld", "neu", null)!;
+    const ppAlt = (w: number) => ppFuerArenaBoxscoreEintrag({ disciplineId: "hockey", wert: w, playerCount: 5, ppSkala: "an", regel: "neu", deckel: true });
+    const u = (w: number) => ppFuerArenaBoxscoreEintrag({ disciplineId: "hockey", wert: w, playerCount: 5, ppSkala: "an", regel: "neu", deckel: false });
+    const f = typischerTagesFaktor({ quantile: q, ppUngedeckelt: u, feldGroesse: 160 });
+    const ppNeu = (w: number) => weicheKappe(Math.max(0, u(w)) * f);
+    const alt = erwartungAusEignung({ lage: 0.5, rho: 0.8, quantile: q, ppAusWert: ppAlt }).pp;
+    const neu = erwartungAusEignung({ lage: 0.5, rho: 0.8, quantile: q, ppAusWert: ppNeu }).pp;
+    expect(neu).toBeGreaterThan(alt * 1.2);
+    expect(erwartungAusEignung({ lage: 0.999, rho: 0.8, quantile: q, ppAusWert: ppNeu }).pp).toBeLessThan(5);
+  });
+  it("Rang in der Eignung: 1 = beste, Gleichstand teilt den besseren Rang", () => {
+    expect(eignungsRang(70, [70, 65, 61, 61, 40])).toBe(1);
+    expect(eignungsRang(61, [70, 65, 61, 61, 40])).toBe(3);
+    expect(eignungsRang(40, [70, 65, 61, 61, 40])).toBe(5);
+  });
+  it("Hinweis: exakt mit Rang und uebliche PP, unter Nebel nur die Stufe (kein Rang), ohne Eignung neutral", () => {
+    const gruppe = [70, 65, 61, 61, 40];
+    expect(erwartungsHinweis({ eignung: 61, nebel: { von: 61, bis: 61, exakt: true }, gruppe, erwartung: 1.94, erwartungSpanne: null })).toBe("Eignung 61 = Rang 3 von 5 → üblich 1,9 PP");
+    expect(erwartungsHinweis({ eignung: 40, nebel: { von: 40, bis: 40, exakt: true }, gruppe, erwartung: HUD_ERWARTUNG_MINDEST_PP, erwartungSpanne: null })).toContain("(Untergrenze)");
+    const nebel = erwartungsHinweis({ eignung: 61, nebel: { von: 60, bis: 70, exakt: false }, gruppe, erwartung: 2, erwartungSpanne: [1.2, 3.1] });
+    expect(nebel).toBe("Eignung 60–70 (nicht gescoutet) → üblich 1,2–3,1 PP");
+    expect(nebel).not.toContain("Rang");
+    expect(erwartungsHinweis({ eignung: 25, nebel: { von: 20, bis: 30, exakt: false }, gruppe, erwartung: 0.5, erwartungSpanne: [0.5, 0.52] })).toBe("Eignung 20–30 (nicht gescoutet) → üblich 0,5 PP");
+    expect(erwartungsHinweis({ eignung: null, nebel: null, gruppe, erwartung: 1.4, erwartungSpanne: null })).toContain("unbekannt");
+  });
+  it("Kontext traegt die Einsatzliste des Tages (beide Ligen) fuer die Vergleichsgruppe", () => {
+    const eintrag = (id: string) => ({ playerId: id, pointsAwarded: 1 });
+    const preview = {
+      disciplinePreviews: [
+        { disciplineId: "tdm", teamResults: [{ teamId: "A", entries: [eintrag("p1"), eintrag("p2")] }, { teamId: "B", entries: [eintrag("p3"), eintrag("p1")] }] },
+        { disciplineId: "climbing", teamResults: [{ teamId: "A", entries: [eintrag("p9")] }] },
+      ],
+    };
+    const k = baueArenaHudKontext({
+      gameState: { teams: [], seasonState: { schedule: [], standings: {} }, season: { id: "s", currentMatchday: 1 } } as never,
+      preview: preview as never,
+      matchdayId: "matchday-1",
+      disciplineId: "tdm",
+      heimTeamId: "A",
+      gastTeamId: "B",
+      disziplinNr: 1,
+      disziplinAnzahl: 2,
+      danachName: null,
+      bereitsGewertet: false,
+    });
+    expect([...(k.eingesetzteIds ?? [])].sort()).toEqual(["p1", "p2", "p3"]);
+  });
+  it("Quelle: HUD und Spielende zeigen den Hinweis (Tooltip, sichtbare Erklaerzeile), die Buchung bleibt unberuehrt", () => {
+    const hud = readFileSync(join(process.cwd(), "app/foundation/battle-arena/ArenaHudErlebnis.tsx"), "utf8");
+    const ende = readFileSync(join(process.cwd(), "app/foundation/battle-arena/ArenaSpielende.tsx"), "utf8");
+    expect(hud).toContain("erwartungsHinweis(");
+    expect(hud).toContain("ppTagesankerFuer(gameState, matchdayId)");
+    expect(ende).toContain("arena-spielende-erwartung-erklaert");
+    expect(ende).toContain("title={x.erwartungHinweis}");
   });
 });

@@ -310,7 +310,7 @@ describe.skipIf(!CHROMIUM_VERFUEGBAR)("Battle Mode PR7: echter Arena-Lauf -> Res
       for (const team of kontrolle?.teamResults ?? []) {
         expect(team.resolutionSource).toBe("pps_duell");
         expect(team.pointSource).toBe("battle_mode_pps_duell_win_draw_loss");
-        expect([0, 1, 2]).toContain(team.teamPoints);
+        expect([0, 1, 2, 3]).toContain(team.teamPoints);
         expect(team.arenaMatchSeed ?? null).toBeNull();
       }
       const d2Punkte = (teamId: string) => kontrolle?.teamResults.find((team) => team.teamId === teamId)?.teamPoints ?? -1;

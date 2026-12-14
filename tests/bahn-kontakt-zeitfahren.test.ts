@@ -15,6 +15,8 @@ import { bahnKontaktAktivFuer, stempleBahnKontakt } from "@/lib/resolve/bahn-kon
  *  3. Rausschub: der Getackelte bleibt waehrend der Sperre an seinem Ausgangspunkt und laeuft erst dann weiter (Wiedereinstieg am Ausgangspunkt).
  *  4. Sturz: Wiedereinstieg am Brueckenkopf nach 2,5 s Anzeigezeit.
  *  5. Support: mit Hilfe ist die Sperre kuerzer und der Helfer bekommt Zeitgewinn gutgeschrieben.
+ *  6. ECHTE NAEHE (Chris, 13.12.): jede Interaktion (Tackle, Sturz, Platz, Tuer, Anschieben, Hilfe) nur, wenn beide Figuren hoechstens 1,4 Weltmeter
+ *     (unter einer Koerperlaenge) auseinander sind -- in der echten Regel UND mit den Messhebeln qa/qa1/qa2/qa3.
  */
 type Probe = {
   modus: string; pos0: number; begonnen: boolean; posMin: number; posMax: number; schritte: number; einstieg: number | null; brueckenkopf: number;
@@ -22,7 +24,7 @@ type Probe = {
 };
 type Arena = {
   bahnKontakt: (r: unknown) => unknown;
-  bahnKontaktStand: () => { an: boolean; begegnungen: number };
+  bahnKontaktStand: () => { an: boolean; begegnungen: number; log: Array<{ art: string; abstandM: number }> };
   bahnKontaktProbe: (modus: string, saat: number) => Probe;
   spieleBahn: (d: string, saat: number) => unknown;
 };
@@ -113,5 +115,30 @@ describe("bahn-kontakt im Zeitfahren", () => {
     // Die Gutschrift kommt in der Wertung an: bahnRangliste() gibt dem Helfer mit Kontakt mehr Punkte als ohne, ohne Hilfe aendert sich nichts.
     expect(mit.supRangliste).toBeGreaterThan(0);
     expect(ohne.supRangliste).toBe(0);
+  });
+
+  it("Echte Naehe: jede Begegnung hoechstens 1,4 m auseinander, auch mit den Messhebeln qa, qa1, qa2, qa3", async () => {
+    const A = await oeffne();
+    const MAX_M = 1.4 + 1e-6;
+    for (const hebel of ["neu", "qa", "qa1", "qa2", "qa3"]) {
+      A.bahnKontakt(hebel);
+      let eintraege = 0;
+      let weitesterM = 0;
+      for (const saat of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+        A.spieleBahn("time-trial", saat);
+        for (const e of A.bahnKontaktStand().log) {
+          eintraege += 1;
+          weitesterM = Math.max(weitesterM, e.abstandM);
+        }
+      }
+      expect(weitesterM, `Hebel ${hebel}`).toBeLessThanOrEqual(MAX_M);
+      if (hebel !== "neu") expect(eintraege, `Hebel ${hebel} liefert Ereignisse`).toBeGreaterThan(5);
+    }
+    A.bahnKontakt(null);
+  });
+
+  it("Echte Naehe: ein Helfer etwa 1 m neben dem Opfer hilft (Probe)", async () => {
+    const A = await oeffne();
+    expect(A.bahnKontaktProbe("hilfe", 1337).stand.hilfen).toBeGreaterThan(0);
   });
 });

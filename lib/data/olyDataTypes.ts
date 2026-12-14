@@ -4740,6 +4740,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** DREI_PUNKTE (13.12., lib/resolve/drei-punkte.ts): Wechselliste der laufenden Saison. */
+  dreiPunkte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCOUT_AUFTRAG_REGEL (13.12., lib/resolve/scout-auftrag-regel.ts): Wechselliste der laufenden Saison. */
   scoutAuftragRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SAISON_ZUWACHS_DECKEL (13.12., lib/resolve/saison-zuwachs-deckel.ts): Wechselliste der laufenden Saison. */
@@ -4816,7 +4818,7 @@ export type SeasonState = {
    * ENTWICKLUNGSREGEL DIESER SAISON (22.11., lib/resolve/entwicklung-regel.ts): "neu" (PP-Faktor auf das Training, Ertragskurve,
    * Verfall, mittelwertneutrale Potentialdrift) oder "alt". Gesetzt beim Anlegen eines Spiels und beim Saisonwechsel.
    */
-  entwicklungsRegel?: { seasonId: string; regel: "alt" | "neu" | "neu2" | "neu3" } | null;
+  entwicklungsRegel?: { seasonId: string; regel: "alt" | "neu" | "neu2" | "neu3" | "neu4" } | null;
   /**
    * TRAININGSVORLIEBEN DIESER SAISON (22.11., lib/resolve/trainings-vorlieben.ts): "v1" = zwei Lieblings-Disziplinen (Training x1,15, Moral +3) und eine
    * ungeliebte (x0,80, Moral -6) je Spieler gelten; "aus" = nichts davon. Gesetzt beim Anlegen eines Spiels und beim Saisonwechsel, nie mitten in der Saison.
@@ -4954,7 +4956,7 @@ export type SeasonState = {
   /** KAMPF-REGEL TDM/MINI-DM (28.11., lib/resolve/kampf-regel.ts): Zielwahl und Laufwege der Gefechte, je Saison. */
   kampfRegel?: { seasonId: string; regel: "alt" | "neu" } | null;
   /** ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): lange Strecke und groesserer Startabstand, je Saison. */
-  zeitfahrenStrecke?: { seasonId: string; regel: "alt" | "lang" } | null;
+  zeitfahrenStrecke?: { seasonId: string; regel: "alt" | "lang" | "dicht" } | null;
   /**
    * KADER-REGEL (29.11., lib/resolve/kader-regel.ts): Kadergroesse +2 (Pflichtkader 10, Team-Opt + 2, Maximum 16) und +40 C Startkasse je Team,
    * je Saison. `startkasseGebucht`: die +40 C sind schon in der Kasse (beim Anlegen im Startbudget, sonst zum Saisonwechsel).

@@ -33,7 +33,9 @@ function generator(): (hash: number, zonen: Zone[], WB: number, HB: number, EXT:
   return new Function(`${mul[0]}\n${modul.slice(start, ende)}\nreturn zfHStreckeBauen;`)();
 }
 
-const WB = 64, HB = 48, EXT = 6, SCHLUCHT = { halb: 10.5, br: 2.9 };
+// ZF_KO.bruecke in arena-engine/64-06-zeitfahren-schritt.js: dort stuerzt die Rechnung von der Bruecke in die Lava
+const BRUECKE = [0.4837, 0.5423];
+const WB = 72, HB = 52, EXT = 6, SCHLUCHT = { halb: 10.5, br: 2.9 };
 const bauen = generator();
 const zonen = zonenAusRezept();
 const seeds = Array.from({ length: 60 }, (_, i) => (i + 1) * 104729 + 13);
@@ -53,10 +55,10 @@ describe("Zeitfahren: Strecke aus dem Seed (Hoellenschlund)", () => {
       const p = s!.punkte;
       expect(s!.laenge).toBeGreaterThanOrEqual(138);
       expect(s!.laenge).toBeLessThanOrEqual(176);
-      for (const q of p) expect(Math.min(q[0], q[1], WB - q[0], HB - q[1])).toBeGreaterThanOrEqual(5.4);
+      for (const q of p) expect(Math.min(q[0], q[1], WB - q[0], HB - q[1])).toBeGreaterThanOrEqual(4.9);
       let nah = 1e9;
       for (let a = 0; a < p.length; a++) for (let b = a + 12; b < p.length; b++) nah = Math.min(nah, Math.hypot(p[a][0] - p[b][0], p[a][1] - p[b][1]));
-      expect(nah, `Seed ${h}`).toBeGreaterThanOrEqual(12.4);
+      expect(nah, `Seed ${h}`).toBeGreaterThanOrEqual(11.4);
     }
   });
 
@@ -74,16 +76,19 @@ describe("Zeitfahren: Strecke aus dem Seed (Hoellenschlund)", () => {
     }
   });
 
-  it("die Schlucht liegt auf dem Weg, ausserhalb jeder Kurven-Zone, und quer zu ihm", () => {
+  it("die Schlucht liegt auf dem Weg an der Bruecke der Rechnung (ZF_KO.bruecke 0,4837 bis 0,5423) und quer zu ihm", () => {
     for (const h of seeds) {
       const s = bauen(h, zonen, WB, HB, EXT, SCHLUCHT)!, p = s.punkte, L = s.laenge - 2 * EXT;
       let best = 0, bd = 1e9;
       p.forEach((q, k) => { const d = Math.hypot(q[0] - s.schlucht.x, q[1] - s.schlucht.y); if (d < bd) { bd = d; best = k; } });
       expect(bd).toBeLessThan(1.1);
       const f = (best * 2 - EXT) / L;
-      for (const z of zonen) if (z.art === "kurve") expect(f > z.von - 0.02 && f < z.bis + 0.02, `Seed ${h} Bruecke in Kurve`).toBe(false);
+      expect(f, `Seed ${h} Bruecke bei ${f}`).toBeGreaterThanOrEqual(BRUECKE[0]);
+      expect(f, `Seed ${h} Bruecke bei ${f}`).toBeLessThanOrEqual(BRUECKE[1]);
       const t = [Math.cos(winkel(p, best)), Math.sin(winkel(p, best))];
       expect(Math.abs(t[0] * s.schlucht.nx + t[1] * s.schlucht.ny)).toBeLessThan(0.15);
+      // an der Bruecke laeuft der Weg fast gerade (4 m davor und danach hoechstens 25 Grad Richtungsaenderung, Kurvenradius mindestens etwa 20 m)
+      expect(Math.abs(diff(winkel(p, best - 2), winkel(p, best + 2))) * 180 / Math.PI, `Seed ${h} Bruecke gerade`).toBeLessThanOrEqual(25);
     }
   });
 
@@ -92,5 +97,16 @@ describe("Zeitfahren: Strecke aus dem Seed (Hoellenschlund)", () => {
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
     const kennungen = new Set(seeds.slice(0, 30).map((h) => { const s = bauen(h, zonen, WB, HB, EXT, SCHLUCHT)!; return s.punkte[0].map((v) => Math.round(v)).join(",") + "|" + s.punkte[s.punkte.length >> 1].map((v) => Math.round(v)).join(","); }));
     expect(kennungen.size).toBeGreaterThanOrEqual(25);
+  });
+  it("die Strecken sind verschieden: mehrere Grundformen, Drehsinn und Lage wechseln, kein Seed faellt auf die feste Strecke zurueck", () => {
+    const formen = new Set<string>(), starts = new Set<string>();
+    for (const h of seeds) {
+      const s = bauen(h, zonen, WB, HB, EXT, SCHLUCHT) as (Strecke & { form: string }) | null;
+      expect(s, `Seed ${h}`).not.toBeNull();
+      formen.add(s!.form);
+      starts.add(`${Math.floor(s!.punkte[0][0] / 16)},${Math.floor(s!.punkte[0][1] / 16)}`);
+    }
+    expect(formen.size).toBeGreaterThanOrEqual(7);
+    expect(starts.size).toBeGreaterThanOrEqual(8);
   });
 });

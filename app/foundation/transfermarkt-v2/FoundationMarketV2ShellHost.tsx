@@ -1,5 +1,6 @@
 "use client";
 
+import { scoutAuftragFundIds } from "@/lib/scouting/scout-auftraege-ansicht";
 import dynamic from "next/dynamic";
 import type { Dispatch, SetStateAction } from "react";
 
@@ -27,6 +28,7 @@ import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { baueDisziplinBedarf } from "@/lib/market/transfermarkt-disziplin-bedarf";
+import { siegPunkteFuer } from "@/lib/resolve/drei-punkte";
 import { isPlayerAvailabilityInjured } from "@/lib/fatigue/fatigue-injury-service";
 import { getLeagueOf, getLeagueTeamIds } from "@/lib/season/league-split";
 import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
@@ -190,6 +192,8 @@ export default function FoundationMarketV2ShellHost({
   });
 
   // Das aktive Team des Managers, nie das erste menschliche (Mehrspieler). Nur lesen und rechnen, kein Schreiben.
+  // Marke „Fund“ (Scouting-Aufträge): nur die Funde des aktiven Teams, nie die eines anderen.
+  const scoutAuftragFundIdsFuerMarkt = useMemo(() => scoutAuftragFundIds(gameState, activeManagerTeamId), [gameState, activeManagerTeamId]);
   const geld = useMemo(() => (activeManagerTeamId ? baueGeldFreigabe(gameState, activeManagerTeamId) : null), [gameState, activeManagerTeamId]);
 
   const leagueTeamIds = useMemo(() => {
@@ -205,7 +209,12 @@ export default function FoundationMarketV2ShellHost({
   );
   // Wichtigkeit je Disziplin aus dem echten Spielplan der laufenden bzw. kommenden Saison (beim Draft aus der Saisonvorlage).
   const disziplinBedarf = useMemo(
-    () => baueDisziplinBedarf(getSeasonDisciplineSchedule(gameState, { saveId: activeSaveId }).map((entry) => [entry.discipline1, entry.discipline2])),
+    () =>
+      baueDisziplinBedarf(
+        getSeasonDisciplineSchedule(gameState, { saveId: activeSaveId }).map((entry) =>
+          [entry.discipline1, entry.discipline2].map((slot) => (slot ? { ...slot, siegPunkte: siegPunkteFuer(gameState, entry.matchdayId, slot.playerCount) } : slot)),
+        ),
+      ),
     [gameState, activeSaveId],
   );
 
@@ -283,6 +292,7 @@ export default function FoundationMarketV2ShellHost({
           removeTransferWishlistEntry(playerId);
         },
         scoutingWatchPlayerIds: transferMarketScoutingWatchPlayerIds,
+        scoutingAuftragFundIds: scoutAuftragFundIdsFuerMarkt,
         scoutingIntelByPlayerId: transferMarketScoutingIntelByPlayerId,
         scoutingActiveWishlistPlayerIds: transferMarketActiveWishlistPlayerIds,
         scoutingCompletedWishlistPlayerIds: transferMarketCompletedWishlistPlayerIds,
