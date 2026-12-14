@@ -121,7 +121,7 @@
 .hm-ent .hm-ik{width:1.25rem;height:1.25rem;border-radius:50%;display:grid;place-items:center;font-size:.75rem;font-weight:700;background:var(--warn);color:#fff}
 .hm-ent.hm-w .hm-ik{background:var(--acht);color:#0b0d12} .hm-ent.hm-h .hm-ik{background:var(--flaeche-3);color:var(--leise);border:1px solid var(--linie-2)} .hm-ent.hm-ok .hm-ik{background:var(--gut);color:#0b0d12}
 .hm-ent span.hm-tx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hm-ent small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;font-size:.82rem;line-height:1.1;color:var(--leise);overflow:hidden;text-overflow:ellipsis}
+.hm-ent small{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;font-size:.82rem;line-height:1.1;color:var(--leise);overflow:hidden;text-overflow:ellipsis}
 .hm-ent span.hm-go{color:var(--gold);font-size:.85rem;font-weight:600;white-space:nowrap}
 
 /* LIGA-TABELLE: 16 Zeilen teilen sich die Hoehe */

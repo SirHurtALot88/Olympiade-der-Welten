@@ -59,6 +59,7 @@ import {
   type StreuAchse,
 } from "./spieler-modell";
 import "./spieler-modern.css";
+import { PassendText } from "@/components/foundation/PassendText";
 
 export type SpielerModernProps = {
   /** Verzeichnis-Zeilen der Shell. Die Seite filtert selbst, sie setzt Umfang, Team und Klasse der Shell auf "alle". */
@@ -940,7 +941,7 @@ export default function SpielerModern(props: SpielerModernProps) {
                 </span>
               </span>
               <span className="c nm">
-                <b>{z.name}</b>
+                <PassendText as="b">{z.name}</PassendText>
                 <small>
                   <KlasseTag klasse={z.klasse} />
                   <RasseTag rasse={z.rasse} />
