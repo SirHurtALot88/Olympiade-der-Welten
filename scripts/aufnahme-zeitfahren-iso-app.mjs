@@ -11,6 +11,7 @@ const [OUT, PRAEFIX] = args.filter((a) => !a.startsWith("--"));
 const PORT = process.env.AV_PORT || "3377", SAVE = process.env.AV_SAVE, TEAM = process.env.AV_TEAM || "D-P";
 const ZEITEN = flag("zeiten", "2,12,30,60").split(",").map(Number), ANSICHT = flag("ansicht", "iso");
 const WELT = flag("welt", null), KULISSE = flag("kulisse", null), VIDEO = flag("video", null), STRECKE = flag("strecke", null);   // --strecke=<Seed-Text|fest>: Strecke der Hoellenschlund-Welt erzwingen (sonst aus dem Spiel);   // --kulisse=etappe-vulkan pinnt die Kulisse (Welt wie im Spiel); --welt=hoellenschlund erzwingt die Welt; --video=<ordner> nimmt ein webm der ganzen Sitzung auf (nur bei einem Viewport sinnvoll)
+const TYP = flag("typ", null);   // --typ=flach|bergig|kopfstein|dirt|klassisch (14.12.): Streckentyp per Messhebel erzwingen (der Live-Spielstand zieht erst ab der naechsten Saison)
 const VPS = (flag("vps", "1920x1080,2560x1440")).split(",").map((v) => v.split("x").map(Number));
 mkdirSync(OUT, { recursive: true });
 const fest = ["/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"].find(existsSync);
@@ -37,6 +38,7 @@ try {
   const arenaAnsehen = async () => { const b = page.getByText(/Arena ansehen/).first(); if (await b.isVisible().catch(() => false)) { await b.click().catch(() => undefined); await page.waitForTimeout(800); } };
   await arenaAnsehen();
   await page.waitForFunction(() => window.__arena && window.__arena.zfProbe, null, { timeout: 120000 });
+  if (TYP) await page.evaluate((t) => window.__arena.zeitfahrenTyp(t), TYP);
   if (KULISSE) await page.evaluate((k) => window.__arena.kulisseQa(k), KULISSE);   // --kulisse=etappe-vulkan: die Welt kommt wie im Spiel aus der Kulisse (kein Umschalten)
   if (process.env.AV_SETDISC !== "0") { await page.evaluate(() => window.__arena.setDisc("time-trial")); await page.waitForTimeout(1500); }
   await arenaAnsehen();

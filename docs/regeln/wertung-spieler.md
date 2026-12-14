@@ -15,6 +15,15 @@ Vorlieben, Potenzial), nicht aus dem Würfel; Stempel `entwicklungsRegel` Versio
 22.11.) bzw. `alt`, Doku `docs/design/entwicklung-balance-22-11.md` Abschnitt 9. Trainingspunkte und Leistung (PP) stehen in
 einem gesunden Verhältnis (60/40).
 
+**Korridor (Chris, 13.12.): „ein Anstieg von 15 Attributpunkten ist schon gut, aber 30? Ist doch crazy“, der Liga-Schnitt der
+Netto-Entwicklung (Summe der zwölf Attribute je Saison) bleibt −1 bis +1.** Seit 13.12. gilt Version „neu4“ (Tempo wie „neu3“ 1,5, dazu eine weiche
+Bremse ab Netto +12 und der Saison-Deckel 20 als Sicherung; Messung eine Saison, 32 KI-Teams: Schnitt ≈ 0, p90 +13,6, p99 +19,7, nichts über +20). Der
+Live-Stand lief bis dahin noch auf „neu2“ (Tempo 3,9, doppelt so schnell); eine laufende Saison wird beim Laden ab dem nächsten Spieltag umgestempelt.
+Rückweg `OLY_ENTWICKLUNG=neu3` (Deckel 30) bzw. `neu2`; Doku `docs/design/entwicklung-balance-22-11.md` Abschnitt 12.
+**Nach unten dasselbe (Chris, 14.12.): „Negativ gilt das gleiche wie positiv, da soll kaum jemand unter −15 liegen“ und die schwache Spielleistung im Schnitt bei
+etwa −6,5, damit der Liga-Schnitt über die Saisons leicht im Plus bleibt.** Seit 14.12. gilt „neu5“ = „neu4“ ohne negativen Schwung (`schwungMaxNegativ` 0) plus weiche Bremse nach unten (ab Saison-Minus 10
+schrumpfen Abbau und negative Leistung, bei −16 null; `saisonMinusStart/Max/Exponent`). Rückweg `OLY_ENTWICKLUNG=neu4`; Doku Abschnitt 13.
+
 ## Spieler-Form, Moral und Formkarten-Farbregel sind scharf (18.11.)
 
 Seit 18.11. im Spiel aktiv, jeweils per Umgebungsvariable abschaltbar (Details und Messung:
@@ -113,7 +122,7 @@ das sollte sich dafür mehr auf moral und stimmung im team auswirken wenn man ei
 - **Netto und „Eignung bis Saisonende“ rechnen wie die Buchung**: Training + Leistung (Erwartung) − Abbau je Spieltag mit Ziel-Disziplin
   (`lib/training/saison-entwicklung-prognose.ts`), nicht mehr nach Klassenprofil und nicht mehr ohne Abbau.
 
-- **Saison-Deckel 30 (Chris, 13.12.): „kein spieler verbesssert sich >30 in einer season!“** Netto seit Saisonbeginn (Summe der zwölf Attribute und je Attribut) höchstens 30, in Buchung, Prognose, Heatmap gleich (`lib/training/saison-zuwachs-deckel.ts`); Stempel `seasonState.saisonZuwachsDeckel`, Rückweg `OLY_SAISON_ZUWACHS_DECKEL=alt`; Spalte „Netto Saison“ der Trainingsseite = bisher + Prognose; Doku `docs/design/entwicklung-balance-22-11.md` Abschnitt 11.
+- **Saison-Deckel (Chris, 13.12.; seit „neu4“ 20 statt 30, siehe Korridor oben): „kein spieler verbesssert sich >30 in einer season!“** Netto seit Saisonbeginn (Summe der zwölf Attribute und je Attribut) höchstens 30, in Buchung, Prognose, Heatmap gleich (`lib/training/saison-zuwachs-deckel.ts`); Stempel `seasonState.saisonZuwachsDeckel`, Rückweg `OLY_SAISON_ZUWACHS_DECKEL=alt`; Spalte „Netto Saison“ der Trainingsseite = bisher + Prognose; Doku `docs/design/entwicklung-balance-22-11.md` Abschnitt 11.
 
 ## Ausrüstung Phase 2 (Chris, 06.12.: „Empfehlungen ok, bau das“)
 

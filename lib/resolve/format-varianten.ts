@@ -144,6 +144,21 @@ export const FORMAT_VARIANTEN: Readonly<Record<string, FormatDisziplin>> = {
       },
     ],
   },
+  // ZEITFAHREN-STRECKENTYP (14.12., docs/design/zeitfahren-streckentypen-14-12.md): je Spiel gezogen wie jedes Format. "klassisch" ist die
+  // Strecke bis 14.12. (bit-gleich); die vier Typen setzen Gelaendezonen und Belag der Strecke (Motor: arena-engine/61-11). Umschlag
+  // `formatByDisciplineId.zeitfahrenTyp` nur fuer einen der vier Typen. Rueckweg `OLY_ZEITFAHREN_TYP=alt`, Notbremse `=aus-sofort`.
+  "time-trial": {
+    standard: "klassisch",
+    freigegeben: true,
+    umschlag: "formatByDisciplineId.zeitfahrenTyp",
+    formate: [
+      { id: "klassisch", name: "Klassik", modi: ["team", "solo"], kurz: "Gemischte Strecke: zwei Hügel und drei technische Kurven." },
+      { id: "flach", name: "Flach", modi: ["team", "solo"], kurz: "Weite Ebene ohne Hügel: Tempo, Ausdauer und saubere Linie in den langen Bögen." },
+      { id: "bergig", name: "Bergig", modi: ["team", "solo"], kurz: "Drei Anstiege mit Abfahrten: Ausdauer und Kraft entscheiden am Berg." },
+      { id: "kopfstein", name: "Kopfstein", modi: ["team", "solo"], kurz: "Zwei Abschnitte Knochenpflaster rütteln durch: Fahrsicherheit und Reserve zählen." },
+      { id: "dirt", name: "Dirt", modi: ["team", "solo"], kurz: "Zwei Abschnitte lockerer Aschepfad: Gespür für den Grip, und er zehrt an der Puste." },
+    ],
+  },
 };
 
 /** Die Disziplinen, die heute an der Ziehung teilnehmen. */
@@ -226,8 +241,13 @@ export function formatVariantenSchalter(): FormatVariantenSchalter {
  * hockey-modus.ts); dieselben Woerter wie dort.
  */
 function variantenGesperrt(disziplinId: string): boolean {
-  if (disziplinId !== "hockey") return false;
   const lies = (w: string | undefined) => (w ?? "").trim().toLowerCase();
+  // ZEITFAHREN-STRECKENTYP (14.12.): `OLY_ZEITFAHREN_TYP=alt` (bzw. aus/0/false/klassisch) heisst „neue Saisons nur die Klassik-Strecke“.
+  if (disziplinId === "time-trial") {
+    const t = lies(process.env.NEXT_PUBLIC_OLY_ZEITFAHREN_TYP) || lies(process.env.OLY_ZEITFAHREN_TYP);
+    return ["klassisch", "alt", "aus", "0", "false", "nein", "off", "aus-sofort", "alt-sofort", "klassisch-sofort"].includes(t);
+  }
+  if (disziplinId !== "hockey") return false;
   const w = lies(process.env.NEXT_PUBLIC_OLY_HOCKEY_MODUS) || lies(process.env.OLY_HOCKEY_MODUS);
   return ["feld", "spiel", "aus", "alt", "0", "false", "nein", "off", "aus-sofort", "feld-sofort", "spiel-sofort", "alt-sofort"].includes(w);
 }
@@ -478,4 +498,28 @@ export function gewichthebenFormatVarianteFuer(gameState: StempelQuelle, matchda
 /** Der Umschlag-Teil: `{ gewichthebenFormat: "schicht" }` nur in der Schicht -- ein Hantel-Umschlag bleibt byte-gleich. */
 export function gewichthebenFormatUmschlag(gameState: StempelQuelle, matchdayId?: string | null): { gewichthebenFormat?: "schicht" } {
   return gewichthebenFormatVarianteFuer(gameState, matchdayId) ? { gewichthebenFormat: "schicht" } : {};
+}
+
+export type ZeitfahrenTyp = "flach" | "bergig" | "kopfstein" | "dirt";
+
+const ZEITFAHREN_TYPEN: readonly string[] = ["flach", "bergig", "kopfstein", "dirt"];
+
+/** NOTBREMSE `OLY_ZEITFAHREN_TYP=aus-sofort` (oder `alt-sofort`): der Umschlag meldet sofort die Klassik-Strecke (auch fuer schon gezogene Spiele). */
+export function zeitfahrenTypNotbremse(): boolean {
+  const roh = (process.env["NEXT_PUBLIC_OLY_ZEITFAHREN_TYP"] ?? process.env["OLY_ZEITFAHREN_TYP"] ?? "").trim().toLowerCase();
+  return roh === "aus-sofort" || roh === "alt-sofort" || roh === "klassisch-sofort";
+}
+
+/** ZEITFAHREN: der gezogene Streckentyp dieses Spiels, oder `null` (Klassik, Stempel regiert nicht, Notbremse). EINE Quelle fuer Umschlag, Hash und Anzeige. */
+export function zeitfahrenTypVarianteFuer(gameState: StempelQuelle, matchdayId?: string | null): ZeitfahrenTyp | null {
+  if (zeitfahrenTypNotbremse()) return null;
+  if (!formatVariantenRegieren(gameState, "time-trial", matchdayId)) return null;
+  const f = formatVarianteFuer(gameState, "time-trial", matchdayId);
+  return f && ZEITFAHREN_TYPEN.includes(f) ? (f as ZeitfahrenTyp) : null;
+}
+
+/** Der Umschlag-Teil: `{ zeitfahrenTyp }` nur in einem der vier Typen -- ein Klassik-Umschlag bleibt byte-gleich. */
+export function zeitfahrenTypUmschlag(gameState: StempelQuelle, matchdayId?: string | null): { zeitfahrenTyp?: ZeitfahrenTyp } {
+  const t = zeitfahrenTypVarianteFuer(gameState, matchdayId);
+  return t ? { zeitfahrenTyp: t } : {};
 }

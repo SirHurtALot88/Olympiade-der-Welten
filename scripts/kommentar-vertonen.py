@@ -3,10 +3,11 @@
 
 Aufruf:  python3 scripts/kommentar-vertonen.py <auftraege.json> [--parallel 4] [--neu] [--protokoll pfad.jsonl]
 
-Auftragsliste: JSON-Array aus {"datei": "<Zielpfad .ogg>", "text": "(marke) Satz", "stimme": "gorrak|vex", "tempo": 1.0}
+Auftragsliste: JSON-Array aus {"datei": "<Zielpfad .ogg>", "text": "(marke) Satz", "stimme": "gorrak|vex|silas|dj", "tempo": 1.0}
 - Der Schluessel steht nicht im Repo: der Cloud-Proxy setzt ihn (Header ist ein Platzhalter).
-- Nachbearbeitung wie bei allen Kommentar-Dateien: Stille vorn und hinten kuerzen, Spitze auf -3 dBFS, mono Opus 32 kbit/s.
-- Danach die Lautheit angleichen: Ziel -19 LUFS integriert (Messung ffmpeg ebur128), Spitze auf -1,5 dBFS begrenzen, siehe docs/design/kommentar-stil-12-12.md.
+- Nachbearbeitung wie bei allen Kommentar-Dateien: Stille vorn und hinten kuerzen, Lautheit auf -19 LUFS integriert angleichen
+  (Messung ffmpeg ebur128, Gain hoechstens +-14 dB, Spitze mit alimiter auf -1,5 dBFS begrenzt), mono Opus 32 kbit/s.
+  Siehe docs/design/kommentar-stil-12-12.md.
 - Ohne --neu werden vorhandene Zieldateien uebersprungen (Wiederaufnahme nach Abbruch).
 - Regeln: docs/bereiche/kommentar-stimmen.md, docs/design/kommentar-stil-12-12.md. Fair Use: in Schueben laufen lassen.
 """
@@ -16,7 +17,12 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 STIMMEN = {
     "gorrak": "f389411d1f424002b029075e2d9925a5",  # Orc Warlock, ohne Filter
     "vex": "d056e4cabd094165b66a1acd65e00cc0",
+    "silas": "f7af7c05cc6042d8a8f90be8bb233044",   # Old Goblin, Hallensprecher (Marken (excited) (theatrical))
+    "dj": "b6cd2532e0664256b56f776ccda2bcf9",      # Classic Radio DJ, Werbesprecher
 }
+
+
+ZIEL_LUFS = -19.0
 
 
 def tts(text, stimme, tempo, ziel_mp3):
@@ -35,15 +41,18 @@ def nachbearbeiten(mp3, ogg):
              "areverse,silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.05,areverse")
     zw = mp3 + ".trim.wav"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", mp3, "-af", kette, "-ac", "1", zw], check=True)
-    m = subprocess.run(["ffmpeg", "-v", "info", "-i", zw, "-af", "volumedetect", "-f", "null", "-"],
+    m = subprocess.run(["ffmpeg", "-nostats", "-i", zw, "-af", "ebur128=peak=true", "-f", "null", "-"],
                        capture_output=True, text=True).stderr
-    spitze = None
-    for z in m.splitlines():
-        if "max_volume:" in z:
-            spitze = float(z.split("max_volume:")[1].split("dB")[0])
-    gain = (-3.0 - spitze) if spitze is not None else 0.0
+    lauth = None
+    teil = m.split("Summary:")[-1]
+    for z in teil.splitlines():
+        z = z.strip()
+        if z.startswith("I:") and "LUFS" in z:
+            lauth = float(z.split("I:")[1].split("LUFS")[0])
+    gain = max(-14.0, min(14.0, ZIEL_LUFS - lauth)) if lauth is not None else 0.0
     os.makedirs(os.path.dirname(ogg), exist_ok=True)
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", zw, "-af", f"volume={gain:.2f}dB", "-ac", "1",
+    kette = f"volume={gain:.2f}dB,alimiter=limit=0.841:attack=3:release=40:level=0"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", zw, "-af", kette, "-ac", "1",
                     "-c:a", "libopus", "-b:a", "32k", ogg], check=True)
     os.remove(zw)
     r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", ogg],

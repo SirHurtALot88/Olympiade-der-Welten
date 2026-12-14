@@ -69,7 +69,7 @@ export type Regelstand = {
   gruppen: RegelstandGruppe[];
 };
 
-const ZEITFAHREN_TEXT = { alt: "Zeitfahren kurz", lang: "Zeitfahren lang" } as const;
+const ZEITFAHREN_TEXT = { alt: "Zeitfahren kurz", lang: "Zeitfahren lang", dicht: "Zeitfahren lang, dichte Startfolge" } as const;
 const TAKESHI_TEXT = { alt: "Takeshi alt", lang: "Takeshi lang", weit: "Takeshi weit" } as const;
 
 /**

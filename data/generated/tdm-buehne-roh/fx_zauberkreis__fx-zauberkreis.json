@@ -1,0 +1,339 @@
+{
+ "frames": [
+  {
+   "filename": "fx-zauberkreis 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 193,
+    "h": 107
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 193,
+    "h": 107
+   },
+   "sourceSize": {
+    "w": 193,
+    "h": 107
+   },
+   "pivot": {
+    "x": 0.6476683937823834,
+    "y": 0.6728971962616822
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-zauberkreis 1.png",
+   "frame": {
+    "x": 193,
+    "y": 0,
+    "w": 193,
+    "h": 107
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 193,
+    "h": 107
+   },
+   "sourceSize": {
+    "w": 193,
+    "h": 107
+   },
+   "pivot": {
+    "x": 0.6476683937823834,
+    "y": 0.6728971962616822
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-zauberkreis 2.png",
+   "frame": {
+    "x": 386,
+    "y": 0,
+    "w": 193,
+    "h": 107
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 193,
+    "h": 107
+   },
+   "sourceSize": {
+    "w": 193,
+    "h": 107
+   },
+   "pivot": {
+    "x": 0.6476683937823834,
+    "y": 0.6728971962616822
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-zauberkreis 3.png",
+   "frame": {
+    "x": 579,
+    "y": 0,
+    "w": 193,
+    "h": 107
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 193,
+    "h": 107
+   },
+   "sourceSize": {
+    "w": 193,
+    "h": 107
+   },
+   "pivot": {
+    "x": 0.6476683937823834,
+    "y": 0.6728971962616822
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-zauberkreis 4.png",
+   "frame": {
+    "x": 0,
+    "y": 107,
+    "w": 193,
+    "h": 107
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 193,
+    "h": 107
+   },
+   "sourceSize": {
+    "w": 193,
+    "h": 107
+   },
+   "pivot": {
+    "x": 0.6476683937823834,
+    "y": 0.6728971962616822
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-zauberkreis 5.png",
+   "frame": {
+    "x": 193,
+    "y": 107,
+    "w": 193,
+    "h": 107
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 193,
+    "h": 107
+   },
+   "sourceSize": {
+    "w": 193,
+    "h": 107
+   },
+   "pivot": {
+    "x": 0.6476683937823834,
+    "y": 0.6728971962616822
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-zauberkreis 6.png",
+   "frame": {
+    "x": 386,
+    "y": 107,
+    "w": 193,
+    "h": 107
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 193,
+    "h": 107
+   },
+   "sourceSize": {
+    "w": 193,
+    "h": 107
+   },
+   "pivot": {
+    "x": 0.6476683937823834,
+    "y": 0.6728971962616822
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-zauberkreis 7.png",
+   "frame": {
+    "x": 579,
+    "y": 107,
+    "w": 193,
+    "h": 107
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 193,
+    "h": 107
+   },
+   "sourceSize": {
+    "w": 193,
+    "h": 107
+   },
+   "pivot": {
+    "x": 0.6476683937823834,
+    "y": 0.6728971962616822
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-zauberkreis 8.png",
+   "frame": {
+    "x": 0,
+    "y": 214,
+    "w": 193,
+    "h": 107
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 193,
+    "h": 107
+   },
+   "sourceSize": {
+    "w": 193,
+    "h": 107
+   },
+   "pivot": {
+    "x": 0.6476683937823834,
+    "y": 0.6728971962616822
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-zauberkreis 9.png",
+   "frame": {
+    "x": 193,
+    "y": 214,
+    "w": 193,
+    "h": 107
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 193,
+    "h": 107
+   },
+   "sourceSize": {
+    "w": 193,
+    "h": 107
+   },
+   "pivot": {
+    "x": 0.6476683937823834,
+    "y": 0.6728971962616822
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-zauberkreis 10.png",
+   "frame": {
+    "x": 386,
+    "y": 214,
+    "w": 193,
+    "h": 107
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 193,
+    "h": 107
+   },
+   "sourceSize": {
+    "w": 193,
+    "h": 107
+   },
+   "pivot": {
+    "x": 0.6476683937823834,
+    "y": 0.6728971962616822
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-zauberkreis 11.png",
+   "frame": {
+    "x": 579,
+    "y": 214,
+    "w": 193,
+    "h": 107
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 193,
+    "h": 107
+   },
+   "sourceSize": {
+    "w": 193,
+    "h": 107
+   },
+   "pivot": {
+    "x": 0.6476683937823834,
+    "y": 0.6728971962616822
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "fx-zauberkreis.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 772,
+   "h": 321
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 125,
+   "y": 72
+  },
+  "frameTags": [
+   {
+    "name": "fx-zauberkreis",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ]
+ }
+}

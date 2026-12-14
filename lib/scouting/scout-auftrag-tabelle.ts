@@ -39,6 +39,15 @@ export const SCOUT_KNAPP_MAX = 5;
 /** „Knapp daneben“: die obere Grenze des gezeigten Bereichs liegt höchstens so weit unter dem Ziel. */
 export const SCOUT_KNAPP_ABSTAND = 10;
 export const SCOUT_STAERKEN_MAX = 2;
+/**
+ * WISSEN FÜR ALLE GESICHTETEN (Chris, 14.12.): jeder gesichtete Spieler bringt den Kurzbericht, auch wenn er nicht passt (dann mit Grund);
+ * nur Funde reifen weiter. Das Wissen verblasst: je `SCOUT_VERBLASSEN_ANTEIL` einer Saison ohne neue Sichtung geht eine Wissensstufe
+ * (25 Sicherheit) verloren, also ist der Kurzbericht nach etwa einer Saison wieder unscharf (Bereiche werden stufenweise breiter).
+ */
+export const SCOUT_WISSENSSTUFE = 25;
+export const SCOUT_VERBLASSEN_ANTEIL = 0.8;
+/** Höchstens so viele Kurzberichte (Records außerhalb der Fundlisten) je Team, damit der Spielstand nicht wächst; die schwächsten und ältesten fallen zuerst. */
+export const SCOUT_KURZBERICHT_MAX = 60;
 /** Stufen der verdeckten Stärken. */
 export const SCOUT_STAERKE_SCHWELLE = { solide: 55, stark: 65, spitze: 75 } as const;
 

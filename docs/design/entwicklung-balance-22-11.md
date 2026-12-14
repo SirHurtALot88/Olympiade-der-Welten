@@ -570,3 +570,92 @@ Chris, 13.12., wörtlich: „die anzeigen beim training sind auch immernoch fals
 Der Deckel trifft also rund jeden zehnten Spieler (die obersten Zuwächse); Mitte und untere Hälfte sind unverändert. +30 Netto entspricht etwa +4 Gesamtwert (Steigung 0,14 je Netto-Punkt, Abschnitt 9.1), das obere Band „deutlich besser (≥ +3)“ bleibt also besetzt. Am Live-Abbild (14 Spieler des aktiven Teams) ändert sich vor der Buchung allein Vision (Saison-Netto +49 → +29,0). Die Wertung der Spiele (PP, Arena, rho) ist nicht berührt.
 
 **Anzeige:** Spalte „Netto Saison“ der Kaderliste = bisher gebucht + Prognose bis Saisonende (Tooltip nennt beide Teile). Der Kopfwert „Kader netto … bis Saisonende“ bleibt der Rest und ist so beschriftet.
+
+
+## 12. Korridor „neu4“: Liga-Schnitt −1..+1, Spitze etwa +15, selten über +20 (Chris, 13.12.)
+
+Chris, 13.12., wörtlich: „beim training meine ich dass wir doch 7-8 attributspunkte mehr hatten bei top Spielern, und jetzt glaub sogar fast das doppelte bei 20 Diszis. Aber ein Anstieg von 15 Attributpunkten ist schon gut, aber 30? Ist doch crazy. Da ist der Schnitt der Liga im Save doch nicht mehr bei −1 bis +1 wie gefordert??? Das war der Korridor.“
+
+### 12.1 Ursache
+
+1. **Der Live-Stand rechnete noch mit „neu2“.** Der Stempel `entwicklungsRegel` steht je Saison im Spielstand; „neu3“ (Tempo 1,5 statt 3,9, 07.12.) galt nur für neue Saisons und für eine noch ungespielte Saison. CF1 war am 07.12. schon gespielt und blieb auf „neu2“, Training und Abbau liefen also mit dem 2,6-fachen Tempo. Das ist die „fast doppelte“ Entwicklung, mit den 20 Disziplinen hat sie nichts zu tun. Gemessen (eine Saison, 32 KI-Teams, derselbe Ausgangsstand): „neu2“ hat Liga-Mittel **+2,74** (außerhalb des Korridors), p90 +28,1.
+2. **Auch „neu3“ hatte eine zu lange Spitze.** Es traf Mittel und p90 (+0,18 / +12,7), aber 22 von 331 Spielern (6,6 %) lagen über +20, und der Saison-Deckel 30 schnitt nur ab, was darüber lief: **ohne Deckel** erreichen die Spitzen +76 (p99) bzw. +108 (Maximum). Die Treiber sind nicht das Training (bei der Spitzengruppe meist 2 bis 10), sondern die **Leistung** (positive Leistung 25 bis 45 je Spitzenspieler), die der Schwung (positive Rückkopplung) verstärkt. Ein kleinerer positiver Schwung allein (`schwungMax` 1,0 bzw. 0,5) half wenig (p99 +52 bzw. +38 ohne Deckel).
+
+### 12.2 Die Regel „neu4“
+
+Stempel `entwicklungsRegel = "neu4"` (Vorgabe für neue Saisons und für laufende Saisons, `lib/resolve/entwicklung-regel.ts`), Rückweg **`OLY_ENTWICKLUNG=neu3`** (Fassung vom 07.12., Deckel 30) bzw. `neu2` / `neu` / `alt`.
+
+- **Tempo, Gewichte, Schwung, Ligafaktor, Güte, Matrix** wie „neu3“ (Tempo 1,5 für Training und Abbau, Leistung 3,9). Die Verteilung 10/20/40/20/10 (Abschnitt 9) bleibt die Form.
+- **Weiche Bremse** (`saisonTaperStart` 12, `saisonTaperExponent` 2): Ab einem Saison-Netto von +12 (Summe der zwölf Attribute) schrumpfen die Zuwächse des Tages (Training und positive Leistung) mit dem Faktor `1 − ((Netto − 12) / (20 − 12))^2`, am Deckel auf 0. Wer weit vorne liegt, legt immer langsamer zu, statt auf eine Wand zu prallen. Abbau und negative Leistung bleiben. Training bremst `kappeZuwachsAufRest` (`lib/training/saison-zuwachs-deckel.ts`, damit Vorschau, Heatmap und Prognose dasselbe zeigen), die Leistung `fuehreTagZusammen` (`lib/training/entwicklung-tag.ts`).
+- **Saison-Deckel 20 als Sicherung** (`saisonZuwachsMax`, Summe und je Attribut; „neu“/„neu2“/„neu3“ behalten 30). Chris: „Ein Anstieg von 15 ist schon gut, aber 30 ist crazy“. Die Anzeige liest dieselbe Zahl (Tooltip der Netto-Spalte: „mehr als 20 legt kein Spieler in einer Saison zu“).
+- **Umstempeln mitten in der Saison.** Eine laufende Saison mit „neu2“/„neu3“/„neu4“ wechselt beim Laden auf die Fassung des Schalters, sobald der **aktuelle Spieltag unberührt** ist (`aktuellerSpieltagUnberuehrt`: kein Verlaufseintrag des Spieltags, nicht gewertet, kein Progressions-Ereignis der Saison). Gebuchte Spieltage behalten ihre Zahlen, der Wechsel gilt ab dem nächsten Spieltag. Das Live-Abbild (CF1, Spieltag 7 offen) wird so von „neu2“ auf „neu4“ gestellt (nachgeprüft am Abbild-Klon). Der Rückweg wirkt genauso (`OLY_ENTWICKLUNG=neu3`: laufende „neu4“-Saison ab dem nächsten Spieltag wieder „neu3“).
+- Die **Wertung der Spiele** (PP, Arena, rho, Pp-Abweichung, Fingerabdruck) ist nicht berührt, Entwicklung ist keine Arena-Wertung.
+
+### 12.3 Messung
+
+Werkzeug `scripts/miss-entwicklung.ts` (Wegwerf-SQLite, **32 KI-Teams von Anfang an**, Liga-Draft der Pick-Engine, echte Arena-Spieltage per `--arena-modus quick-sim`, `--regel-start <regel>`), **derselbe Ausgangsstand für alle Läufe**; Netto je Spieler = Summe der zwölf Attribute am Saisonende minus am Saisonanfang. Einstellungen einzelner Läufe über `OLY_ENT_PARAMS` (nur Messskript). Auswertung der Zeilen (Mittel, Median, Perzentile, Spitze).
+
+| Lauf (eine Saison) | Spieler | Mittel | Median | p10 | p90 | p95 | p99 | Maximum | Mittel obere 10 % | über +15 / über +20 / über +30 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| **Vorher: „neu2“** (so lief der Live-Stand), Deckel 30 | 335 | **+2,74** | +1,32 | −14,9 | +28,1 | +29,5 | +30,0 | +30,1 | +29,5 | 70 / 48 / 5 |
+| „neu3“ (Vorgabe seit 07.12.), Deckel 30 | 331 | +0,18 | +0,10 | −12,4 | +12,7 | +22,9 | +30,0 | +30,0 | +23,2 | 28 / 22 / 0 |
+| „neu3“ ohne Deckel (nur Messung) | 329 | +1,64 | +0,59 | −12,3 | +12,7 | +24,8 | +76,5 | +108,6 | +37,3 | 28 / 22 / 12 |
+| „neu3“, `schwungMax` 1,0, ohne Deckel | 331 | +1,23 | +0,32 | −11,6 | +12,6 | +21,9 | +52,2 | +88,0 | +29,7 | 28 / 19 / 10 |
+| „neu3“, `schwungMax` 0,5, ohne Deckel | 325 | +0,61 | +0,49 | −12,5 | +13,1 | +20,0 | +37,8 | +65,0 | +24,2 | 29 / 16 / 7 |
+| **Nachher: „neu4“** (Bremse ab 12, Deckel 20), Saatstamm 1 | 330 | **−0,13** | +0,55 | −12,4 | **+13,6** | +17,8 | **+19,7** | +20,0 | +17,3 | 27 / **0** / 0 |
+| **„neu4“**, zweiter Saatstamm (Klon, andere Arena-Saat) | 334 | **−0,29** | −0,07 | −10,6 | **+13,2** | +18,8 | **+19,7** | +20,0 | +17,9 | 27 / **0** / 0 |
+| Bremse ab 10, `schwungMax` 1,0 (Probe) | 331 | −0,09 | +0,16 | −12,5 | +13,7 | +17,5 | +19,8 | +20,0 | +17,4 | 26 / 0 / 0 |
+| Bremse ab 14 (Probe) | 330 | +0,19 | +0,61 | −12,0 | +13,2 | +18,5 | +20,0 | +20,0 | +17,7 | 27 / 1 / 0 |
+
+Gesamtwert (OVR) der Saison, größte Änderung eines Spielers: „neu2“ +7,5, „neu3“ +7,4, „neu4“ +4,8 / +4,4. Größtes Einzelattribut: „neu2“ +26, „neu3“ +11,8, „neu4“ +10,9 / +11,1.
+
+Gelesen: Liga-Mittel in beiden Läufen im Korridor (−0,13 / −0,29; Soll −1..+1); die oberen 10 % legen im Mittel +17 zu, die Grenze der obersten 10 % liegt bei +13 bis +14 (Chris: „Top-Spieler etwa +15“); die Spitze selten über +20, **kein einziger Spieler** über +20 (vorher 48 von 335, 14 %). Die untere Hälfte und die Mitte sind gegenüber „neu3“ unverändert (p10 −12 bis −10, Median um 0), die Bremse wirkt nur oben. Nicht verändert und nicht Teil des Auftrags: der negative Rand (rund 7 % der Spieler unter −15, tiefster Wert −53 bis −56).
+
+Zwei Saisons hintereinander (Läufe `--saisons 2`, Saatstamm 1; die erste Saison eines solchen Laufs weicht vom Lauf oben um Rauschen ab: Mittel −0,13 bis +0,38, p90 +12,3 bis +14,0, p99 +20,0): **Saison 2** hat bei „neu4“ weiter **nichts über +20** (Maximum +20,0, p90 +15,9 bis +18,0, p99 +20,0), aber das **Liga-Mittel rutscht ab**: **−0,82** (Standardeinstellung, 303 Spieler), **−1,04** (Probe `ligaFaktorSchritt` 0,2) und **−2,01** (Probe `abbauSkala` −7 %); tiefster Wert −58 bis −59, Anteil unter −15 steigt von 7 % auf 9 bis 12 %. Beide Proben haben die Saison 2 nicht verbessert, die Läufe streuen in Saison 2 um ±1 (jeder Lauf hat eine andere Saison 1 als Vorgeschichte). Der Mechanismus: Leistungsrückgänge (negativer Schwung) wachsen zum Saisonende, die Bremse nimmt späten Spieltagen Zuwächse, der Ligafaktor des Abbaus (8.1) rechnet aber aus den ersten Spieltagen auf die Saison hoch und stellt den Abbau deshalb zu hoch ein. **Offen (Folge-Aufgabe):** Saison 2 und 3 der Standardeinstellung mit mehreren Saatstämmen messen und den Ligafaktor so ändern, dass er das späte Ungleichgewicht mitrechnet (Ansatz: Zielwert des Gleichgewichts nach Saison-Verlauf, nicht nach dem Durchschnitt der bisherigen Spieltage). Saison 1, die Chris jetzt spielt, ist im Korridor (zwei Saatstämme).
+
+### 12.4 Stellschrauben und Tests
+
+| Schraube (`ENTWICKLUNGS_PARAMETER_NEU4`) | Wert | Wirkung |
+|---|---:|---|
+| `saisonZuwachsMax` | 20 | Deckel (Summe und je Attribut), nur noch Sicherung |
+| `saisonTaperStart` / `saisonTaperExponent` | 12 / 2 | ab wo und wie hart die Zuwächse gebremst werden |
+
+Faustregel: Spitze zu lang → `saisonTaperStart` runter; Top-Spieler zu schwach → rauf. Das Liga-Mittel gleicht der Ligafaktor des Abbaus aus (Abschnitt 8.1), bei Abweichung bleibt `abbauBasis` der Regler.
+Tests: `tests/entwicklung-korridor-13-12.test.ts` (Vorgabe, Rückweg, Deckel je Stempel, Bremsfaktor, Umstempeln mitten in der Saison, bit-gleich ohne Bremse), angepasst `tests/entwicklung-neu3-07-12.test.ts`, `entwicklung-regel.test.ts`, `entwicklung-review-22-11.test.ts`.
+Aufnahme der Trainingsseite am Live-Abbild (1920, vorher „neu2“, nachher „neu4“): `scripts/training-korridor-daten-extrahieren.ts`, `scripts/training-korridor-harness.tsx`, `scripts/aufnahme-training-korridor-13-12.mjs`; Bilder in `/mnt/project-files/training-korridor/`. Spalte „Netto Saison“ der besten Spieler des Teams: vorher +23,2 / +29,4 / +30,0, nachher +17,2 / +16,8 / +19,1 (gebuchte Spieltage bleiben, nur der Rest der Saison rechnet neu).
+
+## 13. „neu5“: schwache Leistung bei etwa −6,5, kaum jemand unter −15 (Chris, 14.12.)
+
+Chris, 14.12., wörtlich: „Mach die schwachen so dass die bei −6,5 liegen, ich will lieber über die Seasons dann leicht + als minus“, dazu „Negativ gilt das gleiche wie positiv, da soll kaum jemand unter −15 liegen“ und „wenn das so viele sind, weißt du ja, wer den Schnitt killt“. Dazu: Messläufe über mehrere Saisons nur nach seinem Ja; Prognose statt Simulation.
+
+### 13.1 Befund (vorhandene Läufe „neu4“, Saison 1, 32 KI-Teams, zwei Saatstämme, 329 und 322 Spieler)
+
+- 22 bzw. 19 Spieler (6,7 % / 5,9 %) liegen unter −15, tiefster Wert −63 bzw. −39. Sie ziehen den Liga-Schnitt um −1,8 bzw. −1,4; der Rest liegt bei +2,2 bzw. +1,8.
+- **Der Verlust ist negative Leistung, nicht Abbau:** Leistung −26,8 / −24,4 gegen −6,2 / −6,5 beim Rest; Abbau 6,7 / 6,5 gegen 6,0; Training und positive Leistung sind bei den Tiefen kleiner (4,3 / 2,5), aber nicht der Treiber.
+- **Chris' Vermutung stimmt in der Richtung:** das obere Stärke-Drittel (die teuren Spieler) hat 11 bis 12 % unter −15, das untere nur 2 bis 4 %. Die „Prozent-Komponente“ ist aber nicht der Marktwert-Abbau, sondern der **negative Schwung**: wer schon im Minus liegt, dessen schwache Spiele zählen mit `1 + 2,4 · min(1,5; (|Netto| / 14,8)^2,75)`, also bei −10 etwa 1,8-fach, ab −20 bis 4,6-fach. Das schaukelt sich auf.
+- Die schwache Leistung insgesamt liegt im Schnitt bei −7,6 (Chris will etwa −6,5).
+
+### 13.2 Die Regel „neu5“
+
+Stempel `entwicklungsRegel = "neu5"` (Vorgabe für neue Saisons und für laufende Saisons ab dem nächsten Spieltag), Rückweg **`OLY_ENTWICKLUNG=neu4`** (Fassung vom 13.12.). Wie „neu4“, dazu:
+
+- **Kein negativer Schwung mehr** (`schwungMaxNegativ` 0): schwache Spiele zählen einfach, ohne Verstärkung. Der positive Schwung bleibt.
+- **Weiche Bremse nach unten als Sicherung** (`saisonMinusStart` 10, `saisonMinusMax` 16, `saisonMinusExponent` 2; `saisonMinusBremsFaktor`, `minusFaktor` im `SaisonRest`): ab einem Saison-Minus von 10 schrumpfen Abbau und negative Leistung des Tages mit `1 − ((Minus − 10) / 6)^2`, bei 16 auf 0. Spiegel der Bremse ab +12. Wirkt in `fuehreTagZusammen`, damit Buchung, Prognose und Anzeige dasselbe rechnen.
+- Die Wertung der Spiele (PP, Arena, rho) ist nicht berührt.
+
+### 13.3 Prognose ohne Simulation (Rechenmodell, nicht gemessen)
+
+Je Spieler aus den Zeilen der „neu4“-Läufe: täglicher Verlust so kalibriert, dass das Modell die gemessene Saison trifft (Schnitt +0,37 gegen gemessen +0,29, Leistung −7,57 gegen −7,57, Anteil unter −15 6,7 % gegen 6,7 %), dann mit den neuen Parametern neu gelaufen. Ligafaktor und Rückkopplungen der anderen Spieler sind nicht eingerechnet. Werkzeug und Ausgabe: `/mnt/project-files/entwicklung-minus/` (`prognose.py`, `prognose-ausgabe.txt`).
+
+| Variante (Saison 1, Saatstamm 1 / 2) | Liga-Schnitt | schwache Leistung Ø | unter −15 | stark schlechter (≤ −8) |
+|---|---|---|---|---|
+| „neu4“ (Modell) | +0,37 / +0,39 | −7,57 / −7,59 | 6,7 / 5,6 % | 15,4 % |
+| nur Bremse 10/16 (gemessen: +0,77 / +0,79, unter −15 noch 6,3 / 5,2 %) | +1,14 / +0,91 | −6,87 / −7,12 | 4,9 / 4,3 % | 15,4 % |
+| nur Schwung aus | +1,45 / +1,31 | −6,49 / −6,67 | 2,4 / 1,2 % | 12,1 % |
+| **„neu5“: Schwung aus plus Bremse 10/16** | **+1,52 / +1,34** | **−6,44 / −6,65** | **0,3 / 0 %** | 12,1 % |
+
+Gelesen: die Bremse allein senkt den Anteil unter −15 kaum (die Spieler stauen sich zwischen −16 und −19), der Schwung ist der Hebel. Mit beiden liegt die schwache Leistung bei etwa −6,5 und kaum jemand unter −15. Das Liga-Mittel liegt in Saison 1 bei etwa +1,3 bis +1,5 (leicht im Plus, wie Chris es will); der Ligafaktor des Abbaus gleicht einen Teil aus, und der frühere Rutsch in Saison 2 (−0,8 bis −2,0) wird damit voraussichtlich aufgefangen. Chris hat den Bau ohne Messlauf freigegeben (14.12.); eine Messung über mehrere Saisons steht aus und braucht sein Ja.
+
+### 13.4 Tests
+
+`tests/entwicklung-korridor-13-12.test.ts` (Block „Weiche Bremse nach unten (neu5)“: Vorgabe und Rückweg, Faktor, kein negativer Schwung, Bremse auf Abbau und negative Leistung, Zuwachs bleibt unberührt, bit-gleich ohne `minusFaktor`), angepasst `entwicklung-regel`, `entwicklung-neu3-07-12`, `entwicklung-review-22-11`.

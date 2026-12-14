@@ -15,7 +15,7 @@
  * Schwellen der Verteilung: STARK = Summe >= +8 bzw. <= -8, KAUM = |Summe| <= 2 (Begruendung in der Doku).
  *
  * Kalibrierung neu3 (Chris, 07.12.: „der durchschnitt der liga nach abzügen [soll] auch immer bei -1 bis +1 liegen"):
- *   --regel-start <alt|neu|neu2|neu3>  stempelt JEDE Saison des Laufs zu Saisonbeginn mit dieser Entwicklungsregel
+ *   --regel-start <alt|neu|neu2|neu3|neu4|neu5>  stempelt JEDE Saison des Laufs zu Saisonbeginn mit dieser Entwicklungsregel
  *   --alle-ki                          alle Teams auf KI (auch Menschen-Teams eines Live-Abbilds), KI-Trainingsplaene fuer alle
  *   --klon                             misst auf einem Klon des Spielstands (neue saveId = neuer Saatstamm der Arena)
  *   --hart-team <teamId>               dieses Team trainiert jeden Spieltag durchgehend hart (Szenario „ein Team hart")
@@ -531,7 +531,7 @@ async function main() {
     let start: Record<string, number>;
     const regelStart = arg("regel-start", "");
     const weiter = zustand.saison === sid;
-    if (!weiter && (regelStart === "alt" || regelStart === "neu" || regelStart === "neu2" || regelStart === "neu3")) {
+    if (!weiter && (regelStart === "alt" || regelStart === "neu" || regelStart === "neu2" || regelStart === "neu3" || regelStart === "neu4" || regelStart === "neu5")) {
       const gs0 = get().gameState;
       persistence.saveSingleplayerState(saveId, { ...gs0, seasonState: { ...gs0.seasonState, entwicklungsRegel: { seasonId: sid, regel: regelStart } } });
       log(`${sid}: Stempel entwicklungsRegel = ${regelStart}`);
@@ -592,7 +592,7 @@ async function main() {
       if (flag("stop-vor-abschluss")) { log("Stop vor Abschluss (SQLite bleibt)"); return; }
     }
     const regelArg = arg("regel", "");
-    if (regelArg === "neu" || regelArg === "alt" || regelArg === "neu2" || regelArg === "neu3") {
+    if (regelArg === "neu" || regelArg === "alt" || regelArg === "neu2" || regelArg === "neu3" || regelArg === "neu4" || regelArg === "neu5") {
       // Messhebel: Stempel der laufenden Saison setzen (ein vor dem 22.11. angelegter Stand traegt "alt").
       const gs0 = get().gameState;
       persistence.saveSingleplayerState(saveId, { ...gs0, seasonState: { ...gs0.seasonState, entwicklungsRegel: { seasonId: sid, regel: regelArg } } });

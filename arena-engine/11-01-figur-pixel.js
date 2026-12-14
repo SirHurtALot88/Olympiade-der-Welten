@@ -334,6 +334,11 @@
   // zeichneSpurt() fuer genau diesen Fall mitgibt) -- eine Ausfallschritt-Pose statt der
   // vorherigen liegenden "tod"-Pose, ohne dass diese Funktion dafuer eine eigene Formel braucht.
   const HYROX_PIXEL_ART={technik:"hyroxTechnik", kletter:"hyroxKletter", kraft:"hyroxKraft"};
+  // Hat die Figur Diagonal-Streifen zum Laufen (south-east UND north-east)? Nur Lesen, fuer die Blickwahl und den Sicht-Waechter.
+  function figurHatDiagonale(u){
+    const z=PIXEL_FIGUR_AKTIV?pixelFigurLaden(u.n):null, w=z&&z.fig&&z.fig.a&&z.fig.a.walk;
+    return !!(w&&w["south-east"]&&w["north-east"]);
+  }
   function zeichnePixelFigur(ctx,u,x,y,G,z,r0){
     const fig=z.fig;
     const grund=z.bilder.get("south.png")||z.bilder.get(fig.r[0]+".png");
@@ -374,6 +379,12 @@
     // Nachgenerierung durch ist), bleibt die bisherige Naeherung: der Ost-Streifen, gespiegelt
     // je nach Lauf-/Blickrichtung links/rechts (`wunsch` unten faellt dann auf "east" zurueck).
     const spiegel=(r0===1)||(r0===0&&(u.vx||0)<0);
+    // ACHT RICHTUNGEN (Chris, 13.12.): `u.vizBlick8` (Sektor 0..7, 0 = Osten, im Uhrzeigersinn: 1 SO, 3 SW, 5 NW, 7 NO) setzt nur ein Zeichen-
+    // Stellvertreter (blickAusWinkel8, 10-01). Hat DIESE Figur fuer die gewuenschte Diagonale einen Streifen (bisher 24 Figuren:
+    // south-east/north-east, West ist Ost gespiegelt), wird er genommen; sonst bleibt es bei r0, der naechsten der vier Grundrichtungen.
+    const k8=(u.vizBlick8!=null&&u.vizBlick8>=0&&u.vizBlick8<8)?u.vizBlick8:-1;
+    const diagName=(k8===1||k8===3)?"south-east":(k8===5||k8===7)?"north-east":null;
+    const diagSpiegel=(k8===3||k8===5);
     const zeichneBild=(e,f,dx,dy,winkel,spiegeln)=>{
       const m=e.mass;
       ctx.save();
@@ -389,7 +400,8 @@
       const def=fig.a[art];
       if(def){
         const wunsch=(r0===2)?"south":(r0===0)?"north":"east";
-        const d=def[wunsch]?wunsch:(def.east?"east":"south");
+        const dd=(diagName&&def[diagName])?diagName:null;
+        const d=dd||(def[wunsch]?wunsch:(def.east?"east":"south"));
         const [stamm,n]=def[d];
         const e=z.bilder.get(stamm+"-"+d+".png");
         // Lauf-Streifen mit kaputten Bildern (PIXEL_LAUF_BEREICH): nur der saubere Bereich, sonst Grundpose.
@@ -413,7 +425,7 @@
           }
           if(!isFinite(f))f=n-1;
           // Gespiegelt wird nur der Ost-Streifen (fuer Westen); die Front nie.
-          zeichneBild(e,f,0,0,0,spiegel&&d==="east");
+          zeichneBild(e,f,0,0,0,dd?diagSpiegel:(spiegel&&d==="east"));
           return;
         }
       }
@@ -425,6 +437,10 @@
     let pe=z.bilder.get(wunschPose+".png"), poseSpiegeln=false;
     if(!geladen(pe)&&wunschPose==="west"&&geladen(z.bilder.get("east.png"))){ pe=z.bilder.get("east.png"); poseSpiegeln=true; }
     if(!geladen(pe))pe=grund;
+    if(diagName){
+      const pd=z.bilder.get((k8===1?"south-east":k8===3?"south-west":k8===5?"north-west":"north-east")+".png");
+      if(geladen(pd)){ pe=pd; poseSpiegeln=false; }
+    }
     let dx=0,dy=0,winkel=0;
     if(art==="walk")dy=-Math.abs(Math.sin((t*7+u.id)*Math.PI/4.5))*1.6*G;
     else if(art==="angriff")dx=(vor||1)*Math.sin(Math.min(1,Math.max(0,1-u.lunge/0.2))*Math.PI)*4*G;

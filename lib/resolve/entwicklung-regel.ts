@@ -15,7 +15,11 @@
  *   "neu2"  Entwicklung mit Verteilung 10/20/40/20/10 (Chris, 23.11.): wie "neu", dazu eine Trainingsguete je Spieler (Passung der Intensitaet,
  *           Vorlieben, Wunsch, Fokus, Belastung) und Entfaltung je Saison, die die Gesamtwert-Aenderung (OVR) spreizt
  *           (docs/design/entwicklung-balance-22-11.md, Abschnitt "Verteilung 10/20/40/20/10")
- *   "neu3"  VORGABE seit 07.12.: wie "neu2", aber Training und Abbau mit dem kleineren Tempo `ENTWICKLUNGS_TEMPO_NEU3` (1,5), Leistung und
+ *   "neu5"  VORGABE seit 14.12.: wie "neu4", dazu kein negativer Schwung mehr und eine weiche Bremse nach unten (Saison-Netto ab -10 bremst Abbau und negative Leistung, bei -16 null;
+ *           Chris 14.12.: kaum jemand unter -15, schwache Spielleistung im Schnitt etwa -6,5); Messung: docs/design/entwicklung-balance-22-11.md Abschnitt 13.
+ *   "neu4"  Vorgabe vom 13.12. bis 14.12. (Korridor): wie "neu3", dazu gebremste Spitze und Saison-Deckel 20 (Chris 13.12.: Liga-Schnitt -1..+1, Top-Spieler etwa +15,
+ *           +30 ist verrueckt); Messung: docs/design/entwicklung-balance-22-11.md Abschnitt 12.
+ *   "neu3"  Vorgabe vom 07.12. bis 13.12.: wie "neu2", aber Training und Abbau mit dem kleineren Tempo `ENTWICKLUNGS_TEMPO_NEU3` (1,5), Leistung und
  *           Schwung wie "neu2" (Chris 07.12.: „wir hatten doch erst
  *           sowas wie 7-10 attributspunkte" und „der durchschnitt der liga nach abzügen [soll] auch immer bei -1 bis +1 liegen! wähle eine
  *           enstprechende trainingsgeschwindigkeit die das gewährleistet"). Die Eignung bleibt ein Rang gegen ALLE Spieler (Option c);
@@ -29,11 +33,14 @@
  * SAISON OHNE GEBUCHTE ENTWICKLUNG (07.12.): steht die laufende Saison auf "neu2" oder "neu3", ist aber noch KEIN Spieltag gewertet und
  * keine Entwicklung gebucht (kein Trainingsverlauf, kein Progressions-Ereignis der Saison), stempelt die Lade-Migration sie auf den Wert des
  * Schalters um (`stempleEntwicklungsRegelNachLaden`). Damit gilt die neue Fassung ab dem naechsten gespielten Spieltag, ohne dass eine gebuchte
- * Entwicklung anders gerechnet wird; sobald der erste Spieltag gebucht ist, bleibt die Saison, wie sie ist. Nur zwischen "neu2" und "neu3".
+ * Entwicklung anders gerechnet wird. Seit 13.12. auch MITTEN in der Saison, solange der aktuelle Spieltag unberuehrt ist (`aktuellerSpieltagUnberuehrt`):
+ * gebuchte Spieltage bleiben, der Wechsel gilt ab dem naechsten. Nur zwischen "neu2", "neu3" und "neu4".
  *
  * SCHALTER `OLY_ENTWICKLUNG` (nur Server, deploy/hetzner/docker-compose.yml):
- *   nicht gesetzt | "neu3" | "an"   neue Saisons bekommen "neu3" (Standard seit 07.12.); eine noch ungespielte Saison mit "neu2" ebenfalls
- *   "neu2"                          Rueckweg auf die Fassung vom 23.11. (Tempo 3,9); eine noch ungespielte "neu3"-Saison wird wieder "neu2"
+ *   nicht gesetzt | "neu5" | "an"   neue Saisons bekommen "neu5" (Standard seit 14.12.); eine laufende Saison mit "neu2"/"neu3"/"neu4" ab dem naechsten Spieltag ebenfalls
+ *   "neu4"                          Rueckweg auf die Fassung vom 13.12. (nur Bremse nach oben); laufende "neu5"-Saison ab dem naechsten Spieltag wieder "neu4"
+ *   "neu3"                          Rueckweg auf die Fassung vom 07.12. (Tempo 1,5, Deckel 30); laufende "neu4"-Saison ab dem naechsten Spieltag wieder "neu3"
+ *   "neu2"                          Rueckweg auf die Fassung vom 23.11. (Tempo 3,9); laufende "neu3"/"neu4"-Saison ab dem naechsten Spieltag wieder "neu2"
  *   "neu"                           Rueckweg auf die Fassung vom 22.11. (Runde 2 ohne Verteilung), nur neue Saisons
  *   "alt" | "aus" | "0"             Rueckweg: neue Saisons bekommen "alt"; gestempelte Saisons rechnen weiter wie gestempelt
  *   (`OLY_TRAINING_JE_SPIELTAG=aus` wirkt wie `OLY_ENTWICKLUNG=alt`, solange `OLY_ENTWICKLUNG` nicht gesetzt ist)
@@ -42,7 +49,7 @@
  */
 import type { GameState, Player, SeasonState } from "@/lib/data/olyDataTypes";
 
-export type EntwicklungsRegelVersion = "alt" | "neu" | "neu2" | "neu3";
+export type EntwicklungsRegelVersion = "alt" | "neu" | "neu2" | "neu3" | "neu4" | "neu5";
 
 export type EntwicklungsRegelStempel = { seasonId: string; regel: EntwicklungsRegelVersion };
 
@@ -52,13 +59,16 @@ function leseSchalter(wert: string | undefined): EntwicklungsRegelVersion | null
   if (w === "alt" || w === "aus" || w === "0" || w === "false" || w === "nein" || w === "off") return "alt";
   // "neu" = die Fassung vom 22.11. (Rueckweg von "neu2" auf den Stand davor); alles andere (an, neu2, ...) = die aktuelle Fassung.
   if (w === "neu" || w === "v2") return "neu";
-  // Rueckweg auf die Fassung vom 23.11. (Tempo 3,9); alles andere (an, neu3, ...) = die aktuelle Fassung "neu3" (07.12.).
+  // Rueckweg auf die Fassung vom 23.11. (Tempo 3,9) bzw. vom 07.12. (Tempo 1,5, Deckel 30); alles andere (an, neu5, ...) = die aktuelle Fassung "neu5" (14.12.).
   if (w === "neu2") return "neu2";
+  if (w === "neu3") return "neu3";
+  // Rueckweg auf die Fassung vom 13.12. (Bremse nur nach oben, Minus ungebremst).
+  if (w === "neu4") return "neu4";
   return ENTWICKLUNGS_REGEL_VORGABE;
 }
 
-/** Die aktuelle Fassung fuer neue Saisons (seit 07.12.: "neu3", kleineres Tempo, Liga-Mittel der Eignung -1..+1). */
-export const ENTWICKLUNGS_REGEL_VORGABE: EntwicklungsRegelVersion = "neu3";
+/** Die aktuelle Fassung fuer neue Saisons (seit 14.12.: "neu5" = "neu4" plus weiche Bremse nach unten; "neu4" seit 13.12.: Spitze etwa +15, Saison-Deckel 20). */
+export const ENTWICKLUNGS_REGEL_VORGABE: EntwicklungsRegelVersion = "neu5";
 
 /**
  * Nur Server-Variable: der Stempel wird auf dem Server gesetzt, der Browser liest ihn aus dem Spielstand.
@@ -103,7 +113,7 @@ export function stempleEntwicklungsRegelBeimAnlegen(gameState: GameState): GameS
 }
 
 /** Fassungen, zwischen denen eine noch ungespielte Saison beim Laden umgestempelt werden darf (dieselbe Form, nur das Tempo). */
-const UMSTEMPELBAR: ReadonlySet<EntwicklungsRegelVersion> = new Set(["neu2", "neu3"]);
+const UMSTEMPELBAR: ReadonlySet<EntwicklungsRegelVersion> = new Set(["neu2", "neu3", "neu4", "neu5"]);
 
 type LadeQuelle = NonNullable<EntwicklungsRegelQuelle> &
   Pick<GameState, "seasonState"> & {
@@ -132,9 +142,28 @@ export function saisonOhneGebuchteEntwicklung(gameState: LadeQuelle, seasonId: s
 }
 
 /**
+ * Ist der AKTUELLE Spieltag noch unberuehrt, also fuer keinen Spieler ein Trainingsverlauf-Eintrag (auch kein offener D1-Teil) dieses Spieltags da?
+ * Nur dann darf eine laufende Saison zwischen den Fassungen "neu2" / "neu3" / "neu4" wechseln: gebuchte Spieltage bleiben, wie sie gebucht sind,
+ * der Wechsel gilt ab dem naechsten gebuchten Spieltag (Chris 13.12.: Live-Stand lief noch auf "neu2"). Fehlt eine Angabe: nein, der Stempel bleibt.
+ */
+export function aktuellerSpieltagUnberuehrt(gameState: LadeQuelle, seasonId: string): boolean {
+  const players = gameState.players;
+  const md = gameState.matchdayState;
+  if (!players || !md?.matchdayId) return false;
+  if (md.status === "resolved" || (md.resolvedFixtureIds?.length ?? 0) > 0) return false;
+  for (const player of players) {
+    const akku = player.seasonTrainingAccumulator;
+    if (akku && akku.seasonId === seasonId && (akku.verlauf ?? []).some((e) => e?.m === md.matchdayId)) return false;
+  }
+  // Ein Progressions-Ereignis dieser Saison (Saisonabschluss laeuft) bleibt tabu.
+  return !(gameState.playerProgressionEvents ?? []).some((e) => e?.seasonId === seasonId);
+}
+
+/**
  * LADE-MIGRATION: ein Battle-Spielstand ohne gueltigen Stempel der laufenden Saison bekommt "alt" -- die Saison rechnet
- * zu Ende wie gespielt, ab dem naechsten Saisonwechsel gilt der Schalter. Steht die Saison auf "neu2" oder "neu3", ist aber noch nichts
- * gebucht (`saisonOhneGebuchteEntwicklung`), gilt der Schalter schon fuer diese Saison (ab dem naechsten gespielten Spieltag). Rein und idempotent.
+ * zu Ende wie gespielt, ab dem naechsten Saisonwechsel gilt der Schalter. Steht die Saison auf "neu2", "neu3" oder "neu4" (dieselbe Form, nur
+ * Tempo, Spitze und Deckel), gilt der Schalter schon fuer diese Saison: ab dem naechsten gespielten Spieltag, auch wenn schon Spieltage
+ * gebucht sind (13.12.; `aktuellerSpieltagUnberuehrt`, gebuchte Spieltage behalten ihre Zahlen). Rein und idempotent.
  */
 export function stempleEntwicklungsRegelNachLaden<T extends LadeQuelle>(gameState: T, schalter: EntwicklungsRegelVersion = entwicklungsRegelSchalter()): T {
   if (!gameState?.seasonState || !istBattle(gameState)) return gameState;
@@ -143,7 +172,7 @@ export function stempleEntwicklungsRegelNachLaden<T extends LadeQuelle>(gameStat
   const stempel = gameState.seasonState.entwicklungsRegel;
   if (stempel?.seasonId === seasonId) {
     if (stempel.regel === schalter || !UMSTEMPELBAR.has(stempel.regel) || !UMSTEMPELBAR.has(schalter)) return gameState;
-    if (!saisonOhneGebuchteEntwicklung(gameState, seasonId)) return gameState;
+    if (!saisonOhneGebuchteEntwicklung(gameState, seasonId) && !aktuellerSpieltagUnberuehrt(gameState, seasonId)) return gameState;
     return { ...gameState, seasonState: { ...gameState.seasonState, entwicklungsRegel: { seasonId, regel: schalter } } };
   }
   return { ...gameState, seasonState: { ...gameState.seasonState, entwicklungsRegel: { seasonId, regel: "alt" as const } } };
@@ -160,16 +189,27 @@ export function entwicklungsRegelFuer(gameState: EntwicklungsRegelQuelle): Entwi
 /** Kurzform fuer die Rechenwege: gilt in dieser Saison die neue Entwicklungsregel (je Spieltag, 60/40; "neu" und "neu2")? Ohne Spielstand: nein. */
 export function entwicklungNeuFuer(gameState: EntwicklungsRegelQuelle): boolean {
   const regel = entwicklungsRegelFuer(gameState);
-  return regel === "neu" || regel === "neu2" || regel === "neu3";
+  return regel === "neu" || regel === "neu2" || regel === "neu3" || regel === "neu4" || regel === "neu5";
 }
 
-/** Gilt in dieser Saison die Verteilungs-Fassung (Chris, 23.11.: 10/20/40/20/10)? Bei Stempel "neu2" und "neu3" (kleineres Tempo). */
+/** Gilt in dieser Saison die Verteilungs-Fassung (Chris, 23.11.: 10/20/40/20/10)? Bei Stempel "neu2", "neu3" und "neu4". */
 export function entwicklungVerteilungFuer(gameState: EntwicklungsRegelQuelle): boolean {
   const regel = entwicklungsRegelFuer(gameState);
-  return regel === "neu2" || regel === "neu3";
+  return regel === "neu2" || regel === "neu3" || regel === "neu4" || regel === "neu5";
 }
 
-/** Nur "neu3" (Vorgabe seit 07.12.): die Fassung mit dem kleineren Tempo. */
+/** Nur "neu3" (Vorgabe vom 07.12. bis 13.12.): die Fassung mit dem kleineren Tempo. */
 export function entwicklungTempoNeu3Fuer(gameState: EntwicklungsRegelQuelle): boolean {
   return entwicklungsRegelFuer(gameState) === "neu3";
+}
+
+/** "neu4" (seit 13.12.) und "neu5" (seit 14.12.): Tempo von "neu3", dazu gebremste Spitze und Saison-Deckel 20. */
+export function entwicklungKorridorNeu4Fuer(gameState: EntwicklungsRegelQuelle): boolean {
+  const regel = entwicklungsRegelFuer(gameState);
+  return regel === "neu4" || regel === "neu5";
+}
+
+/** Nur "neu5" (Vorgabe seit 14.12.): wie "neu4", dazu eine weiche Bremse nach unten (Chris 14.12.: kaum jemand unter -15, Schwache im Schnitt -6,5). */
+export function entwicklungMinusBremseNeu5Fuer(gameState: EntwicklungsRegelQuelle): boolean {
+  return entwicklungsRegelFuer(gameState) === "neu5";
 }

@@ -19,6 +19,7 @@ import {
   FORMAT_VARIANTEN,
   basketballFormatVarianteFuer,
   footballFormatVarianteFuer,
+  zeitfahrenTypVarianteFuer,
   gewichthebenFormatVarianteFuer,
   formatEintrag,
   formatVariantenRegieren,
@@ -34,6 +35,7 @@ export const FORMAT_DISZIPLIN_NAME: Readonly<Record<string, string>> = {
   basketball: "Basketball",
   gewichtheben: "Gewichtheben",
   football: "Football",
+  "time-trial": "Zeitfahren",
 };
 
 /** DIE MARKE: „Hockey · Shootout“. Eine Stelle fuer das Trennzeichen. */
@@ -70,6 +72,7 @@ function wirksamesFormat(gameState: Quelle, disziplinId: string, matchdayId: str
   if (disziplinId === "basketball") return basketballFormatVarianteFuer(gameState, matchdayId) ?? "spiel";
   if (disziplinId === "football") return footballFormatVarianteFuer(gameState, matchdayId) ?? "spiel";
   if (disziplinId === "gewichtheben") return gewichthebenFormatVarianteFuer(gameState, matchdayId) ?? "hantel";
+  if (disziplinId === "time-trial") return zeitfahrenTypVarianteFuer(gameState, matchdayId) ?? "klassisch";
   // Noch nicht freigegebene Formate: kein Weg in den Motor, also keine Anzeige.
   return null;
 }
