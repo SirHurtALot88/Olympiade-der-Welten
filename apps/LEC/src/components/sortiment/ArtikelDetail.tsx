@@ -1062,6 +1062,54 @@ function Stat({ label, value, sub, info, tone, extra }: { label: string; value: 
   );
 }
 
+/**
+ * Angebot direkt bei eBay beenden (Chris 15.12.2026), mit Rückfrage im Knopf. Nutzt /api/ebay/beenden-auswahl: markiert den Artikel
+ * zum Auslisten und beendet das Angebot. In LEC wird nichts gelöscht.
+ */
+function EbayBeenden({ articleId }: { articleId: string }) {
+  const [frage, setFrage] = useState(false);
+  const [laeuft, setLaeuft] = useState(false);
+  const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
+  const beenden = async () => {
+    setLaeuft(true);
+    setMeldung(null);
+    try {
+      const res = await fetch("/api/ebay/beenden-auswahl", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ articleIds: [articleId], bestaetigt: true }) });
+      const d = (await res.json().catch(() => null)) as { ergebnisse?: { status: string; meldung?: string; itemId?: string | null }[]; message?: string } | null;
+      const e = d?.ergebnisse?.[0];
+      if (!res.ok || !e) setMeldung({ ok: false, text: d?.message ?? `Fehler (HTTP ${res.status})` });
+      else if (e.status === "beendet") setMeldung({ ok: true, text: `Bei eBay beendet${e.itemId ? ` (${e.itemId})` : ""}.` });
+      else if (e.status === "schon_beendet") setMeldung({ ok: true, text: "War bei eBay schon beendet." });
+      else setMeldung({ ok: false, text: e.meldung ?? "Nicht beendet." });
+    } catch (err) {
+      setMeldung({ ok: false, text: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setLaeuft(false);
+      setFrage(false);
+    }
+  };
+  if (meldung?.ok) return <span className="chip on" title="Das Angebot ist bei eBay beendet; der Artikel bleibt in LEC mit allen Zahlen erhalten.">{meldung.text}</span>;
+  return (
+    <>
+      {frage ? (
+        <>
+          <button type="button" className="chip" style={{ borderColor: "var(--crit)" }} disabled={laeuft} onClick={beenden}>
+            {laeuft ? "Beende …" : "Wirklich bei eBay beenden?"}
+          </button>
+          <button type="button" className="chip" disabled={laeuft} onClick={() => setFrage(false)}>
+            Abbrechen
+          </button>
+        </>
+      ) : (
+        <button type="button" className="chip" onClick={() => setFrage(true)} title="Beendet das Angebot direkt bei eBay (mit Rückfrage). Der Artikel wird zum Auslisten markiert und bleibt in LEC erhalten.">
+          Beenden
+        </button>
+      )}
+      {meldung && !meldung.ok && <span className="chip" style={{ color: "var(--crit)" }}>{meldung.text}</span>}
+    </>
+  );
+}
+
 function EbayActions({ row, adSatz, cardmarketPfad, hidden, busy, onToggleHidden, onToggleDelist }: { row: SortimentRow; adSatz: number | null; cardmarketPfad: string | null; hidden: boolean; busy: boolean; onToggleHidden: () => void; onToggleDelist: () => void }) {
   const l = ebayLinks(row);
   const pack = cleanTitle(row.nameRaw).pack;
@@ -1078,9 +1126,13 @@ function EbayActions({ row, adSatz, cardmarketPfad, hidden, busy, onToggleHidden
         return <EbayPreisSetzen articleId={row.articleId} vk={row.listingVk} vorschlag={vorschlag} />;
       })()}
       {l.revise && adSatz != null && <AnzeigenSatzRegler key={`${row.articleId}-${adSatz}`} articleId={row.articleId} aktuell={adSatz} hatAngebot />}
-      <a className="chip" href={l.manage} target="_blank" rel="noopener noreferrer" title="Öffnet deine aktiven eBay-Angebote (Seller Hub), gefiltert auf diese Karte. Dort kannst du das Angebot beenden.">
-        Beenden ↗
-      </a>
+      {l.revise ? (
+        <EbayBeenden articleId={row.articleId} />
+      ) : (
+        <a className="chip" href={l.manage} target="_blank" rel="noopener noreferrer" title="Öffnet deine aktiven eBay-Angebote (Seller Hub), gefiltert auf diese Karte. Dort kannst du das Angebot beenden.">
+          Beenden ↗
+        </a>
+      )}
       <a className="chip" href={l.view ?? l.search} target="_blank" rel="noopener noreferrer" title={l.view ? "Zeigt das Angebot bei eBay." : "Kein Angebot hinterlegt: sucht die Karte in deinem eBay-Shop."}>
         {l.view ? "Angebot ↗" : "eBay-Suche ↗"}
       </a>
