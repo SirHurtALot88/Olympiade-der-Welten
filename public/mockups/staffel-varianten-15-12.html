@@ -74,6 +74,8 @@ canvas#welt{position:absolute;inset:0;width:100%;height:100%;display:block;image
 #rang .zt.ich{background:rgba(240,195,90,.16);outline:1px solid var(--gold);border-radius:.25rem}
 #rang .zt.rd .ab{color:var(--warn)}
 #rang .zt .pk{text-align:right;font-weight:700;color:var(--gold);font-size:1rem}
+#rang .zt.gr{border-top:2px solid var(--linie-2)}
+#rang .zt.nd .pk{color:var(--leise)}
 #rang .zk{display:flex;justify-content:space-between;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;color:var(--leise);padding:0 .3rem .15rem}
 #rang .zf{margin-top:.3rem;padding:.3rem .3rem 0;border-top:1px solid var(--linie);font-size:.88rem;line-height:1.25;color:var(--leise)}
 #karteBox{right:1rem;top:1rem;width:15rem;padding:.45rem .55rem .35rem}
@@ -377,7 +379,7 @@ VAR.D={id:"D",name:"Große Staffel",gebiet:"wuestenpfad",ort:"Wüstenpfad",NX:98
   WP:[[22,50],[36,50.5],[50,50],[64,49],[73,43],[75,32],[67,23],[50,18],[32,19],[17,25],[10,36],[13,45]],
   regel:"Alle 16 Teams der Liga laufen ein gemeinsames Rennen: großer Rundkurs, zwölf Runden, Wechsel nach jeder Runde in der Wechselgasse. Rund sechs Minuten. Die zweite Disziplin des Spieltags bleibt ein Duell.",
   warum:"Ein echtes Feld: Gruppen, Windschatten-Züge, Gedränge beim Wechsel, und irgendwann läuft die Spitze auf die Letzten auf.",
-  preis:"Keine neuen Figurenbilder, Stab und Wechselgasse als Requisit. Mehr als Optik: Rennen mit 16 statt 4 Teams, Punkteleiter für 16 Plätze (Vorschlag im Rangturm), ein Rennen je Liga statt vier Vierergruppen.",
+  preis:"Keine neuen Figurenbilder, Stab und Wechselgasse als Requisit. Mehr als Optik: Rennen mit 16 statt 4 Teams, Einsortierung der 16 Plätze in 3P-2P-U-N (Vorschlag im Rangturm), ein Rennen je Liga statt vier Vierergruppen.",
   momente:[["Ellbogen im Pulk","Acht Läufer gehen dicht an dicht durch die Kurve. Einer sticht innen rein, bekommt den Ellbogen und wird durchgereicht."],
     ["Wechselgasse mit acht Teams","Erst die drei Führenden, zwei Sekunden später die Verfolger. Acht Übergaben in vier Sekunden, ein Stab fällt: von Platz 5 auf 8."],
     ["Überrundung mit Folgen","Die Spitze läuft auf den Letzten auf. Der ist ein Rivale und macht sich breit. Der Führende steckt fest, der Zweite geht außen vorbei: Führungswechsel."]],
@@ -531,7 +533,7 @@ function zeichne(){ groesse(); const t=Z.t,G=GEB[V.gebiet];
 
 // ---------- Anzeigen ----------
 const HC={}; function setze(id,html){ if(HC[id]!==html){ $(id).innerHTML=html; HC[id]=html; } }
-const PKT16=[4.5,4,3.5,3.5,3,3,2.5,2.5,2,2,1.5,1.5,1,1,.5,.5];
+const PKT16=["3P","3P","3P","3P","2P","2P","2P","2P","U","U","U","U","N","N","N","N"];
 function standRechnen(t){ const z=[]; for(let i=0;i<(V.gross?16:4);i++){ const f=traeger(i,t); z.push({i,f,s:fpos(f,t).s}); } return z; }
 function hud(t){ const z=standRechnen(t); let h="";
   if(V.jagd){ const len=S.R.len,raus=new Set((S.raus||[]).filter(r=>t>=r.t).map(r=>r.team)); h="<h3>Wer jagt wen</h3>"; const zl=[];
@@ -539,8 +541,8 @@ function hud(t){ const z=standRechnen(t); let h="";
       let bi=null,bd=1e9; for(const b of z){ if(b.i===a.i||raus.has(b.i))continue; const d=(((b.s-a.s)%len)+len)%len; if(d<bd){bd=d;bi=b;} }
       zl.push({ab:bd,html:'<div class="z" style="--tc:'+TEAMS[a.i].col+'"><span class="pl">›</span><img src="../team-logos/'+TEAMS[a.i].c+'.jpg" alt=""><span class="nm"><b>'+esc(a.f.name)+'</b><i>jagt '+esc(TEAMS[bi.i].n)+'</i></span><span class="ab t '+(bd<6?"minus":bd<15?"acht":"")+'">'+de(bd,0)+' m</span></div>'}); }
     zl.sort((a,b)=>a.ab-b.ab); h+=zl.map(x=>x.html).join(""); }
-  else if(V.gross){ const len=S.R.len; z.forEach(a=>{ a.e=a.s+((S.runde||{})[a.i]||0)*len; }); z.sort((a,b)=>b.e-a.e); h="<h3>Rangturm · Runde 7 von 12</h3><div class=\"zk\"><span>Platz und Abstand</span><span>Punkte</span></div>"+z.map((a,k)=>{ const d=z[0].e-a.e,rd=((S.runde||{})[a.i]||0)<0,ab=k===0?"führt":rd?"+1 Runde":"+"+de(d/4.8,1)+" s";
-      return '<div class="zt'+(a.i===0?" ich":"")+(rd?" rd":"")+'" style="--tc:'+TEAMS[a.i].col+'"><span class="pl">'+(k+1)+'</span><i></i><b>'+TEAMS[a.i].c+'</b><span class="nm">'+esc(TEAMS[a.i].n)+'</span><span class="ab t">'+ab+'</span><span class="pk t">'+de(PKT16[k],1)+'</span></div>'; }).join("")+'<div class="zf">Punkte, wenn es so ins Ziel geht. Jeder Platz zählt, der Sieger bekommt einen halben Punkt extra.</div>'; }
+  else if(V.gross){ const len=S.R.len; z.forEach(a=>{ a.e=a.s+((S.runde||{})[a.i]||0)*len; }); z.sort((a,b)=>b.e-a.e); h="<h3>Rangturm · Runde 7 von 12</h3><div class=\"zk\"><span>Platz und Abstand</span><span>Wertung</span></div>"+z.map((a,k)=>{ const d=z[0].e-a.e,rd=((S.runde||{})[a.i]||0)<0,ab=k===0?"führt":rd?"+1 Runde":"+"+de(d/4.8,1)+" s";
+      return '<div class="zt'+(a.i===0?" ich":"")+(rd?" rd":"")+(k&&k%4===0?" gr":"")+(k>11?" nd":"")+'" style="--tc:'+TEAMS[a.i].col+'"><span class="pl">'+(k+1)+'</span><i></i><b>'+TEAMS[a.i].c+'</b><span class="nm">'+esc(TEAMS[a.i].n)+'</span><span class="ab t">'+ab+'</span><span class="pk t">'+PKT16[k]+'</span></div>'; }).join("")+'<div class="zf">Wertung, wenn es so ins Ziel geht: Platz 1 bis 4 Sieg mit 3 Punkten, 5 bis 8 Sieg mit 2, 9 bis 12 Unentschieden, 13 bis 16 Niederlage.</div>'; }
   else { z.sort((a,b)=>b.s-a.s); h="<h3>Zwischenstand</h3>"; if(V.abschnitte){ let ak=0; for(const e of S.abschnittAb)if(t>=e[0])ak=e[1]; h+='<div class="absch">'+V.abschnitte.map((n,i)=>'<span class="'+(i===ak?"an":"")+'">'+n+'</span>').join("")+'</div>'; }
     z.forEach((a,k)=>{ const ab=k?"+"+de((z[0].s-a.s)/4.8,1)+" s":"führt"; h+='<div class="z" style="--tc:'+TEAMS[a.i].col+'"><span class="pl">'+(k+1)+'</span><img src="../team-logos/'+TEAMS[a.i].c+'.jpg" alt=""><span class="nm"><b>'+esc(TEAMS[a.i].n)+'</b><i>'+esc(a.f.name)+'</i></span><span class="ab t">'+ab+'</span></div>'; }); }
   $("rang").classList.toggle("gross",!!V.gross); setze("rang",h);

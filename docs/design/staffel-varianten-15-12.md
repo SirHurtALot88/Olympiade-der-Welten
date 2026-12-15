@@ -21,36 +21,36 @@ Chris (15.12.): „Früher war die Staffel immer unser krasses Highlight. Das wa
 Der Sechs-Minuten-Streifen steht im Mockup unter der Szene.
 
 **Wie man bei 16 Teams sieht, wer führt:**
-- **Rangturm** links: alle 16 Plätze mit Abstand zur Spitze, das eigene Team golden umrandet, Überrundete rot mit „+1 Runde“. Rechts daneben stehen die Punkte, die dieser Platz bringt.
+- **Rangturm** links: alle 16 Plätze mit Abstand zur Spitze, das eigene Team golden umrandet, Überrundete rot mit „+1 Runde“. Rechts daneben steht die Wertung, die dieser Platz bringt (3P, 2P, U, N).
 - **Schilder nur für Stabträger.** Wartende Läufer in der Wechselgasse bleiben ohne Schild, sonst liest man nichts mehr.
 - **Überrundete tragen ein Schild „1 Runde zurück“**, damit klar ist, dass sie nicht um die Spitze laufen.
 - **Kleine Karte** oben rechts mit allen 16 Punkten, das eigene Team größer.
 - Die Regie bleibt bei einer Gruppe (Spitze, Wechselgasse, Überrundung) und springt nicht zwischen 16 Figuren.
 
-### Punkteleiter für 16 Plätze
+### Wertung: die 16 Plätze in 3P-2P-U-N einsortieren
 
-Chris' Idee (15.12.): Platz 15 und 16 bekommen 0,5, dann in Schritten aufwärts, der Sieger 4,5, damit sich Platz 1 statt Platz 2 lohnt. Sauber ausgeschrieben (so steht es im Rangturm des Mockups):
+Chris (15.12., zweite Runde): Eine eigene Leiter mit mehr Punkten wäre „zu mächtig und würde die Meisterschaft fast allein entscheiden“. Die Staffel soll in die bestehende Bilanz 3P-2P-U-N passen. Sechs Minuten sind in Ordnung, die Staffel ist die Highlight-Disziplin der Kategorie Speed (Speed hat dann keine Vierer-Disziplin mehr).
 
-| Platz | 1 | 2 | 3–4 | 5–6 | 7–8 | 9–10 | 11–12 | 13–14 | 15–16 |
-|---|---|---|---|---|---|---|---|---|---|
-| Punkte | 4,5 | 4 | 3,5 | 3 | 2,5 | 2 | 1,5 | 1 | 0,5 |
+Damit bekommt jeder Platz eines von vier bekannten Ergebnissen: Sieg mit 3 Punkten (3P), Sieg mit 2 Punkten (2P), Unentschieden (U, 1 Punkt), Niederlage (N, 0 Punkte). Die Bilanzspalte zählt das wie jedes andere Ergebnis mit, halbe Punkte gibt es nicht. Drei Vorschläge:
 
-Summe 36,5, **Schnitt je Team 2,28**. Zum Vergleich:
+| | 3P | 2P | U | N | Schnitt je Team | Wirkung auf die Tabelle |
+|---|---|---|---|---|---|---|
+| **V1 Viertel** | Platz 1–4 | 5–8 | 9–12 | 13–16 | 1,50 | 1,1 |
+| **V2 Pyramide** | Platz 1–2 | 3–6 | 7–12 | 13–16 | 1,25 | 1,0 |
+| **V3 Nur der Sieger** | Platz 1 | 2–6 | 7–12 | 13–16 | 1,19 | 0,9 |
+| zum Vergleich: Duell, Sieg 3 Punkte | | | | | 1,50 | 1,5 |
+| zum Vergleich: Duell, Sieg 2 Punkte | | | | | 1,00 | 1,0 |
+| zum Vergleich: Vierergruppe heute (2-1-0-0) | | | | | 0,75 | 0,8 |
 
-| | Schnitt je Team | Bester bis Schlechtester | Streuung |
-|---|---|---|---|
-| Duell, Sieg 2 Punkte | 1,0 | 2 | 1,0 |
-| Duell, Sieg 3 Punkte (5 oder 6 Slots) | 1,5 | 3 | 1,5 |
-| Vierergruppe heute (2-1-0-0) | 0,75 | 2 | 0,8 |
-| **Leiter oben** | **2,28** | **4** | **1,2** |
+„Wirkung auf die Tabelle“ ist die Streuung der Punkte: wie stark ein einzelner Termin die Teams auseinanderzieht. Ein Duell kennt nur alles oder nichts und zieht deshalb stärker als eine Staffel mit vier Stufen. Alle drei Vorschläge liegen bei einem normalen Duell oder knapp darüber, keiner entscheidet die Meisterschaft allein. Der Abstand vom Besten zum Schlechtesten ist immer 3 Punkte, wie in einer großen Disziplin.
 
-Ehrliche Einordnung: Der hohe Schnitt täuscht, weil jeder mindestens einen halben Punkt bekommt. Für die Tabelle zählen nur die Abstände, und die liegen zwischen einem Zwei-Punkte- und einem Drei-Punkte-Duell. Die Leiter ist also **mit der normalen Punktewelt vergleichbar**, die Staffel zählt damit etwa so viel wie eine normale Disziplin, nicht mehr. Empfehlung: diese Leiter nehmen.
+- **V1 Viertel** (Empfehlung, so steht es im Rangturm des Mockups): am leichtesten zu merken, Schnitt wie eine große Disziplin. Nachteil: Platz 1 und Platz 4 bekommen dasselbe.
+- **V2 Pyramide:** Oben wird es eng, nur zwei Teams holen 3P. Die Mitte ist breit.
+- **V3 Nur der Sieger:** Platz 1 ist in Punkten mehr wert als Platz 2, das war Chris' Wunsch („damit es sich lohnt, 1. statt 2. zu werden“). Dafür zählt die Staffel insgesamt etwas weniger.
 
-Zwei Dinge dazu:
-- **Halbe Punkte** gibt es bisher nirgends. Tabellen zeigen dann zum Beispiel 23,5. Die Bilanzspalte 3P-2P-U-N kann die Staffel nicht abbilden, sie bräuchte einen eigenen kleinen Eintrag (Staffel-Platz).
-- **Soll die Staffel als Highlight doppelt zählen**, geht das ohne halbe Punkte mit denselben Schritten mal zwei: 9 / 8 / 7 / 7 / 6 / 6 / 5 / 5 / 4 / 4 / 3 / 3 / 2 / 2 / 1 / 1 (Schnitt 4,56, Streuung 2,4).
+Damit sich der Sieg auch in V1 und V2 lohnt, ohne die Punkte aufzublasen: Der Staffelsieger bekommt etwas neben den Punkten, zum Beispiel Medaille und Ruhm für Platz 1 bis 3, und bei Punktgleichheit in der Tabelle zählt der bessere Staffel-Platz. Das wäre ein Vorschlag, nichts davon ist gebaut.
 
-Ersatz ohne halbe Punkte bei gleichem Gewicht: 4 / 3 / 3 / 2 / 2 / 2 / 2 / 1 / 1 / 1 / 1 / 1 / 1 / 0 / 0 / 0 (Schnitt 1,5, Streuung 1,1). Dann gehen die letzten drei leer aus.
+Verworfen (Chris, 15.12.): Leiter mit halben Punkten von 0,5 bis 4,5 (Schnitt 2,28) und die doppelt gezählte Leiter 9 bis 1.
 
 ### Spielplan und Wertung: was sich ändern müsste
 
@@ -59,13 +59,13 @@ Ersatz ohne halbe Punkte bei gleichem Gewicht: 4 / 3 / 3 / 2 / 2 / 2 / 2 / 1 / 1
 **Mit der Großen Staffel:**
 1. **Spielplan: kleiner Umbau.** Statt vier Gruppen eine Gruppe mit allen 16 Teams der Liga. Wann die Staffel dran ist und wer im Duell gegen wen spielt, bleibt unverändert. Bei zwei Ligen gibt es zwei Rennen, jeder sieht das seiner Liga.
 2. **Rennen: großer Umbau.** Das Bahnrennen der Arena ist für vier Teams gebaut (`spieleBahnPod`). Es muss auf 16 Teams, Rundkurs mit Runden, Überrundung und Wechselgasse erweitert werden. Das ist der eigentliche Aufwand, mehrere Bau-Scheiben.
-3. **Buchung:** Punkte nach der Leiter oben statt 2-1-0-0, Spieler-PP wie bisher aus dem Rennen.
-4. **Dauer:** Sechs Minuten liegen über der Regel „3 bis 5 Minuten“. Das braucht Chris' ausdrückliche Ausnahme (wie bei der Rundfahrt), hier gewünscht.
+3. **Buchung:** Wertung nach der Einsortierung oben statt 2-1-0-0, Spieler-PP wie bisher aus dem Rennen.
+4. **Dauer:** Sechs Minuten liegen über der Regel „3 bis 5 Minuten“. Chris hat die Ausnahme am 15.12. gegeben (wie bei der Rundfahrt).
 5. **Neue Regel mit Stempel und Rückweg** (Vorschlag `staffelFormat`, Rückweg `OLY_STAFFEL_FORMAT=alt`): neues Spiel ab Saison 1, laufender Spielstand ab der nächsten Saison.
 6. **Abnahme neu:** rho und Pp-Abweichung müssen für das 16er-Rennen neu gemessen werden. Erst am Ende des Baus und nur nach Chris' Ja (Mess-Regel).
 7. **Mehrspieler:** ein Plus. Alle Menschen einer Liga sehen dasselbe Rennen.
 
-Offen dabei: Die Regel „eine Vierer-Disziplin je Bereich“ (01.11.) verliert bei Speed ihre Staffel. Entweder bleibt Speed ohne Vierer, oder eine andere Speed-Disziplin rückt nach.
+Entschieden (Chris, 15.12.): Speed bleibt ohne Vierer-Disziplin, die Große Staffel ist dort die Highlight-Disziplin.
 
 ## Die drei Reserve-Varianten (pausiert)
 
@@ -92,7 +92,7 @@ Der Vier-Minuten-Streifen je Variante (was passiert in Minute 1 bis 4 Neues, wo 
 
 ## Offene Fragen an Chris
 
-Zur Großen Staffel: (a) Punkteleiter wie oben mit halben Punkten, oder doppelt gezählt mit ganzen Punkten? (b) Sechs Minuten als Ausnahme in Ordnung? (c) Bleibt Speed ohne Vierer-Disziplin? (d) Welche Momente aus D nimmst du mit, fehlt dir etwas aus der alten Staffel?
+Zur Großen Staffel: Welche Einsortierung (V1 Viertel, V2 Pyramide, V3 Nur der Sieger)? Soll der Staffelsieger etwas neben den Punkten bekommen (Medaille, Ruhm, Vorrang bei Punktgleichheit)? Beantwortet am 15.12.: sechs Minuten ja, Speed ohne Vierer ja, aus der alten Staffel fehlt gerade nichts.
 
 Zu A bis C (nur falls sie wieder aufleben):
 
