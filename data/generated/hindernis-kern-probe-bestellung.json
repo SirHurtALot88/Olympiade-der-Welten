@@ -97,5 +97,170 @@
    320,
    240
   ]
+ },
+ "t_pappwand2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one big flat sheet of beige corrugated cardboard standing upright like a stage prop, seen diagonally from a corner, running from the upper left to the lower right, a crude printed stone brick pattern on its front, thin cardboard thickness visible at the edge, two small wooden triangle braces at its back, crumpled frayed paper edges along the top, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no text, no characters",
+  "saat": 15411,
+  "zweck": "G6 Pappwand neu, heil, ohne Pfosten (ca. 3 m x 2 m), Laufrichtung links oben nach rechts unten",
+  "gen": [
+   192,
+   160
+  ],
+  "datum": "2026-12-15T13:28:55Z",
+  "gen_vorher": 1604.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1603.032,
+  "dateien": [
+   "t_pappwand2.png"
+  ],
+  "groesse": [
+   192,
+   160
+  ]
+ },
+ "t_pappwand2_riss": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one big flat sheet of beige corrugated cardboard standing upright like a stage prop, seen diagonally from a corner, running from the upper left to the lower right, a crude printed stone brick pattern on its front, a large jagged person sized hole torn through the middle with ripped flaps of paper bent outward, two small wooden triangle braces at its back, the sheet and the braces are the only things in the picture, the bottom edge of the sheet is a straight line, crumpled frayed paper edges, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no text, no characters",
+  "saat": 15412,
+  "zweck": "G6 Pappwand Riss-Zustand (durchgebrochen), gleiche Grundform",
+  "gen": [
+   192,
+   160
+  ],
+  "datum": "2026-12-15T13:29:18Z",
+  "gen_vorher": 1603.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1602.032,
+  "dateien": [
+   "t_pappwand2_riss.png"
+  ],
+  "groesse": [
+   192,
+   160
+  ]
+ },
+ "t_tor": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a grey stone castle gate arch set in a short stone wall, seen diagonally from a corner, running from the upper left to the lower right, a heavy black iron portcullis grid closed across the arched opening, weathered grey stone bricks, small moss patches, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no text, no characters",
+  "saat": 15413,
+  "zweck": "G4 Tor mit Fallgitter, zu (ca. 3 m breit, 3 m hoch), Laufrichtung links oben nach rechts unten",
+  "gen": [
+   224,
+   208
+  ],
+  "datum": "2026-12-15T13:30:00Z",
+  "gen_vorher": 1601.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1600.032,
+  "dateien": [
+   "t_tor.png"
+  ],
+  "groesse": [
+   224,
+   208
+  ]
+ },
+ "t_hebel": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a small waist high stone pedestal with a long iron lever handle with a red knob sticking up from a slot in a worn metal plate, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no text, no characters",
+  "saat": 15414,
+  "zweck": "G3 Hebel, oben (ca. 1 m hoch)",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-15T13:30:21Z",
+  "gen_vorher": 1600.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1599.032,
+  "dateien": [
+   "t_hebel.png"
+  ],
+  "groesse": [
+   80,
+   80
+  ]
+ },
+ "t_seil": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a thick braided hemp climbing rope with big knots hanging straight down from a sturdy wooden beam bracket, seen diagonally from the front, the rope end lies coiled on the ground, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no text, no characters",
+  "saat": 15415,
+  "zweck": "G7 Kletterseil, haengend (ca. 2,6 m)",
+  "gen": [
+   96,
+   160
+  ],
+  "datum": "2026-12-15T13:30:44Z",
+  "gen_vorher": 1598.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1597.032,
+  "dateien": [
+   "t_seil.png"
+  ],
+  "groesse": [
+   96,
+   160
+  ]
  }
 }

@@ -1,6 +1,6 @@
 # Hindernis-Kern: Probe Mauer, Fass, Pappwand (15.12.)
 
-Grundlage: `assetbedarf-disziplinen-15-12.md` (PR #2324) Abschnitte 3 und 8, Schritt 1. Auftrag: nur die Probe, hartes Limit 5 Generationen, danach Halt. **Verbraucht: 3 Generationen** (je 1,0 laut `usage.generations`), Reserve 2 unbenutzt.
+Grundlage: `assetbedarf-disziplinen-15-12.md` (PR #2324) Abschnitte 3 und 8, Schritt 1. Auftrag: nur die Probe, hartes Limit 5 Generationen, danach Halt. **Schritt 1 (Probe): 3 Generationen. Schritt 2 (Freigabe Koordinator 13:28, max. 8): 5 Generationen. Gesamt 8 von 11 erlaubten** (je 1,0 laut `usage.generations`).
 
 | Name | Baustein | Größe | Gen | Urteil |
 |---|---|---|---:|---|
@@ -19,3 +19,17 @@ Rohbilder: `data/generated/hindernis-kern-probe-roh/`, Protokoll `data/generated
 5. **Konto:** der Kontostand fiel je Bestellung um 2,0, `usage` meldet 1,0. Wahrscheinlich bestellen andere Threads gleichzeitig; nicht geklärt. Gezählt wird nach `usage`.
 
 Herkunft: PixelLab `create-image-pixflux` (Iso, freigestellt), Saaten 15401 bis 15403, Prompts im Protokoll.
+
+## Schritt 2 (Pappwand neu, Tor, Hebel, Seil)
+
+Maßstab laut PM-Hinweis: Requisiten im Spiel ×1,6 (Mauer ×2,2 wirkte zu wuchtig und verdeckte Figuren), bestellt wird mit rund 40 px je Meter. Bilder: `/mnt/project-files/asset-probe/hindernis-kern-schritt2-*.png`.
+
+| Name | Baustein | Größe | Urteil |
+|---|---|---|---|
+| `t_pappwand2` | Pappwand ohne Pfosten, heil | 192×160 | **durchgefallen:** Pappe mit Streben ist da, aber auf einer Bodenplatte, keine Ziegelzeichnung |
+| `t_pappwand2_riss` | Pappwand Riss | 192×160 | **durchgefallen:** Bodenplatte, kein Loch, nur eine Klappe |
+| `t_tor` | G4 Tor mit Fallgitter, zu | 224×208 | Tor selbst gut (Fallgitter lesbar), aber als Eck-Diorama mit Pflasterplatte und zwei Seitenmauern, so nicht nutzbar; Zuschneiden kostet Substanz |
+| `t_hebel` | G3 Hebel | 80×80 | brauchbar, im Maßstab ×1,6 passt es zur Hüfthöhe; Hebelgriff dünn |
+| `t_seil` | G7 Seil | 96×160 | **Achtung:** die Schlaufe am Balken liest sich als Henkersschlinge; so nicht ins Spiel |
+
+Lehren: pixflux macht aus „Wand“ oder „Tor“ gern ein Diorama mit Boden (Platten-Problem wie in #2259). Das Bauskript muss Platten wegschneiden, oder der Prompt beschreibt nur das Teil von der Seite („one piece, nothing else“ half beim Riss nicht). Ein Riss-Zustand wird besser als Variante des guten Bildes erzeugt (Bild-zu-Bild, falls der Endpunkt es kann), nicht per Neuprompt.

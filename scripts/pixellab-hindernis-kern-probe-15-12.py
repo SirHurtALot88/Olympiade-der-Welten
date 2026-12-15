@@ -5,7 +5,7 @@
     python3 -I scripts/pixellab-hindernis-kern-probe-15-12.py summe | liste | guthaben
 
 Je Name genau EIN POST, nie eine Wiederholung (ein Name im Protokoll wird nie ein zweites Mal bestellt; Neubestellung = neue Namensendung von Hand).
-HARTES LIMIT: 5 Generationen insgesamt (Koordinator 15.12.), dann Pflicht-Halt. create-image-pixflux (Iso, freigestellt). Rohbilder
+HARTES LIMIT: Probe 5 Generationen (3 verbraucht), Freigabe Schritt 2 max. 8 weitere (Koordinator 15.12. 13:28), Gesamt 11, dann Pflicht-Halt. Bildgroesse ca. 40 px je Meter (Figur 1,8 m = 119 px, Spiel zeichnet Requisiten x1,6). create-image-pixflux (Iso, freigestellt). Rohbilder
 data/generated/hindernis-kern-probe-roh/, Protokoll data/generated/hindernis-kern-probe-bestellung.json. Der Netzwerk-Proxy setzt den Schluessel (Platzhalter-Header).
 Keine Figuren, keine Animationen.
 """
@@ -16,7 +16,7 @@ WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API = "https://api.pixellab.ai/v2"
 ROH = os.path.join(WURZEL, "data", "generated", "hindernis-kern-probe-roh")
 PROTOKOLL = os.path.join(WURZEL, "data", "generated", "hindernis-kern-probe-bestellung.json")
-OBERGRENZE = 5.0   # hartes Limit der Probe (15.12.)
+OBERGRENZE = 11.0   # Probe 5 (Koordinator 15.12.) + Freigabe Schritt 2 (max. 8, 13:28): Gesamt 11
 A = {}
 
 STIL = ("grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, "
@@ -41,6 +41,35 @@ A["t_pappwand"] = dict(
     prompt=("a tall thin freestanding wall made of beige cardboard panels held up by a rough wooden frame and wooden back supports, seen diagonally from a corner, "
             "running from the upper left to the lower right, a crude painted stone brick pattern on the cardboard, slightly crooked, frayed torn paper edges along the top, "
             "both the long front face and the short end face visible, " + STIL),
+    extra=EXTRA)
+
+_BASIS = ("grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, "
+          "natural free standing silhouette, no text, no characters")
+A["t_pappwand2"] = dict(
+    endpunkt="/create-image-pixflux", gen=(192, 160), saat=15411, zweck="G6 Pappwand neu, heil, ohne Pfosten (ca. 3 m x 2 m), Laufrichtung links oben nach rechts unten",
+    prompt=("one big flat sheet of beige corrugated cardboard standing upright like a stage prop, seen diagonally from a corner, running from the upper left to the lower right, "
+            "a crude printed stone brick pattern on its front, thin cardboard thickness visible at the edge, two small wooden triangle braces at its back, "
+            "crumpled frayed paper edges along the top, " + _BASIS),
+    extra=EXTRA)
+A["t_pappwand2_riss"] = dict(
+    endpunkt="/create-image-pixflux", gen=(192, 160), saat=15412, zweck="G6 Pappwand Riss-Zustand (durchgebrochen), gleiche Grundform",
+    prompt=("one big flat sheet of beige corrugated cardboard standing upright like a stage prop, seen diagonally from a corner, running from the upper left to the lower right, "
+            "a crude printed stone brick pattern on its front, a large jagged person sized hole torn through the middle with ripped flaps of paper bent outward, "
+            "two small wooden triangle braces at its back, the sheet and the braces are the only things in the picture, the bottom edge of the sheet is a straight line, crumpled frayed paper edges, " + _BASIS),
+    extra=EXTRA)
+A["t_tor"] = dict(
+    endpunkt="/create-image-pixflux", gen=(224, 208), saat=15413, zweck="G4 Tor mit Fallgitter, zu (ca. 3 m breit, 3 m hoch), Laufrichtung links oben nach rechts unten",
+    prompt=("a grey stone castle gate arch set in a short stone wall, seen diagonally from a corner, running from the upper left to the lower right, "
+            "a heavy black iron portcullis grid closed across the arched opening, weathered grey stone bricks, small moss patches, " + _BASIS),
+    extra=EXTRA)
+A["t_hebel"] = dict(
+    endpunkt="/create-image-pixflux", gen=(80, 80), saat=15414, zweck="G3 Hebel, oben (ca. 1 m hoch)",
+    prompt=("a small waist high stone pedestal with a long iron lever handle with a red knob sticking up from a slot in a worn metal plate, seen diagonally from above, " + _BASIS),
+    extra=EXTRA)
+A["t_seil"] = dict(
+    endpunkt="/create-image-pixflux", gen=(96, 160), saat=15415, zweck="G7 Kletterseil, haengend (ca. 2,6 m)",
+    prompt=("a thick braided hemp climbing rope with big knots hanging straight down from a sturdy wooden beam bracket, seen diagonally from the front, "
+            "the rope end lies coiled on the ground, " + _BASIS),
     extra=EXTRA)
 
 def protokoll():
