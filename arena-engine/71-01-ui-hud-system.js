@@ -624,6 +624,12 @@
     hudEinblenderTick(p);
     return true;
   }
+  // nimmt den stehenden Einblender weg (Zeitfahren 61-14: das Urteil des Schiris hat Vorrang, eine Meldung je Moment); die Meldung bleibt in den Highlights
+  function hudEinblenderWeg(){
+    if(hudEinblenderTimer){ ptClear(hudEinblenderTimer); hudEinblenderTimer=null; }
+    hudEinblenderOffen=null;
+    const e=document.getElementById("hudEinblender"); if(e){ e.classList.remove("an"); e.hidden=true; }
+  }
   function hudEinblenderTick(p){
     const e=document.getElementById("hudEinblender"); if(!e)return;
     const o=hudEinblenderOffen;

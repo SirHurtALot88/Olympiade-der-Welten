@@ -15,7 +15,7 @@ Der Weg: Der Server-Standard steht in `deploy/hetzner/docker-compose.yml` (Zeich
 
 Notbremsen (wirken sofort, auch mitten in der Saison): jeweils `aus-sofort` bzw. `alt-sofort` laut Kopf der Moduldatei in `lib/resolve/`.
 
-TDM-Front, TDM-Fläche und TDM-Hindernisse haben keinen eigenen Schalter, sie gehören zum Respawn-Format. Der Schiri (`OLY_SCHIRI`) kommt mit den Schiri-PRs und wird dort eingeschaltet (siehe Abschnitt 4).
+TDM-Front, TDM-Fläche und TDM-Hindernisse haben keinen eigenen Schalter, sie gehören zum Respawn-Format. Der Schiri (`OLY_SCHIRI`) steht ebenfalls auf `an` (siehe Abschnitt 4).
 
 Nicht eingeschaltet (nicht verlangt): `OLY_FECHTEN_PLANKE`, `OLY_JURY`, die KI-Vorstandsverhandlung.
 
@@ -36,12 +36,12 @@ Der echte Stand CF1 (`new-game-1796654869247-gnyyyw`) steht nach dem Abbild vom 
 
 ## 4. Schiri
 
-Die Schiri-PRs (Kern #2344, Zeitfahren #2357, TDM #2358) tragen den Schalter `OLY_SCHIRI` mit Standard leer = aus. Wer ihn einschaltet, setzt den Standard in der compose-Datei auf `neu` (gleicher Weg wie oben). Das passiert nach dem Merge der PRs in einem eigenen Schritt.
+Schiri im Zeitfahren (#2357) und im TDM (Baustein P10, vorher #2358) sind auf main bzw. in diesem PR. `OLY_SCHIRI` steht im Server-Standard auf `an` (Rückweg `OLY_SCHIRI=alt` in `.env`). Es pfeifen nur Okto Binde und Brando Bizeps im TDM (nur sie haben Figuren), im Zeitfahren der erweiterte Pool. Zeitstrafe und Platzverweis wirken wie in `docs/design/schiri-kern-15-12.md` beschrieben, kein Punktabzug.
 
 ## 5. Was danach noch fehlt (Stand aus Lückenliste vom 15.12. und den Bau-Notizen; vor dem Planen einmal gegenprüfen)
 
 **Damit Chris das Ganze beurteilen kann (zuerst):**
-1. Schiri in beiden Disziplinen auf main (#2357, #2358) und `OLY_SCHIRI` an.
+1. Schiri-Anzeige in der Einsatzliste, Revanche nach Fouls (Beziehungs-Buchung), Schiri in Mini-DM.
 2. Kommentar im TDM (`KOM_DISZIPLINEN` kennt nur das Zeitfahren) und im Zeitfahren sechs fehlende Ereignisse (Windschatten, Ablösung, Angriff, Gesamtstand, Etappenwechsel).
 3. Effekt-Paket (#2327) in den Motor verdrahten: `fx_aufprall` im Zeitfahren, Geschosse und Einschläge im TDM.
 4. Lesbarkeit im TDM: Schwebetexte stapeln, zwei Knäuel in der Mitte, Namenskürzel.

@@ -1600,7 +1600,9 @@
       // (renderHighlights()/renderSzeneDesSpiels() lesen den Titel erst beim Endstand nach).
       HIGHLIGHTS.push({side,txt,t:anzeigeT,kind,akteur});
       const titel=highlightTitel(kind);
-      if(verzoegerungMs)setTimeout(()=>callout(txt,caption,titel,side,kind),verzoegerungMs);
+      let vz=verzoegerungMs, pausierbar=false;
+      if(!vz&&kind!=="schiri"&&typeof zfSchiriWarteMs==="function"){ vz=zfSchiriWarteMs(); pausierbar=vz>0; }   // 61-14 (Zeitfahren): waehrend das Urteil des Schiris steht, wartet jede andere grosse Meldung (eine Meldung je Moment), mit der Pause des Rennens
+      if(vz)(pausierbar?ptSet:setTimeout)(()=>callout(txt,caption,titel,side,kind),vz);
       else callout(txt,caption,titel,side,kind);
       // D3 -- SENDER-STING: ZUSAETZLICH zum vorhandenen Disziplin-Ton (TON_KATALOG[disc],
       // von den Aufrufern dieser Funktion selbst schon vorher per sfx() abgefeuert), 30%
@@ -1610,7 +1612,7 @@
       // try/catch-abgesichert und ein No-Op ohne AudioContext/vor der ersten Nutzergeste.
       const stingKey=STING_FUER_KIND[kind];
       if(stingKey){
-        if(verzoegerungMs)setTimeout(()=>sfx("broadcast",stingKey,0.42),verzoegerungMs);
+        if(vz)(pausierbar?ptSet:setTimeout)(()=>sfx("broadcast",stingKey,0.42),vz);
         else sfx("broadcast",stingKey,0.42);
       }
     }

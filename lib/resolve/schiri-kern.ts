@@ -48,7 +48,7 @@ export type SchiriCharakter = {
   bestechlichkeit: number;
   /** Kurzer Einsatzlisten-Text, der vorher sichtbar ist. */
   steckbrief: string;
-  /** Schluessel der Standfigur im Figuren-Index (`data/generated/figuren-sprites.json`), wenn es eine gibt (Gehen und Pfiff). */
+  /** Figur im Figuren-Index (`public/sprites/figuren/<slug>/`); fehlt sie, steht der neutrale Standard-Schiri `__schiri`. */
   figur?: string;
 };
 
@@ -180,6 +180,10 @@ export const SCHIRI_POOL: readonly SchiriCharakter[] = [
   { id: "schiri-ottokar", name: "Schmierfink Ottokar", typ: "bestechlich", sehschaerfe: 0.7, schwellenVerschiebung: 0, bestechlichkeit: 0.85, steckbrief: "Hat immer eine offene Hand. Wer zahlt, wird uebersehen." },
   { id: "schiri-rubel", name: "Madame Rubel", typ: "bestechlich", sehschaerfe: 0.75, schwellenVerschiebung: 0, bestechlichkeit: 0.6, steckbrief: "Charmant, aufmerksam, kaeuflich - aber nicht jeden Tag." },
   { id: "schiri-halm", name: "Pfeifen-Halm", typ: "ausgewogen", sehschaerfe: 0.7, schwellenVerschiebung: 0, bestechlichkeit: 0, steckbrief: "Macht seinen Job, ohne dass man ihn bemerkt." },
+  // Zwei Charakter-Schiris mit eigener Figur (15.12.; `docs/design/schiedsrichter-figuren-12-12.md`): Okto Binde ist blind und stolz darauf, Brando Bizeps posiert nach jedem Pfiff
+  // und kennt die Regeln nur ungefaehr (laesst eher laufen). Hinten angehaengt, damit alle Tests mit `find` (erster Treffer je Typ) unveraendert bleiben; die Auswahl `waehleSchiri` verteilt sich ueber neun statt sieben.
+  { id: "schiri-okto", name: "Okto Binde", typ: "blind", sehschaerfe: 0.3, schwellenVerschiebung: 0.05, bestechlichkeit: 0.1, steckbrief: "Blind und stolz darauf: pfeift nach Gehoer und Bauchgefuehl.", figur: "__schiri-okto-binde" },
+  { id: "schiri-brando", name: "Brando Bizeps", typ: "ausgewogen", sehschaerfe: 0.65, schwellenVerschiebung: 0.04, bestechlichkeit: 0, steckbrief: "Oberkoerperfrei, posiert nach jedem Pfiff. Die Regeln kennt er nur ungefaehr.", figur: "__schiri-brando-bizeps" },
 ] as const;
 
 /**
@@ -232,7 +236,7 @@ export function waehleSchiri(opt: { saat: number | string; disziplinId: string; 
 
 /** Groesster erlaubter Abstand fuer eine Interaktion in dieser Disziplin (Chris 13.12.). */
 export function schiriNaheGrenzeM(disziplinId: string): number {
-  return /zeitfahren/i.test(disziplinId) ? SCHIRI_NAEHE_ZEITFAHREN_M : SCHIRI_NAEHE_STANDARD_M;
+  return /zeitfahren|time-trial/i.test(disziplinId) ? SCHIRI_NAEHE_ZEITFAHREN_M : SCHIRI_NAEHE_STANDARD_M;
 }
 
 /**
