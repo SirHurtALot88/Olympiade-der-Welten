@@ -5,7 +5,7 @@ import "@/components/orders/bestellungen.css";
 import "@/components/tax/tax.css";
 import { prisma } from "@/lib/db/client";
 import { BeendenKnopf } from "./BeendenKnopf";
-import { DruckKnopf } from "./DruckKnopf";
+import { DruckLink } from "./DruckLink";
 import { KARTENART_FARBE, kartenartOf, ordnerOf } from "@/lib/market/kartenart";
 import { ladeLadenhueterTage } from "@/lib/dashboard/ladenhueterTageLoad";
 import { berechneLadenhueter, LADENHUETER_TAGE, abschnittVon, sortiereFuerOrdner, waehleAus, zaehle, type LadenhueterGruppe } from "@/lib/dashboard/ladenhueterTage";
@@ -82,9 +82,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
         <section className="bst-card">
           <h3>Anzahl je Grenze</h3>
           <p>
-            <Link className="bst-btn" href="/sortiment/ladenhueter/druck?tage=365&gruppe=alle&markiert=1" target="_blank">
-              Export Ladenhüter auslisten (PDF, über 365 Tage, zum Auslisten markiert)
-            </Link>{" "}
+            <DruckLink href="/sortiment/ladenhueter/druck?tage=365&gruppe=alle&markiert=1">Drucken: Ladenhüter auslisten (PDF, über 365 Tage, markiert)</DruckLink>{" "}
             <Link className="bst-btn" href="/sortiment/ladenhueter?tage=365&gruppe=alle&markiert=1">
               Dieselbe Auswahl als Liste mit CSV
             </Link>
@@ -170,11 +168,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
               </tbody>
             </table>
           </div>
-          <Link className="bst-btn" href={`/sortiment/ladenhueter/druck?tage=${tage}&gruppe=${gruppe}${nurMarkiert ? "&markiert=1" : ""}`} target="_blank">
-            PDF-Liste zum Abhaken (öffnet Druckansicht)
-          </Link>
-          {" "}
-          <DruckKnopf />
+          <DruckLink href={`/sortiment/ladenhueter/druck?tage=${tage}&gruppe=${gruppe}${nurMarkiert ? "&markiert=1" : ""}`}>Drucken (diese Auswahl)</DruckLink>
           {nurMarkiert && <BeendenKnopf tage={tage} anzahl={zuBeenden} />}
           {nurMarkiert && <div className="bst-note" style={{ marginTop: 8 }}>Wichtig: Alle Artikel dieser Liste bitte bei eBay beenden (Spalte eBay-Nr.). Beendete bleiben in der Liste, bis sie aus den Ordnern geholt sind.</div>}
           <SortierListe spalten={SPALTEN} zeilen={zeilen} csvName={`ladenhueter-${tage}-tage.csv`} leer="Keine Artikel in dieser Auswahl." />
