@@ -8,7 +8,7 @@ import { maleFortsetzung } from "./arena-szenen-fortsetzung";
 import ArenaSpielende from "./ArenaSpielende";
 import { KampfRolleSymbol, KampfRollenLegende } from "./ArenaHudKampf";
 import ArenaHudRegie from "./ArenaHudRegie";
-import { ZfEinblenderKarte, ZfEndKette, ZfName, ZfRollenLegende, ZfEtappenLeiste, ZfEtappenTafel, ZfGegenDieUhr, ZfGesamtTabelle, ZfRundfahrtEnde } from "./ArenaHudZeitfahren";
+import { ZfEinblenderKarte, ZfEndKette, ZfName, ZfRollenLegende, ZfEtappenLeiste, ZfEtappenTafel, ZfGegenDieUhr, ZfGesamtTabelle, ZfGruppenLeiste, ZfRundfahrtEnde } from "./ArenaHudZeitfahren";
 import { BlattLeistungLive, BlattSpieltagLive, BlattTabelleLive, BlattVerlaufLive, gruppenWertAnzeige } from "./ArenaOverlayBlaetter";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
@@ -288,11 +288,17 @@ function zfSatz(zf: HudZfStand, done: boolean): ReactNode {
  * Reine Anzeige: Platz und Punkte rechnet die Engine in der Anzeige (Live-Platz), am Ende sind es die Werte der Buchung.
  */
 function ZfRangband({ zf }: { zf: HudZfStand }) {
+  const solo = zf.rundfahrt?.modus === "solo";
+  const etappeIdx = (zf.rundfahrt?.etappe ?? 1) - 1;
   return (
     <>
+      {zf.feld && zf.feld.length ? <ZfGruppenLeiste feld={zf.feld} /> : null}
       <div className="zfband" data-testid="arena-zf-band" style={{ gridTemplateColumns: `repeat(${Math.max(1, zf.reihe.length)}, minmax(0, 1fr))` }}>
         {zf.reihe.map((r, i) => {
-          const zeit = r.art === "wartet" ? "Rampe" : r.zeit == null ? (r.pos < 0.1 ? "gestartet" : "unterwegs") : `${r.art === "faehrt" ? "~" : ""}${zeitText(r.zeit)}`;
+          // Solo (R7): Punkte stehen vorn, die Zahl in der Mitte ist die Zeit dieser Etappe (nicht die Gesamtzeit)
+          const etappenZeit = solo && r.etappen ? r.etappen[etappeIdx] : null;
+          const zeitWert = solo ? etappenZeit : r.zeit;
+          const zeit = r.art === "wartet" ? "Rampe" : zeitWert == null ? (r.pos < 0.1 ? "gestartet" : "unterwegs") : `${r.art === "faehrt" ? "~" : ""}${zeitText(zeitWert)}`;
           const unten =
             r.art === "ziel" ? (r.platz === 1 ? "Bestzeit" : `+${de1(r.zumErsten ?? 0)}`) : r.art === "faehrt" ? `${Math.round(r.pos * 100)} %` : r.art === "wartet" ? `in ${zeitText(r.startIn ?? 0)}` : "";
           const titel = `${r.n} · ${r.platz ? `Platz ${r.platz}` : "noch ohne Platz"}${r.zeit != null ? ` · ${zeitText(r.zeit)}${r.art === "faehrt" ? " (Hochrechnung)" : ""}` : ""}${r.zumVorder != null && r.vorder ? ` · +${de1(r.zumVorder)} s auf ${r.vorder}` : ""} · ${de1(r.punkte)} Punkte`;
@@ -301,13 +307,13 @@ function ZfRangband({ zf }: { zf: HudZfStand }) {
               {r.zumVorder != null ? <span className={`ab t ${r.zumVorder < 0.5 ? "eng" : ""}`}>+{de1(r.zumVorder)}</span> : null}
               <div className="k"><i className="t">{r.platz ?? "–"}</i><ZfName n={r.n} rolle={r.rolle} /></div>
               <div className="z t">{zeit}</div>
-              <div className="p t"><span>{unten}</span><b>{zf.rundfahrt?.offen ? "offen" : <>{r.platz ? "" : "~"}{de1(r.punkte)} P</>}</b></div>
+              <div className="p t"><span>{unten}</span><b>{zf.rundfahrt?.offen ? "offen" : solo ? <>{r.art === "ziel" ? "" : "~"}{Math.round(r.rfPunkte ?? 0)} P</> : <>{r.platz ? "" : "~"}{de1(r.punkte)} P</>}</b></div>
             </div>
           );
         })}
       </div>
       <div className="zfleg">
-        {zf.rundfahrt ? <span className="rf"><b>Zeit = Gesamtzeit</b>{zf.rundfahrt.offen ? " · Wertung noch offen" : ""}</span> : null}
+        {zf.rundfahrt ? <span className="rf"><b>{solo ? "Punkte: Platz 1 = 12 … Platz 12 = 1, jede Etappe" : "Zeit = Gesamtzeit"}</b>{zf.rundfahrt.offen ? " · Wertung noch offen" : ""}</span> : null}
         <span><i />im Ziel · Zeit steht</span>
         <span><i className="f" />fährt · Hochrechnung</span>
         <span><i className="w" />wartet auf der Rampe</span>

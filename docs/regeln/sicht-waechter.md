@@ -45,3 +45,7 @@ Kamera und Weg sind auf main grün. Die Kamera-Prüfung im Hebel `qa` wird bewus
 
 - Die Prüfungen sehen **Rechnung und Bildposition**, nicht Pixel: ob ein Asset hübsch ist, ob ein Effekt wirklich aufblitzt oder ein Text abgeschnitten ist, prüft weiter die Sichtprüfung mit Aufnahme (`ui-stil.md`, PM-Abnahme-Checkliste).
 - Gefahren wird die Welt Höllenschlund (Kulisse `etappe-vulkan`). Die Gebiete aus PR #2222 (Frostpass, Wüstenpfad, Moorwald) hängen sich mit Kulissen-Id in `scripts/lib/sicht-waechter-lauf.mjs` (`opt.kulisse`, `opt.welt`) und einem weiteren Lauf in der Testdatei an.
+
+## Feld-Kamera-Wächter (Rundfahrt R7, 15.12.)
+
+`lib/battle/feld-kamera-waechter.ts` und `tests/zeitfahren-feld-waechter.test.ts`: in Feld-Etappen der Rundfahrt muss der Gefilmte in mindestens 95 % der Messbilder im sichtbaren Bild stehen (98 % an Brücke und Trichter), in Gruppen-Einstellungen mindestens 80 % der Gruppe; Schonfrist nach Schnitt 0,35 s. Bekannte Fehler nur mit Grund in `ERWARTET_ROT_FELD` (leer). Spur über `__arena.zfFeldLauf`. Einzelheiten `docs/design/zeitfahren-rundfahrt-14-12.md` Abschnitt 20.
