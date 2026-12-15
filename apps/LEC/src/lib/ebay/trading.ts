@@ -17,6 +17,12 @@ export interface EbayListing {
   price: number | null;
   quantity: number | null;
   watchCount: number;
+  /** Normalpreis während einer eBay-Aktion (PromotionalSaleDetails/DiscountPriceInfo); null = keine Aktion, dann ist `price` der Normalpreis. */
+  originalPrice?: number | null;
+  /** Bestandseinheit (SKU) des Angebots, falls gesetzt. */
+  sku?: string | null;
+  /** Angebotsstart laut eBay (ISO), falls geliefert. */
+  startTime?: string | null;
 }
 
 export interface SellingPage {
@@ -60,13 +66,21 @@ export function parseMyeBaySelling(xml: string): SellingPage {
     const block = m[1];
     const itemId = tag(block, "ItemID");
     if (!itemId) continue;
-    const price = num(tag(/<SellingStatus(?:\s[^>]*)?>([\s\S]*?)<\/SellingStatus>/.exec(block)?.[1] ?? "", "CurrentPrice"));
+    const status = /<SellingStatus(?:\s[^>]*)?>([\s\S]*?)<\/SellingStatus>/.exec(block)?.[1] ?? "";
+    const price = num(tag(status, "CurrentPrice"));
+    const promo = /<PromotionalSaleDetails(?:\s[^>]*)?>([\s\S]*?)<\/PromotionalSaleDetails>/.exec(status)?.[1] ?? "";
+    const discount = /<DiscountPriceInfo(?:\s[^>]*)?>([\s\S]*?)<\/DiscountPriceInfo>/.exec(block)?.[1] ?? "";
+    const original = num(tag(promo, "OriginalPrice")) ?? num(tag(discount, "OriginalRetailPrice"));
+    const listingDetails = /<ListingDetails(?:\s[^>]*)?>([\s\S]*?)<\/ListingDetails>/.exec(block)?.[1] ?? "";
     items.push({
       itemId,
       title: tag(block, "Title") ?? "",
       price,
       quantity: num(tag(block, "QuantityAvailable")) ?? num(tag(block, "Quantity")),
       watchCount: num(tag(block, "WatchCount")) ?? 0,
+      originalPrice: original !== null && price !== null && original > price + 0.004 ? original : null,
+      sku: tag(block, "SKU") || null,
+      startTime: tag(listingDetails, "StartTime"),
     });
   }
   const pagination = /<PaginationResult(?:\s[^>]*)?>([\s\S]*?)<\/PaginationResult>/.exec(active)?.[1] ?? "";
