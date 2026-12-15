@@ -79,7 +79,14 @@ export type RundfahrtEtappenArt = "zeitfahren" | "feld";
 export type RundfahrtTyp = "klassisch" | "flach" | "bergig" | "kopfstein" | "dirt";
 export type RundfahrtGebiet = "hoellenschlund" | "frostpass" | "wuestenpfad" | "moorwald";
 
-export type RundfahrtEtappe = { art: RundfahrtEtappenArt; typ: RundfahrtTyp; gebiet: RundfahrtGebiet };
+/**
+ * WERTUNGSMODUS DER RUNDFAHRT (R5, Chris 14.12./15.12.): "team" = Gesamtzeit mit Peloton (im Feld zusammen ins Ziel heisst gleiche Zeit), "solo" = Punkte je Etappe nach Platz
+ * (Platz 1 = 12 Punkte bis Platz 12 = 1 Punkt, Summe der drei Etappen). Der Modus wird je Spiel aus dem Seed gezogen (50 zu 50) und steht in jeder der drei Etappen gleich,
+ * damit der Kader-Umschlag und der Eingabe-Hash ihn tragen, ohne ein weiteres Feld.
+ */
+export type RundfahrtModus = "solo" | "team";
+
+export type RundfahrtEtappe = { art: RundfahrtEtappenArt; typ: RundfahrtTyp; gebiet: RundfahrtGebiet; modus: RundfahrtModus };
 
 /** Ein Satz hat immer genau drei Etappen, genau eine davon ein Zeitfahren (Chris, 14.12.). */
 export type RundfahrtSatz = { id: string; etappen: [RundfahrtEtappe, RundfahrtEtappe, RundfahrtEtappe] };
@@ -110,11 +117,12 @@ export function zieheRundfahrtSatz(seasonId: string, matchdayId: string): Rundfa
     const j = ziehe(`rundfahrt-gebiet|${seasonId}|${matchdayId}|${i}`, i + 1);
     [gebiete[i], gebiete[j]] = [gebiete[j]!, gebiete[i]!];
   }
+  const modus: RundfahrtModus = ziehe(`rundfahrt-modus|${seasonId}|${matchdayId}`, 2) === 0 ? "solo" : "team";
   let feldIdx = 0;
   const etappen = [0, 1, 2].map((i): RundfahrtEtappe =>
     i === platz
-      ? { art: "zeitfahren", typ: wahl.zeitfahren, gebiet: gebiete[i]! }
-      : { art: "feld", typ: wahl.feld[feldIdx++]!, gebiet: gebiete[i]! },
+      ? { art: "zeitfahren", typ: wahl.zeitfahren, gebiet: gebiete[i]!, modus }
+      : { art: "feld", typ: wahl.feld[feldIdx++]!, gebiet: gebiete[i]!, modus },
   ) as RundfahrtSatz["etappen"];
   return { id: wahl.id, etappen };
 }

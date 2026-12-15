@@ -32,7 +32,7 @@
     const muedBoden=(u.beineFertig&&BA().rundePuste)?BA().rundePuste.doppelMuedBoden:0.60;
     const mued=anteil>0.45?Math.max(muedBoden,1-(100-u.STEHEN)*(BA().muedGrad??0.00055)*(anteil-0.45)*100):1;
     const stolper=u.stolper>0?0.35:1;
-    const sog=u.imSchatten?SCHATTEN_TEMPO:1;
+    const sog=u.imSchatten?(zfRfSchattenAn()?1:SCHATTEN_TEMPO):1;   // R5: im Feld der Rundfahrt spart der Windschatten nur Kraft, kein Tempo
     // LEER heisst leer — aber nicht liegengeblieben. Wer seine Reserve verbraucht hat,
     // faellt zurueck und kommt nicht mehr heran.
     //

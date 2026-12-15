@@ -104,6 +104,19 @@ describe("zeitfahren-rundfahrt: Satz-Ziehung", () => {
     }
   });
 
+  it("Wertungsmodus (R5): je Spiel Solo oder Team gezogen (etwa 50 zu 50), in allen drei Etappen gleich, deterministisch", () => {
+    const n = { solo: 0, team: 0 };
+    for (let i = 0; i < 400; i += 1) {
+      const s = zieheRundfahrtSatz("season-1", `md-${i}`);
+      const modus = s.etappen[0].modus;
+      expect(["solo", "team"]).toContain(modus);
+      for (const e of s.etappen) expect(e.modus).toBe(modus);
+      n[modus] += 1;
+    }
+    expect(n.solo).toBeGreaterThan(140);
+    expect(n.team).toBeGreaterThan(140);
+  });
+
   it("das Zeitfahren liegt an Stelle 1, 2 und 3 (Chris, 14.12.), alle drei Satz-Arten kommen vor", () => {
     const plaetze = new Set<number>();
     const arten = new Set<string>();

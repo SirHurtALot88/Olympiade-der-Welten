@@ -288,5 +288,6 @@
     if(u.fertig==null)return null;
     // ZEITFAHREN-RUNDFAHRT (61-12): die Zeiten der abgeschlossenen Etappen kommen dazu (Gesamtzeit); ohne Rundfahrt 0 und der Wert bleibt exakt der alte.
     const rf=zfRfVorherVon(u);
-    return rf?u.fertig-(u.startT||0)+rf:u.fertig-(u.startT||0);
+    const eig=zfRfGleichAn()?zfRfGleichZeit(u):u.fertig-(u.startT||0);   // R5: Team-Modus, Feld-Etappe: im Feld zusammen ins Ziel = gleiche Zeit (61-12)
+    return rf?eig+rf:eig;
   }

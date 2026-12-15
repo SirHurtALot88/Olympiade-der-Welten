@@ -68,7 +68,7 @@
           for(const b of [u.bahn-1,u.bahn+1]){
             if(!frei(b))continue;
             const kandidat=LAEUFER.some(o=>o!==u&&o.fertig==null&&Math.round(o.bahnZ)===b
-              && o.pos-u.pos>0.004 && o.pos-u.pos<SCHATTEN_ABSTAND);
+              && o.pos-u.pos>0.004 && o.pos-u.pos<zfRfSuchAbstand());
             if(kandidat){wunsch=b;break;}
           }
         } else if(u.imSchatten && u.pos>=u.ab){   // vorbei: raus aus dem Sog
@@ -114,7 +114,7 @@
       // ALTE Formel `ueber*ueber` zurueck — bit-identisch, keine andere Bahn betroffen.
       const ueber=Math.max(0.4,(laufAnteil(u)>=u.ab?1.0:u.tempo));
       const zehrExp=BA().zehrExponent, zehrTerm=zehrExp?Math.pow(ueber,zehrExp):ueber*ueber;
-      let zehr=(0.55+zehrTerm*(BA().zehrKoeff??1.9))*(u.imSchatten?SCHATTEN_SPAREN:1);
+      let zehr=(0.55+zehrTerm*(BA().zehrKoeff??1.9))*(u.imSchatten?(zfRfSchattenAn()?zfRfSparen(u):SCHATTEN_SPAREN):1);
       // ZUG AN DER SPITZE (nur Staffel). WUCHT heisst dort ausdruecklich "Zug an der
       // Spitze" (s. BAHN_ART.staffel.lang) — hatte aber keinen einzigen Kanal: WUCHT ist
       // ueberall sonst der Rempler, und in der Staffel wird nicht gerempelt

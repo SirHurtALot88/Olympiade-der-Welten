@@ -200,7 +200,7 @@
         return (a.bein??0)-(b.bein??0);
       }
       const fa=a.fertig!=null, fb=b.fertig!=null;
-      if(fa&&fb)return bahnZeit(a)-bahnZeit(b);
+      if(fa&&fb)return zfRfWertZeit(a)-zfRfWertZeit(b);   // R5: im Solo-Modus der Rundfahrt zaehlen Punkte statt Zeit (61-12)
       if(fa!==fb)return fa?-1:1;
       if(einzelstart){
         const ha=bahnHochrechnung(a), hb=bahnHochrechnung(b);
@@ -239,7 +239,7 @@
     const marginAnteil=BA().marginAnteil||0;
     let zeitBest=null, zeitSpanne=0;
     if(marginAnteil>0){
-      const fertigeZeiten=reihe.filter(u=>u.fertig!=null).map(bahnZeit);
+      const fertigeZeiten=reihe.filter(u=>u.fertig!=null).map(zfRfWertZeit);
       if(fertigeZeiten.length){
         zeitBest=Math.min(...fertigeZeiten);
         zeitSpanne=Math.max(...fertigeZeiten)-zeitBest;
@@ -258,7 +258,7 @@
       const rangP=N-i;
       let p=rangP;
       if(marginAnteil>0&&zeitSpanne>0&&u.fertig!=null){
-        const marginP=N-(bahnZeit(u)-zeitBest)/zeitSpanne*(N-1);
+        const marginP=N-(zfRfWertZeit(u)-zeitBest)/zeitSpanne*(N-1);
         p=(1-marginAnteil)*rangP+marginAnteil*marginP;
         // BAHN-KONTAKT (H4b): Support-Impact des Helfers (Teil des Zeitgewinns des Geholfenen), dieselbe Funktion fuer Anzeige und Buchung.
         if(zfKoAn)p+=zfKontaktSupportPunkte(u,zeitSpanne,N,marginAnteil);
