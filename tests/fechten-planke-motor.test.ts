@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import { baueMotorKontext, ladeMotorSkripte } from "@/lib/battle/arena-node-motor.mjs";
 
-type Gang = { wort: { sprecher: number; sieger: number; konter: boolean; spruch: number; gunst: number; umschlag: string | null; durchgang: number }; front: number; dgHeim: number; dgGast: number; heimTrifft: boolean; gastTrifft: boolean };
+type Gang = { wort: { sprecher: number; sieger: number; konter: boolean; spruch: number; thema: number; spott: string; antwort: string; gunst: number; umschlag: string | null; durchgang: number }; front: number; dgHeim: number; dgGast: number; heimTrifft: boolean; gastTrifft: boolean };
 type Brett = {
   brett: number; heim: string; gast: string; planke: boolean; dgHeim: number | null; dgGast: number | null; front: number | null;
   woerter: number; heimWort: number; gastWort: number; umschlaege: number; trefferHeim: number; trefferGast: number;
