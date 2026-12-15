@@ -911,7 +911,7 @@
       if(Math.min(ax,bx)<fh*0.3||Math.max(ax,bx)>W-fh*0.3||Math.min(ay,by)<fh||Math.max(ay,by)>H)continue;   // nur wenn beide Figuren ganz im Bild stehen (kein Faden ins Leere)
       const dt=rennT-f.t0, rest=f.bis-rennT, blende=zfSimVon(ZF_BZ.blendeS), alpha=Math.max(0,Math.min(1,Math.min(dt/blende,rest/blende))), hex=ZF_BZ_FARBE[f.art];
       const lw=Math.max(2,Math.round((f.stark?0.055:0.04)*fh*2)/2), dash=Math.max(4,Math.round(0.1*fh));
-      const mx=(ax+bx)/2, my=(ay+by)/2, hub=0.28*fh+0.15*d, cx=mx, cy=my-hub;   // Bogen ueber die Mitte, auch wenn die Figuren fast aufeinander stehen
+      let mx=(ax+bx)/2; const my=(ay+by)/2, hub=0.28*fh+0.15*d, cx=mx, cy=my-hub;   // Bogen ueber die Mitte, auch wenn die Figuren fast aufeinander stehen
       ctx.save(); ctx.globalAlpha=alpha*0.95; ctx.lineCap="round";
       ctx.strokeStyle="rgba(8,10,16,0.6)"; ctx.lineWidth=lw+1.5; ctx.setLineDash([dash,dash*0.8]); ctx.lineDashOffset=-(rennT*zfBzTempoPx(fh));
       ctx.beginPath(); ctx.moveTo(ax,ay); ctx.quadraticCurveTo(cx,cy,bx,by); ctx.stroke();
@@ -920,7 +920,9 @@
       ctx.restore();
       if(fh<ZF_BZ.wortMinFh)continue;   // Totale: nur der Faden, das Wort steht im Einblender
       ctx.save(); ctx.globalAlpha=alpha*0.95;
-      const fs=Math.max(10,Math.round(0.13*fh)), ty=my-0.5*hub+fs*0.2, txt=f.wort.toUpperCase();   // Scheitel des Bogens liegt bei my-0.5*hub; das Wort sitzt knapp darunter
+      const fs=Math.max(10,Math.round(0.13*fh)), txt=f.wort.toUpperCase();
+      let ty=my-0.5*hub+fs*0.2;
+      if(sp){ const zA=f.a===sp.b; mx=zA?ax:bx; ty=(zA?ay:by)-0.62*fh-fs*0.5; }   // 61-14: im Urteil sitzt das Wort ueber dem Kopf des Ziels (der Betroffene), nicht mitten im Bogen   // Scheitel des Bogens liegt bei my-0.5*hub; das Wort sitzt knapp darunter
       ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
       const w=ctx.measureText(txt).width+fs*0.9;
       ctx.fillStyle="rgba(12,14,20,0.82)"; ctx.fillRect(Math.round(mx-w/2),Math.round(ty-fs*0.62),Math.round(w),Math.round(fs*1.24));

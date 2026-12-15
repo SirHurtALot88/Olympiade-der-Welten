@@ -181,6 +181,7 @@
   function zfSchiriPaar(){ const S=zfSchiriRn.get(LAEUFER); return (S&&S.pfiff&&rennT<S.pfiff.bis&&zfSchiriAn())?S.pfiff:null; }
   // Wartezeit in Millisekunden bis das Urteil durch ist (0 ohne Urteil); die Meldung des Motors (Hilfe, Zieleinlauf ...) erscheint danach
   function zfSchiriWarteMs(){ const p=zfSchiriPaar(); return p?Math.max(0,Math.round((p.bis-rennT)*zfKoDS()*1000))+120:0; }
+  function zfSchiriBleibt(u){ const p=zfSchiriPaar(); return !!p&&p.a===u; }
   function zfSchiriStill(u){ const p=zfSchiriPaar(); return !!p&&u!==p.a&&u!==p.b; }
   // Einblender dieses Moments (64-06 holt sie ab, wie die der Beziehungen); leer ohne Schiri
   function zfSchiriEreignisse(){ const S=zfSchiriRn.get(LAEUFER); return S?S.ereignisse.splice(0,S.ereignisse.length):[]; }

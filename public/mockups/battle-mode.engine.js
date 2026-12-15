@@ -60621,7 +60621,7 @@
       if(Math.min(ax,bx)<fh*0.3||Math.max(ax,bx)>W-fh*0.3||Math.min(ay,by)<fh||Math.max(ay,by)>H)continue;   // nur wenn beide Figuren ganz im Bild stehen (kein Faden ins Leere)
       const dt=rennT-f.t0, rest=f.bis-rennT, blende=zfSimVon(ZF_BZ.blendeS), alpha=Math.max(0,Math.min(1,Math.min(dt/blende,rest/blende))), hex=ZF_BZ_FARBE[f.art];
       const lw=Math.max(2,Math.round((f.stark?0.055:0.04)*fh*2)/2), dash=Math.max(4,Math.round(0.1*fh));
-      const mx=(ax+bx)/2, my=(ay+by)/2, hub=0.28*fh+0.15*d, cx=mx, cy=my-hub;   // Bogen ueber die Mitte, auch wenn die Figuren fast aufeinander stehen
+      let mx=(ax+bx)/2; const my=(ay+by)/2, hub=0.28*fh+0.15*d, cx=mx, cy=my-hub;   // Bogen ueber die Mitte, auch wenn die Figuren fast aufeinander stehen
       ctx.save(); ctx.globalAlpha=alpha*0.95; ctx.lineCap="round";
       ctx.strokeStyle="rgba(8,10,16,0.6)"; ctx.lineWidth=lw+1.5; ctx.setLineDash([dash,dash*0.8]); ctx.lineDashOffset=-(rennT*zfBzTempoPx(fh));
       ctx.beginPath(); ctx.moveTo(ax,ay); ctx.quadraticCurveTo(cx,cy,bx,by); ctx.stroke();
@@ -60630,7 +60630,9 @@
       ctx.restore();
       if(fh<ZF_BZ.wortMinFh)continue;   // Totale: nur der Faden, das Wort steht im Einblender
       ctx.save(); ctx.globalAlpha=alpha*0.95;
-      const fs=Math.max(10,Math.round(0.13*fh)), ty=my-0.5*hub+fs*0.2, txt=f.wort.toUpperCase();   // Scheitel des Bogens liegt bei my-0.5*hub; das Wort sitzt knapp darunter
+      const fs=Math.max(10,Math.round(0.13*fh)), txt=f.wort.toUpperCase();
+      let ty=my-0.5*hub+fs*0.2;
+      if(sp){ const zA=f.a===sp.b; mx=zA?ax:bx; ty=(zA?ay:by)-0.62*fh-fs*0.5; }   // 61-14: im Urteil sitzt das Wort ueber dem Kopf des Ziels (der Betroffene), nicht mitten im Bogen   // Scheitel des Bogens liegt bei my-0.5*hub; das Wort sitzt knapp darunter
       ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
       const w=ctx.measureText(txt).width+fs*0.9;
       ctx.fillStyle="rgba(12,14,20,0.82)"; ctx.fillRect(Math.round(mx-w/2),Math.round(ty-fs*0.62),Math.round(w),Math.round(fs*1.24));
@@ -61360,6 +61362,7 @@
   function zfSchiriPaar(){ const S=zfSchiriRn.get(LAEUFER); return (S&&S.pfiff&&rennT<S.pfiff.bis&&zfSchiriAn())?S.pfiff:null; }
   // Wartezeit in Millisekunden bis das Urteil durch ist (0 ohne Urteil); die Meldung des Motors (Hilfe, Zieleinlauf ...) erscheint danach
   function zfSchiriWarteMs(){ const p=zfSchiriPaar(); return p?Math.max(0,Math.round((p.bis-rennT)*zfKoDS()*1000))+120:0; }
+  function zfSchiriBleibt(u){ const p=zfSchiriPaar(); return !!p&&p.a===u; }
   function zfSchiriStill(u){ const p=zfSchiriPaar(); return !!p&&u!==p.a&&u!==p.b; }
   // Einblender dieses Moments (64-06 holt sie ab, wie die der Beziehungen); leer ohne Schiri
   function zfSchiriEreignisse(){ const S=zfSchiriRn.get(LAEUFER); return S?S.ereignisse.splice(0,S.ereignisse.length):[]; }
@@ -73130,7 +73133,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // reine Anzeige, liest nur das bestehende, schon von stepParcours gesetzte Feld
       // (`u.vizZustand==="ausgeschieden"`, ":30872"), schreibt nichts, aendert nichts an
       // wert()/rr()/rho.
-      const raus=!!u.raus;
+      const raus=!!u.raus&&!zfSchiriBleibt(u);   // 61-14: der des Feldes Verwiesene bleibt bis zum Ende des Urteils voll sichtbar, danach grau
       const sk=(wartet||zfFremd)?sk0*0.88:sk0;
       // TEAM-FEIER STAFFEL (Konzept 3.3): wer gerade nicht laeuft, ist Publikum (Wartende im
       // Innenfeld, nach dem Ziel die eingelaufene Mannschaft, s. staffelFeierBild()).

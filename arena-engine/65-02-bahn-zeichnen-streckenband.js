@@ -157,7 +157,7 @@
       // reine Anzeige, liest nur das bestehende, schon von stepParcours gesetzte Feld
       // (`u.vizZustand==="ausgeschieden"`, ":30872"), schreibt nichts, aendert nichts an
       // wert()/rr()/rho.
-      const raus=!!u.raus;
+      const raus=!!u.raus&&!zfSchiriBleibt(u);   // 61-14: der des Feldes Verwiesene bleibt bis zum Ende des Urteils voll sichtbar, danach grau
       const sk=(wartet||zfFremd)?sk0*0.88:sk0;
       // TEAM-FEIER STAFFEL (Konzept 3.3): wer gerade nicht laeuft, ist Publikum (Wartende im
       // Innenfeld, nach dem Ziel die eingelaufene Mannschaft, s. staffelFeierBild()).
