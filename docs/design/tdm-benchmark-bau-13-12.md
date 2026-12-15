@@ -510,3 +510,35 @@ Ehrlich gelesen: das **Fokusfeuer ist halbiert** (drei und mehr auf ein Ziel von
 **Prüfung:** `tests/tdm-paare-p8d.test.ts` (Anteil „drei und mehr“ mit Paarungen höchstens 80 % des Standes von P8c; Rückweg schaltet um), dazu `tdm-front-p8c`, `tdm-support-p8b`, `arena-regie`, `arena-sonden-schluessel` (neuer Schlüssel `tdmPaare`, 352 Sonden), `engine-module-konsistent`. Werkzeuge: `scripts/messe-tdm-front-p8c.mjs` (neu: `--paare`, Messwerte „je Ziel“ und „auf Heiler“), `scripts/aufnahme-tdm-paare-p8d.mjs` (`AV_FAMILIE=1` für zwei Seiten nur Nahkämpfer, `AV_PAARE=alt` für den Vergleich). Bilder: `/mnt/project-files/tdm-p8d/`.
 
 **Fingerabdruck der Wertung** (neu geschrieben): GESAMT `977e2b648f9b` → `67609b699a86`, TDM-GEFECHT `5054e32b4b1a` → `d5b96f56d024`; geändert sind genau dieselben neun TDM-Respawn-Zeilen (`spiele tdm 1|7|42`, `disziplinProbe tdm`, `spieleTdmGefecht 1|7|42`) und die Summe `TDM-GEFECHT`; alle Schutzsummen und alle anderen Disziplinen bleiben gleich.
+
+## P8e: Größere Kampffläche, Zweikämpfe im Revier ihrer Bahn (Stand 15.12.)
+
+Diagnose aus P8d: das Feld im Körper-Modus war nur etwa 330 Punkte hoch (y 105 bis 435), sechs Bahnen lagen 55 Punkte auseinander, und alle Zweikämpfe trafen sich in der Mitte zwischen den beiden Kämpfern. **Nur im Format „Respawn“ und nur mit Front** (Stempel `tdmFormat`); Rückweg-Schalter `window.__arena.tdmFlaeche("alt")` rechnet den Stand von P8d (Zeichen für Zeichen), Konstanten `KZW_KOERPER.flaeche` in `arena-engine/82-01`. Die Bühne selbst (28 × 18 m, gemalter Atlas, Requisiten, Tore) bleibt unverändert; die Leinwand ist 470 Punkte hoch, also hat das Feld nach unten und oben keine Reserve mehr.
+
+**Was neu rechnet:**
+1. **Feldhöhe** (`kzwFeldHoehe`): Körper-Modus nutzt y 36 bis 452 (die ganze gemalte Tiefe, 1,4 bis 17,3 m), Mitte 244; vorher 105 bis 435. Start, Bahnen, Mitte-Zug und Begrenzung lesen alle dieselbe Funktion. Bahnabstand höchstens 96 Punkte (bei sechs Nahkämpfern etwa 69 statt 55).
+2. **Revier** (nur Zweikämpfe, bei denen sich zwei Nahkämpfer gegenseitig angehen): sie treffen sich nicht mehr in der Mitte zwischen den beiden, sondern wandern je Takt zu 80 % zum Revier ihrer Bahn: y = Mittel der beiden Bahnen, x = Feldmitte plus 130 Punkte je Bahn nach hinten versetzt. Das ergibt eine **schräge Linie von Zweikämpfen**, die in der Iso-Ansicht quer durchs Bild läuft (nebeneinander statt hintereinander).
+3. **Zielwahl:** die Bahnkosten gegen Nahkämpfer steigen von 0,8 auf 2,4 je 100 Punkte seitlichem Abstand (Heiler und Fernkämpfer behalten 0,8); die Front-Vorrang-Regel vor Heilern und Fernkämpfern von 0,8 auf 3,2. Ohne diese zweite Stelle stiegen die Nahkampf-Treffer auf Heiler von 1,9 auf 5 je Spiel (die Heiler stehen im größeren Feld freier).
+
+**Kamera und Regie:** die Totale zeigt weiter die ganze Bühne (unverändert lesbar, die Figuren stehen jetzt verteilter), die Regie-Nahaufnahme rahmt ein Ereignis und zeigt dabei mehrere getrennte Zweikämpfe (Bild `nahaufnahme-takt45`). Kamera, Zoom und Regie-Regeln sind nicht angefasst.
+
+**Werte aus dem Node-Motor** (`scripts/messe-tdm-front-p8c.mjs --flaeche alt|neu`, Standardkader aller fünf Familien, 15 Spiele; **keine Messung im Sinn der Abnahme**), alt = P8d, neu = P8e:
+
+| | alt | neu |
+|---|---|---|
+| Ziele, die drei oder mehr Nahkämpfer im selben Takt treffen | 12,3 % | 6,2 % |
+| Nahkämpfer je getroffenem Ziel (Mittel) | 1,51 | 1,35 |
+| Verbündetenpaare unter 70 Punkten | 12,7 % | 8,4 % |
+| Mittel zum nächsten Verbündeten (Punkte) | 101 | 124 |
+| Streuung der Nahkämpfer quer zur Front (Punkte) | 55 | 86 |
+| Tiefe der Front in x (Streuung, Punkte) | 91 | 127 |
+| Nahkämpfer im Zweikampf (gehen sich gegenseitig an) | 26 % | 36 % |
+| Abstand beim Treffer, Nahkampf (Mittel; 88 = 2 m) | 76 | 73 |
+| Nahkämpfer-Treffer auf Heiler je Spiel | 1,9 | 1,9 |
+| Ausschaltungen je Spiel | 54,5 | 52,0 |
+
+Nur Nahkämpfer (Familie 1): Streuung quer 61 → 102, drei und mehr auf ein Ziel 16,2 → 8,4 %, Paare unter 70 16,9 → 9,3 %. Familie 3 (zwei Heiler): Ausschaltungen 44,0 → 40,7 (−7 %), Streuung 50 → 68. Ehrlich gelesen: **ein Knäuel entsteht weiter, wo mehrere Zweikämpfe gleichzeitig enden und die Überlebenden dasselbe Ziel nehmen oder Verstärkung vom Tor kommt** (Bild Takt 60); im Durchschnitt aber liegen die Kämpfe weit verteilter, und das Fokusfeuer ist gegenüber P8d noch einmal halbiert. Stellen für die Schlussmessung (rho über 0,80, Pp ≤ 25, Dauer 3 bis 5 Minuten): die Ausschaltungen (52 statt 54,5 und 49,9 vor P8d), Kader mit Heilern (−7 %), und der Treffer-Abstand der Nahkämpfer (Mittel 73, höchster Wert 292 wie vorher; Fernkämpfer und Magier unverändert).
+
+**Prüfung:** `tests/tdm-flaeche-p8e.test.ts` (Streuung quer mindestens 25 % über dem Stand von P8d, niemand verlässt das Feld y 36 bis 452 bzw. alt 105 bis 435, Rückweg schaltet um), dazu `tdm-paare-p8d`, `tdm-front-p8c`, `tdm-support-p8b`, `arena-regie`, `arena-sonden-schluessel` (neuer Schlüssel `tdmFlaeche`, 353 Sonden), `engine-module-konsistent`, `arena-sicht-waechter`. Werkzeuge: `scripts/messe-tdm-front-p8c.mjs` (neu: `--flaeche`, Messwerte „Zweikampf“ und „Spannweite“), `scripts/aufnahme-tdm-flaeche-p8e.mjs` (Schnellweg ohne App-Build über `battle-mode.html`; `AV_FAMILIE=1`, `AV_FLAECHE=alt`, `--regie=20,45`), `scripts/aufnahme-tdm-paare-p8d.mjs` (App, mit `AV_FLAECHE=alt`). Bilder: `/mnt/project-files/tdm-p8e/`.
+
+**Fingerabdruck der Wertung** (neu geschrieben, `--soll-schreiben`): GESAMT `67609b699a86` → `8fb0c66c9ce4`, TDM-GEFECHT `d5b96f56d024` → `2bb8e9e399b1`; geändert sind genau dieselben neun TDM-Respawn-Zeilen (`spiele tdm 1|7|42`, `disziplinProbe tdm`, `spieleTdmGefecht 1|7|42`) und die Summe `TDM-GEFECHT`; alle Schutzsummen (auch `TDM-GEFECHT-ALT`) und alle anderen Disziplinen bleiben gleich.
