@@ -82284,7 +82284,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     return f!=="alt";
   }
   // Zweck-Nummern der neuen Wuerfe (eigene Bereiche, s. mdffaZufall()).
-  const KZW_ZWECK={rauschen:40, schwach:41};
+  const KZW_ZWECK={rauschen:40, schwach:41, lage:42};
   const KZW_HOCH=1.6;
   const kzwDist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const kzwKlemme=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
@@ -82332,7 +82332,24 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     rempler:Object.freeze({abstand:68, lauf:150, quer:38, warte:40, wartePaar:30, max:1}), // Rempler: ein Nahkaempfer laeuft auf seinem Weg in einen ANDEREN Gegner (Weg mindestens `lauf`, Gegner hoechstens `quer` neben dem Weg), danach `warte` Takte Pause
     ziel:Object.freeze({fokusMind:0.8, jagd:0.9, bedroht:0.5, naheHeiler:0.4, fern:312, fernStraf:0.8, nichtRan:1.4, nichtRanAb:25}), // Zielwahl nach Rolle (Gewichte in der Abwaegung von kzwWahl) und Neubewertung
     breiter:45,                                           // das Feld ist im Koerper-Modus oben und unten um so viel breiter (Platz fuer eine Front statt eines Haufens)
-    start:Object.freeze({x0:340, reihe:95, zeile:92})     // Startreihen je Rolle: vorn Nahkampf, dann Fern/Magie, ganz hinten Heiler
+    start:Object.freeze({x0:340, reihe:95, zeile:92}),    // Startreihen je Rolle: vorn Nahkampf, dann Fern/Magie, ganz hinten Heiler
+    // P8b (15.12.): HEILEN, ABFANGEN, SUPPORT -- nur im Format "respawn" (Hebel `tdmSupport("alt")` rechnet den Stand davor).
+    // HEILEN: ein Heiler (Rolle "heiler") heilt im SELBEN MASS, wie er Schaden machen wuerde (Wucht x Muedigkeit x Befehl x Trefferchance x (1 - Grunddeckung)), und schlaegt in dem Takt nicht selbst zu.
+    //   `reich`: Abstand zum Patienten (Leinwandpunkte, 88 = 2 m, wie die 2-m-Regel der Kontakte), `ring`: so weit hinter dem Patienten (zur eigenen Seite) steht er, `ab`: ab so viel fehlendem Leben ist einer Patient,
+    //   `wert`: Gutschrift im Impact je geheilter Lebenseinheit (1 = wie Schaden).
+    heilen:Object.freeze({reich:88, ring:72, ab:0.12, faktor:1, wert:1}),
+    // ABFANGEN: ein Nahkaempfer stellt sich zwischen einen bedrohten Mitspieler (Schuetzling) und den Angreifer (`platz` Punkte vom Schuetzling zum Angreifer hin) und faengt einen Treffer auf ihn
+    //   mit Chance `p` (+ Klugheit) ab (hoechstens einen je Takt); der Schaden trifft ihn mit SEINER Deckung. `reich`: Abstand zum Schuetzling beim Abfangen (2 m), `schlag`: so nah muss er am Gegner
+    //   sein, um selbst zuzuschlagen, `wert`: Gutschrift im Impact je abgefangener Schadenseinheit (Haelfte, er zahlt mit dem Treffer), `warte`: nach einem Abfangen steht er so viele Takte (inkl. dem naechsten) nicht wieder bereit.
+    schutz:Object.freeze({platz:62, reich:88, schlag:92, p:0.3, pKlug:0.3, wert:0.5, warte:4}),
+    // WER MACHT WAS (7.1 des Konzepts kampfsystem-leicht): Nutzen = Lage x Neigung + Dranbleiben - Risiko (+ Beziehung, hoechstens +-0,3, bisher ohne Daten = 0). Alles Gewichte, keine Quoten.
+    lage:Object.freeze({angriff:0.7, angriffHeiler:0.3, dran:0.15, risiko:0.07, rauschen:0.5, beziehungMax:0.3, doppelt:0.8, robustMin:0.8, robustMax:1.25}),
+    neigung:Object.freeze({
+      heilen:Object.freeze({beschuetzer:1.3, bollwerk:1.1, opportunist:0.95, schleicher:0.85, duellant:0.8, draufgaenger:0.75}),
+      schuetzen:Object.freeze({beschuetzer:1.5, bollwerk:1.3, duellant:0.8, draufgaenger:0.6, opportunist:0.6, schleicher:0.5}),
+      angreifen:Object.freeze({draufgaenger:1.4, duellant:1.2, opportunist:1.1, schleicher:1.1, bollwerk:0.9, beschuetzer:0.8})
+    }),
+    weich:Object.freeze({heiler:0.5, fern:0.4, assassine:0.15, nah:0.15})   // wie schutzbeduerftig eine Rolle ist (Teil der Lage "Schutz")
   });
   // Rollengruppe: "nah" (Nahkampf und alles ohne Rolle), "assassine", "fern" (Fernkampf, Magie), "heiler".
   function kzwKoerperArt(k){
@@ -82415,6 +82432,64 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     });
     return {ziel:best, schwach:false};
   }
+  // P8b UNTERSTUETZUNG (15.12.): wer heilt, wer schuetzt, wer greift an? Jede Figur bewertet in jedem Takt neu: Nutzen = Lage x Neigung + Dranbleiben - Risiko (+ Beziehung). Die Persoenlichkeit
+  // ist nur ein Gewicht (Neigung), nie ein Schalter; die Figuren sehen einander (wer schon schuetzt, senkt die Lage fuer den Naechsten); Klugheit steuert, wie genau die Lage gelesen wird
+  // (kluge lesen sie richtig, die anderen verschaetzen sich mit einem festen Wurf, `KZW_ZWECK.lage`, kein neuer Wurf an alten Stellen). Keine Quoten: wie viele heilen oder schuetzen, ergibt sich aus der Lage.
+  // `angriffe` = [{A, ziel}] dieses Taktes (nur Stehende, Ziele schon gewaehlt). Aendert die Eintraege: {heilen:true, patient:P} bzw. {schutz:Z, ziel:T}, immer mit `bez` (der Mitspieler, an dem die Figur klebt).
+  // Beziehung (Freund in Gefahr zieht an, Rivale als Ziel zieht an, hoechstens +-0,3): `kzwBeziehung(A,B)`; es gibt noch keine Spieler-Beziehungen im Motor, bis dahin 0.
+  const kzwBeziehung=(A,B)=>0;
+  function kzwUnterstuetzung(angriffe,alle,t,wurf){
+    const KK=KZW_KOERPER, L=KK.lage, N=KK.neigung, Z=KZW_ZWECK, K=KZW.tdm;
+    const neig=(tab,A)=>N[tab][A.pers]||1;
+    const rausch=(A,B)=>(wurf(A.kzwI*16+B.kzwI,t,Z.lage)-0.5)*(1-(A.klug!=null?A.klug:0.5))*L.rauschen;
+    const seite=(s)=>alle.filter(k=>!k.raus&&k.side===s);
+    for(const k of alle)if(k.kzwAbfangWarte>0)k.kzwAbfangWarte--;
+    const mittelStand=new Map(); for(const s of new Set(alle.map(k=>k.side))){ const l=seite(s); mittelStand.set(s,l.length?l.reduce((a,k)=>a+k.stand0,0)/l.length:1); }
+    const robust=(A)=>kzwKlemme(A.stand0/mittelStand.get(A.side),L.robustMin,L.robustMax);
+    const feindeAuf=(P)=>angriffe.filter(x=>x.A.side!==P.side&&x.ziel===P&&!x.heilen);   // wer geht P in diesem Takt an
+    const patientenZahl=new Map(), schuetzlingZahl=new Map();
+    // 1) HEILER (reine Heiler): Patient waehlen oder weiter angreifen.
+    for(const x of angriffe){
+      const H=x.A; if(kzwKoerperArt(H)!=="heiler")continue;
+      const reichw=K.schritt+KK.heilen.reich;
+      let best=null, bestU=-Infinity;
+      for(const P of seite(H.side)){
+        if(P===H||P.stand<=0)continue;
+        const fehl=1-P.stand/P.stand0; if(fehl<KK.heilen.ab)continue;
+        const d=kzwDist(H,P); if(d>reichw)continue;
+        const bedroht=Math.min(1,0.5*feindeAuf(P).length);
+        const nah=alle.filter(k=>!k.raus&&k.side!==H.side&&kzwDist(k,P)<140).length;
+        const lage=kzwKlemme(0.85*fehl+0.2*bedroht,0,1)*(1-0.35*d/reichw)/(1+L.doppelt*(patientenZahl.get(P)||0));
+        const u=lage*neig("heilen",H)+(H.kzwHeilFuer===P.kzwI?L.dran:0)-L.risiko*nah*(1.3-(neig("angreifen",H)-0.8))+rausch(H,P)+kzwBeziehung(H,P);
+        if(u>bestU){ bestU=u; best=P; }
+      }
+      const uAng=L.angriffHeiler*neig("angreifen",H)+(H.kzwHeilFuer==null?L.dran:0);
+      if(best&&bestU>uAng){ x.heilen=true; x.patient=best; x.bez=best; x.ziel=best; patientenZahl.set(best,(patientenZahl.get(best)||0)+1); H.kzwHeilFuer=best.kzwI; }
+      else H.kzwHeilFuer=null;
+    }
+    // 2) SCHUETZER (Nahkaempfer): einen bedrohten Mitspieler decken oder angreifen. Wer am staerksten dazu neigt, entscheidet zuerst, die Naechsten sehen das.
+    const schuetzer=angriffe.filter(x=>!x.heilen&&kzwKoerperArt(x.A)==="nah").sort((a,b)=>neig("schuetzen",b.A)*robust(b.A)-neig("schuetzen",a.A)*robust(a.A)||a.A.kzwI-b.A.kzwI);
+    for(const x of schuetzer){
+      const D=x.A;
+      if(D.kzwAbfangWarte>0){ D.kzwSchutzFuer=null; continue; }   // gerade abgefangen: noch nicht wieder bereit
+      const reichw=K.schritt+KK.schutz.reich;
+      let best=null, bestU=-Infinity, bestT=null;
+      for(const W of seite(D.side)){
+        if(W===D||W.stand<=0)continue;
+        const E=feindeAuf(W); if(!E.length)continue;
+        const d=kzwDist(D,W); if(d>reichw)continue;
+        const vul=kzwKlemme(KK.weich[kzwKoerperArt(W)]+0.6*(1-W.stand/W.stand0),0,1);
+        const bedrohung=Math.min(1,0.6*E.length);
+        const lage=bedrohung*vul*(1-0.4*d/reichw)/(1+L.doppelt*(schuetzlingZahl.get(W)||0));
+        const risiko=L.risiko*(1-D.stand/D.stand0)*4;
+        const u=lage*neig("schuetzen",D)*robust(D)+(D.kzwSchutzFuer===W.kzwI?L.dran:0)-risiko+rausch(D,W)+kzwBeziehung(D,W);
+        if(u>bestU){ bestU=u; best=W; bestT=E.slice().sort((p,q)=>kzwDist(p.A,W)-kzwDist(q.A,W)||p.A.kzwI-q.A.kzwI)[0].A; }
+      }
+      const uAng=L.angriff*neig("angreifen",D)*(kzwDist(D,x.ziel)<=KK.nah.leine?1:0.6)+(D.kzwSchutzFuer==null?L.dran:0);
+      if(best&&bestU>uAng){ x.schutz=best; x.bez=best; x.ziel=bestT; x.schwach=false; schuetzlingZahl.set(best,(schuetzlingZahl.get(best)||0)+1); D.kzwSchutzFuer=best.kzwI; }
+      else D.kzwSchutzFuer=null;
+    }
+  }
   // DIE LAUFWEGE EINES TAKTES. `angriffe` = [{A, ziel}] (nur aktive Angreifer). Zwei, die sich gegenseitig angehen, treffen
   // sich in der Mitte; wer jemanden angeht, der selbst steht oder schon gebunden ist, laeuft an einen Platz im Kreis um dessen
   // NEUEN Ort (FLANKE: der Naechste vorn, weitere seitlich versetzt, kein Stapeln). Ketten (A auf B, B auf C) loesen sich in
@@ -82428,7 +82503,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(const k of alle)if(!k.raus&&!zielVon.has(k))neuOrt.set(k,alt.get(k));
     for(const x of angriffe){
       const A=x.A, B=x.ziel;
-      if(zielVon.get(B)===A&&!neuOrt.has(A)&&(!koerper||(kzwKoerperNah(A)&&kzwKoerperNah(B)&&kzwDist(alt.get(A),alt.get(B))<=KK.nah.leine))){
+      if(zielVon.get(B)===A&&!x.bez&&!neuOrt.has(A)&&(!koerper||(kzwKoerperNah(A)&&kzwKoerperNah(B)&&kzwDist(alt.get(A),alt.get(B))<=KK.nah.leine))){
         const a=alt.get(A), b=alt.get(B), dx=b.x-a.x, dy=b.y-a.y, dd=Math.hypot(dx,dy)||1;
         const mx=(a.x+b.x)/2, my=(a.y+b.y)/2, h=K.reichweite*0.45;
         neuOrt.set(A,{x:mx-dx/dd*h, y:my-dy/dd*h}); neuOrt.set(B,{x:mx+dx/dd*h, y:my+dy/dd*h});
@@ -82436,7 +82511,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
     // P8a: Heiler bleiben hinten bei ihren Leuten -- ein Platz hinter dem Schwerpunkt der eigenen Kaempfer (ohne Heiler), zur Seite des eigenen Tors, untereinander gefaechert.
     if(koerper){
-      const heiler=angriffe.filter(x=>kzwKoerperArt(x.A)==="heiler").map(x=>x.A);
+      const heiler=angriffe.filter(x=>kzwKoerperArt(x.A)==="heiler"&&!x.heilen).map(x=>x.A);   // P8b: wer gerade heilt, geht zu seinem Patienten (unten)
       heiler.forEach((H,j)=>{
         let eig=alle.filter(k=>!k.raus&&k.side===H.side&&kzwKoerperNah(k));
         if(!eig.length)eig=alle.filter(k=>!k.raus&&k.side===H.side&&kzwKoerperArt(k)!=="heiler");
@@ -82453,21 +82528,24 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(let runde=0;offen.length&&runde<=alle.length;runde++){
       for(let i=0;i<offen.length;i++){
         const x=offen[i];
-        const zOrt=neuOrt.get(x.ziel)||(runde===alle.length?alt.get(x.ziel):null);
+        const dep=x.bez||x.ziel;   // P8b: wer heilt oder schuetzt, haengt am Mitspieler (Patient bzw. Schuetzling), sonst am Ziel
+        const zOrt=neuOrt.get(dep)||(runde===alle.length?alt.get(dep):null);
         if(!zOrt)continue;
         const a=alt.get(x.A), basis=Math.atan2(a.y-zOrt.y,a.x-zOrt.x);
         // P8a FRONT: ein Nahkaempfer (nicht die Assassine) verlaesst die Linie nur fuer ein Ziel in Reichweite (`leine`); sonst rueckt er mit seinem Team vor und haelt seine Bahn (y), er schlaegt dabei nicht.
-        if(koerper&&kzwKoerperArt(x.A)==="nah"&&kzwDist(a,zOrt)>KK.nah.leine){
+        if(koerper&&!x.bez&&kzwKoerperArt(x.A)==="nah"&&kzwDist(a,zOrt)>KK.nah.leine){
           const richt=x.A.side%2===0?1:-1, vor=Math.min(KK.nah.vorstoss,Math.max(0,(zOrt.x-a.x)*richt-KK.nah.ring)); // nie ueber das Ziel hinaus: wer neben seinem Ziel steht, laeuft quer statt durch die Gegner
           neuOrt.set(x.A,{x:a.x+richt*vor, y:a.y+(zOrt.y-a.y)*(vor<KK.nah.vorstoss?0.6:0.2)}); x.linie=true;
           offen.splice(i,1); i--; continue;
         }
-        const j=platzIndex.get(x.ziel)||0; platzIndex.set(x.ziel,j+1);
+        const j=platzIndex.get(dep)||0; platzIndex.set(dep,j+1);
         let w=basis+VERSATZ[j%VERSATZ.length], rad=K.reichweite*0.9;
         if(koerper){
           rad=KK.nah.ring;
           const ra=kzwKoerperArt(x.A);
-          if(ra==="fern"){ w=basis+VERSATZ[j%VERSATZ.length]*0.4; rad=KK.fern.halt; }                                    // Abstand halten, leicht gefaechert
+          if(x.heilen){ w=(x.A.side%2===0?Math.PI:0)+VERSATZ[j%VERSATZ.length]*0.35; rad=KK.heilen.ring; }                    // P8b: hinter dem Patienten (zur eigenen Seite), nah genug fuer die 2-m-Regel
+          else if(x.schutz){ const tp=alt.get(x.ziel); w=Math.atan2(tp.y-zOrt.y,tp.x-zOrt.x)+VERSATZ[j%VERSATZ.length]*0.5; rad=KK.schutz.platz; }   // P8b: zwischen Schuetzling und Angreifer
+          else if(ra==="fern"){ w=basis+VERSATZ[j%VERSATZ.length]*0.4; rad=KK.fern.halt; }                                    // Abstand halten, leicht gefaechert
           else if(ra==="assassine"){                                                                                      // aussen herum zur Rueckseite des Ziels
             const flanke=(a.y-zOrt.y)>=0?1:-1, rueck=x.ziel.side%2===0?Math.PI:0;
             w=rueck+flanke*(KK.assassine.winkel+(j%3)*0.45);
@@ -82523,7 +82601,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // P8a: Reichweite je Rolle (Fernkampf/Magie schiessen aus Abstand, Heiler aus der zweiten Reihe); Nahkampf und Assassine bleiben bei der alten Regel (Platz erreicht).
       for(const x of angriffe){
         const ra=kzwKoerperArt(x.A);
-        if(ra==="fern")x.reicht=kzwDist(x.A,x.ziel)<=KK.fern.reich;
+        if(x.heilen)x.reicht=kzwDist(x.A,x.patient)<=KK.heilen.reich;                // P8b: heilen nur auf 2 m
+        else if(x.schutz)x.reicht=kzwDist(x.A,x.ziel)<=KK.schutz.schlag;            // P8b: wer schuetzt, schlaegt nur zu, wenn der Angreifer dicht dran steht
+        else if(ra==="fern")x.reicht=kzwDist(x.A,x.ziel)<=KK.fern.reich;
         else if(ra==="heiler")x.reicht=kzwDist(x.A,x.ziel)<=KK.heiler.reich;
       }
       // REMPLER: ein Nahkaempfer, der auf seinem Weg (mindestens `lauf` in diesem Takt) neben einen ANDEREN gegnerischen Nahkaempfer als sein Ziel gerät: der steht im Weg und wird angerempelt.
@@ -82572,7 +82652,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   });
   const tdmGefechtGrund=()=>JSON.parse(JSON.stringify(TDM_GEFECHT_GRUND));
   let TDM_GEFECHT=tdmGefechtGrund();
-  const TDM_ZWECK={ziel:21, schwachstelle:22, treffer:23, atem:24};
+  const TDM_ZWECK={ziel:21, schwachstelle:22, treffer:23, atem:24, abfang:25};
 
   // DIE KANAELE EINES KAEMPFERS — Zeile fuer Zeile wie bfffaKaempfer()/mdffaKaempfer(). `idx`
   // ist die feste Kaempfer-Nummer im Gefecht (Wuerfelschluessel fuer mdffaZufall).
@@ -82628,8 +82708,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // P7 (13.12., Format "respawn"): rueckkehr 3 (eine Figur kommt am Tor zurueck), schutz-ende 1 (1,5 s Schutz vorbei), schlussphase 6 (die letzten 30 Sekunden
   // beginnen: keine Rueckkehr mehr), verlaengerung 7 (Gleichstand nach 4:00: die naechste Ausschaltung entscheidet). Etiketten: das Typ-Wort, dazu "respawn" (rueckkehr),
   // "letzte-30-sekunden" (schlussphase), "entscheidung" (verlaengerung).
-  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10, rueckkehr:3, "schutz-ende":1, schlussphase:6, verlaengerung:7, rempler:2, zielwechsel:2});
-  const TDM_ZUSATZ_ETIKETT=Object.freeze({rueckkehr:"respawn", schlussphase:"letzte-30-sekunden", verlaengerung:"entscheidung", rempler:"koerper", zielwechsel:"koerper"});
+  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10, rueckkehr:3, "schutz-ende":1, schlussphase:6, verlaengerung:7, rempler:2, zielwechsel:2, heilen:3, abfang:5});
+  // P8b (15.12.): heilen 3 (5 und Etikett "rettung", wenn der Patient vorher unter 30 % Leben hatte), abfang 5 (ein Mitspieler faengt einen Treffer fuer einen anderen ab); beide mit Etikett "support".
+  const TDM_ZUSATZ_ETIKETT=Object.freeze({rueckkehr:"respawn", schlussphase:"letzte-30-sekunden", verlaengerung:"entscheidung", rempler:"koerper", zielwechsel:"koerper", heilen:"support", abfang:"support"});
+  const TDM_RETTUNG=new WeakSet();   // Heil-Ereignisse, die einen Patienten unter 30 % Leben treffen (nur fuer die Wichtigkeit)
   const TDM_WICHTIGKEIT_WENDE=9;
   const TDM_EREIGNIS_INFO=new WeakMap();
   let ARENA_KERN_EXPLIZIT=null;
@@ -82645,6 +82727,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(typ==="atem")et.push("letzter-atem");
     if(TDM_ZUSATZ_ETIKETT[typ])et.push(TDM_ZUSATZ_ETIKETT[typ]);
     let wichtig=w;
+    if(typ==="heilen"&&mehr&&mehr.rettung){ et.push("rettung"); wichtig=5; }
     if(typ==="ko"&&mehr){
       if(mehr.comeback){ et.push("comeback"); wichtig=TDM_WICHTIGKEIT_WENDE; }
       if(mehr.letzter){ et.push("letzter-gegner"); wichtig=TDM_WICHTIGKEIT_WENDE; }
@@ -82664,6 +82747,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(const x of koKontext)if(letzte.has(x.opfer))letzte.set(x.opfer,x.e);
     for(const e of ereignisse){
       let mehr=null;
+      if(e.typ==="heilen")mehr={rettung:TDM_RETTUNG.has(e)};
       if(e.typ==="ko"){
         const x=koKontext.find(y=>y.e===e);
         if(x){
@@ -82850,6 +82934,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Das Format selbst steht hinter dem Stempel `seasonState.tdmFormat` (Server-Standard `alt`); die Koerper-Regel reist mit ihm und hat keinen eigenen Umschlag.
   let TDM_KOERPER_EXPLIZIT=null;
   const tdmKoerperAktiv=()=>TDM_KOERPER_EXPLIZIT!=="alt";
+  // HEILEN, ABFANGEN, SUPPORT (P8b, 15.12.): gilt im Format "respawn" zusammen mit dem Koerper nach Rolle (82-01, KZW_KOERPER.heilen/.schutz/.lage). Messhebel `window.__arena.tdmSupport("alt"|"neu"|null)` rechnet den Stand
+  // davor (P8a); ohne Hebel gilt "neu". Das Format selbst steht hinter dem Stempel `seasonState.tdmFormat`, die Regel hat keinen eigenen Umschlag.
+  let TDM_SUPPORT_EXPLIZIT=null;
+  const tdmSupportAktiv=()=>TDM_SUPPORT_EXPLIZIT!=="alt";
   // Die Rolle fuer die RECHNUNG: immer aus der Rollentabelle (data/generated/kampfrollen.json), unabhaengig vom Anzeige-Stempel arenaKern (der aendert nie eine Wertung); ohne Eintrag das alte Raten.
   const tdmKoerperRolleVon=(p)=>Object.prototype.hasOwnProperty.call(KAMPFROLLEN,p.n)?KAMPFROLLEN[p.n][0]:(istHeilerAlt(p)?"heiler":(p&&p.fern===true?"fernkampf":"nahkampf"));
   // Rollen je Kaempfer-Nummer, am Gefecht-Objekt in einer WeakMap (kein neues Feld am Protokoll: Fingerabdruck und Eingabe-Hash lesen es mit). Die Anzeige liest sie ueber tdmKoerperRolle().
@@ -82901,7 +82989,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(t===Q.takte+1)ereignisse.push({typ:"verlaengerung"});
       for(const k of kaempfer){
         if(!k.raus||k.rueckTakt!==t)continue;
-        k.raus=false; k.rueckTakt=null; k.stand=k.stand0; k.atemWeg=false; k.geboren=t; k.leben++; k.x=k.tor.x; k.y=k.tor.y; k.kzwZiel=null; k.schutz=Q.schutz>0;
+        k.raus=false; k.rueckTakt=null; k.stand=k.stand0; k.atemWeg=false; k.geboren=t; k.leben++; k.x=k.tor.x; k.y=k.tor.y; k.kzwZiel=null; k.kzwHeilFuer=null; k.kzwSchutzFuer=null; k.kzwAbfangWarte=0; k.schutz=Q.schutz>0;
         ereignisse.push({typ:"rueckkehr", wer:k.idx, x:k.x, y:k.y});
       }
       // 1) ZIELWAHL auf dem Stand vom Taktbeginn (wie das alte Gefecht; wer nicht auf dem Feld steht, wird weder gewaehlt noch waehlt er).
@@ -82924,24 +83012,51 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const jagd=kzwKoerperArt(A)==="assassine"&&(x.ziel.rolle==="fernkampf"||x.ziel.rolle==="magie"||x.ziel.rolle==="heiler")&&!(alt.rolle==="fernkampf"||alt.rolle==="magie"||alt.rolle==="heiler")&&!A.kzwJagd;   // die Jagd wird je Assassine nur einmal gemeldet
         if(nichtRan||jagd){ ereignisse.push({typ:"zielwechsel", wer:A.idx, ziel:x.ziel.idx}); A.kzwWarte=6; kaempfer[0].kzwWechselAlle=5; if(jagd)A.kzwJagd=true; }
       }
+      // P8b: wer heilt, wer schuetzt, wer greift an (Nutzen je Takt neu, 82-01 kzwUnterstuetzung); danach laufen alle ihre Wege (Heiler zum Patienten, Schuetzer zwischen Schuetzling und Angreifer).
+      const stuetz=koerper&&tdmSupportAktiv();
+      if(stuetz)kzwUnterstuetzung(angriffe,kaempfer,t,wurf);
       if(koerper)for(const x of angriffe)x.A.kzwAbst0=kzwDist(x.A,x.ziel);
       kzwBewegen("tdm",angriffe,kaempfer,koerper);
-      for(const x of angriffe){ x.A.kzwZiel=x.ziel.kzwI; if(koerper)x.A.kzwKomme=!!x.reicht; }
+      for(const x of angriffe){ x.A.kzwZiel=x.heilen?null:x.ziel.kzwI; if(koerper)x.A.kzwKomme=!!x.reicht; }
       if(koerper)for(const x of angriffe)if(x.rempler)ereignisse.push({typ:"rempler", wer:x.A.idx, ziel:x.rempler.idx});   // P8a: Anzeige-Ereignis, aendert keine Wertung
       // 2) SCHLAEGE, gleichzeitig. Ermuedung zaehlt ab der Rueckkehr (Alter des Lebens), Schutz nimmt dem Schlag von und auf die Figur 60 % des Taktes.
       const schadenJe=new Map();
       const koKontext=[];
       const muede=(k)=>{ const a=t-k.geboren+1; return a>=P.muedeAb?Math.max(0.3,1-P.muedigkeit*(a-P.muedeAb+1)*k.ermuedung):1; };
       const sf=(k)=>k.schutz?1-Q.schutz:1;
+      // P8b HEILEN: im selben Mass wie Schaden (Wucht x Muedigkeit x Befehl x Trefferchance x (1 - Grunddeckung)), nur auf dem Stand vom Taktbeginn und nur bis zum vollen Leben; der Heiler schlaegt in dem Takt nicht zu.
+      // Die Heilung zaehlt im Impact wie Schaden (`KZW_KOERPER.heilen.wert`), damit ein Heiler nicht schlechter dasteht als jemand, der Schaden macht.
+      const KH=KZW_KOERPER.heilen, KS=KZW_KOERPER.schutz;
+      if(stuetz)for(const x of angriffe){
+        if(!x.heilen||!x.reicht)continue;
+        const H=x.A, Pt=x.patient; if(Pt.raus||Pt.stand<=0||Pt.stand>=Pt.stand0)continue;
+        const h=Math.min(Pt.stand0-Pt.stand, H.wucht*muede(H)*H.befehl*H.treffer*(1-P.deckung.basis)*KH.faktor*sf(H)); if(h<0.05)continue;
+        const rettung=Pt.stand<Pt.stand0*0.3;
+        Pt.stand+=h; H.wert+=h*KH.wert; H.st.geheilt=(H.st.geheilt||0)+h;
+        const he={typ:"heilen", wer:H.idx, ziel:Pt.idx, heil:r10(h)}; ereignisse.push(he); if(rettung)TDM_RETTUNG.add(he);
+      }
+      // P8b ABFANGEN: ein Nahkaempfer, der in diesem Takt einen Mitspieler deckt (x.schutz) und beim Treffer auf ihn wirklich dicht dran steht (`KS.reich`), faengt EINEN Treffer je Takt mit Chance p ab:
+      // der Schaden trifft ihn mit seiner Deckung, nicht den Schuetzling. Event "abfang" vor dem Treffer-Event (das jetzt ihn als Ziel traegt).
+      const decker=stuetz?angriffe.filter(x=>x.schutz&&!x.A.raus).map(x=>({D:x.A,ward:x.schutz})):[];
+      const abgefangen=new Set();
       for(const x of angriffe){
         const {A,ziel,schwach}=x;
+        if(x.heilen)continue;
         if(!x.reicht){ ereignisse.push({typ:"anlauf", wer:A.idx, ziel:ziel.idx}); continue; }
         A.st.schlaege++;
         if(wurf(A.idx,t,Z.treffer)>=A.treffer){ ereignisse.push({typ:"daneben", wer:A.idx, ziel:ziel.idx}); continue; }
-        const dmg=A.wucht*muede(A)*(schwach?1+P.schwachstelle.bonus:1)*A.befehl*(1-ziel.deckung)*sf(A)*sf(ziel);
-        ziel.stand-=dmg; A.wert+=dmg; A.st.wucht+=dmg; A.st.treffer++;
-        const m=schadenJe.get(ziel)||new Map(); m.set(A,(m.get(A)||0)+dmg); schadenJe.set(ziel,m);
-        ereignisse.push({typ:schwach?"schwachstelle":"treffer", wer:A.idx, ziel:ziel.idx, wucht:r10(dmg)});
+        let Zi=ziel;
+        let dmg=A.wucht*muede(A)*(schwach?1+P.schwachstelle.bonus:1)*A.befehl*(1-ziel.deckung)*sf(A)*sf(ziel);
+        const dk=decker.filter(y=>y.ward===ziel&&!abgefangen.has(y.D)&&y.D!==A&&kzwDist(y.D,ziel)<=KS.reich).sort((p,q)=>kzwDist(p.D,ziel)-kzwDist(q.D,ziel)||p.D.idx-q.D.idx)[0];
+        if(dk&&wurf(dk.D.idx*16+A.idx,t,Z.abfang)<kzwKlemme(KS.p+KS.pKlug*((dk.D.klug!=null?dk.D.klug:0.5)-0.5),0.05,0.95)){
+          const D=dk.D; abgefangen.add(D); Zi=D; D.kzwAbfangWarte=KS.warte;
+          dmg=A.wucht*muede(A)*(schwach?1+P.schwachstelle.bonus:1)*A.befehl*(1-D.deckung)*sf(A)*sf(D);
+          D.wert+=dmg*KS.wert; D.st.abgefangen=(D.st.abgefangen||0)+dmg; D.st.abfangZahl=(D.st.abfangZahl||0)+1;
+          ereignisse.push({typ:"abfang", wer:D.idx, ziel:ziel.idx, von:A.idx, wucht:r10(dmg)});
+        }
+        Zi.stand-=dmg; A.wert+=dmg; A.st.wucht+=dmg; A.st.treffer++;
+        const m=schadenJe.get(Zi)||new Map(); m.set(A,(m.get(A)||0)+dmg); schadenJe.set(Zi,m);
+        ereignisse.push({typ:schwach?"schwachstelle":"treffer", wer:A.idx, ziel:Zi.idx, wucht:r10(dmg)});
       }
       // 3) WER FAELLT? Letzter Atem je Leben; sonst K.o. (gutgeschrieben dem, der in diesem Takt den meisten Schaden gemacht hat). Rueckkehr zu Beginn des dritten Folgetakts,
       // ausser der Fall liegt schon in der Schlussphase (Fall-Takt nach rueckLetzt): dann bleibt die Figur liegen.
@@ -83365,6 +83480,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       case "ko": return 0.98;
       case "rempler": return 0.5;   // P8a: beim Ankommen, vor den Schlaegen
       case "zielwechsel": return 0.3;
+      // P8b: Heilen wie ein Schlag des Heilers, Abfangen kurz VOR dem Schlag, den es abfaengt (der Schlag des Angreifers `e.von`).
+      case "heilen": return R.mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1):0.12+0.66*(((e.wer??0)*0.6180339887)%1);
+      case "abfang": return (R.mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.von??0)*0.6180339887)%1):0.12+0.66*(((e.von??0)*0.6180339887)%1))-0.02;
       default: return 0.9;
     }
   }
@@ -83468,6 +83586,35 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     tdmKoerperFxLegen({typ:"ziel", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:900, farbe:kampfSeitenFarbe(A.side)});
     schwebe({x:A.x,y:A.y-34,txt:"Neues Ziel: "+(Z.n||"").split(" ")[0],life:1.2});
   }
+  // P8b: Blickrichtung der Heiler -- wer in diesem Takt heilt (Ereignis "heilen"), schaut zum Patienten (Zielstrich gibt es fuer Heilen nicht, `kzwZiel` ist dann leer).
+  const tdmHeilBlickCache={g:null,takt:-1,m:null};
+  function tdmHeilBlick(R,takt){
+    const c=tdmHeilBlickCache; if(c.g===R.g.gefecht&&c.takt===takt)return c.m;
+    const m=new Map(); const tk=R.g.gefecht.takte[takt-1];
+    if(tk)for(const e of tk.ereignisse)if(e.typ==="heilen"&&e.wer!=null&&e.ziel!=null)m.set(e.wer,e.ziel);
+    c.g=R.g.gefecht; c.takt=takt; c.m=m; return m;
+  }
+  // P8b HEILEN: der Heiler schaut zum Patienten, ein gruener Strahl mit wandernden Kreuzen laeuft zu ihm, am Patienten steigen Kreuze auf, "+n" schwebt gruen; der Patient bekommt sein Leben zurueck (hp, nur Anzeige).
+  function tdmKoerperHeilen(e,still){
+    const H=U[e.wer], P=U[e.ziel]; if(!H||!P)return;
+    P.hp=Math.min(P.max,P.hp+(e.heil||0)); H.tgt=P;
+    if(still)return;
+    H.lunge=Math.max(H.lunge||0,0.1);
+    tdmKoerperFxLegen({typ:"heilen", ax:H.x, ay:H.y, zx:P.x, zy:P.y, dauer:1000, farbe:"#7be0a4"});
+    schwebe({x:P.x,y:P.y-30,txt:"+"+Math.round(e.heil||0),life:1,heil:true});
+    feedEreignis(H.side,H.n+" heilt "+P.n+".");
+  }
+  // P8b ABFANGEN: der Schuetzer steht zwischen Schuetzling und Angreifer; ein Schildbogen blitzt an ihm in Richtung Angreifer, eine Schutzlinie verbindet ihn mit dem Schuetzling, "Abgefangen!" steht ueber ihm; den Treffer
+  // selbst zeigt das folgende Treffer-Ereignis (jetzt mit ihm als Ziel).
+  function tdmKoerperAbfang(e,still){
+    const D=U[e.wer], W=U[e.ziel], T=U[e.von]; if(!D||!W||!T)return;
+    D.tgt=T;
+    if(still)return;
+    D.lunge=Math.max(D.lunge||0,0.12);
+    tdmKoerperFxLegen({typ:"abfang", ax:D.x, ay:D.y, zx:W.x, zy:W.y, tx:T.x, ty:T.y, dauer:900, farbe:"#9ed0ff"});
+    schwebe({x:D.x,y:D.y-62,txt:"Abgefangen!",life:1.2,crit:true});
+    feedEreignis(D.side,D.n+" fängt den Schlag von "+T.n+" für "+W.n+" ab.");
+  }
   function zeichneTdmKoerper(){
     const R=tdmReplay; if(!R||!R.respawn||!R.mitOrt||disc!=="tdm"||!tdmKoerperFx.length)return;
     const kr=kernAktuell, ms=tdmKoerperFrier!=null?tdmKoerperFrier:jetztMs(), hoch=kr?kr.koerperHoch*0.55:12;
@@ -83512,6 +83659,26 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         ctx.beginPath(); ctx.moveTo(p0[0],p0[1]); ctx.lineTo(p0[0]+dx*b,p0[1]+dy*b); ctx.stroke();
         ctx.fillStyle=f.farbe; ctx.beginPath(); const hx=p0[0]+dx*b, hy=p0[1]+dy*b; ctx.moveTo(hx+ux*7,hy+uy*7); ctx.lineTo(hx-ux*3-uy*5,hy-uy*3+ux*5); ctx.lineTo(hx-ux*3+uy*5,hy-uy*3-ux*5); ctx.closePath(); ctx.fill();
         ctx.lineWidth=2.4; ctx.beginPath(); ctx.ellipse(p1[0],p1[1]+hoch*0.5,18+6*b,8+3*b,0,0,Math.PI*2); ctx.stroke();
+      }else if(f.typ==="heilen"){
+        // Strahl in Heilfarbe vom Heiler zum Patienten (waechst in den ersten 25 %), drei Kreuze wandern entlang, am Patienten ein Ring und aufsteigende Kreuze.
+        const dx=p1[0]-p0[0], dy=p1[1]-p0[1], len=Math.hypot(dx,dy)||1, b=Math.min(1,a/0.25), aus=a>0.7?Math.max(0,1-(a-0.7)/0.3):1;
+        ctx.globalAlpha=0.8*aus; ctx.strokeStyle=f.farbe; ctx.lineWidth=9; ctx.shadowColor=f.farbe; ctx.shadowBlur=16;
+        ctx.beginPath(); ctx.moveTo(p0[0],p0[1]); ctx.lineTo(p0[0]+dx*b,p0[1]+dy*b); ctx.stroke(); ctx.shadowBlur=0;
+        ctx.globalAlpha=aus; ctx.fillStyle="#eafff2";
+        const kreuz=(x,y,r)=>{ ctx.save(); ctx.shadowColor="#0b3d22"; ctx.shadowBlur=3; ctx.fillRect(x-r,y-r*0.3,r*2,r*0.6); ctx.fillRect(x-r*0.3,y-r,r*0.6,r*2); ctx.restore(); };
+        for(let k=0;k<3;k++){ const q=((a*1.6+k/3)%1)*b; kreuz(p0[0]+dx*q,p0[1]+dy*q,5); }
+        const r2=a<0.25?0:Math.min(1,(a-0.25)/0.5);
+        ctx.strokeStyle=f.farbe; ctx.lineWidth=4; ctx.globalAlpha=aus*(1-r2*0.5); ctx.beginPath(); ctx.ellipse(p1[0],p1[1]+hoch*0.5,18+r2*16,8+r2*7,0,0,Math.PI*2); ctx.stroke();
+        ctx.fillStyle="#d8ffe6"; ctx.globalAlpha=aus*(a>0.25?1:0);
+        for(let k=0;k<3;k++){ const ph=((a-0.25)*1.5+k*0.33)%1; kreuz(p1[0]+(k-1)*13,p1[1]-ph*40,4.5); }
+      }else if(f.typ==="abfang"){
+        // Schildbogen am Schuetzer in Richtung Angreifer (kurzer Blitz), Schutzlinie zum Schuetzling, kleiner Ring am Schuetzling.
+        const pt=pkt(f.tx,f.ty), w=Math.atan2(pt[1]-p0[1],pt[0]-p0[0]), b=Math.min(1,a/0.3), aus=a>0.6?Math.max(0,1-(a-0.6)/0.4):1;
+        ctx.globalAlpha=aus; ctx.strokeStyle=f.farbe; ctx.lineWidth=7; ctx.shadowColor=f.farbe; ctx.shadowBlur=14;
+        ctx.beginPath(); ctx.arc(p0[0]+Math.cos(w)*10,p0[1]+Math.sin(w)*10,22+b*6,w-1.0,w+1.0); ctx.stroke(); ctx.shadowBlur=0;
+        ctx.strokeStyle="#ffffff"; ctx.lineWidth=2.6; ctx.beginPath(); ctx.arc(p0[0]+Math.cos(w)*10,p0[1]+Math.sin(w)*10,22+b*6,w-0.6,w+0.6); ctx.stroke();
+        ctx.globalAlpha=0.85*aus; ctx.strokeStyle=f.farbe; ctx.lineWidth=3.2; ctx.beginPath(); ctx.moveTo(p0[0],p0[1]); ctx.lineTo(p1[0],p1[1]); ctx.stroke();
+        ctx.lineWidth=3.2; ctx.beginPath(); ctx.ellipse(p1[0],p1[1]+hoch*0.5,16+b*5,7+b*2,0,0,Math.PI*2); ctx.stroke();
       }else if(f.typ==="rempler"){
         // Stossring zwischen den beiden und zwei Staubstriche auseinander.
         const mx=(p0[0]+p1[0])/2, my=(p0[1]+p1[1])/2, b=Math.min(1,a/0.7);
@@ -83544,6 +83711,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       }
       case "daneben": { const A=U_(e.wer), Z=U_(e.ziel); if(A){A.tgt=Z; if(!still)A.lunge=0.16;} tdmKoerperSchlag(e,A,Z,still); break; }
       case "rempler": tdmKoerperRempler(e,still); break;   // P8a
+      case "heilen": tdmKoerperHeilen(e,still); break;      // P8b
+      case "abfang": tdmKoerperAbfang(e,still); break;      // P8b
       case "zielwechsel": tdmKoerperZielwechsel(e,still); break;
       case "anlauf": { const A=U_(e.wer), Z=U_(e.ziel); if(A)A.tgt=Z; break; }
       case "atem": { const Z=U_(e.wer); if(Z){ Z.hp=Math.max(1,Math.round(Z.max*0.02));
@@ -83586,6 +83755,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const p=kzwGlatt(anteil/KZW_ANZEIGE.laufBis);
         ort=kzwAnzeigeOrt(vor,nach,p); laeuft=p<1&&Math.hypot(nach.x-vor.x,nach.y-vor.y)>2;
         ziel=nach.ziel!=null?U[nach.ziel]:null;
+        if(!ziel&&R.respawn){ const hz=tdmHeilBlick(R,takt); if(hz&&hz.has(i))ziel=U[hz.get(i)]||null; }   // P8b: wer heilt, schaut zum Patienten
         // P8a: Assassinen laufen im Bogen nach aussen (Anzeige: der Weg kruemmt sich seitlich weg von der Feldmitte, am Ziel wieder gerade).
         if(R.respawn&&tdmKoerperRolle(i)==="assassine"&&laeuft){
           const dx=nach.x-vor.x, dy=nach.y-vor.y, len=Math.hypot(dx,dy)||1, px=-dy/len, py=dx/len, aussen=(vor.y+nach.y)/2<KZW.tdm.feld.mitteY?-1:1;
@@ -83695,7 +83865,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // wie oft gefallen, liegt er gerade, Leben, Support. REINE ANZEIGE: liest nur das fertige Protokoll bis zum GEZEIGTEN Takt (dieselbe Taktrechnung
   // wie tdmLiveStand), ruft kein rr()/mdffaZufall, schreibt nichts, haengt nichts an Kaempfer-/Spieler-/Ereignisobjekte. Nur mit aktivem Stempel (arenaKernAktiv).
   // ROLLE: festes Rollenfeld aus P2 (`kampfRolleEintrag`, data/generated/kampfrollen.json); fehlt der Eintrag, zeigt die Anzeige nur, was der Motor sicher kennt (Heiler), sonst null (nie geraten).
-  // SUPPORT: gezaehlt wird erst in P6; bis dahin immer null (Anzeige "–").
+  // SUPPORT: ab P8b im Format "respawn" gezaehlt (Heilen und Abfangen, s. tdmKampfStand); sonst null (Anzeige "–").
   function tdmHudRolle(u){ const e=u?kampfRolleEintrag(u):null; return e?e[0]:(u&&u.heiler?"heiler":null); }
   // Format-Teil der Lesesonde: Kennung, Restzeit in Zuschauersekunden, Phase und Tore (nur "respawn"; sonst null, das HUD zeigt dann nichts Neues).
   function tdmKampfFormat(){
@@ -83707,9 +83877,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(disc!=="tdm"||!R||!arenaKernAktiv())return null;
     const g=R.g, gf=g.gefecht, D=tdmTaktSek(R), tl=t-(R.tStart||0);
     const takt=R.gezaehlt?gf.gespielt:(tl<TDM_REPLAY_ANMARSCH?0:Math.min(gf.gespielt,Math.floor((tl-TDM_REPLAY_ANMARSCH)/D)));
-    const n=g.kaempfer.length, ko=new Array(n).fill(0), gefallen=new Array(n).fill(0);
+    const n=g.kaempfer.length, ko=new Array(n).fill(0), gefallen=new Array(n).fill(0), sup=new Array(n).fill(0);
+    // P8b SUPPORT: der Teil des Impacts aus Helfen = geheilte Lebenseinheiten (x heilen.wert) + abgefangener Schaden (x schutz.wert); gezaehlt aus dem Ereignisstrom bis zum gezeigten Takt, wie die Ausschaltungen.
     const zaehle=(f,bis)=>{ for(let i=0;i<bis&&i<f.takte.length;i++)for(const e of f.takte[i].ereignisse){
+      if(e.typ==="heilen"&&e.wer!=null&&e.wer<n)sup[e.wer]+=(e.heil||0)*KZW_KOERPER.heilen.wert;
+      else if(e.typ==="abfang"&&e.wer!=null&&e.wer<n)sup[e.wer]+=(e.wucht||0)*KZW_KOERPER.schutz.wert;
       if(e.typ!=="ko")continue; if(e.wer!=null&&e.wer<n)ko[e.wer]++; if(e.ziel!=null&&e.ziel<n)gefallen[e.ziel]++; } };
+    const mitSupport=R.respawn&&!!TDM_KOERPER_ROLLEN.get(gf)&&tdmSupportAktiv();
     if(R.serie)for(let i=0;i<R.idx;i++)zaehle(R.serie.gefechte[i].gefecht,1e9);
     zaehle(gf,takt);
     return {spieler:g.kaempfer.map((k,i)=>{
@@ -83717,9 +83891,15 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const sl=k.slot&&SLOTVON[k.slot];
       const wartet=(R.respawn&&u&&u.down&&u.downBis!=null)?Math.max(0,Math.ceil((u.downBis-t)*zeitFaktor())):null;
       return {n:k.n, seite:k.side, rolle:tdmHudRolle(u), slot:sl?sl.label:null, ko:ko[i], gefallen:gefallen[i], raus:!!(u&&u.down),
-        leben:u&&u.max>0?Math.max(0,Math.min(1,u.hp/u.max)):null, support:null, heilt:!!(u&&u.heiler),
+        leben:u&&u.max>0?Math.max(0,Math.min(1,u.hp/u.max)):null, support:mitSupport?Math.round(sup[i]*10)/10:null, heilt:!!(u&&u.heiler),
         wartet, schutz:!!(R.respawn&&u&&!u.down&&u.invuln>t)};
     }), format:tdmKampfFormat()};
+  }
+  // Support-Zelle fuer das Blatt "Leistung" (hudErlebnisTabelle in 90-03): Text wie die Karte ("12,3") oder null ("–"), je Figur ueber Name und Seite.
+  function tdmSupportZelle(n,seite){
+    const st=tdmKampfStand(); if(!st)return null;
+    const z=st.spieler.find(x=>x.n===n&&x.seite===seite);
+    return z&&z.support!=null?(Math.round(z.support*10)/10).toFixed(1).replace(".",","):null;
   }
   // </hash-aus>
 
@@ -83764,8 +83944,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // und der Hebel `tdmRespawnParameter({spielSek, taktWand, rueckSek, schutzSek, ...})` fuer die Kalibrierung (null setzt zurueck).
     tdmFormat:(v)=>{ const vorher=TDM_FORMAT_EXPLIZIT; TDM_FORMAT_EXPLIZIT=(v==="respawn"||v==="serie")?v:null; return vorher; },
     tdmKoerper:(v)=>{ const vorher=TDM_KOERPER_EXPLIZIT; TDM_KOERPER_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8a: Koerper nach Rolle ('alt' = Stand davor)
+    tdmSupport:(v)=>{ const vorher=TDM_SUPPORT_EXPLIZIT; TDM_SUPPORT_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8b: Heilen, Abfangen, Support ('alt' = Stand von P8a)
     // Lesesonde und Aufnahme-Hebel (nur Anzeige): `tdmKoerperStand()` gibt die laufenden Effekte (Art, Alter 0..1) und die Rollen je Figur zurueck; `tdmKoerperFriere(true|false)` haelt ihre Zeit fuer ein Standbild an.
-    tdmKoerperStand:()=>{ const R=tdmReplay; if(!R||!R.respawn)return null; const ms=jetztMs(); return {rollen:U.map((u,i)=>tdmKoerperRolle(i)), fx:tdmKoerperFx.map(f=>({typ:f.typ, art:f.art||null, wer:U.findIndex(u=>u.x===f.ax&&u.y===f.ay), alter:Math.round(Math.min(1,(ms-f.ab)/f.dauer)*100)/100, treffer:f.treffer!==false}))}; },
+    tdmKoerperStand:()=>{ const R=tdmReplay; if(!R||!R.respawn)return null; const ms=jetztMs(); return {rollen:U.map((u,i)=>tdmKoerperRolle(i)), fx:tdmKoerperFx.map(f=>({typ:f.typ, art:f.art||null, wer:U.findIndex(u=>u.x===f.ax&&u.y===f.ay), ziel:U.findIndex(u=>u.x===f.zx&&u.y===f.zy), abstand:Math.round(Math.hypot(f.ax-f.zx,f.ay-f.zy)), alter:Math.round(Math.min(1,(ms-f.ab)/f.dauer)*100)/100, treffer:f.treffer!==false}))}; },
     tdmKoerperFriere:(an)=>{ tdmKoerperFrier=an?jetztMs():null; return an?tdmKoerperFrier:null; },
     tdmRespZeiten:()=>tdmRespZeiten(),
     tdmRespStand:()=>{ const r=tdmRespStand(); return r?JSON.parse(JSON.stringify(r)):null; },   // Lesestand der Uhr im Format respawn (Takt, Restsekunden, Phase, Tore) fuer Tests und Aufnahmen
@@ -83960,6 +84141,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         case "ko": return 0.98;
         case "rempler": return 0.5;
         case "zielwechsel": return 0.3;
+        // P8b: dieselbe Formel wie tdmRespZeitpunkt() in 82-02 (Heilen wie ein Schlag des Heilers, Abfangen kurz vor dem abgefangenen Schlag)
+        case "heilen": return mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1):0.12+0.66*(((e.wer??0)*0.6180339887)%1);
+        case "abfang": return (mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.von??0)*0.6180339887)%1):0.12+0.66*(((e.von??0)*0.6180339887)%1))-0.02;
         default: break;
       }
     }
@@ -83992,6 +84176,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       case "anlauf": return {text:w+" läuft an",grund:w+" anläuft"};
       case "rempler": return {text:w+" rempelt "+z+" an",grund:w+" "+z+" anrempelt"};
       case "zielwechsel": return {text:w+" wechselt das Ziel: jetzt "+z,grund:w+" das Ziel wechselt und jetzt "+z+" jagt"};
+      case "heilen": return et.indexOf("rettung")>=0?{text:w+" rettet "+z+" mit einer Heilung",grund:w+" "+z+" mit einer Heilung rettet"}:{text:w+" heilt "+z,grund:w+" "+z+" heilt"};
+      case "abfang": { const v=e.von!=null&&namen[e.von]?namen[e.von]:null; return {text:w+" fängt den Schlag"+(v?" von "+v:"")+" für "+z+" ab",grund:w+" den Schlag"+(v?" von "+v:"")+" für "+z+" abfängt"}; }
       case "rueckkehr": return {text:w+" kehrt zurück ins Spiel",grund:w+" zurück ins Spiel kehrt"};
       case "schutz-ende": return {text:w+" hat den Schutz verloren",grund:w+" den Schutz verloren hat"};
       case "schlussphase": return {text:"Letzte 30 Sekunden: keine Rückkehr mehr",grund:"die letzten 30 Sekunden begonnen haben"};
@@ -89811,7 +89997,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const kopf={namen:w.namen||"Spieler", spalten,
         zeilen:zeilen.map(z=>{
           const e={n:z.n, seite:z.side, raus:!!z.raus, zellen:w.spalten.map(s=>{ try{ return text(s,s.wert(z)); }catch(f){ return null; } })};
-          if(kampf)e.zellen.push(null);
+          if(kampf)e.zellen.push(tdmSupportZelle(z.n,z.side));   // P8b: Heilen und Abfangen im Format respawn, sonst null ("–")
           if(live&&z.u)e.wert=live.get(z.u.id)??0;
           return e;
         })};
