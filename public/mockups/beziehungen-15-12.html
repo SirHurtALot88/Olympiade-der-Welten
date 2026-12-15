@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Freundschaften und Rivalitäten · Mockup 15.12.</title>
+<link rel="icon" href="data:,">
+<!--
+  FREUNDSCHAFTEN UND RIVALITÄTEN (Mockup 15.12.). Kein App-Code, kein PixelLab, nichts ist gerechnet.
+  Konzept: docs/design/beziehungen-15-12.md. Tokens wie kapitaen-07-12.html.
+
+  ECHT: Spielernamen, Klassen, Rassen und Teams (Death Peaches, Armageddon Aftermath) aus dem Bestand; Porträts, Klassen-Icons, Logos.
+  GESTELLT: alle Beziehungen, Anlässe, Stufen und Zahlen. Das Standbild im Reiter Arena stammt aus dem Hockey-Mockup (PR #2317);
+            die Figuren dort sind nicht die der Einblender, die Fäden und Einblender sind darübergelegt.
+  URL: ?ansicht=akte|aufstellung|arena   &still=1 (ohne Mockup-Leiste)
+-->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --gut:#62d394; --warn:#ff6058; --acht:#f3b54a; --heim:#F2A03D; --gast:#45B0C9;
+  --pow:#e8695c; --spe:#5fcf8f; --men:#62a6ec; --soc:#f0c35a;
+  /* Stufen der Beziehung */
+  --s-erz:#d8352e; --s-riv:#ff6058; --s-rei:#f3b54a; --s-bek:#9fd1b0; --s-fre:#62d394; --s-bund:#f0c35a;
+  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --schrift-haus:var(--haus); --schrift-zahl:var(--zahl);
+  --r:1rem; --r-s:.6rem;
+}
+html{font-size:max(7.4px,calc(100vw / 192))}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#020305;color:var(--tinte);font-family:var(--zahl);-webkit-font-smoothing:antialiased;overflow:hidden}
+body{font-size:1.6rem;font-weight:500}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:.4rem}
+h1,h2,h3{margin:0;font-family:var(--haus);font-weight:700;color:var(--creme);line-height:1}
+img{display:block}
+.gk{font-size:1.2rem;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.leise{color:var(--leise)}
+
+/* Mockup-Leiste (gehört nicht zum UI) */
+.demo{height:38px;display:flex;align-items:center;gap:8px;padding:0 14px;background:#0d1016;border-bottom:1px solid #222a38;font-size:14px;color:var(--leise);white-space:nowrap}
+.demo b{color:var(--creme);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:12px;margin-right:4px}
+.demo button{padding:3px 12px;border:1px solid #2b3445;border-radius:999px;color:var(--tinte);font-weight:600}
+.demo button[aria-pressed=true]{background:var(--gold);color:#17120a;border-color:var(--gold)}
+.demo .hinweis{margin-left:auto;color:var(--gold);font-weight:600}
+body.still .demo{display:none}
+.buehne{height:calc(100vh - 38px);background:var(--grund);position:relative;overflow:hidden}
+body.still .buehne{height:100vh}
+.sicht{position:absolute;inset:0;display:none;padding:2.4rem 3rem}
+.sicht.an{display:block}
+.tafel{background:linear-gradient(180deg,var(--flaeche-2),var(--flaeche-1));border:1px solid var(--linie);border-radius:var(--r)}
+.kopfzeile{display:flex;align-items:baseline;gap:1.6rem;margin-bottom:1.6rem}
+.kopfzeile h1{font-size:3.4rem}
+.kopfzeile .u{color:var(--leise);font-size:1.7rem}
+.gestellt{margin-left:auto;font-size:1.3rem;color:var(--gold);border:1px dashed rgba(240,195,90,.45);padding:.3rem 1rem;border-radius:999px}
+
+/* Klassen-Chip und Porträt */
+.portrait{border-radius:.8rem;object-fit:cover;border:1px solid var(--linie-2);background:#000;flex:none}
+.kl{display:inline-flex;align-items:center;gap:.5rem;color:var(--ac);font-weight:700;font-size:1.5rem}
+.kl img{width:1.9rem;height:1.9rem;object-fit:contain}
+.kl small{color:var(--leise);font-weight:500;font-size:1em}
+.pow{--ac:var(--pow)} .spe{--ac:var(--spe)} .men{--ac:var(--men)} .soc{--ac:var(--soc)}
+
+/* Stufen */
+.stufe{font-weight:700;font-size:1.7rem;letter-spacing:.02em}
+.st-erz{color:var(--s-erz)} .st-riv{color:var(--s-riv)} .st-rei{color:var(--s-rei)} .st-bek{color:var(--s-bek)} .st-fre{color:var(--s-fre)} .st-bund{color:var(--s-bund)}
+.leiste{display:flex;gap:.3rem;align-items:center}
+.leiste i{display:block;width:2.6rem;height:.8rem;border-radius:.3rem;background:var(--flaeche-3);border:1px solid var(--linie)}
+.leiste i.mitte{width:1.2rem;background:none;border:0;position:relative}
+.leiste i.mitte::after{content:"";position:absolute;left:50%;top:-.3rem;bottom:-.3rem;width:1px;background:var(--linie-2)}
+.leiste i.an{border-color:transparent}
+.narbe{display:inline-block;margin-left:.8rem;padding:.05rem .8rem;border-radius:.4rem;border:1px solid rgba(255,96,88,.55);color:var(--warn);background:rgba(255,96,88,.09);font-size:1.3rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.narbe.gut{border-color:rgba(98,211,148,.55);color:var(--gut);background:rgba(98,211,148,.09)}
+
+/* ===== Sicht 1: Spielerakte ===== */
+#akte{display:none}
+#akte.an{display:grid;grid-template-columns:31rem 1fr 40rem;gap:2.4rem}
+.profil{padding:2rem;display:flex;flex-direction:column;gap:1.4rem}
+.profil img.portrait{width:100%;height:27rem;object-position:top}
+.profil h2{font-size:3.2rem}
+.profil .team{display:flex;align-items:center;gap:1rem;color:var(--leise);font-size:1.6rem}
+.profil .team img{width:2.8rem;height:2.8rem;border-radius:.4rem}
+.profil .reihe{display:flex;justify-content:space-between;border-top:1px solid var(--linie);padding-top:1rem;font-size:1.6rem}
+.profil .reihe b{color:var(--creme)}
+.beziehungen{padding:2rem 2.4rem;display:flex;flex-direction:column;gap:1.6rem;min-height:0}
+.beziehungen>header{display:flex;align-items:baseline;gap:1.4rem}
+.beziehungen>header h2{font-size:2.6rem}
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:2rem;flex:1;min-height:0}
+.spalte{display:flex;flex-direction:column;gap:1.1rem}
+.spalte>.gk{padding-bottom:.6rem;border-bottom:1px solid var(--linie)}
+.spalte.fre>.gk{color:var(--gut)} .spalte.riv>.gk{color:var(--warn)}
+.zeile{display:grid;grid-template-columns:5.6rem 1fr;gap:1.2rem;padding:1.1rem;border:1px solid var(--linie);border-radius:var(--r-s);background:rgba(255,255,255,.02)}
+.zeile img.portrait{width:5.6rem;height:5.6rem}
+.zeile .name{display:flex;align-items:baseline;gap:1rem;font-family:var(--haus);font-size:2.1rem;color:var(--creme);font-weight:700}
+.zeile .name .team{font-family:var(--zahl);font-size:1.4rem;color:var(--leise);font-weight:600}
+.zeile .mitte{display:flex;align-items:center;gap:1.4rem;margin:.3rem 0}
+.zeile .anlass{color:var(--leise);font-size:1.5rem;line-height:1.25}
+.zeile .anlass b{color:var(--tinte);font-weight:600}
+.frei{color:var(--stumm);font-size:1.4rem;padding:.8rem 0}
+.fuss{border-top:1px solid var(--linie);padding-top:1.2rem;color:var(--leise);font-size:1.5rem;line-height:1.3}
+.verlauf{padding:2rem;display:flex;flex-direction:column;gap:1.2rem;min-height:0}
+.verlauf h2{font-size:2.4rem}
+.zeit{position:relative;padding-left:2.2rem;display:flex;flex-direction:column;gap:1.5rem}
+.zeit::before{content:"";position:absolute;left:.55rem;top:.4rem;bottom:.4rem;width:2px;background:var(--linie-2)}
+.ereignis{position:relative}
+.ereignis::before{content:"";position:absolute;left:-2.1rem;top:.5rem;width:1.1rem;height:1.1rem;border-radius:50%;background:var(--flaeche-1);border:2px solid var(--punkt,var(--leise))}
+.ereignis .wann{font-size:1.2rem;letter-spacing:.12em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.ereignis .was{font-size:1.65rem;line-height:1.25;color:var(--tinte)}
+.ereignis .was b{color:var(--creme)}
+.ereignis.neg{--punkt:var(--warn)} .ereignis.pos{--punkt:var(--gut)} .ereignis.gro::before{background:var(--punkt)}
+
+.wirkung{margin-top:auto}
+.vier{display:grid;grid-template-columns:repeat(4,1fr);gap:1.2rem}
+.vier>div{border-left:4px solid var(--c);padding:.6rem 1.2rem;background:rgba(255,255,255,.02);border-radius:0 var(--r-s) var(--r-s) 0}
+.vier b{display:block;color:var(--creme);font-size:1.8rem;font-family:var(--haus)}
+.vier span{display:block;color:var(--leise);font-size:1.5rem;line-height:1.25;margin-top:.3rem}
+/* ===== Sicht 2: Aufstellung ===== */
+#aufstellung.an{display:grid;grid-template-columns:1fr 38rem;gap:2.4rem}
+.feld{position:relative;padding:2rem}
+.feld .gk{margin-bottom:.8rem}
+.slotfeld{position:relative;height:calc(100% - 4rem)}
+.slot{position:absolute;width:30rem;padding:1.1rem;display:grid;grid-template-columns:7rem 1fr;gap:1.2rem;align-items:center;border:1px solid var(--linie-2);border-radius:var(--r);background:var(--flaeche-2);z-index:2}
+.slot img.portrait{width:7rem;height:7rem}
+.slot .nr{font-size:1.2rem;letter-spacing:.12em;color:var(--leise);font-weight:600;text-transform:uppercase}
+.slot .nm{font-family:var(--haus);font-size:2.3rem;color:var(--creme);font-weight:700;line-height:1.05}
+.slotfeld svg{position:absolute;inset:0;width:100%;height:100%;z-index:1;overflow:visible}
+.band{position:absolute;z-index:3;transform:translate(-50%,-50%);padding:.25rem 1rem;border-radius:999px;font-weight:700;font-size:1.45rem;letter-spacing:.03em;background:var(--flaeche-1);border:1px solid var(--c);color:var(--c);white-space:nowrap}
+.rechts{display:flex;flex-direction:column;gap:1.6rem;min-height:0}
+.karte{padding:1.8rem}
+.karte h3{font-size:2.2rem;margin-bottom:1rem}
+.karte .z{display:flex;justify-content:space-between;align-items:baseline;padding:.7rem 0;border-top:1px solid var(--linie);font-size:1.6rem}
+.karte .z:first-of-type{border-top:0}
+.karte .z b{color:var(--creme);font-size:2.2rem}
+.karte p{margin:.4rem 0 0;color:var(--leise);font-size:1.5rem;line-height:1.3}
+.karte p b{color:var(--tinte);font-weight:600}
+.hint{display:grid;grid-template-columns:.9rem 1fr;gap:1rem;padding:.9rem 0;border-top:1px solid var(--linie);font-size:1.55rem;line-height:1.28}
+.hint:first-of-type{border-top:0}
+.hint i{display:block;width:.9rem;border-radius:.3rem;background:var(--c)}
+.hint b{color:var(--creme)}
+.hint small{display:block;color:var(--leise);font-size:1.4rem;margin-top:.2rem}
+
+/* ===== Sicht 3: Arena ===== */
+#arena.an{display:grid;grid-template-columns:1fr 38rem;gap:2.4rem;grid-template-rows:1fr auto}
+.bild{position:relative;overflow:hidden;border-radius:var(--r);border:1px solid var(--linie);background:#000;grid-row:1}
+.bild img{width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+.bild svg{position:absolute;inset:0;width:100%;height:100%}
+.chip{position:absolute;transform:translate(-50%,-100%);padding:.35rem 1.1rem;border-radius:.7rem;background:rgba(10,13,20,.92);border:1px solid var(--c);color:var(--c);font-weight:700;font-size:1.6rem;white-space:nowrap;box-shadow:0 .4rem 1.4rem rgba(0,0,0,.5)}
+.chip small{color:var(--leise);font-weight:500;margin-left:.6rem}
+.chip.rot{--c:var(--warn)} .chip.gruen{--c:var(--gut)}
+.hinweis-gestellt{position:absolute;left:50%;top:1rem;transform:translateX(-50%);background:rgba(10,13,20,.88);border:1px solid var(--linie-2);border-radius:999px;padding:.3rem 1.4rem;font-size:1.4rem;color:var(--leise)}
+.hinweis-gestellt b{color:var(--tinte);font-weight:600}
+.tafel-arena{grid-row:1;padding:1.8rem;display:flex;flex-direction:column;gap:1rem;min-height:0}
+.tafel-arena h3{font-size:2.2rem}
+.faden-zeile{display:grid;grid-template-columns:3.4rem 1fr;gap:1rem;padding:1rem 0;border-top:1px solid var(--linie)}
+.faden-zeile:first-of-type{border-top:0}
+.faden-zeile svg{width:3.4rem;height:2.4rem;margin-top:.4rem}
+.faden-zeile .w{font-size:1.6rem;color:var(--tinte);line-height:1.25}
+.faden-zeile .w b{color:var(--creme)}
+.faden-zeile .w small{display:block;color:var(--leise);font-size:1.4rem;margin-top:.2rem}
+.kommentar{grid-column:1/3;grid-row:2;display:grid;grid-template-columns:13rem 1fr;gap:1.6rem;align-items:center;padding:1.4rem 2rem;margin-top:0}
+.kommentar .k{font-family:var(--haus);font-size:2.2rem;color:var(--gold)}
+.kommentar .z{font-size:1.8rem;line-height:1.3}
+.kommentar .z b{color:var(--creme)}
+.kommentar .z small{display:block;color:var(--leise);font-size:1.4rem;margin-top:.3rem}
+</style>
+</head>
+<body>
+<div class="demo">
+  <b>Mockup 15.12.</b>
+  <button data-a="akte" aria-pressed="true">1 Spielerakte</button>
+  <button data-a="aufstellung" aria-pressed="false">2 Aufstellung</button>
+  <button data-a="arena" aria-pressed="false">3 Arena</button>
+  <span class="hinweis">Gestellt: Namen und Klassen echt, Beziehungen, Anlässe und Zahlen erfunden</span>
+</div>
+<div class="buehne">
+
+<!-- ================= 1 SPIELERAKTE ================= -->
+<section class="sicht" id="akte">
+  <aside class="tafel profil">
+    <img class="portrait" src="../portraits/camille.jpg" alt="">
+    <div><h2>Camille</h2></div>
+    <span class="kl spe"><img src="../class-icons/Rogue.png" alt="">Rogue <small>· Elf</small></span>
+    <div class="team"><img src="../team-logos/D-P.jpg" alt="">Death Peaches</div>
+    <div class="reihe"><span class="leise">Aufgestellt in</span><b>Hockey, Zeitfahren</b></div>
+    <div class="reihe"><span class="leise">Support Saison</span><b>7 Hilfen</b></div>
+    <div class="reihe"><span class="leise">Persönlichkeit</span><b>Draufgänger</b></div>
+  </aside>
+
+  <section class="tafel beziehungen">
+    <header><h2>Beziehungen</h2><span class="leise">Freunde und Rivalen, wie sie in den Spielen entstanden sind</span></header>
+    <div class="zwei">
+      <div class="spalte fre">
+        <span class="gk">Freunde</span>
+
+        <div class="zeile">
+          <img class="portrait" src="../portraits/alyssa.jpg" alt="">
+          <div>
+            <div class="name">Alyssa <span class="team">Death Peaches</span></div>
+            <div class="mitte"><span class="stufe st-bund">Bund</span>
+              <span class="leiste"><i></i><i></i><i></i><i class="mitte"></i><i></i><i></i><i class="an" style="background:var(--s-bund)"></i></span></div>
+            <div class="anlass"><b>Rettung im Zeitfahren</b>, Saison 2: zog Camille aus dem Lava-Sturz. Dazu 3 gemeinsame Saisons.<span class="narbe gut">Narbe +5</span></div>
+          </div>
+        </div>
+
+        <div class="zeile">
+          <img class="portrait" src="../portraits/rahel.jpg" alt="">
+          <div>
+            <div class="name">Rahel <span class="team">Death Peaches</span></div>
+            <div class="mitte"><span class="stufe st-fre">Freund</span>
+              <span class="leiste"><i></i><i></i><i></i><i class="mitte"></i><i></i><i class="an" style="background:var(--s-fre)"></i><i></i></span></div>
+            <div class="anlass"><b>Windschatten gegeben</b> (Spurt, Saison 3), zweimal Hilfe beim Anschieben.</div>
+          </div>
+        </div>
+
+        <div class="zeile">
+          <img class="portrait" src="../portraits/amber.jpg" alt="">
+          <div>
+            <div class="name">Amber <span class="team">Death Peaches</span></div>
+            <div class="mitte"><span class="stufe st-bek">Bekannte</span>
+              <span class="leiste"><i></i><i></i><i></i><i class="mitte"></i><i class="an" style="background:var(--s-bek)"></i><i></i><i></i></span></div>
+            <div class="anlass"><b>Zwei Saisons im selben Team</b>, ein Tandem im Schach.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="spalte riv">
+        <span class="gk">Rivalen</span>
+
+        <div class="zeile">
+          <img class="portrait" src="../portraits/gearstrike.jpg" alt="">
+          <div>
+            <div class="name">Gearstrike <span class="team">Armageddon Aftermath</span></div>
+            <div class="mitte"><span class="stufe st-erz">Erzfeind</span>
+              <span class="leiste"><i class="an" style="background:var(--s-erz)"></i><i></i><i></i><i class="mitte"></i><i></i><i></i><i></i></span></div>
+            <div class="anlass"><b>Verrat im Battlefield</b>, Saison 2: brach das Bündnis in der Mitte und stach zu.<span class="narbe">Narbe −30</span></div>
+          </div>
+        </div>
+
+        <div class="zeile">
+          <img class="portrait" src="../portraits/aida.jpg" alt="">
+          <div>
+            <div class="name">Aida <span class="team">Armageddon Aftermath</span></div>
+            <div class="mitte"><span class="stufe st-riv">Rivale</span>
+              <span class="leiste"><i></i><i class="an" style="background:var(--s-riv)"></i><i></i><i class="mitte"></i><i></i><i></i><i></i></span></div>
+            <div class="anlass"><b>Foul mit Pfiff im Hockey</b> und drei Rempler im Zeitfahren (Derby: Gewicht ×1,2).</div>
+          </div>
+        </div>
+
+        <div class="zeile">
+          <img class="portrait" src="../portraits/bubblegrim.jpg" alt="">
+          <div>
+            <div class="name">Bubblegrim <span class="team">Death Peaches</span></div>
+            <div class="mitte"><span class="stufe st-rei">Reibung</span>
+              <span class="leiste"><i></i><i></i><i class="an" style="background:var(--s-rei)"></i><i class="mitte"></i><i></i><i></i><i></i></span></div>
+            <div class="anlass"><b>Im eigenen Team:</b> schnappte ihr den Sieg-Moment im Wettessen weg. Hilft ihr später (zögert).</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="wirkung">
+      <div class="gk" style="margin-bottom:.8rem">Was das auf dem Feld bewirkt (nur Neigung, höchstens ±0,3, nur bei Nähe)</div>
+      <div class="vier">
+        <div style="--c:var(--gut)"><b>Schützen und Helfen</b><span>Freund in Gefahr: dreht um, hilft früher</span></div>
+        <div style="--c:var(--warn)"><b>Revanche</b><span>Rivale als Ziel: nimmt ihn eher aufs Korn</span></div>
+        <div style="--c:var(--s-bek)"><b>Schonen</b><span>Freund als Gegner: weniger Kontakt, fair</span></div>
+        <div style="--c:var(--acht)"><b>Zögern</b><span>Rivale im eigenen Team: hilft später, nie ganz verweigert</span></div>
+      </div>
+    </div>
+    <div class="fuss">Es steht die <b>Stufe als Wort</b>, keine Zahl. Fremde Beziehungen sieht man erst, wenn man sie im Spiel erlebt hat. Wirkung auf dem Feld hat nur Rivale, Freund und darüber; Reibung und Bekannte sind Anzeige und Kommentar.</div>
+  </section>
+
+  <aside class="tafel verlauf">
+    <h2>Große Ereignisse</h2>
+    <div class="gk">Nur Verrat, Verletzung, Rettung, Titel, nicht jeder Rempler</div>
+    <div class="zeit">
+      <div class="ereignis pos gro"><div class="wann">Saison 3 · Spieltag 9 · Spurt</div><div class="was"><b>Rahel</b> gibt Camille Windschatten im Schlusssprint. Beide am Ende Zweite und Dritte, <b>Respekt</b> aus dem knappen Duell mit Aida.</div></div>
+      <div class="ereignis pos gro"><div class="wann">Saison 3 · Titel</div><div class="was"><b>Meister mit Alyssa und Rahel.</b> Zusammen im Team, jeweils +5.</div></div>
+      <div class="ereignis neg gro"><div class="wann">Saison 2 · Spieltag 14 · Battlefield</div><div class="was"><b>Gearstrike bricht das Bündnis</b> und sticht Camille in der Mitte nieder. Sie ist bis heute nicht darüber hinweg.</div></div>
+      <div class="ereignis pos gro"><div class="wann">Saison 2 · Spieltag 6 · Zeitfahren</div><div class="was"><b>Alyssa rettet Camille</b> aus dem Lava-Sturz, kostet sie selbst vier Sekunden.</div></div>
+      <div class="ereignis neg"><div class="wann">Saison 2 · Spieltag 3 · Hockey</div><div class="was"><b>Aida foult Camille</b> an der Bande, flagrant. Zum ersten Mal Reibung.</div></div>
+    </div>
+  </aside>
+</section>
+
+<!-- ================= 2 AUFSTELLUNG ================= -->
+<section class="sicht" id="aufstellung">
+  <section class="tafel feld">
+    <div class="kopfzeile" style="margin-bottom:.6rem"><h1 style="font-size:2.8rem">Hockey · Aufstellung</h1><span class="u">Death Peaches, sechs Plätze</span></div>
+    <div class="slotfeld" id="slotfeld">
+      <svg viewBox="0 0 1000 600" preserveAspectRatio="none" id="linien"></svg>
+    </div>
+  </section>
+  <aside class="rechts">
+    <div class="tafel karte">
+      <h3>Zusammenhalt</h3>
+      <div class="z"><span class="leise">Freundespaare</span><b style="color:var(--gut)">2</b></div>
+      <div class="z"><span class="leise">Reibung im Team</span><b style="color:var(--acht)">1</b></div>
+      <div class="z"><span class="leise">Stimmung durch Beziehungen</span><b>+1</b></div>
+      <p>Nur ein Hinweis. <b>Die Aufstellung bleibt deine Entscheidung</b>, nichts wird gesperrt oder erzwungen.</p>
+    </div>
+    <div class="tafel karte">
+      <h3>Was daraus folgt</h3>
+      <div class="hint" style="--c:var(--gut)"><i></i><div><b>Camille und Alyssa</b> helfen sich eher und früher<small>mehr Support-Chancen, Alyssa eilt bei einem Foul zu Hilfe</small></div></div>
+      <div class="hint" style="--c:var(--gut)"><i></i><div><b>Rahel und Amber</b> spielen sich eher an<small>Pass zum Freund, kleiner Schub in der Entscheidung</small></div></div>
+      <div class="hint" style="--c:var(--acht)"><i></i><div><b>Camille und Bubblegrim</b> haben Reibung<small>hilft später, schaut weg, nie ganz verweigert</small></div></div>
+      <div class="hint" style="--c:var(--stumm)"><i></i><div><b>Zahlen sind Beispiele</b><small>höchstens ±0,3 auf eine Entscheidung, keine Attribute ändern sich</small></div></div>
+    </div>
+  </aside>
+</section>
+
+<!-- ================= 3 ARENA ================= -->
+<section class="sicht" id="arena">
+  <div class="bild">
+    <img src="beziehungen-15-12/standbild-hockey.jpg" alt="Standbild aus dem Hockey-Mockup">
+    <div class="hinweis-gestellt"><b>Gestellte Szene.</b> Standbild aus dem Hockey-Mockup, Fäden und Einblender darübergelegt</div>
+    <svg viewBox="0 0 900 390" preserveAspectRatio="xMidYMid slice" id="faeden">
+      <defs>
+        <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <!-- roter Faden: Revanche, Täter und Opfer stehen direkt beieinander -->
+      <path d="M545 150 C 565 118, 600 118, 628 140" fill="none" stroke="#ff6058" stroke-width="3.2" stroke-dasharray="7 5" stroke-linecap="round" filter="url(#glow)"/>
+      <circle cx="545" cy="150" r="4.5" fill="#ff6058"/><circle cx="628" cy="140" r="4.5" fill="#ff6058"/>
+      <!-- grüner Faden: Freund eilt zu Hilfe -->
+      <path d="M200 255 C 195 235, 190 220, 188 200" fill="none" stroke="#62d394" stroke-width="3.2" stroke-dasharray="7 5" stroke-linecap="round" filter="url(#glow)"/>
+      <circle cx="200" cy="255" r="4.5" fill="#62d394"/><circle cx="188" cy="200" r="4.5" fill="#62d394"/>
+    </svg>
+    <div class="chip rot" style="left:64%;top:23%">hat noch eine Rechnung offen<small>Revanche</small></div>
+    <div class="chip gruen" style="left:21%;top:50%">eilt zu Hilfe<small>Freund</small></div>
+  </div>
+  <aside class="tafel tafel-arena">
+    <h3>Beziehungen im Spiel</h3>
+    <div class="gk">Nur was gerade wirkt, nur bei Nähe</div>
+    <div class="faden-zeile">
+      <svg viewBox="0 0 34 24"><path d="M3 18 C 10 4, 24 4, 31 18" fill="none" stroke="#ff6058" stroke-width="2.4" stroke-dasharray="4 3" stroke-linecap="round"/></svg>
+      <div class="w"><b>Revanche.</b> Der Verteidiger nimmt den Check auf seinen Rivalen mit, Nutzen +0,2.<small>Rivale seit Saison 2, beide 1,2 m auseinander</small></div>
+    </div>
+    <div class="faden-zeile">
+      <svg viewBox="0 0 34 24"><path d="M3 18 C 10 4, 24 4, 31 18" fill="none" stroke="#62d394" stroke-width="2.4" stroke-dasharray="4 3" stroke-linecap="round"/></svg>
+      <div class="w"><b>Freund in Gefahr.</b> Der Flügel dreht um und deckt ihn, Nutzen +0,3.<small>Bund, beide 1,4 m auseinander</small></div>
+    </div>
+    <div class="faden-zeile">
+      <svg viewBox="0 0 34 24"><path d="M3 18 C 10 4, 24 4, 31 18" fill="none" stroke="#f3b54a" stroke-width="2.4" stroke-dasharray="4 3" stroke-linecap="round"/></svg>
+      <div class="w"><b>Zögern.</b> Rivale im eigenen Team braucht den Pass: er spielt ihn eine Sekunde später.<small>nie ganz verweigert</small></div>
+    </div>
+    <div class="fuss" style="margin-top:auto">Ohne Nähe gibt es keinen Faden. Eine Beziehung <b style="color:var(--tinte)">erzeugt nie</b> Kontakt, sie lenkt nur die Wahl unter dem, was ohnehin in Reichweite ist.</div>
+  </aside>
+  <section class="tafel kommentar">
+    <span class="k">Kommentar</span>
+    <div class="z"><b>„Die beiden kennen sich noch vom Spiel im letzten Winter. Der Check kommt nicht von ungefähr.“</b>
+      <small>Kamera hält zwei bis drei Sekunden auf beide Figuren, dann zurück zur Regie. Auch im Vorspann: „Revanche, zweites Aufeinandertreffen“.</small></div>
+  </section>
+</section>
+
+</div>
+<script>
+const sichten=["akte","aufstellung","arena"];
+const q=new URLSearchParams(location.search);
+if(q.get("still")==="1")document.body.classList.add("still");
+function zeige(a){
+  sichten.forEach(s=>document.getElementById(s).classList.toggle("an",s===a));
+  document.querySelectorAll(".demo button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.a===a)));
+}
+document.querySelectorAll(".demo button").forEach(b=>b.addEventListener("click",()=>zeige(b.dataset.a)));
+
+/* Aufstellung: sechs Plätze, Bänder zwischen Paaren (Koordinaten in Zehntel-Prozent der Fläche) */
+const SPIELER=[
+  ["Camille","Rogue","Elf","spe",120,50],["Alyssa","Rogue","Demon","spe",500,50],["Rahel","Sprinter","Demon","spe",880,50],
+  ["Bubblegrim","Sprinter","Human","spe",120,400],["Amber","Rogue","Human","spe",500,400],["Lithara","Bard","Demon","soc",880,400]
+];
+const BAENDER=[
+  ["Camille","Alyssa","Bund","var(--s-bund)","M"],["Rahel","Amber","Freund","var(--s-fre)","M"],["Camille","Bubblegrim","Reibung","var(--s-rei)","D"]
+];
+const feld=document.getElementById("slotfeld"),svg=document.getElementById("linien");
+const BREITE=1000,HOEHE=600; const SW=300,SH=96;
+SPIELER.forEach(([n,k,r,f,x,y],i)=>{
+  const d=document.createElement("div");d.className="slot";
+  d.style.left=(x/1000*100)+"%";d.style.top=(y/600*100)+"%";d.style.transform="translate(-50%,0)";
+  d.innerHTML=`<img class="portrait" src="../portraits/${n.toLowerCase()}.jpg" alt=""><div><div class="nr">Platz ${i+1}</div><div class="nm">${n}</div><span class="kl ${f}"><img src="../class-icons/${k}.png" alt="">${k} <small>· ${r}</small></span></div>`;
+  feld.appendChild(d);
+});
+function zeichne(){
+  const w=feld.clientWidth,h=feld.clientHeight;
+  svg.setAttribute("viewBox",`0 0 ${w} ${h}`);
+  svg.innerHTML="";feld.querySelectorAll(".band").forEach(b=>b.remove());
+  const pos=n=>{const s=SPIELER.find(x=>x[0]===n);const el=[...feld.querySelectorAll(".slot")][SPIELER.indexOf(s)];
+    return {x:el.offsetLeft,y:el.offsetTop+el.offsetHeight/2,b:el.offsetHeight,w:el.offsetWidth}};
+  BAENDER.forEach(([a,b,text,farbe,art])=>{
+    const A=pos(a),B=pos(b);
+    const x1=A.x,y1=A.y,x2=B.x,y2=B.y;
+    const wagen=Math.abs(x2-x1)>Math.abs(y2-y1);
+    const p=document.createElementNS("http://www.w3.org/2000/svg","path");
+    const sx=wagen?(x1<x2?A.x+A.w/2:A.x-A.w/2):x1, sy=wagen?y1:(y1<y2?A.y+A.b/2:A.y-A.b/2);
+    const ex=wagen?(x1<x2?B.x-B.w/2:B.x+B.w/2):x2, ey=wagen?y2:(y1<y2?B.y-B.b/2:B.y+B.b/2);
+    p.setAttribute("d",`M${sx} ${sy} L${ex} ${ey}`);
+    p.setAttribute("stroke",farbe.replace("var(--s-bund)","#f0c35a").replace("var(--s-fre)","#62d394").replace("var(--s-rei)","#f3b54a"));
+    p.setAttribute("stroke-width","3");p.setAttribute("fill","none");
+    if(art==="D")p.setAttribute("stroke-dasharray","8 6");
+    svg.appendChild(p);
+    const c=document.createElement("div");c.className="band";c.style.setProperty("--c",farbe);
+    c.style.left=((sx+ex)/2)+"px";c.style.top=((sy+ey)/2)+"px";c.textContent=text;feld.appendChild(c);
+  });
+}
+// Aufstellung nutzt feste Prozentwerte, deshalb Zeichnen nach dem Einblenden
+const o=new ResizeObserver(zeichne);o.observe(feld);
+zeige(q.get("ansicht")||"akte");
+requestAnimationFrame(zeichne);
+</script>
+</body>
+</html>
