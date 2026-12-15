@@ -268,17 +268,21 @@
         for(let qi=0;qi<nq;qi++){
           const qn=-1+2*(qi+0.5)/nq, qm=qn*hb, aq=Math.abs(qn);
           const n1=vn((s+zi*37)/3.2,qm/2.6+zi*11,0x51), n2=vn((s+zi*13)/1.6,qm/1.3,0x52), n2b=vn((s+zi*29)/0.55,qm/0.5,0x54), n3=kernHash(Math.round(s/DS)+zi*7919,qi,0x53), nz=0.62*n2+0.38*n2b;
-          const cov=schnee?env*(0.52+0.45*Math.pow(aq,1.3)+0.6*(n1-0.4)):env*(0.80+0.3*(n1-0.5));    // Schnee: am Rand dicker, in der Fahrspur duenn, Verwehungen; Eis: fast durchgehend
+          const cov=env*(1.05+0.5*(n1-0.5))+(schnee?0.12*aq:0);    // PM-Sichtung 15.12. (2): im Inneren keine Loecher (eckige dunkle Bloecke), Pflaster scheint nur ueber getoente Zellen durch; offene Stellen nur im auslaufenden Rand (env-Rampe)
           if(cov<=nz*0.9)continue;
-          const c=pal[Math.min(pal.length-1,Math.floor((n2b*0.45+n1*0.35+n3*0.2+(1-env)*0.35)*pal.length))];
+          const sm=0.5*n1+0.5*n2, c=pal[Math.min(pal.length-1,Math.floor((sm*0.8+(1-env)*0.5+(schnee?0.12*(1-aq):0.0))*pal.length))];
           const P=[row[qi],row[qi+1],row1[qi+1],row1[qi]], mx=(P[0][0]+P[1][0]+P[2][0]+P[3][0])/4, my=(P[0][1]+P[1][1]+P[2][1]+P[3][1])/4;
           tl.fillStyle="rgb("+c[0]+","+c[1]+","+c[2]+")"; tl.beginPath();
-          P.forEach((pt,m)=>{ const dx=pt[0]-mx, dy=pt[1]-my, l=Math.hypot(dx,dy)||1, x=pt[0]+dx/l*1.4, y=pt[1]+dy/l*1.4; if(m)tl.lineTo(x,y); else tl.moveTo(x,y); });
+          P.forEach((pt,m)=>{ const dx=pt[0]-mx, dy=pt[1]-my, l=Math.hypot(dx,dy)||1, x=pt[0]+dx/l*2.6, y=pt[1]+dy/l*2.6; if(m)tl.lineTo(x,y); else tl.moveTo(x,y); });
           tl.closePath(); tl.fill();
         }
       }
     });
-    rg.save(); rg.globalCompositeOperation="source-atop"; rg.globalAlpha=0.86; rg.drawImage(TLS.schnee,0,0); rg.globalAlpha=0.66; rg.drawImage(TLS.eis,0,0); rg.globalAlpha=1;
+    rg.save(); rg.globalCompositeOperation="source-atop"; rg.globalAlpha=1; rg.drawImage(TLS.schnee,0,0); rg.globalAlpha=0.8; rg.drawImage(TLS.eis,0,0); rg.globalAlpha=1;
+    // PM-Sichtung 15.12. (2): die Naehte zwischen den gemalten Wegstuecken sind halbdurchsichtig (Alpha < 255) und zeichnen auf hellem Schnee feine graue Linien. Wo Belag liegt, wird die Deckung auf voll gesetzt.
+    { const RD2=rg.getImageData(0,0,AW,AH), a2=RD2.data, sd=TLS.schnee.getContext("2d").getImageData(0,0,AW,AH).data, ed=TLS.eis.getContext("2d").getImageData(0,0,AW,AH).data;
+      for(let o=3;o<a2.length;o+=4){ if(a2[o]>0&&a2[o]<255&&(sd[o]>0||ed[o]>0))a2[o]=255; }
+      rg.putImageData(RD2,0,0); }
     // Flecken (feste Hashes, Pixel-Raster 2): Schneewehen mit blauem Schatten, Eisglanz und Risse
     const G=2, blk=(x,y,wd,ht,f)=>{ rg.fillStyle=f; rg.fillRect(Math.round(x/G)*G,Math.round(y/G)*G,wd*G,ht*G); };
     const hoeheAt=(s)=>{ const f=zfHK(s,0,w.len)/w.SCHRITT, k=Math.min(w.n-2,Math.floor(f)); return zfHL(w.rhPx[k],w.rhPx[k+1],f-k); };
