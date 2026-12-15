@@ -22,6 +22,7 @@ import {
   zeitfahrenTypVarianteFuer,
   gewichthebenFormatVarianteFuer,
   formatEintrag,
+  formatVarianteFuer,
   formatVariantenRegieren,
   spurtFormatUmschlag,
 } from "@/lib/resolve/format-varianten";
@@ -36,6 +37,7 @@ export const FORMAT_DISZIPLIN_NAME: Readonly<Record<string, string>> = {
   gewichtheben: "Gewichtheben",
   football: "Football",
   "time-trial": "Zeitfahren",
+  tdm: "TDM",
 };
 
 /** DIE MARKE: „Hockey · Shootout“. Eine Stelle fuer das Trennzeichen. */
@@ -73,6 +75,7 @@ function wirksamesFormat(gameState: Quelle, disziplinId: string, matchdayId: str
   if (disziplinId === "football") return footballFormatVarianteFuer(gameState, matchdayId) ?? "spiel";
   if (disziplinId === "gewichtheben") return gewichthebenFormatVarianteFuer(gameState, matchdayId) ?? "hantel";
   if (disziplinId === "time-trial") return zeitfahrenTypVarianteFuer(gameState, matchdayId) ?? "klassisch";
+  if (disziplinId === "tdm") return formatVarianteFuer(gameState, "tdm", matchdayId);
   // Noch nicht freigegebene Formate: kein Weg in den Motor, also keine Anzeige.
   return null;
 }
@@ -89,14 +92,17 @@ export function formatAnzeigeFuer(
 ): FormatAnzeige | null {
   if (!gameState || !disziplinId || !FORMAT_VARIANTEN[disziplinId]) return null;
   if ((gameState as { scenarioMeta?: { gameMode?: string | null } | null }).scenarioMeta?.gameMode !== "battle") return null;
-  const gezogen = formatVariantenRegieren(gameState, disziplinId, matchdayId);
+  // TDM wird nicht gezogen: der Regel-Stempel `tdmFormat` regiert, die Marke „TDM · Respawn“ steht in jedem Spiel dieses Formats (und „TDM · Serie“ unter dem Rueckweg).
+  const gezogen = disziplinId === "tdm" ? false : formatVariantenRegieren(gameState, disziplinId, matchdayId);
   const id = wirksamesFormat(gameState, disziplinId, matchdayId);
   const f = formatEintrag(disziplinId, id);
   if (!f) return null;
   const variante = f.id !== FORMAT_VARIANTEN[disziplinId]!.standard;
-  if (!gezogen && !variante) return null;
+  if (!gezogen && !variante && disziplinId !== "tdm") return null;
   const name = (disziplinName ?? "").trim() || FORMAT_DISZIPLIN_NAME[disziplinId] || disziplinId;
-  const herkunft = gezogen
+  const herkunft = disziplinId === "tdm"
+    ? "Format dieser Saison (Respawn ist das Hauptformat, das Best of 3 der Rückweg)."
+    : gezogen
     ? `Format zu Saisonbeginn für dieses Spiel gezogen (${FORMAT_VARIANTEN[disziplinId]!.formate.map((x) => x.name).join(" / ")}, gleich wahrscheinlich).`
     : "Format dieser Saison.";
   return {

@@ -60,6 +60,7 @@ import { formkartenRegelFuer } from "@/lib/resolve/formkarten-regel";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { arenaKernFuer } from "@/lib/resolve/arena-kern";
+import { tdmFormatFuer } from "@/lib/resolve/tdm-format";
 import { gastRueckfallFuer } from "@/lib/resolve/gast-rueckfall";
 import { kapitaenArenaAktiv, kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
 import { kapitaensProfilFuer } from "@/lib/resolve/kapitaens-profil";
@@ -218,6 +219,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("hockeyTorwart", "hockeyTorwart", hockeyTorwartFuer(gs, md)),
     z("gastRueckfall", "gastRueckfall", gastRueckfallFuer(gs, md)),
     z("arenaKern", "arenaKern", arenaKernFuer(gs, md)),
+    z("tdmFormat", "tdmFormat", tdmFormatFuer(gs, md)),
     z("breakingFormat", "breakingFormat", breakingFormatFuer(gs, md)),
     z("basketballPuste", "basketballPuste", basketballPusteFuer(gs, md)),
     z("climbingFormat", "climbingFormat", climbingFormatFuer(gs, md)),

@@ -62,7 +62,7 @@ import { takeshiKursAnkerVariante } from "@/lib/resolve/takeshi-kurs";
 import { climbingRouteAnkerVariante } from "@/lib/resolve/climbing-route";
 import { spielzeitAnkerVariante } from "@/lib/resolve/spielzeit-regel";
 import { buehneInhaltAnkerVariante } from "@/lib/resolve/buehne-inhalt";
-import { dauerAnkerVariante, dauerWertFaktorFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
+import { dauerAnkerVariante, dauerWertFaktorFuer, tdmAnkerRespawn } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { basketballFormatFuer, basketballRangAltAnker } from "@/lib/resolve/basketball-regel";
 import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
 import { hockeyModusFuer, hockeyWertungFuer } from "@/lib/resolve/hockey-modus";
@@ -1461,6 +1461,9 @@ export function buildLegacyMatchdayResolvePreview(
                   ? "rangAlt"
                 : disciplineId === "breaking" && breakingFormatFuer(base.gameState, base.matchdayId) === "gauntlet"
                   ? "gauntletAlt"
+                  : // TDM-FORMAT RESPAWN (13.12., lib/resolve/tdm-format.ts): Margen in Ausschaltungen (`duellRespawn`).
+                    tdmAnkerRespawn(base.gameState, disciplineId, base.matchdayId) === "respawn"
+                    ? "respawn"
                   : // BEST OF 3 (01.12., lib/resolve/dauer-nach-kadergroesse.ts): TDM-Spieltag mit der Serie -> Margen in gewonnenen Gefechten.
                     dauerAnkerVariante(base.gameState, disciplineId, base.matchdayId) === "serie"
                     ? "serie"

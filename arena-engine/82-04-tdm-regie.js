@@ -9,7 +9,16 @@
   // ORTE: Bodenmeter (gx, gy) der Kachelkarte (28 x 18); die Simulation rechnet in Leinwandpunkten (1240 x 470): gx = x * breite / W, gy = y * tiefe / H.
 
   // Wann ein Ereignis im Abspielen faellt (Anteil des Taktes): dieselbe Formel wie tdmReplaySchritt() in 82-02 (dort steht sie inline; ein Test haelt beide gleich).
-  function tdmRegieZeitpunkt(e,mitOrt){
+  function tdmRegieZeitpunkt(e,mitOrt,resp){
+    // Format "respawn" (P7): dieselbe Formel wie tdmRespZeitpunkt() in 82-02 (`resp` ist die Regel des Gefechts).
+    if(resp){
+      switch(e.typ){
+        case "rueckkehr": case "schlussphase": case "verlaengerung": return 0.02;
+        case "schutz-ende": return resp.schutz;
+        case "ko": return 0.98;
+        default: break;
+      }
+    }
     const istSchlag=e.typ==="treffer"||e.typ==="schwachstelle"||e.typ==="daneben";
     const f=(((e.wer==null?0:e.wer)*0.6180339887)%1);
     return istSchlag?(mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*f:0.12+0.66*f):0.9;
@@ -37,6 +46,10 @@
       case "treffer": return {text:w+" trifft "+z,grund:w+" "+z+" trifft"};
       case "daneben": return {text:w+" schlägt daneben",grund:w+" danebenschlägt"};
       case "anlauf": return {text:w+" läuft an",grund:w+" anläuft"};
+      case "rueckkehr": return {text:w+" kehrt zurück ins Spiel",grund:w+" zurück ins Spiel kehrt"};
+      case "schutz-ende": return {text:w+" hat den Schutz verloren",grund:w+" den Schutz verloren hat"};
+      case "schlussphase": return {text:"Letzte 30 Sekunden: keine Rückkehr mehr",grund:"die letzten 30 Sekunden begonnen haben"};
+      case "verlaengerung": return {text:"Gleichstand: der nächste Treffer entscheidet",grund:"Gleichstand herrscht und der nächste Treffer entscheidet"};
       case "seite-raus": { const s=teams&&teams[e.side]?teams[e.side]:(e.side===0?"Heim":"Gast"); return {text:s+" hat keinen Kämpfer mehr",grund:s+" keinen Kämpfer mehr hat"}; }
       default: return {text:e.typ,grund:e.typ};
     }
@@ -44,7 +57,7 @@
   // Der Ereignisstrom EINES Gefechts fuer die Regie. `g` ist das Einzelgefecht (Ergebnis von tdmGefechtEinzel); `tStart` Beginn in Simulationszeit, `zf` Dehnung (Uhr = Zeit x zf),
   // `teams` optionale Teamnamen. Gibt je Ereignis zurueck: {id, zeit, ort:{gx,gy,figuren}, wichtigkeit, etiketten, text, grund, ortName, meta:{typ, zielSeite}}; leer bei Stempel "alt".
   function tdmRegieEreignisseAus(g,tStart,zf,teams){
-    const gf=g.gefecht, takte=gf.takte, D=TDM_GEFECHT.taktSek, A=TDM_REPLAY_ANMARSCH, b=KERN_BUEHNEN.tdm, mx=b.breite/W, my=b.tiefe/H;
+    const gf=g.gefecht, takte=gf.takte, resp=gf.regel||null, D=(resp&&resp.taktSek)||TDM_GEFECHT.taktSek, A=TDM_REPLAY_ANMARSCH, b=KERN_BUEHNEN.tdm, mx=b.breite/W, my=b.tiefe/H;
     const mitOrt=!!(gf.start&&gf.start.k&&gf.start.k[0]&&gf.start.k[0].x!=null);
     const namen=g.kaempfer.map(k=>k.n), seiten=g.kaempfer.map(k=>k.side);
     const aus=[];
@@ -60,9 +73,9 @@
         else if(e.typ==="seite-raus"&&letzterKo)ort=Object.assign({},letzterKo.ort);
         else ort={gx:b.breite/2,gy:b.tiefe/2,figuren:figuren&&figuren.length?figuren.slice():null};
         const tx=tdmRegieTexte(e,info,namen,teams);
-        const zeit=(tStart+A+ti*D+tdmRegieZeitpunkt(e,mitOrt)*D)*zf;
+        const zeit=(tStart+A+ti*D+tdmRegieZeitpunkt(e,mitOrt,resp)*D)*zf;
         const eintrag={id:(ti+1)+":"+ei,zeit,ort,wichtigkeit:info.wichtigkeit,etiketten:info.etiketten.slice(),text:tx.text,grund:tx.grund,ortName:tdmRegieOrtName(ort.gx,ort.gy),
-          meta:{typ:e.typ,zielSeite:e.typ==="ko"?seiten[e.ziel]:null}};
+          meta:{typ:e.typ,zielSeite:e.typ==="ko"?seiten[e.ziel]:null,rueckSeite:e.typ==="rueckkehr"?seiten[e.wer]:null}};
         aus.push(eintrag);
         if(e.typ==="ko")letzterKo=eintrag;
       });
@@ -73,7 +86,14 @@
   // Knappes Ende: kein Schnitt vor der Entscheidung. Nach allen K.o. bis `bis` stehen je Seite noch s0 und s1 Kaempfer; knapp, wenn beide noch stehen, hoechstens drei und hoechstens einer Unterschied.
   function tdmRegieKnapp(ereignisse,start,bis){
     const s=start.slice();
-    for(const x of ereignisse)if(x.meta&&x.meta.typ==="ko"&&x.zeit<=bis&&x.meta.zielSeite!=null)s[x.meta.zielSeite]--;
+    let verl=false;
+    for(const x of ereignisse){
+      if(!x.meta||x.zeit>bis)continue;
+      if(x.meta.typ==="ko"&&x.meta.zielSeite!=null)s[x.meta.zielSeite]--;
+      else if(x.meta.typ==="rueckkehr"&&x.meta.rueckSeite!=null)s[x.meta.rueckSeite]++;
+      else if(x.meta.typ==="verlaengerung")verl=true;
+    }
+    if(verl)return true;   // Verlaengerung: der naechste Treffer entscheidet, kein Schnitt davor
     return s[0]>=1&&s[1]>=1&&Math.max(s[0],s[1])<=3&&Math.abs(s[0]-s[1])<=1;
   }
 

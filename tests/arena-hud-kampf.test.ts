@@ -6,11 +6,13 @@ import { baueMotorKontext, ladeMotorSkripte } from "@/lib/battle/arena-node-moto
 import {
   KAMPF_ROLLEN,
   KAMPF_ROLLEN_REIHE,
+  kampfFormatBanner,
   kampfKartenZeile,
   kampfProfilGilt,
   kampfRolleSortWert,
   kampfRolleVon,
   kampfSupportText,
+  kampfWartetText,
 } from "@/lib/foundation/battle-arena/arena-hud-kampf";
 
 /**
@@ -75,5 +77,22 @@ describe("Motor-Sonde hudKampf", () => {
         expect(sp.rolle === null || kampfRolleVon(sp.rolle) !== null).toBe(true);
       }
     }
+  });
+});
+
+describe("HUD-Profil Kampf, Format Respawn (P7): Banner und Wartezeit", () => {
+  it("Banner nur in den letzten 30 Sekunden und in der Verlaengerung", () => {
+    expect(kampfFormatBanner(null)).toBeNull();
+    expect(kampfFormatBanner(undefined)).toBeNull();
+    expect(kampfFormatBanner({ id: "respawn", restSek: 120, phase: "laeuft", tore: "offen" })).toBeNull();
+    expect(kampfFormatBanner({ id: "respawn", restSek: 20, phase: "vorbei", tore: "offen" })).toBeNull();
+    expect(kampfFormatBanner({ id: "respawn", restSek: 20, phase: "schluss", tore: "zu" })?.titel).toBe("Letzte 30 Sekunden");
+    expect(kampfFormatBanner({ id: "respawn", restSek: 20, phase: "verlaengerung", tore: "zu" })?.titel).toBe("Verlängerung");
+  });
+
+  it("Wartezeit als Satz, nie negativ, aufgerundet", () => {
+    expect(kampfWartetText(3)).toBe("Rückkehr in 3 s");
+    expect(kampfWartetText(0.2)).toBe("Rückkehr in 1 s");
+    expect(kampfWartetText(-1)).toBe("Rückkehr in 0 s");
   });
 });

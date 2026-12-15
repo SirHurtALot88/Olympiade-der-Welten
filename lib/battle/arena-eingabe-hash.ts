@@ -16,6 +16,7 @@ import { ppTagesankerFuer } from "@/lib/resolve/pp-tagesanker";
 import { climbingFormatFuer } from "@/lib/resolve/climbing-format";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
+import { tdmFormatIdFuer } from "@/lib/resolve/tdm-format";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { zeitfahrenRundfahrtUmschlag } from "@/lib/resolve/zeitfahren-rundfahrt";
@@ -184,6 +185,9 @@ export function berechneArenaEingabeHash(input: {
       ...(wertungsModusAnders(input.gameState, input.disciplineId, input.matchdayId) ? { wertungsModus: wertungsModusFuer(input.gameState, input.disciplineId, input.matchdayId) } : {}),
       // KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): nur fuer TDM; jede andere Disziplin behaelt ihren Hash.
       ...(input.disciplineId === "tdm" ? { kampfRegel: kampfRegelFuer(input.gameState, input.matchdayId) } : {}),
+      // TDM-FORMAT (13.12., P7, lib/resolve/tdm-format.ts): nur fuer TDM -- Respawn oder das Best of 3 aendern das Ergebnis, ein Formatwechsel nach dem
+      // Vorlauf verwirft die Vorberechnung. (P1 liess den Stempel arenaKern bewusst aus dem Hash: reine Anzeige. Dieser hier nicht.)
+      ...(input.disciplineId === "tdm" ? { tdmFormat: tdmFormatIdFuer(input.gameState, input.matchdayId) } : {}),
       // ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): nur fuer das Zeitfahren; jede andere Disziplin behaelt ihren Hash.
       ...(input.disciplineId === "time-trial" ? { zeitfahrenStrecke: zeitfahrenStreckeFuer(input.gameState, input.matchdayId) } : {}),
       // BAHN-KONTAKT (13.12., lib/resolve/bahn-kontakt.ts): nur fuer Zeitfahren und nur unter "neu" (unter "alt" bleibt der Hash wie vorher).

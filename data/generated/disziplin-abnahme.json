@@ -1937,43 +1937,43 @@
   },
   "tdm": {
    "chassis": "kampf",
-   "rhoJeSpiel": 0.93,
-   "rhoSpannweite": 0.038,
-   "rhoSaison": 0.958,
+   "rhoJeSpiel": 0.94,
+   "rhoSpannweite": 0.051,
+   "rhoSaison": 0.979,
    "rhoJeGefechtMedianJeK": {
     "2": [
-     0.907,
-     0.912
+     0.95,
+     0.95
     ],
     "3": [
-     0.91,
-     0.894
+     0.943,
+     0.932
     ],
     "4": [
-     0.907,
-     0.891
+     0.958,
+     0.959
     ],
     "5": [
-     0.895,
-     0.876
+     0.952,
+     0.959
     ],
     "6": [
-     0.901,
-     0.896
+     0.958,
+     0.96
     ]
    },
    "rhoMessung": {
-    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-tdm-gefecht-abnahme.mjs 4 --je-seite=2..6 --node (Serie aus drei Gefechten, Dauer-Regel neu2; --serie=aus = ein Gefecht) und node scripts/miss-alle-disziplinen.mjs --node 24 tdm (Kopfwert disziplinProbe)",
+    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-tdm-gefecht-abnahme.mjs 8 --je-seite=2..6 --node --abschneiden (Format Respawn, Saatstroeme 0/10000000, jeder Kader auf die besten k wie die echte Aufstellung) und node scripts/miss-alle-disziplinen.mjs --node 24 tdm (Kopfwert disziplinProbe); Feld rhoJeGefechtMedianJeKVolleKader = Stand P7 (volle Familien-Kader, nicht neu gemessen)",
     "spiele": 24,
     "kaderVarianten": 10,
     "kaderQuelle": "data/generated/kaderfamilie-live-save.json"
    },
    "pp": [
-    12.5,
-    12.5
+    10.2,
+    11.1
    ],
    "ppMessung": {
-    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-tdm-gefecht-abnahme.mjs 4 --nur-pp --pp=48 --pp-je-seite=2,3,6 --node (Serie 3 bis 5 Gefechte; k=2 13,6/13,5, k=3 14,2/15,2, k=6 12,5/12,5)",
+    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-tdm-gefecht-abnahme.mjs 4 --nur-pp --pp=48 --pp-je-seite=2..6 --node [--abschneiden] (Format Respawn mit den Kanalstaerken P7b; echte Kadergroesse --abschneiden: k=2 20,9/19,6, k=3 17,0/18,4, k=4 9,7/12,4, k=5 11,3/11,4, k=6 10,2/11,1, dritter Strom 4242424: 20,2/14,8/13,7/10,9/11,4; volle Kader k=2 13,6/13,9, k=3 11,3/11,7, k=6 7,8/11,4; Feld `pp` = k=6 echte Kadergroesse)",
     "laeufe": 48,
     "anhebung": 15,
     "mutatoren": "je-lauf",
@@ -1982,11 +1982,11 @@
      10000000
     ]
    },
-   "datum": "2026-12-01",
-   "commit": "446cd7057",
+   "datum": "2026-12-13",
+   "commit": "ba6d7924",
    "rhoFrisch": true,
    "ppFrisch": true,
-   "anmerkung": "BEST OF 3 (01.12., docs/design/dauer-tdm-minidm-01-12.md, Dauer-Regel neu2): TDM ist eine Serie aus DREI BIS FUENF Gefechten (Startaufstellungen Linien / Weite Linien / Keil; 3 bis 5 Gefechte, weitere bis die Serie 60 Takte erreicht oder bei 2:2), gewertet nach gewonnenen Gefechten (bei Gleichstand K.o.-Bilanz), Wert je Kaempfer = Anteil am Gesamtbeitrag ueber alle drei. rho je Gefecht-Serie Median 0,876-0,912 bei k=2..6 (ein Gefecht: 0,830-0,871), Kopfwert disziplinProbe 0,930/0,958 (vorher 0,910/0,944), Pp 12,5-15,2 (vorher 12,9-16,2). | VORHER: KAMPF-ZIELWAHL (28.11., docs/design/kampf-tdm-minidm-28-11.md, Stempel seasonState.kampfRegel): Ort im Protokoll, Laufwege mit Flanke/Abstand, Schlag nur aus Reichweite, Zielwahl aus Naehe, Bindung, Klugheit (Intelligence+Awareness) und Persoenlichkeit. rho je Gefecht Median 0,830-0,871 bei k=2..6 (alte Regel 0,816-0,852), Pp 12,9-16,2; Kopfwert disziplinProbe 0,910/0,944. | VORHER: KAMPF BIS ZUM ENDE (21.11., Chris: keine Respawns, EIN Kampf bis ein Team ausgeschaltet ist, nicht nach Zeit abbrechen): TDM_GEFECHT takte 20->80 (Notbremse) mit Sudden-Death-Eskalation ab Takt 30 (+6 %/Takt Wucht), wertung.takt 2->0,5 (Ueberlebensbonus, hielt rho nach dem laengeren Kampf unten), taktSek 4->1,7 (Anzeige). rho je Gefecht Median 0,816-0,852 (vorher 0,801-0,839), Pp 13,1-16,5 bei k=2..6 (k=6: 13,4/13,6; vorher 12,6/13,2). Die zwei Kopfzahlen rhoJeSpiel/rhoSaison stammen aus disziplinProbe und bewegen sich nicht. | VORHER: FORMKARTEN ECHT (18.11.): seit diesem Stand liest tdm die gespielte Formkarte statt der Ersatzkarte; Kopfwerte mit OLY_FORM_MODUS=echt gemessen, die Ersatzkarten-Werte stehen unter formkarten.ersatzVorher.  | VORHER: BUDGET-KONSERVIERUNG 15.11. (Task #135, 'Budget-Konformitaet verifizieren'): frisch auf main 2d4153b4b nachgemessen, erstmals Pp mit dem Protokollstandard n=48 statt n=24. rho je Gefecht 0,801-0,839 bei jedem k=2..6 in beiden Saatstroemen (Saison 0,854-0,922) -- ueber der 0,80-Schranke, Kopfwert k=6/Strom 0 0,839 (vorher 0,813). Pp 14,6/14,7 (vorher 16,8/14,2 bei n=24) -- damit unter dem angestrebten Optimum <15 in beiden Stroemen, OHNE Code- oder Rezeptaenderung (die alte Zahl war das hoehere Rauschen von n=24). Budget-Konformitaet per Bauart: tdmGefecht() hat kein Sub-Skill-Rezept, es liest die Matrixgewichte BASIS_JE_DISC.tdm direkt als Kanalstaerken (TDM_GEFECHT, dieselbe Gefecht-Bauweise wie Battlefields BF_FFA_GRUND). Ist-Anteile k=6, Strom 0: power 25,7 (Matrix 28), health 16,2 (20), charisma 14,5 (10), spirit 12,9 (12), stamina 12,9 (14), intelligence 6,5 (6), determination 5,9 (6), awareness 3,4 (2), torment 2,0 (2). Groesste Einzelabweichung charisma +4,5 / health -3,8 -- keine Nachjustierung, weil sie nur ueber die TDM_GEFECHT-Hebel ginge und CLAUDE.md-Vorrang rho > Pp-Optimierung gilt. Vorherige Historie: TDM-Gefecht-Verdrahtung 11.11., tdmGefecht() ersetzt die alte PPS-Duell-Bruecke (rho 0,324).",
+   "anmerkung": "TDM-FORMAT RESPAWN, P7b (13.12., docs/design/tdm-benchmark-bau-13-12.md Abschnitt P7b): Pp bei echter Kadergroesse k=2 und k=3 lag ueber der Pflichtschranke 25 (30,7/31,9 und 25,2/25,2); nur fuer das Respawn-Format neue Kanalstaerken (TDM_RESPAWN_GRUND.kanal: Spreizung 3->2, kappaWege 0,25->0,12, hebel stand 8, befehl 3,5, deckung 5; K.o.-Bonus 15, Matrix, Zeiten und das Best of 3 unveraendert). Jetzt Pp echte Kadergroesse k=2 20,9/19,6, k=3 17,0/18,4, k=4 9,7/12,4, k=5 11,3/11,4, k=6 10,2/11,1 (vorher 30,7/31,9, 25,2/25,2, 18,4/21,0, 17,5/16,7, 13,9/17,1); rho je Gefecht Median 0,932-0,960 bei jedem k (vorher 0,912-0,960), Kopfwert disziplinProbe 0,940/0,979 (vorher 0,930/0,965); Spieldauer unveraendert (Sechzigstel 246 s). Fingerabdruck: nur die neun Respawn-Zeilen, TDM-SERIE-ALT unveraendert. | VORHER: TDM-FORMAT RESPAWN (13.12., docs/design/tdm-benchmark-bau-13-12.md Abschnitt P7, Stempel seasonState.tdmFormat, Rueckweg OLY_TDM_FORMAT=alt = Best of 3 wie vorher): 4:00 Spielzeit, Rueckkehr nach 5 s mit 1,5 s Schutz, letzte 30 s ohne Rueckkehr, Team = Ausschaltungen, Gleichstand: naechste Ausschaltung bzw. Team-Impact. rho je Gefecht Median 0,912-0,960 (echte Kadergroesse k=2..6; volle Kader 0,940-0,947; Serie vorher 0,886-0,904 volle Kader), Kopfwert disziplinProbe 0,930/0,965, Pp volle Kader 15,5-18,0 (Serie vorher 12,5), Pp echte Kadergroesse k=2 30,7/31,9 und k=3 25,2/25,2 UEBER 25 (altes Format echt k=2 25,5/21,9): offener Punkt. HINWEIS: das Messwerkzeug nahm bis P7 die vollen Familien-Kader, nicht die auf k gekuerzte Aufstellung (Schalter --abschneiden). | VORHER: BEST OF 3 (01.12., docs/design/dauer-tdm-minidm-01-12.md, Dauer-Regel neu2): TDM ist eine Serie aus DREI BIS FUENF Gefechten (Startaufstellungen Linien / Weite Linien / Keil; 3 bis 5 Gefechte, weitere bis die Serie 60 Takte erreicht oder bei 2:2), gewertet nach gewonnenen Gefechten (bei Gleichstand K.o.-Bilanz), Wert je Kaempfer = Anteil am Gesamtbeitrag ueber alle drei. rho je Gefecht-Serie Median 0,876-0,912 bei k=2..6 (ein Gefecht: 0,830-0,871), Kopfwert disziplinProbe 0,930/0,958 (vorher 0,910/0,944), Pp 12,5-15,2 (vorher 12,9-16,2). | VORHER: KAMPF-ZIELWAHL (28.11., docs/design/kampf-tdm-minidm-28-11.md, Stempel seasonState.kampfRegel): Ort im Protokoll, Laufwege mit Flanke/Abstand, Schlag nur aus Reichweite, Zielwahl aus Naehe, Bindung, Klugheit (Intelligence+Awareness) und Persoenlichkeit. rho je Gefecht Median 0,830-0,871 bei k=2..6 (alte Regel 0,816-0,852), Pp 12,9-16,2; Kopfwert disziplinProbe 0,910/0,944. | VORHER: KAMPF BIS ZUM ENDE (21.11., Chris: keine Respawns, EIN Kampf bis ein Team ausgeschaltet ist, nicht nach Zeit abbrechen): TDM_GEFECHT takte 20->80 (Notbremse) mit Sudden-Death-Eskalation ab Takt 30 (+6 %/Takt Wucht), wertung.takt 2->0,5 (Ueberlebensbonus, hielt rho nach dem laengeren Kampf unten), taktSek 4->1,7 (Anzeige). rho je Gefecht Median 0,816-0,852 (vorher 0,801-0,839), Pp 13,1-16,5 bei k=2..6 (k=6: 13,4/13,6; vorher 12,6/13,2). Die zwei Kopfzahlen rhoJeSpiel/rhoSaison stammen aus disziplinProbe und bewegen sich nicht. | VORHER: FORMKARTEN ECHT (18.11.): seit diesem Stand liest tdm die gespielte Formkarte statt der Ersatzkarte; Kopfwerte mit OLY_FORM_MODUS=echt gemessen, die Ersatzkarten-Werte stehen unter formkarten.ersatzVorher.  | VORHER: BUDGET-KONSERVIERUNG 15.11. (Task #135, 'Budget-Konformitaet verifizieren'): frisch auf main 2d4153b4b nachgemessen, erstmals Pp mit dem Protokollstandard n=48 statt n=24. rho je Gefecht 0,801-0,839 bei jedem k=2..6 in beiden Saatstroemen (Saison 0,854-0,922) -- ueber der 0,80-Schranke, Kopfwert k=6/Strom 0 0,839 (vorher 0,813). Pp 14,6/14,7 (vorher 16,8/14,2 bei n=24) -- damit unter dem angestrebten Optimum <15 in beiden Stroemen, OHNE Code- oder Rezeptaenderung (die alte Zahl war das hoehere Rauschen von n=24). Budget-Konformitaet per Bauart: tdmGefecht() hat kein Sub-Skill-Rezept, es liest die Matrixgewichte BASIS_JE_DISC.tdm direkt als Kanalstaerken (TDM_GEFECHT, dieselbe Gefecht-Bauweise wie Battlefields BF_FFA_GRUND). Ist-Anteile k=6, Strom 0: power 25,7 (Matrix 28), health 16,2 (20), charisma 14,5 (10), spirit 12,9 (12), stamina 12,9 (14), intelligence 6,5 (6), determination 5,9 (6), awareness 3,4 (2), torment 2,0 (2). Groesste Einzelabweichung charisma +4,5 / health -3,8 -- keine Nachjustierung, weil sie nur ueber die TDM_GEFECHT-Hebel ginge und CLAUDE.md-Vorrang rho > Pp-Optimierung gilt. Vorherige Historie: TDM-Gefecht-Verdrahtung 11.11., tdmGefecht() ersetzt die alte PPS-Duell-Bruecke (rho 0,324).",
    "formkarten": {
     "modus": "echt",
     "quelle": "docs/design/formkarten-alle-disziplinen-18-11.md",
@@ -2025,13 +2025,17 @@
     ]
    },
    "ppJeK": {
+    "2": [
+     13.6,
+     13.9
+    ],
     "3": [
-     13.3,
-     16.2
+     11.3,
+     11.7
     ],
     "6": [
-     13,
-     12.9
+     7.8,
+     11.4
     ]
    },
    "rhoJeGefechtMedianJeKEinzel": {
@@ -2054,6 +2058,194 @@
     "6": [
      0.859,
      0.845
+    ]
+   },
+   "rhoJeGefechtMedianJeKSerieVorP7": {
+    "2": [
+     0.907,
+     0.912
+    ],
+    "3": [
+     0.91,
+     0.894
+    ],
+    "4": [
+     0.907,
+     0.891
+    ],
+    "5": [
+     0.895,
+     0.876
+    ],
+    "6": [
+     0.901,
+     0.896
+    ]
+   },
+   "rhoJeGefechtMedianJeKVolleKader": {
+    "2": [
+     0.94,
+     0.944
+    ],
+    "3": [
+     0.946,
+     0.953
+    ],
+    "4": [
+     0.94,
+     0.943
+    ],
+    "5": [
+     0.947,
+     0.947
+    ],
+    "6": [
+     0.94,
+     0.946
+    ]
+   },
+   "rhoJeGefechtMedianJeKSerieEchteGroesse": {
+    "2": [
+     0.925,
+     0.912
+    ],
+    "3": [
+     0.936,
+     0.939
+    ],
+    "4": [
+     0.926,
+     0.921
+    ],
+    "5": [
+     0.936,
+     0.927
+    ],
+    "6": [
+     0.911,
+     0.913
+    ]
+   },
+   "ppSerieVorP7": [
+    12.5,
+    12.5
+   ],
+   "ppJeKSerieVorP7": {
+    "3": [
+     13.3,
+     16.2
+    ],
+    "6": [
+     13,
+     12.9
+    ]
+   },
+   "ppJeKEchteGroesse": {
+    "2": [
+     20.9,
+     19.6
+    ],
+    "3": [
+     17.0,
+     18.4
+    ],
+    "4": [
+     9.7,
+     12.4
+    ],
+    "5": [
+     11.3,
+     11.4
+    ],
+    "6": [
+     10.2,
+     11.1
+    ]
+   },
+   "ppJeKSerieEchteGroesse": {
+    "2": [
+     25.5,
+     21.9
+    ],
+    "3": [
+     18.9,
+     17.3
+    ],
+    "6": [
+     11.9,
+     10.2
+    ]
+   },
+   "rhoJeGefechtMedianJeKVorP7b": {
+    "2": [
+     0.912,
+     0.925
+    ],
+    "3": [
+     0.943,
+     0.943
+    ],
+    "4": [
+     0.951,
+     0.952
+    ],
+    "5": [
+     0.96,
+     0.959
+    ],
+    "6": [
+     0.953,
+     0.951
+    ]
+   },
+   "rhoJeGefechtMedianJeKVolleKaderVorP7b": {
+    "2": [
+     0.94,
+     0.944
+    ],
+    "3": [
+     0.946,
+     0.953
+    ],
+    "4": [
+     0.94,
+     0.943
+    ],
+    "5": [
+     0.947,
+     0.947
+    ],
+    "6": [
+     0.94,
+     0.946
+    ]
+   },
+   "ppJeKEchteGroesseVorP7b": {
+    "2": [
+     30.7,
+     31.9
+    ],
+    "3": [
+     25.2,
+     25.2
+    ],
+    "6": [
+     13.9,
+     17.1
+    ]
+   },
+   "ppJeKVolleKaderVorP7b": {
+    "2": [
+     17.4,
+     18.0
+    ],
+    "3": [
+     17.7,
+     17.4
+    ],
+    "6": [
+     17.0,
+     15.5
     ]
    }
   },

@@ -69,6 +69,13 @@ const TDM_EINZELGEFECHT = {
   ausschluss: "Ein gemeinsames Gefecht ohne Einzelwertung: das Ergebnis ist, welches Team das Gefecht gewinnt. Paarungen nach Schaden widersprächen dem sichtbaren Ausgang.",
 } as const;
 
+/** TDM im Format Respawn (13.12., lib/resolve/tdm-format.ts): 4:00 Spielzeit, gewertet nach Ausschaltungen. */
+const TDM_RESPAWN = {
+  teamEinheit: "Ausschaltungen",
+  teamMass: "Ausschaltungen in 4:00, Rückkehr nach 5 s",
+  ausschluss: "Ein gemeinsames Gefecht ohne Einzelwertung: das Ergebnis ist, welches Team mehr Ausschaltungen hat. Paarungen nach Schaden widersprächen dem sichtbaren Ausgang.",
+} as const;
+
 /**
  * Die sechzehn Disziplinen ausserhalb der Vierer-Pods (Mini-DM, Battlefield, Staffel, Takeshi's Castle laufen als Gruppe mit
  * Platzierung und kennen weder Team-Score noch Solo-Duelle gegen EINEN Gegner).
@@ -310,11 +317,11 @@ export function wertungsModusAnzeige(
   disciplineId: string | null | undefined,
   modus: WertungsModus | null | undefined,
   playerCount?: number | null,
-  /** TDM (05.12.): `false` = dieser Spieltag spielt nur ein Einzelgefecht (Dauer-Regel alt/neu), nicht die Serie (`tdmSerieFuer`). */
-  tdmSerie?: boolean | null,
+  /** TDM (05.12.): `false` = dieser Spieltag spielt nur ein Einzelgefecht (Dauer-Regel alt/neu), nicht die Serie (`tdmSerieFuer`); `"respawn"` (13.12.) = das Format Respawn mit Ausschaltungen. */
+  tdmSerie?: boolean | "respawn" | null,
 ): WertungsModusAnzeige | null {
   const eTabelle = disciplineId ? WERTUNGS_MODUS_TABELLE[disciplineId] : undefined;
-  const e = eTabelle && disciplineId === "tdm" && tdmSerie === false ? { ...eTabelle, ...TDM_EINZELGEFECHT } : eTabelle;
+  const e = eTabelle && disciplineId === "tdm" && tdmSerie === "respawn" ? { ...eTabelle, ...TDM_RESPAWN } : eTabelle && disciplineId === "tdm" && tdmSerie === false ? { ...eTabelle, ...TDM_EINZELGEFECHT } : eTabelle;
   if (!e || !modus) return null;
   const marke = WERTUNGS_MODUS_MARKE[modus];
   const n = typeof playerCount === "number" && Number.isFinite(playerCount) && playerCount > 0 ? Math.round(playerCount) : null;
@@ -322,7 +329,9 @@ export function wertungsModusAnzeige(
     return {
       modus, marke, titel: marke, wechselnd: e.zulaessig.length === 2,
       erklaerung: `Es zählt die Summe des Teams: ${e.teamMass}.`,
-      remis: "Gleiche Summe = Unentschieden.",
+      remis: disciplineId === "tdm" && tdmSerie === "respawn"
+        ? "Kein Unentschieden: bei Gleichstand entscheidet die nächste Ausschaltung, sonst der höhere Team-Impact."
+        : "Gleiche Summe = Unentschieden.",
     };
   }
   const paarung = e.soloPaarung === "slot" ? "Slot gegen Slot (Platz 1 gegen Platz 1 usw.)" : "Bester gegen Besten, Zweiter gegen Zweiten usw.";

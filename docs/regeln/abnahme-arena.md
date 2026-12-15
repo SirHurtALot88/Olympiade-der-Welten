@@ -312,6 +312,7 @@ Schalter nur auf dem Server (compose + `deploy/hetzner/.env`), Stempel im Spiels
 | TDM-GEFECHT, TDM-GEFECHT-ALT, MINI-DM-FFA, MINI-DM-FFA-ALT | `OLY_KAMPF_REGEL=alt` | `seasonState.kampfRegel` |
 | GAST-RUECKFALL-ALT (Gast ohne Aufstellung: besten n wie Heim, 07.12. → erste n im Array) | `OLY_GAST_RUECKFALL=alt` (ab dem nächsten Spieltag; die neue Regel selbst greift im laufenden Spielstand erst ab Saisonwechsel) | `seasonState.gastRueckfall` |
 | TDM-EINZEL, DAUER-NEU, BREAKING-GAUNTLET-NEU2, DAUER-ALT | `OLY_DAUER_REGEL=neu` bzw. `alt` | `seasonState.dauerRegel` |
+| TDM-SERIE-ALT (TDM-Format „Respawn“ 13.12.: Hauptformat 4:00 mit Rückkehr nach 5 s; Rückweg ist das Best of 3 bzw. das Einzelgefecht von vorher, Zeichen für Zeichen; Registry `FORMAT_VARIANTEN.tdm`, Abfrage `formatVarianteFuer`; laufender Spielstand erst ab dem nächsten Saisonwechsel) | `OLY_TDM_FORMAT=alt` (Notbremse `alt-sofort`) | `seasonState.tdmFormat` |
 | ZEITFAHREN-STRECKE-ALT, ZEITFAHREN-DICHT (Startabstand 2,0 s und Strecke Faktor 1,7, 14.12.; Motor-Vorgabe ohne Umschlag bleibt „lang“, GESAMT unverändert) | `OLY_ZEITFAHREN_STRECKE=alt` bzw. `=lang` (Stand bis 14.12.) | `seasonState.zeitfahrenStrecke` |
 | BAHN-KONTAKT-NEU (Zeitfahren: Begegnung, Rausschub mit Wiedereinstieg, Lava-Sturz, Support-Impact; H4b, 13.12.; die Motor-Vorgabe ohne Umschlag bleibt „alt“, GESAMT unverändert) | `OLY_BAHN_KONTAKT=aus` (Notbremse `aus-sofort`) | `seasonState.bahnKontakt` |
 | TAKESHI-KURS-ALT / TAKESHI-KURS-LANG | `OLY_TAKESHI_KURS=alt` bzw. `=lang` | `seasonState.takeshiKurs` |
