@@ -71,7 +71,7 @@ Die Regeln laufen im Mockup wirklich (Reiter Hallen, „Neu würfeln“):
 1. **Seed** je Spiel, beide Teams sehen dieselbe Halle.
 2. **Hülle** wählen; sie gewichtet den Pool.
 3. **Stufen verteilen:** ohne Höhepunkt wie heute (4× ★1, 6× ★2, 2× ★3). Mit Höhepunkt: Sternenuhr ★4 auf dem Teppich, dafür ein ★2-Paar weniger. Das Siegel ★5 (selten, etwa jede sechste Halle 2, erst ab 4 Spielern) nimmt zwei ★2-Paare mit. Punktesumme bleibt bei 275 gegen 280.
-4. Jedes **Paar** bekommt einen Typ passend zu Stufe und Platz (Wand oder Boden). Gleiches Paar, gleiche Sterne und gleicher Typ: beide Teams sind gleich gut dran.
+4. Jedes **Paar** bekommt einen Typ passend zu Stufe und Platz (Wand oder Boden). Im Mockup haben beide Hälften des Paars denselben Typ; nach Chris (15.12.) **muss das nicht symmetrisch sein**, weil sich beide Teams frei bewegen. Für die Wertung zählt weiter die Stufenmenge und der Art-Anteil je Seite.
 5. **Art-Anteil prüfen:** Logik, Verhör, Mechanik dürfen höchstens 7 Punkte vom heutigen Ziel abweichen, sonst wird neu gezogen.
 6. Ein Typ kommt höchstens zweimal pro Halle vor (Truhe, Schreibtisch, Zeugenstuhl) beziehungsweise einmal.
 
@@ -107,16 +107,18 @@ Der Umfang der Generationen ist nicht geschätzt; **Probe vor Masse**: zuerst je
 
 - **Wertung bewegt sich.** Neue Typen, ★4/★5 und die Verteilung ändern die I-Spy-Einträge im Wertungs-Fingerabdruck absichtlich. Bau mit Stempel und Rückweg-Schalter (Muster `docs/regeln/regel-stempel-vorlage.md`), rho (heute 0,84; bei k=2 liegt I-Spy mit 0,73 ohnehin unter der Schranke 0,75) und Pp-Abweichung ≤ 25 messen, **nur nach Chris' Ja** (Mess-Regel).
 - **Dauer.** Die Tüfteldauern aller zwölf Fundorte einer Halle summieren sich auf rund 90 bis 100 s, die Halle läuft heute etwa 120 s. Ob das passt, hängt an der Nachfüllfolge der Engine; Messung offen.
-- **Gemeinsamer Raum.** Die Engine rechnet je Seite eine eigene Kopie; der Pool hält das ein. Ein echter Gemeinschaftspool wäre ein Eingriff in den Kern.
+- **Eigene Kopie je Seite.** Die Engine rechnet je Seite eine eigene Kopie; der Pool hält das ein. Ein echter Gemeinschaftspool wäre ein Eingriff in den Kern; Symmetrie der Halle ist laut Chris nicht nötig.
 - **Bau in Scheiben:** 1) Datenmodell Typ und Zonen, 2) Typen ★1/★2 neu, 3) Tor-Kammer und Zeugenstuhl (B), 4) Sternenuhr und Platten (A), 5) Hinweiswand (C), 6) neue Hüllen. Je Scheibe ein Draft-PR, danach Abnahme-Aufnahmen.
 
-## Fragen an Chris
+## Entscheidungen von Chris (15.12., 13:18)
 
-1. **Gemeinsamer Raum:** Heim und Gast haben heute je eine eigene Kopie der Fundorte (gespiegelt), die Spieler laufen frei durch beide Hälften und stören sich. Reicht das, oder soll es ein einziges Möbel geben, das beide Teams lösen können? (Empfehlung: eigene Kopie je Seite, wie im Mockup.)
-2. **Neue Hüllen** (Gewölbekeller, Sternwarte, Zeughaus) gleich mitbauen oder erst Typen mit den drei vorhandenen Räumen? (Empfehlung: erst Typen.)
-3. **Probe-Bestellung** in Iso mit Sternenuhr, Tor-Kammer und Hinweiswand (je eine Spielweise) freigeben? (Empfehlung: ja, Probe vor Masse.)
+1. **Symmetrie:** Die Halle muss **nicht symmetrisch** sein, weil beide Teams sich frei bewegen. Die Spiegelpaare im Mockup sind eine Vereinfachung, kein Muss. Offen bleibt für den Bau nur, dass die Engine heute je Seite eine eigene Fundort-Kopie rechnet und die Stufenmenge je Seite gleich sein sollte (Messfrage, kein Chris-Thema).
+2. **Gameplay nicht zu schnell:** I-Spy ist ein Denkspiel. Tüfteln darf dauern, kein Rushen mit Sofort-Punkten. Die Dauern in der Tabelle oben sind deshalb eher Untergrenzen, Feintuning erst bei der Messung.
+3. **Neue Hüllen** (Gewölbekeller, Sternwarte, Zeughaus) werden mitgebaut: ja.
+4. **Probe-Bestellung in Iso** (Sternenuhr, Tor-Kammer, Hinweiswand, je eine Spielweise, höchstens 3 bis 5 Generationen, danach Sichtung): ja. Die Bestellung selbst startet der Koordinator, hier wurde nichts bestellt.
+5. **★4 und ★5 werden erst einmal angenommen** (Punkte 70 und 100 als Arbeitswerte). Danach wird am Gameplay geschaut, was funktioniert. Das gilt als Erweiterung, nicht als feste Regel.
 
-(Die Fragen aus PR #2306 zu Tragen, Bluff und 5 Sternen sind damit offen geblieben: Empfehlung bleibt Tragen nur bei ★3, Fälschung nur mit Chris' Ja, ★5 nur selten.)
+Offen aus #2306 und weiter nur mit Chris' Ja: Fund-Modus „getragen“ (Raub) bei ★3, Bluff mit Fälschung.
 
 ## Zum Mockup
 
