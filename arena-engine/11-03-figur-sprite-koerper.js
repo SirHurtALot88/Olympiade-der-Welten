@@ -1644,6 +1644,7 @@
   // 13.12.: Mittelpunkt der Marke ueber dem Fuss in Figurenhoehen-Einheiten (Z). Die Standardfigur ist ~36 Einheiten hoch; die Marke (Radius 11)
   // sitzt auf dem Kopf statt frei in der Luft (vorher 58: schwebte bei grossen Figuren, z. B. Zeitfahren-Iso, weit ueber dem Kopf).
   const GESICHTSMARKE_HOEHE=46;
+  const schwebeBoxenAnzeige=[];   // die im laufenden Bild gezeichneten Schwebetexte (Mitte, Hoehe, halbe Breite); 70-01 fuellt sie, der Einblender der Beziehungen (82-02) weicht ihnen aus
   const gesichtsMarken=[];   // Bildstellen der Marken im laufenden Bild (Mittelpunkt, Radius); 70-01 leert sie je Bild und haelt Schwebetexte davon fern (reine Anzeige)
   function ohneEigeneFigur(name){
     return !!name&&PIXEL_FIGUR_AKTIV&&!BAU[name]&&!Object.prototype.hasOwnProperty.call(PIXEL_FIGUREN,name);
