@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>I-Spy: Rätsel-Pool · Mockup 15.12.</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Karten-Galerie zum Rätsel-Pool von I-Spy (Doku: docs/design/ispy-raetsel-pool-15-12.md).
+     Reiter: Katalog (12 Rätsel-/Fundort-Typen), Hallen (Zusammenstellung aus dem Pool, zwei Beispielhallen + Würfeln), Bausteine (Hüllen, Deko, Zusätze), Regeln.
+     NICHTS ist gerechnet. Möbel und Rätsel sind gezeichnete Platzhalter, Figuren, Boden, Steinwand und Fackel sind vorhandene Bilder.
+     Die Zusammenstell-Regeln im Reiter Hallen laufen wirklich (Seed, Stufenmenge, Spiegelpaare, Art-Anteil), das Spielen nicht.
+     Aufruf: ?tab=katalog|hallen|bausteine|regeln, &halle=1|2, &seed=Zahl, &k=2..6 (Besetzung), &huelle=werkstatt|archiv|salon|gewoelbe|sternwarte|zeughaus, &filter=1..5 -->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --gut:#62d394; --warn:#ff6058; --heim:#F2A03D; --gast:#45B0C9;
+  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+}
+html{font-size:clamp(10px,min(0.8333vw,1.4815vh),34px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--grund);overflow:hidden;color:var(--tinte);font-family:var(--zahl);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:.3rem}
+.t{font-variant-numeric:tabular-nums}
+body{display:grid;grid-template-rows:3.2rem minmax(0,1fr);height:100vh}
+#kopf{display:flex;align-items:center;gap:1.2rem;padding:0 1.2rem;background:linear-gradient(180deg,#141b28,#0c1017);border-bottom:1px solid var(--linie-2)}
+#kopf h1{font-family:var(--haus);font-size:1.55rem;margin:0;color:var(--creme);letter-spacing:.02em;white-space:nowrap}
+#kopf .sub{color:var(--leise);font-size:1.05rem;white-space:nowrap}
+#reiter{display:flex;gap:.4rem;margin-left:.6rem}
+#reiter button{padding:.35rem .95rem;border:1px solid var(--linie-2);border-radius:.45rem;font-size:1.15rem;font-weight:600;color:var(--leise);background:var(--flaeche-2);white-space:nowrap}
+#reiter button.an{background:var(--gold);color:#1a1206;border-color:var(--gold)}
+#kopf .rechts{margin-left:auto;color:var(--leise);font-size:1.05rem;white-space:nowrap}
+main{position:relative;min-height:0;overflow:hidden}
+.ansicht{position:absolute;inset:0;display:none;padding:.7rem 1rem 0;min-height:0}
+.ansicht.an{display:flex;flex-direction:column;gap:.55rem}
+
+/* Katalog */
+.filter{display:flex;align-items:center;gap:.5rem;flex:none;font-size:1.05rem;color:var(--leise)}
+.filter b{color:var(--creme);font-weight:600;margin-right:.1rem}
+.chip{padding:.18rem .7rem;border:1px solid var(--linie-2);border-radius:.4rem;background:var(--flaeche-2);color:var(--leise);font-weight:600;font-size:1.05rem;white-space:nowrap}
+.chip.an{background:var(--gold);color:#1a1206;border-color:var(--gold)}
+.filter .rest{margin-left:auto}
+#karten{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:.6rem;padding-bottom:.7rem}
+.karte{display:flex;flex-direction:column;min-height:0;background:linear-gradient(180deg,var(--flaeche-2),var(--flaeche-1));border:1px solid var(--linie-2);border-radius:.6rem;overflow:hidden;transition:opacity .15s}
+.karte.dim{opacity:.18}
+.kk{display:flex;align-items:center;gap:.5rem;padding:.35rem .7rem .2rem}
+.kk .nr{font-family:var(--haus);font-size:1.15rem;color:var(--gold);width:1.4rem}
+.kk h3{margin:0;font-family:var(--haus);font-size:1.28rem;color:var(--creme);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kk .st{margin-left:auto;color:var(--gold);font-size:1.15rem;letter-spacing:.05em;white-space:nowrap}
+.karte canvas{display:block;width:100%;flex:none;height:9.6rem;background:#0a0a10;border-top:1px solid var(--linie);border-bottom:1px solid var(--linie)}
+.kt{padding:.3rem .7rem .35rem;font-size:1.0rem;line-height:1.12;color:var(--leise);min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:.2rem}
+.kt .z{display:flex;gap:.35rem;flex-wrap:wrap;align-items:center}
+.pill{display:inline-block;padding:.02rem .45rem;border-radius:.3rem;background:var(--flaeche-3);border:1px solid var(--linie-2);color:var(--creme);font-weight:600;font-size:.98rem;white-space:nowrap}
+.pill.logik{border-color:#6aa8ff;color:#b5d3ff}.pill.verhoer{border-color:#e0605a;color:#ffb3ae}.pill.mechanik{border-color:#62d394;color:#b7f0cf}
+.pill.A{border-color:var(--gold);color:var(--gold)}.pill.B{border-color:#c79bff;color:#dfc4ff}.pill.C{border-color:#7ee0d0;color:#b8f2e8}
+.kt b{color:var(--creme);font-weight:600}
+.kt .neu{color:#ffb3ae}.kt .alt{color:#b7f0cf}
+
+/* Hallen */
+#v-hallen{flex-direction:row;gap:.7rem;padding-bottom:.7rem}
+#v-hallen.an{display:flex;flex-direction:row}
+#hallenwelt{position:relative;flex:1;min-width:0;border:1px solid var(--linie-2);border-radius:.6rem;overflow:hidden;background:#0a0606}
+#hallenwelt canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+#seite{width:36rem;flex:none;display:flex;flex-direction:column;gap:.5rem;min-height:0}
+.block{background:linear-gradient(180deg,var(--flaeche-2),var(--flaeche-1));border:1px solid var(--linie-2);border-radius:.6rem;padding:.5rem .7rem .55rem}
+.block h3{margin:0 0 .3rem;font-size:.95rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--leise)}
+.reihe{display:flex;gap:.35rem;flex-wrap:wrap;align-items:center;font-size:1.05rem;color:var(--leise)}
+.reihe + .reihe{margin-top:.35rem}
+.reihe .lab{width:5.2rem;color:var(--creme);font-weight:600}
+#fundliste{display:grid;grid-template-columns:1.5rem 1fr auto auto auto;column-gap:.5rem;row-gap:.12rem;font-size:1.03rem;align-items:center}
+#fundliste .nr{font-family:var(--haus);color:var(--gold);text-align:center}
+#fundliste .n{color:var(--tinte);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fundliste .s{color:var(--gold);white-space:nowrap}
+#fundliste .a{font-size:.95rem}
+#fundliste .p{text-align:right;color:var(--creme)}
+.art{display:grid;grid-template-columns:4.4rem 1fr 3.2rem;gap:.5rem;align-items:center;font-size:1.03rem;margin-top:.15rem}
+.bar{position:relative;height:.7rem;background:#05070b;border:1px solid var(--linie-2);border-radius:.4rem}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:.35rem}
+.bar u{position:absolute;top:-.2rem;bottom:-.2rem;width:2px;background:var(--creme)}
+.summe{display:flex;gap:1rem;font-size:1.05rem;color:var(--leise);flex-wrap:wrap}
+.summe b{color:var(--creme);font-weight:700}
+.hinweis{font-size:.98rem;color:var(--stumm);line-height:1.1;margin-top:.3rem}
+.knopf{padding:.28rem .8rem;border:1px solid var(--linie-2);border-radius:.4rem;background:var(--flaeche-3);color:var(--creme);font-weight:600;font-size:1.08rem}
+.knopf.gold{background:var(--gold);color:#1a1206;border-color:var(--gold)}
+
+/* Bausteine / Regeln */
+.raster{flex:1;min-height:0;display:grid;gap:.6rem;padding-bottom:.7rem}
+#hullen{grid-template-columns:repeat(6,minmax(0,1fr));flex:none;height:21rem}
+#deko{grid-template-columns:repeat(8,minmax(0,1fr));flex:1}
+.kleinkarte{display:flex;flex-direction:column;min-height:0;background:linear-gradient(180deg,var(--flaeche-2),var(--flaeche-1));border:1px solid var(--linie-2);border-radius:.6rem;overflow:hidden}
+.kleinkarte canvas{display:block;width:100%;flex:1;min-height:0;background:#0a0a10;border-bottom:1px solid var(--linie)}
+.kleinkarte h3{margin:0;padding:.3rem .6rem .0;font-family:var(--haus);font-weight:400;font-size:1.15rem;color:var(--creme);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kleinkarte p{margin:0;padding:.1rem .6rem .35rem;font-size:.98rem;line-height:1.1;color:var(--leise);min-height:3.4rem;overflow:hidden}
+.ueb{flex:none;font-family:var(--haus);color:var(--gold);font-size:1.15rem;margin:.1rem 0 -.2rem}
+#regeln{flex:1;min-height:0;display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:.6rem;padding-bottom:.7rem}
+#regeln{grid-template-rows:minmax(0,1fr)}#regeln .col{display:flex;flex-direction:column;gap:.6rem;min-height:0}#regeln .block{overflow:hidden;font-size:1.3rem;color:var(--leise);line-height:1.2}#regeln .block h3{font-size:1.05rem}
+#regeln .block b{color:var(--creme)}
+#regeln ol,#regeln ul{margin:.2rem 0 0;padding-left:1.2rem}
+#regeln li{margin:.12rem 0}
+table.bt{width:100%;border-collapse:collapse;font-size:1.25rem;margin-top:.25rem}
+table.bt td,table.bt th{border-top:1px solid var(--linie);padding:.12rem .3rem;text-align:left;vertical-align:top}
+table.bt th{color:var(--creme);font-weight:600}
+table.bt td:first-child{color:var(--gold);font-weight:700;width:1.4rem}
+#laedt{position:absolute;inset:0;display:grid;place-items:center;background:var(--grund);font-size:1.4rem;color:var(--leise);z-index:5}
+#laedt.weg{display:none}
+</style></head>
+<body>
+<header id="kopf">
+  <h1>I-Spy</h1><span class="sub">Rätsel-Pool: Bausteine, aus denen jede Halle neu gebaut wird</span>
+  <nav id="reiter"></nav>
+  <span class="rechts">Mockup 15.12. · nichts gerechnet, alles Platzhalter</span>
+</header>
+<main>
+  <section class="ansicht" id="v-katalog"></section>
+  <section class="ansicht" id="v-hallen"></section>
+  <section class="ansicht" id="v-bausteine"></section>
+  <section class="ansicht" id="v-regeln"></section>
+  <div id="laedt">Bilder werden geladen …</div>
+</main>
+<script>
+const $=id=>document.getElementById(id), Q=new URLSearchParams(location.search);
+const klemm=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, sm=t=>{t=klemm(t,0,1);return t*t*(3-2*t);};
+const hash2=(x,y,s)=>{let h=Math.imul(x*374761393+y*668265263+(s||0)*2147483647,1274126177);h=(h^(h>>>13))>>>0;return (Math.imul(h,1103515245)>>>0)/4294967296};
+const de=(x,n)=>Number(x).toFixed(n==null?1:n).replace(".",",");
+const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+function rng(seed){ let a=(seed>>>0)||1; return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+const TEAMS=[{c:"D-P",n:"Death Peaches",col:"#F2A03D"},{c:"S-C",n:"Stronghold Crusaders",col:"#45B0C9"}];
+const SPR="../sprites/", IMG={}; let ladeOffen=0;
+function lade(key,pfad){ if(IMG[key])return; const im=new Image(); ladeOffen++; im.onload=()=>{ladeOffen--;}; im.onerror=()=>{ladeOffen--;im.fehlt=true;}; im.src=pfad; IMG[key]=im; }
+const B=k=>IMG[k]&&IMG[k].naturalWidth?IMG[k]:null;
+const cvNeu=(w,h)=>{const k=document.createElement("canvas");k.width=w;k.height=h;return k;};
+const HALB=24, PPT=16, NX=24, NY=16;
+const iso=(x,y,z)=>[(x-y)*HALB,(x+y)*HALB/2-(z||0)];
+
+// ---------- Zeichenzustand (ein Canvas nach dem anderen) ----------
+let c=null,CW=0,CH=0,U=1; const CAM={x:0,y:0,z:1,fy:.5};
+const P=(x,y,z)=>{ const q=iso(x,y,z); return [(q[0]-CAM.x)*CAM.z+CW/2,(q[1]-CAM.y)*CAM.z+CH*CAM.fy]; };
+function rahmen(cv){ const dpr=Math.min(2,window.devicePixelRatio||1), r=cv.getBoundingClientRect(), w=Math.max(1,Math.round(r.width*dpr)), h=Math.max(1,Math.round(r.height*dpr)); if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;} c=cv.getContext("2d"); CW=w; CH=h; U=parseFloat(getComputedStyle(document.documentElement).fontSize)/16*dpr; c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,w,h); }
+function poly(pts,fill,stroke,lw){ c.beginPath(); pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.closePath(); if(fill){c.fillStyle=fill;c.fill();} if(stroke){c.strokeStyle=stroke;c.lineWidth=lw||1;c.stroke();} }
+function ell(x,y,z,rx,ry,fill,stroke,lw){ const p=P(x,y,z),k=CAM.z; c.beginPath(); c.ellipse(p[0],p[1],rx*HALB*1.41*k,ry*HALB*.71*k,0,0,7); if(fill){c.fillStyle=fill;c.fill();} if(stroke){c.strokeStyle=stroke;c.lineWidth=(lw||1)*k;c.stroke();} }
+function box(x0,y0,x1,y1,z0,z1,top,side1,side2){ const pp=P; poly([pp(x0,y1,z1),pp(x1,y1,z1),pp(x1,y1,z0),pp(x0,y1,z0)],side1); poly([pp(x1,y0,z1),pp(x1,y1,z1),pp(x1,y1,z0),pp(x1,y0,z0)],side2); poly([pp(x0,y0,z1),pp(x1,y0,z1),pp(x1,y1,z1),pp(x0,y1,z1)],top); }
+function sternchen(cx,cy,r){ c.beginPath(); for(let k=0;k<10;k++){ const a=-Math.PI/2+k*Math.PI/5,rr=k%2?r*.45:r; k?c.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr):c.moveTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr); } c.closePath(); c.fill(); c.stroke(); }
+function sterne(x,y,zz,n){ const p=P(x,y,zz),k=CAM.z,r=4.8*k,gap=11*k; c.save(); c.fillStyle="#f0c35a"; c.strokeStyle="#1a1206"; c.lineWidth=1.3*k; for(let i=0;i<n;i++)sternchen(p[0]+(i-(n-1)/2)*gap,p[1],r); c.restore(); }
+function balken(x,y,zz,p,o){ o=o||{}; const q=P(x,y,zz),k=CAM.z,w=(o.w||58)*k,h=8*k; c.save(); c.fillStyle="rgba(8,11,17,.9)"; c.strokeStyle="rgba(244,230,196,.6)"; c.lineWidth=1.2*k; c.beginPath(); c.roundRect(q[0]-w/2,q[1]-h/2,w,h,h*.4); c.fill(); c.stroke();
+  c.fillStyle=o.col||"#f0c35a"; c.beginPath(); c.roundRect(q[0]-w/2+1.3*k,q[1]-h/2+1.3*k,Math.max(0,(w-2.6*k)*klemm(p,0,1)),h-2.6*k,h*.3); c.fill(); c.restore(); }
+function text(s,x,y,o){ o=o||{}; c.save(); c.font=(o.fett||700)+" "+((o.px||13)*U)+"px 'Barlow Condensed',sans-serif"; c.textAlign=o.al||"center"; c.textBaseline=o.bl||"middle"; c.lineWidth=3.2*U; c.strokeStyle="#0a0c10"; c.lineJoin="round"; c.fillStyle=o.col||"#eef2f8"; c.strokeText(s,x,y); c.fillText(s,x,y); c.restore(); }
+function pille(s,x,y,col){ const px=13*U; c.save(); c.font="700 "+px+"px 'Barlow Condensed',sans-serif"; const w=c.measureText(s).width+px*.9,h=px*1.4; c.fillStyle="rgba(8,11,17,.9)"; c.strokeStyle=col||"#f4e6c4"; c.lineWidth=1.3*U; c.beginPath(); c.roundRect(x-w/2,y-h/2,w,h,h*.4); c.fill(); c.stroke(); c.fillStyle=col||"#f4e6c4"; c.textAlign="center"; c.textBaseline="middle"; c.fillText(s,x,y+.5*U); c.restore(); }
+function zahnrad(px,py,r,rot,col){ c.save(); c.translate(px,py); c.rotate(rot); c.fillStyle=col||"#b7a06a"; c.strokeStyle="#2a1f0c"; c.lineWidth=1.2*CAM.z; c.beginPath(); const n=8; for(let i=0;i<n*2;i++){ const a=i/(n*2)*6.2832,rr=i%2?r*.78:r; i?c.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):c.moveTo(Math.cos(a)*rr,Math.sin(a)*rr); } c.closePath(); c.fill(); c.stroke(); c.fillStyle="#2a1f0c"; c.beginPath(); c.arc(0,0,r*.28,0,7); c.fill(); c.restore(); }
+function glut(x,y,zz,r,col){ const p=P(x,y,zz),k=CAM.z,g=c.createRadialGradient(p[0],p[1],0,p[0],p[1],r*k); g.addColorStop(0,"rgba("+col+",.7)"); g.addColorStop(1,"rgba("+col+",0)"); c.fillStyle=g; c.fillRect(p[0]-r*k,p[1]-r*k,2*r*k,2*r*k); }
+function linie3(pts,col,lw,strich){ c.save(); c.strokeStyle=col; c.lineWidth=lw*CAM.z; c.lineCap="round"; c.lineJoin="round"; if(strich)c.setLineDash(strich.map(v=>v*CAM.z)); c.beginPath(); pts.forEach((q,i)=>{ const p=P(q[0],q[1],q[2]||0); i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]); }); c.stroke(); c.restore(); }
+function platte(x,y,w,h,fill,rand){ poly([P(x-w,y-h,0),P(x+w,y-h,0),P(x+w,y+h,0),P(x-w,y+h,0)],fill,rand,1.2*CAM.z); }
+
+// ---------- Figuren (vorhandene Bilder, Standbild in acht Richtungen) ----------
+const RICHT5=["east","north-east","north","south-east","south"];
+const RICHT={0:["east",false],1:["south-east",false],2:["south",false],3:["south-east",true],4:["east",true],"-4":["east",true],"-3":["north-east",true],"-2":["north",false],"-1":["north-east",false]};
+const NAME=s=>s.split("-").map(w=>w[0].toUpperCase()+w.slice(1)).join(" ");
+const FOOT=new Map();
+function fussZeile(im,fw,fh){ const k=im.src; if(FOOT.has(k))return FOOT.get(k); let res=Math.round(fh*.86);
+  try{ const cc=cvNeu(im.naturalWidth,fh),g=cc.getContext("2d",{willReadFrequently:true}); g.drawImage(im,0,0); const d=g.getImageData(0,0,cc.width,fh).data; let b=-1; for(let y=fh-1;y>=0&&b<0;y--)for(let x=0;x<fw;x++){ if(d[(y*cc.width+x)*4+3]>40){b=y;break;} } if(b>=0)res=b+1; }catch(e){}
+  FOOT.set(k,res); return res; }
+const FS=.82;
+function fig(slug,x,y,schauX,schauY,team,o){ o=o||{}; let dx=schauX-x,dy=schauY-y; if(Math.hypot(dx,dy)<.05){dx=0;dy=1;}
+  let idx=Math.round(Math.atan2(dx+dy,dx-dy)/(Math.PI/4)); const [rn,spiegel]=RICHT[idx]||RICHT[1];
+  const q=P(x,y,0),z=CAM.z; let hh=o.hupf?Math.abs(Math.sin(o.hupf*7))*4:0;
+  c.save(); c.translate(q[0],q[1]); c.scale(1,.5); { const g=c.createRadialGradient(0,0,2*z,0,0,17*z); g.addColorStop(0,"rgba(0,0,0,.6)"); g.addColorStop(1,"rgba(0,0,0,0)"); c.fillStyle=g; c.beginPath(); c.arc(0,0,17*z,0,7); c.fill(); }
+  c.lineWidth=1.8*z; c.strokeStyle=team>=0?TEAMS[team].col:"#f4e6c4"; c.globalAlpha=.8; c.beginPath(); c.arc(0,0,15*z,0,7); c.stroke(); c.restore();
+  const im=B("f_"+slug+"_"+rn); if(!im)return; const fh=im.naturalHeight,fw=im.naturalWidth,fuss=fussZeile(im,fw,fh);
+  c.save(); c.translate(q[0],q[1]-hh*z); if(spiegel)c.scale(-1,1); c.drawImage(im,-fw/2*z*FS,-fuss*z*FS,fw*z*FS,fh*z*FS); c.restore();
+  if(o.rolle)pille(o.rolle,q[0],q[1]-(fh*.9)*z*FS-8*U,team>=0?TEAMS[team].col:"#f4e6c4");
+  if(o.ring){ ell(x,y,0,.62,.62,"rgba("+o.ring+",.18)","rgba("+o.ring+",.95)",2); } }
+
+// ---------- Möbel und Rätsel: Platzhalter, gezeichnet ----------
+function truhe(x,y,n,offen){ box(x-.58,y-.4,x+.58,y+.4,0,11,["#6b4a2a","#7b5430","#8a5e36"][(n-1)%3],"#4a301a","#34200f");
+  if(offen){ ell(x,y,11,.46,.3,"#120c08"); glut(x,y,13,20,"255,226,120"); }
+  else { box(x-.6,y-.42,x+.6,y+.42,11,15,"#85603a","#5a3d22","#43301a"); poly([P(x-.1,y+.42,14),P(x+.1,y+.42,14),P(x+.1,y+.42,6),P(x-.1,y+.42,6)],"#d9a94a");
+    if(n>=2){ const p=P(x,y+.44,9),k=CAM.z; c.fillStyle="#d9a94a"; c.strokeStyle="#1a1206"; c.lineWidth=k; c.fillRect(p[0]-3.2*k,p[1]-2.5*k,6.4*k,6*k); c.strokeRect(p[0]-3.2*k,p[1]-2.5*k,6.4*k,6*k); }
+    if(n>=3){ const p=P(x+.35,y+.44,9),k=CAM.z; c.fillStyle="#c9c9d6"; c.strokeStyle="#1a1206"; c.lineWidth=k; c.fillRect(p[0]-3*k,p[1]-2.5*k,6*k,6*k); c.strokeRect(p[0]-3*k,p[1]-2.5*k,6*k,6*k); } }
+  sterne(x,y,28,n); }
+function aktenschrank(x,y,offen,n){ box(x-.5,y-.4,x+.5,y+.4,0,38,"#5a6572","#3d4651","#2c343d"); for(let i=0;i<3;i++){ const z0=4+i*11; poly([P(x-.45,y+.4,z0+9),P(x+.45,y+.4,z0+9),P(x+.45,y+.4,z0),P(x-.45,y+.4,z0)],offen===i?"#171b20":"#4a5560","#232a31",CAM.z); if(offen===i){ box(x-.4,y+.4,x+.4,y+.9,z0+2,z0+7,"#d8cdb0","#a89c80","#8a7e66"); } } sterne(x,y,50,n||1); }
+function schreibtisch(x,y,offen,n){ box(x-.9,y-.45,x+.9,y+.45,0,14,"#6b4a2a","#4a301a","#34200f"); poly([P(x-.95,y-.5,15),P(x+.95,y-.5,15),P(x+.95,y+.5,15),P(x-.95,y+.5,15)],"#5a3d22","#2a1a10",CAM.z);
+  for(const dx of [-.45,.45]){ poly([P(x+dx-.3,y+.46,11),P(x+dx+.3,y+.46,11),P(x+dx+.3,y+.46,3),P(x+dx-.3,y+.46,3)],offen?"#171b20":"#7b5430","#2a1a10",CAM.z); }
+  for(let i=0;i<3;i++)poly([P(x-.5+i*.12,y-.1,15.5+i*.8),P(x-.1+i*.12,y-.1,15.5+i*.8),P(x-.1+i*.12,y+.2,15.5+i*.8),P(x-.5+i*.12,y+.2,15.5+i*.8)],"#f3e6c0","#7a6a3a",.8*CAM.z);
+  box(x+.5,y-.2,x+.65,y-.05,15,34,"#3a3f46","#2a2e35","#1f2227"); glut(x+.58,y-.1,36,16,"255,226,120"); sterne(x,y,46,n||1); }
+function buecherwand(x,y,pct,t){ const k=CAM.z; box(x-1.7,y-.3,x+1.7,y+.3,0,70,"#3a2616","#2a1a10","#1f130b"); const f=(u,v,o)=>P(x+u,y+.3+(o||0),v);
+  poly([f(-1.6,66),f(1.6,66),f(1.6,3),f(-1.6,3)],"#241810","#0a0604",k);
+  for(let r=0;r<4;r++){ const v=6+r*16; poly([f(-1.6,v+2),f(1.6,v+2),f(1.6,v),f(-1.6,v)],"#5a3a20"); let u=-1.55,b=0; while(u<1.45){ const bw=.1+hash2(b,r,3)*.12, bh=9+hash2(b,r+7,3)*4; const rausR=[[0,1],[1,2],[2,0]]; let o=0; const pull=(r===1&&b===5)||(r===2&&b===12)||(r===0&&b===9); if(pull&&pct>.12)o=.18; poly([f(u,v+2+bh,o),f(u+bw,v+2+bh,o),f(u+bw,v+2,o),f(u,v+2,o)],["#7a2a2a","#2f4f7a","#3f6a3a","#8a6a2a","#5a3a6a","#6a5a4a"][(hash2(b,r,7)*6)|0],pull?"#f0c35a":"rgba(0,0,0,.4)",pull?1.6*k:.6*k); u+=bw+.012; b++; } }
+  if(pct>=1){ poly([f(-.5,60),f(.5,60),f(.5,6),f(-.5,6)],"#0e0a14"); glut(x,y+.3,34,40,"255,226,120"); }
+  sterne(x,y,82,2); }
+function zeugenstuhl(x,y,pct,t){ const k=CAM.z;
+  c.save(); const lp=P(x,y,96),lp2=P(x,y,26),gr=c.createLinearGradient(0,lp[1],0,lp2[1]); gr.addColorStop(0,"rgba(255,226,140,.34)"); gr.addColorStop(1,"rgba(255,226,140,.05)"); c.fillStyle=gr; c.beginPath(); c.moveTo(lp[0]-4*k,lp[1]); c.lineTo(lp[0]+4*k,lp[1]); c.lineTo(lp2[0]+34*k,lp2[1]); c.lineTo(lp2[0]-34*k,lp2[1]); c.closePath(); c.fill(); c.restore();
+  linie3([[x,y,110],[x,y,98]],"#3a3f46",1.6); box(x-.35,y-.35,x+.35,y+.35,96,100,"#4a4f56","#2f3338","#23262a");
+  box(x-.45,y-.4,x+.45,y+.4,0,14,"#5b3a20","#3b2414","#2a1a10"); box(x-.45,y-.4,x+.45,y-.3,14,40,"#5b3a20","#3b2414","#2a1a10");
+  box(x-.3,y-.2,x+.3,y+.25,14,30,"#6a6460","#4a4642","#38342f"); const hp=P(x,y,36); c.fillStyle="#8a8478"; c.strokeStyle="#1a1206"; c.lineWidth=k; c.beginPath(); c.arc(hp[0],hp[1],6*k,0,7); c.fill(); c.stroke(); c.fillStyle="#1a1206"; c.fillRect(hp[0]-3*k,hp[1]-1*k,1.6*k,1.6*k); c.fillRect(hp[0]+1.4*k,hp[1]-1*k,1.6*k,1.6*k);
+  const seq=["Nein.","Ich weiß nichts.","Vielleicht …"]; const sp=seq[Math.floor(t/1.6)%3]; const bp=P(x+.8,y+.6,56); c.save(); c.font="600 "+(12*U)+"px 'Barlow Condensed'"; const w=c.measureText(sp).width+10*U; c.fillStyle="rgba(244,230,196,.95)"; c.strokeStyle="#1a1206"; c.lineWidth=1.2*U; c.beginPath(); c.roundRect(bp[0],bp[1]-9*U,w,18*U,6*U); c.fill(); c.stroke(); c.fillStyle="#1a1206"; c.textAlign="left"; c.textBaseline="middle"; c.fillText(sp,bp[0]+5*U,bp[1]); c.restore();
+  balken(x,y+.9,0,pct,{w:50}); sterne(x,y,116,2); }
+function waage(x,y,pct,t,dieb){ const k=CAM.z; box(x-.5,y-.4,x+.5,y+.4,0,6,"#5a6572","#3d4651","#2c343d"); box(x-.1,y-.1,x+.1,y+.1,6,44,"#8a7a4a","#5a4c28","#3f341a");
+  const kipp=(1-pct)*14*Math.sign(Math.sin(t*.3)+.4)*(pct<1?1:0), a=[x-1.15,y,46+kipp], b2=[x+1.15,y,46-kipp]; linie3([a,[x,y,46],b2],"#d9c27a",3.2);
+  for(const [e,w] of [[a,"3"],[b2,"2+1"]]){ linie3([[e[0],e[1],e[2]],[e[0],e[1],e[2]-12]],"#6a6040",1.4); ell(e[0],e[1],e[2]-12,.5,.5,"#b7a06a","#2a1f0c",1.2); const p=P(e[0],e[1],e[2]-12); c.fillStyle="#3a3f46"; c.strokeStyle="#0a0c10"; c.lineWidth=k; c.fillRect(p[0]-4*k,p[1]-9*k,8*k,7*k); c.strokeRect(p[0]-4*k,p[1]-9*k,8*k,7*k); text(w,p[0],p[1]-5.5*k,{px:9}); }
+  const gew=[["1",-1.6,.9],["4",-1.1,1.3],["5",1.5,1.0]]; gew.forEach((g,i)=>{ if(dieb&&i===2)return; box(x+g[1]-.18,y+g[2]-.18,x+g[1]+.18,y+g[2]+.18,0,7,"#5a6572","#3d4651","#2c343d"); const p=P(x+g[1],y+g[2]+.18,3.4); text(g[0],p[0],p[1],{px:9}); });
+  balken(x,y+1.6,0,pct,{w:50}); sterne(x,y,64,2); }
+function tor(x,y,hits,offen,n,laerm){ const w=1.25,h=60,k=CAM.z;
+  box(x-w-.2,y-.22,x-w+.12,y+.22,0,h+6,"#5a3a22","#3a2414","#2a1a10"); box(x+w-.12,y-.22,x+w+.2,y+.22,0,h+6,"#5a3a22","#3a2414","#2a1a10"); box(x-w-.2,y-.22,x+w+.2,y+.22,h,h+8,"#5a3a22","#3a2414","#2a1a10");
+  const f=(u,v)=>P(x+u,y+.12,v);
+  if(!offen){ poly([f(-w+.1,h),f(w-.1,h),f(w-.1,0),f(-w+.1,0)],"#6d4a2a","#2a1a10",1.4*k);
+    for(const v of [14,44])poly([f(-w+.1,v+4),f(w-.1,v+4),f(w-.1,v-4),f(-w+.1,v-4)],"#3a3f46");
+    c.strokeStyle="#161a1f"; c.lineWidth=1.8*k; for(let i=0;i<hits;i++){ const u0=-.8+i*.45,a=f(u0,50-i*5),b=f(u0+.25,36-i*4),d=f(u0-.05,22-i*3); c.beginPath(); c.moveTo(a[0],a[1]); c.lineTo(b[0],b[1]); c.lineTo(d[0],d[1]); c.stroke(); } }
+  else { poly([f(-w+.1,h),f(w-.1,h),f(w-.1,0),f(-w+.1,0)],"#0e0a14"); glut(x,y+.1,26,40,"255,226,120"); poly([f(w-.1,h),f(w+.5,h-4),f(w+.5,-4),f(w-.1,0)],"#5a3d22","#2a1a10",1.2*k); }
+  if(laerm!=null&&laerm>=0){ for(let i=0;i<3;i++){ const u=(laerm+i*.33)%1; ell(x,y+1.4,0,.8+u*3.2,.8+u*3.2,null,"rgba(255,96,88,"+(.8*(1-u))+")",2.6); } }
+  sterne(x,y,h+18,n||2); }
+function spiegel(x,y,t,pct){ const k=CAM.z,E=[x-2.6,y+1.4],M1=[x-.5,y+1.4],M2=[x-.5,y-1.2],Z=[x+2.3,y-1.2];
+  platte(x,y,3.1,2.1,"rgba(40,32,70,.55)","rgba(217,169,74,.5)");
+  box(E[0]-.3,E[1]-.3,E[0]+.3,E[1]+.3,0,30,"#4d5a68","#2c333c","#1f252c"); glut(E[0]+.3,E[1],34,16,"255,226,120");
+  for(const [m,wink] of [[M1,0],[M2,1]]){ box(m[0]-.12,m[1]-.12,m[0]+.12,m[1]+.12,0,22,"#6a5a3a","#4a3c24","#322614"); const ang=wink?[[ -.4,.4],[.4,-.4]]:[[ -.4,-.4],[.4,.4]]; poly([P(m[0]+ang[0][0],m[1]+ang[0][1],42),P(m[0]+ang[1][0],m[1]+ang[1][1],42),P(m[0]+ang[1][0],m[1]+ang[1][1],20),P(m[0]+ang[0][0],m[1]+ang[0][1],20)],"rgba(180,220,255,.85)","#d9a94a",1.4*k); }
+  box(Z[0]-.35,Z[1]-.35,Z[0]+.35,Z[1]+.35,0,12,"#4a3a5a","#2e2438","#221a2c"); const kp=P(Z[0],Z[1],22); c.fillStyle=pct>=1?"#ffe08a":"#5a5a78"; c.strokeStyle="#0e1020"; c.lineWidth=k; c.beginPath(); c.moveTo(kp[0],kp[1]-8*k); c.lineTo(kp[0]+5*k,kp[1]); c.lineTo(kp[0],kp[1]+8*k); c.lineTo(kp[0]-5*k,kp[1]); c.closePath(); c.fill(); c.stroke();
+  const seg=[[[E[0]+.3,E[1],34],[M1[0],M1[1],34]],[[M1[0],M1[1],34],[M2[0],M2[1],34]],[[M2[0],M2[1],34],[Z[0],Z[1],34]]], l=seg.map(s=>Math.hypot(s[1][0]-s[0][0],s[1][1]-s[0][1])), sum=l.reduce((a,b)=>a+b,0); let rest=klemm(pct*1.15,0,1)*sum; for(let i=0;i<3;i++){ const u=klemm(rest/l[i],0,1); rest-=l[i]; if(u<=0)break; const a=seg[i][0],b=seg[i][1]; linie3([a,[lerp(a[0],b[0],u),lerp(a[1],b[1],u),34]],pct>=1?"rgba(255,226,120,.95)":"rgba(255,236,160,.8)",3); }
+  if(pct>=1)glut(Z[0],Z[1],26,40,"255,226,120"); sterne(x,y-.6,70,3); return {E,M1,M2,Z}; }
+function druckplatten(x,y,t,a,b,pct){ const k=CAM.z; const pl=[[x-1.2,y+.9,a],[x+1.2,y+.9,b]];
+  for(const [px,py,on] of pl){ box(px-.7,py-.7,px+.7,py+.7,0,2.5,on?"#3f7a4f":"#5a2a2a","#2a2a30","#1f1f24"); ell(px,py,2.5,.5,.5,null,on?"rgba(98,211,148,.95)":"rgba(255,96,88,.95)",2); }
+  linie3([[pl[0][0],pl[0][1],3],[x,y-1.2,3],[pl[1][0],pl[1][1],3]],"rgba(240,195,90,.55)",1.6,[4,3]);
+  const gy=y-2.3,h=64; box(x-1.5,gy-.25,x-1.25,gy+.25,0,h+8,"#5a5f68","#3a3f46","#2a2e35"); box(x+1.25,gy-.25,x+1.5,gy+.25,0,h+8,"#5a5f68","#3a3f46","#2a2e35"); box(x-1.5,gy-.25,x+1.5,gy+.25,h,h+8,"#5a5f68","#3a3f46","#2a2e35");
+  const hoch=pct*(h-6); const f=(u,v)=>P(x+u,gy+.12,v); poly([f(-1.25,h),f(1.25,h),f(1.25,0),f(-1.25,0)],"#0e0a14"); glut(x,gy+.1,26,pct>.2?40:0,"255,226,120");
+  c.save(); c.strokeStyle="#7a8089"; c.lineWidth=2*k; for(let i=-4;i<=4;i++){ const u=i*.28,a1=f(u,h),a2=f(u,hoch); c.beginPath(); c.moveTo(a1[0],a1[1]); c.lineTo(a2[0],a2[1]); c.stroke(); } const q1=f(-1.25,hoch),q2=f(1.25,hoch); c.beginPath(); c.moveTo(q1[0],q1[1]); c.lineTo(q2[0],q2[1]); c.stroke(); c.restore();
+  sterne(x,gy,h+20,3); balken(x,y+2.1,0,pct,{w:52}); }
+function hinweiswand(x,y,zettel,t,faelsch){ const k=CAM.z; box(x-1.8,y-.12,x+1.8,y+.12,0,62,"#4a301a","#33200f","#24160a"); box(x-1.7,y-.1,x+1.7,y+.14,6,58,"#2a2030","#1a1424","#150f1d"); const f=(u,v)=>P(x+u,y+.16,v);
+  zettel.forEach((z,i)=>{ const fals=faelsch&&i===faelsch.i; poly([f(z.u,z.v+z.h),f(z.u+z.w,z.v+z.h),f(z.u+z.w,z.v),f(z.u,z.v)],fals?"#f6efd6":"#f3e6c0",fals?"#e0605a":"#7a6a3a",(fals?1.8:1)*k); const a=f(z.u+z.w/2,z.v+z.h-1.2); c.fillStyle="#c0392b"; c.beginPath(); c.arc(a[0],a[1],1.6*k,0,7); c.fill(); c.strokeStyle="rgba(60,44,20,.7)"; c.lineWidth=k; for(let r=0;r<3;r++){ const l0=f(z.u+.1,z.v+z.h-6-r*5),l1=f(z.u+z.w-.1-(r===2?.15:0),z.v+z.h-6-r*5); c.beginPath(); c.moveTo(l0[0],l0[1]); c.lineTo(l1[0],l1[1]); c.stroke(); } }); }
+function tresor(x,y,offen,pct){ const k=CAM.z; box(x-.6,y-.5,x+.6,y+.5,0,40,"#4d5a68","#2c333c","#1f252c"); const f=(u,v)=>P(x+u,y+.5,v); poly([f(-.5,36),f(.5,36),f(.5,4),f(-.5,4)],offen?"#0e0a14":"#3a444f","#161a1f",k); if(!offen){ const p=f(0,24); c.strokeStyle="#d9a94a"; c.lineWidth=1.8*k; c.beginPath(); c.arc(p[0],p[1],6*k,0,7); c.stroke(); c.beginPath(); c.moveTo(p[0],p[1]); c.lineTo(p[0]+Math.cos(pct*12)*5*k,p[1]+Math.sin(pct*12)*5*k); c.stroke(); } else glut(x,y+.5,22,40,"255,226,120"); sterne(x,y,54,3); }
+function fallenflur(x,y,t,lauf){ const k=CAM.z; platte(x,y,3.0,.9,"#1f1a26","rgba(217,169,74,.45)");
+  const ph=[0,.33,.66]; for(let i=0;i<3;i++){ const fx=x-1.7+i*1.7, auf=((t*.35+ph[i])%1)<.45; box(fx-.5,y-.55,fx+.5,y+.55,0,1,"#0b0a10","#0b0a10","#0b0a10"); if(auf){ for(let s=-1;s<=1;s++)for(let r=-1;r<=1;r++){ const sx=fx+s*.28,sy=y+r*.28; poly([P(sx-.09,sy+.09,0),P(sx+.09,sy+.09,0),P(sx,sy,18)],"#c9c9d6","#2a2d33",.8*k); } } else { c.fillStyle="rgba(201,201,214,.25)"; for(let s=-1;s<=1;s++)for(let r=-1;r<=1;r++){ const p=P(fx+s*.28,y+r*.28,1); c.fillRect(p[0]-1*k,p[1]-1*k,2*k,2*k); } } }
+  const hx=x+1.2,hy=y+1.9; box(hx-.3,hy-.2,hx+.3,hy+.2,0,12,"#4d5a68","#2c333c","#1f252c"); const hp=P(hx,hy,12); c.strokeStyle="#c9a85a"; c.lineWidth=3*k; c.lineCap="round"; c.beginPath(); c.moveTo(hp[0],hp[1]); c.lineTo(hp[0]+9*k,hp[1]-10*k); c.stroke();
+  sterne(x,y,40,3); return {hx,hy}; }
+function sternenuhr(x,y,t,pct,offen){ const k=CAM.z;
+  box(x-1.5,y-1.1,x+1.5,y+1.1,0,10,"#4a3a5a","#2e2438","#221a2c"); box(x-.35,y-.35,x+.35,y+.35,10,30,"#3e3050","#2a2038","#1e1628");
+  const zc=64,r=1.35, pp=(a,rr)=>P(x,y+Math.cos(a)*r*rr,zc+Math.sin(a)*r*28*rr);
+  if(offen)glut(x,y,zc,80,"255,226,120");
+  c.beginPath(); for(let i=0;i<=40;i++){ const q=pp(i/40*6.2832,1); i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]); } c.closePath(); c.fillStyle=offen?"rgba(40,32,70,.9)":"rgba(20,22,52,.92)"; c.fill(); c.strokeStyle="#d9a94a"; c.lineWidth=4*k; c.stroke();
+  const lit=Math.floor(pct*12+.001);
+  for(let i=0;i<12;i++){ const a=-Math.PI/2+i/12*6.2832,q=pp(a,.82); c.fillStyle=i<lit?"#ffe08a":"#5a5a78"; c.strokeStyle="#0e1020"; c.lineWidth=k; sternchen(q[0],q[1],(i<lit?5.2:3.8)*k); }
+  const m=P(x,y,zc),a1=pp(-Math.PI/2+pct*6.2832,.62),a2=pp(-Math.PI/2+t*.5,.4); c.strokeStyle="#f4e6c4"; c.lineWidth=3*k; c.lineCap="round"; c.beginPath(); c.moveTo(m[0],m[1]); c.lineTo(a1[0],a1[1]); c.stroke(); c.lineWidth=2*k; c.strokeStyle="#9aa7ba"; c.beginPath(); c.moveTo(m[0],m[1]); c.lineTo(a2[0],a2[1]); c.stroke();
+  zahnrad(m[0]-3*k,m[1]+2*k,6*k,pct*40,"#b7a06a"); sterne(x,y,zc+48,4); text(Math.round(pct*100)+" %",m[0],m[1]+20*k,{px:15,col:offen?"#ffe08a":"#f4e6c4"}); }
+function pult(x,y,schreibt){ box(x-.4,y-.3,x+.4,y+.3,0,15,"#5b3a20","#3b2414","#2a1a10"); poly([P(x-.3,y-.2,17),P(x+.3,y-.2,17),P(x+.3,y+.2,15),P(x-.3,y+.2,15)],"#f1e4bd","#7a6a3a",CAM.z); if(schreibt){ const p=P(x,y,18),k=CAM.z; c.strokeStyle="#d9a94a"; c.lineWidth=1.6*k; c.beginPath(); c.arc(p[0],p[1],5*k,0,7); c.stroke(); } }
+function kurbel(x,y,an,t){ box(x-.45,y-.35,x+.45,y+.35,0,16,"#4d5a68","#2c333c","#1f252c"); const p=P(x,y,22),k=CAM.z,a=an?t*4:0.8; c.strokeStyle="#c9a85a"; c.lineWidth=3*k; c.lineCap="round"; c.beginPath(); c.moveTo(p[0],p[1]); c.lineTo(p[0]+Math.cos(a)*10*k,p[1]+Math.sin(a)*7*k); c.stroke(); c.fillStyle="#2a1f0c"; c.beginPath(); c.arc(p[0],p[1],2.4*k,0,7); c.fill(); }
+function siegel(x,y,t,pct,offen){ const k=CAM.z; ell(x,y,0,2.5,2.5,"rgba(26,20,40,.92)","#d9a94a",2.4); ell(x,y,0,1.9,1.9,null,"rgba(217,169,74,.5)",1.2);
+  for(let i=0;i<3;i++){ const a0=-Math.PI/2+i*2.0944,a1=a0+2.0944*.86, lit=pct>(i+.999)/3?1:klemm(pct*3-i,0,1); c.save(); c.lineCap="round"; c.lineWidth=7*k; c.strokeStyle=lit>=1?"#ffe08a":"rgba(120,120,160,.55)"; c.beginPath(); for(let s=0;s<=18;s++){ const a=lerp(a0,a1,s/18),p=P(x+Math.cos(a)*2.15,y+Math.sin(a)*2.15,0); s?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]); } c.stroke(); if(lit>0&&lit<1){ c.lineWidth=7*k; c.strokeStyle="#ffe08a"; c.beginPath(); for(let s=0;s<=18*lit;s++){ const a=lerp(a0,a1,s/18),p=P(x+Math.cos(a)*2.15,y+Math.sin(a)*2.15,0); s?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]); } c.stroke(); } c.restore();
+    const ic=P(x+Math.cos((a0+a1)/2)*2.9,y+Math.sin((a0+a1)/2)*2.9,6); text(["I","II","III"][i],ic[0],ic[1],{px:15,col:"#f4e6c4"}); }
+  box(x-.4,y-.4,x+.4,y+.4,0,46,"#3e3050","#2a2038","#1e1628"); if(offen)glut(x,y,60,70,"255,226,120"); const sp=P(x,y,58),w=sp; c.fillStyle="#ffe08a"; c.strokeStyle="#1a1206"; c.lineWidth=1.4*k; sternchen(w[0],w[1],8*k);
+  zahnrad(P(x,y,28)[0],P(x,y,28)[1],7*k,t*1.2,"#b7a06a"); sterne(x,y,88,5); text(Math.round(pct*100)+" %",P(x,y,0)[0],P(x,y,0)[1]+26*k,{px:15,col:offen?"#ffe08a":"#f4e6c4"}); }
+function tisch(x,y,team){ const T=TEAMS[team]; box(x-1.25,y-.7,x+1.25,y+.7,0,13,"#6b4a2a","#4a301a","#34200f"); poly([P(x-1.25,y-.7,13),P(x+1.25,y-.7,13),P(x+1.25,y+.7,13),P(x-1.25,y+.7,13)],T.col+"d0",T.col,1.4*CAM.z); }
+function fundstein(x,y,zz){ const p=P(x,y,zz),k=CAM.z; glut(x,y,zz,22,"255,226,120"); c.fillStyle="#f0c35a"; c.strokeStyle="#1a1206"; c.lineWidth=1.5*k; c.beginPath(); c.moveTo(p[0],p[1]-8*k); c.lineTo(p[0]+6.5*k,p[1]); c.lineTo(p[0],p[1]+6.5*k); c.lineTo(p[0]-6.5*k,p[1]); c.closePath(); c.fill(); c.stroke(); }
+// Deko und Deckung
+function saeule(x,y){ box(x-.4,y-.4,x+.4,y+.4,0,6,"#7a7480","#58525e","#443f4a"); box(x-.26,y-.26,x+.26,y+.26,6,74,"#8a8490","#625c68","#4c4752"); box(x-.4,y-.4,x+.4,y+.4,74,82,"#7a7480","#58525e","#443f4a"); }
+function fasswand(x,y){ for(const [dx,dy] of [[-.55,0],[.55,0],[0,.9]]){ const h=34; ell(x+dx,y+dy,0,.45,.45,"#2a1a10"); box(x+dx-.38,y+dy-.38,x+dx+.38,y+dy+.38,0,h,"#6b4a2a","#4a301a","#34200f"); ell(x+dx,y+dy,h,.4,.4,"#7b5430","#2a1a10",1); for(const z of [8,26])ell(x+dx,y+dy+.2,z,.4,.1,null,"#2a1a10",1.4); } }
+function regalBlock(x,y){ buecherwand(x,y,0,0); }
+function statue(x,y){ box(x-.5,y-.5,x+.5,y+.5,0,14,"#7a7480","#58525e","#443f4a"); box(x-.28,y-.2,x+.28,y+.2,14,52,"#9a949c","#6c666e","#55505a"); const p=P(x,y,60),k=CAM.z; c.fillStyle="#9a949c"; c.strokeStyle="#2a2a30"; c.lineWidth=k; c.beginPath(); c.arc(p[0],p[1],7*k,0,7); c.fill(); c.stroke(); linie3([[x-.4,y,50],[x-.9,y,70]],"#9a949c",3); }
+function fackelstaender(x,y,t){ box(x-.15,y-.15,x+.15,y+.15,0,56,"#3a3f46","#2a2e35","#1f2227"); box(x-.4,y-.4,x+.4,y+.4,0,4,"#3a3f46","#2a2e35","#1f2227"); const p=P(x,y,60),im=B("fackel"),k=CAM.z*1.5; glut(x,y,66,60,"255,170,70"); if(im){ const fr=Math.floor(t*10)%9; c.drawImage(im,fr*32,0,32,64,p[0]-8*k,p[1]-32*k,16*k,32*k); } lichtfleck(x,y,3.4,"255,170,70",.32); }
+function lichtfleck(x,y,r,col,a){ const p=P(x,y,0),k=CAM.z; c.save(); c.translate(p[0],p[1]); c.scale(1,.55); const g=c.createRadialGradient(0,0,0,0,0,r*HALB*1.41*k); g.addColorStop(0,"rgba("+col+","+a+")"); g.addColorStop(1,"rgba("+col+",0)"); c.fillStyle=g; c.beginPath(); c.arc(0,0,r*HALB*1.41*k,0,7); c.fill(); c.restore(); }
+function teppich(x,y){ platte(x,y,1.9,1.3,"rgba(74,22,38,.94)","#d9a94a"); platte(x,y,1.55,.95,null,"rgba(217,169,74,.45)"); const p=P(x,y,0),k=CAM.z; c.fillStyle="rgba(217,169,74,.35)"; c.beginPath(); c.moveTo(p[0],p[1]-9*k); c.lineTo(p[0]+14*k,p[1]); c.lineTo(p[0],p[1]+9*k); c.lineTo(p[0]-14*k,p[1]); c.closePath(); c.fill(); }
+function paravent(x,y){ for(let i=0;i<3;i++){ const u0=x-1.2+i*.8,u1=u0+.8,dy=i%2?.3:-.3; poly([P(u0,y+dy,56),P(u1,y-dy,56),P(u1,y-dy,2),P(u0,y+dy,2)],["#5a3a6a","#6a4a7a","#5a3a6a"][i],"#2a1a30",CAM.z); } }
+function zettelBlock(x,y,t){ for(let i=0;i<4;i++){ const dx=-.9+i*.6; poly([P(x+dx,y,2),P(x+dx+.4,y,2),P(x+dx+.4,y+.3,2),P(x+dx,y+.3,2)],i===2?"#f6efd6":"#f3e6c0",i===2?"#e0605a":"#7a6a3a",CAM.z); } }
+
+// ---------- Rätsel-Pool (Daten) ----------
+// stufen: Sterne, an denen der Typ vorkommt; zonen: wand | boden | mitte; art: logik | verhoer | mechanik (wie die Engine heute, ISPY_RAETSEL_SUBSKILL)
+const ART={logik:"Logik",verhoer:"Verhör",mechanik:"Mechanik"}, ZIEL={logik:.376,verhoer:.365,mechanik:.259};
+const PKT={1:10,2:25,3:45,4:70,5:100}, DAUER={1:[4,6],2:[6,9],3:[9,14],4:[15,22],5:[25,35]};
+const POOL=[
+ {id:"truhe",name:"Truhe mit Schloss",art:"mechanik",stufen:[1,2,3],zonen:["wand","boden"],plaetze:"1",dauer:"4–14 s je Stern",weise:"Grund",
+  werte:"Dexterity (Schloss), Awareness (richtige Zahl sehen)",stoeren:"Schubsen am Möbel reißt den Löser weg, der Balken hält, sein Stand bleibt.",asset:["alt","Seitenbild truhe_1 bis 3 vorhanden, Iso neu"],tag:{werkstatt:3,gewoelbe:3}},
+ {id:"akten",name:"Aktenschrank / Schreibtisch",art:"logik",stufen:[1],zonen:["wand","boden"],plaetze:"1",dauer:"4–6 s",weise:"Grund",
+  werte:"Intelligence, Awareness (die richtige Schublade zuerst)",stoeren:"Wache knallt die Lade zu: ein Fehlgriff, nur Zeit. Am Schreibtisch kann man von zwei Seiten stören.",asset:["alt","ispy_aktenschrank, ispy_schreibtisch vorhanden (Seitenbild), Iso neu"],tag:{archiv:4,salon:2,sternwarte:2}},
+ {id:"buecher",name:"Bücherwand",art:"logik",stufen:[1,2],zonen:["wand"],plaetze:"1",dauer:"4–9 s",weise:"Rätsel-Weg",
+  werte:"Intelligence (Reihenfolge), Awareness (fehlender Staub)",stoeren:"Gegner schiebt ein gezogenes Buch zurück: +3 s und ein Fehlversuch.",asset:["neu","Regalwand mit ziehbaren Büchern, Geheimfach"],tag:{archiv:4,salon:2,sternwarte:2}},
+ {id:"zeuge",name:"Zeugenstuhl",art:"verhoer",stufen:[2,3],zonen:["boden"],plaetze:"1",dauer:"6–9 s, ★3 9–14 s",weise:"Weg-Wahl",
+  werte:"Druck: Torment (laut, kleiner Lärmring). Charme: Charisma (leise, +2 s). Awareness erkennt die Lüge",stoeren:"Gegner redet dazwischen, der Zeuge verstummt: nur Zeit. ★3 ist das Kreuzverhör: zwei Zeugen widersprechen sich.",asset:["alt","ispy_verhoerstuhl vorhanden (Seitenbild), Zeugen neu"],tag:{salon:4,gewoelbe:3,werkstatt:1}},
+ {id:"waage",name:"Waage der Gewichte",art:"logik",stufen:[1,2],zonen:["boden"],plaetze:"1",dauer:"4–9 s",weise:"Rätsel-Weg",
+  werte:"Intelligence (rechnen), Awareness (gezinktes Gewicht)",stoeren:"Gegner klaut ein Gewicht: der Löser muss es zurückholen, +3 s.",asset:["neu","Waage, Gewichte mit Zahl"],tag:{sternwarte:3,salon:2,archiv:2}},
+ {id:"tor",name:"Tor-Kammer",art:"mechanik",stufen:[2,3],zonen:["wand"],plaetze:"1 (Ramm. 2)",dauer:"5–8 s",weise:"Drei Wege",
+  werte:"Eintreten: Will + Determination (laut). Schloss: Dexterity (leise). Rammbock zu zweit: Will + Spirit",stoeren:"Lärmring ruft die Gegner, Wache hält sie am Tor auf.",asset:["neu","Tor mit Rissen in vier Stufen, Rammbock"],tag:{zeughaus:4,werkstatt:3,gewoelbe:3}},
+ {id:"spiegel",name:"Spiegel-Rätsel",art:"logik",stufen:[3],zonen:["boden","mitte"],plaetze:"1 (+1 Helfer)",dauer:"9–14 s",weise:"Rätsel-Weg",
+  werte:"Intelligence (Strahl lesen), Dexterity (Spiegel drehen)",stoeren:"Gegner tritt in den Strahl (Schatten) oder dreht einen Spiegel zurück: nur Zeit.",asset:["neu","drei Spiegel, Lichtquelle, Kristall, Strahl-Effekt"],tag:{sternwarte:5,archiv:1,salon:2}},
+ {id:"platten",name:"Druckplatten-Pforte",art:"mechanik",stufen:[3],zonen:["boden","mitte"],plaetze:"2 (beide)",dauer:"8–12 s",weise:"Zu zweit",
+  werte:"Dexterity (Gitter), Spirit (zu zweit im Takt)",stoeren:"Gegner schubst einen von der Platte: das Gitter sinkt, der Balken hält.",asset:["neu","zwei Platten, Gittertor, Kette"],tag:{zeughaus:3,gewoelbe:3,werkstatt:2}},
+ {id:"wand",name:"Hinweiswand und Tresor",art:"verhoer",stufen:[3],zonen:["wand"],plaetze:"1 (+ Späher)",dauer:"Lesen 4 s, Tresor 9 s",weise:"Falsche Fährte",
+  werte:"Awareness (Fälschung sehen), Charisma (Fälschung hängen), Torment (Späher einschüchtern). Nebenweg: Dexterity am Tresor",stoeren:"Gefälschter Zettel, Schatten, der dem Leser folgt.",asset:["neu","Hinweiswand mit Zetteln, Tresor, Fährtenlinie"],tag:{archiv:3,salon:3,gewoelbe:1}},
+ {id:"fallen",name:"Fallenflur",art:"mechanik",stufen:[3],zonen:["boden","mitte"],plaetze:"1 Läufer (+ Hebel)",dauer:"9–14 s",weise:"Gegner nutzt Objekt",
+  werte:"Speed + Awareness (Takt lesen), Dexterity (Hebel)",stoeren:"Wer am Hebel steht, löst die Falle früher aus: Läufer verliert Zeit.",asset:["neu","Spitzenfelder in Iso, Hebel; falle_spitzen prüfen"],tag:{zeughaus:3,gewoelbe:3,werkstatt:3}},
+ {id:"uhr",name:"Sternenuhr",art:"logik+mechanik",stufen:[4],zonen:["mitte"],plaetze:"2 + Wachen",dauer:"15–22 s",weise:"Großes Rätsel",
+  werte:"Lesen: Intelligence. Räder: Dexterity. Zusammen: Spirit",stoeren:"Wachen gegen Störer: Ablenken und Schleichen.",asset:["neu","Sternenuhr, Pult, Räderwerk (Platzhalter hier gezeichnet)"],tag:{sternwarte:4,salon:2,archiv:2}},
+ {id:"siegel",name:"Das Siegel",art:"drei",stufen:[5],zonen:["mitte"],plaetze:"2 + Wache",dauer:"25–35 s",weise:"Selten",
+  werte:"Drei Takte: Logik, Verhör, Mechanik. Nach jedem Takt wechseln die Plätze",stoeren:"Fortschritt hält zwischen den Takten, Störer wirft nur Zeit zurück.",asset:["neu","Siegelplatte mit drei Takten, Obelisk"],tag:{gewoelbe:2,zeughaus:2,sternwarte:2}}
+];
+const ARTANTEIL={uhr:{logik:.5,mechanik:.5},siegel:{logik:1/3,verhoer:1/3,mechanik:1/3}};
+const artAnteile=(typ)=>ARTANTEIL[typ.id]||{[typ.art]:1};
+const HUELLEN={
+ werkstatt:{name:"Werkstatt",boden:"boden_pflaster",tint:"rgba(40,26,14,.5)",wand:"rgba(40,24,12,.58)",teppich:"rgba(86,52,26,.94)",deko:"regale",text:"Werkbänke, Fässer, Seile"},
+ archiv:{name:"Archiv",boden:"boden_stein",tint:"rgba(20,18,40,.5)",wand:"rgba(26,18,38,.62)",teppich:"rgba(40,40,86,.94)",deko:"archiv",text:"Aktenwände, Leseteppich"},
+ salon:{name:"Salon",boden:"boden_pflaster",tint:"rgba(64,20,34,.48)",wand:"rgba(60,20,36,.55)",teppich:"rgba(74,22,38,.94)",deko:"salon",text:"Gemälde, Vorhänge, Sessel"},
+ gewoelbe:{name:"Gewölbekeller",boden:"boden_stein",tint:"rgba(10,14,16,.62)",wand:"rgba(10,14,18,.7)",teppich:"rgba(40,50,40,.9)",deko:"gewoelbe",text:"Bögen, Fässer, Fackeln"},
+ sternwarte:{name:"Sternwarte",boden:"boden_stein",tint:"rgba(14,18,60,.55)",wand:"rgba(14,18,54,.66)",teppich:"rgba(30,30,90,.94)",deko:"sternwarte",text:"Kuppelfenster, Sternkarte"},
+ zeughaus:{name:"Zeughaus",boden:"boden_erde",tint:"rgba(40,30,20,.5)",wand:"rgba(44,34,26,.6)",teppich:"rgba(86,30,26,.94)",deko:"zeughaus",text:"Waffenständer, Schilde"}
+};
+const HUELLEN_IDS=Object.keys(HUELLEN);
+
+// ---------- Hülle (Raum) auf eine Fläche malen ----------
+function baueHalle(h){
+  const H=HUELLEN[h],AX0=NY*HALB,AY0=170,AW=(NX+NY)*HALB,AH=(NX+NY)*HALB/2+AY0+30,W=cvNeu(AW,AH),g=W.getContext("2d"); g.imageSmoothingEnabled=false;
+  const fl=f=>{ g.save(); g.setTransform(HALB/PPT,HALB/(2*PPT),-HALB/PPT,HALB/(2*PPT),AX0,AY0); f(); g.restore(); };
+  const boden=B(H.boden)||B("boden_pflaster"),stein=B("boden_stein");
+  fl(()=>{ g.fillStyle=g.createPattern(boden,"repeat"); g.fillRect(0,0,NX*PPT,NY*PPT); g.fillStyle=H.tint; g.fillRect(0,0,NX*PPT,NY*PPT);
+    g.fillStyle=H.teppich; g.fillRect(7.2*PPT,2.6*PPT,9.6*PPT,10.6*PPT); g.strokeStyle="#d9a94a"; g.lineWidth=.14*PPT; g.strokeRect(7.4*PPT,2.8*PPT,9.2*PPT,10.2*PPT); g.strokeStyle="rgba(217,169,74,.45)"; g.lineWidth=.07*PPT; g.strokeRect(7.9*PPT,3.3*PPT,8.2*PPT,9.2*PPT);
+    for(let i=0;i<5;i++){ const cx=12*PPT,cy=(4.4+i*2.1)*PPT,r=.55*PPT; g.fillStyle="rgba(217,169,74,.32)"; g.beginPath(); g.moveTo(cx,cy-r); g.lineTo(cx+r,cy); g.lineTo(cx,cy+r); g.lineTo(cx-r,cy); g.closePath(); g.fill(); }
+    for(const [x0,col] of [[1.4,"242,160,61"],[18.6,"69,176,201"]]){ g.fillStyle="rgba("+col+",.2)"; g.fillRect(x0*PPT,10.2*PPT,4.2*PPT,3.8*PPT); g.strokeStyle="rgba("+col+",.85)"; g.lineWidth=.1*PPT; g.setLineDash([.5*PPT,.3*PPT]); g.strokeRect(x0*PPT,10.2*PPT,4.2*PPT,3.8*PPT); g.setLineDash([]); }
+    for(const [x0,y0,x1,y1,d] of [[0,0,NX,3,0],[0,0,3,NY,1],[0,NY-2,NX,NY,2],[NX-2,0,NX,NY,3]]){ const gr=d===0?g.createLinearGradient(0,y0*PPT,0,y1*PPT):d===1?g.createLinearGradient(x0*PPT,0,x1*PPT,0):d===2?g.createLinearGradient(0,y1*PPT,0,y0*PPT):g.createLinearGradient(x1*PPT,0,x0*PPT,0); gr.addColorStop(0,"rgba(0,0,0,.5)"); gr.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle=gr; g.fillRect(x0*PPT,y0*PPT,(x1-x0)*PPT,(y1-y0)*PPT); } });
+  const WH=124;
+  const regal=(u,w,anz)=>{ g.fillStyle="#2a1a10"; g.fillRect(u,20,w,88); for(let r=0;r<4;r++){ const v=22+r*21; g.fillStyle="#4a2f18"; g.fillRect(u,v,w,3); let x=u+3,b=0; while(x<u+w-8){ const bw=3+((hash2(b,r,u)*5)|0), bh=11+((hash2(b,r+9,u)*8)|0); g.fillStyle=["#7a2a2a","#2f4f7a","#3f6a3a","#8a6a2a","#5a3a6a","#6a5a4a"][(hash2(b,r,7)*6)|0]; g.fillRect(x,v+3,bw,bh); x+=bw+1; b++; } } };
+  const wand=seite=>{ g.save(); const n=seite?NY:NX; if(seite===0)g.setTransform(HALB/PPT,HALB/(2*PPT),0,-1,AX0,AY0); else g.setTransform(-HALB/PPT,HALB/(2*PPT),0,-1,AX0,AY0);
+    g.fillStyle=g.createPattern(stein,"repeat"); g.fillRect(0,0,n*PPT,WH); g.fillStyle=H.wand; g.fillRect(0,0,n*PPT,WH);
+    g.fillStyle="#2c2030"; g.fillRect(0,0,n*PPT,18); g.fillStyle="#4a3a52"; g.fillRect(0,16,n*PPT,3); g.fillStyle="#1d1522"; g.fillRect(0,WH-6,n*PPT,6);
+    if(seite===0){ const d=H.deko;
+      if(d==="regale"){ for(const m of [1.0,5.2,15.4,19.6])regal(m*PPT,3.4*PPT); }
+      else if(d==="archiv"){ for(const m of [.8,4.4,8,11.6,15.2,18.8])regal(m*PPT,3.0*PPT); }
+      else if(d==="salon"){ for(const [m,w,col] of [[1.6,2.6,"#6a3a2a"],[5.4,3.4,"#2f4a6a"],[10,4,"#5a4a2a"],[15,3.2,"#3f5a3a"],[19.4,2.6,"#6a3a4a"]]){ const u=m*PPT,ww=w*PPT; g.fillStyle="#d9a94a"; g.fillRect(u-4,30,ww+8,64); g.fillStyle=col; g.fillRect(u,34,ww,56); g.fillStyle="rgba(255,255,255,.12)"; g.fillRect(u+6,40,ww*.5,20); }
+        for(const m of [3.6,13.2]){ g.fillStyle="rgba(120,20,40,.7)"; g.fillRect(m*PPT,20,1.6*PPT,90); } }
+      else if(d==="gewoelbe"){ for(const m of [1.4,7.4,13.4,19.4]){ const u=m*PPT,w=3.6*PPT; g.fillStyle="#0c0a10"; g.fillRect(u,40,w,70); g.beginPath(); g.ellipse(u+w/2,40,w/2,26,0,Math.PI,0); g.fill(); g.strokeStyle="#4a4a52"; g.lineWidth=4; g.strokeRect(u,40,w,70); g.beginPath(); g.ellipse(u+w/2,40,w/2+2,28,0,Math.PI,0); g.stroke(); for(let i=0;i<3;i++){ g.fillStyle="#4a2f18"; g.fillRect(u+6+i*20,84-i*4,16,26); } } }
+      else if(d==="sternwarte"){ const u=3.0*PPT,w=18*PPT; g.fillStyle="#0c1030"; g.fillRect(u,26,w,78); g.strokeStyle="#d9a94a"; g.lineWidth=2; g.strokeRect(u,26,w,78); for(let i=0;i<90;i++){ g.fillStyle="#f0e0a0"; g.fillRect(u+6+hash2(i,1,2)*(w-12),32+hash2(i,2,2)*66,2,2); } g.strokeStyle="rgba(240,224,160,.5)"; g.lineWidth=1; g.beginPath(); for(const [a,b2] of [[.1,.3],[.2,.5],[.3,.35],[.4,.6],[.5,.4],[.62,.55],[.74,.3],[.86,.5]])g.lineTo(u+a*w,32+b2*60); g.stroke(); }
+      else if(d==="zeughaus"){ for(const m of [1.2,5.6,10,14.4,18.8]){ const u=m*PPT,w=3.4*PPT; g.fillStyle="#2a1a10"; g.fillRect(u,34,w,66); g.strokeStyle="#4a2f18"; g.lineWidth=2; g.strokeRect(u,34,w,66); for(let i=0;i<5;i++){ g.strokeStyle="#c9c9d6"; g.lineWidth=2; g.beginPath(); g.moveTo(u+8+i*10,92); g.lineTo(u+12+i*9,44); g.stroke(); g.fillStyle="#6a5a3a"; g.fillRect(u+6+i*10,88,6,6); } g.fillStyle=["#7a2a2a","#2f4f7a"][((m*3)|0)%2]; g.beginPath(); g.arc(u+w/2,24,9,0,7); g.fill(); } } }
+    else { const fen=(m,warm)=>{ const u=m*PPT; g.fillStyle="#1a0f09"; g.fillRect(u-.2*PPT,50,2.8*PPT,60); g.fillStyle=warm?"rgba(255,196,110,.8)":"rgba(120,160,230,.62)"; g.fillRect(u,53,2.4*PPT,54); g.fillStyle="#2a1a10"; g.fillRect(u+1.1*PPT,53,.18*PPT,54); g.fillRect(u,78,2.4*PPT,3); };
+      fen(.9,false); fen(6.0,false); fen(12.4,false);
+      const du=8.4*PPT,dw=2.2*PPT; g.fillStyle="#120c14"; g.fillRect(du,0,dw,84); g.beginPath(); g.ellipse(du+dw/2,84,dw/2,18,0,Math.PI,0); g.fill(); g.strokeStyle="#6b4a2a"; g.lineWidth=4; g.strokeRect(du-2,0,dw+4,84); g.beginPath(); g.ellipse(du+dw/2,84,dw/2+2,20,0,Math.PI,0); g.stroke(); g.fillStyle="rgba(240,195,90,.2)"; g.fillRect(du+3,3,dw-6,80);
+      const ban=(m,col)=>{ const u=m*PPT; g.fillStyle=col; g.fillRect(u,36,1.2*PPT,52); g.beginPath(); g.moveTo(u,88); g.lineTo(u+.6*PPT,98); g.lineTo(u+1.2*PPT,88); g.fill(); g.fillStyle="rgba(255,255,255,.35)"; g.fillRect(u+.38*PPT,48,.44*PPT,.44*PPT); }; ban(4.3,TEAMS[0].col); ban(10.9,TEAMS[1].col); }
+    g.restore(); };
+  wand(0); wand(1);
+  g.save(); g.strokeStyle="rgba(0,0,0,.6)"; g.lineWidth=3; g.beginPath(); g.moveTo(AX0,AY0); g.lineTo(AX0+NX*HALB,AY0+NX*HALB/2); g.moveTo(AX0,AY0); g.lineTo(AX0-NY*HALB,AY0+NY*HALB/2); g.stroke(); g.restore();
+  return {W,AX0,AY0,AW,AH};
+}
+const HALLEN_BILD={}; const halleBild=h=>HALLEN_BILD[h]||(HALLEN_BILD[h]=baueHalle(h));
+function zeichneHalle(bild,zoom,mx,my){ // Bild so legen, dass iso(mx,my) in der Mitte der Fläche liegt
+  const p=P(0,0,0),k=CAM.z; c.imageSmoothingEnabled=false; c.drawImage(bild.W,p[0]-bild.AX0*k,p[1]-bild.AY0*k,bild.AW*k,bild.AH*k); }
+
+// ---------- Katalog: Karten-Szenen ----------
+// Jede Szene: (t, Zeit in Sekunden) -> zeichnet Boden-Scheibe, Möbel, Figuren. p = Fortschritt in der Schleife.
+const SCHLEIFE=10;
+const zyk=(t,a,b)=>klemm((t%SCHLEIFE-a)/(b-a),0,1);
+function scheibe(w,h){ platte(0,0,w,h,"#1b1624","rgba(217,169,74,.35)"); c.save(); c.strokeStyle="rgba(244,230,196,.05)"; c.lineWidth=1; c.restore(); }
+const SZENEN={
+ truhe:(t)=>{ const p=zyk(t,1,7),auf=p>=1; scheibe(2.2,1.8); truhe(0,-.2,2,auf); balken(0,.7,0,p,{w:48}); fig("camille",-.4,1.3,0,-.2,0,{ring:auf?null:"98,211,148",hupf:p>0&&p<1?t:0}); fig("devastator",2.3,1.4,0,.3,1,{}); },
+ akten:(t)=>{ const p=zyk(t,1,6),n=Math.floor(t%SCHLEIFE/1.8)%3; scheibe(2.0,1.6); if(Math.floor(t/SCHLEIFE)%2===0)aktenschrank(0,-.4,p>=1?1:(p>.3?n:-1),1); else schreibtisch(0,-.4,p>=1,1); balken(0,.8,0,p,{w:44}); fig("ithuriel",.2,1.5,0,-.4,0,{ring:"98,211,148",hupf:p>0&&p<1?t:0}); text(p<1?["Lade 1?","Lade 2?","Lade 3?"][n]:"Treffer!",P(.2,1.5,0)[0],P(.2,1.5,0)[1]-62*CAM.z,{px:13,col:"#f0c35a"}); },
+ buecher:(t)=>{ const p=zyk(t,1,8); scheibe(2.4,1.6); buecherwand(0,-.8,p,t); balken(0,.8,0,p,{w:50}); fig("camille",-.5,1.0,0,-.8,0,{ring:"98,211,148",hupf:p>0&&p<1?t:0}); fig("drop-dead",2.0,.2,.3,-.6,1,{rolle:p>.4&&p<.95?"Schiebt zurück":null}); },
+ zeuge:(t)=>{ const p=zyk(t,1,8),druck=t%SCHLEIFE<5,kreuz=Math.floor(t/SCHLEIFE)%2===1; scheibe(kreuz?2.8:2.2,1.7); if(kreuz){ zeugenstuhl(-1.0,-.2,p,t); zeugenstuhl(1.0,-.2,p,t+1.6); } else zeugenstuhl(0,-.2,p,t); fig("devastator",-.2,1.35,0,-.2,0,{rolle:druck?"Druck":"Charme",ring:"98,211,148"}); if(p>.5&&p<.95)for(let i=0;i<2;i++){ const u=((t*.7)+i*.5)%1; if(druck)ell(0,.9,0,.5+u*1.3,.5+u*1.3,null,"rgba(255,96,88,"+(.5*(1-u))+")",2); } },
+ waage:(t)=>{ const p=zyk(t,1.5,8),dieb=t%SCHLEIFE>3.4&&t%SCHLEIFE<5; scheibe(2.6,1.9); waage(0,-.3,p,t,dieb); fig("ithuriel",-.9,1.5,0,-.3,0,{ring:"98,211,148",hupf:p>0&&p<1?t:0}); fig("rahel",dieb?1.2:2.4,dieb?1.1:1.7,.6,.7,1,{rolle:dieb?"Klaut Gewicht":null}); },
+ tor:(t)=>{ const m=t%SCHLEIFE,tr=klemm((m-2)/3.2,0,1),hits=Math.min(4,Math.floor(tr*4.2)),offen=tr>=1,laerm=m>2&&m<7?((m-2)*.5)%1:-1; scheibe(2.6,1.6); tor(0,-.6,hits,offen,2,laerm); fig("enforcer",-.5,.7,0,-.6,0,{ring:"98,211,148",rolle:"Tor!"}); const gx=lerp(3.6,1.4,sm((m-4)/3)),gy=lerp(2.6,1.0,sm((m-4)/3)); fig("drop-dead",gx,gy,0,-.6,1,{}); },
+ spiegel:(t)=>{ const p=zyk(t,1,8.5),blk=(t%SCHLEIFE>4&&t%SCHLEIFE<5.6); const g=spiegel(0,0,t,blk?Math.min(p,.34):p); fig("camille",g.M1[0]+.9,g.M1[1]+.8,g.M1[0],g.M1[1],0,{ring:"98,211,148",hupf:p>0&&p<1&&!blk?t:0}); fig("drop-dead",blk?g.M1[0]-.5:2.7,blk?g.M1[1]-1.3:1.3,g.M1[0],g.M1[1],1,{rolle:blk?"Schatten im Strahl":null}); },
+ platten:(t)=>{ const m=t%SCHLEIFE,s=m>5.2&&m<6.6,a=m>1.2,b=m>2.2&&!s, pct=a&&b?Math.min(1,(m-2.2)/3):(s?Math.max(0,.8-(m-5.2)*.6):(m>6.6?Math.min(1,.2+(m-6.6)/2.5):0)); scheibe(2.8,3.4); platten_=druckplatten(0,.6,t,a,b&&!s,klemm(pct,0,1)); fig("yukine",-1.2,.9,0,-1,0,{ring:"98,211,148"}); fig("buttercup",s?1.7:1.2,s?1.7:.9,0,-1,0,{ring:b&&!s?"98,211,148":"255,96,88"}); fig("devastator",s?2.3:3.2,s?1.6:2.4,1.2,.9,1,{rolle:s?"Schubst":null}); },
+ wand:(t)=>{ const m=t%SCHLEIFE,p=zyk(t,3.5,9),lesen=m<3.5; scheibe(3.2,1.8); hinweiswand(-.3,-.9,[{u:-1.4,v:34,w:.7,h:16},{u:-.5,v:30,w:.7,h:17},{u:.4,v:34,w:.7,h:16},{u:1.2,v:30,w:.7,h:17}],t,{i:1}); tresor(2.6,-.5,p>=1,p); balken(2.6,.7,0,p,{w:44});
+   linie3([[-.8,.8,0],[1.2,1.4,0],[2.4,.6,0]],TEAMS[0].col,2.4,[5,4]); fig("ithuriel",-.3,.7,-.3,-.9,0,{rolle:lesen?"Liest":"→ Tresor",ring:lesen?"98,211,148":null}); fig("camille",-1.3,.5,-1.1,-.9,0,{rolle:"Fälschung"}); fig("drop-dead",3.7,1.9,2.6,-.5,1,{rolle:m>5.5?"Schatten":null}); },
+ fallen:(t)=>{ const m=t%SCHLEIFE,u=klemm((m-1)/7,0,1); scheibe(3.1,1.4); const h=fallenflur(0,0,t,u); const lx=lerp(-3,3,u); fig("ronin",lx,0,lx+1,0,0,{hupf:u>0&&u<1?t:0,rolle:"Läufer"}); fig("rahel",h.hx+.5,h.hy+.5,h.hx,h.hy,1,{rolle:Math.floor(m*1.4)%3===0?"Hebel!":"Hebel"}); },
+ uhr:(t)=>{ const p=zyk(t,1.5,8.5),offen=p>=1; scheibe(3.6,2.6); sternenuhr(0,0,t,p,offen); pult(-2.2,1.4,p>0&&!offen); kurbel(2.2,1.4,p>0&&!offen,t); fig("camille",-2.2,2.3,-2.2,1.4,0,{ring:"98,211,148",rolle:"Lesen",hupf:p>0&&p<1?t:0}); fig("ithuriel",2.2,2.3,2.2,1.4,0,{ring:"98,211,148",rolle:"Räder"}); fig("devlish",-3.5,-.6,-2.5,1.2,0,{rolle:"Wache"}); fig("devastator",3.6,-.5,2.6,1.3,1,{rolle:"Störer"}); },
+ siegel:(t)=>{ const p=zyk(t,1,9),offen=p>=1; scheibe(4.0,3.4); siegel(0,0,t,p,offen); fig("camille",-2.2,1.5,-.4,0,0,{ring:"98,211,148",rolle:p<.34?"Takt I":null}); fig("ithuriel",2.2,1.5,.4,0,0,{ring:"98,211,148"}); fig("buttercup",-3.2,-1.6,-2,-.6,0,{rolle:"Wache"}); fig("drop-dead",3.4,-1.6,2,-.6,1,{}); }
+};
+let platten_=null;
+function sterneText(r){ const s=r.stufen; const f=a=>"★".repeat(a); return s.length===1?f(s[0]):"★"+(s[0])+"–"+s[s.length-1]; }
+const KARTEN_LAUF=[]; let FILTER=Q.get("filter")?+Q.get("filter"):0;
+function bauKatalog(){ const el=$("v-katalog");
+  el.innerHTML='<div class="filter"><b>Sterne</b>'+[0,1,2,3,4,5].map(n=>'<button type="button" class="chip'+(FILTER===n?" an":"")+'" data-f="'+n+'">'+(n?"★".repeat(n):"Alle")+'</button>').join("")+'<span class="rest">12 Typen · Art wie heute in der Engine: Logik, Verhör, Mechanik · Dauern sind Annahmen, nicht gemessen · Karten bewegen sich in Schleife</span></div><div id="karten"></div>';
+  const kt=$("karten"); KARTEN_LAUF.length=0;
+  POOL.forEach((r,i)=>{ const artText=r.id==="uhr"?'<span class="pill logik">Logik</span><span class="pill mechanik">Mechanik</span>':r.id==="siegel"?'<span class="pill logik">Logik</span><span class="pill verhoer">Verhör</span><span class="pill mechanik">Mechanik</span>':'<span class="pill '+r.art+'">'+ART[r.art]+'</span>';
+    const d=document.createElement("div"); d.className="karte"; d.dataset.st=r.stufen.join(",");
+    d.innerHTML='<div class="kk"><span class="nr">'+(i+1)+'</span><h3>'+esc(r.name)+'</h3><span class="st">'+sterneText(r)+'</span></div><canvas></canvas><div class="kt"><div class="z">'+artText+'<span class="pill">Plätze '+esc(r.plaetze)+'</span><span class="pill t">'+esc(r.dauer)+'</span><span class="pill '+({"Großes Rätsel":"A","Selten":"A","Zu zweit":"A","Drei Wege":"B","Weg-Wahl":"B","Gegner nutzt Objekt":"B","Falsche Fährte":"C"}[r.weise]||"")+'">'+esc(r.weise)+'</span></div><div><b>Werte:</b> '+esc(r.werte)+'</div><div><b>Stören:</b> '+esc(r.stoeren)+'</div><div class="'+r.asset[0]+'"><b>Bild:</b> '+esc(r.asset[1])+'</div></div>';
+    kt.appendChild(d); KARTEN_LAUF.push({r,cv:d.querySelector("canvas"),el:d}); });
+  el.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{ FILTER=+b.dataset.f; el.querySelectorAll(".chip").forEach(x=>x.classList.toggle("an",+x.dataset.f===FILTER)); filterAn(); });
+  filterAn(); }
+function filterAn(){ for(const k of KARTEN_LAUF)k.el.classList.toggle("dim",FILTER>0&&!k.r.stufen.includes(FILTER)); }
+const KZOOM={truhe:[1.55,.6],akten:[1.5,.6],buecher:[1.3,.78],zeuge:[1.15,.8],waage:[1.5,.74],tor:[1.25,.8],spiegel:[1.1,.7],platten:[1.05,.78],wand:[1.15,.78],fallen:[1.15,.66],uhr:[.98,.78],siegel:[.98,.72]};
+function zeichneKatalog(t){ for(const k of KARTEN_LAUF){ rahmen(k.cv); const [z,fy]=KZOOM[k.r.id]; CAM.z=z*U; CAM.fy=fy; const q=iso(0,0,0); CAM.x=q[0]; CAM.y=q[1]; SZENEN[k.r.id](t); } }
+
+// ---------- Hallen: Zusammenstellung ----------
+const ZONEN={W1:{x:3.6,y:1.5,k:"wand",mir:"W5"},W5:{x:20.4,y:1.5,k:"wand",mir:"W1"},W2:{x:8.2,y:1.5,k:"wand",mir:"W4"},W4:{x:15.8,y:1.5,k:"wand",mir:"W2"},W3:{x:12,y:1.5,k:"wand",mir:null},
+ F1:{x:5.2,y:6.2,k:"boden",mir:"F2"},F2:{x:18.8,y:6.2,k:"boden",mir:"F1"},F3:{x:8.4,y:10.2,k:"boden",mir:"F4"},F4:{x:15.6,y:10.2,k:"boden",mir:"F3"},F5:{x:10.2,y:13.4,k:"boden",mir:"F6"},F6:{x:13.8,y:13.4,k:"boden",mir:"F5"},M:{x:12,y:7.4,k:"mitte",mir:null}};
+const PAARE=[["W1","W5"],["W2","W4"],["F1","F2"],["F3","F4"],["F5","F6"]];
+const PAAR_ART=["wand","wand","boden","boden","boden"];
+const MAXN={truhe:2,akten:2,zeuge:2};
+const GEW=(p,h)=>(p.tag[h]||1)*(p.id==="truhe"?.4:1);
+function wahl(R,liste,gew){ const s=liste.reduce((a,x)=>a+gew(x),0); let r=R()*s; for(const x of liste){ r-=gew(x); if(r<=0)return x; } return liste[liste.length-1]; }
+function mische(a,R){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(R()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function artSumme(fund){ const s={logik:0,verhoer:0,mechanik:0}; let g=0; for(const f of fund){ const a=artAnteile(f.typ); for(const k in a){ s[k]+=PKT[f.stufe]*a[k]*(f.paar?1:1); } g+=PKT[f.stufe]; } for(const k in s)s[k]=s[k]/g; return {anteil:s,punkte:g}; }
+function komponiere(seed,huelle,modus){ // modus: std | h4 | h5
+  let bestes=null,bestAbw=9;
+  for(let versuch=0;versuch<400;versuch++){ const R=rng(seed*7919+versuch*104729+13);
+    const stufen=mische(modus==="h5"?[1,1,1,1,2]:modus==="h4"?[1,1,1,2,2]:[1,1,2,2,2],R); const fund=[],benutzt={};
+    let ok=true;
+    PAARE.forEach((pz,i)=>{ if(!ok)return; const st=stufen[i],kind=PAAR_ART[i]; const kand=POOL.filter(p=>p.stufen.includes(st)&&p.zonen.includes(kind)&&(benutzt[p.id]||0)<(MAXN[p.id]||1)); if(!kand.length){ok=false;return;}
+      const typ=wahl(R,kand,p=>GEW(p,huelle)); benutzt[typ.id]=(benutzt[typ.id]||0)+1; for(const z of pz)fund.push({zone:z,typ,stufe:st,paar:true}); });
+    if(!ok)continue;
+    const k3=POOL.filter(p=>p.stufen.includes(3)&&(p.zonen.includes("wand")||p.zonen.includes("boden"))&&(benutzt[p.id]||0)<(MAXN[p.id]||1)); const t3=wahl(R,k3,p=>GEW(p,huelle)); benutzt[t3.id]=(benutzt[t3.id]||0)+1; fund.push({zone:"W3",typ:t3,stufe:3,paar:false});
+    let tm; if(modus==="h4")tm=POOL.find(p=>p.id==="uhr"); else if(modus==="h5")tm=POOL.find(p=>p.id==="siegel"); else { const km=POOL.filter(p=>p.stufen.includes(3)&&p.zonen.includes("mitte")&&!benutzt[p.id]); if(!km.length)continue; tm=wahl(R,km,p=>GEW(p,huelle)); }
+    fund.push({zone:"M",typ:tm,stufe:modus==="h4"?4:modus==="h5"?5:3,paar:false});
+    const {anteil,punkte}=artSumme(fund); let abw=0; for(const a of ["logik","verhoer","mechanik"])abw=Math.max(abw,Math.abs(anteil[a]-ZIEL[a]));
+    if(abw<bestAbw){ bestAbw=abw; bestes={fund,anteil,punkte,abw,versuch}; } if(abw<=.07)break; }
+  return bestes; }
+
+let HALLE={nr:Q.get("halle")==="2"?2:1,seed:+Q.get("seed")||(Q.get("halle")==="2"?2:1)*1111,huelle:Q.get("huelle")&&HUELLEN[Q.get("huelle")]?Q.get("huelle"):null,k:+Q.get("k")||4,modus:null,erg:null};
+const HALLE_STANDARD={1:{seed:1111,huelle:"werkstatt"},2:{seed:2222,huelle:"sternwarte"}};
+function halleNeu(){ let guard=0; const nr=HALLE.nr; if(!HALLE.huelle)HALLE.huelle=HALLE_STANDARD[nr].huelle; const R=rng(HALLE.seed); HALLE.modus=nr===1?"std":(R()<1/6?"h5":"h4"); if(HALLE.k<4&&HALLE.modus==="h5")HALLE.modus="h4"; HALLE.erg=komponiere(HALLE.seed,HALLE.huelle,HALLE.modus); while(!HALLE.erg&&guard++<50){ HALLE.seed++; HALLE.erg=komponiere(HALLE.seed,HALLE.huelle,HALLE.modus); } }
+const ROLLEN={2:["Löser","Wache"],3:["Löser","Zweitplatz","Wache"],4:["Löser","Zweitplatz","Wache","Späher"],5:["Löser","Zweitplatz","Wache","Späher","Träger"],6:["Löser","Zweitplatz","Wache","Späher","Träger","Begleitschutz"]};
+const SLUGS=[["camille","ithuriel","buttercup","yukine","enforcer","ronin"],["devastator","rahel","drop-dead","devlish","ironhoof","suzuna"]];
+function bauHallen(){ const el=$("v-hallen");
+  el.innerHTML='<div id="hallenwelt"><canvas id="hcv"></canvas></div><aside id="seite"><div class="block"><h3>Halle</h3><div class="reihe"><span class="lab">Beispiel</span><button class="chip" data-h="1">Halle 1</button><button class="chip" data-h="2">Halle 2</button><button class="knopf gold" id="wuerfel" type="button">Neu würfeln</button><span class="t" id="seedtext"></span></div><div class="reihe"><span class="lab">Hülle</span><span id="huellenKnoepfe" style="display:flex;gap:.3rem;flex-wrap:wrap"></span></div><div class="reihe"><span class="lab">Besetzung</span><span id="kKnoepfe" style="display:flex;gap:.3rem"></span><span>Spieler je Team</span></div></div><div class="block"><h3>Fundorte der Halle (Spiegelpaare, Heim = links)</h3><div id="fundliste"></div></div><div class="block"><h3>Art-Anteil an den Punkten (Strich = heutiges Ziel der Engine)</h3><div id="arten"></div><div class="summe" id="summe"></div><div class="hinweis" id="hinweis"></div></div><div class="block"><h3>Rollen bei dieser Besetzung</h3><div id="rollen" class="reihe"></div></div></aside>';
+  $("huellenKnoepfe").innerHTML=HUELLEN_IDS.map(h=>'<button type="button" class="chip" data-hu="'+h+'">'+HUELLEN[h].name+'</button>').join("");
+  $("kKnoepfe").innerHTML=[2,3,4,5,6].map(n=>'<button type="button" class="chip" data-k="'+n+'">'+n+'</button>').join("");
+  el.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{ HALLE.nr=+b.dataset.h; HALLE.seed=HALLE_STANDARD[HALLE.nr].seed; HALLE.huelle=HALLE_STANDARD[HALLE.nr].huelle; halleNeu(); halleText(); });
+  el.querySelectorAll("[data-hu]").forEach(b=>b.onclick=()=>{ HALLE.huelle=b.dataset.hu; halleNeu(); halleText(); });
+  el.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{ HALLE.k=+b.dataset.k; halleNeu(); halleText(); });
+  $("wuerfel").onclick=()=>{ HALLE.seed=(HALLE.seed*48271+11)%2147483647%9000+1000; halleNeu(); halleText(); };
+  halleNeu(); halleText(); }
+function halleText(){ const e=HALLE.erg, el=$("v-hallen");
+  el.querySelectorAll("[data-h]").forEach(b=>b.classList.toggle("an",+b.dataset.h===HALLE.nr&&HALLE.seed===HALLE_STANDARD[HALLE.nr].seed));
+  el.querySelectorAll("[data-hu]").forEach(b=>b.classList.toggle("an",b.dataset.hu===HALLE.huelle)); el.querySelectorAll("[data-k]").forEach(b=>b.classList.toggle("an",+b.dataset.k===HALLE.k));
+  $("seedtext").textContent="Seed "+HALLE.seed;
+  const ord=["W1","W2","W3","W4","W5","F1","F2","F3","F4","F5","F6","M"]; let nr=0; const num={}; for(const z of ord){ const f=e.fund.find(q=>q.zone===z); if(f){ nr++; num[z]=nr; f.nr=nr; } }
+  $("fundliste").innerHTML=ord.map(z=>{ const f=e.fund.find(q=>q.zone===z); if(!f)return""; const pa=f.typ.id==="uhr"?"logik":f.typ.id==="siegel"?"verhoer":f.typ.art; return '<span class="nr">'+f.nr+'</span><span class="n">'+esc(f.typ.name)+(ZONEN[z].mir?' <small style="color:var(--stumm)">'+z+'↔'+ZONEN[z].mir+'</small>':' <small style="color:var(--stumm)">'+z+'</small>')+'</span><span class="s">'+"★".repeat(f.stufe)+'</span><span class="a"><span class="pill '+pa+'">'+(f.typ.id==="uhr"?"Logik+Mech.":f.typ.id==="siegel"?"alle drei":ART[f.typ.art])+'</span></span><span class="p t">'+PKT[f.stufe]+'</span>'; }).join("");
+  $("arten").innerHTML=["logik","verhoer","mechanik"].map(a=>'<div class="art"><span>'+ART[a]+'</span><div class="bar"><i style="width:'+(e.anteil[a]*100)+'%;background:'+({logik:"#6aa8ff",verhoer:"#e0605a",mechanik:"#62d394"})[a]+'"></i><u style="left:'+(ZIEL[a]*100)+'%"></u></div><span class="t">'+de(e.anteil[a]*100,0)+' %</span></div>').join("");
+  const sterneSum=e.fund.reduce((a,f)=>a+f.stufe,0), dsum=e.fund.reduce((a,f)=>a+(DAUER[f.stufe][0]+DAUER[f.stufe][1])/2,0);
+  $("summe").innerHTML='<span>Fundorte <b>'+e.fund.length+'</b></span><span>Sterne <b>'+sterneSum+'</b></span><span>Punkte <b class="t">'+e.punkte+'</b> (heute 280)</span><span>Tüfteln Σ <b class="t">'+Math.round(dsum)+' s</b></span>';
+  $("hinweis").textContent="Größte Abweichung vom Ziel "+de(e.abw*100,1)+" Punkte (Grenze 7). Gefunden im "+(e.versuch+1)+". Versuch. "+(HALLE.modus==="std"?"Halle ohne Höhepunkt: heutige Stufenmenge (4×★1, 6×★2, 2×★3).":HALLE.modus==="h4"?"Höhepunkt: Sternenuhr in der Mitte, dafür ein ★2-Paar weniger.":"Seltener Höhepunkt: Das Siegel (★5), dafür zwei ★2-Paare weniger.");
+  const rol=ROLLEN[HALLE.k]; $("rollen").innerHTML=rol.map((r,i)=>'<span class="pill">'+(i+1)+' '+r+'</span>').join("")+'<div class="hinweis" style="flex-basis:100%">'+({2:"Zu zweit: Löser und eine Wache, die auch Späher und Träger ist. Das große Rätsel (zwei Plätze) braucht beide: das Risiko ist die Wahl.",3:"Drei: der zweite Platz fürs große Rätsel, eine Wache hält den Rücken frei.",4:"Vier: Späher liest Hinweiswand und Fährte und zeigt den nächsten Fundort.",5:"Fünf: ein Träger bringt ★3-Funde zum Tisch, wenn die Halle es verlangt.",6:"Sechs: Begleitschutz deckt den Träger, jeder Slot hat eine sichtbare Aufgabe."})[HALLE.k]+'</div>'; }
+function rollenPlan(team){ // feste Orte je Rolle, gespiegelt für das Gast-Team
+  const e=HALLE.erg,sp=team?-1:1,mx=team?24:0,X=x=>team?24-x:x; const nach=z=>{ const zz=team&&ZONEN[z].mir?ZONEN[z].mir:z; return ZONEN[zz]; };
+  const fz=e.fund.filter(f=>f.zone!=="M"&&f.zone!=="W3"&&ZONEN[f.zone].x<12).sort((a,b)=>b.stufe-a.stufe);
+  const loeser=fz[0]?ZONEN[fz[0].zone]:ZONEN.F1, zweit=fz[1]?ZONEN[fz[1].zone]:ZONEN.F3;
+  const heim=[ {x:loeser.x+.2,y:loeser.y+1.5,t:loeser}, {x:ZONEN.M.x-1.7,y:ZONEN.M.y+1.2,t:ZONEN.M}, {x:9.4,y:7.4,t:{x:12,y:7.4}}, {x:6.4,y:3.6,t:ZONEN.W2}, {x:5.4,y:11.0,t:{x:3.6,y:12.2}}, {x:4.2,y:9.6,t:{x:5.4,y:11.0}} ];
+  return heim.slice(0,HALLE.k).map(p=>({x:team?24-p.x:p.x,y:p.y,tx:team?24-p.t.x:p.t.x,ty:p.t.y})); }
+function zeichneHallen(t){ const cv=$("hcv"); rahmen(cv); const e=HALLE.erg; const bild=halleBild(HALLE.huelle); if(!bild)return;
+  const kz=Math.min(CW/((NX+NY)*HALB+90),CH/(((NX+NY)*HALB/2)+170+44)); CAM.z=kz; const q=iso(12,8,0); CAM.x=q[0]; CAM.y=q[1]+6; CAM.fy=.5;
+  const bw=NX, p0=P(0,0,0); c.imageSmoothingEnabled=false; c.drawImage(bild.W,p0[0]-bild.AX0*kz,p0[1]-bild.AY0*kz,bild.AW*kz,bild.AH*kz);
+  const dinge=[]; for(const f of e.fund){ const Z=ZONEN[f.zone]; const id=f.typ.id; let y=Z.y; if(Z.k==="wand"&&POOL.find(p=>p.id===id).zonen.includes("boden")&&!POOL.find(p=>p.id===id).zonen.includes("wand"))y=3.6; dinge.push({d:Z.x+y,f:()=>zeichneFund(f,Z.x,y,t)}); }
+  dinge.push({d:3.5+12.2,f:()=>tisch(3.5,12.2,0)}); dinge.push({d:20.5+12.2,f:()=>tisch(20.5,12.2,1)});
+  for(let team=0;team<2;team++){ const pl=rollenPlan(team); pl.forEach((p,i)=>dinge.push({d:p.x+p.y+.2,f:()=>fig(SLUGS[team][i],p.x,p.y,p.tx,p.ty,team,{rolle:ROLLEN[HALLE.k][i],hupf:i===0?t:0})})); }
+  dinge.sort((a,b)=>a.d-b.d); for(const d of dinge)d.f();
+  for(const f of e.fund){ const Z=ZONEN[f.zone]; const id=f.typ.id; let y=Z.y; if(Z.k==="wand"&&POOL.find(p=>p.id===id).zonen.includes("boden")&&!POOL.find(p=>p.id===id).zonen.includes("wand"))y=3.6; const hoch=({truhe:34,akten:56,buecher:90,zeuge:124,waage:70,tor:96,spiegel:80,platten:96,wand:90,fallen:56,uhr:140,siegel:112})[id]||60; const p=P(Z.x,y,hoch+8); c.save(); c.fillStyle="rgba(8,11,17,.92)"; c.strokeStyle="#f0c35a"; c.lineWidth=1.6*U; const r=11*U; c.beginPath(); c.arc(p[0],p[1],r,0,7); c.fill(); c.stroke(); c.font="700 "+(15*U)+"px 'Barlow Condensed'"; c.fillStyle="#f0c35a"; c.textAlign="center"; c.textBaseline="middle"; c.fillText(f.nr,p[0],p[1]+.5*U); c.restore(); }
+  pille("HEIM · Death Peaches",P(3.5,15.2,0)[0],P(3.5,15.2,0)[1],TEAMS[0].col); pille("GAST · Stronghold Crusaders",P(20.5,15.2,0)[0],P(20.5,15.2,0)[1],TEAMS[1].col);
+  const tp=P(12,.2,150); text(HUELLEN[HALLE.huelle].name+" · "+(HALLE.nr===1?"Halle 1":"Halle 2")+" · Seed "+HALLE.seed,tp[0],tp[1]-20*U,{px:20,col:"#f4e6c4"});
+}
+function zeichneFund(f,x,y,t){ const id=f.typ.id,s=f.stufe,p=.45+.25*Math.sin(t*.8+x);
+  switch(id){
+   case "truhe":truhe(x,y,s,false);break; case "akten":if(ZONEN[f.zone].k==="boden")schreibtisch(x,y,false,1); else aktenschrank(x,y,-1,1);break;
+   case "buecher":buecherwand(x,y,0,t);break; case "zeuge":if(s===3){ zeugenstuhl(x-1.0,y,0,t); zeugenstuhl(x+1.0,y,0,t+1.6); } else zeugenstuhl(x,y,0,t);break; case "waage":waage(x,y,.2,t,false);break;
+   case "tor":tor(x,y,0,false,s);break; case "spiegel":CAM.z*=1;spiegel(x,y,t,.3);break; case "platten":druckplatten(x,y,t,false,false,0);break;
+   case "wand":hinweiswand(x-.6,y,[{u:-1.4,v:34,w:.7,h:16},{u:-.5,v:30,w:.7,h:17},{u:.4,v:34,w:.7,h:16}],t,null); tresor(x+2.4,y+.3,false,t);break; case "fallen":fallenflur(x,y,t);break;
+   case "uhr":sternenuhr(x,y,t,.35,false);pult(x-2.2,y+1.3,false);kurbel(x+2.2,y+1.3,false,t);break; case "siegel":siegel(x,y,t,.3,false);break; } }
+
+// ---------- Bausteine ----------
+const DEKO=[
+ {n:"Säule",t:"Deckung zum Schleichen, blockt die Sicht auf das Fundstück",f:t=>saeule(0,0)},
+ {n:"Fasswand",t:"Deckung und Hindernis, Fässer lassen sich anrempeln",f:t=>fasswand(0,0)},
+ {n:"Regalblock",t:"Deko und Sichtschutz in Archiv und Werkstatt",f:t=>regalBlock(0,0)},
+ {n:"Statue",t:"Blickfang in der Hallenmitte, Treffpunkt der Wachen",f:t=>statue(0,0)},
+ {n:"Fackelständer",t:"Licht: im Dunkeln sieht man weniger, Awareness hilft",f:t=>fackelstaender(0,0,t)},
+ {n:"Kampfteppich",t:"Hier wird geschubst: Mitte der Halle, festes Feld",f:t=>teppich(0,0)},
+ {n:"Paravent",t:"Sichtschutz für Schleicher und Fälscher",f:t=>paravent(0,0)},
+ {n:"Zettelstapel",t:"Zusatz: wer ihn trägt, kennt den Fundort (Fährte)",f:t=>zettelBlock(0,0,t)}
+];
+function bauBausteine(){ const el=$("v-bausteine");
+  el.innerHTML='<div class="ueb">Hüllen: sechs Räume, gleiche zwölf Positionen, andere Wände, Böden und Stimmung</div><div id="hullen" class="raster"></div><div class="ueb">Deko, Deckung, Licht: kleine Teile, die jede Halle füllen (gezeichnet, Iso freigestellt zu bestellen)</div><div id="deko" class="raster"></div>';
+  $("hullen").innerHTML=HUELLEN_IDS.map(h=>'<div class="kleinkarte"><h3>'+HUELLEN[h].name+'</h3><canvas data-h="'+h+'"></canvas><p>'+esc(HUELLEN[h].text)+'. '+({werkstatt:"Heute vorhanden.",archiv:"Heute vorhanden.",salon:"Heute vorhanden.",gewoelbe:"Neu.",sternwarte:"Neu.",zeughaus:"Neu."})[h]+'</p></div>').join("");
+  $("deko").innerHTML=DEKO.map((d,i)=>'<div class="kleinkarte"><h3>'+d.n+'</h3><canvas data-d="'+i+'"></canvas><p>'+esc(d.t)+'</p></div>').join(""); }
+function zeichneBausteine(t){ document.querySelectorAll("#hullen canvas").forEach(cv=>{ rahmen(cv); const b=halleBild(cv.dataset.h); const k=Math.min(CW/(b.AW-30),CH/(b.AH-60)); c.imageSmoothingEnabled=false; c.drawImage(b.W,0,0,b.AW,b.AH,(CW-b.AW*k)/2,CH/2-((46+b.AH-30)/2)*k,b.AW*k,b.AH*k); });
+  document.querySelectorAll("#deko canvas").forEach(cv=>{ rahmen(cv); CAM.z=1.4*U; const q=iso(0,0,0); CAM.x=q[0]; CAM.y=q[1]-26; CAM.fy=.62; const d=DEKO[+cv.dataset.d]; platte(0,0,1.6,1.6,"#1b1624","rgba(217,169,74,.3)"); d.f(t); }); }
+
+// ---------- Regeln ----------
+function bauRegeln(){ $("v-regeln").innerHTML='<div id="regeln">'+
+  '<div class="col"><div class="block" style="flex:1"><h3>So wird eine Halle zusammengestellt</h3><ol><li><b>Seed</b> ziehen (je Spiel, beide Teams sehen dieselbe Halle).</li><li><b>Hülle</b> wählen: Werkstatt, Archiv, Salon, Gewölbe, Sternwarte oder Zeughaus. Sie gewichtet den Pool (Archiv: Akten und Bücher, Zeughaus: Tor und Fallen).</li><li><b>Zwölf Positionen</b> bleiben wie heute: fünf Spiegelpaare, ein Wandplatz in der Mitte, ein Platz auf dem Teppich.</li><li><b>Stufenmenge:</b> ohne Höhepunkt wie heute (4×★1, 6×★2, 2×★3). Mit Höhepunkt: Sternenuhr ★4 oder (selten) Siegel ★5 auf dem Teppich, dafür ein beziehungsweise zwei ★2-Paare weniger.</li><li>Jedes Paar bekommt einen <b>Typ</b> zur Stufe und zum Platz (Wand oder Boden); gleiche Paare, gleiche Sterne.</li><li><b>Art-Anteil prüfen:</b> Logik, Verhör, Mechanik bleiben nah am heutigen Ziel (37,6 / 36,5 / 25,9 %), sonst neu ziehen.</li></ol></div></div>'+
+  '<div class="col"><div class="block" style="flex:1"><h3>Besetzung: 2 bis 6 je Team, jeder Slot eine sichtbare Aufgabe</h3><table class="bt"><tr><td>2</td><td>Löser, Wache (ist auch Späher und Träger). Zwei Plätze am großen Rätsel heißt: beide, ohne Wache.</td></tr><tr><td>3</td><td>Löser, Zweitplatz, Wache.</td></tr><tr><td>4</td><td>+ Späher: liest Hinweiswand und Fährte.</td></tr><tr><td>5</td><td>+ Träger: bringt ★3-Funde zum Tisch, wenn die Halle „getragen“ verlangt.</td></tr><tr><td>6</td><td>+ Begleitschutz: deckt den Träger.</td></tr></table><div class="hinweis" style="font-size:1.1rem">Das Siegel (★5) kommt erst ab 4 Spielern in die Halle. Rollen sind Neigungen nach Attributen, keine festen Quoten.</div></div></div>'+
+  '<div class="col"><div class="block"><h3>Was jeder Typ mitbringt</h3><ul><li><b>Art</b> wie heute (Logik, Verhör, Mechanik) für die Wertung.</li><li><b>Mehrere Wege:</b> Primär- und Nebenweg über verschiedene Werte.</li><li><b>Platz am Möbel:</b> 1, 2 oder 1 plus Helfer, Ring grün oder rot.</li><li><b>Stören:</b> immer sichtbar und nah; Kontakt kostet nur Zeit, nie Punkte oder erarbeiteten Balken.</li></ul></div><div class="block" style="flex:1"><h3>Fund-Modi und Zusätze</h3><ul><li><b>Sofort</b> gutgeschrieben (heute) oder <b>getragen</b> zum Ablagetisch, nur ★3 und nur wenn Chris es mag.</li><li><b>Lärmring</b> beim Tor, <b>Fährtenlinie</b> in Teamfarbe, <b>Fälschung</b> und <b>Schatten</b> bei der Hinweiswand.</li><li>Tüfteldauer ★1 4–6 s bis ★5 25–35 s, Annahme, nicht gemessen.</li><li>Power zählt in I-Spy nichts: das Tor liest Will und Determination. Die Matrix bleibt unangetastet.</li></ul></div></div></div>'; }
+
+// ---------- Rahmen, Reiter, Takt ----------
+const TABS=[["katalog","Katalog"],["hallen","Hallen"],["bausteine","Bausteine"],["regeln","Regeln"]]; let TAB=TABS.some(q=>q[0]===Q.get("tab"))?Q.get("tab"):"katalog"; const Z={t:+Q.get("t")||0,play:Q.get("pause")!=="1"};
+function zeigeTab(id){ TAB=id; const u=new URL(location.href); u.searchParams.set("tab",id); history.replaceState(null,"",u); document.querySelectorAll("#reiter button").forEach(b=>b.classList.toggle("an",b.dataset.t===id)); for(const [k] of TABS)$("v-"+k).classList.toggle("an",k===id); }
+function start(){ $("reiter").innerHTML=TABS.map(q=>'<button type="button" data-t="'+q[0]+'">'+q[1]+'</button>').join(""); document.querySelectorAll("#reiter button").forEach(b=>b.onclick=()=>zeigeTab(b.dataset.t));
+  bauKatalog(); bauHallen(); bauBausteine(); bauRegeln(); zeigeTab(TAB); $("laedt").classList.add("weg"); window.__bereit=true; }
+function ladeAlles(){ lade("boden_pflaster",SPR+"arena/boden_pflaster.png"); lade("boden_stein",SPR+"arena/boden_stein.png"); lade("boden_erde",SPR+"arena/boden_erde.png"); lade("fackel",SPR+"arena/fackel.png");
+  for(const s of SLUGS.flat()){ const p=SPR+"figuren/"+s+"/"; for(const d of RICHT5)lade("f_"+s+"_"+d,p+d+".png"); }
+  const w=setInterval(()=>{ if(ladeOffen<=0){ clearInterval(w); (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(start); } },40); }
+let letzte=0,acc=0;
+function takt(jetzt){ const dt=Math.min(.1,(jetzt-letzte)/1000||0); letzte=jetzt; if(window.__bereit){ if(Z.play)Z.t+=dt; acc+=dt; if(acc>=.05||!Z.play){ acc=0;
+   if(TAB==="katalog")zeichneKatalog(Z.t); else if(TAB==="hallen")zeichneHallen(Z.t); else if(TAB==="bausteine")zeichneBausteine(Z.t); } } requestAnimationFrame(takt); }
+window.__pool={POOL,komponiere,HALLE,setT:t=>{Z.t=t;}};
+ladeAlles(); requestAnimationFrame(takt);
+</script>
+</body></html>
