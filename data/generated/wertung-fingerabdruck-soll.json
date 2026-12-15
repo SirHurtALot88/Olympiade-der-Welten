@@ -1,7 +1,7 @@
 {
   "_hinweis": "Sollwerte des Wertungs-Fingerabdrucks (node scripts/pruefe-wertung-fingerabdruck.mjs --node). Absichtlich neu schreiben mit --soll-schreiben und im PR die geaenderten Zeilen nennen.",
   "gesamt": {
-    "hash": "977e2b648f9b",
+    "hash": "67609b699a86",
     "eintraege": 93
   },
   "schutzsummen": {
@@ -74,7 +74,7 @@
       "eintraege": 18
     },
     "TDM-GEFECHT": {
-      "hash": "5054e32b4b1a",
+      "hash": "d5b96f56d024",
       "eintraege": 3
     },
     "TDM-EINZEL": {
@@ -159,9 +159,9 @@
     }
   },
   "zeilen": {
-    "spiele tdm 1": "fef39992617a",
-    "spiele tdm 7": "b138a81dd1fe",
-    "spiele tdm 42": "3c2d91c0087b",
+    "spiele tdm 1": "20d1b42c1229",
+    "spiele tdm 7": "5b5fe60bca85",
+    "spiele tdm 42": "9a79c21a7be6",
     "spiele mini-dm 1": "7ed883bf640d",
     "spiele mini-dm 7": "7ed883bf640d",
     "spiele mini-dm 42": "7ed883bf640d",
@@ -219,7 +219,7 @@
     "spiele takeshis-castle 1": "10bb84ebf4c4",
     "spiele takeshis-castle 7": "56f216492045",
     "spiele takeshis-castle 42": "49c19f217ba4",
-    "disziplinProbe tdm": "2418eaac1ec4",
+    "disziplinProbe tdm": "27a3e0822b18",
     "disziplinProbe mini-dm": "31bd53579d67",
     "disziplinProbe battlefield": "d84d87324b87",
     "spieleArenaDomination 1": "0d19f950a688",
@@ -385,9 +385,9 @@
     "climbing/modus-heute 1": "53e9e0c1e3e9",
     "climbing/modus-heute 7": "ecf539f1b9d5",
     "climbing/modus-heute 42": "25f4232b5a4b",
-    "spieleTdmGefecht 1": "80eae7920249",
-    "spieleTdmGefecht 7": "c564d43febf8",
-    "spieleTdmGefecht 42": "fd7f71ff2dda",
+    "spieleTdmGefecht 1": "0781c6852a1b",
+    "spieleTdmGefecht 7": "04494f65953f",
+    "spieleTdmGefecht 42": "392f5384b323",
     "spieleTdmGefecht/einzel 1": "b1ecd5e6c7de",
     "spieleTdmGefecht/einzel 7": "6f1dc405490d",
     "spieleTdmGefecht/einzel 42": "7bfa276290ea",
