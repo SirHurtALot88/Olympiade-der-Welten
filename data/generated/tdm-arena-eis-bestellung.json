@@ -1,0 +1,162 @@
+{
+ "boden_eis_a": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "cracked clear blue glacier ice texture with fine white frost veins, tiny frozen air bubbles and shallow scratches, extreme close-up macro texture of ground, pixel art, the texture fills the whole frame completely edge to edge, seamless, flat even lighting, no border, no frame, no vignette, no walls, no objects, no tiles, no grid lines, no symbols, no skulls, no text",
+  "saat": 9001,
+  "zweck": "Boden: klares Eis mit Rissen (Hauptflaeche)",
+  "gen": [
+   256,
+   256
+  ],
+  "parameter": {
+   "outline": "lineless",
+   "detail": "medium detail",
+   "view": "high top-down",
+   "no_background": false
+  },
+  "datum": "2026-12-15T02:02:20Z",
+  "gen_vorher": 1649.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1648.046,
+  "dateien": [
+   "boden_eis_a.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "boden_schnee_b": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "fresh white powder snow texture with soft wind ripples, fine grain and faint pale blue shadows, extreme close-up macro texture of ground, pixel art, the texture fills the whole frame completely edge to edge, seamless, flat even lighting, no border, no frame, no vignette, no walls, no objects, no tiles, no grid lines, no symbols, no skulls, no text",
+  "saat": 9002,
+  "zweck": "Boden: Pulverschnee, verweht (Rand)",
+  "gen": [
+   256,
+   256
+  ],
+  "parameter": {
+   "outline": "lineless",
+   "detail": "medium detail",
+   "view": "high top-down",
+   "no_background": false
+  },
+  "datum": "2026-12-15T02:02:44Z",
+  "gen_vorher": 1648.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1647.046,
+  "dateien": [
+   "boden_schnee_b.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "boden_matsch_c": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "trampled grey-blue slush and compacted snow texture with deep boot scuffs, drag marks and dark wet patches, extreme close-up macro texture of ground, pixel art, the texture fills the whole frame completely edge to edge, seamless, flat even lighting, no border, no frame, no vignette, no walls, no objects, no tiles, no grid lines, no symbols, no skulls, no text",
+  "saat": 9003,
+  "zweck": "Boden: zertretener Schneematsch (Mitte)",
+  "gen": [
+   256,
+   256
+  ],
+  "parameter": {
+   "outline": "lineless",
+   "detail": "medium detail",
+   "view": "high top-down",
+   "no_background": false
+  },
+  "datum": "2026-12-15T02:03:07Z",
+  "gen_vorher": 1647.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1646.046,
+  "dateien": [
+   "boden_matsch_c.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "eis_saeule": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a standing round column of frozen blue ice and pale stone with a square base and a capital on top, thick icicles hanging from the capital, snow piled at its base, frost cracks, a few old dark red blood stains on it, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, frozen dark fantasy gladiator arena, pale blue ice and cold grey stone, snow dusting, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9101,
+  "zweck": "Saeule aus Eis",
+  "gen": [
+   64,
+   96
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "datum": "2026-12-15T02:06:42Z",
+  "gen_vorher": 1646.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1645.046,
+  "dateien": [
+   "eis_saeule.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "eis_barrikade": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a low barricade made of stacked rough blocks of blue ice and snow-dusted wooden planks with sharpened frozen stakes on top, the barricade runs diagonally from the upper left to the lower right, snow drift at its foot, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, frozen dark fantasy gladiator arena, pale blue ice and cold grey stone, snow dusting, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9111,
+  "zweck": "Barrikade aus Eis und Holz",
+  "gen": [
+   96,
+   64
+  ],
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "datum": "2026-12-15T02:07:03Z",
+  "gen_vorher": 1645.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1644.046,
+  "dateien": [
+   "eis_barrikade.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ }
+}

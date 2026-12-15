@@ -1,7 +1,7 @@
 // SICHTPRUEFUNG TDM-REGIE IN DER ECHTEN APP (13.12., TDM-Benchmark P5, docs/design/tdm-benchmark-bau-13-12.md).
 // Dev-Server auf einer SPIELSTAND-KOPIE mit TDM-Spiel am Spieltag (wie P3):
 //   OLY_APP_SQLITE_PATH=<kopie> OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0 IS_WEBPACK_TEST=1 NODE_OPTIONS=--max-old-space-size=6144 PORT=3325 npm run dev
-// Aufruf: AV_SAVE=<saveId> AV_TEAM=D-P AV_PORT=3325 flock -w 3600 /tmp/oly-aufnahme.lock node scripts/aufnahme-tdm-regie-p5.mjs <ordner> <praefix> [--vps=1920x1080,2560x1440] [--modus=stills|film|spur|alt] [--tempo=2]
+// Aufruf: AV_SAVE=<saveId> AV_TEAM=D-P AV_PORT=3325 flock -w 3600 /tmp/oly-aufnahme.lock node scripts/aufnahme-tdm-regie-p5.mjs <ordner> <praefix> [--vps=1920x1080,2560x1440] [--modus=stills|film|spur|alt] [--tempo=2] [--kulisse=frost] [--erzwinge=1]
 // stills: je Lage (Ansage, Nahaufnahme mit Fenster, Mittel, Totale bei knappem Ende, freier Modus) ein Bild je Fenstergroesse.
 // film:   Einzelbilder bei Tempo 1 ueber mehrere Schnitte (ffmpeg macht danach MP4 und GIF), Bildrate ca. 6 je Sekunde.
 // spur:   nur der Verlauf von regieStand (Schnitte, Dauer, Abstaende) als JSON, ohne Bilder.
@@ -20,6 +20,8 @@ const MODUS = flag("modus", "stills");
 const TEMPO = Number(flag("tempo", "2"));
 const NUR_ENDE = flag("nur", "") === "ende";
 const MAXSEK = Number(flag("maxsek", "420"));
+const ERZWINGE = flag("erzwinge", "") === "1";   // 15.12.: Spieltag ohne TDM: Disziplin per setDisc("tdm") in die Arena legen (Aufnahme-Artefakt)
+const KULISSE = flag("kulisse", "");   // 15.12.: erzwingt die Kulisse (und damit das Arena-Thema): "frost" = Eis-Arena, "basis"/"lava" = Sandarena
 if (!SAVE) throw new Error("AV_SAVE fehlt");
 mkdirSync(OUT, { recursive: true });
 const fest = ["/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell", "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome"].find(existsSync);
@@ -66,7 +68,14 @@ try {
   await Promise.race([st.waitFor({ state: "visible", timeout: 180000 }), page.getByTestId("arena-hud-erlebnis").waitFor({ state: "visible", timeout: 180000 })]).catch(() => undefined);
   if (await st.isVisible().catch(() => false)) { await st.click().catch(() => undefined); await page.waitForTimeout(2500); }
   await page.getByTestId("arena-hud-erlebnis").waitFor({ state: "visible", timeout: 180000 }).catch(() => undefined);
+  if (ERZWINGE) {
+    const ansehen = page.getByText(/Arena ansehen/).first();
+    if (await ansehen.isVisible().catch(() => false)) { await ansehen.click().catch(() => undefined); await page.waitForTimeout(800); }
+    await page.waitForFunction(() => window.__arena && window.__arena.setDisc, null, { timeout: 120000 });
+    await page.evaluate(() => window.__arena.setDisc("tdm")); await page.waitForTimeout(1500);
+  }
   await page.waitForFunction(() => window.__arena && window.__arena.hudErlebnis && window.__arena.hudErlebnis().disc === "tdm", null, { timeout: 120000 });
+  if (KULISSE) await page.evaluate((id) => window.__arena.kulisseQa(id), KULISSE);
   if (MODUS === "alt") await page.evaluate(() => window.__arena.arenaKern("alt"));
   await page.waitForTimeout(1500);
 
