@@ -168,6 +168,17 @@ export async function setzeEinen(prisma: PrismaClient, articleId: string, wer = 
   return exklusiv(() => setzeSaetze(prisma, [{ listingId: art.ebayItemId as string, name: art.nameRaw, satz }], { ...o, wer }));
 }
 
+/**
+ * Überträgt die aktuellen Sätze der genannten Artikel sofort zu eBay (Sichtbarkeitstest, Chris 15.12.2026), ohne auf die Nacht zu warten.
+ * Nur Artikel mit aktivem Angebot; null, wenn gerade ein anderer Lauf läuft.
+ */
+export async function setzeArtikelJetzt(prisma: PrismaClient, articleIds: string[], wer: string, o: LaufOptionen = {}): Promise<SetzErgebnis | null> {
+  const ids = new Set(articleIds);
+  const ziele = (await ladeAlleZiele(prisma)).filter((z) => ids.has(z.articleId));
+  if (ziele.length === 0) return null;
+  return exklusiv(() => setzeSaetze(prisma, ziele, { ...o, wer }));
+}
+
 /** Stündlicher Takt: führt aus, was `automatikPlan` für jetzt vorsieht. Wirft nie; Fehler stehen im Zustand und im Protokoll. */
 export async function runAnzeigenAutomatikIfDue(prisma: PrismaClient, o: LaufOptionen = {}): Promise<SetzErgebnis | null> {
   const now = o.now ?? new Date();
