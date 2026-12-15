@@ -35,6 +35,8 @@ export interface SichtParams {
   vorherWochen: string[];
   testWochen: string[];
   plan: Pick<SichtPlan, "kandidaten" | "schwaechste" | "grenze" | "kosten" | "gruppen">;
+  /** Vergleichsgruppe per Los und eingefroren (true) oder nur Referenz „nächste 25 %“, nicht eingefroren (false). */
+  vergleichEingefroren?: boolean;
   /** Beim Beenden: Testgruppen zurück auf den alten Satz (true) oder Sätze behalten (false). */
   zurueck?: boolean;
 }
@@ -77,9 +79,9 @@ export async function ladeSichtKandidaten(prisma: PrismaClient, now: Date = new 
 }
 
 /** Vorschau: wer wäre heute dabei, Mehrkosten, Wochen. Schreibt nichts. */
-export async function vorschauSichtbarkeit(prisma: PrismaClient, now: Date = new Date()) {
+export async function vorschauSichtbarkeit(prisma: PrismaClient, now: Date = new Date(), opts: { ohneVergleich?: boolean } = {}) {
   const startDay = dayKey(now.toISOString());
-  const plan = planeSichtbarkeit(await ladeSichtKandidaten(prisma, now), startDay);
+  const plan = planeSichtbarkeit(await ladeSichtKandidaten(prisma, now), startDay, opts);
   const w = sichtWochen(startDay, weekStartKey, addDays);
   return { startDay, plan, wochen: w };
 }
@@ -92,9 +94,9 @@ export async function laufenderSichtTest(prisma: PrismaClient) {
  * Startet den Test: Gruppen festschreiben (alle drei sind ab jetzt für Montags-Runde und Vorschläge eingefroren), Testsätze als source „test“
  * eintragen. Die Übertragung zu eBay macht der Aufrufer (sofort) oder die nächtliche Automatik.
  */
-export async function startSichtbarkeit(prisma: PrismaClient, now: Date = new Date()): Promise<{ id: string; params: SichtParams; endsAt: Date }> {
+export async function startSichtbarkeit(prisma: PrismaClient, now: Date = new Date(), opts: { ohneVergleich?: boolean } = {}): Promise<{ id: string; params: SichtParams; endsAt: Date }> {
   if (await laufenderSichtTest(prisma)) throw new Error("Der Sichtbarkeitstest läuft schon.");
-  const { startDay, plan, wochen } = await vorschauSichtbarkeit(prisma, now);
+  const { startDay, plan, wochen } = await vorschauSichtbarkeit(prisma, now, opts);
   if (plan.schwaechste < 30) throw new Error(`Zu wenige schwache Angebote für einen Test (${plan.schwaechste}).`);
   const params: SichtParams = {
     seed: plan.seed,
@@ -104,6 +106,7 @@ export async function startSichtbarkeit(prisma: PrismaClient, now: Date = new Da
     testRates: plan.testRates,
     vorherWochen: wochen.vorher,
     testWochen: wochen.test,
+    vergleichEingefroren: !opts.ohneVergleich,
     plan: { kandidaten: plan.kandidaten, schwaechste: plan.schwaechste, grenze: plan.grenze, kosten: plan.kosten, gruppen: plan.gruppen },
   };
   const endsAt = startOfBerlinDay(wochen.ende);
@@ -115,7 +118,8 @@ export async function startSichtbarkeit(prisma: PrismaClient, now: Date = new Da
       endsAt,
       status: "laufend",
       groupA: JSON.stringify([...plan.arme["17.5"], ...plan.arme["20"]]),
-      groupB: JSON.stringify(plan.arme.vergleich),
+      // Ohne Vergleichsgruppe: die Referenz steht nur in params.arme.vergleich, nicht in groupB, damit die Montags-Runde sie weiter normal führt.
+      groupB: JSON.stringify(opts.ohneVergleich ? [] : plan.arme.vergleich),
       params: JSON.stringify(params),
     },
   });
