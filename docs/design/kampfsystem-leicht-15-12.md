@@ -213,11 +213,11 @@ In der zweiten Lage entscheiden die Ninjas mit den meisten Lebenspunkten zuerst 
 
 **Beispiel 2: Lava Golem (robust, schwere Rüstung, hält von Haus aus die Linie) in drei Lagen**
 
-| Lage auf dem Feld | Linie halten | Jagen | Er tut |
+| Lage auf dem Feld | Linie halten | Beste andere Möglichkeit | Er tut |
 |---|---|---|---|
-| Gegnerische Nahkämpfer drücken auf die eigene Schützin. | 0,6 × 1,5 = 0,90 | 0,3 × 0,6 = 0,18 | **hält die Linie** |
-| Der Gegner hat nur noch Schützen, niemand läuft an. | 0,0 | 0,8 × 0,6 − 0,1 Risiko = 0,38 | **marschiert auf die Schützen** |
-| Wie in der ersten Zeile, aber sein Freund wird hinten von einem Assassinen angegangen. | 0,90 | Schützen: 0,6 × 1,1 + 0,3 Beziehung = 0,96 | **dreht um und hilft dem Freund** |
+| Gegnerische Nahkämpfer drücken auf die eigene Bogenschützin. | 0,6 × 1,5 = 0,90 | jagen: 0,3 × 0,6 = 0,18 | **hält die Linie** |
+| Der Gegner hat nur noch Fernkämpfer, niemand läuft an. | 0,0 | jagen: 0,8 × 0,6 − 0,1 Risiko = 0,38 | **marschiert auf die Fernkämpfer** |
+| Wie in der ersten Zeile, aber sein Freund wird hinten von einem Assassinen angegangen. | 0,90 | Freund beschützen: 0,6 × 1,1 + 0,3 Beziehung = 0,96 | **dreht um und hilft dem Freund** |
 
 **Freundschaften und Rivalitäten auf dem Feld**
 
