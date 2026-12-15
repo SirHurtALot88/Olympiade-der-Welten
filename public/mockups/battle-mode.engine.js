@@ -58004,13 +58004,13 @@
       // gemeinsam im Bild; im letzten Drittel gleitet die Kamera zum Opfer, das aufsteht und an den Ausgangspunkt zurueckkehrt.
       const za=zfIsoLaeuferZiel(halt.a), zb=zfIsoLaeuferZiel(halt.b), q=Math.max(0,Math.min(1,((rennT-halt.t0)/halt.dauer-0.4)/0.4)), w=halt.art==="abprall"?0.5:(Math.hypot(za[0]-zb[0],za[1]-zb[1])>12?1:0.5+0.5*q);   // ueber etwa 24 m Abstand (Messhebel qa) nur das Opfer
       zx=za[0]*(1-w)+zb[0]*w; zy=za[1]*(1-w)+zb[1]*w;
-      const eisSturz=halt.art==="sturz"&&halt.a===halt.b, titel=eisSturz?"Eissturz":halt.art==="sturz"?zfGefahr().titel:halt.art==="abprall"?"Abprall":"Tackle";
+      const eisSturz=halt.art==="sturz"&&halt.a===halt.b, titel=eisSturz?zfAbsGeb().sturz:halt.art==="sturz"?zfGefahr().titel:halt.art==="abprall"?"Abprall":"Tackle";
       if(k.einstellung!==titel||k.id!==halt.b.id){
         k.id=halt.b.id; k.cutSeit=rennT; k.cutBis=null; k.ansage="";
         k.x=zx; k.y=zy;      // harter Schnitt: Opfer sofort in der Bildmitte (bisher nur bei mehr als 3 Einheiten Abstand; bei Abfahrten und laengeren Strecken lag das Opfer sonst anfangs unten ausserhalb des Bildes)
         k.einstellung=titel; k.stufe=(halt.art==="raus"||halt.art==="abprall")&&zfAbsListe?"kontakt":"nah"; k.stufeSeit=rennT;
       }
-      k.grund=eisSturz?halt.b.n+" rutscht auf dem Eis aus":halt.a.n+" und "+halt.b.n+(halt.art==="sturz"?": Sturz von der Brücke":halt.art==="abprall"?": Angriff abgeprallt":": raus aus der Spur");
+      k.grund=eisSturz?halt.b.n+" rutscht "+zfAbsGeb().glattIn+" aus":halt.a.n+" und "+halt.b.n+(halt.art==="sturz"?": Sturz von der Brücke":halt.art==="abprall"?": Angriff abgeprallt":": raus aus der Spur");
     }else if(fok){
       const ziel=zfIsoLaeuferZiel(fok);
       if(k.id==null||!LAEUFER.some(o=>o.id===k.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; }
@@ -59665,7 +59665,7 @@
       tafel:zfRfTafelHalt()?{rest:+Math.max(0,zfRfTafel.bis-zfRfJetzt()).toFixed(2),...zfRfTafel.daten}:null};
   }
   // ==================== ZEITFAHREN: STRECKEN-ABSCHNITTE S2 (Frostpass, 14.12.): Untergrund, Spuren, Engstellen, Eis ====================
-  // Konzept: docs/design/strecken-abschnitte-14-12.md Abschnitte 3 bis 6 und 19 (S2). NUR mit dem Stempel streckenAbschnitte (zfAbAn, 61-12) UND im Gebiet Frostpass
+  // Konzept: docs/design/strecken-abschnitte-14-12.md Abschnitte 3 bis 6 und 19 (S2). NUR mit dem Stempel streckenAbschnitte (zfAbAn, 61-12) UND in einem Gebiet aus ZF_ABS_AN (S3: alle vier Gebiete)
   // UND mit dem Kontakt-System (zfKoAn, wird mit dem Stempel eingeschaltet): sonst ist zfAbsListe null und jede Stelle, die danach fragt, bleibt bit-gleich
   // (Fingerabdruck). Kein rr(), kein Math.random(): alles aus kernHash und der Saat der Etappe. Neue Zustaende stehen modulweit (WeakMap, Array), nie am Laeufer.
   //
@@ -59684,6 +59684,26 @@
   //
   // NICHT in S2: Anstiege/Abfahrten bleiben beim Streckentyp (61-11/61-12), weil die Spannen dort das Hoehenprofil aendern wuerden; Windschatten gibt es im Zeitfahren
   // noch nicht (R5), der Anteil 0,8 im Schnee steht als Konstante bereit; die Figuren sind noch nicht 1:1 nach Groesse skaliert (eigene kleine Aufgabe).
+  // GEBIETE (S3, 15.12.): jedes Gebiet hat eigene Belaege. "tief" = langsamer Untergrund (wirkt wie vorher der Schnee: Tempo bis -14 %, Kraft x 1,2), "glatt" = rutschiger Untergrund
+  // (wirkt wie vorher das Eis: vorsichtig oder Risiko, je Laeufer hoechstens ein Sturz). Die Rechnung kennt weiter nur die Arten "schnee" und "eis" (Sonde, Tests); Name, Farben, Flecken
+  // und Texte stehen hier. Frostpass: Schnee/Eis. Wuestenpfad: Sand/Schotter (Dirt). Pal = vier Deckfarben der Zellen (hell bis dunkel), alpha = Deckung auf dem gemalten Weg.
+  const ZF_ABS_GEB=Object.freeze({
+    frostpass:Object.freeze({tief:"Schnee",glatt:"Eis",glattIn:"auf dem Eis",sturz:"Eissturz",art:"frost",alpha:Object.freeze([1,0.8]),
+      pal:Object.freeze({schnee:[[255,255,255],[240,246,253],[216,229,246],[188,208,236]],eis:[[226,244,255],[190,228,250],[158,212,242],[128,190,230]]}),
+      effekt:Object.freeze(["#f2fbff","#8fd0ff","#dff1ff","#a9cfe8"])}),
+    wuestenpfad:Object.freeze({tief:"Sand",glatt:"Schotter",glattIn:"auf dem Schotter",sturz:"Schottersturz",art:"wueste",alpha:Object.freeze([0.96,0.86]),
+      pal:Object.freeze({schnee:[[238,208,148],[226,190,126],[210,172,104],[192,152,88]],eis:[[176,126,92],[154,108,78],[132,92,66],[108,76,54]]}),
+      effekt:Object.freeze(["#fff0c8","#e0b060","#e6c88a","#b8905a"])}),
+    // Moorwald: Matsch (dunkel, nass) und Bohlen (nasses Holz, rutschig). Hoellenschlund: Asche (grau, tief) und Lavakruste (dunkle Kruste mit Glutpunkten, bruechig).
+    moorwald:Object.freeze({tief:"Matsch",glatt:"Bohlen",glattIn:"auf den Bohlen",sturz:"Bohlensturz",art:"moor",alpha:Object.freeze([0.95,0.88]),
+      pal:Object.freeze({schnee:[[86,74,46],[72,62,38],[60,52,32],[48,42,28]],eis:[[120,90,56],[102,76,48],[86,64,40],[70,52,34]]}),
+      effekt:Object.freeze(["#dff0b8","#8fb060","#7a6a46","#54462c"])}),
+    hoellenschlund:Object.freeze({tief:"Asche",glatt:"Lavakruste",glattIn:"auf der Lavakruste",sturz:"Krustensturz",art:"hoelle",alpha:Object.freeze([0.95,0.9]),
+      pal:Object.freeze({schnee:[[96,86,80],[78,68,62],[60,52,48],[44,38,36]],eis:[[74,48,44],[58,38,36],[44,30,30],[32,22,24]]}),
+      effekt:Object.freeze(["#ffe6b0","#ff8a2a","#7a6e6a","#463e3c"])})
+  });
+  const ZF_ABS_AN=Object.freeze(["frostpass","wuestenpfad","moorwald","hoellenschlund"]);   // Gebiete mit Abschnitten (alle vier)
+  const zfAbsGeb=()=>ZF_ABS_GEB[zfRfGebiet()]||ZF_ABS_GEB.frostpass;
   const ZF_ABS_L=290;   // Nennlaenge des Weges in Metern (S1: 280 bis 300): Meterabstaende in der RECHNUNG; Bild und Rechnung weichen hoechstens 5 % ab
   const ZF_ABS=Object.freeze({
     fs:(ZF_AB_FELD_M+ZF_AB_TRICHTER_M)/ZF_ABS_L,                       // Anteil des Weges fuer Startfeld und Trichter an jedem Ende (61-09)
@@ -59713,7 +59733,7 @@
   // Aufruf aus bauSpurt() (63-02), nach zfKontaktBauen. Jeder Bau (auch der Uebergang zur naechsten Etappe) zieht die Abschnitte neu aus der Saat der Etappe.
   function zfAbsBauen(){
     zfAbsListe=null; zfAbsBelag=[]; zfAbsBreite=[]; zfAbsSig="";
-    if(!zfAbAn()||!zfKoAn||zfRfGebiet()!=="frostpass")return;
+    if(!zfAbAn()||!zfKoAn||!ZF_ABS_AN.includes(zfRfGebiet()))return;
     const feld=zfRfGridAn(), saat=(ZF_ABS_QA&&ZF_ABS_QA.saat)||zfRfSaatEtappe(zfRfIdx), H=(k)=>kernHash(saat,k,0x5e2d), fs=ZF_ABS.fs, a=fs, b=1-fs;
     zfAbsSaat=saat;
     const brk=ZF_KO.bruecke, imBrk=(x0,x1)=>zfAbsUeber(x0,x1,brk[0],brk[1],0.01);
@@ -59837,7 +59857,7 @@
     const e={z:bz,risiko,X,integral:0,taumelte:false,gefallen:false};
     zfAbsEis.set(u,e);
     if(st){ if(risiko)st.eisRisiko++; else st.eisVorsicht++; }
-    if(!stumm&&(risiko||bahnFokus===u.id))schwebe({...laeuferSchwebeXY(u,-20),txt:risiko?"Eis: Risiko":"Eis: vorsichtig",life:1.4,crit:false,_laeufer:u.id});
+    if(!stumm&&(risiko||bahnFokus===u.id))schwebe({...laeuferSchwebeXY(u,-20),txt:zfAbsGeb().glatt+(risiko?": Risiko":": vorsichtig"),life:1.4,crit:false,_laeufer:u.id});
     return e;
   }
   // Aufruf in stepSpurt am Anfang jedes Schritts (nach zfKontaktSchritt): Eis (Taumeln, Sturz) und Tackle im Stau
@@ -59857,7 +59877,7 @@
           if(e.integral>=e.X){
             e.gefallen=true; st.stuerze++;
             zfKoSperre(u,zu,"rutsch",ZF_ABS.eis.sturzS,0.15); zfKoSchnittSetzen(u,u,"sturz");
-            feed(u.seite,u.n+" rutscht auf dem Eis aus und stürzt.",true,"Eis · "+(e.risiko?"Risiko gewählt":"vorsichtig")+" · Sturz kostet "+ZF_ABS.eis.sturzS.toFixed(1).replace(".",",")+" s","eisrutsch");
+            feed(u.seite,u.n+" rutscht "+zfAbsGeb().glattIn+" aus und stürzt.",true,zfAbsGeb().glatt+" · "+(e.risiko?"Risiko gewählt":"vorsichtig")+" · Sturz kostet "+ZF_ABS.eis.sturzS.toFixed(1).replace(".",",")+" s","eisrutsch");
             R.log.push({t:+rennT.toFixed(3),art:"rutsch",a:u.n,b:u.n,pos:+u.pos.toFixed(4),abstandM:0});
           } else if(!e.taumelte&&e.integral>=0.6*e.X){
             e.taumelte=true; st.ausrutscher++;
@@ -59921,31 +59941,58 @@
     const fracVon=(s)=>(s-w.EXT)/w.L;
     const vn=(x,y,sd)=>{ const x0=Math.floor(x), y0=Math.floor(y), fx=x-x0, fy=y-y0, u=fx*fx*(3-2*fx), v=fy*fy*(3-2*fy), h=(i,j)=>kernHash(x0+i,y0+j,sd);
       return (h(0,0)*(1-u)+h(1,0)*u)*(1-v)+(h(0,1)*(1-u)+h(1,1)*u)*v; };
-    const PAL={schnee:[[255,255,255],[240,246,253],[216,229,246],[188,208,236]], eis:[[226,244,255],[190,228,250],[158,212,242],[128,190,230]]};
+    const GB=zfAbsGeb(), PAL=GB.pal, QL=0.92;   // QL: die Zellen reichen nur bis 92 % der Wegbreite (PM 15.12.: die Eisflaeche lief unten ueber den Wegrand auf die Klippe)
     const TLS={schnee:leinwand(AW,AH,true), eis:leinwand(AW,AH,true)}, DS=0.13;
     for(const k in TLS){ TLS[k].getContext("2d").imageSmoothingEnabled=false; }
     zfAbsBelag.forEach((z,zi)=>{
       const tl=TLS[z.art].getContext("2d"), sA=Math.max(0,w.EXT+z.von*w.L-1), sB=Math.min(w.len-0.01,w.EXT+z.bis*w.L+1), pal=PAL[z.art], schnee=z.art==="schnee";
-      let prev=null;
-      for(let s=sA;s<sB;s+=DS){
-        const fm=fracVon(s+DS/2), env=zfAbsStaerke(z,fm); if(env<=0.01){ prev=null; continue; }
-        const hb=Math.max(1,zfHHalbBreite(s+DS/2)), nq=Math.max(4,Math.round(2*hb/(DS*1.3))), row=[];
-        for(let qi=0;qi<=nq;qi++)row.push(scr(...rv(s,-1+2*qi/nq)));
-        const row1=[]; for(let qi=0;qi<=nq;qi++)row1.push(scr(...rv(s+DS,-1+2*qi/nq)));
+      let prev=null; const fug=[];
+      // PM-Sichtung 15.12. (3): BOHLEN = gemalte Holzplanken quer zur Laufrichtung (Brett 0,62 m tief, 2,1 m lang, je Reihe gegeneinander versetzt, dunkles nasses Holz, Fugen nur je Brett, unregelmaessige
+      // Brettenden und ausgefranster Rand); LAVAKRUSTE = dunkle Schollen mit leuchtenden Rissen (Voronoi-Zellen, Risse dort, wo die zwei naechsten Mittelpunkte fast gleich weit weg sind), wie der Boden neben dem Weg.
+      const bohle=GB.art==="moor"&&!schnee, kruste=GB.art==="hoelle"&&!schnee, PW=0.62, SL=2.1;
+      const BOH=[[96,68,42],[84,60,38],[106,76,48],[74,54,34],[90,64,40]], KRU=[[84,64,54],[72,54,46],[60,45,40],[94,72,60]];
+      // Weltkoordinaten (nicht Weg-Laenge und Quer-Abstand), um 0,6 rad gedreht, Gitterpunkte voll gestreut, je Scholle ein eigenes Gewicht (verschieden gross) und eine leichte Verwerfung der Koordinaten:
+      // so entstehen unregelmaessige, rundliche 5- bis 7-eckige Schollen, die nicht nach dem Weg ausgerichtet sind (PM-Sichtung 15.12. (4): sonst liest sich das Netz als Gitter).
+      const krusteFarbe=(wx,wy)=>{
+        const CG=1.55, ca=Math.cos(0.6), sa=Math.sin(0.6), ux=wx*ca-wy*sa+1.1*(vn(wx/2.3,wy/2.3,0x84)-0.5), uy=wx*sa+wy*ca+1.1*(vn(wx/2.1+7,wy/2.1,0x85)-0.5), gx=Math.floor(ux/CG), gy=Math.floor(uy/CG);
+        let d1=9, d2=9, id=0;
+        for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){ const h1=kernHash(gx+i,gy+j,0x81), h2=kernHash(gx+i,gy+j,0x82), px=(gx+i+0.05+0.9*h1)*CG, py=(gy+j+0.05+0.9*h2)*CG, wt=0.75+0.6*kernHash(gx+i,gy+j,0x86), d=Math.hypot(ux-px,uy-py)/wt; if(d<d1){ d2=d1; d1=d; id=kernHash(gx+i,gy+j,0x83); } else if(d<d2)d2=d; }
+        const dd=(d2-d1)/CG;   // 0 genau auf dem Riss
+        if(dd<0.032)return [255,214,110];
+        if(dd<0.06)return [255,132,34];
+        if(dd<0.095)return [150,52,20];
+        return KRU[Math.floor(id*KRU.length)%KRU.length].map((v)=>Math.min(255,Math.round(v*(0.9+0.2*Math.min(1,d1/CG)))));
+      };
+      const DSL=kruste?0.09:DS;   // feinere Zellen fuer die Risse der Lavakruste (sonst brechen sie in Punkte auf)
+      for(let s=sA;s<sB;s+=DSL){
+        const fm=fracVon(s+DSL/2), env=zfAbsStaerke(z,fm); if(env<=0.01){ prev=null; continue; }
+        const hb=Math.max(1,zfHHalbBreite(s+DSL/2)), nq=Math.max(4,Math.round(2*hb/(DSL*1.3))), row=[];
+        for(let qi=0;qi<=nq;qi++)row.push(scr(...rv(s,QL*(-1+2*qi/nq))));
+        const row1=[]; for(let qi=0;qi<=nq;qi++)row1.push(scr(...rv(s+DSL,QL*(-1+2*qi/nq))));
         for(let qi=0;qi<nq;qi++){
-          const qn=-1+2*(qi+0.5)/nq, qm=qn*hb, aq=Math.abs(qn);
-          const n1=vn((s+zi*37)/3.2,qm/2.6+zi*11,0x51), n2=vn((s+zi*13)/1.6,qm/1.3,0x52), n2b=vn((s+zi*29)/0.55,qm/0.5,0x54), n3=kernHash(Math.round(s/DS)+zi*7919,qi,0x53), nz=0.62*n2+0.38*n2b;
+          const qn=-1+2*(qi+0.5)/nq, qm=qn*hb*QL, aq=Math.abs(qn);
+          const n1=vn((s+zi*37)/3.2,qm/2.6+zi*11,0x51), n2=vn((s+zi*13)/1.6,qm/1.3,0x52), n2b=vn((s+zi*29)/0.55,qm/0.5,0x54), n3=kernHash(Math.round(s/DSL)+zi*7919,qi,0x53), nz=0.62*n2+0.38*n2b;
+          let cB=null, fugeHier=false;
+          if(bohle){
+            const sm2=s+DSL/2, rw=Math.floor(sm2/PW), fr=sm2/PW-rw, off=kernHash(rw+zi*53,1,0x61)*SL, kq=(qm+off)/SL, kk=Math.floor(kq), fq=kq-kk, lim=hb*QL*(0.84+0.16*kernHash(rw+zi*53,3,0x63));
+            if(Math.abs(qm)>lim)continue;                                              // ausgefranster Rand: jede Reihe endet anders
+            if(kernHash(rw+zi*53,kk+100,0x64)>env*1.3)continue;                         // am Anfang und Ende fehlen einzelne Bretter
+            const ph=0.5*kernHash(rw+zi*53,kk+200,0x65), fr2=((sm2/PW+ph)%1+1)%1; fugeHier=fr2<0.24||fq<0.06;   // jedes Brett hat seine eigene Fugenlage (kein durchgehendes Raster)
+            const idb=kernHash(rw*7+zi*53,kk,0x62); cB=BOH[Math.floor(idb*BOH.length)%BOH.length].map((v)=>Math.round(v*(0.92+0.16*n3)));
+          }
           const cov=env*(1.05+0.5*(n1-0.5))+(schnee?0.12*aq:0);    // PM-Sichtung 15.12. (2): im Inneren keine Loecher (eckige dunkle Bloecke), Pflaster scheint nur ueber getoente Zellen durch; offene Stellen nur im auslaufenden Rand (env-Rampe)
-          if(cov<=nz*0.9)continue;
-          const sm=0.5*n1+0.5*n2, c=pal[Math.min(pal.length-1,Math.floor((sm*0.8+(1-env)*0.5+(schnee?0.12*(1-aq):0.0))*pal.length))];
+          if(!bohle&&cov<=nz*0.9)continue;
+          const sm=0.5*n1+0.5*n2, c=bohle?(fugeHier?[26,18,12]:cB):kruste?((pw)=>krusteFarbe(pw.gx,pw.gy))(w.stelle(s+DSL/2,qm)):pal[Math.min(pal.length-1,Math.floor((sm*0.8+(1-env)*0.5+(schnee?0.12*(1-aq):0.0))*pal.length))];
           const P=[row[qi],row[qi+1],row1[qi+1],row1[qi]], mx=(P[0][0]+P[1][0]+P[2][0]+P[3][0])/4, my=(P[0][1]+P[1][1]+P[2][1]+P[3][1])/4;
-          tl.fillStyle="rgb("+c[0]+","+c[1]+","+c[2]+")"; tl.beginPath();
-          P.forEach((pt,m)=>{ const dx=pt[0]-mx, dy=pt[1]-my, l=Math.hypot(dx,dy)||1, x=pt[0]+dx/l*2.6, y=pt[1]+dy/l*2.6; if(m)tl.lineTo(x,y); else tl.moveTo(x,y); });
-          tl.closePath(); tl.fill();
+          const male=(ctx2,farbe,ex)=>{ ctx2.fillStyle="rgb("+farbe[0]+","+farbe[1]+","+farbe[2]+")"; ctx2.beginPath();
+            P.forEach((pt,m)=>{ const aussen=(qi===0&&(m===0||m===3))||(qi===nq-1&&(m===1||m===2)), dx=pt[0]-mx, dy=pt[1]-my, l=Math.hypot(dx,dy)||1, e=aussen?0:ex, x=pt[0]+dx/l*e, y=pt[1]+dy/l*e; if(m)ctx2.lineTo(x,y); else ctx2.moveTo(x,y); });
+            ctx2.closePath(); ctx2.fill(); };
+          if(bohle&&fugeHier)fug.push([male,c]); else male(tl,c,bohle?1.4:2.6);
         }
       }
+      for(const f of fug)f[0](tl,f[1],0.9);   // Fugen zuletzt: die Nachbarbretter ueberdecken sie nicht
     });
-    rg.save(); rg.globalCompositeOperation="source-atop"; rg.globalAlpha=1; rg.drawImage(TLS.schnee,0,0); rg.globalAlpha=0.8; rg.drawImage(TLS.eis,0,0); rg.globalAlpha=1;
+    rg.save(); rg.globalCompositeOperation="source-atop"; rg.globalAlpha=GB.alpha[0]; rg.drawImage(TLS.schnee,0,0); rg.globalAlpha=GB.alpha[1]; rg.drawImage(TLS.eis,0,0); rg.globalAlpha=1;
     // PM-Sichtung 15.12. (2): die Naehte zwischen den gemalten Wegstuecken sind halbdurchsichtig (Alpha < 255) und zeichnen auf hellem Schnee feine graue Linien. Wo Belag liegt, wird die Deckung auf voll gesetzt.
     { const RD2=rg.getImageData(0,0,AW,AH), a2=RD2.data, sd=TLS.schnee.getContext("2d").getImageData(0,0,AW,AH).data, ed=TLS.eis.getContext("2d").getImageData(0,0,AW,AH).data;
       for(let o=3;o<a2.length;o+=4){ if(a2[o]>0&&a2[o]<255&&(sd[o]>0||ed[o]>0))a2[o]=255; }
@@ -59959,7 +60006,19 @@
       for(let i=0;i<n;i++){
         const h=(k)=>kernHash(zi*131+i,k,0x71),  s=s0+(0.05+0.9*h(1))*(s1-s0), fm=fracVon(s), st=zfAbsStaerke(z,fm), hb=zfHHalbBreite(s), q=(h(2)*2-1)*(hb-0.5), p=punkt(s,q);
         if(st<0.4)continue;
-        if(z.art==="schnee"){
+        if(GB.art==="wueste"){
+          // Sand: kleine Duenen-Wellen (hell oben, warmer Schatten darunter); Schotter: einzelne Kiesel verstreut, helle und dunkle, nie in einer Reihe (keine Linien)
+          if(z.art==="schnee"){ const nb=2+Math.floor(h(3)*4); for(let b=0;b<nb;b++){ const ox=(b-nb/2)*G*2.4+(h(4+b)-0.5)*3, oy=(h(10+b)-0.5)*2.4, bw=2+Math.floor(h(20+b)*3); blk(p[0]+ox,p[1]+oy+G,bw,1,"rgba(140,92,48,0.5)"); blk(p[0]+ox,p[1]+oy,bw,1,"rgba(255,236,190,0.9)"); } }
+          else { const nk=3+Math.floor(h(3)*4); for(let b=0;b<nk;b++){ const ox=(h(4+b)-0.5)*G*9, oy=(h(10+b)-0.5)*G*4, hell=h(20+b)<0.5; blk(p[0]+ox,p[1]+oy+G,1,1,"rgba(60,40,24,0.55)"); blk(p[0]+ox,p[1]+oy,1+(h(30+b)<0.4?1:0),1,hell?"rgba(226,196,156,0.9)":"rgba(70,46,32,0.85)"); } }
+        } else if(GB.art==="moor"){
+          // Matsch: nasse Glanzpunkte (hell-gruen) in dunklen Tuempeln; Bohlen: einzelne Moosflecken und helle Holzsplitter (keine Linien)
+          if(z.art==="schnee"){ const nb=2+Math.floor(h(3)*4); for(let b=0;b<nb;b++){ const ox=(b-nb/2)*G*2.2+(h(4+b)-0.5)*3, oy=(h(10+b)-0.5)*2.4, bw=2+Math.floor(h(20+b)*3); blk(p[0]+ox,p[1]+oy+G,bw,1,"rgba(30,26,16,0.6)"); blk(p[0]+ox,p[1]+oy,bw,1,h(30+b)<0.5?"rgba(150,176,104,0.8)":"rgba(120,104,66,0.9)"); } }
+          else { const nk=3+Math.floor(h(3)*4); for(let b=0;b<nk;b++){ const ox=(h(4+b)-0.5)*G*9, oy=(h(10+b)-0.5)*G*4, moos=h(20+b)<0.5; blk(p[0]+ox,p[1]+oy+G,1,1,"rgba(34,24,14,0.55)"); blk(p[0]+ox,p[1]+oy,1+(h(30+b)<0.4?1:0),1,moos?"rgba(96,140,70,0.9)":"rgba(176,146,98,0.9)"); } }
+        } else if(GB.art==="hoelle"){
+          // Asche: graue Haeufchen mit dunklem Schatten; Lavakruste: einzelne Glutpunkte (orange, gelb im Kern) zwischen dunklen Schollen, nie in einer Reihe
+          if(z.art==="schnee"){ const nb=2+Math.floor(h(3)*4); for(let b=0;b<nb;b++){ const ox=(b-nb/2)*G*2.2+(h(4+b)-0.5)*3, oy=(h(10+b)-0.5)*2.4, bw=2+Math.floor(h(20+b)*3); blk(p[0]+ox,p[1]+oy+G,bw,1,"rgba(20,16,18,0.6)"); blk(p[0]+ox,p[1]+oy,bw,1,"rgba(150,142,142,0.85)"); } }
+          else { const nk=3+Math.floor(h(3)*5); for(let b=0;b<nk;b++){ const ox=(h(4+b)-0.5)*G*9, oy=(h(10+b)-0.5)*G*4; blk(p[0]+ox,p[1]+oy,2,1,"rgba(255,120,30,0.9)"); if(h(20+b)<0.6)blk(p[0]+ox+G*0.5,p[1]+oy,1,1,"rgba(255,214,120,0.95)"); blk(p[0]+ox,p[1]+oy+G,2,1,"rgba(20,10,10,0.5)"); } }
+        } else if(z.art==="schnee"){
           const nb=2+Math.floor(h(3)*5);
           for(let b=0;b<nb;b++){ const ox=(b-nb/2)*G*2.1+(h(4+b)-0.5)*3, oy=(h(10+b)-0.5)*2; blk(p[0]+ox,p[1]+oy+G,2+Math.floor(h(20+b)*2),1,"rgba(120,150,190,0.55)"); blk(p[0]+ox,p[1]+oy,2+Math.floor(h(20+b)*2),1,"rgba(255,255,255,0.92)"); }
         } else if(h(5)<0.62){
@@ -69676,12 +69735,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const blk=(bx,by,w,farbe,a)=>{ ctx.globalAlpha=a; ctx.fillStyle=farbe; ctx.fillRect(Math.round(bx/g)*g,Math.round(by/g)*g,w*g,w*g); };
     ctx.save(); ctx.imageSmoothingEnabled=false;
     // Aufprall: Sternblitz mit acht Zacken, die in den ersten 22 % der Sperre aufgehen und verblassen
-    const eisA=k.art==="rutsch";
+    const eisA=k.art==="rutsch", ef=zfAbsListe?zfAbsGeb().effekt:ZF_ABS_GEB.frostpass.effekt;   // S3: Farben des Rutsch-Effekts je Gebiet (Eis blau, Sand/Schotter sandfarben)
     if(p<0.3){
       const q=p/0.3, r=(2+q*7)*g*sk, a=1-q*q;
       for(let i=0;i<8;i++){
         const w=i*Math.PI/4, l=(i%2?0.65:1)*r;
-        for(let n=1;n<=Math.ceil(l/g);n++){ blk(fx+Math.cos(w)*n*g,fy-8*g*sk+Math.sin(w)*n*g*0.7,1,n<l/g*0.5?(eisA?"#f2fbff":"#fff6c8"):(eisA?"#8fd0ff":"#ffb23a"),a); }
+        for(let n=1;n<=Math.ceil(l/g);n++){ blk(fx+Math.cos(w)*n*g,fy-8*g*sk+Math.sin(w)*n*g*0.7,1,n<l/g*0.5?(eisA?ef[0]:"#fff6c8"):(eisA?ef[1]:"#ffb23a"),a); }
       }
       blk(fx-g,fy-8*g*sk-g,2,"#ffffff",a);
       ctx.globalAlpha=a*0.55; ctx.strokeStyle="#ffe6a0"; ctx.lineWidth=g; ctx.beginPath(); ctx.ellipse(fx,fy,(3+q*10)*g*sk,(3+q*10)*g*sk*0.5,0,0,6.283); ctx.stroke();
@@ -69692,7 +69751,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const q=(p-0.05)/0.55, a=0.65*(1-q);
         for(let i=0;i<7;i++){
           const w=(i+u.id*0.7)*0.9, rr0=(2+q*6)*g*sk*(0.6+0.4*((i*37)%5)/5);
-          blk(x+Math.cos(w)*rr0,y+16+Math.sin(w)*rr0*0.45-q*4*g,2,eisA?(i%2?"#dff1ff":"#a9cfe8"):(i%2?"#b9aa8f":"#8d8070"),a);
+          blk(x+Math.cos(w)*rr0,y+16+Math.sin(w)*rr0*0.45-q*4*g,2,eisA?(i%2?ef[2]:ef[3]):(i%2?"#b9aa8f":"#8d8070"),a);
         }
       }
     } else {

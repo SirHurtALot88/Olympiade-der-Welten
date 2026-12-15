@@ -45,7 +45,10 @@ const FROST: Etappe[] = [
   { art: "zeitfahren", typ: "flach", gebiet: "frostpass" },
   { art: "feld", typ: "bergig", gebiet: "frostpass" },
 ];
+const ANDERE: Etappe[] = FROST.map((e) => ({ ...e, gebiet: "kueste" }));   // Gebiet ohne Abschnitte (Platzhalter-Welt)
 const MOOR: Etappe[] = FROST.map((e) => ({ ...e, gebiet: "moorwald" }));
+const HOELLE: Etappe[] = FROST.map((e) => ({ ...e, gebiet: "hoellenschlund" }));
+const WUESTE: Etappe[] = FROST.map((e) => ({ ...e, gebiet: "wuestenpfad" }));   // S3 (15.12.): Wüstenpfad hat die gleichen Abschnitte mit Sand und Schotter
 const SAATEN = [7, 11, 23];
 
 async function oeffne(umschlag: Record<string, unknown>) {
@@ -60,16 +63,21 @@ async function oeffne(umschlag: Record<string, unknown>) {
 }
 const mitStempel = (satz: Etappe[]) => ({ zeitfahrenRundfahrt: satz, streckenAbschnitte: "abschnitte", bahnKontakt: "neu" });
 
-describe("Strecken-Abschnitte S2: Frostpass", () => {
+describe.each([
+  ["Frostpass", FROST],
+  ["Wüstenpfad", WUESTE],
+  ["Moorwald", MOOR],
+  ["Höllenschlund", HOELLE],
+] as Array<[string, Etappe[]]>)("Strecken-Abschnitte S2/S3: %s", (_name, SATZ) => {
   const laeufe = new Map<number, Lauf>();
   let wieder: Lauf;
   let moor: Lauf;
   let ohneStempel: Lauf;
   beforeAll(async () => {
-    for (const saat of SAATEN) laeufe.set(saat, (await oeffne(mitStempel(FROST))).bahnLauf("time-trial", saat));
-    wieder = (await oeffne(mitStempel(FROST))).bahnLauf("time-trial", SAATEN[0]!);
-    moor = (await oeffne(mitStempel(MOOR))).bahnLauf("time-trial", 7);
-    ohneStempel = (await oeffne({ zeitfahrenRundfahrt: FROST, bahnKontakt: "neu" })).bahnLauf("time-trial", 7);
+    for (const saat of SAATEN) laeufe.set(saat, (await oeffne(mitStempel(SATZ))).bahnLauf("time-trial", saat));
+    wieder = (await oeffne(mitStempel(SATZ))).bahnLauf("time-trial", SAATEN[0]!);
+    moor = (await oeffne(mitStempel(ANDERE))).bahnLauf("time-trial", 7);
+    ohneStempel = (await oeffne({ zeitfahrenRundfahrt: SATZ, bahnKontakt: "neu" })).bahnLauf("time-trial", 7);
   }, 280000);
 
   it("liefert je Etappe einen Stand mit Abschnitten aus der Saat (Spannen, keine festen Zahlen)", () => {
