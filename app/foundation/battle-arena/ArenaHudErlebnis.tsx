@@ -8,7 +8,7 @@ import { maleFortsetzung } from "./arena-szenen-fortsetzung";
 import ArenaSpielende from "./ArenaSpielende";
 import { KampfRolleSymbol, KampfRollenLegende } from "./ArenaHudKampf";
 import ArenaHudRegie from "./ArenaHudRegie";
-import { ZfEinblenderKarte, ZfEndKette, ZfEtappenLeiste, ZfEtappenTafel, ZfGegenDieUhr, ZfGesamtTabelle, ZfRundfahrtEnde } from "./ArenaHudZeitfahren";
+import { ZfEinblenderKarte, ZfEndKette, ZfName, ZfRollenLegende, ZfEtappenLeiste, ZfEtappenTafel, ZfGegenDieUhr, ZfGesamtTabelle, ZfRundfahrtEnde } from "./ArenaHudZeitfahren";
 import { BlattLeistungLive, BlattSpieltagLive, BlattTabelleLive, BlattVerlaufLive, gruppenWertAnzeige } from "./ArenaOverlayBlaetter";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
@@ -299,7 +299,7 @@ function ZfRangband({ zf }: { zf: HudZfStand }) {
           return (
             <div key={`${r.seite}|${r.n}`} className={`bz ${r.seite ? "g" : ""} ${r.art} ${r.fokus ? "fokus" : ""} ${zf.regie?.einb?.art === "best" && zf.regie.einb.n === r.n && zf.regie.einb.seite === r.seite ? "puls" : ""} ${i === 0 && r.art === "ziel" ? "best" : ""}`} style={{ ["--pos" as string]: `${Math.round(r.pos * 100)}%` } as CSSProperties} title={titel}>
               {r.zumVorder != null ? <span className={`ab t ${r.zumVorder < 0.5 ? "eng" : ""}`}>+{de1(r.zumVorder)}</span> : null}
-              <div className="k"><i className="t">{r.platz ?? "–"}</i><b>{r.n}</b></div>
+              <div className="k"><i className="t">{r.platz ?? "–"}</i><ZfName n={r.n} rolle={r.rolle} /></div>
               <div className="z t">{zeit}</div>
               <div className="p t"><span>{unten}</span><b>{zf.rundfahrt?.offen ? "offen" : <>{r.platz ? "" : "~"}{de1(r.punkte)} P</>}</b></div>
             </div>
@@ -313,6 +313,7 @@ function ZfRangband({ zf }: { zf: HudZfStand }) {
         <span><i className="w" />wartet auf der Rampe</span>
         <span>Zahl zwischen zwei Feldern = Abstand zum Vordermann in Sekunden</span>
       </div>
+      <ZfRollenLegende reihe={zf.reihe} />
     </>
   );
 }
@@ -1424,7 +1425,7 @@ export default function ArenaHudErlebnis({
           {k ? <KampfRolleSymbol roh={k.rolle} /> : null}
         </span>
         <span className="na">
-          <b>{x.n}</b>
+          {x.zf?.rolle ? <ZfName n={x.n} rolle={x.zf.rolle} /> : <b>{x.n}</b>}
           {k ? (
             <>
               {/* wie im Mockup EINE Zeile: vor dem ersten Ausschalten und Fallen Slot und Eignung, danach die Bilanz (spart die Hoehe fuer die Rollen-Legende) */}

@@ -106,7 +106,11 @@ export type HudZfEintrag = {
   fokus: boolean;
   /** Rundfahrt (R2): Zeit je Etappe in Zuschauzeit (null = noch nicht gelaufen); `zeit` ist dann die Gesamtzeit. */
   etappen?: Array<number | null>;
+  /** Strecken-Abschnitte (S3, nur mit Stempel): Kapitaen (Slot 1) und Spezialitaet (Berg, Sprint, schlechter Untergrund); sonst fehlt das Feld. Nur Anzeige. */
+  rolle?: HudZfRolle | null;
 };
+/** Rahmen am Namen: Kapitaen gelb, Bergfahrer rot, Sprinter gruen, Spezialist fuer schlechten Untergrund weiss (Chris 14.12.). */
+export type HudZfRolle = { kap: boolean; typ: "berg" | "sprint" | "spez" | null };
 /** Zeitfahren-Rundfahrt (R2, 14.12., docs/design/zeitfahren-rundfahrt-14-12.md Abschnitt 2a): eine Etappe des Satzes. Profil in Metern (Anteil der Strecke, Hoehe), nur bei Berg-Etappen. */
 export type HudZfEtappe = {
   nr: number;

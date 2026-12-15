@@ -512,7 +512,29 @@ Dauer je Etappe in Anzeige-Sekunden (Etappe 1 / 2 / 3): Saat 7: 153 / 61 / 165, 
 
 **Aufnahme:** `scripts/aufnahme-strecken-abschnitte-14-12.mjs` hat neue Schalter: `--ereignis=schnee|eis|engstelle|rutsch|tackle|abprall`, `--minpos`, `--nach=<Sim-s,...>` (Folgebilder), `--qa='{"risiko":true,"sturz":true,"tackle":"ok"}'` `--layout=<Zahl>` (anderes Streckenbild; Messhebel `__arena.zfAbschnitteQa({saat})`), `--vor=<Sim-s>` (Bild früher) und `--pause` (hält im Kontaktmoment an). Layout 5 hat Engstellen, eine Eisfläche mit Sturz und zwei Tackles (Camille ▶ Gram, Gram ▶ Camille). Bilder: `/mnt/project-files/strecken-s2/`. Test: `tests/strecken-abschnitte-s2.test.ts`.
 
-## 22. Scheibe S3 (15.12.): Abschnitte im Wüstenpfad (dunkel), Moorwald und Höllenschlund folgen
+## 21. Scheibe S3 gebaut (15.12.): Spezialisten sichtbar, Rahmen am Namen und Pfeil über der Figur
+
+Chris, 14.12.: Bergfahrer bekommen einen **roten**, Sprinter einen **grünen** Rahmen links und rechts am Namen im HUD, die Teamkapitäne **gelb**, die Spezialisten für schlechten Untergrund **weiß**. Wenn ein Spezialist seinen passenden Abschnitt beginnt, steht etwa 5 Sekunden ein kleiner **Pfeil nach oben** über seiner Figur, **ohne Text** (man kann es sich denken). Das ist Stufe 2 aus Abschnitt 8a. Nur Anzeige, nur mit dem Stempel `streckenAbschnitte` (`zfAbAn`), Fingerabdruck GESAMT unverändert (keine Messläufe, keine neue Rechengröße).
+
+**Welche Stärke zählt (aus vorhandenen Spielerwerten, kein neuer Wert, kein Bonus):**
+
+| Rahmen | Typ | Wert | Warum dieser |
+|---|---|---|---|
+| gelb | Kapitän | Slot 1 der Aufstellung (`zfRfSlot`) | der Kapitän kommt aus der Aufstellung, nicht aus einem Wert |
+| rot | Bergfahrer | `ENDTEMPO` | `BAHN_ART["time-trial"].bergSkill`: genau der Wert, der am Anstieg Tempo kostet oder schont |
+| grün | Sprinter | `ANTRITT` | wie schnell einer in Fahrt kommt, zählt auf der Zielgeraden |
+| weiß | Spezialist für schlechten Untergrund | `ROBUST` (Fahrsicherheit) | Eis (`zfAbsEisSicher`) und Kopfstein (`pflasterSkill`) lesen ihn |
+
+- **Wer gut genug ist:** mindestens 0,6 Standardabweichungen über dem Durchschnitt des **eigenen Teams** in diesem Wert (der Vergleich im Team sorgt dafür, dass auch das schwächere Team seine Besten markiert). Je Team und Typ höchstens zwei, ein Fahrer trägt höchstens einen Typ (der deutlichste Wert zuerst). Der Kapitän kann zusätzlich einen Typ tragen: dann ist **links gelb, rechts die Spezialität**; ohne Spezialität sind beide Seiten gelb.
+- Der Rahmen steht an jedem Namen der Zeitfahr-Anzeige: Rangband, Spielerkarten und Gesamttabelle (Komponente `ZfName`, Farben in `ZF_ROLLEN_FARBE`), dazu eine Legende unter dem Rangband. Die Engine liefert `rolle: {kap, typ}` je Eintrag in `zfAnzeigeStand` (nur mit Stempel).
+- **Pfeil:** der Typ löst den Pfeil an seinem Abschnittsbeginn aus. Bergfahrer: Beginn einer Steigungszone ab 6 % der Streckenlänge. Sprinter: Beginn der Zielgeraden (letzte 14 %, spätestens vor dem Zieltrichter). Spezialist: Beginn von Schnee oder Eis (Abschnitte S2) und von Kopfstein oder Dirt (Streckentyp). Der Pfeil erscheint nur, wenn der Fahrer den Beginn wirklich befährt (kein Pfeil im Nachhinein), 5 Zuschauersekunden lang, mit sanftem Wippen und Ausblenden. Die Farbe ist die des Rahmens. Gezeichnet wird nach allen Figuren (`zfSpezPost` in 65-02), damit kein Nachbar ihn verdeckt.
+- Zustand nur modulweit (WeakMap, Array), nichts am Läufer, kein `rr()`.
+
+**Ehrlich zu den Grenzen:** Der Kapitän ist derzeit immer Slot 1 (Konzept Abschnitt 8); der Einblender „macht drei Plätze gut“ (Stufe 3) und die Ehrungen (Stufe 4) sind nicht gebaut. Der Pfeil kommt auch dann, wenn der Spezialist am Abschnitt nichts gewinnt. Die Schwelle 0,6 und „höchstens zwei je Team und Typ“ sind ein Vorschlag, den man nach Ansicht mehrerer Teams nachziehen kann (`ZF_SPEZ` in 61-13).
+
+**Aufnahme:** `scripts/aufnahme-spezialisten-app-15-12.mjs` (echte App auf der Spielstand-Kopie, Rundfahrt per Messhebel) und `scripts/aufnahme-strecken-abschnitte-14-12.mjs --ereignis=spezpfeil --pfeiltyp=berg|sprint|spez --qa='{"fokus":"<Name>"}' --etappentyp=bergig` (Motor-Seite). Bilder: `/mnt/project-files/spezialisten/`.
+
+## 22. Scheibe S3 (15.12.): Abschnitte in Wüstenpfad, Moorwald und Höllenschlund (dunkel)
 
 Das Modul `61-13` ist jetzt nach Gebieten geschnitten (Tabelle `ZF_ABS_GEB`, Liste `ZF_ABS_AN`): Abschnitte, Spannen, Engstellen, Tackle (nur bis 1,4 m in der Rechnung) und Eis-Regel sind überall gleich, nur **Name, Farben, Flecken und Texte** hängen am Gebiet. Die Rechnung kennt weiter die Arten `schnee` (langsamer Untergrund) und `eis` (rutschiger Untergrund); in der Sonde heißen sie unverändert so.
 
