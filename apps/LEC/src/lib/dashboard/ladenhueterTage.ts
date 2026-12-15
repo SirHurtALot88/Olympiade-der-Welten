@@ -110,12 +110,13 @@ export function berechneLadenhueter(artikel: LadenhueterEingabe[], kurve: Kurven
   return { zeilen, ohneDatum, mitBestand };
 }
 
-export function zaehle(zeilen: LadenhueterZeile[], tage: number): Record<LadenhueterGruppe | "alle", number> {
-  const r = { alle: 0, mindest: 0, teurer: 0, ohnePreis: 0 };
+export function zaehle(zeilen: LadenhueterZeile[], tage: number): Record<LadenhueterGruppe | "alle" | "markiert", number> {
+  const r = { alle: 0, mindest: 0, teurer: 0, ohnePreis: 0, markiert: 0 };
   for (const z of zeilen) {
     if (z.tage <= tage || z.beendet) continue; // gezählt werden nur aktive Artikel
     r.alle++;
     r[z.gruppe]++;
+    if (z.markiert) r.markiert++;
   }
   return r;
 }
