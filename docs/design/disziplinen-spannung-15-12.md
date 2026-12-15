@@ -56,7 +56,7 @@ Chris' Freigabe vom **01.11.**: „eine 4er-Diszi je Bereich“. Je Kategorie l�
 | 2 | Die Teilnehmer beeinflussen sich über Regeln, im Bild läuft aber jeder für sich | Staffel |
 | 1 | Jeder macht seins, man sieht eine Zahl oder Note entstehen | Gewichtheben |
 
-Was das Zeitfahren heute hat und die anderen nicht: gemalte Iso-Welt mit vier Gebieten und Höhen, Strecken aus Abschnitten (Schnee, Eis, Engstellen, eigene Beläge), Rundfahrt mit drei Etappen, Massenstart, Tackle nur bis 2 m mit sichtbarem Abprall, Rangband mit Live-Platz und Abständen, Regie, Spezialisten-Rahmen (Kapitän, Bergfahrer, Sprinter), Start- und Zieltor, Kommentar. Windschatten, Hauptfeld und Angriffe am Berg sind geplant (Rundfahrt-Schritte R5 bis R7), noch nicht gebaut.
+Was das Zeitfahren heute hat und die anderen nicht: gemalte Iso-Welt mit vier Gebieten und Höhen, Strecken aus Abschnitten (Schnee, Eis, Engstellen, eigene Beläge), Rundfahrt mit drei Etappen, Massenstart, Tackle nur bis 2 m mit sichtbarem Abprall, Rangband mit Live-Platz und Abständen, Regie, Spezialisten-Rahmen (Kapitän, Bergfahrer, Sprinter), Start- und Zieltor, Kommentar. Hauptfeld und Windschatten liegen als Entwurf vor (Rundfahrt-Schritt R5, PR #2288), Angriffe am Berg und Ausdauer-Einteilung sind geplant (R6, R7).
 
 ## 3. Bestandsaufnahme aller 20
 
@@ -147,7 +147,7 @@ Die Ideen bauen auf dem Interview und dem Iso-Konzept vom 12.12. auf. Neu sind v
 | Hockey | Check an die Bande als echter Aufprall. Schlägerei, wenn der Groll hoch genug ist, mit Strafbank. Überzahl, in der man den Druck sieht |
 | Breaking | Zwei Folterplätze gleichzeitig. Das Werkzeug wird sichtbar gewählt und passt zur Schwäche des Opfers. Das Opfer kann zurückschlagen (auslachen, anspucken), dann wackelt der Folterer. Publikum johlt oder leidet |
 | Staffel | Nach der ersten Kurve gibt es keine Bahnen mehr: Positionskampf, Innenbahn zumachen, Windschatten. Wechselzone als Kontaktzone, Stab aus der Hand schlagen. Geländestaffel: jedes Bein ein anderer Abschnitt (Berg, Sprint, Schlamm), der Spezialist zählt |
-| Time Trial | Windschatten und Hauptfeld (geplant). Angriff am Berg. Gleiche Zeit für alle, die zusammen ins Ziel kommen |
+| Time Trial | Windschatten und Hauptfeld (im Entwurf). Angriff am Berg mit Ausdauer-Einteilung: Wer zu früh geht, bricht ein. Gleiche Zeit für alle, die zusammen ins Ziel kommen |
 | Spurt | Läufer als Körper mit Spurwechsel. Hürde fällt dem Hintermann vor die Füße. Windschatten bis zum Ausscheren, Hechtsprung ins Fotofinish |
 | Climbing | Kopf-an-Kopf an zwei Routen, die sich kreuzen: Griff wegnehmen, am Bein ziehen. Wer oben ist, tritt Steine los oder kappt das Seil. Rast als sichtbare Wahl: Kraft holen oder Vorsprung halten |
 | Fechten | Raumgewinn auf der Planche wie bei Nidhogg, der Getroffene kommt zurück. Finte, Parade und Gegenstoß sichtbar. Sand in die Augen mit Verwarnung |
