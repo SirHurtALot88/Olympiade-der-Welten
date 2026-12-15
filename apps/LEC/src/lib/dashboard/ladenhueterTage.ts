@@ -18,6 +18,11 @@ export interface LadenhueterEingabe extends QuoteArtikel {
   ausgelistet: boolean;
   /** Ordner nach Chris' Ordnerstruktur (kartenart.ts), null = noch unbekannt. */
   ordner: string | null;
+  /** Seltenheit (aus dem Titel) und Kartenart mit Ordnerfarbe, für Sortierung und Export. */
+  seltenheit: string | null;
+  kartenart: string | null;
+  /** Von Chris zum Auslisten markiert (Drawer-Knopf). */
+  markiert: boolean;
 }
 
 export type LadenhueterGruppe = "mindest" | "teurer" | "ohnePreis";
@@ -34,6 +39,9 @@ export interface LadenhueterZeile {
   hidden: boolean;
   ausgelistet: boolean;
   ordner: string | null;
+  seltenheit: string | null;
+  kartenart: string | null;
+  markiert: boolean;
 }
 
 export interface LadenhueterErgebnis {
@@ -82,6 +90,9 @@ export function berechneLadenhueter(artikel: LadenhueterEingabe[], kurve: Kurven
       hidden: a.hidden,
       ausgelistet: a.ausgelistet,
       ordner: a.ordner,
+      seltenheit: a.seltenheit,
+      kartenart: a.kartenart,
+      markiert: a.markiert,
     });
   }
   return { zeilen, ohneDatum, mitBestand };
@@ -95,4 +106,28 @@ export function zaehle(zeilen: LadenhueterZeile[], tage: number): Record<Ladenhu
     r[z.gruppe]++;
   }
   return r;
+}
+
+const SELTENHEIT_REIHE = ["common", "normal", "rare", "super", "ultra", "secret", "platinum", "ultimate", "collector", "starlight", "ghost", "grand master"];
+
+/** Rang der Seltenheit für die Sortierung: gewöhnlich zuerst, Starlight und Ghost zuletzt; Unbekanntes ans Ende. */
+export function seltenheitRang(s: string | null): number {
+  if (!s) return 99;
+  const t = s.toLowerCase();
+  let best = -1;
+  SELTENHEIT_REIHE.forEach((k, i) => {
+    if (t.includes(k) && i > best) best = i;
+  });
+  return best < 0 ? 98 : best;
+}
+
+/** Ordner (Nummer im Namen) → Seltenheit (Rang) → Kartenart → Name. Unbekannter Ordner zuletzt. */
+export function sortiereFuerOrdner(zeilen: LadenhueterZeile[]): LadenhueterZeile[] {
+  return [...zeilen].sort(
+    (a, b) =>
+      (a.ordner ?? "~").localeCompare(b.ordner ?? "~", "de") ||
+      seltenheitRang(a.seltenheit) - seltenheitRang(b.seltenheit) ||
+      (a.kartenart ?? "~").localeCompare(b.kartenart ?? "~", "de") ||
+      a.name.localeCompare(b.name, "de"),
+  );
 }

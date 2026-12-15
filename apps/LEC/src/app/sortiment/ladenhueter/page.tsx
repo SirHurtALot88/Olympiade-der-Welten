@@ -5,10 +5,10 @@ import "@/components/orders/bestellungen.css";
 import "@/components/tax/tax.css";
 import { prisma } from "@/lib/db/client";
 import { DruckKnopf } from "./DruckKnopf";
-import { kartenartOf, ordnerOf } from "@/lib/market/kartenart";
+import { KARTENART_FARBE, kartenartOf, ordnerOf } from "@/lib/market/kartenart";
 import { rarityFromTitle } from "@/lib/market/rarity";
 import { ladeQuoteBasis } from "@/lib/dashboard/verkaufsquoteLoad";
-import { berechneLadenhueter, LADENHUETER_TAGE, zaehle, type LadenhueterGruppe } from "@/lib/dashboard/ladenhueterTage";
+import { berechneLadenhueter, LADENHUETER_TAGE, sortiereFuerOrdner, zaehle, type LadenhueterGruppe } from "@/lib/dashboard/ladenhueterTage";
 
 export const dynamic = "force-dynamic";
 
@@ -24,43 +24,51 @@ const GRUPPEN: { key: LadenhueterGruppe | "alle"; label: string; hinweis: string
 
 const SPALTEN: ListeSpalte[] = [
   { key: "ordner", label: "Ordner" },
+  { key: "seltenheit", label: "Seltenheit" },
+  { key: "kartenart", label: "Kartenart (Farbe)" },
   { key: "artikel", label: "Artikel" },
   { key: "bestand", label: "Bestand", num: true },
   { key: "preis", label: "Preis (€)", num: true },
   { key: "tage", label: "Tage nicht verkauft", num: true },
   { key: "seit", label: "gezählt seit" },
   { key: "gruppe", label: "Gruppe" },
+  { key: "markiert", label: "Markierung" },
   { key: "status", label: "Status" },
 ];
 
 const BEZUG = { verkauf: "letztem Verkauf", einstellen: "Einstellen", einstellenGeschaetzt: "Einstellen (geschätzt)" } as const;
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ tage?: string; gruppe?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ tage?: string; gruppe?: string; markiert?: string }> }) {
   const sp = await searchParams;
   const tage = Number(sp.tage) > 0 ? Math.min(3650, Math.floor(Number(sp.tage))) : 365;
   const gruppe = GRUPPEN.find((g) => g.key === sp.gruppe)?.key ?? "alle";
+  const nurMarkiert = sp.markiert === "1";
   const { articles, eingabe, kurve } = await ladeQuoteBasis(prisma);
   const info = new Map(articles.map((a) => [a.id, a]));
   const erg = berechneLadenhueter(
     eingabe.map((e) => {
       const a = info.get(e.id)!;
-      return { ...e, name: a.nameRaw, stock: a.stock, hidden: a.hidden, ausgelistet: a.ebayEndedAt !== null || a.delistMarkedAt !== null, ordner: ordnerOf(rarityFromTitle(a.nameRaw), kartenartOf(a.cardType)) };
+      return { ...e, name: a.nameRaw, stock: a.stock, hidden: a.hidden, ausgelistet: a.ebayEndedAt !== null || a.delistMarkedAt !== null, ordner: ordnerOf(rarityFromTitle(a.nameRaw), kartenartOf(a.cardType)), seltenheit: rarityFromTitle(a.nameRaw), kartenart: kartenartOf(a.cardType), markiert: a.delistMarkedAt !== null };
     }),
     kurve,
     new Date(),
   );
   const z = zaehle(erg.zeilen, tage);
-  const treffer = erg.zeilen.filter((r) => r.tage > tage && (gruppe === "alle" || r.gruppe === gruppe));
+  const treffer = sortiereFuerOrdner(erg.zeilen.filter((r) => r.tage > tage && (gruppe === "alle" || r.gruppe === gruppe) && (!nurMarkiert || r.markiert)));
+  const markiertGesamt = erg.zeilen.filter((r) => r.tage > tage && r.markiert).length;
   const zeilen: ListeZeile[] = treffer.map((r) => ({
     id: r.id,
     cells: {
       ordner: r.ordner ?? "Ordner unbekannt",
+      seltenheit: r.seltenheit ?? "",
+      kartenart: r.kartenart ? `${r.kartenart}${KARTENART_FARBE[r.kartenart as keyof typeof KARTENART_FARBE] ? ` (${KARTENART_FARBE[r.kartenart as keyof typeof KARTENART_FARBE]})` : ""}` : "",
       artikel: r.name,
       bestand: r.stock,
       preis: r.preis,
       tage: r.tage,
       seit: BEZUG[r.bezug],
       gruppe: GRUPPEN.find((g) => g.key === r.gruppe)!.label,
+      markiert: r.markiert ? "zum Auslisten markiert" : "",
       status: [r.hidden ? "ausgeblendet" : "", r.ausgelistet ? "ausgelistet" : ""].filter(Boolean).join(", "),
     },
     text: { preis: r.preis === null ? "–" : de2(r.preis) },
@@ -74,7 +82,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
     if (r.gruppe === "mindest") e.mindest++;
     if (r.gruppe === "teurer") e.teurer++;
   }
-  const href = (t: number, g: string) => `/sortiment/ladenhueter?tage=${t}&gruppe=${g}`;
+  const href = (t: number, g: string, m = nurMarkiert) => `/sortiment/ladenhueter?tage=${t}&gruppe=${g}${m ? "&markiert=1" : ""}`;
   return (
     <AppShell title="Ladenhüter nach Tagen" subtitle="Artikel mit Bestand, die sich seit mehr als X Tagen nicht verkauft haben, getrennt nach Mindest-VK und teureren">
       <div className="bst tax">
@@ -130,6 +138,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
                 {t === tage ? <b>{t} Tage</b> : <Link href={href(t, gruppe)}>{t} Tage</Link>}
               </span>
             ))}
+            {" | Markierung: "}
+            {nurMarkiert ? <Link href={href(tage, gruppe, false)}>alle</Link> : <b>alle</b>} / {nurMarkiert ? <b>nur zum Auslisten markiert ({n(markiertGesamt)})</b> : <Link href={href(tage, gruppe, true)}>nur zum Auslisten markiert ({n(markiertGesamt)})</Link>}
             {" | Gruppe: "}
             {GRUPPEN.map((g) => (
               <span key={g.key} style={{ marginRight: 10 }} title={g.hinweis}>

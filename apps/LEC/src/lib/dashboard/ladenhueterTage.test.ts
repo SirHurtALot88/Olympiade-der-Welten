@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { berechneLadenhueter, zaehle, type LadenhueterEingabe } from "./ladenhueterTage";
+import { berechneLadenhueter, seltenheitRang, sortiereFuerOrdner, zaehle, type LadenhueterEingabe } from "./ladenhueterTage";
 import { TAG_MS } from "./verkaufsquote";
 
 const now = new Date("2026-12-15T00:00:00Z");
 const vor = (t: number) => new Date(now.getTime() - t * TAG_MS);
 const a = (id: string, o: Partial<LadenhueterEingabe>): LadenhueterEingabe => ({
-  id, name: id, preis: 4.99, startExakt: null, itemIds: [], verkaeufe: [], stock: 1, hidden: false, ausgelistet: false, ordner: null, ...o,
+  id, name: id, preis: 4.99, startExakt: null, itemIds: [], verkaeufe: [], stock: 1, hidden: false, ausgelistet: false, ordner: null, seltenheit: null, kartenart: null, markiert: false, ...o,
 });
 
 describe("Ladenhüter", () => {
@@ -26,5 +26,19 @@ describe("Ladenhüter", () => {
     expect(e.mitBestand).toBe(5);
     expect(zaehle(e.zeilen, 365)).toEqual({ alle: 3, mindest: 1, teurer: 1, ohnePreis: 1 });
     expect(zaehle(e.zeilen, 500)).toEqual({ alle: 1, mindest: 1, teurer: 0, ohnePreis: 0 });
+  });
+  it("sortiert nach Ordner, Seltenheit, Name", () => {
+    const e = berechneLadenhueter(
+      [
+        a("b", { name: "Bär", ordner: "4", seltenheit: "Ultra Rare", startExakt: vor(500) }),
+        a("a", { name: "Adler", ordner: "4", seltenheit: "Ultra Rare", startExakt: vor(500) }),
+        a("c", { name: "Z", ordner: "4", seltenheit: "Common", startExakt: vor(500) }),
+        a("d", { name: "Y", ordner: "1", seltenheit: "Starlight Rare", startExakt: vor(500) }),
+      ],
+      [],
+      now,
+    );
+    expect(sortiereFuerOrdner(e.zeilen).map((r) => r.id)).toEqual(["d", "c", "a", "b"]);
+    expect(seltenheitRang("Quarter Century Secret Rare")).toBeGreaterThan(seltenheitRang("Ultra Rare"));
   });
 });
