@@ -1,0 +1,339 @@
+{
+ "frames": [
+  {
+   "filename": "fx-kugel-geschoss-b 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.6,
+    "y": 0.4782608695652174
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-kugel-geschoss-b 1.png",
+   "frame": {
+    "x": 45,
+    "y": 0,
+    "w": 45,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.6,
+    "y": 0.4782608695652174
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-kugel-geschoss-b 2.png",
+   "frame": {
+    "x": 90,
+    "y": 0,
+    "w": 45,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.6,
+    "y": 0.4782608695652174
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-kugel-geschoss-b 3.png",
+   "frame": {
+    "x": 135,
+    "y": 0,
+    "w": 45,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.6,
+    "y": 0.4782608695652174
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-kugel-geschoss-b 4.png",
+   "frame": {
+    "x": 0,
+    "y": 23,
+    "w": 45,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.6,
+    "y": 0.4782608695652174
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-kugel-geschoss-b 5.png",
+   "frame": {
+    "x": 45,
+    "y": 23,
+    "w": 45,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.6,
+    "y": 0.4782608695652174
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-kugel-geschoss-b 6.png",
+   "frame": {
+    "x": 90,
+    "y": 23,
+    "w": 45,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.6,
+    "y": 0.4782608695652174
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-kugel-geschoss-b 7.png",
+   "frame": {
+    "x": 135,
+    "y": 23,
+    "w": 45,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.6,
+    "y": 0.4782608695652174
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-kugel-geschoss-b 8.png",
+   "frame": {
+    "x": 0,
+    "y": 46,
+    "w": 45,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.6,
+    "y": 0.4782608695652174
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-kugel-geschoss-b 9.png",
+   "frame": {
+    "x": 45,
+    "y": 46,
+    "w": 45,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.6,
+    "y": 0.4782608695652174
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-kugel-geschoss-b 10.png",
+   "frame": {
+    "x": 90,
+    "y": 46,
+    "w": 45,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.6,
+    "y": 0.4782608695652174
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-kugel-geschoss-b 11.png",
+   "frame": {
+    "x": 135,
+    "y": 46,
+    "w": 45,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.6,
+    "y": 0.4782608695652174
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "fx-kugel-geschoss-b.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 180,
+   "h": 69
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 27,
+   "y": 11
+  },
+  "frameTags": [
+   {
+    "name": "fx-kugel-geschoss-b",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ]
+ }
+}

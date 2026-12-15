@@ -1,6 +1,6 @@
 {
   "_hinweis": "Schluessel von window.__arena (Arena-Engine), alphabetisch. Stand vor dem Umzug der Sonden in die Disziplin-Module (Phase 2 Schritt 3, 06.12.). Waechter: tests/arena-sonden-schluessel.test.ts. Wer absichtlich eine Sonde hinzufuegt oder entfernt, traegt sie hier nach.",
-  "anzahl": 355,
+  "anzahl": 362,
   "schluessel": [
     "anpfiffCountdown",
     "anpfiffRitual",
@@ -96,6 +96,9 @@
     "eiskunstlaufProgrammProbe",
     "endstandNachlauf",
     "endstandNachlaufStatus",
+    "fechtenPlanke",
+    "fechtenPlankeFundus",
+    "fechtenPlankeSonde",
     "feldKamera",
     "feldspielProbe",
     "feldspielRollen",
@@ -289,9 +292,8 @@
     "taktikSetzen",
     "tdmBuehne",
     "tdmEreignisInfo",
-    "tdmFlaeche",
-    "tdmFormat",
     "tdmFront",
+    "tdmFormat",
     "tdmGefecht",
     "tdmGefechtEinfluss",
     "tdmGefechtParameter",
@@ -335,6 +337,7 @@
     "zeitfahrenRundfahrtGleich",
     "zeitfahrenRundfahrtStand",
     "zeitfahrenRundfahrtStrecke",
+    "zeitfahrenRundfahrtTaktik",
     "zeitfahrenRundfahrtWeiter",
     "zeitfahrenStrecke",
     "zeitfahrenStreckeStand",
@@ -355,7 +358,11 @@
     "zfStrecke",
     "zfStreckeKarte",
     "zfStreckeProbe",
+    "zfTaktik",
     "zfWindschatten",
-    "zielansageLauf"
+    "zielansageLauf",
+    "zfFeld",
+    "zfFeldLauf",
+    "zeitfahrenRundfahrtFeld"
   ]
 }

@@ -1,0 +1,164 @@
+{
+ "fx_feuer_geschoss": {
+  "n": 12,
+  "w": 66,
+  "h": 25,
+  "ax": 56,
+  "ay": 13,
+  "fps": 12,
+  "loop": true
+ },
+ "fx_feuer_einschlag": {
+  "n": 8,
+  "w": 64,
+  "h": 56,
+  "ax": 32,
+  "ay": 27,
+  "fps": 12,
+  "loop": false
+ },
+ "fx_eis_geschoss": {
+  "n": 8,
+  "w": 62,
+  "h": 26,
+  "ax": 80,
+  "ay": 21,
+  "fps": 12,
+  "loop": true
+ },
+ "fx_eis_einschlag": {
+  "n": 12,
+  "w": 64,
+  "h": 56,
+  "ax": 32,
+  "ay": 22,
+  "fps": 12,
+  "loop": false
+ },
+ "fx_blitz_geschoss": {
+  "n": 8,
+  "w": 69,
+  "h": 34,
+  "ax": 35,
+  "ay": 16,
+  "fps": 12,
+  "loop": true
+ },
+ "fx_blitz_einschlag": {
+  "n": 12,
+  "w": 63,
+  "h": 63,
+  "ax": 30,
+  "ay": 29,
+  "fps": 12,
+  "loop": false
+ },
+ "fx_gift_geschoss": {
+  "n": 12,
+  "w": 96,
+  "h": 40,
+  "ax": 48,
+  "ay": 20,
+  "fps": 12,
+  "loop": true
+ },
+ "fx_gift_einschlag": {
+  "n": 14,
+  "w": 64,
+  "h": 56,
+  "ax": 32,
+  "ay": 34,
+  "fps": 12,
+  "loop": false
+ },
+ "fx_schatten_geschoss": {
+  "n": 12,
+  "w": 64,
+  "h": 24,
+  "ax": 32,
+  "ay": 12,
+  "fps": 12,
+  "loop": true
+ },
+ "fx_schatten_einschlag": {
+  "n": 10,
+  "w": 64,
+  "h": 56,
+  "ax": 32,
+  "ay": 28,
+  "fps": 12,
+  "loop": false
+ },
+ "fx_licht_geschoss": {
+  "n": 12,
+  "w": 80,
+  "h": 36,
+  "ax": 40,
+  "ay": 18,
+  "fps": 12,
+  "loop": true
+ },
+ "fx_licht_einschlag": {
+  "n": 14,
+  "w": 64,
+  "h": 56,
+  "ax": 32,
+  "ay": 30,
+  "fps": 14,
+  "loop": false
+ },
+ "fx_arkan_geschoss": {
+  "n": 8,
+  "w": 64,
+  "h": 24,
+  "ax": 32,
+  "ay": 12,
+  "fps": 12,
+  "loop": true
+ },
+ "fx_arkan_einschlag": {
+  "n": 10,
+  "w": 64,
+  "h": 56,
+  "ax": 32,
+  "ay": 28,
+  "fps": 14,
+  "loop": false
+ },
+ "fx_bolzen": {
+  "n": 8,
+  "w": 64,
+  "h": 24,
+  "ax": 32,
+  "ay": 12,
+  "fps": 12,
+  "loop": true
+ },
+ "fx_kugel": {
+  "n": 12,
+  "w": 45,
+  "h": 23,
+  "ax": 27,
+  "ay": 11,
+  "fps": 12,
+  "loop": true
+ },
+ "fx_kanonenkugel": {
+  "n": 8,
+  "w": 64,
+  "h": 32,
+  "ax": 32,
+  "ay": 16,
+  "fps": 12,
+  "loop": true
+ },
+ "fx_aufprall": {
+  "n": 12,
+  "w": 64,
+  "h": 56,
+  "ax": 32,
+  "ay": 28,
+  "fps": 16,
+  "loop": false
+ }
+}

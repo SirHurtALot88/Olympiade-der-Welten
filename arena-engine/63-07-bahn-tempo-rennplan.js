@@ -71,7 +71,11 @@
            *(u.haltung?zugFaktor(u):1)
            // GANZE RUNDE, PUSTE WIRKT (17.11., nur Staffel, s. BAHN_ART.staffel.rundePuste). Jede
            // andere Bahn liest hier `undefined` und multipliziert mit exakt 1 -- bit-identisch.
-           *(BA().rundePuste?staffelRundeFade(u):1);
+           *(BA().rundePuste?staffelRundeFade(u):1)
+           // ZEITFAHREN-RUNDFAHRT R6 (61-12): Angriff, Mitgehen, Nachjagen, Schlusssprint; ausserhalb einer Feld-Etappe exakt *1
+           *zfRfR6Tempo(u)
+           // R7 (61-12): Tempo-Angleichung im Hauptfeld und Abloesung; ausserhalb einer Feld-Etappe exakt *1
+           *zfRfR7Tempo(u);
   }
 
   // ===================================================================================

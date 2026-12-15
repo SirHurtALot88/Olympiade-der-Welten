@@ -1,0 +1,235 @@
+{
+ "frames": [
+  {
+   "filename": "fx-eis-geschoss-b 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 26
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 26
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 26
+   },
+   "pivot": {
+    "x": 1.2903225806451613,
+    "y": 0.8076923076923077
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-eis-geschoss-b 1.png",
+   "frame": {
+    "x": 62,
+    "y": 0,
+    "w": 62,
+    "h": 26
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 26
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 26
+   },
+   "pivot": {
+    "x": 1.2903225806451613,
+    "y": 0.8076923076923077
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-eis-geschoss-b 2.png",
+   "frame": {
+    "x": 124,
+    "y": 0,
+    "w": 62,
+    "h": 26
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 26
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 26
+   },
+   "pivot": {
+    "x": 1.2903225806451613,
+    "y": 0.8076923076923077
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-eis-geschoss-b 3.png",
+   "frame": {
+    "x": 0,
+    "y": 26,
+    "w": 62,
+    "h": 26
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 26
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 26
+   },
+   "pivot": {
+    "x": 1.2903225806451613,
+    "y": 0.8076923076923077
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-eis-geschoss-b 4.png",
+   "frame": {
+    "x": 62,
+    "y": 26,
+    "w": 62,
+    "h": 26
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 26
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 26
+   },
+   "pivot": {
+    "x": 1.2903225806451613,
+    "y": 0.8076923076923077
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-eis-geschoss-b 5.png",
+   "frame": {
+    "x": 124,
+    "y": 26,
+    "w": 62,
+    "h": 26
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 26
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 26
+   },
+   "pivot": {
+    "x": 1.2903225806451613,
+    "y": 0.8076923076923077
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-eis-geschoss-b 6.png",
+   "frame": {
+    "x": 0,
+    "y": 52,
+    "w": 62,
+    "h": 26
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 26
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 26
+   },
+   "pivot": {
+    "x": 1.2903225806451613,
+    "y": 0.8076923076923077
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-eis-geschoss-b 7.png",
+   "frame": {
+    "x": 62,
+    "y": 52,
+    "w": 62,
+    "h": 26
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 26
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 26
+   },
+   "pivot": {
+    "x": 1.2903225806451613,
+    "y": 0.8076923076923077
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "fx-eis-geschoss-b.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 186,
+   "h": 78
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 80,
+   "y": 21
+  },
+  "frameTags": [
+   {
+    "name": "fx-eis-geschoss-b",
+    "from": 0,
+    "to": 7,
+    "direction": "forward"
+   }
+  ]
+ }
+}

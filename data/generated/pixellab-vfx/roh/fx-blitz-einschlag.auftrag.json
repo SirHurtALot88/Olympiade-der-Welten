@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once, no text. A lightning strike burst: a blinding white flash with jagged yellow and blue lightning arcs shooting out in all directions and crackling sparks, then it fades to a few flickering sparks and thin smoke, seen in 2:1 isometric perspective, ragged shapes only without any ring or circle outline, centered, about 64 pixels wide and 56 pixels tall.",
+ "artist": "lite",
+ "job": "01726519-32ce-49c9-9b3b-5ab46f378005",
+ "effect_id": "90fc2e60-4099-4614-b7e1-f7dde5b4b6dc",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 63,
+  "w": 63
+ },
+ "frames": 12,
+ "fps": 12,
+ "loop": false,
+ "anchor": {
+  "x": 30,
+  "y": 29,
+  "kind": "origin"
+ },
+ "message": "A one-shot lightning strike, 12 frames at 12 fps: a white-hot flash at the centre, yellow and blue jagged bolts shooting out in all directions, then a few sparks and thin smoke. It is drawn in a 2:1 isometric view with hard pixel edges and no ring or outline. The canvas is 63x63 rather than 64x56, because the bolts reach the top and bottom edges. The last two frames are blank, which is a clean end; trim them if you want a tighter clip.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=90fc2e60-4099-4614-b7e1-f7dde5b4b6dc"
+}
