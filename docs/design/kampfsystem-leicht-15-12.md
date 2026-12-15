@@ -6,8 +6,8 @@ Stand: Vorschlag, **nichts gebaut, nichts gemessen**. Auftrag Chris 15.12. (Rege
 
 - **Ein neuer Wert „Regeneration“** mit zwei Unterwerten, beide fest aus den zwölf Attributen gerechnet (kein Würfel): **Lebens-Regeneration** = 50 % Health + 30 % Will + 20 % Determination, **Ausdauer-Regeneration** = 50 % Stamina + 30 % Determination + 20 % Will. Man sieht ihn am Transfermarkt und im Profil.
 - **Bahn (zuerst Rundfahrt):** Zwischen den Etappen lädt die Kraft nicht mehr auf 100 %. Wer gut regeneriert, startet mit etwa 85 bis 90 %, wer schlecht regeneriert und leer ins Ziel kam, mit etwa 60 bis 65 %. Was man spart, nimmt man mit. Dazu Einteilung und Angriffe, damit es drei Ausgänge gibt: bricht ein, schafft es gerade so, hat zu viel gespart.
-- **Kampf (zuerst TDM):** Wer ein paar Sekunden aus dem Gefecht ist, erholt sich langsam (Leben und Puste). Rückzug lohnt sich, aber nur bis 70 % Leben, damit Heiler wichtig bleiben.
-- **Tags aus dem Bild:** Waffe gibt es schon, neu kommen **Rüstung** (keine, leicht, mittel, schwer; Chitin und Stein zählen) und bei Zauberern das **Element**. Daraus **Rüstung gegen Durchdringung** in einer einzigen Formel, höchstens etwa ±15 % in einem einzelnen Duell, im Schnitt über alle Gegner null. Schwere Treffer lassen kurz **taumeln**.
+- **Kampf (zuerst TDM):** Jede Figur regeneriert immer, aber langsam: 0,2 bis 0,5 % Leben je Sekunde, außerhalb des Gefechts doppelt. Kein Deckel. Ein Heiler heilt mindestens sechsmal so schnell wie die Regeneration im Gefecht.
+- **Tags aus dem Bild:** Waffe gibt es schon, neu kommen **Rüstung** (keine, leicht, mittel, schwer; Chitin und Stein zählen) und bei Zauberern das **Element**. Daraus **Rüstung gegen Durchdringung** in einer einzigen Tabelle, in einem einzelnen Duell zwischen etwa −10 % und +17 %. Jede Waffenklasse und jede Rüstungsklasse liegt im Schnitt bei genau 1,00, Rüstung kostet nichts extra. Schwere Treffer lassen kurz **taumeln**.
 - **Die Figuren müssen es können** (Chris: Top-Prio): sechs einfache Verhaltensregeln auf der bestehenden Zielwahl. Rollen sind nur Tendenzen: Jede Figur bewertet jeden Takt die Lage neu (Lücke in der Front, bedrohte Mitspieler, eigene Lebenspunkte, Reichweite), Persönlichkeit und Beziehungen sind Gewichte. Sechs Prüfszenen werden vor der Freigabe als Aufnahme gezeigt.
 - **Vier Zusatzideen** aus Rollenspielen zum Aussuchen, drei Pakete (Schlank, Empfehlung, Voll).
 - **Messung:** eine Vorher-Messung direkt vor dem Rüstungs-Umbau, eine Nachher-Messung danach, gleiche Saat, neue Kennzahl „Bilanz je Gruppe“. Nur nach Chris' Ja.
@@ -99,9 +99,10 @@ Später übertragbar auf Staffel, Climbing, Spurt, Takeshi (alle haben denselben
 
 ## 4. Regeneration und Puste im Kampf (zuerst TDM, Format Respawn)
 
-- **Lebens-Regeneration:** Wer zwei Takte lang (rund 5 Sekunden) weder trifft noch getroffen wird, erholt sich je Takt um **1 % + 5 % × Lebens-Regeneration der Disziplin / 100** seines Maximallebens. Das sind je 10 Sekunden Ruhe etwa 8 % (schwach) bis 20 % (stark).
-- **Deckel 70 %:** Von allein heilt niemand über 70 % seines Lebens. Darüber hilft nur ein Heiler. So bleibt der Heiler wertvoll, und Verschnaufen ersetzt ihn nicht.
-- **Warum sich Rückzug im Respawn-Format lohnt:** Eine Ausschaltung ist ein Punkt für den Gegner. Wer sich mit 20 % zurückzieht, verweigert diesen Punkt und ist nach rund 20 Sekunden wieder bei 40 bis 50 %.
+- **Lebens-Regeneration gilt immer, aber langsam** (Chris, 15.12., kein Deckel): je Sekunde **0,2 % + 0,3 % × Lebens-Regeneration der Disziplin / 100** des Maximallebens, also 0,2 bis 0,5 % je Sekunde. **Außerhalb des Gefechts** (3 Sekunden nicht getroffen worden) **doppelt**, also 0,4 bis 1,0 % je Sekunde.
+- **Warum nicht 1 % je Sekunde im Gefecht:** Ein einzelner Angreifer macht im Schnitt rund 3 % Leben je Sekunde. Bei 1 % Regeneration würde jede Ausschaltung etwa anderthalbmal so lange dauern, und es gäbe rund ein Drittel weniger Ausschaltungen. Bei 0,2 bis 0,5 % sind es etwa 10 % weniger, das bleibt im Rahmen.
+- **Bleiben Heiler wichtig? Ja.** Ein Heiler heilt nach Chris' Regel im selben Maß, wie er Schaden machen würde, also rund 3 % je Sekunde an einem Ziel. Das ist sechs- bis fünfzehnmal so viel wie die Regeneration im Gefecht und drei- bis siebenmal so viel wie in Ruhe. Verschnaufen hilft, ersetzt den Heiler aber nicht.
+- **Warum sich Rückzug im Respawn-Format lohnt:** Eine Ausschaltung ist ein Punkt für den Gegner. Wer sich mit 20 % zurückzieht, verweigert diesen Punkt. Allein ist er nach 20 Sekunden Ruhe bei 28 bis 40 %, beim Heiler nach derselben Zeit wieder fast voll.
 - **Puste im Kampf** (ersetzt die heutige starre Regel „ab Takt 10 lässt die Wucht nach“): Vorrat 100. Schlag oder Schuss kostet 4, Sprint oder Flucht 6, normales Laufen 2 je Takt. In Ruhe kommen je Takt 4 + 8 × Ausdauer-Regeneration / 100 zurück. Unter 30 Puste: Wucht und Lauftempo je −25 %. Niemand wird hilflos.
 - **Fernkämpfer sind nicht übermächtig:** Wer zielt und schießt, steht (höchstens 30 % Bewegung in diesem Takt). Er kann aufhören zu schießen und weglaufen oder sich neu aufstellen, macht dann aber keinen Schaden und verbraucht Puste. Im direkten Nahkampf schießt er mit −40 % Schaden.
 
@@ -130,28 +131,28 @@ Vorgehen nach der Probe-vor-Masse-Regel: erst 30 Figuren (aktive Kader der mensc
 
 ## 6. Rüstung gegen Durchdringung
 
-### 6.1 Die eine Formel
+### 6.1 Die eine Tabelle
 
 ```
 Rüstungsstufe R:  keine 0, leicht 1, mittel 2, schwer 3
-Schaden = Grundschaden × Waffenfaktor(D) × (1 − 0,08 × max(0, R − D))
-Waffenfaktor (Startwerte): D0 1,12 · D1 1,05 · D2 1,01 · D3 1,00
+Rohwert = 1 − 0,12 × max(0, R − D)
+Schaden = Grundschaden × Tabellenwert        (Tabellenwert = Rohwert, doppelt ausgeglichen, siehe 6.2)
 ```
 
 | Angreifer gegen Rüstung | keine | leicht | mittel | schwer |
 |---|---|---|---|---|
-| Fäuste (D0) | 1,12 | 1,03 | 0,94 | 0,85 |
-| Dolch, Schwert, Bogen (D1) | 1,05 | 1,05 | 0,97 | 0,88 |
-| Axt, Speer, Zauber (D2) | 1,01 | 1,01 | 1,01 | 0,93 |
-| Hammer, Armbrust (D3) | 1,00 | 1,00 | 1,00 | 1,00 |
+| Fäuste (D0) | 1,12 | 1,01 | 0,94 | 0,90 |
+| Dolch, Schwert, Bogen (D1) | 1,01 | 1,04 | 0,98 | 0,96 |
+| Axt, Speer, Zauber (D2) | 0,95 | 0,97 | 1,04 | 1,05 |
+| Hammer, Armbrust (D3), Assassine im Hinterhalt | 0,93 | 0,95 | 1,02 | 1,17 |
 
-Leichte Waffen sind schnell und gegen Ungepanzerte am besten, an Platte prallen sie ab. Schwere Waffen sind überall gleich. Größter Unterschied in einem einzelnen Duell: 1,12 gegen 0,85.
+Leichte Waffen sind gegen Ungepanzerte am besten und prallen an Platte ab. Schwere Waffen brechen Platte und sind gegen Ungepanzerte etwas verschenkt. An schwerer Rüstung macht eine Armbrust rund 30 % mehr als eine Faust (1,17 gegen 0,90).
 
 ### 6.2 Nullsummen-Regel (damit nichts übermächtig wird)
 
-- **Waffen:** Die Waffenfaktoren werden nach der Sichtung aus der echten Rüstungsverteilung so gesetzt, dass jede Waffenklasse gegen das ganze Feld im Schnitt genau 1,00 macht. Die Zahlen oben gelten für eine angenommene Verteilung (25 % keine, 30 % leicht, 30 % mittel, 15 % schwer).
-- **Rüstung hat einen Preis:** je Stufe −6 % Lauftempo und +8 % Puste-Verbrauch. Der Preis wird in der Nachher-Messung so eingestellt, dass keine Rüstungsklasse über oder unter ihrer Eignung abschneidet.
-- **Heiler-Kombination:** Rüstung senkt Schaden, Heilung wirkt voll. Das Paar „schwere Rüstung plus Heiler“ wird in der Messung eigens geprüft. Stellschraube, falls nötig: empfangene Heilung −4 % je Rüstungsstufe.
+- **Rüstung kostet nichts extra** (Chris, 15.12.): Sie gehört zum Charakter und steckt schon in seinen Werten. Kein Abzug bei Tempo oder Puste.
+- **Doppelt ausgeglichene Tabelle:** Die Tabelle wird nach der Sichtung aus der echten Verteilung so gerechnet, dass **jede Waffenklasse im Schnitt genau 1,00 austeilt und jede Rüstungsklasse im Schnitt genau 1,00 einsteckt**. Damit ist keine Rüstungs- und keine Waffenklasse insgesamt besser. Die Zahlen oben gelten für eine angenommene Rüstungsverteilung (25 % keine, 30 % leicht, 30 % mittel, 15 % schwer) und die heutige Waffenverteilung.
+- **Heiler-Kombination:** Weil schwere Rüstung im Schnitt nicht weniger Schaden bekommt, wird ein Heiler dahinter nicht stärker als hinter jedem anderen. In der Nachher-Messung wird das Paar trotzdem eigens geprüft.
 - Tags geben also nie rohe Stärke, sie verschieben nur, **gegen wen** eine Figur gut ist.
 
 ### 6.3 Taumeln (kurzer Stun)
@@ -160,7 +161,9 @@ Ein Treffer mit Durchdringung 3 (Hammer, Keule, Armbrust, Kanone, Assassine im H
 
 ### 6.4 Lauftempo im Kampf
 
-Die TDM-Matrix führt Speed mit 0. Deshalb kommt das Lauftempo im Kampf **aus Rüstung und Zustand** (Puste, Schießen), nicht aus dem Speed-Attribut. Siehe offene Frage 1.
+Entscheidung Chris, 15.12.: **Das Lauftempo kommt nicht aus der Rüstung.** Sie gehört zum Charakter und steckt schon in seinen Werten. Das Tempo kommt aus dem Charakter selbst: Grundtempo wie heute, dazu eine kleine Spanne aus dem Speed-Attribut (Speed 1 etwa −10 %, Speed 99 etwa +10 %) und der Zustand (Puste, Schießen).
+
+Hinweis für den Bau: Die TDM-Matrix führt Speed mit 0. Die Spanne bleibt deshalb klein, braucht eine dokumentierte Sonderregel auf tieferer Ebene (Muster `spiel-eignung-overrides.ts`) und wird in der Schlussmessung geprüft. Sehr langsame Figuren wie der Lava Golem verlieren dadurch etwas gegenüber ihrer Eignung, schnelle gewinnen etwas.
 
 ## 7. Die Figuren müssen es können (Top-Prio)
 
@@ -172,7 +175,7 @@ Gebaut wird auf der bestehenden Zielwahl: Jede Figur bewertet jeden Takt ihre M�
 | V2 | **Erreichbarkeit** (in P8a nur in einfacher Form, hier ausbauen): „Komme ich in drei Takten ran?“ Wenn nicht (Ziel flieht, ich bin zu langsam), sinkt dieses Ziel stark im Wert. | Der Golem lässt von der Schützin ab und nimmt den Nächsten. Einblender „wechselt Ziel“. |
 | V3 | **Passt meine Waffe?** Ziele, an deren Rüstung ich abpralle, werden abgewertet, passende aufgewertet. | Der Faustkämpfer sucht sich den Ungepanzerten, die Armbrust den Gepanzerten. |
 | V4 | **Rollen-Neigung, kein Zwang:** Assassinen und Schleicher neigen dazu, Fernkämpfer, Magier und Heiler zu jagen, bevorzugt solche, die gerade woanders hinschauen. Ob sie es tun, entscheidet die Lage (siehe 7.1). | Mal umläuft einer die Front, mal steht derselbe in der Lücke. |
-| V5 | **Rückzug:** Unter 35 % Leben (mutig 25 %, vorsichtig 45 %) zieht sich die Figur zurück, zum eigenen Heiler, wenn es einen gibt, sonst weg vom Gegner. Sie kommt bei 60 % wieder. | Einblender „zieht sich zurück“, Lebensbalken füllt sich. |
+| V5 | **Rückzug:** Unter 35 % Leben (mutig 25 %, vorsichtig 45 %) zieht sich die Figur zurück, zum eigenen Heiler, wenn es einen gibt, sonst weg vom Gegner. Sie kommt wieder, sobald die Lage es hergibt (mehr Leben, Mitspieler in Not, Gegner geschwächt). | Einblender „zieht sich zurück“, Lebensbalken füllt sich. |
 | V6 | **Ausweichen für Fernkämpfer:** Kommt ein Nahkämpfer auf zwei Takte heran, hört die Figur auf zu schießen und stellt sich neu auf, wenn sie schneller ist. Sonst schießt sie weiter oder wechselt das Ziel. | Die Schützin weicht dem Golem aus. |
 
 ### 7.1 Wer macht was? Laufende Entscheidung statt fester Verteilung (Chris, 15.12.)
@@ -267,6 +270,8 @@ Heute schießt ein Zauberer im Bild dasselbe wie alle anderen. Vorschlag ohne ne
 | **Empfehlung** | Schlank + Tags + Rüstung und Durchdringung + Taumeln + V3, V4 + Idee A | Chris' Beispiele (Assassine, Armbrust, Messerchen gegen Platte) funktionieren sichtbar |
 | **Voll** | Empfehlung + Ideen B, C, D, später Resistenzen (Lava Golem feuerfest) | meiste Tiefe, zwei weitere Messrunden |
 
+In einem Satz: **Schlank** heißt Ausdauer, Regeneration und kluge Figuren, aber noch keine Rüstung. **Empfehlung** nimmt die Rüstung mit Durchdringung, das Taumeln und „Weglaufen aus dem Nahkampf kostet einen Schlag“ dazu. **Voll** nimmt außerdem Flanke, Bluten, Team-Ansage und später Resistenzen dazu. Die Frage ist nur, wie weit wir jetzt bauen.
+
 Jede Zeile ist einzeln wählbar. Die Reihenfolge in Abschnitt 13 lässt nach jedem Schritt einen sauberen Halt zu.
 
 ## 11. Transfermarkt und KI-Einkauf
@@ -308,7 +313,7 @@ Reihenfolge nach Chris' Vorgabe „erst Zeitfahren, dann TDM“. Eine Arena, ein
 | K3 | Erholung, Puste, Heilung im gerechneten Gefecht, Rückzug V5, Prüfszene 3. Zusammen mit TDM-Schritt P8b. | Wertung |
 | M0 | Vorher-Messung | nach Chris' Ja |
 | K4 | Rüstung, Durchdringung, Taumeln, V3, V4, Gelegenheitsangriff, Prüfszenen 2 und 4 | Wertung |
-| M1 | Nachher-Messung, Faktoren und Rüstungspreis einstellen | nach Chris' Ja |
+| M1 | Nachher-Messung, Tabelle aus der echten Verteilung neu ausgleichen | nach Chris' Ja |
 | K5 | Zauber-Bild je Element (Stilprobe, Halt, dann Rest) | nur Anzeige |
 | später | Bluten, Flanke, Team-Ansage, Resistenzen, Übernahme in Mini-DM und Battlefield | einzeln |
 
@@ -330,15 +335,16 @@ Tags nach Sichtung der Portraits (Rüstung und Element sind Vorschläge für die
 | Regeneration (Anzeige) | 46 | 34 | 47 |
 | Eignung TDM / Zeitfahren | 64 / 13 | 44 / 64 | 46 / 64 |
 | Lebens-Regeneration im TDM | 73 | 44 | 46 |
-| Erholung je 10 s Ruhe im Kampf | rund 19 % | rund 13 % | rund 13 % |
+| Regeneration je Sekunde im Gefecht / in Ruhe | 0,42 % / 0,84 % | 0,33 % / 0,66 % | 0,34 % / 0,68 % |
+| Lauftempo im Kampf (aus Speed 1 / 85 / 85) | rund −10 % | rund +7 % | rund +7 % |
 | Ausdauer-Regeneration im Zeitfahren | 21 | 49 | 51 |
 | Erholquote zwischen Etappen | 53 % | 69 % | 71 % |
 
 **Rundfahrt:** Camille fährt Etappe 1 zu forsch und kommt leer ins Ziel: Etappe 2 beginnt sie mit 69 %. Elyssa teilt besser ein und hat 25 % übrig, verliert dafür zwei Plätze: Sie startet mit 78 % und kann in Etappe 2 früher angreifen. Der Lava Golem bekäme nur die Untergrenze von 55 %, er gehört mit Eignung 13 aber ohnehin nicht aufs Rad.
 
-**Kampf:** Der Golem (Fäuste, D0) macht gegen beide leicht Gerüsteten 1,03. Camilles Pfeile (D1) machen an seinem Stein nur 0,88, an Elyssa 1,05. Elyssas Dolch macht von vorn am Golem ebenfalls 0,88, im Hinterhalt 1,05 mit Taumel-Chance. Eine Armbrust käme am Golem auf 1,00 mit Taumel-Chance.
+**Kampf:** Der Golem (Fäuste, D0) macht gegen beide leicht Gerüsteten 1,01. Camilles Pfeile (D1) machen an seinem Stein 0,96, an Elyssa 1,04. Elyssas Dolch macht von vorn am Golem ebenfalls 0,96, im Hinterhalt 1,17 mit Taumel-Chance. Eine Armbrust käme am Golem auf 1,17 mit Taumel-Chance, ein Faustkämpfer nur auf 0,90.
 
-**Die Szene aus Chris' Beispiel:** Der Golem (schwer, −18 % Tempo) läuft auf Camille zu. Sie steht und schießt, bis er auf zwei Takte heran ist (V6), hört dann auf und stellt sich neu auf. Der Golem merkt nach drei Takten, dass er sie nicht erreicht (V2), und nimmt den nächsten Gegner. Camille sieht, dass ihre Pfeile am Stein abprallen (V3), und schießt lieber auf einen leicht Gerüsteten. Elyssa sieht, dass zwei Robustere die Front halten und der gegnerische Heiler ungedeckt steht, umläuft die Linie und sticht ihn von hinten (V4). Wird der Golem auf 30 % heruntergeschossen, zieht er sich zurück und greift nach gut 20 Sekunden mit 60 % wieder an.
+**Die Szene aus Chris' Beispiel:** Der Golem (Speed 1, rund 16 % langsamer als sie) läuft auf Camille zu. Sie steht und schießt, bis er auf zwei Takte heran ist (V6), hört dann auf und stellt sich neu auf. Der Golem merkt nach drei Takten, dass er sie nicht erreicht (V2), und nimmt den nächsten Gegner. Camilles Pfeile bringen am Stein wenig (V3), bei sonst gleicher Lage schießt sie lieber auf einen leicht Gerüsteten. Elyssa sieht, dass zwei Robustere die Front halten und der gegnerische Heiler ungedeckt steht, umläuft die Linie und sticht ihn von hinten (V4). Wird der Golem auf 30 % heruntergeschossen, zieht er sich zurück, steht nach 20 Sekunden Ruhe wieder bei rund 47 % und entscheidet dann nach Lage, ob er wieder reingeht.
 
 ## 15. Kontakt-Check der Bibel
 
@@ -354,13 +360,17 @@ Tags nach Sichtung der Portraits (Rüstung und Element sind Vorschläge für die
 | 8 Varianten | unverändert |
 | 9 Mehrere Wege, Matrix unangetastet | ja: Matrix-Regel 2.2, Nullsummen-Regel 6.2 |
 
-## 16. Offene Fragen an Chris
+## 16. Entscheidungen von Chris (15.12.) und was noch offen ist
 
-1. **Speed im Kampf:** Die TDM-Matrix führt Speed mit 0. Mein Vorschlag: Lauftempo kommt aus der Rüstung (der Golem ist als Steinkoloss langsam, nicht wegen Speed 1). Wenn das Speed-Attribut im Kampf zählen soll, braucht es eine dokumentierte Sonderregel, und Figuren wie der Golem kämpfen dann unter ihrer Eignung. Bleibt es bei der Rüstung?
-2. **Startkraft zwischen den Etappen:** Passt der Korridor 55 bis 90 % (leer und schwach rund 61 %, gespart und stark rund 89 %), oder soll es härter oder milder sein?
-3. **Deckel 70 %:** Von allein heilt niemand über 70 % Leben, damit Heiler wichtig bleiben. Einverstanden?
-4. **Paket:** Schlank, Empfehlung oder Voll, und welche der vier Zusatzideen (A Gelegenheitsangriff, B Flanke, C Zustände, D Team-Ansage)?
-5. **KI-Einkauf nach Tags:** Ich würde es nicht bauen und nur die Symbole am Markt zeigen. Einverstanden?
+| Nr. | Frage | Antwort Chris |
+|---|---|---|
+| 1 | Lauftempo im Kampf aus der Rüstung? | **Nein.** Die Rüstung gehört zum Charakter und ist in seinen Werten schon einberechnet. Umgesetzt: kein Tempo- und kein Puste-Abzug für Rüstung, Tempo aus dem Charakter (6.2, 6.4). |
+| 2 | Startkraft zwischen den Etappen 55 bis 90 %? | **Ja.** |
+| 3 | Selbstheilung nur bis 70 %? | **Nein.** Regeneration gilt immer, nur langsam, kein Deckel. Umgesetzt mit 0,2 bis 0,5 % je Sekunde, in Ruhe doppelt (Abschnitt 4). |
+| 4 | Welches Paket (Schlank, Empfehlung, Voll) und welche Zusatzideen? | **offen**, Chris möchte die Pakete noch einmal erklärt bekommen (Abschnitt 10). |
+| 5 | KI kauft weiter nur nach Eignung, Tags nur als Symbole am Markt? | **Ja.** |
+
+Dazu aus dem Verlauf: Rollen und Aufgaben nie fest verteilen, nur Tendenzen, Entscheidung je Situation (7.1). Freundschaften und Rivalitäten sollen auf dem Feld wirken (7.1).
 
 ## 17. Hinweise für den Bau
 
