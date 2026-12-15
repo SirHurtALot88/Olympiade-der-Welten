@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { baueMotorKontext, ladeMotorSkripte } from "@/lib/battle/arena-node-motor.mjs";
 
-import { HEILER_TAGS, heilerAbgleich, heilerFehler, ladeKampfrollen, modulAktuell } from "../scripts/generiere-kampfrollen.mjs";
+import { HEILER_TAGS, heilerAbgleich, heilerFehler, ladeKampfrollen, modulAktuell, tagsStatus } from "../scripts/generiere-kampfrollen.mjs";
 
 /**
  * ARENA-KERN P2 (13.12., docs/design/tdm-benchmark-bau-13-12.md): Rolle und Waffe je Figur als festes Feld
@@ -79,6 +79,46 @@ describe("Arena-Kern P2: die Datei kampfrollen.json", () => {
 
   it("das Engine-Modul 20-01 passt zur Datei (Erzeuger scripts/generiere-kampfrollen.mjs)", () => {
     expect(modulAktuell()).toBe(true);
+  });
+});
+
+describe("Kampfsystem K1: Tags Ruestung und Element in kampfrollen.json", () => {
+  const tags = daten as unknown as {
+    ruestungen: string[];
+    elemente: string[];
+    figuren: Record<string, { rolle: string; waffe: string; ruestung?: string; element?: string; tagsSicher?: boolean }>;
+  };
+
+  it("die Listen stehen fest; armbrust ist als Waffe erlaubt", () => {
+    expect(tags.ruestungen).toEqual(["keine", "leicht", "mittel", "schwer"]);
+    expect(tags.elemente).toEqual(["feuer", "eis", "blitz", "gift", "schatten", "licht", "arkan"]);
+    expect(daten.waffen).toContain("armbrust");
+  });
+
+  it("jede gesichtete Figur hat eine erlaubte Ruestung und tagsSicher; Elemente nur bei Zauberern", () => {
+    const gesichtet = Object.entries(tags.figuren).filter(([, e]) => e.ruestung !== undefined);
+    expect(gesichtet.length, "jede Figur ist gesichtet").toBe(Object.keys(tags.figuren).length);
+    for (const [n, e] of gesichtet) {
+      expect(tags.ruestungen, n).toContain(e.ruestung);
+      expect(typeof e.tagsSicher, n).toBe("boolean");
+      if (e.element !== undefined) {
+        expect(tags.elemente, n).toContain(e.element);
+        expect(e.rolle === "magie" || e.rolle === "heiler" || e.waffe === "stab" || e.waffe === "zauber", `${n}: Element ohne Zauberer`).toBe(true);
+      }
+    }
+    expect(Object.values(tags.figuren).filter((e) => e.ruestung === undefined && (e.element !== undefined || e.tagsSicher !== undefined))).toEqual([]);
+  });
+
+  it("alle vier Ruestungsstufen kommen vor; der Status zaehlt richtig", () => {
+    const st = tagsStatus();
+    expect(st.figuren).toBe(Object.keys(tags.figuren).length);
+    for (const r of tags.ruestungen) expect(st.jeRuestung[r], r).toBeGreaterThan(0);
+    expect(Object.values(st.jeRuestung).reduce((a, b) => a + b, 0)).toBe(st.gesichtet);
+  });
+
+  it("die Tags haengen nicht am Motor: Modul 20-01 enthaelt weder Ruestung noch Element", () => {
+    const modul = readFileSync(path.join(WURZEL, "arena-engine/20-01-kern-skill-schema-kader-archetypen.js"), "utf8");
+    expect(modul.includes("ruestung")).toBe(false);
   });
 });
 

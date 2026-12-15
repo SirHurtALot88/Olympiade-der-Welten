@@ -321,6 +321,8 @@ Reihenfolge nach Chris' Vorgabe „erst Zeitfahren, dann TDM“. Eine Arena, ein
 
 Das alte TDM-Format (Best of 3) bleibt unberührt.
 
+**Stand K1 (15.12., alle 787 Figuren gesichtet):** Die Datei `data/generated/kampfrollen.json` hat die Listen `ruestungen` und `elemente`, die Waffe `armbrust` und je Figur `ruestung`, bei Zauberern `element`, dazu `tagsSicher` (false = nach Bild geschätzt, bitte prüfen; ein Wert für Rüstung und Element zusammen). Verteilung: keine 276, leicht 203, mittel 178, schwer 130; 271 Zauberer mit Element (arkan 68, licht 63, schatten 58, eis 27, gift 22, feuer 22, blitz 12); 272 von 787 Figuren sind unsicher. Armbrust-Nachsicht: bei allen 33 Bogen- und Schusswaffen-Figuren ist keine Armbrust zu sehen, die Waffe bleibt vorerst niemandem zugewiesen. Stand abfragen: `node scripts/generiere-kampfrollen.mjs --status`. Die Prüfung in `ladeKampfrollen` und `tests/arena-kern-kampfrollen.test.ts` sichert Listen, Pflichtfeld `tagsSicher` und „Element nur bei Zauberern“. Der Motor liest die Felder noch nicht (Modul 20-01 und Fingerabdruck bleiben unverändert, kein Stempel nötig). Offen: Sichtung durch PM und Chris (Kontaktbögen mit Grenzfällen unter `/mnt/project-files/kampf-k1/`), Symbole am Markt (Abschnitt 11, eigener Schritt).
+
 ## 14. Beispiele an drei echten Figuren
 
 Tags nach Sichtung der Portraits (Rüstung und Element sind Vorschläge für die neue Spalte).
