@@ -2082,7 +2082,7 @@
       const kopf={namen:w.namen||"Spieler", spalten,
         zeilen:zeilen.map(z=>{
           const e={n:z.n, seite:z.side, raus:!!z.raus, zellen:w.spalten.map(s=>{ try{ return text(s,s.wert(z)); }catch(f){ return null; } })};
-          if(kampf)e.zellen.push(null);
+          if(kampf)e.zellen.push(tdmSupportZelle(z.n,z.side));   // P8b: Heilen und Abfangen im Format respawn, sonst null ("–")
           if(live&&z.u)e.wert=live.get(z.u.id)??0;
           return e;
         })};
