@@ -18,6 +18,13 @@ Prämissen, die alle drei Varianten erfüllen:
 - Bild = Wertung: Akteur und Ziel stehen bei jeder gerechneten Aktion zusammen im Bild, Abstand wird eingeblendet.
 - Isometrisch, Stufe 1 ohne neue Animationen: Klettern ist Nord-Gehen als Gliederwechsel, Schläge und Stöße laufen mit dem Angriffsbild, Sturz mit dem Treffer-Bild. Wand-Zubehör im Mockup sind gezeichnete Platzhalter, in der Wand liegen die vorhandenen Kulissen (`climbing-canyon`, `-halle`, `-eisfall`).
 
+## Chris' Entscheidung (15.12., 12:34)
+
+- **A ist gut, mit Seil-Regel:** Teamkollegen hängen an einem Seil, das nicht endlos lang ist (im Mockup 9 m). Wer zu weit vorsteigt, spannt es. Dann gibt es zwei Wege: kräftig reißen und den Partner mitziehen (nur wenn stark genug, kostet mehr Ausdauer/Puste) oder warten und dem Partner helfen (kostet Zeit). Beides ist eine sichtbare Entscheidung, die an Stamina, Power und Determination hängt (Matrix nur gelesen).
+- **B** würde Chris gern sehen: schlank ausgebaut, **2 bis 6 Kletterer je Team** (ein Slot, ein Problem, bei mehr Slots als Problemen Runden). Mockup-Reiter B zeigt es mit 2 je Team, die Spielgröße steht im Regeltext.
+- **C entfällt** („wie Battlefield, nur mit Klettern“). Reiter bleibt im Mockup nur zum Nachsehen, als „verworfen“ markiert.
+- Folge: Die Empfehlung unten (A + C) ist überholt. Hauptrichtung A mit Seil-Regel, B als zweite Variante. Fahnen und Terrassen aus C werden nicht gebaut. Fragen 1 und 3 sind damit zum Teil beantwortet; Frage 2 (Seil kappen) bleibt offen, weil Chris das Seil jetzt als Zug- und Hilfs-Mechanik sieht.
+
 ## Die drei Varianten im Überblick
 
 | | A · Kreuzende Routen | B · Boulder-Halle | C · Terrassen-Sturm |
@@ -75,9 +82,9 @@ Eignungsmatrix Climbing (gesperrt, nur gelesen): Stamina 26, Determination 16, S
 
 ## Variante A · Kreuzende Routen (Canyon)
 
-Zwei Seilschaften, je zwei am Seil (Vorsteiger, Zweiter), zwei Routen, die sich am Kreuzungsband überschneiden. Wer rastet, gewinnt Puste und verliert Vorsprung. Haken setzen kostet Zeit und kürzt den Sturz. Der Wandrichter steht auf einer Plattform und sieht nur einen Ausschnitt (Sichtkegel im Bild, Anzeige „blind“ oder „schaut auf Route Gast“).
+Zwei Seilschaften, je zwei am Seil (Vorsteiger, Zweiter), das Seil ist 9 m lang, zwei Routen, die sich am Kreuzungsband überschneiden. Wer rastet, gewinnt Puste und verliert Vorsprung. Haken setzen kostet Zeit und kürzt den Sturz. Der Wandrichter steht auf einer Plattform und sieht nur einen Ausschnitt (Sichtkegel im Bild, Anzeige „blind“ oder „schaut auf Route Gast“).
 
-1. **Rast ist eine Wahl.** Camille erreicht das Band mit 30 % Puste und rastet auf 78 %, Rahel klettert durch und fällt auf 34 %.
+1. **Seil ist kurz: ziehen oder warten.** Camille steht am Seilende (9 m), Ironhoof hängt 8 m darunter. Sie ist stark genug und reißt ihn mit hoch, das kostet Puste (30 % auf 18 %). Wartet sie und hilft ihm hoch, verliert sie Zeit. Rahel klettert weiter und zieht davon (34 % Puste). Im Mockup ist das gestellt: Pillen „reißt, zieht Ironhoof mit“ und „wird mitgezogen“, Seil-Anzeige „gespannt, 9 von 9 m, zieht“; Schwächere Kletterer können nicht reißen, sie müssen warten.
 2. **Stein vom Blockband.** Rahel ist müde, Camille steigt direkt unter ihr ein. Rahel tritt einen Block los, 2,1 m über Camille, Treffer, Sturz ins Seil, Ironhoof hält. Der Wandrichter schaut zur anderen Route: keine Strafe.
 3. **Seil kappen mit Folgen.** Devlish kappt am Haken Camilles Seil. Der Richter sieht es: Rot, Devlish muss absteigen, Camilles Seilschaft ist getrennt und klettert ohne Sicherung.
 
@@ -93,7 +100,7 @@ Vier Probleme nebeneinander, je ein Kletterer je Team und Problem, Spotter und M
 
 Stärke: günstigste Wände, Tüfteln sofort sichtbar, wenig neue Technik. Risiko: weniger „Wand“-Gefühl, Spannung hängt am Lesen.
 
-## Variante C · Terrassen-Sturm (Eisfall)
+## Variante C · Terrassen-Sturm (Eisfall) — von Chris verworfen
 
 Drei Terrassen (Fuß, Mitte, Gipfel), je eine Fahne. Punkte je Sekunde für den, dessen Fahne steckt, Gipfel zählt ab der Glocke doppelt. Dazwischen Fallen im festen Takt: Steinschlag-Rinne (Zapfen alle 5,5 s, Warnung 1,4 s) und die Eisbrücke (Tragkraft 2).
 
@@ -103,15 +110,15 @@ Drei Terrassen (Fuß, Mitte, Gipfel), je eine Fahne. Punkte je Sekunde für den,
 
 Stärke: lesbare Fallen („wer wartet, kommt durch“), große Comebacks durch Fahnenwechsel. Risiko: viel Zubehör (Zapfen, Brücke, Fahnen, Glocke), im Gipfelbild stehen vier Figuren eng; im Bau Spuren verteilen.
 
-## Empfehlung
+## Empfehlung (neu nach Chris' Entscheidung)
 
-Mischung aus **A und C** als Hauptformat mit Bausteinen aus **B**:
+**A mit Seil-Regel als Hauptformat, B als zweite Variante (Halle), C entfällt.**
 
-- Wand und Routen aus A (Seilschaft, Kreuzungsband, Rast, Stein), weil dort Höhe, Team und Dreck am stärksten zusammenkommen.
-- Fahnen und Gipfelglocke aus C als Punkt-Takt über die Etappen, damit es nicht nur Höhe ist und Comebacks möglich bleiben.
-- Griff-Rätsel mit Lesen und Zuruf aus B als **zweite Variante** (Halle statt Canyon), weil sie Tüfteln am deutlichsten zeigt.
+- A: Seilschaften, Kreuzungsband, Stein, Seil kappen, dazu die Seil-Regel (begrenzte Länge, ziehen oder warten).
+- B: Griff-Rätsel mit Lesen und Zuruf, 2 bis 6 je Team.
+- Aus C bleibt nur, was ohnehin in A passt (Eis- oder Wüsten-Kulisse als Optik, keine Fahnen und Terrassen).
 
-Erst Stufe 1 (nur vorhandene Bilder, Requisiten frei bestellbar): Haken, Block, Fahne, Eisbrücke als Kulissen-Requisiten.
+Erst Stufe 1 (nur vorhandene Bilder, Requisiten frei bestellbar): Haken, Block, Seil, Matte als Kulissen-Requisiten.
 
 ## Preisschild
 
@@ -120,11 +127,9 @@ Erst Stufe 1 (nur vorhandene Bilder, Requisiten frei bestellbar): Haken, Block, 
 - **Neu im Rechenkern:** je nach Mischung Seilstatus, Block-Treffer, Zapfen-Takt, Fahnenpunkte, Griff-Reihenfolge, Sichtkegel des Richters. Wertungsänderung mit Stempel und Rückweg, Pp-Abweichung und rho vorher und nachher messen (Mess-Regel: nur nach Chris' Ja). Climbing steht laut `stand-aller-disziplinen.md` mit rho knapp über 0,80 (Beobachtungsliste), Dreck darf das nicht drücken.
 - **Zuschauzeit:** 3 bis 5 Minuten heißt: ein Spiel besteht aus einer Wand mit mehreren Etappen (A, C) oder drei Runden Probleme (B).
 
-## Fragen an Chris (höchstens drei)
+## Offene Frage an Chris
 
-1. Soll Climbing in Richtung **A + C** (große Wand mit Seilschaft und Fahnen) gehen, mit B als Halle für eine zweite Variante, oder lieber nur eine Variante rein?
-2. Ist **Seil kappen** ok (Seilschaft wird getrennt, klettert ohne Sicherung weiter), oder zu hart? Die Alternative wäre nur Steine werfen.
-3. Dürfen für Stufe 2 später **neue Posen** (Rasten, Greifen) bei PixelLab bestellt werden, oder bleiben wir bei Stufe 1?
+1. **Seil kappen:** Bleibt es als Dreck-Aktion (Seilschaft wird getrennt, Rot vom Wandrichter), oder soll das Seil nur Zug- und Hilfs-Mechanik sein? Stufe-2-Posen (Rasten, Greifen) bleiben ohne Freigabe aus.
 
 ## Sichtprüfung
 

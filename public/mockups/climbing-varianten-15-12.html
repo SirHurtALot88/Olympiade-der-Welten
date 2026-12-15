@@ -548,13 +548,13 @@ const route=(h,pts,zellen,abst)=>{ let k=0; for(let i=0;i<pts.length-1;i++){ con
 // ===== A · Kreuzende Routen (Canyon) =====
 const KB={x0:8.2,x1:12.6,z:372}, BB={x0:8.8,x1:13.2,z:452};
 VAR.A={id:"A",name:"Kreuzende Routen",T:26,halle:"canyon",clock:96,pole:["Heim vorn","Gast vorn"],ausschnitt:"Canyon-Wand, Seilschaften 1 gegen 1",
-  regel:"Zwei Seilschaften (je zwei, am Seil) steigen auf zwei Routen, die sich am Kreuzungsband überschneiden. Wer oben steht, hat Macht: Steine lostreten, Seil kappen. Rast gibt Puste und kostet Vorsprung. Haken setzen kostet Zeit und kürzt den Sturz. Der Wandrichter auf der Plattform sieht nicht alles.",
+  regel:"Zwei Seilschaften (je zwei, am Seil) steigen auf zwei Routen, die sich am Kreuzungsband überschneiden. Das Seil ist nicht endlos (9 m): Wer zu weit vorsteigt, spannt es. Dann gibt es zwei Wege: kräftig reißen und den Partner mitziehen (nur wenn stark genug, kostet mehr Puste) oder warten und dem Partner helfen (kostet Zeit). Wer oben steht, hat Macht: Steine lostreten, Seil kappen. Rast gibt Puste und kostet Vorsprung. Haken setzen kostet Zeit und kürzt den Sturz. Der Wandrichter auf der Plattform sieht nicht alles.",
   warum:"Man sieht zwei Wege aufeinander zulaufen und weiß, dass dort etwas passiert. Wer rastet, wer lauert und wer zu weit geht, lässt sich an der Wand ablesen.",
   preis:"Keine neue Pose (Stufe 1): Klettern ist Nord-Gehen als Gliederwechsel plus Neigung, Hacken und Treten laufen mit dem Angriffsbild, Sturz mit dem Treffer-Bild. Neu: Haken, Seil, lockere Blöcke, Richterplattform, Kreide (alles Requisiten oder Effekte, frei bestellbar).",
-  momente:[["Rast ist eine Wahl","Camille erreicht das Kreuzungsband mit 30 % Puste und rastet: Kreide, durchatmen, bis 78 %. Rahel klettert weiter und überholt, aber mit 34 %. Unten rückt Ironhoof am Seil nach."],
+  momente:[["Seil ist kurz: ziehen oder warten","Das Seil ist 9 m lang, Camille steht am Kreuzungsband am Seilende, Ironhoof hängt 8 m darunter. Camille ist stark genug, rastet aber nicht: Sie reißt am Seil und zieht Ironhoof mit, das kostet sie Puste (30 % auf 18 %). Wartet sie stattdessen und hilft ihm hoch, verliert sie Zeit. Rahel klettert weiter und zieht davon, mit 34 % Puste."],
            ["Stein vom Blockband","Rahel ist müde, Camille holt fresh auf und steigt direkt unter ihr ein. Rahel tritt einen losen Block los (2,1 m über Camille). Treffer, Camille stürzt ins Seil, Ironhoof hält. Der Wandrichter schaut gerade zur anderen Route: keine Strafe."],
            ["Seil kappen mit Folgen","Devlish steht neben dem Haken von Camilles Seil und kappt es. Diesmal sieht der Wandrichter hin: Pfiff, Rot. Devlish muss absteigen, Camilles Seilschaft ist getrennt und klettert ohne Sicherung weiter."]],
-  minuten:[["Start an zwei Routen, Seilschaften im Takt (Vorsteiger, Zweiter am Seil). Die Wand zeigt, wo sich die Wege kreuzen.","Ein Haken zu wenig: Der Sturz wird länger.","Fuß bis Rastpodest"],
+  minuten:[["Start an zwei Routen, Seilschaften im Takt (Vorsteiger, Zweiter am 9-m-Seil). Spannt sich das Seil: ziehen kostet Puste, warten und helfen kostet Zeit.","Ein Haken zu wenig: Der Sturz wird länger.","Fuß bis Rastpodest"],
            ["Kreuzungsband: Wer rastet, wer klettert durch? Haken setzen, Kreide, Rangeln um den Kreuzungsgriff.","Der Müde überholt den Frischen nicht mehr.","Kreuzungsband"],
            ["Blockband und Dach: Dreck von oben (Stein, Seil kappen), der Wandrichter sieht nur einen Ausschnitt.","Ein Sturz dreht das Rennen, Rot nimmt einen Kletterer raus.","Blockband"],
            ["Dach und Gipfelglocke: Wer noch Puste hat, schließt auf. Das Seil kann den Rest tragen oder nicht.","Beide Seilschaften nah beieinander: Wer läutet zuerst?","Gipfel"]],
@@ -569,10 +569,10 @@ VAR.A={id:"A",name:"Kreuzende Routen",T:26,halle:"canyon",clock:96,pole:["Heim v
   skript(){ const b={F:[],T:26};
     b.zAt=(x,y)=>0;
     const C=figurW(b,"camille",0,[[0,8.9,298],[1.8,9.2,326],[3.0,9.5,352],[4.0,9.8,372],[9.2,9.8,372],[9.9,10.2,386],[10.8,10.5,396],[12.85,10.5,396],[13.0,10.5,384],[13.15,10.5,362],[13.3,10.4,336],[13.45,10.2,316],[13.7,9.7,308],[14.0,9.9,312],[15.0,9.8,314],[16.8,9.8,372],[20.5,9.8,372],[21.2,10.2,388],[22.8,11.0,420],[24.6,11.9,446],[25.2,12.2,452],[26,12.2,452]],
-      {pu:[[0,.46],[4,.30],[9.2,.80],[12.85,.62],[15,.5],[19,.46],[26,.34]],schau:[[0,-1,-1],[12.5,-1,-1],[19.0,1,-1]],a:[[12.85,.8,"treffer"]],hitze:[[12.85,13.7]],
-       pill:[[4.2,9.2,"rastet · Kreide"],[10.8,12.8,"steigt unter Rahel ein"],[13.9,15.2,"hängt im Seil"],[19.4,20.8,"Seil weg"]]});
+      {pu:[[0,.46],[4,.30],[9.2,.18],[12.85,.40],[15,.34],[19,.32],[26,.24]],schau:[[0,-1,-1],[12.5,-1,-1],[19.0,1,-1]],a:[[12.85,.8,"treffer"]],hitze:[[12.85,13.7]],
+       pill:[[4.2,9.2,"Seilende: reißt, zieht Ironhoof mit"],[10.8,12.8,"steigt unter Rahel ein"],[13.9,15.2,"hängt im Seil"],[19.4,20.8,"Seil weg"]]});
     const I=figurW(b,"ironhoof",0,[[0,8.2,226],[4,8.6,284],[9,9.0,318],[16.8,9.0,320],[19.0,8.6,360],[19.6,8.6,372],[22.0,8.6,372],[24,8.8,400],[26,9.0,424]],
-      {pu:[[0,.62],[12.8,.52],[19,.46],[26,.38]],a:[[13.2,.6,"treffer"]],pill:[[12.9,15.5,"hält das Seil"],[19.8,22,"ohne Seil"]]});
+      {pu:[[0,.62],[12.8,.52],[19,.46],[26,.38]],a:[[13.2,.6,"treffer"]],pill:[[4.4,9.0,"wird mitgezogen"],[12.9,15.5,"hält das Seil"],[19.8,22,"ohne Seil"]]});
     const R=figurW(b,"rahel",1,[[0,11.5,408],[2.0,11.0,430],[3.2,10.8,446],[4.2,10.6,452],[16.0,10.6,452],[16.7,10.2,470],[19,9.4,520],[22,8.8,560],[26,8.3,600]],
       {pu:[[0,.52],[4.2,.38],[8,.34],[12,.26],[16,.24],[26,.14]],schau:[[0,-1,-1],[9,0,1],[11.2,-1,-1]],a:[[5.0,.7,"angriff"],[6.0,.7,"angriff"],[7.0,.7,"angriff"],[12.0,.8,"angriff"]],
        pill:[[4.5,8.2,"setzt Haken"],[8.4,11.4,"müde, 34 %"],[11.6,13.4,"tritt den Block los"]]});
@@ -584,7 +584,7 @@ VAR.A={id:"A",name:"Kreuzende Routen",T:26,halle:"canyon",clock:96,pole:["Heim v
     b.haken=[[10.2,466,8.0]];
     b.fx3=[{typ:"stein",art:"stein",steht:true,von:[10.6,462],nach:[10.5,404],t:12.25,dauer:.6,r:12},{typ:"kreide",t:4.4,x:9.8,z:392},{typ:"kreide",t:6.2,x:9.6,z:390},{typ:"kreide",t:8.4,x:9.9,z:392},{typ:"kreide",t:17.5,x:9.8,z:392}];
     b.blick=[{t0:9.0,t1:14.0,fig:SR,x:15.5,z:250,r:2.6},{t0:17.8,t1:21.5,fig:SR,x:10,z:372,r:2.6}];
-    b.fx=[{typ:"tag",t:4.3,figs:[C,R],text:"Camille rastet, Rahel zieht davon",dauer:2.4},{typ:"tag",t:12.2,figs:[C,R],text:"Stein: Akteur und Ziel 2,1 m auseinander",dauer:2.2},{typ:"tag",t:13.4,figs:[C,I],text:"Sturz ins Seil, Ironhoof hält",dauer:2.0},{typ:"tag",t:18.9,figs:[C,D],text:"Seil gekappt am Haken",dauer:2.2},{typ:"tag",t:19.9,figs:[D,SR],text:"Wandrichter sieht es: Rot",dauer:2.2},
+    b.fx=[{typ:"tag",t:4.3,figs:[C,R],text:"Seilende: Camille reißt, Ironhoof wird mitgezogen, Puste sinkt",dauer:2.4},{typ:"tag",t:12.2,figs:[C,R],text:"Stein: Akteur und Ziel 2,1 m auseinander",dauer:2.2},{typ:"tag",t:13.4,figs:[C,I],text:"Sturz ins Seil, Ironhoof hält",dauer:2.0},{typ:"tag",t:18.9,figs:[C,D],text:"Seil gekappt am Haken",dauer:2.2},{typ:"tag",t:19.9,figs:[D,SR],text:"Wandrichter sieht es: Rot",dauer:2.2},
       {typ:"karte",t:19.9,t1:23.5,fig:D,col:"#d63a2e"}];
     b.fx2=[{typ:"funke",t:5.0,x:10.2,y:.5,z:466},{typ:"funke",t:6.0,x:10.2,y:.5,z:466},{typ:"funke",t:7.0,x:10.2,y:.5,z:466},{typ:"funke",t:12.85,x:10.5,y:.5,z:402},{typ:"staub2",t:12.9,x:10.5,y:.5,z:392,r:16},{typ:"funke",t:19.15,x:9.6,y:.2,z:362},{typ:"pfiff",t:19.6,fig:SR}];
     b.hi=[{t0:12.0,t1:12.9,x:10.5,y:.5,z:424},{t0:18.9,t1:19.5,x:9.6,y:.3,z:366}];
@@ -593,7 +593,7 @@ VAR.A={id:"A",name:"Kreuzende Routen",T:26,halle:"canyon",clock:96,pole:["Heim v
   hud(t){ const [C,I,R,D]=[0,1,2,3].map(i=>S.F[i]), zc=fpos(C,t).z, zr=fpos(R,t).z, vor=zr>zc+1?"Gast +"+de((zr-zc)/MZ,1)+" m":zc>zr+1?"Heim +"+de((zc-zr)/MZ,1)+" m":"gleichauf";
     let s='<h3>Kreuzende Routen · Etappe 2 · '+uhr(this.clock+t)+'</h3>'+duell("Spitze D-P",meter(zc),"Spitze S-C",meter(zr),vor)+dbar(zc,zr);
     s+=krKopf+kr(C,t,"Vorst.")+kr(I,t,"2.")+kr(R,t,"Vorst.")+(t>=19.9?'':kr(D,t,"2."));
-    s+=extra("Seil Heim",t>=19.2?"gekappt, getrennt":t>=12.85&&t<15?"im Sturz gehalten":"gespannt")+extra("Seil Gast",t>=19.9?"Zweiter raus":"gespannt");
+    s+=extra("Seil Heim",t>=19.2?"gekappt, getrennt":t>=12.85&&t<15?"im Sturz gehalten":t>=4&&t<9.5?"gespannt, 9 von 9 m, zieht":"gespannt")+extra("Seil Gast",t>=19.9?"Zweiter raus":"gespannt");
     s+=extra("Karten",t>=19.9?"Rot: Devlish":"keine")+'<div class="zf">Zahlen gestellt, nicht gerechnet. Puste = Kraftbudget, Rast füllt es, Klettern und Rangeln kosten.</div>'; return s; },
   juryHtml(t){ const blick=t>=17.8&&t<21.5?"Band, Mitte der Wand":t>=9&&t<14?"Route Gast, unten":"alles im Blick"; return hoehenLeiste(t,{titel:"Wand · Höhe",H:750,figs:[0,1,2,3],marken:[[750,"Gipfel"],[452,"Blockband"],[372,"Kreuzung"],[250,"Rast"],[0,"Fuß"]],
       zeilen:zeile("WR","Wandrichter","schaut auf: "+blick,t>=19.9?"Rot":t>=9&&t<14?"blind":"–",t>=19.9?"kreuz":"")+'<div class="jf">Der Wandrichter sieht nur den Ausschnitt, auf den er schaut. Was er sieht, hat Folgen.</div>'}); } };
@@ -605,7 +605,7 @@ const PB={P1:{x:[4.4,7.8],h:[[5.2,48,"rot"],[5.9,50,"rot2"],[6.2,92,"rot"],[5.6,
   P3:{x:[11.6,14.6],h:[[12.0,48,"gruen"],[12.8,50,"gruen"],[12.4,92,"gruen"],[13.2,128,"gruen"],[14.4,106,"gruen"],[13.9,196,"gelb"]]},
   P4:{x:[15.0,18.4],h:[[15.8,46,"platte"],[16.6,48,"wuerfel"],[16.2,88,"platte"],[16.4,140,"wuerfel"],[16.0,188,"gelb"]]}};
 VAR.B={id:"B",name:"Boulder-Halle",T:26,halle:"halle",clock:152,pole:["Heim vorn","Gast vorn"],ausschnitt:"Runde 2, Problem 2 bis 4",
-  regel:"Vier Probleme nebeneinander, jedes ein Rätsel aus Griffen und Tritten, nicht höher als 4 bis 5 m, Matten darunter. Je Problem klettert ein Kletterer je Team, Versuche werden gezählt: Top (Zielgriff), Zone (Zwischengriff), Versuche. Lesen darf Sekunden dauern, der Rand darf Beta zurufen, ein Spotter fängt. Tops vor Zonen vor Versuchen.",
+  regel:"Je Team 2 bis 6 Kletterer (im Mockup 2), jeder Slot klettert ein Problem; bei mehr Slots als Problemen gibt es Runden. Probleme nebeneinander, jedes ein Rätsel aus Griffen und Tritten, nicht höher als 4 bis 5 m, Matten darunter. Je Problem klettert ein Kletterer je Team, Versuche werden gezählt: Top (Zielgriff), Zone (Zwischengriff), Versuche. Lesen darf Sekunden dauern, der Rand darf Beta zurufen, ein Spotter fängt. Tops vor Zonen vor Versuchen.",
   warum:"Man schaut jemandem zu, wie er ein Rätsel liest, und sieht, ob der Plan aufgeht. Die Spannung ist die Frage „klappt es?“ und nicht das Rangeln.",
   preis:"Keine neue Pose (Stufe 1): Lesen ist Standbild mit Griff-Ringen und Zuruf-Blase, Sturz ist das Treffer-Bild auf die Matte, der Spotter fängt mit dem Angriffsbild. Neu: Matten, Problem-Schilder, Schlüssel, drehender Griff (frei bestellbar), Halle mit Hochstand.",
   momente:[["Lesen und Tüfteln","Suzuna steht sieben Sekunden vor dem Problem. Die Griffe leuchten in der Reihenfolge, die sie sich ausdenkt (Start, 1, 2, 3, Top). Buttercup am Rand ruft Beta. Dann klettert sie in einem Zug: Top im ersten Versuch."],
@@ -654,8 +654,8 @@ VAR.B={id:"B",name:"Boulder-Halle",T:26,halle:"halle",clock:152,pole:["Heim vorn
 
 // ===== C · Terrassen-Sturm (Eisfall) =====
 const ZT=[4.5,10.0,15.5,21.0];
-VAR.C={id:"C",name:"Terrassen-Sturm",T:26,halle:"eis",clock:188,pole:["Heim vorn","Gast vorn"],ausschnitt:"Eisfall, letzte Minute",
-  regel:"Eine Eiswand mit drei Terrassen (Fuß, Mitte, Gipfel). Wer auf einer Terrasse eine Fahne steckt, bekommt dafür Punkte je Sekunde, der Gipfel zählt doppelt. Dazwischen liegen Fallen im festen Takt (Steinschlag-Rinne, Eisbrücke mit Tragkraft 2). Fahnen dürfen geklaut werden, Stoßen vom Rand ist Dreck.",
+VAR.C={id:"C",name:"Terrassen-Sturm · verworfen",T:26,halle:"eis",clock:188,pole:["Heim vorn","Gast vorn"],ausschnitt:"Eisfall, letzte Minute",
+  regel:"[Von Chris verworfen: zu nah an Battlefield. Bleibt zum Nachsehen.] Eine Eiswand mit drei Terrassen (Fuß, Mitte, Gipfel). Wer auf einer Terrasse eine Fahne steckt, bekommt dafür Punkte je Sekunde, der Gipfel zählt doppelt. Dazwischen liegen Fallen im festen Takt (Steinschlag-Rinne, Eisbrücke mit Tragkraft 2). Fahnen dürfen geklaut werden, Stoßen vom Rand ist Dreck.",
   warum:"Der Stand wandert mit den Fahnen. Man liest die Fallen, sieht, wer wartet und wer rennt, und weiß: Wer am Gipfel zuletzt die Fahne hat, gewinnt die Minute.",
   preis:"Keine neue Pose (Stufe 1): Klettern wie A, Queren auf Brücke und Rinne ist Nord-Gehen, Stoßen und Fahne ziehen laufen mit dem Angriffsbild, Treffer und Sturz mit dem Treffer-Bild. Neu: Terrassen, Fahnen, Eisbrücke (bricht nicht, trägt zwei), Zapfen und Steine, Glocke (frei bestellbar).",
   momente:[["Takt der Rinne","Ein Zapfen zittert 1,4 Sekunden, dann fällt der Stein im festen Takt. Rahel rennt los und wird getroffen, sie stürzt auf die Mitte-Terrasse zurück. Camille hat gewartet und quert in der Lücke."],
