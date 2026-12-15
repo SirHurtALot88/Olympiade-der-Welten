@@ -97,7 +97,7 @@ describe("Kampfsystem K1: Tags Ruestung und Element in kampfrollen.json", () => 
 
   it("jede gesichtete Figur hat eine erlaubte Ruestung und tagsSicher; Elemente nur bei Zauberern", () => {
     const gesichtet = Object.entries(tags.figuren).filter(([, e]) => e.ruestung !== undefined);
-    expect(gesichtet.length).toBeGreaterThanOrEqual(30);
+    expect(gesichtet.length, "jede Figur ist gesichtet").toBe(Object.keys(tags.figuren).length);
     for (const [n, e] of gesichtet) {
       expect(tags.ruestungen, n).toContain(e.ruestung);
       expect(typeof e.tagsSicher, n).toBe("boolean");
@@ -109,7 +109,7 @@ describe("Kampfsystem K1: Tags Ruestung und Element in kampfrollen.json", () => 
     expect(Object.values(tags.figuren).filter((e) => e.ruestung === undefined && (e.element !== undefined || e.tagsSicher !== undefined))).toEqual([]);
   });
 
-  it("die Probe deckt alle vier Ruestungsstufen ab; der Status zaehlt richtig", () => {
+  it("alle vier Ruestungsstufen kommen vor; der Status zaehlt richtig", () => {
     const st = tagsStatus();
     expect(st.figuren).toBe(Object.keys(tags.figuren).length);
     for (const r of tags.ruestungen) expect(st.jeRuestung[r], r).toBeGreaterThan(0);
