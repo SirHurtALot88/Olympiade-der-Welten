@@ -25,3 +25,18 @@ describe("weightedMonthlyPace", () => {
     expect(weightedMonthlyPace([{ soldAt: daysAgo(500), qty: 4 }], NOW)).toBe(0);
   });
 });
+
+describe("verkaufstempoMonat", () => {
+  it("durchgehend vorrätig: wie das gewichtete Tempo", async () => {
+    const { verkaufstempoMonat } = await import("./pace");
+    const sales = [10, 100, 200].map((d) => ({ soldAt: new Date(NOW.getTime() - d * 86_400_000), qty: 1 }));
+    expect(verkaufstempoMonat(sales, 365, NOW)).toBeCloseTo(weightedMonthlyPace(sales, NOW), 8);
+  });
+  it("nur halbes Jahr vorrätig: doppeltes Tempo, nie unter 30 Bestandstagen hochgerechnet", async () => {
+    const { verkaufstempoMonat } = await import("./pace");
+    const sales = [10, 100].map((d) => ({ soldAt: new Date(NOW.getTime() - d * 86_400_000), qty: 1 }));
+    const basis = weightedMonthlyPace(sales, NOW);
+    expect(verkaufstempoMonat(sales, 182.5, NOW)).toBeCloseTo(basis * 2, 8);
+    expect(verkaufstempoMonat(sales, 5, NOW)).toBeCloseTo(basis * (365 / 30), 8);
+  });
+});

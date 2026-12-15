@@ -815,6 +815,8 @@
       // BEST OF 3 (01.12.): der Banner nennt den Gefechtstand (wie die grosse Zahl und die Buchung), die Ausschaltungen als Zusatz.
       if(tdmReplay&&tdmReplay.serie){ standText=tdmReplay.siege[0]+" : "+tdmReplay.siege[1]; zusatz="Gefechte · "+scoreL+" : "+scoreR+" Ausschaltungen"; }
       else { standText=scoreL+" : "+scoreR; zusatz="Ausschaltungen"; }
+      // FORMAT "RESPAWN" (P7): Verlaengerung bzw. Entscheidung nach Team-Impact im Zusatz nennen (reine Anzeige).
+      if(tdmReplay&&tdmReplay.respawn&&tdmReplay.g.gefecht.gespielt>tdmReplay.g.gefecht.regel.takte)zusatz+=(scoreL===scoreR?" · Entscheidung nach Team-Impact":" · nach Verlängerung");
     } else {
       const nL=U.filter(u=>u.side===0).length,nR=U.filter(u=>u.side===1).length;
       standText=(nR-live(1).length)+" : "+(nL-live(0).length);

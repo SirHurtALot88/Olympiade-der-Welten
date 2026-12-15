@@ -932,6 +932,8 @@
       const scoreR=U.filter(u=>u.side===1).reduce((s,u)=>s+u.st.ko,0);
       // BEST OF 3: erst die gewonnenen Gefechte, bei Gleichstand die K.o.-Bilanz (wie tdmSerie()).
       if(tdmReplay&&tdmReplay.serie&&tdmReplay.siege[0]!==tdmReplay.siege[1])return tdmReplay.siege[0]>tdmReplay.siege[1]?0:1;
+      // FORMAT "RESPAWN" (P7): bei Gleichstand nach der Verlaengerung entscheidet der Team-Impact (steht im Protokoll als `eventPlatz`).
+      if(scoreL===scoreR&&tdmReplay&&tdmReplay.respawn){ const tm=tdmReplay.g.teams; if(tm[0]&&tm[1]&&tm[0].eventPlatz!==tm[1].eventPlatz)return tm[0].eventPlatz<tm[1].eventPlatz?0:1; }
       return scoreL===scoreR?null:(scoreL>scoreR?0:1);
     }
     const nL=U.filter(u=>u.side===0).length,nR=U.filter(u=>u.side===1).length;

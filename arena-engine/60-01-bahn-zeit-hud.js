@@ -1192,11 +1192,14 @@
     // TDM laeuft seit dem Respawn-Umbau regulaer bis t>95, bei ZEIT_DEHNUNG.tdm 1,88 stand
     // hier "0:178", bei Battlefield (Faktor 5,00) bis "0:475". Dieselbe m:ss-Umrechnung,
     // die feed() fuer den Ticker-Zeitstempel schon nutzt.
-    const klSek=Math.floor(t*zeitFaktor());
+    let klSek=Math.floor(t*zeitFaktor());
+    // FORMAT "RESPAWN" (P7): die Uhr zaehlt die Restzeit herunter (4:00 bis 0:00; in der Verlaengerung 0:30 bis 0:00); reine Anzeige.
+    const respUhr=tdmRespStand();
+    if(respUhr)klSek=Math.ceil(respUhr.restSek);
     document.getElementById("clock").textContent=Math.floor(klSek/60)+":"+String(klSek%60).padStart(2,"0");
     // "BEREIT" VOR DEM ANPFIFF (Broadcast-Audit Runde 2, Punkt 12, 30.09.): dieselbe
     // Ergaenzung wie in den anderen drei updateHud*()-Funktionen.
-    document.getElementById("phase").textContent=done?"beendet":!running?"bereit":(t>KAMPF_SUDDEN_DEATH_T&&!tdmReplayAktiv()?"Sudden Death":"läuft"+tdmSerieWort()+anzeigeBremseWort());
+    document.getElementById("phase").textContent=done?"beendet":!running?"bereit":(t>KAMPF_SUDDEN_DEATH_T&&!tdmReplayAktiv()?"Sudden Death":(respUhr&&respUhr.phase==="schluss"?"Letzte 30 Sekunden":(respUhr&&respUhr.phase==="verlaengerung"?"Verlängerung":"läuft"))+tdmSerieWort()+anzeigeBremseWort());
     // Regressionsfund beim Fable-Basketball-Fix (25.08.): Feldspiel/Buehne/Bahn ersetzen
     // ".sd" und die "im Kampf"-Beschriftung fuer ihren eigenen Kontext, stellen sie aber
     // nie zurueck — der Discipline-Umschalter (renderDbar) wechselt disc auf demselben DOM

@@ -26,6 +26,7 @@ import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
+import { tdmFormatIdFuer } from "@/lib/resolve/tdm-format";
 import dauerWertFaktorJson from "@/data/generated/dauer-wert-faktor.json";
 
 export type DauerRegel = "alt" | "neu" | "neu2";
@@ -199,7 +200,7 @@ const FAKTOREN = (dauerWertFaktorJson as { faktoren: Record<string, Record<strin
  * TENNIS-NEU2 (07.12., docs/design/tennis-rho-sym-07-12.md): unter "neu2" staucht der Motor den Wurf je Ballwechsel (`wurfStreuung`), unter "neu" nicht.
  * Die Roh-Verteilung unterscheidet sich, deshalb traegt "neu2" einen eigenen Faktor ("tennis-neu2": "alt" gegen "neu2"); "tennis" bleibt "alt" gegen "neu".
  */
-export const DAUER_FAKTOR_SCHLUESSEL = [...DAUER_DISZIPLINEN, "i-spy", "breaking", "breaking-gauntlet", "tennis-neu2"] as const;
+export const DAUER_FAKTOR_SCHLUESSEL = [...DAUER_DISZIPLINEN, "i-spy", "breaking", "breaking-gauntlet", "tennis-neu2", "tdm-respawn"] as const;
 
 /** Die Faktoren, mit denen die Anker der alten Blockzahl auf die Blockzahl nach k skaliert werden; `null` = nichts zu skalieren. */
 export function dauerWertFaktor(d: string, k: number | null | undefined): DauerWertFaktor | null {
@@ -218,6 +219,11 @@ export function dauerWertFaktorFuer(
   k: number | null | undefined,
   matchdayId?: string | null,
 ): DauerWertFaktor | null {
+  // TDM-FORMAT RESPAWN (13.12., lib/resolve/tdm-format.ts): eigene Quantil-Abbildung (`faktoren["tdm-respawn"]`), unabhaengig von der Dauer-Regel (die Serie gibt es dort nicht).
+  if (d === "tdm" && tdmFormatIdFuer(gameState, matchdayId) === "respawn") {
+    const fr = dauerWertFaktor("tdm-respawn", k);
+    return fr ? { ...fr, marge: 1 } : null;
+  }
   if (!d || !dauerWirksam(gameState, d, matchdayId)) return null;
   const schluessel = d === "breaking" && breakingFormatFuer(gameState as Parameters<typeof breakingFormatFuer>[0], matchdayId) === "gauntlet" ? "breaking-gauntlet"
     : d === "tennis" && dauerRegelFuer(gameState, matchdayId) === "neu2" ? "tennis-neu2" : d;
@@ -266,6 +272,7 @@ export function dauerAnkerVariante(
   d: string | null | undefined,
   matchdayId?: string | null,
 ): "serie" | undefined {
+  if (d === "tdm" && tdmFormatIdFuer(gameState, matchdayId) === "respawn") return undefined;   // Respawn hat eigene Anker (`tdmAnkerRespawn`), nie die der Serie
   return (d === "tdm" || d === "mini-dm") && dauerWirksam(gameState, d, matchdayId) ? "serie" : undefined;
 }
 
@@ -277,6 +284,12 @@ export function tdmSerieFuer(
   gameState: Parameters<typeof dauerWirksam>[0],
   d: string | null | undefined,
   matchdayId?: string | null,
-): boolean | undefined {
+): boolean | "respawn" | undefined {
+  if (d === "tdm" && tdmFormatIdFuer(gameState, matchdayId) === "respawn") return "respawn";
   return d === "tdm" ? dauerAnkerVariante(gameState, d, matchdayId) === "serie" : undefined;
+}
+
+/** E1-Anker-Variante des Formats Respawn (13.12.): `"respawn"` fuer einen TDM-Spieltag in diesem Format, sonst `undefined` (dann gelten die uebrigen Regeln der Anker-Wahl). */
+export function tdmAnkerRespawn(gameState: Parameters<typeof dauerWirksam>[0], d: string | null | undefined, matchdayId?: string | null): "respawn" | undefined {
+  return d === "tdm" && tdmFormatIdFuer(gameState, matchdayId) === "respawn" ? "respawn" : undefined;
 }

@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Staffel: vier Varianten · Mockup 15.12.</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Varianten-Mockup nach docs/design/disziplinen-spannung-15-12.md, Abschnitt 8. Doku: docs/design/staffel-varianten-15-12.md.
+     Vier gestellte Iso-Szenen (A Offene Bahn, B Geländestaffel, C Jagdstaffel, D Große Staffel mit 16 Teams). NICHTS ist gerechnet: jede Figur folgt einem
+     Drehbuch aus Zeitmarken. Figuren, Böden, Wege und Requisiten sind vorhandene Bilder; Stab, Zonen und Posten sind Platzhalter.
+     Aufruf: ?v=A|B|C|D, &t=Sekunde, &pause=1, &karte=1 (ganze Welt mit Streckenmarken, nur zum Prüfen) -->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --gut:#62d394; --warn:#ff6058; --acht:#f3b54a;
+  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --schrift-haus:var(--haus); --schrift-zahl:var(--zahl);
+}
+/* Entwurfsmaß 120 x 67,5 rem (= 1920 x 1080 bei 16 px), wächst mit Breite und Höhe */
+html{font-size:clamp(10px,min(0.8333vw,1.4815vh),34px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--grund);overflow:hidden;color:var(--tinte);font-family:var(--zahl);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+button:focus-visible,label:focus-within{outline:2px solid var(--gold);outline-offset:2px;border-radius:.3rem}
+img{display:block}
+.t{font-variant-numeric:tabular-nums}
+body{display:grid;grid-template-rows:3.2rem minmax(0,1fr) 21.4rem;height:100vh}
+
+/* Kopf */
+#kopf{display:flex;align-items:center;gap:1.2rem;padding:0 1.2rem;background:linear-gradient(180deg,#141b28,#0c1017);border-bottom:1px solid var(--linie-2)}
+#kopf h1{font-family:var(--haus);font-size:1.55rem;margin:0;color:var(--creme);letter-spacing:.02em;white-space:nowrap}
+#kopf .sub{color:var(--leise);font-size:1.05rem;white-space:nowrap}
+#reiter{display:flex;gap:.4rem;margin-left:.6rem}
+#reiter button{padding:.35rem .95rem;border:1px solid var(--linie-2);border-radius:.45rem;font-size:1.15rem;font-weight:600;color:var(--leise);background:var(--flaeche-2);white-space:nowrap}
+#reiter button b{font-family:var(--haus);color:var(--creme);margin-right:.45rem;font-size:1.2rem}
+#reiter button.an{background:var(--gold);color:#1a1206;border-color:var(--gold)}
+#reiter button.an b{color:#1a1206}
+#misch{margin-left:auto;display:flex;align-items:center;gap:.7rem;font-size:1.05rem;color:var(--leise);min-width:0}
+#misch span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#misch b{color:var(--gold);font-weight:700}
+#misch button{padding:.3rem .8rem;border:1px solid var(--linie-2);border-radius:.4rem;color:var(--creme);font-weight:600;white-space:nowrap}
+
+/* Szene */
+#szene{position:relative;min-height:0;overflow:hidden;background:#0a0606}
+canvas#welt{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+.tafel{position:absolute;background:rgba(8,11,17,.86);border:1px solid var(--linie-2);border-radius:.55rem;backdrop-filter:blur(3px)}
+#rang{left:1rem;top:1rem;width:19.5rem;padding:.55rem .7rem .6rem}
+#rang h3{margin:0 0 .35rem;font-size:.95rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--leise)}
+#rang .z{display:grid;grid-template-columns:1.4rem 1.9rem 1fr auto;gap:.5rem;align-items:center;padding:.22rem 0;border-top:1px solid var(--linie);font-size:1.12rem}
+#rang .z.raus{opacity:.45}
+#rang .pl{font-family:var(--haus);font-size:1.2rem;color:var(--creme);text-align:center}
+#rang img{width:1.9rem;height:1.9rem;border-radius:.3rem;object-fit:cover;border:2px solid var(--tc)}
+#rang .nm{line-height:1.05;min-width:0}
+#rang .nm b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rang .nm i{font-style:normal;color:var(--leise);font-size:.95rem;white-space:nowrap}
+#rang .ab{font-weight:700;font-size:1.15rem;white-space:nowrap}
+#rang .absch{display:flex;gap:.25rem;margin:.1rem 0 .45rem}
+#rang .absch span{flex:1;text-align:center;font-size:.88rem;padding:.14rem 0;border-radius:.25rem;background:var(--flaeche-3);color:var(--stumm);white-space:nowrap}
+#rang .absch span.an{background:var(--gold);color:#1a1206;font-weight:700}
+#rang.gross{width:24rem}
+#rang .zt{display:grid;grid-template-columns:1.5rem .4rem 2.5rem 1fr auto 2.1rem 1.9rem;gap:.4rem;align-items:center;padding:.09rem .3rem;border-top:1px solid var(--linie);font-size:1.02rem;line-height:1.25}
+#rang .zt .pl{font-size:1.02rem}
+#rang .zt i{height:1.05rem;border-radius:.15rem;background:var(--tc)}
+#rang .zt b{font-weight:700}
+#rang .zt .nm{color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.95rem}
+#rang .zt .ab{font-size:1rem}
+#rang .zt.ich{background:rgba(240,195,90,.16);outline:1px solid var(--gold);border-radius:.25rem}
+#rang .zt.rd .ab{color:var(--warn)}
+#rang .zt .pk{text-align:right;font-weight:700;color:var(--gold);font-size:1rem}
+#rang .zt.gr{border-top:2px solid var(--linie-2)}
+#rang .zt .bk{text-align:right;font-size:.9rem;font-weight:600;color:var(--leise)}
+#rang .zk{display:flex;justify-content:space-between;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;color:var(--leise);padding:0 .3rem .15rem}
+#rang .zf{margin-top:.3rem;padding:.3rem .3rem 0;border-top:1px solid var(--linie);font-size:.88rem;line-height:1.25;color:var(--leise)}
+#karteBox{right:1rem;top:1rem;width:15rem;padding:.45rem .55rem .35rem}
+#karteBox h3{margin:0 0 .2rem;font-size:.9rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--leise)}
+#karte{width:100%;height:8.4rem;display:block}
+#gestellt{left:50%;top:1rem;transform:translateX(-50%);padding:.28rem .9rem;font-size:.98rem;color:var(--leise);white-space:nowrap}
+#gestellt b{color:var(--creme);font-weight:600}
+#einbl{left:50%;bottom:3.7rem;transform:translateX(-50%);display:flex;align-items:center;gap:.9rem;padding:.55rem 1.2rem .6rem .7rem;max-width:62rem;opacity:0;transition:opacity .25s;border-color:var(--gold)}
+#einbl.an{opacity:1}
+#einbl .nr{font-family:var(--haus);font-size:2.2rem;line-height:1;width:3rem;height:3rem;border-radius:50%;background:var(--gold);color:#1a1206;display:grid;place-items:center;flex:none;padding-right:.15rem}
+#einbl b{display:block;font-family:var(--haus);font-size:1.5rem;color:var(--creme);line-height:1.1}
+#einbl span{font-size:1.12rem;color:var(--tinte);line-height:1.2}
+#bed{left:1rem;right:1rem;bottom:.8rem;height:2.5rem;display:flex;align-items:center;gap:.8rem;padding:0 .8rem}
+#bed button.pp{width:4.6rem;font-weight:700;color:var(--gold);font-size:1.05rem}
+#leiste{position:relative;flex:1;height:.55rem;border-radius:.3rem;background:var(--flaeche-3);cursor:pointer}
+#leiste .f{position:absolute;left:0;top:0;bottom:0;border-radius:.3rem;background:var(--creme);opacity:.55;pointer-events:none}
+#leiste .m{position:absolute;top:-.25rem;bottom:-.25rem;background:rgba(240,195,90,.34);border-radius:.2rem;pointer-events:none}
+#leiste .m i{position:absolute;left:.15rem;top:-1.15rem;font-style:normal;font-family:var(--haus);color:var(--gold);font-size:1rem}
+#bed .zeit{font-size:1.05rem;color:var(--leise);width:5.6rem;text-align:right}
+#laedt{position:absolute;inset:0;display:grid;place-items:center;background:#0a0606;font-size:1.3rem;color:var(--leise)}
+#laedt.weg{display:none}
+
+/* Unten */
+#unten{display:grid;grid-template-columns:27rem minmax(0,1fr);gap:.9rem;padding:.8rem 1.2rem .9rem;background:var(--flaeche-1);border-top:1px solid var(--linie-2);min-height:0}
+#links{display:flex;flex-direction:column;gap:.5rem;min-height:0}
+#links h2{font-family:var(--haus);font-size:1.9rem;margin:0;color:var(--creme);line-height:1}
+#links h2 small{font-family:var(--zahl);font-size:1.02rem;color:var(--leise);font-weight:500;margin-left:.6rem;letter-spacing:.04em}
+#links p{margin:0;font-size:1.1rem;line-height:1.25}
+#links .warum{color:var(--gold);font-weight:600;font-size:1.16rem}
+#links .preis{margin-top:auto;border:1px dashed var(--linie-2);border-radius:.45rem;padding:.45rem .6rem;font-size:1.02rem;color:var(--tinte);line-height:1.22}
+#links .preis b,#links .regel b{color:var(--leise);font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:.88rem;display:block;margin-bottom:.1rem}
+#rechts{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.6rem;min-height:0}
+#momente{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
+.mom{display:grid;grid-template-columns:2.5rem 1fr;gap:.6rem;align-items:start;padding:.5rem .65rem .5rem .55rem;border:1px solid var(--linie);border-radius:.5rem;background:var(--flaeche-2);cursor:pointer}
+.mom.jetzt{border-color:var(--gold);background:#1d2130}
+.mom .nr{font-family:var(--haus);font-size:1.6rem;width:2.5rem;height:2.5rem;border-radius:50%;border:2px solid var(--gold);color:var(--gold);display:grid;place-items:center;padding-right:.1rem}
+.mom b{display:block;font-size:1.22rem;font-weight:700;color:var(--creme);line-height:1.1}
+.mom span{display:block;font-size:1.02rem;line-height:1.2;color:var(--tinte);margin-top:.12rem}
+.mom label{display:inline-flex;align-items:center;gap:.4rem;margin-top:.3rem;font-size:1rem;font-weight:600;color:var(--leise);cursor:pointer}
+.mom input{width:1.1rem;height:1.1rem;accent-color:#f0c35a;margin:0}
+.mom input:checked+em{color:var(--gold)}
+.mom em{font-style:normal}
+#streifen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--linie);border-radius:.5rem;overflow:hidden;min-height:0}
+.min{padding:.4rem .65rem .45rem;border-left:1px solid var(--linie);background:var(--flaeche-2);min-height:0}
+.min:first-child{border-left:0}
+.min h4{margin:0 0 .2rem;font-size:.92rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--leise);display:flex;justify-content:space-between}
+.min h4 i{font-style:normal;color:var(--stumm)}
+.min p{margin:0 0 .2rem;font-size:1.02rem;line-height:1.2}
+.min p b{font-weight:700;color:var(--gut);margin-right:.3rem}
+.min p.k b{color:var(--warn)}
+</style>
+</head>
+<body>
+<header id="kopf">
+  <h1>Staffel</h1><span class="sub">Große Staffel im Fokus, A bis C als Reserve</span>
+  <nav id="reiter"></nav>
+  <div id="misch"><span id="mischText"></span><button id="kopieren" type="button">Kopieren</button></div>
+</header>
+<main id="szene">
+  <canvas id="welt"></canvas>
+  <div id="rang" class="tafel"></div>
+  <div id="gestellt" class="tafel"><b>Gestellte Szene in Schleife.</b> Nichts ist gerechnet, Stab und Zonen sind Platzhalter.</div>
+  <div id="karteBox" class="tafel"><h3 id="karteTitel">Strecke</h3><canvas id="karte"></canvas></div>
+  <div id="einbl" class="tafel"><div class="nr"></div><div><b></b><span></span></div></div>
+  <div id="bed" class="tafel"><button class="pp" id="pp" type="button">Pause</button><div id="leiste"><div class="f"></div></div><div class="zeit t" id="zeit"></div></div>
+  <div id="laedt">Bilder werden geladen …</div>
+</main>
+<section id="unten">
+  <div id="links"></div>
+  <div id="rechts"><div id="momente"></div><div id="streifen"></div></div>
+</section>
+
+<script>
+const $=id=>document.getElementById(id), Q=new URLSearchParams(location.search);
+const HALB=24, PPT=20, DS=.25;                 // halbe Kachelbreite, Bildpunkte je Kachel im flachen Boden, Abtastung der Strecke
+const klemm=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, sm=t=>{t=klemm(t,0,1);return t*t*(3-2*t);};
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const hash2=(x,y,s)=>{let h=Math.imul(x*374761393+y*668265263+(s||0)*2147483647,1274126177);h=(h^(h>>>13))>>>0;return (Math.imul(h,1103515245)>>>0)/4294967296};
+function vnoise(x,y,sc,seed){const gx=x/sc,gy=y/sc,ix=Math.floor(gx),iy=Math.floor(gy),fx=gx-ix,fy=gy-iy,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);
+  return lerp(lerp(hash2(ix,iy,seed),hash2(ix+1,iy,seed),u),lerp(hash2(ix,iy+1,seed),hash2(ix+1,iy+1,seed),u),v);}
+const de=(x,n)=>Number(x).toFixed(n==null?1:n).replace(".",",");
+const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+
+const TEAMS=[{c:"D-P",n:"Death Peaches",col:"#F2A03D"},{c:"S-C",n:"Stronghold Crusaders",col:"#45B0C9"},{c:"H-R",n:"Hell Raisers",col:"#E5564B"},{c:"N-N",n:"Nunchuck Ninjas",col:"#B58AF2"},
+  {c:"G-G",n:"Golden Gladiators",col:"#F0D04A"},{c:"B-P",n:"Black Panthers",col:"#8FA3BF"},{c:"W-L",n:"Wrecking Legionnaires",col:"#C97B4A"},{c:"R-R",n:"Riptide Rivers",col:"#4FD0B0"},
+  {c:"T-G",n:"The Giants",col:"#9BD35A"},{c:"T-C",n:"The Chantry",col:"#F4E6C4"},{c:"N-W",n:"Natures Wrath",col:"#5FBF6A"},{c:"M-S",n:"Mortal Sin",col:"#F58CC0"},
+  {c:"S-S",n:"Silver Soldiers",col:"#C9D3DE"},{c:"T-T",n:"Terrible Teachers",col:"#7C8CF0"},{c:"V-D",n:"Vicious & Delicious",col:"#E87BD9"},{c:"P-S",n:"Project Suicide",col:"#A8733F"}];
+const GEB={
+  wuestenpfad:{himmel:["#2c1711","#1c0e0a","#0d0605"],props:[["baum_a",.2],["baum_b",.2],["busch",.18],["pflanze",.14],["fels_klein",.12],["fels_spitz",.08],["gruppe_felsen",.03],["spez_a",.03],["spez_b",.02]]},
+  frostpass:{himmel:["#0f1b2b","#0a121d","#05090f"],props:[["baum_a",.3],["baum_b",.14],["busch",.1],["pflanze",.08],["fels_klein",.12],["fels_gross",.08],["fels_spitz",.08],["fels_breit",.05],["gruppe_felsen",.03],["spez_a",.02]]},
+  moorwald:{himmel:["#0f1913","#0a110d","#050806"],props:[["baum_a",.3],["baum_b",.26],["busch",.14],["pflanze",.1],["fels_klein",.06],["fels_spitz",.05],["gruppe_wald",.04],["spez_a",.03],["spez_b",.02]]}
+};
+const ANIMS=["walk","angriff","treffer","tod"], RICHT5=["east","north-east","north","south-east","south"];
+
+// ---------- Bilder ----------
+const SPR="../sprites/", IMG={}; let ladeOffen=0;
+function lade(key,pfad){ if(IMG[key])return; const im=new Image(); ladeOffen++; im.onload=()=>{ladeOffen--;}; im.onerror=()=>{ladeOffen--;im.fehlt=true;}; im.src=pfad; IMG[key]=im; }
+const B=k=>IMG[k]&&IMG[k].naturalWidth?IMG[k]:null;
+const cvNeu=(w,h)=>{const k=document.createElement("canvas");k.width=w;k.height=h;return k;};
+
+// ---------- Strecke: Catmull-Rom durch Wegpunkte, nach Bogenlänge abgetastet ----------
+function routeBauen(WP,zu){
+  const n=WP.length, P=i=>zu?WP[((i%n)+n)%n]:WP[klemm(i,0,n-1)], pts=[], wi=[], seg=zu?n:n-1;
+  for(let i=0;i<seg;i++){ wi.push(pts.length); const a=P(i-1),b=P(i),c=P(i+1),d=P(i+2);
+    for(let k=0;k<32;k++){ const t=k/32,t2=t*t,t3=t2*t, f=q=>.5*(2*b[q]+(-a[q]+c[q])*t+(2*a[q]-5*b[q]+4*c[q]-d[q])*t2+(-a[q]+3*b[q]-3*c[q]+d[q])*t3); pts.push([f(0),f(1)]); } }
+  pts.push(zu?pts[0]:WP[n-1]); if(!zu)wi.push(pts.length-1);
+  const cum=[0]; for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+  const len=cum[cum.length-1], x=[],y=[]; let j=0;
+  for(let s=0;s<=len+1e-6;s+=DS){ while(j<cum.length-2&&cum[j+1]<s)j++; const u=(s-cum[j])/Math.max(1e-6,cum[j+1]-cum[j]); x.push(lerp(pts[j][0],pts[j+1][0],u)); y.push(lerp(pts[j][1],pts[j+1][1],u)); }
+  return {x,y,len,zu,w:wi.map(i=>cum[i])};
+}
+function routeAt(R,s){ if(R.zu){ s=((s%R.len)+R.len)%R.len; } else s=klemm(s,0,R.len-.01);
+  const f=s/DS, n=R.x.length, i=Math.min(n-2,Math.floor(f)), t=f-i, i2=i+1;
+  const ia=R.zu?(i-2+n-1)%(n-1):Math.max(0,i-2), ib=R.zu?(i+3)%(n-1):Math.min(n-1,i+3);
+  let tx=R.x[ib]-R.x[ia], ty=R.y[ib]-R.y[ia]; const l=Math.hypot(tx,ty)||1;
+  return {x:lerp(R.x[i],R.x[i2],t),y:lerp(R.y[i],R.y[i2],t),tx:tx/l,ty:ty/l}; }
+
+// ---------- Texturdreieck (wie im Rundfahrt-Mockup) ----------
+function dreieck(g,pat,P,T,exp){
+  const du1=T[1][0]-T[0][0],dv1=T[1][1]-T[0][1],du2=T[2][0]-T[0][0],dv2=T[2][1]-T[0][1],det=du1*dv2-du2*dv1; if(Math.abs(det)<1e-6)return;
+  const X1=P[1][0]-P[0][0],Y1=P[1][1]-P[0][1],X2=P[2][0]-P[0][0],Y2=P[2][1]-P[0][1];
+  const a=(X1*dv2-X2*dv1)/det,cc=(X2*du1-X1*du2)/det,b=(Y1*dv2-Y2*dv1)/det,d=(Y2*du1-Y1*du2)/det,e=P[0][0]-a*T[0][0]-cc*T[0][1],f=P[0][1]-b*T[0][0]-d*T[0][1];
+  const cu=(T[0][0]+T[1][0]+T[2][0])/3,cv_=(T[0][1]+T[1][1]+T[2][1])/3;
+  g.setTransform(a,b,cc,d,e,f); g.fillStyle=pat; g.beginPath();
+  for(let k=0;k<3;k++){ const du=T[k][0]-cu,dv=T[k][1]-cv_,l=Math.hypot(du,dv)||1,x=T[k][0]+du/l*exp,y=T[k][1]+dv/l*exp; k?g.lineTo(x,y):g.moveTo(x,y); }
+  g.closePath(); g.fill(); g.setTransform(1,0,0,1,0,0);
+}
+
+// ---------- Welt bauen: gemalter Boden, gemalter Weg als Band, Höhen als Dreiecksnetz, Licht von links oben ----------
+function baueWelt(V,S){
+  const NX=V.NX,NY=V.NY,R=S.R,TW=NX*PPT,TH=NY*PPT,rnd=mulberry(V.saat);
+  const T=cvNeu(TW,TH), g=T.getContext("2d"); g.imageSmoothingEnabled=false;
+  const boden=B("g_"+V.gebiet+"_boden"), K=640;
+  for(let y=0;y<TH;y+=K)for(let x=0;x<TW;x+=K){ const fx=rnd()<.5,fy=rnd()<.5; g.save(); g.translate(x+(fx?K:0),y+(fy?K:0)); g.scale(fx?-1:1,fy?-1:1); g.drawImage(boden,0,0,K,K); g.restore(); }
+  for(let i=0;i<30;i++){ const x=rnd()*TW,y=rnd()*TH,r=(5+rnd()*9)*PPT,gr=g.createRadialGradient(x,y,0,x,y,r),hell=rnd()<.35; gr.addColorStop(0,hell?"rgba(255,240,210,.09)":"rgba(0,0,0,.24)"); gr.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle=gr; g.fillRect(x-r,y-r,2*r,2*r); }
+  // dunkler Saum neben dem Weg, damit er sich abhebt
+  g.save(); g.filter="blur(8px)"; g.strokeStyle="rgba(0,0,0,.55)"; g.lineCap="round";
+  for(let s=0;s<R.len;s+=1){ const a=routeAt(R,s),b=routeAt(R,s+1.05); g.lineWidth=(2*S.hw(s)+1.8)*PPT; g.beginPath(); g.moveTo(a.x*PPT,a.y*PPT); g.lineTo(b.x*PPT,b.y*PPT); g.stroke(); }
+  g.restore();
+  // der gemalte Weg als Band entlang der Strecke
+  const weg=B("g_"+V.gebiet+"_weg"), st=cvNeu(weg.naturalWidth*2,weg.naturalHeight), sg=st.getContext("2d"); sg.drawImage(weg,0,0); sg.translate(st.width,0); sg.scale(-1,1); sg.drawImage(weg,0,0);
+  const pat=g.createPattern(st,"repeat"), ZH=weg.naturalHeight, UPT=14;
+  const rand=(s,seite,plus)=>{ const r=routeAt(R,s),h=(S.hw(s)+(plus||0))*seite; return [(r.x-r.ty*h)*PPT,(r.y+r.tx*h)*PPT]; };
+  for(let s=0;s<R.len-.01;s+=.5){ const s2=Math.min(R.len,s+.5),a=rand(s,-1),b=rand(s,1),c2=rand(s2,-1),d=rand(s2,1),u0=s*UPT,u1=s2*UPT;
+    dreieck(g,pat,[a,b,c2],[[u0,0],[u0,ZH],[u1,0]],.9); dreieck(g,pat,[b,d,c2],[[u0,ZH],[u1,ZH],[u1,0]],.9); }
+  // Markierungen (Platzhalter): Zonen, Linien, Beläge, Posten
+  const M={
+    flaeche(s0,s1,farbe,rein){ g.fillStyle=farbe; g.beginPath(); for(let s=s0;s<=s1+.01;s+=.5){ const p=rand(s,-1,-(rein||0)); s===s0?g.moveTo(p[0],p[1]):g.lineTo(p[0],p[1]); } for(let s=s1;s>=s0-.01;s-=.5){ const p=rand(s,1,-(rein||0)); g.lineTo(p[0],p[1]); } g.closePath(); g.fill(); },
+    quer(s,farbe,breit){ const a=rand(s,-1,-.25),b=rand(s,1,-.25); g.strokeStyle=farbe; g.lineWidth=(breit||.35)*PPT; g.lineCap="butt"; g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.stroke(); },
+    zone(s0,s1,farbe){ M.flaeche(s0,s1,"rgba(240,195,90,.16)",.3); for(let s=s0+1.5;s<s1-1;s+=2.4){ const r=routeAt(R,s),h=S.hw(s)-.9; g.strokeStyle="rgba(240,195,90,.5)"; g.lineWidth=.22*PPT; g.lineCap="round"; g.beginPath();
+        g.moveTo((r.x-r.ty*h-r.tx*.9)*PPT,(r.y+r.tx*h-r.ty*.9)*PPT); g.lineTo((r.x+r.tx*.6)*PPT,(r.y+r.ty*.6)*PPT); g.lineTo((r.x+r.ty*h-r.tx*.9)*PPT,(r.y-r.tx*h-r.ty*.9)*PPT); g.stroke(); }
+      M.quer(s0,farbe||"#f4e6c4",.4); M.quer(s1,farbe||"#f4e6c4",.4); },
+    posten(s,seite,farbe){ const r=routeAt(R,s),h=(S.hw(s)+2.3)*seite,x=(r.x-r.ty*h)*PPT,y=(r.y+r.tx*h)*PPT; g.fillStyle="rgba(0,0,0,.45)"; g.beginPath(); g.arc(x,y,2.5*PPT,0,7); g.fill(); g.globalAlpha=.6; g.fillStyle=farbe; g.beginPath(); g.arc(x,y,2.1*PPT,0,7); g.fill(); g.globalAlpha=1; g.strokeStyle="#f4e6c4"; g.lineWidth=.14*PPT; g.beginPath(); g.arc(x,y,2.1*PPT,0,7); g.stroke(); M.quer(s,farbe,.45); }
+  };
+  if(S.malen)S.malen(M);
+  // Licht und Schatten aus der Höhe (kleines Raster, weich hochgezogen), Weltrand dunkel
+  const SW=NX*2,SH=NY*2,sd=cvNeu(SW,SH),sl=cvNeu(SW,SH),gd=sd.getContext("2d"),gl=sl.getContext("2d"),D=gd.createImageData(SW,SH),L=gl.createImageData(SW,SH);
+  for(let j=0;j<SH;j++)for(let i=0;i<SW;i++){ const x=i/2+.25,y=j/2+.25,hx=S.h(x+.5,y)-S.h(x-.5,y),hy=S.h(x,y+.5)-S.h(x,y-.5),l=.034*(hx*.85-hy*.5),ed=Math.min(x,y,NX-x,NY-y);
+    const dk=klemm(1+l,.38,1)*(.1+.9*sm(ed/8)), li=klemm(l,0,.3), o=(j*SW+i)*4; D.data[o]=D.data[o+1]=dk*255; D.data[o+2]=Math.min(255,dk*270); D.data[o+3]=255; L.data[o]=li*255; L.data[o+1]=li*225; L.data[o+2]=li*180; L.data[o+3]=255; }
+  gd.putImageData(D,0,0); gl.putImageData(L,0,0);
+  g.imageSmoothingEnabled=true; g.globalCompositeOperation="multiply"; g.drawImage(sd,0,0,TW,TH); g.globalCompositeOperation="lighter"; g.drawImage(sl,0,0,TW,TH); g.globalCompositeOperation="source-over";
+  // schräge Draufsicht mit Höhen
+  const AX0=NY*HALB, AY0=V.hMax+40, AW=(NX+NY)*HALB, AH=(NX+NY)*HALB/2+AY0+40, W=cvNeu(AW,AH), wg=W.getContext("2d"); wg.imageSmoothingEnabled=false;
+  const tp=wg.createPattern(T,"no-repeat"), hh=new Float32Array((NX+1)*(NY+1)); for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++)hh[j*(NX+1)+i]=S.h(i,j);
+  const P=(i,j)=>[(i-j)*HALB+AX0,(i+j)*HALB/2-hh[j*(NX+1)+i]+AY0], Tt=(i,j)=>[i*PPT,j*PPT];
+  for(let d=0;d<NX+NY-1;d++)for(let i=Math.max(0,d-NY+1);i<=Math.min(NX-1,d);i++){ const j=d-i;
+    dreieck(wg,tp,[P(i,j),P(i+1,j),P(i,j+1)],[Tt(i,j),Tt(i+1,j),Tt(i,j+1)],.8); dreieck(wg,tp,[P(i+1,j),P(i+1,j+1),P(i,j+1)],[Tt(i+1,j),Tt(i+1,j+1),Tt(i,j+1)],.8); }
+  // Requisiten: gestreut neben dem Weg, dazu feste Stücke und Publikum
+  const anRoute=(s,d)=>{ const r=routeAt(R,s); return {x:r.x-r.ty*d,y:r.y+r.tx*d}; };
+  if(S.plaetze)S.platz=S.plaetze.map(q=>Object.assign(anRoute(q[0],q[1]),{r:q[2]}));
+  const props=[], nah=(x,y,ab)=>{ for(let s=0;s<R.len;s+=1){ const r=routeAt(R,s); if(Math.hypot(r.x-x,r.y-y)<S.hw(s)+ab)return true; } return false; }, G=GEB[V.gebiet];
+  for(let i=0;i<V.dichte;i++){ const x=3+rnd()*(NX-6),y=3+rnd()*(NY-6); let q=rnd(),nm=G.props[0][0]; for(const [n,w] of G.props){ if(q<w){nm=n;break;} q-=w; }
+    if(nah(x,y,nm.startsWith("gruppe")?4.2:2.4))continue; if((S.platz||[]).some(q=>Math.hypot(q.x-x,q.y-y)<q.r))continue; props.push({k:"r_"+V.gebiet+"_"+nm,x,y}); }
+  for(const q of S.requisiten||[]){ const p=q.x!=null?q:anRoute(q.s,q.d); props.push({k:"r_"+V.gebiet+"_"+q.k,x:p.x,y:p.y,sk:q.sk}); }
+  for(const [s0,s1,d] of S.publikum||[]){ for(let s=s0;s<=s1;s+=1.7){ const jit=hash2(Math.round(s*10),7,3),p=anRoute(s,d+(d>0?1:-1)*jit*1.6); props.push({k:"r_"+V.gebiet+"_zuschauer",x:p.x,y:p.y}); } }
+  for(const p of props){ p.z=S.h(p.x,p.y); p.t=p.x+p.y; }
+  props.sort((a,b)=>a.t-b.t);
+  // kleine Karte: die Strecke in derselben Schräge
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; const kp=[]; for(let s=0;s<=R.len;s+=1){ const r=routeAt(R,s),px=(r.x-r.y),py=(r.x+r.y)/2; kp.push([px,py]); x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py); }
+  return {W,AX0,AY0,AW,AH,props,karte:{kp,x0,x1,y0,y1}};
+}
+
+// ---------- Die drei Drehbücher ----------
+// Zeitmarken k: [Sekunde, Streckenmeter s, seitlicher Versatz d]. a: [Start, Dauer, Bild, Halten, Blick auf Figur]. stab: [[von,bis]].
+const KZ={devastator:"DVA","ser-camelot":"CML","sir-percival":"PER","drop-dead":"DRO"};
+const NAME=s=>s.split("-").map(w=>w[0].toUpperCase()+w.slice(1)).join(" ");
+function buehne(){ const F=[]; return {F,neu(slug,team,k,o){ const f=Object.assign({slug,team,k,name:NAME(slug),kz:KZ[slug]||slug.replace(/-/g,"").slice(0,3).toUpperCase(),a:[],stab:[],schau:1},o||{}); f.i=F.length; F.push(f); return f.i; }}; }
+const VAR={};
+
+VAR.A={id:"A",name:"Offene Bahn",gebiet:"wuestenpfad",ort:"Wüstenpfad",NX:80,NY:70,versatz:[8,12],saat:11,zu:true,dichte:300,hMax:20,T:26.4,karteTitel:"Rundkurs mit Schikane",
+  WP:[[10,8],[26,7],[40,8],[47,13.5],[40,19],[30,19.5],[22,19],[15,24.5],[22,30],[34,30],[46,30],[55,33],[57,40],[49,46],[30,47],[13,45],[5,37],[4,22],[5,12]],
+  regel:"Rundkurs mit Schikane statt Oval. Bahnen gibt es nur am Start, danach läuft jeder, wo Platz ist. Alle vier Teams wechseln in derselben Zone.",
+  warum:"Vier Teams auf einer Linie: Jede Kurve und jeder Wechsel kann die Reihenfolge drehen.",
+  preis:"Stab und Wechselzone als Requisit (frei bestellbar). Die Übergabe geht mit Lauf- und Angriffsbild. Ein eigenes Greif-Bild wäre schöner und bräuchte deine Freigabe. Welt und Nähe-Regel kommen vom Zeitfahren.",
+  momente:[["Tür zu in der Haarnadel","Der Zweite sticht innen rein, der Führende macht zu. Schulter an Schulter, der Angreifer muss raus und verliert zwei Meter."],
+    ["Gedränge in der Wechselzone","Wer führt, bekommt den Innenplatz. Um den Rest wird geschubst. Vier Übergaben in gut zwei Sekunden, Platz 3 und 4 tauschen."],
+    ["Stab aus der Hand geschlagen","Der Zweite läuft auf und schlägt zu, der Stab fliegt. Der Führende muss zurück und ihn holen. Der Schiri pfeift: 2 Sekunden Strafe beim nächsten Wechsel."]],
+  minuten:[["Start in Bahnen, nach der ersten Kurve offen. Kampf um die Innenlinie.","Erster Wechsel: Wer innen steht, kommt sauber weg."],
+    ["Zweierzüge im Windschatten, Schikane mit zwei Haarnadeln.","Tür zu: Wer blockt, hält den Platz, verliert aber Tempo."],
+    ["Die Müden werden eingeholt, jetzt lohnt der Griff zum Stab.","Stab am Boden kostet drei bis vier Sekunden. Der Schiri sieht es oder nicht."],
+    ["Schlussläufer: Die Menge trägt (Charisma), Rückstand zulaufen (Wille).","Zielgerade Schulter an Schulter, Entscheidung auf der Linie."]],
+  skript(R){ const b=buehne(),N=b.neu,v=4.8,hwv=3.5,Z0=R.w[8]+1,SH=Z0+8,thB=14.6,thA=thB+.7,thD=thB+1.7,thC=thB+2.3;
+    const tA1=thB-(SH-R.w[3])/v, L=(t,ab)=>SH-v*(thB-t)-ab;       // L: Linie des Führenden, ab = Meter dahinter
+    const tS=thB+5.2, sS=SH+4.9*5.2, sB=sS-1.6, tP=tS+2.9, T=this.T;
+    const b0=N("ithuriel",1,[[0,L(0,0),0],[tA1-1.5,L(tA1-1.5,0),.1],[tA1-.8,L(tA1-.8,0),1.7],[tA1+1.6,L(tA1+1.6,0),1.6],[tA1+3,L(tA1+3,0),.3],[thB-1.2,L(thB-1.2,0),1.6],[thB,SH,1.8],[thB+1.5,SH+4.6,3.9]],{stab:[[0,thB]],a:[[tA1-1.15,.6,"angriff"]]});
+    const a0=N("devlish",0,[[0,L(0,2.2),0],[tA1-2.6,L(tA1-2.6,2.2),.3],[tA1-1.5,L(tA1-1.5,.4),2.6],[tA1-.9,L(tA1-.9,.5),2.8],[tA1-.2,L(tA1-.2,2.4),2.3],[tA1+1,L(tA1+1,4.2),.2],[tA1+3,L(tA1+3,3.6),0],[thA-1.2,L(thA-1.2,3.4),.3],[thA,SH-1,.5],[thA+1.5,SH+3.2,3.2]],{stab:[[0,thA]],a:[[tA1-.9,.5,"treffer"]]});
+    const c0=N("devastator",2,[[0,L(0,8),.5],[tA1+3,L(tA1+3,6.2),.5],[thD-1.6,L(thD-1.6,5.9),-.6],[thD-.3,SH-3.6,-2.2],[thC,SH-1.7,-2.5],[thC+1.5,SH+1.6,-3.9]],{stab:[[0,thC]]});
+    const d0=N("ronin",3,[[0,L(0,9.7),-.4],[tA1+3,L(tA1+3,7.9),-.2],[thD-1.2,L(thD-1.2,7.6),-.9],[thD,SH-.5,-1],[thD+1.5,SH+3.6,-3.8]],{stab:[[0,thD]]});
+    const ts=thB-5.2, au=-(hwv+1.2);                                   // Wartende treten in die Zone, sobald der Zwischenstand feststeht
+    const b1=N("camille",1,[[0,SH-3,au],[ts,SH-3,au],[ts+1.3,SH-3.6,2],[thB-.9,SH-3.6,2],[thB,SH,1.6],[tS,sS,.9],[tS+1.1,sS+3.3,1.2],[tP-.2,sB+.3,-2],[tP+.5,sB+.4,-2],[T,sB+.4+4.9*(T-tP-.5),.2]],{stab:[[thB,tS+.25],[tP,99]],schau:[[0,-1],[thB,1]],a:[[tS+.2,.5,"treffer"]]});
+    const a1=N("rahel",0,[[0,SH-4.4,au],[ts+.2,SH-4.4,au],[ts+1.5,SH-4.6,.4],[thA-.9,SH-4.6,.4],[thA,SH-1,.4],[tS-1.2,sS-1.2*4.9-1.6,-.2],[tS,sS-.5,-.5],[T,sS-.5+5*(T-tS),.2]],{stab:[[thA,99]],schau:[[0,-1],[thA,1]],a:[[tS-.1,.6,"angriff"]]});
+    const c1=N("enforcer",2,[[0,SH-5.8,au],[ts+.4,SH-5.8,au],[ts+1.7,SH-3.9,-1.2],[thB-2.3,SH-3.9,-1.2],[thB-1.7,SH-5.2,-2.8],[thC-.8,SH-5,-2.7],[thC,SH-1.7,-2.4],[T,SH-1.7+5*(T-thC),-.4]],{stab:[[thC,99]],schau:[[0,-1],[thC,1]],a:[[thB-2.25,.5,"treffer"]]});
+    const d1=N("suzuna",3,[[0,SH-7.2,au],[ts+.6,SH-7.2,au],[ts+1.9,SH-5.2,-2.6],[thB-2.8,SH-5.2,-2.6],[thB-2.2,SH-4.1,-1.3],[thD-.9,SH-4.1,-1.2],[thD,SH-.5,-1.1],[tS+1,SH-.5+5*(tS+1-thD),1.9],[T,SH-.5+5*(T-thD),1]],{stab:[[thD,99]],schau:[[0,-1],[thD,1]],a:[[thB-2.5,.6,"angriff"]]});
+    const sch=N("__schiri",-1,[[0,sS+2.5,-(hwv+1.5)]],{fest:"south-east",name:"Schiri",kz:"",a:[[tS+.6,1,"pfiff-south"]]});
+    return {R,F:b.F,hw:()=>hwv,h:(x,y)=>(vnoise(x,y,9,4)-.5)*16,
+      malen(M){ M.zone(Z0,Z0+15); },
+      publikum:[[Z0-2,Z0+17,-(hwv+3)],[Z0+1,Z0+15,hwv+2.2],[R.w[2],R.w[3]+2,-(hwv+2)]],
+      requisiten:[{k:"bergwertung",s:Z0,d:-(hwv+1.6)},{k:"bergwertung",s:Z0+15,d:-(hwv+1.6)},{k:"gipfel",s:R.w[3],d:hwv+1.2},{k:"gipfel",s:R.w[7],d:hwv+1.2}],
+      schilder:[{s:Z0+7.5,d:-(hwv+1.2),text:"Wechselzone für alle vier"},{s:R.w[3],d:-(hwv+1),text:"Haarnadel"}],
+      kam:[[0,[a0,b0],1.5],[tA1+2.6,[a0,b0,c0,d0],1.15],[thB-6,{s:SH-1.5,d:0},1.4],[thC+.3,[a1,b1],1.35],[tS-1,[a1,b1],1.6],[tS+1.3,[b1,{s:sB,d:-2}],1.5]],
+      mom:[[tA1-2.4,tA1+2.4],[thB-5.4,thC+.4],[tS-1.3,tP+1.6]],
+      fx:[{typ:"sog",t0:0,t1:tA1-2.5,figs:[b0,a0]},{typ:"sog",t0:0,t1:tA1+3,figs:[c0,d0]},{typ:"stern",t:tA1-.95,figs:[a0,b0]},{typ:"tag",t:tA1-.95,figs:[a0,b0],text:"Tür zu!",dauer:2},
+        {typ:"stern",t:thB-2.3,figs:[c1,d1]},{typ:"tag",t:thB-2.3,figs:[c1,d1],text:"Platz da!"},
+        {typ:"wechsel",t:thB,figs:[b0,b1]},{typ:"wechsel",t:thA,figs:[a0,a1]},{typ:"wechsel",t:thD,figs:[d0,d1]},{typ:"wechsel",t:thC,figs:[c0,c1]},{typ:"tag",t:thC-.1,figs:[c0,c1],text:"zu spät: Platz 4"},
+        {typ:"stern",t:tS+.15,figs:[a1,b1]},{typ:"tag",t:tS+.2,figs:[a1,b1],text:"Stab weg!"},{typ:"tag",t:tS+.9,figs:[sch],text:"Pfiff: 2 s Strafe für Death Peaches",dauer:2.6},{typ:"tag",t:tP,figs:[b1],text:"Stab wieder da"}],
+      wurf:[{t0:tS+.25,dauer:.7,fig:b1,s:sB,d:-2.2,bis:tP,team:1}] };
+  }};
+
+VAR.B={id:"B",name:"Geländestaffel",gebiet:"frostpass",ort:"Frostpass",NX:82,NY:62,versatz:[4,13],saat:23,zu:false,dichte:380,hMax:420,T:20.6,karteTitel:"Strecke von A nach B",
+  WP:[[2,35],[12,34],[24,33],[36,33.5],[47,32],[55,28],[59,21],[58,14],[53,8],[45,5]],
+  regel:"Strecke von A nach B in vier Abschnitten. Jeder Läufer bekommt einen Abschnitt, gewechselt wird an der Grenze. Wer wohin passt, entscheidest du vor dem Start.",
+  warum:"Man sieht sofort, wer richtig aufgestellt hat: Die Kletterin zieht am Berg weg, der Sprinter steht dort.",
+  preis:"Keine neuen Figurenbilder nötig. Stab und Wechselposten als Requisit. Abschnitte, Beläge, Engstellen, Windschatten und Spezialisten-Rahmen gibt es im Zeitfahren schon. Das ist die günstigste Variante im Bau.",
+  abschnitte:["1 Ebene","2 Berg","3 Eisfeld","4 Abfahrt"],
+  momente:[["Aus dem Windschatten vorbei","Auf der Ebene spart der Zweite Kraft im Rücken des Führenden. Kurz vor dem Wechsel schert er aus und geht vorbei."],
+    ["Wechsel am Bergfuß","Der Stab geht an die Spezialisten. Goldener Rahmen heißt: passt zum Abschnitt. Grauer Rahmen heißt falsch besetzt, der wird am Hang durchgereicht."],
+    ["Engstelle: nur einer passt durch","In der Felsrinne geht Überholen nur mit dem Körper. Der Hintere rammt auf einem Meter Abstand, der Vordere landet im Schnee."]],
+  minuten:[["Ebene: Das Feld bleibt zusammen, Windschatten, Abschnitt der Sprinter.","Wer zuerst am Bergfuß wechselt, hat freie Bahn."],
+    ["Berg: Die Kletterer reißen Lücken, das Feld zerfällt.","Falsch besetzt kostet hier am meisten. Engstelle in der Felsrinne."],
+    ["Eisfeld: breit, aber glatt. Geschick zählt, es gibt Ausrutscher.","Wer zu viel riskiert, liegt. Wer bremst, wird überholt."],
+    ["Abfahrt und Zielgerade: Die Schlussläufer jagen bergab, Abstände schmelzen.","Aufholjagd bis zur Linie, Zielsprint."]],
+  skript(R){ const b=buehne(),N=b.neu,v=4.8,SH=R.w[4]-1,E0=R.w[6]+1,E1=E0+7,thA=7,thB=7.4,thC=7.9,thD=8.3,T=this.T;
+    const L=(t,ab)=>SH-v*(thB-t)-ab, vA=4.3,vB=3.3,vC=3.5,vD=4.5, tE=thB+(E0-SH)/vB, tR=thB+(E1-.4-SH)/vB;   // tE: der Dritte geht in die Rinne, tR: Rammstoß am Ausgang
+    const hw=s=>{ const u=sm((s-(E0-2.5))/2.5)*(1-sm((s-(E1-.5))/2.5)); return lerp(3.4,1.3,u); };
+    const b0=N("bubblegrim",1,[[0,L(0,0),0],[thB-1.2,L(thB-1.2,0),.2],[thB,SH,.5],[thB+1.4,SH+3.6,3.4]],{stab:[[0,thB]]});
+    const a0=N("devlish",0,[[0,L(0,1.7),0],[3,L(3,1.7),0],[3.7,L(3.7,1.5),1.6],[5.6,L(5.6,-1),1.7],[6.3,L(6.3,-1.7),1.9],[thA,SH,2.1],[thA+1.4,SH+3.6,4]],{stab:[[0,thA]]});
+    const c0=N("drop-dead",2,[[0,L(0,3.5),.2],[5,L(5,3.3),.1],[thC-1.2,L(thC-1.2,2.5),-.7],[thC,SH,-1],[thC+1.4,SH+3.4,-3.6]],{stab:[[0,thC]]});
+    const d0=N("yukine",3,[[0,L(0,5.2),-.2],[5,L(5,5),-.3],[thD-1.2,L(thD-1.2,4.4),-2],[thD,SH,-2.4],[thD+1.4,SH+3.2,-4.2]],{stab:[[0,thD]]});
+    const a1=N("rahel",0,[[0,SH-3.4,2.1],[thA-.9,SH-3.4,2.1],[thA,SH,2.1],[thA+2.5,SH+2.5*vA,.2],[T,SH+vA*(T-thA),0]],{stab:[[thA,99]],schau:[[0,-1],[thA,1]],rahmen:[[thA,99,"gold","Kletterin"]]});
+    const b1=N("ser-camelot",1,[[0,SH-3.4,.5],[thB-.9,SH-3.4,.5],[thB,SH,.5],[thB+3,SH+3*vB,-.7],[tE-.5,E0-1.6,0],[tR+.2,E1-.4+.2*vB,-.2],[tR+1,E1+1.6,-2.3],[tR+3.6,E1+1.6,-2.3],[T,E1+1.6+vB*(T-tR-3.6),-.6]],{stab:[[thB,99]],schau:[[0,-1],[thB,1]],rahmen:[[thB,99,"grau","Sprinter am Berg"]],a:[[tR+.15,1,"tod",2.2]]});
+    const c1=N("devastator",2,[[0,SH-3.4,-1],[thC-.9,SH-3.4,-1],[thC,SH,-1],[thC+2,SH+2*vC,.5],[tE,E0-1.1,0],[tR,E1-1.5,0],[T,E1-1.5+vC*(T-tR),0]],{stab:[[thC,99]],schau:[[0,-1],[thC,1]],rahmen:[[tE-.6,99,"gold","Statur"]],a:[[tR-.1,.6,"angriff"]]});
+    const d1=N("swiftfoot",3,[[0,SH-3.4,-2.4],[thD-.9,SH-3.4,-2.4],[thD,SH,-2.4],[thD+1.2,SH+1.2*vD,1.9],[thD+2.9,SH+2.9*vD,1.7],[thD+3.8,SH+3.8*vD,0],[T,SH+vD*(T-thD),0]],{stab:[[thD,99]],schau:[[0,-1],[thD,1]],rahmen:[[thD,99,"gold","Kletterer"]]});
+    return {R,F:b.F,hw,h:(x,y)=>400*Math.exp(-((x-62)*(x-62)+(y-24)*(y-24))/165)+(vnoise(x,y,8,6)-.5)*14,
+      malen(M){ M.zone(SH-8,SH+4.5); M.flaeche(E0-.5,E1,"rgba(190,225,255,.28)",.1); },
+      publikum:[[SH-9,SH+5,3.4+2.4],[SH-7,SH+3,-(3.4+2.8)]],
+      requisiten:[{k:"bergwertung",s:SH-8,d:-(3.4+1.6)},{k:"bergwertung",s:SH+4.5,d:-(3.4+1.6)},{k:"gipfel",x:61.6,y:23.6},{k:"fels_gross",x:66,y:27},{k:"fels_spitz",x:58,y:20},{k:"fels_breit",x:67,y:21},{k:"fels_gross",x:57,y:30},{k:"fels_spitz",x:69,y:31},{k:"gruppe_felsen",x:55,y:24},
+        {k:"fels_gross",s:E0+.5,d:-3},{k:"fels_spitz",s:E0+2,d:2.9},{k:"fels_gross",s:E0+3.4,d:3.2},{k:"fels_breit",s:E0+3,d:-3.4},{k:"fels_spitz",s:E0+5,d:-2.8},{k:"fels_gross",s:E1-.8,d:3}],
+      schilder:[{s:SH-2,d:-(3.4+1.3),text:"Wechsel am Bergfuß"},{s:E0+3.5,d:-4.6,text:"Engstelle"}],
+      abschnittAb:[[0,0],[thA,1]],
+      kam:[[0,[a0,b0,c0,d0],1.45],[5.6,{s:SH-1,d:0},1.3],[thD+.6,[a1,d1,b1,c1],1.12],[tE-.8,[b1,c1],1.5]],
+      mom:[[1,6.4],[6.5,12.4],[tE-.6,tR+3.4]],
+      fx:[{typ:"sog",t0:0,t1:3.2,figs:[b0,a0]},{typ:"sog",t0:0,t1:thB-1.5,figs:[b0,c0]},{typ:"tag",t:1.2,figs:[a0],text:"spart Kraft im Windschatten",dauer:2.2},{typ:"tag",t:4.6,figs:[a0,b0],text:"schert aus und geht vorbei"},
+        {typ:"wechsel",t:thA,figs:[a0,a1]},{typ:"wechsel",t:thB,figs:[b0,b1]},{typ:"wechsel",t:thC,figs:[c0,c1]},{typ:"wechsel",t:thD,figs:[d0,d1]},
+        {typ:"tag",t:10.1,figs:[d1,b1],text:"am Hang durchgereicht",dauer:2},{typ:"stern",t:tR+.1,figs:[c1,b1]},{typ:"tag",t:tR+.15,figs:[c1,b1],text:"Rammstoß auf 1,0 m",dauer:2.2}] };
+  }};
+
+VAR.C={id:"C",name:"Jagdstaffel",gebiet:"moorwald",ort:"Moorwald",NX:86,NY:74,versatz:[6,6],saat:37,zu:true,dichte:520,hMax:40,T:25,karteTitel:"Rundkurs, vier Posten",jagd:true,
+  WP:[[14,16],[30,10],[48,11],[61,18],[65,32],[59,45],[44,51],[28,49],[14,42],[8,29]],
+  regel:"Rundkurs. Die vier Teams starten an vier Ecken und jagen einander. Wer eingeholt wird, ist raus. Gewechselt wird nur am eigenen Posten. Wann, entscheidet das Team.",
+  warum:"Jeder ist Jäger und Beute zugleich. Man sieht die Abstände schmelzen und weiß: Gleich knallt es.",
+  preis:"Keine neuen Figurenbilder nötig, den Sturz gibt es. Vier Team-Posten und der Stab als Requisit. Braucht eine neue Regel (Ausscheiden) mit eigener Abnahme. Mildere Fassung, falls Zuschauen nach dem Rauswurf stört: Zeitstrafe und Neustart am Posten.",
+  momente:[["Wechsel-Poker","Die Crusaders wechseln am Posten: gut eine Sekunde Stillstand, dafür frische Beine. Der Jäger dahinter ist plötzlich auf drei Meter dran."],
+    ["Durchlaufen und einbrechen","Die Hell Raisers sparen sich den Wechsel und laufen am eigenen Posten vorbei. Kurz danach ist die Puste leer."],
+    ["Eingeholt","Der frische Läufer holt den müden ein und reißt ihn von hinten um. Hell Raisers sind raus, Platz 4. Die Jagd geht mit drei Teams weiter."]],
+  minuten:[["Vier Starts an vier Ecken, alle Abstände gleich. Erste Frage: Wer läuft zwei Runden?","Ein schwacher Startläufer wird sofort zur Beute."],
+    ["Erste Wechsel, die Abstände springen. Der Schwächste wird gejagt.","Erstes Einholen: Ein Team ist raus."],
+    ["Drei Teams, neue Abstände, jeder Wechsel ist ein Risiko.","Zweites Einholen oder ein Wechsel im falschen Moment."],
+    ["Duell der letzten zwei mit ihren Schlussläufern.","Einholen beendet das Rennen sofort. Sonst zählt nach 4:00 der Abstand."]],
+  skript(R){ const b=buehne(),N=b.neu,Qr=R.len/4,PB=Qr,PC=2*Qr,PD=3*Qr,T=this.T,hwv=3,au=-(hwv+1.1);
+    const tF=21, sF=PC+14+2.5*(tF-10), vB1=(sF-.9-PB-4.4)/(tF-4.6);
+    const b0=N("ithuriel",1,[[0,PB-12,0],[2.7,PB-.3,0],[3.8,PB+1,-3.4]],{stab:[[0,3]],p:[[0,16],[3,8]]});
+    const b1=N("camille",1,[[0,PB+.5,.3],[3,PB+.5,.3],[4.6,PB+4.4,.1],[tF-2,sF-.9-2*vB1,.9],[tF,sF-.9,.9],[T,sF-.9+4.6*(T-tF),.4]],{stab:[[3,99]],schau:[[0,-1],[3,1]],p:[[3,100],[25,70]],a:[[tF-.1,.6,"angriff"]]});
+    const a0=N("katniss",0,[[0,PB-20,.3],[4.6,PB+1.2,.6],[T,PB+1.2+4.2*(T-4.6),.2]],{stab:[[0,99]],p:[[0,50],[25,22]]});
+    const c0=N("devastator",2,[[0,PC-24,0],[6.3,PC,0],[10,PC+14,0],[tF+.2,sF+.5,-.3],[tF+1,sF+1.8,-1.7]],{stab:[[0,99]],p:[[0,34],[10,10],[19,0]],a:[[tF+.15,1,"tod",9]]});
+    const d0=N("ronin",3,[[0,PD+30,0],[T,PD+30+4.7*T,0]],{stab:[[0,99]],p:[[0,70],[25,45]]});
+    N("sir-percival",1,[[0,PB-2,au]],{schau:-1}); const c1=N("enforcer",2,[[0,PC+1,au]],{schau:[[0,-1],[6.6,1]]}); N("drop-dead",2,[[0,PC-1.4,au-.5]],{schau:[[0,-1],[6.6,1]]});
+    N("suzuna",3,[[0,PD+.6,au]],{schau:-1}); N("yukine",3,[[0,PD-1.2,au-.4]],{schau:-1}); N("rahel",0,[[0,.8,au]],{schau:-1}); N("devlish",0,[[0,-1,au-.4]],{schau:-1});
+    return {R,F:b.F,hw:()=>hwv,h:(x,y)=>(vnoise(x,y,11,9)-.5)*46,
+      malen(M){ [0,PB,PC,PD].forEach((s,i)=>M.posten(s,-1,TEAMS[i].col)); },
+      requisiten:[0,PB,PC,PD].map(s=>({k:"bergwertung",s:s+3.6,d:-(hwv+2.8)})), plaetze:[0,PB,PC,PD].map(s=>[s,-(hwv+2.3),4.6]),
+      schilder:[{s:PB,d:au-2.6,text:"Posten Crusaders"},{s:PC,d:au-2.6,text:"Posten Hell Raisers"},{s:PD,d:au-2.6,text:"Posten Ninjas"},{s:0,d:au-2.6,text:"Posten Death Peaches"}],
+      raus:[{t:tF+.3,team:2}],
+      kam:[[0,[a0,b0],1.4],[5.3,[c0,c1],1.4],[9.2,[c0],1.4],[12.6,[c0,b1],.92],[16.4,[c0,b1],1.22],[19.2,[c0,b1],1.6]],
+      mom:[[.8,5.6],[5.8,12.4],[17.6,24]],
+      fx:[{typ:"wechsel",t:3,figs:[b0,b1]},{typ:"tag",t:2.9,figs:[b0,b1],text:"Wechsel: gut 1 s Stillstand",dauer:2},{typ:"tag",t:4.7,figs:[a0,b1],text:"nur noch 3 m",dauer:1.8},
+        {typ:"tag",t:6.2,figs:[c0],text:"läuft durch, kein Wechsel",dauer:2.2},{typ:"tag",t:10.2,figs:[c0],text:"Puste leer",dauer:2.2},{typ:"tag",t:17.8,figs:[b1],text:"frisch und kommt näher",dauer:2},
+        {typ:"stern",t:tF+.1,figs:[b1,c0]},{typ:"tag",t:tF+.2,figs:[b1,c0],text:"Eingeholt! Hell Raisers raus",dauer:3}] };
+  }};
+
+VAR.D={id:"D",name:"Große Staffel",gebiet:"wuestenpfad",ort:"Wüstenpfad",NX:98,NY:78,versatz:[6,8],saat:53,zu:true,dichte:440,hMax:20,T:26,karteTitel:"Rundkurs, alle 16 Teams",gross:true,
+  WP:[[22,50],[36,50.5],[50,50],[64,49],[73,43],[75,32],[67,23],[50,18],[32,19],[17,25],[10,36],[13,45]],
+  regel:"Alle 16 Teams der Liga laufen ein gemeinsames Rennen: großer Rundkurs, zwölf Runden, Wechsel nach jeder Runde in der Wechselgasse. Rund sechs Minuten. Die zweite Disziplin des Spieltags bleibt ein Duell.",
+  warum:"Ein echtes Feld: Gruppen, Windschatten-Züge, Gedränge beim Wechsel, und irgendwann läuft die Spitze auf die Letzten auf.",
+  preis:"Keine neuen Figurenbilder, Stab und Wechselgasse als Requisit. Mehr als Optik: Rennen mit 16 statt 4 Teams, Punkte für 16 Plätze (stehen im Rangturm), ein Rennen je Liga statt vier Vierergruppen.",
+  momente:[["Ellbogen im Pulk","Acht Läufer gehen dicht an dicht durch die Kurve. Einer sticht innen rein, bekommt den Ellbogen und wird durchgereicht."],
+    ["Wechselgasse mit acht Teams","Erst die drei Führenden, zwei Sekunden später die Verfolger. Acht Übergaben in vier Sekunden, ein Stab fällt: von Platz 5 auf 8."],
+    ["Überrundung mit Folgen","Die Spitze läuft auf den Letzten auf. Der ist ein Rivale und macht sich breit. Der Führende steckt fest, der Zweite geht außen vorbei: Führungswechsel."]],
+  minuten:[["Massenstart mit 16, breite Startgerade, dann der Trichter in die erste Kurve.","Wer im Gedränge stürzt, läuft dem Feld hinterher."],
+    ["Das Feld sortiert sich in Gruppen, erste Wechsel in der Gasse.","Ein Stab fällt im Gedränge: mehrere Plätze weg."],
+    ["Windschatten-Züge: Gruppen arbeiten zusammen oder gegeneinander.","Wer aus der Gruppe fällt, läuft allein im Wind."],
+    ["Die Spitze läuft auf die Letzten auf: erste Überrundung.","Überrundete machen Platz oder machen sich breit."],
+    ["Die zweite Garde muss ran, Lücken gehen auf und zu.","Die Tiefe des Kaders entscheidet."],
+    ["Schlussläufer, letzte Runde, Zielgerade vor vollem Haus.","Sprint um jeden Platz, weil jeder Platz zählt."]],
+  skript(R){ const b=buehne(),N=b.neu,v=4.9,SH=14,T=this.T,len=R.len,HW=4.5,au=-(HW+1);
+    const hw=s=>{ let q=((s%len)+len)%len; if(q>len/2)q-=len; return lerp(3.6,HW,sm((q+7)/4)*(1-sm((q-38)/5))); };
+    const L=(t,ab)=>SH-v*(11-t)-ab;                                   // Linie des Führenden (bei 11 s am Wechselpunkt), ab = Meter dahinter
+    // die acht Teams, die im Bild wechseln: [Team, Meter hinter dem Führenden, Wechselpunkt, Spur, Einlaufender, Auslaufender, Tempo danach, Spur im Pulk]
+    const W8=[[0,0,0,1.6,"devlish","rahel",5,.3],[1,1.6,1.5,0,"ithuriel","camille",5,-.6],[3,3.4,-1,-1.7,"ronin","yukine",5,.7],[4,10.5,2,2.4,"aurora","freyla",4.85,.2],
+      [2,11.9,0,.8,"devastator","enforcer",4.85,-.9],[6,14.3,3,-.8,"caldor","bladewalker",4.85,.9],[5,15.3,-1.5,-2.6,"catherine","lulu",4.85,-.3],[7,16.6,1,2.6,"serena","melody",4.85,.5]];
+    const ein=[],aus=[],TH=[]; W8.forEach((w,i)=>{ const [team,ab,off,spur,sIn,sOut,vOut,pulk]=w, sh=SH+off, th=11+(ab+off)/v, rand=spur>0?HW+.7:-(HW+.7), wS=SH-6+i*1.8; TH[team]=th;
+      ein.push(N(sIn,team,[[0,L(0,ab),pulk],[th-1.3,L(th-1.3,ab),pulk],[th,sh,spur],[th+1.6,sh+4,rand]],{stab:[[0,th]]}));
+      aus.push(N(sOut,team,[[0,wS,au],[th-3.2,wS,au],[th-2,sh-3.4,spur],[th-.85,sh-3.4,spur],[th,sh,spur],[T,sh+vOut*(T-th),pulk]],{stab:[[th,99]],schau:[[0,-1],[th,1]]})); });
+    const F=b.F, bpIn=F[ein[6]], hrIn=F[ein[4]], hrOut=F[aus[4]], dpOut=F[aus[0]], scOut=F[aus[1]], nnOut=F[aus[2]];
+    // Moment 1: Black Panthers stechen innen rein, Hell Raisers fahren den Ellbogen aus
+    bpIn.k=[[0,L(0,13.2),-.3],[4.3,L(4.3,13.2),-.4],[5.3,L(5.3,12.2),-2.3],[5.7,L(5.7,12.4),-2.5],[6.7,L(6.7,14.9),-1.5],[8,L(8,15.3),-.3]].concat(bpIn.k.slice(1)); bpIn.a=[[5.55,.5,"treffer"]];
+    hrIn.k=[[0,L(0,11.9),-.9],[4.8,L(4.8,11.9),-.9],[5.4,L(5.4,11.9),-1.5],[6.6,L(6.6,11.9),-.9]].concat(hrIn.k.slice(1)); hrIn.a=[[5.3,.6,"angriff"]];
+    // Moment 2: der Stab der Hell Raisers fällt
+    const thH=TH[2], tP=thH+1.15; hrOut.k=[[0,SH-6+4*1.8,au],[thH-3.2,SH-6+4*1.8,au],[thH-2,SH-3.4,.8],[thH+.1,SH-3.2,.8],[thH+.95,SH-1.1,1.9],[tP+.3,SH-1,1.9],[T,SH-1+4.85*(T-tP-.3),-.9]]; hrOut.stab=[[tP,99]];
+    // Moment 3: der Überrundete (The Giants) macht sich vor dem Führenden breit
+    const thX=7.7, sX=t=>SH+2+3.6*(t-thX);
+    const x0=N("buttercup",8,[[0,SH+2-3.9*thX,-2],[thX,SH+2,-2.5],[thX+1.6,SH+5.6,-(HW+.9)]],{stab:[[0,thX]]});
+    const x1=N("ironhoof",8,[[0,SH-1.5,au-.9],[thX-3,SH-1.5,au-.9],[thX-1.8,SH-1.2,-2.5],[thX,SH+2,-2.5],[19.5,sX(19.5),-1.6],[20.2,sX(20.2),.5],[21,sX(21),.4],[21.5,sX(21.5),-.7],[T,sX(T),-.6]],{stab:[[thX,99]],schau:[[0,-1],[thX,1]],rahmen:[[thX,99,"grau","1 Runde zurück"]],a:[[20.85,.6,"angriff"]]});
+    dpOut.k=dpOut.k.slice(0,5).concat([[20.3,SH+46.5,.5],[21,SH+49,-.8],[22,SH+52.6,-2.4],[T,SH+52.6+5.2*(T-22),-1]]); dpOut.a=[[21.05,.5,"treffer"]];
+    scOut.k=scOut.k.slice(0,5).concat([[20.3,SH+44.85,1.9],[T,SH+44.85+5.3*(T-20.3),1.3]]);
+    nnOut.k=nnOut.k.slice(0,5).concat([[20.3,SH+43,2.2],[T,SH+43+5.2*(T-20.3),1.8]]);
+    // der Rest des Feldes, lang gezogen dahinter
+    [["amber",34,.4],["alyssa",38,-.7],["katniss",43,.9],["bubblegrim",49,-.2],["chain",56,.6],["swiftfoot",64,-.8],["shadowwing",73,.2]].forEach((q,j)=>N(q[0],9+j,[[0,L(0,q[1]),q[2]],[T,L(0,q[1])+4.7*T,q[2]]],{stab:[[0,99]]}));
+    for(const f of F)f.kz=TEAMS[f.team].c;
+    return {R,F,hw,h:(x,y)=>(vnoise(x,y,9,4)-.5)*16, runde:{8:-1},
+      malen(M){ M.zone(SH-8,SH+18); },
+      publikum:[[-3,41,-(HW+3.4)],[-3,41,HW+2.4],[-30,-5,3.6+2.2],[44,62,3.6+2.2]],
+      requisiten:[{k:"bergwertung",s:SH-8,d:-(HW+1.9)},{k:"bergwertung",s:SH+18,d:-(HW+1.9)},{k:"gipfel",s:-16,d:-(3.6+1.4)},{k:"gipfel",s:56,d:-(3.6+1.4)}],
+      schilder:[{s:SH+5,d:-(HW+1.5),text:"Wechselgasse für alle 16"}],
+      kam:[[0,[ein[2],ein[3],ein[7]],1.08],[9.4,{s:SH+1,d:0},1.2],[16.4,[aus[0],x1],.95],[19.2,[aus[0],x1,aus[1]],1.4]],
+      mom:[[3,8.4],[9.6,16.4],[18.4,24.8]],
+      fx:[{typ:"sog",t0:0,t1:9,figs:[ein[3],ein[4]]},{typ:"sog",t0:0,t1:9,figs:[ein[5],ein[7]]},{typ:"sog",t0:0,t1:9,figs:[ein[0],ein[1]]},
+        {typ:"stern",t:5.5,figs:[ein[4],ein[6]]},{typ:"tag",t:5.5,figs:[ein[4],ein[6]],text:"Ellbogen! Black Panthers fallen zurück",dauer:2.4}]
+        .concat(W8.map((w,i)=>({typ:"wechsel",t:TH[w[0]],figs:[ein[i],aus[i]]})).filter((e,i)=>i!==4))
+        .concat([{typ:"tag",t:11.1,figs:[aus[0],aus[1]],text:"drei Wechsel in einer Sekunde",dauer:2},{typ:"tag",t:thH+.1,figs:[ein[4],aus[4]],text:"Stab fällt!",dauer:1.6},{typ:"tag",t:tP+.1,figs:[aus[4]],text:"Hell Raisers: von Platz 5 auf 8",dauer:2.2},
+        {typ:"tag",t:20.3,figs:[x1,aus[0]],text:"Überrundet, macht sich breit",dauer:2},{typ:"stern",t:20.95,figs:[x1,aus[0]]},{typ:"tag",t:22.1,figs:[aus[1]],text:"Führungswechsel: Crusaders vorn",dauer:2.6}]),
+      wurf:[{t0:thH,dauer:.5,fig:ein[4],s:SH-1,d:2.1,bis:tP,team:2}] };
+  }};
+
+// ---------- Zustand ----------
+let V=null,S=null,WELT=null,U=1;
+const Z={t:+Q.get("t")||0,play:Q.get("pause")!=="1",karte:Q.get("karte")==="1"};
+const cv=$("welt"),c=cv.getContext("2d"); let CW=0,CH=0;
+const CAM={x:0,y:0,z:1};
+const iso=(x,y,z)=>[(x-y)*HALB,(x+y)*HALB/2-(z||0)];
+const SX=p=>(p[0]-CAM.x)*CAM.z+CW/2, SY=p=>(p[1]-CAM.y)*CAM.z+CH*.5;
+
+function kf(k,t){ if(t<=k[0][0])return [k[0][1],k[0][2]]; const n=k.length; if(t>=k[n-1][0])return [k[n-1][1],k[n-1][2]]; let i=1; while(k[i][0]<t)i++; const a=k[i-1],b=k[i],u=(t-a[0])/(b[0]-a[0]); return [lerp(a[1],b[1],u),lerp(a[2],b[2],u)]; }
+function fpos(f,t){ const a=kf(f.k,t-.22),b=kf(f.k,t),e=kf(f.k,t+.22),s=(a[0]+2*b[0]+e[0])/4,d=(a[1]+2*b[1]+e[1])/4,r=routeAt(S.R,s),x=r.x-r.ty*d,y=r.y+r.tx*d; return {x,y,s,d,z:S.h(x,y),tx:r.tx,ty:r.ty}; }
+function ort(o,t){ if(typeof o==="number")return fpos(S.F[o],t); const r=routeAt(S.R,o.s),x=r.x-r.ty*o.d,y=r.y+r.tx*o.d; return {x,y,z:S.h(x,y)}; }
+function mitte(liste,t){ let x=0,y=0; for(const o of liste){ const p=ort(o,t),q=iso(p.x,p.y,p.z); x+=q[0]; y+=q[1]; } return [x/liste.length,y/liste.length]; }
+function kamera(t){ const K=S.kam; let i=0; while(i<K.length-1&&K[i+1][0]<=t)i++; const ziel=k=>{ const l=Array.isArray(k[1])?k[1]:[k[1]],m=mitte(l,t); return [m[0],m[1]-34,k[2]]; };
+  let a=ziel(K[i]); if(i>0){ const u=sm((t-K[i][0])/1.3); if(u<1){ const b=ziel(K[i-1]); a=[lerp(b[0],a[0],u),lerp(b[1],a[1],u),lerp(b[2],a[2],u)]; } } return a; }
+const hatStab=(f,t)=>f.stab.some(q=>t>=q[0]&&t<q[1]);
+function traeger(team,t){ let best=null,bt=-1; for(const f of S.F){ if(f.team!==team)continue; for(const q of f.stab){ if(t>=q[0]&&t<q[1])return f; if(q[1]<=t&&q[1]>bt){bt=q[1];best=f;} } } return best; }
+
+// ---------- Figuren ----------
+const RICHT={0:["east",false],1:["south-east",false],2:["south",false],3:["south-east",true],4:["east",true],"-4":["east",true],"-3":["north-east",true],"-2":["north",false],"-1":["north-east",false]};
+const FOOT=new Map();
+function fussZeile(im,fw,fh,n){ const k=im.src; if(FOOT.has(k))return FOOT.get(k); let res=Math.round(fh*.86);
+  try{ const cc=cvNeu(im.naturalWidth,fh),g=cc.getContext("2d",{willReadFrequently:true}); g.drawImage(im,0,0); const d=g.getImageData(0,0,cc.width,fh).data,bots=[];
+    for(let f=0;f<n;f++){ let b=-1; for(let y=fh-1;y>=0&&b<0;y--)for(let x=f*fw;x<(f+1)*fw;x++){ if(d[(y*cc.width+x)*4+3]>40){b=y;break;} } if(b>=0)bots.push(b); }
+    bots.sort((a,b)=>a-b); if(bots.length)res=bots[Math.floor(bots.length/2)]+1; }catch(e){}
+  FOOT.set(k,res); return res; }
+const LABELS=[];
+function zeichneFigur(f,t){
+  const p=fpos(f,t),q=fpos(f,t-.12),z=CAM.z; let dx=p.x-q.x,dy=p.y-q.y; const tempo=Math.hypot(dx,dy)/.12, geht=tempo>.7;
+  let an=null; for(const a of f.a){ if(t>=a[0]&&t<a[0]+a[1]+(a[3]||0))an=a; }
+  if(!geht){ let sg=1; if(Array.isArray(f.schau)){ for(const e of f.schau)if(t>=e[0])sg=e[1]; } else sg=f.schau; dx=p.tx*sg; dy=p.ty*sg; }
+  let idx=Math.round(Math.atan2(dx+dy,dx-dy)/(Math.PI/4)); if(geht||f._d==null)f._d=idx; else idx=f._d;
+  const [rn,spiegel]=RICHT[idx]||RICHT[1], sp=iso(p.x,p.y,p.z), sx=SX(sp), sy=SY(sp);
+  if(sx<-140||sx>CW+140||sy<-80||sy>CH+200)return;
+  const T=f.team>=0?TEAMS[f.team]:{col:"#f4e6c4"}, stab=hatStab(f,t), liegt=an&&an[2]==="tod"&&t>an[0]+an[1]*.6;
+  c.save(); c.translate(sx,sy); c.scale(1,.5);
+  { const g=c.createRadialGradient(0,0,2*z,0,0,17*z); g.addColorStop(0,"rgba(0,0,0,.6)"); g.addColorStop(1,"rgba(0,0,0,0)"); c.fillStyle=g; c.beginPath(); c.arc(0,0,17*z,0,7); c.fill(); }
+  c.lineWidth=(stab?3.4:1.8)*z; c.strokeStyle=T.col; c.globalAlpha=stab?1:.75; c.beginPath(); c.arc(0,0,(stab?19:15)*z,0,7); c.stroke(); c.restore();
+  let im=null,fr=0,n=1;
+  if(f.fest){ im=an?B("f_"+f.slug+"_"+an[2]):null; if(im){ n=Math.round(im.naturalWidth/im.naturalHeight); fr=Math.min(n-1,Math.floor((t-an[0])/an[1]*n)); } else im=B("f_"+f.slug+"_"+f.fest); }
+  else if(an&&(im=B("f_"+f.slug+"_"+an[2]+"-"+rn))){ n=Math.round(im.naturalWidth/im.naturalHeight); fr=Math.min(n-1,Math.floor((t-an[0])/an[1]*n)); }
+  else if(geht&&(im=B("f_"+f.slug+"_walk-"+rn))){ n=Math.round(im.naturalWidth/im.naturalHeight); fr=Math.floor(Math.abs(p.s)*5.6)%n; }
+  else im=B("f_"+f.slug+"_"+rn);
+  if(!im)return;
+  const fh=im.naturalHeight,fw=n>1?fh:im.naturalWidth,fuss=fussZeile(im,fw,fh,n);
+  c.save(); c.translate(sx,sy); if(spiegel&&!f.fest)c.scale(-1,1); c.drawImage(im,fr*fw,0,fw,fh,-fw/2*z,-fuss*z,fw*z,fh*z); c.restore();
+  if(stab&&!liegt){ const seite=(idx>=-1&&idx<=1)?1:-1; stabZeichnen(sx+seite*11*z,sy-30*z,-.6*seite,T.col,z); }
+  { let rahm=null; for(const r of f.rahmen||[])if(t>=r[0]&&t<r[1])rahm=r; if(!f.kz||(V.gross&&!stab&&!rahm))return; let pu=null; if(f.p){ pu=kfp(f.p,t); }
+    LABELS.push({kz:f.kz,col:T.col,x:sx,y:sy-(liegt?26:66)*z,stab,rahm,pu}); }
+}
+function kfp(k,t){ if(t<=k[0][0])return k[0][1]; const n=k.length; if(t>=k[n-1][0])return k[n-1][1]; let i=1; while(k[i][0]<t)i++; return lerp(k[i-1][1],k[i][1],(t-k[i-1][0])/(k[i][0]-k[i-1][0])); }
+function stabZeichnen(x,y,w,farbe,z){ c.save(); c.translate(x,y); c.rotate(w); c.shadowColor=farbe; c.shadowBlur=8*z; c.fillStyle=farbe; c.strokeStyle="#fff8e6"; c.lineWidth=1.3*z; c.beginPath(); c.roundRect(-7.5*z,-2.2*z,15*z,4.4*z,2*z); c.fill(); c.shadowBlur=0; c.stroke(); c.restore(); }
+function pille(text,x,y,o){ o=o||{}; const px=(o.px||15)*U; c.font=(o.fett||600)+" "+px+"px 'Barlow Condensed',sans-serif"; const w=c.measureText(text).width+px*.9+(o.extra||0),h=px*1.45;
+  c.fillStyle=o.bg||"rgba(8,11,17,.88)"; c.strokeStyle=o.rand||"rgba(244,230,196,.35)"; c.lineWidth=(o.dick||1.2)*U; c.beginPath(); c.roundRect(x-w/2,y-h/2,w,h,h*.3); c.fill(); c.stroke();
+  c.fillStyle=o.col||"#eef2f8"; c.textAlign="center"; c.textBaseline="middle"; c.fillText(text,x+(o.extra||0)/2,y+px*.04); return [w,h]; }
+function zeichneLabels(){ LABELS.sort((a,b)=>a.y-b.y); const gesetzt=[];
+  for(const L of LABELS){ const text=L.kz+(L.rahm?" · "+L.rahm[3]:""), px=14*U; c.font="700 "+px+"px 'Barlow Condensed',sans-serif"; const w=c.measureText(text).width+px*.9,h=px*1.45; let y=L.y;
+    for(let v=0;v<6;v++){ let hit=false; for(const g of gesetzt){ if(Math.abs(g.x-L.x)<(g.w+w)/2+2&&Math.abs(g.y-y)<h+1){hit=true;break;} } if(!hit)break; y-=h+2; }
+    gesetzt.push({x:L.x,y,w});
+    const rand=L.rahm?(L.rahm[2]==="gold"?"#f0c35a":"#7c8798"):L.col;
+    pille(text,L.x,y,{px:14,fett:700,rand,dick:L.rahm?2.4:(L.stab?2:1.2),col:L.rahm&&L.rahm[2]==="grau"?"#aab3c2":"#fff",bg:L.rahm&&L.rahm[2]==="gold"?"rgba(46,34,8,.92)":"rgba(8,11,17,.88)"});
+    if(L.pu!=null){ const bw=46*U,bh=6*U,bx=L.x-bw/2,by=y+h/2+2*U; c.fillStyle="rgba(0,0,0,.7)"; c.fillRect(bx-1,by-1,bw+2,bh+2); c.fillStyle=L.pu>45?"#62d394":L.pu>20?"#f3b54a":"#ff6058"; c.fillRect(bx,by,bw*klemm(L.pu/100,0,1),bh); } }
+  LABELS.length=0; }
+
+// ---------- Effekte ----------
+function effekte(t){ const z=CAM.z;
+  for(const e of S.fx){
+    if(e.typ==="sog"&&t>=e.t0&&t<e.t1){ const a=fpos(S.F[e.figs[0]],t),b=fpos(S.F[e.figs[1]],t),al=Math.min(1,(e.t1-t)/.4,(t-e.t0+.3)/.4); c.save(); c.lineCap="round";
+      for(let k=0;k<5;k++){ const off=(k-2)*.32,ph=((t*2.2+k*.37)%1),u0=.12+ph*.6,u1=u0+.24; const P=u=>{ const x=lerp(a.x,b.x,u)-a.ty*off,y=lerp(a.y,b.y,u)+a.tx*off,q=iso(x,y,lerp(a.z,b.z,u)+26); return [SX(q),SY(q)]; }, p0=P(u0),p1=P(Math.min(1,u1));
+        c.strokeStyle="rgba(235,245,255,"+(.55*al*(1-ph)).toFixed(2)+")"; c.lineWidth=2.2*z; c.beginPath(); c.moveTo(p0[0],p0[1]); c.lineTo(p1[0],p1[1]); c.stroke(); } c.restore(); }
+    if(e.typ==="stern"&&t>=e.t&&t<e.t+.5){ const m=mitte(e.figs,t),x=SX(m),y=SY(m)-30*z,u=(t-e.t)/.5; c.save(); c.translate(x,y); c.strokeStyle="rgba(255,236,170,"+(1-u).toFixed(2)+")"; c.lineWidth=3.4*z; c.lineCap="round";
+      for(let k=0;k<9;k++){ const w=k/9*6.283+.3,r0=(8+26*u)*z,r1=(18+40*u)*z; c.beginPath(); c.moveTo(Math.cos(w)*r0,Math.sin(w)*r0*.8); c.lineTo(Math.cos(w)*r1,Math.sin(w)*r1*.8); c.stroke(); } c.restore(); }
+    if(e.typ==="wechsel"&&t>=e.t&&t<e.t+.7){ const m=mitte(e.figs,t),u=(t-e.t)/.7,T=TEAMS[S.F[e.figs[0]].team]; c.save(); c.translate(SX(m),SY(m)); c.scale(1,.5); c.strokeStyle=T.col; c.globalAlpha=1-u; c.lineWidth=4*z; c.beginPath(); c.arc(0,0,(16+46*u)*z,0,7); c.stroke(); c.restore(); }
+  }
+  for(const w of S.wurf||[]){ if(t<w.t0||t>=w.bis)continue; const T=TEAMS[w.team],zi=ort({s:w.s,d:w.d},t); let q,dreh=.3;
+    if(t<w.t0+w.dauer){ const u=(t-w.t0)/w.dauer,a=fpos(S.F[w.fig],w.t0); q=iso(lerp(a.x,zi.x,u),lerp(a.y,zi.y,u),lerp(a.z+30,zi.z+3,u)+44*Math.sin(Math.PI*u)); dreh=u*14; }
+    else { q=iso(zi.x,zi.y,zi.z+3); c.save(); c.translate(SX(q),SY(q)); c.scale(1,.5); c.strokeStyle=T.col; c.globalAlpha=.5+.4*Math.sin(t*9); c.lineWidth=2.5*z; c.beginPath(); c.arc(0,0,(15+3*Math.sin(t*9))*z,0,7); c.stroke(); c.restore(); }
+    stabZeichnen(SX(q),SY(q),dreh,T.col,z); }
+}
+function schilder(t){ for(const sc of S.schilder||[]){ const p=ort(sc,t),q=iso(p.x,p.y,p.z+20),x=SX(q),y=SY(q); if(x<-200||x>CW+200||y<0||y>CH)continue; pille(sc.text,x,y,{px:13,col:"#f4e6c4",bg:"rgba(8,11,17,.7)",rand:"rgba(240,195,90,.55)"}); }
+  for(const e of S.fx){ if(e.typ!=="tag")continue; const dau=e.dauer||1.7; if(t<e.t||t>=e.t+dau)continue; const u=(t-e.t)/dau,m=mitte(e.figs,t),x=SX(m),y=SY(m)-(124+14*sm(u*3))*CAM.z;
+    c.globalAlpha=Math.min(1,u*8,(1-u)*5); pille(e.text,klemm(x,120*U,CW-120*U),Math.max(y,5.6*16*U),{px:17,fett:700,col:"#1a1206",bg:"#f0c35a",rand:"#fff3cf",dick:1.5}); c.globalAlpha=1; } }
+
+// ---------- Bild ----------
+function groesse(){ const r=cv.getBoundingClientRect(),w=Math.round(r.width),h=Math.round(r.height); if(w!==CW||h!==CH){ CW=cv.width=w; CH=cv.height=h; } U=parseFloat(getComputedStyle(document.documentElement).fontSize)/16; }
+function zeichne(){ groesse(); const t=Z.t,G=GEB[V.gebiet];
+  const hg=c.createLinearGradient(0,0,0,CH); hg.addColorStop(0,G.himmel[0]); hg.addColorStop(.5,G.himmel[1]); hg.addColorStop(1,G.himmel[2]); c.fillStyle=hg; c.fillRect(0,0,CW,CH);
+  if(Z.karte){ CAM.z=Math.min(CW/WELT.AW,CH/WELT.AH)*.98; CAM.x=WELT.AW/2-WELT.AX0; CAM.y=WELT.AH/2-WELT.AY0; }
+  else { const k=kamera(t); CAM.x=k[0]; CAM.y=k[1]; CAM.z=k[2]*.86*CH/696; }
+  c.imageSmoothingEnabled=false;
+  c.drawImage(WELT.W,SX([-WELT.AX0,0]),SY([0,-WELT.AY0]),WELT.AW*CAM.z,WELT.AH*CAM.z);
+  const L=[]; for(const p of WELT.props){ const q=iso(p.x,p.y,p.z),x=SX(q),y=SY(q); if(x<-160||x>CW+160||y<-40||y>CH+220)continue; L.push({t:p.t,p,x,y}); }
+  for(const f of S.F){ const p=fpos(f,t); L.push({t:p.x+p.y,f}); }
+  L.sort((a,b)=>a.t-b.t);
+  for(const o of L){ if(o.f){ zeichneFigur(o.f,t); continue; } const im=B(o.p.k); if(!im)continue; const z=CAM.z*(o.p.sk||1),sc=B(o.p.k+"_schatten");
+    if(sc){ c.globalAlpha=.55; c.drawImage(sc,o.x-sc.naturalWidth/2*z,o.y-sc.naturalHeight/2*z,sc.naturalWidth*z,sc.naturalHeight*z); c.globalAlpha=1; }
+    c.drawImage(im,o.x-im.naturalWidth/2*z,o.y-(im.naturalHeight-3)*z,im.naturalWidth*z,im.naturalHeight*z); }
+  effekte(t); zeichneLabels(); if(!Z.karte)schilder(t);
+  if(Z.karte){ c.font="600 "+12*U+"px 'Barlow Condensed'"; c.fillStyle="#fff"; c.textAlign="center"; for(let s=0;s<S.R.len;s+=5){ const p=ort({s,d:0},0),q=iso(p.x,p.y,p.z); c.fillStyle=s%10?"#f0c35a":"#fff"; c.fillText(String(s),SX(q),SY(q)); } }
+  const vg=c.createRadialGradient(CW/2,CH/2,CH*.45,CW/2,CH/2,CW*.75); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,.5)"); c.fillStyle=vg; c.fillRect(0,0,CW,CH);
+  const bl=Math.max(1-t/.35,1-(V.T-t)/.35); if(bl>0&&!Z.karte){ c.fillStyle="rgba(6,4,4,"+klemm(bl,0,1).toFixed(2)+")"; c.fillRect(0,0,CW,CH); }
+}
+
+// ---------- Anzeigen ----------
+const HC={}; function setze(id,html){ if(HC[id]!==html){ $(id).innerHTML=html; HC[id]=html; } }
+const PKT16=[4.5,4,3.5,3.5,3,3,2.5,2.5,2,2,1.5,1.5,1,1,.5,.5], BIL16=["3P","2P","U","N"];
+function standRechnen(t){ const z=[]; for(let i=0;i<(V.gross?16:4);i++){ const f=traeger(i,t); z.push({i,f,s:fpos(f,t).s}); } return z; }
+function hud(t){ const z=standRechnen(t); let h="";
+  if(V.jagd){ const len=S.R.len,raus=new Set((S.raus||[]).filter(r=>t>=r.t).map(r=>r.team)); h="<h3>Wer jagt wen</h3>"; const zl=[];
+    for(const a of z){ if(raus.has(a.i)){ zl.push({ab:1e9,html:'<div class="z raus" style="--tc:'+TEAMS[a.i].col+'"><span class="pl">4</span><img src="../team-logos/'+TEAMS[a.i].c+'.jpg" alt=""><span class="nm"><b>'+esc(TEAMS[a.i].n)+'</b><i>eingeholt, raus</i></span><span class="ab minus">raus</span></div>'}); continue; }
+      let bi=null,bd=1e9; for(const b of z){ if(b.i===a.i||raus.has(b.i))continue; const d=(((b.s-a.s)%len)+len)%len; if(d<bd){bd=d;bi=b;} }
+      zl.push({ab:bd,html:'<div class="z" style="--tc:'+TEAMS[a.i].col+'"><span class="pl">›</span><img src="../team-logos/'+TEAMS[a.i].c+'.jpg" alt=""><span class="nm"><b>'+esc(a.f.name)+'</b><i>jagt '+esc(TEAMS[bi.i].n)+'</i></span><span class="ab t '+(bd<6?"minus":bd<15?"acht":"")+'">'+de(bd,0)+' m</span></div>'}); }
+    zl.sort((a,b)=>a.ab-b.ab); h+=zl.map(x=>x.html).join(""); }
+  else if(V.gross){ const len=S.R.len; z.forEach(a=>{ a.e=a.s+((S.runde||{})[a.i]||0)*len; }); z.sort((a,b)=>b.e-a.e); h="<h3>Rangturm · Runde 7 von 12</h3><div class=\"zk\"><span>Platz und Abstand</span><span>Punkte · Bilanz</span></div>"+z.map((a,k)=>{ const d=z[0].e-a.e,rd=((S.runde||{})[a.i]||0)<0,ab=k===0?"führt":rd?"+1 Runde":"+"+de(d/4.8,1)+" s";
+      return '<div class="zt'+(a.i===0?" ich":"")+(rd?" rd":"")+(k&&k%4===0?" gr":"")+(k>11?" nd":"")+'" style="--tc:'+TEAMS[a.i].col+'"><span class="pl">'+(k+1)+'</span><i></i><b>'+TEAMS[a.i].c+'</b><span class="nm">'+esc(TEAMS[a.i].n)+'</span><span class="ab t">'+ab+'</span><span class="pk t">'+de(PKT16[k],1)+'</span><span class="bk">'+BIL16[k>>2]+'</span></div>'; }).join("")+'<div class="zf">Punkte, wenn es so ins Ziel geht. In der Bilanz zählt Platz 1 bis 4 als 3P, 5 bis 8 als 2P, 9 bis 12 als U, 13 bis 16 als N.</div>'; }
+  else { z.sort((a,b)=>b.s-a.s); h="<h3>Zwischenstand</h3>"; if(V.abschnitte){ let ak=0; for(const e of S.abschnittAb)if(t>=e[0])ak=e[1]; h+='<div class="absch">'+V.abschnitte.map((n,i)=>'<span class="'+(i===ak?"an":"")+'">'+n+'</span>').join("")+'</div>'; }
+    z.forEach((a,k)=>{ const ab=k?"+"+de((z[0].s-a.s)/4.8,1)+" s":"führt"; h+='<div class="z" style="--tc:'+TEAMS[a.i].col+'"><span class="pl">'+(k+1)+'</span><img src="../team-logos/'+TEAMS[a.i].c+'.jpg" alt=""><span class="nm"><b>'+esc(TEAMS[a.i].n)+'</b><i>'+esc(a.f.name)+'</i></span><span class="ab t">'+ab+'</span></div>'; }); }
+  $("rang").classList.toggle("gross",!!V.gross); setze("rang",h);
+  let m=-1; S.mom.forEach((q,i)=>{ if(t>=q[0]&&t<q[1])m=i; });
+  const eb=$("einbl"); eb.classList.toggle("an",m>=0); if(m>=0){ eb.querySelector(".nr").textContent=m+1; eb.querySelector("b").textContent=V.momente[m][0]; eb.querySelector("span").textContent=V.momente[m][1]; }
+  document.querySelectorAll(".mom").forEach((el,i)=>el.classList.toggle("jetzt",i===m));
+  $("leiste").querySelector(".f").style.width=(t/V.T*100).toFixed(2)+"%"; $("zeit").textContent=de(t,1)+" / "+de(V.T,0)+" s"; $("pp").textContent=Z.play?"Pause":"Weiter";
+  // kleine Karte
+  const kc=$("karte"),r=kc.getBoundingClientRect(),w=Math.round(r.width*2),hh=Math.round(r.height*2); if(kc.width!==w||kc.height!==hh){kc.width=w;kc.height=hh;} const g=kc.getContext("2d"),K=WELT.karte,rand=16,sk=Math.min((w-2*rand)/(K.x1-K.x0),(hh-2*rand)/(K.y1-K.y0)),ox=(w-(K.x1-K.x0)*sk)/2,oy=(hh-(K.y1-K.y0)*sk)/2,kx=p=>ox+(p[0]-K.x0)*sk,ky=p=>oy+(p[1]-K.y0)*sk;
+  g.clearRect(0,0,w,hh); g.lineJoin="round"; g.lineCap="round"; g.strokeStyle="rgba(244,230,196,.22)"; g.lineWidth=9; g.beginPath(); K.kp.forEach((p,i)=>i?g.lineTo(kx(p),ky(p)):g.moveTo(kx(p),ky(p))); g.stroke(); g.strokeStyle="rgba(244,230,196,.7)"; g.lineWidth=2; g.stroke();
+  const raus=new Set((S.raus||[]).filter(q=>t>=q.t).map(q=>q.team));
+  for(const a of z){ if(raus.has(a.i))continue; const p=routeAt(S.R,a.s),q=[p.x-p.y,(p.x+p.y)/2]; g.fillStyle=TEAMS[a.i].col; g.strokeStyle="#0a0d12"; g.lineWidth=3; g.beginPath(); g.arc(kx(q),ky(q),V.gross?(a.i===0?8:5):8,0,7); g.fill(); if(!V.gross||a.i===0)g.stroke(); }
+}
+
+// ---------- Seite ----------
+const LS="oly-staffel-varianten-15-12"; let HAKEN={}; try{ HAKEN=JSON.parse(localStorage.getItem(LS)||"{}"); }catch(e){}
+function mischung(){ const an=[]; for(const id of ["A","B","C","D"])VAR[id].momente.forEach((m,i)=>{ if(HAKEN[id+(i+1)])an.push([id+(i+1),m[0]]); });
+  $("mischText").innerHTML=an.length?"Deine Mischung: <b>"+an.map(a=>a[0]).join(" · ")+"</b>":"Hake unten an, was dir gefällt. Die Mischung steht dann hier.";
+  $("kopieren").style.display=an.length?"":"none"; return "Staffel-Mischung: "+an.map(a=>a[0]+" ("+a[1]+")").join(", "); }
+function seite(){
+  $("reiter").innerHTML=["D","A","B","C"].map(id=>'<button type="button" data-v="'+id+'" class="'+(V.id===id?"an":"")+'"><b>'+id+'</b>'+esc(VAR[id].name)+'</button>').join("");
+  $("links").innerHTML='<h2>'+V.id+' · '+esc(V.name)+'<small>Szene im '+esc(V.ort)+'</small></h2><p class="regel"><b>Die Regel</b>'+esc(V.regel)+'</p><p class="warum">'+esc(V.warum)+'</p><div class="preis"><b>Was es bräuchte</b>'+esc(V.preis)+'</div>';
+  $("momente").innerHTML=V.momente.map((m,i)=>'<div class="mom" data-m="'+i+'"><div class="nr">'+(i+1)+'</div><div><b>'+esc(m[0])+'</b><span>'+esc(m[1])+'</span><label><input type="checkbox" data-h="'+V.id+(i+1)+'"'+(HAKEN[V.id+(i+1)]?" checked":"")+'><em>nehme ich mit</em></label></div></div>').join("");
+  $("streifen").innerHTML=V.minuten.map((m,i)=>'<div class="min"><h4>Minute '+(i+1)+'<i>'+i+':00 bis '+(i+1)+':00</i></h4><p><b>Neu</b>'+esc(m[0])+'</p><p class="k"><b>Kann kippen</b>'+esc(m[1])+'</p></div>').join("");
+  $("streifen").style.gridTemplateColumns="repeat("+V.minuten.length+",minmax(0,1fr))";
+  $("karteTitel").textContent=V.karteTitel;
+  const le=$("leiste"); le.querySelectorAll(".m").forEach(e=>e.remove()); S.mom.forEach((q,i)=>{ const d=document.createElement("div"); d.className="m"; d.style.left=(q[0]/V.T*100)+"%"; d.style.width=((q[1]-q[0])/V.T*100)+"%"; d.innerHTML="<i>"+(i+1)+"</i>"; le.appendChild(d); });
+  mischung();
+}
+function ladeVariante(id,dann){ V=VAR[id]; const gb=V.gebiet; const vs=V.versatz||[0,0]; S=V.skript(routeBauen(V.WP.map(p=>[p[0]+vs[0],p[1]+vs[1]]),V.zu));
+  lade("g_"+gb+"_boden",SPR+"welten/zf-"+gb+"/boden.png"); lade("g_"+gb+"_weg",SPR+"welten/zf-"+gb+"/weg.png");
+  const namen=new Set(GEB[gb].props.map(p=>p[0])); for(const q of S.requisiten||[])namen.add(q.k); if(S.publikum)namen.add("zuschauer");
+  for(const n of namen){ lade("r_"+gb+"_"+n,SPR+"welten/zf-requisiten/"+gb+"/"+n+".png"); lade("r_"+gb+"_"+n+"_schatten",SPR+"welten/zf-requisiten/"+gb+"/"+n+"_schatten.png"); }
+  for(const f of S.F){ const p=SPR+"figuren/"+f.slug+"/"; if(f.fest){ lade("f_"+f.slug+"_"+f.fest,p+f.fest+".png"); for(const a of f.a)lade("f_"+f.slug+"_"+a[2],p+a[2]+".png"); continue; }
+    const br=new Set(["walk"]); for(const a of f.a)br.add(a[2]); for(const d of RICHT5){ lade("f_"+f.slug+"_"+d,p+d+".png"); for(const a of br)lade("f_"+f.slug+"_"+a+"-"+d,p+a+"-"+d+".png"); } }
+  $("laedt").classList.remove("weg"); window.__bereit=false;
+  const warte=()=>{ if(ladeOffen>0){ setTimeout(warte,60); return; } if(!V.welt)V.welt=baueWelt(V,S); WELT=V.welt; for(const k in HC)delete HC[k]; seite(); Z.t=klemm(Z.t,0,V.T-.01); zeichne(); hud(Z.t); $("laedt").classList.add("weg"); window.__bereit=true; if(dann)dann(); };
+  (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(warte);
+}
+function wechsle(id){ Z.t=0; const u=new URL(location.href); u.searchParams.set("v",id); u.searchParams.delete("t"); history.replaceState(null,"",u); ladeVariante(id); }
+document.addEventListener("click",e=>{ const r=e.target.closest("#reiter button"); if(r){ wechsle(r.dataset.v); return; }
+  if(e.target.closest("#pp")){ Z.play=!Z.play; return; }
+  if(e.target.closest("#kopieren")){ const tx=mischung(); if(navigator.clipboard)navigator.clipboard.writeText(tx); $("kopieren").textContent="Kopiert"; setTimeout(()=>$("kopieren").textContent="Kopieren",1400); return; }
+  const le=e.target.closest("#leiste"); if(le){ const b=le.getBoundingClientRect(); Z.t=klemm((e.clientX-b.left)/b.width,0,.999)*V.T; return; }
+  if(e.target.closest("label"))return; const m=e.target.closest(".mom"); if(m){ Z.t=Math.max(0,S.mom[+m.dataset.m][0]-.4); Z.play=true; } });
+document.addEventListener("change",e=>{ const h=e.target.dataset&&e.target.dataset.h; if(h){ HAKEN[h]=e.target.checked; try{ localStorage.setItem(LS,JSON.stringify(HAKEN)); }catch(x){} mischung(); } });
+document.addEventListener("keydown",e=>{ if(e.target.tagName==="INPUT")return; if(e.code==="Space"){ Z.play=!Z.play; e.preventDefault(); } const k=e.key.toUpperCase(); if(VAR[k])wechsle(k); if("123".includes(e.key)&&S){ Z.t=Math.max(0,S.mom[+e.key-1][0]-.4); Z.play=true; } });
+let letzte=0;
+function takt(jetzt){ const dt=Math.min(.05,(jetzt-letzte)/1000||0); letzte=jetzt; if(window.__bereit){ if(Z.play){ Z.t+=dt; if(Z.t>=V.T)Z.t=0; } zeichne(); hud(Z.t); } requestAnimationFrame(takt); }
+addEventListener("resize",()=>{ if(window.__bereit){ zeichne(); hud(Z.t); } });
+ladeVariante(VAR[(Q.get("v")||"D").toUpperCase()]?(Q.get("v")||"D").toUpperCase():"D",()=>requestAnimationFrame(takt));
+</script>
+</body>
+</html>

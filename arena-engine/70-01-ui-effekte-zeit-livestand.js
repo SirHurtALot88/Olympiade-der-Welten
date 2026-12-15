@@ -1020,6 +1020,9 @@
     }
     if(bfPodAktiv()){ if(bfPodReplayAktiv())zeichneBfPodSpuren(); if(KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5ZeichneOrtNamen(); zeichneBfPodTafel(); }
     if(tdmReplayAktiv()&&tdmReplay.mitOrt)zeichneTdmZiele();
+    // <hash-aus> FORMAT "RESPAWN" (P7): Wartezeit am Tor, Schutzring, Respawn-Licht; reine Anzeige.
+    if(tdmReplayAktiv()&&tdmReplay.respawn){ zeichneTdmRespawn(); zeichneTdmKoerper(); }
+    // </hash-aus>
     if(tdmReplayAktiv()&&tdmReplay.tafel>0)zeichneTdmTafel();
     // <hash-aus> P5 (13.12.): das kleine Fenster der Regie (82-04), nach allem anderen gezeichnet; reine Anzeige.
     if(kr)kernRegieOben();
@@ -1639,7 +1642,8 @@
       const scoreR=U.filter(u=>u.side===1).reduce((s,u)=>s+u.st.ko,0);
       const sieger=kampfSieger();
       const serieText=(tdmReplay&&tdmReplay.serie)?tdmReplay.siege[0]+":"+tdmReplay.siege[1]+" Gefechte, ":"";
-      feed(0,(sieger===0?VEREIN[0].name+" gewinnt ":sieger===1?VEREIN[1].name+" gewinnt ":"Unentschieden ")+serieText+scoreL+":"+scoreR+" Ausschaltungen",true,undefined,"endstand");
+      const respHin=(tdmReplay&&tdmReplay.respawn&&tdmReplay.g.gefecht.gespielt>tdmReplay.g.gefecht.regel.takte)?(scoreL===scoreR?" (Entscheidung nach Team-Impact)":" (nach Verlängerung)"):"";
+      feed(0,(sieger===0?VEREIN[0].name+" gewinnt ":sieger===1?VEREIN[1].name+" gewinnt ":"Unentschieden ")+serieText+scoreL+":"+scoreR+" Ausschaltungen"+respHin,true,undefined,"endstand");
       // OFF-BY-ONE-FIX (s. Kommentar im Domination-Zweig oben): dieselbe Sieg-Zeile-fehlt-
       // im-Snapshot-Luecke, hier fuer TDM.
       renderHighlights();
@@ -1852,7 +1856,7 @@
   // bleiben im Takt, der Endstand ist der gebuchte. Reine Anzeige, das Duell behaelt ZEIT_DEHNUNG.battlefield.
   const BF_POD_ZEIT_DEHNUNG=2.4;
   // HOCKEY-SHOOTOUT (29.11.): 20 s je Schuetze werden 20 s Zuschauzeit (die Dehnung 2 des Feldspiels gilt nicht).
-  const zeitFaktor=()=>((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:(SANDSACK_PAR_SZENE&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:((disc==="tdm"&&tdmReplay&&tdmReplay.serie)?TDM_SERIE.dehnung:(ZEIT_DEHNUNG[disc]||1))));
+  const zeitFaktor=()=>((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:(SANDSACK_PAR_SZENE&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:((disc==="tdm"&&tdmReplay&&tdmReplay.serie)?TDM_SERIE.dehnung:((disc==="tdm"&&tdmReplay&&tdmReplay.respawn)?TDM_RESP.dehnung:(ZEIT_DEHNUNG[disc]||1)))));
 
   // SCHWEBETEXTE FORTSCHREIBEN — ausgelagert (A0.2), damit der Sonden-Modus (s.
   // window.__arena.sondenLauf() weiter unten) dieselbe Formel je TICK anwenden kann statt

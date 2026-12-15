@@ -24,6 +24,9 @@
 //   node scripts/miss-tdm-gefecht-abnahme.mjs [Gefechte je Paar] [--je-seite=2..6]
 //        [--node] (Node-Motor statt Chromium, s. scripts/lib/node-arena-seite.mjs, 28.11.)
 //        [--serie=aus|an] (Best of 3, 01.12.: aus = ein Gefecht wie bis 30.11., Vorgabe = Serie, window.__arena.tdmSerie)
+//        [--format=respawn|serie] (P7, 13.12.: Respawn-Format (Vorgabe des Motors) oder das Best of 3, window.__arena.tdmFormat; "serie" ist der Stand VOR P7)
+//        [--abschneiden] (P7, 13.12.: Kader auf die besten k kuerzen = echte Kadergroesse; ohne Schalter kaempft der volle Kader, k waehlt nur die Rollen)
+//        [--respawn='{"spielSek":240,...}'] (Kalibrierung: window.__arena.tdmRespawnParameter)
 //        [--kampf=alt|neu] (Kampf-Zielwahl, window.__arena.kampfRegel, docs/design/kampf-tdm-minidm-28-11.md)
 //        [--paare=<Anzahl, Standard 30 von 45>] [--kontrolle] [--stroeme=0,10000000]
 //        [--pp[=24]] [--pp-je-seite=k|2..6] [--nur-pp] [--json=<Datei>]
@@ -52,6 +55,8 @@ function parseListe(roh) {
 const JE_SEITE = parseListe(wert("je-seite"));
 const PAARE_ANZAHL = Number(wert("paare") || 30);
 const KONTROLLE = hat("kontrolle");
+// P7 (13.12.): --abschneiden kuerzt jeden Kader auf die besten k (nach Disziplinwert, wie die echte Aufstellung); ohne den Schalter kaempft der VOLLE Kader (9 bis 14 je Seite), `jeSeite` waehlt dann nur die Rollen.
+const ABSCHNEIDEN = hat("abschneiden");
 const MIT_PP = hat("pp") || args.some((x) => x.startsWith("--pp=")) || hat("nur-pp");
 const PP_LAEUFE = Number(wert("pp") || 24);
 const NUR_PP = hat("nur-pp");
@@ -149,6 +154,8 @@ try {
     await seite.waitForFunction(() => window.__arena && window.__arena.tdmGefechtSonde, null, { timeout: 60000 });
   }
   if (KAMPF) await seite.evaluate((k) => window.__arena.kampfRegel(k), KAMPF);
+  if (wert("format")) await seite.evaluate((v) => window.__arena.tdmFormat(v), wert("format"));
+  if (wert("respawn")) await seite.evaluate((p) => window.__arena.tdmRespawnParameter(JSON.parse(p)), wert("respawn"));
   // BEST OF 3 (01.12.): `--serie=aus` rechnet EIN Gefecht (Stand bis 30.11.), `--serie=an` die Serie; ohne Angabe gilt die Dauer-Regel des Motors (Vorgabe "neu2" = Serie).
   if (wert("serie")) await seite.evaluate((v) => window.__arena.tdmSerie(v !== "aus"), wert("serie"));
   // P4 (18.11.): OLY_FORM_MODUS=echt misst mit einem Einsatzlisten-Szenario je Team statt der Ersatzkarte
@@ -161,7 +168,7 @@ try {
         const st = window.setTimeout; window.setTimeout = () => 0;
         try { return window.__arena.tdmGefechtSonde(kader, { gruppen: paare, n, versatz, jeSeite: js }); }
         finally { window.setTimeout = st; }
-      }, [KADER, PAARE, SPIELE, versatz, js]);
+      }, [ABSCHNEIDEN ? KADER.map((t) => t.slice(0, js)) : KADER, PAARE, SPIELE, versatz, js]);
       const sek = (Date.now() - t0) / 1000;
       // `ev.gruppe` -> `ev.paar` fuer die Auswertung oben (dieselben Events, nur umbenannt gelesen).
       const events = roh.events.map((ev) => ({ ...ev, paar: ev.gruppe }));
@@ -188,11 +195,11 @@ try {
     ausgabe.pp = [];
     for (const ppJs of PP_JE_SEITE_LISTE) for (const versatz of STROEME) {
       const t0 = Date.now();
-      const r = await seite.evaluate(([n, v, js]) => {
+      const r = await seite.evaluate(([n, v, js, ab]) => {
         const st = window.setTimeout; window.setTimeout = () => 0;
-        try { return window.__arena.tdmGefechtEinfluss(n, undefined, v, undefined, js); }
+        try { return window.__arena.tdmGefechtEinfluss(n, undefined, v, undefined, js, ab); }
         finally { window.setTimeout = st; }
-      }, [PP_LAEUFE, versatz, ppJs]);
+      }, [PP_LAEUFE, versatz, ppJs, ABSCHNEIDEN]);
       ausgabe.pp.push({ ...r, sekunden: (Date.now() - t0) / 1000 });
     }
   }

@@ -187,7 +187,7 @@ export function buildMarketComparisonRow(
   // Cardmarket-Preise gelten je Karte, der VK je Artikel (3er-Pack = 3 Karten).
   const condition = conditionOf(a.nameRaw);
   const condFactor = conditionFactor(a.nameRaw);
-  // Marktwert von Hand (180 Tage) geht vor der Preisliste (Chris, 30.11., Dauer 02.12.).
+  // Marktwert von Hand (90 Tage) geht vor der Preisliste (Chris, 30.11., Dauer 02.12.).
   const override = activeOverride(a.marketOverride, a.marketOverrideAt);
   const listValue = marketValueOf(quote, pack, a.currentEk, condFactor, realizedEk > 0 ? realizedEk : null);
   const marketValue = override ? override.value : listValue;

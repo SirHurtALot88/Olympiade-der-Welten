@@ -35,9 +35,9 @@ describe("priceMove", () => {
 
 describe("activeOverride", () => {
   const at = new Date("2026-11-20T12:00:00Z");
-  it("gilt 180 Tage", () => {
-    expect(activeOverride(4.5, at, new Date("2027-05-10T12:00:00Z"))?.value).toBe(4.5);
-    expect(activeOverride(4.5, at, new Date("2027-05-20T12:00:00Z"))).toBeNull();
+  it("gilt 90 Tage", () => {
+    expect(activeOverride(4.5, at, new Date("2027-02-10T12:00:00Z"))?.value).toBe(4.5);
+    expect(activeOverride(4.5, at, new Date("2027-02-20T12:00:00Z"))).toBeNull();
   });
   it("ohne Wert null", () => {
     expect(activeOverride(null, at)).toBeNull();

@@ -385,7 +385,7 @@
       ctx.restore();
       if(zfIsoAn&&zfKoAn)zfKoEffektZeichnen(u,x,y,sk0);   // BAHN-KONTAKT (H4b, Anzeige): Treffer-Blitz, Staub, Lavaspritzer
       if(zfIsoAn&&zfRfSchattenAn())zfRfSchattenMerken(u,x,y,sk0);   // R5 (61-12): feine Luftstriche zum Vordermann im Windschatten (nur Bild)
-      if(zfIsoAn&&zfAbAn())zfSpezMarke(u,x,y,sk0);   // S3: Pfeil ueber dem Spezialisten am Beginn seines Abschnitts (nur Bild)
+      if(zfIsoAn&&zfAbAn())zfSpezMarke(u,x,y,sk0,parcSpriteArg);   // S3: Pfeil ueber dem Spezialisten am Beginn seines Abschnitts (nur Bild)
       if(zfIsoAn&&zfAbsListe)zfAbsMarke(u,x,y,sk0);   // S2: Ring und Pfeil Angreifer -> Getackelter an der Engstelle (nur Bild)
       // SCHNAUFEN (Task #155): Atemwolken sammeln, gezeichnet werden sie nach der Schleife (s. dort).
       if(zfAufStrecke&&zfErsch>0.3&&(zfFokusU||u.leer))zfSchnaufListe.push({x,y,u,zfErsch});

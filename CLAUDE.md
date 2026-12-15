@@ -33,6 +33,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `https://olympiade.d
 - **Bild = Wertung, Kontakte nur bei echter Nähe** (Chris, 13.12.): Tackle, Sturz, Hilfe, Windschatten u. a. gibt es nur, wenn beide Figuren in Rechnung UND Bild direkt beieinander sind (Zeitfahren höchstens 1,4 m); Messhebel erzwingen nie Nähe (`docs/regeln/abnahme-arena.md`).
 - **Sicht-Wächter „Bild = Wertung“** (Chris, 13.12.): Nähe, Blickrichtung, Kamera, Weg laufen in der CI (`tests/arena-sicht-waechter.test.ts`) und gehören in jede Disziplin-Abnahme; bekannte Fehler nur mit Grund in `ERWARTET_ROT`; `docs/regeln/sicht-waechter.md`.
 - **Format wird je Spiel gezogen** (`FORMAT_VARIANTEN`, Abfrage nur `formatVarianteFuer`); jedes Format hat Rückweg-Schalter, Stempel und Schutzsumme.
+- **TDM-Format (Chris, 13.12.):** Hauptformat Respawn (4:00, Rückkehr nach 5 s, letzte 30 s ohne Rückkehr, Team = Ausschaltungen), nicht je Spiel gezogen; Stempel `tdmFormat`, Rückweg `OLY_TDM_FORMAT=alt`/`alt-sofort` (= Best of 3, Schutzsumme `TDM-SERIE-ALT`); `docs/design/tdm-benchmark-bau-13-12.md` (P7).
 
 ## Eignungsmatrix gesperrt (endgültig, alle 20 Disziplinen; Details `docs/regeln/abnahme-arena.md`)
 

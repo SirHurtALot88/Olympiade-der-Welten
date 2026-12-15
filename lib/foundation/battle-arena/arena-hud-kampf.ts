@@ -85,9 +85,32 @@ export type HudKampfSpieler = {
   support: number | null;
   /** Kann im Kampf heilen (Tag Cleric, Healer, Shaman oder Druid). Mischrolle: Kampfart nach Bild, Heilung nach Tag. Anzeige folgt spaeter. */
   heilt?: boolean;
+  /** Format Respawn (P7): Sekunden bis zur Rueckkehr am eigenen Tor; `null`/fehlt, wenn die Figur nicht wartet. */
+  wartet?: number | null;
+  /** Format Respawn (P7): die Figur ist gerade zurueckgekehrt und geschuetzt (1,5 s). */
+  schutz?: boolean;
 };
 
-export type HudKampfStand = { spieler: HudKampfSpieler[] };
+/** Phase des Formats Respawn: laeuft, letzte 30 Sekunden (keine Rueckkehr, Tore zu), Verlaengerung (naechste Ausschaltung entscheidet), vorbei. */
+export type HudKampfPhase = "laeuft" | "schluss" | "verlaengerung" | "vorbei";
+
+/** Format-Teil der Lesesonde (P7): nur im Format Respawn, sonst `null`. */
+export type HudKampfFormat = { id: "respawn"; restSek: number; phase: HudKampfPhase; tore: "offen" | "zu"; /** Gespielte Zeit des ganzen Spiels in Sekunden (Endstand-Tafel), mit Verlaengerung. */ gespieltSek?: number };
+
+export type HudKampfStand = { spieler: HudKampfSpieler[]; format?: HudKampfFormat | null };
+
+/** Banner unter dem Scorebug (Mockup Szene 6): nur in den letzten 30 Sekunden und in der Verlaengerung; sonst `null`. */
+export function kampfFormatBanner(format: HudKampfFormat | null | undefined): { titel: string; unter: string } | null {
+  if (!format || format.id !== "respawn") return null;
+  if (format.phase === "schluss") return { titel: "Letzte 30 Sekunden", unter: "keine Rückkehr mehr · die Tore sind zu" };
+  if (format.phase === "verlaengerung") return { titel: "Verlängerung", unter: "die nächste Ausschaltung entscheidet" };
+  return null;
+}
+
+/** Zeile auf der Karte einer wartenden Figur: „Rückkehr in 3 s“. */
+export function kampfWartetText(sekunden: number): string {
+  return `Rückkehr in ${Math.max(0, Math.ceil(sekunden))} s`;
+}
 
 /** Zeile unter dem Namen der Karte: „2 Aussch. · 0× gefallen“. Vor dem ersten Takt: der Slot und die Eignung. */
 export function kampfKartenZeile(s: Pick<HudKampfSpieler, "ko" | "gefallen">): string {

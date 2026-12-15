@@ -4,7 +4,7 @@ import type { LatestQuote } from "../dashboard/marketComparison";
  * "Markt prüfen" (Chris, 30.11.): die Cardmarket-Preisliste gilt für alle Sprachen und Zustände zusammen. Wo ihre Werte weit
  * auseinanderliegen oder sich schnell bewegen, sollte der Marktwert von Hand gegen die deutschen NM-Angebote geprüft werden.
  */
-export const OVERRIDE_DAYS = 180;
+export const OVERRIDE_DAYS = 90;
 /** Ab diesem Alter prüft LEC, ob die Preisliste vom Handwert abweicht (Hinweis „prüfen“). */
 export const OVERRIDE_HINT_AFTER_DAYS = 30;
 /** Abweichung der Preisliste vom Handwert, ab der der Hinweis erscheint. */
@@ -56,7 +56,7 @@ export function priceMove(q: LatestQuote, packQty: number): PriceMove | null {
   return { pct, dir: pct > 0 ? "up" : "down" };
 }
 
-/** Marktwert von Hand: gilt 180 Tage (Chris, 02.12.: stimmt er nicht mehr, aktualisiert er ihn), danach fällt LEC auf die Preisliste zurück. */
+/** Marktwert von Hand: gilt 90 Tage (Chris, 15.12., vorher 180; bestehende Handwerte zählen ab ihrem Setzdatum ebenfalls nur noch 90 Tage). Der Marktabgleich läuft währenddessen weiter (listValue), wird nur nicht zum Rechnen genutzt; „zurücksetzen“ entfernt den Handwert, danach fällt LEC auf die Preisliste zurück. */
 export function activeOverride(value: number | null | undefined, at: Date | null | undefined, now: Date = new Date()): { value: number; at: Date; until: Date } | null {
   if (value == null || !(value > 0) || !at) return null;
   const until = new Date(at.getTime() + OVERRIDE_DAYS * 86_400_000);

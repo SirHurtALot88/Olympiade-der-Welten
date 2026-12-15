@@ -3,7 +3,8 @@ import type { PrismaClient } from "@prisma/client";
 import type { SaleWindowKey } from "../parsing/date";
 import { buildDashboardViewModel, type ArticleAggregate, type DashboardViewModel } from "./viewModel";
 import { marketValueOf, type LatestQuote } from "./marketComparison";
-import { weightedMonthlyPace } from "./pace";
+import { verkaufstempoMonat } from "./pace";
+import { bestandTage } from "../reorder/radar";
 import { orderStats } from "./orderStats";
 import { LIVE_COST_SETTINGS, applyOrderShipping, withUmsatzsteuer, type CostSettingsValues } from "../pricing/costSettings";
 import { loadAdRate, loadEbayPromo, loadOrderShipping } from "../orders/ebayPromo";
@@ -83,7 +84,7 @@ export async function loadArticleAggregates(
   prisma: PrismaClient,
   opts: { includeHidden?: boolean } = {}
 ): Promise<ArticleAggregatesResult> {
-  const [articles, latestMarketPrices, costSettings, itemFacts, lastSales, recentSales, lastPriceChanges, lastEkChanges, lastPurchases, firstSales, angebotErledigt, promo] = await Promise.all([
+  const [articles, latestMarketPrices, costSettings, itemFacts, lastSales, recentSales, stockMoves, lastPriceChanges, lastEkChanges, lastPurchases, firstSales, angebotErledigt, promo] = await Promise.all([
     prisma.article.findMany({
       where: { isCard: true },
       include: { saleWindows: true },
@@ -102,6 +103,8 @@ export async function loadArticleAggregates(
     prisma.sale.groupBy({ by: ["articleId"], _max: { soldAt: true } }),
     // Einzelverkaeufe des letzten Jahres fuer das gewichtete Verkaufstempo
     prisma.sale.findMany({ where: { soldAt: { gte: new Date(Date.now() - 366 * 86_400_000) } }, select: { articleId: true, soldAt: true, qty: true, orderRef: true, unitPrice: true } }),
+    // Bestandsbewegungen des letzten Jahres: Tage mit Bestand fuers Verkaufstempo (gleiche Rechnung wie das Einkauf-Radar)
+    prisma.stockMovement.findMany({ where: { at: { gte: new Date(Date.now() - 370 * 86_400_000) } }, select: { articleId: true, at: true, before: true, after: true } }),
     // Letzte VK-Aenderung je Artikel (Billbee-Abgleich und eBay-Shop-Abruf schreiben sie mit)
     prisma.priceChange.groupBy({ by: ["articleId"], _max: { at: true } }),
     // Letzte EK-Aenderung (Billbee-Abgleich) und letzter Einkauf (Einkaufsliste): das Spaetere zeigt, wie aktuell der EK ist
@@ -123,6 +126,8 @@ export async function loadArticleAggregates(
   const salesByArticle = new Map<string, { soldAt: Date; qty: number; unitPrice: number }[]>();
   for (const s of recentSales) (salesByArticle.get(s.articleId) ?? salesByArticle.set(s.articleId, []).get(s.articleId)!).push(s);
   const nowForPace = new Date();
+  const movesByArticle = new Map<string, { at: Date; before: number; after: number }[]>();
+  for (const m of stockMoves) (movesByArticle.get(m.articleId) ?? movesByArticle.set(m.articleId, []).get(m.articleId)!).push(m);
   const lastSoldByArticle = new Map(lastSales.map((s) => [s.articleId, s._max.soldAt]));
   const firstSoldByArticle = new Map(firstSales.map((s) => [s.articleId, s._min.soldAt]));
   const factItemByArticle = new Map<string, string>();
@@ -279,7 +284,13 @@ export async function loadArticleAggregates(
         (article.ebayListedAt ? Math.max(0, Math.floor((Date.now() - article.ebayListedAt.getTime()) / 86_400_000)) : null) ??
         listedDaysAtLeast(listedIndex, article.ebayItemId ?? factItemByArticle.get(article.id) ?? null, firstSoldByArticle.get(article.id) ?? null) ??
         Math.max(0, Math.floor((Date.now() - article.createdAt.getTime()) / 86_400_000)),
-      paceMonth: salesByArticle.has(article.id) ? weightedMonthlyPace(salesByArticle.get(article.id)!, nowForPace) : null,
+      paceMonth: salesByArticle.has(article.id)
+        ? verkaufstempoMonat(
+            salesByArticle.get(article.id)!,
+            bestandTage(article.stock, movesByArticle.get(article.id) ?? [], lastSoldByArticle.get(article.id) ?? null, nowForPace, 365),
+            nowForPace
+          )
+        : null,
       minStock: article.minStock,
       desiredStock: article.desiredStock,
       reorderSnoozeUntil: article.reorderSnoozeUntil,

@@ -282,7 +282,7 @@ export const HUD_RANGTREUE_JE_SPIEL: Readonly<Record<string, number>> = {
   football: 0.832,
   "i-spy": 0.829,
   battlefield: 0.882,
-  tdm: 0.93,
+  tdm: 0.94,
   "mini-dm": 0.8,
 };
 
@@ -548,8 +548,8 @@ export function hudWertungsMass(
   hockeyModus?: "shootout" | null,
   /** Format-Variante des Spiels (29.11.): "dreier" (Basketball) bzw. "schicht" (Gewichtheben) -> der Satz dieses Formats. */
   formatVariante?: "dreier" | "schicht" | "goalline" | null,
-  /** TDM (05.12.): `false` = Einzelgefecht statt Serie (`tdmSerieFuer`). */
-  tdmSerie?: boolean | null,
+  /** TDM (05.12.): `false` = Einzelgefecht statt Serie, `"respawn"` = Format Respawn (13.12.; `tdmSerieFuer`). */
+  tdmSerie?: boolean | "respawn" | null,
 ): HudWertungsMass {
   if (disciplineId === "basketball" && formatVariante === "dreier") {
     return modus === "solo"

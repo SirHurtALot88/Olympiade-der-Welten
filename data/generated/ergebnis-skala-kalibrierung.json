@@ -6070,6 +6070,135 @@
             "n": 270
           }
         }
+      },
+      "duellRespawn": {
+        "margeQuelle": "marge",
+        "knoten": [
+          1,
+          2,
+          3,
+          6,
+          9,
+          13,
+          16,
+          20,
+          25,
+          33,
+          45,
+          54,
+          65
+        ],
+        "lP5": 0.256,
+        "lP50": 1.602,
+        "lP95": 2.783,
+        "n": 1350,
+        "feldgroessen": {
+          "2": {
+            "knoten": [
+              1,
+              1,
+              2,
+              4,
+              5,
+              7,
+              8,
+              10,
+              12,
+              14,
+              18,
+              22.55,
+              29.275
+            ],
+            "lP5": 0.186,
+            "lP50": 1.756,
+            "lP95": 3.095,
+            "n": 270
+          },
+          "3": {
+            "knoten": [
+              1,
+              1.45,
+              3,
+              6,
+              8.7,
+              11,
+              13,
+              16,
+              20,
+              24,
+              31,
+              37,
+              46.375
+            ],
+            "lP5": 0.096,
+            "lP50": 1.488,
+            "lP95": 2.895,
+            "n": 270
+          },
+          "4": {
+            "knoten": [
+              1,
+              1,
+              4,
+              7,
+              11,
+              15,
+              19,
+              22,
+              27,
+              33,
+              43.1,
+              51.55,
+              61.825
+            ],
+            "lP5": 0.266,
+            "lP50": 1.513,
+            "lP95": 2.506,
+            "n": 270
+          },
+          "5": {
+            "knoten": [
+              2,
+              3,
+              5,
+              9,
+              14,
+              17,
+              23,
+              29,
+              34,
+              39,
+              49,
+              61.1,
+              72.275
+            ],
+            "lP5": 0.47,
+            "lP50": 1.683,
+            "lP95": 2.55,
+            "n": 270
+          },
+          "6": {
+            "knoten": [
+              2,
+              3,
+              6,
+              11,
+              16,
+              21,
+              26,
+              31,
+              38,
+              47.2,
+              58.1,
+              68.1,
+              80
+            ],
+            "lP5": 0.487,
+            "lP50": 1.57,
+            "lP95": 2.393,
+            "n": 270
+          }
+        }
       }
     },
     "tennis": {
@@ -7246,5 +7375,6 @@
       "6": 0.75
     }
   },
-  "serieQuellen": "BEST OF 3 (01.12., docs/design/dauer-tdm-minidm-01-12.md): `duellSerie` (TDM) = Leistungsabstand der Seiten (mittlere C2-PP Sieger minus Verlierer) der Serie aus drei Gefechten (der Seitenstand 3:0 / 2:1 hat weniger als drei Stufen), gemessen mit scripts/werte-dauer-tdm-anker.ts (Kader-Familie, 45 Paare, Saatstrom 4242424)."
+  "serieQuellen": "BEST OF 3 (01.12., docs/design/dauer-tdm-minidm-01-12.md): `duellSerie` (TDM) = Leistungsabstand der Seiten (mittlere C2-PP Sieger minus Verlierer) der Serie aus drei Gefechten (der Seitenstand 3:0 / 2:1 hat weniger als drei Stufen), gemessen mit scripts/werte-dauer-tdm-anker.ts (Kader-Familie, 45 Paare, Saatstrom 4242424).",
+  "respawnQuellen": "TDM-FORMAT RESPAWN (P7, 13.12., docs/design/tdm-benchmark-bau-13-12.md): `duellRespawn` (TDM) = Unterschied der Ausschaltungen (Seitenstand der Buchung) des Respawn-Gefechts, gemessen mit scripts/werte-tdm-respawn-anker.ts auf Saatstrom 4242424 ueber alle 45 Paare der Kader-Familie je k; die PP-Abbildung steht in dauer-wert-faktor.json unter `tdm-respawn`."
 }

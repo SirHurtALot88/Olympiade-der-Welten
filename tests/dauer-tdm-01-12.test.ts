@@ -45,7 +45,7 @@ async function oeffne(umschlag?: Record<string, unknown>) {
   const skripte = ladeMotorSkripte(MOCKUPS);
   const kontext = baueMotorKontext();
   if (umschlag) {
-    kontext.fenster.__olyNodeUebergabe = JSON.stringify({ formatByDisciplineId: umschlag });
+    kontext.fenster.__olyNodeUebergabe = JSON.stringify({ formatByDisciplineId: { tdmFormat: "serie", ...umschlag } });
     vm.runInContext("window.__olyArenaKader = JSON.parse(window.__olyNodeUebergabe); delete window.__olyNodeUebergabe;", kontext.fenster);
   }
   skripte.rezepte.runInContext(kontext.fenster);
@@ -64,6 +64,8 @@ function battleSave(seasonId: string, gebucht: string[], stempel?: Stempel, kamp
       matchdayResults: gebucht.map((matchdayId) => ({ seasonId, matchdayId })),
       ...(stempel ? { dauerRegel: stempel } : {}),
       ...(kampf ? { kampfRegel: { seasonId, regel: kampf } } : {}),
+      // P7 (13.12.): diese Datei prueft die Serie bzw. das Einzelgefecht; das ist das Format "alt" (`tdmFormat`), das Respawn-Format hat eigene Waechter (tdm-format-respawn.test.ts).
+      tdmFormat: { seasonId, wechsel: [{ ab: null, format: "alt" }] },
     },
   } as never;
 }

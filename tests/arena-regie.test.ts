@@ -293,9 +293,17 @@ describe("TDM-Regie: Ereignisstrom, Zeitpunkt und echte Gefechte", () => {
     const quelle = readFileSync(path.join(process.cwd(), "arena-engine", "82-02-tdm-best-of-3-verdrahtung.js"), "utf8");
     expect(quelle).toContain("KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1)");
     expect(quelle).toContain("0.12+0.66*(((e.wer??0)*0.6180339887)%1)");
-    expect(quelle).toContain(":0.9;");
+    expect(quelle).toContain(":0.9);");
+    // Format Respawn (P7): dieselben Zeitpunkte in tdmRespZeitpunkt (82-02) und in tdmRegieZeitpunkt (82-04)
+    const resp = /function tdmRespZeitpunkt\(e,R\)\{[\s\S]*?\n  \}/.exec(quelle)![0];
+    expect(resp).toContain('case "rueckkehr": case "schlussphase": case "verlaengerung": return 0.02;');
+    expect(resp).toContain('case "schutz-ende": return R.g.gefecht.regel.schutz;');
+    expect(resp).toContain('case "ko": return 0.98;');
     const regie = readFileSync(path.join(process.cwd(), "arena-engine", "82-04-tdm-regie.js"), "utf8");
     expect(regie).toContain("KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*f:0.12+0.66*f):0.9");
+    expect(regie).toContain('case "rueckkehr": case "schlussphase": case "verlaengerung": return 0.02;');
+    expect(regie).toContain('case "schutz-ende": return resp.schutz;');
+    expect(regie).toContain('case "ko": return 0.98;');
   });
 
   it("jedes Ereignis des Gefechts wird zum Regie-Ereignis mit Zeit, Ort, Wichtigkeit, Etiketten, Satz und Ortsname", () => {
@@ -386,7 +394,7 @@ describe("TDM-Regie: Ereignisstrom, Zeitpunkt und echte Gefechte", () => {
     laufen(A, ev, 30);
     expect(JSON.stringify(gefechteVon(spiele(42)))).toBe(vor);
     for (const gf of gefechteVon(spiele(42)) as Array<{ gefecht: { takte: Array<{ ereignisse: Array<Record<string, unknown>> }> } }>) {
-      for (const tk of gf.gefecht.takte) for (const e of tk.ereignisse) expect(Object.keys(e).every((k) => ["typ", "wer", "ziel", "wucht", "side"].includes(k))).toBe(true);
+      for (const tk of gf.gefecht.takte) for (const e of tk.ereignisse) expect(Object.keys(e).every((k) => ["typ", "wer", "ziel", "wucht", "side", "x", "y"].includes(k))).toBe(true);
     }
   });
 });

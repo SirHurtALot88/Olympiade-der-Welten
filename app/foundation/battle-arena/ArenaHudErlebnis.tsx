@@ -42,7 +42,7 @@ import {
   type HudZustand,
   type NebelStufeHud,
 } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
-import { kampfProfilGilt, kampfRolleVon, kampfSupportText, type HudKampfSpieler, type HudKampfStand } from "@/lib/foundation/battle-arena/arena-hud-kampf";
+import { kampfFormatBanner, kampfProfilGilt, kampfRolleVon, kampfSupportText, kampfWartetText, type HudKampfSpieler, type HudKampfStand } from "@/lib/foundation/battle-arena/arena-hud-kampf";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import {
   HUD_SKALA_MAX,
@@ -66,7 +66,7 @@ import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { spielzeitAnkerVariante } from "@/lib/resolve/spielzeit-regel";
-import { dauerAnkerVariante, dauerWertFaktorFuer, tdmSerieFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
+import { dauerAnkerVariante, dauerWertFaktorFuer, tdmAnkerRespawn, tdmSerieFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { berechneDuellErgebnisE1 } from "@/lib/resolve/ergebnis-skala";
 import { hockeyRegelFuer } from "@/lib/resolve/hockey-modus";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
@@ -759,6 +759,7 @@ export default function ArenaHudErlebnis({
   // Bei Stempel „alt“ sieht TDM aus wie vorher. Das Profil traegt nur Anzeige (Rolle, Ausschaltungen, Support-Spalte), nie Wertung.
   const kampfProfil = useMemo(() => kampfProfilGilt(disc, arenaKernAktivFuer(gameState, matchdayId)), [gameState, matchdayId, disc]);
   const kampfAn = kampfProfil && !!kampfStand;
+  const formatBanner = kampfAn ? kampfFormatBanner(kampfStand?.format) : null;
   const kampfJeKey = useMemo(() => new Map<string, HudKampfSpieler>((kampfStand?.spieler ?? []).map((k): [string, HudKampfSpieler] => [`${k.seite === 1 ? 1 : 0}|${k.n}`, k])), [kampfStand]);
   // REGIE (TDM-Benchmark P5): Regie-Feld, kleines Fenster und Karte nur fuer TDM hinter dem Stempel `arenaKern` (gezeigt = gebucht, dieselbe Abfrage wie im Motor-Umschlag).
   const regieAn = useMemo(() => disc === "tdm" && arenaKernAktivFuer(gameState, matchdayId), [gameState, matchdayId, disc]);
@@ -1026,6 +1027,8 @@ export default function ArenaHudErlebnis({
       const goalline = disc === "football" && (stand.footballFormat === "goalline" || (regel as string) === "goalline");
       // BEST OF 3 (01.12.): TDM-Serie -> Anker `duellSerie` (Seitenstand = gewonnene Gefechte, E1 aus dem Leistungsabstand), wie die Buchung.
       const tdmSerie = disc === "tdm" && dauerAnkerVariante(gameState, disc, matchdayId) === "serie";
+      // TDM-RESPAWN (13.12.): Seitenstand = Ausschaltungen, E1 aus dem eigenen Anker `duellRespawn`, wie die Buchung.
+      const tdmRespawn = tdmAnkerRespawn(gameState, disc, matchdayId) === "respawn";
       e1 = berechneDuellErgebnisE1({
         disciplineId: disc,
         playerCount,
@@ -1034,7 +1037,7 @@ export default function ArenaHudErlebnis({
         seiten: [a, b],
         leistungEigen: mittel(0),
         leistungGegner: mittel(1),
-        variante: tdmSerie ? "serie" : goalline ? ((stand.wertungsModus ?? modus) === "solo" ? "goallineSolo" : "goalline") : schicht ? ((stand.wertungsModus ?? modus) === "solo" ? "schichtSolo" : "schicht") : dreier ? ((stand.wertungsModus ?? modus) === "solo" ? "dreierSolo" : "dreier") : shootout ? ((stand.wertungsModus ?? modus) === "solo" ? "shootoutSolo" : "shootout") : anders ? "modusAnders" : undefined,
+        variante: tdmRespawn ? "respawn" : tdmSerie ? "serie" : goalline ? ((stand.wertungsModus ?? modus) === "solo" ? "goallineSolo" : "goalline") : schicht ? ((stand.wertungsModus ?? modus) === "solo" ? "schichtSolo" : "schicht") : dreier ? ((stand.wertungsModus ?? modus) === "solo" ? "dreierSolo" : "dreier") : shootout ? ((stand.wertungsModus ?? modus) === "solo" ? "shootoutSolo" : "shootout") : anders ? "modusAnders" : undefined,
       }).ergebnis;
     }
     // Am Ende steht das gebuchte Ergebnis da (gezeigt = gebucht), sobald es vorliegt -- nicht im Replay auf dem heutigen
@@ -1404,7 +1407,7 @@ export default function ArenaHudErlebnis({
     return (
       <a
         key={x.key}
-        className={`sk glas ${plusMinus} ${x.zf ? "zfk" : ""} ${x.wartet ? "wartet" : ""} ${x.dran ? "dran" : ""} ${flach && !fokus ? "flach" : ""} ${fokus ? "fokus" : ""} ${k?.raus ? "liegt" : ""}`}
+        className={`sk glas ${plusMinus} ${x.zf ? "zfk" : ""} ${x.wartet ? "wartet" : ""} ${x.dran ? "dran" : ""} ${flach && !fokus ? "flach" : ""} ${fokus ? "fokus" : ""} ${k?.raus ? "liegt" : ""} ${k?.wartet != null ? "wartet-tor" : ""} ${k?.schutz ? "geschuetzt" : ""}`}
         data-sp={x.key}
         {...(k ? { "data-rolle": rolle?.id ?? "offen" } : {})}
         data-pp={x.impact}
@@ -1429,7 +1432,15 @@ export default function ArenaHudErlebnis({
           {k ? (
             <>
               {/* wie im Mockup EINE Zeile: vor dem ersten Ausschalten und Fallen Slot und Eignung, danach die Bilanz (spart die Hoehe fuer die Rollen-Legende) */}
-              {k.ko + k.gefallen === 0 ? (
+              {k.wartet != null ? (
+                <span className="kz rueck" data-testid="arena-kampf-wartet" title="Wartet am eigenen Tor auf die Rückkehr">
+                  <span aria-hidden="true">↻</span> {kampfWartetText(k.wartet)}
+                </span>
+              ) : k.schutz ? (
+                <span className="kz schutz" data-testid="arena-kampf-schutz" title="Gerade zurück: 1,5 s geschützt, teilt auch keinen Schaden aus">
+                  Geschützt · <b className="t">{k.ko}</b> Aussch.
+                </span>
+              ) : k.ko + k.gefallen === 0 ? (
                 <span className="kz" data-testid="arena-kampf-slot" title={k.slot ?? undefined}>
                   <span className="slot">{k.slot ?? "–"}</span>
                   {eignungText ? <span className="eg t">· Eignung {eignungText}</span> : null}
@@ -1669,6 +1680,12 @@ export default function ArenaHudErlebnis({
           ) : null}
         </div>
         <div className={`viz ${stand.zf && !istPod ? "zfb" : ""}`}>{viz}</div>
+        {kampfAn && formatBanner ? (
+          <div className={`kr-banner ${kampfStand?.format?.phase ?? ""}`} data-testid="arena-kampf-banner" role="status">
+            <b>{formatBanner.titel}</b>
+            <small>{formatBanner.unter}</small>
+          </div>
+        ) : null}
       </div>
 
       {!istPod
@@ -1952,7 +1969,7 @@ export default function ArenaHudErlebnis({
       disc={disc}
       formatText={[formatAnzeige?.kurzName ?? null, istPod ? "Vierergruppe" : playerCount ? `${playerCount} gegen ${playerCount}` : null].filter(Boolean).join(" · ") || null}
       massMarke={{ zeichen: mass.zeichen, marke: mass.marke }}
-      dauer={/^\d+:\d{2}/.test(stand.uhr ?? "") ? stand.uhr.split(" ")[0]! : null}
+      dauer={kampfStand?.format?.gespieltSek ? `${Math.floor(kampfStand.format.gespieltSek / 60)}:${String(kampfStand.format.gespieltSek % 60).padStart(2, "0")}` : /^\d+:\d{2}/.test(stand.uhr ?? "") ? stand.uhr.split(" ")[0]! : null}
       spieler={spieler}
       duelle={stand.duelle}
       liveSpieltag={liveSpieltag}
