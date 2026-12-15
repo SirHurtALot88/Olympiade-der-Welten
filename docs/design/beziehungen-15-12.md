@@ -155,7 +155,7 @@ Jede Scheibe ist **eine** kleine Sonnet-Aufgabe mit **einem** PR. Opus macht den
 | **B4** | Wirkung Kampf | TDM-Nutzen-Formel (Posten Beziehung ±0,3), Mini-DM, Battlefield-Zielwahl und Verrat-Buchung; Stempel an, Soll neu | `kampfsystem-leicht-15-12.md`, `battlefield-varianten-15-12.md`, TDM P8-Dateien | **ja** |
 | **B5** | Wirkung Bahn | Windschatten anbieten, Hilfe geben oder verweigern, Opfer-Tackle für Freund, Takeshi-Räuberleiter, Climbing-Seil | `zeitfahren-feld-windschatten`, `takeshi-varianten-15-12.md` | **ja** |
 | **B6** | Wirkung Ball und Tisch | Groll und Revanche (Hockey, Basketball), Pass zum Freund, Faustkampf mit Eilen zu Hilfe, Tisch-Disziplinen (Störung, Schutz des Lösers) | Hockey-/Basketball-/I-Spy-Varianten-Docs | **ja** |
-| **B7** | Stimmung und Transfer (zurückgestellt bis Frage 2 beantwortet ist) | Moral-Posten ±1 (gesamt ±3), Hinweise bei Kauf und Verkauf, Vorstellungstafel „Revanche“ | `player-morale-service.ts`, `arena-vorstellung-tafel.ts` | **ja** (klein) |
+| **B7** | Stimmung und Transfer (Chris 15.12.: ja) | Moral-Posten ±1 (gesamt ±3), Hinweise bei Kauf und Verkauf, Vorstellungstafel „Revanche“ | `player-morale-service.ts`, `arena-vorstellung-tafel.ts` | **ja** (klein) |
 | **B8** | Folgen (Chris 15.12.: „ist möglich ja“, Bau später) | Rückkopplung ins Team-Derby (±0,5 je Saison), Legenden-Nachrichten, Rekordbuch „Größte Fehde“ | `team-relationship-dynamics.ts` | Team-Ebene |
 
 Reihenfolge: B1, B2, B3, B3b, dann B4 bis B7 je nach Reife der Disziplinen (TDM zuerst), B8 zuletzt. Höchstens ein Thread gleichzeitig an derselben Disziplin; B4 wartet auf TDM P8b (#2323) und P8c.
@@ -170,7 +170,7 @@ Chris-Regel „Jeder Kader hat 2 bis 6 Personen“: die Beziehungen hängen am S
 ## 10. Fragen an Chris und seine Antworten (15.12.)
 
 1. **Startbeziehungen:** **Entschieden:** alles bei null, außer die Story-Texte sagen etwas anderes (Geschwister wie Kiti und Kati starten als Bund). Siehe Abschnitt 4, Start.
-2. **Stimmung** (Freund oder Rivale im Kader bewegt die Moral um +1 / −1, gesamt höchstens ±3; das ist der einzige Weg, auf dem ein Manager Beziehungen in Punkte verwandelt, Alternative: nur Hinweise): **noch offen, von Chris nicht beantwortet.** Bis dahin bleibt B7 (Stimmung) im Bauplan zurückgestellt, B1 bis B6 laufen ohne.
+2. **Stimmung** (Freund oder Rivale im Kader bewegt die Moral um +1 / −1, gesamt höchstens ±3; das ist der einzige Weg, auf dem ein Manager Beziehungen in Punkte verwandelt, Alternative: nur Hinweise): **Entschieden: ja** (Chris 15.12.: „beziehung ja ist ok“). Freund oder Rivale im Kader bewegt die Moral um +1 / −1 (Erzfeind −2, Bund +2), gesamt höchstens ±3. Scheibe B7 ist damit freigegeben (nach B4 bis B6, Stempel und Rückweg wie in Abschnitt 7).
 3. **Versöhnung:** **Entschieden:** theoretisch ja, aber schwer. Narbe baut sich nur durch viele große Gegenereignisse ab (Abschnitt 3).
 4. **Nebel:** **Entschieden:** fremde Beziehungen deckt das Scouting auf (Abschnitt 6).
 5. **Folgen für die Teams** (Fehden verschieben Derbys um höchstens ±0,5 je Saison): **Entschieden:** möglich, ja. Gebaut wird es in Scheibe B8 nach den Verhaltens-Scheiben.
