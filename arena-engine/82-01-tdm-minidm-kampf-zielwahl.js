@@ -185,7 +185,7 @@
     // (`zweiter` fuer den zweiten Angreifer, `dritter` zusaetzlich ab dem dritten): so entstehen Paarungen ueber die Bahnen und Kleingruppen (zwei auf einen) statt eines Haufens in der Mitte.
     // Ein angeschlagener Gegner bleibt Ziel (Schwachstelle) und ein Ziel, das schon fast tot ist (unter `schlussAb` Leben), zaehlt nicht als ueberlaufen.
     paar:Object.freeze({zweiter:0.5, dritter:1.2, quer:0.8, querAb:40, schlussAb:0.25}),
-    beziehung:0.2,   // Zielwahl: Freund/Rivale hoechstens +-0,2 (Haken `kzwBeziehung`, bis zu echten Daten 0)
+    beziehung:0.3,   // Zielwahl: Freund/Rivale hoechstens +-0,3 (Haken `kzwBeziehung`; B4 15.12.: Datenquelle = Spieler-Beziehungen, nur hinter dem Stempel spielerBeziehungenRegel; ohne Daten 0). P8c hatte 0,2 (ohne Daten wirkungslos).
     // P8e (15.12.): GROESSERE KAMPFFLAECHE -- nur im Format "respawn" und nur mit Front (Hebel `tdmFlaeche("alt")` rechnet den Stand von P8d).
     // Im Koerper-Modus nutzt das Feld die ganze gemalte Tiefe der Arena (y `y0` bis `y1` statt 105 bis 435; die Arena ist 18 m tief, die Leinwand 470 Punkte) und haelt seine Mitte bei `mitteY`;
     // die Bahnen der Nahkaempfer liegen dadurch weiter auseinander (bei sechs Nahkaempfern etwa 70 statt 55 Punkte). `zeileMax`: so weit liegen zwei Bahnen hoechstens auseinander.
@@ -279,7 +279,7 @@
         // NEUBEWERTUNG: ein Ziel, das ausser Reichweite eines Schritts liegt, wird abgewertet; ein Ziel, dem A schon nachlaeuft, ohne ranzukommen (letzter Takt nicht
         // erreicht und dem Ziel kaum naeher), wird stark abgewertet (er laeuft zu schnell weg) -- A priorisiert um.
         const KK=KZW_KOERPER.ziel, ra=kzwKoerperArt(A), rb=B.rolle;
-        wk-=KZW_KOERPER.beziehung*kzwBeziehung(A,B);   // P8c: Freund als Gegner weniger gern, Rivale lieber (hoechstens +-0,2)
+        wk-=KZW_KOERPER.beziehung*kzwBeziehung(A,B);   // P8c/B4: Freund als Gegner weniger gern, Rivale lieber (hoechstens +-0,3)
         wk-=KK.fokusMind*q*G.fokus*fokus;   // weniger Fokusfeuer: jeder nimmt eher den Gegner seiner Bahn, so entsteht eine Front statt eines Haufens
         if(ra==="assassine"&&(rb==="fernkampf"||rb==="magie"||rb==="heiler"))wk+=KK.jagd;
         if(ra==="fern"&&bedroht)wk+=KK.bedroht;
@@ -306,8 +306,10 @@
   // ist nur ein Gewicht (Neigung), nie ein Schalter; die Figuren sehen einander (wer schon schuetzt, senkt die Lage fuer den Naechsten); Klugheit steuert, wie genau die Lage gelesen wird
   // (kluge lesen sie richtig, die anderen verschaetzen sich mit einem festen Wurf, `KZW_ZWECK.lage`, kein neuer Wurf an alten Stellen). Keine Quoten: wie viele heilen oder schuetzen, ergibt sich aus der Lage.
   // `angriffe` = [{A, ziel}] dieses Taktes (nur Stehende, Ziele schon gewaehlt). Aendert die Eintraege: {heilen:true, patient:P} bzw. {schutz:Z, ziel:T}, immer mit `bez` (der Mitspieler, an dem die Figur klebt).
-  // Beziehung (Freund in Gefahr zieht an, Rivale als Ziel zieht an, hoechstens +-0,3): `kzwBeziehung(A,B)`; es gibt noch keine Spieler-Beziehungen im Motor, bis dahin 0.
-  // P8c: Freund (+) und Rivale (-) je Kaempfer als Zahl -1..1, aus `A.beziehung[<Name von B>]` (optional am Kaempfer, aus dem Spielerobjekt `beziehungen`); ohne Daten 0 (heute gibt es im Motor noch keine Spieler-Beziehungen).
+  // Beziehung (Freund in Gefahr zieht an, Rivale als Ziel zieht an, hoechstens +-0,3): `kzwBeziehung(A,B)`.
+  // P8c/B4: Freund (+) und Rivale (-) je Kaempfer als Zahl -1..1, aus `A.beziehung[<Name von B>]` (optional am Kaempfer, aus dem Spielerobjekt `beziehungen`; die App fuellt es aus
+  // `seasonState.spielerBeziehungen` NUR bei aktivem Stempel spielerBeziehungenRegel, `lib/foundation/battle-arena/arena-kader-adapter.ts`). Die Zahl ist die Staerke der Stufe / 0,3
+  // (Rivale/Freund ab Wert 30: 0,33; Erzfeind/Bund ab 60: 1); die Posten oben multiplizieren sie mit `beziehungMax`/`beziehung` (hoechstens 0,3). Ohne Daten 0, dann rechnet nichts anders.
   const kzwBeziehung=(A,B)=>{ const m=A&&A.beziehung, v=m&&B?m[B.n]:0; return typeof v==="number"?kzwKlemme(v,-1,1):0; };
   function kzwUnterstuetzung(angriffe,alle,t,wurf){
     const KK=KZW_KOERPER, L=KK.lage, N=KK.neigung, Z=KZW_ZWECK, K=KZW.tdm;
@@ -331,7 +333,7 @@
         const bedroht=Math.min(1,0.5*feindeAuf(P).length);
         const nah=alle.filter(k=>!k.raus&&k.side!==H.side&&kzwDist(k,P)<140).length;
         const lage=kzwKlemme(0.85*fehl+0.2*bedroht+(P.kzwRueck>0?KK.front.rueckLage:0),0,1)*(1-0.35*d/reichw)/(1+L.doppelt*(patientenZahl.get(P)||0));   // P8c: wer sich zurueckzieht, wird bevorzugt
-        const u=lage*neig("heilen",H)+(H.kzwHeilFuer===P.kzwI?L.dran:0)-L.risiko*nah*(1.3-(neig("angreifen",H)-0.8))+rausch(H,P)+kzwBeziehung(H,P);
+        const u=lage*neig("heilen",H)+(H.kzwHeilFuer===P.kzwI?L.dran:0)-L.risiko*nah*(1.3-(neig("angreifen",H)-0.8))+rausch(H,P)+L.beziehungMax*kzwBeziehung(H,P);
         if(u>bestU){ bestU=u; best=P; }
       }
       const uAng=L.angriffHeiler*neig("angreifen",H)+(H.kzwHeilFuer==null?L.dran:0);
@@ -353,7 +355,7 @@
         const bedrohung=Math.min(1,0.6*E.length);
         const lage=bedrohung*vul*(1-0.4*d/reichw)/(1+L.doppelt*(schuetzlingZahl.get(W)||0));
         const risiko=L.risiko*(1-D.stand/D.stand0)*4;
-        const u=lage*neig("schuetzen",D)*robust(D)+(D.kzwSchutzFuer===W.kzwI?L.dran:0)-risiko+rausch(D,W)+kzwBeziehung(D,W);
+        const u=lage*neig("schuetzen",D)*robust(D)+(D.kzwSchutzFuer===W.kzwI?L.dran:0)-risiko+rausch(D,W)+L.beziehungMax*kzwBeziehung(D,W);
         if(u>bestU){ bestU=u; best=W; bestT=E.slice().sort((p,q)=>kzwDist(p.A,W)-kzwDist(q.A,W)||p.A.kzwI-q.A.kzwI)[0].A; }
       }
       const uAng=L.angriff*neig("angreifen",D)*(kzwDist(D,x.ziel)<=KK.nah.leine?1:0.6)+(D.kzwSchutzFuer==null?L.dran:0);

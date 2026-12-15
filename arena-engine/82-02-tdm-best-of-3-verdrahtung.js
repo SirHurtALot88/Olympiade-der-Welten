@@ -334,7 +334,19 @@
       rueckLetzt:Math.min(takte,Math.ceil((Q.spielSek-Q.schlussSek)/D-1e-9)),
       taktWand:D, dehnung:Q.dehnung, taktSek:D/Q.dehnung, spielSek:Q.spielSek};
   }
+  // BEZIEHUNGEN IM TDM (B4, 15.12.): Nachlese des letzten Respawn-Gefechts -- jede Ausschaltung, Heilung und jedes Abfangen mit Namen und ABSTAND in Metern (88 Leinwandpunkte = 2 m, wie die 2-m-Regel
+  // der Kontakte), damit die App daraus Spieler-Beziehungen bucht (`lib/beziehungen/begegnungen.ts`; sie prueft die Naehe noch einmal). Reine Nachlese: kein rr(), kein Feld an Kaempfer-
+  // oder Protokollobjekten; wird am Anfang jedes Respawn-Gefechts geleert und von `spieleTdmGefechtMitBeziehungen` (90-03) gelesen.
+  const TDM_BEGEGNUNGEN_LOG=[];
+  // Nur echte Naehe (hoechstens 88 Punkte = 2 m; der Nahkampf-Treffer liegt bei 86, Heilen und Abfangen bei 88) und je Paar und Art HOECHSTENS EINMAL je Gefecht: ein Heiler, der einen Mitspieler zwanzigmal heilt, ist
+  // EIN Hilfe-Ereignis, nicht zwanzig (sonst waeren Heiler und Patient nach zwei Spieltagen Freunde); dasselbe gilt fuer Ausschaltungen unter denselben zwei Spielern.
+  const tdmBegegnungLegen=(art,a,b)=>{
+    if(!a||!b||a===b||kzwDist(a,b)>88)return;
+    if(TDM_BEGEGNUNGEN_LOG.some(e=>e.art===art&&e.a===a.n&&e.b===b.n))return;
+    TDM_BEGEGNUNGEN_LOG.push({art,a:a.n,b:b.n,abstandM:+(kzwDist(a,b)/44).toFixed(2)});
+  };
   function tdmSchlagwechselRespawn(kaempfer,saat,N){
+    TDM_BEGEGNUNGEN_LOG.length=0;
     const P=tdmRespP(), Z=TDM_ZWECK, Q=tdmRespZeiten(), wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
     const punkte=new Array(N).fill(0), rausTakt=new Array(N).fill(null), takte=[];
     const kern=arenaKernAktiv();
@@ -418,6 +430,7 @@
         const rettung=Pt.stand<Pt.stand0*0.3;
         Pt.stand+=h; H.wert+=h*KH.wert; H.st.geheilt=(H.st.geheilt||0)+h;
         const he={typ:"heilen", wer:H.idx, ziel:Pt.idx, heil:r10(h)}; ereignisse.push(he); if(rettung)TDM_RETTUNG.add(he);
+        tdmBegegnungLegen(rettung?"rettung":"hilfe",H,Pt);   // B4: Nachlese fuer die Beziehungen (Heiler = Helfer, Patient = Empfaenger)
       }
       // P8b ABFANGEN: ein Nahkaempfer, der in diesem Takt einen Mitspieler deckt (x.schutz) und beim Treffer auf ihn wirklich dicht dran steht (`KS.reich`), faengt EINEN Treffer je Takt mit Chance p ab:
       // der Schaden trifft ihn mit seiner Deckung, nicht den Schuetzling. Event "abfang" vor dem Treffer-Event (das jetzt ihn als Ziel traegt).
@@ -437,6 +450,7 @@
           dmg=A.wucht*muede(A)*(schwach?1+P.schwachstelle.bonus:1)*A.befehl*(1-D.deckung)*sf(A)*sf(D);
           D.wert+=dmg*KS.wert; D.st.abgefangen=(D.st.abgefangen||0)+dmg; D.st.abfangZahl=(D.st.abfangZahl||0)+1;
           ereignisse.push({typ:"abfang", wer:D.idx, ziel:ziel.idx, von:A.idx, wucht:r10(dmg)});
+          tdmBegegnungLegen("hilfe",D,ziel);   // B4: Nachlese (Abfaenger = Helfer, Schuetzling = Empfaenger)
         }
         Zi.stand-=dmg; A.wert+=dmg; A.st.wucht+=dmg; A.st.treffer++;
         const m=schadenJe.get(Zi)||new Map(); m.set(A,(m.get(A)||0)+dmg); schadenJe.set(Zi,m);
@@ -457,6 +471,7 @@
         const vorKo=kern?punkte.slice():null;
         if(bester){ bester.wert+=P.wertung.ko; bester.st.kos++; punkte[bester.side]++; }
         ereignisse.push({typ:"ko", wer:bester?bester.idx:null, ziel:k.idx});
+        if(bester)tdmBegegnungLegen("ausgeschaltet",bester,k);   // B4: Nachlese (Taeter = Akteur, Ausgeschalteter = Ziel; bei Fernschuessen ist der Abstand zu gross, die Buchung zaehlt sie dann nicht)
         if(kern)koKontext.push({e:ereignisse[ereignisse.length-1], vor:vorKo, gewinner:bester?bester.side:null, opfer:k.side});
       }
       // 4) AUSGELOESCHT: eine Seite ohne Stehende UND ohne ausstehende Rueckkehr ist raus (nur in der Schlussphase moeglich); das Spiel endet mit diesem Takt.
@@ -971,6 +986,7 @@
     A.tgt=Z;
     tdmKoerperFxLegen({typ:"ziel", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:900, farbe:kampfSeitenFarbe(A.side)});
     schwebe({x:A.x,y:A.y-34,txt:"Neues Ziel: "+(Z.n||"").split(" ")[0],life:1.2});
+    tdmPersWort(A,"ziel");   // B4: das Typische der Persoenlichkeit (stuerzt sich rein, fordert heraus ...)
   }
   // P8c RUECKZUG / AUSWEICHEN: der Rueckzieher bekommt einen Strich zum Heiler (Rueckzug) bzw. weg vom Gegner (Ausweichen), die Figur schaut in ihre Laufrichtung (Anzeige liest den Ort), ein kurzer Text steht an ihr.
   function tdmKoerperRueckzug(e,still){
@@ -979,8 +995,10 @@
       tdmKoerperFxLegen({typ:"ziel", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:1100, farbe:"#9be39b"});
       schwebe({x:A.x+tdmStatusVersatz(A),y:A.y-58,txt:"Rückzug",life:1.2,status:true});   // P8d: eigene Stelle (hoeher, zur eigenen Seite), nicht auf den Schadenszahlen
       feedEreignis(A.side,A.n+" zieht sich zu "+Z.n+" zurück.");
+      tdmPersWort(A,"rueckzug");
     }else{
       schwebe({x:A.x+tdmStatusVersatz(A),y:A.y-58,txt:"Weicht aus",life:0.9,status:true});
+      tdmPersWort(A,"ausweichen");
     }
   }
   // P8d: Statustexte (Rueckzug, Weicht aus) stehen 58 Punkte ueber der Figur (Schadenszahlen 26, Zusatztexte 40 bis 62) und 30 Punkte zur eigenen Seite versetzt, klein und gedaempft gezeichnet (70-01); nur Anzeige.
@@ -1002,6 +1020,7 @@
     tdmKoerperFxLegen({typ:"heilen", ax:H.x, ay:H.y, zx:P.x, zy:P.y, dauer:1000, farbe:"#7be0a4"});
     schwebe({x:P.x,y:P.y-30,txt:"+"+Math.round(e.heil||0),life:1,heil:true});
     feedEreignis(H.side,H.n+" heilt "+P.n+".");
+    tdmPersWort(H,"heilen");
   }
   // P8b ABFANGEN: der Schuetzer steht zwischen Schuetzling und Angreifer; ein Schildbogen blitzt an ihm in Richtung Angreifer, eine Schutzlinie verbindet ihn mit dem Schuetzling, "Abgefangen!" steht ueber ihm; den Treffer
   // selbst zeigt das folgende Treffer-Ereignis (jetzt mit ihm als Ziel).
@@ -1013,6 +1032,7 @@
     tdmKoerperFxLegen({typ:"abfang", ax:D.x, ay:D.y, zx:W.x, zy:W.y, tx:T.x, ty:T.y, dauer:900, farbe:"#9ed0ff"});
     schwebe({x:D.x,y:D.y-62,txt:"Abgefangen!",life:1.2,crit:true});
     feedEreignis(D.side,D.n+" fängt den Schlag von "+T.n+" für "+W.n+" ab.");
+    tdmPersWort(D,"abfang");
   }
   function zeichneTdmKoerper(){
     const R=tdmReplay; if(!R||!R.respawn||!R.mitOrt||disc!=="tdm"||!tdmKoerperFx.length)return;
@@ -1090,11 +1110,110 @@
   }
   // </hash-aus>
 
+  // <hash-aus> BEZIEHUNGEN UND PERSOENLICHKEIT IM TDM (B4/B3b, 15.12.): reine Anzeige -- ein Faden zwischen zwei Figuren, die Freunde oder Rivalen sind, ein Einblender dazu, ein kurzes Wort zur Persoenlichkeit
+  // und Schwebetexte, die einander nicht mehr ueberdecken (Zeilenabstand im Zeichnen, 70-01). Kein rr(), kein Feld an Kaempfer-/Spielerobjekten (Effekte in einer modulweiten Liste, Wanduhr-Zeit).
+  // Die Zahlen liest die Anzeige aus `p.beziehungen` der Spieler (App-Bruecke `arena-kader-adapter.ts`, nur hinter dem Stempel spielerBeziehungenRegel); ohne sie zeigt dieser Block nichts.
+  // Gezeigt wird nur, was die Rechnung ohnehin tut: ein Heiler, der einen Freund heilt, ein Schuetzer, der einen Freund abfaengt, ein Treffer oder eine Ausschaltung unter Rivalen, immer bei beiden im Bild.
+  const BEZ_BLAU="#4da3ff", BEZ_ROT="#e5484d";
+  let tdmBezBoxen=[];   // die zuletzt gezeichneten Einblender (nur Sonde)
+  const tdmBezFx=[];   // {a,b (Nummern der Figuren), ab (Wanduhr ms), dauer, farbe, kopf, zeile}
+  const tdmBezZuletzt=new Map();   // Paar -> Wanduhr-Zeit der letzten Einblendung (nicht jeden Treffer neu ankuendigen)
+  const tdmPersZuletzt=new Map();  // Figur -> Wanduhr-Zeit des letzten Persoenlichkeitsworts
+  function tdmBezSpieler(name){ return SQUAD.find(p=>p.n===name)||OPP.find(p=>p.n===name)||null; }
+  function tdmBezVon(a,b){ const p=tdmBezSpieler(a), v=p&&p.beziehungen?p.beziehungen[b]:0; return typeof v==="number"?v:0; }
+  // Die staerkere der beiden Sichten (A auf B, B auf A): -1 Erzfeind ... +1 Bund, 0 = nichts Wirksames.
+  function tdmBezPaar(a,b){ const x=tdmBezVon(a,b), y=tdmBezVon(b,a); return Math.abs(x)>=Math.abs(y)?x:y; }
+  const TDM_BEZ_ZEILE={heilen:"eilt zu Hilfe", abfang:"wirft sich dazwischen", treffer:"hat noch eine Rechnung offen", ko:"Rechnung beglichen"};
+  function tdmBezEreignis(e,still){
+    if(still||!tdmReplay||!tdmReplay.respawn||disc!=="tdm")return;
+    let art=null;
+    if(e.typ==="heilen")art="heilen"; else if(e.typ==="abfang")art="abfang";
+    else if(e.typ==="treffer"||e.typ==="schwachstelle")art="treffer"; else if(e.typ==="ko")art="ko";
+    if(!art||e.wer==null||e.ziel==null)return;
+    const A=U[e.wer], B=U[e.ziel]; if(!A||!B||A===B)return;
+    const v=tdmBezPaar(A.n,B.n); if(!v)return;
+    const freund=v>0;
+    // Freunde zeigt nur Hilfe (Heilen, Abfangen), Rivalen nur Gegeneinander (Treffer, Ausschaltung).
+    if(freund!==(art==="heilen"||art==="abfang"))return;
+    const ms=jetztMs(), schl=Math.min(e.wer,e.ziel)+"-"+Math.max(e.wer,e.ziel)+(freund?"f":"r");
+    const frueher=tdmBezZuletzt.get(schl);
+    const aktiv=tdmBezFx.filter(x=>x.kopf&&ms-x.ab<x.dauer).length;   // hoechstens zwei Einblender zugleich, sonst nur der Faden
+    const neuEinblender=aktiv<2&&(frueher==null||ms-frueher>9000||art==="ko");
+    if(frueher!=null&&ms-frueher<1200)return;
+    tdmBezZuletzt.set(schl,ms);
+    const farbe=freund?BEZ_BLAU:BEZ_ROT, stark=Math.abs(v)>=0.99;
+    const kopf=(freund?(stark?"Bund":"Freunde"):(stark?"Erzfeinde":"Rivalen"));
+    tdmBezFx.push({a:e.wer, b:e.ziel, ab:ms, dauer:neuEinblender?3200:1800, farbe, kopf:neuEinblender?kopf:null, zeile:TDM_BEZ_ZEILE[art], namen:neuEinblender?(A.n.split(" ")[0]+" · "+B.n.split(" ")[0]):null});
+    if(tdmBezFx.length>24)tdmBezFx.shift();
+    if(neuEinblender)feedEreignis(A.side,kopf+": "+A.n+" "+(freund?(art==="heilen"?"heilt ":"deckt "):(art==="ko"?"schaltet ":"trifft "))+B.n+(freund?" – "+TDM_BEZ_ZEILE[art]+".":(art==="ko"?" aus – Rechnung beglichen.":" – die Rechnung ist offen.")));
+  }
+  // Das Persoenlichkeitswort: ein kurzer Satz an der Figur, wenn sie das fuer ihre Art Typische tut (stuerzt sich rein, flieht, schuetzt). Hoechstens ein Wort je Figur und 7 Sekunden Wanduhr.
+  const TDM_PERS_WORT={
+    ziel:{draufgaenger:"stürzt sich rein", duellant:"fordert ihn heraus", opportunist:"nutzt die Lücke", schleicher:"schleicht heran"},
+    rueckzug:{draufgaenger:"muss zurück", duellant:"taktischer Rückzug", opportunist:"flieht", schleicher:"taucht ab", bollwerk:"gibt Boden auf", beschuetzer:"holt Hilfe"},
+    ausweichen:{opportunist:"hält Abstand", schleicher:"bleibt außer Reichweite", duellant:"weicht dem Zweikampf aus"},
+    abfang:{beschuetzer:"Beschützer: wirft sich dazwischen", bollwerk:"Bollwerk: hält stand", draufgaenger:"springt ungefragt dazwischen", duellant:"springt dazwischen", opportunist:"springt dazwischen", schleicher:"springt dazwischen"},
+    heilen:{beschuetzer:"sorgt für die Seinen", bollwerk:"hält die Seinen am Leben"}
+  };
+  function tdmPersWort(A,anlass){
+    if(!A||disc!=="tdm"||!tdmReplay||!tdmReplay.respawn)return;
+    const w=(TDM_PERS_WORT[anlass]||{})[typeof persOf!=="undefined"?persOf[A.n]:null]; if(!w)return;
+    const ms=jetztMs(), f=tdmPersZuletzt.get(A.n); if(f!=null&&ms-f<7000)return;
+    tdmPersZuletzt.set(A.n,ms);
+    schwebe({x:A.x+tdmStatusVersatz(A),y:A.y-66,txt:w,life:1.4,status:true});
+  }
+  function zeichneTdmBeziehung(){
+    if(!tdmBezFx.length||!tdmReplay||!tdmReplay.respawn||disc!=="tdm")return;
+    const kr=kernAktuell, ms=tdmKoerperFrier!=null?tdmKoerperFrier:jetztMs(), hoch=kr?kr.koerperHoch*0.55:12;
+    const pkt=(u)=>{ const p=kr?kernPunkt(kr,u.x,u.y):[u.x,u.y]; return [p[0],p[1]-hoch]; };
+    ctx.save();
+    const boxen=[];
+    for(let i=tdmBezFx.length-1;i>=0;i--){
+      const f=tdmBezFx[i], a=(ms-f.ab)/f.dauer;
+      if(a>=1){ if(tdmKoerperFrier==null)tdmBezFx.splice(i,1); continue; }
+      if(a<0)continue;
+      const A=U[f.a], B=U[f.b]; if(!A||!B)continue;
+      const p0=pkt(A), p1=pkt(B), aus=a>0.75?Math.max(0,1-(a-0.75)/0.25):Math.min(1,a/0.08);
+      // der Faden: gestrichelt, laeuft von A nach B, hell mit Schein
+      ctx.globalAlpha=0.9*aus; ctx.strokeStyle=f.farbe; ctx.lineWidth=3; ctx.shadowColor=f.farbe; ctx.shadowBlur=10; ctx.setLineDash([9,6]); ctx.lineDashOffset=-(ms/55);
+      ctx.beginPath(); ctx.moveTo(p0[0],p0[1]); ctx.lineTo(p1[0],p1[1]); ctx.stroke(); ctx.setLineDash([]); ctx.shadowBlur=0;
+      ctx.fillStyle=f.farbe; for(const p of [p0,p1]){ ctx.beginPath(); ctx.arc(p[0],p[1],4.5,0,Math.PI*2); ctx.fill(); }
+      if(f.kopf)boxen.push({f,aus,x:(p0[0]+p1[0])/2,y:Math.min(p0[1],p1[1]),yu:Math.max(p0[1],p1[1])});
+    }
+    // der Einblender: zwei Zeilen im dunklen Schild, ueber den Koepfen der beiden (84 Punkte ueber dem hoeheren); mehrere stapeln nach oben statt sich zu ueberdecken, und wo oben die Anzeigetafeln stehen (Wertung, Uhr),
+    // kommt er UNTER die beiden. Hoechstens zwei zugleich (siehe tdmBezEreignis), immer im Bild.
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    const belegt=[], OBEN=72;
+    for(const o of boxen){
+      const f=o.f, kopfT=f.kopf.toUpperCase();
+      ctx.font="700 13px 'Barlow Condensed',sans-serif"; const w1=ctx.measureText(kopfT+"  "+f.namen).width;
+      ctx.font="600 12px 'Barlow Condensed',sans-serif"; const w2=ctx.measureText(f.zeile).width;
+      const bw=Math.max(w1,w2)+20, bh=38, x=Math.min(W-bw/2-6,Math.max(bw/2+6,o.x));
+      const oben=o.y-112-bh/2, unten=o.yu+34+bh/2;
+      let dir=oben-bh/2>=OBEN?-1:1, y=dir<0?oben:unten;
+      for(let k=0;k<8;k++){
+        let hit=null; for(const q of belegt)if(Math.abs(x-q.x)<(bw+q.bw)/2+4&&Math.abs(y-q.y)<(bh+q.bh)/2+3){ hit=q; break; }
+        if(!hit)break;
+        y=dir<0?hit.y-(bh+hit.bh)/2-4:hit.y+(bh+hit.bh)/2+4;
+        if(dir<0&&y-bh/2<OBEN){ dir=1; y=unten; }
+      }
+      belegt.push({x,y,bw,bh,kopf:f.kopf});
+      ctx.globalAlpha=0.95*o.aus; ctx.fillStyle="rgba(8,10,14,.86)"; ctx.strokeStyle=f.farbe; ctx.lineWidth=1.8;
+      ctx.beginPath(); ctx.roundRect(x-bw/2,y-bh/2,bw,bh,6); ctx.fill(); ctx.stroke();
+      ctx.globalAlpha=o.aus; ctx.font="700 13px 'Barlow Condensed',sans-serif"; ctx.fillStyle=f.farbe; ctx.fillText(kopfT+"  "+f.namen,x,y-8);
+      ctx.font="600 12px 'Barlow Condensed',sans-serif"; ctx.fillStyle="#e8eef8"; ctx.fillText(f.zeile,x,y+9);
+    }
+    tdmBezBoxen=belegt;
+    ctx.restore();
+  }
+  // </hash-aus>
+
   // EIN TAKT-EREIGNIS DES PROTOKOLLS SICHTBAR MACHEN — dieselbe Bauart wie
   // `bfPodReplayEreignis()`, ohne Orte/Eroberung (TDM hat beides nicht). `still`: nur den
   // Endzustand nachziehen (Zahlen, ohne Spur/Schwebeschrift/Feed-Zeile).
   function tdmReplayEreignis(e,still,takt){
     const U_=(i)=>i!=null?U[i]:null;
+    tdmBezEreignis(e,still);   // B4: Faden und Einblender fuer Freunde und Rivalen (nur Anzeige, ohne Daten nichts)
     switch(e.typ){
       case "treffer": case "schwachstelle": {
         const A=U_(e.wer), Z=U_(e.ziel); if(!A||!Z)break;
@@ -1313,6 +1432,9 @@
     // <hash-aus> P5 (13.12.): Sonden der TDM-Regie (82-04).
     ...sondenTdmRegie(),
     // </hash-aus>
+    // <hash-aus> B4 (15.12.): Lesesonde fuer Faden, Einblender und Schwebetexte (Aufnahme und Sichtpruefung);
+    tdmBezStand:()=>{ const ms=jetztMs(); return {fx:tdmBezFx.filter(f=>ms-f.ab<f.dauer).length, chips:tdmBezFx.filter(f=>f.kopf&&ms-f.ab<f.dauer).map(f=>({kopf:f.kopf,zeile:f.zeile,namen:f.namen,farbe:f.farbe})), schwebe:floats.filter(f=>f.life>0).map(f=>f.txt), pers:[...tdmPersZuletzt.keys()], boxen:tdmBezBoxen.map(b=>({x:Math.round(b.x),y:Math.round(b.y),bw:Math.round(b.bw),kopf:b.kopf})), leinwand:[W,H], alter:tdmBezFx.map(f=>({a:+(((tdmKoerperFrier!=null?tdmKoerperFrier:ms)-f.ab)/f.dauer).toFixed(2),kopf:f.kopf}))}; },
+    // </hash-aus>
     // ARENA-KERN P1 (13.12.): Messhebel `arenaKern("alt"|"neu"|null)` (gibt den Stand davor zurueck) und die Leseschnittstelle `tdmEreignisInfo(e)` des Ereignisstroms.
     arenaKern:(r)=>{ const vorher=ARENA_KERN_EXPLIZIT; ARENA_KERN_EXPLIZIT=(r==="alt"||r==="neu")?r:null; arenaKernRollenHebel(r); return vorher; },
     tdmEreignisInfo,
@@ -1340,6 +1462,13 @@
     tdmGefechtEinfluss,
     tdmGefechtParameter,
     spieleTdmGefecht,
+    // BEZIEHUNGEN (B4, 15.12.): wie spieleTdmGefecht, plus die Nachlese `begegnungen` (Ausschaltung, Heilung, Abfangen mit Namen und Abstand in Metern; nur Format Respawn, nur wenn es welche gab). Eigener Einstieg
+    // (Muster `spieleBahnMitSupport`), damit das Ergebnis von `spieleTdmGefecht` selbst -- und damit der Fingerabdruck der Wertung -- unberuehrt bleibt.
+    spieleTdmGefechtMitBeziehungen:(fd,saat)=>{
+      const r=spieleTdmGefecht(fd,saat);
+      if(r&&TDM_BEGEGNUNGEN_LOG.length&&tdmFormatRespawn())r.begegnungen=TDM_BEGEGNUNGEN_LOG.map(e=>({...e}));
+      return r;
+    },
     // FORMAT "RESPAWN" (P7, 13.12.): Messhebel `tdmFormat("respawn"|"serie"|null)` (gibt den Stand davor zurueck; null = der Kader-Umschlag gilt), die Zeiten des Formats in Takten
     // und der Hebel `tdmRespawnParameter({spielSek, taktWand, rueckSek, schutzSek, ...})` fuer die Kalibrierung (null setzt zurueck).
     tdmFormat:(v)=>{ const vorher=TDM_FORMAT_EXPLIZIT; TDM_FORMAT_EXPLIZIT=(v==="respawn"||v==="serie")?v:null; return vorher; },

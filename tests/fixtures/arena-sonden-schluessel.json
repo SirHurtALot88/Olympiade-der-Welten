@@ -1,6 +1,6 @@
 {
   "_hinweis": "Schluessel von window.__arena (Arena-Engine), alphabetisch. Stand vor dem Umzug der Sonden in die Disziplin-Module (Phase 2 Schritt 3, 06.12.). Waechter: tests/arena-sonden-schluessel.test.ts. Wer absichtlich eine Sonde hinzufuegt oder entfernt, traegt sie hier nach.",
-  "anzahl": 361,
+  "anzahl": 363,
   "schluessel": [
     "anpfiffCountdown",
     "anpfiffRitual",
@@ -261,6 +261,7 @@
     "spieleSandsackFinale",
     "spieleSandsackWegC",
     "spieleTdmGefecht",
+    "spieleTdmGefechtMitBeziehungen",
     "spielzeit",
     "spielzeitStand",
     "spurtEinfluss",
@@ -290,6 +291,7 @@
     "taktikLesen",
     "taktikSchalterVon",
     "taktikSetzen",
+    "tdmBezStand",
     "tdmBuehne",
     "tdmEreignisInfo",
     "tdmFlaeche",
