@@ -6,6 +6,7 @@
 import { chromium } from "playwright";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { pruefKader } from "./lib/pruefkader.mjs";
 
 const args = process.argv.slice(2);
 const flag = (n, d) => { const a = args.find((x) => x.startsWith("--" + n + "=")); return a ? a.slice(n.length + 3) : d; };
@@ -35,9 +36,8 @@ try {
   await page.getByTestId("arena-hud-erlebnis").waitFor({ state: "visible", timeout: 180000 }).catch(() => undefined);
   await page.waitForFunction(() => window.__arena && window.__arena.setDisc && window.__arena.tdmFormat, null, { timeout: 120000 });
   // der Spieltag der Kopie hat kein TDM (CF1): Disziplin per setDisc("tdm") in die Arena legen (Aufnahme-Artefakt)
-  // Optional: eine Kaderfamilie aus data/generated/kaderfamilie-live-save.json (AV_FAMILIE=3: zwei reine Heiler auf der Heim-Seite), damit Heilen im Bild vorkommt; sonst der Kader des Spieltags.
-  const famNr = process.env.AV_FAMILIE;
-  const fam = famNr != null ? JSON.parse(readFileSync("data/generated/kaderfamilie-live-save.json", "utf8")).varianten[Number(famNr)] : null;
+  // Kader (15.12.): Standard ist eine Paarung aus data/generated/kaderfamilie-mit-bild.json (jeder Spieler hat die volle PixelLab-Figur; AV_FAMILIE=3: zwei Heiler je Seite, damit Heilen im Bild vorkommt); AV_KADER=spieltag zeigt den Kader des Spieltags.
+  const fam = pruefKader();   // 15.12.: Kader MIT Bild (data/generated/kaderfamilie-mit-bild.json), AV_FAMILIE=<n> waehlt die Paarung, AV_KADER=spieltag den Kader des Spieltags
   await page.evaluate((fam) => { const a = window.__arena; if (a.arenaKern) a.arenaKern("neu"); a.tdmFormat("respawn"); if (fam) a.kaderSetzen({ heim: fam.heim.slice(0, 6), gast: fam.gast.slice(0, 6) }); a.setDisc("tdm"); }, fam);
   await page.waitForFunction(() => window.__arena.hudErlebnis && window.__arena.hudErlebnis().disc === "tdm", null, { timeout: 120000 });
   await page.waitForTimeout(1500);

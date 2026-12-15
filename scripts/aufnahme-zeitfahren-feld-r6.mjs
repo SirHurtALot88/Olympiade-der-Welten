@@ -52,7 +52,7 @@ try {
   await s.evaluate((w) => window.__arena.zfIsoWelt(w), GEBIET);
   await s.evaluate(() => document.getElementById("play").click());
   await warteAufAnpfiff(s);
-  await s.evaluate(() => window.__arena.testKader({ heim: ["Draco", "Lava Golem", "Krolach", "Johanna", "Gram", "King Arlen Morgolor"], gast: ["Camille", "Xelara", "Abu T", "Akali", "Alyssa", "Amber"] }));
+  await s.evaluate(() => window.__arena.testKader({ heim: ["Draco", "Lava Golem", "Krolach", "Johanna", "Gram", "King Arlen Morgolor"], gast: ["Camille", "Xelara", "Abu-T", "Akali", "Alyssa", "Amber"] }));
   const tempo = () => s.evaluate(() => (document.getElementById("spd")?.textContent || "").trim());
   for (let i = 0; i < 6 && !(await tempo()).includes("1×"); i++) await s.evaluate(() => document.getElementById("spd").click());
   const LIES = () => s.evaluate(() => { const A = window.__arena, p = A.zfProbe(), i = A.zfIsoProbe(); return { rennT: p.rennT, done: p.done, wind: A.zfWindschatten(), laeufer: p.laeufer.map((l) => ({ id: l.id, n: l.n, pos: l.pos, fertig: l.fertig, startT: l.startT })), bild: (i.bild || []).map((q) => [q.id, q.x, q.y]), einstellung: i.einstellung, stufe: i.stufe }; });
