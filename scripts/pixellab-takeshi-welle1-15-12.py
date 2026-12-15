@@ -5,7 +5,7 @@
     python3 -I scripts/pixellab-takeshi-welle1-15-12.py summe | liste | guthaben
 
 Je Name genau EIN POST, nie eine Wiederholung (ein Name im Protokoll wird nie ein zweites Mal bestellt; Neubestellung = neue Namensendung von Hand).
-HARTES LIMIT: Welle 1 max. 6 (5 verbraucht), Welle 2 max. 8 weitere, Gesamt 13, danach Pflicht-Halt. Bildgroesse nach echter Groesse (ca. 40 px je Meter, Spiel zeichnet Requisiten x1,6). create-image-pixflux (Iso, freigestellt).
+HARTES LIMIT: Welle 1 max. 6 (5 verbraucht), Welle 2 max. 8 weitere, Welle 3 max. 10 weitere, Gesamt 21, danach Pflicht-Halt. Bildgroesse nach echter Groesse (ca. 40 px je Meter, Spiel zeichnet Requisiten x1,6). create-image-pixflux (Iso, freigestellt).
 Rohbilder data/generated/takeshi-welle1-roh/, Protokoll data/generated/takeshi-welle1-bestellung.json. Der Netzwerk-Proxy setzt den Schluessel (Platzhalter-Header). Keine Figuren, keine Animationen.
 """
 import base64, io, json, os, sys, time, urllib.error, urllib.request
@@ -15,7 +15,7 @@ WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API = "https://api.pixellab.ai/v2"
 ROH = os.path.join(WURZEL, "data", "generated", "takeshi-welle1-roh")
 PROTOKOLL = os.path.join(WURZEL, "data", "generated", "takeshi-welle1-bestellung.json")
-OBERGRENZE = 13.0   # Welle 1: 6, Welle 2 (Freigabe Koordinator 15.12. 13:40): max. 8 weitere
+OBERGRENZE = 21.0   # Welle 1: 6, Welle 2 (Freigabe 13:40): max. 8 weitere, Welle 3 (Freigabe 13:44): max. 10 weitere
 A = {}
 
 STIL = ("grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, "
@@ -81,6 +81,43 @@ A["t_bogen"] = dict(
 A["t_wegweiser"] = dict(
     endpunkt="/create-image-pixflux", gen=(96, 128), saat=15516, zweck="O03 Wegweiser, drei Holzschilder an Pfosten (Text ist Code, Schilder leer)",
     prompt=("a rough wooden signpost with three blank plank signs pointing in three directions, stuck in the ground, seen diagonally from above, the signs are blank without any writing, " + STIL),
+    extra=EXTRA)
+
+# ---- Welle 3 ----
+A["t_fegearm"] = dict(
+    endpunkt="/create-image-pixflux", gen=(224, 176), saat=15521, zweck="O01 Fegearm: schwerer Balken auf Nabe (Dreh-Achse), Takt-Falle",
+    prompt=("a heavy wooden sweeping arm trap: a thick iron-banded wooden beam attached at its middle to a short stout stone hub post with a big iron cap, the long beam sticks out straight to both sides at knee height, "
+            "a red painted wedge marking at one end of the beam, seen diagonally from a corner, " + STIL),
+    extra=EXTRA)
+A["t_kanone"] = dict(
+    endpunkt="/create-image-pixflux", gen=(160, 128), saat=15522, zweck="O02 Kanone auf Steinplattform, Takt-Falle",
+    prompt=("a squat black iron cannon on a small wooden wheeled carriage standing on a low round stone platform, the barrel points to the lower right, a stack of three round cannonballs next to it, "
+            "seen diagonally from a corner, " + STIL),
+    extra=EXTRA)
+A["t_wippe"] = dict(
+    endpunkt="/create-image-pixflux", gen=(224, 144), saat=15523, zweck="O10 Balken-Wippe mit Gegengewicht, Laufrichtung links unten nach rechts oben",
+    prompt=("a long narrow wooden plank balance beam seesaw resting tilted on a stone fulcrum block in the middle, a heavy stone counterweight hanging from a rope at the low end, "
+            "seen diagonally from a corner, running from the lower left to the upper right, " + STIL),
+    extra=EXTRA)
+A["t_zielband"] = dict(
+    endpunkt="/create-image-pixflux", gen=(256, 160), saat=15524, zweck="Zielband: zwei Pfosten mit gespanntem Zielband (Schachbrett), Spur frei",
+    prompt=("two short wooden posts with a taut black and white checkered finish line ribbon stretched between them at chest height, a small flag on top of each post, "
+            "seen diagonally from a corner, running from the lower left to the upper right, the space between the posts is empty, " + STIL),
+    extra=EXTRA)
+A["t_bank"] = dict(
+    endpunkt="/create-image-pixflux", gen=(128, 80), saat=15525, zweck="Wartebank (statt Aus-Bank, kein Ausscheiden): einfache Holzbank am Rand",
+    prompt=("a simple rough wooden bench with a back rest, weathered dark planks, seen diagonally from a corner, running from the lower left to the upper right, " + STIL),
+    extra=EXTRA)
+A["t_startgatter"] = dict(
+    endpunkt="/create-image-pixflux", gen=(256, 160), saat=15526, zweck="Startgatter: Holzgatter mit vier Boxen/Spuren, vorne offen",
+    prompt=("a wooden race starting gate with four narrow lanes separated by short wooden fences, a heavy wooden crossbar across the front that can drop, open at the back, "
+            "seen diagonally from a corner, running from the lower left to the upper right, " + STIL),
+    extra=EXTRA)
+
+A["t_startgatter2"] = dict(
+    endpunkt="/create-image-pixflux", gen=(256, 160), saat=15527, zweck="Startgatter zweiter Versuch (erster war ein Pferch mit Bodenplatte): Reihe aus vier Startboxen, nur Holzrahmen",
+    prompt=("a straight row of four narrow side by side wooden starting stalls like a horse race starting gate, built only from thin wooden posts and rails, "
+            "each stall is an open frame with a heavy wooden front bar that can drop, there is no floor inside the stalls, seen diagonally from a corner, running from the lower left to the upper right, " + STIL),
     extra=EXTRA)
 
 def protokoll():

@@ -38,3 +38,23 @@ PM-Sichtung Welle 1: Band und Dornen gut; Pappwand Kontrast anheben (0 Gen); Pla
 | `t_wegweiser` | O03 Wegweiser | 1 | **sehr gut:** drei leere Schilder (Text ist Code); kleine Erdscholle am Fuß |
 
 Lehren: „flat … no height, no thickness“ plus „laid flush with the ground“ im Prompt liefert Bodenplatten statt Klötze; „closed gate with turnable discs“ liefert ein Eck-Diorama, Boden lässt sich sauber per Polygon abschneiden; Stein- und Holz-Bausteine kommen mit dem Stil-Block (ohne Boden/Sockel) fast immer freigestellt. Weiter offen: Fegearm, Kanone, Wippe als Iso-Bilder (Takt-Familie), Zielband, Aus-Bank, Startgatter.
+
+## Welle 3 (Freigabe Koordinator 15.12. 13:44, max. 10 Gen)
+
+**Verbraucht in Welle 3: 7 von 10** (Fegearm, Kanone, Wippe, Zielband, Bank, Startgatter, Startgatter v2). **Gesamt 18, Takeshi-Rest-Rahmen ca. 27 von ca. 45** (Rahmen Chris insgesamt 750). Bilder: `/mnt/project-files/takeshi-assets/welle3-kontaktbogen.png`, `welle3-szene-a.png`, `welle3-szene-b.png` (Mockup links, Probe rechts, ×1,2).
+
+| Name | Baustein | Gen | Urteil |
+|---|---|---|---|
+| `t_fegearm` | O01 Fegearm | 1 | **gut:** Balken auf Steinnabe mit Eisenbändern, roter Keil als Warnung; Bewegung (Drehen) später am Requisit. **Maßstab:** Nabe ist zu hoch, im Spiel eher ×0,8 zeichnen, der Balken soll auf Hüfthöhe laufen |
+| `t_kanone` | O02 Kanone | 1 | **sehr gut:** Eisenkanone auf Rädern, Kugelstapel, saubere runde Steinplattform ohne Diorama, gleicher Maßstab wie Figur |
+| `t_wippe_ohne_schatten` | O10 Balken-Wippe | 1 | **gut:** Balken auf Steinblock, Gegengewicht am Seil; die bestellten grauen Bodenschatten per Farbfilter entfernt (0 Gen) |
+| `t_zielband_iso` | Zielband | 1 | **brauchbar:** das Bild kam frontal (Pfosten, Schachbrettband in der Bildebene); per Scherung in die Iso-Achse gebracht (0 Gen). Reicht für ein dünnes Band; ein Ziel-Banner auf Pfosten hat der Bogen (Welle 2) |
+| `t_bank` | Wartebank | 1 | **gut:** einfache Holzbank in Iso. Bestellt **statt der Aus-Bank**, weil Chris am 15.12. (12:59) das Ausscheiden gestrichen hat (Sturz heißt von vorn, kein Raus): als Wartebank für Haltelinie und Zuschauer |
+| `t_startgatter_ohne_boden` | Startkoppel | 1 | **brauchbar:** Holzzaun-Pferch, Erdboden per Farbfilter entfernt (0 Gen); es ist ein Koppel, kein Vier-Spuren-Gatter. Vier Boxen entstehen im Spiel durch Aufstellung mehrerer Zaunstücke |
+| `t_startgatter2` | Startgatter v2 | 1 | **verworfen:** Plattform-Diorama mit Sockel und Boden; nicht weiter nachbestellt (3 Gen blieben frei) |
+
+Lehren: Ein „closed row of stalls“-Prompt liefert Dioramen, ein einzelner Pferch ohne Boden ist durch einen Farbfilter (gesättigtes Zaunbraun gegen graubraunen Boden) gut zu retten. Frontal gelieferte, dünne Teile (Zielband) lassen sich per Scherung in die Iso-Achse bringen. Zuschnitt-Funktionen: `wippe`, `zielband`, `startgatter` in `scripts/baue-takeshi-welle1.py`.
+
+## Stand Takeshi-Bausteine nach Welle 3
+
+Bilder vorhanden (Iso, freigestellt): Pappwand, Dornenhecke, Gegenlauf-Band, Leuchtplattenfeld, Türenwand, Schlammgrube, Rätseltor, Start-/Zielbogen, Wegweiser, Fegearm, Kanone, Wippe, Zielband, Wartebank, Startkoppel; aus Probe #2328: Burgmauer, Tor mit Fallgitter, Hebel, Kletterseil, Fass. Fehlt noch: Kurbel mit Plattform (O12, aus Hebel plus Tor zusammensetzbar), Wasser-/Brückenstück in Iso für die Gabelung, Zustände (kaputt, brennt), Effekte.

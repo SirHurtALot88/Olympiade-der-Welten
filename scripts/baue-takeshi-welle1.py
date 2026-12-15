@@ -80,5 +80,46 @@ def platten2():
     print("platten2", im.size)
 
 
+def wippe():
+    """Graue Bodenschatten (zwei feste Grautöne) entfernen."""
+    os.makedirs(AUS, exist_ok=True)
+    im = Image.open(os.path.join(ROH, "t_wippe.png")).convert("RGBA")
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a and (r, g, b) in ((184, 183, 184), (179, 178, 177)):
+                px[x, y] = (0, 0, 0, 0)
+    im.crop(im.getbbox()).save(os.path.join(AUS, "t_wippe_ohne_schatten.png"))
+    print("wippe", im.getbbox())
+
+
+def zielband():
+    """Frontales Bild in die Iso-Achse scheren (links unten nach rechts oben): je Spalte um 0,5 Pixel je Pixel nach oben versetzen."""
+    os.makedirs(AUS, exist_ok=True)
+    im = Image.open(os.path.join(ROH, "t_zielband.png")).convert("RGBA")
+    im = im.crop(im.getbbox())
+    w, h = im.size
+    neu = Image.new("RGBA", (w, h + w // 2 + 1), (0, 0, 0, 0))
+    for x in range(w):
+        neu.paste(im.crop((x, 0, x + 1, h)), (x, (w - 1 - x) // 2))
+    neu.save(os.path.join(AUS, "t_zielband_iso.png"))
+    print("zielband", neu.size)
+
+
+def startgatter():
+    """Pferch ohne Erdboden: graubraune Bodenfarben entfernen, Zaun (satteres Braun und dunkle Kontur) bleibt."""
+    os.makedirs(AUS, exist_ok=True)
+    im = Image.open(os.path.join(ROH, "t_startgatter.png")).convert("RGBA")
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a and 88 < r < 126 and g >= 80 and (r - b) < 42:
+                px[x, y] = (0, 0, 0, 0)
+    im.crop(im.getbbox()).save(os.path.join(AUS, "t_startgatter_ohne_boden.png"))
+    print("startgatter", im.getbbox())
+
+
 if __name__ == "__main__":
-    {"pappwand": pappwand, "raetseltor": raetseltor, "platten2": platten2}[sys.argv[1]]()
+    {"pappwand": pappwand, "raetseltor": raetseltor, "platten2": platten2, "wippe": wippe, "zielband": zielband, "startgatter": startgatter}[sys.argv[1]]()
