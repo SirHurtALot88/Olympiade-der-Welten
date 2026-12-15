@@ -23,6 +23,7 @@ import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { zeitfahrenRundfahrtUmschlag } from "@/lib/resolve/zeitfahren-rundfahrt";
 import { streckenAbschnitteUmschlag } from "@/lib/resolve/strecken-abschnitte";
 import { bahnKontaktAktivFuer } from "@/lib/resolve/bahn-kontakt";
+import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { DAUER_DISZIPLINEN, dauerRegelFuer, istDauerDisziplin, istDauerNeu2Disziplin } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { climbingRouteFuer } from "@/lib/resolve/climbing-route";
@@ -195,6 +196,8 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "time-trial" ? { zeitfahrenStrecke: zeitfahrenStreckeFuer(input.gameState, input.matchdayId) } : {}),
       // BAHN-KONTAKT (13.12., lib/resolve/bahn-kontakt.ts): nur fuer Zeitfahren und nur unter "neu" (unter "alt" bleibt der Hash wie vorher).
       ...(input.disciplineId === "time-trial" && bahnKontaktAktivFuer(input.gameState, input.matchdayId) ? { bahnKontakt: "neu" } : {}),
+      // SCHIRI (15.12., lib/resolve/schiri-regel.ts): nur fuer Zeitfahren und nur unter "neu" (Zeitstrafe und Platzverweis aendern das Ergebnis; unter "alt" bleibt der Hash wie vorher).
+      ...(input.disciplineId === "time-trial" && schiriAktivFuer(input.gameState, input.matchdayId) ? { schiri: "neu" } : {}),
       // ZEITFAHREN-STRECKENTYP (14.12., lib/resolve/format-varianten.ts): nur in einem der vier Typen -- eine Klassik-Strecke behaelt ihren Hash.
       ...(input.disciplineId === "time-trial" ? zeitfahrenTypUmschlag(input.gameState, input.matchdayId) : {}),
       // ZEITFAHREN-RUNDFAHRT (14.12., lib/resolve/zeitfahren-rundfahrt.ts): nur in einer Rundfahrt (Satz aus drei Etappen) -- ohne bleibt der Hash wie vorher.

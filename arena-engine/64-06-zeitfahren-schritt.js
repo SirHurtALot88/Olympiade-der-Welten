@@ -352,12 +352,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   function zfKontaktSchritt(dt){
     const R=zfKoR, DS=zfKoDS();
+    if(zfSchiriAn())zfSchiriSchritt(dt);   // 61-14: der Schiri laeuft mit, Ausgeschiedene kommen am Rennende als Letzte in die Zielreihenfolge (ohne Stempel sofort zurueck)
     for(const u of LAEUFER){
       const z=zfKoU.get(u); if(!z||z.rest<=0)continue;
       z.rest-=dt;
       if(z.rest<=0){ z.rest=0; if(z.art==="sturz")u.pos=z.pos1; z.art=null; z.f=1; }
     }
-    const NAEHE=ZF_KO.naeheM/ZF_KO.weltM, fahrend=(u)=>u.fertig==null&&(u.startT||0)<=rennT;
+    const NAEHE=ZF_KO.naeheM/ZF_KO.weltM, fahrend=(u)=>u.fertig==null&&!u.raus&&(u.startT||0)<=rennT;   // raus: nur ein Platzverweis (61-14) setzt es im Zeitfahren
     // Eine Begegnung je Annaeherung: das Paar ist gesperrt, bis der Verfolger vorbei ist oder sich wieder mehr als die doppelte Naehe loest.
     for(const [key,p] of R.paarAktiv){ const g=p.b.pos-p.a.pos; if(g<0||g>2*NAEHE||p.a.fertig!=null||p.b.fertig!=null)R.paarAktiv.delete(key); }
     for(const a of LAEUFER){
@@ -413,18 +414,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(sturz){
           R.stuerze++; zfKoSperre(b,zb,"sturz",ZF_KO.sturzAnzS,0); zb.pos1=ZF_KO.bruecke[0];
           const verlorenM=Math.max(0,(b.pos-ZF_KO.bruecke[0])*ZF_KO.weltM);
-          feed(b.seite,b.n+" stürzt von der Brücke "+zfGefahr().fall+" — "+a.n+" hat gerempelt.",true,"Wiedereinstieg am Brückenkopf nach "+ZF_KO.sturzAnzS.toFixed(1).replace(".",",")+" s","lavasturz");
           kommentarEreignis("zf_sturz",{name:b.n,von:a.n});   // Kommentar (70-02): nur Ton
           ereignis("sturz",{verlorenM:+verlorenM.toFixed(1)});
           zfKoSchnittSetzen(a,b,"sturz"); zfBzKontakt(a,b,"sturz");
+          if(!zfSchiriKontakt(a,b,"sturz",b.n+" stürzt von der Brücke"))feed(b.seite,b.n+" stürzt von der Brücke "+zfGefahr().fall+" — "+a.n+" hat gerempelt.",true,"Wiedereinstieg am Brückenkopf nach "+ZF_KO.sturzAnzS.toFixed(1).replace(".",",")+" s","lavasturz");   // eine Meldung je Moment: pfeift der Schiri, traegt sein Einblender den Vorfall
         } else {
           R.rausschub++;
           const d=klemme(0.8+1.4*(0.75-ha),0.8,1.5);
           zfKoSperre(b,zb,"raus",d,0);
-          feed(b.seite,b.n+" wird von "+a.n+" von der Strecke getackelt.",true,"Zurück an der Stelle, wo er rausflog · −"+d.toFixed(1).replace(".",",")+" s","rausgetackelt");
           kommentarEreignis("allg_foul",{name:a.n,gegen:b.n});   // Kommentar (70-02): nur Ton
           ereignis("raus",{dauerS:+d.toFixed(2)});
           zfKoSchnittSetzen(a,b,"raus"); zfBzKontakt(a,b,"raus");
+          if(!zfSchiriKontakt(a,b,"raus",b.n+" raus · −"+d.toFixed(1).replace(".",",")+" s"))feed(b.seite,b.n+" wird von "+a.n+" von der Strecke getackelt.",true,"Zurück an der Stelle, wo er rausflog · −"+d.toFixed(1).replace(".",",")+" s","rausgetackelt");
         }
         zfKoHilfe(b,zb,g(5));
       } else {
@@ -433,8 +434,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         // SICHTBARER ABPRALL (nur Anzeige, 14.12., Chris: "nicht jeder Angriff gelingt, der Angreifer kann auch aus dem Gleichgewicht geraten"): Angreifer taumelt kurz zurueck, Funken am Aufprall,
         // Einblender; Sperre und Wertung bleiben, wie sie waren (0,6 s Stillstand).
         zfKoTaumelN.set(a,{t0:rennT,dauer:ZF_KO_TAUMEL_S/zfKoDS(),b});
-        feed(a.seite,a.n+" prallt an "+b.n+" ab.",true,"Angriff misslungen · "+a.n+" taumelt kurz","abprall");
-        zfKoSchnittSetzen(a,b,"abprall"); zfBzKontakt(a,b,"abprall");   // Sicht-Waechter (Kamera): auch der misslungene Angriff ist ein Koerperkontakt, Angreifer und Vorderer bleiben im Bild
+        zfKoSchnittSetzen(a,b,"abprall"); zfBzKontakt(a,b,"abprall");
+        if(!zfSchiriKontakt(a,b,"abprall",a.n+" prallt ab"))feed(a.seite,a.n+" prallt an "+b.n+" ab.",true,"Angriff misslungen · "+a.n+" taumelt kurz","abprall");   // Sicht-Waechter (Kamera): auch der misslungene Angriff ist ein Koerperkontakt, Angreifer und Vorderer bleiben im Bild
       }
       return;
     }
@@ -804,7 +805,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const [t0,v0]=d[k],[t1,v1]=d[k+1], t=t0+(t1-t0)*(v0/(v0-v1));
     return {art:"grenze",t};
   }
-  function zfEinbRang(a){ return {fest:5,letzter:4,best:3,knapp:2,angriff:2,freund:2,rivale:2,zz:1}[a]||0; }
+  function zfEinbRang(a){ return {fest:5,letzter:4,best:3,knapp:2,angriff:2,freund:2,rivale:2,schiri:2,zz:1}[a]||0; }
   // Eine Meldung je Moment (PM 15.12.): Laeuft ein Kontakt-Halt der Kamera, zeigt der Einblender nur dieses Paar (und hoert mit dem Halt auf);
   // alles andere (Angriff, Mitgehen, Abloesung, Messpunkt ...) wartet bis nach dem Halt. Entscheidungen (Rang 4 und 5) bleiben davon unberuehrt.
   const zfEinbPaarPasst=(e,h)=>!!(e&&e.paar&&h&&((e.paar[0]===h.a.id&&e.paar[1]===h.b.id)||(e.paar[0]===h.b.id&&e.paar[1]===h.a.id)));
@@ -839,7 +840,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     });
     // R6 (61-12): Angriff, Mitgehen, Nachjagen, Schlusssprint der Feld-Etappe (leer ausserhalb)
     for(const e of zfRfR6Ereignisse())zfEinbLegen(Z,e);
-    for(const e of zfBzEreignisse())zfEinbLegen(Z,e);   // 61-12 (B3b): Beziehung (Faden, Einblender) und Persoenlichkeit beim Helfen; leer ohne Beziehungen und ohne Hilfe
+    for(const e of zfBzEreignisse())zfEinbLegen(Z,e);
+    for(const e of zfSchiriEreignisse())zfEinbLegen(Z,e);   // 61-14: das Urteil des Schiris ersetzt im selben Moment die Beziehungs-Meldung des Paars (eine Meldung je Moment)   // 61-12 (B3b): Beziehung (Faden, Einblender) und Persoenlichkeit beim Helfen; leer ohne Beziehungen und ohne Hilfe
     // Zieleinlauf: neue Bestzeit oder knapp hinter dem Vordermann
     for(const u of LAEUFER){
       if(u.fertig==null||u.raus)continue;
@@ -1005,6 +1007,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zfFeldLauf:(saat,opt)=>zfFeldLauf(saat,opt),   // R7: Feld-Spur fuer den Kamera-Waechter (tests/zeitfahren-feld-waechter.test.ts), nur Lesen
     zfFeld:()=>zfRfR7Stand(),   // R7: Lesesonde, Gruppen (Name, Abstand, Mitglieder), Abloesungen und Tempofaktoren je Laeufer, schreibt nichts
     zeitfahrenRundfahrtFeld:(q)=>{ const vorher=ZF_RF_R7_QA; ZF_RF_R7_QA=q&&typeof q==='object'?q:null; return vorher; },   // R7: Messhebel, {aus:true} schaltet nur das Hauptfeld und die Fuehrungsarbeit ab (Vergleich mit R6), null = Regel
+    zfSchiri:()=>zfSchiriStand(),   // 61-14: Lesesonde, Schiri der Etappe, Protokoll der Urteile, Zaehler, Zuschlaege, Ausgeschiedene; schreibt nichts
+    schiriQa:(q)=>{ const vorher=ZF_SCHIRI_QA; ZF_SCHIRI_QA=(q===true||q===false||(q&&typeof q==='object'))?q:null; return vorher; },   // 61-14: Messhebel true|false|{id,sehen,haerte,zeitstrafeS,aus}|null (null = Umschlag), nur Aufnahme und Test
     zfBeziehungen:()=>zfBzStand(),   // B3b: Lesesonde, Beziehungen im Feld (Paare, Wert, Posten), laufende Faeden, Persoenlichkeit je Laeufer, schreibt nichts
     beziehungenQa:(q)=>{ const vorher=ZF_BZ_QA; ZF_BZ_QA=q&&typeof q==='object'?q:null; return vorher; },   // B3b: Messhebel {karte:{Name:{Anderer:Wert}}}|{dicht:true}|{aus:true}|null (null = Daten der Spieler), nur Aufnahme und Test
     zfTaktik:()=>zfRfR6Stand(),   // R6: Lesesonde, Fahrertyp, Neigung und laufender Angriff je Laeufer, schreibt nichts

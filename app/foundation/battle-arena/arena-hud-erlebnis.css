@@ -630,6 +630,8 @@ body:has(.oly-arena-buehne[data-voll="1"])>*:not(.oly-arena-buehne){max-height:1
 .oly-hud-erlebnis:has(.sb.zf) .einb{top:calc(20*var(--r))}
 /* Zeitfahren: der Einblender steht unter der Legende des Bandes (top 20r), die Meldung des Motors rutscht darunter, nie darüber. */
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-zf][data-hud-einb] #p2 .arenaraum>.bbugcallout{top:calc(9.4*var(--r))!important}
+/* Auch unter dem Einblender des Zeitfahrens (.zfeinb: Schiri, Angriff, Beziehung ...) steht die Meldung des Motors darunter; vorher nur beim On-Fire-Einblender, sonst lag sie halb unter der Gruppenleiste (15.12., Schiri-Aufnahme). */
+.oly-arena-buehne[data-voll="1"]:has(.oly-hud-erlebnis .zfeinb.auf) .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-zf] #p2 .arenaraum>.bbugcallout{top:calc(9.4*var(--r))!important}
 
 /* ZEITFAHREN, ANZEIGE SCHEIBEN 2 UND 3 (14.12., Entwurf docs/design/zeitfahren-anzeige-13-12.md 3.4 bis 3.6, Mockup public/mockups/zeitfahren-anzeige-13-12.html):
    Einblender der Rennmomente, Balken „gegen die Uhr“, Gesamttabelle (Tab, Regie in ruhigen Phasen, Endstand) mit Kette und Team-Rechnung. */
@@ -641,6 +643,7 @@ body:has(.oly-arena-buehne[data-voll="1"])>*:not(.oly-arena-buehne){max-height:1
 .oly-hud-erlebnis .zfeinb.angriff{--ez:#c2410c}
 .oly-hud-erlebnis .zfeinb.freund{--ez:#2f78c4}
 .oly-hud-erlebnis .zfeinb.rivale{--ez:#b4232a}
+.oly-hud-erlebnis .zfeinb.schiri{--ez:#c99a12}
 .oly-hud-erlebnis .zfeinb.letzter,.oly-hud-erlebnis .zfeinb.fest{--ez:#7a2f9a}
 .oly-hud-erlebnis .zfeinb .por{width:calc(4*var(--r));height:calc(4*var(--r));border-radius:calc(.3*var(--r));border:2px solid #fff;align-self:center}
 .oly-hud-erlebnis .zfeinb .zfe-text{align-self:center;min-width:0}
