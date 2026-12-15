@@ -9240,5 +9240,53 @@
   "diff": 0.0,
   "zeit": "08:12:38",
   "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "issyria",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "0daf4e71-2f5c-4143-9026-6af33ee56313",
+  "jobs": [
+   "78e3d7f1-b6a8-488a-8be2-1ae3541cc50f"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1644.046,
+  "guthaben_nachher": 1644.046,
+  "diff": 0.0,
+  "zeit": "13:06:14",
+  "action_description": "the old elf woman thrusts both open palms forward and the glowing blue and orange rune orbs flare brightly, completing the same attack forward, staying close around her in the picture, then returns to the starting pose. No second weapon, no other character anywhere in the picture."
+ },
+ {
+  "slug": "issyria",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "a04ace57-d5b1-4602-8e04-23dd46dcc283",
+  "jobs": [
+   "4e819206-4538-4018-b1fb-1072636c6e77"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1644.046,
+  "guthaben_nachher": 1644.046,
+  "diff": 0.0,
+  "zeit": "13:06:18",
+  "action_description": "recoils backward sharply as if struck, the bronze-gold shoulders jerking, the two rune orbs flickering, then straightens back into the starting pose. Only the figure moves, the air around it stays empty."
+ },
+ {
+  "slug": "issyria",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "d1fc6b91-c3c0-46ca-8511-5e22f88fee86",
+  "jobs": [
+   "10d3ddb1-911b-4bf9-b131-6edbf422911a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 1644.046,
+  "guthaben_nachher": 1644.046,
+  "diff": 0.0,
+  "zeit": "13:06:23",
+  "action_description": "the two rune orbs flicker out, the old elf woman sinks to her knees with her open palms trembling, then slowly falls onto her side and lies still, the long brown robes settling around her"
  }
 ]

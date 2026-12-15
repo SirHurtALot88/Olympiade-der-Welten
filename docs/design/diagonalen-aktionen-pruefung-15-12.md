@@ -37,3 +37,11 @@ Vorhanden: `scripts/figuren-bestelle-diagonalen.py <slug> <art> <richtung>` (gen
 
 1. Probe an einer Kader-Figur ohne Diagonalen (3 Aufträge höchstens: angriff SO, treffer SO, tod SO, rund 4 Generationen), PM-Sichtung in der Arena, dann Halt.
 2. Danach nach Kader-Teams in Gruppen, je Gruppe ein Aufruf, Reihenfolge nach Einsatz (TDM, Mini-DM, Takeshi, Battlefield).
+
+## Probe 15.12.: Issyria (T-T, Bardin, Elfe, 80 px), Südost
+
+Bestellt: `angriff`, `treffer`, `tod`, je Südost, je ein POST (`figuren-bestelle-diagonalen.py`), Texte neu in `figuren-diagonalen-texte.json`. Bilder geladen mit `figuren-export-diagonalen.py --nur issyria` (3 Streifen, Index `diagonalDirs` gesetzt). Kontaktbogen: `/mnt/project-files/diagonalen/probe-issyria-15-12.png` (Zeilen: Angriff Süd/SO, Treffer Süd/SO, Tod Süd/SO).
+
+**Sichtung:** Gleiche Figur und gleiche Bewegung wie im Süd-Original, Orbs, Rüstung und Haarknoten stimmen, Effekte bleiben im Bild, Tod endet liegend wie im Original. Treffer ist wie im Original dezent.
+
+**Kosten: 8 Generationen für 3 Aufträge** (Guthaben 1.644,05 → 1.636,05), also im Mittel 2,7 je Auftrag, nicht 1,37 / 1,0 wie gerechnet. Die Aufschlüsselung je Art ist aus dem Konto nicht ablesbar (abgerechnet wird verzögert). Vermutung, noch nicht geprüft: Beschreibung plus Figurentext über 400 Zeichen kostet Aufschlag (wie bei VFX). Bei 2,7 je Auftrag wären die 546 Kader-Aufträge rund 1.450 Generationen statt 673, alle 1.270 über 3.400.
