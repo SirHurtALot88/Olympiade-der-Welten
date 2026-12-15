@@ -1,0 +1,387 @@
+# Leichtes Kampf- und Ausdauersystem (Konzept, 15.12.)
+
+Stand: Konzept, von Chris am 15.12. durchgegangen und auf das **Paket „Empfehlung“ (mittel)** festgelegt (Entscheidungen in Abschnitt 16). **Nichts gebaut, nichts gemessen.** Auftrag Chris 15.12. (Regeneration, Ausdauer-Management, Rüstung und Durchdringung, kluge Figuren, passende Zauber). Leitplanken: `docs/design/spiel-bibel.md` (Kontakt-Check), `docs/regeln/abnahme-arena.md` (rho, Pp, Matrix-Sperre).
+
+## 0. Kurzfassung
+
+- **Ein neuer Wert „Regeneration“** mit zwei Unterwerten, beide fest aus den zwölf Attributen gerechnet (kein Würfel): **Lebens-Regeneration** = 50 % Health + 30 % Will + 20 % Determination, **Ausdauer-Regeneration** = 50 % Stamina + 30 % Determination + 20 % Will. Man sieht ihn am Transfermarkt und im Profil.
+- **Bahn (zuerst Rundfahrt):** Zwischen den Etappen lädt die Kraft nicht mehr auf 100 %. Wer gut regeneriert, startet mit etwa 85 bis 90 %, wer schlecht regeneriert und leer ins Ziel kam, mit etwa 60 bis 65 %. Was man spart, nimmt man mit. Dazu Einteilung und Angriffe, damit es drei Ausgänge gibt: bricht ein, schafft es gerade so, hat zu viel gespart.
+- **Kampf (zuerst TDM):** Jede Figur regeneriert immer, aber langsam: 0,2 bis 0,5 % Leben je Sekunde, außerhalb des Gefechts doppelt. Kein Deckel. Ein Heiler heilt mindestens sechsmal so schnell wie die Regeneration im Gefecht.
+- **Tags aus dem Bild:** Waffe gibt es schon, neu kommen **Rüstung** (keine, leicht, mittel, schwer; Chitin und Stein zählen) und bei Zauberern das **Element**. Daraus **Rüstung gegen Durchdringung** in einer einzigen Tabelle, in einem einzelnen Duell zwischen etwa −10 % und +17 %. Jede Waffenklasse und jede Rüstungsklasse liegt im Schnitt bei genau 1,00, Rüstung kostet nichts extra. Schwere Treffer lassen kurz **taumeln**.
+- **Die Figuren müssen es können** (Chris: Top-Prio): sechs einfache Verhaltensregeln auf der bestehenden Zielwahl. Rollen sind nur Tendenzen: Jede Figur bewertet jeden Takt die Lage neu (Lücke in der Front, bedrohte Mitspieler, eigene Lebenspunkte, Reichweite), Persönlichkeit und Beziehungen sind Gewichte. Sechs Prüfszenen werden vor der Freigabe als Aufnahme gezeigt.
+- **Gewählt ist das Paket „Empfehlung“ (mittel):** Regeneration, Ausdauer, kluge Figuren, Zauber-Bild, Rüstung mit Durchdringung, Taumeln und der Gelegenheitsangriff. Flanke, Bluten, Team-Ansage und Resistenzen kommen später.
+- **Messung:** eine Vorher-Messung direkt vor dem Rüstungs-Umbau, eine Nachher-Messung danach, gleiche Saat, neue Kennzahl „Bilanz je Gruppe“. Nur nach Chris' Ja.
+
+## 1. Leitlinien und Ist-Stand
+
+**Chris' Leitlinien (15.12.):** Die Disziplin ist der Star, Systeme nur grob. Alles kommt aus dem Charakter und ist vor dem Kauf ablesbar. Die Eignungsmatrix bleibt maßgeblich, nichts darf übermächtig werden. Der Spieler soll verstehen, was seine Figur tun könnte, aber nichts einstellen müssen.
+
+**Was es schon gibt (gezielt nachgelesen):**
+
+| Baustein | Stand | Fundstelle |
+|---|---|---|
+| Kraftvorrat auf der Bahn mit Verbrauch, Erholung, „eingebrochen“ und „fängt sich“ | vorhanden | `arena-engine/64-02`, `62-07` (`KRAFT_VON`), `63-07` (Rennplan) |
+| Rundfahrt: zwischen den Etappen wieder 100 % Kraft, alle zwölf gehen einmal leer | Befund aus R5 | `arena-engine/61-12` |
+| TDM-Gefecht: vorab gerechnet, Kanäle Stand (Health), Wucht (Power, Torment), Treffer (Awareness), Ermüdung (Stamina), Deckung (Spirit), Schwachstelle (Intelligence), letzter Atem (Determination), Befehl (Charisma) | vorhanden | `arena-engine/82-02` (`tdmKaempfer`) |
+| Zielwahl mit Klugheit und sechs Persönlichkeiten (Bollwerk, Draufgänger, Duellant, Schleicher, Beschützer, Opportunist) | vorhanden | `arena-engine/82-01` (`kzwWahl`) |
+| Rolle und Waffe je Figur (787 Figuren, 5 Rollen, 17 Waffen, 322 noch „unsicher“) | vorhanden | `data/generated/kampfrollen.json` |
+| Aufstellung nach Rolle, Fernabstand, Schuss, Block, Rempler, einfache Neubewertung des Ziels | gebaut als TDM-Schritt P8a, **PR #2290 (Draft)**, noch nicht auf main | `KZW_KOERPER` in `arena-engine/82-01` |
+| Heilung im gerechneten Gefecht, Rückzug, Ausweichen | **fehlt** (TDM-Schritte P8b, P8c) | `docs/design/tdm-benchmark-bau-13-12.md` |
+| Rüstung, Durchdringung, Element, natürliche Erholung im Kampf | **fehlt** | neu |
+
+Auf main laufen im TDM noch alle Figuren mit gleicher Reichweite aufeinander zu und schlagen. Mit P8a (PR #2290) stehen sie nach Rolle und Fernkämpfer halten Abstand. Rückzug, Ausweichen, Erholung und Rüstung gibt es noch nirgends. Das Konzept setzt dort an und baut auf P8a auf.
+
+## 2. Der Wert „Regeneration“
+
+### 2.1 Formeln (Grundwert, 0 bis 100)
+
+```
+Lebens-Regeneration   = 0,50 × Health  + 0,30 × Will          + 0,20 × Determination
+Ausdauer-Regeneration = 0,50 × Stamina + 0,30 × Determination + 0,20 × Will
+Regeneration          = Mittel aus beiden
+```
+
+Merksatz: Der Kern ist beim Leben der Körper (Health), bei der Ausdauer die Lunge (Stamina). Wille und Entschlossenheit stecken in beiden, nur vertauscht gewichtet.
+
+Nachgerechnet über alle 2.984 Figuren aus `data/generated/oly-player-attributes.json`: Beide Werte liegen im Mittel bei 51 bis 52, die mittleren 90 % zwischen etwa 23 und 79 (Leben) und zwischen 27 und 76 (Ausdauer). Sie hängen zusammen (Korrelation 0,71), sind aber nicht dasselbe. Die erste Idee (beide mit Health, Stamina, Will) kam auf 0,92, das wäre fast eine Zahl zweimal gewesen.
+
+### 2.2 Matrix-Regel: so bleibt die Eignung maßgeblich
+
+Der Grundwert ist ein Charakterwert. In einer Disziplin wirkt er nach derselben Regel wie alle bestehenden Kanäle (Menge aus der Eignung, Form aus dem Profil):
+
+> **Jeder Formel-Baustein, den die Matrix dieser Disziplin nicht gewichtet, wird durch die Eignung der Figur in dieser Disziplin ersetzt.**
+
+- TDM gewichtet Health (20) und Determination (6), Will nicht. Lebens-Regeneration im TDM = 0,50 × Health + 0,30 × Eignung + 0,20 × Determination.
+- Zeitfahren gewichtet Stamina (15), Will und Determination nicht. Ausdauer-Regeneration im Zeitfahren = 0,50 × Stamina + 0,50 × Eignung.
+
+Damit kann kein Attribut in einer Disziplin wirken, das die Matrix dort mit 0 führt. Die Stärke des Kanals (Hebel) wird wie üblich über die Pp-Messung eingestellt.
+
+**Zwei ehrliche Warnungen aus den Zahlen:**
+
+1. Lebens-Regeneration geht mit der TDM-Eignung Hand in Hand (Korrelation 0,77). Sie verstärkt also, was die Matrix ohnehin sagt. Unkritisch.
+2. Ausdauer-Regeneration hat mit der Zeitfahr-Eignung fast nichts zu tun (Korrelation 0,06). Stamina zählt dort laut Matrix nur 15 %, und der Code vermerkt, dass Stamina im Zeitfahren schon einmal überzeichnet war. **Jede neue Ausdauer-Wirkung muss deshalb an anderer Stelle Stamina-Wirkung herausnehmen** (zum Beispiel beim Stehvermögen in der zweiten Rennhälfte), sonst kippt die Pp-Abweichung. Das gehört in den Bauauftrag.
+
+### 2.3 Anzeige
+
+- Transfermarkt, Profil, Kaderliste: „Regeneration 46“, darunter klein „Leben 64 · Ausdauer 28“. Nur Zahlen, keine Notenstufe daneben.
+- In der Arena zeigt das HUD den Wert der Disziplin (gezeigt = gebucht, dieselbe Funktion wie die Rechnung).
+- Scouting-Nebel: Der Wert hängt an Attributen. Sind die verdeckt, ist auch die Regeneration verdeckt (Bereich statt Zahl, nie „~Zahl“). Sortieren und Filtern verraten nichts.
+
+## 3. Ausdauer auf der Bahn (zuerst Rundfahrt)
+
+Ziel nach Chris: Nicht alle kommen problemlos durch. Manche brechen ein, manche schaffen es gerade, manche sparen zu viel und fallen zurück.
+
+### 3.1 Übertrag zwischen den Etappen
+
+```
+Erholquote      = 40 % + 0,6 × Ausdauer-Regeneration der Disziplin / 100     (geklemmt 50 bis 90 %)
+Startkraft neu  = Rest im Ziel + (100 % − Rest im Ziel) × Erholquote         (mindestens 55 %)
+```
+
+| Lage im Ziel | schwache Regeneration (35) | mittlere (55) | starke (75) |
+|---|---|---|---|
+| leer (0 % Rest) | 61 % | 73 % | 85 % |
+| knapp (10 % Rest) | 65 % | 76 % | 87 % |
+| gespart (25 % Rest) | 71 % | 80 % | 89 % |
+
+Niemand startet unter 55 %, die meisten zwischen 65 und 88 %. Wer spart, wird belohnt, aber nicht 1:1 (aus 25 Punkten mehr im Ziel werden rund 4 bis 10 Punkte mehr am nächsten Start). Die Etappentafel zeigt je Fahrer die Startkraft der nächsten Etappe als Balken.
+
+### 3.2 Einteilung und Angriff (zusammen mit Rundfahrt-Schritt „Angriffe und Typen“)
+
+Heute gehen alle zwölf einmal leer. Das ist Grundrauschen statt Drama. Vorschlag:
+
+- **Einteilung:** Jede Figur plant ihr Tempo so, dass die Startkraft bis ins Ziel reichen soll. Wie genau der Plan sitzt, kommt aus Intelligence (im Zeitfahren Gewicht 18): Kluge treffen den Punkt, weniger Kluge verschätzen sich um bis zu etwa ±12 % in beide Richtungen. Daraus entstehen von selbst „zu früh leer“ und „zu viel gespart“.
+- **Angriff (Ausreißversuch):** kostet den erhöhten Verbrauch der Rundfahrt-Regel. Eine Figur greift nur an, wenn ihre Rechnung „Kraft jetzt gegen Rest der Strecke“ aufgeht. Mutige Persönlichkeiten rechnen knapper, vorsichtige mit Polster.
+- **Drei sichtbare Ausgänge**, jeweils mit Einblender und Kommentarzeile: „bricht ein“ (gibt es schon), „rettet sich ins Ziel“ (unter 10 % Rest), „hatte noch Körner“ (über 25 % Rest und Platz verloren).
+- **Zielgröße für die Abnahme:** je Etappe 15 bis 30 % Einbrüche statt 100 %, je Etappe ein bis drei Fahrer mit „zu viel gespart“.
+
+Später übertragbar auf Staffel, Climbing, Spurt, Takeshi (alle haben denselben Kraftvorrat).
+
+## 4. Regeneration und Puste im Kampf (zuerst TDM, Format Respawn)
+
+- **Lebens-Regeneration gilt immer, aber langsam** (Chris, 15.12., kein Deckel): je Sekunde **0,2 % + 0,3 % × Lebens-Regeneration der Disziplin / 100** des Maximallebens, also 0,2 bis 0,5 % je Sekunde. **Außerhalb des Gefechts** (3 Sekunden nicht getroffen worden) **doppelt**, also 0,4 bis 1,0 % je Sekunde.
+- **Warum nicht 1 % je Sekunde im Gefecht:** Ein einzelner Angreifer macht im Schnitt rund 3 % Leben je Sekunde. Bei 1 % Regeneration würde jede Ausschaltung etwa anderthalbmal so lange dauern, und es gäbe rund ein Drittel weniger Ausschaltungen. Bei 0,2 bis 0,5 % sind es etwa 10 % weniger, das bleibt im Rahmen.
+- **Bleiben Heiler wichtig? Ja.** Ein Heiler heilt nach Chris' Regel im selben Maß, wie er Schaden machen würde, also rund 3 % je Sekunde an einem Ziel. Das ist sechs- bis fünfzehnmal so viel wie die Regeneration im Gefecht und drei- bis siebenmal so viel wie in Ruhe. Verschnaufen hilft, ersetzt den Heiler aber nicht.
+- **Warum sich Rückzug im Respawn-Format lohnt:** Eine Ausschaltung ist ein Punkt für den Gegner. Wer sich mit 20 % zurückzieht, verweigert diesen Punkt. Allein ist er nach 20 Sekunden Ruhe bei 28 bis 40 %, beim Heiler nach derselben Zeit wieder fast voll.
+- **Puste im Kampf** (ersetzt die heutige starre Regel „ab Takt 10 lässt die Wucht nach“): Vorrat 100. Schlag oder Schuss kostet 4, Sprint oder Flucht 6, normales Laufen 2 je Takt. In Ruhe kommen je Takt 4 + 8 × Ausdauer-Regeneration / 100 zurück. Unter 30 Puste: Wucht und Lauftempo je −25 %. Niemand wird hilflos.
+- **Fernkämpfer sind nicht übermächtig:** Wer zielt und schießt, steht (höchstens 30 % Bewegung in diesem Takt). Er kann aufhören zu schießen und weglaufen oder sich neu aufstellen, macht dann aber keinen Schaden und verbraucht Puste. Im direkten Nahkampf schießt er mit −40 % Schaden.
+
+## 5. Tags aus dem Bild
+
+`data/generated/kampfrollen.json` bekommt zwei Felder dazu. Sichtung wie beim ersten Mal über die Portraits, mit „sicher: ja/nein“, Chris korrigiert.
+
+| Feld | Werte | Regel für die Sichtung |
+|---|---|---|
+| `ruestung` (neu) | keine, leicht, mittel, schwer | Was man sieht. Getragene und natürliche Rüstung zählen gleich: Stoff und Haut = keine, Leder, Fell, dicke Haut = leicht, Kette, Schuppen, Chitin = mittel, Platte, Stein, Metallkörper = schwer. |
+| `element` (neu, nur Rolle Magie, Heiler und Waffe Stab oder Zauber, rund 260 Figuren) | feuer, eis, blitz, gift, schatten, licht, arkan | Nach Bild und Name. Zunächst nur für das Bild des Zaubers (Abschnitt 8), später für Resistenzen. |
+| `waffe` (vorhanden) | 17 Arten, neu dazu **armbrust** | Die 10 Bogen- und 23 Schusswaffen-Figuren einmal nachsehen. |
+
+**Durchdringung kommt aus der Waffe, nicht aus einem eigenen Tag:**
+
+| Durchdringung | Waffen |
+|---|---|
+| 0 (stumpf, leicht) | Fäuste, Peitsche, Instrument |
+| 1 | Klauen, Dolch, Schwert, Bogen, Schild, Stab als Schlagwaffe |
+| 2 | Speer, Axt, Sense, Schusswaffe, Zauber |
+| 3 (bricht Rüstung) | Hammer, Keule, Armbrust, Kanone |
+
+**Assassinen-Regel (Hinterhalt):** Greift ein Assassine jemanden an, der gerade ein anderes Ziel hat, zählt seine Durchdringung als 3, egal mit welcher Waffe. Von vorn bleibt der Dolch ein Messerchen. Das ist Chris' „Rogues kommen besser durch“.
+
+Vorgehen nach der Probe-vor-Masse-Regel: erst 30 Figuren (aktive Kader der menschlichen Teams zuerst), Sichtung durch PM und Chris, dann der Rest.
+
+## 6. Rüstung gegen Durchdringung
+
+### 6.1 Die eine Tabelle
+
+```
+Rüstungsstufe R:  keine 0, leicht 1, mittel 2, schwer 3
+Rohwert = 1 − 0,12 × max(0, R − D)
+Schaden = Grundschaden × Tabellenwert        (Tabellenwert = Rohwert, doppelt ausgeglichen, siehe 6.2)
+```
+
+| Angreifer gegen Rüstung | keine | leicht | mittel | schwer |
+|---|---|---|---|---|
+| Fäuste (D0) | 1,12 | 1,01 | 0,94 | 0,90 |
+| Dolch, Schwert, Bogen (D1) | 1,01 | 1,04 | 0,98 | 0,96 |
+| Axt, Speer, Zauber (D2) | 0,95 | 0,97 | 1,04 | 1,05 |
+| Hammer, Armbrust (D3), Assassine im Hinterhalt | 0,93 | 0,95 | 1,02 | 1,17 |
+
+Leichte Waffen sind gegen Ungepanzerte am besten und prallen an Platte ab. Schwere Waffen brechen Platte und sind gegen Ungepanzerte etwas verschenkt. An schwerer Rüstung macht eine Armbrust rund 30 % mehr als eine Faust (1,17 gegen 0,90).
+
+### 6.2 Nullsummen-Regel (damit nichts übermächtig wird)
+
+- **Rüstung kostet nichts extra** (Chris, 15.12.): Sie gehört zum Charakter und steckt schon in seinen Werten. Kein Abzug bei Tempo oder Puste.
+- **Doppelt ausgeglichene Tabelle:** Die Tabelle wird nach der Sichtung aus der echten Verteilung so gerechnet, dass **jede Waffenklasse im Schnitt genau 1,00 austeilt und jede Rüstungsklasse im Schnitt genau 1,00 einsteckt**. Damit ist keine Rüstungs- und keine Waffenklasse insgesamt besser. Die Zahlen oben gelten für eine angenommene Rüstungsverteilung (25 % keine, 30 % leicht, 30 % mittel, 15 % schwer) und die heutige Waffenverteilung.
+- **Heiler-Kombination:** Weil schwere Rüstung im Schnitt nicht weniger Schaden bekommt, wird ein Heiler dahinter nicht stärker als hinter jedem anderen. In der Nachher-Messung wird das Paar trotzdem eigens geprüft.
+- Tags geben also nie rohe Stärke, sie verschieben nur, **gegen wen** eine Figur gut ist.
+
+### 6.3 Taumeln (kurzer Stun)
+
+Ein Treffer mit Durchdringung 3 (Hammer, Keule, Armbrust, Kanone, Assassine im Hinterhalt) lässt das Ziel mit 12 % Chance taumeln: Es verliert seine nächste Aktion (ein Takt, rund 2,5 Sekunden). Danach ist es vier Takte lang immun, damit niemand dauerhaft festgenagelt wird. Im Bild: vorhandene Treffer-Pose, Sterne über dem Kopf, Einblender „taumelt“, Kamera hält kurz drauf. Keine neue Figuren-Animation nötig.
+
+### 6.4 Lauftempo im Kampf
+
+Entscheidung Chris, 15.12.: **Das Lauftempo kommt nicht aus der Rüstung.** Sie gehört zum Charakter und steckt schon in seinen Werten. Das Tempo kommt aus dem Charakter selbst: Grundtempo wie heute, dazu eine kleine Spanne aus dem Speed-Attribut (Speed 1 etwa −10 %, Speed 99 etwa +10 %) und der Zustand (Puste, Schießen).
+
+Hinweis für den Bau: Die TDM-Matrix führt Speed mit 0. Die Spanne bleibt deshalb klein, braucht eine dokumentierte Sonderregel auf tieferer Ebene (Muster `spiel-eignung-overrides.ts`) und wird in der Schlussmessung geprüft. Sehr langsame Figuren wie der Lava Golem verlieren dadurch etwas gegenüber ihrer Eignung, schnelle gewinnen etwas.
+
+## 7. Die Figuren müssen es können (Top-Prio)
+
+Gebaut wird auf der bestehenden Zielwahl: Jede Figur bewertet jeden Takt ihre Möglichkeiten mit Punkten und nimmt die beste. Neu sind nicht nur Ziele, sondern auch „zurückziehen“, „Abstand halten“, „zum Heiler“ als Möglichkeiten. **Klugheit** (im TDM Intelligence und Awareness) bestimmt, wie oft die Figur wirklich die beste nimmt. **Persönlichkeit** verschiebt die Schwellen.
+
+| Nr. | Regel | Woran man es sieht |
+|---|---|---|
+| V1 | **Abstand nach Rolle** (in P8a schon gebaut): Nahkämpfer gehen vorn rein, Fernkämpfer und Magier bleiben auf Schussweite, Heiler hinter den eigenen Leuten. | Kein Knäuel, eine erkennbare Linie. |
+| V2 | **Erreichbarkeit** (in P8a nur in einfacher Form, hier ausbauen): „Komme ich in drei Takten ran?“ Wenn nicht (Ziel flieht, ich bin zu langsam), sinkt dieses Ziel stark im Wert. | Der Golem lässt von der Schützin ab und nimmt den Nächsten. Einblender „wechselt Ziel“. |
+| V3 | **Passt meine Waffe?** Ziele, an deren Rüstung ich abpralle, werden abgewertet, passende aufgewertet. | Der Faustkämpfer sucht sich den Ungepanzerten, die Armbrust den Gepanzerten. |
+| V4 | **Rollen-Neigung, kein Zwang:** Assassinen und Schleicher neigen dazu, Fernkämpfer, Magier und Heiler zu jagen, bevorzugt solche, die gerade woanders hinschauen. Ob sie es tun, entscheidet die Lage (siehe 7.1). | Mal umläuft einer die Front, mal steht derselbe in der Lücke. |
+| V5 | **Rückzug:** Unter 35 % Leben (mutig 25 %, vorsichtig 45 %) zieht sich die Figur zurück, zum eigenen Heiler, wenn es einen gibt, sonst weg vom Gegner. Sie kommt wieder, sobald die Lage es hergibt (mehr Leben, Mitspieler in Not, Gegner geschwächt). | Einblender „zieht sich zurück“, Lebensbalken füllt sich. |
+| V6 | **Ausweichen für Fernkämpfer:** Kommt ein Nahkämpfer auf zwei Takte heran, hört die Figur auf zu schießen und stellt sich neu auf, wenn sie schneller ist. Sonst schießt sie weiter oder wechselt das Ziel. | Die Schützin weicht dem Golem aus. |
+
+### 7.1 Wer macht was? Laufende Entscheidung statt fester Verteilung (Chris, 15.12.)
+
+Es gibt **keine Quoten und keine festen Aufgaben**. Vorgegeben sind nur Tendenzen. Jede Figur bewertet in jedem Takt neu, was die Lage gerade braucht, und nimmt das, was für sie den höchsten Nutzen hat. Ein Team voller Ninjas stellt sich deshalb von selbst auf, wenn es nötig wird, und jagt geschlossen, wenn niemand die eigenen Leute bedroht.
+
+**Die Möglichkeiten jeder Figur in jedem Takt:** Lücke in der Front schließen, einen bestimmten Gegner angreifen, die hintere Reihe des Gegners jagen, einen bedrohten Mitspieler schützen, Abstand halten und schießen oder heilen, zurückziehen.
+
+**Die Bewertung:**
+
+```
+Nutzen = Lage × Neigung + Beziehung + Dranbleiben − Risiko
+```
+
+| Teil | Bedeutung | Woher |
+|---|---|---|
+| **Lage** (0 bis 1) | Wie sehr braucht die Situation das gerade? Lücke in der Front: wie viele Gegner laufen ungehindert auf die eigenen Schützen und Heiler zu. Jagdchance: steht die hintere Reihe des Gegners ungedeckt, und komme ich in drei Takten hin. Schutz: wird ein Mitspieler gerade angegangen. Rückzug: wie wenig Leben habe ich, ist ein Heiler nah, bin ich in Unterzahl. | aus dem Spielfeld, jeden Takt neu |
+| **Neigung** (etwa 0,5 bis 1,5) | Wie gern macht diese Figur das? Reines Gewicht, kein Schalter. | Persönlichkeit (`leitePers`: Bollwerk, Beschützer, Duellant, Draufgänger, Opportunist, Schleicher), Robustheit (Lebenspunkte plus Rüstung), Kampfrolle und Waffe aus dem Bild, Slot aus der Aufstellung des Managers |
+| **Beziehung** (höchstens ±0,3) | Freund in Gefahr zieht an, ein Rivale als Ziel zieht an. | siehe unten |
+| **Dranbleiben** (+0,15) | Kleiner Bonus für das, was die Figur schon tut. Verhindert Flackern. | laufende Handlung |
+| **Risiko** | Erwarteter Schaden auf dem Weg dorthin. Mutige ziehen wenig ab, Vorsichtige viel. | Abstand, Gegner am Weg, Persönlichkeit |
+
+- **Die Figuren sehen einander.** Schließt einer die Lücke, sinkt die Lage „Lücke“ sofort für alle anderen. Reihum entscheidet zuerst, wer am stärksten zu etwas neigt, die Nächsten sehen das schon. So entsteht die Aufteilung aus der Situation und ändert sich mit ihr.
+- **Klugheit** (im TDM Intelligence und Awareness) bestimmt, wie genau eine Figur die Lage einschätzt. Kluge lesen sie richtig, weniger Kluge verschätzen sich sichtbar. Kein Würfel entscheidet, was richtig wäre.
+- **Der Manager steuert mit**, ohne etwas Neues einzustellen: Der Slot, in den er eine Figur stellt, verschiebt ihre Neigung leicht. Für KI-Teams gilt dasselbe.
+- Auch die Zahlen in V1 bis V6 (zum Beispiel Rückzug ab etwa 35 % Leben) sind solche Tendenzen in derselben Bewertung, keine harten Schwellen.
+- Es ist reine Entscheidung: Niemand wird stärker oder schwächer, die Figuren handeln nur anders.
+
+**Beispiel 1: derselbe Ninja (Schleicher, Dolch, leichte Rüstung) in drei Lagen**
+
+| Lage auf dem Feld | Lücke schließen | Jagen | Zurückziehen | Er tut |
+|---|---|---|---|---|
+| Zwei robuste Mitspieler halten die Front, der gegnerische Schütze steht frei. | 0,1 × 0,7 = 0,07 | 0,9 × 1,4 = 1,26 | 0,0 | **jagt den Schützen** |
+| Team aus sechs Ninjas, niemand steht vorn, zwei Gegner laufen auf den eigenen Heiler zu. Der Schütze steht hinter der gegnerischen Linie. | 0,9 × 0,7 = 0,63 | 0,4 × 1,4 − 0,2 Risiko = 0,36 | 0,1 | **stellt sich in die Lücke** |
+| Er steht vorn und hat nur noch 30 % Leben. | 0,6 × 0,7 = 0,42 | 0,2 | 0,7 × 1,3 = 0,91 | **zieht sich zurück**, die Lücke wächst, ein anderer rückt nach |
+
+In der zweiten Lage entscheiden die Ninjas mit den meisten Lebenspunkten zuerst (höhere Neigung zur Front). Sobald die Gegner gebunden sind, fällt „Lücke“ für die übrigen auf etwa 0,2, und sie gehen jagen. Wie viele vorn stehen, hängt also davon ab, wie viele Gegner anlaufen, nicht von einer Quote.
+
+**Beispiel 2: Lava Golem (robust, schwere Rüstung, hält von Haus aus die Linie) in drei Lagen**
+
+| Lage auf dem Feld | Linie halten | Beste andere Möglichkeit | Er tut |
+|---|---|---|---|
+| Gegnerische Nahkämpfer drücken auf die eigene Bogenschützin. | 0,6 × 1,5 = 0,90 | jagen: 0,3 × 0,6 = 0,18 | **hält die Linie** |
+| Der Gegner hat nur noch Fernkämpfer, niemand läuft an. | 0,0 | jagen: 0,8 × 0,6 − 0,1 Risiko = 0,38 | **marschiert auf die Fernkämpfer** |
+| Wie in der ersten Zeile, aber sein Freund wird hinten von einem Assassinen angegangen. | 0,90 | Freund beschützen: 0,6 × 1,1 + 0,3 Beziehung = 0,96 | **dreht um und hilft dem Freund** |
+
+**Freundschaften und Rivalitäten auf dem Feld**
+
+- **Schon vorhanden:** die Beziehungsmatrix der Teams (−5 bis +5, `lib/rivalries/team-rivalries.ts`). Gegen ein verfeindetes Team ziehen die Figuren weniger Risiko ab und bleiben länger im Kampf, je stärker die Feindschaft, desto mehr.
+- **Sobald Freundschaften und Rivalitäten zwischen einzelnen Spielern eingebaut sind:** Ein bedrohter Freund hebt den Nutzen „schützen“ um bis zu 0,3. Ein persönlicher Rivale als Ziel hebt den Nutzen „angreifen“ um bis zu 0,3. Im Bild: Einblender „eilt zu Hilfe“ und „hat noch eine Rechnung offen“, der Kommentar nennt die Beziehung.
+- Der Deckel von 0,3 sorgt dafür, dass eine Beziehung eine knappe Entscheidung kippt, aber niemanden blind ins Verderben schickt.
+- Auch das ändert nur Verhalten, keine Werte.
+
+**Gegen Flackern:** Eine getroffene Entscheidung gilt mindestens zwei Takte.
+
+**Sechs Prüfszenen (Pflicht vor jeder Freigabe, als Aufnahme mit Abstandsangabe):**
+
+1. Langsamer Schwerer jagt Bogenschützin: Sie weicht aus, er wechselt das Ziel.
+2. Assassine findet den gegnerischen Schützen oder Heiler.
+3. Angeschlagener zieht sich zum Heiler zurück, wird geheilt, kommt wieder.
+4. Faustkämpfer vor Plattenrüstung wechselt auf ein passendes Ziel.
+5. Zehn Takte ohne Flackern (keine Figur wechselt jeden Takt die Meinung).
+6. Team aus sechs Assassinen in zwei Lagen: Laufen Gegner auf die eigenen Leute zu, bildet sich von selbst eine Front. Läuft niemand an, jagen alle. Dieselbe Figur handelt in beiden Lagen verschieden.
+
+Besteht eine Szene nicht, geht der Schritt zurück. Erst wenn das Verhalten sitzt, kommt die Rüstung dazu. Sonst bauen wir Werte, die niemand ausspielt.
+
+## 8. Zauber, die nach Zauber aussehen
+
+Heute schießt ein Zauberer im Bild dasselbe wie alle anderen. Vorschlag ohne neue Fähigkeiten:
+
+- Jeder Zauberer wirft **einen kleinen Blitz in seinem Element** (Feuerblitz, Eissplitter, Funke, Giftpfeil, Schattenstachel, Lichtstrahl, Arkan-Geschoss). Klein und gerichtet, kein Flächenzauber. Einschlag in derselben Farbe.
+- Gerechnet wird wie bisher (Waffe „Zauber“, Durchdringung 2). Reine Anzeige, die Wertung bewegt sich nicht.
+- Bestellung: sieben Geschosse und sieben Einschläge als VFX, grob 15 bis 20 PixelLab-Generationen. VFX sind frei bestellbar. Zuerst ein einziger Feuerblitz als Stilprobe (höchstens 3 Generationen), dann Halt und Sichtung.
+- Die Figuren selbst bekommen keine neuen Animationen (dafür bräuchte es Chris' Freigabe je Fall).
+
+## 9. Vier weitere Ideen aus Rollenspielen
+
+| Idee | Vorbild | Was sie bringt | Aufwand, Risiko | Empfehlung |
+|---|---|---|---|---|
+| **A. Gelegenheitsangriff:** Wer sich aus dem Nahkampf löst, kassiert einen freien Schlag. | D&D | Weglaufen kostet etwas, die Frontlinie hält wirklich, Fernkämpfer werden nicht zu stark. „Linie halten“ wird messbar für die Support-Spalte. | klein | **ja, mit der Rüstung** |
+| **B. Rücken und Flanke:** Treffer von hinten oder von der Seite +15 % Schaden. | XCOM, D&D | Stellung zählt, Assassinen bekommen ihre Bühne, gut sichtbar. | mittel (braucht Blickrichtung im Gefecht) | später, nach den Prüfszenen |
+| **C. Drei kleine Zustände:** Taumeln (schwere Treffer), **Bluten** (Dolch, Klauen: stoppt die natürliche Regeneration für vier Takte), Verlangsamt (Eis-Zauber). | fast jedes Rollenspiel | Leichte Waffen bekommen eine Aufgabe gegen dicke Regenerierer, Elemente fühlen sich verschieden an. Höchstens drei Zustände, jeder mit eigenem Symbol. | mittel, Balance-Risiko | Taumeln jetzt, Bluten nach der Nachher-Messung, Verlangsamt mit den Resistenzen |
+| **D. Team-Ansage:** Der Manager ruft einmal je Spiel „Alle auf den Heiler“, „Linie halten“ oder „Rückzug“. | Teamfight Manager, Football Manager | Der Spieler greift ein, ohne Werte zu ändern (Bibel: zwei bis drei Eingriffe, nur Verhalten). Passt zum TDM-Schritt „Eingriffe“. | mittel, Mehrspieler und KI müssen es auch nutzen | ja, als eigener späterer Schritt |
+
+**Bewusst nicht:** Mana und Fähigkeiten-Leisten, Talentbäume, Ausrüstungs-Gegenstände zum Anlegen, kritische Treffer als eigener Wert, Resistenz-Tabellen im ersten Schritt. Das wäre für 1 von 20 Disziplinen zu tief.
+
+## 10. Drei Pakete zum Zusammenstellen
+
+**Entschieden (Chris, 15.12.): Paket „Empfehlung“ (mittel).** „Voll“ wäre für ihn noch größer gedacht (mit Interaktion und allen möglichen Systemen) und kommt erst später.
+
+| Paket | Inhalt | Wirkung |
+|---|---|---|
+| **Schlank** | Regeneration (Anzeige, Übertrag Rundfahrt, Erholung im Kampf), Verhaltensregeln V1, V2, V5, V6, Zauber-Bild | Rückzug und Ausdauer zählen, keine Rüstung |
+| **Empfehlung** | Schlank + Tags + Rüstung und Durchdringung + Taumeln + V3, V4 + Idee A | Chris' Beispiele (Assassine, Armbrust, Messerchen gegen Platte) funktionieren sichtbar |
+| **Voll** | Empfehlung + Ideen B, C, D, später Resistenzen (Lava Golem feuerfest) | meiste Tiefe, zwei weitere Messrunden |
+
+In einem Satz: **Schlank** heißt Ausdauer, Regeneration und kluge Figuren, aber noch keine Rüstung. **Empfehlung** nimmt die Rüstung mit Durchdringung, das Taumeln und „Weglaufen aus dem Nahkampf kostet einen Schlag“ dazu. **Voll** nimmt außerdem Flanke, Bluten, Team-Ansage und später Resistenzen dazu. Die Frage ist nur, wie weit wir jetzt bauen.
+
+Jede Zeile ist einzeln wählbar. Die Reihenfolge in Abschnitt 13 lässt nach jedem Schritt einen sauberen Halt zu.
+
+## 11. Transfermarkt und KI-Einkauf
+
+- **Anzeige am Markt und im Profil:** Rolle, Waffe, Rüstung, Element als kleine Symbole in einer Zeile, dazu Regeneration als Zahl. Das ist keine Vertragsrolle (die bleibt verboten), nur das, was man am Bild ohnehin sieht.
+- **KI-Einkauf nach Tags: Empfehlung nicht bauen.** Die KI kauft weiter nach Eignung. Erst wenn die Praxis zeigt, dass KI-Teams einseitig werden (zum Beispiel kein einziger Fernkämpfer), käme ein winziger Zusatz: höchstens 2 % Aufschlag auf den Kaufwunsch, und nur, wenn dem Team eine Rolle ganz fehlt.
+
+## 12. Mess-Plan (nur Plan, gemessen wird erst nach Chris' Ja)
+
+Es gilt Chris' Regel vom 15.12.: Features zuerst bauen, gemessen wird am Ende. Die Vorher-Messung M0 ist die eine Ausnahme, die Chris selbst genannt hat (Vorher und Nachher um den Rüstungs-Umbau). Auch sie läuft erst nach seinem Ja. Bis dahin bleiben alle Wertungs-Scheiben hinter ihrem Stempel im Spiel aus.
+
+| Punkt | Wann | Was |
+|---|---|---|
+| **M0 Vorher** | nach Regeneration und Verhalten, direkt vor der Rüstung. Die Tags sind dann schon gesichtet, damit man die alte Welt nach den neuen Gruppen auswerten kann. | alles unten |
+| **M1 Nachher** | nach Rüstung, Durchdringung, Taumeln, Gelegenheitsangriff | dasselbe, gleiche Saat, gleiche Kader |
+| M2 | später, nach Resistenzen und Bluten | dasselbe |
+
+**Kennzahlen TDM (Respawn):**
+
+- Pflicht wie immer: rho je Spiel gegen reine Eignung (Schranke 0,75, zuletzt 0,94), Pp-Abweichung je Kadergröße 2 bis 6 (höchstens 25, zuletzt 10 bis 21), Dauer.
+- **Neu, Bilanz je Gruppe:** mittlere Leistung minus Erwartung aus der Eignung, getrennt nach Rolle, Waffenklasse (D0 bis D3), Rüstungsklasse und Regenerations-Drittel. Ziel: jede Gruppe innerhalb ±0,25 PP (ein Top-Spieler liegt um 5 PP). Dazu das Paar „schwere Rüstung plus Heiler im Team“.
+- **Verhalten:** Rückzüge je Spiel und wie viele gelingen, Zielwechsel, Heilungen, Taumeln, Ausschaltungen je Spiel (soll sich um höchstens ±15 % bewegen).
+
+Rahmen wie bei der Respawn-Messung: 48 Spiele, zwei Saatstämme, 32 KI-Teams, symmetrische Sonde. Rechenzeit je Messpunkt grob 45 bis 60 Minuten.
+
+**Kennzahlen Bahn (in der Rundfahrt-Abnahme):** Anteil Einbrüche je Etappe (Ziel 15 bis 30 %), Anteil „zu viel gespart“, Verteilung der Startkraft in Etappe 2 und 3 (Ziel 60 bis 90 %), Stamina-Anteil in der Pp-Messung (Matrix 15).
+
+## 13. Bauscheiben (je ein PR, Bau durch Sonnet, Wertungs-PRs mit Stempel, Rückweg und Opus-Review)
+
+Reihenfolge nach Chris' Vorgabe „erst Zeitfahren, dann TDM“. Eine Arena, ein Thread.
+
+| Scheibe | Inhalt | Art |
+|---|---|---|
+| A1 | Wert Regeneration rechnen und anzeigen (Profil, Markt, Kaderliste, Nebel) | nur Anzeige |
+| A2 | Übertrag zwischen den Etappen, Startkraft an der Etappentafel | Wertung, Stempel `ausdauerHaushalt`, Rückweg `OLY_AUSDAUER_HAUSHALT=alt` |
+| A3 | Einteilung, Angriff, drei Ausgänge (im Rundfahrt-Schritt Angriffe), Stamina an anderer Stelle zurücknehmen | Wertung |
+| K1 | Tags sichten: Rüstung, Element, Armbrust. Probe 30, Halt, dann alle. Symbole am Markt. | Daten und Anzeige |
+| K2 | Verhalten V2 ausbauen, V6 Ausweichen, „wer schießt, steht“, laufende Nutzen-Bewertung mit Team-Beziehungen (7.1), Prüfszenen 1, 5 und 6. Baut auf P8a (PR #2290, V1 ist dort schon drin) auf, im TDM-Plan Schritt P8c. | Wertung, Stempel `kampfLeicht`, Rückweg `OLY_KAMPF_LEICHT=alt` |
+| K3 | Erholung, Puste, Heilung im gerechneten Gefecht, Rückzug V5, Prüfszene 3. Zusammen mit TDM-Schritt P8b. | Wertung |
+| M0 | Vorher-Messung | nach Chris' Ja |
+| K4 | Rüstung, Durchdringung, Taumeln, V3, V4, Gelegenheitsangriff, Prüfszenen 2 und 4 | Wertung |
+| M1 | Nachher-Messung, Tabelle aus der echten Verteilung neu ausgleichen | nach Chris' Ja |
+| K5 | Zauber-Bild je Element (Stilprobe, Halt, dann Rest) | nur Anzeige |
+| später (nicht im gewählten Paket) | Bluten, Flanke, Team-Ansage, Resistenzen, Übernahme in Mini-DM und Battlefield | einzeln |
+
+Das alte TDM-Format (Best of 3) bleibt unberührt.
+
+## 14. Beispiele an drei echten Figuren
+
+Tags nach Sichtung der Portraits (Rüstung und Element sind Vorschläge für die neue Spalte).
+
+| | Lava Golem | Camille | Elyssa Nightclaw |
+|---|---|---|---|
+| Bild | Steinkoloss in Flammen | vermummte Bogenschützin in Leder | Echsen-Assassine mit Dolch |
+| Rolle, Waffe (vorhanden) | Nahkampf, Fäuste | Fernkampf, Bogen | Assassine, Dolch, heilt (Tag) |
+| Rüstung (neu) | **schwer** (Stein) | **leicht** | **leicht** |
+| Element (neu) | Feuer (erst für Resistenzen) | keines | keines |
+| Health / Stamina / Will / Determination | 99 / 29 / 35 / 21 | 43 / 34 / 10 / 49 | 45 / 38 / 53 / 50 |
+| Lebens-Regeneration | **64** | **34** | **48** |
+| Ausdauer-Regeneration | **28** | **34** | **45** |
+| Regeneration (Anzeige) | 46 | 34 | 47 |
+| Eignung TDM / Zeitfahren | 64 / 13 | 44 / 64 | 46 / 64 |
+| Lebens-Regeneration im TDM | 73 | 44 | 46 |
+| Regeneration je Sekunde im Gefecht / in Ruhe | 0,42 % / 0,84 % | 0,33 % / 0,66 % | 0,34 % / 0,68 % |
+| Lauftempo im Kampf (aus Speed 1 / 85 / 85) | rund −10 % | rund +7 % | rund +7 % |
+| Ausdauer-Regeneration im Zeitfahren | 21 | 49 | 51 |
+| Erholquote zwischen Etappen | 53 % | 69 % | 71 % |
+
+**Rundfahrt:** Camille fährt Etappe 1 zu forsch und kommt leer ins Ziel: Etappe 2 beginnt sie mit 69 %. Elyssa teilt besser ein und hat 25 % übrig, verliert dafür zwei Plätze: Sie startet mit 78 % und kann in Etappe 2 früher angreifen. Der Lava Golem bekäme nur die Untergrenze von 55 %, er gehört mit Eignung 13 aber ohnehin nicht aufs Rad.
+
+**Kampf:** Der Golem (Fäuste, D0) macht gegen beide leicht Gerüsteten 1,01. Camilles Pfeile (D1) machen an seinem Stein 0,96, an Elyssa 1,04. Elyssas Dolch macht von vorn am Golem ebenfalls 0,96, im Hinterhalt 1,17 mit Taumel-Chance. Eine Armbrust käme am Golem auf 1,17 mit Taumel-Chance, ein Faustkämpfer nur auf 0,90.
+
+**Die Szene aus Chris' Beispiel:** Der Golem (Speed 1, rund 16 % langsamer als sie) läuft auf Camille zu. Sie steht und schießt, bis er auf zwei Takte heran ist (V6), hört dann auf und stellt sich neu auf. Der Golem merkt nach drei Takten, dass er sie nicht erreicht (V2), und nimmt den nächsten Gegner. Camilles Pfeile bringen am Stein wenig (V3), bei sonst gleicher Lage schießt sie lieber auf einen leicht Gerüsteten. Elyssa sieht, dass zwei Robustere die Front halten und der gegnerische Heiler ungedeckt steht, umläuft die Linie und sticht ihn von hinten (V4). Wird der Golem auf 30 % heruntergeschossen, zieht er sich zurück, steht nach 20 Sekunden Ruhe wieder bei rund 47 % und entscheidet dann nach Lage, ob er wieder reingeht.
+
+## 15. Kontakt-Check der Bibel
+
+| Frage | Antwort |
+|---|---|
+| 1 Bild = Wertung | ja: jede neue Rechnung hat ein Bild (Rückzug, Taumeln, Zielwechsel, Blitz), Prüfszenen mit Abstandsprüfung |
+| 2 Kontakt passend | ja: Nahkampf nur bei echter Nähe, Schuss nur in Schussweite |
+| 3 Rollen sichtbar | ja: Abstand nach Rolle, Element-Blitze |
+| 4 Persönlichkeit sichtbar | ja: Persönlichkeit und Beziehungen als Gewichte in jeder Entscheidung |
+| 5 Dreck mit Folgen | unverändert (Schiri kommt mit dem eigenen TDM-Schritt) |
+| 6 Spannung | ja: Rückzug und Rückkehr, Einbruch und „noch Körner“ |
+| 7 Dauer | unverändert 4:00, Rundfahrt wie geplant |
+| 8 Varianten | unverändert |
+| 9 Mehrere Wege, Matrix unangetastet | ja: Matrix-Regel 2.2, Nullsummen-Regel 6.2 |
+
+## 16. Entscheidungen von Chris (15.12.)
+
+| Nr. | Frage | Antwort Chris |
+|---|---|---|
+| 1 | Lauftempo im Kampf aus der Rüstung? | **Nein.** Die Rüstung gehört zum Charakter und ist in seinen Werten schon einberechnet. Umgesetzt: kein Tempo- und kein Puste-Abzug für Rüstung, Tempo aus dem Charakter (6.2, 6.4). |
+| 2 | Startkraft zwischen den Etappen 55 bis 90 %? | **Ja.** |
+| 3 | Selbstheilung nur bis 70 %? | **Nein.** Regeneration gilt immer, nur langsam, kein Deckel. Umgesetzt mit 0,2 bis 0,5 % je Sekunde, in Ruhe doppelt (Abschnitt 4). Chris: „passt erstmal“. |
+| 4 | Welches Paket (Schlank, Empfehlung, Voll) und welche Zusatzideen? | **Empfehlung (mittel).** Damit gebaut werden die Scheiben A1 bis A3 und K1 bis K5 samt Idee A (Gelegenheitsangriff). Die Ideen B, C (außer Taumeln) und D sowie Resistenzen bleiben für später. |
+| 5 | KI kauft weiter nur nach Eignung, Tags nur als Symbole am Markt? | **Ja.** |
+
+Dazu aus dem Verlauf: Rollen und Aufgaben nie fest verteilen, nur Tendenzen, Entscheidung je Situation (7.1). Freundschaften und Rivalitäten sollen auf dem Feld wirken (7.1).
+
+Offen ist damit nichts mehr. Nächster Schritt ist der Bau in der Reihenfolge von Abschnitt 13, jede Scheibe in einem eigenen kurzen Thread. Eine Annahme ist noch unbestätigt: Lauftempo im Kampf mit kleiner Spanne aus dem Speed-Attribut (6.4).
+
+## 17. Hinweise für den Bau
+
+- Kanäle nach dem Muster `kanal(hebel, [attribute])` in `tdmKaempfer` (`arena-engine/82-02`): gewichtet automatisch mit der Matrix, Attribute mit Gewicht 0 wirken nicht. Die Regel aus 2.2 ist dasselbe Prinzip mit festen Anteilen.
+- Verhalten als weitere Summanden und Möglichkeiten in `kzwWahl` und `kzwBewegen` (`arena-engine/82-01`), nach P8a auf `KZW_KOERPER` aufsetzen (Lehre von dort: Zielwechsel und Rempler hart drosseln). Eigene Würfel-Zwecknummern, damit alte Würfe sich nicht verschieben.
+- Respawn-Pfad ist `tdmSchlagwechselRespawn`. Heilung existiert bisher nur im alten Echtzeit-Pfad (`52-01`) und muss ins gerechnete Gefecht.
+- Bahn: Übertrag in `zfRfEtappenEnde()` (`61-12`), Vorrat `u.reserve` und `u.reserveMax` (`62-07`, `64-02`), Rennplan `u.tempo` und `u.ab` (`63-07`).
+- Neue Felder an Kämpfer- und Läuferobjekten, die nur der Anzeige dienen, in eine WeakMap. Engine nur über die Module ändern, dann `node scripts/engine-zusammensetzen.mjs`.
+- Jede Wertungs-Scheibe: Fingerabdruck-Soll neu schreiben und die geänderten Zeilen im PR nennen, Sicht-Wächter (Nähe, Blick, Kamera, Weg) erweitern, Mehrspieler und Delegation beachten.
+- Tags erzeugen über `scripts/generiere-kampfrollen.mjs` (`--pruefen` schützt die Mischrollen-Regel).
