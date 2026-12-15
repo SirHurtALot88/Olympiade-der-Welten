@@ -444,9 +444,10 @@ export function formatVarianteFuer(
   const standard = standardFormat(disziplinId);
   if (!standard || !disziplinId) return null;
   const md = spieltagVon(gameState, matchdayId);
-  // Disziplin mit eigenem Format-Stempel (TDM): nicht gezogen, sondern vom Regel-Stempel bestimmt (gilt nur im Battle-Modus).
+  // Disziplin mit eigenem Format-Stempel (TDM): nicht gezogen, sondern vom Regel-Stempel bestimmt; IMMER dessen Antwort, auch
+  // ausserhalb des Battle-Modus (Hash und Anker rechnen ueber `tdmFormatIdFuer`, die Abfrage darf nicht davon abweichen).
   const eigener = FORMAT_VARIANTEN[disziplinId]?.stempelFormat;
-  if (eigener) return gameState?.scenarioMeta?.gameMode === "battle" ? eigener(gameState, md) : standard;
+  if (eigener) return eigener(gameState, md);
   if (!md || !formatVariantenRegieren(gameState, disziplinId, md)) return standard;
   const s = stempelVon(gameState)!;
   const f = s.ziehung?.[md]?.[disziplinId] ?? zieheFormat(s.seasonId, md, disziplinId);

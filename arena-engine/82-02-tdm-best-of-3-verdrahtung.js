@@ -377,14 +377,14 @@
         ereignisse.push({typ:schwach?"schwachstelle":"treffer", wer:A.idx, ziel:ziel.idx, wucht:r10(dmg)});
       }
       // 3) WER FAELLT? Letzter Atem je Leben; sonst K.o. (gutgeschrieben dem, der in diesem Takt den meisten Schaden gemacht hat). Rueckkehr zu Beginn des dritten Folgetakts,
-      // ausser sie fiele in die Schlussphase: dann bleibt die Figur liegen.
+      // ausser der Fall liegt schon in der Schlussphase (Fall-Takt nach rueckLetzt): dann bleibt die Figur liegen.
       for(const k of kaempfer){
         if(k.raus||k.stand>0)continue;
         if(!k.atemWeg&&wurf(k.idx,t,Z.atem)<k.atem){
           k.atemWeg=true; k.stand=1; ereignisse.push({typ:"atem", wer:k.idx}); continue;
         }
         k.raus=true; k.rausTakt=t; k.stand=0; k.st.tode++;
-        const r=t+1+Q.rueck; k.rueckTakt=r<=Q.rueckLetzt?r:null;
+        k.rueckTakt=t<=Q.rueckLetzt?t+1+Q.rueck:null;   // Pruefung auf den FALL-Takt: wer vor 0:30 faellt, kommt zurueck (auch ueber die Schlussgrenze hinaus)
         const m=schadenJe.get(k);
         let bester=null,bw=-1;
         if(m)for(const [A,w] of m)if(w>bw||(w===bw&&A.idx<bester.idx)){bester=A;bw=w;}
@@ -438,7 +438,8 @@
     const pl=bfPodPlatzierungAus(N,g.punkte,new Array(N).fill(0),new Array(N).fill(null),teamWert,true);
     const summe=kaempfer.reduce((a,x)=>a+Math.max(0,x.wert),0)||1;
     // BUCHUNG: der Seitenstand sind die Ausschaltungen; entscheidet der Team-Impact bei Gleichstand, bekommt der Sieger einen Entscheidungspunkt dazu (sonst buchte das Spiel ein Unentschieden).
-    const impactSieger=g.entscheidung==="impact"&&pl.sieger!=null?pl.sieger:null;
+    // Letzter Gleichstandsbrecher (P7c): ist selbst der Team-Impact auf drei Stellen gleich, entscheidet die Saat (deterministisch, nie ein Unentschieden).
+    const impactSieger=g.entscheidung==="impact"?(pl.sieger!=null?pl.sieger:(Math.abs(Math.floor(saatN))%N)):null;
     return {disziplin:"tdm", saat:saatN, format:"respawn", ende:g.ende, entscheidung:g.entscheidung, takte:g.gespielt,
       teams:Array.from({length:N},(_,s)=>({side:s, punkte:g.punkte[s], seite:g.punkte[s]+(impactSieger===s?1:0),
         lebend:lebend[s], rausT:g.rausTakt[s], eventPlatz:pl.platz[s], ligaPunkte:pl.ligaPunkte[s], wertung:+teamWert[s].toFixed(3)})),

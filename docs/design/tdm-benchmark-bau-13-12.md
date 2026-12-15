@@ -293,7 +293,7 @@ Aufteilung k=6 Respawn, Strom 0: power 25,2 (Matrix 28), charisma 15,9 (10), hea
 
 ### Prüfung
 
-- `tests/tdm-format-respawn.test.ts` (9: 5 s Rückkehr, 1,5 s Schutz, Schlussphase ohne Rückkehr, Gleichstand, Verlängerung, Impact-Entscheidung, Determinismus, Ereignis-Info, „serie“ bit-gleich zu vor P7 für Saaten 1/7/42), `tdm-format-stempel`, `tdm-format-anker` (4), `tdm-team-text-dauer-regel`, `dauer-tdm-01-12` (Stempel „alt“), `format-varianten-29-11`, `arena-regie`, `arena-hud-kampf`, `arena-sonden-schluessel` (325 Sonden), `engine-module-konsistent`, `arena-eingabe-stabil/instabil`, Saisonwechsel-Wächter `scripts/pruefe-saisonwechsel-stempel.ts stempel` (0 Fehler).
+- `tests/tdm-format-respawn.test.ts` (9: 5 s Rückkehr, 1,5 s Schutz, Schlussphase ohne Rückkehr, Gleichstand, Verlängerung, Impact-Entscheidung, Determinismus, Ereignis-Info, „serie“ bit-gleich zu vor P7 für Saaten 1/7/42), `tdm-format-stempel`, `tdm-format-anker` (4), `tdm-team-text-dauer-regel`, `dauer-tdm-01-12` (Stempel „alt“), `format-varianten-29-11`, `arena-regie`, `arena-hud-kampf`, `arena-sonden-schluessel` (344 Sonden), `engine-module-konsistent`, `arena-eingabe-stabil/instabil`, Saisonwechsel-Wächter `scripts/pruefe-saisonwechsel-stempel.ts stempel` (0 Fehler).
 - Wächter `node --import tsx scripts/pruefe-rangtreue-schranke.mjs`: bestanden (TDM 0,939 gegen Basislinie 0,929, +0,010; alle Disziplinen ok). Fingerabdruck `--node --soll-pruefen`: gleich Soll (GESAMT `cf85db924945`). `arena-node-runner-paritaet` 28 Tests grün (Playwright mit `PLAYWRIGHT_BROWSERS_PATH`, weil die installierte Version Chromium 1223 erwartet). `tsc --noEmit -p tsconfig.next.json` sauber.
 - Sichtprüfung: `scripts/aufnahme-tdm-format-p7.mjs` (Modi `stills`, `film`, `verlaengerung`), Bilder unter `/mnt/project-files/tdm-benchmark-13-12/p7-format/`, Vergleichsliste siehe PR-Text.
 
@@ -360,3 +360,23 @@ Die Kanäle verschieben die Verteilung des Anteils und der Ausschaltungs-Marge l
 ### Prüfung
 
 `tests/tdm-format-respawn.test.ts` (10; neu: Kanalwerte nur im Respawn-Pfad, Serie bit-gleich; die Saaten des Impact-Tests 5/19/22 → 3/9/15, weil sich mit den neuen Kanälen die Gleichstände verschoben haben), `tdm-format-anker`, `tdm-format-stempel`, `engine-module-konsistent`, `arena-sonden-schluessel`, `arena-regie`, `arena-hud-kampf`, `dauer-tdm-01-12`, `tdm-team-text-dauer-regel`, `format-varianten-29-11`: 98 Tests grün.
+
+## P7c: Fixes aus dem Opus-Review und Hochheben auf main (Stand 15.12.)
+
+P7 und P7b (Commits des Bundles `wt-tdm-p7b`) liegen jetzt auf dem Stand von main (nach P4b Frost, #2282). Konflikte nur in Stempelketten (`stempleTdmFormat` neben `stempleArenaKern`, in `save-repository.ts` außen), Registern (`format-varianten-anzeige.ts`, `olyDataTypes.ts`, `.env.example`, compose), HUD (`ArenaHudErlebnis.tsx`: Zeitfahr-Klassen und Kampf-Banner beide behalten) und der Sonden-Fixture (344 Schlüssel).
+
+Änderungen gegenüber dem Bundle:
+
+1. **Rückkehr nach dem Fall-Takt geprüft** (`tdmSchlagwechselRespawn`, `arena-engine/82-02`): bisher blieb liegen, wer zwischen 0:37 und 0:30 fiel (die Rückkehr hätte hinter 0:30 gelegen). Jetzt entscheidet der Fall-Takt: `k.rueckTakt = t <= Q.rueckLetzt ? t + 1 + Q.rueck : null`. Wer vor 0:30 fällt, kommt zurück, auch wenn die Rückkehr schon in die Schlussphase reicht; wer in den letzten 30 s fällt, bleibt liegen. Tests angepasst (`tdm-format-respawn`: Prüfung auf den Fall-Takt, später Fall ohne Rückkehr).
+2. **`formatVarianteFuer(gameState, "tdm", …)` gibt immer die Antwort des Stempels** (`lib/resolve/format-varianten.ts`), nicht mehr im Nicht-Battle-Modus den Standard. Hash, Anker und Abfrage lesen dieselbe Funktion (`tdmFormatIdFuer`); Test in `tdm-format-stempel`.
+3. **Letzter Gleichstandsbrecher:** ist selbst der Team-Impact auf drei Stellen gleich, entscheidet `|saat| mod N` (deterministisch, nie ein gebuchtes Unentschieden).
+4. **`HUD_RANGTREUE_JE_SPIEL.tdm`** 0,93 → 0,94 (gemessen 0,940 in P7b).
+5. Hinweis für P10: Verletzte dürfen nach P10 nicht zurückkehren (heute gibt es im Gefecht keine Verletzung).
+
+**Fingerabdruck der Wertung** (neu geschrieben, `--soll-schreiben`): GESAMT `651201f3ecfb` (main) → `c8b6a90a868d`. Geändert sind genau die neun TDM-Respawn-Zeilen (`spiele tdm 1|7|42`, `disziplinProbe tdm`, `spieleTdmGefecht 1|7|42`, Summe `TDM-GEFECHT`); alle anderen Schutzsummen, auch `TDM-SERIE-ALT`, `TDM-EINZEL`, `TDM-SERIE-MAX5` und alle Zeitfahren-Summen, sind gleich geblieben.
+
+**Vor dem Merge noch nötig (nicht gemessen, nur nach Chris' Ja):**
+
+- Pp-Abweichung des Respawn-Formats je k=2..6, zwei Saatströme (`scripts/messe-arena-einfluss.mjs` / `einflussVon("tdm", n)` mit `OLY_FORM_MODUS=echt`, n=48): etwa 10 bis 20 Minuten Rechenzeit. Pflicht ≤ 25; die P7c-Änderung betrifft nur Gefallene zwischen 0:37 und 0:30, also wenige Takte, ein Ausreißer ist unwahrscheinlich, aber nur Messung zeigt es.
+- rho je Spiel (`scripts/miss-alle-disziplinen.mjs --node 30 tdm` bzw. Wächter `pruefe-rangtreue-schranke.mjs`): Ziel über 0,80, zuletzt 0,940; der Wächter lief in P7b nicht durch (Chromium-Pfad), etwa 20 bis 30 Minuten.
+- Dauer (`scripts/miss-spieldauer-gebucht.mjs`): zuletzt 4:01 bis 4:06; die Änderung verlängert höchstens die Schlussphase um die Spielzeit eines späten Rückkehrers, nichts am Takt-Maß.

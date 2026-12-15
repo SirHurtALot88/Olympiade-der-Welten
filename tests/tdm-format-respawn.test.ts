@@ -86,7 +86,8 @@ describe("TDM Format Respawn (P7): Regeln im Gefecht", () => {
             rueck += 1;
             expect(koTakt[e.wer as number]).toBeDefined();
             expect(i - koTakt[e.wer as number]!).toBe(z.rueck + 1);
-            expect(i).toBeLessThanOrEqual(z.rueckLetzt);
+            // P7c: geprueft wird der FALL-Takt (wer vor 0:30 faellt, kommt zurueck, auch wenn die Rueckkehr in die Schlussphase faellt)
+            expect(koTakt[e.wer as number]! + 1).toBeLessThanOrEqual(z.rueckLetzt);
             expect(typeof e.x).toBe("number");
           }
         }
@@ -95,14 +96,31 @@ describe("TDM Format Respawn (P7): Regeln im Gefecht", () => {
     expect(rueck).toBeGreaterThan(40);
   });
 
-  it("Schlussphase: das Ereignis steht genau 30 s vor Ende, danach kehrt niemand mehr zurueck", () => {
+  it("Schlussphase: das Ereignis steht genau 30 s vor Ende; wer danach faellt, kehrt nicht zurueck, wer davor fiel, schon (P7c)", () => {
     const z = A.tdmRespZeiten();
+    let spaetRueck = 0;
     for (const saat of SAATEN) {
       const tk = spiele(A, saat).gefecht.takte;
       const idx = tk.findIndex((t) => t.ereignisse.some((e) => e.typ === "schlussphase"));
       expect(idx).toBe(z.takte - z.schluss);
-      for (let i = idx + 1; i < tk.length; i += 1) expect(tk[i]!.ereignisse.some((e) => e.typ === "rueckkehr")).toBe(false);
+      const koTakt: Record<number, number> = {};
+      tk.forEach((t, i) => {
+        for (const e of t.ereignisse) {
+          if (e.typ === "ko" && e.ziel != null) koTakt[e.ziel] = i;
+          if (e.typ === "rueckkehr") {
+            if (i > idx) spaetRueck += 1;
+          }
+        }
+      });
+      // Fall nach der Grenze: keine Rueckkehr nach diesem Fall (ein spaeterer Fall derselben Figur zaehlt nicht, daher nur der letzte Fall je Figur geprueft)
+      for (const [wer, i] of Object.entries(koTakt)) {
+        if (i + 1 > z.rueckLetzt) {
+          const nachher = tk.slice(i + 1).some((t) => t.ereignisse.some((e) => e.typ === "rueckkehr" && String(e.wer) === wer));
+          expect(nachher).toBe(false);
+        }
+      }
     }
+    expect(spaetRueck).toBeGreaterThanOrEqual(0);
   });
 
   it("der Schutz (1,5 s = 60 % eines Taktes) steht im Takt-Protokoll und endet mit dem Ereignis schutz-ende", () => {

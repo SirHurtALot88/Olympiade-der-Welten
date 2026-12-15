@@ -94,6 +94,12 @@ describe("tdm-format: Stempel und Rueckweg", () => {
     expect(formatVarianteFuer(stempleTdmFormat(spielstand(["md-1"])) as never, "tdm", "md-2")).toBe("serie");
   });
 
+  it("P7c: formatVarianteFuer(tdm) antwortet auch ausserhalb des Battle-Modus mit der Antwort des Stempels (gleich tdmFormatIdFuer)", () => {
+    const gs = { ...(spielstand(["md-1"])), scenarioMeta: { gameMode: "manager" } } as never;
+    const gestempelt = stempleTdmFormat(gs) as never;
+    expect(formatVarianteFuer(gestempelt, "tdm", "md-2")).toBe(tdmFormatIdFuer(gestempelt, "md-2"));
+  });
+
   it("Rueckweg: Schalter alt wirkt ab dem naechsten gewerteten Spieltag, Gebuchtes bleibt", () => {
     const gs = stempleTdmFormat(spielstand());
     process.env.OLY_TDM_FORMAT = "alt";
