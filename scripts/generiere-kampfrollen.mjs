@@ -9,6 +9,7 @@
 //   node scripts/generiere-kampfrollen.mjs              -> Block auf die Konsole
 //   node scripts/generiere-kampfrollen.mjs --schreiben  -> Block ins Modul 20-01 schreiben
 //   node scripts/generiere-kampfrollen.mjs --pruefen    -> Exit 1, wenn JSON ungueltig oder Modul nicht aktuell
+//   node scripts/generiere-kampfrollen.mjs --status     -> wie weit die Sichtung der Tags (Ruestung, Element) ist
 // ===================================================================================
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -33,8 +34,43 @@ export function ladeKampfrollen() {
     if (!rollen.has(e.rolle)) throw new Error(`kampfrollen.json: "${name}" hat die unbekannte Rolle "${e.rolle}".`);
     if (!waffen.has(e.waffe)) throw new Error(`kampfrollen.json: "${name}" hat die unbekannte Waffe "${e.waffe}".`);
     if (typeof e.sicher !== "boolean") throw new Error(`kampfrollen.json: "${name}" braucht sicher: true oder false.`);
+    tagsPruefen(name, e, daten);
   }
   return daten;
+}
+
+/**
+ * TAGS (Kampfsystem K1, 15.12.): `ruestung` und `element` sind optional (ohne `ruestung` ist die Figur noch nicht gesichtet).
+ * `element` gibt es nur bei Rolle magie oder heiler oder Waffe stab/zauber (Abschnitt 5 des Konzepts), und nur zusammen mit `ruestung`.
+ * `tagsSicher` (true/false) ist Pflicht, sobald ein Tag gesetzt ist: false heisst nach Bild geschaetzt, bitte pruefen.
+ */
+function tagsPruefen(name, e, daten) {
+  const hatTag = e.ruestung !== undefined || e.element !== undefined || e.tagsSicher !== undefined;
+  if (!hatTag) return;
+  if (!(daten.ruestungen || []).includes(e.ruestung)) throw new Error(`kampfrollen.json: "${name}" hat die unbekannte Ruestung "${e.ruestung}" (erlaubt: ${(daten.ruestungen || []).join(", ")}).`);
+  if (typeof e.tagsSicher !== "boolean") throw new Error(`kampfrollen.json: "${name}" braucht tagsSicher: true oder false.`);
+  if (e.element !== undefined) {
+    if (!(daten.elemente || []).includes(e.element)) throw new Error(`kampfrollen.json: "${name}" hat das unbekannte Element "${e.element}" (erlaubt: ${(daten.elemente || []).join(", ")}).`);
+    const zauberer = e.rolle === "magie" || e.rolle === "heiler" || e.waffe === "stab" || e.waffe === "zauber";
+    if (!zauberer) throw new Error(`kampfrollen.json: "${name}" hat ein Element, ist aber weder Magie noch Heiler noch mit Stab oder Zauber.`);
+  }
+}
+
+/** Stand der Tag-Sichtung: wie viele Figuren schon eine Ruestung haben, wie viele davon sicher sind, wie viele Zauberer ein Element haben. */
+export function tagsStatus(daten = ladeKampfrollen()) {
+  const alle = Object.values(daten.figuren);
+  const gesichtet = alle.filter((e) => e.ruestung !== undefined);
+  const zauberer = alle.filter((e) => e.rolle === "magie" || e.rolle === "heiler" || e.waffe === "stab" || e.waffe === "zauber");
+  const jeRuestung = {};
+  for (const r of daten.ruestungen || []) jeRuestung[r] = gesichtet.filter((e) => e.ruestung === r).length;
+  return {
+    figuren: alle.length,
+    gesichtet: gesichtet.length,
+    sicher: gesichtet.filter((e) => e.tagsSicher).length,
+    jeRuestung,
+    zaubererGesamt: zauberer.length,
+    zaubererMitElement: zauberer.filter((e) => e.element !== undefined).length,
+  };
 }
 
 /**
@@ -105,6 +141,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       process.exit(1);
     }
     console.log("Kampfrollen: Modul 20-01 ist aktuell.");
+  } else if (arg.includes("--status")) {
+    console.log(JSON.stringify(tagsStatus(), null, 2));
   } else if (arg.includes("--schreiben")) {
     const alt = readFileSync(MODUL_PFAD, "utf8");
     writeFileSync(MODUL_PFAD, neuerModulText(alt, blockBauen()), "utf8");

@@ -321,6 +321,8 @@ Reihenfolge nach Chris' Vorgabe „erst Zeitfahren, dann TDM“. Eine Arena, ein
 
 Das alte TDM-Format (Best of 3) bleibt unberührt.
 
+**Stand K1 (15.12., Probe):** Die Datei `data/generated/kampfrollen.json` hat jetzt die Listen `ruestungen` und `elemente`, die Waffe `armbrust` (noch keiner Figur zugewiesen) und je gesichteter Figur `ruestung`, bei Zauberern `element`, dazu `tagsSicher` (false = nach Bild geschätzt, bitte prüfen). Gesichtet ist die **Probe mit 30 Figuren** (14 Kader von Chris' Team Death Peaches plus 16 quer durch Rollen und Waffen; Kontaktbögen mit den Tags liegen unter `/mnt/project-files/kampf-k1/`). Stand abfragen: `node scripts/generiere-kampfrollen.mjs --status`. Die Prüfung in `ladeKampfrollen` und `tests/arena-kern-kampfrollen.test.ts` sichert Listen, Pflichtfeld `tagsSicher` und „Element nur bei Zauberern“. Der Motor liest die Felder noch nicht (Modul 20-01 und Fingerabdruck bleiben unverändert, kein Stempel nötig). **Halt:** Erst wenn PM und Chris die Probe gesichtet haben, folgen die übrigen rund 757 Figuren, die Armbrust-Nachsicht der Bogen- und Schusswaffen-Figuren und die Symbole am Markt (Abschnitt 11).
+
 ## 14. Beispiele an drei echten Figuren
 
 Tags nach Sichtung der Portraits (Rüstung und Element sind Vorschläge für die neue Spalte).
