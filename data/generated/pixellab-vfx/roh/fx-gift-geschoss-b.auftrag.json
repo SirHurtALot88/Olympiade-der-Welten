@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A glob of toxic green slime flying to the right: a teardrop shape with a rounded bright lime head and a tapering dripping tail, bubbles popping on its surface and green droplets flying off behind it, dark outline, about 64 pixels wide and 24 pixels tall.",
+ "artist": "lite",
+ "job": "79402d4a-57df-4425-bd04-e460f8484489",
+ "effect_id": "f07021e9-99cc-488a-b2d1-ef3b7ac62845",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 40,
+  "w": 96
+ },
+ "frames": 12,
+ "fps": 12,
+ "loop": true,
+ "anchor": {
+  "x": 48,
+  "y": 20,
+  "kind": "origin"
+ },
+ "message": "A chunky 16-bit toxic slime glob with a rounded lime head, a tapering tail, a dark outline and a 4-colour green ramp, flying right on a transparent background. It bobs and loops seamlessly over 12 frames, with bubbles popping on its surface and green droplets flying off behind. Try the droplet count and speed for more or less trail, and the bob amount in the glob's wave for a livelier wobble.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=f07021e9-99cc-488a-b2d1-ef3b7ac62845"
+}

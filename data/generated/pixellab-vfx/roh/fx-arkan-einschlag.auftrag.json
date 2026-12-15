@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once, no text. An arcane burst: a white and magenta flash, violet energy shards and glowing rune-like sparks burst outward, then it fades to drifting violet sparkles, seen in 2:1 isometric perspective, ragged shapes only without any ring or circle outline, centered, about 64 pixels wide and 56 pixels tall.",
+ "artist": "lite",
+ "job": "d52cfa21-bdda-4a17-a579-db74c1ec6706",
+ "effect_id": "08c8bc9e-a13f-4789-83ac-a00b644a13da",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 56,
+  "w": 64
+ },
+ "frames": 12,
+ "fps": 12,
+ "loop": false,
+ "anchor": {
+  "x": 32,
+  "y": 28,
+  "kind": "origin"
+ },
+ "message": "Here's a 64x56, 12-frame one-shot arcane burst on a transparent background, in a violet-to-magenta ramp with no ring or outline. A white-hot flash opens it, chunky violet shards and rune sparks burst outward, then it fades into drifting sparkles. The shards are the main thing to tune: try the Shards count and speed sliders, and the sparkle count for the tail.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=08c8bc9e-a13f-4789-83ac-a00b644a13da"
+}

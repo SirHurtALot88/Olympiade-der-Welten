@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. An ice shard flying to the right: a sharp pointed icicle spear with a white core, pale cyan and blue crystal body and a short trail of frost sparkles and snow dust behind it, about 64 pixels wide and 24 pixels tall.",
+ "artist": "lite",
+ "job": "b2b5a918-4dd9-4e33-a3eb-476515c92022",
+ "effect_id": "6556cab4-047c-4edf-a4ff-14897a9e0c27",
+ "quoted": 1,
+ "generationen_abgerechnet": 2.0,
+ "usage": {
+  "type": "generations",
+  "generations": 2.0
+ },
+ "canvas": {
+  "h": 32,
+  "w": 72
+ },
+ "frames": 2,
+ "fps": 8,
+ "loop": true,
+ "anchor": {
+  "x": 36,
+  "y": 16,
+  "kind": "origin"
+ },
+ "message": "I made a 2-frame looping ice shard flying right: a pointed blue icicle with a white core and a pale highlight on its top edge, with a small trail of frost sparkles and snow dust behind it. It's about 63 px wide, but the crystal body is only about 12 px tall rather than the 24 you asked for, so it reads thinner than requested. The trail is also fairly faint at 1x. I can make the body taller and the trail denser if you want that.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=6556cab4-047c-4edf-a4ff-14897a9e0c27"
+}

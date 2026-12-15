@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A holy light bolt flying to the right: a radiant dart of golden and white light with a bright white core, soft yellow glow and a trail of small golden sparkles, about 64 pixels wide and 24 pixels tall, the trail and sparks animate and change shape in every frame.",
+ "artist": "lite",
+ "job": "b0154d37-509e-42e3-b4e0-4f4e830bd4cc",
+ "effect_id": "24c3a200-216a-4f68-bd5e-93dc1121ffac",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 36,
+  "w": 80
+ },
+ "frames": 12,
+ "fps": 12,
+ "loop": true,
+ "anchor": {
+  "x": 40,
+  "y": 18,
+  "kind": "origin"
+ },
+ "message": "A looping holy light bolt flying right: a golden dart with a white-hot core, a soft yellow glow that gently pulses, and sparkles streaming back behind it that shift shape every frame. It runs 12 frames at 12 fps on an 80x36 canvas, and the dart is about 40 px long with the trail reaching about 64 px. The background is meant to be transparent, but I couldn't confirm that from the preview, so check it in your game. Try the Trail density and Glow sliders to adjust the sparkles and the halo.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=24c3a200-216a-4f68-bd5e-93dc1121ffac"
+}
