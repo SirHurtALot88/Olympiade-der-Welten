@@ -138,3 +138,26 @@ describe("Sichtbarkeitstest Anzeigensatz", () => {
     for (const id of zurueck) expect(after.get(id)?.at(-1)).toMatchObject({ rate: 9, source: "test" });
   });
 });
+
+describe("Renner-Spartest", () => {
+  it("nimmt die Renner, setzt A 3 Punkte günstiger (mindestens 4 %), friert beide Gruppen ein und stellt am Ende zurück", async () => {
+    await seed(80);
+    const arts = await db.prisma.article.findMany({ orderBy: { nameNormalized: "asc" } });
+    const now = new Date("2026-12-15T22:30:00Z");
+    for (const [i, a] of arts.entries()) await db.prisma.sale.create({ data: { articleId: a.id, soldAt: new Date("2026-12-01T10:00:00Z"), qty: 80 - i, unitPrice: 5.99, source: "t" } });
+    const { startSpartest, spartestAutostart } = await import("../experiments/spartest");
+    await spartestAutostart(db.prisma, new Date("2026-12-18T10:00:00Z"));
+    expect(await db.prisma.experiment.count()).toBe(0);
+    const s = await startSpartest(db.prisma, now);
+    expect(s.a.length + s.b.length).toBe(60);
+    const h = await loadRateHistory(db.prisma);
+    for (const id of s.a) expect(h.get(id)?.at(-1)).toMatchObject({ rate: 6, source: "test" });
+    for (const id of s.b) expect(h.get(id)).toBeUndefined();
+    await expect(startSpartest(db.prisma, now)).rejects.toThrow("läuft schon");
+    const e = (await listExperiments(db.prisma, "spartest"))[0];
+    const done = await endExperiment(db.prisma, e.id, new Date("2026-12-22T22:30:00Z"));
+    expect(done.status).toBe("beendet");
+    const after = await loadRateHistory(db.prisma);
+    for (const id of s.a) expect(after.get(id)?.at(-1)).toMatchObject({ rate: 9 });
+  });
+});

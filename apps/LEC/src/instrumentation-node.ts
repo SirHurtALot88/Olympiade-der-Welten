@@ -16,6 +16,7 @@ import { runAdsSyncIfDue } from "./lib/ebay/adsSync";
 import { runAngeboteAbgleichIfDue } from "./lib/ebay/angeboteAbgleich";
 import { runWeekSyncIfDue } from "./lib/ads/weekSync";
 import { runAnzeigenAutomatikIfDue } from "./lib/ads/anzeigenAutomatik";
+import { spartestAutostart } from "./lib/experiments/spartest";
 import { applyEndedFromStoredReport } from "./lib/traffic/endedApply";
 import { rankingJobs } from "./lib/ranking/widget";
 import { warmPurchaseSheet } from "./lib/orders/purchaseSheet";
@@ -121,6 +122,8 @@ if (process.env.NODE_ENV === "production") {
   setInterval(() => void runWeekSyncIfDue(prisma).catch(() => undefined), HOUR_MS);
   // Sätze bei eBay setzen (Chris 12.12.2026): stündlich prüfen, ob etwas fällig ist (montags ab 10 Uhr nach der Runde, nachts neue Angebote, nie 6 bis 9 Uhr; nur wenn der Schalter „Automatik bei eBay“ an ist, Voreinstellung aus).
   setInterval(() => void runAnzeigenAutomatikIfDue(prisma).catch(() => undefined), HOUR_MS);
+  // Renner-Spartest (Chris 15.12.2026, „ab heute eine Woche“): startet einmal von selbst kurz nach dem Start, nur bis 16.12. und nur, wenn es noch keinen gibt.
+  setTimeout(() => void spartestAutostart(prisma), 4 * 60_000);
   // Game Ranking (Chris 06.12.2026): Key-Deals der Wishlist alle 12 Stunden, Release-Check samt Handy-Meldung alle 2 Stunden (08 bis 23 Uhr).
   // Der Takt prüft nur, ob etwas fällig ist; rankingJobs entscheidet selbst.
   setTimeout(() => void rankingJobs(prisma).catch(() => undefined), 3 * 60_000);

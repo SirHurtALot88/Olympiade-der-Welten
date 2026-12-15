@@ -163,7 +163,7 @@ export async function markUmgestellt(prisma: PrismaClient, id: string, day: stri
 
 export async function beendeTest(prisma: PrismaClient, id: string, now: Date = new Date()): Promise<TestView> {
   const t = await findTest(prisma, id);
-  if (t.kind === HONESTY_KIND) {
+  if (t.kind === HONESTY_KIND || t.kind === "spartest") {
     await endExperiment(prisma, id, now);
     return findTest(prisma, id);
   }
@@ -178,6 +178,7 @@ export async function verwirfTest(prisma: PrismaClient, id: string): Promise<Tes
   const t = await findTest(prisma, id);
   if (t.kind === HONESTY_KIND) throw new Error("Die Ehrlichkeitsprobe wird auf der Seite „Anzeigen“ beendet (dort geht Gruppe A auf den alten Satz zurück).");
   if (t.kind === "sichtbarkeit") throw new Error("Der Sichtbarkeitstest wird mit seinen eigenen Knöpfen beendet; „zurück auf die alten Sätze“ entspricht dem Verwerfen.");
+  if (t.kind === "spartest") throw new Error("Den Renner-Spartest mit „Test beenden“ abschließen: Gruppe A geht dabei auf den alten Satz zurück.");
   const status = naechsterStatus(t.status, "verwerfen");
   await prisma.experiment.update({ where: { id }, data: { status } });
   return findTest(prisma, id);
@@ -259,7 +260,7 @@ export async function ergebnisFuer(prisma: PrismaClient, t: TestView, now: Date 
   if (t.kind === "pruefpunkte" || t.kind === "sichtbarkeit" || t.status === "angelegt" || t.status === "verworfen") return null;
   if (t.status === "beendet" && t.result) return t.result as TestEvaluation | PortoVergleich;
   if (t.kind === "auslandsporto") return auslandsportoLive(prisma, t, now);
-  if (t.kind === HONESTY_KIND) return evaluateExperiment(prisma, (await listExperiments(prisma, HONESTY_KIND)).find((e) => e.id === t.id) as ExperimentView, now);
+  if (t.kind === HONESTY_KIND || t.kind === "spartest") return evaluateExperiment(prisma, (await listExperiments(prisma, t.kind)).find((e) => e.id === t.id) as ExperimentView, now);
   return evaluateGruppenTest(prisma, t, now);
 }
 

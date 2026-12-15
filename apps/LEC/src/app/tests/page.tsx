@@ -46,6 +46,7 @@ interface ArtInfo {
 function gruppenNamen(t: TestView): { a: string; b: string } {
   if (t.kind === "kleinpreis") return { a: `A (${de2(Number(t.params.neu ?? 5.99))} €)`, b: `B (bleibt ${de2(Number(t.params.alt ?? 4.99))} €)` };
   if (t.kind === "deutsch") return { a: "A (Titel mit „Deutsch“)", b: "B (Titel unverändert)" };
+  if (t.kind === "spartest") return { a: "A (3 Punkte günstiger)", b: "B (Satz bleibt)" };
   return { a: `A (${Number(t.params.rateA ?? 2)} %)`, b: "B (normal)" };
 }
 
@@ -254,6 +255,9 @@ function TestKarte({ t, ev, art, sicht }: { t: TestView; ev: TestEvaluation | Po
         <p className="bst-sub">
           Gruppe A {t.groupA.length} Artikel, Gruppe B {t.groupB.length} Artikel.
         </p>
+      )}
+      {t.kind === "spartest" && (
+        <p className="bst-sub">60 meistverkaufte Angebote per Los: A 3 Punkte günstiger (mindestens 4 %), B unverändert, beide ruhen für die Montags-Runde. „Test beenden“ stellt A auf den alten Satz zurück und hält die Auswertung fest.</p>
       )}
       {t.kind === "ehrlichkeit" && (
         <p className="bst-sub">Die Ehrlichkeitsprobe wird auf der Seite <a href="/anzeigen">Anzeigen</a> gestartet und beendet; hier steht nur die Auswertung.</p>

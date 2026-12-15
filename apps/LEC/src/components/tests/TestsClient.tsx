@@ -63,7 +63,7 @@ export function TestKnoepfe({ id, status, kind }: { id: string; status: string; 
       {status === "laufend" && kind !== "pruefpunkte" && (
         <button className="bst-btn" disabled={busy} onClick={() => confirm("Test jetzt beenden und die Auswertung festhalten?") && call({ action: "beenden", id })}>Test beenden</button>
       )}
-      {kind !== "ehrlichkeit" && (
+      {kind !== "ehrlichkeit" && kind !== "spartest" && (
         <button className="bst-btn" disabled={busy} onClick={() => confirm("Test verwerfen? Die Preise und Titel in Billbee stellst du selbst zurück (Liste steht beim Test).") && call({ action: "verwerfen", id })}>Verwerfen</button>
       )}
       {msg && <small className="tax-msg">{msg}</small>}
