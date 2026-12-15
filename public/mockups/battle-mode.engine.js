@@ -82210,7 +82210,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // kampfrollen.json ueber kampfRolle(p)); wer sie nicht hat, verhaelt sich wie bisher (Nahkampf). Wertung der Kanaele, Schaden und K.o. bleiben gleich; geaendert sind NUR Ort
   // und Reichweite (wer wen erreicht). Heilen, Abfangen und Support kommen erst in P8b.
   const KZW_KOERPER=Object.freeze({
-    nah:Object.freeze({ring:90, abstand:96}),              // Nahkampf und Assassine: Abstand zum Ziel und Mindestabstand untereinander (mehr Luft, kein Knaeuel; bisher 65 und 60)
+    nah:Object.freeze({ring:58, abstand:58, leine:230, vorstoss:170}), // Nahkampf: Abstand zum Ziel = Schlagdistanz (66 Punkte = 1,5 m), Mindestabstand untereinander; FRONT: nur ein Ziel innerhalb `leine` loest einen Nahkaempfer aus der Linie, sonst ruecken alle `vorstoss` je Takt gemeinsam vor              // Nahkampf und Assassine: Abstand zum Ziel und Mindestabstand untereinander (mehr Luft, kein Knaeuel; bisher 65 und 60)
     fern:Object.freeze({halt:230, reich:290, hinter:110}),            // Fernkampf und Magie: Abstand zum Ziel (Leinwandpunkte) und Reichweite der Schusslinie
     heiler:Object.freeze({ruecken:150, reich:210, spreiz:76}), // Heiler: so weit hinter den eigenen Leuten, Reichweite, Abstand untereinander
     assassine:Object.freeze({winkel:1.2}),                // Assassine: Winkel zur Rueckseite des Ziels (aussen herum)
@@ -82313,7 +82313,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(const k of alle)if(!k.raus&&!zielVon.has(k))neuOrt.set(k,alt.get(k));
     for(const x of angriffe){
       const A=x.A, B=x.ziel;
-      if(zielVon.get(B)===A&&!neuOrt.has(A)&&(!koerper||(kzwKoerperNah(A)&&kzwKoerperNah(B)))){
+      if(zielVon.get(B)===A&&!neuOrt.has(A)&&(!koerper||(kzwKoerperNah(A)&&kzwKoerperNah(B)&&kzwDist(alt.get(A),alt.get(B))<=KK.nah.leine))){
         const a=alt.get(A), b=alt.get(B), dx=b.x-a.x, dy=b.y-a.y, dd=Math.hypot(dx,dy)||1;
         const mx=(a.x+b.x)/2, my=(a.y+b.y)/2, h=K.reichweite*0.45;
         neuOrt.set(A,{x:mx-dx/dd*h, y:my-dy/dd*h}); neuOrt.set(B,{x:mx+dx/dd*h, y:my+dy/dd*h});
@@ -82341,6 +82341,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const zOrt=neuOrt.get(x.ziel)||(runde===alle.length?alt.get(x.ziel):null);
         if(!zOrt)continue;
         const a=alt.get(x.A), basis=Math.atan2(a.y-zOrt.y,a.x-zOrt.x);
+        // P8a FRONT: ein Nahkaempfer (nicht die Assassine) verlaesst die Linie nur fuer ein Ziel in Reichweite (`leine`); sonst rueckt er mit seinem Team vor und haelt seine Bahn (y), er schlaegt dabei nicht.
+        if(koerper&&kzwKoerperArt(x.A)==="nah"&&kzwDist(a,zOrt)>KK.nah.leine){
+          const richt=x.A.side%2===0?1:-1, vor=Math.min(KK.nah.vorstoss,Math.max(0,(zOrt.x-a.x)*richt-KK.nah.ring)); // nie ueber das Ziel hinaus: wer neben seinem Ziel steht, laeuft quer statt durch die Gegner
+          neuOrt.set(x.A,{x:a.x+richt*vor, y:a.y+(zOrt.y-a.y)*(vor<KK.nah.vorstoss?0.6:0.2)}); x.linie=true;
+          offen.splice(i,1); i--; continue;
+        }
         const j=platzIndex.get(x.ziel)||0; platzIndex.set(x.ziel,j+1);
         let w=basis+VERSATZ[j%VERSATZ.length], rad=K.reichweite*0.9;
         if(koerper){
@@ -82374,7 +82380,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const f=dd>K.schritt?K.schritt/dd:1;
       k.x=a.x+dx*f; k.y=a.y+dy*f;
     }
-    for(const x of angriffe)x.reicht=kzwDist(x.A,platz.get(x.A))<=K.toleranz;
+    for(const x of angriffe)x.reicht=kzwDist(x.A,platz.get(x.A))<=K.toleranz&&!x.linie;
     // Abstand halten (kein Stapeln): vier Durchgaenge, feste Reihenfolge.
     const stehend=alle.filter(k=>!k.raus);
     for(let it=0;it<4;it++)for(let i=0;i<stehend.length;i++)for(let j=i+1;j<stehend.length;j++){
