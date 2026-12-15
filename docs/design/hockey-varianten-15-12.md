@@ -74,12 +74,14 @@ Die Szenen zeigen 6 gegen 6 (Torwart plus fünf). Die Engine kennt es schon: **T
 ## 5a. Strafschießen als eigenes Spiel: Torwart-Slot und Schusszahl (Chris, 15.12. 14:25)
 
 - **Im Tor steht immer einer der Spieler des Teams, dafür gibt es einen eigenen Slot** (Chris). Die übrigen Slots sind Schützen. Bei 2 bis 6 Spielern je Team: 1 Torwart plus 1 bis 5 Schützen (bei 2 Spielern also 1 Schütze und 1 Torwart).
-- **Schusszahl: Chris will sie so, dass sich die Disziplin nicht sinnlos in die Länge zieht; noch nicht festgelegt.** Vorschlag zum Prüfen beim Bau: je Team eine feste Zahl Schüsse (etwa 10), die auf die Schützen verteilt wird (5 Schützen: je 2; 1 Schütze: höchstens 4 Versuche, dafür dann kürzer), Sudden Death höchstens 3 Zusatzrunden, danach entscheidet die Torwart-Güte. Zeit grob: im Mockup dauert ein Duell etwa 6 bis 7 s, also 20 Schüsse etwa 2,5 Minuten plus Pausen und Jubel, passend zu den 3 bis 5 Minuten. Das ist eine Schätzung vom Mockup, nichts gemessen.
+- **Regel von Chris (14:25): jeder Schütze hat höchstens 10 Schüsse und 30 Sekunden Zeit.** Er muss sich den Puck jedes Mal selbst holen (er liegt nach dem Schuss oder der Parade irgendwo, oft weiter weg) und darf dabei Richtung Tor laufen und im Laufen schießen. Das macht die Wege zum Spiel: wer nah am Tor bleibt, schießt oft, wird aber leichter gelesen; wer weit ausholt, verliert Zeit. Hier ist nicht mehr ein Schuss je Runde, sondern ein Zeitfenster mit Puck-Jagd.
+- Zeit grob: 30 s je Schütze, bei 1 bis 5 Schützen je Team 30 s bis 2,5 Minuten. Laufen beide Teams gleichzeitig auf ihr Tor (zwei Tore, zwei Torwarte), bleibt es bei höchstens 2,5 Minuten plus Ansage und Wertung; abwechselnd wären es bis 5 Minuten. Nichts gemessen, Schätzung.
+- Das Mockup (Reiter B) zeigt noch den alten Stand mit einem Schuss je Runde und Sudden Death; es wird nicht umgebaut, bis Chris die Richtung bestätigt hat.
 - Der Slot „Torwart“ braucht eine Eignungsprüfung gegen die Matrix (nicht anfassen, Override auf tieferer Ebene); beim Bau zu klären.
 
 ## 6. Offene Fragen an Chris
 
-1. Passt die Rechnung mit etwa 10 Schüssen je Team und höchstens 3 Zusatzrunden im Sudden Death, oder soll es kürzer oder länger sein?
+1. Sollen beide Teams gleichzeitig auf ihr Tor schießen (kürzer, mehr los) oder abwechselnd (übersichtlicher)? Und was passiert bei Gleichstand: Zusatzzeit, Zusatzschüsse oder Torwart-Güte?
 2. Auszeit und leeres Tor aus der früheren Schlussminute: als Zutat für A mitnehmen?
 
 ## 7. Technik und Aufnahme
