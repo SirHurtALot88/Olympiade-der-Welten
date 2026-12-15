@@ -58252,7 +58252,13 @@
   }
   function zfIsoMarkenZeichnen(){
     ctx.save(); ctx.textAlign="center"; ctx.lineWidth=2.6; ctx.strokeStyle="rgba(8,10,14,.9)";
-    for(const m of zfIsoMarken){ ctx.font="800 "+m.px+"px "+ZF_SCHRIFT; ctx.strokeText(m.t,m.x,m.y); ctx.fillStyle=m.farbe; ctx.fillText(m.t,m.x,m.y); }
+    // Kuerzel, die sich im dichten Feld ueberlagern (XEL ueber KRO), rutschen nach unten, bis sie frei stehen (nur Anzeige, hoechstens vier Stufen; die Figur bleibt gemeint, der Ring steht darueber)
+    const frei=[]; zfIsoMarken.sort((a,b)=>a.y-b.y||a.x-b.x);
+    for(const m of zfIsoMarken){
+      ctx.font="800 "+m.px+"px "+ZF_SCHRIFT; const w=ctx.measureText(m.t).width+4; let yy=m.y;
+      for(let k=0;k<4&&frei.some(r=>Math.abs(r.x-m.x)<(r.w+w)/2&&Math.abs(r.y-yy)<m.px*0.95);k++)yy+=m.px*0.95;
+      frei.push({x:m.x,y:yy,w}); ctx.strokeText(m.t,m.x,yy); ctx.fillStyle=m.farbe; ctx.fillText(m.t,m.x,yy);
+    }
     ctx.restore(); zfIsoMarken=[];
   }
   function zfIsoUeberlagerung(){
@@ -59796,10 +59802,10 @@
   // BILD (nur Anzeige, Chris 15.12.: "dezent, leichte Windschatten-Animation am Laeufer, der ihn nutzt"): feine weisse Luftstriche neben dem Nutzer und seinem Vordermann, die
   // langsam nach vorn wandern und ausblenden (vier Striche neben den beiden Figuren, weiss bis 0,8 bzw. 1,0 im Feld, ein Pixelblock dick, mit kuehlem Schatten darunter, damit sie auf Schnee zu sehen sind). Sie liegen auf der Linie zum Vordermann und reichen nie ueber ihn hinaus.
   const zfRfStreifen=[];   // je Bild: Laeufer im Windschatten samt Bildort, gezeichnet nach dem Gelaende (siehe zfRfSchattenAlle)
-  function zfRfSchattenMerken(u,x,y,sk){ zfRfStreifen.push([u,x,y,sk]); }
-  function zfRfSchattenAlle(){ const l=zfRfStreifen.splice(0,zfRfStreifen.length); for(const e of l)zfRfSchattenZeichnen(e[0],e[1],e[2],e[3]); }
-  function zfRfSchattenZeichnen(u,x,y,sk){
-    zfRfR6Zeichnen(u,x,y,sk);   // R6: Ring und Staub beim Angriff
+  function zfRfSchattenMerken(u,x,y,sk,arg){ zfRfStreifen.push([u,x,y,sk,arg]); }
+  function zfRfSchattenAlle(){ const l=zfRfStreifen.splice(0,zfRfStreifen.length); zfRfR6Geister(l); for(const e of l)zfRfSchattenZeichnen(e[0],e[1],e[2],e[3],e[4]); }
+  function zfRfSchattenZeichnen(u,x,y,sk,arg){
+    zfRfR6Zeichnen(u,x,y,sk,arg);   // R6: Ring, Staub und Etikett beim Angriff
     const s=zfRfSog.get(u); if(!s||u.fertig!=null)return;
     const p=laeuferXY(u), q=laeuferXY(s.vm); let dx=q.x-p.x, dy=q.y-p.y; const l=Math.hypot(dx,dy); if(l<2)return;
     dx/=l; dy/=l; const nx=-dy, ny=dx, g=Math.max(2,Math.round(zfIsoStufe()/18));   // g: Pixelblock der Iso-Welt, wie bei den Kontakt-Effekten (64-06)
@@ -59837,7 +59843,7 @@
   const ZF_RF_R6_SKILL=Object.freeze({berg:"ENDTEMPO",sprint:"ANTRITT",spez:"ROBUST",aus:"STEHEN"});
   let ZF_RF_R6_QA=null;   // Messhebel zeitfahrenRundfahrtTaktik({aus:true}) schaltet nur diese Scheibe ab (Vergleich), null = an
   const zfRfR6An=()=>zfRfGridAn()&&!(ZF_RF_R6_QA&&ZF_RF_R6_QA.aus);
-  const zfRfR6W=new WeakMap(), zfRfR6Rn=new WeakMap();
+  const zfRfR6W=new WeakMap(), zfRfR6Rn=new WeakMap(), zfRfR6Kopf=new WeakMap();
   const zfRfR6Rf=(u)=>u.reserve/Math.max(1,u.reserveMax);
   const zfRfR6Klemme=(x,a,b)=>Math.max(a,Math.min(b,x));
   function zfRfR6Rennen(){
@@ -59960,6 +59966,21 @@
     if(!par)for(const o of fahrende){ if(o===wahl)continue; const d=Math.abs(o.pos-wahl.pos); if(d<dmin){ dmin=d; par=o; } }
     return {id:wahl.id,duell:par?par.id:null,regel:5,angriff:true,grund:"Angriff · "+wahl.n+(a.mitN?" mit "+(par?par.n:"Begleiter"):" setzt sich ab")};
   }
+  // Verdeckt ein Vordergrund-Requisit (Torpfosten, Banner, Baum) den Angreifer oder Mitgeher, zeichnet das Bild ihn ein zweites Mal halbtransparent darueber (Chris-PM 15.12.: der Akteur muss zu sehen sein).
+  // Nicht, wenn eine andere Figur naeher an der Kamera knapp vor ihm steht (sie wuerde sonst ueberdeckt). Nur Anzeige.
+  function zfRfR6Geister(liste){
+    if(!zfRfR6An())return;
+    for(const e of liste){
+      const u=e[0], s=zfRfR6W.get(u), arg=e[4];
+      if(!s||!s.atk||u.fertig!=null||!arg||(s.atk.art!=="angriff"&&s.atk.art!=="mitgehen"))continue;
+      const x=e[1], y=e[2], sk=e[3], fh=52.5*sk;
+      if(liste.some(o=>o[0]!==u&&o[0].fertig==null&&o[2]>y&&o[2]-y<0.9*fh&&Math.abs(o[1]-x)<0.35*fh))continue;
+      ctx.save(); ctx.globalAlpha=0.6; ctx.imageSmoothingEnabled=false;
+      ctx.translate(x,y+16); ctx.scale(sk,sk); ctx.translate(-x,-(y+16));
+      zeichneSprite(ctx,arg,x,y);
+      ctx.restore();
+    }
+  }
   // Bild (nur Anzeige): Ring am Boden (gross und pulsierend beim Angreifer, ein ruhiger feiner Ring bei Mitgeher und Jaeger), ein Hauch Staub hinter dem Angreifer und ein kleines Etikett ueber dem Kopf
   // (ANGRIFF orange, MIT gelb, JAGD hellblau). Groessen als Anteil der Figurhoehe (52,5 mal sk), damit es in jedem Zoom gleich aussieht.
   function zfRfR6Zeichnen(u,x,y,sk){
@@ -59975,7 +59996,9 @@
     if(stark){ ctx.strokeStyle="rgba("+farbe+","+(0.75*(1-p)).toFixed(3)+")"; ctx.lineWidth=Math.max(2,0.025*fh); ctx.beginPath(); ctx.ellipse(x,fy,rx,ry,0,0,Math.PI*2); ctx.stroke();
       ctx.fillStyle="rgba(222,200,160,"+(0.55*(1-p)).toFixed(3)+")"; const d=Math.max(3,Math.round(0.035*fh));
       for(let i=0;i<4;i++){ const q=((rennT*1.4+i/4)%1); ctx.fillRect(Math.round(x-(0.2+q*0.45)*fh),Math.round(fy-q*0.12*fh-i*0.02*fh),d,d); } }
-    const ty=y+16-(16+36.5)*sk-0.3*fh, fs=Math.max(11,Math.round(0.16*fh));
+    // Etikett genau ueber dem Kopf: die gemessene Oberkante der Figur (zfSpezOben, wie das Dreieck der Spezialisten), alle 0,25 Rechensekunden neu; liegt dort gerade das Dreieck, ein Stueck hoeher
+    let st=zfRfR6Kopf.get(u); if(!st||rennT-st.t>0.25||rennT<st.t){ let oben=y+16-(16+36.5)*sk; try{ if(arg)oben=zfSpezOben(arg,y,sk); }catch(err){} st={t:rennT,off:y-oben}; zfRfR6Kopf.set(u,st); }
+    const fs=Math.max(11,Math.round(0.16*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0);
     ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
     const w=ctx.measureText(txt).width+fs*0.9;
     ctx.fillStyle="rgba(12,14,20,0.78)"; ctx.fillRect(Math.round(x-w/2),Math.round(ty-fs*0.62),Math.round(w),Math.round(fs*1.24));
@@ -72425,7 +72448,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(BA().spurt&&u.fertig==null)spurtSpikesZeichnen(u,x,y,parcSpriteArg);
       ctx.restore();
       if(zfIsoAn&&zfKoAn)zfKoEffektZeichnen(u,x,y,sk0);   // BAHN-KONTAKT (H4b, Anzeige): Treffer-Blitz, Staub, Lavaspritzer
-      if(zfIsoAn&&zfRfSchattenAn())zfRfSchattenMerken(u,x,y,sk0);   // R5 (61-12): feine Luftstriche zum Vordermann im Windschatten (nur Bild)
+      if(zfIsoAn&&zfRfSchattenAn())zfRfSchattenMerken(u,x,y,sk0,parcSpriteArg);   // R5 (61-12): feine Luftstriche zum Vordermann im Windschatten (nur Bild)
       if(zfIsoAn&&zfAbAn())zfSpezMarke(u,x,y,sk0,parcSpriteArg);   // S3: Pfeil ueber dem Spezialisten am Beginn seines Abschnitts (nur Bild)
       if(zfIsoAn&&zfAbsListe)zfAbsMarke(u,x,y,sk0);   // S2: Ring und Pfeil Angreifer -> Getackelter an der Engstelle (nur Bild)
       // SCHNAUFEN (Task #155): Atemwolken sammeln, gezeichnet werden sie nach der Schleife (s. dort).
