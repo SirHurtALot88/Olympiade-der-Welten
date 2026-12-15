@@ -24,9 +24,33 @@ Bild gleich Wertung: alles Gezeigte hat eine Größe, die später gerechnet wird
 
 Die Matrix zählt für Spurt: Tempo 18, Entschlossenheit 15, Wille 14, Qual 14, Geschick 12, Kraft 10, Wahrnehmung 7, Gesundheit 6, Ausdauer 4. **Intelligenz, Charisma, Geist zählen 0.** Darum läuft „lesen“ über Wahrnehmung (Windschatten, Lücke, Schiri-Blick), „Dreck“ über Qual, „Antritt“ über Tempo und Entschlossenheit, „durchhalten“ über Wille. Die Neigung entscheidet je Moment, kein Spieler ist festgelegt.
 
+## Entscheidung Chris (15.12., 12:50)
+
+1. Gemeinsamer Körper aus A (Spuren, Windschatten, Ausscheren, Fotofinish) für alle drei Spurt-Formate: **ja**.
+2. Fallgitter mit Ausscheiden des Letzten in der Hatz (B): **ja**.
+3. HYROX als Doppel (C): **ja**, aber es muss mit 2 bis 6 Spielern funktionieren, auch bei 3. Regel unten.
+
+Wie immer bei bestätigten Varianten gelten alle Momente als mitgenommen. Gebaut wird zentral über den Koordinator, nicht in diesem Thread.
+
 ## Zwei bis sechs Spieler (Chris-Regel 15.12.)
 
-A: je Team 2 bis 6 Läufer, der Pulk wird kleiner oder größer, die Regeln (Innenbahn, Windschatten, Fotofinish) bleiben gleich. B: die Wellen halbieren sich je nach Feldgröße (zum Beispiel bei 4 Läufern 4, 3, 2), das Gitter schließt nach zwei Dritteln des Feldes. C: ein Läufer und ein Kraftmensch je Team, bei 2 Spielern wechselt derselbe zwischen Lauf und Station, bei mehr Spielern teilen sich Stationen und Runden auf. Im Mockup stehen sechs Läufer.
+**A (Pulk):** je Team 2 bis 6 Läufer. Der Pulk wird kleiner oder größer, die Regeln (Innenbahn, Windschatten, Fotofinish) bleiben gleich. Bei vier Läufern im Feld (zwei je Team) wird es ein Zweikampf mit Windschatten.
+
+**B (Hatz):** die Wellen halbieren sich nach Feldgröße (zum Beispiel bei 4 Läufern 4, 3, 2), das Gitter schließt nach zwei Dritteln des Feldes (mindestens ein Läufer fliegt raus).
+
+**C (HYROX-Doppel), die Regel bei 2, 3, 4, 5, 6:**
+
+Die Halle hat feste Abschnitte: Schlussrunde plus drei Stationen (SkiErg, Schlitten, Wallball), dazwischen je ein Laufstück. Jeder Abschnitt braucht einen Spieler. Die Verteilung kommt aus der Eignung und aus der Neigung, keine feste Quote: Laufstücke gehen an die mit Tempo, Ausdauer und Entschlossenheit, Stationen an die mit Kraft, Geschick und Wille. Beide Teams haben gleich viele Spieler, die Aufstellung ist je Team frei.
+
+| Spieler | Aufteilung | Was man sieht |
+|---|---|---|
+| 2 | Läufer und Kraftmensch, jeder macht seine Hälfte, die Schlussrunde läuft der Läufer | Der Läufer kommt müde in die Schlussrunde, wenn er vorher zu schnell war |
+| 3 | Läufer, Kraftmensch und ein **Joker** | Der Joker entscheidet: den Läufer entlasten (ein Laufstück übernehmen) oder an der Station mithelfen (Schlitten zu zweit zieht schneller). Das ist die sichtbare Entscheidung. |
+| 4 | zwei Läufer, zwei Kraftmenschen | Läufer wechseln sich ab, Stationen gehen paarweise, mehr Handschläge |
+| 5 | wie 4 plus Joker | wie bei 3 |
+| 6 | drei Läufer, drei Kraftmenschen | jeder Abschnitt hat einen eigenen Spezialisten, viele Wechsel |
+
+Grundsatz: Wer mehrere Abschnitte macht, wird müde (Puste fällt über den Abend). Wer sich Abschnitte teilt, bezahlt jeden Wechsel mit einer kleinen Zeit am Handschlag (um 0,6 s). So gibt es bei 2 Spielern Ausdauer-Spannung und bei 6 Taktik-Spannung, und bei 3 die Joker-Entscheidung. Das Bild bleibt gleich (Läufer, Station, Handschlag), nur die Zahl der Figuren in der Halle ändert sich. Im Mockup stehen sechs Läufer plus Kraftmenschen als Beispiel.
 
 ## Die Varianten
 
@@ -44,7 +68,7 @@ A als Körper für Spurt (billigste Variante, bringt Zeitfahren-Bausteine mit, j
 
 Alle drei brauchen keine neuen Figuren-Posen (Stufe 1): Laufen ist die Geh-Animation, Hürde und Sprung sind Code, Sturz und Tritt sind das Treffer- bzw. Angriffs-Bild. Frei bestellbar (hier gezeichnet als Platzhalter): Startblock, Zielbogen, Hürde in Iso, Tribüne (A), Fallgitter, Schlammgrube, Fackeln, Steinbruch-Wände, Jäger (B), Hallenboden, Roxzone-Schilder (C). Vorhanden: HYROX-Geräte, Boden-Kacheln, Schiri-Figur. Bestellen erst nach Chris' Wahl.
 
-## Fragen an Chris
+## Fragen an Chris (beantwortet, siehe Entscheidung oben)
 
 1. Soll Spurt den gemeinsamen Körper aus A bekommen (Spuren, Windschatten, Ausscheren, Fotofinish), den Hürdenlauf, Hatz und HYROX erben?
 2. Darf in der Hatz der Letzte am Fallgitter rausfliegen (B), mit Gelb und Zeitstrafe bei Dreck, oder bleibt es bei der heutigen Wertung?
