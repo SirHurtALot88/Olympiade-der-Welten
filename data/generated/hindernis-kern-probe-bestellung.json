@@ -1,0 +1,101 @@
+{
+ "t_mauer": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a long straight grey stone castle wall seen diagonally from a corner, running from the upper left to the lower right, weathered grey stone bricks, a flat walkway on top with a row of square battlement blocks along the top edge, both the long front face and the short end face visible, the wall is tall and plain, small moss patches near the bottom, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters",
+  "saat": 15401,
+  "zweck": "Takeshi O04 Burgmauer, gerades Stueck, Laufrichtung links oben nach rechts unten",
+  "gen": [
+   320,
+   240
+  ],
+  "datum": "2026-12-15T13:25:20Z",
+  "gen_vorher": 1612.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1610.032,
+  "dateien": [
+   "t_mauer.png"
+  ],
+  "groesse": [
+   320,
+   240
+  ]
+ },
+ "t_fass": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a single squat wooden powder keg barrel standing upright, seen diagonally from above, dark brown planks, thick black iron bands, a short unlit fuse rope on the lid, a red painted skull mark on the side, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters",
+  "saat": 15402,
+  "zweck": "G5 Fass-Familie, Sprengfass heil (Zustaende brennt/geplatzt erst nach Freigabe)",
+  "gen": [
+   160,
+   160
+  ],
+  "datum": "2026-12-15T13:26:39Z",
+  "gen_vorher": 1609.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1607.032,
+  "dateien": [
+   "t_fass.png"
+  ],
+  "groesse": [
+   160,
+   160
+  ]
+ },
+ "t_pappwand": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall thin freestanding wall made of beige cardboard panels held up by a rough wooden frame and wooden back supports, seen diagonally from a corner, running from the upper left to the lower right, a crude painted stone brick pattern on the cardboard, slightly crooked, frayed torn paper edges along the top, both the long front face and the short end face visible, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters",
+  "saat": 15403,
+  "zweck": "G6 Pappwand heil (durchbrechbar), Laufrichtung links oben nach rechts unten",
+  "gen": [
+   320,
+   240
+  ],
+  "datum": "2026-12-15T13:27:02Z",
+  "gen_vorher": 1607.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1605.032,
+  "dateien": [
+   "t_pappwand.png"
+  ],
+  "groesse": [
+   320,
+   240
+  ]
+ }
+}
