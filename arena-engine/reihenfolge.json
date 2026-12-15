@@ -1109,6 +1109,13 @@
       "inhalt": "TDM-Regie P5 (hash-aus): Ereignisstrom des Gefechts fuer die Kern-Regie, Regie-Kamera (Zoom, Fahrt, Schnitt) in kernBuehneBereit, kleines Fenster, freier Modus (Klick, Esc), Lesesonde regieStand, sondenTdmRegie"
     },
     {
+      "datei": "82-05-tdm-schiri.js",
+      "anker": "  // SCHIEDSRICHTER IM TDM (Baustein P10, 15.12.;",
+      "davor": 1,
+      "disziplinen": ["tdm"],
+      "inhalt": "Schiri im TDM (P10): Kern-Port (Pool Okto/Brando, Wahrnehmung, Strafen), Pruefung von Rempler/Block/Nahkampf-Treffer im Respawn-Gefecht, Zeitstrafe und Platzverweis; Anzeige (hash-aus): Schiri-Figur, Pfiff, Karte, Einblender"
+    },
+    {
       "datei": "83-01-minidm-ffa.js",
       "anker": "  // MINI-DM ALS 4-TEAM-FREE-FOR-ALL — Chris'",
       "davor": 1,

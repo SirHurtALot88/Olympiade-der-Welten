@@ -55,6 +55,7 @@ import { spielzeitRegelFuer, spielzeitUmschlag, spielzeitUmschlagAlle, type Spie
 import { arenaKernFuer, arenaKernUmschlag } from "@/lib/resolve/arena-kern";
 import { tdmFormatFuer, tdmFormatUmschlag } from "@/lib/resolve/tdm-format";
 import { fechtenPlankeFuer, fechtenPlankeUmschlag } from "@/lib/resolve/fechten-planke";
+import { schiriRegelFuer, schiriUmschlag } from "@/lib/resolve/schiri-regel";
 import { gastRueckfallFuer, gastRueckfallUmschlag } from "@/lib/resolve/gast-rueckfall";
 
 export type ClimbingFormat = "standard" | "canyon";
@@ -209,8 +210,8 @@ export type ArenaFormatByDisciplineId = {
   zeitfahrenStrecke?: ZeitfahrenStrecke;
   /** BAHN-KONTAKT (13.12., lib/resolve/bahn-kontakt.ts): Begegnung, Rausschub, Sturz und Support im Zeitfahren; fehlt unter "alt" (Umschlag byte-gleich). */
   bahnKontakt?: "neu";
-  /** SCHIRI (15.12., lib/resolve/schiri-regel.ts): ein Schiedsrichter pfeift die Kontakte im Zeitfahren; fehlt unter "alt" (Umschlag byte-gleich). */
-  schiri?: "neu";
+  /** SCHIRI (15.12., lib/resolve/schiri-regel.ts): ein Schiedsrichter pfeift die Kontakte im Zeitfahren ("neu") bzw. die Fouls im TDM-Respawn ("an", Nur TDM und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
+  schiri?: "an" | "neu";
   /** ZEITFAHREN-STRECKENTYP (14.12., lib/resolve/format-varianten.ts): der gezogene Typ dieses Spiels; fehlt in der Klassik-Strecke (Umschlag byte-gleich). */
   zeitfahrenTyp?: ZeitfahrenTyp;
   /** ZEITFAHREN-RUNDFAHRT (14.12., lib/resolve/zeitfahren-rundfahrt.ts): die drei Etappen des Spiels; fehlt ausser in einer Rundfahrt (Umschlag sonst byte-gleich). */
@@ -263,7 +264,8 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof gastRueckfallFuer>[0] &
     Parameters<typeof arenaKernFuer>[0] &
     Parameters<typeof tdmFormatFuer>[0] &
-    Parameters<typeof fechtenPlankeFuer>[0],
+    Parameters<typeof fechtenPlankeFuer>[0] &
+    Parameters<typeof schiriRegelFuer>[0],
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
 ): ArenaFormatByDisciplineId | undefined {
@@ -279,7 +281,10 @@ export function arenaFormatByDisciplineId(
   const mitTdm = tdm.tdmFormat ? { ...(mitKern ?? {}), ...tdm } : mitKern;
   // FECHTEN PLANKE (15.12., Scheibe 1): nur fuer Fechten (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.
   const planke = disziplin === "fechten" || disziplin === "alle" ? fechtenPlankeUmschlag(gameState, matchdayId) : {};
-  return planke.fechtenPlanke ? { ...(mitTdm ?? {}), ...planke } : mitTdm;
+  const mitPlanke = planke.fechtenPlanke ? { ...(mitTdm ?? {}), ...planke } : mitTdm;
+  // SCHIRI (15.12.): nur fuer TDM (und "alle"); nur die neue Regel reist mit, ohne Feld pfeift niemand.
+  const schiri = disziplin === "tdm" || disziplin === "alle" ? schiriUmschlag(gameState, matchdayId) : {};
+  return schiri.schiri ? { ...(mitPlanke ?? {}), ...schiri } : mitPlanke;
 }
 
 const KERN_DISZIPLINEN: ReadonlySet<string> = new Set(["tdm", "mini-dm", "battlefield", "alle"]);

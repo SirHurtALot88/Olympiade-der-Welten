@@ -6,6 +6,7 @@ Modul `lib/resolve/schiri-kern.ts`, Stempel `lib/resolve/schiri-regel.ts` (`seas
 
 ## Regeln (Chris 09.12., 13.12., 15.12.)
 - **Charaktere:** streng (pfeift früher, sieht gut), blind (sieht wenig, uebersieht oft), bestechlich (Bestechung senkt seine Wahrnehmung gegen den Zahlenden), dazu „ausgewogen“ als Normalfall. Vorbereitete Auswahl `SCHIRI_POOL` (9 Namen, davon Okto Binde und Brando Bizeps mit eigener Figur), `waehleSchiri` zieht deterministisch je Saat/Disziplin/Spieltag (Einsatzliste).
+
 - **Strafen:** Verwarnung, Zeitstrafe (Standard 30 s, vom Aufrufer überschreibbar), höchstens Platzverweis. Wiederholung eskaliert eine Stufe. **Nie Punktabzug** (`punktabzug` ist immer `0`).
 - **Foul nur aus echter Interaktion:** Abstand höchstens 1,4 m im Zeitfahren, sonst 2,0 m, beide Figuren in Rechnung UND Bild. Sonst `keine-interaktion` (nur protokolliert, mit Grund).
 - **Wahrnehmung:** Sehschärfe × Abstand des Schiris (bis 5 m voll, bei 40 m 0,2) × freie Sicht. Übersehenes Foul bleibt `foul: true` (für Revanche/Kommentar), es gibt nur keine Strafe.
@@ -33,3 +34,7 @@ zustand = r.zustand;
 
 ## Nicht in diesem Baustein
 Liga-Strafen (Geld, Sperren), Doping, Bestechung als Spielzug des Managers (der Kern kennt nur den Wirkungsgrad `bestechung`), Revanche-Reaktion, Schiri-Anzeige in der Einsatzliste, Figur/Pose.
+
+## Stand Andocken (15.12.)
+
+Zeitfahren (`docs/design/schiri-zeitfahren-15-12.md`) und TDM (Baustein P10, `docs/design/schiri-tdm-15-12.md`) sind angedockt. Mini-DM und Einsatzlisten-Anzeige stehen noch aus.

@@ -61,3 +61,11 @@ export function schiriRegelFuer(gameState: RegelStempelQuelle, matchdayId?: stri
 export function schiriAktivFuer(gameState: RegelStempelQuelle, matchdayId?: string | null): boolean {
   return kern.fuer(gameState, matchdayId) === "neu";
 }
+
+/**
+ * Kader-Umschlag fuer den Motor (`formatByDisciplineId.schiri = "an"`): nur die neue Regel reist mit; ohne Feld rechnet der Motor Zeichen fuer Zeichen
+ * wie vorher (keine Schiedsrichter, Fingerabdruck unveraendert). Heute gelesen vom TDM-Gefecht (Format Respawn, `arena-engine/82-05`).
+ */
+export function schiriUmschlag(gameState: RegelStempelQuelle, matchdayId?: string | null): { schiri?: "an" } {
+  return schiriAktivFuer(gameState, matchdayId) ? { schiri: "an" } : {};
+}

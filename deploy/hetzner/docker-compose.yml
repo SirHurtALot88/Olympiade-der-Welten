@@ -306,20 +306,20 @@ services:
       OLY_SAISON_ZUWACHS_DECKEL: ${OLY_SAISON_ZUWACHS_DECKEL:-}
       # scout-auftrag-regel (lib/resolve/scout-auftrag-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SCOUT_AUFTRAEGE: ${OLY_SCOUT_AUFTRAEGE:-}
-      # zeitfahren-rundfahrt (lib/resolve/zeitfahren-rundfahrt.ts): leer/"aus" = einzelnes Zeitfahren (Standard bis zur Abnahme), "rundfahrt" = drei Etappen fuer neue Saisons, "aus-sofort" = Notbremse.
-      OLY_ZEITFAHREN_RUNDFAHRT: ${OLY_ZEITFAHREN_RUNDFAHRT:-}
-      # strecken-abschnitte (lib/resolve/strecken-abschnitte.ts): leer/"aus" = wie heute (Standard bis zur Abnahme), "abschnitte" = groessere Karte und breiter Start fuer neue Saisons (nur mit Rundfahrt), "aus-sofort" = Notbremse.
-      OLY_STRECKEN_ABSCHNITTE: ${OLY_STRECKEN_ABSCHNITTE:-}
-      # spieler-beziehungen-regel (lib/resolve/spieler-beziehungen-regel.ts): im Code ist leer = neue Regel, auf dem SERVER steht der Standard auf "alt" (aus; Beziehungen werden erst gebucht, wenn Chris freischaltet, B1 hat noch keine Wirkung). Freischalten: OLY_SPIELER_BEZIEHUNGEN=neu in deploy/hetzner/.env; "alt" = Rueckweg, "aus-sofort" = Notbremse.
-      OLY_SPIELER_BEZIEHUNGEN: ${OLY_SPIELER_BEZIEHUNGEN:-alt}
+      # zeitfahren-rundfahrt (lib/resolve/zeitfahren-rundfahrt.ts): leer/"aus" = einzelnes Zeitfahren, "rundfahrt" = drei Etappen fuer neue Saisons, "aus-sofort" = Notbremse. SERVER-STANDARD seit 15.12. (Chris: einschalten): "rundfahrt"; Rueckweg OLY_ZEITFAHREN_RUNDFAHRT=aus in deploy/hetzner/.env.
+      OLY_ZEITFAHREN_RUNDFAHRT: ${OLY_ZEITFAHREN_RUNDFAHRT:-rundfahrt}
+      # strecken-abschnitte (lib/resolve/strecken-abschnitte.ts): leer/"aus" = wie heute, "abschnitte" = groessere Karte und breiter Start fuer neue Saisons (nur mit Rundfahrt), "aus-sofort" = Notbremse. SERVER-STANDARD seit 15.12.: "abschnitte"; Rueckweg OLY_STRECKEN_ABSCHNITTE=aus.
+      OLY_STRECKEN_ABSCHNITTE: ${OLY_STRECKEN_ABSCHNITTE:-abschnitte}
+      # spieler-beziehungen-regel (lib/resolve/spieler-beziehungen-regel.ts): im Code ist leer = neue Regel, auf dem SERVER steht der Standard seit 15.12. auf "neu" (an; Chris: einschalten, Beziehungen wertungsneutral). Rueckweg OLY_SPIELER_BEZIEHUNGEN=alt in deploy/hetzner/.env; "alt" = Rueckweg, "aus-sofort" = Notbremse.
+      OLY_SPIELER_BEZIEHUNGEN: ${OLY_SPIELER_BEZIEHUNGEN:-neu}
       # jury-regel (lib/resolve/jury-regel.ts): leer/"alt" = alte Jury mit drei Juroren (Standard bis zur Abnahme), "an" = fuenf Juroren, beste und schlechteste Note fallen weg (neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel). Rueckweg: wieder leer oder "alt".
       OLY_JURY: ${OLY_JURY:-}
-      # schiri-regel (lib/resolve/schiri-regel.ts, Schiri-Kern): leer/"alt" = aus (Standard bis zum Andocken in Zeitfahren und TDM), "an" = Schiedsrichter aktiv (neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel). Rueckweg: wieder leer oder "alt".
+      # schiri-regel (lib/resolve/schiri-regel.ts, Schiri-Kern): leer/"alt" = aus, "an" = Schiedsrichter aktiv (neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel). SERVER-STANDARD bleibt AUS (Chris 15.12.: Foul-Regeln im TDM werden erst neu bedacht). Einschalten: OLY_SCHIRI=an in deploy/hetzner/.env.
       OLY_SCHIRI: ${OLY_SCHIRI:-}
       # fechten-planke (lib/resolve/fechten-planke.ts): im Code ist leer = neue Regel (Planke mit Wortgefecht), auf dem SERVER steht der Standard bis zur Freischaltung auf "alt" (Treffer-Treppe wie gehabt; Chris 15.12.: erst messen, wenn die Features stehen). Freischalten: OLY_FECHTEN_PLANKE=neu in deploy/hetzner/.env, wirkt fuer neue Spiele ab Saison 1 und fuer laufende ab dem naechsten Saisonwechsel; "alt" = Rueckweg, "aus-sofort" = Notbremse.
       OLY_FECHTEN_PLANKE: ${OLY_FECHTEN_PLANKE:-alt}
-      # tdm-format (lib/resolve/tdm-format.ts): im Code ist leer = neue Regel (Respawn), auf dem SERVER steht der Standard bis zur Freischaltung auf "alt" (Best of 3 wie gehabt; Chris 15.12.: erst messen, wenn die Features stehen). Freischalten: OLY_TDM_FORMAT=neu in deploy/hetzner/.env, wirkt fuer neue Spiele ab Saison 1 und fuer laufende ab dem naechsten Saisonwechsel; "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
-      OLY_TDM_FORMAT: ${OLY_TDM_FORMAT:-alt}
+      # tdm-format (lib/resolve/tdm-format.ts): im Code ist leer = neue Regel (Respawn), auf dem SERVER steht der Standard seit 15.12. auf "neu" (Chris: einschalten, Messung folgt spaeter; Rueckweg OLY_TDM_FORMAT=alt in deploy/hetzner/.env). Wirkt fuer neue Spiele ab Saison 1 und fuer laufende ab dem naechsten Saisonwechsel; "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_TDM_FORMAT: ${OLY_TDM_FORMAT:-neu}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

@@ -568,3 +568,7 @@ Chris-Wunsch vom 14.12.: benutzbare Hindernisse und Fallen (durch eine Pappwand 
 **Bekannte Schwächen / offen:** Trümmer-Stumpf hat wenig Kontrast; „Stacheln!“-Einblender klein; der Nahkampf-Schlag auf die Wand hat noch keine eigene Animation (nur Wackeln, Fetzen und Einblender); nur ein Layout je Arena (feste Plätze), keine Variante je Saat; kein Ton; weitere Fallen (Fegearm, Wippe) und Hindernisse mit Wirkung auf Wege (Schlamm) sind P10/P11; Freunde und Rivalen bleiben offen.
 
 **Folgepunkte aus der PM-Sichtung P9 (15.12., nicht in P9 gebaut):** (1) Der Einblender „Pappwand bricht!“ sitzt nicht direkt an der brechenden Wand, sondern muss an den Wandpunkt (x,y aus dem Ereignis). (2) Die Falle in der Feldmitte zieht die Kämpfe wieder zu einem Knäuel zusammen, und die Namenskürzel dort überlappen: Falle aus der Mitte rücken bzw. Zielwahl und Bahnen um die Platte herum, Kürzel-Staffelung dort prüfen. (3) Die Kamera soll beim Wandbruch und beim Fallen-Treffer kurz heranholen (Regie-Nahaufnahme, in den Bildern bisher nicht belegt).
+
+## P10: Schiris im TDM (Stand 15.12.)
+
+Eigene Datei: `docs/design/schiri-tdm-15-12.md`. Kurz: Stempel `schiriRegel` (Standard aus), Engine-Modul `82-05-tdm-schiri.js` als Port des Kerns (Parität per Test), Rempler, Block und Nahkampf-Treffer bis 2,0 m werden bewertet, Zeitstrafe 15 s und Platzverweis ohne Punktabzug, Schiri-Figur am Rand mit Pfiff und Karte, Einblender mit Platzwahl aus B4. Fingerabdruck unverändert, keine Messung.

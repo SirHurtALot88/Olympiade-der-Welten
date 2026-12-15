@@ -74567,6 +74567,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const rgX=kr?kr.ringRx:16, rgY=kr?kr.ringRy:6, rgX2=kr?kr.ringRx*0.8125:13, rgY2=kr?kr.ringRy*0.75:4.5;
     if(kr)kernRequisitenBereitstellen(kr);
     for(const u of (kr?kernTiefeSortiert(kr,U):U)){
+      if(tdmStrafeAus.has(u))continue;   // P10: wer in der Zeitstrafe oder vom Platz ist, steht nicht auf dem Feld (nur TDM, 82-05)
       const c=kampfSeitenFarbe(u.side);
       const imNebel=disc==="battlefield"&&!bfPodAktiv()&&u.side===1&&!u.down&&!((u.nebelSichtBis||0)>=t);
       let x=u.x,y=u.y;
@@ -74882,7 +74883,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(bfPodAktiv()){ if(bfPodReplayAktiv())zeichneBfPodSpuren(); if(KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5ZeichneOrtNamen(); zeichneBfPodTafel(); }
     if(tdmReplayAktiv()&&tdmReplay.mitOrt)zeichneTdmZiele();
     // <hash-aus> FORMAT "RESPAWN" (P7): Wartezeit am Tor, Schutzring, Respawn-Licht; reine Anzeige.
-    if(tdmReplayAktiv()&&tdmReplay.respawn){ zeichneTdmRespawn(); zeichneTdmKoerper(); zeichneTdmBeziehung(); }
+    if(tdmReplayAktiv()&&tdmReplay.respawn){ zeichneTdmRespawn(); zeichneTdmKoerper(); zeichneTdmBeziehung(); zeichneTdmSchiri(); }
     // </hash-aus>
     if(tdmReplayAktiv()&&tdmReplay.tafel>0)zeichneTdmTafel();
     // <hash-aus> P5 (13.12.): das kleine Fenster der Regie (82-04), nach allem anderen gezeichnet; reine Anzeige.
@@ -84062,9 +84063,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // P7 (13.12., Format "respawn"): rueckkehr 3 (eine Figur kommt am Tor zurueck), schutz-ende 1 (1,5 s Schutz vorbei), schlussphase 6 (die letzten 30 Sekunden
   // beginnen: keine Rueckkehr mehr), verlaengerung 7 (Gleichstand nach 4:00: die naechste Ausschaltung entscheidet). Etiketten: das Typ-Wort, dazu "respawn" (rueckkehr),
   // "letzte-30-sekunden" (schlussphase), "entscheidung" (verlaengerung).
-  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10, rueckkehr:3, "schutz-ende":1, schlussphase:6, verlaengerung:7, rempler:2, zielwechsel:2, heilen:3, abfang:5, rueckzug:3, ausweichen:2, wand:2, "wand-bricht":6, "falle-warn":3, "falle-an":4, falle:5, "falle-aus":2});
+  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10, rueckkehr:3, "schutz-ende":1, schlussphase:6, verlaengerung:7, rempler:2, zielwechsel:2, heilen:3, abfang:5, rueckzug:3, ausweichen:2, wand:2, "wand-bricht":6, "falle-warn":3, "falle-an":4, falle:5, "falle-aus":2, "foul-gelb":5, "foul-zeit":7, "foul-rot":9});
   // P8b (15.12.): heilen 3 (5 und Etikett "rettung", wenn der Patient vorher unter 30 % Leben hatte), abfang 5 (ein Mitspieler faengt einen Treffer fuer einen anderen ab); beide mit Etikett "support".
-  const TDM_ZUSATZ_ETIKETT=Object.freeze({rueckkehr:"respawn", schlussphase:"letzte-30-sekunden", verlaengerung:"entscheidung", rempler:"koerper", zielwechsel:"koerper", heilen:"support", abfang:"support", rueckzug:"koerper", ausweichen:"koerper", wand:"hindernis", "wand-bricht":"hindernis", "falle-warn":"falle", "falle-an":"falle", falle:"falle", "falle-aus":"falle"});
+  const TDM_ZUSATZ_ETIKETT=Object.freeze({rueckkehr:"respawn", schlussphase:"letzte-30-sekunden", verlaengerung:"entscheidung", rempler:"koerper", zielwechsel:"koerper", heilen:"support", abfang:"support", rueckzug:"koerper", ausweichen:"koerper", wand:"hindernis", "wand-bricht":"hindernis", "falle-warn":"falle", "falle-an":"falle", falle:"falle", "falle-aus":"falle", "foul-gelb":"foul", "foul-zeit":"foul", "foul-rot":"foul"});
   const TDM_RETTUNG=new WeakSet();   // Heil-Ereignisse, die einen Patienten unter 30 % Leben treffen (nur fuer die Wichtigkeit)
   const TDM_WICHTIGKEIT_WENDE=9;
   const TDM_EREIGNIS_INFO=new WeakMap();
@@ -84334,6 +84335,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const koerper=kaempfer.some(k=>k.rolle!=null);   // P8a: Rolle gesetzt = Aufstellung und Wege nach Rolle (sonst die Linien wie das erste Gefecht der Serie)
     if(koerper)kzwStartTdmKoerper(kaempfer,N); else kzwStartTdm(kaempfer,N,0);
     const F=KZW.tdm.feld;
+    // P10: Schiedsrichter (82-05), nur mit Umschlag/Hebel; sonst null und das Gefecht rechnet wie vorher.
+    const SCH=tdmSchiriAktiv()?tdmSchNeu(saat,F):null;
     // P9: Hindernisse (zwei Pappwaende, eine Stachelfalle) nur mit Koerper und der Flaeche von P8e; sonst null und das Gefecht rechnet wie in P8e.
     const HIND=koerper&&tdmHindernisAktiv()?kzwHindernisNeu():null;
     KZW_HIND_STAND=HIND;
@@ -84344,7 +84347,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
     for(const k of kaempfer){ k.geboren=1; k.rueckTakt=null; k.schutz=false; k.leben=1; k.st.tode=0; }
     const schnapp=()=>({k:kaempfer.map(k=>({stand:r10(k.stand), raus:k.raus, x:Math.round(k.x), y:Math.round(k.y), ziel:k.kzwZiel, wert:r10(k.wert), schutz:k.schutz?1:0})),
-      punkte:punkte.slice(), rausTakt:rausTakt.slice()});
+      punkte:punkte.slice(), rausTakt:rausTakt.slice(), ...(SCH?{s:tdmSchSnap(SCH)}:{})});
     const start=schnapp();
     const fuehrende=()=>{ const m=Math.max(...punkte); const l=[]; punkte.forEach((p,s)=>{ if(p===m)l.push(s); }); return l; };
     let gespielt=0;
@@ -84358,11 +84361,17 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(t===Q.takte+1)ereignisse.push({typ:"verlaengerung"});
       for(const k of kaempfer){
         if(!k.raus||k.rueckTakt!==t)continue;
+        if(k.strafe){   // P10: Rueckkehr aus der Zeitstrafe: am eigenen Tor, mit dem Stand von vorher, ohne Schutz
+          k.strafe=false; k.raus=false; k.rueckTakt=null; k.x=k.tor.x; k.y=k.tor.y; k.kzwZiel=null; k.kzwHeilFuer=null; k.kzwSchutzFuer=null; k.kzwAbfangWarte=0; k.kzwRueck=0; k.kzwRueckWarte=0; k.kzwKiteWarte=0;
+          ereignisse.push({typ:"rueckkehr", wer:k.idx, x:k.x, y:k.y, strafe:true});
+          continue;
+        }
         k.raus=false; k.rueckTakt=null; k.stand=k.stand0; k.atemWeg=false; k.geboren=t; k.leben++; k.x=k.tor.x; k.y=k.tor.y; k.kzwZiel=null; k.kzwHeilFuer=null; k.kzwSchutzFuer=null; k.kzwAbfangWarte=0; k.kzwRueck=0; k.kzwRueckWarte=0; k.kzwKiteWarte=0; k.schutz=Q.schutz>0;
         ereignisse.push({typ:"rueckkehr", wer:k.idx, x:k.x, y:k.y});
       }
       // P9: Vorwarnung der Stachelfalle im Takt vor dem Ausloesen (rote Platten); reine Meldung
       if(HIND&&kzwFalleAuslosen(t+1)&&t+1<=Q.takte+Q.verl)ereignisse.push({typ:"falle-warn", x:HIND.falle.x, y:HIND.falle.y});
+      if(SCH)tdmSchTaktStart(SCH,kaempfer);   // P10: der Schiri laeuft unter das Geschehen
       // 1) ZIELWAHL auf dem Stand vom Taktbeginn (wie das alte Gefecht; wer nicht auf dem Feld steht, wird weder gewaehlt noch waehlt er).
       const angriffe=[];
       for(const A of kaempfer){
@@ -84391,7 +84400,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(koerper)for(const x of angriffe)x.A.kzwAbst0=kzwDist(x.A,x.ziel);
       kzwBewegen("tdm",angriffe,kaempfer,koerper);
       for(const x of angriffe){ x.A.kzwZiel=x.heilen?null:x.ziel.kzwI; if(koerper)x.A.kzwKomme=!!x.reicht; }
-      if(koerper)for(const x of angriffe)if(x.rempler)ereignisse.push({typ:"rempler", wer:x.A.idx, ziel:x.rempler.idx});
+      if(koerper)for(const x of angriffe)if(x.rempler){ ereignisse.push({typ:"rempler", wer:x.A.idx, ziel:x.rempler.idx}); if(SCH)tdmSchPruefe(SCH,Q,kaempfer,"rempler",x.A,x.rempler,t,TDM_SCHIRI.haerte.rempler,ereignisse); }
       // P8c: Anzeige-Ereignisse. Rueckzug: im ersten Takt (ziel = der Heiler). Ausweichen: nur alle `meldeAlle` Takte im ganzen Gefecht gemeldet (ziel = der Gegner, vor dem er weicht); die Bewegung selbst geschieht immer.
       if(frontAn){
         const kopf=kaempfer[0]; if(kopf.kzwAusweichAlle>0)kopf.kzwAusweichAlle--;
@@ -84437,7 +84446,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         }
         if(!x.reicht){ if(x.rueck||x.kite)continue; ereignisse.push({typ:"anlauf", wer:A.idx, ziel:ziel.idx}); continue; }   // P8c: Rueckzug und Ausweichen sind kein Anlauf
         A.st.schlaege++;
-        if(wurf(A.idx,t,Z.treffer)>=A.treffer){ ereignisse.push({typ:"daneben", wer:A.idx, ziel:ziel.idx}); continue; }
+        if(wurf(A.idx,t,Z.treffer)>=A.treffer){
+          ereignisse.push({typ:"daneben", wer:A.idx, ziel:ziel.idx});
+          if(SCH&&koerper&&kzwKoerperNah(A)&&kzwKoerperNah(ziel))tdmSchPruefe(SCH,Q,kaempfer,"block",A,ziel,t,TDM_SCHIRI.haerte.block,ereignisse);   // P10: ein geblockter Schlag unter Nahkaempfern
+          continue;
+        }
         let Zi=ziel;
         let dmg=A.wucht*muede(A)*(schwach?1+P.schwachstelle.bonus:1)*A.befehl*(1-ziel.deckung)*sf(A)*sf(ziel);
         const dk=decker.filter(y=>y.ward===ziel&&!abgefangen.has(y.D)&&y.D!==A&&kzwDist(y.D,ziel)<=KS.reich&&(!(koerper&&tdmFlaecheAktiv()&&kzwKoerperNah(A))||kzwDist(y.D,A)<=KZW_KOERPER.flaeche.nahMax)).sort((p,q)=>kzwDist(p.D,ziel)-kzwDist(q.D,ziel)||p.D.idx-q.D.idx)[0];
@@ -84451,6 +84464,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         Zi.stand-=dmg; A.wert+=dmg; A.st.wucht+=dmg; A.st.treffer++;
         const m=schadenJe.get(Zi)||new Map(); m.set(A,(m.get(A)||0)+dmg); schadenJe.set(Zi,m);
         ereignisse.push({typ:schwach?"schwachstelle":"treffer", wer:A.idx, ziel:Zi.idx, wucht:r10(dmg)});
+        if(SCH&&koerper&&kzwKoerperNah(A)&&(schwach||dmg/Zi.stand0>=TDM_SCHIRI.haerte.trefferAb))tdmSchPruefe(SCH,Q,kaempfer,"treffer",A,Zi,t,Math.min(TDM_SCHIRI.haerte.max,TDM_SCHIRI.haerte.treffer+TDM_SCHIRI.haerte.trefferWucht*dmg/Zi.stand0+(schwach?TDM_SCHIRI.haerte.schwach:0)),ereignisse);   // P10: ein Nahkampf-Treffer, nur bei echter Naehe
       }
       // P9 STACHELFALLE: im Ausloese-Takt trifft sie jeden, der am Ende des Taktes in der Ellipse steht (auch das eigene Team); mit Chance (Klugheit) springt einer ueber die Stacheln (bleibt stehen, nimmt keinen Schaden; nie ein Ortswechsel nach den Schlaegen: Bild = Wertung). Kein Schuetze: ein Fall daran gibt keinen Punkt.
       if(HIND&&kzwFalleAuslosen(t)){
@@ -84486,6 +84500,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(bester)tdmBegegnungLegen("ausgeschaltet",bester,k);   // B4: Nachlese (Taeter = Akteur, Ausgeschalteter = Ziel; bei Fernschuessen ist der Abstand zu gross, die Buchung zaehlt sie dann nicht)
         if(kern)koKontext.push({e:ereignisse[ereignisse.length-1], vor:vorKo, gewinner:bester?bester.side:null, opfer:k.side});
       }
+      if(SCH)tdmSchStrafenAnwenden(SCH,t);   // P10: Zeitstrafe und Platzverweis wirken (vor der Pruefung „ausgeloescht“)
       // 4) AUSGELOESCHT: eine Seite ohne Stehende UND ohne ausstehende Rueckkehr ist raus (nur in der Schlussphase moeglich); das Spiel endet mit diesem Takt.
       for(let s=0;s<N;s++){
         if(rausTakt[s]!=null||kaempfer.some(k=>k.side===s&&(!k.raus||k.rueckTakt!=null)))continue;
@@ -84509,6 +84524,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const ergebnis={kaempfer, punkte, rausTakt, gespielt, ende, entscheidung, start, takte,
       regel:{takte:Q.takte, rueck:Q.rueck, schutz:Q.schutz, rueckLetzt:Q.rueckLetzt, schluss:Q.schluss, verl:Q.verl, taktWand:Q.taktWand, dehnung:Q.dehnung, taktSek:Q.taktSek, spielSek:Q.spielSek}};
     if(koerper)TDM_KOERPER_ROLLEN.set(ergebnis,kaempfer.map(k=>k.rolle||"nahkampf"));
+    if(SCH)ergebnis.schiri=tdmSchBeschreibung(SCH);
     if(HIND){ ergebnis.hind=kzwHindernisBeschreibung(HIND); ergebnis.hindEnde=HIND.waende.map(w=>w.seg.map(sg=>({hp:r10(sg.hp), bruch:sg.bruch}))); }
     KZW_HIND_STAND=null;
     return ergebnis;
@@ -84527,6 +84543,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const slotId=rollen[i%rollen.length].id;
         const kf=tdmKaempfer(p,side,slotId,SLOTVON[slotId],idx++,PR);
         if(p&&p.beziehungen&&typeof p.beziehungen==="object")kf.beziehung=p.beziehungen;   // P8c: Freund/Rivale (optional, -1..1 je Name); heute ohne Datenquelle
+        if(tdmSchiriAktiv())TDM_SCH_DI.set(kf,kontaktProfil(p,kf.pers).di);   // P10: Regler Disziplin fuer die Foul-Neigung
         if(tdmKoerperAktiv())kf.rolle=tdmKoerperRolleVon(p);   // P8a: nahkampf|fernkampf|magie|heiler|assassine (am Kaempfer, nicht im Protokoll)
         kaempfer.push(kf);
       });
@@ -84762,6 +84779,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // FORMAT "RESPAWN" (P7): ein Gefecht mit Rueckkehr; sein Anzeige-Takt steht im Protokoll (`gefecht.regel.taktSek`), `ab` merkt je Figur den Ort der Rueckkehr (Start des Laufwegs im Rueckkehr-Takt).
     const respawn=g0.format==="respawn";
     tdmHindAnz=respawn?tdmHindStart(g0):null;   // P9
+    tdmSchAnzStart(respawn?g0:null);   // P10
     tdmReplay={g:g0, serie, respawn, taktSek:respawn?g0.gefecht.regel.taktSek:null, ab:{}, idx:0, tStart:0, tafel:0, tafelMax:0, siege:[0,0], vorRoh:g0.kaempfer.map(()=>0), vorKo:[0,0], gezaehlt:false,
       erledigt:new Set(), ende:TDM_REPLAY_ANMARSCH+g0.gefecht.gespielt*(respawn?g0.gefecht.regel.taktSek:TDM_GEFECHT.taktSek),
       mitOrt, aufbau:U.map(u=>({x:u.x,y:u.y}))};
@@ -84880,6 +84898,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const tdmRespLicht=[];
   function tdmRespZurueck(Z,e,takt,still){
     const R=tdmReplay, rg=R.g.gefecht.regel;
+    if(e.strafe){   // P10: zurueck aus der Zeitstrafe -- mit dem Leben von vorher, ohne Schutz
+      Z.down=false; Z.downBis=null; tdmStrafeAus.delete(Z); Z.x=e.x; Z.y=e.y; Z.vx=0; Z.vy=0; Z.tgt=null; Z.lunge=0;
+      R.ab[U.indexOf(Z)]={x:e.x,y:e.y,takt};
+      if(!still)feedEreignis(Z.side,Z.n+" ist nach der Zeitstrafe zurück.");
+      return;
+    }
     Z.down=false; Z.downBis=null; Z.hp=Z.max; Z.x=e.x; Z.y=e.y; Z.vx=0; Z.vy=0; Z.tgt=null; Z.lunge=0; Z.invuln=still?0:t+rg.schutz*rg.taktSek;   // invuln = Ablaufzeit (Simulationszeit) des Schutzes, nur Anzeige
     R.ab[U.indexOf(Z)]={x:e.x,y:e.y,takt};
     if(still)return;
@@ -84903,6 +84927,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       case "falle-aus": return 0.6;
       case "falle-an": return 0.55;
       case "falle": return 0.6;
+      case "foul-gelb": case "foul-zeit": case "foul-rot": return 0.93;   // P10: der Pfiff nach den Schlaegen des Taktes (der Schiri steht bis 0,88 neben der Szene)
       // P8b: Heilen wie ein Schlag des Heilers, Abfangen kurz VOR dem Schlag, den es abfaengt (der Schlag des Angreifers `e.von`).
       case "heilen": return R.mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1):0.12+0.66*(((e.wer??0)*0.6180339887)%1);
       case "abfang": return (R.mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.von??0)*0.6180339887)%1):0.12+0.66*(((e.von??0)*0.6180339887)%1))-0.02;
@@ -84950,7 +84975,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     U.forEach((u,i)=>{
       if(!u.down||u.downBis==null||!R.tor||!R.tor[i])return;
       const rest=(u.downBis-t)*zf; if(!(rest>0))return;
-      const p=pkt(R.tor[i].x,R.tor[i].y), nm=(u.n||"").length>14?u.n.slice(0,13)+".":u.n, txt="\u21bb "+nm+" "+Math.ceil(rest)+" s";
+      const p=pkt(R.tor[i].x,R.tor[i].y), nm=(u.n||"").length>14?u.n.slice(0,13)+".":u.n, txt=(tdmStrafeAus.has(u)?"Zeitstrafe ":"\u21bb ")+nm+" "+Math.ceil(rest)+" s";
       const w=ctx.measureText(txt).width+14, h=19, x0=p[0]-w/2, y0=p[1]-(kr?kr.koerperHoch:20)-h-4;
       ctx.globalAlpha=0.92; ctx.fillStyle="rgba(10,13,19,.88)";
       ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(x0,y0,w,h,5); else ctx.rect(x0,y0,w,h); ctx.fill();
@@ -84998,7 +85023,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(still)return;
     const A=U[e.wer], B=U[e.ziel]; if(!A||!B)return;
     tdmKoerperFxLegen({typ:"rempler", ax:A.x, ay:A.y, zx:B.x, zy:B.y, dauer:560, farbe:"#f6e08a"});
-    schwebe({x:(A.x+B.x)/2,y:Math.min(A.y,B.y)-34,txt:"Rempler",life:.9});
+    schwebeT({x:(A.x+B.x)/2,y:Math.min(A.y,B.y)-34,txt:"Rempler",life:.9});
     A.lunge=Math.max(A.lunge||0,0.14);
     feedEreignis(A.side,A.n+" rempelt "+B.n+" an.");
   }
@@ -85007,7 +85032,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const A=U[e.wer], Z=U[e.ziel]; if(!A||!Z||still)return;
     A.tgt=Z;
     tdmKoerperFxLegen({typ:"ziel", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:900, farbe:kampfSeitenFarbe(A.side)});
-    schwebe({x:A.x,y:A.y-34,txt:"Neues Ziel: "+(Z.n||"").split(" ")[0],life:1.2});
+    schwebeT({x:A.x,y:A.y-34,txt:"Neues Ziel: "+(Z.n||"").split(" ")[0],life:1.2});
     tdmPersWort(A,"ziel");   // B4: das Typische der Persoenlichkeit (stuerzt sich rein, fordert heraus ...)
   }
   // P8c RUECKZUG / AUSWEICHEN: der Rueckzieher bekommt einen Strich zum Heiler (Rueckzug) bzw. weg vom Gegner (Ausweichen), die Figur schaut in ihre Laufrichtung (Anzeige liest den Ort), ein kurzer Text steht an ihr.
@@ -85015,11 +85040,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const A=U[e.wer], Z=U[e.ziel]; if(!A||!Z||still)return;
     if(e.typ==="rueckzug"){
       tdmKoerperFxLegen({typ:"ziel", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:1100, farbe:"#9be39b"});
-      schwebe({x:A.x+tdmStatusVersatz(A),y:A.y-58,txt:"Rückzug",life:1.2,status:true});   // P8d: eigene Stelle (hoeher, zur eigenen Seite), nicht auf den Schadenszahlen
+      schwebeT({x:A.x+tdmStatusVersatz(A),y:A.y-58,txt:"Rückzug",life:1.2,status:true});   // P8d: eigene Stelle (hoeher, zur eigenen Seite), nicht auf den Schadenszahlen
       feedEreignis(A.side,A.n+" zieht sich zu "+Z.n+" zurück.");
       tdmPersWort(A,"rueckzug");
     }else{
-      schwebe({x:A.x+tdmStatusVersatz(A),y:A.y-58,txt:"Weicht aus",life:0.9,status:true});
+      schwebeT({x:A.x+tdmStatusVersatz(A),y:A.y-58,txt:"Weicht aus",life:0.9,status:true});
       tdmPersWort(A,"ausweichen");
     }
   }
@@ -85052,7 +85077,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(still)return;
     D.lunge=Math.max(D.lunge||0,0.12);
     tdmKoerperFxLegen({typ:"abfang", ax:D.x, ay:D.y, zx:W.x, zy:W.y, tx:T.x, ty:T.y, dauer:900, farbe:"#9ed0ff"});
-    schwebe({x:D.x,y:D.y-62,txt:"Abgefangen!",life:1.2,crit:true});
+    schwebeT({x:D.x,y:D.y-62,txt:"Abgefangen!",life:1.2,crit:true});
     feedEreignis(D.side,D.n+" fängt den Schlag von "+T.n+" für "+W.n+" ab.");
     tdmPersWort(D,"abfang");
   }
@@ -85083,19 +85108,19 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     sg.hp=0; if(still){ sg.bruch=-1e9; return; }
     sg.bruch=jetztMs();
     tdmKoerperFxLegen({typ:"bruch", ax:e.x, ay:e.y, zx:e.x, zy:e.y, dauer:1000, farbe:"#c9a46a"});
-    schwebe({x:e.x,y:e.y-80,txt:"Pappwand bricht!",life:1.5,crit:true});
+    schwebeT({x:e.x,y:e.y-80,txt:"Pappwand bricht!",life:1.5,crit:true});
     const A=U[e.wer]; if(A)feedEreignis(A.side,A.n+" bricht die Pappwand: ein Durchgang entsteht.");
   }
   function tdmHindFalle(e,still){
     const H=tdmHindAnz, F=H&&H.falle; if(!F)return;
-    if(e.typ==="falle-warn"){ if(still)return; F.warnAb=jetztMs(); schwebe({x:F.x,y:F.y-50,txt:"Falle gleich!",life:1.4,status:true}); feed(0,"Die Stachelfalle in der Mitte löst gleich aus.",false,undefined,"zwischenstand"); return; }
+    if(e.typ==="falle-warn"){ if(still)return; F.warnAb=jetztMs(); schwebeT({x:F.x,y:F.y-50,txt:"Falle gleich!",life:1.4,status:true}); feed(0,"Die Stachelfalle in der Mitte löst gleich aus.",false,undefined,"zwischenstand"); return; }
     if(e.typ==="falle-an"){ if(still)return; F.anAb=jetztMs(); return; }
-    if(e.typ==="falle-aus"){ const A=U[e.wer]; if(!A||still)return; schwebe({x:A.x,y:A.y-58,txt:"Springt über!",life:1,status:true}); return; }
+    if(e.typ==="falle-aus"){ const A=U[e.wer]; if(!A||still)return; schwebeT({x:A.x,y:A.y-58,txt:"Springt über!",life:1,status:true}); return; }
     const Z=U[e.ziel]; if(!Z)return;
     const d=e.wucht||0, hpVorher=Z.hp;
     Z.hp=Math.max(0,Z.hp-d); if(still)return;
     schwebe({x:Z.x,y:Z.y-26,txt:"−"+Math.round(d),life:.9,crit:true});
-    schwebe({x:Z.x,y:Z.y-58,txt:"Stacheln!",life:1.1,status:true});
+    schwebeT({x:Z.x,y:Z.y-58,txt:"Stacheln!",life:1.1,status:true});
     Z.lunge=Math.max(Z.lunge||0,0.1);
     blutTreffer(null,Z,hpVorher,false);
     feedEreignis(Z.side,Z.n+" läuft in die Stachelfalle.");
@@ -85220,7 +85245,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(gleiche){ gleiche.bis=Math.max(gleiche.bis,ms+900); tdmBezZuletzt.set(schl,ms); return; }   // dasselbe Paar: Faden bleibt, wird nicht doppelt gelegt
     if(aktive.length>=2)return;   // hoechstens zwei Faeden zugleich
     const frueher=tdmBezZuletzt.get(schl);
-    const neuEinblender=aktive.filter(x=>x.kopf).length<2&&(frueher==null||ms-frueher>9000||art==="ko");
+    const neuEinblender=!tdmSchStumm()&&aktive.filter(x=>x.kopf).length<2&&(frueher==null||ms-frueher>9000||art==="ko");   // P10: waehrend eines Pfiffs nur diese eine Meldung
     tdmBezZuletzt.set(schl,ms);
     const farbe=freund?BEZ_BLAU:BEZ_ROT, stark=Math.abs(v)>=0.99;
     const kopf=(freund?(stark?"Bund":"Freunde"):(stark?"Erzfeinde":"Rivalen"));
@@ -85241,7 +85266,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const w=(TDM_PERS_WORT[anlass]||{})[typeof persOf!=="undefined"?persOf[A.n]:null]; if(!w)return;
     const ms=jetztMs(), f=tdmPersZuletzt.get(A.n); if(f!=null&&ms-f<7000)return;
     tdmPersZuletzt.set(A.n,ms);
-    schwebe({x:A.x+tdmStatusVersatz(A),y:A.y-66,txt:w,life:1.4,status:true});
+    schwebeT({x:A.x+tdmStatusVersatz(A),y:A.y-66,txt:w,life:1.4,status:true});
   }
   function zeichneTdmBeziehung(){
     if(!tdmBezFx.length||!tdmReplay||!tdmReplay.respawn||disc!=="tdm")return;
@@ -85329,6 +85354,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       case "wand": tdmHindWand(e,still); break;   // P9
       case "wand-bricht": tdmHindBruch(e,still); break;
       case "falle-warn": case "falle-an": case "falle-aus": case "falle": tdmHindFalle(e,still); break;
+      case "foul-gelb": case "foul-zeit": case "foul-rot": tdmSchFoul(e,still,takt); break;   // P10: Pfiff des Schiris (82-05)
       case "anlauf": { const A=U_(e.wer), Z=U_(e.ziel); if(A)A.tgt=Z; break; }
       case "atem": { const Z=U_(e.wer); if(Z){ Z.hp=Math.max(1,Math.round(Z.max*0.02));
         if(!still){ schwebe({x:Z.x,y:Z.y-40,txt:"letzter Atem",life:1.1,crit:true});
@@ -85529,6 +85555,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ...sondenTdmRegie(),
     // </hash-aus>
     // <hash-aus> B4 (15.12.): Lesesonde fuer Faden, Einblender und Schwebetexte (Aufnahme und Sichtpruefung);
+    // <hash-aus> P10 (15.12.): Schiri im TDM (82-05): Hebel `tdmSchiri("an"|"aus"|null)` (gibt den Stand davor zurueck), Lesesonde der Anzeige, Paritaetssonde zum Kern.
+    tdmSchiriErzwinge:(an)=>{ const vorher=TDM_SCHIRI_ERZWINGE; TDM_SCHIRI_ERZWINGE=!!an; return vorher; },   // nur fuer Bilder: erzwingt den ersten Platzverweis
+    tdmSchiri:(v)=>{ const vorher=TDM_SCHIRI_EXPLIZIT; TDM_SCHIRI_EXPLIZIT=(v==="an"||v==="aus")?v:null; return vorher; },
+    tdmSchiriStand,
+    tdmSchiriKern:tdmSchKernSonde,
+    // </hash-aus>
     tdmBezStand:()=>{ const ms=jetztMs(); return {fx:tdmBezFx.filter(f=>ms<f.bis).length, chips:tdmBezFx.filter(f=>f.kopf&&ms<f.bis).map(f=>({kopf:f.kopf,zeile:f.zeile,namen:f.namen,farbe:f.farbe})), schwebe:floats.filter(f=>f.life>0).map(f=>f.txt), pers:[...tdmPersZuletzt.keys()], boxen:tdmBezBoxen.map(b=>({x:Math.round(b.x),y:Math.round(b.y),bw:Math.round(b.bw),kopf:b.kopf})), leinwand:[W,H], alter:tdmBezFx.map(f=>({a:+(((tdmKoerperFrier!=null?tdmKoerperFrier:ms)-f.ab)/(f.bis-f.ab)).toFixed(2),kopf:f.kopf}))}; },
     // </hash-aus>
     // ARENA-KERN P1 (13.12.): Messhebel `arenaKern("alt"|"neu"|null)` (gibt den Stand davor zurueck) und die Leseschnittstelle `tdmEreignisInfo(e)` des Ereignisstroms.
@@ -85780,6 +85812,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         case "falle-aus": return 0.6;
         case "falle-an": return 0.55;
         case "falle": return 0.6;
+        case "foul-gelb": case "foul-zeit": case "foul-rot": return 0.93;   // P10: dieselbe Formel wie tdmRespZeitpunkt() in 82-02
         // P8b: dieselbe Formel wie tdmRespZeitpunkt() in 82-02 (Heilen wie ein Schlag des Heilers, Abfangen kurz vor dem abgefangenen Schlag)
         case "heilen": return mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1):0.12+0.66*(((e.wer??0)*0.6180339887)%1);
         case "abfang": return (mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.von??0)*0.6180339887)%1):0.12+0.66*(((e.von??0)*0.6180339887)%1))-0.02;
@@ -85822,6 +85855,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       case "falle-an": return {text:"Die Stachelfalle löst aus",grund:"die Stachelfalle auslöst"};
       case "falle-aus": return {text:w+" springt über die Stacheln",grund:w+" über die Stacheln springt"};
       case "falle": return {text:z+" läuft in die Stachelfalle",grund:z+" in die Stachelfalle läuft"};
+      case "foul-gelb": case "foul-zeit": case "foul-rot": { const sn=e.schiri!=null&&TDM_SCH_POOL[e.schiri]?TDM_SCH_POOL[e.schiri].name:"Der Schiri", wort=e.typ==="foul-rot"?"stellt "+w+" vom Platz":e.typ==="foul-zeit"?"schickt "+w+" in die Zeitstrafe":"verwarnt "+w; return {text:sn+" "+wort+" (Foul an "+z+")",grund:sn+" "+wort.replace("stellt "+w+" vom Platz",""+w+" vom Platz stellt").replace("schickt "+w+" in die Zeitstrafe",w+" in die Zeitstrafe schickt").replace("verwarnt "+w,w+" verwarnt")+" und das Foul an "+z+" geahndet wird"}; }
       case "zielwechsel": return {text:w+" wechselt das Ziel: jetzt "+z,grund:w+" das Ziel wechselt und jetzt "+z+" jagt"};
       case "heilen": return et.indexOf("rettung")>=0?{text:w+" rettet "+z+" mit einer Heilung",grund:w+" "+z+" mit einer Heilung rettet"}:{text:w+" heilt "+z,grund:w+" "+z+" heilt"};
       case "abfang": { const v=e.von!=null&&namen[e.von]?namen[e.von]:null; return {text:w+" fängt den Schlag"+(v?" von "+v:"")+" für "+z+" ab",grund:w+" den Schlag"+(v?" von "+v:"")+" für "+z+" abfängt"}; }
@@ -85848,7 +85882,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         let ort=null;
         const pos=(i)=>tk.k&&tk.k[i]&&tk.k[i].x!=null?{gx:tk.k[i].x*mx,gy:tk.k[i].y*my}:null;
         const ps=(figuren||[]).map(pos).filter(Boolean);
-        if(e.x!=null&&e.y!=null&&(e.typ==="wand"||e.typ==="wand-bricht"||e.typ==="falle"||e.typ==="falle-an"||e.typ==="falle-warn"))ps.push({gx:e.x*mx,gy:e.y*my});   // P9: Wand bzw. Platte gehoeren ins Bild
+        if(e.x!=null&&e.y!=null&&(e.typ==="wand"||e.typ==="wand-bricht"||e.typ==="falle"||e.typ==="falle-an"||e.typ==="falle-warn"))ps.push({gx:e.x*mx,gy:e.y*my});
+        if(e.sx!=null&&e.sy!=null&&(e.typ==="foul-gelb"||e.typ==="foul-zeit"||e.typ==="foul-rot"))ps.push({gx:e.sx*mx,gy:e.sy*my});   // P10: der Schiri neben der Szene gehoert ins Bild   // P9: Wand bzw. Platte gehoeren ins Bild
         if(ps.length)ort={gx:ps.reduce((s,p)=>s+p.gx,0)/ps.length,gy:ps.reduce((s,p)=>s+p.gy,0)/ps.length,figuren:figuren.slice()};
         else if(e.typ==="seite-raus"&&letzterKo)ort=Object.assign({},letzterKo.ort);
         else ort={gx:b.breite/2,gy:b.tiefe/2,figuren:figuren&&figuren.length?figuren.slice():null};
@@ -86061,6 +86096,394 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     regieFenster:(r)=>{ regieFensterRect=(r&&Number.isFinite(r.x)&&Number.isFinite(r.y)&&r.b>0&&r.h>0)?{x:r.x,y:r.y,b:r.b,h:r.h}:null; return regieFensterRect; },
     regieKamera:(an)=>{ const vorher=!regieKamAus; regieKamAus=an===false; return vorher; }
   }; }
+  // </hash-aus>
+  // ===================================================================================
+  // SCHIEDSRICHTER IM TDM (Baustein P10, 15.12.; Kern `lib/resolve/schiri-kern.ts`, Stempel `seasonState.schiriRegel`, Andocken `docs/design/schiri-kern-15-12.md`).
+  // Chris 15.12.: „Schiedsrichter, wie agieren die Schiedsrichter, was passiert, etc. Das muss alles rein.“ Gilt NUR im Format Respawn und NUR unter dem Kader-Umschlag
+  // `formatByDisciplineId.schiri = "an"` (lib/resolve/schiri-regel.ts, Server-Standard aus, `OLY_SCHIRI=an`); ohne ihn (und ohne Hebel `window.__arena.tdmSchiri("an")`) rechnet
+  // und zeichnet dieses Modul nichts: das Gefecht ist Zeichen fuer Zeichen das alte (Fingerabdruck unveraendert).
+  //
+  // WAS GEMELDET WIRD (nur echte Naehe, Chris 13.12.: beide Figuren in Rechnung UND Bild, hoechstens 2,0 m = 88 Punkte): ein Rempler, ein Block (Fehlschlag eines Nahkaempfers gegen einen
+  // Nahkaempfer) und ein Nahkampf-Treffer. Heilen, Abfangen und Schuesse aus der Ferne sind nie ein Foul. Pro Kaempfer wird hoechstens alle `pause` Takte ein Kontakt geprueft; ein Treffer kommt nur als harter Treffer (`trefferAb`) oder
+  // Schwachstelle in Frage (sonst stuende jeder Schlag auf dem Protokoll). Der Schiri sieht oder uebersieht nach seinem Charakter (Sehschaerfe, Abstand, freie Sicht); ein uebersehenes Foul bleibt im Protokoll
+  // (`gefecht.schiri.protokoll`) und wird NICHT angezeigt.
+  //
+  // WIRKUNG (kein Punktabzug, Chris 09.12.): Verwarnung = nur Karte und Eintrag (Wiederholung eskaliert). Zeitstrafe = der Kaempfer verlaesst das Feld, wie ein K.o. ohne Ausschaltung fuer den
+  // Gegner, und kehrt nach `zeitSek` (Takte aus `taktWand`) am eigenen Tor zurueck, mit dem Stand, den er hatte (keine Heilung, kein Schutz); faellt er im selben Takt, verlaengert die Strafe seine
+  // Rueckkehr. Platzverweis = er kommt nicht zurueck; seine Ausschaltungen bleiben stehen; ist eine Seite ohne Stehende, endet das Spiel wie bei „seite-raus“.
+  //
+  // PARITAET: Pool, Zahlen und Rechenweg sind der Port von `lib/resolve/schiri-kern.ts` (`SCHIRI_POOL_TDM`, `bewerteInteraktion`); `tests/tdm-schiri-p10.test.ts` laesst beide dieselben
+  // Ereignisse beurteilen. Eigener Wuerfelstrom (`tdmSchWurf`, nie `mdffaZufall`), kein Zustand ausserhalb der Argumente.
+  // ===================================================================================
+  const TDM_SCH_POOL=Object.freeze([
+    Object.freeze({id:"schiri-okto", name:"Okto Binde", typ:"blind", sehschaerfe:0.4, schwellenVerschiebung:0.03, bestechlichkeit:0.1, figur:"__schiri-okto-binde"}),
+    Object.freeze({id:"schiri-brando", name:"Brando Bizeps", typ:"ausgewogen", sehschaerfe:0.75, schwellenVerschiebung:-0.02, bestechlichkeit:0, figur:"__schiri-brando-bizeps"}),
+  ]);
+  const TDM_SCH_SCHWELLE=Object.freeze({foul:0.3, zeit:0.55, rot:0.92});
+  const TDM_SCH_PERS=Object.freeze({draufgaenger:0.1, opportunist:0.04, duellant:0.02, schleicher:0, beschuetzer:-0.04, bollwerk:-0.06});
+  const TDM_SCH_TEXTE=Object.freeze({
+    streng:{verwarnung:"{s} zeigt sofort Gelb: {a} gegen {z}.", zeitstrafe:"{s} kennt kein Pardon: Zeitstrafe für {a}.", platzverweis:"{s} schickt {a} vom Platz. Ohne Diskussion."},
+    blind:{verwarnung:"{s} hat es doch noch gesehen: Gelb für {a}.", zeitstrafe:"{s} pfeift spät, aber deutlich: Zeitstrafe für {a}.", platzverweis:"Sogar {s} konnte das nicht übersehen: {a} muss runter."},
+    bestechlich:{verwarnung:"{s} zückt Gelb gegen {a}. Heute war wohl niemand großzügig.", zeitstrafe:"{s} verhängt eine Zeitstrafe gegen {a}. Das war zu offensichtlich.", platzverweis:"{s} kann {a} nicht mehr retten: Platzverweis."},
+    ausgewogen:{verwarnung:"{s} verwarnt {a} nach dem Foul an {z}.", zeitstrafe:"{s} schickt {a} in die Zeitstrafe.", platzverweis:"{s} stellt {a} vom Platz."},
+  });
+  // Zahlen des TDM-Anschlusses (Startwerte, nicht gemessen; Chris' Mess-Regel: Messlaeufe nur nach seinem Ja). Leinwandpunkte: 44 je Meter.
+  const TDM_SCHIRI=Object.freeze({
+    mPunkt:44, naheM:2.0, randY:424, standMaxY:410,   // der Schiri steht am vorderen Rand der Buehne, noch auf dem Feld (es endet bei y 452), damit er mit Namen ganz im Bild bleibt
+    pause:8,                                   // je Kaempfer hoechstens alle 8 Takte (20 s) ein geprueftes Foul
+    zeitSek:15,                                // Zeitstrafe in Zuschauersekunden (Kern-Vorgabe 30 s waere im 4-Minuten-Spiel zu lang)
+    haerte:Object.freeze({rempler:0.32, block:0.08, treffer:0.02, trefferWucht:0.7, schwach:0.06, max:0.8, trefferAb:0.2}),   // trefferAb: nur harte Treffer (Anteil am Stand des Opfers) oder Schwachstellen kommen auf das Protokoll
+    sicht:Object.freeze({breite:55, je:0.18, min:0.35}),   // jede Figur nahe der Sichtlinie nimmt 18 % Sicht, nie unter 35 %
+    standAbstand:110, lauf:600,                // der Schiri stellt sich 2,5 m neben die Szene; so weit kommt er je Takt hoechstens
+  });
+  let TDM_SCHIRI_ERZWINGE=false;   // Aufnahme-Hebel `tdmSchiriErzwinge(true)`: bis zum ersten Platzverweis wird jeder geprueftes Foul voll gewertet (Haerte 1, freie Sicht); nur fuer Bilder, nie im Spiel
+  let TDM_SCHIRI_EXPLIZIT=null;   // Messhebel `window.__arena.tdmSchiri("an"|"aus"|null)`; null = der Kader-Umschlag gilt
+  function tdmSchiriAktiv(){
+    if(TDM_SCHIRI_EXPLIZIT!=null)return TDM_SCHIRI_EXPLIZIT==="an";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.schiri;
+    return f==="an";
+  }
+  const TDM_SCH_DI=new WeakMap();   // Kaempfer -> Regler `di` (Disziplin) der Kontakt-Schicht, nur gefuellt, wenn der Schiri gilt
+  function tdmSchKl(v,lo,hi){ return Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):lo; }
+  function tdmSchHashe(text){ let h=2166136261; for(let i=0;i<text.length;i++){ h^=text.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; }
+  // Deterministische Zahl 0..1 aus Saat und Schluessel (wie `schiriWurf` im Kern).
+  function tdmSchWurf(saat,schluessel){
+    let x=(tdmSchHashe(saat+"|"+schluessel)+0x6d2b79f5)>>>0;
+    x=Math.imul(x^(x>>>15),x|1);
+    x^=x+Math.imul(x^(x>>>7),x|61);
+    return ((x^(x>>>14))>>>0)/4294967296;
+  }
+  function tdmSchWaehle(saat,disziplinId,spieltagId){
+    const w=tdmSchWurf(saat,"schiri|"+disziplinId+"|"+(spieltagId||""));
+    return Math.min(TDM_SCH_POOL.length-1,Math.floor(w*TDM_SCH_POOL.length));
+  }
+  function tdmSchNeigung(pers,di,bez){
+    const p=TDM_SCH_PERS[pers]!=null?TDM_SCH_PERS[pers]:TDM_SCH_PERS.duellant;
+    const d=tdmSchKl(di==null?50:di,0,100), aufD=((50-d)/50)*0.06;
+    const b=tdmSchKl(bez||0,-100,100), aufB=b<0?(-b/100)*0.08:-(b/100)*0.03;
+    return p+aufD+aufB;
+  }
+  function tdmSchWahrnehmung(c,e){
+    const abstand=tdmSchKl(e.schiriAbstandM==null?8:e.schiriAbstandM,0,200);
+    const aufAbstand=abstand<=5?1:abstand>=40?0.2:1-((abstand-5)/35)*0.8;
+    const sicht=tdmSchKl(e.sicht==null?1:e.sicht,0,1);
+    let p=c.sehschaerfe*aufAbstand*sicht;
+    p*=1-tdmSchKl(e.bestechung||0,0,1)*tdmSchKl(c.bestechlichkeit,0,1);
+    return tdmSchKl(p,0,1);
+  }
+  function tdmSchText(typ,strafe,c,e){ return TDM_SCH_TEXTE[typ][strafe].replace("{s}",c.name).replace("{a}",e.aktor.name||String(e.aktor.id)).replace("{z}",e.ziel.name||String(e.ziel.id)); }
+  // Ein Kontakt, ein Urteil (Port von `bewerteInteraktion`). `z` = {stand:{}, protokoll:[]} wird veraendert (je Gefecht, nicht im Spielstand).
+  function tdmSchBewerte(c,z,e,saat){
+    const eintrag=(entscheidung,schwere,wahrnehmung,grund)=>({zeitS:e.zeitS, art:e.art, disziplinId:e.disziplinId, aktorId:e.aktor.id, zielId:e.ziel.id, abstandM:e.abstandM, schiriId:c.id, entscheidung, schwere, wahrnehmung, grund});
+    const fertig=(p,extra)=>{ z.protokoll.push(p); return Object.assign({entscheidung:p.entscheidung, foul:false, zeitstrafeS:0, vomPlatz:false, symbol:null, text:null, protokoll:p},extra||{}); };
+    const grenze=/zeitfahren/i.test(e.disziplinId)?1.4:2.0;
+    let grund=null;
+    if(!(e.abstandM>=0)||e.abstandM>grenze)grund="keine-naehe"; else if(!e.inRechnung)grund="nicht-in-rechnung"; else if(!e.imBild)grund="nicht-im-bild";
+    if(grund)return fertig(eintrag("keine-interaktion",0,0,grund));
+    const schwere=tdmSchKl((e.haerte==null?0.4:e.haerte)+tdmSchNeigung(e.aktor.persoenlichkeit,e.aktor.disziplin,e.beziehung||0),0,1);
+    const sw={foul:TDM_SCH_SCHWELLE.foul+c.schwellenVerschiebung, zeit:TDM_SCH_SCHWELLE.zeit+c.schwellenVerschiebung, rot:TDM_SCH_SCHWELLE.rot+c.schwellenVerschiebung};
+    const wahrnehmung=tdmSchWahrnehmung(c,e);
+    if(schwere<sw.foul)return fertig(eintrag("sauber",schwere,wahrnehmung,null));
+    const wurf=tdmSchWurf(saat,"sicht|"+e.disziplinId+"|"+e.zeitS+"|"+e.aktor.id+"|"+e.ziel.id+"|"+e.art);
+    if(wurf>=wahrnehmung)return fertig(eintrag("nicht-gesehen",schwere,wahrnehmung,null),{foul:true});
+    const alt=z.stand[e.aktor.id]||{verwarnungen:0,zeitstrafen:0,platzverweis:false};
+    let strafe;
+    if(schwere<sw.foul)strafe="sauber";
+    else{
+      strafe=schwere>=sw.rot?"platzverweis":schwere>=sw.zeit?"zeitstrafe":"verwarnung";
+      if(strafe==="verwarnung"&&alt.verwarnungen>0)strafe="zeitstrafe";
+      else if(strafe==="zeitstrafe"&&alt.zeitstrafen>0)strafe="platzverweis";
+    }
+    if(strafe==="sauber")return fertig(eintrag("sauber",schwere,wahrnehmung,null));
+    const zeitstrafeS=strafe==="zeitstrafe"?Math.max(0,e.zeitstrafeS==null?30:e.zeitstrafeS):0;
+    z.stand[e.aktor.id]={verwarnungen:alt.verwarnungen+(strafe==="verwarnung"?1:0), zeitstrafen:alt.zeitstrafen+(strafe==="zeitstrafe"?1:0), platzverweis:alt.platzverweis||strafe==="platzverweis"};
+    return fertig(eintrag(strafe,schwere,wahrnehmung,null),{foul:true, zeitstrafeS, vomPlatz:strafe==="platzverweis", symbol:strafe==="verwarnung"?"gelb":strafe==="zeitstrafe"?"zeit":"rot", text:tdmSchText(c.typ,strafe,c,e)});
+  }
+
+  // ---- Der Schiri im Gefecht ---------------------------------------------------------------------------------------
+  // Zustand je Gefecht. Ort in Leinwandpunkten: er steht am vorderen Rand der Buehne, folgt dem Schwerpunkt der Stehenden, und stellt sich nach einem Pfiff neben die Szene.
+  function tdmSchNeu(saat,F){
+    const idx=tdmSchWaehle(saat,"tdm",""), mx=(F.x0+F.x1)/2;
+    return {idx, c:TDM_SCH_POOL[idx], saat, z:{stand:{},protokoll:[]}, x:mx, y:TDM_SCHIRI.randY, ex:mx, ey:TDM_SCHIRI.randY, pause:new Map(), offen:[], pfiffe:[], gepfiffen:false};
+  }
+  const tdmSchRund=(v)=>Math.round(v*10)/10;
+  // Beginn eines Taktes: der Schiri laeuft (hoechstens `lauf` Punkte) unter den Schwerpunkt der Stehenden am Rand; von dort sieht er die Szenen dieses Taktes.
+  function tdmSchTaktStart(S,kaempfer){
+    let sx=0,n=0; for(const k of kaempfer)if(!k.raus){ sx+=k.x; n++; }
+    const zx=n?sx/n:S.ex, dx=zx-S.ex, dy=TDM_SCHIRI.randY-S.ey, d=Math.hypot(dx,dy), f=d>TDM_SCHIRI.lauf?TDM_SCHIRI.lauf/d:1;
+    S.x=S.ex+dx*f; S.y=S.ey+dy*f; S.ex=S.x; S.ey=S.y; S.gepfiffen=false;
+  }
+  // Abstand eines Punktes zur Strecke a-b.
+  function tdmSchPunktStrecke(px,py,ax,ay,bx,by){
+    const dx=bx-ax, dy=by-ay, l2=dx*dx+dy*dy; if(l2<1e-9)return Math.hypot(px-ax,py-ay);
+    const u=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/l2));
+    return Math.hypot(px-(ax+dx*u),py-(ay+dy*u));
+  }
+  // Freie Sicht 0..1: jede andere stehende Figur nahe der Linie Schiri - Szene nimmt `je` der Sicht (nicht unter `min`).
+  function tdmSchSicht(S,kaempfer,A,Z,mx,my){
+    let n=0;
+    for(const k of kaempfer){ if(k===A||k===Z||k.raus)continue; if(tdmSchPunktStrecke(k.x,k.y,S.x,S.y,mx,my)<=TDM_SCHIRI.sicht.breite)n++; }
+    return Math.max(TDM_SCHIRI.sicht.min,1-TDM_SCHIRI.sicht.je*n);
+  }
+  // Der Stehplatz neben der Szene: auf der Linie Szene -> Schiri `standAbstand` von der Szene, unter drei Kandidaten (gerade, 60 Grad links und rechts) der, der den stehenden Figuren am fernsten bleibt.
+  function tdmSchStand(S,kaempfer,mx,my){
+    const R=TDM_SCHIRI.standAbstand, dx=S.x-mx, dy=S.y-my, d=Math.hypot(dx,dy)||1;
+    if(d<=R)return {x:S.x,y:S.y};
+    const w0=Math.atan2(dy,dx);
+    let best=null;
+    for(const dw of [0,Math.PI/3,-Math.PI/3,Math.PI/2,-Math.PI/2]){
+      const x=tdmSchKl(mx+Math.cos(w0+dw)*R,30,1210), y=tdmSchKl(my+Math.sin(w0+dw)*R,24,TDM_SCHIRI.standMaxY);
+      let m=1e9; for(const k of kaempfer)if(!k.raus)m=Math.min(m,Math.hypot(k.x-x,k.y-y));
+      if(!best||m>best.m+1)best={x,y,m};
+    }
+    return {x:best.x,y:best.y};
+  }
+  // Ein Kontakt wird geprueft. `ereignisse` = die Ereignisse des Taktes (ein Pfiff wird angehaengt). Rueckgabe: das Urteil (oder null, wenn der Kaempfer noch Pause hat).
+  function tdmSchPruefe(S,Q,kaempfer,art,A,Z,t,haerte,ereignisse){
+    if(!A||!Z||A===Z||A.raus||Z.raus)return null;
+    const bis=S.pause.get(A.idx); if(bis!=null&&t<bis)return null;
+    S.pause.set(A.idx,t+TDM_SCHIRI.pause);
+    const erz=TDM_SCHIRI_ERZWINGE&&!S.pfiffe.some(x=>x.typ==="foul-rot");
+    const mx=(A.x+Z.x)/2, my=(A.y+Z.y)/2, dm=Math.hypot(A.x-Z.x,A.y-Z.y)/TDM_SCHIRI.mPunkt;
+    const ev={art, disziplinId:"tdm", zeitS:tdmSchRund(t*Q.taktWand), aktor:{id:A.idx, name:A.n, persoenlichkeit:A.pers, disziplin:TDM_SCH_DI.get(A)}, ziel:{id:Z.idx, name:Z.n},
+      abstandM:+dm.toFixed(3), inRechnung:true, imBild:true, haerte:erz?1:haerte, beziehung:((A.beziehung&&A.beziehung[Z.n])||0)*100,
+      schiriAbstandM:erz?2:Math.hypot(S.x-mx,S.y-my)/TDM_SCHIRI.mPunkt, sicht:erz?1:tdmSchSicht(S,kaempfer,A,Z,mx,my), zeitstrafeS:TDM_SCHIRI.zeitSek};
+    const r=tdmSchBewerte(S.c,S.z,ev,S.saat);
+    if(r.entscheidung!=="verwarnung"&&r.entscheidung!=="zeitstrafe"&&r.entscheidung!=="platzverweis")return r;
+    // Er pfeift: beim ersten Pfiff des Taktes laeuft er neben die Szene, danach bleibt er dort.
+    if(!S.gepfiffen){ const p=tdmSchStand(S,kaempfer,mx,my); S.ex=p.x; S.ey=p.y; S.gepfiffen=true; }
+    const takteS=r.zeitstrafeS>0?Math.max(1,Math.round(r.zeitstrafeS/Q.taktWand)):0;
+    const typ=r.vomPlatz?"foul-rot":(r.zeitstrafeS>0?"foul-zeit":"foul-gelb");
+    const e={typ, wer:A.idx, ziel:Z.idx, art, schiri:S.idx, abstand:tdmSchRund(dm), sx:Math.round(S.ex), sy:Math.round(S.ey)};
+    if(takteS>0)e.strafe=takteS;
+    ereignisse.push(e);
+    S.pfiffe.push({t, typ, wer:A.idx, ziel:Z.idx, art, text:r.text});
+    if(r.zeitstrafeS>0||r.vomPlatz)S.offen.push({k:A, urteil:r.vomPlatz?"platzverweis":"zeitstrafe", takte:takteS});
+    return r;
+  }
+  // Nach den K.o. des Taktes: die Strafen wirken (siehe Kopf). Aufruf vor der Pruefung „ausgeloescht“.
+  function tdmSchStrafenAnwenden(S,t){
+    for(const o of S.offen){
+      const k=o.k;
+      if(o.urteil==="platzverweis"){ k.platz=true; k.strafe=false; k.raus=true; k.rueckTakt=null; }
+      else if(!k.platz){
+        if(k.raus){ if(k.rueckTakt!=null)k.rueckTakt+=o.takte; }
+        else{ k.raus=true; k.strafe=true; k.rueckTakt=t+1+o.takte; }
+      }
+    }
+    S.offen.length=0;
+  }
+  // Der Stand am Taktende fuer die Wiedergabe: x/y = Standort bei den Schlaegen (nach dem Weg), ex/ey = Standort nach einem Pfiff.
+  const tdmSchSnap=(S)=>({x:Math.round(S.x), y:Math.round(S.y), ex:Math.round(S.ex), ey:Math.round(S.ey)});
+  // Die Zusammenfassung am Ergebnis des Gefechts (nur mit Schiri): wer pfiff, alle Urteile (auch uebersehene), die sichtbaren Pfiffe.
+  function tdmSchBeschreibung(S){
+    return {idx:S.idx, id:S.c.id, name:S.c.name, typ:S.c.typ, figur:S.c.figur, protokoll:S.z.protokoll.slice(), pfiffe:S.pfiffe.slice()};
+  }
+  // Lesestand fuer Tests und Sonden: das Urteil zu einer Folge von Ereignissen (Paritaet zum Kern).
+  function tdmSchKernSonde(idx,ereignisse,saat){
+    const c=TDM_SCH_POOL[idx], z={stand:{},protokoll:[]};
+    const r=ereignisse.map(e=>{ const x=tdmSchBewerte(c,z,e,saat); return {entscheidung:x.entscheidung, foul:x.foul, zeitstrafeS:x.zeitstrafeS, vomPlatz:x.vomPlatz, symbol:x.symbol, text:x.text, schwere:x.protokoll.schwere, wahrnehmung:x.protokoll.wahrnehmung, grund:x.protokoll.grund}; });
+    return {schiri:{id:c.id,name:c.name,typ:c.typ,sehschaerfe:c.sehschaerfe,schwellenVerschiebung:c.schwellenVerschiebung,bestechlichkeit:c.bestechlichkeit,figur:c.figur}, urteile:r, waehle:tdmSchWaehle(saat,"tdm","")};
+  }
+
+  // <hash-aus> SCHIRI IM TDM, ANZEIGE (P10, 15.12.): reine Anzeige -- die Schiri-Figur am Rand der Buehne (Gehen, Pfiff aus PR #2350), die gezeigte Karte, der Einblender und das Verschwinden einer bestraften Figur.
+  // Kein rr(), kein Feld an Kaempfer-/Spielerobjekten (Anzeigezustand in modulweiten Objekten und einer WeakSet, Wanduhr-Zeit). Der Ort des Schiris steht im Protokoll (`takte[].s`, siehe tdmSchSnap), die
+  // Wiedergabe laeuft ihn nur ab: Weg zum Standort bei den Schlaegen (erste Haelfte des Taktes), nach einem Pfiff neben die Szene (bis 0,88), dort bleibt er bis zum naechsten Takt.
+  // Ein uebersehenes Foul erzeugt kein Ereignis und damit auch keine Anzeige.
+  const tdmStrafeAus=new WeakSet();   // Anzeige-Figuren, die gerade nicht auf dem Feld stehen (Zeitstrafe, Platzverweis): nicht gezeichnet
+  const TDM_SCH_ANZ=Object.freeze({karteMs:1800, pfiffMs:1100, boxMs:3400, farbe:{gelb:"#f2cf2f", zeit:"#f08a1c", rot:"#e0382f"}, kopf:{gelb:"VERWARNUNG", zeit:"ZEITSTRAFE", rot:"PLATZVERWEIS"}});
+  const tdmSchAnz={ab:0, sym:null, fx:[], boxen:[], letzt:null, aus:[]};
+  const TDM_SCH_STRAFE_MS=1700;   // so lange bleibt die bestrafte Figur noch im Bild (mit Ring und Karte), dann verlaesst sie das Feld
+  const tdmSchFigur={n:"", id:0, hp:1, max:1, vx:0, vy:0, lunge:0, vizArt:null, vizArtProg:0};
+  function tdmSchAnzStart(g){
+    tdmSchAnz.ab=0; tdmSchAnz.sym=null; tdmSchAnz.fx.length=0; tdmSchAnz.boxen=[]; tdmSchAnz.letzt=null; tdmSchAnz.aus.length=0;
+    const s=g&&g.gefecht&&g.gefecht.schiri;
+    if(s&&s.figur)pixelFigurVorladen([s.figur]);   // der Anpfiff wartet, bis die Figur geladen ist
+  }
+  // Ort des Schiris jetzt (Leinwandpunkte) aus dem Protokoll; null ohne Schiri.
+  function tdmSchLage(R){
+    const gf=R&&R.g&&R.g.gefecht; if(!gf||!gf.schiri||!gf.start||!gf.start.s)return null;
+    const D=tdmTaktSek(R), tl=t-(R.tStart||0), st=gf.start.s;
+    if(tl<TDM_REPLAY_ANMARSCH||!gf.takte.length)return {x:st.ex,y:st.ey,lauf:false};
+    const takt=Math.max(1,Math.min(gf.gespielt,1+Math.floor((tl-TDM_REPLAY_ANMARSCH)/D)));
+    const an=Math.max(0,Math.min(1,(tl-TDM_REPLAY_ANMARSCH-(takt-1)*D)/D));
+    const vor=takt<=1?st:gf.takte[takt-2].s, nach=gf.takte[takt-1].s;
+    if(!vor||!nach)return {x:st.ex,y:st.ey,lauf:false};
+    if(an<0.45){ const p=kzwGlatt(an/0.45); return {x:vor.ex+(nach.x-vor.ex)*p, y:vor.ey+(nach.y-vor.ey)*p, lauf:p<1}; }
+    const p=kzwGlatt((an-0.45)/0.43);
+    return {x:nach.x+(nach.ex-nach.x)*p, y:nach.y+(nach.ey-nach.y)*p, lauf:p<1};
+  }
+  // Das Urteil zu einem Pfiff-Ereignis (Text aus dem Kern-Port, am Ergebnis des Gefechts).
+  function tdmSchPfiffText(R,e,takt){
+    const s=R.g.gefecht.schiri, p=s&&s.pfiffe.find(x=>x.t===takt&&x.wer===e.wer&&x.ziel===e.ziel&&x.art===e.art);
+    return p&&p.text?p.text:null;
+  }
+  // Waehrend eines Pfiffs zeigt das Bild nur diese eine Meldung: Schwebetexte ohne Zahl (Aufruf `schwebeT` in 82-02) schweigen, solange die Karte steht.
+  function tdmSchStumm(){
+    if(!(tdmSchAnz.ab>0)||!tdmReplay||!tdmReplay.respawn)return false;
+    const ms=tdmKoerperFrier!=null?tdmKoerperFrier:jetztMs();
+    return ms-tdmSchAnz.ab<TDM_SCH_ANZ.karteMs;
+  }
+  const schwebeT=(o)=>{ if(!tdmSchStumm())schwebe(o); };
+  // Ein Pfiff wird gezeigt (Aufruf aus tdmReplayEreignis, 82-02). `still` = nur den Endzustand nachziehen.
+  function tdmSchFoul(e,still,takt){
+    const R=tdmReplay; if(!R||!R.respawn)return;
+    const A=U[e.wer], Z=U[e.ziel]; if(!A)return;
+    const sym=e.typ==="foul-rot"?"rot":e.typ==="foul-zeit"?"zeit":"gelb";
+    // Wer im selben Takt faellt, wird vom K.o. gezeigt (liegt am Boden); die Strafe verlaengert dann nur seine Rueckkehr.
+    const faelltJetzt=R.g.gefecht.takte[takt-1].ereignisse.some(x=>x.typ==="ko"&&x.ziel===e.wer);
+    const strafeAnwenden=()=>{ if(A.down)return; A.down=true; tdmStrafeAus.add(A); if(sym==="zeit")tdmRespWartet(A,e.wer,takt); else A.downBis=null; };
+    if((sym==="zeit"||sym==="rot")&&!faelltJetzt&&!A.down){
+      if(still)strafeAnwenden();
+      else tdmSchAnz.aus.push({ab:tdmKoerperFrier!=null?tdmKoerperFrier:jetztMs(), tun:strafeAnwenden});   // erst nach dem Pfiff vom Feld: im Foul-Moment steht der Bestrafte sichtbar da
+    }
+    if(still)return;
+    const ms=tdmKoerperFrier!=null?tdmKoerperFrier:jetztMs(), text=tdmSchPfiffText(R,e,takt)||"Pfiff.", s=R.g.gefecht.schiri;
+    tdmSchAnz.ab=ms; tdmSchAnz.sym=sym;
+    tdmSchAnz.fx.push({ab:ms, bis:ms+TDM_SCH_ANZ.boxMs, sym, a:e.wer, b:e.ziel, kopf:TDM_SCH_ANZ.kopf[sym]+(sym==="zeit"&&e.strafe?" "+Math.round(e.strafe*R.g.gefecht.regel.taktWand)+" s":""), name:s?s.name:"Schiri", zeile:text, art:e.art});
+    if(tdmSchAnz.fx.length>8)tdmSchAnz.fx.shift();
+    feedEreignis(A.side,text);
+    for(const x of tdmBezFx)if(x.kopf&&x.bis>ms)x.kopf=null;   // B4-Einblender (Freunde, Rivalen) weichen dem Pfiff, der Faden bleibt
+    // Eine Meldung je Moment: andere Schwebetexte (Neues Ziel, Abgefangen, Falle gleich ...) weichen, Schadenszahlen bleiben. Das Wort steht am Bestraften.
+    for(let i=floats.length-1;i>=0;i--){ const f=floats[i]; if(f&&f.txt&&!/^[−+-]?\d/.test(f.txt)&&!f._schiri)floats.splice(i,1); }
+    // Das Wort (Gelb, Zeitstrafe, Platzverweis) zeichnet tdmSchMarken genau am Bestraften.
+  }
+  // Waehrend des Pfiffs: ein Ring in der Farbe der Karte am Bestraften (mit kleiner Karte ueber dem Kopf), ein heller Ring am Opfer. So sind Akteur, Ziel und Schiri im Foul-Moment klar zu erkennen.
+  function tdmSchMarken(kr,ms){
+    for(const f of tdmSchAnz.fx){
+      const kt=ms-f.ab; if(kt<0||kt>=TDM_SCH_STRAFE_MS+400)continue;
+      const A=U[f.a], Z=U[f.b]; if(!A)continue;
+      const a=Math.max(0,Math.min(1,kt/150,(TDM_SCH_STRAFE_MS+400-kt)/350)), farbe=TDM_SCH_ANZ.farbe[f.sym], fg=kr.fig;
+      ctx.save(); ctx.globalAlpha=a;
+      // Geist: Bestrafter und Opfer stehen auch hinter einer Pappwand oder Saeule sichtbar (die Figur noch einmal halbtransparent darueber, wie im Zeitfahren)
+      ctx.globalAlpha=a*0.6; ctx.imageSmoothingEnabled=false;
+      for(const g of [A,Z]){ if(!g||g.down||tdmStrafeAus.has(g))continue; const q=kernKoerper(kr,g.x,g.y); kernFigurZeichnen(kr,g,q[0],q[1]); }
+      ctx.globalAlpha=a;
+      const pa=kernPunkt(kr,A.x,A.y);
+      ctx.strokeStyle=farbe; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(pa[0],pa[1],kr.ringRx*1.25,kr.ringRy*1.25,0,0,Math.PI*2); ctx.stroke();
+      ctx.translate(pa[0],pa[1]-(kr.koerperHoch+52)*fg); ctx.rotate(-0.1);
+      ctx.fillStyle=farbe; ctx.strokeStyle="rgba(10,12,16,.9)"; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.roundRect(-4.5*fg,-7*fg,9*fg,14*fg,1.5*fg); ctx.fill(); ctx.stroke();
+      if(f.sym==="zeit"){ ctx.fillStyle="#1b1305"; ctx.font="700 "+Math.round(8*fg)+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("Z",0,1); }
+      ctx.restore();
+      ctx.save(); ctx.globalAlpha=a; ctx.font="700 "+Math.round(15*fg)+"px 'RaniraSeason','Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.lineWidth=4; ctx.lineJoin="round"; ctx.strokeStyle="rgba(8,10,14,.92)"; const wort=f.sym==="rot"?"Platzverweis":f.sym==="zeit"?"Zeitstrafe":"Gelb", wy=pa[1]-(kr.koerperHoch+76)*fg;
+      ctx.strokeText(wort,pa[0],wy); ctx.fillStyle=farbe; ctx.fillText(wort,pa[0],wy); ctx.restore();
+      if(Z&&!Z.down){
+        ctx.save(); ctx.globalAlpha=a*0.9; const pz=kernPunkt(kr,Z.x,Z.y);
+        ctx.strokeStyle="#f4f4f4"; ctx.lineWidth=2; ctx.setLineDash([6,5]); ctx.beginPath(); ctx.ellipse(pz[0],pz[1],kr.ringRx*1.1,kr.ringRy*1.1,0,0,Math.PI*2); ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+  // Die Figur des Schiris, die Karte und der Einblender; aufgerufen aus draw() (70-01) nach den Beziehungs-Faeden.
+  function zeichneTdmSchiri(){
+    const R=tdmReplay; if(!R||!R.respawn||disc!=="tdm")return;
+    const gf=R.g.gefecht, S=gf.schiri; if(!S)return;
+    const lage=tdmSchLage(R); if(!lage)return;
+    const kr=kernAktuell; if(!kr)return;
+    const ms=tdmKoerperFrier!=null?tdmKoerperFrier:jetztMs();
+    for(let i=tdmSchAnz.aus.length-1;i>=0;i--)if(ms-tdmSchAnz.aus[i].ab>=TDM_SCH_STRAFE_MS){ tdmSchAnz.aus[i].tun(); tdmSchAnz.aus.splice(i,1); }
+    tdmSchMarken(kr,ms);
+    const z=pixelFigurBereit(S.figur);
+    // Bewegung (Weltpunkte je Sekunde) fuer Gehen und Blick; beim Standbild der Aufnahme: stehen.
+    let vx=0, vy=0;
+    const lz=tdmSchAnz.letzt;
+    if(lz&&tdmKoerperFrier==null){ const dt=(ms-lz.ms)/1000; if(dt>0.001&&dt<0.5){ vx=(lage.x-lz.x)/dt; vy=(lage.y-lz.y)/dt; } }
+    tdmSchAnz.letzt={x:lage.x,y:lage.y,ms};
+    const pfeift=ms-tdmSchAnz.ab<TDM_SCH_ANZ.pfiffMs&&tdmSchAnz.ab>0;
+    // Blick: laufend in Laufrichtung, sonst (und beim Pfiff) zur Szene bzw. zur Feldmitte.
+    let bx=vx, by=vy;
+    const letzter=tdmSchAnz.fx[tdmSchAnz.fx.length-1];
+    if(Math.abs(vx)+Math.abs(vy)<6||pfeift){
+      const a=letzter&&pfeift?U[letzter.a]:null, b=letzter&&pfeift?U[letzter.b]:null;
+      const zx=a&&b?(a.x+b.x)/2:KZW.tdm.feld.mitteX, zy=a&&b?(a.y+b.y)/2:KZW.tdm.feld.mitteY;
+      bx=zx-lage.x; by=zy-lage.y;
+    }
+    const sx=kr.m[0]*bx+kr.m[2]*by, sy=kr.m[1]*bx+kr.m[3]*by;
+    const r0=Math.abs(sx)>=Math.abs(sy)?(sx>0?3:1):(sy>0?2:0);
+    const p=kernPunkt(kr,lage.x,lage.y);
+    ctx.save();
+    ctx.globalAlpha=1;
+    ctx.fillStyle="rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(p[0],p[1],kr.ringRx*0.8,kr.ringRy*0.8,0,0,Math.PI*2); ctx.fill();
+    if(z){
+      const st=tdmSchFigur;
+      st.n=S.figur; st.vx=vx*0.35; st.vy=vy*0.35;
+      st.vizArt=pfeift?"pfiff":null; st.vizArtProg=pfeift?Math.min(1,(ms-tdmSchAnz.ab)/(TDM_SCH_ANZ.pfiffMs*0.65)):0;
+      ctx.save();
+      try{ ctx.translate(p[0],p[1]); ctx.scale(kr.fig,kr.fig); ctx.imageSmoothingEnabled=false; zeichnePixelFigur(ctx,st,0,-kr.koerperHoch,1.04,z,r0); }
+      finally{ ctx.restore(); }
+    }
+    // Name unter dem Schiri
+    ctx.font="600 11px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)"; ctx.lineJoin="round";
+    ctx.textAlign="left"; ctx.strokeText("Schiri "+S.name,p[0]+kr.ringRx*0.9,p[1]-4); ctx.fillStyle="#f4f4f4"; ctx.fillText("Schiri "+S.name,p[0]+kr.ringRx*0.9,p[1]-4); ctx.textAlign="center";
+    // Die Karte: ueber dem Kopf, solange sie gezeigt wird (bei Zeitstrafe orange, Platzverweis rot)
+    const kt=ms-tdmSchAnz.ab;
+    if(tdmSchAnz.ab>0&&kt<TDM_SCH_ANZ.karteMs&&tdmSchAnz.sym){
+      const f=kr.fig, a=Math.min(1,kt/120,(TDM_SCH_ANZ.karteMs-kt)/300), kx=p[0]+10*f, ky=p[1]-(kr.koerperHoch+40)*f;
+      ctx.globalAlpha=Math.max(0,a); ctx.save(); ctx.translate(kx,ky); ctx.rotate(-0.12);
+      ctx.fillStyle=TDM_SCH_ANZ.farbe[tdmSchAnz.sym]; ctx.strokeStyle="rgba(10,12,16,.9)"; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.roundRect(-8*f,-12*f,16*f,24*f,2*f); ctx.fill(); ctx.stroke();
+      if(tdmSchAnz.sym==="zeit"){ ctx.fillStyle="#1b1305"; ctx.font="700 "+Math.round(11*f)+"px 'Barlow Condensed',sans-serif"; ctx.fillText("Z",0,1); }
+      ctx.restore();
+    }
+    ctx.restore();
+    zeichneTdmSchiriBox(kr,ms);
+  }
+  // Der Einblender zum Pfiff: zwei Zeilen im dunklen Schild in der Farbe der Karte. Er steht NIE auf Figuren oder Marken: aus mehreren Plaetzen ueber, unter und neben der Szene nimmt er den mit der
+  // kleinsten Ueberdeckung (Figuren, Gesichtsmarken, andere Einblender, Anzeigetafeln oben, Rand), bei Gleichstand den ersten (zuerst oben). Hoechstens zwei zugleich.
+  function zeichneTdmSchiriBox(kr,ms){
+    const A=tdmSchAnz;
+    for(let i=A.fx.length-1;i>=0;i--)if(ms>=A.fx[i].bis&&tdmKoerperFrier==null)A.fx.splice(i,1);
+    const aktiv=A.fx.filter(f=>ms>=f.ab&&ms<f.bis&&U[f.a]&&U[f.b]).slice(-2);
+    if(!aktiv.length){ A.boxen=[]; return; }
+    const hoch=kr.koerperHoch*0.55, pkt=(u)=>{ const q=kernPunkt(kr,u.x,u.y); return [q[0],q[1]-hoch]; };
+    const OBEN=72, FIG_H=kr.koerperHoch+16, FIG_B=22, hind=[];
+    for(const u of U){ if(!u||u.down||tdmStrafeAus.has(u))continue; const q=kernPunkt(kr,u.x,u.y); hind.push({x0:q[0]-FIG_B,x1:q[0]+FIG_B,y0:q[1]-FIG_H,y1:q[1]+10}); }
+    for(const m of (typeof gesichtsMarken!=="undefined"?gesichtsMarken:[]))hind.push({x0:m.x-m.r-2,x1:m.x+m.r+2,y0:m.y-m.r-2,y1:m.y+m.r+2});
+    for(const b of (typeof schwebeBoxenAnzeige!=="undefined"?schwebeBoxenAnzeige:[]))hind.push({x0:b.x-b.hb,x1:b.x+b.hb,y0:b.y-13,y1:b.y+6});
+    for(const b of (typeof tdmBezBoxen!=="undefined"?tdmBezBoxen:[]))hind.push({x0:b.x-b.bw/2-4,x1:b.x+b.bw/2+4,y0:b.y-b.bh/2-3,y1:b.y+b.bh/2+3});
+    const lage=tdmSchLage(tdmReplay), sp=lage?kernPunkt(kr,lage.x,lage.y):null;
+    if(sp)hind.push({x0:sp[0]-26,x1:sp[0]+34,y0:sp[1]-(kr.koerperHoch+58)*kr.fig,y1:sp[1]+22});   // der Schiri samt Karte
+    const flaeche=(a,b)=>Math.max(0,Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0))*Math.max(0,Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0));
+    const belegt=[];
+    ctx.save(); ctx.textAlign="center"; ctx.textBaseline="middle";
+    for(const f of aktiv){
+      const a=pkt(U[f.a]), b=pkt(U[f.b]), mx=(a[0]+b[0])/2, yo=Math.min(a[1],b[1]), yu=Math.max(a[1],b[1]);
+      const aus=Math.max(0,Math.min(1,(ms-f.ab)/220,(f.bis-ms)/320)), farbe=TDM_SCH_ANZ.farbe[f.sym];
+      ctx.font="700 13px 'Barlow Condensed',sans-serif"; const kopfT=f.kopf+"  "+f.name, w1=ctx.measureText(kopfT).width;
+      ctx.font="600 12px 'Barlow Condensed',sans-serif"; const w2=ctx.measureText(f.zeile).width;
+      const bw=Math.min(W-16,Math.max(w1,w2)+20), bh=38, kand=[];
+      for(const dy of [112,152,192])kand.push([mx,yo-dy]);
+      for(const dy of [38,78])kand.push([mx,yu+dy]);
+      for(const dx of [bw/2+48,bw/2+96]){ kand.push([mx+dx,(yo+yu)/2-30]); kand.push([mx-dx,(yo+yu)/2-30]); }
+      let best=null;
+      kand.forEach((c,i)=>{
+        const x=Math.min(W-bw/2-6,Math.max(bw/2+6,c[0])), y=c[1], r={x0:x-bw/2,x1:x+bw/2,y0:y-bh/2,y1:y+bh/2};
+        let sc=i*2;
+        if(r.y0<OBEN)sc+=(OBEN-r.y0)*bw; if(r.y1>H-8)sc+=(r.y1-H+8)*bw;
+        for(const h of hind)sc+=flaeche(r,h)*3;
+        for(const q of belegt)sc+=flaeche(r,{x0:q.x-q.bw/2-4,x1:q.x+q.bw/2+4,y0:q.y-q.bh/2-3,y1:q.y+q.bh/2+3})*6;
+        if(!best||sc<best.sc)best={sc,x,y};
+      });
+      const x=best.x, y=best.y; belegt.push({x,y,bw,bh,sym:f.sym,kopf:f.kopf});
+      ctx.globalAlpha=0.95*aus; ctx.fillStyle="rgba(8,10,14,.88)"; ctx.strokeStyle=farbe; ctx.lineWidth=1.8;
+      ctx.beginPath(); ctx.roundRect(x-bw/2,y-bh/2,bw,bh,6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle=farbe; ctx.fillRect(x-bw/2+1,y-bh/2+6,3,bh-12);
+      ctx.globalAlpha=aus; ctx.font="700 13px 'Barlow Condensed',sans-serif"; ctx.fillStyle=farbe; ctx.fillText(kopfT,x,y-8);
+      ctx.font="600 12px 'Barlow Condensed',sans-serif"; ctx.fillStyle="#e8eef8"; ctx.fillText(f.zeile,x,y+9);
+    }
+    ctx.restore();
+    A.boxen=belegt;
+  }
+  // Lesestand fuer Aufnahme und Sichtpruefung (Sonde `tdmSchiriStand`).
+  function tdmSchiriStand(){
+    const R=tdmReplay, S=R&&R.g&&R.g.gefecht&&R.g.gefecht.schiri; if(!S)return null;
+    const lage=tdmSchLage(R), ms=tdmKoerperFrier!=null?tdmKoerperFrier:jetztMs();
+    return {name:S.name, typ:S.typ, figur:S.figur, ort:lage?{x:Math.round(lage.x),y:Math.round(lage.y)}:null, pfeift:ms-tdmSchAnz.ab<TDM_SCH_ANZ.pfiffMs&&tdmSchAnz.ab>0, karte:tdmSchAnz.sym,
+      boxen:tdmSchAnz.boxen.map(b=>({x:Math.round(b.x),y:Math.round(b.y),bw:Math.round(b.bw),bh:Math.round(b.bh),kopf:b.kopf})), draussen:U.filter(u=>tdmStrafeAus.has(u)).map(u=>u.n), geist:tdmSchAnz.fx.slice(-1).flatMap(f=>[U[f.a],U[f.b]]).filter(Boolean).map(u=>({n:u.n,x:Math.round(u.x),y:Math.round(u.y),down:!!u.down,hp:Math.round(u.hp)})), pfiffe:S.pfiffe.length, urteile:S.protokoll.length};
+  }
   // </hash-aus>
   // ===================================================================================
   // MINI-DM ALS 4-TEAM-FREE-FOR-ALL — Chris' Sonderregel (06.09.), recherchiert in

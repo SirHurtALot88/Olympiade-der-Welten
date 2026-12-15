@@ -18,12 +18,12 @@ import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
 import { tdmFormatIdFuer } from "@/lib/resolve/tdm-format";
 import { fechtenPlankeAktivFuer } from "@/lib/resolve/fechten-planke";
+import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { zeitfahrenRundfahrtUmschlag } from "@/lib/resolve/zeitfahren-rundfahrt";
 import { streckenAbschnitteUmschlag } from "@/lib/resolve/strecken-abschnitte";
 import { bahnKontaktAktivFuer } from "@/lib/resolve/bahn-kontakt";
-import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { DAUER_DISZIPLINEN, dauerRegelFuer, istDauerDisziplin, istDauerNeu2Disziplin } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { climbingRouteFuer } from "@/lib/resolve/climbing-route";
@@ -190,6 +190,8 @@ export function berechneArenaEingabeHash(input: {
       // TDM-FORMAT (13.12., P7, lib/resolve/tdm-format.ts): nur fuer TDM -- Respawn oder das Best of 3 aendern das Ergebnis, ein Formatwechsel nach dem
       // Vorlauf verwirft die Vorberechnung. (P1 liess den Stempel arenaKern bewusst aus dem Hash: reine Anzeige. Dieser hier nicht.)
       ...(input.disciplineId === "tdm" ? { tdmFormat: tdmFormatIdFuer(input.gameState, input.matchdayId) } : {}),
+      // SCHIRI (15.12., lib/resolve/schiri-regel.ts): nur fuer TDM und nur unter "an" -- ein Vorlauf ohne Schiedsrichter behaelt seinen Hash.
+      ...(input.disciplineId === "tdm" && schiriAktivFuer(input.gameState, input.matchdayId) ? { schiri: "an" } : {}),
       // FECHTEN PLANKE (15.12., lib/resolve/fechten-planke.ts): nur fuer Fechten und nur unter "neu" -- ein Vorlauf der Treffer-Treppe behaelt seinen Hash.
       ...(input.disciplineId === "fechten" && fechtenPlankeAktivFuer(input.gameState, input.matchdayId) ? { fechtenPlanke: "planke" } : {}),
       // ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): nur fuer das Zeitfahren; jede andere Disziplin behaelt ihren Hash.
