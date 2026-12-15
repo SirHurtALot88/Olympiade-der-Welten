@@ -545,7 +545,7 @@
   // Bild (nur Anzeige): Ring am Boden (gross und pulsierend beim Angreifer, ein ruhiger feiner Ring bei Mitgeher und Jaeger), ein Hauch Staub hinter dem Angreifer und ein kleines Etikett ueber dem Kopf
   // (ANGRIFF orange, MIT gelb, JAGD hellblau). Groessen als Anteil der Figurhoehe (52,5 mal sk), damit es in jedem Zoom gleich aussieht.
   function zfRfR6Zeichnen(u,x,y,sk,arg){
-    if(!zfRfR6An()||u.fertig!=null)return;
+    if(!zfRfR6An()||u.fertig!=null||zfSchiriStill(u))return;   // 61-14: im Urteil des Schiris tragen nur Akteur und Ziel ein Etikett
     const s=zfRfR6W.get(u); if(!s)return;
     const sprint=!s.atk&&s.sprintF>=1.03&&u.pos>=ZF_RF_R6.sprintAb&&!u.leer; if(!s.atk&&!sprint){ zfRfR7Zeichnen(u,x,y,sk,arg); return; }
     const a=s.atk||{art:"sprint"}, stark=a.art==="angriff", fh=52.5*sk, p=((rennT*0.9)%1);
@@ -726,7 +726,7 @@
   }
   // Bild: kleines Etikett ueber dem Kopf (ABLOESUNG blau beim Ausscherenden, FUEHRT weiss beim Vordersten des Hauptfelds); sonst nichts
   function zfRfR7Zeichnen(u,x,y,sk,arg){
-    if(!zfRfR7An()||u.fertig!=null)return;
+    if(!zfRfR7An()||u.fertig!=null||zfSchiriStill(u))return;
     const s=zfRfR7W.get(u), R=zfRfR7Rn.get(LAEUFER); if(!s||!R)return;
     const loest=s.aus&&rennT<s.aus.bis;
     let fuehrt=false; if(!loest&&s.fuehrt!=null){ const g=R.gruppen.find(q=>q[0]===u); fuehrt=!!g&&g.length>=ZF_RF_R7.feldMin; }
@@ -900,7 +900,9 @@
     R.faden=R.faden.filter(f=>rennT<f.bis&&rennT>=f.t0-0.001&&f.a.fertig==null&&f.b.fertig==null||false);
     // eine Meldung je Moment: im Kontakt-Halt nur der Faden dieses Paars, sonst nur der neueste Faden
     const kh=zfKontaktHalt(); let liste=R.faden;
-    if(kh)liste=liste.filter(f=>(f.a===kh.a&&f.b===kh.b)||(f.a===kh.b&&f.b===kh.a));
+    const sp=zfSchiriPaar();   // 61-14: im Urteil des Schiris nur der Faden des Foul-Paars
+    if(sp)liste=liste.filter(f=>(f.a===sp.a&&f.b===sp.b)||(f.a===sp.b&&f.b===sp.a));
+    else if(kh)liste=liste.filter(f=>(f.a===kh.a&&f.b===kh.b)||(f.a===kh.b&&f.b===kh.a));
     else if(liste.length>1){ const m=Math.max(...liste.map(f=>f.t0)); liste=liste.filter(f=>f.t0===m); }
     for(const f of liste){
       const ea=l.find(e=>e[0]===f.a), eb=l.find(e=>e[0]===f.b); if(!ea||!eb)continue;

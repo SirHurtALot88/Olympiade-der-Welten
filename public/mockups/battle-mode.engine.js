@@ -60255,7 +60255,7 @@
   // Bild (nur Anzeige): Ring am Boden (gross und pulsierend beim Angreifer, ein ruhiger feiner Ring bei Mitgeher und Jaeger), ein Hauch Staub hinter dem Angreifer und ein kleines Etikett ueber dem Kopf
   // (ANGRIFF orange, MIT gelb, JAGD hellblau). Groessen als Anteil der Figurhoehe (52,5 mal sk), damit es in jedem Zoom gleich aussieht.
   function zfRfR6Zeichnen(u,x,y,sk,arg){
-    if(!zfRfR6An()||u.fertig!=null)return;
+    if(!zfRfR6An()||u.fertig!=null||zfSchiriStill(u))return;   // 61-14: im Urteil des Schiris tragen nur Akteur und Ziel ein Etikett
     const s=zfRfR6W.get(u); if(!s)return;
     const sprint=!s.atk&&s.sprintF>=1.03&&u.pos>=ZF_RF_R6.sprintAb&&!u.leer; if(!s.atk&&!sprint){ zfRfR7Zeichnen(u,x,y,sk,arg); return; }
     const a=s.atk||{art:"sprint"}, stark=a.art==="angriff", fh=52.5*sk, p=((rennT*0.9)%1);
@@ -60436,7 +60436,7 @@
   }
   // Bild: kleines Etikett ueber dem Kopf (ABLOESUNG blau beim Ausscherenden, FUEHRT weiss beim Vordersten des Hauptfelds); sonst nichts
   function zfRfR7Zeichnen(u,x,y,sk,arg){
-    if(!zfRfR7An()||u.fertig!=null)return;
+    if(!zfRfR7An()||u.fertig!=null||zfSchiriStill(u))return;
     const s=zfRfR7W.get(u), R=zfRfR7Rn.get(LAEUFER); if(!s||!R)return;
     const loest=s.aus&&rennT<s.aus.bis;
     let fuehrt=false; if(!loest&&s.fuehrt!=null){ const g=R.gruppen.find(q=>q[0]===u); fuehrt=!!g&&g.length>=ZF_RF_R7.feldMin; }
@@ -60610,7 +60610,9 @@
     R.faden=R.faden.filter(f=>rennT<f.bis&&rennT>=f.t0-0.001&&f.a.fertig==null&&f.b.fertig==null||false);
     // eine Meldung je Moment: im Kontakt-Halt nur der Faden dieses Paars, sonst nur der neueste Faden
     const kh=zfKontaktHalt(); let liste=R.faden;
-    if(kh)liste=liste.filter(f=>(f.a===kh.a&&f.b===kh.b)||(f.a===kh.b&&f.b===kh.a));
+    const sp=zfSchiriPaar();   // 61-14: im Urteil des Schiris nur der Faden des Foul-Paars
+    if(sp)liste=liste.filter(f=>(f.a===sp.a&&f.b===sp.b)||(f.a===sp.b&&f.b===sp.a));
+    else if(kh)liste=liste.filter(f=>(f.a===kh.a&&f.b===kh.b)||(f.a===kh.b&&f.b===kh.a));
     else if(liste.length>1){ const m=Math.max(...liste.map(f=>f.t0)); liste=liste.filter(f=>f.t0===m); }
     for(const f of liste){
       const ea=l.find(e=>e[0]===f.a), eb=l.find(e=>e[0]===f.b); if(!ea||!eb)continue;
@@ -61270,7 +61272,7 @@
   // ---- Zeitfahren: Zahlen der Andockung (Startwerte, ungemessen) ----
   // haerte je Kontaktart (0..1, wie schiriSchwere sie liest): Rausschub 0,50, Lava-Sturz 0,72, misslungener Angriff 0,34 (zaehlt nur bei Draufgaenger, Rivale oder strengem Schiri als Foul).
   // zeitstrafeS: Zeitaufschlag in Sendesekunden (wie die Zeit im HUD), dsqS: Zuschlag des Ausgeschiedenen. bildM: gleiche Bild-Naehe wie der Sicht-Waechter (Boden 2,5 m).
-  const ZF_SCHIRI=Object.freeze({haerte:Object.freeze({raus:0.5,sturz:0.72,abprall:0.34}),zeitstrafeS:5,dsqS:180,pfiffS:1.1,kartenS:1.7,haltS:3.2,bildM:2.5,randM:1.0,brueckeM:0.8,tempo:1.6,tempoMin:0.003,
+  const ZF_SCHIRI=Object.freeze({seitlichM:4,haerte:Object.freeze({raus:0.5,sturz:0.72,abprall:0.34}),zeitstrafeS:5,dsqS:180,pfiffS:1.1,kartenS:1.7,haltS:3.2,bildM:2.5,randM:0.4,brueckeM:0.8,tempo:1.6,tempoMin:0.003,
     symbolText:Object.freeze({gelb:"Gelb",zeit:"Gelb · Zeitstrafe",rot:"Rot"}),farbe:Object.freeze({gelb:"#ffd21f",zeit:"#ffb21f",rot:"#e5322d"})});
   let ZF_SCHIRI_QA=null;   // Messhebel schiriQa(true|false|{id,sehen,haerte,zeitstrafeS}|null): an/aus ohne Umschlag; id = Schiri der Auswahl; sehen = sieht alles (Aufnahme, Test); haerte = Faktor auf die Kontakthaerte; null = Umschlag
   const zfSchiriRn=new WeakMap(), zfSchiriZ=new WeakMap();
@@ -61316,8 +61318,9 @@
     }
   }
   // KONTAKT (Aufruf aus 64-06 zfKoBegegnung, nach der Mechanik und der Kamera): ein Ereignis an den Kern, dann Wirkung und Bild. art = raus | sturz | abprall.
-  function zfSchiriKontakt(a,b,art){
-    if(!zfSchiriAn()||!ZF_SCHIRI.haerte[art])return;
+  // Rueckgabe: true, wenn das Urteil gepfiffen wurde (der Einblender des Schiris traegt den Vorfall mit, `vorfall` = kurze Zeile; der Aufrufer zeigt dann die Meldung des Motors nicht noch einmal).
+  function zfSchiriKontakt(a,b,art,vorfall){
+    if(!zfSchiriAn()||!ZF_SCHIRI.haerte[art])return false;
     const S=zfSchiriRennen(), L=zfRfL(), luecke=Math.abs(b.pos-a.pos);
     const kp=kontaktProfilEinheit(a), schiriAbstandM=Math.abs(S.pos-b.pos)*L+ZF_SCHIRI.randM+1;
     const e={art,disziplinId:"time-trial",zeitS:+rennT.toFixed(3),aktor:{id:String(a.id),name:a.n,persoenlichkeit:kp.pers||"duellant",disziplin:kp.di},ziel:{id:String(b.id),name:b.n},
@@ -61326,22 +61329,24 @@
     const r=zfSchiriBewerte(S.schiri,S.stand,S.protokoll,e,S.saat);
     const k=r.entscheidung==="keine-interaktion"?"keineInteraktion":r.entscheidung==="nicht-gesehen"?"nichtGesehen":r.entscheidung;
     if(S.z[k]!=null)S.z[k]++;
-    if(!r.anzeige||r.anzeige.art!=="schiri-pfiff")return;   // sauber, uebersehen, ausserhalb der Naehe: nur im Protokoll, nichts im Bild
+    if(!r.anzeige||r.anzeige.art!=="schiri-pfiff")return false;   // sauber, uebersehen, ausserhalb der Naehe: nur im Protokoll, nichts im Bild
     // WIRKUNG (Simulation)
     if(r.zeitstrafeS>0)zfSchiriZ.set(a,(zfSchiriZ.get(a)||0)+zfSimVon(r.zeitstrafeS));
     if(r.vomPlatz)zfSchiriVomPlatz(a);
     // Pfiff und Kamera-Halt sind in stumm und laut gleich (der Schiri geht zum Pfiff-Ort, das beeinflusst spaetere Urteile); nur Einblender und Meldung sind reine Anzeige
     const p=r.anzeige, dsim=(s)=>s/zfKoDS();
-    S.pfiff={t0:rennT,bis:rennT+dsim(ZF_SCHIRI.pfiffS+ZF_SCHIRI.kartenS),pfiffBis:rennT+dsim(ZF_SCHIRI.pfiffS),symbol:p.symbol,a,b,pos:(a.pos+b.pos)/2,zeit:r.zeitstrafeS};
+    S.pfiff={t0:rennT,bis:rennT+dsim(ZF_SCHIRI.pfiffS+ZF_SCHIRI.kartenS),pfiffBis:rennT+dsim(ZF_SCHIRI.pfiffS),symbol:p.symbol,a,b,pos:Math.max(0.01,Math.min(a.pos,b.pos)-ZF_SCHIRI.seitlichM/L),zeit:r.zeitstrafeS};   // er steht seitlich HINTER der Szene (nie zwischen Kamera und Akteur oder Ziel)
     const h=zfKoSchnitt;   // Kamera: Akteur und Ziel bleiben im Bild, bis Pfiff und Karte durch sind
     if(h&&h.a===a&&h.b===b&&rennT<h.bis){ h.bis=Math.max(h.bis,rennT+dsim(ZF_SCHIRI.haltS)); h.dauer=h.bis-h.t0; }
     else if(bahnFokusAuto){ zfKoSchnittSetzen(a,b,"raus"); if(zfKoSchnitt){ zfKoSchnitt.bis=rennT+dsim(ZF_SCHIRI.haltS); zfKoSchnitt.dauer=zfKoSchnitt.bis-zfKoSchnitt.t0; } }
-    if(stumm)return;
+    if(stumm)return true;
+    try{ calloutAus(); hudEinblenderWeg(); }catch(err){}   // eine Meldung je Moment: ein gerade stehendes Banner des Motors weicht dem Urteil (es bleibt in den Highlights und im Rangband)
     const kopf=p.symbol==="rot"?"Platzverweis":p.symbol==="zeit"?"Zeitstrafe":"Verwarnung";
     const strafe=p.symbol==="rot"?"Rot · raus aus der Etappe":p.symbol==="zeit"?"Gelb · +"+String(r.zeitstrafeS).replace(".",",")+" s":"Gelb";
     S.ereignisse.push({art:"schiri",paar:[a.id,b.id],id:"schiri|"+(S.nr++)+"|"+a.id+"|"+b.id,seite:a.seite,n:a.n,kopf,titel:p.text,
-      zeilen:[["Schiri",S.schiri.name],["Karte",strafe],["Abstand",(luecke*ZF_KO.weltM).toFixed(1).replace(".",",")+" m"]]});
+      zeilen:[["Schiri",S.schiri.name],["Karte",strafe],["Vorfall",vorfall||"Kontakt"],["Abstand",(luecke*ZF_KO.weltM).toFixed(1).replace(".",",")+" m"]]});
     feed(a.seite,p.text,false,"Schiedsrichter · "+S.schiri.name,"schiri");
+    return true;
   }
   // PLATZVERWEIS: der Laeufer scheidet aus der Etappe aus. Er bleibt stehen (Sperre ohne Ende), gilt als ausgeschieden (grau, nie im Kontakt) und kommt am Rennende als Letzter in die Zielreihenfolge,
   // mit einem Zuschlag, der ihn sicher ans Ende der Zeitenliste stellt (Etappenzeit und Gesamtzeit der Rundfahrt).
@@ -61351,6 +61356,11 @@
     zfSchiriZ.set(u,(zfSchiriZ.get(u)||0)+zfSimVon(ZF_SCHIRI.dsqS));
     if(z){ z.art="platzverweis"; z.f=0; z.dauer=1e9; z.rest=1e9; z.pos0=u.pos; z.pos1=u.pos; }
   }
+  // Foul-Paar des laufenden Urteils (Pfiff und Karte) oder null; 61-12 zeichnet in diesem Moment nur dieses Paar (Faden, Etikett)
+  function zfSchiriPaar(){ const S=zfSchiriRn.get(LAEUFER); return (S&&S.pfiff&&rennT<S.pfiff.bis&&zfSchiriAn())?S.pfiff:null; }
+  // Wartezeit in Millisekunden bis das Urteil durch ist (0 ohne Urteil); die Meldung des Motors (Hilfe, Zieleinlauf ...) erscheint danach
+  function zfSchiriWarteMs(){ const p=zfSchiriPaar(); return p?Math.max(0,Math.round((p.bis-rennT)*zfKoDS()*1000))+120:0; }
+  function zfSchiriStill(u){ const p=zfSchiriPaar(); return !!p&&u!==p.a&&u!==p.b; }
   // Einblender dieses Moments (64-06 holt sie ab, wie die der Beziehungen); leer ohne Schiri
   function zfSchiriEreignisse(){ const S=zfSchiriRn.get(LAEUFER); return S?S.ereignisse.splice(0,S.ereignisse.length):[]; }
   // ---- Zeichnen (nur Anzeige, nach den Figuren aus zfRfSchattenAlle in 61-12) ----
@@ -70818,18 +70828,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(sturz){
           R.stuerze++; zfKoSperre(b,zb,"sturz",ZF_KO.sturzAnzS,0); zb.pos1=ZF_KO.bruecke[0];
           const verlorenM=Math.max(0,(b.pos-ZF_KO.bruecke[0])*ZF_KO.weltM);
-          feed(b.seite,b.n+" stürzt von der Brücke "+zfGefahr().fall+" — "+a.n+" hat gerempelt.",true,"Wiedereinstieg am Brückenkopf nach "+ZF_KO.sturzAnzS.toFixed(1).replace(".",",")+" s","lavasturz");
           kommentarEreignis("zf_sturz",{name:b.n,von:a.n});   // Kommentar (70-02): nur Ton
           ereignis("sturz",{verlorenM:+verlorenM.toFixed(1)});
-          zfKoSchnittSetzen(a,b,"sturz"); zfBzKontakt(a,b,"sturz"); zfSchiriKontakt(a,b,"sturz");
+          zfKoSchnittSetzen(a,b,"sturz"); zfBzKontakt(a,b,"sturz");
+          if(!zfSchiriKontakt(a,b,"sturz",b.n+" stürzt von der Brücke"))feed(b.seite,b.n+" stürzt von der Brücke "+zfGefahr().fall+" — "+a.n+" hat gerempelt.",true,"Wiedereinstieg am Brückenkopf nach "+ZF_KO.sturzAnzS.toFixed(1).replace(".",",")+" s","lavasturz");   // eine Meldung je Moment: pfeift der Schiri, traegt sein Einblender den Vorfall
         } else {
           R.rausschub++;
           const d=klemme(0.8+1.4*(0.75-ha),0.8,1.5);
           zfKoSperre(b,zb,"raus",d,0);
-          feed(b.seite,b.n+" wird von "+a.n+" von der Strecke getackelt.",true,"Zurück an der Stelle, wo er rausflog · −"+d.toFixed(1).replace(".",",")+" s","rausgetackelt");
           kommentarEreignis("allg_foul",{name:a.n,gegen:b.n});   // Kommentar (70-02): nur Ton
           ereignis("raus",{dauerS:+d.toFixed(2)});
-          zfKoSchnittSetzen(a,b,"raus"); zfBzKontakt(a,b,"raus"); zfSchiriKontakt(a,b,"raus");
+          zfKoSchnittSetzen(a,b,"raus"); zfBzKontakt(a,b,"raus");
+          if(!zfSchiriKontakt(a,b,"raus",b.n+" raus · −"+d.toFixed(1).replace(".",",")+" s"))feed(b.seite,b.n+" wird von "+a.n+" von der Strecke getackelt.",true,"Zurück an der Stelle, wo er rausflog · −"+d.toFixed(1).replace(".",",")+" s","rausgetackelt");
         }
         zfKoHilfe(b,zb,g(5));
       } else {
@@ -70838,8 +70848,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         // SICHTBARER ABPRALL (nur Anzeige, 14.12., Chris: "nicht jeder Angriff gelingt, der Angreifer kann auch aus dem Gleichgewicht geraten"): Angreifer taumelt kurz zurueck, Funken am Aufprall,
         // Einblender; Sperre und Wertung bleiben, wie sie waren (0,6 s Stillstand).
         zfKoTaumelN.set(a,{t0:rennT,dauer:ZF_KO_TAUMEL_S/zfKoDS(),b});
-        feed(a.seite,a.n+" prallt an "+b.n+" ab.",true,"Angriff misslungen · "+a.n+" taumelt kurz","abprall");
-        zfKoSchnittSetzen(a,b,"abprall"); zfBzKontakt(a,b,"abprall"); zfSchiriKontakt(a,b,"abprall");   // Sicht-Waechter (Kamera): auch der misslungene Angriff ist ein Koerperkontakt, Angreifer und Vorderer bleiben im Bild
+        zfKoSchnittSetzen(a,b,"abprall"); zfBzKontakt(a,b,"abprall");
+        if(!zfSchiriKontakt(a,b,"abprall",a.n+" prallt ab"))feed(a.seite,a.n+" prallt an "+b.n+" ab.",true,"Angriff misslungen · "+a.n+" taumelt kurz","abprall");   // Sicht-Waechter (Kamera): auch der misslungene Angriff ist ein Koerperkontakt, Angreifer und Vorderer bleiben im Bild
       }
       return;
     }
@@ -75419,7 +75429,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // (renderHighlights()/renderSzeneDesSpiels() lesen den Titel erst beim Endstand nach).
       HIGHLIGHTS.push({side,txt,t:anzeigeT,kind,akteur});
       const titel=highlightTitel(kind);
-      if(verzoegerungMs)setTimeout(()=>callout(txt,caption,titel,side,kind),verzoegerungMs);
+      let vz=verzoegerungMs, pausierbar=false;
+      if(!vz&&kind!=="schiri"&&typeof zfSchiriWarteMs==="function"){ vz=zfSchiriWarteMs(); pausierbar=vz>0; }   // 61-14 (Zeitfahren): waehrend das Urteil des Schiris steht, wartet jede andere grosse Meldung (eine Meldung je Moment), mit der Pause des Rennens
+      if(vz)(pausierbar?ptSet:setTimeout)(()=>callout(txt,caption,titel,side,kind),vz);
       else callout(txt,caption,titel,side,kind);
       // D3 -- SENDER-STING: ZUSAETZLICH zum vorhandenen Disziplin-Ton (TON_KATALOG[disc],
       // von den Aufrufern dieser Funktion selbst schon vorher per sfx() abgefeuert), 30%
@@ -75429,7 +75441,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // try/catch-abgesichert und ein No-Op ohne AudioContext/vor der ersten Nutzergeste.
       const stingKey=STING_FUER_KIND[kind];
       if(stingKey){
-        if(verzoegerungMs)setTimeout(()=>sfx("broadcast",stingKey,0.42),verzoegerungMs);
+        if(vz)(pausierbar?ptSet:setTimeout)(()=>sfx("broadcast",stingKey,0.42),vz);
         else sfx("broadcast",stingKey,0.42);
       }
     }
@@ -77868,6 +77880,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     hudEinblenderTimer=ptSet(()=>{ const e=document.getElementById("hudEinblender"); if(e){ e.classList.remove("an"); e.hidden=true; } hudEinblenderOffen=null; },3400);
     hudEinblenderTick(p);
     return true;
+  }
+  // nimmt den stehenden Einblender weg (Zeitfahren 61-14: das Urteil des Schiris hat Vorrang, eine Meldung je Moment); die Meldung bleibt in den Highlights
+  function hudEinblenderWeg(){
+    if(hudEinblenderTimer){ ptClear(hudEinblenderTimer); hudEinblenderTimer=null; }
+    hudEinblenderOffen=null;
+    const e=document.getElementById("hudEinblender"); if(e){ e.classList.remove("an"); e.hidden=true; }
   }
   function hudEinblenderTick(p){
     const e=document.getElementById("hudEinblender"); if(!e)return;

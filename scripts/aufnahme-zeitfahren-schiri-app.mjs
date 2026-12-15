@@ -53,7 +53,7 @@ try {
   const LIES = () => page.evaluate(() => {
     const A = window.__arena, p = A.zfProbe(), k = A.zfIsoProbe(), b = A.zfBeziehungen(), h = A.hudErlebnis(), sc = A.zfSchiri();
     return { karte: !!document.querySelector('[data-testid="arena-zf-einblender"]'), rennT: p.rennT, done: p.done, einstellung: k.einstellung, fokus: k.fokus, grund: k.grund, bild: k.bild.map((q) => [q.id, q.x, q.y]),
-      schiri: sc.pfiff, schiriName: sc.schiri && sc.schiri.name, zaehler: sc.zaehler, faden: [],
+      schiri: sc.pfiff, schiriName: sc.schiri && sc.schiri.name, zaehler: sc.zaehler, faden: b.faden.map((f) => [f.a, f.b, f.art]),
       einb: h.zf && h.zf.regie && h.zf.regie.einb ? { art: h.zf.regie.einb.art, kopf: h.zf.regie.einb.kopf, titel: h.zf.regie.einb.titel, zeilen: h.zf.regie.einb.zeilen } : null,
       regelGrund: h.zf && h.zf.regie ? h.zf.regie.grund : "", etappe: h.zf && h.zf.rundfahrt ? h.zf.rundfahrt.etappe : null };
   });

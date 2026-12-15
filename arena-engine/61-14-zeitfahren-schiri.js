@@ -93,7 +93,7 @@
   // ---- Zeitfahren: Zahlen der Andockung (Startwerte, ungemessen) ----
   // haerte je Kontaktart (0..1, wie schiriSchwere sie liest): Rausschub 0,50, Lava-Sturz 0,72, misslungener Angriff 0,34 (zaehlt nur bei Draufgaenger, Rivale oder strengem Schiri als Foul).
   // zeitstrafeS: Zeitaufschlag in Sendesekunden (wie die Zeit im HUD), dsqS: Zuschlag des Ausgeschiedenen. bildM: gleiche Bild-Naehe wie der Sicht-Waechter (Boden 2,5 m).
-  const ZF_SCHIRI=Object.freeze({haerte:Object.freeze({raus:0.5,sturz:0.72,abprall:0.34}),zeitstrafeS:5,dsqS:180,pfiffS:1.1,kartenS:1.7,haltS:3.2,bildM:2.5,randM:1.0,brueckeM:0.8,tempo:1.6,tempoMin:0.003,
+  const ZF_SCHIRI=Object.freeze({seitlichM:4,haerte:Object.freeze({raus:0.5,sturz:0.72,abprall:0.34}),zeitstrafeS:5,dsqS:180,pfiffS:1.1,kartenS:1.7,haltS:3.2,bildM:2.5,randM:0.4,brueckeM:0.8,tempo:1.6,tempoMin:0.003,
     symbolText:Object.freeze({gelb:"Gelb",zeit:"Gelb · Zeitstrafe",rot:"Rot"}),farbe:Object.freeze({gelb:"#ffd21f",zeit:"#ffb21f",rot:"#e5322d"})});
   let ZF_SCHIRI_QA=null;   // Messhebel schiriQa(true|false|{id,sehen,haerte,zeitstrafeS}|null): an/aus ohne Umschlag; id = Schiri der Auswahl; sehen = sieht alles (Aufnahme, Test); haerte = Faktor auf die Kontakthaerte; null = Umschlag
   const zfSchiriRn=new WeakMap(), zfSchiriZ=new WeakMap();
@@ -139,8 +139,9 @@
     }
   }
   // KONTAKT (Aufruf aus 64-06 zfKoBegegnung, nach der Mechanik und der Kamera): ein Ereignis an den Kern, dann Wirkung und Bild. art = raus | sturz | abprall.
-  function zfSchiriKontakt(a,b,art){
-    if(!zfSchiriAn()||!ZF_SCHIRI.haerte[art])return;
+  // Rueckgabe: true, wenn das Urteil gepfiffen wurde (der Einblender des Schiris traegt den Vorfall mit, `vorfall` = kurze Zeile; der Aufrufer zeigt dann die Meldung des Motors nicht noch einmal).
+  function zfSchiriKontakt(a,b,art,vorfall){
+    if(!zfSchiriAn()||!ZF_SCHIRI.haerte[art])return false;
     const S=zfSchiriRennen(), L=zfRfL(), luecke=Math.abs(b.pos-a.pos);
     const kp=kontaktProfilEinheit(a), schiriAbstandM=Math.abs(S.pos-b.pos)*L+ZF_SCHIRI.randM+1;
     const e={art,disziplinId:"time-trial",zeitS:+rennT.toFixed(3),aktor:{id:String(a.id),name:a.n,persoenlichkeit:kp.pers||"duellant",disziplin:kp.di},ziel:{id:String(b.id),name:b.n},
@@ -149,22 +150,24 @@
     const r=zfSchiriBewerte(S.schiri,S.stand,S.protokoll,e,S.saat);
     const k=r.entscheidung==="keine-interaktion"?"keineInteraktion":r.entscheidung==="nicht-gesehen"?"nichtGesehen":r.entscheidung;
     if(S.z[k]!=null)S.z[k]++;
-    if(!r.anzeige||r.anzeige.art!=="schiri-pfiff")return;   // sauber, uebersehen, ausserhalb der Naehe: nur im Protokoll, nichts im Bild
+    if(!r.anzeige||r.anzeige.art!=="schiri-pfiff")return false;   // sauber, uebersehen, ausserhalb der Naehe: nur im Protokoll, nichts im Bild
     // WIRKUNG (Simulation)
     if(r.zeitstrafeS>0)zfSchiriZ.set(a,(zfSchiriZ.get(a)||0)+zfSimVon(r.zeitstrafeS));
     if(r.vomPlatz)zfSchiriVomPlatz(a);
     // Pfiff und Kamera-Halt sind in stumm und laut gleich (der Schiri geht zum Pfiff-Ort, das beeinflusst spaetere Urteile); nur Einblender und Meldung sind reine Anzeige
     const p=r.anzeige, dsim=(s)=>s/zfKoDS();
-    S.pfiff={t0:rennT,bis:rennT+dsim(ZF_SCHIRI.pfiffS+ZF_SCHIRI.kartenS),pfiffBis:rennT+dsim(ZF_SCHIRI.pfiffS),symbol:p.symbol,a,b,pos:(a.pos+b.pos)/2,zeit:r.zeitstrafeS};
+    S.pfiff={t0:rennT,bis:rennT+dsim(ZF_SCHIRI.pfiffS+ZF_SCHIRI.kartenS),pfiffBis:rennT+dsim(ZF_SCHIRI.pfiffS),symbol:p.symbol,a,b,pos:Math.max(0.01,Math.min(a.pos,b.pos)-ZF_SCHIRI.seitlichM/L),zeit:r.zeitstrafeS};   // er steht seitlich HINTER der Szene (nie zwischen Kamera und Akteur oder Ziel)
     const h=zfKoSchnitt;   // Kamera: Akteur und Ziel bleiben im Bild, bis Pfiff und Karte durch sind
     if(h&&h.a===a&&h.b===b&&rennT<h.bis){ h.bis=Math.max(h.bis,rennT+dsim(ZF_SCHIRI.haltS)); h.dauer=h.bis-h.t0; }
     else if(bahnFokusAuto){ zfKoSchnittSetzen(a,b,"raus"); if(zfKoSchnitt){ zfKoSchnitt.bis=rennT+dsim(ZF_SCHIRI.haltS); zfKoSchnitt.dauer=zfKoSchnitt.bis-zfKoSchnitt.t0; } }
-    if(stumm)return;
+    if(stumm)return true;
+    try{ calloutAus(); hudEinblenderWeg(); }catch(err){}   // eine Meldung je Moment: ein gerade stehendes Banner des Motors weicht dem Urteil (es bleibt in den Highlights und im Rangband)
     const kopf=p.symbol==="rot"?"Platzverweis":p.symbol==="zeit"?"Zeitstrafe":"Verwarnung";
     const strafe=p.symbol==="rot"?"Rot · raus aus der Etappe":p.symbol==="zeit"?"Gelb · +"+String(r.zeitstrafeS).replace(".",",")+" s":"Gelb";
     S.ereignisse.push({art:"schiri",paar:[a.id,b.id],id:"schiri|"+(S.nr++)+"|"+a.id+"|"+b.id,seite:a.seite,n:a.n,kopf,titel:p.text,
-      zeilen:[["Schiri",S.schiri.name],["Karte",strafe],["Abstand",(luecke*ZF_KO.weltM).toFixed(1).replace(".",",")+" m"]]});
+      zeilen:[["Schiri",S.schiri.name],["Karte",strafe],["Vorfall",vorfall||"Kontakt"],["Abstand",(luecke*ZF_KO.weltM).toFixed(1).replace(".",",")+" m"]]});
     feed(a.seite,p.text,false,"Schiedsrichter · "+S.schiri.name,"schiri");
+    return true;
   }
   // PLATZVERWEIS: der Laeufer scheidet aus der Etappe aus. Er bleibt stehen (Sperre ohne Ende), gilt als ausgeschieden (grau, nie im Kontakt) und kommt am Rennende als Letzter in die Zielreihenfolge,
   // mit einem Zuschlag, der ihn sicher ans Ende der Zeitenliste stellt (Etappenzeit und Gesamtzeit der Rundfahrt).
@@ -174,6 +177,11 @@
     zfSchiriZ.set(u,(zfSchiriZ.get(u)||0)+zfSimVon(ZF_SCHIRI.dsqS));
     if(z){ z.art="platzverweis"; z.f=0; z.dauer=1e9; z.rest=1e9; z.pos0=u.pos; z.pos1=u.pos; }
   }
+  // Foul-Paar des laufenden Urteils (Pfiff und Karte) oder null; 61-12 zeichnet in diesem Moment nur dieses Paar (Faden, Etikett)
+  function zfSchiriPaar(){ const S=zfSchiriRn.get(LAEUFER); return (S&&S.pfiff&&rennT<S.pfiff.bis&&zfSchiriAn())?S.pfiff:null; }
+  // Wartezeit in Millisekunden bis das Urteil durch ist (0 ohne Urteil); die Meldung des Motors (Hilfe, Zieleinlauf ...) erscheint danach
+  function zfSchiriWarteMs(){ const p=zfSchiriPaar(); return p?Math.max(0,Math.round((p.bis-rennT)*zfKoDS()*1000))+120:0; }
+  function zfSchiriStill(u){ const p=zfSchiriPaar(); return !!p&&u!==p.a&&u!==p.b; }
   // Einblender dieses Moments (64-06 holt sie ab, wie die der Beziehungen); leer ohne Schiri
   function zfSchiriEreignisse(){ const S=zfSchiriRn.get(LAEUFER); return S?S.ereignisse.splice(0,S.ereignisse.length):[]; }
   // ---- Zeichnen (nur Anzeige, nach den Figuren aus zfRfSchattenAlle in 61-12) ----
