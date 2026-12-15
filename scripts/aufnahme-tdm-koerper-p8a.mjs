@@ -1,0 +1,97 @@
+// SICHTPRUEFUNG TDM "KOERPER NACH ROLLE" IN DER ECHTEN APP (15.12., TDM-Benchmark P8a, docs/design/tdm-benchmark-bau-13-12.md Abschnitt P8a).
+// Produktions-Server (`npm run build`, `npm run start`) auf einer SPIELSTAND-KOPIE, in deren season_states die Stempel arenaKern und tdmFormat auf
+// {seasonId, wechsel:[{ab:null, format:"neu"}]} stehen. Aufruf: AV_SAVE=<saveId> AV_TEAM=D-P AV_PORT=3337 node scripts/aufnahme-tdm-koerper-p8a.mjs <ordner> <praefix> [--vps=1920x1080,2560x1440]
+// Bilder: reihen (Totale kurz nach dem Anpfiff: Reihen je Rolle), nahkampf (Nahkampf-Treffer, Kamera auf dem Angreifer, beide Figuren im Bild), schuss (Fernschuss im Flug mit Schusslinie),
+// zielwechsel (Neubewertung: heller Strich und „Neues Ziel“), rempler / block (falls im Spiel vorkommend). Dazu je Bild die Rollen, Abstaende (Leinwandpunkte) und die Effekt-Sonde `tdmKoerperStand()` im Protokoll (<praefix>.json).
+import { chromium } from "playwright";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+
+const args = process.argv.slice(2);
+const flag = (n, d) => { const a = args.find((x) => x.startsWith("--" + n + "=")); return a ? a.slice(n.length + 3) : d; };
+const [OUT, PRAEFIX] = args.filter((a) => !a.startsWith("--"));
+const PORT = process.env.AV_PORT || "3337", SAVE = process.env.AV_SAVE, TEAM = process.env.AV_TEAM || "D-P";
+const VPS = flag("vps", "1920x1080,2560x1440").split(",").map((v) => v.split("x").map(Number));
+if (!SAVE || !OUT || !PRAEFIX) throw new Error("AV_SAVE, Ordner und Praefix noetig");
+mkdirSync(OUT, { recursive: true });
+const fest = ["/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell", "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"].find(existsSync);
+const protokoll = { bilder: [], konsole: [], hinweise: [] };
+const browser = await chromium.launch({ ...(fest ? { executablePath: fest } : {}), args: ["--disable-dev-shm-usage", "--disable-gpu", "--no-sandbox"] });
+try {
+  const ctx = await browser.newContext({ viewport: { width: VPS[0][0], height: VPS[0][1] }, deviceScaleFactor: 1, colorScheme: "dark" });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(600000);
+  page.on("pageerror", (e) => protokoll.konsole.push("pageerror: " + e.message));
+  page.on("console", (m) => { if (m.type() === "error") protokoll.konsole.push(m.text().slice(0, 200)); });
+  await page.goto(`http://localhost:${PORT}/foundation?view=matchday-arena&team=${TEAM}&saveId=${SAVE}`, { waitUntil: "domcontentloaded", timeout: 600000 });
+  for (const n of [/^Erledigt$/, /^Später$/, /^Verstanden$/]) { const b = page.getByRole("button", { name: n }); if (await b.first().isVisible().catch(() => false)) await b.first().click().catch(() => undefined); }
+  const zur = page.getByText(/Zur (Battle )?Arena/i).first();
+  await zur.waitFor({ state: "visible", timeout: 10000 }).catch(() => undefined);
+  await zur.click().catch(() => undefined);
+  const st = page.getByTestId("arena-vorstellung-start");
+  await Promise.race([st.waitFor({ state: "visible", timeout: 180000 }), page.getByTestId("arena-hud-erlebnis").waitFor({ state: "visible", timeout: 180000 })]).catch(() => undefined);
+  if (await st.isVisible().catch(() => false)) { await st.click().catch(() => undefined); await page.waitForTimeout(2500); }
+  await page.getByTestId("arena-hud-erlebnis").waitFor({ state: "visible", timeout: 180000 }).catch(() => undefined);
+  await page.waitForFunction(() => window.__arena && window.__arena.setDisc && window.__arena.tdmFormat, null, { timeout: 120000 });
+  // der Spieltag der Kopie hat kein TDM (CF1): Disziplin per setDisc("tdm") in die Arena legen (Aufnahme-Artefakt)
+  await page.evaluate(() => { const a = window.__arena; if (a.arenaKern) a.arenaKern("neu"); a.tdmFormat("respawn"); a.setDisc("tdm"); });
+  await page.waitForFunction(() => window.__arena.hudErlebnis && window.__arena.hudErlebnis().disc === "tdm", null, { timeout: 120000 });
+  await page.waitForTimeout(1500);
+  const spielt = () => page.evaluate(() => { const p = document.getElementById("play"); return !!p && /Pause/i.test(p.textContent || ""); });
+  const setzePlay = async (an) => { if ((await spielt()) !== an) await page.evaluate(() => document.getElementById("play").click()); };
+  const tempoText = () => page.evaluate(() => (document.getElementById("spd")?.textContent || "").trim());
+  const setzeTempo = async (z) => { for (let i = 0; i < 8 && !(await tempoText()).includes(z + "×"); i++) await page.evaluate(() => document.getElementById("spd").click()); };
+  const halteWenn = (cond, timeoutMs = 300000) => page.evaluate(({ cond, timeoutMs }) => new Promise((res) => {
+    const f = new Function("A", "return (" + cond + ")");
+    const t0 = performance.now();
+    (function tick() {
+      let ok = false; try { ok = !!f(window.__arena); } catch (e) { /* noch nicht bereit */ }
+      if (ok) { const p = document.getElementById("play"); if (p && /Pause/i.test(p.textContent || "")) p.click(); return res(true); }
+      if (performance.now() - t0 > timeoutMs) return res(false);
+      requestAnimationFrame(tick);
+    })();
+  }), { cond, timeoutMs });
+  // Lesestand: Rollen und Orte je Figur (Leinwandpunkte), Effekte, Uhr
+  const lese = () => page.evaluate(() => { const A = window.__arena, k = A.tdmKoerperStand(); const h = A.hudKampf && A.hudKampf();
+    return { stand: k, spieler: h ? h.spieler.map((s) => ({ n: s.n, seite: s.seite, rolle: s.rolle })) : null, uhr: document.getElementById("clock")?.textContent }; });
+  const mach = async (name, extra) => {
+    for (const [w, h] of VPS) {
+      await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(900); await page.mouse.move(2, 2);
+      const datei = `${PRAEFIX}-${name}-${w}.png`;
+      await page.screenshot({ path: path.join(OUT, datei) });
+      protokoll.bilder.push({ datei, lese: await lese(), extra: extra || null });
+    }
+    await page.setViewportSize({ width: VPS[0][0], height: VPS[0][1] });
+  };
+  const fxBedingung = (typ, art) => `(()=>{const s=A.tdmKoerperStand();return !!(s&&s.fx.some(f=>f.typ==='${typ}'&&${art ? `f.art==='${art}'&&` : ""}f.alter>0.1&&f.alter<0.5));})()`;
+
+  // 1) Reihen: Totale kurz nach dem Anpfiff (Regie-Kamera aus, feste Uebersicht)
+  await page.evaluate(() => window.__arena.regieKamera(false)); await page.waitForTimeout(1500);
+  await mach("reihen-anmarsch");
+  await setzeTempo(1); await setzePlay(true);
+  await halteWenn("A.tdmRespStand().takt>=0.02", 120000); await page.waitForTimeout(300);
+  await mach("reihen-start");
+  await setzeTempo(4); await setzePlay(true);
+  await halteWenn("A.tdmRespStand().takt>=2.5", 120000); await page.waitForTimeout(500);
+  await mach("reihen-takt3");
+  await setzePlay(true);
+  await halteWenn("A.tdmRespStand().takt>=7", 120000); await page.waitForTimeout(500);
+  await mach("reihen-takt7");
+  // 2) Fernschuss im Flug (Totale, damit Schuetze, Linie und Ziel zu sehen sind), Schuss eingefroren
+  await setzePlay(true);
+  const schuss = await halteWenn(fxBedingung("schuss"), 240000);
+  protokoll.hinweise.push("schuss gefunden: " + schuss);
+  if (schuss) { await page.evaluate(() => window.__arena.tdmKoerperFriere(true)); await mach("schuss-totale"); await page.evaluate(() => window.__arena.tdmKoerperFriere(false)); }
+  // 3) Rempler und Block (falls vorkommend), Totale
+  await page.evaluate(() => window.__arena.regieKamera(true));
+  for (const [typ, name, ms] of [["ziel", "zielwechsel", 240000], ["rempler", "rempler", 200000], ["block", "block", 120000]]) {
+    await setzePlay(true);
+    const ok = await halteWenn(fxBedingung(typ), ms);
+    protokoll.hinweise.push(typ + " gefunden: " + ok);
+    if (ok) { await page.evaluate(() => window.__arena.tdmKoerperFriere(true)); await mach(name); await page.evaluate(() => window.__arena.tdmKoerperFriere(false)); }
+  }
+  writeFileSync(path.join(OUT, `${PRAEFIX}.json`), JSON.stringify(protokoll, null, 1) + "\n");
+} finally { await browser.close(); }
+console.log(JSON.stringify(protokoll.konsole.slice(0, 6)));
+for (const h of protokoll.hinweise) console.log("hinweis:", h);
+for (const b of protokoll.bilder) console.log(b.datei, b.lese.uhr, JSON.stringify(b.lese.stand && b.lese.stand.fx));

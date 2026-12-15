@@ -82,8 +82,8 @@
   // P7 (13.12., Format "respawn"): rueckkehr 3 (eine Figur kommt am Tor zurueck), schutz-ende 1 (1,5 s Schutz vorbei), schlussphase 6 (die letzten 30 Sekunden
   // beginnen: keine Rueckkehr mehr), verlaengerung 7 (Gleichstand nach 4:00: die naechste Ausschaltung entscheidet). Etiketten: das Typ-Wort, dazu "respawn" (rueckkehr),
   // "letzte-30-sekunden" (schlussphase), "entscheidung" (verlaengerung).
-  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10, rueckkehr:3, "schutz-ende":1, schlussphase:6, verlaengerung:7});
-  const TDM_ZUSATZ_ETIKETT=Object.freeze({rueckkehr:"respawn", schlussphase:"letzte-30-sekunden", verlaengerung:"entscheidung"});
+  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10, rueckkehr:3, "schutz-ende":1, schlussphase:6, verlaengerung:7, rempler:2, zielwechsel:2});
+  const TDM_ZUSATZ_ETIKETT=Object.freeze({rueckkehr:"respawn", schlussphase:"letzte-30-sekunden", verlaengerung:"entscheidung", rempler:"koerper", zielwechsel:"koerper"});
   const TDM_WICHTIGKEIT_WENDE=9;
   const TDM_EREIGNIS_INFO=new WeakMap();
   let ARENA_KERN_EXPLIZIT=null;
@@ -300,6 +300,14 @@
     const misch=(a,b)=>{ for(const k2 in b){ if(b[k2]&&typeof b[k2]==="object"&&!Array.isArray(b[k2])&&a[k2]&&typeof a[k2]==="object")misch(a[k2],b[k2]); else a[k2]=b[k2]; } return a; };
     return misch(JSON.parse(JSON.stringify(TDM_GEFECHT)),JSON.parse(JSON.stringify(K)));
   }
+  // KOERPER NACH ROLLE (P8a, 15.12.): gilt im Format "respawn" (82-01, KZW_KOERPER). Messhebel `window.__arena.tdmKoerper("alt"|"neu"|null)`; ohne Hebel gilt "neu".
+  // Das Format selbst steht hinter dem Stempel `seasonState.tdmFormat` (Server-Standard `alt`); die Koerper-Regel reist mit ihm und hat keinen eigenen Umschlag.
+  let TDM_KOERPER_EXPLIZIT=null;
+  const tdmKoerperAktiv=()=>TDM_KOERPER_EXPLIZIT!=="alt";
+  // Die Rolle fuer die RECHNUNG: immer aus der Rollentabelle (data/generated/kampfrollen.json), unabhaengig vom Anzeige-Stempel arenaKern (der aendert nie eine Wertung); ohne Eintrag das alte Raten.
+  const tdmKoerperRolleVon=(p)=>Object.prototype.hasOwnProperty.call(KAMPFROLLEN,p.n)?KAMPFROLLEN[p.n][0]:(istHeilerAlt(p)?"heiler":(p&&p.fern===true?"fernkampf":"nahkampf"));
+  // Rollen je Kaempfer-Nummer, am Gefecht-Objekt in einer WeakMap (kein neues Feld am Protokoll: Fingerabdruck und Eingabe-Hash lesen es mit). Die Anzeige liest sie ueber tdmKoerperRolle().
+  const TDM_KOERPER_ROLLEN=new WeakMap();
   let TDM_FORMAT_EXPLIZIT=null; // Messhebel `window.__arena.tdmFormat("respawn"|"serie"|null)`
   // Gilt das Respawn-Format? Messhebel vor Kader-Umschlag (`formatByDisciplineId.tdmFormat`, nur der Rueckweg "serie" reist mit, lib/resolve/tdm-format.ts) vor der Vorgabe "respawn".
   // Es braucht die neue Kampf-Regel (Orte): unter "alt" rechnet der Motor das Gefecht wie vorher.
@@ -323,7 +331,8 @@
     const punkte=new Array(N).fill(0), rausTakt=new Array(N).fill(null), takte=[];
     const kern=arenaKernAktiv();
     const r10=(x)=>Math.round(x*10)/10;
-    kzwStartTdm(kaempfer,N,0); // Aufstellung "Linien" wie das erste Gefecht der Serie
+    const koerper=kaempfer.some(k=>k.rolle!=null);   // P8a: Rolle gesetzt = Aufstellung und Wege nach Rolle (sonst die Linien wie das erste Gefecht der Serie)
+    if(koerper)kzwStartTdmKoerper(kaempfer,N); else kzwStartTdm(kaempfer,N,0);
     const F=KZW.tdm.feld;
     // Das eigene Tor: Seite 0 links, Seite 1 rechts, die Kaempfer der Seite untereinander gefaechert (kein Stapeln beim Zurueckkehren).
     for(let s=0;s<N;s++){
@@ -359,8 +368,20 @@
         if(schwach)A.st.schwachstellen++;
         angriffe.push({A,ziel,schwach});
       }
-      kzwBewegen("tdm",angriffe,kaempfer);
-      for(const x of angriffe)x.A.kzwZiel=x.ziel.kzwI;
+      // P8a: Zielwechsel (Neubewertung): wer seinem Ziel nicht herankam und jetzt ein anderes waehlt, meldet das (Anzeige-Ereignis); `kzwAbst0` = Abstand zum Ziel vor dem Weg dieses Taktes.
+      if(koerper){ const kopf=kaempfer[0]; if(kopf.kzwWechselAlle>0)kopf.kzwWechselAlle--; }   // hoechstens eine Meldung je 5 Takte im ganzen Gefecht (sonst stapeln sich die Texte)
+      if(koerper)for(const x of angriffe){
+        const A=x.A, alt=A.kzwZiel!=null?kaempfer[A.kzwZiel]:null;
+        if(A.kzwWarte>0)A.kzwWarte--;
+        if(!alt||alt===x.ziel||A.kzwWarte>0||kaempfer[0].kzwWechselAlle>0)continue;
+        const nichtRan=kzwKoerperNah(A)&&A.kzwKomme===false&&!alt.raus&&A.kzwAbst0!=null&&(A.kzwAbst0-kzwDist(A,alt))<KZW_KOERPER.ziel.nichtRanAb;   // lief hinterher und kam nicht heran
+        const jagd=kzwKoerperArt(A)==="assassine"&&(x.ziel.rolle==="fernkampf"||x.ziel.rolle==="magie"||x.ziel.rolle==="heiler")&&!(alt.rolle==="fernkampf"||alt.rolle==="magie"||alt.rolle==="heiler")&&!A.kzwJagd;   // die Jagd wird je Assassine nur einmal gemeldet
+        if(nichtRan||jagd){ ereignisse.push({typ:"zielwechsel", wer:A.idx, ziel:x.ziel.idx}); A.kzwWarte=6; kaempfer[0].kzwWechselAlle=5; if(jagd)A.kzwJagd=true; }
+      }
+      if(koerper)for(const x of angriffe)x.A.kzwAbst0=kzwDist(x.A,x.ziel);
+      kzwBewegen("tdm",angriffe,kaempfer,koerper);
+      for(const x of angriffe){ x.A.kzwZiel=x.ziel.kzwI; if(koerper)x.A.kzwKomme=!!x.reicht; }
+      if(koerper)for(const x of angriffe)if(x.rempler)ereignisse.push({typ:"rempler", wer:x.A.idx, ziel:x.rempler.idx});   // P8a: Anzeige-Ereignis, aendert keine Wertung
       // 2) SCHLAEGE, gleichzeitig. Ermuedung zaehlt ab der Rueckkehr (Alter des Lebens), Schutz nimmt dem Schlag von und auf die Figur 60 % des Taktes.
       const schadenJe=new Map();
       const koKontext=[];
@@ -413,8 +434,10 @@
     if(ausgeloescht&&gespielt<Q.takte)for(const k of kaempfer)if(!k.raus)k.wert+=P.wertung.takt*(Q.takte-gespielt);
     // Wie das Spiel entschieden wurde: "zeit" (mehr Ausschaltungen nach 4:00), "ausschaltung" (die naechste in der Verlaengerung), "impact" (nach 30 s Gleichstand der hoehere Team-Impact).
     const entscheidung=fuehrende().length>1?"impact":(verlaengert?"ausschaltung":"zeit");
-    return {kaempfer, punkte, rausTakt, gespielt, ende, entscheidung, start, takte,
+    const ergebnis={kaempfer, punkte, rausTakt, gespielt, ende, entscheidung, start, takte,
       regel:{takte:Q.takte, rueck:Q.rueck, schutz:Q.schutz, rueckLetzt:Q.rueckLetzt, schluss:Q.schluss, verl:Q.verl, taktWand:Q.taktWand, dehnung:Q.dehnung, taktSek:Q.taktSek, spielSek:Q.spielSek}};
+    if(koerper)TDM_KOERPER_ROLLEN.set(ergebnis,kaempfer.map(k=>k.rolle||"nahkampf"));
+    return ergebnis;
   }
   function tdmGefechtRespawn(seiten,saat,jeSeite){
     const N=seiten.length;
@@ -428,7 +451,9 @@
     seiten.forEach((team,side)=>{
       team.forEach((p,i)=>{
         const slotId=rollen[i%rollen.length].id;
-        kaempfer.push(tdmKaempfer(p,side,slotId,SLOTVON[slotId],idx++,PR));
+        const kf=tdmKaempfer(p,side,slotId,SLOTVON[slotId],idx++,PR);
+        if(tdmKoerperAktiv())kf.rolle=tdmKoerperRolleVon(p);   // P8a: nahkampf|fernkampf|magie|heiler|assassine (am Kaempfer, nicht im Protokoll)
+        kaempfer.push(kf);
       });
     });
     const g=tdmSchlagwechselRespawn(kaempfer,saatN,N);
@@ -792,6 +817,8 @@
       case "rueckkehr": case "schlussphase": case "verlaengerung": return 0.02;
       case "schutz-ende": return R.g.gefecht.regel.schutz;
       case "ko": return 0.98;
+      case "rempler": return 0.5;   // P8a: beim Ankommen, vor den Schlaegen
+      case "zielwechsel": return 0.3;
       default: return 0.9;
     }
   }
@@ -847,6 +874,110 @@
   }
   // </hash-aus>
 
+  // <hash-aus> KOERPER NACH ROLLE (P8a, 15.12.): reine Anzeige -- Schusslinie und Schuss der Fernkaempfer, Block gegen einen Nahkampf-Fehlschlag, Rempler; kein rr(), kein Feld an Kaempfer-/Spielerobjekten
+  // (Rollen kommen aus einer WeakMap am Gefecht, Effekte aus einer modulweiten Liste mit Wanduhr-Zeit).
+  // Die Rolle der Figur `i` im gezeigten Gefecht: aus dem Protokoll, sonst aus der Rollentabelle ueber den Namen; null ausserhalb des Formats "respawn" oder unter dem Hebel "alt".
+  function tdmKoerperRolle(i){
+    const R=tdmReplay; if(!R||!R.respawn)return null;
+    const ro=TDM_KOERPER_ROLLEN.get(R.g.gefecht);
+    if(ro)return ro[i]||"nahkampf";
+    return null;
+  }
+  const tdmKoerperFern=(r)=>r==="fernkampf"||r==="magie"||r==="heiler";
+  let tdmKoerperFrier=null;   // QA (Aufnahmen): Wanduhr-Zeit der Effekte einfrieren, damit ein angehaltenes Bild den Schuss im Flug zeigt
+  const tdmKoerperFx=[];   // {typ:"schuss"|"block"|"rempler", ax,ay (Leinwandpunkte), zx,zy, ab (Wanduhr ms), dauer (ms), farbe, waffe, treffer}
+  function tdmKoerperFxLegen(f){ f.ab=jetztMs(); tdmKoerperFx.push(f); if(tdmKoerperFx.length>60)tdmKoerperFx.shift(); }
+  // Farbe und Art des Geschosses nach Waffe: Bogen = Pfeil, Schusswaffe/Kanone = Leuchtspur, Zauber/Stab/Instrument = Kugel in Seitenfarbe, Heiler = helle Kugel.
+  function tdmSchussArt(A,rolle){
+    const w=kampfWaffe(A);
+    if(w==="bogen")return "pfeil";
+    if(w==="schusswaffe"||w==="kanone")return "spur";
+    return rolle==="heiler"?"heil":"kugel";
+  }
+  // Wird aus tdmReplayEreignis() gerufen: ein Fernkampf-Schlag (Treffer, Schwachstelle oder daneben) bekommt sein Geschoss; ein Fehlschlag gegen einen Nahkaempfer wird als Block gezeigt.
+  function tdmKoerperSchlag(e,A,Z,still){
+    if(still||!A||!Z)return;
+    const ra=tdmKoerperRolle(e.wer), rz=tdmKoerperRolle(e.ziel);
+    if(ra==null)return;
+    const treffer=e.typ!=="daneben";
+    if(tdmKoerperFern(ra)){
+      tdmKoerperFxLegen({typ:"schuss", art:tdmSchussArt(A,ra), ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:340, farbe:kampfSeitenFarbe(A.side), treffer, side:A.side});
+    }else if(!treffer&&(rz==="nahkampf"||rz==="assassine")){
+      tdmKoerperFxLegen({typ:"block", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:520, farbe:"#cfe3ff"});
+      Z.lunge=Math.max(Z.lunge||0,0.12);
+    }
+  }
+  function tdmKoerperRempler(e,still){
+    if(still)return;
+    const A=U[e.wer], B=U[e.ziel]; if(!A||!B)return;
+    tdmKoerperFxLegen({typ:"rempler", ax:A.x, ay:A.y, zx:B.x, zy:B.y, dauer:560, farbe:"#f6e08a"});
+    schwebe({x:(A.x+B.x)/2,y:Math.min(A.y,B.y)-34,txt:"Rempler",life:.9});
+    A.lunge=Math.max(A.lunge||0,0.14);
+    feedEreignis(A.side,A.n+" rempelt "+B.n+" an.");
+  }
+  // Zielwechsel: der Jaeger schaut auf das neue Ziel, ein heller Strich zeigt ihn kurz, "Neues Ziel" steht an der Figur (nur Anzeige).
+  function tdmKoerperZielwechsel(e,still){
+    const A=U[e.wer], Z=U[e.ziel]; if(!A||!Z||still)return;
+    A.tgt=Z;
+    tdmKoerperFxLegen({typ:"ziel", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:900, farbe:kampfSeitenFarbe(A.side)});
+    schwebe({x:A.x,y:A.y-34,txt:"Neues Ziel: "+(Z.n||"").split(" ")[0],life:1.2});
+  }
+  function zeichneTdmKoerper(){
+    const R=tdmReplay; if(!R||!R.respawn||!R.mitOrt||disc!=="tdm"||!tdmKoerperFx.length)return;
+    const kr=kernAktuell, ms=tdmKoerperFrier!=null?tdmKoerperFrier:jetztMs(), hoch=kr?kr.koerperHoch*0.55:12;
+    const pkt=(x,y)=>{ const p=kr?kernPunkt(kr,x,y):[x,y]; return [p[0],p[1]-hoch]; };
+    ctx.save();
+    for(let i=tdmKoerperFx.length-1;i>=0;i--){
+      const f=tdmKoerperFx[i], a=(ms-f.ab)/f.dauer;
+      if(a>=1){ if(tdmKoerperFrier==null)tdmKoerperFx.splice(i,1); continue; }
+      if(a<0)continue;
+      const p0=pkt(f.ax,f.ay), p1=pkt(f.zx,f.zy);
+      if(f.typ==="schuss"){
+        // Flug in ~60 % der Zeit, danach Einschlag (Treffer) oder Weiterflug und Verblassen (daneben).
+        const flug=Math.min(1,a/0.6), dx=p1[0]-p0[0], dy=p1[1]-p0[1], len=Math.hypot(dx,dy)||1, ux=dx/len, uy=dy/len;
+        const ende=f.treffer?1:1.35, q=Math.min(ende,flug*ende), x=p0[0]+dx*q, y=p0[1]+dy*q;
+        const schweif=Math.min(q,0.28)*len;
+        ctx.globalAlpha=a>0.6&&!f.treffer?Math.max(0,1-(a-0.6)/0.4):1;
+        if(f.art==="pfeil"){
+          ctx.strokeStyle="#e9d9b0"; ctx.lineWidth=2.2; ctx.beginPath(); ctx.moveTo(x-ux*Math.min(schweif,26),y-uy*Math.min(schweif,26)); ctx.lineTo(x,y); ctx.stroke();
+          ctx.fillStyle="#f4ead0"; ctx.beginPath(); ctx.moveTo(x+ux*5,y+uy*5); ctx.lineTo(x-ux*2-uy*3,y-uy*2+ux*3); ctx.lineTo(x-ux*2+uy*3,y-uy*2-ux*3); ctx.closePath(); ctx.fill();
+        }else if(f.art==="spur"){
+          ctx.strokeStyle="#fff4c2"; ctx.lineWidth=2.6; ctx.shadowColor="#ffd25a"; ctx.shadowBlur=10; ctx.beginPath(); ctx.moveTo(x-ux*Math.min(schweif*1.4,60),y-uy*Math.min(schweif*1.4,60)); ctx.lineTo(x,y); ctx.stroke(); ctx.shadowBlur=0;
+        }else{
+          const g=ctx.createRadialGradient(x,y,0,x,y,11); const kern=f.art==="heil"?"#d8ffe6":"#ffffff";
+          g.addColorStop(0,kern); g.addColorStop(0.45,f.art==="heil"?"#7be0a4":f.farbe); g.addColorStop(1,"rgba(255,255,255,0)");
+          ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,11,0,Math.PI*2); ctx.fill();
+          ctx.strokeStyle=f.art==="heil"?"rgba(123,224,164,.55)":f.farbe; ctx.globalAlpha*=0.5; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(x-ux*Math.min(schweif,40),y-uy*Math.min(schweif,40)); ctx.lineTo(x,y); ctx.stroke();
+        }
+        // Muendungsblitz am Schuetzen (erste 20 %) und Einschlagfunken am Ziel (nach dem Flug, nur bei Treffer).
+        ctx.globalAlpha=1;
+        if(a<0.2){ ctx.fillStyle=f.art==="spur"?"rgba(255,230,140,.9)":"rgba(255,255,255,.7)"; ctx.beginPath(); ctx.arc(p0[0]+ux*10,p0[1]+uy*10,6*(1-a/0.2)+2,0,Math.PI*2); ctx.fill(); }
+        if(f.treffer&&a>0.6){ const b=(a-0.6)/0.4; ctx.strokeStyle="rgba(255,244,200,"+(1-b).toFixed(2)+")"; ctx.lineWidth=2;
+          for(let k=0;k<6;k++){ const w=k*Math.PI/3+0.4, r0=4+b*5, r1=r0+6+b*10; ctx.beginPath(); ctx.moveTo(p1[0]+Math.cos(w)*r0,p1[1]+Math.sin(w)*r0); ctx.lineTo(p1[0]+Math.cos(w)*r1,p1[1]+Math.sin(w)*r1); ctx.stroke(); } }
+      }else if(f.typ==="block"){
+        // Funkenbogen am Ziel: die Waffe faengt den Schlag (kurzer heller Bogen zur Seite des Angreifers).
+        const dx=p0[0]-p1[0], dy=p0[1]-p1[1], len=Math.hypot(dx,dy)||1, w=Math.atan2(dy,dx), b=Math.min(1,a/0.5);
+        ctx.globalAlpha=1-a; ctx.strokeStyle=f.farbe; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(p1[0],p1[1],14+b*6,w-0.7,w+0.7); ctx.stroke();
+        ctx.strokeStyle="#ffffff"; ctx.lineWidth=1.6; for(let k=-1;k<=1;k++){ const q=w+k*0.45, r0=16+b*4, r1=r0+7+b*8; ctx.beginPath(); ctx.moveTo(p1[0]+Math.cos(q)*r0,p1[1]+Math.sin(q)*r0); ctx.lineTo(p1[0]+Math.cos(q)*r1,p1[1]+Math.sin(q)*r1); ctx.stroke(); }
+      }else if(f.typ==="ziel"){
+        // heller Zielstrich mit Pfeilspitze, Ring am neuen Ziel; blendet nach 0,9 s aus
+        const dx=p1[0]-p0[0], dy=p1[1]-p0[1], len=Math.hypot(dx,dy)||1, ux=dx/len, uy=dy/len, b=Math.min(1,a/0.4);
+        ctx.globalAlpha=Math.max(0,1-Math.max(0,(a-0.5)/0.5)); ctx.strokeStyle=f.farbe; ctx.lineWidth=3;
+        ctx.beginPath(); ctx.moveTo(p0[0],p0[1]); ctx.lineTo(p0[0]+dx*b,p0[1]+dy*b); ctx.stroke();
+        ctx.fillStyle=f.farbe; ctx.beginPath(); const hx=p0[0]+dx*b, hy=p0[1]+dy*b; ctx.moveTo(hx+ux*7,hy+uy*7); ctx.lineTo(hx-ux*3-uy*5,hy-uy*3+ux*5); ctx.lineTo(hx-ux*3+uy*5,hy-uy*3-ux*5); ctx.closePath(); ctx.fill();
+        ctx.lineWidth=2.4; ctx.beginPath(); ctx.ellipse(p1[0],p1[1]+hoch*0.5,18+6*b,8+3*b,0,0,Math.PI*2); ctx.stroke();
+      }else if(f.typ==="rempler"){
+        // Stossring zwischen den beiden und zwei Staubstriche auseinander.
+        const mx=(p0[0]+p1[0])/2, my=(p0[1]+p1[1])/2, b=Math.min(1,a/0.7);
+        ctx.globalAlpha=1-a; ctx.strokeStyle=f.farbe; ctx.lineWidth=2.4; ctx.beginPath(); ctx.ellipse(mx,my,10+b*22,5+b*10,0,0,Math.PI*2); ctx.stroke();
+        const dx=p1[0]-p0[0], dy=p1[1]-p0[1], len=Math.hypot(dx,dy)||1, ux=dx/len, uy=dy/len;
+        ctx.strokeStyle="#ffffff"; ctx.lineWidth=2; for(const sg of [-1,1]){ ctx.beginPath(); ctx.moveTo(mx+ux*sg*(8+b*4),my+uy*sg*(8+b*4)); ctx.lineTo(mx+ux*sg*(18+b*14),my+uy*sg*(18+b*14)); ctx.stroke(); }
+      }
+    }
+    ctx.restore();
+  }
+  // </hash-aus>
+
   // EIN TAKT-EREIGNIS DES PROTOKOLLS SICHTBAR MACHEN — dieselbe Bauart wie
   // `bfPodReplayEreignis()`, ohne Orte/Eroberung (TDM hat beides nicht). `still`: nur den
   // Endzustand nachziehen (Zahlen, ohne Spur/Schwebeschrift/Feed-Zeile).
@@ -862,9 +993,12 @@
           schwebe({x:Z.x,y:Z.y-26,txt:"−"+Math.round(d),life:.9,crit:e.typ==="schwachstelle"});
           blutTreffer(A,Z,hpVorher,e.typ==="schwachstelle"); // BLUT-EFFEKTE (07.12.): reine Anzeige, s. 70-01
         }
+        tdmKoerperSchlag(e,A,Z,still);   // P8a: Schuss der Fernkaempfer
         break;
       }
-      case "daneben": { const A=U_(e.wer), Z=U_(e.ziel); if(A){A.tgt=Z; if(!still)A.lunge=0.16;} break; }
+      case "daneben": { const A=U_(e.wer), Z=U_(e.ziel); if(A){A.tgt=Z; if(!still)A.lunge=0.16;} tdmKoerperSchlag(e,A,Z,still); break; }
+      case "rempler": tdmKoerperRempler(e,still); break;   // P8a
+      case "zielwechsel": tdmKoerperZielwechsel(e,still); break;
       case "anlauf": { const A=U_(e.wer), Z=U_(e.ziel); if(A)A.tgt=Z; break; }
       case "atem": { const Z=U_(e.wer); if(Z){ Z.hp=Math.max(1,Math.round(Z.max*0.02));
         if(!still){ schwebe({x:Z.x,y:Z.y-40,txt:"letzter Atem",life:1.1,crit:true});
@@ -906,6 +1040,12 @@
         const p=kzwGlatt(anteil/KZW_ANZEIGE.laufBis);
         ort=kzwAnzeigeOrt(vor,nach,p); laeuft=p<1&&Math.hypot(nach.x-vor.x,nach.y-vor.y)>2;
         ziel=nach.ziel!=null?U[nach.ziel]:null;
+        // P8a: Assassinen laufen im Bogen nach aussen (Anzeige: der Weg kruemmt sich seitlich weg von der Feldmitte, am Ziel wieder gerade).
+        if(R.respawn&&tdmKoerperRolle(i)==="assassine"&&laeuft){
+          const dx=nach.x-vor.x, dy=nach.y-vor.y, len=Math.hypot(dx,dy)||1, px=-dy/len, py=dx/len, aussen=(vor.y+nach.y)/2<KZW.tdm.feld.mitteY?-1:1;
+          const sg=Math.abs(py)>0.2?(py*aussen>0?1:-1):1, bg=Math.sin(Math.PI*p)*Math.min(70,len*0.28)*sg;
+          ort={x:ort.x+px*bg, y:kzwKlemme(ort.y+py*bg,KZW.tdm.feld.y0-20,KZW.tdm.feld.y1+20)};
+        }
       }
       // Beinarbeit, solange er steht (Phase je Figur fest, langsam).
       const bein=laeuft?0:KZW_ANZEIGE.bein, w=t*KZW_ANZEIGE.beinTempo+i*1.37;
@@ -966,6 +1106,9 @@
     for(const u of U){
       if(u.down||!u.tgt||u.tgt.down)continue;
       ctx.globalAlpha=0.32; ctx.strokeStyle=kampfSeitenFarbe(u.side);
+      // P8a: Fernkaempfer, Magier und Heiler zeigen ihre Schusslinie durchgezogen und heller (der Schuss selbst: zeichneTdmKoerper()).
+      const fernZiel=tdmReplay&&tdmReplay.respawn&&tdmKoerperFern(tdmKoerperRolle(U.indexOf(u)));
+      if(fernZiel){ ctx.setLineDash([]); ctx.globalAlpha=0.5; ctx.lineWidth=2.2; } else { ctx.setLineDash([5,7]); ctx.lineWidth=1.6; }
       const z0=kernAktuell?kernKoerper(kernAktuell,u.x,u.y):[u.x,u.y-4], z1=kernAktuell?kernKoerper(kernAktuell,u.tgt.x,u.tgt.y):[u.tgt.x,u.tgt.y-4]; // Raute (61-00) oder alte Draufsicht
       ctx.beginPath(); ctx.moveTo(z0[0],z0[1]); ctx.lineTo(z1[0],z1[1]); ctx.stroke();
     }
@@ -1074,6 +1217,10 @@
     // FORMAT "RESPAWN" (P7, 13.12.): Messhebel `tdmFormat("respawn"|"serie"|null)` (gibt den Stand davor zurueck; null = der Kader-Umschlag gilt), die Zeiten des Formats in Takten
     // und der Hebel `tdmRespawnParameter({spielSek, taktWand, rueckSek, schutzSek, ...})` fuer die Kalibrierung (null setzt zurueck).
     tdmFormat:(v)=>{ const vorher=TDM_FORMAT_EXPLIZIT; TDM_FORMAT_EXPLIZIT=(v==="respawn"||v==="serie")?v:null; return vorher; },
+    tdmKoerper:(v)=>{ const vorher=TDM_KOERPER_EXPLIZIT; TDM_KOERPER_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8a: Koerper nach Rolle ('alt' = Stand davor)
+    // Lesesonde und Aufnahme-Hebel (nur Anzeige): `tdmKoerperStand()` gibt die laufenden Effekte (Art, Alter 0..1) und die Rollen je Figur zurueck; `tdmKoerperFriere(true|false)` haelt ihre Zeit fuer ein Standbild an.
+    tdmKoerperStand:()=>{ const R=tdmReplay; if(!R||!R.respawn)return null; const ms=jetztMs(); return {rollen:U.map((u,i)=>tdmKoerperRolle(i)), fx:tdmKoerperFx.map(f=>({typ:f.typ, art:f.art||null, wer:U.findIndex(u=>u.x===f.ax&&u.y===f.ay), alter:Math.round(Math.min(1,(ms-f.ab)/f.dauer)*100)/100, treffer:f.treffer!==false}))}; },
+    tdmKoerperFriere:(an)=>{ tdmKoerperFrier=an?jetztMs():null; return an?tdmKoerperFrier:null; },
     tdmRespZeiten:()=>tdmRespZeiten(),
     tdmRespStand:()=>{ const r=tdmRespStand(); return r?JSON.parse(JSON.stringify(r)):null; },   // Lesestand der Uhr im Format respawn (Takt, Restsekunden, Phase, Tore) fuer Tests und Aufnahmen
     tdmRespawnParameter:(neu)=>{ TDM_RESP=neu?Object.assign(JSON.parse(JSON.stringify(TDM_RESPAWN_GRUND)),JSON.parse(JSON.stringify(neu))):JSON.parse(JSON.stringify(TDM_RESPAWN_GRUND)); return JSON.parse(JSON.stringify(TDM_RESP)); },

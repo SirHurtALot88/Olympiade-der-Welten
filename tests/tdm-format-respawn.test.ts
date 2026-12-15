@@ -155,7 +155,7 @@ describe("TDM Format Respawn (P7): Regeln im Gefecht", () => {
     const vorher = A.tdmRespawnParameter({ verlSek: 0 });
     try {
       let impact = 0;
-      for (const saat of [3, 9, 15]) {
+      for (const saat of Array.from({ length: 150 }, (_, i) => 3 + i * 4)) {
         const r = spiele(A, saat, 3);
         if (r.entscheidung !== "impact") continue;
         impact += 1;
