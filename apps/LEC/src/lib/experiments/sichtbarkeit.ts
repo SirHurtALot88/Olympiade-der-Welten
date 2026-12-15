@@ -80,9 +80,9 @@ export function sortiereSchwaechste(k: SichtKandidat[]): SichtKandidat[] {
 }
 
 /** Teilt per Los, geschichtet nach Preisband, in drei Gruppen (gleiche Eingabe und Saat → gleiche Aufteilung). */
-export function teileDrei(k: SichtKandidat[], seed: number): Record<SichtArm, string[]> {
+export function teileDrei(k: SichtKandidat[], seed: number, reihenfolge: SichtArm[] = ["vergleich", "17.5", "20"]): Record<SichtArm, string[]> {
   const arme: Record<SichtArm, string[]> = { vergleich: [], "17.5": [], "20": [] };
-  const reihenfolge: SichtArm[] = ["vergleich", "17.5", "20"];
+  const m = reihenfolge.length;
   const rnd = seededRandom(seed);
   const baender = new Map<string, string[]>();
   for (const x of [...k].sort((a, b) => (a.articleId < b.articleId ? -1 : 1))) {
@@ -97,24 +97,29 @@ export function teileDrei(k: SichtKandidat[], seed: number): Record<SichtArm, st
       [ids[i], ids[j]] = [ids[j], ids[i]];
     }
     // Reste reihum verteilen (versatz), damit keine Gruppe in jedem Band den Überhang bekommt.
-    ids.forEach((id, i) => arme[reihenfolge[(i + versatz) % 3]].push(id));
-    versatz += ids.length % 3;
+    ids.forEach((id, i) => arme[reihenfolge[(i + versatz) % m]].push(id));
+    versatz += ids.length % m;
   }
   return arme;
 }
 
-/** Plan des Tests aus den Kandidaten (schon gefiltert). */
-export function planeSichtbarkeit(kandidaten: SichtKandidat[], startDay: string): SichtPlan {
+/**
+ * Plan des Tests aus den Kandidaten (schon gefiltert). `ohneVergleich` (Chris 15.12.2026, Entscheidung „ohne Vergleichsgruppe“): alle schwächsten
+ * gehen per Los auf 17,5 bzw. 20 %; als Referenz zum Mitlesen dienen die nächsten 25 % (Rang 25 bis 50 %), die nicht eingefroren werden.
+ */
+export function planeSichtbarkeit(kandidaten: SichtKandidat[], startDay: string, opts: { ohneVergleich?: boolean } = {}): SichtPlan {
   const seed = seedFromText(`${SICHTBARKEIT_KIND}|${startDay}`);
   const sortiert = sortiereSchwaechste(kandidaten);
   const n = Math.ceil(sortiert.length * SICHTBARKEIT_ANTEIL);
   const schwach = sortiert.slice(0, n);
   const letzter = schwach.at(-1);
-  const arme = teileDrei(schwach, seed);
-  const byId = new Map(schwach.map((x) => [x.articleId, x]));
+  const arme = opts.ohneVergleich ? teileDrei(schwach, seed, ["17.5", "20"]) : teileDrei(schwach, seed);
+  const referenz = opts.ohneVergleich ? sortiert.slice(n, 2 * n) : [];
+  if (opts.ohneVergleich) arme.vergleich = referenz.map((x) => x.articleId);
+  const byId = new Map([...schwach, ...referenz].map((x) => [x.articleId, x]));
   const prevRates: Record<string, number> = {};
   const testRates: Record<string, number> = {};
-  for (const x of schwach) prevRates[x.articleId] = x.rate;
+  for (const x of [...schwach, ...referenz]) prevRates[x.articleId] = x.rate;
   for (const arm of ["17.5", "20"] as const) for (const id of arme[arm]) testRates[id] = Math.max(Number(arm), byId.get(id)!.rate);
 
   let mehr = 0;

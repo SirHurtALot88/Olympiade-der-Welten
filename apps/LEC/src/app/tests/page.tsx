@@ -268,7 +268,11 @@ function TestKarte({ t, ev, art, sicht }: { t: TestView; ev: TestEvaluation | Po
       {t.kind === "pruefpunkte" && <Pruefliste id={t.id} punkte={(t.params.punkte as Pruefpunkt[]) ?? []} zu={t.status !== "laufend" && t.status !== "beendet"} />}
       {t.kind === "sichtbarkeit" && sicht && sicht.id === t.id && (
         <>
-          <p className="bst-sub">Testgruppen 17,5 % und 20 % zusammen {t.groupA.length} Angebote (Gruppe A), Vergleich {t.groupB.length} (Gruppe B). Alle drei Gruppen ändert die Montags-Runde bis zum Ende nicht.</p>
+          <p className="bst-sub">
+            {sicht.params.vergleichEingefroren === false
+              ? <>Testgruppen 17,5 % und 20 % zusammen {t.groupA.length} Angebote, die Montags-Runde ändert sie bis zum Ende nicht. Ohne Vergleichsgruppe (Chris): die Zeile „Vergleich“ ist nur eine Referenz, die nächsten 25 % der schwachen Angebote ({sicht.params.arme.vergleich.length}), nicht eingefroren.</>
+              : <>Testgruppen 17,5 % und 20 % zusammen {t.groupA.length} Angebote (Gruppe A), Vergleich {t.groupB.length} (Gruppe B). Alle drei Gruppen ändert die Montags-Runde bis zum Ende nicht.</>}
+          </p>
           <SichtTabelle a={sicht.auswertung} />
           <details><summary>Plan beim Start</summary><SichtVorschau plan={sicht.params.plan} /></details>
         </>

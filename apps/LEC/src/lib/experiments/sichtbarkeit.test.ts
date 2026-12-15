@@ -65,3 +65,16 @@ describe("Sichtbarkeitstest", () => {
     expect(a.arme.find((x) => x.arm === "vergleich")!.gegenVergleich).toBeNull();
   });
 });
+
+describe("Sichtbarkeitstest ohne Vergleichsgruppe", () => {
+  it("alle schwächsten 25 % in 17,5/20 %, Referenz sind die nächsten 25 %", () => {
+    const kand = Array.from({ length: 400 }, (_, i) => k(i));
+    const p = planeSichtbarkeit(kand, "2026-12-16", { ohneVergleich: true });
+    expect(p.arme["17.5"].length + p.arme["20"].length).toBe(100);
+    expect(Math.abs(p.arme["17.5"].length - p.arme["20"].length)).toBeLessThanOrEqual(2);
+    expect(p.arme.vergleich).toHaveLength(100);
+    expect(p.arme.vergleich.filter((id) => id in p.testRates)).toEqual([]);
+    const schwach = new Set(sortiereSchwaechste(kand).slice(0, 100).map((x) => x.articleId));
+    expect([...p.arme["17.5"], ...p.arme["20"]].every((id) => schwach.has(id))).toBe(true);
+  });
+});

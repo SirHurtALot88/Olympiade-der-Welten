@@ -15,14 +15,14 @@ export async function GET() {
 }
 
 /**
- * { action: "start" } startet den Sichtbarkeitstest (Chris 15.12.2026) und überträgt die Testsätze sofort zu eBay;
+ * { action: "start", ohneVergleich?: true } startet den Sichtbarkeitstest (Chris 15.12.2026) und überträgt die Testsätze sofort zu eBay;
  * { action: "ende", id, zurueck: true|false } beendet ihn (zurück: Testgruppen auf den Satz davor, sofort zu eBay).
  */
 export async function POST(req: NextRequest) {
   const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   try {
     if (b?.action === "start") {
-      const s = await startSichtbarkeit(prisma);
+      const s = await startSichtbarkeit(prisma, new Date(), { ohneVergleich: b.ohneVergleich === true });
       const ids = Object.keys(s.params.testRates);
       const ebay = await setzeArtikelJetzt(prisma, ids, "Sichtbarkeitstest (Start)").catch((e: unknown) => ({ fehler: e instanceof Error ? e.message : "Fehler beim Setzen" }));
       revalidatePath("/tests");
