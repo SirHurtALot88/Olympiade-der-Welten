@@ -22,6 +22,11 @@ describe("rarityFromTitle", () => {
     ["Yu-Gi-Oh! RA03-DE133 Chaos-Imperatordrache PlatSecR NM 1st", "Platinum Secret Rare"],
     ["Yu-Gi-Oh! RA04-DE241 Diamant PlatSR NM 1st", "Platinum Secret Rare"],
     ["Yu-Gi-Oh! MP24-DE015 Das Siegel von Orichalcos QCentury NM 1st", "Quarter Century Secret Rare"],
+    ["Yu-Gi-Oh! RA03-DE017 Geheime Sechs Samurai - Kizaru 25th QCSR Rare NM 1st", "Quarter Century Secret Rare"],
+    ["Yu-Gi-Oh! RA02-DE013 Fantastischer Drache Phantazmei QCent Sec Rare NM 1st", "Quarter Century Secret Rare"],
+    ["Yu-Gi-Oh! TN23-DE006 Elementar-HELD Neos QuarterCentury Secret Rare NM 1st Ed", "Quarter Century Secret Rare"],
+    ["Yu-Gi-Oh! RA04-DE105 Transaktion widerrufen Quarter Century SecR NM 1st", "Quarter Century Secret Rare"],
+    ["Yu-Gi-Oh! RA02-DE055 Angriff der Lichtbrigade Platinum Secret Rare QCSR NM 1st", "Platinum Secret Rare"],
     ["Yu-Gi-Oh! TN19-DE005 Rotäugiger alternativer schwarzer Drache Secret RNM Limited", "Secret Rare"],
   ])("%s -> %s", (title, expected) => {
     expect(rarityFromTitle(title)).toBe(expected);
