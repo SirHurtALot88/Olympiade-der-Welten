@@ -1,0 +1,83 @@
+{
+ "boden_eis_a.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-15",
+  "saat": 9001,
+  "prompt": "cracked clear blue glacier ice texture with fine white frost veins, tiny frozen air bubbles and shallow scratches, extreme close-up macro texture of ground, pixel art, the texture fills the whole frame completely edge to edge, seamless, flat even lighting, no border, no frame, no vignette, no walls, no objects, no tiles, no grid lines, no symbols, no skulls, no text",
+  "parameter": {
+   "outline": "lineless",
+   "detail": "medium detail",
+   "view": "high top-down",
+   "no_background": false
+  },
+  "generationen": 1.0,
+  "zweck": "Boden: klares Eis mit Rissen (Hauptflaeche)",
+  "protokoll": "data/generated/tdm-arena-eis-bestellung.json#boden_eis_a",
+  "skript": "scripts/pixellab-tdm-arena-eis-15-12.py"
+ },
+ "boden_schnee_b.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-15",
+  "saat": 9002,
+  "prompt": "fresh white powder snow texture with soft wind ripples, fine grain and faint pale blue shadows, extreme close-up macro texture of ground, pixel art, the texture fills the whole frame completely edge to edge, seamless, flat even lighting, no border, no frame, no vignette, no walls, no objects, no tiles, no grid lines, no symbols, no skulls, no text",
+  "parameter": {
+   "outline": "lineless",
+   "detail": "medium detail",
+   "view": "high top-down",
+   "no_background": false
+  },
+  "generationen": 1.0,
+  "zweck": "Boden: Pulverschnee, verweht (Rand)",
+  "protokoll": "data/generated/tdm-arena-eis-bestellung.json#boden_schnee_b",
+  "skript": "scripts/pixellab-tdm-arena-eis-15-12.py"
+ },
+ "boden_matsch_c.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-15",
+  "saat": 9003,
+  "prompt": "trampled grey-blue slush and compacted snow texture with deep boot scuffs, drag marks and dark wet patches, extreme close-up macro texture of ground, pixel art, the texture fills the whole frame completely edge to edge, seamless, flat even lighting, no border, no frame, no vignette, no walls, no objects, no tiles, no grid lines, no symbols, no skulls, no text",
+  "parameter": {
+   "outline": "lineless",
+   "detail": "medium detail",
+   "view": "high top-down",
+   "no_background": false
+  },
+  "generationen": 1.0,
+  "zweck": "Boden: zertretener Schneematsch (Mitte)",
+  "protokoll": "data/generated/tdm-arena-eis-bestellung.json#boden_matsch_c",
+  "skript": "scripts/pixellab-tdm-arena-eis-15-12.py"
+ },
+ "eis_saeule.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-15",
+  "saat": 9101,
+  "prompt": "a standing round column of frozen blue ice and pale stone with a square base and a capital on top, thick icicles hanging from the capital, snow piled at its base, frost cracks, a few old dark red blood stains on it, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, frozen dark fantasy gladiator arena, pale blue ice and cold grey stone, snow dusting, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "generationen": 1.0,
+  "zweck": "Saeule aus Eis",
+  "protokoll": "data/generated/tdm-arena-eis-bestellung.json#eis_saeule",
+  "skript": "scripts/pixellab-tdm-arena-eis-15-12.py"
+ },
+ "eis_barrikade.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-15",
+  "saat": 9111,
+  "prompt": "a low barricade made of stacked rough blocks of blue ice and snow-dusted wooden planks with sharpened frozen stakes on top, the barricade runs diagonally from the upper left to the lower right, snow drift at its foot, isometric 2:1 pixel art game prop, chunky 16-bit pixel art, frozen dark fantasy gladiator arena, pale blue ice and cold grey stone, snow dusting, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "parameter": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true
+  },
+  "generationen": 1.0,
+  "zweck": "Barrikade aus Eis und Holz",
+  "protokoll": "data/generated/tdm-arena-eis-bestellung.json#eis_barrikade",
+  "skript": "scripts/pixellab-tdm-arena-eis-15-12.py"
+ },
+ "_hinweis": "Alle Bilder in diesem Ordner stammen aus PixelLab (TDM-Arena Eis, 15.12.), /v2/create-image-pixen, hoechstens 5 Generationen. Mauer, Stein, Tore, Kabine, Publikum und Effekte der Frost-Arena sind die Bilder der Sand-Arena (../), zur Laufzeit kalt eingefaerbt (arena-engine/61-10-tdm-buehne-gemalt.js, Thema frost)."
+}

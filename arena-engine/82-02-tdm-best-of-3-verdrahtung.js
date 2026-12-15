@@ -751,7 +751,7 @@
     istHeiler,
     kampfHeilt,
     // TDM-BUEHNE P4 (13.12., 61-10): QA-Hebel der gemalten Buehne (nur Darstellung). tdmBuehne({tore:"offen"|"zu"|null, effekte:true|false}) setzt, ohne Argument liest er nur; gibt den Stand zurueck.
-    tdmBuehne:(o)=>{ if(o){ if("tore" in o)tdmBSt.tore=(o.tore==="zu"||o.tore==="offen")?o.tore:null; if("effekte" in o)tdmBSt.effekte=!!o.effekte; } return {tore:tdmBSt.tore,effekte:tdmBSt.effekte,atlas:!!tdmBSt.atlas,atlasFehler:tdmBSt.atlasFehler,bilder:[tdmBSt.fertig,tdmBSt.gesamt],gemalt:!!(kernAktuell&&kernAktuell.gemalt)}; },
+    tdmBuehne:(o)=>{ if(o){ if("tore" in o)tdmBSt.tore=(o.tore==="zu"||o.tore==="offen")?o.tore:null; if("effekte" in o)tdmBSt.effekte=!!o.effekte; } return {tore:tdmBSt.tore,effekte:tdmBSt.effekte,atlas:!!tdmBSt.atl[tdmBThemaId()],thema:tdmBThemaId(),atlasFehler:tdmBSt.atlFehler[tdmBThemaId()]||null,bilder:[tdmBSt.fertig,tdmBSt.gesamt],gemalt:!!(kernAktuell&&kernAktuell.gemalt)}; },
     // BEST OF 3 (01.12.): Messhebel `tdmSerie(true|false|null)` schaltet die TDM-Serie unabhaengig von der Dauer-Regel (null = Regel gilt); gibt den Stand davor zurueck.
     tdmSerieMax:(v)=>{ const vorher=TDM_SERIE_MAX; TDM_SERIE_MAX=(v===5||v===7)?v:null; return vorher; },
     tdmSerie:(v)=>{ const vorher=TDM_SERIE_EXPLIZIT; TDM_SERIE_EXPLIZIT=(v===true||v===false)?v:null; return vorher; },

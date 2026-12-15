@@ -207,3 +207,13 @@ Alle Zahlen stehen in `REGIE_REGELN` und sind fürs End-Balancing einstellbar.
 - `tests/arena-regie.test.ts` (17 Tests, auch gegen echte Gefechte über sechs Saaten: Mindestdauer, 3 s Abstand, Ansage, Kamera vor dem Ereignis, knappes Ende bleibt Totale), `tests/arena-hud-regie.test.ts`, Wächter `engine-module-konsistent`, `arena-sonden-schluessel`.
 - Fingerabdruck der Wertung (`--node --soll-pruefen`): siehe PR-Text.
 - Sichtprüfung am echten Spielstand: `scripts/aufnahme-tdm-regie-p5.mjs` (Modi `stills`, `film`, `spur`, `alt`), Bilder unter `/mnt/project-files/tdm-benchmark-13-12/p5-regie/`.
+
+## P4b: zweite Arena „Frost“ (Probe, Stand 15.12.)
+
+Chris (14.12.): „ein paar verschiedene Arenen, nicht so krass unterschiedlich wie beim Zeitfahren“. Diese Probe ist **eine** zusätzliche Arena; nur Bild, kein Stempel nötig (die Wertung kennt kein Thema), Fingerabdruck der Wertung unberührt.
+
+- **Auswahl wie bei den Kulissen:** `tdmBThemaId()` in `arena-engine/61-10-tdm-buehne-gemalt.js` liest die gewählte Kulisse (`kulisseAktiv`, Hash aus Saat, Teams, Spieltag oder die gebuchte Kulisse). Kulisse `frost` = Thema `frost` (Eis-Arena), alles andere (`basis`, `lava`) = Thema `sand` (unverändert). Die alte Kulissenwahl bleibt, nur zeigt die gemalte Bühne jetzt zu „Frost“ ihr eigenes Bild.
+- **Thema = Daten** (`TDM_B_THEMEN`): drei Bodenbilder (Haupt, Rand, Mitte), Farbrampe, Einfärbung der gemeinsamen Bilder, Plätze und Bilder der Säulen und Barrikaden. Der Atlas wird je Thema einmal gebacken (`tdmBSt.atl`). Weitere Arenen sind ein weiterer Eintrag plus Bilder. Plätze, Tore, Kabine, Tribünenring und Kamera sind gleich, deshalb ändert sich für Regie und HUD nichts.
+- **Neue Bilder (5 PixelLab-Generationen, `public/sprites/arena/tdm/eis/`):** `boden_eis_a` (klares Eis mit Rissen, Hauptfläche), `boden_schnee_b` (Pulverschnee, Rand), `boden_matsch_c` (zertretener Schneematsch, Mitte), `eis_saeule`, `eis_barrikade` (Iso, freigestellt). Bestellung `scripts/pixellab-tdm-arena-eis-15-12.py` (ein POST je Name, Schranke 5), Rohbilder `data/generated/tdm-arena-eis-roh/`, Protokoll `data/generated/tdm-arena-eis-bestellung.json`, Bau `scripts/tdm-arena-eis-assets-bauen.py`, Herkunft `eis/quellen.json`.
+- **Ohne neue Bestellung:** Mauer, Stein, Tore, Kabine und zwei zerbrochene Säulen sind die Bilder der Sandarena, zur Laufzeit kalt eingefärbt (`tint` im Thema, nur auf die gezeichneten Pixel). Publikum, Feuerschalen, Fackeln, Effekte unverändert.
+- **QA:** `__arena.kulisseQa("frost")` (oder `"basis"` für Sand), `__arena.tdmBuehne()` meldet jetzt `thema`. Aufnahme: `scripts/aufnahme-tdm-regie-p5.mjs ... --kulisse=frost`.

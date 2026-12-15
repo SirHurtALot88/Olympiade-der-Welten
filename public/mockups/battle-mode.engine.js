@@ -53490,16 +53490,33 @@
     tor_heim_zu:"tor_heim_zu.png", tor_heim_offen:"tor_heim_offen.png", tor_gast_zu:"tor_gast_zu.png", tor_gast_offen:"tor_gast_offen.png",
     pub_j0:"publikum_jubel_a.png", pub_j1:"publikum_jubel_b.png", pub_s0:"publikum_sitz_a.png", pub_s1:"publikum_sitz_b.png",
     fx_zauberkreis:"fx_zauberkreis.png", fx_heilstrahl:"fx_heilstrahl.png", fx_heilpuls:"fx_heilpuls.png", fx_schutzbogen:"fx_schutzbogen.png",
-    fx_respawn_licht:"fx_respawn_licht.png", fx_pfeil:"fx_pfeil.png", fx_lavakugel:"fx_lavakugel.png", fx_zauberkugel:"fx_zauberkugel.png"});
+    fx_respawn_licht:"fx_respawn_licht.png", fx_pfeil:"fx_pfeil.png", fx_lavakugel:"fx_lavakugel.png", fx_zauberkugel:"fx_zauberkugel.png",
+    // Thema frost (15.12.): nur Boden und Props sind neu (PixelLab, Unterordner eis/); Mauer, Tore, Kabine, Publikum, Effekte sind die der Sand-Arena
+    eis_boden_a:"eis/boden_eis_a.png", eis_boden_b:"eis/boden_schnee_b.png", eis_boden_c:"eis/boden_matsch_c.png",
+    eis_saeule:"eis/eis_saeule.png", eis_barri:"eis/eis_barrikade.png"});
   // Schon vorhandene Bilder (Hoellen-Welt, Fackel): nichts neu bestellt.
   const TDM_B_VORHANDEN=Object.freeze({fackel:"../sprites/arena/fackel.png", kessel:"../sprites/welten/hoelle/feuerkessel.png", knochen:"../sprites/welten/hoelle/knochenhaufen.png",
     zus_a:"../sprites/welten/hoelle/zuschauer_a.png", zus_b:"../sprites/welten/hoelle/zuschauer_b.png"});
   // info.json (geschrieben von scripts/tdm-buehne-assets-bauen.py): Fusspunkt je Prop und Rahmentabelle je Effekt-Blatt (Breite, Hoehe, Anzahl, Spalten, Bildrate,
   // Ankerpunkt im Rahmen laut PixelLab-Antwort). Gelesen beim ersten Zeichnen; bis dahin gilt der Rueckfall (Mitte unten).
   let TDM_B_FX={}, TDM_B_FUSS={};
-  const tdmBSt={map:Object.create(null),dunkel:Object.create(null),gesamt:0,fertig:0,gestartet:false,atlas:null,atlasSchluessel:null,atlasFehler:null,plant:false,
-    tore:null,effekte:false};
-  const TDM_B_SAND=Object.freeze([[58,43,28],[102,78,50],[148,116,72],[188,154,100],[218,188,134]]);   // eine Rampe fuer alle Sandbilder
+  const tdmBSt={map:Object.create(null),dunkel:Object.create(null),tint:Object.create(null),gesamt:0,fertig:0,gestartet:false,atlas:null,atlasSchluessel:null,atlasFehler:null,plant:false,
+    tore:null,effekte:false,atl:Object.create(null),atlFehler:Object.create(null)};
+  // ---- THEMEN der Arena (15.12., Chris 14.12.: "ein paar verschiedene Arenen, nicht so krass unterschiedlich wie beim Zeitfahren") --------------------------------------
+  // Ein Thema bestimmt NUR das Bild: die drei Bodenbilder (Haupt, Rand, Mitte), die Farbrampe, die Einfaerbung der gemeinsamen Bilder (Mauer, Stein, Tore, Kabine ...), die Requisiten.
+  // Gewaehlt wird wie die Kulisse (Hash aus Saat, Teams, Spieltag, oder die gebuchte Kulisse): Kulisse "frost" = Thema frost, alles andere = sand. Rechnung und Wertung kennen kein Thema.
+  const TDM_B_THEMEN=Object.freeze({
+    sand:Object.freeze({id:"sand", boden:["boden_a","boden_b","boden_c"], rampe:[[58,43,28],[102,78,50],[148,116,72],[188,154,100],[218,188,134]], t:[[0.22,0.66],[0.42,0.58],[0.10,0.52]], tint:{},
+      saeulen:[[10.5,4.6,"saeule_h0",false],[17.5,13.4,"saeule_h1",false],[17.5,4.6,"saeule_b0",false],[10.5,13.4,"saeule_b1",false]],
+      barrikaden:[[8.4,6.6,"barri0",false],[19.6,11.4,"barri0",true],[8.4,12.2,"barri1",false],[19.6,5.8,"barri1",true]], knochen:true}),
+    frost:Object.freeze({id:"frost", boden:["eis_boden_a","eis_boden_b","eis_boden_c"], rampe:[[22,34,52],[52,80,112],[100,138,174],[164,200,226],[226,240,250]], t:[[0.20,0.62],[0.40,0.60],[0.08,0.50]],
+      // kalte Einfaerbung der gemeinsamen Sandstein-Bilder: [r,g,b,Deckkraft]
+      tint:{mauer:[74,112,166,0.52],stein:[86,124,176,0.50],tor_heim_zu:[80,118,170,0.42],tor_heim_offen:[80,118,170,0.42],tor_gast_zu:[80,118,170,0.30],tor_gast_offen:[80,118,170,0.30],
+        kabine:[80,118,170,0.40],saeule_b0:[96,134,186,0.50],saeule_b1:[96,134,186,0.50],knochen:[120,160,205,0.40]},
+      saeulen:[[10.5,4.6,"eis_saeule",false],[17.5,13.4,"eis_saeule",true],[17.5,4.6,"saeule_b0",false],[10.5,13.4,"saeule_b1",false]],
+      barrikaden:[[8.4,6.6,"eis_barri",false],[19.6,11.4,"eis_barri",true],[8.4,12.2,"eis_barri",true],[19.6,5.8,"eis_barri",false]], knochen:true})});
+  function tdmBThemaId(){ return (kulisseAktiv&&kulisseAktiv.disc==="tdm"&&kulisseAktiv.id==="frost")?"frost":"sand"; }
+  const tdmBThema=()=>TDM_B_THEMEN[tdmBThemaId()];
   const TDM_AT=48;                 // Bildpunkte je Meter-Kachelbreite im Atlas (eine Kachel = ein Meter am Boden)
   const TDM_AZ=24;                 // Bildpunkte je Meter Hoehe (0,5 Kachelbreiten)
   const TDM_B_PUBLIKUM_ABSTAND=2.3, TDM_B_PUBLIKUM_MASS=0.75;   // Meter zwischen Zuschauergruppen, Verkleinerung der Gruppenbilder (ein Zuschauer etwa 0,35 Kacheln hoch)
@@ -53540,8 +53557,24 @@
       r.onload=()=>{ try{ if(r.status===200){ const j=JSON.parse(r.responseText)||{}; TDM_B_FX=j.fx||{}; TDM_B_FUSS=j.fuss||{}; } }catch(e){} };
       r.send();
     }catch(e){}
+    try{ // Fusspunkte der Eis-Props (Unterordner eis/)
+      const r2=new XMLHttpRequest(); r2.open("GET",ENGINE_BILD_BASIS+TDM_B_ORDNER+"eis/info.json",true);
+      r2.onload=()=>{ try{ if(r2.status===200){ const j=JSON.parse(r2.responseText)||{}; TDM_B_FUSS=Object.assign({},TDM_B_FUSS,j.fuss||{}); } }catch(e){} };
+      r2.send();
+    }catch(e){}
   }
-  const tdmBBild=(n)=>{ const im=tdmBSt.map[n]; return im&&im.complete&&im.naturalWidth>0?im:null; };
+  const tdmBBild=(n)=>{
+    const im=tdmBSt.map[n]; if(!(im&&im.complete&&im.naturalWidth>0))return null;
+    const tn=tdmBThema().tint[n]; if(!tn)return im;
+    const k=n+"|"+tdmBThemaId(); if(tdmBSt.tint[k])return tdmBSt.tint[k];
+    // kalte Einfaerbung: nur auf die gezeichneten Pixel (source-atop), Zeichnung und Umriss bleiben; ein Bild mit den Eigenschaften eines geladenen Bildes
+    const c=document.createElement("canvas"); c.width=im.naturalWidth; c.height=im.naturalHeight;
+    const g=c.getContext("2d"); g.drawImage(im,0,0); g.globalCompositeOperation="source-atop";
+    g.fillStyle="rgba("+tn[0]+","+tn[1]+","+tn[2]+","+tn[3]+")"; g.fillRect(0,0,c.width,c.height);
+    g.fillStyle="rgba(235,244,255,0.10)"; g.fillRect(0,0,c.width,c.height);
+    c.naturalWidth=c.width; c.naturalHeight=c.height; c.complete=true;
+    return (tdmBSt.tint[k]=c);
+  };
   function tdmBBackenPlanen(){
     if(tdmBSt.plant||tdmBSt.fertig<tdmBSt.gesamt)return; tdmBSt.plant=true;
     setTimeout(()=>{ tdmBSt.plant=false; try{ tdmBAtlas(); if(!running)draw(); }catch(e){} },0);
@@ -53603,11 +53636,12 @@
   }
 
   function tdmBAtlas(){
-    if(tdmBSt.atlas)return tdmBSt.atlas;
-    if(tdmBSt.atlasFehler)return null;
+    const id=tdmBThemaId();
+    if(tdmBSt.atl[id])return tdmBSt.atl[id];
+    if(tdmBSt.atlFehler[id])return null;
     tdmBBilderStart(); if(tdmBSt.fertig<tdmBSt.gesamt)return null;
-    try{ tdmBSt.atlas=tdmBAtlasBauen(); }catch(e){ tdmBSt.atlasFehler=String(e&&e.message||e); try{ console.warn("TDM-Buehne: Atlas nicht gebacken: "+tdmBSt.atlasFehler); }catch(x){} }
-    return tdmBSt.atlas;
+    try{ tdmBSt.atl[id]=tdmBSt.atlas=tdmBAtlasBauen(); }catch(e){ tdmBSt.atlFehler[id]=tdmBSt.atlasFehler=String(e&&e.message||e); try{ console.warn("TDM-Buehne: Atlas nicht gebacken: "+tdmBSt.atlasFehler); }catch(x){} }
+    return tdmBSt.atl[id]||null;
   }
 
   function tdmBAtlasBauen(){
@@ -53708,7 +53742,7 @@
   // ---- Sandboden, Punkt fuer Punkt aus den PixelLab-Bildern gelesen -----------------------------------------------------------------------
   function tdmBBodenMalen(oc,ms){
     const OX=ms.OX, OY=ms.OY;
-    const TX=[tdmBBild("boden_a"),tdmBBild("boden_b"),tdmBBild("boden_c")], DATA=[];
+    const TH=tdmBThema(), SAND=TH.rampe, TX=[tdmBBild(TH.boden[0]),tdmBBild(TH.boden[1]),tdmBBild(TH.boden[2])], DATA=[];
     for(const im of TX){
       if(!im){ DATA.push(null); continue; }
       const c=document.createElement("canvas"); c.width=im.naturalWidth; c.height=im.naturalHeight;
@@ -53751,8 +53785,8 @@
           const ix=(Math.min(T.h-1,Math.max(0,Math.floor(sv*T.h/256)))*T.w+Math.min(T.w-1,Math.max(0,Math.floor(su*T.w/256))))*4;
           // Alle drei Bilder laufen ueber EINE Sandrampe (nach Helligkeit): die Zeichnung (Spuren, Risse, Wellen) bleibt die von PixelLab, die Farbe ist einheitlich warmer Sand.
           let t=((T.d[ix]*0.30+T.d[ix+1]*0.59+T.d[ix+2]*0.11)-T.lo)/(T.hi-T.lo); t=t<0?0:t>1?1:t;
-          t=wahl===2?0.10+t*0.52:wahl===1?0.42+t*0.58:0.22+t*0.66;
-          const q=t*(TDM_B_SAND.length-1), q0=Math.min(TDM_B_SAND.length-2,Math.floor(q)), qf=q-q0, A0=TDM_B_SAND[q0], A1=TDM_B_SAND[q0+1];
+          t=TH.t[wahl][0]+t*TH.t[wahl][1];
+          const q=t*(SAND.length-1), q0=Math.min(SAND.length-2,Math.floor(q)), qf=q-q0, A0=SAND[q0], A1=SAND[q0+1];
           r=A0[0]+(A1[0]-A0[0])*qf; g=A0[1]+(A1[1]-A0[1])*qf; b=A0[2]+(A1[2]-A0[2])*qf;
         }
         let f=1;
@@ -53838,18 +53872,18 @@
   function tdmBToreOffen(){ return tdmBSt.tore!=="zu"; }
 
   // ---- Requisiten (mit den Figuren tiefensortiert) ---------------------------------------------------------------------------------------
-  const TDM_B_SAEULEN=Object.freeze([[10.5,4.6,"saeule_h0"],[17.5,13.4,"saeule_h1"],[17.5,4.6,"saeule_b0"],[10.5,13.4,"saeule_b1"]]);
-  const TDM_B_BARRIKADEN=Object.freeze([[8.4,6.6,"barri0",false],[19.6,11.4,"barri0",true],[8.4,12.2,"barri1",false],[19.6,5.8,"barri1",true]]);
+  // Saeulen und Barrikaden je Thema stehen in TDM_B_THEMEN (Plaetze gleich, Bilder je Thema)
   const TDM_B_KESSEL=Object.freeze([[5.2,3.6],[22.8,14.4],[22.6,3.4],[5.4,14.6]]);
   const TDM_B_KNOCHEN=Object.freeze([[12.6,3.4,false],[15.6,15.0,true],[7.6,9.8,false],[20.6,8.2,true]]);
   const TDM_B_FUSS_VORHANDEN={kessel:[17,34],knochen:[21,28]};   // schon vorhandene Bilder: Fusspunkt wie in der Hoellen-Welt (61-09)
   const TDM_B_FUSS_NAME={saeule_h0:"saeule_heil_a",saeule_h1:"saeule_heil_b",saeule_b0:"saeule_bruch_a",saeule_b1:"saeule_bruch_b",barri0:"barrikade_a",barri1:"barrikade_b",
-    tor_heim_zu:"tor_heim_zu",tor_heim_offen:"tor_heim_offen",tor_gast_zu:"tor_gast_zu",tor_gast_offen:"tor_gast_offen",kabine:"kabine"};
+    eis_barri:"eis_barrikade",tor_heim_zu:"tor_heim_zu",tor_heim_offen:"tor_heim_offen",tor_gast_zu:"tor_gast_zu",tor_gast_offen:"tor_gast_offen",kabine:"kabine"};
   function tdmBRequisiten(kr){
     const liste=[];
     const dazu=(gx,gy,fn)=>liste.push({gx,gy,t:kr.ey+kr.T*0.25*(gx+gy),zeichne:fn});
-    for(const [gx,gy,n] of TDM_B_SAEULEN)dazu(gx,gy,(k,it)=>tdmBSprite(k,it,n,false,1.0,true));
-    for(const [gx,gy,n,sp] of TDM_B_BARRIKADEN)dazu(gx,gy,(k,it)=>tdmBSprite(k,it,n,sp,1.0,false));
+    const TH=tdmBThema();
+    for(const [gx,gy,n,sp] of TH.saeulen)dazu(gx,gy,(k,it)=>tdmBSprite(k,it,n,sp,1.0,true));
+    for(const [gx,gy,n,sp] of TH.barrikaden)dazu(gx,gy,(k,it)=>tdmBSprite(k,it,n,sp,1.0,false));
     for(const [gx,gy] of TDM_B_KESSEL)dazu(gx,gy,(k,it)=>tdmBSprite(k,it,"kessel",false,1.0,true));
     for(const [gx,gy,sp] of TDM_B_KNOCHEN)dazu(gx,gy,(k,it)=>tdmBSprite(k,it,"knochen",sp,1.0,false));
     // Gast-Tor: zwei Fahnenpfosten am rechten Rand
@@ -83005,7 +83039,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     istHeiler,
     kampfHeilt,
     // TDM-BUEHNE P4 (13.12., 61-10): QA-Hebel der gemalten Buehne (nur Darstellung). tdmBuehne({tore:"offen"|"zu"|null, effekte:true|false}) setzt, ohne Argument liest er nur; gibt den Stand zurueck.
-    tdmBuehne:(o)=>{ if(o){ if("tore" in o)tdmBSt.tore=(o.tore==="zu"||o.tore==="offen")?o.tore:null; if("effekte" in o)tdmBSt.effekte=!!o.effekte; } return {tore:tdmBSt.tore,effekte:tdmBSt.effekte,atlas:!!tdmBSt.atlas,atlasFehler:tdmBSt.atlasFehler,bilder:[tdmBSt.fertig,tdmBSt.gesamt],gemalt:!!(kernAktuell&&kernAktuell.gemalt)}; },
+    tdmBuehne:(o)=>{ if(o){ if("tore" in o)tdmBSt.tore=(o.tore==="zu"||o.tore==="offen")?o.tore:null; if("effekte" in o)tdmBSt.effekte=!!o.effekte; } return {tore:tdmBSt.tore,effekte:tdmBSt.effekte,atlas:!!tdmBSt.atl[tdmBThemaId()],thema:tdmBThemaId(),atlasFehler:tdmBSt.atlFehler[tdmBThemaId()]||null,bilder:[tdmBSt.fertig,tdmBSt.gesamt],gemalt:!!(kernAktuell&&kernAktuell.gemalt)}; },
     // BEST OF 3 (01.12.): Messhebel `tdmSerie(true|false|null)` schaltet die TDM-Serie unabhaengig von der Dauer-Regel (null = Regel gilt); gibt den Stand davor zurueck.
     tdmSerieMax:(v)=>{ const vorher=TDM_SERIE_MAX; TDM_SERIE_MAX=(v===5||v===7)?v:null; return vorher; },
     tdmSerie:(v)=>{ const vorher=TDM_SERIE_EXPLIZIT; TDM_SERIE_EXPLIZIT=(v===true||v===false)?v:null; return vorher; },
