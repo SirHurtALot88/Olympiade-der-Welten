@@ -21,6 +21,8 @@ Das Dreck-System: Schiedsrichter als Charaktere, Fouls mit Folgen, Verletzungen 
 ## Stand
 Schiedsrichter-Charaktere, Liga-Strafen, Doping, Bestechung: **nicht gebaut**. Verletzungen entscheiden noch nach Eignungsdifferenz, nicht per Simulation. Gesamt-Verletzungsrate vor den Kontakt-Verletzungen messen: **offen**. Teamwerte für Manieren (Fairness): fehlende Werte Chris vorschlagen.
 
+**15.12.:** Schiri-Kern gebaut (`lib/resolve/schiri-kern.ts`, Stempel `schiriRegel`, Standard aus, wertungsneutral), Doku `docs/design/schiri-kern-15-12.md`; noch nicht in Zeitfahren/TDM angedockt.
+
 ## Offene Aufgaben
 1. Konzept (Fable, Mockup und Erklärung): Schiedsrichter-Auswahl, Strafenkatalog, Liga-Strafen, Doping, Bestechung, Revanche. Danach Chris' „bau das“.
 2. Liga-Strafen in `docs/regeln/wirtschaft.md` von Vorstands-Strafen abgrenzen.
