@@ -21,6 +21,7 @@ import { rankingJobs } from "./lib/ranking/widget";
 import { warmPurchaseSheet } from "./lib/orders/purchaseSheet";
 import { steuerTakt } from "./lib/tax/steuerTakt";
 import { abschlussLauf } from "./lib/cache/nachtlauf";
+import { beendeteAuslisten } from "./lib/ebay/beendeteAuslisten";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -102,6 +103,10 @@ if (process.env.NODE_ENV === "production") {
     if (d.due) {
       abschlussDay = d.day;
       void abschlussLauf(prisma, { neu: true }).catch((e: unknown) => console.error("[abschluss] Nachtlauf fehlgeschlagen:", e));
+      // Bei eBay beendete Artikel mit Bestand zum Auslisten vormerken (Chris 15.12.2026), nichts löschen.
+      void beendeteAuslisten(prisma)
+        .then((r) => console.log(`[auslisten] Nachtlauf: ${r.vorgemerkt} beendete Artikel vorgemerkt${r.uebersprungen ? ` (${r.uebersprungen})` : ""}`))
+        .catch((e: unknown) => console.error("[auslisten] Nachtlauf fehlgeschlagen:", e));
     }
   }, 5 * 60_000);
   // Morgenbericht "LEC heute" (Paket P3): ein kurzer Takt prüft, ob die eingestellte Stunde läuft und heute noch kein Bericht war.
