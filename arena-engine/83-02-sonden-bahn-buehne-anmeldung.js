@@ -273,6 +273,7 @@
       wertung:BAHN_ART[bd].wertung||"zieleinlauf", seiten:st.seiten, gewertet:st.gewertet,
       // ZEITFAHREN-RUNDFAHRT (61-12): nur in einer Rundfahrt (Satz, Etappenzeiten, Summe der abgeschlossenen Etappen); sonst fehlt der Schluessel ganz (Fingerabdruck).
       ...(zfRfAn()?{rundfahrt:zfRfStand()}:{}),
+      ...(zfAbAn()&&zfAbsStat.length?{abschnitteStand:zfAbsStand()}:{}),   // S2 (61-13): Abschnitte und Zaehler je Etappe, nur mit Stempel im Frostpass
       laeufer:w.reihe.map((u,pl)=>({
         platz:pl+1, n:u.n, seite:u.seite, plan:u.plan,
         punkte:st.punkte?st.punkte.get(u.id):null, rangpunkte:w.punkte.get(u.id),

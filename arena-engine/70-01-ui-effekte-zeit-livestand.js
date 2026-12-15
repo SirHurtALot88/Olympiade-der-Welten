@@ -1308,6 +1308,8 @@
     rausgetackelt:"RAUSGETACKELT",
     lavasturz:"LAVA-STURZ",
     abprall:"ABGEPRALLT",
+    engstelle:"ENGSTELLE",
+    eisrutsch:"AUSGERUTSCHT",
     support:"SUPPORT",
     trade:"TRADE",
     // FELDSPIEL (basketball, hockey, football)

@@ -773,6 +773,13 @@
       "inhalt": "Zeitfahren Rundfahrt (R1): Satz aus drei Etappen aus dem Umschlag, Etappen nacheinander im selben Spiel, Gesamtzeit als Summe (bahnZeit), Sichern/Zurueck, Stand"
     },
     {
+      "datei": "61-13-zeitfahren-abschnitte.js",
+      "anker": "  // ==================== ZEITFAHREN: STRECKEN-ABSCHNITTE S2 (Frostpass, 14.12.)",
+      "davor": 0,
+      "disziplinen": ["time-trial"],
+      "inhalt": "Zeitfahren Strecken-Abschnitte S2 (Frostpass, nur mit Stempel streckenAbschnitte): Abschnitte je Etappe aus der Saat (Schnee, Eis, Engstelle, Nadeloehr, Ueberholstelle), Tempo und Kraft im Schnee, Eis vorsichtig oder Risiko, Stau und Tackle nach Koerpergroesse, Einfaerbung des Weges, Felsen"
+    },
+    {
       "datei": "61-07-climbing-wand-kulisse.js",
       "anker": "  // ================== CLIMBING: EINE ECHTE W",
       "davor": 0,
