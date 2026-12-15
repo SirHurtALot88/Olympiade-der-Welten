@@ -169,7 +169,7 @@ else {
       await s.evaluate((w) => window.__arena.zfIsoWelt(w), WELT);
       await s.evaluate(() => document.getElementById("play").click());
       await warteAufAnpfiff(s);
-      if (!hat("ohne-figuren")) await s.evaluate(() => window.__arena.testKader({ heim: ["Draco", "Lava Golem", "Krolach", "Johanna", "Gram", "King Arlen Morgolor"], gast: ["Camille", "Xelara", "Abu T", "Akali", "Alyssa", "Amber"] }));
+      if (!hat("ohne-figuren")) await s.evaluate(() => window.__arena.testKader({ heim: ["Draco", "Lava Golem", "Krolach", "Johanna", "Gram", "King Arlen Morgolor"], gast: ["Camille", "Xelara", "Abu-T", "Akali", "Alyssa", "Amber"] }));
       // ABPRALL-BILD (14.12.): der Angreifer taumelt nur etwa 0,4 Rennsekunden. Ein Waechter im Browser haelt das Rennen deshalb bei Ereignis+0,03 s und Ereignis+0,13 s an (Pause),
       // das Skript macht das Bild und setzt fort. Nur bei 1920 und hoechstens so oft, wie Bilder gewollt sind (sonst bliebe das Rennen stehen).
       if (VW === 1920) await s.evaluate((max) => {

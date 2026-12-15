@@ -49,7 +49,7 @@ try {
   await page.evaluate(() => { const play = document.getElementById("play"); if (play && !/Pause/i.test(play.textContent || "")) play.click(); });
   await page.waitForTimeout(1500);
   if (process.env.AV_GROESSEN) await page.evaluate((g) => window.__arena.testKader({ groessen: g }), JSON.parse(process.env.AV_GROESSEN));   // nur Aufnahme: Zeichen-Groessen der echten Spieler setzen, keine Namen
-  else if (process.env.AV_TESTKADER === "1") await page.evaluate(() => window.__arena.testKader({ heim: ["Draco", "Lava Golem", "Krolach", "Johanna", "Gram", "King Arlen Morgolor"], gast: ["Camille", "Xelara", "Abu T", "Akali", "Alyssa", "Amber"] }));
+  else if (process.env.AV_TESTKADER !== "0") await page.evaluate(() => window.__arena.testKader({ heim: ["Draco", "Lava Golem", "Krolach", "Johanna", "Gram", "King Arlen Morgolor"], gast: ["Camille", "Xelara", "Abu-T", "Akali", "Alyssa", "Amber"] }));
   const tempo = () => page.evaluate(() => (document.getElementById("spd")?.textContent || "").trim());
   const stelle = async (ziel) => { for (let i = 0; i < 6 && !(await tempo()).includes(ziel); i++) await page.evaluate(() => document.getElementById("spd").click()); };
   for (const ziel of ZEITEN) {

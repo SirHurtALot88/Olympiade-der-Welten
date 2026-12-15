@@ -177,3 +177,7 @@ Maßgeblich ist die **Untergrenze des sichtbaren Bereichs** bzw. der exakte Wert
 
 - Overlay und Touren: `lib/tutorial/`, `app/foundation/tutorial/`; Ziele sind stabile `data-testid`, nie Texte. Neue Seite oder Umbau: Ziel-IDs in `lib/tutorial/touren.ts` mitpflegen (Wächter `tests/tutorial-touren.test.ts` prüft, dass jede ID im Quelltext existiert).
 - Reine Anzeige, Stand je Manager in `seasonState.tutorialStand[ownerId]`, Notbremse `OLY_TUTORIAL=aus`; berührt nie Wertung oder Taktgeber. Konzept und Abweichungen: `docs/design/tutorial-konzept-07-12.md`.
+
+## Aufnahme-Kader: keine kahlen Figuren (Chris, 15.12.)
+
+Gegner- und Demo-Kader von Aufnahmen und Abnahme-Paketen (TDM, Zeitfahren, Prüfaufbau) zeigen nie Spieler ohne PixelLab-Bild („Platzhalter“, z. B. JACK-BOT). Sie werden frei aus vorhandenen Figuren zusammengesetzt, nichts wird dafür bestellt: Heim ist Death Peaches (D-P), die Gegner stehen in `data/generated/kaderfamilie-mit-bild.json` (Bau `node scripts/baue-pruefkader-mit-bild.mjs`, Helfer `scripts/lib/pruefkader.mjs`: `pruefKader()`, `AV_FAMILIE=<n>` wählt die Paarung, `AV_KADER=spieltag` bewusst den Kader des Spieltags). Wächter `tests/pruefkader-mit-bild.test.ts` prüft Datei und alle `testKader`-Namenslisten gegen die Figurentabelle. Reine Aufnahmedaten, die Wertung bleibt unberührt.
