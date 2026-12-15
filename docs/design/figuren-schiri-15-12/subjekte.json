@@ -1,0 +1,13 @@
+{
+ "__schiri-brando-bizeps": {
+  "spieler_id": "schiri-brando-bizeps",
+  "konzeptbild": "public/portraits/schiedsrichter/brando-bizeps.png",
+  "beschreibung": "Brando Bizeps, a Referee of race Human, archetype Showman. A very muscular shirtless adult man with short slicked-back dark hair, a square chiseled jaw and a confident grin. Bare broad chest and huge arms. He wears only a black and white striped armband on his upper arm, a shiny silver whistle on a black cord around his neck, black trousers with a black belt and black sneakers. One hand holds up a yellow card. No hat, no weapon, no armour, no cape. Full body pixel art character.",
+  "_verworfen": "Karte in der Hand, siehe bestellung.json"
+ },
+ "__schiri-okto-binde": {
+  "spieler_id": "schiri-okto-binde",
+  "konzeptbild": "public/portraits/schiedsrichter/okto-binde.png",
+  "beschreibung": "Okto Binde, a Referee of race Half-giant, archetype Blind. A huge broad bald adult man with pale blue-grey skin, a lumpy head and stubbled jaw. A wide white cloth blindfold is wrapped around his head over BOTH eyes. He wears a short-sleeved referee shirt with bold vertical black and white stripes, a yellow armband with three black dots tied around his upper arm (on the sleeve, not on the chest), a tin whistle on a cord around his neck, black trousers and black boots. No hat, no weapon, no armour, no cape. Full body pixel art character."
+ }
+}

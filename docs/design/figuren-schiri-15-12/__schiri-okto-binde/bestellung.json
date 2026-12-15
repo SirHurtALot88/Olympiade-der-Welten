@@ -1,0 +1,219 @@
+{
+ "slug": "__schiri-okto-binde",
+ "spieler_id": "schiri-okto-binde",
+ "endpoint": "/create-character-pro",
+ "body_ohne_bild": {
+  "description": "Okto Binde, a Referee of race Half-giant, archetype Blind. A huge broad bald adult man with pale blue-grey skin, a lumpy head and stubbled jaw. A wide white cloth blindfold is wrapped around his head over BOTH eyes. He wears a short-sleeved referee shirt with bold vertical black and white stripes, a yellow armband with three black dots tied around his upper arm (on the sleeve, not on the chest), a tin whistle on a cord around his neck, black trousers and black boots. No hat, no weapon, no armour, no cape. Full body pixel art character.",
+  "image_size": {
+   "width": 80,
+   "height": 80
+  },
+  "method": "create_from_concept",
+  "concept_image": {
+   "type": "base64",
+   "format": "png",
+   "base64": "<base64 33132 Zeichen>"
+  },
+  "template_id": "custom",
+  "view": "low top-down"
+ },
+ "konzeptbild": "public/portraits/schiedsrichter/okto-binde.png",
+ "erwartet_generationen": 10,
+ "balance_vorher": 1564.0320713020901,
+ "post_antwort": {
+  "usage": null,
+  "background_job_id": "4eea8551-c760-4e4e-8798-7b8730cf0c9b",
+  "character_id": "44d6c768-5336-41be-8373-543f5f5fc8e5",
+  "status": "processing"
+ },
+ "tag": "__schiri-okto-binde",
+ "job": {
+  "usage": {
+   "type": "generations",
+   "generations": 10.0
+  },
+  "id": "4eea8551-c760-4e4e-8798-7b8730cf0c9b",
+  "status": "completed",
+  "created_at": "2026-12-15T18:19:26.442295+00:00",
+  "last_response": {
+   "seed": 843463,
+   "type": "done",
+   "view": "low top-down",
+   "action": "Removing background",
+   "images": [
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5736 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5480 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3788 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4408 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4628 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4384 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3928 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5548 Zeichen>",
+     "height": 80
+    }
+   ],
+   "status": "initializing",
+   "progress": 0.65625,
+   "canvas_size": 80,
+   "character_id": "44d6c768-5336-41be-8373-543f5f5fc8e5",
+   "n_directions": 8,
+   "billing_usage": {
+    "usd": 0.0,
+    "type": "generations",
+    "generations": 10
+   },
+   "character_name": "Okto Binde, a Referee of race Half-giant, archetype Blind. A huge broad bald adult man with pale blue-grey skin, a lumpy head and stubbled jaw. A wide white cloth blindfold is wrapped around his head over BOTH eyes. He wears a short-sleeved referee shirt with bold vertical black and white stripes, a yellow armband with three black dots tied around his upper arm (on the sleeve, not on the chest), a tin whistle on a cord around his neck, black trousers and black boots. No hat, no weapon, no armour, no cape. Full body pixel art character.",
+   "billing_charged": true,
+   "directions_type": "8-directions",
+   "generation_mode": "pro",
+   "style_reference": "built-in placeholder set",
+   "style_selection": null,
+   "directions_count": 8,
+   "quantized_images": [
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5736 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5480 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3788 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4408 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4628 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4384 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3928 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5548 Zeichen>",
+     "height": 80
+    }
+   ],
+   "saved_to_storage": true,
+   "uploaded_directions": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "style_reference_path": "rotations/64x64/low-top_down/south.png",
+   "character_description": "Okto Binde, a Referee of race Half-giant, archetype Blind. A huge broad bald adult man with pale blue-grey skin, a lumpy head and stubbled jaw. A wide white cloth blindfold is wrapped around his head over BOTH eyes. He wears a short-sleeved referee shirt with bold vertical black and white stripes, a yellow armband with three black dots tied around his upper arm (on the sleeve, not on the chest), a tin whistle on a cord around his neck, black trousers and black boots. No hat, no weapon, no armour, no cape. Full body pixel art character.",
+   "generation_started_at": "2026-12-15T18:19:26.535285+00:00",
+   "original_image_n_colors": 5706,
+   "quantized_image_n_colors": 54
+  }
+ },
+ "usage_generations": 10.0,
+ "character": {
+  "id": "44d6c768-5336-41be-8373-543f5f5fc8e5",
+  "name": "Okto Binde, a Referee of race Half-giant, archetyp...",
+  "state_name": "Idle",
+  "prompt": "Okto Binde, a Referee of race Half-giant, archetype Blind. A huge broad bald adult man with pale blue-grey skin, a lumpy head and stubbled jaw. A wide white cloth blindfold is wrapped around his head over BOTH eyes. He wears a short-sleeved referee shirt with bold vertical black and white stripes, a yellow armband with three black dots tied around his upper arm (on the sleeve, not on the chest), a tin whistle on a cord around his neck, black trousers and black boots. No hat, no weapon, no armour, no cape. Full body pixel art character.",
+  "size": {
+   "width": 80,
+   "height": 80
+  },
+  "directions": 8,
+  "created_at": "2026-12-15T18:19:26.473194+00:00",
+  "updated_at": "2026-12-15T18:21:19.704169+00:00",
+  "animation_count": 0,
+  "template_id": "custom",
+  "view": "low top-down",
+  "status": "completed",
+  "rotation_urls": {
+   "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/44d6c768-5336-41be-8373-543f5f5fc8e5/rotations/south.png?t=1797358879",
+   "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/44d6c768-5336-41be-8373-543f5f5fc8e5/rotations/west.png?t=1797358879",
+   "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/44d6c768-5336-41be-8373-543f5f5fc8e5/rotations/east.png?t=1797358879",
+   "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/44d6c768-5336-41be-8373-543f5f5fc8e5/rotations/north.png?t=1797358879",
+   "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/44d6c768-5336-41be-8373-543f5f5fc8e5/rotations/south-east.png?t=1797358879",
+   "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/44d6c768-5336-41be-8373-543f5f5fc8e5/rotations/north-east.png?t=1797358879",
+   "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/44d6c768-5336-41be-8373-543f5f5fc8e5/rotations/north-west.png?t=1797358879",
+   "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/44d6c768-5336-41be-8373-543f5f5fc8e5/rotations/south-west.png?t=1797358879"
+  },
+  "style_settings": {
+   "detail": "",
+   "outline": "",
+   "shading": ""
+  },
+  "guidance": null,
+  "ai_freedom": null,
+  "tags": [
+   "__schiri-okto-binde"
+  ],
+  "group_id": "4c0b4118-fd14-481e-a1ff-2cd23c6fd83a",
+  "skeletons": {}
+ },
+ "balance_nachher": 1554.0320713020901
+}
