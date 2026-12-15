@@ -62,6 +62,7 @@ import {
 } from "@/lib/foundation/matchday-resolve-snapshot";
 import { mitChromiumSemaphor } from "@/lib/battle/arena-chromium-semaphor";
 import type { SupportWerte } from "@/lib/resolve/arena-support";
+import type { Begegnung } from "@/lib/beziehungen/begegnungen";
 
 /**
  * ECHTER ROLLBACK-MECHANISMUS (OPUS-REVIEW, PR 5, Pflicht-Fix 8): `MINI_DM_FFA_VORLAUF_AKTIV`
@@ -533,6 +534,8 @@ async function fuehreVorlaufAusOhneFortschritt(
   const arenaIndividualBoxscorePpsVorAnkerByDisciplineId = new Map<string, Map<string, number>>();
   // SUPPORT (Teamhilfe, 13.12.): Hilfen je Spieler, reine Statistik fuer die Leistungszeile (lib/resolve/arena-support.ts).
   const arenaSupportByDisciplineId = new Map<string, Map<string, SupportWerte>>();
+  // BEZIEHUNGEN (B2, 15.12.): Koerperkontakte je Disziplin (Zeitfahren), reine Nachlese; gebucht wird erst beim Buchen des Spieltags (lib/beziehungen/ereignis-buchung.ts).
+  const arenaBegegnungenByDisciplineId = new Map<string, Begegnung[]>();
   const arenaAusfallByDisciplineId = new Map<string, ArenaAusfall>();
   // MINI-DM-FFA (PR 5), s. Kommentar weiter unten an der eigentlichen Verwendung.
   const miniDmFfaPodRohdatenByDisciplineId = new Map<string, Map<string, MiniDmFfaPodRohdaten>>();
@@ -569,13 +572,13 @@ async function fuehreVorlaufAusOhneFortschritt(
     // als naechstes fragt). Jetzt wird NUR NOCH das ENDGUELTIGE Ergebnis geschrieben -- "failed"
     // ist ab dem Schreiben immer terminal, kein Leser muss das Zwei-Zustaende-Raetsel mehr loesen.
     await semaphor(async () => {
-      let erfolg: { overridesByTeamId: Map<string, ArenaTeamPointsOverride>; individualBoxscorePpsByPlayerId: Map<string, number>; individualBoxscorePpsVorAnkerByPlayerId?: Map<string, number>; supportByPlayerId?: Map<string, SupportWerte> } | null = null;
+      let erfolg: { overridesByTeamId: Map<string, ArenaTeamPointsOverride>; individualBoxscorePpsByPlayerId: Map<string, number>; individualBoxscorePpsVorAnkerByPlayerId?: Map<string, number>; supportByPlayerId?: Map<string, SupportWerte>; begegnungen?: Begegnung[] } | null = null;
       let letzterAusfall: ArenaAusfall | null = null;
       let versucheIntern = 0;
       for (let lokalerVersuch = 1; lokalerVersuch <= maxVersuche; lokalerVersuch += 1) {
         versucheIntern = lokalerVersuch;
         try {
-          const { overridesByTeamId, individualBoxscorePpsByPlayerId, individualBoxscorePpsVorAnkerByPlayerId, supportByPlayerId, warnings } = await runBattleModeArenaMatchday({
+          const { overridesByTeamId, individualBoxscorePpsByPlayerId, individualBoxscorePpsVorAnkerByPlayerId, supportByPlayerId, begegnungen, warnings } = await runBattleModeArenaMatchday({
             gameState: current.gameState,
             saveId: input.saveId,
             seasonId: input.seasonId,
@@ -598,7 +601,7 @@ async function fuehreVorlaufAusOhneFortschritt(
           });
           const ausfall = ableiteArenaAusfall(warnings, lokalerVersuch);
           if (!ausfall) {
-            erfolg = { overridesByTeamId, individualBoxscorePpsByPlayerId, individualBoxscorePpsVorAnkerByPlayerId, supportByPlayerId };
+            erfolg = { overridesByTeamId, individualBoxscorePpsByPlayerId, individualBoxscorePpsVorAnkerByPlayerId, supportByPlayerId, begegnungen };
             letzterAusfall = null;
             break;
           }
@@ -633,6 +636,7 @@ async function fuehreVorlaufAusOhneFortschritt(
         arenaIndividualBoxscorePpsByDisciplineId.set(disziplinId, erfolg.individualBoxscorePpsByPlayerId);
         if (erfolg.individualBoxscorePpsVorAnkerByPlayerId) arenaIndividualBoxscorePpsVorAnkerByDisciplineId.set(disziplinId, erfolg.individualBoxscorePpsVorAnkerByPlayerId);
         if (erfolg.supportByPlayerId) arenaSupportByDisciplineId.set(disziplinId, erfolg.supportByPlayerId);
+        if (erfolg.begegnungen && erfolg.begegnungen.length > 0) arenaBegegnungenByDisciplineId.set(disziplinId, erfolg.begegnungen);
         const eingabeHash = berechneArenaEingabeHash({
           gameState: current.gameState,
           saveId: input.saveId,
@@ -992,6 +996,7 @@ async function fuehreVorlaufAusOhneFortschritt(
         arenaIndividualBoxscorePpsByDisciplineId,
         ...(arenaIndividualBoxscorePpsVorAnkerByDisciplineId.size > 0 ? { arenaIndividualBoxscorePpsVorAnkerByDisciplineId } : {}),
         ...(arenaSupportByDisciplineId.size > 0 ? { arenaSupportByDisciplineId } : {}),
+        ...(arenaBegegnungenByDisciplineId.size > 0 ? { arenaBegegnungenByDisciplineId } : {}),
         arenaAusfallByDisciplineId,
         ...(miniDmFfaPodRohdatenByDisciplineId.size > 0 ? { miniDmFfaPodRohdatenByDisciplineId } : {}),
         ...(battlefieldPodRohdatenByPodId ? { battlefieldPodRohdatenByPodId } : {}),

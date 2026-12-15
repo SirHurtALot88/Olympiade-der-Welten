@@ -1,4 +1,5 @@
 import type { SupportWerte } from "@/lib/resolve/arena-support";
+import type { Begegnung } from "@/lib/beziehungen/begegnungen";
 import type { ErgebnisAnzeigeZahl } from "@/lib/resolve/ergebnis-anzeige-typen";
 import type { LegacyMutatorSlotEffect, LegacyResolveMutatorMode } from "@/lib/lineups/legacy-lineup-types";
 import type { TeamPowerEffectType, TeamPowerTargetMode } from "@/lib/data/olyDataTypes";
@@ -324,6 +325,8 @@ export type DisciplineResolvePreview = {
   teamResults: DisciplineTeamResolvePreview[];
   topPlayers: PlayerPerformancePreview[];
   highlightCandidates: DisciplineHighlightCandidate[];
+  /** BEZIEHUNGEN (B2, 15.12., lib/beziehungen/begegnungen.ts): echte Koerperkontakte dieser Disziplin aus der Arena-Rechnung (Zeitfahren); reine Nachlese, fehlt ohne Kontakte. */
+  begegnungen?: Begegnung[];
 };
 
 export type TeamResolvePreview = {

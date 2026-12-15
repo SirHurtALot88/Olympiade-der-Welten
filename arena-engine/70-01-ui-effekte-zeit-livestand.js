@@ -303,16 +303,16 @@
       const S=(o)=>setze(m,o,t0,k,dir);
       // Lache etwa so breit wie die Figur (Mockup), bei "wenig" halb so gross wie bei "voll".
       const lacheK=blutMenge==="wenig"?0.42:0.7;
-      const tropfen=(n)=>{ for(let i=0;i<n;i++)S({fx:"tropfen",pal:p,ziel:"fleck",dx:8+z()*26,tief:z()*10-3,dt:0.04+z()*0.18}); };
+      const tropfen=(n)=>{ if(m.wand)return; for(let i=0;i<n;i++)S({fx:"tropfen",pal:p,ziel:"fleck",dx:8+z()*26,tief:z()*10-3,dt:0.04+z()*0.18}); };   // P8e: an der Mauer fliegen keine Tropfen (ihr Bogen ginge in die Tribuene)
       const rauch=(farbe,n,dy)=>{ for(let i=0;i<n;i++)S({fx:"@rauch",farbe,frei:true,dx:(z()-0.5)*14,dy:(dy||-4)-z()*10,dt:z()*0.3}); };
       const splitterFx=st==="metall"?"metallsplitter":(st==="eis"||st==="kristall")?"eissplitter":"splitter";
       if(st==="rot"||st==="gruen"||st==="blau"||st==="schwarzrot"||st==="gold"){
         if(!nass)return;
         if(!tod){
           // Der Spritzer fliegt und vergeht; liegen bleiben die Tropfen (Flecken etwa 8 s).
-          S({fx:viel?"spritzer_gross":(m.anteil>=0.15?"spritzer_mittel":"spritzer_klein"),pal:p,dx:2,tief:z()*4-1});
+          if(!m.wand)S({fx:viel?"spritzer_gross":(m.anteil>=0.15?"spritzer_mittel":"spritzer_klein"),pal:p,dx:2,tief:z()*4-1});   // P8e: an der Mauer kein fliegender Spritzer
           tropfen(viel?3+Math.floor(z()*2):(z()<0.5?1:2));
-          if(viel)S({fx:"fontaene",pal:p,frei:true,dx:-2,dy:0,dt:0.04});
+          if(viel&&!m.wand)S({fx:"fontaene",pal:p,frei:true,dx:-2,dy:0,dt:0.04});
           if(st==="schwarzrot")rauch("#12070a",viel?2:1);
           if(st==="gold")S({fx:"glanz",pal:p,frei:true,dx:10,dy:-6,glueh:true,k:viel?1.2:0.9});
         }else{
@@ -455,10 +455,24 @@
     // nur die Pause haelt sie an.
     if((running||done)&&!schnelldurchAktiv)blutKampfUhr+=dt;
   }
+  // P8e (nur Anzeige): Blut liegt und fliegt nur auf dem Boden der gemalten TDM-Buehne, nie auf Bande, Tribuene oder davor. Mit dem groesseren Feld stehen Figuren dicht an den Raendern; ein achteckiger
+  // Ausschnitt (Boden 28 x 18 m, Ecken abgeschnitten, 0,3 m Rand) begrenzt die Blut-Schicht. Ohne Stempel (Hebel tdmFlaeche("alt")) oder ohne gemalte Buehne: wie vorher.
+  function blutBodenKlemme(kr,fn){
+    if(!(kr&&kr.gemalt&&disc==="tdm"&&typeof tdmFlaecheAktiv==="function"&&tdmFlaecheAktiv())){ fn(); return; }
+    const B=KERN_BUEHNEN.tdm, r=0.3, c=2.2, P=[[c,r],[B.breite-c,r],[B.breite-r,c],[B.breite-r,B.tiefe-c],[B.breite-c,B.tiefe-r],[c,B.tiefe-r],[r,B.tiefe-c],[r,c]];
+    ctx.save();
+    try{
+      ctx.beginPath();
+      P.forEach((q,i)=>{ const b=kernProjekt(kr,q[0],q[1]); if(i)ctx.lineTo(b[0],b[1]); else ctx.moveTo(b[0],b[1]); });
+      ctx.closePath(); ctx.clip(); fn();
+    }finally{ ctx.restore(); }
+  }
   // Ort eines Kaempfers fuer den Effekt: Trefferpunkt auf Brusthoehe, Fusslinie, Flugrichtung vom Angreifer weg.
   function blutOrt(A,Z){
     const dir=(A&&A!==Z&&isFinite(A.x)&&Z.x<A.x)?-1:1;
-    return {x:Z.x-dir*6,y:Z.y-14,fuss:Z.y+17,dir};
+    // P8e (nur Anzeige): wer dicht an der hinteren oder seitlichen Mauer der gemalten TDM-Buehne steht (groesseres Feld), bekommt keinen fliegenden Spritzer, keine Tropfen und keine Fontaene (nur die Lache beim K.o.): der Bogen ginge ueber die Bande in die Tribuene (hinten, vorn und an den Seiten).
+    const wand=typeof tdmFlaecheAktiv==="function"&&tdmFlaecheAktiv()&&disc==="tdm"&&kernAktuell&&kernAktuell.gemalt&&(Z.y<100||Z.y>380||Z.x<110||Z.x>W-110);
+    return {x:Z.x-dir*6,y:Z.y-14,fuss:Z.y+17,dir,wand:!!wand};
   }
   // TREFFER: hpVorher = LP vor dem Schlag; Stufe nach dem, was wirklich an den LP ankam (Schild schluckt mit).
   // Quick-Sim (schnelldurchAktiv): tausende Ereignisse in Sekunden bei stehender Effekt-Uhr -- nichts melden (wie der Ton
@@ -608,7 +622,7 @@
     if(KP)zeichneKontrollpunkt();
     // BLUT-EFFEKTE: Flecken, Lachen, Truemmer und Laub liegen auf dem Boden, unter Linien und Figuren.
     blutKampfTakt();
-    if(kr)kernBodenMatrix(kr,()=>blutKampf.boden(ctx,blutKampfUhr)); else blutKampf.boden(ctx,blutKampfUhr);
+    if(kr)blutBodenKlemme(kr,()=>kernBodenMatrix(kr,()=>blutKampf.boden(ctx,blutKampfUhr))); else blutKampf.boden(ctx,blutKampfUhr);
     if(disc==="tdm"){
       const frontX=(teamFront(0)+teamFront(1))/2;
       if(tdmFrontLetzteX!=null && Math.abs(frontX-tdmFrontLetzteX)>0.05){
@@ -950,7 +964,7 @@
       ctx.beginPath();ctx.arc(pk0[0],pk0[1],2.4,0,6.3);ctx.fill();
     }
     // BLUT-EFFEKTE: fliegende Teile (Spritzer, Funken, Splitter ...) ueber den Figuren, unter Hieb und Schadenszahl.
-    blutKampf.oben(ctx,blutKampfUhr);
+    blutBodenKlemme(kr,()=>blutKampf.oben(ctx,blutKampfUhr));
     zeichneEffekte(1/60);
     // KOLLISIONSVERMEIDUNG FUER SCHWEBETEXTE (Audit-Fund Phase 5, 28.09., zweite Haelfte
     // desselben Befunds wie labelPositionen oben): loesen mehrere Kaempfer im selben

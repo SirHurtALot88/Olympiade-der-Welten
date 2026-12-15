@@ -32,8 +32,8 @@ const SPALTEN: ListeSpalte[] = [
   { key: "preis", label: "Preis (€)", num: true },
   { key: "tage", label: "Tage nicht verkauft", num: true },
   { key: "seit", label: "gezählt seit" },
-  { key: "gruppe", label: "Gruppe" },
   { key: "markiert", label: "Markierung" },
+  { key: "gruppe", label: "Gruppe" },
   { key: "status", label: "Status" },
 ];
 
@@ -43,9 +43,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const sp = await searchParams;
   const tage = Number(sp.tage) > 0 ? Math.min(3650, Math.floor(Number(sp.tage))) : 365;
   const gruppe = GRUPPEN.find((g) => g.key === sp.gruppe)?.key ?? "alle";
-  const nurMarkiert = sp.markiert === "1";
+  // Standard: nur Artikel, die mehr als X Tage nicht verkauft sind UND von Chris zum Auslisten markiert wurden (Chris, 15.12.). "markiert=0" zeigt alle Ladenhüter.
+  const nurMarkiert = sp.markiert !== "0";
   const erg = await ladeLadenhueterTage(prisma);
-  const z = zaehle(erg.zeilen, tage);
   const treffer = sortiereFuerOrdner(waehleAus(erg.zeilen, tage, gruppe, nurMarkiert));
   const zuBeenden = waehleAus(erg.zeilen, tage, "alle", true).filter((r) => !r.beendet && r.ebayItemId).length;
   const markiertGesamt = erg.zeilen.filter((r) => r.tage > tage && r.markiert).length;
@@ -75,15 +75,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
     if (r.gruppe === "mindest") e.mindest++;
     if (r.gruppe === "teurer") e.teurer++;
   }
-  const href = (t: number, g: string, m = nurMarkiert) => `/sortiment/ladenhueter?tage=${t}&gruppe=${g}${m ? "&markiert=1" : ""}`;
+  const href = (t: number, g: string, m = nurMarkiert) => `/sortiment/ladenhueter?tage=${t}&gruppe=${g}${m ? "" : "&markiert=0"}`;
   return (
     <AppShell title="Ladenhüter nach Tagen" subtitle="Artikel mit Bestand, die sich seit mehr als X Tagen nicht verkauft haben, getrennt nach Mindest-VK und teureren">
       <div className="bst tax">
         <section className="bst-card">
           <h3>Anzahl je Grenze</h3>
           <p>
-            <DruckLink href="/sortiment/ladenhueter/druck?tage=365&gruppe=alle&markiert=1">Drucken: Ladenhüter auslisten (PDF, über 365 Tage, markiert)</DruckLink>{" "}
-            <Link className="bst-btn" href="/sortiment/ladenhueter?tage=365&gruppe=alle&markiert=1">
+            <DruckLink href="/sortiment/ladenhueter/druck?tage=365&gruppe=alle">Drucken: Ladenhüter auslisten (PDF, über 365 Tage, markiert)</DruckLink>{" "}
+            <Link className="bst-btn" href="/sortiment/ladenhueter?tage=365&gruppe=alle">
               Dieselbe Auswahl als Liste mit CSV
             </Link>
           </p>
@@ -101,6 +101,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
                       {g.label}
                     </th>
                   ))}
+                  <th className="num" title="Mehr als X Tage nicht verkauft UND von dir zum Auslisten markiert (aktive Angebote)">Davon zum Auslisten markiert</th>
                 </tr>
               </thead>
               <tbody>
@@ -109,13 +110,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
                   return (
                     <tr key={t}>
                       <td>
-                        <Link href={href(t, "alle")}>{t} Tage</Link>
+                        <Link href={href(t, "alle", false)}>{t} Tage</Link>
                       </td>
                       {GRUPPEN.map((g) => (
                         <td key={g.key} className="num">
-                          <Link href={href(t, g.key)}>{n(c[g.key])}</Link>
+                          <Link href={href(t, g.key, false)}>{n(c[g.key])}</Link>
                         </td>
                       ))}
+                      <td className="num">
+                        <b>
+                          <Link href={href(t, "alle", true)}>{n(c.markiert)}</Link>
+                        </b>
+                      </td>
                     </tr>
                   );
                 })}
@@ -125,10 +131,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
         </section>
         <section className="bst-card">
           <h3>
-            Mehr als {n(tage)} Tage nicht verkauft: {n(z.alle)} Artikel
+            Mehr als {n(tage)} Tage nicht verkauft{nurMarkiert ? " UND zum Auslisten markiert" : ""}: {n(treffer.length)} Artikel
           </h3>
           <p className="bst-sub">
-            Mindest-VK: <b>{n(z.mindest)}</b> (Aktion oder 3er-Sets) · Teurer: <b>{n(z.teurer)}</b> (Preis senken) · Ohne Preis: <b>{n(z.ohnePreis)}</b>
+            Mindest-VK: <b>{n(treffer.filter((r) => r.gruppe === "mindest").length)}</b> (Aktion oder 3er-Sets) · Teurer: <b>{n(treffer.filter((r) => r.gruppe === "teurer").length)}</b> (Preis senken) · Ohne Preis: <b>{n(treffer.filter((r) => r.gruppe === "ohnePreis").length)}</b>
           </p>
           <div className="bst-sub" style={{ margin: "6px 0" }}>
             Grenze:{" "}
@@ -168,7 +174,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
               </tbody>
             </table>
           </div>
-          <DruckLink href={`/sortiment/ladenhueter/druck?tage=${tage}&gruppe=${gruppe}${nurMarkiert ? "&markiert=1" : ""}`}>Drucken (diese Auswahl)</DruckLink>
+          <DruckLink href={`/sortiment/ladenhueter/druck?tage=${tage}&gruppe=${gruppe}${nurMarkiert ? "" : "&markiert=0"}`}>Drucken (diese Auswahl)</DruckLink>
           {nurMarkiert && <BeendenKnopf tage={tage} anzahl={zuBeenden} />}
           {nurMarkiert && <div className="bst-note" style={{ marginTop: 8 }}>Wichtig: Alle Artikel dieser Liste bitte bei eBay beenden (Spalte eBay-Nr.). Beendete bleiben in der Liste, bis sie aus den Ordnern geholt sind.</div>}
           <SortierListe spalten={SPALTEN} zeilen={zeilen} csvName={`ladenhueter-${tage}-tage.csv`} leer="Keine Artikel in dieser Auswahl." />

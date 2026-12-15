@@ -4748,6 +4748,16 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /**
+   * SPIELER_BEZIEHUNGEN_REGEL (15.12., lib/resolve/spieler-beziehungen-regel.ts): Wechselliste der laufenden Saison; Server-Standard alt (aus),
+   * Rueckweg OLY_SPIELER_BEZIEHUNGEN=alt, Notbremse aus-sofort.
+   */
+  spielerBeziehungenRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /**
+   * SPIELER-BEZIEHUNGEN (15.12., lib/beziehungen/spieler-beziehungen.ts): gerichtete Beziehung je Spielerpaar, -100..+100 aus laufendem Anteil und Narbe,
+   * hoechstens 8 je Spieler. Nicht zu verwechseln mit `playerRelationshipEvents` (Spieler <-> Verein). Nur gebucht, wenn die Regel gilt; B1 ohne Wirkung.
+   */
+  spielerBeziehungen?: { version: 1; von: Record<string, Record<string, { laufend: number; narbe: number; begegnet?: boolean }>>; gebucht?: string[] } | null;
   /** JURY_REGEL (15.12., lib/resolve/jury-regel.ts): Wechselliste der laufenden Saison. */
   juryRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** FECHTEN_PLANKE (15.12., lib/resolve/fechten-planke.ts): Wechselliste der laufenden Saison; Server-Standard alt, Rueckweg OLY_FECHTEN_PLANKE=alt. */
