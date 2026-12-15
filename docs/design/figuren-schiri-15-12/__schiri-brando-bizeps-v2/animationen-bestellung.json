@@ -1,0 +1,171 @@
+{
+ "slug": "__schiri-brando-bizeps-v2",
+ "character_id": "31c0b89e-5ff5-487d-a817-825fc245fce3",
+ "schritte": [
+  {
+   "art": "walk",
+   "teil": "vorn",
+   "body": {
+    "character_id": "31c0b89e-5ff5-487d-a817-825fc245fce3",
+    "mode": "pixminimax",
+    "frame_count": 12,
+    "action_description": "walks forward with a confident swaggering stride, shoulders rolling, arms swinging naturally, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a very muscular shirtless referee with short slicked-back dark hair, bare broad chest, a black and white striped armband on the upper arm, a black wristband, a whistle on a cord around his neck, black trousers and black sneakers",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "18:31:11",
+   "antwort": {
+    "background_job_ids": [
+     "6cdbdb69-8fb9-4193-b853-08349d75491c",
+     "83c6e155-1593-41c0-abda-e6891935afcb"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "f9fe4300-d4b7-4a36-b4b3-4f402093b0da",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "f9fe4300-d4b7-4a36-b4b3-4f402093b0da",
+   "jobs": [
+    "6cdbdb69-8fb9-4193-b853-08349d75491c",
+    "83c6e155-1593-41c0-abda-e6891935afcb"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "walk",
+   "teil": "nord",
+   "body": {
+    "character_id": "31c0b89e-5ff5-487d-a817-825fc245fce3",
+    "mode": "pixminimax",
+    "frame_count": 12,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks forward away from the camera with a confident swaggering stride, arms swinging naturally, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a very muscular shirtless referee seen from behind: bare broad muscular back, short slicked-back dark hair, a black and white striped armband on the upper arm, black trousers and black sneakers",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing upright with his back to the camera, arms relaxed at his sides",
+    "animation_group_id": "f9fe4300-d4b7-4a36-b4b3-4f402093b0da"
+   },
+   "gesendet": "18:31:13",
+   "antwort": {
+    "background_job_ids": [
+     "27852061-1a33-4183-a9a1-add71667a06e"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "f9fe4300-d4b7-4a36-b4b3-4f402093b0da",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "f9fe4300-d4b7-4a36-b4b3-4f402093b0da",
+   "jobs": [
+    "27852061-1a33-4183-a9a1-add71667a06e"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "pfiff",
+   "teil": "vorn",
+   "body": {
+    "character_id": "31c0b89e-5ff5-487d-a817-825fc245fce3",
+    "mode": "pixminimax",
+    "frame_count": 12,
+    "action_description": "quickly raises one arm straight up high above his head with an open hand to signal a foul while putting the whistle to his mouth and blowing it, then holds the arm up",
+    "animation_name": "pfiff",
+    "subject_description": "a very muscular shirtless referee with short slicked-back dark hair, bare broad chest, a black and white striped armband on the upper arm, a black wristband, a whistle on a cord around his neck, black trousers and black sneakers",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "18:31:16",
+   "antwort": {
+    "background_job_ids": [
+     "dd5b10ae-624f-4232-955d-997462fa6948",
+     "0dde3e16-4ea9-476c-810e-af3802495ff5"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "32c54575-bc44-4ece-b1f6-c6d92766b9b8",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "32c54575-bc44-4ece-b1f6-c6d92766b9b8",
+   "jobs": [
+    "dd5b10ae-624f-4232-955d-997462fa6948",
+    "0dde3e16-4ea9-476c-810e-af3802495ff5"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "pfiff",
+   "teil": "nord",
+   "body": {
+    "character_id": "31c0b89e-5ff5-487d-a817-825fc245fce3",
+    "mode": "pixminimax",
+    "frame_count": 12,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: quickly raises one arm straight up high above his head with an open hand to signal a foul while blowing a whistle, then holds the arm up",
+    "animation_name": "pfiff",
+    "subject_description": "a very muscular shirtless referee seen from behind: bare broad muscular back, short slicked-back dark hair, a black and white striped armband on the upper arm, black trousers and black sneakers",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing upright with his back to the camera, arms relaxed at his sides",
+    "animation_group_id": "32c54575-bc44-4ece-b1f6-c6d92766b9b8"
+   },
+   "gesendet": "18:31:18",
+   "antwort": {
+    "background_job_ids": [
+     "6a987eae-1c55-4d29-847d-f7aa6bff32ad"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "32c54575-bc44-4ece-b1f6-c6d92766b9b8",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "32c54575-bc44-4ece-b1f6-c6d92766b9b8",
+   "jobs": [
+    "6a987eae-1c55-4d29-847d-f7aa6bff32ad"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  }
+ ],
+ "balance_vorher": 1537.0320713020901,
+ "summe_animationen": 6.0,
+ "balance_nachher": 1531.0320713020901
+}
