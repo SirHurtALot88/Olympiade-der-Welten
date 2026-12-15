@@ -8,7 +8,7 @@ Gelesen wurde gezielt: `lib/rivalries/*`, `lib/foundation/team-relationship.ts`,
 ## 0. Kurzfassung
 
 1. **Zwei Ebenen, sauber getrennt.** Die **Team-Ebene** gibt es schon (Matrix −5 bis +5, `lib/rivalries/team-rivalries.ts`) und bleibt, wie sie ist. Neu ist die **Spieler-Ebene**: eine Beziehung je Spielerpaar. Die Team-Matrix ist der **Wind** (Derbys machen Ereignisse zwischen den Teams gewichtiger), die Spieler-Beziehung ist das **Wetter** (wer wem was angetan oder geholfen hat).
-2. **Beziehungen entstehen nur aus dem, was passiert**, und nur bei **echter Nähe** (Chris 13.12.: Akteur und Ziel in Rechnung **und** Bild direkt beieinander). Es gibt keine ausgewürfelten Freundschaften. Große Dinge (Verrat, Verletzungsfoul, Rettung) hinterlassen eine **Narbe**, die nie verblasst.
+2. **Beziehungen entstehen nur aus dem, was passiert**, und nur bei **echter Nähe** (Chris 13.12.: Akteur und Ziel in Rechnung **und** Bild direkt beieinander). Es gibt keine ausgewürfelten Freundschaften. Große Dinge (Verrat, Verletzungsfoul, Rettung) hinterlassen eine **Narbe**, die nie von selbst verblasst und nur durch viele große Gegenereignisse mit demselben Spieler langsam abgebaut wird (Chris 15.12.: „theoretisch ja, aber schwer“).
 3. **Wirkung ist Verhalten, keine Punkte.** Eine Beziehung schiebt die Entscheidung einer Figur um höchstens ±0,3 (derselbe Deckel wie in `kampfsystem-leicht-15-12.md`): Freund schützen, Rivalen angreifen, Freund schonen, Rivalen im eigenen Team zögerlich helfen. Niemand wird dadurch stärker oder schwächer. Dazu ein kleiner Stimmungsposten in der Moral (Vorschlag ±1 je Beziehung, gesamt ±3).
 4. **Jede Wirkung ist sichtbar:** ein kurzer Faden zwischen den beiden Figuren (grün Freund, rot Rivale), Einblender („eilt zu Hilfe“, „hat noch eine Rechnung offen“), Kamera hält kurz drauf, Kommentar nennt die Beziehung. Ohne Bild gibt es keine Wirkung.
 5. **Der Manager steuert über Aufstellung und Transfers**, nie über einen Knopf. Freunde zusammen aufstellen bringt mehr Hilfe (Support-Spalte), Rivalen im selben Team bringen Reibung. Ein Hinweis, nie ein Zwang.
@@ -43,8 +43,8 @@ Es gibt **keine** Umrechnung von Matrixwert in Spielerpaare (das wären 196 Paar
 ## 3. Die Beziehung selbst
 
 - **Wert −100 bis +100** je Spielerpaar (Anzeige nie als Zahl, nur als Stufe, siehe 6).
-- **Stufen (Vorschlag):** Erzfeind ≤ −60, Rivale −59 bis −30, Reibung −29 bis −10, neutral (unsichtbar) −9 bis +9, Bekannter +10 bis +29, Freund +30 bis +59, Bund ≥ +60. **Wirkung auf dem Feld erst ab Rivale und Freund**; darunter nur Anzeige und Kommentar.
-- Der Wert besteht aus zwei Teilen: **laufender Anteil** (verblasst) und **Narbe** (bleibt). Wert = laufend + Narbe, Narbe höchstens ±40.
+- **Stufen (Vorschlag):** Erzfeind ≤ −60, Rivale −59 bis −30, Reibung −29 bis −10, neutral (unsichtbar) −9 bis +9, Bekannter +10 bis +29, Freund +30 bis +59, Bund ≥ +60. **Farben:** Bund in unserem hellen Blau (`#4da3ff`, die oberste Stufenfarbe `sf-blau`, Chris 15.12.: „nicht gelb“), Freund grün, Bekannter hellgrün, Reibung orange, Rivale rot, Erzfeind dunkelrot. **Wirkung auf dem Feld erst ab Rivale und Freund**; darunter nur Anzeige und Kommentar.
+- Der Wert besteht aus zwei Teilen: **laufender Anteil** (verblasst) und **Narbe** (bleibt). Wert = laufend + Narbe, Narbe höchstens ±40. **Narbe abbauen** (nie durch Zeit allein): jedes große Gegenereignis mit demselben Spieler (Rettung, gemeinsamer Titel, Zweierakt nach Verrat) baut 5 Narbe ab, ein Verrat (−30) braucht also sechs solcher Ereignisse. Zwischen Spielern verfeindeter Teams kommen die selten vor; deshalb ist Versöhnung möglich, aber schwer.
 - **Gespeichert** wird nur, was |Wert| ≥ 10 hat, je Spieler höchstens **8** Beziehungen (die schwächste ohne Narbe fliegt raus). Größenordnung: etwa 450 Spieler × 8 / 2 ≈ 1.800 Paare, geschätzt 50 KB; Messung in Scheibe 1 (Spielstand-Größe ist ein bekanntes Thema, `spielstand-groesse`).
 - **Gerichtet** wie die Team-Matrix: Der Verletzte trägt mehr nach als der Täter. Verrat und Verletzungsfoul schreiben auf beiden Seiten unterschiedlich viel (Tabelle 4).
 - **Eine Wahrheit je Welt.** Der Wert liegt einmal im Spielstand (`seasonState.spielerBeziehungen`), nicht je Manager. **Sichtbar** ist je Manager nur, was er kennt (Abschnitt 6, Scouting-Nebel). Wechselt ein Spieler zwischen zwei Menschen-Teams, bleibt seine Beziehung dieselbe.
@@ -75,10 +75,10 @@ Zahlen sind **Vorschlag** (Startwerte für spätere Abstimmung, nicht gemessen).
 Regeln dazu:
 - **Gewicht aus der Team-Matrix** wie in Abschnitt 2, **Gewicht aus der Persönlichkeit** zwischen ×0,75 und ×1,5: Beschützer: Freundschaft wirkt ×1,5; Duellant: Rivalität ×1,5; Draufgänger: Ärger ×1,25; Bollwerk: alles ×0,75; Opportunist: Freundschaft wächst ×0,5; Schleicher: Groll wächst normal, wirkt später (Rachezug, siehe 5). Die Taxonomie-Züge (Temperament, Fairness, Loyalität) können später dieselbe Rolle übernehmen, sobald sie gebaut sind.
 - **Deckel je Spieltag:** gewöhnliche Ereignisse zählen je Paar höchstens ±12, große (Verrat, Verletzungsfoul, Rettung) zählen voll, aber höchstens eines je Paar und Spieltag. Eine wilde Partie kippt also keine Welt.
-- **Verblassen** bei jedem Saisonwechsel: laufender Anteil ×0,85, ohne Begegnung in der Saison ×0,7. **Versöhnung** kommt von selbst: gemeinsame Saison im selben Team +3, Zweierakt +3. Die **Narbe bleibt**. So wird aus einem Verrat (−60, Erzfeind) mit den Jahren ein dauerhafter **Rivale** (−30), nie wieder ein Fremder. Das ist Chris' Regel vom 15.12.: Verrat bleibt in Erinnerung.
+- **Verblassen** bei jedem Saisonwechsel: laufender Anteil ×0,85, ohne Begegnung in der Saison ×0,7. **Versöhnung** kommt von selbst: gemeinsame Saison im selben Team +3, Zweierakt +3. Die **Narbe bleibt**. So wird aus einem Verrat (−60, Erzfeind) mit den Jahren ein **Rivale** (−30), in der Regel auf Dauer (Chris 15.12.: Verrat bleibt in Erinnerung, Versöhnung nur „theoretisch, aber schwer“, Abbau siehe Abschnitt 3).
 - **Transfers:** Beziehungen wandern mit dem Spieler. Wechselt ein Freund weg, bleibt er Freund (Ex-Teamkollege), nur ohne gemeinsame Saison-Zugabe. Kommt ein Erzfeind ins eigene Team, gibt es eine Meldung und die Stimmung (Abschnitt 5, Posten 2) wirkt.
 - **Legenden-Nachrichten** (Bibel) können Beziehungen erzählen („hat X nie verziehen“); Folge, kein Teil der ersten Scheiben.
-- **Start:** alles bei null. Auf Wunsch lassen sich später einzelne Paare aus Chris' Welt von Hand vorgeben (Frage 1).
+- **Start (Chris 15.12.):** alles bei null, **außer** der Story-Text sagt etwas anderes. Gesucht wurde in den Story-Texten aller 2.984 Spieler (`flavorDe`, `flavorEn` in `oly-player-stats.json`): Gefunden ist **Kiti und Kati**, die Messingflut-Zwillinge („jüngere Schwester“, „ältere Hälfte der Messingflut-Zwillinge“). Sie **starten als Bund** (laufend +25, Narbe +40, die Geschwister-Narbe baut sich nur durch große Gegenereignisse ab). Sonst nennt kein Text zwei Spieler beim Namen als verwandt oder verfeindet; Beziehungen ohne Namen („sein Vater“) ließen sich nicht zuordnen. Weitere Paare trägt Chris bei Bedarf nach, in einer kleinen Datei `data/source/spieler-startbeziehungen.json` (Name, Name, Stufe, Anlass).
 
 ## 5. Was Beziehungen bewirken
 
@@ -132,7 +132,7 @@ Es gibt **vier Wege**, und nur zwei davon berühren die Wertung.
 
 **Kommentar und Inbox:** Zeilen mit Beziehung („Der kennt er noch vom letzten Jahr“, „Camille hat Issyria nicht verziehen“). Inbox-Meldung bei Stufenwechsel („X und Y sind jetzt Freunde“, „Y hat X den Verrat nicht verziehen“). Rekordbuch: „Größte Fehde der Liga“, „Treuester Freund“.
 
-**Scouting-Nebel und Mehrspieler:** Beziehungen **eigener** Spieler sind voll sichtbar. Fremde Beziehungen sieht man erst, wenn man sie **erlebt** hat (im Spiel gezeigt, Einblender gesehen) oder der Spieler gescoutet ist; dann Stufe als Wort, nie „~Zahl“. Sichtbarkeit wird je Manager gespeichert (Chris, Franky, Ramona getrennt), der Wert selbst liegt einmal in der Welt. KI-Teams nutzen dieselben Regeln und dieselben Informationen wie Menschen.
+**Scouting-Nebel und Mehrspieler:** Beziehungen **eigener** Spieler sind voll sichtbar. Fremde Beziehungen deckt das **Scouting** auf (Chris 15.12.: „beim Scouting“): Scouting-Bericht und Scouting-Auftrag zeigen sie wie andere verdeckte Dinge, mit Stufe als Wort, nie „~Zahl“. Was im Spiel als Faden und Einblender gezeigt wird, ist natürlich sichtbar (Bild = Wertung); ob es danach in der Akte des fremden Spielers stehen bleibt, ist ein Detail für Scheibe B3 (Vorschlag: ja, als „im Spiel gesehen“). Sichtbarkeit wird je Manager gespeichert (Chris, Franky, Ramona getrennt), der Wert selbst liegt einmal in der Welt. KI-Teams nutzen dieselben Regeln und dieselben Informationen wie Menschen.
 
 ## 7. Wertung, Stempel, Rückweg
 
@@ -155,8 +155,8 @@ Jede Scheibe ist **eine** kleine Sonnet-Aufgabe mit **einem** PR. Opus macht den
 | **B4** | Wirkung Kampf | TDM-Nutzen-Formel (Posten Beziehung ±0,3), Mini-DM, Battlefield-Zielwahl und Verrat-Buchung; Stempel an, Soll neu | `kampfsystem-leicht-15-12.md`, `battlefield-varianten-15-12.md`, TDM P8-Dateien | **ja** |
 | **B5** | Wirkung Bahn | Windschatten anbieten, Hilfe geben oder verweigern, Opfer-Tackle für Freund, Takeshi-Räuberleiter, Climbing-Seil | `zeitfahren-feld-windschatten`, `takeshi-varianten-15-12.md` | **ja** |
 | **B6** | Wirkung Ball und Tisch | Groll und Revanche (Hockey, Basketball), Pass zum Freund, Faustkampf mit Eilen zu Hilfe, Tisch-Disziplinen (Störung, Schutz des Lösers) | Hockey-/Basketball-/I-Spy-Varianten-Docs | **ja** |
-| **B7** | Stimmung und Transfer | Moral-Posten ±1 (gesamt ±3), Hinweise bei Kauf und Verkauf, Vorstellungstafel „Revanche“ | `player-morale-service.ts`, `arena-vorstellung-tafel.ts` | **ja** (klein) |
-| **B8** | Folgen (nur nach Ja) | Rückkopplung ins Team-Derby (±0,5 je Saison), Legenden-Nachrichten, Rekordbuch „Größte Fehde“ | `team-relationship-dynamics.ts` | Team-Ebene |
+| **B7** | Stimmung und Transfer (zurückgestellt bis Frage 2 beantwortet ist) | Moral-Posten ±1 (gesamt ±3), Hinweise bei Kauf und Verkauf, Vorstellungstafel „Revanche“ | `player-morale-service.ts`, `arena-vorstellung-tafel.ts` | **ja** (klein) |
+| **B8** | Folgen (Chris 15.12.: „ist möglich ja“, Bau später) | Rückkopplung ins Team-Derby (±0,5 je Saison), Legenden-Nachrichten, Rekordbuch „Größte Fehde“ | `team-relationship-dynamics.ts` | Team-Ebene |
 
 Reihenfolge: B1, B2, B3, B3b, dann B4 bis B7 je nach Reife der Disziplinen (TDM zuerst), B8 zuletzt. Höchstens ein Thread gleichzeitig an derselben Disziplin; B4 wartet auf TDM P8b (#2323) und P8c.
 
@@ -167,13 +167,13 @@ Reihenfolge: B1, B2, B3, B3b, dann B4 bis B7 je nach Reife der Disziplinen (TDM 
 1 Bild = Wertung: Wirkung nur bei Nähe in Rechnung und Bild. 2 Kontakt passend: Rache dort, wo die Disziplin Kontakt hat, nie neuer Kontakt. 3 Rollen sichtbar: Beschützer, Heiler schützen Freunde. 4 **Persönlichkeit sichtbar:** das ist der Kern (wen angreifen, wen schützen). 5 Dreck mit Folgen: Foul mit Pfiff und Verletzung schreibt Narbe. 6 Spannung: Revanche, Wiedersehen, Verrat. 7 Dauer unverändert, keine Zeitlupe. 8 Team- und Solo-Wertung unberührt. 9 Mehrere Wege: Freunde zusammen oder gemischt aufstellen, beides vertretbar; Matrix gesperrt, keine Eignung berührt.
 Chris-Regel „Jeder Kader hat 2 bis 6 Personen“: die Beziehungen hängen am Spielerpaar, nicht am Slot, und funktionieren bei jeder Besetzung (bei zwei Slots gibt es höchstens ein Paar).
 
-## 10. Offene Fragen an Chris
+## 10. Fragen an Chris und seine Antworten (15.12.)
 
-1. **Startbeziehungen:** Soll alles bei null anfangen und nur aus den Spielen wachsen (mein Vorschlag, sonst wirkt es künstlich), oder gibt es Paare aus deiner Welt (Geschwister, alte Feinde), die von Anfang an Freunde oder Rivalen sein sollen? Dann brauche ich deine Liste.
-2. **Stimmung:** Sollen Freunde und Rivalen im Kader die Moral leicht bewegen (+1 / −1, gesamt höchstens ±3)? Das ist der einzige Weg, auf dem ein Manager Beziehungen in Punkte verwandelt. Alternative: nur Hinweise, keine Punkte.
-3. **Versöhnung:** Darf aus einem Erzfeind wieder ein Freund werden? Mein Vorschlag: aus Verrat und Verletzung bleibt **immer mindestens ein Rivale** (die Narbe), alles andere heilt mit Zeit und gemeinsamen Saisons.
-4. **Nebel:** Sieht man Beziehungen fremder Spieler erst, wenn man sie im Spiel erlebt oder den Spieler gescoutet hat (mein Vorschlag), oder sind sie für alle offen?
-5. **Folgen für die Teams:** Sollen viele Spieler-Fehden zwischen zwei Teams die Team-Rivalität (Derbys) langsam mitverschieben (höchstens ±0,5 je Saison)? Dann wächst aus Spielern ein echtes Derby. Ohne Ja bleibt die Team-Matrix, wie sie ist.
+1. **Startbeziehungen:** **Entschieden:** alles bei null, außer die Story-Texte sagen etwas anderes (Geschwister wie Kiti und Kati starten als Bund). Siehe Abschnitt 4, Start.
+2. **Stimmung** (Freund oder Rivale im Kader bewegt die Moral um +1 / −1, gesamt höchstens ±3; das ist der einzige Weg, auf dem ein Manager Beziehungen in Punkte verwandelt, Alternative: nur Hinweise): **noch offen, von Chris nicht beantwortet.** Bis dahin bleibt B7 (Stimmung) im Bauplan zurückgestellt, B1 bis B6 laufen ohne.
+3. **Versöhnung:** **Entschieden:** theoretisch ja, aber schwer. Narbe baut sich nur durch viele große Gegenereignisse ab (Abschnitt 3).
+4. **Nebel:** **Entschieden:** fremde Beziehungen deckt das Scouting auf (Abschnitt 6).
+5. **Folgen für die Teams** (Fehden verschieben Derbys um höchstens ±0,5 je Saison): **Entschieden:** möglich, ja. Gebaut wird es in Scheibe B8 nach den Verhaltens-Scheiben.
 
 ## 11. Verbrauch dieses Threads
 

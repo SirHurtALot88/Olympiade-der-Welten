@@ -26,7 +26,7 @@
   --gut:#62d394; --warn:#ff6058; --acht:#f3b54a; --heim:#F2A03D; --gast:#45B0C9;
   --pow:#e8695c; --spe:#5fcf8f; --men:#62a6ec; --soc:#f0c35a;
   /* Stufen der Beziehung */
-  --s-erz:#d8352e; --s-riv:#ff6058; --s-rei:#f3b54a; --s-bek:#9fd1b0; --s-fre:#62d394; --s-bund:#f0c35a;
+  --s-erz:#d8352e; --s-riv:#ff6058; --s-rei:#f3b54a; --s-bek:#9fd1b0; --s-fre:#62d394; --s-bund:#4da3ff;
   --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
   --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
   --schrift-haus:var(--haus); --schrift-zahl:var(--zahl);
@@ -272,7 +272,7 @@ body.still .buehne{height:100vh}
         <div style="--c:var(--acht)"><b>Zögern</b><span>Rivale im eigenen Team: hilft später, nie ganz verweigert</span></div>
       </div>
     </div>
-    <div class="fuss">Es steht die <b>Stufe als Wort</b>, keine Zahl. Fremde Beziehungen sieht man erst, wenn man sie im Spiel erlebt hat. Wirkung auf dem Feld hat nur Rivale, Freund und darüber; Reibung und Bekannte sind Anzeige und Kommentar.</div>
+    <div class="fuss">Es steht die <b>Stufe als Wort</b>, keine Zahl. <b>Bund</b> in unserem hellen Blau; Geschwister wie Kiti und Kati starten dort. Die Narbe baut sich nur durch viele große Gegenereignisse ab. Fremde Beziehungen deckt das Scouting auf. Wirkung auf dem Feld hat nur Rivale, Freund und darüber; Reibung und Bekannte sind Anzeige und Kommentar.</div>
   </section>
 
   <aside class="tafel verlauf">
@@ -342,7 +342,7 @@ body.still .buehne{height:100vh}
     </div>
     <div class="faden-zeile">
       <svg viewBox="0 0 34 24"><path d="M3 18 C 10 4, 24 4, 31 18" fill="none" stroke="#62d394" stroke-width="2.4" stroke-dasharray="4 3" stroke-linecap="round"/></svg>
-      <div class="w"><b>Freund in Gefahr.</b> Der Flügel dreht um und deckt ihn, Nutzen +0,3.<small>Bund, beide 1,4 m auseinander</small></div>
+      <div class="w"><b>Freund in Gefahr.</b> Der Flügel dreht um und deckt ihn, Nutzen +0,2.<small>Freund, beide 1,4 m auseinander</small></div>
     </div>
     <div class="faden-zeile">
       <svg viewBox="0 0 34 24"><path d="M3 18 C 10 4, 24 4, 31 18" fill="none" stroke="#f3b54a" stroke-width="2.4" stroke-dasharray="4 3" stroke-linecap="round"/></svg>
@@ -398,7 +398,7 @@ function zeichne(){
     const sx=wagen?(x1<x2?A.x+A.w/2:A.x-A.w/2):x1, sy=wagen?y1:(y1<y2?A.y+A.b/2:A.y-A.b/2);
     const ex=wagen?(x1<x2?B.x-B.w/2:B.x+B.w/2):x2, ey=wagen?y2:(y1<y2?B.y-B.b/2:B.y+B.b/2);
     p.setAttribute("d",`M${sx} ${sy} L${ex} ${ey}`);
-    p.setAttribute("stroke",farbe.replace("var(--s-bund)","#f0c35a").replace("var(--s-fre)","#62d394").replace("var(--s-rei)","#f3b54a"));
+    p.setAttribute("stroke",farbe.replace("var(--s-bund)","#4da3ff").replace("var(--s-fre)","#62d394").replace("var(--s-rei)","#f3b54a"));
     p.setAttribute("stroke-width","3");p.setAttribute("fill","none");
     if(art==="D")p.setAttribute("stroke-dasharray","8 6");
     svg.appendChild(p);
