@@ -70,6 +70,12 @@ Rein auf dem Papier, nichts gerechnet: Bild = Wertung wird erst beim Bau eines g
 
 Die Szenen zeigen 6 gegen 6. Mit weniger Spielern fallen die Rollen mit der kleinsten Wirkung zuerst weg: erst die zweite Blockerin und der zweite Verteidiger in der Tiefe, dann der Ersatz-Quarterback (A) bzw. der Trainer (C). Bei 2 gegen 2 bleiben Quarterback/Läufer gegen Verteidiger; Lese-Moment (A1), Lücke (A2) und Schub (B1) funktionieren weiter, der Graben-Stoß (B3) und die Challenge (C2) auch. Nur die Flagge in A3 braucht die Schiedsrichterin, die ohnehin keine Spielerin ist.
 
+## 5a. Entscheidung Chris (15.12., 12:42)
+
+- **Format 1 = A (Lese-Duell).** Gut so. Das Spielfeld wird noch größer: es muss nicht in einen Bildausschnitt passen, die Kamera folgt dem Ball (im Mockup mit `?karte=1` sieht man schon das ganze Stadion).
+- **Format 2 = B, aber umgebaut:** Der Graben liegt bei beiden Teams jeweils **vor der Touchdown-Linie** (nicht nur auf einer Seite). **In der Mitte des Feldes steht ein Korb, den man treffen muss.** Wie der Korb wirkt (Wurf, Punkte, Ballbesitz) ist noch offen.
+- Beide Formate müssen noch verfeinert werden. Der Mockup bleibt in dieser Fassung stehen; ein neuer Mockup folgt erst auf Auftrag vom Koordinator.
+
 ## 5. Empfehlung
 
 **A als Grundlage, dazu aus B Schub-Balken, Ballverlust und Graben als zweites Format (Goal-Line-Stand ersetzt), aus C Uhr, Besprechung und Challenge als Schlussviertel-Regeln.** Begründung: A löst das Hauptproblem (Entscheidungen sichtbar) und erbt den TDM-Körper am saubersten. B ist die Körper- und Chaos-Variante und passt zum Goal-Line-Format, das schon existiert. C erzeugt von selbst Comebacks, braucht aber die meisten neuen Regeln (Auszeiten, Challenge, Uhr stoppen) und eine Wertungsprüfung der Dauer.
