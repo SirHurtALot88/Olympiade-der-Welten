@@ -7,7 +7,7 @@ import { prisma } from "@/lib/db/client";
 import { DruckKnopf } from "./DruckKnopf";
 import { KARTENART_FARBE, kartenartOf, ordnerOf } from "@/lib/market/kartenart";
 import { ladeLadenhueterTage } from "@/lib/dashboard/ladenhueterTageLoad";
-import { berechneLadenhueter, LADENHUETER_TAGE, sortiereFuerOrdner, zaehle, type LadenhueterGruppe } from "@/lib/dashboard/ladenhueterTage";
+import { berechneLadenhueter, LADENHUETER_TAGE, sortiereFuerOrdner, waehleAus, zaehle, type LadenhueterGruppe } from "@/lib/dashboard/ladenhueterTage";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +44,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const nurMarkiert = sp.markiert === "1";
   const erg = await ladeLadenhueterTage(prisma);
   const z = zaehle(erg.zeilen, tage);
-  const treffer = sortiereFuerOrdner(erg.zeilen.filter((r) => r.tage > tage && (gruppe === "alle" || r.gruppe === gruppe) && (!nurMarkiert || r.markiert)));
+  const treffer = sortiereFuerOrdner(waehleAus(erg.zeilen, tage, gruppe, nurMarkiert));
   const markiertGesamt = erg.zeilen.filter((r) => r.tage > tage && r.markiert).length;
   const zeilen: ListeZeile[] = treffer.map((r) => ({
     id: r.id,
@@ -59,13 +59,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
       seit: BEZUG[r.bezug],
       gruppe: GRUPPEN.find((g) => g.key === r.gruppe)!.label,
       markiert: r.markiert ? "zum Auslisten markiert" : "",
-      status: [r.hidden ? "ausgeblendet" : "", r.ausgelistet ? "ausgelistet" : ""].filter(Boolean).join(", "),
+      status: [r.hidden ? "ausgeblendet" : "", r.beendet ? "bei eBay beendet" : ""].filter(Boolean).join(", "),
     },
     text: { preis: r.preis === null ? "–" : de2(r.preis) },
   }));
   const proOrdner = new Map<string, { mindest: number; teurer: number; gesamt: number }>();
-  for (const r of erg.zeilen) {
-    if (r.tage <= tage) continue;
+  for (const r of treffer) {
     const k = r.ordner ?? "Ordner unbekannt";
     const e = proOrdner.get(k) ?? proOrdner.set(k, { mindest: 0, teurer: 0, gesamt: 0 }).get(k)!;
     e.gesamt++;
@@ -79,8 +78,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
         <section className="bst-card">
           <h3>Anzahl je Grenze</h3>
           <p className="bst-sub">
-            Gezählt ab dem letzten Verkauf, bei nie verkauften Artikeln ab dem Einstellen (exakt aus dem Kampagnenbericht, sonst aus der eBay-Artikelnummer geschätzt). Nur Artikel mit
-            Bestand ({n(erg.mitBestand)}); ausgeblendete und ausgelistete zählen mit und sind in der Liste gekennzeichnet. {n(erg.ohneDatum)} Artikel ohne Verkauf und ohne Datum fehlen.
+            Gezählt ab dem letzten Verkauf, bei nie verkauften Artikeln ab dem Einstellen (exakt aus dem Kampagnenbericht, sonst aus der eBay-Artikelnummer geschätzt). Nur AKTIVE Artikel
+            mit Bestand zählen (bei eBay beendete nicht). Mit dem Filter „zum Auslisten markiert“ erscheinen auch schon beendete Artikel mit Bestand, damit sie aus den Ordnern geholt werden (Ramonas Liste). {n(erg.ohneDatum)} Artikel ohne Verkauf und ohne Datum fehlen.
           </p>
           <div className="tax-scroll">
             <table className="tax-table">

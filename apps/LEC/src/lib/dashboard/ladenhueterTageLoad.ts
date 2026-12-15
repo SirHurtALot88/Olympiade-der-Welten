@@ -19,6 +19,7 @@ export async function ladeLadenhueterTage(prisma: PrismaClient, now: Date = new 
         stock: a.stock,
         hidden: a.hidden,
         ausgelistet: a.ebayEndedAt !== null || a.delistMarkedAt !== null,
+        beendet: a.ebayEndedAt !== null,
         ordner: ordnerOf(seltenheit, kartenart),
         seltenheit,
         kartenart,

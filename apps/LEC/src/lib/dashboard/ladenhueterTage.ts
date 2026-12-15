@@ -23,6 +23,8 @@ export interface LadenhueterEingabe extends QuoteArtikel {
   kartenart: string | null;
   /** Von Chris zum Auslisten markiert (Drawer-Knopf). */
   markiert: boolean;
+  /** Bei eBay beendet (Shopseite meldet den Artikel nicht mehr als gelistet). */
+  beendet: boolean;
 }
 
 export type LadenhueterGruppe = "mindest" | "teurer" | "ohnePreis";
@@ -42,6 +44,7 @@ export interface LadenhueterZeile {
   seltenheit: string | null;
   kartenart: string | null;
   markiert: boolean;
+  beendet: boolean;
 }
 
 export interface LadenhueterErgebnis {
@@ -93,6 +96,7 @@ export function berechneLadenhueter(artikel: LadenhueterEingabe[], kurve: Kurven
       seltenheit: a.seltenheit,
       kartenart: a.kartenart,
       markiert: a.markiert,
+      beendet: a.beendet,
     });
   }
   return { zeilen, ohneDatum, mitBestand };
@@ -101,7 +105,7 @@ export function berechneLadenhueter(artikel: LadenhueterEingabe[], kurve: Kurven
 export function zaehle(zeilen: LadenhueterZeile[], tage: number): Record<LadenhueterGruppe | "alle", number> {
   const r = { alle: 0, mindest: 0, teurer: 0, ohnePreis: 0 };
   for (const z of zeilen) {
-    if (z.tage <= tage) continue;
+    if (z.tage <= tage || z.beendet) continue; // gezählt werden nur aktive Artikel
     r.alle++;
     r[z.gruppe]++;
   }
@@ -130,4 +134,12 @@ export function sortiereFuerOrdner(zeilen: LadenhueterZeile[]): LadenhueterZeile
       (a.kartenart ?? "~").localeCompare(b.kartenart ?? "~", "de") ||
       a.name.localeCompare(b.name, "de"),
   );
+}
+
+/**
+ * Auswahl für Liste und Druck. Normal nur aktive Artikel (bei eBay beendete zählen nicht mehr). Mit Filter "zum Auslisten markiert"
+ * kommen auch bei eBay schon beendete dazu, solange Bestand da ist: Ramonas Liste, damit sie aus den Ordnern geholt werden.
+ */
+export function waehleAus(zeilen: LadenhueterZeile[], tage: number, gruppe: string, nurMarkiert: boolean): LadenhueterZeile[] {
+  return zeilen.filter((r) => r.tage > tage && (gruppe === "alle" || r.gruppe === gruppe) && (nurMarkiert ? r.markiert : !r.beendet));
 }

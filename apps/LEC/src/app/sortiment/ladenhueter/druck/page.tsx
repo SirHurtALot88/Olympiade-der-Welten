@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db/client";
 import { KARTENART_FARBE } from "@/lib/market/kartenart";
 import { ladeLadenhueterTage } from "@/lib/dashboard/ladenhueterTageLoad";
-import { sortiereFuerOrdner } from "@/lib/dashboard/ladenhueterTage";
+import { sortiereFuerOrdner, waehleAus } from "@/lib/dashboard/ladenhueterTage";
 import { AutoDruck } from "./AutoDruck";
 import "./druck.css";
 
@@ -19,7 +19,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const gruppe = sp.gruppe === "mindest" || sp.gruppe === "teurer" || sp.gruppe === "ohnePreis" ? sp.gruppe : "alle";
   const nurMarkiert = sp.markiert === "1";
   const erg = await ladeLadenhueterTage(prisma);
-  const treffer = sortiereFuerOrdner(erg.zeilen.filter((r) => r.tage > tage && (gruppe === "alle" || r.gruppe === gruppe) && (!nurMarkiert || r.markiert)));
+  const treffer = sortiereFuerOrdner(waehleAus(erg.zeilen, tage, gruppe, nurMarkiert));
   const proOrdner = new Map<string, typeof treffer>();
   for (const r of treffer) {
     const k = r.ordner ?? "Ordner unbekannt";
@@ -60,6 +60,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
                   <td>
                     {r.name}
                     {r.markiert ? <b className="flag"> · markiert</b> : null}
+                    {r.beendet ? <b className="flag"> · bei eBay beendet</b> : null}
                   </td>
                   <td>{r.seltenheit ?? ""}</td>
                   <td>{r.kartenart ? `${r.kartenart}${KARTENART_FARBE[r.kartenart as keyof typeof KARTENART_FARBE] ? ` (${KARTENART_FARBE[r.kartenart as keyof typeof KARTENART_FARBE]})` : ""}` : ""}</td>

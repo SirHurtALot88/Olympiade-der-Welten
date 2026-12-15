@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { berechneLadenhueter, seltenheitRang, sortiereFuerOrdner, zaehle, type LadenhueterEingabe } from "./ladenhueterTage";
+import { berechneLadenhueter, waehleAus, seltenheitRang, sortiereFuerOrdner, zaehle, type LadenhueterEingabe } from "./ladenhueterTage";
 import { TAG_MS } from "./verkaufsquote";
 
 const now = new Date("2026-12-15T00:00:00Z");
 const vor = (t: number) => new Date(now.getTime() - t * TAG_MS);
 const a = (id: string, o: Partial<LadenhueterEingabe>): LadenhueterEingabe => ({
-  id, name: id, preis: 4.99, startExakt: null, itemIds: [], verkaeufe: [], stock: 1, hidden: false, ausgelistet: false, ordner: null, seltenheit: null, kartenart: null, markiert: false, ...o,
+  id, name: id, preis: 4.99, startExakt: null, itemIds: [], verkaeufe: [], stock: 1, hidden: false, ausgelistet: false, ordner: null, seltenheit: null, kartenart: null, markiert: false, beendet: false, ...o,
 });
 
 describe("Ladenhüter", () => {
@@ -40,5 +40,20 @@ describe("Ladenhüter", () => {
     );
     expect(sortiereFuerOrdner(e.zeilen).map((r) => r.id)).toEqual(["d", "c", "a", "b"]);
     expect(seltenheitRang("Quarter Century Secret Rare")).toBeGreaterThan(seltenheitRang("Ultra Rare"));
+  });
+  it("zählt nur aktive; markierte beendete erscheinen nur in der Markiert-Liste", () => {
+    const e = berechneLadenhueter(
+      [
+        a("aktiv", { startExakt: vor(600) }),
+        a("beendet", { startExakt: vor(600), beendet: true }),
+        a("beendetMarkiert", { startExakt: vor(600), beendet: true, markiert: true }),
+        a("aktivMarkiert", { startExakt: vor(600), markiert: true }),
+      ],
+      [],
+      now,
+    );
+    expect(zaehle(e.zeilen, 365).alle).toBe(2);
+    expect(waehleAus(e.zeilen, 365, "alle", false).map((r) => r.id).sort()).toEqual(["aktiv", "aktivMarkiert"]);
+    expect(waehleAus(e.zeilen, 365, "alle", true).map((r) => r.id).sort()).toEqual(["aktivMarkiert", "beendetMarkiert"]);
   });
 });
