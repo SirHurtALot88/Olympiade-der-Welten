@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
 
-import { de1, type HudZfEinblender, type HudZfRolle, type HudZfEintrag, type HudZfEtappe, type HudZfRundfahrt, type HudZfStand, type HudZfTafel } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
+import { de1, type HudZfEinblender, type HudZfRolle, type HudZfEintrag, type HudZfEtappe, type HudZfGruppe, type HudZfRundfahrt, type HudZfStand, type HudZfTafel } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 
 /**
  * ZEITFAHR-ANZEIGE, SCHEIBEN 2 UND 3 (14.12., Entwurf docs/design/zeitfahren-anzeige-13-12.md 3.4 bis 3.6, Mockup public/mockups/zeitfahren-anzeige-13-12.html):
@@ -429,6 +429,34 @@ export function ZfRundfahrtEnde({ rf, zf, portrait }: { rf: HudZfRundfahrt; zf: 
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/**
+ * RUNDFAHRT, FELD-ETAPPE (R7, 15.12., Mockup public/mockups/zeitfahren-rundfahrt-14-12.html „Gruppenleiste“): die Gruppen auf der Strecke von vorn nach hinten (Spitze, Hauptfeld, Verfolger, Abgehängt)
+ * mit Punkten in Teamfarbe (weißer Ring = Angriff, kleiner Keil = führt, Pfeil = löst gerade ab) und dem Abstand zwischen zwei Gruppen in Sekunden. Reine Anzeige, die Engine rechnet (`stand.zf.feld`).
+ */
+export function ZfGruppenLeiste({ feld }: { feld: HudZfGruppe[] }) {
+  const klasse = (g: HudZfGruppe) => (g.name === "Spitze" || g.name === "Spitzengruppe" ? "spitze" : g.name === "Abgehängt" ? "hinten" : g.name === "Nachzügler" ? "nach" : g.name === "Verfolger" ? "verf" : "feld");
+  const eng = feld.length >= 5;
+  const kurz = (n: string) => (!eng ? n : n === "Spitzengruppe" ? "Spitze" : n === "Verfolger" ? "Verf." : n === "Abgehängt" ? "Abg." : n === "Nachzügler" ? "Nachz." : n);
+  return (
+    <div className={`zfgl${eng ? " eng" : ""}`} data-testid="arena-zf-gruppen" title="Gruppen auf der Strecke, von vorn nach hinten; die Zahl dazwischen ist der Abstand in Sekunden">
+      {feld.map((g, i) => (
+        <Fragment key={`${g.name}|${g.mitglieder[0]?.id ?? i}`}>
+          {i > 0 ? <span className="lue t" title={`${g.abM.toLocaleString("de-DE", { maximumFractionDigits: 1 })} m`}>{de1(g.ab)} s</span> : null}
+          <div className={`gr ${klasse(g)}`}>
+            <small>{kurz(g.name)} · {g.n}</small>
+            <div className="dots">
+              {g.mitglieder.map((m) => (
+                <i key={m.id} className={`${m.seite ? "g" : ""} ${m.angriff ? "att" : ""} ${m.fuehrt ? "fh" : ""} ${m.aus ? "aus" : ""}`} title={`${m.n}${m.aus ? " löst ab" : m.fuehrt ? " führt" : ""} · Kraft ${m.kraft} %`} />
+              ))}
+            </div>
+            <b>{g.mitglieder.some((m) => m.aus) ? `${g.mitglieder.find((m) => m.aus)?.n} löst ab` : g.n <= 3 ? g.mitglieder.map((m) => m.n).join(" · ") : `vorn: ${g.mitglieder[0].n}`}</b>
+          </div>
+        </Fragment>
+      ))}
     </div>
   );
 }
