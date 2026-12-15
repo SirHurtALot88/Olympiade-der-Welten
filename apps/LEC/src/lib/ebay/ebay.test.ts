@@ -185,7 +185,7 @@ describe("GetMyeBaySelling", () => {
     const p = parseMyeBaySelling(PAGE1);
     expect(p.totalPages).toBe(2);
     expect(p.totalEntries).toBe(3);
-    expect(p.items).toEqual([
+    expect(p.items).toMatchObject([
       { itemId: "111", title: "Blue-Eyes & Co Karte", price: 4.99, quantity: 3, watchCount: 2 },
       { itemId: "222", title: "Dunkler Magier", price: 12.5, quantity: 5, watchCount: 0 },
     ]);

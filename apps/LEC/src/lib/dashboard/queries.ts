@@ -12,6 +12,7 @@ import { loadAdRate, loadEbayPromo, loadOrderShipping } from "../orders/ebayProm
 import type { EbayPromo } from "../pricing/ebayFees";
 import { PREISKALKULATION_UST } from "../tax/regime";
 import { loadAngebotErledigt } from "../traffic/angebotErledigt";
+import { ebayPreisFrisch } from "../ebay/preisFrisch";
 
 export interface ArticleAggregatesResult {
   aggregates: ArticleAggregate[];
@@ -251,6 +252,7 @@ export async function loadArticleAggregates(
     }
 
     const billbeeVk = article.currentVk !== null && article.currentVk > 0;
+    const ebayFrisch = ebayPreisFrisch(article, nowForPace);
 
     return {
       articleId: article.id,
@@ -318,11 +320,11 @@ export async function loadArticleAggregates(
       adFees: article.adFees,
       marketOverride: article.marketOverride,
       marketOverrideAt: article.marketOverrideAt,
-      // Der VK aus Billbee gilt (Chris pflegt ihn dort); der eBay-Shop-Preis ist nur Rueckfall,
-      // wenn Billbee keinen hat -- der Shop-Abruf ist derzeit gesperrt, sein Preis veraltet.
-      currentVk: billbeeVk ? article.currentVk : (article.ebayPrice ?? article.currentVk),
-      vkSource: billbeeVk ? "billbee" : article.ebayPrice !== null ? "ebay" : article.currentVk !== null ? "billbee" : null,
-      vkAt: !billbeeVk && article.ebayPrice !== null ? article.ebayPriceAt : null,
+      // Aktueller Preis direkt aus eBay (Abgleich angeboteAbgleich.ts, Chris 15.12.2026) hat Vorrang: Billbee übernimmt bei eBay geänderte
+      // Preise nicht. Sonst gilt der VK aus Billbee; ein alter eBay-Preis ist nur Rückfall, wenn Billbee keinen hat.
+      currentVk: ebayFrisch ? article.ebayPrice : billbeeVk ? article.currentVk : (article.ebayPrice ?? article.currentVk),
+      vkSource: ebayFrisch ? "ebay" : billbeeVk ? "billbee" : article.ebayPrice !== null ? "ebay" : article.currentVk !== null ? "billbee" : null,
+      vkAt: ebayFrisch || (!billbeeVk && article.ebayPrice !== null) ? article.ebayPriceAt : null,
       currentEk: article.currentEk,
       ebayItemId: article.ebayItemId ?? factItemByArticle.get(article.id) ?? null,
       ebayTitle: factTitleByArticle.get(article.id) ?? null,
