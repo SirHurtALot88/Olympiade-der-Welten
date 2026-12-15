@@ -191,7 +191,22 @@ export interface SichtArmErgebnis {
   gegenVergleich: { impressionen: number | null; klicks: number | null; verkaeufe: number | null } | null;
 }
 
+/** Gesamter Shop je Woche (alle Angebote, `AdWeek`): Chris 15.12.2026, Ziel „ROAS über die nächsten Wochen steigern“. */
+export interface ShopWoche {
+  montag: string;
+  anzeigenUmsatz: number;
+  gebuehr: number;
+  /** Anzeigenumsatz ÷ Gebühr; null ohne Gebühr. */
+  roas: number | null;
+  verkauftAnzeige: number;
+  verkauftOrganisch: number;
+  impressionen: number;
+  klicks: number;
+}
+
 export interface SichtAuswertung {
+  /** Gesamt-ROAS je Woche (Vergleichs- und Testwochen und alles danach bis heute); fehlt bei älteren gespeicherten Auswertungen. */
+  shop?: ShopWoche[];
   vorherWochen: string[];
   testWochen: string[];
   /** Testwochen, deren Zahlen schon da sind. */
