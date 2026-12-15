@@ -1,7 +1,9 @@
 import { AppShell } from "@/components/shell/AppShell";
 import { Erklaerung } from "@/components/shell/Erklaerung";
 import { SortierListe, type ListeSpalte, type ListeZeile } from "@/components/sortiment/SortierListe";
-import { Pruefliste, TestAnlegen, TestKnoepfe } from "@/components/tests/TestsClient";
+import { Pruefliste, SichtKnoepfe, TestAnlegen, TestKnoepfe } from "@/components/tests/TestsClient";
+import { standSichtbarkeit, vorschauSichtbarkeit } from "@/lib/experiments/sichtbarkeitStore";
+import type { SichtArm, SichtAuswertung, SichtPlan } from "@/lib/experiments/sichtbarkeit";
 import "@/components/orders/bestellungen.css";
 import "@/components/tax/tax.css";
 import "@/components/ads/ads.css";
@@ -156,7 +158,63 @@ function umstellListe(t: TestView, art: Map<string, ArtInfo>, zurueck: boolean):
   });
 }
 
-function TestKarte({ t, ev, art }: { t: TestView; ev: TestEvaluation | PortoVergleich | null; art: Map<string, ArtInfo> }) {
+const ARM_NAME: Record<SichtArm, string> = { vergleich: "Vergleich (Satz bleibt)", "17.5": "17,5 %", "20": "20 %" };
+
+function SichtVorschau({ plan }: { plan: Pick<SichtPlan, "kandidaten" | "schwaechste" | "grenze" | "kosten" | "gruppen"> }) {
+  return (
+    <div className="tax-scroll">
+      <p className="bst-sub">
+        {plan.kandidaten} Angebote bis 20 € mit Bestand (ohne die Ladenhüter-Werbung bis 13.02.2027, ohne Angebote unter 30 Tagen), davon die schwächsten 25 %: <b>{plan.schwaechste}</b>
+        {plan.grenze ? <> (höchstens {plan.grenze.sold} Verkäufe im eBay-Zeitraum und {num(plan.grenze.clicksPerDay, 2)} Klicks je Tag)</> : null}.
+        Mehrkosten in 30 Tagen bei gleich vielen Verkäufen etwa <b>{eur(plan.kosten.mehrkosten30)}</b>, bei doppelt so vielen Verkäufen etwa {eur(plan.kosten.mehrkosten30Doppelt)} (Gebühr bisher {eur(plan.kosten.gebuehr30Vorher)}).
+      </p>
+      <table className="tax-table">
+        <thead><tr><th>Gruppe</th><th className="num">Artikel</th><th className="num">Satz vorher Ø</th><th className="num">Preis Ø</th><th className="num">Verkäufe 90 T</th><th className="num">Klicks/Tag</th><th className="num">Impressionen/Tag</th></tr></thead>
+        <tbody>
+          {plan.gruppen.map((g) => (
+            <tr key={g.arm}><td>{ARM_NAME[g.arm]}</td><td className="num">{g.artikel}</td><td className="num">{num(g.schnittSatzVorher)} %</td><td className="num">{eur(g.schnittPreis)}</td><td className="num">{g.verkaeufe90}</td><td className="num">{num(g.klicksJeTag, 1)}</td><td className="num">{g.impressionenJeTag}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function SichtTabelle({ a }: { a: SichtAuswertung }) {
+  const pp = (x: number | null) => (x === null ? "–" : `${x >= 0 ? "+" : "−"}${num(Math.abs(x) * 100, 0)} %`);
+  return (
+    <div className="tax-scroll">
+      <p className="bst-sub">Vergleichswochen ab {a.vorherWochen.map((m) => dmy(m)).join(", ")}; Testwochen ab {a.testWochen.map((m) => dmy(m)).join(", ")} ({a.vorhandeneTestWochen.length} von {a.testWochen.length} schon da).</p>
+      <table className="tax-table">
+        <thead><tr><th>Gruppe</th><th className="num">Artikel</th><th className="num">Impressionen</th><th className="num">Klicks</th><th className="num">Verkäufe</th><th className="num">Anzeigengebühr</th><th className="num">Impr. gegen Vergleich</th><th className="num">Klicks gegen Vergleich</th><th className="num">Verkäufe gegen Vergleich</th></tr></thead>
+        <tbody>
+          {a.arme.map((e) => (
+            <tr key={e.arm}>
+              <td>{ARM_NAME[e.arm]}</td>
+              <td className="num">{e.artikel}</td>
+              <td className="num">{e.nachher.adImpressions + e.nachher.organicImpressions} ({pp(e.aenderung.impressionen)})</td>
+              <td className="num">{e.nachher.adClicks} ({pp(e.aenderung.klicks)})</td>
+              <td className="num">{e.nachher.adSold + e.nachher.organicSold} ({pp(e.aenderung.verkaeufe)})</td>
+              <td className="num">{eur(e.nachher.adFees)} ({pp(e.aenderung.gebuehr)})</td>
+              <td className="num">{pp(e.gegenVergleich?.impressionen ?? null)}</td>
+              <td className="num">{pp(e.gegenVergleich?.klicks ?? null)}</td>
+              <td className="num">{pp(e.gegenVergleich?.verkaeufe ?? null)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <Erklaerung>
+        In Klammern: Änderung je Woche gegen die eigenen Wochen vor dem Test. „Gegen Vergleich“: diese Änderung minus die Änderung der Vergleichsgruppe
+        (gleich schwache Angebote, per Los gezogen, Satz unverändert). Erst diese Zahl zeigt den Effekt des höheren Satzes; Weihnachten und Saison stecken in beiden Gruppen.
+        Verkäufe sind bei schwachen Angeboten selten: Impressionen und Klicks sind die verlässlicheren Zeichen.
+      </Erklaerung>
+    </div>
+  );
+}
+
+type SichtStand = Awaited<ReturnType<typeof standSichtbarkeit>>;
+
+function TestKarte({ t, ev, art, sicht }: { t: TestView; ev: TestEvaluation | PortoVergleich | null; art: Map<string, ArtInfo>; sicht: SichtStand }) {
   const gruppen = t.groupA.length + t.groupB.length > 0;
   const umgestellt = typeof t.params.umgestelltAm === "string" ? (t.params.umgestelltAm as string) : null;
   const liste = t.kind === "kleinpreis" || t.kind === "deutsch";
@@ -208,8 +266,15 @@ function TestKarte({ t, ev, art }: { t: TestView; ev: TestEvaluation | PortoVerg
       )}
       {t.kind === "auslandsporto" && <p className="bst-sub">Stichtag {typeof t.params.stichtag === "string" ? dmy(t.params.stichtag) : "–"}, Laufzeit {Number(t.params.weeks ?? 8)} Wochen. Österreich und Schweiz, Umsatz und Bestellungen je Woche gegen die gleiche Zahl Wochen davor.</p>}
       {t.kind === "pruefpunkte" && <Pruefliste id={t.id} punkte={(t.params.punkte as Pruefpunkt[]) ?? []} zu={t.status !== "laufend" && t.status !== "beendet"} />}
+      {t.kind === "sichtbarkeit" && sicht && sicht.id === t.id && (
+        <>
+          <p className="bst-sub">Testgruppen 17,5 % und 20 % zusammen {t.groupA.length} Angebote (Gruppe A), Vergleich {t.groupB.length} (Gruppe B). Alle drei Gruppen ändert die Montags-Runde bis zum Ende nicht.</p>
+          <SichtTabelle a={sicht.auswertung} />
+          <details><summary>Plan beim Start</summary><SichtVorschau plan={sicht.params.plan} /></details>
+        </>
+      )}
       {ev && (istPorto(ev) ? <PortoTabelle v={ev} /> : <GruppenTabelle t={t} ev={ev} />)}
-      <TestKnoepfe id={t.id} status={t.status} kind={t.kind} />
+      {t.kind === "sichtbarkeit" ? <SichtKnoepfe id={t.id} laufend={t.status === "laufend"} /> : <TestKnoepfe id={t.id} status={t.status} kind={t.kind} />}
     </section>
   );
 }
@@ -225,6 +290,9 @@ export default async function Page() {
   const aktiv = tests.filter((t) => t.status === "angelegt" || t.status === "laufend");
   const fertig = tests.filter((t) => t.status === "beendet" || t.status === "verworfen");
   const offeneTypen = aktiv.map((t) => t.kind);
+  const sicht = await standSichtbarkeit(prisma).catch(() => null);
+  const sichtLaeuft = aktiv.some((t) => t.kind === "sichtbarkeit");
+  const sichtVorschau = sichtLaeuft ? null : await vorschauSichtbarkeit(prisma, now).catch(() => null);
 
   return (
     <AppShell title="Werkzeuge · Tests" subtitle="Kleine, ehrliche Versuche: Los, Vergleichsgruppe, Auswertung. Erst nach Wochen entscheiden.">
@@ -238,13 +306,25 @@ export default async function Page() {
           <TestAnlegen vorhanden={offeneTypen} />
         </section>
 
+        {sichtVorschau && (
+          <section className="bst-card" id="sichtbarkeit">
+            <h3>Sichtbarkeitstest Anzeigensatz (Vorschau)</h3>
+            <p className="bst-sub">
+              Die schwächsten 25 % der Angebote bis 20 € (nach Verkäufen, dann Klicks und Impressionen je Tag) per Los in drei Gruppen: Vergleich, 17,5 % und 20 %.
+              Laufzeit: 4 ganze Wochen ab {dmy(sichtVorschau.wochen.test[0])}, Ende {dmy(sichtVorschau.wochen.ende)}; danach erinnert „Heute“ an die Auswertung.
+            </p>
+            <SichtVorschau plan={sichtVorschau.plan} />
+            <SichtKnoepfe id={null} laufend={false} />
+          </section>
+        )}
+
         <h2 className="bst-sub" style={{ margin: "16px 0 4px" }}>Laufende Tests ({aktiv.length})</h2>
         {aktiv.length === 0 && <p className="bst-sub">Gerade läuft kein Test.</p>}
-        {aktiv.map((t) => <TestKarte key={t.id} t={t} ev={ergebnisse.get(t.id) ?? null} art={art} />)}
+        {aktiv.map((t) => <TestKarte key={t.id} t={t} ev={ergebnisse.get(t.id) ?? null} art={art} sicht={sicht} />)}
 
         <h2 className="bst-sub" style={{ margin: "16px 0 4px" }}>Abgeschlossene Tests ({fertig.length})</h2>
         {fertig.length === 0 && <p className="bst-sub">Noch kein Test abgeschlossen.</p>}
-        {fertig.map((t) => <TestKarte key={t.id} t={t} ev={ergebnisse.get(t.id) ?? null} art={art} />)}
+        {fertig.map((t) => <TestKarte key={t.id} t={t} ev={ergebnisse.get(t.id) ?? null} art={art} sicht={sicht} />)}
         <section className="bst-card" id="billbee-tests">
           <h3>Billbee-Prüfläufe B1 bis B3</h3>
           <BillbeeApiTests />

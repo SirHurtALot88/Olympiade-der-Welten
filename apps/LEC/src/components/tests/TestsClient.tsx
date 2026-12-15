@@ -102,3 +102,38 @@ export function Pruefliste({ id, punkte, zu }: { id: string; punkte: Pruefpunkt[
     </ul>
   );
 }
+
+/** Sichtbarkeitstest Anzeigensatz: starten bzw. beenden (zurück auf die alten Sätze oder Sätze behalten). */
+export function SichtKnoepfe({ id, laufend }: { id: string | null; laufend: boolean }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  async function call(body: Record<string, unknown>) {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await fetch("/api/ads/sichtbarkeit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const d = (await r.json().catch(() => null)) as { error?: string } | null;
+      if (!r.ok) setMsg(d?.error ?? "Fehlgeschlagen.");
+      else router.refresh();
+    } catch {
+      setMsg("Keine Verbindung.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="ads-actions" style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+      {!laufend && (
+        <button className="bst-btn pri" disabled={busy} onClick={() => confirm("Sichtbarkeitstest starten? Die Testgruppen gehen sofort bei eBay auf 17,5 bzw. 20 %.") && call({ action: "start" })}>Sichtbarkeitstest starten</button>
+      )}
+      {laufend && id && (
+        <>
+          <button className="bst-btn" disabled={busy} onClick={() => confirm("Test beenden und die Testgruppen auf den Satz vor dem Test zurückstellen?") && call({ action: "ende", id, zurueck: true })}>Beenden: zurück auf die alten Sätze</button>
+          <button className="bst-btn" disabled={busy} onClick={() => confirm("Test beenden und die Testsätze behalten? Danach greifen die Montags-Regeln wieder.") && call({ action: "ende", id, zurueck: false })}>Beenden: Sätze behalten</button>
+        </>
+      )}
+      {msg && <small className="tax-msg">{msg}</small>}
+    </div>
+  );
+}

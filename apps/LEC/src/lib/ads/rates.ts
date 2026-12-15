@@ -60,7 +60,7 @@ async function writeChanges(prisma: PrismaClient, changes: RateChange[], source:
   const history = await loadRateHistory(prisma);
   const data = changes.map((c) => {
     const prev = currentRate(history.get(c.articleId)).rate;
-    return { articleId: c.articleId, rate: clampRate(c.newRate, source === "hand" ? HAND_RATE_MAX : RATE_MAX), since: now, reason: c.reason, prevRate: prev, source, batch };
+    return { articleId: c.articleId, rate: clampRate(c.newRate, source === "hand" || source === "test" ? HAND_RATE_MAX : RATE_MAX), since: now, reason: c.reason, prevRate: prev, source, batch };
   });
   await prisma.adRate.createMany({ data });
   return data.length;
