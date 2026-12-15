@@ -70,6 +70,11 @@ Die Burgmauer ist 2,6 m hoch und glatt. Allein: 9 s, drei Anläufe (Enforcer pra
 
 „B ist super, A ist auch gut und C auch. Ich will das alles.“ Damit gilt: **A, B und C kommen alle als Stationen auf einem Kurs, mit allen Momenten.** Chris will außerdem, dass daraus ein **Pool an Hindernissen** wird, aus dem mehrere Strecken zusammengesetzt werden; jedes Hindernis verlangt andere Stats, sodass jemand, der an Hindernis 1 schnell ist, am letzten Zeit verlieren kann. Der Pool (mehr Hindernisse in dieser Qualität, wechselnde Strecken, Stat-Profil je Hindernis) wird als eigenes Konzept in einem separaten Thread ausgearbeitet und steht nicht in dieser Doku.
 
+## Antworten Chris (15.12., 13:10)
+
+- **Kein Ausscheiden.** Wer von der Brücke fällt, muss von vorne noch einmal ran, bis er es geschafft hat. Die Aus-Bank in Variante B wird damit zu „zurück an den Anfang des Hindernisses“, die Spalte „Raus“ in der Tafel entfällt oder zählt Fehlversuche. Das Seilkappen bleibt, es kostet den Verfolger Zeit statt ihn zu entfernen.
+- **Helfen bringt immer Helferpunkte** (Mauer, Räuberleiter, Seil, jede Hilfe). Daraus wird eine Auszeichnung **Helfer der Saison**, die bei den Top-Playern mitgeführt wird (Support-Spalte, Spielerakte, Rekordbuch; passt zu „Hilfsbereitester der Saison“ aus der Teamhilfe-Entscheidung vom 13.12.).
+
 ## Was sich gut mischen lässt (Empfehlung)
 
 Die drei Varianten sind drei Stationen desselben Kurses und widersprechen sich nicht:
@@ -97,8 +102,8 @@ Empfehlung: **A + B + C als drei Stationen, zuerst die Mauer (C) bauen**, weil H
 ## Offene Fragen an Chris
 
 1. **Mischung:** entschieden (Chris 15.12.): alle drei als Stationen eines Kurses, alle Momente. Offen bleibt nur die Baureihenfolge (Empfehlung: Mauer zuerst).
-2. **Raus:** Darf ein Sturz von der Brücke einen Läufer wirklich aus der Welle nehmen (Aus-Bank, Nerven eingefroren), oder soll er nur Zeit kosten?
-3. **Helfen:** Soll Helfen an der Mauer einen Helferpunkt bringen, der in der Support-Spalte und im „Hilfsbereitesten der Saison“ zählt?
+2. **Raus:** entschieden (Chris 15.12. 13:10), siehe oben.
+3. **Helfen:** entschieden (Chris 15.12. 13:10), siehe oben.
 
 ## Zum Mockup selbst
 
