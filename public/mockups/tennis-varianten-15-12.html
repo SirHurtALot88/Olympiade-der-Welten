@@ -6,9 +6,9 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Varianten-Mockup nach docs/design/disziplinen-spannung-15-12.md, Abschnitt 8. Doku: docs/design/tennis-varianten-15-12.md.
-     Drei gestellte Iso-Szenen (A Schlagwahl im Doppel, B Der Platz greift ein mit Hindernissen, C Wen greife ich an: Zielwahl im Doppel). NICHTS ist gerechnet:
+     Drei gestellte Iso-Szenen (A Schlagwahl im Doppel, B Rundlauf, C Wen greife ich an: Zielwahl im Doppel). NICHTS ist gerechnet:
      Figuren, Ball und Effekte folgen einem Drehbuch aus Zeitmarken, der Spielstand und die Verlaufskurve werden aus den Punktzeiten abgeleitet.
-     Figuren (Gehen, Angriff, Treffer), Schiedsrichter (Stehen, Pfiff) und die Böden sind vorhandene Bilder; Netz, Linien, Hochstuhl, Ball, Zielmarken, Bretterwand, Schlammloch, Stachelfalle, Pfeile, Karten und Effekte sind gezeichnete Platzhalter.
+     Figuren (Gehen, Angriff, Treffer), Schiedsrichter (Stehen, Pfiff) und die Böden sind vorhandene Bilder; Netz, Linien, Hochstuhl, Ball, Zielmarken, Zielpfeile, Rufwellen, Karten und Effekte sind gezeichnete Platzhalter.
      Aufruf: ?v=A|B|C, &t=Sekunde, &pause=1, &karte=1 (ganzes Feld) -->
 <style>
 @font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
@@ -563,55 +563,54 @@ VAR.A={id:"A",name:"Schlagwahl",T:28,pole:["Peaches vorn","Crusaders vorn"],auss
     return schlussSetzen(b); },
   zeilen(t){ return hinweisZeilen(t); } };
 
-// ---------- Hindernisse (gezeichnete Platzhalter, für den Bau in Iso nachzubestellen) ----------
-function schlammBauen(b,x,y,rx,ry){ b.D.push({tiefe:t=>-20,z:t=>{ ell(x,y,0,rx,ry,"#3a2616"); ell(x,y,0,rx*.82,ry*.8,"#4e3520"); ell(x-rx*.25,y-ry*.15,0,rx*.4,ry*.3,"rgba(176,136,92,.38)"); ell(x+rx*.3,y+ry*.2,0,rx*.22,ry*.18,"rgba(176,136,92,.28)"); ell(x,y,0,rx,ry,null,"rgba(18,9,4,.85)",1.5); }}); }
-function wandBauen(b,x0,x1,y,tBruch){ b.D.push({tiefe:t=>(x0+x1)/2+y,z:t=>{ const heil=t<tBruch,n=5; for(let k=0;k<n;k++){ const xa=x0+(x1-x0)*k/n,xb=x0+(x1-x0)*(k+1)/n-.06,h=heil?30:[6,3,9,2,5][k]; box(xa,y,xb,y+.5,0,h,k%2?"#a07a4c":"#8f6b40",k%2?"#76573a":"#68492c","#4a3320");
-    if(heil){ const q=P((xa+xb)/2,y+.5,15); c.strokeStyle="rgba(40,26,14,.55)"; c.lineWidth=1*CAM.z; c.beginPath(); c.moveTo(q[0]-2*CAM.z,q[1]-9*CAM.z); c.lineTo(q[0]+2*CAM.z,q[1]+9*CAM.z); c.stroke(); } } }}); }
-function stachelBauen(b,x,y,tAus){ b.D.push({tiefe:t=>x+y-.3,z:t=>{ const aus=tAus!=null&&t>=tAus&&t<tAus+1.8,up=aus?1:.45; box(x-.95,y-.7,x+.95,y+.7,0,2,"#2c2c33","#1b1b21","#131318");
-    for(let k=0;k<9;k++){ const rx=-.7+(k%3)*.7,ry=-.45+Math.floor(k/3)*.45,p=P(x+rx,y+ry,2),q=P(x+rx,y+ry,2+15*up*(.75+.25*hash2(k,1,3))); c.strokeStyle="#d5d9e2"; c.lineWidth=2.6*CAM.z; c.lineCap="round"; c.beginPath(); c.moveTo(p[0],p[1]); c.lineTo(q[0],q[1]); c.stroke(); c.fillStyle="#ffffff"; c.beginPath(); c.arc(q[0],q[1],1.5*CAM.z,0,7); c.fill(); } }}); }
-// erste Zeit, zu der eine Figur dem Punkt näher als r kommt (aus den fertigen Laufwegen)
-function zeitNahe(b,fi,x,y,r,t0,t1){ for(let t=t0;t<=t1;t+=.05){ const q=kxy(b.F[fi].k,t); if(Math.hypot(q[0]-x,q[1]-y)<r)return t; } return null; }
+// Rundlauf: Reihe je Team. Wer geschlagen hat, stellt sich hinten an; Ausgeschiedene gehen an den Rand.
+function reihe(b,figs,front,waits,events){ let q=figs.slice(); const pos=k=>k===0?front:(waits[k-1]||waits[waits.length-1]);
+  q.forEach((f,k)=>{ b.F[f].stand[0]=[0,pos(k)[0],pos(k)[1]]; });
+  for(const e of events.slice().sort((x,y)=>x[0]-y[0])){ if(e[1]==="hit"){ q=q.filter(f=>f!==e[2]); q.push(e[2]); q.forEach((f,k)=>b.F[f].stand.push([e[0]+.8,pos(k)[0],pos(k)[1]])); }
+    else { q=q.filter(f=>f!==e[2]); b.F[e[2]].stand.push([e[0]+.5,e[3],e[4]]); q.forEach((f,k)=>b.F[f].stand.push([e[0]+.5,pos(k)[0],pos(k)[1]])); } } }
 
-// ===== B · Der Platz greift ein: Einzel mit Hindernissen =====
-VAR.B={id:"B",name:"Der Platz greift ein",T:30,pole:["Ronin vorn","Devastator vorn"],ausschnitt:"Einzel · 4:5 bis 6:6 · 2 bis 6 je Team",kopf:"Tennis · Einzel · Ruinenplatz",
-  fussStuhl:"Hindernisse gehören zum Platz. Der Stuhl straft nur Schaden, den einer mit Absicht anrichtet. Strafe heißt Aufschlag oder Pause, nie Punktabzug.",
-  regel:"Der Platz hat drei Dinge: eine Bretterwand (hält einen Treffer, Ball springt zurück), ein Schlammloch (Ball bleibt liegen, wer durchläuft, ist halb so schnell) und eine Stachelfalle (wer hinein läuft, spielt danach nur noch Slice). Jede Figur wägt je Lage: Ecke, Hindernis oder Risiko. Pille und Zielmarke zeigen die Wahl. Bei 2 bis 6 je Team teilen sich alle denselben Platz.",
-  warum:"Das Spiel wird zum Lesen des Platzes: Wer das Loch vor dem Gegner nutzt, gewinnt, wer die Falle unterschätzt, zahlt. Dreck mit Folgen, ohne dass der Stuhl strafen muss.",
-  preis:"Gezeichnet (für Iso nachbestellen): Bretterwand, Schlammloch, Stachelfalle. Vorhanden: Figuren, Treffer-Pose. Motor: Hindernis als Ort mit Wirkung (Rückprall, Totball, Tempo, Verletzung), Wahl aus Lage × Neigung − Risiko.",
-  momente:[["Über die Bande","Devastator deckt die Linie. Ronin wählt weder Ecke noch Linie, er spielt die Bretterwand an. Der Ball springt in die offene Ecke, die Wand zersplittert. Devastator kommt zu spät. 5:5."],
-           ["Stopp ins Schlammloch","Devastator kennt sein Loch. Sein Stopp bleibt im Schlamm liegen. Ronin muss durch: halbes Tempo, kein Ball mehr. 5:6."],
-           ["Die Falle in der Ecke","Ronin spielt in die Ecke mit den Spitzen. Devastator darf wählen: Ball verlieren oder durch die Falle. Er geht rein, trifft den Ball, humpelt und liefert nur noch einen Slice. 6:6."]],
-  minuten:[["Platz lesen: Wand, Loch, Falle. Jeder Schlag ist die Wahl zwischen Ecke und Hindernis.","Die Wand hält nur einmal: wer sie verbraucht, hat sie nicht mehr.","Platz lesen"],["Die ersten Hindernis-Schläge bringen Punkte, aber auch Umwege.","Das Loch bremst auch den, der den Ball hinlegt.","Hindernis"],["Nerven: Wer die Falle nutzt, riskiert den eigenen Körper.","Eine verletzte Figur spielt nur noch Slice.","Risiko"],["Satzball: Wand weg, Loch bekannt, Falle scharf. Es zählt, wer den Platz besser liest.","Ein Fehler gegen die eigene Falle dreht alles.","Ende"]],
-  bogen:[[0,-.12],[.7,.05],[1,.28],[1.5,.1],[2,-.1],[2.4,-.28],[3,.05],[3.4,.22],[3.9,.0],[4,.0]],
-  skript(){ const b=grund(30,[30,17],[{x0:3,y0:3,belag:"hart"}],{start:[4,5],aufschlag:[[0,0],[9.0,1],[19.0,0]]});
-    const ron=sp(b,"ronin",0,3.2,6.9), dva=sp(b,"devastator",1,26.8,10.6), sch=stuhlFigur(b,15,15.9);
+// ===== B · Rundlauf: alle laufen reihum, wer patzt, stört vom Rand =====
+VAR.B={id:"B",name:"Rundlauf",T:30,pole:["Peaches vorn","Crusaders vorn"],ausschnitt:"3 gegen 3 · 2 bis 6 je Team",kopf:"Tennis · Rundlauf",mid:"Rundlauf<br>Gegner raus",keineLage:true,
+  fussStuhl:"Der Stuhl sieht nur eine Stelle. Strafe heißt Verwarnung, Aufschlag oder Pause, nie Punktabzug.",
+  regel:"Alle Figuren eines Teams laufen reihum: ein Schlag, dann hinten anstellen. Wer den Ball nicht erreicht, scheidet aus und stört vom Rand (Bein stellen, Stuhl ablenken). Das letzte Team mit Figuren gewinnt. Mit 2 bis 6 je Team wird die Reihe länger, jede Figur ist ständig dran. Je Schlag wählt sie: Ecke oder der Nächste in der Reihe.",
+  warum:"Alle sind immer beteiligt, und wer raus ist, hilft weiter mit Dreck. Ein Patzer tut weh, aber ein Spiel kann aus dem Rand heraus kippen.",
+  preis:"Keine neue Pose: Schlag, Laufen, Stolpern als Treffer-Pose. Gezeichnet: Zielpfeil, Stuhl-Blick, Karte. Motor: Reihe je Team, Ausfall bei verfehltem Ball, Störer wirkt nur aus unter 1,4 m.",
+  momente:[["Alle laufen mit","Jede Figur schlägt einmal und läuft hinten wieder an. Peaches haben schon einen Spieler am Rand (Ronin). Rahel und Camille wählen den Ball so, dass der Nächste der Gegner es schwer hat: Suzuna ist noch nicht da, Devastator kommt gerade erst zurück, Ithuriel ist müde."],
+           ["Ausgeschieden, nicht raus","Ithuriel erreicht die Ecke nicht und scheidet aus. Er geht an den Rand und gibt dort nicht auf: wer ausgeschieden ist, darf stören. Ronin steht schon dort und wartet."],
+           ["Der Störer schlägt zu","Camille und Rahel jagen Devastator in die Südecke, genau vor Ronin. Ithuriel protestiert so laut, dass der Stuhl zu ihm schaut. Ronin stellt das Bein, Devastator stürzt und scheidet aus. Der Stuhl verwarnt den Falschen. Suzuna steht allein und verliert die letzte Ecke."]],
+  minuten:[["Die Reihe läuft: jeder schlägt reihum, Ziel ist der Nächste in der Reihe. Man sieht, wer müde ist.","Wer zu oft die Ecken spielt, wird selbst müde.","Reihe"],["Das erste Ausscheiden: der Fehler kostet eine Figur, nicht einen Punkt.","Ein früher Fehler schwächt das ganze Team.","Ausfall"],["Die Störer am Rand: Bein, Zuruf, Ablenkung. Der Stuhl sieht nur eine Stelle.","Wer erwischt wird, bekommt eine Verwarnung, nie Punktabzug.","Störer"],["Der Letzte: kein Nachrücker, jeder Lauf zählt, eine Figur gegen die Reihe.","Der Letzte kann alles drehen, wenn die Gegner müde sind.","Finale"]],
+  bogen:[[0,-.15],[.7,-.1],[1,.0],[1.4,.2],[2,.1],[2.4,.28],[3,.18],[3.5,.4],[3.9,.55],[4,.55]],
+  skript(){ const b=grund(30,[30,17],[{x0:3,y0:3,belag:"hart"}],{start:[0,1],aufschlag:[[0,0]]});
+    const cam=sp(b,"camille",0,3.6,8.4), rah=sp(b,"rahel",0,2.0,12.0), ron=sp(b,"ronin",0,24.8,14.9,{schau:[[0,0,-1]]}), ith=sp(b,"ithuriel",1,26.4,8.6), suz=sp(b,"suzuna",1,28.4,6.6), dva=sp(b,"devastator",1,28.4,10.8), sch=stuhlFigur(b,15,15.9);
     bandenBauen(b); netzBauen(b,15,3);
-    const TW=5.25, WAND=[22.0,25.2,14.3], MUD=[10.2,5.4,1.5,1.0], TRAP=[24.5,11.4];
-    schlammBauen(b,MUD[0],MUD[1],MUD[2],MUD[3]); wandBauen(b,WAND[0],WAND[1],WAND[2],TW);
-    steh(b,ron,[[6.0,3.0,7.0],[9.6,3.4,7.0],[13.0,8.4,7.8],[14.7,9.7,6.2],[17.4,10.1,5.5],[19.2,3.2,6.9]]);
-    steh(b,dva,[[1.5,26.0,11.0],[3.8,22.5,6.0],[6.3,25.2,10.4],[7.4,26.0,11.8],[9.0,27.4,6.4],[17.0,26.8,9.0],[19.4,22.2,8.6]]);
-    // 1: Über die Bande
-    rally(b,[[1.2,ron,19.4,11.4,.75,"aufschlag",36],[2.6,dva,6.0,7.0,1.0,"grund",58],[4.3,ron,23.6,14.3,.95,"grund",64,"Über die Bande",{luft:true,z:30}]],{von:[2.7,6.9]});
-    ballSeg(b,TW,TW+1.1,[23.6,14.3,30],[26.2,12.2,0],18); b.fx.push({typ:"aufprall",t:TW+1.1,x:26.2,y:12.2}); ballSeg(b,TW+1.1,TW+2.0,[26.2,12.2,0],[27.9,11.2,6],14,{halte:1.2});
-    b.fx.push({typ:"hieb",t:TW,x:23.6,y:14.4,z:22},{typ:"splitter",t:TW,x:22.8,y:14.5,z:16},{typ:"splitter",t:TW,x:24.4,y:14.5,z:16});
-    b.F[dva].a.push([6.9,.5,"angriff"]); b.F[dva].pill.push([3.9,5.2,"deckt die Linie"],[6.4,7.6,"zu spät"]); b.F[ron].pill.push([6.4,7.8,"Wand statt Linie"]);
-    punkt(b,7.5,0,"Ball über die Bande");
-    // 2: Stopp ins Schlammloch
-    rally(b,[[10.4,dva,8.0,10.8,.8,"aufschlag",36],[11.9,ron,21.5,6.5,.95,"grund",56],[13.7,dva,10.2,5.2,1.2,"stopp",44,"Stopp ins Schlammloch",{luft:true,z:0}]],{von:[27.4,6.4]});
-    ballSeg(b,14.9,18.6,[10.2,5.2,0],[10.2,5.2,0],0); b.fx.push({typ:"platsch",t:14.9,x:10.2,y:5.2});
-    b.F[dva].pill.push([12.6,14.6,"kennt sein Loch"],[15.8,17.6,"lacht"]); b.F[dva].hupf.push([15.6,16.3]); b.F[ron].pill.push([15.2,17.4,"Schlamm: halbes Tempo"]); b.F[ron].hupf.push([16.3,16.9]);
-    punkt(b,15.6,1,"Ball tot im Schlamm");
-    // 3: Die Falle in der Ecke
-    rally(b,[[20.6,ron,19.8,11.2,.75,"aufschlag",36],[22.0,dva,7.0,8.0,1.0,"grund",58],[23.7,ron,24.5,12.0,1.1,"grund",64,"Ecke mit der Falle"],[25.3,dva,11.0,8.6,1.0,"grund",30,"humpelt: nur ein Slice"],[27.0,ron,25.5,4.4,.8,"grund",56,"nutzt das Humpeln"]],{von:[2.9,6.9]});
-    punkt(b,28.2,0,"Gegner humpelt");
-    schlussSetzen(b); const tS=zeitNahe(b,dva,TRAP[0],TRAP[1],.75,22.4,25.3)||24.3;
-    stachelBauen(b,TRAP[0],TRAP[1],tS); b.F[dva].a.push([tS,.5,"treffer"]); b.F[dva].hupf.push([tS,tS+.5]); b.F[dva].pill.push([tS-1.4,tS-.1,"Falle? Egal, Ball!"],[tS+.2,tS+1.9,"Aua"]); b.fx.push({typ:"hieb",t:tS,x:TRAP[0],y:TRAP[1],z:10}); b.fx.push({typ:"platsch",t:tS,x:TRAP[0],y:TRAP[1]});
-    b.schiri=[{t0:0,t1:5.25,n:"👁",w:"Ruinenplatz",s:"Hindernisse gehören zum Spiel",z:"ruhig"},{t0:5.25,t1:15.6,n:"✓",w:"Wand zerbrochen",s:"durch einen Spielzug: erlaubt, kein Foul",z:"erlaubt"},{t0:15.6,t1:22.4,n:"✓",w:"Schlammloch genutzt",s:"Teil des Platzes, keine Strafe",z:"erlaubt"},{t0:22.4,t1:null,n:"✓",w:"Stachelfalle",s:"Folge für die Figur, nicht für den Stand",z:"Folge"}];
-    b.hinweis=[[2.8,4.3,"Ronin wägt: offene Ecke (+2), Wand als Bande (+3), Devastator deckt die Linie (−)","#ffd37a"],[5.3,7.2,"Wand zersplittert: der Ball springt in die offene Ecke","#9be07a"],[12.4,14.8,"Devastator wägt: Linie (+1), Stopp ins Loch (+3, Ronin ist schwer)","#ffd37a"],[15.0,17.4,"Schlamm: Ronin nur halbes Tempo, der Ball bleibt liegen","#9be07a"],[23.2,25.2,"Devastator wägt: Ball verlieren (−3) oder Falle (−1, Verletzung)","#ffd37a"],[25.4,27.4,"Verletzte Figur: nur noch Slice, kein Winner mehr","#9be07a"]];
-    b.mom=[[1.0,8.4],[10.0,17.8],[20.2,29.0]];
-    b.kam=[[0,{x:15,y:8.5},1.5],[1.0,{x:15,y:8.5},1.6],[3.6,{x:19,y:10.5},1.8],[5.6,{x:24,y:11.5},2.1],[8.6,{x:15,y:8.5},1.5],[10.0,{x:15,y:8.5},1.6],[12.4,{x:13,y:7},1.7],[14.2,{x:10.5,y:6},2.2],[17.6,{x:15,y:8.5},1.5],[19.8,{x:15,y:8.5},1.6],[22.8,{x:22,y:10.8},2.1],[25.8,{x:19,y:9},1.7],[27.8,{x:21,y:7.5},1.9]];
-    return b; },
-  zeilen(t){ return hinweisZeilen(t); } };
+    reihe(b,[cam,rah],[3.6,8.4],[[2.0,12.0]],[[1.2,"hit",cam],[4.2,"hit",rah],[7.4,"hit",cam],[10.7,"hit",rah],[16.0,"hit",cam],[19.0,"hit",rah],[23.0,"hit",cam],[26.0,"hit",rah]]);
+    reihe(b,[ith,suz,dva],[26.4,8.6],[[28.4,6.6],[28.4,10.8]],[[2.6,"hit",ith],[5.8,"hit",suz],[9.1,"hit",dva],[12.6,"out",ith,9.0,15.2],[17.4,"hit",suz],[21.4,"out",dva,11.2,15.4],[24.4,"hit",suz]]);
+    // Ballwechsel 1 bis zum ersten Ausscheiden
+    rally(b,[[1.2,cam,19.4,11.4,.75,"aufschlag",36],[2.6,ith,6.0,7.0,1.0,"grund",58],[4.2,rah,23.0,4.4,1.0,"grund",58],[5.8,suz,6.4,12.0,1.0,"grund",58],[7.4,cam,25.0,12.6,1.1,"grund",62],[9.1,dva,6.0,5.0,1.0,"grund",58],[10.7,rah,25.4,3.8,1.1,"grund",62,"Ecke: Ithuriel ist müde"]],{von:[2.9,6.9]});
+    steh(b,ith,[[11.4,26.0,5.2],[12.1,25.6,4.2]]); b.F[ith].a.push([12.2,.5,"angriff"]);
+    b.fx.push({typ:"verb",t:3.3,t1:5.0,von:rah,nach:suz,col:"#F2A03D",txt:"zielt auf den Nächsten",stil:"pfeil"},{typ:"verb",t:6.5,t1:8.1,von:cam,nach:dva,col:"#F2A03D",txt:"Devastator kommt erst zurück",stil:"pfeil"},{typ:"verb",t:9.8,t1:11.4,von:rah,nach:ith,col:"#F2A03D",txt:"Ithuriel ist müde",stil:"pfeil"});
+    b.F[ith].pill.push([11.9,13.6,"kommt nicht hin"]); b.F[suz].pill.push([3.4,5.2,"noch nicht da"]); b.F[ron].pill.push([2.0,4.0,"am Rand: ausgeschieden"]);
+    punkt(b,12.6,0,"Ithuriel scheidet aus"); b.fx.push(tag(12.8,[ith],"Ausgeschieden: Ithuriel geht an den Rand",2.6));
+    b.F[ith].pill.push([14.6,16.4,"sinnt auf Rache"]); b.F[ron].pill.push([14.0,15.8,"wartet auf seine Chance"]);
+    // Ballwechsel 2: in die Südecke vor Ronin
+    rally(b,[[16.0,cam,19.8,11.4,.75,"aufschlag",36],[17.4,suz,6.0,6.5,1.0,"grund",58],[19.0,rah,24.2,12.8,1.1,"grund",62,"in die Südecke: dort sitzt Ronin"]],{von:[2.9,6.9]});
+    steh(b,dva,[[19.4,25.6,10.6],[20.2,25.0,13.7],[21.7,25.0,13.7]]); b.F[dva].a.push([20.3,.5,"treffer"]); b.F[dva].hupf.push([20.3,20.9]); b.F[dva].pill.push([19.4,20.2,"rennt in die Südecke"],[20.5,22.0,"gestolpert"]);
+    b.F[ron].a.push([20.0,.5,"angriff"]); b.F[ron].pill.push([19.0,20.2,"wartet am Rand"],[20.4,22.0,"Bein gestellt"]); b.fx.push({typ:"hieb",t:20.3,x:24.9,y:14.3,z:8});
+    b.F[ith].hupf.push([19.4,21.0]); b.F[ith].pill.push([19.5,21.0,"Protest: so ein Foul!"]); b.fx.push({typ:"zuruf",t:19.5,t1:21.0,von:ith,nach:sch});
+    blick(b,sch,0.5,15,8.5); blick(b,sch,19.4,9.0,15.2); kegel(b,19.4,21.6,9.0,15.2,2.2,"hört Ithuriel zu"); blick(b,sch,21.7,24.8,14.9);
+    punkt(b,21.4,0,"Devastator scheidet aus");
+    pfiff(b,sch,22.0); b.fx.push({typ:"karte",t:22.4,fig:ith,dauer:2.8}); b.verw=[[22.4,1]]; b.fx.push(tag(22.5,[ith],"Verwarnung für den Falschen: Ithuriel (Protest)",2.6));
+    // Ballwechsel 3: Suzuna allein
+    rally(b,[[23.0,cam,19.8,11.0,.75,"aufschlag",36],[24.4,suz,6.0,8.0,1.0,"grund",58,"allein: kein Nachrücker"],[26.0,rah,26.0,3.8,1.1,"grund",62,"weite Ecke: Suzuna ist allein"]],{von:[2.9,6.9]});
+    steh(b,suz,[[25.8,25.4,6.4],[27.0,26.4,4.4]]); b.F[suz].a.push([27.1,.5,"angriff"]); b.F[suz].pill.push([27.0,28.6,"kommt nicht hin"]);
+    b.fx.push({typ:"verb",t:25.0,t1:26.6,von:rah,nach:suz,col:"#F2A03D",txt:"Suzuna ist allein",stil:"pfeil"});
+    punkt(b,27.5,0,"Suzuna scheidet aus"); b.fx.push(tag(27.8,[cam,rah],"Alle Gegner raus: Death Peaches gewinnen",2.0));
+    b.schiri=[{t0:0,t1:19.4,n:"👁",w:"Schaut aufs Feld",s:"Die Reihe läuft, nichts zu beanstanden",z:"ruhig"},{t0:19.4,t1:21.7,n:"👁",w:"Hört Ithuriels Protest",s:"schaut zum Rand, nicht zur Südecke",z:"abgelenkt"},{t0:21.7,t1:null,n:"▲",w:"Verwarnung Ithuriel",s:"Protest am Rand, Ronins Bein blieb unbemerkt",z:"Gelb",k:"gelb"}];
+    b.hinweis=[[2.4,4.4,"Rahel wägt: Ecke (+1), der Nächste in der Reihe (+3: Suzuna ist noch nicht da)","#ffd37a"],[6.4,8.4,"Camille wägt: Devastator kommt gerade erst zurück (+3)","#ffd37a"],[9.8,12.0,"Rahel wägt: Ithuriel ist müde (+3), Mitte (−)","#ffd37a"],[19.4,21.4,"Ithuriel protestiert: der Stuhl schaut zu ihm, Ronin nutzt es","#ffd37a"],[24.6,26.0,"Suzuna ist allein: kein Nachrücker, jeder Lauf kostet Kraft","#9be07a"]];
+    b.mom=[[1.0,11.9],[12.0,18.8],[19.0,28.2]];
+    b.kam=[[0,{x:14,y:9},1.32],[1.0,{x:14.5,y:9},1.35],[3.5,{x:14.5,y:9},1.35],[9.6,{x:21,y:8},1.7],[11.4,{x:22,y:7},1.9],[13.4,{x:14,y:10.5},1.5],[16.0,{x:14.5,y:9.5},1.35],[19.4,{x:21,y:12.5},2.0],[22.2,{x:14.5,y:10.5},1.35],[23.4,{x:14.5,y:9},1.35],[26.0,{x:22,y:7},1.8],[28.4,{x:14.5,y:9},1.35]];
+    return schlussSetzen(b); },
+  zeilen(t){ const a=punkteBei(t); return '<div class="pz"><span class="pl">●</span><b>Noch dabei</b><span>Peaches · Crusaders</span><i>'+(3-a[1])+' : '+(3-a[0])+'</i></div>'+hinweisZeilen(t); } };
 
 // ===== C · Wen greife ich an: Doppel mit Zielwahl =====
 VAR.C={id:"C",name:"Wen greife ich an",T:28,pole:["Peaches vorn","Crusaders vorn"],ausschnitt:"Doppel · 4:5 bis 6:6 · 2 bis 6 je Team",kopf:"Tennis · Doppel · Zielwahl",

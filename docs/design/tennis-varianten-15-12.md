@@ -1,6 +1,6 @@
 # Tennis: drei Varianten für mehr Spannung (15.12.)
 
-**Stand 15.12. (zweite Runde):** Chris hat nach der ersten Runde nur A behalten. B und C sind komplett neu (Ansatz geändert, siehe unten); A ist unverändert. Die alten B (Sand, Wischspur, Zeitspiel) und C (zwei Plätze, ein Stuhl) sind nicht mehr im Mockup; ihre besten Teile stehen unter „Optionale Reste der ersten Runde“.
+**Stand 15.12. (dritte Runde):** Chris hat nach der ersten Runde nur A behalten, nach der zweiten (Hindernisse, Zielwahl) kein Format als echte Tennis-Alternative akzeptiert und den **Rundlauf** als neues B gewählt. A ist unverändert, B ist der Rundlauf. **C ist noch die Zielwahl der zweiten Runde und wird ersetzt:** Vorschlag **Multiball** (drei Bälle gleichzeitig, jede Figur deckt einen), wartet auf Chris' Ja. Die Hindernis-Fassung von B (Bretterwand, Schlammloch, Stachelfalle) ist nicht mehr im Mockup, Bilder und Text stehen unter „Verworfen“.
 
 Mockup: `public/mockups/tennis-varianten-15-12.html` (Reiter A, B, C; Aufruf `?v=A|B|C&t=<s>&pause=1`). Format nach `docs/design/disziplinen-spannung-15-12.md`, Abschnitt 8, gleiche Bauweise wie Showcase (PR #2300), Schach (#2303) und Battlefield (#2305). Ein günstiges Varianten-Mockup, kein Bau-Entwurf: Chris hakt an, was ihm gefällt, erst die Mischung wird ausgearbeitet. Nichts wird gerechnet, nichts bestellt, nichts an der Arena geändert. Standbilder: `/mnt/project-files/tennis-varianten/`.
 
@@ -19,48 +19,50 @@ Tennis ist heute Level 2: Das Duell je Slot ist gerechnet (Aufschlag, Druck-Rund
 - **Schiri:** hat nur Stehen und Pfiff, keine Gehen-Animation. Alle Schiri-Entscheidungen sind deshalb vom Stuhl aus gedacht (Blick, Wischspur, Pfiff, Karte). Strafen sind Verwarnung, verfallener erster Aufschlag, Strafaufschlag, **nie Punktabzug** (Konzept 12.12.).
 - **Matrix bleibt gesperrt.** Schlagwahl und Platzierung hängen an Intelligence und Awareness, Aushalten und Aufholen an Spirit, Stamina und Determination, Präzision und Stopp an Dexterity (Konzept 12.12., Abschnitt 13). Vor jedem Bau gilt die Mess-Regel: rho und Pp-Abweichung messen, nur nach Chris' Ja.
 
-## Die drei Varianten im Überblick
+## Die Varianten im Überblick
 
-| | A · Schlagwahl | B · Der Platz greift ein | C · Wen greife ich an |
+| | A · Schlagwahl | B · Rundlauf (neu) | C · Zielwahl (wird ersetzt) |
 |---|---|---|---|
-| Format | Doppel, ein Platz | Einzel (Solo), Ruinenplatz | Doppel, ein Platz, Zielwahl |
-| Idee | Jeder Schlag ist eine sichtbare Wahl: Lob, Cross, Stopp, Poach, Körperschuss | Der Platz hat Wand, Schlammloch, Falle. Jeder Schlag wählt zwischen Ecke und Hindernis | Wen greife ich an: den Schwachen, den Boss, die Lücke? Pfeile zeigen es, Partner rufen zu oder decken |
-| Objekte | Netz (Netzroller), Linien (IN), Hochstuhl | Bretterwand (hält einen Treffer, Rückprall), Schlammloch (Ball liegt tot, halbes Tempo), Stachelfalle (Verletzung, danach nur Slice) | Keine Hindernisse; Ziel-Pfeile, Rufwellen, Deckungslinie |
-| Entscheidungen | Lob über den Netzspieler, Poach-Lücke, Stopp gegen den tiefen Gegner | Wand statt Ecke, Stopp ins Loch, Falle oder Ball verlieren | Schwachen picken, Boss herausfordern (Ehre statt Lücke), Rache, Deckung der Mitte |
-| Dreck mit Folgen | Körperschuss: Verwarnung. Schläger werfen: 2. Verwarnung, Strafaufschlag | Folge trifft die Figur, nicht den Stand. Der Stuhl straft nur absichtlichen Schaden | Füße erlaubt, Körper aus kurzer Distanz wäre Verwarnung. Rache wird bemerkt |
-| Comeback | Satzball abgewehrt, 7:7 | 4:5 auf 6:6 über Wand, Loch, Falle | 4:5 auf 6:6 über Schwäche, Ehre, Rache |
-| Persönlichkeit | Neigung zu Lob, Cross, Risiko | Wagemut gegenüber der Falle, Kenntnis des Lochs | Hitzköpfe suchen Ehre und Rache, Ruhige die Lücke |
-| Team und Solo | Team: Doppel-Summe. Solo: Beitrag je Slot | Solo: eigener Tiebreak. Team: alle teilen denselben Platz | Team: Zielwahl und Deckung, Zuruf als Support. Solo: Zielwahl gegen den Gegner |
-| Neu im Bild | Ball mit Flughöhe, Zielmarke, Netzroller | Wand, Loch, Falle, Rückprall, Platsch | Pfeile, Deckungslinie, Rufwellen |
-| Aufwand im Bau | mittel (Ball und Schlagwahl) | mittel (Hindernis als Ort mit Wirkung, drei Requisiten) | niedrig bis mittel (Zielwahl, Anzeige, kein neues Asset) |
+| Format | Doppel, ein Platz | 3 gegen 3 am Netz, 2 bis 6 je Team, alle laufen reihum | Doppel, ein Platz |
+| Idee | Jeder Schlag ist eine sichtbare Wahl: Lob, Cross, Stopp, Poach, Körperschuss | Ein Schlag, dann hinten anstellen. Wer den Ball nicht erreicht, scheidet aus und stört vom Rand. Das letzte Team mit Figuren gewinnt | Wen greife ich an: Schwachen, Boss, Lücke? Pfeile, Zuruf, Deckung |
+| Entscheidungen | Lob über den Netzspieler, Poach-Lücke, Stopp gegen den tiefen Gegner | Ecke oder der Nächste in der Reihe (wer ist noch nicht da, wer kommt zurück, wer ist müde) | Schwachen picken, Ehre statt Lücke, Rache mit Deckung |
+| Dreck mit Folgen | Körperschuss: Verwarnung. Schläger werfen: 2. Verwarnung, Strafaufschlag | Der Ausgeschiedene am Rand stellt das Bein, der andere lenkt den Stuhl ab. Der Stuhl sieht nur eine Stelle und verwarnt den Falschen | Füße erlaubt, Körper aus kurzer Distanz wäre Verwarnung |
+| Comeback | Satzball abgewehrt, 7:7 | Peaches liegen 2 gegen 3 hinten und gewinnen über Ausfälle und den Störer am Rand | 4:5 auf 6:6 |
+| Alle beteiligt | Doppelpaare | Ja: ständig dran, und wer raus ist, stört weiter | Zielwahl und Deckung |
+| Neu im Bild | Ball mit Flughöhe, Zielmarke, Netzroller | Reihe, Ausscheiden, Rand, Stolpern, „Noch dabei“-Anzeige | Pfeile, Rufwellen |
+| Aufwand im Bau | mittel | mittel (Reihe, Ausfall, Störer mit Nähe unter 1,4 m) | niedrig |
 
-**Alle drei funktionieren mit 2 bis 6 Figuren je Team.** Das Mockup zeigt 2 gegen 2 beziehungsweise 1 gegen 1. Bei mehr Figuren spielen die Slots nacheinander (Tennis-Slots sind Duelle) oder als Doppelpaare; jede Figur trifft ihre Wahl für den eigenen Schlag, die anderen sichern oder rufen zu. B: Hindernisse sind Teil des Platzes und gelten für alle gleich. C: je Schlag ein Ziel, die übrigen decken die Mitte.
+**Zählweise im Mockup:** die Zahl oben ist „ausgeschiedene Gegner“, darunter steht „Noch dabei“ je Team. Die Verlaufskurve folgt den Ausfällen.
 
-## Spannungs-Check (Chris' Prämissen, 15.12.)
+**2 bis 6 je Team (B):** die Reihe wird einfach länger, jede Figur ist ständig dran, und es gibt mehr Figuren am Rand, die stören können. Die Störer wirken nur aus unter 1,4 Einheiten Abstand, nie aus der Ferne. A und C gelten ebenfalls für 2 bis 6 (je Schlag eine Figur, die anderen sichern).
 
-Die Szenen sind gestellt, die Kurven keine Messung.
+## Spannungs-Check B (Rundlauf)
 
-| Kriterium | A | B | C |
-|---|---|---|---|
-| Lesbar, wer führt | Spielstand, Satzball, Verlaufskurve | wie A | wie A |
-| Knappe Momente | 5:6, 6:6, 6:7, 7:7 | 4:5, 5:5, 5:6, 6:6 | 4:5, 5:5, 5:6, 6:6 |
-| Wendung und Comeback | Lob, Poach, Netzroller drehen den Satzball | Wand und Falle bringen zwei Punkte, das Loch einen für den Gegner | Rat ignoriert kostet, Rache mit Deckung bringt den Ausgleich |
-| Nicht gerusht | Ball braucht 0,4 bis 1,5 s Flugzeit, Zielmarke 0,85 s vor dem Schlag | Wahl vor dem Schlag, Wade durch den Schlamm 2 s, Falle als Wahl | Pfeil 1 bis 2 s vor dem Schlag, Rat und Antwort nacheinander |
-| Nähe-Regel | Körperschuss aus 3,3 Einheiten (Geschoss, kein Nahkampf) | Wand und Loch am Ball, Falle am Fuß der Figur (Abstand unter 0,75) | Pfeile sind Absicht, Gegner stehen am Netz, Schuss ist Ball |
+| Kriterium | B |
+|---|---|
+| Lesbar, wer führt | „Noch dabei 2 : 3“, Zahl der Ausfälle, Verlaufskurve |
+| Knappe Momente | 2 gegen 3, 2 gegen 2, 2 gegen 1, dann 2 gegen 0 |
+| Wendung und Comeback | Ausfälle drehen das Spiel, der Störer vom Rand entscheidet einen |
+| Nicht gerusht | Ecke, Reihe wechseln, 1,4 bis 1,6 s je Schlag, Protest und Stolpern je 2 s |
+| Nähe-Regel | Ronin ist 1,2 Einheiten von Devastator, als er das Bein stellt; Pfeile zeigen nur die Wahl |
 
-**Kontakt-Check der Bibel:** 1 Bild = Wertung: Spielstand und Kurve folgen den Punktzeiten, im Spiel die Rechnung selbst. 2 Kontakt und Dreck passend: Tennis hat keinen Körperkontakt über das Netz, der Dreck läuft über Ball, Platz und Stuhl. 3 Rollen: nicht gefordert. 4 Persönlichkeit sichtbar: Pillen mit Entscheidungsgrund. 5 Dreck mit Folgen: Karte, Aufschlagverlust, bei B Verletzung durch die Falle. 6 Spannung: siehe oben. 7 Dauer: 3 bis 5 Minuten, ohne Zeitlupe, Messung steht aus. 8 Varianten: Einzel, Doppel, Team. 9 Mehrere Wege: Kopf (Schlagwahl, Platzierung, Lesen des Platzes) und Kampf (Mut, Rache) bleiben als Neigungen.
+**Kontakt-Check der Bibel:** 1 Bild = Wertung: Ausfall und Zahlen folgen den Zeiten. 2 Kontakt und Dreck: Bein stellen aus Nähe, Protest. 3 Rollen: nicht gefordert. 4 Persönlichkeit: Pillen mit Grund. 5 Dreck mit Folgen: Karte für den Falschen. 6 Spannung: oben. 7 Dauer: 3 bis 5 Minuten, Messung steht aus. 8 Varianten: 2 bis 6 je Team. 9 Mehrere Wege: Kopf (Ziel in der Reihe wählen) und Kampf (Störer).
 
 ## Empfehlung
 
-1. **A als Grundlage**, wie bisher: der Ballwechsel mit Wahl. Ball als Geschoss und Netzroller sind die Bausteine, die jede Variante braucht.
-2. **C als Aufsatz auf A.** Zielwahl-Pfeil, Partner-Zuruf und Deckungslinie kosten kaum Assets und machen aus A ein Doppel, in dem man die Köpfe sieht. Das ist die billigste Steigerung.
-3. **B als Zweitformat auf eigenen Plätzen**, wenn die Hindernisse gefallen. Das ist die einzige Variante mit echten Objekt-Interaktionen und braucht drei Requisiten in Iso (Wand, Loch, Falle). Zuerst nur das Loch als Probe, dann der Rest (Probe-vor-Masse).
+1. **A als Grundlage**, wie bisher.
+2. **B Rundlauf als zweites Format**: es ist die echte Alternative, alle sind immer im Spiel, und der Ausfall mit dem Störer am Rand ist neu. Es braucht keine neue Pose.
+3. **C: Multiball vorschlagen** (drei Bälle, jede Figur deckt einen), erst nach Chris' Ja ins Mockup. Die alte Zielwahl bliebe höchstens als Aufsatz auf A.
 
 ## Offene Fragen an Chris
 
-1. Welche **Momente** nimmst du mit (Häkchen im Mockup, „Kopieren“ gibt die Mischung)?
-2. Sollen **Hindernisse auf dem Platz** (B) auf jedem Platz stehen oder nur auf einem eigenen „Ruinenplatz“ als Zweitformat?
-3. Darf **Rache** ein Gedächtnis haben, also über ein Spiel hinaus wirken (C: wer mich traf, wird später gejagt)?
+1. Passt der **Rundlauf** so, auch als gezogenes Format neben dem Doppel?
+2. Soll **C Multiball** werden (drei Bälle: Feuer, Eis, Blei)?
+3. Darf die **Störerin oder der Störer** vom Rand nur Bein und Ablenkung, oder auch Ball ablenken?
+
+## Verworfen (zweite Runde)
+
+Hindernis-Fassung von B: Bretterwand mit Rückprall, Schlammloch (Ball tot, halbes Tempo), Stachelfalle (Verletzung). Chris: keine Tennis-Alternative. Bilder und Skripte sind im Verlauf des PR (Commit e4741be48).
 
 ## Optionale Reste der ersten Runde
 
@@ -69,10 +71,10 @@ Aus der ersten Fassung ließen sich bei Bedarf als kleine Zusätze nachrüsten (
 ## Bekannte Grenzen des Mockups
 
 - Kein Publikum, kein Linienrichter, keine Ballkinder. Kein Heiler (nicht gefordert).
-- Schläger-Handrequisit und Schläger-Wurf sind gezeichnet. Bretterwand, Schlammloch und Stachelfalle sind einfache gezeichnete Platzhalter; vorhandene Bilder (`hind_wand`, `boden_schlamm`, `falle_spitzen`) sind Seitenansicht und für Iso neu zu bestellen (Probe-vor-Masse).
+- Schläger-Handrequisit, Schläger-Wurf, Pfeile und Karten sind gezeichnet. Der Rundlauf braucht keine neuen Assets; „Bein stellen“ ist im Mockup die vorhandene Angriff-Pose des Störers, das Stolpern die Treffer-Pose.
 - Netz im Spiel: das vorhandene Bild `arena/tennis/tennis-netz.png` ist Vorderansicht und für Iso neu zu bestellen.
 - Figuren: Camille, Rahel, Suzuna, Ithuriel, Ronin, Devastator aus dem Bestand.
-- Die Verletzung durch die Falle ist als vorhandene Treffer-Pose dargestellt; „humpelt“ steht nur als Pille.
+- Die Zählweise („ausgeschiedene Gegner“) ist für das Mockup gewählt; im Spiel wäre sie ein Teil der Team-Wertung und noch zu klären.
 
 ## Aufnahme-Rezept
 
