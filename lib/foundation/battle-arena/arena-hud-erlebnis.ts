@@ -157,7 +157,7 @@ export type HudZfRundfahrt = {
 /** Zeitfahren, Scheibe 2: ein Rennmoment als Einblender (Zwischenzeit, neue Bestzeit, knapp, Entscheidung, Sieg steht fest). Texte kommen fertig aus der Engine. */
 export type HudZfEinblender = {
   id: string;
-  art: "zz" | "best" | "knapp" | "letzter" | "fest" | "angriff";
+  art: "zz" | "best" | "knapp" | "letzter" | "fest" | "angriff" | "freund" | "rivale";
   seite: number;
   n: string;
   kopf: string;
