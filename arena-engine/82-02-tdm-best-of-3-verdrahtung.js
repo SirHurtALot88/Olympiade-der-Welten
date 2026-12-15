@@ -431,7 +431,7 @@
         if(wurf(A.idx,t,Z.treffer)>=A.treffer){ ereignisse.push({typ:"daneben", wer:A.idx, ziel:ziel.idx}); continue; }
         let Zi=ziel;
         let dmg=A.wucht*muede(A)*(schwach?1+P.schwachstelle.bonus:1)*A.befehl*(1-ziel.deckung)*sf(A)*sf(ziel);
-        const dk=decker.filter(y=>y.ward===ziel&&!abgefangen.has(y.D)&&y.D!==A&&kzwDist(y.D,ziel)<=KS.reich).sort((p,q)=>kzwDist(p.D,ziel)-kzwDist(q.D,ziel)||p.D.idx-q.D.idx)[0];
+        const dk=decker.filter(y=>y.ward===ziel&&!abgefangen.has(y.D)&&y.D!==A&&kzwDist(y.D,ziel)<=KS.reich&&(!(koerper&&tdmFlaecheAktiv()&&kzwKoerperNah(A))||kzwDist(y.D,A)<=KZW_KOERPER.flaeche.nahMax)).sort((p,q)=>kzwDist(p.D,ziel)-kzwDist(q.D,ziel)||p.D.idx-q.D.idx)[0];
         if(dk&&wurf(dk.D.idx*16+A.idx,t,Z.abfang)<kzwKlemme(KS.p+KS.pKlug*((dk.D.klug!=null?dk.D.klug:0.5)-0.5),0.05,0.95)){
           const D=dk.D; abgefangen.add(D); Zi=D; D.kzwAbfangWarte=KS.warte;
           dmg=A.wucht*muede(A)*(schwach?1+P.schwachstelle.bonus:1)*A.befehl*(1-D.deckung)*sf(A)*sf(D);

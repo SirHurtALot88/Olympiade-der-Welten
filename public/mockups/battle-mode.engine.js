@@ -73022,16 +73022,16 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const S=(o)=>setze(m,o,t0,k,dir);
       // Lache etwa so breit wie die Figur (Mockup), bei "wenig" halb so gross wie bei "voll".
       const lacheK=blutMenge==="wenig"?0.42:0.7;
-      const tropfen=(n)=>{ for(let i=0;i<n;i++)S({fx:"tropfen",pal:p,ziel:"fleck",dx:8+z()*26,tief:z()*10-3,dt:0.04+z()*0.18}); };
+      const tropfen=(n)=>{ if(m.wand)return; for(let i=0;i<n;i++)S({fx:"tropfen",pal:p,ziel:"fleck",dx:8+z()*26,tief:z()*10-3,dt:0.04+z()*0.18}); };   // P8e: an der Mauer fliegen keine Tropfen (ihr Bogen ginge in die Tribuene)
       const rauch=(farbe,n,dy)=>{ for(let i=0;i<n;i++)S({fx:"@rauch",farbe,frei:true,dx:(z()-0.5)*14,dy:(dy||-4)-z()*10,dt:z()*0.3}); };
       const splitterFx=st==="metall"?"metallsplitter":(st==="eis"||st==="kristall")?"eissplitter":"splitter";
       if(st==="rot"||st==="gruen"||st==="blau"||st==="schwarzrot"||st==="gold"){
         if(!nass)return;
         if(!tod){
           // Der Spritzer fliegt und vergeht; liegen bleiben die Tropfen (Flecken etwa 8 s).
-          S({fx:viel?"spritzer_gross":(m.anteil>=0.15?"spritzer_mittel":"spritzer_klein"),pal:p,dx:2,tief:z()*4-1});
+          if(!m.wand)S({fx:viel?"spritzer_gross":(m.anteil>=0.15?"spritzer_mittel":"spritzer_klein"),pal:p,dx:2,tief:z()*4-1});   // P8e: an der Mauer kein fliegender Spritzer
           tropfen(viel?3+Math.floor(z()*2):(z()<0.5?1:2));
-          if(viel)S({fx:"fontaene",pal:p,frei:true,dx:-2,dy:0,dt:0.04});
+          if(viel&&!m.wand)S({fx:"fontaene",pal:p,frei:true,dx:-2,dy:0,dt:0.04});
           if(st==="schwarzrot")rauch("#12070a",viel?2:1);
           if(st==="gold")S({fx:"glanz",pal:p,frei:true,dx:10,dy:-6,glueh:true,k:viel?1.2:0.9});
         }else{
@@ -73174,10 +73174,24 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // nur die Pause haelt sie an.
     if((running||done)&&!schnelldurchAktiv)blutKampfUhr+=dt;
   }
+  // P8e (nur Anzeige): Blut liegt und fliegt nur auf dem Boden der gemalten TDM-Buehne, nie auf Bande, Tribuene oder davor. Mit dem groesseren Feld stehen Figuren dicht an den Raendern; ein achteckiger
+  // Ausschnitt (Boden 28 x 18 m, Ecken abgeschnitten, 0,3 m Rand) begrenzt die Blut-Schicht. Ohne Stempel (Hebel tdmFlaeche("alt")) oder ohne gemalte Buehne: wie vorher.
+  function blutBodenKlemme(kr,fn){
+    if(!(kr&&kr.gemalt&&disc==="tdm"&&typeof tdmFlaecheAktiv==="function"&&tdmFlaecheAktiv())){ fn(); return; }
+    const B=KERN_BUEHNEN.tdm, r=0.3, c=2.2, P=[[c,r],[B.breite-c,r],[B.breite-r,c],[B.breite-r,B.tiefe-c],[B.breite-c,B.tiefe-r],[c,B.tiefe-r],[r,B.tiefe-c],[r,c]];
+    ctx.save();
+    try{
+      ctx.beginPath();
+      P.forEach((q,i)=>{ const b=kernProjekt(kr,q[0],q[1]); if(i)ctx.lineTo(b[0],b[1]); else ctx.moveTo(b[0],b[1]); });
+      ctx.closePath(); ctx.clip(); fn();
+    }finally{ ctx.restore(); }
+  }
   // Ort eines Kaempfers fuer den Effekt: Trefferpunkt auf Brusthoehe, Fusslinie, Flugrichtung vom Angreifer weg.
   function blutOrt(A,Z){
     const dir=(A&&A!==Z&&isFinite(A.x)&&Z.x<A.x)?-1:1;
-    return {x:Z.x-dir*6,y:Z.y-14,fuss:Z.y+17,dir};
+    // P8e (nur Anzeige): wer dicht an der hinteren oder seitlichen Mauer der gemalten TDM-Buehne steht (groesseres Feld), bekommt keinen fliegenden Spritzer, keine Tropfen und keine Fontaene (nur die Lache beim K.o.): der Bogen ginge ueber die Bande in die Tribuene (hinten, vorn und an den Seiten).
+    const wand=typeof tdmFlaecheAktiv==="function"&&tdmFlaecheAktiv()&&disc==="tdm"&&kernAktuell&&kernAktuell.gemalt&&(Z.y<100||Z.y>380||Z.x<110||Z.x>W-110);
+    return {x:Z.x-dir*6,y:Z.y-14,fuss:Z.y+17,dir,wand:!!wand};
   }
   // TREFFER: hpVorher = LP vor dem Schlag; Stufe nach dem, was wirklich an den LP ankam (Schild schluckt mit).
   // Quick-Sim (schnelldurchAktiv): tausende Ereignisse in Sekunden bei stehender Effekt-Uhr -- nichts melden (wie der Ton
@@ -73327,7 +73341,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(KP)zeichneKontrollpunkt();
     // BLUT-EFFEKTE: Flecken, Lachen, Truemmer und Laub liegen auf dem Boden, unter Linien und Figuren.
     blutKampfTakt();
-    if(kr)kernBodenMatrix(kr,()=>blutKampf.boden(ctx,blutKampfUhr)); else blutKampf.boden(ctx,blutKampfUhr);
+    if(kr)blutBodenKlemme(kr,()=>kernBodenMatrix(kr,()=>blutKampf.boden(ctx,blutKampfUhr))); else blutKampf.boden(ctx,blutKampfUhr);
     if(disc==="tdm"){
       const frontX=(teamFront(0)+teamFront(1))/2;
       if(tdmFrontLetzteX!=null && Math.abs(frontX-tdmFrontLetzteX)>0.05){
@@ -73669,7 +73683,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       ctx.beginPath();ctx.arc(pk0[0],pk0[1],2.4,0,6.3);ctx.fill();
     }
     // BLUT-EFFEKTE: fliegende Teile (Spritzer, Funken, Splitter ...) ueber den Figuren, unter Hieb und Schadenszahl.
-    blutKampf.oben(ctx,blutKampfUhr);
+    blutBodenKlemme(kr,()=>blutKampf.oben(ctx,blutKampfUhr));
     zeichneEffekte(1/60);
     // KOLLISIONSVERMEIDUNG FUER SCHWEBETEXTE (Audit-Fund Phase 5, 28.09., zweite Haelfte
     // desselben Befunds wie labelPositionen oben): loesen mehrere Kaempfer im selben
@@ -82300,6 +82314,17 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const dv=(at)=>(E+kappa*((attr[at]||0)-E)-R)/R;
     return kzwKlemme(0.5+S*KZW[art].hebelKlug*atts.reduce((s,at)=>s+g(at)*dv(at),0),0,1);
   }
+  // P8e: die gemalte Arena ist ein Rechteck 28 x 18 m mit abgerundeten Ecken (Radius 2,8 m, 61-10): im groesseren Feld stuenden Figuren in den Ecken sonst ausserhalb des Bodens (in der Tribuene).
+  // Das Feld (Leinwandpunkte 1240 x 470 = 28 x 18 m) bekommt dieselben Rundungen (`ecke` Meter Radius); wer in einer Ecke ausserhalb liegt, wird auf den Kreisbogen gesetzt.
+  function kzwEckenKlemme(k){
+    const E=KZW_KOERPER.flaeche.ecke, F=KZW.tdm.feld, FH=KZW_KOERPER.flaeche, mx=28/1240, my=18/470;
+    const xa=F.x0*mx, xb=F.x1*mx, ya=FH.y0*my, yb=FH.y1*my, cx=(xa+xb)/2, cy=(ya+yb)/2, hw=(xb-xa)/2-E, hh=(yb-ya)/2-E;
+    const gx=k.x*mx, gy=k.y*my, qx=Math.abs(gx-cx)-hw, qy=Math.abs(gy-cy)-hh;
+    if(qx<=0||qy<=0)return;
+    const d=Math.hypot(qx,qy); if(d<=E)return;
+    const f=E/d;
+    k.x=(cx+Math.sign(gx-cx)*(hw+qx*f))/mx; k.y=(cy+Math.sign(gy-cy)*(hh+qy*f))/my;
+  }
   // Startaufstellung. TDM: zwei Linien, die sich auf Armlaenge gegenueberstehen (der Anmarsch dorthin ist Anzeige, s.
   // tdmReplayStarten); Mini-DM: vier Plaetze auf einem Kreis (oben, rechts, unten, links wie die Buehne).
   // `variante` (01.12., Best of 3, TDM_SERIE): 0 = Linien (die Startaufstellung seit 28.11., bit-gleich), 1 = Weite Linien (mehr Anlauf, breiter
@@ -82372,7 +82397,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // die Bahnen der Nahkaempfer liegen dadurch weiter auseinander (bei sechs Nahkaempfern etwa 70 statt 55 Punkte). `zeileMax`: so weit liegen zwei Bahnen hoechstens auseinander.
     // REVIER: ein Zweikampf (zwei Nahkaempfer gehen sich gegenseitig an) trifft sich nicht mehr in der Mitte zwischen den beiden, sondern wandert je Takt um `revierZug` zum Revier seiner Bahn
     // (y = Mittel der beiden Bahnen, x = Feldmitte, je Bahn um `versatz` Punkte nach hinten versetzt: eine schraege Linie, die in der Iso-Ansicht quer durchs Bild laeuft): die Zweikaempfe liegen verteilt ueber das Feld statt aufeinander.
-    flaeche:Object.freeze({y0:36, y1:452, mitteY:244, zeileMax:96, revierZug:0.8, versatz:130, quer:2.4, hinterFront:3.2})
+    flaeche:Object.freeze({y0:36, y1:452, mitteY:244, zeileMax:96, revierZug:0.8, versatz:130, quer:2.4, hinterFront:3.2, nahMax:86, ecke:3.4})
   });
   // P8c: Messhebel `window.__arena.tdmFront("alt"|"neu"|null)`; ohne Hebel gilt "neu" (im Format respawn).
   let TDM_FRONT_EXPLIZIT=null;
@@ -82697,7 +82722,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       for(const k of stehend){ k.x+=vx; k.y+=vy; }
     }
     for(const k of stehend){
-      if(art==="tdm"){ const FHk=kzwFeldHoehe(koerper); k.x=kzwKlemme(k.x,K.feld.x0,K.feld.x1); k.y=kzwKlemme(k.y,FHk.lo,FHk.hi); }
+      if(art==="tdm"){ const FHk=kzwFeldHoehe(koerper); k.x=kzwKlemme(k.x,K.feld.x0,K.feld.x1); k.y=kzwKlemme(k.y,FHk.lo,FHk.hi); if(FHk.neu)kzwEckenKlemme(k); }   // P8e: die Ecken der Arena sind abgerundet
       else { const r=Math.hypot(k.x,k.y), rm=K.ring.rMax; if(r>rm){ k.x*=rm/r; k.y*=rm/r; } }
       k.x=Math.round(k.x*10)/10; k.y=Math.round(k.y*10)/10;
     }
@@ -82706,9 +82731,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       for(const x of angriffe){
         const ra=kzwKoerperArt(x.A);
         if(x.heilen)x.reicht=kzwDist(x.A,x.patient)<=KK.heilen.reich;                // P8b: heilen nur auf 2 m
-        else if(x.schutz)x.reicht=kzwDist(x.A,x.ziel)<=KK.schutz.schlag;            // P8b: wer schuetzt, schlaegt nur zu, wenn der Angreifer dicht dran steht
+        else if(x.schutz)x.reicht=kzwDist(x.A,x.ziel)<=(tdmFlaecheAktiv()?Math.min(KK.schutz.schlag,KK.flaeche.nahMax):KK.schutz.schlag);   // P8e: auch der Beschuetzer schlaegt nur bis `nahMax`            // P8b: wer schuetzt, schlaegt nur zu, wenn der Angreifer dicht dran steht
         else if(ra==="fern")x.reicht=kzwDist(x.A,x.ziel)<=KK.fern.reich;
         else if(ra==="heiler")x.reicht=kzwDist(x.A,x.ziel)<=KK.heiler.reich;
+        else if(tdmFlaecheAktiv()&&x.reicht)x.reicht=kzwDist(x.A,x.ziel)<=KK.flaeche.nahMax;   // P8e: harte Regel "Treffer nur bei echter Naehe": ein Nahkampf-Schlag zaehlt nur, wenn beide am Takt-Ende hoechstens `nahMax` (2 m) auseinander stehen, sonst laeuft er an
         if(front&&(x.rueck||x.kite))x.reicht=false;   // P8c: wer sich zurueckzieht oder ausweicht, schlaegt/zielt in dem Takt nicht
       }
       // REMPLER: ein Nahkaempfer, der auf seinem Weg (mindestens `lauf` in diesem Takt) neben einen ANDEREN gegnerischen Nahkaempfer als sein Ziel gerät: der steht im Weg und wird angerempelt.
@@ -83162,7 +83188,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(wurf(A.idx,t,Z.treffer)>=A.treffer){ ereignisse.push({typ:"daneben", wer:A.idx, ziel:ziel.idx}); continue; }
         let Zi=ziel;
         let dmg=A.wucht*muede(A)*(schwach?1+P.schwachstelle.bonus:1)*A.befehl*(1-ziel.deckung)*sf(A)*sf(ziel);
-        const dk=decker.filter(y=>y.ward===ziel&&!abgefangen.has(y.D)&&y.D!==A&&kzwDist(y.D,ziel)<=KS.reich).sort((p,q)=>kzwDist(p.D,ziel)-kzwDist(q.D,ziel)||p.D.idx-q.D.idx)[0];
+        const dk=decker.filter(y=>y.ward===ziel&&!abgefangen.has(y.D)&&y.D!==A&&kzwDist(y.D,ziel)<=KS.reich&&(!(koerper&&tdmFlaecheAktiv()&&kzwKoerperNah(A))||kzwDist(y.D,A)<=KZW_KOERPER.flaeche.nahMax)).sort((p,q)=>kzwDist(p.D,ziel)-kzwDist(q.D,ziel)||p.D.idx-q.D.idx)[0];
         if(dk&&wurf(dk.D.idx*16+A.idx,t,Z.abfang)<kzwKlemme(KS.p+KS.pKlug*((dk.D.klug!=null?dk.D.klug:0.5)-0.5),0.05,0.95)){
           const D=dk.D; abgefangen.add(D); Zi=D; D.kzwAbfangWarte=KS.warte;
           dmg=A.wucht*muede(A)*(schwach?1+P.schwachstelle.bonus:1)*A.befehl*(1-D.deckung)*sf(A)*sf(D);

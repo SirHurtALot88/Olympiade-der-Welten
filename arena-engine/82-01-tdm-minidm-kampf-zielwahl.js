@@ -108,6 +108,17 @@
     const dv=(at)=>(E+kappa*((attr[at]||0)-E)-R)/R;
     return kzwKlemme(0.5+S*KZW[art].hebelKlug*atts.reduce((s,at)=>s+g(at)*dv(at),0),0,1);
   }
+  // P8e: die gemalte Arena ist ein Rechteck 28 x 18 m mit abgerundeten Ecken (Radius 2,8 m, 61-10): im groesseren Feld stuenden Figuren in den Ecken sonst ausserhalb des Bodens (in der Tribuene).
+  // Das Feld (Leinwandpunkte 1240 x 470 = 28 x 18 m) bekommt dieselben Rundungen (`ecke` Meter Radius); wer in einer Ecke ausserhalb liegt, wird auf den Kreisbogen gesetzt.
+  function kzwEckenKlemme(k){
+    const E=KZW_KOERPER.flaeche.ecke, F=KZW.tdm.feld, FH=KZW_KOERPER.flaeche, mx=28/1240, my=18/470;
+    const xa=F.x0*mx, xb=F.x1*mx, ya=FH.y0*my, yb=FH.y1*my, cx=(xa+xb)/2, cy=(ya+yb)/2, hw=(xb-xa)/2-E, hh=(yb-ya)/2-E;
+    const gx=k.x*mx, gy=k.y*my, qx=Math.abs(gx-cx)-hw, qy=Math.abs(gy-cy)-hh;
+    if(qx<=0||qy<=0)return;
+    const d=Math.hypot(qx,qy); if(d<=E)return;
+    const f=E/d;
+    k.x=(cx+Math.sign(gx-cx)*(hw+qx*f))/mx; k.y=(cy+Math.sign(gy-cy)*(hh+qy*f))/my;
+  }
   // Startaufstellung. TDM: zwei Linien, die sich auf Armlaenge gegenueberstehen (der Anmarsch dorthin ist Anzeige, s.
   // tdmReplayStarten); Mini-DM: vier Plaetze auf einem Kreis (oben, rechts, unten, links wie die Buehne).
   // `variante` (01.12., Best of 3, TDM_SERIE): 0 = Linien (die Startaufstellung seit 28.11., bit-gleich), 1 = Weite Linien (mehr Anlauf, breiter
@@ -180,7 +191,7 @@
     // die Bahnen der Nahkaempfer liegen dadurch weiter auseinander (bei sechs Nahkaempfern etwa 70 statt 55 Punkte). `zeileMax`: so weit liegen zwei Bahnen hoechstens auseinander.
     // REVIER: ein Zweikampf (zwei Nahkaempfer gehen sich gegenseitig an) trifft sich nicht mehr in der Mitte zwischen den beiden, sondern wandert je Takt um `revierZug` zum Revier seiner Bahn
     // (y = Mittel der beiden Bahnen, x = Feldmitte, je Bahn um `versatz` Punkte nach hinten versetzt: eine schraege Linie, die in der Iso-Ansicht quer durchs Bild laeuft): die Zweikaempfe liegen verteilt ueber das Feld statt aufeinander.
-    flaeche:Object.freeze({y0:36, y1:452, mitteY:244, zeileMax:96, revierZug:0.8, versatz:130, quer:2.4, hinterFront:3.2})
+    flaeche:Object.freeze({y0:36, y1:452, mitteY:244, zeileMax:96, revierZug:0.8, versatz:130, quer:2.4, hinterFront:3.2, nahMax:86, ecke:3.4})
   });
   // P8c: Messhebel `window.__arena.tdmFront("alt"|"neu"|null)`; ohne Hebel gilt "neu" (im Format respawn).
   let TDM_FRONT_EXPLIZIT=null;
@@ -505,7 +516,7 @@
       for(const k of stehend){ k.x+=vx; k.y+=vy; }
     }
     for(const k of stehend){
-      if(art==="tdm"){ const FHk=kzwFeldHoehe(koerper); k.x=kzwKlemme(k.x,K.feld.x0,K.feld.x1); k.y=kzwKlemme(k.y,FHk.lo,FHk.hi); }
+      if(art==="tdm"){ const FHk=kzwFeldHoehe(koerper); k.x=kzwKlemme(k.x,K.feld.x0,K.feld.x1); k.y=kzwKlemme(k.y,FHk.lo,FHk.hi); if(FHk.neu)kzwEckenKlemme(k); }   // P8e: die Ecken der Arena sind abgerundet
       else { const r=Math.hypot(k.x,k.y), rm=K.ring.rMax; if(r>rm){ k.x*=rm/r; k.y*=rm/r; } }
       k.x=Math.round(k.x*10)/10; k.y=Math.round(k.y*10)/10;
     }
@@ -514,9 +525,10 @@
       for(const x of angriffe){
         const ra=kzwKoerperArt(x.A);
         if(x.heilen)x.reicht=kzwDist(x.A,x.patient)<=KK.heilen.reich;                // P8b: heilen nur auf 2 m
-        else if(x.schutz)x.reicht=kzwDist(x.A,x.ziel)<=KK.schutz.schlag;            // P8b: wer schuetzt, schlaegt nur zu, wenn der Angreifer dicht dran steht
+        else if(x.schutz)x.reicht=kzwDist(x.A,x.ziel)<=(tdmFlaecheAktiv()?Math.min(KK.schutz.schlag,KK.flaeche.nahMax):KK.schutz.schlag);   // P8e: auch der Beschuetzer schlaegt nur bis `nahMax`            // P8b: wer schuetzt, schlaegt nur zu, wenn der Angreifer dicht dran steht
         else if(ra==="fern")x.reicht=kzwDist(x.A,x.ziel)<=KK.fern.reich;
         else if(ra==="heiler")x.reicht=kzwDist(x.A,x.ziel)<=KK.heiler.reich;
+        else if(tdmFlaecheAktiv()&&x.reicht)x.reicht=kzwDist(x.A,x.ziel)<=KK.flaeche.nahMax;   // P8e: harte Regel "Treffer nur bei echter Naehe": ein Nahkampf-Schlag zaehlt nur, wenn beide am Takt-Ende hoechstens `nahMax` (2 m) auseinander stehen, sonst laeuft er an
         if(front&&(x.rueck||x.kite))x.reicht=false;   // P8c: wer sich zurueckzieht oder ausweicht, schlaegt/zielt in dem Takt nicht
       }
       // REMPLER: ein Nahkaempfer, der auf seinem Weg (mindestens `lauf` in diesem Takt) neben einen ANDEREN gegnerischen Nahkaempfer als sein Ziel gerät: der steht im Weg und wird angerempelt.

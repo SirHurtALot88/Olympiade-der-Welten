@@ -287,7 +287,7 @@ describe("TDM-Regie: Ereignisstrom, Zeitpunkt und echte Gefechte", () => {
 
   const gefechteVon = (r: { gefechte?: unknown[] }): unknown[] => (r.gefechte && r.gefechte.length ? r.gefechte : [r]);
   const spiele = (saat: number) => A.tdmGefecht([familie[0]!.heim.slice(0, 6), familie[0]!.gast.slice(0, 6)], saat, 6);
-  const SAATEN = [1, 7, 42, 99, 22, 2024];   // P8b (15.12.): 123 -> 22, weil das Gefecht mit Heilen und Abfangen nicht mehr auf Saat 123 knapp endet (Saat 22: gut 1.600 knappe Bilder)
+  const SAATEN = [1, 7, 42, 99, 22, 2024, 3, 8, 21, 34, 55, 77];   // P8b (15.12.): 123 -> 22; P8e: mit der harten Naehe-Regel enden weniger Gefechte knapp, deshalb sechs Saaten mehr
 
   it("der Zeitpunkt im Strom ist dieselbe Formel wie im Abspielen (82-02, tdmReplaySchritt)", () => {
     const quelle = readFileSync(path.join(process.cwd(), "arena-engine", "82-02-tdm-best-of-3-verdrahtung.js"), "utf8");

@@ -10,7 +10,8 @@ import { baueMotorKontext, ladeMotorSkripte } from "@/lib/battle/arena-node-moto
  * Das Feld nutzt im Koerper-Modus die ganze gemalte Tiefe der Arena (y 36 bis 452 statt 105 bis 435), die Bahnen liegen weiter auseinander und die Zweikaempfe
  * wandern in das Revier ihrer Bahn; Hebel `tdmFlaeche("alt")` rechnet den Stand von P8d.
  */
-type Takt = { k: Array<{ x: number; y: number; raus: boolean }> };
+type Ereignis = { typ: string; wer?: number | null; ziel?: number };
+type Takt = { k: Array<{ x: number; y: number; raus: boolean }>; ereignisse: Ereignis[] };
 type Kaempfer = { idx: number; side: number; rolle?: string };
 type Arena = {
   tdmFlaeche: (v: unknown) => unknown;
@@ -29,7 +30,7 @@ async function oeffne() {
   return kontext.fenster.__arena as Arena;
 }
 const SAATEN = [1, 7, 22];
-const nah = (r?: string) => r == null || r === "nahkampf";
+const nah = (r?: string) => r == null || r === "nahkampf" || r === "assassine";
 
 /** Streuung der Nahkaempfer quer zur Front (y) je Takt, gemittelt, dazu die Grenzen aller Orte (y und x). */
 function messe(A: Arena) {
@@ -78,6 +79,29 @@ describe("TDM Kampfflaeche (P8e): groesseres Feld, verteilte Zweikaempfe", () =>
       expect(alt.yMin).toBeGreaterThanOrEqual(105);
       expect(alt.yMax).toBeLessThanOrEqual(435);
     } finally { A.tdmFlaeche(vorher ?? null); }
+  }, 240_000);
+
+  it("Harte Regel: Nahkampf-Treffer nur bei echter Naehe (Abstand am Takt-Ende hoechstens 88 Punkte, 2 m); im Stand von P8d gab es viele darueber", () => {
+    const zaehle = () => {
+      let treffer = 0, ueber = 0, max = 0;
+      for (const saat of SAATEN) for (const f of [0, 1, 3]) {
+        const g = A.tdmGefecht([familie[f]!.heim.slice(0, 6), familie[f]!.gast.slice(0, 6)], saat, 6).gefecht;
+        for (const tk of g.takte) for (const e of tk.ereignisse) {
+          if ((e.typ !== "treffer" && e.typ !== "schwachstelle") || e.wer == null || e.ziel == null || !nah(g.kaempfer[e.wer]!.rolle)) continue;
+          const a = tk.k[e.wer]!, z = tk.k[e.ziel]!, d = Math.hypot(a.x - z.x, a.y - z.y);
+          treffer += 1; if (d > 88) ueber += 1; max = Math.max(max, d);
+        }
+      }
+      return { treffer, ueber, max };
+    };
+    const neu = zaehle();
+    const vorher = A.tdmFlaeche("alt");
+    let alt;
+    try { alt = zaehle(); } finally { A.tdmFlaeche(vorher ?? null); }
+    expect(neu.treffer).toBeGreaterThan(500);
+    expect(neu.ueber).toBe(0);
+    expect(neu.max).toBeLessThanOrEqual(88);
+    expect(alt.ueber).toBeGreaterThan(0);
   }, 240_000);
 
   it("Rueckweg: tdmFlaeche(\"alt\") und tdmFlaeche(null) lassen sich umschalten und geben den vorherigen Stand zurueck", () => {
