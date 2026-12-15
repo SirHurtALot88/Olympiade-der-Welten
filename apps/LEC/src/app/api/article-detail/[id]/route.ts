@@ -32,6 +32,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     prisma.shopOrderItem.findMany({ where: { articleId: id, order: { excluded: false } }, orderBy: { order: { placedAt: "desc" } }, take: 100, select: { qty: true, order: { select: { placedAt: true, ref: true } } } }),
   ]);
   const adsVerlauf = await loadArtikelVerlauf(prisma, id).catch(() => null);
+  const adRate = await prisma.adRate.findFirst({ where: { articleId: id }, orderBy: [{ since: "desc" }, { id: "desc" }], select: { rate: true, source: true } }).catch(() => null);
   const now = new Date();
   const kennzahlen = article
     ? {
@@ -49,6 +50,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     cardmarketPfad: article ? cardmarketDirektPfad(article.setCode, rarityFromTitle(article.nameRaw)) : null,
     kennzahlen,
     adsVerlauf,
+    // Aktueller Anzeigensatz (null: noch keiner gesetzt, dann gilt der Startsatz)
+    adSatz: adRate ? { rate: adRate.rate, source: adRate.source } : null,
     ekLog: ekLog.map((c) => ({ at: c.at.toISOString(), before: c.before, after: c.after })),
     losses: losses.map((l) => ({ id: l.id, at: l.at.toISOString(), kind: l.kind, qty: l.qty, unitEk: l.unitEk, note: l.note })),
     lossCost,

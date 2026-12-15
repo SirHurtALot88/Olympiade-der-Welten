@@ -12,6 +12,7 @@ import { classifyStockLog } from "@/lib/dashboard/stockMoves";
 import { boardVk, cardmarketDirektLink, cardmarketHint, cardmarketLink, cleanTitle, ebayLinks } from "@/lib/dashboard/board";
 import { CopyCode } from "./CopyCode";
 import { EbayPreisSetzen } from "./EbayPreisSetzen";
+import { AnzeigensatzSetzen } from "./AnzeigensatzSetzen";
 import { PrivatGekauftSchalter } from "./PrivatGekauftSchalter";
 import { NachkaufHinweis } from "@/components/orders/NachkaufHinweis";
 import { rowPriceStep } from "@/lib/dashboard/rowPriceStep";
@@ -28,6 +29,8 @@ import { auslistText } from "@/lib/dashboard/auslisten";
 interface Detail {
   /** Anzeigen-Verlauf Woche für Woche (null: nie getrackt). */
   adsVerlauf?: ArtikelVerlauf | null;
+  /** Aktueller Anzeigensatz (null: noch keiner gesetzt, dann Startsatz 9 %). */
+  adSatz?: { rate: number; source: string } | null;
   billbeeId?: string | null;
   cardmarketPfad?: string | null;
   kennzahlen: KennzahlenData | null;
@@ -349,7 +352,7 @@ export function ArtikelDetail({ row, imageSrc, onClose, onRefresh }: { row: Sort
             In Billbee und bei eBay korrigieren.
           </div>
         )}
-        <EbayActions row={row} cardmarketPfad={detail?.cardmarketPfad ?? null} hidden={row.hidden === true} busy={busy} onToggleHidden={() => setHidden(row.hidden !== true)} onToggleDelist={() => setDelist(!row.delistMarkedAt)} />
+        <EbayActions row={row} cardmarketPfad={detail?.cardmarketPfad ?? null} adSatz={detail ? (detail.adSatz?.rate ?? 9) : null} hidden={row.hidden === true} busy={busy} onToggleHidden={() => setHidden(row.hidden !== true)} onToggleDelist={() => setDelist(!row.delistMarkedAt)} />
 
         <section className="bd-dec" aria-label="Entscheidung">
           <div className={`bd-dec-f${priceTone ? ` ${priceTone}` : ""}`} title={m?.targetMin != null && m.targetOpt != null ? `Dein VK ${eur(vk)} gegen die Zielspanne ${eur(m.targetMin)} – ${eur(m.targetOpt)}. Zu günstig liegt unter, zu teuer über der Spanne.${m.soldAt ? ` ${m.soldAt.qty} ${m.soldAt.qty === 1 ? "Verkauf" : "Verkäufe"} in ${m.soldAt.days} Tagen im Schnitt für ${eur(m.soldAt.avg)}.${m.provenByDemand ? " Der Markt nimmt diesen Preis, das Urteil „zu teuer“ entfällt." : ""}` : ""}` : undefined}>
@@ -933,8 +936,9 @@ function AdsVerlauf({ v }: { v: ArtikelVerlauf }) {
         <button type="button" className="chip" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? "▾" : "▸"} Anzeigen-Verlauf
         </button>{" "}
-        <small title="Positiv = Mehrkosten, negativ = Ersparnis, gerechnet als (tatsächlicher Satz − Referenzsatz) × Anzeigenumsatz">
-          seit Start gegen Kalk-Satz {p1(v.kalkSatz)}: {d2(v.summe.kalk)} · gegen Satz vorher{v.vorherSatz !== null ? ` (${p1(v.vorherSatz)})` : ""}: {d2(v.summe.vorher)}
+        <small title={`Positiv = Mehrkosten, negativ = Ersparnis, gerechnet als (tatsächlicher Satz − Referenzsatz) × Anzeigenumsatz, seit Start. Kalk = Kalkulationssatz ${p1(v.kalkSatz)}${v.vorherSatz !== null ? `, vorher = Satz vor LEC ${p1(v.vorherSatz)}` : ""}.`}>
+          Kalk {p1(v.kalkSatz)}: {d2(v.summe.kalk)}
+          {v.vorherSatz !== null && ` · Vorher ${p1(v.vorherSatz)}: ${d2(v.summe.vorher)}`}
         </small>
       </h4>
       {open && (
@@ -942,8 +946,19 @@ function AdsVerlauf({ v }: { v: ArtikelVerlauf }) {
           <table className="bd-dt-t">
             <thead>
               <tr>
-                <th>KW</th><th className="r">Satz eingest.</th><th className="r">Satz tatsächl.</th><th className="r">Impr. Anzeige</th><th className="r">Impr. organisch</th><th className="r">Klicks</th><th className="r">Klickrate</th>
-                <th className="r">Verk. Anzeige</th><th className="r">Verk. organisch</th><th className="r">Umsatz</th><th className="r">Gebühr</th><th className="r">Δ € gg. Kalk</th><th className="r">Δ € gg. vorher</th>
+                <th>KW</th>
+                <th className="r" title="Eingestellter Satz">Satz</th>
+                <th className="r" title="Tatsächlich berechneter Satz">Ist</th>
+                <th className="r" title="Impressions mit Anzeige">Impr. Anz.</th>
+                <th className="r" title="Impressions organisch">Impr. org.</th>
+                <th className="r">Klicks</th>
+                <th className="r" title="Klickrate">CTR</th>
+                <th className="r" title="Verkäufe über die Anzeige">Verk. Anz.</th>
+                <th className="r" title="Verkäufe organisch">Verk. org.</th>
+                <th className="r" title="Anzeigenumsatz">Umsatz</th>
+                <th className="r" title="Anzeigengebühr">Gebühr</th>
+                <th className="r" title="Mehrkosten (+) oder Ersparnis (−) gegen den Kalk-Satz">Δ Kalk</th>
+                <th className="r" title="Mehrkosten (+) oder Ersparnis (−) gegen den Satz vorher">Δ Vorher</th>
               </tr>
             </thead>
             <tbody>
@@ -1048,7 +1063,7 @@ function Stat({ label, value, sub, info, tone, extra }: { label: string; value: 
   );
 }
 
-function EbayActions({ row, cardmarketPfad, hidden, busy, onToggleHidden, onToggleDelist }: { row: SortimentRow; cardmarketPfad: string | null; hidden: boolean; busy: boolean; onToggleHidden: () => void; onToggleDelist: () => void }) {
+function EbayActions({ row, cardmarketPfad, adSatz, hidden, busy, onToggleHidden, onToggleDelist }: { row: SortimentRow; cardmarketPfad: string | null; adSatz: number | null; hidden: boolean; busy: boolean; onToggleHidden: () => void; onToggleDelist: () => void }) {
   const l = ebayLinks(row);
   const pack = cleanTitle(row.nameRaw).pack;
   // Direktlink auf die Version mit der richtigen Seltenheit (RA01-RA05), sonst die Suche mit Warnhinweis
@@ -1063,6 +1078,7 @@ function EbayActions({ row, cardmarketPfad, hidden, busy, onToggleHidden, onTogg
         const vorschlag = ps && ps.step.newPrice != null && Math.abs(ps.step.newPrice - ps.price) > 0.005 ? ps.step.newPrice : null;
         return <EbayPreisSetzen articleId={row.articleId} vk={row.listingVk} vorschlag={vorschlag} />;
       })()}
+      {l.revise && adSatz !== null && <AnzeigensatzSetzen key={adSatz} articleId={row.articleId} aktuell={adSatz} />}
       <a className="chip" href={l.manage} target="_blank" rel="noopener noreferrer" title="Öffnet deine aktiven eBay-Angebote (Seller Hub), gefiltert auf diese Karte. Dort kannst du das Angebot beenden.">
         Beenden ↗
       </a>
