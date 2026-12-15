@@ -187,6 +187,7 @@ import { ppFuerArenaBoxscoreEintrag, resolveArenaPpsReferenz } from "@/lib/resol
 // PP-Referenzen und Impact-Kurve liegen seit 28.11. client-sicher in arena-pp-referenz.ts; alle Exporte bleiben hier erreichbar.
 export * from "@/lib/resolve/arena-pp-referenz";
 import { addiereSupport, leereSupportWerte, type SupportWerte } from "@/lib/resolve/arena-support";
+import type { Begegnung } from "@/lib/beziehungen/begegnungen";
 import { ppTagesankerFuer, ppVorTagesanker, verteilePpNachTagesanker } from "@/lib/resolve/pp-tagesanker";
 
 /**
@@ -613,6 +614,8 @@ export type RunBattleModeArenaMatchdayResult = {
   individualBoxscorePpsVorAnkerByPlayerId?: Map<string, number>;
   /** SUPPORT (Teamhilfe, 13.12.): Hilfen je Spieler aus dem Boxscore (nur Climbing-Canyon); reine Statistik, keine Wertung. Fehlt, wenn niemand geholfen hat. */
   supportByPlayerId?: Map<string, SupportWerte>;
+  /** BEZIEHUNGEN (B2, 15.12.): die Koerperkontakte aller Duelle dieses Spieltags (Zeitfahren), reine Nachlese; fehlt, wenn es keine gab. */
+  begegnungen?: Begegnung[];
   warnings: string[];
 };
 
@@ -870,6 +873,9 @@ export async function runBattleModeArenaMatchday(
     }
   }
 
+  // BEZIEHUNGEN (B2): Koerperkontakte der Duelle (nur Zeitfahren), nie in `wert`/PP; fehlt das Feld, kommt keines zurueck.
+  const begegnungen = alleFixtureErgebnisse.flatMap((result) => result.begegnungen ?? []);
+
   // Ein Team ohne Fixture an diesem Spieltag (z. B. unvollstaendige `leagueTeamIds`) bekommt
   // schlicht keinen Eintrag in `overridesByTeamId` — der Aufrufer (die Resolve-Pipeline) faellt
   // fuer dieses Team automatisch auf den bestehenden PPS-Pfad zurueck, weil die Map dafuer keinen
@@ -879,6 +885,7 @@ export async function runBattleModeArenaMatchday(
     individualBoxscorePpsByPlayerId,
     ...(vorAnkerAus.ppVorAnker ? { individualBoxscorePpsVorAnkerByPlayerId: vorAnkerAus.ppVorAnker } : {}),
     ...(supportByPlayerId.size > 0 ? { supportByPlayerId } : {}),
+    ...(begegnungen.length > 0 ? { begegnungen } : {}),
     warnings,
   };
 }
