@@ -468,7 +468,7 @@
     return [...zfAbsBelag.filter(z=>z.art==="schnee"||z.art==="eis").map(z=>z.von),...(BA().belag||[]).map(z=>z.von)];
   }
   // Aufruf je Figur in der Zeichenschleife (65-02): merkt nur, wo sie steht, wenn ihr Pfeil gerade laeuft; gezeichnet wird nach allen Figuren (zfSpezPost)
-  function zfSpezMarke(u,x,y,sk){
+  function zfSpezMarke(u,x,y,sk,arg){
     const r=zfRolleVon(u); if(!r||!r.typ||u.fertig!=null||u.raus)return;
     const ke=zfRfIdx+"|"+zfRfSaatEtappe(zfRfIdx);
     let st=zfSpezSt.get(u); if(!st||st.ke!==ke){ st={ke,hit:new Set(),t0:-1}; zfSpezSt.set(u,st); }
@@ -480,19 +480,36 @@
     }
     const dauer=ZF_SPEZ.sekunden/zfKoDS();
     if(st.t0<0||rennT<st.t0||rennT>=st.t0+dauer)return;
-    zfSpezListe.push({x,y,sk,p:(rennT-st.t0)/dauer,farbe:ZF_SPEZ[r.typ].farbe,u});
+    zfSpezListe.push({x,y,sk,top:zfSpezOben(arg||u,y,sk),p:(rennT-st.t0)/dauer,farbe:ZF_SPEZ[r.typ].farbe,u});
   }
   // Sonde: wessen Pfeil gerade laeuft (nur Messung)
   function zfSpezAktiv(){ const d=ZF_SPEZ.sekunden/zfKoDS(); return LAEUFER.filter(u=>{ const st=zfSpezSt.get(u); return st&&st.t0>=0&&rennT>=st.t0&&rennT<st.t0+d; }).map(u=>u.n); }
+  // Oberkante der sichtbaren Figur auf dem Schirm: dieselbe Figur (dasselbe Zeichen-Argument wie in 65-02) wird einmal an eine kleine Messleinwand gezeichnet, die oberste
+  // nicht durchsichtige Zeile ist ihre Hoehe ueber dem Anker (gilt fuer Pixel- wie Baukasten-Figur); der Sprite wird um (x, y+16) mit sk skaliert gezeichnet (65-02)
+  let zfSpezMess=null;
+  function zfSpezOben(arg,y,sk){
+    let h=36.5;
+    try{
+      const W=192, H=192, anker=150;
+      if(!zfSpezMess){ zfSpezMess=document.createElement("canvas"); zfSpezMess.width=W; zfSpezMess.height=H; }
+      const cx=zfSpezMess.getContext("2d",{willReadFrequently:true}); cx.setTransform(1,0,0,1,0,0); cx.clearRect(0,0,W,H); cx.imageSmoothingEnabled=false;
+      zeichneSprite(cx,{...arg,x:W/2,y:anker},W/2,anker,false);
+      const px=cx.getImageData(0,0,W,H).data; let oben=-1;
+      for(let yy=0;yy<H&&oben<0;yy++)for(let xx=0;xx<W;xx++)if(px[(yy*W+xx)*4+3]>16){ oben=yy; break; }
+      if(oben>=0)h=anker-oben;
+    }catch(err){}
+    return y+16-(16+h)*sk;
+  }
   function zfSpezPost(){
     if(!zfSpezListe.length)return;
     const g=Math.max(2,Math.round(zfIsoStufe()/18));
     ctx.save(); ctx.imageSmoothingEnabled=false; ctx.lineJoin="round";
     for(const q of zfSpezListe){
-      const e=g*q.sk*0.42, wipp=2*e*Math.sin(q.p*5*6.283), al=q.p<0.8?1:(1-q.p)/0.2;
-      const ax=Math.round(q.x), ay=Math.round(q.y-46*q.sk*0.9-9*e+wipp);
-      ctx.globalAlpha=al; ctx.lineWidth=Math.max(2,g*0.6); ctx.strokeStyle="#0b1424"; ctx.fillStyle=q.farbe;
-      ctx.beginPath(); ctx.moveTo(ax,ay-8*e); ctx.lineTo(ax+6*e,ay); ctx.lineTo(ax+2.6*e,ay); ctx.lineTo(ax+2.6*e,ay+7*e); ctx.lineTo(ax-2.6*e,ay+7*e); ctx.lineTo(ax-2.6*e,ay); ctx.lineTo(ax-6*e,ay); ctx.closePath();
+      // Chris 15.12.: nur ein kleiner Indikator, nicht groesser als der Kopf: ein schlankes Dreieck (Breite etwa Kopfbreite) knapp ueber dem Kopf, ohne Stiel
+      const e=g*q.sk*0.42, wipp=0.8*e*Math.sin(q.p*5*6.283), al=q.p<0.8?1:(1-q.p)/0.2;
+      const ax=Math.round(q.x), by=Math.round(q.top-1.5*e+wipp);   // by = Unterkante des Dreiecks
+      ctx.globalAlpha=al; ctx.lineWidth=Math.max(1,g*0.3); ctx.strokeStyle="#0b1424"; ctx.fillStyle=q.farbe;
+      ctx.beginPath(); ctx.moveTo(ax,by-4.2*e); ctx.lineTo(ax+2.5*e,by); ctx.lineTo(ax-2.5*e,by); ctx.closePath();
       ctx.stroke(); ctx.fill();
     }
     ctx.restore(); zfSpezListe.length=0;
@@ -509,5 +526,5 @@
       liste:zfAbsListe?zfAbsListe.map(z=>({von:+z.von.toFixed(4),bis:+z.bis.toFixed(4),belag:z.belag,art:z.art,spuren:z.spuren})):null,
       etappen:zfAbsStat.slice(0,zfRfIdx+1).map(s=>s&&{...s}),
       pfeile:zfAbAn()?zfSpezAktiv():null,
-      rollen:zfAbAn()?LAEUFER.map(u=>{ const r=zfRolleVon(u); return {n:u.n,seite:u.seite,kap:!!(r&&r.kap),typ:r?r.typ:null}; }):null};
+      rollen:zfAbAn()?LAEUFER.map(u=>{ const r=zfRolleVon(u); return {n:u.n,seite:u.seite,kap:!!(r&&r.kap),typ:r?r.typ:null,groesse:u.groesse}; }):null};
   }
