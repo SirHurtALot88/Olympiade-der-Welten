@@ -174,7 +174,12 @@ function bewerte(schluessel: string, befunde: Befund[]) {
 }
 
 describe("Sicht-Waechter, echte Rennen", () => {
-  beforeAll(async () => { ZF.seite = await oeffneSichtSeite(MOCKUPS); });
+  // Die Spuren (10 + 2 volle Rennen, lokal rund 16 s, auf der CI mit Last ein Mehrfaches) entstehen EINMAL hier, mit eigener grosszuegiger Frist,
+  // nicht im ersten Test: dort riss sie die allgemeine 20-s-Grenze (Rundfahrt-Stand ab #2288). Geprueft wird danach dasselbe wie vorher.
+  beforeAll(async () => {
+    ZF.seite = await oeffneSichtSeite(MOCKUPS);
+    for (const d of DISZIPLINEN) for (const lauf of d.laeufe) lauf.spuren();
+  }, 240_000);
   afterAll(() => { ZF.seite?.schliessen(); });
 
   for (const d of DISZIPLINEN) {
