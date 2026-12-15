@@ -131,6 +131,41 @@
       });
     }
   }
+  // TDM-BENCHMARK P8a (15.12., docs/design/tdm-benchmark-bau-13-12.md): KOERPER NACH ROLLE -- nur im Format "respawn", Messhebel `tdmKoerper("alt")` rechnet den Stand davor.
+  // Chris 14.12.: die Figuren stehen dynamisch nach Rolle: Fernkaempfer und Magier halten Abstand und schiessen ueber eine sichtbare Schusslinie, Heiler bleiben hinten bei ihren
+  // Leuten, Nahkaempfer gehen vorn rein, Assassinen laufen aussen herum und kommen von der Flanke. Kein Knaeuel in der Mitte. Die Rolle steht am Kaempfer (`k.rolle`, aus
+  // kampfrollen.json ueber kampfRolle(p)); wer sie nicht hat, verhaelt sich wie bisher (Nahkampf). Wertung der Kanaele, Schaden und K.o. bleiben gleich; geaendert sind NUR Ort
+  // und Reichweite (wer wen erreicht). Heilen, Abfangen und Support kommen erst in P8b.
+  const KZW_KOERPER=Object.freeze({
+    nah:Object.freeze({ring:88, abstand:80}),              // Nahkampf und Assassine: Abstand zum Ziel und Mindestabstand untereinander (mehr Luft, kein Knaeuel; bisher 65 und 60)
+    fern:Object.freeze({halt:230, reich:290}),            // Fernkampf und Magie: Abstand zum Ziel (Leinwandpunkte) und Reichweite der Schusslinie
+    heiler:Object.freeze({ruecken:105, reich:210, spreiz:76}), // Heiler: so weit hinter den eigenen Leuten, Reichweite, Abstand untereinander
+    assassine:Object.freeze({winkel:1.2}),                // Assassine: Winkel zur Rueckseite des Ziels (aussen herum)
+    rempler:Object.freeze({abstand:68, lauf:150, quer:38, warte:40, wartePaar:30, max:1}), // Rempler: ein Nahkaempfer laeuft auf seinem Weg in einen ANDEREN Gegner (Weg mindestens `lauf`, Gegner hoechstens `quer` neben dem Weg), danach `warte` Takte Pause
+    ziel:Object.freeze({jagd:0.9, bedroht:0.5, naheHeiler:0.4, fern:312, fernStraf:0.8, nichtRan:1.4, nichtRanAb:25}), // Zielwahl nach Rolle (Gewichte in der Abwaegung von kzwWahl) und Neubewertung
+    start:Object.freeze({x0:90, reihe:118, zeile:92})     // Startreihen je Rolle: vorn Nahkampf, dann Fern/Magie, ganz hinten Heiler
+  });
+  // Rollengruppe: "nah" (Nahkampf und alles ohne Rolle), "assassine", "fern" (Fernkampf, Magie), "heiler".
+  function kzwKoerperArt(k){
+    const r=k&&k.rolle;
+    return r==="assassine"?"assassine":(r==="fernkampf"||r==="magie")?"fern":r==="heiler"?"heiler":"nah";
+  }
+  const kzwKoerperNah=(k)=>{ const a=kzwKoerperArt(k); return a==="nah"||a==="assassine"; };
+  // Startaufstellung nach Rolle: Reihen von vorn nach hinten (Nahkampf mit den Assassinen aussen, Fern/Magie, Heiler), je Seite gespiegelt. Leere Reihen entfallen.
+  function kzwStartTdmKoerper(kaempfer,N){
+    const MITTE_X=KZW.tdm.feld.mitteX, MITTE_Y=KZW.tdm.feld.mitteY, S=KZW_KOERPER.start;
+    for(let s=0;s<N;s++){
+      const eigene=kaempfer.filter(k=>k.side===s), richtung=s%2===0?-1:1;
+      const nahA=eigene.filter(k=>kzwKoerperArt(k)==="nah"), ass=eigene.filter(k=>kzwKoerperArt(k)==="assassine");
+      // Assassinen aussen: abwechselnd an das obere und untere Ende der vorderen Reihe.
+      const vorn=nahA.slice(); ass.forEach((k,i)=>{ if(i%2===0)vorn.unshift(k); else vorn.push(k); });
+      const reihen=[vorn, eigene.filter(k=>kzwKoerperArt(k)==="fern"), eigene.filter(k=>kzwKoerperArt(k)==="heiler")].filter(r=>r.length);
+      reihen.forEach((reihe,ri)=>reihe.forEach((k,i)=>{
+        k.x=MITTE_X+richtung*(S.x0+ri*S.reihe);
+        k.y=kzwKlemme(MITTE_Y+(i-(reihe.length-1)/2)*S.zeile,KZW.tdm.feld.y0,KZW.tdm.feld.y1);
+      }));
+    }
+  }
   function kzwStartMiniDm(kaempfer,duell){
     const r=KZW["mini-dm"].ring.r;
     // FINALE (01.12.): zwei Kaempfer stehen sich links und rechts gegenueber (Seite 0 links), sonst die vier Plaetze auf dem Kreis.
@@ -173,7 +208,19 @@
       }
       const w=G.naehe*naehe+q*(G.schwach*ang+(G.schwaeche||0)*(1-staerke)+G.fokus*fokus)+G.pers*p+(A.kzwZiel===B.kzwI?G.bindung:0)
         +G.rauschen*(1-q)*(wurf(A.kzwI*16+B.kzwI,t,KZW_ZWECK.rauschen)-0.5);
-      if(w>bestWert){ bestWert=w; best=B; }
+      let wk=w;
+      if(A.rolle!=null){
+        // P8a ZIELWAHL NACH ROLLE: Assassine jagt Fernkaempfer, Magier und Heiler; Fernkaempfer/Magier wehren den ab, der sie angeht; Heiler nehmen den Naechsten.
+        // NEUBEWERTUNG: ein Ziel, das ausser Reichweite eines Schritts liegt, wird abgewertet; ein Ziel, dem A schon nachlaeuft, ohne ranzukommen (letzter Takt nicht
+        // erreicht und dem Ziel kaum naeher), wird stark abgewertet (er laeuft zu schnell weg) -- A priorisiert um.
+        const KK=KZW_KOERPER.ziel, ra=kzwKoerperArt(A), rb=B.rolle;
+        if(ra==="assassine"&&(rb==="fernkampf"||rb==="magie"||rb==="heiler"))wk+=KK.jagd;
+        if(ra==="fern"&&bedroht)wk+=KK.bedroht;
+        if(ra==="heiler")wk+=KK.naheHeiler*naehe;
+        if((ra==="nah"||ra==="assassine")&&d[i]>KK.fern)wk-=KK.fernStraf;
+        if((ra==="nah"||ra==="assassine")&&A.kzwZiel===B.kzwI&&A.kzwKomme===false&&A.kzwAbst0!=null&&(A.kzwAbst0-d[i])<KK.nichtRanAb)wk-=KK.nichtRan;
+      }
+      if(wk>bestWert){ bestWert=wk; best=B; }
     });
     return {ziel:best, schwach:false};
   }
@@ -182,19 +229,30 @@
   // NEUEN Ort (FLANKE: der Naechste vorn, weitere seitlich versetzt, kein Stapeln). Ketten (A auf B, B auf C) loesen sich in
   // Reihenfolge auf, ein Kreis ohne Anker nimmt den Ort vom Taktbeginn. Hoechstens `schritt` je Takt; zuschlagen kann nur,
   // wer seinen Platz erreicht hat (`x.reicht`) -- sonst laeuft er an. Setzt k.x/k.y.
-  function kzwBewegen(art,angriffe,alle){
-    const K=KZW[art];
+  function kzwBewegen(art,angriffe,alle,koerper){
+    const K=KZW[art], KK=KZW_KOERPER;
     const alt=new Map(alle.map(k=>[k,{x:k.x,y:k.y}]));
     const zielVon=new Map(angriffe.map(x=>[x.A,x.ziel]));
     const neuOrt=new Map();
     for(const k of alle)if(!k.raus&&!zielVon.has(k))neuOrt.set(k,alt.get(k));
     for(const x of angriffe){
       const A=x.A, B=x.ziel;
-      if(zielVon.get(B)===A&&!neuOrt.has(A)){
+      if(zielVon.get(B)===A&&!neuOrt.has(A)&&(!koerper||(kzwKoerperNah(A)&&kzwKoerperNah(B)))){
         const a=alt.get(A), b=alt.get(B), dx=b.x-a.x, dy=b.y-a.y, dd=Math.hypot(dx,dy)||1;
         const mx=(a.x+b.x)/2, my=(a.y+b.y)/2, h=K.reichweite*0.45;
         neuOrt.set(A,{x:mx-dx/dd*h, y:my-dy/dd*h}); neuOrt.set(B,{x:mx+dx/dd*h, y:my+dy/dd*h});
       }
+    }
+    // P8a: Heiler bleiben hinten bei ihren Leuten -- ein Platz hinter dem Schwerpunkt der eigenen Kaempfer (ohne Heiler), zur Seite des eigenen Tors, untereinander gefaechert.
+    if(koerper){
+      const heiler=angriffe.filter(x=>kzwKoerperArt(x.A)==="heiler").map(x=>x.A);
+      heiler.forEach((H,j)=>{
+        let eig=alle.filter(k=>!k.raus&&k.side===H.side&&kzwKoerperArt(k)!=="heiler");
+        if(!eig.length)eig=alle.filter(k=>!k.raus&&k.side===H.side&&k!==H);
+        if(!eig.length)return;
+        const cx=eig.reduce((a,k)=>a+alt.get(k).x,0)/eig.length, cy=eig.reduce((a,k)=>a+alt.get(k).y,0)/eig.length;
+        neuOrt.set(H,{x:cx+(H.side%2===0?-1:1)*KK.heiler.ruecken, y:cy+(j-(heiler.length-1)/2)*KK.heiler.spreiz});
+      });
     }
     const VERSATZ=[0,0.95,-0.95,1.9,-1.9,Math.PI];
     const platzIndex=new Map(); // je Ziel: wie viele Plaetze schon vergeben sind
@@ -207,8 +265,26 @@
         if(!zOrt)continue;
         const a=alt.get(x.A), basis=Math.atan2(a.y-zOrt.y,a.x-zOrt.x);
         const j=platzIndex.get(x.ziel)||0; platzIndex.set(x.ziel,j+1);
-        const w=basis+VERSATZ[j%VERSATZ.length];
-        neuOrt.set(x.A,{x:zOrt.x+Math.cos(w)*K.reichweite*0.9, y:zOrt.y+Math.sin(w)*K.reichweite*0.9});
+        let w=basis+VERSATZ[j%VERSATZ.length], rad=K.reichweite*0.9;
+        if(koerper){
+          rad=KK.nah.ring;
+          const ra=kzwKoerperArt(x.A);
+          if(ra==="fern"){ w=basis+VERSATZ[j%VERSATZ.length]*0.4; rad=KK.fern.halt; }                                    // Abstand halten, leicht gefaechert
+          else if(ra==="assassine"){                                                                                      // aussen herum zur Rueckseite des Ziels
+            const flanke=(a.y-zOrt.y)>=0?1:-1, rueck=x.ziel.side%2===0?Math.PI:0;
+            w=rueck+flanke*(KK.assassine.winkel+(j%3)*0.45);
+          }
+        }
+        let px=zOrt.x+Math.cos(w)*rad, py=zOrt.y+Math.sin(w)*rad;
+        if(koerper&&kzwKoerperArt(x.A)==="fern"){
+          // Fernkaempfer bleiben hinter den eigenen Nahkaempfern: nie weiter vorn als deren Schwerpunkt (minus ein Stueck).
+          const nah=alle.filter(k=>!k.raus&&k.side===x.A.side&&kzwKoerperNah(k));
+          if(nah.length){
+            const richt=x.A.side%2===0?1:-1, front=nah.reduce((q,k)=>q+alt.get(k).x,0)/nah.length*richt-30;
+            if(px*richt>front)px=front*richt;
+          }
+        }
+        neuOrt.set(x.A,{x:px, y:py});
         offen.splice(i,1); i--;
       }
     }
@@ -227,8 +303,9 @@
     for(let it=0;it<4;it++)for(let i=0;i<stehend.length;i++)for(let j=i+1;j<stehend.length;j++){
       // Hoch gemessen staerker (Figuren sind hoeher als breit): uebereinander brauchen sie mehr Platz als nebeneinander.
       const p=stehend[i], o=stehend[j], dx=o.x-p.x, dy=(o.y-p.y)*KZW_HOCH, dd=Math.hypot(dx,dy);
-      if(dd>=K.abstand)continue;
-      const ux=dd>1e-6?dx/dd:Math.cos(i+j), uy=dd>1e-6?dy/dd:Math.sin(i+j), schub=(K.abstand-dd)/2;
+      const mind=koerper?KK.nah.abstand:K.abstand;
+      if(dd>=mind)continue;
+      const ux=dd>1e-6?dx/dd:Math.cos(i+j), uy=dd>1e-6?dy/dd:Math.sin(i+j), schub=(mind-dd)/2;
       p.x-=ux*schub; p.y-=uy*schub/KZW_HOCH; o.x+=ux*schub; o.y+=uy*schub/KZW_HOCH;
     }
     // Das Getuemmel bleibt in der Feldmitte: alle Stehenden zusammen ein Stueck (`zug`) zur Mitte verschoben -- eine reine
@@ -243,6 +320,29 @@
       if(art==="tdm"){ k.x=kzwKlemme(k.x,K.feld.x0,K.feld.x1); k.y=kzwKlemme(k.y,K.feld.y0,K.feld.y1); }
       else { const r=Math.hypot(k.x,k.y), rm=K.ring.rMax; if(r>rm){ k.x*=rm/r; k.y*=rm/r; } }
       k.x=Math.round(k.x*10)/10; k.y=Math.round(k.y*10)/10;
+    }
+    if(koerper){
+      // P8a: Reichweite je Rolle (Fernkampf/Magie schiessen aus Abstand, Heiler aus der zweiten Reihe); Nahkampf und Assassine bleiben bei der alten Regel (Platz erreicht).
+      for(const x of angriffe){
+        const ra=kzwKoerperArt(x.A);
+        if(ra==="fern")x.reicht=kzwDist(x.A,x.ziel)<=KK.fern.reich;
+        else if(ra==="heiler")x.reicht=kzwDist(x.A,x.ziel)<=KK.heiler.reich;
+      }
+      // REMPLER: ein Nahkaempfer, der auf seinem Weg (mindestens `lauf` in diesem Takt) neben einen ANDEREN gegnerischen Nahkaempfer als sein Ziel gerät: der steht im Weg und wird angerempelt.
+      // Hoechstens `max` je Takt, danach `warte` Takte Pause je Figur. Reine Anzeige-Angabe, keine Wirkung auf Schaden oder Reichweite.
+      let n=0;
+      for(const k of alle)if(k.remplerWarte>0)k.remplerWarte--;
+      const kopf=alle[0]; if(kopf.remplerAlle>0)kopf.remplerAlle--;   // `wartePaar`: auch im ganzen Gefecht selten
+      for(const x of angriffe){
+        if(n>=KK.rempler.max||kopf.remplerAlle>0)break;
+        const A=x.A; if(!kzwKoerperNah(A)||A.remplerWarte>0)continue;
+        const a0=alt.get(A), dx=A.x-a0.x, dy=A.y-a0.y, len=Math.hypot(dx,dy); if(len<KK.rempler.lauf)continue;
+        const B=stehend.filter(k=>k.side!==A.side&&k!==x.ziel&&kzwKoerperNah(k)).filter(k=>{
+          const u=((k.x-a0.x)*dx+(k.y-a0.y)*dy)/(len*len); if(u<0.3||u>1.05)return false;
+          return Math.hypot(k.x-(a0.x+dx*u),k.y-(a0.y+dy*u))<=KK.rempler.quer&&kzwDist(A,k)<=KK.rempler.abstand+22;
+        }).sort((p,q)=>kzwDist(A,p)-kzwDist(A,q)||p.kzwI-q.kzwI)[0];
+        if(B){ x.rempler=B; A.remplerWarte=KK.rempler.warte; kopf.remplerAlle=KK.rempler.wartePaar; n++; }
+      }
     }
   }
 

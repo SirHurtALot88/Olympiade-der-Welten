@@ -16,6 +16,8 @@
         case "rueckkehr": case "schlussphase": case "verlaengerung": return 0.02;
         case "schutz-ende": return resp.schutz;
         case "ko": return 0.98;
+        case "rempler": return 0.5;
+        case "zielwechsel": return 0.3;
         default: break;
       }
     }
@@ -46,6 +48,8 @@
       case "treffer": return {text:w+" trifft "+z,grund:w+" "+z+" trifft"};
       case "daneben": return {text:w+" schlägt daneben",grund:w+" danebenschlägt"};
       case "anlauf": return {text:w+" läuft an",grund:w+" anläuft"};
+      case "rempler": return {text:w+" rempelt "+z+" an",grund:w+" "+z+" anrempelt"};
+      case "zielwechsel": return {text:w+" wechselt das Ziel: jetzt "+z,grund:w+" das Ziel wechselt und jetzt "+z+" jagt"};
       case "rueckkehr": return {text:w+" kehrt zurück ins Spiel",grund:w+" zurück ins Spiel kehrt"};
       case "schutz-ende": return {text:w+" hat den Schutz verloren",grund:w+" den Schutz verloren hat"};
       case "schlussphase": return {text:"Letzte 30 Sekunden: keine Rückkehr mehr",grund:"die letzten 30 Sekunden begonnen haben"};
