@@ -2,7 +2,7 @@
   // Chris 15.12.: „wie wirken sich denn antworten aus ... weil die fechten attribute gelten ja weiterhin es muss also irgendwie passen“
   // und „du kannst bauen, spielkonzept geht vor messung“. Konzept: docs/design/fechten-varianten-15-12.md (Reiter A Planke, Reiter D
   // Arena-Wortgefecht), Bau: docs/design/fechten-planke-bau-15-12.md. Scheibe 1 ist NUR die Rechnung; Bild (Planke, Sprechblasen, Gunst-Anzeige)
-  // kommt mit Scheibe 3, Spruch-Fundus mit Scheibe 2, Schiri-Zettel und Gelb mit Scheibe 4.
+  // kommt mit Scheibe 3, Schiri-Zettel und Gelb mit Scheibe 4. Der Spruch-Fundus (Scheibe 2, 15.12.) steht unten bei den Konstanten.
   //
   // WIE ES SICH EINFUEGT: `fechtenGefechtAuswerten()` (44-06) ruft unter dem Stempel `fechtenPlankeAktiv()` diese Auswertung statt der Mensur.
   // Die Gaenge beider Fechter (`runden[]`, Attribute, Rezept, `punkte`, `u.summe`) stehen zu diesem Zeitpunkt schon fest und werden NICHT veraendert;
@@ -22,12 +22,48 @@
   // Takt: seine Trefferchance im Gang liegt um WORT_BONUS (0,10) hoeher, die des Verlierers um ebenso viel niedriger. Umgesetzt als Erwartungswert: ein verfehlter
   // Gang des Siegers wird mit Wahrscheinlichkeit 0,10/(1-c) zum Treffer, ein Treffer des Verlierers mit 0,10/c zum Fehlschlag (c = Trefferanteil des Fechters
   // in diesem Gefecht, auf 0,15 bis 0,85 begrenzt). Ob der Stich sitzt, entscheiden weiter die Fechten-Attribute; das Wort verschiebt nur um etwa zehn Punkte.
-  // Die Sprueche sind Platzhalter (Fundus: Scheibe 2); der Spruch-Index steht je Gang im Eintrag, ohne eigenen rr().
+  // Die Sprueche kommen aus dem Fundus (Scheibe 2, unten): 5 Themen x 3 Guete-Stufen Spott (nach Torment des Sprechers) und Konter (nach Awareness des Konterers).
+  // Reiner Text, keine Wertung: Auswahl per festem Hash, ohne eigenen rr() (Fingerabdruck und Zugfolge bleiben).
   //
   // RNG: je Gang-Paar genau drei rr() (Wort, Heim-Umschlag, Gast-Umschlag), immer, auch wenn nichts umschlaegt; danach wie vorher das eine Los bei Gleichstand.
   // NEUE FELDER NUR IN WEAKMAPS (PLANKE_STAND je Fechter, PLANKE_RUNDE je Gang-Eintrag), nichts am Teilnehmer oder am Gang-Eintrag.
   const PLANKE={ ende:3, areale:5, wortBonus:0.10, gunstMax:5, gunstKonter:0.02, konterMitte:0.5, konterSpanne:250, konterMin:0.2, konterMax:0.8, trefferMin:0.15, trefferMax:0.85 };
-  const PLANKE_SPRUECHE=6;            // Platzhalter-Sprueche, Fundus ersetzt sie in Scheibe 2
+  // SPRUCH-FUNDUS (Scheibe 2, 15.12.): je Thema drei Spott-Stufen und drei Konter-Stufen (Stufe 0 schwach, 2 stark), zusammen 30 Sprueche. Ton: deadpan, bissig,
+  // keine echten Personen, nichts Diskriminierendes (gespottet wird ueber Waffe, Mut, Fussarbeit, Publikum und Ende, nie ueber Herkunft oder Koerper).
+  // Der Konter antwortet auf das THEMA, also passt jede Konter-Stufe zu jeder Spott-Stufe desselben Themas. Lesbar als Tabelle im PR und in docs/design/fechten-fundus-15-12.md.
+  const PLANKE_FUNDUS=[
+    { thema:"Degen",
+      spott:["Dein Degen zittert wie ein nasser Hund.","Dein Degen hat mehr Rost als Erfahrung, und der Rost trifft öfter.","Man hat deinem Degen schon Beileid ausgesprochen, nur dir hat es noch keiner gesagt."],
+      konter:["Das sagt der Richtige. Deiner ist geliehen.","Er zittert vor Vorfreude. Er kennt dein Ende schon.","Er zittert nur aus Mitleid. Bei dir reicht ein halber Stich."] },
+    { thema:"Mut",
+      spott:["Du kämpfst wie ein Hahn im Regen.","Du rennst vor Gegnern schneller, als dein Vertrag ausläuft.","Dein Mut hat sich beurlauben lassen, nur sein Schatten steht noch am Ausgang."],
+      konter:["Ein nasser Hahn trifft trotzdem öfter als du.","Wer rennt, kommt wenigstens an. Du bleibst stehen und blutest.","Mein Schatten wartet am Ausgang, weil er deinen Anblick nicht erträgt."] },
+    { thema:"Füße",
+      spott:["Deine Fußarbeit ist ein Unfall mit Ansage.","Du tanzt, als hätte dir jemand die Planke vorher angesägt.","Hätte dein Gleichgewicht ein Rückgrat, müsste die Planke nicht ständig um Verzeihung bitten."],
+      konter:["Dafür bleibe ich auf den Beinen.","Ein Unfall? Dann bist du das Opfer und ich der Zeuge.","Die Planke kennt mich. Dich kennt sie nur vom Fallen."] },
+    { thema:"Menge",
+      spott:["Die Menge klatscht nur, damit du schneller gehst.","Selbst die billigen Plätze verlangen ihr Geld zurück.","Dein Fanclub hat sich aufgelöst. Jetzt klatschen nur noch die Fliegen."],
+      konter:["Immerhin kennen sie meinen Namen.","Für dich wollten sie das Geld zurück. Für mich gaben sie Zugabe.","Die Fliegen klatschen für mich. Sie riechen, wer gleich am Boden liegt."] },
+    { thema:"Ende",
+      spott:["Dein letzter Sieg ist so alt, dass er nicht mehr auf der Tafel steht.","Der Heiler hat dir schon ein Bett freigehalten, vorsichtshalber das gute.","Sag dem Heiler Bescheid. Der Schreiner hat schon Maß bei dir genommen."],
+      konter:["Der Heiler kennt dich besser als mich.","Der Schreiner soll zwei Maße nehmen. Eines für dich, eines für deine Ausrede.","Auf der Rechnung des Heilers steht dein Name. Auf meiner steht der Sieg."] },
+  ];
+  const PLANKE_STUMM=["schweigt, den Mund halb offen.","sucht nach einer Antwort, die nicht kommt.","hustet, statt zu kontern."];   // Wenn der Konter nicht sitzt (Anzeige nur als Regieanweisung)
+  const PLANKE_SPRUECHE=PLANKE_FUNDUS.length*3;   // Spott-Sprueche im Fundus (15); Konter ebenso
+  // Guete-Stufe nach Attribut (Torment fuer Spott, Awareness fuer Konter): unter 40 schwach, bis 64 solide, ab 65 stark. Reiner Text, ohne Wirkung auf die Wertung
+  // (die Wirkung von Torment und Awareness liegt allein in plankeKonterChance).
+  const plankeStufe=(v)=>v>=65?2:(v>=40?1:0);
+  // Fester Hash (FNV-1a) ueber Sprecher, Konterer, Brett und Gang: gleiche Eingabe, gleicher Spruch, ohne rr(). Das Thema wandert je Gang-Paar um drei weiter,
+  // damit am selben Brett nie zweimal hintereinander dasselbe Thema faellt.
+  function plankeHash(text){ let h=2166136261; for(let i=0;i<text.length;i++){ h^=text.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return h>>>0; }
+  function plankeSpruch(sprecher,konterer,r,konterSitzt){
+    const h=plankeHash(String(sprecher.n)+"|"+String(konterer.n)+"|"+String(sprecher.brett)+"|"+(sprecher.side));
+    const thema=(h%PLANKE_FUNDUS.length+r*3)%PLANKE_FUNDUS.length;
+    const sS=plankeStufe(plankeWert(sprecher,"torment")), kS=plankeStufe(plankeWert(konterer,"awareness"));
+    const f=PLANKE_FUNDUS[thema];
+    return { thema, spruch:thema*3+sS, spottStufe:sS, konterStufe:konterSitzt?kS:null, spott:f.spott[sS],
+      antwort:konterSitzt?f.konter[kS]:PLANKE_STUMM[(h>>>7)%PLANKE_STUMM.length] };
+  }
   const PLANKE_STAND=new WeakMap();   // Fechter -> {dgE,dgG,front,woerter,gewonnen,verloren,umschlaege} (Endstand aus eigener Sicht)
   const PLANKE_RUNDE=new WeakMap();   // Gang-Eintrag -> {dgE,dgG,front,wort} (Stand NACH diesem Gang-Paar aus Sicht des Fechters; wort = Wortgang davor)
   let FECHTEN_PLANKE_EXPLIZIT=null;   // Messhebel `window.__arena.fechtenPlanke("planke"|"alt"|null)`
@@ -79,7 +115,9 @@
       let durchgang=0;
       if(front>=PLANKE.ende){ dgA++; front=0; durchgang=1; }
       else if(front<=-PLANKE.ende){ dgB++; front=0; durchgang=-1; }
-      const wort={ sprecher:heimSpricht?0:1, sieger:heimGewinnt?0:1, konter:konterSitzt, spruch:(r*2+(heimSpricht?0:1))%PLANKE_SPRUECHE, gunst, umschlag:flip, durchgang };
+      const sp=plankeSpruch(sprecher,konterer,r,konterSitzt);
+      const wort={ sprecher:heimSpricht?0:1, sieger:heimGewinnt?0:1, konter:konterSitzt, spruch:sp.spruch, thema:sp.thema, spottStufe:sp.spottStufe, konterStufe:sp.konterStufe,
+        spott:sp.spott, antwort:sp.antwort, gunst, umschlag:flip, durchgang };
       PLANKE_RUNDE.set(ra,{dgE:dgA,dgG:dgB,front:front,wort});
       PLANKE_RUNDE.set(rb,{dgE:dgB,dgG:dgA,front:-front,wort});
     }
@@ -106,6 +144,7 @@
   // Wortgaenge und Umschlaege je Brett aus (ohne die Wiedergabe zu laufen).
   function sondenFechtenPlanke(){ return {
     fechtenPlanke:(v)=>{ const vorher=FECHTEN_PLANKE_EXPLIZIT; FECHTEN_PLANKE_EXPLIZIT=(v==="planke"||v==="alt")?v:null; return vorher; },
+    fechtenPlankeFundus:()=>({ fundus:PLANKE_FUNDUS, stumm:PLANKE_STUMM, spott:PLANKE_SPRUECHE, stufe:plankeStufe }),
     fechtenPlankeSonde:(saat,jeSeite)=>{
       const M=MOTOREN.fechten; if(!M)return null;
       const art=BUEHNE_ART.fechten, altJeSeite=art.jeSeite;

@@ -5,7 +5,7 @@ Chris 15.12.: Das Wort ist ein Bonus, gekämpft wird weiter mit den Fechten-Attr
 
 ## Was Scheibe 1 ist (und nicht ist)
 
-Nur die Rechnung. Kein Bild (Planke, Sprechblasen, Gunst-Anzeige: Scheibe 3), kein Spruch-Fundus (Scheibe 2, hier Platzhalter-Indizes 0 bis 5), kein Schiri-Zettel, kein Gelb (Scheibe 4).
+Nur die Rechnung. Kein Bild (Planke, Sprechblasen, Gunst-Anzeige: Scheibe 3), kein Spruch-Fundus (Scheibe 2, steht jetzt in `docs/design/fechten-fundus-15-12.md`), kein Schiri-Zettel, kein Gelb (Scheibe 4).
 Keine Messläufe (nur nach Chris' Ja). Eignungsmatrix unberührt.
 
 ## Regel in einfachen Worten
@@ -36,4 +36,4 @@ Fingerabdruck der Wertung: gleich Soll (`GESAMT c955c324e0e6`), weil ohne Umschl
 
 ## Offen für die nächsten Scheiben
 
-2: Spruch-Fundus (ca. 30). 3: Sprechblasen, Gunst-Anzeige, Planke im Bild (der laufende Stand und die Wort-Einträge je Gang liegen bereit). 4: Schiri-Zettel und Gelb (Zettel im Wort, Maulkorb). Die Anzeige „Treffer a:b“ in den Perioden-Meldungen zählt weiter Treffer; Durchgänge stehen in der Brett-Meldung.
+2: erledigt, Spruch-Fundus mit 30 Sprüchen (`docs/design/fechten-fundus-15-12.md`). 3: Sprechblasen, Gunst-Anzeige, Planke im Bild (der laufende Stand und die Wort-Einträge je Gang liegen bereit). 4: Schiri-Zettel und Gelb (Zettel im Wort, Maulkorb). Die Anzeige „Treffer a:b“ in den Perioden-Meldungen zählt weiter Treffer; Durchgänge stehen in der Brett-Meldung.
