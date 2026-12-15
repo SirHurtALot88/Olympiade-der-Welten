@@ -14,7 +14,7 @@ Rohabzug und Auswertung: `/mnt/project-files/diagonalen/auswertung-15-12.json` (
 | treffer | 157 | 0 | 230 | 460 |
 | tod | 181 | 4 | 202 | 408 |
 
-Summe 1.270 Aufträge (je Figur, Art und Richtung SO/NO; SW und NW werden gespiegelt). Eine Figur fehlt in keiner Art, `__schiri` zählt nicht mit.
+Summe 1.270 Aufträge (je Figur, Art und Richtung SO/NO; SW und NW werden gespiegelt). `__schiri` zählt nicht mit; eine Figur hat jeweils keine Gruppe der Art.
 
 **Menschenkader D-P: vollständig.** Alle 14 Figuren (Lilithara, Amber, Bubblegrim, Devlish, Rahel, Camille, Alyssa, Ithuriel, Vision, Flimmera, Lithara, Tyriana, Runo, Seraphene) haben Angriff, Treffer und Tod in Südost und Nordost. Im Live-Abbild ist D-P das einzige menschliche Team.
 
