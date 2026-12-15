@@ -290,14 +290,14 @@
   // jede Stelle, die sie fragt, bleibt bit-gleich (Fingerabdruck). Neue Zustaende nur in WeakMap/Map (nie am Laeufer), kein Math.random().
   // WINDSCHATTEN (Chris 15.12.: "zu Fuss, nicht auf dem Fahrrad, nicht super krass, dezent, direkt hinter dem anderen"): spart nur KRAFT, schenkt kein Tempo (63-07 liest im Feld *1 statt SCHATTEN_TEMPO).
   // Ersparnis am Hinterrad 15 %, mitten im Feld (drei oder mehr davor) 22,5 % (das 1,5-Fache); Gelaende und Belag lassen davon etwas uebrig (Faktoren unten). NAEHE wie bei Kontakten
-  // "Rechnung UND Bild": der Abstand wird aus den Fuessen im Bild gemessen (zfIsoFuss, dieselben Meter wie die Figuren), hoechstens 1,5 m hinter dem Vordermann, hoechstens 0,8 m seitlich versetzt,
+  // "Rechnung UND Bild": der Abstand wird aus den Fuessen im Bild gemessen (zfIsoFuss, dieselben Meter wie die Figuren), hoechstens 1,5 m hinter dem Vordermann, hoechstens 0,5 m seitlich versetzt und mindestens 0,6 m davor (nur 'direkt dahinter' zaehlt, nicht nebeneinander),
   // naeher als 0,3 m ist Kontakt und kein Windschatten. Ohne Iso-Welt (Seitenansicht) gelten die Bahnabstaende. Die Messung bei 15 % / 22,5 % bringt etwa 0,5 s je Etappe (Chris 15.12., Karte).
-  // ZEITGLEICHHEIT (nur Team-Modus): wer im Ziel weniger als 0,5 s (Anzeige) hinter dem Laeufer direkt vor sich ankommt, bekommt dessen Zeit, die Kette setzt sich fort. Platz und Etappensieg bleiben echt.
+  // ZEITGLEICHHEIT (nur Team-Modus): wer im Ziel weniger als 1,0 s (Anzeige, wie im Radsport) hinter dem Laeufer direkt vor sich ankommt, bekommt dessen Zeit, die Kette setzt sich fort. Platz und Etappensieg bleiben echt.
   // SOLO-MODUS: Punkte je Etappe nach Platz (N, N-1 ... 1), Summe der drei Etappen, bei Gleichstand zaehlt der Platz der letzten Etappe; die Rangordnung der Wertung (bahnRangliste) liest dafuer
   // zfRfWertZeit(), eine Pseudo-Zeit aus Punkten, waehrend alle Zeiten in der Anzeige echt bleiben.
-  const ZF_RF_SCHATTEN=Object.freeze({hinterrad:0.15, feld:0.225, hinterM:1.5, seitM:0.8, minM:0.3, reiheM:4.5, reiheSeitM:1.6, reiheN:3,
+  const ZF_RF_SCHATTEN=Object.freeze({hinterrad:0.15, feld:0.225, hinterM:1.5, seitM:0.5, minM:0.3, laengsM:0.6, reiheM:4.5, reiheSeitM:1.6, reiheN:3,
     steigung:0.3, abfahrt:0.6, kopfstein:0.7, dirt:0.8, schnee:0.8, sucht:0.6});
-  const ZF_RF_GLEICH_S=0.5;
+  const ZF_RF_GLEICH_S=1.0;
   let ZF_RF_GLEICH_QA=null;
   const zfRfModus=()=>zfRfSatz&&zfRfSatz[0]&&zfRfSatz[0].modus==="solo"?"solo":"team";
   const zfRfSolo=()=>zfRfAn()&&zfRfModus()==="solo";
@@ -320,7 +320,7 @@
   // Der Vordermann im Windschatten-Sinn (aus vordermann() in 63-02) oder null; merkt sich Abstand und Staerke fuer Verbrauch und Bild.
   function zfRfVordermann(u){
     if(u.fertig!=null||(u.startT||0)>rennT||u.pos<0.01){ zfRfSog.delete(u); return null; }
-    const S=ZF_RF_SCHATTEN, L=zfRfL(); let fu=null, best=null, bestD=99, reihe=0;
+    const S=ZF_RF_SCHATTEN, L=zfRfL(); let fu=null, best=null, bestD=99, bestL=0, reihe=0;
     for(const o of LAEUFER){
       if(o===u||o.fertig!=null||(o.startT||0)>rennT||o.pos<0.01)continue;
       const dl=(o.pos-u.pos)*L;
@@ -328,11 +328,11 @@
       if(!fu)fu=zfRfFuss(u);
       const fo=zfRfFuss(o), dx=fo[0]-fu[0], dy=fo[1]-fu[1], dist=Math.hypot(dx,dy), lat=Math.sqrt(Math.max(0,dist*dist-dl*dl));
       if(lat<=S.reiheSeitM)reihe++;
-      if(dist>=S.minM&&dist<=S.hinterM&&lat<=S.seitM&&dist<bestD){ bestD=dist; best=o; }
+      if(dist>=S.minM&&dl>=S.laengsM&&dist<=S.hinterM&&lat<=S.seitM&&dist<bestD){ bestD=dist; bestL=lat; best=o; }
     }
     if(!best){ zfRfSog.delete(u); return null; }
     const feld=reihe>=S.reiheN;
-    zfRfSog.set(u,{vm:best,abstand:bestD,feld,spar:1-(feld?S.feld:S.hinterrad)*zfRfSchattenWirkung(u.pos)});
+    zfRfSog.set(u,{vm:best,abstand:bestD,seit:bestL,feld,spar:1-(feld?S.feld:S.hinterrad)*zfRfSchattenWirkung(u.pos)});
     return best;
   }
   const zfRfSparen=(u)=>{ const s=zfRfSog.get(u); return s?s.spar:SCHATTEN_SPAREN; };   // Faktor auf den Kraftverbrauch (64-02)
@@ -362,26 +362,29 @@
   }
   // BILD (nur Anzeige, Chris 15.12.: "dezent, leichte Windschatten-Animation am Laeufer, der ihn nutzt"): feine weisse Luftstriche neben dem Nutzer und seinem Vordermann, die
   // langsam nach vorn wandern und ausblenden (vier Striche neben den beiden Figuren, weiss bis 0,8 bzw. 1,0 im Feld, ein Pixelblock dick, mit kuehlem Schatten darunter, damit sie auf Schnee zu sehen sind). Sie liegen auf der Linie zum Vordermann und reichen nie ueber ihn hinaus.
+  const zfRfStreifen=[];   // je Bild: Laeufer im Windschatten samt Bildort, gezeichnet nach dem Gelaende (siehe zfRfSchattenAlle)
+  function zfRfSchattenMerken(u,x,y,sk){ zfRfStreifen.push([u,x,y,sk]); }
+  function zfRfSchattenAlle(){ const l=zfRfStreifen.splice(0,zfRfStreifen.length); for(const e of l)zfRfSchattenZeichnen(e[0],e[1],e[2],e[3]); }
   function zfRfSchattenZeichnen(u,x,y,sk){
     const s=zfRfSog.get(u); if(!s||u.fertig!=null)return;
     const p=laeuferXY(u), q=laeuferXY(s.vm); let dx=q.x-p.x, dy=q.y-p.y; const l=Math.hypot(dx,dy); if(l<2)return;
-    dx/=l; dy/=l; const nx=-dy, ny=dx, amax=s.feld?0.65:0.5, g=Math.max(2,Math.round(zfIsoStufe()/18));   // g: Pixelblock der Iso-Welt, wie bei den Kontakt-Effekten (64-06)
-    // Zwei Laeufer im Windschatten stehen im Bild fast uebereinander (1 m ist etwa eine Figurenbreite). Die Striche laufen deshalb NEBEN den beiden an der Luft vorbei, zwei je Seite in zwei Hoehen,
-    // und wandern von hinten nach vorn.
-    const breit=Math.max(0.85*l,10*g);
+    dx/=l; dy/=l; const nx=-dy, ny=dx, g=Math.max(2,Math.round(zfIsoStufe()/18));   // g: Pixelblock der Iso-Welt, wie bei den Kontakt-Effekten (64-06)
+    // PM-Sichtung 15.12.: man muss sie sehen, ohne zu suchen. Vier schmale hellgraue Striche mit dunklem Rand laufen links und rechts HINTER dem Nutzer an ihm vorbei nach hinten (so wie die Luft
+    // hinter dem Vordermann), in zwei Hoehen; sie liegen auf freiem Boden statt auf den Figuren, Deckkraft immer mindestens 0,55. Der dunkle Rand macht sie auch auf Schnee lesbar.
+    const le=12*g, br=5*g, amax=s.feld?1:0.92;
     ctx.save(); ctx.lineCap="butt";
     for(let i=0;i<4;i++){
-      const ph=((rennT*0.9+i*0.27)%1), a=amax*Math.sin(Math.PI*ph), seite=(i%2)?1:-1, hoch=(i<2)?7:2, an=l*(-0.3+1.1*ph), le=Math.min(0.55*l,9*g);
-      const bx=x+nx*seite*breit+dx*an, by=y-hoch*g+ny*seite*breit+dy*an;
-      // erst ein kuehler dunkler Schatten knapp darunter (auf Schnee sonst unsichtbar), dann der weisse Strich
-      ctx.lineWidth=g; ctx.strokeStyle="rgba(30,52,90,"+Math.min(1,a*1.1).toFixed(3)+")";
-      ctx.beginPath(); ctx.moveTo(bx,by+g); ctx.lineTo(bx+dx*le,by+dy*le+g); ctx.stroke();
-      ctx.strokeStyle="rgba(255,255,255,"+Math.min(1,a*1.6).toFixed(3)+")";
-      ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(bx+dx*le,by+dy*le); ctx.stroke();
+      const ph=((rennT*0.6+i*0.25)%1), a=0.55+(amax-0.55)*Math.sin(Math.PI*ph), seite=(i%2)?1:-1, hoch=(i<2)?7:3;
+      const an=-(2*g+ph*14*g);                       // vom Nutzer aus nach hinten (weg vom Vordermann)
+      const bx=x+nx*seite*br+dx*an, by=y-hoch*g+ny*seite*br+dy*an;
+      ctx.lineWidth=1.6*g+2; ctx.strokeStyle="rgba(14,22,40,"+a.toFixed(3)+")";
+      ctx.beginPath(); ctx.moveTo(bx-dx*(le+2),by-dy*(le+2)); ctx.lineTo(bx+dx*2,by+dy*2); ctx.stroke();
+      ctx.lineWidth=1.6*g; ctx.strokeStyle="rgba(222,229,238,"+a.toFixed(3)+")";
+      ctx.beginPath(); ctx.moveTo(bx-dx*le,by-dy*le); ctx.lineTo(bx,by); ctx.stroke();
     }
     ctx.restore();
   }
   // Lesesonde (nur Anzeige und Abnahme): je Laeufer im Windschatten der Vordermann, der Abstand der Fuesse in Metern (wie im Bild), ob er im Feld (drei oder mehr davor) laeuft und der Verbrauchsfaktor.
   function zfRfWindschattenStand(){
-    return LAEUFER.map(u=>{ const s=zfRfSog.get(u); return s&&u.fertig==null?{id:u.id,n:u.n,seite:u.seite,vm:s.vm.id,vmN:s.vm.n,abstandM:+s.abstand.toFixed(2),feld:s.feld,verbrauch:+s.spar.toFixed(3),pos:+u.pos.toFixed(4),vmPos:+s.vm.pos.toFixed(4)}:null; }).filter(Boolean);
+    return LAEUFER.map(u=>{ const s=zfRfSog.get(u); return s&&u.fertig==null?{id:u.id,n:u.n,seite:u.seite,vm:s.vm.id,vmN:s.vm.n,abstandM:+s.abstand.toFixed(2),seitM:+s.seit.toFixed(2),feld:s.feld,verbrauch:+s.spar.toFixed(3),pos:+u.pos.toFixed(4),vmPos:+s.vm.pos.toFixed(4)}:null; }).filter(Boolean);
   }

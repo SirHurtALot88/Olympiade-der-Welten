@@ -311,17 +311,19 @@ Nur hinter dem Stempel `zeitfahrenRundfahrt` (bleibt aus); ohne Satz liefern die
 
 Nur Feld-Etappen (`zfRfGridAn()`), Abschnitt R5 am Ende von `arena-engine/61-12-zeitfahren-rundfahrt.js`. Bilder in `/mnt/project-files/rundfahrt-r5/`, Aufnahmeskript `scripts/aufnahme-zeitfahren-feld-r5.mjs` (Motor-Seite, 1920×1080; Flags `--saat --typ --gebiet --modus --abschnitte --ziel-n=<Name>`).
 
-**Chris' Zahlen (15.12.):** Windschatten ist dezent (zu Fuß, nicht Rad). Kraftverbrauch am Hinterrad −15 %, im Pulk (mindestens drei davor) −22,5 %. Gelände und Belag wirken so: bergauf 0,3, bergab 0,6, Kopfstein 0,7, Dirt 0,8, Schnee 0,8, flach 1,0. Nähe: höchstens 1,5 m hinter dem Vordermann, seitlich höchstens 0,8 m, unter 0,3 m ist es Kontakt und gibt keinen Windschatten. Der Abstand kommt aus den Fußpunkten im Bild (Bild = Wertung). Das Tempo selbst ändert sich nicht, nur der Verbrauch.
+**Chris' Zahlen (15.12.):** Windschatten ist dezent (zu Fuß, nicht Rad). Kraftverbrauch am Hinterrad −15 %, im Pulk (mindestens drei davor) −22,5 %. Gelände und Belag wirken so: bergauf 0,3, bergab 0,6, Kopfstein 0,7, Dirt 0,8, Schnee 0,8, flach 1,0. Nähe: 0,6 bis 1,5 m direkt hinter dem Vordermann (entlang des Wegs), seitlich höchstens 0,5 m, unter 0,3 m ist es Kontakt und gibt keinen Windschatten. Der Abstand kommt aus den Fußpunkten im Bild (Bild = Wertung). Das Tempo selbst ändert sich nicht, nur der Verbrauch.
 
-**Zeitgleichheit (nur Team-Modus, nur Feld-Etappe):** Wer höchstens 0,5 Anzeige-Sekunden hinter dem Vordermann ins Ziel kommt, bekommt dessen Zeit (Kette). Schalter `ZF_RF_GLEICH_S`, Messhebel `__arena.zeitfahrenRundfahrtGleich(s)`.
+**Zeitgleichheit (nur Team-Modus, nur Feld-Etappe):** Wer höchstens 1,0 Anzeige-Sekunden (PM-Entscheid 15.12., wie im Radsport) hinter dem Vordermann ins Ziel kommt, bekommt dessen Zeit (Kette). Schalter `ZF_RF_GLEICH_S`, Messhebel `__arena.zeitfahrenRundfahrtGleich(s)`.
 
 **Solo-Punkte:** Platz 1 = 12 Punkte bis Platz 12 = 1 Punkt, Summe über die Etappen, Gleichstand nach Platz der letzten Etappe. Modus (Solo oder Team) wird je Spiel aus dem Seed gezogen (50:50), steht im Satz (`modus`) und als Badge im Etappenkopf. Windschatten wirkt in beiden Modi.
 
 **Ehrliche Grenzen:**
-- Es entsteht noch kein Hauptfeld. Die Etappe streckt sich auf 38 bis 47 s zwischen Erstem und Letztem. Zeitgleichheit greift nur etwa zweimal je Etappe bei 2 bis 3 Läufern. Ein echter Pulk braucht Tempo-Angleichung und Kraft-Abstimmung (R6, Wertung).
+- Es entsteht noch kein Hauptfeld. Die Etappe streckt sich auf 38 bis 47 s zwischen Erstem und Letztem. Zeitgleichheit (damals mit 0,5 s Lücke gemessen) griff nur etwa zweimal je Etappe bei 2 bis 3 Läufern; mit 1,0 s greift sie häufiger, ein echtes Feld entsteht trotzdem erst mit R6. Ein echter Pulk braucht Tempo-Angleichung und Kraft-Abstimmung (R6, Wertung).
 - Führungsarbeit und Ablösung sind nicht gebaut (kommen mit den Angriffen in R6).
 - Ausdauer und Regeneration zwischen den Etappen (Chris 15.12.) sind nicht Teil von R5; heute starten alle wieder mit voller Kraft.
 - Das Live-Rangband sortiert im Solo-Modus noch nach geschätzter Gesamtzeit; Etappentafel und Endstand nutzen die Punkte (Rangband Solo = R7).
 - Bilder stammen aus der Motor-Seite; Etappenkopf und Tafel in der React-Anzeige sind nur syntaxgeprüft.
 
-**Wertung:** Fingerabdruck GESAMT 651201f3ecfb unverändert. Nur die Gruppe ZEITFAHREN-RUNDFAHRT hat sich geändert (Schutzsumme f3170dfd1834 → 4d81a1dbca6d; `spieleBahn time-trial/rundfahrt` 1/7/42: c70d06885075→ee1a3b42c257, 12672b3cd8a2→8591db755f54, a58195546f9a→ea1f90dd20b0). Keine Messläufe.
+**Wertung:** Fingerabdruck GESAMT 651201f3ecfb unverändert. Nur die Gruppe ZEITFAHREN-RUNDFAHRT hat sich geändert (Schutzsumme f3170dfd1834 → 9b930b8b367f; `spieleBahn time-trial/rundfahrt` 1/7/42: c70d06885075→fca66547953e, 12672b3cd8a2→b07ed0fdfd80, a58195546f9a→24fb2b48a40c). Keine Messläufe.
+
+**Nachbesserung nach PM-Sichtung (15.12.):** „Hinter“ heißt jetzt 0,6 bis 1,5 m vor dem Läufer entlang des Wegs und höchstens 0,5 m seitlich (vorher 0,8 m, dadurch standen Paare im Bild oft nebeneinander). Luftstriche neu: vier hellgraue Striche mit dunklem Rand hinter dem Nutzer, immer sichtbar, zuletzt gezeichnet (sonst deckt das Gelände sie zu). Lücke für gleiche Zeit 1,0 s. Neue Sonde: `seitM` in `__arena.zfWindschatten()`.
