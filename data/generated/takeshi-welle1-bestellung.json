@@ -163,5 +163,203 @@
    160,
    112
   ]
+ },
+ "t_platten2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "nine perfectly flat square grey stone floor tiles in a three by three grid laid flush with the ground, completely flat with no height, no thickness, no blocks, thin dark gaps between the tiles, faint carved runes on each tile, seen diagonally from above, a flat floor patch with a slightly ragged edge, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, cut out on a fully transparent background, no text, no characters",
+  "saat": 15511,
+  "zweck": "O08 Leuchtplattenfeld v2: flache Bodenplatten, buendig im Pflaster",
+  "gen": [
+   160,
+   112
+  ],
+  "datum": "2026-12-15T13:41:19Z",
+  "gen_vorher": 1590.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1589.032,
+  "dateien": [
+   "t_platten2.png"
+  ],
+  "groesse": [
+   160,
+   112
+  ]
+ },
+ "t_tuerenwand": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a long straight low stone wall with three closed wooden doors side by side in a row, one door plain brown, one door painted with a red cross, one door with iron bands, seen diagonally from a corner, running from the lower left to the upper right, both the long front face and the short end face visible, weathered grey stone, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 15512,
+  "zweck": "O03 Gabelung: Tuerenwand, drei Holztueren nebeneinander in einer Wand, Laufrichtung links unten nach rechts oben",
+  "gen": [
+   256,
+   160
+  ],
+  "datum": "2026-12-15T13:41:44Z",
+  "gen_vorher": 1589.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1588.032,
+  "dateien": [
+   "t_tuerenwand.png"
+  ],
+  "groesse": [
+   256,
+   160
+  ]
+ },
+ "t_schlamm": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a flat oval patch of thick wet dark brown mud lying on the ground, deep boot tracks and a few puddles in it, a few small stones at the muddy rim, seen diagonally from above, flat with no height, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, cut out on a fully transparent background, ragged organic edge, no text, no characters",
+  "saat": 15513,
+  "zweck": "O05 Schlammgrube Iso, flaches Schlammfeld mit tiefen Spuren",
+  "gen": [
+   192,
+   112
+  ],
+  "datum": "2026-12-15T13:41:59Z",
+  "gen_vorher": 1588.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1587.032,
+  "dateien": [
+   "t_schlamm.png"
+  ],
+  "groesse": [
+   192,
+   112
+  ]
+ },
+ "t_raetseltor": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a small closed stone gate in a short stone wall, the closed door covered by three big round carved stone discs with glowing orange rune symbols that can be turned, seen diagonally from a corner, running from the lower left to the upper right, weathered grey stone, small moss patches, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 15514,
+  "zweck": "O06 Raetseltor mit drehbaren Scheiben, geschlossen",
+  "gen": [
+   192,
+   192
+  ],
+  "datum": "2026-12-15T13:42:35Z",
+  "gen_vorher": 1587.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1586.032,
+  "dateien": [
+   "t_raetseltor.png"
+  ],
+  "groesse": [
+   192,
+   192
+  ]
+ },
+ "t_bogen": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a wide wooden and stone start and finish arch gate for a race, two thick wooden posts on stone bases joined by a heavy wooden crossbeam with a red cloth banner hanging from it, seen diagonally from a corner, running from the lower left to the upper right, the opening between the posts is empty, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 15515,
+  "zweck": "Start-/Zielbogen Takeshi, breit (mehrere Spuren), Banner oben",
+  "gen": [
+   256,
+   192
+  ],
+  "datum": "2026-12-15T13:42:51Z",
+  "gen_vorher": 1586.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1585.032,
+  "dateien": [
+   "t_bogen.png"
+  ],
+  "groesse": [
+   256,
+   192
+  ]
+ },
+ "t_wegweiser": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a rough wooden signpost with three blank plank signs pointing in three directions, stuck in the ground, seen diagonally from above, the signs are blank without any writing, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 15516,
+  "zweck": "O03 Wegweiser, drei Holzschilder an Pfosten (Text ist Code, Schilder leer)",
+  "gen": [
+   96,
+   128
+  ],
+  "datum": "2026-12-15T13:43:12Z",
+  "gen_vorher": 1585.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1584.032,
+  "dateien": [
+   "t_wegweiser.png"
+  ],
+  "groesse": [
+   96,
+   128
+  ]
  }
 }

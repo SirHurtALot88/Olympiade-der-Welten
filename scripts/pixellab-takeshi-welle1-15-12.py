@@ -5,7 +5,7 @@
     python3 -I scripts/pixellab-takeshi-welle1-15-12.py summe | liste | guthaben
 
 Je Name genau EIN POST, nie eine Wiederholung (ein Name im Protokoll wird nie ein zweites Mal bestellt; Neubestellung = neue Namensendung von Hand).
-HARTES LIMIT: 6 Generationen fuer Welle 1, danach Pflicht-Halt. Bildgroesse nach echter Groesse (ca. 40 px je Meter, Spiel zeichnet Requisiten x1,6). create-image-pixflux (Iso, freigestellt).
+HARTES LIMIT: Welle 1 max. 6 (5 verbraucht), Welle 2 max. 8 weitere, Gesamt 13, danach Pflicht-Halt. Bildgroesse nach echter Groesse (ca. 40 px je Meter, Spiel zeichnet Requisiten x1,6). create-image-pixflux (Iso, freigestellt).
 Rohbilder data/generated/takeshi-welle1-roh/, Protokoll data/generated/takeshi-welle1-bestellung.json. Der Netzwerk-Proxy setzt den Schluessel (Platzhalter-Header). Keine Figuren, keine Animationen.
 """
 import base64, io, json, os, sys, time, urllib.error, urllib.request
@@ -15,7 +15,7 @@ WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API = "https://api.pixellab.ai/v2"
 ROH = os.path.join(WURZEL, "data", "generated", "takeshi-welle1-roh")
 PROTOKOLL = os.path.join(WURZEL, "data", "generated", "takeshi-welle1-bestellung.json")
-OBERGRENZE = 6.0
+OBERGRENZE = 13.0   # Welle 1: 6, Welle 2 (Freigabe Koordinator 15.12. 13:40): max. 8 weitere
 A = {}
 
 STIL = ("grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, "
@@ -48,6 +48,39 @@ A["t_platten"] = dict(
     endpunkt="/create-image-pixflux", gen=(160, 128), saat=15504, zweck="O08 Leuchtplattenfeld, 3x3 Steinplatten, einige leuchten",
     prompt=("a small square patch of nine square grey stone floor slabs in three rows, three of the slabs glow with a warm orange light and carved runes, the others are dark and worn, "
             "thin dark gaps between the slabs, seen diagonally from above, " + STIL.replace("no floor, no ground plate, no base, ", "")),
+    extra=EXTRA)
+
+# ---- Welle 2 ----
+A["t_platten2"] = dict(
+    endpunkt="/create-image-pixflux", gen=(160, 112), saat=15511, zweck="O08 Leuchtplattenfeld v2: flache Bodenplatten, buendig im Pflaster",
+    prompt=("nine perfectly flat square grey stone floor tiles in a three by three grid laid flush with the ground, completely flat with no height, no thickness, no blocks, "
+            "thin dark gaps between the tiles, faint carved runes on each tile, seen diagonally from above, a flat floor patch with a slightly ragged edge, "
+            "grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, cut out on a fully transparent background, no text, no characters"),
+    extra=EXTRA)
+A["t_tuerenwand"] = dict(
+    endpunkt="/create-image-pixflux", gen=(256, 160), saat=15512, zweck="O03 Gabelung: Tuerenwand, drei Holztueren nebeneinander in einer Wand, Laufrichtung links unten nach rechts oben",
+    prompt=("a long straight low stone wall with three closed wooden doors side by side in a row, one door plain brown, one door painted with a red cross, one door with iron bands, "
+            "seen diagonally from a corner, running from the lower left to the upper right, both the long front face and the short end face visible, weathered grey stone, " + STIL),
+    extra=EXTRA)
+A["t_schlamm"] = dict(
+    endpunkt="/create-image-pixflux", gen=(192, 112), saat=15513, zweck="O05 Schlammgrube Iso, flaches Schlammfeld mit tiefen Spuren",
+    prompt=("a flat oval patch of thick wet dark brown mud lying on the ground, deep boot tracks and a few puddles in it, a few small stones at the muddy rim, "
+            "seen diagonally from above, flat with no height, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, cut out on a fully transparent background, "
+            "ragged organic edge, no text, no characters"),
+    extra=EXTRA)
+A["t_raetseltor"] = dict(
+    endpunkt="/create-image-pixflux", gen=(192, 192), saat=15514, zweck="O06 Raetseltor mit drehbaren Scheiben, geschlossen",
+    prompt=("a small closed stone gate in a short stone wall, the closed door covered by three big round carved stone discs with glowing orange rune symbols that can be turned, "
+            "seen diagonally from a corner, running from the lower left to the upper right, weathered grey stone, small moss patches, " + STIL),
+    extra=EXTRA)
+A["t_bogen"] = dict(
+    endpunkt="/create-image-pixflux", gen=(256, 192), saat=15515, zweck="Start-/Zielbogen Takeshi, breit (mehrere Spuren), Banner oben",
+    prompt=("a wide wooden and stone start and finish arch gate for a race, two thick wooden posts on stone bases joined by a heavy wooden crossbeam with a red cloth banner hanging from it, "
+            "seen diagonally from a corner, running from the lower left to the upper right, the opening between the posts is empty, " + STIL),
+    extra=EXTRA)
+A["t_wegweiser"] = dict(
+    endpunkt="/create-image-pixflux", gen=(96, 128), saat=15516, zweck="O03 Wegweiser, drei Holzschilder an Pfosten (Text ist Code, Schilder leer)",
+    prompt=("a rough wooden signpost with three blank plank signs pointing in three directions, stuck in the ground, seen diagonally from above, the signs are blank without any writing, " + STIL),
     extra=EXTRA)
 
 def protokoll():

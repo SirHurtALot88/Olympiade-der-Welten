@@ -28,9 +28,57 @@ def pappwand():
     a = im.getchannel("A").filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
     im.putalpha(Image.composite(im.getchannel("A"), Image.new("L", im.size, 0), a.point(lambda v: 255 if v > 0 else 0)))
     im = im.crop(im.getbbox())
+    # Kontrast (PM-Sichtung 15.12.): Pappe dunkler und satter, dunkle Kontur rundum
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a:
+                px[x, y] = (int(r * 0.78), int(g * 0.70), int(b * 0.62), a)
+    gross = Image.new("RGBA", (im.width + 4, im.height + 4), (0, 0, 0, 0))
+    gross.paste(im, (2, 2))
+    rand = gross.getchannel("A").filter(ImageFilter.MaxFilter(3))
+    kontur = Image.new("RGBA", gross.size, (24, 14, 8, 255))
+    kontur.putalpha(rand)
+    kontur.alpha_composite(gross)
+    im = kontur
     im.save(os.path.join(AUS, "t_pappwand_iso_zugeschnitten.png"))
     print("pappwand", im.size)
 
 
+def raetseltor():
+    """Eck-Diorama: Bodenplatte per Polygon entfernen, Waende mit Scheibe und Tuer bleiben."""
+    from PIL import ImageDraw
+    os.makedirs(AUS, exist_ok=True)
+    im = Image.open(os.path.join(ROH, "t_raetseltor.png")).convert("RGBA")
+    m = Image.new("L", im.size, 0)
+    ImageDraw.Draw(m).polygon([(0, 142), (95, 102), (192, 144), (192, 192), (0, 192)], fill=255)
+    a = im.getchannel("A")
+    a.paste(0, mask=m)
+    im.putalpha(a)
+    im = im.crop(im.getbbox())
+    im.save(os.path.join(AUS, "t_raetseltor_zugeschnitten.png"))
+    print("raetseltor", im.size)
+
+
+def platten2():
+    """Rote Figur/Rune auf dem Plattenfeld durch Steingrau ersetzen (Leuchten kommt per Einfaerbung im Spiel)."""
+    os.makedirs(AUS, exist_ok=True)
+    im = Image.open(os.path.join(ROH, "t_platten2.png")).convert("RGBA")
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a and r > 70 and r > g + 12 and r > b + 8:
+                px[x, y] = (98, 98, 102, a)
+    for y in range(22, 47):   # dunkle rote Kontur der Figur (Bereich oben links, von Hand ermittelt)
+        for x in range(40, 63):
+            r, g, b, a = px[x, y]
+            if a and (r - g >= 4 or max(r, g, b) < 62):
+                px[x, y] = (98, 98, 102, a)
+    im.save(os.path.join(AUS, "t_platten2_bereinigt.png"))
+    print("platten2", im.size)
+
+
 if __name__ == "__main__":
-    {"pappwand": pappwand}[sys.argv[1]]()
+    {"pappwand": pappwand, "raetseltor": raetseltor, "platten2": platten2}[sys.argv[1]]()

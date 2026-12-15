@@ -22,3 +22,19 @@ Bilder: `/mnt/project-files/takeshi-assets/` (`welle1-kontaktbogen.png`, `welle1
 ## Offen für die Freigabe weiterer Wellen
 
 Noch nicht bestellt: Türenwand und Wegweiser (O03), Rätseltor (O06), Fegearm/Kanone/Wippe (Takt, Seitenbilder vorhanden), Schlammgrube als Iso-Stück, Start-/Zielbogen, Aus-Bank. Reserve 1 Generation aus Welle 1.
+
+## Welle 2 (Freigabe Koordinator 15.12. 13:40, max. 8 Gen)
+
+PM-Sichtung Welle 1: Band und Dornen gut; Pappwand Kontrast anheben (0 Gen); Plattenfeld als **flache Bodenplatten bündig im Pflaster** neu. **Verbraucht in Welle 2: 6 von 8** (Platten, Türenwand, Schlamm, Rätseltor, Bogen, Wegweiser), **Gesamt 11, Rest-Rahmen Takeshi ca. 34 von ca. 45.** Bilder: `/mnt/project-files/takeshi-assets/welle2-kontaktbogen.png`, `welle2-szene-a.png`, `welle2-szene-b.png` (Mockup links, Probe rechts, ×1,2).
+
+| Name | Baustein | Gen | Urteil |
+|---|---|---|---|
+| `t_pappwand_iso_zugeschnitten` | Pappwand mit Kontrast | 0 | Pappe um 25 % dunkler und satter, dunkle Kontur rundum (Zuschnittsskript); hebt sich jetzt vom Pflaster ab |
+| `t_platten2_bereinigt` | O08 Leuchtplattenfeld v2 | 1 | **gut:** flache Platten, passen ins Pflaster. Die bestellte rote Rune-Figur in einer Ecke habe ich zu einem grauen Stein-Fleck übermalt (kleiner Rest, im Spiel sichtbar, besser per Einfärbung/Overlay „leuchtet/aus“ zu lösen) |
+| `t_tuerenwand` | O03 Türenwand, drei Türen | 1 | **gut:** lange Steinwand, drei Holztüren (eine mit rotem Kreuz, eine mit Eisen), Iso-Achse stimmt; Wand sehr niedrig und lang |
+| `t_schlamm` | O05 Schlammgrube Iso | 1 | **brauchbar:** flacher Schlamm mit Steinrand und Spritzern, liest sich als gemauerte Grube; Spuren kommen als Overlay |
+| `t_raetseltor_zugeschnitten` (184×130) | O06 Rätseltor | 1 | **gut nach Zuschnitt:** Pflasterboden per Polygon entfernt (0 Gen), Scheiben mit Runen und Tür mit Scheibe bleiben; Eck-Stück (zwei Wände), Scheiben-Drehen später als Effekt |
+| `t_bogen` | Start-/Zielbogen | 1 | **sehr gut:** Holzpfosten auf Steinsockeln, rotes Banner, freigestellt ohne Platte; Teamfarbe per Einfärbung |
+| `t_wegweiser` | O03 Wegweiser | 1 | **sehr gut:** drei leere Schilder (Text ist Code); kleine Erdscholle am Fuß |
+
+Lehren: „flat … no height, no thickness“ plus „laid flush with the ground“ im Prompt liefert Bodenplatten statt Klötze; „closed gate with turnable discs“ liefert ein Eck-Diorama, Boden lässt sich sauber per Polygon abschneiden; Stein- und Holz-Bausteine kommen mit dem Stil-Block (ohne Boden/Sockel) fast immer freigestellt. Weiter offen: Fegearm, Kanone, Wippe als Iso-Bilder (Takt-Familie), Zielband, Aus-Bank, Startgatter.
