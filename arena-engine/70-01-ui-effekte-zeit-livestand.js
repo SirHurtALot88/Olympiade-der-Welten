@@ -674,7 +674,7 @@
     // Versatz statt echter Kraeftesimulation, wie von der Audit selbst vorgeschlagen.
     // Frei stehende Figuren (der Normalfall) bekommen Versatz 0 und damit exakt dieselbe
     // Position wie vorher.
-    const LABEL_KLUSTER_DX=kr?0:80,LABEL_KLUSTER_DY=kr?0:30,LABEL_ZEILENHOEHE=10,LABEL_TEXT_SICHERHEIT=4; // Raute: Kuerzel statt Name (kernKuerzel), engere Staffelung
+    const LABEL_KLUSTER_DX=kr?30:80,LABEL_KLUSTER_DY=kr?9:30,LABEL_ZEILENHOEHE=10,LABEL_TEXT_SICHERHEIT=4; // Raute: Kuerzel statt Name (kernKuerzel), engere Staffelung; P8c (15.12.): auch in der Raute staffeln sich Kuerzel, die sich ueberlappen wuerden (drei Buchstaben ~ 26 px breit, eine Zeile 10 px hoch)
     const labelPositionen=[];
     // NACHTRAG (Review-Fund, 28.09., zweiter Durchgang): `labelPositionen` oben loest nur
     // Name/Status GEGEN Name/Status — es sagt nichts ueber die tatsaechlich gezeichnete
