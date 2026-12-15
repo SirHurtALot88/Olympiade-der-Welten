@@ -21,6 +21,7 @@ import {
   type SichtKandidat,
   type SichtPlan,
   type SichtWoche,
+  type ShopWoche,
 } from "./sichtbarkeit";
 
 const DAY = 86_400_000;
@@ -135,6 +136,21 @@ function parseParams(s: string): SichtParams {
   return JSON.parse(s) as SichtParams;
 }
 
+/** Gesamt-ROAS des Shops je Woche ab dem ersten Vergleichsmontag (alle gespeicherten Wochen bis heute). */
+export async function shopWochen(prisma: PrismaClient, abMontag: string): Promise<ShopWoche[]> {
+  const weeks = await prisma.adWeek.findMany({ where: { weekStart: { gte: weekRange(abMontag).from } }, orderBy: { weekStart: "asc" } });
+  return weeks.map((w) => ({
+    montag: dayKey(w.weekStart.toISOString()),
+    anzeigenUmsatz: Math.round(w.adRevenue * 100) / 100,
+    gebuehr: Math.round(w.adFees * 100) / 100,
+    roas: w.adFees > 0 ? Math.round((w.adRevenue / w.adFees) * 100) / 100 : null,
+    verkauftAnzeige: w.adSold,
+    verkauftOrganisch: w.organicSold,
+    impressionen: w.adImpressions + w.organicImpressions,
+    klicks: w.adClicks,
+  }));
+}
+
 /** Auswertung nach Wochen (nur Datenbank). */
 export async function auswertungSichtbarkeit(prisma: PrismaClient, p: SichtParams): Promise<SichtAuswertung> {
   const montage = [...p.vorherWochen, ...p.testWochen];
@@ -153,7 +169,8 @@ export async function auswertungSichtbarkeit(prisma: PrismaClient, p: SichtParam
     const w: SichtWoche = { adImpressions: r.adImpressions, organicImpressions: r.organicImpressions, adClicks: r.adClicks, adSold: r.adSold, organicSold: r.organicSold, adRevenue: r.adRevenue, adFees: r.adFees };
     karte.set(k, karte.has(k) ? summeSicht([karte.get(k)!, w]) : w);
   }
-  return werteSichtbarkeitAus(p.arme, p.vorherWochen, p.testWochen, new Set(keyOf.values()), (m, id) => karte.get(`${m}|${id}`) ?? NULL_SICHT_WOCHE);
+  const a = werteSichtbarkeitAus(p.arme, p.vorherWochen, p.testWochen, new Set(keyOf.values()), (m, id) => karte.get(`${m}|${id}`) ?? NULL_SICHT_WOCHE);
+  return { ...a, shop: await shopWochen(prisma, p.vorherWochen[0]) };
 }
 
 /** Stand des laufenden (oder letzten) Tests mit Auswertung; null, wenn es keinen gibt. */

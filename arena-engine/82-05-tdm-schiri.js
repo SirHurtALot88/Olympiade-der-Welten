@@ -311,6 +311,11 @@
     return ms-tdmSchAnz.ab<TDM_SCH_ANZ.karteMs;
   }
   const schwebeT=(o)=>{ if(!tdmSchStumm())schwebe(o); };
+  // Beginn des naechsten Urteils im Bild: nie gleichzeitig mit einem laufenden (Karte und Pfiff stehen `karteMs`); ein zweites Urteil im selben Moment wartet, bis das erste Karte und Pfiff beendet hat.
+  function tdmSchTermin(ms){
+    let ab=ms; for(const f of tdmSchAnz.fx)if(f.ab+TDM_SCH_ANZ.karteMs>ab)ab=f.ab+TDM_SCH_ANZ.karteMs;
+    return ab;
+  }
   // Ein Pfiff wird gezeigt (Aufruf aus tdmReplayEreignis, 82-02). `still` = nur den Endzustand nachziehen.
   function tdmSchFoul(e,still,takt){
     const R=tdmReplay; if(!R||!R.respawn)return;
@@ -321,11 +326,11 @@
     const strafeAnwenden=()=>{ if(A.down)return; A.down=true; tdmStrafeAus.add(A); if(sym==="zeit")tdmRespWartet(A,e.wer,takt); else A.downBis=null; };
     if((sym==="zeit"||sym==="rot")&&!faelltJetzt&&!A.down){
       if(still)strafeAnwenden();
-      else tdmSchAnz.aus.push({ab:tdmKoerperFrier!=null?tdmKoerperFrier:jetztMs(), tun:strafeAnwenden});   // erst nach dem Pfiff vom Feld: im Foul-Moment steht der Bestrafte sichtbar da
+      else tdmSchAnz.aus.push({ab:tdmSchTermin(tdmKoerperFrier!=null?tdmKoerperFrier:jetztMs()), tun:strafeAnwenden});   // erst nach dem Pfiff vom Feld: im Foul-Moment steht der Bestrafte sichtbar da
     }
     if(still)return;
-    const ms=tdmKoerperFrier!=null?tdmKoerperFrier:jetztMs(), text=tdmSchPfiffText(R,e,takt)||"Pfiff.", s=R.g.gefecht.schiri;
-    tdmSchAnz.ab=ms; tdmSchAnz.sym=sym;
+    const ms0=tdmKoerperFrier!=null?tdmKoerperFrier:jetztMs(), ms=tdmSchTermin(ms0), text=tdmSchPfiffText(R,e,takt)||"Pfiff.", s=R.g.gefecht.schiri;
+    // Karte und Pfiff (`tdmSchAnz.ab`, `sym`) setzt zeichneTdmSchiri, sobald dieses Urteil an der Reihe ist.
     tdmSchAnz.fx.push({ab:ms, bis:ms+TDM_SCH_ANZ.boxMs, sym, a:e.wer, b:e.ziel, kopf:TDM_SCH_ANZ.kopf[sym]+(sym==="zeit"&&e.strafe?" "+Math.round(e.strafe*R.g.gefecht.regel.taktWand)+" s":""), name:s?s.name:"Schiri", zeile:text, art:e.art});
     if(tdmSchAnz.fx.length>8)tdmSchAnz.fx.shift();
     feedEreignis(A.side,text);
@@ -350,7 +355,7 @@
     const R=tdmReplay; if(!R||!R.respawn)return;
     const A=U[e.wer]; if(!A)return;
     const s=R.g.gefecht.schiri, p=s&&s.frei&&s.frei.find(x=>x.t===takt&&x.wer===e.wer&&x.ziel===e.ziel&&x.art===e.art), text=p&&p.text?p.text:"Der Schiri hat nichts gesehen.";
-    const ms=tdmKoerperFrier!=null?tdmKoerperFrier:jetztMs();
+    const ms=tdmSchTermin(tdmKoerperFrier!=null?tdmKoerperFrier:jetztMs());
     tdmSchAnz.fx.push({ab:ms, bis:ms+TDM_SCH_ANZ.boxMs, sym:"frei", a:e.wer, b:e.ziel, kopf:TDM_SCH_ANZ.kopf.frei, name:s?s.name:"Schiri", zeile:text, art:e.art});
     if(tdmSchAnz.fx.length>8)tdmSchAnz.fx.shift();
     feedEreignis(A.side,text);
@@ -384,6 +389,19 @@
       }
     }
   }
+  // Die Fenster des HUD ueber der Leinwand (Anteile wie im Mockup bei 16:9): Spielerlisten links und rechts samt Rollen-Fenster, Karte und Kleines Fenster unten rechts, Mannschaftsleiste unten.
+  function tdmSchHudFenster(){
+    return [{x0:0,x1:W*0.172,y0:0,y1:H},{x0:W*0.828,x1:W,y0:0,y1:H},{x0:W*0.68,x1:W*0.83,y0:H*0.77,y1:H},{x0:0,x1:W,y0:H*0.935,y1:H}];
+  }
+  // Der Bildpunkt des Schiris: nie hinter einem HUD-Fenster (Figur, Name und Karte brauchen etwa 30 Punkte links und 110 rechts vom Fusspunkt). Reine Anzeige; der Weg im Protokoll bleibt unveraendert.
+  function tdmSchSichtPunkt(kr,lage){
+    const q=kernPunkt(kr,lage.x,lage.y); let x=q[0], y=q[1];
+    const L=tdmSchHudFenster(), kopf=(kr.koerperHoch+58)*kr.fig;
+    x=Math.max(x,L[0].x1+30); x=Math.min(x,L[1].x0-110);
+    if(x+110>L[2].x0&&x-30<L[2].x1)y=Math.min(y,L[2].y0-24);
+    y=Math.min(y,L[3].y0-24);
+    return [x,Math.max(y,kopf)];
+  }
   // Die Figur des Schiris, die Karte und der Einblender; aufgerufen aus draw() (70-01) nach den Beziehungs-Faeden.
   function zeichneTdmSchiri(){
     const R=tdmReplay; if(!R||!R.respawn||disc!=="tdm")return;
@@ -392,6 +410,7 @@
     const kr=kernAktuell; if(!kr)return;
     const ms=tdmKoerperFrier!=null?tdmKoerperFrier:jetztMs();
     for(let i=tdmSchAnz.aus.length-1;i>=0;i--)if(ms-tdmSchAnz.aus[i].ab>=TDM_SCH_STRAFE_MS){ tdmSchAnz.aus[i].tun(); tdmSchAnz.aus.splice(i,1); }
+    for(const f of tdmSchAnz.fx)if(!f.k&&ms>=f.ab){ f.k=true; if(f.sym!=="frei"){ tdmSchAnz.ab=f.ab; tdmSchAnz.sym=f.sym; } }   // das Urteil ist an der Reihe: Karte und Pfiff
     tdmSchMarken(kr,ms);
     const z=pixelFigurBereit(S.figur);
     // Bewegung (Weltpunkte je Sekunde) fuer Gehen und Blick; beim Standbild der Aufnahme: stehen.
@@ -410,7 +429,7 @@
     }
     const sx=kr.m[0]*bx+kr.m[2]*by, sy=kr.m[1]*bx+kr.m[3]*by;
     const r0=Math.abs(sx)>=Math.abs(sy)?(sx>0?3:1):(sy>0?2:0);
-    const p=kernPunkt(kr,lage.x,lage.y);
+    const p=tdmSchSichtPunkt(kr,lage);
     ctx.save();
     ctx.globalAlpha=1;
     ctx.fillStyle="rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(p[0],p[1],kr.ringRx*0.8,kr.ringRy*0.8,0,0,Math.PI*2); ctx.fill();
@@ -453,8 +472,8 @@
     for(const b of (typeof schwebeBoxenAnzeige!=="undefined"?schwebeBoxenAnzeige:[]))hind.push({x0:b.x-b.hb,x1:b.x+b.hb,y0:b.y-13,y1:b.y+6});
     for(const b of (typeof tdmBezBoxen!=="undefined"?tdmBezBoxen:[]))hind.push({x0:b.x-b.bw/2-4,x1:b.x+b.bw/2+4,y0:b.y-b.bh/2-3,y1:b.y+b.bh/2+3});
     // Die Fenster des HUD liegen ueber der Leinwand: Spielerlisten links und rechts, Karte unten rechts, Kleines Fenster und Regie-Karte (Anteile der Leinwand wie im Mockup bei 16:9); der Einblender meidet sie.
-    hind.push({x0:0,x1:W*0.172,y0:0,y1:H},{x0:W*0.828,x1:W,y0:0,y1:H},{x0:W*0.68,x1:W*0.83,y0:H*0.77,y1:H});
-    const lage=tdmSchLage(tdmReplay), sp=lage?kernPunkt(kr,lage.x,lage.y):null;
+    for(const r of tdmSchHudFenster())hind.push(r);
+    const lage=tdmSchLage(tdmReplay), sp=lage?tdmSchSichtPunkt(kr,lage):null;
     if(sp)hind.push({x0:sp[0]-26,x1:sp[0]+34,y0:sp[1]-(kr.koerperHoch+58)*kr.fig,y1:sp[1]+22});   // der Schiri samt Karte
     const flaeche=(a,b)=>Math.max(0,Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0))*Math.max(0,Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0));
     const belegt=[];
