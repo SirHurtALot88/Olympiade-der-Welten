@@ -443,3 +443,43 @@ Chris 14.12./15.12.: Heiler heilen sichtbar, Mitspieler fangen Schläge für and
 **Offen / nicht in P8b:** Regeneration, Puste und Rückzug zum Heiler (Konzept `kampfsystem-leicht-15-12.md`, Scheibe K3 und P8c), Beziehungen zwischen einzelnen Spielern (der Haken `kzwBeziehung` ist vorbereitet), eigene Heil- und Zauber-Animationen (die Figuren nutzen ihre Angriffspose), Verletzte nach P10.
 
 **Sichtprüfung in der echten App (15.12., Aufnahmen 1920×1080 und 2560×1440, Ordner `/mnt/project-files/tdm-p8b/`, Messprotokoll `p8b.json`, Skript `scripts/aufnahme-tdm-support-p8b.mjs` mit `AV_FAMILIE=3`, weil Chris' Aufstellung keinen Heiler hat):** Abstände zwischen Akteur und Ziel am Effekt gemessen: Heilen 66, 68 und 82 Punkte, Abfangen 46, 66 und 71 Punkte (Grenze 88 = 2 m, also alles darunter). Heilstrahl, Kreuze und „Abgefangen!“ sind lesbar, die Support-Werte stehen in den Karten (z. B. Father Slurpentine 4,3 und 13,9, Murky 15,7 und 18,8). Die Regie fährt bei Abfangen auf das Ereignis (Mittel, Text „Murky fängt den Schlag von Steam Machine für Thraxis ab“). Nicht schön: die Figuren stehen bei diesem 6-gegen-6 mit fast nur Nahkämpfern weiter als Haufen in der Mitte (P8c, Front-Linie); die Figuren sind in der Aufnahmeumgebung Platzhalter-Bilder.
+
+## P8c: Front-Linie, Rückzug und Ausweichen (Stand 15.12.)
+
+Chris 14.12.: Die Figuren stehen dynamisch nach Rolle, kein Knäuel in der Mitte, sichtbar wer wen trifft. **Nur im Format „Respawn“** (Stempel `tdmFormat`), Hebel `window.__arena.tdmFront("alt")` rechnet den Stand von P8b; Serie, Einzelgefecht und alle anderen Disziplinen bleiben Zeichen für Zeichen gleich. Konstanten `KZW_KOERPER.front`, `.ziel2`, `.beziehung` in `arena-engine/82-01`.
+
+**Was neu rechnet (alles im Format Respawn):**
+- **Front-Linie:** die Nahkämpfer verteilen sich auf Bahnen quer zum Feld (84 Punkte Abstand, je Takt 70 % des Weges zur Bahn), solange kein Gegner innerhalb der Leine (230) ist. Verbündete halten 72 Punkte Mindestabstand (P8a: 58). Ein Nahkämpfer nimmt lieber die gegnerische Front als einen Fernkämpfer oder Heiler dahinter (Abzug 0,8 in der Zielwahl, wenn das Ziel mindestens 60 Punkte hinter dem Schwerpunkt der gegnerischen Nahkämpfer steht; Assassinen jagen sie weiter).
+- **Heiler hinten:** auch beim Heilen mindestens 90 Punkte hinter dem Schwerpunkt der eigenen Nahkämpfer (sonst wie bisher 150 dahinter); kommt ihnen ein Gegner näher als 110, weichen sie aus.
+- **Rückzug** (`kzwRueckzug`): wer unter 35 % Leben fällt und einen lebenden Heiler hat, zieht sich zu ihm zurück (58 Punkte vor ihm), schlägt dabei nicht, bis 60 % Leben oder höchstens 8 Takte, danach 10 Takte Pause; der Heiler sieht ihn bevorzugt (+0,25 Lage). Er deckt in der Zeit niemanden (kein Abfangen). Ohne Heiler (oder mit `tdmSupport("alt")`) gibt es keinen Rückzug.
+- **Ausweichen (Kiting):** ein Fernkämpfer oder Magier (und ein Heiler, der nicht heilt), dem ein gegnerischer Nahkämpfer näher als 150 (Heiler 110) kommt, weicht 140 Punkte aus (ein Normalschritt ist 240) und zielt in dem Takt nicht („wer zielt, bewegt sich langsamer“); danach 3 Takte Pause, nicht in der Wandnähe (80 Punkte).
+- **Freund/Rivale:** Haken `kzwBeziehung(A,B)` liest `Kämpfer.beziehung[Name]` (-1 bis 1, aus dem optionalen Spielerfeld `beziehungen`) und zieht die Zielwahl um höchstens ±0,2 (Rivale lieber, Freund weniger gern). **Es gibt im Motor noch keine Datenquelle für Spieler-Beziehungen** (Rivalität liegt bisher nur auf Teamebene, `lib/rivalries`), bis dahin ist der Einfluss 0 und der Fingerabdruck unberührt.
+
+**Neue Ereignisse (nur Anzeige und Regie, Etikett „koerper“):** `rueckzug {wer, ziel = Heiler}` (Wichtigkeit 3, gemeldet im ersten Takt: grüner Strich zum Heiler, „Rückzug“, Eintrag im Verlauf) und `ausweichen {wer, ziel = Gegner}` (Wichtigkeit 2, „Weicht aus“, im ganzen Gefecht höchstens alle 3 Takte gemeldet; die Bewegung geschieht immer). Kein Anlauf-Ereignis mehr für sie.
+
+**Namenskürzel:** in der Raute (`kr`) werden Kürzel, die sich überlappen würden (weniger als 30 Punkte seitlich und 9 Punkte hoch auseinander), wie in der alten Bühne um eine Zeile (10 Punkte) nach unten gestaffelt (`70-01`, reine Zeichnung).
+
+**Werte aus dem Node-Motor** (`scripts/messe-tdm-front-p8c.mjs`, Standardkader aller fünf Kaderfamilien, 15 Spiele; Familie 3 mit zwei Heilern, 10 Spiele; **keine Messung im Sinn der Abnahme**), alt = P8b, neu = P8c:
+
+| | alt (alle) | neu (alle) | alt (Fam. 3) | neu (Fam. 3) |
+|---|---|---|---|---|
+| Heiler hinter dem Schwerpunkt der eigenen Nahkämpfer (Mittel, Punkte) | 172 | 162 | 170 | 164 |
+| Takte mit einem Gegner unter 120 Punkten am Heiler | 59 % | 45 % | 51 % | 50 % |
+| Mittel zum nächsten Verbündeten (Punkte) | 90 | 93 | 101 | 97 |
+| Verbündetenpaare unter 70 Punkten | 19,5 % | 14,3 % | 13,8 % | 11,6 % |
+| Streuung der Nahkämpfer quer zur Front (Punkte) | 41 | 52 | 42 | 49 |
+| Abstand beim Treffer, Nahkampf (Mittel, Punkte; 88 = 2 m) | 68 | 77 | 67 | 72 |
+| Abstand beim Treffer, Fernkampf / Magie (Mittel) | 203 / 206 | 207 / 224 | – / 207 | – / 224 |
+| Abstand beim Treffer, Heiler (Mittel) | 108 | 129 | 120 | 130 |
+| Rückzüge / Ausweichen je Spiel | 0 / 0 | 2,3 / 2,0 | 0 / 0 | 10,8 / 8,1 |
+| Ausschaltungen je Spiel | 52,3 | 49,9 | 40,3 | 35,7 |
+
+Ehrlich gelesen: die Linie ist breiter und die Verbündeten stehen weniger dicht, die Heiler stehen etwas seltener im Gefecht, aber 6 gegen 6 mit fast nur Nahkämpfern bleibt ein dichter Kampf in der Mitte (die Hälfte der Takte hat noch einen Gegner nahe am Heiler, meist beim Heilen eines Verletzten an der Front). **Die Ausschaltungen sinken bei den Kadern mit Heilern um etwa 11 % (Rückzug und Ausweichen nehmen Schläge aus dem Gefecht): auf diese Stelle muss die Schlussmessung (rho über 0,80, Pp ≤ 25, Dauer 3 bis 5 Minuten) achten.** Hebel: `front.rueckAb/rueckMax/rueckWarte`, `front.gefahr/weg/warte`, `front.abstand`, `ziel2.hinterFront`.
+
+**Prüfung:** `tests/tdm-front-p8c.test.ts` (Rückzug nur zu einem Heiler der eigenen Seite und ohne Schlag in dem Takt, Ausweichen nur durch Fern/Magie/Heiler vor einem gegnerischen Nahkämpfer, Heiler im Mittel über 110 Punkte hinter der Front, Rückweg `alt`), dazu `tdm-support-p8b`, `arena-regie`, `arena-kern-tdm-ereignisse`, `tdm-format-respawn`, `arena-sonden-schluessel` (neuer Schlüssel `tdmFront`, 351 Sonden), `engine-module-konsistent`.
+
+**Fingerabdruck der Wertung** (neu geschrieben, `--soll-schreiben`): GESAMT `617015e17fb8` (P8b) → `977e2b648f9b`, TDM-GEFECHT `8883fe1de845` → `5054e32b4b1a`; geändert sind genau dieselben neun TDM-Respawn-Zeilen wie in P7/P8a/P8b (`spiele tdm 1|7|42`, `disziplinProbe tdm`, `spieleTdmGefecht 1|7|42`) und die Summe `TDM-GEFECHT`; alle Schutzsummen und alle anderen Disziplinen bleiben gleich.
+
+**Restpunkte aus der PM-Sichtung (15.12., kommen in einen frischen Folge-Thread):** (1) Zwei Knäuel bleiben sichtbar (Fällt die eigene Front, landen die Gegner an den Heilern; 6 gegen 6 mit fast nur Nahkämpfern bleibt dicht in der Mitte). (2) Die Schwebetexte „Rückzug“ und „Weicht aus“ überlagern sich mit Schadenszahlen. (3) Freund/Rivale wartet auf das Beziehungs-Konzept (PR #2329); bis dahin bleibt `kzwBeziehung` ohne Daten.
+
+**Offen:** Messung (Pp je k=2..6, rho, Dauer, Heiler-Parität), Spieler-Beziehungen als Datenquelle, Regeneration und Rüstungsklassen, eigene Zauber- und Heilanimationen, Verletzte nach P10.
