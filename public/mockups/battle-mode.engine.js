@@ -59799,6 +59799,7 @@
   function zfRfSchattenMerken(u,x,y,sk){ zfRfStreifen.push([u,x,y,sk]); }
   function zfRfSchattenAlle(){ const l=zfRfStreifen.splice(0,zfRfStreifen.length); for(const e of l)zfRfSchattenZeichnen(e[0],e[1],e[2],e[3]); }
   function zfRfSchattenZeichnen(u,x,y,sk){
+    zfRfR6Zeichnen(u,x,y,sk);   // R6: Ring und Staub beim Angriff
     const s=zfRfSog.get(u); if(!s||u.fertig!=null)return;
     const p=laeuferXY(u), q=laeuferXY(s.vm); let dx=q.x-p.x, dy=q.y-p.y; const l=Math.hypot(dx,dy); if(l<2)return;
     dx/=l; dy/=l; const nx=-dy, ny=dx, g=Math.max(2,Math.round(zfIsoStufe()/18));   // g: Pixelblock der Iso-Welt, wie bei den Kontakt-Effekten (64-06)
@@ -59818,6 +59819,174 @@
   // Lesesonde (nur Anzeige und Abnahme): je Laeufer im Windschatten der Vordermann, der Abstand der Fuesse in Metern (wie im Bild), ob er im Feld (drei oder mehr davor) laeuft und der Verbrauchsfaktor.
   function zfRfWindschattenStand(){
     return LAEUFER.map(u=>{ const s=zfRfSog.get(u); return s&&u.fertig==null?{id:u.id,n:u.n,seite:u.seite,vm:s.vm.id,vmN:s.vm.n,abstandM:+s.abstand.toFixed(2),seitM:+s.seit.toFixed(2),feld:s.feld,verbrauch:+s.spar.toFixed(3),pos:+u.pos.toFixed(4),vmPos:+s.vm.pos.toFixed(4)}:null; }).filter(Boolean);
+  }
+  // ==================== R6 (15.12.): ANGRIFFE, MITGEHEN, NACHJAGEN, SCHLUSSSPRINT, FAHRERTYPEN ====================
+  // Konzept docs/design/zeitfahren-rundfahrt-14-12.md Abschnitt 5.4 bis 6 und 19. NUR in Feld-Etappen (zfRfGridAn) und nur in der Rundfahrt (Stempel zeitfahrenRundfahrt); sonst liefern alle Funktionen hier 1/null/falsch und jede
+  // Stelle, die sie fragt, bleibt bit-gleich. Zustaende nur in WeakMap (je Laeufer, je Rennen), kein Math.random(): jede Entscheidung ist ein fester Hash aus Saat, Laeufer und Lage.
+  // ENTSCHEIDUNG JE LAGE, KEINE FESTEN QUOTEN: eine Lage ist ein Fenster auf der Strecke (vor einem Anstieg, vor einem Pflaster- oder Dirt-Abschnitt, frueh auf dem Flachen). Wer ins Fenster laeuft, entscheidet EINMAL ueber
+  // Angriff: Neigung (aus der Persoenlichkeit, Regler kb der Kontakt-Schicht samt Traits) mal Passung (wie gut er fuer DIESE Lage ist: Bergfahrer am Berg, Spezialist auf Pflaster, Auszeithaelter frueh) mal Kraft mal Lage
+  // im Gesamtklassement (wer zurueckliegt, probiert mehr; wer klar fuehrt, laesst arbeiten). Ein Hash entscheidet, nicht ein Soll: wie viele es werden, ergibt sich aus dem Feld. Nur zwei Angriffe gleichzeitig (Lesbarkeit).
+  // ANGRIFF: 6 Anzeige-s lang 14 % mehr Tempo, kostet die dritte Potenz davon an Kraft (wie der Zehr-Exponent der Strecke); endet, wenn die Zeit um ist oder die Kraft unter ein Fuenftel faellt.
+  // MITGEHEN: wer beim Antritt hoechstens 2,5 m (entlang des Wegs, aus den Fuessen im Bild) hinter dem Angreifer und hoechstens 1,2 m seitlich versetzt ist, entscheidet (Neigung, Passung, Kraft), ob er dranbleibt: gleiches Tempo, dieselbe Dauer.
+  // NACHJAGEN: nach 1,5 s schaut die Gegenseite (Team-Modus: nur ein Team ohne Mann in der Spitzengruppe; Solo: jeder), wer bis 14 m dahinter noch Kraft hat; hoechstens zwei Jaeger, 7 % mehr Tempo, bis gestellt (unter 1,2 m) oder 8 s.
+  // SCHLUSSSPRINT: ab 88 % der Strecke zieht jeder mit Rest-Kraft an: bis 10 % mehr Tempo, mehr bei guter ANTRITT-Wertung, weniger bei leerem Tank (dritte Potenz Kraft).
+  // FAHRERTYPEN sind das Etikett aus den Sub-Skills (wie die Rahmen aus 61-13): Bergfahrer (ENDTEMPO), Sprinter (ANTRITT), Spezialist (ROBUST), Ausreisser (STEHEN); wer in keinem klar ueber dem Feld liegt, hat keinen Typ.
+  const ZF_RF_R6=Object.freeze({boost:1.14, jagd:1.07, dauerS:6, jagdS:8, abkuehlS:12, jeLaeufer:2, gleichzeitig:2, kraftEnde:0.2, kraftMin:0.35, mitgehM:2.5, mitgehSeitM:1.2, jagdM:14, jagdPruefS:1.5, gestelltM:1.2,
+    frueh0:0.12, sprintAb:0.88, sprintMax:0.10, fensterVor:0.05, fensterNach:0.03, fruehVon:0.14, fruehBis:0.36, typZ:0.6});
+  const ZF_RF_R6_NAME=Object.freeze({berg:"Bergfahrer",sprint:"Sprinter",spez:"Spezialist",aus:"Ausreißer"});
+  const ZF_RF_R6_SKILL=Object.freeze({berg:"ENDTEMPO",sprint:"ANTRITT",spez:"ROBUST",aus:"STEHEN"});
+  let ZF_RF_R6_QA=null;   // Messhebel zeitfahrenRundfahrtTaktik({aus:true}) schaltet nur diese Scheibe ab (Vergleich), null = an
+  const zfRfR6An=()=>zfRfGridAn()&&!(ZF_RF_R6_QA&&ZF_RF_R6_QA.aus);
+  const zfRfR6W=new WeakMap(), zfRfR6Rn=new WeakMap();
+  const zfRfR6Rf=(u)=>u.reserve/Math.max(1,u.reserveMax);
+  const zfRfR6Klemme=(x,a,b)=>Math.max(a,Math.min(b,x));
+  function zfRfR6Rennen(){
+    let R=zfRfR6Rn.get(LAEUFER); if(R)return R;
+    const lagen=[];
+    (BA().gelaende||[]).forEach((z,i)=>{ if(z.art==="steigung"&&z.bis-z.von>=0.06)lagen.push({id:"b"+i,typ:"berg",von:Math.max(ZF_RF_R6.frueh0,z.von-ZF_RF_R6.fensterVor),bis:z.von+ZF_RF_R6.fensterNach,ort:"vor dem Anstieg"}); });
+    (BA().belag||[]).forEach((z,i)=>lagen.push({id:"s"+i,typ:"spez",von:Math.max(ZF_RF_R6.frueh0,z.von-0.03),bis:z.von+0.02,ort:"vor dem "+(z.art==="dirt"?"Dirt-":"Pflaster-")+"Abschnitt"}));
+    lagen.push({id:"f",typ:"aus",von:ZF_RF_R6.fruehVon,bis:ZF_RF_R6.fruehBis,ort:"früh auf dem Flachen"});
+    const stat={}; for(const k in ZF_RF_R6_SKILL){ const w=LAEUFER.map(o=>skillLesen(o,ZF_RF_R6_SKILL[k])), m=w.reduce((p,q)=>p+q,0)/w.length; stat[k]={m,sd:Math.sqrt(w.reduce((p,q)=>p+(q-m)*(q-m),0)/w.length)||1}; }
+    R={saat:zfRfSaatEtappe(zfRfIdx),lagen,stat,ereignisse:[],nr:0,sprintGemeldet:false,z:{angriff:0,mitgehen:0,jagd:0,sprint:0}};
+    zfRfR6Rn.set(LAEUFER,R); return R;
+  }
+  function zfRfR6Von(u){
+    let s=zfRfR6W.get(u); if(s)return s;
+    const R=zfRfR6Rennen(), z={}; let typ=null, best=ZF_RF_R6.typZ;
+    for(const k in ZF_RF_R6_SKILL){ z[k]=(skillLesen(u,ZF_RF_R6_SKILL[k])-R.stat[k].m)/R.stat[k].sd; if(z[k]>best){ best=z[k]; typ=k; } }
+    let kb=50; try{ kb=kontaktProfilEinheit(u).kb; }catch(err){}
+    s={z,typ,nei:zfRfR6Klemme(kb/100,0.1,0.95),atk:null,n:0,cd:0,ent:new Set(),sprintF:1,sprintDa:false};
+    zfRfR6W.set(u,s); return s;
+  }
+  // Passung eines Laeufers zu einer Lage (0,04 bis 1): bei durchschnittlicher Eignung 0,3, ein Standardabweichung besser 0,6.
+  const zfRfR6Passung=(s,typ)=>zfRfR6Klemme(0.3+0.3*s.z[typ],0.04,1);
+  // Lage im Gesamtklassement (nur ab Etappe 2): wer hinten liegt, probiert mehr (bis 1,2), wer vorn liegt, weniger (bis 0,8)
+  function zfRfR6Klassement(u){
+    if(zfRfIdx<1)return 1;
+    const l=LAEUFER.slice().sort((a,b)=>zfRfVorherVon(a)-zfRfVorherVon(b)||a.id-b.id), r=l.indexOf(u);
+    return 0.8+0.4*r/Math.max(1,l.length-1);
+  }
+  const zfRfR6Abstand=(a,u)=>{   // a vor u: [laengs in m, quer in m] aus den Fuessen im Bild (wie der Windschatten)
+    const L=zfRfL(), fa=zfRfFuss(a), fu=zfRfFuss(u), dist=Math.hypot(fa[0]-fu[0],fa[1]-fu[1]), dl=(a.pos-u.pos)*L;
+    return [dl,Math.sqrt(Math.max(0,dist*dist-dl*dl)),dist];
+  };
+  function zfRfR6Ereignis(R,art,u,kopf,titel,zeilen){ if(stumm)return; if(R.ereignisse.length>=6)R.ereignisse.shift(); R.ereignisse.push({art,id:"r6|"+(R.nr++)+"|"+u.id,seite:u.seite,n:u.n,kopf,titel,zeilen}); }
+  function zfRfR6Schritt(dt){
+    if(!zfRfR6An())return;
+    const R=zfRfR6Rennen(), K=ZF_RF_R6, D=zfSimVon(K.dauerS), aktiv=LAEUFER.filter(u=>u.fertig==null&&!u.raus&&(u.startT||0)<=rennT&&u.pos>0.01);
+    for(const u of aktiv)zfRfR6Von(u);
+    // 1. Enden
+    for(const u of aktiv){
+      const s=zfRfR6W.get(u), a=s.atk; if(!a)continue;
+      let aus=rennT>=a.bis||u.leer||zfRfR6Rf(u)<K.kraftEnde;
+      if(!aus&&a.art==="jagd"&&a.mit&&a.mit.fertig==null){ const d=zfRfR6Abstand(a.mit,u); if(d[0]<K.gestelltM&&d[0]>-K.gestelltM){ aus=true; if(!stumm)schwebe({...laeuferSchwebeXY(u,-20),txt:"gestellt",life:1.1,_laeufer:u.id}); } }
+      if(aus){ s.atk=null; s.cd=rennT+zfSimVon(K.abkuehlS); }
+    }
+    // 2. Neue Angriffe: Lage fuer Lage, jeder entscheidet einmal
+    let aktivA=aktiv.filter(u=>{ const a=zfRfR6W.get(u).atk; return a&&a.art==="angriff"; }).length;
+    const spitze=aktiv.slice().sort((p,q)=>q.pos-p.pos)[0], zweit=aktiv.slice().sort((p,q)=>q.pos-p.pos)[1];
+    R.lagen.forEach((lage,li)=>{
+      for(const u of aktiv){
+        const s=zfRfR6W.get(u);
+        if(s.atk||rennT<s.cd||s.n>=K.jeLaeufer||s.ent.has(lage.id)||u.pos<lage.von||u.pos>lage.bis)continue;
+        if(aktivA>=K.gleichzeitig)continue;
+        const rf=zfRfR6Rf(u); s.ent.add(lage.id);
+        if(rf<K.kraftMin)continue;
+        const fuehrt=u===spitze&&zweit&&(u.pos-zweit.pos)*zfRfL()>1.5?0.5:1;
+        const p=s.nei*zfRfR6Passung(s,lage.typ)*zfRfR6Klemme(rf/0.7,0,1)*zfRfR6Klassement(u)*fuehrt;
+        if(kernHash(R.saat,u.id*131+li,0xA77A)>=p)continue;
+        s.atk={art:"angriff",t0:rennT,bis:rennT+D,lage,mit:null,gruppe:[u],jagdGeprueft:false}; s.n++; aktivA++; R.z.angriff++;
+        if(!stumm)schwebe({...laeuferSchwebeXY(u,-20),txt:"Angriff!",life:1.3,crit:true,_laeufer:u.id});
+        zfRfR6Ereignis(R,"angriff",u,"Angriff · "+(s.typ?ZF_RF_R6_NAME[s.typ]:"Allrounder"),u.n+" greift an",[["Typ",s.typ?ZF_RF_R6_NAME[s.typ]:"Allrounder"],["Lage",lage.ort],["Kraft",Math.round(rf*100)+" %"]]);
+        // 3. Mitgehen: wer jetzt direkt am Angreifer dran ist, entscheidet sofort
+        let mit=0;
+        for(const o of aktiv){
+          const so=zfRfR6W.get(o); if(o===u||so.atk||rennT<so.cd||so.n>=K.jeLaeufer||mit>=2)continue;
+          const d=zfRfR6Abstand(u,o); if(d[0]<0.3||d[0]>K.mitgehM||d[1]>K.mitgehSeitM||zfRfR6Rf(o)<K.kraftMin)continue;
+          const pm=so.nei*(0.5+0.5*zfRfR6Passung(so,lage.typ))*zfRfR6Klemme(zfRfR6Rf(o)/0.7,0,1);
+          if(kernHash(R.saat,o.id*131+li,0x3175)>=pm)continue;
+          so.atk={art:"mitgehen",t0:rennT,bis:s.atk.bis,lage,mit:u}; so.n++; mit++; R.z.mitgehen++; s.atk.gruppe.push(o);
+          if(!stumm)schwebe({...laeuferSchwebeXY(o,-20),txt:"geht mit",life:1.2,_laeufer:o.id});
+          zfRfR6Ereignis(R,"angriff",o,"Mitgegangen",o.n+" bleibt am Hinterrad von "+u.n,[["Abstand",zfRfR6Abstand(u,o)[0].toFixed(1).replace(".",",")+" m"],["Kraft",Math.round(zfRfR6Rf(o)*100)+" %"]]);
+        }
+        if(s.atk)s.atk.mitN=mit;
+      }
+    });
+    // 4. Nachjagen: kurz nach dem Antritt prueft die Gegenseite
+    for(const u of aktiv){
+      const s=zfRfR6W.get(u), a=s.atk; if(!a||a.art!=="angriff"||a.jagdGeprueft||rennT<a.t0+zfSimVon(K.jagdPruefS))continue;
+      a.jagdGeprueft=true;
+      const solo=zfRfSolo(), vorn=new Set(a.gruppe.map(o=>o.seite));
+      for(const seite of [0,1]){
+        if(!solo&&vorn.has(seite))continue;
+        const kand=aktiv.filter(o=>{ const so=zfRfR6W.get(o); return o.seite===seite&&!so.atk&&rennT>=so.cd&&zfRfR6Rf(o)>=0.45&&!a.gruppe.includes(o)&&(u.pos-o.pos)*zfRfL()>0&&(u.pos-o.pos)*zfRfL()<=(solo?8:K.jagdM); })
+          .sort((p,q)=>q.pos-p.pos);
+        let n=0;
+        for(const o of kand){
+          if(n>=2)break; const so=zfRfR6W.get(o);
+          if(solo&&kernHash(R.saat,o.id*131+7,0x6A6D)>=so.nei*0.8)continue;
+          so.atk={art:"jagd",t0:rennT,bis:rennT+zfSimVon(K.jagdS),lage:a.lage,mit:u}; n++; R.z.jagd++;
+          if(!stumm)schwebe({...laeuferSchwebeXY(o,-20),txt:"jagt",life:1.2,_laeufer:o.id});
+          if(n===1)zfRfR6Ereignis(R,"angriff",o,"Nachjagen",o.n+" jagt "+u.n,[["Rückstand",((u.pos-o.pos)*zfRfL()).toFixed(1).replace(".",",")+" m"],["Seite",VEREIN[o.seite]?VEREIN[o.seite].kurz:""]]);
+        }
+      }
+    }
+    // 5. Schlusssprint: jeder zieht einmal an, sobald er die Marke ueberlaeuft
+    for(const u of aktiv){
+      const s=zfRfR6W.get(u); if(s.sprintDa||u.pos<K.sprintAb)continue; s.sprintDa=true;
+      const rf=zfRfR6Rf(u);
+      R.z.sprint++; s.sprintF=1+zfRfR6Klemme(0.035+0.03*s.z.sprint,0,K.sprintMax)*(0.35+0.65*zfRfR6Klemme(rf/0.3,0,1));
+      if(!R.sprintGemeldet){ R.sprintGemeldet=true; zfRfR6Ereignis(R,"angriff",u,"Schlusssprint",u.n+" zieht an",[["Typ",s.typ?ZF_RF_R6_NAME[s.typ]:"Allrounder"],["Kraft",Math.round(rf*100)+" %"]]); if(!stumm)schwebe({...laeuferSchwebeXY(u,-20),txt:"Sprint!",life:1.3,crit:true,_laeufer:u.id}); }
+    }
+  }
+  // Tempo und Verbrauch (Aufruf aus tempoVon in 63-07 und stepSpurt in 64-02): ohne Feld-Etappe exakt 1
+  function zfRfR6Tempo(u){
+    if(!zfRfR6An())return 1;
+    const s=zfRfR6W.get(u); if(!s)return 1;
+    let f=1; if(s.atk)f*=s.atk.art==="jagd"?ZF_RF_R6.jagd:(ZF_RF_R6_QA&&ZF_RF_R6_QA.boost)||ZF_RF_R6.boost;
+    if(s.sprintF>1&&u.pos>=ZF_RF_R6.sprintAb&&!u.leer)f*=s.sprintF;
+    return f;
+  }
+  const zfRfR6Zehr=(u)=>{ const f=zfRfR6Tempo(u); return f===1?1:f*f*f; };
+  // Einblender fuer die Regie (64-06): einmal abgeholt, dann leer
+  function zfRfR6Ereignisse(){ const R=zfRfR6Rn.get(LAEUFER); return R?R.ereignisse.splice(0,R.ereignisse.length):[]; }
+  // Regie: aktiver Angriff = Zweier-Einstellung Angreifer und der naechste Laeufer (Mitgeher, sonst der Vordere der Verfolger); sonst null
+  function zfRfR6Regie(fahrende){
+    if(!zfRfR6An())return null;
+    let wahl=null;
+    for(const u of fahrende){ const s=zfRfR6W.get(u); if(s&&s.atk&&s.atk.art==="angriff"&&(!wahl||s.atk.t0>zfRfR6W.get(wahl).atk.t0))wahl=u; }
+    if(!wahl)return null;
+    const a=zfRfR6W.get(wahl).atk; let par=a.gruppe.find(o=>o!==wahl&&o.fertig==null)||null, dmin=1e9;
+    if(!par)for(const o of fahrende){ if(o===wahl)continue; const d=Math.abs(o.pos-wahl.pos); if(d<dmin){ dmin=d; par=o; } }
+    return {id:wahl.id,duell:par?par.id:null,regel:5,angriff:true,grund:"Angriff · "+wahl.n+(a.mitN?" mit "+(par?par.n:"Begleiter"):" setzt sich ab")};
+  }
+  // Bild (nur Anzeige): Ring am Boden (gross und pulsierend beim Angreifer, ein ruhiger feiner Ring bei Mitgeher und Jaeger), ein Hauch Staub hinter dem Angreifer und ein kleines Etikett ueber dem Kopf
+  // (ANGRIFF orange, MIT gelb, JAGD hellblau). Groessen als Anteil der Figurhoehe (52,5 mal sk), damit es in jedem Zoom gleich aussieht.
+  function zfRfR6Zeichnen(u,x,y,sk){
+    if(!zfRfR6An()||u.fertig!=null)return;
+    const s=zfRfR6W.get(u); if(!s)return;
+    const sprint=!s.atk&&s.sprintF>=1.03&&u.pos>=ZF_RF_R6.sprintAb&&!u.leer; if(!s.atk&&!sprint)return;
+    const a=s.atk||{art:"sprint"}, stark=a.art==="angriff", fh=52.5*sk, p=((rennT*0.9)%1);
+    const farbe=stark?"255,140,30":(a.art==="mitgehen"?"255,214,70":(sprint?"110,225,130":"140,200,255")), hex=stark?"#ff8c1e":(a.art==="mitgehen"?"#ffd646":(sprint?"#6ee182":"#8cc8ff")), txt=stark?"ANGRIFF":(a.art==="mitgehen"?"MIT":(sprint?"SPRINT":"JAGD"));
+    ctx.save(); ctx.lineCap="round";
+    const rx=(stark?0.26+0.16*p:0.22)*fh, ry=rx*0.5, fy=y+0.02*fh;
+    ctx.strokeStyle="rgba("+farbe+","+(stark?0.95:0.8)+")"; ctx.lineWidth=Math.max(2,0.035*fh);
+    ctx.beginPath(); ctx.ellipse(x,fy,stark?0.2*fh:rx,stark?0.1*fh:ry,0,0,Math.PI*2); ctx.stroke();
+    if(stark){ ctx.strokeStyle="rgba("+farbe+","+(0.75*(1-p)).toFixed(3)+")"; ctx.lineWidth=Math.max(2,0.025*fh); ctx.beginPath(); ctx.ellipse(x,fy,rx,ry,0,0,Math.PI*2); ctx.stroke();
+      ctx.fillStyle="rgba(222,200,160,"+(0.55*(1-p)).toFixed(3)+")"; const d=Math.max(3,Math.round(0.035*fh));
+      for(let i=0;i<4;i++){ const q=((rennT*1.4+i/4)%1); ctx.fillRect(Math.round(x-(0.2+q*0.45)*fh),Math.round(fy-q*0.12*fh-i*0.02*fh),d,d); } }
+    const ty=y+16-(16+36.5)*sk-0.3*fh, fs=Math.max(11,Math.round(0.16*fh));
+    ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    const w=ctx.measureText(txt).width+fs*0.9;
+    ctx.fillStyle="rgba(12,14,20,0.78)"; ctx.fillRect(Math.round(x-w/2),Math.round(ty-fs*0.62),Math.round(w),Math.round(fs*1.24));
+    ctx.strokeStyle=hex; ctx.lineWidth=1.5; ctx.strokeRect(Math.round(x-w/2)+0.5,Math.round(ty-fs*0.62)+0.5,Math.round(w),Math.round(fs*1.24));
+    ctx.fillStyle=hex; ctx.fillText(txt,x,ty+1);
+    ctx.restore();
+  }
+  // Lesesonde: Typ, Neigung und laufender Angriff je Laeufer (nur Messung und Abnahme)
+  function zfRfR6Stand(){
+    const R=zfRfR6Rn.get(LAEUFER);
+    return {zaehler:R?{...R.z}:null, laeufer:LAEUFER.map(u=>{ const s=zfRfR6W.get(u); return s?{id:u.id,n:u.n,seite:u.seite,typ:s.typ,nei:+s.nei.toFixed(2),n_angriffe:s.n,art:s.atk?s.atk.art:null,leer:!!u.leer,kraft:+zfRfR6Rf(u).toFixed(2),mit:s.atk&&s.atk.mit?s.atk.mit.n:null,mitId:s.atk&&s.atk.mit?s.atk.mit.id:null,naechster:(s.atk&&s.atk.art==="angriff"&&u.fertig==null)?(()=>{ let b=null,bd=1e9; for(const o of LAEUFER){ if(o===u||o.fertig!=null||o.raus||(o.startT||0)>rennT)continue; const d=zfRfR6Abstand(o.pos>=u.pos?o:u,o.pos>=u.pos?u:o); const e=Math.hypot(d[0],d[1]); if(e<bd){ bd=e; b={n:o.n,id:o.id,laengs:+Math.abs(d[0]).toFixed(2),quer:+d[1].toFixed(2),voraus:o.pos>u.pos}; } } return b; })():null,abstandM:s.atk&&s.atk.mit&&u.fertig==null&&s.atk.mit.fertig==null?(()=>{ const d=zfRfR6Abstand(s.atk.mit,u); return {laengs:+d[0].toFixed(2),quer:+d[1].toFixed(2)}; })():null,sprintF:+s.sprintF.toFixed(3),pos:+u.pos.toFixed(4)}:{id:u.id,n:u.n,seite:u.seite,typ:null}; })};
   }
   // ==================== ZEITFAHREN: STRECKEN-ABSCHNITTE S2 (Frostpass, 14.12.): Untergrund, Spuren, Engstellen, Eis ====================
   // Konzept: docs/design/strecken-abschnitte-14-12.md Abschnitte 3 bis 6 und 19 (S2). NUR mit dem Stempel streckenAbschnitte (zfAbAn, 61-12) UND in einem Gebiet aus ZF_ABS_AN (S3: alle vier Gebiete)
@@ -65618,7 +65787,9 @@
            *(u.haltung?zugFaktor(u):1)
            // GANZE RUNDE, PUSTE WIRKT (17.11., nur Staffel, s. BAHN_ART.staffel.rundePuste). Jede
            // andere Bahn liest hier `undefined` und multipliziert mit exakt 1 -- bit-identisch.
-           *(BA().rundePuste?staffelRundeFade(u):1);
+           *(BA().rundePuste?staffelRundeFade(u):1)
+           // ZEITFAHREN-RUNDFAHRT R6 (61-12): Angriff, Mitgehen, Nachjagen, Schlusssprint; ausserhalb einer Feld-Etappe exakt *1
+           *zfRfR6Tempo(u);
   }
 
   // ===================================================================================
@@ -67526,6 +67697,7 @@
     if(bahnHatzAktiv){ stepSpurtHatz(dt); return; }
     if(bahnHyroxAktiv){ stepSpurtHyrox(dt); return; }
     rennT+=dt;
+    zfRfR6Schritt(dt);   // R6 (61-12): Angriffe, Mitgehen, Nachjagen, Schlusssprint der Feld-Etappe (sonst sofort zurueck)
     // BAHN-KONTAKT (H4b): Begegnungen, Sperren und Wiedereinstiege des Zeitfahrens, nur mit Stempel (zfKoAn), s. 64-06.
     if(zfKoAn)zfKontaktSchritt(dt);
     // STRECKEN-ABSCHNITTE S2 (61-13): Eis und Tackle im Stau; zfAbsListe ist nur mit Stempel, Frostpass und Kontakt-System gesetzt, sonst null und alles bleibt bit-gleich.
@@ -67657,6 +67829,7 @@
       // den Funktionsaufruf.
       if(BA().gelaende)zehr*=gelaendeZehrFaktor(u.pos);
       if(zfAbsListe)zehr*=zfAbsZehr(u);   // S2 (61-13): Schnee kostet Kraft
+      zehr*=zfRfR6Zehr(u);                // R6 (61-12): Angriff und Schlusssprint kosten die dritte Potenz des Mehrtempos (sonst exakt 1)
       if(u.kraft>0)zehr*=1.15;             // gerade getackelt oder selbst gerempelt
       if(u.stolper>0)zehr*=1.4;            // Wiederaufnehmen kostet extra
       if(u.huerde>0)zehr*=0.4;             // Stopp am Hindernis: ein Fuenftel bis die Haelfte, nicht Volllast
@@ -70133,7 +70306,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const [t0,v0]=d[k],[t1,v1]=d[k+1], t=t0+(t1-t0)*(v0/(v0-v1));
     return {art:"grenze",t};
   }
-  function zfEinbRang(a){ return {fest:5,letzter:4,best:3,knapp:2,zz:1}[a]||0; }
+  function zfEinbRang(a){ return {fest:5,letzter:4,best:3,knapp:2,angriff:2,zz:1}[a]||0; }
   function zfEinbLegen(Z,e){
     const laeuft=Z.einb&&rennT<Z.einb.bis;
     if(!laeuft&&(!Z.warte||zfEinbRang(e.art)>=zfEinbRang(Z.warte.art))&&rennT-Z.einbEnde>=0){ Z.einb=Object.assign(e,{bis:rennT+zfSimVon(e.art==="letzter"||e.art==="fest"?ZF_REGIE.einbLetzteS:ZF_REGIE.einbS)}); Z.warte=null; return; }
@@ -70158,6 +70331,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
             .concat(alle.slice(0,3).map((o,i)=>[(i+1)+". "+o.n,i===0?zt(o.zz[k]):zfAbstText(bahnRealSek(o.zz[k]-best))]))});
       }
     });
+    // R6 (61-12): Angriff, Mitgehen, Nachjagen, Schlusssprint der Feld-Etappe (leer ausserhalb)
+    for(const e of zfRfR6Ereignisse())zfEinbLegen(Z,e);
     // Zieleinlauf: neue Bestzeit oder knapp hinter dem Vordermann
     for(const u of LAEUFER){
       if(u.fertig==null||u.raus)continue;
@@ -70217,6 +70392,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       fertigeZeiten.forEach((t,i)=>{ const d=Math.abs(e.zeit-t); if(d<=ZF_REGIE.platzNaheS&&(!c3||d<c3.d))c3={d,id:u.id,platz:i+1,u}; });
     }
     if(c3)return {id:c3.id,regel:3,grund:"Zieleinlauf · es geht um Platz "+c3.platz};
+    // R6 (61-12): ein laufender Angriff ist eine sichtbare Aktion: Zweier-Einstellung Angreifer und Begleiter bzw. Feld, Regel 5
+    if(zfRfGridAn()){ const ag=zfRfR6Regie(fahrende); if(ag)return ag; }
     // Regel 4: Messpunkt-Moment (zwei Sekunden vorher, wenn der Fahrer am letzten Messpunkt hoechstens 3 % hinter der besten Zeit lag)
     const cps=BA().zwischenzeiten||[];
     let c4=null;
@@ -70261,9 +70438,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(w.regel===2||w.regel===3)Z.halt=Object.assign({},w);          // bleibt bis ins Ziel, kein Schnitt weg von einem Zieleinlauf
       const minSim=zfSimVon(ZF_REGIE.minS), imFokus=fok&&fok.fertig==null&&(fok.startT||0)<=rennT;
       // mindestens 4 s auf einer Einstellung; sofort nur, wenn der bisherige Fahrer nicht mehr fahren kann oder Entscheidung/Zieleinlauf anstehen
-      const wechsel=w.id!==bahnFokus&&(!imFokus||rennT-Z.seit>=minSim||(w.regel<=3&&Z.regel>3));
+      const wechsel=w.id!==bahnFokus&&(!imFokus||rennT-Z.seit>=minSim||(w.regel<=3&&Z.regel>3)||(w.angriff&&!Z.angriff));
       if(wechsel){ bahnFokus=w.id; Z.seit=rennT; ttRegieSeit=rennT; }
-      if(w.id===bahnFokus){ Z.id=w.id; Z.regel=w.regel; Z.grund=w.grund; if(w.regel===5)Z.duell={a:w.id,b:w.duell}; }
+      if(w.id===bahnFokus){ Z.id=w.id; Z.regel=w.regel; Z.grund=w.grund; Z.angriff=!!w.angriff; if(w.regel===5&&w.duell!=null)Z.duell={a:w.id,b:w.duell}; }
     } else if(!bahnFokusAuto||halt){ Z.regel=halt?1:0; Z.id=null; }
     // Bestzeit-Geist: letztes Viertel des gerade gefilmten Fahrers, nur wenn es um einen Platz oder den Teamsieg geht (Chris, 13.12.)
     const f=bahnFokus!=null?LAEUFER.find(o=>o.id===bahnFokus):null, hs=bahnHotSeat();
@@ -70316,6 +70493,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zeitfahrenRundfahrt:(satz)=>{ const vorher=ZF_RF_QA; ZF_RF_QA=Array.isArray(satz)?satz:null; return vorher; },
     zeitfahrenRundfahrtStand:()=>zfRfStand(),
     zeitfahrenRundfahrtGleich:(s)=>{ const vorher=ZF_RF_GLEICH_QA; ZF_RF_GLEICH_QA=(typeof s==="number"&&s>=0)?s:null; return vorher; },   // R5: Messhebel Zeitgleichheits-Luecke in Anzeige-Sekunden (null = 0,5), nur Test und Kalibrierung
+    zfTaktik:()=>zfRfR6Stand(),   // R6: Lesesonde, Fahrertyp, Neigung und laufender Angriff je Laeufer, schreibt nichts
+    zeitfahrenRundfahrtTaktik:(q)=>{ const vorher=ZF_RF_R6_QA; ZF_RF_R6_QA=q&&typeof q==='object'?q:null; return vorher; },   // R6: Messhebel, {aus:true} schaltet nur Angriffe/Sprint ab (Vergleich), {boost:1.2} aendert die Angriffsstaerke, null = Regel
     zfWindschatten:()=>zfRfWindschattenStand(),   // R5: Lesesonde, wer gerade im Windschatten laeuft (Vordermann, Abstand in m, Feld ja/nein, Verbrauchsfaktor), schreibt nichts
     streckenAbschnitte:(an)=>{ const vorher=ZF_AB_QA; ZF_AB_QA=an==null?null:!!an; return vorher; },   // S1: Messhebel (null = Umschlag-Feld, true/false erzwingt); wirkt beim naechsten Bau und nur in einer Rundfahrt
     zeitfahrenRundfahrtStrecke:(t)=>{ const vorher=ZF_RF_STRECKE_QA; ZF_RF_STRECKE_QA=t&&typeof t==='object'?t:null; return vorher; },   // R3: Messhebel Faktor/Startabstand je Etappenart, null = Tabelle

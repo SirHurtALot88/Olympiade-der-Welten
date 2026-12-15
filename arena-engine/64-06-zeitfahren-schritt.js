@@ -799,7 +799,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const [t0,v0]=d[k],[t1,v1]=d[k+1], t=t0+(t1-t0)*(v0/(v0-v1));
     return {art:"grenze",t};
   }
-  function zfEinbRang(a){ return {fest:5,letzter:4,best:3,knapp:2,zz:1}[a]||0; }
+  function zfEinbRang(a){ return {fest:5,letzter:4,best:3,knapp:2,angriff:2,zz:1}[a]||0; }
   function zfEinbLegen(Z,e){
     const laeuft=Z.einb&&rennT<Z.einb.bis;
     if(!laeuft&&(!Z.warte||zfEinbRang(e.art)>=zfEinbRang(Z.warte.art))&&rennT-Z.einbEnde>=0){ Z.einb=Object.assign(e,{bis:rennT+zfSimVon(e.art==="letzter"||e.art==="fest"?ZF_REGIE.einbLetzteS:ZF_REGIE.einbS)}); Z.warte=null; return; }
@@ -824,6 +824,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
             .concat(alle.slice(0,3).map((o,i)=>[(i+1)+". "+o.n,i===0?zt(o.zz[k]):zfAbstText(bahnRealSek(o.zz[k]-best))]))});
       }
     });
+    // R6 (61-12): Angriff, Mitgehen, Nachjagen, Schlusssprint der Feld-Etappe (leer ausserhalb)
+    for(const e of zfRfR6Ereignisse())zfEinbLegen(Z,e);
     // Zieleinlauf: neue Bestzeit oder knapp hinter dem Vordermann
     for(const u of LAEUFER){
       if(u.fertig==null||u.raus)continue;
@@ -883,6 +885,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       fertigeZeiten.forEach((t,i)=>{ const d=Math.abs(e.zeit-t); if(d<=ZF_REGIE.platzNaheS&&(!c3||d<c3.d))c3={d,id:u.id,platz:i+1,u}; });
     }
     if(c3)return {id:c3.id,regel:3,grund:"Zieleinlauf · es geht um Platz "+c3.platz};
+    // R6 (61-12): ein laufender Angriff ist eine sichtbare Aktion: Zweier-Einstellung Angreifer und Begleiter bzw. Feld, Regel 5
+    if(zfRfGridAn()){ const ag=zfRfR6Regie(fahrende); if(ag)return ag; }
     // Regel 4: Messpunkt-Moment (zwei Sekunden vorher, wenn der Fahrer am letzten Messpunkt hoechstens 3 % hinter der besten Zeit lag)
     const cps=BA().zwischenzeiten||[];
     let c4=null;
@@ -927,9 +931,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(w.regel===2||w.regel===3)Z.halt=Object.assign({},w);          // bleibt bis ins Ziel, kein Schnitt weg von einem Zieleinlauf
       const minSim=zfSimVon(ZF_REGIE.minS), imFokus=fok&&fok.fertig==null&&(fok.startT||0)<=rennT;
       // mindestens 4 s auf einer Einstellung; sofort nur, wenn der bisherige Fahrer nicht mehr fahren kann oder Entscheidung/Zieleinlauf anstehen
-      const wechsel=w.id!==bahnFokus&&(!imFokus||rennT-Z.seit>=minSim||(w.regel<=3&&Z.regel>3));
+      const wechsel=w.id!==bahnFokus&&(!imFokus||rennT-Z.seit>=minSim||(w.regel<=3&&Z.regel>3)||(w.angriff&&!Z.angriff));
       if(wechsel){ bahnFokus=w.id; Z.seit=rennT; ttRegieSeit=rennT; }
-      if(w.id===bahnFokus){ Z.id=w.id; Z.regel=w.regel; Z.grund=w.grund; if(w.regel===5)Z.duell={a:w.id,b:w.duell}; }
+      if(w.id===bahnFokus){ Z.id=w.id; Z.regel=w.regel; Z.grund=w.grund; Z.angriff=!!w.angriff; if(w.regel===5&&w.duell!=null)Z.duell={a:w.id,b:w.duell}; }
     } else if(!bahnFokusAuto||halt){ Z.regel=halt?1:0; Z.id=null; }
     // Bestzeit-Geist: letztes Viertel des gerade gefilmten Fahrers, nur wenn es um einen Platz oder den Teamsieg geht (Chris, 13.12.)
     const f=bahnFokus!=null?LAEUFER.find(o=>o.id===bahnFokus):null, hs=bahnHotSeat();
@@ -982,6 +986,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zeitfahrenRundfahrt:(satz)=>{ const vorher=ZF_RF_QA; ZF_RF_QA=Array.isArray(satz)?satz:null; return vorher; },
     zeitfahrenRundfahrtStand:()=>zfRfStand(),
     zeitfahrenRundfahrtGleich:(s)=>{ const vorher=ZF_RF_GLEICH_QA; ZF_RF_GLEICH_QA=(typeof s==="number"&&s>=0)?s:null; return vorher; },   // R5: Messhebel Zeitgleichheits-Luecke in Anzeige-Sekunden (null = 0,5), nur Test und Kalibrierung
+    zfTaktik:()=>zfRfR6Stand(),   // R6: Lesesonde, Fahrertyp, Neigung und laufender Angriff je Laeufer, schreibt nichts
+    zeitfahrenRundfahrtTaktik:(q)=>{ const vorher=ZF_RF_R6_QA; ZF_RF_R6_QA=q&&typeof q==='object'?q:null; return vorher; },   // R6: Messhebel, {aus:true} schaltet nur Angriffe/Sprint ab (Vergleich), {boost:1.2} aendert die Angriffsstaerke, null = Regel
     zfWindschatten:()=>zfRfWindschattenStand(),   // R5: Lesesonde, wer gerade im Windschatten laeuft (Vordermann, Abstand in m, Feld ja/nein, Verbrauchsfaktor), schreibt nichts
     streckenAbschnitte:(an)=>{ const vorher=ZF_AB_QA; ZF_AB_QA=an==null?null:!!an; return vorher; },   // S1: Messhebel (null = Umschlag-Feld, true/false erzwingt); wirkt beim naechsten Bau und nur in einer Rundfahrt
     zeitfahrenRundfahrtStrecke:(t)=>{ const vorher=ZF_RF_STRECKE_QA; ZF_RF_STRECKE_QA=t&&typeof t==='object'?t:null; return vorher; },   // R3: Messhebel Faktor/Startabstand je Etappenart, null = Tabelle

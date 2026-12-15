@@ -16,7 +16,7 @@ type Lauf = {
   laeufer: Array<{ n: string; seite: number; zeit: number | null; punkte: number | null; platz: number; sogAnteil?: number }>;
   rundfahrt?: { etappe: number; von: number; satz: Etappe[]; etappenZeiten: Array<Record<string, number>>; vorher: Record<string, number>; dauer: number[]; strecke: { regel: string; faktor: number; startAbstand: number } | null };
 };
-type Arena = { bahnLauf: (d: string, saat: number) => Lauf; zeitfahrenTyp: (t: unknown) => unknown; zeitfahrenRundfahrt: (s: unknown) => unknown; zeitfahrenRundfahrtGleich: (s: number | null) => unknown };
+type Arena = { bahnLauf: (d: string, saat: number) => Lauf; zeitfahrenTyp: (t: unknown) => unknown; zeitfahrenRundfahrt: (s: unknown) => unknown; zeitfahrenRundfahrtGleich: (s: number | null) => unknown; zeitfahrenRundfahrtTaktik: (q: { aus?: boolean; boost?: number } | null) => unknown; };
 
 const MOCKUPS = path.resolve(process.cwd(), "public", "mockups");
 const SATZ: Etappe[] = [
@@ -170,5 +170,40 @@ describe("Zeitfahren-Rundfahrt, R5: Windschatten, Zeitgleichheit, Solo-Punkte", 
     const erwartet = lauf.laeufer.map((l) => `${l.seite}|${l.n}`).sort((a, b) => punkte(b) - punkte(a) || plaetze[2]!.get(a)! - plaetze[2]!.get(b)!);
     const ist = [...lauf.laeufer].sort((a, b) => a.platz - b.platz).map((l) => `${l.seite}|${l.n}`);
     expect(ist).toEqual(erwartet);
+  }, 120000);
+});
+
+describe("Zeitfahren-Rundfahrt, R6: Angriffe, Mitgehen, Nachjagen, Schlusssprint", () => {
+  // Zeitfahren zuerst, danach zwei Feld-Etappen (Berg und Kopfstein): Angriffe gibt es nur in den Feld-Etappen.
+  const R6: Etappe[] = [
+    { art: "zeitfahren", typ: "flach", gebiet: "frostpass", modus: "team" },
+    { art: "feld", typ: "bergig", gebiet: "frostpass", modus: "team" },
+    { art: "feld", typ: "kopfstein", gebiet: "moorwald", modus: "team" },
+  ];
+  const lauf = async (aus: boolean, satz: Etappe[] = R6, saat = 7) => {
+    const A = await oeffne({ zeitfahrenRundfahrt: satz });
+    A.zeitfahrenRundfahrtTaktik(aus ? { aus: true } : null);
+    return A.bahnLauf("time-trial", saat);
+  };
+
+  it("jede Feld-Etappe der Rundfahrt hat Angriffe und Schlusssprint (die Zeiten aendern sich), die Zeitfahr-Etappe bleibt Zeichen fuer Zeichen gleich", async () => {
+    const aus = await lauf(true), an = await lauf(false);
+    expect(an.rundfahrt!.etappenZeiten[0]).toEqual(aus.rundfahrt!.etappenZeiten[0]);   // Etappe 1 = Zeitfahren
+    expect(an.rundfahrt!.etappenZeiten[1]).not.toEqual(aus.rundfahrt!.etappenZeiten[1]);   // Etappe 2 = Feld (Berg)
+    expect(an.laeufer.map((l) => l.zeit)).not.toEqual(aus.laeufer.map((l) => l.zeit));     // Etappe 3 = Feld (Kopfstein)
+  }, 120000);
+
+  it("das Ergebnis ist je Saat fest (kein Zufall): zweimal derselbe Lauf, zweimal dieselben Zeiten", async () => {
+    const a = await lauf(false, R6, 11), b = await lauf(false, R6, 11);
+    expect(b.laeufer.map((l) => l.zeit)).toEqual(a.laeufer.map((l) => l.zeit));
+    expect(b.rundfahrt!.etappenZeiten).toEqual(a.rundfahrt!.etappenZeiten);
+  }, 120000);
+
+  it("ohne Rundfahrt und im reinen Zeitfahren aendert der Schalter nichts (Fingerabdruck bleibt)", async () => {
+    const A = await oeffne();
+    const vor = A.bahnLauf("time-trial", 7);
+    A.zeitfahrenRundfahrtTaktik({ aus: true });
+    const nach = A.bahnLauf("time-trial", 7);
+    expect(nach.laeufer.map((l) => l.zeit)).toEqual(vor.laeufer.map((l) => l.zeit));
   }, 120000);
 });
