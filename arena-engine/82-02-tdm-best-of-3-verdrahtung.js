@@ -729,7 +729,7 @@
   // EIN KO OHNE RESPAWN (s. Kopfkommentar oben): schlanke eigene Buchfuehrung statt
   // `schalteAus()`. `still`: nur die Zahlen nachziehen (Endstand-Aufholen beim Replay-Ende),
   // ohne Ticker-Zeile/Highlight-Drosselung anzufassen.
-  function tdmReplayKo(tg,von,still){
+  function tdmReplayKo(tg,von,still,rueckSek){
     tg.st.tode++;
     if(von){ von.st.ko++; verteileKo(tg,von); }
     tg.down=true;
@@ -743,8 +743,21 @@
     const entscheidend=live(tg.side).length===0&&(!tdmReplay||!tdmReplay.serie||tdmReplay.idx>=tdmReplay.serie.gefechte.length-1);
     const big=kampfGrossDrosseln(ersteAusschaltung||entscheidend, ersteAusschaltung||entscheidend);
     const kind=kampfKoKind(entscheidend,false,false,ersteAusschaltung);
-    feed(tg.side,tg.n+" fällt.",big,waehleCaption(CAPTION_KO,tg.n),kind,undefined,von?von.n:undefined,"ereignis");
+    // FORMAT "RESPAWN" (P7c, reine Anzeige): `rueckSek` = Sekunden bis zur Rueckkehr, `null` = bleibt liegen (Fall in den letzten 30 s), `undefined` = kein Respawn-Format (alter Text).
+    // Im Respawn-Format ist „raus aus dem Kampf“ falsch: vor 0:30 kommt die Figur zurueck.
+    const text=rueckSek===undefined?tg.n+" fällt.":rueckSek==null?tg.n+" fällt — bleibt liegen.":tg.n+" fällt — kommt in "+rueckSek+" s zurück.";
+    const caption=rueckSek===undefined?waehleCaption(CAPTION_KO,tg.n)
+      :rueckSek==null?waehleCaption(CAPTION_KO_LIEGT,tg.n):waehleCaption(CAPTION_KO_ZURUECK,tg.n,rueckSek);
+    feed(tg.side,text,big,caption,kind,undefined,von?von.n:undefined,"ereignis");
   }
+  const CAPTION_KO_ZURUECK=[
+    (s,n)=>s+" geht zu Boden — kommt in "+n+" s zurück!",
+    (s,n)=>"Kurze Pause für "+s+": in "+n+" s ist er wieder da.",
+  ];
+  const CAPTION_KO_LIEGT=[
+    (s)=>s+" geht zu Boden — in den letzten 30 Sekunden bleibt er liegen!",
+    (s)=>"Das war's für "+s+" — keine Rückkehr mehr!",
+  ];
 
   // <hash-aus> FORMAT "RESPAWN" (P7): reine Anzeige (Wartezeit, Schutzring, Uhr, Tore); kein rr(), kein Feld an Kaempfer-/Spielerobjekten, nur am Anzeige-Objekt U und an tdmReplay.
   // FORMAT "RESPAWN" (P7), ANZEIGE DER WARTE- UND SCHUTZZEIT: reine Anzeige am Anzeige-Objekt U (Felder, die es schon gibt: `downBis` fuer die Wartezeit wie im alten Echtzeit-Respawn,
@@ -856,7 +869,7 @@
       case "atem": { const Z=U_(e.wer); if(Z){ Z.hp=Math.max(1,Math.round(Z.max*0.02));
         if(!still){ schwebe({x:Z.x,y:Z.y-40,txt:"letzter Atem",life:1.1,crit:true});
           feedEreignis(Z.side,Z.n+" bleibt mit letzter Kraft stehen."); } } break; }
-      case "ko": { const Z=U_(e.ziel); if(Z&&!Z.down){ if(!still)blutTod(U_(e.wer),Z); tdmReplayKo(Z,U_(e.wer),still); tdmRespWartet(Z,e.ziel,takt); } break; }
+      case "ko": { const Z=U_(e.ziel); if(Z&&!Z.down){ if(!still)blutTod(U_(e.wer),Z); tdmReplayKo(Z,U_(e.wer),still,tdmReplay.respawn?(tdmRespRueckEreignis(tdmReplay,e.ziel,takt)?+(tdmReplay.g.gefecht.regel.rueck*tdmReplay.g.gefecht.regel.taktWand).toFixed(1):null):undefined); tdmRespWartet(Z,e.ziel,takt); } break; }
       // FORMAT "RESPAWN" (P7): Rueckkehr am eigenen Tor mit vollem Leben und 1,5 s Schutz; das Ende des Schutzes; Schlussphase und Verlaengerung als Meldung (Banner im HUD).
       case "rueckkehr": { const Z=U_(e.wer); if(Z){ tdmRespZurueck(Z,e,takt,still); } break; }
       case "schutz-ende": { const Z=U_(e.wer); if(Z)Z.invuln=0; break; }

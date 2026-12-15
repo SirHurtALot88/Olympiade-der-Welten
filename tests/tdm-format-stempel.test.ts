@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { arenaFormatByDisciplineId } from "@/lib/resolve/climbing-format";
 import { formatVarianteFuer } from "@/lib/resolve/format-varianten";
+import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
 import { tdmFormatAktivFuer, tdmFormatFuer, tdmFormatIdFuer, tdmFormatSchalter, tdmFormatUmschlag, stempleTdmFormat } from "@/lib/resolve/tdm-format";
 
 /**
@@ -98,6 +99,12 @@ describe("tdm-format: Stempel und Rueckweg", () => {
     const gs = { ...(spielstand(["md-1"])), scenarioMeta: { gameMode: "manager" } } as never;
     const gestempelt = stempleTdmFormat(gs) as never;
     expect(formatVarianteFuer(gestempelt, "tdm", "md-2")).toBe(tdmFormatIdFuer(gestempelt, "md-2"));
+  });
+
+  it("Scorebug-Marke im echten TDM-Spieltag: „TDM · Respawn“ (Disziplinname aus dem Spieltag), unter dem Rueckweg „TDM · Serie“", () => {
+    const gs = stempleTdmFormat(spielstand()) as never;
+    expect(formatAnzeigeFuer(gs, "tdm", "md-1", "TDM")?.marke).toBe("TDM · Respawn");
+    expect(formatAnzeigeFuer(stempleTdmFormat(spielstand(["md-1"])) as never, "tdm", "md-2", "TDM")?.marke).toMatch(/^TDM · /);
   });
 
   it("Rueckweg: Schalter alt wirkt ab dem naechsten gewerteten Spieltag, Gebuchtes bleibt", () => {

@@ -375,8 +375,10 @@ P7 und P7b (Commits des Bundles `wt-tdm-p7b`) liegen jetzt auf dem Stand von mai
 
 **Fingerabdruck der Wertung** (neu geschrieben, `--soll-schreiben`): GESAMT `651201f3ecfb` (main) → `c8b6a90a868d`. Geändert sind genau die neun TDM-Respawn-Zeilen (`spiele tdm 1|7|42`, `disziplinProbe tdm`, `spieleTdmGefecht 1|7|42`, Summe `TDM-GEFECHT`); alle anderen Schutzsummen, auch `TDM-SERIE-ALT`, `TDM-EINZEL`, `TDM-SERIE-MAX5` und alle Zeitfahren-Summen, sind gleich geblieben.
 
-**Vor dem Merge noch nötig (nicht gemessen, nur nach Chris' Ja):**
+**Freischaltung und Messung (Chris 15.12.: „kein Messen jetzt, alles am Ende messen, wenn wir mit den Features glücklich sind“):** Das Format ist auf dem Server **aus**, bis es freigegeben ist: `deploy/hetzner/docker-compose.yml` setzt `OLY_TDM_FORMAT` auf den Standard `alt` (Best of 3 wie gehabt), der laufende Spielstand bekommt den Stempel `alt`. Freischalten heißt `OLY_TDM_FORMAT=neu` in `deploy/hetzner/.env` (neue Spiele ab Saison 1, laufende ab dem nächsten Saisonwechsel); Rückweg `alt`. **Vor der Freischaltung** (nicht gemessen) sind nötig:
 
-- Pp-Abweichung des Respawn-Formats je k=2..6, zwei Saatströme (`scripts/messe-arena-einfluss.mjs` / `einflussVon("tdm", n)` mit `OLY_FORM_MODUS=echt`, n=48): etwa 10 bis 20 Minuten Rechenzeit. Pflicht ≤ 25; die P7c-Änderung betrifft nur Gefallene zwischen 0:37 und 0:30, also wenige Takte, ein Ausreißer ist unwahrscheinlich, aber nur Messung zeigt es.
-- rho je Spiel (`scripts/miss-alle-disziplinen.mjs --node 30 tdm` bzw. Wächter `pruefe-rangtreue-schranke.mjs`): Ziel über 0,80, zuletzt 0,940; der Wächter lief in P7b nicht durch (Chromium-Pfad), etwa 20 bis 30 Minuten.
-- Dauer (`scripts/miss-spieldauer-gebucht.mjs`): zuletzt 4:01 bis 4:06; die Änderung verlängert höchstens die Schlussphase um die Spielzeit eines späten Rückkehrers, nichts am Takt-Maß.
+- Pp-Abweichung des Respawn-Formats je k=2..6, zwei Saatströme (`scripts/messe-arena-einfluss.mjs`, n=48, `OLY_FORM_MODUS=echt`): etwa 10 bis 20 Minuten. Pflicht ≤ 25, zuletzt 9,7 bis 20,9.
+- rho je Spiel (`scripts/miss-alle-disziplinen.mjs --node 30 tdm` bzw. `pruefe-rangtreue-schranke.mjs`): etwa 20 bis 30 Minuten. Ziel über 0,80, zuletzt 0,940.
+- Dauer (`scripts/miss-spieldauer-gebucht.mjs`): wenige Minuten. Zuletzt 4:01 bis 4:06.
+
+**Anzeigetexte (P7c, nur Anzeige, Fingerabdruck unverändert):** Im Respawn-Format meldet das Ticker-/Einblender-Wort „X fällt — kommt in 5 s zurück.“ (vor 0:30) bzw. „X fällt — bleibt liegen.“ (letzte 30 s) statt „raus aus dem Kampf!“. FIRST BLOOD steht beim ersten Fall (der Einblender bleibt einige Sekunden stehen, bei Tempo 4 liegt dann schon der Spielstand 0:4 darunter). Die Scorebug-Marke kommt aus dem Disziplinnamen des Spieltags (`formatAnzeigeFuer`), im echten TDM-Spieltag also „TDM · Respawn“ (Test `tdm-format-stempel`); in den Aufnahmen aus der Spielstandkopie steht „Mini DM · Respawn“, weil TDM dort nur per `setDisc` eingeschoben ist.
