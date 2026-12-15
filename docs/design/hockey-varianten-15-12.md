@@ -63,16 +63,18 @@ Die Szenen zeigen 6 gegen 6 (Torwart plus fünf). Die Engine kennt es schon: **T
 - Strafschießen (B): jedes Team nennt so viele Schützen, wie es Feldspieler hat (höchstens fünf); bei 2 gegen 2 hält der Verteidiger das Tor, weil es dort keinen Torwart gibt. Jeder Schütze schießt einmal, danach Sudden Death.
 - Der Wechsel (A3) nutzt Kaderspieler außerhalb der Slots; ob die Engine das heute so zählt, ist beim Bau zu prüfen.
 
-## 5. Empfehlung und Chris' Rückmeldung
+## 5. Entscheidung von Chris (15.12.)
 
-**Chris (15.12. 12:17):** A normales Spiel, B Strafschießen, Faustkampf gibt es im Hockey, Posen dürfen später vorgeschlagen werden (vorher gibt es einen großen Lauf, der sammelt, welche Animationen für Synergien gebraucht werden). Er wünscht sich für C eine Variante, die besser ist als das Schießen.
-**Vorschlag:** A als Grundlage; C (Groll, Strafbank, Überzahl, Faustkampf) als Zutat in A und als Alternative zum Schießen, weil sie mit echten Körperkontakten, Strafen und Überzahl das normale Spiel dichter macht, statt es zu ersetzen. B bleibt als Format, wenn ein Spiel kurz und hart enden soll. Die frühere Schlussminute (Auszeit, leeres Tor) ist nicht mehr im Mockup, aber im ersten Stand dieses PR nachzusehen und als Zutat für A denkbar.
+- **A** normales Hockey, Grundlage.
+- **C (Groll, Strafbank, Überzahl, Faustkampf, Verletzung) kommt in A hinein.** Chris (12:27): „C nehmen wir auch im Spiel mit auf (A)“. Im Mockup zeigt Reiter C diese Zutaten; beim Bau sind sie Teil des normalen Spiels, kein eigenes Format. Faustkampf gibt es im Hockey (Chris, 12:17).
+- **B Strafschießen wird ein eigenes Spiel (eigene Disziplin), nicht das Ende von A.** Chris (12:27): „ein Spieler X hat Versuche zu scoren“. Das Mockup-Reiter B zeigt die Szenen (Finte, Parade, Sudden Death mit Pokecheck); Anzahl der Versuche je Spieler (X), Reihenfolge und Wertung sind noch nicht festgelegt.
+- Die frühere Schlussminute (Auszeit, leeres Tor) ist nicht mehr im Mockup (im ersten Stand dieses PR nachzusehen) und als Zutat für A offen.
+- Posen (Schuss, Parade, Niederschlag) dürfen später vorgeschlagen werden; vorher läuft ein großer Lauf, der sammelt, welche Animationen für Synergien gebraucht werden.
 
 ## 6. Offene Fragen an Chris
 
-1. Soll C (Groll und Strafbank) als dritte Variante bleiben, oder wünschst du dir etwas ganz anderes, zum Beispiel Verlängerung drei gegen drei?
-2. Soll das Strafschießen das ganze Spiel sein (B) oder nur das Ende nach Gleichstand?
-3. Auszeit und leeres Tor aus der früheren Schlussminute: als Zutat für A mitnehmen?
+1. Strafschießen als eigenes Spiel: Wie viele Versuche hat jeder Spieler (zum Beispiel 3 oder 5), und wer steht im Tor (der Torwart des Gegners oder wechselnd)?
+2. Auszeit und leeres Tor aus der früheren Schlussminute: als Zutat für A mitnehmen?
 
 ## 7. Technik und Aufnahme
 
