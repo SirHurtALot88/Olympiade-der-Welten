@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ABVERKAUF_ARTIKEL, abverkaufMindestsatz } from "./abverkaufMindestsatz";
+import { ABVERKAUF_ARTIKEL, abverkaufMindestsatz, ladenhueterTestArm } from "./abverkaufMindestsatz";
 import { clampRate, mitAbverkaufMindestsatz } from "./rates";
 import { HAND_RATE_MAX, RATE_MAX } from "./step";
 
@@ -31,5 +31,22 @@ describe("Ladenhüter-Werbung (Chris 15.12.2026)", () => {
     expect(clampRate(20)).toBe(RATE_MAX);
     expect(clampRate(20, HAND_RATE_MAX)).toBe(20);
     expect(clampRate(25, HAND_RATE_MAX)).toBe(20);
+  });
+});
+
+describe("Test-Los 15 % gegen 20 %", () => {
+  const arme = [...ABVERKAUF_ARTIKEL].map(ladenhueterTestArm);
+  it("ist deterministisch und liefert nur 15 oder 20", () => {
+    expect(ladenhueterTestArm(id)).toBe(ladenhueterTestArm(id));
+    expect(arme.every((a) => a === 15 || a === 20)).toBe(true);
+  });
+  it("kennt FNV-1a: leere Id (0x811c9dc5, ungerade) = 20, Id „a“ (0xe40c292c, gerade) = 15", () => {
+    expect(ladenhueterTestArm("")).toBe(20);
+    expect(ladenhueterTestArm("a")).toBe(15);
+  });
+  it("teilt die 225 Ladenhüter grob halb und halb", () => {
+    const zwanzig = arme.filter((a) => a === 20).length;
+    expect(zwanzig).toBeGreaterThan(75);
+    expect(zwanzig).toBeLessThan(150);
   });
 });
