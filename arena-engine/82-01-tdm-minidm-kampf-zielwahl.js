@@ -137,13 +137,14 @@
   // kampfrollen.json ueber kampfRolle(p)); wer sie nicht hat, verhaelt sich wie bisher (Nahkampf). Wertung der Kanaele, Schaden und K.o. bleiben gleich; geaendert sind NUR Ort
   // und Reichweite (wer wen erreicht). Heilen, Abfangen und Support kommen erst in P8b.
   const KZW_KOERPER=Object.freeze({
-    nah:Object.freeze({ring:88, abstand:80}),              // Nahkampf und Assassine: Abstand zum Ziel und Mindestabstand untereinander (mehr Luft, kein Knaeuel; bisher 65 und 60)
-    fern:Object.freeze({halt:230, reich:290}),            // Fernkampf und Magie: Abstand zum Ziel (Leinwandpunkte) und Reichweite der Schusslinie
-    heiler:Object.freeze({ruecken:105, reich:210, spreiz:76}), // Heiler: so weit hinter den eigenen Leuten, Reichweite, Abstand untereinander
+    nah:Object.freeze({ring:90, abstand:96}),              // Nahkampf und Assassine: Abstand zum Ziel und Mindestabstand untereinander (mehr Luft, kein Knaeuel; bisher 65 und 60)
+    fern:Object.freeze({halt:230, reich:290, hinter:110}),            // Fernkampf und Magie: Abstand zum Ziel (Leinwandpunkte) und Reichweite der Schusslinie
+    heiler:Object.freeze({ruecken:150, reich:210, spreiz:76}), // Heiler: so weit hinter den eigenen Leuten, Reichweite, Abstand untereinander
     assassine:Object.freeze({winkel:1.2}),                // Assassine: Winkel zur Rueckseite des Ziels (aussen herum)
     rempler:Object.freeze({abstand:68, lauf:150, quer:38, warte:40, wartePaar:30, max:1}), // Rempler: ein Nahkaempfer laeuft auf seinem Weg in einen ANDEREN Gegner (Weg mindestens `lauf`, Gegner hoechstens `quer` neben dem Weg), danach `warte` Takte Pause
-    ziel:Object.freeze({jagd:0.9, bedroht:0.5, naheHeiler:0.4, fern:312, fernStraf:0.8, nichtRan:1.4, nichtRanAb:25}), // Zielwahl nach Rolle (Gewichte in der Abwaegung von kzwWahl) und Neubewertung
-    start:Object.freeze({x0:90, reihe:118, zeile:92})     // Startreihen je Rolle: vorn Nahkampf, dann Fern/Magie, ganz hinten Heiler
+    ziel:Object.freeze({fokusMind:0.8, jagd:0.9, bedroht:0.5, naheHeiler:0.4, fern:312, fernStraf:0.8, nichtRan:1.4, nichtRanAb:25}), // Zielwahl nach Rolle (Gewichte in der Abwaegung von kzwWahl) und Neubewertung
+    breiter:45,                                           // das Feld ist im Koerper-Modus oben und unten um so viel breiter (Platz fuer eine Front statt eines Haufens)
+    start:Object.freeze({x0:340, reihe:95, zeile:92})     // Startreihen je Rolle: vorn Nahkampf, dann Fern/Magie, ganz hinten Heiler
   });
   // Rollengruppe: "nah" (Nahkampf und alles ohne Rolle), "assassine", "fern" (Fernkampf, Magie), "heiler".
   function kzwKoerperArt(k){
@@ -162,7 +163,8 @@
       const reihen=[vorn, eigene.filter(k=>kzwKoerperArt(k)==="fern"), eigene.filter(k=>kzwKoerperArt(k)==="heiler")].filter(r=>r.length);
       reihen.forEach((reihe,ri)=>reihe.forEach((k,i)=>{
         k.x=MITTE_X+richtung*(S.x0+ri*S.reihe);
-        k.y=kzwKlemme(MITTE_Y+(i-(reihe.length-1)/2)*S.zeile,KZW.tdm.feld.y0,KZW.tdm.feld.y1);
+        const br=KZW_KOERPER.breiter, zl=Math.min(S.zeile,(KZW.tdm.feld.y1-KZW.tdm.feld.y0+2*br)/Math.max(1,reihe.length));
+        k.y=kzwKlemme(MITTE_Y+(i-(reihe.length-1)/2)*zl,KZW.tdm.feld.y0-br,KZW.tdm.feld.y1+br);
       }));
     }
   }
@@ -214,6 +216,7 @@
         // NEUBEWERTUNG: ein Ziel, das ausser Reichweite eines Schritts liegt, wird abgewertet; ein Ziel, dem A schon nachlaeuft, ohne ranzukommen (letzter Takt nicht
         // erreicht und dem Ziel kaum naeher), wird stark abgewertet (er laeuft zu schnell weg) -- A priorisiert um.
         const KK=KZW_KOERPER.ziel, ra=kzwKoerperArt(A), rb=B.rolle;
+        wk-=KK.fokusMind*q*G.fokus*fokus;   // weniger Fokusfeuer: jeder nimmt eher den Gegner seiner Bahn, so entsteht eine Front statt eines Haufens
         if(ra==="assassine"&&(rb==="fernkampf"||rb==="magie"||rb==="heiler"))wk+=KK.jagd;
         if(ra==="fern"&&bedroht)wk+=KK.bedroht;
         if(ra==="heiler")wk+=KK.naheHeiler*naehe;
@@ -247,7 +250,8 @@
     if(koerper){
       const heiler=angriffe.filter(x=>kzwKoerperArt(x.A)==="heiler").map(x=>x.A);
       heiler.forEach((H,j)=>{
-        let eig=alle.filter(k=>!k.raus&&k.side===H.side&&kzwKoerperArt(k)!=="heiler");
+        let eig=alle.filter(k=>!k.raus&&k.side===H.side&&kzwKoerperNah(k));
+        if(!eig.length)eig=alle.filter(k=>!k.raus&&k.side===H.side&&kzwKoerperArt(k)!=="heiler");
         if(!eig.length)eig=alle.filter(k=>!k.raus&&k.side===H.side&&k!==H);
         if(!eig.length)return;
         const cx=eig.reduce((a,k)=>a+alt.get(k).x,0)/eig.length, cy=eig.reduce((a,k)=>a+alt.get(k).y,0)/eig.length;
@@ -280,7 +284,7 @@
           // Fernkaempfer bleiben hinter den eigenen Nahkaempfern: nie weiter vorn als deren Schwerpunkt (minus ein Stueck).
           const nah=alle.filter(k=>!k.raus&&k.side===x.A.side&&kzwKoerperNah(k));
           if(nah.length){
-            const richt=x.A.side%2===0?1:-1, front=nah.reduce((q,k)=>q+alt.get(k).x,0)/nah.length*richt-30;
+            const richt=x.A.side%2===0?1:-1, front=nah.reduce((q,k)=>q+alt.get(k).x,0)/nah.length*richt-KK.fern.hinter;
             if(px*richt>front)px=front*richt;
           }
         }
@@ -317,7 +321,7 @@
       for(const k of stehend){ k.x+=vx; k.y+=vy; }
     }
     for(const k of stehend){
-      if(art==="tdm"){ k.x=kzwKlemme(k.x,K.feld.x0,K.feld.x1); k.y=kzwKlemme(k.y,K.feld.y0,K.feld.y1); }
+      if(art==="tdm"){ const br=koerper?KK.breiter:0; k.x=kzwKlemme(k.x,K.feld.x0,K.feld.x1); k.y=kzwKlemme(k.y,K.feld.y0-br,K.feld.y1+br); }
       else { const r=Math.hypot(k.x,k.y), rm=K.ring.rMax; if(r>rm){ k.x*=rm/r; k.y*=rm/r; } }
       k.x=Math.round(k.x*10)/10; k.y=Math.round(k.y*10)/10;
     }
