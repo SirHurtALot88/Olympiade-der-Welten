@@ -1,3 +1,4 @@
+import { RATE_START } from "@/lib/ads/step";
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
 import { cardmarketDirektPfad } from "@/lib/market/cardmarketDirekt";
@@ -32,6 +33,9 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     prisma.shopOrderItem.findMany({ where: { articleId: id, order: { excluded: false } }, orderBy: { order: { placedAt: "desc" } }, take: 100, select: { qty: true, order: { select: { placedAt: true, ref: true } } } }),
   ]);
   const adsVerlauf = await loadArtikelVerlauf(prisma, id).catch(() => null);
+  // Aktueller Anzeigensatz (neuester Eintrag, sonst Startsatz) für den Regler im Drawer.
+  const adSatzEintrag = await prisma.adRate.findFirst({ where: { articleId: id }, orderBy: [{ since: "desc" }, { id: "desc" }], select: { rate: true } }).catch(() => null);
+  const adSatz = adSatzEintrag?.rate ?? RATE_START;
   const now = new Date();
   const kennzahlen = article
     ? {
@@ -49,6 +53,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     cardmarketPfad: article ? cardmarketDirektPfad(article.setCode, rarityFromTitle(article.nameRaw)) : null,
     kennzahlen,
     adsVerlauf,
+    adSatz,
     ekLog: ekLog.map((c) => ({ at: c.at.toISOString(), before: c.before, after: c.after })),
     losses: losses.map((l) => ({ id: l.id, at: l.at.toISOString(), kind: l.kind, qty: l.qty, unitEk: l.unitEk, note: l.note })),
     lossCost,

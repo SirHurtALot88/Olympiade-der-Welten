@@ -1,0 +1,2682 @@
+{
+ "hinweis": "Kaderfamilie MIT BILD fuer Aufnahmen und Abnahme-Pakete (15.12., Chris): jeder Spieler hat die volle PixelLab-Figur (Laufen, Angriff, Treffer, Tod), keine kahlen Standardfiguren. Format wie kaderfamilie-live-save.json; die ersten sechs je Seite sind der TDM-Kader (drei Nahkaempfer, ein Fluegler, ein Magier, ein Heiler). Gegner sind freie Zusammenstellungen aus den Spielern der beiden Kaderfamilien, keine echten Teams. REINE AUFNAHMEDATEN, keine Wertung. Neu bauen: node scripts/baue-pruefkader-mit-bild.mjs",
+ "quelle": "kaderfamilie-live-save.json + kaderfamilie-arena-erweitert.json, gefiltert mit public/mockups/battle-mode.figuren.js und data/generated/kampfrollen.json",
+ "varianten": [
+  {
+   "label": "deathpeaches-gegner-a",
+   "heimName": "Death Peaches",
+   "gastName": "Pruefgegner A",
+   "heim": [
+    {
+     "n": "Lyselith",
+     "id": "player-1697-lyselith",
+     "c": "Hero",
+     "r": "Elf",
+     "sub": [
+      "Knight",
+      "Cleric",
+      "Guardian"
+     ],
+     "tp": [
+      "Fair",
+      "Loyal",
+      "Diligent"
+     ],
+     "tn": [
+      "FaintHearted"
+     ],
+     "d": {
+      "tdm": 53.7,
+      "mini-dm": 38.9,
+      "battlefield": 63.3,
+      "gewichtheben": 58.7,
+      "climbing": 42.2,
+      "staffel": 42.3,
+      "time-trial": 43.3,
+      "spurt": 42.4,
+      "tennis": 47.6,
+      "hockey": 44.4,
+      "showcase": 66.9,
+      "speed-schach": 47.4,
+      "takeshis-castle": 44.9,
+      "breaking": 39,
+      "wettessen": 40.2,
+      "basketball": 51.8,
+      "football": 46,
+      "eiskunstlauf": 55.3,
+      "fechten": 43.9,
+      "i-spy": 46.8
+     },
+     "groesse": 5,
+     "a": {
+      "power": 65.8,
+      "health": 59.9,
+      "stamina": 35.7,
+      "intelligence": 68,
+      "awareness": 56.7,
+      "determination": 74,
+      "speed": 44.8,
+      "dexterity": 51.5,
+      "charisma": 75.6,
+      "will": 28.7,
+      "spirit": 55.4,
+      "torment": 39.8
+     }
+    },
+    {
+     "n": "Pestilence",
+     "id": "player-1464-pestilence",
+     "c": "Templar",
+     "r": "Human",
+     "sub": [
+      "Guardian",
+      "Beast"
+     ],
+     "tp": [
+      "Relaxed",
+      "Fearless"
+     ],
+     "tn": [
+      "Devious",
+      "Gambler"
+     ],
+     "d": {
+      "tdm": 53.5,
+      "mini-dm": 44.1,
+      "battlefield": 27.2,
+      "gewichtheben": 42,
+      "climbing": 48.2,
+      "staffel": 34.5,
+      "time-trial": 14.3,
+      "spurt": 39.8,
+      "tennis": 29.1,
+      "hockey": 47,
+      "showcase": 27.8,
+      "speed-schach": 25.8,
+      "takeshis-castle": 42,
+      "breaking": 58.3,
+      "wettessen": 71.4,
+      "basketball": 25.4,
+      "football": 68,
+      "eiskunstlauf": 19.7,
+      "fechten": 15.2,
+      "i-spy": 25.8
+     },
+     "groesse": 6,
+     "a": {
+      "power": 68.2,
+      "health": 60.5,
+      "stamina": 73.5,
+      "intelligence": 20.8,
+      "awareness": 31.9,
+      "determination": 86.9,
+      "speed": 12.5,
+      "dexterity": 7.5,
+      "charisma": 3.2,
+      "will": 94.2,
+      "spirit": 88.9,
+      "torment": 22.2
+     }
+    },
+    {
+     "n": "Cerenna Garstochter",
+     "id": "player-2824-cerenna-garstochter",
+     "c": "Tank",
+     "r": "Plant",
+     "sub": [
+      "Jungle",
+      "Wraith"
+     ],
+     "tp": [
+      "Caring",
+      "Diligent",
+      "Loyal"
+     ],
+     "tn": [
+      "Timid"
+     ],
+     "d": {
+      "tdm": 47,
+      "mini-dm": 40.8,
+      "battlefield": 41.7,
+      "gewichtheben": 42.4,
+      "climbing": 47.9,
+      "staffel": 44.7,
+      "time-trial": 24.6,
+      "spurt": 26.8,
+      "tennis": 40.2,
+      "hockey": 40.6,
+      "showcase": 42.6,
+      "speed-schach": 30.8,
+      "takeshis-castle": 44,
+      "breaking": 43.6,
+      "wettessen": 62.8,
+      "basketball": 34.1,
+      "football": 53.5,
+      "eiskunstlauf": 37.7,
+      "fechten": 15.6,
+      "i-spy": 30.3
+     },
+     "groesse": 5,
+     "a": {
+      "power": 29,
+      "health": 68.5,
+      "stamina": 88.3,
+      "intelligence": 33.8,
+      "awareness": 35.6,
+      "determination": 68.3,
+      "speed": 21.4,
+      "dexterity": 25.5,
+      "charisma": 58.3,
+      "will": 66.1,
+      "spirit": 74,
+      "torment": 17.9
+     }
+    },
+    {
+     "n": "Jihanna",
+     "id": "player-0112-jihanna",
+     "c": "Sprinter",
+     "r": "Elf",
+     "sub": [
+      "Assassin"
+     ],
+     "tp": [
+      "Fair",
+      "Relaxed"
+     ],
+     "tn": [
+      "FaintHearted"
+     ],
+     "d": {
+      "tdm": 38,
+      "mini-dm": 25.5,
+      "battlefield": 25.3,
+      "gewichtheben": 25.8,
+      "climbing": 38.3,
+      "staffel": 52.7,
+      "time-trial": 62.8,
+      "spurt": 25.4,
+      "tennis": 46.1,
+      "hockey": 41.4,
+      "showcase": 33,
+      "speed-schach": 26,
+      "takeshis-castle": 11.6,
+      "breaking": 11.3,
+      "wettessen": 12.7,
+      "basketball": 47.5,
+      "football": 19.1,
+      "eiskunstlauf": 42.3,
+      "fechten": 41,
+      "i-spy": 21.5
+     },
+     "groesse": 5,
+     "a": {
+      "power": 56.2,
+      "health": 36.9,
+      "stamina": 59.8,
+      "intelligence": 46.8,
+      "awareness": 53,
+      "determination": 3.4,
+      "speed": 87.4,
+      "dexterity": 74.8,
+      "charisma": 23.6,
+      "will": 1.7,
+      "spirit": 67.9,
+      "torment": 8.2
+     }
+    },
+    {
+     "n": "Floodspirit",
+     "id": "player-0470-floodspirit",
+     "c": "Tank",
+     "r": "Aqua",
+     "sub": [
+      "Apparition",
+      "Behemoth"
+     ],
+     "tp": [],
+     "tn": [
+      "Lazy",
+      "Renegade"
+     ],
+     "d": {
+      "tdm": 66.5,
+      "mini-dm": 47.1,
+      "battlefield": 25.2,
+      "gewichtheben": 45.5,
+      "climbing": 45.4,
+      "staffel": 22.3,
+      "time-trial": 16.2,
+      "spurt": 22.6,
+      "tennis": 19.4,
+      "hockey": 47.2,
+      "showcase": 21,
+      "speed-schach": 16.4,
+      "takeshis-castle": 22.4,
+      "breaking": 44.5,
+      "wettessen": 55.3,
+      "basketball": 18.2,
+      "football": 41.3,
+      "eiskunstlauf": 15.9,
+      "fechten": 12.7,
+      "i-spy": 10.3
+     },
+     "groesse": 8,
+     "a": {
+      "power": 78.1,
+      "health": 99,
+      "stamina": 89,
+      "intelligence": 18.9,
+      "awareness": 27.9,
+      "determination": 44.3,
+      "speed": 15.7,
+      "dexterity": 2.7,
+      "charisma": 24.1,
+      "will": 43,
+      "spirit": 38.8,
+      "torment": 20
+     }
+    },
+    {
+     "n": "Lady Yueqin",
+     "id": "player-2689-lady-yueqin",
+     "c": "Mage",
+     "r": "Elf",
+     "sub": [
+      "Druid",
+      "Cleric",
+      "Shaman"
+     ],
+     "tp": [
+      "Caring"
+     ],
+     "tn": [
+      "Diva"
+     ],
+     "d": {
+      "tdm": 42.8,
+      "mini-dm": 30.9,
+      "battlefield": 54.1,
+      "gewichtheben": 40.7,
+      "climbing": 41.2,
+      "staffel": 41.5,
+      "time-trial": 36.1,
+      "spurt": 39.7,
+      "tennis": 68.6,
+      "hockey": 36,
+      "showcase": 45.4,
+      "speed-schach": 79.3,
+      "takeshis-castle": 64.8,
+      "breaking": 44.8,
+      "wettessen": 55.7,
+      "basketball": 52,
+      "football": 58.4,
+      "eiskunstlauf": 44.1,
+      "fechten": 26.8,
+      "i-spy": 58.7
+     },
+     "groesse": 5,
+     "a": {
+      "power": 41,
+      "health": 45,
+      "stamina": 36,
+      "intelligence": 93,
+      "awareness": 82,
+      "determination": 84,
+      "speed": 19,
+      "dexterity": 27,
+      "charisma": 41,
+      "will": 88,
+      "spirit": 73,
+      "torment": 18
+     }
+    }
+   ],
+   "gast": [
+    {
+     "n": "Varric Frankenstein",
+     "id": "player-2705-varric-frankenstein",
+     "c": "Tank",
+     "r": "Human",
+     "sub": [
+      "Guardian",
+      "Destroyer",
+      "Undead"
+     ],
+     "tp": [
+      "Diligent",
+      "Loyal"
+     ],
+     "tn": [
+      "FaintHearted"
+     ],
+     "d": {
+      "tdm": 98.2,
+      "mini-dm": 65.3,
+      "battlefield": 69.5,
+      "gewichtheben": 61.9,
+      "climbing": 66.8,
+      "staffel": 41.7,
+      "time-trial": 34.3,
+      "spurt": 45.7,
+      "tennis": 44.3,
+      "hockey": 86.8,
+      "showcase": 47.9,
+      "speed-schach": 34.2,
+      "takeshis-castle": 42.5,
+      "breaking": 58.5,
+      "wettessen": 65.8,
+      "basketball": 45.7,
+      "football": 79.8,
+      "eiskunstlauf": 33.1,
+      "fechten": 43.9,
+      "i-spy": 42.9
+     },
+     "groesse": 7,
+     "a": {
+      "power": 86,
+      "health": 94,
+      "stamina": 90.1,
+      "intelligence": 51.8,
+      "awareness": 47.6,
+      "determination": 91,
+      "speed": 27.4,
+      "dexterity": 13.4,
+      "charisma": 39.1,
+      "will": 18.8,
+      "spirit": 67.9,
+      "torment": 71.8
+     }
+    },
+    {
+     "n": "Dyrth",
+     "id": "player-2901-dyrth",
+     "c": "Tank",
+     "r": "Voidborn",
+     "sub": [
+      "Guardian",
+      "Fallen Angel"
+     ],
+     "tp": [
+      "Loyal",
+      "Disciplined",
+      "Caring"
+     ],
+     "tn": [
+      "Obsessive",
+      "Paranoid"
+     ],
+     "d": {
+      "tdm": 73.4,
+      "mini-dm": 46.5,
+      "battlefield": 42.7,
+      "gewichtheben": 49.6,
+      "climbing": 59.6,
+      "staffel": 42.5,
+      "time-trial": 24.1,
+      "spurt": 41.6,
+      "tennis": 41.6,
+      "hockey": 63.2,
+      "showcase": 41,
+      "speed-schach": 35,
+      "takeshis-castle": 43.7,
+      "breaking": 56.4,
+      "wettessen": 75.4,
+      "basketball": 36.7,
+      "football": 75.3,
+      "eiskunstlauf": 27.6,
+      "fechten": 21.6,
+      "i-spy": 31.2
+     },
+     "groesse": 9,
+     "a": {
+      "power": 71,
+      "health": 93.4,
+      "stamina": 70.9,
+      "intelligence": 33.7,
+      "awareness": 48.6,
+      "determination": 83.2,
+      "speed": 17.7,
+      "dexterity": 21.5,
+      "charisma": 19.3,
+      "will": 76.6,
+      "spirit": 87.9,
+      "torment": 11.9
+     }
+    },
+    {
+     "n": "Abysskraken",
+     "id": "player-1760-abysskraken",
+     "c": "Berserker",
+     "r": "Aqua",
+     "sub": [
+      "Beast",
+      "Destroyer",
+      "Behemoth"
+     ],
+     "tp": [],
+     "tn": [
+      "Feisty",
+      "ColdBlooded",
+      "Scandalous"
+     ],
+     "d": {
+      "tdm": 73.3,
+      "mini-dm": 70.7,
+      "battlefield": 42.8,
+      "gewichtheben": 64,
+      "climbing": 62.4,
+      "staffel": 43.1,
+      "time-trial": 34.1,
+      "spurt": 60.7,
+      "tennis": 26,
+      "hockey": 79.7,
+      "showcase": 42.4,
+      "speed-schach": 25.3,
+      "takeshis-castle": 41.6,
+      "breaking": 67.3,
+      "wettessen": 61.7,
+      "basketball": 33,
+      "football": 65.4,
+      "eiskunstlauf": 26.8,
+      "fechten": 46.4,
+      "i-spy": 36
+     },
+     "groesse": 8,
+     "a": {
+      "power": 90,
+      "health": 87.2,
+      "stamina": 70,
+      "intelligence": 16.8,
+      "awareness": 31.4,
+      "determination": 69.8,
+      "speed": 53.5,
+      "dexterity": 34.6,
+      "charisma": 32.9,
+      "will": 55.8,
+      "spirit": 51.6,
+      "torment": 69
+     }
+    },
+    {
+     "n": "Umbra",
+     "id": "player-0718-umbra",
+     "c": "Rogue",
+     "r": "Human",
+     "sub": [
+      "Wraith",
+      "Assassin",
+      "Undead"
+     ],
+     "tp": [
+      "FiredUp",
+      "Cool",
+      "FanFavorite"
+     ],
+     "tn": [
+      "Cruel"
+     ],
+     "d": {
+      "tdm": 44.6,
+      "mini-dm": 57.6,
+      "battlefield": 44.1,
+      "gewichtheben": 48,
+      "climbing": 48,
+      "staffel": 41.2,
+      "time-trial": 62.1,
+      "spurt": 79.9,
+      "tennis": 43.1,
+      "hockey": 62.4,
+      "showcase": 43.4,
+      "speed-schach": 49,
+      "takeshis-castle": 44.8,
+      "breaking": 54.5,
+      "wettessen": 42.3,
+      "basketball": 44.6,
+      "football": 47.8,
+      "eiskunstlauf": 41.6,
+      "fechten": 95.6,
+      "i-spy": 58.3
+     },
+     "groesse": 5,
+     "a": {
+      "power": 78.1,
+      "health": 60,
+      "stamina": 23.7,
+      "intelligence": 57.8,
+      "awareness": 64.6,
+      "determination": 74.1,
+      "speed": 71.8,
+      "dexterity": 80.9,
+      "charisma": 19.9,
+      "will": 39.7,
+      "spirit": 28.7,
+      "torment": 91.5
+     }
+    },
+    {
+     "n": "Valara",
+     "id": "player-1685-valara",
+     "c": "Hero",
+     "r": "Demon",
+     "sub": [
+      "Warrior",
+      "Guardian"
+     ],
+     "tp": [
+      "Altruistic",
+      "Caring"
+     ],
+     "tn": [
+      "Feisty"
+     ],
+     "d": {
+      "tdm": 73.5,
+      "mini-dm": 42.4,
+      "battlefield": 65.4,
+      "gewichtheben": 67.2,
+      "climbing": 48.7,
+      "staffel": 54,
+      "time-trial": 39.2,
+      "spurt": 40.3,
+      "tennis": 47.3,
+      "hockey": 54.3,
+      "showcase": 71.7,
+      "speed-schach": 43.5,
+      "takeshis-castle": 47.8,
+      "breaking": 44,
+      "wettessen": 57.1,
+      "basketball": 53.2,
+      "football": 60.1,
+      "eiskunstlauf": 50.7,
+      "fechten": 25.7,
+      "i-spy": 45.1
+     },
+     "groesse": 5,
+     "a": {
+      "power": 61.2,
+      "health": 85.2,
+      "stamina": 62.2,
+      "intelligence": 63.2,
+      "awareness": 32.8,
+      "determination": 68.4,
+      "speed": 47.8,
+      "dexterity": 34,
+      "charisma": 80.1,
+      "will": 53.7,
+      "spirit": 79.8,
+      "torment": 13.7
+     }
+    },
+    {
+     "n": "Elea Cinnamora",
+     "id": "player-2527-elea-cinnamora",
+     "c": "Bard",
+     "r": "Elf",
+     "sub": [
+      "Shaman",
+      "Druid",
+      "Jungle"
+     ],
+     "tp": [
+      "Caring",
+      "Relaxed"
+     ],
+     "tn": [
+      "FaintHearted"
+     ],
+     "d": {
+      "tdm": 41.3,
+      "mini-dm": 34.6,
+      "battlefield": 49.7,
+      "gewichtheben": 34.1,
+      "climbing": 43.9,
+      "staffel": 61.2,
+      "time-trial": 46,
+      "spurt": 35.1,
+      "tennis": 69.8,
+      "hockey": 40.3,
+      "showcase": 46.4,
+      "speed-schach": 56,
+      "takeshis-castle": 49.2,
+      "breaking": 40.9,
+      "wettessen": 47.9,
+      "basketball": 62.2,
+      "football": 54.8,
+      "eiskunstlauf": 54.6,
+      "fechten": 32.3,
+      "i-spy": 54.8
+     },
+     "groesse": 5,
+     "a": {
+      "power": 17.7,
+      "health": 51.8,
+      "stamina": 63.8,
+      "intelligence": 74.3,
+      "awareness": 66,
+      "determination": 44.9,
+      "speed": 44,
+      "dexterity": 52.8,
+      "charisma": 57.8,
+      "will": 71.9,
+      "spirit": 83.1,
+      "torment": 22.4
+     }
+    }
+   ]
+  },
+  {
+   "label": "deathpeaches-gegner-b",
+   "heimName": "Death Peaches",
+   "gastName": "Pruefgegner B",
+   "heim": [
+    {
+     "n": "Lyselith",
+     "id": "player-1697-lyselith",
+     "c": "Hero",
+     "r": "Elf",
+     "sub": [
+      "Knight",
+      "Cleric",
+      "Guardian"
+     ],
+     "tp": [
+      "Fair",
+      "Loyal",
+      "Diligent"
+     ],
+     "tn": [
+      "FaintHearted"
+     ],
+     "d": {
+      "tdm": 53.7,
+      "mini-dm": 38.9,
+      "battlefield": 63.3,
+      "gewichtheben": 58.7,
+      "climbing": 42.2,
+      "staffel": 42.3,
+      "time-trial": 43.3,
+      "spurt": 42.4,
+      "tennis": 47.6,
+      "hockey": 44.4,
+      "showcase": 66.9,
+      "speed-schach": 47.4,
+      "takeshis-castle": 44.9,
+      "breaking": 39,
+      "wettessen": 40.2,
+      "basketball": 51.8,
+      "football": 46,
+      "eiskunstlauf": 55.3,
+      "fechten": 43.9,
+      "i-spy": 46.8
+     },
+     "groesse": 5,
+     "a": {
+      "power": 65.8,
+      "health": 59.9,
+      "stamina": 35.7,
+      "intelligence": 68,
+      "awareness": 56.7,
+      "determination": 74,
+      "speed": 44.8,
+      "dexterity": 51.5,
+      "charisma": 75.6,
+      "will": 28.7,
+      "spirit": 55.4,
+      "torment": 39.8
+     }
+    },
+    {
+     "n": "Pestilence",
+     "id": "player-1464-pestilence",
+     "c": "Templar",
+     "r": "Human",
+     "sub": [
+      "Guardian",
+      "Beast"
+     ],
+     "tp": [
+      "Relaxed",
+      "Fearless"
+     ],
+     "tn": [
+      "Devious",
+      "Gambler"
+     ],
+     "d": {
+      "tdm": 53.5,
+      "mini-dm": 44.1,
+      "battlefield": 27.2,
+      "gewichtheben": 42,
+      "climbing": 48.2,
+      "staffel": 34.5,
+      "time-trial": 14.3,
+      "spurt": 39.8,
+      "tennis": 29.1,
+      "hockey": 47,
+      "showcase": 27.8,
+      "speed-schach": 25.8,
+      "takeshis-castle": 42,
+      "breaking": 58.3,
+      "wettessen": 71.4,
+      "basketball": 25.4,
+      "football": 68,
+      "eiskunstlauf": 19.7,
+      "fechten": 15.2,
+      "i-spy": 25.8
+     },
+     "groesse": 6,
+     "a": {
+      "power": 68.2,
+      "health": 60.5,
+      "stamina": 73.5,
+      "intelligence": 20.8,
+      "awareness": 31.9,
+      "determination": 86.9,
+      "speed": 12.5,
+      "dexterity": 7.5,
+      "charisma": 3.2,
+      "will": 94.2,
+      "spirit": 88.9,
+      "torment": 22.2
+     }
+    },
+    {
+     "n": "Cerenna Garstochter",
+     "id": "player-2824-cerenna-garstochter",
+     "c": "Tank",
+     "r": "Plant",
+     "sub": [
+      "Jungle",
+      "Wraith"
+     ],
+     "tp": [
+      "Caring",
+      "Diligent",
+      "Loyal"
+     ],
+     "tn": [
+      "Timid"
+     ],
+     "d": {
+      "tdm": 47,
+      "mini-dm": 40.8,
+      "battlefield": 41.7,
+      "gewichtheben": 42.4,
+      "climbing": 47.9,
+      "staffel": 44.7,
+      "time-trial": 24.6,
+      "spurt": 26.8,
+      "tennis": 40.2,
+      "hockey": 40.6,
+      "showcase": 42.6,
+      "speed-schach": 30.8,
+      "takeshis-castle": 44,
+      "breaking": 43.6,
+      "wettessen": 62.8,
+      "basketball": 34.1,
+      "football": 53.5,
+      "eiskunstlauf": 37.7,
+      "fechten": 15.6,
+      "i-spy": 30.3
+     },
+     "groesse": 5,
+     "a": {
+      "power": 29,
+      "health": 68.5,
+      "stamina": 88.3,
+      "intelligence": 33.8,
+      "awareness": 35.6,
+      "determination": 68.3,
+      "speed": 21.4,
+      "dexterity": 25.5,
+      "charisma": 58.3,
+      "will": 66.1,
+      "spirit": 74,
+      "torment": 17.9
+     }
+    },
+    {
+     "n": "Jihanna",
+     "id": "player-0112-jihanna",
+     "c": "Sprinter",
+     "r": "Elf",
+     "sub": [
+      "Assassin"
+     ],
+     "tp": [
+      "Fair",
+      "Relaxed"
+     ],
+     "tn": [
+      "FaintHearted"
+     ],
+     "d": {
+      "tdm": 38,
+      "mini-dm": 25.5,
+      "battlefield": 25.3,
+      "gewichtheben": 25.8,
+      "climbing": 38.3,
+      "staffel": 52.7,
+      "time-trial": 62.8,
+      "spurt": 25.4,
+      "tennis": 46.1,
+      "hockey": 41.4,
+      "showcase": 33,
+      "speed-schach": 26,
+      "takeshis-castle": 11.6,
+      "breaking": 11.3,
+      "wettessen": 12.7,
+      "basketball": 47.5,
+      "football": 19.1,
+      "eiskunstlauf": 42.3,
+      "fechten": 41,
+      "i-spy": 21.5
+     },
+     "groesse": 5,
+     "a": {
+      "power": 56.2,
+      "health": 36.9,
+      "stamina": 59.8,
+      "intelligence": 46.8,
+      "awareness": 53,
+      "determination": 3.4,
+      "speed": 87.4,
+      "dexterity": 74.8,
+      "charisma": 23.6,
+      "will": 1.7,
+      "spirit": 67.9,
+      "torment": 8.2
+     }
+    },
+    {
+     "n": "Floodspirit",
+     "id": "player-0470-floodspirit",
+     "c": "Tank",
+     "r": "Aqua",
+     "sub": [
+      "Apparition",
+      "Behemoth"
+     ],
+     "tp": [],
+     "tn": [
+      "Lazy",
+      "Renegade"
+     ],
+     "d": {
+      "tdm": 66.5,
+      "mini-dm": 47.1,
+      "battlefield": 25.2,
+      "gewichtheben": 45.5,
+      "climbing": 45.4,
+      "staffel": 22.3,
+      "time-trial": 16.2,
+      "spurt": 22.6,
+      "tennis": 19.4,
+      "hockey": 47.2,
+      "showcase": 21,
+      "speed-schach": 16.4,
+      "takeshis-castle": 22.4,
+      "breaking": 44.5,
+      "wettessen": 55.3,
+      "basketball": 18.2,
+      "football": 41.3,
+      "eiskunstlauf": 15.9,
+      "fechten": 12.7,
+      "i-spy": 10.3
+     },
+     "groesse": 8,
+     "a": {
+      "power": 78.1,
+      "health": 99,
+      "stamina": 89,
+      "intelligence": 18.9,
+      "awareness": 27.9,
+      "determination": 44.3,
+      "speed": 15.7,
+      "dexterity": 2.7,
+      "charisma": 24.1,
+      "will": 43,
+      "spirit": 38.8,
+      "torment": 20
+     }
+    },
+    {
+     "n": "Lady Yueqin",
+     "id": "player-2689-lady-yueqin",
+     "c": "Mage",
+     "r": "Elf",
+     "sub": [
+      "Druid",
+      "Cleric",
+      "Shaman"
+     ],
+     "tp": [
+      "Caring"
+     ],
+     "tn": [
+      "Diva"
+     ],
+     "d": {
+      "tdm": 42.8,
+      "mini-dm": 30.9,
+      "battlefield": 54.1,
+      "gewichtheben": 40.7,
+      "climbing": 41.2,
+      "staffel": 41.5,
+      "time-trial": 36.1,
+      "spurt": 39.7,
+      "tennis": 68.6,
+      "hockey": 36,
+      "showcase": 45.4,
+      "speed-schach": 79.3,
+      "takeshis-castle": 64.8,
+      "breaking": 44.8,
+      "wettessen": 55.7,
+      "basketball": 52,
+      "football": 58.4,
+      "eiskunstlauf": 44.1,
+      "fechten": 26.8,
+      "i-spy": 58.7
+     },
+     "groesse": 5,
+     "a": {
+      "power": 41,
+      "health": 45,
+      "stamina": 36,
+      "intelligence": 93,
+      "awareness": 82,
+      "determination": 84,
+      "speed": 19,
+      "dexterity": 27,
+      "charisma": 41,
+      "will": 88,
+      "spirit": 73,
+      "torment": 18
+     }
+    }
+   ],
+   "gast": [
+    {
+     "n": "Rubio Stone",
+     "id": "player-2408-rubio-stone",
+     "c": "Warlord",
+     "r": "Human",
+     "sub": [
+      "Knight",
+      "Guardian",
+      "Warrior"
+     ],
+     "tp": [
+      "Loyal",
+      "Diligent"
+     ],
+     "tn": [
+      "Scandalous",
+      "Feisty"
+     ],
+     "d": {
+      "tdm": 93.8,
+      "mini-dm": 58.5,
+      "battlefield": 58.3,
+      "gewichtheben": 79.9,
+      "climbing": 65.3,
+      "staffel": 43.3,
+      "time-trial": 33,
+      "spurt": 44.5,
+      "tennis": 38.4,
+      "hockey": 66.4,
+      "showcase": 54.4,
+      "speed-schach": 38.5,
+      "takeshis-castle": 48.1,
+      "breaking": 58.1,
+      "wettessen": 69.1,
+      "basketball": 40.8,
+      "football": 60.5,
+      "eiskunstlauf": 40.7,
+      "fechten": 33.3,
+      "i-spy": 35.1
+     },
+     "groesse": 6,
+     "a": {
+      "power": 91.5,
+      "health": 89.5,
+      "stamina": 81.5,
+      "intelligence": 41.8,
+      "awareness": 43.9,
+      "determination": 73.4,
+      "speed": 28.9,
+      "dexterity": 25.8,
+      "charisma": 70.3,
+      "will": 58,
+      "spirit": 47.1,
+      "torment": 33
+     }
+    },
+    {
+     "n": "Galactus",
+     "id": "player-2972-galactus",
+     "c": "Templar",
+     "r": "Voidborn",
+     "sub": [
+      "God",
+      "Destroyer",
+      "Behemoth"
+     ],
+     "tp": [
+      "Fearless"
+     ],
+     "tn": [
+      "Scandalous",
+      "Renegade",
+      "Cruel"
+     ],
+     "d": {
+      "tdm": 74.4,
+      "mini-dm": 98.9,
+      "battlefield": 43,
+      "gewichtheben": 58.3,
+      "climbing": 75,
+      "staffel": 23.5,
+      "time-trial": 26.6,
+      "spurt": 72.1,
+      "tennis": 26.8,
+      "hockey": 78.1,
+      "showcase": 21.6,
+      "speed-schach": 44,
+      "takeshis-castle": 63.5,
+      "breaking": 100,
+      "wettessen": 99.3,
+      "basketball": 23.2,
+      "football": 73.2,
+      "eiskunstlauf": 14.4,
+      "fechten": 48,
+      "i-spy": 41.6
+     },
+     "groesse": 10,
+     "a": {
+      "power": 98.2,
+      "health": 91.8,
+      "stamina": 83.6,
+      "intelligence": 43.6,
+      "awareness": 71.6,
+      "determination": 89.1,
+      "speed": 6.3,
+      "dexterity": 5.4,
+      "charisma": 2.1,
+      "will": 96.5,
+      "spirit": 4.6,
+      "torment": 94.3
+     }
+    },
+    {
+     "n": "Vorrak",
+     "id": "player-0359-vorrak",
+     "c": "Tank",
+     "r": "Construct",
+     "sub": [
+      "Guardian",
+      "Destroyer",
+      "Behemoth"
+     ],
+     "tp": [
+      "Loyal",
+      "Diligent"
+     ],
+     "tn": [
+      "Renegade",
+      "ColdBlooded",
+      "Obsessive"
+     ],
+     "d": {
+      "tdm": 71.1,
+      "mini-dm": 73.5,
+      "battlefield": 43.4,
+      "gewichtheben": 57.6,
+      "climbing": 54.7,
+      "staffel": 23.4,
+      "time-trial": 19.1,
+      "spurt": 47.5,
+      "tennis": 24.9,
+      "hockey": 61.7,
+      "showcase": 32.5,
+      "speed-schach": 31.3,
+      "takeshis-castle": 47.6,
+      "breaking": 81.4,
+      "wettessen": 86.1,
+      "basketball": 24.1,
+      "football": 68.3,
+      "eiskunstlauf": 19.8,
+      "fechten": 35.5,
+      "i-spy": 34.6
+     },
+     "groesse": 9,
+     "a": {
+      "power": 79.2,
+      "health": 98.7,
+      "stamina": 70.5,
+      "intelligence": 34.9,
+      "awareness": 38.5,
+      "determination": 87.3,
+      "speed": 5.3,
+      "dexterity": 11.4,
+      "charisma": 26.4,
+      "will": 74.2,
+      "spirit": 36.1,
+      "torment": 70.6
+     }
+    },
+    {
+     "n": "Aegirion",
+     "id": "player-2917-aegirion",
+     "c": "Tank",
+     "r": "Construct",
+     "sub": [
+      "Behemoth",
+      "Bot",
+      "Bot"
+     ],
+     "tp": [
+      "Disciplined"
+     ],
+     "tn": [
+      "Paranoid",
+      "ColdBlooded",
+      "Mercenary"
+     ],
+     "d": {
+      "tdm": 44.6,
+      "mini-dm": 45.9,
+      "battlefield": 24,
+      "gewichtheben": 42.1,
+      "climbing": 48.2,
+      "staffel": 23.8,
+      "time-trial": 24.5,
+      "spurt": 35.5,
+      "tennis": 24.5,
+      "hockey": 41,
+      "showcase": 20.4,
+      "speed-schach": 31.7,
+      "takeshis-castle": 41,
+      "breaking": 52.2,
+      "wettessen": 69.7,
+      "basketball": 16.9,
+      "football": 34.8,
+      "eiskunstlauf": 18.8,
+      "fechten": 23,
+      "i-spy": 21
+     },
+     "groesse": 9,
+     "a": {
+      "power": 46,
+      "health": 91,
+      "stamina": 76,
+      "intelligence": 42,
+      "awareness": 38,
+      "determination": 70,
+      "speed": 24,
+      "dexterity": 18,
+      "charisma": 21,
+      "will": 65,
+      "spirit": 14,
+      "torment": 33
+     }
+    },
+    {
+     "n": "Malagor",
+     "id": "player-2541-malagor",
+     "c": "Berserker",
+     "r": "Demon",
+     "sub": [
+      "Prime Evil",
+      "Destroyer",
+      "Wraith"
+     ],
+     "tp": [
+      "Disciplined"
+     ],
+     "tn": [
+      "Cruel",
+      "Vindictive",
+      "Obsessive"
+     ],
+     "d": {
+      "tdm": 66.9,
+      "mini-dm": 94.1,
+      "battlefield": 52.7,
+      "gewichtheben": 58.8,
+      "climbing": 88.7,
+      "staffel": 47,
+      "time-trial": 66.4,
+      "spurt": 95.2,
+      "tennis": 47.7,
+      "hockey": 91.2,
+      "showcase": 40.3,
+      "speed-schach": 72.9,
+      "takeshis-castle": 73.9,
+      "breaking": 96.3,
+      "wettessen": 94.1,
+      "basketball": 44.5,
+      "football": 64.3,
+      "eiskunstlauf": 28.2,
+      "fechten": 81,
+      "i-spy": 71.1
+     },
+     "groesse": 10,
+     "a": {
+      "power": 84.7,
+      "health": 78.9,
+      "stamina": 77.2,
+      "intelligence": 83.8,
+      "awareness": 65.7,
+      "determination": 83.1,
+      "speed": 69.8,
+      "dexterity": 38,
+      "charisma": 13,
+      "will": 78.2,
+      "spirit": 10.6,
+      "torment": 97.2
+     }
+    },
+    {
+     "n": "Matcha",
+     "id": "player-2479-matcha",
+     "c": "Tactician",
+     "r": "Elf",
+     "sub": [
+      "Druid",
+      "Healer",
+      "Shaman"
+     ],
+     "tp": [
+      "Caring",
+      "Healthy",
+      "Relaxed"
+     ],
+     "tn": [
+      "Timid",
+      "FaintHearted"
+     ],
+     "d": {
+      "tdm": 42.7,
+      "mini-dm": 26.1,
+      "battlefield": 60.7,
+      "gewichtheben": 36.4,
+      "climbing": 28.2,
+      "staffel": 44.4,
+      "time-trial": 26.1,
+      "spurt": 16.7,
+      "tennis": 58,
+      "hockey": 28.8,
+      "showcase": 49.5,
+      "speed-schach": 45.9,
+      "takeshis-castle": 45.7,
+      "breaking": 33.3,
+      "wettessen": 46.7,
+      "basketball": 52.2,
+      "football": 54.9,
+      "eiskunstlauf": 54.4,
+      "fechten": 13.4,
+      "i-spy": 44.7
+     },
+     "groesse": 5,
+     "a": {
+      "power": 7,
+      "health": 68,
+      "stamina": 54,
+      "intelligence": 74,
+      "awareness": 59,
+      "determination": 46,
+      "speed": 14,
+      "dexterity": 28,
+      "charisma": 83,
+      "will": 62,
+      "spirit": 91,
+      "torment": 8
+     }
+    }
+   ]
+  },
+  {
+   "label": "gegner-c-gegner-d",
+   "heimName": "Pruefgegner C",
+   "gastName": "Pruefgegner D",
+   "heim": [
+    {
+     "n": "Sunken Crown",
+     "id": "player-0185-sunken-crown",
+     "c": "Tank",
+     "r": "Aqua",
+     "sub": [
+      "Royalty",
+      "Behemoth"
+     ],
+     "tp": [
+      "Eloquent",
+      "Caring",
+      "Relaxed"
+     ],
+     "tn": [
+      "Renegade"
+     ],
+     "d": {
+      "tdm": 91.9,
+      "mini-dm": 57.8,
+      "battlefield": 76.5,
+      "gewichtheben": 70.2,
+      "climbing": 43.9,
+      "staffel": 40.8,
+      "time-trial": 24.1,
+      "spurt": 27.4,
+      "tennis": 41.1,
+      "hockey": 58.5,
+      "showcase": 55.1,
+      "speed-schach": 34.9,
+      "takeshis-castle": 47.5,
+      "breaking": 59.1,
+      "wettessen": 68.8,
+      "basketball": 45.7,
+      "football": 72.3,
+      "eiskunstlauf": 42.4,
+      "fechten": 21.4,
+      "i-spy": 42.5
+     },
+     "groesse": 8,
+     "a": {
+      "power": 75.8,
+      "health": 95.3,
+      "stamina": 79,
+      "intelligence": 56.9,
+      "awareness": 41.6,
+      "determination": 37,
+      "speed": 4.5,
+      "dexterity": 10.6,
+      "charisma": 89.2,
+      "will": 71.6,
+      "spirit": 70,
+      "torment": 37.7
+     }
+    },
+    {
+     "n": "Steel Sentinel",
+     "id": "player-1645-steel-sentinel",
+     "c": "Hero",
+     "r": "Construct",
+     "sub": [
+      "Guardian"
+     ],
+     "tp": [
+      "Loyal",
+      "Fair",
+      "FanFavorite"
+     ],
+     "tn": [
+      "Mercenary"
+     ],
+     "d": {
+      "tdm": 84.2,
+      "mini-dm": 58,
+      "battlefield": 75.8,
+      "gewichtheben": 78.8,
+      "climbing": 61.1,
+      "staffel": 55.6,
+      "time-trial": 25.8,
+      "spurt": 48.7,
+      "tennis": 44.2,
+      "hockey": 73.1,
+      "showcase": 67.4,
+      "speed-schach": 43.1,
+      "takeshis-castle": 65.4,
+      "breaking": 66.9,
+      "wettessen": 71.7,
+      "basketball": 49.4,
+      "football": 94.9,
+      "eiskunstlauf": 51.1,
+      "fechten": 40.5,
+      "i-spy": 47.5
+     },
+     "groesse": 7,
+     "a": {
+      "power": 73.9,
+      "health": 86,
+      "stamina": 66.3,
+      "intelligence": 23.5,
+      "awareness": 73.8,
+      "determination": 81,
+      "speed": 20.7,
+      "dexterity": 24.2,
+      "charisma": 86.6,
+      "will": 76.3,
+      "spirit": 76.4,
+      "torment": 46.9
+     }
+    },
+    {
+     "n": "Quarris",
+     "id": "player-0284-quarris",
+     "c": "Warlord",
+     "r": "Construct",
+     "sub": [
+      "Behemoth",
+      "Jungle",
+      "Guardian"
+     ],
+     "tp": [
+      "Healthy",
+      "Relaxed",
+      "Caring"
+     ],
+     "tn": [
+      "Lazy"
+     ],
+     "d": {
+      "tdm": 70.8,
+      "mini-dm": 40.5,
+      "battlefield": 50.2,
+      "gewichtheben": 48,
+      "climbing": 34.4,
+      "staffel": 35,
+      "time-trial": 20.7,
+      "spurt": 15.7,
+      "tennis": 37.4,
+      "hockey": 44.5,
+      "showcase": 44.1,
+      "speed-schach": 25.5,
+      "takeshis-castle": 28.1,
+      "breaking": 39,
+      "wettessen": 46.1,
+      "basketball": 41.9,
+      "football": 49.2,
+      "eiskunstlauf": 34.7,
+      "fechten": 10.6,
+      "i-spy": 24.9
+     },
+     "groesse": 7,
+     "a": {
+      "power": 68,
+      "health": 85,
+      "stamina": 71,
+      "intelligence": 54,
+      "awareness": 33,
+      "determination": 30,
+      "speed": 18,
+      "dexterity": 6,
+      "charisma": 65,
+      "will": 47,
+      "spirit": 81,
+      "torment": 7
+     }
+    },
+    {
+     "n": "Angrod",
+     "id": "player-1935-angrod",
+     "c": "Badass",
+     "r": "Human",
+     "sub": [
+      "Rebel",
+      "Swashbuckler",
+      "Vigilante"
+     ],
+     "tp": [],
+     "tn": [
+      "Mercenary",
+      "ColdBlooded"
+     ],
+     "d": {
+      "tdm": 46.9,
+      "mini-dm": 48.1,
+      "battlefield": 61.6,
+      "gewichtheben": 54.2,
+      "climbing": 46.8,
+      "staffel": 64,
+      "time-trial": 54.3,
+      "spurt": 58.9,
+      "tennis": 50,
+      "hockey": 55.6,
+      "showcase": 63.5,
+      "speed-schach": 43.7,
+      "takeshis-castle": 47.6,
+      "breaking": 45.4,
+      "wettessen": 39.6,
+      "basketball": 67.3,
+      "football": 63.1,
+      "eiskunstlauf": 68.8,
+      "fechten": 67.5,
+      "i-spy": 61.1
+     },
+     "groesse": 5,
+     "a": {
+      "power": 63,
+      "health": 42,
+      "stamina": 47,
+      "intelligence": 34,
+      "awareness": 68,
+      "determination": 45,
+      "speed": 57,
+      "dexterity": 85,
+      "charisma": 76,
+      "will": 54,
+      "spirit": 69,
+      "torment": 71
+     }
+    },
+    {
+     "n": "Umbrafond",
+     "id": "player-0007-umbrafond",
+     "c": "Berserker",
+     "r": "Plant",
+     "sub": [
+      "Guardian",
+      "Druid",
+      "Jungle"
+     ],
+     "tp": [
+      "Healthy",
+      "Loyal"
+     ],
+     "tn": [
+      "Timid",
+      "Lazy"
+     ],
+     "d": {
+      "tdm": 62.6,
+      "mini-dm": 73.4,
+      "battlefield": 43.1,
+      "gewichtheben": 60.1,
+      "climbing": 73.1,
+      "staffel": 47,
+      "time-trial": 48.9,
+      "spurt": 83.1,
+      "tennis": 40.7,
+      "hockey": 85,
+      "showcase": 40.7,
+      "speed-schach": 43.9,
+      "takeshis-castle": 47.7,
+      "breaking": 71.6,
+      "wettessen": 61.6,
+      "basketball": 41.5,
+      "football": 63.4,
+      "eiskunstlauf": 33.8,
+      "fechten": 73.3,
+      "i-spy": 45.7
+     },
+     "groesse": 9,
+     "a": {
+      "power": 88.3,
+      "health": 79.2,
+      "stamina": 58,
+      "intelligence": 34.5,
+      "awareness": 65.7,
+      "determination": 73.8,
+      "speed": 64.9,
+      "dexterity": 57.7,
+      "charisma": 18.5,
+      "will": 62.9,
+      "spirit": 34,
+      "torment": 76.4
+     }
+    },
+    {
+     "n": "Medibull",
+     "id": "player-1769-medibull",
+     "c": "Hero",
+     "r": "Tauren",
+     "sub": [
+      "Guardian"
+     ],
+     "tp": [
+      "Caring",
+      "Altruistic"
+     ],
+     "tn": [
+      "FaintHearted"
+     ],
+     "d": {
+      "tdm": 68.5,
+      "mini-dm": 40.6,
+      "battlefield": 57.4,
+      "gewichtheben": 48.3,
+      "climbing": 67.8,
+      "staffel": 75.9,
+      "time-trial": 46.2,
+      "spurt": 45,
+      "tennis": 64.3,
+      "hockey": 69.7,
+      "showcase": 50.6,
+      "speed-schach": 46.5,
+      "takeshis-castle": 42.9,
+      "breaking": 40.8,
+      "wettessen": 47.9,
+      "basketball": 65.4,
+      "football": 64.6,
+      "eiskunstlauf": 44.9,
+      "fechten": 40.3,
+      "i-spy": 42.1
+     },
+     "groesse": 7,
+     "a": {
+      "power": 68.8,
+      "health": 59.9,
+      "stamina": 85.2,
+      "intelligence": 52.1,
+      "awareness": 76.4,
+      "determination": 71.1,
+      "speed": 77.8,
+      "dexterity": 11.5,
+      "charisma": 45.8,
+      "will": 36.9,
+      "spirit": 81.9,
+      "torment": 22.3
+     }
+    }
+   ],
+   "gast": [
+    {
+     "n": "Grok'Na",
+     "id": "player-0188-grok-na",
+     "c": "Warlord",
+     "r": "Animal",
+     "sub": [
+      "Royalty",
+      "Beast",
+      "Behemoth"
+     ],
+     "tp": [
+      "Flexible",
+      "Altruistic",
+      "Caring"
+     ],
+     "tn": [
+      "Devious",
+      "ColdBlooded"
+     ],
+     "d": {
+      "tdm": 89.8,
+      "mini-dm": 55.3,
+      "battlefield": 75.6,
+      "gewichtheben": 75.8,
+      "climbing": 43.9,
+      "staffel": 43.6,
+      "time-trial": 24.2,
+      "spurt": 48.4,
+      "tennis": 36.9,
+      "hockey": 84.2,
+      "showcase": 63.4,
+      "speed-schach": 35,
+      "takeshis-castle": 44.4,
+      "breaking": 60.2,
+      "wettessen": 49.3,
+      "basketball": 47.8,
+      "football": 90.1,
+      "eiskunstlauf": 42.1,
+      "fechten": 44,
+      "i-spy": 46.6
+     },
+     "groesse": 9,
+     "a": {
+      "power": 95,
+      "health": 89.3,
+      "stamina": 40.7,
+      "intelligence": 34.8,
+      "awareness": 53,
+      "determination": 77.9,
+      "speed": 45.6,
+      "dexterity": 1.5,
+      "charisma": 65.4,
+      "will": 43.9,
+      "spirit": 79.1,
+      "torment": 70
+     }
+    },
+    {
+     "n": "Treantos",
+     "id": "player-0198-treantos",
+     "c": "Tank",
+     "r": "Construct",
+     "sub": [
+      "Jungle",
+      "Guardian",
+      "Warrior"
+     ],
+     "tp": [
+      "Healthy",
+      "Caring",
+      "Altruistic"
+     ],
+     "tn": [
+      "Timid"
+     ],
+     "d": {
+      "tdm": 87.9,
+      "mini-dm": 49.1,
+      "battlefield": 52.8,
+      "gewichtheben": 65.8,
+      "climbing": 46,
+      "staffel": 33.5,
+      "time-trial": 17.6,
+      "spurt": 40.1,
+      "tennis": 34.2,
+      "hockey": 65.1,
+      "showcase": 47.3,
+      "speed-schach": 32.2,
+      "takeshis-castle": 44,
+      "breaking": 61.8,
+      "wettessen": 70.8,
+      "basketball": 38.3,
+      "football": 78,
+      "eiskunstlauf": 28.7,
+      "fechten": 20.2,
+      "i-spy": 37.7
+     },
+     "groesse": 8,
+     "a": {
+      "power": 87.3,
+      "health": 98,
+      "stamina": 55.1,
+      "intelligence": 43.7,
+      "awareness": 27.6,
+      "determination": 82.1,
+      "speed": 13.6,
+      "dexterity": 7.6,
+      "charisma": 39.5,
+      "will": 72,
+      "spirit": 88.9,
+      "torment": 26.9
+     }
+    },
+    {
+     "n": "Hulk",
+     "id": "player-0877-hulk",
+     "c": "Berserker",
+     "r": "Tauren",
+     "sub": [
+      "Maniac",
+      "Warrior"
+     ],
+     "tp": [
+      "Fearless"
+     ],
+     "tn": [
+      "Scandalous",
+      "ColdBlooded",
+      "Vindictive"
+     ],
+     "d": {
+      "tdm": 70.1,
+      "mini-dm": 86.8,
+      "battlefield": 27.8,
+      "gewichtheben": 67.8,
+      "climbing": 60.6,
+      "staffel": 39.8,
+      "time-trial": 33.7,
+      "spurt": 55.4,
+      "tennis": 12.7,
+      "hockey": 74.6,
+      "showcase": 26.4,
+      "speed-schach": 18.6,
+      "takeshis-castle": 33.5,
+      "breaking": 72.8,
+      "wettessen": 66.1,
+      "basketball": 18.9,
+      "football": 40.2,
+      "eiskunstlauf": 18.1,
+      "fechten": 42,
+      "i-spy": 24
+     },
+     "groesse": 7,
+     "a": {
+      "power": 98,
+      "health": 94.6,
+      "stamina": 92,
+      "intelligence": 15.6,
+      "awareness": 1,
+      "determination": 28,
+      "speed": 81.2,
+      "dexterity": 9.2,
+      "charisma": 42,
+      "will": 66.4,
+      "spirit": 2.8,
+      "torment": 74.1
+     }
+    },
+    {
+     "n": "Tavascron",
+     "id": "player-0047-tavascron",
+     "c": "Berserker",
+     "r": "Construct",
+     "sub": [
+      "Bot",
+      "Warrior",
+      "Behemoth"
+     ],
+     "tp": [
+      "Loyal"
+     ],
+     "tn": [
+      "ColdBlooded"
+     ],
+     "d": {
+      "tdm": 48.9,
+      "mini-dm": 67.2,
+      "battlefield": 39.8,
+      "gewichtheben": 44.8,
+      "climbing": 42.7,
+      "staffel": 31.7,
+      "time-trial": 44.8,
+      "spurt": 52.2,
+      "tennis": 32.1,
+      "hockey": 65.9,
+      "showcase": 26.5,
+      "speed-schach": 27.8,
+      "takeshis-castle": 25.9,
+      "breaking": 51.7,
+      "wettessen": 40,
+      "basketball": 38,
+      "football": 48.1,
+      "eiskunstlauf": 26.7,
+      "fechten": 67.5,
+      "i-spy": 36.2
+     },
+     "groesse": 7,
+     "a": {
+      "power": 91.7,
+      "health": 73.8,
+      "stamina": 40.6,
+      "intelligence": 33.9,
+      "awareness": 60.8,
+      "determination": 23.5,
+      "speed": 48.4,
+      "dexterity": 67.5,
+      "charisma": 11.6,
+      "will": 43.5,
+      "spirit": 37.8,
+      "torment": 83.5
+     }
+    },
+    {
+     "n": "Kelektros",
+     "id": "player-2307-kelektros",
+     "c": "Berserker",
+     "r": "Dragon",
+     "sub": [
+      "God",
+      "Shaman"
+     ],
+     "tp": [
+      "FiredUp",
+      "Healthy"
+     ],
+     "tn": [
+      "Mercenary",
+      "Cruel",
+      "Obsessive"
+     ],
+     "d": {
+      "tdm": 62.5,
+      "mini-dm": 75.4,
+      "battlefield": 43.6,
+      "gewichtheben": 61.4,
+      "climbing": 95.6,
+      "staffel": 65.1,
+      "time-trial": 80.8,
+      "spurt": 98.2,
+      "tennis": 47.9,
+      "hockey": 94.1,
+      "showcase": 43,
+      "speed-schach": 62.8,
+      "takeshis-castle": 61.5,
+      "breaking": 74,
+      "wettessen": 71.6,
+      "basketball": 46.8,
+      "football": 57.8,
+      "eiskunstlauf": 38,
+      "fechten": 92.7,
+      "i-spy": 59.6
+     },
+     "groesse": 8,
+     "a": {
+      "power": 88,
+      "health": 71.6,
+      "stamina": 69.8,
+      "intelligence": 58.6,
+      "awareness": 66,
+      "determination": 80.8,
+      "speed": 95.3,
+      "dexterity": 64.2,
+      "charisma": 11.5,
+      "will": 68.8,
+      "spirit": 23.7,
+      "torment": 72.8
+     }
+    },
+    {
+     "n": "Greybeard",
+     "id": "player-0389-greybeard",
+     "c": "Tank",
+     "r": "Human",
+     "sub": [
+      "Behemoth",
+      "Shaman",
+      "Viking"
+     ],
+     "tp": [
+      "Caring",
+      "Fair",
+      "Loyal"
+     ],
+     "tn": [
+      "Lazy"
+     ],
+     "d": {
+      "tdm": 72.2,
+      "mini-dm": 44.6,
+      "battlefield": 45.7,
+      "gewichtheben": 68.4,
+      "climbing": 63.4,
+      "staffel": 42.6,
+      "time-trial": 41.8,
+      "spurt": 41.5,
+      "tennis": 42.2,
+      "hockey": 50.6,
+      "showcase": 46.3,
+      "speed-schach": 43.4,
+      "takeshis-castle": 45.6,
+      "breaking": 44.8,
+      "wettessen": 60.4,
+      "basketball": 38.3,
+      "football": 43.1,
+      "eiskunstlauf": 41.1,
+      "fechten": 28.7,
+      "i-spy": 27.4
+     },
+     "groesse": 8,
+     "a": {
+      "power": 79.1,
+      "health": 85.3,
+      "stamina": 76.4,
+      "intelligence": 53.7,
+      "awareness": 54.6,
+      "determination": 69.1,
+      "speed": 34.5,
+      "dexterity": 39.8,
+      "charisma": 61,
+      "will": 52.7,
+      "spirit": 34.8,
+      "torment": 6.7
+     }
+    }
+   ]
+  },
+  {
+   "label": "deathpeaches-heiler-paarung",
+   "heimName": "Death Peaches",
+   "gastName": "Pruefgegner Heiler",
+   "heim": [
+    {
+     "n": "Lyselith",
+     "id": "player-1697-lyselith",
+     "c": "Hero",
+     "r": "Elf",
+     "sub": [
+      "Knight",
+      "Cleric",
+      "Guardian"
+     ],
+     "tp": [
+      "Fair",
+      "Loyal",
+      "Diligent"
+     ],
+     "tn": [
+      "FaintHearted"
+     ],
+     "d": {
+      "tdm": 53.7,
+      "mini-dm": 38.9,
+      "battlefield": 63.3,
+      "gewichtheben": 58.7,
+      "climbing": 42.2,
+      "staffel": 42.3,
+      "time-trial": 43.3,
+      "spurt": 42.4,
+      "tennis": 47.6,
+      "hockey": 44.4,
+      "showcase": 66.9,
+      "speed-schach": 47.4,
+      "takeshis-castle": 44.9,
+      "breaking": 39,
+      "wettessen": 40.2,
+      "basketball": 51.8,
+      "football": 46,
+      "eiskunstlauf": 55.3,
+      "fechten": 43.9,
+      "i-spy": 46.8
+     },
+     "groesse": 5,
+     "a": {
+      "power": 65.8,
+      "health": 59.9,
+      "stamina": 35.7,
+      "intelligence": 68,
+      "awareness": 56.7,
+      "determination": 74,
+      "speed": 44.8,
+      "dexterity": 51.5,
+      "charisma": 75.6,
+      "will": 28.7,
+      "spirit": 55.4,
+      "torment": 39.8
+     }
+    },
+    {
+     "n": "Pestilence",
+     "id": "player-1464-pestilence",
+     "c": "Templar",
+     "r": "Human",
+     "sub": [
+      "Guardian",
+      "Beast"
+     ],
+     "tp": [
+      "Relaxed",
+      "Fearless"
+     ],
+     "tn": [
+      "Devious",
+      "Gambler"
+     ],
+     "d": {
+      "tdm": 53.5,
+      "mini-dm": 44.1,
+      "battlefield": 27.2,
+      "gewichtheben": 42,
+      "climbing": 48.2,
+      "staffel": 34.5,
+      "time-trial": 14.3,
+      "spurt": 39.8,
+      "tennis": 29.1,
+      "hockey": 47,
+      "showcase": 27.8,
+      "speed-schach": 25.8,
+      "takeshis-castle": 42,
+      "breaking": 58.3,
+      "wettessen": 71.4,
+      "basketball": 25.4,
+      "football": 68,
+      "eiskunstlauf": 19.7,
+      "fechten": 15.2,
+      "i-spy": 25.8
+     },
+     "groesse": 6,
+     "a": {
+      "power": 68.2,
+      "health": 60.5,
+      "stamina": 73.5,
+      "intelligence": 20.8,
+      "awareness": 31.9,
+      "determination": 86.9,
+      "speed": 12.5,
+      "dexterity": 7.5,
+      "charisma": 3.2,
+      "will": 94.2,
+      "spirit": 88.9,
+      "torment": 22.2
+     }
+    },
+    {
+     "n": "Cerenna Garstochter",
+     "id": "player-2824-cerenna-garstochter",
+     "c": "Tank",
+     "r": "Plant",
+     "sub": [
+      "Jungle",
+      "Wraith"
+     ],
+     "tp": [
+      "Caring",
+      "Diligent",
+      "Loyal"
+     ],
+     "tn": [
+      "Timid"
+     ],
+     "d": {
+      "tdm": 47,
+      "mini-dm": 40.8,
+      "battlefield": 41.7,
+      "gewichtheben": 42.4,
+      "climbing": 47.9,
+      "staffel": 44.7,
+      "time-trial": 24.6,
+      "spurt": 26.8,
+      "tennis": 40.2,
+      "hockey": 40.6,
+      "showcase": 42.6,
+      "speed-schach": 30.8,
+      "takeshis-castle": 44,
+      "breaking": 43.6,
+      "wettessen": 62.8,
+      "basketball": 34.1,
+      "football": 53.5,
+      "eiskunstlauf": 37.7,
+      "fechten": 15.6,
+      "i-spy": 30.3
+     },
+     "groesse": 5,
+     "a": {
+      "power": 29,
+      "health": 68.5,
+      "stamina": 88.3,
+      "intelligence": 33.8,
+      "awareness": 35.6,
+      "determination": 68.3,
+      "speed": 21.4,
+      "dexterity": 25.5,
+      "charisma": 58.3,
+      "will": 66.1,
+      "spirit": 74,
+      "torment": 17.9
+     }
+    },
+    {
+     "n": "Floodspirit",
+     "id": "player-0470-floodspirit",
+     "c": "Tank",
+     "r": "Aqua",
+     "sub": [
+      "Apparition",
+      "Behemoth"
+     ],
+     "tp": [],
+     "tn": [
+      "Lazy",
+      "Renegade"
+     ],
+     "d": {
+      "tdm": 66.5,
+      "mini-dm": 47.1,
+      "battlefield": 25.2,
+      "gewichtheben": 45.5,
+      "climbing": 45.4,
+      "staffel": 22.3,
+      "time-trial": 16.2,
+      "spurt": 22.6,
+      "tennis": 19.4,
+      "hockey": 47.2,
+      "showcase": 21,
+      "speed-schach": 16.4,
+      "takeshis-castle": 22.4,
+      "breaking": 44.5,
+      "wettessen": 55.3,
+      "basketball": 18.2,
+      "football": 41.3,
+      "eiskunstlauf": 15.9,
+      "fechten": 12.7,
+      "i-spy": 10.3
+     },
+     "groesse": 8,
+     "a": {
+      "power": 78.1,
+      "health": 99,
+      "stamina": 89,
+      "intelligence": 18.9,
+      "awareness": 27.9,
+      "determination": 44.3,
+      "speed": 15.7,
+      "dexterity": 2.7,
+      "charisma": 24.1,
+      "will": 43,
+      "spirit": 38.8,
+      "torment": 20
+     }
+    },
+    {
+     "n": "Lady Yueqin",
+     "id": "player-2689-lady-yueqin",
+     "c": "Mage",
+     "r": "Elf",
+     "sub": [
+      "Druid",
+      "Cleric",
+      "Shaman"
+     ],
+     "tp": [
+      "Caring"
+     ],
+     "tn": [
+      "Diva"
+     ],
+     "d": {
+      "tdm": 42.8,
+      "mini-dm": 30.9,
+      "battlefield": 54.1,
+      "gewichtheben": 40.7,
+      "climbing": 41.2,
+      "staffel": 41.5,
+      "time-trial": 36.1,
+      "spurt": 39.7,
+      "tennis": 68.6,
+      "hockey": 36,
+      "showcase": 45.4,
+      "speed-schach": 79.3,
+      "takeshis-castle": 64.8,
+      "breaking": 44.8,
+      "wettessen": 55.7,
+      "basketball": 52,
+      "football": 58.4,
+      "eiskunstlauf": 44.1,
+      "fechten": 26.8,
+      "i-spy": 58.7
+     },
+     "groesse": 5,
+     "a": {
+      "power": 41,
+      "health": 45,
+      "stamina": 36,
+      "intelligence": 93,
+      "awareness": 82,
+      "determination": 84,
+      "speed": 19,
+      "dexterity": 27,
+      "charisma": 41,
+      "will": 88,
+      "spirit": 73,
+      "torment": 18
+     }
+    },
+    {
+     "n": "Belinda",
+     "id": "player-1910-belinda",
+     "c": "Bard",
+     "r": "Demon",
+     "sub": [
+      "Jungle",
+      "Shaman",
+      "Druid"
+     ],
+     "tp": [
+      "Fair",
+      "Resourceful"
+     ],
+     "tn": [
+      "Gambler",
+      "Feisty",
+      "Manipulative"
+     ],
+     "d": {
+      "tdm": 14.5,
+      "mini-dm": 7,
+      "battlefield": 42,
+      "gewichtheben": 10.7,
+      "climbing": 7.1,
+      "staffel": 26.3,
+      "time-trial": 21.7,
+      "spurt": 7.1,
+      "tennis": 45.5,
+      "hockey": 8.4,
+      "showcase": 43.1,
+      "speed-schach": 35.1,
+      "takeshis-castle": 17,
+      "breaking": 7,
+      "wettessen": 7.2,
+      "basketball": 47.6,
+      "football": 19.4,
+      "eiskunstlauf": 48.7,
+      "fechten": 10.5,
+      "i-spy": 27.6
+     },
+     "groesse": 2,
+     "a": {
+      "power": 1.4,
+      "health": 3.3,
+      "stamina": 1.1,
+      "intelligence": 73.2,
+      "awareness": 60.4,
+      "determination": 26.9,
+      "speed": 34.5,
+      "dexterity": 22.1,
+      "charisma": 69.8,
+      "will": 3,
+      "spirit": 99,
+      "torment": 4.4
+     }
+    }
+   ],
+   "gast": [
+    {
+     "n": "Brontar",
+     "id": "player-2471-brontar",
+     "c": "Tank",
+     "r": "Construct",
+     "sub": [
+      "Behemoth",
+      "Guardian",
+      "Beast"
+     ],
+     "tp": [
+      "Loyal",
+      "Healthy"
+     ],
+     "tn": [
+      "ColdBlooded",
+      "Lazy",
+      "Diva"
+     ],
+     "d": {
+      "tdm": 69,
+      "mini-dm": 57.8,
+      "battlefield": 34.8,
+      "gewichtheben": 60.6,
+      "climbing": 61.2,
+      "staffel": 26.9,
+      "time-trial": 28.5,
+      "spurt": 51.8,
+      "tennis": 25.8,
+      "hockey": 63.4,
+      "showcase": 33.4,
+      "speed-schach": 36.3,
+      "takeshis-castle": 43.5,
+      "breaking": 64.8,
+      "wettessen": 71.1,
+      "basketball": 24.4,
+      "football": 48.3,
+      "eiskunstlauf": 21.1,
+      "fechten": 38.3,
+      "i-spy": 27.3
+     },
+     "groesse": 8,
+     "a": {
+      "power": 90.1,
+      "health": 95.2,
+      "stamina": 60.6,
+      "intelligence": 41.7,
+      "awareness": 37.6,
+      "determination": 89.6,
+      "speed": 39.5,
+      "dexterity": 21.6,
+      "charisma": 13.9,
+      "will": 63.1,
+      "spirit": 29.9,
+      "torment": 40.9
+     }
+    },
+    {
+     "n": "Varkon Darkheed",
+     "id": "player-2293-varkon-darkheed",
+     "c": "Berserker",
+     "r": "Animal",
+     "sub": [
+      "Beast",
+      "Vigilante",
+      "Guardian"
+     ],
+     "tp": [
+      "Healthy",
+      "Motivated"
+     ],
+     "tn": [
+      "ColdBlooded"
+     ],
+     "d": {
+      "tdm": 68.2,
+      "mini-dm": 56.1,
+      "battlefield": 42.4,
+      "gewichtheben": 54.6,
+      "climbing": 70.1,
+      "staffel": 64.5,
+      "time-trial": 44.3,
+      "spurt": 63.5,
+      "tennis": 42.7,
+      "hockey": 93,
+      "showcase": 40.7,
+      "speed-schach": 34.6,
+      "takeshis-castle": 37.6,
+      "breaking": 50.5,
+      "wettessen": 48.3,
+      "basketball": 45.4,
+      "football": 72.6,
+      "eiskunstlauf": 37.5,
+      "fechten": 51,
+      "i-spy": 34.1
+     },
+     "groesse": 7,
+     "a": {
+      "power": 88.3,
+      "health": 78.9,
+      "stamina": 66.5,
+      "intelligence": 10.8,
+      "awareness": 77,
+      "determination": 57.9,
+      "speed": 71,
+      "dexterity": 43,
+      "charisma": 18.8,
+      "will": 54.7,
+      "spirit": 71.1,
+      "torment": 44.3
+     }
+    },
+    {
+     "n": "Lizard",
+     "id": "player-0377-lizard",
+     "c": "Tank",
+     "r": "Lizard",
+     "sub": [
+      "Warrior"
+     ],
+     "tp": [
+      "Loyal",
+      "Fearless"
+     ],
+     "tn": [
+      "Timid",
+      "Vindictive"
+     ],
+     "d": {
+      "tdm": 67.8,
+      "mini-dm": 65.1,
+      "battlefield": 55.6,
+      "gewichtheben": 56.6,
+      "climbing": 58.6,
+      "staffel": 44.3,
+      "time-trial": 34.7,
+      "spurt": 43.8,
+      "tennis": 40,
+      "hockey": 56,
+      "showcase": 46.1,
+      "speed-schach": 32.5,
+      "takeshis-castle": 47.9,
+      "breaking": 62.2,
+      "wettessen": 67.5,
+      "basketball": 42,
+      "football": 65.6,
+      "eiskunstlauf": 40.8,
+      "fechten": 40.1,
+      "i-spy": 43.4
+     },
+     "groesse": 6,
+     "a": {
+      "power": 63,
+      "health": 72.1,
+      "stamina": 94,
+      "intelligence": 36.8,
+      "awareness": 37.6,
+      "determination": 57,
+      "speed": 20.4,
+      "dexterity": 39.5,
+      "charisma": 68.3,
+      "will": 64.1,
+      "spirit": 55.9,
+      "torment": 65
+     }
+    },
+    {
+     "n": "Midas",
+     "id": "player-1691-midas",
+     "c": "Hero",
+     "r": "Demon",
+     "sub": [
+      "Royalty",
+      "Knight",
+      "Undead"
+     ],
+     "tp": [
+      "FanFavorite",
+      "Fair",
+      "Ambitious"
+     ],
+     "tn": [
+      "Lazy",
+      "Cheater"
+     ],
+     "d": {
+      "tdm": 62.3,
+      "mini-dm": 44.5,
+      "battlefield": 56.3,
+      "gewichtheben": 62.7,
+      "climbing": 42.1,
+      "staffel": 43.5,
+      "time-trial": 18.1,
+      "spurt": 33.6,
+      "tennis": 30,
+      "hockey": 44,
+      "showcase": 60.1,
+      "speed-schach": 26.6,
+      "takeshis-castle": 48.6,
+      "breaking": 50.6,
+      "wettessen": 57.3,
+      "basketball": 40.4,
+      "football": 64.9,
+      "eiskunstlauf": 43.8,
+      "fechten": 19.3,
+      "i-spy": 41.4
+     },
+     "groesse": 6,
+     "a": {
+      "power": 59.9,
+      "health": 63.1,
+      "stamina": 65.2,
+      "intelligence": 24.8,
+      "awareness": 24.7,
+      "determination": 61.2,
+      "speed": 17.8,
+      "dexterity": 18.6,
+      "charisma": 94.3,
+      "will": 81,
+      "spirit": 79,
+      "torment": 37
+     }
+    },
+    {
+     "n": "Greybeard",
+     "id": "player-0389-greybeard",
+     "c": "Tank",
+     "r": "Human",
+     "sub": [
+      "Behemoth",
+      "Shaman",
+      "Viking"
+     ],
+     "tp": [
+      "Caring",
+      "Fair",
+      "Loyal"
+     ],
+     "tn": [
+      "Lazy"
+     ],
+     "d": {
+      "tdm": 72.2,
+      "mini-dm": 44.6,
+      "battlefield": 45.7,
+      "gewichtheben": 68.4,
+      "climbing": 63.4,
+      "staffel": 42.6,
+      "time-trial": 41.8,
+      "spurt": 41.5,
+      "tennis": 42.2,
+      "hockey": 50.6,
+      "showcase": 46.3,
+      "speed-schach": 43.4,
+      "takeshis-castle": 45.6,
+      "breaking": 44.8,
+      "wettessen": 60.4,
+      "basketball": 38.3,
+      "football": 43.1,
+      "eiskunstlauf": 41.1,
+      "fechten": 28.7,
+      "i-spy": 27.4
+     },
+     "groesse": 8,
+     "a": {
+      "power": 79.1,
+      "health": 85.3,
+      "stamina": 76.4,
+      "intelligence": 53.7,
+      "awareness": 54.6,
+      "determination": 69.1,
+      "speed": 34.5,
+      "dexterity": 39.8,
+      "charisma": 61,
+      "will": 52.7,
+      "spirit": 34.8,
+      "torment": 6.7
+     }
+    },
+    {
+     "n": "Medibull",
+     "id": "player-1769-medibull",
+     "c": "Hero",
+     "r": "Tauren",
+     "sub": [
+      "Guardian"
+     ],
+     "tp": [
+      "Caring",
+      "Altruistic"
+     ],
+     "tn": [
+      "FaintHearted"
+     ],
+     "d": {
+      "tdm": 68.5,
+      "mini-dm": 40.6,
+      "battlefield": 57.4,
+      "gewichtheben": 48.3,
+      "climbing": 67.8,
+      "staffel": 75.9,
+      "time-trial": 46.2,
+      "spurt": 45,
+      "tennis": 64.3,
+      "hockey": 69.7,
+      "showcase": 50.6,
+      "speed-schach": 46.5,
+      "takeshis-castle": 42.9,
+      "breaking": 40.8,
+      "wettessen": 47.9,
+      "basketball": 65.4,
+      "football": 64.6,
+      "eiskunstlauf": 44.9,
+      "fechten": 40.3,
+      "i-spy": 42.1
+     },
+     "groesse": 7,
+     "a": {
+      "power": 68.8,
+      "health": 59.9,
+      "stamina": 85.2,
+      "intelligence": 52.1,
+      "awareness": 76.4,
+      "determination": 71.1,
+      "speed": 77.8,
+      "dexterity": 11.5,
+      "charisma": 45.8,
+      "will": 36.9,
+      "spirit": 81.9,
+      "torment": 22.3
+     }
+    }
+   ]
+  }
+ ]
+}

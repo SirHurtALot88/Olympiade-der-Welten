@@ -1,0 +1,70 @@
+{
+ "slug": "__schiri-brando-bizeps-v2",
+ "spieler_id": "schiri-brando-bizeps",
+ "endpoint": "/create-character-pro",
+ "body_ohne_bild": {
+  "description": "Brando Bizeps, a Referee of race Human, archetype Showman. A very muscular shirtless adult man with short slicked-back dark hair, a square chiseled jaw and a confident grin. Bare broad chest and thick arms, hands down at his sides, fists relaxed. He wears only a black and white striped armband on his upper arm, a shiny silver whistle on a black cord around his neck, a black wristband, black trousers with a black belt and black sneakers. Nothing is held in his hands. No hat, no weapon, no armour, no cape. Full body pixel art character.",
+  "image_size": {
+   "width": 80,
+   "height": 80
+  },
+  "method": "create_from_concept",
+  "concept_image": {
+   "type": "base64",
+   "format": "png",
+   "base64": "<base64 35268 Zeichen>"
+  },
+  "template_id": "custom",
+  "view": "low top-down"
+ },
+ "konzeptbild": "public/portraits/schiedsrichter/brando-bizeps.png",
+ "erwartet_generationen": 10,
+ "balance_vorher": 1553.0320713020901,
+ "post_antwort": {
+  "usage": null,
+  "background_job_id": "406d40b8-d5c3-4f14-9b70-5c5510ea0352",
+  "character_id": "31c0b89e-5ff5-487d-a817-825fc245fce3",
+  "status": "processing"
+ },
+ "usage_generations": 10.0,
+ "character": {
+  "id": "31c0b89e-5ff5-487d-a817-825fc245fce3",
+  "name": "Brando Bizeps, a Referee of race Human, archetype ...",
+  "state_name": "Idle",
+  "prompt": "Brando Bizeps, a Referee of race Human, archetype Showman. A very muscular shirtless adult man with short slicked-back dark hair, a square chiseled jaw and a confident grin. Bare broad chest and thick arms, hands down at his sides, fists relaxed. He wears only a black and white striped armband on his upper arm, a shiny silver whistle on a black cord around his neck, a black wristband, black trousers with a black belt and black sneakers. Nothing is held in his hands. No hat, no weapon, no armour, no cape. Full body pixel art character.",
+  "size": {
+   "width": 80,
+   "height": 80
+  },
+  "directions": 8,
+  "created_at": "2026-12-15T18:23:43.134469+00:00",
+  "updated_at": "2026-12-15T18:25:31.347715+00:00",
+  "animation_count": 0,
+  "template_id": "custom",
+  "view": "low top-down",
+  "status": "completed",
+  "rotation_urls": {
+   "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/31c0b89e-5ff5-487d-a817-825fc245fce3/rotations/south.png?t=1797359131",
+   "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/31c0b89e-5ff5-487d-a817-825fc245fce3/rotations/west.png?t=1797359131",
+   "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/31c0b89e-5ff5-487d-a817-825fc245fce3/rotations/east.png?t=1797359131",
+   "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/31c0b89e-5ff5-487d-a817-825fc245fce3/rotations/north.png?t=1797359131",
+   "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/31c0b89e-5ff5-487d-a817-825fc245fce3/rotations/south-east.png?t=1797359131",
+   "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/31c0b89e-5ff5-487d-a817-825fc245fce3/rotations/north-east.png?t=1797359131",
+   "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/31c0b89e-5ff5-487d-a817-825fc245fce3/rotations/north-west.png?t=1797359131",
+   "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/31c0b89e-5ff5-487d-a817-825fc245fce3/rotations/south-west.png?t=1797359131"
+  },
+  "style_settings": {
+   "detail": "",
+   "outline": "",
+   "shading": ""
+  },
+  "guidance": null,
+  "ai_freedom": null,
+  "tags": [
+   "__schiri-brando-bizeps-v2"
+  ],
+  "group_id": "7f106128-1021-4d2a-9152-ac231fb1c9e2",
+  "skeletons": {}
+ },
+ "balance_nachher": 1543.0320713020901
+}

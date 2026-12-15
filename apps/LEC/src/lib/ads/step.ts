@@ -6,6 +6,8 @@
 
 /** Höchstsatz (Chris, 12.12.2026: bis 15 %; 10 % war nur der bisherige Rahmen). */
 export const RATE_MAX = 15;
+/** Höchstsatz von Hand (Chris, 15.12.2026: für Ladenhüter bis 20 %, „lieber 10 % mehr Werbung als 20 % Rabatt“). Die Regeln bleiben bei RATE_MAX. */
+export const HAND_RATE_MAX = 20;
 /** Mindestsatz (eBay-Untergrenze). */
 export const RATE_MIN = 2;
 /** Startsatz für alle aktiven Angebote, solange kein Satz gesetzt ist (heutiger Deckel). */

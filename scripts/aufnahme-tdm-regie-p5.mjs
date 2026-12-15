@@ -10,6 +10,7 @@
 import { chromium } from "playwright";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { pruefKader } from "./lib/pruefkader.mjs";
 
 const args = process.argv.slice(2);
 const flag = (n, d) => { const a = args.find((x) => x.startsWith("--" + n + "=")); return a ? a.slice(n.length + 3) : d; };
@@ -72,7 +73,7 @@ try {
     const ansehen = page.getByText(/Arena ansehen/).first();
     if (await ansehen.isVisible().catch(() => false)) { await ansehen.click().catch(() => undefined); await page.waitForTimeout(800); }
     await page.waitForFunction(() => window.__arena && window.__arena.setDisc, null, { timeout: 120000 });
-    await page.evaluate(() => window.__arena.setDisc("tdm")); await page.waitForTimeout(1500);
+    const fam = pruefKader(); await page.evaluate((fam) => { if (fam) window.__arena.kaderSetzen({ heim: fam.heim.slice(0, 6), gast: fam.gast.slice(0, 6) }); window.__arena.setDisc("tdm"); }, fam); await page.waitForTimeout(1500);   // 15.12.: Kader MIT Bild
   }
   await page.waitForFunction(() => window.__arena && window.__arena.hudErlebnis && window.__arena.hudErlebnis().disc === "tdm", null, { timeout: 120000 });
   if (KULISSE) await page.evaluate((id) => window.__arena.kulisseQa(id), KULISSE);

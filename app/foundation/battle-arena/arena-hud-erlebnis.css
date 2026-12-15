@@ -639,6 +639,8 @@ body:has(.oly-arena-buehne[data-voll="1"])>*:not(.oly-arena-buehne){max-height:1
 .oly-hud-erlebnis .zfeinb.best{--ez:#b8860b}
 .oly-hud-erlebnis .zfeinb.knapp{--ez:#c2610c}
 .oly-hud-erlebnis .zfeinb.angriff{--ez:#c2410c}
+.oly-hud-erlebnis .zfeinb.freund{--ez:#2f78c4}
+.oly-hud-erlebnis .zfeinb.rivale{--ez:#b4232a}
 .oly-hud-erlebnis .zfeinb.letzter,.oly-hud-erlebnis .zfeinb.fest{--ez:#7a2f9a}
 .oly-hud-erlebnis .zfeinb .por{width:calc(4*var(--r));height:calc(4*var(--r));border-radius:calc(.3*var(--r));border:2px solid #fff;align-self:center}
 .oly-hud-erlebnis .zfeinb .zfe-text{align-self:center;min-width:0}
@@ -795,4 +797,5 @@ body:has(.oly-arena-buehne[data-voll="1"])>*:not(.oly-arena-buehne){max-height:1
 .oly-hud-erlebnis .zfgl .lue{align-self:center;font-size:calc(.95*var(--r));font-weight:700;color:var(--creme);padding:0 calc(.1*var(--r));white-space:nowrap}
 .oly-hud-erlebnis .zfgl .lue::before{content:"◂ ";color:var(--stumm)}
 .oly-hud-erlebnis .zfgl .lue::after{content:" ▸";color:var(--stumm)}
-.oly-hud-erlebnis:has(.zfgl) .einb,.oly-hud-erlebnis:has(.zfgl) .zfeinb{top:calc(23.6*var(--r))}
+.oly-hud-erlebnis:has(.zfgl) .einb{top:calc(23.6*var(--r))}
+.oly-hud-erlebnis:has(.zfgl) .zfeinb{top:calc(19.3*var(--r))}   /* PM 15.12.: direkt unter die Tafel (Ende der Gruppenleiste), nicht mitten ins Bild auf die Koepfe */
