@@ -1,3 +1,4 @@
+// P8e (15.12.): AV_FLAECHE=alt rechnet das Feld von P8d (tdmFlaeche("alt")), AV_PAARE=alt den Stand von P8c.
 // SICHTPRUEFUNG TDM "FRONT-LINIE, RUECKZUG, AUSWEICHEN" IN DER ECHTEN APP (15.12., TDM-Benchmark P8c, docs/design/tdm-benchmark-bau-13-12.md Abschnitt P8c); Geruest wie aufnahme-tdm-support-p8b.mjs.
 // Produktions-Server (`npm run build`, `npm run start`) auf einer SPIELSTAND-KOPIE, in deren season_states die Stempel arenaKern und tdmFormat auf
 // {seasonId, wechsel:[{ab:null, format:"neu"}]} stehen. Aufruf: AV_SAVE=<saveId> AV_TEAM=D-P AV_PORT=3337 node scripts/aufnahme-tdm-support-p8b.mjs <ordner> <praefix> [--vps=1920x1080,2560x1440]
@@ -38,7 +39,7 @@ try {
   // Optional: eine Kaderfamilie aus data/generated/kaderfamilie-live-save.json (AV_FAMILIE=3: zwei reine Heiler auf der Heim-Seite), damit Heilen im Bild vorkommt; sonst der Kader des Spieltags.
   const famNr = process.env.AV_FAMILIE;
   const fam = famNr != null ? JSON.parse(readFileSync("data/generated/kaderfamilie-live-save.json", "utf8")).varianten[Number(famNr)] : null;
-  await page.evaluate(({ fam, alt }) => { const a = window.__arena; if (a.arenaKern) a.arenaKern("neu"); a.tdmFormat("respawn"); if (alt) a.tdmPaare("alt"); if (fam) a.kaderSetzen({ heim: fam.heim.slice(0, 6), gast: fam.gast.slice(0, 6) }); a.setDisc("tdm"); }, { fam, alt: process.env.AV_PAARE === "alt" });
+  await page.evaluate(({ fam, alt, flaecheAlt }) => { const a = window.__arena; if (a.arenaKern) a.arenaKern("neu"); a.tdmFormat("respawn"); if (alt) a.tdmPaare("alt"); if (flaecheAlt) a.tdmFlaeche("alt"); if (fam) a.kaderSetzen({ heim: fam.heim.slice(0, 6), gast: fam.gast.slice(0, 6) }); a.setDisc("tdm"); }, { fam, alt: process.env.AV_PAARE === "alt", flaecheAlt: process.env.AV_FLAECHE === "alt" });
   await page.waitForFunction(() => window.__arena.hudErlebnis && window.__arena.hudErlebnis().disc === "tdm", null, { timeout: 120000 });
   await page.waitForTimeout(1500);
   const spielt = () => page.evaluate(() => { const p = document.getElementById("play"); return !!p && /Pause/i.test(p.textContent || ""); });

@@ -291,7 +291,7 @@ export async function loadArticleAggregates(
       paceMonth: salesByArticle.has(article.id)
         ? verkaufstempoMonat(
             salesByArticle.get(article.id)!,
-            bestandTage(article.stock, movesByArticle.get(article.id) ?? [], lastSoldByArticle.get(article.id) ?? null, nowForPace, 365),
+            bestandTage(article.stock, movesByArticle.get(article.id) ?? [], lastSoldByArticle.get(article.id) ?? null, nowForPace, 365, salesByArticle.get(article.id) ?? []),
             nowForPace
           )
         : null,
