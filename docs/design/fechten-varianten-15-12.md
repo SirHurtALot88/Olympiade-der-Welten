@@ -1,6 +1,8 @@
-# Fechten: drei Varianten für mehr Spannung (15.12.)
+# Fechten: drei Varianten für mehr Spannung (15.12., zweite Fassung)
 
 Mockup: `public/mockups/fechten-varianten-15-12.html` (Reiter A, B, C). Format nach `docs/design/disziplinen-spannung-15-12.md`, Abschnitt 8, gleiche Bauweise wie das Showcase-, Schach- und Eiskunstlauf-Mockup. Das hier ist ein günstiges Varianten-Mockup, kein Bau-Entwurf: Chris hakt an, was ihm gefällt, erst die Mischung wird ausgearbeitet. Nichts wird gerechnet, nichts bestellt, nichts an der Arena geändert.
+
+**Stand 15.12. 12:30:** Chris gefällt A (Planke), B und C gefielen ihm nicht. Beide sind ersetzt: B ist jetzt „Blinder Fleck“ (der Schiri sieht nur, was im Blickkegel liegt), C ist „Brüchiger Boden“ (Plattenfeld mit Gong, Rissen und Bohle). Die erste Fassung (Touché-Staffel und Schlosshof) steht in der Git-Historie des PR, nichts davon ist mehr im Mockup.
 
 ## Worum es geht
 
@@ -18,75 +20,71 @@ Prämissen, die alle drei Varianten erfüllen sollen:
 
 ## Die drei Varianten im Überblick
 
-| | A · Planke | B · Touché-Staffel | C · Schlosshof |
+| | A · Planke (bleibt) | B · Blinder Fleck | C · Brüchiger Boden |
 |---|---|---|---|
-| Vorbild | Nidhogg, zweite Variante aus dem Interview | olympisches Mannschaftsfechten, Chris' Antwort vom 14.10. („dann in der Staffel“) | Mantel-und-Degen-Duell, Chris' zweite Idee vom 14.10. („der Sieger bleibt stehen, die Ausdauer sinkt“) |
-| Idee in einem Satz | Eine Planke über dem Abgrund in fünf Arealen, ein Treffer tötet, der Nächste kommt vor dem Sieger zurück, wer das Ende erreicht gewinnt | Sechs Gefechte hintereinander, Gesamtstand läuft mit, Ablösung an der Bank, Kampfgericht mit Lampen und Karten | Ein Hof mit Tafel, Kronleuchter und Waffe am Boden, Gefecht bis 3, der Sieger bleibt und wird schwächer |
-| Warum man zuschaut | Die Front wandert vor und zurück, jeder Sprung kann kippen | Jeder Treffer ist eine Zahl im Gesamtstand, der Schlussfechter kann alles drehen | Man liest, wer sein Umfeld klug nutzt und wer fair bleibt |
-| Moment 1 | Abwarten schlägt Finte | Letzter Treffer und Ablösung | Der Tisch als Schild |
-| Moment 2 | Sprung über den Gegner, Fackelpfosten vom Rand | Parade oder Gegenangriff (Doppeltreffer, Vorrecht) | Das Seil am Pfeiler (Kronleuchter) |
-| Moment 3 | Stoß in den Abgrund, Gelb | Tritt, Gelb, Treffer zählt nicht | Ehre oder Sieg (Entwaffnen, Zuruf der Bank) |
-| Entscheidung des Managers | Wer an welcher Stelle im Kader steht, wer wartet | Reihenfolge der sechs, wann abgelöst wird | Wer zuerst antritt, wann der Sieger ausgewechselt wird |
-| Neu im Rechenkern | Front, Respawn, Gelb verlängert den Respawn, Eingriff vom Rand | Kumulierter Staffelstand, Ausdauer, Vorrecht, Karten | Ausdauer des Siegers, Objekt-Treffer, Entwaffnen |
-| Aufwand im Bau | hoch (neues Spielmodell) | mittel (nah am heutigen Aufbau) | mittel bis hoch (viele Requisiten) |
+| Vorbild | Nidhogg, zweite Variante aus dem Interview | Schiri-Duell: Dreck ist nur strafbar, wenn er gesehen wird | Nidhogg im Raum, dazu ein Boden, der bricht |
+| Idee in einem Satz | Planke über dem Abgrund, Treffer tötet, Respawn vor dem Sieger | Ein heller Blickkegel zeigt, was der Schiri sieht. Wartende lenken ab, Fechter schummeln im toten Winkel | Sechs Steinplatten über Wasser, Treffer stößt zurück, die Lücke tötet, der Gong lässt Platten brechen |
+| Warum man zuschaut | Die Front wandert, jeder Sprung kann kippen | Man verfolgt den Kegel und fragt sich, ob der Trick klappt oder der Schiri zurückdreht | Man sieht den Riss kommen und den, der mit dem Rücken dazu steht |
+| Moment 1 | Abwarten schlägt Finte | Der Blick wandert: Krug, Tritt im toten Winkel, 4 : 4 | Rücken zum Riss: Platte bricht, 1 : 0 |
+| Moment 2 | Sprung, Fackelpfosten vom Rand | Ins Licht gedrängt, Enforcer wirft zu früh: Gelb | Die Bohle: Brücke gelegt, weggetreten, Gelb, 1 : 1 |
+| Moment 3 | Stoß in den Abgrund, Gelb | Zu früh gewagt: Tritt im Kegel, Gelb, 5 : 4 | Der Sprung über die Lücke, 2 : 1 |
+| Entscheidung | Wer wartet, wer springt | Wann ablenken, wann schummeln, wohin den Gegner drängen | Wohin schieben, wann die Brücke, wann springen |
+| 2 bis 6 je Team | Kader rückt nach, 2 bis 6 Läufer | Ein Fechter, die anderen sind Ablenker oder Zeugen (1 bis 5) | Ein Fechter je Seite, die anderen Helfer und Nachrücker, mehr Platten bei mehr Slots |
+| Neu im Rechenkern | Front, Respawn, Gelb verlängert den Respawn | Blickkegel des Schiris (Winkel, Dauer), Ablenkung, Sichtprüfung | Platten mit Bruchzeit, Rückstoß, Sturz, Bohle |
+| Aufwand im Bau | hoch (neues Spielmodell) | niedrig bis mittel (Schicht über jedes Format) | mittel bis hoch (Platten, Gong, Bohle) |
 
 ## Spannungs-Check (Chris' Prämissen, 15.12.)
 
-Quelle: Bibel Kontakt-Check Frage 6 („knappe Momente und Comebacks“), Maßstab 4 bis 6 Minuten, Nähe-Regel. Im Mockup steht je Minute eine kleine Spannungskurve (Heim oben, Gast unten, goldene Punkte = Führungswechsel). Die Kurven sind gestellt, keine Messung.
-
-| Kriterium | A · Planke | B · Touché-Staffel | C · Schlosshof |
+| Kriterium | A · Planke | B · Blinder Fleck | C · Brüchiger Boden |
 |---|---|---|---|
-| **Lesbar, wer führt** | Front-Leiste mit fünf Arealen, Durchgänge, Kader-Liste | Staffelstand groß, Vorsprung, Ziel des Gefechts, Ausdauer-Balken | Trefferstand, Ausdauer-Balken beider Fechter |
-| **Knappe Momente** | Läufer stirbt drei Meter vor dem Ende | Doppeltreffer, Stand 16 : 17, Ausgleich 17 : 17 | Ronin braucht nur einen Treffer, 2 : 2 durch den Leuchter |
-| **Wendungen und Comeback** | Sprung gewonnen, Rücken verloren, Front dreht, Heim holt sie zurück | Heim führt, Ronin dreht auf 17, Tritt wird gestrichen, Ausgleich | Müder Sieger spart Kraft, dreht mit dem Seil, gewinnt fair |
-| **Höhepunkt am Ende** | Letzter Stich, Lauf ins Ziel, Konfetti | Ausgleich in letzter Sekunde, Kamera auf Lampen | Parade, Gegenstoß, der Sieger bleibt, der Nächste kommt |
-| **Vier Minuten ohne Spulen** | Jede Minute ein neues Objekt (Pforte, Pfosten, Feuer, Kante) | Jedes Gefecht ein anderer Fechter, andere Laune des Kampfgerichts | Jedes Gefecht ein neues Objekt, die Ausdauer sinkt |
-| **Sichtbar gute Entscheidung** | Abwarten gegen Finte, Sprung, Körperstoß, mit Pille über der Figur | Warten und Parade, Gegenangriff statt Parade, Trainer-Zuruf | Tisch umtreten, Seil kappen, Ehre statt Stich |
-| **Nicht gerusht** | Der Wartende steht drei Sekunden still | Ablösung mit Handschlag, Auszeit an der Warnlinie | Entwaffneter darf seine Waffe holen |
-| **Dreck mit Folgen** | Gelb verlängert den Respawn um 3 s (Enforcer, Devastator) | Tritt: Treffer zählt nicht, Gelb, 4 s Pause an der Warnlinie | Zuruf der Bank „Stich zu!“, Ithuriel lehnt ab (Fairness hebt die Moral) |
-| **Rollen nur als Tendenz** | Wer wartet, wer eingreift, hängt an Neigung und Lage | Trainer-Zuruf ist ein Vorschlag, der Fechter entscheidet | Bank ruft, der Fechter entscheidet nach Charakter |
-| **Bleibt der Ausgang rangtreu?** (Einschätzung, nicht gemessen) | Risiko: Die Planke verstärkt den, der führt. Respawn vor dem Sieger ist die Gegenkraft, gegen Gummiband prüfen | gut: Kern bleibt Gefecht gegen Gefecht, Ausdauer und Vorrecht sind kleine Faktoren | mittel: Objekt-Treffer sind Zufallsnähe, nur über Neigung der Fechter erzeugen |
+| **Lesbar, wer führt** | Front-Leiste mit fünf Arealen | Stand groß, Anzeige „Schiri schaut auf“ | Stand, sechs Plattenfelder mit Rissen, Gong-Zeit |
+| **Knappe Momente** | Läufer stirbt drei Meter vor dem Ende | Matchball 4 : 3, Ausgleich im toten Winkel | Satz 1 : 1, Sprung über die Lücke |
+| **Comeback** | Front dreht nach Rücken-Stich | Der Schmutzige gleicht aus, der Saubere nutzt die Gelb-Pause | Gast holt den Ausgleich über die Bohle, Heim stößt zurück |
+| **Höhepunkt am Ende** | Lauf ins Ziel, Konfetti | Letzter Treffer nach der Pause | Rückstoß in die Lücke, Brücke weg |
+| **Vier Minuten ohne Spulen** | Jede Minute ein neues Objekt | Jede Minute ein anderer Trick (Krug, Hut, Zuruf, Haken) | Jede Minute weniger Platten, engere Duelle |
+| **Sichtbar gute Entscheidung** | Abwarten gegen Finte, Sprung | Ort wählen: im Kegel sauber, im Dunkeln schmutzig | Schieben mit dem Gegner vor dem Riss, Brücke oder Sprung |
+| **Nicht gerusht** | Wartender steht still | Ithuriel wartet, merkt sich den Blick und handelt später | Wer nur wartet, steht irgendwann auf einer Lücke (der Boden zwingt, ohne zu hetzen) |
+| **Dreck mit Folgen** | Gelb verlängert den Respawn | Gesehen: Gelb, Treffer zählt nicht, 4 s Pause. Ungesehen: zählt | Bohle wegtreten: Gelb, 4 s Pause |
+| **Rollen nur als Tendenz** | Neigung und Lage | Ungeduldiger wirft zu früh, Vorsichtiger wartet | Wer springt, hängt an Mut und Lage |
+| **Bleibt der Ausgang rangtreu?** (Einschätzung, nicht gemessen) | Risiko: Planke verstärkt den Führenden | Risiko: Ablenken ist unabhängig vom Können, muss klein bleiben (wenige Würfe, Schiri-Neigung) | Risiko: Boden bricht für beide gleich, rangtreu wenn die Risse nach Eignung gesetzt werden |
 
 ## KI: Persönlichkeit gibt Neigungen, die Lage entscheidet
 
-Eignungsmatrix Fechten (gesperrt, nur gelesen): Torment 25, Dexterity 20, Speed 16, Awareness 15, Power 10, Determination 6, Health 4, Intelligence 4. Die Entscheidungen im Mockup hängen so an den Attributen:
-
 | Entscheidung | Neigung aus | Lage, die sie kippt | Im Mockup |
 |---|---|---|---|
-| Finte statt gerader Ausfall | Torment | Gegner steht ruhig, Ausdauer hoch | A1 Ronin, B2 |
-| Finte durchschauen, abwarten | Awareness, Determination | Gegner zuckt, eigene Kraft niedrig | A1 Ithuriel, B2 |
-| Parade und Riposte | Dexterity | Gegner hat gerade angegriffen | A1, B2, C3 |
-| Ausfall und Sprint | Speed | Lücke im Gegenüber, Front zieht | A2, B3 |
-| Sprung über den Gegner | Dexterity, Mut (Spirit) | Rücken nicht gedeckt? Ist der Weg frei? | A2 |
-| Körperstoß, Tritt | Power, Torment | Schiri nicht im Blick, Rückstand | A3, B3 |
-| Fair bleiben | Spirit, Charakterzug | Gegner entwaffnet, Bank ruft | C3 |
-| Eingriff vom Rand (Pfosten) | Torment, Awareness | Eigener Läufer unterliegt, Schiri schaut weg | A2 |
+| Finte statt gerader Ausfall | Torment | Gegner steht ruhig, Ausdauer hoch | A1 |
+| Abwarten, Blick merken | Awareness, Determination | Der Schiri schaut gerade weg | B1, B2 |
+| Ablenken (Krug) | Torment, Awareness | Eigener Fechter liegt hinten, Schiri schaut aufs Duell | B1 |
+| Zu früh werfen | Ungeduld (Charakterzug) | Schiri sieht schon hin | B2 |
+| Schummeln im toten Winkel | Torment | Blickkegel zeigt weg | B1, B3 |
+| Gegner zum Riss schieben | Awareness, Dexterity | Riss hinter dem Gegner | C1 |
+| Brücke legen, Bohle wegtreten | Torment, Speed | Gegner steht auf der Bohle, Schiri schaut hin oder nicht | C2 |
+| Sprung über die Lücke | Dexterity, Mut | Platte bricht gleich | C3 |
 
-Gelb ändert die Lage: Wer eine Karte hat, wird vorsichtiger (Neigung zum Dreck sinkt), der Schiri achtet stärker auf ihn.
+Ausgang jeder Entscheidung: Neigung plus Lage plus Zufall, nie fest verdrahtet.
 
 ## Nähe-Regel: gemessene Abstände im Mockup
 
-Gemessen im Mockup mit den Positionen der Drehbücher (Meter, Mittel der Figurenmitten). Stich und Ausfall brauchen höchstens 1,4 m (Klingenlänge plus Arm), Handschlag und Körperstoß unter 1,3 m.
+Kontakt (Stich, Tritt, Rückstoß, Treffer) nur bei echter Nähe, höchstens 1,4 m, gemessen im Mockup mit `fpos` an den Zeitpunkten der Aktionen. Objekte (Krug, Bohle, Gong) sind kein Kontakt zum Gegner.
 
 | Szene | Wer mit wem | Abstand |
 |---|---|---|
 | A1 Ausfall Ronin | Ronin und Ithuriel | 1,32 m |
 | A1 Riposte trifft | Ithuriel an Ronin | 0,98 m |
-| A2 Sprung | Ithuriel über Yukine (Absicht: Überflug) | 0,30 m |
+| A2 Sprung | Ithuriel über Yukine (Überflug) | 0,30 m |
 | A2 Stich in den Rücken | Yukine an Ithuriel | 1,20 m |
-| A2 Pfosten umtreten | Enforcer am Pfosten (Objekt, kein Kontakt zum Gegner) | 0,98 m |
 | A3 Körperstoß | Devastator an Yukine | 1,17 m |
 | A3 Letzter Stich, Riposte | Enforcer und Devastator | 0,84 m, 1,08 m |
-| B1 Letzter Treffer | Devastator an Yukine | 1,28 m |
-| B1 Handschlag | Devastator und Ithuriel | 0,67 m |
-| B2 Parade, Riposte | Ithuriel an Ronin | 1,27 m |
-| B2 Doppeltreffer | Ithuriel und Ronin | 0,89 m |
-| B3 Ronin trifft | Ronin an Ithuriel | 1,21 m bis 1,28 m |
-| B3 Tritt | Ronin an Ithuriel | 1,28 m (Schienbein bei etwa 0,9 m Schrittlänge) |
-| C1 Tafel treten | Ithuriel an der Tafel (Objekt) | 0,6 m |
-| C2 Seil kappen | Ithuriel am Seilhaken, Leuchter fällt auf Ronin | 0,1 m am Haken, Ronin unter dem Leuchter |
-| C3 Entwaffnen, Treffer | Ithuriel und Ronin | 1,20 m, 1,12 m |
-| C3 Zuruf der Bank | Devastator zu Ithuriel | etwa 5 m, nur Zuruf, kein Kontakt |
+| B Ausfälle im Abtasten | Ithuriel und Ronin | 0,86 m, 1,13 m |
+| B1 Tritt, Stich trifft (4 : 4) | Ronin an Ithuriel | 1,16 m, 1,18 m |
+| B2 Ausfälle in der Mitte | Ithuriel und Ronin | 1,19 m, 1,33 m |
+| B3 Tritt im Kegel, Stich | Ronin an Ithuriel | 0,77 m, 0,90 m |
+| B3 Treffer zum 5 : 4 | Ithuriel an Ronin | 0,67 m |
+| B1 Krugwurf | Yukine zum Boden, Schiri 7,0 m weg (Wurf, kein Kontakt) | 7,0 m |
+| C1 Ausfälle, Riposte trifft | Ithuriel und Ronin | 0,64 m bis 1,11 m, 0,95 m |
+| C2 Enforcer gegen Ithuriel (Lippe und Bohle) | Enforcer und Ithuriel | 1,22 m, 1,35 m, 1,35 m |
+| C2 Yukine tritt die Bohle weg | Yukine zu Ithuriel (Objekt, Ithuriel steht auf der Bohle) | 1,88 m |
+| C3 Sprung, Parade, Riposte | Enforcer und Drop-Dead | 1,10 m, 1,01 m, 0,92 m |
 
 Alles, was gerechnet wird (Stich, Stoß, Treffer, Sturz), hat Akteur und Ziel im Bild, die Kamera hält darauf. Kein Fernkontakt.
 
@@ -99,49 +97,52 @@ Fünf Areale auf einer Planke über dem Abgrund, Kampfrichter-Balkon, Wartebänk
 - **Gelb:** Der Bestrafte kommt 3 Sekunden später zurück. Das trifft im Mockup beide Seiten, deshalb bezahlt auch Enforcer für seinen Eingriff.
 - **Gegen das Gummiband:** Respawn nach 3 s vor dem Sieger, das Ende liegt nie sicher.
 
-## Variante B · Touché-Staffel
+## Variante B · Blinder Fleck
 
-Sechs Gefechte nacheinander, Slot i gegen Slot i, der Gesamtstand läuft mit. Jedes Gefecht endet beim nächsten Vielfachen von 5. Nach jedem Gefecht wird abgelöst. Kampfgericht mit Trefferlampen, Vorrecht bei Doppeltreffern (wer zuerst angriff) und Karten.
+Eine Fechthalle mit Piste, der Kampfrichter sitzt auf einem Hochstuhl. Ein heller Blickkegel auf dem Boden zeigt, was er gerade sieht. Gefecht bis 5 Treffer, Stand im Mockup 4 : 3. Ein Fechter je Seite, die Wartenden sind Ablenker oder Zeugen.
 
-- **Entscheidungen:** Warten und Parade, Gegenangriff statt Parade (Risiko Doppeltreffer), Auszeit gegen Ermüdung.
-- **Objekte:** Trefferlampen, Meldekabel, Bank, Warnlinie (Raumgewinn nach Zeitstrafe).
-- **Dreck:** Tritt, dann zählt der Stich nicht, Gelb, 4 Sekunden Pause an der Warnlinie, der Gegner gewinnt Boden. Kein Punktabzug, nur Streichung des unfairen Treffers.
-- **Nähe zu heute:** Das ist die ausgebaute Fassung des heutigen Aufbaus (sechs Gefechte, Treffer-Treppe). Daher der kleinste Rechenumbau.
+- **Regel:** Schmutz (Tritt, Haken) ist verboten, aber nur strafbar, wenn der Schiri ihn sieht. Gesehen: Gelb, Treffer zählt nicht, 4 s Pause an der Warnlinie. Ungesehen: Der Treffer zählt. Kein Punktabzug.
+- **Ablenker:** Die Wartenden haben einen oder zwei Würfe (Krug, Hut, Zuruf). Der Schiri dreht sich zum Lärm. Ein zu früher Wurf, bei dem der Kegel schon auf der Bank liegt, kostet den Werfer Gelb.
+- **Entscheidungen:** Wohin schiebt der Fechter den Gegner (ins Licht, wo Schmutz nicht geht), wann wirft der Ablenker, wann schummelt der Fechter. Ithuriel wartet, merkt sich die Blickrichtung und drängt Ronin in den Kegel.
+- **Objekte:** Hochstuhl, Kegel, Trefferlampen, Krüge auf den Bänken.
+- **Persönlichkeit des Schiris** (Neigung, nicht fest): streng (breiter Kegel, schnelle Drehung), kurzsichtig (schmal), bestechlich (schaut lieber weg). Der Schiri lernt: Nach dem ersten Krug schaut er misstrauisch zur Bank.
+- **Was dagegen spricht:** Ablenken hängt nicht am Können. Es muss selten und klein bleiben (wenige Würfe, kurze Wirkung), sonst leidet rho.
 
-## Variante C · Schlosshof
+## Variante C · Brüchiger Boden
 
-Ein Hof mit Tafel, Kronleuchter am Seil, Pfeiler mit Seilhaken, Treppe und Galerie. Gefecht bis 3 Treffer, auch Objekte können treffen. Der Sieger bleibt stehen, verliert aber Ausdauer. Der Verlierer wird durch den Nächsten des Kaders ersetzt. Gewonnen hat, wer alle Gegner besiegt oder nach etwa vier Minuten vorn liegt.
+Sechs Steinplatten (je 2 × 4 m) über dunklem Wasser, links die Heim-Bank, rechts die Gast-Bank, oben der Kampfrichter-Balkon mit Gong. Ein Fechter je Seite am Zug, die anderen helfen oder rücken nach.
 
-- **Entscheidungen:** Kraft sparen (Tisch umtreten), Umgebung nutzen (Seil kappen), Ehre statt Stich.
-- **Persönlichkeit:** Die Bank ruft „Stich zu!“, Ithuriel lehnt ab. Ein anderer Fechter mit mehr Torment würde zustechen und Gelb bekommen.
-- **Ausdauer:** Das hält einen 90er davon ab, alle Gegner zu schlagen (Chris' Wunsch vom 14.10.).
-- **Hinweis:** Einen Gauntlet hatte das Fechten schon einmal und er wurde verworfen (`fechten-staffel-ausdauer-konzept-14-10.md`). Hier ist er nur ein Gedanke aus Chris' zweitem Teil der Antwort, mit Objekten ergänzt.
+- **Regel:** Ein Treffer tötet nicht, er stößt einen Schritt zurück. Wer in eine Lücke fällt, gibt dem Gegner den Punkt, der Nächste rückt nach. Der Gong lässt eine Platte brechen, die Risse sind 3 Sekunden vorher zu sehen (Wackeln, Riss, Glühen im Dunkeln).
+- **Entscheidungen:** Gegner mit dem Rücken zum Riss halten und schieben (Ithuriel), eine Bohle als Brücke legen (Yukine), auf der Brücke nachsetzen oder warten, über die Lücke springen (Enforcer), solange die eigene Platte noch hält.
+- **Objekte:** Platten, Gong, Bohle, Wasser. Die Bohle ist ein Hilfsmittel, Wegtreten gilt als Schmutz: Gelb, 4 s Pause.
+- **Gegen das Hetzen:** Wer nur wartet, steht irgendwann auf einer Lücke. Der Boden zwingt zum Handeln, aber immer sichtbar vorher.
+- **Was dagegen spricht:** Aufwand (Platten, Gong, Bohle als Objekte mit Zustand), und der Boden darf Stärke nicht überstimmen: Die Bruchstellen müssen nach Lage und Eignung gesetzt werden, nicht zufällig.
 
 ## Was sich gut mischen lässt (Empfehlung)
 
-- **B als Grundlage.** Es setzt Chris' „dann in der Staffel“ vom 14.10. um, ist der kleinste Eingriff in die Rechnung und bringt den Schiri und das Kampfgericht sichtbar ins Bild.
-- **A als zweites, gezogenes Format** (so wie das Interview die zweite Variante „Planke nach Nidhogg“ beschreibt): größte Spannung im Bild, größter Bau, deshalb als Format-Ziehung mit Stempel und Rückweg-Schalter.
-- **Aus C übernehmen:** die Ausdauer-Anzeige und den Moment „Ehre oder Sieg“ (Persönlichkeit mit Zuruf der Bank) in B und A. Den ganzen Hof nur, wenn Chris ihn als eigenes Format will.
-- **Slots 2 bis 6:** Bei zwei Slots ein Gefecht, bei sechs die volle Staffel bzw. das volle Kader-Nachrücken.
+- **A bleibt die Grundlage** (Chris' Wahl). Die Planke hat schon den Kampfrichter-Balkon und die Fackelpfosten.
+- **Aus B den Blickkegel als Schiri-Regel für alle Formate übernehmen:** Dreck ist nur strafbar, wenn gesehen. Es ist die billigste Schicht (ein Winkel und eine Dauer je Schiri) und passt zu „Dreck mit Folgen“ aus der Bibel. Ablenker als seltene Würze (wenige Würfe je Spiel).
+- **Aus C die Risse und die Bohle nach A holen:** Die Planke bekommt Bohlen, die brechen (Gong, Riss 3 s vorher), und Wartende können eine Bohle als Brücke legen. Das gibt A das Umfeld, ohne ein drittes Spielmodell zu bauen. C als eigenes Format nur, wenn Chris das Plattenfeld mag.
+- **Slots 2 bis 6:** Bei A rückt der Kader nach (2 bis 6 Läufer). Bei B ist es ein Fechter und 1 bis 5 Ablenker. Bei C gibt es mehr Platten bei mehr Slots.
 - **Messung:** Vor dem Bau rho und Pp-Abweichung messen, nur nach Chris' Ja (Mess-Regel). rho Fechten liegt laut Iso-Konzept bei 0,82, Puffer klein.
 
 ## Was es bräuchte (Preisschild, gemeinsam)
 
 - **Keine neue Pose in Stufe 1.** Lauf, Angriff, Treffer und Tod sind vorhanden, die Parade ist ein Blitz, der Sprung eine Hochbewegung, Tritt und Stoß laufen mit dem Angriffsbild. Der Schiri hat ein Pfiff-Bild nur in drei Blickrichtungen, sonst Standbild mit Pfeifenring. Stufe 2 (Parade, Ausweichen) nur mit Chris' Freigabe und Kostenschätzung.
-- **Requisiten (frei bestellbar, iso und freigestellt):** Planke mit Arealen, Abgrund, Fackelpfosten (kippbar), Respawn-Pforten, Kampfrichter-Balkon, Wartebänke; Piste mit Linien, Trefferlampen, Kampfrichtertisch, Meldekabel-Rollen, Teambänke; Tafel (kippbar), Kronleuchter mit Seil und Rolle, Pfeiler, Waffe am Boden, Weinfass, Treppe mit Galerie.
-- **Effekte:** Klingenfunke, Blut, Parade-Blitz, Feuerbalken, Sturz, Staub, Pfeifenring.
+- **Requisiten (frei bestellbar, iso und freigestellt):** Planke mit Arealen, Abgrund, Fackelpfosten, Pforten, Balkon (A); Hochstuhl, Piste mit Linien, Trefferlampen, Krüge (B); Steinplatten mit Rissen, Gong, Bohle, Wasserfläche (C). Im Mockup alles gezeichnete Platzhalter.
+- **Effekte:** Klingenfunke, Blut, Parade-Blitz, Feuerbalken, Sturz, Staub, Pfeifenring, Blickkegel, Gong-Welle.
 
 ## Offene Fragen an Chris
 
 1. Welche Momente nimmst du mit (Häkchen im Mockup, die Zeile oben rechts lässt sich kopieren)?
-2. Dürfen Wartende am Rand eingreifen (Pfosten umtreten) und dafür Gelb riskieren, oder sollen sie nur anfeuern?
-3. B als Hauptformat und A als gezogenes zweites Format, so wie oben empfohlen?
+2. Soll der Blickkegel des Schiris (Dreck nur strafbar, wenn gesehen, Ablenker als seltene Würze) in alle Formate, auch in A?
+3. Sollen die brechenden Bohlen und die Bohle als Brücke in die Planke (A), oder willst du das Plattenfeld als eigenes Format (C)?
 
 ## Zum Mockup selbst
 
-- Gestellte Szenen von 26 Sekunden in Schleife, **nichts ist gerechnet**. Jede Figur folgt einem Drehbuch aus Zeitmarken. Stände, Ausdauer, Lampen und Kampfgericht sind frei gesetzt. Die Szenen sind Ausschnitte (A aus Durchgang 2, B Gefecht 3 bis 4, C ein Gefecht), der Vier-Minuten-Streifen zeigt die ganze Disziplin.
+- Gestellte Szenen von 26 Sekunden in Schleife, **nichts ist gerechnet**. Jede Figur folgt einem Drehbuch aus Zeitmarken. Stände, Anzeigen, Lampen und Kampfgericht sind frei gesetzt. Die Szenen sind Ausschnitte (A aus Durchgang 2, B Gefecht bis 5 ab Stand 4 : 3, C Satz 1), der Vier-Minuten-Streifen zeigt die ganze Disziplin.
 - Bedienung: Reiter oder Tasten A, B, C. Klick auf einen Moment oder Tasten 1, 2, 3 springt dorthin. Leertaste hält an. Die Häkchen merkt sich der Browser.
 - Aufruf zum Prüfen: `?v=A|B|C`, `&t=Sekunde`, `&pause=1`, `&karte=1` (ganze Halle).
-- Aufbau der Datei wie beim Showcase-Mockup (Kern, Hallen, Drehbücher getrennt). Neu: drei Hallen (`planke`, `piste`, `hof`), Tod-Bild mit Liegenbleiben, Sturz in den Abgrund, Pforten-Effekt, Lampen, kippbare Objekte.
+- Hallen im Mockup: `planke` (A), `piste` (B), `platten` (C, Wasser statt Abgrund).
 
-Sichtprüfung: sechs Standbilder bei 1920×1080 (Bilder unter `/mnt/project-files/fechten-varianten/`), Prüfung auf Überlauf (linke Spalte, Anzeigen, Momente, Streifen, Seite) und JS-Fehler bei 1920×1080, 2560×1440 und 1710×1112, jeweils alle drei Varianten zu vier Zeitpunkten: keine Meldung.
+Sichtprüfung: Standbilder bei 1920×1080 (Bilder unter `/mnt/project-files/fechten-varianten/`), Prüfung auf Überlauf (linke Spalte, Anzeigen, Momente, Streifen, Seite) und JS-Fehler bei 1920×1080, 2560×1440 und 1710×1112, jeweils alle drei Varianten zu vier Zeitpunkten: keine Meldung.
