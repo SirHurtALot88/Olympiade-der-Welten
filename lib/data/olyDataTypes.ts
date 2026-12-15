@@ -4758,6 +4758,8 @@ export type SeasonState = {
    * hoechstens 8 je Spieler. Nicht zu verwechseln mit `playerRelationshipEvents` (Spieler <-> Verein). Nur gebucht, wenn die Regel gilt; B1 ohne Wirkung.
    */
   spielerBeziehungen?: { version: 1; von: Record<string, Record<string, { laufend: number; narbe: number; begegnet?: boolean }>>; gebucht?: string[] } | null;
+  /** JURY_REGEL (15.12., lib/resolve/jury-regel.ts): Wechselliste der laufenden Saison. */
+  juryRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** FECHTEN_PLANKE (15.12., lib/resolve/fechten-planke.ts): Wechselliste der laufenden Saison; Server-Standard alt, Rueckweg OLY_FECHTEN_PLANKE=alt. */
   fechtenPlanke?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** STRECKEN_ABSCHNITTE (14.12., lib/resolve/strecken-abschnitte.ts): Wechselliste der laufenden Saison; Standard aus, Rueckweg OLY_STRECKEN_ABSCHNITTE=aus. */

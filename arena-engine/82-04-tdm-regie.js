@@ -18,6 +18,10 @@
         case "ko": return 0.98;
         case "rempler": return 0.5;
         case "zielwechsel": return 0.3;
+        case "rueckzug": case "ausweichen": return 0.35;
+        // P8b: dieselbe Formel wie tdmRespZeitpunkt() in 82-02 (Heilen wie ein Schlag des Heilers, Abfangen kurz vor dem abgefangenen Schlag)
+        case "heilen": return mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1):0.12+0.66*(((e.wer??0)*0.6180339887)%1);
+        case "abfang": return (mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.von??0)*0.6180339887)%1):0.12+0.66*(((e.von??0)*0.6180339887)%1))-0.02;
         default: break;
       }
     }
@@ -49,7 +53,11 @@
       case "daneben": return {text:w+" schlägt daneben",grund:w+" danebenschlägt"};
       case "anlauf": return {text:w+" läuft an",grund:w+" anläuft"};
       case "rempler": return {text:w+" rempelt "+z+" an",grund:w+" "+z+" anrempelt"};
+      case "rueckzug": return {text:w+" zieht sich zu "+z+" zurück",grund:w+" sich zu "+z+" zurückzieht"};
+      case "ausweichen": return {text:w+" weicht "+z+" aus",grund:w+" "+z+" ausweicht"};
       case "zielwechsel": return {text:w+" wechselt das Ziel: jetzt "+z,grund:w+" das Ziel wechselt und jetzt "+z+" jagt"};
+      case "heilen": return et.indexOf("rettung")>=0?{text:w+" rettet "+z+" mit einer Heilung",grund:w+" "+z+" mit einer Heilung rettet"}:{text:w+" heilt "+z,grund:w+" "+z+" heilt"};
+      case "abfang": { const v=e.von!=null&&namen[e.von]?namen[e.von]:null; return {text:w+" fängt den Schlag"+(v?" von "+v:"")+" für "+z+" ab",grund:w+" den Schlag"+(v?" von "+v:"")+" für "+z+" abfängt"}; }
       case "rueckkehr": return {text:w+" kehrt zurück ins Spiel",grund:w+" zurück ins Spiel kehrt"};
       case "schutz-ende": return {text:w+" hat den Schutz verloren",grund:w+" den Schutz verloren hat"};
       case "schlussphase": return {text:"Letzte 30 Sekunden: keine Rückkehr mehr",grund:"die letzten 30 Sekunden begonnen haben"};

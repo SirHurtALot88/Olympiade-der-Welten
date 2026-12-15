@@ -1,6 +1,6 @@
 {
   "_hinweis": "Schluessel von window.__arena (Arena-Engine), alphabetisch. Stand vor dem Umzug der Sonden in die Disziplin-Module (Phase 2 Schritt 3, 06.12.). Waechter: tests/arena-sonden-schluessel.test.ts. Wer absichtlich eine Sonde hinzufuegt oder entfernt, traegt sie hier nach.",
-  "anzahl": 351,
+  "anzahl": 360,
   "schluessel": [
     "anpfiffCountdown",
     "anpfiffRitual",
@@ -97,6 +97,7 @@
     "endstandNachlauf",
     "endstandNachlaufStatus",
     "fechtenPlanke",
+    "fechtenPlankeFundus",
     "fechtenPlankeSonde",
     "feldKamera",
     "feldspielProbe",
@@ -291,6 +292,7 @@
     "taktikSetzen",
     "tdmBuehne",
     "tdmEreignisInfo",
+    "tdmFront",
     "tdmFormat",
     "tdmGefecht",
     "tdmGefechtEinfluss",
@@ -299,6 +301,7 @@
     "tdmKoerper",
     "tdmKoerperFriere",
     "tdmKoerperStand",
+    "tdmPaare",
     "tdmRegieEreignisse",
     "tdmRegieKnapp",
     "tdmReplayStand",
@@ -307,6 +310,7 @@
     "tdmRespawnParameter",
     "tdmSerie",
     "tdmSerieMax",
+    "tdmSupport",
     "teamFeierProbe",
     "teamFeierStand",
     "teamFouls",
@@ -354,6 +358,9 @@
     "zfStreckeProbe",
     "zfTaktik",
     "zfWindschatten",
-    "zielansageLauf"
+    "zielansageLauf",
+    "zfFeld",
+    "zfFeldLauf",
+    "zeitfahrenRundfahrtFeld"
   ]
 }
