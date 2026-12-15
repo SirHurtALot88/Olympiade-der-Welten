@@ -389,7 +389,7 @@
   function vordermann(u){
     // Kein Windschatten im Zeitfahren und an der Wand: dort faehrt/klettert jeder fuer
     // sich, und ein Sog waere geschenkte Zeit, die die Disziplin nicht kennt.
-    if(!BA().schatten)return null;
+    if(!BA().schatten)return zfRfSchattenAn()?zfRfVordermann(u):null;   // Rundfahrt, Feld-Etappe (61-12, R5): Windschatten nach Metern; sonst wie bisher keiner
     let best=null, bestD=9;
     for(const o of LAEUFER){
       if(o===u||o.fertig!=null)continue;

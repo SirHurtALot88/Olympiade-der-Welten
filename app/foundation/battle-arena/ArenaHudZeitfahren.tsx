@@ -279,13 +279,14 @@ export function ZfEtappenLeiste({ rf }: { rf: HudZfRundfahrt }) {
   return (
     <span className="zfrf" data-testid="arena-zf-etappenleiste">
       <b className="zfrf-x">Etappe {rf.etappe} von {rf.von}</b>
+      {rf.modus ? <b className="zfrf-m" data-testid="arena-zf-modus">{rf.modus === "solo" ? "Solo" : "Team"}</b> : null}
       {rf.satz.map((e) => (
         <span key={e.nr} className={`zfrf-e ${e.stufe ?? "offen"}`} title={`Etappe ${e.nr}: ${zfEtappeKurz(e)} · ${zfProfilText(e)}`}>
           <i>{e.nr}</i>
           {zfEtappeKurz(e)}
         </span>
       ))}
-      <em>Es zählt die Gesamtzeit aller Etappen.</em>
+      <em>{rf.modus === "solo" ? "Es zählen die Punkte: Platz 1 bekommt 12, Platz 12 einen Punkt." : "Es zählt die Gesamtzeit aller Etappen. Wer im Feld zusammen ins Ziel kommt, hat die gleiche Zeit."}</em>
     </span>
   );
 }
@@ -315,7 +316,7 @@ type TafelProps = {
 /** Etappentafel: nach jeder Etappe, vor der nächsten. Die Tafel hält das Rennen kurz an, „Weiter“ geht sofort. */
 export function ZfEtappenTafel({ tafel, teamName, portrait, onWeiter }: TafelProps) {
   const sechs = <T,>(l: T[]) => l.slice(0, 6);
-  const e0 = tafel.etappe[0], g0 = tafel.gesamt[0];
+  const e0 = tafel.etappe[0], g0 = tafel.punkte?.[0] ?? tafel.gesamt[0];
   const nach = tafel.naechste;
   return (
     <div className="hud zftafel" data-testid="arena-zf-etappentafel" data-etappe={tafel.nr}>
@@ -342,8 +343,16 @@ export function ZfEtappenTafel({ tafel, teamName, portrait, onWeiter }: TafelPro
             ))}
           </div>
           <div className="ts">
-            <h4>Gesamtwertung <small>nach {tafel.nr} von {tafel.von} Etappen</small></h4>
-            {sechs(tafel.gesamt).map((r) => {
+            <h4>Gesamtwertung <small>nach {tafel.nr} von {tafel.von} Etappen{tafel.punkte ? " · Punkte" : ""}</small></h4>
+            {tafel.punkte ? sechs(tafel.punkte).map((r) => (
+              <div key={`${r.seite}|${r.n}`} className={`tz ${r.seite ? "g" : ""}`} data-testid="arena-zf-tafel-punkte">
+                <i className="t">{r.platz}</i>
+                {portrait(r.n, r.seite)}
+                <span><b>{r.n}</b>{teamName[r.seite]}</span>
+                <em className="t">{r.punkte} P</em>
+                <u className="t">{r.platz === 1 ? "Führt" : `−${tafel.punkte![0]!.punkte - r.punkte}`}</u>
+              </div>
+            )) : sechs(tafel.gesamt).map((r) => {
               const v = r.vorher == null ? 0 : r.vorher - r.platz;
               return (
                 <div key={`${r.seite}|${r.n}`} className={`tz ${r.seite ? "g" : ""}`}>

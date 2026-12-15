@@ -106,6 +106,8 @@ export type HudZfEintrag = {
   fokus: boolean;
   /** Rundfahrt (R2): Zeit je Etappe in Zuschauzeit (null = noch nicht gelaufen); `zeit` ist dann die Gesamtzeit. */
   etappen?: Array<number | null>;
+  /** Rundfahrt, Solo-Modus (R5): Punkte bis jetzt (abgeschlossene Etappen plus Platz dieser Etappe, falls im Ziel); sonst fehlt das Feld. */
+  rfPunkte?: number;
   /** Strecken-Abschnitte (S3, nur mit Stempel): Kapitaen (Slot 1) und Spezialitaet (Berg, Sprint, schlechter Untergrund); sonst fehlt das Feld. Nur Anzeige. */
   rolle?: HudZfRolle | null;
 };
@@ -136,10 +138,15 @@ export type HudZfTafel = {
   etappe: Array<{ n: string; seite: number; platz: number; zeit: number; ab: number }>;
   gesamt: Array<{ n: string; seite: number; platz: number; zeit: number; ab: number; vorher: number | null }>;
   naechste: HudZfEtappe | null;
+  /** R5: Wertungsmodus der Rundfahrt. Im Solo-Modus steht hier die Punktewertung nach der Etappe (Platz 1 = 12 Punkte), im Team-Modus fehlt das Feld. */
+  modus?: "solo" | "team";
+  punkte?: Array<{ n: string; seite: number; platz: number; punkte: number }>;
 };
 export type HudZfRundfahrt = {
   etappe: number;
   von: number;
+  /** R5: Solo = Punkte je Etappe nach Platz, Team = Gesamtzeit (im Feld zusammen ins Ziel = gleiche Zeit). */
+  modus?: "solo" | "team";
   satz: HudZfEtappe[];
   /** Noch keine Zeit und kein Platz in dieser Rundfahrt: die Anzeige schreibt „offen“ statt einer Hochrechnung. */
   offen: boolean;

@@ -709,6 +709,7 @@ body:has(.oly-arena-buehne[data-voll="1"])>*:not(.oly-arena-buehne){max-height:1
 /* ===== Zeitfahren-Rundfahrt, Anzeige R2 (14.12., docs/design/zeitfahren-rundfahrt-14-12.md): Etappenleiste, Etappentafel, Endstand ===== */
 .oly-hud-erlebnis .mass .zfrf{display:flex;align-items:center;gap:calc(.6*var(--r));min-width:0;flex:1 1 auto;overflow:hidden;white-space:nowrap}
 .oly-hud-erlebnis .zfrf .zfrf-x{flex:none;font:400 calc(1.25*var(--r))/1 var(--haus);font-style:italic;color:var(--gold)}
+.oly-hud-erlebnis .zfrf .zfrf-m{flex:none;font:600 calc(.82*var(--r))/1 var(--zahl);letter-spacing:.08em;text-transform:uppercase;color:var(--gold);border:1px solid currentColor;border-radius:99px;padding:.18em .7em;opacity:.85}
 .oly-hud-erlebnis .zfrf .zfrf-e{flex:none;display:inline-flex;align-items:center;gap:calc(.3*var(--r));height:calc(1.45*var(--r));padding:0 calc(.5*var(--r)) 0 calc(.25*var(--r));border-radius:calc(.2*var(--r));background:rgba(255,255,255,.07);color:var(--leise);font-size:calc(.8*var(--r));font-weight:700;border:1px solid rgba(255,255,255,.12)}
 .oly-hud-erlebnis .zfrf .zfrf-e i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:calc(1.1*var(--r));height:calc(1.1*var(--r));border-radius:50%;background:rgba(255,255,255,.14);font-size:calc(.75*var(--r));color:var(--creme)}
 .oly-hud-erlebnis .zfrf .zfrf-e.laeuft{background:var(--gold);color:#17120a;border-color:var(--gold)}

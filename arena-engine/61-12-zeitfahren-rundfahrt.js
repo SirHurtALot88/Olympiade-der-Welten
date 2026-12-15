@@ -16,6 +16,7 @@
   let ZF_RF_QA=null;                       // nur Messhebel/Test: erzwungener Satz (Array aus drei Etappen) oder null
   let zfRfSatz=null, zfRfIdx=0, zfRfSaat0=0, zfRfUebergang=false;
   let ZF_AB_QA=null, zfAbFlag=false;       // S1 (Stempel streckenAbschnitte): Messhebel null|true|false und das Umschlag-Feld des laufenden Spiels (nur mit Rundfahrt, s. unten)
+  const zfRfSoloPunkte=new Map();          // R5 (Solo): Schluessel -> Summe der Punkte aller abgeschlossenen Etappen
   const zfRfVorher=new Map();              // Schluessel -> Summe der Zeiten aller abgeschlossenen Etappen (Sim-s)
   const zfRfDauer=[];                      // R3: je abgeschlossener Etappe die Rennuhr (Sim-s) beim Zieleinlauf des Letzten -- nur Messung und Sonde, nie zurueck in die Rechnung
   const zfRfEtappenZeit=[];                // je abgeschlossener Etappe: Map Schluessel -> Zeit dieser Etappe (Sim-s), fuer die Anzeige (R2)
@@ -30,7 +31,7 @@
       if(e.art==="zeitfahren")zf++;
     }
     if(zf!==1)return null;                 // genau ein Zeitfahren, zwei Feld-Etappen (Chris, 14.12.)
-    return a.map(e=>({art:e.art,typ:e.typ,gebiet:String(e.gebiet||"")}));
+    return a.map(e=>({art:e.art,typ:e.typ,gebiet:String(e.gebiet||""),modus:e.modus==="solo"?"solo":"team"}));   // R5: Wertungsmodus (ohne Angabe Team = Gesamtzeit)
   }
   function zfRfSatzLesen(){
     if(ZF_RF_QA)return zfRfPruefen(ZF_RF_QA);
@@ -43,11 +44,11 @@
   // Aufruf in bauSpurt() fuer das Zeitfahren, VOR der Wahl des Streckentyps. Ein Uebergang (zfRfEtappenEnde) behaelt den Stand, jeder andere Bau startet neu.
   function zfRfBeiBau(saat){
     if(zfRfUebergang){ zfRfUebergang=false; return; }
-    zfRfSatz=zfRfSatzLesen(); zfRfIdx=0; zfRfSaat0=normalisiereSaat(saat); zfRfVorher.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null;
+    zfRfSatz=zfRfSatzLesen(); zfRfIdx=0; zfRfSaat0=normalisiereSaat(saat); zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null;
     zfAbFlag=ZF_AB_QA!=null?!!ZF_AB_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.streckenAbschnitte==="abschnitte");
   }
   // Aufruf in bauSpurt() fuer jede andere Bahn: kein Rundfahrt-Zustand ausserhalb des Zeitfahrens.
-  function zfRfAus(){ zfAbsListe=null; zfRfSatz=null; zfAbFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; }
+  function zfRfAus(){ zfAbsListe=null; zfRfSatz=null; zfAbFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; }
   // Streckentyp der laufenden Etappe (zfTypWaehlen in 61-11 fragt zuerst hier).
   // S1 STRECKEN-ABSCHNITTE (Stempel streckenAbschnitte, Konzept docs/design/strecken-abschnitte-14-12.md): NUR in einer Rundfahrt UND mit Umschlag-Feld. Ohne beides liefert zfAbAn() falsch und jede Stelle,
   // die danach fragt, bleibt bit-gleich (Fingerabdruck). Wirkung: Karte 104 x 72 (61-09), Weg als Spuren (Start/Ziel 6, danach 3), Massenstart 6 x 2 nach Slots (hier), Einzelstart des Zeitfahrens von Slot 6 bis Slot 1.
@@ -64,6 +65,7 @@
       const neu=gesamt==null?alt:gesamt;
       z.set(k,neu-alt); zfRfVorher.set(k,neu);
     }
+    if(zfRfSolo()){ const N=LAEUFER.length; LAEUFER.filter(u=>!u.raus&&z.get(zfRfSchluessel(u))!=null).sort((a,b)=>z.get(zfRfSchluessel(a))-z.get(zfRfSchluessel(b))||a.id-b.id).forEach((u,i)=>{ const k=zfRfSchluessel(u); zfRfSoloPunkte.set(k,(zfRfSoloPunkte.get(k)||0)+N-i); }); }   // R5: Platz 1 = N Punkte (12) bis Platz N = 1
     zfRfEtappenZeit.push(z); zfRfDauer.push(rennT);
     const tafel=stumm?null:zfRfTafelDaten(z,zfRfIdx);   // R2: Daten der gelaufenen Etappe, solange LAEUFER noch das alte Rennen ist
     zfRfIdx++; zfRfUebergang=true;
@@ -115,12 +117,13 @@
   // Stufe einer Steigung fuer Anzeige (Profil-Beschriftung): ab 5 m Berg, darunter Huegel (die festen 4 m der Klassik bleiben Huegel). Reine Anzeige, liest nur die Zone.
   const zfRfBergStufe=(z)=>z&&z.art==="steigung"?((z.h??50)*0.08>=5?"berg":"huegel"):null;
   // Sichern/Zurueck fuer MOTOREN["time-trial"] (83-02): ein Mess- oder Endstand-Lauf mitten in einem Live-Rennen darf dessen Stand nicht zerstoeren.
-  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,ab:zfAbFlag,abQa:ZF_AB_QA,abs:zfAbsSichern()}; }
+  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),solo:new Map(zfRfSoloPunkte),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,ab:zfAbFlag,abQa:ZF_AB_QA,abs:zfAbsSichern()}; }
   function zfRfZurueck(a){
     if(!a){ zfRfAus(); return; }
     zfAbsZurueck(a.abs);
     zfRfSatz=a.satz; zfRfIdx=a.idx; zfRfSaat0=a.saat0; zfRfUebergang=a.uebergang; zfAbFlag=!!a.ab;
     zfRfVorher.clear(); for(const [k,v] of a.vorher)zfRfVorher.set(k,v);
+    zfRfSoloPunkte.clear(); for(const [k,v] of (a.solo||[]))zfRfSoloPunkte.set(k,v);
     zfRfEtappenZeit.length=0; for(const m of a.zeit)zfRfEtappenZeit.push(m);
     zfRfDauer.length=0; for(const d of (a.dauer||[]))zfRfDauer.push(d);
     zfRfTafel=a.tafel||null;
@@ -195,6 +198,7 @@
       const reihe=Math.floor(i/ZF_RF_REIHE_N), k=i%ZF_RF_REIHE_N, vz=ti===0?-1:1;
       // S1: Slot 1 steht vorn Mitte (Spur 1 von aussen = Mitte), Slot 2 aussen, Slot 3 innen neben dem Gegner; hinten ebenso (4 hinter dem Kapitaen, 5 aussen, 6 innen). Der Versatz nach hinten bleibt je Platz in der Reihe.
       const spur=ZF_AB_SPUR_VON_RANG[k];     // 0 = innen (neben dem Gegner), 2 = aussen
+      if((u.sucht||0)<ZF_RF_SCHATTEN.sucht)u.sucht=ZF_RF_SCHATTEN.sucht;   // R5: im Feld sucht jeder das Hinterrad (Plan-Wert bleibt, wenn er hoeher ist)
       u.startT=ZF_RF_AUFSTELLUNG_S; u.pos=-((ab?ZF_AB_VORN_M:0)+reihe*(ab?ZF_AB_REIHE_M:ZF_RF_REIHE_M)+k*ZF_RF_VERSATZ_M)/(ab?ZF_AB_WELT_L:ZF_RF_WELT_L);
       zfRfRaster.set(u,{reihe,quer:vz*(ab?1.0+spur*ZF_AB_SPUR_M:0.6+k*ZF_RF_SPUR_M)});
     }));
@@ -249,6 +253,8 @@
     return {nr:idx+1,von:ZF_RF_ETAPPEN_N,art:e.art||"",typ:e.typ||"",gebiet:e.gebiet||"",letzte:idx>=ZF_RF_ETAPPEN_N-1,
       etappe:etappe.map((x,k)=>({n:x.n,seite:x.seite,platz:k+1,zeit:bahnRealSek(x.sim),ab:bahnRealSek(x.sim-bestE)})),
       gesamt:gesamt.map((x,k)=>({n:x.n,seite:x.seite,platz:k+1,zeit:bahnRealSek(x.sim),ab:bahnRealSek(x.sim-bestG),vorher:altRang?altRang.get(x.id)||null:null})),
+      modus:zfRfModus(),
+      ...(zfRfSolo()?{punkte:lauf.map(u=>({n:u.n,seite:u.seite,punkte:zfRfSoloPunkte.get(zfRfSchluessel(u))||0,id:u.id})).sort((a,b)=>b.punkte-a.punkte||a.id-b.id).map((x,k)=>({n:x.n,seite:x.seite,platz:k+1,punkte:x.punkte}))}:{}),
       naechste:null};
   }
   // Der Block `rundfahrt` im Anzeige-Stand (zfAnzeigeStand in 64-06): Etappe x von 3, die drei Etappen, "offen" vor der ersten Zeit, Etappensieger, die laufende Tafel.
@@ -271,8 +277,111 @@
       e.etappen=feld;
     }
     const keinePlaetze=!eintraege.some(e=>e.platz!=null);
-    return {etappe:idx+1,von:N,
+    const solo=zfRfSolo();
+    if(solo){ const Nn=LAEUFER.length; for(const e of eintraege){ const u=LAEUFER.find(x=>x.id===e.id); if(!u)continue; const pl=rennFertig.indexOf(u)+1; e.rfPunkte=(zfRfSoloPunkte.get(zfRfSchluessel(u))||0)+(pl>0?Nn+1-pl:0); } }
+    return {etappe:idx+1,von:N,modus:zfRfModus(),
       satz:zfRfSatz.map((e,i)=>({...zfRfEtappenInfo(i),stufe:i<idx?"fertig":i===idx?(fertigAlle?"fertig":"laeuft"):"offen"})),
       offen:keinePlaetze, sieger,
       tafel:zfRfTafelHalt()?{rest:+Math.max(0,zfRfTafel.bis-zfRfJetzt()).toFixed(2),...zfRfTafel.daten}:null};
+  }
+
+  // ==================== R5: FELD-ETAPPEN (15.12.): Windschatten spart Kraft, Zeitgleichheit im Feld, Solo-Punkte ====================
+  // Konzept docs/design/zeitfahren-rundfahrt-14-12.md Abschnitt 5 und 5a. NUR in Feld-Etappen der Rundfahrt (zfRfGridAn); im Zeitfahren und ohne Rundfahrt liefern alle Funktionen hier null/falsch/1, und
+  // jede Stelle, die sie fragt, bleibt bit-gleich (Fingerabdruck). Neue Zustaende nur in WeakMap/Map (nie am Laeufer), kein Math.random().
+  // WINDSCHATTEN (Chris 15.12.: "zu Fuss, nicht auf dem Fahrrad, nicht super krass, dezent, direkt hinter dem anderen"): spart nur KRAFT, schenkt kein Tempo (63-07 liest im Feld *1 statt SCHATTEN_TEMPO).
+  // Ersparnis am Hinterrad 15 %, mitten im Feld (drei oder mehr davor) 22,5 % (das 1,5-Fache); Gelaende und Belag lassen davon etwas uebrig (Faktoren unten). NAEHE wie bei Kontakten
+  // "Rechnung UND Bild": der Abstand wird aus den Fuessen im Bild gemessen (zfIsoFuss, dieselben Meter wie die Figuren), hoechstens 1,5 m hinter dem Vordermann, hoechstens 0,8 m seitlich versetzt,
+  // naeher als 0,3 m ist Kontakt und kein Windschatten. Ohne Iso-Welt (Seitenansicht) gelten die Bahnabstaende. Die Messung bei 15 % / 22,5 % bringt etwa 0,5 s je Etappe (Chris 15.12., Karte).
+  // ZEITGLEICHHEIT (nur Team-Modus): wer im Ziel weniger als 0,5 s (Anzeige) hinter dem Laeufer direkt vor sich ankommt, bekommt dessen Zeit, die Kette setzt sich fort. Platz und Etappensieg bleiben echt.
+  // SOLO-MODUS: Punkte je Etappe nach Platz (N, N-1 ... 1), Summe der drei Etappen, bei Gleichstand zaehlt der Platz der letzten Etappe; die Rangordnung der Wertung (bahnRangliste) liest dafuer
+  // zfRfWertZeit(), eine Pseudo-Zeit aus Punkten, waehrend alle Zeiten in der Anzeige echt bleiben.
+  const ZF_RF_SCHATTEN=Object.freeze({hinterrad:0.15, feld:0.225, hinterM:1.5, seitM:0.8, minM:0.3, reiheM:4.5, reiheSeitM:1.6, reiheN:3,
+    steigung:0.3, abfahrt:0.6, kopfstein:0.7, dirt:0.8, schnee:0.8, sucht:0.6});
+  const ZF_RF_GLEICH_S=0.5;
+  let ZF_RF_GLEICH_QA=null;
+  const zfRfModus=()=>zfRfSatz&&zfRfSatz[0]&&zfRfSatz[0].modus==="solo"?"solo":"team";
+  const zfRfSolo=()=>zfRfAn()&&zfRfModus()==="solo";
+  const zfRfSchattenAn=()=>zfRfGridAn();
+  const zfRfGleichAn=()=>zfRfGridAn()&&zfRfModus()==="team";
+  const zfRfSog=new WeakMap(), zfRfGleichW=new WeakMap();
+  const zfRfL=()=>zfIso()?zfIsoWelt().L:ZF_RF_WELT_L;
+  function zfRfFuss(u){
+    if(zfIso()){ const f=zfIsoFuss(u,-1); return [f.gx,f.gy]; }
+    return [u.pos*ZF_RF_WELT_L,((u.bahnZ+0.5)/BAHNEN_N()-0.5)*1.9];
+  }
+  // Wieviel vom Windschatten uebrig bleibt: bergauf 30 %, bergab 60 %, Kopfstein 70 %, Dirt 80 %, Schnee 80 % (die Beläge in 61-13 nennen denselben Wert).
+  function zfRfSchattenWirkung(pos){
+    const S=ZF_RF_SCHATTEN, z=gelaendeAn(pos), typ=zfRfTyp(); let f=1;
+    if(z&&z.art==="steigung")f*=S.steigung; else if(z&&z.art==="abfahrt")f*=S.abfahrt;
+    if(typ==="kopfstein")f*=S.kopfstein; else if(typ==="dirt")f*=S.dirt;
+    if(zfAbsListe){ const b=zfAbsBelagAn(pos); if(b&&b.art==="schnee")f*=S.schnee; }
+    return f;
+  }
+  // Der Vordermann im Windschatten-Sinn (aus vordermann() in 63-02) oder null; merkt sich Abstand und Staerke fuer Verbrauch und Bild.
+  function zfRfVordermann(u){
+    if(u.fertig!=null||(u.startT||0)>rennT||u.pos<0.01){ zfRfSog.delete(u); return null; }
+    const S=ZF_RF_SCHATTEN, L=zfRfL(); let fu=null, best=null, bestD=99, reihe=0;
+    for(const o of LAEUFER){
+      if(o===u||o.fertig!=null||(o.startT||0)>rennT||o.pos<0.01)continue;
+      const dl=(o.pos-u.pos)*L;
+      if(dl<=0||dl>S.reiheM)continue;
+      if(!fu)fu=zfRfFuss(u);
+      const fo=zfRfFuss(o), dx=fo[0]-fu[0], dy=fo[1]-fu[1], dist=Math.hypot(dx,dy), lat=Math.sqrt(Math.max(0,dist*dist-dl*dl));
+      if(lat<=S.reiheSeitM)reihe++;
+      if(dist>=S.minM&&dist<=S.hinterM&&lat<=S.seitM&&dist<bestD){ bestD=dist; best=o; }
+    }
+    if(!best){ zfRfSog.delete(u); return null; }
+    const feld=reihe>=S.reiheN;
+    zfRfSog.set(u,{vm:best,abstand:bestD,feld,spar:1-(feld?S.feld:S.hinterrad)*zfRfSchattenWirkung(u.pos)});
+    return best;
+  }
+  const zfRfSparen=(u)=>{ const s=zfRfSog.get(u); return s?s.spar:SCHATTEN_SPAREN; };   // Faktor auf den Kraftverbrauch (64-02)
+  const zfRfSuchAbstand=()=>zfRfSchattenAn()?ZF_RF_SCHATTEN.hinterM/zfRfL():SCHATTEN_ABSTAND;   // Bruchteil der Strecke, in dem ein Laeufer nach einem Hinterrad sucht (64-02)
+  // Zeit dieser Etappe mit Zeitgleichheit (Aufruf aus bahnZeit in 52-02, nur im Team-Modus einer Feld-Etappe): die Kette hinter dem Letzten, der mehr als 0,5 s Luecke gelassen hat.
+  function zfRfGleichZeit(u){
+    const roh=u.fertig-(u.startT||0), bekannt=zfRfGleichW.get(u);
+    if(bekannt!==undefined)return bekannt;
+    const g=(ZF_RF_GLEICH_QA!=null?ZF_RF_GLEICH_QA:ZF_RF_GLEICH_S)/zfKoDS();
+    const fert=LAEUFER.filter(o=>o.fertig!=null&&!o.raus).sort((a,b)=>(a.fertig-(a.startT||0))-(b.fertig-(b.startT||0))||a.id-b.id);
+    let vorRoh=null, vorAdj=null, aus=roh;
+    for(const o of fert){
+      const r=o.fertig-(o.startT||0);
+      let adj=zfRfGleichW.get(o);
+      if(adj===undefined){ adj=(vorRoh!=null&&r-vorRoh<g)?vorAdj:r; zfRfGleichW.set(o,adj); }
+      vorRoh=r; vorAdj=adj;
+      if(o===u){ aus=adj; break; }
+    }
+    return aus;
+  }
+  // Pseudo-Zeit fuer die Rangordnung im Solo-Modus (kleiner = besser): fehlende Punkte zur Hoechstzahl, dazu ein Hundertstel je Platz der laufenden Etappe als Gleichstandsregel.
+  function zfRfWertZeit(u){
+    const z=bahnZeit(u);
+    if(z==null||!zfRfSolo())return z;
+    const N=LAEUFER.length, pl=rennFertig.indexOf(u)+1, p=(zfRfSoloPunkte.get(zfRfSchluessel(u))||0)+(pl>0?N+1-pl:0);
+    return (3*N-p)+0.01*pl;
+  }
+  // BILD (nur Anzeige, Chris 15.12.: "dezent, leichte Windschatten-Animation am Laeufer, der ihn nutzt"): feine weisse Luftstriche neben dem Nutzer und seinem Vordermann, die
+  // langsam nach vorn wandern und ausblenden (vier Striche neben den beiden Figuren, weiss bis 0,8 bzw. 1,0 im Feld, ein Pixelblock dick, mit kuehlem Schatten darunter, damit sie auf Schnee zu sehen sind). Sie liegen auf der Linie zum Vordermann und reichen nie ueber ihn hinaus.
+  function zfRfSchattenZeichnen(u,x,y,sk){
+    const s=zfRfSog.get(u); if(!s||u.fertig!=null)return;
+    const p=laeuferXY(u), q=laeuferXY(s.vm); let dx=q.x-p.x, dy=q.y-p.y; const l=Math.hypot(dx,dy); if(l<2)return;
+    dx/=l; dy/=l; const nx=-dy, ny=dx, amax=s.feld?0.65:0.5, g=Math.max(2,Math.round(zfIsoStufe()/18));   // g: Pixelblock der Iso-Welt, wie bei den Kontakt-Effekten (64-06)
+    // Zwei Laeufer im Windschatten stehen im Bild fast uebereinander (1 m ist etwa eine Figurenbreite). Die Striche laufen deshalb NEBEN den beiden an der Luft vorbei, zwei je Seite in zwei Hoehen,
+    // und wandern von hinten nach vorn.
+    const breit=Math.max(0.85*l,10*g);
+    ctx.save(); ctx.lineCap="butt";
+    for(let i=0;i<4;i++){
+      const ph=((rennT*0.9+i*0.27)%1), a=amax*Math.sin(Math.PI*ph), seite=(i%2)?1:-1, hoch=(i<2)?7:2, an=l*(-0.3+1.1*ph), le=Math.min(0.55*l,9*g);
+      const bx=x+nx*seite*breit+dx*an, by=y-hoch*g+ny*seite*breit+dy*an;
+      // erst ein kuehler dunkler Schatten knapp darunter (auf Schnee sonst unsichtbar), dann der weisse Strich
+      ctx.lineWidth=g; ctx.strokeStyle="rgba(30,52,90,"+Math.min(1,a*1.1).toFixed(3)+")";
+      ctx.beginPath(); ctx.moveTo(bx,by+g); ctx.lineTo(bx+dx*le,by+dy*le+g); ctx.stroke();
+      ctx.strokeStyle="rgba(255,255,255,"+Math.min(1,a*1.6).toFixed(3)+")";
+      ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(bx+dx*le,by+dy*le); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // Lesesonde (nur Anzeige und Abnahme): je Laeufer im Windschatten der Vordermann, der Abstand der Fuesse in Metern (wie im Bild), ob er im Feld (drei oder mehr davor) laeuft und der Verbrauchsfaktor.
+  function zfRfWindschattenStand(){
+    return LAEUFER.map(u=>{ const s=zfRfSog.get(u); return s&&u.fertig==null?{id:u.id,n:u.n,seite:u.seite,vm:s.vm.id,vmN:s.vm.n,abstandM:+s.abstand.toFixed(2),feld:s.feld,verbrauch:+s.spar.toFixed(3),pos:+u.pos.toFixed(4),vmPos:+s.vm.pos.toFixed(4)}:null; }).filter(Boolean);
   }

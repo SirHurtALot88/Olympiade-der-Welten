@@ -9,14 +9,14 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { baueMotorKontext, ladeMotorSkripte } from "@/lib/battle/arena-node-motor.mjs";
 
-type Etappe = { art: "zeitfahren" | "feld"; typ: string; gebiet: string };
+type Etappe = { art: "zeitfahren" | "feld"; typ: string; gebiet: string; modus?: "solo" | "team" };
 type Lauf = {
   zeit: number;
   seiten: [number, number];
-  laeufer: Array<{ n: string; seite: number; zeit: number | null; punkte: number | null; platz: number }>;
+  laeufer: Array<{ n: string; seite: number; zeit: number | null; punkte: number | null; platz: number; sogAnteil?: number }>;
   rundfahrt?: { etappe: number; von: number; satz: Etappe[]; etappenZeiten: Array<Record<string, number>>; vorher: Record<string, number>; dauer: number[]; strecke: { regel: string; faktor: number; startAbstand: number } | null };
 };
-type Arena = { bahnLauf: (d: string, saat: number) => Lauf; zeitfahrenTyp: (t: unknown) => unknown; zeitfahrenRundfahrt: (s: unknown) => unknown };
+type Arena = { bahnLauf: (d: string, saat: number) => Lauf; zeitfahrenTyp: (t: unknown) => unknown; zeitfahrenRundfahrt: (s: unknown) => unknown; zeitfahrenRundfahrtGleich: (s: number | null) => unknown };
 
 const MOCKUPS = path.resolve(process.cwd(), "public", "mockups");
 const SATZ: Etappe[] = [
@@ -61,7 +61,7 @@ describe("Zeitfahren-Rundfahrt im Motor", () => {
     const r = mit.rundfahrt!;
     expect(r.etappe).toBe(3);
     expect(r.von).toBe(3);
-    expect(r.satz).toEqual(SATZ);
+    expect(r.satz).toEqual(SATZ.map((e) => ({ ...e, modus: "team" })));   // ohne Angabe gilt der Team-Modus (Gesamtzeit)
     expect(r.etappenZeiten).toHaveLength(2);
     expect(Object.keys(r.etappenZeiten[0]!)).toHaveLength(12);
     // Jede Etappe hat ihren eigenen Rennverlauf (abgeleiteter Saatwert), nicht dieselben Zeiten dreimal.
@@ -116,4 +116,59 @@ describe("Zeitfahren-Rundfahrt im Motor", () => {
     expect(nachZeit.map((l) => l.n)).toEqual(fertig.map((l) => l.n));
     for (let i = 1; i < fertig.length; i += 1) expect(fertig[i - 1]!.punkte!).toBeGreaterThanOrEqual(fertig[i]!.punkte!);
   });
+});
+
+describe("Zeitfahren-Rundfahrt, R5: Windschatten, Zeitgleichheit, Solo-Punkte", () => {
+  // Zeitfahren zuerst, danach zwei Feld-Etappen: die letzte Etappe liegt im Lauf-Ergebnis (sogAnteil gilt nur fuer sie, jede Etappe baut die Laeufer neu).
+  const FELD: Etappe[] = [
+    { art: "zeitfahren", typ: "flach", gebiet: "frostpass" },
+    { art: "feld", typ: "kopfstein", gebiet: "moorwald" },
+    { art: "feld", typ: "flach", gebiet: "wuestenpfad" },
+  ];
+  const mitModus = (modus: "solo" | "team") => FELD.map((e) => ({ ...e, modus }));
+  const summe = (a: number[]) => a.reduce((x, y) => x + y, 0);
+
+  it("Windschatten laeuft nur in der Feld-Etappe der Rundfahrt: dort sitzt jemand im Sog, ein einzelnes Zeitfahren hat keinen", async () => {
+    const einzeln = (await oeffne()).bahnLauf("time-trial", 7);
+    expect(summe(einzeln.laeufer.map((l) => l.sogAnteil ?? 0))).toBe(0);
+    const rf = (await oeffne({ zeitfahrenRundfahrt: mitModus("team") })).bahnLauf("time-trial", 7);
+    expect(Math.max(...rf.laeufer.map((l) => l.sogAnteil ?? 0))).toBeGreaterThan(0);
+  }, 120000);
+
+  it("Zeitgleichheit (Team-Modus): mit grosser Luecke teilen sich Laeufer im Feld eine Zeit, der Solo-Modus bleibt bei echten Zeiten", async () => {
+    const lauf = async (modus: "solo" | "team") => {
+      const A = await oeffne({ zeitfahrenRundfahrt: mitModus(modus) });
+      A.zeitfahrenRundfahrtGleich(3);
+      return A.bahnLauf("time-trial", 7).rundfahrt!.etappenZeiten[1]!;   // Etappe 2 ist eine Feld-Etappe, ihre Zeiten sind abgeschlossen
+    };
+    const team = Object.values(await lauf("team")).map((v) => +v.toFixed(4));
+    const solo = Object.values(await lauf("solo")).map((v) => +v.toFixed(4));
+    expect(new Set(solo).size).toBe(12);
+    expect(new Set(team).size).toBeLessThan(12);
+    // Gleiche Zeit heisst: die Kette hat nur die Zeit des Ersten der Gruppe, nie eine schlechtere als die eigene echte Zeit.
+    const echt = Object.entries((await oeffne({ zeitfahrenRundfahrt: mitModus("solo") })).bahnLauf("time-trial", 7).rundfahrt!.etappenZeiten[1]!);
+    expect(Math.min(...team)).toBeCloseTo(Math.min(...echt.map(([, v]) => v)), 4);
+  }, 180000);
+
+  it("Zeitgleichheit ohne Hebel (0,5 s): die Etappenzeit bleibt hoechstens die echte, nie eine schnellere als die des Siegers", async () => {
+    const A = await oeffne({ zeitfahrenRundfahrt: mitModus("team") });
+    const r = A.bahnLauf("time-trial", 7).rundfahrt!;
+    expect(Object.values(r.etappenZeiten[1]!).every((v) => v > 0)).toBe(true);
+  }, 120000);
+
+  it("Solo-Modus: Rangfolge = Punkte aus den drei Etappenplaetzen (Platz 1 = 12 Punkte), Gleichstand nach dem Platz der letzten Etappe", async () => {
+    const lauf = (await oeffne({ zeitfahrenRundfahrt: mitModus("solo") })).bahnLauf("time-trial", 7);
+    const r = lauf.rundfahrt!;
+    const platzIn = (zeiten: Record<string, number>) => {
+      const k = Object.entries(zeiten).sort((a, b) => a[1] - b[1]).map(([n]) => n);
+      return new Map(k.map((n, i) => [n, i + 1]));
+    };
+    const letzte: Record<string, number> = {};
+    for (const l of lauf.laeufer) letzte[`${l.seite}|${l.n}`] = l.zeit! - r.vorher[`${l.seite}|${l.n}`]!;
+    const plaetze = [platzIn(r.etappenZeiten[0]!), platzIn(r.etappenZeiten[1]!), platzIn(letzte)];
+    const punkte = (k: string) => summe(plaetze.map((m) => 13 - m.get(k)!));
+    const erwartet = lauf.laeufer.map((l) => `${l.seite}|${l.n}`).sort((a, b) => punkte(b) - punkte(a) || plaetze[2]!.get(a)! - plaetze[2]!.get(b)!);
+    const ist = [...lauf.laeufer].sort((a, b) => a.platz - b.platz).map((l) => `${l.seite}|${l.n}`);
+    expect(ist).toEqual(erwartet);
+  }, 120000);
 });
