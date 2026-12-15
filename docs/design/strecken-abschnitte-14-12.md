@@ -471,8 +471,8 @@ Modul `arena-engine/61-13-zeitfahren-abschnitte.js`, nur Frostpass, nur mit Rund
 
 **Streckenbild je Etappe aus der Saat (Spannen, keine festen Zahlen):**
 - Engstellen und Nadelöhr: Feld-Etappe 0 bis 4 (davon höchstens ein Nadelöhr), Zeitfahren 0 bis 1. Engstelle 2 Spuren (Halbbreite 1,75 m), Nadelöhr 1 Spur (1,05 m), dahinter jeweils eine Überholstelle; keine Engstelle auf der Brücke.
-- Schnee: 2 bis 4 Stücke (Zeitfahren 1 bis 2), zusammen 30 bis 45 % des Wegs. Eis: 0 bis 3 Flächen (Zeitfahren 0 bis 1), je 3,5 bis 5 % lang, nicht auf Brücke, Schnee oder Engstelle.
-- Daraus entstehen 7 bis 22 Abschnitte je Etappe (Konzept sagte 12 bis 16; die Schichten Breite und Untergrund werden zusammengeführt, deshalb schwankt die Zahl mehr).
+- Schnee: 2 bis 3 Stücke (Zeitfahren 1 bis 2), zusammen 30 bis 45 % des Wegs. Eis: 0 bis 3 Flächen (Zeitfahren 0 bis 1), je 3,5 bis 5 % lang, nicht auf Brücke, Schnee oder Engstelle.
+- Daraus entstehen **12 bis 16 Abschnitte je Etappe** (PM-Sichtung 15.12.: erste Fassung hatte 7 bis 22). Sind es zu viele, fallen zuerst Eisflächen weg (wenn höchstens eine Engstelle übrig bleibt), sonst Engstellen samt Überholstelle; sind es zu wenige, kommen Überholstellen (4 bis 5 Spuren) auf freier Strecke dazu. 20 Saaten mal 3 Etappen gemessen: Abschnitte 12 bis 16, Engstellen und Nadelöhr 0 bis 3, Eis 0 bis 2.
 
 **Wirkung (Rechnung):**
 - Schnee: Tempo bis −14 % (je nach Ausdauer und Wucht des Läufers, höchstens −14 %), Kraftverbrauch ×1,2. Die 80 % Windschatten aus dem Konzept stehen nur als Konstante; Windschatten im Zeitfahren gibt es erst mit R5.
@@ -480,8 +480,10 @@ Modul `arena-engine/61-13-zeitfahren-abschnitte.js`, nur Frostpass, nur mit Rund
 - Engstelle: wer hinter einem Läufer ankommt, der zu breit ist, um daneben zu passen (Platz in Spuren = Größe/5, Größe 1 bis 10 aus `height`), bleibt dahinter hängen. Nach 1,1 Anzeige-Sekunden Stau kann er tackeln, aber nur bei echter Nähe (Rechnung höchstens 1,4 m, wie in S1/Kontakt). Chance 30 % plus 6 je Größenpunkt Unterschied plus 25 mal Kraft-Differenz (5 bis 75 %). Erfolg: der Vordermann taumelt aus der Spur, der Angreifer zieht vorbei. Misserfolg: Abprall, Angreifer taumelt. Wer wartet, wartet: Tackeln hängt an der Risikofreude (Kontakt-Profil).
 
 **Im Bild (keine PixelLab-Bestellung):**
-- Der gemalte Weg wird eingefärbt (Schnee hell mit Wehen, Eis hellblau mit Glanz und Rissen) aus Viertelmeter-Quads, die per `source-atop` auf den gemalten Weg gelegt werden, plus kleine freistehende Pixel-Flecken. Keine gekachelten Streifen.
+- Der gemalte Weg wird eingefärbt (Schnee hell mit Wehen, Eis hellblau mit Glanz und Rissen) aus feinen Zellen (0,13 m) mit Rauschkarte statt Raster: die Deckung schwankt, der Rand ist unregelmäßig, das Pflaster schimmert durch, am Wegrand liegt mehr Schnee als in der Spur. Die Zellen kommen auf eine eigene Leinwand je Belag und werden per `source-atop` (Schnee 0,86, Eis 0,66) auf den gemalten Weg gelegt, dazu kleine freistehende Pixel-Flecken. Keine Streifen, keine Kachellinien (PM-Sichtung 15.12.).
 - Engstellen verschmälern den gemalten Weg mit weicher Rampe (0,008 der Weglänge) und setzen Felsen aus den vorhandenen Frostpass-Requisiten an die Ränder (vorn nur flache, damit sie niemanden verdecken).
+- Requisiten stehen nie auf der Fahrbahn: die Zwischenzeit-Tafel sitzt jetzt mindestens 2,6 m neben dem Wegrand (Halbbreite der Stelle plus 2,6 m).
+- Tackle sichtbar (PM-Sichtung 15.12.): im Kontaktmoment hält die Kamera in der neuen Stufe „kontakt“ (96, näher als „nah“ 72); über allen Figuren zeichnet `zfAbsMarkePost` Ringe um Angreifer (orange, bei Abprall blau) und Getackelten (gelb), einen Pfeil und die Zeile „ANGREIFER ▶ ZIEL · Tackle gelingt/Abprall“.
 - Kamera: Eissturz hält 3,2 Anzeige-s auf dem Gestürzten (Einblender „Eissturz · Name rutscht auf dem Eis aus“), Tackle und Abprall wie in S1/Kontakt.
 - Einblender „ENGSTELLE“ und „AUSGERUTSCHT“ im Rennverlauf, Texte in den Ticker.
 
@@ -489,17 +491,17 @@ Modul `arena-engine/61-13-zeitfahren-abschnitte.js`, nur Frostpass, nur mit Rund
 
 | Saat | Etappe | Abschnitte | Engst. / Nadelöhr | Eis | Tackle (Erfolg / Abprall, größter Abstand) | Ausrutscher / Stürze |
 |---|---|---|---|---|---|---|
-| 7 | 1 Feld | 22 | 3 / 1 | 1 | 2 (0 / 2, 1,10 m) | 1 / 1 |
-| 7 | 2 Zeitfahren | 9 | 0 / 0 | 1 | 0 | 0 / 0 |
-| 7 | 3 Feld | 16 | 1 / 1 | 0 | 4 (1 / 3, 1,22 m) | 0 / 0 |
-| 11 | 1 Feld | 9 | 0 / 0 | 0 | 0 | 0 / 0 |
-| 11 | 2 Zeitfahren | 8 | 1 / 0 | 0 | 0 | 0 / 0 |
-| 11 | 3 Feld | 18 | 3 / 0 | 1 | 4 (0 / 4, 1,36 m) | 2 / 2 |
-| 23 | 1 Feld | 19 | 2 / 0 | 2 | 2 (1 / 1, 1,30 m) | 2 / 1 |
-| 23 | 2 Zeitfahren | 10 | 1 / 0 | 0 | 0 | 0 / 0 |
-| 23 | 3 Feld | 17 | 2 / 0 | 1 | 2 (1 / 1, 1,23 m) | 0 / 0 |
+| 7 | 1 Feld | 16 | 2 / 1 | 0 | 3 (0 / 3, 1,27 m) | 0 / 0 |
+| 7 | 2 Zeitfahren | 15 | 0 / 0 | 1 | 0 | 0 / 0 |
+| 7 | 3 Feld | 16 | 1 / 1 | 1 | 2 (1 / 1, 1,10 m) | 0 / 0 |
+| 11 | 1 Feld | 15 | 0 / 0 | 0 | 0 | 0 / 0 |
+| 11 | 2 Zeitfahren | 16 | 1 / 0 | 0 | 0 | 0 / 0 |
+| 11 | 3 Feld | 15 | 2 / 0 | 1 | 4 (0 / 4, 1,36 m) | 2 / 2 |
+| 23 | 1 Feld | 16 | 2 / 0 | 1 | 1 (0 / 1, 1,30 m) | 1 / 1 |
+| 23 | 2 Zeitfahren | 16 | 1 / 0 | 0 | 0 | 0 / 0 |
+| 23 | 3 Feld | 15 | 2 / 0 | 1 | 2 (0 / 2, 1,24 m) | 0 / 0 |
 
-Dauer je Etappe in Anzeige-Sekunden (Etappe 1 / 2 / 3): Saat 7: 153 / 61 / 163, Saat 11: 157 / 61 / 162, Saat 23: 157 / 60 / 161. Mit den zwei Tafeln bleibt die Rundfahrt bei etwa 6:22 bis 6:25 (S1: 148 / 59 / 162).
+Dauer je Etappe in Anzeige-Sekunden (Etappe 1 / 2 / 3): Saat 7: 153 / 61 / 165, Saat 11: 157 / 61 / 162, Saat 23: 157 / 60 / 161. Mit den zwei Tafeln bleibt die Rundfahrt bei etwa 6:22 bis 6:25 (S1: 148 / 59 / 162).
 
 **Ehrlich zu den Abweichungen vom Konzept:**
 - Steile Anstiege und Abfahrten kommen weiter aus Streckentyp und Profil (#2235, #2256), nicht aus den Abschnitten; ihre Spannen (0 bis 4 und 0 bis 3) sind in S2 NICHT neu gebaut.
@@ -508,4 +510,4 @@ Dauer je Etappe in Anzeige-Sekunden (Etappe 1 / 2 / 3): Saat 7: 153 / 61 / 163, 
 - Rho, Pp-Abweichung und Spieldauer-Messung sind NICHT gelaufen (Messläufe nur nach Chris' Ja). Die Matrix bleibt unberührt, das Feld wirkt nur in der Rundfahrt mit Stempel.
 - Weitere Gebiete: noch keine (Wüstenpfad, Moorwald, Höllenschlund haben ihre eigenen Wege und Bilder).
 
-**Aufnahme:** `scripts/aufnahme-strecken-abschnitte-14-12.mjs` hat neue Schalter: `--ereignis=schnee|eis|engstelle|rutsch|tackle|abprall`, `--minpos`, `--nach=<Sim-s,...>` (Folgebilder), `--qa='{"risiko":true,"sturz":true,"tackle":"ok"}'` und `--layout=<Zahl>` (anderes Streckenbild; Messhebel `__arena.zfAbschnitteQa`). Bilder: `/mnt/project-files/strecken-s2/`. Test: `tests/strecken-abschnitte-s2.test.ts`.
+**Aufnahme:** `scripts/aufnahme-strecken-abschnitte-14-12.mjs` hat neue Schalter: `--ereignis=schnee|eis|engstelle|rutsch|tackle|abprall`, `--minpos`, `--nach=<Sim-s,...>` (Folgebilder), `--qa='{"risiko":true,"sturz":true,"tackle":"ok"}'` `--layout=<Zahl>` (anderes Streckenbild; Messhebel `__arena.zfAbschnitteQa({saat})`), `--vor=<Sim-s>` (Bild früher) und `--pause` (hält im Kontaktmoment an). Layout 5 hat Engstellen, eine Eisfläche mit Sturz und zwei Tackles (Camille ▶ Gram, Gram ▶ Camille). Bilder: `/mnt/project-files/strecken-s2/`. Test: `tests/strecken-abschnitte-s2.test.ts`.

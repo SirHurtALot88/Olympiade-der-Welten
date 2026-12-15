@@ -34,7 +34,7 @@ describe("Zeitfahren Iso-Welt (Z1 bis Z3)", () => {
   });
   it("liest die Umrechnung aus KERN_ANSICHTEN und kennt die ganzzahligen Zoomstufen", () => {
     expect(code).toContain("KERN_ANSICHTEN.raute");
-    expect(code).toMatch(/ZF_ISO_STUFEN=Object\.freeze\(\{weit:24,mittel:48,nah:72\}\)/);
+    expect(code).toMatch(/ZF_ISO_STUFEN=Object\.freeze\(\{weit:24,mittel:48,nah:72,kontakt:96\}\)/);
   });
   it("haelt die Schnittregeln: Ansage 1,0 s, mindestens 3 s zwischen harten Schnitten", () => {
     expect(code).toContain("rennT-k.cutSeit>=3");

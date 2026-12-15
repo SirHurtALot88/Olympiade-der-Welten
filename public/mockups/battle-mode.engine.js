@@ -57508,7 +57508,7 @@
   let zfAnsichtQa=null;                       // QA-Schalter: "seite" = alte Seitenansicht
   const ZF_ISO_WB=64, ZF_ISO_HB=44;           // Welt in Kacheln
   const ZF_ISO_HM=0.08;                       // Meter je Hoehenpunkt der alten Seitenansicht (50 -> 4 m)
-  const ZF_ISO_STUFEN=Object.freeze({weit:24,mittel:48,nah:72});
+  const ZF_ISO_STUFEN=Object.freeze({weit:24,mittel:48,nah:72,kontakt:96});   // S2 (PM 15.12.): "kontakt" = noch naeher, nur im Regie-Halt eines Tackles an der Engstelle
   const ZF_ISO_UNTEN=-3;                      // Sockel der Welt in Metern
   const ZF_ISO_PUNKTE=Object.freeze([[7,5],[19,5],[19,11],[57,11],[57,29],[30,29],[30,35],[13,35],[13,15]]);
   const ZF_ISO_SCHLUCHT=Object.freeze({x0:44,y0:18,y1:22,boden:-2});
@@ -58008,7 +58008,7 @@
       if(k.einstellung!==titel||k.id!==halt.b.id){
         k.id=halt.b.id; k.cutSeit=rennT; k.cutBis=null; k.ansage="";
         k.x=zx; k.y=zy;      // harter Schnitt: Opfer sofort in der Bildmitte (bisher nur bei mehr als 3 Einheiten Abstand; bei Abfahrten und laengeren Strecken lag das Opfer sonst anfangs unten ausserhalb des Bildes)
-        k.einstellung=titel; k.stufe="nah"; k.stufeSeit=rennT;
+        k.einstellung=titel; k.stufe=(halt.art==="raus"||halt.art==="abprall")&&zfAbsListe?"kontakt":"nah"; k.stufeSeit=rennT;
       }
       k.grund=eisSturz?halt.b.n+" rutscht auf dem Eis aus":halt.a.n+" und "+halt.b.n+(halt.art==="sturz"?": Sturz von der Brücke":halt.art==="abprall"?": Angriff abgeprallt":": raus aus der Spur");
     }else if(fok){
@@ -58162,7 +58162,7 @@
     const k=zfIsoK, kh=zfIsoKarteHit;
     ctx.save(); ctx.textAlign="left";
     // Breite nach dem Text (bis ein Drittel des Bildes), lange Saetze brechen um statt mit "..." abgeschnitten zu werden (13.12.)
-    const kopf=k.einstellung.toUpperCase()+" · "+k.stufe, text=k.ansage||k.grund||"";
+    const kopf=k.einstellung.toUpperCase()+" · "+(k.stufe==="kontakt"?"nah":k.stufe), text=k.ansage||k.grund||"";
     ctx.font="800 10px "+ZF_SCHRIFT; const wKopf=ctx.measureText(kopf).width;
     ctx.font="600 9.5px "+ZF_SCHRIFT;
     const wMax=Math.max(212,Math.min(W*0.33,330)), umbruch=(t,b)=>{ const zl=[]; let z=""; for(const wort of String(t).split(" ")){ const t2=z?z+" "+wort:wort; if(z&&ctx.measureText(t2).width>b){ zl.push(z); z=wort; } else z=t2; } if(z)zl.push(z); return zl; };
@@ -58783,7 +58783,7 @@
       prop(gc.tor,a.gx+a.tx*3.2,a.gy+a.ty*3.2,a.h*ZFH_PX,gc.torSk,{tor:true,spiegel:quer(a)}); prop(gc.tor,b.gx,b.gy,b.h*ZFH_PX,gc.torSk,{tor:true,spiegel:quer(b)});
       }
     }
-    (BA().zwischenzeiten||[]).forEach((fr)=>{ const a=wp(fr,4.6); prop(gc.tafel,a.gx,a.gy,a.h*ZFH_PX,gc.tafelSk,{tafel:true}); });
+    (BA().zwischenzeiten||[]).forEach((fr)=>{ const a=wp(fr,Math.max(4.6,zfHHalbBreite(EXT+fr*L)+2.6));   /* S2 (PM 15.12.): Requisiten nie auf die Fahrbahn, auch nicht, wo der Weg breiter ist (Ueberholstelle) */ prop(gc.tafel,a.gx,a.gy,a.h*ZFH_PX,gc.tafelSk,{tafel:true}); });
     if(!gc.req)for(let s=1.2,k=0;s<EXT;s+=2.4,k++){ const m=k%2?gc.start[0]:gc.start[1]; for(const sg of [-3.7,3.7]){ const a=posS(s,sg); prop(m,a.gx,a.gy,a.h*ZFH_PX,1.4); } }
     const R=zfHMul(thema.deko.saat||77), dekoTypen=thema.deko.typen, tot=dekoTypen.reduce((a,b)=>a+b[1],0), S=G.schlucht;
     if(gc.req)zfHReqSetzen(w,gc,thema,{prop,posS,hAt,cellTyp,wp,WB,HB,EXT,L,len,D,S});
@@ -59698,6 +59698,7 @@
     tackle:Object.freeze({basis:0.30,jeGroesse:0.06,jeKraft:0.25,min:0.05,max:0.75})
   });
   let zfAbsListe=null, zfAbsBelag=[], zfAbsBreite=[], zfAbsSig="", zfAbsSaat=0;
+  const zfAbsMarkeN=new WeakMap();           // nur Bild: Laeufer -> {t0,dauer,rolle:"a"|"b",ok,gegen} fuer Ring und Pfeil beim Tackle an der Engstelle
   let ZF_ABS_QA=null;                       // nur Messhebel (Aufnahme, Test): {risiko:bool|null, sturz:bool, tackle:"ok"|"fehl"|null, saat:Zahl (anderes Streckenbild)}
   const zfAbsStat=[];                       // je Etappe die Zaehler (Sonde zfAbschnitte)
   const zfAbsEis=new WeakMap(), zfAbsStau=new WeakMap(), zfAbsFrei=new WeakMap(), zfAbsCd=new WeakMap();
@@ -59734,7 +59735,7 @@
     }
     zfAbsBreite.sort((p,q)=>p.von-q.von);
     // --- UNTERGRUND Schnee: zwei bis vier getrennte Stuecke, zusammen 30 bis 45 %
-    const ks=feld?2+Math.floor(H(50)*3):1+Math.floor(H(50)*2), T=0.30+0.15*H(51), bw2=(b-a)/ks;
+    const ks=feld?2+Math.floor(H(50)*2):1+Math.floor(H(50)*2), T=0.30+0.15*H(51), bw2=(b-a)/ks;
     const rohL=[]; for(let i=0;i<ks;i++)rohL.push(0.7+0.6*H(52+i));
     const rohS=rohL.reduce((p,q)=>p+q,0);
     for(let i=0;i<ks;i++){
@@ -59755,13 +59756,35 @@
       }
     }
     zfAbsBelag.push(...eis); zfAbsBelag.sort((p,q)=>p.von-q.von);
-    // --- Zusammenfassung zu einer Liste von Abschnitten (Anzeige, Sonde): alle Grenzen beider Schichten
-    const cut=new Set([0,1,a,b]); for(const z of [...zfAbsBelag,...zfAbsBreite]){ cut.add(z.von); cut.add(z.bis); }
-    const pts=[...cut].filter(x=>x>=0&&x<=1).sort((p,q)=>p-q), L=[];
-    for(let i=0;i<pts.length-1;i++){
-      const x0=pts[i], x1=pts[i+1]; if(x1-x0<0.002)continue;
-      const mid=(x0+x1)/2, bz=zfAbsBelagAn(mid), br=zfAbsBreiteAn(mid), art=mid<a?"start":mid>b?"ziel":(br?br.art:"normal");
-      L.push({von:x0,bis:x1,belag:bz?bz.art:"geraeumt",art,spuren:art==="start"||art==="ziel"?6:(br?br.spuren:3)});
+    // --- Zusammenfassung zu einer Liste von Abschnitten (Anzeige, Sonde): alle Grenzen beider Schichten. PM-Sichtung 15.12.: Konzept 12 bis 16 Abschnitte je Etappe.
+    //     Zu viele: zuerst Eisflaechen, dann Engstellen (samt Ueberholstelle) weglassen; zu wenige: zusaetzliche Ueberholstellen auf freier Strecke (Konzept: Spuren 4 bis 5) einstreuen.
+    const bauL=()=>{
+      zfAbsBreite.sort((p,q)=>p.von-q.von); zfAbsBelag.sort((p,q)=>p.von-q.von);
+      const cut=new Set([0,1,a,b]); for(const z of [...zfAbsBelag,...zfAbsBreite]){ cut.add(z.von); cut.add(z.bis); }
+      const pts=[...cut].filter(x=>x>=0&&x<=1).sort((p,q)=>p-q), R=[];
+      for(let i=0;i<pts.length-1;i++){
+        const x0=pts[i], x1=pts[i+1]; if(x1-x0<0.002)continue;
+        const mid=(x0+x1)/2, bz=zfAbsBelagAn(mid), br=zfAbsBreiteAn(mid), art=mid<a?"start":mid>b?"ziel":(br?br.art:"normal");
+        R.push({von:x0,bis:x1,belag:bz?bz.art:"geraeumt",art,spuren:art==="start"||art==="ziel"?6:(br?br.spuren:3)});
+      }
+      return R;
+    };
+    const ZIEL_MAX=16, ZIEL_MIN=12;
+    let L=bauL();
+    for(let n=0;L.length>ZIEL_MAX&&n<12;n++){
+      const ie=zfAbsBelag.map(z=>z.art).lastIndexOf("eis"), ne=zfAbsBreite.filter(z=>z.art==="engstelle"||z.art==="nadeloehr").length;
+      if(ie>=0&&ne<=1){ zfAbsBelag.splice(ie,1); }
+      else { const ix=zfAbsBreite.map(z=>z.art).lastIndexOf("engstelle"); const ix2=ix>=0?ix:zfAbsBreite.map(z=>z.art).lastIndexOf("nadeloehr"); if(ix2<0)break; zfAbsBreite.splice(ix2,zfAbsBreite[ix2+1]&&zfAbsBreite[ix2+1].art==="ueberhol"?2:1); }
+      L=bauL();
+    }
+    const ziel=ZIEL_MIN+Math.floor(H(90)*(ZIEL_MAX-ZIEL_MIN+1));
+    for(let n=0;L.length<ziel&&n<40;n++){
+      const lu=0.030+0.020*H(91+n), x0=a+0.01+H(131+n)*(b-a-0.02-lu), x1=x0+lu;
+      if(imBrk(x0,x1)||zfAbsBreite.some(z=>zfAbsUeber(x0,x1,z.von,z.bis,0.004)))continue;
+      const alt=zfAbsBreite.slice();
+      zfAbsBreite.push({von:x0,bis:x1,art:"ueberhol",spuren:ZF_ABS.spuren.ueberhol});
+      const L2=bauL(); if(L2.length>ZIEL_MAX){ zfAbsBreite.length=0; zfAbsBreite.push(...alt); continue; }
+      L=L2;
     }
     zfAbsListe=L;
     const q4=(x)=>Math.round(x*10000);
@@ -59864,12 +59887,12 @@
         zfKoSperre(u,zu,"stoss",0.3,0.85); zfKoSperre(b,zb,"taumeln",0.6,0.35); zfKoTaumelN.set(b,{t0:rennT,dauer:ZF_KO_TAUMEL_S/DS,b:u});
         feed(b.seite,b.n+" wird an der Engstelle von "+u.n+" zur Seite gedrückt.",true,"Tackle gelingt · "+cap,"engstelle");
         kommentarEreignis("allg_foul",{name:u.n,gegen:b.n});
-        ereignis("raus"); zfKoSchnittSetzen(u,b,"raus");
+        ereignis("raus"); zfKoSchnittSetzen(u,b,"raus"); zfAbsMarkeSetzen(u,b,true);
       } else {
         st.abprall++; R.abgeprallt++;
         zfKoSperre(u,zu,"abprall",0.6,0); zfKoTaumelN.set(u,{t0:rennT,dauer:ZF_KO_TAUMEL_S/DS,b});
         feed(u.seite,u.n+" prallt an der Engstelle an "+b.n+" ab.",true,"Angriff misslungen · "+cap,"abprall");
-        ereignis("abprall"); zfKoSchnittSetzen(u,b,"abprall");
+        ereignis("abprall"); zfKoSchnittSetzen(u,b,"abprall"); zfAbsMarkeSetzen(u,b,false);
       }
     }
     // erledigte Freigaben aufraeumen: wer weit vor dem Mann liegt, braucht keine mehr
@@ -59892,19 +59915,36 @@
   // eigene Schicht (Ueberlappung ersetzt, kein Doppelstrich), die Schicht liegt nur auf Weg-Bildpunkten. Danach kleine Flecken: Schneewehen, Eisglanz und Risse im Pixel-Raster.
   function zfAbsAtlasMalen(rg,w,scr,rv,AW,AH,leinwand){
     if(!zfAbsListe||!zfAbsBelag.length)return;
-    const TL=leinwand(AW,AH,true), tl=TL.getContext("2d"); tl.imageSmoothingEnabled=false;
-    const farbe={schnee:[240,246,253,0.68],eis:[148,208,240,0.60]};
+    // PM-Sichtung 15.12.: kein Raster, keine geraden Kanten. Der Belag besteht aus kleinen deckenden Zellen (0,3 m), die nur dort gesetzt werden, wo eine weiche Rauschkarte
+    // (Verwehungen, Weg-Spur frei, mehr Schnee am Rand) die Schwelle ueberschreitet; Anfang und Ende laufen ueber die Staerke-Rampe unregelmaessig aus, das Pflaster schimmert durch.
     const fracVon=(s)=>(s-w.EXT)/w.L;
-    for(let s=0;s<w.len-0.01;s+=0.5){
-      const s1=Math.min(w.len,s+0.5), fm=fracVon((s+s1)/2), z=zfAbsBelagAn(fm); if(!z)continue;
-      const st=zfAbsStaerke(z,fm); if(st<=0.01)continue;
-      const c=farbe[z.art], a0=scr(...rv(s,-1)), a1=scr(...rv(s,1)), b0=scr(...rv(s1,-1)), b1=scr(...rv(s1,1));
-      const mx=(a0[0]+a1[0]+b0[0]+b1[0])/4, my=(a0[1]+a1[1]+b0[1]+b1[1])/4, P=[a0,a1,b1,b0].map(p=>{ const dx=p[0]-mx, dy=p[1]-my, l=Math.hypot(dx,dy)||1; return [p[0]+dx/l*1.4,p[1]+dy/l*1.4]; });
-      const x0=Math.floor(Math.min(...P.map(p=>p[0]))), y0=Math.floor(Math.min(...P.map(p=>p[1]))), x1=Math.ceil(Math.max(...P.map(p=>p[0]))), y1=Math.ceil(Math.max(...P.map(p=>p[1])));
-      tl.save(); tl.beginPath(); tl.moveTo(P[0][0],P[0][1]); for(let i=1;i<4;i++)tl.lineTo(P[i][0],P[i][1]); tl.closePath(); tl.clip();
-      tl.clearRect(x0,y0,x1-x0,y1-y0); tl.fillStyle="rgba("+c[0]+","+c[1]+","+c[2]+","+(c[3]*st).toFixed(3)+")"; tl.fillRect(x0,y0,x1-x0,y1-y0); tl.restore();
-    }
-    rg.save(); rg.globalCompositeOperation="source-atop"; rg.drawImage(TL,0,0);
+    const vn=(x,y,sd)=>{ const x0=Math.floor(x), y0=Math.floor(y), fx=x-x0, fy=y-y0, u=fx*fx*(3-2*fx), v=fy*fy*(3-2*fy), h=(i,j)=>kernHash(x0+i,y0+j,sd);
+      return (h(0,0)*(1-u)+h(1,0)*u)*(1-v)+(h(0,1)*(1-u)+h(1,1)*u)*v; };
+    const PAL={schnee:[[255,255,255],[240,246,253],[216,229,246],[188,208,236]], eis:[[226,244,255],[190,228,250],[158,212,242],[128,190,230]]};
+    const TLS={schnee:leinwand(AW,AH,true), eis:leinwand(AW,AH,true)}, DS=0.13;
+    for(const k in TLS){ TLS[k].getContext("2d").imageSmoothingEnabled=false; }
+    zfAbsBelag.forEach((z,zi)=>{
+      const tl=TLS[z.art].getContext("2d"), sA=Math.max(0,w.EXT+z.von*w.L-1), sB=Math.min(w.len-0.01,w.EXT+z.bis*w.L+1), pal=PAL[z.art], schnee=z.art==="schnee";
+      let prev=null;
+      for(let s=sA;s<sB;s+=DS){
+        const fm=fracVon(s+DS/2), env=zfAbsStaerke(z,fm); if(env<=0.01){ prev=null; continue; }
+        const hb=Math.max(1,zfHHalbBreite(s+DS/2)), nq=Math.max(4,Math.round(2*hb/(DS*1.3))), row=[];
+        for(let qi=0;qi<=nq;qi++)row.push(scr(...rv(s,-1+2*qi/nq)));
+        const row1=[]; for(let qi=0;qi<=nq;qi++)row1.push(scr(...rv(s+DS,-1+2*qi/nq)));
+        for(let qi=0;qi<nq;qi++){
+          const qn=-1+2*(qi+0.5)/nq, qm=qn*hb, aq=Math.abs(qn);
+          const n1=vn((s+zi*37)/3.2,qm/2.6+zi*11,0x51), n2=vn((s+zi*13)/1.6,qm/1.3,0x52), n2b=vn((s+zi*29)/0.55,qm/0.5,0x54), n3=kernHash(Math.round(s/DS)+zi*7919,qi,0x53), nz=0.62*n2+0.38*n2b;
+          const cov=schnee?env*(0.52+0.45*Math.pow(aq,1.3)+0.6*(n1-0.4)):env*(0.80+0.3*(n1-0.5));    // Schnee: am Rand dicker, in der Fahrspur duenn, Verwehungen; Eis: fast durchgehend
+          if(cov<=nz*0.9)continue;
+          const c=pal[Math.min(pal.length-1,Math.floor((n2b*0.45+n1*0.35+n3*0.2+(1-env)*0.35)*pal.length))];
+          const P=[row[qi],row[qi+1],row1[qi+1],row1[qi]], mx=(P[0][0]+P[1][0]+P[2][0]+P[3][0])/4, my=(P[0][1]+P[1][1]+P[2][1]+P[3][1])/4;
+          tl.fillStyle="rgb("+c[0]+","+c[1]+","+c[2]+")"; tl.beginPath();
+          P.forEach((pt,m)=>{ const dx=pt[0]-mx, dy=pt[1]-my, l=Math.hypot(dx,dy)||1, x=pt[0]+dx/l*1.4, y=pt[1]+dy/l*1.4; if(m)tl.lineTo(x,y); else tl.moveTo(x,y); });
+          tl.closePath(); tl.fill();
+        }
+      }
+    });
+    rg.save(); rg.globalCompositeOperation="source-atop"; rg.globalAlpha=0.86; rg.drawImage(TLS.schnee,0,0); rg.globalAlpha=0.66; rg.drawImage(TLS.eis,0,0); rg.globalAlpha=1;
     // Flecken (feste Hashes, Pixel-Raster 2): Schneewehen mit blauem Schatten, Eisglanz und Risse
     const G=2, blk=(x,y,wd,ht,f)=>{ rg.fillStyle=f; rg.fillRect(Math.round(x/G)*G,Math.round(y/G)*G,wd*G,ht*G); };
     const hoeheAt=(s)=>{ const f=zfHK(s,0,w.len)/w.SCHRITT, k=Math.min(w.n-2,Math.floor(f)); return zfHL(w.rhPx[k],w.rhPx[k+1],f-k); };
@@ -59927,6 +59967,41 @@
       }
     });
     rg.restore();
+  }
+  // Ring und Pfeil beim Tackle (nur Bild, PM-Sichtung 15.12.: im Gedraenge muss erkennbar sein, wer wen tackelt): Angreifer orange (Abprall blau), Getackelter gelb, dazwischen ein Pfeil.
+  function zfAbsMarkeSetzen(a,b,ok){ const dauer=2.6/zfKoDS(); zfAbsMarkeN.set(a,{t0:rennT,dauer,rolle:"a",ok,gegen:b}); zfAbsMarkeN.set(b,{t0:rennT,dauer,rolle:"b",ok,gegen:a}); }
+  // Aufruf je Figur in der Zeichenschleife (65-02): nur merken, wo sie steht; gezeichnet wird NACH allen Figuren (zfAbsMarkePost), damit kein grosser Nachbar Ring und Pfeil verdeckt.
+  function zfAbsMarke(u,x,y,sk){
+    const m=zfAbsMarkeN.get(u); if(!m||rennT<m.t0-1e-6||rennT>=m.t0+m.dauer)return;
+    m.x=x; m.y=y; m.sk=sk; m.bild=rennT;
+  }
+  function zfAbsMarkePost(textF){
+    for(const a of LAEUFER){
+      const m=zfAbsMarkeN.get(a); if(!m||m.rolle!=="a"||m.bild!==rennT)continue;
+      const mb=zfAbsMarkeN.get(m.gegen); if(!mb||mb.bild!==rennT)continue;
+      const p=(rennT-m.t0)/m.dauer, g=Math.max(2,Math.round(zfIsoStufe()/18)), sk=m.sk, e=g*sk*0.42, al=0.95*(p<0.8?1:(1-p)/0.2), puls=1+0.1*Math.sin(p*18);   // e = eine Ring-Einheit in Bildpunkten
+      const fa=m.ok?"#ff7a2a":"#7fc4ff", fb="#ffe14a", ya=m.y+16, yb=mb.y+16;
+      ctx.save(); ctx.globalAlpha=al; ctx.lineWidth=Math.max(2,g*0.7); ctx.imageSmoothingEnabled=false;
+      for(const [x,y,f,r] of [[mb.x,yb,fb,10],[m.x,ya,fa,8]]){ ctx.strokeStyle=f; ctx.beginPath(); ctx.ellipse(x,y,r*e*puls,r*e*0.5*puls,0,0,6.283); ctx.stroke(); }
+      const dx=mb.x-m.x, dy=yb-ya, l=Math.hypot(dx,dy);
+      if(l>14*e){
+        const ux=dx/l, uy=dy/l, x0=m.x+ux*9*e, y0=ya+uy*4.5*e, x1=mb.x-ux*11*e, y1=yb-uy*5.5*e;
+        ctx.strokeStyle=fa; ctx.fillStyle=fa; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x1+ux*3*e,y1+uy*3*e); ctx.lineTo(x1-uy*3*e,y1+ux*3*e); ctx.lineTo(x1+uy*3*e,y1-ux*3*e); ctx.closePath(); ctx.fill();
+      }
+      // Pfeilspitzen ueber den Koepfen und die Beschriftung: wer (orange) tackelt wen (gelb)
+      const kopf=(x,y,f)=>{ ctx.fillStyle=f; ctx.beginPath(); ctx.moveTo(x,y-46*sk*0.9); ctx.lineTo(x-5*e,y-46*sk*0.9-9*e); ctx.lineTo(x+5*e,y-46*sk*0.9-9*e); ctx.closePath(); ctx.fill(); };
+      kopf(mb.x,mb.y,fb); kopf(m.x,m.y,fa);
+      const fs=Math.round(4.2*g+8), t1=a.n.toUpperCase(), t2="  \u25B6  ", t3=m.gegen.n.toUpperCase(), t4=m.ok?"   Tackle gelingt":"   Abprall";
+      ctx.font="bold "+fs+"px 'Barlow Condensed', sans-serif"; ctx.textAlign="left"; ctx.textBaseline="middle";
+      const w1=ctx.measureText(t1).width, w2=ctx.measureText(t2).width, w3=ctx.measureText(t3).width, w4=ctx.measureText(t4).width, tw=w1+w2+w3+w4+fs, th=fs*1.6;
+      const cx=(m.x+mb.x)/2, cy=Math.min(m.y,mb.y)-46*sk*0.9-18*e-th*0.7, x0=cx-tw/2+fs/2;
+      ctx.globalAlpha=al*0.86; ctx.fillStyle="#0b1424"; ctx.fillRect(cx-tw/2,cy-th/2,tw,th);
+      ctx.globalAlpha=al; ctx.strokeStyle=fa; ctx.lineWidth=2; ctx.strokeRect(cx-tw/2,cy-th/2,tw,th);
+      const T=(t,x,f)=>{ ctx.fillStyle=f; textF.call(ctx,t,x,cy+1); };
+      T(t1,x0,fa); T(t2,x0+w1,"#ffffff"); T(t3,x0+w1+w2,fb); T(t4,x0+w1+w2+w3,"#cfd8e6");
+      ctx.restore();
+    }
   }
   // Felsen an den Kanten der Engstellen (Aufruf aus 61-09 zfHWelt, nur mit eingebetteten Requisiten): vorn flache Teile (verdecken keine Figur), hinten hohe. c = {prop,posS,hAt,EXT,L}
   function zfAbsFelsen(gc,c){
@@ -71850,6 +71925,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(BA().spurt&&u.fertig==null)spurtSpikesZeichnen(u,x,y,parcSpriteArg);
       ctx.restore();
       if(zfIsoAn&&zfKoAn)zfKoEffektZeichnen(u,x,y,sk0);   // BAHN-KONTAKT (H4b, Anzeige): Treffer-Blitz, Staub, Lavaspritzer
+      if(zfIsoAn&&zfAbsListe)zfAbsMarke(u,x,y,sk0);   // S2: Ring und Pfeil Angreifer -> Getackelter an der Engstelle (nur Bild)
       // SCHNAUFEN (Task #155): Atemwolken sammeln, gezeichnet werden sie nach der Schleife (s. dort).
       if(zfAufStrecke&&zfErsch>0.3&&(zfFokusU||u.leer))zfSchnaufListe.push({x,y,u,zfErsch});
       // C6.2: BALANCE-RING (nur Climbing, `istWand()`): climbingBalanceRingZeichnen() (65-01).
@@ -72100,6 +72176,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(zfSeiteAn)zeichneZfZielEtiketten(zfZielListe,bahnLabelSchwebeBoxen);
     // SCHNAUFEN (Zeitfahren-Seitenansicht): zeitfahrenSchnaufenZeichnen() (61-06).
     zeitfahrenSchnaufenZeichnen(zfSchnaufListe);
+    if(zfIsoAn&&zfAbsListe)zfAbsMarkePost(bahnTextOrigF);   // S2: Ring, Pfeil und Beschriftung des Tackles an der Engstelle ueber allen Figuren
     ctx.globalAlpha=1;   // s. `wartet`-Dimmung oben — nichts Nachfolgendes soll sie erben.
     // S-N5b STATIONSDUELL-TAFEL MIT SIEGER (Spurt): spurtStationsduellTafelZeichnen() (63-04).
     if(BA().spurt && spurtSaeule.aktiv && !istRoute() && !istHyroxHalle())spurtStationsduellTafelZeichnen();

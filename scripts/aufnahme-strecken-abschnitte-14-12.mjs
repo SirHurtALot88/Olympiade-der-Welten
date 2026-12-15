@@ -24,7 +24,7 @@ const WELT = flag("welt", null), VIDEO = flag("video", null), STRECKE = flag("st
 const TYP = flag("typ", null);   // --typ=flach|bergig|kopfstein|dirt (14.12.): Streckentyp per Messhebel erzwingen
 const CVG = flag("cvgroesse", null);   // --cvgroesse=1920x1080: logische Leinwand wie im Arena-Vollbild (nur Aufnahme)
 const NUR_CANVAS = flag("canvas", null) !== null;   // --canvas: nur die Arena-Leinwand aufnehmen (Detailpruefung)
-const QA = flag("qa", null), EREIGNIS = flag("ereignis", null), LAYOUT = flag("layout", null), MINPOS = Number(flag("minpos", "0")), NACHL = flag("nach", "0").split(",").map(Number);   // S2 (14.12.): --qa='{"risiko":true,"sturz":true}' bzw. '{"tackle":"ok"}' (Messhebel zfAbschnitteQa), --ereignis=sturz|ausrutscher|tackle|abprall|schnee|eis|engstelle nimmt beim ersten Treffer auf (--nach=<Sim-s> spaeter noch ein Bild)
+const QA = flag("qa", null), EREIGNIS = flag("ereignis", null), LAYOUT = flag("layout", null), MINPOS = Number(flag("minpos", "0")), VOR = Number(flag("vor", "0")), PAUSE = flag("pause", null) !== null, NACHL = flag("nach", "0").split(",").map(Number);   // S2 (14.12.): --qa='{"risiko":true,"sturz":true}' bzw. '{"tackle":"ok"}' (Messhebel zfAbschnitteQa), --ereignis=sturz|ausrutscher|tackle|abprall|schnee|eis|engstelle nimmt beim ersten Treffer auf (--nach=<Sim-s> spaeter noch ein Bild)
 const KULISSE = flag("kulisse", null), ANSICHT = flag("ansicht", "iso"), GROESSEN = flag("groessen", null);   // z. B. --groessen='{"Lava Golem":10,"Johanna":2}' (nur Aufnahme)
 mkdirSync(aus, { recursive: true });
 const server = await new Promise((resolve) => {
@@ -74,6 +74,7 @@ try {
   }
   if (EREIGNIS) {   // wartet (4x), bis das Ereignis eintritt; Bild sofort bzw. --nach Sim-s spaeter
     await stelle("4×");
+    if (VOR > 0) { await seite.waitForFunction((z) => window.__arena.zfProbe().rennT >= z || window.__arena.zfProbe().done, VOR, { timeout: 600000, polling: 50 }); await stelle("1×"); }   // --vor=<Sim-s>: kurz vor dem Ereignis auf 1x
     const treffer = await seite.waitForFunction(({ e, minpos }) => {
       const A = window.__arena, st = A.zfAbschnitte && A.zfAbschnitte(), pr = A.zfProbe();
       if (pr.done) return { ende: true };
@@ -87,8 +88,10 @@ try {
       return l.length ? { eintrag: l[0], rennT: pr.rennT } : false;
     }, { e: EREIGNIS, minpos: MINPOS }, { timeout: 900000, polling: 40 });
     protokoll.treffer = await treffer.jsonValue();
-    await stelle("1×");
+    if (PAUSE) await seite.evaluate(() => document.getElementById("play").click());   // --pause: Bild genau im Kontaktmoment (Rennen steht)
+    else await stelle("1×");
     for (const dt of [0, ...NACHL.filter((v) => v > 0)]) {
+      if (PAUSE && dt > 0 && !protokoll.fortgesetzt) { protokoll.fortgesetzt = true; await seite.evaluate(() => document.getElementById("play").click()); await stelle("1×"); }
       if (dt > 0) { const t0 = protokoll.treffer.rennT; await seite.waitForFunction((z) => window.__arena.zfProbe().rennT >= z, t0 + dt, { timeout: 120000, polling: 40 }); }
       const name = `${praefix}-${EREIGNIS}${dt ? "-n" + dt : ""}.jpg`;
       if (NUR_CANVAS) await seite.locator("#cv").screenshot({ path: path.join(aus, name), type: "jpeg", quality: 90 });

@@ -78,8 +78,8 @@ describe("Strecken-Abschnitte S2: Frostpass", () => {
       const e = lauf.abschnitteStand!.etappen;
       expect(e).toHaveLength(3);
       for (const s of e) {
-        expect(s.abschnitte).toBeGreaterThanOrEqual(6);
-        expect(s.abschnitte).toBeLessThanOrEqual(26);
+        expect(s.abschnitte).toBeGreaterThanOrEqual(12);   // Konzept: 12 bis 16 Abschnitte je Etappe (PM-Sichtung 15.12.)
+        expect(s.abschnitte).toBeLessThanOrEqual(16);
         anzahl.add(s.abschnitte);
         expect(s.engstellen + s.nadeloehre).toBeLessThanOrEqual(s.art === "feld" ? 4 : 1);
         expect(s.nadeloehre).toBeLessThanOrEqual(1);
@@ -90,7 +90,7 @@ describe("Strecken-Abschnitte S2: Frostpass", () => {
         expect(s.anteilSchmal).toBeLessThan(0.15);
       }
     }
-    expect(anzahl.size).toBeGreaterThan(3);   // die Zahl schwankt von Saat zu Saat
+    expect(anzahl.size).toBeGreaterThan(1);   // die Zahl schwankt von Saat zu Saat
   });
 
   it("Tackle nur bei echter Naehe (Rechnung <= 1,4 m) und jeder Versuch endet als Erfolg oder Abprall", () => {
