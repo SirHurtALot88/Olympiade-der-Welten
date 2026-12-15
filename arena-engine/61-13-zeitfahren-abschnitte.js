@@ -1,5 +1,5 @@
   // ==================== ZEITFAHREN: STRECKEN-ABSCHNITTE S2 (Frostpass, 14.12.): Untergrund, Spuren, Engstellen, Eis ====================
-  // Konzept: docs/design/strecken-abschnitte-14-12.md Abschnitte 3 bis 6 und 19 (S2). NUR mit dem Stempel streckenAbschnitte (zfAbAn, 61-12) UND in einem Gebiet aus ZF_ABS_AN (S3: Frostpass, Wüstenpfad)
+  // Konzept: docs/design/strecken-abschnitte-14-12.md Abschnitte 3 bis 6 und 19 (S2). NUR mit dem Stempel streckenAbschnitte (zfAbAn, 61-12) UND in einem Gebiet aus ZF_ABS_AN (S3: alle vier Gebiete)
   // UND mit dem Kontakt-System (zfKoAn, wird mit dem Stempel eingeschaltet): sonst ist zfAbsListe null und jede Stelle, die danach fragt, bleibt bit-gleich
   // (Fingerabdruck). Kein rr(), kein Math.random(): alles aus kernHash und der Saat der Etappe. Neue Zustaende stehen modulweit (WeakMap, Array), nie am Laeufer.
   //
@@ -27,9 +27,16 @@
       effekt:Object.freeze(["#f2fbff","#8fd0ff","#dff1ff","#a9cfe8"])}),
     wuestenpfad:Object.freeze({tief:"Sand",glatt:"Schotter",glattIn:"auf dem Schotter",sturz:"Schottersturz",art:"wueste",alpha:Object.freeze([0.96,0.86]),
       pal:Object.freeze({schnee:[[238,208,148],[226,190,126],[210,172,104],[192,152,88]],eis:[[176,126,92],[154,108,78],[132,92,66],[108,76,54]]}),
-      effekt:Object.freeze(["#fff0c8","#e0b060","#e6c88a","#b8905a"])})
+      effekt:Object.freeze(["#fff0c8","#e0b060","#e6c88a","#b8905a"])}),
+    // Moorwald: Matsch (dunkel, nass) und Bohlen (nasses Holz, rutschig). Hoellenschlund: Asche (grau, tief) und Lavakruste (dunkle Kruste mit Glutpunkten, bruechig).
+    moorwald:Object.freeze({tief:"Matsch",glatt:"Bohlen",glattIn:"auf den Bohlen",sturz:"Bohlensturz",art:"moor",alpha:Object.freeze([0.95,0.88]),
+      pal:Object.freeze({schnee:[[86,74,46],[72,62,38],[60,52,32],[48,42,28]],eis:[[120,90,56],[102,76,48],[86,64,40],[70,52,34]]}),
+      effekt:Object.freeze(["#dff0b8","#8fb060","#7a6a46","#54462c"])}),
+    hoellenschlund:Object.freeze({tief:"Asche",glatt:"Lavakruste",glattIn:"auf der Lavakruste",sturz:"Krustensturz",art:"hoelle",alpha:Object.freeze([0.95,0.9]),
+      pal:Object.freeze({schnee:[[96,86,80],[78,68,62],[60,52,48],[44,38,36]],eis:[[74,48,44],[58,38,36],[44,30,30],[32,22,24]]}),
+      effekt:Object.freeze(["#ffe6b0","#ff8a2a","#7a6e6a","#463e3c"])})
   });
-  const ZF_ABS_AN=Object.freeze(["frostpass","wuestenpfad"]);   // Gebiete mit Abschnitten (Moorwald, Hoellenschlund folgen nach der PM-Sichtung der Wueste)
+  const ZF_ABS_AN=Object.freeze(["frostpass","wuestenpfad","moorwald","hoellenschlund"]);   // Gebiete mit Abschnitten (alle vier)
   const zfAbsGeb=()=>ZF_ABS_GEB[zfRfGebiet()]||ZF_ABS_GEB.frostpass;
   const ZF_ABS_L=290;   // Nennlaenge des Weges in Metern (S1: 280 bis 300): Meterabstaende in der RECHNUNG; Bild und Rechnung weichen hoechstens 5 % ab
   const ZF_ABS=Object.freeze({
@@ -309,6 +316,14 @@
           // Sand: kleine Duenen-Wellen (hell oben, warmer Schatten darunter); Schotter: einzelne Kiesel verstreut, helle und dunkle, nie in einer Reihe (keine Linien)
           if(z.art==="schnee"){ const nb=2+Math.floor(h(3)*4); for(let b=0;b<nb;b++){ const ox=(b-nb/2)*G*2.4+(h(4+b)-0.5)*3, oy=(h(10+b)-0.5)*2.4, bw=2+Math.floor(h(20+b)*3); blk(p[0]+ox,p[1]+oy+G,bw,1,"rgba(140,92,48,0.5)"); blk(p[0]+ox,p[1]+oy,bw,1,"rgba(255,236,190,0.9)"); } }
           else { const nk=3+Math.floor(h(3)*4); for(let b=0;b<nk;b++){ const ox=(h(4+b)-0.5)*G*9, oy=(h(10+b)-0.5)*G*4, hell=h(20+b)<0.5; blk(p[0]+ox,p[1]+oy+G,1,1,"rgba(60,40,24,0.55)"); blk(p[0]+ox,p[1]+oy,1+(h(30+b)<0.4?1:0),1,hell?"rgba(226,196,156,0.9)":"rgba(70,46,32,0.85)"); } }
+        } else if(GB.art==="moor"){
+          // Matsch: nasse Glanzpunkte (hell-gruen) in dunklen Tuempeln; Bohlen: einzelne Moosflecken und helle Holzsplitter (keine Linien)
+          if(z.art==="schnee"){ const nb=2+Math.floor(h(3)*4); for(let b=0;b<nb;b++){ const ox=(b-nb/2)*G*2.2+(h(4+b)-0.5)*3, oy=(h(10+b)-0.5)*2.4, bw=2+Math.floor(h(20+b)*3); blk(p[0]+ox,p[1]+oy+G,bw,1,"rgba(30,26,16,0.6)"); blk(p[0]+ox,p[1]+oy,bw,1,h(30+b)<0.5?"rgba(150,176,104,0.8)":"rgba(120,104,66,0.9)"); } }
+          else { const nk=3+Math.floor(h(3)*4); for(let b=0;b<nk;b++){ const ox=(h(4+b)-0.5)*G*9, oy=(h(10+b)-0.5)*G*4, moos=h(20+b)<0.5; blk(p[0]+ox,p[1]+oy+G,1,1,"rgba(34,24,14,0.55)"); blk(p[0]+ox,p[1]+oy,1+(h(30+b)<0.4?1:0),1,moos?"rgba(96,140,70,0.9)":"rgba(176,146,98,0.9)"); } }
+        } else if(GB.art==="hoelle"){
+          // Asche: graue Haeufchen mit dunklem Schatten; Lavakruste: einzelne Glutpunkte (orange, gelb im Kern) zwischen dunklen Schollen, nie in einer Reihe
+          if(z.art==="schnee"){ const nb=2+Math.floor(h(3)*4); for(let b=0;b<nb;b++){ const ox=(b-nb/2)*G*2.2+(h(4+b)-0.5)*3, oy=(h(10+b)-0.5)*2.4, bw=2+Math.floor(h(20+b)*3); blk(p[0]+ox,p[1]+oy+G,bw,1,"rgba(20,16,18,0.6)"); blk(p[0]+ox,p[1]+oy,bw,1,"rgba(150,142,142,0.85)"); } }
+          else { const nk=3+Math.floor(h(3)*5); for(let b=0;b<nk;b++){ const ox=(h(4+b)-0.5)*G*9, oy=(h(10+b)-0.5)*G*4; blk(p[0]+ox,p[1]+oy,2,1,"rgba(255,120,30,0.9)"); if(h(20+b)<0.6)blk(p[0]+ox+G*0.5,p[1]+oy,1,1,"rgba(255,214,120,0.95)"); blk(p[0]+ox,p[1]+oy+G,2,1,"rgba(20,10,10,0.5)"); } }
         } else if(z.art==="schnee"){
           const nb=2+Math.floor(h(3)*5);
           for(let b=0;b<nb;b++){ const ox=(b-nb/2)*G*2.1+(h(4+b)-0.5)*3, oy=(h(10+b)-0.5)*2; blk(p[0]+ox,p[1]+oy+G,2+Math.floor(h(20+b)*2),1,"rgba(120,150,190,0.55)"); blk(p[0]+ox,p[1]+oy,2+Math.floor(h(20+b)*2),1,"rgba(255,255,255,0.92)"); }
