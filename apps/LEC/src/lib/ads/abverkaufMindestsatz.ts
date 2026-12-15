@@ -241,3 +241,16 @@ export const ABVERKAUF_ARTIKEL: ReadonlySet<string> = new Set([
 export function abverkaufMindestsatz(articleId: string, tag: string): number | null {
   return tag < ABVERKAUF_ENDE && ABVERKAUF_ARTIKEL.has(articleId) ? ABVERKAUF_MINDESTSATZ : null;
 }
+
+/**
+ * Los für den Test 15 % gegen 20 % (Chris, 15.12.2026): FNV-1a (32 Bit) über die UTF-16-Codeeinheiten der Artikel-Id,
+ * ungerader Wert = 20 %, gerader = 15 %. Dieselbe Formel läuft im Browser, darum nicht ändern.
+ */
+export function ladenhueterTestArm(articleId: string): 15 | 20 {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < articleId.length; i++) {
+    h ^= articleId.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h % 2 === 1 ? 20 : 15;
+}
