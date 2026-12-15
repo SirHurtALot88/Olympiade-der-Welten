@@ -4,6 +4,7 @@ import { beziehungenVon, spielerBeziehungenVon } from "@/lib/beziehungen/spieler
 import { spielerBeziehungenRegelAktivFuer } from "@/lib/resolve/spieler-beziehungen-regel";
 import { INJURY_PERFORMANCE_MULTIPLIER } from "@/lib/fatigue/fatigue-calibration";
 import type { ArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
+import { beziehungenFuerMotor, beziehungenStandFuerArena } from "@/lib/beziehungen/arena-beziehungen";
 import {
   buildFormMoralMultipliers,
   isFormMoralEnabled,
@@ -50,6 +51,11 @@ export type ArenaSpieler = {
    * den Default-Faktor 1.0 zurueck.
    */
   groesse: number | null;
+  /**
+   * BEZIEHUNGEN (B4, 15.12., lib/beziehungen/arena-beziehungen.ts): was dieser Spieler von anderen haelt, Name -> Zahl -1 (Erzfeind) bis +1 (Bund), nur Rivale/Freund und staerker. Der Kampf-Motor (TDM)
+   * schiebt damit Zielwahl und Unterstuetzung um hoechstens 0,3. NUR gesetzt, wenn der Stempel `spielerBeziehungenRegel` gilt und es wirksame Beziehungen gibt; sonst fehlt das Feld ganz.
+   */
+  beziehungen?: Record<string, number>;
   /**
    * BEZIEHUNGEN (15.12., Scheibe B3b, docs/design/beziehungen-b3b-zeitfahren-15-12.md): was dieser Spieler von anderen haelt, NUR Namen und Werte
    * ab Rivale/Freund (|Wert| >= 30, -100..+100, gerichtet). Gesetzt nur, wenn die Regel `spielerBeziehungenRegel` gilt UND es solche Beziehungen gibt;
@@ -209,6 +215,14 @@ export function buildArenaTeam(
   // jeder Spieler exakt wie vorher (gleiche Referenz, kein Rechenschritt).
   const formMoral = isFormMoralEnabled() ? buildFormMoralMultipliers(gameState, teamId) : null;
   const gesperrt = verletzungsstand?.gesperrt;
+  // BEZIEHUNGEN (B4): nur hinter dem Stempel; Namen je ID einmal nachschlagen (nur eindeutige Namen, der Motor kennt Spieler nur nach Namen).
+  const beziehungsStand = beziehungenStandFuerArena(gameState);
+  const namenZaehler = new Map<string, number>();
+  if (beziehungsStand) for (const player of gameState.players) namenZaehler.set(player.name, (namenZaehler.get(player.name) ?? 0) + 1);
+  const eindeutigerName = (id: string): string | null => {
+    const name = spielerById.get(id)?.name;
+    return name && namenZaehler.get(name) === 1 ? name : null;
+  };
   const beziehungen = spielerBeziehungenRegelAktivFuer(gameState) ? spielerBeziehungenVon(gameState) : null;
   for (const playerId of spielerIds) {
     if (gesperrt && gesperrt.size > 0 && gesperrt.has(`${teamId}::${playerId}`)) continue;
@@ -218,6 +232,8 @@ export function buildArenaTeam(
     const player = override ? { ...basisSpieler, attributeSheetStats: override } : basisSpieler;
     if (!hatVollstaendigeAttribute(player)) continue;
     const arenaSpieler = zuArenaSpieler(player);
+    const beziehungenTdm = beziehungsStand ? beziehungenFuerMotor(beziehungsStand, playerId, eindeutigerName) : undefined;
+    if (beziehungenTdm) arenaSpieler.beziehungen = beziehungenTdm;
     if (beziehungen) {
       const bz = bezugsMap(beziehungen, playerId, spielerById);
       if (bz) arenaSpieler.bz = bz;

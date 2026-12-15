@@ -87,22 +87,28 @@ export function istEchteNaehe(b: Pick<Begegnung, "abstandM">, disziplinId: strin
   return typeof abstand === "number" && Number.isFinite(abstand) && abstand >= 0 && abstand <= naeheGrenzeM(disziplinId) + 1e-9;
 }
 
-/** Eine Zeile des Kontakt-Protokolls, wie `spieleBahnMitSupport` sie als `begegnungen` ausgibt (Namen statt IDs). */
+/** Eine Zeile des Kontakt-Protokolls, wie `spieleBahnMitSupport` bzw. `spieleTdmGefechtMitBeziehungen` sie als `begegnungen` ausgeben (Namen statt IDs). */
 export type RoheZeitfahrenBegegnung = { art?: unknown; a?: unknown; b?: unknown; abstandM?: unknown };
 
-/** Zeitfahren-Protokoll: Rausschub = Tackle trifft, Lava-Sturz = Sturz, Anschieben/Hochziehen = Hilfe. Platz machen, Tuer zumachen, Vorbeifahren und Abprall sind keine Beziehungs-Ereignisse. */
-const ZEITFAHREN_ART: Readonly<Record<string, BegegnungsArt>> = Object.freeze({
+/**
+ * Protokoll-Arten des Motors -> Art in der Tabelle.
+ * Zeitfahren: Rausschub = Tackle trifft, Lava-Sturz = Sturz, Anschieben/Hochziehen = Hilfe. Platz machen, Tuer zumachen, Vorbeifahren und Abprall sind keine Beziehungs-Ereignisse.
+ * TDM (B4, `spieleTdmGefechtMitBeziehungen`): ausgeschaltet, hilfe (Heilung, Abfangen), rettung (Heilung bei Patient unter 30 %) tragen die Tabellen-Art schon im Protokoll.
+ */
+const PROTOKOLL_ART: Readonly<Record<string, BegegnungsArt>> = Object.freeze({
   raus: "rempler",
   sturz: "sturz",
   anschieben: "hilfe",
   hilfe: "hilfe",
+  ausgeschaltet: "ausgeschaltet",
+  rettung: "rettung",
 });
 
 /**
- * Wandelt das rohe Protokoll des Motors (Namen) in Begegnungen (IDs). `idVonName` liefert Spieler-ID und Team zu einem Namen (oder `null`, wenn der Name nicht eindeutig ist:
+ * Wandelt das rohe Protokoll des Motors (Namen) in Begegnungen (IDs). (Frueher `begegnungenAusZeitfahrenProtokoll`; der alte Name bleibt als Alias.) `idVonName` liefert Spieler-ID und Team zu einem Namen (oder `null`, wenn der Name nicht eindeutig ist:
  * dann wird nicht geraten, die Begegnung faellt weg). Unbekannte Arten fallen weg.
  */
-export function begegnungenAusZeitfahrenProtokoll(
+export function begegnungenAusProtokoll(
   roh: unknown,
   idVonName: (name: string) => { playerId: string; teamId: string | null } | null,
 ): Begegnung[] {
@@ -110,7 +116,7 @@ export function begegnungenAusZeitfahrenProtokoll(
   const aus: Begegnung[] = [];
   for (const zeile of roh as RoheZeitfahrenBegegnung[]) {
     if (!zeile || typeof zeile !== "object") continue;
-    const art = typeof zeile.art === "string" ? ZEITFAHREN_ART[zeile.art] : undefined;
+    const art = typeof zeile.art === "string" ? PROTOKOLL_ART[zeile.art] : undefined;
     if (!art || typeof zeile.a !== "string" || typeof zeile.b !== "string") continue;
     const akteur = idVonName(zeile.a);
     const ziel = idVonName(zeile.b);
@@ -126,6 +132,9 @@ export function begegnungenAusZeitfahrenProtokoll(
   }
   return aus;
 }
+
+/** Alter Name aus B2. */
+export const begegnungenAusZeitfahrenProtokoll = begegnungenAusProtokoll;
 
 /** Prueft ein persistiertes/durchgereichtes Feld und gibt nur wohlgeformte Begegnungen zurueck (fuer Vorlauf-Ablage und Preview). */
 export function leseBegegnungen(roh: unknown): Begegnung[] {

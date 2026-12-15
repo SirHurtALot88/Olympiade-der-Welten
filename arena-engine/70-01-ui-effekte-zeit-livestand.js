@@ -708,6 +708,7 @@
     // umgekehrt vor Schwebern ausweichen, wuerde der Anker bei jedem neuen Skill-Text
     // zittern statt ruhig zu stehen.
     const labelSchwebeBoxen=[];
+    gesichtsMarken.length=0; schwebeBoxenAnzeige.length=0;   // die Marken werden beim Zeichnen der Figuren neu gesammelt
     // AUFKLAERUNGS-NEBEL (B-5, Fable-Ideen Arena/I-Spy 30.09., Klasse A: reine Zeichnung,
     // keine Wirkung auf Zielwahl/Treffer/Schaden -- nur eine Sicht-Buchhaltung, WER zuletzt
     // gesehen wurde). Nur Battlefield, nur aus Sicht der eigenen Seite (Seite 0, wie die
@@ -983,7 +984,8 @@
     // Aufruf von fillText/strokeText — floats[].x/y/life selbst (und damit stepFloats())
     // bleiben unberuehrt, der Versatz wird bei jedem Frame neu berechnet. Frei stehende
     // Schweber (Normalfall) bekommen Versatz 0 und damit exakt dieselbe Position wie vorher.
-    const FLOAT_DY_TOL=16,FLOAT_ZEILENHOEHE=15,FLOAT_SICHERHEIT=6;
+    const tdmZeilen=tdmReplayAktiv()&&tdmReplay.respawn;   // TDM (B4): Schwebetexte so hoch staffeln wie die Schrift ist (sonst liegen Schaden, Status und Wort uebereinander), bis zu sieben Zeilen
+    const FLOAT_DY_TOL=tdmZeilen?17:16,FLOAT_ZEILENHOEHE=tdmZeilen?19:15,FLOAT_SICHERHEIT=tdmZeilen?9:6,FLOAT_MAX_ZEILEN=tdmZeilen?10:3,FLOAT_STATUS_ZEILEN=5;
     const floatPositionen=[]; // {x,fy,halbBreite} — fy ist die bereits versetzte Endposition
     ctx.textAlign="center";
     for(const f of floats){
@@ -1002,7 +1004,7 @@
       // ~15 px rohem Hoehenunterschied — zufaellig fast FLOAT_ZEILENHOEHE — landeten nach
       // EINEM Schritt exakt uebereinander statt getrennt). Deshalb hier hochzaehlen, bis
       // die naechste Zeile wirklich frei ist.
-      let floatVersatz=0,fy=fyBasis,frei=false;
+      let floatVersatz=0,fy=fyBasis,frei=false,statusWeg=false;
       while(!frei){
         frei=true;
         for(const p of floatPositionen){
@@ -1019,10 +1021,18 @@
             if(Math.abs(fy-p.y)<FLOAT_DY_TOL&&Math.abs(fx-p.x)<halbBreite+p.halbBreite){frei=false;break;}
           }
         }
-        if(!frei&&kr&&floatVersatz>=3)frei=true; // Raute: im Gedraenge hoechstens drei Zeilen hoch staffeln, sonst steigen die Texte aus dem Bild
+        if(frei&&tdmZeilen){   // TDM: die runden Gesichtsmarken ueber den Koepfen gehoeren dazu (Wort und Zahl liegen nicht auf dem Ring)
+          for(const m of gesichtsMarken){
+            if(Math.abs(fy-m.y)<m.r+11&&Math.abs(fx-m.x)<halbBreite+m.r+2){frei=false;break;}
+          }
+        }
+        if(!frei&&tdmZeilen&&f.status&&floatVersatz>=FLOAT_STATUS_ZEILEN){ statusWeg=true; break; }   // TDM: ist im Gedraenge kein Platz mehr, bleibt ein Status-/Persoenlichkeitswort weg, statt auf anderen Texten zu liegen
+        if(!frei&&kr&&floatVersatz>=FLOAT_MAX_ZEILEN)frei=true; // Raute: im Gedraenge hoechstens drei Zeilen hoch staffeln, sonst steigen die Texte aus dem Bild
         if(!frei){floatVersatz++;fy=fyBasis-floatVersatz*FLOAT_ZEILENHOEHE;}
       }
+      if(statusWeg){ ctx.globalAlpha=1; continue; }
       floatPositionen.push({x:fx,fy,halbBreite});
+      if(tdmZeilen&&f.life>0.15)schwebeBoxenAnzeige.push({x:fx,y:fy,hb:halbBreite});
       if(f.ansage){
         ctx.lineWidth=4;ctx.strokeStyle="rgba(8,10,14,.85)";ctx.lineJoin="round";
         ctx.strokeText(f.txt,fx,fy);
@@ -1039,7 +1049,7 @@
     if(bfPodAktiv()){ if(bfPodReplayAktiv())zeichneBfPodSpuren(); if(KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5ZeichneOrtNamen(); zeichneBfPodTafel(); }
     if(tdmReplayAktiv()&&tdmReplay.mitOrt)zeichneTdmZiele();
     // <hash-aus> FORMAT "RESPAWN" (P7): Wartezeit am Tor, Schutzring, Respawn-Licht; reine Anzeige.
-    if(tdmReplayAktiv()&&tdmReplay.respawn){ zeichneTdmRespawn(); zeichneTdmKoerper(); }
+    if(tdmReplayAktiv()&&tdmReplay.respawn){ zeichneTdmRespawn(); zeichneTdmKoerper(); zeichneTdmBeziehung(); }
     // </hash-aus>
     if(tdmReplayAktiv()&&tdmReplay.tafel>0)zeichneTdmTafel();
     // <hash-aus> P5 (13.12.): das kleine Fenster der Regie (82-04), nach allem anderen gezeichnet; reine Anzeige.
