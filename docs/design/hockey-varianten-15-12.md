@@ -71,9 +71,15 @@ Die Szenen zeigen 6 gegen 6 (Torwart plus fünf). Die Engine kennt es schon: **T
 - Die frühere Schlussminute (Auszeit, leeres Tor) ist nicht mehr im Mockup (im ersten Stand dieses PR nachzusehen) und als Zutat für A offen.
 - Posen (Schuss, Parade, Niederschlag) dürfen später vorgeschlagen werden; vorher läuft ein großer Lauf, der sammelt, welche Animationen für Synergien gebraucht werden.
 
+## 5a. Strafschießen als eigenes Spiel: Torwart-Slot und Schusszahl (Chris, 15.12. 14:25)
+
+- **Im Tor steht immer einer der Spieler des Teams, dafür gibt es einen eigenen Slot** (Chris). Die übrigen Slots sind Schützen. Bei 2 bis 6 Spielern je Team: 1 Torwart plus 1 bis 5 Schützen (bei 2 Spielern also 1 Schütze und 1 Torwart).
+- **Schusszahl: Chris will sie so, dass sich die Disziplin nicht sinnlos in die Länge zieht; noch nicht festgelegt.** Vorschlag zum Prüfen beim Bau: je Team eine feste Zahl Schüsse (etwa 10), die auf die Schützen verteilt wird (5 Schützen: je 2; 1 Schütze: höchstens 4 Versuche, dafür dann kürzer), Sudden Death höchstens 3 Zusatzrunden, danach entscheidet die Torwart-Güte. Zeit grob: im Mockup dauert ein Duell etwa 6 bis 7 s, also 20 Schüsse etwa 2,5 Minuten plus Pausen und Jubel, passend zu den 3 bis 5 Minuten. Das ist eine Schätzung vom Mockup, nichts gemessen.
+- Der Slot „Torwart“ braucht eine Eignungsprüfung gegen die Matrix (nicht anfassen, Override auf tieferer Ebene); beim Bau zu klären.
+
 ## 6. Offene Fragen an Chris
 
-1. Strafschießen als eigenes Spiel: Wie viele Versuche hat jeder Spieler (zum Beispiel 3 oder 5), und wer steht im Tor (der Torwart des Gegners oder wechselnd)?
+1. Passt die Rechnung mit etwa 10 Schüssen je Team und höchstens 3 Zusatzrunden im Sudden Death, oder soll es kürzer oder länger sein?
 2. Auszeit und leeres Tor aus der früheren Schlussminute: als Zutat für A mitnehmen?
 
 ## 7. Technik und Aufnahme
