@@ -84,6 +84,15 @@ Rein auf dem Papier, nichts gerechnet: Bild = Wertung wird erst beim Bau eines g
 2. **Hitze und Groll:** Sollen Flamme (On Fire) und Groll-Faden echte Spielwerte sein (Schütze wird gedoppelt, Revanche-Block nimmt Form mit), oder reine Anzeige?
 3. **Posen:** Dürfen Wurf, Block, Dunk, Hinfallen und Abklatschen später mit Kostenschätzung vorgeschlagen werden (Stufe 2), oder bleibt es bei den vorhandenen Posen?
 
+## 6a. Chris' Entscheidungen (15.12. 13:24)
+
+- **Formate:** das normale Spiel und das 3P-Shootout bleiben beide, Chris findet beides gut. Das 1v1 gibt es gern im Käfig, mit Zuschauern, die entscheiden (Zaun-Zeugen statt Schiri: Frage 1 mit ja beantwortet).
+- **A und B sind Spielzüge für das normale Spiel**, keine eigenen Spielarten. Sie werden ins normale Spiel eingebaut (Pick-and-Roll, Ausboxen, Steal und Fastbreak, Doppeln, Revanche).
+- **On Fire wirkt spielerisch:** ein Spieler in der Flamme performt wirklich besser, nicht nur in der Anzeige (Frage 2 mit ja beantwortet). Die genauen Werte legt der Bau-Auftrag fest, mit Stempel und Abnahme.
+- **Hallenboden:** statt der Teamnamen später die echten Logos des Heimteams. Mockup bleibt unverändert.
+- **Posen** (Wurf, Block, Dunk, Hinfall, Abklatschen) dürfen aufgenommen werden (Frage 3 mit ja beantwortet). Umfang und Kosten kommen vorab als Vorschlag.
+- Kein Umbau des Mockups, kein Bau; die Verfeinerung plant der Koordinator zentral.
+
 ## 7. Technik und Aufnahme
 
 - Kern aus dem Football-Mockup (PR #2312) und davor aus dem Fechten-Mockup (PR #2309) übernommen, Canvas-Iso HALB=24. Alles in einer Datei, Daten als Drehbuch (Zeitmarken je Figur, Ball, Linien, Effekte). Neu: Hallen- und Käfigboden mit gemalten Linien, Korbanlage in zwei Schichten (Pfosten und Brett hinter dem Ball, Ring vorn und Netz davor), Käfigzaun, Wurf-Meter, Flamme, Groll-Faden, Blick-Linien, Puste-Balken.
