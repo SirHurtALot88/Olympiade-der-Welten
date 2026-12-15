@@ -6,7 +6,7 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Varianten-Mockup nach docs/design/disziplinen-spannung-15-12.md, Abschnitt 8. Doku: docs/design/tennis-varianten-15-12.md.
-     Drei gestellte Iso-Szenen (A Schlagwahl im Doppel, B Rundlauf, C Wen greife ich an: Zielwahl im Doppel). NICHTS ist gerechnet:
+     Drei gestellte Iso-Szenen (A Schlagwahl im Doppel, B Wandtennis, C Wen greife ich an: Zielwahl im Doppel). NICHTS ist gerechnet:
      Figuren, Ball und Effekte folgen einem Drehbuch aus Zeitmarken, der Spielstand und die Verlaufskurve werden aus den Punktzeiten abgeleitet.
      Figuren (Gehen, Angriff, Treffer), Schiedsrichter (Stehen, Pfiff) und die Böden sind vorhandene Bilder; Netz, Linien, Hochstuhl, Ball, Zielmarken, Zielpfeile, Rufwellen, Karten und Effekte sind gezeichnete Platzhalter.
      Aufruf: ?v=A|B|C, &t=Sekunde, &pause=1, &karte=1 (ganzes Feld) -->
@@ -312,7 +312,7 @@ function baueFeld(V){
       if(sand){ g.save(); g.fillStyle=T("erde"); for(let i=0;i<26;i++){ g.globalAlpha=.20; const x=(x0+hash2(i,1,5)*24)*PPT,y=(y0+hash2(i,2,5)*11)*PPT,r=(.5+hash2(i,3,5)*1.4)*PPT; g.beginPath(); g.ellipse(x,y,r,r*.6,hash2(i,4,5)*3,0,7); g.fill(); } g.restore(); }
       // Linien
       g.strokeStyle="rgba(250,248,240,.92)"; g.lineWidth=.13*PPT; const ln=(ax,ay,bx,by)=>{ g.beginPath(); g.moveTo((x0+ax)*PPT,(y0+ay)*PPT); g.lineTo((x0+bx)*PPT,(y0+by)*PPT); g.stroke(); };
-      g.strokeRect(x0*PPT,y0*PPT,24*PPT,11*PPT); ln(0,1.37,24,1.37); ln(0,9.63,24,9.63); ln(5.6,1.37,5.6,9.63); ln(18.4,1.37,18.4,9.63); ln(5.6,5.5,18.4,5.5); ln(0,5.5,.5,5.5); ln(24,5.5,23.5,5.5);
+      g.strokeRect(x0*PPT,y0*PPT,24*PPT,11*PPT); if(!p.wand){ ln(0,1.37,24,1.37); ln(0,9.63,24,9.63); ln(5.6,1.37,5.6,9.63); ln(18.4,1.37,18.4,9.63); ln(5.6,5.5,18.4,5.5); ln(0,5.5,.5,5.5); ln(24,5.5,23.5,5.5); }
       if(sand){ g.save(); g.globalAlpha=.25; g.strokeStyle="#e8d2b0"; g.lineWidth=.35*PPT; g.strokeRect(x0*PPT,y0*PPT,24*PPT,11*PPT); g.restore(); }
       // Schatten der Bande an den zwei hinteren Kanten
       for(const [ax,ay,bx,by] of [[x0-3,y0-2.4,x0+27,y0-1.2],[x0-3,y0-2.4,x0-1.8,y0+13.4]]){ g.fillStyle="rgba(0,0,0,.28)"; g.fillRect(ax*PPT,ay*PPT,(bx-ax)*PPT,(by-ay)*PPT); }
@@ -427,6 +427,7 @@ function effekte(t,unten){ const z=CAM.z;
       c.save(); c.globalAlpha=u; c.strokeStyle=e.col; c.fillStyle=e.col; c.lineWidth=(bund?2.4:3.6)*U; c.lineCap="round"; if(bund)c.setLineDash([3*U,6*U]); c.beginPath(); c.moveTo(sx2,sy2); c.lineTo(ex,ey); c.stroke(); c.setLineDash([]);
       if(!bund||e.pfeil){ c.beginPath(); c.moveTo(ex,ey); c.lineTo(ex-Math.cos(an-.45)*13*U,ey-Math.sin(an-.45)*13*U); c.lineTo(ex-Math.cos(an+.45)*13*U,ey-Math.sin(an+.45)*13*U); c.closePath(); c.fill(); }
       if(e.txt&&len>40*U)pille(e.txt,(ax+bx)/2,(ay+by)/2-14*U,{px:15,fett:700,col:"#1a1206",bg:e.col,rand:"rgba(255,255,255,.7)",dick:1.2}); c.restore(); }
+    else if(e.typ==="wziel"&&t>=e.t&&t<e.t1){ const u=(t-e.t)/(e.t1-e.t),p=P(e.x,3.2,e.z),pul=.5+.5*Math.sin(t*10),r=(17+6*pul)*z; c.strokeStyle=hexA(e.col,.95*(1-u*.5)); c.lineWidth=3*z; c.beginPath(); c.ellipse(p[0],p[1],r*.85,r,0,0,7); c.stroke(); c.strokeStyle="rgba(255,255,255,.9)"; c.lineWidth=1.6*z; c.beginPath(); c.arc(p[0],p[1],5*z,0,7); c.stroke(); }
   } }
 const hexA=(h,a)=>{ const n=parseInt(h.slice(1),16); return "rgba("+(n>>16)+","+((n>>8)&255)+","+(n&255)+","+a+")"; };
 
@@ -563,52 +564,60 @@ VAR.A={id:"A",name:"Schlagwahl",T:28,pole:["Peaches vorn","Crusaders vorn"],auss
     return schlussSetzen(b); },
   zeilen(t){ return hinweisZeilen(t); } };
 
-// Rundlauf: Reihe je Team. Wer geschlagen hat, stellt sich hinten an; Ausgeschiedene gehen an den Rand.
-function reihe(b,figs,front,waits,events){ let q=figs.slice(); const pos=k=>k===0?front:(waits[k-1]||waits[waits.length-1]);
-  q.forEach((f,k)=>{ b.F[f].stand[0]=[0,pos(k)[0],pos(k)[1]]; });
-  for(const e of events.slice().sort((x,y)=>x[0]-y[0])){ if(e[1]==="hit"){ q=q.filter(f=>f!==e[2]); q.push(e[2]); q.forEach((f,k)=>b.F[f].stand.push([e[0]+.8,pos(k)[0],pos(k)[1]])); }
-    else { q=q.filter(f=>f!==e[2]); b.F[e[2]].stand.push([e[0]+.5,e[3],e[4]]); q.forEach((f,k)=>b.F[f].stand.push([e[0]+.5,pos(k)[0],pos(k)[1]])); } } }
+// ---------- Wandtennis: Wand mit Zielscheibe, Loch und roter Zone (gezeichnete Platzhalter) ----------
+const WY=3.2;
+function wandDeko(){ const wp=(x,z)=>P(x,WY,z), ring=(x,z,r,fill,st)=>{ c.beginPath(); for(let i=0;i<=24;i++){ const a=i/24*6.2832,q=wp(x+Math.cos(a)*r/26.8,z+Math.sin(a)*r); i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]); } c.closePath(); if(fill){c.fillStyle=fill;c.fill();} if(st){c.strokeStyle=st;c.lineWidth=1.5*CAM.z;c.stroke();} };
+  c.strokeStyle="rgba(20,14,8,.35)"; c.lineWidth=1*CAM.z; for(let zz=14;zz<70;zz+=14){ const a=wp(3.6,zz),b2=wp(26.6,zz); c.beginPath(); c.moveTo(a[0],a[1]); c.lineTo(b2[0],b2[1]); c.stroke(); }
+  poly([wp(3.6,0),wp(26.6,0),wp(26.6,13),wp(3.6,13)],"rgba(168,50,45,.55)");
+  ring(22.5,50,30,"#f2e6c8","#2a1c10"); ring(22.5,50,22,"#c9423a"); ring(22.5,50,14,"#f2e6c8"); ring(22.5,50,7,"#c9423a");
+  ring(25.4,30,13,"#0b0705","#d8c8a0"); }
+function wandBauen2(b){ const x0=3.6,x1=26.6,n=Math.round((x1-x0)/2.3); for(let i=0;i<n;i++){ const xa=x0+(x1-x0)*i/n,xb=x0+(x1-x0)*(i+1)/n;
+  b.D.push({tiefe:t=>(xa+xb)/2+2.9,z:t=>{ box(xa,2.6,xb,WY,0,70,"#9a8a74","#6f6050","#4c4034"); c.save(); c.beginPath(); const q=[P(xa,WY,70),P(xb,WY,70),P(xb,WY,0),P(xa,WY,0)]; q.forEach((p,k)=>k?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.closePath(); c.clip(); wandDeko(); c.restore(); }}); } }
+// eine Kette von Wandschlägen: [{t,f,w:[x,z],d1,d2,L:[x,y],pill,wz,loch}]; der nächste Schläger steht am Landepunkt
+function wandKette(b,shots,von){ shots.forEach((s,i)=>{ const f=b.F[s.f],hp=i===0?von:[shots[i-1].L[0],shots[i-1].L[1]+.45],t=s.t,w=s.w,col=TEAMS[f.team].col;
+    f.hits.push([t,hp[0],hp[1]]); f.a.push([t-.22,.55,"angriff"]); f.schau.push([t-.3,w[0]-hp[0],WY-hp[1]]); f.schau.push([t+.6,0,-1]);
+    b.fx.push({typ:"pock",t,x:hp[0],y:hp[1],z:34}); ballSeg(b,t,t+s.d1,[hp[0],hp[1],34],[w[0],3.4,w[1]],6,s.loch?{halte:.3}:{}); b.fx.push({typ:"hieb",t:t+s.d1,x:w[0],y:3.4,z:w[1]});
+    if(s.pill)f.pill.push([t-1.0,t+.9,s.pill]); if(s.wz)b.fx.push({typ:"wziel",t:t-.9,t1:t+s.d1,x:w[0],z:w[1],col});
+    if(s.loch)return; const tl=t+s.d1+s.d2; ballSeg(b,t+s.d1,tl,[w[0],3.4,w[1]],[s.L[0],s.L[1],0],22); b.fx.push({typ:"aufprall",t:tl,x:s.L[0],y:s.L[1]}); b.fx.push({typ:"ziel",t:t+.05,t1:tl,x:s.L[0],y:s.L[1],col});
+    const nx=shots[i+1]; if(nx)ballSeg(b,tl,nx.t,[s.L[0],s.L[1],0],[s.L[0],s.L[1]+.45,34],10); else ballSeg(b,tl,tl+.6,[s.L[0],s.L[1],0],[s.L[0],s.L[1]+.8,0],8,{halte:1.2}); }); }
 
-// ===== B · Rundlauf: alle laufen reihum, wer patzt, stört vom Rand =====
-VAR.B={id:"B",name:"Rundlauf",T:30,pole:["Peaches vorn","Crusaders vorn"],ausschnitt:"3 gegen 3 · 2 bis 6 je Team",kopf:"Tennis · Rundlauf",mid:"Rundlauf<br>Gegner raus",keineLage:true,
+// ===== B · Wandtennis: alle auf einem Feld vor einer Wand =====
+VAR.B={id:"B",name:"Wandtennis",T:30,pole:["Peaches vorn","Crusaders vorn"],ausschnitt:"3 gegen 3 · 2 bis 6 je Team",kopf:"Tennis · Wandtennis",mid:"Wandtennis<br>Gegner raus",keineLage:true,
   fussStuhl:"Der Stuhl sieht nur eine Stelle. Strafe heißt Verwarnung, Aufschlag oder Pause, nie Punktabzug.",
-  regel:"Alle Figuren eines Teams laufen reihum: ein Schlag, dann hinten anstellen. Wer den Ball nicht erreicht, scheidet aus und stört vom Rand (Bein stellen, Stuhl ablenken). Das letzte Team mit Figuren gewinnt. Mit 2 bis 6 je Team wird die Reihe länger, jede Figur ist ständig dran. Je Schlag wählt sie: Ecke oder der Nächste in der Reihe.",
-  warum:"Alle sind immer beteiligt, und wer raus ist, hilft weiter mit Dreck. Ein Patzer tut weh, aber ein Spiel kann aus dem Rand heraus kippen.",
-  preis:"Keine neue Pose: Schlag, Laufen, Stolpern als Treffer-Pose. Gezeichnet: Zielpfeil, Stuhl-Blick, Karte. Motor: Reihe je Team, Ausfall bei verfehltem Ball, Störer wirkt nur aus unter 1,4 m.",
-  momente:[["Alle laufen mit","Jede Figur schlägt einmal und läuft hinten wieder an. Peaches haben schon einen Spieler am Rand (Ronin). Rahel und Camille wählen den Ball so, dass der Nächste der Gegner es schwer hat: Suzuna ist noch nicht da, Devastator kommt gerade erst zurück, Ithuriel ist müde."],
-           ["Ausgeschieden, nicht raus","Ithuriel erreicht die Ecke nicht und scheidet aus. Er geht an den Rand und gibt dort nicht auf: wer ausgeschieden ist, darf stören. Ronin steht schon dort und wartet."],
-           ["Der Störer schlägt zu","Camille und Rahel jagen Devastator in die Südecke, genau vor Ronin. Ithuriel protestiert so laut, dass der Stuhl zu ihm schaut. Ronin stellt das Bein, Devastator stürzt und scheidet aus. Der Stuhl verwarnt den Falschen. Suzuna steht allein und verliert die letzte Ecke."]],
-  minuten:[["Die Reihe läuft: jeder schlägt reihum, Ziel ist der Nächste in der Reihe. Man sieht, wer müde ist.","Wer zu oft die Ecken spielt, wird selbst müde.","Reihe"],["Das erste Ausscheiden: der Fehler kostet eine Figur, nicht einen Punkt.","Ein früher Fehler schwächt das ganze Team.","Ausfall"],["Die Störer am Rand: Bein, Zuruf, Ablenkung. Der Stuhl sieht nur eine Stelle.","Wer erwischt wird, bekommt eine Verwarnung, nie Punktabzug.","Störer"],["Der Letzte: kein Nachrücker, jeder Lauf zählt, eine Figur gegen die Reihe.","Der Letzte kann alles drehen, wenn die Gegner müde sind.","Finale"]],
-  bogen:[[0,-.15],[.7,-.1],[1,.0],[1.4,.2],[2,.1],[2.4,.28],[3,.18],[3.5,.4],[3.9,.55],[4,.55]],
-  skript(){ const b=grund(30,[30,17],[{x0:3,y0:3,belag:"hart"}],{start:[0,1],aufschlag:[[0,0]]});
-    const cam=sp(b,"camille",0,3.6,8.4), rah=sp(b,"rahel",0,2.0,12.0), ron=sp(b,"ronin",0,24.8,14.9,{schau:[[0,0,-1]]}), ith=sp(b,"ithuriel",1,26.4,8.6), suz=sp(b,"suzuna",1,28.4,6.6), dva=sp(b,"devastator",1,28.4,10.8), sch=stuhlFigur(b,15,15.9);
-    bandenBauen(b); netzBauen(b,15,3);
-    reihe(b,[cam,rah],[3.6,8.4],[[2.0,12.0]],[[1.2,"hit",cam],[4.2,"hit",rah],[7.4,"hit",cam],[10.7,"hit",rah],[16.0,"hit",cam],[19.0,"hit",rah],[23.0,"hit",cam],[26.0,"hit",rah]]);
-    reihe(b,[ith,suz,dva],[26.4,8.6],[[28.4,6.6],[28.4,10.8]],[[2.6,"hit",ith],[5.8,"hit",suz],[9.1,"hit",dva],[12.6,"out",ith,9.0,15.2],[17.4,"hit",suz],[21.4,"out",dva,11.2,15.4],[24.4,"hit",suz]]);
-    // Ballwechsel 1 bis zum ersten Ausscheiden
-    rally(b,[[1.2,cam,19.4,11.4,.75,"aufschlag",36],[2.6,ith,6.0,7.0,1.0,"grund",58],[4.2,rah,23.0,4.4,1.0,"grund",58],[5.8,suz,6.4,12.0,1.0,"grund",58],[7.4,cam,25.0,12.6,1.1,"grund",62],[9.1,dva,6.0,5.0,1.0,"grund",58],[10.7,rah,25.4,3.8,1.1,"grund",62,"Ecke: Ithuriel ist müde"]],{von:[2.9,6.9]});
-    steh(b,ith,[[11.4,26.0,5.2],[12.1,25.6,4.2]]); b.F[ith].a.push([12.2,.5,"angriff"]);
-    b.fx.push({typ:"verb",t:3.3,t1:5.0,von:rah,nach:suz,col:"#F2A03D",txt:"zielt auf den Nächsten",stil:"pfeil"},{typ:"verb",t:6.5,t1:8.1,von:cam,nach:dva,col:"#F2A03D",txt:"Devastator kommt erst zurück",stil:"pfeil"},{typ:"verb",t:9.8,t1:11.4,von:rah,nach:ith,col:"#F2A03D",txt:"Ithuriel ist müde",stil:"pfeil"});
-    b.F[ith].pill.push([11.9,13.6,"kommt nicht hin"]); b.F[suz].pill.push([3.4,5.2,"noch nicht da"]); b.F[ron].pill.push([2.0,4.0,"am Rand: ausgeschieden"]);
-    punkt(b,12.6,0,"Ithuriel scheidet aus"); b.fx.push(tag(12.8,[ith],"Ausgeschieden: Ithuriel geht an den Rand",2.6));
-    b.F[ith].pill.push([14.6,16.4,"sinnt auf Rache"]); b.F[ron].pill.push([14.0,15.8,"wartet auf seine Chance"]);
-    // Ballwechsel 2: in die Südecke vor Ronin
-    rally(b,[[16.0,cam,19.8,11.4,.75,"aufschlag",36],[17.4,suz,6.0,6.5,1.0,"grund",58],[19.0,rah,24.2,12.8,1.1,"grund",62,"in die Südecke: dort sitzt Ronin"]],{von:[2.9,6.9]});
-    steh(b,dva,[[19.4,25.6,10.6],[20.2,25.0,13.7],[21.7,25.0,13.7]]); b.F[dva].a.push([20.3,.5,"treffer"]); b.F[dva].hupf.push([20.3,20.9]); b.F[dva].pill.push([19.4,20.2,"rennt in die Südecke"],[20.5,22.0,"gestolpert"]);
-    b.F[ron].a.push([20.0,.5,"angriff"]); b.F[ron].pill.push([19.0,20.2,"wartet am Rand"],[20.4,22.0,"Bein gestellt"]); b.fx.push({typ:"hieb",t:20.3,x:24.9,y:14.3,z:8});
-    b.F[ith].hupf.push([19.4,21.0]); b.F[ith].pill.push([19.5,21.0,"Protest: so ein Foul!"]); b.fx.push({typ:"zuruf",t:19.5,t1:21.0,von:ith,nach:sch});
-    blick(b,sch,0.5,15,8.5); blick(b,sch,19.4,9.0,15.2); kegel(b,19.4,21.6,9.0,15.2,2.2,"hört Ithuriel zu"); blick(b,sch,21.7,24.8,14.9);
-    punkt(b,21.4,0,"Devastator scheidet aus");
-    pfiff(b,sch,22.0); b.fx.push({typ:"karte",t:22.4,fig:ith,dauer:2.8}); b.verw=[[22.4,1]]; b.fx.push(tag(22.5,[ith],"Verwarnung für den Falschen: Ithuriel (Protest)",2.6));
-    // Ballwechsel 3: Suzuna allein
-    rally(b,[[23.0,cam,19.8,11.0,.75,"aufschlag",36],[24.4,suz,6.0,8.0,1.0,"grund",58,"allein: kein Nachrücker"],[26.0,rah,26.0,3.8,1.1,"grund",62,"weite Ecke: Suzuna ist allein"]],{von:[2.9,6.9]});
-    steh(b,suz,[[25.8,25.4,6.4],[27.0,26.4,4.4]]); b.F[suz].a.push([27.1,.5,"angriff"]); b.F[suz].pill.push([27.0,28.6,"kommt nicht hin"]);
-    b.fx.push({typ:"verb",t:25.0,t1:26.6,von:rah,nach:suz,col:"#F2A03D",txt:"Suzuna ist allein",stil:"pfeil"});
-    punkt(b,27.5,0,"Suzuna scheidet aus"); b.fx.push(tag(27.8,[cam,rah],"Alle Gegner raus: Death Peaches gewinnen",2.0));
-    b.schiri=[{t0:0,t1:19.4,n:"👁",w:"Schaut aufs Feld",s:"Die Reihe läuft, nichts zu beanstanden",z:"ruhig"},{t0:19.4,t1:21.7,n:"👁",w:"Hört Ithuriels Protest",s:"schaut zum Rand, nicht zur Südecke",z:"abgelenkt"},{t0:21.7,t1:null,n:"▲",w:"Verwarnung Ithuriel",s:"Protest am Rand, Ronins Bein blieb unbemerkt",z:"Gelb",k:"gelb"}];
-    b.hinweis=[[2.4,4.4,"Rahel wägt: Ecke (+1), der Nächste in der Reihe (+3: Suzuna ist noch nicht da)","#ffd37a"],[6.4,8.4,"Camille wägt: Devastator kommt gerade erst zurück (+3)","#ffd37a"],[9.8,12.0,"Rahel wägt: Ithuriel ist müde (+3), Mitte (−)","#ffd37a"],[19.4,21.4,"Ithuriel protestiert: der Stuhl schaut zu ihm, Ronin nutzt es","#ffd37a"],[24.6,26.0,"Suzuna ist allein: kein Nachrücker, jeder Lauf kostet Kraft","#9be07a"]];
-    b.mom=[[1.0,11.9],[12.0,18.8],[19.0,28.2]];
-    b.kam=[[0,{x:14,y:9},1.32],[1.0,{x:14.5,y:9},1.35],[3.5,{x:14.5,y:9},1.35],[9.6,{x:21,y:8},1.7],[11.4,{x:22,y:7},1.9],[13.4,{x:14,y:10.5},1.5],[16.0,{x:14.5,y:9.5},1.35],[19.4,{x:21,y:12.5},2.0],[22.2,{x:14.5,y:10.5},1.35],[23.4,{x:14.5,y:9},1.35],[26.0,{x:22,y:7},1.8],[28.4,{x:14.5,y:9},1.35]];
+  regel:"Alle stehen vor einer Wand. Wer dran ist, spielt den Ball gegen die Wand, die andere Seite muss ihn nach einem Aufprall erreichen. Niemand spielt zweimal hintereinander. Wer nicht hinkommt oder ins Loch spielt, scheidet aus. Zielscheibe: scharf zurück, riskant. Rote Zone: zu tief. Partner rufen zu und sperren. Mit 2 bis 6 je Team stehen mehr im Weg.",
+  warum:"Das große Feld wird gebraucht: jeder Weg zählt. Alle sind dauernd im Spiel, und wer raus ist, hilft vom Rand mit Zuruf.",
+  preis:"Gezeichnet (für Iso neu bestellen): Wand, Zielscheibe, Loch. Keine neue Pose: Rempeln ist Angriff und Treffer. Motor: Wandabprall mit Landepunkt, Wechselpflicht, Sperre nur unter 1,4 m.",
+  momente:[["Zielscheibe oder sicher","Alle stehen vor der Wand. Camille wählt: tief und sicher oder die Zielscheibe, die den Ball scharf in die Ecke schickt. Sie nimmt die Zielscheibe. Ithuriel ist an der Reihe, steht aber auf der falschen Seite und kommt zu spät. Peaches lagen 2 gegen 3 zurück."],
+           ["Die Sperre","Camille schickt den Ball in die linke Ecke, Rahel ruft vom Rand: links! Ronin tritt Devastator in den Weg, der fällt und scheidet aus. Der Stuhl schaut zur Wand und sieht es zu spät: Verwarnung für Ronin, Devastator bleibt draußen."],
+           ["Der Letzte und das Loch","Suzuna ist allein und muss jeden Ball spielen. Sie wird müde, geht aufs Ganze, zielt auf die Zielscheibe und trifft das Loch daneben. Ball weg, Fehler, Peaches haben gewonnen."]],
+  minuten:[["Wand lesen: tief und sicher, Cross, hoch. Alle laufen, jeder Weg zählt.","Wer sich festlegt, wird gelesen.","Wand lesen"],["Das erste Ausscheiden: wer an der Reihe ist und zu weit steht, fliegt raus.","Der Fehler kostet eine Figur, nicht einen Punkt.","Ausfall"],["Sperren und Zurufe: Partner arbeiten zusammen, der Stuhl sieht nur eine Stelle.","Wer erwischt wird, bekommt eine Verwarnung, nie Punktabzug.","Sperre"],["Der Letzte: kein Wechsel, jeder Lauf zählt, Zielscheibe oder Loch.","Der Müde greift zum Risiko.","Finale"]],
+  bogen:[[0,-.15],[.7,-.1],[1,.0],[1.4,.2],[2,.1],[2.4,.3],[3,.2],[3.5,.4],[3.9,.55],[4,.55]],
+  skript(){ const b=grund(30,[30,17],[{x0:3,y0:3,belag:"hart",wand:true}],{start:[0,1],aufschlag:[[0,0]]});
+    const cam=sp(b,"camille",0,9.5,9.2,{schau:[[0,0,-1]]}), rah=sp(b,"rahel",0,8.0,14.8,{schau:[[0,0,-1]]}), ron=sp(b,"ronin",0,12.5,9.0,{schau:[[0,0,-1]]}), ith=sp(b,"ithuriel",1,12.0,8.2,{schau:[[0,0,-1]]}), suz=sp(b,"suzuna",1,19.0,9.0,{schau:[[0,0,-1]]}), dva=sp(b,"devastator",1,24.0,10.5,{schau:[[0,0,-1]]}), sch=stuhlFigur(b,15,15.9);
+    wandBauen2(b);
+    steh(b,cam,[[3.0,12.0,9.6],[6.5,14.5,8.2],[11.0,17.5,9.5],[14.0,17.5,9.8],[19.5,16.5,9.0],[22.4,19.0,9.2]]);
+    steh(b,ron,[[2.5,12.5,9.5],[3.8,13.8,9.8],[7.6,13.5,10.0],[11.0,12.5,9.5],[15.5,12.3,9.6],[18.5,12.3,10.0],[21.0,12.6,10.1]]);
+    steh(b,suz,[[3.0,14.0,9.0],[4.8,14.0,8.5],[10.0,13.5,8.8],[13.0,13.0,8.6],[19.0,13.5,9.0],[22.0,12.4,9.0]]);
+    steh(b,dva,[[4.0,22.0,9.0],[9.0,18.0,9.5],[13.0,17.0,10.2],[17.4,16.5,10.5],[18.3,15.2,10.4],[18.9,12.9,10.3],[19.6,12.5,10.6],[23.4,24.0,14.8]]);
+    steh(b,ith,[[8.0,12.0,8.2],[10.0,12.4,8.4],[10.8,17.0,9.2],[11.2,22.2,9.8],[11.8,22.2,9.6],[13.5,20.5,14.8]]);
+    // Kette 1: Zielscheibe gegen Ithuriel
+    wandKette(b,[{t:1.2,f:cam,w:[10.5,44],d1:.55,d2:.8,L:[10.8,8.0],pill:"tief und sicher"},{t:3.1,f:suz,w:[14.0,40],d1:.55,d2:.8,L:[14.4,9.2]},{t:5.0,f:ron,w:[19.5,36],d1:.55,d2:.8,L:[20.6,8.4],pill:"Cross: weit nach rechts"},{t:7.0,f:dva,w:[15.5,62],d1:.7,d2:1.0,L:[15.0,7.2],pill:"hoch: Zeit zum Laufen"},{t:9.2,f:cam,w:[22.5,50],d1:.7,d2:.5,L:[24.6,10.6],pill:"Zielscheibe: scharf in die Ecke",wz:true}],[9.5,9.2]);
+    b.F[ith].a.push([11.3,.5,"angriff"]); b.F[ith].pill.push([10.9,12.6,"an der Reihe, zu weit weg"]); b.F[rah].pill.push([2.0,4.2,"am Rand: ausgeschieden"]);
+    punkt(b,11.6,0,"Ithuriel scheidet aus"); b.fx.push(tag(11.8,[ith],"Ausgeschieden: zu weit weg, zu spät",2.6));
+    // Kette 2: die Sperre
+    wandKette(b,[{t:14.2,f:ron,w:[12.0,44],d1:.55,d2:.8,L:[12.3,8.0]},{t:15.9,f:suz,w:[17.5,38],d1:.55,d2:.8,L:[18.2,8.8]},{t:17.6,f:cam,w:[6.5,34],d1:.7,d2:.9,L:[8.8,9.6],pill:"in die linke Ecke",wz:true}],[12.5,9.0]);
+    b.F[rah].pill.push([16.8,18.6,"ruft: nach links!"]); b.fx.push({typ:"zuruf",t:16.9,t1:18.4,von:rah,nach:cam},{typ:"verb",t:17.0,t1:18.4,von:cam,nach:ron,col:"#F2A03D",txt:"Absprache",stil:"bund"},{typ:"verb",t:18.0,t1:19.4,von:ron,nach:dva,col:"#F2A03D",txt:"sperrt den Weg",stil:"pfeil"});
+    b.F[ron].a.push([18.7,.5,"angriff"]); b.F[dva].a.push([18.9,.5,"treffer"]); b.F[dva].hupf.push([18.9,19.6]); b.fx.push({typ:"hieb",t:18.9,x:12.6,y:10.1,z:14}); b.F[dva].pill.push([17.2,18.8,"läuft nach links"],[19.1,21.0,"gestürzt: raus"]); b.F[ron].pill.push([18.9,20.6,"Sperre"]);
+    punkt(b,19.7,0,"Devastator scheidet aus"); b.fx.push(tag(19.9,[dva],"Ausgeschieden: Ronin hat ihm den Weg versperrt",2.6));
+    blick(b,sch,0.5,14,3.2); blick(b,sch,17.4,6.5,3.2); blick(b,sch,20.4,12.6,10.1); pfiff(b,sch,20.6); b.fx.push({typ:"karte",t:21.0,fig:ron,dauer:2.8}); b.verw=[[21.0,0]]; b.fx.push(tag(21.1,[ron],"Verwarnung: Sperre mit Absicht, zu spät gesehen",2.6));
+    // Kette 3: Suzuna allein, das Loch
+    wandKette(b,[{t:22.0,f:ron,w:[12.0,42],d1:.55,d2:.8,L:[12.4,8.6]},{t:23.7,f:suz,w:[19.0,36],d1:.55,d2:.8,L:[20.0,8.6]},{t:25.4,f:cam,w:[14.5,40],d1:.65,d2:.8,L:[15.0,8.8]},{t:27.1,f:suz,w:[25.4,30],d1:.8,d2:0,L:[25.4,9.0],loch:true,pill:"Zielscheibe, aber verzogen",wz:true}],[12.6,10.1]);
+    b.F[suz].pill.push([24.8,26.8,"allein, müde"],[28.2,29.6,"Loch: Ball weg"]); b.F[suz].hupf.push([28.3,28.9]);
+    punkt(b,28.3,0,"Suzuna scheidet aus"); b.fx.push(tag(28.5,[cam,ron],"Alle Gegner raus: Death Peaches gewinnen",2.0));
+    b.schiri=[{t0:0,t1:17.4,n:"👁",w:"Schaut zur Wand",s:"Wandspiel, nichts zu beanstanden",z:"ruhig"},{t0:17.4,t1:20.6,n:"👁",w:"Schaut zur linken Ecke",s:"sieht den Ball, nicht Ronins Sperre",z:"abgelenkt"},{t0:20.6,t1:null,n:"▲",w:"Verwarnung Ronin",s:"Sperre mit Absicht, Devastator bleibt draußen",z:"Gelb",k:"gelb"}];
+    b.hinweis=[[4.6,6.2,"Ronin wägt: tief und sicher, Cross (+2), Zielscheibe (riskant, nicht dran)","#ffd37a"],[8.0,10.2,"Camille wägt: Zielscheibe (+3: scharf in die Ecke, Ithuriel steht links), Risiko: Loch daneben","#ffd37a"],[16.8,18.8,"Camille und Ronin sprechen sich ab: Ball links, Ronin sperrt (+4, der Stuhl schaut zur Wand)","#ffd37a"],[25.4,27.2,"Suzuna wägt: sicher spielen (müde) oder Zielscheibe (+3, Loch daneben −3): geht aufs Ganze","#ffd37a"]];
+    b.mom=[[1.0,12.2],[13.8,21.6],[22.0,29.0]];
+    b.kam=[[0,{x:15,y:7.5},1.45],[1.0,{x:15,y:7.5},1.5],[8.2,{x:19,y:7},1.7],[10.0,{x:21,y:8},1.8],[12.6,{x:15,y:8},1.5],[14.0,{x:14,y:8.5},1.5],[17.4,{x:11.5,y:8.5},1.9],[20.4,{x:14,y:8.5},1.6],[22.0,{x:15,y:8},1.5],[26.4,{x:19,y:7},1.8],[28.8,{x:15,y:8},1.5]];
     return schlussSetzen(b); },
   zeilen(t){ const a=punkteBei(t); return '<div class="pz"><span class="pl">●</span><b>Noch dabei</b><span>Peaches · Crusaders</span><i>'+(3-a[1])+' : '+(3-a[0])+'</i></div>'+hinweisZeilen(t); } };
 

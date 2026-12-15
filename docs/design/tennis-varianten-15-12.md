@@ -1,6 +1,6 @@
 # Tennis: drei Varianten für mehr Spannung (15.12.)
 
-**Stand 15.12. (dritte Runde):** Chris hat nach der ersten Runde nur A behalten, nach der zweiten (Hindernisse, Zielwahl) kein Format als echte Tennis-Alternative akzeptiert und den **Rundlauf** als neues B gewählt. A ist unverändert, B ist der Rundlauf. **C ist noch die Zielwahl der zweiten Runde und wird ersetzt:** Vorschlag **Multiball** (drei Bälle gleichzeitig, jede Figur deckt einen), wartet auf Chris' Ja. Die Hindernis-Fassung von B (Bretterwand, Schlammloch, Stachelfalle) ist nicht mehr im Mockup, Bilder und Text stehen unter „Verworfen“.
+**Stand 15.12. (vierte Runde):** Chris hat nach der ersten Runde nur A behalten, danach Hindernisse und Zielwahl und dann den Rundlauf abgelehnt (das Feld ist zu groß fürs Rundlaufen) und **Wandtennis** als neues B gewählt. A ist unverändert, B ist Wandtennis. **C ist noch die Zielwahl der zweiten Runde und wird ersetzt:** Vorschlag **Multiball** (drei Bälle, jede Figur deckt einen), wartet auf Chris' Ja. Verworfen sind die Hindernis-Fassung (Commit e4741be48) und der Rundlauf (Commit bb092e4aa).
 
 Mockup: `public/mockups/tennis-varianten-15-12.html` (Reiter A, B, C; Aufruf `?v=A|B|C&t=<s>&pause=1`). Format nach `docs/design/disziplinen-spannung-15-12.md`, Abschnitt 8, gleiche Bauweise wie Showcase (PR #2300), Schach (#2303) und Battlefield (#2305). Ein günstiges Varianten-Mockup, kein Bau-Entwurf: Chris hakt an, was ihm gefällt, erst die Mischung wird ausgearbeitet. Nichts wird gerechnet, nichts bestellt, nichts an der Arena geändert. Standbilder: `/mnt/project-files/tennis-varianten/`.
 
@@ -21,48 +21,49 @@ Tennis ist heute Level 2: Das Duell je Slot ist gerechnet (Aufschlag, Druck-Rund
 
 ## Die Varianten im Überblick
 
-| | A · Schlagwahl | B · Rundlauf (neu) | C · Zielwahl (wird ersetzt) |
+| | A · Schlagwahl | B · Wandtennis (neu) | C · Zielwahl (wird ersetzt) |
 |---|---|---|---|
-| Format | Doppel, ein Platz | 3 gegen 3 am Netz, 2 bis 6 je Team, alle laufen reihum | Doppel, ein Platz |
-| Idee | Jeder Schlag ist eine sichtbare Wahl: Lob, Cross, Stopp, Poach, Körperschuss | Ein Schlag, dann hinten anstellen. Wer den Ball nicht erreicht, scheidet aus und stört vom Rand. Das letzte Team mit Figuren gewinnt | Wen greife ich an: Schwachen, Boss, Lücke? Pfeile, Zuruf, Deckung |
-| Entscheidungen | Lob über den Netzspieler, Poach-Lücke, Stopp gegen den tiefen Gegner | Ecke oder der Nächste in der Reihe (wer ist noch nicht da, wer kommt zurück, wer ist müde) | Schwachen picken, Ehre statt Lücke, Rache mit Deckung |
-| Dreck mit Folgen | Körperschuss: Verwarnung. Schläger werfen: 2. Verwarnung, Strafaufschlag | Der Ausgeschiedene am Rand stellt das Bein, der andere lenkt den Stuhl ab. Der Stuhl sieht nur eine Stelle und verwarnt den Falschen | Füße erlaubt, Körper aus kurzer Distanz wäre Verwarnung |
-| Comeback | Satzball abgewehrt, 7:7 | Peaches liegen 2 gegen 3 hinten und gewinnen über Ausfälle und den Störer am Rand | 4:5 auf 6:6 |
-| Alle beteiligt | Doppelpaare | Ja: ständig dran, und wer raus ist, stört weiter | Zielwahl und Deckung |
-| Neu im Bild | Ball mit Flughöhe, Zielmarke, Netzroller | Reihe, Ausscheiden, Rand, Stolpern, „Noch dabei“-Anzeige | Pfeile, Rufwellen |
-| Aufwand im Bau | mittel | mittel (Reihe, Ausfall, Störer mit Nähe unter 1,4 m) | niedrig |
+| Format | Doppel, ein Platz | 3 gegen 3, 2 bis 6 je Team, alle auf einem Feld vor einer Wand | Doppel, ein Platz |
+| Idee | Jeder Schlag ist eine sichtbare Wahl: Lob, Cross, Stopp, Poach, Körperschuss | Ball gegen die Wand, ein Aufprall, die andere Seite muss ihn erreichen. Niemand spielt zweimal hintereinander. Wer nicht hinkommt oder ins Loch spielt, scheidet aus | Wen greife ich an: Schwachen, Boss, Lücke? Pfeile, Zuruf, Deckung |
+| Objekte | Netz (Netzroller), Linien (IN), Hochstuhl | Wand mit Zielscheibe (scharf zurück, riskant), Loch (Fehler), roter Zone (zu tief) | Keine; Pfeile, Rufwellen |
+| Entscheidungen | Lob über den Netzspieler, Poach-Lücke, Stopp gegen den tiefen Gegner | Tief und sicher, Cross, hoch (Zeit zum Laufen), Zielscheibe mit Risiko; Absprache und Sperre mit dem Partner | Schwachen picken, Ehre statt Lücke, Rache mit Deckung |
+| Dreck mit Folgen | Körperschuss: Verwarnung. Schläger werfen: 2. Verwarnung, Strafaufschlag | Ronin sperrt Devastator den Weg (Körperkontakt unter 1,4 m). Der Stuhl schaut zur Wand und sieht es zu spät: Verwarnung, aber der Ausfall bleibt | Füße erlaubt, Körper aus kurzer Distanz wäre Verwarnung |
+| Comeback | Satzball abgewehrt, 7:7 | Peaches liegen 2 gegen 3 hinten und gewinnen über Zielscheibe, Sperre und das Loch | 4:5 auf 6:6 |
+| Alle beteiligt | Doppelpaare | Ja: alle auf einem Feld, Wechselpflicht, Ausgeschiedene rufen vom Rand zu | Zielwahl und Deckung |
+| Neu im Bild | Ball mit Flughöhe, Zielmarke, Netzroller | Wand mit Abprall, Landemarke, Wandziel-Ring, „Noch dabei“-Anzeige | Pfeile, Rufwellen |
+| Aufwand im Bau | mittel | mittel (Wandabprall mit Landepunkt, Wechselpflicht, Sperre mit Nähe) | niedrig |
 
 **Zählweise im Mockup:** die Zahl oben ist „ausgeschiedene Gegner“, darunter steht „Noch dabei“ je Team. Die Verlaufskurve folgt den Ausfällen.
 
-**2 bis 6 je Team (B):** die Reihe wird einfach länger, jede Figur ist ständig dran, und es gibt mehr Figuren am Rand, die stören können. Die Störer wirken nur aus unter 1,4 Einheiten Abstand, nie aus der Ferne. A und C gelten ebenfalls für 2 bis 6 (je Schlag eine Figur, die anderen sichern).
+**2 bis 6 je Team (B):** je mehr Figuren, desto enger wird das Feld vor der Wand und desto mehr kommt es auf Sperren und Zurufe an. Wechselpflicht heißt bei großen Teams: die Reihenfolge wird festgelegt, wer zuletzt dran war, wartet. Sperren wirken nur aus unter 1,4 Einheiten Abstand.
 
-## Spannungs-Check B (Rundlauf)
+## Spannungs-Check B (Wandtennis)
 
 | Kriterium | B |
 |---|---|
 | Lesbar, wer führt | „Noch dabei 2 : 3“, Zahl der Ausfälle, Verlaufskurve |
 | Knappe Momente | 2 gegen 3, 2 gegen 2, 2 gegen 1, dann 2 gegen 0 |
-| Wendung und Comeback | Ausfälle drehen das Spiel, der Störer vom Rand entscheidet einen |
-| Nicht gerusht | Ecke, Reihe wechseln, 1,4 bis 1,6 s je Schlag, Protest und Stolpern je 2 s |
-| Nähe-Regel | Ronin ist 1,2 Einheiten von Devastator, als er das Bein stellt; Pfeile zeigen nur die Wahl |
+| Wendung und Comeback | Zielscheibe und Sperre drehen das Spiel, am Ende macht der Letzte einen Fehler unter Druck |
+| Nicht gerusht | Wahl vor dem Schlag (Landemarke, Wandziel), Flug 1,3 bis 1,7 s, Absprache und Sperre brauchen 2 s |
+| Nähe-Regel | Ronin und Devastator 0,7 Einheiten beim Zusammenprall; Pfeile zeigen nur die Wahl |
 
-**Kontakt-Check der Bibel:** 1 Bild = Wertung: Ausfall und Zahlen folgen den Zeiten. 2 Kontakt und Dreck: Bein stellen aus Nähe, Protest. 3 Rollen: nicht gefordert. 4 Persönlichkeit: Pillen mit Grund. 5 Dreck mit Folgen: Karte für den Falschen. 6 Spannung: oben. 7 Dauer: 3 bis 5 Minuten, Messung steht aus. 8 Varianten: 2 bis 6 je Team. 9 Mehrere Wege: Kopf (Ziel in der Reihe wählen) und Kampf (Störer).
+**Kontakt-Check der Bibel:** 1 Bild = Wertung: Ausfall und Zahlen folgen den Zeiten. 2 Kontakt und Dreck: Sperre aus Nähe, Rempeln. 3 Rollen: nicht gefordert. 4 Persönlichkeit: Pillen mit Grund (sicher, Zielscheibe, aufs Ganze gehen). 5 Dreck mit Folgen: Karte, aber der Stuhl sieht nur eine Stelle. 6 Spannung: oben. 7 Dauer: 3 bis 5 Minuten, Messung steht aus. 8 Varianten: 2 bis 6 je Team. 9 Mehrere Wege: Kopf (Wand und Ziel wählen) und Kampf (Sperre).
 
 ## Empfehlung
 
 1. **A als Grundlage**, wie bisher.
-2. **B Rundlauf als zweites Format**: es ist die echte Alternative, alle sind immer im Spiel, und der Ausfall mit dem Störer am Rand ist neu. Es braucht keine neue Pose.
-3. **C: Multiball vorschlagen** (drei Bälle, jede Figur deckt einen), erst nach Chris' Ja ins Mockup. Die alte Zielwahl bliebe höchstens als Aufsatz auf A.
+2. **B Wandtennis als zweites Format**: eigene Mechanik statt Zusatz, das große Feld wird gebraucht, alle sind dauernd im Spiel, und die Wand ist ein Objekt mit drei Wirkungen. Probe-vor-Masse: zuerst nur die Wand mit Zielscheibe und Loch bestellen und ansehen.
+3. **C: Multiball vorschlagen** (drei Bälle, jede Figur deckt einen), erst nach Chris' Ja ins Mockup.
 
 ## Offene Fragen an Chris
 
-1. Passt der **Rundlauf** so, auch als gezogenes Format neben dem Doppel?
+1. Passt **Wandtennis** so, auch als gezogenes Format neben dem Doppel?
 2. Soll **C Multiball** werden (drei Bälle: Feuer, Eis, Blei)?
-3. Darf die **Störerin oder der Störer** vom Rand nur Bein und Ablenkung, oder auch Ball ablenken?
+3. Darf die **Sperre** (Körperkontakt) im Spiel vorkommen, solange der Stuhl sie nur manchmal sieht?
 
-## Verworfen (zweite Runde)
+## Verworfen
 
-Hindernis-Fassung von B: Bretterwand mit Rückprall, Schlammloch (Ball tot, halbes Tempo), Stachelfalle (Verletzung). Chris: keine Tennis-Alternative. Bilder und Skripte sind im Verlauf des PR (Commit e4741be48).
+Hindernis-Fassung von B (Bretterwand, Schlammloch, Stachelfalle) und Rundlauf (Reihe um das Netz, Ausscheiden, Störer am Rand). Chris: keine Tennis-Alternative bzw. das Feld ist zu groß. Skripte stehen im Verlauf des PR.
 
 ## Optionale Reste der ersten Runde
 
@@ -71,7 +72,7 @@ Aus der ersten Fassung ließen sich bei Bedarf als kleine Zusätze nachrüsten (
 ## Bekannte Grenzen des Mockups
 
 - Kein Publikum, kein Linienrichter, keine Ballkinder. Kein Heiler (nicht gefordert).
-- Schläger-Handrequisit, Schläger-Wurf, Pfeile und Karten sind gezeichnet. Der Rundlauf braucht keine neuen Assets; „Bein stellen“ ist im Mockup die vorhandene Angriff-Pose des Störers, das Stolpern die Treffer-Pose.
+- Schläger-Handrequisit, Schläger-Wurf, Pfeile und Karten sind gezeichnet. Wandtennis: Wand, Zielscheibe und Loch sind gezeichnet und für Iso neu zu bestellen; Sperre und Sturz sind die vorhandenen Angriff- und Treffer-Posen.
 - Netz im Spiel: das vorhandene Bild `arena/tennis/tennis-netz.png` ist Vorderansicht und für Iso neu zu bestellen.
 - Figuren: Camille, Rahel, Suzuna, Ithuriel, Ronin, Devastator aus dem Bestand.
 - Die Zählweise („ausgeschiedene Gegner“) ist für das Mockup gewählt; im Spiel wäre sie ein Teil der Team-Wertung und noch zu klären.
