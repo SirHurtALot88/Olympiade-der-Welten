@@ -179,8 +179,13 @@
     if(!begonnen)return null;
     let d;
     if(art.fechten){
+      // PLANKE (15.12., 44-11): laufender Stand aus Durchgaengen und Front, sonst (ohne Stempel) die Trefferdifferenz wie vorher.
+      const pl=fechtenPlankeLaufend(u,gegner);
+      if(pl!=null)d=pl;
+      else{
       const eig=mitglieder.reduce((a,x)=>a+(x.treffer||0),0), geg=gegnerMitglieder.reduce((a,x)=>a+(x.treffer||0),0);
       d=eig-geg;
+      }
     } else if(art.tennis){
       const p=tennisRubberPunkte(u,true); d=p.eigen-p.gegn;
     } else if(art.schach&&u.partien){

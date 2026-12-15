@@ -793,14 +793,20 @@
     // schreitung desselben Gangs), auch beide zaehlt -- exakt das hier vorberechnete
     // `taM`/`tbM`.
     let mensur=0, mensurTrefferA=0, mensurTrefferB=0;
+    // PLANKE (15.12., Stempel fechtenPlanke, 44-11): statt der Mensur das Wortgefecht und die Front; die Wertung des Bretts sind Durchgaenge, dann Front. Ohne Stempel
+    // bleibt dieser Block Zeichen fuer Zeichen wie vorher (kein zusaetzlicher rr()).
+    const planke=fechtenPlankeAktiv()?fechtenPlankeAuswerten(art,a,b):null;
+    if(!planke){
     for(let r=0;r<art.rundenN;r++){
       const diffGang=(a.runden[r]?a.runden[r].punkte:0)-(b.runden[r]?b.runden[r].punkte:0);
       mensur+=diffGang/FECHTEN_MENSUR_SKALA;
       if(mensur>=1){ a.runden[r].mensurTreffer=true; mensurTrefferA++; mensur=0; }
       else if(mensur<=-1){ b.runden[r].mensurTreffer=true; mensurTrefferB++; mensur=0; }
     }
+    }
     a.mensurTreffer=mensurTrefferA; b.mensurTreffer=mensurTrefferB;
-    const taM=ta+mensurTrefferA, tbM=tb+mensurTrefferB;
+    // Planke: die Wertungsgroesse je Seite ist (Durchgaenge, Front) als eine Zahl; die Gleichstand-Logik darunter bleibt dieselbe (ein Remis ist ein Remis, das Los faellt wie vorher).
+    const taM=planke?planke.dgA*100+Math.max(0,planke.front):ta+mensurTrefferA, tbM=planke?planke.dgB*100+Math.max(0,-planke.front):tb+mensurTrefferB;
     // ECHTE DEGEN-ZUSATZREGEL bei Treffergleichstand (FIE-Prioritaetsminute, Review
     // Abschnitt 3.2 Punkt 5): eine Zusatzminute, Prioritaet per Los, bei ausbleibendem
     // Treffer gewinnt die Seite mit Prioritaet. Die Zusatzminute selbst wird hier nicht
