@@ -1,6 +1,6 @@
 # Leichtes Kampf- und Ausdauersystem (Konzept, 15.12.)
 
-Stand: Vorschlag, **nichts gebaut, nichts gemessen**. Auftrag Chris 15.12. (Regeneration, Ausdauer-Management, Rüstung und Durchdringung, kluge Figuren, passende Zauber). Leitplanken: `docs/design/spiel-bibel.md` (Kontakt-Check), `docs/regeln/abnahme-arena.md` (rho, Pp, Matrix-Sperre).
+Stand: Konzept, von Chris am 15.12. durchgegangen und auf das **Paket „Empfehlung“ (mittel)** festgelegt (Entscheidungen in Abschnitt 16). **Nichts gebaut, nichts gemessen.** Auftrag Chris 15.12. (Regeneration, Ausdauer-Management, Rüstung und Durchdringung, kluge Figuren, passende Zauber). Leitplanken: `docs/design/spiel-bibel.md` (Kontakt-Check), `docs/regeln/abnahme-arena.md` (rho, Pp, Matrix-Sperre).
 
 ## 0. Kurzfassung
 
@@ -9,7 +9,7 @@ Stand: Vorschlag, **nichts gebaut, nichts gemessen**. Auftrag Chris 15.12. (Rege
 - **Kampf (zuerst TDM):** Jede Figur regeneriert immer, aber langsam: 0,2 bis 0,5 % Leben je Sekunde, außerhalb des Gefechts doppelt. Kein Deckel. Ein Heiler heilt mindestens sechsmal so schnell wie die Regeneration im Gefecht.
 - **Tags aus dem Bild:** Waffe gibt es schon, neu kommen **Rüstung** (keine, leicht, mittel, schwer; Chitin und Stein zählen) und bei Zauberern das **Element**. Daraus **Rüstung gegen Durchdringung** in einer einzigen Tabelle, in einem einzelnen Duell zwischen etwa −10 % und +17 %. Jede Waffenklasse und jede Rüstungsklasse liegt im Schnitt bei genau 1,00, Rüstung kostet nichts extra. Schwere Treffer lassen kurz **taumeln**.
 - **Die Figuren müssen es können** (Chris: Top-Prio): sechs einfache Verhaltensregeln auf der bestehenden Zielwahl. Rollen sind nur Tendenzen: Jede Figur bewertet jeden Takt die Lage neu (Lücke in der Front, bedrohte Mitspieler, eigene Lebenspunkte, Reichweite), Persönlichkeit und Beziehungen sind Gewichte. Sechs Prüfszenen werden vor der Freigabe als Aufnahme gezeigt.
-- **Vier Zusatzideen** aus Rollenspielen zum Aussuchen, drei Pakete (Schlank, Empfehlung, Voll).
+- **Gewählt ist das Paket „Empfehlung“ (mittel):** Regeneration, Ausdauer, kluge Figuren, Zauber-Bild, Rüstung mit Durchdringung, Taumeln und der Gelegenheitsangriff. Flanke, Bluten, Team-Ansage und Resistenzen kommen später.
 - **Messung:** eine Vorher-Messung direkt vor dem Rüstungs-Umbau, eine Nachher-Messung danach, gleiche Saat, neue Kennzahl „Bilanz je Gruppe“. Nur nach Chris' Ja.
 
 ## 1. Leitlinien und Ist-Stand
@@ -264,6 +264,8 @@ Heute schießt ein Zauberer im Bild dasselbe wie alle anderen. Vorschlag ohne ne
 
 ## 10. Drei Pakete zum Zusammenstellen
 
+**Entschieden (Chris, 15.12.): Paket „Empfehlung“ (mittel).** „Voll“ wäre für ihn noch größer gedacht (mit Interaktion und allen möglichen Systemen) und kommt erst später.
+
 | Paket | Inhalt | Wirkung |
 |---|---|---|
 | **Schlank** | Regeneration (Anzeige, Übertrag Rundfahrt, Erholung im Kampf), Verhaltensregeln V1, V2, V5, V6, Zauber-Bild | Rückzug und Ausdauer zählen, keine Rüstung |
@@ -315,7 +317,7 @@ Reihenfolge nach Chris' Vorgabe „erst Zeitfahren, dann TDM“. Eine Arena, ein
 | K4 | Rüstung, Durchdringung, Taumeln, V3, V4, Gelegenheitsangriff, Prüfszenen 2 und 4 | Wertung |
 | M1 | Nachher-Messung, Tabelle aus der echten Verteilung neu ausgleichen | nach Chris' Ja |
 | K5 | Zauber-Bild je Element (Stilprobe, Halt, dann Rest) | nur Anzeige |
-| später | Bluten, Flanke, Team-Ansage, Resistenzen, Übernahme in Mini-DM und Battlefield | einzeln |
+| später (nicht im gewählten Paket) | Bluten, Flanke, Team-Ansage, Resistenzen, Übernahme in Mini-DM und Battlefield | einzeln |
 
 Das alte TDM-Format (Best of 3) bleibt unberührt.
 
@@ -360,17 +362,19 @@ Tags nach Sichtung der Portraits (Rüstung und Element sind Vorschläge für die
 | 8 Varianten | unverändert |
 | 9 Mehrere Wege, Matrix unangetastet | ja: Matrix-Regel 2.2, Nullsummen-Regel 6.2 |
 
-## 16. Entscheidungen von Chris (15.12.) und was noch offen ist
+## 16. Entscheidungen von Chris (15.12.)
 
 | Nr. | Frage | Antwort Chris |
 |---|---|---|
 | 1 | Lauftempo im Kampf aus der Rüstung? | **Nein.** Die Rüstung gehört zum Charakter und ist in seinen Werten schon einberechnet. Umgesetzt: kein Tempo- und kein Puste-Abzug für Rüstung, Tempo aus dem Charakter (6.2, 6.4). |
 | 2 | Startkraft zwischen den Etappen 55 bis 90 %? | **Ja.** |
-| 3 | Selbstheilung nur bis 70 %? | **Nein.** Regeneration gilt immer, nur langsam, kein Deckel. Umgesetzt mit 0,2 bis 0,5 % je Sekunde, in Ruhe doppelt (Abschnitt 4). |
-| 4 | Welches Paket (Schlank, Empfehlung, Voll) und welche Zusatzideen? | **offen**, Chris möchte die Pakete noch einmal erklärt bekommen (Abschnitt 10). |
+| 3 | Selbstheilung nur bis 70 %? | **Nein.** Regeneration gilt immer, nur langsam, kein Deckel. Umgesetzt mit 0,2 bis 0,5 % je Sekunde, in Ruhe doppelt (Abschnitt 4). Chris: „passt erstmal“. |
+| 4 | Welches Paket (Schlank, Empfehlung, Voll) und welche Zusatzideen? | **Empfehlung (mittel).** Damit gebaut werden die Scheiben A1 bis A3 und K1 bis K5 samt Idee A (Gelegenheitsangriff). Die Ideen B, C (außer Taumeln) und D sowie Resistenzen bleiben für später. |
 | 5 | KI kauft weiter nur nach Eignung, Tags nur als Symbole am Markt? | **Ja.** |
 
 Dazu aus dem Verlauf: Rollen und Aufgaben nie fest verteilen, nur Tendenzen, Entscheidung je Situation (7.1). Freundschaften und Rivalitäten sollen auf dem Feld wirken (7.1).
+
+Offen ist damit nichts mehr. Nächster Schritt ist der Bau in der Reihenfolge von Abschnitt 13, jede Scheibe in einem eigenen kurzen Thread. Eine Annahme ist noch unbestätigt: Lauftempo im Kampf mit kleiner Spanne aus dem Speed-Attribut (6.4).
 
 ## 17. Hinweise für den Bau
 
