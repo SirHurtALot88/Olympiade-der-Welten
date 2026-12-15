@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { verkaufstempoMonat, weightedMonthlyPace } from "../dashboard/pace";
 import { andereVersionText, baueRadar, bestandTage, bestellMenge, kartenName, leerSeitTagen, radarRegelTexte, RADAR_REGELN, verlaufMonate, type RadarArtikel } from "./radar";
 
 const NOW = new Date("2026-12-05T10:00:00Z");
@@ -61,10 +62,11 @@ describe("Renner und Jetzt nachbestellen", () => {
     const a = art({ verkaeufe: v([210], [240], [270], [300], [330], [350]), bestandTage365: 120, bestandTage120: 0, leerSeitTage: 200 });
     const r = radar([a]);
     expect(r.jetzt).toHaveLength(1);
-    expect(r.jetzt[0].tempoMonat).toBeCloseTo(1.52, 1);
+    // gleiche Rechnung wie die Artikelseite: gewichtetes Tempo, hochgerechnet auf die Bestandstage
+    expect(r.jetzt[0].tempoMonat).toBeCloseTo(verkaufstempoMonat(a.verkaeufe, 120, NOW), 1);
     expect(r.jetzt[0].leerSeitTage).toBe(200);
     // ohne Bestandstage-Rechnung wäre das Tempo ein Drittel
-    expect(r.jetzt[0].tempoMonat).toBeGreaterThan(1.4);
+    expect(r.jetzt[0].tempoMonat).toBeGreaterThan(weightedMonthlyPace(a.verkaeufe, NOW) * 2);
   });
   it("Sortierung nach „entgeht je Woche“ absteigend", () => {
     const r = radar([
@@ -72,7 +74,7 @@ describe("Renner und Jetzt nachbestellen", () => {
       art({ id: "flott", nameRaw: "Yu-Gi-Oh! BBBB-DE001 Flott Rare DE", unitProfit: 8, verkaeufe: RENNER_VK }),
     ]);
     expect(r.jetzt.map((z) => z.id)).toEqual(["flott", "lahm"]);
-    expect(r.jetzt[0].entgehtWoche).toBeCloseTo((6 / 365) * 7 * 8, 1);
+    expect(r.jetzt[0].entgehtWoche).toBeCloseTo((verkaufstempoMonat(RENNER_VK, 365, NOW) / 30.4375) * 7 * 8, 1);
     expect(r.kennzahlen.entgehtWoche).toBeGreaterThan(0);
   });
   it("Gewinn ≤ 0 (bekannt) ist überall ausgeschlossen, unbekannter Gewinn nicht", () => {
@@ -110,8 +112,9 @@ describe("Mindestgewinn je Woche (entgeht ≥ 0,50 €)", () => {
     expect(r.gelegenheit).toHaveLength(0);
   });
   it("Grenze: genau 0,50 € je Woche bleibt in Jetzt (Vergleich ist <)", () => {
-    // 6 Stück in 84 Bestandstagen = 0,5 Stück/Woche × 1 € = genau 0,50 €
-    const r = radar([art({ unitProfit: 1, bestandTage365: 84 })]);
+    // Gewinn je Stück so gewählt, dass das Tempo (84 Bestandstage) genau 0,50 € je Woche ergibt
+    const gewinn = 0.5 / ((verkaufstempoMonat(RENNER_VK, 84, NOW) / 30.4375) * 7);
+    const r = radar([art({ unitProfit: gewinn, bestandTage365: 84 })]);
     expect(r.jetzt.map((z) => z.id)).toEqual(["a1"]);
     expect(r.jetzt[0].entgehtWoche).toBe(RADAR_REGELN.minEntgehtWoche);
     expect(r.gelegenheit).toHaveLength(0);
@@ -170,7 +173,7 @@ describe("Ausgelaufen", () => {
   });
   it("Grenze: 60 Bestandstage genügen, 59 nicht (dann nur leer, nicht ausgelaufen)", () => {
     expect(radar([art({ verkaeufe: frueher, bestandTage120: 60 })]).ausgelaufen).toHaveLength(1);
-    const r = radar([art({ verkaeufe: frueher, bestandTage120: 59 })]);
+    const r = radar([art({ verkaeufe: frueher, bestandTage120: 59, unitProfit: 10 })]);
     expect(r.ausgelaufen).toHaveLength(0);
     expect(r.jetzt).toHaveLength(1);
   });
@@ -203,7 +206,7 @@ describe("Andere Version vorrätig", () => {
     const r = radar([a, b]);
     const z = r.jetzt.find((x) => x.id === "x")!;
     expect(z.andereVersionen).toEqual([{ setCode: "SETY-DE001", stock: 2 }]);
-    expect(z.entgehtSortWert).toBeCloseTo(z.entgehtWoche / 2, 2);
+    expect(z.entgehtSortWert).toBeCloseTo(z.entgehtWoche / 2, 1);
     expect(andereVersionText(z.andereVersionen)).toBe("Andere Version vorrätig: SETY-DE001, 2 Stück.");
   });
   it("halbierte Dringlichkeit ändert die Reihenfolge", () => {

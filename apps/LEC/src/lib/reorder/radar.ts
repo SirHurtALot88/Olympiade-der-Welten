@@ -4,6 +4,7 @@
  * Reine Rechnung ohne Datenbank; Laden in `load.ts`. Alle Grenzen stehen in `RADAR_REGELN`; der Regeltext der Seite wird daraus erzeugt.
  */
 import { cleanTitle } from "../dashboard/board";
+import { verkaufstempoMonat } from "../dashboard/pace";
 
 const TAG = 86_400_000;
 /** Mittlere Monatslänge in Tagen (für Stück je Monat). */
@@ -287,7 +288,8 @@ export function baueRadar(artikel: RadarArtikel[], now: Date): Radar {
       continue;
     }
 
-    const tempoMonat = stueck365 / Math.max(a.bestandTage365, R.minBestandTageTempo) * MONAT_TAGE;
+    // Dieselbe Rechnung wie die Artikelseite (verkaufstempoMonat), damit „bald leer“ und „reicht X Monate“ übereinstimmen.
+    const tempoMonat = verkaufstempoMonat(a.verkaeufe, a.bestandTage365, now, { spanDays: R.jahrTage, minBestandTage: R.minBestandTageTempo });
     const leer = a.stock <= 0;
     const reichweiteTage = leer || tempoMonat <= 0 ? null : (a.stock / tempoMonat) * MONAT_TAGE;
     const gesnoozed = a.snoozeUntil !== null && a.snoozeUntil.getTime() > nowMs;

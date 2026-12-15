@@ -21,6 +21,8 @@ import { loadEbayVatStand } from "@/lib/tax/ebayVat";
 import { annahmeHinweis, BELEGQUOTE, ersparnisBeiZiel, euroProPunkt } from "@/lib/tax/belegquote";
 import { loadAufzeichnung } from "@/lib/tax/aufzeichnungLoad";
 import { loadAbschluesse, monatName } from "@/lib/tax/monatsabschluss";
+import { loadEinkaufAbgleich } from "@/lib/tax/einkaufAbgleichLoad";
+import { ABGLEICH_TOLERANZ } from "@/lib/tax/einkaufAbgleich";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +46,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     m.mess("eBay-USt", loadEbayVatStand(prisma)),
     m.mess("§ 25a-Aufzeichnung", loadAufzeichnung(prisma, id)),
     m.mess("Monatsabschluss", loadAbschluesse(prisma, today)),
+    m.mess("Abgleich Wareneinkauf", loadEinkaufAbgleich(prisma, id.year)),
   ]);
   const [t, filed, vouchers, euYear, euPrev, quote, zp, wechsel] = await Promise.all([
     m.mess("Quartal", loadQuarterTax(prisma, id, today)),
@@ -58,7 +61,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   ]);
   const { plan, regel, model } = zp;
   // Töpfe (Differenzbesteuerung ab 2027): vor dem Festschreiben die Vorschau, danach der gespeicherte Stand.
-  const [{ stand: stichtagStand, plan: stichtag }, [kontrolle, autoVat, zugaenge, ebayVat, aufz, abschluesse]] = await Promise.all([stichtagP, zweiteP]);
+  const [{ stand: stichtagStand, plan: stichtag }, [kontrolle, autoVat, zugaenge, ebayVat, aufz, abschluesse, abgleich]] = await Promise.all([stichtagP, zweiteP]);
   const offeneZugaenge = zugaenge.filter((z) => !z.bestaetigt).length;
   const HERKUNFT: Record<string, string> = { neu: "neuer Artikel", nachkauf: "Nachkauf", nachkauf_19: "Nachkauf mit USt-Rechnung", hand: "neuer Artikel, privat gekauft", neu_ek: "neuer Artikel mit EK (privat gekauft)" };
   const STATUS_TEXT: Record<string, string> = { offen: "noch offen", gesetzt: "gesetzt", abweichend: "abweichend", fehler: "Fehler", ausland: "Ausland: selbst prüfen" };
@@ -252,6 +255,37 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           {proPunkt > 0 && <p className="bst-foot">Jeder Punkt mehr Belegquote senkt die Zahllast um etwa {eur(proPunkt)} im Jahr (Wareneinkauf des Vorjahres × 19/119 × 1 %).</p>}
           {ersparnis !== null && ersparnis.euro > 0 && <p className="bst-foot">Bei Ziel {Math.round(BELEGQUOTE.ziel * 100)} % statt jetzt {Math.round(ersparnis.istProzent)} %: etwa {eur(ersparnis.euro)} weniger Zahllast im Jahr ({Math.round(ersparnis.punkte)} Punkte × {eur(proPunkt)}).</p>}
           {quoteHint && <div className="bst-note">{quoteHint.text} Die Kalkulation ändert sich nicht von selbst; die eine Annahme der App steht in <code>src/lib/tax/regime.ts</code> (<code>ekMitRechnung</code>), der Forecast-Regler „Einkauf mit Rechnung“ ist davon getrennt.</div>}
+        </section>
+
+        <section className="bst-card" id="einkauf-abgleich">
+          <h3>Abgleich Wareneinkauf {id.year}: EÜR gegen LEC</h3>
+          <p className="bst-sub">Den Wareneinkauf der EÜR trägst du einmal im Monat im <Link href="/forecast">Forecast</Link> ein. LEC teilt ihn in die Töpfe: Belege mit USt (Händlerkarten, Display) sind Topf 19 %, der Rest ist § 25a. Dagegen stehen die Wareneingänge in LEC.</p>
+          <div className="tax-scroll"><table className="tax-table">
+            <thead><tr><th>Monat</th><th className="num">EÜR (brutto)</th><th className="num">davon Belege mit USt</th><th className="num">§ 25a laut EÜR</th><th className="num">§ 25a in LEC</th><th className="num">19 % in LEC</th><th className="num">ohne Topf</th><th className="num">Differenz § 25a</th></tr></thead>
+            <tbody>
+              {abgleich.monate.map((r) => (
+                <tr key={r.month}>
+                  <td>{MONTHS[Number(r.month.slice(5, 7)) - 1]}</td>
+                  <td className="num">{r.euerBrutto !== null ? eur(r.euerBrutto) : "–"}</td>
+                  <td className="num">{eur(r.belege19)}</td>
+                  <td className="num">{r.euer25a !== null ? eur(r.euer25a) : "–"}</td>
+                  <td className="num">{eur(r.lec25a)}{r.ohneEk > 0 ? ` (${r.ohneEk} ohne EK)` : ""}</td>
+                  <td className="num">{eur(r.lec19)}</td>
+                  <td className="num">{r.lecOhneTopf > 0 ? eur(r.lecOhneTopf) : "–"}</td>
+                  <td className="num">{r.diff25a === null ? "–" : <span className={`bst-pill ${Math.abs(r.diff25a) <= ABGLEICH_TOLERANZ ? "good" : "warn"}`}>{eur(r.diff25a)}</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+          {abgleich.bis === null ? <p className="bst-sub">Noch kein Monat mit Wareneinkauf in der EÜR.</p> : (
+            <>
+              <div className="bst-kv"><span>§ 25a-Einkauf bis {monatName(abgleich.bis)}: laut EÜR / in LEC</span><b className="bst-num">{eur(abgleich.euer25a)} / {eur(abgleich.lec25a)}</b></div>
+              <div className="bst-kv"><span>Als § 25a-Einkauf anrechenbar (der kleinere Wert)</span><b className="bst-num">{eur(abgleich.anrechenbar)}</b></div>
+              {abgleich.fehltInLec > ABGLEICH_TOLERANZ && <div className="bst-note">In der EÜR stehen {eur(abgleich.fehltInLec)} mehr Einkauf ohne USt-Beleg als in LEC als § 25a gebucht. Das zählt erst, wenn du den Zugang in LEC nachträgst (oder den Händlerbeleg mit USt als Beleg erfasst). Bis dahin zahlen wir höchstens {eur(abgleich.steuerHoechstensZuViel)} zu viel, nie zu wenig.</div>}
+              {abgleich.ohneEuer > ABGLEICH_TOLERANZ && <div className="bst-note">In LEC stehen {eur(abgleich.ohneEuer)} mehr § 25a-Einkauf als in der EÜR. Das zählt nicht (sonst wären {eur(abgleich.steuerVermiedenZuWenig)} zu wenig Steuer). Meist ein falscher EK in LEC oder ein Einkauf, der in Lexware fehlt.</div>}
+            </>
+          )}
+          <Erklaerung>Regel: Als § 25a-Einkauf zählt seit Januar höchstens der kleinere Wert aus EÜR und LEC. Fehlt etwas in LEC, zahlen wir bis zum Nachtragen etwas zu viel (19/119 des Betrags); steht in LEC mehr als in der EÜR, zählt nur die EÜR. Monatsverschiebungen (bezahlt im einen, eingebucht im nächsten Monat) gleichen sich über das Jahr aus. Nur Anzeige, die Steuerrechnung ändert sich dadurch noch nicht. Keine Steuerberatung.</Erklaerung>
         </section>
 
         <section className="bst-card">
