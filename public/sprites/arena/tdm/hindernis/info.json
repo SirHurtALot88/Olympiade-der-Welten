@@ -1,0 +1,55 @@
+{
+ "quelle": "data/generated/takeshi-welle1-bau/t_pappwand_iso_zugeschnitten.png",
+ "segmente": [
+  {
+   "x0": 0,
+   "x1": 45,
+   "breite": 73,
+   "hoehe": 170,
+   "fuss": [
+    36,
+    147
+   ]
+  },
+  {
+   "x0": 45,
+   "x1": 90,
+   "breite": 73,
+   "hoehe": 170,
+   "fuss": [
+    36,
+    121
+   ]
+  },
+  {
+   "x0": 90,
+   "x1": 135,
+   "breite": 73,
+   "hoehe": 170,
+   "fuss": [
+    36,
+    94
+   ]
+  }
+ ],
+ "stachelfeld": {
+  "breite": 160,
+  "hoehe": 112,
+  "box": [
+   13,
+   11,
+   146,
+   99
+  ]
+ },
+ "platten": {
+  "breite": 160,
+  "hoehe": 112,
+  "box": [
+   11,
+   15,
+   149,
+   99
+  ]
+ }
+}

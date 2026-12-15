@@ -54011,6 +54011,7 @@
     ctx.imageSmoothingEnabled=s<0.95;
     ctx.drawImage(at.cv,sx0,sy0,sx1-sx0,sy1-sy0,dx+sx0*s,dy+sy0*s,(sx1-sx0)*s,(sy1-sy0)*s);
     ctx.imageSmoothingEnabled=glatt;
+    if(tdmHindAnz&&typeof tdmReplay!=="undefined"&&tdmReplay&&tdmReplay.respawn)tdmHPlattenZeichnen(kr);   // P9: Platten der Stachelfalle am Boden
     tdmBHintergrund(kr,s);
   }
 
@@ -54080,6 +54081,12 @@
     for(const [gx,gy,sp] of TDM_B_KNOCHEN)dazu(gx,gy,(k,it)=>tdmBSprite(k,it,"knochen",sp,1.0,false));
     // Gast-Tor: zwei Fahnenpfosten am rechten Rand
     dazu(27.5,9,(k,it)=>tdmBTorGast(k,it));
+    // P9: Pappwaende (je drei Segmente, einzeln tiefensortiert) und die Stachel der Falle (nur im Format Respawn mit Hindernissen, `tdmHindAnz` aus 82-02)
+    if(tdmHindAnz&&typeof tdmReplay!=="undefined"&&tdmReplay&&tdmReplay.respawn){
+      tdmHBilderStart();
+      tdmHindAnz.waende.forEach((w,wi)=>{ for(let j=0;j<tdmHindAnz.seg;j++){ const yc=tdmHSegY(w,j); dazu(w.x*kr.mx,yc*kr.my,(k,it)=>tdmHSegZeichnen(k,wi,j)); } });
+      dazu(tdmHindAnz.falle.x*kr.mx,tdmHindAnz.falle.y*kr.my+0.01,(k,it)=>tdmHStachelZeichnen(k));
+    }
     if(tdmBSt.effekte){ // QA: alle Effekte einmal ins Bild (nur Sichtpruefung, tdmBuehne({effekte:true}))
       dazu(14,9.01,(k,it)=>tdmBEffekteZeigen(k));
     }
@@ -54110,6 +54117,81 @@
     if(tdmBToreOffen()){ // Respawn-Licht auf dem Sand zwischen den Pfosten
       tdmBFxSetzen(kr,"fx_respawn_licht",27.2,9,0.9,jetztMs()/1000);
     }
+  }
+
+  // ---- P9 Hindernisse: Pappwand und Stachelfalle (Bilder aus Takeshi Welle 1/2 per Zuschnitt, scripts/baue-tdm-hindernis-p9.py) ------------------------------------
+  // Eine Wand hat drei Segmente (Pappen); je Segment drei Zustaende: heil, riss (ab 55 % Verlust), truemmer (gebrochen = Durchgang). Der Zustand kommt aus `tdmHindAnz` (82-02), nie aus der Rechnung.
+  const TDM_H_ORDNER="../sprites/arena/tdm/hindernis/";
+  const TDM_H_FUSS=Object.freeze([[36,147],[36,121],[36,94]]);   // Fusspunkt je Segmentbild (info.json des Bauskripts)
+  const TDM_H_MASS=0.8;
+  const TDM_H_PL=Object.freeze({mx:80,my:57,mass:1.15}), TDM_H_ST=Object.freeze({mx:80,my:84,mass:1.15});   // Mittelpunkt der Plattenflaeche und Fuss der Stachel im Bild
+  const tdmHSt={map:Object.create(null),gestartet:false};
+  function tdmHBilderStart(){
+    if(tdmHSt.gestartet)return; tdmHSt.gestartet=true;
+    const namen=["stachelfeld","platten"]; for(let j=0;j<3;j++)for(const z of ["heil","riss","truemmer"])namen.push("pappwand_"+j+"_"+z);
+    for(const n of namen)tdmHSt.map[n]=engineBild(TDM_H_ORDNER+n+".png");
+  }
+  const tdmHBild=(n)=>{ const im=tdmHSt.map[n]; return im&&im.complete&&im.naturalWidth>0?im:null; };
+  const tdmHUhr=()=>(typeof tdmKoerperFrier!=="undefined"&&tdmKoerperFrier!=null)?tdmKoerperFrier:jetztMs();
+  function tdmHSegY(w,j){ const H=tdmHindAnz, s=H.l/H.seg; return w.y-H.l/2+(H.seg-1-j)*s+s/2; }
+  function tdmHSegZeichnen(kr,wi,j){
+    const w=tdmHindAnz.waende[wi], sg=w.seg[j], H=tdmHindAnz;
+    const jetzt=tdmHUhr(), p=kernPunkt(kr,w.x,tdmHSegY(w,j)), s=kr.T/TDM_AT*TDM_H_MASS, f=TDM_H_FUSS[j];
+    const bruchAlter=sg.bruch==null?-1:jetzt-sg.bruch, faellt=sg.hp<=0&&bruchAlter>=0&&bruchAlter<380;
+    const bild=(z)=>tdmHBild("pappwand_"+j+"_"+z); if(!bild("heil")||!bild("riss")||!bild("truemmer"))return;
+    // Schatten (laenglich in der Iso-Achse), nur solange die Pappe steht
+    if(sg.hp>0||faellt){ ctx.fillStyle="rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(p[0]+kr.T*0.04,p[1]+kr.T*0.015,kr.T*0.42,kr.T*0.1,-0.4637,0,6.283); ctx.fill(); }
+    const zeig=(im,alpha,sy)=>{
+      ctx.save(); ctx.globalAlpha=alpha; ctx.translate(Math.round(p[0]),Math.round(p[1])); ctx.scale(1,sy);
+      const gl=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=s<0.95;
+      ctx.drawImage(im,-f[0]*s,-f[1]*s,im.naturalWidth*s,im.naturalHeight*s); ctx.imageSmoothingEnabled=gl; ctx.restore();
+    };
+    if(sg.hp<=0){
+      zeig(bild("truemmer"),1,1);
+      if(faellt){ const a=bruchAlter/380; zeig(bild("riss"),1-a,1-0.85*a); }
+      return;
+    }
+    // Zucken nach einem Treffer: kurzes Wackeln quer
+    let dx=0; if(sg.zucke!=null){ const al=jetzt-sg.zucke; if(al>=0&&al<280)dx=Math.sin(al*0.07)*3.2*(1-al/280); }
+    if(dx){ ctx.save(); ctx.translate(dx*kr.T/48,0); }
+    zeig(bild(sg.hp<sg.hp0*0.55?"riss":"heil"),1,1);
+    if(dx)ctx.restore();
+  }
+  // Umriss der Ellipse der Falle (Leinwandpunkte -> Bild)
+  function tdmHFalleRand(kr,F,faktor){
+    ctx.beginPath();
+    for(let i=0;i<=40;i++){ const a=i/40*Math.PI*2, q=kernPunkt(kr,F.x+Math.cos(a)*F.rx*faktor,F.y+Math.sin(a)*F.ry*faktor); if(i)ctx.lineTo(q[0],q[1]); else ctx.moveTo(q[0],q[1]); }
+    ctx.closePath();
+  }
+  function tdmHFalleStufe(F){
+    const jetzt=tdmHUhr();
+    if(F.anAb!=null&&(F.warnAb==null||F.anAb>=F.warnAb)){ const al=jetzt-F.anAb; if(al>=0&&al<1700)return {stufe:"an",u:al<250?al/250:(al<1250?1:1-(al-1250)/450)}; }
+    if(F.warnAb!=null&&(F.anAb==null||F.warnAb>F.anAb))return {stufe:"warn",u:0.5+0.5*Math.sin((jetzt-F.warnAb)/110)};
+    return {stufe:"ruhe",u:0};
+  }
+  function tdmHPlattenZeichnen(kr){
+    tdmHBilderStart();
+    const F=tdmHindAnz.falle, im=tdmHBild("platten"), st=tdmHFalleStufe(F), p=kernPunkt(kr,F.x,F.y), s=kr.T/TDM_AT*TDM_H_PL.mass;
+    if(im){ const gl=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=s<0.95; ctx.drawImage(im,Math.round(p[0]-TDM_H_PL.mx*s),Math.round(p[1]-TDM_H_PL.my*s),im.naturalWidth*s,im.naturalHeight*s); ctx.imageSmoothingEnabled=gl; }
+    ctx.save();
+    if(st.stufe!=="ruhe"){
+      const rot=st.stufe==="warn"?0.25+0.3*st.u:0.45;
+      const g=ctx.createRadialGradient(p[0],p[1],2,p[0],p[1],kr.T*1.7);
+      g.addColorStop(0,"rgba(255,70,40,"+rot+")"); g.addColorStop(1,"rgba(255,70,40,0)");
+      ctx.globalCompositeOperation="lighter"; ctx.fillStyle=g; tdmHFalleRand(kr,F,1.05); ctx.fill(); ctx.globalCompositeOperation="source-over";
+      ctx.strokeStyle="rgba(255,90,60,"+(0.55+0.4*st.u)+")"; ctx.lineWidth=3; ctx.setLineDash(st.stufe==="warn"?[10,7]:[]); tdmHFalleRand(kr,F,1.0); ctx.stroke();
+    }else{
+      ctx.strokeStyle="rgba(20,14,8,.45)"; ctx.lineWidth=2; ctx.setLineDash([8,8]); tdmHFalleRand(kr,F,1.0); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function tdmHStachelZeichnen(kr){
+    const F=tdmHindAnz.falle, st=tdmHFalleStufe(F); if(st.stufe!=="an"||st.u<=0)return;
+    const im=tdmHBild("stachelfeld"); if(!im)return;
+    const p=kernPunkt(kr,F.x,F.y), s=kr.T/TDM_AT*TDM_H_ST.mass;
+    ctx.save(); ctx.translate(Math.round(p[0]),Math.round(p[1]+kr.T*0.1)); ctx.scale(1,st.u);
+    const gl=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=s<0.95;
+    ctx.drawImage(im,-TDM_H_ST.mx*s,-TDM_H_ST.my*s,im.naturalWidth*s,im.naturalHeight*s); ctx.imageSmoothingEnabled=gl; ctx.restore();
   }
 
   // ---- Effekt-Blaetter (PixelLab-VFX) ---------------------------------------------------------------------------------------------
@@ -83013,7 +83095,90 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // P8e: Messhebel `window.__arena.tdmFlaeche("alt"|"neu"|null)`; ohne Hebel gilt "neu" (im Format respawn, mit Front).
   let TDM_FLAECHE_EXPLIZIT=null;
   const tdmFlaecheAktiv=()=>TDM_FLAECHE_EXPLIZIT!=="alt"&&tdmFrontAktiv();
-  // Die senkrechte Ausdehnung des Feldes: {lo, hi, mitte}. Ohne Koerper-Modus (oder mit Hebel "alt") bleibt es beim Feld von P8d/P8c (y0/y1 plus `breiter`).
+  // P9 (15.12., Chris 14.12.: benutzbare Hindernisse und Fallen, z. B. durch eine Pappwand brechen): HINDERNISSE IM GEFECHT -- nur im Format "respawn" und nur mit der Flaeche von P8e
+  // (Hebel `tdmHindernis("alt")` rechnet den Stand von P8e Zeichen fuer Zeichen; der Rueckweg des ganzen Formats bleibt `tdmFormat` alt).
+  // PAPPWAND (zwei, punktsymmetrisch zur Feldmitte): drei Pappen (Segmente) nebeneinander in der Tiefe (y), `dick` Punkte dick. Ein Segment haelt `hp` Schaden und bricht dann; ein gebrochenes Segment ist ein
+  // DURCHGANG. Intakte Segmente sperren Wege (wer drueberlaufen wuerde, bleibt davor stehen und umgeht die Wand, wenn das Ende hoechstens `umweg` Punkte entfernt ist, sonst schlaegt er die Wand ein) und
+  // DECKEN: jeder Schlag und Schuss, dessen Linie ein intaktes Segment kreuzt, trifft die Wand statt des Ziels (Schaden = Wucht x Muedigkeit x Befehl, ohne Trefferwurf: Pappe weicht nicht aus).
+  // STACHELFALLE (eine, Mitte): feste Uhr, jeden `periode`-ten Takt (ab `phase`), im Takt davor die Vorwarnung (rote Platten). Wer am Ende des Auslose-Taktes in der Ellipse steht, kann mit Chance
+  // `ausweich` + `ausweichKlug` x Klugheit ueber die Stacheln springen (bleibt stehen, kein Schaden), sonst trifft ihn `schaden` x Stand (Schutz nach der Rueckkehr mindert wie bei Schlaegen). ALLE treffen, auch das eigene Team; kein Schuetze,
+  // also kein K.o.-Punkt fuer jemanden (`wer` leer).
+  const KZW_HIND=Object.freeze({
+    wand:Object.freeze({l:117, seg:3, hp:30, dick:9, rand:10, umweg:64, gleit:80}),
+    waende:Object.freeze([Object.freeze({x:560,y:120}), Object.freeze({x:680,y:368})]),
+    falle:Object.freeze({x:620, y:244, rx:84, ry:52, periode:9, phase:6, schaden:0.14, ausweich:0.25, ausweichKlug:0.4})
+  });
+  let TDM_HINDERNIS_EXPLIZIT=null;
+  const tdmHindernisAktiv=()=>TDM_HINDERNIS_EXPLIZIT!=="alt"&&tdmFlaecheAktiv();
+  let KZW_HIND_STAND=null;   // der Stand des laufenden Gefechts (null = keine Hindernisse); wird zu Beginn jedes Respawn-Gefechts gesetzt
+  const KZW_ZWECK_FALLE=43;
+  function kzwHindernisNeu(){
+    const W=KZW_HIND.wand, n=W.seg;
+    return {waende:KZW_HIND.waende.map(w=>({x:w.x, y:w.y, seg:Array.from({length:n},()=>({hp:W.hp, hp0:W.hp, bruch:null}))})), falle:Object.assign({},KZW_HIND.falle)};
+  }
+  // Das Protokoll-Abbild (Anzeige liest daraus die Lage; nichts davon rechnet).
+  function kzwHindernisBeschreibung(H){
+    const W=KZW_HIND.wand;
+    return {l:W.l, dick:W.dick, seg:W.seg, hp0:W.hp, waende:H.waende.map(w=>({x:w.x,y:w.y})), falle:Object.assign({},H.falle)};
+  }
+  // y-Bereich eines Segments: Segment 0 liegt im Bild links unten (grosses y), Segment `seg-1` rechts oben.
+  function kzwWandSegY(w,j){ const W=KZW_HIND.wand, s=W.l/W.seg, y0=w.y-W.l/2+(W.seg-1-j)*s; return {y0,y1:y0+s,yc:y0+s/2}; }
+  function kzwWandSegVon(w,y){ const W=KZW_HIND.wand, s=W.l/W.seg; return Math.max(0,Math.min(W.seg-1,W.seg-1-Math.floor((y-(w.y-W.l/2))/s))); }
+  const kzwWandIntakt=(w,j)=>w.seg[j].hp>0;
+  // Liegt y im Bereich der Wand (mit `rand` Punkten Koerperbreite)?
+  function kzwWandImBereich(w,y){ const W=KZW_HIND.wand; return y>=w.y-W.l/2-W.rand&&y<=w.y+W.l/2+W.rand; }
+  // Die erste intakte Wand-Pappe, die die Linie a->b kreuzt (nach Naehe zu a), sonst null. Kreuzen = beide Enden auf verschiedenen Seiten der Wandebene x = w.x.
+  function kzwWandKreuzung(H,a,b){
+    let best=null, bd=Infinity;
+    for(let wi=0;wi<H.waende.length;wi++){
+      const w=H.waende[wi], da=a.x-w.x, db=b.x-w.x;
+      if(!(da*db<0))continue;
+      const u=da/(da-db), y=a.y+(b.y-a.y)*u;
+      if(!kzwWandImBereich(w,y))continue;
+      const j=kzwWandSegVon(w,y); if(!kzwWandIntakt(w,j))continue;
+      if(u<bd){ bd=u; best={wi,j,y}; }
+    }
+    return best;
+  }
+  // Wege sperren: wer in diesem Takt durch eine intakte Pappe liefe, bleibt davor stehen (Seite, von der er kam). Danach: liegt das naechste Ende/der naechste Durchgang hoechstens `umweg` entfernt, gleitet er dorthin
+  // (`gleit` je Takt), sonst steht er und schlaegt die Wand ein (x.wandSchlag). Setzt k.x/k.y; `alt` = Orte vom Taktbeginn.
+  function kzwWandStoss(H,angriffe,alle,alt){
+    const W=KZW_HIND.wand, xa=new Map(angriffe.map(x=>[x.A,x]));
+    for(const k of alle){
+      if(k.raus)continue;
+      const a=alt.get(k); if(!a)continue;
+      for(let wi=0;wi<H.waende.length;wi++){
+        const w=H.waende[wi];
+        const seite=a.x<w.x?-1:1, innen=Math.abs(k.x-w.x)<W.dick+W.rand*0.5;
+        const quer=(a.x-w.x)*(k.x-w.x)<0;
+        if(!quer&&!innen)continue;
+        let y=k.y, j=null;
+        // gesperrt, wenn der Weg die Ebene in einer intakten Pappe kreuzt ODER der Endpunkt in der Pappe steht
+        if(quer){ const u=(a.x-w.x)/((a.x-w.x)-(k.x-w.x)), yq=a.y+(k.y-a.y)*u; if(kzwWandImBereich(w,yq)&&kzwWandIntakt(w,kzwWandSegVon(w,yq))){ y=yq; j=kzwWandSegVon(w,yq); } }
+        if(j==null&&innen&&kzwWandImBereich(w,k.y)&&kzwWandIntakt(w,kzwWandSegVon(w,k.y)))j=kzwWandSegVon(w,k.y);
+        if(j==null)continue;
+        k.x=w.x+seite*(W.dick+W.rand); k.y=y;
+        const x=xa.get(k); if(!x)continue;
+        // Weg ums Ende oder durch den naechsten Durchgang: Rand eines intakten Abschnitts, der am naechsten liegt
+        let ziel=null, dd=Infinity;
+        const kand=[w.y-W.l/2-W.rand-8, w.y+W.l/2+W.rand+8];
+        for(let s=0;s<W.seg;s++)if(!kzwWandIntakt(w,s))kand.push(kzwWandSegY(w,s).yc);
+        for(const c of kand){ const d=Math.abs(c-y); if(d<dd){ dd=d; ziel=c; } }
+        if(dd<=W.umweg){ const s=Math.sign(ziel-y)||1; k.y=y+s*Math.min(dd,W.gleit); x.wandUmweg=true; }
+        else x.wandSchlag={wi,j};
+      }
+    }
+  }
+  // Schaden an einer Pappe; true, wenn sie dabei bricht.
+  function kzwWandSchaden(H,wi,j,dmg,t){
+    const sg=H.waende[wi].seg[j]; if(sg.hp<=0)return false;
+    sg.hp-=dmg; if(sg.hp<=0){ sg.hp=0; sg.bruch=t; return true; }
+    return false;
+  }
+  // Die Falle: zeitlich bestimmt, ohne Wuerfel. Auslosetakt: t >= phase und (t-phase) % periode == 0.
+  const kzwFalleAuslosen=(t)=>{ const F=KZW_HIND.falle; return t>=F.phase&&(t-F.phase)%F.periode===0; };
+  const kzwFalleDrin=(F,k)=>{ const dx=(k.x-F.x)/F.rx, dy=(k.y-F.y)/F.ry; return dx*dx+dy*dy<=1; };
+  // Die Senkrechte Ausdehnung des Feldes: {lo, hi, mitte}. Ohne Koerper-Modus (oder mit Hebel "alt") bleibt es beim Feld von P8d/P8c (y0/y1 plus `breiter`).
   function kzwFeldHoehe(koerper){
     const K=KZW.tdm.feld, KK=KZW_KOERPER;
     if(koerper&&tdmFlaecheAktiv())return {lo:KK.flaeche.y0,hi:KK.flaeche.y1,mitte:KK.flaeche.mitteY,neu:true};
@@ -83331,6 +83496,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       else { const r=Math.hypot(k.x,k.y), rm=K.ring.rMax; if(r>rm){ k.x*=rm/r; k.y*=rm/r; } }
       k.x=Math.round(k.x*10)/10; k.y=Math.round(k.y*10)/10;
     }
+    if(koerper&&KZW_HIND_STAND){
+      // P9: intakte Pappen sperren Wege (zuletzt, nach Abstand, Mitte und Klemme: nichts steht danach in einer Wand); danach wieder auf das Feld und runden
+      kzwWandStoss(KZW_HIND_STAND,angriffe,alle,alt);
+      const FHw=kzwFeldHoehe(true);
+      for(const k of stehend){ k.y=kzwKlemme(k.y,FHw.lo,FHw.hi); k.x=Math.round(k.x*10)/10; k.y=Math.round(k.y*10)/10; }
+    }
     if(koerper){
       // P8a: Reichweite je Rolle (Fernkampf/Magie schiessen aus Abstand, Heiler aus der zweiten Reihe); Nahkampf und Assassine bleiben bei der alten Regel (Platz erreicht).
       for(const x of angriffe){
@@ -83444,9 +83615,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // P7 (13.12., Format "respawn"): rueckkehr 3 (eine Figur kommt am Tor zurueck), schutz-ende 1 (1,5 s Schutz vorbei), schlussphase 6 (die letzten 30 Sekunden
   // beginnen: keine Rueckkehr mehr), verlaengerung 7 (Gleichstand nach 4:00: die naechste Ausschaltung entscheidet). Etiketten: das Typ-Wort, dazu "respawn" (rueckkehr),
   // "letzte-30-sekunden" (schlussphase), "entscheidung" (verlaengerung).
-  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10, rueckkehr:3, "schutz-ende":1, schlussphase:6, verlaengerung:7, rempler:2, zielwechsel:2, heilen:3, abfang:5, rueckzug:3, ausweichen:2});
+  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10, rueckkehr:3, "schutz-ende":1, schlussphase:6, verlaengerung:7, rempler:2, zielwechsel:2, heilen:3, abfang:5, rueckzug:3, ausweichen:2, wand:2, "wand-bricht":6, "falle-warn":3, "falle-an":4, falle:5, "falle-aus":2});
   // P8b (15.12.): heilen 3 (5 und Etikett "rettung", wenn der Patient vorher unter 30 % Leben hatte), abfang 5 (ein Mitspieler faengt einen Treffer fuer einen anderen ab); beide mit Etikett "support".
-  const TDM_ZUSATZ_ETIKETT=Object.freeze({rueckkehr:"respawn", schlussphase:"letzte-30-sekunden", verlaengerung:"entscheidung", rempler:"koerper", zielwechsel:"koerper", heilen:"support", abfang:"support", rueckzug:"koerper", ausweichen:"koerper"});
+  const TDM_ZUSATZ_ETIKETT=Object.freeze({rueckkehr:"respawn", schlussphase:"letzte-30-sekunden", verlaengerung:"entscheidung", rempler:"koerper", zielwechsel:"koerper", heilen:"support", abfang:"support", rueckzug:"koerper", ausweichen:"koerper", wand:"hindernis", "wand-bricht":"hindernis", "falle-warn":"falle", "falle-an":"falle", falle:"falle", "falle-aus":"falle"});
   const TDM_RETTUNG=new WeakSet();   // Heil-Ereignisse, die einen Patienten unter 30 % Leben treffen (nur fuer die Wichtigkeit)
   const TDM_WICHTIGKEIT_WENDE=9;
   const TDM_EREIGNIS_INFO=new WeakMap();
@@ -83704,6 +83875,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const koerper=kaempfer.some(k=>k.rolle!=null);   // P8a: Rolle gesetzt = Aufstellung und Wege nach Rolle (sonst die Linien wie das erste Gefecht der Serie)
     if(koerper)kzwStartTdmKoerper(kaempfer,N); else kzwStartTdm(kaempfer,N,0);
     const F=KZW.tdm.feld;
+    // P9: Hindernisse (zwei Pappwaende, eine Stachelfalle) nur mit Koerper und der Flaeche von P8e; sonst null und das Gefecht rechnet wie in P8e.
+    const HIND=koerper&&tdmHindernisAktiv()?kzwHindernisNeu():null;
+    KZW_HIND_STAND=HIND;
     // Das eigene Tor: Seite 0 links, Seite 1 rechts, die Kaempfer der Seite untereinander gefaechert (kein Stapeln beim Zurueckkehren).
     for(let s=0;s<N;s++){
       const eigene=kaempfer.filter(k=>k.side===s), n=eigene.length;
@@ -83728,6 +83902,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         k.raus=false; k.rueckTakt=null; k.stand=k.stand0; k.atemWeg=false; k.geboren=t; k.leben++; k.x=k.tor.x; k.y=k.tor.y; k.kzwZiel=null; k.kzwHeilFuer=null; k.kzwSchutzFuer=null; k.kzwAbfangWarte=0; k.kzwRueck=0; k.kzwRueckWarte=0; k.kzwKiteWarte=0; k.schutz=Q.schutz>0;
         ereignisse.push({typ:"rueckkehr", wer:k.idx, x:k.x, y:k.y});
       }
+      // P9: Vorwarnung der Stachelfalle im Takt vor dem Ausloesen (rote Platten); reine Meldung
+      if(HIND&&kzwFalleAuslosen(t+1)&&t+1<=Q.takte+Q.verl)ereignisse.push({typ:"falle-warn", x:HIND.falle.x, y:HIND.falle.y});
       // 1) ZIELWAHL auf dem Stand vom Taktbeginn (wie das alte Gefecht; wer nicht auf dem Feld steht, wird weder gewaehlt noch waehlt er).
       const angriffe=[];
       for(const A of kaempfer){
@@ -83788,6 +83964,17 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       for(const x of angriffe){
         const {A,ziel,schwach}=x;
         if(x.heilen)continue;
+        if(HIND&&!x.rueck&&!x.kite){
+          // P9 DECKUNG UND DURCHBRUCH: ein Schlag oder Schuss, dessen Linie eine intakte Pappe kreuzt, trifft die Pappe statt des Ziels; wer vor einer Pappe steht und nicht herumkommt, schlaegt sie ein.
+          const kr=x.reicht?kzwWandKreuzung(HIND,A,ziel):(x.wandSchlag&&kzwWandIntakt(HIND.waende[x.wandSchlag.wi],x.wandSchlag.j)?{wi:x.wandSchlag.wi,j:x.wandSchlag.j}:null);
+          if(kr){
+            const w=HIND.waende[kr.wi], sy=kzwWandSegY(w,kr.j), wd=A.wucht*muede(A)*A.befehl*sf(A);
+            const bricht=kzwWandSchaden(HIND,kr.wi,kr.j,wd,t);
+            ereignisse.push({typ:"wand", wer:A.idx, wand:kr.wi, seg:kr.j, wucht:r10(wd), hp:bricht?0:Math.max(0.1,r10(w.seg[kr.j].hp)), x:w.x, y:r10(sy.yc)});
+            if(bricht)ereignisse.push({typ:"wand-bricht", wer:A.idx, wand:kr.wi, seg:kr.j, x:w.x, y:r10(sy.yc)});
+            continue;
+          }
+        }
         if(!x.reicht){ if(x.rueck||x.kite)continue; ereignisse.push({typ:"anlauf", wer:A.idx, ziel:ziel.idx}); continue; }   // P8c: Rueckzug und Ausweichen sind kein Anlauf
         A.st.schlaege++;
         if(wurf(A.idx,t,Z.treffer)>=A.treffer){ ereignisse.push({typ:"daneben", wer:A.idx, ziel:ziel.idx}); continue; }
@@ -83803,6 +83990,22 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         Zi.stand-=dmg; A.wert+=dmg; A.st.wucht+=dmg; A.st.treffer++;
         const m=schadenJe.get(Zi)||new Map(); m.set(A,(m.get(A)||0)+dmg); schadenJe.set(Zi,m);
         ereignisse.push({typ:schwach?"schwachstelle":"treffer", wer:A.idx, ziel:Zi.idx, wucht:r10(dmg)});
+      }
+      // P9 STACHELFALLE: im Ausloese-Takt trifft sie jeden, der am Ende des Taktes in der Ellipse steht (auch das eigene Team); mit Chance (Klugheit) springt einer ueber die Stacheln (bleibt stehen, nimmt keinen Schaden; nie ein Ortswechsel nach den Schlaegen: Bild = Wertung). Kein Schuetze: ein Fall daran gibt keinen Punkt.
+      if(HIND&&kzwFalleAuslosen(t)){
+        const FA=HIND.falle;
+        ereignisse.push({typ:"falle-an", x:FA.x, y:FA.y});
+        for(const k of kaempfer){
+          if(k.raus||k.stand<=0||!kzwFalleDrin(FA,k))continue;
+          const kl=k.klug!=null?k.klug:0.5;
+          if(wurf(k.idx,t,KZW_ZWECK_FALLE)<FA.ausweich+FA.ausweichKlug*kl){
+            ereignisse.push({typ:"falle-aus", wer:k.idx});
+            continue;
+          }
+          const fd=FA.schaden*k.stand0*sf(k);
+          k.stand-=fd;
+          ereignisse.push({typ:"falle", ziel:k.idx, wucht:r10(fd), x:FA.x, y:FA.y});
+        }
       }
       // 3) WER FAELLT? Letzter Atem je Leben; sonst K.o. (gutgeschrieben dem, der in diesem Takt den meisten Schaden gemacht hat). Rueckkehr zu Beginn des dritten Folgetakts,
       // ausser der Fall liegt schon in der Schlussphase (Fall-Takt nach rueckLetzt): dann bleibt die Figur liegen.
@@ -83844,6 +84047,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const ergebnis={kaempfer, punkte, rausTakt, gespielt, ende, entscheidung, start, takte,
       regel:{takte:Q.takte, rueck:Q.rueck, schutz:Q.schutz, rueckLetzt:Q.rueckLetzt, schluss:Q.schluss, verl:Q.verl, taktWand:Q.taktWand, dehnung:Q.dehnung, taktSek:Q.taktSek, spielSek:Q.spielSek}};
     if(koerper)TDM_KOERPER_ROLLEN.set(ergebnis,kaempfer.map(k=>k.rolle||"nahkampf"));
+    if(HIND){ ergebnis.hind=kzwHindernisBeschreibung(HIND); ergebnis.hindEnde=HIND.waende.map(w=>w.seg.map(sg=>({hp:r10(sg.hp), bruch:sg.bruch}))); }
+    KZW_HIND_STAND=null;
     return ergebnis;
   }
   function tdmGefechtRespawn(seiten,saat,jeSeite){
@@ -84094,6 +84299,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const mitOrt=!!(g0.gefecht.start&&g0.gefecht.start.k&&g0.gefecht.start.k[0]&&g0.gefecht.start.k[0].x!=null);
     // FORMAT "RESPAWN" (P7): ein Gefecht mit Rueckkehr; sein Anzeige-Takt steht im Protokoll (`gefecht.regel.taktSek`), `ab` merkt je Figur den Ort der Rueckkehr (Start des Laufwegs im Rueckkehr-Takt).
     const respawn=g0.format==="respawn";
+    tdmHindAnz=respawn?tdmHindStart(g0):null;   // P9
     tdmReplay={g:g0, serie, respawn, taktSek:respawn?g0.gefecht.regel.taktSek:null, ab:{}, idx:0, tStart:0, tafel:0, tafelMax:0, siege:[0,0], vorRoh:g0.kaempfer.map(()=>0), vorKo:[0,0], gezaehlt:false,
       erledigt:new Set(), ende:TDM_REPLAY_ANMARSCH+g0.gefecht.gespielt*(respawn?g0.gefecht.regel.taktSek:TDM_GEFECHT.taktSek),
       mitOrt, aufbau:U.map(u=>({x:u.x,y:u.y}))};
@@ -84228,6 +84434,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       case "rempler": return 0.5;   // P8a: beim Ankommen, vor den Schlaegen
       case "zielwechsel": return 0.3;
       case "rueckzug": case "ausweichen": return 0.35;   // P8c: beim Loslaufen, vor den Schlaegen
+      // P9: Wand wie ein Schlag des Angreifers (bricht kurz danach), Falle: Warnung am Anfang, Ausloesen nach dem Laufen, Treffer danach, Hinaushuepfen davor
+      case "wand": return (R.mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1):0.12+0.66*(((e.wer??0)*0.6180339887)%1));
+      case "wand-bricht": return (R.mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1):0.12+0.66*(((e.wer??0)*0.6180339887)%1))+0.02;
+      case "falle-warn": return 0.05;
+      case "falle-aus": return 0.6;
+      case "falle-an": return 0.55;
+      case "falle": return 0.6;
       // P8b: Heilen wie ein Schlag des Heilers, Abfangen kurz VOR dem Schlag, den es abfaengt (der Schlag des Angreifers `e.von`).
       case "heilen": return R.mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1):0.12+0.66*(((e.wer??0)*0.6180339887)%1);
       case "abfang": return (R.mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.von??0)*0.6180339887)%1):0.12+0.66*(((e.von??0)*0.6180339887)%1))-0.02;
@@ -84376,6 +84589,50 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     schwebe({x:D.x,y:D.y-62,txt:"Abgefangen!",life:1.2,crit:true});
     feedEreignis(D.side,D.n+" fängt den Schlag von "+T.n+" für "+W.n+" ab.");
   }
+  // P9 HINDERNISSE (Anzeige): Zustand der Pappen und der Stachelfalle aus den Ereignissen des Protokolls (`gefecht.hind` = Lage, Ereignisse wand / wand-bricht / falle-*). Gezeichnet in 61-10
+  // (Pappen tiefensortiert wie die Requisiten, Platten am Boden). Reine Anzeige: Zeitstempel der Wanduhr, nichts davon rechnet.
+  let tdmHindAnz=null;   // {l, seg, hp0, dick, waende:[{x,y,seg:[{hp,bruch,zucke}]}], falle:{x,y,rx,ry,warnAb,anAb}}
+  function tdmHindStart(g0){
+    const h=g0&&g0.gefecht&&g0.gefecht.hind; if(!h)return null;
+    return {l:h.l, seg:h.seg, hp0:h.hp0, dick:h.dick, waende:h.waende.map(w=>({x:w.x,y:w.y,seg:Array.from({length:h.seg},()=>({hp:h.hp0,bruch:null,zucke:null}))})), falle:Object.assign({},h.falle,{warnAb:null,anAb:null,aus:null})};
+  }
+  const tdmHindSeg=(e)=>{ const H=tdmHindAnz, w=H&&H.waende[e.wand]; return w?w.seg[e.seg]:null; };
+  function tdmHindWand(e,still){
+    const sg=tdmHindSeg(e); if(!sg)return;
+    sg.hp=e.hp; if(still)return;
+    sg.zucke=jetztMs();
+    const A=U[e.wer];
+    if(A){
+      A.lunge=Math.max(A.lunge||0,0.16);
+      const ra=tdmKoerperRolle(e.wer);
+      if(tdmKoerperFern(ra))tdmKoerperFxLegen({typ:"schuss", art:tdmSchussArt(A,ra), ax:A.x, ay:A.y, zx:e.x, zy:e.y, dauer:340, farbe:kampfSeitenFarbe(A.side), treffer:true, side:A.side});
+    }
+    const f={typ:"papier", ax:e.x, ay:e.y, zx:e.x, zy:e.y, dauer:560, farbe:"#c9a46a"}; tdmKoerperFxLegen(f);
+    if(A&&tdmKoerperFern(tdmKoerperRolle(e.wer)))f.ab+=240;
+    schwebe({x:e.x,y:e.y-70,txt:"−"+Math.round(e.wucht||0),life:.9});
+  }
+  function tdmHindBruch(e,still){
+    const sg=tdmHindSeg(e); if(!sg)return;
+    sg.hp=0; if(still){ sg.bruch=-1e9; return; }
+    sg.bruch=jetztMs();
+    tdmKoerperFxLegen({typ:"bruch", ax:e.x, ay:e.y, zx:e.x, zy:e.y, dauer:1000, farbe:"#c9a46a"});
+    schwebe({x:e.x,y:e.y-80,txt:"Pappwand bricht!",life:1.5,crit:true});
+    const A=U[e.wer]; if(A)feedEreignis(A.side,A.n+" bricht die Pappwand: ein Durchgang entsteht.");
+  }
+  function tdmHindFalle(e,still){
+    const H=tdmHindAnz, F=H&&H.falle; if(!F)return;
+    if(e.typ==="falle-warn"){ if(still)return; F.warnAb=jetztMs(); schwebe({x:F.x,y:F.y-50,txt:"Falle gleich!",life:1.4,status:true}); feed(0,"Die Stachelfalle in der Mitte löst gleich aus.",false,undefined,"zwischenstand"); return; }
+    if(e.typ==="falle-an"){ if(still)return; F.anAb=jetztMs(); return; }
+    if(e.typ==="falle-aus"){ const A=U[e.wer]; if(!A||still)return; schwebe({x:A.x,y:A.y-58,txt:"Springt über!",life:1,status:true}); return; }
+    const Z=U[e.ziel]; if(!Z)return;
+    const d=e.wucht||0, hpVorher=Z.hp;
+    Z.hp=Math.max(0,Z.hp-d); if(still)return;
+    schwebe({x:Z.x,y:Z.y-26,txt:"−"+Math.round(d),life:.9,crit:true});
+    schwebe({x:Z.x,y:Z.y-58,txt:"Stacheln!",life:1.1,status:true});
+    Z.lunge=Math.max(Z.lunge||0,0.1);
+    blutTreffer(null,Z,hpVorher,false);
+    feedEreignis(Z.side,Z.n+" läuft in die Stachelfalle.");
+  }
   function zeichneTdmKoerper(){
     const R=tdmReplay; if(!R||!R.respawn||!R.mitOrt||disc!=="tdm"||!tdmKoerperFx.length)return;
     const kr=kernAktuell, ms=tdmKoerperFrier!=null?tdmKoerperFrier:jetztMs(), hoch=kr?kr.koerperHoch*0.55:12;
@@ -84440,6 +84697,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         ctx.strokeStyle="#ffffff"; ctx.lineWidth=2.6; ctx.beginPath(); ctx.arc(p0[0]+Math.cos(w)*10,p0[1]+Math.sin(w)*10,22+b*6,w-0.6,w+0.6); ctx.stroke();
         ctx.globalAlpha=0.85*aus; ctx.strokeStyle=f.farbe; ctx.lineWidth=3.2; ctx.beginPath(); ctx.moveTo(p0[0],p0[1]); ctx.lineTo(p1[0],p1[1]); ctx.stroke();
         ctx.lineWidth=3.2; ctx.beginPath(); ctx.ellipse(p1[0],p1[1]+hoch*0.5,16+b*5,7+b*2,0,0,Math.PI*2); ctx.stroke();
+      }else if(f.typ==="papier"||f.typ==="bruch"){
+        // P9: Papierfetzen (Treffer auf eine Pappe) bzw. Scherben und Staubring (Pappe bricht): feste Winkel, Schwerkraft, blenden aus.
+        const n=f.typ==="bruch"?16:6, st=f.typ==="bruch"?1.7:1.0;
+        ctx.fillStyle=f.farbe;
+        for(let k=0;k<n;k++){
+          const w=k*2.399963+0.7, v=(26+((k*37)%29))*st, tt=a*0.9, x=p0[0]+Math.cos(w)*v*tt*1.2, y=p0[1]+Math.sin(w)*v*tt*0.55-22*Math.sin(Math.min(1,tt*1.6)*Math.PI*0.5)*st+60*tt*tt;
+          ctx.globalAlpha=Math.max(0,1-a*1.1); ctx.save(); ctx.translate(x,y); ctx.rotate(w+a*5); ctx.fillRect(-3,-2,6,4); ctx.restore();
+        }
+        if(f.typ==="bruch"){
+          const b=Math.min(1,a/0.8); ctx.globalAlpha=Math.max(0,0.5-b*0.5); ctx.strokeStyle="#e7d6b0"; ctx.lineWidth=5;
+          ctx.beginPath(); ctx.ellipse(p0[0],p0[1]+hoch*0.9,14+b*40,6+b*17,0,0,Math.PI*2); ctx.stroke();
+        }
       }else if(f.typ==="rempler"){
         // Stossring zwischen den beiden und zwei Staubstriche auseinander.
         const mx=(p0[0]+p1[0])/2, my=(p0[1]+p1[1])/2, b=Math.min(1,a/0.7);
@@ -84476,6 +84745,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       case "abfang": tdmKoerperAbfang(e,still); break;      // P8b
       case "zielwechsel": tdmKoerperZielwechsel(e,still); break;
       case "rueckzug": case "ausweichen": tdmKoerperRueckzug(e,still); break;   // P8c
+      case "wand": tdmHindWand(e,still); break;   // P9
+      case "wand-bricht": tdmHindBruch(e,still); break;
+      case "falle-warn": case "falle-an": case "falle-aus": case "falle": tdmHindFalle(e,still); break;
       case "anlauf": { const A=U_(e.wer), Z=U_(e.ziel); if(A)A.tgt=Z; break; }
       case "atem": { const Z=U_(e.wer); if(Z){ Z.hp=Math.max(1,Math.round(Z.max*0.02));
         if(!still){ schwebe({x:Z.x,y:Z.y-40,txt:"letzter Atem",life:1.1,crit:true});
@@ -84706,12 +84978,15 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // und der Hebel `tdmRespawnParameter({spielSek, taktWand, rueckSek, schutzSek, ...})` fuer die Kalibrierung (null setzt zurueck).
     tdmFormat:(v)=>{ const vorher=TDM_FORMAT_EXPLIZIT; TDM_FORMAT_EXPLIZIT=(v==="respawn"||v==="serie")?v:null; return vorher; },
     tdmKoerper:(v)=>{ const vorher=TDM_KOERPER_EXPLIZIT; TDM_KOERPER_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8a: Koerper nach Rolle ('alt' = Stand davor)
+    tdmHindernis:(v)=>{ const vorher=TDM_HINDERNIS_EXPLIZIT; TDM_HINDERNIS_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P9: Pappwaende und Stachelfalle (Messhebel; 'alt' = Stand von P8e)
+    // P9 Lesesonde (nur Anzeige): Zustand der Pappen (hp je Segment) und der Falle (Stufe ruhe|warn|an); null ausserhalb des Formats Respawn mit Hindernissen.
+    tdmHindernisStand:()=>{ const H=tdmHindAnz; if(!H)return null; return {waende:H.waende.map(w=>({x:w.x,y:w.y,hp:w.seg.map(g=>Math.round(g.hp*10)/10)})), falle:{x:H.falle.x,y:H.falle.y,rx:H.falle.rx,ry:H.falle.ry,stufe:tdmHFalleStufe(H.falle).stufe, alterMs:H.falle.anAb==null?null:Math.round(tdmHUhr()-H.falle.anAb)}}; },
     tdmFlaeche:(v)=>{ const vorher=TDM_FLAECHE_EXPLIZIT; TDM_FLAECHE_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8e: groessere Kampfflaeche (Messhebel; "alt" = Feld von P8d)
     tdmPaare:(v)=>{ const vorher=TDM_PAARE_EXPLIZIT; TDM_PAARE_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8d: Zweikaempfe statt Knaeuel ('alt' = Stand von P8c)
     tdmFront:(v)=>{ const vorher=TDM_FRONT_EXPLIZIT; TDM_FRONT_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8c: Front-Linie, Rueckzug, Ausweichen ('alt' = Stand von P8b)
     tdmSupport:(v)=>{ const vorher=TDM_SUPPORT_EXPLIZIT; TDM_SUPPORT_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8b: Heilen, Abfangen, Support ('alt' = Stand von P8a)
     // Lesesonde und Aufnahme-Hebel (nur Anzeige): `tdmKoerperStand()` gibt die laufenden Effekte (Art, Alter 0..1) und die Rollen je Figur zurueck; `tdmKoerperFriere(true|false)` haelt ihre Zeit fuer ein Standbild an.
-    tdmKoerperStand:()=>{ const R=tdmReplay; if(!R||!R.respawn)return null; const ms=jetztMs(); return {rollen:U.map((u,i)=>tdmKoerperRolle(i)), pos:U.map(u=>({x:Math.round(u.x),y:Math.round(u.y),seite:u.side,raus:!!u.down})), fx:tdmKoerperFx.map(f=>({typ:f.typ, art:f.art||null, wer:U.findIndex(u=>u.x===f.ax&&u.y===f.ay), ziel:U.findIndex(u=>u.x===f.zx&&u.y===f.zy), abstand:Math.round(Math.hypot(f.ax-f.zx,f.ay-f.zy)), alter:Math.round(Math.min(1,(ms-f.ab)/f.dauer)*100)/100, treffer:f.treffer!==false}))}; },
+    tdmKoerperStand:()=>{ const R=tdmReplay; if(!R||!R.respawn)return null; const ms=jetztMs(); return {rollen:U.map((u,i)=>tdmKoerperRolle(i)), pos:U.map(u=>({x:Math.round(u.x),y:Math.round(u.y),seite:u.side,raus:!!u.down})), fx:tdmKoerperFx.map(f=>({typ:f.typ, art:f.art||null, wer:U.findIndex(u=>u.x===f.ax&&u.y===f.ay), ziel:U.findIndex(u=>u.x===f.zx&&u.y===f.zy), abstand:Math.round(Math.hypot(f.ax-f.zx,f.ay-f.zy)), zx:f.zx, zy:f.zy, alter:Math.round(Math.min(1,(ms-f.ab)/f.dauer)*100)/100, treffer:f.treffer!==false}))}; },
     tdmKoerperFriere:(an)=>{ tdmKoerperFrier=an?jetztMs():null; return an?tdmKoerperFrier:null; },
     tdmRespZeiten:()=>tdmRespZeiten(),
     tdmRespStand:()=>{ const r=tdmRespStand(); return r?JSON.parse(JSON.stringify(r)):null; },   // Lesestand der Uhr im Format respawn (Takt, Restsekunden, Phase, Tore) fuer Tests und Aufnahmen
@@ -84907,6 +85182,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         case "rempler": return 0.5;
         case "zielwechsel": return 0.3;
         case "rueckzug": case "ausweichen": return 0.35;
+        // P9: dieselbe Formel wie tdmRespZeitpunkt() in 82-02
+        case "wand": return mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1):0.12+0.66*(((e.wer??0)*0.6180339887)%1);
+        case "wand-bricht": return (mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1):0.12+0.66*(((e.wer??0)*0.6180339887)%1))+0.02;
+        case "falle-warn": return 0.05;
+        case "falle-aus": return 0.6;
+        case "falle-an": return 0.55;
+        case "falle": return 0.6;
         // P8b: dieselbe Formel wie tdmRespZeitpunkt() in 82-02 (Heilen wie ein Schlag des Heilers, Abfangen kurz vor dem abgefangenen Schlag)
         case "heilen": return mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1):0.12+0.66*(((e.wer??0)*0.6180339887)%1);
         case "abfang": return (mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.von??0)*0.6180339887)%1):0.12+0.66*(((e.von??0)*0.6180339887)%1))-0.02;
@@ -84943,6 +85225,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       case "rempler": return {text:w+" rempelt "+z+" an",grund:w+" "+z+" anrempelt"};
       case "rueckzug": return {text:w+" zieht sich zu "+z+" zurück",grund:w+" sich zu "+z+" zurückzieht"};
       case "ausweichen": return {text:w+" weicht "+z+" aus",grund:w+" "+z+" ausweicht"};
+      case "wand": return {text:w+" haut auf die Pappwand",grund:w+" auf die Pappwand haut"};
+      case "wand-bricht": return {text:w+" bricht die Pappwand: ein Durchgang entsteht",grund:w+" die Pappwand bricht und ein Durchgang entsteht"};
+      case "falle-warn": return {text:"Die Stachelfalle in der Mitte gleich aus",grund:"die Stachelfalle gleich auslöst"};
+      case "falle-an": return {text:"Die Stachelfalle löst aus",grund:"die Stachelfalle auslöst"};
+      case "falle-aus": return {text:w+" springt über die Stacheln",grund:w+" über die Stacheln springt"};
+      case "falle": return {text:z+" läuft in die Stachelfalle",grund:z+" in die Stachelfalle läuft"};
       case "zielwechsel": return {text:w+" wechselt das Ziel: jetzt "+z,grund:w+" das Ziel wechselt und jetzt "+z+" jagt"};
       case "heilen": return et.indexOf("rettung")>=0?{text:w+" rettet "+z+" mit einer Heilung",grund:w+" "+z+" mit einer Heilung rettet"}:{text:w+" heilt "+z,grund:w+" "+z+" heilt"};
       case "abfang": { const v=e.von!=null&&namen[e.von]?namen[e.von]:null; return {text:w+" fängt den Schlag"+(v?" von "+v:"")+" für "+z+" ab",grund:w+" den Schlag"+(v?" von "+v:"")+" für "+z+" abfängt"}; }
@@ -84969,6 +85257,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         let ort=null;
         const pos=(i)=>tk.k&&tk.k[i]&&tk.k[i].x!=null?{gx:tk.k[i].x*mx,gy:tk.k[i].y*my}:null;
         const ps=(figuren||[]).map(pos).filter(Boolean);
+        if(e.x!=null&&e.y!=null&&(e.typ==="wand"||e.typ==="wand-bricht"||e.typ==="falle"||e.typ==="falle-an"||e.typ==="falle-warn"))ps.push({gx:e.x*mx,gy:e.y*my});   // P9: Wand bzw. Platte gehoeren ins Bild
         if(ps.length)ort={gx:ps.reduce((s,p)=>s+p.gx,0)/ps.length,gy:ps.reduce((s,p)=>s+p.gy,0)/ps.length,figuren:figuren.slice()};
         else if(e.typ==="seite-raus"&&letzterKo)ort=Object.assign({},letzterKo.ort);
         else ort={gx:b.breite/2,gy:b.tiefe/2,figuren:figuren&&figuren.length?figuren.slice():null};
