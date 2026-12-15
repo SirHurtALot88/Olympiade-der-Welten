@@ -316,6 +316,28 @@ const TEXTE: Readonly<Record<SchiriTyp, Readonly<Record<"verwarnung" | "zeitstra
   },
 };
 
+/**
+ * Texte fuer echten Dreck im TDM (15.12.): die Art der Tat bestimmt den Satz, nicht der Charakter des Schiris
+ * (Port: `TDM_SCH_DRECK_TEXT` in arena-engine/82-05-tdm-schiri.js). Andere Arten nehmen `TEXTE`.
+ */
+const ART_TEXTE: Readonly<Record<string, Readonly<Record<"verwarnung" | "zeitstrafe" | "platzverweis", string>>>> = {
+  camp: {
+    verwarnung: "{s} verwarnt {a}: Spawn-Camping vor dem Tor von {z}.",
+    zeitstrafe: "{s} schickt {a} in die Zeitstrafe: Spawn-Camping gegen {z}.",
+    platzverweis: "{s} stellt {a} vom Platz: schon wieder Spawn-Camping.",
+  },
+  heiler: {
+    verwarnung: "{s} verwarnt {a}: Heiler {z} von hinten angegriffen.",
+    zeitstrafe: "{s} schickt {a} in die Zeitstrafe: Heiler {z} von hinten.",
+    platzverweis: "{s} stellt {a} vom Platz: schon wieder ein Heiler von hinten.",
+  },
+  falle: {
+    verwarnung: "{s} verwarnt {a}: {z} in die Falle gestossen.",
+    zeitstrafe: "{s} schickt {a} in die Zeitstrafe: {z} in die Falle gestossen.",
+    platzverweis: "{s} stellt {a} vom Platz: schon wieder jemanden in die Falle gestossen.",
+  },
+};
+
 const SYMBOL = { verwarnung: "gelb", zeitstrafe: "zeit", platzverweis: "rot" } as const;
 
 function fuelle(text: string, schiri: SchiriCharakter, e: SchiriEreignis): string {
@@ -406,7 +428,7 @@ export function bewerteInteraktion(schiri: SchiriCharakter, zustand: SchiriZusta
   const anzeige: SchiriAnzeige = {
     art: "schiri-pfiff",
     symbol: SYMBOL[strafe],
-    text: fuelle(TEXTE[schiri.typ][strafe], schiri, e),
+    text: fuelle((ART_TEXTE[e.art] ?? TEXTE[schiri.typ])[strafe], schiri, e),
     schiriId: schiri.id,
     akteurId: e.aktor.id,
     zielId: e.ziel.id,

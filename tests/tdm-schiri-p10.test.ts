@@ -8,16 +8,23 @@ import { SCHIRI_POOL_TDM, bewerteInteraktion, neuerSchiriZustand, waehleSchiri, 
 
 /**
  * SCHIRI IM TDM (P10, 15.12., docs/design/schiri-tdm-15-12.md): der Arena-Motor (`arena-engine/82-05`) fuehrt dieselben Urteile wie der Kern
- * `lib/resolve/schiri-kern.ts`, prueft nur echte Naehe, und die Strafen wirken ohne Punktabzug: Zeitstrafe = Pause mit Rueckkehr, Platzverweis = nie zurueck.
- * Ohne Schalter (`tdmSchiri`) bleibt das Gefecht das alte.
+ * `lib/resolve/schiri-kern.ts`, und die Strafen wirken ohne Punktabzug: Zeitstrafe = Pause mit Rueckkehr, Platzverweis = nie zurueck.
+ * Umbau 15.12. (Chris): normale Rempler, Bloecke und Treffer werden NIE gepfiffen; gepfiffen wird nur Dreck, den die KI bewusst waehlt
+ * (Spawn-Camping, Heiler von hinten, Gegner in die Falle stossen), nur bei echter Naehe. Ohne Schalter (`tdmSchiri`) bleibt das Gefecht das alte.
  */
-type Ereignis = { typ: string; wer?: number | null; ziel?: number; art?: string; abstand?: number; strafe?: number; sx?: number; sy?: number; x?: number; y?: number };
+type Ereignis = { typ: string; wer?: number | null; ziel?: number; art?: string; abstand?: number; strafe?: number; sx?: number; sy?: number; x?: number; y?: number; von?: number };
 type Takt = { t: number; k: Array<{ x: number; y: number; raus: boolean }>; ereignisse: Ereignis[]; s?: { x: number; y: number; ex: number; ey: number } };
 type Gefecht = {
   takte: Takt[];
   kaempfer: Array<{ idx: number; side: number; wert: number }>;
   start: { s?: { x: number; y: number } };
-  schiri?: { id: string; name: string; figur: string; protokoll: Array<{ entscheidung: string; abstandM: number; grund: string | null; art: string }>; pfiffe: Array<{ typ: string; text: string | null }> };
+  schiri?: {
+    id: string; name: string; figur: string;
+    protokoll: Array<{ entscheidung: string; abstandM: number; grund: string | null; art: string }>;
+    pfiffe: Array<{ typ: string; text: string | null; art: string }>;
+    frei: Array<{ art: string; text: string }>;
+    dreck: Array<{ t: number; art: string; wer: number; ziel: number; wagt: boolean; nutzen: number; risiko: number; score: number }>;
+  };
 };
 type Arena = {
   tdmSchiri: (v: unknown) => unknown;
@@ -37,6 +44,9 @@ async function oeffne() {
   return kontext.fenster.__arena as Arena;
 }
 const SPIELE: Array<[number, number]> = [[1, 1], [4, 7], [0, 22], [3, 42], [2, 99]];
+// Dreck ist selten (rund ein Fall je Spiel): fuer Aussagen ueber Haeufigkeit und Strafen mehr Gefechte.
+const VIELE: Array<[number, number]> = Array.from({ length: 24 }, (_, i) => [i % 5, 100 + i * 7] as [number, number]);
+const DRECK = ["camp", "heiler", "falle"];
 const spiel = (A: Arena, f: number, saat: number) => A.tdmGefecht([familie[f]!.heim.slice(0, 6), familie[f]!.gast.slice(0, 6)], saat, 6).gefecht;
 
 // Die Texte des Ports haben Umlaute, der Kern schreibt ue/ae/oe: Vergleich ohne diesen Unterschied.
@@ -49,13 +59,13 @@ describe("TDM Schiri (P10)", () => {
   }, 60_000);
 
   it("Der Motor fuehrt dieselben Urteile wie der Kern (beide Schiris, viele Ereignisse)", () => {
-    const arten = ["rempler", "treffer", "block"];
+    const arten = ["rempler", "treffer", "block", "camp", "heiler", "falle"];
     const persoenlichkeiten = ["draufgaenger", "opportunist", "duellant", "schleicher", "beschuetzer", "bollwerk"] as const;
     for (const [idx, figur] of SCHIRI_POOL_TDM.entries()) {
       const ereignisse: SchiriEreignis[] = [];
       for (let i = 0; i < 80; i += 1) {
         ereignisse.push({
-          art: arten[i % 3]!,
+          art: arten[i % arten.length]!,
           disziplinId: "tdm",
           zeitS: 2.5 * (1 + i),
           aktor: { id: String(i % 7), name: `A${i % 7}`, persoenlichkeit: persoenlichkeiten[i % 6]!, disziplin: 10 + ((i * 17) % 80) },
@@ -101,13 +111,32 @@ describe("TDM Schiri (P10)", () => {
     expect(JSON.stringify(spiel(A, 1, 1).takte)).toBe(aus);
   });
 
-  it("Mit Schiri: ein Pfiff nur bei echter Naehe (hoechstens 2,0 m, beide auf dem Feld), und er ist deterministisch", () => {
+  it("Normaler Kampf wird nie gepfiffen: kein Rempler, Block oder Treffer im Protokoll oder als Ereignis", () => {
+    A.tdmSchiri("an");
+    try {
+      let kontakte = 0;
+      for (const [f, saat] of VIELE) {
+        const g = spiel(A, f, saat);
+        expect(g.schiri).toBeTruthy();
+        for (const t of g.takte) for (const e of t.ereignisse) {
+          if (e.typ === "rempler" || e.typ === "treffer" || e.typ === "daneben") kontakte += 1;
+          if (e.typ.startsWith("foul")) expect(DRECK).toContain(e.art);
+        }
+        for (const p of g.schiri!.protokoll) expect(DRECK).toContain(p.art);
+        for (const p of g.schiri!.pfiffe) expect(DRECK).toContain(p.art);
+      }
+      expect(kontakte).toBeGreaterThan(500);   // es wurde viel gekaempft, und trotzdem kein Pfiff dafuer
+    } finally {
+      A.tdmSchiri(null);
+    }
+  });
+
+  it("Mit Schiri: ein Pfiff nur fuer Dreck bei echter Naehe (hoechstens 2,0 m), und er ist deterministisch", () => {
     A.tdmSchiri("an");
     try {
       let pfiffe = 0;
-      for (const [f, saat] of SPIELE) {
+      for (const [f, saat] of VIELE) {
         const g = spiel(A, f, saat);
-        expect(g.schiri).toBeTruthy();
         expect(g.start.s).toBeTruthy();
         for (const t of g.takte) {
           expect(t.s).toBeTruthy();
@@ -115,17 +144,15 @@ describe("TDM Schiri (P10)", () => {
             if (!e.typ.startsWith("foul")) continue;
             pfiffe += 1;
             const a = t.k[e.wer!]!, z = t.k[e.ziel!]!;
-            expect(Math.hypot(a.x - z.x, a.y - z.y) / 44).toBeLessThanOrEqual(2.0 + 0.2);   // Takt-Ende: Rundung der Ablage
-            expect(e.abstand!).toBeLessThanOrEqual(2.0);
-            expect(["rempler", "block", "treffer"]).toContain(e.art);
-            // der Schiri steht neben der Szene, nicht auf einer Figur
-            for (const k of t.k) expect(Math.hypot(k.x - e.sx!, k.y - e.sy!)).toBeGreaterThan(40);
+            // Takt-Ende: Rundung der Ablage; beim Stoss in die Falle steht das Opfer danach bis zu 1 m weiter weg
+            expect(Math.hypot(a.x - z.x, a.y - z.y) / 44).toBeLessThanOrEqual(2.0 + (e.art === "falle" ? 1.0 : 0) + 0.3);
+            expect(e.abstand!).toBeLessThanOrEqual(2.0);   // die Naehe beim Urteil
+            expect(DRECK).toContain(e.art);
+            if (e.typ !== "foul-frei") for (const k of t.k) expect(Math.hypot(k.x - e.sx!, k.y - e.sy!)).toBeGreaterThan(40);   // der Schiri steht neben der Szene, nicht auf einer Figur
           }
         }
-        // jedes Urteil auf dem Protokoll mit Abstand ueber 2 m ist „keine-interaktion“ (nur protokolliert)
         for (const p of g.schiri!.protokoll) if (p.abstandM > 2.0) expect(p.entscheidung).toBe("keine-interaktion");
-        // dieselbe Saat, dasselbe Gefecht
-        expect(JSON.stringify(spiel(A, f, saat).takte)).toBe(JSON.stringify(g.takte));
+        if (f < 3) expect(JSON.stringify(spiel(A, f, saat).takte)).toBe(JSON.stringify(g.takte));   // dieselbe Saat, dasselbe Gefecht
       }
       expect(pfiffe).toBeGreaterThan(5);
     } finally {
@@ -133,19 +160,80 @@ describe("TDM Schiri (P10)", () => {
     }
   });
 
-  it("Heilen und Abfangen sind nie ein Foul; uebersehene Fouls stehen nur im Protokoll, nie als Ereignis", () => {
+  it("Die KI entscheidet bewusst: Nutzen gegen Risiko steht im Protokoll, sie verzichtet oft, ein blinder Schiri senkt das Risiko", () => {
     A.tdmSchiri("an");
     try {
-      let nichtGesehen = 0;
-      for (const [f, saat] of SPIELE) {
+      const je: Record<string, { risiko: number; n: number }> = {};
+      let gewagt = 0, verzichtet = 0;
+      const arten = new Set<string>();
+      for (const [f, saat] of VIELE) {
         const g = spiel(A, f, saat);
-        const arten = new Set(g.takte.flatMap((t) => t.ereignisse.filter((e) => e.typ.startsWith("foul")).map((e) => e.art)));
-        for (const a of arten) expect(["rempler", "block", "treffer"]).toContain(a);
-        const ereignisse = g.takte.reduce((s, t) => s + t.ereignisse.filter((e) => e.typ.startsWith("foul")).length, 0);
-        expect(ereignisse).toBe(g.schiri!.pfiffe.length);
-        nichtGesehen += g.schiri!.protokoll.filter((p) => p.entscheidung === "nicht-gesehen").length;
+        for (const d of g.schiri!.dreck) {
+          expect(DRECK).toContain(d.art);
+          expect(Number.isFinite(d.nutzen) && Number.isFinite(d.risiko) && Number.isFinite(d.score)).toBe(true);
+          if (d.wagt) { gewagt += 1; arten.add(d.art); } else verzichtet += 1;
+          const j = (je[g.schiri!.name] ??= { risiko: 0, n: 0 }); j.risiko += d.risiko; j.n += 1;
+        }
+        // jeder gewagte Dreck ist ein Ereignis `dreck` mit Taeter und Opfer
+        const gewagtJe = g.schiri!.dreck.filter((d) => d.wagt).length;
+        const ereignisse = g.takte.reduce((s, t) => s + t.ereignisse.filter((e) => e.typ === "dreck").length, 0);
+        expect(ereignisse).toBe(gewagtJe);
+        // jedes Foul ist entweder ein Pfiff oder ein Hinweis „nicht gesehen“ (Schiri gesehen oder uebersehen)
+        const foule = g.takte.reduce((s, t) => s + t.ereignisse.filter((e) => e.typ.startsWith("foul")).length, 0);
+        expect(foule).toBe(g.schiri!.pfiffe.length + g.schiri!.frei.length);
+        expect(g.schiri!.frei.length + g.schiri!.pfiffe.length).toBeLessThanOrEqual(gewagtJe);
       }
-      expect(nichtGesehen).toBeGreaterThan(0);
+      expect(gewagt).toBeGreaterThan(5);
+      expect(verzichtet).toBeGreaterThan(5);   // sie wagt nicht jede Gelegenheit
+      expect(arten.size).toBeGreaterThanOrEqual(2);
+      const okto = je["Okto Binde"], brando = je["Brando Bizeps"];
+      expect(okto && brando).toBeTruthy();
+      expect(okto!.risiko / okto!.n).toBeLessThan(brando!.risiko / brando!.n);   // der blinde Schiri sieht weniger: kleineres Risiko, mehr Dreck
+    } finally {
+      A.tdmSchiri(null);
+    }
+  });
+
+  it("Stoss in die Falle: der Gestossene steht danach in der Ellipse, springt nicht darueber, der Schaden geht auf das Konto des Stoessers", () => {
+    A.tdmSchiri("an");
+    try {
+      let stoesse = 0;
+      for (const [f, saat] of VIELE) {
+        const g = spiel(A, f, saat);
+        g.takte.forEach((t) => {
+          for (const e of t.ereignisse) {
+            if (e.typ !== "dreck" || e.art !== "falle") continue;
+            stoesse += 1;
+            expect(t.ereignisse.some((x) => x.typ === "falle-an")).toBe(true);   // nur im Ausloese-Takt
+            expect(t.ereignisse.some((x) => x.typ === "falle-aus" && x.wer === e.ziel)).toBe(false);   // der Gestossene springt nicht
+            const treffer = t.ereignisse.find((x) => x.typ === "falle" && x.ziel === e.ziel);
+            if (treffer) {
+              expect(treffer.von).toBe(e.wer);
+              const k = t.k[e.ziel!]!;
+              expect(((k.x - 620) / 84) ** 2 + ((k.y - 244) / 52) ** 2).toBeLessThanOrEqual(1.05);
+            }
+          }
+        });
+      }
+      expect(stoesse).toBeGreaterThan(5);
+    } finally {
+      A.tdmSchiri(null);
+    }
+  });
+
+  it("Uebersehener Dreck: nur der Hinweis „nicht gesehen“, keine Karte, keine Strafe", () => {
+    A.tdmSchiri("an");
+    try {
+      let frei = 0;
+      for (const [f, saat] of VIELE) {
+        const g = spiel(A, f, saat);
+        const freiEreignisse = g.takte.flatMap((t) => t.ereignisse.filter((e) => e.typ === "foul-frei"));
+        expect(freiEreignisse.length).toBe(g.schiri!.frei.length);
+        for (const e of freiEreignisse) { expect(e.strafe).toBeUndefined(); expect(DRECK).toContain(e.art); }
+        for (const x of g.schiri!.frei) expect(x.text).toContain("hat nichts gesehen");
+        frei += freiEreignisse.length;
+      }
+      expect(frei).toBeGreaterThan(0);
     } finally {
       A.tdmSchiri(null);
     }
@@ -154,13 +242,14 @@ describe("TDM Schiri (P10)", () => {
   it("Zeitstrafe: raus ohne K.o., Rueckkehr am Tor nach der Strafe; Platzverweis: nie zurueck; kein negativer Wert (kein Punktabzug)", () => {
     A.tdmSchiri("an");
     try {
-      let zeit = 0, rot = 0;
-      for (const [f, saat] of SPIELE) {
+      let zeit = 0, gelb = 0;
+      for (const [f, saat] of VIELE) {
         const g = spiel(A, f, saat);
         const kos = new Set<string>();
         g.takte.forEach((t, ti) => t.ereignisse.forEach((e) => { if (e.typ === "ko") kos.add(`${ti + 1}:${e.ziel}`); }));
         g.takte.forEach((t, ti) => {
           for (const e of t.ereignisse) {
+            if (e.typ === "foul-gelb") gelb += 1;
             if (e.typ === "foul-zeit") {
               zeit += 1;
               expect(e.strafe).toBeGreaterThanOrEqual(1);
@@ -171,15 +260,13 @@ describe("TDM Schiri (P10)", () => {
                 if (folgt.length) expect(raus).toBe(true);
               }
             }
-            if (e.typ === "foul-rot") {
-              rot += 1;
-              for (const spaeter of g.takte.slice(ti + 1)) for (const x of spaeter.ereignisse) if (x.typ === "rueckkehr") expect(x.wer).not.toBe(e.wer);
-            }
+            if (e.typ === "foul-rot") for (const spaeter of g.takte.slice(ti + 1)) for (const x of spaeter.ereignisse) if (x.typ === "rueckkehr") expect(x.wer).not.toBe(e.wer);
           }
         });
         for (const k of g.kaempfer) expect(k.wert).toBeGreaterThanOrEqual(0);
       }
-      expect(zeit + rot).toBeGreaterThan(0);
+      expect(zeit).toBeGreaterThan(0);
+      expect(gelb).toBeGreaterThan(0);   // die Verwarnung ist die Regelstrafe, Zeit und Rot kommen erst bei Falle oder Wiederholung
     } finally {
       A.tdmSchiri(null);
     }

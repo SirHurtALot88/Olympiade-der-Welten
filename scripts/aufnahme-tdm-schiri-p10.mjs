@@ -1,7 +1,7 @@
 // SICHTPRUEFUNG TDM "SCHIRIS" (15.12., Baustein P10, docs/design/schiri-tdm-15-12.md). Schnellweg ohne App-Build:
 // `public/` per `python3 -m http.server 8777` ausliefern (im Ordner public), dann
-//   AV_FAMILIE=3 node scripts/aufnahme-tdm-schiri-p10.mjs <ordner> <praefix> [--breite=1920] [--bilder=3] [--suche=gelb,zeit,rot]
-// ACHTUNG: erst kaderSetzen, dann setDisc("tdm") (umgekehrt laeuft der Kader des Spieltags, kahle Figuren); EIN Bild je Lauf (--bilder=1 --suche=gelb|zeit|rot). AV_ERZWINGE=1 erzwingt den Platzverweis (Hebel tdmSchiriErzwinge).
+//   AV_FAMILIE=3 node scripts/aufnahme-tdm-schiri-p10.mjs <ordner> <praefix> [--breite=1920] [--bilder=3] [--suche=zeit:falle,gelb:camp,frei]
+// ACHTUNG: erst kaderSetzen, dann setDisc("tdm") (umgekehrt laeuft der Kader des Spieltags, kahle Figuren); EIN Bild je Lauf (--bilder=1 --suche=gelb|zeit|rot). AV_ERZWINGE=1: die KI wagt jeden moeglichen Dreck und der Schiri sieht ihn (Hebel tdmSchiriErzwinge).
 // Die Seite mockups/battle-mode.html rechnet dasselbe Gefecht wie die App. Die Kader bekommen Beziehungen (wie die App sie hinter dem Stempel mitgibt): alle Mitspieler einer Seite sind Freunde (0,6), der Spieler
 // auf demselben Platz der Gegenseite Erzfeind (-1), die anderen Gegner Rivalen (-0,45). AV_FAMILIE: Kaderfamilie (3 = mit zwei Heilern). Der Lauf spielt mit 4-fachem Tempo (AV_TEMPO=1 fuer natuerliches Tempo) und haelt an, sobald die Sonde
 // `tdmSchiriStand()` einen Einblender meldet (Suche nach Art), friert die Effekte ein und fotografiert die Arena-Leinwand.
@@ -16,7 +16,7 @@ if (!OUT || !PRAEFIX) throw new Error("Ordner und Praefix noetig");
 const TEMPO = process.env.AV_TEMPO || "4";   // 1 = natuerliches Tempo (so sieht es ein Spieler), 4 = Suchlauf
 const APP = process.env.AV_SAVE || "", APP_PORT = process.env.AV_PORT || "3337";
 const PORT = process.env.AV_HTTP_PORT || "8777", FAM = process.env.AV_FAMILIE ?? "3";
-const BREITE = Number(flag("breite", "1920")), BILDER = Number(flag("bilder", "3")), SUCHE = flag("suche", "gelb,zeit,rot").split(",");
+const BREITE = Number(flag("breite", "1920")), BILDER = Number(flag("bilder", "3")), SUCHE = flag("suche", "zeit:falle,gelb:camp,frei").split(",");
 // Kader: Pruefkader mit Bild (PR #2345, data/generated/kaderfamilie-mit-bild.json, keine kahlen Figuren); AV_KADER_DATEI waehlt eine andere Datei; ohne beide die Live-Save-Familie.
 const KADER_DATEI = process.env.AV_KADER_DATEI || ["data/generated/kaderfamilie-mit-bild.json", "data/generated/kaderfamilie-live-save.json"].find(existsSync);
 mkdirSync(OUT, { recursive: true });
@@ -54,23 +54,27 @@ try {
   await page.evaluate((tempo) => { const s = document.getElementById("spd"); for (let i = 0; i < 8 && !new RegExp(tempo + "×").test(s.textContent || ""); i++) s.click(); }, TEMPO);
   await setzePlay(true);
   // wartet, bis die gesuchte Karte steht (Sonde tdmSchiriStand), wartet 450 ms (Einblender blendet ein), haelt an
-  const finde = (karte) => page.evaluate(({ karte, maxMs }) => new Promise((res) => {
+  // Suche `karte[:art]`: gelb|zeit|rot (Pfiff mit Karte) oder frei (Hinweis „nicht gesehen“), dazu optional die Art des Drecks (camp|heiler|falle).
+  const finde = (suche) => page.evaluate(({ suche, maxMs }) => new Promise((res) => {
+    const [karte, art] = suche.split(":");
     const t0 = performance.now();
     (function tick() {
       const s = window.__arena.tdmSchiriStand();
-      window.__schG = window.__schG || {}; if (s && s.karte) window.__schG[s.karte] = (window.__schG[s.karte] || 0) + 1;
-      if (s && s.karte === karte && s.pfeift && s.boxen.length) { setTimeout(() => { const p = document.getElementById("play"); if (p && /Pause/i.test(p.textContent || "")) p.click(); if (window.__arena.tdmKoerperFriere) window.__arena.tdmKoerperFriere(true); res({ stand: window.__arena.tdmSchiriStand() }); }, 450); return; }
+      window.__schG = window.__schG || {};
+      if (s && s.letzt && s.letzt.aktiv) { const k = (s.letzt.sym === "frei" ? "frei" : s.karte) + ":" + s.letzt.art; window.__schG[k] = (window.__schG[k] || 0) + 1; }
+      const passt = s && s.boxen.length && s.letzt && s.letzt.aktiv && (karte === "frei" ? s.letzt.sym === "frei" : s.karte === karte && s.pfeift) && (!art || s.letzt.art === art);
+      if (passt) { setTimeout(() => { const p = document.getElementById("play"); if (p && /Pause/i.test(p.textContent || "")) p.click(); if (window.__arena.tdmKoerperFriere) window.__arena.tdmKoerperFriere(true); res({ stand: window.__arena.tdmSchiriStand() }); }, 450); return; }
       if (performance.now() - t0 > maxMs) return res({ stand: null, gesehen: window.__schG || {}, erzwungen: window.__arena.tdmSchiriStand() });
       requestAnimationFrame(tick);
     })();
-  }), { karte, maxMs: Number(process.env.AV_SUCHE_MS || 420000) });
+  }), { suche, maxMs: Number(process.env.AV_SUCHE_MS || 420000) });
   for (let b = 0; b < BILDER; b += 1) {
     const art = SUCHE[b % SUCHE.length];
     await page.evaluate(() => { if (window.__arena.tdmKoerperFriere) window.__arena.tdmKoerperFriere(false); });
     await setzePlay(true);
     const f = await finde(art);
     await page.waitForTimeout(300);
-    const datei = `${PRAEFIX}-${b + 1}-${art}-${BREITE}.png`;
+    const datei = `${PRAEFIX}-${b + 1}-${art.replace(":", "-")}-${BREITE}.png`;
     const box = await page.evaluate(() => { const c = [...document.querySelectorAll("canvas")].filter((x) => x.offsetParent && x.getBoundingClientRect().width > 400).sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0]; if (!c) return null; c.scrollIntoView({ block: "center" }); const r = c.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
     await page.screenshot({ path: path.join(OUT, datei), ...(box ? { clip: box } : {}) });
     protokoll.bilder.push({ datei, art, gefunden: !!(f && f.stand), stand: f ? f.stand : null, rest: f && !f.stand ? f : null });
