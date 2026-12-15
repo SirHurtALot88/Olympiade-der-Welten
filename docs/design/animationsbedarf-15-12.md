@@ -286,6 +286,8 @@ Rangfolge nach Preis und Leistung:
 | 5 | Eine gemeinsame Geste „Zauber wirken“ oder „Anlegen und Schießen“ | 5 je Figur | nur, wenn der persönliche Angriff die Rolle nicht trägt; **erst nach Probe, zuerst für Menschenkader** |
 | zuletzt | Waffentyp- oder Element-Varianten je Figur | 5 bis 35 je Figur | schlechtestes Verhältnis: jede Variante kostet je Figur |
 
+**Stand 15.12. 14:26 (Chris): „effekt paket ist freigegeben“.** Das Effekt-Paket baut der Thread „Effekt-Paket für Geschosse und Blut bauen“ (Feuerblitz-Probe dort gemacht und gesichtet, 2 Generationen); hier wird nichts bestellt.
+
 **Empfehlung:** Zuerst das Effekt-Paket (Probe: ein Feuerblitz, höchstens 3 Generationen, dann Halt), parallel die Stufe 1 aus Abschnitt 6. Ob Magier und Schützen eine eigene Geste brauchen, entscheidet die Sichtung der Effekte am Angriff der Menschenkader-Figuren, nicht vorher. Das Effekt-Paket ist VFX und damit frei bestellbar (`docs/regeln/pixellab.md`); die Figuren-Animationen bleiben gesperrt, bis Chris einen Fall freigibt.
 
 ---
