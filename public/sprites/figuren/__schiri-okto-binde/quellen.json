@@ -1,0 +1,33 @@
+{
+ "_hinweis": "Okto Binde (Schiedsrichter-Figur, 15.12.): Kanon-Rezept wie alle Bestandsfiguren. Noch NICHT im Figuren-Index und nicht im Spiel verdrahtet. Protokolle: docs/design/figuren-schiri-15-12/.",
+ "figur": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-character-pro (create_from_concept, template custom, view low top-down, 80x80)",
+  "character_id": "44d6c768-5336-41be-8373-543f5f5fc8e5",
+  "generationen": 10.0,
+  "konzeptbild": "public/portraits/schiedsrichter/okto-binde.png"
+ },
+ "animationen": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, 12 Bilder + Startbild, Canvas 96x96)",
+  "walk": {
+   "gruppe": "f9653a5c-7c83-4c64-979a-8753f664178e",
+   "generationen": 3.0,
+   "richtungen": [
+    "south",
+    "east",
+    "north"
+   ]
+  },
+  "pfiff": {
+   "gruppe": "ab199d0a-4eab-47a8-927d-a851282e5ec9",
+   "generationen": 3.0,
+   "richtungen": [
+    "south",
+    "east",
+    "north"
+   ]
+  },
+  "hinweis": "Bei Canvas 96 kosten 16 Bilder 2 je Richtung, 12 Bilder 1 (bestaetigt)."
+ }
+}

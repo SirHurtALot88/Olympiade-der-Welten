@@ -1,0 +1,15 @@
+{
+ "__schiri-okto-binde": {
+  "subjekt": "a huge broad bald blue-grey half-giant referee with a white cloth blindfold over both eyes, a black and white vertically striped referee shirt, a yellow armband on the upper arm, a whistle on a cord, black trousers and boots",
+  "subjekt_ruecken": "a huge broad bald half-giant referee with pale blue-grey skin seen from behind: broad back in a black and white vertically striped referee shirt, a yellow armband on the upper arm, black trousers and boots, the back of a bald head with a white cloth blindfold knot",
+  "pose_ruecken": "standing upright with his back to the camera, arms hanging at his sides",
+  "walk": {
+   "text": "walks forward with a steady confident stride, head tilted as if listening, arms swinging naturally, then returns to the starting pose",
+   "nord": "walks forward away from the camera with a steady confident stride, arms swinging naturally, then returns to the starting pose"
+  },
+  "pfiff": {
+   "text": "quickly raises one arm straight up high above his head with an open hand to signal a foul while putting the whistle to his mouth and blowing it, then holds the arm up",
+   "nord": "quickly raises one arm straight up high above his head with an open hand to signal a foul while blowing a whistle, then holds the arm up"
+  }
+ }
+}
