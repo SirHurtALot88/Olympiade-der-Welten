@@ -24,3 +24,20 @@ export function weightedMonthlyPace(
   const perDay = (sum * lambda) / (1 - Math.exp(-lambda * span));
   return perDay * 30.4375;
 }
+
+/**
+ * Gemeinsames Verkaufstempo je Monat für „reicht X Monate“ (Artikelseite) und „bald leer“ (Einkauf): das gewichtete Tempo
+ * (jüngere Verkäufe zählen mehr), hochgerechnet auf die Tage MIT Bestand. Waren die Karten zwischendurch ausverkauft, wurde in der Zeit
+ * nichts verkauft, obwohl Nachfrage da war; das Jahr durch 365 zu teilen drückte das Tempo und verlängerte die Reichweite.
+ * Höchstens auf `minBestandTage` Tage hochgerechnet, sonst explodiert es bei kurzem Bestand.
+ */
+export function verkaufstempoMonat(
+  sales: { soldAt: Date; qty: number }[],
+  bestandTage: number,
+  now: Date,
+  opts: { spanDays?: number; minBestandTage?: number } = {}
+): number {
+  const span = opts.spanDays ?? 365;
+  const faktor = span / Math.max(Math.min(bestandTage, span), opts.minBestandTage ?? 30);
+  return weightedMonthlyPace(sales, now, { spanDays: span }) * faktor;
+}
