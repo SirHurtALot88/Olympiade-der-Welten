@@ -58,6 +58,12 @@ Alle drei spielen im Kerker (16 × 12 m, Galerie mit Publikum, Basalt-Boden aus 
 - **Stempel:** Neue Regeln (Werkzeugwahl nach Schwäche, Kombinationen, Eingriff vom Rand) brauchen im Bau einen Stempel mit Rückweg nach dem Regel-Stempel-Muster.
 - **Dauer:** Die Bibel sagt 3 bis 5 Minuten, dein Maßstab für diese Mockups 4 bis 6. Gleichzeitige Plätze halbieren die Zeit je Gang; die Dauer ist nicht gemessen.
 
+## Chris' Rückmeldung (15.12., 12:16)
+
+- **A (Doppelkerker) und B (Die Reihe) sind die zwei starken Versionen.**
+- **Zu A:** Resistenzen kommen ins Spiel. Der Angreifer muss klug oder auch dumm wählen. Dafür liegen verschiedene Werkzeuge und Waffen bereit, die je nach Gegner und Rüstungstyp unterschiedlich gut wirken. Das ist eine Ausbaustufe der Werkzeugwahl nach Schwäche (aus C: die Kombinationen bleiben Zusatzregel).
+- **Bau-Hinweis dazu:** Wirkung je Werkzeug-gegen-Rüstungstyp nur als kleiner Faktor im Zufügen-Kanal (Torment), Matrix bleibt gesperrt. Eine „dumme“ Wahl muss im Bild sichtbar schwächer wirken (Werkzeug prallt ab, Funken statt Treffer). Rüstungstypen und Werkzeug-Tabelle stehen noch nicht fest, erst vorschlagen, dann bauen.
+
 ## Offene Fragen an Chris
 
 1. Welche Momente nimmst du mit (Häkchen im Mockup, die Zeile oben rechts lässt sich kopieren)?
