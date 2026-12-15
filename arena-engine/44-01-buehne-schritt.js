@@ -307,7 +307,8 @@
       const brettGegnerFertig=!gegner||(gegner.aktuell+1)>=BB().rundenN;
       if(brettGegnerFertig){
         const tennisPkt=einMassTennis?duellBrettPunkte(BB(),u):null;
-        const brettText=BB().fechten
+        const brettText=BB().fechten&&fechtenPlankeBrettText(u)?fechtenPlankeBrettText(u)
+          :BB().fechten
           ?(u.gefechtRemis?"unentschieden (Treffergleichstand)"
             :u.gefechtSieg?"gewonnen"+(u.gefechtGleichstand?" (Priorität nach Treffergleichstand)":"")
                          :"verloren"+(u.gefechtGleichstand?" (Priorität gegen ihn nach Treffergleichstand)":""))

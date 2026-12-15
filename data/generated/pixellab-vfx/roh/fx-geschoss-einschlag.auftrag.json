@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once, no text. A small weapon impact burst: a white flash, a puff of dust and grey smoke, flying sparks and small stone and splinter chips, then it settles, seen in 2:1 isometric perspective, ragged shapes only without any ring or circle outline, centered, about 64 pixels wide and 56 pixels tall.",
+ "artist": "lite",
+ "job": "948ecb29-4576-43a6-8c74-9330c8a85563",
+ "effect_id": "d5b534ef-6b7d-4f23-8e19-08117008cf7f",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 56,
+  "w": 64
+ },
+ "frames": 12,
+ "fps": 16,
+ "loop": false,
+ "anchor": {
+  "x": 32,
+  "y": 28,
+  "kind": "origin"
+ },
+ "message": "A one-shot 64x56 impact burst on a transparent background, built on a 2:1 isometric camera with a 4-colour grey and white ramp: a white flash, a grey dust puff, orange sparks, and stone chips that settle on the ground. The ring is removed; the flash on the first frame is a round white disc, so if you want it sharper, try shrinking the flash or the spark amount. The sliders for the flash, smoke, sparks and debris are in the controls.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=d5b534ef-6b7d-4f23-8e19-08117008cf7f"
+}

@@ -310,6 +310,10 @@ services:
       OLY_ZEITFAHREN_RUNDFAHRT: ${OLY_ZEITFAHREN_RUNDFAHRT:-}
       # strecken-abschnitte (lib/resolve/strecken-abschnitte.ts): leer/"aus" = wie heute (Standard bis zur Abnahme), "abschnitte" = groessere Karte und breiter Start fuer neue Saisons (nur mit Rundfahrt), "aus-sofort" = Notbremse.
       OLY_STRECKEN_ABSCHNITTE: ${OLY_STRECKEN_ABSCHNITTE:-}
+      # jury-regel (lib/resolve/jury-regel.ts): leer/"alt" = alte Jury mit drei Juroren (Standard bis zur Abnahme), "an" = fuenf Juroren, beste und schlechteste Note fallen weg (neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel). Rueckweg: wieder leer oder "alt".
+      OLY_JURY: ${OLY_JURY:-}
+      # fechten-planke (lib/resolve/fechten-planke.ts): im Code ist leer = neue Regel (Planke mit Wortgefecht), auf dem SERVER steht der Standard bis zur Freischaltung auf "alt" (Treffer-Treppe wie gehabt; Chris 15.12.: erst messen, wenn die Features stehen). Freischalten: OLY_FECHTEN_PLANKE=neu in deploy/hetzner/.env, wirkt fuer neue Spiele ab Saison 1 und fuer laufende ab dem naechsten Saisonwechsel; "alt" = Rueckweg, "aus-sofort" = Notbremse.
+      OLY_FECHTEN_PLANKE: ${OLY_FECHTEN_PLANKE:-alt}
       # tdm-format (lib/resolve/tdm-format.ts): im Code ist leer = neue Regel (Respawn), auf dem SERVER steht der Standard bis zur Freischaltung auf "alt" (Best of 3 wie gehabt; Chris 15.12.: erst messen, wenn die Features stehen). Freischalten: OLY_TDM_FORMAT=neu in deploy/hetzner/.env, wirkt fuer neue Spiele ab Saison 1 und fuer laufende ab dem naechsten Saisonwechsel; "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_TDM_FORMAT: ${OLY_TDM_FORMAT:-alt}
     volumes:

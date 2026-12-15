@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A poison glob flying to the right: a lump of bubbling toxic green slime with a bright lime core, dark green body and dripping trail of droplets and small bubbles behind it, about 64 pixels wide and 24 pixels tall.",
+ "artist": "lite",
+ "job": "0c9c6e9e-8341-4db1-aefb-875025079fa5",
+ "effect_id": "c560f551-2aac-464c-831d-df23fb7ff096",
+ "quoted": 1,
+ "generationen_abgerechnet": 2.0,
+ "usage": {
+  "type": "generations",
+  "generations": 2.0
+ },
+ "canvas": {
+  "h": 40,
+  "w": 112
+ },
+ "frames": 12,
+ "fps": 12,
+ "loop": true,
+ "anchor": {
+  "x": 56,
+  "y": 20,
+  "kind": "origin"
+ },
+ "message": "A 12-frame seamless loop of a chunky 16-bit poison glob: a dark-green, lime-cored slime lump about 64 px wide, bobbing gently, with droplets and small bubbles trailing off its back. Transparent background, no text. Caveat: the glob bobs in place rather than travelling across the canvas, so the \"flying right\" motion reads through the trail, not through movement. Try the Drips and Bubbles sliders for trail density.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=c560f551-2aac-464c-831d-df23fb7ff096"
+}

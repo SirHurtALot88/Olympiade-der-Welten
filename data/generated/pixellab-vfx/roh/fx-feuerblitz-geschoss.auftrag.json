@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A fire bolt flying to the right: a fast elongated dart of fire with a bright white-yellow core, an orange and red flame body and a long flickering flame tail with a few embers and sparks behind it, about 64 pixels wide and 24 pixels tall.",
+ "artist": "lite",
+ "job": "a87f543c-264e-477f-b1c2-ca9165814a40",
+ "effect_id": "2aa8f09f-283b-4604-bd87-81cd3f996b26",
+ "quoted": 1,
+ "generationen_abgerechnet": 3.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 25,
+  "w": 66
+ },
+ "frames": 12,
+ "fps": 12,
+ "loop": true,
+ "anchor": {
+  "x": 56,
+  "y": 13,
+  "kind": "origin"
+ },
+ "message": "Here's a 16-bit fire bolt flying right: a white-yellow core, orange and red flame body, a flickering tail and drifting embers, on a transparent background as a 12-frame seamless loop at 12 fps. It's built on the fire bolt part at full size, with a 4-colour palette, hard pixel edges and a dark outline. The canvas is 66x25 to fit the flame tail, so the bolt itself is about 60x22. Try the Ember amount slider for more or fewer sparks, Tail length for a longer or shorter flame, and Flicker speed for how fast the flames dance.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=2aa8f09f-283b-4604-bd87-81cd3f996b26"
+}

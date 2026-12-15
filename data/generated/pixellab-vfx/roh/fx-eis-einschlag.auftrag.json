@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once, no text. An ice shatter burst: a white flash, jagged pale blue ice crystals and shards burst outward with frost sparkles, then the pieces fall and fade to a little mist, seen in 2:1 isometric perspective, ragged shapes only without any ring or circle outline, centered, about 64 pixels wide and 56 pixels tall.",
+ "artist": "lite",
+ "job": "70012412-df56-4d08-bc48-a6fcd823ba91",
+ "effect_id": "0e8d9477-5b2a-43c0-b1b3-97286b980fba",
+ "quoted": 1,
+ "generationen_abgerechnet": 2.0,
+ "usage": {
+  "type": "generations",
+  "generations": 2.0
+ },
+ "canvas": {
+  "h": 56,
+  "w": 64
+ },
+ "frames": 10,
+ "fps": 12,
+ "loop": false,
+ "anchor": {
+  "x": 34,
+  "y": 13,
+  "kind": "origin"
+ },
+ "message": "A 64x56 ice shatter, 10 frames at 12 fps, one-shot, on a transparent background: a small white-blue flash, then ragged pale-blue ice shards and frost sparkles burst outward and fall, fading into the last specks. There is no ring or circle outline and nothing touches the edges. Use the size slider to make the burst bigger or smaller, and the colour slider to shift the ice tone.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=0e8d9477-5b2a-43c0-b1b3-97286b980fba"
+}

@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once, no text. A holy light burst: a bright white flash with golden rays and star-shaped sparkles bursting outward, then it fades to drifting golden sparkles, seen in 2:1 isometric perspective, ragged shapes only without any ring or circle outline, centered, about 64 pixels wide and 56 pixels tall.",
+ "artist": "lite",
+ "job": "f4f35aa5-bed8-40d5-8900-139695eeffa2",
+ "effect_id": "56967cfc-95d9-43e9-92b5-b03d2259ac0a",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 56,
+  "w": 64
+ },
+ "frames": 14,
+ "fps": 14,
+ "loop": false,
+ "anchor": {
+  "x": 32,
+  "y": 30,
+  "kind": "origin"
+ },
+ "message": "A 64x56 one-shot holy burst: a white-gold flash with golden rays and star sparkles bursting out on frames 1 to 5, then it fades into drifting golden sparkles by frame 13. No ring or outline, transparent background, and it stays inside the canvas. Try the Sparkle count and Drift speed sliders to change how busy the tail is.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=56967cfc-95d9-43e9-92b5-b03d2259ac0a"
+}

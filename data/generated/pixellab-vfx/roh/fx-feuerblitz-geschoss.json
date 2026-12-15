@@ -1,0 +1,339 @@
+{
+ "frames": [
+  {
+   "filename": "fx-feuerblitz-geschoss 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 25
+   },
+   "pivot": {
+    "x": 0.8484848484848485,
+    "y": 0.52
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-feuerblitz-geschoss 1.png",
+   "frame": {
+    "x": 66,
+    "y": 0,
+    "w": 66,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 25
+   },
+   "pivot": {
+    "x": 0.8484848484848485,
+    "y": 0.52
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-feuerblitz-geschoss 2.png",
+   "frame": {
+    "x": 132,
+    "y": 0,
+    "w": 66,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 25
+   },
+   "pivot": {
+    "x": 0.8484848484848485,
+    "y": 0.52
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-feuerblitz-geschoss 3.png",
+   "frame": {
+    "x": 198,
+    "y": 0,
+    "w": 66,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 25
+   },
+   "pivot": {
+    "x": 0.8484848484848485,
+    "y": 0.52
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-feuerblitz-geschoss 4.png",
+   "frame": {
+    "x": 0,
+    "y": 25,
+    "w": 66,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 25
+   },
+   "pivot": {
+    "x": 0.8484848484848485,
+    "y": 0.52
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-feuerblitz-geschoss 5.png",
+   "frame": {
+    "x": 66,
+    "y": 25,
+    "w": 66,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 25
+   },
+   "pivot": {
+    "x": 0.8484848484848485,
+    "y": 0.52
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-feuerblitz-geschoss 6.png",
+   "frame": {
+    "x": 132,
+    "y": 25,
+    "w": 66,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 25
+   },
+   "pivot": {
+    "x": 0.8484848484848485,
+    "y": 0.52
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-feuerblitz-geschoss 7.png",
+   "frame": {
+    "x": 198,
+    "y": 25,
+    "w": 66,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 25
+   },
+   "pivot": {
+    "x": 0.8484848484848485,
+    "y": 0.52
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-feuerblitz-geschoss 8.png",
+   "frame": {
+    "x": 0,
+    "y": 50,
+    "w": 66,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 25
+   },
+   "pivot": {
+    "x": 0.8484848484848485,
+    "y": 0.52
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-feuerblitz-geschoss 9.png",
+   "frame": {
+    "x": 66,
+    "y": 50,
+    "w": 66,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 25
+   },
+   "pivot": {
+    "x": 0.8484848484848485,
+    "y": 0.52
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-feuerblitz-geschoss 10.png",
+   "frame": {
+    "x": 132,
+    "y": 50,
+    "w": 66,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 25
+   },
+   "pivot": {
+    "x": 0.8484848484848485,
+    "y": 0.52
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-feuerblitz-geschoss 11.png",
+   "frame": {
+    "x": 198,
+    "y": 50,
+    "w": 66,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 25
+   },
+   "pivot": {
+    "x": 0.8484848484848485,
+    "y": 0.52
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "fx-feuerblitz-geschoss.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 264,
+   "h": 75
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 56,
+   "y": 13
+  },
+  "frameTags": [
+   {
+    "name": "fx-feuerblitz-geschoss",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ]
+ }
+}

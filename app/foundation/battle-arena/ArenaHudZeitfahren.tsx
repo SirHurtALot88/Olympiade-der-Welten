@@ -46,7 +46,7 @@ export function ZfRollenLegende({ reihe }: { reihe: HudZfEintrag[] }) {
   );
 }
 
-const ART_KLASSE: Record<HudZfEinblender["art"], string> = { zz: "zz", best: "best", knapp: "knapp", letzter: "letzter", fest: "fest" };
+const ART_KLASSE: Record<HudZfEinblender["art"], string> = { zz: "zz", best: "best", knapp: "knapp", letzter: "letzter", fest: "fest", angriff: "angriff" };
 
 /** Einblender eines Rennmoments (oben in der Mitte unter dem Rangband). */
 export function ZfEinblenderKarte({ e, portrait, teamKurz }: { e: HudZfEinblender; portrait: ReactNode; teamKurz: string }) {

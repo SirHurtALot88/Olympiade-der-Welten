@@ -96,6 +96,8 @@
     "eiskunstlaufProgrammProbe",
     "endstandNachlauf",
     "endstandNachlaufStatus",
+    "fechtenPlanke",
+    "fechtenPlankeSonde",
     "feldKamera",
     "feldspielProbe",
     "feldspielRollen",
@@ -331,6 +333,7 @@
     "zeitfahrenRundfahrtGleich",
     "zeitfahrenRundfahrtStand",
     "zeitfahrenRundfahrtStrecke",
+    "zeitfahrenRundfahrtTaktik",
     "zeitfahrenRundfahrtWeiter",
     "zeitfahrenStrecke",
     "zeitfahrenStreckeStand",
@@ -351,6 +354,7 @@
     "zfStrecke",
     "zfStreckeKarte",
     "zfStreckeProbe",
+    "zfTaktik",
     "zfWindschatten",
     "zielansageLauf"
   ]

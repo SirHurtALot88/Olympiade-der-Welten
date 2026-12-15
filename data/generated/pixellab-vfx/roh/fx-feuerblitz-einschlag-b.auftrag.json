@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once. An open fire explosion seen in 2:1 isometric perspective: a bright white-yellow flash bursts into irregular orange and red flame tongues shooting outward in all directions with flying sparks and embers, then collapses into drifting grey smoke and fading embers, ragged flame shapes only, centered, about 64 pixels wide and 56 pixels tall.",
+ "artist": "lite",
+ "job": "f9070df2-ff43-49b1-ab25-281221b79eda",
+ "effect_id": "26a59105-278c-4b94-9759-20a58413071c",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 56,
+  "w": 64
+ },
+ "frames": 8,
+ "fps": 12,
+ "loop": false,
+ "anchor": {
+  "x": 32,
+  "y": 27,
+  "kind": "origin"
+ },
+ "message": "A 64x56 one-shot fire blast on a transparent background: a white-yellow flash opens it, flame tongues and sparks burst out in all directions, then it settles into grey smoke with a few embers. It plays in about 0.67 seconds across 8 frames. Try the Size slider for the blast's reach, Sparks for how many fly out, and Smoke for how heavy the cloud is at the end.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=26a59105-278c-4b94-9759-20a58413071c"
+}

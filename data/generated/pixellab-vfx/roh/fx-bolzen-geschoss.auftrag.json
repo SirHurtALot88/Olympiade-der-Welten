@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A crossbow bolt flying to the right: a short thick iron-tipped bolt with a dark wooden shaft and small wooden fins and a short motion streak behind it, about 64 pixels wide and 24 pixels tall, the trail and sparks animate and change shape in every frame.",
+ "artist": "lite",
+ "job": "f84db80e-6901-4ceb-a904-3be1d2ded6ec",
+ "effect_id": "08f1d779-80ab-4131-9234-91f81f2b6ecf",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0558515624998108,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0558515625000002
+ },
+ "canvas": {
+  "h": 24,
+  "w": 64
+ },
+ "frames": 8,
+ "fps": 12,
+ "loop": true,
+ "anchor": {
+  "x": 32,
+  "y": 12,
+  "kind": "origin"
+ },
+ "message": "A 64x24 pixel crossbow bolt flies right on a transparent background: a dark-iron head, a thick wooden shaft and small wooden fins, with a glowing orange tip and a streak of grey motion and sparks trailing behind, looping over 8 frames. The trail and sparks change shape every frame while the bolt stays fixed. Sliders to try: trail count and speed for a longer or shorter streak, and the tip glow.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=08f1d779-80ab-4131-9234-91f81f2b6ecf"
+}
