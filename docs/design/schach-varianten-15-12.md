@@ -85,6 +85,14 @@ Chris 12:12: „Duelle an den Brettern, bei 6 Spielern zwei Bretter zugleich.“
 2. Passt „C Grundlage mit Rat der Wartenden, A als gezogenes Format, B optional“?
 3. Soll der Störer in B und C wirklich Gelb mit Zeitgutschrift bekommen, oder (wie beim Showcase) je nach Schiri auch ein paar Punkte verlieren?
 
+## Entscheidung von Chris (15.12.)
+
+- **A gut** (erfüllt 2 bis 6 Spieler). B (Beratungsschach) bleibt nur Option.
+- **C wird Brettduelle:** zwei Bretter zugleich, jeder spielt sein eigenes Duell, Wartende folgen in Wellen (12:12, 12:19: „eigentlich gar nicht schlecht“).
+- **Wartende** nerven, schubsen sich, sehen brav zu oder lernen Spielzüge, damit auch nettere Charaktere etwas zu tun haben, wenn sie sich nicht wehren müssen (Abschnitt „Was die Wartenden tun“).
+- **Alle Momente** (A, B, C) werden mitgenommen.
+- Stand: nur Mockup und Doku, kein Bau, keine Messung, kein Mockup-Umbau. Chris antwortet künftig im jeweiligen Thread, der Koordinator sammelt und plant den Bau gesammelt. Offen: Gelb mit Zeitgutschrift oder je nach Schiri auch Punkte (beim Showcase hat Chris Punktverlust zugelassen), Vorteil durch „Lernen“ nur nach Messung.
+
 ## Zum Mockup selbst
 
 - Gestellte Szenen von 26 Sekunden in Schleife, **nichts ist gerechnet**. Figuren und Steine folgen Drehbüchern aus Zeitmarken; Bewertung, Uhren und Matchstand sind frei gesetzt. Die Szenen sind Ausschnitte (A Partie 2 Zug 17, B Partie 2 Zug 14, C Welle 1 von 2 mit zwei Brettern), der Vier-Minuten-Streifen zeigt die ganze Disziplin.
