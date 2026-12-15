@@ -13,6 +13,10 @@ Mockup: `public/mockups/gewichtheben-varianten-15-12.html` (Reiter A, B, C, Aufr
 - **Rollen nur als Tendenz:** Der Kräftigste steht tendenziell hinten am Seil, aber nie als feste Quote.
 - **Spannungskriterien (jede Variante nennt sie im Mockup):** Man sieht in jeder Sekunde, wer führt. Es gibt eine Wendung, die jemand auslösen kann. Der Höhepunkt liegt am Ende, nicht in der Mitte.
 
+## Entscheidung (Chris, 15.12.)
+
+**A (Das Seil) auf jeden Fall, B (Das Lastenlager) auch sehr gut.** Damit gibt es erst einmal zwei Versionen von Gewichtheben. C (Hantel-Finale) bleibt als Reserve im Mockup stehen. Offen bleiben die Fragen unten, vor allem Fahne ja oder nein und die Posen.
+
 ## A · Das Seil (Tauziehen, vier gegen vier)
 
 **Regel:** Beide Teams an einem langen Seil, in der Mitte eine Fahne. Wer sie drei Meter über die eigene Linie zieht, gewinnt den Zug. Drei Züge: alle zusammen, dann einer gegen einen nacheinander, dann die Entscheidung mit neuer Aufstellung.
