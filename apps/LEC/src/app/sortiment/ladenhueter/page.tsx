@@ -4,6 +4,7 @@ import { SortierListe, type ListeSpalte, type ListeZeile } from "@/components/so
 import "@/components/orders/bestellungen.css";
 import "@/components/tax/tax.css";
 import { prisma } from "@/lib/db/client";
+import { BeendenKnopf } from "./BeendenKnopf";
 import { DruckKnopf } from "./DruckKnopf";
 import { KARTENART_FARBE, kartenartOf, ordnerOf } from "@/lib/market/kartenart";
 import { ladeLadenhueterTage } from "@/lib/dashboard/ladenhueterTageLoad";
@@ -46,6 +47,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const erg = await ladeLadenhueterTage(prisma);
   const z = zaehle(erg.zeilen, tage);
   const treffer = sortiereFuerOrdner(waehleAus(erg.zeilen, tage, gruppe, nurMarkiert));
+  const zuBeenden = waehleAus(erg.zeilen, tage, "alle", true).filter((r) => !r.beendet && r.ebayItemId).length;
   const markiertGesamt = erg.zeilen.filter((r) => r.tage > tage && r.markiert).length;
   const zeilen: ListeZeile[] = treffer.map((r) => ({
     id: r.id,
@@ -173,6 +175,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
           </Link>
           {" "}
           <DruckKnopf />
+          {nurMarkiert && <BeendenKnopf tage={tage} anzahl={zuBeenden} />}
           {nurMarkiert && <div className="bst-note" style={{ marginTop: 8 }}>Wichtig: Alle Artikel dieser Liste bitte bei eBay beenden (Spalte eBay-Nr.). Beendete bleiben in der Liste, bis sie aus den Ordnern geholt sind.</div>}
           <SortierListe spalten={SPALTEN} zeilen={zeilen} csvName={`ladenhueter-${tage}-tage.csv`} leer="Keine Artikel in dieser Auswahl." />
         </section>
