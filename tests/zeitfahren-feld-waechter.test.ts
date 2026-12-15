@@ -90,6 +90,12 @@ describe("Feld-Kamera-Waechter, echte Feld-Etappen", () => {
 
   for (const l of LAEUFE) {
     describe(l.titel, () => {
+      it("Mindest-Seitenabstand: Figuren, die laengs fast uebereinander stehen, haben seitlich meist mindestens 0,48 m (hoechstens 12 % enge Paar-Momente)", () => {
+        for (const s of spuren.get(l.titel)!) {
+          const z = s.zaehler ?? { abloesungen: 0, maxGruppe: 0 };
+          expect((z.engePaare ?? 0) / Math.max(1, z.nahePaare ?? 1), `Saat ${s.saat}: enge Paare ${z.engePaare} von ${z.nahePaare}`).toBeLessThan(0.12);
+        }
+      });
       it("die Spur ist brauchbar (Iso-Welt, Feld-Etappe, gezeichnet, Gruppen und Abloesungen da)", () => {
         for (const s of spuren.get(l.titel)!) {
           expect(s.iso && s.feld, `Saat ${s.saat}: Iso-Welt und Feld-Etappe`).toBe(true);

@@ -20,7 +20,7 @@ export type FeldBild = { t: number; fig: number; kamera: [number, number]; einst
 export type FeldSpur = {
   saat: number; iso: boolean; feld: boolean; bildB: number; bildH: number; welt: string | null; weltM?: number;
   fenster?: { bruecke: [number, number] | null; trichter: [number, number] | null };
-  bilder: FeldBild[]; zeichenFehler: number; zaehler: { abloesungen: number; maxGruppe: number } | null;
+  bilder: FeldBild[]; zeichenFehler: number; zaehler: { abloesungen: number; maxGruppe: number; ueberholt?: number; nahePaare?: number; engePaare?: number } | null;
 };
 export type FeldPruefName = "fokus" | "gruppe" | "bruecke" | "trichter";
 export type FeldBefund = { pruefung: FeldPruefName; saat: number; text: string };
