@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once, no text. A poison splash burst: a bright lime flash, then a splash of toxic green slime splatters outward with droplets and bubbles, then a small greenish cloud of vapor rises and fades, seen in 2:1 isometric perspective, ragged shapes only without any ring or circle outline, centered, about 64 pixels wide and 56 pixels tall.",
+ "artist": "lite",
+ "job": "88090b53-a5f8-405c-a934-583161385237",
+ "effect_id": "075383f9-2be8-40db-adaa-20a3ec889f97",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 56,
+  "w": 64
+ },
+ "frames": 14,
+ "fps": 12,
+ "loop": false,
+ "anchor": {
+  "x": 32,
+  "y": 34,
+  "kind": "origin"
+ },
+ "message": "A one-shot 64×56 poison splash, centred with a transparent background: a lime flash on the first frames, a ragged toxic-green slime splat that bursts out, droplets and rising bubbles, then a faint greenish vapour that thins away by the last frame. It uses a 4-colour chunky palette with a dark outline and no ring. The effect is a little smaller than 64×56 (about 31×36 px at its widest), so raise the Droplets speed or the splat scale if you want it bigger.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=075383f9-2be8-40db-adaa-20a3ec889f97"
+}

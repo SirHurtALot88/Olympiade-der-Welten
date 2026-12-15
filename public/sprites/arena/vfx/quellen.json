@@ -1,0 +1,164 @@
+{
+ "fx_feuer_geschoss.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-15",
+  "rohblatt": "fx-feuerblitz-geschoss",
+  "effect_id": "2aa8f09f-283b-4604-bd87-81cd3f996b26",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A fire bolt flying to the right: a fast elongated dart of fire with a bright white-yellow core, an orange and red flame body and a long flickering flame tail with a few embers and sparks behind it, about 64 pixels wide and 24 pixels tall.",
+  "generationen": 1.0,
+  "skript": "scripts/pixellab-vfx-elemente-15-12.py"
+ },
+ "fx_feuer_einschlag.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-15",
+  "rohblatt": "fx-feuerblitz-einschlag-b",
+  "effect_id": "26a59105-278c-4b94-9759-20a58413071c",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once. An open fire explosion seen in 2:1 isometric perspective: a bright white-yellow flash bursts into irregular orange and red flame tongues shooting outward in all directions with flying sparks and embers, then collapses into drifting grey smoke and fading embers, ragged flame shapes only, centered, about 64 pixels wide and 56 pixels tall.",
+  "generationen": 1.0,
+  "skript": "scripts/pixellab-vfx-elemente-15-12.py"
+ },
+ "fx_eis_geschoss.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-15",
+  "rohblatt": "fx-eis-geschoss-b",
+  "effect_id": "04819d00-23cc-4785-b5a2-91148e800ef2",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. An ice shard flying to the right: a glowing pointed spear of pale cyan and white ice crystal with a bright white core, a flickering trail of frost sparkles and snowflakes, the trail and sparkles animate and shimmer in every frame, about 64 pixels wide and 24 pixels tall.",
+  "generationen": 1.0,
+  "skript": "scripts/pixellab-vfx-elemente-15-12.py"
+ },
+ "fx_eis_einschlag.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-15",
+  "rohblatt": "fx-eis-einschlag-b",
+  "effect_id": "75e8b5cb-7556-4f9b-b509-c8968508eedf",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once, no text. An open ice explosion seen in 2:1 isometric perspective: a bright white-blue flash bursts into irregular jagged ice crystal shards and snowflakes flying outward in all directions with frost sparkles, then collapses into drifting pale blue mist, ragged crystal shapes only, centered, about 64 pixels wide and 56 pixels tall.",
+  "generationen": 1.9398958333333334,
+  "skript": "scripts/pixellab-vfx-elemente-15-12.py"
+ },
+ "fx_blitz_geschoss.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-15",
+  "rohblatt": "fx-blitz-geschoss-b",
+  "effect_id": "ef422fbe-76f1-438a-a6ac-d9661fa7ce83",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A lightning bolt projectile flying to the right: a bright white and yellow glowing spark head at the front and a thin jagged zigzag lightning tail behind it with blue electric arcs branching off, the zigzag shape changes every frame, about 64 pixels wide and 24 pixels tall.",
+  "generationen": 1.0,
+  "skript": "scripts/pixellab-vfx-elemente-15-12.py"
+ },
+ "fx_blitz_einschlag.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-15",
+  "rohblatt": "fx-blitz-einschlag",
+  "effect_id": "90fc2e60-4099-4614-b7e1-f7dde5b4b6dc",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once, no text. A lightning strike burst: a blinding white flash with jagged yellow and blue lightning arcs shooting out in all directions and crackling sparks, then it fades to a few flickering sparks and thin smoke, seen in 2:1 isometric perspective, ragged shapes only without any ring or circle outline, centered, about 64 pixels wide and 56 pixels tall.",
+  "generationen": 1.0,
+  "skript": "scripts/pixellab-vfx-elemente-15-12.py"
+ },
+ "fx_gift_geschoss.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-15",
+  "rohblatt": "fx-gift-geschoss-b",
+  "effect_id": "f07021e9-99cc-488a-b2d1-ef3b7ac62845",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A glob of toxic green slime flying to the right: a teardrop shape with a rounded bright lime head and a tapering dripping tail, bubbles popping on its surface and green droplets flying off behind it, dark outline, about 64 pixels wide and 24 pixels tall.",
+  "generationen": 1.0,
+  "skript": "scripts/pixellab-vfx-elemente-15-12.py"
+ },
+ "fx_gift_einschlag.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-15",
+  "rohblatt": "fx-gift-einschlag",
+  "effect_id": "075383f9-2be8-40db-adaa-20a3ec889f97",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once, no text. A poison splash burst: a bright lime flash, then a splash of toxic green slime splatters outward with droplets and bubbles, then a small greenish cloud of vapor rises and fades, seen in 2:1 isometric perspective, ragged shapes only without any ring or circle outline, centered, about 64 pixels wide and 56 pixels tall.",
+  "generationen": 1.0,
+  "skript": "scripts/pixellab-vfx-elemente-15-12.py"
+ },
+ "fx_schatten_geschoss.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-15",
+  "rohblatt": "fx-schatten-geschoss",
+  "effect_id": "b970d2f6-0a99-4042-b38b-1a48cf98cf90",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A shadow bolt flying to the right: a swirling dark purple and black energy bolt with a violet glowing core and a wispy trail of dark smoke and a few violet sparks, about 64 pixels wide and 24 pixels tall, the trail and sparks animate and change shape in every frame.",
+  "generationen": 1.0183807291666669,
+  "skript": "scripts/pixellab-vfx-elemente-15-12.py"
+ },
+ "fx_schatten_einschlag.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-15",
+  "rohblatt": "fx-schatten-einschlag-b",
+  "effect_id": "cf640dd5-c69c-415d-82a5-deba8363a9cf",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once, no text. An open shadow explosion seen in 2:1 isometric perspective: a dark purple flash bursts into irregular billowing clouds and ragged tongues of black and violet smoke flying outward in all directions with violet sparks, then dissolves into thin dark smoke, ragged cloud shapes only, centered, about 64 pixels wide and 56 pixels tall.",
+  "generationen": 1.0,
+  "skript": "scripts/pixellab-vfx-elemente-15-12.py"
+ },
+ "fx_licht_geschoss.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-15",
+  "rohblatt": "fx-licht-geschoss",
+  "effect_id": "24c3a200-216a-4f68-bd5e-93dc1121ffac",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A holy light bolt flying to the right: a radiant dart of golden and white light with a bright white core, soft yellow glow and a trail of small golden sparkles, about 64 pixels wide and 24 pixels tall, the trail and sparks animate and change shape in every frame.",
+  "generationen": 1.0,
+  "skript": "scripts/pixellab-vfx-elemente-15-12.py"
+ },
+ "fx_licht_einschlag.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-15",
+  "rohblatt": "fx-licht-einschlag",
+  "effect_id": "56967cfc-95d9-43e9-92b5-b03d2259ac0a",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once, no text. A holy light burst: a bright white flash with golden rays and star-shaped sparkles bursting outward, then it fades to drifting golden sparkles, seen in 2:1 isometric perspective, ragged shapes only without any ring or circle outline, centered, about 64 pixels wide and 56 pixels tall.",
+  "generationen": 1.0,
+  "skript": "scripts/pixellab-vfx-elemente-15-12.py"
+ },
+ "fx_arkan_geschoss.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-15",
+  "rohblatt": "fx-arkan-geschoss-b",
+  "effect_id": "f50f807c-2720-4bc1-9c6c-cdcce7add2a0",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. An arcane bolt flying to the right: a glowing round orb of violet and magenta magic energy with a bright white core and swirling shine, and a long comet tail of violet light with glowing rune-like sparks behind it, the tail and sparks animate and change shape in every frame, about 64 pixels wide and 24 pixels tall.",
+  "generationen": 1.0,
+  "skript": "scripts/pixellab-vfx-elemente-15-12.py"
+ },
+ "fx_arkan_einschlag.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-15",
+  "rohblatt": "fx-arkan-einschlag",
+  "effect_id": "08c8bc9e-a13f-4789-83ac-a00b644a13da",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once, no text. An arcane burst: a white and magenta flash, violet energy shards and glowing rune-like sparks burst outward, then it fades to drifting violet sparkles, seen in 2:1 isometric perspective, ragged shapes only without any ring or circle outline, centered, about 64 pixels wide and 56 pixels tall.",
+  "generationen": 1.0,
+  "skript": "scripts/pixellab-vfx-elemente-15-12.py"
+ },
+ "fx_bolzen.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-15",
+  "rohblatt": "fx-bolzen-geschoss",
+  "effect_id": "08f1d779-80ab-4131-9234-91f81f2b6ecf",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A crossbow bolt flying to the right: a short thick iron-tipped bolt with a dark wooden shaft and small wooden fins and a short motion streak behind it, about 64 pixels wide and 24 pixels tall, the trail and sparks animate and change shape in every frame.",
+  "generationen": 1.0558515625000002,
+  "skript": "scripts/pixellab-vfx-elemente-15-12.py"
+ },
+ "fx_kugel.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-15",
+  "rohblatt": "fx-kugel-geschoss",
+  "effect_id": "f5323e5c-b77f-4c1f-bbfc-27609b549ef9",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A musket bullet flying to the right: a small round lead bullet with a bright glint and a thin grey smoke trail and a few sparks behind it, about 64 pixels wide and 24 pixels tall, the trail and sparks animate and change shape in every frame.",
+  "generationen": 1.0,
+  "skript": "scripts/pixellab-vfx-elemente-15-12.py"
+ },
+ "fx_kanonenkugel.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-15",
+  "rohblatt": "fx-kanonenkugel-geschoss",
+  "effect_id": "db65bd75-7575-4312-9fd5-79330e6cf729",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A cannonball flying to the right: a big round black iron cannonball with a shiny highlight, a burning fuse spark and a trail of grey smoke and embers behind it, about 64 pixels wide and 24 pixels tall, the trail and sparks animate and change shape in every frame.",
+  "generationen": 1.0,
+  "skript": "scripts/pixellab-vfx-elemente-15-12.py"
+ },
+ "fx_aufprall.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-15",
+  "rohblatt": "fx-geschoss-einschlag",
+  "effect_id": "d5b534ef-6b7d-4f23-8e19-08117008cf7f",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once, no text. A small weapon impact burst: a white flash, a puff of dust and grey smoke, flying sparks and small stone and splinter chips, then it settles, seen in 2:1 isometric perspective, ragged shapes only without any ring or circle outline, centered, about 64 pixels wide and 56 pixels tall.",
+  "generationen": 1.0,
+  "skript": "scripts/pixellab-vfx-elemente-15-12.py"
+ }
+}

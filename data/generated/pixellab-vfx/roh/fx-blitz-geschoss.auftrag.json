@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A lightning bolt flying to the right: a jagged crackling bolt of electricity with a white core and yellow and electric blue edges, small arcs branching off and flickering sparks, about 64 pixels wide and 24 pixels tall.",
+ "artist": "lite",
+ "job": "11792168-f408-4922-be5c-4427b8d284f8",
+ "effect_id": "61848fdf-c530-4395-82aa-6c8643115b6d",
+ "quoted": 1,
+ "generationen_abgerechnet": 2.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 44,
+  "w": 76
+ },
+ "frames": 8,
+ "fps": 12,
+ "loop": true,
+ "anchor": {
+  "x": 38,
+  "y": 20,
+  "kind": "origin"
+ },
+ "message": "I made a 16-bit lightning bolt looping over 8 frames at 12 fps, with a white core, yellow edges, electric blue branches and flickering sparks. The bolt re-forms its jagged shape every few frames, so the loop is seamless and the background is transparent. The canvas is a little larger than 64x24 (76x44) so the branches and sparks don't get clipped, and the bolt itself spans about 70 px wide. Try the Jag slider for more or less zigzag, and the Sparks count for busier or calmer flashes.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=61848fdf-c530-4395-82aa-6c8643115b6d"
+}
