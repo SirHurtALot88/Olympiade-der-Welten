@@ -6,8 +6,7 @@ import "@/components/tax/tax.css";
 import { prisma } from "@/lib/db/client";
 import { DruckKnopf } from "./DruckKnopf";
 import { KARTENART_FARBE, kartenartOf, ordnerOf } from "@/lib/market/kartenart";
-import { rarityFromTitle } from "@/lib/market/rarity";
-import { ladeQuoteBasis } from "@/lib/dashboard/verkaufsquoteLoad";
+import { ladeLadenhueterTage } from "@/lib/dashboard/ladenhueterTageLoad";
 import { berechneLadenhueter, LADENHUETER_TAGE, sortiereFuerOrdner, zaehle, type LadenhueterGruppe } from "@/lib/dashboard/ladenhueterTage";
 
 export const dynamic = "force-dynamic";
@@ -43,16 +42,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const tage = Number(sp.tage) > 0 ? Math.min(3650, Math.floor(Number(sp.tage))) : 365;
   const gruppe = GRUPPEN.find((g) => g.key === sp.gruppe)?.key ?? "alle";
   const nurMarkiert = sp.markiert === "1";
-  const { articles, eingabe, kurve } = await ladeQuoteBasis(prisma);
-  const info = new Map(articles.map((a) => [a.id, a]));
-  const erg = berechneLadenhueter(
-    eingabe.map((e) => {
-      const a = info.get(e.id)!;
-      return { ...e, name: a.nameRaw, stock: a.stock, hidden: a.hidden, ausgelistet: a.ebayEndedAt !== null || a.delistMarkedAt !== null, ordner: ordnerOf(rarityFromTitle(a.nameRaw), kartenartOf(a.cardType)), seltenheit: rarityFromTitle(a.nameRaw), kartenart: kartenartOf(a.cardType), markiert: a.delistMarkedAt !== null };
-    }),
-    kurve,
-    new Date(),
-  );
+  const erg = await ladeLadenhueterTage(prisma);
   const z = zaehle(erg.zeilen, tage);
   const treffer = sortiereFuerOrdner(erg.zeilen.filter((r) => r.tage > tage && (gruppe === "alle" || r.gruppe === gruppe) && (!nurMarkiert || r.markiert)));
   const markiertGesamt = erg.zeilen.filter((r) => r.tage > tage && r.markiert).length;
@@ -169,6 +159,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
               </tbody>
             </table>
           </div>
+          <Link className="bst-btn" href={`/sortiment/ladenhueter/druck?tage=${tage}&gruppe=${gruppe}${nurMarkiert ? "&markiert=1" : ""}`} target="_blank">
+            PDF-Liste zum Abhaken (öffnet Druckansicht)
+          </Link>
+          {" "}
           <DruckKnopf />
           <SortierListe spalten={SPALTEN} zeilen={zeilen} csvName={`ladenhueter-${tage}-tage.csv`} leer="Keine Artikel in dieser Auswahl." />
         </section>
