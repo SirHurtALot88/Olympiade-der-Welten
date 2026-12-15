@@ -98,6 +98,7 @@ Beispiel Akrobatik: Ein Reifen steht auf einem Ständer und wird mit jeder Stufe
 - **A ja, mit Zuschauervoting und einer Jury, die am Ende separat wertet.** Das Publikum stimmt über die ganze Disziplin hinweg ab (Gunst-Balken je Runde, Stimmen der Zuschauer), die Jury wertet erst am Ende noch einmal für sich, und ihre Wertung kann das Ergebnis noch einmal kippen, je nach Vorliebe des einzelnen Jurors.
 - **B ja** (Casting als zweites Format, siehe Frage 3).
 - **Aufgeflogener Betrug kann Punkte im Act kosten, je nach Schiri** (Chris, 15.12.). Das ändert die frühere Vorgabe „nie Punktabzug für den Act“: Wird eine Sabotage von der Jury oder dem Schiri gesehen, trifft Gelb weiter den Saboteur, zusätzlich kann je nach Strenge des Schiris auch das Team Punkte in dem Act verlieren. Wie viele und wie streng, bleibt offen und gehört in das Regelwerk-Konzept zu Schiedsrichtern und Bestechung (Iso-Konzept, Abschnitt Andockpunkt Bestechung). Die Passagen in dieser Doku zu „nie Punktabzug für den Act“ gelten damit nur noch als Ausgangsstand.
+- **Fünf Juroren, beste und schlechteste Note fallen weg** (Chris, 15.12., im Eiskunstlauf-Thread entschieden, gilt auch für Showcase), damit nicht fast nichts übrig bleibt. Das Mockup zeigt noch drei Juroren und wird nicht umgebaut.
 - **Stufe 1 zuerst:** nur Requisit und Effekt, keine neuen Figuren-Animationen. Stufe 2 (Singen, Tanzen, Verbeugen) ist vorerst nicht beauftragt.
 - **C nein** (Stufen-Leiter fällt weg; der Moment „gegen die Warnung“ ist damit auch nicht mehr als Würze vorgesehen).
 
