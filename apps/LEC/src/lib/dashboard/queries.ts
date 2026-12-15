@@ -1,4 +1,5 @@
 import { ITEM_ID_RE, buildListedIndex, listedDaysAtLeast, type ListedSample } from "./listedAge";
+import { letzteEchteAenderung } from "./aktionspreis";
 import type { PrismaClient } from "@prisma/client";
 import type { SaleWindowKey } from "../parsing/date";
 import { buildDashboardViewModel, type ArticleAggregate, type DashboardViewModel } from "./viewModel";
@@ -106,7 +107,7 @@ export async function loadArticleAggregates(
     // Bestandsbewegungen des letzten Jahres: Tage mit Bestand fuers Verkaufstempo (gleiche Rechnung wie das Einkauf-Radar)
     prisma.stockMovement.findMany({ where: { at: { gte: new Date(Date.now() - 370 * 86_400_000) } }, select: { articleId: true, at: true, before: true, after: true } }),
     // Letzte VK-Aenderung je Artikel (Billbee-Abgleich und eBay-Shop-Abruf schreiben sie mit)
-    prisma.priceChange.groupBy({ by: ["articleId"], _max: { at: true } }),
+    prisma.priceChange.findMany({ select: { articleId: true, at: true, before: true, after: true } }),
     // Letzte EK-Aenderung (Billbee-Abgleich) und letzter Einkauf (Einkaufsliste): das Spaetere zeigt, wie aktuell der EK ist
     prisma.ekChange.groupBy({ by: ["articleId"], _max: { at: true } }),
     prisma.purchase.groupBy({ by: ["articleId"], _max: { date: true } }),
@@ -122,7 +123,8 @@ export async function loadArticleAggregates(
     const d = c._max.date;
     if (d && (!lastEkAtByArticle.has(c.articleId) || d > lastEkAtByArticle.get(c.articleId)!)) lastEkAtByArticle.set(c.articleId, d);
   }
-  const lastPriceChangeByArticle = new Map(lastPriceChanges.map((c) => [c.articleId, c._max.at]));
+  // Aktionsabschlag und Rücksprung nach Aktionsende zählen nicht als Preisänderung (Chris, 15.12.2026).
+  const lastPriceChangeByArticle = letzteEchteAenderung(lastPriceChanges);
   const salesByArticle = new Map<string, { soldAt: Date; qty: number; unitPrice: number }[]>();
   for (const s of recentSales) (salesByArticle.get(s.articleId) ?? salesByArticle.set(s.articleId, []).get(s.articleId)!).push(s);
   const nowForPace = new Date();

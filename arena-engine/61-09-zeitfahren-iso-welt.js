@@ -729,7 +729,13 @@
   }
   function zfIsoMarkenZeichnen(){
     ctx.save(); ctx.textAlign="center"; ctx.lineWidth=2.6; ctx.strokeStyle="rgba(8,10,14,.9)";
-    for(const m of zfIsoMarken){ ctx.font="800 "+m.px+"px "+ZF_SCHRIFT; ctx.strokeText(m.t,m.x,m.y); ctx.fillStyle=m.farbe; ctx.fillText(m.t,m.x,m.y); }
+    // Kuerzel, die sich im dichten Feld ueberlagern (XEL ueber KRO), rutschen nach unten, bis sie frei stehen (nur Anzeige, hoechstens vier Stufen; die Figur bleibt gemeint, der Ring steht darueber)
+    const frei=[]; zfIsoMarken.sort((a,b)=>a.y-b.y||a.x-b.x);
+    for(const m of zfIsoMarken){
+      ctx.font="800 "+m.px+"px "+ZF_SCHRIFT; const w=ctx.measureText(m.t).width+4; let yy=m.y;
+      for(let k=0;k<4&&frei.some(r=>Math.abs(r.x-m.x)<(r.w+w)/2&&Math.abs(r.y-yy)<m.px*0.95);k++)yy+=m.px*0.95;
+      frei.push({x:m.x,y:yy,w}); ctx.strokeText(m.t,m.x,yy); ctx.fillStyle=m.farbe; ctx.fillText(m.t,m.x,yy);
+    }
     ctx.restore(); zfIsoMarken=[];
   }
   function zfIsoUeberlagerung(){
