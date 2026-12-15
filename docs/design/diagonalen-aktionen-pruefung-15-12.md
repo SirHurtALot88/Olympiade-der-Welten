@@ -44,4 +44,8 @@ Bestellt: `angriff`, `treffer`, `tod`, je Südost, je ein POST (`figuren-bestell
 
 **Sichtung:** Gleiche Figur und gleiche Bewegung wie im Süd-Original, Orbs, Rüstung und Haarknoten stimmen, Effekte bleiben im Bild, Tod endet liegend wie im Original. Treffer ist wie im Original dezent.
 
-**Kosten: 8 Generationen für 3 Aufträge** (Guthaben 1.644,05 → 1.636,05), also im Mittel 2,7 je Auftrag, nicht 1,37 / 1,0 wie gerechnet. Die Aufschlüsselung je Art ist aus dem Konto nicht ablesbar (abgerechnet wird verzögert). Vermutung, noch nicht geprüft: Beschreibung plus Figurentext über 400 Zeichen kostet Aufschlag (wie bei VFX). Bei 2,7 je Auftrag wären die 546 Kader-Aufträge rund 1.450 Generationen statt 673, alle 1.270 über 3.400.
+**Kosten (korrigiert):** Die Auftragsabrechnung (`GET /v2/background-jobs/<id>`, `usage.generations`) nennt **1,0 Generation je Auftrag**, auch für `angriff` und `tod` mit 16 Bildern bei 80 px (Canvas 88). Die Kontodifferenz (zuerst 8, dann 16 in 15 Minuten) stammte von **Bestellungen anderer Threads auf demselben Konto** und taugt nicht zur Messung; ein erster Bericht mit „2,7 je Auftrag“ war deshalb falsch. Die Rechnung oben (rund 673 für den Kader, 1,37 im Mittel für 16-Bilder-Aufträge) bleibt die gültige Schätzung; bei 80-px-Figuren ist 1,0 je Auftrag die Untergrenze.
+
+## Probe 2: Issyria Nordost, kurze Texte
+
+Angriff, Treffer, Tod je Nordost, Beschreibung plus Figurentext unter 260 Zeichen (Probe 1: über 400): beide Fassungen kosteten je 1,0, **die Textlänge ändert den Preis nicht**. Kontaktbogen `/mnt/project-files/diagonalen/probe-issyria-nordost-15-12.png`. Sichtung: Treffer und Tod stimmen (Tod fällt nach vorn weg von der Kamera, bleibt liegen); beim Angriff dreht sich die Figur ins Profil und die Blitze der Orbs sitzen in zwei Bildern seitlich am Körper statt vorn, brauchbar, aber nicht so sauber wie Südost.

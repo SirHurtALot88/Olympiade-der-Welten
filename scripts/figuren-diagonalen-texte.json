@@ -361,22 +361,22 @@
  },
  "issyria": {
   "subjekt": "an old wise elf woman with a wrinkled pale face, long pointed ears and white hair tied up in a top bun, ornate engraved bronze-gold elven armor over long dark brown flowing robes, a glowing blue rune orb floating above her left palm and a glowing orange rune orb floating above her right palm",
-  "subjekt_ruecken": "an old elf woman seen from directly behind: long white hair with a top bun, bronze-gold elven shoulder armor over long dark brown flowing robes, a glowing blue rune orb above one palm and a glowing orange rune orb above the other",
+  "subjekt_ruecken": "an old elf woman seen from behind, white hair in a top bun, bronze-gold shoulder armor, long brown robes, blue and orange glowing orbs",
   "walk": {
    "text": "walks forward with a calm measured stride, both rune orbs floating above her open palms, the long robes swaying, then returns to the starting pose",
    "nord": "walks away from the camera with a calm measured stride, both rune orbs floating above her open palms, the long robes swaying, then returns to the starting pose"
   },
   "angriff": {
    "text": "the old elf woman thrusts both open palms forward and the glowing blue and orange rune orbs flare brightly, completing the same attack forward, staying close around her in the picture, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
-   "nord": "the old elf woman thrusts both open palms forward away from the camera toward an unseen target beyond her at the top of the picture, the blue and orange rune orbs flaring, then returns to the starting pose. No second weapon, no other character anywhere in the picture."
+   "nord": "thrusts both open palms forward away from the camera, the blue and orange orbs flare, then returns to the starting pose"
   },
   "treffer": {
    "text": "recoils backward sharply as if struck, the bronze-gold shoulders jerking, the two rune orbs flickering, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
-   "nord": "jolts forward away from the camera as if struck in the back, the long white hair swinging, the two rune orbs flickering, then straightens back into the starting pose. Only the figure moves, the air around it stays empty."
+   "nord": "jolts forward away from the camera as if struck in the back, orbs flickering, then straightens back to the starting pose"
   },
   "tod": {
    "text": "the two rune orbs flicker out, the old elf woman sinks to her knees with her open palms trembling, then slowly falls onto her side and lies still, the long brown robes settling around her",
-   "nord": "the two rune orbs flicker out, the old elf woman sinks to her knees and falls forward away from the camera, face down, the long brown robes settling around her, lies still"
+   "nord": "the orbs flicker out, she sinks to her knees and falls forward away from the camera, face down, lies still"
   }
  }
 }
