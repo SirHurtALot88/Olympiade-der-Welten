@@ -97,6 +97,8 @@ Beispiel Akrobatik: Ein Reifen steht auf einem Ständer und wird mit jeder Stufe
 
 - **A ja, mit Zuschauervoting und einer Jury, die am Ende separat wertet.** Das Publikum stimmt über die ganze Disziplin hinweg ab (Gunst-Balken je Runde, Stimmen der Zuschauer), die Jury wertet erst am Ende noch einmal für sich, und ihre Wertung kann das Ergebnis noch einmal kippen, je nach Vorliebe des einzelnen Jurors.
 - **B ja** (Casting als zweites Format, siehe Frage 3).
+- **Aufgeflogener Betrug kann Punkte im Act kosten, je nach Schiri** (Chris, 15.12.). Das ändert die frühere Vorgabe „nie Punktabzug für den Act“: Wird eine Sabotage von der Jury oder dem Schiri gesehen, trifft Gelb weiter den Saboteur, zusätzlich kann je nach Strenge des Schiris auch das Team Punkte in dem Act verlieren. Wie viele und wie streng, bleibt offen und gehört in das Regelwerk-Konzept zu Schiedsrichtern und Bestechung (Iso-Konzept, Abschnitt Andockpunkt Bestechung). Die Passagen in dieser Doku zu „nie Punktabzug für den Act“ gelten damit nur noch als Ausgangsstand.
+- **Stufe 1 zuerst:** nur Requisit und Effekt, keine neuen Figuren-Animationen. Stufe 2 (Singen, Tanzen, Verbeugen) ist vorerst nicht beauftragt.
 - **C nein** (Stufen-Leiter fällt weg; der Moment „gegen die Warnung“ ist damit auch nicht mehr als Würze vorgesehen).
 
 ### Wie das Zusammenspiel gedacht ist (Vorschlag, noch nicht abgenommen)
@@ -110,9 +112,9 @@ Beispiel Akrobatik: Ein Reifen steht auf einem Ständer und wird mit jeder Stufe
 ## Offene Fragen an Chris (Stand vor der Entscheidung)
 
 1. Welche Momente nimmst du mit (Häkchen im Mockup, die Zeile oben rechts lässt sich kopieren)?
-2. Sabotage durch Mitspieler: Gelb von der Jury für den Saboteur, nie Abzug für den Act. Bleibt das so?
+2. Sabotage durch Mitspieler: Gelb von der Jury für den Saboteur, nie Abzug für den Act. Bleibt das so? (Entschieden: aufgeflogener Betrug kann je nach Schiri auch Punkte im Act kosten.)
 3. Soll das Casting (B) als zweites, gezogenes Format neben der Doppelbühne laufen, oder lieber ganz weglassen?
-4. Stufe 1 (Requisit und Effekt, jetzt baubar) oder gleich Stufe 2 mit echten Singen-, Tanzen- und Verbeugen-Animationen? Bei Stufe 2 schätze ich Umfang und Kosten, bevor etwas bestellt wird.
+4. Stufe 1 (Requisit und Effekt, jetzt baubar) oder gleich Stufe 2 (Entschieden: Stufe 1) mit echten Singen-, Tanzen- und Verbeugen-Animationen? Bei Stufe 2 schätze ich Umfang und Kosten, bevor etwas bestellt wird.
 
 ## Zum Mockup selbst
 
