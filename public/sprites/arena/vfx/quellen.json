@@ -119,9 +119,9 @@
  "fx_arkan_einschlag.png": {
   "quelle": "PixelLab /v2/vfx (lite)",
   "datum": "2026-12-15",
-  "rohblatt": "fx-arkan-einschlag",
-  "effect_id": "08c8bc9e-a13f-4789-83ac-a00b644a13da",
-  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once, no text. An arcane burst: a white and magenta flash, violet energy shards and glowing rune-like sparks burst outward, then it fades to drifting violet sparkles, seen in 2:1 isometric perspective, ragged shapes only without any ring or circle outline, centered, about 64 pixels wide and 56 pixels tall.",
+  "rohblatt": "fx-arkan-einschlag-c",
+  "effect_id": "76bb3547-33d6-4f11-b2f9-c82ad66b835e",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once, no text. A dense arcane explosion seen in 2:1 isometric perspective: a bright white and magenta flash bursts into a large cluster of many glowing violet and pink energy shards, sparks and small star shapes flying outward in all directions, then fades into drifting violet sparkles, no ring, no circle, no grey, solid bright shapes, centered, about 64 pixels wide and 56 pixels tall.",
   "generationen": 1.0,
   "skript": "scripts/pixellab-vfx-elemente-15-12.py"
  },
@@ -137,18 +137,18 @@
  "fx_kugel.png": {
   "quelle": "PixelLab /v2/vfx (lite)",
   "datum": "2026-12-15",
-  "rohblatt": "fx-kugel-geschoss",
-  "effect_id": "f5323e5c-b77f-4c1f-bbfc-27609b549ef9",
-  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A musket bullet flying to the right: a small round lead bullet with a bright glint and a thin grey smoke trail and a few sparks behind it, about 64 pixels wide and 24 pixels tall, the trail and sparks animate and change shape in every frame.",
+  "rohblatt": "fx-kugel-geschoss-b",
+  "effect_id": "f5118853-6ef3-496d-b987-1b21d6270a08",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A large round lead musket ball flying to the right: a big shiny grey sphere with a bright white highlight and a dark outline, a thin trail of grey smoke puffs and a few orange sparks behind it, about 48 pixels wide and 24 pixels tall, the smoke animates in every frame.",
   "generationen": 1.0,
   "skript": "scripts/pixellab-vfx-elemente-15-12.py"
  },
  "fx_kanonenkugel.png": {
   "quelle": "PixelLab /v2/vfx (lite)",
   "datum": "2026-12-15",
-  "rohblatt": "fx-kanonenkugel-geschoss",
-  "effect_id": "db65bd75-7575-4312-9fd5-79330e6cf729",
-  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A cannonball flying to the right: a big round black iron cannonball with a shiny highlight, a burning fuse spark and a trail of grey smoke and embers behind it, about 64 pixels wide and 24 pixels tall, the trail and sparks animate and change shape in every frame.",
+  "rohblatt": "fx-kanonenkugel-geschoss-b",
+  "effect_id": "cfe05f6a-2c43-43e4-b0ea-0c505dd04a4f",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A heavy cannonball flying to the right: a big dark iron sphere with a shiny highlight and a dark outline, no fuse, no spark on top, a trail of brown dust and grey smoke puffs behind it, about 64 pixels wide and 32 pixels tall, the dust animates in every frame.",
   "generationen": 1.0,
   "skript": "scripts/pixellab-vfx-elemente-15-12.py"
  },

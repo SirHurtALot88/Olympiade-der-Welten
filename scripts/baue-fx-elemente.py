@@ -21,8 +21,8 @@ AUSWAHL = {
     "fx_gift_geschoss": "fx-gift-geschoss-b", "fx_gift_einschlag": "fx-gift-einschlag",
     "fx_schatten_geschoss": "fx-schatten-geschoss", "fx_schatten_einschlag": "fx-schatten-einschlag-b",
     "fx_licht_geschoss": "fx-licht-geschoss", "fx_licht_einschlag": "fx-licht-einschlag",
-    "fx_arkan_geschoss": "fx-arkan-geschoss-b", "fx_arkan_einschlag": "fx-arkan-einschlag",
-    "fx_bolzen": "fx-bolzen-geschoss", "fx_kugel": "fx-kugel-geschoss", "fx_kanonenkugel": "fx-kanonenkugel-geschoss",
+    "fx_arkan_geschoss": "fx-arkan-geschoss-b", "fx_arkan_einschlag": "fx-arkan-einschlag-c",
+    "fx_bolzen": "fx-bolzen-geschoss", "fx_kugel": "fx-kugel-geschoss-b", "fx_kanonenkugel": "fx-kanonenkugel-geschoss-b",
     "fx_aufprall": "fx-geschoss-einschlag",
 }
 
