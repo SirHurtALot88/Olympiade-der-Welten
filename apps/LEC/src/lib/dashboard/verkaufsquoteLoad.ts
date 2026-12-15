@@ -11,12 +11,12 @@ export interface VerkaufsquoteDaten extends VerkaufsquoteErgebnis {
   kurveBis: Date | null;
 }
 
-/** Liest Artikel, Angebotsnummern und Verkäufe (nur lesen) und rechnet die Verkaufsquote. */
-export async function loadVerkaufsquote(prisma: PrismaClient, now: Date = new Date()): Promise<VerkaufsquoteDaten> {
+/** Liest Artikel, Angebotsnummern und Verkäufe (nur lesen); gemeinsame Grundlage für Verkaufsquote und Ladenhüter-Filter. */
+export async function ladeQuoteBasis(prisma: PrismaClient) {
   const [articles, facts, adRows, sales] = await Promise.all([
     prisma.article.findMany({
       where: { isCard: true },
-      select: { id: true, ebayItemId: true, ebayListedAt: true, ebayPrice: true, currentVk: true },
+      select: { id: true, nameRaw: true, cardType: true, stock: true, hidden: true, ebayEndedAt: true, delistMarkedAt: true, ebayItemId: true, ebayListedAt: true, ebayPrice: true, currentVk: true },
     }),
     prisma.ebayListingFact.findMany({ where: { articleId: { not: null } }, select: { articleId: true, ebayItemId: true } }),
     prisma.adReportRow.findMany({ where: { articleId: { not: null } }, select: { articleId: true, itemId: true }, distinct: ["articleId", "itemId"] }),
@@ -61,6 +61,12 @@ export async function loadVerkaufsquote(prisma: PrismaClient, now: Date = new Da
   });
 
   const kurve = baueKurve(punkte);
+  return { articles, eingabe, kurve, punkte };
+}
+
+/** Liest Artikel, Angebotsnummern und Verkäufe (nur lesen) und rechnet die Verkaufsquote. */
+export async function loadVerkaufsquote(prisma: PrismaClient, now: Date = new Date()): Promise<VerkaufsquoteDaten> {
+  const { eingabe, kurve, punkte } = await ladeQuoteBasis(prisma);
   const ms = punkte.map((p) => p.ms);
   return {
     ...berechneVerkaufsquote(eingabe, kurve, now),

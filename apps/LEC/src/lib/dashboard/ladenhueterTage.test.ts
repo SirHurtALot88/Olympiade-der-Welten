@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { berechneLadenhueter, zaehle, type LadenhueterEingabe } from "./ladenhueterTage";
+import { TAG_MS } from "./verkaufsquote";
+
+const now = new Date("2026-12-15T00:00:00Z");
+const vor = (t: number) => new Date(now.getTime() - t * TAG_MS);
+const a = (id: string, o: Partial<LadenhueterEingabe>): LadenhueterEingabe => ({
+  id, name: id, preis: 4.99, startExakt: null, itemIds: [], verkaeufe: [], stock: 1, hidden: false, ausgelistet: false, ordner: null, ...o,
+});
+
+describe("Ladenhüter", () => {
+  it("zählt ab letztem Verkauf, sonst ab Einstellen, und trennt nach Preis", () => {
+    const e = berechneLadenhueter(
+      [
+        a("m", { startExakt: vor(600) }), // nie verkauft, 600 Tage, Mindest-VK
+        a("t", { preis: 12, verkaeufe: [vor(900), vor(450)] }), // letzter Verkauf 450
+        a("neu", { verkaeufe: [vor(10)] }),
+        a("leer", { stock: 0, startExakt: vor(900) }),
+        a("keinDatum", {}),
+        a("p", { preis: null, startExakt: vor(400), hidden: true }),
+      ],
+      [],
+      now,
+    );
+    expect(e.ohneDatum).toBe(1);
+    expect(e.mitBestand).toBe(5);
+    expect(zaehle(e.zeilen, 365)).toEqual({ alle: 3, mindest: 1, teurer: 1, ohnePreis: 1 });
+    expect(zaehle(e.zeilen, 500)).toEqual({ alle: 1, mindest: 1, teurer: 0, ohnePreis: 0 });
+  });
+});
