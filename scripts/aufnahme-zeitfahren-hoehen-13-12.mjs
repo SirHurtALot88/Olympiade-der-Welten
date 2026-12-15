@@ -56,7 +56,7 @@ try {
   if (STRECKE) await seite.evaluate((v) => window.__arena.zfStrecke(v), STRECKE);
   await seite.evaluate(() => document.getElementById("play").click());
   await warteAufAnpfiff(seite);
-  await seite.evaluate((g) => window.__arena.testKader({ groessen: g ? JSON.parse(g) : undefined, heim: ["Draco", "Lava Golem", "Krolach", "Johanna", "Gram", "King Arlen Morgolor"], gast: ["Camille", "Xelara", "Abu T", "Akali", "Alyssa", "Amber"] }), GROESSEN);
+  await seite.evaluate((g) => window.__arena.testKader({ groessen: g ? JSON.parse(g) : undefined, heim: ["Draco", "Lava Golem", "Krolach", "Johanna", "Gram", "King Arlen Morgolor"], gast: ["Camille", "Xelara", "Abu-T", "Akali", "Alyssa", "Amber"] }), GROESSEN);
   const tempo = () => seite.evaluate(() => (document.getElementById("spd")?.textContent || "").trim());
   const stelle = async (ziel) => { for (let i = 0; i < 6 && !(await tempo()).includes(ziel); i++) await seite.evaluate(() => document.getElementById("spd").click()); };
   // --bruecke: wartet, bis die Fusslagen-Sonde einen Laeufer ueber der Schlucht meldet, und nimmt dann die Leinwand auf (Pruefung: Laeufer auf Deckhoehe)
