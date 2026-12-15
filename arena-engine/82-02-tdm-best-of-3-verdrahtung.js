@@ -1116,7 +1116,7 @@
   // Gezeigt wird nur, was die Rechnung ohnehin tut: ein Heiler, der einen Freund heilt, ein Schuetzer, der einen Freund abfaengt, ein Treffer oder eine Ausschaltung unter Rivalen, immer bei beiden im Bild.
   const BEZ_BLAU="#4da3ff", BEZ_ROT="#e5484d";
   let tdmBezBoxen=[];   // die zuletzt gezeichneten Einblender (nur Sonde)
-  const tdmBezFx=[];   // {a,b (Nummern der Figuren), ab (Wanduhr ms), dauer, farbe, kopf, zeile}
+  const tdmBezFx=[];   // {a,b (Nummern der Figuren), schl (Paar), ab/bis (Wanduhr ms), farbe, kopf, zeile}
   const tdmBezZuletzt=new Map();   // Paar -> Wanduhr-Zeit der letzten Einblendung (nicht jeden Treffer neu ankuendigen)
   const tdmPersZuletzt=new Map();  // Figur -> Wanduhr-Zeit des letzten Persoenlichkeitsworts
   function tdmBezSpieler(name){ return SQUAD.find(p=>p.n===name)||OPP.find(p=>p.n===name)||null; }
@@ -1135,15 +1135,18 @@
     const freund=v>0;
     // Freunde zeigt nur Hilfe (Heilen, Abfangen), Rivalen nur Gegeneinander (Treffer, Ausschaltung).
     if(freund!==(art==="heilen"||art==="abfang"))return;
+    if(kzwDist(A,B)>88)return;   // Faden und Einblender nur bei echter Naehe (hoechstens 2,0 m), wie jede Interaktion
     const ms=jetztMs(), schl=Math.min(e.wer,e.ziel)+"-"+Math.max(e.wer,e.ziel)+(freund?"f":"r");
+    const aktive=tdmBezFx.filter(x=>x.bis>ms);
+    const gleiche=aktive.find(x=>x.schl===schl);
+    if(gleiche){ gleiche.bis=Math.max(gleiche.bis,ms+900); tdmBezZuletzt.set(schl,ms); return; }   // dasselbe Paar: Faden bleibt, wird nicht doppelt gelegt
+    if(aktive.length>=2)return;   // hoechstens zwei Faeden zugleich
     const frueher=tdmBezZuletzt.get(schl);
-    const aktiv=tdmBezFx.filter(x=>x.kopf&&ms-x.ab<x.dauer).length;   // hoechstens zwei Einblender zugleich, sonst nur der Faden
-    const neuEinblender=aktiv<2&&(frueher==null||ms-frueher>9000||art==="ko");
-    if(frueher!=null&&ms-frueher<1200)return;
+    const neuEinblender=aktive.filter(x=>x.kopf).length<2&&(frueher==null||ms-frueher>9000||art==="ko");
     tdmBezZuletzt.set(schl,ms);
     const farbe=freund?BEZ_BLAU:BEZ_ROT, stark=Math.abs(v)>=0.99;
     const kopf=(freund?(stark?"Bund":"Freunde"):(stark?"Erzfeinde":"Rivalen"));
-    tdmBezFx.push({a:e.wer, b:e.ziel, ab:ms, dauer:neuEinblender?3200:1800, farbe, kopf:neuEinblender?kopf:null, zeile:TDM_BEZ_ZEILE[art], namen:neuEinblender?(A.n.split(" ")[0]+" · "+B.n.split(" ")[0]):null});
+    tdmBezFx.push({a:e.wer, b:e.ziel, schl, ab:ms, bis:ms+(neuEinblender?3000:1100), farbe, kopf:neuEinblender?kopf:null, zeile:TDM_BEZ_ZEILE[art], namen:neuEinblender?(A.n.split(" ")[0]+" · "+B.n.split(" ")[0]):null});
     if(tdmBezFx.length>24)tdmBezFx.shift();
     if(neuEinblender)feedEreignis(A.side,kopf+": "+A.n+" "+(freund?(art==="heilen"?"heilt ":"deckt "):(art==="ko"?"schaltet ":"trifft "))+B.n+(freund?" – "+TDM_BEZ_ZEILE[art]+".":(art==="ko"?" aus – Rechnung beglichen.":" – die Rechnung ist offen.")));
   }
@@ -1166,37 +1169,48 @@
     if(!tdmBezFx.length||!tdmReplay||!tdmReplay.respawn||disc!=="tdm")return;
     const kr=kernAktuell, ms=tdmKoerperFrier!=null?tdmKoerperFrier:jetztMs(), hoch=kr?kr.koerperHoch*0.55:12;
     const pkt=(u)=>{ const p=kr?kernPunkt(kr,u.x,u.y):[u.x,u.y]; return [p[0],p[1]-hoch]; };
+    // aufraeumen, dann: nur Paare, die einander noch nah sind (Faden reisst bei mehr als gut 2,4 m), hoechstens zwei zugleich (Einblender zuerst, dann die juengsten)
+    for(let i=tdmBezFx.length-1;i>=0;i--)if(ms>=tdmBezFx[i].bis&&tdmKoerperFrier==null)tdmBezFx.splice(i,1);
+    const sichtbar=tdmBezFx.filter(f=>ms>=f.ab&&ms<f.bis&&U[f.a]&&U[f.b]&&kzwDist(U[f.a],U[f.b])<=110).sort((x,y)=>(y.kopf?1:0)-(x.kopf?1:0)||y.ab-x.ab).slice(0,2);
+    if(!sichtbar.length){ tdmBezBoxen=[]; return; }
     ctx.save();
     const boxen=[];
-    for(let i=tdmBezFx.length-1;i>=0;i--){
-      const f=tdmBezFx[i], a=(ms-f.ab)/f.dauer;
-      if(a>=1){ if(tdmKoerperFrier==null)tdmBezFx.splice(i,1); continue; }
-      if(a<0)continue;
-      const A=U[f.a], B=U[f.b]; if(!A||!B)continue;
-      const p0=pkt(A), p1=pkt(B), aus=a>0.75?Math.max(0,1-(a-0.75)/0.25):Math.min(1,a/0.08);
+    for(const f of sichtbar){
+      const A=U[f.a], B=U[f.b], aus=Math.max(0,Math.min(1,(ms-f.ab)/220,(f.bis-ms)/320));
+      const p0=pkt(A), p1=pkt(B);
       // der Faden: gestrichelt, laeuft von A nach B, hell mit Schein
       ctx.globalAlpha=0.9*aus; ctx.strokeStyle=f.farbe; ctx.lineWidth=3; ctx.shadowColor=f.farbe; ctx.shadowBlur=10; ctx.setLineDash([9,6]); ctx.lineDashOffset=-(ms/55);
       ctx.beginPath(); ctx.moveTo(p0[0],p0[1]); ctx.lineTo(p1[0],p1[1]); ctx.stroke(); ctx.setLineDash([]); ctx.shadowBlur=0;
       ctx.fillStyle=f.farbe; for(const p of [p0,p1]){ ctx.beginPath(); ctx.arc(p[0],p[1],4.5,0,Math.PI*2); ctx.fill(); }
       if(f.kopf)boxen.push({f,aus,x:(p0[0]+p1[0])/2,y:Math.min(p0[1],p1[1]),yu:Math.max(p0[1],p1[1])});
     }
-    // der Einblender: zwei Zeilen im dunklen Schild, ueber den Koepfen der beiden (84 Punkte ueber dem hoeheren); mehrere stapeln nach oben statt sich zu ueberdecken, und wo oben die Anzeigetafeln stehen (Wertung, Uhr),
-    // kommt er UNTER die beiden. Hoechstens zwei zugleich (siehe tdmBezEreignis), immer im Bild.
+    // der Einblender: zwei Zeilen im dunklen Schild. Er steht NIE auf Figuren oder Gesichtsmarken: aus mehreren Plaetzen (ueber, unter und neben dem Paar) nimmt er den mit der kleinsten
+    // Ueberdeckung (Figuren, Marken, andere Einblender, Anzeigetafeln oben, Rand), bei Gleichstand den ersten (zuerst oben). Hoechstens zwei zugleich (siehe tdmBezEreignis).
     ctx.textAlign="center"; ctx.textBaseline="middle";
-    const belegt=[], OBEN=72;
+    const belegt=[], OBEN=72, FIG_H=kr?kr.koerperHoch+16:64, FIG_B=22;
+    const hindernisse=[];
+    for(const u of U){ if(!u||u.down)continue; const q=kr?kernPunkt(kr,u.x,u.y):[u.x,u.y]; hindernisse.push({x0:q[0]-FIG_B,x1:q[0]+FIG_B,y0:q[1]-FIG_H,y1:q[1]+10}); }
+    for(const m of (typeof gesichtsMarken!=="undefined"?gesichtsMarken:[]))hindernisse.push({x0:m.x-m.r-2,x1:m.x+m.r+2,y0:m.y-m.r-2,y1:m.y+m.r+2});
+    const flaeche=(a,b)=>Math.max(0,Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0))*Math.max(0,Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0));
     for(const o of boxen){
       const f=o.f, kopfT=f.kopf.toUpperCase();
       ctx.font="700 13px 'Barlow Condensed',sans-serif"; const w1=ctx.measureText(kopfT+"  "+f.namen).width;
       ctx.font="600 12px 'Barlow Condensed',sans-serif"; const w2=ctx.measureText(f.zeile).width;
-      const bw=Math.max(w1,w2)+20, bh=38, x=Math.min(W-bw/2-6,Math.max(bw/2+6,o.x));
-      const oben=o.y-112-bh/2, unten=o.yu+34+bh/2;
-      let dir=oben-bh/2>=OBEN?-1:1, y=dir<0?oben:unten;
-      for(let k=0;k<8;k++){
-        let hit=null; for(const q of belegt)if(Math.abs(x-q.x)<(bw+q.bw)/2+4&&Math.abs(y-q.y)<(bh+q.bh)/2+3){ hit=q; break; }
-        if(!hit)break;
-        y=dir<0?hit.y-(bh+hit.bh)/2-4:hit.y+(bh+hit.bh)/2+4;
-        if(dir<0&&y-bh/2<OBEN){ dir=1; y=unten; }
-      }
+      const bw=Math.max(w1,w2)+20, bh=38, xm=o.x, halbPaar=Math.abs(o.x-xm)+60;
+      const kand=[];
+      for(const dy of [112,152,192])kand.push([xm,o.y-dy]);
+      for(const dy of [38,78])kand.push([xm,o.yu+dy]);
+      for(const dx of [bw/2+48,bw/2+96]){ kand.push([xm+dx,(o.y+o.yu)/2-30]); kand.push([xm-dx,(o.y+o.yu)/2-30]); }
+      let best=null;
+      kand.forEach((c,i)=>{
+        const x=Math.min(W-bw/2-6,Math.max(bw/2+6,c[0])), y=c[1], r={x0:x-bw/2,x1:x+bw/2,y0:y-bh/2,y1:y+bh/2};
+        let sc=i*2;
+        if(r.y0<OBEN)sc+=(OBEN-r.y0)*bw; if(r.y1>H-8)sc+=(r.y1-H+8)*bw;
+        for(const h of hindernisse)sc+=flaeche(r,h)*3;
+        for(const q of belegt)sc+=flaeche(r,{x0:q.x-q.bw/2-4,x1:q.x+q.bw/2+4,y0:q.y-q.bh/2-3,y1:q.y+q.bh/2+3})*6;
+        if(!best||sc<best.sc)best={sc,x,y};
+      });
+      const x=best.x, y=best.y;
       belegt.push({x,y,bw,bh,kopf:f.kopf});
       ctx.globalAlpha=0.95*o.aus; ctx.fillStyle="rgba(8,10,14,.86)"; ctx.strokeStyle=f.farbe; ctx.lineWidth=1.8;
       ctx.beginPath(); ctx.roundRect(x-bw/2,y-bh/2,bw,bh,6); ctx.fill(); ctx.stroke();
@@ -1433,7 +1447,7 @@
     ...sondenTdmRegie(),
     // </hash-aus>
     // <hash-aus> B4 (15.12.): Lesesonde fuer Faden, Einblender und Schwebetexte (Aufnahme und Sichtpruefung);
-    tdmBezStand:()=>{ const ms=jetztMs(); return {fx:tdmBezFx.filter(f=>ms-f.ab<f.dauer).length, chips:tdmBezFx.filter(f=>f.kopf&&ms-f.ab<f.dauer).map(f=>({kopf:f.kopf,zeile:f.zeile,namen:f.namen,farbe:f.farbe})), schwebe:floats.filter(f=>f.life>0).map(f=>f.txt), pers:[...tdmPersZuletzt.keys()], boxen:tdmBezBoxen.map(b=>({x:Math.round(b.x),y:Math.round(b.y),bw:Math.round(b.bw),kopf:b.kopf})), leinwand:[W,H], alter:tdmBezFx.map(f=>({a:+(((tdmKoerperFrier!=null?tdmKoerperFrier:ms)-f.ab)/f.dauer).toFixed(2),kopf:f.kopf}))}; },
+    tdmBezStand:()=>{ const ms=jetztMs(); return {fx:tdmBezFx.filter(f=>ms<f.bis).length, chips:tdmBezFx.filter(f=>f.kopf&&ms<f.bis).map(f=>({kopf:f.kopf,zeile:f.zeile,namen:f.namen,farbe:f.farbe})), schwebe:floats.filter(f=>f.life>0).map(f=>f.txt), pers:[...tdmPersZuletzt.keys()], boxen:tdmBezBoxen.map(b=>({x:Math.round(b.x),y:Math.round(b.y),bw:Math.round(b.bw),kopf:b.kopf})), leinwand:[W,H], alter:tdmBezFx.map(f=>({a:+(((tdmKoerperFrier!=null?tdmKoerperFrier:ms)-f.ab)/(f.bis-f.ab)).toFixed(2),kopf:f.kopf}))}; },
     // </hash-aus>
     // ARENA-KERN P1 (13.12.): Messhebel `arenaKern("alt"|"neu"|null)` (gibt den Stand davor zurueck) und die Leseschnittstelle `tdmEreignisInfo(e)` des Ereignisstroms.
     arenaKern:(r)=>{ const vorher=ARENA_KERN_EXPLIZIT; ARENA_KERN_EXPLIZIT=(r==="alt"||r==="neu")?r:null; arenaKernRollenHebel(r); return vorher; },

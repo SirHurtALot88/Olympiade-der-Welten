@@ -1644,6 +1644,7 @@
   // 13.12.: Mittelpunkt der Marke ueber dem Fuss in Figurenhoehen-Einheiten (Z). Die Standardfigur ist ~36 Einheiten hoch; die Marke (Radius 11)
   // sitzt auf dem Kopf statt frei in der Luft (vorher 58: schwebte bei grossen Figuren, z. B. Zeitfahren-Iso, weit ueber dem Kopf).
   const GESICHTSMARKE_HOEHE=46;
+  const gesichtsMarken=[];   // Bildstellen der Marken im laufenden Bild (Mittelpunkt, Radius); 70-01 leert sie je Bild und haelt Schwebetexte davon fern (reine Anzeige)
   function ohneEigeneFigur(name){
     return !!name&&PIXEL_FIGUR_AKTIV&&!BAU[name]&&!Object.prototype.hasOwnProperty.call(PIXEL_FIGUREN,name);
   }
@@ -1653,6 +1654,7 @@
     // 21.11.: groesser (vorher 8*Z) und mit Teamfarbe im Ring -- die Marke ist das EINZIGE, woran man einen Spieler ohne
     // PixelLab-Figur (rund 88 % der Spieler, s. ohneEigeneFigur) von seinen Nachbarn unterscheidet.
     const r=Math.max(7,11*Z);
+    gesichtsMarken.push({x,y:yMitte,r});
     ctx.save();
     ctx.beginPath(); ctx.arc(x,yMitte,r,0,Math.PI*2); ctx.closePath();
     ctx.fillStyle="rgba(8,10,14,.85)"; ctx.fill();
