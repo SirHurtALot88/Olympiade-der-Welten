@@ -32,11 +32,22 @@ describe("verkaufstempoMonat", () => {
     const sales = [10, 100, 200].map((d) => ({ soldAt: new Date(NOW.getTime() - d * 86_400_000), qty: 1 }));
     expect(verkaufstempoMonat(sales, 365, NOW)).toBeCloseTo(weightedMonthlyPace(sales, NOW), 8);
   });
-  it("nur halbes Jahr vorrätig: doppeltes Tempo, nie unter 30 Bestandstagen hochgerechnet", async () => {
+  it("nur halbes Jahr vorrätig: doppeltes Tempo, nie mehr als doppelt hochgerechnet", async () => {
     const { verkaufstempoMonat } = await import("./pace");
     const sales = [10, 100].map((d) => ({ soldAt: new Date(NOW.getTime() - d * 86_400_000), qty: 1 }));
     const basis = weightedMonthlyPace(sales, NOW);
     expect(verkaufstempoMonat(sales, 182.5, NOW)).toBeCloseTo(basis * 2, 8);
-    expect(verkaufstempoMonat(sales, 5, NOW)).toBeCloseTo(basis * (365 / 30), 8);
+    expect(verkaufstempoMonat(sales, 5, NOW)).toBeCloseTo(basis * 2, 8);
+    expect(verkaufstempoMonat(sales, 250, NOW)).toBeCloseTo(basis * (365 / 250), 8);
+  });
+});
+
+describe("verkaufstempoMonat: Deckel der Hochrechnung (Chris 15.12.)", () => {
+  it("5 Verkäufe im Jahr, kaum Bestandstage: höchstens doppeltes Jahrestempo statt 12-fach", async () => {
+    const { verkaufstempoMonat, TEMPO_REGELN } = await import("./pace");
+    const sales = [10, 40, 80, 200, 300].map((d) => ({ soldAt: new Date(NOW.getTime() - d * 86_400_000), qty: 1 }));
+    const basis = weightedMonthlyPace(sales, NOW);
+    expect(verkaufstempoMonat(sales, 5, NOW)).toBeCloseTo(basis * TEMPO_REGELN.maxHochrechnung, 8);
+    expect(verkaufstempoMonat(sales, 5, NOW)).toBeLessThan(2);
   });
 });

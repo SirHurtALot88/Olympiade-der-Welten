@@ -26,18 +26,25 @@ export function weightedMonthlyPace(
 }
 
 /**
- * Gemeinsames Verkaufstempo je Monat für „reicht X Monate“ (Artikelseite) und „bald leer“ (Einkauf): das gewichtete Tempo
+ * Gemeinsames Verkaufstempo je Monat für „reicht X Monate“ (Artikelseite), Nachbestell-Menge und „bald leer“ (Einkauf): das gewichtete Tempo
  * (jüngere Verkäufe zählen mehr), hochgerechnet auf die Tage MIT Bestand. Waren die Karten zwischendurch ausverkauft, wurde in der Zeit
  * nichts verkauft, obwohl Nachfrage da war; das Jahr durch 365 zu teilen drückte das Tempo und verlängerte die Reichweite.
- * Höchstens auf `minBestandTage` Tage hochgerechnet, sonst explodiert es bei kurzem Bestand.
+ * Die Hochrechnung ist auf höchstens das Doppelte gedeckelt (`maxHochrechnung`, Chris 15.12.: „20 Stk nachbestellen bei 3 VK in 90 T?“):
+ * bei wenigen Bestandstagen (oder lückenhaften Bestandsbewegungen) machte der alte Faktor bis 12 aus 5 Verkäufen im Jahr 7 Stück je Monat.
  */
+export const TEMPO_REGELN = {
+  /** Höchstens so stark wird auf die Tage mit Bestand hochgerechnet (2 = Tempo höchstens doppelt so hoch wie über das ganze Jahr). */
+  maxHochrechnung: 2,
+} as const;
+
 export function verkaufstempoMonat(
   sales: { soldAt: Date; qty: number }[],
   bestandTage: number,
   now: Date,
-  opts: { spanDays?: number; minBestandTage?: number } = {}
+  opts: { spanDays?: number; maxHochrechnung?: number } = {}
 ): number {
   const span = opts.spanDays ?? 365;
-  const faktor = span / Math.max(Math.min(bestandTage, span), opts.minBestandTage ?? 30);
+  const maxFaktor = Math.max(1, opts.maxHochrechnung ?? TEMPO_REGELN.maxHochrechnung);
+  const faktor = Math.min(maxFaktor, span / Math.max(Math.min(bestandTage, span), 1));
   return weightedMonthlyPace(sales, now, { spanDays: span }) * faktor;
 }
