@@ -155,6 +155,30 @@ export async function setzeAlleJetzt(prisma: PrismaClient, wer = "Knopf", o: Lau
   });
 }
 
+/**
+ * Überträgt den aktuellen Satz genau EINES Angebots zu eBay (Regler im Artikel-Drawer, Chris 15.12.2026). Nur dieses Angebot, keine Waisen-Übernahme;
+ * null, wenn gerade ein anderer Lauf läuft. Ohne eBay-Nummer oder Bestand: Fehler mit Text.
+ */
+export async function setzeEinen(prisma: PrismaClient, articleId: string, wer = "Regler im Artikel", o: LaufOptionen = {}): Promise<SetzErgebnis | null> {
+  const art = await prisma.article.findUnique({ where: { id: articleId }, select: { nameRaw: true, ebayItemId: true, ebayActive: true } });
+  if (!art) throw new AnzeigenFehler("Artikel nicht gefunden.");
+  if (!art.ebayItemId || !art.ebayActive) throw new AnzeigenFehler("Für diesen Artikel gibt es kein aktives eBay-Angebot.");
+  const history = await loadRateHistory(prisma);
+  const satz = klemmeSatz(currentRate(history.get(articleId)).rate);
+  return exklusiv(() => setzeSaetze(prisma, [{ listingId: art.ebayItemId as string, name: art.nameRaw, satz }], { ...o, wer }));
+}
+
+/**
+ * Überträgt die aktuellen Sätze der genannten Artikel sofort zu eBay (Sichtbarkeitstest, Chris 15.12.2026), ohne auf die Nacht zu warten.
+ * Nur Artikel mit aktivem Angebot; null, wenn gerade ein anderer Lauf läuft.
+ */
+export async function setzeArtikelJetzt(prisma: PrismaClient, articleIds: string[], wer: string, o: LaufOptionen = {}): Promise<SetzErgebnis | null> {
+  const ids = new Set(articleIds);
+  const ziele = (await ladeAlleZiele(prisma)).filter((z) => ids.has(z.articleId));
+  if (ziele.length === 0) return null;
+  return exklusiv(() => setzeSaetze(prisma, ziele, { ...o, wer }));
+}
+
 /** Stündlicher Takt: führt aus, was `automatikPlan` für jetzt vorsieht. Wirft nie; Fehler stehen im Zustand und im Protokoll. */
 export async function runAnzeigenAutomatikIfDue(prisma: PrismaClient, o: LaufOptionen = {}): Promise<SetzErgebnis | null> {
   const now = o.now ?? new Date();

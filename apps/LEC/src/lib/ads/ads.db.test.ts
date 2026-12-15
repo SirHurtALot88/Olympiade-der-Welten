@@ -113,3 +113,28 @@ describe("Ehrlichkeitsprobe", () => {
     expect((await listExperiments(db.prisma)).every((x) => x.status === "beendet")).toBe(true);
   });
 });
+
+describe("Sichtbarkeitstest Anzeigensatz", () => {
+  it("nimmt die schwächsten 25 %, setzt 17,5/20 % ohne Klemme auf 15 %, friert alle Gruppen ein und stellt am Ende zurück", async () => {
+    await seed(160);
+    const now = new Date("2026-12-16T10:00:00Z");
+    await applyCampaignReport(db.prisma, parseCampaignReport(csv(Array.from({ length: 160 }, (_, i) => row(String(300000000 + i), "17. Sep 2026", "15. Dec 2026", { imp: 100 + i * 10, sold: i % 5 === 0 ? 2 : 0 })))), now);
+    const { startSichtbarkeit, beendeSichtbarkeit, ladeSichtKandidaten } = await import("../experiments/sichtbarkeitStore");
+    const kand = await ladeSichtKandidaten(db.prisma, now);
+    expect(kand.length).toBe(160);
+    const s = await startSichtbarkeit(db.prisma, now);
+    const ids = [...s.params.arme.vergleich, ...s.params.arme["17.5"], ...s.params.arme["20"]];
+    expect(ids).toHaveLength(40);
+    const h = await loadRateHistory(db.prisma);
+    for (const id of s.params.arme["20"]) expect(h.get(id)?.at(-1)).toMatchObject({ rate: 20, source: "test" });
+    for (const id of s.params.arme["17.5"]) expect(h.get(id)?.at(-1)).toMatchObject({ rate: 17.5, source: "test" });
+    for (const id of s.params.arme.vergleich) expect(h.get(id)).toBeUndefined();
+    const page = await loadAdsPage(db.prisma, new Date("2026-12-21T10:00:00Z"));
+    expect(page.rows.filter((r) => ids.includes(r.articleId)).every((r) => r.newRate === r.rate)).toBe(true);
+    await expect(startSichtbarkeit(db.prisma, now)).rejects.toThrow("läuft schon");
+    const zurueck = await beendeSichtbarkeit(db.prisma, s.id, true, new Date("2027-01-19T10:00:00Z"));
+    expect(zurueck).toHaveLength(Object.keys(s.params.testRates).length);
+    const after = await loadRateHistory(db.prisma);
+    for (const id of zurueck) expect(after.get(id)?.at(-1)).toMatchObject({ rate: 9, source: "test" });
+  });
+});

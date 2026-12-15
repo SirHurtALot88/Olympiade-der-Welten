@@ -37,6 +37,7 @@ export const BEREICHE: Bereich[] = [
       { label: "Abverkauf", href: "/sortiment/abverkauf" },
       { label: "Verkaufsquote", href: "/sortiment/verkaufsquote" },
       { label: "Ladenhüter nach Tagen", href: "/sortiment/ladenhueter" },
+      { label: "Ladenhüter-Werbung", href: "/sortiment/ladenhueter-werbung" },
     ],
   },
   { key: "bestellungen", label: "Bestellungen", href: "/bestellungen", pfade: ["/bestellungen"] },

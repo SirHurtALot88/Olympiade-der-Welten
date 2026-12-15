@@ -22,7 +22,7 @@ import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { dauerRegelFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { leseSupport, type SupportWerte } from "@/lib/resolve/arena-support";
-import { begegnungenAusZeitfahrenProtokoll, type Begegnung } from "@/lib/beziehungen/begegnungen";
+import { begegnungenAusProtokoll, type Begegnung } from "@/lib/beziehungen/begegnungen";
 import {
   replayAufstellungBeide,
   replayDeckt,
@@ -721,7 +721,7 @@ export type RoherBrowserFixtureErgebnis = {
   momente?: RoherBrowserMomentEintrag[];
   /** Nur Zeitfahren/Staffel (`spieleBahn`) und Breaking (`spieleBuehneGauntlet`), s. `ErgebnisAnzeigeZahl`. */
   anzeige?: ErgebnisAnzeigeZahl;
-  /** BEZIEHUNGEN (B2): Kontakt-Protokoll des Zeitfahrens mit Namen (`spieleBahnMitSupport`), s. `begegnungenAusZeitfahrenProtokoll`. */
+  /** BEZIEHUNGEN (B2/B4): Kontakt-Protokoll mit Namen (Zeitfahren: `spieleBahnMitSupport`, TDM: `spieleTdmGefechtMitBeziehungen`), s. `begegnungenAusProtokoll`. */
   begegnungen?: unknown;
 };
 
@@ -767,6 +767,7 @@ async function simuliereFixturesImBrowser(payload: {
       spieleBahn: (bd: string, saat: number) => RoherBrowserFixtureErgebnis | null;
       spieleBahnMitSupport: (bd: string, saat: number) => RoherBrowserFixtureErgebnis | null;
       spieleTdmGefecht: (fd: string, saat: number) => RoherBrowserFixtureErgebnis | null;
+      spieleTdmGefechtMitBeziehungen: (fd: string, saat: number) => RoherBrowserFixtureErgebnis | null;
     };
     __olyArenaKader?: unknown;
   };
@@ -831,7 +832,7 @@ async function simuliereFixturesImBrowser(payload: {
         : payload.chassis === "bahn"
         ? fenster.__arena.spieleBahnMitSupport(payload.disziplin, fixture.seed)
         : payload.chassis === "kampf"
-        ? fenster.__arena.spieleTdmGefecht(payload.disziplin, fixture.seed)
+        ? fenster.__arena.spieleTdmGefechtMitBeziehungen(payload.disziplin, fixture.seed)
         : fenster.__arena.spieleFeldspiel(payload.disziplin, fixture.seed),
     );
   }
@@ -877,7 +878,7 @@ export const ARENA_CHASSIS_MOTOR_EINSTIEG: Readonly<Record<ArenaChassis, string>
   buehneAuftritt: "spieleBuehneAuftritt",
   buehneGauntlet: "spieleBuehneGauntlet",
   bahn: "spieleBahnMitSupport",
-  kampf: "spieleTdmGefecht",
+  kampf: "spieleTdmGefechtMitBeziehungen",
 };
 
 /**
@@ -931,7 +932,7 @@ export function baueArenaFixtureErgebnisse(
     }));
     // BEZIEHUNGEN (B2): Namen des Kontakt-Protokolls -> Spieler-IDs und Teams (nur eindeutig zuordenbare Namen, sonst faellt die Begegnung weg).
     const begegnungen = ergebnis.begegnungen
-      ? begegnungenAusZeitfahrenProtokoll(ergebnis.begegnungen, (name) => {
+      ? begegnungenAusProtokoll(ergebnis.begegnungen, (name) => {
           const treffer = zuordnung.get(name);
           if (!treffer) return null;
           return { playerId: treffer.playerId, teamId: treffer.side === "home" ? vorbereitet[index].homeTeamId : vorbereitet[index].awayTeamId };
