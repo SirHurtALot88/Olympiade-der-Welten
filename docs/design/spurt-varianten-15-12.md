@@ -24,6 +24,10 @@ Bild gleich Wertung: alles Gezeigte hat eine Größe, die später gerechnet wird
 
 Die Matrix zählt für Spurt: Tempo 18, Entschlossenheit 15, Wille 14, Qual 14, Geschick 12, Kraft 10, Wahrnehmung 7, Gesundheit 6, Ausdauer 4. **Intelligenz, Charisma, Geist zählen 0.** Darum läuft „lesen“ über Wahrnehmung (Windschatten, Lücke, Schiri-Blick), „Dreck“ über Qual, „Antritt“ über Tempo und Entschlossenheit, „durchhalten“ über Wille. Die Neigung entscheidet je Moment, kein Spieler ist festgelegt.
 
+## Zwei bis sechs Spieler (Chris-Regel 15.12.)
+
+A: je Team 2 bis 6 Läufer, der Pulk wird kleiner oder größer, die Regeln (Innenbahn, Windschatten, Fotofinish) bleiben gleich. B: die Wellen halbieren sich je nach Feldgröße (zum Beispiel bei 4 Läufern 4, 3, 2), das Gitter schließt nach zwei Dritteln des Feldes. C: ein Läufer und ein Kraftmensch je Team, bei 2 Spielern wechselt derselbe zwischen Lauf und Station, bei mehr Spielern teilen sich Stationen und Runden auf. Im Mockup stehen sechs Läufer.
+
 ## Die Varianten
 
 **A Pulk und Innenbahn.** Start aus Spuren am Startblock, ab der Freie-Bahn-Linie drängt der Pulk nach innen. Innen ist kürzer, aber eng. Moment 1: Ronin zuckt vor dem Schuss, Startrichter pfeift, Gelb, zweiter Fehlstart wäre raus. Moment 2: Camille hängt 1,0 m hinter Suzuna im Windschatten (spart Puste), in der Kurve fährt Devlish den Ellbogen aus, an der Ausfahrt schert Camille aus. Moment 3: Devlish tritt im Sprung eine Hürde um, sie fällt Rahel (1,1 m dahinter) vor die Füße, der Schiri schaut aufs Ziel. Finale: Windschatten bis zur Zielgeraden, Fotofinish.
