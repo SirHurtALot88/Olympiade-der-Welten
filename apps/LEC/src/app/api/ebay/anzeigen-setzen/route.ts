@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
 import { revalidiere as revalidatePath } from "@/lib/dashboard/sortimentCache";
-import { ladeAnzeigenSetzenStand, setzeAlleJetzt, setzeAutomatik, uebernehmeAlteKampagne, vorschauAlle } from "@/lib/ads/anzeigenAutomatik";
+import { ladeAnzeigenSetzenStand, setzeAlleJetzt, setzeAutomatik, setzeEinen, uebernehmeAlteKampagne, vorschauAlle } from "@/lib/ads/anzeigenAutomatik";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,6 +18,7 @@ function fehler(e: unknown) {
  * { action: "stand" } liest Schalter, letztes Ergebnis und Protokoll.
  * { action: "vorschau" } rechnet für alle aktiven Angebote, was bei eBay geschähe (ändert nichts).
  * { action: "setzen" } bringt alle aktiven Angebote jetzt auf ihren Satz (Doppel-Schutz, Rücklesen).
+ * { action: "einzeln", articleId } überträgt den aktuellen Satz nur dieses einen Angebots zu eBay (Regler im Artikel-Drawer).
  * { action: "automatik", an: boolean } schaltet die Automatik.
  * { action: "alte-uebernehmen", campaignId, bestaetigt: true } beendet die genannte alte Kampagne und übernimmt alle Angebote in die LEC-Kampagne.
  */
@@ -36,6 +37,15 @@ export async function POST(req: NextRequest) {
       if (!erg) return NextResponse.json({ error: "laeuft_schon", message: "Es läuft gerade schon ein Lauf. Bitte kurz warten." }, { status: 409 });
       revalidatePath("/anzeigen/wochen");
       return NextResponse.json({ ok: true, ergebnis: { ...erg, eintraege: erg.eintraege.filter((e) => e.status !== "unveraendert").slice(0, VORSCHAU_MAX) } });
+    }
+    if (action === "einzeln") {
+      const articleId = typeof b?.articleId === "string" ? b.articleId : "";
+      if (!articleId) return NextResponse.json({ error: "Artikel fehlt." }, { status: 400 });
+      const erg = await setzeEinen(prisma, articleId, "Regler im Artikel");
+      if (!erg) return NextResponse.json({ error: "laeuft_schon", message: "Es läuft gerade ein Lauf der Anzeigen-Automatik. Bitte kurz warten." }, { status: 409 });
+      revalidatePath("/anzeigen/wochen");
+      const e = erg.eintraege[0] ?? null;
+      return NextResponse.json({ ok: true, status: e?.status ?? "unveraendert", hinweis: e?.hinweis ?? null, satz: e?.satz ?? null });
     }
     if (action === "automatik") {
       if (typeof b?.an !== "boolean") return NextResponse.json({ error: "an fehlt" }, { status: 400 });
