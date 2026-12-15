@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once. A fire impact burst seen in 2:1 isometric perspective: a bright white-yellow flash grows into a round orange and red fireball burst with licking flames, flying sparks and embers, then shrinks to smoke and fading embers, centered, about 64 pixels wide and 56 pixels tall.",
+ "artist": "lite",
+ "job": "55379075-81e7-4d68-a4fd-27f4e9e234b8",
+ "effect_id": "3a8c24ee-54a4-4bc0-851d-54e4d7b6f43d",
+ "quoted": 1,
+ "generationen_abgerechnet": 2.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 56,
+  "w": 64
+ },
+ "frames": 12,
+ "fps": 14,
+ "loop": false,
+ "anchor": {
+  "x": 25,
+  "y": 25,
+  "kind": "origin"
+ },
+ "message": "A 64×56 one-shot over 12 frames: a white-yellow flash, a round orange and red fireball with licking flames and a ring, a few flying sparks, then it cools to grey smoke with fading embers. It uses 2:1 isometric perspective, 4 colours per ramp, hard pixel edges and a dark outline, and it now stays inside the canvas. The Sparks sliders control how many sparks fly and how far, and the Smoke slider controls how much smoke lingers.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=3a8c24ee-54a4-4bc0-851d-54e4d7b6f43d"
+}

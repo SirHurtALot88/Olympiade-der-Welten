@@ -524,6 +524,13 @@
       "inhalt": "Fechten: stepFechten, Treffer-Treppe, Buehnenbild (zeichneFechten), Enthuellung (fechtenEnthuellungPeriode/-Treffer), Bau (fechtenGefechtAuswerten, fechtenStaffelBauen)"
     },
     {
+      "datei": "44-11-fechten-planke.js",
+      "anker": "  // ================== FECHTEN: PLANKE MIT WORTG",
+      "davor": 0,
+      "disziplinen": ["fechten"],
+      "inhalt": "Fechten Planke mit Wortgefecht (Stempel fechtenPlanke): Front und Durchgaenge, Wortgang mit Torment/Awareness/Gunst, Trefferchance-Bonus, laufender Stand, Messhebel und Sonde"
+    },
+    {
       "datei": "44-07-tennis-schritt-platz-zeichnen.js",
       "anker": "  // ================== TENNIS BEWEGT SICH (s",
       "davor": 0,

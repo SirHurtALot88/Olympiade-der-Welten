@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A shadow bolt flying to the right: a swirling dark purple and black energy bolt with a violet glowing core and a wispy trail of dark smoke and a few violet sparks, about 64 pixels wide and 24 pixels tall, the trail and sparks animate and change shape in every frame.",
+ "artist": "lite",
+ "job": "826b9a4a-5a70-4c02-ad9d-ab4ebdea1d74",
+ "effect_id": "b970d2f6-0a99-4042-b38b-1a48cf98cf90",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0183807291600715,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0183807291666669
+ },
+ "canvas": {
+  "h": 24,
+  "w": 64
+ },
+ "frames": 12,
+ "fps": 12,
+ "loop": true,
+ "anchor": {
+  "x": 32,
+  "y": 12,
+  "kind": "origin"
+ },
+ "message": "Here's a 64x24, 12-frame seamless loop of a dark purple and black shadow bolt flying right, with a violet glowing core, a swirling dark body, and a wispy trail of dark smoke and violet sparks that changes shape every frame. The trail is a bit shorter than the full 64 px so nothing gets clipped at the edges; try the trail speed and smoke count sliders to lengthen or thicken the tail. The bolt is a dark-fantasy chunky look with a 4-colour ramp and dark outline.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=b970d2f6-0a99-4042-b38b-1a48cf98cf90"
+}
