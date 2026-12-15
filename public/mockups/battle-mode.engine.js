@@ -59792,18 +59792,16 @@
     const s=zfRfSog.get(u); if(!s||u.fertig!=null)return;
     const p=laeuferXY(u), q=laeuferXY(s.vm); let dx=q.x-p.x, dy=q.y-p.y; const l=Math.hypot(dx,dy); if(l<2)return;
     dx/=l; dy/=l; const nx=-dy, ny=dx, g=Math.max(2,Math.round(zfIsoStufe()/18));   // g: Pixelblock der Iso-Welt, wie bei den Kontakt-Effekten (64-06)
-    // PM-Sichtung 15.12.: man muss sie sehen, ohne zu suchen. Vier schmale hellgraue Striche mit dunklem Rand laufen links und rechts HINTER dem Nutzer an ihm vorbei nach hinten (so wie die Luft
-    // hinter dem Vordermann), in zwei Hoehen; sie liegen auf freiem Boden statt auf den Figuren, Deckkraft immer mindestens 0,55. Der dunkle Rand macht sie auch auf Schnee lesbar.
-    const le=12*g, br=5*g, amax=s.feld?1:0.92;
-    ctx.save(); ctx.lineCap="butt";
-    for(let i=0;i<4;i++){
-      const ph=((rennT*0.6+i*0.25)%1), a=0.55+(amax-0.55)*Math.sin(Math.PI*ph), seite=(i%2)?1:-1, hoch=(i<2)?7:3;
-      const an=-(2*g+ph*14*g);                       // vom Nutzer aus nach hinten (weg vom Vordermann)
+    // PM-Sichtung 15.12. (zweite Runde): dezent. Drei duenne, halbtransparente Wind-Linien (2 px, hoechstens halb so lang wie die Figur, ohne dunklen Rand, leicht bluelich damit sie auch auf
+    // Schnee lesbar sind) fliessen vom Vordermann an den Seiten des Laeufers vorbei nach hinten, entlang der Laufrichtung.
+    const le=Math.min(7*g,Math.max(12,0.4*Math.min(l,70))), br=4*g, amax=s.feld?0.85:0.75;
+    ctx.save(); ctx.lineCap="round"; ctx.lineWidth=2;
+    for(let i=0;i<3;i++){
+      const ph=((rennT*0.55+i/3)%1), a=amax*Math.min(1,3*Math.sin(Math.PI*ph)), seite=(i===1)?1:-1, hoch=[6,4,2][i];
+      const an=l*0.45-ph*(l*0.45+10*g);               // von der Hoehe des Vordermanns bis hinter den Laeufer
       const bx=x+nx*seite*br+dx*an, by=y-hoch*g+ny*seite*br+dy*an;
-      ctx.lineWidth=1.6*g+2; ctx.strokeStyle="rgba(14,22,40,"+a.toFixed(3)+")";
-      ctx.beginPath(); ctx.moveTo(bx-dx*(le+2),by-dy*(le+2)); ctx.lineTo(bx+dx*2,by+dy*2); ctx.stroke();
-      ctx.lineWidth=1.6*g; ctx.strokeStyle="rgba(222,229,238,"+a.toFixed(3)+")";
-      ctx.beginPath(); ctx.moveTo(bx-dx*le,by-dy*le); ctx.lineTo(bx,by); ctx.stroke();
+      ctx.strokeStyle="rgba(214,232,255,"+a.toFixed(3)+")";
+      ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(bx-dx*le,by-dy*le); ctx.stroke();
     }
     ctx.restore();
   }
