@@ -87,6 +87,13 @@ Beide laufen gleichzeitig, aber der Reiz liegt in den Entscheidungen am Rand. Vo
 - **Requisiten (frei bestellbar, Iso und freigestellt):** Bande mit Tor, Jurytafeln mit Zahlen, Ansage-Tafel am Stiel, Umschlag, Rosen und Plüschtiere. Jurytisch, Kiss-and-Cry, Strafbank, Kufe und Eisstaub liegen vor.
 - **Effekte:** Kufenspur, Eissplitter, Landungsstern, Rille im Eis, Rosenregen.
 
+## Entscheidung von Chris (15.12., 12:21)
+
+- **A (Eis-Duell) und B (Paarlauf) gelten.** C (Tafel-Duell) entfällt; nur die Ansage aus C bleibt als Idee im Hinterkopf.
+- **Fünf Juroren statt drei.** Von den fünf Noten fallen die beste und die schlechteste weg, es zählen die drei mittleren. Begründung von Chris: Bei drei Juroren bleibt nach dem Streichen fast nichts übrig.
+- Das Mockup selbst ist noch auf drei Juroren gezeichnet und wird bis zu einem Bauauftrag nicht angepasst. Die Regel gilt für den Bau.
+- Die Frage nach Bestechung (Variante C) erledigt sich damit; die Fragen nach Momenten und nach Stufe 1 oder 2 bleiben offen.
+
 ## Offene Fragen an Chris
 
 1. Welche Momente nimmst du mit (Häkchen im Mockup, die Zeile oben rechts lässt sich kopieren)? Mein Vorschlag: A als Grundlage, B als zweites gezogenes Format, aus C die Ansage.
