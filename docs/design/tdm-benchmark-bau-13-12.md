@@ -480,4 +480,6 @@ Ehrlich gelesen: die Linie ist breiter und die Verbündeten stehen weniger dicht
 
 **Fingerabdruck der Wertung** (neu geschrieben, `--soll-schreiben`): GESAMT `617015e17fb8` (P8b) → `977e2b648f9b`, TDM-GEFECHT `8883fe1de845` → `5054e32b4b1a`; geändert sind genau dieselben neun TDM-Respawn-Zeilen wie in P7/P8a/P8b (`spiele tdm 1|7|42`, `disziplinProbe tdm`, `spieleTdmGefecht 1|7|42`) und die Summe `TDM-GEFECHT`; alle Schutzsummen und alle anderen Disziplinen bleiben gleich.
 
+**Restpunkte aus der PM-Sichtung (15.12., kommen in einen frischen Folge-Thread):** (1) Zwei Knäuel bleiben sichtbar (Fällt die eigene Front, landen die Gegner an den Heilern; 6 gegen 6 mit fast nur Nahkämpfern bleibt dicht in der Mitte). (2) Die Schwebetexte „Rückzug“ und „Weicht aus“ überlagern sich mit Schadenszahlen. (3) Freund/Rivale wartet auf das Beziehungs-Konzept (PR #2329); bis dahin bleibt `kzwBeziehung` ohne Daten.
+
 **Offen:** Messung (Pp je k=2..6, rho, Dauer, Heiler-Parität), Spieler-Beziehungen als Datenquelle, Regeneration und Rüstungsklassen, eigene Zauber- und Heilanimationen, Verletzte nach P10.
