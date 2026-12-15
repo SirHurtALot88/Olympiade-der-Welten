@@ -262,5 +262,71 @@
    96,
    160
   ]
+ },
+ "t_pappwand3": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a single large flat rectangular panel of beige cardboard with a crude printed grey brick pattern, standing upright and tilted slightly, seen diagonally from a corner, the thin cardboard edge visible on the side, the bottom edge of the panel is the lowest thing in the picture, nothing below it, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no text, no characters",
+  "saat": 15421,
+  "zweck": "G6 Pappwand Schritt 3, einzelne freistehende Pappplatte, heil",
+  "gen": [
+   160,
+   128
+  ],
+  "datum": "2026-12-15T13:32:19Z",
+  "gen_vorher": 1597.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1596.032,
+  "dateien": [
+   "t_pappwand3.png"
+  ],
+  "groesse": [
+   160,
+   128
+  ]
+ },
+ "t_seil2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a thick straight braided hemp rope with evenly spaced knots hanging down the face of a grey stone wall corner, its top end tied to an iron ring on the top edge of the wall, the lower end is a short frayed tail, a vertical strip of stone wall behind the rope, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no text, no characters",
+  "saat": 15423,
+  "zweck": "G7 Kletterseil an Mauerkante, ohne Schlaufe",
+  "gen": [
+   80,
+   128
+  ],
+  "datum": "2026-12-15T13:32:43Z",
+  "gen_vorher": 1596.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1595.032,
+  "dateien": [
+   "t_seil2.png"
+  ],
+  "groesse": [
+   80,
+   128
+  ]
  }
 }

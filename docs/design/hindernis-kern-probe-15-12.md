@@ -1,6 +1,6 @@
 # Hindernis-Kern: Probe Mauer, Fass, Pappwand (15.12.)
 
-Grundlage: `assetbedarf-disziplinen-15-12.md` (PR #2324) Abschnitte 3 und 8, Schritt 1. Auftrag: nur die Probe, hartes Limit 5 Generationen, danach Halt. **Schritt 1 (Probe): 3 Generationen. Schritt 2 (Freigabe Koordinator 13:28, max. 8): 5 Generationen. Gesamt 8 von 11 erlaubten** (je 1,0 laut `usage.generations`).
+Grundlage: `assetbedarf-disziplinen-15-12.md` (PR #2324) Abschnitte 3 und 8, Schritt 1. Auftrag: nur die Probe, hartes Limit 5 Generationen, danach Halt. **Schritt 1 (Probe): 3 Generationen. Schritt 2 (Freigabe Koordinator 13:28, max. 8): 5 Generationen. Schritt 3 (Freigabe Koordinator 13:31, max. 4): 2 Generationen. Gesamt 10 von 15 erlaubten** (je 1,0 laut `usage.generations`).
 
 | Name | Baustein | Größe | Gen | Urteil |
 |---|---|---|---:|---|
@@ -33,3 +33,17 @@ Maßstab laut PM-Hinweis: Requisiten im Spiel ×1,6 (Mauer ×2,2 wirkte zu wucht
 | `t_seil` | G7 Seil | 96×160 | **Achtung:** die Schlaufe am Balken liest sich als Henkersschlinge; so nicht ins Spiel |
 
 Lehren: pixflux macht aus „Wand“ oder „Tor“ gern ein Diorama mit Boden (Platten-Problem wie in #2259). Das Bauskript muss Platten wegschneiden, oder der Prompt beschreibt nur das Teil von der Seite („one piece, nothing else“ half beim Riss nicht). Ein Riss-Zustand wird besser als Variante des guten Bildes erzeugt (Bild-zu-Bild, falls der Endpunkt es kann), nicht per Neuprompt.
+
+## Schritt 3 (Tor zuschneiden, Pappwand, Seil)
+
+Bilder: `/mnt/project-files/asset-probe/hindernis-kern-schritt3-*.png`. Gen: 2 (Pappwand 3, Seil 2); Tor und Riss kosten 0.
+
+| Name | Baustein | Urteil |
+|---|---|---|
+| `t_tor_zugeschnitten` (106×117) | Tor mit Fallgitter, aus `t_tor` geschnitten (Platte, Seitenmauern, Gras weg) | Schnitt sauber, Fallgitter gut lesbar. Das Tor ist ein Turm mit frontaler Fläche, im Iso steht er nicht quer zur Laufrichtung: als Torturm brauchbar, als Mauerdurchgang nicht |
+| `t_pappwand3` | Pappplatte per Neuprompt | **durchgefallen:** gebogene Rampe, nicht Wand |
+| `t_pappwand_ohne_pfosten` (131×188) | Pappwand heil, aus dem ersten Bild `t_pappwand` ohne Pfosten | brauchbar, liest sich als Pappwand mit Zackenrand, 0 Gen. |
+| `t_pappwand_riss_geschnitten` | Riss-Zustand: Loch in Figurform (Läufer, entlang der Wand geschert) per Skript in die Alpha-Maske | gut, 0 Gen., das Loch lässt den Boden durchscheinen |
+| `t_seil2` (80×128) | Kletterseil an Mauerkante, ohne Schlaufe | gut, kein Galgen-Eindruck; Steinpfeiler gehört zum Bild (Seil-Pfeiler) |
+
+Lehre: Zustände (Riss, Loch) werden besser aus dem guten Bild geschnitten als neu bestellt; spart Generationen und bleibt stilgleich. Kein Zuschnittsskript im Repo: die Schnitte stehen in dieser Doku (Polygon `(56,8)-(164,8)-(164,56)-(147,56)-(147,126)-(74,126)-(74,56)-(56,56)` auf `t_tor`, Pfosten bei x < 97 und x > 227 auf `t_pappwand`); bei Übernahme in die Masse als `scripts/baue-hindernis-kern.py` bauen.

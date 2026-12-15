@@ -16,7 +16,7 @@ WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API = "https://api.pixellab.ai/v2"
 ROH = os.path.join(WURZEL, "data", "generated", "hindernis-kern-probe-roh")
 PROTOKOLL = os.path.join(WURZEL, "data", "generated", "hindernis-kern-probe-bestellung.json")
-OBERGRENZE = 11.0   # Probe 5 (Koordinator 15.12.) + Freigabe Schritt 2 (max. 8, 13:28): Gesamt 11
+OBERGRENZE = 15.0   # Probe 5 + Schritt 2 (max. 8) + Schritt 3 (max. 4, Koordinator 15.12. 13:31): Gesamt 15
 A = {}
 
 STIL = ("grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, "
@@ -70,6 +70,23 @@ A["t_seil"] = dict(
     endpunkt="/create-image-pixflux", gen=(96, 160), saat=15415, zweck="G7 Kletterseil, haengend (ca. 2,6 m)",
     prompt=("a thick braided hemp climbing rope with big knots hanging straight down from a sturdy wooden beam bracket, seen diagonally from the front, "
             "the rope end lies coiled on the ground, " + _BASIS),
+    extra=EXTRA)
+
+A["t_pappwand3"] = dict(
+    endpunkt="/create-image-pixflux", gen=(160, 128), saat=15421, zweck="G6 Pappwand Schritt 3, einzelne freistehende Pappplatte, heil",
+    prompt=("a single large flat rectangular panel of beige cardboard with a crude printed grey brick pattern, standing upright and tilted slightly, seen diagonally from a corner, "
+            "the thin cardboard edge visible on the side, the bottom edge of the panel is the lowest thing in the picture, nothing below it, " + _BASIS),
+    extra=EXTRA)
+A["t_pappwand3_riss"] = dict(
+    endpunkt="/create-image-pixflux", gen=(160, 128), saat=15422, zweck="G6 Pappwand Schritt 3, Riss-Zustand mit Loch in Figurform",
+    prompt=("a single large flat rectangular panel of beige cardboard with a crude printed grey brick pattern, standing upright and tilted slightly, seen diagonally from a corner, "
+            "a big ragged hole in the shape of a running person punched clean through the middle so the transparent background shows through the hole, torn paper flaps around the hole, "
+            "the bottom edge of the panel is the lowest thing in the picture, nothing below it, " + _BASIS),
+    extra=EXTRA)
+A["t_seil2"] = dict(
+    endpunkt="/create-image-pixflux", gen=(80, 128), saat=15423, zweck="G7 Kletterseil an Mauerkante, ohne Schlaufe",
+    prompt=("a thick straight braided hemp rope with evenly spaced knots hanging down the face of a grey stone wall corner, its top end tied to an iron ring on the top edge of the wall, "
+            "the lower end is a short frayed tail, a vertical strip of stone wall behind the rope, " + _BASIS),
     extra=EXTRA)
 
 def protokoll():
