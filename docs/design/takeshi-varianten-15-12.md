@@ -66,6 +66,10 @@ Hinter dem Wegweiser drei Wege gleicher Länge: **Brücke** (schnell, wackelt, F
 
 Die Burgmauer ist 2,6 m hoch und glatt. Allein: 9 s, drei Anläufe (Enforcer prallt dreimal ab). Mit Räuberleiter: 3 s, der Helfer steht still und bekommt einen **Helferpunkt**. Am Kletterseil: 4 s, immer nur einer. Wer wartet, verliert Zeit, gewinnt aber Anschluss. Wer eine Leiter umstößt, bekommt Gelb. Das Zielband misst die Zeit, das Fotofinish entscheidet knappe Plätze.
 
+## Entscheidung Chris (15.12., 12:36)
+
+„B ist super, A ist auch gut und C auch. Ich will das alles.“ Damit gilt: **A, B und C kommen alle als Stationen auf einem Kurs, mit allen Momenten.** Chris will außerdem, dass daraus ein **Pool an Hindernissen** wird, aus dem mehrere Strecken zusammengesetzt werden; jedes Hindernis verlangt andere Stats, sodass jemand, der an Hindernis 1 schnell ist, am letzten Zeit verlieren kann. Der Pool (mehr Hindernisse in dieser Qualität, wechselnde Strecken, Stat-Profil je Hindernis) wird als eigenes Konzept in einem separaten Thread ausgearbeitet und steht nicht in dieser Doku.
+
 ## Was sich gut mischen lässt (Empfehlung)
 
 Die drei Varianten sind drei Stationen desselben Kurses und widersprechen sich nicht:
@@ -92,7 +96,7 @@ Empfehlung: **A + B + C als drei Stationen, zuerst die Mauer (C) bauen**, weil H
 
 ## Offene Fragen an Chris
 
-1. **Mischung:** Sollen A, B und C als drei Stationen eines Kurses gebaut werden, zuerst die Mauer (C)?
+1. **Mischung:** entschieden (Chris 15.12.): alle drei als Stationen eines Kurses, alle Momente. Offen bleibt nur die Baureihenfolge (Empfehlung: Mauer zuerst).
 2. **Raus:** Darf ein Sturz von der Brücke einen Läufer wirklich aus der Welle nehmen (Aus-Bank, Nerven eingefroren), oder soll er nur Zeit kosten?
 3. **Helfen:** Soll Helfen an der Mauer einen Helferpunkt bringen, der in der Support-Spalte und im „Hilfsbereitesten der Saison“ zählt?
 
