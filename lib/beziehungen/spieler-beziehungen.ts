@@ -59,7 +59,12 @@ export const BEZIEHUNG_STUFE_NAME: Record<BeziehungsStufe, string> = {
 export type SpielerBeziehungEintrag = { laufend: number; narbe: number; begegnet?: boolean };
 
 /** Der Stand in `seasonState.spielerBeziehungen`: `von[a][b]` ist die Sicht von A auf B. */
-export type SpielerBeziehungenStand = { version: 1; von: Record<string, Record<string, SpielerBeziehungEintrag>> };
+export type SpielerBeziehungenStand = {
+  version: 1;
+  von: Record<string, Record<string, SpielerBeziehungEintrag>>;
+  /** B2: Schluessel "spieltag:disziplin" der schon gebuchten Arena-Ereignisse dieser Saison (verhindert doppeltes Buchen beim Wiederholen/Ersetzen eines Spieltags). Verblassen leert die Liste. */
+  gebucht?: string[];
+};
 
 export function leereSpielerBeziehungen(): SpielerBeziehungenStand {
   return { version: 1, von: {} };

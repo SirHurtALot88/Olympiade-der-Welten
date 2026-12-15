@@ -22,6 +22,7 @@ import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { dauerRegelFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { leseSupport, type SupportWerte } from "@/lib/resolve/arena-support";
+import { begegnungenAusZeitfahrenProtokoll, type Begegnung } from "@/lib/beziehungen/begegnungen";
 import {
   replayAufstellungBeide,
   replayDeckt,
@@ -420,6 +421,11 @@ export type ArenaFixtureResult = {
   momente?: ArenaMomentEintrag[];
   /** S. `ErgebnisAnzeigeZahl` — [heim, gast]; nur Zeitfahren/Staffel (Zeit) und Breaking (besiegt). */
   anzeige?: ErgebnisAnzeigeZahl;
+  /**
+   * BEZIEHUNGEN (B2, 15.12., lib/beziehungen/begegnungen.ts): die echten Koerperkontakte dieses Rennens (Zeitfahren: Rausschub, Lava-Sturz, Anschieben, Hochziehen) mit Spieler-IDs,
+   * Teams und Abstand in Metern. Nur Nachlese, beruehrt weder `seiten` noch `boxscore`. Fehlt, wenn es keinen eindeutig zuordenbaren Kontakt gab.
+   */
+  begegnungen?: Begegnung[];
 };
 
 /**
@@ -715,6 +721,8 @@ export type RoherBrowserFixtureErgebnis = {
   momente?: RoherBrowserMomentEintrag[];
   /** Nur Zeitfahren/Staffel (`spieleBahn`) und Breaking (`spieleBuehneGauntlet`), s. `ErgebnisAnzeigeZahl`. */
   anzeige?: ErgebnisAnzeigeZahl;
+  /** BEZIEHUNGEN (B2): Kontakt-Protokoll des Zeitfahrens mit Namen (`spieleBahnMitSupport`), s. `begegnungenAusZeitfahrenProtokoll`. */
+  begegnungen?: unknown;
 };
 
 /**
@@ -921,11 +929,20 @@ export function baueArenaFixtureErgebnisse(
       teamId: moment.seite === 0 ? vorbereitet[index].homeTeamId : vorbereitet[index].awayTeamId,
       spieler: moment.spieler,
     }));
+    // BEZIEHUNGEN (B2): Namen des Kontakt-Protokolls -> Spieler-IDs und Teams (nur eindeutig zuordenbare Namen, sonst faellt die Begegnung weg).
+    const begegnungen = ergebnis.begegnungen
+      ? begegnungenAusZeitfahrenProtokoll(ergebnis.begegnungen, (name) => {
+          const treffer = zuordnung.get(name);
+          if (!treffer) return null;
+          return { playerId: treffer.playerId, teamId: treffer.side === "home" ? vorbereitet[index].homeTeamId : vorbereitet[index].awayTeamId };
+        })
+      : [];
     return {
       homeTeamId: vorbereitet[index].homeTeamId,
       awayTeamId: vorbereitet[index].awayTeamId,
       seiten: ergebnis.seiten,
       boxscore,
+      ...(begegnungen.length > 0 ? { begegnungen } : {}),
       ...(ergebnis.gesamtKg ? { gesamtKg: ergebnis.gesamtKg } : {}),
       ...(momente ? { momente } : {}),
       ...(ergebnis.anzeige ? { anzeige: ergebnis.anzeige } : {}),

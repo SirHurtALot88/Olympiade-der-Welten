@@ -6,6 +6,7 @@ import { stempleArenaKern } from "@/lib/resolve/arena-kern";
 import { stempleTdmFormat } from "@/lib/resolve/tdm-format";
 import { stempleFechtenPlanke } from "@/lib/resolve/fechten-planke";
 import { stempleSpielerBeziehungen } from "@/lib/beziehungen/spieler-beziehungen";
+import { bucheBeziehungenNachSpieltag } from "@/lib/beziehungen/ereignis-buchung";
 import { stempleGastRueckfall } from "@/lib/resolve/gast-rueckfall";
 import { stempleTransferBilanzRegel } from "@/lib/resolve/transfer-bilanz-regel";
 import { bucheKapitaensSpieltag } from "@/lib/morale/kapitaens-bilanz";
@@ -993,7 +994,9 @@ export class LegacyMatchdayResultApplyService {
     // BAUZEIT (07.12.): Gebaeude-Bauten, deren Zeit mit diesem Spieltag ablaeuft, werden fertig (nur bei komplett gewertetem Spieltag, sonst No-Op).
     // Kapitaens-Profil (07.12.): Kapitaens-Datensaetze nachfuehren (Vorschlag wird ernannt, frischer Profil-Schnappschuss) und die Bilanz dieser
     // Seiten fuer Teams von Menschen ablegen, gerechnet auf dem Stand VOR dem Buchen (der Stand der Arena). Regel "alt": dieselbe Referenz.
-    const nextGameState = bucheKapitaensSpieltag(
+    // BEZIEHUNGEN (B2, 15.12., lib/beziehungen/ereignis-buchung.ts): die echten Koerperkontakte dieses Spieltags (Zeitfahren) werden in `seasonState.spielerBeziehungen` gebucht,
+    // nur bei aktiver Regel (Server-Standard aus), idempotent je Spieltag und Disziplin, ohne Wirkung auf Punkte, PP, Rang oder Moral.
+    const nextGameState = bucheBeziehungenNachSpieltag(bucheKapitaensSpieltag(
       save.gameState,
       schliesseBauzeitAb(
         bucheTransferBilanzNachSpieltag(
@@ -1008,7 +1011,7 @@ export class LegacyMatchdayResultApplyService {
       ),
       params.matchdayId,
       neuGeschriebeneSeiten as Array<"d1" | "d2">,
-    );
+    ), prepared.preview, params.matchdayId, neuGeschriebeneSeiten as Array<"d1" | "d2">);
     /**
      * DIE GEBUCHTE RECHNUNG WIRD GESTEMPELT — damit die Buehne danach SIE zeigt und nicht neu
      * rechnet.
