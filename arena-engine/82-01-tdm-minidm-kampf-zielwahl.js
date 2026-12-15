@@ -169,11 +169,19 @@
     // AUSWEICHEN (Kiting): ein Fernkaempfer/Magier (oder ein Heiler, der nicht heilt), dem ein gegnerischer Nahkaempfer naeher als `gefahr` kommt, weicht `weg` Punkte aus (weniger als ein Normalschritt) und zielt in dem Takt nicht; danach `warte` Takte Pause.
     front:Object.freeze({zeile:84, laneZug:0.7, abstand:72, hinter:90, flucht:110, rueckAb:0.35, rueckBis:0.6, rueckMax:8, rueckWarte:10, rueckLage:0.25, rueckPlatz:58, gefahr:150, weg:140, warte:3, wand:80, meldeAlle:3}),
     ziel2:Object.freeze({hinterFront:0.8, hinterAb:60}),   // P8c: ein Nahkaempfer nimmt lieber die gegnerische Front als einen Fernkaempfer/Heiler hinter ihr (Abzug, wenn das Ziel mindestens `hinterAb` Punkte hinter dem Schwerpunkt der gegnerischen Nahkaempfer steht)
+    // P8d (15.12.): ZWEIKAEMPFE STATT KNAEUEL -- nur im Format "respawn" und nur mit Front (Hebel `tdmPaare("alt")` rechnet den Stand von P8c).
+    // Ein Nahkaempfer nimmt lieber den Gegner SEINER Bahn (jede Bahn ist `quer` Punkte je 100 Punkte seitlichen Abstand teurer, erst ab `querAb`) und ungern einen, den schon Mitspieler angehen
+    // (`zweiter` fuer den zweiten Angreifer, `dritter` zusaetzlich ab dem dritten): so entstehen Paarungen ueber die Bahnen und Kleingruppen (zwei auf einen) statt eines Haufens in der Mitte.
+    // Ein angeschlagener Gegner bleibt Ziel (Schwachstelle) und ein Ziel, das schon fast tot ist (unter `schlussAb` Leben), zaehlt nicht als ueberlaufen.
+    paar:Object.freeze({zweiter:0.5, dritter:1.2, quer:0.8, querAb:40, schlussAb:0.25}),
     beziehung:0.2   // Zielwahl: Freund/Rivale hoechstens +-0,2 (Haken `kzwBeziehung`, bis zu echten Daten 0)
   });
   // P8c: Messhebel `window.__arena.tdmFront("alt"|"neu"|null)`; ohne Hebel gilt "neu" (im Format respawn).
   let TDM_FRONT_EXPLIZIT=null;
   const tdmFrontAktiv=()=>TDM_FRONT_EXPLIZIT!=="alt";
+  // P8d: Messhebel `window.__arena.tdmPaare("alt"|"neu"|null)`; ohne Hebel gilt "neu" (im Format respawn, mit Front).
+  let TDM_PAARE_EXPLIZIT=null;
+  const tdmPaareAktiv=()=>TDM_PAARE_EXPLIZIT!=="alt"&&tdmFrontAktiv();
   // Rollengruppe: "nah" (Nahkampf und alles ohne Rolle), "assassine", "fern" (Fernkampf, Magie), "heiler".
   function kzwKoerperArt(k){
     const r=k&&k.rolle;
@@ -254,6 +262,12 @@
           // P8c: echte Front -- wer hinter der gegnerischen Linie steht, wird erst nach ihr gewaehlt (Assassinen jagen ihn trotzdem)
           const nahB=alle.filter(C=>!C.raus&&C.side===B.side&&kzwKoerperNah(C));
           if(nahB.length){ const richt=B.side%2===0?1:-1, cx=nahB.reduce((q,C)=>q+C.x,0)/nahB.length; if((cx-B.x)*richt>=KZW_KOERPER.ziel2.hinterAb)wk-=KZW_KOERPER.ziel2.hinterFront; }
+        }
+        if(ra==="nah"&&tdmPaareAktiv()){
+          // P8d: Zweikampf statt Knaeuel -- der Gegner der eigenen Bahn, und nicht der, den schon zwei Mitspieler angehen
+          const PP=KZW_KOERPER.paar, dy=Math.abs(A.y-B.y), anz=verbuendete.filter(C=>C.kzwZiel===B.kzwI&&kzwKoerperNah(C)).length;
+          wk-=PP.quer*Math.max(0,dy-PP.querAb)/100;
+          if(B.stand>=B.stand0*PP.schlussAb){ if(anz>=1)wk-=PP.zweiter; if(anz>=2)wk-=PP.dritter; }
         }
         if((ra==="nah"||ra==="assassine")&&A.kzwZiel===B.kzwI&&A.kzwKomme===false&&A.kzwAbst0!=null&&(A.kzwAbst0-d[i])<KK.nichtRanAb)wk-=KK.nichtRan;
       }

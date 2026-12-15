@@ -483,3 +483,30 @@ Ehrlich gelesen: die Linie ist breiter und die Verbündeten stehen weniger dicht
 **Restpunkte aus der PM-Sichtung (15.12., kommen in einen frischen Folge-Thread):** (1) Zwei Knäuel bleiben sichtbar (Fällt die eigene Front, landen die Gegner an den Heilern; 6 gegen 6 mit fast nur Nahkämpfern bleibt dicht in der Mitte). (2) Die Schwebetexte „Rückzug“ und „Weicht aus“ überlagern sich mit Schadenszahlen. (3) Freund/Rivale wartet auf das Beziehungs-Konzept (PR #2329); bis dahin bleibt `kzwBeziehung` ohne Daten.
 
 **Offen:** Messung (Pp je k=2..6, rho, Dauer, Heiler-Parität), Spieler-Beziehungen als Datenquelle, Regeneration und Rüstungsklassen, eigene Zauber- und Heilanimationen, Verletzte nach P10.
+
+## P8d: Zweikämpfe statt Knäuel, Einblender versetzt (Stand 15.12.)
+
+Restpunkte aus der PM-Sichtung von P8c. **Nur im Format „Respawn“ und nur mit Front** (Stempel `tdmFormat`); Rückweg-Schalter `window.__arena.tdmPaare("alt")` rechnet den Stand von P8c (Zeichen für Zeichen), Konstanten `KZW_KOERPER.paar` in `arena-engine/82-01`. Freund/Rivale ist nicht angefasst (wartet auf PR #2329).
+
+**Was neu rechnet (Zielwahl der Nahkämpfer, `kzwWahl`):** ein Nahkämpfer (nicht die Assassine) nimmt lieber den Gegner **seiner Bahn** (je 100 Punkte seitlichem Abstand ab 40 Punkten kostet das Ziel 0,8) und ungern einen, den schon Mitspieler angehen (zweiter Angreifer −0,5, ab dem dritten zusätzlich −1,2). Ein angeschlagener Gegner (unter 25 % Leben) zählt nicht als überlaufen, die Schwachstellen-Regel bleibt, wie sie war. So entstehen Paarungen über die Bahnen und Kleingruppen (zwei auf einen) statt eines Haufens um ein Ziel. Die Bewegung selbst ist unverändert.
+
+**Einblender:** „Rückzug“ und „Weicht aus“ stehen jetzt 58 Punkte über der Figur (Schadenszahlen 26, „Neues Ziel“ 34, „Abgefangen!“ 62) und 30 Punkte zur eigenen Seite versetzt, klein (12 px) und mit dunklem Rand gezeichnet (Flag `status` am Schwebetext, `70-01`, nur Anzeige).
+
+**Werte aus dem Node-Motor** (`scripts/messe-tdm-front-p8c.mjs --paare alt|neu`, Standardkader aller fünf Familien, 15 Spiele; **keine Messung im Sinn der Abnahme**), alt = P8c, neu = P8d:
+
+| | alt | neu |
+|---|---|---|
+| Nahkämpfer je getroffenem Ziel im selben Takt (Mittel) | 1,85 | 1,51 |
+| Ziele, die drei oder mehr Nahkämpfer im selben Takt treffen | 23,7 % | 12,3 % |
+| Verbündetenpaare unter 70 Punkten | 14,3 % | 12,7 % |
+| Mittel zum nächsten Verbündeten (Punkte) | 93 | 101 |
+| Streuung der Nahkämpfer quer zur Front (Punkte) | 52 | 56 |
+| Abstand beim Treffer, Nahkampf (Mittel; 88 = 2 m) | 77 | 76 |
+| Nahkämpfer-Treffer auf Heiler je Spiel | 1,6 | 1,9 |
+| Ausschaltungen je Spiel | 49,9 | 54,5 |
+
+Ehrlich gelesen: das **Fokusfeuer ist halbiert** (drei und mehr auf ein Ziel von 24 auf 12 %), aber **ein Kader mit nur Nahkämpfern steht im Bild weiter dicht in der Mitte**. Grund: das Kampffeld ist im Körper-Modus nur etwa 330 Punkte hoch, sechs Bahnen haben dort 55 Punkte Abstand, und die Streuung quer zur Front bleibt bei etwa 55. Wer das Knäuel im Bild wirklich lösen will, braucht ein höheres Feld bzw. eine breitere Bühne (Bühnen-Layout, nicht Zielwahl). Ausprobiert und verworfen: Verbündetenabstand 84 (Paare unter 70 nur noch 8 %, aber Treffer-Abstand 86 und Treffer auf Heiler 4,1 je Spiel) und ein Zug zur eigenen Bahn im Zweikampf (keine messbare Wirkung). **Die Ausschaltungen steigen um etwa 9 %** (weniger Überkill auf ein Ziel): auf diese Stelle muss die Schlussmessung (rho über 0,80, Pp ≤ 25, Dauer 3 bis 5 Minuten) achten; 8 Ausschaltungen mehr sind keine Zeitlupe, das Format hat feste 4:00.
+
+**Prüfung:** `tests/tdm-paare-p8d.test.ts` (Anteil „drei und mehr“ mit Paarungen höchstens 80 % des Standes von P8c; Rückweg schaltet um), dazu `tdm-front-p8c`, `tdm-support-p8b`, `arena-regie`, `arena-sonden-schluessel` (neuer Schlüssel `tdmPaare`, 352 Sonden), `engine-module-konsistent`. Werkzeuge: `scripts/messe-tdm-front-p8c.mjs` (neu: `--paare`, Messwerte „je Ziel“ und „auf Heiler“), `scripts/aufnahme-tdm-paare-p8d.mjs` (`AV_FAMILIE=1` für zwei Seiten nur Nahkämpfer, `AV_PAARE=alt` für den Vergleich). Bilder: `/mnt/project-files/tdm-p8d/`.
+
+**Fingerabdruck der Wertung** (neu geschrieben): GESAMT `977e2b648f9b` → `67609b699a86`, TDM-GEFECHT `5054e32b4b1a` → `d5b96f56d024`; geändert sind genau dieselben neun TDM-Respawn-Zeilen (`spiele tdm 1|7|42`, `disziplinProbe tdm`, `spieleTdmGefecht 1|7|42`) und die Summe `TDM-GEFECHT`; alle Schutzsummen und alle anderen Disziplinen bleiben gleich.

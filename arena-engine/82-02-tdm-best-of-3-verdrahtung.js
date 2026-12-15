@@ -977,12 +977,14 @@
     const A=U[e.wer], Z=U[e.ziel]; if(!A||!Z||still)return;
     if(e.typ==="rueckzug"){
       tdmKoerperFxLegen({typ:"ziel", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:1100, farbe:"#9be39b"});
-      schwebe({x:A.x,y:A.y-34,txt:"Rückzug",life:1.2});
+      schwebe({x:A.x+tdmStatusVersatz(A),y:A.y-58,txt:"Rückzug",life:1.2,status:true});   // P8d: eigene Stelle (hoeher, zur eigenen Seite), nicht auf den Schadenszahlen
       feedEreignis(A.side,A.n+" zieht sich zu "+Z.n+" zurück.");
     }else{
-      schwebe({x:A.x,y:A.y-34,txt:"Weicht aus",life:0.9});
+      schwebe({x:A.x+tdmStatusVersatz(A),y:A.y-58,txt:"Weicht aus",life:0.9,status:true});
     }
   }
+  // P8d: Statustexte (Rueckzug, Weicht aus) stehen 58 Punkte ueber der Figur (Schadenszahlen 26, Zusatztexte 40 bis 62) und 30 Punkte zur eigenen Seite versetzt, klein und gedaempft gezeichnet (70-01); nur Anzeige.
+  function tdmStatusVersatz(A){ return (A.side%2===0?-1:1)*30; }
   // P8b: Blickrichtung der Heiler -- wer in diesem Takt heilt (Ereignis "heilen"), schaut zum Patienten (Zielstrich gibt es fuer Heilen nicht, `kzwZiel` ist dann leer).
   const tdmHeilBlickCache={g:null,takt:-1,m:null};
   function tdmHeilBlick(R,takt){
@@ -1342,6 +1344,7 @@
     // und der Hebel `tdmRespawnParameter({spielSek, taktWand, rueckSek, schutzSek, ...})` fuer die Kalibrierung (null setzt zurueck).
     tdmFormat:(v)=>{ const vorher=TDM_FORMAT_EXPLIZIT; TDM_FORMAT_EXPLIZIT=(v==="respawn"||v==="serie")?v:null; return vorher; },
     tdmKoerper:(v)=>{ const vorher=TDM_KOERPER_EXPLIZIT; TDM_KOERPER_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8a: Koerper nach Rolle ('alt' = Stand davor)
+    tdmPaare:(v)=>{ const vorher=TDM_PAARE_EXPLIZIT; TDM_PAARE_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8d: Zweikaempfe statt Knaeuel ('alt' = Stand von P8c)
     tdmFront:(v)=>{ const vorher=TDM_FRONT_EXPLIZIT; TDM_FRONT_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8c: Front-Linie, Rueckzug, Ausweichen ('alt' = Stand von P8b)
     tdmSupport:(v)=>{ const vorher=TDM_SUPPORT_EXPLIZIT; TDM_SUPPORT_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8b: Heilen, Abfangen, Support ('alt' = Stand von P8a)
     // Lesesonde und Aufnahme-Hebel (nur Anzeige): `tdmKoerperStand()` gibt die laufenden Effekte (Art, Alter 0..1) und die Rollen je Figur zurueck; `tdmKoerperFriere(true|false)` haelt ihre Zeit fuer ein Standbild an.

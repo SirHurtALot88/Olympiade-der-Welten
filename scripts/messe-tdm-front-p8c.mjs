@@ -14,7 +14,7 @@ import vm from "node:vm";
 import { baueMotorKontext, ladeMotorSkripte } from "../lib/battle/arena-node-motor.mjs";
 
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
-const FAM = arg("--familie", null), FRONT = arg("--front", "neu"), SPIELE = Number(arg("--spiele", "12")), JSON_OUT = arg("--json", null);
+const FAM = arg("--familie", null), FRONT = arg("--front", "neu"), PAARE = arg("--paare", "neu"), SPIELE = Number(arg("--spiele", "12")), JSON_OUT = arg("--json", null);
 const familie = JSON.parse(readFileSync(path.resolve("data/generated/kaderfamilie-live-save.json"), "utf8")).varianten;
 
 const skripte = ladeMotorSkripte(path.resolve("public/mockups"));
@@ -24,17 +24,18 @@ skripte.engine.runInContext(kontext.fenster);
 for (let i = 0; i < 200 && !kontext.fenster.__arena; i += 1) await new Promise((r) => setImmediate(r));
 const A = kontext.fenster.__arena;
 if (typeof A.tdmFront === "function") A.tdmFront(FRONT === "alt" ? "alt" : null);
+if (typeof A.tdmPaare === "function") A.tdmPaare(PAARE === "alt" ? "alt" : null);   // P8d: Zweikaempfe statt Knaeuel
 
 const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const mittel = (l) => (l.length ? l.reduce((s, x) => s + x, 0) / l.length : 0);
 const nahRolle = (r) => r == null || r === "nahkampf" || r === "assassine";
-const S = { heilerHinter: [], heilerImGefecht: [], naechsterVerb: [], knaeuel: [], frontY: [], frontX: [], trefferAbst: {}, rueckzug: [], ausweichen: [], spiele: 0, ausschaltungen: [], takte: [] };
+const S = { heilerHinter: [], heilerImGefecht: [], naechsterVerb: [], knaeuel: [], frontY: [], frontX: [], trefferAbst: {}, rueckzug: [], ausweichen: [], jeZiel: [], aufHeiler: [], spiele: 0, ausschaltungen: [], takte: [] };
 
 for (let n = 0; n < SPIELE; n += 1) {
   const f = familie[FAM != null ? Number(FAM) : n % familie.length], saat = [1, 7, 22, 42, 99, 2024, 5, 11, 13, 17, 19, 23][Math.floor(FAM != null ? n : n / familie.length) % 12];
   const g = A.tdmGefecht([f.heim.slice(0, 6), f.gast.slice(0, 6)], saat, 6).gefecht;
   S.spiele += 1; S.takte.push(g.takte.length);
-  let ko = 0, rz = 0, aw = 0;
+  let ko = 0, rz = 0, aw = 0, heilTr = 0;
   for (const tk of g.takte) {
     const stehend = tk.k.map((x, i) => ({ ...x, i, side: g.kaempfer[i].side, rolle: g.kaempfer[i].rolle })).filter((x) => !x.raus);
     for (const side of [0, 1]) {
@@ -57,7 +58,12 @@ for (let n = 0; n < SPIELE; n += 1) {
         if (m < Infinity) S.naechsterVerb.push(m);
       }
     }
+    // P8d: wie viele Nahkaempfer treffen im selben Takt dasselbe Ziel (Knaeuel = drei und mehr)?
+    const jeZ = new Map();
+    for (const e of tk.ereignisse) if ((e.typ === "treffer" || e.typ === "schwachstelle") && nahRolle(g.kaempfer[e.wer].rolle)) (jeZ.get(e.ziel) || jeZ.set(e.ziel, new Set()).get(e.ziel)).add(e.wer);
+    for (const l of jeZ.values()) S.jeZiel.push(l.size);
     for (const e of tk.ereignisse) {
+      if ((e.typ === "treffer" || e.typ === "schwachstelle") && nahRolle(g.kaempfer[e.wer].rolle) && g.kaempfer[e.ziel].rolle === "heiler") heilTr += 1;
       if (e.typ === "treffer" || e.typ === "schwachstelle") {
         const w = tk.k[e.wer], z = tk.k[e.ziel], r = g.kaempfer[e.wer].rolle || "nahkampf";
         (S.trefferAbst[r] ||= []).push(d(w, z));
@@ -67,7 +73,7 @@ for (let n = 0; n < SPIELE; n += 1) {
       if (e.typ === "ausweichen") aw += 1;
     }
   }
-  S.rueckzug.push(rz); S.ausweichen.push(aw); S.ausschaltungen.push(ko);
+  S.aufHeiler.push(heilTr); S.rueckzug.push(rz); S.ausweichen.push(aw); S.ausschaltungen.push(ko);
 }
 const r1 = (x) => Math.round(x * 10) / 10;
 const aus = {
@@ -76,6 +82,7 @@ const aus = {
   naechsterVerbuendeterMittel: r1(mittel(S.naechsterVerb)), paareUnter70Anteil: r1(mittel(S.knaeuel) * 100) + " %",
   frontStreuungQuer: r1(mittel(S.frontY)), frontTiefe: r1(mittel(S.frontX)),
   trefferAbstand: Object.fromEntries(Object.entries(S.trefferAbst).map(([r, l]) => [r, { n: l.length, mittel: r1(mittel(l)), max: r1(Math.max(...l)) }])),
+  angreiferJeZielMittel: Math.round(mittel(S.jeZiel) * 100) / 100, zieleMit3PlusNah: r1(mittel(S.jeZiel.map((x) => (x >= 3 ? 1 : 0))) * 100) + " %", nahTrefferAufHeilerJeSpiel: r1(mittel(S.aufHeiler)),
   rueckzugeJeSpiel: r1(mittel(S.rueckzug)), ausweichenJeSpiel: r1(mittel(S.ausweichen)), ausschaltungenJeSpiel: r1(mittel(S.ausschaltungen)),
 };
 console.log(JSON.stringify(aus, null, 1));
