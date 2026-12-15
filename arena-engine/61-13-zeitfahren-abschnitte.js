@@ -283,27 +283,31 @@
       // PM-Sichtung 15.12. (3): BOHLEN = gemalte Holzplanken quer zur Laufrichtung (Brett 0,62 m tief, 2,1 m lang, je Reihe gegeneinander versetzt, dunkles nasses Holz, Fugen nur je Brett, unregelmaessige
       // Brettenden und ausgefranster Rand); LAVAKRUSTE = dunkle Schollen mit leuchtenden Rissen (Voronoi-Zellen, Risse dort, wo die zwei naechsten Mittelpunkte fast gleich weit weg sind), wie der Boden neben dem Weg.
       const bohle=GB.art==="moor"&&!schnee, kruste=GB.art==="hoelle"&&!schnee, PW=0.62, SL=2.1;
-      const BOH=[[96,68,42],[84,60,38],[106,76,48],[74,54,34],[90,64,40]], KRU=[[60,44,40],[50,36,34],[40,30,30],[68,50,44]];
-      const krusteFarbe=(sx,qx)=>{
-        const CG=1.7, gx=Math.floor(sx/CG), gy=Math.floor(qx/CG); let d1=9, d2=9, id=0;
-        for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){ const px=(gx+i+0.15+0.7*kernHash(gx+i,gy+j,0x81))*CG, py=(gy+j+0.15+0.7*kernHash(gx+i,gy+j,0x82))*CG, d=Math.hypot(sx-px,qx-py); if(d<d1){ d2=d1; d1=d; id=kernHash(gx+i,gy+j,0x83); } else if(d<d2)d2=d; }
+      const BOH=[[96,68,42],[84,60,38],[106,76,48],[74,54,34],[90,64,40]], KRU=[[84,64,54],[72,54,46],[60,45,40],[94,72,60]];
+      // Weltkoordinaten (nicht Weg-Laenge und Quer-Abstand), um 0,6 rad gedreht, Gitterpunkte voll gestreut, je Scholle ein eigenes Gewicht (verschieden gross) und eine leichte Verwerfung der Koordinaten:
+      // so entstehen unregelmaessige, rundliche 5- bis 7-eckige Schollen, die nicht nach dem Weg ausgerichtet sind (PM-Sichtung 15.12. (4): sonst liest sich das Netz als Gitter).
+      const krusteFarbe=(wx,wy)=>{
+        const CG=1.55, ca=Math.cos(0.6), sa=Math.sin(0.6), ux=wx*ca-wy*sa+1.1*(vn(wx/2.3,wy/2.3,0x84)-0.5), uy=wx*sa+wy*ca+1.1*(vn(wx/2.1+7,wy/2.1,0x85)-0.5), gx=Math.floor(ux/CG), gy=Math.floor(uy/CG);
+        let d1=9, d2=9, id=0;
+        for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){ const h1=kernHash(gx+i,gy+j,0x81), h2=kernHash(gx+i,gy+j,0x82), px=(gx+i+0.05+0.9*h1)*CG, py=(gy+j+0.05+0.9*h2)*CG, wt=0.75+0.6*kernHash(gx+i,gy+j,0x86), d=Math.hypot(ux-px,uy-py)/wt; if(d<d1){ d2=d1; d1=d; id=kernHash(gx+i,gy+j,0x83); } else if(d<d2)d2=d; }
         const dd=(d2-d1)/CG;   // 0 genau auf dem Riss
-        if(dd<0.028)return [255,208,96];
-        if(dd<0.06)return [255,128,32];
-        if(dd<0.1)return [150,52,20];
-        return KRU[Math.floor(id*KRU.length)%KRU.length].map((v,k)=>Math.min(255,Math.round(v*(0.85+0.3*(d1/CG)+(k?0:0.05)))));
+        if(dd<0.032)return [255,214,110];
+        if(dd<0.06)return [255,132,34];
+        if(dd<0.095)return [150,52,20];
+        return KRU[Math.floor(id*KRU.length)%KRU.length].map((v)=>Math.min(255,Math.round(v*(0.9+0.2*Math.min(1,d1/CG)))));
       };
-      for(let s=sA;s<sB;s+=DS){
-        const fm=fracVon(s+DS/2), env=zfAbsStaerke(z,fm); if(env<=0.01){ prev=null; continue; }
-        const hb=Math.max(1,zfHHalbBreite(s+DS/2)), nq=Math.max(4,Math.round(2*hb/(DS*1.3))), row=[];
+      const DSL=kruste?0.09:DS;   // feinere Zellen fuer die Risse der Lavakruste (sonst brechen sie in Punkte auf)
+      for(let s=sA;s<sB;s+=DSL){
+        const fm=fracVon(s+DSL/2), env=zfAbsStaerke(z,fm); if(env<=0.01){ prev=null; continue; }
+        const hb=Math.max(1,zfHHalbBreite(s+DSL/2)), nq=Math.max(4,Math.round(2*hb/(DSL*1.3))), row=[];
         for(let qi=0;qi<=nq;qi++)row.push(scr(...rv(s,QL*(-1+2*qi/nq))));
-        const row1=[]; for(let qi=0;qi<=nq;qi++)row1.push(scr(...rv(s+DS,QL*(-1+2*qi/nq))));
+        const row1=[]; for(let qi=0;qi<=nq;qi++)row1.push(scr(...rv(s+DSL,QL*(-1+2*qi/nq))));
         for(let qi=0;qi<nq;qi++){
           const qn=-1+2*(qi+0.5)/nq, qm=qn*hb*QL, aq=Math.abs(qn);
-          const n1=vn((s+zi*37)/3.2,qm/2.6+zi*11,0x51), n2=vn((s+zi*13)/1.6,qm/1.3,0x52), n2b=vn((s+zi*29)/0.55,qm/0.5,0x54), n3=kernHash(Math.round(s/DS)+zi*7919,qi,0x53), nz=0.62*n2+0.38*n2b;
+          const n1=vn((s+zi*37)/3.2,qm/2.6+zi*11,0x51), n2=vn((s+zi*13)/1.6,qm/1.3,0x52), n2b=vn((s+zi*29)/0.55,qm/0.5,0x54), n3=kernHash(Math.round(s/DSL)+zi*7919,qi,0x53), nz=0.62*n2+0.38*n2b;
           let cB=null, fugeHier=false;
           if(bohle){
-            const sm2=s+DS/2, rw=Math.floor(sm2/PW), fr=sm2/PW-rw, off=kernHash(rw+zi*53,1,0x61)*SL, kq=(qm+off)/SL, kk=Math.floor(kq), fq=kq-kk, lim=hb*QL*(0.84+0.16*kernHash(rw+zi*53,3,0x63));
+            const sm2=s+DSL/2, rw=Math.floor(sm2/PW), fr=sm2/PW-rw, off=kernHash(rw+zi*53,1,0x61)*SL, kq=(qm+off)/SL, kk=Math.floor(kq), fq=kq-kk, lim=hb*QL*(0.84+0.16*kernHash(rw+zi*53,3,0x63));
             if(Math.abs(qm)>lim)continue;                                              // ausgefranster Rand: jede Reihe endet anders
             if(kernHash(rw+zi*53,kk+100,0x64)>env*1.3)continue;                         // am Anfang und Ende fehlen einzelne Bretter
             const ph=0.5*kernHash(rw+zi*53,kk+200,0x65), fr2=((sm2/PW+ph)%1+1)%1; fugeHier=fr2<0.24||fq<0.06;   // jedes Brett hat seine eigene Fugenlage (kein durchgehendes Raster)
@@ -311,7 +315,7 @@
           }
           const cov=env*(1.05+0.5*(n1-0.5))+(schnee?0.12*aq:0);    // PM-Sichtung 15.12. (2): im Inneren keine Loecher (eckige dunkle Bloecke), Pflaster scheint nur ueber getoente Zellen durch; offene Stellen nur im auslaufenden Rand (env-Rampe)
           if(!bohle&&cov<=nz*0.9)continue;
-          const sm=0.5*n1+0.5*n2, c=bohle?(fugeHier?[26,18,12]:cB):kruste?krusteFarbe(s+DS/2,qm):pal[Math.min(pal.length-1,Math.floor((sm*0.8+(1-env)*0.5+(schnee?0.12*(1-aq):0.0))*pal.length))];
+          const sm=0.5*n1+0.5*n2, c=bohle?(fugeHier?[26,18,12]:cB):kruste?((pw)=>krusteFarbe(pw.gx,pw.gy))(w.stelle(s+DSL/2,qm)):pal[Math.min(pal.length-1,Math.floor((sm*0.8+(1-env)*0.5+(schnee?0.12*(1-aq):0.0))*pal.length))];
           const P=[row[qi],row[qi+1],row1[qi+1],row1[qi]], mx=(P[0][0]+P[1][0]+P[2][0]+P[3][0])/4, my=(P[0][1]+P[1][1]+P[2][1]+P[3][1])/4;
           const male=(ctx2,farbe,ex)=>{ ctx2.fillStyle="rgb("+farbe[0]+","+farbe[1]+","+farbe[2]+")"; ctx2.beginPath();
             P.forEach((pt,m)=>{ const aussen=(qi===0&&(m===0||m===3))||(qi===nq-1&&(m===1||m===2)), dx=pt[0]-mx, dy=pt[1]-my, l=Math.hypot(dx,dy)||1, e=aussen?0:ex, x=pt[0]+dx/l*e, y=pt[1]+dy/l*e; if(m)ctx2.lineTo(x,y); else ctx2.moveTo(x,y); });
