@@ -141,7 +141,7 @@ export function ArtikelDetail({ row, imageSrc, onClose, onRefresh }: { row: Sort
       if (r.ok) {
         setOvOpen(false);
         setOvInput("");
-        setOvMeldung(value == null ? "Marktwert von Hand zurückgenommen, es zählt wieder die Preisliste." : `Marktwert von Hand gesetzt: ${eur(value)} (180 Tage).`);
+        setOvMeldung(value == null ? "Marktwert von Hand zurückgenommen, es zählt wieder der automatisch abgeglichene Marktwert." : `Marktwert von Hand gesetzt: ${eur(value)} (90 Tage).`);
         refresh();
       } else {
         const b = (await r.json().catch(() => ({}))) as { error?: string };
@@ -611,6 +611,11 @@ export function ArtikelDetail({ row, imageSrc, onClose, onRefresh }: { row: Sort
                 <button type="button" className="bd-link-btn" onClick={() => setOvOpen((o) => !o)} style={{ marginLeft: 8, fontWeight: 600, fontSize: 11.5, background: "none", border: 0, color: "var(--accent)", cursor: "pointer" }}>
                   {ovOpen ? "schließen" : "von Hand setzen"}
                 </button>
+                {m?.check?.override && !ovOpen && (
+                  <button type="button" className="bd-link-btn" disabled={busy} onClick={() => void saveOverride(null)} title="Handwert entfernen, es zählt wieder der automatisch abgeglichene Marktwert" style={{ marginLeft: 8, fontWeight: 600, fontSize: 11.5, background: "none", border: 0, color: "var(--accent)", cursor: "pointer" }}>
+                    zurücksetzen
+                  </button>
+                )}
               </b>
             </div>
     {ovOpen && (
@@ -635,7 +640,7 @@ export function ArtikelDetail({ row, imageSrc, onClose, onRefresh }: { row: Sort
           />
         </label>
         <button type="submit" className="chip bd-dt-primary" disabled={busy || !(Number(ovInput.replace(",", ".")) > 0)}>
-          {busy ? "Speichert …" : "Setzen (180 Tage)"}
+          {busy ? "Speichert …" : "Setzen (90 Tage)"}
         </button>
         {m?.check?.override && (
           <button type="button" className="chip" disabled={busy} onClick={() => void saveOverride(null)}>
