@@ -187,8 +187,6 @@ export type ArenaFormatByDisciplineId = {
   tdmFormat?: "serie";
   /** FECHTEN PLANKE (15.12., lib/resolve/fechten-planke.ts): nur die neue Regel reist mit; ohne Feld rechnet Fechten wie vorher (Treffer-Treppe mit Mensur). */
   fechtenPlanke?: "planke";
-  /** SCHIRI (15.12., lib/resolve/schiri-regel.ts): nur die neue Regel reist mit (TDM-Respawn: Schiedsrichter pfeift Fouls); ohne Feld rechnet der Motor wie vorher. Nur TDM und "alle". */
-  schiri?: "an";
   climbing?: ClimbingFormat;
   /** Torwart- und Rollen-Regel in einem Wert (28.11., lib/resolve/hockey-rollen.ts): "alt" | "neu" | "rollen". */
   hockey?: HockeyFormat;
@@ -212,8 +210,8 @@ export type ArenaFormatByDisciplineId = {
   zeitfahrenStrecke?: ZeitfahrenStrecke;
   /** BAHN-KONTAKT (13.12., lib/resolve/bahn-kontakt.ts): Begegnung, Rausschub, Sturz und Support im Zeitfahren; fehlt unter "alt" (Umschlag byte-gleich). */
   bahnKontakt?: "neu";
-  /** SCHIRI (15.12., lib/resolve/schiri-regel.ts): ein Schiedsrichter pfeift die Kontakte im Zeitfahren; fehlt unter "alt" (Umschlag byte-gleich). */
-  schiri?: "neu";
+  /** SCHIRI (15.12., lib/resolve/schiri-regel.ts): ein Schiedsrichter pfeift die Kontakte im Zeitfahren ("neu") bzw. die Fouls im TDM-Respawn ("an", Nur TDM und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
+  schiri?: "an" | "neu";
   /** ZEITFAHREN-STRECKENTYP (14.12., lib/resolve/format-varianten.ts): der gezogene Typ dieses Spiels; fehlt in der Klassik-Strecke (Umschlag byte-gleich). */
   zeitfahrenTyp?: ZeitfahrenTyp;
   /** ZEITFAHREN-RUNDFAHRT (14.12., lib/resolve/zeitfahren-rundfahrt.ts): die drei Etappen des Spiels; fehlt ausser in einer Rundfahrt (Umschlag sonst byte-gleich). */
