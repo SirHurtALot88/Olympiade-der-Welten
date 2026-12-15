@@ -48,6 +48,8 @@ export type SchiriCharakter = {
   bestechlichkeit: number;
   /** Kurzer Einsatzlisten-Text, der vorher sichtbar ist. */
   steckbrief: string;
+  /** Schluessel der Standfigur im Figuren-Index (`data/generated/figuren-sprites.json`), wenn es eine gibt (Gehen und Pfiff). */
+  figur?: string;
 };
 
 export type SchiriSpieler = {
@@ -178,6 +180,16 @@ export const SCHIRI_POOL: readonly SchiriCharakter[] = [
   { id: "schiri-ottokar", name: "Schmierfink Ottokar", typ: "bestechlich", sehschaerfe: 0.7, schwellenVerschiebung: 0, bestechlichkeit: 0.85, steckbrief: "Hat immer eine offene Hand. Wer zahlt, wird uebersehen." },
   { id: "schiri-rubel", name: "Madame Rubel", typ: "bestechlich", sehschaerfe: 0.75, schwellenVerschiebung: 0, bestechlichkeit: 0.6, steckbrief: "Charmant, aufmerksam, kaeuflich - aber nicht jeden Tag." },
   { id: "schiri-halm", name: "Pfeifen-Halm", typ: "ausgewogen", sehschaerfe: 0.7, schwellenVerschiebung: 0, bestechlichkeit: 0, steckbrief: "Macht seinen Job, ohne dass man ihn bemerkt." },
+] as const;
+
+/**
+ * Die Schiris, die im TDM wirklich auf der Buehne stehen (15.12.): nur die mit Standfigur samt Gehen und Pfiff (PR #2350). Der Arena-Motor
+ * (`arena-engine/82-05-tdm-schiri.js`) fuehrt dieselben Zahlen; `tests/tdm-schiri-p10.test.ts` haelt beide gleich. Okto Binde ist blind
+ * und stolz darauf (Chris 12.12.), Brando Bizeps der Showman: sieht gut, pfeift gern, posiert nach dem Pfiff.
+ */
+export const SCHIRI_POOL_TDM: readonly SchiriCharakter[] = [
+  { id: "schiri-okto", name: "Okto Binde", typ: "blind", sehschaerfe: 0.4, schwellenVerschiebung: 0.03, bestechlichkeit: 0.1, steckbrief: "Blind und stolz darauf: pfeift nach Gehoer und Bauchgefuehl.", figur: "__schiri-okto-binde" },
+  { id: "schiri-brando", name: "Brando Bizeps", typ: "ausgewogen", sehschaerfe: 0.75, schwellenVerschiebung: -0.02, bestechlichkeit: 0, steckbrief: "Muskelberg mit Pfeife: sieht viel, pfeift gern und posiert danach.", figur: "__schiri-brando-bizeps" },
 ] as const;
 
 // ---------------------------------------------------------------------------------------------------------------------

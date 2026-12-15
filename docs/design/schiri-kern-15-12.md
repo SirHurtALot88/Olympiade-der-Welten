@@ -33,3 +33,7 @@ zustand = r.zustand;
 
 ## Nicht in diesem Baustein
 Liga-Strafen (Geld, Sperren), Doping, Bestechung als Spielzug des Managers (der Kern kennt nur den Wirkungsgrad `bestechung`), Revanche-Reaktion, Schiri-Anzeige in der Einsatzliste, Figur/Pose.
+
+## Stand Andocken TDM (15.12.)
+
+TDM ist angedockt (Baustein P10): `docs/design/schiri-tdm-15-12.md`. Zeitfahren, Mini-DM und Einsatzlisten-Anzeige stehen noch aus.
