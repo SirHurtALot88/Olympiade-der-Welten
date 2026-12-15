@@ -102,7 +102,15 @@ Alle drei Varianten ändern, wer Punkte bekommt (Falle gutgeschrieben, Krone ×1
 - **Effekte:** Flammenstoß, Funken, Papierfetzen, Explosion, Zischen und Glühen als Vorwarnung, Konfetti für den Rundensieg.
 - **Bau:** A mittel (vier Fallen, Auslösekreise, Schubs-Gutschrift), B mittel bis hoch (Wand-Zustand, Hebel-Kopplung, Fass-Radius), C niedrig bis mittel (Krone) plus Podest-Logik für die Rache.
 
-## Offene Fragen an Chris
+## Entscheidung von Chris (15.12., 12:27)
+
+- **A und C gefallen, damit wird weitergemacht**; alle Momente aus A und C sind gewollt. Der Bau wird zentral geplant, dieses Mockup bleibt unverändert als Vorlage.
+- **Fallen sind neutral und dürfen alle treffen**, auch den, der sie nutzt oder jagt (blinder Jäger in der Flamme, Tüftler am Hebel). Frage 2 ist damit mit Ja beantwortet.
+- **Wer besiegt ist, ist tot und kann nicht mehr handeln.** Die Besiegten bleiben in der Arena liegen, im Blut. Frage 3 ist damit entschieden: **die „Rache vom Gitter“ (Moment C2) entfällt**, ebenso das Gitter-Podest. Aus C bleibt die Krone (Kopfgeld, Treffer ×1,5 auf den Führenden, die Krone wandert).
+- **Folge fürs Mockup (noch nicht umgesetzt):** Im Mockup verblassen Besiegte nach etwa 2,8 s und Devlish steht in C auf dem Podest. Das gilt nicht mehr: die Tod-Animation endet im liegenden Körper, der bleibt sichtbar bis zum Ende der Runde. Im Spiel kommen die Liegenden bei der nächsten Runde mit der Grube neu.
+- Frage 1 (Häkchen) ist mit „A und C, alle Momente“ beantwortet.
+
+## Offene Fragen an Chris (beantwortet, siehe oben)
 
 1. Welche Momente nimmst du mit (Häkchen im Mockup, die Zeile oben rechts lässt sich kopieren)?
 2. Dürfen Fallen auch den treffen, der sie nutzt oder jagt (blinder Jäger in der Flamme, Tüftler am Hebel ungeschützt)? Das macht es spannender, kostet aber manchmal den Falschen.
