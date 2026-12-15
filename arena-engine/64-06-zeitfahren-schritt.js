@@ -573,12 +573,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const blk=(bx,by,w,farbe,a)=>{ ctx.globalAlpha=a; ctx.fillStyle=farbe; ctx.fillRect(Math.round(bx/g)*g,Math.round(by/g)*g,w*g,w*g); };
     ctx.save(); ctx.imageSmoothingEnabled=false;
     // Aufprall: Sternblitz mit acht Zacken, die in den ersten 22 % der Sperre aufgehen und verblassen
-    const eisA=k.art==="rutsch";
+    const eisA=k.art==="rutsch", ef=zfAbsListe?zfAbsGeb().effekt:ZF_ABS_GEB.frostpass.effekt;   // S3: Farben des Rutsch-Effekts je Gebiet (Eis blau, Sand/Schotter sandfarben)
     if(p<0.3){
       const q=p/0.3, r=(2+q*7)*g*sk, a=1-q*q;
       for(let i=0;i<8;i++){
         const w=i*Math.PI/4, l=(i%2?0.65:1)*r;
-        for(let n=1;n<=Math.ceil(l/g);n++){ blk(fx+Math.cos(w)*n*g,fy-8*g*sk+Math.sin(w)*n*g*0.7,1,n<l/g*0.5?(eisA?"#f2fbff":"#fff6c8"):(eisA?"#8fd0ff":"#ffb23a"),a); }
+        for(let n=1;n<=Math.ceil(l/g);n++){ blk(fx+Math.cos(w)*n*g,fy-8*g*sk+Math.sin(w)*n*g*0.7,1,n<l/g*0.5?(eisA?ef[0]:"#fff6c8"):(eisA?ef[1]:"#ffb23a"),a); }
       }
       blk(fx-g,fy-8*g*sk-g,2,"#ffffff",a);
       ctx.globalAlpha=a*0.55; ctx.strokeStyle="#ffe6a0"; ctx.lineWidth=g; ctx.beginPath(); ctx.ellipse(fx,fy,(3+q*10)*g*sk,(3+q*10)*g*sk*0.5,0,0,6.283); ctx.stroke();
@@ -589,7 +589,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const q=(p-0.05)/0.55, a=0.65*(1-q);
         for(let i=0;i<7;i++){
           const w=(i+u.id*0.7)*0.9, rr0=(2+q*6)*g*sk*(0.6+0.4*((i*37)%5)/5);
-          blk(x+Math.cos(w)*rr0,y+16+Math.sin(w)*rr0*0.45-q*4*g,2,eisA?(i%2?"#dff1ff":"#a9cfe8"):(i%2?"#b9aa8f":"#8d8070"),a);
+          blk(x+Math.cos(w)*rr0,y+16+Math.sin(w)*rr0*0.45-q*4*g,2,eisA?(i%2?ef[2]:ef[3]):(i%2?"#b9aa8f":"#8d8070"),a);
         }
       }
     } else {

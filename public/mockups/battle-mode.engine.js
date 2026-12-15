@@ -58004,13 +58004,13 @@
       // gemeinsam im Bild; im letzten Drittel gleitet die Kamera zum Opfer, das aufsteht und an den Ausgangspunkt zurueckkehrt.
       const za=zfIsoLaeuferZiel(halt.a), zb=zfIsoLaeuferZiel(halt.b), q=Math.max(0,Math.min(1,((rennT-halt.t0)/halt.dauer-0.4)/0.4)), w=halt.art==="abprall"?0.5:(Math.hypot(za[0]-zb[0],za[1]-zb[1])>12?1:0.5+0.5*q);   // ueber etwa 24 m Abstand (Messhebel qa) nur das Opfer
       zx=za[0]*(1-w)+zb[0]*w; zy=za[1]*(1-w)+zb[1]*w;
-      const eisSturz=halt.art==="sturz"&&halt.a===halt.b, titel=eisSturz?"Eissturz":halt.art==="sturz"?zfGefahr().titel:halt.art==="abprall"?"Abprall":"Tackle";
+      const eisSturz=halt.art==="sturz"&&halt.a===halt.b, titel=eisSturz?zfAbsGeb().sturz:halt.art==="sturz"?zfGefahr().titel:halt.art==="abprall"?"Abprall":"Tackle";
       if(k.einstellung!==titel||k.id!==halt.b.id){
         k.id=halt.b.id; k.cutSeit=rennT; k.cutBis=null; k.ansage="";
         k.x=zx; k.y=zy;      // harter Schnitt: Opfer sofort in der Bildmitte (bisher nur bei mehr als 3 Einheiten Abstand; bei Abfahrten und laengeren Strecken lag das Opfer sonst anfangs unten ausserhalb des Bildes)
         k.einstellung=titel; k.stufe=(halt.art==="raus"||halt.art==="abprall")&&zfAbsListe?"kontakt":"nah"; k.stufeSeit=rennT;
       }
-      k.grund=eisSturz?halt.b.n+" rutscht auf dem Eis aus":halt.a.n+" und "+halt.b.n+(halt.art==="sturz"?": Sturz von der Brücke":halt.art==="abprall"?": Angriff abgeprallt":": raus aus der Spur");
+      k.grund=eisSturz?halt.b.n+" rutscht "+zfAbsGeb().glattIn+" aus":halt.a.n+" und "+halt.b.n+(halt.art==="sturz"?": Sturz von der Brücke":halt.art==="abprall"?": Angriff abgeprallt":": raus aus der Spur");
     }else if(fok){
       const ziel=zfIsoLaeuferZiel(fok);
       if(k.id==null||!LAEUFER.some(o=>o.id===k.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; }
@@ -59665,7 +59665,7 @@
       tafel:zfRfTafelHalt()?{rest:+Math.max(0,zfRfTafel.bis-zfRfJetzt()).toFixed(2),...zfRfTafel.daten}:null};
   }
   // ==================== ZEITFAHREN: STRECKEN-ABSCHNITTE S2 (Frostpass, 14.12.): Untergrund, Spuren, Engstellen, Eis ====================
-  // Konzept: docs/design/strecken-abschnitte-14-12.md Abschnitte 3 bis 6 und 19 (S2). NUR mit dem Stempel streckenAbschnitte (zfAbAn, 61-12) UND im Gebiet Frostpass
+  // Konzept: docs/design/strecken-abschnitte-14-12.md Abschnitte 3 bis 6 und 19 (S2). NUR mit dem Stempel streckenAbschnitte (zfAbAn, 61-12) UND in einem Gebiet aus ZF_ABS_AN (S3: Frostpass, Wüstenpfad)
   // UND mit dem Kontakt-System (zfKoAn, wird mit dem Stempel eingeschaltet): sonst ist zfAbsListe null und jede Stelle, die danach fragt, bleibt bit-gleich
   // (Fingerabdruck). Kein rr(), kein Math.random(): alles aus kernHash und der Saat der Etappe. Neue Zustaende stehen modulweit (WeakMap, Array), nie am Laeufer.
   //
@@ -59684,6 +59684,19 @@
   //
   // NICHT in S2: Anstiege/Abfahrten bleiben beim Streckentyp (61-11/61-12), weil die Spannen dort das Hoehenprofil aendern wuerden; Windschatten gibt es im Zeitfahren
   // noch nicht (R5), der Anteil 0,8 im Schnee steht als Konstante bereit; die Figuren sind noch nicht 1:1 nach Groesse skaliert (eigene kleine Aufgabe).
+  // GEBIETE (S3, 15.12.): jedes Gebiet hat eigene Belaege. "tief" = langsamer Untergrund (wirkt wie vorher der Schnee: Tempo bis -14 %, Kraft x 1,2), "glatt" = rutschiger Untergrund
+  // (wirkt wie vorher das Eis: vorsichtig oder Risiko, je Laeufer hoechstens ein Sturz). Die Rechnung kennt weiter nur die Arten "schnee" und "eis" (Sonde, Tests); Name, Farben, Flecken
+  // und Texte stehen hier. Frostpass: Schnee/Eis. Wuestenpfad: Sand/Schotter (Dirt). Pal = vier Deckfarben der Zellen (hell bis dunkel), alpha = Deckung auf dem gemalten Weg.
+  const ZF_ABS_GEB=Object.freeze({
+    frostpass:Object.freeze({tief:"Schnee",glatt:"Eis",glattIn:"auf dem Eis",sturz:"Eissturz",art:"frost",alpha:Object.freeze([1,0.8]),
+      pal:Object.freeze({schnee:[[255,255,255],[240,246,253],[216,229,246],[188,208,236]],eis:[[226,244,255],[190,228,250],[158,212,242],[128,190,230]]}),
+      effekt:Object.freeze(["#f2fbff","#8fd0ff","#dff1ff","#a9cfe8"])}),
+    wuestenpfad:Object.freeze({tief:"Sand",glatt:"Schotter",glattIn:"auf dem Schotter",sturz:"Schottersturz",art:"wueste",alpha:Object.freeze([0.96,0.86]),
+      pal:Object.freeze({schnee:[[238,208,148],[226,190,126],[210,172,104],[192,152,88]],eis:[[176,126,92],[154,108,78],[132,92,66],[108,76,54]]}),
+      effekt:Object.freeze(["#fff0c8","#e0b060","#e6c88a","#b8905a"])})
+  });
+  const ZF_ABS_AN=Object.freeze(["frostpass","wuestenpfad"]);   // Gebiete mit Abschnitten (Moorwald, Hoellenschlund folgen nach der PM-Sichtung der Wueste)
+  const zfAbsGeb=()=>ZF_ABS_GEB[zfRfGebiet()]||ZF_ABS_GEB.frostpass;
   const ZF_ABS_L=290;   // Nennlaenge des Weges in Metern (S1: 280 bis 300): Meterabstaende in der RECHNUNG; Bild und Rechnung weichen hoechstens 5 % ab
   const ZF_ABS=Object.freeze({
     fs:(ZF_AB_FELD_M+ZF_AB_TRICHTER_M)/ZF_ABS_L,                       // Anteil des Weges fuer Startfeld und Trichter an jedem Ende (61-09)
@@ -59713,7 +59726,7 @@
   // Aufruf aus bauSpurt() (63-02), nach zfKontaktBauen. Jeder Bau (auch der Uebergang zur naechsten Etappe) zieht die Abschnitte neu aus der Saat der Etappe.
   function zfAbsBauen(){
     zfAbsListe=null; zfAbsBelag=[]; zfAbsBreite=[]; zfAbsSig="";
-    if(!zfAbAn()||!zfKoAn||zfRfGebiet()!=="frostpass")return;
+    if(!zfAbAn()||!zfKoAn||!ZF_ABS_AN.includes(zfRfGebiet()))return;
     const feld=zfRfGridAn(), saat=(ZF_ABS_QA&&ZF_ABS_QA.saat)||zfRfSaatEtappe(zfRfIdx), H=(k)=>kernHash(saat,k,0x5e2d), fs=ZF_ABS.fs, a=fs, b=1-fs;
     zfAbsSaat=saat;
     const brk=ZF_KO.bruecke, imBrk=(x0,x1)=>zfAbsUeber(x0,x1,brk[0],brk[1],0.01);
@@ -59837,7 +59850,7 @@
     const e={z:bz,risiko,X,integral:0,taumelte:false,gefallen:false};
     zfAbsEis.set(u,e);
     if(st){ if(risiko)st.eisRisiko++; else st.eisVorsicht++; }
-    if(!stumm&&(risiko||bahnFokus===u.id))schwebe({...laeuferSchwebeXY(u,-20),txt:risiko?"Eis: Risiko":"Eis: vorsichtig",life:1.4,crit:false,_laeufer:u.id});
+    if(!stumm&&(risiko||bahnFokus===u.id))schwebe({...laeuferSchwebeXY(u,-20),txt:zfAbsGeb().glatt+(risiko?": Risiko":": vorsichtig"),life:1.4,crit:false,_laeufer:u.id});
     return e;
   }
   // Aufruf in stepSpurt am Anfang jedes Schritts (nach zfKontaktSchritt): Eis (Taumeln, Sturz) und Tackle im Stau
@@ -59856,7 +59869,7 @@
           if(e.integral>=e.X){
             e.gefallen=true; st.stuerze++;
             zfKoSperre(u,zu,"rutsch",ZF_ABS.eis.sturzS,0.15); zfKoSchnittSetzen(u,u,"sturz");
-            feed(u.seite,u.n+" rutscht auf dem Eis aus und stürzt.",true,"Eis · "+(e.risiko?"Risiko gewählt":"vorsichtig")+" · Sturz kostet "+ZF_ABS.eis.sturzS.toFixed(1).replace(".",",")+" s","eisrutsch");
+            feed(u.seite,u.n+" rutscht "+zfAbsGeb().glattIn+" aus und stürzt.",true,zfAbsGeb().glatt+" · "+(e.risiko?"Risiko gewählt":"vorsichtig")+" · Sturz kostet "+ZF_ABS.eis.sturzS.toFixed(1).replace(".",",")+" s","eisrutsch");
             R.log.push({t:+rennT.toFixed(3),art:"rutsch",a:u.n,b:u.n,pos:+u.pos.toFixed(4),abstandM:0});
           } else if(!e.taumelte&&e.integral>=0.6*e.X){
             e.taumelte=true; st.ausrutscher++;
@@ -59920,7 +59933,7 @@
     const fracVon=(s)=>(s-w.EXT)/w.L;
     const vn=(x,y,sd)=>{ const x0=Math.floor(x), y0=Math.floor(y), fx=x-x0, fy=y-y0, u=fx*fx*(3-2*fx), v=fy*fy*(3-2*fy), h=(i,j)=>kernHash(x0+i,y0+j,sd);
       return (h(0,0)*(1-u)+h(1,0)*u)*(1-v)+(h(0,1)*(1-u)+h(1,1)*u)*v; };
-    const PAL={schnee:[[255,255,255],[240,246,253],[216,229,246],[188,208,236]], eis:[[226,244,255],[190,228,250],[158,212,242],[128,190,230]]};
+    const GB=zfAbsGeb(), PAL=GB.pal, QL=0.92;   // QL: die Zellen reichen nur bis 92 % der Wegbreite (PM 15.12.: die Eisflaeche lief unten ueber den Wegrand auf die Klippe)
     const TLS={schnee:leinwand(AW,AH,true), eis:leinwand(AW,AH,true)}, DS=0.13;
     for(const k in TLS){ TLS[k].getContext("2d").imageSmoothingEnabled=false; }
     zfAbsBelag.forEach((z,zi)=>{
@@ -59929,22 +59942,22 @@
       for(let s=sA;s<sB;s+=DS){
         const fm=fracVon(s+DS/2), env=zfAbsStaerke(z,fm); if(env<=0.01){ prev=null; continue; }
         const hb=Math.max(1,zfHHalbBreite(s+DS/2)), nq=Math.max(4,Math.round(2*hb/(DS*1.3))), row=[];
-        for(let qi=0;qi<=nq;qi++)row.push(scr(...rv(s,-1+2*qi/nq)));
-        const row1=[]; for(let qi=0;qi<=nq;qi++)row1.push(scr(...rv(s+DS,-1+2*qi/nq)));
+        for(let qi=0;qi<=nq;qi++)row.push(scr(...rv(s,QL*(-1+2*qi/nq))));
+        const row1=[]; for(let qi=0;qi<=nq;qi++)row1.push(scr(...rv(s+DS,QL*(-1+2*qi/nq))));
         for(let qi=0;qi<nq;qi++){
-          const qn=-1+2*(qi+0.5)/nq, qm=qn*hb, aq=Math.abs(qn);
+          const qn=-1+2*(qi+0.5)/nq, qm=qn*hb*QL, aq=Math.abs(qn);
           const n1=vn((s+zi*37)/3.2,qm/2.6+zi*11,0x51), n2=vn((s+zi*13)/1.6,qm/1.3,0x52), n2b=vn((s+zi*29)/0.55,qm/0.5,0x54), n3=kernHash(Math.round(s/DS)+zi*7919,qi,0x53), nz=0.62*n2+0.38*n2b;
           const cov=env*(1.05+0.5*(n1-0.5))+(schnee?0.12*aq:0);    // PM-Sichtung 15.12. (2): im Inneren keine Loecher (eckige dunkle Bloecke), Pflaster scheint nur ueber getoente Zellen durch; offene Stellen nur im auslaufenden Rand (env-Rampe)
           if(cov<=nz*0.9)continue;
           const sm=0.5*n1+0.5*n2, c=pal[Math.min(pal.length-1,Math.floor((sm*0.8+(1-env)*0.5+(schnee?0.12*(1-aq):0.0))*pal.length))];
           const P=[row[qi],row[qi+1],row1[qi+1],row1[qi]], mx=(P[0][0]+P[1][0]+P[2][0]+P[3][0])/4, my=(P[0][1]+P[1][1]+P[2][1]+P[3][1])/4;
           tl.fillStyle="rgb("+c[0]+","+c[1]+","+c[2]+")"; tl.beginPath();
-          P.forEach((pt,m)=>{ const dx=pt[0]-mx, dy=pt[1]-my, l=Math.hypot(dx,dy)||1, x=pt[0]+dx/l*2.6, y=pt[1]+dy/l*2.6; if(m)tl.lineTo(x,y); else tl.moveTo(x,y); });
+          P.forEach((pt,m)=>{ const aussen=(qi===0&&(m===0||m===3))||(qi===nq-1&&(m===1||m===2)), dx=pt[0]-mx, dy=pt[1]-my, l=Math.hypot(dx,dy)||1, e=aussen?0:2.6, x=pt[0]+dx/l*e, y=pt[1]+dy/l*e; if(m)tl.lineTo(x,y); else tl.moveTo(x,y); });
           tl.closePath(); tl.fill();
         }
       }
     });
-    rg.save(); rg.globalCompositeOperation="source-atop"; rg.globalAlpha=1; rg.drawImage(TLS.schnee,0,0); rg.globalAlpha=0.8; rg.drawImage(TLS.eis,0,0); rg.globalAlpha=1;
+    rg.save(); rg.globalCompositeOperation="source-atop"; rg.globalAlpha=GB.alpha[0]; rg.drawImage(TLS.schnee,0,0); rg.globalAlpha=GB.alpha[1]; rg.drawImage(TLS.eis,0,0); rg.globalAlpha=1;
     // PM-Sichtung 15.12. (2): die Naehte zwischen den gemalten Wegstuecken sind halbdurchsichtig (Alpha < 255) und zeichnen auf hellem Schnee feine graue Linien. Wo Belag liegt, wird die Deckung auf voll gesetzt.
     { const RD2=rg.getImageData(0,0,AW,AH), a2=RD2.data, sd=TLS.schnee.getContext("2d").getImageData(0,0,AW,AH).data, ed=TLS.eis.getContext("2d").getImageData(0,0,AW,AH).data;
       for(let o=3;o<a2.length;o+=4){ if(a2[o]>0&&a2[o]<255&&(sd[o]>0||ed[o]>0))a2[o]=255; }
@@ -59958,7 +59971,11 @@
       for(let i=0;i<n;i++){
         const h=(k)=>kernHash(zi*131+i,k,0x71),  s=s0+(0.05+0.9*h(1))*(s1-s0), fm=fracVon(s), st=zfAbsStaerke(z,fm), hb=zfHHalbBreite(s), q=(h(2)*2-1)*(hb-0.5), p=punkt(s,q);
         if(st<0.4)continue;
-        if(z.art==="schnee"){
+        if(GB.art==="wueste"){
+          // Sand: kleine Duenen-Wellen (hell oben, warmer Schatten darunter); Schotter: einzelne Kiesel verstreut, helle und dunkle, nie in einer Reihe (keine Linien)
+          if(z.art==="schnee"){ const nb=2+Math.floor(h(3)*4); for(let b=0;b<nb;b++){ const ox=(b-nb/2)*G*2.4+(h(4+b)-0.5)*3, oy=(h(10+b)-0.5)*2.4, bw=2+Math.floor(h(20+b)*3); blk(p[0]+ox,p[1]+oy+G,bw,1,"rgba(140,92,48,0.5)"); blk(p[0]+ox,p[1]+oy,bw,1,"rgba(255,236,190,0.9)"); } }
+          else { const nk=3+Math.floor(h(3)*4); for(let b=0;b<nk;b++){ const ox=(h(4+b)-0.5)*G*9, oy=(h(10+b)-0.5)*G*4, hell=h(20+b)<0.5; blk(p[0]+ox,p[1]+oy+G,1,1,"rgba(60,40,24,0.55)"); blk(p[0]+ox,p[1]+oy,1+(h(30+b)<0.4?1:0),1,hell?"rgba(226,196,156,0.9)":"rgba(70,46,32,0.85)"); } }
+        } else if(z.art==="schnee"){
           const nb=2+Math.floor(h(3)*5);
           for(let b=0;b<nb;b++){ const ox=(b-nb/2)*G*2.1+(h(4+b)-0.5)*3, oy=(h(10+b)-0.5)*2; blk(p[0]+ox,p[1]+oy+G,2+Math.floor(h(20+b)*2),1,"rgba(120,150,190,0.55)"); blk(p[0]+ox,p[1]+oy,2+Math.floor(h(20+b)*2),1,"rgba(255,255,255,0.92)"); }
         } else if(h(5)<0.62){
@@ -69593,12 +69610,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const blk=(bx,by,w,farbe,a)=>{ ctx.globalAlpha=a; ctx.fillStyle=farbe; ctx.fillRect(Math.round(bx/g)*g,Math.round(by/g)*g,w*g,w*g); };
     ctx.save(); ctx.imageSmoothingEnabled=false;
     // Aufprall: Sternblitz mit acht Zacken, die in den ersten 22 % der Sperre aufgehen und verblassen
-    const eisA=k.art==="rutsch";
+    const eisA=k.art==="rutsch", ef=zfAbsListe?zfAbsGeb().effekt:ZF_ABS_GEB.frostpass.effekt;   // S3: Farben des Rutsch-Effekts je Gebiet (Eis blau, Sand/Schotter sandfarben)
     if(p<0.3){
       const q=p/0.3, r=(2+q*7)*g*sk, a=1-q*q;
       for(let i=0;i<8;i++){
         const w=i*Math.PI/4, l=(i%2?0.65:1)*r;
-        for(let n=1;n<=Math.ceil(l/g);n++){ blk(fx+Math.cos(w)*n*g,fy-8*g*sk+Math.sin(w)*n*g*0.7,1,n<l/g*0.5?(eisA?"#f2fbff":"#fff6c8"):(eisA?"#8fd0ff":"#ffb23a"),a); }
+        for(let n=1;n<=Math.ceil(l/g);n++){ blk(fx+Math.cos(w)*n*g,fy-8*g*sk+Math.sin(w)*n*g*0.7,1,n<l/g*0.5?(eisA?ef[0]:"#fff6c8"):(eisA?ef[1]:"#ffb23a"),a); }
       }
       blk(fx-g,fy-8*g*sk-g,2,"#ffffff",a);
       ctx.globalAlpha=a*0.55; ctx.strokeStyle="#ffe6a0"; ctx.lineWidth=g; ctx.beginPath(); ctx.ellipse(fx,fy,(3+q*10)*g*sk,(3+q*10)*g*sk*0.5,0,0,6.283); ctx.stroke();
@@ -69609,7 +69626,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const q=(p-0.05)/0.55, a=0.65*(1-q);
         for(let i=0;i<7;i++){
           const w=(i+u.id*0.7)*0.9, rr0=(2+q*6)*g*sk*(0.6+0.4*((i*37)%5)/5);
-          blk(x+Math.cos(w)*rr0,y+16+Math.sin(w)*rr0*0.45-q*4*g,2,eisA?(i%2?"#dff1ff":"#a9cfe8"):(i%2?"#b9aa8f":"#8d8070"),a);
+          blk(x+Math.cos(w)*rr0,y+16+Math.sin(w)*rr0*0.45-q*4*g,2,eisA?(i%2?ef[2]:ef[3]):(i%2?"#b9aa8f":"#8d8070"),a);
         }
       }
     } else {

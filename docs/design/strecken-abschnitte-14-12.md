@@ -511,3 +511,16 @@ Dauer je Etappe in Anzeige-Sekunden (Etappe 1 / 2 / 3): Saat 7: 153 / 61 / 165, 
 - Weitere Gebiete: noch keine (Wüstenpfad, Moorwald, Höllenschlund haben ihre eigenen Wege und Bilder).
 
 **Aufnahme:** `scripts/aufnahme-strecken-abschnitte-14-12.mjs` hat neue Schalter: `--ereignis=schnee|eis|engstelle|rutsch|tackle|abprall`, `--minpos`, `--nach=<Sim-s,...>` (Folgebilder), `--qa='{"risiko":true,"sturz":true,"tackle":"ok"}'` `--layout=<Zahl>` (anderes Streckenbild; Messhebel `__arena.zfAbschnitteQa({saat})`), `--vor=<Sim-s>` (Bild früher) und `--pause` (hält im Kontaktmoment an). Layout 5 hat Engstellen, eine Eisfläche mit Sturz und zwei Tackles (Camille ▶ Gram, Gram ▶ Camille). Bilder: `/mnt/project-files/strecken-s2/`. Test: `tests/strecken-abschnitte-s2.test.ts`.
+
+## 22. Scheibe S3 (15.12.): Abschnitte im Wüstenpfad (dunkel), Moorwald und Höllenschlund folgen
+
+Das Modul `61-13` ist jetzt nach Gebieten geschnitten (Tabelle `ZF_ABS_GEB`, Liste `ZF_ABS_AN`): Abschnitte, Spannen, Engstellen, Tackle (nur bis 1,4 m in der Rechnung) und Eis-Regel sind überall gleich, nur **Name, Farben, Flecken und Texte** hängen am Gebiet. Die Rechnung kennt weiter die Arten `schnee` (langsamer Untergrund) und `eis` (rutschiger Untergrund); in der Sonde heißen sie unverändert so.
+
+- **Wüstenpfad: Sand und Schotter.** Sand = tiefer Sand (wie vorher der Schnee: Tempo bis −14 %, Kraft ×1,2). Schotter = loser Dirt-Untergrund (wie vorher das Eis: vorsichtig oder Risiko, je Läufer höchstens ein Sturz je Fläche, Text „rutscht auf dem Schotter aus“, Regie-Titel „Schottersturz“, Staub in Sandfarbe). Gemalt aus denselben feinen Zellen mit Rauschkarte wie der Frostpass-Schnee (weiche, unregelmäßige Ränder, das Pflaster scheint am Rand durch), Sand hell mit kleinen Dünen-Wellen, Schotter erdbraun mit einzelnen Kieseln (keine Linien, keine Reihen). Felsen an den Engstellen sind die Wüsten-Felsen aus `zf-requisiten/wuestenpfad`. Keine PixelLab-Bestellung.
+- **Wegrand-Fehler im Frostpass behoben:** die Zellen reichen nur noch bis 92 % der Wegbreite, und am äußeren Rand wird nicht mehr nach außen aufgeweitet. Die Eisfläche läuft nicht mehr über den Randstein auf die Klippe (Bild `frostpass-eis-wegrand-fix.jpg`). Gilt für alle Gebiete.
+- Zwischenzeit-Tafeln stehen unverändert nie auf der Fahrbahn (Gegenseite, Abstand nach größter Halbbreite im Umkreis).
+- Moorwald (Matsch/Bohlen) und Höllenschlund (Asche/Lavakruste) sind noch **nicht** freigeschaltet (nach PM-Sichtung der Wüste).
+
+**Zahlen (nur Motor, `bahnLauf`, keine Messläufe), Etappe 3 in Anzeige-Sekunden, Saaten 7/11/23, Frostpass und Wüstenpfad gleich:** flach 157/155/154, bergig 165/162/161, Kopfstein 172/171/170, Dirt 181/179/176. Fingerabdruck GESAMT `651201f3ecfb` unverändert.
+
+**Offener Punkt (nicht durch den Belag allein):** Mit einer Kopfstein- oder Dirt-Etappe im Satz liegt die Rundfahrt bei etwa 6:36 bis 6:50 und damit über der Ausnahme „bis 6:30“ (die 6:22 aus S1/S2 galten für flach und bergig). Das gilt im Frostpass genauso; die Dauer-Obergrenze im Motor-Test ist deshalb auf 410 s gestellt. Entscheidung für den PM/Chris: Streckentyp-Dauer oder Belag-Anteil je Typ anpassen (braucht Messläufe, nur nach Chris' Ja).
