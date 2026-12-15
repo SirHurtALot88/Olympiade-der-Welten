@@ -1,0 +1,167 @@
+{
+ "t_pappwand_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a long straight stage prop wall made of beige cardboard panels, seen diagonally from a corner, running from the lower left to the upper right, a crude painted grey stone brick pattern on the cardboard, a flat top edge with frayed torn paper, both the long front face and the short thin end face visible, small wooden triangle braces at the back, the wall is tall and plain, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 15501,
+  "zweck": "G6 Pappwand heil, Iso-Schraege (Laufrichtung links unten nach rechts oben, im Spiel spiegelbar)",
+  "gen": [
+   256,
+   192
+  ],
+  "datum": "2026-12-15T13:36:01Z",
+  "gen_vorher": 1595.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1594.032,
+  "dateien": [
+   "t_pappwand_iso.png"
+  ],
+  "groesse": [
+   256,
+   192
+  ]
+ },
+ "t_dornen": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a long low hedge of thick dark thorny bramble with sharp long spikes and a few dead red leaves, seen diagonally from a corner, running from the lower left to the upper right, a dense tangled wall of thorns about waist high, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 15502,
+  "zweck": "O09/G9 Dornenhecke, gerades Stueck ca. 3 m breit und 1 m hoch",
+  "gen": [
+   160,
+   112
+  ],
+  "datum": "2026-12-15T13:36:40Z",
+  "gen_vorher": 1594.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1593.032,
+  "dateien": [
+   "t_dornen.png"
+  ],
+  "groesse": [
+   160,
+   112
+  ]
+ },
+ "t_band": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a short wooden and iron treadmill conveyor belt, a flat dark leather belt with cross slats stretched over thick wooden rollers in a low wooden frame with iron gears at the ends, seen diagonally from a corner, running from the lower left to the upper right, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 15503,
+  "zweck": "O11 Gegenlauf-Band, Laufband mit Rollen ca. 3 m lang",
+  "gen": [
+   192,
+   128
+  ],
+  "datum": "2026-12-15T13:37:00Z",
+  "gen_vorher": 1593.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1592.032,
+  "dateien": [
+   "t_band.png"
+  ],
+  "groesse": [
+   192,
+   128
+  ]
+ },
+ "t_platten": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a small square patch of nine square grey stone floor slabs in three rows, three of the slabs glow with a warm orange light and carved runes, the others are dark and worn, thin dark gaps between the slabs, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters",
+  "saat": 15504,
+  "zweck": "O08 Leuchtplattenfeld, 3x3 Steinplatten, einige leuchten",
+  "gen": [
+   160,
+   128
+  ],
+  "datum": "2026-12-15T13:37:16Z",
+  "gen_vorher": 1592.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1591.032,
+  "dateien": [
+   "t_platten.png"
+  ],
+  "groesse": [
+   160,
+   128
+  ]
+ },
+ "t_dornen2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a thick tangle of dead leafless black twisted thorn branches with many long sharp pale yellow thorns pointing in all directions, a barbed thicket barrier about waist high, no leaves, no flowers, no grass, no planter box, seen diagonally from a corner, running from the lower left to the upper right, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 15505,
+  "zweck": "O09/G9 Dornenhecke, zweiter Versuch (erster war Pflanzkasten mit Gras und Bluete)",
+  "gen": [
+   160,
+   112
+  ],
+  "datum": "2026-12-15T13:37:52Z",
+  "gen_vorher": 1591.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1590.032,
+  "dateien": [
+   "t_dornen2.png"
+  ],
+  "groesse": [
+   160,
+   112
+  ]
+ }
+}
