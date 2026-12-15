@@ -6,7 +6,7 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Varianten-Mockup nach docs/design/disziplinen-spannung-15-12.md, Abschnitt 8. Doku: docs/design/hockey-varianten-15-12.md.
-     Drei gestellte Iso-Szenen (A Linien lesen, B Groll und Strafbank, C Schlussminute). NICHTS ist gerechnet: jede Figur folgt einem Drehbuch aus Zeitmarken.
+     Drei gestellte Iso-Szenen (A Linien lesen, B Strafschießen, C Groll und Strafbank). NICHTS ist gerechnet: jede Figur folgt einem Drehbuch aus Zeitmarken.
      Figuren, Steinwand, Eis (Kulissenbild), Zuschauer, Puck, Strafbank und Schiri sind vorhandene Bilder; Tore, Bande, Bänke, Taktiktafel, Torlicht, Handschuhe und Linien sind gezeichnete Platzhalter.
      Aufruf: ?v=A|B|C, &t=Sekunde, &pause=1, &karte=1 (ganze Halle) -->
 <style>
@@ -577,7 +577,7 @@ VAR.A={id:"A",name:"Linien lesen",T:26,halle:"arena",pole:["Heim vorn","Gast vor
       {k:[[0,6.6,6.4],[2.5,9.2,6.6],[5,11.8,6.8],[6.6,13.0,7.0],[8.6,15.0,7.2],[15.2,16.2,6.6],[17.4,8.0,6.8],[26,8.0,6.8]],o:{pill:[[.2,1.6,"Defensive"]]}},
       {k:[[0,6.6,10.8],[2.5,9.4,10.8],[5,12.0,10.7],[6.6,13.2,10.8],[8.6,15.2,10.2],[15.2,16.4,10.0],[17.4,8.6,10.0],[26,8.6,10.0]],o:{pill:[[.2,1.6,"Defensive"]]}},
       {k:[[0,6.2,8.7],[19.5,6.2,8.7],[19.9,6.15,9.0],[21.0,6.2,8.9],[26,6.2,8.8]],o:Object.assign({a:[[19.85,.6,"angriff"]],pill:[[.2,1.6,"Torwart"]]},TWH)},
-      {k:[[0,11.4,9.8],[2.0,13.6,9.8],[4.0,15.8,9.8],[5.4,17.4,9.6],[6.6,18.0,9.6],[8.6,15.0,9.0],[12.0,15.6,8.9],[15.2,14.4,11.0],[17.4,12.2,10.9],[20.0,12.0,10.8],[22.0,11.6,8.2],[24.0,12.4,8.4],[26,14.0,8.6]],o:{a:[[18.95,.5,"angriff"]]}},
+      {k:[[0,11.4,9.8],[2.0,13.6,9.8],[4.0,15.8,9.8],[5.4,17.4,9.6],[6.6,18.0,9.6],[8.6,15.0,9.2],[12.0,15.6,9.2],[15.2,14.4,11.0],[17.4,12.2,10.9],[20.0,12.0,10.8],[22.0,11.6,8.2],[24.0,12.4,8.4],[26,14.0,8.6]],o:{a:[[18.95,.5,"angriff"]]}},
       {k:[[0,13.5,12.2],[3.0,16.2,12.2],[5.0,17.0,12.2],[6.6,17.2,12.2],[8.6,16.8,11.8],[12.0,16.6,11.8],[14.0,17.4,12.0],[14.5,18.0,12.0],[15.0,17.8,12.0],[15.2,17.4,12.0],[17.4,11.8,12.2],[26,11.8,12.2]],o:{}},
       {k:[[0,10.6,6.8],[3,13.8,6.8],[5,16.2,6.6],[6.6,17.0,6.4],[8.6,15.8,8.2],[12.0,16.0,8.4],[15.2,15.4,8.8],[17.4,11.2,10.6],[19.0,10.8,9.6],[19.5,10.8,9.6],[20.2,10.0,9.4],[20.8,9.2,9.7],[22.0,10.4,10.2],[26,12.0,10.4]],
        o:{a:[[19.45,.6,"angriff"]],pill:[[19.4,20.4,"schießt aus dem Slot"],[20.6,22.0,"zu spät"]]}},
@@ -620,8 +620,67 @@ VAR.A={id:"A",name:"Linien lesen",T:26,halle:"arena",pole:["Heim vorn","Gast vor
   juryHtml(t){ const ck=t>=11.2&&t<16, wz2=t>=19; return schiedsgericht([{n:"SR",w:"Schiedsrichter",s:ck?"sauberer Check, Puck am Mann":"sieht die Linie",z:ck?"erlaubt":"–",k:ck?"gruen":""},{n:"ST",w:"Strafe",s:"keine",z:"–"},{n:"PU",w:"Puste",s:wz2?"Center 14 %, Ersatz 96 %":"alle über 40 %",z:wz2?"Wechsel":"–",k:wz2?"gelb":""}],"Gewechselt wird nach Puste, nicht nach Uhr."); } };
 
 
-// ===== B · Groll und Strafbank =====
-VAR.B={id:"B",name:"Groll und Strafbank",T:26,halle:"arena",pole:["Heim vorn","Gast vorn"],ausschnitt:"Foul bis Faustkampf",
+// ===== B · Strafschießen =====
+VAR.B={id:"B",name:"Strafschießen",T:26,halle:"nacht",pole:["Heim vorn","Gast vorn"],ausschnitt:"Schütze gegen Torwart",
+  regel:"Das ganze Spiel als Strafschießen: fünf Schützen je Team, einer allein gegen den Torwart. Der Schütze wählt Finte, Direktschuss oder Umlaufen, der Torwart Ecke, Rausgehen oder Pokecheck. Bei Gleichstand: Sudden Death.",
+  warum:"Jeder Schuss ist ein Duell der Köpfe: wer liest wen richtig?",
+  preis:"Keine neue Pose (Stufe 1). Neu: Torlicht, Funken, Rundenanzeige. Später mit Freigabe: Schusspose, Hechtsprung des Torwarts.",
+  momente:[["Finte: der Torwart fällt drauf rein","Runde 1. Der Heim-Center läuft allein an, täuscht nach rechts. Der Gast-Torwart geht mit und liegt in der falschen Ecke, der Puck geht in die andere. Tor, 1 : 0."],
+           ["Parade: der Torwart liest die Ecke","Runde 3. Der Gast-Flügel ist ungeduldig und schießt früh. Der Heim-Torwart geht ihm entgegen, liest die Ecke und lenkt den Puck zur Seite ab. Es bleibt 2 : 1."],
+           ["Sudden Death: Pokecheck und Nachschuss","3 : 3 nach fünf Runden. Der Heim-Flügel läuft an, der Gast-Torwart fährt raus und haut mit dem Schläger nach dem Puck. Der Puck springt weg, der Schütze holt ihn sich und schiebt ihn ins leere Tor."]],
+  minuten:[["Aufstellung: jedes Team nennt seine Schützen. Runde 1 und 2: Finte gegen Torwart.","Ein Torwart, der auf jede Finte fällt, verliert die ersten Runden.","Runde 1 bis 2"],
+           ["Runden 3 und 4: Die Torwarte lesen die Muster der Schützen. Der Druck steigt.","Ein früher Schuss ist leichter zu lesen als eine späte Finte.","Runde 3 bis 4"],
+           ["Runde 5: Wer zurückliegt, muss treffen. Der Torwart wird zum Gesicht des Spiels.","Eine einzige Parade beendet die Runde.","Runde 5"],
+           ["Gleichstand: Sudden Death. Jeder Fehler ist das Ende, der Torwart wagt den Pokecheck.","Der Pokecheck kann ein Tor kosten oder retten.","Sudden Death"]],
+  bogen:[[0,0],[.5,.1],[1,0],[1.5,.2],[2,-.1],[2.5,.3],[3,0],[3.5,.4],[4,.5]],
+  skript(){ const b={F:[],T:26}; b.zAt=()=>0; const W=[[0,0,-1]];
+    KADER(b,[
+      {k:[[0,14.0,8.9],[0.8,14.0,8.9],[2.4,17.6,8.2],[3.2,19.6,9.2],[3.7,20.4,8.6],[4.0,20.5,8.4],[5.4,19.6,9.4],[7.2,14.0,11.1],[8.4,9.4,10.8],[9.2,8.0,12.8],[26,8.0,12.8]],
+       o:{a:[[3.95,.5,"angriff"]],schau:[[4.4,1,0]],pill:[[.2,1.4,"Playmaker"],[2.8,4.0,"Finte nach rechts"]]}},
+      {k:[[0,12.8,12.8],[15.6,12.8,12.8],[17.4,14.0,8.9],[17.9,14.0,8.9],[19.5,16.8,8.8],[20.5,18.8,8.7],[21.0,19.6,8.8],[21.6,19.2,9.8],[22.1,19.6,10.5],[22.9,21.0,10.3],[26,21.2,10.3]],
+       o:{a:[[22.85,.5,"angriff"],[19.4,.4,"angriff"]],schau:W,pill:[[.2,1.4,"Scorer"],[19.6,20.8,"Finte um den Torwart"],[21.7,22.5,"Puck weg"],[22.6,23.4,"Nachschuss"]]}},
+      {k:[[0,11.6,12.8]],o:{schau:W,pill:[[.2,1.4,"Scorer"]]}},
+      {k:[[0,10.4,12.8]],o:{schau:W,pill:[[.2,1.4,"Defensive"]]}},
+      {k:[[0,9.2,12.8]],o:{schau:W,pill:[[.2,1.4,"Defensive"]]}},
+      {k:[[0,6.2,8.7],[10.2,6.2,8.7],[11.2,6.8,8.9],[12.3,6.9,8.9],[12.7,6.6,9.6],[13.4,6.5,9.4],[15.0,6.4,8.9],[26,6.2,8.7]],
+       o:Object.assign({a:[[12.55,.6,"angriff"]],pill:[[.2,1.4,"Torwart"],[11.2,12.4,"geht entgegen"],[12.6,13.8,"liest die Ecke: Parade"]]},TWH)},
+      {k:[[0,16.2,12.8]],o:{schau:W,pill:[[.2,1.4,"Playmaker"]]}},
+      {k:[[0,17.4,12.8]],o:{schau:W,pill:[[.2,1.4,"Scorer"]]}},
+      {k:[[0,15.0,12.8],[7.6,15.0,12.8],[9.2,14.0,8.9],[9.6,14.0,8.9],[11.0,10.4,9.2],[12.0,8.6,8.9],[12.3,8.4,8.9],[13.0,9.0,9.6],[14.6,14.8,11.6],[15.2,15.0,12.8],[26,15.0,12.8]],
+       o:{a:[[12.25,.5,"angriff"]],schau:W,pill:[[.2,1.4,"Scorer"],[11.1,12.3,"schießt früh"],[13.0,14.4,"zu leicht gelesen"]]}},
+      {k:[[0,18.6,12.8]],o:{schau:W}},
+      {k:[[0,19.8,12.8]],o:{schau:W}},
+      {k:[[0,21.9,8.7],[3.2,21.6,9.0],[4.1,21.8,9.4],[5.0,21.9,9.2],[5.8,21.9,8.7],[18.8,21.9,8.7],[19.8,21.3,8.8],[20.6,20.7,8.8],[21.0,20.7,8.8],[21.6,20.8,8.8],[22.9,21.2,9.0],[23.6,21.5,9.0],[26,21.6,9.0]],
+       o:Object.assign({a:[[4.05,.6,"angriff"],[20.95,.6,"angriff"],[22.95,.6,"angriff"]],pill:[[.2,1.4,"Torwart"],[3.2,4.1,"geht mit der Finte"],[4.2,5.6,"falsche Ecke"],[20.6,21.6,"Pokecheck"],[23.0,24.2,"zu spät"]]},TWG)}
+    ]);
+    SCHIRI(b,[[0,14.8,6.6],[18.0,14.8,6.6],[19.6,17.6,6.2],[26,17.6,6.2]]);
+    b.ball=[{typ:"liegt",t0:0,t1:.8,x:14.0,y:8.9},{typ:"trag",t0:.8,t1:4.0,fig:0},{typ:"flug",t0:4.0,t1:4.4,vonFig:0,nach:[22.4,8.3,6]},{typ:"liegt",t0:4.4,t1:7.2,x:22.8,y:8.3},
+      {typ:"liegt",t0:7.2,t1:9.4,x:14.0,y:8.9},{typ:"trag",t0:9.4,t1:12.3,fig:8},{typ:"flug",t0:12.3,t1:12.7,vonFig:8,nach:[6.6,9.6,2]},{typ:"flug",t0:12.7,t1:13.3,von:[6.6,9.6,2],nach:[8.8,11.4,0],bogen:3},{typ:"liegt",t0:13.3,t1:15.0,x:8.8,y:11.4},
+      {typ:"liegt",t0:15.0,t1:17.8,x:14.0,y:8.9},{typ:"trag",t0:17.8,t1:21.0,fig:1},{typ:"flug",t0:21.0,t1:21.6,vonFig:1,nach:[19.5,10.4,0],bogen:3},{typ:"liegt",t0:21.6,t1:22.0,x:19.5,y:10.4},{typ:"trag",t0:22.0,t1:22.9,fig:1},
+      {typ:"flug",t0:22.9,t1:23.3,vonFig:1,nach:[22.4,8.9,6]},{typ:"liegt",t0:23.3,t1:26.1,x:22.8,y:8.9}];
+    b.fx=[{typ:"tag",t:1.0,figs:[0,11],text:"Runde 1 von 5: Heim schießt zuerst",dauer:1.9},{typ:"tag",t:3.1,figs:[0,11],text:"Finte: der Torwart geht mit",dauer:1.6},{typ:"tag",t:4.5,figs:[0,11],text:"Tor: 1 : 0",dauer:1.9},
+      {typ:"tag",t:9.8,figs:[8,5],text:"Runde 3: der Gast-Schütze ist ungeduldig",dauer:1.9},{typ:"tag",t:12.5,figs:[5,8],text:"Der Torwart liest die Ecke: Parade",dauer:2.0},
+      {typ:"tag",t:17.5,figs:[1,11],text:"Sudden Death: 3 : 3, wer trifft, gewinnt",dauer:2.0},{typ:"tag",t:20.6,figs:[11,1],text:"Pokecheck: der Torwart haut den Puck weg",dauer:2.0},{typ:"tag",t:23.3,figs:[1,11],text:"Nachschuss ins leere Tor: Heim gewinnt 4 : 3",dauer:2.4}];
+    b.fx2=[{typ:"tor",t:4.4,x:22.2,y:8.3,col:"255,226,140"},{typ:"stern",t:4.4,figs:[0]},{typ:"funke",t:12.7,x:6.6,y:9.6},{typ:"funke",t:21.0,x:20.2,y:8.8},{typ:"pfiff",t:21.0,fig:12},{typ:"tor",t:23.3,x:22.2,y:8.9,col:"255,226,140"},{typ:"stern",t:23.3,figs:[1]}];
+    b.fx3=[{typ:"torlicht",t:4.4,t1:5.8,x:GL2,y:MY},{typ:"krach",t:21.0,x:20.2,y:8.7},{typ:"torlicht",t:23.3,t1:26.1,x:GL2,y:MY}];
+    b.hi=[hiF(0,.8,4.0),hiF(8,9.4,12.3),hiF(1,17.8,21.0)];
+    b.pub=PUB; b.pubHinten=true; b.jubel=[[4.6,6.2],[23.4,26.1]];
+    b.kam=[[0,[0,11],2.4],[1.0,[0,11],2.8],[2.6,[0,11],3.4],[3.8,[0,11],3.8],[5.0,[0,11],3.2],[6.6,[0,1],2.6],[8.4,[8,5],2.6],[10.4,[8,5],3.2],[12.0,[8,5],3.8],[13.4,[5,8],3.2],[14.8,[1,8],2.6],[16.8,[1,11],2.6],[18.8,[1,11],3.2],[20.4,[1,11],3.9],[22.0,[1,11],3.8],[24.0,[1,11],3.4]];
+    b.mom=[[1.0,7.0],[9.0,15.6],[17.4,25.8]]; return b; },
+  hud(t){ const sit=t<8.2?0:t<16.4?1:2, zeit=sit===0?"Runde 1 von 5":sit===1?"Runde 3 von 5":"Sudden Death", st=sit===0?[t<4.4?0:1,0]:sit===1?[2,1]:[t<23.3?3:4,3], vor=sit===0?(t<4.4?"Gleichstand":"Führung 1"):sit===1?"Führung 1":(t<23.3?"Gleichstand":"Sieg");
+    const dn=sit===0?["Schütze gegen Torwart",t<4.4?"allein auf den Torwart":"Tor"]:sit===1?["Schütze gegen Torwart",t<12.7?"Gast schießt":"Parade"]:["Sudden Death",t<23.3?"Jeder Fehler zählt":"Tor entscheidet"];
+    let s=hudKopf("Halle",zeit,st,dn,vor);
+    if(sit===0){ s+=wz("Schütze",TEAMS[0].col,t<3.2?"läuft an, täuscht":"Schuss in die freie Ecke","Playmaker sucht die Lücke",t>=3.2)+wz("Torwart",TEAMS[1].col,t<3.2?"wartet":"geht mit der Finte","fällt auf die Finte herein",t>=3.2);
+      s+=kiw("Heim-Center spielt mit dem Kopf","Torwart reagiert früh","Finte statt Schuss"); }
+    else if(sit===1){ s+=wz("Schütze",TEAMS[1].col,t<11?"läuft an":"schießt früh","ungeduldig, Rückstand",t>=11)+wz("Torwart",TEAMS[0].col,t<11.2?"wartet":"geht entgegen, liest die Ecke","Parade lenkt den Puck ab",t>=11.2);
+      s+=kiw("Gast-Flügel ungeduldig","Rückstand","früher Schuss, leicht zu lesen"); }
+    else { s+=wz("Schütze",TEAMS[0].col,t<19.4?"läuft an":t<21?"will um den Torwart":"holt den Puck, schiebt ein","nach dem Pokecheck nicht aufgegeben",t>=19.4)+wz("Torwart",TEAMS[1].col,t<20.6?"fährt raus":"Pokecheck, Puck weg","wagt alles gegen den Läufer",t>=20.6);
+      s+=kiw("Gast-Torwart mutig","Sudden Death","Pokecheck"); }
+    s+='<div class="zf">Gestellte Szene, nichts gerechnet. Strafschießen wie in der Engine, hier als ganzes Format.</div>'; return s; },
+  juryHtml(t){ const g=t>=4.4, g2=t>=23.3, p=t>=12.7, pk=t>=21.0; return schiedsgericht([{n:"SR",w:"Schiedsrichter",s:g2?"Tor gültig, Sieg Heim":g&&t<8?"Tor gültig":pk?"Pokecheck erlaubt":"sieht zu",z:g2||(g&&t<8)?"Tor":pk?"ok":"–",k:g2||(g&&t<8)?"gruen":""},{n:"TW",w:"Torwart",s:p&&t<16?"Parade, Heim-Torwart":pk&&t<23.3?"Pokecheck, Gast-Torwart":"wartet",z:p&&t<16?"1":pk?"1":"–",k:p&&t<16||pk?"gelb":""},{n:"SD",w:"Reihenfolge",s:t<8.2?"Heim zuerst":t<16.4?"Gast an der Reihe":"Heim, Sudden Death",z:t<8.2?"1":t<16.4?"3":"6"}],"Jeder Schütze nur einmal, danach der Nächste. Bei 2 gegen 2 hält der Verteidiger das Tor."); } };
+
+// ===== C · Groll und Strafbank =====
+VAR.C={id:"C",name:"Groll und Strafbank",T:26,halle:"arena",pole:["Heim vorn","Gast vorn"],ausschnitt:"Foul bis Faustkampf",
   regel:"Dreck hat Folgen: Wer foult, sitzt auf der Strafbank und sein Team ist in Unterzahl. Das Opfer kann ausfallen. Ein Groll wird mit Handschuhen beantwortet, Power und Health entscheiden, beide gehen auf die Bank.",
   warum:"Man schaut, ob der Gefoulte seine Rache bekommt und ob die Überzahl reicht.",
   preis:"Keine neue Pose (Stufe 1). Neu: Strafzähler, Handschuhe, Blut, Pfiff. Später mit Freigabe: Prügel-Posen, Niederschlag, Parade.",
@@ -679,70 +738,6 @@ VAR.B={id:"B",name:"Groll und Strafbank",T:26,halle:"arena",pole:["Heim vorn","G
     s+='<div class="zf">Gestellte Szene, nichts gerechnet. Strafen wie in der Rechnung: 2 Min sind 8 s Spielzeit.</div>'; return s; },
   juryHtml(t){ const f=t>=4.6, pf=t>=22.5, vl=t>=13.2; return schiedsgericht([{n:"SR",w:"Schiedsrichter",s:t>=22.5?"Faustkampf, trennt":f?"Stockschlag":"sieht das Spiel",z:t>=22.5?"5 Min":f?"2 Min":"–",k:t>=22.5||f?"kreuz":""},{n:"BK",w:"Strafbank",s:t>=22.5?"Heim-Center und Gast-Flügel":t>=7.0&&t<15?"Gast-Flügel":"leer",z:t>=22.5?"2":t>=7.0&&t<15?"1":"0",k:(t>=22.5||(t>=7&&t<15))?"gelb":""},{n:"VL",w:"Verletzt",s:vl?"Gast-Block, Bein":"niemand",z:vl?"1":"–",k:vl?"kreuz":""}],"Dreck hat Folgen: Strafe für den Täter, Ausfall für das Opfer."); } };
 
-// ===== C · Schlussminute =====
-VAR.C={id:"C",name:"Schlussminute",T:26,halle:"nacht",pole:["Heim vorn","Gast vorn"],ausschnitt:"Auszeit bis Ausgleich",
-  regel:"Letzte 62 Sekunden, Heim liegt 2 : 3 zurück. Heim nimmt die Auszeit (einmal je Spiel, das Spiel steht), holt den Torwart vom Eis, bringt einen sechsten Feldspieler. Der Gast klärt auf das leere Tor.",
-  warum:"Man schaut auf die Uhr: wie lange geht das Wagnis mit dem leeren Tor gut?",
-  preis:"Keine neue Pose (Stufe 1). Neu: Taktiktafel, Torlicht, Sirene, leeres Tor. Später mit Freigabe: Schusspose, Parade, Jubel.",
-  momente:[["Auszeit: Torwart raus","Das Spiel steht. Heim fährt zur Bank, der Trainer malt auf die Tafel. Der Torwart geht, ein sechster Feldspieler springt aufs Eis. Der Gast ruht aus und bleibt beim Riegel."],
-           ["Der Befreiungsschlag aufs leere Tor","Heim gewinnt das Bully und spielt um den Gast-Block herum. Ein Pass wird abgefangen, der Verteidiger schießt den Puck über das ganze Eis aufs leere Tor. Der Heim-Verteidiger jagt zurück und fegt den Puck weg."],
-           ["Ausgleich in der letzten Sekunde","Sechs Sekunden. Der Schuss von der Blauen wird geblockt, der Puck springt zurück. Ein Schuss über den Riegel, der Torwart hält, der Abpraller kommt zum freien Flügel. Tor, Sirene, 3 : 3."]],
-  minuten:[["Drittel 3 beginnt: 2 : 3, die Mannschaften kennen die Lage. Der Rückstand färbt jede Entscheidung.","Wer zu früh alles riskiert, verliert den Torwart umsonst.","Drittel 3, Beginn"],
-           ["Die Uhr läuft ab: Auszeit und Torwart-Wechsel bei etwa 60 Sekunden.","Der Gast gleicht mit Zeitspiel das Tempo aus.","Drittel 3, Mitte"],
-           ["Torwart raus: sechs gegen fünf, der Gast schützt die Führung mit dem Riegel.","Ein Befreiungsschlag ins leere Tor entscheidet das Spiel.","Drittel 3, Ende"],
-           ["Letzte Sekunden: Schuss, Block, Abpraller, Tor oder Schluss. Danach Verlängerung oder Strafstoßschießen.","Ein einziger Fehlpass beendet es.","Schlusssirene"]],
-  bogen:[[0,-.2],[.5,-.3],[1,-.4],[1.5,-.5],[2,-.25],[2.5,-.55],[3,-.6],[3.5,-.2],[4,.1]],
-  skript(){ const b={F:[],T:26}; b.zAt=()=>0;
-    KADER(b,[
-      {k:[[0,18.4,7.0],[0.25,18.4,7.0],[3.6,12.1,11.0],[5.6,12.1,11.0],[8.6,19.2,6.1],[9.8,19.0,6.2],[11.6,19.2,8.6],[14.0,18.8,9.0],[15.4,18.4,9.0],[17.4,19.2,8.6],[20.2,19.4,8.9],[22.6,19.2,8.8],[26,19.2,8.8]],
-       o:{a:[[9.05,.5,"angriff"],[21.65,.5,"angriff"]],schau:[[3.0,0,1]],pill:[[.3,1.6,"Playmaker"],[9.0,10.0,"gewinnt das Bully"]]}},
-      {k:[[0,19.2,5.2],[0.25,19.2,5.2],[3.6,10.7,11.0],[5.6,10.7,11.0],[8.6,18.4,4.8],[16.0,18.4,5.0],[16.8,16.0,5.0],[18.0,18.4,5.4],[18.6,18.8,5.4],[19.6,19.2,5.6],[22.6,19.4,6.4],[23.5,19.6,6.4],[26,19.7,6.5]],
-       o:{a:[[18.55,.5,"angriff"],[23.65,.6,"angriff"]],schau:[[3.0,0,1]],pill:[[.3,1.6,"Scorer"],[22.7,23.6,"steht frei"]]}},
-      {k:[[0,19.0,11.4],[0.25,19.0,11.4],[3.6,13.6,12.9],[5.6,13.6,12.9],[8.6,18.2,8.0],[10.0,18.0,8.2],[12.0,17.8,9.0],[14.0,18.0,10.0],[16.0,17.4,10.2],[17.4,19.2,10.0],[26,19.2,10.0]],o:{schau:[[3.0,0,1]],pill:[[.3,1.6,"Scorer"],[19.0,20.4,"Sichtschutz"]]}},
-      {k:[[0,16.4,6.4],[0.25,16.4,6.4],[3.6,9.8,11.8],[5.6,9.8,11.8],[8.6,15.8,6.4],[9.6,16.4,6.6],[12.6,16.4,6.6],[14.0,13.0,6.2],[15.4,9.8,5.2],[16.0,9.6,5.2],[18.6,17.0,6.8],[26,17.0,6.8]],
-       o:{a:[[15.95,.5,"angriff"],[19.55,.6,"angriff"],[9.45,.5,"angriff"]],schau:[[3.0,0,1]],pill:[[.3,1.6,"Defensive"],[16.0,17.2,"weiter Pass"],[19.5,20.5,"Schuss von der Blauen"]]}},
-      {k:[[0,16.4,10.8],[0.25,16.4,10.8],[3.6,13.0,11.9],[5.6,13.0,11.9],[8.6,15.8,10.8],[10.0,16.8,10.8],[12.0,16.8,10.8],[13.0,13.6,10.2],[13.9,10.4,9.4],[14.7,7.0,8.9],[15.2,6.8,8.8],[16.6,8.2,9.2],[20.0,16.6,10.8],[26,16.8,10.8]],
-       o:{a:[[10.45,.5,"angriff"],[14.65,.6,"angriff"]],schau:[[3.0,0,1]],pill:[[.3,1.6,"Defensive"],[12.6,13.8,"liest den Befreiungsschlag"],[14.1,15.2,"fegt den Puck weg"]]}},
-      {k:[[0,6.2,8.7],[2.6,6.2,8.7],[3.6,7.0,10.6],[4.2,7.8,12.4],[4.8,7.9,14.6],[26,7.6,14.7]],o:Object.assign({hoch:[[4.55,5.1,8]],pill:[[.3,1.6,"Torwart"],[2.7,3.8,"Torwart geht"],[8.8,16.0,"Tor leer, Torwart auf der Bank"]]},TWH)},
-      {k:[[0,20.6,7.8],[0.25,20.6,7.8],[3.6,17.4,11.8],[5.6,17.4,11.8],[7.2,19.4,9.6],[8.6,20.4,6.0],[9.5,20.4,6.0],[10.5,20.9,7.2],[26,20.9,7.2]],o:{a:[[9.05,.5,"angriff"]],schau:[[3.0,0,1]]}},
-      {k:[[0,20.8,6.2],[0.25,20.8,6.2],[3.6,18.4,11.0],[5.6,18.4,11.0],[8.6,20.8,4.9],[10.5,20.9,5.6],[26,20.9,5.6]],o:{schau:[[3.0,0,1]]}},
-      {k:[[0,20.6,8.8],[0.25,20.6,8.8],[3.6,16.6,12.8],[5.6,16.6,12.8],[8.6,17.6,9.6],[11.0,17.6,9.6],[12.4,15.4,8.4],[13.4,12.6,7.8],[14.2,9.8,8.0],[14.7,7.7,8.5],[15.0,7.8,8.6],[15.6,8.0,9.2],[16.6,8.6,10.6],[20.5,13.6,11.6],[26,15.4,11.2]],
-       o:{a:[[14.6,.5,"angriff"],[14.95,.6,"treffer"]],schau:[[3.0,0,1]],pill:[[8.8,12.4,"Zielläufer bei der Blauen"],[13.2,14.6,"jagt dem Puck nach"],[15.3,16.6,"zu spät, kommt nicht mehr zurück"]]}},
-      {k:[[0,21.2,9.6],[0.25,21.2,9.6],[3.6,19.4,11.8],[5.6,19.4,11.8],[8.6,21.2,9.8],[10.0,20.9,10.4],[12.3,20.9,10.4],[12.5,20.4,10.1],[13.0,20.5,10.2],[14.0,20.9,10.4],[26,20.9,10.4]],
-       o:{a:[[12.4,.5,"angriff"],[12.95,.5,"angriff"],[19.85,.6,"treffer"]],schau:[[3.0,0,1]],pill:[[12.3,13.6,"fängt den Pass ab"],[13.0,14.2,"klärt weit"],[19.7,20.9,"blockt mit dem Körper"]]}},
-      {k:[[0,20.8,10.8],[0.25,20.8,10.8],[3.6,20.2,12.8],[5.6,20.2,12.8],[8.6,20.9,11.8],[26,20.9,12.0]],o:{schau:[[3.0,0,1]],pill:[[9.0,12.0,"Riegel"]]}},
-      {k:[[0,21.9,8.7],[22.4,21.9,8.7],[22.8,21.85,9.5],[23.6,21.85,9.5],[24.0,21.85,9.3],[26,21.9,9.2]],o:Object.assign({a:[[22.75,.6,"angriff"],[23.95,.6,"angriff"]],pill:[[22.6,23.6,"hält den Schuss"],[23.7,24.6,"zu spät rübergerutscht"]]},TWG)}
-    ]);
-    SCHIRI(b,[[0,15.6,4.6],[5.8,15.6,4.6],[7.4,19.6,4.5],[26,19.6,4.5]]);
-    figur(b,"camille",0,[[0,9.2,14.7],[4.7,9.2,14.7],[5.0,9.4,13.9],[5.5,9.0,13.0],[5.6,9.0,13.0],[7.0,13.0,13.4],[8.6,17.4,11.2],[9.6,17.8,11.0],[10.4,18.4,11.4],[11.5,19.4,11.6],[12.0,19.4,11.6],[14.0,18.6,12.0],[15.8,18.4,12.6],[17.4,19.4,11.9],[26,19.5,11.9]],{kz:"E1",schau:[[0,0,-1]],hoch:[[4.95,5.55,8]],a:[[22.45,.5,"angriff"],[11.55,.5,"angriff"]],pill:[[4.8,6.4,"sechster Feldspieler"],[11.9,12.6,"Pass zum Slot"]]});
-    figur(b,"enforcer",0,[[0,11.2,14.9]],{kz:"TR",schau:[[0,0,-1]],pill:[[2.8,5.4,"Trainer: Torwart raus"]]});
-    b.ball=[{typ:"liegt",t0:0,t1:9.05,x:19.8,y:6.0},{typ:"trag",t0:9.05,t1:9.5,fig:0},{typ:"flug",t0:9.5,t1:9.9,vonFig:0,nachFig:3},{typ:"trag",t0:9.9,t1:10.5,fig:3},{typ:"flug",t0:10.5,t1:10.95,vonFig:3,nachFig:4},{typ:"trag",t0:10.95,t1:11.5,fig:4},{typ:"flug",t0:11.5,t1:11.9,vonFig:4,nachFig:13},
-      {typ:"trag",t0:11.9,t1:12.3,fig:13},{typ:"flug",t0:12.3,t1:12.5,vonFig:13,nach:[19.7,10.2,3]},{typ:"flug",t0:12.5,t1:12.7,von:[19.7,10.2,3],nachFig:9},{typ:"trag",t0:12.7,t1:12.95,fig:9},{typ:"flug",t0:12.95,t1:14.75,vonFig:9,nach:[7.0,8.9,3]},{typ:"flug",t0:14.75,t1:15.4,von:[7.0,8.9,3],nach:[9.6,5.2,3]},
-      {typ:"trag",t0:15.4,t1:16.0,fig:3},{typ:"flug",t0:16.0,t1:16.8,vonFig:3,nachFig:1},{typ:"trag",t0:16.8,t1:18.55,fig:1},{typ:"flug",t0:18.55,t1:19.0,vonFig:1,nachFig:3},{typ:"trag",t0:19.0,t1:19.6,fig:3},{typ:"flug",t0:19.6,t1:19.9,vonFig:3,nach:[20.9,10.35,8]},{typ:"flug",t0:19.9,t1:20.5,von:[20.9,10.35,8],nachFig:0,bogen:8},
-      {typ:"trag",t0:20.5,t1:21.65,fig:0},{typ:"flug",t0:21.65,t1:22.15,vonFig:0,nachFig:13,bogen:4},{typ:"trag",t0:22.15,t1:22.45,fig:13},{typ:"flug",t0:22.45,t1:22.85,vonFig:13,nach:[22.2,9.3,16],bogen:12},{typ:"flug",t0:22.85,t1:23.5,von:[22.0,9.4,10],nach:[19.6,6.5,3],bogen:8},{typ:"trag",t0:23.5,t1:23.7,fig:1},{typ:"flug",t0:23.7,t1:24.1,vonFig:1,nach:[22.3,8.35,6]},{typ:"liegt",t0:24.1,t1:26.1,x:22.9,y:8.4}];
-    b.fx=[{typ:"tag",t:0.5,figs:[0,14],text:"Auszeit: das Spiel steht, Heim holt Luft",dauer:1.9},{typ:"tag",t:3.3,figs:[14,0],text:"Taktik: Torwart raus, sechster Feldspieler",dauer:2.2},{typ:"tag",t:5.0,figs:[13,5],text:"Der Torwart geht, ein Feldspieler springt aufs Eis",dauer:2.0},
-      {typ:"tag",t:9.2,figs:[0,6],text:"Bully: der Center gewinnt es",dauer:1.7},{typ:"tag",t:11.0,figs:[4,13],text:"6 gegen 5: der Puck wandert um den Riegel",dauer:1.9},{typ:"tag",t:12.5,figs:[9],text:"Pass abgefangen: Befreiungsschlag aufs leere Tor",dauer:2.0},{typ:"tag",t:14.4,figs:[4,8],text:"Der Verteidiger fegt den Puck von der Linie",dauer:1.9},
-      {typ:"tag",t:18.6,figs:[1,3],text:"Noch sechs Sekunden: Pass zurück zur Blauen",dauer:1.7},{typ:"tag",t:19.9,figs:[3,9],text:"Schuss geblockt, der Puck springt zurück",dauer:1.9},{typ:"tag",t:22.5,figs:[13,11],text:"Schuss über den Riegel: der Torwart hält",dauer:1.8},{typ:"tag",t:23.8,figs:[1,11],text:"Abpraller zum freien Flügel: Tor, 3 : 3",dauer:2.2},
-      {typ:"tafel",t:3.0,t1:5.6,x:11.2,y:14.3}];
-    b.fx2=[{typ:"pfiff",t:.25,fig:12},{typ:"funke",t:9.1,x:19.8,y:6.0},{typ:"funke",t:14.75,x:7.0,y:8.9},{typ:"funke",t:19.9,x:20.9,y:10.4},{typ:"funke",t:22.85,x:22.0,y:9.4},{typ:"tor",t:24.1,x:22.3,y:8.35,col:"255,226,140"},{typ:"stern",t:24.1,figs:[1]}];
-    b.fx3=[{typ:"torlicht",t:24.1,t1:26.1,x:GL2,y:MY},{typ:"krach",t:19.9,x:20.9,y:10.4}];
-    b.hi=[hiF(5,2.8,5.0),hiF(4,13.4,15.2),hiF(1,23.5,24.1)];
-    b.pub=PUB; b.pubHinten=true; b.jubel=[[24.2,26.1]];
-    b.kam=[[0,[0,1,2],2.6],[1.2,[0,14],2.6],[3.0,[0,13,14],3.2],[4.6,[5,14],3.4],[5.6,[14,0],3.0],[8.6,[0,6],3.4],[10.4,[3,4],2.8],[12.0,[13,9],3.4],[13.2,[9,4],2.8],[14.4,[4,8],3.8],[15.6,[3],3.0],[17.4,[1,3],2.8],[19.0,[3,8],3.4],[20.5,[0,8],3.8],[22.0,[13,11],3.6],[23.4,[1,11],3.6],[24.6,[1,11],3.0]];
-    b.mom=[[1.6,5.4],[9.0,15.2],[18.4,25.6]]; return b; },
-  hud(t){ const sit=t<6.0?0:t<16.6?1:2, st=t<24.1?[2,3]:[3,3];
-    const sek=sit===0?62:sit===1?Math.max(0,Math.round(31-(t-8.6)*1)):Math.max(0,6-(t-18.4)); const uhrz=sit===2?(t<18.4?"0:06":(Math.max(0,sek)).toFixed(1).replace(".",",")):uhr(sek);
-    const zeit="Drittel 3 · "+(sit===0?"1:02":sit===1?uhr(sek):uhrz);
-    const dn=sit===0?["Auszeit","1 von 1"]:sit===1?["6 gegen 5","Torwart draußen"]:(t<24.1?["Letzte Sekunden","Tor leer"]:["Ausgleich","Verlängerung"]);
-    let s=hudKopf("Halle · Flutlicht",zeit,st,dn,t<24.1?"Rückstand 1":"Gleichstand");
-    if(sit===0){ s+=wz("Auszeit",TEAMS[0].col,"Heim holt Luft","Torwart raus, sechster Feldspieler")+wz("Gast",TEAMS[1].col,"ruht aus","Puste steigt, Riegel bleibt");
-      s+=kiw("Heim-Trainer mutig","Rückstand 1, 62 Sekunden","Torwart raus"); }
-    else if(sit===1){ s+=wz("Angriff",TEAMS[0].col,t<12.5?"um den Riegel spielen":"Pass abgefangen","sechs Feldspieler gegen fünf",t>=12.5)+wz("Abwehr",TEAMS[1].col,t<12.5?"Riegel vor dem Tor":"Befreiungsschlag aufs leere Tor","der Heim-Verteidiger liest ihn",t>=12.5);
-      s+=kiw("Gast-Trainer vorsichtig","Führung 3 : 2, 0:31","Riegel statt Konter"); }
-    else { s+=wz("Angriff",TEAMS[0].col,t<19.9?"Schuss von der Blauen":t<22.5?"Abpraller, Sichtschutz":t<24.1?"Schuss über den Riegel":"Tor in letzter Sekunde","jede Sekunde zählt",t>=24.1)+wz("Abwehr",TEAMS[1].col,t<19.9?"Block bereit":t<22.5?"Körper in die Schusslinie":"Torwart rutscht auf den Pfosten","der Riegel hält fast",false);
-      s+=kiw("Heim-Scorer lauert","Abpraller, Torwart am falschen Pfosten","Direktschuss in die freie Ecke"); }
-    s+='<div class="zf">Gestellte Szene, nichts gerechnet. Auszeit, Torwart-Wechsel und Riegel sind Entscheidungen mit Preis.</div>'; return s; },
-  juryHtml(t){ const aus=t<6.0, leer=t>=3.8, tor=t>=24.1; return schiedsgericht([{n:"SR",w:"Schiedsrichter",s:aus?"Auszeit Heim, Spiel steht":t<24.1?"lässt laufen":"Tor gültig",z:aus?"Auszeit":tor?"Tor":"–",k:aus?"gelb":tor?"gruen":""},{n:"TW",w:"Heim-Torwart",s:leer?"auf der Bank, Tor leer":"im Tor",z:leer?"leer":"–",k:leer?"kreuz":""},{n:"ST",w:"Strafen",s:"keine",z:"–"}],"Jede Wahl hat einen Preis: Wer den Torwart zieht, riskiert das leere Tor."); } };
 
 ladeVariante(VAR[(Q.get("v")||"A").toUpperCase()]?(Q.get("v")||"A").toUpperCase():"A",()=>requestAnimationFrame(takt));
 </script>

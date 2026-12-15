@@ -1,4 +1,4 @@
-# Hockey spannend machen: drei Varianten (15.12.)
+# Hockey spannend machen: drei Varianten (15.12., Stand nach Chris' Rückmeldung)
 
 Mockup: `public/mockups/hockey-varianten-15-12.html` (Aufruf `?v=A|B|C`, `&t=Sekunde`, `&pause=1`, `&karte=1` für die ganze Halle). Standbilder: `/mnt/project-files/hockey-varianten/`.
 Grundlage: `docs/design/disziplinen-spannung-15-12.md` (Abschnitte 5, 6, 8), Vorlage `docs/design/football-varianten-15-12.md` und der Kontakt-Check in `docs/design/spiel-bibel.md`. Nur Mockup und Doku: keine Wertung, keine Matrix, keine neuen Posen.
@@ -23,32 +23,33 @@ Sechs gegen sechs, jeder mit Rolle. Der Puckführer wählt Schuss oder Pass (Zie
 3. **Frischer Läufer: Wechsel und Konter.** Der Center hat 14 % Puste und fährt zur Bank, Camille springt über die Bande, holt den Abpraller, weiter Pass, Alleingang, Tor (3 : 2).
 Preis: keine neue Pose; neu gezeichnet Zielstriche, Eisspray, Torlicht, Bank mit Ersatzleuten.
 
-### B · Groll und Strafbank (Dreck mit Folgen)
+### B · Strafschießen (Chris' Wahl, neu gebaut)
+Das ganze Spiel als Strafschießen (die Engine kennt es schon, hier als Format): fünf Schützen je Team, einer allein gegen den Torwart. Der Schütze wählt Finte, Direktschuss oder Umlaufen, der Torwart Ecke, Rausgehen oder Pokecheck. Gleichstand: Sudden Death. Die wartenden Spieler stehen in einer Reihe an der Bande.
+1. **Finte: der Torwart fällt drauf rein.** Runde 1, der Heim-Center täuscht nach rechts, der Gast-Torwart geht mit, Tor, 1 : 0.
+2. **Parade: der Torwart liest die Ecke.** Runde 3, der Gast-Flügel ist ungeduldig und schießt früh, der Heim-Torwart geht entgegen und lenkt ab, es bleibt 2 : 1.
+3. **Sudden Death: Pokecheck und Nachschuss.** 3 : 3, der Gast-Torwart fährt raus und haut nach dem Puck (Abstand etwa 1,1), der Schütze holt sich den Puck und schiebt ihn ins leere Tor, 4 : 3.
+Preis: keine neue Pose; neu Rundenanzeige, Torlicht, Funken. Später mit Freigabe: Schusspose, Hechtsprung des Torwarts.
+
+### C · Groll und Strafbank (Alternative zum Schießen: Dreck mit Folgen, Faustkampf bestätigt)
 1. **Stockschlag und Pfiff.** Der Gast-Flügel (Groll 8 von 10) schlägt dem Center auf die Hand, Pfiff, 2 Minuten (8 s Spielzeit) auf die Strafbank, Zähler läuft.
 2. **Überzahl: das Karussell.** Fünf gegen vier, der Puck wandert um den Gast-Dreieck-Block, ein Verteidiger wirft sich in den Schuss und ist verletzt (humpelt zur Bank), der Torwart hält den nächsten Schuss.
 3. **Handschuhe fallen.** Der Gefoulte (nachtragend) sucht seinen Täter, Handschuhe, drei Schläge, Power und Health entscheiden, der Schiri trennt, beide je 5 Minuten auf die Strafbank, Gast spielt mit einem Verteidiger weniger.
-Preis: keine neue Pose; neu Strafzähler, Handschuhe auf dem Eis, Blut, Pfiff. Später mit Freigabe: Prügel-Posen, Niederschlag.
+Dies ist die frühere Variante B aus dem ersten Entwurf, jetzt als C. Der Faustkampf ist von Chris bestätigt. Preis: keine neue Pose; neu Strafzähler, Handschuhe auf dem Eis, Blut, Pfiff. Später mit Freigabe: Prügel-Posen, Niederschlag.
 
-### C · Schlussminute (Uhr, leeres Tor, Ausgleich)
-Heim liegt 2 : 3 zurück, 62 Sekunden.
-1. **Auszeit: Torwart raus.** Das Spiel steht, der Trainer malt auf die Tafel, der Torwart geht, ein sechster Feldspieler springt aufs Eis.
-2. **Der Befreiungsschlag aufs leere Tor.** Ein Pass wird abgefangen, der Puck fliegt über das ganze Eis aufs leere Tor, der Heim-Verteidiger jagt zurück und fegt ihn von der Linie, der Gegenspieler kommt zu spät.
-3. **Ausgleich in der letzten Sekunde.** Wand aus fünf Gast-Spielern, Schuss geblockt, Schuss über den Riegel gehalten, Abpraller zum freien Flügel, Tor, Sirene, 3 : 3.
-Preis: keine neue Pose; neu Taktiktafel, Torlicht, Sirene.
 
 ## 4. Kontakt-Check (grob, ✓ gezeigt, ~ teilweise)
 
-| Frage | A | B | C |
+| Frage | A | B Strafschießen | C Groll und Strafbank |
 |---|---|---|---|
 | 1 Bild = Wertung | ✓ | ✓ | ✓ |
-| 2 Kontakt bei Nähe | ✓ Check | ✓ Schlag, Block, Faust | ~ Block, Sweep |
-| 3 Rollen sichtbar | ✓ | ✓ | ✓ |
-| 4 Persönlichkeit sichtbar | ✓ Neigung im HUD | ✓ Groll | ✓ Mut des Trainers |
-| 5 Dreck mit Folgen | ~ Check ohne Strafe | ✓ Strafbank, Verletzung | ~ keine Strafe |
-| 6 Spannung, Comebacks | ~ | ✓ | ✓ |
-| 7 Dauer 3 bis 5 Minuten | ✓ | ✓ | ✓ |
+| 2 Kontakt bei Nähe | ✓ Check | ~ Pokecheck, sonst Duell auf Abstand | ✓ Schlag, Block, Faust |
+| 3 Rollen sichtbar | ✓ | ✓ Schütze, Torwart | ✓ |
+| 4 Persönlichkeit sichtbar | ✓ Neigung im HUD | ✓ ungeduldig, mutig | ✓ Groll |
+| 5 Dreck mit Folgen | ~ Check ohne Strafe | ~ nur Pokecheck | ✓ Strafbank, Verletzung |
+| 6 Spannung, Comebacks | ~ | ✓ Sudden Death | ✓ |
+| 7 Dauer 3 bis 5 Minuten | ✓ | ~ eher 3 Minuten, mit Runden-Pausen | ✓ |
 | 8 Varianten | ✓ | ✓ | ✓ |
-| 9 Mehrere Wege | ✓ Schuss, Pass, Konter | ✓ Überzahl, Block, Rache | ✓ Schuss, Befreiung, Wand |
+| 9 Mehrere Wege | ✓ Schuss, Pass, Konter | ✓ Finte, Schuss, Umlaufen, Pokecheck | ✓ Überzahl, Block, Rache |
 
 Rein auf dem Papier, nichts gerechnet: Bild = Wertung wird erst beim Bau eines gewählten Entwurfs geprüft.
 
@@ -56,20 +57,22 @@ Rein auf dem Papier, nichts gerechnet: Bild = Wertung wird erst beim Bau eines g
 
 Die Szenen zeigen 6 gegen 6 (Torwart plus fünf). Die Engine kennt es schon: **Torwart ab 3 Spielern je Seite**, bei **2 gegen 2 kein Torwart** und dann genau ein Offensiver und ein Defensiver. Rollen fallen von der kleinsten Wirkung her weg: erst zweiter Verteidiger und zweiter Flügel, dann der Ersatzspieler (Wechsel A3) und der Trainer.
 - 6: Torwart, Center, zwei Flügel, zwei Verteidiger (wie gezeigt).
-- 5 und 4: ein Flügel bzw. ein Verteidiger weniger; Pass-Wahl (A1), Check (A2), Stockschlag (B1) und Faustkampf (B3) laufen unverändert.
-- 3: Torwart, ein Offensiver, ein Defensiver. Check, Wechsel und Faustkampf gehen. Auszeit und leeres Tor (C1, C2) gehen nur mit Torwart, also ab 3.
-- 2: kein Torwart. In A gibt es keinen Pass (nur ein Offensiver): die Wahl heißt Schuss, Check oder Ausweichen; B3 (Faustkampf) und B1 gehen weiter, C entfällt, weil es kein leeres Tor gibt. **Strafbank** gibt es nur, solange mindestens drei Feldspieler übrig bleiben (Engine: `HK_STRAFE_MIN_FELD=3`); bei zwei bis drei Feldspielern ersetzt ein Freischuss die Strafe. Das ist als offene Baufrage vermerkt.
+- 5 und 4: ein Flügel bzw. ein Verteidiger weniger; Pass-Wahl (A1), Check (A2), Stockschlag (C1) und Faustkampf (C3) laufen unverändert.
+- 3: Torwart, ein Offensiver, ein Defensiver. Check, Wechsel und Faustkampf gehen. Das Strafschießen (B) braucht einen Torwart, also ab 3 (bei 2 gegen 2 hält der Verteidiger).
+- 2: kein Torwart. In A gibt es keinen Pass (nur ein Offensiver): die Wahl heißt Schuss, Check oder Ausweichen; C1 (Stockschlag) und C3 (Faustkampf) gehen weiter. **Strafbank** gibt es nur, solange mindestens drei Feldspieler übrig bleiben (Engine: `HK_STRAFE_MIN_FELD=3`); bei zwei bis drei Feldspielern ersetzt ein Freischuss die Strafe. Das ist als offene Baufrage vermerkt.
+- Strafschießen (B): jedes Team nennt so viele Schützen, wie es Feldspieler hat (höchstens fünf); bei 2 gegen 2 hält der Verteidiger das Tor, weil es dort keinen Torwart gibt. Jeder Schütze schießt einmal, danach Sudden Death.
 - Der Wechsel (A3) nutzt Kaderspieler außerhalb der Slots; ob die Engine das heute so zählt, ist beim Bau zu prüfen.
 
-## 5. Empfehlung
+## 5. Empfehlung und Chris' Rückmeldung
 
-**A als Grundlage, dazu aus B Strafbank, Überzahl und Groll-Antwort (Faustkampf nur bei hohem Groll, selten), aus C Auszeit und leeres Tor als Endphasen-Regel.** Begründung: A macht die Entscheidungen sichtbar und erbt den TDM-Körper am saubersten. B ist die Dreck-Variante: sie zeigt, dass Foulen etwas kostet, und liefert von selbst Überzahl-Momente. C bringt die Comeback-Spannung, die die Engine als Endphase schon kennt (Torwart raus, Riegel).
+**Chris (15.12. 12:17):** A normales Spiel, B Strafschießen, Faustkampf gibt es im Hockey, Posen dürfen später vorgeschlagen werden (vorher gibt es einen großen Lauf, der sammelt, welche Animationen für Synergien gebraucht werden). Er wünscht sich für C eine Variante, die besser ist als das Schießen.
+**Vorschlag:** A als Grundlage; C (Groll, Strafbank, Überzahl, Faustkampf) als Zutat in A und als Alternative zum Schießen, weil sie mit echten Körperkontakten, Strafen und Überzahl das normale Spiel dichter macht, statt es zu ersetzen. B bleibt als Format, wenn ein Spiel kurz und hart enden soll. Die frühere Schlussminute (Auszeit, leeres Tor) ist nicht mehr im Mockup, aber im ersten Stand dieses PR nachzusehen und als Zutat für A denkbar.
 
 ## 6. Offene Fragen an Chris
 
-1. Soll der **Faustkampf** (Handschuhe fallen, beide auf die Bank) ins Hockey, oder bleibt es bei Strafen ohne Schlägerei?
-2. Sollen **Auszeit und leeres Tor** (C) ins Spiel, oder reicht die vorhandene Endphase ohne Auszeit?
-3. Dürfen die Posen **Schuss, Torwart-Parade, Niederschlag** später mit Kostenschätzung vorgeschlagen werden (Stufe 2)?
+1. Soll C (Groll und Strafbank) als dritte Variante bleiben, oder wünschst du dir etwas ganz anderes, zum Beispiel Verlängerung drei gegen drei?
+2. Soll das Strafschießen das ganze Spiel sein (B) oder nur das Ende nach Gleichstand?
+3. Auszeit und leeres Tor aus der früheren Schlussminute: als Zutat für A mitnehmen?
 
 ## 7. Technik und Aufnahme
 
