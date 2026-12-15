@@ -235,12 +235,61 @@ Summe bis einschließlich P4: **rund 135 Generationen (2,7 % des Monatsbudgets).
 ## 7. Fragen an Chris
 
 1. **Stufe 1 so?** Jubel, Sprung, Schwung, Sitzen mit der Probe aus Abschnitt 6 (zuerst eine Art, eine Figur, 1 Generation, dann Halt)? Oder lieber andere vier?
-2. **Menschenkader zuerst?** Die 14 Figuren von D-P (und später Franky und Ramona) bekommen die Arten zuerst; die KI-Teams bleiben beim Rückfall, bis du die Probe gesehen hast.
-3. **Diagonalen prüfen?** Eine reine Leseprüfung (0 Generationen), ob die schrägen Aktionsbilder bei PixelLab schon fertig liegen, bevor irgendetwas bestellt wird.
+2. **Menschenkader zuerst:** beantwortet (13:01), gesetzt. Die 14 Figuren von D-P (und später Franky und Ramona) bekommen die Arten zuerst; die KI-Teams bleiben beim Rückfall, bis du die Probe gesehen hast.
+3. **Diagonalen:** beantwortet (13:01): werden nachgeholt, eigener Auftrag. Eine reine Leseprüfung (0 Generationen) kann vorher klären, was bei PixelLab schon fertig liegt.
 4. **Showcase und Eiskunstlauf:** Singen, Tanzen, Verbeugen und die Eislauf-Posen bleiben vorerst Stufe 2 (nicht beauftragt, Wünsche aus nur 2 Disziplinen). Richtig so?
 
 ---
 
-## 8. Verbrauch dieses Threads
+## 8. Chris' Rückfragen vom 15.12. (13:01) und Antworten
 
-Doku, kein Code, keine Bestellung, keine Subagenten. Grobe Selbstschätzung: etwa 3 bis 4 Mio. Tokens, **100 % Sonnet**. Selbstschätzungen liegen erfahrungsgemäß 5- bis 10-fach zu tief; die echte Zahl steht in der App.
+**Entscheidungen von Chris:** Menschenkader immer zuerst (gesetzt). Die schrägen Bilder (Diagonalen) sollen nachgeholt werden, das läuft als eigener Auftrag (Abschnitt 5.4 liefert die Zahlen). Die rund 400 Spieler ohne PixelLab-Figur bleiben vorerst liegen.
+
+### 8.1 „8 Animationen = 40 Generationen je aktivem Charakter plus Puffer?“
+
+**Ja, korrekt**, wenn jede der acht Animationen 8 Bilder hat und alle fünf bestellten Richtungen bekommt (Süd, Ost, Nord, Nordost, Südost; die anderen drei sind gespiegelt). **40 Generationen, mit 25 % Puffer 50.**
+
+| Gruppe | Figuren | 8 Animationen × 5 Richtungen = 40 je Figur | mit 25 % Puffer |
+|---|---:|---:|---:|
+| Menschenkader D-P | 14 | 560 | 700 |
+| drei Menschenkader | rund 42 | 1.680 | 2.100 |
+| alle Kaderfiguren (Live-Abbild) | 166 | 6.640 | 8.300 |
+| alle 386 vorhandenen Figuren | 386 | 15.440 | 19.300 |
+
+Zwei Dinge drücken die Zahl, ohne Qualität zu verlieren: Nicht jede Animation braucht fünf Richtungen (Jubel frontal 1 bis 2, Klettern nur Nord 1, Sitzen am Tisch 2). Acht Bausteine im Kern-Zuschnitt aus Abschnitt 5.2 kosten deshalb **minimal 10 bis 18, Iso-voll 27 bis 39** je Figur, nicht 40. Und was als Effekt statt als Figuren-Animation gelöst wird, kostet gar nichts je Figur (nächster Abschnitt).
+
+### 8.2 Magie, Pfeile, Waffentypen: Figuren-Animation oder Effekt?
+
+**Der Grundsatz:** Jede Figur hat schon einen **persönlichen Angriff** (`angriff`), erzeugt nach ihrem Originalbild, also mit ihrer eigenen Waffe oder Geste. Das Axt-Schwingen eines Orks und der Degenstich einer Fechterin sind zwei Figuren-Animationen, die es bereits gibt. Es gibt keine „Waffentyp-Animation“, die für alle gilt: Jede Animation muss je Figur bestellt werden, weil jede Figur anders aussieht. Was **für alle gleich** gilt, sind **Effekt-Sprites** (Pfeil, Feuerball, Schlagbogen, Blut), die einmal bestellt und über jede Figur gelegt werden.
+
+| Frage | Figuren-Animation (je Figur, mal 5 Richtungen) | Effekt-Sprite (einmal für alle) |
+|---|---|---|
+| **Nahkampf je Waffentyp** (Axt, Schwert, Hammer, Speer, Dolch, Klauen, Fäuste …) | **0 neu.** Der vorhandene `angriff` zeigt die eigene Waffe jeder Figur. Eine zweite Angriffsart je Figur (etwa Schwert und Wurfdolch) wäre eine neue Animation: 5 je Figur, +25 %. | Schlagbogen und Einschlagfunken je Waffenart: vorhanden sind `fx_hieb`, `fx_klingen`, `fx_funken`, `fx_spritzer`. Für Wucht (Hammer, Keule) und Stich (Speer, Dolch) je ein Bild nachbestellen, geschätzt **8 bis 12 Generationen** für alle Waffen zusammen. |
+| **Pfeile, Bolzen, Kugeln** | **0 neu** für die 42 Fernkampf-Figuren (10 Bogen, 23 Schusswaffe, 9 Kanone; je nach Richtung zeigen sie ihren Angriff mit der Waffe). Nur wenn die Probe zeigt, dass der Angriff nicht als „Schuss“ gelesen wird: eine Art „Anlegen und Schießen“, 5 je Figur (42 Figuren = 210, +25 % = 263 für alle; für den Menschenkader nur die Fernkämpfer darin). | Geschoss und Einschlag: `fx_pfeil` ist da. Dazu Armbrust-Bolzen, Kugel (Schusswaffe), Kanonenkugel: **3 bis 6 Generationen** (geschätzt). |
+| **Magie je Element** (Feuer, Eis, Blitz, Gift, Schatten, Licht, Arkan) | **Ohne neue Art 0:** Die Magier (205 Figuren mit Rolle Magie, 203 mit Waffe Zauber) haben ihren persönlichen Zauber-`angriff`. Bei Bedarf **eine** gemeinsame Geste „Zauber wirken“, nicht sieben: 5 je Zauberer (205 Figuren = 1.025 + 25 %), das Element kommt aus dem Effekt. **Sieben Element-Animationen je Zauberer wären 35 je Figur, über 7.000 für die 205 Zauberer**, und wären der teuerste Weg. | **Sieben Geschosse und sieben Einschläge**, einmal für alle: **15 bis 20 Generationen** (`kampfsystem-leicht-15-12.md`, Abschnitt 8; Stilprobe zuerst ein einziger Feuerblitz, höchstens 3 Generationen). Vorhanden: `fx_lavakugel` (Feuer), `fx_zauberkugel` (Arkan), `fx_zauberkreis`, `fx_heilstrahl`, `fx_heilpuls`, `fx_schutzbogen`. Es fehlen vor allem Eis, Blitz, Gift, Schatten, Licht und alle Einschläge. |
+| **Blut, Staub, Splitter** | 0 | 14 Blut-Bilder und `fx_funken`, `fx_bodenstaub`, `fx_eisstaub` sind vorhanden; Lücken erst bei Bedarf. |
+
+**Die Waffenverteilung** (gemessen, `kampfrollen.json`, 787 Figuren): Zauber 203, Fäuste 126, Klauen 111, Schwert 95, Stab 56, Dolch 47, Axt 28, Speer 26, Schusswaffe 23, Keule 21, Hammer 15, Instrument 10, Bogen 10, Kanone 9, Sense 3, Schild 2, Peitsche 2. 465 der 787 schlagen mit Fäusten, Klauen, Schwert oder Stab, also mit einer Bewegung, die der vorhandene Angriff gut zeigt.
+
+### 8.3 Reicht der vorhandene Angriff plus Effekte, und was ist am besten?
+
+**Der vorhandene Angriff bleibt und reicht als Grundlage. Er wird nicht ersetzt**, denn er ist der Teil, der jeder Figur ihren Charakter gibt (Chris 07.12.). Neu kommen nur Effekte dazu, damit man sieht, **wer wen womit trifft** (Geschoss, Einschlag, Element, Blut). Das ist die Chris-Regel „jede gerechnete Aktion ist sichtbar“ und kostet keine Figuren-Animation.
+
+Rangfolge nach Preis und Leistung:
+
+| Rang | Maßnahme | Kosten | Wirkung |
+|---:|---|---|---|
+| 1 | **Effekt-Paket einmal für alle:** sieben Element-Geschosse und -Einschläge, Pfeil/Bolzen/Kugel, Wucht- und Stich-Bogen | rund **30 bis 40 Generationen insgesamt** (geschätzt), unabhängig von der Figurenzahl | Jede Aktion aller 787 Figuren wird lesbar, jedes Element sichtbar |
+| 2 | **Bausteine Jubel und Sprung** (Abschnitt 6) | 1 Generation je Figur und Richtung | 20 und 8 Disziplinen |
+| 3 | **Schwung und Sitzen** | je 2 Generationen je Figur | Feldspiele, Wettessen, Breaking |
+| 4 | Zusammenbrechen, Zupacken | je 2 je Figur | Hinfall, Gewichtheben |
+| 5 | Eine gemeinsame Geste „Zauber wirken“ oder „Anlegen und Schießen“ | 5 je Figur | nur, wenn der persönliche Angriff die Rolle nicht trägt; **erst nach Probe, zuerst für Menschenkader** |
+| zuletzt | Waffentyp- oder Element-Varianten je Figur | 5 bis 35 je Figur | schlechtestes Verhältnis: jede Variante kostet je Figur |
+
+**Empfehlung:** Zuerst das Effekt-Paket (Probe: ein Feuerblitz, höchstens 3 Generationen, dann Halt), parallel die Stufe 1 aus Abschnitt 6. Ob Magier und Schützen eine eigene Geste brauchen, entscheidet die Sichtung der Effekte am Angriff der Menschenkader-Figuren, nicht vorher. Das Effekt-Paket ist VFX und damit frei bestellbar (`docs/regeln/pixellab.md`); die Figuren-Animationen bleiben gesperrt, bis Chris einen Fall freigibt.
+
+---
+
+## 9. Verbrauch dieses Threads
+
+Doku, kein Code, keine Bestellung, keine Subagenten. Grobe Selbstschätzung: etwa 4 bis 5 Mio. Tokens, **100 % Sonnet**. Selbstschätzungen liegen erfahrungsgemäß 5- bis 10-fach zu tief; die echte Zahl steht in der App.
