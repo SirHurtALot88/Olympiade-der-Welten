@@ -57,6 +57,20 @@ Die Kurven im Mockup sind gestellt, keine Messung.
 | Nicht gerusht | Zieher tüftelt etwa 5 s | Chips und Entscheidung etwa 3 s | Zugwahl etwa 3 s, Rat 1 bis 2 s |
 | Nähe-Regel | Ablenker steht 1,1 m neben dem Wächter, kein Körperkontakt | Ablenker flüstert aus 0,9 m, Berater an der Tafel in 1,5 m | Rat aus 1,3 m, Trommel aus 1,1 m an der Uhr |
 
+## Was die Wartenden tun (Chris 15.12. 12:19)
+
+Bei mehr als zwei Spielern spielen zwei an den Brettern, die anderen warten und haben je nach **Charakter** etwas zu tun, damit auch die netteren Figuren eine Rolle haben, wenn sie sich nicht wehren müssen:
+
+| Rolle | Was man sieht | Wirkung (Vorschlag, nicht gemessen) |
+|---|---|---|
+| Stören | Trommel an der Uhr des Gegners, Zurufe | vergessenes Drücken, kleine Zeitwirkung, Schiri kann Gelb geben |
+| Schubsen | Wartende rempeln einander (nur bei echter Nähe, höchstens 1,4 m) | keine Wertung, nur Bild und Stimmung, Rempler stehen kurz im Weg des Schiris |
+| Zusehen | steht still am Brett und schaut | keine Wirkung, sorgt für Ruhe und gute Kameras |
+| Zugwahl lernen | schaut dem Nachbarbrett zu, Kandidatenpfeile erscheinen beim Zuschauer | kleiner Vorteil im eigenen Duell der nächsten Welle (Vorschlag: besserer Blick auf die ersten Züge, nur nach Messung und Chris' Ja) |
+| Raten | spricht den Zug am Nachbarbrett an | wie im Mockup, der Rat wird nur angenommen, nicht erzwungen |
+
+Wer was tut, wählt die Figur nach Verhalten und Charakter, nicht nach Spielerwert: Matrix und Wertung bleiben unangetastet. Ein Schubser oder Störer bleibt für den Schiri sichtbar, die Strafe ist wie überall Gelb mit Zeitgutschrift.
+
 ## Was sich gut mischen lässt (Empfehlung)
 
 Chris 12:12: „Duelle an den Brettern, bei 6 Spielern zwei Bretter zugleich.“ Daraus folgt:
