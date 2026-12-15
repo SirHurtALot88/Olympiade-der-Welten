@@ -57538,7 +57538,7 @@
   }
   function zfIsoWelt(){
     const zonen=BA().gelaende||[];
-    const wid=zfIsoWeltId(), thema0=ZF_ISO_WELTEN[wid], sk=thema0.gemalt?zfIsoStreckeSchluessel():"", schl=wid+(sk?"|"+sk:"")+JSON.stringify(zonen)+"|"+bahnZfTyp+JSON.stringify(BA().belag||null)+(zfAbAn()?"|ab":"");   // der Streckentyp (61-11) steht im Schluessel: Belag und Requisiten wechseln mit ihm
+    const wid=zfIsoWeltId(), thema0=ZF_ISO_WELTEN[wid], sk=thema0.gemalt?zfIsoStreckeSchluessel():"", schl=wid+(sk?"|"+sk:"")+JSON.stringify(zonen)+"|"+bahnZfTyp+JSON.stringify(BA().belag||null)+(zfAbAn()?"|ab"+zfAbsSchluessel():"");   // der Streckentyp (61-11) steht im Schluessel: Belag und Requisiten wechseln mit ihm
     if(thema0.gemalt)zfHWid=wid;
     if(zfIsoWeltSpeicher&&zfIsoWeltSpeicher.schluessel===schl)return zfIsoWeltSpeicher.welt;
     if(thema0.gemalt){ const wg=zfHWelt(wid,zfHThemaFuerSeed(thema0,sk),schl); zfIsoWeltSpeicher={schluessel:schl,welt:wg}; return wg; }
@@ -58004,13 +58004,13 @@
       // gemeinsam im Bild; im letzten Drittel gleitet die Kamera zum Opfer, das aufsteht und an den Ausgangspunkt zurueckkehrt.
       const za=zfIsoLaeuferZiel(halt.a), zb=zfIsoLaeuferZiel(halt.b), q=Math.max(0,Math.min(1,((rennT-halt.t0)/halt.dauer-0.4)/0.4)), w=halt.art==="abprall"?0.5:(Math.hypot(za[0]-zb[0],za[1]-zb[1])>12?1:0.5+0.5*q);   // ueber etwa 24 m Abstand (Messhebel qa) nur das Opfer
       zx=za[0]*(1-w)+zb[0]*w; zy=za[1]*(1-w)+zb[1]*w;
-      const titel=halt.art==="sturz"?zfGefahr().titel:halt.art==="abprall"?"Abprall":"Tackle";
+      const eisSturz=halt.art==="sturz"&&halt.a===halt.b, titel=eisSturz?"Eissturz":halt.art==="sturz"?zfGefahr().titel:halt.art==="abprall"?"Abprall":"Tackle";
       if(k.einstellung!==titel||k.id!==halt.b.id){
         k.id=halt.b.id; k.cutSeit=rennT; k.cutBis=null; k.ansage="";
         k.x=zx; k.y=zy;      // harter Schnitt: Opfer sofort in der Bildmitte (bisher nur bei mehr als 3 Einheiten Abstand; bei Abfahrten und laengeren Strecken lag das Opfer sonst anfangs unten ausserhalb des Bildes)
         k.einstellung=titel; k.stufe="nah"; k.stufeSeit=rennT;
       }
-      k.grund=halt.a.n+" und "+halt.b.n+(halt.art==="sturz"?": Sturz von der Brücke":halt.art==="abprall"?": Angriff abgeprallt":": raus aus der Spur");
+      k.grund=eisSturz?halt.b.n+" rutscht auf dem Eis aus":halt.a.n+" und "+halt.b.n+(halt.art==="sturz"?": Sturz von der Brücke":halt.art==="abprall"?": Angriff abgeprallt":": raus aus der Spur");
     }else if(fok){
       const ziel=zfIsoLaeuferZiel(fok);
       if(k.id==null||!LAEUFER.some(o=>o.id===k.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; }
@@ -58612,7 +58612,7 @@
   function zfHHalbBreite(s){
     if(zfHBreiteAb){
       const m=s-zfHBreiteAb.EXT, L=zfHBreiteAb.L, k=m<L/2?zfHAbSpur(m):zfHAbSpur(L-m);   // erste Haelfte: Trichter nach dem Start, zweite: Aufweitung vor dem Ziel
-      return ZF_AB_HALB6+(ZF_AB_HALB3-ZF_AB_HALB6)*k+0.1*k*Math.sin(s*0.11+zfHBreitePh[0])+0.05*k*Math.sin(s*0.27+1.3+zfHBreitePh[1]);
+      return zfAbsHalbBreite(m/L,ZF_AB_HALB6+(ZF_AB_HALB3-ZF_AB_HALB6)*k+0.1*k*Math.sin(s*0.11+zfHBreitePh[0])+0.05*k*Math.sin(s*0.27+1.3+zfHBreitePh[1]));   // S2 (61-13): Engstellen und Ueberholstellen ziehen die Strasse zusammen bzw. weiten sie
     }
     return 3.45+0.25*Math.sin(s*0.11+zfHBreitePh[0])+0.12*Math.sin(s*0.27+1.3+zfHBreitePh[1]);
   }
@@ -58787,6 +58787,7 @@
     if(!gc.req)for(let s=1.2,k=0;s<EXT;s+=2.4,k++){ const m=k%2?gc.start[0]:gc.start[1]; for(const sg of [-3.7,3.7]){ const a=posS(s,sg); prop(m,a.gx,a.gy,a.h*ZFH_PX,1.4); } }
     const R=zfHMul(thema.deko.saat||77), dekoTypen=thema.deko.typen, tot=dekoTypen.reduce((a,b)=>a+b[1],0), S=G.schlucht;
     if(gc.req)zfHReqSetzen(w,gc,thema,{prop,posS,hAt,cellTyp,wp,WB,HB,EXT,L,len,D,S});
+    if(gc.req)zfAbsFelsen(gc,{prop,posS,hAt,EXT,L});   // S2 (61-13): Felsen an den Kanten der Engstellen
     else{
     for(let s=14;s<len-4;s+=thema.deko.dicht*(0.7+R()*0.6)){
       for(const sg of [-1,1]){
@@ -58946,6 +58947,7 @@
       zfRTiefeDreieck(TR,AW,AH,[Pq[0],Pq[1],Pq[2]],[a0[0]+a0[1],a1[0]+a1[1],b0[0]+b0[1]]); zfRTiefeDreieck(TR,AW,AH,[Pq[1],Pq[3],Pq[2]],[a1[0]+a1[1],b1[0]+b1[1],b0[0]+b0[1]]);
       dreieck(mg,patM,[Pq[0],Pq[1],Pq[2]],[[0,0],[0,ZH],[2,0]],0.8); dreieck(mg,patM,[Pq[1],Pq[3],Pq[2]],[[0,ZH],[2,ZH],[2,0]],0.8);
     }
+    zfAbsAtlasMalen(rg,w,scr,rv,AW,AH,zfHLeinwand);   // S2 (61-13): Untergrund (Schnee, Eis) als Einfaerbung des gemalten Weges plus Flecken, vor den Schatten
     schattenAnwenden(rg,SHR);
     const RD=rg.getImageData(0,0,AW,AH), MD=mg.getImageData(0,0,AW,AH), rp=RD.data, mp=MD.data;      // Rand mit Rauschen ausfressen
     for(let y=0;y<AH;y++)for(let x=0;x<AW;x++){ const o=(y*AW+x)*4; if(rp[o+3]===0)continue;
@@ -59433,7 +59435,7 @@
     zfAbFlag=ZF_AB_QA!=null?!!ZF_AB_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.streckenAbschnitte==="abschnitte");
   }
   // Aufruf in bauSpurt() fuer jede andere Bahn: kein Rundfahrt-Zustand ausserhalb des Zeitfahrens.
-  function zfRfAus(){ zfRfSatz=null; zfAbFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; }
+  function zfRfAus(){ zfAbsListe=null; zfRfSatz=null; zfAbFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; }
   // Streckentyp der laufenden Etappe (zfTypWaehlen in 61-11 fragt zuerst hier).
   // S1 STRECKEN-ABSCHNITTE (Stempel streckenAbschnitte, Konzept docs/design/strecken-abschnitte-14-12.md): NUR in einer Rundfahrt UND mit Umschlag-Feld. Ohne beides liefert zfAbAn() falsch und jede Stelle,
   // die danach fragt, bleibt bit-gleich (Fingerabdruck). Wirkung: Karte 104 x 72 (61-09), Weg als Spuren (Start/Ziel 6, danach 3), Massenstart 6 x 2 nach Slots (hier), Einzelstart des Zeitfahrens von Slot 6 bis Slot 1.
@@ -59501,9 +59503,10 @@
   // Stufe einer Steigung fuer Anzeige (Profil-Beschriftung): ab 5 m Berg, darunter Huegel (die festen 4 m der Klassik bleiben Huegel). Reine Anzeige, liest nur die Zone.
   const zfRfBergStufe=(z)=>z&&z.art==="steigung"?((z.h??50)*0.08>=5?"berg":"huegel"):null;
   // Sichern/Zurueck fuer MOTOREN["time-trial"] (83-02): ein Mess- oder Endstand-Lauf mitten in einem Live-Rennen darf dessen Stand nicht zerstoeren.
-  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,ab:zfAbFlag,abQa:ZF_AB_QA}; }
+  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,ab:zfAbFlag,abQa:ZF_AB_QA,abs:zfAbsSichern()}; }
   function zfRfZurueck(a){
     if(!a){ zfRfAus(); return; }
+    zfAbsZurueck(a.abs);
     zfRfSatz=a.satz; zfRfIdx=a.idx; zfRfSaat0=a.saat0; zfRfUebergang=a.uebergang; zfAbFlag=!!a.ab;
     zfRfVorher.clear(); for(const [k,v] of a.vorher)zfRfVorher.set(k,v);
     zfRfEtappenZeit.length=0; for(const m of a.zeit)zfRfEtappenZeit.push(m);
@@ -59660,6 +59663,298 @@
       satz:zfRfSatz.map((e,i)=>({...zfRfEtappenInfo(i),stufe:i<idx?"fertig":i===idx?(fertigAlle?"fertig":"laeuft"):"offen"})),
       offen:keinePlaetze, sieger,
       tafel:zfRfTafelHalt()?{rest:+Math.max(0,zfRfTafel.bis-zfRfJetzt()).toFixed(2),...zfRfTafel.daten}:null};
+  }
+  // ==================== ZEITFAHREN: STRECKEN-ABSCHNITTE S2 (Frostpass, 14.12.): Untergrund, Spuren, Engstellen, Eis ====================
+  // Konzept: docs/design/strecken-abschnitte-14-12.md Abschnitte 3 bis 6 und 19 (S2). NUR mit dem Stempel streckenAbschnitte (zfAbAn, 61-12) UND im Gebiet Frostpass
+  // UND mit dem Kontakt-System (zfKoAn, wird mit dem Stempel eingeschaltet): sonst ist zfAbsListe null und jede Stelle, die danach fragt, bleibt bit-gleich
+  // (Fingerabdruck). Kein rr(), kein Math.random(): alles aus kernHash und der Saat der Etappe. Neue Zustaende stehen modulweit (WeakMap, Array), nie am Laeufer.
+  //
+  // WAS DAS MODUL TUT
+  //  1. ABSCHNITTE je Etappe aus der Saat: zwei Schichten. UNTERGRUND (geraeumt | Schnee | Eis) und BREITE (normal 3 Spuren | Ueberholstelle 4 | Engstelle 2 | Nadeloehr 1).
+  //     Spannen statt fester Zahlen (Chris 14.12.): Engstellen+Nadeloehr 0 bis 4 (Zeitfahr-Etappe 0 bis 1, kein Nadeloehr), Eisflaechen 0 bis 3 (Zeitfahren 0 bis 1),
+  //     Schneestuecke 2 bis 4 (Zeitfahren 1 bis 2) mit zusammen 30 bis 45 %. Nach jeder Engstelle eine Ueberholstelle von mindestens dem Anderthalbfachen, alle schmalen
+  //     Stuecke zusammen hoechstens 15 %, Eis nie in einer Engstelle, nie auf der Bruecke und nie in Start- oder Zielfeld (dort laeuft der Trichter von 6 auf 3 Spuren, S1).
+  //  2. UNTERGRUND WIRKT: Schnee kostet bis 14 % Tempo (abgefedert durch Durchhalten: 70 % ENDTEMPO, 30 % WUCHT), Kraft x 1,2. Eis: Wahl vorsichtig (sicheres Tempo
+  //     0,90 + 0,13 mal Fahrsicherheit ROBUST) oder Risiko (Tempo +3 %, je 10 % ueber dem sicheren Tempo 3,2 Punkte je Anzeige-Sekunde Sturzgefahr). Je Laeufer HOECHSTENS EIN Sturz
+  //     je Eisflaeche (Chris 14.12.: "mal einmal pro Eisflaeche oder halt nicht"). Die Gefahr ist ein Zeitintegral gegen eine Hash-Schwelle (Exponentialverteilung), kein Wurf.
+  //  3. ENGSTELLE: Wer nicht neben den Vordermann passt, kommt nicht vorbei (Wegbreite in Spuren minus Platz des Vordermanns, Platz = Groesse / 5, Groesse 1 bis 10 aus dem
+  //     Spielerbogen, 1:1) und bleibt dahinter. Nach 1,1 Anzeige-Sekunden Stau darf er gegen einen GEGNER tackeln (nur bei echter Naehe, Teamkameraden warten): Chance 30 % +
+  //     6 je Groessenpunkt + 25 mal Kraft-Unterschied, 5 bis 75 %. Gelingt es, taumelt der Vordermann 0,6 s und der Angreifer darf vorbei; misslingt es, prallt er sichtbar ab.
+  //  4. BILD: der gemalte Weg wird eingefaerbt (weiche Uebergaenge, kein Streifen), dazu kleine Flecken; schmale Stellen sind wirklich schmaler mit Felsen an den Kanten.
+  //
+  // NICHT in S2: Anstiege/Abfahrten bleiben beim Streckentyp (61-11/61-12), weil die Spannen dort das Hoehenprofil aendern wuerden; Windschatten gibt es im Zeitfahren
+  // noch nicht (R5), der Anteil 0,8 im Schnee steht als Konstante bereit; die Figuren sind noch nicht 1:1 nach Groesse skaliert (eigene kleine Aufgabe).
+  const ZF_ABS_L=290;   // Nennlaenge des Weges in Metern (S1: 280 bis 300): Meterabstaende in der RECHNUNG; Bild und Rechnung weichen hoechstens 5 % ab
+  const ZF_ABS=Object.freeze({
+    fs:(ZF_AB_FELD_M+ZF_AB_TRICHTER_M)/ZF_ABS_L,                       // Anteil des Weges fuer Startfeld und Trichter an jedem Ende (61-09)
+    halb:Object.freeze({engstelle:1.75,nadeloehr:1.05,ueberhol:3.4}),   // halbe Wegbreite in m (3 Spuren = 2,6, S1)
+    spuren:Object.freeze({engstelle:2,nadeloehr:1,ueberhol:4,normal:3}),
+    schnee:Object.freeze({tempo:0.14,zehr:1.2,schatten:0.8}),          // schatten: Anteil des Windschatten-Vorteils im Schnee (R5, noch nicht in Gebrauch)
+    eis:Object.freeze({tempo:0.03,sicherMin:0.90,sicherSk:0.13,gefahr:0.032,vorsicht:0.0015,sturzS:1.6,taumelS:0.7}),
+    gapM:1.1,         // Abstand hinter dem Vordermann, den der Gestoppte haelt (unter der Naehe-Grenze 1,4 m)
+    stauS:1.1,        // Anzeige-Sekunden Stau, bis der erste Tackle-Versuch moeglich ist
+    stauWieder:2.5,   // und bis zum naechsten Versuch
+    pauseS:3.0,       // Anzeige-Sekunden Pause nach einem Versuch
+    tackle:Object.freeze({basis:0.30,jeGroesse:0.06,jeKraft:0.25,min:0.05,max:0.75})
+  });
+  let zfAbsListe=null, zfAbsBelag=[], zfAbsBreite=[], zfAbsSig="", zfAbsSaat=0;
+  let ZF_ABS_QA=null;                       // nur Messhebel (Aufnahme, Test): {risiko:bool|null, sturz:bool, tackle:"ok"|"fehl"|null, saat:Zahl (anderes Streckenbild)}
+  const zfAbsStat=[];                       // je Etappe die Zaehler (Sonde zfAbschnitte)
+  const zfAbsEis=new WeakMap(), zfAbsStau=new WeakMap(), zfAbsFrei=new WeakMap(), zfAbsCd=new WeakMap();
+  const zfAbsKl=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+  const zfAbsUeber=(a0,a1,b0,b1,m)=>a0<b1+m&&b0<a1+m;
+  const zfAbsBelagAn=(p)=>{ for(const z of zfAbsBelag)if(p>=z.von&&p<=z.bis)return z; return null; };
+  const zfAbsBreiteAn=(p)=>{ for(const z of zfAbsBreite)if(p>=z.von&&p<=z.bis)return z; return null; };
+  const zfAbsStaerke=(z,p)=>zfAbsKl(Math.min(p-z.von,z.bis-p)/0.012,0,1);   // weicher Rand: in den ersten und letzten 3,5 m steigt die Wirkung von 0 auf 1
+  const zfAbsSpuren=(p)=>{ const z=zfAbsBreiteAn(p); return z?z.spuren:3; };
+  const zfAbsPlatz=(u)=>(typeof u.groesse==="number"&&u.groesse>0?u.groesse:5)/5;   // Platz in Spuren: Groesse 1 bis 10, 5 = Mensch (Chris 14.12.)
+  const zfAbsGroesse=(u)=>Math.round((typeof u.groesse==="number"&&u.groesse>0?u.groesse:5)*10)/10;
+  // Aufruf aus bauSpurt() (63-02), nach zfKontaktBauen. Jeder Bau (auch der Uebergang zur naechsten Etappe) zieht die Abschnitte neu aus der Saat der Etappe.
+  function zfAbsBauen(){
+    zfAbsListe=null; zfAbsBelag=[]; zfAbsBreite=[]; zfAbsSig="";
+    if(!zfAbAn()||!zfKoAn||zfRfGebiet()!=="frostpass")return;
+    const feld=zfRfGridAn(), saat=(ZF_ABS_QA&&ZF_ABS_QA.saat)||zfRfSaatEtappe(zfRfIdx), H=(k)=>kernHash(saat,k,0x5e2d), fs=ZF_ABS.fs, a=fs, b=1-fs;
+    zfAbsSaat=saat;
+    const brk=ZF_KO.bruecke, imBrk=(x0,x1)=>zfAbsUeber(x0,x1,brk[0],brk[1],0.01);
+    // --- BREITE: E Engstellen (davon hoechstens ein Nadeloehr), jede mit Ueberholstelle danach (mindestens 1,5 mal so lang)
+    const E=feld?Math.floor(H(1)*5):Math.floor(H(1)*2);
+    const iN=(feld&&E>=1&&H(2)<0.45)?Math.floor(H(3)*E):-1, bw=(b-a)/Math.max(1,E);
+    for(let i=0;i<E;i++){
+      const nad=i===iN, le=nad?0.020+0.008*H(10+i):0.027+0.009*H(10+i), lu=le*(1.5+0.5*H(20+i)), bay0=a+i*bw;
+      for(let t=0;t<10;t++){
+        const x0=bay0+0.006+H(30+i*10+t)*Math.max(0,bw-le-lu-0.012), x1=x0+le+lu;
+        if(imBrk(x0,x1)||zfAbsBreite.some(z=>zfAbsUeber(x0,x1,z.von,z.bis,0.004)))continue;
+        zfAbsBreite.push({von:x0,bis:x0+le,art:nad?"nadeloehr":"engstelle",spuren:nad?1:2},{von:x0+le,bis:x1,art:"ueberhol",spuren:ZF_ABS.spuren.ueberhol});
+        break;
+      }
+    }
+    if(!zfAbsBreite.length){   // keine Engstelle gewuerfelt oder gefunden: mindestens eine Ueberholstelle (Konzept Abschnitt 3)
+      const lu=0.05+0.03*H(40);
+      for(let t=0;t<10;t++){ const x0=a+0.02+H(41+t)*(b-a-0.04-lu); if(imBrk(x0,x0+lu))continue; zfAbsBreite.push({von:x0,bis:x0+lu,art:"ueberhol",spuren:ZF_ABS.spuren.ueberhol}); break; }
+    }
+    zfAbsBreite.sort((p,q)=>p.von-q.von);
+    // --- UNTERGRUND Schnee: zwei bis vier getrennte Stuecke, zusammen 30 bis 45 %
+    const ks=feld?2+Math.floor(H(50)*3):1+Math.floor(H(50)*2), T=0.30+0.15*H(51), bw2=(b-a)/ks;
+    const rohL=[]; for(let i=0;i<ks;i++)rohL.push(0.7+0.6*H(52+i));
+    const rohS=rohL.reduce((p,q)=>p+q,0);
+    for(let i=0;i<ks;i++){
+      const len=Math.min(bw2-0.02,T*rohL[i]/rohS), x0=a+i*bw2+0.008+H(60+i)*Math.max(0,bw2-len-0.016);   // die Stuecke teilen sich T im Verhaeltnis ihrer Wuerfe
+      zfAbsBelag.push({von:x0,bis:x0+len,art:"schnee"});
+    }
+    // --- UNTERGRUND Eis: 0 bis 3 Flaechen (Zeitfahren 0 bis 1) von 3,5 bis 5 % Laenge; nie in einer Engstelle, nie auf der Bruecke, nie auf Schnee
+    const m=feld?Math.floor(H(70)*4):Math.floor(H(70)*2), eis=[];
+    for(let i=0;i<m;i++){
+      const len=0.035+0.015*H(71+i);
+      for(let t=0;t<30;t++){
+        const x0=a+0.02+H(80+i*40+t)*(b-a-0.04-len), x1=x0+len;
+        if(imBrk(x0,x1))continue;
+        if(zfAbsBelag.some(z=>zfAbsUeber(x0,x1,z.von,z.bis,0.006)))continue;
+        if(zfAbsBreite.some(z=>(z.art==="engstelle"||z.art==="nadeloehr")&&zfAbsUeber(x0,x1,z.von,z.bis,0.012)))continue;
+        if(eis.some(z=>zfAbsUeber(x0,x1,z.von,z.bis,0.03)))continue;
+        eis.push({von:x0,bis:x1,art:"eis"}); break;
+      }
+    }
+    zfAbsBelag.push(...eis); zfAbsBelag.sort((p,q)=>p.von-q.von);
+    // --- Zusammenfassung zu einer Liste von Abschnitten (Anzeige, Sonde): alle Grenzen beider Schichten
+    const cut=new Set([0,1,a,b]); for(const z of [...zfAbsBelag,...zfAbsBreite]){ cut.add(z.von); cut.add(z.bis); }
+    const pts=[...cut].filter(x=>x>=0&&x<=1).sort((p,q)=>p-q), L=[];
+    for(let i=0;i<pts.length-1;i++){
+      const x0=pts[i], x1=pts[i+1]; if(x1-x0<0.002)continue;
+      const mid=(x0+x1)/2, bz=zfAbsBelagAn(mid), br=zfAbsBreiteAn(mid), art=mid<a?"start":mid>b?"ziel":(br?br.art:"normal");
+      L.push({von:x0,bis:x1,belag:bz?bz.art:"geraeumt",art,spuren:art==="start"||art==="ziel"?6:(br?br.spuren:3)});
+    }
+    zfAbsListe=L;
+    const q4=(x)=>Math.round(x*10000);
+    zfAbsSig=JSON.stringify([zfAbsBelag.map(z=>[z.art[0],q4(z.von),q4(z.bis)]),zfAbsBreite.map(z=>[z.art[0],q4(z.von),q4(z.bis)])]);
+    const sum=(art,liste)=>+liste.filter(z=>z.art===art).reduce((s,z)=>s+(z.bis-z.von),0).toFixed(4);
+    zfAbsStat[zfRfIdx]={etappe:zfRfIdx+1, art:feld?"feld":"zeitfahren", abschnitte:L.length, engstellen:zfAbsBreite.filter(z=>z.art==="engstelle").length, nadeloehre:zfAbsBreite.filter(z=>z.art==="nadeloehr").length,
+      ueberholstellen:zfAbsBreite.filter(z=>z.art==="ueberhol").length, schneeStuecke:zfAbsBelag.filter(z=>z.art==="schnee").length, eisFlaechen:zfAbsBelag.filter(z=>z.art==="eis").length,
+      anteilSchnee:sum("schnee",zfAbsBelag), anteilEis:sum("eis",zfAbsBelag), anteilSchmal:+(sum("engstelle",zfAbsBreite)+sum("nadeloehr",zfAbsBreite)).toFixed(4),
+      staus:0, stauAnzS:0, tackleVersuche:0, tackleOk:0, abprall:0, eisRisiko:0, eisVorsicht:0, ausrutscher:0, stuerze:0, tackleMaxM:0};
+  }
+  // ---- WIRKUNG IN DER RECHNUNG (Aufrufe: tempoVon 63-07, stepSpurt 64-02) ----
+  const zfAbsEisSicher=(u)=>ZF_ABS.eis.sicherMin+ZF_ABS.eis.sicherSk*skillLesen(u,"ROBUST")/100;
+  function zfAbsTempo(u){
+    if(!zfAbsListe)return 1;
+    const z=zfAbsBelagAn(u.pos); if(!z)return 1;
+    const s=zfAbsStaerke(z,u.pos);
+    if(z.art==="schnee"){ const sk=(0.7*skillLesen(u,"ENDTEMPO")+0.3*skillLesen(u,"WUCHT"))/100; return 1-ZF_ABS.schnee.tempo*s*(1-sk); }
+    const e=zfAbsEis.get(u), ziel=(e&&e.z===z&&e.risiko)?1+ZF_ABS.eis.tempo:zfAbsEisSicher(u);   // vorsichtig (oder noch ohne Wahl): sicheres Tempo
+    return 1+(ziel-1)*s;
+  }
+  function zfAbsZehr(u){
+    const z=zfAbsBelagAn(u.pos); if(!z||z.art!=="schnee")return 1;
+    return 1+(ZF_ABS.schnee.zehr-1)*zfAbsStaerke(z,u.pos);
+  }
+  // Wer nicht neben den Vordermann passt, bleibt dahinter: Aufruf in stepSpurt direkt nach der Bewegung (vor = Position vor diesem Schritt)
+  function zfAbsKlemme(u,vor){
+    if(u.pos<=vor)return;
+    let b=null, bg=9;
+    for(const o of LAEUFER){ if(o===u||o.fertig!=null||(o.startT||0)>rennT||o.pos<=vor)continue; const d=o.pos-vor; if(d<bg){ b=o; bg=d; } }
+    if(!b)return;
+    const gap=ZF_ABS.gapM/ZF_ABS_L;
+    if(u.pos<=b.pos-gap)return;
+    const sp=Math.min(zfAbsSpuren(b.pos),zfAbsSpuren(u.pos));
+    if(sp>2)return;                                           // breit genug: Ueberholen frei, wie vorher
+    if(sp-zfAbsPlatz(b)>=zfAbsPlatz(u)-1e-9)return;            // passt daneben (Gnom neben Mensch): vorbei
+    const fr=zfAbsFrei.get(u); if(fr&&fr.has(b))return;        // nach gelungenem Tackle darf er an diesem Mann vorbei
+    u.pos=Math.max(vor,b.pos-gap); u.v=Math.min(u.v||0,b.v||0);
+    let s=zfAbsStau.get(u);
+    if(!s||s.b!==b){ s={b,seit:0,n:0,naechst:ZF_ABS_QA&&ZF_ABS_QA.tackle?0.3:ZF_ABS.stauS,frisch:rennT}; zfAbsStau.set(u,s); const st=zfAbsStat[zfRfIdx]; if(st)st.staus++; }
+    s.frisch=rennT;
+  }
+  function zfAbsEisBeginn(u,bz){
+    const st=zfAbsStat[zfRfIdx], idx=zfAbsBelag.indexOf(bz), pr=kontaktProfil(null,u.pers);
+    let vor=0, n=0; for(const o of LAEUFER){ if(o.fertig!=null||(o.startT||0)>rennT)continue; n++; if(o.pos>u.pos)vor++; }
+    const rang=n>1?vor/(n-1):0;                                  // 0 = vorn, 1 = hinten: wer zurueckliegt, riskiert mehr, wer fuehrt, bleibt vorsichtig
+    const neigung=zfAbsKl(0.12+0.45*pr.kb/100+0.25*(rang-0.5),0.05,0.8);
+    let risiko=kernHash(zfAbsSaat+idx*977,u.id,5)<neigung;
+    if(ZF_ABS_QA&&ZF_ABS_QA.risiko!=null)risiko=!!ZF_ABS_QA.risiko;
+    const X=ZF_ABS_QA&&ZF_ABS_QA.sturz?0.001:-Math.log(1-0.999*kernHash(zfAbsSaat+idx*977,u.id,17));
+    const e={z:bz,risiko,X,integral:0,taumelte:false,gefallen:false};
+    zfAbsEis.set(u,e);
+    if(st){ if(risiko)st.eisRisiko++; else st.eisVorsicht++; }
+    if(!stumm&&(risiko||bahnFokus===u.id))schwebe({...laeuferSchwebeXY(u,-20),txt:risiko?"Eis: Risiko":"Eis: vorsichtig",life:1.4,crit:false,_laeufer:u.id});
+    return e;
+  }
+  // Aufruf in stepSpurt am Anfang jedes Schritts (nach zfKontaktSchritt): Eis (Taumeln, Sturz) und Tackle im Stau
+  function zfAbsSchritt(dt){
+    const R=zfKoR, DS=zfKoDS(), st=zfAbsStat[zfRfIdx]; if(!R||!st)return;
+    for(const u of LAEUFER){
+      if(u.fertig!=null||(u.startT||0)>rennT)continue;
+      const zu=zfKoU.get(u); if(!zu)continue;
+      // ---- EIS: vorsichtig oder Risiko, je Laeufer und Flaeche hoechstens ein Sturz
+      const bz=zfAbsBelagAn(u.pos);
+      if(bz&&bz.art==="eis"){
+        let e=zfAbsEis.get(u); if(!e||e.z!==bz)e=zfAbsEisBeginn(u,bz);
+        if(!e.gefallen&&zu.rest<=0){
+          const ueber=Math.max(0,(1+ZF_ABS.eis.tempo-zfAbsEisSicher(u))/0.10);
+          e.integral+=(e.risiko?ZF_ABS.eis.gefahr*ueber:ZF_ABS.eis.vorsicht)*dt*DS*zfAbsStaerke(bz,u.pos);
+          if(e.integral>=e.X){
+            e.gefallen=true; st.stuerze++;
+            zfKoSperre(u,zu,"rutsch",ZF_ABS.eis.sturzS,0.15); zfKoSchnittSetzen(u,u,"sturz");
+            feed(u.seite,u.n+" rutscht auf dem Eis aus und stürzt.",true,"Eis · "+(e.risiko?"Risiko gewählt":"vorsichtig")+" · Sturz kostet "+ZF_ABS.eis.sturzS.toFixed(1).replace(".",",")+" s","eisrutsch");
+            R.log.push({t:+rennT.toFixed(3),art:"rutsch",a:u.n,b:u.n,pos:+u.pos.toFixed(4),abstandM:0});
+          } else if(!e.taumelte&&e.integral>=0.6*e.X){
+            e.taumelte=true; st.ausrutscher++;
+            zfKoSperre(u,zu,"ausrutscher",ZF_ABS.eis.taumelS,0.5); zfKoTaumelN.set(u,{t0:rennT,dauer:ZF_KO_TAUMEL_S/DS,b:u});
+            R.log.push({t:+rennT.toFixed(3),art:"ausrutscher",a:u.n,b:u.n,pos:+u.pos.toFixed(4),abstandM:0});
+          }
+        }
+      }
+      // ---- STAU AN DER ENGSTELLE und Tackle
+      const s=zfAbsStau.get(u); if(!s)continue;
+      if(rennT-s.frisch>1.5*dt){ zfAbsStau.delete(u); continue; }
+      s.seit+=dt*DS; st.stauAnzS+=dt*DS;
+      const b=s.b; if(u.seite===b.seite||s.seit<s.naechst||b.fertig!=null)continue;   // Teamkameraden warten
+      const zb=zfKoU.get(b); if(!zb||zu.rest>0||zb.rest>0||rennT<(zfAbsCd.get(u)||0))continue;
+      const dm=(b.pos-u.pos)*ZF_ABS_L; if(dm>ZF_KO.naeheM)continue;                      // nur bei echter Naehe (Chris 13.12.)
+      s.n++; s.naechst=s.seit+ZF_ABS.stauWieder;
+      const pr=kontaktProfil(null,u.pers), g=(k)=>kernHash(R.saat+k*131,u.id*64+b.id,s.n);
+      if(!(ZF_ABS_QA&&ZF_ABS_QA.tackle)&&g(41)>=0.35+0.65*pr.kb/100)continue;           // Risikofreudige tackeln eher, wer wartet, wartet
+      const ka=zfKoAttr.get(u), kb=zfKoAttr.get(b), kraft=(x)=>x?mische({a:x},{power:60,torment:40})/100:0.5;
+      const T=ZF_ABS.tackle, p=zfAbsKl(T.basis+T.jeGroesse*(zfAbsGroesse(u)-zfAbsGroesse(b))+T.jeKraft*(kraft(ka)-kraft(kb)),T.min,T.max), pct=Math.round(p*100);
+      let ok=g(42)<p; if(ZF_ABS_QA&&ZF_ABS_QA.tackle)ok=ZF_ABS_QA.tackle==="ok";
+      st.tackleVersuche++; if(dm>st.tackleMaxM)st.tackleMaxM=+dm.toFixed(2); zfAbsCd.set(u,rennT+ZF_ABS.pauseS/DS);
+      const cap="Chance "+pct+" % · Größe "+String(zfAbsGroesse(u)).replace(".",",")+" gegen "+String(zfAbsGroesse(b)).replace(".",",");
+      const ereignis=(art)=>R.log.push({t:+rennT.toFixed(3),art,a:u.n,b:b.n,pos:+b.pos.toFixed(4),abstandM:+dm.toFixed(2),chance:pct,engstelle:true});
+      if(ok){
+        st.tackleOk++; R.rempler++;
+        let f=zfAbsFrei.get(u); if(!f){ f=new Set(); zfAbsFrei.set(u,f); } f.add(b);
+        zfKoSperre(u,zu,"stoss",0.3,0.85); zfKoSperre(b,zb,"taumeln",0.6,0.35); zfKoTaumelN.set(b,{t0:rennT,dauer:ZF_KO_TAUMEL_S/DS,b:u});
+        feed(b.seite,b.n+" wird an der Engstelle von "+u.n+" zur Seite gedrückt.",true,"Tackle gelingt · "+cap,"engstelle");
+        kommentarEreignis("allg_foul",{name:u.n,gegen:b.n});
+        ereignis("raus"); zfKoSchnittSetzen(u,b,"raus");
+      } else {
+        st.abprall++; R.abgeprallt++;
+        zfKoSperre(u,zu,"abprall",0.6,0); zfKoTaumelN.set(u,{t0:rennT,dauer:ZF_KO_TAUMEL_S/DS,b});
+        feed(u.seite,u.n+" prallt an der Engstelle an "+b.n+" ab.",true,"Angriff misslungen · "+cap,"abprall");
+        ereignis("abprall"); zfKoSchnittSetzen(u,b,"abprall");
+      }
+    }
+    // erledigte Freigaben aufraeumen: wer weit vor dem Mann liegt, braucht keine mehr
+    for(const u of LAEUFER){ const f=zfAbsFrei.get(u); if(f)for(const b of f)if(u.pos>b.pos+0.02)f.delete(b); }
+  }
+  // ---- DARSTELLUNG (Aufrufe aus 61-09) ----
+  // halbe Wegbreite an der Stelle frac (Anteil der Strecke): die Strasse zieht sich in Engstelle und Nadeloehr zusammen, in der Ueberholstelle weitet sie sich (weiche Flanken)
+  function zfAbsHalbBreite(frac,basis){
+    if(!zfAbsListe)return basis;
+    let w=basis;
+    for(const z of zfAbsBreite){
+      const t=zfAbsKl(Math.min(frac-z.von,z.bis-frac)/0.008,0,1); if(t<=0)continue;
+      const ziel=z.art==="engstelle"?ZF_ABS.halb.engstelle:z.art==="nadeloehr"?ZF_ABS.halb.nadeloehr:ZF_ABS.halb.ueberhol;
+      w=basis+(ziel-basis)*t*t*(3-2*t);
+    }
+    return w;
+  }
+  const zfAbsSchluessel=()=>zfAbsListe?"|abs"+zfAbsSig:"";
+  // Faerbt den gemalten Weg ein (Atlas, 61-09 zfHAtlas, nach der Strassen-Schleife und VOR den Schatten): je Viertelmeter-Stueck eine Deckfarbe mit weich auslaufender Staerke in eine
+  // eigene Schicht (Ueberlappung ersetzt, kein Doppelstrich), die Schicht liegt nur auf Weg-Bildpunkten. Danach kleine Flecken: Schneewehen, Eisglanz und Risse im Pixel-Raster.
+  function zfAbsAtlasMalen(rg,w,scr,rv,AW,AH,leinwand){
+    if(!zfAbsListe||!zfAbsBelag.length)return;
+    const TL=leinwand(AW,AH,true), tl=TL.getContext("2d"); tl.imageSmoothingEnabled=false;
+    const farbe={schnee:[240,246,253,0.68],eis:[148,208,240,0.60]};
+    const fracVon=(s)=>(s-w.EXT)/w.L;
+    for(let s=0;s<w.len-0.01;s+=0.5){
+      const s1=Math.min(w.len,s+0.5), fm=fracVon((s+s1)/2), z=zfAbsBelagAn(fm); if(!z)continue;
+      const st=zfAbsStaerke(z,fm); if(st<=0.01)continue;
+      const c=farbe[z.art], a0=scr(...rv(s,-1)), a1=scr(...rv(s,1)), b0=scr(...rv(s1,-1)), b1=scr(...rv(s1,1));
+      const mx=(a0[0]+a1[0]+b0[0]+b1[0])/4, my=(a0[1]+a1[1]+b0[1]+b1[1])/4, P=[a0,a1,b1,b0].map(p=>{ const dx=p[0]-mx, dy=p[1]-my, l=Math.hypot(dx,dy)||1; return [p[0]+dx/l*1.4,p[1]+dy/l*1.4]; });
+      const x0=Math.floor(Math.min(...P.map(p=>p[0]))), y0=Math.floor(Math.min(...P.map(p=>p[1]))), x1=Math.ceil(Math.max(...P.map(p=>p[0]))), y1=Math.ceil(Math.max(...P.map(p=>p[1])));
+      tl.save(); tl.beginPath(); tl.moveTo(P[0][0],P[0][1]); for(let i=1;i<4;i++)tl.lineTo(P[i][0],P[i][1]); tl.closePath(); tl.clip();
+      tl.clearRect(x0,y0,x1-x0,y1-y0); tl.fillStyle="rgba("+c[0]+","+c[1]+","+c[2]+","+(c[3]*st).toFixed(3)+")"; tl.fillRect(x0,y0,x1-x0,y1-y0); tl.restore();
+    }
+    rg.save(); rg.globalCompositeOperation="source-atop"; rg.drawImage(TL,0,0);
+    // Flecken (feste Hashes, Pixel-Raster 2): Schneewehen mit blauem Schatten, Eisglanz und Risse
+    const G=2, blk=(x,y,wd,ht,f)=>{ rg.fillStyle=f; rg.fillRect(Math.round(x/G)*G,Math.round(y/G)*G,wd*G,ht*G); };
+    const hoeheAt=(s)=>{ const f=zfHK(s,0,w.len)/w.SCHRITT, k=Math.min(w.n-2,Math.floor(f)); return zfHL(w.rhPx[k],w.rhPx[k+1],f-k); };
+    const punkt=(s,q)=>{ const p=w.stelle(s,q); return scr(p.gx,p.gy,hoeheAt(s)); };
+    zfAbsBelag.forEach((z,zi)=>{
+      const s0=w.EXT+z.von*w.L, s1=w.EXT+z.bis*w.L, n=Math.round((s1-s0)/(z.art==="schnee"?1.5:1.1));
+      for(let i=0;i<n;i++){
+        const h=(k)=>kernHash(zi*131+i,k,0x71),  s=s0+(0.05+0.9*h(1))*(s1-s0), fm=fracVon(s), st=zfAbsStaerke(z,fm), hb=zfHHalbBreite(s), q=(h(2)*2-1)*(hb-0.5), p=punkt(s,q);
+        if(st<0.4)continue;
+        if(z.art==="schnee"){
+          const nb=2+Math.floor(h(3)*5);
+          for(let b=0;b<nb;b++){ const ox=(b-nb/2)*G*2.1+(h(4+b)-0.5)*3, oy=(h(10+b)-0.5)*2; blk(p[0]+ox,p[1]+oy+G,2+Math.floor(h(20+b)*2),1,"rgba(120,150,190,0.55)"); blk(p[0]+ox,p[1]+oy,2+Math.floor(h(20+b)*2),1,"rgba(255,255,255,0.92)"); }
+        } else if(h(5)<0.62){
+          const l=3+Math.floor(h(6)*5);                       // Eisglanz: helle Streifen laengs
+          for(let b=0;b<l;b++)blk(p[0]+b*G*1.4,p[1]-b*G*0.7,1,1,b%3===0?"rgba(255,255,255,0.9)":"rgba(200,236,255,0.8)");
+        } else {
+          const l=3+Math.floor(h(7)*4), d=h(8)<0.5?1:-1;      // Riss: dunkelblaue Zickzacklinie
+          for(let b=0;b<l;b++)blk(p[0]+b*G*d*1.3,p[1]+(b%2?G:0)+b*0.5*G,1,1,"rgba(40,78,130,0.8)");
+        }
+      }
+    });
+    rg.restore();
+  }
+  // Felsen an den Kanten der Engstellen (Aufruf aus 61-09 zfHWelt, nur mit eingebetteten Requisiten): vorn flache Teile (verdecken keine Figur), hinten hohe. c = {prop,posS,hAt,EXT,L}
+  function zfAbsFelsen(gc,c){
+    if(!zfAbsListe||!gc.req||!gc.req.fuss||!gc.req.fuss.r_fels_gross||!gc.req.fuss.r_fels_klein)return;
+    for(const z of zfAbsBreite){
+      if(z.art!=="engstelle"&&z.art!=="nadeloehr")continue;
+      const s0=c.EXT+(z.von-0.006)*c.L, s1=c.EXT+(z.bis+0.006)*c.L;
+      for(let s=s0,i=0;s<s1;s+=1.5,i++){
+        const a=c.posS(s,0), vorn=(a.tx-a.ty)>=0?1:-1, hb=zfHHalbBreite(s);
+        for(const sg of [-1,1]){
+          const p=c.posS(s,sg*(hb+0.85+0.25*kernHash(i,sg,0x9c)));
+          const name=sg===vorn?"fels_klein":(i%2?"fels_gross":(gc.req.fuss.r_fels_breit?"fels_breit":"fels_gross"));
+          c.prop("r_"+name,p.gx,p.gy,c.hAt(p.gx,p.gy),1,{spiegel:((i+(sg>0?1:0))%2)===0});
+        }
+      }
+    }
+  }
+  // ---- Sichern/Zurueck (zfRfSichern/zfRfZurueck, 61-12) und Sonde ----
+  function zfAbsSichern(){ return {liste:zfAbsListe,belag:zfAbsBelag,breite:zfAbsBreite,sig:zfAbsSig,saat:zfAbsSaat,stat:zfAbsStat.map(s=>s&&{...s}),qa:ZF_ABS_QA}; }
+  function zfAbsZurueck(a){
+    if(!a){ zfAbsListe=null; zfAbsBelag=[]; zfAbsBreite=[]; zfAbsSig=""; return; }
+    zfAbsListe=a.liste; zfAbsBelag=a.belag; zfAbsBreite=a.breite; zfAbsSig=a.sig; zfAbsSaat=a.saat; ZF_ABS_QA=a.qa;
+    zfAbsStat.length=0; for(const s of a.stat)zfAbsStat.push(s);
+  }
+  function zfAbsStand(){
+    return {an:!!zfAbsListe, gebiet:zfRfGebiet(), etappe:zfRfIdx+1,
+      liste:zfAbsListe?zfAbsListe.map(z=>({von:+z.von.toFixed(4),bis:+z.bis.toFixed(4),belag:z.belag,art:z.art,spuren:z.spuren})):null,
+      etappen:zfAbsStat.slice(0,zfRfIdx+1).map(s=>s&&{...s})};
   }
   // ================== CLIMBING: EINE ECHTE WAND STATT EINER GERAUTEN BAHN (bodenWand, =======
   // ================== Climbing-Neubau PR 1, 24.09., ersetzt bodenClimbing() vom 17.09.) =====
@@ -64082,6 +64377,7 @@
     // E5 — STARTFOLGE "FAVORIT ZULETZT, TEAMS IM WECHSEL" (Zeitfahren): zeitfahrenStartfolge() (64-06).
     if(art.startAbstand&&LAEUFER.length)zeitfahrenStartfolge(art);
     zfKontaktBauen(art);   // BAHN-KONTAKT (H4b): Gate und Startnummern je Team (64-06); ohne Stempel wirkungslos
+    zfAbsBauen();          // STRECKEN-ABSCHNITTE S2 (61-13): Abschnitte der Etappe aus der Saat (nur Stempel + Frostpass + Kontakt-System, sonst null)
     // STAFFEL "MARKE UND ZUG" (B3 Stufe 1): Haltungen erst NACH dem Aufbau beider Seiten,
     // weil die Marke vom Paar (Geber = Bein davor) abhaengt. Nur bei eingeschaltetem
     // QA-Schalter — sonst traegt kein Laeufer `haltung`/`marke`, s. Kopfkommentar dort.
@@ -64923,7 +65219,7 @@
            // GELAENDE + TAGESFORM (Zeitfahren, K5): fuer jede andere Bahn ist
            // gelaendeFaktor(u) immer 1 und u.formTag immer undefined (||1) — bit-
            // identisch, s. Kommentar bei gelaendeAn.
-           *gelaendeFaktor(u)*(u.formTag||1)*gespuer
+           *gelaendeFaktor(u)*zfAbsTempo(u)*(u.formTag||1)*gespuer
            // STAFFEL "MARKE UND ZUG" (B2): Haltung auf dem Bein. Ohne `u.haltung` (Schalter
            // aus, jede andere Bahn) steht hier exakt *1 — bit-identisch.
            *(u.haltung?zugFaktor(u):1)
@@ -66839,6 +67135,8 @@
     rennT+=dt;
     // BAHN-KONTAKT (H4b): Begegnungen, Sperren und Wiedereinstiege des Zeitfahrens, nur mit Stempel (zfKoAn), s. 64-06.
     if(zfKoAn)zfKontaktSchritt(dt);
+    // STRECKEN-ABSCHNITTE S2 (61-13): Eis und Tackle im Stau; zfAbsListe ist nur mit Stempel, Frostpass und Kontakt-System gesetzt, sonst null und alles bleibt bit-gleich.
+    if(zfAbsListe)zfAbsSchritt(dt);
     // S-N5b: Stationsduelle buchen (reine Buchhaltung neben dem Laeufer, s. stationsDuellSchritt).
     stationsDuellSchritt();
     // BROADCAST-HUD (Staffel): Verlaufspuffer je Seite, staffelVerlaufMitschreiben() (64-03).
@@ -66919,6 +67217,7 @@
       if(u.umwegRest>0)spurtJokerSchleife(u,dt,strecke);
       else
       u.pos+=u.v*dt/strecke;
+      if(zfAbsListe)zfAbsKlemme(u,vor);   // S2 (61-13): an der Engstelle kommt nur vorbei, wer neben den Vordermann passt
       // HOECHSTMARKE (Gegencheck 3.3, Aenderung 1): die Wertung liest fuer Climbing
       // `u.hoch`, nicht `u.pos` (s. bahnRangliste()/MOTOREN.climbing.wert() unten) — ein
       // Abrutschen (Griff-Block) senkt `u.pos`, nie `u.hoch`. Fuer jede andere Bahn ist
@@ -66964,6 +67263,7 @@
       // jede andere Bahn liefert gelaendeZehrFaktor ohnehin 1, die Guard-Zeile spart nur
       // den Funktionsaufruf.
       if(BA().gelaende)zehr*=gelaendeZehrFaktor(u.pos);
+      if(zfAbsListe)zehr*=zfAbsZehr(u);   // S2 (61-13): Schnee kostet Kraft
       if(u.kraft>0)zehr*=1.15;             // gerade getackelt oder selbst gerempelt
       if(u.stolper>0)zehr*=1.4;            // Wiederaufnehmen kostet extra
       if(u.huerde>0)zehr*=0.4;             // Stopp am Hindernis: ein Fuenftel bis die Haelfte, nicht Volllast
@@ -68957,7 +69257,7 @@
   function zfKoWaehlen(){
     if(ZF_KO_EXPLIZIT!=null)return ZF_KO_EXPLIZIT==="neu"||ZF_KO_EXPLIZIT==="qaabprall"||/^qa\d*$/.test(ZF_KO_EXPLIZIT);
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.bahnKontakt;
-    return f==="neu";
+    return f==="neu"||zfAbAn();   // S2 (61-13): mit dem Stempel streckenAbschnitte laeuft das Kontakt-System immer (Engstelle, Eis)
   }
   // QA-Aufnahme (nur Messhebel bahnKontakt("qa"), nie im Spiel): jede ECHTE Begegnung (Abstand wie im Spiel, `naeheM`) mit einem Gegner wird zum erfolgreichen Rempler, auf der Bruecke zum Sturz,
 // jede Begegnung im eigenen Team zum Anschieben -- derselbe Rechenweg, nur ohne Wuerfel, damit ein Tackel- und ein Support-Moment im Bild zu sehen sind.
@@ -69007,6 +69307,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       let b=null, bg=1;
       for(const o of LAEUFER){
         if(o===a||!fahrend(o))continue;
+        if(zfAbsListe&&zfAbsSpuren(o.pos)<=2)continue;   // S2: an Engstelle und Nadeloehr gilt die Stau- und Tackle-Regel (61-13), nicht die allgemeine Begegnung
         const g=o.pos-a.pos, grenze=zfKoEngstelle(o.pos)==="bruecke"?ZF_KO.bruckeNaeheM/ZF_KO.weltM:NAEHE;
         if(g>0&&g<grenze&&g<bg){ b=o; bg=g; }
       }
@@ -69131,7 +69432,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const r=zfKoAn?zfKoTaumelN.get(u):null; if(!r||rennT<r.t0||rennT>=r.t0+r.dauer)return null;
     return {p:(rennT-r.t0)/r.dauer,b:r.b};
   }
-  const zfKoArt=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; if(z&&z.rest>0)return z.art==="raus"?"treffer":z.art==="sturz"?"tod":(z.art==="abprall"?"treffer":undefined); const k=zfKoTaumel(u); return k&&k.p<0.33?"treffer":undefined; };
+  const zfKoArt=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; if(z&&z.rest>0)return z.art==="raus"||z.art==="rutsch"?"treffer":z.art==="sturz"?"tod":(z.art==="abprall"||z.art==="taumeln"||z.art==="ausrutscher"?"treffer":undefined); const k=zfKoTaumel(u); return k&&k.p<0.33?"treffer":undefined; };
   const zfKoProg=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; if(!z||z.rest<=0){ const k=zfKoTaumel(u); return k&&k.p<0.33?Math.min(1,k.p/0.2):undefined; } const p=1-z.rest/Math.max(1e-6,z.dauer); return Math.min(1,p/(z.art==="sturz"?0.3:(z.art==="abprall"?0.5:0.4))); };
   // Drehwinkel des Taumelnden (Bogenmass, Vorzeichen nach der Bildseite: weg vom Getroffenen): erst kippt der Oberkoerper zurueck, dann schwingt er gedaempft aus.
   function zfKoTaumelWinkel(u,x){
@@ -69181,7 +69482,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   // Anzeige-Zustand des Opfers: Art, Fortschritt 0..1 der Sperre, Dauer in Anzeige-Sekunden; null = nicht getackelt/gestuerzt
   function zfKoAnim(u){
-    const z=zfKoAn?zfKoU.get(u):null; if(!z||z.rest<=0||(z.art!=="raus"&&z.art!=="sturz"))return null;
+    const z=zfKoAn?zfKoU.get(u):null; if(!z||z.rest<=0||(z.art!=="raus"&&z.art!=="sturz"&&z.art!=="rutsch"))return null;   // S2: "rutsch" = Sturz auf dem Eis (kippt wie beim Rausschub, bleibt auf dem Weg)
     return {art:z.art,p:1-z.rest/Math.max(1e-6,z.dauer),dauerS:z.dauer*zfKoDS()};
   }
   // Drehwinkel des Opfers in Bogenmass (Betrag; der Aufrufer setzt das Vorzeichen nach der Bildschirm-Seite des Versatzes).
@@ -69213,22 +69514,23 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const blk=(bx,by,w,farbe,a)=>{ ctx.globalAlpha=a; ctx.fillStyle=farbe; ctx.fillRect(Math.round(bx/g)*g,Math.round(by/g)*g,w*g,w*g); };
     ctx.save(); ctx.imageSmoothingEnabled=false;
     // Aufprall: Sternblitz mit acht Zacken, die in den ersten 22 % der Sperre aufgehen und verblassen
+    const eisA=k.art==="rutsch";
     if(p<0.3){
       const q=p/0.3, r=(2+q*7)*g*sk, a=1-q*q;
       for(let i=0;i<8;i++){
         const w=i*Math.PI/4, l=(i%2?0.65:1)*r;
-        for(let n=1;n<=Math.ceil(l/g);n++){ blk(fx+Math.cos(w)*n*g,fy-8*g*sk+Math.sin(w)*n*g*0.7,1,n<l/g*0.5?"#fff6c8":"#ffb23a",a); }
+        for(let n=1;n<=Math.ceil(l/g);n++){ blk(fx+Math.cos(w)*n*g,fy-8*g*sk+Math.sin(w)*n*g*0.7,1,n<l/g*0.5?(eisA?"#f2fbff":"#fff6c8"):(eisA?"#8fd0ff":"#ffb23a"),a); }
       }
       blk(fx-g,fy-8*g*sk-g,2,"#ffffff",a);
       ctx.globalAlpha=a*0.55; ctx.strokeStyle="#ffe6a0"; ctx.lineWidth=g; ctx.beginPath(); ctx.ellipse(fx,fy,(3+q*10)*g*sk,(3+q*10)*g*sk*0.5,0,0,6.283); ctx.stroke();
     }
-    if(k.art==="raus"){
+    if(k.art==="raus"||k.art==="rutsch"){
       // Staubwolke am Boden, solange das Opfer rutscht und aufschlaegt
       if(p>0.05&&p<0.6){
         const q=(p-0.05)/0.55, a=0.65*(1-q);
         for(let i=0;i<7;i++){
           const w=(i+u.id*0.7)*0.9, rr0=(2+q*6)*g*sk*(0.6+0.4*((i*37)%5)/5);
-          blk(x+Math.cos(w)*rr0,y+16+Math.sin(w)*rr0*0.45-q*4*g,2,i%2?"#b9aa8f":"#8d8070",a);
+          blk(x+Math.cos(w)*rr0,y+16+Math.sin(w)*rr0*0.45-q*4*g,2,eisA?(i%2?"#dff1ff":"#a9cfe8"):(i%2?"#b9aa8f":"#8d8070"),a);
         }
       }
     } else {
@@ -69625,6 +69927,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // BAHN-KONTAKT (H4b): Messhebel bahnKontakt("neu"|"alt"|null) (vor dem Umschlag), Stand des zuletzt gebauten Rennens mit Zaehlern und Ereignisliste.
     bahnKontakt:(r)=>{ const vorher=ZF_KO_EXPLIZIT; ZF_KO_EXPLIZIT=(r==='neu'||r==='alt'||r==='qaabprall'||/^qa\d*$/.test(String(r)))?r:null; return vorher; },
     bahnKontaktStand:()=>zfKontaktStand(),
+    // STRECKEN-ABSCHNITTE S2 (61-13): Stand der Abschnitte und Zaehler je Etappe; Messhebel zfAbschnitteQa({risiko,sturz,tackle}|null) fuer Aufnahmen (nie im Spiel)
+    zfAbschnitte:()=>zfAbsStand(),
+    zfAbschnitteQa:(q)=>{ const v=ZF_ABS_QA; ZF_ABS_QA=q||null; return v; },
     // QA/Aufnahme (14.12.): im laufenden Rennen zwei fahrende Laeufer (Gast und Heim) dicht an die Bruecke der Rechnung stellen (Opfer 0,505, Angreifer 0,495, Angreifer schneller)
     // und den naechsten Rempler zum Lava-Sturz erzwingen; bahnKontaktSturz(false) hebt das wieder auf. Nur Messhebel, nie im Spiel.
     bahnKontaktSturz:(an)=>{
@@ -73320,6 +73625,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     rausgetackelt:"RAUSGETACKELT",
     lavasturz:"LAVA-STURZ",
     abprall:"ABGEPRALLT",
+    engstelle:"ENGSTELLE",
+    eisrutsch:"AUSGERUTSCHT",
     support:"SUPPORT",
     trade:"TRADE",
     // FELDSPIEL (basketball, hockey, football)
@@ -84946,6 +85253,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       wertung:BAHN_ART[bd].wertung||"zieleinlauf", seiten:st.seiten, gewertet:st.gewertet,
       // ZEITFAHREN-RUNDFAHRT (61-12): nur in einer Rundfahrt (Satz, Etappenzeiten, Summe der abgeschlossenen Etappen); sonst fehlt der Schluessel ganz (Fingerabdruck).
       ...(zfRfAn()?{rundfahrt:zfRfStand()}:{}),
+      ...(zfAbAn()&&zfAbsStat.length?{abschnitteStand:zfAbsStand()}:{}),   // S2 (61-13): Abschnitte und Zaehler je Etappe, nur mit Stempel im Frostpass
       laeufer:w.reihe.map((u,pl)=>({
         platz:pl+1, n:u.n, seite:u.seite, plan:u.plan,
         punkte:st.punkte?st.punkte.get(u.id):null, rangpunkte:w.punkte.get(u.id),

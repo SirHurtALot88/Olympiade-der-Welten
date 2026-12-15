@@ -7,6 +7,8 @@
     rennT+=dt;
     // BAHN-KONTAKT (H4b): Begegnungen, Sperren und Wiedereinstiege des Zeitfahrens, nur mit Stempel (zfKoAn), s. 64-06.
     if(zfKoAn)zfKontaktSchritt(dt);
+    // STRECKEN-ABSCHNITTE S2 (61-13): Eis und Tackle im Stau; zfAbsListe ist nur mit Stempel, Frostpass und Kontakt-System gesetzt, sonst null und alles bleibt bit-gleich.
+    if(zfAbsListe)zfAbsSchritt(dt);
     // S-N5b: Stationsduelle buchen (reine Buchhaltung neben dem Laeufer, s. stationsDuellSchritt).
     stationsDuellSchritt();
     // BROADCAST-HUD (Staffel): Verlaufspuffer je Seite, staffelVerlaufMitschreiben() (64-03).
@@ -87,6 +89,7 @@
       if(u.umwegRest>0)spurtJokerSchleife(u,dt,strecke);
       else
       u.pos+=u.v*dt/strecke;
+      if(zfAbsListe)zfAbsKlemme(u,vor);   // S2 (61-13): an der Engstelle kommt nur vorbei, wer neben den Vordermann passt
       // HOECHSTMARKE (Gegencheck 3.3, Aenderung 1): die Wertung liest fuer Climbing
       // `u.hoch`, nicht `u.pos` (s. bahnRangliste()/MOTOREN.climbing.wert() unten) — ein
       // Abrutschen (Griff-Block) senkt `u.pos`, nie `u.hoch`. Fuer jede andere Bahn ist
@@ -132,6 +135,7 @@
       // jede andere Bahn liefert gelaendeZehrFaktor ohnehin 1, die Guard-Zeile spart nur
       // den Funktionsaufruf.
       if(BA().gelaende)zehr*=gelaendeZehrFaktor(u.pos);
+      if(zfAbsListe)zehr*=zfAbsZehr(u);   // S2 (61-13): Schnee kostet Kraft
       if(u.kraft>0)zehr*=1.15;             // gerade getackelt oder selbst gerempelt
       if(u.stolper>0)zehr*=1.4;            // Wiederaufnehmen kostet extra
       if(u.huerde>0)zehr*=0.4;             // Stopp am Hindernis: ein Fuenftel bis die Haelfte, nicht Volllast

@@ -24,6 +24,7 @@ const WELT = flag("welt", null), VIDEO = flag("video", null), STRECKE = flag("st
 const TYP = flag("typ", null);   // --typ=flach|bergig|kopfstein|dirt (14.12.): Streckentyp per Messhebel erzwingen
 const CVG = flag("cvgroesse", null);   // --cvgroesse=1920x1080: logische Leinwand wie im Arena-Vollbild (nur Aufnahme)
 const NUR_CANVAS = flag("canvas", null) !== null;   // --canvas: nur die Arena-Leinwand aufnehmen (Detailpruefung)
+const QA = flag("qa", null), EREIGNIS = flag("ereignis", null), LAYOUT = flag("layout", null), MINPOS = Number(flag("minpos", "0")), NACHL = flag("nach", "0").split(",").map(Number);   // S2 (14.12.): --qa='{"risiko":true,"sturz":true}' bzw. '{"tackle":"ok"}' (Messhebel zfAbschnitteQa), --ereignis=sturz|ausrutscher|tackle|abprall|schnee|eis|engstelle nimmt beim ersten Treffer auf (--nach=<Sim-s> spaeter noch ein Bild)
 const KULISSE = flag("kulisse", null), ANSICHT = flag("ansicht", "iso"), GROESSEN = flag("groessen", null);   // z. B. --groessen='{"Lava Golem":10,"Johanna":2}' (nur Aufnahme)
 mkdirSync(aus, { recursive: true });
 const server = await new Promise((resolve) => {
@@ -56,6 +57,8 @@ try {
   await seite.evaluate((a) => window.__arena.zfAnsicht(a), ANSICHT);
   if (WELT) await seite.evaluate((v) => window.__arena.zfIsoWelt(v), WELT);
   if (STRECKE) await seite.evaluate((v) => window.__arena.zfStrecke(v), STRECKE);
+  if (QA || LAYOUT) await seite.evaluate((q) => window.__arena.zfAbschnitteQa(q), { ...(QA ? JSON.parse(QA) : {}), ...(LAYOUT ? { saat: Number(LAYOUT) } : {}) });
+  if (LAYOUT) await seite.evaluate(() => window.__arena.setDisc("time-trial"));   // baut das Streckenbild mit dem Messhebel neu auf
   await seite.evaluate(() => document.getElementById("play").click());
   await warteAufAnpfiff(seite);
   await seite.evaluate((g) => window.__arena.testKader({ groessen: g ? JSON.parse(g) : undefined, heim: ["Draco", "Lava Golem", "Krolach", "Johanna", "Gram", "King Arlen Morgolor"], gast: ["Camille", "Xelara", "Abu T", "Akali", "Alyssa", "Amber"] }), GROESSEN);
@@ -69,7 +72,33 @@ try {
     protokoll.bruecke = await seite.evaluate(() => window.__arena.zfFussProbe().laeufer.filter((v) => v.schlucht));
     await seite.locator("#cv").screenshot({ path: path.join(aus, `${praefix}-bruecke.png`) });
   }
-  for (const ziel of ZEITEN) {
+  if (EREIGNIS) {   // wartet (4x), bis das Ereignis eintritt; Bild sofort bzw. --nach Sim-s spaeter
+    await stelle("4×");
+    const treffer = await seite.waitForFunction(({ e, minpos }) => {
+      const A = window.__arena, st = A.zfAbschnitte && A.zfAbschnitte(), pr = A.zfProbe();
+      if (pr.done) return { ende: true };
+      if (e === "schnee" || e === "eis" || e === "engstelle") {   // Fokus-Laeufer steht in einem Abschnitt der Art
+        const f = pr.laeufer.find((u) => u.id === pr.fokus) || pr.laeufer.slice().sort((a, b) => b.pos - a.pos)[0];
+        const z = f.pos >= minpos && st && st.liste && st.liste.find((z) => f.pos >= z.von + 0.004 && f.pos <= z.bis - 0.004 && (e === "engstelle" ? z.spuren <= 2 : z.belag === e));
+        return z ? { fokus: f.n, pos: f.pos, abschnitt: z, rennT: pr.rennT } : false;
+      }
+      const log = A.bahnKontaktStand().log, art = e === "tackle" ? "raus" : e;
+      const l = log.filter((x) => x.art === art && (e !== "tackle" || x.engstelle));
+      return l.length ? { eintrag: l[0], rennT: pr.rennT } : false;
+    }, { e: EREIGNIS, minpos: MINPOS }, { timeout: 900000, polling: 40 });
+    protokoll.treffer = await treffer.jsonValue();
+    await stelle("1×");
+    for (const dt of [0, ...NACHL.filter((v) => v > 0)]) {
+      if (dt > 0) { const t0 = protokoll.treffer.rennT; await seite.waitForFunction((z) => window.__arena.zfProbe().rennT >= z, t0 + dt, { timeout: 120000, polling: 40 }); }
+      const name = `${praefix}-${EREIGNIS}${dt ? "-n" + dt : ""}.jpg`;
+      if (NUR_CANVAS) await seite.locator("#cv").screenshot({ path: path.join(aus, name), type: "jpeg", quality: 90 });
+      else await seite.screenshot({ path: path.join(aus, name), type: "jpeg", quality: 85 });
+      protokoll.bilder.push({ name, probe: null });
+    }
+    protokoll.kontakt = await seite.evaluate(() => window.__arena.bahnKontaktStand().log.slice(0, 12));
+    protokoll.abschnitte = await seite.evaluate(() => { const s = window.__arena.zfAbschnitte(); return { etappe: s.etappe, n: s.liste && s.liste.length, stat: s.etappen[s.etappen.length - 1] }; });
+  }
+  for (const ziel of EREIGNIS ? [] : ZEITEN) {
     const jetzt = await seite.evaluate(() => window.__arena.zfProbe().rennT);
     if (ziel - jetzt > 2) { await stelle("4×"); await seite.waitForFunction((z) => window.__arena.zfProbe().rennT >= z || window.__arena.zfProbe().done, ziel - 0.8, { timeout: 600000, polling: 50 }); await stelle("1×"); }
     await seite.waitForFunction((z) => window.__arena.zfProbe().rennT >= z || window.__arena.zfProbe().done, ziel, { timeout: 600000, polling: 50 });

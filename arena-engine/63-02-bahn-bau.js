@@ -337,6 +337,7 @@
     // E5 — STARTFOLGE "FAVORIT ZULETZT, TEAMS IM WECHSEL" (Zeitfahren): zeitfahrenStartfolge() (64-06).
     if(art.startAbstand&&LAEUFER.length)zeitfahrenStartfolge(art);
     zfKontaktBauen(art);   // BAHN-KONTAKT (H4b): Gate und Startnummern je Team (64-06); ohne Stempel wirkungslos
+    zfAbsBauen();          // STRECKEN-ABSCHNITTE S2 (61-13): Abschnitte der Etappe aus der Saat (nur Stempel + Frostpass + Kontakt-System, sonst null)
     // STAFFEL "MARKE UND ZUG" (B3 Stufe 1): Haltungen erst NACH dem Aufbau beider Seiten,
     // weil die Marke vom Paar (Geber = Bein davor) abhaengt. Nur bei eingeschaltetem
     // QA-Schalter — sonst traegt kein Laeufer `haltung`/`marke`, s. Kopfkommentar dort.

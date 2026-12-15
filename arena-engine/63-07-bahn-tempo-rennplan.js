@@ -65,7 +65,7 @@
            // GELAENDE + TAGESFORM (Zeitfahren, K5): fuer jede andere Bahn ist
            // gelaendeFaktor(u) immer 1 und u.formTag immer undefined (||1) — bit-
            // identisch, s. Kommentar bei gelaendeAn.
-           *gelaendeFaktor(u)*(u.formTag||1)*gespuer
+           *gelaendeFaktor(u)*zfAbsTempo(u)*(u.formTag||1)*gespuer
            // STAFFEL "MARKE UND ZUG" (B2): Haltung auf dem Bein. Ohne `u.haltung` (Schalter
            // aus, jede andere Bahn) steht hier exakt *1 — bit-identisch.
            *(u.haltung?zugFaktor(u):1)

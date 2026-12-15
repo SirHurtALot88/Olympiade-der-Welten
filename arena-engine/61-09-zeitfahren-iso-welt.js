@@ -60,7 +60,7 @@
   }
   function zfIsoWelt(){
     const zonen=BA().gelaende||[];
-    const wid=zfIsoWeltId(), thema0=ZF_ISO_WELTEN[wid], sk=thema0.gemalt?zfIsoStreckeSchluessel():"", schl=wid+(sk?"|"+sk:"")+JSON.stringify(zonen)+"|"+bahnZfTyp+JSON.stringify(BA().belag||null)+(zfAbAn()?"|ab":"");   // der Streckentyp (61-11) steht im Schluessel: Belag und Requisiten wechseln mit ihm
+    const wid=zfIsoWeltId(), thema0=ZF_ISO_WELTEN[wid], sk=thema0.gemalt?zfIsoStreckeSchluessel():"", schl=wid+(sk?"|"+sk:"")+JSON.stringify(zonen)+"|"+bahnZfTyp+JSON.stringify(BA().belag||null)+(zfAbAn()?"|ab"+zfAbsSchluessel():"");   // der Streckentyp (61-11) steht im Schluessel: Belag und Requisiten wechseln mit ihm
     if(thema0.gemalt)zfHWid=wid;
     if(zfIsoWeltSpeicher&&zfIsoWeltSpeicher.schluessel===schl)return zfIsoWeltSpeicher.welt;
     if(thema0.gemalt){ const wg=zfHWelt(wid,zfHThemaFuerSeed(thema0,sk),schl); zfIsoWeltSpeicher={schluessel:schl,welt:wg}; return wg; }
@@ -526,13 +526,13 @@
       // gemeinsam im Bild; im letzten Drittel gleitet die Kamera zum Opfer, das aufsteht und an den Ausgangspunkt zurueckkehrt.
       const za=zfIsoLaeuferZiel(halt.a), zb=zfIsoLaeuferZiel(halt.b), q=Math.max(0,Math.min(1,((rennT-halt.t0)/halt.dauer-0.4)/0.4)), w=halt.art==="abprall"?0.5:(Math.hypot(za[0]-zb[0],za[1]-zb[1])>12?1:0.5+0.5*q);   // ueber etwa 24 m Abstand (Messhebel qa) nur das Opfer
       zx=za[0]*(1-w)+zb[0]*w; zy=za[1]*(1-w)+zb[1]*w;
-      const titel=halt.art==="sturz"?zfGefahr().titel:halt.art==="abprall"?"Abprall":"Tackle";
+      const eisSturz=halt.art==="sturz"&&halt.a===halt.b, titel=eisSturz?"Eissturz":halt.art==="sturz"?zfGefahr().titel:halt.art==="abprall"?"Abprall":"Tackle";
       if(k.einstellung!==titel||k.id!==halt.b.id){
         k.id=halt.b.id; k.cutSeit=rennT; k.cutBis=null; k.ansage="";
         k.x=zx; k.y=zy;      // harter Schnitt: Opfer sofort in der Bildmitte (bisher nur bei mehr als 3 Einheiten Abstand; bei Abfahrten und laengeren Strecken lag das Opfer sonst anfangs unten ausserhalb des Bildes)
         k.einstellung=titel; k.stufe="nah"; k.stufeSeit=rennT;
       }
-      k.grund=halt.a.n+" und "+halt.b.n+(halt.art==="sturz"?": Sturz von der Brücke":halt.art==="abprall"?": Angriff abgeprallt":": raus aus der Spur");
+      k.grund=eisSturz?halt.b.n+" rutscht auf dem Eis aus":halt.a.n+" und "+halt.b.n+(halt.art==="sturz"?": Sturz von der Brücke":halt.art==="abprall"?": Angriff abgeprallt":": raus aus der Spur");
     }else if(fok){
       const ziel=zfIsoLaeuferZiel(fok);
       if(k.id==null||!LAEUFER.some(o=>o.id===k.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; }
@@ -1134,7 +1134,7 @@
   function zfHHalbBreite(s){
     if(zfHBreiteAb){
       const m=s-zfHBreiteAb.EXT, L=zfHBreiteAb.L, k=m<L/2?zfHAbSpur(m):zfHAbSpur(L-m);   // erste Haelfte: Trichter nach dem Start, zweite: Aufweitung vor dem Ziel
-      return ZF_AB_HALB6+(ZF_AB_HALB3-ZF_AB_HALB6)*k+0.1*k*Math.sin(s*0.11+zfHBreitePh[0])+0.05*k*Math.sin(s*0.27+1.3+zfHBreitePh[1]);
+      return zfAbsHalbBreite(m/L,ZF_AB_HALB6+(ZF_AB_HALB3-ZF_AB_HALB6)*k+0.1*k*Math.sin(s*0.11+zfHBreitePh[0])+0.05*k*Math.sin(s*0.27+1.3+zfHBreitePh[1]));   // S2 (61-13): Engstellen und Ueberholstellen ziehen die Strasse zusammen bzw. weiten sie
     }
     return 3.45+0.25*Math.sin(s*0.11+zfHBreitePh[0])+0.12*Math.sin(s*0.27+1.3+zfHBreitePh[1]);
   }
@@ -1309,6 +1309,7 @@
     if(!gc.req)for(let s=1.2,k=0;s<EXT;s+=2.4,k++){ const m=k%2?gc.start[0]:gc.start[1]; for(const sg of [-3.7,3.7]){ const a=posS(s,sg); prop(m,a.gx,a.gy,a.h*ZFH_PX,1.4); } }
     const R=zfHMul(thema.deko.saat||77), dekoTypen=thema.deko.typen, tot=dekoTypen.reduce((a,b)=>a+b[1],0), S=G.schlucht;
     if(gc.req)zfHReqSetzen(w,gc,thema,{prop,posS,hAt,cellTyp,wp,WB,HB,EXT,L,len,D,S});
+    if(gc.req)zfAbsFelsen(gc,{prop,posS,hAt,EXT,L});   // S2 (61-13): Felsen an den Kanten der Engstellen
     else{
     for(let s=14;s<len-4;s+=thema.deko.dicht*(0.7+R()*0.6)){
       for(const sg of [-1,1]){
@@ -1468,6 +1469,7 @@
       zfRTiefeDreieck(TR,AW,AH,[Pq[0],Pq[1],Pq[2]],[a0[0]+a0[1],a1[0]+a1[1],b0[0]+b0[1]]); zfRTiefeDreieck(TR,AW,AH,[Pq[1],Pq[3],Pq[2]],[a1[0]+a1[1],b1[0]+b1[1],b0[0]+b0[1]]);
       dreieck(mg,patM,[Pq[0],Pq[1],Pq[2]],[[0,0],[0,ZH],[2,0]],0.8); dreieck(mg,patM,[Pq[1],Pq[3],Pq[2]],[[0,ZH],[2,ZH],[2,0]],0.8);
     }
+    zfAbsAtlasMalen(rg,w,scr,rv,AW,AH,zfHLeinwand);   // S2 (61-13): Untergrund (Schnee, Eis) als Einfaerbung des gemalten Weges plus Flecken, vor den Schatten
     schattenAnwenden(rg,SHR);
     const RD=rg.getImageData(0,0,AW,AH), MD=mg.getImageData(0,0,AW,AH), rp=RD.data, mp=MD.data;      // Rand mit Rauschen ausfressen
     for(let y=0;y<AH;y++)for(let x=0;x<AW;x++){ const o=(y*AW+x)*4; if(rp[o+3]===0)continue;

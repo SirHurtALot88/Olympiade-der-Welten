@@ -59,7 +59,7 @@ describe("Zeitfahren Iso-Welt (Z1 bis Z3)", () => {
       for (const pfad of pfade) expect(existsSync(join(wurzel, "public/sprites", pfad)), pfad).toBe(true);
       expect(code).not.toMatch(/https?:\/\//);
       expect(code).toContain('engineBild("../sprites/"+liste[name])');
-      expect(code).toContain("Object.assign({},ZFH_BILDER,ZFH_REQ_HOELLE.bilder)");   // seit 14.12.: Hoelle-Bilder plus eingebettete Requisiten
+      expect(code).toContain("Object.assign({},ZFH_BILDER,ZFH_REQ_HOELLE.bilder");   // seit 14.12.: Hoelle-Bilder plus eingebettete Requisiten (und seit #2272 das breite Tor)
     });
     it("die Quelle der gemalten Bilder ist vermerkt", () => {
       const q = JSON.parse(readFileSync(join(wurzel, "public/sprites/welten/hoellenschlund-iso/quellen.json"), "utf8"));
