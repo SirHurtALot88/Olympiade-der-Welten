@@ -203,6 +203,28 @@ function SichtTabelle({ a }: { a: SichtAuswertung }) {
           ))}
         </tbody>
       </table>
+      {a.shop && a.shop.length > 0 && (
+        <>
+          <p className="bst-sub" style={{ marginTop: 12 }}>Gesamter Shop je Woche (Ziel: ROAS über die Wochen steigern; am Anfang darf er durch den Test sinken).</p>
+          <table className="tax-table">
+            <thead><tr><th>Woche ab</th><th className="num">ROAS</th><th className="num">Anzeigenumsatz</th><th className="num">Gebühr</th><th className="num">Verkauft Anzeige</th><th className="num">Verkauft organisch</th><th className="num">Impressionen</th><th className="num">Klicks</th></tr></thead>
+            <tbody>
+              {a.shop.map((w) => (
+                <tr key={w.montag}>
+                  <td>{dmy(w.montag)}{a.testWochen.includes(w.montag) ? " (Test)" : a.vorherWochen.includes(w.montag) ? " (vorher)" : ""}</td>
+                  <td className="num">{w.roas === null ? "–" : num(w.roas, 2)}</td>
+                  <td className="num">{eur(w.anzeigenUmsatz)}</td>
+                  <td className="num">{eur(w.gebuehr)}</td>
+                  <td className="num">{w.verkauftAnzeige}</td>
+                  <td className="num">{w.verkauftOrganisch}</td>
+                  <td className="num">{w.impressionen.toLocaleString("de-DE")}</td>
+                  <td className="num">{w.klicks}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
       <Erklaerung>
         In Klammern: Änderung je Woche gegen die eigenen Wochen vor dem Test. „Gegen Vergleich“: diese Änderung minus die Änderung der Vergleichsgruppe
         (gleich schwache Angebote, per Los gezogen, Satz unverändert). Erst diese Zahl zeigt den Effekt des höheren Satzes; Weihnachten und Saison stecken in beiden Gruppen.
