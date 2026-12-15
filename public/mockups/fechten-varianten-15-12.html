@@ -434,7 +434,7 @@ function feuerLinie(x,y0,y1,t,a){ // brennender Balken quer über die Planke
   lichtfleck(x,(y0+y1)/2,2.2,"255,150,60",.34*a); }
 function bank(x0,y0,x1,y1,z){ box(x0,y0,x1,y1,z||0,(z||0)+9,"#6a4426","#3b2414","#2a1a10"); }
 function kabel(a,b,col){ const k=CAM.z; c.strokeStyle=col||"rgba(30,34,40,.9)"; c.lineWidth=2.2*k; c.beginPath(); c.moveTo(a[0],a[1]); c.quadraticCurveTo((a[0]+b[0])/2,Math.max(a[1],b[1])+14*k,b[0],b[1]); c.stroke(); }
-function publikum(t,hinten){ const zu=B("zuschauer"),z=CAM.z,sj=S.jubel&&t>=S.jubel[0]&&t<S.jubel[1]; if(!zu||!S.pub||!!S.pubHinten!==!!hinten)return;
+function publikum(t,hinten){ const zu=B("zuschauer"),z=CAM.z,sj=S.jubelN?S.jubelN.some(r=>t>=r[0]&&t<r[1]):(S.jubel&&t>=S.jubel[0]&&t<S.jubel[1]); if(!zu||!S.pub||!!S.pubHinten!==!!hinten)return;
   for(const [row,y,zz,x0,x1] of S.pub){ for(let x=x0+(row%2)*.7;x<x1;x+=1.45){ const jit=hash2(Math.round(x*5),row,4); if(jit<.12)continue; const xx=x+jit*.5,p=P(xx,y,zz),bob=Math.max(0,Math.sin(t*(4+jit*3)+x*3))*(sj?8:2.4); if(p[0]<-60||p[0]>CW+60||p[1]<-60||p[1]>CH+80)continue;
     c.filter="brightness("+(.4+(row%4)*.06)+")"; c.drawImage(zu,p[0]-26*z*.9,p[1]-40*z*.9-bob*z,52*z*.9,42*z*.9); c.filter="none"; } } }
 function effekte2(t){ const z=CAM.z;
@@ -493,6 +493,14 @@ function effekte(t){ const z=CAM.z;
       else { c.fillStyle="#d8321e"; c.beginPath(); c.arc(0,0,4.5*k,0,7); c.fill(); c.fillStyle="#4f9a3a"; c.fillRect(-2*k,-5.5*k,4*k,2*k); } c.restore(); }
     if(e.typ==="stern"&&t>=e.t&&t<e.t+.5){ const m=mitte(e.figs,t),x=SX(m),y=SY(m)-34*z,u=(t-e.t)/.5; c.save(); c.translate(x,y); c.strokeStyle="rgba(255,236,170,"+(1-u).toFixed(2)+")"; c.lineWidth=3.2*z; c.lineCap="round";
       for(let k=0;k<9;k++){ const w=k/9*6.283+.3,r0=(8+24*u)*z,r1=(16+38*u)*z; c.beginPath(); c.moveTo(Math.cos(w)*r0,Math.sin(w)*r0*.8); c.lineTo(Math.cos(w)*r1,Math.sin(w)*r1*.8); c.stroke(); } c.restore(); }
+    if(e.typ==="zettel"&&t>=e.t&&t<e.t1){ const f=S.F[e.fig]; if(f._sx==null)continue; const x=f._sx+16*z,y=f._sy-78*z*FS,w=15*z,h=20*z; c.save(); c.translate(x,y); c.rotate(-.18+.06*Math.sin(t*5)); c.fillStyle="#f7f1dc"; c.strokeStyle="#3b2a14"; c.lineWidth=1.3*z; c.fillRect(-w/2,-h/2,w,h); c.strokeRect(-w/2,-h/2,w,h); c.strokeStyle="#7a6a4a"; c.lineWidth=1*z; for(let k=0;k<4;k++){ c.beginPath(); c.moveTo(-w/2+2.5*z,-h/2+3.5*z+k*4.2*z); c.lineTo(w/2-2.5*z,-h/2+3.5*z+k*4.2*z); c.stroke(); } c.restore(); }
+    if(e.typ==="blase"&&t>=e.t&&t<e.t+e.dauer){ const f=S.F[e.fig]; if(f._sx==null)continue; const u=(t-e.t)/e.dauer,al=Math.min(1,u*10,(1-u)*6),px=(e.px||17)*U; c.save(); c.globalAlpha=al; c.font=(e.leise?"italic 600 ":"700 ")+px+"px 'Barlow Condensed',sans-serif";
+      let z1=e.text,z2=""; if(e.text.length>24){ const w=e.text.split(" "); let best=1,bd=1e9; for(let k=1;k<w.length;k++){ const d=Math.abs(w.slice(0,k).join(" ").length-w.slice(k).join(" ").length); if(d<bd){bd=d;best=k;} } z1=w.slice(0,best).join(" "); z2=w.slice(best).join(" "); }
+      const bw=Math.max(c.measureText(z1).width,z2?c.measureText(z2).width:0)+px*1.3,lh=px*1.15,bh=lh*(z2?2:1)+px*.75,hx=f._sx,hy=f._sy-96*z*FS-5*U;
+      const bx=klemm(hx+(e.seite||0)*bw*.32,bw/2+4*U,CW-bw/2-4*U),by=hy-14*U-bh/2,col=e.col||TEAMS[f.team===1?1:0].col;
+      c.fillStyle=e.leise?"#e7e1d0":"#fbf4de"; c.strokeStyle=col; c.lineWidth=2.6*U; c.beginPath(); c.roundRect(bx-bw/2,by-bh/2,bw,bh,px*.45); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(hx-5*U,by+bh/2-1); c.lineTo(hx+5*U,by+bh/2-1); c.lineTo(hx,hy); c.closePath(); c.fillStyle=e.leise?"#e7e1d0":"#fbf4de"; c.fill(); c.beginPath(); c.moveTo(hx-5*U,by+bh/2); c.lineTo(hx,hy); c.lineTo(hx+5*U,by+bh/2); c.stroke();
+      c.fillStyle="#1a1206"; c.textAlign="center"; c.textBaseline="middle"; if(z2){ c.fillText(z1,bx,by-lh/2+px*.04); c.fillText(z2,bx,by+lh/2+px*.04); } else c.fillText(z1,bx,by+px*.04); c.restore(); }
     if(e.typ==="karte"&&t>=e.t&&t<e.t1){ const f=S.F[e.fig]; if(f._sx==null)continue; const w=26*z,h=34*z,x=f._sx-w/2,y=f._sy-96*z*FS-h; c.fillStyle=e.col||"#f1c933"; c.strokeStyle="#1a1206"; c.lineWidth=1.6*z; c.beginPath(); c.roundRect(x,y,w,h,3*z); c.fill(); c.stroke(); }
   }
   for(const h of S.hand||[]){ if(t<h.t0||t>=h.t1)continue; const f=S.F[h.f]; if(f._sx==null)continue; fackelBild(f._sx+12*f._z,f._sy-22*f._z,t+h.f*.3,1.1*(h.gr||1)); }
@@ -529,7 +537,7 @@ function hud(t){
 }
 // ---------- Seite ----------
 const LS="oly-fechten-varianten-15-12"; let HAKEN={}; try{ HAKEN=JSON.parse(localStorage.getItem(LS)||"{}"); }catch(e){}
-function mischung(){ const an=[]; for(const id of ["A","B","C"])VAR[id].momente.forEach((m,i)=>{ if(HAKEN[id+(i+1)])an.push([id+(i+1),m[0]]); });
+function mischung(){ const an=[]; for(const id of ["A","B","C","D"])VAR[id].momente.forEach((m,i)=>{ if(HAKEN[id+(i+1)])an.push([id+(i+1),m[0]]); });
   $("mischText").innerHTML=an.length?"Deine Mischung: <b>"+an.map(a=>a[0]).join(" · ")+"</b>":"Hake unten an, was dir gefällt. Die Mischung steht dann hier.";
   $("kopieren").style.display=an.length?"":"none"; return "Fechten-Mischung: "+an.map(a=>a[0]+" ("+a[1]+")").join(", "); }
 function bogenSvg(i){ const pts=V.bogen, val=m=>{ let k=1; while(k<pts.length-1&&pts[k][0]<m)k++; const a=pts[k-1],b=pts[k]; return lerp(a[1],b[1],klemm((m-a[0])/(b[0]-a[0]),0,1)); };
@@ -537,7 +545,7 @@ function bogenSvg(i){ const pts=V.bogen, val=m=>{ let k=1; while(k<pts.length-1&
   for(let q=0;q<20;q++){ const a=val(i+q/20),b=val(i+(q+1)/20); if(a*b<0)dots+='<i class="fl" style="left:'+((q+.5)*5)+'%"></i>'; }
   return '<svg viewBox="0 0 100 48" preserveAspectRatio="none"><line x1="0" y1="24" x2="100" y2="24" stroke="rgba(244,230,196,.3)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><path d="'+d+'" fill="none" stroke="#f4e6c4" stroke-width="2.4" vector-effect="non-scaling-stroke"/></svg>'+dots+(i===3?'<em class="hp">Höhepunkt</em>':"")+(i===0?'<em class="lg" style="top:.05rem">'+V.pole[0]+'</em><em class="lg" style="bottom:.05rem">'+V.pole[1]+'</em>':""); }
 function seite(){
-  $("reiter").innerHTML=["A","B","C"].map(id=>'<button type="button" data-v="'+id+'" class="'+(V.id===id?"an":"")+'"><b>'+id+'</b>'+esc(VAR[id].name)+'</button>').join("");
+  $("reiter").innerHTML=["A","B","C","D"].map(id=>'<button type="button" data-v="'+id+'" class="'+(V.id===id?"an":"")+'"><b>'+id+'</b>'+esc(VAR[id].name)+'</button>').join("");
   $("links").innerHTML='<h2>'+V.id+' · '+esc(V.name)+'<small>'+esc(V.ausschnitt)+'</small></h2><p class="regel"><b>Die Regel</b>'+esc(V.regel)+'</p><p class="warum">'+esc(V.warum)+'</p><div class="preis"><b>Was es bräuchte</b>'+esc(V.preis)+'</div>';
   $("momente").innerHTML=V.momente.map((m,i)=>'<div class="mom" data-m="'+i+'"><div class="nr">'+(i+1)+'</div><div><b>'+esc(m[0])+'</b><span>'+esc(m[1])+'</span><label><input type="checkbox" data-h="'+V.id+(i+1)+'"'+(HAKEN[V.id+(i+1)]?" checked":"")+'><em>nehme ich mit</em></label></div></div>').join("");
   $("streifen").innerHTML=V.minuten.map((m,i)=>'<div class="min"><h4>Minute '+(i+1)+'<i>'+esc(m[2])+'</i></h4><div class="bg">'+bogenSvg(i)+'</div><p><b>Neu</b>'+esc(m[0])+'</p><p class="k"><b>Kann kippen</b>'+esc(m[1])+'</p></div>').join("");
@@ -729,6 +737,58 @@ VAR.C={id:"C",name:"Brüchiger Boden",T:26,halle:"platten",clock:112,pole:["Heim
     s+='<div class="extra"><span>Platten übrig</span><b>'+n+' von 6</b></div><div class="extra"><span>Gong</span><b>'+gong+'</b></div>';
     s+='<div class="zf">Treffer stößt zurück, die Lücke tötet. Risse zeigen 3 s vorher, wo es bricht. Zahlen gestellt, nicht gerechnet.</div>'; return s; },
   juryHtml(t){ return juryZeilen([{n:"SR",w:"Kampfrichter",s:t>=13.5&&t<17.4?"Bohle weggetreten":"am Gong",z:t>=13.5?"1 Gelb":"–",k:t>=13.5?"gelb":""},{n:"GO",w:"Gong",s:t>=15.0&&t<18.2?"Spalte 6 bricht":t>=2.8&&t<5.9?"Spalte 5 bricht":"ruht",z:t>=15?"2. Gong":t>=2.8?"1. Gong":"–"},{n:"PL",w:"Platten",s:"Risse 3 s vorher sichtbar",z:(t>=18.2?4:t>=5.9?5:6)+" von 6"}],"Die Bohle ist ein Hilfsmittel, Wegtreten gilt als Schmutz: Gelb, 4 s Pause. Kein Punktabzug."); } };
+
+// ===== D · Arena-Wortgefecht =====
+const STAND_D=[[0,[2,2]],[7.3,[3,2]],[14.0,[3,3]],[20.6,[4,3]]];
+const GUNST_D=[[0,0],[6.6,3],[13.3,-1],[15.2,2],[20.6,5]];
+const SPERRE_D=[15.0,19.0];
+VAR.D={id:"D",name:"Arena-Wortgefecht",T:26,halle:"piste",clock:130,pole:["Heim vorn","Gast vorn"],ausschnitt:"Gefecht bis 4, Stand 2 : 2",
+  regel:"Gefecht bis 4 Treffer. Vor jedem Treffer beleidigen sich die Gladiatoren: Wer den Spruch kontert, bringt den Gegner aus dem Takt und trifft. Gute Sprüche geben Gunst der Menge, Gunst gibt mehr Antwortzeit. Heimlicher Zettel: gesehen heißt Gelb und 4 s Maulkorb.",
+  warum:"Man hört zu, ob der Konter sitzt, und sieht die Menge mitgehen.",
+  preis:"Keine neue Pose (Stufe 1). Neu: Sprechblasen, Spruchbuch, Gunst-Anzeige, Zettel. Ausbau: Daumen-Hand.",
+  momente:[["Der erste Konter","Ronin ruft: Dein Degen zittert wie dein Kinn. Devastator flüstert Mut, Ithuriel antwortet, die Menge jubelt, Ronin taumelt und wird getroffen. 3 zu 2."],
+           ["Der Zettel","Enforcer lenkt den Schiri ab, Yukine hält einen Zettel hoch. Ronin antwortet richtig und trifft zum 3 zu 3. Dann dreht sich der Schiri um: Gelb, Maulkorb."],
+           ["Sprachlos","Ithuriel nutzt den Maulkorb: Dein Zettel hat bessere Ideen als du. Ronin bleibt stumm, die Menge buht, Ithuriel trifft zum 4 zu 3. Daumen hoch für Ronin."]],
+  minuten:[["Gleichstand, erster Spruch, erster Konter. Die Menge wärmt auf und gibt Gunst.","Wer die Antwort nicht kennt, steht stumm da.","Szene 0 bis 8 s"],
+           ["Der Gegner sucht Hilfe: Ablenkung, Zettel. Der Konter sitzt, der Stand springt auf 3 zu 3.","Der Schmutz funktioniert, solange der Schiri weg schaut.","Szene 8 bis 14 s"],
+           ["Der Schiri sieht den Zettel: Gelb, vier Sekunden Maulkorb. Die Menge dreht sich.","Der Maulkorb zählt nur, wenn der Heim-Fechter den Spruch nutzt.","Szene 14 bis 19 s"],
+           ["Der stumme Gegner wird getroffen, 4 zu 3. Daumen der Menge entscheidet über die Gnade.","Gunst kann auch dem Außenseiter zufallen.","Szene 19 bis 25 s"]],
+  bogen:[[0,.0],[.5,.2],[1,.45],[1.4,.15],[1.8,-.35],[2.2,-.2],[2.6,.1],[3,.4],[3.4,.55],[4,.6]],
+  skript(){ const b={F:[],T:26}; b.zAt=(x,y)=>(x>=PI0.x0-.4&&x<=PI0.x1+.4&&y>=PI0.y0-.3&&y<=PI0.y1+.3)?4:0;
+    figur(b,"ithuriel",0,[[0,7.6,7.6],[6.7,7.6,7.6],[7.0,8.0,7.6],[7.5,8.0,7.6],[8.1,7.6,7.6],[13.2,7.6,7.6],[13.4,7.3,7.6],[14.0,7.3,7.6],[14.8,7.6,7.6],[19.8,7.6,7.6],[20.1,8.0,7.6],[20.9,8.0,7.6],[21.5,7.6,7.6],[26,7.6,7.6]],
+      {schau:[[0,1,0]],a:[[6.9,.8,"angriff"],[13.3,.6,"treffer"],[14.0,.6,"treffer"],[20.1,.8,"angriff"]],hupf:[[20.6,22.6]]});
+    figur(b,"ronin",1,[[0,8.9,7.9],[6.4,8.9,7.9],[6.7,9.2,7.9],[7.5,9.2,7.9],[8.2,8.9,7.9],[13.4,8.9,7.9],[13.6,8.6,7.9],[14.1,8.6,7.9],[14.8,8.9,7.9],[20.0,8.9,7.9],[20.8,9.2,7.9],[26,9.2,7.9]],
+      {schau:[[0,-1,0]],a:[[6.5,.6,"treffer"],[7.3,.6,"treffer"],[13.6,.8,"angriff"],[18.5,.6,"treffer"],[20.6,.6,"treffer"]]});
+    figur(b,"devastator",0,[[0,6.6,8.4],[26,6.6,8.4]],{schau:[[0,1,0]],hupf:[[20.6,24.5]]});
+    figur(b,"drop-dead",0,[[0,5.6,9.6],[26,5.6,9.6]],{schau:[[0,1,-.2]],hupf:[[6.4,8.2],[20.6,24.5]]});
+    figur(b,"yukine",1,[[0,10.3,8.9],[26,10.3,8.9]],{schau:[[0,-1,-.3]]});
+    figur(b,"enforcer",1,[[0,13.1,7.5],[26,13.1,7.5]],{schau:[[0,-1,-.3]],hupf:[[13.3,14.8]]});
+    figur(b,"__schiri",-1,[[0,10.5,7.0]],{schau:[[0,-.7,.7],[10.2,0,-1],[14.3,-.2,1]]});
+    b.fx=[{typ:"tag",t:.3,figs:[0,1],text:"Stand 2 : 2, Gefecht bis 4",dauer:1.8},
+      {typ:"blase",t:1.3,dauer:2.1,fig:1,seite:1,text:"Dein Degen zittert wie dein Kinn!"},{typ:"blase",t:3.5,dauer:1.0,fig:2,seite:-1,leise:1,px:15,text:"psst: Mut!"},{typ:"blase",t:4.6,dauer:1.9,fig:0,seite:-1,text:"Dann halt ihn fest, er ist schneller als dein Mut!"},
+      {typ:"stern",t:6.5,figs:[1]},{typ:"tag",t:6.6,figs:[0,1],text:"Passender Konter: Ronin taumelt, Treffer 3 : 2",dauer:2.0},
+      {typ:"blase",t:8.7,dauer:1.9,fig:0,seite:-1,text:"Du kämpfst wie ein Hahn im Regen!"},{typ:"blase",t:9.8,dauer:1.1,fig:5,seite:1,text:"Schiri! Da oben!"},{typ:"tag",t:9.9,figs:[5,6],text:"Enforcer lenkt den Schiri ab",dauer:1.6},
+      {typ:"blase",t:10.7,dauer:.7,fig:1,seite:1,leise:1,px:15,text:"…?"},{typ:"zettel",t:10.7,t1:15.0,fig:4},{typ:"tag",t:11.6,figs:[4,6],text:"Yukine hält den Zettel hinter dem Schiri hoch",dauer:2.0},
+      {typ:"blase",t:11.4,dauer:1.9,fig:1,seite:1,text:"Besser ein nasser Hahn als ein trockener Witz!"},{typ:"stern",t:13.3,figs:[0]},{typ:"tag",t:13.7,figs:[0,1],text:"Zettel-Antwort sitzt: Treffer 3 : 3",dauer:1.4},
+      {typ:"tag",t:15.1,figs:[4,6],text:"Der Schiri sieht den Zettel: Gelb, Gast stumm für 4 s",dauer:2.2},
+      {typ:"blase",t:16.3,dauer:1.9,fig:0,seite:-1,text:"Dein Zettel hat bessere Ideen als du!"},{typ:"blase",t:18.4,dauer:1.4,fig:1,seite:1,leise:1,px:15,text:"…"},{typ:"stern",t:18.5,figs:[1]},
+      {typ:"tag",t:18.6,figs:[0,1],text:"Ronin ist stumm: kein Konter",dauer:1.6},{typ:"tag",t:20.7,figs:[0,1],text:"4 : 3, die Menge hebt den Daumen",dauer:2.4},{typ:"tag",t:23.2,figs:[0,1],text:"Gnade: Daumen hoch für Ronin",dauer:2.0},
+      {typ:"karte",t:15.1,t1:19.0,fig:4},{typ:"konfetti",t:20.6,t1:26}];
+    b.fx2=[{typ:"funke",t:7.3,x:8.8,y:7.8},{typ:"blut",t:7.3,x:9.0,y:7.8,dir:1},{typ:"funke",t:14.0,x:7.9,y:7.8},{typ:"blut",t:14.0,x:7.8,y:7.8,dir:-1},{typ:"parade",t:13.9,x:8.2,y:7.8},{typ:"pfiff",t:14.9,fig:6},{typ:"funke",t:20.6,x:8.8,y:7.8},{typ:"blut",t:20.6,x:9.1,y:7.8,dir:1}];
+    b.hi=[{t0:10.8,t1:13.8,x:10.3,y:8.9},{t0:14.3,t1:15.6,x:10.3,y:8.9}];
+    b.pub=[[0,12.7,0,3,21],[1,13.6,0,3.6,21.6],[2,14.5,0,3,21.4]]; b.jubelN=[[6.4,8.4],[13.3,14.8],[20.6,24.5]];
+    b.hinten=t=>{ const lh=(t>=7.3&&t<8.5)||(t>=20.6&&t<22.6),lg=t>=14.0&&t<15.2; lampeBild(10.3,3.7,28,HC1,lh,"H"); lampeBild(12.1,3.7,28,GC1,lg,"G"); };
+    b.vorne=t=>{ bank(4.6,10.5,9.0,11.1,0); bank(13.0,10.5,17.6,11.1,0); };
+    b.kam=[[0,[0,1],3.4],[3.0,[0,1,2],2.9],[4.4,[0,1,2],3.0],[6.4,[0,1],3.8],[8.4,[0,1],3.4],[9.8,[0,1,5,6],2.4],[11.2,[0,1,4,6],2.6],[13.2,[0,1],3.8],[14.4,[1,4,6],2.8],[16.0,[0,1],3.4],[18.4,[0,1],3.6],[20.2,[0,1],4.0],[22.0,[0,1,3],2.8]];
+    b.mom=[[1.2,8.0],[8.4,15.8],[16.0,22.6]]; return b; },
+  hud(t){ const sd=folgen(STAND_D,t),g=folgen(GUNST_D,t),vor=sd[0]===sd[1]?"gleich":sd[0]>sd[1]?"Heim +"+(sd[0]-sd[1]):"Gast +"+(sd[1]-sd[0]),
+      zh=klemm(4+g*.5,3,6),zg=klemm(4-g*.5,2,6),mundtot=t>=SPERRE_D[0]&&t<SPERRE_D[1];
+    let s='<h3>Gefecht bis 4 · Arena · '+uhr(this.clock+t)+'</h3>'+duell("D-P Heim",sd[0],"Gast S-C",sd[1],vor)+dbar(sd[0],sd[1]);
+    s+='<div class="extra"><span>Gunst der Menge</span><b>'+(g>0?"Heim +"+g.toFixed(0):g<0?"Gast +"+(-g).toFixed(0):"gleich")+'</b></div>'+dbar(5+g,5-g);
+    s+='<div class="extra"><span>Antwortzeit Heim / Gast</span><b>'+zh.toFixed(1)+' s / '+(mundtot?"stumm":zg.toFixed(1)+" s")+'</b></div>';
+    s+='<div class="rolle">'+kader([["Ithuriel","Fechter",0],["Devastator","Souffleur",0],["Drop-Dead","Heizer",0]],TEAMS[0].col,"Heim")+kader([["Ronin",mundtot?"Maulkorb":"Fechter",0],["Yukine",t>=15?"Gelb":"Zettel",0],["Enforcer","Zwischenruf",0]],TEAMS[1].col,"Gast")+'</div>';
+    s+='<div class="zf">2 Fechter und Souffleur, 3 mit Heizer, 4 zweites Spruchbuch, 5 Aufpasser am Schiri, 6 Zwischenrufer. Zahlen gestellt, nicht gerechnet.</div>'; return s; },
+  juryHtml(t){ const gelb=t>=15.0; return juryZeilen([{n:"SR",w:"Kampfrichter",s:t>=15?"Zettel gesehen":t>=9.8&&t<14.3?"abgelenkt":"am Duell",z:gelb?"1 Gelb":"–",k:gelb?"gelb":""},{n:"MG",w:"Menge",s:t>=20.6?"Daumen hoch":t>=15.2?"buht den Gast":t>=6.6?"jubelt":"wärmt auf",z:t>=20.6?"+5":t>=15.2?"+2":t>=13.3?"−1":t>=6.6?"+3":"0"},{n:"SB",w:"Spruchbuch",s:t>=18.4&&t<19.4?"Gast stumm":"Spruch frei",z:t>=15&&t<19?"4 s Maulkorb":"–"}],"Der Zettel ist Schmutz: gesehen heißt Gelb, 4 s Maulkorb. Kein Punktabzug."); } };
 
 ladeVariante(VAR[(Q.get("v")||"A").toUpperCase()]?(Q.get("v")||"A").toUpperCase():"A",()=>requestAnimationFrame(takt));
 </script>

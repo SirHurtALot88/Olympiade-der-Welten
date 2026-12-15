@@ -1,8 +1,10 @@
-# Fechten: drei Varianten für mehr Spannung (15.12., zweite Fassung)
+# Fechten: Varianten für mehr Spannung (15.12., dritte Runde mit D)
 
-Mockup: `public/mockups/fechten-varianten-15-12.html` (Reiter A, B, C). Format nach `docs/design/disziplinen-spannung-15-12.md`, Abschnitt 8, gleiche Bauweise wie das Showcase-, Schach- und Eiskunstlauf-Mockup. Das hier ist ein günstiges Varianten-Mockup, kein Bau-Entwurf: Chris hakt an, was ihm gefällt, erst die Mischung wird ausgearbeitet. Nichts wird gerechnet, nichts bestellt, nichts an der Arena geändert.
+Mockup: `public/mockups/fechten-varianten-15-12.html` (Reiter A, B, C, D). Format nach `docs/design/disziplinen-spannung-15-12.md`, Abschnitt 8, gleiche Bauweise wie das Showcase-, Schach- und Eiskunstlauf-Mockup. Das hier ist ein günstiges Varianten-Mockup, kein Bau-Entwurf: Chris hakt an, was ihm gefällt, erst die Mischung wird ausgearbeitet. Nichts wird gerechnet, nichts bestellt, nichts an der Arena geändert.
 
 **Stand 15.12. 12:30:** Chris gefällt A (Planke), B und C gefielen ihm nicht. Beide sind ersetzt: B ist jetzt „Blinder Fleck“ (der Schiri sieht nur, was im Blickkegel liegt), C ist „Brüchiger Boden“ (Plattenfeld mit Gong, Rissen und Bohle). Die erste Fassung (Touché-Staffel und Schlosshof) steht in der Git-Historie des PR, nichts davon ist mehr im Mockup.
+
+**Stand 15.12. 13:29:** Chris fand C „kreativer, aber noch nicht das richtige“ und wollte weitere Ideen mit anderen Spielen als Vorbild. Vier Skizzen standen zur Wahl, er hat „Wortgefecht“ (Monkey Island) und „Gladiator-Gunst“ zu **D · Arena-Wortgefecht** kombiniert: Gladiatoren beleidigen sich, die Menge vergibt Gunst. D ist ein vierter Reiter, A, B und C bleiben unverändert.
 
 ## Worum es geht
 
@@ -118,17 +120,50 @@ Sechs Steinplatten (je 2 × 4 m) über dunklem Wasser, links die Heim-Bank, rech
 - **Gegen das Hetzen:** Wer nur wartet, steht irgendwann auf einer Lücke. Der Boden zwingt zum Handeln, aber immer sichtbar vorher.
 - **Was dagegen spricht:** Aufwand (Platten, Gong, Bohle als Objekte mit Zustand), und der Boden darf Stärke nicht überstimmen: Die Bruchstellen müssen nach Lage und Eignung gesetzt werden, nicht zufällig.
 
+## Variante D · Arena-Wortgefecht (neu, 15.12. 13:29)
+
+Piste wie bei B, aber mit Gladiatoren-Arena: Menge auf den Rängen, Spruchbuch am Rand, Kampfrichter an der Seite. Vorbilder: der Beleidigungs-Schwertkampf aus Monkey Island (der Konter muss passen) und die Gunst der Menge in Gladiatoren-Arenen (Daumen hoch oder runter).
+
+- **Regel:** Gefecht bis 4 Treffer. Vor jedem Treffer ruft einer einen Spruch, der andere muss mit der passenden Antwort kontern. Wer richtig kontert, bringt den Gegner aus dem Takt (er taumelt) und trifft. Wer stumm bleibt oder falsch antwortet, wird getroffen. Der Treffer selbst bleibt echtes Fechten.
+- **Gunst der Menge:** Gute Sprüche und Konter bringen Gunst (Anzeige −5 bis +5). Gunst gibt mehr Antwortzeit (Grundwert 4 s, je 2 Gunst-Punkte eine halbe Sekunde mehr oder weniger, zwischen 2 und 6 s). Am Ende zeigt die Menge den Daumen, das ist nur Show und zählt nicht in der Wertung.
+- **Dreck mit Folgen:** Der heimliche Zettel mit der Antwort. Der Zwischenrufer lenkt den Schiri ab, der Zettelhalter hält ihn hoch. Gesehen heißt Gelb, 4 s Maulkorb für den Fechter, die Menge buht. Ungesehen funktioniert er. Kein Punktabzug.
+- **KI-Neigungen:** Torment liefert den Spott (Anteil der gewagten Sprüche), Awareness den Konter. Ob gewagt wird, entscheidet die Lage: Schiri schaut weg, Fechter liegt hinten, Gunst ist niedrig.
+- **Bild = Wertung:** Jeder Spruch ist eine Sprechblase am Sprecher, der Fechter reagiert sichtbar (taumelt), der Treffer folgt im Nahkampf. Die Kamera hält auf beide Fechter, bei Zettel und Gelb auch auf Zettelhalter und Schiri.
+- **Was dagegen spricht:** Der Wortteil ist Kopfarbeit und kommt aus Torment und Awareness, nicht aus Intelligenz (nur 4 in der Matrix). Ob die Eignung in der Mechanik ankommt, muss vor einem Bau gemessen werden (Pp-Abweichung, rho). Texte brauchen einen Spruch-Fundus (Autorenarbeit, nicht Technik).
+
+**Besetzung 2 bis 6 je Team** (jeder Slot hat eine sichtbare Aufgabe):
+
+| Spieler je Team | Aufgaben |
+|---|---|
+| 2 | Fechter und Souffleur (Spruchbuch: flüstert die Antwort, die Wahl trifft der Fechter) |
+| 3 | dazu Heizer (feuert die Menge an, bringt Gunst) |
+| 4 | dazu zweites Spruchbuch (Spott oder Ehre, zwei Themen zur Auswahl) |
+| 5 | dazu Aufpasser am Schiri (sagt, wann der Schiri nicht schaut, Zettel nur dann) |
+| 6 | dazu Zwischenrufer (lenkt den Schiri ab oder stört die Gegenseite) |
+
+Im Mockup stehen je Seite drei Leute: Fechter, Souffleur oder Zettelhalter, Heizer oder Zwischenrufer.
+
+**Szene (26 s, Gefecht bis 4, Stand 2 : 2):**
+
+1. *Der erste Konter* (1 bis 8 s): Ronin ruft „Dein Degen zittert wie dein Kinn!“, Devastator flüstert „Mut“, Ithuriel kontert, die Menge jubelt, Ronin taumelt, Treffer zum 3 : 2.
+2. *Der Zettel* (8 bis 16 s): Ithuriel ruft „Du kämpfst wie ein Hahn im Regen!“, Enforcer lenkt den Schiri ab, Yukine hält einen Zettel hoch, Ronin antwortet und trifft zum 3 : 3. Dann sieht der Schiri den Zettel: Gelb für Yukine, 4 s Maulkorb für Ronin, die Menge buht.
+3. *Sprachlos* (16 bis 23 s): Ithuriel ruft „Dein Zettel hat bessere Ideen als du!“, Ronin bleibt stumm, die Menge buht, Ithuriel trifft zum 4 : 3. Daumen hoch für Ronin.
+
+Gemessene Abstände im Mockup: Ithuriel und Ronin 1,33 m im Gespräch, 1,24 m bis 1,33 m bei den Treffern (alle unter 1,4 m). Zettelhalter zu Ronin 1,6 m und Schiri zu Zettelhalter 1,9 m sind Worte und Pfiff, kein Kontakt.
+
 ## Was sich gut mischen lässt (Empfehlung)
 
 - **A bleibt die Grundlage** (Chris' Wahl). Die Planke hat schon den Kampfrichter-Balkon und die Fackelpfosten.
 - **Aus B den Blickkegel als Schiri-Regel für alle Formate übernehmen:** Dreck ist nur strafbar, wenn gesehen. Es ist die billigste Schicht (ein Winkel und eine Dauer je Schiri) und passt zu „Dreck mit Folgen“ aus der Bibel. Ablenker als seltene Würze (wenige Würfe je Spiel).
 - **Aus C die Risse und die Bohle nach A holen:** Die Planke bekommt Bohlen, die brechen (Gong, Riss 3 s vorher), und Wartende können eine Bohle als Brücke legen. Das gibt A das Umfeld, ohne ein drittes Spielmodell zu bauen. C als eigenes Format nur, wenn Chris das Plattenfeld mag.
+- **D (neu):** Chris' Kombination aus Wortgefecht und Gladiator-Gunst. Der Wortteil liegt als Vorspiel vor jedem Treffer und braucht keine neue Pose. Wenn D gewünscht ist, würde ich es als eigenes Format bauen (Regel und Spruch-Fundus sind neu) und den Blickkegel aus B gleich mitnutzen (der Schiri sieht den Zettel).
 - **Slots 2 bis 6:** Bei A rückt der Kader nach (2 bis 6 Läufer). Bei B ist es ein Fechter und 1 bis 5 Ablenker. Bei C gibt es mehr Platten bei mehr Slots.
 - **Messung:** Vor dem Bau rho und Pp-Abweichung messen, nur nach Chris' Ja (Mess-Regel). rho Fechten liegt laut Iso-Konzept bei 0,82, Puffer klein.
 
 ## Was es bräuchte (Preisschild, gemeinsam)
 
 - **Keine neue Pose in Stufe 1.** Lauf, Angriff, Treffer und Tod sind vorhanden, die Parade ist ein Blitz, der Sprung eine Hochbewegung, Tritt und Stoß laufen mit dem Angriffsbild. Der Schiri hat ein Pfiff-Bild nur in drei Blickrichtungen, sonst Standbild mit Pfeifenring. Stufe 2 (Parade, Ausweichen) nur mit Chris' Freigabe und Kostenschätzung.
+- **Requisiten D (frei bestellbar, iso und freigestellt):** Spruchbuch, Zettel, Daumen-Hand, Fahnen der Menge. Im Mockup gezeichnet oder als Overlay.
 - **Requisiten (frei bestellbar, iso und freigestellt):** Planke mit Arealen, Abgrund, Fackelpfosten, Pforten, Balkon (A); Hochstuhl, Piste mit Linien, Trefferlampen, Krüge (B); Steinplatten mit Rissen, Gong, Bohle, Wasserfläche (C). Im Mockup alles gezeichnete Platzhalter.
 - **Effekte:** Klingenfunke, Blut, Parade-Blitz, Feuerbalken, Sturz, Staub, Pfeifenring, Blickkegel, Gong-Welle.
 
@@ -136,13 +171,14 @@ Sechs Steinplatten (je 2 × 4 m) über dunklem Wasser, links die Heim-Bank, rech
 
 1. Welche Momente nimmst du mit (Häkchen im Mockup, die Zeile oben rechts lässt sich kopieren)?
 2. Soll der Blickkegel des Schiris (Dreck nur strafbar, wenn gesehen, Ablenker als seltene Würze) in alle Formate, auch in A?
-3. Sollen die brechenden Bohlen und die Bohle als Brücke in die Planke (A), oder willst du das Plattenfeld als eigenes Format (C)?
+3. Soll D (Arena-Wortgefecht) als eigenes Format weiterverfolgt werden, und schreibst du oder ich den Spruch-Fundus (etwa 30 Sprüche mit Antworten)?
+4. Sollen die brechenden Bohlen und die Bohle als Brücke in die Planke (A), oder willst du das Plattenfeld als eigenes Format (C)?
 
 ## Zum Mockup selbst
 
 - Gestellte Szenen von 26 Sekunden in Schleife, **nichts ist gerechnet**. Jede Figur folgt einem Drehbuch aus Zeitmarken. Stände, Anzeigen, Lampen und Kampfgericht sind frei gesetzt. Die Szenen sind Ausschnitte (A aus Durchgang 2, B Gefecht bis 5 ab Stand 4 : 3, C Satz 1), der Vier-Minuten-Streifen zeigt die ganze Disziplin.
-- Bedienung: Reiter oder Tasten A, B, C. Klick auf einen Moment oder Tasten 1, 2, 3 springt dorthin. Leertaste hält an. Die Häkchen merkt sich der Browser.
-- Aufruf zum Prüfen: `?v=A|B|C`, `&t=Sekunde`, `&pause=1`, `&karte=1` (ganze Halle).
-- Hallen im Mockup: `planke` (A), `piste` (B), `platten` (C, Wasser statt Abgrund).
+- Bedienung: Reiter oder Tasten A, B, C, D. Klick auf einen Moment oder Tasten 1, 2, 3 springt dorthin. Leertaste hält an. Die Häkchen merkt sich der Browser.
+- Aufruf zum Prüfen: `?v=A|B|C|D`, `&t=Sekunde`, `&pause=1`, `&karte=1` (ganze Halle).
+- Hallen im Mockup: `planke` (A), `piste` (B und D), `platten` (C, Wasser statt Abgrund).
 
-Sichtprüfung: Standbilder bei 1920×1080 (Bilder unter `/mnt/project-files/fechten-varianten/`), Prüfung auf Überlauf (linke Spalte, Anzeigen, Momente, Streifen, Seite) und JS-Fehler bei 1920×1080, 2560×1440 und 1710×1112, jeweils alle drei Varianten zu vier Zeitpunkten: keine Meldung.
+Sichtprüfung: Standbilder bei 1920×1080 (Bilder unter `/mnt/project-files/fechten-varianten/`), Prüfung auf Überlauf (linke Spalte, Anzeigen, Momente, Streifen, Seite) und JS-Fehler bei 1920×1080, 2560×1440 und 1710×1112, jeweils alle drei Varianten zu vier Zeitpunkten: keine Meldung. D danach geprüft: bei allen drei Größen und vier Zeitpunkten kein Überlauf und kein Fehler, Stills `d1` bis `d4` im selben Ordner.
