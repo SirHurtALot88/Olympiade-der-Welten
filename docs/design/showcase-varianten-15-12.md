@@ -93,7 +93,21 @@ Beispiel Akrobatik: Ein Reifen steht auf einem Ständer und wird mit jeder Stufe
 - **Effekte:** Lichtkegel, Nebel, Rauch, Tomatentreffer, Unterhosen, Konfetti, Fackelflammen.
 - Das Mikrofon- und das Fackel-Bild liegen als Seitenbilder vor und müssten für Iso neu.
 
-## Offene Fragen an Chris
+## Entscheidung von Chris (15.12.)
+
+- **A ja, mit Zuschauervoting und einer Jury, die am Ende separat wertet.** Das Publikum stimmt über die ganze Disziplin hinweg ab (Gunst-Balken je Runde, Stimmen der Zuschauer), die Jury wertet erst am Ende noch einmal für sich, und ihre Wertung kann das Ergebnis noch einmal kippen, je nach Vorliebe des einzelnen Jurors.
+- **B ja** (Casting als zweites Format, siehe Frage 3).
+- **C nein** (Stufen-Leiter fällt weg; der Moment „gegen die Warnung“ ist damit auch nicht mehr als Würze vorgesehen).
+
+### Wie das Zusammenspiel gedacht ist (Vorschlag, noch nicht abgenommen)
+
+- **Zwei getrennte Stimmen:** Das **Publikum** zählt nach Gunst über alle sechs Runden (der Balken aus A). Die **Jury** vergibt am Ende nach den Vorlieben ihrer drei Mitglieder eine eigene Schlusswertung. Beide ergeben das Endergebnis.
+- **Kippen, aber nicht beliebig:** Die Jury ist ein Gegengewicht, kein Zufall. Ein klar führendes Team (Publikum deutlich vorn) wird nicht gekippt, ein knappes Ergebnis kann kippen. Jeder Juror schaut auf das, was er mag (Technik, Mut und Kraft, Charme), und gibt dem Team Punkte, das dort stärker aufgetreten ist. Das bleibt eine Tendenz, nie eine feste Regel.
+- **Lesbar im Bild:** Während der Runden steht das Publikum-Ergebnis im Balken. Am Ende erscheinen drei Jury-Tafeln einzeln mit Begründung („mag Technik: Gast“), dann die Summe und, falls es kippt, ein deutlicher Moment (Kamera auf den entscheidenden Juror, wie in B3). Der Höhepunkt am Ende ist damit gleich eingebaut.
+- **Offene Zahlen (vor dem Bau zu klären, mit Messung nach Chris' Ja):** Gewicht Publikum zu Jury (Vorschlag: Publikum trägt den größeren Teil, die Jury höchstens so viel, dass sie ein knappes, aber kein klares Ergebnis dreht), Abstand ab dem nicht mehr gekippt wird, und ob Sabotage-Gelb die Jury-Punkte des Saboteur-Teams beeinflusst (nein, wie bisher: Gelb trifft nur den Saboteur). Charisma 27 bleibt die Hauptwirkung auf beide Stimmen, rho heute 0,90 darf nicht sinken.
+- **Nächster Schritt:** Das A-Mockup zeigt die Schlusswertung heute nur als Tafeln am Rundenende. Wenn Chris will, kommt ein kurzes Folge-Mockup mit der Schlussszene (Publikum-Stand, drei Jury-Tafeln, Kippen), vor einem Bau-Entwurf.
+
+## Offene Fragen an Chris (Stand vor der Entscheidung)
 
 1. Welche Momente nimmst du mit (Häkchen im Mockup, die Zeile oben rechts lässt sich kopieren)?
 2. Sabotage durch Mitspieler: Gelb von der Jury für den Saboteur, nie Abzug für den Act. Bleibt das so?
