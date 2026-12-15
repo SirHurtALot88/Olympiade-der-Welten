@@ -46,6 +46,7 @@ import { zeitfahrenStreckeFuer, type ZeitfahrenStrecke } from "@/lib/resolve/zei
 import { zeitfahrenRundfahrtUmschlag, type RundfahrtEtappe } from "@/lib/resolve/zeitfahren-rundfahrt";
 import { streckenAbschnitteUmschlag } from "@/lib/resolve/strecken-abschnitte";
 import { bahnKontaktAktivFuer } from "@/lib/resolve/bahn-kontakt";
+import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
 import { takeshiKursFuer, type TakeshiKurs } from "@/lib/resolve/takeshi-kurs";
 import { dauerRegelFuer, hatDauerRegel, type DauerRegel } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { climbingRouteFuer, type ClimbingRoute } from "@/lib/resolve/climbing-route";
@@ -208,6 +209,8 @@ export type ArenaFormatByDisciplineId = {
   zeitfahrenStrecke?: ZeitfahrenStrecke;
   /** BAHN-KONTAKT (13.12., lib/resolve/bahn-kontakt.ts): Begegnung, Rausschub, Sturz und Support im Zeitfahren; fehlt unter "alt" (Umschlag byte-gleich). */
   bahnKontakt?: "neu";
+  /** SCHIRI (15.12., lib/resolve/schiri-regel.ts): ein Schiedsrichter pfeift die Kontakte im Zeitfahren; fehlt unter "alt" (Umschlag byte-gleich). */
+  schiri?: "neu";
   /** ZEITFAHREN-STRECKENTYP (14.12., lib/resolve/format-varianten.ts): der gezogene Typ dieses Spiels; fehlt in der Klassik-Strecke (Umschlag byte-gleich). */
   zeitfahrenTyp?: ZeitfahrenTyp;
   /** ZEITFAHREN-RUNDFAHRT (14.12., lib/resolve/zeitfahren-rundfahrt.ts): die drei Etappen des Spiels; fehlt ausser in einer Rundfahrt (Umschlag sonst byte-gleich). */
@@ -251,6 +254,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof zeitfahrenRundfahrtUmschlag>[0] &
     Parameters<typeof streckenAbschnitteUmschlag>[0] &
     Parameters<typeof bahnKontaktAktivFuer>[0] &
+    Parameters<typeof schiriAktivFuer>[0] &
     Parameters<typeof takeshiKursFuer>[0] &
     Parameters<typeof climbingRouteFuer>[0] &
     Parameters<typeof buehneInhaltFuer>[0] &
@@ -314,6 +318,7 @@ function arenaFormatOhneModus(
       einMass: wertungEinMassFuer(gameState, matchdayId),
       zeitfahrenStrecke: zeitfahrenStreckeFuer(gameState, matchdayId),
       ...(bahnKontaktAktivFuer(gameState, matchdayId) ? { bahnKontakt: "neu" as const } : {}),
+      ...(schiriAktivFuer(gameState, matchdayId) ? { schiri: "neu" as const } : {}),
       ...zeitfahrenTypUmschlag(gameState, matchdayId),
       ...zeitfahrenRundfahrtUmschlag(gameState, matchdayId),
       ...streckenAbschnitteUmschlag(gameState, matchdayId),
@@ -346,6 +351,7 @@ function arenaFormatOhneModus(
       kampf: kampfRegelFuer(gameState, matchdayId),
       zeitfahrenStrecke: zeitfahrenStreckeFuer(gameState, matchdayId),
       ...(bahnKontaktAktivFuer(gameState, matchdayId) ? { bahnKontakt: "neu" as const } : {}),
+      ...(schiriAktivFuer(gameState, matchdayId) ? { schiri: "neu" as const } : {}),
       ...zeitfahrenTypUmschlag(gameState, matchdayId),
       ...zeitfahrenRundfahrtUmschlag(gameState, matchdayId),
       ...streckenAbschnitteUmschlag(gameState, matchdayId),

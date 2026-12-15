@@ -787,6 +787,13 @@
       "inhalt": "Zeitfahren Strecken-Abschnitte S2 (Frostpass, nur mit Stempel streckenAbschnitte): Abschnitte je Etappe aus der Saat (Schnee, Eis, Engstelle, Nadeloehr, Ueberholstelle), Tempo und Kraft im Schnee, Eis vorsichtig oder Risiko, Stau und Tackle nach Koerpergroesse, Einfaerbung des Weges, Felsen"
     },
     {
+      "datei": "61-14-zeitfahren-schiri.js",
+      "anker": "  // ==================== ZEITFAHREN: SCHIRI (15.12., Baustein B3 angedockt)",
+      "davor": 0,
+      "disziplinen": ["time-trial"],
+      "inhalt": "Zeitfahren Schiri (B3 angedockt, nur mit Stempel schiriRegel): Kern-Port, Schiri am Wegrand, Urteil bei Rausschub/Sturz/Abprall (Zeitstrafe = Zuschlag, Platzverweis = Ausscheiden), Figur, Pfiff, Karte, Einblender, Sonde zfSchiri, Hebel schiriQa"
+    },
+    {
       "datei": "61-07-climbing-wand-kulisse.js",
       "anker": "  // ================== CLIMBING: EINE ECHTE W",
       "davor": 0,
