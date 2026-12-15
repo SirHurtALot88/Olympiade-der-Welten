@@ -16,7 +16,7 @@ export async function ladeQuoteBasis(prisma: PrismaClient) {
   const [articles, facts, adRows, sales] = await Promise.all([
     prisma.article.findMany({
       where: { isCard: true },
-      select: { id: true, nameRaw: true, cardType: true, stock: true, hidden: true, ebayEndedAt: true, delistMarkedAt: true, ebayItemId: true, ebayListedAt: true, ebayPrice: true, currentVk: true },
+      select: { id: true, packQty: true, nameRaw: true, cardType: true, stock: true, hidden: true, ebayEndedAt: true, delistMarkedAt: true, ebayItemId: true, ebayListedAt: true, ebayPrice: true, currentVk: true },
     }),
     prisma.ebayListingFact.findMany({ where: { articleId: { not: null } }, select: { articleId: true, ebayItemId: true } }),
     prisma.adReportRow.findMany({ where: { articleId: { not: null } }, select: { articleId: true, itemId: true }, distinct: ["articleId", "itemId"] }),
