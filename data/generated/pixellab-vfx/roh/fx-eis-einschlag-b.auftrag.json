@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once, no text. An open ice explosion seen in 2:1 isometric perspective: a bright white-blue flash bursts into irregular jagged ice crystal shards and snowflakes flying outward in all directions with frost sparkles, then collapses into drifting pale blue mist, ragged crystal shapes only, centered, about 64 pixels wide and 56 pixels tall.",
+ "artist": "lite",
+ "job": "8d2d53cd-e4c5-4af5-a280-b45cc68cf1b0",
+ "effect_id": "75e8b5cb-7556-4f9b-b509-c8968508eedf",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.9398958333399605,
+ "usage": {
+  "type": "generations",
+  "generations": 1.9398958333333334
+ },
+ "canvas": {
+  "h": 56,
+  "w": 64
+ },
+ "frames": 12,
+ "fps": 12,
+ "loop": false,
+ "anchor": {
+  "x": 32,
+  "y": 22,
+  "kind": "origin"
+ },
+ "message": "A 64x56, 12-frame one-shot ice burst on a transparent background: a white-blue flash, jagged crystal shards and snowflakes thrown outward with frost sparkles, then a pale blue mist settling low. Try the shard and snowflake sliders for reach; one shard on frame 5 still grazes the left edge, so trim the shard speed if your game clips it.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=75e8b5cb-7556-4f9b-b509-c8968508eedf"
+}

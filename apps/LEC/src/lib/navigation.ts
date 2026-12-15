@@ -33,8 +33,10 @@ export const BEREICHE: Bereich[] = [
     tabs: [
       { label: "Übersicht", href: "/sortiment" },
       { label: "Preisrunde", href: "/sortiment/preisrunde" },
+      { label: "eBay-Abgleich", href: "/sortiment/ebay-abgleich" },
       { label: "Abverkauf", href: "/sortiment/abverkauf" },
       { label: "Verkaufsquote", href: "/sortiment/verkaufsquote" },
+      { label: "Ladenhüter nach Tagen", href: "/sortiment/ladenhueter" },
     ],
   },
   { key: "bestellungen", label: "Bestellungen", href: "/bestellungen", pfade: ["/bestellungen"] },

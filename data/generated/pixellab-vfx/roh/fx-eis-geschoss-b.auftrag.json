@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. An ice shard flying to the right: a glowing pointed spear of pale cyan and white ice crystal with a bright white core, a flickering trail of frost sparkles and snowflakes, the trail and sparkles animate and shimmer in every frame, about 64 pixels wide and 24 pixels tall.",
+ "artist": "lite",
+ "job": "490118cf-4d1b-4e53-ab2f-1fb7cc16b97e",
+ "effect_id": "04819d00-23cc-4785-b5a2-91148e800ef2",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 26,
+  "w": 62
+ },
+ "frames": 8,
+ "fps": 12,
+ "loop": true,
+ "anchor": {
+  "x": 80,
+  "y": 21,
+  "kind": "origin"
+ },
+ "message": "An ice spear of pale cyan and white crystal flies right with a bright white tip, a misty frost wake and drifting frost sparkles, on a seamless 8-frame loop at 12 fps, about 62x26 px. The spear's size and the trail's density are the main things to tune, and the snow is sparse; I left the wake ring out to keep it close to the requested size.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=04819d00-23cc-4785-b5a2-91148e800ef2"
+}

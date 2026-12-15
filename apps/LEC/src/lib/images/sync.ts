@@ -6,6 +6,7 @@ import { ebayImageUrl, parseStorePage, parseTotalListings, storePageUrl, type St
 
 const STORE_PAGE_SIZE = 48;
 import { matchListingsToArticles, type ImageMatchKind } from "./match";
+import { direkterAbgleichAktiv } from "../ebay/angeboteAbgleich";
 import { YGO_CARDINFO_URL, buildSetCodeIndex, buildSetCodeTypeIndex, lookupCardType, lookupCardImageId, ygoImageUrl } from "./ygoprodeck";
 
 /** Wie ein Artikel an sein Bild kam. "set_code" = YGOPRODeck-Rueckfall. */
@@ -227,7 +228,9 @@ export async function syncArticleImages(prisma: PrismaClient, options: SyncOptio
 
   // Aktuelle Angebotspreise zuerst und unabhaengig vom Bild: ein haengender Bilder-Abruf darf den VK nicht veralten lassen.
   const now = new Date();
-  const priced = jobs.filter((j) => j.ebayItemId && j.price !== null);
+  // Läuft der direkte eBay-Abgleich (angeboteAbgleich.ts), sind Preise, Nummern und „beendet“ dort die Wahrheit: der Shop-Abruf liefert nur noch Bilder.
+  const direkt = await direkterAbgleichAktiv(prisma, now);
+  const priced = direkt ? [] : jobs.filter((j) => j.ebayItemId && j.price !== null);
   // Alter eBay-Preis je Artikel: eine Aenderung wird als Preisaenderung mitgeschrieben (Anzeige "Preis vor X T geaendert").
   const oldEbayPrice = new Map(
     (await prisma.article.findMany({ where: { id: { in: priced.map((j) => j.articleId) } }, select: { id: true, ebayPrice: true } })).map((a) => [a.id, a.ebayPrice])
@@ -271,7 +274,7 @@ export async function syncArticleImages(prisma: PrismaClient, options: SyncOptio
   let endedHidden = 0;
   const listedIds = new Set(jobs.filter((j) => j.ebayItemId).map((j) => j.articleId));
   const pricedBefore = articles.length > 0 ? await prisma.article.count({ where: { OR: [{ ebayItemId: { not: null } }, { ebayEndedAt: { not: null } }] } }) : 0;
-  if (emptyPages.length === 0 && listedIds.size >= (options.minListingsForEnded ?? 50) && (options.minListingsForEnded !== undefined || listedIds.size >= pricedBefore * 0.3)) {
+  if (!direkt && emptyPages.length === 0 && listedIds.size >= (options.minListingsForEnded ?? 50) && (options.minListingsForEnded !== undefined || listedIds.size >= pricedBefore * 0.3)) {
     const withFacts = (await prisma.ebayListingFact.findMany({ where: { articleId: { not: null } }, select: { articleId: true }, distinct: ["articleId"] })).map((f) => f.articleId as string);
     const candidates = await prisma.article.findMany({
       where: { ebayEndedAt: null, id: { notIn: [...listedIds] }, OR: [{ ebayItemId: { not: null } }, { id: { in: withFacts } }] },

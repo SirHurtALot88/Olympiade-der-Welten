@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once, no text. An open arcane explosion seen in 2:1 isometric perspective: a white and magenta flash bursts into irregular jagged shards of violet and pink magic energy and glowing sparks flying outward in all directions, then collapses into drifting violet sparkles, ragged crystal shapes only, centered, about 64 pixels wide and 56 pixels tall.",
+ "artist": "lite",
+ "job": "d843cca1-053c-433a-b530-2ff62baf2116",
+ "effect_id": "4fb95269-9c06-40e6-a1eb-ada5190cf395",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 56,
+  "w": 64
+ },
+ "frames": 10,
+ "fps": 12,
+ "loop": false,
+ "anchor": {
+  "x": 32,
+  "y": 26,
+  "kind": "origin"
+ },
+ "message": "A one-shot arcane explosion on a transparent 64x56 canvas, set at the 2:1 isometric angle: a magenta-white flash, a ground ring, jagged violet and pink shards and sparks flying out, then the spray pulls back in as drifting violet sparkles. It runs about 0.8 seconds and stays inside the canvas. Try the Shard speed and Spark speed sliders to make the burst wider or tighter; the ring reads a little grey against the dark.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=4fb95269-9c06-40e6-a1eb-ada5190cf395"
+}
