@@ -760,3 +760,11 @@ body:has(.oly-arena-buehne[data-voll="1"])>*:not(.oly-arena-buehne){max-height:1
 .oly-hud-erlebnis .eh em{display:block;font-style:normal;font-size:calc(.82*var(--r));color:var(--leise);overflow:hidden;text-overflow:ellipsis}
 .oly-hud-erlebnis .zfrf-ende .eh{min-width:0;overflow:hidden}
 .oly-hud-erlebnis .zfrf-ende .eh small{letter-spacing:.02em;font-size:calc(.64*var(--r))}
+
+/* Zeitfahren, Strecken-Abschnitte S3 (Chris 14.12.): farbiger Rahmen links und rechts am Namen. Gelb = Kapitän, rot = Bergfahrer, grün = Sprinter, weiß = Spezialist für schlechten Untergrund. */
+.oly-hud-erlebnis .zfn{display:inline-block;max-width:100%;box-sizing:border-box;padding:0 calc(.3*var(--r));border-left:calc(.2*var(--r)) solid var(--rl,transparent);border-right:calc(.2*var(--r)) solid var(--rr,transparent);border-radius:calc(.1*var(--r));vertical-align:bottom;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.oly-hud-erlebnis .zfrollen .zfrl{display:inline-flex;align-items:center;gap:calc(.25*var(--r))}
+.oly-hud-erlebnis .zfrollen .zfrl i{display:inline-block;width:calc(.22*var(--r));height:calc(.8*var(--r));border-radius:calc(.08*var(--r))}
+.oly-hud-erlebnis .zfleg.zfrollen{padding-top:0}
+.oly-hud-erlebnis .zfleg.zfrollen .zfrl i{width:calc(.22*var(--r));height:calc(.8*var(--r));margin:0;border-radius:calc(.08*var(--r))}

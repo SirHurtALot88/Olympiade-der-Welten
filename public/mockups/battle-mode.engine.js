@@ -59843,6 +59843,7 @@
   // Aufruf in stepSpurt am Anfang jedes Schritts (nach zfKontaktSchritt): Eis (Taumeln, Sturz) und Tackle im Stau
   function zfAbsSchritt(dt){
     const R=zfKoR, DS=zfKoDS(), st=zfAbsStat[zfRfIdx]; if(!R||!st)return;
+    if(ZF_ABS_QA&&ZF_ABS_QA.fokus){ const f=LAEUFER.find(o=>o.n===ZF_ABS_QA.fokus); if(f&&f.fertig==null){ bahnFokus=f.id; bahnFokusAuto=false; } }   // nur Messhebel (Aufnahme): die Kamera folgt diesem Fahrer
     for(const u of LAEUFER){
       if(u.fertig!=null||(u.startT||0)>rennT)continue;
       const zu=zfKoU.get(u); if(!zu)continue;
@@ -60023,6 +60024,86 @@
       }
     }
   }
+  // ==================== S3: SPEZIALISTEN SICHTBAR (Chris 14.12.): Rahmen am Namen und Pfeil ueber der Figur ====================
+  // NUR ANZEIGE (Fingerabdruck): gelesen werden die vorhandenen Werte ENDTEMPO, ANTRITT, ROBUST und der Slot-Rang (zfRfSlot, 61-12); geschrieben wird nur modulweiter Bildzustand
+  // (WeakMap, Array), nie ein Feld am Laeufer, kein rr(). Nur mit dem Stempel streckenAbschnitte (zfAbAn). Konzept Abschnitt 8a, Stufe 2, Doku Abschnitt 20.
+  //  - ROLLEN (je Fahrer hoechstens eine Spezialitaet): Bergfahrer = ENDTEMPO (Bergfaehigkeit, wie tempoVon am Anstieg), Sprinter = ANTRITT, Spezialist fuer schlechten Untergrund =
+  //    ROBUST (Fahrsicherheit: Eis, Kopfstein). Gut heisst: mindestens 0,6 Standardabweichungen ueber dem eigenen Team, je Team und Typ hoechstens zwei, ein Fahrer nur ein Typ (zuerst der
+  //    deutlichste). Kapitaen = Slot 1 der Aufstellung, immer gelb, daneben kann er zusaetzlich seine Spezialitaet tragen (links gelb, rechts die Spezialitaet).
+  //  - PFEIL: ein Spezialist (nicht der Kapitaen als solcher) bekommt etwa 5 Sekunden einen kleinen Pfeil nach oben ueber der Figur, wenn sein passender Abschnitt BEGINNT:
+  //    Anstieg (Steigungszone ab 6 % der Strecke Laenge), Zielgerade (letzte 14 %), Schnee, Eis, Kopfstein, Dirt. Ohne Text; die Farbe ist die des Rahmens.
+  const ZF_SPEZ=Object.freeze({
+    berg:Object.freeze({skill:"ENDTEMPO",farbe:"#e5534b",name:"Bergfahrer"}),
+    sprint:Object.freeze({skill:"ANTRITT",farbe:"#4cc36a",name:"Sprinter"}),
+    spez:Object.freeze({skill:"ROBUST",farbe:"#ffffff",name:"Spezialist"}),
+    kap:Object.freeze({farbe:"#f2c230",name:"Kapitän"}),
+    z:0.6, jeTeam:2, sekunden:5, steigMin:0.06, zielgerade:0.14
+  });
+  let zfSpezCache=null;
+  const zfSpezSt=new WeakMap(), zfSpezListe=[];
+  function zfSpezRollen(){
+    const L=LAEUFER; if(!L.length)return null;
+    if(zfSpezCache&&zfSpezCache.l0===L[0]&&zfSpezCache.n===L.length)return zfSpezCache.map;
+    const map=new Map(), kand=[];
+    for(const typ of ["berg","sprint","spez"]){
+      const sk=ZF_SPEZ[typ].skill;
+      for(const seite of [...new Set(L.map(u=>u.seite))]){   // gut heisst: gut IM EIGENEN TEAM (sonst bekaeme nur das staerkere Team Rahmen)
+        const T=L.filter(u=>u.seite===seite), w=T.map(u=>skillLesen(u,sk)), m=w.reduce((p,q)=>p+q,0)/w.length, sd=Math.sqrt(w.reduce((p,q)=>p+(q-m)*(q-m),0)/w.length)||1;
+        T.forEach((u,i)=>{ const z=(w[i]-m)/sd; if(z>=ZF_SPEZ.z)kand.push({u,typ,z}); });
+      }
+    }
+    kand.sort((a,b)=>b.z-a.z||a.u.id-b.u.id);
+    const jeTeam=new Map();
+    for(const k of kand){
+      if(map.has(k.u))continue;
+      const key=k.u.seite+"|"+k.typ, n=jeTeam.get(key)||0; if(n>=ZF_SPEZ.jeTeam)continue;
+      jeTeam.set(key,n+1); map.set(k.u,{kap:false,typ:k.typ});
+    }
+    for(const u of L){ const kap=zfRfSlot.get(u)===0; if(kap||!map.has(u))map.set(u,{kap,typ:(map.get(u)||{}).typ||null}); }
+    zfSpezCache={l0:L[0],n:L.length,map};
+    return map;
+  }
+  // {kap:bool, typ:"berg"|"sprint"|"spez"|null} oder null (ohne Stempel): fuer die Anzeige (64-06) und den Pfeil
+  function zfRolleVon(u){
+    if(!zfAbAn())return null;
+    const m=zfSpezRollen(); return m?(m.get(u)||null):null;
+  }
+  // Beginn der passenden Abschnitte (Anteil der Strecke) fuer einen Typ
+  function zfSpezBeginne(typ){
+    if(typ==="berg")return (BA().gelaende||[]).filter(z=>z.art==="steigung"&&z.bis-z.von>=ZF_SPEZ.steigMin).map(z=>z.von);
+    if(typ==="sprint")return [Math.min(1-ZF_SPEZ.zielgerade,1-ZF_ABS.fs-0.02)];
+    return [...zfAbsBelag.filter(z=>z.art==="schnee"||z.art==="eis").map(z=>z.von),...(BA().belag||[]).map(z=>z.von)];
+  }
+  // Aufruf je Figur in der Zeichenschleife (65-02): merkt nur, wo sie steht, wenn ihr Pfeil gerade laeuft; gezeichnet wird nach allen Figuren (zfSpezPost)
+  function zfSpezMarke(u,x,y,sk){
+    const r=zfRolleVon(u); if(!r||!r.typ||u.fertig!=null||u.raus)return;
+    const ke=zfRfIdx+"|"+zfRfSaatEtappe(zfRfIdx);
+    let st=zfSpezSt.get(u); if(!st||st.ke!==ke){ st={ke,hit:new Set(),t0:-1}; zfSpezSt.set(u,st); }
+    const bg=zfSpezBeginne(r.typ);
+    for(let i=0;i<bg.length;i++){
+      if(st.hit.has(i))continue;
+      if(u.pos>=bg[i]&&u.pos<bg[i]+0.05){ st.hit.add(i); st.t0=rennT; }       // nur wer den Abschnittsbeginn wirklich befaehrt (kein Pfeil im Nachhinein)
+      else if(u.pos>=bg[i]+0.05)st.hit.add(i);
+    }
+    const dauer=ZF_SPEZ.sekunden/zfKoDS();
+    if(st.t0<0||rennT<st.t0||rennT>=st.t0+dauer)return;
+    zfSpezListe.push({x,y,sk,p:(rennT-st.t0)/dauer,farbe:ZF_SPEZ[r.typ].farbe,u});
+  }
+  // Sonde: wessen Pfeil gerade laeuft (nur Messung)
+  function zfSpezAktiv(){ const d=ZF_SPEZ.sekunden/zfKoDS(); return LAEUFER.filter(u=>{ const st=zfSpezSt.get(u); return st&&st.t0>=0&&rennT>=st.t0&&rennT<st.t0+d; }).map(u=>u.n); }
+  function zfSpezPost(){
+    if(!zfSpezListe.length)return;
+    const g=Math.max(2,Math.round(zfIsoStufe()/18));
+    ctx.save(); ctx.imageSmoothingEnabled=false; ctx.lineJoin="round";
+    for(const q of zfSpezListe){
+      const e=g*q.sk*0.42, wipp=2*e*Math.sin(q.p*5*6.283), al=q.p<0.8?1:(1-q.p)/0.2;
+      const ax=Math.round(q.x), ay=Math.round(q.y-46*q.sk*0.9-9*e+wipp);
+      ctx.globalAlpha=al; ctx.lineWidth=Math.max(2,g*0.6); ctx.strokeStyle="#0b1424"; ctx.fillStyle=q.farbe;
+      ctx.beginPath(); ctx.moveTo(ax,ay-8*e); ctx.lineTo(ax+6*e,ay); ctx.lineTo(ax+2.6*e,ay); ctx.lineTo(ax+2.6*e,ay+7*e); ctx.lineTo(ax-2.6*e,ay+7*e); ctx.lineTo(ax-2.6*e,ay); ctx.lineTo(ax-6*e,ay); ctx.closePath();
+      ctx.stroke(); ctx.fill();
+    }
+    ctx.restore(); zfSpezListe.length=0;
+  }
   // ---- Sichern/Zurueck (zfRfSichern/zfRfZurueck, 61-12) und Sonde ----
   function zfAbsSichern(){ return {liste:zfAbsListe,belag:zfAbsBelag,breite:zfAbsBreite,sig:zfAbsSig,saat:zfAbsSaat,stat:zfAbsStat.map(s=>s&&{...s}),qa:ZF_ABS_QA}; }
   function zfAbsZurueck(a){
@@ -60033,7 +60114,9 @@
   function zfAbsStand(){
     return {an:!!zfAbsListe, gebiet:zfRfGebiet(), etappe:zfRfIdx+1,
       liste:zfAbsListe?zfAbsListe.map(z=>({von:+z.von.toFixed(4),bis:+z.bis.toFixed(4),belag:z.belag,art:z.art,spuren:z.spuren})):null,
-      etappen:zfAbsStat.slice(0,zfRfIdx+1).map(s=>s&&{...s})};
+      etappen:zfAbsStat.slice(0,zfRfIdx+1).map(s=>s&&{...s}),
+      pfeile:zfAbAn()?zfSpezAktiv():null,
+      rollen:zfAbAn()?LAEUFER.map(u=>{ const r=zfRolleVon(u); return {n:u.n,seite:u.seite,kap:!!(r&&r.kap),typ:r?r.typ:null}; }):null};
   }
   // ================== CLIMBING: EINE ECHTE WAND STATT EINER GERAUTEN BAHN (bodenWand, =======
   // ================== Climbing-Neubau PR 1, 24.09., ersetzt bodenClimbing() vom 17.09.) =====
@@ -69718,7 +69801,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         vorder:davor&&davor.sim!=null?davor.u.n:null,
         punkte:+r.punkte.toFixed(3), pos:r.art==="ziel"?1:r.art==="wartet"?0:Math.max(0,Math.min(1,u.pos||0)),
         startIn:r.art==="wartet"?bahnRealSek(Math.max(0,(u.startT||0)-rennT)):null,
-        mp:cps.map((cp,k)=>u.zz&&u.zz[k]!=null?bahnRealSek(u.zz[k]):null), fokus:bahnFokus===u.id};
+        mp:cps.map((cp,k)=>u.zz&&u.zz[k]!=null?bahnRealSek(u.zz[k]):null), fokus:bahnFokus===u.id,
+        ...(zfAbAn()?{rolle:zfRolleVon(u)}:{})};   // S3 (61-13): Kapitaen/Spezialisten-Rahmen am Namen, nur Anzeige
     });
     const seiten=[0,0]; reihe.forEach(r=>{ seiten[r.u.seite]+=r.punkte; });
     return {reihe:eintraege, seiten:[Math.round(seiten[0]*10)/10,Math.round(seiten[1]*10)/10], alleFertig, ...zfMessBeste(), ...(zfRfAn()?{rundfahrt:zfRfAnzeige(eintraege)}:{})};
@@ -71929,6 +72013,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(BA().spurt&&u.fertig==null)spurtSpikesZeichnen(u,x,y,parcSpriteArg);
       ctx.restore();
       if(zfIsoAn&&zfKoAn)zfKoEffektZeichnen(u,x,y,sk0);   // BAHN-KONTAKT (H4b, Anzeige): Treffer-Blitz, Staub, Lavaspritzer
+      if(zfIsoAn&&zfAbAn())zfSpezMarke(u,x,y,sk0);   // S3: Pfeil ueber dem Spezialisten am Beginn seines Abschnitts (nur Bild)
       if(zfIsoAn&&zfAbsListe)zfAbsMarke(u,x,y,sk0);   // S2: Ring und Pfeil Angreifer -> Getackelter an der Engstelle (nur Bild)
       // SCHNAUFEN (Task #155): Atemwolken sammeln, gezeichnet werden sie nach der Schleife (s. dort).
       if(zfAufStrecke&&zfErsch>0.3&&(zfFokusU||u.leer))zfSchnaufListe.push({x,y,u,zfErsch});
@@ -72180,7 +72265,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(zfSeiteAn)zeichneZfZielEtiketten(zfZielListe,bahnLabelSchwebeBoxen);
     // SCHNAUFEN (Zeitfahren-Seitenansicht): zeitfahrenSchnaufenZeichnen() (61-06).
     zeitfahrenSchnaufenZeichnen(zfSchnaufListe);
-    if(zfIsoAn&&zfAbsListe)zfAbsMarkePost(bahnTextOrigF);   // S2: Ring, Pfeil und Beschriftung des Tackles an der Engstelle ueber allen Figuren
+    if(zfIsoAn&&zfAbsListe)zfAbsMarkePost(bahnTextOrigF);
+    if(zfIsoAn&&zfAbAn())zfSpezPost();   // S3: die Pfeile der Spezialisten ueber allen Figuren   // S2: Ring, Pfeil und Beschriftung des Tackles an der Engstelle ueber allen Figuren
     ctx.globalAlpha=1;   // s. `wartet`-Dimmung oben — nichts Nachfolgendes soll sie erben.
     // S-N5b STATIONSDUELL-TAFEL MIT SIEGER (Spurt): spurtStationsduellTafelZeichnen() (63-04).
     if(BA().spurt && spurtSaeule.aktiv && !istRoute() && !istHyroxHalle())spurtStationsduellTafelZeichnen();

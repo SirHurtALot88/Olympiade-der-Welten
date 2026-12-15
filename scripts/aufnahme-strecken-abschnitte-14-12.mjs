@@ -48,7 +48,7 @@ try {
   await seite.goto(`http://127.0.0.1:${server.address().port}/mockups/battle-mode.html`, { waitUntil: "domcontentloaded" });
   await seite.waitForFunction(() => window.__arena && window.__arena.setDisc, null, { timeout: 60000 });
   const ART = flag("art", "feld"), GEBIET = flag("gebiet", "frostpass"), AB = flag("abschnitte", "1") !== "0";
-  await seite.evaluate(({ art, gebiet, ab }) => { const e = { feld: { art: "feld", typ: "flach", gebiet }, zf: { art: "zeitfahren", typ: "flach", gebiet } }; const satz = art === "feld" ? [e.feld, e.zf, { art: "feld", typ: "kopfstein", gebiet: "wuestenpfad" }] : [e.zf, e.feld, { art: "feld", typ: "kopfstein", gebiet: "wuestenpfad" }]; window.__arena.zeitfahrenRundfahrt(satz); window.__arena.streckenAbschnitte(ab); }, { art: ART, gebiet: GEBIET, ab: AB });
+  await seite.evaluate(({ art, gebiet, ab, ETYP }) => { const e = { feld: { art: "feld", typ: ETYP, gebiet }, zf: { art: "zeitfahren", typ: ETYP, gebiet } }; const satz = art === "feld" ? [e.feld, e.zf, { art: "feld", typ: "kopfstein", gebiet: "wuestenpfad" }] : [e.zf, e.feld, { art: "feld", typ: "kopfstein", gebiet: "wuestenpfad" }]; window.__arena.zeitfahrenRundfahrt(satz); window.__arena.streckenAbschnitte(ab); }, { art: ART, gebiet: GEBIET, ab: AB, ETYP: flag("etappentyp", "flach") });
   if (TYP && flag("rundfahrt", null) === null) await seite.evaluate((t) => window.__arena.zeitfahrenTyp(t), TYP);
   await seite.evaluate(() => window.__arena.setDisc("time-trial"));
   await seite.evaluate(() => document.getElementById("t2").click());
@@ -75,9 +75,10 @@ try {
   if (EREIGNIS) {   // wartet (4x), bis das Ereignis eintritt; Bild sofort bzw. --nach Sim-s spaeter
     await stelle("4×");
     if (VOR > 0) { await seite.waitForFunction((z) => window.__arena.zfProbe().rennT >= z || window.__arena.zfProbe().done, VOR, { timeout: 600000, polling: 50 }); await stelle("1×"); }   // --vor=<Sim-s>: kurz vor dem Ereignis auf 1x
-    const treffer = await seite.waitForFunction(({ e, minpos }) => {
+    const treffer = await seite.waitForFunction(({ e, minpos, pt }) => {
       const A = window.__arena, st = A.zfAbschnitte && A.zfAbschnitte(), pr = A.zfProbe();
       if (pr.done) return { ende: true };
+      if (e === "spezpfeil") { const pf = (st && st.pfeile || []).filter((n) => (!pt || (st.rollen.find((r) => r.n === n) || {}).typ === pt) && (pr.laeufer.find((u) => u.n === n) || { pos: 0 }).pos >= minpos); return pf.length ? { pfeile: pf, rollen: st.rollen, rennT: pr.rennT } : false; }   // S3: wartet, bis ein Spezialisten-Pfeil laeuft
       if (e === "schnee" || e === "eis" || e === "engstelle") {   // Fokus-Laeufer steht in einem Abschnitt der Art
         const f = pr.laeufer.find((u) => u.id === pr.fokus) || pr.laeufer.slice().sort((a, b) => b.pos - a.pos)[0];
         const z = f.pos >= minpos && st && st.liste && st.liste.find((z) => f.pos >= z.von + 0.004 && f.pos <= z.bis - 0.004 && (e === "engstelle" ? z.spuren <= 2 : z.belag === e));
@@ -86,7 +87,7 @@ try {
       const log = A.bahnKontaktStand().log, art = e === "tackle" ? "raus" : e;
       const l = log.filter((x) => x.art === art && (e !== "tackle" || x.engstelle));
       return l.length ? { eintrag: l[0], rennT: pr.rennT } : false;
-    }, { e: EREIGNIS, minpos: MINPOS }, { timeout: 900000, polling: 40 });
+    }, { e: EREIGNIS, minpos: MINPOS, pt: flag("pfeiltyp", null) }, { timeout: 900000, polling: 40 });
     protokoll.treffer = await treffer.jsonValue();
     if (PAUSE) await seite.evaluate(() => document.getElementById("play").click());   // --pause: Bild genau im Kontaktmoment (Rennen steht)
     else await stelle("1×");

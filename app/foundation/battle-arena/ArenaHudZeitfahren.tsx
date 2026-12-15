@@ -2,7 +2,7 @@
 
 import { useState, type CSSProperties, type ReactNode } from "react";
 
-import { de1, type HudZfEinblender, type HudZfEintrag, type HudZfEtappe, type HudZfRundfahrt, type HudZfStand, type HudZfTafel } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
+import { de1, type HudZfEinblender, type HudZfRolle, type HudZfEintrag, type HudZfEtappe, type HudZfRundfahrt, type HudZfStand, type HudZfTafel } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 
 /**
  * ZEITFAHR-ANZEIGE, SCHEIBEN 2 UND 3 (14.12., Entwurf docs/design/zeitfahren-anzeige-13-12.md 3.4 bis 3.6, Mockup public/mockups/zeitfahren-anzeige-13-12.html):
@@ -15,6 +15,35 @@ export function zfZeitText(sek: number): string {
   const m = Math.floor(zehntel / 60);
   const r = zehntel - m * 60;
   return `${m}:${r < 10 ? "0" : ""}${r.toFixed(1).replace(".", ",")}`;
+}
+
+export const ZF_ROLLEN_FARBE = { kap: "#f2c230", berg: "#e5534b", sprint: "#4cc36a", spez: "#ffffff" } as const;
+
+/** Name mit farbigem Rahmen links und rechts (Chris 14.12.): Kapitän gelb, Bergfahrer rot, Sprinter grün, Spezialist für schlechten Untergrund weiß. Ohne Rolle nur der Name. */
+export function ZfName({ n, rolle, klasse }: { n: string; rolle?: HudZfRolle | null; klasse?: string }) {
+  if (!rolle || (!rolle.kap && !rolle.typ)) return <b className={klasse}>{n}</b>;
+  const typFarbe = rolle.typ ? ZF_ROLLEN_FARBE[rolle.typ] : null;
+  const links = rolle.kap ? ZF_ROLLEN_FARBE.kap : typFarbe;
+  const rechts = typFarbe ?? ZF_ROLLEN_FARBE.kap;
+  const text = [rolle.kap ? "Kapitän" : null, rolle.typ === "berg" ? "Bergfahrer" : rolle.typ === "sprint" ? "Sprinter" : rolle.typ === "spez" ? "Spezialist für schlechten Untergrund" : null].filter(Boolean).join(" · ");
+  return (
+    <b className={`zfn ${klasse ?? ""}`} style={{ ["--rl" as string]: links, ["--rr" as string]: rechts } as CSSProperties} title={text} data-testid="arena-zf-rahmen" data-rolle={`${rolle.kap ? "kap" : ""}${rolle.kap && rolle.typ ? "+" : ""}${rolle.typ ?? ""}`}>
+      {n}
+    </b>
+  );
+}
+
+/** Legende der Rahmenfarben, nur wenn mindestens ein Fahrer eine Rolle trägt. */
+export function ZfRollenLegende({ reihe }: { reihe: HudZfEintrag[] }) {
+  if (!reihe.some((r) => r.rolle && (r.rolle.kap || r.rolle.typ))) return null;
+  const e = (f: string, t: string) => (
+    <span className="zfrl"><i style={{ background: f }} />{t}</span>
+  );
+  return (
+    <div className="zfleg zfrollen" data-testid="arena-zf-rollen-legende">
+      {e(ZF_ROLLEN_FARBE.kap, "Kapitän")}{e(ZF_ROLLEN_FARBE.berg, "Bergfahrer")}{e(ZF_ROLLEN_FARBE.sprint, "Sprinter")}{e(ZF_ROLLEN_FARBE.spez, "Spezialist für Eis, Schnee, Kopfstein")}
+    </div>
+  );
 }
 
 const ART_KLASSE: Record<HudZfEinblender["art"], string> = { zz: "zz", best: "best", knapp: "knapp", letzter: "letzter", fest: "fest" };
@@ -140,7 +169,7 @@ export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende
         <span className="t pl">{r.platz ?? "–"}</span>
         <span className="fa">
           {portrait(r.n, r.seite)}
-          <b>{r.n}</b>
+          <ZfName n={r.n} rolle={r.rolle} />
         </span>
         <span className={`tm ${r.seite ? "g" : ""}`}>{teamKurz[r.seite]}</span>
         {rf ? <Zelle v={etappe(0)} kursiv={rf.etappe === 1 && hoch} /> : <Zelle v={String(r.nr)} />}
