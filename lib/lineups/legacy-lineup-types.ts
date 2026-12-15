@@ -29,6 +29,7 @@ import type { ArenaAusfall } from "@/lib/resolve/legacy-matchday-resolve-types";
 import type { BattlefieldPodRohdaten, MiniDmFfaPodRohdaten } from "@/lib/resolve/mini-dm-pod-resolve";
 import type { BahnPodRohdaten } from "@/lib/resolve/bahn-pod-resolve";
 import type { SupportWerte } from "@/lib/resolve/arena-support";
+import type { Begegnung } from "@/lib/beziehungen/begegnungen";
 
 export type DisciplineSide = "d1" | "d2";
 
@@ -711,6 +712,8 @@ export type LegacyResolvePreviewOptions = {
   arenaIndividualBoxscorePpsVorAnkerByDisciplineId?: ReadonlyMap<string, ReadonlyMap<string, number>> | null;
   /** SUPPORT (Teamhilfe, 13.12., lib/resolve/arena-support.ts): Hilfen je Spieler je Disziplin, reine Statistik, beruehrt keine Wertung. */
   arenaSupportByDisciplineId?: ReadonlyMap<string, ReadonlyMap<string, SupportWerte>> | null;
+  /** BEZIEHUNGEN (B2, 15.12., lib/beziehungen/begegnungen.ts): Koerperkontakte je Disziplin aus dem Arena-Lauf (Zeitfahren), reine Nachlese, beruehrt keine Wertung. */
+  arenaBegegnungenByDisciplineId?: ReadonlyMap<string, readonly Begegnung[]> | null;
   /**
    * SICHTBARE ARENA-AUSFÄLLE (Plan `docs/design/battle-arena-auto-run-anbindung-plan-16-10.md`
    * Abschnitt 3.2 Punkt 4, PR 1): ein explizit ÜBERGEBENER Ausfallgrund je Disziplin — so kann ein

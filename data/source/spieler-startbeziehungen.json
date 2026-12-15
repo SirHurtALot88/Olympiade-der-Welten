@@ -1,0 +1,11 @@
+{
+  "hinweis": "Startbeziehungen zwischen Spielern (Konzept docs/design/beziehungen-15-12.md, Abschnitt 4 Start). Alles beginnt bei null, ausser der Story-Text nennt zwei Spieler beim Namen als verwandt oder verfeindet (Chris 15.12.). Stufe: bund (laufend +25, Narbe +40). Weitere Paare traegt Chris bei Bedarf nach.",
+  "paare": [
+    {
+      "a": "player-1537-kiti",
+      "b": "player-1544-kati",
+      "stufe": "bund",
+      "anlass": "Geschwister, Messingflut-Zwillinge (Story-Text)"
+    }
+  ]
+}
