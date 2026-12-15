@@ -8,7 +8,7 @@ Stand: Vorschlag, **nichts gebaut, nichts gemessen**. Auftrag Chris 15.12. (Rege
 - **Bahn (zuerst Rundfahrt):** Zwischen den Etappen lädt die Kraft nicht mehr auf 100 %. Wer gut regeneriert, startet mit etwa 85 bis 90 %, wer schlecht regeneriert und leer ins Ziel kam, mit etwa 60 bis 65 %. Was man spart, nimmt man mit. Dazu Einteilung und Angriffe, damit es drei Ausgänge gibt: bricht ein, schafft es gerade so, hat zu viel gespart.
 - **Kampf (zuerst TDM):** Wer ein paar Sekunden aus dem Gefecht ist, erholt sich langsam (Leben und Puste). Rückzug lohnt sich, aber nur bis 70 % Leben, damit Heiler wichtig bleiben.
 - **Tags aus dem Bild:** Waffe gibt es schon, neu kommen **Rüstung** (keine, leicht, mittel, schwer; Chitin und Stein zählen) und bei Zauberern das **Element**. Daraus **Rüstung gegen Durchdringung** in einer einzigen Formel, höchstens etwa ±15 % in einem einzelnen Duell, im Schnitt über alle Gegner null. Schwere Treffer lassen kurz **taumeln**.
-- **Die Figuren müssen es können** (Chris: Top-Prio): sechs einfache Verhaltensregeln auf der bestehenden Zielwahl, jede mit einer Prüfszene, die vor der Freigabe als Aufnahme gezeigt wird.
+- **Die Figuren müssen es können** (Chris: Top-Prio): sechs einfache Verhaltensregeln auf der bestehenden Zielwahl und eine Team-Rollenverteilung (Rollen sind Neigungen, keine Befehle: fehlt ein Frontmann, übernimmt der Robusteste). Sechs Prüfszenen werden vor der Freigabe als Aufnahme gezeigt.
 - **Vier Zusatzideen** aus Rollenspielen zum Aussuchen, drei Pakete (Schlank, Empfehlung, Voll).
 - **Messung:** eine Vorher-Messung direkt vor dem Rüstungs-Umbau, eine Nachher-Messung danach, gleiche Saat, neue Kennzahl „Bilanz je Gruppe“. Nur nach Chris' Ja.
 
@@ -171,19 +171,49 @@ Gebaut wird auf der bestehenden Zielwahl: Jede Figur bewertet jeden Takt ihre M�
 | V1 | **Abstand nach Rolle** (in P8a schon gebaut): Nahkämpfer gehen vorn rein, Fernkämpfer und Magier bleiben auf Schussweite, Heiler hinter den eigenen Leuten. | Kein Knäuel, eine erkennbare Linie. |
 | V2 | **Erreichbarkeit** (in P8a nur in einfacher Form, hier ausbauen): „Komme ich in drei Takten ran?“ Wenn nicht (Ziel flieht, ich bin zu langsam), sinkt dieses Ziel stark im Wert. | Der Golem lässt von der Schützin ab und nimmt den Nächsten. Einblender „wechselt Ziel“. |
 | V3 | **Passt meine Waffe?** Ziele, an deren Rüstung ich abpralle, werden abgewertet, passende aufgewertet. | Der Faustkämpfer sucht sich den Ungepanzerten, die Armbrust den Gepanzerten. |
-| V4 | **Rollen-Vorliebe:** Assassinen suchen Fernkämpfer, Magier und Heiler, bevorzugt solche, die gerade woanders hinschauen. | Der Assassine umläuft die Front. |
+| V4 | **Rollen-Neigung, kein Zwang:** Wer im Team die Aufgabe „Jagd“ hat (siehe 7.1), sucht Fernkämpfer, Magier und Heiler, bevorzugt solche, die gerade woanders hinschauen. Assassinen melden sich dafür eher, müssen aber nicht. | Ein oder zwei umlaufen die Front, der Rest hält sie. |
 | V5 | **Rückzug:** Unter 35 % Leben (mutig 25 %, vorsichtig 45 %) zieht sich die Figur zurück, zum eigenen Heiler, wenn es einen gibt, sonst weg vom Gegner. Sie kommt bei 60 % wieder. | Einblender „zieht sich zurück“, Lebensbalken füllt sich. |
 | V6 | **Ausweichen für Fernkämpfer:** Kommt ein Nahkämpfer auf zwei Takte heran, hört die Figur auf zu schießen und stellt sich neu auf, wenn sie schneller ist. Sonst schießt sie weiter oder wechselt das Ziel. | Die Schützin weicht dem Golem aus. |
 
+### 7.1 Team-Rollenverteilung (Chris, 15.12.)
+
+Rollen sind **Neigungen, keine Befehle**. Ein Team voller Ninjas darf nicht geschlossen dem Bogenschützen hinterherrennen, einer muss trotzdem vorn stehen. Deshalb verteilt jedes Team drei Aufgaben, und jede Figur meldet sich nach ihrem eigenen Profil.
+
+| Aufgabe | Was die Figur tut | Wie viele |
+|---|---|---|
+| **Front** | steht vorn, bindet Gegner, hält die Linie | mindestens 1 je 3 Figuren auf dem Feld (bei sechs also 2) |
+| **Jagd** | geht auf die hintere Reihe (Schützen, Magier, Heiler) | höchstens 1 je 3 Figuren (bei sechs also 2) |
+| **frei** | folgt der eigenen Neigung: Abstand halten, heilen, schützen, den Nächsten nehmen | der Rest |
+
+**Die einfache Regel:** Fehlt ein Frontmann, übernimmt die Figur mit der höchsten **Front-Neigung**, auch wenn sie von Haus aus ein Ninja ist. Wollen zu viele jagen, jagen nur die mit der höchsten **Jagd-Neigung**, die anderen bleiben an der Linie.
+
+Beide Neigungen kommen nur aus Werten, die es schon gibt:
+
+| Vorhandener Profilwert | Front-Neigung | Jagd-Neigung |
+|---|---|---|
+| Robustheit: Lebenspunkte im Gefecht (Health) plus Rüstungsstufe | stark dafür | leicht dagegen |
+| Persönlichkeit (aus Klasse, Rasse, Unterklasse, Eigenschaften, `leitePers`) | Bollwerk +3, Beschützer +2, Duellant +1, Draufgänger +1, Opportunist 0, Schleicher −2 | Schleicher +3, Draufgänger +2, Opportunist +1, Duellant 0, Beschützer −2, Bollwerk −3 |
+| Kampfrolle und Waffe (aus dem Bild) | Nahkampf +2, Assassine 0, Fernkampf, Magie, Heiler −3 | Assassine +2, Nahkampf 0, übrige −2 |
+| Slot aus der Aufstellung des Managers (zum Beispiel Vanguard, Holdline, Skirmisher) | Front-Slots +2 | bewegliche Slots +2 |
+
+- **Der Manager steuert mit**, ohne etwas Neues einstellen zu müssen: Wen er in einen Front-Slot stellt, der meldet sich eher für die Front. Dasselbe gilt für die KI-Teams.
+- **Es wird neu verteilt**, wenn jemand fällt, zurückkehrt oder sich zurückzieht, sonst höchstens alle vier Takte. Im Bild: Einblender „übernimmt die Front“ oder „geht auf die Jagd“.
+- **Persönlichkeit bleibt sichtbar:** Ein Schleicher, der die Front übernehmen muss, steht vorn, zieht sich aber früher zurück (Schwelle 45 % statt 35 %). Ein Bollwerk bleibt bis 25 %.
+- **Klugheit:** Kluge Figuren halten sich an die Verteilung. Weniger kluge folgen öfter einfach ihrer Neigung. So machen Teams sichtbare Fehler, ohne dass es Zufall ist.
+- **Beispiel Team aus sechs Ninjas:** Alle sind Schleicher mit Dolch. Die zwei mit den meisten Lebenspunkten übernehmen die Front, die zwei mit der höchsten Jagd-Neigung gehen auf den Bogenschützen, die letzten zwei bleiben frei und nehmen, was an die Linie kommt. Fällt ein Frontmann, rückt der nächste Robuste nach.
+
+Das ist reine Entscheidung, kein neuer Wert: Niemand wird stärker oder schwächer, die Figuren stehen nur an anderer Stelle.
+
 **Gegen Flackern:** Eine getroffene Entscheidung gilt mindestens zwei Takte.
 
-**Fünf Prüfszenen (Pflicht vor jeder Freigabe, als Aufnahme mit Abstandsangabe):**
+**Sechs Prüfszenen (Pflicht vor jeder Freigabe, als Aufnahme mit Abstandsangabe):**
 
 1. Langsamer Schwerer jagt Bogenschützin: Sie weicht aus, er wechselt das Ziel.
 2. Assassine findet den gegnerischen Schützen oder Heiler.
 3. Angeschlagener zieht sich zum Heiler zurück, wird geheilt, kommt wieder.
 4. Faustkämpfer vor Plattenrüstung wechselt auf ein passendes Ziel.
 5. Zehn Takte ohne Flackern (keine Figur wechselt jeden Takt die Meinung).
+6. Team aus sechs Assassinen: Mindestens einer steht vorn, höchstens zwei jagen. Fällt der Frontmann, rückt einer nach.
 
 Besteht eine Szene nicht, geht der Schritt zurück. Erst wenn das Verhalten sitzt, kommt die Rüstung dazu. Sonst bauen wir Werte, die niemand ausspielt.
 
@@ -252,7 +282,7 @@ Reihenfolge nach Chris' Vorgabe „erst Zeitfahren, dann TDM“. Eine Arena, ein
 | A2 | Übertrag zwischen den Etappen, Startkraft an der Etappentafel | Wertung, Stempel `ausdauerHaushalt`, Rückweg `OLY_AUSDAUER_HAUSHALT=alt` |
 | A3 | Einteilung, Angriff, drei Ausgänge (im Rundfahrt-Schritt Angriffe), Stamina an anderer Stelle zurücknehmen | Wertung |
 | K1 | Tags sichten: Rüstung, Element, Armbrust. Probe 30, Halt, dann alle. Symbole am Markt. | Daten und Anzeige |
-| K2 | Verhalten V2 ausbauen, V6 Ausweichen, „wer schießt, steht“, Prüfszenen 1 und 5. Baut auf P8a (PR #2290, V1 ist dort schon drin) auf, im TDM-Plan Schritt P8c. | Wertung, Stempel `kampfLeicht`, Rückweg `OLY_KAMPF_LEICHT=alt` |
+| K2 | Verhalten V2 ausbauen, V6 Ausweichen, „wer schießt, steht“, Team-Rollenverteilung (7.1), Prüfszenen 1, 5 und 6. Baut auf P8a (PR #2290, V1 ist dort schon drin) auf, im TDM-Plan Schritt P8c. | Wertung, Stempel `kampfLeicht`, Rückweg `OLY_KAMPF_LEICHT=alt` |
 | K3 | Erholung, Puste, Heilung im gerechneten Gefecht, Rückzug V5, Prüfszene 3. Zusammen mit TDM-Schritt P8b. | Wertung |
 | M0 | Vorher-Messung | nach Chris' Ja |
 | K4 | Rüstung, Durchdringung, Taumeln, V3, V4, Gelegenheitsangriff, Prüfszenen 2 und 4 | Wertung |
@@ -286,7 +316,7 @@ Tags nach Sichtung der Portraits (Rüstung und Element sind Vorschläge für die
 
 **Kampf:** Der Golem (Fäuste, D0) macht gegen beide leicht Gerüsteten 1,03. Camilles Pfeile (D1) machen an seinem Stein nur 0,88, an Elyssa 1,05. Elyssas Dolch macht von vorn am Golem ebenfalls 0,88, im Hinterhalt 1,05 mit Taumel-Chance. Eine Armbrust käme am Golem auf 1,00 mit Taumel-Chance.
 
-**Die Szene aus Chris' Beispiel:** Der Golem (schwer, −18 % Tempo) läuft auf Camille zu. Sie steht und schießt, bis er auf zwei Takte heran ist (V6), hört dann auf und stellt sich neu auf. Der Golem merkt nach drei Takten, dass er sie nicht erreicht (V2), und nimmt den nächsten Gegner. Camille sieht, dass ihre Pfeile am Stein abprallen (V3), und schießt lieber auf einen leicht Gerüsteten. Elyssa umläuft die Front und sticht den gegnerischen Heiler von hinten (V4). Wird der Golem auf 30 % heruntergeschossen, zieht er sich zurück und greift nach gut 20 Sekunden mit 60 % wieder an.
+**Die Szene aus Chris' Beispiel:** Der Golem (schwer, −18 % Tempo) läuft auf Camille zu. Sie steht und schießt, bis er auf zwei Takte heran ist (V6), hört dann auf und stellt sich neu auf. Der Golem merkt nach drei Takten, dass er sie nicht erreicht (V2), und nimmt den nächsten Gegner. Camille sieht, dass ihre Pfeile am Stein abprallen (V3), und schießt lieber auf einen leicht Gerüsteten. Elyssa hat in ihrem Team die Aufgabe „Jagd“ bekommen (zwei Robustere halten die Front), umläuft die Linie und sticht den gegnerischen Heiler von hinten (V4). Wird der Golem auf 30 % heruntergeschossen, zieht er sich zurück und greift nach gut 20 Sekunden mit 60 % wieder an.
 
 ## 15. Kontakt-Check der Bibel
 
@@ -295,7 +325,7 @@ Tags nach Sichtung der Portraits (Rüstung und Element sind Vorschläge für die
 | 1 Bild = Wertung | ja: jede neue Rechnung hat ein Bild (Rückzug, Taumeln, Zielwechsel, Blitz), Prüfszenen mit Abstandsprüfung |
 | 2 Kontakt passend | ja: Nahkampf nur bei echter Nähe, Schuss nur in Schussweite |
 | 3 Rollen sichtbar | ja: Abstand nach Rolle, Element-Blitze |
-| 4 Persönlichkeit sichtbar | ja: Schwellen für Rückzug und Risiko |
+| 4 Persönlichkeit sichtbar | ja: Schwellen für Rückzug und Risiko, Meldung für Front oder Jagd |
 | 5 Dreck mit Folgen | unverändert (Schiri kommt mit dem eigenen TDM-Schritt) |
 | 6 Spannung | ja: Rückzug und Rückkehr, Einbruch und „noch Körner“ |
 | 7 Dauer | unverändert 4:00, Rundfahrt wie geplant |
