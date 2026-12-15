@@ -75,13 +75,13 @@ Chris' Bild: wie bei Overwatch eine Fracht, die man hin und her schiebt. Sie kom
 - **Hindernisse und Fallen aus A und C bleiben nutzbar:** Barrikade auf dem Gleis, Fegearm am Rand, Pechfass gegen die Schieber. Eine Figur kann den Wagen auch blockieren, indem sie davor steht.
 - **Sichtbar:** Schieber haben Pose und Anstrengung am Wagen, die Kamera hält auf dem Wagen, die Anzeige zeigt Richtung und Fortschritt je Arm. Alles aus vorhandenen Figuren und Requisiten für Stufe 1; Wagen, Gleis und vier Tore in Iso wären neue Bestellungen (Probe-vor-Masse).
 - **Aufwand:** eigenes Format mit eigener Wertung, also Stempel, Rückweg, Fingerabdruck. Neu zu rechnen: Schiebekraft je Wagen, Richtungswahl der Teams, Gleichstand. Das ist ähnlich groß wie die Kriegskasse, aber leichter zu lesen.
-- **Offener Punkt:** Rollt der Wagen ohne Schieber zurück (wie bei Overwatch) oder bleibt er stehen? Zurückrollen macht es hektischer, Stehen macht es ruhiger. Vorschlag: stehen bleiben.
+- **Entschieden (Chris, 15.12., 13:07): Der Wagen rollt ohne Schieber zurück**, wie bei Overwatch. Das macht es hektischer: Wer nicht mehr schiebt, verliert Boden.
 
 ## Offene Fragen an Chris
 
 1. ~~Welche Momente?~~ Entschieden: alle.
 2. ~~Richtung?~~ Entschieden: A und C, B nur Reserve.
-3. Dürfen Verrat und Bündnis über das Spiel hinaus wirken (die Teams merken sich den Verrat für die Saison, Rivalität bleibt) oder nur innerhalb eines Spiels?
+3. ~~Dürfen Verrat und Bündnis über das Spiel hinaus wirken?~~ Entschieden (Chris, 15.12., 13:07): **Ja. Verrat bleibt unter den Spielern in Erinnerung, über Saisons hinaus und dauerhaft.** Daraus entstehen von selbst Rivalitäten und Bündnisse. Beim Bau: Beziehungen je Spieler-Paar speichern (nicht je Spiel), sie wirken nur leicht als Neigung bei der Zielwahl, nie als feste Regel; Mehrspieler-getrennt je Manager.
 
 ## Zum Mockup selbst
 
