@@ -394,7 +394,7 @@ describe("TDM-Regie: Ereignisstrom, Zeitpunkt und echte Gefechte", () => {
     laufen(A, ev, 30);
     expect(JSON.stringify(gefechteVon(spiele(42)))).toBe(vor);
     for (const gf of gefechteVon(spiele(42)) as Array<{ gefecht: { takte: Array<{ ereignisse: Array<Record<string, unknown>> }> } }>) {
-      for (const tk of gf.gefecht.takte) for (const e of tk.ereignisse) expect(Object.keys(e).every((k) => ["typ", "wer", "ziel", "wucht", "side", "x", "y", "heil", "von"].includes(k))).toBe(true);
+      for (const tk of gf.gefecht.takte) for (const e of tk.ereignisse) expect(Object.keys(e).every((k) => ["typ", "wer", "ziel", "wucht", "side", "x", "y", "heil", "von", "wand", "seg", "hp"].includes(k))).toBe(true);
     }
   });
 });

@@ -82,9 +82,9 @@
   // P7 (13.12., Format "respawn"): rueckkehr 3 (eine Figur kommt am Tor zurueck), schutz-ende 1 (1,5 s Schutz vorbei), schlussphase 6 (die letzten 30 Sekunden
   // beginnen: keine Rueckkehr mehr), verlaengerung 7 (Gleichstand nach 4:00: die naechste Ausschaltung entscheidet). Etiketten: das Typ-Wort, dazu "respawn" (rueckkehr),
   // "letzte-30-sekunden" (schlussphase), "entscheidung" (verlaengerung).
-  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10, rueckkehr:3, "schutz-ende":1, schlussphase:6, verlaengerung:7, rempler:2, zielwechsel:2, heilen:3, abfang:5, rueckzug:3, ausweichen:2});
+  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10, rueckkehr:3, "schutz-ende":1, schlussphase:6, verlaengerung:7, rempler:2, zielwechsel:2, heilen:3, abfang:5, rueckzug:3, ausweichen:2, wand:2, "wand-bricht":6, "falle-warn":3, "falle-an":4, falle:5, "falle-aus":2});
   // P8b (15.12.): heilen 3 (5 und Etikett "rettung", wenn der Patient vorher unter 30 % Leben hatte), abfang 5 (ein Mitspieler faengt einen Treffer fuer einen anderen ab); beide mit Etikett "support".
-  const TDM_ZUSATZ_ETIKETT=Object.freeze({rueckkehr:"respawn", schlussphase:"letzte-30-sekunden", verlaengerung:"entscheidung", rempler:"koerper", zielwechsel:"koerper", heilen:"support", abfang:"support", rueckzug:"koerper", ausweichen:"koerper"});
+  const TDM_ZUSATZ_ETIKETT=Object.freeze({rueckkehr:"respawn", schlussphase:"letzte-30-sekunden", verlaengerung:"entscheidung", rempler:"koerper", zielwechsel:"koerper", heilen:"support", abfang:"support", rueckzug:"koerper", ausweichen:"koerper", wand:"hindernis", "wand-bricht":"hindernis", "falle-warn":"falle", "falle-an":"falle", falle:"falle", "falle-aus":"falle"});
   const TDM_RETTUNG=new WeakSet();   // Heil-Ereignisse, die einen Patienten unter 30 % Leben treffen (nur fuer die Wichtigkeit)
   const TDM_WICHTIGKEIT_WENDE=9;
   const TDM_EREIGNIS_INFO=new WeakMap();
@@ -354,6 +354,9 @@
     const koerper=kaempfer.some(k=>k.rolle!=null);   // P8a: Rolle gesetzt = Aufstellung und Wege nach Rolle (sonst die Linien wie das erste Gefecht der Serie)
     if(koerper)kzwStartTdmKoerper(kaempfer,N); else kzwStartTdm(kaempfer,N,0);
     const F=KZW.tdm.feld;
+    // P9: Hindernisse (zwei Pappwaende, eine Stachelfalle) nur mit Koerper und der Flaeche von P8e; sonst null und das Gefecht rechnet wie in P8e.
+    const HIND=koerper&&tdmHindernisAktiv()?kzwHindernisNeu():null;
+    KZW_HIND_STAND=HIND;
     // Das eigene Tor: Seite 0 links, Seite 1 rechts, die Kaempfer der Seite untereinander gefaechert (kein Stapeln beim Zurueckkehren).
     for(let s=0;s<N;s++){
       const eigene=kaempfer.filter(k=>k.side===s), n=eigene.length;
@@ -378,6 +381,8 @@
         k.raus=false; k.rueckTakt=null; k.stand=k.stand0; k.atemWeg=false; k.geboren=t; k.leben++; k.x=k.tor.x; k.y=k.tor.y; k.kzwZiel=null; k.kzwHeilFuer=null; k.kzwSchutzFuer=null; k.kzwAbfangWarte=0; k.kzwRueck=0; k.kzwRueckWarte=0; k.kzwKiteWarte=0; k.schutz=Q.schutz>0;
         ereignisse.push({typ:"rueckkehr", wer:k.idx, x:k.x, y:k.y});
       }
+      // P9: Vorwarnung der Stachelfalle im Takt vor dem Ausloesen (rote Platten); reine Meldung
+      if(HIND&&kzwFalleAuslosen(t+1)&&t+1<=Q.takte+Q.verl)ereignisse.push({typ:"falle-warn", x:HIND.falle.x, y:HIND.falle.y});
       // 1) ZIELWAHL auf dem Stand vom Taktbeginn (wie das alte Gefecht; wer nicht auf dem Feld steht, wird weder gewaehlt noch waehlt er).
       const angriffe=[];
       for(const A of kaempfer){
@@ -439,6 +444,17 @@
       for(const x of angriffe){
         const {A,ziel,schwach}=x;
         if(x.heilen)continue;
+        if(HIND&&!x.rueck&&!x.kite){
+          // P9 DECKUNG UND DURCHBRUCH: ein Schlag oder Schuss, dessen Linie eine intakte Pappe kreuzt, trifft die Pappe statt des Ziels; wer vor einer Pappe steht und nicht herumkommt, schlaegt sie ein.
+          const kr=x.reicht?kzwWandKreuzung(HIND,A,ziel):(x.wandSchlag&&kzwWandIntakt(HIND.waende[x.wandSchlag.wi],x.wandSchlag.j)?{wi:x.wandSchlag.wi,j:x.wandSchlag.j}:null);
+          if(kr){
+            const w=HIND.waende[kr.wi], sy=kzwWandSegY(w,kr.j), wd=A.wucht*muede(A)*A.befehl*sf(A);
+            const bricht=kzwWandSchaden(HIND,kr.wi,kr.j,wd,t);
+            ereignisse.push({typ:"wand", wer:A.idx, wand:kr.wi, seg:kr.j, wucht:r10(wd), hp:bricht?0:Math.max(0.1,r10(w.seg[kr.j].hp)), x:w.x, y:r10(sy.yc)});
+            if(bricht)ereignisse.push({typ:"wand-bricht", wer:A.idx, wand:kr.wi, seg:kr.j, x:w.x, y:r10(sy.yc)});
+            continue;
+          }
+        }
         if(!x.reicht){ if(x.rueck||x.kite)continue; ereignisse.push({typ:"anlauf", wer:A.idx, ziel:ziel.idx}); continue; }   // P8c: Rueckzug und Ausweichen sind kein Anlauf
         A.st.schlaege++;
         if(wurf(A.idx,t,Z.treffer)>=A.treffer){ ereignisse.push({typ:"daneben", wer:A.idx, ziel:ziel.idx}); continue; }
@@ -455,6 +471,22 @@
         Zi.stand-=dmg; A.wert+=dmg; A.st.wucht+=dmg; A.st.treffer++;
         const m=schadenJe.get(Zi)||new Map(); m.set(A,(m.get(A)||0)+dmg); schadenJe.set(Zi,m);
         ereignisse.push({typ:schwach?"schwachstelle":"treffer", wer:A.idx, ziel:Zi.idx, wucht:r10(dmg)});
+      }
+      // P9 STACHELFALLE: im Ausloese-Takt trifft sie jeden, der am Ende des Taktes in der Ellipse steht (auch das eigene Team); mit Chance (Klugheit) springt einer ueber die Stacheln (bleibt stehen, nimmt keinen Schaden; nie ein Ortswechsel nach den Schlaegen: Bild = Wertung). Kein Schuetze: ein Fall daran gibt keinen Punkt.
+      if(HIND&&kzwFalleAuslosen(t)){
+        const FA=HIND.falle;
+        ereignisse.push({typ:"falle-an", x:FA.x, y:FA.y});
+        for(const k of kaempfer){
+          if(k.raus||k.stand<=0||!kzwFalleDrin(FA,k))continue;
+          const kl=k.klug!=null?k.klug:0.5;
+          if(wurf(k.idx,t,KZW_ZWECK_FALLE)<FA.ausweich+FA.ausweichKlug*kl){
+            ereignisse.push({typ:"falle-aus", wer:k.idx});
+            continue;
+          }
+          const fd=FA.schaden*k.stand0*sf(k);
+          k.stand-=fd;
+          ereignisse.push({typ:"falle", ziel:k.idx, wucht:r10(fd), x:FA.x, y:FA.y});
+        }
       }
       // 3) WER FAELLT? Letzter Atem je Leben; sonst K.o. (gutgeschrieben dem, der in diesem Takt den meisten Schaden gemacht hat). Rueckkehr zu Beginn des dritten Folgetakts,
       // ausser der Fall liegt schon in der Schlussphase (Fall-Takt nach rueckLetzt): dann bleibt die Figur liegen.
@@ -497,6 +529,8 @@
     const ergebnis={kaempfer, punkte, rausTakt, gespielt, ende, entscheidung, start, takte,
       regel:{takte:Q.takte, rueck:Q.rueck, schutz:Q.schutz, rueckLetzt:Q.rueckLetzt, schluss:Q.schluss, verl:Q.verl, taktWand:Q.taktWand, dehnung:Q.dehnung, taktSek:Q.taktSek, spielSek:Q.spielSek}};
     if(koerper)TDM_KOERPER_ROLLEN.set(ergebnis,kaempfer.map(k=>k.rolle||"nahkampf"));
+    if(HIND){ ergebnis.hind=kzwHindernisBeschreibung(HIND); ergebnis.hindEnde=HIND.waende.map(w=>w.seg.map(sg=>({hp:r10(sg.hp), bruch:sg.bruch}))); }
+    KZW_HIND_STAND=null;
     return ergebnis;
   }
   function tdmGefechtRespawn(seiten,saat,jeSeite){
@@ -747,6 +781,7 @@
     const mitOrt=!!(g0.gefecht.start&&g0.gefecht.start.k&&g0.gefecht.start.k[0]&&g0.gefecht.start.k[0].x!=null);
     // FORMAT "RESPAWN" (P7): ein Gefecht mit Rueckkehr; sein Anzeige-Takt steht im Protokoll (`gefecht.regel.taktSek`), `ab` merkt je Figur den Ort der Rueckkehr (Start des Laufwegs im Rueckkehr-Takt).
     const respawn=g0.format==="respawn";
+    tdmHindAnz=respawn?tdmHindStart(g0):null;   // P9
     tdmReplay={g:g0, serie, respawn, taktSek:respawn?g0.gefecht.regel.taktSek:null, ab:{}, idx:0, tStart:0, tafel:0, tafelMax:0, siege:[0,0], vorRoh:g0.kaempfer.map(()=>0), vorKo:[0,0], gezaehlt:false,
       erledigt:new Set(), ende:TDM_REPLAY_ANMARSCH+g0.gefecht.gespielt*(respawn?g0.gefecht.regel.taktSek:TDM_GEFECHT.taktSek),
       mitOrt, aufbau:U.map(u=>({x:u.x,y:u.y}))};
@@ -881,6 +916,13 @@
       case "rempler": return 0.5;   // P8a: beim Ankommen, vor den Schlaegen
       case "zielwechsel": return 0.3;
       case "rueckzug": case "ausweichen": return 0.35;   // P8c: beim Loslaufen, vor den Schlaegen
+      // P9: Wand wie ein Schlag des Angreifers (bricht kurz danach), Falle: Warnung am Anfang, Ausloesen nach dem Laufen, Treffer danach, Hinaushuepfen davor
+      case "wand": return (R.mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1):0.12+0.66*(((e.wer??0)*0.6180339887)%1));
+      case "wand-bricht": return (R.mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1):0.12+0.66*(((e.wer??0)*0.6180339887)%1))+0.02;
+      case "falle-warn": return 0.05;
+      case "falle-aus": return 0.6;
+      case "falle-an": return 0.55;
+      case "falle": return 0.6;
       // P8b: Heilen wie ein Schlag des Heilers, Abfangen kurz VOR dem Schlag, den es abfaengt (der Schlag des Angreifers `e.von`).
       case "heilen": return R.mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1):0.12+0.66*(((e.wer??0)*0.6180339887)%1);
       case "abfang": return (R.mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.von??0)*0.6180339887)%1):0.12+0.66*(((e.von??0)*0.6180339887)%1))-0.02;
@@ -1034,6 +1076,50 @@
     feedEreignis(D.side,D.n+" fängt den Schlag von "+T.n+" für "+W.n+" ab.");
     tdmPersWort(D,"abfang");
   }
+  // P9 HINDERNISSE (Anzeige): Zustand der Pappen und der Stachelfalle aus den Ereignissen des Protokolls (`gefecht.hind` = Lage, Ereignisse wand / wand-bricht / falle-*). Gezeichnet in 61-10
+  // (Pappen tiefensortiert wie die Requisiten, Platten am Boden). Reine Anzeige: Zeitstempel der Wanduhr, nichts davon rechnet.
+  let tdmHindAnz=null;   // {l, seg, hp0, dick, waende:[{x,y,seg:[{hp,bruch,zucke}]}], falle:{x,y,rx,ry,warnAb,anAb}}
+  function tdmHindStart(g0){
+    const h=g0&&g0.gefecht&&g0.gefecht.hind; if(!h)return null;
+    return {l:h.l, seg:h.seg, hp0:h.hp0, dick:h.dick, waende:h.waende.map(w=>({x:w.x,y:w.y,seg:Array.from({length:h.seg},()=>({hp:h.hp0,bruch:null,zucke:null}))})), falle:Object.assign({},h.falle,{warnAb:null,anAb:null,aus:null})};
+  }
+  const tdmHindSeg=(e)=>{ const H=tdmHindAnz, w=H&&H.waende[e.wand]; return w?w.seg[e.seg]:null; };
+  function tdmHindWand(e,still){
+    const sg=tdmHindSeg(e); if(!sg)return;
+    sg.hp=e.hp; if(still)return;
+    sg.zucke=jetztMs();
+    const A=U[e.wer];
+    if(A){
+      A.lunge=Math.max(A.lunge||0,0.16);
+      const ra=tdmKoerperRolle(e.wer);
+      if(tdmKoerperFern(ra))tdmKoerperFxLegen({typ:"schuss", art:tdmSchussArt(A,ra), ax:A.x, ay:A.y, zx:e.x, zy:e.y, dauer:340, farbe:kampfSeitenFarbe(A.side), treffer:true, side:A.side});
+    }
+    const f={typ:"papier", ax:e.x, ay:e.y, zx:e.x, zy:e.y, dauer:560, farbe:"#c9a46a"}; tdmKoerperFxLegen(f);
+    if(A&&tdmKoerperFern(tdmKoerperRolle(e.wer)))f.ab+=240;
+    schwebe({x:e.x,y:e.y-70,txt:"−"+Math.round(e.wucht||0),life:.9});
+  }
+  function tdmHindBruch(e,still){
+    const sg=tdmHindSeg(e); if(!sg)return;
+    sg.hp=0; if(still){ sg.bruch=-1e9; return; }
+    sg.bruch=jetztMs();
+    tdmKoerperFxLegen({typ:"bruch", ax:e.x, ay:e.y, zx:e.x, zy:e.y, dauer:1000, farbe:"#c9a46a"});
+    schwebe({x:e.x,y:e.y-80,txt:"Pappwand bricht!",life:1.5,crit:true});
+    const A=U[e.wer]; if(A)feedEreignis(A.side,A.n+" bricht die Pappwand: ein Durchgang entsteht.");
+  }
+  function tdmHindFalle(e,still){
+    const H=tdmHindAnz, F=H&&H.falle; if(!F)return;
+    if(e.typ==="falle-warn"){ if(still)return; F.warnAb=jetztMs(); schwebe({x:F.x,y:F.y-50,txt:"Falle gleich!",life:1.4,status:true}); feed(0,"Die Stachelfalle in der Mitte löst gleich aus.",false,undefined,"zwischenstand"); return; }
+    if(e.typ==="falle-an"){ if(still)return; F.anAb=jetztMs(); return; }
+    if(e.typ==="falle-aus"){ const A=U[e.wer]; if(!A||still)return; schwebe({x:A.x,y:A.y-58,txt:"Springt über!",life:1,status:true}); return; }
+    const Z=U[e.ziel]; if(!Z)return;
+    const d=e.wucht||0, hpVorher=Z.hp;
+    Z.hp=Math.max(0,Z.hp-d); if(still)return;
+    schwebe({x:Z.x,y:Z.y-26,txt:"−"+Math.round(d),life:.9,crit:true});
+    schwebe({x:Z.x,y:Z.y-58,txt:"Stacheln!",life:1.1,status:true});
+    Z.lunge=Math.max(Z.lunge||0,0.1);
+    blutTreffer(null,Z,hpVorher,false);
+    feedEreignis(Z.side,Z.n+" läuft in die Stachelfalle.");
+  }
   function zeichneTdmKoerper(){
     const R=tdmReplay; if(!R||!R.respawn||!R.mitOrt||disc!=="tdm"||!tdmKoerperFx.length)return;
     const kr=kernAktuell, ms=tdmKoerperFrier!=null?tdmKoerperFrier:jetztMs(), hoch=kr?kr.koerperHoch*0.55:12;
@@ -1098,6 +1184,18 @@
         ctx.strokeStyle="#ffffff"; ctx.lineWidth=2.6; ctx.beginPath(); ctx.arc(p0[0]+Math.cos(w)*10,p0[1]+Math.sin(w)*10,22+b*6,w-0.6,w+0.6); ctx.stroke();
         ctx.globalAlpha=0.85*aus; ctx.strokeStyle=f.farbe; ctx.lineWidth=3.2; ctx.beginPath(); ctx.moveTo(p0[0],p0[1]); ctx.lineTo(p1[0],p1[1]); ctx.stroke();
         ctx.lineWidth=3.2; ctx.beginPath(); ctx.ellipse(p1[0],p1[1]+hoch*0.5,16+b*5,7+b*2,0,0,Math.PI*2); ctx.stroke();
+      }else if(f.typ==="papier"||f.typ==="bruch"){
+        // P9: Papierfetzen (Treffer auf eine Pappe) bzw. Scherben und Staubring (Pappe bricht): feste Winkel, Schwerkraft, blenden aus.
+        const n=f.typ==="bruch"?16:6, st=f.typ==="bruch"?1.7:1.0;
+        ctx.fillStyle=f.farbe;
+        for(let k=0;k<n;k++){
+          const w=k*2.399963+0.7, v=(26+((k*37)%29))*st, tt=a*0.9, x=p0[0]+Math.cos(w)*v*tt*1.2, y=p0[1]+Math.sin(w)*v*tt*0.55-22*Math.sin(Math.min(1,tt*1.6)*Math.PI*0.5)*st+60*tt*tt;
+          ctx.globalAlpha=Math.max(0,1-a*1.1); ctx.save(); ctx.translate(x,y); ctx.rotate(w+a*5); ctx.fillRect(-3,-2,6,4); ctx.restore();
+        }
+        if(f.typ==="bruch"){
+          const b=Math.min(1,a/0.8); ctx.globalAlpha=Math.max(0,0.5-b*0.5); ctx.strokeStyle="#e7d6b0"; ctx.lineWidth=5;
+          ctx.beginPath(); ctx.ellipse(p0[0],p0[1]+hoch*0.9,14+b*40,6+b*17,0,0,Math.PI*2); ctx.stroke();
+        }
       }else if(f.typ==="rempler"){
         // Stossring zwischen den beiden und zwei Staubstriche auseinander.
         const mx=(p0[0]+p1[0])/2, my=(p0[1]+p1[1])/2, b=Math.min(1,a/0.7);
@@ -1247,6 +1345,9 @@
       case "abfang": tdmKoerperAbfang(e,still); break;      // P8b
       case "zielwechsel": tdmKoerperZielwechsel(e,still); break;
       case "rueckzug": case "ausweichen": tdmKoerperRueckzug(e,still); break;   // P8c
+      case "wand": tdmHindWand(e,still); break;   // P9
+      case "wand-bricht": tdmHindBruch(e,still); break;
+      case "falle-warn": case "falle-an": case "falle-aus": case "falle": tdmHindFalle(e,still); break;
       case "anlauf": { const A=U_(e.wer), Z=U_(e.ziel); if(A)A.tgt=Z; break; }
       case "atem": { const Z=U_(e.wer); if(Z){ Z.hp=Math.max(1,Math.round(Z.max*0.02));
         if(!still){ schwebe({x:Z.x,y:Z.y-40,txt:"letzter Atem",life:1.1,crit:true});
@@ -1487,12 +1588,15 @@
     // und der Hebel `tdmRespawnParameter({spielSek, taktWand, rueckSek, schutzSek, ...})` fuer die Kalibrierung (null setzt zurueck).
     tdmFormat:(v)=>{ const vorher=TDM_FORMAT_EXPLIZIT; TDM_FORMAT_EXPLIZIT=(v==="respawn"||v==="serie")?v:null; return vorher; },
     tdmKoerper:(v)=>{ const vorher=TDM_KOERPER_EXPLIZIT; TDM_KOERPER_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8a: Koerper nach Rolle ('alt' = Stand davor)
+    tdmHindernis:(v)=>{ const vorher=TDM_HINDERNIS_EXPLIZIT; TDM_HINDERNIS_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P9: Pappwaende und Stachelfalle (Messhebel; 'alt' = Stand von P8e)
+    // P9 Lesesonde (nur Anzeige): Zustand der Pappen (hp je Segment) und der Falle (Stufe ruhe|warn|an); null ausserhalb des Formats Respawn mit Hindernissen.
+    tdmHindernisStand:()=>{ const H=tdmHindAnz; if(!H)return null; return {waende:H.waende.map(w=>({x:w.x,y:w.y,hp:w.seg.map(g=>Math.round(g.hp*10)/10)})), falle:{x:H.falle.x,y:H.falle.y,rx:H.falle.rx,ry:H.falle.ry,stufe:tdmHFalleStufe(H.falle).stufe, alterMs:H.falle.anAb==null?null:Math.round(tdmHUhr()-H.falle.anAb)}}; },
     tdmFlaeche:(v)=>{ const vorher=TDM_FLAECHE_EXPLIZIT; TDM_FLAECHE_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8e: groessere Kampfflaeche (Messhebel; "alt" = Feld von P8d)
     tdmPaare:(v)=>{ const vorher=TDM_PAARE_EXPLIZIT; TDM_PAARE_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8d: Zweikaempfe statt Knaeuel ('alt' = Stand von P8c)
     tdmFront:(v)=>{ const vorher=TDM_FRONT_EXPLIZIT; TDM_FRONT_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8c: Front-Linie, Rueckzug, Ausweichen ('alt' = Stand von P8b)
     tdmSupport:(v)=>{ const vorher=TDM_SUPPORT_EXPLIZIT; TDM_SUPPORT_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8b: Heilen, Abfangen, Support ('alt' = Stand von P8a)
     // Lesesonde und Aufnahme-Hebel (nur Anzeige): `tdmKoerperStand()` gibt die laufenden Effekte (Art, Alter 0..1) und die Rollen je Figur zurueck; `tdmKoerperFriere(true|false)` haelt ihre Zeit fuer ein Standbild an.
-    tdmKoerperStand:()=>{ const R=tdmReplay; if(!R||!R.respawn)return null; const ms=jetztMs(); return {rollen:U.map((u,i)=>tdmKoerperRolle(i)), pos:U.map(u=>({x:Math.round(u.x),y:Math.round(u.y),seite:u.side,raus:!!u.down})), fx:tdmKoerperFx.map(f=>({typ:f.typ, art:f.art||null, wer:U.findIndex(u=>u.x===f.ax&&u.y===f.ay), ziel:U.findIndex(u=>u.x===f.zx&&u.y===f.zy), abstand:Math.round(Math.hypot(f.ax-f.zx,f.ay-f.zy)), alter:Math.round(Math.min(1,(ms-f.ab)/f.dauer)*100)/100, treffer:f.treffer!==false}))}; },
+    tdmKoerperStand:()=>{ const R=tdmReplay; if(!R||!R.respawn)return null; const ms=jetztMs(); return {rollen:U.map((u,i)=>tdmKoerperRolle(i)), pos:U.map(u=>({x:Math.round(u.x),y:Math.round(u.y),seite:u.side,raus:!!u.down})), fx:tdmKoerperFx.map(f=>({typ:f.typ, art:f.art||null, wer:U.findIndex(u=>u.x===f.ax&&u.y===f.ay), ziel:U.findIndex(u=>u.x===f.zx&&u.y===f.zy), abstand:Math.round(Math.hypot(f.ax-f.zx,f.ay-f.zy)), zx:f.zx, zy:f.zy, alter:Math.round(Math.min(1,(ms-f.ab)/f.dauer)*100)/100, treffer:f.treffer!==false}))}; },
     tdmKoerperFriere:(an)=>{ tdmKoerperFrier=an?jetztMs():null; return an?tdmKoerperFrier:null; },
     tdmRespZeiten:()=>tdmRespZeiten(),
     tdmRespStand:()=>{ const r=tdmRespStand(); return r?JSON.parse(JSON.stringify(r)):null; },   // Lesestand der Uhr im Format respawn (Takt, Restsekunden, Phase, Tore) fuer Tests und Aufnahmen

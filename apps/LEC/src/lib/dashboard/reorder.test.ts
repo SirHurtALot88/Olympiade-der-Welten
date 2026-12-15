@@ -56,6 +56,9 @@ describe("Bestellmenge", () => {
     expect(assessReorder({ ...base, paceMonth: 1 }).qty).toBe(2);
     expect(assessReorder({ ...base, paceMonth: 2 }).qty).toBe(5);
   });
+  it("Chris 15.12.: 3 Verkäufe in 90 Tagen (ca. 1 je Monat), Bestand 1: 2 Stück, nicht 20", () => {
+    expect(assessReorder({ ...base, minStock: null, paceMonth: 1.1 }).qty).toBe(2);
+  });
   it("mindestens eine Stueck ueber Mindestbestand", () => {
     expect(assessReorder({ ...base, paceMonth: 0 }).qty).toBe(1);
   });

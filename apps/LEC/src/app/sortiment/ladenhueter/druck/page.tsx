@@ -17,7 +17,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const sp = await searchParams;
   const tage = Number(sp.tage) > 0 ? Math.min(3650, Math.floor(Number(sp.tage))) : 365;
   const gruppe = sp.gruppe === "mindest" || sp.gruppe === "teurer" || sp.gruppe === "ohnePreis" ? sp.gruppe : "alle";
-  const nurMarkiert = sp.markiert === "1";
+  const nurMarkiert = sp.markiert !== "0";
   const erg = await ladeLadenhueterTage(prisma);
   const treffer = sortiereFuerOrdner(waehleAus(erg.zeilen, tage, gruppe, nurMarkiert));
   const proOrdner = new Map<string, typeof treffer>();

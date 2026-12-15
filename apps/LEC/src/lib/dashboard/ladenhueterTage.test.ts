@@ -24,8 +24,8 @@ describe("Ladenhüter", () => {
     );
     expect(e.ohneDatum).toBe(1);
     expect(e.mitBestand).toBe(5);
-    expect(zaehle(e.zeilen, 365)).toEqual({ alle: 3, mindest: 1, teurer: 1, ohnePreis: 1 });
-    expect(zaehle(e.zeilen, 500)).toEqual({ alle: 1, mindest: 1, teurer: 0, ohnePreis: 0 });
+    expect(zaehle(e.zeilen, 365)).toEqual({ alle: 3, mindest: 1, teurer: 1, ohnePreis: 1, markiert: 0 });
+    expect(zaehle(e.zeilen, 500)).toEqual({ alle: 1, mindest: 1, teurer: 0, ohnePreis: 0, markiert: 0 });
   });
   it("sortiert nach Ordner, Seltenheit, Name", () => {
     const e = berechneLadenhueter(

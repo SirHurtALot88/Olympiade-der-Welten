@@ -363,6 +363,7 @@
     ctx.imageSmoothingEnabled=s<0.95;
     ctx.drawImage(at.cv,sx0,sy0,sx1-sx0,sy1-sy0,dx+sx0*s,dy+sy0*s,(sx1-sx0)*s,(sy1-sy0)*s);
     ctx.imageSmoothingEnabled=glatt;
+    if(tdmHindAnz&&typeof tdmReplay!=="undefined"&&tdmReplay&&tdmReplay.respawn)tdmHPlattenZeichnen(kr);   // P9: Platten der Stachelfalle am Boden
     tdmBHintergrund(kr,s);
   }
 
@@ -432,6 +433,12 @@
     for(const [gx,gy,sp] of TDM_B_KNOCHEN)dazu(gx,gy,(k,it)=>tdmBSprite(k,it,"knochen",sp,1.0,false));
     // Gast-Tor: zwei Fahnenpfosten am rechten Rand
     dazu(27.5,9,(k,it)=>tdmBTorGast(k,it));
+    // P9: Pappwaende (je drei Segmente, einzeln tiefensortiert) und die Stachel der Falle (nur im Format Respawn mit Hindernissen, `tdmHindAnz` aus 82-02)
+    if(tdmHindAnz&&typeof tdmReplay!=="undefined"&&tdmReplay&&tdmReplay.respawn){
+      tdmHBilderStart();
+      tdmHindAnz.waende.forEach((w,wi)=>{ for(let j=0;j<tdmHindAnz.seg;j++){ const yc=tdmHSegY(w,j); dazu(w.x*kr.mx,yc*kr.my,(k,it)=>tdmHSegZeichnen(k,wi,j)); } });
+      dazu(tdmHindAnz.falle.x*kr.mx,tdmHindAnz.falle.y*kr.my+0.01,(k,it)=>tdmHStachelZeichnen(k));
+    }
     if(tdmBSt.effekte){ // QA: alle Effekte einmal ins Bild (nur Sichtpruefung, tdmBuehne({effekte:true}))
       dazu(14,9.01,(k,it)=>tdmBEffekteZeigen(k));
     }
@@ -462,6 +469,81 @@
     if(tdmBToreOffen()){ // Respawn-Licht auf dem Sand zwischen den Pfosten
       tdmBFxSetzen(kr,"fx_respawn_licht",27.2,9,0.9,jetztMs()/1000);
     }
+  }
+
+  // ---- P9 Hindernisse: Pappwand und Stachelfalle (Bilder aus Takeshi Welle 1/2 per Zuschnitt, scripts/baue-tdm-hindernis-p9.py) ------------------------------------
+  // Eine Wand hat drei Segmente (Pappen); je Segment drei Zustaende: heil, riss (ab 55 % Verlust), truemmer (gebrochen = Durchgang). Der Zustand kommt aus `tdmHindAnz` (82-02), nie aus der Rechnung.
+  const TDM_H_ORDNER="../sprites/arena/tdm/hindernis/";
+  const TDM_H_FUSS=Object.freeze([[36,147],[36,121],[36,94]]);   // Fusspunkt je Segmentbild (info.json des Bauskripts)
+  const TDM_H_MASS=0.8;
+  const TDM_H_PL=Object.freeze({mx:80,my:57,mass:1.15}), TDM_H_ST=Object.freeze({mx:80,my:84,mass:1.15});   // Mittelpunkt der Plattenflaeche und Fuss der Stachel im Bild
+  const tdmHSt={map:Object.create(null),gestartet:false};
+  function tdmHBilderStart(){
+    if(tdmHSt.gestartet)return; tdmHSt.gestartet=true;
+    const namen=["stachelfeld","platten"]; for(let j=0;j<3;j++)for(const z of ["heil","riss","truemmer"])namen.push("pappwand_"+j+"_"+z);
+    for(const n of namen)tdmHSt.map[n]=engineBild(TDM_H_ORDNER+n+".png");
+  }
+  const tdmHBild=(n)=>{ const im=tdmHSt.map[n]; return im&&im.complete&&im.naturalWidth>0?im:null; };
+  const tdmHUhr=()=>(typeof tdmKoerperFrier!=="undefined"&&tdmKoerperFrier!=null)?tdmKoerperFrier:jetztMs();
+  function tdmHSegY(w,j){ const H=tdmHindAnz, s=H.l/H.seg; return w.y-H.l/2+(H.seg-1-j)*s+s/2; }
+  function tdmHSegZeichnen(kr,wi,j){
+    const w=tdmHindAnz.waende[wi], sg=w.seg[j], H=tdmHindAnz;
+    const jetzt=tdmHUhr(), p=kernPunkt(kr,w.x,tdmHSegY(w,j)), s=kr.T/TDM_AT*TDM_H_MASS, f=TDM_H_FUSS[j];
+    const bruchAlter=sg.bruch==null?-1:jetzt-sg.bruch, faellt=sg.hp<=0&&bruchAlter>=0&&bruchAlter<380;
+    const bild=(z)=>tdmHBild("pappwand_"+j+"_"+z); if(!bild("heil")||!bild("riss")||!bild("truemmer"))return;
+    // Schatten (laenglich in der Iso-Achse), nur solange die Pappe steht
+    if(sg.hp>0||faellt){ ctx.fillStyle="rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(p[0]+kr.T*0.04,p[1]+kr.T*0.015,kr.T*0.42,kr.T*0.1,-0.4637,0,6.283); ctx.fill(); }
+    const zeig=(im,alpha,sy)=>{
+      ctx.save(); ctx.globalAlpha=alpha; ctx.translate(Math.round(p[0]),Math.round(p[1])); ctx.scale(1,sy);
+      const gl=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=s<0.95;
+      ctx.drawImage(im,-f[0]*s,-f[1]*s,im.naturalWidth*s,im.naturalHeight*s); ctx.imageSmoothingEnabled=gl; ctx.restore();
+    };
+    if(sg.hp<=0){
+      zeig(bild("truemmer"),1,1);
+      if(faellt){ const a=bruchAlter/380; zeig(bild("riss"),1-a,1-0.85*a); }
+      return;
+    }
+    // Zucken nach einem Treffer: kurzes Wackeln quer
+    let dx=0; if(sg.zucke!=null){ const al=jetzt-sg.zucke; if(al>=0&&al<280)dx=Math.sin(al*0.07)*3.2*(1-al/280); }
+    if(dx){ ctx.save(); ctx.translate(dx*kr.T/48,0); }
+    zeig(bild(sg.hp<sg.hp0*0.55?"riss":"heil"),1,1);
+    if(dx)ctx.restore();
+  }
+  // Umriss der Ellipse der Falle (Leinwandpunkte -> Bild)
+  function tdmHFalleRand(kr,F,faktor){
+    ctx.beginPath();
+    for(let i=0;i<=40;i++){ const a=i/40*Math.PI*2, q=kernPunkt(kr,F.x+Math.cos(a)*F.rx*faktor,F.y+Math.sin(a)*F.ry*faktor); if(i)ctx.lineTo(q[0],q[1]); else ctx.moveTo(q[0],q[1]); }
+    ctx.closePath();
+  }
+  function tdmHFalleStufe(F){
+    const jetzt=tdmHUhr();
+    if(F.anAb!=null&&(F.warnAb==null||F.anAb>=F.warnAb)){ const al=jetzt-F.anAb; if(al>=0&&al<1700)return {stufe:"an",u:al<250?al/250:(al<1250?1:1-(al-1250)/450)}; }
+    if(F.warnAb!=null&&(F.anAb==null||F.warnAb>F.anAb))return {stufe:"warn",u:0.5+0.5*Math.sin((jetzt-F.warnAb)/110)};
+    return {stufe:"ruhe",u:0};
+  }
+  function tdmHPlattenZeichnen(kr){
+    tdmHBilderStart();
+    const F=tdmHindAnz.falle, im=tdmHBild("platten"), st=tdmHFalleStufe(F), p=kernPunkt(kr,F.x,F.y), s=kr.T/TDM_AT*TDM_H_PL.mass;
+    if(im){ const gl=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=s<0.95; ctx.drawImage(im,Math.round(p[0]-TDM_H_PL.mx*s),Math.round(p[1]-TDM_H_PL.my*s),im.naturalWidth*s,im.naturalHeight*s); ctx.imageSmoothingEnabled=gl; }
+    ctx.save();
+    if(st.stufe!=="ruhe"){
+      const rot=st.stufe==="warn"?0.25+0.3*st.u:0.45;
+      const g=ctx.createRadialGradient(p[0],p[1],2,p[0],p[1],kr.T*1.7);
+      g.addColorStop(0,"rgba(255,70,40,"+rot+")"); g.addColorStop(1,"rgba(255,70,40,0)");
+      ctx.globalCompositeOperation="lighter"; ctx.fillStyle=g; tdmHFalleRand(kr,F,1.05); ctx.fill(); ctx.globalCompositeOperation="source-over";
+      ctx.strokeStyle="rgba(255,90,60,"+(0.55+0.4*st.u)+")"; ctx.lineWidth=3; ctx.setLineDash(st.stufe==="warn"?[10,7]:[]); tdmHFalleRand(kr,F,1.0); ctx.stroke();
+    }else{
+      ctx.strokeStyle="rgba(20,14,8,.45)"; ctx.lineWidth=2; ctx.setLineDash([8,8]); tdmHFalleRand(kr,F,1.0); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function tdmHStachelZeichnen(kr){
+    const F=tdmHindAnz.falle, st=tdmHFalleStufe(F); if(st.stufe!=="an"||st.u<=0)return;
+    const im=tdmHBild("stachelfeld"); if(!im)return;
+    const p=kernPunkt(kr,F.x,F.y), s=kr.T/TDM_AT*TDM_H_ST.mass;
+    ctx.save(); ctx.translate(Math.round(p[0]),Math.round(p[1]+kr.T*0.1)); ctx.scale(1,st.u);
+    const gl=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=s<0.95;
+    ctx.drawImage(im,-TDM_H_ST.mx*s,-TDM_H_ST.my*s,im.naturalWidth*s,im.naturalHeight*s); ctx.imageSmoothingEnabled=gl; ctx.restore();
   }
 
   // ---- Effekt-Blaetter (PixelLab-VFX) ---------------------------------------------------------------------------------------------
