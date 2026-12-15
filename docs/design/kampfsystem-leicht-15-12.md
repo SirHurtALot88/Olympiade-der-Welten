@@ -25,10 +25,11 @@ Stand: Vorschlag, **nichts gebaut, nichts gemessen**. Auftrag Chris 15.12. (Rege
 | TDM-Gefecht: vorab gerechnet, Kanäle Stand (Health), Wucht (Power, Torment), Treffer (Awareness), Ermüdung (Stamina), Deckung (Spirit), Schwachstelle (Intelligence), letzter Atem (Determination), Befehl (Charisma) | vorhanden | `arena-engine/82-02` (`tdmKaempfer`) |
 | Zielwahl mit Klugheit und sechs Persönlichkeiten (Bollwerk, Draufgänger, Duellant, Schleicher, Beschützer, Opportunist) | vorhanden | `arena-engine/82-01` (`kzwWahl`) |
 | Rolle und Waffe je Figur (787 Figuren, 5 Rollen, 17 Waffen, 322 noch „unsicher“) | vorhanden | `data/generated/kampfrollen.json` |
-| Heilung im gerechneten Gefecht, Abstand nach Rolle, Rückzug | **fehlt** (geplant als TDM-Schritt P8) | `docs/design/tdm-benchmark-bau-13-12.md` |
+| Aufstellung nach Rolle, Fernabstand, Schuss, Block, Rempler, einfache Neubewertung des Ziels | gebaut als TDM-Schritt P8a, **PR #2290 (Draft)**, noch nicht auf main | `KZW_KOERPER` in `arena-engine/82-01` |
+| Heilung im gerechneten Gefecht, Rückzug, Ausweichen | **fehlt** (TDM-Schritte P8b, P8c) | `docs/design/tdm-benchmark-bau-13-12.md` |
 | Rüstung, Durchdringung, Element, natürliche Erholung im Kampf | **fehlt** | neu |
 
-Heute laufen im TDM alle Figuren mit gleicher Reichweite aufeinander zu und schlagen. Fernkämpfer halten keinen Abstand, niemand zieht sich zurück. Das Konzept setzt genau dort an.
+Auf main laufen im TDM noch alle Figuren mit gleicher Reichweite aufeinander zu und schlagen. Mit P8a (PR #2290) stehen sie nach Rolle und Fernkämpfer halten Abstand. Rückzug, Ausweichen, Erholung und Rüstung gibt es noch nirgends. Das Konzept setzt dort an und baut auf P8a auf.
 
 ## 2. Der Wert „Regeneration“
 
@@ -167,8 +168,8 @@ Gebaut wird auf der bestehenden Zielwahl: Jede Figur bewertet jeden Takt ihre M�
 
 | Nr. | Regel | Woran man es sieht |
 |---|---|---|
-| V1 | **Abstand nach Rolle:** Nahkämpfer gehen vorn rein, Fernkämpfer und Magier bleiben auf Schussweite, Heiler hinter den eigenen Leuten. | Kein Knäuel, eine erkennbare Linie. |
-| V2 | **Erreichbarkeit:** „Komme ich in drei Takten ran?“ Wenn nicht (Ziel flieht, ich bin zu langsam), sinkt dieses Ziel stark im Wert. | Der Golem lässt von der Schützin ab und nimmt den Nächsten. Einblender „wechselt Ziel“. |
+| V1 | **Abstand nach Rolle** (in P8a schon gebaut): Nahkämpfer gehen vorn rein, Fernkämpfer und Magier bleiben auf Schussweite, Heiler hinter den eigenen Leuten. | Kein Knäuel, eine erkennbare Linie. |
+| V2 | **Erreichbarkeit** (in P8a nur in einfacher Form, hier ausbauen): „Komme ich in drei Takten ran?“ Wenn nicht (Ziel flieht, ich bin zu langsam), sinkt dieses Ziel stark im Wert. | Der Golem lässt von der Schützin ab und nimmt den Nächsten. Einblender „wechselt Ziel“. |
 | V3 | **Passt meine Waffe?** Ziele, an deren Rüstung ich abpralle, werden abgewertet, passende aufgewertet. | Der Faustkämpfer sucht sich den Ungepanzerten, die Armbrust den Gepanzerten. |
 | V4 | **Rollen-Vorliebe:** Assassinen suchen Fernkämpfer, Magier und Heiler, bevorzugt solche, die gerade woanders hinschauen. | Der Assassine umläuft die Front. |
 | V5 | **Rückzug:** Unter 35 % Leben (mutig 25 %, vorsichtig 45 %) zieht sich die Figur zurück, zum eigenen Heiler, wenn es einen gibt, sonst weg vom Gegner. Sie kommt bei 60 % wieder. | Einblender „zieht sich zurück“, Lebensbalken füllt sich. |
@@ -223,6 +224,8 @@ Jede Zeile ist einzeln wählbar. Die Reihenfolge in Abschnitt 13 lässt nach jed
 
 ## 12. Mess-Plan (nur Plan, gemessen wird erst nach Chris' Ja)
 
+Es gilt Chris' Regel vom 15.12.: Features zuerst bauen, gemessen wird am Ende. Die Vorher-Messung M0 ist die eine Ausnahme, die Chris selbst genannt hat (Vorher und Nachher um den Rüstungs-Umbau). Auch sie läuft erst nach seinem Ja. Bis dahin bleiben alle Wertungs-Scheiben hinter ihrem Stempel im Spiel aus.
+
 | Punkt | Wann | Was |
 |---|---|---|
 | **M0 Vorher** | nach Regeneration und Verhalten, direkt vor der Rüstung. Die Tags sind dann schon gesichtet, damit man die alte Welt nach den neuen Gruppen auswerten kann. | alles unten |
@@ -249,8 +252,8 @@ Reihenfolge nach Chris' Vorgabe „erst Zeitfahren, dann TDM“. Eine Arena, ein
 | A2 | Übertrag zwischen den Etappen, Startkraft an der Etappentafel | Wertung, Stempel `ausdauerHaushalt`, Rückweg `OLY_AUSDAUER_HAUSHALT=alt` |
 | A3 | Einteilung, Angriff, drei Ausgänge (im Rundfahrt-Schritt Angriffe), Stamina an anderer Stelle zurücknehmen | Wertung |
 | K1 | Tags sichten: Rüstung, Element, Armbrust. Probe 30, Halt, dann alle. Symbole am Markt. | Daten und Anzeige |
-| K2 | Verhalten V1, V2, V6 (Abstand, Erreichbarkeit, Ausweichen), Prüfszenen 1 und 5. Entspricht TDM-Schritt P8a. | Wertung, Stempel `kampfLeicht`, Rückweg `OLY_KAMPF_LEICHT=alt` |
-| K3 | Erholung, Puste, Heilung im gerechneten Gefecht, Rückzug V5, Prüfszene 3. Entspricht P8b. | Wertung |
+| K2 | Verhalten V2 ausbauen, V6 Ausweichen, „wer schießt, steht“, Prüfszenen 1 und 5. Baut auf P8a (PR #2290, V1 ist dort schon drin) auf, im TDM-Plan Schritt P8c. | Wertung, Stempel `kampfLeicht`, Rückweg `OLY_KAMPF_LEICHT=alt` |
+| K3 | Erholung, Puste, Heilung im gerechneten Gefecht, Rückzug V5, Prüfszene 3. Zusammen mit TDM-Schritt P8b. | Wertung |
 | M0 | Vorher-Messung | nach Chris' Ja |
 | K4 | Rüstung, Durchdringung, Taumeln, V3, V4, Gelegenheitsangriff, Prüfszenen 2 und 4 | Wertung |
 | M1 | Nachher-Messung, Faktoren und Rüstungspreis einstellen | nach Chris' Ja |
@@ -310,7 +313,7 @@ Tags nach Sichtung der Portraits (Rüstung und Element sind Vorschläge für die
 ## 17. Hinweise für den Bau
 
 - Kanäle nach dem Muster `kanal(hebel, [attribute])` in `tdmKaempfer` (`arena-engine/82-02`): gewichtet automatisch mit der Matrix, Attribute mit Gewicht 0 wirken nicht. Die Regel aus 2.2 ist dasselbe Prinzip mit festen Anteilen.
-- Verhalten als weitere Summanden und Möglichkeiten in `kzwWahl` und `kzwBewegen` (`arena-engine/82-01`), eigene Würfel-Zwecknummern, damit alte Würfe sich nicht verschieben.
+- Verhalten als weitere Summanden und Möglichkeiten in `kzwWahl` und `kzwBewegen` (`arena-engine/82-01`), nach P8a auf `KZW_KOERPER` aufsetzen (Lehre von dort: Zielwechsel und Rempler hart drosseln). Eigene Würfel-Zwecknummern, damit alte Würfe sich nicht verschieben.
 - Respawn-Pfad ist `tdmSchlagwechselRespawn`. Heilung existiert bisher nur im alten Echtzeit-Pfad (`52-01`) und muss ins gerechnete Gefecht.
 - Bahn: Übertrag in `zfRfEtappenEnde()` (`61-12`), Vorrat `u.reserve` und `u.reserveMax` (`62-07`, `64-02`), Rennplan `u.tempo` und `u.ab` (`63-07`).
 - Neue Felder an Kämpfer- und Läuferobjekten, die nur der Anzeige dienen, in eine WeakMap. Engine nur über die Module ändern, dann `node scripts/engine-zusammensetzen.mjs`.
