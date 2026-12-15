@@ -1,6 +1,6 @@
 # Tennis: drei Varianten für mehr Spannung (15.12.)
 
-**Stand 15.12. (vierte Runde):** Chris hat nach der ersten Runde nur A behalten, danach Hindernisse und Zielwahl und dann den Rundlauf abgelehnt (das Feld ist zu groß fürs Rundlaufen) und **Wandtennis** als neues B gewählt. A ist unverändert, B ist Wandtennis. **C ist noch die Zielwahl der zweiten Runde und wird ersetzt:** Vorschlag **Multiball** (drei Bälle, jede Figur deckt einen), wartet auf Chris' Ja. Verworfen sind die Hindernis-Fassung (Commit e4741be48) und der Rundlauf (Commit bb092e4aa).
+**Entscheidung Chris 15.12. 13:20:** Tennis bekommt **zwei Formate: normales Tennis (A Schlagwahl) und Wandtennis (B)**. Er mag an Wandtennis, dass man Gegner ausblocken, viel laufen lassen und riskant oder sicher spielen kann. C (Zielwahl, Multiball) entfällt; der Reiter C im Mockup bleibt nur als Referenz stehen. Verworfen sind außerdem die Hindernis-Fassung (Commit e4741be48) und der Rundlauf (Commit bb092e4aa). Weiter wäre ein Bau-Entwurf je Format (Wandtennis zuerst: Wand-Asset in Iso als Probe bestellen), nur nach Chris' Auftrag.
 
 Mockup: `public/mockups/tennis-varianten-15-12.html` (Reiter A, B, C; Aufruf `?v=A|B|C&t=<s>&pause=1`). Format nach `docs/design/disziplinen-spannung-15-12.md`, Abschnitt 8, gleiche Bauweise wie Showcase (PR #2300), Schach (#2303) und Battlefield (#2305). Ein günstiges Varianten-Mockup, kein Bau-Entwurf: Chris hakt an, was ihm gefällt, erst die Mischung wird ausgearbeitet. Nichts wird gerechnet, nichts bestellt, nichts an der Arena geändert. Standbilder: `/mnt/project-files/tennis-varianten/`.
 
@@ -53,7 +53,7 @@ Tennis ist heute Level 2: Das Duell je Slot ist gerechnet (Aufschlag, Druck-Rund
 
 1. **A als Grundlage**, wie bisher.
 2. **B Wandtennis als zweites Format**: eigene Mechanik statt Zusatz, das große Feld wird gebraucht, alle sind dauernd im Spiel, und die Wand ist ein Objekt mit drei Wirkungen. Probe-vor-Masse: zuerst nur die Wand mit Zielscheibe und Loch bestellen und ansehen.
-3. **C: Multiball vorschlagen** (drei Bälle, jede Figur deckt einen), erst nach Chris' Ja ins Mockup.
+3. **C entfällt** (Chris 15.12.).
 
 ## Offene Fragen an Chris
 
