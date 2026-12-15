@@ -8,6 +8,7 @@
 import { chromium } from "playwright";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { pruefKader } from "./lib/pruefkader.mjs";
 
 const args = process.argv.slice(2);
 const flag = (n, d) => { const a = args.find((x) => x.startsWith("--" + n + "=")); return a ? a.slice(n.length + 3) : d; };
@@ -40,7 +41,8 @@ try {
   await arenaAnsehen();
   await page.waitForFunction(() => window.__arena && window.__arena.zfProbe, null, { timeout: 120000 });
   const satz = [{ art: "feld", typ: "flach", gebiet: GEBIET, modus: "team" }, { art: "zeitfahren", typ: "flach", gebiet: "wuestenpfad", modus: "team" }, { art: "feld", typ: "kopfstein", gebiet: "moorwald", modus: "team" }];
-  await page.evaluate((a) => { const A = window.__arena; A.bahnKontakt(a.kontakt); if (a.ab) A.streckenAbschnitte(true); A.zeitfahrenRundfahrt(a.satz); A.beziehungenQa({ dicht: true }); A.kulisseQa(a.kulisse); A.saatQa(a.saat); }, { satz, kulisse: KULISSE, ab: ABSCHNITTE, saat: SAAT, kontakt: KONTAKT });
+  const fam = pruefKader();   // 15.12.: Kader MIT Bild (keine kahlen Figuren), AV_FAMILIE=<n> waehlt die Paarung
+  await page.evaluate((a) => { const A = window.__arena; if (a.fam) A.kaderSetzen({ heim: a.fam.heim.slice(0, 6), gast: a.fam.gast.slice(0, 6) }); A.bahnKontakt(a.kontakt); if (a.ab) A.streckenAbschnitte(true); A.zeitfahrenRundfahrt(a.satz); A.beziehungenQa({ dicht: true }); A.kulisseQa(a.kulisse); A.saatQa(a.saat); }, { fam, satz, kulisse: KULISSE, ab: ABSCHNITTE, saat: SAAT, kontakt: KONTAKT });
   await page.evaluate(() => window.__arena.setDisc("time-trial"));
   await page.waitForTimeout(1500);
   await arenaAnsehen();

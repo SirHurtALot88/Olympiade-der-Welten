@@ -397,8 +397,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         zfKoSperre(b,zb,"geschoben",dauerS,f); zfKoSperre(a,za,"schiebt",dauerS,1-0.5*gewinnS/dauerS);
         za.supSim+=gewinnS/DS; R.hilfen++;
         feed(a.seite,a.n+" schiebt "+b.n+" an.",true,"Support +"+gewinnS.toFixed(1).replace(".",",")+" s für "+b.n,"support");
-        ereignis("anschieben",{gewinnS:+gewinnS.toFixed(2)}); zfBzKontakt(a,b,"anschieben");
-        zfKoSchnittSetzen(a,b,"anschieben");   // B3b: Einblender, Faden und Kamera zeigen dieselben zwei Figuren (Akteur und Ziel zusammen im Bild)
+        ereignis("anschieben",{gewinnS:+gewinnS.toFixed(2)});
+        zfKoSchnittSetzen(a,b,"anschieben"); zfBzKontakt(a,b,"anschieben");   // B3b: Kamera zuerst, dann Faden/Einblender nur wenn der Halt dasselbe Paar zeigt
       } else { R.platz++; zfKoSperre(b,zb,"platz",0.24,0.5); ereignis("platz"); }
       return;
     }
@@ -415,26 +415,26 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           const verlorenM=Math.max(0,(b.pos-ZF_KO.bruecke[0])*ZF_KO.weltM);
           feed(b.seite,b.n+" stürzt von der Brücke "+zfGefahr().fall+" — "+a.n+" hat gerempelt.",true,"Wiedereinstieg am Brückenkopf nach "+ZF_KO.sturzAnzS.toFixed(1).replace(".",",")+" s","lavasturz");
           kommentarEreignis("zf_sturz",{name:b.n,von:a.n});   // Kommentar (70-02): nur Ton
-          ereignis("sturz",{verlorenM:+verlorenM.toFixed(1)}); zfBzKontakt(a,b,"sturz");
-          zfKoSchnittSetzen(a,b,"sturz");
+          ereignis("sturz",{verlorenM:+verlorenM.toFixed(1)});
+          zfKoSchnittSetzen(a,b,"sturz"); zfBzKontakt(a,b,"sturz");
         } else {
           R.rausschub++;
           const d=klemme(0.8+1.4*(0.75-ha),0.8,1.5);
           zfKoSperre(b,zb,"raus",d,0);
           feed(b.seite,b.n+" wird von "+a.n+" von der Strecke getackelt.",true,"Zurück an der Stelle, wo er rausflog · −"+d.toFixed(1).replace(".",",")+" s","rausgetackelt");
           kommentarEreignis("allg_foul",{name:a.n,gegen:b.n});   // Kommentar (70-02): nur Ton
-          ereignis("raus",{dauerS:+d.toFixed(2)}); zfBzKontakt(a,b,"raus");
-          zfKoSchnittSetzen(a,b,"raus");
+          ereignis("raus",{dauerS:+d.toFixed(2)});
+          zfKoSchnittSetzen(a,b,"raus"); zfBzKontakt(a,b,"raus");
         }
         zfKoHilfe(b,zb,g(5));
       } else {
         R.abgeprallt++; zfKoSperre(a,za,"abprall",0.6,0);
-        ereignis("abprall"); zfBzKontakt(a,b,"abprall");
+        ereignis("abprall");
         // SICHTBARER ABPRALL (nur Anzeige, 14.12., Chris: "nicht jeder Angriff gelingt, der Angreifer kann auch aus dem Gleichgewicht geraten"): Angreifer taumelt kurz zurueck, Funken am Aufprall,
         // Einblender; Sperre und Wertung bleiben, wie sie waren (0,6 s Stillstand).
         zfKoTaumelN.set(a,{t0:rennT,dauer:ZF_KO_TAUMEL_S/zfKoDS(),b});
         feed(a.seite,a.n+" prallt an "+b.n+" ab.",true,"Angriff misslungen · "+a.n+" taumelt kurz","abprall");
-        zfKoSchnittSetzen(a,b,"abprall");   // Sicht-Waechter (Kamera): auch der misslungene Angriff ist ein Koerperkontakt, Angreifer und Vorderer bleiben im Bild
+        zfKoSchnittSetzen(a,b,"abprall"); zfBzKontakt(a,b,"abprall");   // Sicht-Waechter (Kamera): auch der misslungene Angriff ist ein Koerperkontakt, Angreifer und Vorderer bleiben im Bild
       }
       return;
     }
@@ -473,8 +473,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zo.supSim+=gewinnS/DS; zfKoR.hilfen++;
     feed(h.seite,h.n+" zieht "+b.n+" wieder hoch.",true,"Support +"+gewinnS.toFixed(1).replace(".",",")+" s für "+b.n,"support");
     zfKoR.log.push({t:+rennT.toFixed(3),art:"hilfe",a:h.n,b:b.n,abstandM:+(Math.abs(h.pos-b.pos)*ZF_KO.weltM).toFixed(2),gewinnS:+gewinnS.toFixed(2)});
-    zfBzKontakt(h,b,"hilfe");
-    if(!(zfKoSchnitt&&rennT<zfKoSchnitt.bis))zfKoSchnittSetzen(h,b,"hilfe");   // ein laufender Halt (Sturz/Rausschub) bleibt, die Hilfe steht ohnehin im selben Bild
+    if(!(zfKoSchnitt&&rennT<zfKoSchnitt.bis))zfKoSchnittSetzen(h,b,"hilfe");
+    zfBzKontakt(h,b,"hilfe");   // ein laufender Halt (Sturz/Rausschub) bleibt, die Hilfe steht ohnehin im selben Bild
   }
   // Impact-Gutschrift des Helfers in Punkten der Zeitfahr-Wertung (bahnRangliste): der Teil des Zeitgewinns, im selben Mass wie die Margin-Punkte.
   function zfKontaktSupportPunkte(u,zeitSpanne,N,marginAnteil){
@@ -805,17 +805,25 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     return {art:"grenze",t};
   }
   function zfEinbRang(a){ return {fest:5,letzter:4,best:3,knapp:2,angriff:2,freund:2,rivale:2,zz:1}[a]||0; }
+  // Eine Meldung je Moment (PM 15.12.): Laeuft ein Kontakt-Halt der Kamera, zeigt der Einblender nur dieses Paar (und hoert mit dem Halt auf);
+  // alles andere (Angriff, Mitgehen, Abloesung, Messpunkt ...) wartet bis nach dem Halt. Entscheidungen (Rang 4 und 5) bleiben davon unberuehrt.
+  const zfEinbPaarPasst=(e,h)=>!!(e&&e.paar&&h&&((e.paar[0]===h.a.id&&e.paar[1]===h.b.id)||(e.paar[0]===h.b.id&&e.paar[1]===h.a.id)));
   function zfEinbLegen(Z,e){
-    const laeuft=Z.einb&&rennT<Z.einb.bis;
+    const h=zfKontaktHalt();
+    if(h&&zfEinbPaarPasst(e,h)){ Z.einb=Object.assign(e,{bis:Math.min(rennT+zfSimVon(ZF_REGIE.einbS),h.bis)}); Z.warte=null; return; }
+    const gesperrt=!!h&&zfEinbRang(e.art)<4;
+    const laeuft=(Z.einb&&rennT<Z.einb.bis)||gesperrt;
     if(!laeuft&&(!Z.warte||zfEinbRang(e.art)>=zfEinbRang(Z.warte.art))&&rennT-Z.einbEnde>=0){ Z.einb=Object.assign(e,{bis:rennT+zfSimVon(e.art==="letzter"||e.art==="fest"?ZF_REGIE.einbLetzteS:ZF_REGIE.einbS)}); Z.warte=null; return; }
-    if(!Z.warte||zfEinbRang(e.art)>zfEinbRang(Z.warte.art)){ e.verfall=rennT+zfSimVon(ZF_REGIE.einbWarteS+(laeuft?Math.max(0,(Z.einb.bis-rennT)*bahnRealSek(1)):0)); Z.warte=e; }
+    if(!Z.warte||zfEinbRang(e.art)>zfEinbRang(Z.warte.art)){ e.verfall=rennT+zfSimVon(ZF_REGIE.einbWarteS+(Z.einb&&rennT<Z.einb.bis?Math.max(0,(Z.einb.bis-rennT)*bahnRealSek(1)):0)+(gesperrt?(h.bis-rennT)*bahnRealSek(1):0)); Z.warte=e; }
   }
   function zfRegieEreignisse(Z,A){
     const cps=BA().zwischenzeiten||[], kurz=(s)=>(VEREIN[s]&&VEREIN[s].kurz)||"";
     const zt=(sim)=>bahnZeitText(bahnRealSek(sim)).replace(/ min$/,"");
     // laufender Einblender abgelaufen, wartender startet (nur, solange er noch gilt)
     if(Z.einb&&rennT>=Z.einb.bis){ Z.einb=null; Z.einbEnde=rennT; }
-    if(!Z.einb&&Z.warte){ const w=Z.warte; Z.warte=null; if(rennT<=w.verfall){ Z.einb=Object.assign(w,{bis:rennT+zfSimVon(w.art==="letzter"||w.art==="fest"?ZF_REGIE.einbLetzteS:ZF_REGIE.einbS)}); } }
+    const khalt=zfKontaktHalt();
+    if(khalt&&Z.einb&&zfEinbRang(Z.einb.art)<4&&!zfEinbPaarPasst(Z.einb,khalt)){ Z.einb=null; Z.einbEnde=rennT; }   // ein laufender Einblender ueber ein anderes Paar weicht dem Kontakt-Halt
+    if(!Z.einb&&Z.warte&&!(khalt&&zfEinbRang(Z.warte.art)<4&&!zfEinbPaarPasst(Z.warte,khalt))){ const w=Z.warte; Z.warte=null; if(rennT<=w.verfall){ Z.einb=Object.assign(w,{bis:rennT+zfSimVon(w.art==="letzter"||w.art==="fest"?ZF_REGIE.einbLetzteS:ZF_REGIE.einbS)}); } }
     // Zwischenzeit: Messpunkt ueberquert, dort unter den ersten drei und hoechstens 3 % hinter der bisher besten Zeit
     cps.forEach((cp,k)=>{
       for(const u of LAEUFER){

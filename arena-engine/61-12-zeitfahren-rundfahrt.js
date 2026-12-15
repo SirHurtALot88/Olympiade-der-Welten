@@ -868,7 +868,7 @@
     if(mitEinb&&frisch&&(rennT-R.letzteEinb>=zfSimVon(ZF_BZ.einbPause)||rennT<R.letzteEinb)){
       R.letzteEinb=rennT; R.z.einblender++;
       const tx=ZF_BZ_TEXT[art]||ZF_BZ_TEXT.mit, abstand=Math.abs(a.pos-b.pos)*zfRfL();
-      R.ereignisse.push({art:st.art,id:"bz|"+(R.nr++)+"|"+a.id+"|"+b.id,seite:a.seite,n:a.n,kopf:st.wort,titel:tx[st.art](a.n,b.n,st.wort==="Bund"?"Bundgenosse":st.wort),
+      R.ereignisse.push({art:st.art,paar:[a.id,b.id],id:"bz|"+(R.nr++)+"|"+a.id+"|"+b.id,seite:a.seite,n:a.n,kopf:st.wort,titel:tx[st.art](a.n,b.n,st.wort==="Bund"?"Bundgenosse":st.wort),
         zeilen:[["Typ",zfBzPers(a).wort],["Abstand",abstand.toFixed(1).replace(".",",")+" m"]]});
     }
     return ["Beziehung",st.wort];
@@ -879,12 +879,13 @@
     const R=zfBzRennen();
     if(rennT-R.letzteEinb<zfSimVon(ZF_BZ.einbPause)&&rennT>=R.letzteEinb)return;
     R.letzteEinb=rennT; R.z.einblender++;
-    R.ereignisse.push({art:"zz",id:"bz|"+(R.nr++)+"|"+a.id+"|"+b.id,seite:a.seite,n:a.n,kopf:art==="anschieben"?"Anschieben":"Hilfe",titel:a.n+(art==="anschieben"?" schiebt ":" zieht ")+b.n+(art==="anschieben"?" an":" hoch"),
+    R.ereignisse.push({art:"zz",paar:[a.id,b.id],id:"bz|"+(R.nr++)+"|"+a.id+"|"+b.id,seite:a.seite,n:a.n,kopf:art==="anschieben"?"Anschieben":"Hilfe",titel:a.n+(art==="anschieben"?" schiebt ":" zieht ")+b.n+(art==="anschieben"?" an":" hoch"),
       zeilen:[["Typ",zfBzPers(a).wort],["Abstand",(Math.abs(a.pos-b.pos)*zfRfL()).toFixed(1).replace(".",",")+" m"]]});
   }
   // Kontakt-Meldung aus 64-06 (nur Anzeige): zuerst die Beziehung (Faden, Einblender), sonst bei Hilfe das Persoenlichkeitswort allein.
   function zfBzKontakt(a,b,art){
     if(stumm)return;
+    const h=zfKontaktHalt(); if(h&&!((h.a===a&&h.b===b)||(h.a===b&&h.b===a)))return;   // die Kamera zeigt gerade ein anderes Paar: keine Meldung, die Figuren waeren nicht im Bild
     const naeheM=Math.abs(a.pos-b.pos)*zfRfL();
     if(zfBzDa()&&naeheM<=ZF_BZ.kontaktMax&&zfBzMelde(a,b,art,true))return;
     if(art==="hilfe"||art==="anschieben")zfBzHilfeEinblender(a,b,art);
@@ -896,7 +897,11 @@
   function zfBzZeichnen(l){
     const R=zfBzRn.get(LAEUFER); if(!R||!R.faden.length)return;
     R.faden=R.faden.filter(f=>rennT<f.bis&&rennT>=f.t0-0.001&&f.a.fertig==null&&f.b.fertig==null||false);
-    for(const f of R.faden){
+    // eine Meldung je Moment: im Kontakt-Halt nur der Faden dieses Paars, sonst nur der neueste Faden
+    const kh=zfKontaktHalt(); let liste=R.faden;
+    if(kh)liste=liste.filter(f=>(f.a===kh.a&&f.b===kh.b)||(f.a===kh.b&&f.b===kh.a));
+    else if(liste.length>1){ const m=Math.max(...liste.map(f=>f.t0)); liste=liste.filter(f=>f.t0===m); }
+    for(const f of liste){
       const ea=l.find(e=>e[0]===f.a), eb=l.find(e=>e[0]===f.b); if(!ea||!eb)continue;
       const fh=52.5*ea[3], ax=ea[1], ay=ea[2]-0.5*fh, bx=eb[1], by=eb[2]-0.5*52.5*eb[3];
       const d=Math.hypot(bx-ax,by-ay); if(d>W*0.8)continue;

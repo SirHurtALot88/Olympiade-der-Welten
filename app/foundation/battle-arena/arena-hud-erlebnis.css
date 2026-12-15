@@ -797,4 +797,5 @@ body:has(.oly-arena-buehne[data-voll="1"])>*:not(.oly-arena-buehne){max-height:1
 .oly-hud-erlebnis .zfgl .lue{align-self:center;font-size:calc(.95*var(--r));font-weight:700;color:var(--creme);padding:0 calc(.1*var(--r));white-space:nowrap}
 .oly-hud-erlebnis .zfgl .lue::before{content:"◂ ";color:var(--stumm)}
 .oly-hud-erlebnis .zfgl .lue::after{content:" ▸";color:var(--stumm)}
-.oly-hud-erlebnis:has(.zfgl) .einb,.oly-hud-erlebnis:has(.zfgl) .zfeinb{top:calc(23.6*var(--r))}
+.oly-hud-erlebnis:has(.zfgl) .einb{top:calc(23.6*var(--r))}
+.oly-hud-erlebnis:has(.zfgl) .zfeinb{top:calc(19.3*var(--r))}   /* PM 15.12.: direkt unter die Tafel (Ende der Gruppenleiste), nicht mitten ins Bild auf die Koepfe */
