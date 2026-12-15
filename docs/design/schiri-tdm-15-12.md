@@ -18,6 +18,7 @@ Der Schiri steht sichtbar am Rand, läuft zur Szene (Gehen), pfeift (Pfiff-Anima
 ## Nachbesserung nach PM-Sichtung (15.12.)
 
 - Der Bestrafte bleibt im Foul-Moment sichtbar: Ring in der Kartenfarbe, kleine Karte und das Wort (Gelb, Zeitstrafe, Platzverweis) genau an ihm, das Opfer bekommt einen hellen gestrichelten Ring. Erst 1,7 s später verlässt er das Feld (`tdmSchAnz.aus`).
+- Bestrafter und Opfer werden im Foul-Moment ein zweites Mal halbtransparent über Wand und Säulen gezeichnet (Geist wie im Zeitfahren); die Karte über dem Bestraften sitzt hoch und klein, damit sie das Gesicht nicht verdeckt.
 - Der Schiri steht auf dem Feld (Rand y = 424, nach dem Pfiff höchstens y = 410, fünf Kandidaten rund um die Szene), sein Name steht neben der Figur, nicht darunter.
 - Eine Meldung je Moment: während die Karte steht (1,8 s) weichen alle Schwebetexte ohne Zahl (`schwebeT`, `tdmSchStumm`), bereits stehende Texte werden entfernt, die B4-Einblender (Freunde, Rivalen) werden ausgeblendet und neue entstehen nicht; Schadenszahlen und Fäden bleiben.
 - Hebel `tdmSchiriErzwinge(true)` (nur für Bilder): der erste geprüfte Kontakt wird voll gewertet, es gibt einen Platzverweis. Aufnahme mit `AV_ERZWINGE=1`.

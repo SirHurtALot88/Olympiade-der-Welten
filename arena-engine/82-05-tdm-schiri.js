@@ -256,15 +256,19 @@
       const A=U[f.a], Z=U[f.b]; if(!A)continue;
       const a=Math.max(0,Math.min(1,kt/150,(TDM_SCH_STRAFE_MS+400-kt)/350)), farbe=TDM_SCH_ANZ.farbe[f.sym], fg=kr.fig;
       ctx.save(); ctx.globalAlpha=a;
+      // Geist: Bestrafter und Opfer stehen auch hinter einer Pappwand oder Saeule sichtbar (die Figur noch einmal halbtransparent darueber, wie im Zeitfahren)
+      ctx.globalAlpha=a*0.6; ctx.imageSmoothingEnabled=false;
+      for(const g of [A,Z]){ if(!g||g.down||tdmStrafeAus.has(g))continue; const q=kernKoerper(kr,g.x,g.y); kernFigurZeichnen(kr,g,q[0],q[1]); }
+      ctx.globalAlpha=a;
       const pa=kernPunkt(kr,A.x,A.y);
       ctx.strokeStyle=farbe; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(pa[0],pa[1],kr.ringRx*1.25,kr.ringRy*1.25,0,0,Math.PI*2); ctx.stroke();
-      ctx.translate(pa[0],pa[1]-(kr.koerperHoch+30)*fg); ctx.rotate(-0.1);
+      ctx.translate(pa[0],pa[1]-(kr.koerperHoch+52)*fg); ctx.rotate(-0.1);
       ctx.fillStyle=farbe; ctx.strokeStyle="rgba(10,12,16,.9)"; ctx.lineWidth=2;
-      ctx.beginPath(); ctx.roundRect(-6*fg,-9*fg,12*fg,18*fg,2*fg); ctx.fill(); ctx.stroke();
-      if(f.sym==="zeit"){ ctx.fillStyle="#1b1305"; ctx.font="700 "+Math.round(9*fg)+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("Z",0,1); }
+      ctx.beginPath(); ctx.roundRect(-4.5*fg,-7*fg,9*fg,14*fg,1.5*fg); ctx.fill(); ctx.stroke();
+      if(f.sym==="zeit"){ ctx.fillStyle="#1b1305"; ctx.font="700 "+Math.round(8*fg)+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("Z",0,1); }
       ctx.restore();
       ctx.save(); ctx.globalAlpha=a; ctx.font="700 "+Math.round(15*fg)+"px 'RaniraSeason','Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
-      ctx.lineWidth=4; ctx.lineJoin="round"; ctx.strokeStyle="rgba(8,10,14,.92)"; const wort=f.sym==="rot"?"Platzverweis":f.sym==="zeit"?"Zeitstrafe":"Gelb", wy=pa[1]-(kr.koerperHoch+54)*fg;
+      ctx.lineWidth=4; ctx.lineJoin="round"; ctx.strokeStyle="rgba(8,10,14,.92)"; const wort=f.sym==="rot"?"Platzverweis":f.sym==="zeit"?"Zeitstrafe":"Gelb", wy=pa[1]-(kr.koerperHoch+76)*fg;
       ctx.strokeText(wort,pa[0],wy); ctx.fillStyle=farbe; ctx.fillText(wort,pa[0],wy); ctx.restore();
       if(Z&&!Z.down){
         ctx.save(); ctx.globalAlpha=a*0.9; const pz=kernPunkt(kr,Z.x,Z.y);
@@ -379,6 +383,6 @@
     const R=tdmReplay, S=R&&R.g&&R.g.gefecht&&R.g.gefecht.schiri; if(!S)return null;
     const lage=tdmSchLage(R), ms=tdmKoerperFrier!=null?tdmKoerperFrier:jetztMs();
     return {name:S.name, typ:S.typ, figur:S.figur, ort:lage?{x:Math.round(lage.x),y:Math.round(lage.y)}:null, pfeift:ms-tdmSchAnz.ab<TDM_SCH_ANZ.pfiffMs&&tdmSchAnz.ab>0, karte:tdmSchAnz.sym,
-      boxen:tdmSchAnz.boxen.map(b=>({x:Math.round(b.x),y:Math.round(b.y),bw:Math.round(b.bw),bh:Math.round(b.bh),kopf:b.kopf})), draussen:U.filter(u=>tdmStrafeAus.has(u)).map(u=>u.n), pfiffe:S.pfiffe.length, urteile:S.protokoll.length};
+      boxen:tdmSchAnz.boxen.map(b=>({x:Math.round(b.x),y:Math.round(b.y),bw:Math.round(b.bw),bh:Math.round(b.bh),kopf:b.kopf})), draussen:U.filter(u=>tdmStrafeAus.has(u)).map(u=>u.n), geist:tdmSchAnz.fx.slice(-1).flatMap(f=>[U[f.a],U[f.b]]).filter(Boolean).map(u=>({n:u.n,x:Math.round(u.x),y:Math.round(u.y),down:!!u.down,hp:Math.round(u.hp)})), pfiffe:S.pfiffe.length, urteile:S.protokoll.length};
   }
   // </hash-aus>
