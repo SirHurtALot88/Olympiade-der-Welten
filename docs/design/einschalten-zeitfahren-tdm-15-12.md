@@ -15,7 +15,7 @@ Der Weg: Der Server-Standard steht in `deploy/hetzner/docker-compose.yml` (Zeich
 
 Notbremsen (wirken sofort, auch mitten in der Saison): jeweils `aus-sofort` bzw. `alt-sofort` laut Kopf der Moduldatei in `lib/resolve/`.
 
-TDM-Front, TDM-Fläche und TDM-Hindernisse haben keinen eigenen Schalter, sie gehören zum Respawn-Format. Der Schiri (`OLY_SCHIRI`) steht ebenfalls auf `an` (siehe Abschnitt 4).
+TDM-Front, TDM-Fläche und TDM-Hindernisse haben keinen eigenen Schalter, sie gehören zum Respawn-Format. Der Schiri (`OLY_SCHIRI`) bleibt vorerst **aus** (siehe Abschnitt 4).
 
 Nicht eingeschaltet (nicht verlangt): `OLY_FECHTEN_PLANKE`, `OLY_JURY`, die KI-Vorstandsverhandlung.
 
@@ -36,7 +36,7 @@ Der echte Stand CF1 (`new-game-1796654869247-gnyyyw`) steht nach dem Abbild vom 
 
 ## 4. Schiri
 
-Schiri im Zeitfahren (#2357) und im TDM (Baustein P10, vorher #2358) sind auf main bzw. in diesem PR. `OLY_SCHIRI` steht im Server-Standard auf `an` (Rückweg `OLY_SCHIRI=alt` in `.env`). Es pfeifen nur Okto Binde und Brando Bizeps im TDM (nur sie haben Figuren), im Zeitfahren der erweiterte Pool. Zeitstrafe und Platzverweis wirken wie in `docs/design/schiri-kern-15-12.md` beschrieben, kein Punktabzug.
+Schiri im Zeitfahren (#2357) und im TDM (Baustein P10) sind gebaut, `OLY_SCHIRI` bleibt im Server-Standard **aus** (Chris, 15.12.: Er stellt die Foul-Regeln im TDM in Frage, weil Töten dort der Zweck ist und ein Platzverweis das Team in Unterzahl schwächt). Einschalten später mit `OLY_SCHIRI=an` in `deploy/hetzner/.env` oder durch Ändern des Standards in der compose-Datei.
 
 ## 5. Was danach noch fehlt (Stand aus Lückenliste vom 15.12. und den Bau-Notizen; vor dem Planen einmal gegenprüfen)
 
