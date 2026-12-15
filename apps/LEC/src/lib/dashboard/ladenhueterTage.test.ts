@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { berechneLadenhueter, waehleAus, seltenheitRang, sortiereFuerOrdner, zaehle, type LadenhueterEingabe } from "./ladenhueterTage";
+import { abschnittVon, berechneLadenhueter, waehleAus, seltenheitRang, sortiereFuerOrdner, zaehle, type LadenhueterEingabe } from "./ladenhueterTage";
 import { TAG_MS } from "./verkaufsquote";
 
 const now = new Date("2026-12-15T00:00:00Z");
 const vor = (t: number) => new Date(now.getTime() - t * TAG_MS);
 const a = (id: string, o: Partial<LadenhueterEingabe>): LadenhueterEingabe => ({
-  id, name: id, preis: 4.99, startExakt: null, itemIds: [], verkaeufe: [], stock: 1, hidden: false, ausgelistet: false, ordner: null, seltenheit: null, kartenart: null, markiert: false, beendet: false, ...o,
+  id, name: id, preis: 4.99, startExakt: null, itemIds: [], verkaeufe: [], stock: 1, hidden: false, ausgelistet: false, ordner: null, seltenheit: null, kartenart: null, markiert: false, beendet: false, packQty: 1, ebayItemId: null, ...o,
 });
 
 describe("Ladenhüter", () => {
@@ -55,5 +55,18 @@ describe("Ladenhüter", () => {
     expect(zaehle(e.zeilen, 365).alle).toBe(2);
     expect(waehleAus(e.zeilen, 365, "alle", false).map((r) => r.id).sort()).toEqual(["aktiv", "aktivMarkiert"]);
     expect(waehleAus(e.zeilen, 365, "alle", true).map((r) => r.id).sort()).toEqual(["aktivMarkiert", "beendetMarkiert"]);
+  });
+  it("3er-Packs stehen getrennt nach den Einzelkarten, im selben Ordner-Schema", () => {
+    const e = berechneLadenhueter(
+      [
+        a("pack", { name: "A", ordner: "3 · Farbig", seltenheit: "Ultra Rare", packQty: 3, startExakt: vor(500) }),
+        a("einzel", { name: "B", ordner: "5 · ZF", seltenheit: "Common", startExakt: vor(500) }),
+      ],
+      [],
+      now,
+    );
+    const s = sortiereFuerOrdner(e.zeilen);
+    expect(s.map((r) => r.id)).toEqual(["einzel", "pack"]);
+    expect(abschnittVon(s[1])).toBe("3er-Packs · 3 · Farbig");
   });
 });

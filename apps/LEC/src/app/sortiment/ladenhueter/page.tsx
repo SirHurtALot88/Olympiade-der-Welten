@@ -7,7 +7,7 @@ import { prisma } from "@/lib/db/client";
 import { DruckKnopf } from "./DruckKnopf";
 import { KARTENART_FARBE, kartenartOf, ordnerOf } from "@/lib/market/kartenart";
 import { ladeLadenhueterTage } from "@/lib/dashboard/ladenhueterTageLoad";
-import { berechneLadenhueter, LADENHUETER_TAGE, sortiereFuerOrdner, waehleAus, zaehle, type LadenhueterGruppe } from "@/lib/dashboard/ladenhueterTage";
+import { berechneLadenhueter, LADENHUETER_TAGE, abschnittVon, sortiereFuerOrdner, waehleAus, zaehle, type LadenhueterGruppe } from "@/lib/dashboard/ladenhueterTage";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +26,7 @@ const SPALTEN: ListeSpalte[] = [
   { key: "seltenheit", label: "Seltenheit" },
   { key: "kartenart", label: "Kartenart (Farbe)" },
   { key: "artikel", label: "Artikel" },
+  { key: "itemId", label: "eBay-Nr." },
   { key: "bestand", label: "Bestand", num: true },
   { key: "preis", label: "Preis (€)", num: true },
   { key: "tage", label: "Tage nicht verkauft", num: true },
@@ -49,10 +50,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const zeilen: ListeZeile[] = treffer.map((r) => ({
     id: r.id,
     cells: {
-      ordner: r.ordner ?? "Ordner unbekannt",
+      ordner: abschnittVon(r),
       seltenheit: r.seltenheit ?? "",
       kartenart: r.kartenart ? `${r.kartenart}${KARTENART_FARBE[r.kartenart as keyof typeof KARTENART_FARBE] ? ` (${KARTENART_FARBE[r.kartenart as keyof typeof KARTENART_FARBE]})` : ""}` : "",
       artikel: r.name,
+      itemId: r.ebayItemId ?? "",
       bestand: r.stock,
       preis: r.preis,
       tage: r.tage,
@@ -65,7 +67,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   }));
   const proOrdner = new Map<string, { mindest: number; teurer: number; gesamt: number }>();
   for (const r of treffer) {
-    const k = r.ordner ?? "Ordner unbekannt";
+    const k = abschnittVon(r);
     const e = proOrdner.get(k) ?? proOrdner.set(k, { mindest: 0, teurer: 0, gesamt: 0 }).get(k)!;
     e.gesamt++;
     if (r.gruppe === "mindest") e.mindest++;
@@ -77,6 +79,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
       <div className="bst tax">
         <section className="bst-card">
           <h3>Anzahl je Grenze</h3>
+          <p>
+            <Link className="bst-btn" href="/sortiment/ladenhueter/druck?tage=365&gruppe=alle&markiert=1" target="_blank">
+              Export Ladenhüter auslisten (PDF, über 365 Tage, zum Auslisten markiert)
+            </Link>{" "}
+            <Link className="bst-btn" href="/sortiment/ladenhueter?tage=365&gruppe=alle&markiert=1">
+              Dieselbe Auswahl als Liste mit CSV
+            </Link>
+          </p>
           <p className="bst-sub">
             Gezählt ab dem letzten Verkauf, bei nie verkauften Artikeln ab dem Einstellen (exakt aus dem Kampagnenbericht, sonst aus der eBay-Artikelnummer geschätzt). Nur AKTIVE Artikel
             mit Bestand zählen (bei eBay beendete nicht). Mit dem Filter „zum Auslisten markiert“ erscheinen auch schon beendete Artikel mit Bestand, damit sie aus den Ordnern geholt werden (Ramonas Liste). {n(erg.ohneDatum)} Artikel ohne Verkauf und ohne Datum fehlen.
@@ -163,6 +173,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
           </Link>
           {" "}
           <DruckKnopf />
+          {nurMarkiert && <div className="bst-note" style={{ marginTop: 8 }}>Wichtig: Alle Artikel dieser Liste bitte bei eBay beenden (Spalte eBay-Nr.). Beendete bleiben in der Liste, bis sie aus den Ordnern geholt sind.</div>}
           <SortierListe spalten={SPALTEN} zeilen={zeilen} csvName={`ladenhueter-${tage}-tage.csv`} leer="Keine Artikel in dieser Auswahl." />
         </section>
       </div>

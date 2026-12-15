@@ -25,6 +25,10 @@ export interface LadenhueterEingabe extends QuoteArtikel {
   markiert: boolean;
   /** Bei eBay beendet (Shopseite meldet den Artikel nicht mehr als gelistet). */
   beendet: boolean;
+  /** Stück je Verkaufseinheit: ab 2 ein Mehrfachpack (3er-Pack), eigene Kategorie. */
+  packQty: number;
+  /** Aktuelle eBay-Artikelnummer (zum Beenden bei eBay), null = unbekannt. */
+  ebayItemId: string | null;
 }
 
 export type LadenhueterGruppe = "mindest" | "teurer" | "ohnePreis";
@@ -45,6 +49,8 @@ export interface LadenhueterZeile {
   kartenart: string | null;
   markiert: boolean;
   beendet: boolean;
+  packQty: number;
+  ebayItemId: string | null;
 }
 
 export interface LadenhueterErgebnis {
@@ -97,6 +103,8 @@ export function berechneLadenhueter(artikel: LadenhueterEingabe[], kurve: Kurven
       kartenart: a.kartenart,
       markiert: a.markiert,
       beendet: a.beendet,
+      packQty: a.packQty,
+      ebayItemId: a.ebayItemId,
     });
   }
   return { zeilen, ohneDatum, mitBestand };
@@ -129,6 +137,7 @@ export function seltenheitRang(s: string | null): number {
 export function sortiereFuerOrdner(zeilen: LadenhueterZeile[]): LadenhueterZeile[] {
   return [...zeilen].sort(
     (a, b) =>
+      Number(a.packQty > 1) - Number(b.packQty > 1) ||
       (a.ordner ?? "~").localeCompare(b.ordner ?? "~", "de") ||
       seltenheitRang(a.seltenheit) - seltenheitRang(b.seltenheit) ||
       (a.kartenart ?? "~").localeCompare(b.kartenart ?? "~", "de") ||
@@ -142,4 +151,10 @@ export function sortiereFuerOrdner(zeilen: LadenhueterZeile[]): LadenhueterZeile
  */
 export function waehleAus(zeilen: LadenhueterZeile[], tage: number, gruppe: string, nurMarkiert: boolean): LadenhueterZeile[] {
   return zeilen.filter((r) => r.tage > tage && (gruppe === "alle" || r.gruppe === gruppe) && (nurMarkiert ? r.markiert : !r.beendet));
+}
+
+/** Abschnitt in Liste und Druck: 3er-Packs eigene Kategorie, aber im selben Ordner-Schema wie die Einzelkarten (Chris, 15.12.2026). */
+export function abschnittVon(r: Pick<LadenhueterZeile, "ordner" | "packQty">): string {
+  const o = r.ordner ?? "Ordner unbekannt";
+  return r.packQty > 1 ? `3er-Packs · ${o}` : o;
 }

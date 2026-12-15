@@ -19,3 +19,4 @@
   .druck { padding: 0; }
   .druck tbody tr:nth-child(even) { background: #f3f3f3 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+.druck-hinweis { border: 2px solid #b00; color: #b00; font-weight: bold; padding: 6px 10px; margin-bottom: 10px; }

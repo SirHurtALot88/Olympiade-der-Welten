@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db/client";
 import { KARTENART_FARBE } from "@/lib/market/kartenart";
 import { ladeLadenhueterTage } from "@/lib/dashboard/ladenhueterTageLoad";
-import { sortiereFuerOrdner, waehleAus } from "@/lib/dashboard/ladenhueterTage";
+import { abschnittVon, sortiereFuerOrdner, waehleAus } from "@/lib/dashboard/ladenhueterTage";
 import { AutoDruck } from "./AutoDruck";
 import "./druck.css";
 
@@ -22,7 +22,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const treffer = sortiereFuerOrdner(waehleAus(erg.zeilen, tage, gruppe, nurMarkiert));
   const proOrdner = new Map<string, typeof treffer>();
   for (const r of treffer) {
-    const k = r.ordner ?? "Ordner unbekannt";
+    const k = abschnittVon(r);
     (proOrdner.get(k) ?? proOrdner.set(k, []).get(k)!).push(r);
   }
   const datum = new Date().toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" });
@@ -33,6 +33,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
       <div className="druck-kopf noprint">
         Druckdialog öffnet sich automatisch: Ziel „Als PDF speichern“, Format A4 hoch oder quer. {treffer.length} Artikel.
       </div>
+      {nurMarkiert && (
+        <div className="druck-hinweis">
+          HINWEIS: Alle Artikel dieser Liste bitte bei eBay beenden (eBay-Nr. in der Liste) und danach aus den Ordnern holen. Beendete Artikel bleiben auf der Liste.
+        </div>
+      )}
       {treffer.length === 0 && <p>Keine Artikel in dieser Auswahl.</p>}
       {[...proOrdner.entries()].map(([ordner, zeilen]) => (
         <section key={ordner} className="druck-ordner">
@@ -45,6 +50,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
                 <th className="ok">✓</th>
                 <th>Nr.</th>
                 <th>Artikel</th>
+                <th>eBay-Nr.</th>
                 <th>Seltenheit</th>
                 <th>Kartenart</th>
                 <th className="num">Bestand</th>
@@ -62,6 +68,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
                     {r.markiert ? <b className="flag"> · markiert</b> : null}
                     {r.beendet ? <b className="flag"> · bei eBay beendet</b> : null}
                   </td>
+                  <td className="num">{r.ebayItemId ?? ""}</td>
                   <td>{r.seltenheit ?? ""}</td>
                   <td>{r.kartenart ? `${r.kartenart}${KARTENART_FARBE[r.kartenart as keyof typeof KARTENART_FARBE] ? ` (${KARTENART_FARBE[r.kartenart as keyof typeof KARTENART_FARBE]})` : ""}` : ""}</td>
                   <td className="num">{r.stock}</td>
