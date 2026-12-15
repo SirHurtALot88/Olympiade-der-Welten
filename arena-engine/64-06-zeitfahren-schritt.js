@@ -310,7 +310,7 @@
   // REGIE-HALT (nur Anzeige, 13.12., Chris: "es steht da, aber ich sehe keinen Tackle"): ein erfolgreicher Rempler oder Lava-Sturz haelt die Kamera auf Angreifer UND
   // Opfer (harter Schnitt, nah), solange Anzeige-Sekunden ZF_KO_HALT laufen; die Auto-Regie (J2 in 60-01, Schnittsperre in 61-09) darf dann nicht dazwischenfunken.
   // Nur im Auto-Modus: wer selbst einen Laeufer angeklickt hat, behaelt seine Kamera. Liest und schreibt keine Wertung (bahnFokus liest sie nicht), kein rr().
-  const ZF_KO_HALT=Object.freeze({raus:2.6, sturz:3.2, abprall:1.8});
+  const ZF_KO_HALT=Object.freeze({raus:2.6, sturz:3.2, abprall:1.8, anschieben:2.2, hilfe:2.2});
   let zfKoSchnitt=null, zfKoVersatzAus=false;
   const ZF_KO_TAUMEL_S=1.8, zfKoTaumelN=new WeakMap();   // Anzeige: Angreifer -> {t0,dauer (Rennsekunden),b}; nur Bild, kein Feld am Laeuferobjekt (Fingerabdruck)
   function zfKoWaehlen(){
@@ -397,7 +397,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         zfKoSperre(b,zb,"geschoben",dauerS,f); zfKoSperre(a,za,"schiebt",dauerS,1-0.5*gewinnS/dauerS);
         za.supSim+=gewinnS/DS; R.hilfen++;
         feed(a.seite,a.n+" schiebt "+b.n+" an.",true,"Support +"+gewinnS.toFixed(1).replace(".",",")+" s für "+b.n,"support");
-        ereignis("anschieben",{gewinnS:+gewinnS.toFixed(2)});
+        ereignis("anschieben",{gewinnS:+gewinnS.toFixed(2)}); zfBzKontakt(a,b,"anschieben");
+        zfKoSchnittSetzen(a,b,"anschieben");   // B3b: Einblender, Faden und Kamera zeigen dieselben zwei Figuren (Akteur und Ziel zusammen im Bild)
       } else { R.platz++; zfKoSperre(b,zb,"platz",0.24,0.5); ereignis("platz"); }
       return;
     }
@@ -414,7 +415,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           const verlorenM=Math.max(0,(b.pos-ZF_KO.bruecke[0])*ZF_KO.weltM);
           feed(b.seite,b.n+" stürzt von der Brücke "+zfGefahr().fall+" — "+a.n+" hat gerempelt.",true,"Wiedereinstieg am Brückenkopf nach "+ZF_KO.sturzAnzS.toFixed(1).replace(".",",")+" s","lavasturz");
           kommentarEreignis("zf_sturz",{name:b.n,von:a.n});   // Kommentar (70-02): nur Ton
-          ereignis("sturz",{verlorenM:+verlorenM.toFixed(1)});
+          ereignis("sturz",{verlorenM:+verlorenM.toFixed(1)}); zfBzKontakt(a,b,"sturz");
           zfKoSchnittSetzen(a,b,"sturz");
         } else {
           R.rausschub++;
@@ -422,13 +423,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           zfKoSperre(b,zb,"raus",d,0);
           feed(b.seite,b.n+" wird von "+a.n+" von der Strecke getackelt.",true,"Zurück an der Stelle, wo er rausflog · −"+d.toFixed(1).replace(".",",")+" s","rausgetackelt");
           kommentarEreignis("allg_foul",{name:a.n,gegen:b.n});   // Kommentar (70-02): nur Ton
-          ereignis("raus",{dauerS:+d.toFixed(2)});
+          ereignis("raus",{dauerS:+d.toFixed(2)}); zfBzKontakt(a,b,"raus");
           zfKoSchnittSetzen(a,b,"raus");
         }
         zfKoHilfe(b,zb,g(5));
       } else {
         R.abgeprallt++; zfKoSperre(a,za,"abprall",0.6,0);
-        ereignis("abprall");
+        ereignis("abprall"); zfBzKontakt(a,b,"abprall");
         // SICHTBARER ABPRALL (nur Anzeige, 14.12., Chris: "nicht jeder Angriff gelingt, der Angreifer kann auch aus dem Gleichgewicht geraten"): Angreifer taumelt kurz zurueck, Funken am Aufprall,
         // Einblender; Sperre und Wertung bleiben, wie sie waren (0,6 s Stillstand).
         zfKoTaumelN.set(a,{t0:rennT,dauer:ZF_KO_TAUMEL_S/zfKoDS(),b});
@@ -472,6 +473,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zo.supSim+=gewinnS/DS; zfKoR.hilfen++;
     feed(h.seite,h.n+" zieht "+b.n+" wieder hoch.",true,"Support +"+gewinnS.toFixed(1).replace(".",",")+" s für "+b.n,"support");
     zfKoR.log.push({t:+rennT.toFixed(3),art:"hilfe",a:h.n,b:b.n,abstandM:+(Math.abs(h.pos-b.pos)*ZF_KO.weltM).toFixed(2),gewinnS:+gewinnS.toFixed(2)});
+    zfBzKontakt(h,b,"hilfe");
+    if(!(zfKoSchnitt&&rennT<zfKoSchnitt.bis))zfKoSchnittSetzen(h,b,"hilfe");   // ein laufender Halt (Sturz/Rausschub) bleibt, die Hilfe steht ohnehin im selben Bild
   }
   // Impact-Gutschrift des Helfers in Punkten der Zeitfahr-Wertung (bahnRangliste): der Teil des Zeitgewinns, im selben Mass wie die Margin-Punkte.
   function zfKontaktSupportPunkte(u,zeitSpanne,N,marginAnteil){
@@ -801,7 +804,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const [t0,v0]=d[k],[t1,v1]=d[k+1], t=t0+(t1-t0)*(v0/(v0-v1));
     return {art:"grenze",t};
   }
-  function zfEinbRang(a){ return {fest:5,letzter:4,best:3,knapp:2,angriff:2,zz:1}[a]||0; }
+  function zfEinbRang(a){ return {fest:5,letzter:4,best:3,knapp:2,angriff:2,freund:2,rivale:2,zz:1}[a]||0; }
   function zfEinbLegen(Z,e){
     const laeuft=Z.einb&&rennT<Z.einb.bis;
     if(!laeuft&&(!Z.warte||zfEinbRang(e.art)>=zfEinbRang(Z.warte.art))&&rennT-Z.einbEnde>=0){ Z.einb=Object.assign(e,{bis:rennT+zfSimVon(e.art==="letzter"||e.art==="fest"?ZF_REGIE.einbLetzteS:ZF_REGIE.einbS)}); Z.warte=null; return; }
@@ -828,6 +831,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     });
     // R6 (61-12): Angriff, Mitgehen, Nachjagen, Schlusssprint der Feld-Etappe (leer ausserhalb)
     for(const e of zfRfR6Ereignisse())zfEinbLegen(Z,e);
+    for(const e of zfBzEreignisse())zfEinbLegen(Z,e);   // 61-12 (B3b): Beziehung (Faden, Einblender) und Persoenlichkeit beim Helfen; leer ohne Beziehungen und ohne Hilfe
     // Zieleinlauf: neue Bestzeit oder knapp hinter dem Vordermann
     for(const u of LAEUFER){
       if(u.fertig==null||u.raus)continue;
@@ -993,6 +997,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zfFeldLauf:(saat,opt)=>zfFeldLauf(saat,opt),   // R7: Feld-Spur fuer den Kamera-Waechter (tests/zeitfahren-feld-waechter.test.ts), nur Lesen
     zfFeld:()=>zfRfR7Stand(),   // R7: Lesesonde, Gruppen (Name, Abstand, Mitglieder), Abloesungen und Tempofaktoren je Laeufer, schreibt nichts
     zeitfahrenRundfahrtFeld:(q)=>{ const vorher=ZF_RF_R7_QA; ZF_RF_R7_QA=q&&typeof q==='object'?q:null; return vorher; },   // R7: Messhebel, {aus:true} schaltet nur das Hauptfeld und die Fuehrungsarbeit ab (Vergleich mit R6), null = Regel
+    zfBeziehungen:()=>zfBzStand(),   // B3b: Lesesonde, Beziehungen im Feld (Paare, Wert, Posten), laufende Faeden, Persoenlichkeit je Laeufer, schreibt nichts
+    beziehungenQa:(q)=>{ const vorher=ZF_BZ_QA; ZF_BZ_QA=q&&typeof q==='object'?q:null; return vorher; },   // B3b: Messhebel {karte:{Name:{Anderer:Wert}}}|{dicht:true}|{aus:true}|null (null = Daten der Spieler), nur Aufnahme und Test
     zfTaktik:()=>zfRfR6Stand(),   // R6: Lesesonde, Fahrertyp, Neigung und laufender Angriff je Laeufer, schreibt nichts
     zeitfahrenRundfahrtTaktik:(q)=>{ const vorher=ZF_RF_R6_QA; ZF_RF_R6_QA=q&&typeof q==='object'?q:null; return vorher; },   // R6: Messhebel, {aus:true} schaltet nur Angriffe/Sprint ab (Vergleich), {boost:1.2} aendert die Angriffsstaerke, null = Regel
     zfWindschatten:()=>zfRfWindschattenStand(),   // R5: Lesesonde, wer gerade im Windschatten laeuft (Vordermann, Abstand in m, Feld ja/nein, Verbrauchsfaktor), schreibt nichts
