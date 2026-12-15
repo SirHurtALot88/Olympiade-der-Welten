@@ -53,6 +53,7 @@ import { buehneInhaltFuer, buehneInhaltUmschlagAlle, type BuehneInhaltRegel } fr
 import { spielzeitRegelFuer, spielzeitUmschlag, spielzeitUmschlagAlle, type SpielzeitRegel } from "@/lib/resolve/spielzeit-regel";
 import { arenaKernFuer, arenaKernUmschlag } from "@/lib/resolve/arena-kern";
 import { tdmFormatFuer, tdmFormatUmschlag } from "@/lib/resolve/tdm-format";
+import { fechtenPlankeFuer, fechtenPlankeUmschlag } from "@/lib/resolve/fechten-planke";
 import { gastRueckfallFuer, gastRueckfallUmschlag } from "@/lib/resolve/gast-rueckfall";
 
 export type ClimbingFormat = "standard" | "canyon";
@@ -182,6 +183,8 @@ export type ArenaFormatByDisciplineId = {
   arenaKern?: "alt";
   /** TDM-FORMAT (13.12., lib/resolve/tdm-format.ts, P7): nur der Rueckweg "serie" (das Best of 3) reist mit; ohne Feld rechnet der Motor das Respawn-Format. Nur TDM und "alle". */
   tdmFormat?: "serie";
+  /** FECHTEN PLANKE (15.12., lib/resolve/fechten-planke.ts): nur die neue Regel reist mit; ohne Feld rechnet Fechten wie vorher (Treffer-Treppe mit Mensur). */
+  fechtenPlanke?: "planke";
   climbing?: ClimbingFormat;
   /** Torwart- und Rollen-Regel in einem Wert (28.11., lib/resolve/hockey-rollen.ts): "alt" | "neu" | "rollen". */
   hockey?: HockeyFormat;
@@ -255,7 +258,8 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof dauerRegelFuer>[0] &
     Parameters<typeof gastRueckfallFuer>[0] &
     Parameters<typeof arenaKernFuer>[0] &
-    Parameters<typeof tdmFormatFuer>[0],
+    Parameters<typeof tdmFormatFuer>[0] &
+    Parameters<typeof fechtenPlankeFuer>[0],
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
 ): ArenaFormatByDisciplineId | undefined {
@@ -268,7 +272,10 @@ export function arenaFormatByDisciplineId(
   const mitKern = kern.arenaKern ? { ...(mitRueckfall ?? {}), ...kern } : mitRueckfall;
   // TDM-FORMAT (13.12., P7): nur fuer TDM (und "alle"); nur der Rueckweg "serie" reist mit, ohne Feld rechnet der Motor das Respawn-Format.
   const tdm = disziplin === "tdm" || disziplin === "alle" ? tdmFormatUmschlag(gameState, matchdayId) : {};
-  return tdm.tdmFormat ? { ...(mitKern ?? {}), ...tdm } : mitKern;
+  const mitTdm = tdm.tdmFormat ? { ...(mitKern ?? {}), ...tdm } : mitKern;
+  // FECHTEN PLANKE (15.12., Scheibe 1): nur fuer Fechten (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.
+  const planke = disziplin === "fechten" || disziplin === "alle" ? fechtenPlankeUmschlag(gameState, matchdayId) : {};
+  return planke.fechtenPlanke ? { ...(mitTdm ?? {}), ...planke } : mitTdm;
 }
 
 const KERN_DISZIPLINEN: ReadonlySet<string> = new Set(["tdm", "mini-dm", "battlefield", "alle"]);
