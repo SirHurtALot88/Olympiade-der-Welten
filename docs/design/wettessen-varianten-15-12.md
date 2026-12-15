@@ -97,12 +97,37 @@ Diese Variante lebt vom Schluss („Auge in Auge“), hat aber den größten Ein
 - **Requisiten (frei bestellbar):** Tafel, Bänke, Schüsseln, Teller und Tellerstapel, Krug, Eimer, vier Gerichte mit je zwei Bildern, Servierwagen, Küchenluke, Band (nur B), Flammen-Effekt (C). Die Würmer liegen als Bild schon vor (`monster/wurm_klein.png`, `wurm_gross.png`), sehen aber nach der alten Seitenansicht aus, für Iso müssten sie neu.
 - **Tendenz statt Quote:** Wer wen klaut, wer was wählt, bleibt eine Neigung nach Attributen, keine feste Rolle.
 
+## Entscheidung von Chris (15.12., 12:13)
+
+- **B ist die Grundlage, alle drei Momente von B kommen mit.** A2 (Tritt mit Pfiff) und C2 (Krug als Hilfe) bleiben als Würze im Gespräch.
+- **Kein Ausscheiden.** Stattdessen verlieren Esser mehr Ausdauer und müssen Pause machen oder können irgendwann nicht mehr (Vorschlag unten).
+- **Klauen ist erlaubt.** Nur das Treten wird vom Schiri verwarnt.
+- **Frage von Chris:** Haben Esser am Ende des Bandes einen Nachteil? Ja, siehe nächster Abschnitt.
+
+### Nachteil am Bandende und Bandrichtung
+
+Im Mockup fährt das Band von links nach rechts. Wer links sitzt, sieht jedes Gericht zuerst und kann zugreifen. Wer rechts sitzt, bekommt nur, was die anderen haben fahren lassen. Das ist ein echter Nachteil, auch im Rechenmodell: Erster Zugriff zählt, und die Wahl nach Magen und Wille hat am Ende des Bandes weniger zur Auswahl.
+
+Vorschlag, wie es ausgeglichen wird:
+- **Das Band wechselt zur Halbzeit die Richtung** (nach Gang 2, bei 2:00): Gang 1 und 2 laufen nach rechts, Gang 3 und 4 nach links. Dann hat jeder Platz die gleiche Zeit vorne und hinten. Der Wechsel ist selbst ein Moment: Das Band stoppt kurz, ruckt und fährt zurück, Kommentar und HUD sagen es an.
+- **Zusätzlich** kommt das Klauen zu Hilfe: Wer hinten sitzt, darf dem Nachbarn vom Teller nehmen (Treten bleibt verwarnt).
+- **Prüfung beim Bau:** Gegessene Teller je Sitzplatz über viele Spiele, der Unterschied zwischen vorn und hinten darf nicht größer sein als der Zufall. Gemessen wird erst am Ende, nach Chris' Ja.
+
+### Ausdauer statt Ausscheiden (Vorschlag)
+
+- Jeder Zugriff, jeder Biss und jedes Klauen kostet Ausdauer, ein Brocken (Trollfuß) mehr als ein Wurm. Die Ausdauer kommt aus Stamina, die Magenfüllung bleibt wie bisher an Health.
+- **Wer leer ist, macht Pause:** Die Figur lehnt sich zurück, atmet durch, lässt Gerichte vorbeifahren und holt Ausdauer zurück. Wer später in Gang 3 und 4 mit leerer Ausdauer startet, kann gar nicht mehr zugreifen. Das ist die Spannung der späten Gänge: Wer vorne liegt, muss haushalten, wer hinten liegt, muss riskieren.
+- Es fällt niemand aus und es gibt keinen Punktabzug, die Teller zählen weiter. Das passt zu Chris' Wunsch nach „mehr Ausdauer-Verlust statt Ausscheiden“.
+- **Rechnen:** Dieselbe Idee wie im leichten Kampf- und Ausdauersystem (Regeneration aus den Spielerwerten, PR #2291). Zahlen kommen erst im Bau und werden am Ende gemessen.
+- Ob die Mauer aus dem Rechenkern bleibt oder durch die Pause ersetzt wird, ist noch offen und gehört in den Bauauftrag.
+
 ## Offene Fragen an Chris
 
-1. Welche Momente nimmst du mit (Häkchen im Mockup, die Zeile oben rechts lässt sich kopieren)?
-2. Gefällt dir das Ausscheiden (C) oder lieber nur der Krug als Hilfe ohne Ausfall?
-3. Soll Klauen erlaubt sein (A) und nur das Treten verwarnt werden?
-4. Freigabe für die neue Pose „Sitzen und Essen“ (zwei Richtungen; Umfang und Kosten schätze ich vor einer Bestellung), oder soll es zuerst mit dem Angriffsbild gebaut werden?
+1. ~~Welche Momente?~~ Entschieden: alle von B.
+2. ~~Ausscheiden?~~ Entschieden: nein, Ausdauer-Pause stattdessen.
+3. ~~Klauen?~~ Entschieden: erlaubt, nur Treten wird verwarnt.
+4. **Noch offen:** Freigabe für die neue Pose „Sitzen und Essen“ (zwei Richtungen; Umfang und Kosten schätze ich vor einer Bestellung), oder soll es zuerst mit dem Angriffsbild gebaut werden? Dazu neu: eine Pose für die Pause („Zurücklehnen und Atmen“), dafür gilt dasselbe.
+5. **Neu:** Passt der Richtungswechsel des Bandes zur Halbzeit?
 
 ## Zum Mockup selbst
 

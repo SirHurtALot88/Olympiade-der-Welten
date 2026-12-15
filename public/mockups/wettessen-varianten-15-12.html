@@ -403,7 +403,7 @@ function hud(t){
   h+='<div class="vorn"><i style="width:'+(anteil*100).toFixed(1)+'%;background:'+TEAMS[0].col+'"></i><i style="width:'+((1-anteil)*100).toFixed(1)+'%;background:'+TEAMS[1].col+'"></i></div>';
   h+='<div class="absch">'+["1 Würmer","2 Scharf","3 Trollfüße","4 Maden"].map((n,i)=>'<span class="'+(i+1===V.gang?"an":"")+'">'+n+'</span>').join("")+'</div>';
   if(V.hudArt==="raus"){ const kb=S.krugBei?S.krugBei(t):null; h+='<div class="extra"><span>Am Tisch <b class="t">'+drin[0]+' : '+drin[1]+'</b></span><span>Krug: <b>'+(kb?esc(kb):"—")+'</b></span></div>'; }
-  if(V.hudArt==="band"){ const nx=S.naechste?S.naechste(t):[]; h+='<div class="extra"><span>Auf dem Band</span><span class="bd">'+nx.map(d=>'<i title="'+d.n+'" style="background:'+d.col+'">'+d.b+'</i>').join("")+'</span></div>'; }
+  if(V.hudArt==="band"){ const nx=S.naechste?S.naechste(t):[]; h+='<div class="extra"><span>Auf dem Band (läuft nach rechts, ab Gang 3 zurück)</span><span class="bd">'+nx.map(d=>'<i title="'+d.n+'" style="background:'+d.col+'">'+d.b+'</i>').join("")+'</span></div>'; }
   h+='<div class="zk"><span>Esser</span><span>Teller · Magen</span></div>';
   const z=E.slice().sort((a,b)=>b._n-a._n||a.idx-b.idx);
   h+=z.map((f,k)=>{ const raus=f.raus!=null&&t>=f.raus, m=klemm(magen(f,t),0,100), gr=f._gr>0, ht=f._ht>0; return '<div class="ze'+(f.team===0?" ich":"")+(raus?" raus":"")+'" style="--tc:'+TEAMS[f.team].col+'"><span class="pl">'+(k+1)+'</span><i></i><b>'+f.kz+'</b><span class="nm">'+esc(f.name)+(raus?" · raus":gr?" · würgt":ht?" · brennt":"")+'</span><span class="n t">'+f._n+'</span><span class="mg"><u style="width:'+m.toFixed(0)+'%;background:'+(m>88?"#ff6058":m>70?"#f3b54a":"#62d394")+'"></u></span></div>'; }).join("");
