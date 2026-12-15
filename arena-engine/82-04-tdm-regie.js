@@ -27,6 +27,8 @@
         case "falle-an": return 0.55;
         case "falle": return 0.6;
         case "foul-gelb": case "foul-zeit": case "foul-rot": return 0.93;   // P10: dieselbe Formel wie tdmRespZeitpunkt() in 82-02
+        case "foul-frei": return 0.93;
+        case "dreck": return e.art==="falle"?0.5:(mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1):0.12+0.66*(((e.wer??0)*0.6180339887)%1));
         // P8b: dieselbe Formel wie tdmRespZeitpunkt() in 82-02 (Heilen wie ein Schlag des Heilers, Abfangen kurz vor dem abgefangenen Schlag)
         case "heilen": return mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1):0.12+0.66*(((e.wer??0)*0.6180339887)%1);
         case "abfang": return (mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.von??0)*0.6180339887)%1):0.12+0.66*(((e.von??0)*0.6180339887)%1))-0.02;
@@ -68,8 +70,12 @@
       case "falle-warn": return {text:"Die Stachelfalle in der Mitte gleich aus",grund:"die Stachelfalle gleich auslöst"};
       case "falle-an": return {text:"Die Stachelfalle löst aus",grund:"die Stachelfalle auslöst"};
       case "falle-aus": return {text:w+" springt über die Stacheln",grund:w+" über die Stacheln springt"};
-      case "falle": return {text:z+" läuft in die Stachelfalle",grund:z+" in die Stachelfalle läuft"};
-      case "foul-gelb": case "foul-zeit": case "foul-rot": { const sn=e.schiri!=null&&TDM_SCH_POOL[e.schiri]?TDM_SCH_POOL[e.schiri].name:"Der Schiri", wort=e.typ==="foul-rot"?"stellt "+w+" vom Platz":e.typ==="foul-zeit"?"schickt "+w+" in die Zeitstrafe":"verwarnt "+w; return {text:sn+" "+wort+" (Foul an "+z+")",grund:sn+" "+wort.replace("stellt "+w+" vom Platz",""+w+" vom Platz stellt").replace("schickt "+w+" in die Zeitstrafe",w+" in die Zeitstrafe schickt").replace("verwarnt "+w,w+" verwarnt")+" und das Foul an "+z+" geahndet wird"}; }
+      case "falle": { const v=e.von!=null&&namen[e.von]?namen[e.von]:null; return v?{text:z+" wird von "+v+" in die Stachelfalle gestoßen",grund:z+" von "+v+" in die Stachelfalle gestoßen wird"}:{text:z+" läuft in die Stachelfalle",grund:z+" in die Stachelfalle läuft"}; }
+      case "foul-gelb": case "foul-zeit": case "foul-rot": { const ph=e.art==="camp"?"Spawn-Camping gegen "+z:e.art==="heiler"?"Heiler "+z+" von hinten":e.art==="falle"?z+" in die Falle gestoßen":"Foul an "+z, sn=e.schiri!=null&&TDM_SCH_POOL[e.schiri]?TDM_SCH_POOL[e.schiri].name:"Der Schiri", wort=e.typ==="foul-rot"?"stellt "+w+" vom Platz":e.typ==="foul-zeit"?"schickt "+w+" in die Zeitstrafe":"verwarnt "+w; return {text:sn+" "+wort+" ("+ph+")",grund:sn+" "+wort.replace("stellt "+w+" vom Platz",""+w+" vom Platz stellt").replace("schickt "+w+" in die Zeitstrafe",w+" in die Zeitstrafe schickt").replace("verwarnt "+w,w+" verwarnt")+" und "+ph+" geahndet wird"}; }
+      case "foul-frei": { const sn=e.schiri!=null&&TDM_SCH_POOL[e.schiri]?TDM_SCH_POOL[e.schiri].name:"Der Schiri"; return {text:sn+" hat nichts gesehen: "+w+" kommt davon",grund:sn+" nichts gesehen hat und "+w+" davonkommt"}; }
+      case "dreck": return e.art==="camp"?{text:w+" lauert am Tor und schlägt "+z+" trotz Rückkehrschutz",grund:w+" am Tor lauert und "+z+" trotz Rückkehrschutz schlägt"}
+        :e.art==="heiler"?{text:w+" greift den Heiler "+z+" von hinten an",grund:w+" den Heiler "+z+" von hinten angreift"}
+        :{text:w+" stößt "+z+" in die Stachelfalle",grund:w+" "+z+" in die Stachelfalle stößt"};
       case "zielwechsel": return {text:w+" wechselt das Ziel: jetzt "+z,grund:w+" das Ziel wechselt und jetzt "+z+" jagt"};
       case "heilen": return et.indexOf("rettung")>=0?{text:w+" rettet "+z+" mit einer Heilung",grund:w+" "+z+" mit einer Heilung rettet"}:{text:w+" heilt "+z,grund:w+" "+z+" heilt"};
       case "abfang": { const v=e.von!=null&&namen[e.von]?namen[e.von]:null; return {text:w+" fängt den Schlag"+(v?" von "+v:"")+" für "+z+" ab",grund:w+" den Schlag"+(v?" von "+v:"")+" für "+z+" abfängt"}; }
@@ -97,7 +103,7 @@
         const pos=(i)=>tk.k&&tk.k[i]&&tk.k[i].x!=null?{gx:tk.k[i].x*mx,gy:tk.k[i].y*my}:null;
         const ps=(figuren||[]).map(pos).filter(Boolean);
         if(e.x!=null&&e.y!=null&&(e.typ==="wand"||e.typ==="wand-bricht"||e.typ==="falle"||e.typ==="falle-an"||e.typ==="falle-warn"))ps.push({gx:e.x*mx,gy:e.y*my});
-        if(e.sx!=null&&e.sy!=null&&(e.typ==="foul-gelb"||e.typ==="foul-zeit"||e.typ==="foul-rot"))ps.push({gx:e.sx*mx,gy:e.sy*my});   // P10: der Schiri neben der Szene gehoert ins Bild   // P9: Wand bzw. Platte gehoeren ins Bild
+        if(e.sx!=null&&e.sy!=null&&(e.typ==="foul-gelb"||e.typ==="foul-zeit"||e.typ==="foul-rot"||e.typ==="foul-frei"))ps.push({gx:e.sx*mx,gy:e.sy*my});   // P10: der Schiri neben der Szene gehoert ins Bild   // P9: Wand bzw. Platte gehoeren ins Bild
         if(ps.length)ort={gx:ps.reduce((s,p)=>s+p.gx,0)/ps.length,gy:ps.reduce((s,p)=>s+p.gy,0)/ps.length,figuren:figuren.slice()};
         else if(e.typ==="seite-raus"&&letzterKo)ort=Object.assign({},letzterKo.ort);
         else ort={gx:b.breite/2,gy:b.tiefe/2,figuren:figuren&&figuren.length?figuren.slice():null};

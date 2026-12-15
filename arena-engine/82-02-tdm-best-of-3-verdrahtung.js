@@ -82,9 +82,9 @@
   // P7 (13.12., Format "respawn"): rueckkehr 3 (eine Figur kommt am Tor zurueck), schutz-ende 1 (1,5 s Schutz vorbei), schlussphase 6 (die letzten 30 Sekunden
   // beginnen: keine Rueckkehr mehr), verlaengerung 7 (Gleichstand nach 4:00: die naechste Ausschaltung entscheidet). Etiketten: das Typ-Wort, dazu "respawn" (rueckkehr),
   // "letzte-30-sekunden" (schlussphase), "entscheidung" (verlaengerung).
-  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10, rueckkehr:3, "schutz-ende":1, schlussphase:6, verlaengerung:7, rempler:2, zielwechsel:2, heilen:3, abfang:5, rueckzug:3, ausweichen:2, wand:2, "wand-bricht":6, "falle-warn":3, "falle-an":4, falle:5, "falle-aus":2, "foul-gelb":5, "foul-zeit":7, "foul-rot":9});
+  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10, rueckkehr:3, "schutz-ende":1, schlussphase:6, verlaengerung:7, rempler:2, zielwechsel:2, heilen:3, abfang:5, rueckzug:3, ausweichen:2, wand:2, "wand-bricht":6, "falle-warn":3, "falle-an":4, falle:5, "falle-aus":2, "foul-gelb":5, "foul-zeit":7, "foul-rot":9, "foul-frei":3, dreck:4});
   // P8b (15.12.): heilen 3 (5 und Etikett "rettung", wenn der Patient vorher unter 30 % Leben hatte), abfang 5 (ein Mitspieler faengt einen Treffer fuer einen anderen ab); beide mit Etikett "support".
-  const TDM_ZUSATZ_ETIKETT=Object.freeze({rueckkehr:"respawn", schlussphase:"letzte-30-sekunden", verlaengerung:"entscheidung", rempler:"koerper", zielwechsel:"koerper", heilen:"support", abfang:"support", rueckzug:"koerper", ausweichen:"koerper", wand:"hindernis", "wand-bricht":"hindernis", "falle-warn":"falle", "falle-an":"falle", falle:"falle", "falle-aus":"falle", "foul-gelb":"foul", "foul-zeit":"foul", "foul-rot":"foul"});
+  const TDM_ZUSATZ_ETIKETT=Object.freeze({rueckkehr:"respawn", schlussphase:"letzte-30-sekunden", verlaengerung:"entscheidung", rempler:"koerper", zielwechsel:"koerper", heilen:"support", abfang:"support", rueckzug:"koerper", ausweichen:"koerper", wand:"hindernis", "wand-bricht":"hindernis", "falle-warn":"falle", "falle-an":"falle", falle:"falle", "falle-aus":"falle", "foul-gelb":"foul", "foul-zeit":"foul", "foul-rot":"foul", "foul-frei":"foul", dreck:"foul"});
   const TDM_RETTUNG=new WeakSet();   // Heil-Ereignisse, die einen Patienten unter 30 % Leben treffen (nur fuer die Wichtigkeit)
   const TDM_WICHTIGKEIT_WENDE=9;
   const TDM_EREIGNIS_INFO=new WeakMap();
@@ -419,7 +419,7 @@
       if(koerper)for(const x of angriffe)x.A.kzwAbst0=kzwDist(x.A,x.ziel);
       kzwBewegen("tdm",angriffe,kaempfer,koerper);
       for(const x of angriffe){ x.A.kzwZiel=x.heilen?null:x.ziel.kzwI; if(koerper)x.A.kzwKomme=!!x.reicht; }
-      if(koerper)for(const x of angriffe)if(x.rempler){ ereignisse.push({typ:"rempler", wer:x.A.idx, ziel:x.rempler.idx}); if(SCH)tdmSchPruefe(SCH,Q,kaempfer,"rempler",x.A,x.rempler,t,TDM_SCHIRI.haerte.rempler,ereignisse); }
+      if(koerper)for(const x of angriffe)if(x.rempler){ ereignisse.push({typ:"rempler", wer:x.A.idx, ziel:x.rempler.idx}); }
       // P8c: Anzeige-Ereignisse. Rueckzug: im ersten Takt (ziel = der Heiler). Ausweichen: nur alle `meldeAlle` Takte im ganzen Gefecht gemeldet (ziel = der Gegner, vor dem er weicht); die Bewegung selbst geschieht immer.
       if(frontAn){
         const kopf=kaempfer[0]; if(kopf.kzwAusweichAlle>0)kopf.kzwAusweichAlle--;
@@ -449,6 +449,7 @@
       // der Schaden trifft ihn mit seiner Deckung, nicht den Schuetzling. Event "abfang" vor dem Treffer-Event (das jetzt ihn als Ziel traegt).
       const decker=stuetz?angriffe.filter(x=>x.schutz&&!x.A.raus).map(x=>({D:x.A,ward:x.schutz})):[];
       const abgefangen=new Set();
+      const gestossen=new Map();   // P10 Dreck „Falle“: Gegner -> {von, x, y}; der Stoss wirkt nach den Schlaegen des Taktes (Bild = Wertung: kein Schlag danach)
       for(const x of angriffe){
         const {A,ziel,schwach}=x;
         if(x.heilen)continue;
@@ -464,14 +465,32 @@
           }
         }
         if(!x.reicht){ if(x.rueck||x.kite)continue; ereignisse.push({typ:"anlauf", wer:A.idx, ziel:ziel.idx}); continue; }   // P8c: Rueckzug und Ausweichen sind kein Anlauf
+        // P10 DRECK (82-05): nur mit Schiri, nur ein Nahkaempfer auf echter Naehe (<= 2 m). Die KI entscheidet bewusst (Nutzen gegen Risiko); Stoss in die Falle ersetzt den Schlag.
+        let dreck=null;
+        if(SCH&&koerper&&kzwKoerperNah(A)&&kzwDist(A,ziel)<=KZW_KOERPER.flaeche.nahMax){
+          const sp=HIND&&kzwFalleAuslosen(t)&&!gestossen.has(ziel)?tdmDreckSchubsPunkt(HIND.falle,A,ziel):null;
+          const dmgN=A.wucht*muede(A)*A.befehl*(1-ziel.deckung)*sf(A)*sf(ziel);
+          if(sp){
+            const fd=HIND.falle.schaden*ziel.stand0*sf(ziel);
+            if(tdmDreckVersuch(SCH,Q,kaempfer,"falle",A,ziel,t,punkte,(fd-A.treffer*dmgN)/ziel.stand0,fd>=ziel.stand?0.35:(1-ziel.stand/ziel.stand0)*0.3,ereignisse,sp)){ gestossen.set(ziel,{von:A,x:sp.x,y:sp.y}); continue; }
+          }else if(ziel.schutz){
+            const voll=A.wucht*muede(A)*A.befehl*(1-ziel.deckung)*sf(A);
+            if(tdmDreckVersuch(SCH,Q,kaempfer,"camp",A,ziel,t,punkte,voll*Q.schutz*A.treffer/ziel.stand0,0,ereignisse))dreck="camp";
+          }else{
+            const hy=tdmDreckHinten(angriffe,A,ziel);
+            if(hy){
+              const dmgD=A.wucht*muede(A)*(1+P.schwachstelle.bonus)*A.befehl*sf(A)*sf(ziel), normal=A.treffer*dmgN*(schwach?1+P.schwachstelle.bonus:1);
+              if(tdmDreckVersuch(SCH,Q,kaempfer,"heiler",A,ziel,t,punkte,(dmgD-normal)/ziel.stand0,(dmgD>=ziel.stand?0.3:0)+(hy.patient.stand<hy.patient.stand0*0.3?0.15:0),ereignisse))dreck="heiler";
+            }
+          }
+        }
         A.st.schlaege++;
-        if(wurf(A.idx,t,Z.treffer)>=A.treffer){
+        if(dreck!=="heiler"&&wurf(A.idx,t,Z.treffer)>=A.treffer){
           ereignisse.push({typ:"daneben", wer:A.idx, ziel:ziel.idx});
-          if(SCH&&koerper&&kzwKoerperNah(A)&&kzwKoerperNah(ziel))tdmSchPruefe(SCH,Q,kaempfer,"block",A,ziel,t,TDM_SCHIRI.haerte.block,ereignisse);   // P10: ein geblockter Schlag unter Nahkaempfern
           continue;
         }
         let Zi=ziel;
-        let dmg=A.wucht*muede(A)*(schwach?1+P.schwachstelle.bonus:1)*A.befehl*(1-ziel.deckung)*sf(A)*sf(ziel);
+        let dmg=A.wucht*muede(A)*(schwach||dreck==="heiler"?1+P.schwachstelle.bonus:1)*A.befehl*(1-(dreck==="heiler"?0:ziel.deckung))*sf(A)*(dreck==="camp"?1:sf(ziel));   // P10 Dreck: Camping ohne Rueckkehrschutz, Heiler von hinten ohne Deckung
         const dk=decker.filter(y=>y.ward===ziel&&!abgefangen.has(y.D)&&y.D!==A&&kzwDist(y.D,ziel)<=KS.reich&&(!(koerper&&tdmFlaecheAktiv()&&kzwKoerperNah(A))||kzwDist(y.D,A)<=KZW_KOERPER.flaeche.nahMax)).sort((p,q)=>kzwDist(p.D,ziel)-kzwDist(q.D,ziel)||p.D.idx-q.D.idx)[0];
         if(dk&&wurf(dk.D.idx*16+A.idx,t,Z.abfang)<kzwKlemme(KS.p+KS.pKlug*((dk.D.klug!=null?dk.D.klug:0.5)-0.5),0.05,0.95)){
           const D=dk.D; abgefangen.add(D); Zi=D; D.kzwAbfangWarte=KS.warte;
@@ -483,22 +502,23 @@
         Zi.stand-=dmg; A.wert+=dmg; A.st.wucht+=dmg; A.st.treffer++;
         const m=schadenJe.get(Zi)||new Map(); m.set(A,(m.get(A)||0)+dmg); schadenJe.set(Zi,m);
         ereignisse.push({typ:schwach?"schwachstelle":"treffer", wer:A.idx, ziel:Zi.idx, wucht:r10(dmg)});
-        if(SCH&&koerper&&kzwKoerperNah(A)&&(schwach||dmg/Zi.stand0>=TDM_SCHIRI.haerte.trefferAb))tdmSchPruefe(SCH,Q,kaempfer,"treffer",A,Zi,t,Math.min(TDM_SCHIRI.haerte.max,TDM_SCHIRI.haerte.treffer+TDM_SCHIRI.haerte.trefferWucht*dmg/Zi.stand0+(schwach?TDM_SCHIRI.haerte.schwach:0)),ereignisse);   // P10: ein Nahkampf-Treffer, nur bei echter Naehe
       }
       // P9 STACHELFALLE: im Ausloese-Takt trifft sie jeden, der am Ende des Taktes in der Ellipse steht (auch das eigene Team); mit Chance (Klugheit) springt einer ueber die Stacheln (bleibt stehen, nimmt keinen Schaden; nie ein Ortswechsel nach den Schlaegen: Bild = Wertung). Kein Schuetze: ein Fall daran gibt keinen Punkt.
       if(HIND&&kzwFalleAuslosen(t)){
         const FA=HIND.falle;
+        for(const [z,g] of gestossen)if(!z.raus&&z.stand>0){ z.x=g.x; z.y=g.y; }   // P10: der Gestossene steht jetzt in der Ellipse (der Stoesser hat dafuer nicht geschlagen)
         ereignisse.push({typ:"falle-an", x:FA.x, y:FA.y});
         for(const k of kaempfer){
           if(k.raus||k.stand<=0||!kzwFalleDrin(FA,k))continue;
-          const kl=k.klug!=null?k.klug:0.5;
-          if(wurf(k.idx,t,KZW_ZWECK_FALLE)<FA.ausweich+FA.ausweichKlug*kl){
+          const kl=k.klug!=null?k.klug:0.5, gs=gestossen.get(k);
+          if(!gs&&wurf(k.idx,t,KZW_ZWECK_FALLE)<FA.ausweich+FA.ausweichKlug*kl){
             ereignisse.push({typ:"falle-aus", wer:k.idx});
             continue;
           }
           const fd=FA.schaden*k.stand0*sf(k);
           k.stand-=fd;
-          ereignisse.push({typ:"falle", ziel:k.idx, wucht:r10(fd), x:FA.x, y:FA.y});
+          if(gs){ const m=schadenJe.get(k)||new Map(); m.set(gs.von,(m.get(gs.von)||0)+fd); schadenJe.set(k,m); gs.von.wert+=fd; gs.von.st.wucht+=fd; }   // P10: Dreck „Falle“: der Schaden (und ein K.o. daran) geht auf das Konto des Stoessers
+          ereignisse.push({typ:"falle", ziel:k.idx, wucht:r10(fd), x:FA.x, y:FA.y, ...(gs?{von:gs.von.idx}:{})});
         }
       }
       // 3) WER FAELLT? Letzter Atem je Leben; sonst K.o. (gutgeschrieben dem, der in diesem Takt den meisten Schaden gemacht hat). Rueckkehr zu Beginn des dritten Folgetakts,
@@ -947,6 +967,8 @@
       case "falle-an": return 0.55;
       case "falle": return 0.6;
       case "foul-gelb": case "foul-zeit": case "foul-rot": return 0.93;   // P10: der Pfiff nach den Schlaegen des Taktes (der Schiri steht bis 0,88 neben der Szene)
+      case "foul-frei": return 0.93;
+      case "dreck": return e.art==="falle"?0.5:(R.mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1):0.12+0.66*(((e.wer??0)*0.6180339887)%1));   // P10: die Tat beim Schlag des Taeters, der Stoss vor dem Ausloesen der Falle
       // P8b: Heilen wie ein Schlag des Heilers, Abfangen kurz VOR dem Schlag, den es abfaengt (der Schlag des Angreifers `e.von`).
       case "heilen": return R.mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1):0.12+0.66*(((e.wer??0)*0.6180339887)%1);
       case "abfang": return (R.mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.von??0)*0.6180339887)%1):0.12+0.66*(((e.von??0)*0.6180339887)%1))-0.02;
@@ -1142,7 +1164,7 @@
     schwebeT({x:Z.x,y:Z.y-58,txt:"Stacheln!",life:1.1,status:true});
     Z.lunge=Math.max(Z.lunge||0,0.1);
     blutTreffer(null,Z,hpVorher,false);
-    feedEreignis(Z.side,Z.n+" läuft in die Stachelfalle.");
+    feedEreignis(Z.side,e.von!=null&&U[e.von]?Z.n+" wird von "+U[e.von].n+" in die Stachelfalle gestoßen.":Z.n+" läuft in die Stachelfalle.");
   }
   function zeichneTdmKoerper(){
     const R=tdmReplay; if(!R||!R.respawn||!R.mitOrt||disc!=="tdm"||!tdmKoerperFx.length)return;
@@ -1374,6 +1396,8 @@
       case "wand-bricht": tdmHindBruch(e,still); break;
       case "falle-warn": case "falle-an": case "falle-aus": case "falle": tdmHindFalle(e,still); break;
       case "foul-gelb": case "foul-zeit": case "foul-rot": tdmSchFoul(e,still,takt); break;   // P10: Pfiff des Schiris (82-05)
+      case "foul-frei": tdmSchFrei(e,still,takt); break;   // P10: Dreck, den der Schiri nicht sah (nur Hinweis)
+      case "dreck": tdmDreckAnzeige(e,still); break;       // P10: die Tat selbst
       case "anlauf": { const A=U_(e.wer), Z=U_(e.ziel); if(A)A.tgt=Z; break; }
       case "atem": { const Z=U_(e.wer); if(Z){ Z.hp=Math.max(1,Math.round(Z.max*0.02));
         if(!still){ schwebe({x:Z.x,y:Z.y-40,txt:"letzter Atem",life:1.1,crit:true});
