@@ -47,3 +47,9 @@ Bilder: `/mnt/project-files/asset-probe/hindernis-kern-schritt3-*.png`. Gen: 2 (
 | `t_seil2` (80×128) | Kletterseil an Mauerkante, ohne Schlaufe | gut, kein Galgen-Eindruck; Steinpfeiler gehört zum Bild (Seil-Pfeiler) |
 
 Lehre: Zustände (Riss, Loch) werden besser aus dem guten Bild geschnitten als neu bestellt; spart Generationen und bleibt stilgleich. Kein Zuschnittsskript im Repo: die Schnitte stehen in dieser Doku (Polygon `(56,8)-(164,8)-(164,56)-(147,56)-(147,126)-(74,126)-(74,56)-(56,56)` auf `t_tor`, Pfosten bei x < 97 und x > 227 auf `t_pappwand`); bei Übernahme in die Masse als `scripts/baue-hindernis-kern.py` bauen.
+
+## Bekannte Punkte für die Masse (PM-Sichtung 15.12. 13:33)
+
+- **Pappwand steht frontal statt in der Iso-Achse** (Planken und Zackenrand laufen im Bild senkrecht). Für die Masse neu als Iso-Schräge bestellen oder per Verzerrung (Scherung entlang der Laufrichtung) in die Achse bringen. Bis dahin nicht ins Spiel einbauen.
+- **Torturm** ist frontal; als Durchgang quer in der Mauer fehlt noch ein Bild mit Iso-Achse.
+- **Zuschnitt-Rezept für Zustände (gut, übernehmen):** erst ein gutes Bild bestellen, dann Zustände ohne Generation schneiden: Pfosten, Platten, Gras über Polygon-Maske und Farbfilter entfernen; Riss oder Loch als Figurform (Läufer) in die Alpha-Maske schneiden, entlang der Wand gescherrt, Rand leicht ausgefranst; zugeschnitten wird mit Pillow, danach `getbbox()` beschneiden. Als Skript `scripts/baue-hindernis-kern.py` umsetzen.
