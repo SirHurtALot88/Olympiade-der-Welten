@@ -57,10 +57,30 @@ Die Szenen sind gestellt, die Kurven keine Messung.
 
 Aus B in A übernehmen: Zweckbund beim gemeinsamen Tragen (Rammbock als Hindernis-Aufgabe auch ohne Burg). Aus C in A übernehmen: Barrikade und Fegearm als weitere benutzbare Hindernisse.
 
+## Chris' Entscheidung (15.12., 12:28)
+
+- **A und C gefallen, alle Momente nimmst du mit.** B bleibt als Reserve (Burg, Rammbock zu zweit), wird nicht weiterverfolgt.
+- **Das Mockup bleibt bewusst unverändert** und zeigt für C noch die Kriegskasse. Die neue Richtung für C steht nur als Text unten; gebaut oder gezeichnet ist nichts. Den Bau plant der Koordinator zentral.
+
+## Idee für C: der Wagen (Textvorschlag, nicht gezeichnet)
+
+Chris' Bild: wie bei Overwatch eine Fracht, die man hin und her schiebt. Sie kommt nur voran, wenn jemand direkt daneben steht, und wird zum Gegner gedrängt. Für vier Teams gedacht so:
+
+- **Ein Wagen auf einem Gleis in Kreuzform.** Er startet in der Mitte, jeder der vier Arme endet am Tor eines Teams. Gemalter Weg und Schienen, kein Gitter-Look.
+- **Er bewegt sich nur, wenn Figuren am Wagen stehen** und ihn schieben. Nähe gilt in Rechnung und Bild gleich (Schulter an Schulter), nie aus der Ferne. Ohne Schieber steht er.
+- **Welche Richtung?** Jedes schiebende Team entscheidet je Situation, auf welches Tor es zielt: auf den Führenden, auf einen Rivalen, auf den Schwächsten. Das ist Persönlichkeit und Lage, keine feste Regel und keine Quote. Wer zusammen schiebt, schiebt in eine Richtung. Das passt zu den Bündnissen aus A: zwei Teams schieben gemeinsam und teilen sich den Erfolg, bis einer das Gleis „verrät“ und umlenkt.
+- **Streit am Wagen:** Schieben mehrere Teams in verschiedene Richtungen, zählt, wer stärker schiebt. Bei Gleichstand steht er, so wie bei Overwatch. Man gewinnt den Wagen also, indem man die Schieber der anderen wegdrängt oder ausschaltet. Kämpfe entstehen damit von selbst am Wagen, nicht quer über das Feld.
+- **Punkte:** Strecke Richtung eines Tors bringt dem schiebenden Team laufend etwas, das Tor erreichen bringt einen großen Bonus. Der Wagen geht danach zurück in die Mitte. Wer weit hinten liegt, kann das Tor des Führenden anschieben und aufholen. Zahlen kommen später und erst nach Chris' Ja (Stempel, Messung am Ende).
+- **2 bis 6 Spieler je Team:** Am Wagen gibt es nur eine begrenzte Zahl Griffe, und jede zusätzliche Figur schiebt weniger als die davor. So überrollen sechs Figuren zwei nicht einfach, und die Frage „wer schiebt, wer deckt, wer hält den Rückraum“ wird zur Entscheidung. Stärke kommt aus den Werten der Figuren.
+- **Hindernisse und Fallen aus A und C bleiben nutzbar:** Barrikade auf dem Gleis, Fegearm am Rand, Pechfass gegen die Schieber. Eine Figur kann den Wagen auch blockieren, indem sie davor steht.
+- **Sichtbar:** Schieber haben Pose und Anstrengung am Wagen, die Kamera hält auf dem Wagen, die Anzeige zeigt Richtung und Fortschritt je Arm. Alles aus vorhandenen Figuren und Requisiten für Stufe 1; Wagen, Gleis und vier Tore in Iso wären neue Bestellungen (Probe-vor-Masse).
+- **Aufwand:** eigenes Format mit eigener Wertung, also Stempel, Rückweg, Fingerabdruck. Neu zu rechnen: Schiebekraft je Wagen, Richtungswahl der Teams, Gleichstand. Das ist ähnlich groß wie die Kriegskasse, aber leichter zu lesen.
+- **Offener Punkt:** Rollt der Wagen ohne Schieber zurück (wie bei Overwatch) oder bleibt er stehen? Zurückrollen macht es hektischer, Stehen macht es ruhiger. Vorschlag: stehen bleiben.
+
 ## Offene Fragen an Chris
 
-1. Welche Momente nimmst du mit (Häkchen, die Zeile oben rechts lässt sich kopieren)?
-2. A als Grundlage und B als gezogenes Zweitformat: passt das? C nur als Gedankenspiel?
+1. ~~Welche Momente?~~ Entschieden: alle.
+2. ~~Richtung?~~ Entschieden: A und C, B nur Reserve.
 3. Dürfen Verrat und Bündnis über das Spiel hinaus wirken (die Teams merken sich den Verrat für die Saison, Rivalität bleibt) oder nur innerhalb eines Spiels?
 
 ## Zum Mockup selbst
