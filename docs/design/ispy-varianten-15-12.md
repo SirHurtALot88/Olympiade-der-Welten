@@ -103,6 +103,12 @@ C ist die Richtung mit dem größten Aha-Effekt (man sieht, wer was weiß) und d
 - **Requisiten (frei bestellbar, in Iso und freigestellt):** Sternenuhr mit Zahnrädern, Lesepult, Räderwerk, Tor mit Rissen, Rätselsockel, Schlosskiste, Hinweiswand mit Zetteln, Tresor und Niete, Ablagetisch je Team.
 - **Effekte:** Lärmring, Fährtenlinie, Zahnräder, Zettel, Funken beim Aufspringen.
 
+## Entscheidung von Chris (15.12., 12:40)
+
+- **A, B und C sind alle gut und werden zu Spielweisen von I-Spy.** Sie ersetzen sich nicht, sondern sind verschiedene Rätsel-Arten, die je Halle und je Spiel unterschiedlich zusammengestellt werden, damit es nicht immer gleich wirkt. Alle gezeigten Momente sind gewünscht.
+- **Beide Teams, die gegeneinander antreten, bewegen sich frei im Raum und wirken aufeinander ein:** schubsen, kämpfen, ablenken, wie in Variante A gezeigt. Die Nähe-Regel und die Knack-Motor-Schutzregeln (Kontakt kostet nur Zeit, nie Punkte oder erarbeiteten Balken) bleiben.
+- **Mehr Assets:** Wie bei Takeshi soll ein Pool an Rätsel-Bausteinen bereitstehen, aus dem verschiedene Zusammenstellungen gebaut werden. Das ist ein eigener Konzept-Auftrag (Koordinator); hier wird nichts bestellt und nichts gebaut. Die drei offenen Fragen unten werden in diesem Auftrag mitgeklärt.
+
 ## Offene Fragen an Chris
 
 1. Soll es ein großes Rätsel mit vier Sternen und zwei Plätzen je Halle geben (A), und ein 5-Sterne-Rätsel nur gelegentlich als Höhepunkt?
