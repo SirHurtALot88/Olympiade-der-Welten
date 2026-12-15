@@ -53877,7 +53877,7 @@
   const TDM_B_KNOCHEN=Object.freeze([[12.6,3.4,false],[15.6,15.0,true],[7.6,9.8,false],[20.6,8.2,true]]);
   const TDM_B_FUSS_VORHANDEN={kessel:[17,34],knochen:[21,28]};   // schon vorhandene Bilder: Fusspunkt wie in der Hoellen-Welt (61-09)
   const TDM_B_FUSS_NAME={saeule_h0:"saeule_heil_a",saeule_h1:"saeule_heil_b",saeule_b0:"saeule_bruch_a",saeule_b1:"saeule_bruch_b",barri0:"barrikade_a",barri1:"barrikade_b",
-    tor_heim_zu:"tor_heim_zu",tor_heim_offen:"tor_heim_offen",tor_gast_zu:"tor_gast_zu",tor_gast_offen:"tor_gast_offen",kabine:"kabine"};
+    eis_barri:"eis_barrikade",tor_heim_zu:"tor_heim_zu",tor_heim_offen:"tor_heim_offen",tor_gast_zu:"tor_gast_zu",tor_gast_offen:"tor_gast_offen",kabine:"kabine"};
   function tdmBRequisiten(kr){
     const liste=[];
     const dazu=(gx,gy,fn)=>liste.push({gx,gy,t:kr.ey+kr.T*0.25*(gx+gy),zeichne:fn});
