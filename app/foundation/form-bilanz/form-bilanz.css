@@ -4,8 +4,8 @@
  * Schrift: nur die Tokens `--schrift-haus` (RaniraSeason) und `--schrift-zahl` (Barlow Condensed), beide lokal. Praefix `fbz-`.
  */
 .fbz {
-  --fbz-haus: var(--schrift-haus, "RaniraSeason", Georgia, serif);
-  --fbz-zahl: var(--schrift-zahl, "Barlow Condensed", "Roboto Condensed", "Arial Narrow", sans-serif);
+  --fbz-haus: var(--schrift-haus);
+  --fbz-zahl: var(--schrift-zahl);
   position: relative;
   display: flex;
   flex-direction: column;

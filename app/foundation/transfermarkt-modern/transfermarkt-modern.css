@@ -10,8 +10,8 @@
   --linie: rgba(244, 230, 196, 0.13); --linie-2: rgba(244, 230, 196, 0.3);
   --creme: #f4e6c4; --gold: #f0c35a; --tinte: #eef2f8; --leise: #9aa7ba; --stumm: #66738a;
   --heim: #f2a03d; --gast: #45b0c9; --gut: #62d394; --warn: #ff6058; --acht: #f3b54a;
-  --haus: "RaniraSeason", Georgia, "Times New Roman", serif;
-  --zahl: "Barlow Condensed", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --haus: var(--schrift-haus);
+  --zahl: var(--schrift-zahl);
   --r: calc(0.625 * var(--u));
   /* Freier Bereich: Breite ohne Schiene (~90 px), Höhe ohne Kopfzeile der Shell (~140 px). */
   --tmk-breite: calc(100vw - 96px);
