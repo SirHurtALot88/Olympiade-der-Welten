@@ -1,6 +1,6 @@
 # Schiris im TDM (Baustein P10, 15.12.; Umbau „nur echter Dreck“ am Abend)
 
-Baut auf dem Schiri-Kern (PR #2344), den Schiri-Figuren (PR #2350) und den Beziehungen (PR #2348) auf. Standard bleibt aus (Stempel `schiriRegel`, Server `OLY_SCHIRI`).
+Baut auf dem Schiri-Kern (PR #2344), den Schiri-Figuren (PR #2350) und den Beziehungen (PR #2348) auf. Server-Standard seit 16.12. an (Stempel `schiriRegel`, Server `OLY_SCHIRI`, siehe `einschalten-zeitfahren-tdm-15-12.md`).
 
 ## Chris' Anlass (15.12., 21:15)
 

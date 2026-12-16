@@ -1,6 +1,6 @@
 # Schiri im Zeitfahren (B3 angedockt, 15.12.)
 
-Kern: `docs/design/schiri-kern-15-12.md` (PR #2344, `lib/resolve/schiri-kern.ts`, Stempel `schiriRegel`). Figuren: PR #2350 (Okto Binde, Brando Bizeps). Beziehungen und Persönlichkeit: `beziehungen-b3b-zeitfahren-15-12.md`. **Die Regel bleibt aus** (Server-Standard), bis Chris sie freigibt (`OLY_SCHIRI=an`); Rückweg `OLY_SCHIRI=alt`. Keine Messläufe, die Zahlen sind Startwerte.
+Kern: `docs/design/schiri-kern-15-12.md` (PR #2344, `lib/resolve/schiri-kern.ts`, Stempel `schiriRegel`). Figuren: PR #2350 (Okto Binde, Brando Bizeps). Beziehungen und Persönlichkeit: `beziehungen-b3b-zeitfahren-15-12.md`. Die Regel ist seit 16.12. im Server-Standard **an** (`OLY_SCHIRI=an`); Rückweg `OLY_SCHIRI=alt`. Keine Messläufe, die Zahlen sind Startwerte.
 
 ## Was der Zuschauer sieht
 - Ein Schiedsrichter läuft am nahen Wegrand mit dem Feld (auf der Brücke am Rand der Fahrbahn). Beim Urteil geht er **seitlich hinter die Szene** (4 m hinter dem hinteren der beiden), nie zwischen Kamera und Akteur oder Ziel. Er folgt der Mitte des Feldes und ist mit der Spitze schneller (1,6-faches Tempo des Schnellsten), damit er nie weit zurückbleibt.

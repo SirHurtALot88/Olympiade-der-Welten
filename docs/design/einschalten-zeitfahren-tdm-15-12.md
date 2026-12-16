@@ -15,7 +15,7 @@ Der Weg: Der Server-Standard steht in `deploy/hetzner/docker-compose.yml` (Zeich
 
 Notbremsen (wirken sofort, auch mitten in der Saison): jeweils `aus-sofort` bzw. `alt-sofort` laut Kopf der Moduldatei in `lib/resolve/`.
 
-TDM-Front, TDM-Fläche und TDM-Hindernisse haben keinen eigenen Schalter, sie gehören zum Respawn-Format. Der Schiri (`OLY_SCHIRI`) bleibt vorerst **aus** (siehe Abschnitt 4).
+TDM-Front, TDM-Fläche und TDM-Hindernisse haben keinen eigenen Schalter, sie gehören zum Respawn-Format. Der Schiri (`OLY_SCHIRI`) ist seit 16.12. ebenfalls **an** (siehe Abschnitt 4).
 
 Nicht eingeschaltet (nicht verlangt): `OLY_FECHTEN_PLANKE`, `OLY_JURY`, die KI-Vorstandsverhandlung.
 
@@ -34,9 +34,15 @@ Der echte Stand CF1 (`new-game-1796654869247-gnyyyw`) steht nach dem Abbild vom 
 - Neues Spiel anlegen, im Spielplan eine Zeitfahren-Woche und eine TDM-Woche spielen. Im Kopf der Wertung steht dann „ZEITFAHREN“ bzw. „TDM“ mit Respawn-Text (nicht „BEST OF 3“). Genau das ist die Gegenprüfung für Punkt Z9/T12 der Lückenliste (Scorebug-Beschriftung).
 - Hat Chris in `deploy/hetzner/.env` selbst etwas gesetzt, gewinnt dieser nicht leere Wert: `grep -E "OLY_(TDM_FORMAT|SPIELER_BEZIEHUNGEN|ZEITFAHREN_RUNDFAHRT|STRECKEN_ABSCHNITTE|SCHIRI)" deploy/hetzner/.env`.
 
-## 4. Schiri
+## 4. Schiri (seit 16.12. an)
 
-Schiri im Zeitfahren (#2357) und im TDM (Baustein P10) sind gebaut, `OLY_SCHIRI` bleibt im Server-Standard **aus** (Chris, 15.12.: Er stellt die Foul-Regeln im TDM in Frage, weil Töten dort der Zweck ist und ein Platzverweis das Team in Unterzahl schwächt). Einschalten später mit `OLY_SCHIRI=an` in `deploy/hetzner/.env` oder durch Ändern des Standards in der compose-Datei.
+Schiri im Zeitfahren (#2357) und im TDM (#2364, nur echter Dreck: Spawn-Camping, Stoß in die Falle, Heiler von hinten) sind gebaut. Chris hat den Strafen-Katalog (#2362) am 16.12. beantwortet, damit ist die Regel freigegeben: **`OLY_SCHIRI` steht im Server-Standard auf `an`** (`deploy/hetzner/docker-compose.yml`, `auto-deploy.sh` rollt `main` aus).
+
+- **Wirkung:** nur neue Spiele ab Saison 1; laufende Spielstände erst ab dem nächsten Saisonwechsel (`neuErstAbSaisonwechsel`, gebuchte Spieltage behalten ihre Regel).
+- **Zeitfahren:** Zeitstrafe +5 s, Platzverweis aus der Etappe, nie Punktabzug. **TDM (Respawn):** Gelb, Zeitstrafe 15 s, Rot nur bei Wiederholung; Rempler, Block und Treffer werden nie gepfiffen.
+- **Rückweg:** `OLY_SCHIRI=alt` in `deploy/hetzner/.env` auf dem Server (ein nicht leerer Wert dort gewinnt gegen den compose-Standard); Wirkung ab dem nächsten gewerteten Spieltag. Eine leere Zeile genügt nicht, dann gilt der Standard `an`.
+- **Fingerabdruck der Wertung:** unverändert (der Stempel steht im Spielstand, die Prüfläufe laufen ohne Schalter).
+- **Nicht in dieser Stufe:** Strafen der übrigen 18 Disziplinen (Katalog `docs/design/dreck-katalog-15-12.md`), Beziehungs-Buchung der Fouls, Kommentar, Einsatzlisten-Anzeige, Mini-DM.
 
 ## 5. Was danach noch fehlt (Stand aus Lückenliste vom 15.12. und den Bau-Notizen; vor dem Planen einmal gegenprüfen)
 
