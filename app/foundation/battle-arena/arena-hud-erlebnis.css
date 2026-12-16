@@ -368,6 +368,10 @@
 .oly-arena-buehne[data-voll="1"][data-spieltag="0"] .ohe-groesse>.btn.an{background:rgba(240,195,90,.2);color:var(--gold);border-color:rgba(240,195,90,.55)}
 .oly-arena-buehne[data-voll="1"][data-spieltag="0"] .ohe-groesse>.btn.an kbd{color:var(--gold);border-color:rgba(240,195,90,.5)}
 .oly-arena-buehne[data-voll="1"][data-spieltag="0"] .ohe-groesse>.btn kbd{display:inline-block!important;font-variant-numeric:tabular-nums}
+/* TESTANSICHT: die Bedienleiste liegt nicht mehr ueber dem Hoehenprofil (Zeitfahren/Rundfahrt, Streifen am unteren Leinwandrand), sondern in einem eigenen
+   Randstreifen unter der Leinwand. Der Streifen ist Teil der Hauptspalte (padding-bottom von .arenaHaupt), die Leinwandbreite rechnet ihn also mit; rechts bleibt Platz fuer den schwebenden Knopf „Spieltagsergebnisse“. */
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"]:not([data-hud-pod="mini-dm"]) #p2 .arenaHaupt{padding-bottom:calc(3.2*var(--r) + 44px)}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"]:not([data-hud-pod="mini-dm"]) #p2 .arenaraum>.ctrl{bottom:-42px;right:176px}
 .ohe-groesse-pop{position:fixed;z-index:2000;width:260px;padding:12px 14px 14px;border-radius:10px;--linie-2:rgba(244,230,196,.30);--gold:#f0c35a;--creme:#f4e6c4;--tinte:#eef2f8;--leise:#9aa7ba;--stumm:#66738a;--acht:#f3b54a;--glas2:rgba(18,24,36,.96);--zahl:var(--schrift-zahl,"Barlow Condensed"),"Roboto Condensed","Arial Narrow",Arial,sans-serif;
   background:var(--glas2);border:1px solid var(--linie-2);box-shadow:0 10px 30px rgba(0,0,0,.55);font-family:var(--zahl);color:var(--tinte);text-transform:none;letter-spacing:0;text-align:left}
 .ohe-groesse-pop .ohe-groesse-kopf{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
