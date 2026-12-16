@@ -958,7 +958,7 @@ function AdsVerlauf({ v: v0, articleId }: { v: ArtikelVerlauf; articleId: string
             <thead>
               <tr>
                 <th title="Kalenderwoche (Tooltip der Zeile: Wochenanfang)">Woche</th>
-                <th className="r" title="Eingestellter Anzeigensatz dieser Woche (Satz, den LEC vorgegeben hat)">Satz</th>
+                <th className="r" title="Eingestellter Anzeigensatz, zeitgewichteter Mittelwert der Woche aus LECs Satz-Verlauf (Montag bis Sonntag; die laufende Woche bis jetzt)">Satz</th>
                 <th className="r" title="Tatsächlicher Satz: Anzeigengebühr geteilt durch Anzeigenumsatz">Ist</th>
                 <th className="r" title="Impressions über die Anzeige (beworbene Angebote)">Impr. Anz.</th>
                 <th className="r" title="Impressions organisch, ohne Anzeige">Impr. org.</th>

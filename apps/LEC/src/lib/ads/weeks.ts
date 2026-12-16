@@ -86,6 +86,17 @@ export function rateAt(history: RateStep[] | undefined, at: Date): number {
   return rate;
 }
 
+/** Zeitgewichteter Mittelwert des eingestellten Satzes im Zeitraum [from, to) in Prozent (Satz zu jedem Zeitpunkt wie `rateAt`); ohne Dauer der Satz zu `from`. */
+export function meanRate(history: RateStep[] | undefined, from: Date, to: Date): number {
+  const a = from.getTime();
+  const b = to.getTime();
+  if (b <= a) return rateAt(history, from);
+  const cuts = [a, ...(history ?? []).map((h) => h.since.getTime()).filter((t) => t > a && t < b), b];
+  let sum = 0;
+  for (let i = 0; i < cuts.length - 1; i++) sum += rateAt(history, new Date(cuts[i])) * (cuts[i + 1] - cuts[i]);
+  return sum / (b - a);
+}
+
 export interface RateChange {
   articleId: string;
   from: number;
