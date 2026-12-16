@@ -45,8 +45,10 @@ import { medaillenAktiv } from "@/lib/medaillen/medaillen-regel";
 import { tdmSerieFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
 import { WERTUNGS_MODUS_MARKE, wertungsModusAnzeige, wertungsModusFuer, type WertungsModus } from "@/lib/resolve/wertungs-modus";
+import { getBelastungsPauseMatchdayId } from "@/lib/fatigue/fatigue-injury-service";
 import { getLeagueOf } from "@/lib/season/league-split";
 import { getSeasonDisciplineSchedule, isViererPodDiscipline } from "@/lib/season/season-discipline-schedule";
+import { beschreibeBilanz, formatiereBilanz, summiereSaisonBilanz } from "@/lib/standings/standings-bilanz";
 
 export const SP_ACHSEN = ["pow", "spe", "men", "soc"] as const;
 export type SpAchse = (typeof SP_ACHSEN)[number];
@@ -65,6 +67,9 @@ export type SpTeam = {
   /** Tabellenplatz heute in der eigenen Liga (aus `seasonState.standings`), `null` ohne Wertung. */
   tabellenRang: number | null;
   tabellenPunkte: number | null;
+  /** Bilanz 3P-2P-U-N als Text ("0-8-2-4") und ihr Hover; `null` ohne gewertete Einsaetze. */
+  bilanz?: string | null;
+  bilanzTipp?: string | null;
 };
 
 export type SpDisziplin = {
@@ -198,6 +203,12 @@ export type SpTopSpieler = {
   /** Gewertet: PP des Spieltags. Vorschau: Stufe der Eignung (Nebel) als Text. */
   text: string;
   pp: number | null;
+  /** Kurzer Wert fuer die Anzeige: gewertet die PP ("5,4"), sonst die sichtbare Eignung (exakt "69" oder Stufe "60–70"). */
+  wert?: string;
+  /** `false`, wenn der Scouting-Nebel nur eine Stufe zeigt. */
+  exakt?: boolean;
+  /** Klassenfarbe (Achse der Klasse) fuer den Rahmen. */
+  achse?: SpAchse | null;
 };
 
 export type SpDiszZeile = {
@@ -222,6 +233,8 @@ export type SpielplanModell = {
   gewertetAnzahl: number;
   /** `false` ohne Saison-Spielplan der Paarungen (Manager-Spielstand): dann nur die Disziplinen-Ansicht. */
   hatPaarungen: boolean;
+  /** Spielfreie Erholung nach diesem Spieltag (Belastungsregel), `null` ohne Pause. */
+  pauseNach?: number | null;
   teams: SpTeam[];
   teamVon: Map<string, SpTeam>;
   disziplinen: SpDisziplin[];
@@ -289,9 +302,11 @@ export function baueSpielplanModell(input: {
 
   /* ---- Standings, Teams */
   const standings = gameState.seasonState.standings ?? {};
+  const bilanzen = summiereSaisonBilanz(gameState, gameState.season.id);
   const teams: SpTeam[] = gameState.teams.map((t) => {
     const logo = getTeamLogoModel(t);
     const s = standings[t.teamId];
+    const bi = bilanzen?.get(t.teamId) ?? null;
     return {
       teamId: t.teamId,
       name: t.name,
@@ -302,6 +317,8 @@ export function baueSpielplanModell(input: {
       mensch: Boolean(t.humanControlled),
       tabellenRang: s?.rank ?? null,
       tabellenPunkte: typeof s?.points === "number" ? s.points : null,
+      bilanz: bi ? formatiereBilanz(bi) : null,
+      bilanzTipp: bi ? beschreibeBilanz(bi) : null,
     };
   });
   const teamVon = new Map(teams.map((t) => [t.teamId, t] as const));
@@ -468,6 +485,9 @@ export function baueSpielplanModell(input: {
     tagesankerFuer: () => false,
   });
 
+  const pauseId = getBelastungsPauseMatchdayId(gameState);
+  const pauseNach = pauseId && matchdayIds.includes(pauseId) ? matchdayIds.indexOf(pauseId) + 1 : null;
+
   return {
     seasonId: gameState.season.id,
     saisonLabel: gameState.season.id.replace("season-", "Saison "),
@@ -475,6 +495,7 @@ export function baueSpielplanModell(input: {
     aktuellerTag,
     gewertetAnzahl,
     hatPaarungen,
+    pauseNach,
     teams,
     teamVon,
     disziplinen: katalog,
@@ -583,7 +604,8 @@ export function topSpieler(modell: SpielplanModell, teamId: string, disziplinId:
       .slice(0, max)
       .map((b) => {
         const s = spielerVon.get(b.playerId)!;
-        return { playerId: s.id, name: s.name, portraitSrc: s.portraitSrc, initials: s.initials, verletzt: s.verletzt, text: `${rund1(b.pp).toString().replace(".", ",")} PP`, pp: rund1(b.pp) };
+        const ppText = rund1(b.pp).toString().replace(".", ",");
+        return { playerId: s.id, name: s.name, portraitSrc: s.portraitSrc, initials: s.initials, verletzt: s.verletzt, text: `${ppText} PP`, pp: rund1(b.pp), wert: ppText, exakt: true, achse: s.klasseAchse };
       });
   }
   return modell.ranks.spieler
@@ -591,7 +613,7 @@ export function topSpieler(modell: SpielplanModell, teamId: string, disziplinId:
     .map((s) => ({ s, w: sichtWert(s, disziplinId) }))
     .sort((a, b) => b.w.sort - a.w.sort || a.s.name.localeCompare(b.s.name, "de"))
     .slice(0, max)
-    .map(({ s, w }) => ({ playerId: s.id, name: s.name, portraitSrc: s.portraitSrc, initials: s.initials, verletzt: s.verletzt, text: `Eignung ${w.text}`, pp: null }));
+    .map(({ s, w }) => ({ playerId: s.id, name: s.name, portraitSrc: s.portraitSrc, initials: s.initials, verletzt: s.verletzt, text: `Eignung ${w.text}`, pp: null, wert: w.text, exakt: w.exakt, achse: s.klasseAchse }));
 }
 
 /** Wertungs-Tabelle fuer die Anzeige eines Ergebnisses: "8 : 5" (E1). */

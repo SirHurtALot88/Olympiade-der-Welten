@@ -1,6 +1,6 @@
 // Sichtpruefung Spielplan (16.12., Aufraeumen) per HARNESS.
 //   OLY_APP_SQLITE_PATH=<kopie> npx tsx scripts/ranks-nebel-daten.ts <saveId> <ordner>/daten.json
-//   flock /tmp/oly-aufnahme.lock node scripts/aufnahme-spielplan-aufraeumen.mjs <ordner> [1920x1080] <praefix>
+//   [SP_QUERY="?st=7&blick=<Teamcode>"] flock /tmp/oly-aufnahme.lock node scripts/aufnahme-spielplan-aufraeumen.mjs <ordner> [1920x1080,2560x1440] <praefix>
 import { build } from "esbuild";
 import { chromium } from "playwright";
 import { createServer } from "node:http";
@@ -59,7 +59,7 @@ try {
     const fehler = [];
     page.on("pageerror", (e) => fehler.push(String(e)));
     page.on("console", (m) => { if (m.type() === "error") fehler.push(m.text()); });
-    await page.goto(`http://localhost:${port}/`);
+    await page.goto(`http://localhost:${port}/${process.env.SP_QUERY || ""}`);
     await page.waitForFunction(() => document.title === "harness-bereit", null, { timeout: 90000 }).catch(() => console.log("Harness nicht bereit", fehler.slice(0, 3)));
     await page.waitForTimeout(1500);
     await page.screenshot({ path: path.join(OUT, `${PRAEFIX}-spielplan-${w}.png`) });

@@ -18,7 +18,7 @@ import { baueSpielplanModell, SP_ACHSEN, type SpAchse } from "@/lib/foundation/s
 import SpielplanDisziplinen from "./SpielplanDisziplinen";
 import SpielplanKalender from "./SpielplanKalender";
 import SpielplanSaison from "./SpielplanSaison";
-import { Wappen, kuerzelVon, type SpAnsicht, type SpKontext } from "./spielplan-teile";
+import { Wappen, type SpAnsicht, type SpKontext } from "./spielplan-teile";
 import "./spielplan-modern.css";
 import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 
@@ -141,20 +141,13 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
     onNavigate,
   };
 
-  /* ---- Kopf */
-  const naechster = modell.tage[modell.aktuellerTag - 1] ?? null;
-  const blickWege = modell.wege.get(ctx.blickId) ?? [];
-  const wNext = blickWege[modell.aktuellerTag - 1];
-  const gegnerNext = wNext?.gegnerId ? modell.teamVon.get(wNext.gegnerId) : undefined;
-  const eigen = ctx.blickId === ownTeamId;
-
   const ligaTeams = useMemo(
     () => [...modell.teams].filter((t) => t.liga === liga).sort((a, b) => (a.tabellenRang ?? 99) - (b.tabellenRang ?? 99) || a.name.localeCompare(b.name, "de")),
     [modell.teams, liga],
   );
   const wichtigeDisz = modell.disziplinen;
 
-  /* ---- Eine Kopfzeile: Reiter, Liga, Blick auf, Disziplin (Chris 16.12.: Navigation plus höchstens eine Reiterzeile), rechts die Kennzahlen */
+  /* ---- Eine Kopfzeile: Reiter, Liga, Blick auf (Chris 16.12.: Navigation plus hoechstens eine Reiterzeile). Der Disziplin-Filter wirkt nur im Kalender. */
   const filter =
     ansicht === "disziplinen" ? null : (
       <div className="spl-fbar" role="group" aria-label="Filter" data-testid="spielplan-filter">
@@ -167,7 +160,7 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
           ))}
         </span>
         <span className="gk">Blick auf</span>
-        <span className="wahl" data-bc-tip="Dein Team oder ein anderes Team der Liga: sein Weg und seine Spiele werden hervorgehoben" tabIndex={0}>
+        <span className="wahl" data-bc-tip="Dein Team oder ein anderes Team der Liga: sein Weg und seine Spiele werden gezeigt" tabIndex={0}>
           <Wappen team={blickTeam ?? undefined} klasse="s" />
           <select className="spl-sel" aria-label="Blick auf ein Team" value={ctx.blickId} onChange={(e) => setBlick(e.target.value)} data-testid="spielplan-blick-wahl">
             {ligaTeams.map((t) => (
@@ -178,19 +171,23 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
             ))}
           </select>
         </span>
-        <span className="gk">Disziplin</span>
-        <span className="wahl" data-bc-tip="Zeigt in der Leiste der Spieltage nur die Termine dieser Disziplin" tabIndex={0}>
-          {dFilter && getDisciplineIconSrc(dFilter, "") ? <DisziplinIkon disciplineId={dFilter} label="" size="1.3em" rand="0" /> : null}
-          <select className="spl-sel" aria-label="Disziplin" value={dFilter ?? ""} onChange={(e) => setD(e.target.value || null)} data-testid="spielplan-disziplin-wahl">
-            <option value="">Alle</option>
-            {wichtigeDisz.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-                {d.pod ? " (Vierergruppe)" : ""}
-              </option>
-            ))}
-          </select>
-        </span>
+        {ansicht === "kalender" ? (
+          <>
+            <span className="gk">Disziplin</span>
+            <span className="wahl" data-bc-tip="Hebt im Kalender nur die Termine dieser Disziplin hervor" tabIndex={0}>
+              {dFilter && getDisciplineIconSrc(dFilter, "") ? <DisziplinIkon disciplineId={dFilter} label="" size="1.3em" rand="0" /> : null}
+              <select className="spl-sel" aria-label="Disziplin" value={dFilter ?? ""} onChange={(e) => setD(e.target.value || null)} data-testid="spielplan-disziplin-wahl">
+                <option value="">Alle</option>
+                {wichtigeDisz.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                    {d.pod ? " (Vierergruppe)" : ""}
+                  </option>
+                ))}
+              </select>
+            </span>
+          </>
+        ) : null}
       </div>
     );
 
@@ -209,29 +206,8 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
           </button>
         ))}
       </nav>
+      <span className="sp" />
       {filter}
-      <div className="spl-kpis">
-        <div>
-          <small>Als Nächstes</small>
-          <strong className="bc-t">ST {modell.aktuellerTag}</strong>
-          <span>{naechster ? naechster.slots.map((s) => kuerzelVon(s.disziplinId, s.name)).join(" + ") : "–"}</span>
-        </div>
-        <div>
-          <small>{eigen ? "Dein Gegner" : `Gegner ${blickTeam?.kuerzel ?? ""}`}</small>
-          <strong className="bc-t">{gegnerNext?.kuerzel ?? (wNext?.nurGruppen ? "Gruppen" : "–")}</strong>
-          <span>{wNext ? (wNext.heim ? "Heim" : "Auswärts") : ""}</span>
-        </div>
-        <div>
-          <small>Gewertet</small>
-          <strong className="bc-t">{modell.gewertetAnzahl}</strong>
-          <span>von {modell.anzahlTage}</span>
-        </div>
-        <div>
-          <small>Punkte</small>
-          <strong className="bc-t">{blickTeam?.tabellenPunkte ?? "–"}</strong>
-          <span>{blickTeam?.tabellenRang != null ? `${blickTeam.tabellenRang}. Liga ${blickTeam.liga}` : "noch keine Wertung"}</span>
-        </div>
-      </div>
     </header>
   );
 

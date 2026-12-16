@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 
 const lies = (pfad: string) => readFileSync(join(process.cwd(), pfad), "utf8");
 const ORDNER = "app/foundation/spielplan-modern";
-const DATEIEN = ["SpielplanModern.tsx", "SpielplanSaison.tsx", "SpielplanKalender.tsx", "SpielplanDisziplinen.tsx", "spielplan-teile.tsx"];
+const DATEIEN = ["SpielplanModern.tsx", "SpielplanSaison.tsx", "SpielplanWeg.tsx", "SpielplanSpiel.tsx", "SpielplanAndere.tsx", "SpielplanLage.tsx", "SpielplanKalender.tsx", "SpielplanDisziplinen.tsx", "spielplan-teile.tsx"];
 const TSX = Object.fromEntries(DATEIEN.map((d) => [d, lies(`${ORDNER}/${d}`)])) as Record<string, string>;
 const ALLE = Object.values(TSX).join("\n");
 const CSS = lies(`${ORDNER}/spielplan-modern.css`);
@@ -41,7 +41,7 @@ describe("Jede im Markup benutzte Klasse spl-* ist im eigenen Stil definiert", (
   const tokens = new Set<string>();
   for (const m of ALLE.matchAll(/spl-[a-z0-9-]+/g)) tokens.add(m[0]);
   it("die Extraktion findet die Kernklassen (sonst prüft der Test nichts)", () => {
-    for (const kern of ["spl-pan", "spl-leiste", "spl-stk", "spl-du", "spl-pd", "spl-blick", "spl-kal", "spl-tbl", "spl-tag"]) expect([...tokens]).toContain(kern);
+    for (const kern of ["spl-pan", "spl-weg", "spl-wr", "spl-spiel", "spl-dp", "spl-andere", "spl-lage", "spl-kal", "spl-tbl", "spl-tag"]) expect([...tokens]).toContain(kern);
   });
   it.each([...tokens].sort())("%s ist in spielplan-modern.css definiert", (klasse) => {
     expect(CSS).toMatch(new RegExp(`\\.${klasse}[\\s.,:{[>)#]`));
@@ -63,25 +63,23 @@ describe("Stil: Schrift nur über die Tokens, alles unter der Wurzelklasse", () 
     expect(CSS).toContain("--spu: clamp(");
   });
   it("RaniraSeason für Namen und Überschriften, Barlow Condensed für Zahlen: Namen laufen über --spl-haus", () => {
-    expect(CSS).toMatch(/\.spl-du \.tm2 b \{[^}]*var\(--spl-haus\)/);
+    expect(CSS).toMatch(/\.spl-andere \.tm2 b \{[^}]*var\(--spl-haus\)/);
     expect(CSS).toMatch(/\.spl-pk h2 \{[^}]*var\(--spl-haus\)/);
   });
 });
 
 describe("Ergebnis: nur E1 groß, der Rohwert nur im Hover (Chris 24.11. Nr. 11)", () => {
-  const saison = TSX["SpielplanSaison.tsx"]!;
+  const andere = TSX["SpielplanAndere.tsx"]!;
+  const spiel = TSX["SpielplanSpiel.tsx"]!;
   it("rohText steht nur in Hover-Attributen (data-bc-tip), nie im sichtbaren Text", () => {
-    const treffer = [...ALLE.matchAll(/rohText\(/g)].length;
-    expect(treffer).toBeGreaterThan(0);
-    // jede Verwendung in den Ansichten ist ein Tooltip-Text oder fließt in `tipp`
-    expect(saison).toMatch(/const roh = rohText\(e\?\.roh\)/);
-    expect(saison).toMatch(/data-bc-tip=\{tipp\}/);
-    expect(saison).toMatch(/data-bc-tip=\{rohText\(seite\.roh\)/);
-    expect(saison).not.toMatch(/<small[^>]*>\{roh/);
+    expect(andere).toMatch(/data-bc-tip=\{slot\.pod \? "Platz in der Vierergruppe" : \(rohText\(e\?\.roh\)/);
+    expect(spiel).toMatch(/mittelTipp = \[rohText\(e\?\.roh\)/);
+    expect(andere + spiel).not.toMatch(/<small[^>]*>\{roh/);
   });
-  it("der große Wert ist das E1-Ergebnis", () => {
-    expect(saison).toContain("e1Text(e.e1)");
-    expect(saison).toContain("E1");
+  it("der große Wert ist das E1-Ergebnis (0 bis 10 je Seite)", () => {
+    expect(andere).toContain("e.e1[0]");
+    expect(spiel).toContain("e.e1[0]");
+    expect(spiel).toContain("Ergebnis 0 bis 10 je Seite");
   });
 });
 
@@ -95,8 +93,8 @@ describe("Wertungsmodus: Marken aus der einen Quelle, je Disziplin und Spieltag 
     expect(ALLE).not.toMatch(/>\s*Team-Score\s*</);
     expect(ALLE).not.toMatch(/>\s*Solo-Duelle\s*</);
   });
-  it("Leiste, Spieltag-Kopf und Tabelle zeigen den Modus", () => {
-    expect(TSX["SpielplanSaison.tsx"]).toContain("<ModusMarke");
+  it("Disziplin-Karte und Tabelle zeigen den Modus", () => {
+    expect(TSX["SpielplanSpiel.tsx"]).toContain("<ModusMarke");
     expect(TSX["SpielplanDisziplinen.tsx"]).toContain("WERTUNGS_MODUS_MARKE");
     expect(TSX["SpielplanDisziplinen.tsx"]).toContain('key: "wertung"');
   });
@@ -151,10 +149,11 @@ describe("W4-Absichten der alten Seite, auf die neue umgestellt", () => {
 });
 
 describe("Mockup-Funktionen sind da (Abgleich 29.11.)", () => {
-  it("drei Ansichten, Leiste der Spieltage, Filter Liga, Blick, Disziplin, Achse", () => {
+  it("drei Ansichten, Dein Weg als Navigation der Spieltage, Filter Liga, Blick, Disziplin, Achse", () => {
     const m = TSX["SpielplanModern.tsx"]!;
     for (const a of ['"saison"', '"kalender"', '"disziplinen"']) expect(m).toContain(a);
-    expect(TSX["SpielplanSaison.tsx"]).toContain("spl-leiste");
+    expect(TSX["SpielplanWeg.tsx"]).toContain("spl-weg");
+    expect(TSX["SpielplanWeg.tsx"]).toContain("ctx.setSt(w.nr)");
     expect(m).toContain("spielplan-liga-");
     expect(m).toContain("Blick auf");
     expect(TSX["SpielplanDisziplinen.tsx"]).toContain("spielplan-achse-");
@@ -170,28 +169,36 @@ describe("Mockup-Funktionen sind da (Abgleich 29.11.)", () => {
   });
 });
 
-describe("Aufräumen (Chris 16.12.): jede Paarung nur einmal, Erklärungen im Hover, eine Haupt-Schaltfläche, eine Kopfzeile", () => {
+describe("Neuer Spielplan (Mockup 17.12.): jede Information genau einmal", () => {
   const saison = TSX["SpielplanSaison.tsx"]!;
   const modern = TSX["SpielplanModern.tsx"]!;
-  it("zwei Duell-Disziplinen teilen sich EINE Paarungsliste (eine Zeile je Paarung, je Disziplin eine Spalte)", () => {
-    expect(saison).toContain("<DuellListe");
-    expect(saison).toContain("const gemeinsam = tag.slots.every((s) => !s.pod)");
-    expect(saison).toContain("spl-dkopf kombi");
+  it("vier Bausteine: Dein Weg, Dein Spiel, Die anderen Spiele, Die Lage; keine Leiste und keine zweite Blick-Tafel mehr", () => {
+    for (const b of ["<SpielplanWeg", "<SpielplanSpiel", "<SpielplanAndere", "<SpielplanLage"]) expect(saison).toContain(b);
+    expect(ALLE).not.toContain("spl-leiste");
+    expect(ALLE).not.toContain("spl-blick");
+    expect(ALLE).not.toContain("Was danach kommt");
   });
-  it("Erklärzeilen sind kein offener Text mehr: Hover am Info-Zeichen, kein „Kaderstärke-Rang“ unter den Zahlen", () => {
-    expect(saison).toContain("spl-info");
-    expect(saison).not.toMatch(/<small>Kaderstärke-Rang/);
-    expect(saison).not.toMatch(/<small className="u">/);
+  it("das Spiel des Blick-Teams steht oben und nicht noch einmal in der Liste der anderen Spiele", () => {
+    expect(TSX["SpielplanAndere.tsx"]).toMatch(/p\.heim !== ctx\.blickId && p\.gast !== ctx\.blickId/);
   });
-  it("keine zweite Haupt-Schaltfläche in der Blick-Tafel (die Taktik-Schaltfläche sitzt oben in der Seitenleiste)", () => {
-    expect(saison).not.toContain("spielplan-einsatzliste");
-    expect(saison).not.toMatch(/spl-knopf haupt/);
+  it("Forecast und Stake kommen aus der Prognose-Datei, nie aus der Seite", () => {
+    expect(saison).toContain("prognoseEnde");
+    expect(saison).toContain("stakeFuerTag");
+    expect(TSX["SpielplanWeg.tsx"]).toContain("erwartungTag");
   });
-  it("Liga, Blick auf und Disziplin sitzen in der Kopfzeile, nicht in einer eigenen Leiste darunter", () => {
-    expect(modern).toContain("{filter}\n      <div className=\"spl-kpis\">");
+  it("Erklärungen stehen im Hover (data-bc-tip), kein offener Fließtext; keine Kennzahlen-Zeile mehr", () => {
+    expect(ALLE).toContain("data-bc-tip");
+    expect(modern).not.toContain("spl-kpis");
+  });
+  it("Liga, Blick auf (und im Kalender die Disziplin) sitzen in der Kopfzeile neben den Reitern", () => {
+    expect(modern).toContain("{filter}\n    </header>");
     expect(modern).not.toContain('className="spl-pan spl-fbar"');
   });
   it("Namen werden am Rand nicht abgeschnitten (kursive Schrift braucht Luft, „Royal Court“)", () => {
-    expect(CSS).toMatch(/\.spl-du \.tm2 b \{[^}]*padding: 0\.1em 0\.3em/);
+    expect(CSS).toMatch(/\.spl-andere \.tm2 b \{[^}]*padding: 0\.1em 0\.3em/);
+  });
+  it("Nebel: Schlüsselspieler kommen über topSpieler (sichtWert), nie über Rohwerte", () => {
+    expect(TSX["SpielplanSpiel.tsx"]).toContain("topSpieler(");
+    expect(ALLE).not.toMatch(/\.roh\.(ges|achsen|eignung)/);
   });
 });
