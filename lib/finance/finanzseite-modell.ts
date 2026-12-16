@@ -71,6 +71,21 @@ export type FinanzSeiteModell = {
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
+/**
+ * Aufteilung des Startbalkens (Chris 16.12.): Startbudget, Kaeufe und Verkaeufe des Startfensters.
+ * Nur Anzeige; die Summe aller Teile ist die Netto-Startkasse (der Balken „Start“).
+ */
+export function startAufteilung(zeilen: KontoauszugZeile[]): { budget: number; kaeufe: number; verkaeufe: number; rest: number } {
+  const summe = (f: (z: KontoauszugZeile) => boolean) => r2(zeilen.filter(f).reduce((x, z) => x + z.betrag, 0));
+  const kader = (z: KontoauszugZeile) => z.art === "kaderaufbau" || z.art === "transfer_kauf" || z.art === "transfer_verkauf";
+  return {
+    budget: summe((z) => z.art === "startkasse"),
+    kaeufe: summe((z) => kader(z) && z.betrag < 0),
+    verkaeufe: summe((z) => kader(z) && z.betrag > 0),
+    rest: summe((z) => z.art !== "startkasse" && !kader(z)),
+  };
+}
+
 function saisonNummer(id: string): number {
   return Number(/(\d+)\s*$/.exec(id)?.[1] ?? 1);
 }
@@ -109,7 +124,8 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
     if (z.phase === "saisonende") endeZeilen.push(z);
     else if (z.phase === "saison") {
       const t = spieltagVon(gameState, z.matchdayId);
-      if (t == null) startZeilen.push(z);
+      // Startfenster (Chris 16.12.): Kaeufe/Verkaeufe des Kaderaufbaus vor Spieltag 1 gehoeren zum Start, nicht zu Spieltag 1.
+      if (t == null || (t === 1 && z.art === "kaderaufbau")) startZeilen.push(z);
       else (zeilenNachSt.get(t) ?? zeilenNachSt.set(t, []).get(t)!).push(z);
     } else startZeilen.push(z);
   }
