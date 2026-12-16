@@ -121,6 +121,8 @@ def ohne_lose(im, abstand=1, klein=40):
 # Bodenflecken (Gras, Erde), die pixflux trotz "no ground patch" einbaut: Farben mit Toleranz, nur unterhalb der Zeile ab
 BODEN = {
     "wald_fuchs": ([(103, 139, 90), (63, 85, 51), (200, 247, 134), (88, 67, 80)], 58, 26),
+    "wueste_kaktus": ([(236, 195, 144), (215, 169, 114), (187, 137, 92)], 56, 14),
+    "wueste_skorpion": ([(186, 174, 129), (181, 168, 125)], 48, 14),
     "wald_pilz": ([(79, 64, 88), (35, 63, 26), (41, 73, 32), (104, 167, 71), (241, 173, 12), (162, 101, 6), (23, 20, 43)], 64, 30),
 }
 

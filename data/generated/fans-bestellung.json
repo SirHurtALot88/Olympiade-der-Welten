@@ -2312,5 +2312,361 @@
    "wald_igel__buhen-08.png"
   ],
   "bilder": 9
+ },
+ "wueste_kaktus": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby cactus creature spectator, a round green cactus body with two stubby cactus arms, small white spines, a pink flower on top of the head, a cheerful face with big eyes, a little clay pot as feet. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, sun-baked desert fantasy, sandstone and gold, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16761,
+  "zweck": "Wueste-Fan 1: Kaktuswesen",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:49:09Z",
+  "gen_vorher": 1323.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1322.032,
+  "dateien": [
+   "wueste_kaktus.png"
+  ]
+ },
+ "wueste_skorpion": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby scorpion spectator standing upright on two stubby legs, a sandy brown armored body, two big pincers held up in front, a curled tail with a stinger over the back, big shiny black eyes, a grumpy proud face. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, sun-baked desert fantasy, sandstone and gold, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16762,
+  "zweck": "Wueste-Fan 2: Skorpion",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:49:29Z",
+  "gen_vorher": 1322.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1321.032,
+  "dateien": [
+   "wueste_skorpion.png"
+  ]
+ },
+ "wueste_schakal": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby jackal spectator standing upright, sleek black fur with golden markings, very tall pointed ears, a long snout with a wide happy grin, a gold collar with a blue gem, a short bushy tail. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, sun-baked desert fantasy, sandstone and gold, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16763,
+  "zweck": "Wueste-Fan 3: Schakal",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:49:55Z",
+  "gen_vorher": 1321.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1320.032,
+  "dateien": [
+   "wueste_schakal.png"
+  ]
+ },
+ "wueste_mumie": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby mummy spectator, a body wrapped in dirty linen bandages with loose ends, one big glowing yellow eye visible in the gap of the bandages on the face, a gold bracelet, sand falling from the bandages. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, sun-baked desert fantasy, sandstone and gold, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16764,
+  "zweck": "Wueste-Fan 4: Mumie",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:50:18Z",
+  "gen_vorher": 1320.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1319.032,
+  "dateien": [
+   "wueste_mumie.png"
+  ]
+ },
+ "wueste_kaktus__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16761,
+  "frame_count": 8,
+  "zweck": "Wueste-Fan 1: Kaktuswesen / jubel",
+  "datum": "2026-12-16T23:50:48Z",
+  "gen_vorher": 1319.032,
+  "status": "ok",
+  "job": "0c7a029f-a302-427d-86ad-6ae8d2b8a591",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1319.032,
+  "dateien": [
+   "wueste_kaktus__jubel-00.png",
+   "wueste_kaktus__jubel-01.png",
+   "wueste_kaktus__jubel-02.png",
+   "wueste_kaktus__jubel-03.png",
+   "wueste_kaktus__jubel-04.png",
+   "wueste_kaktus__jubel-05.png",
+   "wueste_kaktus__jubel-06.png",
+   "wueste_kaktus__jubel-07.png",
+   "wueste_kaktus__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "wueste_kaktus__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16761,
+  "frame_count": 8,
+  "zweck": "Wueste-Fan 1: Kaktuswesen / buhen",
+  "datum": "2026-12-16T23:51:12Z",
+  "gen_vorher": 1318.032,
+  "status": "ok",
+  "job": "97e47d02-0648-4891-90ec-31e9db5834c5",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1317.032,
+  "dateien": [
+   "wueste_kaktus__buhen-00.png",
+   "wueste_kaktus__buhen-01.png",
+   "wueste_kaktus__buhen-02.png",
+   "wueste_kaktus__buhen-03.png",
+   "wueste_kaktus__buhen-04.png",
+   "wueste_kaktus__buhen-05.png",
+   "wueste_kaktus__buhen-06.png",
+   "wueste_kaktus__buhen-07.png",
+   "wueste_kaktus__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "wueste_skorpion__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16762,
+  "frame_count": 8,
+  "zweck": "Wueste-Fan 2: Skorpion / jubel",
+  "datum": "2026-12-16T23:51:36Z",
+  "gen_vorher": 1317.032,
+  "status": "ok",
+  "job": "314694d9-9ffc-4a82-a115-040a5053f377",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1317.032,
+  "dateien": [
+   "wueste_skorpion__jubel-00.png",
+   "wueste_skorpion__jubel-01.png",
+   "wueste_skorpion__jubel-02.png",
+   "wueste_skorpion__jubel-03.png",
+   "wueste_skorpion__jubel-04.png",
+   "wueste_skorpion__jubel-05.png",
+   "wueste_skorpion__jubel-06.png",
+   "wueste_skorpion__jubel-07.png",
+   "wueste_skorpion__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "wueste_skorpion__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16762,
+  "frame_count": 8,
+  "zweck": "Wueste-Fan 2: Skorpion / buhen",
+  "datum": "2026-12-16T23:51:56Z",
+  "gen_vorher": 1316.032,
+  "status": "ok",
+  "job": "56ce1e58-a21e-445a-a987-fa3b04047bcf",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1315.032,
+  "dateien": [
+   "wueste_skorpion__buhen-00.png",
+   "wueste_skorpion__buhen-01.png",
+   "wueste_skorpion__buhen-02.png",
+   "wueste_skorpion__buhen-03.png",
+   "wueste_skorpion__buhen-04.png",
+   "wueste_skorpion__buhen-05.png",
+   "wueste_skorpion__buhen-06.png",
+   "wueste_skorpion__buhen-07.png",
+   "wueste_skorpion__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "wueste_schakal__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16763,
+  "frame_count": 8,
+  "zweck": "Wueste-Fan 3: Schakal / jubel",
+  "datum": "2026-12-16T23:52:26Z",
+  "gen_vorher": 1315.032,
+  "status": "ok",
+  "job": "a1e0bd97-c597-493c-b8d4-e601a31efe90",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1315.032,
+  "dateien": [
+   "wueste_schakal__jubel-00.png",
+   "wueste_schakal__jubel-01.png",
+   "wueste_schakal__jubel-02.png",
+   "wueste_schakal__jubel-03.png",
+   "wueste_schakal__jubel-04.png",
+   "wueste_schakal__jubel-05.png",
+   "wueste_schakal__jubel-06.png",
+   "wueste_schakal__jubel-07.png",
+   "wueste_schakal__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "wueste_schakal__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16763,
+  "frame_count": 8,
+  "zweck": "Wueste-Fan 3: Schakal / buhen",
+  "datum": "2026-12-16T23:52:45Z",
+  "gen_vorher": 1314.032,
+  "status": "ok",
+  "job": "0632987e-1ca2-4d01-b087-44b873b1e3a4",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1314.032,
+  "dateien": [
+   "wueste_schakal__buhen-00.png",
+   "wueste_schakal__buhen-01.png",
+   "wueste_schakal__buhen-02.png",
+   "wueste_schakal__buhen-03.png",
+   "wueste_schakal__buhen-04.png",
+   "wueste_schakal__buhen-05.png",
+   "wueste_schakal__buhen-06.png",
+   "wueste_schakal__buhen-07.png",
+   "wueste_schakal__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "wueste_mumie__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16764,
+  "frame_count": 8,
+  "zweck": "Wueste-Fan 4: Mumie / jubel",
+  "datum": "2026-12-16T23:53:02Z",
+  "gen_vorher": 1313.032,
+  "status": "ok",
+  "job": "18d93a2a-93d0-42ce-9825-c8c716d62298",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1313.032,
+  "dateien": [
+   "wueste_mumie__jubel-00.png",
+   "wueste_mumie__jubel-01.png",
+   "wueste_mumie__jubel-02.png",
+   "wueste_mumie__jubel-03.png",
+   "wueste_mumie__jubel-04.png",
+   "wueste_mumie__jubel-05.png",
+   "wueste_mumie__jubel-06.png",
+   "wueste_mumie__jubel-07.png",
+   "wueste_mumie__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "wueste_mumie__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16764,
+  "frame_count": 8,
+  "zweck": "Wueste-Fan 4: Mumie / buhen",
+  "datum": "2026-12-16T23:53:32Z",
+  "gen_vorher": 1312.032,
+  "status": "ok",
+  "job": "360ad309-fe69-4f0c-864a-4ba3c1f86ddf",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1312.032,
+  "dateien": [
+   "wueste_mumie__buhen-00.png",
+   "wueste_mumie__buhen-01.png",
+   "wueste_mumie__buhen-02.png",
+   "wueste_mumie__buhen-03.png",
+   "wueste_mumie__buhen-04.png",
+   "wueste_mumie__buhen-05.png",
+   "wueste_mumie__buhen-06.png",
+   "wueste_mumie__buhen-07.png",
+   "wueste_mumie__buhen-08.png"
+  ],
+  "bilder": 9
  }
 }
