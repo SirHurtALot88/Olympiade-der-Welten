@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Karte „Agenten-Zugang (nur lesen)“ in den Einstellungen (16.12., Chris). Nur fuer Chris' Konto sichtbar (die Route antwortet sonst 403 und die Karte
+ * Karte „Agenten-Zugang (nur lesen)“ in den Einstellungen (16.12., Chris). Nur fuer Chris' Konto sichtbar (die Route meldet sonst sichtbar:false und die Karte
  * bleibt weg). Das neue Token wird genau einmal gezeigt; danach gibt es nur noch die Endung und „Sperren“. Server: `app/api/auth/agent-token/route.ts`.
  */
 import { useEffect, useState } from "react";
@@ -29,7 +29,8 @@ export function AgentenZugangKarte() {
     fetch("/api/auth/agent-token", { cache: "no-store" })
       .then(async (antwort) => {
         if (!antwort.ok || !aktiv) return;
-        const daten = (await antwort.json()) as { tokens: Eintrag[] };
+        const daten = (await antwort.json()) as { sichtbar?: boolean; tokens: Eintrag[] };
+        if (daten.sichtbar === false) return;
         setTokens(daten.tokens);
         setSichtbar(true);
       })
