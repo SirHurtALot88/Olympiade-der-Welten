@@ -392,6 +392,7 @@ function Symbole() {
         <symbol id="ohe-hud" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M8 9v11" /></symbol>
         <symbol id="ohe-voll" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></symbol>
         <symbol id="ohe-grs" viewBox="0 0 24 24"><path d="M5 19V5M5 12h10M19 8l-3 4 3 4M9 8L6 12l3 4" /><path d="M19 5v14" /></symbol>
+        <symbol id="ohe-qs" viewBox="0 0 24 24"><path d="M4 5l8 7-8 7zM13 5l8 7-8 7z" /></symbol>
         <symbol id="ohe-hlp" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M9.2 9.4a2.9 2.9 0 0 1 5.6.9c0 1.9-2.8 2.3-2.8 4M12 17.4v.2" /></symbol>
       </defs>
     </svg>
@@ -425,6 +426,8 @@ export default function ArenaHudErlebnis({
   kontext,
   disziplinName,
   wiedergabe = null,
+  onQuickSim,
+  quickSimLaeuft = false,
 }: {
   /** Der Container, in den der Host den Motor einhaengt (`containerRef`). */
   container: HTMLElement | null;
@@ -444,6 +447,12 @@ export default function ArenaHudErlebnis({
    * Spielstand -- dann stehen am Ende NICHT die gebuchten Zahlen neben dem anderen Spiel, sondern ein ehrlicher Hinweis.
    */
   wiedergabe?: ArenaWiedergabe;
+  /**
+   * QUICK-SIM (16.12.): rechnet das Spiel sofort bis zum Ergebnis durch (Motor `schnellDurch`, derselbe Verlauf wie beim Zuschauen,
+   * nur ohne Anschauen). Der Knopf steht in der Bedienleiste, in der Testansicht wie am Spieltag. Das Ergebnis erscheint erst danach.
+   */
+  onQuickSim?: () => void;
+  quickSimLaeuft?: boolean;
 }) {
   const [stand, setStand] = useState<HudMotorStand | null>(null);
   // PROFIL KAMPF (TDM hinter dem Stempel arenaKern, P3): Lesesonde des Motors, gleicher Takt wie die Hauptlesung.
@@ -1905,6 +1914,24 @@ export default function ArenaHudErlebnis({
   );
   const bedien = ziele.leiste ? (
     <>
+      {onQuickSim ? (
+        <button
+          type="button"
+          className="btn g ohe-knopf ohe-quicksim"
+          title="Quick-Sim: rechnet das Spiel sofort bis zum Ergebnis durch. Gleiche Wertung wie beim Zuschauen, nur ohne Anschauen."
+          disabled={quickSimLaeuft || stand.done}
+          onClick={onQuickSim}
+          data-testid="oly-arena-buehne-quicksim"
+          data-hud-erlebnis-knopf="quicksim"
+        >
+          <svg className="ohe-ic">
+            <use href="#ohe-qs" />
+          </svg>
+          <span>
+            <span className="ohe-tx">{quickSimLaeuft ? "Spult vor …" : stand.done ? "Zu Ende" : "Quick-Sim"}</span>
+          </span>
+        </button>
+      ) : null}
       <i className="ohe-tr" />
       <span className="ohe-grp">Einblenden</span>
       {knopf("spieltag", "tag", "Spieltag", "1", blatt === "spieltag", "Alle Spiele dieses Spieltags (Taste 1)", () => setBlatt((b) => (b === "spieltag" ? null : "spieltag")))}
