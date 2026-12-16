@@ -4749,6 +4749,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KAMPF_LEICHT (16.12., lib/resolve/kampf-leicht.ts): Wechselliste der laufenden Saison. */
+  kampfLeicht?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** FORMKARTEN_STAERKE (16.12., lib/resolve/formkarten-staerke.ts): Wechselliste der laufenden Saison. */
   formkartenStaerke?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** PERSOENLICHKEITS_REGEL (16.12., lib/resolve/persoenlichkeits-regel.ts): Wechselliste der laufenden Saison. */

@@ -54,6 +54,7 @@ import { buehneInhaltFuer, buehneInhaltUmschlagAlle, type BuehneInhaltRegel } fr
 import { spielzeitRegelFuer, spielzeitUmschlag, spielzeitUmschlagAlle, type SpielzeitRegel } from "@/lib/resolve/spielzeit-regel";
 import { arenaKernFuer, arenaKernUmschlag } from "@/lib/resolve/arena-kern";
 import { tdmFormatFuer, tdmFormatUmschlag } from "@/lib/resolve/tdm-format";
+import { kampfLeichtFuer, kampfLeichtUmschlag } from "@/lib/resolve/kampf-leicht";
 import { fechtenPlankeFuer, fechtenPlankeUmschlag } from "@/lib/resolve/fechten-planke";
 import { schiriRegelFuer, schiriUmschlag } from "@/lib/resolve/schiri-regel";
 import { gastRueckfallFuer, gastRueckfallUmschlag } from "@/lib/resolve/gast-rueckfall";
@@ -210,6 +211,8 @@ export type ArenaFormatByDisciplineId = {
   zeitfahrenStrecke?: ZeitfahrenStrecke;
   /** BAHN-KONTAKT (13.12., lib/resolve/bahn-kontakt.ts): Begegnung, Rausschub, Sturz und Support im Zeitfahren; fehlt unter "alt" (Umschlag byte-gleich). */
   bahnKontakt?: "neu";
+  /** KAMPF LEICHT (16.12., lib/resolve/kampf-leicht.ts): Ruestung/Durchdringung, Taumeln und Selbstheilung im TDM-Respawn ("an", nur TDM und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
+  kampfLeicht?: "an";
   /** SCHIRI (15.12., lib/resolve/schiri-regel.ts): ein Schiedsrichter pfeift die Kontakte im Zeitfahren ("neu") bzw. die Fouls im TDM-Respawn ("an", Nur TDM und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
   schiri?: "an" | "neu";
   /** ZEITFAHREN-STRECKENTYP (14.12., lib/resolve/format-varianten.ts): der gezogene Typ dieses Spiels; fehlt in der Klassik-Strecke (Umschlag byte-gleich). */
@@ -265,6 +268,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof arenaKernFuer>[0] &
     Parameters<typeof tdmFormatFuer>[0] &
     Parameters<typeof fechtenPlankeFuer>[0] &
+    Parameters<typeof kampfLeichtFuer>[0] &
     Parameters<typeof schiriRegelFuer>[0],
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
@@ -284,7 +288,10 @@ export function arenaFormatByDisciplineId(
   const mitPlanke = planke.fechtenPlanke ? { ...(mitTdm ?? {}), ...planke } : mitTdm;
   // SCHIRI (15.12.): nur fuer TDM (und "alle"); nur die neue Regel reist mit, ohne Feld pfeift niemand.
   const schiri = disziplin === "tdm" || disziplin === "alle" ? schiriUmschlag(gameState, matchdayId) : {};
-  return schiri.schiri ? { ...(mitPlanke ?? {}), ...schiri } : mitPlanke;
+  const mitSchiri = schiri.schiri ? { ...(mitPlanke ?? {}), ...schiri } : mitPlanke;
+  // KAMPF LEICHT (16.12., K4): nur fuer TDM (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.
+  const leicht = disziplin === "tdm" || disziplin === "alle" ? kampfLeichtUmschlag(gameState, matchdayId) : {};
+  return leicht.kampfLeicht ? { ...(mitSchiri ?? {}), ...leicht } : mitSchiri;
 }
 
 const KERN_DISZIPLINEN: ReadonlySet<string> = new Set(["tdm", "mini-dm", "battlefield", "alle"]);
