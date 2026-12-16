@@ -186,11 +186,26 @@ describe("Zahlenfarben relativ zur eigenen Liga (16.12.)", () => {
     expect(ligaFarbe(50, [50])).toBe("mittel");
   });
 
-  it("Feld = nur Spieler in Kadern der eigenen Liga", () => {
+  it("Feld = nur Kader der eigenen Liga", () => {
     const z = zustand([p("A", "a1", 90, 10), p("A", "a2", 80, 10), p("B", "b1", 20, 10), p("C", "c1", 99, 10)]);
     (z.seasonState as unknown as { leagueByTeamId: Record<string, string> }).leagueByTeamId = { A: "liga1", B: "liga1", C: "liga2" };
     expect(ligaFelder(z, "A").get("hockey")!.sort((x, y) => y - x)).toEqual([90, 80, 20]);
     expect(ligaFelder(z, "C").get("hockey")).toEqual([99]);
+  });
+
+  it("Feld = die sechs Besten je Kader: Bankspieler verwaessern den Vergleich nicht (48 ist im Mittelfeld nicht blau)", () => {
+    const spieler = [];
+    // Zwei Kader mit je sieben Spielern: sechs Gute (60..55) und ein Schwacher (5), der nicht zaehlt.
+    for (const team of ["A", "B"]) {
+      for (let i = 0; i < 6; i += 1) spieler.push(p(team, `${team}${i}`, 60 - i, 10));
+      spieler.push(p(team, `${team}x`, 5, 10));
+    }
+    const z = zustand(spieler);
+    const feld = ligaFelder(z, "A").get("hockey")!;
+    expect(feld).toHaveLength(12);
+    expect(Math.min(...feld)).toBe(55);
+    expect(ligaFarbe(55, feld)).toBe("schwach");
+    expect(ligaFarbe(60, feld)).toBe("elite");
   });
 
   it("Depth Chart: Zelle traegt Liga-Rang nur bei exaktem Wert", () => {
