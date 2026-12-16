@@ -3702,9 +3702,9 @@ export default function DisciplineStageArena({
           ) : (
             <span>Die Wertung dieses Spieltags wird geladen …</span>
           )}
-          {gebuchtesBattleErgebnis && battleOhneMotorGrund === "bruecke" ? (
+          {gebuchtesBattleErgebnis && battleOhneMotorGrund === "bruecke" && disciplineEnded ? (
             <div data-testid="arena-battle-gebucht" data-passt="" data-ausgang={gebuchtesBattleErgebnis.ausgang ?? ""} style={{ marginTop: 8, fontWeight: 700 }}>
-              {disciplineEnded ? "Gewertet" : "Wird gewertet"}: {gebuchtesBattleErgebnis.text}
+              Gewertet: {gebuchtesBattleErgebnis.text}
             </div>
           ) : null}
           {istSpieltagsDisziplin && battleOhneMotorGrund === "bruecke" && !disciplineEnded ? (
