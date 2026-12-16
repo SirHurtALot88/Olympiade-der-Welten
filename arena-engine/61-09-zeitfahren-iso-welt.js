@@ -499,8 +499,24 @@
   function zfIsoKameraEinrichten(){
     if(!zfIsoK.welt){ zfIsoK.welt=true; zfIsoWelt(); }
   }
+  // 16.12. (Chris): die freie Kamera (Mausziehen, Mausrad, Klick auf die Karte) bleibt nicht kleben: nach ZF_FREI_RUHE Wandsekunden ohne Eingriff folgt die Regie wieder dem Feld (nur Bild)
+  const ZF_FREI_RUHE=6000;
+  let zfIsoZiehen=null, zfIsoZog=false;
+  function zfIsoFreiSetzen(x,y,grund){
+    const k=zfIsoK, w=zfIsoWelt(), ec=[zfIsoZiel(0,0,0),zfIsoZiel(w.WB,0,0),zfIsoZiel(w.WB,w.HB,0),zfIsoZiel(0,w.HB,0)];
+    const x0=Math.min(...ec.map(q=>q[0])), x1=Math.max(...ec.map(q=>q[0])), y0=Math.min(...ec.map(q=>q[1]))-4, y1=Math.max(...ec.map(q=>q[1]));
+    if(!k.frei)k.freiAutoVorher=bahnFokusAuto;
+    k.frei={x:Math.max(x0,Math.min(x1,x)),y:Math.max(y0,Math.min(y1,y)),grund};
+    k.freiWand=Date.now(); k.x=k.frei.x; k.y=k.frei.y; k.einstellung="Freie Kamera"; k.grund=grund;
+    if(bahnFokusAuto){ bahnFokusAuto=false; ttPanelSig=""; renderZeitfahrenPanel(); }
+  }
+  function zfIsoFreiLoesen(){
+    const k=zfIsoK; if(!k.frei)return;
+    k.frei=null; if(k.freiAutoVorher!==false){ bahnFokusAuto=true; ttPanelSig=""; renderZeitfahrenPanel(); }
+  }
   function zfIsoKameraUpdate(dt){
     const k=zfIsoK;
+    if(k.frei&&!zfIsoZiehen&&Date.now()-(k.freiWand||0)>ZF_FREI_RUHE)zfIsoFreiLoesen();
     const fok=bahnFokus!=null?LAEUFER.find(o=>o.id===bahnFokus):null;
     const aktiv=LAEUFER.filter(o=>o.fertig==null&&(o.startT||0)<=rennT);
     const wartend=LAEUFER.some(o=>o.fertig==null&&(o.startT||0)>rennT);
@@ -604,8 +620,31 @@
   function zfIsoVerdrahten(){
     if(zfIsoVerdrahtet||typeof cv==="undefined"||!cv)return;
     zfIsoVerdrahtet=true;
+    // Mausziehen und Mausrad schieben die Kamera (16.12.); ein Klick ohne Ziehen bleibt wie bisher (Laeufer, Karte, Leere)
+    cv.addEventListener("pointerdown",ev=>{
+      if(!zfIso()||ev.button!==0)return;
+      const r=cv.getBoundingClientRect(); if(!r.width)return;
+      zfIsoZiehen={px:ev.clientX,py:ev.clientY,sk:W/r.width,weit:false};
+    });
+    window.addEventListener("pointermove",ev=>{
+      const d=zfIsoZiehen; if(!d||!zfIso())return;
+      const dx=ev.clientX-d.px, dy=ev.clientY-d.py;
+      if(!d.weit&&Math.hypot(dx,dy)<5)return;
+      d.weit=true; d.px=ev.clientX; d.py=ev.clientY; cv.style.cursor="grabbing";
+      const k=zfIsoK, T=zfIsoStufe(), bx=k.frei?k.frei.x:k.x, by=k.frei?k.frei.y:k.y;
+      zfIsoFreiSetzen(bx-dx*d.sk/T,by-dy*d.sk/T,"Mit der Maus geführt");
+    });
+    const zfIsoLos=()=>{ const d=zfIsoZiehen; zfIsoZiehen=null; if(d&&d.weit){ zfIsoZog=true; setTimeout(()=>{ zfIsoZog=false; },0); zfIsoK.freiWand=Date.now(); } cv.style.cursor=""; };
+    window.addEventListener("pointerup",zfIsoLos); window.addEventListener("pointercancel",zfIsoLos);
+    cv.addEventListener("wheel",ev=>{
+      if(!zfIso())return; ev.preventDefault();
+      const r=cv.getBoundingClientRect(); if(!r.width)return;
+      const sk=W/r.width, T=zfIsoStufe(), k=zfIsoK, bx=k.frei?k.frei.x:k.x, by=k.frei?k.frei.y:k.y, f=ev.deltaMode===1?16:1;
+      zfIsoFreiSetzen(bx+(ev.shiftKey?ev.deltaY:ev.deltaX)*f*sk/T,by+(ev.shiftKey?0:ev.deltaY)*f*sk/T,"Mit der Maus geführt");
+    },{passive:false});
     cv.addEventListener("click",ev=>{
       if(!zfIso())return;
+      if(zfIsoZog){ zfIsoZog=false; return; }
       const r=cv.getBoundingClientRect(); if(!r.width||!r.height)return;
       const mx=(ev.clientX-r.left)*(W/r.width), my=(ev.clientY-r.top)*(H/r.height);
       const kh=zfIsoKarteHit;
@@ -617,7 +656,7 @@
         // zurueck ueber die Bodenebene (Hoehe 0): px = a*gx + c*gy, py = b*gx + d*gy
         const det=a.a*a.d-a.c*a.b, gx=(px*a.d-py*a.c)/det, gy=(py*a.a-px*a.b)/det;
         const wk=zfIsoWelt(), z=zfIsoZiel(Math.max(0,Math.min(wk.WB,gx)),Math.max(0,Math.min(wk.HB,gy)),zfIsoHoeheAn(gx,gy));
-        zfIsoK.frei={x:z[0],y:z[1],grund:"Klick auf die Karte"}; bahnFokusAuto=false; ttPanelSig=""; renderZeitfahrenPanel();
+        zfIsoFreiSetzen(z[0],z[1],"Klick auf die Karte");
         return;
       }
       let best=null, bd=1e9;
