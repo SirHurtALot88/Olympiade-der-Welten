@@ -225,8 +225,8 @@ describe("Stärke kommt aus der kanonischen Rangfunktion", () => {
 describe("Ranks: einheitliche Nebel-Stufenfarbe (14.12.)", () => {
   const m: RanksModell = {
     ...modell(0),
-    teams: [team("A-A", 1, 50), team("B-B", 1, 47.1), team("C-C", 2, 48.9), team("D-D", 2, 44), team("E-E", 2, 38), team("F-F", 1, 30), team("G-G", 1, 61)],
-    spieler: Array.from({ length: 10 }, (_, i) => spieler(`q${i}`, `Spieler${i}`, "B-B", 10, 30 + i * 5, 30 + i * 5)),
+    teams: [team("A-A", 1, 50), team("B-B", 1, 47.1), team("C-C", 2, 48.9), team("D-D", 2, 44), team("E-E", 2, 38), team("F-F", 1, 30), team("G-G", 1, 65), team("H-H", 1, 42), team("I-I", 1, 43), team("J-J", 2, 46), team("K-K", 2, 49), team("L-L", 2, 52)],
+    spieler: Array.from({ length: 20 }, (_, i) => spieler(`q${i}`, `Spieler${i}`, "B-B", 10, i < 18 ? 30 + i * 2 : 90 + (i - 18) * 10, i < 18 ? 30 + i * 2 : 90 + (i - 18) * 10)),
   };
   const schw = ranksStufenSchwellen(m);
   const t = (id: string) => m.teams.find((x) => x.teamId === id)!;
@@ -236,14 +236,14 @@ describe("Ranks: einheitliche Nebel-Stufenfarbe (14.12.)", () => {
     expect(teamStufenKlasse(schw, m, t("B-B"), "ges")).not.toBe("");
   });
 
-  it("Skala folgt der Liga: bestes Team blau, schwaechstes rot; eigenes Team zaehlt exakt", () => {
+  it("Skala folgt der Liga: bestes Team blau (oberste 10 %), schwaechstes rot; eigenes Team zaehlt exakt", () => {
     expect(teamStufenKlasse(schw, m, t("G-G"), "ges")).toBe("sf-blau");
     expect(teamStufenKlasse(schw, m, t("F-F"), "ges")).toBe("sf-rot");
-    expect(teamStufenKlasse(schw, m, t("A-A"), "ges")).toBe("sf-blau");
+    expect(teamStufenKlasse(schw, m, t("A-A"), "ges")).toBe("sf-gruen");
   });
 
   it("Spieler: Farbe nach Untergrenze der sichtbaren Stufe, ohne Skala keine Farbe", () => {
-    const hoch = sichtWert(m.spieler[9]!, "ges");
+    const hoch = sichtWert(m.spieler[19]!, "ges");
     const tief = sichtWert(m.spieler[0]!, "ges");
     expect(spielerStufenKlasse(schw, "ges", hoch)).toBe("sf-blau");
     expect(spielerStufenKlasse(schw, "ges", tief)).toBe("sf-rot");
