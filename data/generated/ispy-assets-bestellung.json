@@ -1021,5 +1021,401 @@
    96,
    96
   ]
+ },
+ "g_spiegel": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall ornate standing mirror in a bronze frame on a rotating stone base with a crank handle, the glass reflects a bright beam of light, small engraved angle marks on the base, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16661,
+  "zweck": "Spiegel-Raetsel: grosser drehbarer Standspiegel",
+  "gen": [
+   96,
+   128
+  ],
+  "datum": "2026-12-16T22:35:13Z",
+  "gen_vorher": 1500.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1499.032,
+  "dateien": [
+   "g_spiegel.png"
+  ],
+  "groesse": [
+   96,
+   128
+  ]
+ },
+ "g_kristall": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a glowing blue crystal on a short carved stone column, casting a thin bright beam of light to one side, faint sparkles, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16662,
+  "zweck": "Spiegel-Raetsel: Lichtquelle, Kristall auf Saeule",
+  "gen": [
+   80,
+   96
+  ],
+  "datum": "2026-12-16T22:35:32Z",
+  "gen_vorher": 1499.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1498.032,
+  "dateien": [
+   "g_kristall.png"
+  ],
+  "groesse": [
+   80,
+   96
+  ]
+ },
+ "g_hebelpult": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a small iron control lectern with three big levers, one pulled down, brass gauges and a thick cable running down into the ground, rivets, dark metal, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16663,
+  "zweck": "Hebelpult mit Kabel (Mechanik)",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-16T22:35:53Z",
+  "gen_vorher": 1498.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1497.032,
+  "dateien": [
+   "g_hebelpult.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "g_gittertor": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a stone arch gateway with a heavy closed iron portcullis grate lowered in the opening, chains at the top, set in a short grey stone wall, running from the lower left to the upper right, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16664,
+  "zweck": "Gittertor der Druckplatten-Pforte (Fallgitter, zu)",
+  "gen": [
+   160,
+   128
+  ],
+  "datum": "2026-12-16T22:36:15Z",
+  "gen_vorher": 1497.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1496.032,
+  "dateien": [
+   "g_gittertor.png"
+  ],
+  "groesse": [
+   160,
+   128
+  ]
+ },
+ "g_spitzen": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a square floor trap patch of iron spikes sticking up from a dark metal grate flush with the floor, the spikes are long and sharp, a few small dried stains, completely flat grate with only the spikes rising, no walls, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16665,
+  "zweck": "Fallenflur: Spitzenfeld (Stacheln ausgefahren)",
+  "gen": [
+   112,
+   80
+  ],
+  "datum": "2026-12-16T22:36:41Z",
+  "gen_vorher": 1496.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1495.032,
+  "dateien": [
+   "g_spitzen.png"
+  ],
+  "groesse": [
+   112,
+   80
+  ]
+ },
+ "g_siegel": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a round carved stone seal plate with three glowing red runic symbols in a triangle, in its centre a short black obelisk with a glowing red tip, thin cracks with red light, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16666,
+  "zweck": "Siegel (Typ 12, Stufe 5): Siegelplatte mit Obelisk",
+  "gen": [
+   96,
+   128
+  ],
+  "datum": "2026-12-16T22:36:57Z",
+  "gen_vorher": 1495.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1494.032,
+  "dateien": [
+   "g_siegel.png"
+  ],
+  "groesse": [
+   96,
+   128
+  ]
+ },
+ "g_rammbock": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a heavy horizontal tree trunk battering ram with an iron ram head on one end, four rope handles hanging from it, resting on two short wooden trestles, running from the lower left to the upper right, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16667,
+  "zweck": "Rammbock-Stamm fuer die Tor-Kammer",
+  "gen": [
+   160,
+   80
+  ],
+  "datum": "2026-12-16T22:37:13Z",
+  "gen_vorher": 1494.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1493.032,
+  "dateien": [
+   "g_rammbock.png"
+  ],
+  "groesse": [
+   160,
+   80
+  ]
+ },
+ "t_tor_riss": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a corner section of a dark stone vault wall where two grey stone block walls meet at a right angle, in the left wall a big arched wooden gate with thick iron bands that is badly battered, the planks splintered and cracked in the middle with a gap, one iron band bent, cracks in the stone around it, seen diagonally from a corner, running from the lower left to the upper right, both the long front face and the short end face visible, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16671,
+  "zweck": "Tor-Kammer Zustand: Tor angeschlagen, Holz gesplittert, Risse in der Wand",
+  "gen": [
+   192,
+   160
+  ],
+  "datum": "2026-12-16T22:38:03Z",
+  "gen_vorher": 1493.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1492.032,
+  "dateien": [
+   "t_tor_riss.png"
+  ],
+  "groesse": [
+   192,
+   160
+  ]
+ },
+ "t_tor_offen": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a corner section of a dark stone vault wall where two grey stone block walls meet at a right angle, in the left wall a big arched gateway whose wooden gate with iron bands is broken open, one gate leaf hangs crooked by one hinge, behind it a dark empty passage, splinters, seen diagonally from a corner, running from the lower left to the upper right, both the long front face and the short end face visible, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16672,
+  "zweck": "Tor-Kammer Zustand: Tor aufgebrochen, ein Fluegel offen, dunkler Raum dahinter",
+  "gen": [
+   192,
+   160
+  ],
+  "datum": "2026-12-16T22:38:25Z",
+  "gen_vorher": 1492.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1491.032,
+  "dateien": [
+   "t_tor_offen.png"
+  ],
+  "groesse": [
+   192,
+   160
+  ]
+ },
+ "g_tresor_offen": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a small squat grey iron safe with its heavy round door swung wide open, a round dial on the door, empty dark inside with a few scattered papers, riveted steel, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16673,
+  "zweck": "Tresor offen (Zustand der Hinweiswand-Tresors)",
+  "gen": [
+   80,
+   96
+  ],
+  "datum": "2026-12-16T22:38:44Z",
+  "gen_vorher": 1491.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1490.032,
+  "dateien": [
+   "g_tresor_offen.png"
+  ],
+  "groesse": [
+   80,
+   96
+  ]
+ },
+ "g_ablagetisch": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a long low wooden table with a plain light cloth runner on top, empty, sturdy legs, a small brass lamp at one end, running from the lower left to the upper right, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16674,
+  "zweck": "Ablagetisch je Team (Funde ablegen, in Teamfarbe einfaerbbar)",
+  "gen": [
+   128,
+   80
+  ],
+  "datum": "2026-12-16T22:38:58Z",
+  "gen_vorher": 1490.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1489.032,
+  "dateien": [
+   "g_ablagetisch.png"
+  ],
+  "groesse": [
+   128,
+   80
+  ]
+ },
+ "g_sternenuhr_geloest": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "an astronomical star clock puzzle machine: a large vertical bronze ring with engraved constellation marks and a glowing golden star in its centre, mounted on a round stone pedestal, a small reading lectern with a star chart on one side and a brass gear wheel with a hand crank on the other side, warm golden glowing runes and light rays, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16675,
+  "zweck": "Sternenuhr geloest (Zustand): Sterne golden",
+  "gen": [
+   176,
+   192
+  ],
+  "datum": "2026-12-16T22:39:17Z",
+  "gen_vorher": 1489.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1488.032,
+  "dateien": [
+   "g_sternenuhr_geloest.png"
+  ],
+  "groesse": [
+   176,
+   192
+  ]
  }
 }

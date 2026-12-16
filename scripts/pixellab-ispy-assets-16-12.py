@@ -112,6 +112,17 @@ fund("g_spitzen", "fund2", (112, 80), 16665, "Fallenflur: Spitzenfeld (Stacheln 
 fund("g_siegel", "fund2", (96, 128), 16666, "Siegel (Typ 12, Stufe 5): Siegelplatte mit Obelisk", "a round carved stone seal plate with three glowing red runic symbols in a triangle, in its centre a short black obelisk with a glowing red tip, thin cracks with red light")
 fund("g_rammbock", "fund2", (160, 80), 16667, "Rammbock-Stamm fuer die Tor-Kammer", "a heavy horizontal tree trunk battering ram with an iron ram head on one end, four rope handles hanging from it, resting on two short wooden trestles, running from the lower left to the upper right")
 
+# ---- Fundorte 3: Zustaende und Tisch ----
+def eck(n, g, sz, saat, zweck, was):
+    A[n] = dict(g=g, endpunkt="/create-image-pixflux", gen=sz, saat=saat, zweck=zweck, prompt=was + ", " + CORNER + STIL, extra=EXTRA)
+eck("t_tor_riss", "fund3", (192, 160), 16671, "Tor-Kammer Zustand: Tor angeschlagen, Holz gesplittert, Risse in der Wand",
+    "a corner section of a dark stone vault wall where two grey stone block walls meet at a right angle, in the left wall a big arched wooden gate with thick iron bands that is badly battered, the planks splintered and cracked in the middle with a gap, one iron band bent, cracks in the stone around it")
+eck("t_tor_offen", "fund3", (192, 160), 16672, "Tor-Kammer Zustand: Tor aufgebrochen, ein Fluegel offen, dunkler Raum dahinter",
+    "a corner section of a dark stone vault wall where two grey stone block walls meet at a right angle, in the left wall a big arched gateway whose wooden gate with iron bands is broken open, one gate leaf hangs crooked by one hinge, behind it a dark empty passage, splinters")
+fund("g_tresor_offen", "fund3", (80, 96), 16673, "Tresor offen (Zustand der Hinweiswand-Tresors)", "a small squat grey iron safe with its heavy round door swung wide open, a round dial on the door, empty dark inside with a few scattered papers, riveted steel")
+fund("g_ablagetisch", "fund3", (128, 80), 16674, "Ablagetisch je Team (Funde ablegen, in Teamfarbe einfaerbbar)", "a long low wooden table with a plain light cloth runner on top, empty, sturdy legs, a small brass lamp at one end, running from the lower left to the upper right")
+fund("g_sternenuhr_geloest", "fund3", (176, 192), 16675, "Sternenuhr geloest (Zustand): Sterne golden", "an astronomical star clock puzzle machine: a large vertical bronze ring with engraved constellation marks and a glowing golden star in its centre, mounted on a round stone pedestal, a small reading lectern with a star chart on one side and a brass gear wheel with a hand crank on the other side, warm golden glowing runes and light rays")
+
 def protokoll():
     return json.load(open(PROTOKOLL)) if os.path.exists(PROTOKOLL) else {}
 
