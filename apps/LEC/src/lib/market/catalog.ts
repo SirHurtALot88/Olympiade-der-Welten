@@ -1,4 +1,5 @@
 import { toEnglishSetCode } from "../images/ygoprodeck";
+import { cardmarketNameSlug, cardmarketRaritySlug } from "./cardmarketDirekt";
 import { parseSetCode, rarityCandidates, rarityFromTitle, rarityKey } from "./rarity";
 
 /**
@@ -45,7 +46,7 @@ export interface CmPrice {
 
 interface YgoCard {
   name?: string;
-  card_sets?: { set_code?: string }[];
+  card_sets?: { set_code?: string; set_rarity?: string; set_name?: string }[];
 }
 
 /**
@@ -58,6 +59,10 @@ export type RarityMap = Record<string, Record<string, Record<string, number | nu
 export interface CatalogIndex {
   /** Set-Code englisch -> englischer Kartenname */
   nameByCode: Map<string, string>;
+  /** Set-Code englisch -> Seltenheiten des Drucks laut YGOPRODeck (Basis fuer den Rang-Rueckfall, wenn rarityMap.json das Set nicht kennt) */
+  raritiesByCode: Map<string, string[]>;
+  /** Set-Praefix -> Setname laut YGOPRODeck (Basis fuer den Cardmarket-Direktlink ausserhalb von RA01-RA05) */
+  setNameByPrefix: Map<string, string>;
   /** Set-Praefix -> idExpansion(en) */
   expansionsByPrefix: Map<string, number[]>;
   /** Set-Praefix -> Expansionen der 25th-Anniversary-Neuauflage (LOB, MRD, SRL, PSV, DCR, IOC ...): deutsche Karten mit
@@ -78,6 +83,8 @@ export function buildCatalogIndex(ygoCards: YgoCard[], cmProducts: CmProduct[], 
   }
 
   const nameByCode = new Map<string, string>();
+  const raritiesByCode = new Map<string, string[]>();
+  const setNameByPrefix = new Map<string, string>();
   const votes = new Map<string, Map<number, number>>();
   const uniq = new Map<string, Map<number, Set<string>>>();
   for (const card of ygoCards) {
@@ -87,6 +94,8 @@ export function buildCatalogIndex(ygoCards: YgoCard[], cmProducts: CmProduct[], 
       const code = set.set_code?.toUpperCase();
       if (!code) continue;
       if (!nameByCode.has(code)) nameByCode.set(code, card.name);
+      if (set.set_name && !setNameByPrefix.has(prefixOf(code))) setNameByPrefix.set(prefixOf(code), set.set_name);
+      if (set.set_rarity) (raritiesByCode.get(code) ?? raritiesByCode.set(code, []).get(code)!).push(set.set_rarity);
       const v = votes.get(prefixOf(code)) ?? votes.set(prefixOf(code), new Map()).get(prefixOf(code))!;
       for (const e of exps) v.set(e, (v.get(e) ?? 0) + 1);
       // eindeutige Kartennamen je Praefix und Expansion (Basis der Jaccard-Wertung unten; mehrere Seltenheiten zaehlen nur einmal)
@@ -150,7 +159,7 @@ export function buildCatalogIndex(ygoCards: YgoCard[], cmProducts: CmProduct[], 
     if (exps.length > 0) reprint25ByPrefix.set(pre, exps);
   }
 
-  return { nameByCode, expansionsByPrefix, reprint25ByPrefix, productsByName, prices: new Map(cmPrices.map((p) => [p.idProduct, p])) };
+  return { nameByCode, raritiesByCode, setNameByPrefix, expansionsByPrefix, reprint25ByPrefix, productsByName, prices: new Map(cmPrices.map((p) => [p.idProduct, p])) };
 }
 
 /** Alle Cardmarket-Varianten einer Karte im Set, nach idProduct sortiert. `edition` waehlt Original oder 25th-Neuauflage. */
@@ -164,8 +173,8 @@ export function variantsOf(index: CatalogIndex, name: string, prefix: string, ed
 }
 
 export type MarketResolution =
-  | { quality: "eindeutig"; idProduct: number; price: CmPrice; how: "einzige_variante" | "seltenheit"; edition?: "25th" | "original" }
-  | { quality: "mehrdeutig"; variants: number; trendMin: number | null; trendMax: number | null; why: "keine_seltenheit_im_titel" | "nicht_in_zuordnung" | "preise_weichen_ab" }
+  | { quality: "eindeutig"; idProduct: number; price: CmPrice; how: "einzige_variante" | "seltenheit"; edition?: "25th" | "original"; rang?: true }
+  | { quality: "mehrdeutig"; variants: number; trendMin: number | null; trendMax: number | null; why: "keine_seltenheit_im_titel" | "nicht_in_zuordnung" | "preise_weichen_ab" | "rang_mehrdeutig" }
   | { quality: "keiner"; reason: "kein_set_code" | "set_code_unbekannt" | "kein_produkt" };
 
 /**
@@ -181,6 +190,54 @@ export function cardValue(p: CmPrice | undefined): number | null {
 /** Gleichpreisige Varianten (Array in der Zuordnung) gelten nur dann als eine, wenn ihre Preise heute noch beieinanderliegen. */
 const TIE_TOLERANCE = 0.1;
 
+/**
+ * Seltenheitsstufen nach typischem Preis (aufsteigend); gemessen an rarityMap.json (13.10.2026). Innerhalb einer Stufe ist die Reihenfolge
+ * nicht sicher (Starlight, Quarter Century, Grand Master ...), dort bleibt nur die Spanne der betroffenen Produkte.
+ */
+function rarityTier(name: string): number | null {
+  const n = rarityKey(name);
+  if (n === "new") return null;
+  if (/(starlight|quarter century|grand master|ghost|10000|pharaohs rare \(secret)/.test(n)) return 5;
+  if (/(ultimate|collectors|premium gold|gold rare|gold letter)/.test(n)) return 3;
+  if (/secret/.test(n)) return 3;
+  if (/ultra|pharaohs rare/.test(n)) return 2;
+  if (/super/.test(n)) return 1;
+  if (/(^|\s)(common|normal|rare)$/.test(n)) return 0;
+  return null;
+}
+
+/**
+ * Rang-Rueckfall (Set nicht in rarityMap.json): Hat YGOPRODeck genauso viele Seltenheiten fuer die Nummer wie Cardmarket Produkte,
+ * ordnet der Preis die Stufen den Produkten zu (teurer = seltener). Liefert die in Frage kommenden Produkte (1 = sicher),
+ * null wenn Anzahl oder Seltenheitsnamen nicht aufgehen.
+ */
+function resolveByRank(index: CatalogIndex, enCode: string, rarity: string, cands: CmProduct[]): CmProduct[] | null {
+  const list = index.raritiesByCode.get(enCode);
+  if (!list || list.length > cands.length || cands.length - list.length > 1 || new Set(list.map(rarityKey)).size !== list.length) return null;
+  // Cardmarket fuehrt mehr Produkte als YGOPRODeck Seltenheiten kennt (neue Sets, Parallel-Druecke): dann gilt nur die niedrigste
+  // gelistete Stufe als sicher (die zusaetzlichen Produkte sind in der Regel hoeherwertige Sonderdrucke), sie bekommt das billigste Produkt.
+  const extra = cands.length - list.length;
+  // ... aber nur bei neuen Expansionen (ab 2025); in alten Sets mit Neudrucken stimmte das nur in etwa drei von vier Faellen
+  if (extra > 0 && !cands.every((c) => (c.dateAdded ?? "") >= "2025-01-01")) return null;
+  // Foil-Sondersets (Starfoil, Shatterfoil, Mosaic: Battle Pack, Duelist Pack) preislich nicht einzuordnen
+  if (list.some((r) => /starfoil|shatterfoil|mosaic/.test(rarityKey(r)))) return null;
+  const tiers = list.map((r) => ({ r, t: rarityTier(r) }));
+  const unknown = tiers.filter((x) => x.t === null).length;
+  if (unknown > 1) return null;
+  // Unbekannte Eintraege (YGOPRODeck: "New") zaehlen als oberste Stufe
+  const sorted = tiers.map((x) => ({ r: x.r, t: x.t ?? 9 })).sort((a, b) => a.t - b.t);
+  const wanted = rarityCandidates(rarity).map(rarityKey);
+  const idx = sorted.findIndex((x) => wanted.includes(rarityKey(x.r)));
+  if (idx < 0) return null;
+  const tier = sorted[idx].t;
+  if (extra > 0 && sorted.some((x) => x.t < tier)) return null;
+  const byValue = [...cands].sort((a, b) => (cardValue(index.prices.get(a.idProduct)) ?? Infinity) - (cardValue(index.prices.get(b.idProduct)) ?? Infinity));
+  // Produkte ohne Preis stehen hinten (oberste Stufe); mehrere ohne Preis lassen sich nicht ordnen
+  const positions = sorted.map((x, i) => (x.t === tier ? i : -1)).filter((i) => i >= 0);
+  if (extra > 0 && positions.length > 1) return null;
+  return positions.map((i) => byValue[i]);
+}
+
 export function resolveMarket(
   index: CatalogIndex,
   setCodeIn: string | null,
@@ -195,7 +252,8 @@ export function resolveMarket(
     const legacy = title.toUpperCase().match(/\b([A-Z0-9]{2,5})-(?:[GE])?(\d{3})\b/);
     if (legacy && !/-(?:DE|EN)/.test(legacy[0])) {
       setCode = `${legacy[1]}-EN${legacy[2]}`;
-      edition = "original";
+      // Chris 16.12.2026: bei den Sets mit 25th-Neuauflage ist die 25th-Version der Benchmark, auch fuer alte Codes (LOB-G108)
+      edition = index.reprint25ByPrefix.has(legacy[1]) ? "25th" : "original";
     }
   }
   if (!setCode) return { quality: "keiner", reason: "kein_set_code" };
@@ -203,7 +261,9 @@ export function resolveMarket(
   const en = toEnglishSetCode(setCode);
   const name = index.nameByCode.get(en);
   if (!parsed || !name) return { quality: "keiner", reason: "set_code_unbekannt" };
-  if (edition === null && /-DE/i.test(setCode) && index.reprint25ByPrefix.has(parsed.prefix)) edition = "25th";
+  // Chris 16.12.2026: alte Karten aus LOB, MRD, SRL, MRL (und gleiche Neuauflagen): die 25th-Version von Cardmarket ist der Benchmark,
+  // gleich welche Sprache der Code nennt. Fehlt dort ein Produkt, gilt das Original.
+  if (edition === null && index.reprint25ByPrefix.has(parsed.prefix)) edition = "25th";
 
   let cands = edition === "25th" ? variantsOf(index, name, parsed.prefix, "25th") : [];
   if (cands.length === 0) {
@@ -223,7 +283,7 @@ export function resolveMarket(
     return { quality: "eindeutig", idProduct: cands[0].idProduct, price, how: "einzige_variante", ...(editionTag ? { edition: editionTag } : {}) };
   }
 
-  const spread = (why: "keine_seltenheit_im_titel" | "nicht_in_zuordnung" | "preise_weichen_ab", products: CmProduct[]): MarketResolution => {
+  const spread = (why: "keine_seltenheit_im_titel" | "nicht_in_zuordnung" | "preise_weichen_ab" | "rang_mehrdeutig", products: CmProduct[]): MarketResolution => {
     const values = products.map((c) => cardValue(index.prices.get(c.idProduct))).filter((v): v is number => v !== null);
     return {
       quality: "mehrdeutig",
@@ -241,7 +301,21 @@ export function resolveMarket(
   const entry = rarityCandidates(rarity)
     .map((r) => forCard?.[rarityKey(r)])
     .find((e) => e !== undefined);
-  if (entry === undefined) return spread("nicht_in_zuordnung", cands);
+  if (entry === undefined) {
+    // Set fehlt in rarityMap.json (z. B. ganz neues Set): Rang-Rueckfall statt der Spanne ueber alle Varianten.
+    if (edition !== "25th" && !forCard) {
+      const ranked = resolveByRank(index, en, rarity, cands);
+      if (ranked) {
+        if (ranked.length === 1) {
+          const price = index.prices.get(ranked[0].idProduct);
+          if (!price) return { quality: "keiner", reason: "kein_produkt" };
+          return { quality: "eindeutig", idProduct: ranked[0].idProduct, price, how: "seltenheit", rang: true, ...(editionTag ? { edition: editionTag } : {}) };
+        }
+        return spread("rang_mehrdeutig", ranked);
+      }
+    }
+    return spread("nicht_in_zuordnung", cands);
+  }
 
   const ids = (Array.isArray(entry) ? entry : [entry]).filter((id) => cands.some((c) => c.idProduct === id));
   if (ids.length === 0) return spread("nicht_in_zuordnung", cands);
@@ -257,4 +331,32 @@ export function resolveMarket(
   const price = index.prices.get(ids[0]);
   if (!price) return { quality: "keiner", reason: "kein_produkt" };
   return { quality: "eindeutig", idProduct: ids[0], price, how: "seltenheit", ...(editionTag ? { edition: editionTag } : {}) };
+}
+
+/**
+ * Cardmarket-Direktpfad (hinter /de/YuGiOh/Products/Singles/) fuer ein eindeutig zugeordnetes Produkt:
+ * <Expansion>/<Name>-V<n>-<Seltenheit>, n = Rang unter den gleichnamigen Produkten der Expansion nach idProduct
+ * (wie in scripts/build-cardmarket-direktlinks.ts). Expansionsname = Setname laut YGOPRODeck. null, wenn etwas fehlt
+ * oder die Karte nur eine Variante hat (dann reicht die Suche).
+ */
+const productIdCache = new WeakMap<CatalogIndex, Map<number, CmProduct>>();
+
+export function cardmarketPfadFuerProdukt(index: CatalogIndex, idProduct: number, prefix: string, rarity: string): string | null {
+  const setName = index.setNameByPrefix.get(prefix);
+  if (!setName) return null;
+  let byId = productIdCache.get(index);
+  if (!byId) {
+    byId = new Map();
+    for (const list of index.productsByName.values()) for (const p of list) byId.set(p.idProduct, p);
+    productIdCache.set(index, byId);
+  }
+  const product = byId.get(idProduct);
+  if (!product) return null;
+  const same = (index.productsByName.get(product.name.toLowerCase()) ?? []).filter((p) => p.idExpansion === product!.idExpansion).sort((a, b) => a.idProduct - b.idProduct);
+  if (same.length < 2) return null;
+  const nameSlug = cardmarketNameSlug(product.name);
+  const expSlug = cardmarketNameSlug(setName);
+  if (!nameSlug || !expSlug) return null;
+  const n = same.findIndex((p) => p.idProduct === idProduct) + 1;
+  return `${expSlug}/${nameSlug}-V${n}-${cardmarketRaritySlug(rarityKey(rarity))}`;
 }
