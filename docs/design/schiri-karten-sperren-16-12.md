@@ -22,4 +22,4 @@ Motor (Zeitfahren `61-14` über `zfSchiriKontakt`, TDM `82-05` über `tdmSchUrte
 - Bilder: `/mnt/project-files/spielerakte-karten/` (Harness `scripts/aufnahme-profil-karten-16-12.mjs`, echter `TabKarriere` mit Beispieldaten).
 
 ## Nicht in diesem Schritt
-Karten der übrigen 18 Disziplinen (Katalog `dreck-katalog-15-12.md`), Geldstrafen, Tabellenabzug bei Wiederholungstätern, Kommentar und Inbox-Meldung zur Sperre, Einsatzliste-Hinweis im Kader-Kopf, Messung der Kartenzahl je Spiel (Chris: 1 bis 2 im Schnitt, nur nach seinem Ja messen).
+Karten der übrigen 18 Disziplinen (Katalog `dreck-katalog-15-12.md`), Geldstrafen, Tabellenabzug bei Wiederholungstätern, Kommentar zur Sperre (die Inbox-Meldung steht in `inbox-pflicht-meldungen-16-12.md`), Einsatzliste-Hinweis im Kader-Kopf, Messung der Kartenzahl je Spiel (Chris: 1 bis 2 im Schnitt, nur nach seinem Ja messen).
