@@ -179,7 +179,7 @@ export default function SpielerKurzprofil({ data, onClose, onOpenFull, aktionen,
           <button type="button" className="spr-kn" disabled={!aktionen.darfHandeln || vertragslos} onClick={aktionen.onVerkaufen} title={aktionen.grundGesperrt ?? undefined}>
             Verkaufen
           </button>
-          {merken.verfuegbar ? (
+          {merken.verfuegbar && !eigener ? (
             <button type="button" className="spr-kn" aria-pressed={merken.gemerkt} onClick={merken.umschalten}>
               {merken.gemerkt ? "Gescoutet" : "Scouten"}
             </button>

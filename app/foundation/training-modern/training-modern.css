@@ -346,7 +346,9 @@
 }
 .te-sta {
   position: relative;
-  min-width: 0;
+  /* Die Tafel („Ausstrahlung · SOC“) ist absolut gesetzt und zählt nicht zur Breite: eine Station mit einer Figur wurde schmaler als ihr
+     Titel und der Nachbar deckte ihn ab (Sichtung 16.12.). 12vw ist die längste Tafel in jeder Schriftgröße (1vw je Zeichenhöhe). */
+  min-width: 12vw;
   flex: 1 1 0;
   display: flex;
   flex-direction: column;
@@ -1321,9 +1323,13 @@
   color: var(--bc-gold);
 }
 
-/* Schmale Fenster (MacBook 1710): der Platzhalter-Reiter „Liga kommt“ weicht den Kennzahlen, damit nichts überlappt. */
-@media (max-width: 1800px) {
-  .te-reiter button:disabled {
+/* Das Band ist bei 1920 voll: die Reiter behalten ihre Breite (sonst schrumpfte der Block auf 36 px und die Kennzahlen lagen über
+   „Plan“ und „Gebäude“), dafür weichen die zwei seltensten Kennzahlen (Team-Stimmung, Verletzt; beide stehen auch in der Tabelle). */
+.te-slot .te-reiter {
+  flex: none;
+}
+@media (max-width: 2300px) {
+  .te-slot .te-kennzahlen > div:nth-child(n + 7) {
     display: none;
   }
 }

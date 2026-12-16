@@ -141,7 +141,7 @@ export default function SpielerprofilSeite({
             ) : (
               <span className="spr-marke is-grau">vertragslos</span>
             )}
-            {merken.verfuegbar ? (
+            {merken.verfuegbar && !aktionen.steuerbar ? (
               <button type="button" className="spr-kn" aria-pressed={merken.gemerkt} onClick={merken.umschalten} data-testid="spielerprofil-merken">
                 {merken.gemerkt ? "Gescoutet" : "Scouten"}
               </button>

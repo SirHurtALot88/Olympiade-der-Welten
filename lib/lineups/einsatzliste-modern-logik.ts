@@ -222,7 +222,7 @@ export function bauePruefsaetze(input: {
         break;
       case "captain":
         if (blocked) saetze.push({ id: item.key, ton: "fehler", satz: `Das Captain-Limit der Saison ist ausgeschöpft (${item.detail}).`, ziel: captainMit });
-        else if (warning) saetze.push({ id: item.key, ton: "hinweis", satz: "Kein Captain gesetzt. Das ist erlaubt, kostet aber den Captain-Bonus.", ziel: captainOhne });
+        else if (warning) saetze.push({ id: item.key, ton: "hinweis", satz: "Für diesen Spieltag ist kein Captain gesetzt. Das ist erlaubt, kostet aber den Captain-Bonus. Der Saison-Kapitän der Teamseite ist ein eigener Posten und zählt hier nicht.", ziel: captainOhne });
         break;
       case "form-source":
         saetze.push({ id: item.key, ton: "hinweis", satz: "Es ist keine Formkarte der Saison mehr verfügbar.", ziel: { art: "reiter", reiter: "karten" } });

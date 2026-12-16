@@ -58,7 +58,7 @@ export function TabEntwicklung({
         <div className="spr-pot">
           <strong className="spr-t">{zahl(insight?.currentRating ?? data.ovr, 0)}</strong>
           <div>
-            <small>Gesamtwert heute</small>
+            <small title="Fähigkeit: absolute Skala aus den Kernwerten, der Maßstab für das Potenzial. Der OVR im Kopf und im Kader ist dagegen auf die Liga bezogen.">Fähigkeit heute</small>
             <small>
               Potenzial{" "}
               <b className="is-ziel" style={{ color: "var(--bc-gold)" }}>

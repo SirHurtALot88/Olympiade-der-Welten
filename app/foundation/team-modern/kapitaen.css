@@ -202,6 +202,10 @@
   text-align: center !important;
   white-space: nowrap;
 }
+/* `.kpt button` setzt padding 0 und ist stärker als `.kpt-knopf` allein: ohne diese Zeile klebte der Text am Rand (Sichtung 16.12.). */
+.kpt .kpt-knopf {
+  padding: 0 calc(2 * var(--ku));
+}
 .kpt-knopf.haupt {
   background: linear-gradient(180deg, #f6cf6e, #e0ad3c) !important;
   color: #17120a;

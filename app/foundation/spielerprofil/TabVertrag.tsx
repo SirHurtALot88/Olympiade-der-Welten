@@ -15,6 +15,8 @@ import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 export type VertragsAktionen = {
   /** Gibt es das Recht, für dieses Team zu handeln (steuerbares Team, nicht schreibgeschützt)? */
   darfHandeln: boolean;
+  /** Steuert der Betrachter das Team dieses Spielers? Dann gibt es kein „Scouten“ (eigene Spieler kennt man). */
+  steuerbar?: boolean;
   grundGesperrt: string | null;
   onVerlaengern?: () => void;
   onVerkaufen?: () => void;
