@@ -498,6 +498,10 @@
   // Ein Kamera-Schritt (dt in Sim-Sekunden, ohne Zeitdehnung gedacht: Fahrt je Wandsekunde mit zeitFaktor)
   function zfIsoKameraEinrichten(){
     if(!zfIsoK.welt){ zfIsoK.welt=true; zfIsoWelt(); }
+    // 16.12. (Chris): vor dem Start ruft niemand zfIsoKameraUpdate (kameraUpdate laeuft nur in den Rennschritten), die Kamera stand auf 0/0 (Himmel und Baeume
+    // statt Startrampe). Solange noch nichts gelaufen ist (rennT 0), setzt jeder Zeichenschritt sie hart auf die Totale mit Start und Aufstellung in der Bildmitte;
+    // mit dem Start uebernimmt die Regie von dort aus weich (nur Bild).
+    if(rennT<=0&&LAEUFER&&LAEUFER.length)zfIsoKameraUpdate(1);
   }
   // 16.12. (Chris): die freie Kamera (Mausziehen, Mausrad, Klick auf die Karte) bleibt nicht kleben: nach ZF_FREI_RUHE Wandsekunden ohne Eingriff folgt die Regie wieder dem Feld (nur Bild)
   const ZF_FREI_RUHE=6000;
@@ -529,9 +533,11 @@
     if(total&&!k.frei){
       const w=zfIsoWelt(), vorStart=rennT<2.5&&w.gemalt&&w.wp, sw=vorStart?(zfRfGridAn()?w.stelle(w.EXT-2.4,0):w.wp(0.07,0)):null, m=sw?zfIsoZiel(sw.gx,sw.gy,sw.h):zfIsoZiel(w.WB/2,w.HB/2,1);   // 14.12.: vor dem Start liegt Start und Aufstellung in der Bildmitte (nicht unter der Seitenleiste)
       zx=m[0]; zy=m[1];
-      if(vorStart&&zfAbAn())zy-=zfHGb(w.welt).torHoch||0;   // S1: das breite Tor ragt (je nach Gebiet und Blickrichtung) ueber den Bildrand, die Kamera haelt hoeher, damit die Pfeilerkappen im Bild bleiben (nur Bild, Gebiet-Merkmal torHoch = Hub in Welteinheiten)
+      if(vorStart&&zfAbAn()&&!zfRfGridAn())zy-=zfHGb(w.welt).torHoch||0;   // S1: das breite Tor ragt (je nach Gebiet und Blickrichtung) ueber den Bildrand, die Kamera haelt hoeher, damit die Pfeilerkappen im Bild bleiben (nur Bild, Gebiet-Merkmal torHoch = Hub in Welteinheiten)
       if(abTrichter){ let sx=0, sy=0; for(const o of aktiv){ const q=zfIsoLaeuferZiel(o); sx+=q[0]; sy+=q[1]; } const tm=zfIsoWelt().wp(0.1,0), zt=zfIsoZiel(tm.gx,tm.gy,tm.h); zx=0.5*sx/aktiv.length+0.5*zt[0]; zy=0.5*sy/aktiv.length+0.5*zt[1]; }   // Mitte zwischen Feld und Trichtermitte
-      const stu=abTrichter?"weit":(zfRfGridAn()&&rennT<2.5)?(zfAbAn()?"nah":"mittel"):"weit";   // 61-12 (R3): die Startaufstellung im Massenstart (zwei Reihen) steht gross im Bild, damit die Namen nicht uebereinanderliegen
+      const stu=abTrichter?"weit":(zfRfGridAn()&&rennT<2.5)?(zfAbAn()?"nah":"mittel"):"weit";
+      // 16.12. (Chris): die Startaufstellung des Massenstarts liegt in der Mitte der freien Flaeche (zwischen den Spielerkarten, ueber dem Hoehenprofil), nicht unter dem Profil: die Kamera haelt 0,14 Bildhoehen tiefer an
+      if(vorStart&&zfRfGridAn())zy+=0.14*H/(ZF_ISO_STUFEN[stu]||48);
       if(k.stufe!==stu){ k.stufe=stu; k.stufeSeit=rennT; }
       k.einstellung="Totale"; k.grund=abTrichter?"Trichter: die Strecke wird von sechs auf drei Spuren schmaler":aktiv.length?"Lage vor dem Start: die Welt ist größer als der Schirm":(wartend?"Lage vor dem Start":"Alle im Ziel: die Strecke im Überblick");
       k.id=fok?fok.id:null; k.ansage="";
@@ -672,10 +678,27 @@
 
   // ---- Z3: Mini-Karte, Regie-Feld, Einblendung (nach allem anderen gezeichnet) --------------------------------------------------------
   let zfIsoKarteBild=null;                    // {schluessel, cv}
+  // Unterkante der linken Spielerkarten-Spalte des HUD in Leinwand-Pixeln (0 = keine Spalte sichtbar); alle 250 ms neu gemessen, nicht in jedem Bild
+  let zfIsoSpalteCache={t:0,v:0};
+  function zfIsoKartenSpalteUnten(){
+    const jetzt=Date.now();
+    if(jetzt-zfIsoSpalteCache.t<250)return zfIsoSpalteCache.v;
+    let v=0;
+    try{
+      const sp=cv.closest(".oly-battle-arena")?.querySelector(".oly-hud-erlebnis .hud.kol.l")||document.querySelector(".oly-hud-erlebnis .hud.kol.l");
+      const rc=cv.getBoundingClientRect(), rs=sp&&sp.getBoundingClientRect();
+      if(rs&&rs.height>20&&rc.height>0)v=Math.max(0,(rs.bottom-rc.top)*(H/rc.height));
+    }catch(e){ v=0; }
+    zfIsoSpalteCache={t:jetzt,v};
+    return v;
+  }
   function zfIsoKarteZeichnen(){
-    const w=zfIsoWelt(), a=KERN_ANSICHTEN.raute, MT=3.0;
-    const bx=-w.HB*0.5, by0=-1.6, bb=(w.WB+w.HB)*0.5*MT, bh=((w.WB+w.HB)*0.25+2.4)*MT;
-    const X=14, Y=H-52-ZFR_PROFIL_EXTRA-bh-8, ox=X-bx*MT, oy=Y-by0*MT;
+    const w=zfIsoWelt(), a=KERN_ANSICHTEN.raute, ROH=(w.WB+w.HB)*0.25+2.4, UNTEN=H-52-ZFR_PROFIL_EXTRA-8;
+    // 16.12. (Chris): nichts darf sich ueberdecken: Karte samt Wort „KARTE“ sitzt unter der Spielerkarten-Spalte des HUD (links), ihre Hoehe richtet sich nach dem freien Platz
+    // zwischen Spalte und Profil (Masse aus dem HUD-DOM, deshalb gilt es bei jeder HUD-Groesse und jedem Bildschirm); ohne Spalte bleibt es bei Massstab 3,0.
+    const MT=Math.max(1.2,Math.min(3.0,(UNTEN-zfIsoKartenSpalteUnten()-30)/ROH));
+    const bx=-w.HB*0.5, by0=-1.6, bb=(w.WB+w.HB)*0.5*MT, bh=ROH*MT;
+    const X=14, Y=UNTEN-bh, ox=X-bx*MT, oy=Y-by0*MT;
     zfIsoKarteHit={x:X-6,y:Y-6,b:bb+12,h:bh+12,T:MT,ox,oy,punkte:[]};
     const pal=zfIsoF?zfIsoF.pal:zfIsoPalette();
     ctx.save();
