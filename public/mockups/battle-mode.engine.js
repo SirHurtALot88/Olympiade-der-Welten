@@ -84319,6 +84319,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // der Kontakte), damit die App daraus Spieler-Beziehungen bucht (`lib/beziehungen/begegnungen.ts`; sie prueft die Naehe noch einmal). Reine Nachlese: kein rr(), kein Feld an Kaempfer-
   // oder Protokollobjekten; wird am Anfang jedes Respawn-Gefechts geleert und von `spieleTdmGefechtMitBeziehungen` (90-03) gelesen.
   const TDM_BEGEGNUNGEN_LOG=[];
+  // SUPPORT-NACHLESE (Spielerakte, 16.12.): je Kaempfer des letzten Respawn-Gefechts, wie viele Mitspieler und wie viel er geheilt bzw. abgefangen hat und wie oft ihm selbst geholfen wurde (Zaehler in `st`, s. Heilen/Abfangen unten).
+  // Reine Nachlese wie die Begegnungen: kein rr(), nichts am Ergebnis von `spieleTdmGefecht`; wird am Gefechtsanfang geleert, am Ende gefuellt und von `spieleTdmGefechtMitBeziehungen` als Boxscore-Feld `support` gelesen.
+  const TDM_SUPPORT_LOG=[];
+  // Eine Heilung zaehlt als EINE Hilfe je Heiler und Patient und Gefecht (der Heiler heilt jeden Takt; sonst waeren es dreissig "Hilfen" gegen drei am Seil). WeakMap: nichts am Kaempferobjekt.
+  const TDM_HEILPAARE=new WeakMap();   // Heiler -> Set der geheilten Mitspieler (Kaempfer-Objekte)
+  const tdmHeilPaar=(H,Pt)=>{ let m=TDM_HEILPAARE.get(H); if(!m){m=new Set();TDM_HEILPAARE.set(H,m);} if(m.has(Pt))return false; m.add(Pt); return true; };
   // Nur echte Naehe (hoechstens 88 Punkte = 2 m; der Nahkampf-Treffer liegt bei 86, Heilen und Abfangen bei 88) und je Paar und Art HOECHSTENS EINMAL je Gefecht: ein Heiler, der einen Mitspieler zwanzigmal heilt, ist
   // EIN Hilfe-Ereignis, nicht zwanzig (sonst waeren Heiler und Patient nach zwei Spieltagen Freunde); dasselbe gilt fuer Ausschaltungen unter denselben zwei Spielern.
   const tdmBegegnungLegen=(art,a,b)=>{
@@ -84327,7 +84333,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     TDM_BEGEGNUNGEN_LOG.push({art,a:a.n,b:b.n,abstandM:+(kzwDist(a,b)/44).toFixed(2)});
   };
   function tdmSchlagwechselRespawn(kaempfer,saat,N){
-    TDM_BEGEGNUNGEN_LOG.length=0;
+    TDM_BEGEGNUNGEN_LOG.length=0; TDM_SUPPORT_LOG.length=0;
     const P=tdmRespP(), Z=TDM_ZWECK, Q=tdmRespZeiten(), wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
     const punkte=new Array(N).fill(0), rausTakt=new Array(N).fill(null), takte=[];
     const kern=arenaKernAktiv();
@@ -84422,7 +84428,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const H=x.A, Pt=x.patient; if(Pt.raus||Pt.stand<=0||Pt.stand>=Pt.stand0)continue;
         const h=Math.min(Pt.stand0-Pt.stand, H.wucht*muede(H)*H.befehl*H.treffer*(1-P.deckung.basis)*KH.faktor*sf(H)); if(h<0.05)continue;
         const rettung=Pt.stand<Pt.stand0*0.3;
-        Pt.stand+=h; H.wert+=h*KH.wert; H.st.geheilt=(H.st.geheilt||0)+h;
+        Pt.stand+=h; H.wert+=h*KH.wert; H.st.geheilt=(H.st.geheilt||0)+h; if(tdmHeilPaar(H,Pt)){ H.st.heilZahl=(H.st.heilZahl||0)+1; Pt.st.hilfeBekommen=(Pt.st.hilfeBekommen||0)+1; }
         const he={typ:"heilen", wer:H.idx, ziel:Pt.idx, heil:r10(h)}; ereignisse.push(he); if(rettung)TDM_RETTUNG.add(he);
         tdmBegegnungLegen(rettung?"rettung":"hilfe",H,Pt);   // B4: Nachlese fuer die Beziehungen (Heiler = Helfer, Patient = Empfaenger)
       }
@@ -84476,7 +84482,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(dk&&wurf(dk.D.idx*16+A.idx,t,Z.abfang)<kzwKlemme(KS.p+KS.pKlug*((dk.D.klug!=null?dk.D.klug:0.5)-0.5),0.05,0.95)){
           const D=dk.D; abgefangen.add(D); Zi=D; D.kzwAbfangWarte=KS.warte;
           dmg=A.wucht*muede(A)*(schwach?1+P.schwachstelle.bonus:1)*A.befehl*(1-D.deckung)*sf(A)*sf(D);
-          D.wert+=dmg*KS.wert; D.st.abgefangen=(D.st.abgefangen||0)+dmg; D.st.abfangZahl=(D.st.abfangZahl||0)+1;
+          D.wert+=dmg*KS.wert; D.st.abgefangen=(D.st.abgefangen||0)+dmg; D.st.abfangZahl=(D.st.abfangZahl||0)+1; ziel.st.hilfeBekommen=(ziel.st.hilfeBekommen||0)+1;
           ereignisse.push({typ:"abfang", wer:D.idx, ziel:ziel.idx, von:A.idx, wucht:r10(dmg)});
           tdmBegegnungLegen("hilfe",D,ziel);   // B4: Nachlese (Abfaenger = Helfer, Schuetzling = Empfaenger)
         }
@@ -84577,6 +84583,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // BUCHUNG: der Seitenstand sind die Ausschaltungen; entscheidet der Team-Impact bei Gleichstand, bekommt der Sieger einen Entscheidungspunkt dazu (sonst buchte das Spiel ein Unentschieden).
     // Letzter Gleichstandsbrecher (P7c): ist selbst der Team-Impact auf drei Stellen gleich, entscheidet die Saat (deterministisch, nie ein Unentschieden).
     const impactSieger=g.entscheidung==="impact"?(pl.sieger!=null?pl.sieger:(Math.abs(Math.floor(saatN))%N)):null;
+    for(const x of kaempfer)if(x.st.heilZahl||x.st.abfangZahl||x.st.hilfeBekommen)TDM_SUPPORT_LOG.push({n:x.n, geheilt:+(x.st.geheilt||0).toFixed(1), heilZahl:x.st.heilZahl||0, abgefangen:+(x.st.abgefangen||0).toFixed(1), abfangZahl:x.st.abfangZahl||0, bekommen:x.st.hilfeBekommen||0});
     return {disziplin:"tdm", saat:saatN, format:"respawn", ende:g.ende, entscheidung:g.entscheidung, takte:g.gespielt,
       teams:Array.from({length:N},(_,s)=>({side:s, punkte:g.punkte[s], seite:g.punkte[s]+(impactSieger===s?1:0),
         lebend:lebend[s], rausT:g.rausTakt[s], eventPlatz:pl.platz[s], ligaPunkte:pl.ligaPunkte[s], wertung:+teamWert[s].toFixed(3)})),
@@ -85619,6 +85626,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     spieleTdmGefechtMitBeziehungen:(fd,saat)=>{
       const r=spieleTdmGefecht(fd,saat);
       if(r&&TDM_BEGEGNUNGEN_LOG.length&&tdmFormatRespawn())r.begegnungen=TDM_BEGEGNUNGEN_LOG.map(e=>({...e}));
+      // SUPPORT (Spielerakte, 16.12.): gegeben = Heilungen + Abfangen, dazu die Mengen (Leben geheilt, Schaden abgefangen); nur Respawn und nur wer geholfen hat oder Hilfe bekam.
+      if(r&&TDM_SUPPORT_LOG.length&&tdmFormatRespawn())for(const e of r.boxscore){
+        const z=TDM_SUPPORT_LOG.find(x=>x.n===e.name); if(!z)continue;
+        e.support={gegeben:z.heilZahl+z.abfangZahl, bekommen:z.bekommen, gezogen:0, geschoben:0, opferSek:0, geheilt:z.geheilt, heilZahl:z.heilZahl, abgefangen:z.abgefangen, abfangZahl:z.abfangZahl};
+      }
       return r;
     },
     // FORMAT "RESPAWN" (P7, 13.12.): Messhebel `tdmFormat("respawn"|"serie"|null)` (gibt den Stand davor zurueck; null = der Kader-Umschlag gilt), die Zeiten des Formats in Takten

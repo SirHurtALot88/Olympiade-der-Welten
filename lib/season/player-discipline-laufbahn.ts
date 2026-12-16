@@ -42,6 +42,11 @@ export type LaufbahnAccumulator = {
   hochgezogen: number;
   angeschoben: number;
   opferSek: number;
+  /** TDM (16.12.): Heilungen mit geheilten Lebenseinheiten, abgefangene Treffer mit abgefangenem Schaden. */
+  heilungen?: number;
+  geheilt?: number;
+  abgefangen?: number;
+  abgefangenSchaden?: number;
 };
 
 export function initLaufbahnAccumulator(): LaufbahnAccumulator {
@@ -82,6 +87,10 @@ export function foldLaufbahnEntry(
     hochgezogen: (acc.hochgezogen ?? 0) + (entry.support?.gezogen ?? 0),
     angeschoben: (acc.angeschoben ?? 0) + (entry.support?.geschoben ?? 0),
     opferSek: roundTo((acc.opferSek ?? 0) + (entry.support?.opferSek ?? 0), 1),
+    heilungen: (acc.heilungen ?? 0) + (entry.support?.heilZahl ?? 0),
+    geheilt: roundTo((acc.geheilt ?? 0) + (entry.support?.geheilt ?? 0), 1),
+    abgefangen: (acc.abgefangen ?? 0) + (entry.support?.abfangZahl ?? 0),
+    abgefangenSchaden: roundTo((acc.abgefangenSchaden ?? 0) + (entry.support?.abgefangen ?? 0), 1),
   };
 }
 
@@ -114,6 +123,8 @@ export function finalizeLaufbahnCounters(acc: LaufbahnAccumulator, verletzungen?
   if ((acc.hochgezogen ?? 0) > 0) result.hochgezogen = acc.hochgezogen;
   if ((acc.angeschoben ?? 0) > 0) result.angeschoben = acc.angeschoben;
   if ((acc.opferSek ?? 0) > 0) result.opferSek = roundTo(acc.opferSek, 1);
+  if ((acc.heilungen ?? 0) > 0) { result.heilungen = acc.heilungen!; result.geheilt = roundTo(acc.geheilt ?? 0, 1); }
+  if ((acc.abgefangen ?? 0) > 0) { result.abgefangen = acc.abgefangen!; result.abgefangenSchaden = roundTo(acc.abgefangenSchaden ?? 0, 1); }
   if (verletzungen && verletzungen > 0) result.verletzungen = verletzungen;
   return result;
 }

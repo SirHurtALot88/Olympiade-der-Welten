@@ -46,6 +46,7 @@ Schiri im Zeitfahren (#2357) und im TDM (Baustein P10) sind gebaut, `OLY_SCHIRI`
 3. Effekt-Paket (#2327) in den Motor verdrahten: `fx_aufprall` im Zeitfahren, Geschosse und Einschläge im TDM.
 4. Lesbarkeit im TDM: Schwebetexte stapeln, zwei Knäuel in der Mitte, Namenskürzel.
 5. Support (Heilen, Abfangen, Anschieben, Führungsarbeit) ins Boxscore und die Spielerakte (nur Climbing füllt es heute).
+   **16.12. erledigt für TDM Respawn:** Heilen (je Heiler und Patient eine Hilfe je Spiel, dazu die Lebenspunkte) und Abfangen (je Treffer eine Hilfe, dazu der Schaden) laufen als Boxscore-Feld `support` aus `spieleTdmGefechtMitBeziehungen` in die Laufbahn-Zähler, die Support-Tafel der Karriere-Seite und das Rekordbuch („Hilfsbereitester Spieler der Saison“). Offen: Anschieben und Führungsarbeit im Zeitfahren-Feld; Karten und Sperren als historische Stats (der Schiri ist aus, es gibt noch keine Kartenhistorie im Spielstand).
 6. Beziehungen sichtbar in Spielerakte und Aufstellung (B3), Buchung der Schiri-Fouls und der Windschatten-/Ablöse-Begegnungen.
 7. Windschatten im Zeitfahren mit Einblender „Im Windschatten“.
 

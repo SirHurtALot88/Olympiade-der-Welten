@@ -3562,10 +3562,10 @@ export type PlayerDisciplinePerformanceRecord = {
   mutatorHits?: number | null;
   /**
    * SUPPORT (Teamhilfe, 13.12., lib/resolve/arena-support.ts): Hilfen dieses Auftritts (Climbing: am Seil hochgezogen/angeschoben,
-   * selbst Hilfe bekommen, geopferte Zeit). Reine Statistik fuer Spielerakte und Rekordbuch, nie Teil von Wertung oder PP. Fehlt
+   * selbst Hilfe bekommen, geopferte Zeit; TDM Respawn, 16.12.: geheilt und abgefangen mit Mengen). Reine Statistik fuer Spielerakte und Rekordbuch, nie Teil von Wertung oder PP. Fehlt
    * bei allen Zeilen ohne Hilfe und bei aelteren Zeilen.
    */
-  support?: { gegeben: number; bekommen: number; gezogen: number; geschoben: number; opferSek: number };
+  support?: { gegeben: number; bekommen: number; gezogen: number; geschoben: number; opferSek: number; geheilt?: number; heilZahl?: number; abgefangen?: number; abfangZahl?: number };
   scoreContribution: number;
   rankInTeam: number;
   rankInDiscipline: number;
@@ -3944,6 +3944,7 @@ export type SeasonSnapshotPlayerDisciplineBreakdownRecord = {
    *     Chassis `isMvpCandidate` einmal unabhaengig vom Rang vergibt.
    *   - `hilfen`, `hilfenBekommen`, `hochgezogen`, `angeschoben`, `opferSek` (SUPPORT, 13.12.): Hilfen im Spiel (Climbing: am Seil
    *     hochgezogen/angeschoben), selbst Hilfe bekommen und geopferte Zeit in Sekunden; nur gesetzt, wenn es dazu Daten gibt.
+   *     TDM (16.12.): dazu `heilungen`, `geheilt` (Leben), `abgefangen` (Treffer) und `abgefangenSchaden`.
    *   - `verletzungen`: Verletzungen dieser Saison, deren Spieltags-Einsatzliste (`lineupDrafts`,
    *     ueber `resolveInjuryMatchdayDisciplines`) diese Disziplin traegt. Steht ein Spieler am
    *     Verletzungs-Spieltag in BEIDEN Disziplinen, zaehlt die Verletzung bei beiden -- der Wurf
