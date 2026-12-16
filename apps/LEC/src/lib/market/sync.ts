@@ -112,7 +112,7 @@ export async function syncMarketPrices(prisma: PrismaClient, fetchFn: typeof fet
       // Direktlink auf genau diese Cardmarket-Version (Originale; die 25th-Neuauflagen haben eigene Expansionsnamen)
       const rar = a.nameRaw ? rarityFromTitle(a.nameRaw) : null;
       const pre = code ? parseSetCode(code)?.prefix : undefined;
-      const cmPfad = r.how === "seltenheit" && !r.edition && rar && pre ? cardmarketPfadFuerProdukt(index, r.idProduct, pre, rar) : null;
+      const cmPfad = r.how === "seltenheit" && r.mehrere !== "mittel" && !r.edition && rar && pre ? cardmarketPfadFuerProdukt(index, r.idProduct, pre, rar) : null;
       rows.push({
         articleId: a.id,
         source: MARKET_SOURCE,
@@ -120,7 +120,7 @@ export async function syncMarketPrices(prisma: PrismaClient, fetchFn: typeof fet
         idProduct: r.idProduct,
         priceFrom: r.price.low,
         priceTrend: r.price.trend,
-        raw: JSON.stringify({ how: r.how, ...(cmPfad ? { cmPfad } : {}), ...(r.rang ? { rang: true } : {}), ...(r.edition ? { edition: r.edition } : {}), ...(corrected ? { code } : {}) }),
+        raw: JSON.stringify({ how: r.how, ...(cmPfad ? { cmPfad } : {}), ...(r.rang ? { rang: true } : {}), ...(r.mehrere ? { mehrere: r.mehrere } : {}), ...(r.edition ? { edition: r.edition } : {}), ...(corrected ? { code } : {}) }),
         priceAvg30: r.price.avg30,
         priceAvg7: r.price.avg7,
         priceAvg1: r.price.avg1,
