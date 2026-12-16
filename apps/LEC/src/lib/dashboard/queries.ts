@@ -1,4 +1,5 @@
 import { ITEM_ID_RE, buildListedIndex, listedDaysAtLeast, type ListedSample } from "./listedAge";
+import { letzteEchteAenderung } from "./aktionspreis";
 import type { PrismaClient } from "@prisma/client";
 import type { SaleWindowKey } from "../parsing/date";
 import { buildDashboardViewModel, type ArticleAggregate, type DashboardViewModel } from "./viewModel";
@@ -11,6 +12,7 @@ import { loadAdRate, loadEbayPromo, loadOrderShipping } from "../orders/ebayProm
 import type { EbayPromo } from "../pricing/ebayFees";
 import { PREISKALKULATION_UST } from "../tax/regime";
 import { loadAngebotErledigt } from "../traffic/angebotErledigt";
+import { ebayPreisFrisch } from "../ebay/preisFrisch";
 
 export interface ArticleAggregatesResult {
   aggregates: ArticleAggregate[];
@@ -106,7 +108,7 @@ export async function loadArticleAggregates(
     // Bestandsbewegungen des letzten Jahres: Tage mit Bestand fuers Verkaufstempo (gleiche Rechnung wie das Einkauf-Radar)
     prisma.stockMovement.findMany({ where: { at: { gte: new Date(Date.now() - 370 * 86_400_000) } }, select: { articleId: true, at: true, before: true, after: true } }),
     // Letzte VK-Aenderung je Artikel (Billbee-Abgleich und eBay-Shop-Abruf schreiben sie mit)
-    prisma.priceChange.groupBy({ by: ["articleId"], _max: { at: true } }),
+    prisma.priceChange.findMany({ select: { articleId: true, at: true, before: true, after: true } }),
     // Letzte EK-Aenderung (Billbee-Abgleich) und letzter Einkauf (Einkaufsliste): das Spaetere zeigt, wie aktuell der EK ist
     prisma.ekChange.groupBy({ by: ["articleId"], _max: { at: true } }),
     prisma.purchase.groupBy({ by: ["articleId"], _max: { date: true } }),
@@ -122,7 +124,8 @@ export async function loadArticleAggregates(
     const d = c._max.date;
     if (d && (!lastEkAtByArticle.has(c.articleId) || d > lastEkAtByArticle.get(c.articleId)!)) lastEkAtByArticle.set(c.articleId, d);
   }
-  const lastPriceChangeByArticle = new Map(lastPriceChanges.map((c) => [c.articleId, c._max.at]));
+  // Aktionsabschlag und Rücksprung nach Aktionsende zählen nicht als Preisänderung (Chris, 15.12.2026).
+  const lastPriceChangeByArticle = letzteEchteAenderung(lastPriceChanges);
   const salesByArticle = new Map<string, { soldAt: Date; qty: number; unitPrice: number }[]>();
   for (const s of recentSales) (salesByArticle.get(s.articleId) ?? salesByArticle.set(s.articleId, []).get(s.articleId)!).push(s);
   const nowForPace = new Date();
@@ -151,10 +154,12 @@ export async function loadArticleAggregates(
     if (latestQuoteByArticle.has(mp.articleId)) continue;
     let how: string | null = null;
     let usedCode: string | null = null;
+    let cmPfad: string | null = null;
     try {
-      const parsed = mp.raw ? (JSON.parse(mp.raw) as { how?: string; code?: string }) : null;
+      const parsed = mp.raw ? (JSON.parse(mp.raw) as { how?: string; code?: string; cmPfad?: string }) : null;
       how = parsed?.how ?? null;
       usedCode = parsed?.code ?? null;
+      cmPfad = parsed?.cmPfad ?? null;
     } catch {
       how = null;
     }
@@ -172,6 +177,7 @@ export async function loadArticleAggregates(
       variants: mp.variants,
       how,
       usedCode,
+      cmPfad,
     });
   }
 
@@ -249,6 +255,7 @@ export async function loadArticleAggregates(
     }
 
     const billbeeVk = article.currentVk !== null && article.currentVk > 0;
+    const ebayFrisch = ebayPreisFrisch(article, nowForPace);
 
     return {
       articleId: article.id,
@@ -287,7 +294,7 @@ export async function loadArticleAggregates(
       paceMonth: salesByArticle.has(article.id)
         ? verkaufstempoMonat(
             salesByArticle.get(article.id)!,
-            bestandTage(article.stock, movesByArticle.get(article.id) ?? [], lastSoldByArticle.get(article.id) ?? null, nowForPace, 365),
+            bestandTage(article.stock, movesByArticle.get(article.id) ?? [], lastSoldByArticle.get(article.id) ?? null, nowForPace, 365, salesByArticle.get(article.id) ?? []),
             nowForPace
           )
         : null,
@@ -316,11 +323,11 @@ export async function loadArticleAggregates(
       adFees: article.adFees,
       marketOverride: article.marketOverride,
       marketOverrideAt: article.marketOverrideAt,
-      // Der VK aus Billbee gilt (Chris pflegt ihn dort); der eBay-Shop-Preis ist nur Rueckfall,
-      // wenn Billbee keinen hat -- der Shop-Abruf ist derzeit gesperrt, sein Preis veraltet.
-      currentVk: billbeeVk ? article.currentVk : (article.ebayPrice ?? article.currentVk),
-      vkSource: billbeeVk ? "billbee" : article.ebayPrice !== null ? "ebay" : article.currentVk !== null ? "billbee" : null,
-      vkAt: !billbeeVk && article.ebayPrice !== null ? article.ebayPriceAt : null,
+      // Aktueller Preis direkt aus eBay (Abgleich angeboteAbgleich.ts, Chris 15.12.2026) hat Vorrang: Billbee übernimmt bei eBay geänderte
+      // Preise nicht. Sonst gilt der VK aus Billbee; ein alter eBay-Preis ist nur Rückfall, wenn Billbee keinen hat.
+      currentVk: ebayFrisch ? article.ebayPrice : billbeeVk ? article.currentVk : (article.ebayPrice ?? article.currentVk),
+      vkSource: ebayFrisch ? "ebay" : billbeeVk ? "billbee" : article.ebayPrice !== null ? "ebay" : article.currentVk !== null ? "billbee" : null,
+      vkAt: ebayFrisch || (!billbeeVk && article.ebayPrice !== null) ? article.ebayPriceAt : null,
       currentEk: article.currentEk,
       ebayItemId: article.ebayItemId ?? factItemByArticle.get(article.id) ?? null,
       ebayTitle: factTitleByArticle.get(article.id) ?? null,

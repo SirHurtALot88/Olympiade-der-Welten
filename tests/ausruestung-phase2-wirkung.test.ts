@@ -240,7 +240,7 @@ describe("Buchung: der Aufschlag geht in den Formkanal der Arena-Aufstellung (ge
     const g = fixture({ getragen: [BAER, PFAU], belegung: belegt, captain: "p1" });
     const mitKapitaen = { ...g, seasonState: { ...g.seasonState, kapitaenRegel: { seasonId: "s1", regel: "an" } } } as unknown as GameState;
     const a = buildArenaAufstellung(mitKapitaen, "T-H1", "s1-md-1");
-    expect(a["Name p1"]!.form).toBeCloseTo(kapitaenZuschlag(80, "gewichtheben") + 3.6, 9);
+    expect(a["Name p1"]!.form).toBeCloseTo(kapitaenZuschlag(80, "gewichtheben", true) + 3.6, 9);
     const ohneTeile = buildArenaAufstellung({ ...mitKapitaen, ausruestung: undefined } as unknown as GameState, "T-H1", "s1-md-1");
     expect(a["Name p1"]!.form - ohneTeile["Name p1"]!.form).toBeCloseTo(3.6, 9);
   });

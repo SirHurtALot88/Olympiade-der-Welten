@@ -1,0 +1,24 @@
+/* Zusammenhalt in der Einsatzliste (Scheibe B3, 16.12.). Bund = sf-blau, nie gelb. */
+.zh-panel { display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+.zh-titel { margin: 0; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 18px; color: var(--bc-creme); }
+.zh-titel small { font-family: inherit; font-style: normal; font-weight: 500; font-size: 12px; color: var(--bc-leise); }
+.zh-zahlen { display: grid; gap: 0; margin: 0; }
+.zh-zahlen > div { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--bc-linie); }
+.zh-zahlen dt { color: var(--bc-leise); }
+.zh-zahlen dd { margin: 0; font-size: 20px; font-weight: 700; }
+.zh-zahlen dd.is-freund { color: var(--bc-gut); }
+.zh-zahlen dd.is-reibung { color: #f5a524; }
+.zh-paare, .zh-folgen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.zh-paare li { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: 5px 8px; border-left: 3px solid var(--bc-linie-2); background: var(--bc-flaeche-2); border-radius: 3px; }
+.zh-namen b { color: var(--bc-creme); font-weight: 600; }
+.zh-stufe { font-weight: 700; white-space: nowrap; }
+.zh-stufe small { color: var(--bc-leise); font-weight: 500; }
+.zh-unter { margin: 4px 0 0; font-family: var(--bc-haus); font-style: italic; font-size: 16px; color: var(--bc-creme); }
+.zh-folgen li { display: flex; flex-direction: column; padding: 4px 8px; border-left: 3px solid var(--bc-linie-2); }
+.zh-folgen li.is-freund { border-left-color: var(--bc-gut); }
+.zh-folgen li.is-reibung { border-left-color: #f5a524; }
+.zh-folgen b { color: var(--bc-creme); font-weight: 600; }
+.zh-folgen span { color: var(--bc-leise); font-size: 12px; }
+.zh-leer, .zh-hinweis { margin: 0; color: var(--bc-leise); font-size: 12px; line-height: 1.35; }
+.zh-hinweis b { color: var(--bc-creme); font-weight: 600; }
+.elm-ktabs .zh-pkt { margin-left: 4px; }

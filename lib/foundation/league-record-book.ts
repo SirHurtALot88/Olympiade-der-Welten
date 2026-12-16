@@ -341,7 +341,7 @@ export function buildLeagueRecordBook(gameState: GameState, ledgerInput?: Season
     });
   }
 
-  // --- Support (Teamhilfe, 13.12.): Hilfen aus Climbing, nur aus den Auftritten dieser Saison -----------
+  // --- Support (Teamhilfe, 13.12.): Hilfen aus Climbing und TDM, nur aus den Auftritten dieser Saison -----------
   // Reine Statistik aus `PlayerDisciplinePerformanceRecord.support`; ohne Hilfe im Spielstand entsteht kein Eintrag (nie eine leere Zeile).
   const supportJeSpieler = new Map<string, { gegeben: number; gezogen: number; geschoben: number; opferSek: number; spiele: number }>();
   let meisteInEinemSpiel: { playerId: string; teamId: string; disciplineId: string; matchdayId: string; gegeben: number } | null = null;
@@ -364,7 +364,7 @@ export function buildLeagueRecordBook(gameState: GameState, ledgerInput?: Season
     spieltagsSuperlative.push({
       id: "most-support-single-game",
       label: "Meiste Hilfen in einem Spiel",
-      beschreibung: "Wie oft ein Spieler in einem Spiel Mitspielern geholfen hat (am Seil hochgezogen oder angeschoben).",
+      beschreibung: "Wie oft ein Spieler in einem Spiel Mitspielern geholfen hat (am Seil hochgezogen oder angeschoben, im TDM geheilt oder einen Treffer abgefangen).",
       displayValue: `${m.gegeben} ${m.gegeben === 1 ? "Hilfe" : "Hilfen"}`,
       halter: spielerNamen.get(m.playerId) ?? m.playerId,
       kontext: [disziplinNamen.get(m.disciplineId) ?? m.disciplineId, spieltagNamen.get(m.matchdayId) ?? m.matchdayId, teams.get(m.teamId)?.name ?? null].filter(Boolean).join(" · ") || null,
@@ -384,11 +384,51 @@ export function buildLeagueRecordBook(gameState: GameState, ledgerInput?: Season
     serien.push({
       id: "most-helpful-player-season",
       label: "Hilfsbereitester Spieler der Saison",
-      beschreibung: "Die meisten Hilfen für Mitspieler in dieser Saison (Support: am Seil hochgezogen oder angeschoben).",
+      beschreibung: "Die meisten Hilfen für Mitspieler in dieser Saison (Support: am Seil hochgezogen oder angeschoben, im TDM geheilt oder Treffer abgefangen).",
       displayValue: `${h.gegeben} ${h.gegeben === 1 ? "Hilfe" : "Hilfen"}`,
       halter: spielerNamen.get(h.playerId) ?? h.playerId,
       kontext: [`in ${h.spiele} ${h.spiele === 1 ? "Spiel" : "Spielen"}`, h.opferSek >= 0.05 ? `${formatZahl(h.opferSek, 1)} s geopfert` : null].filter(Boolean).join(" · "),
       playerId: h.playerId,
+      teamId: null,
+      laeuftNoch: true,
+    });
+  }
+
+  // --- Karten (Schiedsrichter, 16.12.): aus dem Kartenkonto im Spielstand (lib/resolve/schiri-karten.ts); ohne Karten entsteht kein Eintrag. ---------------------
+  const kartenKonto = gameState.seasonState.kartenKonto?.spieler ?? {};
+  let meisteKartenSaison: { playerId: string; summe: number; gelb: number; zeit: number; rot: number } | null = null;
+  let meisteRoteKarriere: { playerId: string; rot: number; summe: number } | null = null;
+  for (const [playerId, konto] of Object.entries(kartenKonto)) {
+    const s = konto.saisons?.[gameState.season.id];
+    const summeSaison = s ? s.gelb + s.zeit + s.rot : 0;
+    if (s && summeSaison > 0 && (meisteKartenSaison == null || summeSaison > meisteKartenSaison.summe)) meisteKartenSaison = { playerId, summe: summeSaison, gelb: s.gelb, zeit: s.zeit, rot: s.rot };
+    const summeKarriere = konto.karriere.gelb + konto.karriere.zeit + konto.karriere.rot;
+    if (konto.karriere.rot > 0 && (meisteRoteKarriere == null || konto.karriere.rot > meisteRoteKarriere.rot)) meisteRoteKarriere = { playerId, rot: konto.karriere.rot, summe: summeKarriere };
+  }
+  if (meisteKartenSaison) {
+    const k = meisteKartenSaison;
+    serien.push({
+      id: "most-cards-player-season",
+      label: "Meiste Karten der Saison",
+      beschreibung: "Die meisten Karten der Schiedsrichter (Gelb, Zeitstrafe, Rot) für einen Spieler in dieser Saison.",
+      displayValue: `${k.summe} ${k.summe === 1 ? "Karte" : "Karten"}`,
+      halter: spielerNamen.get(k.playerId) ?? k.playerId,
+      kontext: [k.gelb > 0 ? `${k.gelb} Gelb` : null, k.zeit > 0 ? `${k.zeit} Zeitstrafe${k.zeit === 1 ? "" : "n"}` : null, k.rot > 0 ? `${k.rot} Rot` : null].filter(Boolean).join(" · "),
+      playerId: k.playerId,
+      teamId: null,
+      laeuftNoch: true,
+    });
+  }
+  if (meisteRoteKarriere) {
+    const r = meisteRoteKarriere;
+    serien.push({
+      id: "most-red-cards-career",
+      label: "Meiste Rote Karten der Karriere",
+      beschreibung: "Die meisten Platzverweise (Rot) eines Spielers seit Beginn der Aufzeichnung; jedes Rot sperrt für einen Spieltag.",
+      displayValue: `${r.rot} Rot`,
+      halter: spielerNamen.get(r.playerId) ?? r.playerId,
+      kontext: `${r.summe} Karten insgesamt`,
+      playerId: r.playerId,
       teamId: null,
       laeuftNoch: true,
     });

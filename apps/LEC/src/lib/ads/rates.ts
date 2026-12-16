@@ -1,5 +1,18 @@
 import type { PrismaClient } from "@prisma/client";
-import { RATE_MAX, RATE_MIN, RATE_START } from "./step";
+import { HAND_RATE_MAX, RATE_MAX, RATE_MIN, RATE_START } from "./step";
+import { dayKey } from "../orders/days";
+import { abverkaufMindestsatz } from "./abverkaufMindestsatz";
+
+/**
+ * Ladenhüter-Werbung (Chris, 15.12.2026): Für die Artikel der Sonderregel entfällt jede Senkung durch eine Regel, also unter den
+ * Mindestsatz und unter den aktuellen Satz (ein Handsatz von 20 % bleibt stehen). `aktuell` liefert den heutigen Satz.
+ */
+export function mitAbverkaufMindestsatz(changes: RateChange[], tag: string, aktuell: (articleId: string) => number): RateChange[] {
+  return changes.filter((c) => {
+    const min = abverkaufMindestsatz(c.articleId, tag);
+    return min === null || !(c.newRate < Math.max(min, aktuell(c.articleId)));
+  });
+}
 
 export type RateSource = "start" | "regel" | "hand" | "test";
 
@@ -13,9 +26,9 @@ export interface RateEntry {
   batch: string | null;
 }
 
-/** Satz auf eine Nachkommastelle im erlaubten Rahmen 2 bis 15 %. */
-export function clampRate(rate: number): number {
-  return Math.min(RATE_MAX, Math.max(RATE_MIN, Math.round(rate * 10) / 10));
+/** Satz auf eine Nachkommastelle im erlaubten Rahmen 2 bis 15 % (von Hand: `max` = HAND_RATE_MAX, bis 20 %). */
+export function clampRate(rate: number, max: number = RATE_MAX): number {
+  return Math.min(max, Math.max(RATE_MIN, Math.round(rate * 10) / 10));
 }
 
 /** Der Verlauf je Artikel (ältester Eintrag zuerst). */
@@ -47,7 +60,7 @@ async function writeChanges(prisma: PrismaClient, changes: RateChange[], source:
   const history = await loadRateHistory(prisma);
   const data = changes.map((c) => {
     const prev = currentRate(history.get(c.articleId)).rate;
-    return { articleId: c.articleId, rate: clampRate(c.newRate), since: now, reason: c.reason, prevRate: prev, source, batch };
+    return { articleId: c.articleId, rate: clampRate(c.newRate, source === "hand" || source === "test" ? HAND_RATE_MAX : RATE_MAX), since: now, reason: c.reason, prevRate: prev, source, batch };
   });
   await prisma.adRate.createMany({ data });
   return data.length;
@@ -55,17 +68,19 @@ async function writeChanges(prisma: PrismaClient, changes: RateChange[], source:
 
 /** „Vorschläge übernehmen“: alle Schritte der Regel als eine Charge (source „regel“), zurücknehmbar. `batchName`: eigene Chargen-Nummer, z. B. `runde-2026-12-14` (Regelwerk). */
 export async function applyProposals(prisma: PrismaClient, changes: RateChange[], now: Date = new Date(), batchName?: string): Promise<{ batch: string | null; count: number }> {
-  const real = changes.filter((c) => Number.isFinite(c.newRate));
+  const history = await loadRateHistory(prisma);
+  const aktuell = (id: string) => currentRate(history.get(id)).rate;
+  const real = mitAbverkaufMindestsatz(changes, dayKey(now.toISOString()), aktuell).filter((c) => Number.isFinite(c.newRate));
   if (real.length === 0) return { batch: null, count: 0 };
   const batch = batchName ?? `regel-${now.getTime()}`;
   const count = await writeChanges(prisma, real, "regel", batch, now);
   return { batch, count };
 }
 
-/** Satz von Hand (2 bis 15 %). */
+/** Satz von Hand (2 bis 20 %, Chris 15.12.2026). */
 export async function setHandRate(prisma: PrismaClient, articleId: string, rate: number, now: Date = new Date()): Promise<number> {
   if (!Number.isFinite(rate)) throw new Error("Satz fehlt.");
-  const r = clampRate(rate);
+  const r = clampRate(rate, HAND_RATE_MAX);
   await writeChanges(prisma, [{ articleId, newRate: r, reason: "von Hand gesetzt" }], "hand", null, now);
   return r;
 }

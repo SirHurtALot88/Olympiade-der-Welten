@@ -51,6 +51,7 @@ import {
   PLAYER_HEALTH_BUNDLE_PREFIX,
   bundleInboxItems,
 } from "@/lib/foundation/inbox-bundling";
+import { buildAusfallPflichtMeldungen } from "@/lib/foundation/inbox-ausfall-pflicht";
 import { buildNeueMeldungenFuerTeam } from "@/lib/foundation/inbox-neue-meldungen";
 import { transferBilanzenDesTeams } from "@/lib/board/transfer-bilanz-ziel";
 import { meldungTexte } from "@/lib/board/transfer-bilanz-texte";
@@ -443,6 +444,8 @@ function buildPlayerHealthInboxTasks(input: {
   playerById: Map<string, Player>;
   controlMode: string;
   createdAt: string;
+  /** Einsatzliste des kommenden Spieltags (oder null, solange keine besteht). */
+  lineupDraft?: GameState["seasonState"]["lineupDrafts"] extends (infer D)[] | undefined ? D | null : never;
 }) {
   if (input.controlMode !== "manual") {
     return [] as GameInboxItem[];
@@ -480,6 +483,11 @@ function buildPlayerHealthInboxTasks(input: {
         lastRoll && lastRoll.result === "injured"
           ? ` Überlastung ohne Fremdeinwirkung: Der Einsatz würfelte bei Fatigue ${Math.round(lastRoll.fatigueBefore)} mit ${lastRoll.riskPercent} % Verletzungsrisiko.`
           : "";
+      // Rot nur, wenn der Verletzte in der Einsatzliste steht (16.12.): dort muss er ersetzt werden. Sonst Info; die neue Verletzung meldet die
+      // rote Pflicht-Meldung (`inbox-ausfall-pflicht.ts`). Ohne Einsatzliste bleibt es wie bisher kritisch (sie fehlt ohnehin).
+      const imAufstellung =
+        !input.lineupDraft ||
+        input.lineupDraft.entries.some((e) => e.playerId === entry.playerId || e.activePlayerId === entry.playerId);
       items.push(
         createItem({
           itemId: `player_injured:${input.saveId}:${seasonId}:${matchdayId}:${input.team.teamId}:${entry.playerId}`,
@@ -489,7 +497,7 @@ function buildPlayerHealthInboxTasks(input: {
           teamId: input.team.teamId,
           playerId: entry.playerId,
           category: "warning",
-          severity: "critical",
+          severity: imAufstellung ? "critical" : "info",
           title: "Verletzter Spieler",
           // `injuryUntilMatchday` ist ein Bezeichner („matchday-9"), kein Text fuer Menschen.
           description: `${getPlayerName(input.gameState, entry.playerId)} fehlt${
@@ -1174,12 +1182,23 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
         playerById,
         controlMode,
         createdAt,
+        lineupDraft,
       }),
       ...buildContractDissolutionInboxTasks({
         saveId: input.saveId,
         gameState: input.gameState,
         team,
         roster,
+        controlMode,
+        createdAt,
+      }),
+      // Rote Pflicht-Meldungen (16.12.): neue Verletzung und Sperre, ungelesen kritisch (Leertaste führt ins Postfach).
+      ...buildAusfallPflichtMeldungen({
+        saveId: input.saveId,
+        gameState: input.gameState,
+        team,
+        roster,
+        playerById,
         controlMode,
         createdAt,
       }),

@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. An arcane bolt flying to the right: a pointed dart of violet and magenta magic energy with a white core, glowing rune-like sparks and a short comet tail of violet light, about 64 pixels wide and 24 pixels tall, the trail and sparks animate and change shape in every frame.",
+ "artist": "lite",
+ "job": "d1585cae-cfcb-4242-8b03-7c61256f4904",
+ "effect_id": "39c79a77-c4fd-4345-bd56-a2a1b50f591f",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 24,
+  "w": 64
+ },
+ "frames": 12,
+ "fps": 12,
+ "loop": true,
+ "anchor": {
+  "x": 32,
+  "y": 12,
+  "kind": "origin"
+ },
+ "message": "A 64x24 looping arcane bolt flying right: a magenta dart with a white-hot core, a violet halo, streaking violet tail, and rune sparks orbiting and blinking as the bolt pulses. Try the Tail speed and Spark count controls to lengthen the trail or thicken the sparks; the bolt is drawn with a flat magenta fill, so the violet shows mostly in the halo and tail.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=39c79a77-c4fd-4345-bd56-a2a1b50f591f"
+}

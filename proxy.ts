@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { pruefMethodeErlaubt, pruefTokenGueltig } from "@/lib/auth/pruefer";
 import { SESSION_COOKIE_NAME, verifySession } from "@/lib/auth/session-cookie";
 
 /**
@@ -28,8 +29,16 @@ export function apiBrauchtAnmeldung(pathname: string, env: NodeJS.ProcessEnv = p
 export function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
-  if (apiBrauchtAnmeldung(pathname, process.env, request.method) && !verifySession(request.cookies.get(SESSION_COOKIE_NAME)?.value ?? null)) {
-    return NextResponse.json({ error: "nicht_angemeldet", message: "Bitte anmelden." }, { status: 401 });
+  if (apiBrauchtAnmeldung(pathname, process.env, request.method)) {
+    const person = verifySession(request.cookies.get(SESSION_COOKIE_NAME)?.value ?? null);
+    // Pruefer-Zugang (lib/auth/pruefer.ts): Bearer-Token statt Sitzung, nur Lesen. Cookie einer Person hat Vorrang.
+    const pruefer = !person && pruefTokenGueltig(request.headers.get("authorization"));
+    if (!person && !pruefer) {
+      return NextResponse.json({ error: "nicht_angemeldet", message: "Bitte anmelden." }, { status: 401 });
+    }
+    if (pruefer && !pruefMethodeErlaubt(request.method)) {
+      return NextResponse.json({ error: "pruefer_nur_lesen", message: "Der Prüfer darf nur ansehen." }, { status: 403 });
+    }
   }
 
   const normalizedPathname = pathname.trim().replace(/\/+$/, "").toLowerCase();

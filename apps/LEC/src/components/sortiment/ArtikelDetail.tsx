@@ -12,6 +12,7 @@ import { classifyStockLog } from "@/lib/dashboard/stockMoves";
 import { boardVk, cardmarketDirektLink, cardmarketHint, cardmarketLink, cleanTitle, ebayLinks } from "@/lib/dashboard/board";
 import { CopyCode } from "./CopyCode";
 import { EbayPreisSetzen } from "./EbayPreisSetzen";
+import { AnzeigenSatzRegler } from "./AnzeigenSatzRegler";
 import { PrivatGekauftSchalter } from "./PrivatGekauftSchalter";
 import { NachkaufHinweis } from "@/components/orders/NachkaufHinweis";
 import { rowPriceStep } from "@/lib/dashboard/rowPriceStep";
@@ -28,6 +29,8 @@ import { auslistText } from "@/lib/dashboard/auslisten";
 interface Detail {
   /** Anzeigen-Verlauf Woche für Woche (null: nie getrackt). */
   adsVerlauf?: ArtikelVerlauf | null;
+  /** Aktueller Anzeigensatz in % (neuester Eintrag, sonst Startsatz) für den Regler. */
+  adSatz?: number;
   billbeeId?: string | null;
   cardmarketPfad?: string | null;
   kennzahlen: KennzahlenData | null;
@@ -349,7 +352,7 @@ export function ArtikelDetail({ row, imageSrc, onClose, onRefresh }: { row: Sort
             In Billbee und bei eBay korrigieren.
           </div>
         )}
-        <EbayActions row={row} cardmarketPfad={detail?.cardmarketPfad ?? null} hidden={row.hidden === true} busy={busy} onToggleHidden={() => setHidden(row.hidden !== true)} onToggleDelist={() => setDelist(!row.delistMarkedAt)} />
+        <EbayActions row={row} adSatz={detail?.adSatz ?? null} cardmarketPfad={detail?.cardmarketPfad ?? null} hidden={row.hidden === true} busy={busy} onToggleHidden={() => setHidden(row.hidden !== true)} onToggleDelist={() => setDelist(!row.delistMarkedAt)} />
 
         <section className="bd-dec" aria-label="Entscheidung">
           <div className={`bd-dec-f${priceTone ? ` ${priceTone}` : ""}`} title={m?.targetMin != null && m.targetOpt != null ? `Dein VK ${eur(vk)} gegen die Zielspanne ${eur(m.targetMin)} – ${eur(m.targetOpt)}. Zu günstig liegt unter, zu teuer über der Spanne.${m.soldAt ? ` ${m.soldAt.qty} ${m.soldAt.qty === 1 ? "Verkauf" : "Verkäufe"} in ${m.soldAt.days} Tagen im Schnitt für ${eur(m.soldAt.avg)}.${m.provenByDemand ? " Der Markt nimmt diesen Preis, das Urteil „zu teuer“ entfällt." : ""}` : ""}` : undefined}>
@@ -942,14 +945,25 @@ function AdsVerlauf({ v }: { v: ArtikelVerlauf }) {
           <table className="bd-dt-t">
             <thead>
               <tr>
-                <th>KW</th><th className="r">Satz eingest.</th><th className="r">Satz tatsächl.</th><th className="r">Impr. Anzeige</th><th className="r">Impr. organisch</th><th className="r">Klicks</th><th className="r">Klickrate</th>
-                <th className="r">Verk. Anzeige</th><th className="r">Verk. organisch</th><th className="r">Umsatz</th><th className="r">Gebühr</th><th className="r">Δ € gg. Kalk</th><th className="r">Δ € gg. vorher</th>
+                <th title="Kalenderwoche (Tooltip der Zeile: Wochenanfang)">Woche</th>
+                <th className="r" title="Eingestellter Anzeigensatz dieser Woche (Satz, den LEC vorgegeben hat)">Satz</th>
+                <th className="r" title="Tatsächlicher Satz: Anzeigengebühr geteilt durch Anzeigenumsatz">Ist</th>
+                <th className="r" title="Impressions über die Anzeige (beworbene Angebote)">Impr. Anz.</th>
+                <th className="r" title="Impressions organisch, ohne Anzeige">Impr. org.</th>
+                <th className="r" title="Klicks auf die Anzeige">Klicks</th>
+                <th className="r" title="Klickrate: Klicks je Anzeigen-Impression">CTR</th>
+                <th className="r" title="Verkäufe über die Anzeige">Verk. Anz.</th>
+                <th className="r" title="Verkäufe organisch, ohne Anzeige">Verk. org.</th>
+                <th className="r" title="Umsatz über die Anzeige">Umsatz Anz.</th>
+                <th className="r" title="Anzeigengebühr dieser Woche">Gebühr</th>
+                <th className="r" title="Mehrkosten (+) oder Ersparnis (−) gegen den Kalk-Satz, gerechnet als (tatsächlicher Satz − Kalk-Satz) × Anzeigenumsatz">Δ € Kalk</th>
+                <th className="r" title="Mehrkosten (+) oder Ersparnis (−) gegen den Satz vorher, gerechnet als (tatsächlicher Satz − Satz vorher) × Anzeigenumsatz">Δ € vorher</th>
               </tr>
             </thead>
             <tbody>
               {v.wochen.map((w) => (
                 <tr key={w.key}>
-                  <td title={w.key}>KW {kw(w.key)}</td><td className="r">{p1(w.rate)}</td><td className="r">{p1(w.tatsaechlich)}</td><td className="r">{n0(w.adImpressions)}</td><td className="r">{n0(w.organicImpressions)}</td>
+                  <td title={w.laeuftBis ? `Laufende Woche ab ${w.key}, Zahlen bis ${w.laeuftBis}` : w.key}>KW {kw(w.key)}{w.laeuftBis && <small> läuft, bis {dm(w.laeuftBis)}</small>}</td><td className="r">{p1(w.rate)}</td><td className="r">{p1(w.tatsaechlich)}</td><td className="r">{n0(w.adImpressions)}</td><td className="r">{n0(w.organicImpressions)}</td>
                   <td className="r">{n0(w.adClicks)}</td><td className="r">{w.klickrate === null ? "—" : `${w.klickrate.toFixed(2).replace(".", ",")} %`}</td><td className="r">{w.adSold}</td><td className="r">{w.organicSold}</td>
                   <td className="r">{e2(w.adRevenue)}</td><td className="r">{e2(w.adFees)}</td><td className="r">{d2(w.deltaKalk)}</td><td className="r">{d2(w.deltaVorher)}</td>
                 </tr>
@@ -1048,7 +1062,55 @@ function Stat({ label, value, sub, info, tone, extra }: { label: string; value: 
   );
 }
 
-function EbayActions({ row, cardmarketPfad, hidden, busy, onToggleHidden, onToggleDelist }: { row: SortimentRow; cardmarketPfad: string | null; hidden: boolean; busy: boolean; onToggleHidden: () => void; onToggleDelist: () => void }) {
+/**
+ * Angebot direkt bei eBay beenden (Chris 15.12.2026), mit Rückfrage im Knopf. Nutzt /api/ebay/beenden-auswahl: markiert den Artikel
+ * zum Auslisten und beendet das Angebot. In LEC wird nichts gelöscht.
+ */
+function EbayBeenden({ articleId }: { articleId: string }) {
+  const [frage, setFrage] = useState(false);
+  const [laeuft, setLaeuft] = useState(false);
+  const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
+  const beenden = async () => {
+    setLaeuft(true);
+    setMeldung(null);
+    try {
+      const res = await fetch("/api/ebay/beenden-auswahl", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ articleIds: [articleId], bestaetigt: true }) });
+      const d = (await res.json().catch(() => null)) as { ergebnisse?: { status: string; meldung?: string; itemId?: string | null }[]; message?: string } | null;
+      const e = d?.ergebnisse?.[0];
+      if (!res.ok || !e) setMeldung({ ok: false, text: d?.message ?? `Fehler (HTTP ${res.status})` });
+      else if (e.status === "beendet") setMeldung({ ok: true, text: `Bei eBay beendet${e.itemId ? ` (${e.itemId})` : ""}.` });
+      else if (e.status === "schon_beendet") setMeldung({ ok: true, text: "War bei eBay schon beendet." });
+      else setMeldung({ ok: false, text: e.meldung ?? "Nicht beendet." });
+    } catch (err) {
+      setMeldung({ ok: false, text: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setLaeuft(false);
+      setFrage(false);
+    }
+  };
+  if (meldung?.ok) return <span className="chip on" title="Das Angebot ist bei eBay beendet; der Artikel bleibt in LEC mit allen Zahlen erhalten.">{meldung.text}</span>;
+  return (
+    <>
+      {frage ? (
+        <>
+          <button type="button" className="chip" style={{ borderColor: "var(--crit)" }} disabled={laeuft} onClick={beenden}>
+            {laeuft ? "Beende …" : "Wirklich bei eBay beenden?"}
+          </button>
+          <button type="button" className="chip" disabled={laeuft} onClick={() => setFrage(false)}>
+            Abbrechen
+          </button>
+        </>
+      ) : (
+        <button type="button" className="chip" onClick={() => setFrage(true)} title="Beendet das Angebot direkt bei eBay (mit Rückfrage). Der Artikel wird zum Auslisten markiert und bleibt in LEC erhalten.">
+          Beenden
+        </button>
+      )}
+      {meldung && !meldung.ok && <span className="chip" style={{ color: "var(--crit)" }}>{meldung.text}</span>}
+    </>
+  );
+}
+
+function EbayActions({ row, adSatz, cardmarketPfad, hidden, busy, onToggleHidden, onToggleDelist }: { row: SortimentRow; adSatz: number | null; cardmarketPfad: string | null; hidden: boolean; busy: boolean; onToggleHidden: () => void; onToggleDelist: () => void }) {
   const l = ebayLinks(row);
   const pack = cleanTitle(row.nameRaw).pack;
   // Direktlink auf die Version mit der richtigen Seltenheit (RA01-RA05), sonst die Suche mit Warnhinweis
@@ -1063,9 +1125,14 @@ function EbayActions({ row, cardmarketPfad, hidden, busy, onToggleHidden, onTogg
         const vorschlag = ps && ps.step.newPrice != null && Math.abs(ps.step.newPrice - ps.price) > 0.005 ? ps.step.newPrice : null;
         return <EbayPreisSetzen articleId={row.articleId} vk={row.listingVk} vorschlag={vorschlag} />;
       })()}
-      <a className="chip" href={l.manage} target="_blank" rel="noopener noreferrer" title="Öffnet deine aktiven eBay-Angebote (Seller Hub), gefiltert auf diese Karte. Dort kannst du das Angebot beenden.">
-        Beenden ↗
-      </a>
+      {l.revise && adSatz != null && <AnzeigenSatzRegler key={`${row.articleId}-${adSatz}`} articleId={row.articleId} aktuell={adSatz} hatAngebot />}
+      {l.revise ? (
+        <EbayBeenden articleId={row.articleId} />
+      ) : (
+        <a className="chip" href={l.manage} target="_blank" rel="noopener noreferrer" title="Öffnet deine aktiven eBay-Angebote (Seller Hub), gefiltert auf diese Karte. Dort kannst du das Angebot beenden.">
+          Beenden ↗
+        </a>
+      )}
       <a className="chip" href={l.view ?? l.search} target="_blank" rel="noopener noreferrer" title={l.view ? "Zeigt das Angebot bei eBay." : "Kein Angebot hinterlegt: sucht die Karte in deinem eBay-Shop."}>
         {l.view ? "Angebot ↗" : "eBay-Suche ↗"}
       </a>

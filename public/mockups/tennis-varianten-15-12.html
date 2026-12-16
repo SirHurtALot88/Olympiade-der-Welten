@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Tennis: drei Varianten · Mockup 15.12.</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Varianten-Mockup nach docs/design/disziplinen-spannung-15-12.md, Abschnitt 8. Doku: docs/design/tennis-varianten-15-12.md.
+     Drei gestellte Iso-Szenen (A Schlagwahl im Doppel, B Wandtennis, C Wen greife ich an: Zielwahl im Doppel). NICHTS ist gerechnet:
+     Figuren, Ball und Effekte folgen einem Drehbuch aus Zeitmarken, der Spielstand und die Verlaufskurve werden aus den Punktzeiten abgeleitet.
+     Figuren (Gehen, Angriff, Treffer), Schiedsrichter (Stehen, Pfiff) und die Böden sind vorhandene Bilder; Netz, Linien, Hochstuhl, Ball, Zielmarken, Zielpfeile, Rufwellen, Karten und Effekte sind gezeichnete Platzhalter.
+     Aufruf: ?v=A|B|C, &t=Sekunde, &pause=1, &karte=1 (ganzes Feld) -->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --gut:#62d394; --warn:#ff6058; --acht:#f3b54a;
+  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --schrift-haus:var(--haus); --schrift-zahl:var(--zahl);
+}
+/* Entwurfsmaß 120 x 67,5 rem (= 1920 x 1080 bei 16 px), wächst mit Breite und Höhe */
+html{font-size:clamp(10px,min(0.8333vw,1.4815vh),34px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--grund);overflow:hidden;color:var(--tinte);font-family:var(--zahl);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+button:focus-visible,label:focus-within{outline:2px solid var(--gold);outline-offset:2px;border-radius:.3rem}
+img{display:block}
+.t{font-variant-numeric:tabular-nums}
+body{display:grid;grid-template-rows:3.2rem minmax(0,1fr) 21.4rem;height:100vh}
+
+/* Kopf */
+#kopf{display:flex;align-items:center;gap:1.2rem;padding:0 1.2rem;background:linear-gradient(180deg,#141b28,#0c1017);border-bottom:1px solid var(--linie-2)}
+#kopf h1{font-family:var(--haus);font-size:1.55rem;margin:0;color:var(--creme);letter-spacing:.02em;white-space:nowrap}
+#kopf .sub{color:var(--leise);font-size:1.05rem;white-space:nowrap}
+#reiter{display:flex;gap:.4rem;margin-left:.6rem}
+#reiter button{padding:.35rem .95rem;border:1px solid var(--linie-2);border-radius:.45rem;font-size:1.15rem;font-weight:600;color:var(--leise);background:var(--flaeche-2);white-space:nowrap}
+#reiter button b{font-family:var(--haus);color:var(--creme);margin-right:.45rem;font-size:1.2rem}
+#reiter button.an{background:var(--gold);color:#1a1206;border-color:var(--gold)}
+#reiter button.an b{color:#1a1206}
+#misch{margin-left:auto;display:flex;align-items:center;gap:.7rem;font-size:1.05rem;color:var(--leise);min-width:0}
+#misch span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#misch b{color:var(--gold);font-weight:700}
+#misch button{padding:.3rem .8rem;border:1px solid var(--linie-2);border-radius:.4rem;color:var(--creme);font-weight:600;white-space:nowrap}
+
+/* Szene */
+#szene{position:relative;min-height:0;overflow:hidden;background:#0a0606}
+canvas#welt{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+.tafel{position:absolute;background:rgba(8,11,17,.86);border:1px solid var(--linie-2);border-radius:.55rem;backdrop-filter:blur(3px)}
+#rang{left:1rem;top:1rem;width:19.5rem;padding:.55rem .7rem .6rem}
+#rang h3{margin:0 0 .35rem;font-size:.95rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--leise)}
+#rang .z{display:grid;grid-template-columns:1.4rem 1.9rem 1fr auto;gap:.5rem;align-items:center;padding:.22rem 0;border-top:1px solid var(--linie);font-size:1.12rem}
+#rang .z.raus{opacity:.45}
+#rang .pl{font-family:var(--haus);font-size:1.2rem;color:var(--creme);text-align:center}
+#rang img{width:1.9rem;height:1.9rem;border-radius:.3rem;object-fit:cover;border:2px solid var(--tc)}
+#rang .nm{line-height:1.05;min-width:0}
+#rang .nm b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rang .nm i{font-style:normal;color:var(--leise);font-size:.95rem;white-space:nowrap}
+#rang .ab{font-weight:700;font-size:1.15rem;white-space:nowrap}
+#rang .absch{display:flex;gap:.25rem;margin:.1rem 0 .45rem}
+#rang .absch span{flex:1;text-align:center;font-size:.88rem;padding:.14rem 0;border-radius:.25rem;background:var(--flaeche-3);color:var(--stumm);white-space:nowrap}
+#rang .absch span.an{background:var(--gold);color:#1a1206;font-weight:700}
+#rang.gross{width:22.5rem}
+#rang .zt{display:grid;grid-template-columns:1.5rem .4rem 2.5rem 1fr auto 2.6rem;gap:.4rem;align-items:center;padding:.09rem .3rem;border-top:1px solid var(--linie);font-size:1.02rem;line-height:1.25}
+#rang .zt .pl{font-size:1.02rem}
+#rang .zt i{height:1.05rem;border-radius:.15rem;background:var(--tc)}
+#rang .zt b{font-weight:700}
+#rang .zt .nm{color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.95rem}
+#rang .zt .ab{font-size:1rem}
+#rang .zt.ich{background:rgba(240,195,90,.16);outline:1px solid var(--gold);border-radius:.25rem}
+#rang .zt.rd .ab{color:var(--warn)}
+#rang .zt .pk{text-align:right;font-weight:700;color:var(--gold);font-size:1rem}
+#rang .zt.gr{border-top:2px solid var(--linie-2)}
+#rang .zt.nd .pk{color:var(--leise)}
+#rang .zk{display:flex;justify-content:space-between;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;color:var(--leise);padding:0 .3rem .15rem}
+#rang .zf{margin-top:.3rem;padding:.3rem .3rem 0;border-top:1px solid var(--linie);font-size:.88rem;line-height:1.25;color:var(--leise)}
+#karteBox{right:1rem;top:1rem;width:15rem;padding:.45rem .55rem .35rem}
+#karteBox h3{margin:0 0 .2rem;font-size:.9rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--leise)}
+#karte{width:100%;height:8.4rem;display:block}
+#gestellt{left:50%;top:1rem;transform:translateX(-50%);padding:.28rem .9rem;font-size:.98rem;color:var(--leise);white-space:nowrap}
+#gestellt b{color:var(--creme);font-weight:600}
+#einbl{left:50%;bottom:3.7rem;transform:translateX(-50%);display:flex;align-items:center;gap:.9rem;padding:.55rem 1.2rem .6rem .7rem;max-width:62rem;opacity:0;transition:opacity .25s;border-color:var(--gold)}
+#einbl.an{opacity:1}
+#einbl .nr{font-family:var(--haus);font-size:2.2rem;line-height:1;width:3rem;height:3rem;border-radius:50%;background:var(--gold);color:#1a1206;display:grid;place-items:center;flex:none;padding-right:.15rem}
+#einbl b{display:block;font-family:var(--haus);font-size:1.5rem;color:var(--creme);line-height:1.1}
+#einbl span{font-size:1.12rem;color:var(--tinte);line-height:1.2}
+#bed{left:1rem;right:1rem;bottom:.8rem;height:2.5rem;display:flex;align-items:center;gap:.8rem;padding:0 .8rem}
+#bed button.pp{width:4.6rem;font-weight:700;color:var(--gold);font-size:1.05rem}
+#leiste{position:relative;flex:1;height:.55rem;border-radius:.3rem;background:var(--flaeche-3);cursor:pointer}
+#leiste .f{position:absolute;left:0;top:0;bottom:0;border-radius:.3rem;background:var(--creme);opacity:.55;pointer-events:none}
+#leiste .m{position:absolute;top:-.25rem;bottom:-.25rem;background:rgba(240,195,90,.34);border-radius:.2rem;pointer-events:none}
+#leiste .m i{position:absolute;left:.15rem;top:-1.15rem;font-style:normal;font-family:var(--haus);color:var(--gold);font-size:1rem}
+#bed .zeit{font-size:1.05rem;color:var(--leise);width:5.6rem;text-align:right}
+#laedt{position:absolute;inset:0;display:grid;place-items:center;background:#0a0606;font-size:1.3rem;color:var(--leise)}
+#laedt.weg{display:none}
+
+/* Unten */
+#unten{display:grid;grid-template-columns:27rem minmax(0,1fr);gap:.9rem;padding:.8rem 1.2rem .9rem;background:var(--flaeche-1);border-top:1px solid var(--linie-2);min-height:0}
+#links{display:flex;flex-direction:column;gap:.5rem;min-height:0}
+#links h2{font-family:var(--haus);font-size:1.9rem;margin:0;color:var(--creme);line-height:1}
+#links h2 small{font-family:var(--zahl);font-size:1.02rem;color:var(--leise);font-weight:500;margin-left:.6rem;letter-spacing:.04em}
+#links p{margin:0;font-size:1.1rem;line-height:1.25}
+#links .warum{color:var(--gold);font-weight:600;font-size:1.16rem}
+#links .preis{margin-top:auto;border:1px dashed var(--linie-2);border-radius:.45rem;padding:.45rem .6rem;font-size:1.02rem;color:var(--tinte);line-height:1.22}
+#links .preis b,#links .regel b{color:var(--leise);font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:.88rem;display:block;margin-bottom:.1rem}
+#rechts{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.6rem;min-height:0}
+#momente{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
+.mom{display:grid;grid-template-columns:2.5rem 1fr;gap:.6rem;align-items:start;padding:.5rem .65rem .5rem .55rem;border:1px solid var(--linie);border-radius:.5rem;background:var(--flaeche-2);cursor:pointer}
+.mom.jetzt{border-color:var(--gold);background:#1d2130}
+.mom .nr{font-family:var(--haus);font-size:1.6rem;width:2.5rem;height:2.5rem;border-radius:50%;border:2px solid var(--gold);color:var(--gold);display:grid;place-items:center;padding-right:.1rem}
+.mom b{display:block;font-size:1.22rem;font-weight:700;color:var(--creme);line-height:1.1}
+.mom span{display:block;font-size:1.02rem;line-height:1.2;color:var(--tinte);margin-top:.12rem}
+.mom label{display:inline-flex;align-items:center;gap:.4rem;margin-top:.3rem;font-size:1rem;font-weight:600;color:var(--leise);cursor:pointer}
+.mom input{width:1.1rem;height:1.1rem;accent-color:#f0c35a;margin:0}
+.mom input:checked+em{color:var(--gold)}
+.mom em{font-style:normal}
+#streifen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--linie);border-radius:.5rem;overflow:hidden;min-height:0}
+.min{padding:.4rem .65rem .45rem;border-left:1px solid var(--linie);background:var(--flaeche-2);min-height:0}
+.min:first-child{border-left:0}
+.min h4{margin:0 0 .2rem;font-size:.92rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--leise);display:flex;justify-content:space-between}
+.min h4 i{font-style:normal;color:var(--stumm)}
+.min p{margin:0 0 .2rem;font-size:1.02rem;line-height:1.2}
+.min p b{font-weight:700;color:var(--gut);margin-right:.3rem}
+.min p.k b{color:var(--warn)}
+#rang{width:22.5rem}
+#rang .duell{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.5rem;margin:.1rem 0 .25rem}
+#rang .duell span{display:flex;flex-direction:column;line-height:1;border-top:3px solid var(--tc);padding-top:.2rem}
+#rang .duell span.r{text-align:right;align-items:flex-end}
+#rang .duell span{gap:.2rem}
+#rang .duell i{font-style:normal;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;color:var(--leise)}
+#rang .duell b{font-family:var(--haus);line-height:.95;font-size:2.1rem;color:var(--creme);font-weight:400}
+#rang .duell em{font-style:normal;font-weight:700;font-size:1.05rem;color:var(--leise);white-space:nowrap}
+#rang .duell em.hv{color:#f2a03d}#rang .duell em.gv{color:#45b0c9}
+#rang .vorn{display:flex;height:.42rem;border-radius:.25rem;overflow:hidden;margin-bottom:.4rem;background:var(--flaeche-3)}
+#rang .vorn i{display:block;height:100%;transition:width .15s}
+#rang .extra{display:flex;justify-content:space-between;align-items:center;gap:.5rem;font-size:.98rem;color:var(--leise);margin:-.1rem 0 .35rem;padding:.18rem .3rem;border:1px solid var(--linie);border-radius:.3rem}
+#rang .extra b{color:var(--creme)}
+#rang .bd{display:flex;gap:.2rem}
+#rang .bd i{font-style:normal;font-weight:700;width:1.3rem;height:1.3rem;border-radius:50%;display:grid;place-items:center;font-size:.85rem;color:#1a1206;border:1px solid rgba(255,255,255,.5)}
+#rang .ze{display:grid;grid-template-columns:1.3rem .35rem 2.3rem 1fr 1.9rem 3.6rem;gap:.4rem;align-items:center;padding:.1rem .3rem;border-top:1px solid var(--linie);font-size:1rem;line-height:1.25}
+#rang .ze .pl{font-family:var(--haus);text-align:center;color:var(--creme)}
+#rang .ze i{height:1.05rem;border-radius:.15rem;background:var(--tc)}
+#rang .ze b{font-weight:700}
+#rang .ze .nm{color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.95rem}
+#rang .ze .n{font-weight:700;text-align:right;color:var(--gold)}
+#rang .ze .mg{display:block;height:.55rem;border-radius:.3rem;background:var(--flaeche-3);overflow:hidden}
+#rang .ze .mg u{display:block;height:100%}
+#rang .ze.ich{background:rgba(240,195,90,.14);outline:1px solid rgba(240,195,90,.6);border-radius:.25rem}
+#rang .ze.raus{opacity:.5}
+#links{gap:.35rem}
+#links p{line-height:1.2}
+#links .preis{padding:.35rem .55rem;line-height:1.18}
+#karteBox{width:13rem}
+#karte{height:5.6rem}
+.min .bg{position:relative;height:2.7rem;margin:.05rem 0 .25rem;border:1px solid var(--linie);border-radius:.3rem;background:rgba(6,8,12,.55)}
+.min .bg .fl{position:absolute;top:50%;width:.7rem;height:.7rem;margin:-.35rem 0 0 -.35rem;border-radius:50%;background:#f0c35a;border:1px solid #1a1206}
+.min .bg .hp{position:absolute;right:.35rem;top:.05rem;font-size:.85rem;color:var(--gold);font-style:normal;font-weight:700}
+.min .bg .lg{position:absolute;left:.35rem;font-size:.78rem;font-style:normal;color:var(--stumm);letter-spacing:.04em}
+.min .bg svg{width:100%;height:100%;display:block}
+.min{display:flex;flex-direction:column}
+#jury{right:1rem;top:1rem;width:18.5rem;padding:.5rem .7rem .55rem}
+#jury h3{margin:0 0 .3rem;font-size:.9rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--leise)}
+.jr{display:grid;grid-template-columns:2rem minmax(0,1fr) auto;gap:.45rem;align-items:center;padding:.2rem 0;border-top:1px solid var(--linie);font-size:1.05rem}
+.jr b{font-family:var(--haus);color:var(--creme);font-weight:400;font-size:1.2rem}
+.jr span{color:var(--leise);font-size:.92rem;line-height:1.05}
+.jr span em{display:block;font-style:normal;color:var(--tinte);font-weight:600}
+.jr i{font-style:normal;font-weight:700;min-width:3.6rem;text-align:center;border-radius:.3rem;padding:.12rem .4rem;background:var(--flaeche-3);color:var(--stumm);white-space:nowrap}
+.jr i.gruen{background:#2f7d54;color:#fff}.jr i.kreuz{background:#a8322d;color:#fff}.jr i.gelb{background:#e0b030;color:#1a1206}.jr i.zahl{background:#f0c35a;color:#1a1206}
+#jury .jf{margin-top:.3rem;padding-top:.3rem;border-top:1px solid var(--linie);font-size:.88rem;line-height:1.22;color:var(--leise)}
+#rang .stuf{display:grid;grid-template-columns:2.2rem minmax(0,1fr) 3.6rem 3.6rem;gap:.4rem;align-items:center;padding:.12rem .3rem;border-top:1px solid var(--linie);font-size:1rem;line-height:1.2}
+#rang .stuf.an{background:rgba(240,195,90,.14);outline:1px solid rgba(240,195,90,.6);border-radius:.25rem}
+#rang .stuf b{font-family:var(--haus);font-weight:400;color:var(--creme);font-size:1.15rem}
+#rang .stuf span{color:var(--leise);font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rang .stuf i{font-style:normal;font-weight:700;text-align:center;color:var(--tinte)}
+#rang .stuf i.h{color:#f2a03d}#rang .stuf i.g{color:#45b0c9}
+#rang .rolle{display:grid;grid-template-columns:1fr 1fr;gap:.35rem;margin:.1rem 0 .3rem}
+#rang .rolle div{border:1px solid var(--linie);border-radius:.3rem;padding:.2rem .4rem;font-size:.92rem;line-height:1.15;color:var(--leise);border-top:3px solid var(--tc)}
+#rang .rolle b{display:block;color:var(--creme);font-size:1.02rem}
+#grossBox{right:1rem;bottom:4.1rem;width:19rem;padding:.4rem .5rem .45rem}
+#grossBox.zwei{width:28rem}
+#grossBox h3{margin:0 0 .25rem;font-size:.9rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--leise)}
+#gross{width:100%;display:block;image-rendering:pixelated;aspect-ratio:1/1}
+#grossBox.zwei #gross{aspect-ratio:2/1}
+#jury{width:19rem}
+#rang .ze .n{white-space:nowrap}
+
+/* Tennis */
+#rang{width:24rem}
+#rang .brett{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.5rem;margin:.1rem 0 .3rem}
+#rang .brett span{display:flex;flex-direction:column;line-height:1;border-top:3px solid var(--tc);padding-top:.2rem}
+#rang .brett span.r{text-align:right;align-items:flex-end}
+#rang .brett i{font-style:normal;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;color:var(--leise);white-space:nowrap}
+#rang .brett b{font-family:var(--haus);font-weight:400;line-height:.95;font-size:2.6rem;color:var(--creme)}
+#rang .brett em{font-style:normal;font-weight:700;font-size:1rem;color:var(--leise);min-height:1.1rem;white-space:nowrap}
+#rang .brett em.ball{color:var(--gold)}
+#rang .brett .mid{font-size:.95rem;color:var(--leise);text-align:center;line-height:1.1}
+#rang .stand{display:flex;gap:.3rem;flex-wrap:wrap;margin:.05rem 0 .35rem}
+#rang .stand u{text-decoration:none;font-size:.9rem;font-weight:700;padding:.1rem .45rem;border-radius:.25rem;background:var(--flaeche-3);color:var(--leise);white-space:nowrap}
+#rang .stand u.hot{background:var(--gold);color:#1a1206}
+#rang .stand u.gelb{background:#e0b030;color:#1a1206}
+#rang .stand u.rot{background:#a8322d;color:#fff}
+#rang .pz{display:grid;grid-template-columns:1.2rem 2.4rem minmax(0,1fr) auto;gap:.4rem;align-items:center;padding:.14rem .3rem;border-top:1px solid var(--linie);font-size:1.02rem;line-height:1.2}
+#rang .pz .pl{font-family:var(--haus);text-align:center;color:var(--creme)}
+#rang .pz b{font-weight:700;color:var(--creme)}
+#rang .pz span{color:var(--leise);font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rang .pz i{font-style:normal;font-weight:700;color:var(--gold)}
+#rang .pz.ich{background:rgba(240,195,90,.12);outline:1px solid rgba(240,195,90,.55);border-radius:.25rem}
+#kurveBox{right:1rem;bottom:4.1rem;width:21rem;padding:.4rem .5rem .45rem}
+#kurveBox h3{margin:0 0 .25rem;font-size:.9rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--leise)}
+#kurve{width:100%;display:block;aspect-ratio:2/.85}
+#stuhl{right:1rem;top:1rem;width:20rem;padding:.5rem .7rem .55rem}
+#stuhl h3{margin:0 0 .3rem;font-size:.9rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--leise)}
+#links{gap:.3rem;overflow:hidden}
+#links p{font-size:1rem;line-height:1.17}
+#links .warum{font-size:1.04rem}
+#links .preis{font-size:.92rem;line-height:1.15;padding:.3rem .5rem}
+#links h2{font-size:1.8rem}
+#links h2 small{display:block;margin:.15rem 0 0}
+</style></head>
+<body>
+<header id="kopf">
+  <h1>Tennis</h1><span class="sub">Drei Richtungen, ein Platz, vier Minuten</span>
+  <nav id="reiter"></nav>
+  <div id="misch"><span id="mischText"></span><button id="kopieren" type="button">Kopieren</button></div>
+</header>
+<main id="szene">
+  <canvas id="welt"></canvas>
+  <div id="rang" class="tafel"></div>
+  <div id="gestellt" class="tafel"><b>Gestellte Szene in Schleife.</b> Nichts ist gerechnet. Netz, Ball, Zielmarken und Effekte sind Platzhalter, die Figuren schwingen ihre vorhandene Angriffspose.</div>
+  <div id="jury" class="tafel"></div>
+  <div id="kurveBox" class="tafel"><h3>Verlauf (aus den Punktzeiten)</h3><canvas id="kurve"></canvas></div>
+  <div id="einbl" class="tafel"><div class="nr"></div><div><b></b><span></span></div></div>
+  <div id="bed" class="tafel"><button class="pp" id="pp" type="button">Pause</button><div id="leiste"><div class="f"></div></div><div class="zeit t" id="zeit"></div></div>
+  <div id="laedt">Bilder werden geladen …</div>
+</main>
+<section id="unten">
+  <div id="links"></div>
+  <div id="rechts"><div id="momente"></div><div id="streifen"></div></div>
+</section>
+<script>
+const $=id=>document.getElementById(id), Q=new URLSearchParams(location.search);
+const klemm=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, sm=t=>{t=klemm(t,0,1);return t*t*(3-2*t);};
+const hash2=(x,y,s)=>{let h=Math.imul(x*374761393+y*668265263+(s||0)*2147483647,1274126177);h=(h^(h>>>13))>>>0;return (Math.imul(h,1103515245)>>>0)/4294967296};
+const de=(x,n)=>Number(x).toFixed(n==null?1:n).replace(".",",");
+const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const TEAMS=[{c:"D-P",n:"Death Peaches",col:"#F2A03D"},{c:"S-C",n:"Stronghold Crusaders",col:"#45B0C9"}];
+const RICHT5=["east","north-east","north","south-east","south"];
+const SPR="../sprites/", IMG={}; let ladeOffen=0;
+function lade(key,pfad){ if(IMG[key])return; const im=new Image(); ladeOffen++; im.onload=()=>{ladeOffen--;}; im.onerror=()=>{ladeOffen--;im.fehlt=true;}; im.src=pfad; IMG[key]=im; }
+const B=k=>IMG[k]&&IMG[k].naturalWidth?IMG[k]:null;
+const cvNeu=(w,h)=>{const k=document.createElement("canvas");k.width=w;k.height=h;return k;};
+const HALB=24, PPT=16;
+const iso=(x,y,z)=>[(x-y)*HALB,(x+y)*HALB/2-(z||0)];
+function kxy(k,t){ if(t<=k[0][0])return [k[0][1],k[0][2]]; const n=k.length; if(t>=k[n-1][0])return [k[n-1][1],k[n-1][2]]; let i=1; while(k[i][0]<t)i++; const a=k[i-1],b=k[i],u=sm((t-a[0])/(b[0]-a[0])); return [lerp(a[1],b[1],u),lerp(a[2],b[2],u)]; }
+const KZ={camille:"CAM",rahel:"RAH",suzuna:"SUZ",ithuriel:"ITH",ronin:"RON",devastator:"DVA"};
+const NAME=s=>s.split("-").map(w=>w[0].toUpperCase()+w.slice(1)).join(" ");
+const RICHT={0:["east",false],1:["south-east",false],2:["south",false],3:["south-east",true],4:["east",true],"-4":["east",true],"-3":["north-east",true],"-2":["north",false],"-1":["north-east",false]};
+const FOOT=new Map();
+function fussZeile(im,fw,fh,n){ const k=im.src; if(FOOT.has(k))return FOOT.get(k); let res=Math.round(fh*.86);
+  try{ const cc=cvNeu(im.naturalWidth,fh),g=cc.getContext("2d",{willReadFrequently:true}); g.drawImage(im,0,0); const d=g.getImageData(0,0,cc.width,fh).data,bots=[];
+    for(let f=0;f<n;f++){ let b=-1; for(let y=fh-1;y>=0&&b<0;y--)for(let x=f*fw;x<(f+1)*fw;x++){ if(d[(y*cc.width+x)*4+3]>40){b=y;break;} } if(b>=0)bots.push(b); }
+    bots.sort((a,b)=>a-b); if(bots.length)res=bots[Math.floor(bots.length/2)]+1; }catch(e){}
+  FOOT.set(k,res); return res; }
+const BBOX=new Map();
+function bbox(im){ if(BBOX.has(im.src))return BBOX.get(im.src); let r={x:0,y:0,w:im.naturalWidth,h:im.naturalHeight}; try{ const cc=cvNeu(im.naturalWidth,im.naturalHeight),g=cc.getContext("2d",{willReadFrequently:true}); g.drawImage(im,0,0); const d=g.getImageData(0,0,cc.width,cc.height).data; let x0=1e9,y0=1e9,x1=-1,y1=-1; for(let y=0;y<cc.height;y++)for(let x=0;x<cc.width;x++){ if(d[(y*cc.width+x)*4+3]>40){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } } if(x1>=0)r={x:x0,y:y0,w:x1-x0+1,h:y1-y0+1}; }catch(e){} BBOX.set(im.src,r); return r; }
+let S=null,V=null,WELT=null,U=1; const WELTE={};
+const cv=$("welt"),c=cv.getContext("2d"); let CW=0,CH=0;
+const Z={t:+Q.get("t")||0,play:Q.get("pause")!=="1"};
+const CAM={x:0,y:0,z:1}, FS=.82;
+const SX=p=>(p[0]-CAM.x)*CAM.z+CW/2, SY=p=>(p[1]-CAM.y)*CAM.z+CH*.4;
+const P=(x,y,z)=>{ const q=iso(x,y,z); return [SX(q),SY(q)]; };
+const HC={}; function setze(id,html){ if(HC[id]!==html){ $(id).innerHTML=html; HC[id]=html; } }
+function pille(text,x,y,o){ o=o||{}; const px=(o.px||15)*U; c.font=(o.fett||600)+" "+px+"px 'Barlow Condensed',sans-serif"; const w=c.measureText(text).width+px*.9,h=px*1.45;
+  c.fillStyle=o.bg||"rgba(8,11,17,.88)"; c.strokeStyle=o.rand||"rgba(244,230,196,.35)"; c.lineWidth=(o.dick||1.2)*U; c.beginPath(); c.roundRect(x-w/2,y-h/2,w,h,h*.3); c.fill(); c.stroke();
+  c.fillStyle=o.col||"#eef2f8"; c.textAlign="center"; c.textBaseline="middle"; c.fillText(text,x,y+px*.04); return [w,h]; }
+const LABELS=[];
+function zeichneLabels(){ LABELS.sort((a,b)=>a.y-b.y); const gesetzt=[];
+  for(const L of LABELS){ const px=13*U; c.font="700 "+px+"px 'Barlow Condensed',sans-serif"; const w=c.measureText(L.kz).width+px*.9,h=px*1.45; let y=L.y;
+    for(let v=0;v<5;v++){ let hit=false; for(const g of gesetzt){ if(Math.abs(g.x-L.x)<(g.w+w)/2+2&&Math.abs(g.y-y)<h+1){hit=true;break;} } if(!hit)break; y-=h+2; }
+    gesetzt.push({x:L.x,y,w}); pille(L.kz,L.x,y,{px:13,fett:700,rand:L.col,dick:L.fett?2.4:1.2});
+    if(L.pill){ const yy=y-h-3*U; pille(L.pill[2],L.x,yy,{px:15,fett:700,col:"#1a1206",bg:"#f0c35a",rand:"#fff3cf",dick:1.4}); gesetzt.push({x:L.x,y:yy,w:c.measureText(L.pill[2]).width+px*1.1}); } }
+  LABELS.length=0; }
+function poly(pts,fill,stroke,lw){ c.beginPath(); pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.closePath(); if(fill){c.fillStyle=fill;c.fill();} if(stroke){c.strokeStyle=stroke;c.lineWidth=lw||1;c.stroke();} }
+function ell(x,y,z,rx,ry,fill,stroke,lw){ const p=P(x,y,z),k=CAM.z; c.beginPath(); c.ellipse(p[0],p[1],rx*HALB*1.41*k,ry*HALB*.71*k,0,0,7); if(fill){c.fillStyle=fill;c.fill();} if(stroke){c.strokeStyle=stroke;c.lineWidth=(lw||1)*k;c.stroke();} }
+function box(x0,y0,x1,y1,z0,z1,top,side1,side2){ const pp=(x,y,zz)=>P(x,y,zz);
+  poly([pp(x0,y1,z1),pp(x1,y1,z1),pp(x1,y1,z0),pp(x0,y1,z0)],side1); poly([pp(x1,y0,z1),pp(x1,y1,z1),pp(x1,y1,z0),pp(x1,y0,z0)],side2); poly([pp(x0,y0,z1),pp(x1,y0,z1),pp(x1,y1,z1),pp(x0,y1,z1)],top); }
+function stell(key,x,y,zz,h,o){ o=o||{}; const im=B(key); if(!im)return; const bb=bbox(im),z=CAM.z,k=h/bb.h*z,p=P(x,y,zz||0); c.save(); c.translate(p[0],p[1]); if(o.flip)c.scale(-1,1); c.drawImage(im,bb.x,bb.y,bb.w,bb.h,-bb.w/2*k,-bb.h*k,bb.w*k,bb.h*k); c.restore(); }
+
+// ---------- Platz: Hartplatz oder Sand, Linien, Bande ----------
+// Platz: Länge 24 (x), Breite 11 (y), Netz in der Mitte bei x0+12
+function baueFeld(V){
+  const NX=V.welt[0],NY=V.welt[1],AX0=NY*HALB,AY0=150,AW=(NX+NY)*HALB,AH=(NX+NY)*HALB/2+AY0+70,W=cvNeu(AW,AH),g=W.getContext("2d"); g.imageSmoothingEnabled=false;
+  const fl=(zz,f)=>{ g.save(); g.setTransform(HALB/PPT,HALB/(2*PPT),-HALB/PPT,HALB/(2*PPT),AX0,AY0-(zz||0)); f(); g.restore(); };
+  const T=n=>g.createPattern(B(n),"repeat");
+  { const L=[AX0-NY*HALB,AY0+NY*HALB/2], Bt=[AX0+(NX-NY)*HALB,AY0+(NX+NY)*HALB/2], R=[AX0+NX*HALB,AY0+NX*HALB/2], th=30;
+    const seite=(a,b,c1,c2)=>{ const gr=g.createLinearGradient(0,Math.min(a[1],b[1]),0,Math.max(a[1],b[1])+th); gr.addColorStop(0,c1); gr.addColorStop(1,c2); g.fillStyle=gr; g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.lineTo(b[0],b[1]+th); g.lineTo(a[0],a[1]+th); g.closePath(); g.fill(); g.strokeStyle="rgba(0,0,0,.55)"; g.lineWidth=2; g.beginPath(); g.moveTo(a[0],a[1]+th); g.lineTo(b[0],b[1]+th); g.stroke(); };
+    seite(L,Bt,"#5a4a36","#241a12"); seite(Bt,R,"#463828","#1a120c"); }
+  fl(0,()=>{
+    g.fillStyle=T("pflaster"); g.fillRect(0,0,NX*PPT,NY*PPT); g.fillStyle="rgba(10,16,30,.5)"; g.fillRect(0,0,NX*PPT,NY*PPT);
+    for(const p of V.plaetze){ const sand=p.belag==="sand", x0=p.x0,y0=p.y0;
+      // Auslauf
+      g.fillStyle=sand?"#8c4a2c":"#2c6a52"; g.fillRect((x0-3)*PPT,(y0-2.4)*PPT,30*PPT,15.8*PPT);
+      g.save(); g.globalAlpha=.30; g.fillStyle=T(sand?"sand":"stein"); g.fillRect((x0-3)*PPT,(y0-2.4)*PPT,30*PPT,15.8*PPT); g.restore();
+      // Spielfeld
+      g.fillStyle=sand?"#b85a34":"#34709a"; g.fillRect(x0*PPT,y0*PPT,24*PPT,11*PPT);
+      g.save(); g.globalAlpha=sand?.42:.22; g.fillStyle=T(sand?"sand":"stein"); g.fillRect(x0*PPT,y0*PPT,24*PPT,11*PPT); g.restore();
+      if(sand){ g.save(); g.fillStyle=T("erde"); for(let i=0;i<26;i++){ g.globalAlpha=.20; const x=(x0+hash2(i,1,5)*24)*PPT,y=(y0+hash2(i,2,5)*11)*PPT,r=(.5+hash2(i,3,5)*1.4)*PPT; g.beginPath(); g.ellipse(x,y,r,r*.6,hash2(i,4,5)*3,0,7); g.fill(); } g.restore(); }
+      // Linien
+      g.strokeStyle="rgba(250,248,240,.92)"; g.lineWidth=.13*PPT; const ln=(ax,ay,bx,by)=>{ g.beginPath(); g.moveTo((x0+ax)*PPT,(y0+ay)*PPT); g.lineTo((x0+bx)*PPT,(y0+by)*PPT); g.stroke(); };
+      g.strokeRect(x0*PPT,y0*PPT,24*PPT,11*PPT); if(!p.wand){ ln(0,1.37,24,1.37); ln(0,9.63,24,9.63); ln(5.6,1.37,5.6,9.63); ln(18.4,1.37,18.4,9.63); ln(5.6,5.5,18.4,5.5); ln(0,5.5,.5,5.5); ln(24,5.5,23.5,5.5); }
+      if(sand){ g.save(); g.globalAlpha=.25; g.strokeStyle="#e8d2b0"; g.lineWidth=.35*PPT; g.strokeRect(x0*PPT,y0*PPT,24*PPT,11*PPT); g.restore(); }
+      // Schatten der Bande an den zwei hinteren Kanten
+      for(const [ax,ay,bx,by] of [[x0-3,y0-2.4,x0+27,y0-1.2],[x0-3,y0-2.4,x0-1.8,y0+13.4]]){ g.fillStyle="rgba(0,0,0,.28)"; g.fillRect(ax*PPT,ay*PPT,(bx-ax)*PPT,(by-ay)*PPT); }
+    }
+  });
+  return {W,AX0,AY0,AW,AH};
+}
+// Bande (niedrige Wand) an den zwei hinteren Kanten, als Tiefenobjekt
+function bandenBauen(b){ for(const p of b.plaetze){ const x0=p.x0,y0=p.y0,h=15;
+  for(let i=0;i<15;i++){ const xa=x0-3+i*2,xb=Math.min(x0+27,xa+2); if(p.luecke&&xa>=12&&xa<18)continue; b.D.push({tiefe:t=>(xa+xb)/2+y0-2.2,z:t=>box(xa,y0-2.4,xb,y0-1.8,0,h,"#233a46",i%3===1?"#e8dcc0":"#1d2f3a","#16242d")}); }
+  for(let i=0;i<8;i++){ const ya=y0-2.4+i*2,yb=ya+2; b.D.push({tiefe:t=>x0-2.2+(ya+yb)/2,z:t=>box(x0-3,ya,x0-2.4,yb,0,h,"#233a46",i%3===1?"#e8dcc0":"#1d2f3a","#16242d")}); } } }
+// Netz in Streifen (Tiefenordnung je Streifen), Pfosten, Hochstuhl
+function netzBauen(b,x,y0){ const h=28; for(let i=0;i<11;i++){ const ya=y0+i;
+  b.D.push({tiefe:t=>x+ya+.5,z:t=>{ const w=(b.netzWackel&&b.netzWackel(t,ya))||0; poly([P(x,ya,h+w),P(x,ya+1,h+w),P(x,ya+1,0),P(x,ya,0)],"rgba(20,30,40,.52)"); c.strokeStyle="rgba(255,255,255,.22)"; c.lineWidth=1*CAM.z; for(let k=1;k<4;k++){ const a=P(x,ya,h*k/4),d=P(x,ya+1,h*k/4); c.beginPath(); c.moveTo(a[0],a[1]); c.lineTo(d[0],d[1]); c.stroke(); } c.strokeStyle="#f4f1e6"; c.lineWidth=2.6*CAM.z; const a=P(x,ya,h+w),d=P(x,ya+1,h+w); c.beginPath(); c.moveTo(a[0],a[1]); c.lineTo(d[0],d[1]); c.stroke(); }}); }
+  for(const py of [y0-.9,y0+11.9]) b.D.push({tiefe:t=>x+py,z:t=>box(x-.14,py-.14,x+.14,py+.14,0,h+4,"#c9c2b0","#8e8878","#6f6a5c")}); }
+function stuhlBauen(b,x,y,hh){ hh=hh||44; b.D.push({tiefe:t=>x+y-.15,z:t=>{ const wd="#8a8f9a",w1="#656a75",w2="#4c505a"; for(const [dx,dy] of [[-.7,-.7],[.45,-.7],[-.7,.45],[.45,.45]])box(x+dx,y+dy,x+dx+.22,y+dy+.22,0,hh,wd,w1,w2);
+  box(x-.8,y-.8,x+.8,y-.7,hh*.45,hh*.5,wd,w1,w2); box(x-.8,y+.7,x+.8,y+.8,hh*.45,hh*.5,wd,w1,w2); box(x-.9,y-.9,x+.9,y+.9,hh,hh+4,"#c9ced8",w1,w2); box(x-.9,y-.95,x+.9,y-.8,hh+4,hh+34,"#c9ced8",w1,w2); }}); }
+
+// ---------- Figuren ----------
+function figur(b,slug,team,o){ const f=Object.assign({slug,team,name:NAME(slug),kz:KZ[slug]||null,stand:[[0,0,0]],hits:[],k:null,a:[],schau:[[0,1,1]],pill:[],hupf:[],hoch:[],erh:0,weg:[],fest:null},o||{}); f.idx=b.F.length; b.F.push(f); return f.idx; }
+const hatAn=(f,t)=>{ let an=null; for(const a of f.a){ if(t>=a[0]&&t<a[0]+a[1])an=a; } return an; };
+function fpos(f,t){ const q=kxy(f.k,t); return {x:q[0],y:q[1]}; }
+function zeichneFigur(f,t){
+  const p=fpos(f,t),q=fpos(f,t-.12),z=CAM.z; let dx=p.x-q.x,dy=p.y-q.y; const geht=Math.hypot(dx,dy)/.12>.5;
+  const an=hatAn(f,t);
+  if(!geht){ let sg=f.schau[0]; for(const e of f.schau)if(t>=e[0])sg=e; dx=sg[1]; dy=sg[2]; }
+  let idx=Math.round(Math.atan2(dx+dy,dx-dy)/(Math.PI/4)); if(geht||f._d==null)f._d=idx; idx=f._d;
+  const [rn,spiegel]=RICHT[idx]||RICHT[1], sp=iso(p.x,p.y,0), sx=SX(sp), sy=SY(sp);
+  let hh=f.erh; for(const w of f.hoch)if(t>=w[0]&&t<w[1])hh+=w[2]*Math.sin(Math.PI*(t-w[0])/(w[1]-w[0]));
+  for(const w of f.hupf)if(t>=w[0]&&t<w[1])hh+=Math.abs(Math.sin((t-w[0])*7+f.idx))*4;
+  const T=f.team>=0?TEAMS[f.team]:{col:"#f4e6c4"};
+  c.save(); c.translate(sx,sy); c.scale(1,.5); const g=c.createRadialGradient(0,0,2*z,0,0,17*z); g.addColorStop(0,"rgba(0,0,0,.55)"); g.addColorStop(1,"rgba(0,0,0,0)"); c.fillStyle=g; c.beginPath(); c.arc(0,0,17*z,0,7); c.fill();
+  if(f.team>=0){ c.lineWidth=1.8*z; c.strokeStyle=T.col; c.globalAlpha=.8; c.beginPath(); c.arc(0,0,15*z,0,7); c.stroke(); } c.restore();
+  let im=null,fr=0,n=1,sl=f.slug;
+  if(f.schiri){ const pf=an&&an[2]==="pfiff"; if(pf){ const dn=(rn==="east"||rn==="south-east")?"east":(rn==="north"||rn==="north-east")?"north":"south"; im=B("f_"+sl+"_pfiff-"+dn); if(im){ n=Math.round(im.naturalWidth/im.naturalHeight); fr=Math.min(n-1,Math.floor((t-an[0])/an[1]*n)); } } if(!im)im=B("f_"+sl+"_"+rn); }
+  else if(an&&(im=B("f_"+sl+"_"+an[2]+"-"+rn))){ n=Math.round(im.naturalWidth/im.naturalHeight); fr=an[2]==="tod"?Math.min(n-1,Math.floor((t-an[0])/.13)):Math.min(n-1,Math.floor((t-an[0])/an[1]*n)); }
+  else if(geht&&(im=B("f_"+sl+"_walk-"+rn))){ n=Math.round(im.naturalWidth/im.naturalHeight); fr=Math.floor((Math.hypot(p.x,p.y)*5.2))%n; }
+  else im=B("f_"+sl+"_"+rn);
+  if(!im)return;
+  const fh=im.naturalHeight,fw=n>1?fh:im.naturalWidth,fuss=fussZeile(im,fw,fh,n), yy=sy-hh*z;
+  c.save(); c.translate(sx,yy); if(spiegel)c.scale(-1,1); c.drawImage(im,fr*fw,0,fw,fh,-fw/2*z*FS,-fuss*z*FS,fw*z*FS,fh*z*FS); c.restore();
+  f._sx=sx; f._sy=yy;
+  if(f.kz){ let pill=null; for(const r of f.pill)if(t>=r[0]&&t<r[1])pill=r; LABELS.push({kz:f.kz,col:T.col,x:sx,y:yy-72*z*FS,pill,fett:!!pill}); }
+  else { let pill=null; for(const r of f.pill)if(t>=r[0]&&t<r[1])pill=r; if(pill)LABELS.push({kz:"Stuhl",col:"#f4e6c4",x:sx,y:yy-72*z*FS,pill,fett:true}); }
+}
+
+// ---------- Ball: Flugstrecken aus Zeitmarken ----------
+function ballSeg(b,t0,t1,a,e,h,o){ b.ball.push(Object.assign({t0,t1,a,e,h:h||0},o||{})); }
+function bp(t){ const L=S.ball; let last=null; for(const s of L){ if(t>=s.t0&&t<s.t1){ const u=(t-s.t0)/(s.t1-s.t0),x=lerp(s.a[0],s.e[0],u),y=lerp(s.a[1],s.e[1],u),zz=lerp(s.a[2],s.e[2],u)+s.h*4*u*(1-u)+(s.wackel?Math.sin(t*40)*s.wackel*(1-u):0); return {x,y,z:Math.max(0,zz),w:s}; } if(t>=s.t1&&(!last||s.t1>last.t1))last=s; }
+  if(last&&t<last.t1+(last.halte||0))return {x:last.e[0],y:last.e[1],z:last.e[2],w:last}; return null; }
+function ballZeichnen(t,nurSchatten){ const q=bp(t); if(!q)return; const z=CAM.z;
+  if(nurSchatten){ ell(q.x,q.y,0,.32,.32,"rgba(0,0,0,"+(.42-Math.min(.25,q.z/400)).toFixed(2)+")"); return; }
+  const p=P(q.x,q.y,q.z); c.fillStyle="#d6ee3c"; c.strokeStyle="#4b5a10"; c.lineWidth=1.3*z; c.beginPath(); c.arc(p[0],p[1],4.6*z,0,7); c.fill(); c.stroke(); c.strokeStyle="rgba(255,255,255,.75)"; c.lineWidth=1*z; c.beginPath(); c.arc(p[0],p[1],3.1*z,.4,2.2); c.stroke(); }
+
+// ---------- Schlagfolge: Treffpunkte, Ball, Figuren, Zielmarken ----------
+// shots: [t, figur, zielX, zielY, dauer, art, bogenHöhe, beschriftung]; art: aufschlag | grund | lob | volley | stopp | koerper
+function rally(b,shots,o){ o=o||{}; const nx=b.netx; const hp=[];
+  shots.forEach((s,i)=>{ const [t,fi,zx,zy,dur,art]=s; let p; if(i===0)p=o.von; else { const pr=shots[i-1]; p=(art==="volley"||art==="koerperIn")?[pr[2],pr[3]]:[pr[2]+(pr[2]>nx?.85:-.85),pr[3]]; } hp.push(p); });
+  shots.forEach((s,i)=>{ const [t,fi,zx,zy,dur,art,h,lab,opt]=s, f=b.F[fi], p=hp[i], nxt=shots[i+1], serve=art==="aufschlag", z0=serve?66:34, luft=(nxt&&nxt[5]==="volley")||(opt&&opt.luft);
+    f.hits.push([t,p[0],p[1]]); f.a.push([t-.22,.55,"angriff"]); f.schau.push([t-.3,zx-p[0],zy-p[1]]); f.schau.push([t+.5,nx-p[0],(b.mitteY(p[1]))-p[1]]);
+    b.fx.push({typ:"pock",t,x:p[0],y:p[1],z:z0});
+    if(serve)ballSeg(b,t-.85,t,[p[0],p[1],30],[p[0],p[1],66],34,{toss:true});
+    if(luft){ ballSeg(b,t,t+dur,[p[0],p[1],z0],[zx,zy,(opt&&opt.z)||40],h==null?60:h); }
+    else { ballSeg(b,t,t+dur,[p[0],p[1],z0],[zx,zy,0],h==null?60:h); b.fx.push({typ:"aufprall",t:t+dur,x:zx,y:zy});
+      if(nxt){ const q=hp[i+1],tn=nxt[0]; ballSeg(b,t+dur,tn,[zx,zy,0],[q[0],q[1],34],Math.min(46,(tn-t-dur)*70)); }
+      else { const dir=zx>nx?1:-1; ballSeg(b,t+dur,t+dur+.9,[zx,zy,0],[zx+dir*1.4,zy+(zy>b.mY+(b.mitteY(zy)-8.5)?.9:-.9),0],26,{halte:o.halte==null?1.2:o.halte}); } }
+    if(lab){ f.pill.push([t-1.1,t+.75,lab]); b.fx.push({typ:"ziel",t:t-.85,t1:t+dur,x:zx,y:zy,col:TEAMS[f.team].col}); }
+  }); return hp; }
+// Figurenbahnen aus Aufenthalten (stand) und Treffpunkten (hits) bauen
+function bahnen(b){ for(const f of b.F){ const home=t=>{ let h=f.stand[0]; for(const e of f.stand)if(e[0]<=t)h=e; return [h[1],h[2]]; };
+  const K=[]; for(const e of f.stand)K.push([e[0],e[1],e[2],1]); for(const h of f.hits)K.push([h[0],h[1],h[2],0]);
+  K.sort((a,c)=>a[0]-c[0]||a[3]-c[3]); const out=[]; for(const e of K)out.push(e);
+  const ht=f.hits.map(h=>h[0]); for(const h of f.hits){ const nxtH=ht.filter(x=>x>h[0]+.01).sort((a,c)=>a-c)[0], nxtS=f.stand.filter(e=>e[0]>h[0]+.01).map(e=>e[0]).sort((a,c)=>a-c)[0]; const nx=Math.min(nxtH==null?99:nxtH,nxtS==null?99:nxtS); if(nx>h[0]+1.0){ const hm=home(h[0]+.8); out.push([h[0]+.8,lerp(h[1],hm[0],.7),lerp(h[2],hm[1],.7),2]); } }
+  out.sort((a,c)=>a[0]-c[0]||a[3]-c[3]); const k=[]; for(const e of out){ if(k.length&&e[0]-k[k.length-1][0]<.02)e[0]=k[k.length-1][0]+.02; k.push([e[0],e[1],e[2]]); } f.k=k; f.schau.sort((a,c)=>a[0]-c[0]); } }
+const punkt=(b,t,team,txt)=>{ b.pts.push([t,team,txt||""]); };
+const tag=(t,figs,text,dauer)=>({typ:"tag",t,figs,text,dauer:dauer||2.2});
+function grund(T,welt,plaetze,o){ const b=Object.assign({T,welt,plaetze,F:[],D:[],fx:[],ball:[],kam:[],mom:[],pts:[],netx:15,mY:8.5,start:[0,0],schiri:[],mitteY:y=>8.5},o||{}); return b; }
+function schlussSetzen(b){ bahnen(b); b.pts.sort((a,c)=>a[0]-c[0]); return b; }
+function punkteBei(t){ const a=[S.start[0],S.start[1]]; for(const p of S.pts){ if(p[0]<=t)a[p[1]]++; } return a; }
+
+// ---------- Kamera ----------
+function ort(o,t){ if(o==="B"){ const q=bp(t); return q?{x:q.x,y:q.y}:{x:S.netx,y:S.mY}; } if(typeof o==="number")return fpos(S.F[o],t); return {x:o.x,y:o.y}; }
+function mitte(liste,t){ let x=0,y=0; for(const o of liste){ const p=ort(o,t),q=iso(p.x,p.y,0); x+=q[0]; y+=q[1]; } return [x/liste.length,y/liste.length]; }
+function kamera(t){ const K=S.kam; let i=0; while(i<K.length-1&&K[i+1][0]<=t)i++; const ziel=k=>{ const l=Array.isArray(k[1])?k[1]:[k[1]],m=mitte(l,t); return [m[0],m[1]-26,k[2]]; };
+  let a=ziel(K[i]); if(i>0){ const u=sm((t-K[i][0])/1.3); if(u<1){ const bq=ziel(K[i-1]); a=[lerp(bq[0],a[0],u),lerp(bq[1],a[1],u),lerp(bq[2],a[2],u)]; } } return a; }
+
+// ---------- Effekte ----------
+function tags(t){ let tn=0; for(const e of S.fx){ if(e.typ!=="tag")continue; const dau=e.dauer||2.2; if(t<e.t||t>=e.t+dau)continue; const u=(t-e.t)/dau,m=mitte(e.figs,t),x=SX(m),y=SY(m)-(150+10*sm(u*3))*CAM.z-(tn++)*30*U;
+  c.save(); c.globalAlpha=Math.min(1,u*8,(1-u)*6); pille(e.text,klemm(x,120*U,CW-120*U),y,{px:17,fett:700,col:"#1a1206",bg:"#f0c35a",rand:"#fff3cf",dick:1.6}); c.restore(); } }
+const GU=new Set(["ziel","abdruck","wischspur","aufprall","kegel","platsch"]);
+function effekte(t,unten){ const z=CAM.z;
+  for(const e of S.fx){ if(GU.has(e.typ)!==!!unten)continue; const dt=t-e.t;
+    if(e.typ==="pock"&&dt>=0&&dt<.28){ const u=dt/.28,p=P(e.x,e.y,e.z); c.strokeStyle="rgba(255,244,190,"+(1-u).toFixed(2)+")"; c.lineWidth=2*z; c.beginPath(); c.arc(p[0],p[1],(5+u*13)*z,0,7); c.stroke(); }
+    else if(e.typ==="aufprall"&&dt>=0&&dt<.5){ const u=dt/.5; ell(e.x,e.y,0,.3+u*.8,.3+u*.8,"rgba("+(S.sand?"236,200,160":"230,236,245")+","+(.5*(1-u)).toFixed(2)+")"); }
+    else if(e.typ==="ziel"&&t>=e.t&&t<e.t1){ const u=(t-e.t)/(e.t1-e.t),pul=.5+.5*Math.sin(t*10); ell(e.x,e.y,0,1.1,1.1,hexA(e.col,.16+.1*pul)); ell(e.x,e.y,0,1.1,1.1,null,hexA(e.col,.9*(1-u*.6)),2.4); ell(e.x,e.y,0,.36,.36,null,"rgba(255,255,255,.9)",1.6); }
+    else if(e.typ==="hieb"&&dt>=0&&dt<.35){ const u=dt/.35,p=P(e.x,e.y,e.z||36),r=(8+u*22)*z; c.strokeStyle="rgba(255,236,150,"+(1-u).toFixed(2)+")"; c.lineWidth=2.6*z; for(let k=0;k<8;k++){ const a=k*Math.PI/4+.2; c.beginPath(); c.moveTo(p[0]+Math.cos(a)*r*.45,p[1]+Math.sin(a)*r*.45); c.lineTo(p[0]+Math.cos(a)*r,p[1]+Math.sin(a)*r); c.stroke(); } }
+    else if(e.typ==="linie"&&t>=e.t&&t<e.t1){ const u=(t-e.t)/(e.t1-e.t),a=P(e.x0,e.y0,0),d=P(e.x1,e.y1,0); c.strokeStyle=hexA(e.col||"#ffffff",.95*Math.min(1,(1-u)*3)); c.lineWidth=6*z; c.lineCap="round"; c.beginPath(); c.moveTo(a[0],a[1]); c.lineTo(d[0],d[1]); c.stroke(); c.lineCap="butt"; pille(e.text,(a[0]+d[0])/2,(a[1]+d[1])/2-18*z,{px:20,fett:700,col:"#10331f",bg:"#8be0a8",rand:"#fff",dick:1.6}); }
+    else if(e.typ==="abdruck"&&t>=e.t&&t<e.t1){ ell(e.x,e.y,0,.34,.2,"rgba(60,28,16,.78)"); ell(e.x,e.y,0,.34,.2,null,"rgba(255,220,180,.5)",1.2); }
+    else if(e.typ==="wischspur"&&t>=e.t&&t<e.t1){ for(let k=0;k<6;k++)ell(e.x+(k-2.5)*.26,e.y+(k%2?.14:-.12),0,.42,.11,"rgba(88,40,22,.8)"); ell(e.x+.4,e.y,0,.1,.06,"rgba(40,16,8,.85)"); }
+    else if(e.typ==="wisch"&&t>=e.t&&t<e.t1){ const u=(t-e.t)/(e.t1-e.t); for(let k=0;k<6;k++){ const a=hash2(k,1,7)*6.28,r=.3+u*(.9+hash2(k,2,7)*.8); ell(e.x+Math.cos(a)*r,e.y+Math.sin(a)*r*.7,10+u*30,.38+u*.3,.3+u*.2,"rgba(214,150,104,"+(.5*(1-u)).toFixed(2)+")"); } }
+    else if(e.typ==="karte"&&t>=e.t&&t<e.t+e.dauer){ const u=(t-e.t)/e.dauer,f=S.F[e.fig]; if(f&&f._sx!=null){ const w=22*z*U,h=30*z*U,x=f._sx,y=f._sy-(104+16*sm(u*4))*z*FS; c.save(); c.globalAlpha=Math.min(1,u*10,(1-u)*5); c.translate(x,y); c.rotate(-.12); c.fillStyle=e.col||"#f1d12c"; c.strokeStyle="#1a1206"; c.lineWidth=2*z*U; c.beginPath(); c.roundRect(-w/2,-h/2,w,h,3); c.fill(); c.stroke(); c.restore(); } }
+    else if(e.typ==="wurf"&&t>=e.t&&t<e.t1){ const u=(t-e.t)/(e.t1-e.t),x=lerp(e.von[0],e.nach[0],u),y=lerp(e.von[1],e.nach[1],u),zz=lerp(e.von[2],e.nach[2],u)+40*4*u*(1-u),p=P(x,y,zz),a=u*20,k2=z*1.9; ell(x,y,0,.3,.2,"rgba(0,0,0,.4)"); c.save(); c.translate(p[0],p[1]); c.rotate(a); c.strokeStyle="#caa56a"; c.lineWidth=2.6*k2; c.beginPath(); c.moveTo(0,10*k2); c.lineTo(0,0); c.stroke(); c.strokeStyle="#f2eddc"; c.lineWidth=2*k2; c.beginPath(); c.ellipse(0,-9*k2,6.5*k2,9*k2,0,0,7); c.stroke(); c.restore(); }
+    else if(e.typ==="schlaeger"&&t>=e.t&&t<e.t1){ const p=P(e.x,e.y,2),k=z; c.save(); c.translate(p[0],p[1]); c.rotate(e.rot||.5); c.strokeStyle="#caa56a"; c.lineWidth=2.6*k; c.beginPath(); c.moveTo(0,10*k); c.lineTo(0,0); c.stroke(); c.strokeStyle="#e9e4d4"; c.lineWidth=2.2*k; c.beginPath(); c.ellipse(0,-9*k,6.5*k,9*k,0,0,7); c.stroke(); c.restore(); }
+    else if(e.typ==="splitter"&&dt>=0&&dt<.9){ const u=dt/.9; c.fillStyle="rgba(233,228,212,"+(1-u).toFixed(2)+")"; for(let k=0;k<9;k++){ const a=hash2(k,3,9)*6.28,r=u*(1.0+hash2(k,4,9)*1.8),p=P(e.x+Math.cos(a)*r,e.y+Math.sin(a)*r*.8,e.z+26*4*u*(1-u)*(.6+hash2(k,5,9))); c.save(); c.translate(p[0],p[1]); c.rotate(a+u*9); c.fillRect(-3*z,-1*z,6*z,2*z); c.restore(); } }
+    else if(e.typ==="uhr"&&t>=e.t&&t<e.t1){ const u=(t-e.t)/(e.t1-e.t),f=S.F[e.fig]; if(f&&f._sx!=null){ const x=f._sx,y=f._sy-(106)*z*FS,r=15*z*U; c.fillStyle="rgba(8,11,17,.9)"; c.beginPath(); c.arc(x,y,r+3*U,0,7); c.fill(); c.strokeStyle=u>.8?"#ff6058":"#f0c35a"; c.lineWidth=4*U; c.beginPath(); c.arc(x,y,r,-Math.PI/2,-Math.PI/2+(1-u)*6.283); c.stroke(); c.fillStyle="#eef2f8"; c.font="700 "+(15*U)+"px 'Barlow Condensed',sans-serif"; c.textAlign="center"; c.textBaseline="middle"; c.fillText(String(Math.ceil((1-u)*25)),x,y+1); } }
+    else if(e.typ==="zuruf"&&t>=e.t&&t<e.t1){ const u=(t-e.t)/(e.t1-e.t),a=S.F[e.von],b2=S.F[e.nach]; if(a._sx!=null&&b2._sx!=null){ const dx=b2._sx-a._sx,dy=b2._sy-a._sy,an=Math.atan2(dy,dx); for(let k=0;k<3;k++){ const ph=(u*3+k/3)%1,r=(20+ph*Math.hypot(dx,dy)*.9)*z; c.strokeStyle="rgba(240,195,90,"+(.8*(1-ph)).toFixed(2)+")"; c.lineWidth=2.6*z; c.beginPath(); c.arc(a._sx,a._sy-50*z,r,an-.5,an+.5); c.stroke(); } } }
+    else if(e.typ==="kegel"&&t>=e.t0&&t<e.t1){ const u=Math.min(1,(t-e.t0)/.4,(e.t1-t)/.4),s0=S.F.find(f=>f.schiri),a=P(s0.stand[0][1],s0.stand[0][2],30),m=P(e.x,e.y,0),an=Math.atan2(m[1]-a[1],m[0]-a[0]),r=e.r*HALB*1.41*z; c.fillStyle="rgba(244,230,196,"+(.16*u).toFixed(2)+")"; c.strokeStyle="rgba(244,230,196,"+(.5*u).toFixed(2)+")"; c.lineWidth=1.4*z; c.beginPath(); c.moveTo(a[0],a[1]); c.lineTo(m[0]+Math.cos(an+1.57)*r*.9,m[1]+Math.sin(an+1.57)*r*.45); c.lineTo(m[0]+Math.cos(an-1.57)*r*.9,m[1]+Math.sin(an-1.57)*r*.45); c.closePath(); c.fill(); c.stroke(); ell(e.x,e.y,0,e.r,e.r,"rgba(244,230,196,"+(.14*u).toFixed(2)+")"); }
+    else if(e.typ==="platsch"&&dt>=0&&dt<1.0){ const u=dt/1.0; ell(e.x,e.y,0,.3+u*1.2,.2+u*.8,null,"rgba(120,76,42,"+(1-u).toFixed(2)+")",2.4); ell(e.x,e.y,0,.15+u*.7,.1+u*.45,null,"rgba(160,110,70,"+(1-u).toFixed(2)+")",1.6);
+      for(let q=0;q<7;q++){ const a=hash2(q,5,2)*6.28,r=u*(.5+hash2(q,6,2)*1.0),p=P(e.x+Math.cos(a)*r,e.y+Math.sin(a)*r*.8,22*4*u*(1-u)*(.5+hash2(q,7,2))); c.fillStyle="rgba(86,54,30,"+(1-u).toFixed(2)+")"; c.beginPath(); c.arc(p[0],p[1],2.2*z,0,7); c.fill(); } }
+    else if(e.typ==="verb"&&t>=e.t&&t<e.t1){ const a=S.F[e.von],b2=S.F[e.nach]; if(a._sx==null||b2._sx==null)continue; const u=Math.min(1,(t-e.t)/.3,(e.t1-t)/.3),bund=e.stil==="bund",hh=(bund?46:58)*z*FS;
+      const ax=a._sx,ay=a._sy-hh,bx=b2._sx,by=b2._sy-hh,an=Math.atan2(by-ay,bx-ax),len=Math.hypot(bx-ax,by-ay),sa=22*U,ex=bx-Math.cos(an)*sa,ey=by-Math.sin(an)*sa,sx2=ax+Math.cos(an)*sa,sy2=ay+Math.sin(an)*sa;
+      c.save(); c.globalAlpha=u; c.strokeStyle=e.col; c.fillStyle=e.col; c.lineWidth=(bund?2.4:3.6)*U; c.lineCap="round"; if(bund)c.setLineDash([3*U,6*U]); c.beginPath(); c.moveTo(sx2,sy2); c.lineTo(ex,ey); c.stroke(); c.setLineDash([]);
+      if(!bund||e.pfeil){ c.beginPath(); c.moveTo(ex,ey); c.lineTo(ex-Math.cos(an-.45)*13*U,ey-Math.sin(an-.45)*13*U); c.lineTo(ex-Math.cos(an+.45)*13*U,ey-Math.sin(an+.45)*13*U); c.closePath(); c.fill(); }
+      if(e.txt&&len>40*U)pille(e.txt,(ax+bx)/2,(ay+by)/2-14*U,{px:15,fett:700,col:"#1a1206",bg:e.col,rand:"rgba(255,255,255,.7)",dick:1.2}); c.restore(); }
+    else if(e.typ==="wziel"&&t>=e.t&&t<e.t1){ const u=(t-e.t)/(e.t1-e.t),p=P(e.x,3.2,e.z),pul=.5+.5*Math.sin(t*10),r=(17+6*pul)*z; c.strokeStyle=hexA(e.col,.95*(1-u*.5)); c.lineWidth=3*z; c.beginPath(); c.ellipse(p[0],p[1],r*.85,r,0,0,7); c.stroke(); c.strokeStyle="rgba(255,255,255,.9)"; c.lineWidth=1.6*z; c.beginPath(); c.arc(p[0],p[1],5*z,0,7); c.stroke(); }
+  } }
+const hexA=(h,a)=>{ const n=parseInt(h.slice(1),16); return "rgba("+(n>>16)+","+((n>>8)&255)+","+(n&255)+","+a+")"; };
+
+// ---------- Zeichnen ----------
+function groesse(){ const r=cv.getBoundingClientRect(),w=Math.round(r.width),h=Math.round(r.height); if(w!==CW||h!==CH){ CW=cv.width=w; CH=cv.height=h; } U=parseFloat(getComputedStyle(document.documentElement).fontSize)/16; }
+function zeichne(){ groesse(); const t=Z.t;
+  c.fillStyle="#06080c"; c.fillRect(0,0,CW,CH); LABELS.length=0;
+  const k=kamera(t); CAM.x=k[0]; CAM.y=k[1]; CAM.z=k[2]*.58*CH/696*1.45; if(Q.get("karte")==="1"){ CAM.z=Math.min(CW/WELT.AW,CH/WELT.AH)*.98; CAM.x=WELT.AW/2-WELT.AX0; CAM.y=WELT.AH/2-WELT.AY0; }
+  c.imageSmoothingEnabled=false; c.drawImage(WELT.W,SX([-WELT.AX0,0]),SY([0,-WELT.AY0]),WELT.AW*CAM.z,WELT.AH*CAM.z);
+  effekte(t,true); ballZeichnen(t,true);
+  const lst=S.F.map(f=>({t:fpos(f,t).x+fpos(f,t).y,f})).concat(S.D.map(d=>({t:d.tiefe(t),d})));
+  const bq=bp(t); if(bq)lst.push({t:bq.x+bq.y+.2,ball:true});
+  lst.sort((a,b)=>a.t-b.t); for(const o of lst){ if(o.f)zeichneFigur(o.f,t); else if(o.ball)ballZeichnen(t,false); else o.d.z(t); }
+  effekte(t,false); zeichneLabels(); tags(t);
+  const vg=c.createRadialGradient(CW/2,CH/2,CH*.45,CW/2,CH/2,CW*.75); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,.5)"); c.fillStyle=vg; c.fillRect(0,0,CW,CH);
+  const bl=Math.max(1-t/.35,1-(S.T-t)/.35); if(bl>0){ c.fillStyle="rgba(6,8,12,"+klemm(bl,0,1).toFixed(2)+")"; c.fillRect(0,0,CW,CH); }
+}
+
+// ---------- Anzeige ----------
+const extra=(l,r)=>'<div class="extra"><span>'+l+'</span><b>'+r+'</b></div>';
+const tafelZeile=(txt,col)=>'<div class="zf" style="color:'+(col||"#f0c35a")+'">'+txt+'</div>';
+function aufschlagBei(t){ let a=S.aufschlag[0][1]; for(const e of S.aufschlag)if(t>=e[0])a=e[1]; return a; }
+function hudBrett(t){ const sc=punkteBei(t),T0=TEAMS[0],T1=TEAMS[1],sv=aufschlagBei(t),m=Math.max(sc[0],sc[1]);
+  let lage=""; if(V.keineLage){ lage=""; } else if(m>=6&&sc[0]!==sc[1]){ const f=sc[0]>sc[1]?0:1; lage='<u class="hot">Satzball '+TEAMS[f].c+'</u>'; } else if(m>=6)lage='<u class="hot">Gleichstand: zwei Punkte Vorsprung</u>';
+  const ver=[0,1].map(k=>{ const n=(S.verw||[]).filter(v=>v[0]<=t&&v[1]===k).length; return n?'<u class="'+(n>1?"rot":"gelb")+'">'+TEAMS[k].c+' '+n+'. Verwarnung</u>':""; }).join("");
+  let s='<h3>'+V.kopf+'</h3><div class="brett">'+
+    '<span style="--tc:'+T0.col+'"><i>'+T0.n+'</i><b>'+sc[0]+'</b><em class="'+(sv===0?"ball":"")+'">'+(sv===0&&!V.keineLage?"● schlägt auf":"&nbsp;")+'</em></span><div class="mid">'+(V.mid||'Tiebreak<br>bis 7')+'</div>'+
+    '<span class="r" style="--tc:'+T1.col+'"><i>'+T1.n+'</i><b>'+sc[1]+'</b><em class="'+(sv===1?"ball":"")+'">'+(sv===1&&!V.keineLage?"● schlägt auf":"&nbsp;")+'</em></span></div>'+
+    '<div class="stand">'+(lage||'<u>Beide im Spiel</u>')+ver+'</div>';
+  return s+V.zeilen(t); }
+function schiriHtml(t){ const L=S.schiri.filter(r=>t>=r.t0&&(r.t1==null||t<r.t1)); if(!L.length)L.push({n:"–",w:"Noch nichts zu beanstanden",s:"der Stuhl schaut zu",z:"ruhig"});
+  return '<h3>Stuhlschiedsrichter</h3>'+L.map(j=>'<div class="jr"><b>'+j.n+'</b><span><em>'+esc(j.w)+'</em>'+esc(j.s||"")+'</span><i class="'+(j.k||"")+'">'+esc(j.z||"–")+'</i></div>').join("")+'<div class="jf">'+esc(V.fussStuhl)+'</div>'; }
+function zeichneKurve(t){ const cg=$("kurve"); if(!cg||!S)return; const r=cg.getBoundingClientRect(),w=Math.round(r.width),h=Math.round(r.height); if(w<20)return; if(cg.width!==w||cg.height!==h){ cg.width=w; cg.height=h; }
+  const g=cg.getContext("2d"); g.clearRect(0,0,w,h); g.fillStyle="rgba(12,16,23,.9)"; g.fillRect(0,0,w,h); const x=tt=>6+tt/S.T*(w-12), mx=Math.max(3,...S.serie.map(v=>Math.abs(v))), y=v=>h/2-v/mx*(h/2-8);
+  g.strokeStyle="rgba(244,230,196,.3)"; g.setLineDash([4,4]); g.beginPath(); g.moveTo(0,h/2); g.lineTo(w,h/2); g.stroke(); g.setLineDash([]);
+  g.fillStyle="rgba(154,167,186,.9)"; g.font=(12*U)+"px 'Barlow Condensed',sans-serif"; g.textBaseline="top"; g.fillText(TEAMS[0].c+" vorn",6,3); g.textBaseline="bottom"; g.fillText(TEAMS[1].c+" vorn",6,h-3);
+  const n=S.serie.length; g.strokeStyle="#f4e6c4"; g.lineWidth=2.2*U; g.beginPath(); for(let i=0;i<n;i++){ const tt=i*.25; if(tt>t)break; i?g.lineTo(x(tt),y(S.serie[i])):g.moveTo(x(tt),y(S.serie[i])); } g.stroke();
+  for(let i=0;i<n-1;i++){ const a=S.serie[i],b2=S.serie[i+1]; if(a*b2<0&&i*.25<t){ g.fillStyle="#f0c35a"; g.beginPath(); g.arc(x((i+.5)*.25),h/2,4*U,0,7); g.fill(); } }
+  g.strokeStyle="rgba(240,195,90,.9)"; g.lineWidth=1.5*U; g.beginPath(); g.moveTo(x(t),0); g.lineTo(x(t),h); g.stroke(); }
+function hud(t){
+  setze("rang",hudBrett(t)); setze("jury",schiriHtml(t));
+  let m=-1; S.mom.forEach((q,i)=>{ if(t>=q[0]&&t<q[1])m=i; });
+  const eb=$("einbl"); eb.classList.toggle("an",m>=0); if(m>=0){ eb.querySelector(".nr").textContent=m+1; eb.querySelector("b").textContent=V.momente[m][0]; eb.querySelector("span").textContent=V.momente[m][1]; }
+  document.querySelectorAll(".mom").forEach((el,i)=>el.classList.toggle("jetzt",i===m));
+  $("leiste").querySelector(".f").style.width=(t/S.T*100).toFixed(2)+"%"; $("zeit").textContent=de(t,1)+" / "+de(S.T,0)+" s"; $("pp").textContent=Z.play?"Pause":"Weiter"; zeichneKurve(t);
+}
+// ---------- Seite ----------
+const LS="oly-tennis-varianten-15-12"; let HAKEN={}; try{ HAKEN=JSON.parse(localStorage.getItem(LS)||"{}"); }catch(e){}
+function mischung(){ const an=[]; for(const id of Object.keys(VAR))VAR[id].momente.forEach((m,i)=>{ if(HAKEN[id+(i+1)])an.push([id+(i+1),m[0]]); });
+  $("mischText").innerHTML=an.length?"Deine Mischung: <b>"+an.map(a=>a[0]).join(" · ")+"</b>":"Hake unten an, was dir gefällt. Die Mischung steht dann hier.";
+  $("kopieren").style.display=an.length?"":"none"; return "Tennis-Mischung: "+an.map(a=>a[0]+" ("+a[1]+")").join(", "); }
+function bogenSvg(i){ const pts=V.bogen, val=m=>{ let k=1; while(k<pts.length-1&&pts[k][0]<m)k++; const a=pts[k-1],b=pts[k]; return lerp(a[1],b[1],klemm((m-a[0])/(b[0]-a[0]),0,1)); };
+  let d="",dots=""; for(let q=0;q<=20;q++){ const m=i+q/20,v=val(m); d+=(q?"L":"M")+(q*5).toFixed(1)+" "+(24-v*42).toFixed(1); }
+  for(let q=0;q<20;q++){ const a=val(i+q/20),b=val(i+(q+1)/20); if(a*b<0)dots+='<i class="fl" style="left:'+((q+.5)*5)+'%"></i>'; }
+  return '<svg viewBox="0 0 100 48" preserveAspectRatio="none"><line x1="0" y1="24" x2="100" y2="24" stroke="rgba(244,230,196,.3)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><path d="'+d+'" fill="none" stroke="#f4e6c4" stroke-width="2.4" vector-effect="non-scaling-stroke"/></svg>'+dots+(i===3?'<em class="hp">Höhepunkt</em>':"")+(i===0?'<em class="lg" style="top:.05rem">'+V.pole[0]+'</em><em class="lg" style="bottom:.05rem">'+V.pole[1]+'</em>':""); }
+function seite(){
+  $("reiter").innerHTML=Object.keys(VAR).map(id=>'<button type="button" data-v="'+id+'" class="'+(V.id===id?"an":"")+'"><b>'+id+'</b>'+esc(VAR[id].name)+'</button>').join("");
+  $("links").innerHTML='<h2>'+V.id+' · '+esc(V.name)+'<small>'+esc(V.ausschnitt)+'</small></h2><p class="regel"><b>Die Regel</b>'+esc(V.regel)+'</p><p class="warum">'+esc(V.warum)+'</p><div class="preis"><b>Was es bräuchte</b>'+esc(V.preis)+'</div>';
+  $("momente").innerHTML=V.momente.map((m,i)=>'<div class="mom" data-m="'+i+'"><div class="nr">'+(i+1)+'</div><div><b>'+esc(m[0])+'</b><span>'+esc(m[1])+'</span><label><input type="checkbox" data-h="'+V.id+(i+1)+'"'+(HAKEN[V.id+(i+1)]?" checked":"")+'><em>nehme ich mit</em></label></div></div>').join("");
+  $("streifen").innerHTML=V.minuten.map((m,i)=>'<div class="min"><h4>Minute '+(i+1)+'<i>'+esc(m[2])+'</i></h4><div class="bg">'+bogenSvg(i)+'</div><p><b>Neu</b>'+esc(m[0])+'</p><p class="k"><b>Kann kippen</b>'+esc(m[1])+'</p></div>').join("");
+  const le=$("leiste"); le.querySelectorAll(".m").forEach(e=>e.remove()); S.mom.forEach((q,i)=>{ const d=document.createElement("div"); d.className="m"; d.style.left=(q[0]/S.T*100)+"%"; d.style.width=((q[1]-q[0])/S.T*100)+"%"; d.innerHTML="<i>"+(i+1)+"</i>"; le.appendChild(d); });
+  mischung();
+}
+function ladeVariante(id,dann){ V=VAR[id]; S=V.skript(); S.T=V.T;
+  // Verlauf der Punktedifferenz für die Kurve (aus den Punktzeiten, nicht frei gesetzt)
+  S.serie=[]; for(let i=0;i<=Math.round(S.T/.25);i++){ const a=punkteBei(i*.25); S.serie.push(a[0]-a[1]); }
+  for(const [k,p] of Object.entries({pflaster:"arena/boden_pflaster.png",stein:"arena/boden_stein.png",sand:"arena/boden_sand.png",erde:"arena/boden_erde.png"}))lade(k,SPR+p);
+  for(const f of S.F){ const p=SPR+"figuren/"+f.slug+"/"; for(const d of RICHT5){ lade("f_"+f.slug+"_"+d,p+d+".png"); if(!f.schiri)for(const a of ["walk","angriff","treffer"])lade("f_"+f.slug+"_"+a+"-"+d,p+a+"-"+d+".png"); } if(f.schiri)for(const d of ["east","north","south"])lade("f_"+f.slug+"_pfiff-"+d,p+"pfiff-"+d+".png"); }
+  $("laedt").classList.remove("weg"); window.__bereit=false;
+  const warte=()=>{ if(ladeOffen>0){ setTimeout(warte,60); return; } WELT=WELTE[id]||(WELTE[id]=baueFeld(S)); for(const k in HC)delete HC[k]; seite(); Z.t=klemm(Z.t,0,S.T-.01); zeichne(); hud(Z.t); $("laedt").classList.add("weg"); window.__bereit=true; if(dann)dann(); };
+  (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(warte);
+}
+function wechsle(id){ Z.t=0; const u=new URL(location.href); u.searchParams.set("v",id); u.searchParams.delete("t"); history.replaceState(null,"",u); ladeVariante(id); }
+document.addEventListener("click",e=>{ const r=e.target.closest("#reiter button"); if(r){ wechsle(r.dataset.v); return; }
+  if(e.target.closest("#pp")){ Z.play=!Z.play; return; }
+  if(e.target.closest("#kopieren")){ const tx=mischung(); if(navigator.clipboard)navigator.clipboard.writeText(tx); $("kopieren").textContent="Kopiert"; setTimeout(()=>$("kopieren").textContent="Kopieren",1400); return; }
+  const le=e.target.closest("#leiste"); if(le){ const b=le.getBoundingClientRect(); Z.t=klemm((e.clientX-b.left)/b.width,0,.999)*S.T; return; }
+  if(e.target.closest("label"))return; const m=e.target.closest(".mom"); if(m){ Z.t=Math.max(0,S.mom[+m.dataset.m][0]-.4); Z.play=true; } });
+document.addEventListener("change",e=>{ const h=e.target.dataset&&e.target.dataset.h; if(h){ HAKEN[h]=e.target.checked; try{ localStorage.setItem(LS,JSON.stringify(HAKEN)); }catch(x){} mischung(); } });
+document.addEventListener("keydown",e=>{ if(e.target.tagName==="INPUT")return; if(e.code==="Space"){ Z.play=!Z.play; e.preventDefault(); } const k=e.key.toUpperCase(); if(VAR[k])wechsle(k); if("123".includes(e.key)&&S){ Z.t=Math.max(0,S.mom[+e.key-1][0]-.4); Z.play=true; } });
+let letzte=0;
+function takt(jetzt){ const dt=Math.min(.05,(jetzt-letzte)/1000||0); letzte=jetzt; if(window.__bereit){ if(Z.play){ Z.t+=dt; if(Z.t>=S.T)Z.t=0; } zeichne(); hud(Z.t); } requestAnimationFrame(takt); }
+addEventListener("resize",()=>{ if(window.__bereit){ zeichne(); hud(Z.t); } });
+const VAR={};
+
+// ---------- Drehbuch-Hilfen ----------
+const sp=(b,slug,team,x,y,o)=>figur(b,slug,team,Object.assign({stand:[[0,x,y]],schau:[[0,1,0]]},o||{}));
+const steh=(b,i,list)=>{ for(const e of list)b.F[i].stand.push(e); };
+const hinweisZeilen=t=>(S.hinweis||[]).filter(h=>t>=h[0]&&t<h[1]).map(h=>tafelZeile(h[2],h[3])).join("");
+function stuhlFigur(b,x,y){ const i=sp(b,"__schiri",-1,x,y,{schiri:true,erh:44,schau:[[0,0,-1]],kz:null}); stuhlBauen(b,x,y,44); return i; }
+function pfiff(b,schiri,t){ b.F[schiri].a.push([t,.9,"pfiff"]); }
+function blick(b,schiri,t,x,y){ const s=b.F[schiri],p=s.stand[0]; s.schau.push([t,x-p[1],y-p[2]]); }
+function kegel(b,t0,t1,x,y,r,txt){ b.fx.push({typ:"kegel",t0,t1,x,y,r,txt}); }
+// Ball, der das Netzband trifft und liegen bleibt, dann auf eine Seite fällt
+function netzroller(b,t,von,band,faellt,wk){ ballSeg(b,t,t+.38,von,[band[0],band[1],28],10); ballSeg(b,t+.38,t+1.18,[band[0],band[1],28],[band[0],band[1],28],0,{wackel:1.6}); ballSeg(b,t+1.18,t+1.7,[band[0],band[1],28],[faellt[0],faellt[1],0],6,{halte:1.2}); b.netzWackel=(tt,ya)=>{ const u=tt-(t+.3); return (ya===Math.floor(band[1])&&u>0&&u<1.1)?Math.sin(tt*46)*2.4*Math.max(0,1-u):0; }; }
+
+// ===== A · Schlagwahl: Doppel auf dem Hartplatz =====
+VAR.A={id:"A",name:"Schlagwahl",T:28,pole:["Peaches vorn","Crusaders vorn"],ausschnitt:"Doppel · 5:6 bis 7:7",kopf:"Tennis · Doppel · Hartplatz",
+  fussStuhl:"Verwarnungen wirken nie als Punktabzug: der nächste Verstoß kostet nur den Aufschlag.",
+  regel:"Doppel auf einem Platz. Jede Figur wählt je Schlag neu aus Lage, Neigung und Risiko: Lob, Cross, Stopp, Poach, Schuss auf den Körper. Pille und leuchtende Zielmarke zeigen die Wahl, bevor der Ball fliegt. Persönlichkeit gibt Neigungen, nie feste Quoten. Der Ball ist ein Geschoss mit Schatten, Netz und Linien entscheiden mit.",
+  warum:"Man sieht die Entscheidung vor dem Schlag und ihre Folge danach: Wer klug wählt, gewinnt Punkte, auch gegen den Stärkeren.",
+  preis:"Keine neue Pose: Schlag ist der vorhandene Angriff, im Spiel mit Schläger (Asset da). Gezeichnet: Netz, Linien, Hochstuhl, Zielmarke. Motor: Schlagwahl aus Lage × Neigung − Risiko, Ball mit Flughöhe, Poach.",
+  momente:[["Lob über den Netzspieler","Camille sieht Ithuriel am Netz, die Zielmarke leuchtet hinter ihm auf, der Lob steigt. Ithuriel muss rennen, antwortet nur noch halbhoch. Rahel hat die Lücke schon gelesen, kreuzt, und die Volley landet im Doppelkorridor: die Linie leuchtet, IN. Fünf Wahlen, zwei davon klug."],
+           ["Schuss auf den Körper","Am Netz stehen sich Ithuriel und Rahel keine vier Meter gegenüber. Ithuriel schießt flach auf Rahels Körper, sie zuckt. Punkt Crusaders, Satzball. Der Stuhl pfeift, Verwarnung: mit Absicht aus kurzer Distanz. Der nächste Verstoß kostet den Aufschlag, nie einen Punkt."],
+           ["Stopp, Netzroller, Wutwurf","Suzuna hat den Return kurz gespielt, Camille legt den Stopp. Suzuna rennt, erwischt ihn gerade noch, und der Ball bleibt auf dem Netzband liegen, wackelt und kippt auf ihre eigene Seite. Sie wirft den Schläger weg. Zweite Verwarnung: Peaches schlagen als Nächste auf, 7:7."]],
+  minuten:[["Beide Doppel stehen, Aufschlag, erste Wahlen: Cross oder die Netzspieler suchen. Man lernt, wer was bevorzugt.","Ein einziger Fehler am Netz dreht den Rhythmus.","Abtasten"],["Die ersten Lobs und Poaches: Netzspieler müssen zurücklaufen oder kreuzen. Das Doppel bekommt zwei Rollen (Netz, Grundlinie).","Wer zu oft kreuzt, wird überlobbt.","Netz gegen Linie"],["Druck: Satzball. Die Härte steigt, Körperschüsse, Verwarnungen, Zeitspiel. Der Stuhl wird Teil des Spiels.","Zwei Verwarnungen ändern, wer aufschlägt.","Dreck"],["Tiebreak lebt über 6:6 hinaus, zwei Punkte Vorsprung zählen. Stopp, Netzroller, Wut: kleine Dinge entscheiden.","Das Netzband ist Zufall, aber die Wahl davor war keiner.","Ende"]],
+  bogen:[[0,.18],[.7,.05],[1,-.12],[1.6,.08],[2,-.30],[2.5,-.16],[3,.04],[3.5,.0],[3.9,.02],[4,.0]],
+  skript(){ const b=grund(28,[30,17],[{x0:3,y0:3,belag:"hart"}],{start:[5,6],aufschlag:[[0,0],[10.0,1],[16.4,0]]});
+    const cam=sp(b,"camille",0,3.9,6.6,{pill:[]}), rah=sp(b,"rahel",0,13.6,5.8), suz=sp(b,"suzuna",1,26.8,10.6), ith=sp(b,"ithuriel",1,16.8,10.8), sch=stuhlFigur(b,15,15.9);
+    bandenBauen(b); netzBauen(b,15,3);
+    steh(b,cam,[[0.6,2.9,6.9],[10.8,3.4,11.4],[16.2,2.9,6.9]]); steh(b,rah,[[5.6,13.6,6.0],[9.4,13.9,8.4],[16.0,13.7,6.0]]);
+    steh(b,suz,[[1.5,26.2,11.0],[8.8,27.4,6.6],[18.0,22.6,9.0]]); steh(b,ith,[[4.4,16.6,10.6],[8.8,16.9,9.8]]);
+    // Ballwechsel 1: Lob, Poach
+    rally(b,[[1.2,cam,19.8,11.6,.75,"aufschlag",36],[2.6,suz,8.0,4.8,.95,"grund",58,"Cross (riskant)"],[4.2,cam,25.4,9.3,1.5,"lob",190,"Lob über den Netzspieler"],[6.1,ith,14.6,11.4,1.5,"grund",110],[7.6,rah,19.5,3.4,.7,"volley",40,"Poach: sieht die Lücke"]],{von:[2.9,6.9]});
+    b.F[ith].pill.push([4.6,6.0,"muss zurück"]); b.F[cam].schau.push([0,1,.3]);
+    b.fx.push({typ:"linie",t:8.3,t1:9.4,x0:18.7,y0:3,x1:20.3,y1:3,col:"#ffffff",text:"IN"}); punkt(b,8.9,0,"Poach-Volley");
+    // Ballwechsel 2: Körperschuss
+    rally(b,[[11.2,suz,10.4,11.8,.8,"aufschlag",36],[12.55,cam,16.9,9.8,.75,"grund",50],[13.3,ith,13.9,8.4,.42,"volley",12,"auf den Körper",{luft:true,z:34}]],{von:[27.4,6.4]});
+    ballSeg(b,13.72,14.3,[13.9,8.4,34],[14.5,9.1,0],16,{halte:1.0});
+    b.F[rah].a.push([13.72,.45,"treffer"]); b.F[rah].hupf.push([13.75,14.3]); b.F[rah].schau.push([13.6,1.4,.6]); b.fx.push({typ:"hieb",t:13.72,x:13.9,y:8.4,z:34}); punkt(b,14.0,1,"Körpertreffer");
+    pfiff(b,sch,14.1); b.fx.push({typ:"karte",t:14.4,fig:ith,dauer:3.0}); b.verw=[[14.4,1],[26.6,1]]; b.fx.push(tag(14.5,[ith],"Verwarnung: Körperschuss mit Absicht",2.6));
+    blick(b,sch,13.9,16.9,9.8); blick(b,sch,17.4,10,8.5);
+    // Ballwechsel 3: Stopp, Netzroller
+    rally(b,[[18.8,cam,20.2,11.2,.75,"aufschlag",36],[20.2,suz,9.6,8.8,.9,"grund",52],[21.65,cam,16.3,7.4,.85,"stopp",34,"Stopp: Suzuna steht hinten"],[23.1,suz,15.0,7.3,.38,"grund",10,null,{luft:true,z:28}]],{von:[2.9,6.9]});
+    b.F[suz].pill.push([22.0,23.0,"holt alles"]);
+    netzroller(b,23.1,[17.15,7.4,34],[15.0,7.3],[15.9,7.7]); punkt(b,24.9,0,"Netzroller");
+    b.F[suz].hupf.push([25.0,25.9]); b.F[suz].pill.push([25.0,26.3,"Wut"]);
+    b.fx.push({typ:"wurf",t:25.2,t1:26.1,von:[17.15,7.4,40],nach:[15.6,13.2,0]}); b.fx.push({typ:"splitter",t:26.1,x:15.6,y:13.2,z:3});
+    pfiff(b,sch,26.2); b.fx.push({typ:"karte",t:26.6,fig:suz,dauer:2.6}); b.fx.push(tag(26.7,[suz],"2. Verwarnung: Strafaufschlag für Peaches",2.0)); blick(b,sch,25.0,17.15,7.4);
+    b.schiri=[{t0:14.1,t1:26.2,n:"▲",w:"Verwarnung Crusaders",s:"Körperschuss aus 3 m mit Absicht",z:"Gelb",k:"gelb"},{t0:14.1,t1:26.2,n:"→",w:"Folge",s:"nächster Verstoß: Aufschlag weg",z:"Regel"},{t0:26.2,t1:null,n:"▲",w:"2. Verwarnung Crusaders",s:"Schläger geworfen",z:"Gelb",k:"gelb"},{t0:26.2,t1:null,n:"→",w:"Strafaufschlag Peaches",s:"nie Punktabzug",z:"Folge",k:"kreuz"}];
+    b.hinweis=[[1.6,3.6,"Return: Cross gewählt, Zielmarke hinten links",null],[3.4,5.8,"Lob gewählt: Ithuriel steht am Netz",null],[5.4,7.8,"Rahel liest die Lücke und kreuzt",null],[18.8,22.0,"Stopp gewählt: Suzuna steht tief",null],[23.4,25.0,"Netzband: Ball bleibt liegen",null]];
+    b.mom=[[1.0,9.0],[10.6,15.8],[18.4,27.4]];
+    b.kam=[[0,{x:15,y:8.5},1.5],[1.0,{x:15,y:8.5},1.65],[9.8,{x:15,y:8.5},1.5],[11.6,{x:15,y:8.5},1.7],[13.0,{x:15.6,y:8.4},2.1],[15.4,{x:15,y:8.5},1.7],[18.2,{x:15,y:8.5},1.7],[21.0,{x:14,y:7.8},2.2],[24.4,{x:15,y:8.8},2.3],[27.0,{x:15,y:8.5},1.7]];
+    return schlussSetzen(b); },
+  zeilen(t){ return hinweisZeilen(t); } };
+
+// ---------- Wandtennis: Wand mit Zielscheibe, Loch und roter Zone (gezeichnete Platzhalter) ----------
+const WY=3.2;
+function wandDeko(){ const wp=(x,z)=>P(x,WY,z), ring=(x,z,r,fill,st)=>{ c.beginPath(); for(let i=0;i<=24;i++){ const a=i/24*6.2832,q=wp(x+Math.cos(a)*r/26.8,z+Math.sin(a)*r); i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]); } c.closePath(); if(fill){c.fillStyle=fill;c.fill();} if(st){c.strokeStyle=st;c.lineWidth=1.5*CAM.z;c.stroke();} };
+  c.strokeStyle="rgba(20,14,8,.35)"; c.lineWidth=1*CAM.z; for(let zz=14;zz<70;zz+=14){ const a=wp(3.6,zz),b2=wp(26.6,zz); c.beginPath(); c.moveTo(a[0],a[1]); c.lineTo(b2[0],b2[1]); c.stroke(); }
+  poly([wp(3.6,0),wp(26.6,0),wp(26.6,13),wp(3.6,13)],"rgba(168,50,45,.55)");
+  ring(22.5,50,30,"#f2e6c8","#2a1c10"); ring(22.5,50,22,"#c9423a"); ring(22.5,50,14,"#f2e6c8"); ring(22.5,50,7,"#c9423a");
+  ring(25.4,30,13,"#0b0705","#d8c8a0"); }
+function wandBauen2(b){ const x0=3.6,x1=26.6,n=Math.round((x1-x0)/2.3); for(let i=0;i<n;i++){ const xa=x0+(x1-x0)*i/n,xb=x0+(x1-x0)*(i+1)/n;
+  b.D.push({tiefe:t=>(xa+xb)/2+2.9,z:t=>{ box(xa,2.6,xb,WY,0,70,"#9a8a74","#6f6050","#4c4034"); c.save(); c.beginPath(); const q=[P(xa,WY,70),P(xb,WY,70),P(xb,WY,0),P(xa,WY,0)]; q.forEach((p,k)=>k?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.closePath(); c.clip(); wandDeko(); c.restore(); }}); } }
+// eine Kette von Wandschlägen: [{t,f,w:[x,z],d1,d2,L:[x,y],pill,wz,loch}]; der nächste Schläger steht am Landepunkt
+function wandKette(b,shots,von){ shots.forEach((s,i)=>{ const f=b.F[s.f],hp=i===0?von:[shots[i-1].L[0],shots[i-1].L[1]+.45],t=s.t,w=s.w,col=TEAMS[f.team].col;
+    f.hits.push([t,hp[0],hp[1]]); f.a.push([t-.22,.55,"angriff"]); f.schau.push([t-.3,w[0]-hp[0],WY-hp[1]]); f.schau.push([t+.6,0,-1]);
+    b.fx.push({typ:"pock",t,x:hp[0],y:hp[1],z:34}); ballSeg(b,t,t+s.d1,[hp[0],hp[1],34],[w[0],3.4,w[1]],6,s.loch?{halte:.3}:{}); b.fx.push({typ:"hieb",t:t+s.d1,x:w[0],y:3.4,z:w[1]});
+    if(s.pill)f.pill.push([t-1.0,t+.9,s.pill]); if(s.wz)b.fx.push({typ:"wziel",t:t-.9,t1:t+s.d1,x:w[0],z:w[1],col});
+    if(s.loch)return; const tl=t+s.d1+s.d2; ballSeg(b,t+s.d1,tl,[w[0],3.4,w[1]],[s.L[0],s.L[1],0],22); b.fx.push({typ:"aufprall",t:tl,x:s.L[0],y:s.L[1]}); b.fx.push({typ:"ziel",t:t+.05,t1:tl,x:s.L[0],y:s.L[1],col});
+    const nx=shots[i+1]; if(nx)ballSeg(b,tl,nx.t,[s.L[0],s.L[1],0],[s.L[0],s.L[1]+.45,34],10); else ballSeg(b,tl,tl+.6,[s.L[0],s.L[1],0],[s.L[0],s.L[1]+.8,0],8,{halte:1.2}); }); }
+
+// ===== B · Wandtennis: alle auf einem Feld vor einer Wand =====
+VAR.B={id:"B",name:"Wandtennis",T:30,pole:["Peaches vorn","Crusaders vorn"],ausschnitt:"3 gegen 3 · 2 bis 6 je Team",kopf:"Tennis · Wandtennis",mid:"Wandtennis<br>Gegner raus",keineLage:true,
+  fussStuhl:"Der Stuhl sieht nur eine Stelle. Strafe heißt Verwarnung, Aufschlag oder Pause, nie Punktabzug.",
+  regel:"Alle stehen vor einer Wand. Wer dran ist, spielt den Ball gegen die Wand, die andere Seite muss ihn nach einem Aufprall erreichen. Niemand spielt zweimal hintereinander. Wer nicht hinkommt oder ins Loch spielt, scheidet aus. Zielscheibe: scharf zurück, riskant. Rote Zone: zu tief. Partner rufen zu und sperren. Mit 2 bis 6 je Team stehen mehr im Weg.",
+  warum:"Das große Feld wird gebraucht: jeder Weg zählt. Alle sind dauernd im Spiel, und wer raus ist, hilft vom Rand mit Zuruf.",
+  preis:"Gezeichnet (für Iso neu bestellen): Wand, Zielscheibe, Loch. Keine neue Pose: Rempeln ist Angriff und Treffer. Motor: Wandabprall mit Landepunkt, Wechselpflicht, Sperre nur unter 1,4 m.",
+  momente:[["Zielscheibe oder sicher","Alle stehen vor der Wand. Camille wählt: tief und sicher oder die Zielscheibe, die den Ball scharf in die Ecke schickt. Sie nimmt die Zielscheibe. Ithuriel ist an der Reihe, steht aber auf der falschen Seite und kommt zu spät. Peaches lagen 2 gegen 3 zurück."],
+           ["Die Sperre","Camille schickt den Ball in die linke Ecke, Rahel ruft vom Rand: links! Ronin tritt Devastator in den Weg, der fällt und scheidet aus. Der Stuhl schaut zur Wand und sieht es zu spät: Verwarnung für Ronin, Devastator bleibt draußen."],
+           ["Der Letzte und das Loch","Suzuna ist allein und muss jeden Ball spielen. Sie wird müde, geht aufs Ganze, zielt auf die Zielscheibe und trifft das Loch daneben. Ball weg, Fehler, Peaches haben gewonnen."]],
+  minuten:[["Wand lesen: tief und sicher, Cross, hoch. Alle laufen, jeder Weg zählt.","Wer sich festlegt, wird gelesen.","Wand lesen"],["Das erste Ausscheiden: wer an der Reihe ist und zu weit steht, fliegt raus.","Der Fehler kostet eine Figur, nicht einen Punkt.","Ausfall"],["Sperren und Zurufe: Partner arbeiten zusammen, der Stuhl sieht nur eine Stelle.","Wer erwischt wird, bekommt eine Verwarnung, nie Punktabzug.","Sperre"],["Der Letzte: kein Wechsel, jeder Lauf zählt, Zielscheibe oder Loch.","Der Müde greift zum Risiko.","Finale"]],
+  bogen:[[0,-.15],[.7,-.1],[1,.0],[1.4,.2],[2,.1],[2.4,.3],[3,.2],[3.5,.4],[3.9,.55],[4,.55]],
+  skript(){ const b=grund(30,[30,17],[{x0:3,y0:3,belag:"hart",wand:true}],{start:[0,1],aufschlag:[[0,0]]});
+    const cam=sp(b,"camille",0,9.5,9.2,{schau:[[0,0,-1]]}), rah=sp(b,"rahel",0,8.0,14.8,{schau:[[0,0,-1]]}), ron=sp(b,"ronin",0,12.5,9.0,{schau:[[0,0,-1]]}), ith=sp(b,"ithuriel",1,12.0,8.2,{schau:[[0,0,-1]]}), suz=sp(b,"suzuna",1,19.0,9.0,{schau:[[0,0,-1]]}), dva=sp(b,"devastator",1,24.0,10.5,{schau:[[0,0,-1]]}), sch=stuhlFigur(b,15,15.9);
+    wandBauen2(b);
+    steh(b,cam,[[3.0,12.0,9.6],[6.5,14.5,8.2],[11.0,17.5,9.5],[14.0,17.5,9.8],[19.5,16.5,9.0],[22.4,19.0,9.2]]);
+    steh(b,ron,[[2.5,12.5,9.5],[3.8,13.8,9.8],[7.6,13.5,10.0],[11.0,12.5,9.5],[15.5,12.3,9.6],[18.5,12.3,10.0],[21.0,12.6,10.1]]);
+    steh(b,suz,[[3.0,14.0,9.0],[4.8,14.0,8.5],[10.0,13.5,8.8],[13.0,13.0,8.6],[19.0,13.5,9.0],[22.0,12.4,9.0]]);
+    steh(b,dva,[[4.0,22.0,9.0],[9.0,18.0,9.5],[13.0,17.0,10.2],[17.4,16.5,10.5],[18.3,15.2,10.4],[18.9,12.9,10.3],[19.6,12.5,10.6],[23.4,24.0,14.8]]);
+    steh(b,ith,[[8.0,12.0,8.2],[10.0,12.4,8.4],[10.8,17.0,9.2],[11.2,22.2,9.8],[11.8,22.2,9.6],[13.5,20.5,14.8]]);
+    // Kette 1: Zielscheibe gegen Ithuriel
+    wandKette(b,[{t:1.2,f:cam,w:[10.5,44],d1:.55,d2:.8,L:[10.8,8.0],pill:"tief und sicher"},{t:3.1,f:suz,w:[14.0,40],d1:.55,d2:.8,L:[14.4,9.2]},{t:5.0,f:ron,w:[19.5,36],d1:.55,d2:.8,L:[20.6,8.4],pill:"Cross: weit nach rechts"},{t:7.0,f:dva,w:[15.5,62],d1:.7,d2:1.0,L:[15.0,7.2],pill:"hoch: Zeit zum Laufen"},{t:9.2,f:cam,w:[22.5,50],d1:.7,d2:.5,L:[24.6,10.6],pill:"Zielscheibe: scharf in die Ecke",wz:true}],[9.5,9.2]);
+    b.F[ith].a.push([11.3,.5,"angriff"]); b.F[ith].pill.push([10.9,12.6,"an der Reihe, zu weit weg"]); b.F[rah].pill.push([2.0,4.2,"am Rand: ausgeschieden"]);
+    punkt(b,11.6,0,"Ithuriel scheidet aus"); b.fx.push(tag(11.8,[ith],"Ausgeschieden: zu weit weg, zu spät",2.6));
+    // Kette 2: die Sperre
+    wandKette(b,[{t:14.2,f:ron,w:[12.0,44],d1:.55,d2:.8,L:[12.3,8.0]},{t:15.9,f:suz,w:[17.5,38],d1:.55,d2:.8,L:[18.2,8.8]},{t:17.6,f:cam,w:[6.5,34],d1:.7,d2:.9,L:[8.8,9.6],pill:"in die linke Ecke",wz:true}],[12.5,9.0]);
+    b.F[rah].pill.push([16.8,18.6,"ruft: nach links!"]); b.fx.push({typ:"zuruf",t:16.9,t1:18.4,von:rah,nach:cam},{typ:"verb",t:17.0,t1:18.4,von:cam,nach:ron,col:"#F2A03D",txt:"Absprache",stil:"bund"},{typ:"verb",t:18.0,t1:19.4,von:ron,nach:dva,col:"#F2A03D",txt:"sperrt den Weg",stil:"pfeil"});
+    b.F[ron].a.push([18.7,.5,"angriff"]); b.F[dva].a.push([18.9,.5,"treffer"]); b.F[dva].hupf.push([18.9,19.6]); b.fx.push({typ:"hieb",t:18.9,x:12.6,y:10.1,z:14}); b.F[dva].pill.push([17.2,18.8,"läuft nach links"],[19.1,21.0,"gestürzt: raus"]); b.F[ron].pill.push([18.9,20.6,"Sperre"]);
+    punkt(b,19.7,0,"Devastator scheidet aus"); b.fx.push(tag(19.9,[dva],"Ausgeschieden: Ronin hat ihm den Weg versperrt",2.6));
+    blick(b,sch,0.5,14,3.2); blick(b,sch,17.4,6.5,3.2); blick(b,sch,20.4,12.6,10.1); pfiff(b,sch,20.6); b.fx.push({typ:"karte",t:21.0,fig:ron,dauer:2.8}); b.verw=[[21.0,0]]; b.fx.push(tag(21.1,[ron],"Verwarnung: Sperre mit Absicht, zu spät gesehen",2.6));
+    // Kette 3: Suzuna allein, das Loch
+    wandKette(b,[{t:22.0,f:ron,w:[12.0,42],d1:.55,d2:.8,L:[12.4,8.6]},{t:23.7,f:suz,w:[19.0,36],d1:.55,d2:.8,L:[20.0,8.6]},{t:25.4,f:cam,w:[14.5,40],d1:.65,d2:.8,L:[15.0,8.8]},{t:27.1,f:suz,w:[25.4,30],d1:.8,d2:0,L:[25.4,9.0],loch:true,pill:"Zielscheibe, aber verzogen",wz:true}],[12.6,10.1]);
+    b.F[suz].pill.push([24.8,26.8,"allein, müde"],[28.2,29.6,"Loch: Ball weg"]); b.F[suz].hupf.push([28.3,28.9]);
+    punkt(b,28.3,0,"Suzuna scheidet aus"); b.fx.push(tag(28.5,[cam,ron],"Alle Gegner raus: Death Peaches gewinnen",2.0));
+    b.schiri=[{t0:0,t1:17.4,n:"👁",w:"Schaut zur Wand",s:"Wandspiel, nichts zu beanstanden",z:"ruhig"},{t0:17.4,t1:20.6,n:"👁",w:"Schaut zur linken Ecke",s:"sieht den Ball, nicht Ronins Sperre",z:"abgelenkt"},{t0:20.6,t1:null,n:"▲",w:"Verwarnung Ronin",s:"Sperre mit Absicht, Devastator bleibt draußen",z:"Gelb",k:"gelb"}];
+    b.hinweis=[[4.6,6.2,"Ronin wägt: tief und sicher, Cross (+2), Zielscheibe (riskant, nicht dran)","#ffd37a"],[8.0,10.2,"Camille wägt: Zielscheibe (+3: scharf in die Ecke, Ithuriel steht links), Risiko: Loch daneben","#ffd37a"],[16.8,18.8,"Camille und Ronin sprechen sich ab: Ball links, Ronin sperrt (+4, der Stuhl schaut zur Wand)","#ffd37a"],[25.4,27.2,"Suzuna wägt: sicher spielen (müde) oder Zielscheibe (+3, Loch daneben −3): geht aufs Ganze","#ffd37a"]];
+    b.mom=[[1.0,12.2],[13.8,21.6],[22.0,29.0]];
+    b.kam=[[0,{x:15,y:7.5},1.45],[1.0,{x:15,y:7.5},1.5],[8.2,{x:19,y:7},1.7],[10.0,{x:21,y:8},1.8],[12.6,{x:15,y:8},1.5],[14.0,{x:14,y:8.5},1.5],[17.4,{x:11.5,y:8.5},1.9],[20.4,{x:14,y:8.5},1.6],[22.0,{x:15,y:8},1.5],[26.4,{x:19,y:7},1.8],[28.8,{x:15,y:8},1.5]];
+    return schlussSetzen(b); },
+  zeilen(t){ const a=punkteBei(t); return '<div class="pz"><span class="pl">●</span><b>Noch dabei</b><span>Peaches · Crusaders</span><i>'+(3-a[1])+' : '+(3-a[0])+'</i></div>'+hinweisZeilen(t); } };
+
+// ===== C · Wen greife ich an: Doppel mit Zielwahl =====
+VAR.C={id:"C",name:"Wen greife ich an",T:28,pole:["Peaches vorn","Crusaders vorn"],ausschnitt:"Doppel · 4:5 bis 6:6 · 2 bis 6 je Team",kopf:"Tennis · Doppel · Zielwahl",
+  fussStuhl:"Auf die Füße ist erlaubt, auf den Körper aus kurzer Distanz nicht (Verwarnung, nie Punktabzug).",
+  regel:"Jede Figur wählt je Schlag, wen sie angreift: den Schwachen, den Boss oder die Lücke. Pfeil und Pille zeigen die Wahl, Partner können zurufen oder die Mitte decken. Persönlichkeit gibt Neigungen: Hitzköpfe suchen Ehre oder Rache, Ruhige die Lücke. Mit 2 bis 6 je Team heißt es: je Schlag ein Ziel, die anderen sichern die Mitte.",
+  warum:"Man sieht, wer wen jagt und warum. Der Stärkere gewinnt nicht automatisch: wer den Schwachen findet oder den Rat des Partners hört, schlägt ihn.",
+  preis:"Gezeichnet: Pfeile, Rufwellen, Deckungslinie. Keine neue Pose, nur die Schlagfolge und Position. Motor: Ziel aus Schwäche des Gegners × Neigung − Risiko, Partner-Rat als kleiner Bonus (Support), Rache-Gedächtnis je Spiel.",
+  momente:[["Den Schwachen picken","Camille weiß: Ithuriels Rückhand wackelt. Der Pfeil zeigt es, die Zielmarke leuchtet in seiner Ecke, zweimal hintereinander. Suzuna will einspringen und kommt zu spät. 5:5."],
+           ["Den Boss herausfordern","Camille ruft: Lücke! Rahel hört, wählt trotzdem Suzuna: Ehre statt Lücke. Der Volley kommt als Passierball zurück. Persönlichkeit schlägt Rat. 5:6."],
+           ["Rache und Deckung","Rahel will Rache und spielt auf Suzunas Füße. Camille hat es gerochen und steht in der Mitte bereit. Suzuna gräbt halbhoch, Camille schmettert in die offene Ecke. 6:6."]],
+  minuten:[["Abtasten: wer ist stark, wer wackelt? Die ersten Ziele verraten die Schwäche.","Wer zu früh nur den Schwachen jagt, wird berechenbar.","Abtasten"],["Der Schwache wird gejagt, der Partner springt ein. Das Doppel zeigt seine Rollen.","Springt der Partner zu früh, öffnet sich die Lücke.","Jagd"],["Der Boss antwortet. Ehre und Rache verdrängen kluge Wahl.","Wer die Lücke ignoriert, verliert Punkte.","Ehre"],["Satzball: Rat des Partners, Rache und Deckung kommen zusammen.","Die Mitte entscheidet.","Ende"]],
+  bogen:[[0,.05],[.7,-.05],[1,.3],[1.5,.1],[2,-.18],[2.5,-.3],[3,.05],[3.4,.22],[3.9,.0],[4,.0]],
+  skript(){ const b=grund(28,[30,17],[{x0:3,y0:3,belag:"hart"}],{start:[4,5],aufschlag:[[0,0],[9.4,1],[19.0,0]]});
+    const cam=sp(b,"camille",0,3.9,6.6), rah=sp(b,"rahel",0,13.6,5.8), ith=sp(b,"ithuriel",1,26.8,10.6), suz=sp(b,"suzuna",1,16.8,10.2), sch=stuhlFigur(b,15,15.9);
+    bandenBauen(b); netzBauen(b,15,3);
+    steh(b,cam,[[0.6,2.9,6.9],[5.0,3.4,7.0],[9.4,3.6,6.8],[17.8,3.6,7.4],[19.4,3.4,6.9],[21.0,9.4,8.2]]);
+    steh(b,rah,[[5.6,13.6,6.0],[9.6,13.9,6.2],[17.0,13.7,6.0]]);
+    steh(b,ith,[[1.0,26.2,10.8],[3.5,26.4,6.0],[5.6,25.0,11.4],[7.2,26.4,5.0],[9.0,26.8,9.0],[18.4,26.8,7.0]]);
+    steh(b,suz,[[0.6,16.8,10.2],[5.6,16.8,10.0],[6.4,14.4,6.6],[7.4,16.4,8.6],[9.0,16.8,10.2]]);
+    // 1: Den Schwachen picken
+    rally(b,[[1.2,cam,19.8,11.6,.75,"aufschlag",36],[2.6,ith,6.0,5.0,1.0,"grund",58],[4.2,cam,25.4,12.0,1.0,"grund",62,"auf Ithuriels Rückhand"],[5.9,ith,6.6,12.0,.9,"grund",34,"kommt nur kurz zurück"],[7.4,cam,25.6,4.4,.85,"grund",56,"wieder Ithuriel, andere Ecke"]],{von:[2.9,6.9]});
+    b.fx.push({typ:"verb",t:3.3,t1:5.5,von:cam,nach:ith,col:"#F2A03D",txt:"pickt den Schwachen",stil:"pfeil"},{typ:"verb",t:6.7,t1:8.3,von:cam,nach:ith,col:"#F2A03D",txt:"wieder Ithuriel",stil:"pfeil"},{typ:"verb",t:5.9,t1:7.6,von:suz,nach:ith,col:"#45B0C9",txt:"will decken: zu spät",stil:"bund",pfeil:true});
+    b.F[ith].pill.push([4.4,6.2,"Rückhand wackelt"],[7.6,8.8,"kommt nicht hin"]); b.F[suz].pill.push([6.0,7.6,"springt ein"]); b.F[cam].pill.push([8.4,9.4,"Ziel gefunden"]); punkt(b,8.5,0,"Rückhand-Ecke");
+    // 2: Den Boss herausfordern
+    rally(b,[[10.4,ith,8.0,10.8,.8,"aufschlag",36],[11.8,cam,14.0,6.4,.9,"grund",52],[12.7,rah,16.4,10.6,.45,"volley",14,"fordert Suzuna: Ehre statt Lücke",{luft:true,z:30}],[13.15,suz,10.6,3.6,.6,"volley",30,"Boss: Passierball"]],{von:[27.4,6.4]});
+    b.fx.push({typ:"zuruf",t:11.4,t1:12.6,von:cam,nach:rah},{typ:"verb",t:12.0,t1:13.4,von:rah,nach:suz,col:"#F2A03D",txt:"Ehre",stil:"pfeil"});
+    b.F[cam].pill.push([11.3,12.7,"ruft: Lücke!"]); b.F[rah].pill.push([13.3,14.9,"zu spät"]); b.F[suz].pill.push([13.7,15.2,"nimmt die Wette an"]); b.F[rah].hupf.push([14.0,14.6]); punkt(b,14.4,1,"Passierball");
+    // 3: Rache und Deckung
+    rally(b,[[19.6,cam,19.8,11.4,.75,"aufschlag",36],[21.0,ith,14.2,6.6,.85,"grund",50],[21.85,rah,16.7,10.2,.45,"volley",10,"Rache: auf die Füße",{luft:true,z:14}],[22.3,suz,10.8,8.0,.85,"volley",70,"gräbt nur halbhoch",{luft:true,z:44}],[23.15,cam,22.4,11.8,.5,"volley",20,"Smash in die offene Ecke"]],{von:[2.9,6.9]});
+    b.fx.push({typ:"verb",t:21.1,t1:22.4,von:rah,nach:suz,col:"#d6453a",txt:"Rache",stil:"pfeil"},{typ:"verb",t:21.0,t1:23.3,von:cam,nach:rah,col:"#F2A03D",txt:"deckt die Mitte",stil:"bund"},{typ:"hieb",t:23.15,x:10.8,y:8.0,z:40});
+    b.F[rah].pill.push([20.5,21.7,"will Rache"]); b.F[cam].pill.push([23.3,24.8,"hat es gerochen"]); b.F[suz].pill.push([22.2,23.2,"nur halbhoch"]); b.F[ith].pill.push([24.0,25.2,"kommt nicht dran"]); punkt(b,24.6,0,"Smash");
+    b.schiri=[{t0:0,t1:12.7,n:"👁",w:"Alles ruhig",s:"Zielwahl ist Taktik, kein Foul",z:"ruhig"},{t0:12.7,t1:21.85,n:"✓",w:"Volley auf Suzuna",s:"Hand statt Körper: erlaubt",z:"erlaubt"},{t0:21.85,t1:null,n:"✓",w:"Schuss auf die Füße",s:"Füße erlaubt, Körper aus kurzer Distanz wäre Verwarnung",z:"erlaubt"}];
+    b.hinweis=[[1.6,4.2,"Camille wägt: Ithuriel Rückhand (+3), Suzuna am Netz (−), Lücke Mitte (+1)","#ffd37a"],[4.4,6.4,"Suzuna wägt: einspringen (+1), Mitte offen lassen (−2)","#ffd37a"],[11.0,12.8,"Rahel wägt: Lücke (+1), Suzuna fordern (+3 Ehre)","#ffd37a"],[13.2,15.2,"Die Wette geht schief: Suzuna ist besser am Netz","#9be07a"],[20.6,22.2,"Rahel wägt: Rache (+4), Lücke (+1); Camille deckt die Mitte","#ffd37a"],[22.4,24.0,"Camille wartet in der Mitte: der halbhohe Ball ist ihr Smash","#9be07a"]];
+    b.mom=[[1.0,9.2],[10.0,15.6],[19.0,26.0]];
+    b.kam=[[0,{x:15,y:8.5},1.5],[1.0,{x:15,y:8.5},1.6],[3.6,{x:20,y:9},1.8],[6.2,{x:21,y:8},1.8],[9.0,{x:15,y:8.5},1.5],[10.4,{x:15,y:8.5},1.6],[12.3,{x:15,y:8.2},2.2],[14.8,{x:15,y:8.5},1.6],[18.6,{x:15,y:8.5},1.5],[19.8,{x:15,y:8.5},1.6],[21.4,{x:14,y:8.4},2.2],[23.4,{x:16,y:9},1.9],[26.0,{x:15,y:8.5},1.6]];
+    return schlussSetzen(b); },
+  zeilen(t){ return hinweisZeilen(t); } };
+
+ladeVariante(["A","B","C"].includes((Q.get("v")||"").toUpperCase())?(Q.get("v")||"").toUpperCase():"A");
+requestAnimationFrame(takt);
+</script>
+</body></html>

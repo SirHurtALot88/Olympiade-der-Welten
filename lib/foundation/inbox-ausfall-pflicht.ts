@@ -1,0 +1,159 @@
+/**
+ * ROTE PFLICHT-MELDUNGEN IM POSTFACH: Verletzung und Sperre (Chris, 16.12.).
+ *
+ * „Wie beim Football Manager: bei Sperre und bei Verletzungen führt die Leertaste in die Inbox, zu den rot markierten Meldungen,
+ * die man erst lesen muss, damit man weiß: den kann ich nächstes Mal nicht einsetzen.“
+ *
+ * WAS ENTSTEHT: nach einem gewerteten Spieltag je Spieler des eigenen (menschlichen) Teams eine Meldung
+ *  - `ausfall_verletzung`: der Spieler hat sich an diesem Spieltag verletzt (Grund, wie viele Spieltage, wann zurück),
+ *  - `ausfall_sperre`: der Spieler ist am nächsten Spieltag gesperrt (Rote Karte oder fünfte Gelbe, `kartenKonto`).
+ * KI-Teams bekommen nichts (sie setzen ihre Einsatzliste ohnehin ohne Gesperrte und Verletzte auf).
+ *
+ * WIE „ROT“ ENDET: ungelesen ist die Meldung `critical` (rot, hält die Leertaste an und die Leertaste springt in die Inbox);
+ * sobald der Manager sie geöffnet (= gelesen, `seasonState.inboxGelesen`) hat, ist sie `info` und liegt im Raum „Im Blick“. Eine Quelle für Postfach,
+ * Taktgeber und Weiter-Knopf: der Schweregrad wird hier beim Bauen aus dem Gelesen-Stand abgeleitet, nicht in jedem Verbraucher einzeln.
+ *
+ * Reine Funktionen, kein React, keine Wertungsänderung: gelesen werden nur schon vorhandene Daten (`getPlayerAvailabilityView`, `sperreFuer`).
+ */
+import type { GameInboxItem, GameState, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
+import { INJURY_UNAVAILABLE_MATCHDAYS, getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
+import { gelesenIdsFuer, inboxBesitzerFuerTeam } from "@/lib/foundation/inbox-gelesen";
+import { sperreFuer } from "@/lib/resolve/schiri-karten";
+
+export const AUSFALL_PFLICHT_QUELLE = "ausfall_pflicht";
+
+export type AusfallArt = "verletzung" | "sperre";
+
+type AusfallEingabe = {
+  saveId: string;
+  gameState: GameState;
+  team: Team;
+  roster: RosterEntry[];
+  playerById: Map<string, Player>;
+  controlMode: string;
+  createdAt: string;
+};
+
+/** Ist das eine Pflicht-Meldung zum Lesen (Verletzung oder Sperre)? */
+export function istAusfallPflicht(item: Pick<GameInboxItem, "source">): boolean {
+  return item.source === AUSFALL_PFLICHT_QUELLE;
+}
+
+/** Ungelesene rote Pflicht-Meldung: die Leertaste geht erst nach dem Lesen weiter. */
+export function istOffeneAusfallPflicht(item: Pick<GameInboxItem, "source" | "severity" | "status">): boolean {
+  return istAusfallPflicht(item) && item.status === "open" && item.severity === "critical";
+}
+
+function spieltagNummer(gameState: GameState, matchdayId: string | null | undefined): number | null {
+  if (!matchdayId) return null;
+  const index = gameState.season.matchdayIds?.findIndex((id) => id === matchdayId) ?? -1;
+  return index >= 0 ? index + 1 : null;
+}
+
+function spieltagWort(anzahl: number) {
+  return anzahl === 1 ? "1 Spieltag" : `${anzahl} Spieltage`;
+}
+
+/**
+ * Meldungen zu neuen Ausfällen des Teams. `gelesen` kommt vom Besitzer des Teams (je Manager getrennt); ungelesen = `critical`.
+ * Nur für menschlich gesteuerte Teams; ohne gewerteten Spieltag in der Saison gibt es keine Verletzungsmeldung, eine Sperre aus der Vorsaison schon.
+ */
+export function buildAusfallPflichtMeldungen(input: AusfallEingabe): GameInboxItem[] {
+  if (input.controlMode !== "manual") return [];
+  const { gameState, team } = input;
+  const seasonId = gameState.season.id;
+  const matchdayId = gameState.matchdayState.matchdayId;
+  const gelesen = gelesenIdsFuer(gameState, inboxBesitzerFuerTeam(gameState, team.teamId));
+  const letztGewertet = [...(gameState.seasonState.matchdayResults ?? [])]
+    .reverse()
+    .find((ergebnis) => ergebnis.status === "preview_applied" && ergebnis.seasonId === seasonId);
+  const items: GameInboxItem[] = [];
+
+  const lege = (
+    art: AusfallArt,
+    spieler: Player,
+    itemId: string,
+    inhalt: { title: string; description: string; spieltage: number; zurueck: string | null; grund: string },
+  ) => {
+    items.push({
+      itemId,
+      saveId: input.saveId,
+      seasonId,
+      matchday: matchdayId,
+      teamId: team.teamId,
+      playerId: spieler.id,
+      category: "warning",
+      severity: gelesen.has(itemId) ? "info" : "critical",
+      title: inhalt.title,
+      description: inhalt.description,
+      ctaLabel: "Zur Einsatzliste",
+      targetView: "lineup",
+      targetParams: {
+        team: team.teamId,
+        player: spieler.id,
+        art,
+        grund: inhalt.grund,
+        spieltage: inhalt.spieltage,
+        zurueck: inhalt.zurueck,
+      },
+      status: "open",
+      createdAt: input.createdAt,
+      source: AUSFALL_PFLICHT_QUELLE,
+    });
+  };
+
+  for (const eintrag of input.roster) {
+    const spieler = input.playerById.get(eintrag.playerId);
+    if (!spieler) continue;
+
+    const sicht = getPlayerAvailabilityView(gameState, eintrag.playerId, team.teamId, matchdayId);
+
+    // Sperre: gilt am kommenden Spieltag (Rot oder fünfte Gelbe, ein Spieltag).
+    const sperre = sperreFuer(gameState, eintrag.playerId, matchdayId);
+    if (sperre) {
+      const grund = sperre.grund === "rot" ? "Rote Karte" : "Fünfte Gelbe Karte";
+      const nummer = spieltagNummer(gameState, matchdayId);
+      const zurueck = nummer != null && nummer < (gameState.season.matchdayIds?.length ?? 0) ? `Spieltag ${nummer + 1}` : null;
+      lege(
+        "sperre",
+        spieler,
+        `ausfall_sperre:${input.saveId}:${seasonId}:${team.teamId}:${eintrag.playerId}:${sperre.gebuchtSaisonId}:${sperre.gebuchtMatchdayId}`,
+        {
+          title: `Gesperrt: ${spieler.name}`,
+          description: `${spieler.name} ist wegen ${sperre.grund === "rot" ? "der Roten Karte" : "der fünften Gelben Karte"} am nächsten Spieltag gesperrt (1 Spieltag) und kann nicht eingesetzt werden. Training und Moral laufen weiter.`,
+          spieltage: 1,
+          zurueck,
+          grund,
+        },
+      );
+    }
+
+    // Verletzung: neu an dem Spieltag, der zuletzt gewertet wurde. Ältere Ausfälle melden weiter die Karten „Verletzter Spieler“.
+    if (
+      sicht.injuryStatus === "injured" &&
+      sicht.isUnavailable &&
+      letztGewertet &&
+      sicht.injuredAtMatchdayId === letztGewertet.matchdayId &&
+      (!sicht.injuredAtSeasonId || sicht.injuredAtSeasonId === seasonId)
+    ) {
+      const vonNummer = spieltagNummer(gameState, sicht.injuredAtMatchdayId);
+      const bisNummer = spieltagNummer(gameState, sicht.injuryUntilMatchday);
+      const spieltage = vonNummer != null && bisNummer != null && bisNummer > vonNummer ? bisNummer - vonNummer : INJURY_UNAVAILABLE_MATCHDAYS;
+      const rueckNummer = vonNummer != null ? vonNummer + spieltage + 1 : null;
+      const zurueck = rueckNummer != null && rueckNummer <= (gameState.season.matchdayIds?.length ?? 0) ? `Spieltag ${rueckNummer}` : null;
+      lege(
+        "verletzung",
+        spieler,
+        `ausfall_verletzung:${input.saveId}:${seasonId}:${team.teamId}:${eintrag.playerId}:${sicht.injuredAtMatchdayId}`,
+        {
+          title: `Verletzt: ${spieler.name}`,
+          description: `${spieler.name} hat sich verletzt und fällt ${spieltagWort(spieltage)} aus${zurueck ? ` (wieder einsetzbar ab ${zurueck})` : ""}. In dieser Zeit steht ${spieler.name} nicht für die Einsatzliste zur Verfügung und trainiert nicht.`,
+          spieltage,
+          zurueck,
+          grund: "Verletzung",
+        },
+      );
+    }
+  }
+  return items;
+}

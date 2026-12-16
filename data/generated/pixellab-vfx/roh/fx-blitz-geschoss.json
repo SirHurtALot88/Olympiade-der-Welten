@@ -1,0 +1,235 @@
+{
+ "frames": [
+  {
+   "filename": "fx-blitz-geschoss 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.45454545454545453
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-blitz-geschoss 1.png",
+   "frame": {
+    "x": 76,
+    "y": 0,
+    "w": 76,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.45454545454545453
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-blitz-geschoss 2.png",
+   "frame": {
+    "x": 152,
+    "y": 0,
+    "w": 76,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.45454545454545453
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-blitz-geschoss 3.png",
+   "frame": {
+    "x": 0,
+    "y": 44,
+    "w": 76,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.45454545454545453
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-blitz-geschoss 4.png",
+   "frame": {
+    "x": 76,
+    "y": 44,
+    "w": 76,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.45454545454545453
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-blitz-geschoss 5.png",
+   "frame": {
+    "x": 152,
+    "y": 44,
+    "w": 76,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.45454545454545453
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-blitz-geschoss 6.png",
+   "frame": {
+    "x": 0,
+    "y": 88,
+    "w": 76,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.45454545454545453
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-blitz-geschoss 7.png",
+   "frame": {
+    "x": 76,
+    "y": 88,
+    "w": 76,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.45454545454545453
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "fx-blitz-geschoss.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 228,
+   "h": 132
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 38,
+   "y": 20
+  },
+  "frameTags": [
+   {
+    "name": "fx-blitz-geschoss",
+    "from": 0,
+    "to": 7,
+    "direction": "forward"
+   }
+  ]
+ }
+}

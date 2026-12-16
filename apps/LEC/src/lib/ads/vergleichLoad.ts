@@ -2,6 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import { dayKey } from "../orders/days";
 import { loadAdRate } from "../orders/ebayPromo";
 import { loadRateHistory } from "./rates";
+import { loadLaufendeWoche } from "./weekSync";
 import {
   PREISKLASSEN,
   auswertungNachSatz,
@@ -155,7 +156,14 @@ export async function loadArtikelVerlauf(prisma: PrismaClient, articleId: string
   const wochen = [...byWeek]
     .map(([k, list]) => verlaufWoche(k, sumZeilen(list), kalk, vs))
     .sort((a, b) => b.key.localeCompare(a.key));
-  return { kalkSatz: kalk, vorherSatz: vs, wochen, summe: sumDelta(wochen.map((w) => ({ kalk: w.deltaKalk, vorher: w.deltaVorher }))) };
+  // Laufende Woche (Montag bis gestern) oben, nur Anzeige: nicht in der Summe seit Start.
+  const summe = sumDelta(wochen.map((w) => ({ kalk: w.deltaKalk, vorher: w.deltaVorher })));
+  const lauf = await loadLaufendeWoche(prisma).catch(() => null);
+  if (lauf && !byWeek.has(lauf.weekStart)) {
+    const zeilen = lauf.rows.filter((r) => r.articleId === articleId);
+    if (zeilen.length > 0) wochen.unshift({ ...verlaufWoche(lauf.weekStart, sumZeilen(zeilen), kalk, vs), laeuftBis: lauf.bis });
+  }
+  return { kalkSatz: kalk, vorherSatz: vs, wochen, summe };
 }
 
 const nf = (n: number, d = 0) => n.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });

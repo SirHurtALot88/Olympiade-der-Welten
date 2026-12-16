@@ -19,6 +19,8 @@ export type TaktSchritt = {
   status: TaktSchrittStatus;
   /** Ziel zum Springen (Sprungziel der Anzeige); fehlt bei erledigten Schritten. */
   sprung?: () => void;
+  /** Rote Pflicht-Meldung (Verletzung, Sperre): die Leertaste springt zuerst hierher, vor den Schritten des Spieltagsablaufs (16.12.). */
+  vorrang?: boolean;
 };
 
 export type TaktPlan = {
@@ -33,6 +35,8 @@ export type TaktInboxEintrag = {
   detail: string;
   severity: "critical" | "warning" | "info";
   sprung: () => void;
+  /** Pflicht-Meldung zum Lesen: kommt in der Reihenfolge der kritischen Punkte ganz nach vorn (wie die roten Meldungen im Football Manager). */
+  pflicht?: boolean;
 };
 
 /**
@@ -142,10 +146,14 @@ export function baueTaktPlan(input: {
       detail: item.detail,
       status: item.severity === "critical" ? "rot" : "gelb",
       sprung: item.sprung,
+      vorrang: item.pflicht === true && item.severity === "critical" ? true : undefined,
     };
     schritte.push(eintrag);
     if (item.severity === "critical") kritisch.push(eintrag);
   }
+
+  // Pflicht-Meldungen zuerst lesen (stabile Reihenfolge sonst): Array.sort ist stabil.
+  kritisch.sort((a, b) => Number(b.vorrang === true) - Number(a.vorrang === true));
 
   return { schritte, kritisch };
 }

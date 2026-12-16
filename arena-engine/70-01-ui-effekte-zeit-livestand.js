@@ -303,16 +303,16 @@
       const S=(o)=>setze(m,o,t0,k,dir);
       // Lache etwa so breit wie die Figur (Mockup), bei "wenig" halb so gross wie bei "voll".
       const lacheK=blutMenge==="wenig"?0.42:0.7;
-      const tropfen=(n)=>{ for(let i=0;i<n;i++)S({fx:"tropfen",pal:p,ziel:"fleck",dx:8+z()*26,tief:z()*10-3,dt:0.04+z()*0.18}); };
+      const tropfen=(n)=>{ if(m.wand)return; for(let i=0;i<n;i++)S({fx:"tropfen",pal:p,ziel:"fleck",dx:8+z()*26,tief:z()*10-3,dt:0.04+z()*0.18}); };   // P8e: an der Mauer fliegen keine Tropfen (ihr Bogen ginge in die Tribuene)
       const rauch=(farbe,n,dy)=>{ for(let i=0;i<n;i++)S({fx:"@rauch",farbe,frei:true,dx:(z()-0.5)*14,dy:(dy||-4)-z()*10,dt:z()*0.3}); };
       const splitterFx=st==="metall"?"metallsplitter":(st==="eis"||st==="kristall")?"eissplitter":"splitter";
       if(st==="rot"||st==="gruen"||st==="blau"||st==="schwarzrot"||st==="gold"){
         if(!nass)return;
         if(!tod){
           // Der Spritzer fliegt und vergeht; liegen bleiben die Tropfen (Flecken etwa 8 s).
-          S({fx:viel?"spritzer_gross":(m.anteil>=0.15?"spritzer_mittel":"spritzer_klein"),pal:p,dx:2,tief:z()*4-1});
+          if(!m.wand)S({fx:viel?"spritzer_gross":(m.anteil>=0.15?"spritzer_mittel":"spritzer_klein"),pal:p,dx:2,tief:z()*4-1});   // P8e: an der Mauer kein fliegender Spritzer
           tropfen(viel?3+Math.floor(z()*2):(z()<0.5?1:2));
-          if(viel)S({fx:"fontaene",pal:p,frei:true,dx:-2,dy:0,dt:0.04});
+          if(viel&&!m.wand)S({fx:"fontaene",pal:p,frei:true,dx:-2,dy:0,dt:0.04});
           if(st==="schwarzrot")rauch("#12070a",viel?2:1);
           if(st==="gold")S({fx:"glanz",pal:p,frei:true,dx:10,dy:-6,glueh:true,k:viel?1.2:0.9});
         }else{
@@ -455,10 +455,24 @@
     // nur die Pause haelt sie an.
     if((running||done)&&!schnelldurchAktiv)blutKampfUhr+=dt;
   }
+  // P8e (nur Anzeige): Blut liegt und fliegt nur auf dem Boden der gemalten TDM-Buehne, nie auf Bande, Tribuene oder davor. Mit dem groesseren Feld stehen Figuren dicht an den Raendern; ein achteckiger
+  // Ausschnitt (Boden 28 x 18 m, Ecken abgeschnitten, 0,3 m Rand) begrenzt die Blut-Schicht. Ohne Stempel (Hebel tdmFlaeche("alt")) oder ohne gemalte Buehne: wie vorher.
+  function blutBodenKlemme(kr,fn){
+    if(!(kr&&kr.gemalt&&disc==="tdm"&&typeof tdmFlaecheAktiv==="function"&&tdmFlaecheAktiv())){ fn(); return; }
+    const B=KERN_BUEHNEN.tdm, r=0.3, c=2.2, P=[[c,r],[B.breite-c,r],[B.breite-r,c],[B.breite-r,B.tiefe-c],[B.breite-c,B.tiefe-r],[c,B.tiefe-r],[r,B.tiefe-c],[r,c]];
+    ctx.save();
+    try{
+      ctx.beginPath();
+      P.forEach((q,i)=>{ const b=kernProjekt(kr,q[0],q[1]); if(i)ctx.lineTo(b[0],b[1]); else ctx.moveTo(b[0],b[1]); });
+      ctx.closePath(); ctx.clip(); fn();
+    }finally{ ctx.restore(); }
+  }
   // Ort eines Kaempfers fuer den Effekt: Trefferpunkt auf Brusthoehe, Fusslinie, Flugrichtung vom Angreifer weg.
   function blutOrt(A,Z){
     const dir=(A&&A!==Z&&isFinite(A.x)&&Z.x<A.x)?-1:1;
-    return {x:Z.x-dir*6,y:Z.y-14,fuss:Z.y+17,dir};
+    // P8e (nur Anzeige): wer dicht an der hinteren oder seitlichen Mauer der gemalten TDM-Buehne steht (groesseres Feld), bekommt keinen fliegenden Spritzer, keine Tropfen und keine Fontaene (nur die Lache beim K.o.): der Bogen ginge ueber die Bande in die Tribuene (hinten, vorn und an den Seiten).
+    const wand=typeof tdmFlaecheAktiv==="function"&&tdmFlaecheAktiv()&&disc==="tdm"&&kernAktuell&&kernAktuell.gemalt&&(Z.y<100||Z.y>380||Z.x<110||Z.x>W-110);
+    return {x:Z.x-dir*6,y:Z.y-14,fuss:Z.y+17,dir,wand:!!wand};
   }
   // TREFFER: hpVorher = LP vor dem Schlag; Stufe nach dem, was wirklich an den LP ankam (Schild schluckt mit).
   // Quick-Sim (schnelldurchAktiv): tausende Ereignisse in Sekunden bei stehender Effekt-Uhr -- nichts melden (wie der Ton
@@ -608,7 +622,7 @@
     if(KP)zeichneKontrollpunkt();
     // BLUT-EFFEKTE: Flecken, Lachen, Truemmer und Laub liegen auf dem Boden, unter Linien und Figuren.
     blutKampfTakt();
-    if(kr)kernBodenMatrix(kr,()=>blutKampf.boden(ctx,blutKampfUhr)); else blutKampf.boden(ctx,blutKampfUhr);
+    if(kr)blutBodenKlemme(kr,()=>kernBodenMatrix(kr,()=>blutKampf.boden(ctx,blutKampfUhr))); else blutKampf.boden(ctx,blutKampfUhr);
     if(disc==="tdm"){
       const frontX=(teamFront(0)+teamFront(1))/2;
       if(tdmFrontLetzteX!=null && Math.abs(frontX-tdmFrontLetzteX)>0.05){
@@ -674,7 +688,7 @@
     // Versatz statt echter Kraeftesimulation, wie von der Audit selbst vorgeschlagen.
     // Frei stehende Figuren (der Normalfall) bekommen Versatz 0 und damit exakt dieselbe
     // Position wie vorher.
-    const LABEL_KLUSTER_DX=kr?0:80,LABEL_KLUSTER_DY=kr?0:30,LABEL_ZEILENHOEHE=10,LABEL_TEXT_SICHERHEIT=4; // Raute: Kuerzel statt Name (kernKuerzel), engere Staffelung
+    const LABEL_KLUSTER_DX=kr?30:80,LABEL_KLUSTER_DY=kr?9:30,LABEL_ZEILENHOEHE=10,LABEL_TEXT_SICHERHEIT=4; // Raute: Kuerzel statt Name (kernKuerzel), engere Staffelung; P8c (15.12.): auch in der Raute staffeln sich Kuerzel, die sich ueberlappen wuerden (drei Buchstaben ~ 26 px breit, eine Zeile 10 px hoch)
     const labelPositionen=[];
     // NACHTRAG (Review-Fund, 28.09., zweiter Durchgang): `labelPositionen` oben loest nur
     // Name/Status GEGEN Name/Status — es sagt nichts ueber die tatsaechlich gezeichnete
@@ -694,6 +708,7 @@
     // umgekehrt vor Schwebern ausweichen, wuerde der Anker bei jedem neuen Skill-Text
     // zittern statt ruhig zu stehen.
     const labelSchwebeBoxen=[];
+    gesichtsMarken.length=0; schwebeBoxenAnzeige.length=0;   // die Marken werden beim Zeichnen der Figuren neu gesammelt
     // AUFKLAERUNGS-NEBEL (B-5, Fable-Ideen Arena/I-Spy 30.09., Klasse A: reine Zeichnung,
     // keine Wirkung auf Zielwahl/Treffer/Schaden -- nur eine Sicht-Buchhaltung, WER zuletzt
     // gesehen wurde). Nur Battlefield, nur aus Sicht der eigenen Seite (Seite 0, wie die
@@ -719,6 +734,7 @@
     const rgX=kr?kr.ringRx:16, rgY=kr?kr.ringRy:6, rgX2=kr?kr.ringRx*0.8125:13, rgY2=kr?kr.ringRy*0.75:4.5;
     if(kr)kernRequisitenBereitstellen(kr);
     for(const u of (kr?kernTiefeSortiert(kr,U):U)){
+      if(tdmStrafeAus.has(u))continue;   // P10: wer in der Zeitstrafe oder vom Platz ist, steht nicht auf dem Feld (nur TDM, 82-05)
       const c=kampfSeitenFarbe(u.side);
       const imNebel=disc==="battlefield"&&!bfPodAktiv()&&u.side===1&&!u.down&&!((u.nebelSichtBis||0)>=t);
       let x=u.x,y=u.y;
@@ -950,7 +966,7 @@
       ctx.beginPath();ctx.arc(pk0[0],pk0[1],2.4,0,6.3);ctx.fill();
     }
     // BLUT-EFFEKTE: fliegende Teile (Spritzer, Funken, Splitter ...) ueber den Figuren, unter Hieb und Schadenszahl.
-    blutKampf.oben(ctx,blutKampfUhr);
+    blutBodenKlemme(kr,()=>blutKampf.oben(ctx,blutKampfUhr));
     zeichneEffekte(1/60);
     // KOLLISIONSVERMEIDUNG FUER SCHWEBETEXTE (Audit-Fund Phase 5, 28.09., zweite Haelfte
     // desselben Befunds wie labelPositionen oben): loesen mehrere Kaempfer im selben
@@ -969,7 +985,8 @@
     // Aufruf von fillText/strokeText — floats[].x/y/life selbst (und damit stepFloats())
     // bleiben unberuehrt, der Versatz wird bei jedem Frame neu berechnet. Frei stehende
     // Schweber (Normalfall) bekommen Versatz 0 und damit exakt dieselbe Position wie vorher.
-    const FLOAT_DY_TOL=16,FLOAT_ZEILENHOEHE=15,FLOAT_SICHERHEIT=6;
+    const tdmZeilen=tdmReplayAktiv()&&tdmReplay.respawn;   // TDM (B4): Schwebetexte so hoch staffeln wie die Schrift ist (sonst liegen Schaden, Status und Wort uebereinander), bis zu sieben Zeilen
+    const FLOAT_DY_TOL=tdmZeilen?17:16,FLOAT_ZEILENHOEHE=tdmZeilen?19:15,FLOAT_SICHERHEIT=tdmZeilen?9:6,FLOAT_MAX_ZEILEN=tdmZeilen?10:3,FLOAT_STATUS_ZEILEN=5;
     const floatPositionen=[]; // {x,fy,halbBreite} — fy ist die bereits versetzte Endposition
     ctx.textAlign="center";
     for(const f of floats){
@@ -980,7 +997,7 @@
       // unterscheidet. Zusaetzlich mit dunklem Rand, weil er ueber einer Figur steht und
       // nicht ueber leerem Boden.
       ctx.font=f.ansage?"800 22px 'RaniraSeason',Georgia,'Times New Roman',serif"
-        :(f.skill?"700 16px":f.crit?"700 19px":"600 14px")+" 'RaniraSeason',Georgia,'Times New Roman',serif";
+        :(f.skill?"700 16px":f.crit?"700 19px":f.status?"600 12px":"600 14px")+" 'RaniraSeason',Georgia,'Times New Roman',serif";
       const halbBreite=ctx.measureText(f.txt).width/2+FLOAT_SICHERHEIT;
       // Gegen die BEREITS VERSETZTEN Positionen pruefen, nicht gegen die rohen Spawn-
       // Punkte: ein einzelner fester Schritt nach dem rohen Abstand haette einen Schweber
@@ -988,7 +1005,7 @@
       // ~15 px rohem Hoehenunterschied — zufaellig fast FLOAT_ZEILENHOEHE — landeten nach
       // EINEM Schritt exakt uebereinander statt getrennt). Deshalb hier hochzaehlen, bis
       // die naechste Zeile wirklich frei ist.
-      let floatVersatz=0,fy=fyBasis,frei=false;
+      let floatVersatz=0,fy=fyBasis,frei=false,statusWeg=false;
       while(!frei){
         frei=true;
         for(const p of floatPositionen){
@@ -1005,23 +1022,35 @@
             if(Math.abs(fy-p.y)<FLOAT_DY_TOL&&Math.abs(fx-p.x)<halbBreite+p.halbBreite){frei=false;break;}
           }
         }
-        if(!frei&&kr&&floatVersatz>=3)frei=true; // Raute: im Gedraenge hoechstens drei Zeilen hoch staffeln, sonst steigen die Texte aus dem Bild
+        if(frei&&tdmZeilen){   // TDM: die runden Gesichtsmarken ueber den Koepfen gehoeren dazu (Wort und Zahl liegen nicht auf dem Ring)
+          for(const m of gesichtsMarken){
+            if(Math.abs(fy-m.y)<m.r+11&&Math.abs(fx-m.x)<halbBreite+m.r+2){frei=false;break;}
+          }
+        }
+        if(!frei&&tdmZeilen&&f.status&&floatVersatz>=FLOAT_STATUS_ZEILEN){ statusWeg=true; break; }   // TDM: ist im Gedraenge kein Platz mehr, bleibt ein Status-/Persoenlichkeitswort weg, statt auf anderen Texten zu liegen
+        if(!frei&&kr&&floatVersatz>=FLOAT_MAX_ZEILEN)frei=true; // Raute: im Gedraenge hoechstens drei Zeilen hoch staffeln, sonst steigen die Texte aus dem Bild
         if(!frei){floatVersatz++;fy=fyBasis-floatVersatz*FLOAT_ZEILENHOEHE;}
       }
+      if(statusWeg){ ctx.globalAlpha=1; continue; }
       floatPositionen.push({x:fx,fy,halbBreite});
+      if(tdmZeilen&&f.life>0.15)schwebeBoxenAnzeige.push({x:fx,y:fy,hb:halbBreite});
       if(f.ansage){
         ctx.lineWidth=4;ctx.strokeStyle="rgba(8,10,14,.85)";ctx.lineJoin="round";
         ctx.strokeText(f.txt,fx,fy);
         ctx.fillStyle=FOKUS_FARBE;ctx.fillText(f.txt,fx,fy);ctx.globalAlpha=1;
         continue;
       }
-      ctx.fillStyle=f.skill?css("--home"):f.heil?css("--ok"):f.crit?css("--crit"):css("--ink");
+      if(f.status){   // P8d: Statustexte klein und mit dunklem Rand, damit sie neben Schadenszahlen lesbar bleiben
+        ctx.lineWidth=3;ctx.strokeStyle="rgba(8,10,14,.85)";ctx.lineJoin="round";
+        ctx.strokeText(f.txt,fx,fy);
+      }
+      ctx.fillStyle=f.skill?css("--home"):f.heil?css("--ok"):f.crit?css("--crit"):f.status?"#cfe9cf":css("--ink");
       ctx.fillText(f.txt,fx,fy);ctx.globalAlpha=1;
     }
     if(bfPodAktiv()){ if(bfPodReplayAktiv())zeichneBfPodSpuren(); if(KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5ZeichneOrtNamen(); zeichneBfPodTafel(); }
     if(tdmReplayAktiv()&&tdmReplay.mitOrt)zeichneTdmZiele();
     // <hash-aus> FORMAT "RESPAWN" (P7): Wartezeit am Tor, Schutzring, Respawn-Licht; reine Anzeige.
-    if(tdmReplayAktiv()&&tdmReplay.respawn){ zeichneTdmRespawn(); zeichneTdmKoerper(); }
+    if(tdmReplayAktiv()&&tdmReplay.respawn){ zeichneTdmRespawn(); zeichneTdmKoerper(); zeichneTdmBeziehung(); zeichneTdmSchiri(); }
     // </hash-aus>
     if(tdmReplayAktiv()&&tdmReplay.tafel>0)zeichneTdmTafel();
     // <hash-aus> P5 (13.12.): das kleine Fenster der Regie (82-04), nach allem anderen gezeichnet; reine Anzeige.
@@ -1571,7 +1600,9 @@
       // (renderHighlights()/renderSzeneDesSpiels() lesen den Titel erst beim Endstand nach).
       HIGHLIGHTS.push({side,txt,t:anzeigeT,kind,akteur});
       const titel=highlightTitel(kind);
-      if(verzoegerungMs)setTimeout(()=>callout(txt,caption,titel,side,kind),verzoegerungMs);
+      let vz=verzoegerungMs, pausierbar=false;
+      if(!vz&&kind!=="schiri"&&typeof zfSchiriWarteMs==="function"){ vz=zfSchiriWarteMs(); pausierbar=vz>0; }   // 61-14 (Zeitfahren): waehrend das Urteil des Schiris steht, wartet jede andere grosse Meldung (eine Meldung je Moment), mit der Pause des Rennens
+      if(vz)(pausierbar?ptSet:setTimeout)(()=>callout(txt,caption,titel,side,kind),vz);
       else callout(txt,caption,titel,side,kind);
       // D3 -- SENDER-STING: ZUSAETZLICH zum vorhandenen Disziplin-Ton (TON_KATALOG[disc],
       // von den Aufrufern dieser Funktion selbst schon vorher per sfx() abgefeuert), 30%
@@ -1581,7 +1612,7 @@
       // try/catch-abgesichert und ein No-Op ohne AudioContext/vor der ersten Nutzergeste.
       const stingKey=STING_FUER_KIND[kind];
       if(stingKey){
-        if(verzoegerungMs)setTimeout(()=>sfx("broadcast",stingKey,0.42),verzoegerungMs);
+        if(vz)(pausierbar?ptSet:setTimeout)(()=>sfx("broadcast",stingKey,0.42),vz);
         else sfx("broadcast",stingKey,0.42);
       }
     }

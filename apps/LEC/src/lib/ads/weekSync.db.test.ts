@@ -136,7 +136,8 @@ describe("Wochen-Schnappschuss mit Datenbank", () => {
     const next = await runWeekSyncIfDue(db.prisma, ok.f, new Date(MONDAY_NIGHT.getTime() + 24 * 3_600_000));
     expect(next?.ok).toBe(true);
     expect(next?.saved).toEqual(["2026-12-07"]);
-    expect(ok.calls.posts).toHaveLength(1);
+    // ein Anzeigenbericht für die fehlende Woche, einer für die laufende Woche (Dienstag: Montag bis gestern)
+    expect(ok.calls.posts).toHaveLength(2);
     expect((await loadWeekSync(db.prisma)).lastError).toBeNull();
     expect(await db.prisma.adWeek.count()).toBe(4);
   });

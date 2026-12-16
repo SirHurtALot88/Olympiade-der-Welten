@@ -6,6 +6,8 @@ import { countSelectedAvailablePlayers, isPartialLineupComplete } from "@/lib/li
 import { applyCaptainRivalryPressureReduction, calculateSideSlotRoleModifierBreakdown } from "@/lib/lineups/matchday-slot-roles";
 import { scoreLegacyLineupDisciplineSide } from "@/lib/lineups/legacy-score-engine";
 import type { LegacyLineupLoadedContext, LegacyResolvePreviewOptions } from "@/lib/lineups/legacy-lineup-types";
+import type { Begegnung } from "@/lib/beziehungen/begegnungen";
+import type { Karte } from "@/lib/resolve/schiri-karten";
 import {
   calculateMvpForcedMutatorModifierForSide,
   buildFormkartenPlayers,
@@ -387,6 +389,8 @@ export function buildLegacyMatchdayResolvePreview(
     arenaIndividualBoxscorePpsByDisciplineId: options?.arenaIndividualBoxscorePpsByDisciplineId ?? null,
     arenaIndividualBoxscorePpsVorAnkerByDisciplineId: options?.arenaIndividualBoxscorePpsVorAnkerByDisciplineId ?? null,
     arenaSupportByDisciplineId: options?.arenaSupportByDisciplineId ?? null,
+    arenaBegegnungenByDisciplineId: options?.arenaBegegnungenByDisciplineId ?? null,
+    arenaKartenByDisciplineId: options?.arenaKartenByDisciplineId ?? null,
     arenaAusfallByDisciplineId: options?.arenaAusfallByDisciplineId ?? null,
     // MINI-DM-FFA-ROHDATEN (PR 4, 21.10.): kein heutiger Aufrufer setzt dieses Feld (s.
     // Kommentar an `LegacyResolvePreviewOptions.miniDmFfaPodRohdatenByDisciplineId`) -- der
@@ -777,6 +781,17 @@ export function buildLegacyMatchdayResolvePreview(
     ...item,
     rank,
   }));
+
+  // BEZIEHUNGEN (B2): die Map traegt nur Disziplinen, die der Arena-Vorlauf erfolgreich gerechnet hat und in denen es Kontakte gab; sonst bleibt das Feld weg (Vorschau zeichengleich).
+  // KARTEN (16.12., lib/resolve/schiri-karten.ts): die Karten der Schiedsrichter dieser Disziplin (reine Nachlese, nie in Punkten/PP).
+  const arenaKartenFuerDisziplin = (disciplineId: string): { karten: Karte[] } | Record<string, never> => {
+    const liste = resolveOptions.arenaKartenByDisciplineId?.get(disciplineId);
+    return liste && liste.length > 0 ? { karten: [...liste] } : {};
+  };
+  const arenaBegegnungenFuerDisziplin = (disciplineId: string): { begegnungen: Begegnung[] } | Record<string, never> => {
+    const liste = resolveOptions.arenaBegegnungenByDisciplineId?.get(disciplineId);
+    return liste && liste.length > 0 ? { begegnungen: [...liste] } : {};
+  };
 
   const disciplinePreviews: DisciplineResolvePreview[] = Array.from(disciplineBuckets.entries()).map(([disciplineId, bucket]) => {
     const rawTeamResults = bucket.map(({ context, side, score }) => ({
@@ -1594,6 +1609,9 @@ export function buildLegacyMatchdayResolvePreview(
       teamResults: teamResultsRanked,
       topPlayers,
       highlightCandidates,
+      // BEZIEHUNGEN (B2, 15.12.): Koerperkontakte der Arena-Rechnung dieser Disziplin (reine Nachlese, nie in Punkten/PP); gebucht werden sie erst beim Buchen des Spieltags.
+      ...arenaBegegnungenFuerDisziplin(disciplineId),
+      ...arenaKartenFuerDisziplin(disciplineId),
     };
   });
 

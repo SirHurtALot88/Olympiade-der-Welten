@@ -37,7 +37,7 @@ describe("Zeitfahren Iso-Welt (Z1 bis Z3)", () => {
     expect(code).toMatch(/ZF_ISO_STUFEN=Object\.freeze\(\{weit:24,mittel:48,nah:72,kontakt:96\}\)/);
   });
   it("haelt die Schnittregeln: Ansage 1,0 s, mindestens 3 s zwischen harten Schnitten", () => {
-    expect(code).toContain("rennT-k.cutSeit>=3");
+    expect(code).toContain("rennT-k.cutSeit>=(zfRfGridAn()?1.0:3)");
     expect(code).toContain("k.cutBis=rennT+1.0");
   });
 

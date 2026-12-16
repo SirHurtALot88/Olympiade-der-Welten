@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Takeshi: Hindernis-Pool · Mockup 15.12.</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Karten-Galerie nach docs/design/takeshi-hindernis-pool-15-12.md. Zwölf Hindernisse als isometrische Karten, zwei Beispielstrecken, Regeln.
+     NICHTS ist gerechnet im Sinn der Wertung: Profile, Spannen und die Beispielläufer sind Entwurfszahlen und eine gestellte Beispielrechnung.
+     Requisiten sind gezeichnete Platzhalter (Canvas, Iso), die Figuren sind vorhandene Bilder unter public/sprites/figuren/.
+     Aufruf: ?tab=pool|burggraben|nebelmoor|regeln -->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --gut:#62d394; --warn:#ff6058;
+  --f-takt:#e8a33d; --f-kopf:#5fa8e8; --f-wille:#d9604f; --f-leute:#6ccf8e;
+  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --schrift-haus:var(--haus); --schrift-zahl:var(--zahl);
+}
+html{font-size:clamp(10px,min(0.8333vw,1.4815vh),34px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--grund);overflow:hidden;color:var(--tinte);font-family:var(--zahl);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:.3rem}
+.t{font-variant-numeric:tabular-nums}
+body{display:grid;grid-template-rows:3.2rem minmax(0,1fr);height:100vh}
+
+#kopf{display:flex;align-items:center;gap:1.2rem;padding:0 1.2rem;background:linear-gradient(180deg,#141b28,#0c1017);border-bottom:1px solid var(--linie-2)}
+#kopf h1{font-family:var(--haus);font-size:1.55rem;margin:0;color:var(--creme);letter-spacing:.02em;white-space:nowrap}
+#kopf .sub{color:var(--leise);font-size:1.05rem;white-space:nowrap}
+#reiter{display:flex;gap:.4rem;margin-left:.6rem}
+#reiter button{padding:.35rem .95rem;border:1px solid var(--linie-2);border-radius:.45rem;font-size:1.15rem;font-weight:600;color:var(--leise);background:var(--flaeche-2);white-space:nowrap}
+#reiter button.an{background:var(--gold);color:#1a1206;border-color:var(--gold)}
+#hinweis{margin-left:auto;font-size:1rem;color:var(--stumm);white-space:nowrap}
+
+main{min-height:0;position:relative;background:var(--flaeche-1)}
+.seite{position:absolute;inset:0;padding:.8rem 1.2rem;display:none;min-height:0}
+.seite.an{display:block}
+
+/* Pool: 3 Spalten x 4 Reihen */
+#pool{display:none;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:.7rem}
+#pool.an{display:grid}
+.karte{display:grid;grid-template-columns:19.4rem minmax(0,1fr);gap:.8rem;padding:.6rem .7rem;border:1px solid var(--linie);border-left:.35rem solid var(--fc);border-radius:.55rem;background:var(--flaeche-2);min-height:0;overflow:hidden}
+.karte:hover{border-color:var(--linie-2);border-left-color:var(--fc);background:#161e2d}
+.karte .bild{display:flex;flex-direction:column;gap:.35rem;min-height:0}
+.karte canvas{width:100%;aspect-ratio:16/9;display:block;image-rendering:pixelated;border-radius:.35rem;background:#0a0606;border:1px solid var(--linie)}
+.spanne{font-size:1rem;color:var(--leise);line-height:1.15}
+.spanne .bar{position:relative;height:.5rem;border-radius:.3rem;background:var(--flaeche-3);margin:.2rem 0 .15rem}
+.spanne .bar i{position:absolute;top:0;bottom:0;border-radius:.3rem;background:var(--fc)}
+.spanne b{color:var(--creme);font-weight:700}
+.karte .txt{min-width:0;display:flex;flex-direction:column;gap:.28rem;min-height:0}
+.kk{display:flex;flex-wrap:wrap;align-items:baseline;gap:.05rem .5rem;min-width:0}
+.kk .id{order:1;font-size:.95rem;font-weight:700;color:var(--fc);letter-spacing:.06em}
+.kk h2{order:3;flex:0 0 100%;font-family:var(--haus);font-size:1.45rem;margin:0;color:var(--creme);line-height:1.05;white-space:nowrap}
+.kk .fam{margin-left:0;order:2;font-size:.88rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#10141c;background:var(--fc);padding:.08rem .45rem;border-radius:.25rem;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:.25rem}
+.chips span{font-size:.98rem;font-weight:600;padding:.05rem .4rem;border-radius:.25rem;background:var(--flaeche-3);color:var(--tinte);white-space:nowrap}
+.chips span b{color:var(--gold);margin-left:.25rem}
+.txt p{margin:0;font-size:1rem;line-height:1.18;color:var(--tinte)}
+.txt p em{font-style:normal;font-weight:700;color:var(--leise);letter-spacing:.07em;text-transform:uppercase;font-size:.82rem;margin-right:.3rem}
+.txt p.risiko em{color:var(--warn)}
+
+/* Strecken */
+.strecke{display:none;grid-template-rows:auto minmax(0,1fr);gap:.8rem}
+.strecke.an{display:grid}
+.band{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:.9rem;position:relative}
+.band::before{content:"";position:absolute;left:3%;right:3%;top:5.5rem;height:.3rem;background:repeating-linear-gradient(90deg,var(--linie-2) 0 .8rem,transparent .8rem 1.4rem);z-index:0}
+.stat{position:relative;z-index:1;background:var(--flaeche-2);border:1px solid var(--linie);border-top:.3rem solid var(--fc,var(--linie-2));border-radius:.5rem;padding:.4rem .4rem .45rem;min-width:0}
+.stat canvas{width:100%;aspect-ratio:16/9;display:block;image-rendering:pixelated;border-radius:.3rem;background:#0a0606}
+.stat .nr{font-family:var(--zahl);font-weight:700;color:var(--fc,var(--gold));font-size:1.15rem;line-height:1;margin-top:.3rem}
+.stat b{display:block;font-size:1.15rem;color:var(--creme);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat span{display:block;font-size:.95rem;color:var(--leise);line-height:1.15}
+.unter{display:grid;grid-template-columns:36rem minmax(0,1fr) 28rem;gap:.8rem;min-height:0}
+.fl{background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.55rem;padding:.6rem .8rem;min-height:0;overflow:hidden}
+.fl h3{margin:0 0 .4rem;font-size:.98rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--leise)}
+.fl h3 small{font-weight:500;letter-spacing:.02em;text-transform:none;margin-left:.5rem;color:var(--stumm)}
+.pz{display:grid;grid-template-columns:7.2rem minmax(0,1fr) 4.4rem;gap:.55rem;align-items:center;font-size:1.05rem;padding:.12rem 0;border-top:1px solid var(--linie)}
+.pz .bn{position:relative;height:.85rem;background:var(--flaeche-3);border-radius:.25rem}
+.pz .bn i{position:absolute;left:0;top:0;bottom:0;border-radius:.25rem;background:var(--gold)}
+.pz .bn u{position:absolute;top:-.2rem;bottom:-.2rem;width:2px;background:var(--creme)}
+.pz .d{text-align:right;font-weight:700}
+.pz .d.ok{color:var(--gut)} .pz .d.knapp{color:var(--gold)} .pz .d.aus{color:var(--warn)}
+.leg{font-size:.92rem;color:var(--stumm);margin-top:.35rem;line-height:1.2}
+.ltab{display:grid;grid-template-columns:6.4rem repeat(10,minmax(0,1fr));gap:.1rem;font-size:1rem;padding:.12rem 0;border-top:1px solid var(--linie);text-align:center}
+.ltab span{text-align:left;font-weight:700}.ltab b{font-size:.85rem;color:var(--leise);letter-spacing:.04em}.ltab i{font-style:normal}.ltab i.hoch{color:var(--gut);font-weight:700}.ltab i.tief{color:var(--stumm)}
+.gwz{display:grid;grid-template-columns:2.6rem 6rem minmax(0,1fr);gap:.4rem;font-size:1.02rem;padding:.12rem 0;border-top:1px solid var(--linie)}
+.gwz span{color:var(--leise);font-weight:700}.gwz em{font-style:normal;color:var(--leise)}
+#chart{width:100%;height:calc(100% - 8.2rem);display:block}
+.lg{display:flex;flex-wrap:wrap;gap:.35rem .5rem;margin-bottom:.3rem}
+.lg button{display:flex;align-items:center;gap:.35rem;padding:.12rem .55rem;border:1px solid var(--linie-2);border-radius:.3rem;font-size:1.02rem;font-weight:600;background:var(--flaeche-3)}
+.lg button i{width:.9rem;height:.28rem;border-radius:.15rem;background:var(--lc)}
+.lg button.aus{opacity:.4}
+.lg button small{font-weight:500;color:var(--leise);font-size:.9rem}
+.fuehr{font-size:1.02rem;line-height:1.25;color:var(--tinte);margin-top:.3rem}
+.fuehr b{color:var(--gold)}
+.chk{display:grid;grid-template-columns:1.4rem minmax(0,1fr);gap:.4rem;padding:.2rem 0;border-top:1px solid var(--linie);font-size:1.03rem;line-height:1.2;align-items:start}
+.chk i{font-style:normal;font-weight:700;font-size:1.1rem}
+.chk i.ja{color:var(--gut)} .chk i.nein{color:var(--warn)}
+.chk span small{display:block;color:var(--leise);font-size:.92rem}
+
+/* Regeln */
+#regeln{display:none;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:.9rem}
+#regeln.an{display:grid}
+#regeln .fl{overflow:auto}
+#regeln ol,#regeln ul{margin:.1rem 0 0;padding-left:1.3rem;font-size:1.08rem;line-height:1.28}
+#regeln li{margin-bottom:.28rem}
+#regeln li b{color:var(--creme)}
+#regeln p{margin:.2rem 0 .4rem;font-size:1.08rem;line-height:1.28}
+.kwahl{display:flex;gap:.4rem;margin:.2rem 0 .5rem}
+.kwahl button{padding:.25rem .8rem;border:1px solid var(--linie-2);border-radius:.35rem;font-weight:700;font-size:1.1rem;background:var(--flaeche-3);color:var(--leise)}
+.kwahl button.an{background:var(--gold);color:#1a1206;border-color:var(--gold)}
+.wellen{display:flex;gap:.5rem;margin:.1rem 0 .4rem}
+.welle{flex:1;border:1px solid var(--linie-2);border-radius:.4rem;padding:.35rem .5rem;background:var(--flaeche-3);font-size:1rem;line-height:1.2}
+.welle b{display:block;font-family:var(--haus);font-size:1.25rem;color:var(--creme)}
+.welle.leer{opacity:.3}
+.fam4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;margin-bottom:.5rem}
+.fam4 div{border-top:.3rem solid var(--fc);background:var(--flaeche-3);border-radius:.35rem;padding:.3rem .5rem;font-size:1rem;line-height:1.2}
+.fam4 b{display:block;font-family:var(--haus);color:var(--creme);font-size:1.2rem}
+.sz{display:grid;grid-template-columns:2.6rem 12rem minmax(0,1fr) 6rem;gap:.5rem;align-items:center;font-size:1.03rem;padding:.1rem 0;border-top:1px solid var(--linie)}
+.sz span{font-weight:700}.sz .bn{position:relative;height:.7rem;background:var(--flaeche-3);border-radius:.25rem}.sz .bn i{position:absolute;top:0;bottom:0;border-radius:.25rem}.sz em{font-style:normal;color:var(--leise);text-align:right}
+.fragen li b{color:var(--gold)}
+#laedt{position:fixed;inset:0;display:grid;place-items:center;background:var(--grund);font-size:1.3rem;color:var(--leise);z-index:5}
+#laedt.weg{display:none}
+</style>
+</head>
+<body>
+<div id="laedt">Lade Figuren …</div>
+<header id="kopf">
+  <h1>Takeshi · Hindernis-Pool</h1>
+  <span class="sub">12 Hindernisse, jede Strecke zieht 7 daraus</span>
+  <nav id="reiter">
+    <button data-tab="pool" class="an">Pool (12)</button>
+    <button data-tab="burggraben">Strecke 1 · Burggraben</button>
+    <button data-tab="nebelmoor">Strecke 2 · Nebelmoor</button>
+    <button data-tab="regeln">Regeln und Fragen</button>
+  </nav>
+  <span id="hinweis">Entwurf 15.12. · Platzhalter-Bilder, Zahlen ungemessen</span>
+</header>
+<main>
+  <section id="pool" class="seite"></section>
+  <section id="burggraben" class="seite strecke"></section>
+  <section id="nebelmoor" class="seite strecke"></section>
+  <section id="regeln" class="seite"></section>
+</main>
+
+<script>
+"use strict";
+/* ---------- Daten ---------- */
+const MATRIX={wil:22,det:18,cha:14,int:11,awa:8,tor:7,sta:6,dex:6,hea:4,spd:4};
+const SN={wil:"Will",det:"Determination",cha:"Charisma",int:"Intelligence",awa:"Awareness",tor:"Torment",sta:"Stamina",dex:"Dexterity",hea:"Health",spd:"Speed"};
+const FAM={takt:{n:"Takt",c:"#e8a33d"},kopf:{n:"Kopf",c:"#5fa8e8"},wille:{n:"Wille",c:"#d9604f"},leute:{n:"Leute",c:"#6ccf8e"}};
+const POOL=[
+ {id:"O01",n:"Fegearm",f:"takt",s:[2,10],p:{awa:25,det:25,int:20,dex:15,wil:15},
+  i:"Ein roter Keil warnt, wer rennt wird gefegt. Zögerer in den Takt schubsen ist erlaubt (Gelb möglich).",r:"Gefegt: +8 s, −12 Nerven. Kein Würfel."},
+ {id:"O02",n:"Kanone",f:"takt",s:[1,8],p:{wil:35,awa:25,det:15,spd:15,dex:10},
+  i:"Zielring wandert auf den Führenden, rastet nach 1,5 s ein. Ausweichen oder Einschlag mit Rückwurf.",r:"Einschlag: +7 s, −15 Nerven. Nie zweimal dieselbe Figur, nur 2. Streckenhälfte."},
+ {id:"O03",n:"Gabelung",f:"kopf",s:[4,14],p:{int:30,wil:20,det:20,dex:10,awa:10,sta:5,hea:5},
+  i:"Brücke, Türenwand oder Schlammpfad. Wissen aus Fehlern der Vorgänger. Halteseil kappen schickt einen Verfolger ins Wasser.",r:"Brückenfall: +8 s und Aus-Bank (Frage 2). Seil kappen kann Gelb geben."},
+ {id:"O04",n:"Mauer mit Räuberleiter",f:"leute",s:[3,15],p:{cha:30,wil:20,dex:15,det:15,sta:10,hea:10},
+  i:"Allein 9 s, mit Räuberleiter 3 s (Helfer bekommt Helferpunkt), am Seil 4 s, aber nur einer. Leiter umstoßen gibt Gelb.",r:"Warten am Seil kostet Zeit, gibt aber Anschluss. Größte Spanne, ideales Finale."},
+ {id:"O05",n:"Schlammgrube",f:"wille",s:[4,13],p:{det:40,wil:25,sta:20,hea:15},
+  i:"Wer stehen bleibt, versinkt. Wer in der Spur eines Vorläufers läuft, spart 1 s. Zugseile am Rand.",r:"Nur Zeit und Ausdauer, kein Raus. Die ruhige Strecke für Aushalter."},
+ {id:"O06",n:"Rätseltor",f:"kopf",s:[3,13],p:{int:45,wil:25,awa:15,cha:15},
+  i:"Vier Symbolscheiben, Hinweistafel daneben. Tüfteln darf Sekunden dauern. Mitläufer flüstert die Lösung, Gegner dreht eine Scheibe zurück.",r:"Falsche Kombination: Funken, 2 s Sperre. Zurückdrehen nur in 2 m Nähe."},
+ {id:"O07",n:"Torwächter",f:"leute",s:[2,10],p:{cha:55,awa:15,int:15,wil:15},
+  i:"Wächter mit Sanduhr will Gunst. Ein Bluff lenkt ihn ab, der Hintermann schlüpft durch. Zuschauer jubeln oder buhen.",r:"Frechheit: Hieb, 3 s zurück. Misslungener Bluff kostet den Hintermann mit."},
+ {id:"O08",n:"Leuchtpfad",f:"kopf",s:[3,10],p:{awa:30,int:30,wil:25,det:10,dex:5},
+  i:"Platten leuchten der Reihe nach, danach in derselben Folge darüber. Wer hinten steht, sieht die Fehler der Vorderen.",r:"Fehltritt: Funken, +5 s, −10 Nerven. Eine Platte besetzen blockt den Weg."},
+ {id:"O09",n:"Dornenhecke",f:"wille",s:[3,11],p:{tor:55,wil:25,hea:10,det:10},
+  i:"Durchbrechen 4 s und es tut weh (Blut), hinterlässt eine Lücke für Verfolger. Umweg am Seitenpfad 11 s.",r:"−10 Nerven, kein Raus. Hasardeur bricht durch, Vorsichtige geht außen."},
+ {id:"O10",n:"Balken-Wippe",f:"takt",s:[2,8],p:{dex:30,wil:25,det:20,spd:15,awa:10},
+  i:"Ein Balken über der Grube kippt, wenn zwei gleichzeitig darauf stehen. Wer als Zweiter aufsteigt, wirft den anderen hinunter.",r:"Sturz: 5 s Klettern, kein Raus. Kleine Spanne, gutes erstes Hindernis."},
+ {id:"O11",n:"Gegenlauf-Band",f:"wille",s:[3,10],p:{det:30,sta:30,spd:20,wil:20},
+  i:"Förderband gegen die Laufrichtung, 14 m. Rempler auf dem Band, ein Helfer am Rand kann ziehen (Seil, 1 s weniger).",r:"Ermüdung bis 3 s. Kein Raus."},
+ {id:"O12",n:"Fallgitter-Kurbel",f:"leute",s:[2,11],p:{cha:30,det:25,wil:15,tor:15,hea:10,sta:5},
+  i:"Das Gitter bleibt offen, solange einer kurbelt (Helferpunkt). Gegner kann den Kurbler treten, dann fällt das Gitter. Allein: Handhebel 3 s, ducken.",r:"Gitter-Treffer: +6 s. Tritt gegen den Kurbler gibt Gelb."}
+];
+const sp=o=>o.s[1]-o.s[0];
+const BY=Object.fromEntries(POOL.map(o=>[o.id,o]));
+const STRECKEN={
+  burggraben:{n:"Burggraben",seed:1,ids:["O11","O01","O09","O03","O07","O02","O04"],txt:"Beginnt mit Aushalten (Band), endet an der Mauer. Die Kanone zielt kurz vor dem Finale auf den Führenden."},
+  nebelmoor:{n:"Nebelmoor",seed:2,ids:["O10","O05","O07","O08","O09","O06","O12"],txt:"Mehr Kopf, kein Kanonen-Treiber, dafür ein Team-Finale mit Kurbel. Wer das Gitter hält, verliert Zeit und gewinnt Punkte."}
+};
+const LAEUFER=[
+  {k:"kopf",n:"Kopf",c:"#5fa8e8",a:{int:90,awa:88,wil:57,det:52,cha:55,tor:30,sta:42,dex:55,hea:42,spd:50}},
+  {k:"kaempfer",n:"Kämpfer",c:"#e06a55",a:{wil:76,det:72,tor:80,hea:68,sta:60,spd:50,dex:45,cha:32,int:30,awa:35}},
+  {k:"charmeur",n:"Charmeur",c:"#6ccf8e",a:{cha:92,int:58,awa:58,wil:56,det:52,tor:32,sta:46,dex:60,hea:46,spd:62}},
+  {k:"allrounder",n:"Allrounder",c:"#cfc7b4",a:{int:57,awa:57,wil:57,det:57,cha:57,tor:57,sta:57,dex:57,hea:57,spd:57}}
+];
+const staerke=a=>Object.keys(MATRIX).reduce((s,k)=>s+MATRIX[k]*(a[k]||0),0)/100;
+
+/* ---------- Rechnung (Entwurf, keine Wertung) ---------- */
+function profilVon(ids){
+  const sum=ids.reduce((s,i)=>s+sp(BY[i]),0), r={};
+  for(const i of ids){const o=BY[i]; for(const [a,v] of Object.entries(o.p)) r[a]=(r[a]||0)+sp(o)*v/sum;}
+  return r;
+}
+function zeitenVon(ids){ // Zeit je Hindernis und Läufer: Spanne * (1 - Wertanteil), Abstand zum Feldmittel summiert
+  const cum=LAEUFER.map(()=>0), pfad=[LAEUFER.map(()=>0)], fuehrer=[];
+  for(const i of ids){
+    const o=BY[i], t=LAEUFER.map(l=>sp(o)*(1-Object.entries(o.p).reduce((s,[a,v])=>s+v*(l.a[a]||0)/100,0)/100));
+    const m=t.reduce((a,b)=>a+b,0)/t.length;
+    t.forEach((x,j)=>cum[j]+=x-m); pfad.push(cum.slice());
+    fuehrer.push(cum.indexOf(Math.min(...cum)));
+  }
+  return {pfad,fuehrer};
+}
+function pruefungen(ids){
+  const n=ids.length, os=ids.map(i=>BY[i]), summe=os.reduce((s,o)=>s+sp(o),0), pr=profilVon(ids);
+  const abw=Math.max(...Object.keys(MATRIX).map(k=>Math.abs((pr[k]||0)-MATRIX[k])));
+  const fams=new Set(os.map(o=>o.f));
+  let nachbar=false; for(let i=1;i<n;i++) if(os[i].f===os[i-1].f) nachbar=true;
+  const kan=ids.indexOf("O02");
+  const gross=Math.max(...os.map(sp))/summe;
+  return [
+   {ok:n>=6&&n<=8,t:`Länge ${n} Hindernisse`,s:"Regel 1: 6 bis 8"},
+   {ok:summe>=55&&summe<=65,t:`Summe der Spannen ${summe} s`,s:"Regel 1: 55 bis 65 s"},
+   {ok:gross<=.25,t:`Größtes Hindernis ${Math.round(gross*100)} %`,s:"Regel 1: höchstens 25 %"},
+   {ok:fams.size===4,t:`Familien: ${[...fams].map(f=>FAM[f].n).join(", ")}`,s:"Regel 2: alle vier vertreten"},
+   {ok:!nachbar,t:"Keine zwei gleichen Familien nebeneinander",s:"Regel 2"},
+   {ok:sp(os[0])<=8,t:`Erstes Hindernis: Spanne ${sp(os[0])} s`,s:"Regel 3: höchstens 8 s"},
+   {ok:sp(os[n-1])>=9,t:`Letztes Hindernis: Spanne ${sp(os[n-1])} s`,s:"Regel 4: mindestens 9 s"},
+   {ok:kan<0||kan>=Math.ceil(n/2),t:kan<0?"Keine Kanone auf dieser Strecke":`Kanone an Stelle ${kan+1} von ${n}`,s:"Regel 5: nur 2. Hälfte"},
+   {ok:abw<=3.5,t:`Größte Abweichung zur Matrix ${abw.toFixed(1).replace(".",",")} Pp`,s:abw<=2.5?"Regel 6: Ziel unter 2,5 erreicht":"Regel 6: Grenze 3,5, Ziel 2,5"}
+  ];
+}
+
+/* ---------- Iso-Zeichner (Platzhalter, Pixel-Look) ---------- */
+const W=192,H=108,TW=11,TH=5.5,OX=96,OY=14;
+const P=(x,y,z=0)=>[OX+(x-y)*TW,OY+(x+y)*TH-z];
+function sh(hex,f){const n=parseInt(hex.slice(1),16);const c=v=>Math.max(0,Math.min(255,Math.round(v*f)));return "rgb("+c(n>>16)+","+c((n>>8)&255)+","+c(n&255)+")";}
+function neu(){const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");g.imageSmoothingEnabled=false;return [c,g];}
+function poly(g,pts,fill,stroke){g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=1;g.stroke();}}
+function box(g,x,y,z,w,d,h,c){
+  poly(g,[P(x,y+d,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x,y+d,z+h)],sh(c,.74));
+  poly(g,[P(x+w,y,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x+w,y,z+h)],sh(c,.55));
+  poly(g,[P(x,y,z+h),P(x+w,y,z+h),P(x+w,y+d,z+h),P(x,y+d,z+h)],c);
+}
+function flach(g,x,y,w,d,col,z=0){poly(g,[P(x,y,z),P(x+w,y,z),P(x+w,y+d,z),P(x,y+d,z)],col);}
+function scheibe(g,x,y,z,r,col,rand){const [px,py]=P(x,y,z);g.beginPath();g.ellipse(px,py,r*TW*1.414,r*TH*1.414,0,0,7);g.fillStyle=col;g.fill();if(rand){g.strokeStyle=rand;g.lineWidth=1;g.stroke();}}
+function linie(g,a,b,col,w=1){g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.strokeStyle=col;g.lineWidth=w;g.stroke();}
+function boden(g,basis,N=7){
+  const [l0,l1,r0]=[P(0,N,0),P(0,N,-7),P(N,N,-7)];
+  poly(g,[P(0,N,0),P(N,N,0),P(N,N,-7),P(0,N,-7)],sh(basis,.5));
+  poly(g,[P(N,0,0),P(N,N,0),P(N,N,-7),P(N,0,-7)],sh(basis,.36));
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){const f=1+(((i*7+j*13+i*j)%5)-2)*.035;flach(g,i,j,1,1,sh(basis,f));}
+}
+function text(g,t,x,y,px,col){g.font="700 "+px+"px 'Barlow Condensed',sans-serif";g.textAlign="center";g.fillStyle=col;g.fillText(t,x,y);}
+const BILD={};
+function fig(g,slug,x,y,z=0,s=.52,dir="north-east"){
+  const im=BILD[slug+"/"+dir]; if(!im||!im.naturalWidth)return;
+  const [px,py]=P(x,y,z); g.drawImage(im,px-40*s,py-70*s,80*s,80*s);
+}
+const GR="#4b6c32",SA="#b49a62",ST="#8d887c",HO="#a2713a",SC="#5f4731",WA="#2f6a9a",RO="#c0392b",GO="#f0c35a",DU="#2b2723",NE="#3a4650",DO="#2f5026";
+
+const SZENE={
+O01(g){boden(g,SA);scheibe(g,3.5,3.5,0,3,"#9c8450","#7c6838");
+  const a=-.6; poly(g,[P(3.5,3.5),P(3.5+3*Math.cos(a),3.5+3*Math.sin(a)),P(3.5+3*Math.cos(a+.6),3.5+3*Math.sin(a+.6))],"rgba(220,50,40,.62)");
+  fig(g,"ithuriel",1.2,5.6);box(g,3.3,3.3,0,.4,.4,15,ST);box(g,.9,3.2,15,5.2,.55,3,HO);scheibe(g,3.5,3.5,19,.35,GO);fig(g,"enforcer",5.6,5.4);},
+O02(g){boden(g,GR);scheibe(g,5,4.8,0,1.3,"rgba(190,40,35,.35)","#d9443a");linie(g,P(5,3.5),P(5,6.1),"#d9443a");linie(g,P(3.7,4.8),P(6.3,4.8),"#d9443a");
+  fig(g,"ronin",5,4.8);box(g,.6,.6,0,2.3,2.3,9,ST);box(g,1.1,1.1,9,1.5,.9,4,DU);box(g,2.3,1.4,10,1.9,.55,3,"#3a3633");scheibe(g,1.6,6,0,.5,"#2a2420");
+  linie(g,P(3.2,2.1,12),P(4.6,3.9,9),"rgba(255,230,160,.8)",1);},
+O03(g){boden(g,GR);flach(g,.4,1.4,1.8,4.8,WA);for(let y=1.8;y<5.8;y+=.55)box(g,.6,y,2,1.4,.42,1.3,y%1.1<.55?HO:sh(HO,.85));
+  flach(g,2.7,.8,1.6,5.4,"#9a8f6a");box(g,2.6,3,0,1.8,.4,13,ST);box(g,2.75,3.45,0,.45,.12,9,HO);box(g,3.3,3.45,0,.45,.12,9,"#c9b88a");box(g,3.85,3.45,0,.45,.12,9,"#6d6a63");
+  flach(g,4.9,.8,1.6,5.4,SC);fig(g,"rahel",1.3,3.4,3);fig(g,"yukine",5.7,3.6);box(g,3.4,6.3,0,.25,.25,15,HO);box(g,2.5,6.25,10,2.1,.25,4,"#c9b88a");},
+O04(g){boden(g,GR);box(g,.4,3,0,6.2,.8,22,ST);for(let i=0;i<4;i++)box(g,.6+i*1.6,3,22,.8,.8,3,ST);
+  linie(g,P(5.8,3.8,22),P(5.8,5.4,0),"#d8c28a",1.5);fig(g,"suzuna",5.8,5.4,0);fig(g,"ronin",2.4,4.6);fig(g,"rahel",2.5,4.5,13);fig(g,"enforcer",4.4,3.4,22);},
+O05(g){boden(g,GR);poly(g,[P(.8,1),P(6.2,1),P(6.2,6),P(.8,6)],SC);for(const [a,b] of [[2,2],[4.5,3],[3,4.6],[5.3,5],[1.7,3.4]])scheibe(g,a,b,0,.5,sh(SC,.7));
+  box(g,.4,.6,0,.25,.25,9,HO);box(g,6.5,.6,0,.25,.25,9,HO);linie(g,P(.5,.7,8),P(6.6,.7,8),"#d8c28a",1);
+  fig(g,"yukine",3.4,3.2,-3);scheibe(g,3.4,3.4,0,.9,"rgba(94,70,49,.9)");fig(g,"devlish",5.3,5.2,-2);scheibe(g,5.3,5.3,0,.75,"rgba(94,70,49,.9)");},
+O06(g){boden(g,ST);box(g,1.8,3,0,.9,.9,24,ST);box(g,4.3,3,0,.9,.9,24,ST);box(g,1.8,3,24,3.4,.9,4,ST);box(g,2.7,3.4,0,1.6,.3,20,"#4a463f");
+  [["#e0b040",0],["#d9604f",1],["#5fa8e8",2],["#6ccf8e",3]].forEach(([c,i])=>{const [px,py]=P(2.1+i*.85,3.9,26);g.fillStyle=c;g.fillRect(px-2,py-2,5,5);});
+  box(g,.3,4.9,0,1.4,.3,11,"#cdbd90");fig(g,"camille",3.4,5.2);fig(g,"ithuriel",5.6,5.6);},
+O07(g){boden(g,SA);box(g,1.8,3,0,.9,.9,22,ST);box(g,4.3,3,0,.9,.9,22,ST);box(g,1.8,3,22,3.4,.9,3,ST);poly(g,[P(2.6,3.9,21),P(4.4,3.9,21),P(3.5,3.9,10)],RO);
+  fig(g,"devastator",3.5,3.4,0,.82,"south-east");box(g,5,4.6,0,.35,.35,4,HO);poly(g,[P(5.05,4.7,4),P(5.3,4.7,4),P(5.18,4.7,7)],GO);fig(g,"rahel",3.4,5.4);
+  for(let i=0;i<9;i++){const [px,py]=P(.2+i*.8,.2,0);g.fillStyle=["#d9604f","#5fa8e8","#e8a33d","#6ccf8e"][i%4];g.fillRect(px-1,py-4,3,4);}},
+O08(g){boden(g,NE);const gl=[[0,3],[1,3],[1,2],[2,2],[2,1],[3,1]];
+  for(let i=0;i<4;i++)for(let j=3;j>=0;j--){const an=gl.some(([a,b])=>a===i&&b===j);const x=1+i*1.3,y=1+j*1.3;if(an)scheibe(g,x+.5,y+.5,2,1,"rgba(240,195,90,.25)");box(g,x,y,0,1.05,1.05,2,an?GO:"#5b6770");}
+  fig(g,"suzuna",3.6,3.6,2);scheibe(g,2,5.5,6,2.5,"rgba(170,185,195,.18)");scheibe(g,5.5,1.8,8,2,"rgba(170,185,195,.15)");},
+O09(g){boden(g,GR);flach(g,6.2,.6,.9,5.4,"#9a8f6a");
+  for(const [x,w,h] of [[.4,1.1,12],[1.5,1.1,12],[2.6,1.0,5],[4.3,.8,4],[4.9,1.0,12],[6,.2,12]])box(g,x,3,0,w,.8,h,DO);
+  for(let i=0;i<10;i++){const [px,py]=P(.5+i*.62,3.1,13);if(i===4||i===5||i===6)continue;g.fillStyle="#1a1a14";g.fillRect(px-1,py-3,2,3);}
+  scheibe(g,3.4,3.5,0,.35,"#a01818");scheibe(g,3.1,4.3,0,.25,"#a01818");fig(g,"devlish",3.5,3.6,0);fig(g,"enforcer",5.5,2.5);fig(g,"camille",6.7,4.2);},
+O10(g){boden(g,ST);poly(g,[P(2.3,.9),P(4.7,.9),P(4.7,6.2),P(2.3,6.2)],"#171310");poly(g,[P(2.6,1.2),P(4.4,1.2),P(4.4,5.9),P(2.6,5.9)],"#0e0b09");
+  box(g,3,3.3,0,1.1,.9,8,ST);box(g,3.2,.8,8,.7,5.5,1.6,HO);box(g,3,.5,8,1,1,3.5,ST);fig(g,"ronin",3.5,4.6,10);fig(g,"yukine",3.5,1.6,10);},
+O11(g){boden(g,ST);box(g,2.4,.5,0,2.2,6,3,"#33373d");
+  for(let y=1;y<6.2;y+=.7)poly(g,[P(2.5,y,3),P(3.5,y+.35,3),P(4.5,y,3),P(4.5,y+.18,3),P(3.5,y+.53,3),P(2.5,y+.18,3)],"#4a4f57");
+  scheibe(g,3.5,.7,3,.5,"#6a6d72","#222");scheibe(g,3.5,6.3,3,.5,"#6a6d72","#222");fig(g,"devastator",3.5,3.2,3);fig(g,"ithuriel",5.4,2.4);linie(g,P(5.3,2.5,9),P(3.9,3.3,7),"#d8c28a",1.5);},
+O12(g){boden(g,ST);box(g,1.8,3,0,.7,.7,24,ST);box(g,4.6,3,0,.7,.7,24,ST);box(g,1.8,3,24,3.5,.7,3,ST);
+  for(let i=0;i<7;i++)box(g,2.6+i*.32,3.2,10,.1,.1,14,"#5d5a55");fig(g,"yukine",3.7,4.8);
+  box(g,5.9,1.3,0,1.3,1.3,4,HO);box(g,6.35,1.8,4,.3,.3,6,"#5d5a55");linie(g,P(6.5,2,10),P(6.9,2.6,12),GO,1.5);fig(g,"rahel",6.2,1.5,4,.5,"south-east");}
+};
+function startTor(g){boden(g,GR);box(g,1.4,3,0,.8,.8,22,ST);box(g,5,3,0,.8,.8,22,ST);box(g,1.4,3,22,4.4,.8,3,HO);text(g,"START",96-4,22+9*TH-1+4,9,GO);
+  ["#e06a55","#5fa8e8","#6ccf8e","#e8a33d"].forEach((c,i)=>{box(g,1.6+i*1.1,5,0,.9,.9,4,c);});fig(g,"ithuriel",2.1,5.1,4,.42);fig(g,"ronin",3.2,5.1,4,.42);fig(g,"rahel",4.3,5.1,4,.42);fig(g,"yukine",5.4,5.1,4,.42);}
+function zielTor(g){boden(g,GR);box(g,1.4,3,0,.8,.8,22,ST);box(g,5,3,0,.8,.8,22,ST);box(g,1.4,3,22,4.4,.8,3,GO);text(g,"ZIEL",96-4,22+9*TH-1+4,9,"#1a1206");
+  for(let i=0;i<8;i++){const [px,py]=P(2.2+i*.5,3.9,0);g.fillStyle=i%2?"#f4e6c4":"#222";g.fillRect(px-2,py-3,4,3);}
+  linie(g,P(2.2,4.2,6),P(6.2,4.2,6),"#f4e6c4",1.2);fig(g,"enforcer",3.6,5.6);
+  for(let i=0;i<9;i++){const [px,py]=P(.2+i*.8,.2,0);g.fillStyle=["#d9604f","#5fa8e8","#e8a33d","#6ccf8e"][i%4];g.fillRect(px-1,py-4,3,4);}}
+
+/* ---------- Aufbau ---------- */
+const CV={}; // Szene-Leinwände je Id
+function szeneCanvas(id){const [c,g]=neu();const f=id==="START"?startTor:id==="ZIEL"?zielTor:SZENE[id];f(g);return c;}
+function kopie(src,ziel){ziel.width=W;ziel.height=H;const g=ziel.getContext("2d");g.imageSmoothingEnabled=false;g.drawImage(src,0,0);}
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;};
+const zahl=v=>String(v).replace(".",",");
+
+function baueKarte(o){
+  const k=el("article","karte");k.style.setProperty("--fc",FAM[o.f].c);
+  const b=el("div","bild"),cv=document.createElement("canvas");cv.dataset.id=o.id;b.appendChild(cv);
+  const s=el("div","spanne t",`<div class="bar"><i style="left:${o.s[0]/16*100}%;width:${(o.s[1]-o.s[0])/16*100}%"></i></div>Spanne <b>${sp(o)} s</b> (${o.s[0]} bis ${o.s[1]} s) · Rückfall allein: ja`);
+  b.appendChild(s);k.appendChild(b);
+  const t=el("div","txt");
+  t.appendChild(el("div","kk",`<span class="id">${o.id}</span><h2>${o.n}</h2><span class="fam">${FAM[o.f].n}</span>`));
+  t.appendChild(el("div","chips",Object.entries(o.p).sort((a,b)=>b[1]-a[1]).map(([a,v])=>`<span>${SN[a]}<b>${v}</b></span>`).join("")));
+  t.appendChild(el("p","",`<em>Tun</em>${o.i}`));
+  t.appendChild(el("p","risiko",`<em>Risiko</em>${o.r}`));
+  k.appendChild(t);return k;
+}
+function baueStrecke(key){
+  const S=STRECKEN[key],sec=document.getElementById(key),ids=S.ids,os=ids.map(i=>BY[i]);
+  const band=el("div","band");
+  const tile=(id,nr,name,sub,fc)=>{const d=el("div","stat");d.style.setProperty("--fc",fc);const cv=document.createElement("canvas");cv.dataset.id=id;d.appendChild(cv);
+    d.appendChild(el("div","nr",nr));d.appendChild(el("b","",name));d.appendChild(el("span","t",sub));return d;};
+  band.appendChild(tile("START","Start","Tor und Wellenboxen","vier Teams, je zwei Läufer","#f0c35a"));
+  os.forEach((o,i)=>band.appendChild(tile(o.id,`${i+1}. ${o.id}`,o.n,`${FAM[o.f].n} · Spanne ${sp(o)} s`,FAM[o.f].c)));
+  band.appendChild(tile("ZIEL","Ziel","Torbogen, Zielband","Fotofinish bei knappem Ziel","#f0c35a"));
+  sec.appendChild(band);
+  const unten=el("div","unter");
+  // Profil gegen Matrix
+  const pr=profilVon(ids),pf=el("div","fl");
+  pf.appendChild(el("h3","",`Werte der Strecke gegen die Matrix<small>gewichtet nach Spanne, Prozent</small>`));
+  Object.keys(MATRIX).forEach(a=>{const v=pr[a]||0,d=v-MATRIX[a],ad=Math.abs(d);
+    pf.appendChild(el("div","pz t",`<span>${SN[a]}</span><div class="bn"><i style="width:${v/30*100}%"></i><u style="left:${MATRIX[a]/30*100}%"></u></div><span class="d ${ad<=2.5?"ok":ad<=3.5?"knapp":"aus"}">${zahl(v.toFixed(1))} <small>(${d>=0?"+":"−"}${zahl(ad.toFixed(1))})</small></span>`));});
+  pf.appendChild(el("div","leg",`Weißer Strich = Matrix. Power und Spirit zählen in Takeshi 0 und kommen in keinem Hindernis vor. Grün bis 2,5 Pp, gelb bis 3,5, rot darüber (Strecke wird verworfen).`));
+  const lt=el("div","lt");lt.innerHTML=`<h3 style="margin-top:.7rem">Die vier Beispiel-Läufer <small>gleich stark nach Matrix, anders verteilt (Werte 0 bis 100)</small></h3><div class="ltab t"><span></span>${Object.keys(MATRIX).map(a=>`<b>${SN[a].slice(0,3)}</b>`).join("")}</div>`+LAEUFER.map(l=>`<div class="ltab t"><span style="color:${l.c}">${l.n}</span>${Object.keys(MATRIX).map(a=>`<i class="${l.a[a]>=75?"hoch":l.a[a]<=35?"tief":""}">${l.a[a]}</i>`).join("")}</div>`).join("");pf.appendChild(lt);
+  // Diagramm
+  const {pfad,fuehrer}=zeitenVon(ids),ch=el("div","fl");
+  ch.appendChild(el("h3","",`Beispielrechnung: wer liegt wo vorn?<small>gestellt, nicht gemessen · vier gleich starke Läufer-Typen, Matrix-Stärke ${zahl(staerke(LAEUFER[0].a).toFixed(0))} bis ${zahl(Math.max(...LAEUFER.map(l=>staerke(l.a))).toFixed(0))}</small>`));
+  const lg=el("div","lg");const aus=new Set();
+  LAEUFER.forEach((l,j)=>{const b=el("button","",`<i style="--lc:${l.c};background:${l.c}"></i>${l.n} <small>${zahl(staerke(l.a).toFixed(1))}</small>`);b.onclick=()=>{aus.has(j)?aus.delete(j):aus.add(j);b.classList.toggle("aus");zeichne();};lg.appendChild(b);});
+  ch.appendChild(lg);
+  const NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg");svg.id="chart";svg.setAttribute("viewBox","0 0 740 470");svg.setAttribute("preserveAspectRatio","xMidYMid meet");svg.classList.add("chart");ch.appendChild(svg);
+  const fu=el("div","fuehr","");ch.appendChild(fu);
+  function zeichne(){
+    const all=pfad.flat(),lo=Math.min(...all)-.6,hi=Math.max(...all)+.6,X=i=>50+i*(660/ids.length),Y=v=>20+(v-lo)/(hi-lo)*410; // klein = vorn = oben
+    let h=`<rect x="50" y="${Y(0)-.5}" width="660" height="1" fill="rgba(244,230,196,.35)"/><text x="46" y="${Y(0)+4}" text-anchor="end" font-size="17" fill="#9aa7ba">Feld</text><text x="46" y="30" text-anchor="end" font-size="16" fill="#62d394">vorn</text><text x="46" y="428" text-anchor="end" font-size="16" fill="#ff6058">hinten</text>`;
+    ids.forEach((id,i)=>{const o=BY[id];h+=`<line x1="${X(i+1)}" y1="14" x2="${X(i+1)}" y2="436" stroke="rgba(244,230,196,.1)"/><rect x="${X(i)+3}" y="444" width="${660/ids.length-6}" height="4" fill="${FAM[o.f].c}"/><text x="${(X(i)+X(i+1))/2}" y="466" text-anchor="middle" font-size="12.5" fill="#9aa7ba">${id} ${o.n.split(" ")[0]}</text>`;});
+    LAEUFER.forEach((l,j)=>{if(aus.has(j))return;h+=`<polyline fill="none" stroke="${l.c}" stroke-width="3" stroke-linejoin="round" points="${pfad.map((p,i)=>X(i)+","+Y(p[j])).join(" ")}"/>`;
+      pfad.forEach((p,i)=>{if(i&&fuehrer[i-1]===j)h+=`<circle cx="${X(i)}" cy="${Y(p[j])}" r="6" fill="${l.c}" stroke="#06080c" stroke-width="2"/>`;});});
+    svg.innerHTML=h;
+    const wechsel=[];fuehrer.forEach((f,i)=>{if(i===0||f!==fuehrer[i-1])wechsel.push(`${ids[i]} ${LAEUFER[f].n}`);});
+    fu.innerHTML=`Punkt = Führung nach dem Hindernis. Führung: <b>${wechsel.join(" → ")}</b>. Sieger der Strecke: <b>${LAEUFER[fuehrer[fuehrer.length-1]].n}</b> (Abstand zum Feldmittel ${zahl(Math.abs(Math.min(...pfad[pfad.length-1])).toFixed(1))} s). Wer vorn liegt, kann hinten verlieren.`;
+  }
+  zeichne();
+  // Prüfliste
+  const pl=el("div","fl");pl.appendChild(el("h3","",`Regel-Prüfung <small>${S.n}, Seed ${S.seed}</small>`));
+  pruefungen(ids).forEach(c=>pl.appendChild(el("div","chk",`<i class="${c.ok?"ja":"nein"}">${c.ok?"✓":"✗"}</i><span>${c.t}<small>${c.s}</small></span>`)));
+  const gw=zeitenVon(ids);const gl=el("div","gw");gl.innerHTML=`<h3 style="margin-top:.7rem">Wer gewinnt wo Zeit? <small>schnellster Typ je Hindernis</small></h3>`+ids.map((id,i)=>{const o=BY[id];const t=LAEUFER.map(l=>sp(o)*(1-Object.entries(o.p).reduce((s,[a,v])=>s+v*(l.a[a]||0)/100,0)/100));const best=t.indexOf(Math.min(...t)),wor=t.indexOf(Math.max(...t));return `<div class="gwz t"><span>${id}</span><b style="color:${LAEUFER[best].c}">${LAEUFER[best].n}</b><em>${zahl((Math.max(...t)-Math.min(...t)).toFixed(1))} s vor ${LAEUFER[wor].n}</em></div>`;}).join("");pl.appendChild(gl);
+  pl.appendChild(el("div","leg",S.txt));
+  unten.append(pf,ch,pl);sec.appendChild(unten);
+}
+function baueRegeln(){
+  const sec=document.getElementById("regeln"),a=el("div","fl"),b=el("div","fl");
+  a.innerHTML=`<h3>Wie eine Strecke gezogen wird <small>deterministisch aus dem Seed</small></h3>
+  <div class="fam4">${Object.values(FAM).map((f,i)=>`<div style="--fc:${f.c}"><b>${f.n}</b>${["Wann gehe ich?","Welchen Weg, welche Lösung?","Halte ich durch?","Wer hilft, wer sabotiert?"][i]}</div>`).join("")}</div>
+  <ol>
+   <li><b>Länge:</b> 6 bis 8 Hindernisse (Standard 7), Summe der Spannen 55 bis 65 s, keines über 25 %.</li>
+   <li><b>Mischung:</b> alle vier Familien, höchstens drei je Familie, nie zwei gleiche nebeneinander, mindestens ein Kopf- und ein Leute-Hindernis.</li>
+   <li><b>Start:</b> Tor mit vier Wellenboxen, erstes Hindernis mit Spanne höchstens 8 s (Aufwärmen).</li>
+   <li><b>Ziel:</b> Torbogen, Zielband, Fotofinish, letztes Hindernis mit Spanne mindestens 9 s (offenes Ende).</li>
+   <li><b>Comeback:</b> die Kanone nur in der zweiten Hälfte, sie bremst den Führenden.</li>
+   <li><b>Budget:</b> spannengewichtete Werte höchstens 3,5 Pp von der Matrix (Ziel 2,5), Power und Spirit immer 0; sonst verwerfen und neu ziehen. Der ganze Pool liegt bei 2,1 Pp.</li>
+   <li><b>Vorschau:</b> der Manager sieht die Strecke mit Profil vor der Aufstellung (Frage 3).</li>
+   <li><b>Rückfall:</b> jedes Hindernis ist allein lösbar, nur langsamer; kein Muss zu zweit.</li>
+  </ol>`;
+  b.innerHTML=`<h3>Spieler je Team: 2 bis 6 <small>Welle = vier Teams mal zwei Läufer</small></h3>
+  <div class="kwahl" id="kwahl">${[2,3,4,5,6].map(k=>`<button data-k="${k}" class="${k===6?"an":""}">k = ${k}</button>`).join("")}</div>
+  <div class="wellen" id="wellen"></div><p id="wtxt"></p>
+  <h3 style="margin-top:.7rem">Drei Fragen an Chris</h3>
+  <ol class="fragen">
+   <li><b>Wellen:</b> acht Läufer je Welle (vier Teams mal zwei), bei k = 6 drei Wellen nacheinander, ohne Helfer in der Nähe gilt der Rückfall. Ok?</li>
+   <li><b>Fehler = nur Zeit:</b> nur die Brücke an der Gabelung nimmt einen Läufer aus der Welle (Aus-Bank), alles andere kostet Zeit und Nerven. Ok, oder soll auch die Brücke nur Zeit kosten?</li>
+   <li><b>Vorschau:</b> soll der Manager die Strecke mit Profil-Balken vor der Aufstellung sehen, oder bleibt sie bis zum Start verborgen?</li>
+  </ol>`;
+  const pr=profilVon(POOL.map(o=>o.id));
+  a.innerHTML+=`<h3 style="margin-top:.8rem">Der ganze Pool gegen die Matrix <small>gewichtet nach Spanne, Prozent, größte Abweichung ${zahl(Math.max(...Object.keys(MATRIX).map(k=>Math.abs((pr[k]||0)-MATRIX[k]))).toFixed(1))} Pp</small></h3>`+Object.keys(MATRIX).map(k=>{const v=pr[k]||0,d=v-MATRIX[k];return `<div class="pz t"><span>${SN[k]}</span><div class="bn"><i style="width:${v/30*100}%"></i><u style="left:${MATRIX[k]/30*100}%"></u></div><span class="d ok">${zahl(v.toFixed(1))} <small>(${d>=0?"+":"−"}${zahl(Math.abs(d).toFixed(1))})</small></span></div>`;}).join("")+`<div class="leg">Weißer Strich = Matrix (gesperrt). Power und Spirit: 0, in keinem Hindernis.</div>`;
+  b.innerHTML+=`<h3 style="margin-top:.8rem">Spannen im Überblick <small>Sekunden zwischen bestem und schlechtestem Durchgang</small></h3>`+POOL.slice().sort((x,y)=>sp(y)-sp(x)).map(o=>`<div class="sz t"><span style="color:${FAM[o.f].c}">${o.id}</span><b>${o.n}</b><div class="bn"><i style="left:${o.s[0]/16*100}%;width:${(o.s[1]-o.s[0])/16*100}%;background:${FAM[o.f].c}"></i></div><em>${o.s[0]} bis ${o.s[1]} s</em></div>`).join("");
+  sec.append(a,b);
+  const setK=k=>{const wn=Math.ceil(k/2);
+    document.getElementById("wellen").innerHTML=[1,2,3].map(w=>{const n=w<=wn?(w*2<=k?8:4):0;return `<div class="welle ${n?"":"leer"}"><b>Welle ${w}</b>${n?`Slots ${w*2-1}${w*2<=k?" und "+w*2:""} je Team<br>${n} Läufer`:"nicht nötig"}</div>`;}).join("");
+    document.getElementById("wtxt").innerHTML=`Eine Welle läuft die ganze Strecke (etwa 70 bis 80 s, ungemessen), danach die nächste. Bei k = ${k}: <b>${wn} ${wn===1?"Welle":"Wellen"}</b>, grob ${zahl((wn*75/60).toFixed(1))} Minuten reine Laufzeit${k%2?", die letzte Welle hat nur einen Läufer je Team, dort gilt öfter der Rückfall (für alle vier Teams gleich)":""}. Zielband 3 bis 5 Minuten, keine Zeitlupe.`;
+    document.querySelectorAll("#kwahl button").forEach(x=>x.classList.toggle("an",+x.dataset.k===k));};
+  document.getElementById("kwahl").onclick=e=>{const k=e.target.dataset.k;if(k)setK(+k);};setK(6);
+}
+
+/* ---------- Start ---------- */
+function ladeBild(slug,dir){return new Promise(r=>{const im=new Image();im.onload=im.onerror=()=>r();im.src="../sprites/figuren/"+slug+"/"+dir+".png";BILD[slug+"/"+dir]=im;});}
+const SLUGS=["ithuriel","enforcer","ronin","rahel","yukine","devlish","suzuna","camille","devastator"];
+async function start(){
+  const pool=document.getElementById("pool");POOL.forEach(o=>pool.appendChild(baueKarte(o)));
+  Object.keys(STRECKEN).forEach(baueStrecke);baueRegeln();
+  const jobs=[];SLUGS.forEach(s=>{jobs.push(ladeBild(s,"north-east"));jobs.push(ladeBild(s,"south-east"));});
+  await Promise.race([Promise.all(jobs),new Promise(r=>setTimeout(r,4000))]);
+  const cache={};document.querySelectorAll("canvas[data-id]").forEach(c=>{const id=c.dataset.id;cache[id]=cache[id]||szeneCanvas(id);kopie(cache[id],c);});
+  document.getElementById("laedt").classList.add("weg");
+  const tab=t=>{document.querySelectorAll("#reiter button").forEach(b=>b.classList.toggle("an",b.dataset.tab===t));document.querySelectorAll(".seite").forEach(s=>s.classList.toggle("an",s.id===t));};
+  document.getElementById("reiter").onclick=e=>{const t=e.target.closest("button");if(t)tab(t.dataset.tab);};
+  const q=new URLSearchParams(location.search).get("tab");if(q&&document.getElementById(q))tab(q);else tab("pool");
+  window.__fertig=true;
+}
+start();
+</script>
+</body>
+</html>

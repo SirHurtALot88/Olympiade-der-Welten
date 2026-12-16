@@ -19,7 +19,8 @@ const schreibend = (f: ReturnType<typeof fakeEbay>) => f.aufrufe.filter((a) => a
 describe("Sätze", () => {
   it("klemmt auf 2 bis 15 und rundet auf 0,1", () => {
     expect(klemmeSatz(1)).toBe(2);
-    expect(klemmeSatz(20)).toBe(15);
+    expect(klemmeSatz(20)).toBe(20);
+    expect(klemmeSatz(25)).toBe(20);
     expect(klemmeSatz(7.26)).toBe(7.3);
   });
   it("Bulk-Antwort: Teilfehler je Eintrag", () => {
@@ -126,7 +127,7 @@ describe("Setzen in der LEC-Kampagne", () => {
     const r = await setzeSaetze(db.prisma, [{ listingId: "1", satz: 6 }, { listingId: "2", satz: 7 }, { listingId: "3", satz: 40 }, { listingId: "4", satz: 0.5 }], opts(f));
     const st = Object.fromEntries(r.eintraege.map((e) => [e.listingId, e.status]));
     expect(st).toEqual({ "1": "aktualisiert", "2": "unveraendert", "3": "gesetzt", "4": "gesetzt" });
-    expect(f.kampagnen[0].ads.get("3")).toBe(15);
+    expect(f.kampagnen[0].ads.get("3")).toBe(20);
     expect(f.kampagnen[0].ads.get("4")).toBe(2);
     expect(f.kampagnen[0].ads.get("1")).toBe(6);
     const upd = f.aufrufe.find((a) => a.pfad.endsWith("bulk_update_ads_bid_by_listing_id"));

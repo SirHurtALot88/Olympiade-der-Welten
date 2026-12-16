@@ -53,7 +53,7 @@ describe("HUD-Profil Kampf: Rolle, Gueltigkeit, Support", () => {
 });
 
 describe("Motor-Sonde hudKampf", () => {
-  it("nur mit Stempel neu: dann je Figur Slot, Ausschaltungen, Support leer; mit alt nichts", async () => {
+  it("nur mit Stempel neu: dann je Figur Slot, Ausschaltungen, Support (null oder ab 0); mit alt nichts", async () => {
     const skripte = ladeMotorSkripte(path.resolve(process.cwd(), "public", "mockups"));
     const kontext = baueMotorKontext();
     skripte.rezepte.runInContext(kontext.fenster);
@@ -71,7 +71,8 @@ describe("Motor-Sonde hudKampf", () => {
     if (stand) {
       expect(stand.spieler.length).toBeGreaterThan(1);
       for (const sp of stand.spieler) {
-        expect(sp.support).toBeNull();
+        // Support: null, solange die Support-Regel aus ist; mit ihr eine Zahl ab 0 (Heilen/Abfangen, PR #2367); vor dem Gefecht immer 0.
+        expect(sp.support === null || sp.support >= 0).toBe(true);
         expect(sp.ko).toBeGreaterThanOrEqual(0);
         expect(sp.gefallen).toBeGreaterThanOrEqual(0);
         expect(sp.rolle === null || kampfRolleVon(sp.rolle) !== null).toBe(true);

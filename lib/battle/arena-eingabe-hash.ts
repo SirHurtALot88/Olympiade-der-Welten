@@ -17,6 +17,9 @@ import { climbingFormatFuer } from "@/lib/resolve/climbing-format";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
 import { tdmFormatIdFuer } from "@/lib/resolve/tdm-format";
+import { fechtenPlankeAktivFuer } from "@/lib/resolve/fechten-planke";
+import { kampfLeichtAktivFuer } from "@/lib/resolve/kampf-leicht";
+import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { zeitfahrenRundfahrtUmschlag } from "@/lib/resolve/zeitfahren-rundfahrt";
@@ -188,10 +191,18 @@ export function berechneArenaEingabeHash(input: {
       // TDM-FORMAT (13.12., P7, lib/resolve/tdm-format.ts): nur fuer TDM -- Respawn oder das Best of 3 aendern das Ergebnis, ein Formatwechsel nach dem
       // Vorlauf verwirft die Vorberechnung. (P1 liess den Stempel arenaKern bewusst aus dem Hash: reine Anzeige. Dieser hier nicht.)
       ...(input.disciplineId === "tdm" ? { tdmFormat: tdmFormatIdFuer(input.gameState, input.matchdayId) } : {}),
+      // SCHIRI (15.12., lib/resolve/schiri-regel.ts): nur fuer TDM und nur unter "an" -- ein Vorlauf ohne Schiedsrichter behaelt seinen Hash.
+      ...(input.disciplineId === "tdm" && schiriAktivFuer(input.gameState, input.matchdayId) ? { schiri: "an" } : {}),
+      // KAMPF LEICHT (16.12., lib/resolve/kampf-leicht.ts): nur fuer TDM und nur unter "neu" -- ein Vorlauf ohne Ruestung behaelt seinen Hash.
+      ...(input.disciplineId === "tdm" && kampfLeichtAktivFuer(input.gameState, input.matchdayId) ? { kampfLeicht: "an" } : {}),
+      // FECHTEN PLANKE (15.12., lib/resolve/fechten-planke.ts): nur fuer Fechten und nur unter "neu" -- ein Vorlauf der Treffer-Treppe behaelt seinen Hash.
+      ...(input.disciplineId === "fechten" && fechtenPlankeAktivFuer(input.gameState, input.matchdayId) ? { fechtenPlanke: "planke" } : {}),
       // ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): nur fuer das Zeitfahren; jede andere Disziplin behaelt ihren Hash.
       ...(input.disciplineId === "time-trial" ? { zeitfahrenStrecke: zeitfahrenStreckeFuer(input.gameState, input.matchdayId) } : {}),
       // BAHN-KONTAKT (13.12., lib/resolve/bahn-kontakt.ts): nur fuer Zeitfahren und nur unter "neu" (unter "alt" bleibt der Hash wie vorher).
       ...(input.disciplineId === "time-trial" && bahnKontaktAktivFuer(input.gameState, input.matchdayId) ? { bahnKontakt: "neu" } : {}),
+      // SCHIRI (15.12., lib/resolve/schiri-regel.ts): nur fuer Zeitfahren und nur unter "neu" (Zeitstrafe und Platzverweis aendern das Ergebnis; unter "alt" bleibt der Hash wie vorher).
+      ...(input.disciplineId === "time-trial" && schiriAktivFuer(input.gameState, input.matchdayId) ? { schiri: "neu" } : {}),
       // ZEITFAHREN-STRECKENTYP (14.12., lib/resolve/format-varianten.ts): nur in einem der vier Typen -- eine Klassik-Strecke behaelt ihren Hash.
       ...(input.disciplineId === "time-trial" ? zeitfahrenTypUmschlag(input.gameState, input.matchdayId) : {}),
       // ZEITFAHREN-RUNDFAHRT (14.12., lib/resolve/zeitfahren-rundfahrt.ts): nur in einer Rundfahrt (Satz aus drei Etappen) -- ohne bleibt der Hash wie vorher.

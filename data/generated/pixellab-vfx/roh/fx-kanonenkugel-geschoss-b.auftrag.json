@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A heavy cannonball flying to the right: a big dark iron sphere with a shiny highlight and a dark outline, no fuse, no spark on top, a trail of brown dust and grey smoke puffs behind it, about 64 pixels wide and 32 pixels tall, the dust animates in every frame.",
+ "artist": "lite",
+ "job": "f2c9f97d-d6ce-497c-b54d-70ee990c4d61",
+ "effect_id": "cfe05f6a-2c43-43e4-b0ea-0c505dd04a4f",
+ "quoted": 1,
+ "generationen_abgerechnet": 3.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 32,
+  "w": 64
+ },
+ "frames": 8,
+ "fps": 12,
+ "loop": true,
+ "anchor": {
+  "x": 32,
+  "y": 16,
+  "kind": "origin"
+ },
+ "message": "A 64x32 looping cannonball: a dark iron sphere with a dark outline and a small highlight, flying right with a trail of brown dust and grey smoke puffs that drift back and change every frame. It loops in 8 frames at 12 fps on a transparent background. The ball sits in place with a slight bob, so the motion comes from the trail; the dust and smoke amounts are the sliders to try. I didn't add a fuse or spark, as you asked.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=cfe05f6a-2c43-43e4-b0ea-0c505dd04a4f"
+}

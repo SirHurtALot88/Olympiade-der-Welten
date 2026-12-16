@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
 
-import { de1, type HudZfEinblender, type HudZfRolle, type HudZfEintrag, type HudZfEtappe, type HudZfRundfahrt, type HudZfStand, type HudZfTafel } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
+import { de1, type HudZfEinblender, type HudZfRolle, type HudZfEintrag, type HudZfEtappe, type HudZfGruppe, type HudZfRundfahrt, type HudZfStand, type HudZfTafel } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 
 /**
  * ZEITFAHR-ANZEIGE, SCHEIBEN 2 UND 3 (14.12., Entwurf docs/design/zeitfahren-anzeige-13-12.md 3.4 bis 3.6, Mockup public/mockups/zeitfahren-anzeige-13-12.html):
@@ -33,20 +33,7 @@ export function ZfName({ n, rolle, klasse }: { n: string; rolle?: HudZfRolle | n
   );
 }
 
-/** Legende der Rahmenfarben, nur wenn mindestens ein Fahrer eine Rolle trägt. */
-export function ZfRollenLegende({ reihe }: { reihe: HudZfEintrag[] }) {
-  if (!reihe.some((r) => r.rolle && (r.rolle.kap || r.rolle.typ))) return null;
-  const e = (f: string, t: string) => (
-    <span className="zfrl"><i style={{ background: f }} />{t}</span>
-  );
-  return (
-    <div className="zfleg zfrollen" data-testid="arena-zf-rollen-legende">
-      {e(ZF_ROLLEN_FARBE.kap, "Kapitän")}{e(ZF_ROLLEN_FARBE.berg, "Bergfahrer")}{e(ZF_ROLLEN_FARBE.sprint, "Sprinter")}{e(ZF_ROLLEN_FARBE.spez, "Spezialist für Eis, Schnee, Kopfstein")}
-    </div>
-  );
-}
-
-const ART_KLASSE: Record<HudZfEinblender["art"], string> = { zz: "zz", best: "best", knapp: "knapp", letzter: "letzter", fest: "fest" };
+const ART_KLASSE: Record<HudZfEinblender["art"], string> = { zz: "zz", best: "best", knapp: "knapp", letzter: "letzter", fest: "fest", angriff: "angriff", freund: "freund", rivale: "rivale", schiri: "schiri" };
 
 /** Einblender eines Rennmoments (oben in der Mitte unter dem Rangband). */
 export function ZfEinblenderKarte({ e, portrait, teamKurz }: { e: HudZfEinblender; portrait: ReactNode; teamKurz: string }) {
@@ -277,7 +264,7 @@ export function zfProfilText(e: HudZfEtappe): string {
 /** „Etappe 2 von 3“ mit den drei Etappen davor, darauf und danach. Sitzt im Wertungsband des Standes. */
 export function ZfEtappenLeiste({ rf }: { rf: HudZfRundfahrt }) {
   return (
-    <span className="zfrf" data-testid="arena-zf-etappenleiste">
+    <span className="zfrf" data-testid="arena-zf-etappenleiste" title={rf.modus === "solo" ? "Es zählen die Punkte: Platz 1 bekommt 12, Platz 12 einen Punkt." : "Es zählt die Gesamtzeit aller Etappen. Wer im Feld zusammen ins Ziel kommt, hat die gleiche Zeit."}>
       <b className="zfrf-x">Etappe {rf.etappe} von {rf.von}</b>
       {rf.modus ? <b className="zfrf-m" data-testid="arena-zf-modus">{rf.modus === "solo" ? "Solo" : "Team"}</b> : null}
       {rf.satz.map((e) => (
@@ -286,7 +273,6 @@ export function ZfEtappenLeiste({ rf }: { rf: HudZfRundfahrt }) {
           {zfEtappeKurz(e)}
         </span>
       ))}
-      <em>{rf.modus === "solo" ? "Es zählen die Punkte: Platz 1 bekommt 12, Platz 12 einen Punkt." : "Es zählt die Gesamtzeit aller Etappen. Wer im Feld zusammen ins Ziel kommt, hat die gleiche Zeit."}</em>
     </span>
   );
 }
@@ -429,6 +415,34 @@ export function ZfRundfahrtEnde({ rf, zf, portrait }: { rf: HudZfRundfahrt; zf: 
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/**
+ * RUNDFAHRT, FELD-ETAPPE (R7, 15.12., Mockup public/mockups/zeitfahren-rundfahrt-14-12.html „Gruppenleiste“): die Gruppen auf der Strecke von vorn nach hinten (Spitze, Hauptfeld, Verfolger, Abgehängt)
+ * mit Punkten in Teamfarbe (weißer Ring = Angriff, kleiner Keil = führt, Pfeil = löst gerade ab) und dem Abstand zwischen zwei Gruppen in Sekunden. Reine Anzeige, die Engine rechnet (`stand.zf.feld`).
+ */
+export function ZfGruppenLeiste({ feld }: { feld: HudZfGruppe[] }) {
+  const klasse = (g: HudZfGruppe) => (g.name === "Spitze" || g.name === "Spitzengruppe" ? "spitze" : g.name === "Abgehängt" ? "hinten" : g.name === "Nachzügler" ? "nach" : g.name === "Verfolger" ? "verf" : "feld");
+  const eng = feld.length >= 5;
+  const kurz = (n: string) => (!eng ? n : n === "Spitzengruppe" ? "Spitze" : n === "Verfolger" ? "Verf." : n === "Abgehängt" ? "Abg." : n === "Nachzügler" ? "Nachz." : n);
+  return (
+    <div className={`zfgl${eng ? " eng" : ""}`} data-testid="arena-zf-gruppen" title="Gruppen auf der Strecke, von vorn nach hinten; die Zahl dazwischen ist der Abstand in Sekunden">
+      {feld.map((g, i) => (
+        <Fragment key={`${g.name}|${g.mitglieder[0]?.id ?? i}`}>
+          {i > 0 ? <span className="lue t" title={`${g.abM.toLocaleString("de-DE", { maximumFractionDigits: 1 })} m`}>{de1(g.ab)} s</span> : null}
+          <div className={`gr ${klasse(g)}`}>
+            <small>{kurz(g.name)} · {g.n}</small>
+            <div className="dots">
+              {g.mitglieder.map((m) => (
+                <i key={m.id} className={`${m.seite ? "g" : ""} ${m.angriff ? "att" : ""} ${m.fuehrt ? "fh" : ""} ${m.aus ? "aus" : ""}`} title={`${m.n}${m.aus ? " löst ab" : m.fuehrt ? " führt" : ""} · Kraft ${m.kraft} %`} />
+              ))}
+            </div>
+            <b>{g.mitglieder.some((m) => m.aus) ? `${g.mitglieder.find((m) => m.aus)?.n} löst ab` : g.n <= 3 ? g.mitglieder.map((m) => m.n).join(" · ") : `vorn: ${g.mitglieder[0].n}`}</b>
+          </div>
+        </Fragment>
+      ))}
     </div>
   );
 }

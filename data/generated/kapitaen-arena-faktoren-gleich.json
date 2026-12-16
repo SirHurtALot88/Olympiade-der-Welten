@@ -1,0 +1,26 @@
+{
+  "_hinweis": "Captain-Zuschlag der Arena nach dem Stempel formkartenStaerke 'neu' (16.12.): Ziel in JEDER Disziplin Beitrag etwa +30 % (Zeitdisziplinen Zeit x0,77), statt wie bisher x1,5. GROB GESCHAETZT aus der Messung vom 28.11. (docs/design/kapitaen-arena-28-11.md) und den Messwerten vom 16.12. (Zeitfahren, Spurt, Basketball, TDM); Obergrenze 0,5. Mit scripts/miss-kapitaen-arena.mjs nachmessen und hier nachziehen.",
+  "standard": 0.3,
+  "jeDisziplin": {
+    "basketball": 0.13,
+    "football": 0.1,
+    "breaking": 0.18,
+    "i-spy": 0.2,
+    "fechten": 0.23,
+    "takeshis-castle": 0.25,
+    "tdm": 0.26,
+    "spurt": 0.11,
+    "climbing": 0.11,
+    "eiskunstlauf": 0.38,
+    "tennis": 0.29,
+    "speed-schach": 0.3,
+    "wettessen": 0.37,
+    "gewichtheben": 0.4,
+    "hockey": 0.5,
+    "showcase": 0.5,
+    "mini-dm": 0.5,
+    "battlefield": 0.5,
+    "time-trial": 0.5,
+    "staffel": 0.5
+  }
+}

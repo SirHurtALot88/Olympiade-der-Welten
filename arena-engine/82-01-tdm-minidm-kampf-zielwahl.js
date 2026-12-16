@@ -96,7 +96,7 @@
     return f!=="alt";
   }
   // Zweck-Nummern der neuen Wuerfe (eigene Bereiche, s. mdffaZufall()).
-  const KZW_ZWECK={rauschen:40, schwach:41};
+  const KZW_ZWECK={rauschen:40, schwach:41, lage:42};
   const KZW_HOCH=1.6;
   const kzwDist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const kzwKlemme=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
@@ -107,6 +107,17 @@
     const atts=art==="tdm"?["intelligence","awareness"]:["dexterity","will"];
     const dv=(at)=>(E+kappa*((attr[at]||0)-E)-R)/R;
     return kzwKlemme(0.5+S*KZW[art].hebelKlug*atts.reduce((s,at)=>s+g(at)*dv(at),0),0,1);
+  }
+  // P8e: die gemalte Arena ist ein Rechteck 28 x 18 m mit abgerundeten Ecken (Radius 2,8 m, 61-10): im groesseren Feld stuenden Figuren in den Ecken sonst ausserhalb des Bodens (in der Tribuene).
+  // Das Feld (Leinwandpunkte 1240 x 470 = 28 x 18 m) bekommt dieselben Rundungen (`ecke` Meter Radius); wer in einer Ecke ausserhalb liegt, wird auf den Kreisbogen gesetzt.
+  function kzwEckenKlemme(k){
+    const E=KZW_KOERPER.flaeche.ecke, F=KZW.tdm.feld, FH=KZW_KOERPER.flaeche, mx=28/1240, my=18/470;
+    const xa=F.x0*mx, xb=F.x1*mx, ya=FH.y0*my, yb=FH.y1*my, cx=(xa+xb)/2, cy=(ya+yb)/2, hw=(xb-xa)/2-E, hh=(yb-ya)/2-E;
+    const gx=k.x*mx, gy=k.y*my, qx=Math.abs(gx-cx)-hw, qy=Math.abs(gy-cy)-hh;
+    if(qx<=0||qy<=0)return;
+    const d=Math.hypot(qx,qy); if(d<=E)return;
+    const f=E/d;
+    k.x=(cx+Math.sign(gx-cx)*(hw+qx*f))/mx; k.y=(cy+Math.sign(gy-cy)*(hh+qy*f))/my;
   }
   // Startaufstellung. TDM: zwei Linien, die sich auf Armlaenge gegenueberstehen (der Anmarsch dorthin ist Anzeige, s.
   // tdmReplayStarten); Mini-DM: vier Plaetze auf einem Kreis (oben, rechts, unten, links wie die Buehne).
@@ -144,8 +155,143 @@
     rempler:Object.freeze({abstand:68, lauf:150, quer:38, warte:40, wartePaar:30, max:1}), // Rempler: ein Nahkaempfer laeuft auf seinem Weg in einen ANDEREN Gegner (Weg mindestens `lauf`, Gegner hoechstens `quer` neben dem Weg), danach `warte` Takte Pause
     ziel:Object.freeze({fokusMind:0.8, jagd:0.9, bedroht:0.5, naheHeiler:0.4, fern:312, fernStraf:0.8, nichtRan:1.4, nichtRanAb:25}), // Zielwahl nach Rolle (Gewichte in der Abwaegung von kzwWahl) und Neubewertung
     breiter:45,                                           // das Feld ist im Koerper-Modus oben und unten um so viel breiter (Platz fuer eine Front statt eines Haufens)
-    start:Object.freeze({x0:340, reihe:95, zeile:92})     // Startreihen je Rolle: vorn Nahkampf, dann Fern/Magie, ganz hinten Heiler
+    start:Object.freeze({x0:340, reihe:95, zeile:92}),    // Startreihen je Rolle: vorn Nahkampf, dann Fern/Magie, ganz hinten Heiler
+    // P8b (15.12.): HEILEN, ABFANGEN, SUPPORT -- nur im Format "respawn" (Hebel `tdmSupport("alt")` rechnet den Stand davor).
+    // HEILEN: ein Heiler (Rolle "heiler") heilt im SELBEN MASS, wie er Schaden machen wuerde (Wucht x Muedigkeit x Befehl x Trefferchance x (1 - Grunddeckung)), und schlaegt in dem Takt nicht selbst zu.
+    //   `reich`: Abstand zum Patienten (Leinwandpunkte, 88 = 2 m, wie die 2-m-Regel der Kontakte), `ring`: so weit hinter dem Patienten (zur eigenen Seite) steht er, `ab`: ab so viel fehlendem Leben ist einer Patient,
+    //   `wert`: Gutschrift im Impact je geheilter Lebenseinheit (1 = wie Schaden).
+    heilen:Object.freeze({reich:88, ring:72, ab:0.12, faktor:1, wert:1}),
+    // ABFANGEN: ein Nahkaempfer stellt sich zwischen einen bedrohten Mitspieler (Schuetzling) und den Angreifer (`platz` Punkte vom Schuetzling zum Angreifer hin) und faengt einen Treffer auf ihn
+    //   mit Chance `p` (+ Klugheit) ab (hoechstens einen je Takt); der Schaden trifft ihn mit SEINER Deckung. `reich`: Abstand zum Schuetzling beim Abfangen (2 m), `schlag`: so nah muss er am Gegner
+    //   sein, um selbst zuzuschlagen, `wert`: Gutschrift im Impact je abgefangener Schadenseinheit (Haelfte, er zahlt mit dem Treffer), `warte`: nach einem Abfangen steht er so viele Takte (inkl. dem naechsten) nicht wieder bereit.
+    schutz:Object.freeze({platz:62, reich:88, schlag:92, p:0.3, pKlug:0.3, wert:0.5, warte:4}),
+    // WER MACHT WAS (7.1 des Konzepts kampfsystem-leicht): Nutzen = Lage x Neigung + Dranbleiben - Risiko (+ Beziehung, hoechstens +-0,3, bisher ohne Daten = 0). Alles Gewichte, keine Quoten.
+    lage:Object.freeze({angriff:0.7, angriffHeiler:0.3, dran:0.15, risiko:0.07, rauschen:0.5, beziehungMax:0.3, doppelt:0.8, robustMin:0.8, robustMax:1.25}),
+    neigung:Object.freeze({
+      heilen:Object.freeze({beschuetzer:1.3, bollwerk:1.1, opportunist:0.95, schleicher:0.85, duellant:0.8, draufgaenger:0.75}),
+      schuetzen:Object.freeze({beschuetzer:1.5, bollwerk:1.3, duellant:0.8, draufgaenger:0.6, opportunist:0.6, schleicher:0.5}),
+      angreifen:Object.freeze({draufgaenger:1.4, duellant:1.2, opportunist:1.1, schleicher:1.1, bollwerk:0.9, beschuetzer:0.8})
+    }),
+    weich:Object.freeze({heiler:0.5, fern:0.4, assassine:0.15, nah:0.15}),   // wie schutzbeduerftig eine Rolle ist (Teil der Lage "Schutz")
+    // P8c (15.12.): FRONT-LINIE UND RUECKZUG -- nur im Format "respawn" (Hebel `tdmFront("alt")` rechnet den Stand von P8b).
+    // LINIE: die Nahkaempfer verteilen sich auf Bahnen quer zum Feld (`zeile` Punkte Abstand, `laneZug` Anteil des Weges zur Bahn je Takt) statt in der Mitte zu klumpen; Verbuendete halten `abstand` Punkte Mindestabstand (P8a: 58).
+    // HEILER: stehen mindestens `hinter` Punkte hinter dem Schwerpunkt der eigenen Nahkaempfer (auch beim Heilen), und weichen aus, wenn ein Gegner naeher als `flucht` kommt.
+    // RUECKZUG: wer unter `rueckAb` seines Lebens faellt und einen lebenden Heiler hat, zieht sich zu ihm zurueck (schlaegt dabei nicht), bis `rueckBis` oder hoechstens `rueckMax` Takte, danach `rueckWarte` Takte Pause; der Heiler sieht ihn bevorzugt (`rueckLage`).
+    // AUSWEICHEN (Kiting): ein Fernkaempfer/Magier (oder ein Heiler, der nicht heilt), dem ein gegnerischer Nahkaempfer naeher als `gefahr` kommt, weicht `weg` Punkte aus (weniger als ein Normalschritt) und zielt in dem Takt nicht; danach `warte` Takte Pause.
+    front:Object.freeze({zeile:84, laneZug:0.7, abstand:72, hinter:90, flucht:110, rueckAb:0.35, rueckBis:0.6, rueckMax:8, rueckWarte:10, rueckLage:0.25, rueckPlatz:58, gefahr:150, weg:140, warte:3, wand:80, meldeAlle:3}),
+    ziel2:Object.freeze({hinterFront:0.8, hinterAb:60}),   // P8c: ein Nahkaempfer nimmt lieber die gegnerische Front als einen Fernkaempfer/Heiler hinter ihr (Abzug, wenn das Ziel mindestens `hinterAb` Punkte hinter dem Schwerpunkt der gegnerischen Nahkaempfer steht)
+    // P8d (15.12.): ZWEIKAEMPFE STATT KNAEUEL -- nur im Format "respawn" und nur mit Front (Hebel `tdmPaare("alt")` rechnet den Stand von P8c).
+    // Ein Nahkaempfer nimmt lieber den Gegner SEINER Bahn (jede Bahn ist `quer` Punkte je 100 Punkte seitlichen Abstand teurer, erst ab `querAb`) und ungern einen, den schon Mitspieler angehen
+    // (`zweiter` fuer den zweiten Angreifer, `dritter` zusaetzlich ab dem dritten): so entstehen Paarungen ueber die Bahnen und Kleingruppen (zwei auf einen) statt eines Haufens in der Mitte.
+    // Ein angeschlagener Gegner bleibt Ziel (Schwachstelle) und ein Ziel, das schon fast tot ist (unter `schlussAb` Leben), zaehlt nicht als ueberlaufen.
+    paar:Object.freeze({zweiter:0.5, dritter:1.2, quer:0.8, querAb:40, schlussAb:0.25}),
+    beziehung:0.3,   // Zielwahl: Freund/Rivale hoechstens +-0,3 (Haken `kzwBeziehung`; B4 15.12.: Datenquelle = Spieler-Beziehungen, nur hinter dem Stempel spielerBeziehungenRegel; ohne Daten 0). P8c hatte 0,2 (ohne Daten wirkungslos).
+    // P8e (15.12.): GROESSERE KAMPFFLAECHE -- nur im Format "respawn" und nur mit Front (Hebel `tdmFlaeche("alt")` rechnet den Stand von P8d).
+    // Im Koerper-Modus nutzt das Feld die ganze gemalte Tiefe der Arena (y `y0` bis `y1` statt 105 bis 435; die Arena ist 18 m tief, die Leinwand 470 Punkte) und haelt seine Mitte bei `mitteY`;
+    // die Bahnen der Nahkaempfer liegen dadurch weiter auseinander (bei sechs Nahkaempfern etwa 70 statt 55 Punkte). `zeileMax`: so weit liegen zwei Bahnen hoechstens auseinander.
+    // REVIER: ein Zweikampf (zwei Nahkaempfer gehen sich gegenseitig an) trifft sich nicht mehr in der Mitte zwischen den beiden, sondern wandert je Takt um `revierZug` zum Revier seiner Bahn
+    // (y = Mittel der beiden Bahnen, x = Feldmitte, je Bahn um `versatz` Punkte nach hinten versetzt: eine schraege Linie, die in der Iso-Ansicht quer durchs Bild laeuft): die Zweikaempfe liegen verteilt ueber das Feld statt aufeinander.
+    flaeche:Object.freeze({y0:36, y1:452, mitteY:244, zeileMax:96, revierZug:0.8, versatz:130, quer:2.4, hinterFront:3.2, nahMax:86, ecke:3.4})
   });
+  // P8c: Messhebel `window.__arena.tdmFront("alt"|"neu"|null)`; ohne Hebel gilt "neu" (im Format respawn).
+  let TDM_FRONT_EXPLIZIT=null;
+  const tdmFrontAktiv=()=>TDM_FRONT_EXPLIZIT!=="alt";
+  // P8d: Messhebel `window.__arena.tdmPaare("alt"|"neu"|null)`; ohne Hebel gilt "neu" (im Format respawn, mit Front).
+  let TDM_PAARE_EXPLIZIT=null;
+  const tdmPaareAktiv=()=>TDM_PAARE_EXPLIZIT!=="alt"&&tdmFrontAktiv();
+  // P8e: Messhebel `window.__arena.tdmFlaeche("alt"|"neu"|null)`; ohne Hebel gilt "neu" (im Format respawn, mit Front).
+  let TDM_FLAECHE_EXPLIZIT=null;
+  const tdmFlaecheAktiv=()=>TDM_FLAECHE_EXPLIZIT!=="alt"&&tdmFrontAktiv();
+  // P9 (15.12., Chris 14.12.: benutzbare Hindernisse und Fallen, z. B. durch eine Pappwand brechen): HINDERNISSE IM GEFECHT -- nur im Format "respawn" und nur mit der Flaeche von P8e
+  // (Hebel `tdmHindernis("alt")` rechnet den Stand von P8e Zeichen fuer Zeichen; der Rueckweg des ganzen Formats bleibt `tdmFormat` alt).
+  // PAPPWAND (zwei, punktsymmetrisch zur Feldmitte): drei Pappen (Segmente) nebeneinander in der Tiefe (y), `dick` Punkte dick. Ein Segment haelt `hp` Schaden und bricht dann; ein gebrochenes Segment ist ein
+  // DURCHGANG. Intakte Segmente sperren Wege (wer drueberlaufen wuerde, bleibt davor stehen und umgeht die Wand, wenn das Ende hoechstens `umweg` Punkte entfernt ist, sonst schlaegt er die Wand ein) und
+  // DECKEN: jeder Schlag und Schuss, dessen Linie ein intaktes Segment kreuzt, trifft die Wand statt des Ziels (Schaden = Wucht x Muedigkeit x Befehl, ohne Trefferwurf: Pappe weicht nicht aus).
+  // STACHELFALLE (eine, Mitte): feste Uhr, jeden `periode`-ten Takt (ab `phase`), im Takt davor die Vorwarnung (rote Platten). Wer am Ende des Auslose-Taktes in der Ellipse steht, kann mit Chance
+  // `ausweich` + `ausweichKlug` x Klugheit ueber die Stacheln springen (bleibt stehen, kein Schaden), sonst trifft ihn `schaden` x Stand (Schutz nach der Rueckkehr mindert wie bei Schlaegen). ALLE treffen, auch das eigene Team; kein Schuetze,
+  // also kein K.o.-Punkt fuer jemanden (`wer` leer).
+  const KZW_HIND=Object.freeze({
+    wand:Object.freeze({l:117, seg:3, hp:30, dick:9, rand:10, umweg:64, gleit:80}),
+    waende:Object.freeze([Object.freeze({x:560,y:120}), Object.freeze({x:680,y:368})]),
+    falle:Object.freeze({x:620, y:244, rx:84, ry:52, periode:9, phase:6, schaden:0.14, ausweich:0.25, ausweichKlug:0.4})
+  });
+  let TDM_HINDERNIS_EXPLIZIT=null;
+  const tdmHindernisAktiv=()=>TDM_HINDERNIS_EXPLIZIT!=="alt"&&tdmFlaecheAktiv();
+  let KZW_HIND_STAND=null;   // der Stand des laufenden Gefechts (null = keine Hindernisse); wird zu Beginn jedes Respawn-Gefechts gesetzt
+  const KZW_ZWECK_FALLE=43;
+  function kzwHindernisNeu(){
+    const W=KZW_HIND.wand, n=W.seg;
+    return {waende:KZW_HIND.waende.map(w=>({x:w.x, y:w.y, seg:Array.from({length:n},()=>({hp:W.hp, hp0:W.hp, bruch:null}))})), falle:Object.assign({},KZW_HIND.falle)};
+  }
+  // Das Protokoll-Abbild (Anzeige liest daraus die Lage; nichts davon rechnet).
+  function kzwHindernisBeschreibung(H){
+    const W=KZW_HIND.wand;
+    return {l:W.l, dick:W.dick, seg:W.seg, hp0:W.hp, waende:H.waende.map(w=>({x:w.x,y:w.y})), falle:Object.assign({},H.falle)};
+  }
+  // y-Bereich eines Segments: Segment 0 liegt im Bild links unten (grosses y), Segment `seg-1` rechts oben.
+  function kzwWandSegY(w,j){ const W=KZW_HIND.wand, s=W.l/W.seg, y0=w.y-W.l/2+(W.seg-1-j)*s; return {y0,y1:y0+s,yc:y0+s/2}; }
+  function kzwWandSegVon(w,y){ const W=KZW_HIND.wand, s=W.l/W.seg; return Math.max(0,Math.min(W.seg-1,W.seg-1-Math.floor((y-(w.y-W.l/2))/s))); }
+  const kzwWandIntakt=(w,j)=>w.seg[j].hp>0;
+  // Liegt y im Bereich der Wand (mit `rand` Punkten Koerperbreite)?
+  function kzwWandImBereich(w,y){ const W=KZW_HIND.wand; return y>=w.y-W.l/2-W.rand&&y<=w.y+W.l/2+W.rand; }
+  // Die erste intakte Wand-Pappe, die die Linie a->b kreuzt (nach Naehe zu a), sonst null. Kreuzen = beide Enden auf verschiedenen Seiten der Wandebene x = w.x.
+  function kzwWandKreuzung(H,a,b){
+    let best=null, bd=Infinity;
+    for(let wi=0;wi<H.waende.length;wi++){
+      const w=H.waende[wi], da=a.x-w.x, db=b.x-w.x;
+      if(!(da*db<0))continue;
+      const u=da/(da-db), y=a.y+(b.y-a.y)*u;
+      if(!kzwWandImBereich(w,y))continue;
+      const j=kzwWandSegVon(w,y); if(!kzwWandIntakt(w,j))continue;
+      if(u<bd){ bd=u; best={wi,j,y}; }
+    }
+    return best;
+  }
+  // Wege sperren: wer in diesem Takt durch eine intakte Pappe liefe, bleibt davor stehen (Seite, von der er kam). Danach: liegt das naechste Ende/der naechste Durchgang hoechstens `umweg` entfernt, gleitet er dorthin
+  // (`gleit` je Takt), sonst steht er und schlaegt die Wand ein (x.wandSchlag). Setzt k.x/k.y; `alt` = Orte vom Taktbeginn.
+  function kzwWandStoss(H,angriffe,alle,alt){
+    const W=KZW_HIND.wand, xa=new Map(angriffe.map(x=>[x.A,x]));
+    for(const k of alle){
+      if(k.raus)continue;
+      const a=alt.get(k); if(!a)continue;
+      for(let wi=0;wi<H.waende.length;wi++){
+        const w=H.waende[wi];
+        const seite=a.x<w.x?-1:1, innen=Math.abs(k.x-w.x)<W.dick+W.rand*0.5;
+        const quer=(a.x-w.x)*(k.x-w.x)<0;
+        if(!quer&&!innen)continue;
+        let y=k.y, j=null;
+        // gesperrt, wenn der Weg die Ebene in einer intakten Pappe kreuzt ODER der Endpunkt in der Pappe steht
+        if(quer){ const u=(a.x-w.x)/((a.x-w.x)-(k.x-w.x)), yq=a.y+(k.y-a.y)*u; if(kzwWandImBereich(w,yq)&&kzwWandIntakt(w,kzwWandSegVon(w,yq))){ y=yq; j=kzwWandSegVon(w,yq); } }
+        if(j==null&&innen&&kzwWandImBereich(w,k.y)&&kzwWandIntakt(w,kzwWandSegVon(w,k.y)))j=kzwWandSegVon(w,k.y);
+        if(j==null)continue;
+        k.x=w.x+seite*(W.dick+W.rand); k.y=y;
+        const x=xa.get(k); if(!x)continue;
+        // Weg ums Ende oder durch den naechsten Durchgang: Rand eines intakten Abschnitts, der am naechsten liegt
+        let ziel=null, dd=Infinity;
+        const kand=[w.y-W.l/2-W.rand-8, w.y+W.l/2+W.rand+8];
+        for(let s=0;s<W.seg;s++)if(!kzwWandIntakt(w,s))kand.push(kzwWandSegY(w,s).yc);
+        for(const c of kand){ const d=Math.abs(c-y); if(d<dd){ dd=d; ziel=c; } }
+        if(dd<=W.umweg){ const s=Math.sign(ziel-y)||1; k.y=y+s*Math.min(dd,W.gleit); x.wandUmweg=true; }
+        else x.wandSchlag={wi,j};
+      }
+    }
+  }
+  // Schaden an einer Pappe; true, wenn sie dabei bricht.
+  function kzwWandSchaden(H,wi,j,dmg,t){
+    const sg=H.waende[wi].seg[j]; if(sg.hp<=0)return false;
+    sg.hp-=dmg; if(sg.hp<=0){ sg.hp=0; sg.bruch=t; return true; }
+    return false;
+  }
+  // Die Falle: zeitlich bestimmt, ohne Wuerfel. Auslosetakt: t >= phase und (t-phase) % periode == 0.
+  const kzwFalleAuslosen=(t)=>{ const F=KZW_HIND.falle; return t>=F.phase&&(t-F.phase)%F.periode===0; };
+  const kzwFalleDrin=(F,k)=>{ const dx=(k.x-F.x)/F.rx, dy=(k.y-F.y)/F.ry; return dx*dx+dy*dy<=1; };
+  // Die Senkrechte Ausdehnung des Feldes: {lo, hi, mitte}. Ohne Koerper-Modus (oder mit Hebel "alt") bleibt es beim Feld von P8d/P8c (y0/y1 plus `breiter`).
+  function kzwFeldHoehe(koerper){
+    const K=KZW.tdm.feld, KK=KZW_KOERPER;
+    if(koerper&&tdmFlaecheAktiv())return {lo:KK.flaeche.y0,hi:KK.flaeche.y1,mitte:KK.flaeche.mitteY,neu:true};
+    const br=koerper?KK.breiter:0;
+    return {lo:K.y0-br,hi:K.y1+br,mitte:K.mitteY,neu:false};
+  }
   // Rollengruppe: "nah" (Nahkampf und alles ohne Rolle), "assassine", "fern" (Fernkampf, Magie), "heiler".
   function kzwKoerperArt(k){
     const r=k&&k.rolle;
@@ -154,7 +300,7 @@
   const kzwKoerperNah=(k)=>{ const a=kzwKoerperArt(k); return a==="nah"||a==="assassine"; };
   // Startaufstellung nach Rolle: Reihen von vorn nach hinten (Nahkampf mit den Assassinen aussen, Fern/Magie, Heiler), je Seite gespiegelt. Leere Reihen entfallen.
   function kzwStartTdmKoerper(kaempfer,N){
-    const MITTE_X=KZW.tdm.feld.mitteX, MITTE_Y=KZW.tdm.feld.mitteY, S=KZW_KOERPER.start;
+    const MITTE_X=KZW.tdm.feld.mitteX, S=KZW_KOERPER.start;
     for(let s=0;s<N;s++){
       const eigene=kaempfer.filter(k=>k.side===s), richtung=s%2===0?-1:1;
       const nahA=eigene.filter(k=>kzwKoerperArt(k)==="nah"), ass=eigene.filter(k=>kzwKoerperArt(k)==="assassine");
@@ -163,8 +309,8 @@
       const reihen=[vorn, eigene.filter(k=>kzwKoerperArt(k)==="fern"), eigene.filter(k=>kzwKoerperArt(k)==="heiler")].filter(r=>r.length);
       reihen.forEach((reihe,ri)=>reihe.forEach((k,i)=>{
         k.x=MITTE_X+richtung*(S.x0+ri*S.reihe);
-        const br=KZW_KOERPER.breiter, zl=Math.min(S.zeile,(KZW.tdm.feld.y1-KZW.tdm.feld.y0+2*br)/Math.max(1,reihe.length));
-        k.y=kzwKlemme(MITTE_Y+(i-(reihe.length-1)/2)*zl,KZW.tdm.feld.y0-br,KZW.tdm.feld.y1+br);
+        const FH=kzwFeldHoehe(true), zl=Math.min(S.zeile,(FH.hi-FH.lo)/Math.max(1,reihe.length));
+        k.y=kzwKlemme(FH.mitte+(i-(reihe.length-1)/2)*zl,FH.lo,FH.hi);
       }));
     }
   }
@@ -216,16 +362,104 @@
         // NEUBEWERTUNG: ein Ziel, das ausser Reichweite eines Schritts liegt, wird abgewertet; ein Ziel, dem A schon nachlaeuft, ohne ranzukommen (letzter Takt nicht
         // erreicht und dem Ziel kaum naeher), wird stark abgewertet (er laeuft zu schnell weg) -- A priorisiert um.
         const KK=KZW_KOERPER.ziel, ra=kzwKoerperArt(A), rb=B.rolle;
+        wk-=KZW_KOERPER.beziehung*kzwBeziehung(A,B);   // P8c/B4: Freund als Gegner weniger gern, Rivale lieber (hoechstens +-0,3)
         wk-=KK.fokusMind*q*G.fokus*fokus;   // weniger Fokusfeuer: jeder nimmt eher den Gegner seiner Bahn, so entsteht eine Front statt eines Haufens
         if(ra==="assassine"&&(rb==="fernkampf"||rb==="magie"||rb==="heiler"))wk+=KK.jagd;
         if(ra==="fern"&&bedroht)wk+=KK.bedroht;
         if(ra==="heiler")wk+=KK.naheHeiler*naehe;
         if((ra==="nah"||ra==="assassine")&&d[i]>KK.fern)wk-=KK.fernStraf;
+        if(ra==="nah"&&(rb==="heiler"||rb==="fernkampf"||rb==="magie")&&tdmFrontAktiv()){
+          // P8c: echte Front -- wer hinter der gegnerischen Linie steht, wird erst nach ihr gewaehlt (Assassinen jagen ihn trotzdem)
+          const nahB=alle.filter(C=>!C.raus&&C.side===B.side&&kzwKoerperNah(C));
+          if(nahB.length){ const richt=B.side%2===0?1:-1, cx=nahB.reduce((q,C)=>q+C.x,0)/nahB.length; if((cx-B.x)*richt>=KZW_KOERPER.ziel2.hinterAb)wk-=tdmFlaecheAktiv()?KZW_KOERPER.flaeche.hinterFront:KZW_KOERPER.ziel2.hinterFront; }   // P8e: im groesseren Feld bleibt die Front staerker vor
+        }
+        if(ra==="nah"&&tdmPaareAktiv()){
+          // P8d: Zweikampf statt Knaeuel -- der Gegner der eigenen Bahn, und nicht der, den schon zwei Mitspieler angehen
+          const PP=KZW_KOERPER.paar, dy=Math.abs(A.y-B.y), anz=verbuendete.filter(C=>C.kzwZiel===B.kzwI&&kzwKoerperNah(C)).length;
+          wk-=(tdmFlaecheAktiv()&&kzwKoerperNah(B)?KZW_KOERPER.flaeche.quer:PP.quer)*Math.max(0,dy-PP.querAb)/100;   // P8e: mit der groesseren Flaeche zaehlt die Bahn gegen Nahkaempfer staerker (Heiler/Fernkaempfer nicht: sonst wuerden sie oefter angegriffen)
+          if(B.stand>=B.stand0*PP.schlussAb){ if(anz>=1)wk-=PP.zweiter; if(anz>=2)wk-=PP.dritter; }
+        }
         if((ra==="nah"||ra==="assassine")&&A.kzwZiel===B.kzwI&&A.kzwKomme===false&&A.kzwAbst0!=null&&(A.kzwAbst0-d[i])<KK.nichtRanAb)wk-=KK.nichtRan;
       }
       if(wk>bestWert){ bestWert=wk; best=B; }
     });
     return {ziel:best, schwach:false};
+  }
+  // P8b UNTERSTUETZUNG (15.12.): wer heilt, wer schuetzt, wer greift an? Jede Figur bewertet in jedem Takt neu: Nutzen = Lage x Neigung + Dranbleiben - Risiko (+ Beziehung). Die Persoenlichkeit
+  // ist nur ein Gewicht (Neigung), nie ein Schalter; die Figuren sehen einander (wer schon schuetzt, senkt die Lage fuer den Naechsten); Klugheit steuert, wie genau die Lage gelesen wird
+  // (kluge lesen sie richtig, die anderen verschaetzen sich mit einem festen Wurf, `KZW_ZWECK.lage`, kein neuer Wurf an alten Stellen). Keine Quoten: wie viele heilen oder schuetzen, ergibt sich aus der Lage.
+  // `angriffe` = [{A, ziel}] dieses Taktes (nur Stehende, Ziele schon gewaehlt). Aendert die Eintraege: {heilen:true, patient:P} bzw. {schutz:Z, ziel:T}, immer mit `bez` (der Mitspieler, an dem die Figur klebt).
+  // Beziehung (Freund in Gefahr zieht an, Rivale als Ziel zieht an, hoechstens +-0,3): `kzwBeziehung(A,B)`.
+  // P8c/B4: Freund (+) und Rivale (-) je Kaempfer als Zahl -1..1, aus `A.beziehung[<Name von B>]` (optional am Kaempfer, aus dem Spielerobjekt `beziehungen`; die App fuellt es aus
+  // `seasonState.spielerBeziehungen` NUR bei aktivem Stempel spielerBeziehungenRegel, `lib/foundation/battle-arena/arena-kader-adapter.ts`). Die Zahl ist die Staerke der Stufe / 0,3
+  // (Rivale/Freund ab Wert 30: 0,33; Erzfeind/Bund ab 60: 1); die Posten oben multiplizieren sie mit `beziehungMax`/`beziehung` (hoechstens 0,3). Ohne Daten 0, dann rechnet nichts anders.
+  const kzwBeziehung=(A,B)=>{ const m=A&&A.beziehung, v=m&&B?m[B.n]:0; return typeof v==="number"?kzwKlemme(v,-1,1):0; };
+  function kzwUnterstuetzung(angriffe,alle,t,wurf){
+    const KK=KZW_KOERPER, L=KK.lage, N=KK.neigung, Z=KZW_ZWECK, K=KZW.tdm;
+    const neig=(tab,A)=>N[tab][A.pers]||1;
+    const rausch=(A,B)=>(wurf(A.kzwI*16+B.kzwI,t,Z.lage)-0.5)*(1-(A.klug!=null?A.klug:0.5))*L.rauschen;
+    const seite=(s)=>alle.filter(k=>!k.raus&&k.side===s);
+    for(const k of alle)if(k.kzwAbfangWarte>0)k.kzwAbfangWarte--;
+    const mittelStand=new Map(); for(const s of new Set(alle.map(k=>k.side))){ const l=seite(s); mittelStand.set(s,l.length?l.reduce((a,k)=>a+k.stand0,0)/l.length:1); }
+    const robust=(A)=>kzwKlemme(A.stand0/mittelStand.get(A.side),L.robustMin,L.robustMax);
+    const feindeAuf=(P)=>angriffe.filter(x=>x.A.side!==P.side&&x.ziel===P&&!x.heilen);   // wer geht P in diesem Takt an
+    const patientenZahl=new Map(), schuetzlingZahl=new Map();
+    // 1) HEILER (reine Heiler): Patient waehlen oder weiter angreifen.
+    for(const x of angriffe){
+      const H=x.A; if(kzwKoerperArt(H)!=="heiler")continue;
+      const reichw=K.schritt+KK.heilen.reich;
+      let best=null, bestU=-Infinity;
+      for(const P of seite(H.side)){
+        if(P===H||P.stand<=0)continue;
+        const fehl=1-P.stand/P.stand0; if(fehl<KK.heilen.ab)continue;
+        const d=kzwDist(H,P); if(d>reichw)continue;
+        const bedroht=Math.min(1,0.5*feindeAuf(P).length);
+        const nah=alle.filter(k=>!k.raus&&k.side!==H.side&&kzwDist(k,P)<140).length;
+        const lage=kzwKlemme(0.85*fehl+0.2*bedroht+(P.kzwRueck>0?KK.front.rueckLage:0),0,1)*(1-0.35*d/reichw)/(1+L.doppelt*(patientenZahl.get(P)||0));   // P8c: wer sich zurueckzieht, wird bevorzugt
+        const u=lage*neig("heilen",H)+(H.kzwHeilFuer===P.kzwI?L.dran:0)-L.risiko*nah*(1.3-(neig("angreifen",H)-0.8))+rausch(H,P)+L.beziehungMax*kzwBeziehung(H,P);
+        if(u>bestU){ bestU=u; best=P; }
+      }
+      const uAng=L.angriffHeiler*neig("angreifen",H)+(H.kzwHeilFuer==null?L.dran:0);
+      if(best&&bestU>uAng){ x.heilen=true; x.patient=best; x.bez=best; x.ziel=best; patientenZahl.set(best,(patientenZahl.get(best)||0)+1); H.kzwHeilFuer=best.kzwI; }
+      else H.kzwHeilFuer=null;
+    }
+    // 2) SCHUETZER (Nahkaempfer): einen bedrohten Mitspieler decken oder angreifen. Wer am staerksten dazu neigt, entscheidet zuerst, die Naechsten sehen das.
+    const schuetzer=angriffe.filter(x=>!x.heilen&&!x.rueck&&kzwKoerperArt(x.A)==="nah").sort((a,b)=>neig("schuetzen",b.A)*robust(b.A)-neig("schuetzen",a.A)*robust(a.A)||a.A.kzwI-b.A.kzwI);
+    for(const x of schuetzer){
+      const D=x.A;
+      if(D.kzwAbfangWarte>0){ D.kzwSchutzFuer=null; continue; }   // gerade abgefangen: noch nicht wieder bereit
+      const reichw=K.schritt+KK.schutz.reich;
+      let best=null, bestU=-Infinity, bestT=null;
+      for(const W of seite(D.side)){
+        if(W===D||W.stand<=0)continue;
+        const E=feindeAuf(W); if(!E.length)continue;
+        const d=kzwDist(D,W); if(d>reichw)continue;
+        const vul=kzwKlemme(KK.weich[kzwKoerperArt(W)]+0.6*(1-W.stand/W.stand0),0,1);
+        const bedrohung=Math.min(1,0.6*E.length);
+        const lage=bedrohung*vul*(1-0.4*d/reichw)/(1+L.doppelt*(schuetzlingZahl.get(W)||0));
+        const risiko=L.risiko*(1-D.stand/D.stand0)*4;
+        const u=lage*neig("schuetzen",D)*robust(D)+(D.kzwSchutzFuer===W.kzwI?L.dran:0)-risiko+rausch(D,W)+L.beziehungMax*kzwBeziehung(D,W);
+        if(u>bestU){ bestU=u; best=W; bestT=E.slice().sort((p,q)=>kzwDist(p.A,W)-kzwDist(q.A,W)||p.A.kzwI-q.A.kzwI)[0].A; }
+      }
+      const uAng=L.angriff*neig("angreifen",D)*(kzwDist(D,x.ziel)<=KK.nah.leine?1:0.6)+(D.kzwSchutzFuer==null?L.dran:0);
+      if(best&&bestU>uAng){ x.schutz=best; x.bez=best; x.ziel=bestT; x.schwach=false; schuetzlingZahl.set(best,(schuetzlingZahl.get(best)||0)+1); D.kzwSchutzFuer=best.kzwI; }
+      else D.kzwSchutzFuer=null;
+    }
+  }
+  // P8c RUECKZUG: wer angeschlagen ist und einen lebenden Heiler hat, zieht sich zu ihm zurueck (Eintrag `x.rueck` = der Heiler, `x.rueckStart` im ersten Takt). Haelt hoechstens `rueckMax` Takte, danach `rueckWarte` Takte Pause.
+  // Entscheidung auf dem Stand vom Taktbeginn, vor kzwUnterstuetzung (wer sich zurueckzieht, deckt niemanden).
+  function kzwRueckzug(angriffe,alle){
+    const F=KZW_KOERPER.front;
+    for(const k of alle)if(k.kzwRueckWarte>0)k.kzwRueckWarte--;
+    for(const x of angriffe){
+      const A=x.A; if(kzwKoerperArt(A)==="heiler")continue;
+      const H=alle.filter(h=>!h.raus&&h.side===A.side&&h!==A&&kzwKoerperArt(h)==="heiler").sort((p,q)=>kzwDist(p,A)-kzwDist(q,A)||p.kzwI-q.kzwI)[0];
+      const anteil=A.stand/A.stand0;
+      let aktiv=A.kzwRueck>0;
+      if(aktiv){ A.kzwRueck--; if(!H||anteil>=F.rueckBis||A.kzwRueck<=0){ aktiv=false; A.kzwRueck=0; A.kzwRueckWarte=F.rueckWarte; } }
+      else if(H&&anteil<F.rueckAb&&!(A.kzwRueckWarte>0)){ aktiv=true; A.kzwRueck=F.rueckMax; x.rueckStart=true; }
+      if(aktiv)x.rueck=H;
+    }
   }
   // DIE LAUFWEGE EINES TAKTES. `angriffe` = [{A, ziel}] (nur aktive Angreifer). Zwei, die sich gegenseitig angehen, treffen
   // sich in der Mitte; wer jemanden angeht, der selbst steht oder schon gebunden ist, laeuft an einen Platz im Kreis um dessen
@@ -234,21 +468,51 @@
   // wer seinen Platz erreicht hat (`x.reicht`) -- sonst laeuft er an. Setzt k.x/k.y.
   function kzwBewegen(art,angriffe,alle,koerper){
     const K=KZW[art], KK=KZW_KOERPER;
+    const front=!!koerper&&tdmFrontAktiv(), FF=KK.front;   // P8c
     const alt=new Map(alle.map(k=>[k,{x:k.x,y:k.y}]));
     const zielVon=new Map(angriffe.map(x=>[x.A,x.ziel]));
     const neuOrt=new Map();
     for(const k of alle)if(!k.raus&&!zielVon.has(k))neuOrt.set(k,alt.get(k));
+    let bahnAnz=0; const bahn=new Map(), bahnNr=new Map();   // P8c: Bahn (y) je Nahkaempfer der Front, nach der Reihenfolge von oben nach unten (bahnNr: ihre Nummer, P8e)
+    if(front){
+      for(const k of alle)if(k.kzwKiteWarte>0)k.kzwKiteWarte--;
+      const FH=kzwFeldHoehe(true), hoehe=FH.hi-FH.lo, zeileMax=FH.neu?KK.flaeche.zeileMax:FF.zeile;   // P8e: groesseres Feld, Bahnen weiter auseinander
+      for(const s of new Set(alle.map(k=>k.side))){
+        const l=alle.filter(k=>!k.raus&&k.side===s&&kzwKoerperArt(k)==="nah").sort((p,q)=>alt.get(p).y-alt.get(q).y||p.kzwI-q.kzwI), zl=Math.min(zeileMax,hoehe/Math.max(1,l.length));
+        bahnAnz=Math.max(bahnAnz,l.length); l.forEach((k,i)=>{ bahn.set(k,FH.mitte+(i-(l.length-1)/2)*zl); bahnNr.set(k,i); });
+      }
+      // RUECKZUG: ein Platz bei dem Heiler, auf der Seite zur Front (je weiterer Figur am selben Heiler versetzt); AUSWEICHEN: ein Schritt vom naechsten gegnerischen Nahkaempfer weg.
+      const bei=new Map();
+      for(const x of angriffe){
+        const A=x.A, a=alt.get(A), richt=A.side%2===0?1:-1;
+        if(x.rueck){
+          const H=x.rueck, h=alt.get(H), j=bei.get(H)||0; bei.set(H,j+1);
+          neuOrt.set(A,{x:h.x+richt*FF.rueckPlatz, y:h.y+(j%2?1:-1)*Math.ceil(j/2)*46});
+        }else if(!x.heilen&&!x.bez&&A.kzwKiteWarte<=0&&(kzwKoerperArt(A)==="fern"||kzwKoerperArt(A)==="heiler")){
+          const wand=A.side%2===0?K.feld.x0:K.feld.x1;
+          const E=alle.filter(k=>!k.raus&&k.side!==A.side&&kzwKoerperNah(k)).sort((p,q)=>kzwDist(a,alt.get(p))-kzwDist(a,alt.get(q))||p.kzwI-q.kzwI)[0];
+          if(E&&kzwDist(a,alt.get(E))<(kzwKoerperArt(A)==="heiler"?FF.flucht:FF.gefahr)&&Math.abs(a.x-wand)>FF.wand){
+            const e=alt.get(E), dd=Math.hypot(a.x-e.x,a.y-e.y)||1;
+            neuOrt.set(A,{x:a.x+(a.x-e.x)/dd*FF.weg, y:a.y+(a.y-e.y)/dd*FF.weg*0.6}); x.kite=E; A.kzwKiteWarte=FF.warte;
+          }
+        }
+      }
+    }
     for(const x of angriffe){
       const A=x.A, B=x.ziel;
-      if(zielVon.get(B)===A&&!neuOrt.has(A)&&(!koerper||(kzwKoerperNah(A)&&kzwKoerperNah(B)&&kzwDist(alt.get(A),alt.get(B))<=KK.nah.leine))){
+      if(zielVon.get(B)===A&&!x.bez&&!neuOrt.has(A)&&(!front||!neuOrt.has(B))&&(!koerper||(kzwKoerperNah(A)&&kzwKoerperNah(B)&&kzwDist(alt.get(A),alt.get(B))<=KK.nah.leine))){
         const a=alt.get(A), b=alt.get(B), dx=b.x-a.x, dy=b.y-a.y, dd=Math.hypot(dx,dy)||1;
-        const mx=(a.x+b.x)/2, my=(a.y+b.y)/2, h=K.reichweite*0.45;
+        let mx=(a.x+b.x)/2, my=(a.y+b.y)/2; const h=K.reichweite*0.45;
+        if(front&&kzwFeldHoehe(true).neu&&bahn.has(A)&&bahn.has(B)){   // P8e: der Zweikampf wandert zum Revier seiner Bahn
+          const RV=KK.flaeche, ry=(bahn.get(A)+bahn.get(B))/2, rx=K.feld.mitteX+((bahnAnz-1)/2-(bahnNr.get(A)+bahnNr.get(B))/2)*RV.versatz;   // schraege Linie: in der Iso-Ansicht liegen die Zweikaempfe nebeneinander im Bild, nicht hintereinander
+          mx+=(rx-mx)*RV.revierZug; my+=(ry-my)*RV.revierZug;
+        }
         neuOrt.set(A,{x:mx-dx/dd*h, y:my-dy/dd*h}); neuOrt.set(B,{x:mx+dx/dd*h, y:my+dy/dd*h});
       }
     }
     // P8a: Heiler bleiben hinten bei ihren Leuten -- ein Platz hinter dem Schwerpunkt der eigenen Kaempfer (ohne Heiler), zur Seite des eigenen Tors, untereinander gefaechert.
     if(koerper){
-      const heiler=angriffe.filter(x=>kzwKoerperArt(x.A)==="heiler").map(x=>x.A);
+      const heiler=angriffe.filter(x=>kzwKoerperArt(x.A)==="heiler"&&!x.heilen&&!x.kite).map(x=>x.A);   // P8c: wer ausweicht, hat seinen Platz schon   // P8b: wer gerade heilt, geht zu seinem Patienten (unten)
       heiler.forEach((H,j)=>{
         let eig=alle.filter(k=>!k.raus&&k.side===H.side&&kzwKoerperNah(k));
         if(!eig.length)eig=alle.filter(k=>!k.raus&&k.side===H.side&&kzwKoerperArt(k)!=="heiler");
@@ -265,27 +529,37 @@
     for(let runde=0;offen.length&&runde<=alle.length;runde++){
       for(let i=0;i<offen.length;i++){
         const x=offen[i];
-        const zOrt=neuOrt.get(x.ziel)||(runde===alle.length?alt.get(x.ziel):null);
+        const dep=x.bez||x.ziel;   // P8b: wer heilt oder schuetzt, haengt am Mitspieler (Patient bzw. Schuetzling), sonst am Ziel
+        const zOrt=neuOrt.get(dep)||(runde===alle.length?alt.get(dep):null);
         if(!zOrt)continue;
         const a=alt.get(x.A), basis=Math.atan2(a.y-zOrt.y,a.x-zOrt.x);
         // P8a FRONT: ein Nahkaempfer (nicht die Assassine) verlaesst die Linie nur fuer ein Ziel in Reichweite (`leine`); sonst rueckt er mit seinem Team vor und haelt seine Bahn (y), er schlaegt dabei nicht.
-        if(koerper&&kzwKoerperArt(x.A)==="nah"&&kzwDist(a,zOrt)>KK.nah.leine){
+        if(koerper&&!x.bez&&kzwKoerperArt(x.A)==="nah"&&kzwDist(a,zOrt)>KK.nah.leine){
           const richt=x.A.side%2===0?1:-1, vor=Math.min(KK.nah.vorstoss,Math.max(0,(zOrt.x-a.x)*richt-KK.nah.ring)); // nie ueber das Ziel hinaus: wer neben seinem Ziel steht, laeuft quer statt durch die Gegner
-          neuOrt.set(x.A,{x:a.x+richt*vor, y:a.y+(zOrt.y-a.y)*(vor<KK.nah.vorstoss?0.6:0.2)}); x.linie=true;
+          // P8c: mit Front-Linie nimmt er seine Bahn (gleichmaessig ueber das Feld verteilt) statt auf das Ziel zu zielen
+          const yZiel=front&&bahn.has(x.A)?a.y+(bahn.get(x.A)-a.y)*FF.laneZug:a.y+(zOrt.y-a.y)*(vor<KK.nah.vorstoss?0.6:0.2);
+          neuOrt.set(x.A,{x:a.x+richt*vor, y:yZiel}); x.linie=true;
           offen.splice(i,1); i--; continue;
         }
-        const j=platzIndex.get(x.ziel)||0; platzIndex.set(x.ziel,j+1);
+        const j=platzIndex.get(dep)||0; platzIndex.set(dep,j+1);
         let w=basis+VERSATZ[j%VERSATZ.length], rad=K.reichweite*0.9;
         if(koerper){
           rad=KK.nah.ring;
           const ra=kzwKoerperArt(x.A);
-          if(ra==="fern"){ w=basis+VERSATZ[j%VERSATZ.length]*0.4; rad=KK.fern.halt; }                                    // Abstand halten, leicht gefaechert
+          if(x.heilen){ w=(x.A.side%2===0?Math.PI:0)+VERSATZ[j%VERSATZ.length]*0.35; rad=KK.heilen.ring; }                    // P8b: hinter dem Patienten (zur eigenen Seite), nah genug fuer die 2-m-Regel
+          else if(x.schutz){ const tp=alt.get(x.ziel); w=Math.atan2(tp.y-zOrt.y,tp.x-zOrt.x)+VERSATZ[j%VERSATZ.length]*0.5; rad=KK.schutz.platz; }   // P8b: zwischen Schuetzling und Angreifer
+          else if(ra==="fern"){ w=basis+VERSATZ[j%VERSATZ.length]*0.4; rad=KK.fern.halt; }                                    // Abstand halten, leicht gefaechert
           else if(ra==="assassine"){                                                                                      // aussen herum zur Rueckseite des Ziels
             const flanke=(a.y-zOrt.y)>=0?1:-1, rueck=x.ziel.side%2===0?Math.PI:0;
             w=rueck+flanke*(KK.assassine.winkel+(j%3)*0.45);
           }
         }
         let px=zOrt.x+Math.cos(w)*rad, py=zOrt.y+Math.sin(w)*rad;
+        if(front&&x.heilen){
+          // P8c: auch beim Heilen bleibt der Heiler hinter der eigenen Front (der Patient kommt zu ihm, s. Rueckzug)
+          const nahE=alle.filter(k=>!k.raus&&k.side===x.A.side&&kzwKoerperNah(k));
+          if(nahE.length){ const richt=x.A.side%2===0?1:-1, cx=nahE.reduce((q,k)=>q+alt.get(k).x,0)/nahE.length; if((px-cx)*richt>-FF.hinter)px=cx-richt*FF.hinter; }
+        }
         if(koerper&&kzwKoerperArt(x.A)==="fern"){
           // Fernkaempfer bleiben hinter den eigenen Nahkaempfern: nie weiter vorn als deren Schwerpunkt (minus ein Stueck).
           const nah=alle.filter(k=>!k.raus&&k.side===x.A.side&&kzwKoerperNah(k));
@@ -313,7 +587,7 @@
     for(let it=0;it<4;it++)for(let i=0;i<stehend.length;i++)for(let j=i+1;j<stehend.length;j++){
       // Hoch gemessen staerker (Figuren sind hoeher als breit): uebereinander brauchen sie mehr Platz als nebeneinander.
       const p=stehend[i], o=stehend[j], dx=o.x-p.x, dy=(o.y-p.y)*KZW_HOCH, dd=Math.hypot(dx,dy);
-      const mind=koerper?KK.nah.abstand:K.abstand;
+      const mind=koerper?(front?FF.abstand:KK.nah.abstand):K.abstand;
       if(dd>=mind)continue;
       const ux=dd>1e-6?dx/dd:Math.cos(i+j), uy=dd>1e-6?dy/dd:Math.sin(i+j), schub=(mind-dd)/2;
       p.x-=ux*schub; p.y-=uy*schub/KZW_HOCH; o.x+=ux*schub; o.y+=uy*schub/KZW_HOCH;
@@ -323,20 +597,30 @@
     // Anzeigetafel und Bedienleiste.
     if(art==="tdm"&&stehend.length){
       const cx=stehend.reduce((a,k)=>a+k.x,0)/stehend.length, cy=stehend.reduce((a,k)=>a+k.y,0)/stehend.length;
-      const vx=(K.feld.mitteX-cx)*K.feld.zug, vy=(K.feld.mitteY-cy)*K.feld.zug;
+      const FHz=kzwFeldHoehe(koerper), vx=(K.feld.mitteX-cx)*K.feld.zug, vy=(FHz.mitte-cy)*K.feld.zug;
       for(const k of stehend){ k.x+=vx; k.y+=vy; }
     }
     for(const k of stehend){
-      if(art==="tdm"){ const br=koerper?KK.breiter:0; k.x=kzwKlemme(k.x,K.feld.x0,K.feld.x1); k.y=kzwKlemme(k.y,K.feld.y0-br,K.feld.y1+br); }
+      if(art==="tdm"){ const FHk=kzwFeldHoehe(koerper); k.x=kzwKlemme(k.x,K.feld.x0,K.feld.x1); k.y=kzwKlemme(k.y,FHk.lo,FHk.hi); if(FHk.neu)kzwEckenKlemme(k); }   // P8e: die Ecken der Arena sind abgerundet
       else { const r=Math.hypot(k.x,k.y), rm=K.ring.rMax; if(r>rm){ k.x*=rm/r; k.y*=rm/r; } }
       k.x=Math.round(k.x*10)/10; k.y=Math.round(k.y*10)/10;
+    }
+    if(koerper&&KZW_HIND_STAND){
+      // P9: intakte Pappen sperren Wege (zuletzt, nach Abstand, Mitte und Klemme: nichts steht danach in einer Wand); danach wieder auf das Feld und runden
+      kzwWandStoss(KZW_HIND_STAND,angriffe,alle,alt);
+      const FHw=kzwFeldHoehe(true);
+      for(const k of stehend){ k.y=kzwKlemme(k.y,FHw.lo,FHw.hi); k.x=Math.round(k.x*10)/10; k.y=Math.round(k.y*10)/10; }
     }
     if(koerper){
       // P8a: Reichweite je Rolle (Fernkampf/Magie schiessen aus Abstand, Heiler aus der zweiten Reihe); Nahkampf und Assassine bleiben bei der alten Regel (Platz erreicht).
       for(const x of angriffe){
         const ra=kzwKoerperArt(x.A);
-        if(ra==="fern")x.reicht=kzwDist(x.A,x.ziel)<=KK.fern.reich;
+        if(x.heilen)x.reicht=kzwDist(x.A,x.patient)<=KK.heilen.reich;                // P8b: heilen nur auf 2 m
+        else if(x.schutz)x.reicht=kzwDist(x.A,x.ziel)<=(tdmFlaecheAktiv()?Math.min(KK.schutz.schlag,KK.flaeche.nahMax):KK.schutz.schlag);   // P8e: auch der Beschuetzer schlaegt nur bis `nahMax`            // P8b: wer schuetzt, schlaegt nur zu, wenn der Angreifer dicht dran steht
+        else if(ra==="fern")x.reicht=kzwDist(x.A,x.ziel)<=KK.fern.reich;
         else if(ra==="heiler")x.reicht=kzwDist(x.A,x.ziel)<=KK.heiler.reich;
+        else if(tdmFlaecheAktiv()&&x.reicht)x.reicht=kzwDist(x.A,x.ziel)<=KK.flaeche.nahMax;   // P8e: harte Regel "Treffer nur bei echter Naehe": ein Nahkampf-Schlag zaehlt nur, wenn beide am Takt-Ende hoechstens `nahMax` (2 m) auseinander stehen, sonst laeuft er an
+        if(front&&(x.rueck||x.kite))x.reicht=false;   // P8c: wer sich zurueckzieht oder ausweicht, schlaegt/zielt in dem Takt nicht
       }
       // REMPLER: ein Nahkaempfer, der auf seinem Weg (mindestens `lauf` in diesem Takt) neben einen ANDEREN gegnerischen Nahkaempfer als sein Ziel gerät: der steht im Weg und wird angerempelt.
       // Hoechstens `max` je Takt, danach `warte` Takte Pause je Figur. Reine Anzeige-Angabe, keine Wirkung auf Schaden oder Reichweite.

@@ -42,6 +42,8 @@ export type LineupBoardRosterCard = {
      Einsatzliste liest. Nur optional ergaenzt, damit der Vertrag fuer alle bisherigen Aufrufer gleich bleibt. */
   injuryStatus?: "healthy" | "injured" | "recovering" | null;
   availabilityBlocker?: string | null;
+  /** Karten-Sperre (16.12.): gesperrt, nicht verletzt; nur fuer den Text. */
+  gesperrt?: boolean;
   fatigueCount?: number | null;
   selectedSides?: Array<"d1" | "d2">;
   traitsPositive?: string[];

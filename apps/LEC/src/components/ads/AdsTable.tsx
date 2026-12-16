@@ -141,7 +141,7 @@ export function AdsTable({ rows }: { rows: AdsRowView[] }) {
                   <input
                     inputMode="decimal"
                     aria-label={`Satz für ${r.name}`}
-                    placeholder="2 bis 15"
+                    placeholder="2 bis 20"
                     value={edit[r.articleId] ?? ""}
                     onChange={(e) => setEdit({ ...edit, [r.articleId]: e.target.value })}
                   />

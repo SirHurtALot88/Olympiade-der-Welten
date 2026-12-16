@@ -1,9 +1,18 @@
 import { stempleBattlefieldFormat } from "@/lib/resolve/battlefield-format";
 import { stempleClimbingFormat } from "@/lib/resolve/climbing-format";
 import { stempleHockeyTorwart } from "@/lib/resolve/hockey-torwart";
+import { stempleJuryRegel } from "@/lib/resolve/jury-regel";
+import { stempleSchiriRegel } from "@/lib/resolve/schiri-regel";
+import { stemplePersoenlichkeitsRegel } from "@/lib/resolve/persoenlichkeits-regel";
+import { stempleFormkartenStaerke } from "@/lib/resolve/formkarten-staerke";
 import { stempleRuhmRegel } from "@/lib/resolve/ruhm-regel";
 import { stempleArenaKern } from "@/lib/resolve/arena-kern";
 import { stempleTdmFormat } from "@/lib/resolve/tdm-format";
+import { stempleFechtenPlanke } from "@/lib/resolve/fechten-planke";
+import { stempleKampfLeicht } from "@/lib/resolve/kampf-leicht";
+import { stempleSpielerBeziehungen } from "@/lib/beziehungen/spieler-beziehungen";
+import { bucheBeziehungenNachSpieltag } from "@/lib/beziehungen/ereignis-buchung";
+import { bucheKartenNachSpieltag } from "@/lib/resolve/schiri-karten";
 import { stempleGastRueckfall } from "@/lib/resolve/gast-rueckfall";
 import { stempleTransferBilanzRegel } from "@/lib/resolve/transfer-bilanz-regel";
 import { bucheKapitaensSpieltag } from "@/lib/morale/kapitaens-bilanz";
@@ -949,7 +958,7 @@ export class LegacyMatchdayResultApplyService {
     // wurde, beim ersten Neuladen "schon gebucht, kein Stempel -> altes Format" angenommen (Rueckfall der Lade-Migration)
     // und die im neuen Format gebuchten Spieltage rueckwirkend auf das alte Format gesetzt. Rein und idempotent.
     // TRANSFER-BILANZ (07.12.): Neuzugaenge ohne eingefrorene Erwartung bekommen sie hier, VOR dem Buchen dieses Spieltags.
-    const gameStateMitLinien = friereTransferErwartungenEin(stempleRundfahrtUndAbschnitte(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleTrainingsWunsch(stempleSpielzeitRegel(stempleDauerRegel(stempleKaderRegel(stempleSpeedSchachFormat(stempleWettessenFormat(stempleShowcaseFormat(stempleClimbingRoute(stempleTakeshiKurs(stempleZeitfahrenStrecke(stempleKampfRegel(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleTdmFormat(stempleArenaKern(stempleRuhmRegel(stempleAusruestungRegel(stempleWertungsModi(stempleWertungEinMass(stempleHockeyModus(stempleFormatVarianten(stempleHockeyRollen(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleClimbingFormat(stempleBattlefieldFormat(sichereSponsorTopf(ensureSeasonApronLinesFrozen(save.gameState))))))))))))))))))))))))))))))))))))))), params.matchdayId);
+    const gameStateMitLinien = stempleFormkartenStaerke(stemplePersoenlichkeitsRegel(stempleSchiriRegel(friereTransferErwartungenEin(stempleRundfahrtUndAbschnitte(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleTrainingsWunsch(stempleSpielzeitRegel(stempleDauerRegel(stempleKaderRegel(stempleSpeedSchachFormat(stempleWettessenFormat(stempleShowcaseFormat(stempleClimbingRoute(stempleTakeshiKurs(stempleZeitfahrenStrecke(stempleKampfRegel(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleKampfLeicht(stempleTdmFormat(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleAusruestungRegel(stempleWertungsModi(stempleWertungEinMass(stempleHockeyModus(stempleFormatVarianten(stempleHockeyRollen(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleClimbingFormat(stempleBattlefieldFormat(sichereSponsorTopf(stempleJuryRegel(stempleSpielerBeziehungen(ensureSeasonApronLinesFrozen(save.gameState))))))))))))))))))))))))))))))))))))))))))), params.matchdayId))));
     const seasonState = gameStateMitLinien.seasonState;
     const nextGameStateOhnePraemien = {
       ...gameStateMitLinien,
@@ -991,7 +1000,10 @@ export class LegacyMatchdayResultApplyService {
     // BAUZEIT (07.12.): Gebaeude-Bauten, deren Zeit mit diesem Spieltag ablaeuft, werden fertig (nur bei komplett gewertetem Spieltag, sonst No-Op).
     // Kapitaens-Profil (07.12.): Kapitaens-Datensaetze nachfuehren (Vorschlag wird ernannt, frischer Profil-Schnappschuss) und die Bilanz dieser
     // Seiten fuer Teams von Menschen ablegen, gerechnet auf dem Stand VOR dem Buchen (der Stand der Arena). Regel "alt": dieselbe Referenz.
-    const nextGameState = bucheKapitaensSpieltag(
+    // BEZIEHUNGEN (B2, 15.12., lib/beziehungen/ereignis-buchung.ts): die echten Koerperkontakte dieses Spieltags (Zeitfahren) werden in `seasonState.spielerBeziehungen` gebucht,
+    // nur bei aktiver Regel (Server-Standard aus), idempotent je Spieltag und Disziplin, ohne Wirkung auf Punkte, PP, Rang oder Moral.
+    // KARTEN (16.12., lib/resolve/schiri-karten.ts): Karten der Schiedsrichter (Zeitfahren, TDM) ins Kartenkonto, daraus Sperren (Rot, fuenf Gelbe = 1 Spieltag); nur bei aktivem Stempel schiriRegel, idempotent.
+    const nextGameStateOhneKarten = bucheBeziehungenNachSpieltag(bucheKapitaensSpieltag(
       save.gameState,
       schliesseBauzeitAb(
         bucheTransferBilanzNachSpieltag(
@@ -1006,7 +1018,8 @@ export class LegacyMatchdayResultApplyService {
       ),
       params.matchdayId,
       neuGeschriebeneSeiten as Array<"d1" | "d2">,
-    );
+    ), prepared.preview, params.matchdayId, neuGeschriebeneSeiten as Array<"d1" | "d2">);
+    const nextGameState = bucheKartenNachSpieltag(nextGameStateOhneKarten, prepared.preview, params.matchdayId, neuGeschriebeneSeiten as Array<"d1" | "d2">);
     /**
      * DIE GEBUCHTE RECHNUNG WIRD GESTEMPELT — damit die Buehne danach SIE zeigt und nicht neu
      * rechnet.

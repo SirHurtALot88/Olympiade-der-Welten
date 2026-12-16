@@ -1,8 +1,9 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 import { isAuthEnabled } from "@/lib/auth/config";
 import type { AuthUserConfig, AuthUsername } from "@/lib/auth/config";
 import { createSessionCookieValue, SESSION_COOKIE_NAME, sessionCookieOptions, verifySession } from "@/lib/auth/session-cookie";
+import { istPruefer, PRUEFER_OWNER_ID, type PrueferUser, PRUEFER_USER, pruefTokenGueltig } from "@/lib/auth/pruefer";
 import { DEFAULT_ACTIVE_OWNER_ID } from "@/lib/foundation/team-control-settings";
 
 /**
@@ -40,10 +41,18 @@ export async function clearSession(): Promise<void> {
  * Liest den aktuellen Session-Benutzer aus dem Cookie (Server Components, Layouts,
  * Route Handlers). Gibt null zurueck, wenn keine gueltige Session vorliegt.
  */
-export async function getSessionUser(): Promise<AuthUserConfig | null> {
+export async function getSessionUser(): Promise<AuthUserConfig | PrueferUser | null> {
   const cookieStore = await cookies();
   const raw = cookieStore.get(SESSION_COOKIE_NAME)?.value ?? null;
-  return verifySession(raw);
+  const person = verifySession(raw);
+  if (person) {
+    return person;
+  }
+  // Pruefer-Zugang (lib/auth/pruefer.ts): nur mit Bearer-Token, nur Lesen; Cookie einer echten Person hat Vorrang.
+  if (isAuthEnabled() && pruefTokenGueltig((await headers()).get("authorization"))) {
+    return PRUEFER_USER;
+  }
+  return null;
 }
 
 /**
@@ -59,7 +68,9 @@ export async function resolveSessionOwnerId(): Promise<string | null> {
   if (!isAuthEnabled()) {
     return null;
   }
-  return (await getSessionUser())?.ownerId ?? null;
+  const user = await getSessionUser();
+  // Der Pruefer liest mit Chris' Sicht; Schreiben geht ueber resolveAuthoritativeWriteOwnerId und wird zusaetzlich in proxy.ts abgelehnt.
+  return istPruefer(user) ? DEFAULT_ACTIVE_OWNER_ID : (user?.ownerId ?? null);
 }
 
 /**
@@ -84,5 +95,9 @@ export async function resolveSessionOwnerId(): Promise<string | null> {
  * `activeOwnerId` in den Guard-Kontext hinein.
  */
 export async function resolveAuthoritativeWriteOwnerId(): Promise<string> {
+  // Der Pruefer besitzt kein Team: jede Besitzpruefung schlaegt fuer ihn fehl.
+  if (isAuthEnabled() && istPruefer(await getSessionUser())) {
+    return PRUEFER_OWNER_ID;
+  }
   return (await resolveSessionOwnerId()) ?? DEFAULT_ACTIVE_OWNER_ID;
 }

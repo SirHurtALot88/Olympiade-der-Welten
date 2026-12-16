@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eingriffe des Managers im Spiel · Mockup 16.12.</title>
+<link rel="icon" href="data:,">
+<!--
+  EINGRIFFE DES MANAGERS IM SPIEL (Mockup 16.12.). Kein App-Code, kein PixelLab, keine neue Figur oder Animation.
+  Konzept: docs/design/eingriffe-im-spiel-16-12.md.
+
+  ECHT:     Die beiden Hintergründe sind Aufnahmen aus der echten App bei 1920×1080 (Rundfahrt R7, TDM P8c, Stand 15.12.):
+            isometrische Arena, Kopfzeile, Spielerkarten, Rangband, Höhenprofil, Impact-Leiste.
+  GESTELLT: Die Trainerbank, die Etiketten über den Figuren, die Ruf-Wellen, die Wege am Boden, der Einblender, die Zahlen
+            in der Vorschau. Karte (Rundfahrt) und Rollen-Legende (TDM) sind aus dem Bild ausgeschnitten und auf die
+            freie Stelle der anderen Seite gesetzt, weil die Trainerbank unter den eigenen Karten sitzt.
+  URL:      ?d=rundfahrt|tdm  &szene=1..5  &still=1 (ohne Mockup-Leiste)
+  TASTEN:   Pfeil links/rechts = Szene, D = Disziplin wechseln. In der Trainerbank führen die Knöpfe zur passenden Szene.
+-->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche:#0b1018; --flaeche-2:#121a26;
+  --linie:rgba(244,230,196,.14); --linie-2:rgba(244,230,196,.32);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --heim:#f39c3d; --gast:#45b9d6; --warn:#ff6058; --gut:#62d394; --grau:#8d97a6;
+  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--tinte);font-family:var(--zahl)}
+#rahmen{position:fixed;inset:0;display:grid;place-items:center}
+#buehne{position:relative;width:1920px;height:1080px;transform-origin:center center;overflow:hidden;background:var(--grund)}
+#bild{position:absolute;inset:0;width:1920px;height:1080px;display:block}
+#spur{position:absolute;inset:0;pointer-events:none}
+.flicken{position:absolute;background-repeat:no-repeat;background-size:1920px 1080px;border-radius:6px}
+.flicken.nah{border-radius:0;image-rendering:pixelated}
+
+/* ---------- Trainerbank ---------- */
+#bank{position:absolute;background:linear-gradient(180deg,#0d121b,#070a0f);
+  border:1px solid var(--linie-2);border-top:3px solid var(--team);border-radius:8px;padding:8px 10px 9px;
+  display:flex;flex-direction:column;gap:6px;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+.bk-kopf{display:flex;align-items:center;gap:8px;height:20px;white-space:nowrap}
+.bk-titel{font-weight:700;font-size:13px;letter-spacing:.16em;color:var(--creme)}
+.bk-marken{display:flex;gap:5px;margin-left:2px}
+.bk-marke{width:11px;height:11px;transform:rotate(45deg);border:1.5px solid var(--gold);background:var(--gold)}
+.bk-marke.weg{background:transparent;border-color:var(--stumm)}
+.bk-rest{font-size:13px;font-weight:600;color:var(--leise);letter-spacing:.04em}
+.bk-uhr{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--leise)}
+.bk-uhr b{color:var(--gold);font-weight:700}
+.bk-uhr .balken{width:54px;height:4px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden}
+.bk-uhr .balken i{display:block;height:100%;background:var(--gold)}
+.bk-uhr.bereit b{color:var(--gut)}
+.bk-zeile{display:flex;align-items:baseline;gap:6px;font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--stumm)}
+.bk-zeile em{font-style:normal;font-family:var(--haus);font-size:15px;letter-spacing:0;color:var(--tinte)}
+.bk-zeile span{letter-spacing:.02em;font-weight:600;color:var(--leise);font-size:12px}
+.bk-rufe{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ruf{position:relative;height:50px;border:1px solid var(--linie-2);border-radius:6px;background:var(--flaeche-2);color:var(--tinte);
+  font-family:var(--haus);font-size:15px;line-height:1.02;text-align:left;padding:0 6px 0 34px;cursor:pointer;display:flex;align-items:center}
+.ruf svg{position:absolute;left:8px;top:50%;width:20px;height:20px;margin-top:-10px;stroke:var(--team);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ruf kbd,.seg kbd,.aus kbd{position:absolute;right:4px;top:3px;font-family:var(--zahl);font-size:12px;font-weight:700;color:var(--stumm);
+  border:1px solid var(--linie);border-radius:3px;padding:0 4px;line-height:14px;background:rgba(0,0,0,.35)}
+.ruf:hover{border-color:var(--creme)}
+.ruf.scharf{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 18px rgba(240,195,90,.35);background:#221b0e}
+.ruf.scharf svg{stroke:var(--gold)}
+.ruf.zu{opacity:.42;cursor:default}
+#bank.schmal .bk-rufe{grid-template-columns:1fr;gap:5px}
+#bank.schmal .ruf{height:28px;font-size:16px}
+#bank.schmal .ruf kbd{top:6px}
+#bank.schmal .bk-rest,#bank.schmal .bk-uhr .balken{display:none}
+.bk-haltung{flex:none;display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--linie-2);border-radius:6px;overflow:hidden}
+.seg{position:relative;height:28px;background:var(--flaeche);border:0;border-right:1px solid var(--linie);color:var(--leise);
+  font-family:var(--zahl);font-weight:600;font-size:14px;letter-spacing:.02em;cursor:pointer;padding:0 18px 0 6px;white-space:nowrap}
+.seg:last-child{border-right:0}
+.seg.an{background:color-mix(in srgb,var(--team) 26%,#0b1018);color:var(--tinte);box-shadow:inset 0 -2px 0 var(--team)}
+.bk-fuss{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--leise);white-space:nowrap;margin-top:auto}
+.aus{position:relative;height:26px;padding:0 26px 0 28px;border:1px solid var(--linie-2);border-radius:6px;background:var(--flaeche-2);
+  color:var(--tinte);font-family:var(--zahl);font-weight:700;font-size:14px;letter-spacing:.04em;cursor:pointer;white-space:nowrap}
+.aus svg{position:absolute;left:7px;top:5px;width:15px;height:15px;stroke:var(--creme);fill:none;stroke-width:2;stroke-linecap:round}
+.aus.zu{opacity:.42}
+.co{margin-left:auto;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.co i{width:26px;height:13px;border-radius:7px;background:rgba(255,255,255,.14);position:relative;display:block}
+.co i::after{content:"";position:absolute;left:2px;top:2px;width:9px;height:9px;border-radius:50%;background:var(--leise)}
+.co.an i{background:color-mix(in srgb,var(--gut) 55%,#000)}
+.co.an i::after{left:15px;background:#fff}
+.bk-vorschau{border:1px solid var(--gold);border-radius:6px;background:#17130a;padding:6px 8px;display:grid;gap:2px;font-size:13.5px;font-weight:500;line-height:1.22;color:var(--tinte)}
+.bk-vorschau b{font-weight:700;color:var(--gold);letter-spacing:.08em;font-size:11.5px;margin-right:5px}
+.bk-vorschau .hoert{color:var(--creme)}
+.bk-vorschau .taste{color:var(--leise);font-size:12px;margin-top:2px}
+.bk-hinweis{font-size:12.5px;font-weight:600;color:var(--leise);line-height:1.25}
+.bk-hinweis b{color:var(--warn);font-weight:700}
+
+/* ---------- Bild-Marken ---------- */
+.etikett{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:6px;white-space:nowrap;
+  background:rgba(8,11,16,.9);border:2px solid var(--f);border-radius:4px;padding:2px 8px 2px 6px;
+  font-weight:700;font-size:19px;letter-spacing:.08em;color:#fff;text-shadow:0 1px 0 #000}
+.etikett svg{width:17px;height:17px;stroke:var(--f);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.etikett.nein{border-style:dashed;color:var(--grau)}
+.etikett::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--f);border-bottom:0}
+.etikett.klein{font-size:15px;padding:1px 6px 1px 5px}
+.etikett.klein svg{width:14px;height:14px}
+.tafel{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;background:rgba(8,11,16,.88);border:1px solid var(--f);
+  border-radius:4px;padding:2px 8px;font-weight:700;font-size:15px;letter-spacing:.08em;color:var(--f)}
+.wahl{position:absolute;border:2px solid var(--gold);border-radius:6px;box-shadow:0 0 14px rgba(240,195,90,.4);pointer-events:none}
+.wahl.ziel{border-style:dashed;border-color:var(--heim)}
+
+/* ---------- Einblender (sitzt direkt unter der Kopfzeile, wie heute) ---------- */
+#einblender{position:absolute;left:960px;transform:translateX(-50%);min-width:600px;width:max-content;height:58px;white-space:nowrap;display:flex;align-items:center;gap:14px;padding:0 18px 0 14px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--f) 82%,#000),color-mix(in srgb,var(--f) 46%,#05070a));
+  clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);color:#fff}
+#einblender svg{width:30px;height:30px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#einblender .kopf{font-family:var(--haus);font-size:27px;line-height:1;white-space:nowrap}
+#einblender .text{font-size:15.5px;font-weight:600;line-height:1.15;border-left:1px solid rgba(255,255,255,.35);padding-left:14px}
+#einblender .text small{display:block;font-size:13.5px;font-weight:500;opacity:.9}
+
+/* ---------- Mockup-Leiste ---------- */
+#leiste{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;z-index:9;
+  background:rgba(0,0,0,.82);border:1px solid var(--linie-2);border-radius:8px;padding:5px 8px;font-size:13px;font-weight:600}
+#leiste a{color:var(--leise);text-decoration:none;padding:3px 8px;border-radius:5px;border:1px solid transparent;white-space:nowrap}
+#leiste a.an{color:#111;background:var(--gold)}
+#leiste a:hover{border-color:var(--linie-2)}
+#leiste span{color:var(--stumm);letter-spacing:.12em;font-size:11px}
+body.still #leiste{display:none}
+</style>
+</head>
+<body>
+<div id="rahmen"><div id="buehne">
+  <img id="bild" alt="">
+  <div id="flicken"></div>
+  <svg id="spur" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div id="marken"></div>
+  <div id="einblender" hidden></div>
+  <div id="bank"></div>
+</div></div>
+<div id="leiste"></div>
+
+<script>
+"use strict";
+/* ---------- Zeichen (eigene Linien-Zeichen, keine Emojis) ---------- */
+const Z = {
+  ruf:'<path d="M3 10v4h3l7 4V6l-7 4H3z"/><path d="M16.5 9.5a3.6 3.6 0 0 1 0 5"/><path d="M19 7a7.4 7.4 0 0 1 0 10"/>',
+  rufAus:'<path d="M3 10v4h3l7 4V6l-7 4H3z"/><path d="M16 9l5 6M21 9l-5 6"/>',
+  angriff:'<path d="M5 6l6 6-6 6"/><path d="M12 6l6 6-6 6"/>',
+  feld:'<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>',
+  opfer:'<path d="M3 12h12"/><path d="M11 7l5 5-5 5"/><path d="M20 5v14"/>',
+  zurueck:'<path d="M21 12H8"/><path d="M12 7l-5 5 5 5"/><path d="M3 5v14"/>',
+  fokus:'<circle cx="12" cy="12" r="6.5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',
+  falle:'<path d="M3 19h18"/><path d="M5 19l2-8 2 8M10 19l2-12 2 12M15 19l2-8 2 8"/>',
+  auszeit:'<path d="M7 3h10M7 21h10"/><path d="M8 3c0 5 8 5 8 9s-8 4-8 9"/><path d="M16 3c0 5-8 5-8 9s8 4 8 9"/>',
+  tempo:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'
+};
+const svg = (n) => `<svg viewBox="0 0 24 24">${Z[n]}</svg>`;
+
+/* ---------- Disziplinen ---------- */
+const D = {
+  rundfahrt: {
+    name:"Rundfahrt", bild:"eingriffe-im-spiel-16-12/rundfahrt-feld-1920.jpg",
+    bank:{x:12,y:590,w:428,h:216},
+    /* Die Streckenkarte lag links unten. Sie wechselt auf die freie Stelle rechts unten. */
+    flicken:[{sx:12,sy:590,w:428,h:216,x:1480,y:592}],
+    einblenderY:372,
+    rufe:[{k:"angriff",n:"Angriff!"},{k:"feld",n:"Bleib im<br>Feld!"},{k:"opfer",n:"Opfere<br>dich!"}],
+    haltung:["Für den Kapitän","Tempo machen","Freie Fahrt"],
+    fuss:'<span>Kein Halt im Rennen.</span>',
+    szenen:[
+      { titel:"Ruhe", marken:3, wer:"Tyriana", rolle:"im Feld, Kraft 71 %", haltung:0, uhr:0 },
+      { titel:"Zuruf scharf", marken:3, wer:"Tyriana", rolle:"im Feld, Kraft 71 %", haltung:0, uhr:0, scharf:0,
+        vorschau:{ tut:"Tyriana greift sofort an, sechs Sekunden volles Tempo. Sie wartet nicht auf ihre eigene Stelle.",
+                   preis:"Kraft 71 % fällt auf etwa 45 %. Flaches Stück: Greenkraut vor ihr kann mitgehen. Im Schlusssprint fehlt ihr das.",
+                   hoert:"hört meist (Professionalität 68, ehrgeizig: der Befehl passt zu ihr)" } },
+      { titel:"Gerufen und befolgt", marken:2, wer:"Tyriana", rolle:"im Angriff, Kraft 64 %", haltung:0, uhr:18,
+        einblender:{ f:"heim", z:"ruf", kopf:"Zuruf · Angriff", text:"Tyriana greift an, auf Befehl der Bank", klein:"Death Peaches · noch 2 Eingriffe · Kraft 64 %" },
+        bild:[
+          {a:"welle",x:828,y:560,f:"heim"},
+          {a:"etikett",x:842,y:532,t:"ANGRIFF",z:"ruf",f:"heim"},
+          {a:"etikett",x:716,y:452,t:"GEHT MIT",f:"gast",klein:1},
+          {a:"weg",p:"M792 712 Q 690 742 548 706",f:"heim",pfeil:1},
+          {a:"striche",x:870,y:640,f:"heim"}
+        ] },
+      { titel:"Gerufen, hört nicht", marken:1, wer:"Devlish", rolle:"Helfer, Kraft 80 %", haltung:0, uhr:20,
+        wahl:[{x:14,y:532,w:311,h:58}],
+        einblender:{ f:"grau", z:"rufAus", kopf:"Devlish hört nicht", text:"„Opfere dich!“ verhallt. Er fährt sein eigenes Rennen.", klein:"Death Peaches · Eingriff verbraucht · noch 1" },
+        hinweis:'<b>Hört selten:</b> Professionalität 31, dazu ehrgeizig. Für andere die Kraft lassen ist gegen sein Naturell.',
+        bild:[
+          {a:"welle",x:1178,y:560,f:"grau"},
+          {a:"etikett",x:1196,y:520,t:"HÖRT NICHT",z:"rufAus",f:"grau",nein:1}
+        ] },
+      { titel:"Der Gegner ruft", marken:2, wer:"Tyriana", rolle:"im Feld, Kraft 58 %", haltung:0, uhr:0,
+        einblender:{ f:"gast", z:"tempo", kopf:"Haltung · Tempo machen", text:"Cash Creators gehen an die Spitze und ziehen das Feld lang", klein:"Befehl der gegnerischen Bank · noch 2 Eingriffe" },
+        bild:[
+          {a:"etikett",x:716,y:452,t:"TEMPO",z:"ruf",f:"gast",klein:1},
+          {a:"etikett",x:1010,y:470,t:"TEMPO",z:"ruf",f:"gast",klein:1},
+          {a:"weg",p:"M930 690 Q 860 724 770 716",f:"gast",pfeil:1}
+        ] }
+    ]
+  },
+  tdm: {
+    name:"Team-Deathmatch", bild:"eingriffe-im-spiel-16-12/tdm-totale-1920.jpg",
+    bank:{x:12,y:722,w:313,h:298},
+    /* Die Rollen-Legende lag links unten. Sie wechselt auf die freie Stelle rechts unten. */
+    flicken:[{sx:12,sy:722,w:313,h:198,x:1595,y:722}],
+    /* Nahaufnahme (die Regie hält kurz drauf): Bildausschnitt doppelt groß, Kopfzeile wieder darüber. */
+    nah:{sx:583,sy:288,k:2,x:326,y:56,w:1268,h:970,kopf:{sx:400,sy:62,w:1120,h:202}},
+    schmal:true,
+    einblenderY:278,
+    rufe:[{k:"zurueck",n:"Zurück zum<br>Heiler!"},{k:"fokus",n:"Alle auf<br>ihn!"},{k:"falle",n:"In die<br>Falle!"}],
+    haltung:["Vorrücken","Linie halten","Einigeln"],
+    auszeit:true,
+    szenen:[
+      { titel:"Ruhe", marken:3, wer:"Grondak", rolle:"7 Ausschaltungen, Leben 41 %", haltung:1, uhr:0 },
+      { titel:"Zurück zum Heiler", marken:2, wer:"Grondak", rolle:"auf dem Rückweg", haltung:1, uhr:18, nah:1,
+        einblender:{ f:"heim", z:"ruf", kopf:"Zuruf · Rückzug", text:"Grondak löst sich und geht zu Matcha", klein:"Death Peaches · noch 2 Eingriffe · vorn fehlt jetzt einer" },
+        hinweis:'<b>Preis:</b> Solange er hinten steht, fehlt vorn der beste Mann und er schaltet niemanden aus.',
+        bild:[
+          {a:"welle",x:808,y:650,f:"heim"},
+          {a:"etikett",x:812,y:612,t:"RÜCKZUG",z:"ruf",f:"heim"},
+          {a:"tafel",x:742,y:478,t:"HEILER WARTET",f:"gut"},
+          {a:"weg",p:"M748 486 L 776 518",f:"gut",duenn:1},
+          {a:"tafel",x:842,y:742,t:"LÜCKE IN DER FRONT",f:"warn"},
+          {a:"weg",p:"M842 734 L 836 700",f:"warn",duenn:1}
+        ] },
+      { titel:"Alle auf ihn", marken:1, zeile:"ZIEL", wer:"Fungor", rolle:"Gegner, Magie, zweite Reihe", haltung:1, uhr:20, nah:1,
+        wahl:[{x:1597,y:234,w:310,h:88,ziel:1}],
+        einblender:{ f:"heim", z:"fokus", kopf:"Zuruf · Alle auf ihn", text:"Death Peaches nehmen Fungor ins Visier", klein:"2 von 3 folgen · Steam Machine bleibt an seinem Gegner" },
+        hinweis:'<b>Preis:</b> Fungor steht hinter ihrer Front. Wer ihn will, muss durch. Thraxis bleibt ohne Bewacher.',
+        bild:[
+          {a:"ring",x:1012,y:742,rx:30,ry:16,f:"heim",kreuz:1},
+          {a:"etikett",x:1050,y:668,t:"ZIEL",z:"fokus",f:"heim"},
+          {a:"weg",p:"M932 498 Q 1000 600 1010 720",f:"heim",pfeil:1,duenn:1},
+          {a:"weg",p:"M826 672 Q 910 748 980 744",f:"heim",pfeil:1,duenn:1},
+          {a:"etikett",x:722,y:466,t:"HÖRT NICHT",z:"rufAus",f:"grau",nein:1,klein:1}
+        ] },
+      { titel:"In die Falle", marken:0, wer:"ganzes Team", rolle:"Stacheln in 2 Takten", haltung:1, uhr:20, nah:1,
+        einblender:{ f:"heim", z:"falle", kopf:"Zuruf · In die Falle", text:"Death Peaches weichen hinter die Stachelplatte", klein:"kein Eingriff mehr übrig · wer klug ist, springt drüber" },
+        hinweis:'<b>Preis:</b> Ihr gebt Boden auf. Schnappt die Falle leer zu, war es umsonst.',
+        bild:[
+          {a:"ring",x:965,y:652,rx:92,ry:50,f:"warn",dick:1},
+          {a:"tafel",x:1100,y:584,t:"STACHELN IN 2",f:"warn"},
+          {a:"weg",p:"M1082 592 L 1046 622",f:"warn",duenn:1},
+          {a:"weg",p:"M706 760 L 872 452",f:"heim",strich:1},
+          {a:"tafel",x:694,y:746,t:"HIER WARTEN",f:"heim"},
+          {a:"weg",p:"M905 498 Q 884 476 858 474",f:"heim",pfeil:1,duenn:1},
+          {a:"weg",p:"M800 686 Q 772 704 744 696",f:"heim",pfeil:1,duenn:1},
+          {a:"etikett",x:812,y:612,t:"LOCKEN",z:"ruf",f:"heim"}
+        ] },
+      { titel:"Auszeit des Gegners", marken:2, wer:"Grondak", rolle:"7 Ausschaltungen, Leben 41 %", haltung:1, uhr:0, auszeitLaeuft:1,
+        einblender:{ f:"gast", z:"auszeit", kopf:"Auszeit · Cash Creators", text:"Die Uhr steht sechs Sekunden. Beide Teams ordnen sich neu.", klein:"Ihre einzige Auszeit · Grondaks Lauf ist unterbrochen" },
+        hinweis:'Während einer Auszeit dürft ihr die <b style="color:var(--gold)">Haltung frei wechseln</b>. Das zählt nicht als Eingriff.',
+        bild:[
+          {a:"weg",p:"M700 720 L 880 452",f:"heim",strich:1},
+          {a:"weg",p:"M1050 800 L 1230 560",f:"gast",strich:1},
+          {a:"weg",p:"M820 640 Q 780 630 752 606",f:"heim",pfeil:1,duenn:1},
+          {a:"weg",p:"M925 500 Q 890 480 862 482",f:"heim",pfeil:1,duenn:1},
+          {a:"weg",p:"M892 660 Q 980 720 1060 742",f:"gast",pfeil:1,duenn:1},
+          {a:"weg",p:"M955 640 Q 1060 650 1140 636",f:"gast",pfeil:1,duenn:1},
+          {a:"tafel",x:668,y:740,t:"EURE REIHE",f:"heim"},
+          {a:"tafel",x:1250,y:540,t:"IHRE REIHE",f:"gast"}
+        ] }
+    ]
+  }
+};
+
+/* ---------- Zustand aus der URL ---------- */
+const q = new URLSearchParams(location.search);
+let d = D[q.get("d")] ? q.get("d") : "rundfahrt";
+let nr = Math.max(1, Math.min(5, parseInt(q.get("szene") || "1", 10) || 1));
+if (q.get("still") === "1") document.body.classList.add("still");
+const $ = (id) => document.getElementById(id);
+
+function geh(nd, nn){
+  d = nd; nr = nn;
+  const u = new URLSearchParams(location.search); u.set("d", d); u.set("szene", String(nr));
+  history.replaceState(null, "", "?" + u.toString());
+  zeichne();
+}
+
+function zeichne(){
+  const dis = D[d], s = dis.szenen[nr-1];
+  $("bild").src = dis.bild;
+  $("buehne").style.setProperty("--team", "var(--heim)");
+
+  /* Karte bzw. Legende auf die freie Stelle der anderen Seite */
+  const N = s.nah ? dis.nah : null;
+  const tx = (x) => N ? N.x + (x - N.sx) * N.k : x, ty = (y) => N ? N.y + (y - N.sy) * N.k : y, tk = N ? N.k : 1;
+  const nahBild = N ? `<div class="flicken nah" style="left:${N.x}px;top:${N.y}px;width:${N.w}px;height:${N.h}px;background-image:url(${dis.bild});background-size:${1920*N.k}px ${1080*N.k}px;background-position:-${N.sx*N.k}px -${N.sy*N.k}px"></div>`
+    + `<div class="flicken" style="left:${N.kopf.sx}px;top:${N.kopf.sy}px;width:${N.kopf.w}px;height:${N.kopf.h}px;border-radius:0;background-image:url(${dis.bild});background-position:-${N.kopf.sx}px -${N.kopf.sy}px"></div>` : "";
+  $("flicken").innerHTML = nahBild + dis.flicken.map(f =>
+    `<div class="flicken" style="left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px;background-image:url(${dis.bild});background-position:-${f.sx}px -${f.sy}px"></div>`).join("");
+
+  /* Wege, Ringe, Wellen */
+  const farbwert = (f) => getComputedStyle(document.documentElement).getPropertyValue("--"+f).trim();
+  let spur = `<defs>${["heim","gast","gut","warn","grau"].map(f =>
+    `<marker id="pf-${f}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${farbwert(f)}"/></marker>`).join("")}</defs>`;
+  let marken = "";
+  for (const roh of (s.bild || [])) {
+    const b = Object.assign({}, roh);
+    const c = farbwert(b.f);
+    if (b.a !== "weg") { b.x = tx(b.x); b.y = ty(b.y); if (b.rx) { b.rx *= tk; b.ry *= tk; } }
+    if (b.a === "weg") {
+      const w = (b.duenn ? 3 : 5) / (N ? 1.4 : 1);
+      if (N) spur += `<g transform="translate(${N.x - N.sx*N.k} ${N.y - N.sy*N.k}) scale(${N.k})">`;
+      spur += `<path d="${b.p}" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="${w+3}" stroke-linecap="round" ${b.strich?'stroke-dasharray="2 13"':""}/>`;
+      spur += `<path d="${b.p}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${b.strich?'stroke-dasharray="2 13"':(b.pfeil?'stroke-dasharray="14 8"':"")} ${b.pfeil?`marker-end="url(#pf-${b.f})"`:""}/>`;
+      if (N) spur += `</g>`;
+    } else if (b.a === "ring") {
+      spur += `<ellipse cx="${b.x}" cy="${b.y}" rx="${b.rx}" ry="${b.ry}" fill="${c}" fill-opacity=".10" stroke="#000" stroke-opacity=".5" stroke-width="${b.dick?8:6}"/>`;
+      spur += `<ellipse cx="${b.x}" cy="${b.y}" rx="${b.rx}" ry="${b.ry}" fill="none" stroke="${c}" stroke-width="${b.dick?5:3.5}" ${b.dick?'stroke-dasharray="16 7"':""}/>`;
+      if (b.kreuz) spur += `<path d="M${b.x-b.rx-10} ${b.y}h20M${b.x+b.rx-10} ${b.y}h20M${b.x} ${b.y-b.ry-7}v14M${b.x} ${b.y+b.ry-7}v14" stroke="${c}" stroke-width="3.5" stroke-linecap="round"/>`;
+    } else if (b.a === "welle") {
+      for (let i = 1; i <= 3; i++) spur += `<ellipse cx="${b.x}" cy="${b.y}" rx="${26+i*17}" ry="${15+i*10}" fill="none" stroke="${c}" stroke-opacity="${.75 - i*.18}" stroke-width="3"/>`;
+    } else if (b.a === "striche") {
+      for (let i = 0; i < 4; i++) spur += `<path d="M${b.x+i*9} ${b.y-26+i*15}h${34+i*6}" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>`;
+    } else if (b.a === "etikett") {
+      marken += `<div class="etikett${b.nein?" nein":""}${b.klein?" klein":""}" style="left:${b.x}px;top:${b.y}px;--f:${c}">${b.z?svg(b.z):""}${b.t}</div>`;
+    } else if (b.a === "tafel") {
+      marken += `<div class="tafel" style="left:${b.x}px;top:${b.y}px;--f:${c}">${b.t}</div>`;
+    }
+  }
+  for (const w of (s.wahl || [])) marken += `<div class="wahl${w.ziel?" ziel":""}" style="left:${w.x}px;top:${w.y}px;width:${w.w}px;height:${w.h}px"></div>`;
+  $("spur").innerHTML = spur;
+  $("marken").innerHTML = marken;
+
+  /* Einblender */
+  const e = $("einblender");
+  if (s.einblender) {
+    e.hidden = false; e.style.top = dis.einblenderY + "px"; e.style.setProperty("--f", farbwert(s.einblender.f));
+    e.innerHTML = `${svg(s.einblender.z)}<div class="kopf">${s.einblender.kopf}</div><div class="text">${s.einblender.text}<small>${s.einblender.klein}</small></div>`;
+  } else e.hidden = true;
+
+  /* Trainerbank */
+  const zu = s.uhr > 0 || s.marken === 0;
+  const B = dis.bank, bank = $("bank");
+  bank.style.cssText = `left:${B.x}px;top:${B.y}px;width:${B.w}px;height:${B.h}px`;
+  bank.className = dis.schmal ? "schmal" : "";
+  const mk = [0,1,2].map(i => `<i class="bk-marke${i < s.marken ? "" : " weg"}"></i>`).join("");
+  const uhr = s.marken === 0 ? `<div class="bk-uhr"><b style="color:var(--grau)">aufgebraucht</b></div>`
+    : s.uhr > 0 ? `<div class="bk-uhr">${dis.schmal ? "Ruf in" : "nächster Ruf in"} <b>${s.uhr} s</b><span class="balken"><i style="width:${100 - s.uhr*5}%"></i></span></div>`
+    : `<div class="bk-uhr bereit"><b>bereit</b></div>`;
+  const rufe = dis.rufe.map((r, i) =>
+    `<button class="ruf${s.scharf === i ? " scharf" : ""}${zu ? " zu" : ""}" data-ruf="${i}">${svg(r.k)}<span>${dis.schmal ? r.n.replace("<br>", " ") : r.n}</span><kbd>${i+1}</kbd></button>`).join("");
+  let unten;
+  if (s.vorschau) {
+    unten = `<div class="bk-vorschau"><div><b>TUT</b>${s.vorschau.tut}</div><div><b>PREIS</b>${s.vorschau.preis}</div>
+      <div class="hoert"><b>HÖRT</b>${s.vorschau.hoert}</div><div class="taste">Noch einmal 1 oder Enter: rufen. Esc: lassen.</div></div>`;
+  } else {
+    const seg = dis.haltung.map((h, i) => `<button class="seg${s.haltung === i ? " an" : ""}">${h}<kbd>${"QWE"[i]}</kbd></button>`).join("");
+    const fuss = dis.auszeit
+      ? `<button class="aus${s.auszeitLaeuft ? " zu" : ""}">${svg("auszeit")}AUSZEIT<kbd>T</kbd></button><span>1 je Spiel</span>`
+      : dis.fuss;
+    unten = `<div class="bk-zeile">HALTUNG <span>gilt für alle, bis ihr wechselt</span></div><div class="bk-haltung">${seg}</div>
+      ${s.hinweis ? `<div class="bk-hinweis">${s.hinweis}</div>` : ""}
+      <div class="bk-fuss">${(s.hinweis && !dis.schmal) ? "" : fuss}<div class="co"><i></i>${dis.schmal ? "Co-Trainer: aus" : "Co-Trainer ruft selbst: aus"}</div></div>`;
+  }
+  bank.innerHTML = `<div class="bk-kopf"><span class="bk-titel">TRAINERBANK</span><span class="bk-marken">${mk}</span>
+      <span class="bk-rest">${s.marken} von 3</span>${uhr}</div>
+    <div class="bk-zeile">${s.zeile || "ZURUF AN"} <em>${s.wer}</em> <span>${s.rolle}</span></div>
+    <div class="bk-rufe">${rufe}</div>${unten}`;
+  bank.querySelectorAll(".ruf").forEach(b => b.addEventListener("click", () => {
+    const i = Number(b.dataset.ruf);
+    if (d === "rundfahrt") geh(d, nr === 1 ? 2 : nr === 2 ? 3 : i === 2 ? 4 : 3);
+    else geh(d, i + 2);
+  }));
+  const aus = bank.querySelector(".aus"); if (aus) aus.addEventListener("click", () => geh(d, 5));
+
+  /* Mockup-Leiste */
+  $("leiste").innerHTML = `<span>MOCKUP</span>` +
+    Object.keys(D).map(k => `<a href="#" data-d="${k}" class="${k===d?"an":""}">${D[k].name}</a>`).join("") + `<span>SZENE</span>` +
+    dis.szenen.map((x, i) => `<a href="#" data-n="${i+1}" class="${i+1===nr?"an":""}">${i+1} · ${x.titel}</a>`).join("");
+  $("leiste").querySelectorAll("a").forEach(a => a.addEventListener("click", (ev) => {
+    ev.preventDefault(); if (a.dataset.d) geh(a.dataset.d, 1); else geh(d, Number(a.dataset.n));
+  }));
+}
+
+function passe(){
+  const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+  $("buehne").style.transform = `scale(${k})`;
+}
+addEventListener("resize", passe);
+addEventListener("keydown", (ev) => {
+  if (ev.key === "ArrowRight") geh(d, Math.min(5, nr + 1));
+  if (ev.key === "ArrowLeft") geh(d, Math.max(1, nr - 1));
+  if (ev.key.toLowerCase() === "d") geh(d === "rundfahrt" ? "tdm" : "rundfahrt", 1);
+});
+passe(); zeichne();
+</script>
+</body>
+</html>

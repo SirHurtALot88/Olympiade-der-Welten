@@ -46,6 +46,9 @@ function spielstand(disciplineId: string, category: string, aufgestellt: string[
     rosters: SPIELER.map((s) => ({ id: `roster-${s.id}`, teamId: "t1", playerId: s.id })),
     disciplines: [{ id: disciplineId, name: disciplineId, category }],
     seasonState: {
+      // Zahlen dieser Datei = Kartenwert halbiert (Regel von 18.11.); die volle Staerke (16.12.) prueft tests/formkarten-staerke.test.ts.
+      seasonId: "season-1",
+      formkartenStaerke: { seasonId: "season-1", wechsel: [{ ab: null, format: "alt" }] },
       formCards: [
         { id: "fc-dusk", saveId: "s1", seasonId: "season-1", teamId: "t1", playerId: "dusk", playerName: "Duskwhisper", cardColor: "blue", cardValue: 8, createdAt: "x" },
         { id: "fc-kati", saveId: "s1", seasonId: "season-1", teamId: "t1", playerId: "kati", playerName: "Kati", cardColor: "yellow", cardValue: 8, createdAt: "x" },

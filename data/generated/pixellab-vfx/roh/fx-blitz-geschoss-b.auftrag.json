@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A lightning bolt projectile flying to the right: a bright white and yellow glowing spark head at the front and a thin jagged zigzag lightning tail behind it with blue electric arcs branching off, the zigzag shape changes every frame, about 64 pixels wide and 24 pixels tall.",
+ "artist": "lite",
+ "job": "ff42ce45-1745-4a87-8a9f-a6c6781db591",
+ "effect_id": "ef422fbe-76f1-438a-a6ac-d9661fa7ce83",
+ "quoted": 1,
+ "generationen_abgerechnet": 3.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 34,
+  "w": 69
+ },
+ "frames": 8,
+ "fps": 12,
+ "loop": true,
+ "anchor": {
+  "x": 35,
+  "y": 16,
+  "kind": "origin"
+ },
+ "message": "A looping lightning bolt projectile: a white-hot yellow-tipped head on the right with a jagged white and blue zigzag tail and blue arcs branching off, reshaped on every frame over 8 frames at 12 fps, on a transparent background with no outline. The bolt itself is about 60 by 22 px, on a slightly larger canvas so the branches don't clip. It's a flat, stationary loop, so move it along in your game for the projectile motion.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=ef422fbe-76f1-438a-a6ac-d9661fa7ce83"
+}

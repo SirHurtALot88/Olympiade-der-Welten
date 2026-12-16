@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
@@ -10,6 +10,8 @@ import type { GameInboxItem, GameState, Player, Team } from "@/lib/data/olyDataT
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
 import { meldungstextFuerAnzeige } from "@/lib/foundation/inbox-meldungstext";
+import { istAusfallPflicht } from "@/lib/foundation/inbox-ausfall-pflicht";
+import { abonnierePostfachFokus, getPostfachFokus, nimmPostfachFokus } from "@/lib/foundation/postfach-fokus-store";
 import { gelesenIdsFuer, inboxBesitzerFuerTeam } from "@/lib/foundation/inbox-gelesen";
 import { getInboxQuickActions } from "@/lib/foundation/inbox-quick-action-service";
 import {
@@ -257,6 +259,16 @@ function kachelnFuer(eintrag: PostfachEintrag, gameState: GameState, spieler: Pl
       { titel: "Belastung", wert: Math.round(sicht.fatigue), unter: "Gesamt aus Spielen und Training" },
     ];
   }
+  if (item.source === "ausfall_pflicht") {
+    const p = item.targetParams;
+    const art = p.art === "sperre" ? "sperre" : "verletzung";
+    const tage = typeof p.spieltage === "number" ? p.spieltage : 1;
+    return [
+      { titel: art === "sperre" ? "Grund" : "Ursache", wert: typeof p.grund === "string" ? p.grund : "—", unter: art === "sperre" ? "Schiedsrichter" : "Teamarzt" },
+      { titel: "Fällt aus", wert: tage === 1 ? "1 Spieltag" : `${tage} Spieltage`, unter: "nicht einsetzbar" },
+      { titel: "Wieder einsetzbar", wert: typeof p.zurueck === "string" ? p.zurueck : "nächste Saison", unter: art === "sperre" ? "Gesperrt, nicht verletzt" : "danach einsatzbereit" },
+    ];
+  }
   if (item.source === "moral_gekippt" && spieler && moral?.vorher) {
     return [
       { titel: "Moral jetzt", wert: <BcMoralGesicht wert={moral.morale} groesse={26} />, unter: moralStufe(moral.morale).wort },
@@ -328,6 +340,18 @@ export default function PostfachModern({
     onGelesen(aktivesTeamId, [gewaehlterEintrag.item.itemId], true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- nur beim Wechsel der angezeigten Meldung
   }, [gewaehlteId, gewaehlterEintrag?.ungelesen]);
+
+  // Leertaste auf eine rote Pflicht-Meldung (16.12.): das Postfach zeigt genau diese Meldung (Öffnen heißt lesen, dann geht die Leertaste weiter).
+  const fokusWunsch = useSyncExternalStore(abonnierePostfachFokus, getPostfachFokus, () => null);
+  useEffect(() => {
+    if (!fokusWunsch) return;
+    const id = nimmPostfachFokus();
+    if (!id) return;
+    setOrdner("post");
+    setAbsender("alle");
+    setNurUngelesen(false);
+    setGewaehlt(id);
+  }, [fokusWunsch]);
 
   const waehle = useCallback((eintrag: PostfachEintrag) => setGewaehlt(eintrag.item.itemId), []);
 
@@ -674,6 +698,7 @@ export default function PostfachModern({
             <span className="ibx-wer">{absenderLabel(eintrag.absender)}</span>
             <span>· {KATEGORIE_WORT[item.category] ?? item.category}</span>
             {eintrag.haelt ? <span className="ibx-mk ibx-halt">Hält den Spieltag auf</span> : null}
+            {!eintrag.haelt && istAusfallPflicht(item) ? <span className="ibx-mk ibx-krit" data-testid="postfach-pflicht-gelesen">Pflicht-Meldung · gelesen</span> : null}
             {!eintrag.haelt && item.severity === "critical" ? <span className="ibx-mk ibx-krit">Kritisch</span> : null}
             {!eintrag.haelt && item.severity === "warning" ? <span className="ibx-mk ibx-warn">Warnung</span> : null}
             {eintrag.kiErledigt ? <span className="ibx-mk ibx-neu" data-testid="postfach-ki-marke">KI hat erledigt</span> : null}
@@ -780,6 +805,7 @@ function Brief({
             <span className="ibx-mk">{eintrag.bahn === "handeln" ? "Handeln" : "Info"}</span>
             <span className="ibx-mk">{KATEGORIE_WORT[item.category] ?? item.category}</span>
             {eintrag.haelt ? <span className="ibx-mk ibx-halt">Hält den Spieltag auf</span> : null}
+            {!eintrag.haelt && istAusfallPflicht(item) ? <span className="ibx-mk ibx-krit">Pflicht-Meldung · gelesen</span> : null}
             {eintrag.kiErledigt ? <span className="ibx-mk ibx-neu">KI hat erledigt</span> : null}
           </div>
           <h3 data-testid="postfach-brief-titel">{item.title}</h3>

@@ -8,12 +8,13 @@
  * gilt im Profil selbst (unscharfe Spannen statt exakter Werte). Vertragsaktionen (Verlängern/Verkaufen) gibt es im Draft nicht;
  * stattdessen steht oben „Verhandeln“, wenn man am Zug ist.
  */
+import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
-import { PLAYER_PROFILE_TABS, type PlayerProfileTabId } from "@/lib/foundation/player-profile-service";
+import { sichtbareProfilReiter, type PlayerProfileTabId } from "@/lib/foundation/player-profile-service";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import "./grosses-profil.css";
 
@@ -146,7 +147,7 @@ export function GrossesProfil({
         {pickFehler ? <small role="alert" data-testid={`${testidPrefix}-pickfehler`} style={{ color: "var(--warn, #ff7a6e)" }}>{pickFehler}</small> : null}
         {/* Reiter des Profils: im App-Profil stehen sie im Band der Shell, hier gehört das Band dem Draft — eigene kleine Leiste. */}
         <nav className="drf-profil-reiter" aria-label="Profil-Reiter" data-testid={`${testidPrefix}-reiter`}>
-          {PLAYER_PROFILE_TABS.map((t) => (
+          {sichtbareProfilReiter(Boolean(gameState?.seasonState?.spielerBeziehungen), gameState ? persoenlichkeitsRegelFuer(gameState) === "neu" : false).map((t) => (
             <button key={t.id} type="button" className={tab === t.id ? "an" : ""} onClick={() => setTab(t.id)} data-testid={`${testidPrefix}-reiter-${t.id}`}>
               {t.label}
             </button>

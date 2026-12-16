@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A large round lead musket ball flying to the right: a big shiny grey sphere with a bright white highlight and a dark outline, a thin trail of grey smoke puffs and a few orange sparks behind it, about 48 pixels wide and 24 pixels tall, the smoke animates in every frame.",
+ "artist": "lite",
+ "job": "4cd58764-5d66-40a0-bd9e-318281770a5a",
+ "effect_id": "f5118853-6ef3-496d-b987-1b21d6270a08",
+ "quoted": 1,
+ "generationen_abgerechnet": 3.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 23,
+  "w": 45
+ },
+ "frames": 12,
+ "fps": 12,
+ "loop": true,
+ "anchor": {
+  "x": 27,
+  "y": 11,
+  "kind": "origin"
+ },
+ "message": "A grey, shaded lead musket ball (about 14 px across, dark outline, white highlight) flies right with a looping trail of grey smoke puffs and small orange sparks behind it, on a transparent background, 12 frames at 12 fps, seamless. The smoke animates every frame; try the smoke's count and speed sliders for a longer or shorter trail.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=f5118853-6ef3-496d-b987-1b21d6270a08"
+}
