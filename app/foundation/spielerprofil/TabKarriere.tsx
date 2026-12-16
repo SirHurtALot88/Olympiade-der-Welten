@@ -51,6 +51,37 @@ function SupportTafel({ support }: { support: NonNullable<PlayerDetailDrawerData
   );
 }
 
+/** KARTEN (16.12., lib/resolve/schiri-karten.ts): Gelb, Zeitstrafe, Rot der Schiedsrichter, Saison und Karriere, dazu offene Gelbe und Sperren. Nur sichtbar, wenn er je eine Karte hatte. */
+function KartenTafel({ karten }: { karten: NonNullable<PlayerDetailDrawerData["karten"]> }) {
+  const zeilen: Array<{ id: string; label: string; z: { gelb: number; zeit: number; rot: number } }> = [];
+  if (karten.saison) zeilen.push({ id: "saison", label: "Saison", z: karten.saison });
+  zeilen.push({ id: "karriere", label: "Karriere", z: karten.karriere });
+  const gitter = "minmax(0, 1.3fr) repeat(3, minmax(0, 1fr))";
+  const zelle = { textAlign: "right" as const, borderTop: "1px solid rgba(244, 230, 196, 0.07)", paddingTop: "0.3em" };
+  return (
+    <Tafel titel="Karten" klein="Schiedsrichter, Rot oder 5 Gelbe = 1 Spieltag Sperre" testId="spielerprofil-karten">
+      <div style={{ display: "grid", gridTemplateColumns: gitter, gap: "0.2em 0.4em", alignItems: "baseline", fontSize: "0.95em" }}>
+        <span />
+        <small style={{ color: "#e8c547", textAlign: "right" }} title="Verwarnung">Gelb</small>
+        <small style={{ color: "#e8913b", textAlign: "right" }} title="Zeitstrafe, zählt für die 5-Gelbe-Regel wie eine Gelbe">Zeitstrafe</small>
+        <small style={{ color: "#e5604d", textAlign: "right" }} title="Platzverweis, sperrt für einen Spieltag">Rot</small>
+        {zeilen.map(({ id, label, z }) => (
+          <div key={id} style={{ display: "contents" }} data-testid={`spielerprofil-karten-${id}`}>
+            <span style={{ ...zelle, textAlign: "left" }}>{label}</span>
+            <span className="spr-t" style={zelle}>{z.gelb || "–"}</span>
+            <span className="spr-t" style={zelle}>{z.zeit || "–"}</span>
+            <span className="spr-t" style={zelle}>{z.rot || "–"}</span>
+          </div>
+        ))}
+      </div>
+      <div style={{ marginTop: "0.45em", color: "var(--bc-leise)", fontSize: "0.85em", lineHeight: 1.25 }} data-testid="spielerprofil-karten-sperre">
+        {karten.gesperrtNaechster ? <strong style={{ color: "#e5604d" }}>Nächster Spieltag gesperrt. </strong> : null}
+        Offene Gelbe: {karten.gelbOffen} von 5 · Sperren bisher: {karten.sperren}
+      </div>
+    </Tafel>
+  );
+}
+
 const WECHSEL: Record<string, string> = { buy: "Kauf", sell: "Verkauf", contract_exit: "Verkauf (Vertragsende)" };
 
 export function TabKarriere({ data }: { data: PlayerDetailDrawerData }) {
@@ -89,7 +120,7 @@ export function TabKarriere({ data }: { data: PlayerDetailDrawerData }) {
           {zeilen.length === 0 ? <div className="spr-leer" style={{ padding: "0.8em 0.9em" }}>Noch keine abgeschlossene Saison.</div> : null}
         </div>
       </Tafel>
-      <div style={{ display: "grid", gridTemplateRows: data.support ? "minmax(0, 1fr) auto auto minmax(0, 1fr)" : "minmax(0, 1fr) auto minmax(0, 1fr)", gap: "0.72em", minHeight: 0 }}>
+      <div style={{ display: "grid", gridTemplateRows: `minmax(0, 1fr) auto${data.support ? " auto" : ""}${data.karten ? " auto" : ""} minmax(0, 1fr)`, gap: "0.72em", minHeight: 0 }}>
         <Tafel titel="Geschichte" testId="spielerprofil-geschichte">
           <div className="spr-story">{data.flavorDe ?? "Zu diesem Spieler ist keine Geschichte hinterlegt."}</div>
         </Tafel>
@@ -109,6 +140,7 @@ export function TabKarriere({ data }: { data: PlayerDetailDrawerData }) {
           )}
         </Tafel>
         {data.support ? <SupportTafel support={data.support} /> : null}
+        {data.karten ? <KartenTafel karten={data.karten} /> : null}
         <Tafel titel="Wechsel" klein="Kauf, Verkauf (auch Vertragsende)" testId="spielerprofil-wechsel">
           <div className="spr-th">
             {data.transferHistory.slice(0, 8).map((wechsel) => (

@@ -211,7 +211,9 @@ export function bestimmeVerletzung(
   gameState?: GameState | null,
 ): VerletzungsAnzeige {
   const verfuegbarkeit = data.availability;
-  const verletzt = verfuegbarkeit.isUnavailable || verfuegbarkeit.injuryStatus === "injured";
+  // Gesperrt (Karten-Sperre, 16.12.) ist nicht verletzt: nur die Einsatz-Sperre, keine Verletzungsanzeige.
+  const nurGesperrt = !!verfuegbarkeit.gesperrt && verfuegbarkeit.injuryStatus !== "injured";
+  const verletzt = (verfuegbarkeit.isUnavailable && !nurGesperrt) || verfuegbarkeit.injuryStatus === "injured";
   const genesend = !verletzt && verfuegbarkeit.injuryStatus === "recovering";
   let noch: number | null = null;
   if (verletzt) {

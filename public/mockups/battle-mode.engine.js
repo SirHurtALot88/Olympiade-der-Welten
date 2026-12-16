@@ -61554,6 +61554,7 @@
     symbolText:Object.freeze({gelb:"Gelb",zeit:"Gelb · Zeitstrafe",rot:"Rot"}),farbe:Object.freeze({gelb:"#ffd21f",zeit:"#ffb21f",rot:"#e5322d"})});
   let ZF_SCHIRI_QA=null;   // Messhebel schiriQa(true|false|{id,sehen,haerte,zeitstrafeS}|null): an/aus ohne Umschlag; id = Schiri der Auswahl; sehen = sieht alles (Aufnahme, Test); haerte = Faktor auf die Kontakthaerte; null = Umschlag
   const zfSchiriRn=new WeakMap(), zfSchiriZ=new WeakMap();
+  const ZF_SCHIRI_KARTENLOG=[];   // KARTEN (16.12.): die Karten des laufenden bzw. eben gelaufenen Rennens (Namen), geleert beim Anlegen des Renn-Stands; bleibt nach dem Rennen stehen (der Renn-Stand selbst nicht)
   function zfSchiriAn(){
     if(!zfKoAn)return false;
     if(ZF_SCHIRI_QA!=null)return ZF_SCHIRI_QA!==false&&!(typeof ZF_SCHIRI_QA==="object"&&ZF_SCHIRI_QA.aus);
@@ -61573,7 +61574,7 @@
       S={qa:ZF_SCHIRI_QA,saat,schiri,figur,stand:new Map(),protokoll:[],pos:0.02,seite:-1,vel:0,pfiff:null,ereignisse:[],nr:0,vomPlatz:[],
         z:{kontakte:0,sauber:0,nichtGesehen:0,verwarnung:0,zeitstrafe:0,platzverweis:0,keineInteraktion:0},
         st:{n:figur,id:-1,hp:1,vx:0,vy:0,lunge:0,vizArt:null,vizArtProg:0},blick:2,hFaktor:qa.haerte==null?1:qa.haerte,zeitstrafeS:qa.zeitstrafeS==null?ZF_SCHIRI.zeitstrafeS:qa.zeitstrafeS};
-      zfSchiriRn.set(LAEUFER,S);
+      zfSchiriRn.set(LAEUFER,S); ZF_SCHIRI_KARTENLOG.length=0;
       if(!stumm)try{ pixelFigurLaden(figur); }catch(err){}
     }
     return S;
@@ -61608,6 +61609,8 @@
     const k=r.entscheidung==="keine-interaktion"?"keineInteraktion":r.entscheidung==="nicht-gesehen"?"nichtGesehen":r.entscheidung;
     if(S.z[k]!=null)S.z[k]++;
     if(!r.anzeige||r.anzeige.art!=="schiri-pfiff")return false;   // sauber, uebersehen, ausserhalb der Naehe: nur im Protokoll, nichts im Bild
+    // KARTEN (16.12.): jede gezeigte Karte mit Namen fuers Liga-Nachspiel (Kartenkonto, Sperren); reine Nachlese, kein rr(), kein Feld an Laeufer-Objekten (Fingerabdruck). Gelesen von spieleBahnMitSupport (90-03).
+    ZF_SCHIRI_KARTENLOG.push({art:r.entscheidung==="platzverweis"?"rot":r.entscheidung==="zeitstrafe"?"zeit":"gelb",a:a.n,b:b.n,vorfall:art});
     // WIRKUNG (Simulation)
     if(r.zeitstrafeS>0)zfSchiriZ.set(a,(zfSchiriZ.get(a)||0)+zfSimVon(r.zeitstrafeS));
     if(r.vomPlatz)zfSchiriVomPlatz(a);
@@ -61693,6 +61696,8 @@
     ctx.restore();
   }
   // Lesesonde (Abnahme und Test): Schiri, Protokoll, Zaehler, Zuschlaege und Ausgeschiedene; schreibt nichts
+  // KARTEN des eben gelaufenen Rennens (Namen), leer ohne Schiri; Aufrufer: spieleBahnMitSupport (90-03).
+  function zfSchiriKartenLesen(){ return zfSchiriAn()?ZF_SCHIRI_KARTENLOG.map(k=>({...k})):[]; }
   function zfSchiriStand(){
     const S=zfSchiriRn.get(LAEUFER), an=zfSchiriAn();
     return {an,schiri:S?{id:S.schiri.id,name:S.schiri.name,typ:S.schiri.typ,figur:S.figur,sehschaerfe:S.schiri.sehschaerfe}:null,pos:S?+S.pos.toFixed(4):null,zaehler:S?{...S.z}:null,
@@ -84595,6 +84600,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // der Kontakte), damit die App daraus Spieler-Beziehungen bucht (`lib/beziehungen/begegnungen.ts`; sie prueft die Naehe noch einmal). Reine Nachlese: kein rr(), kein Feld an Kaempfer-
   // oder Protokollobjekten; wird am Anfang jedes Respawn-Gefechts geleert und von `spieleTdmGefechtMitBeziehungen` (90-03) gelesen.
   const TDM_BEGEGNUNGEN_LOG=[];
+  // KARTEN IM TDM (16.12.): jede gepfiffene Karte (Gelb, Zeitstrafe, Rot) des letzten Respawn-Gefechts mit Namen fuers Liga-Nachspiel (lib/resolve/schiri-karten.ts); gefuellt in 82-05, geleert mit dem Begegnungs-Log, gelesen von spieleTdmGefechtMitBeziehungen.
+  const TDM_KARTEN_LOG=[];
   // SUPPORT-NACHLESE (Spielerakte, 16.12.): je Kaempfer des letzten Respawn-Gefechts, wie viele Mitspieler und wie viel er geheilt bzw. abgefangen hat und wie oft ihm selbst geholfen wurde (Zaehler in `st`, s. Heilen/Abfangen unten).
   // Reine Nachlese wie die Begegnungen: kein rr(), nichts am Ergebnis von `spieleTdmGefecht`; wird am Gefechtsanfang geleert, am Ende gefuellt und von `spieleTdmGefechtMitBeziehungen` als Boxscore-Feld `support` gelesen.
   const TDM_SUPPORT_LOG=[];
@@ -84609,7 +84616,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     TDM_BEGEGNUNGEN_LOG.push({art,a:a.n,b:b.n,abstandM:+(kzwDist(a,b)/44).toFixed(2)});
   };
   function tdmSchlagwechselRespawn(kaempfer,saat,N){
-    TDM_BEGEGNUNGEN_LOG.length=0; TDM_SUPPORT_LOG.length=0;
+    TDM_BEGEGNUNGEN_LOG.length=0; TDM_SUPPORT_LOG.length=0; TDM_KARTEN_LOG.length=0;
     const P=tdmRespP(), Z=TDM_ZWECK, Q=tdmRespZeiten(), wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
     const punkte=new Array(N).fill(0), rausTakt=new Array(N).fill(null), takte=[];
     const kern=arenaKernAktiv();
@@ -85946,6 +85953,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     spieleTdmGefechtMitBeziehungen:(fd,saat)=>{
       const r=spieleTdmGefecht(fd,saat);
       if(r&&TDM_BEGEGNUNGEN_LOG.length&&tdmFormatRespawn())r.begegnungen=TDM_BEGEGNUNGEN_LOG.map(e=>({...e}));
+      if(r&&TDM_KARTEN_LOG.length&&tdmFormatRespawn())r.karten=TDM_KARTEN_LOG.map(e=>({...e}));
       // SUPPORT (Spielerakte, 16.12.): gegeben = Heilungen + Abfangen, dazu die Mengen (Leben geheilt, Schaden abgefangen); nur Respawn und nur wer geholfen hat oder Hilfe bekam.
       if(r&&TDM_SUPPORT_LOG.length&&tdmFormatRespawn())for(const e of r.boxscore){
         const z=TDM_SUPPORT_LOG.find(x=>x.n===e.name); if(!z)continue;
@@ -86704,6 +86712,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const e={typ, wer:A.idx, ziel:Z.idx, art, schiri:S.idx, abstand:tdmSchRund(dm), sx:Math.round(S.ex), sy:Math.round(S.ey)};
     if(takteS>0)e.strafe=takteS;
     ereignisse.push(e);
+    TDM_KARTEN_LOG.push({art:typ==="foul-rot"?"rot":typ==="foul-zeit"?"zeit":"gelb", a:A.n, b:Z.n, vorfall:art});   // KARTEN (16.12.): fuers Liga-Nachspiel, siehe 82-02
     S.pfiffe.push({t, typ, wer:A.idx, ziel:Z.idx, art, text:r.text});
     if(r.zeitstrafeS>0||r.vomPlatz)S.offen.push({k:A, urteil:r.vomPlatz?"platzverweis":"zeitstrafe", takte:takteS});
     return r;
@@ -91270,6 +91279,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(r&&typeof BAHN_ART!=="undefined"&&BAHN_ART[bd]&&BAHN_ART[bd].zeitfahren){
         const kst=zfKontaktStand(), lst=kst&&kst.an?kst.log.filter(e=>e.art==="raus"||e.art==="sturz"||e.art==="anschieben"||e.art==="hilfe").map(e=>({art:e.art,a:e.a,b:e.b,abstandM:e.abstandM})):[];
         if(lst.length)r.begegnungen=lst;
+        // KARTEN (16.12.): Gelb, Zeitstrafe, Rot des Schiris (nur mit Schiri, nur dieses Rennen), Namen; die App bucht daraus Karten und Sperren (lib/resolve/schiri-karten.ts)
+        const kar=zfSchiriKartenLesen();
+        if(kar.length)r.karten=kar;
       }
       if(!r||!canyonLetzteMessung||canyonLetzteMessung===vorher)return r;
       const vonName=new Map(canyonLetzteMessung.laeufer.filter(l=>l.gegeben||l.bekommen).map(l=>[l.n,
