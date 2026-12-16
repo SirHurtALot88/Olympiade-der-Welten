@@ -978,3 +978,69 @@
     display: none;
   }
 }
+
+/* ---------- Ausfall-Zeichen (16.12.): verletzt = rotes Kreuz, gesperrt = rote Karte; Rahmen rot ---------- */
+.elm-aus {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+}
+.elm-aus--kreuz {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #d8352d;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+.elm-aus--kreuz svg {
+  width: 12px;
+  height: 12px;
+}
+.elm-aus--karte {
+  width: 14px;
+  height: 19px;
+  border-radius: 2px;
+  background: #e0322a;
+  border: 1.5px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  transform: rotate(8deg);
+}
+.elm-aus--slot {
+  left: 38px;
+  top: 56px;
+}
+.elm-kz__porw {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 40px;
+}
+.elm-aus--kader {
+  right: -5px;
+  bottom: -5px;
+}
+.elm .elm-slot.is-verl {
+  border-color: #e0463d;
+  box-shadow: 0 0 0 2px #e0463d, 0 0 14px rgba(224, 70, 61, 0.5);
+}
+.elm .bc-tbl__zeile.is-aus .elm-kz__por {
+  border-color: #e0463d;
+}
+
+/* ---------- Disziplin-Kacheln oben: Hintergrund in Disziplinfarbe, Rahmen/Kante bleibt Teamfarbe (16.12.) ---------- */
+.elm .bc-reiter.has-dk {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--dk) 62%, #121824), color-mix(in srgb, var(--dk) 34%, #121824) 85%);
+  box-shadow: none;
+  border-color: color-mix(in srgb, var(--nl-accent, var(--bc-gold)) 75%, transparent);
+}
+.elm .bc-reiter.has-dk:hover {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--dk) 72%, #121824), color-mix(in srgb, var(--dk) 42%, #121824) 85%);
+}
+.elm .bc-reiter.has-dk.is-an {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--dk) 78%, #121824), color-mix(in srgb, var(--dk) 46%, #121824) 85%);
+  color: #fff;
+  box-shadow: inset 0 -3px 0 var(--bc-gold);
+}

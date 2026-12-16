@@ -304,6 +304,7 @@
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.ttfokus,
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.planzeile,
 .oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.hud-einblender,
+.oly-battle-arena[data-hud-erlebnis="1"] #p2 .rennplanzeile[data-leer="1"],
 .oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.hud-karte,
 .oly-battle-arena[data-hud-erlebnis="1"] #p2 .hud-bedien [data-hud-aktion="karte"],
 .oly-battle-arena[data-hud-erlebnis="1"] #p2 .hud-bedien [data-hud-aktion="filter"],
