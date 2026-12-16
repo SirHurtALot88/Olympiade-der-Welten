@@ -63,7 +63,7 @@ describe("Zeitfahren Hoehenrelief (61-10)", () => {
   });
   it("Karte und Profil ruecken mit dem hoeheren Profilstreifen", () => {
     expect(profil).toContain("ZFR_PROFIL_EXTRA");
-    expect(welt).toContain("H-52-ZFR_PROFIL_EXTRA-bh-8");
+    expect(welt).toContain("H-52-ZFR_PROFIL_EXTRA-8");
     expect(welt).toContain("H-52-ZFR_PROFIL_EXTRA-(zeilen.length-q)*19");
   });
 });
