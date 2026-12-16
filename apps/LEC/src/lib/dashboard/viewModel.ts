@@ -316,6 +316,8 @@ export interface SortimentRow {
   /** eBay-Artikelnummer fuer den Link zum Angebot, null wenn unbekannt. */
   ebayItemId: string | null;
   /** Kartenname laut Set-Code; `mismatch` = der Titel nennt einen anderen Namen (Titel pruefen). */
+  /** Cardmarket-Direktpfad der zugeordneten Version (Marktabgleich), sonst null. */
+  cmPfad?: string | null;
   codeName: { en: string | null; de: string | null; mismatch: boolean; hint: string | null; usedCode: string | null } | null;
   /** Cardmarket-Marktwert, Zielspanne (25-33 % Deckungsbeitrag) und Urteil. Null ohne Datensatz. */
   market: SortimentMarket | null;
@@ -785,6 +787,7 @@ export function buildSortimentRow(
     listingVkSource: a.currentVk !== null && a.currentVk > 0 ? (a.vkSource ?? null) : null,
     listingVkAt: a.vkAt ? a.vkAt.toISOString() : null,
     ebayItemId: a.ebayItemId ?? null,
+    cmPfad: a.marketQuote?.cmPfad ?? null,
     codeName:
       a.codeNameEn || a.codeNameDe
         ? {

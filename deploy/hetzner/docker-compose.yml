@@ -117,6 +117,8 @@ services:
       OLY_USER_CHRIS_PASSWORD: ${OLY_USER_CHRIS_PASSWORD:-}
       OLY_USER_FRANKY_PASSWORD: ${OLY_USER_FRANKY_PASSWORD:-}
       OLY_USER_RAMONA_PASSWORD: ${OLY_USER_RAMONA_PASSWORD:-}
+      # Pruefer-Zugang nur Lesen (lib/auth/pruefer.ts, docs/regeln/server-betrieb.md); leer = aus.
+      OLY_PRUEFER_TOKEN: ${OLY_PRUEFER_TOKEN:-}
       # Arena-Vorlauf (Latenz-Fix 18.10., PR #1290): ohne diese Durchreichung erreichte ein Wert in
       # deploy/hetzner/.env den Container NIE (Compose nimmt .env nur zur Interpolation dieser Datei)
       # -- der Notschalter waere nur per Code-Aenderung schaltbar gewesen. Standard jetzt "0" (seriell),

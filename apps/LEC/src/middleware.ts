@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthConfig } from "./lib/auth/config";
 import { COOKIE_NAME, verifySessionToken } from "./lib/auth/session";
+import { agentTokenAusKopf, agentZugangErlaubt } from "./lib/agent/zugang";
 
 /**
  * Zugangsschutz fuer die gesamte App (Seiten + API), siehe
@@ -20,6 +21,7 @@ const PUBLIC_PATHS = [
   "/api/widget",
   "/lec-widget.apk",
   "/api/ranking/claude",
+  "/api/agent-token/pruefen",
   "/api/ranking/widget",
   "/sw.js",
   "/manifest.webmanifest",
@@ -59,6 +61,12 @@ export async function middleware(req: NextRequest) {
   const token = req.cookies.get(COOKIE_NAME)?.value;
   const valid = token ? await verifySessionToken(token, auth.secret!) : false;
 
+  if (!valid && agentZugangErlaubt(req.method, pathname)) {
+    // Agent-Token (nur lesen, nur /api): die Edge-Laufzeit kann die Datenbank nicht lesen, deshalb fragt sie den eigenen Server.
+    const agent = agentTokenAusKopf(req.headers.get("authorization"));
+    if (agent && (await agentTokenGueltig(agent))) return withRobotsHeader(NextResponse.next());
+  }
+
   if (!valid) {
     if (pathname.startsWith("/api")) {
       return withRobotsHeader(NextResponse.json({ error: "unauthenticated" }, { status: 401 }));
@@ -69,6 +77,18 @@ export async function middleware(req: NextRequest) {
   }
 
   return withRobotsHeader(NextResponse.next());
+}
+
+async function agentTokenGueltig(token: string): Promise<boolean> {
+  try {
+    const res = await fetch(`http://127.0.0.1:${process.env.PORT || "3000"}/api/agent-token/pruefen`, {
+      headers: { authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 function withRobotsHeader(res: NextResponse): NextResponse {

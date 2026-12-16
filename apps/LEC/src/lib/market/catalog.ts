@@ -173,7 +173,7 @@ export function variantsOf(index: CatalogIndex, name: string, prefix: string, ed
 }
 
 export type MarketResolution =
-  | { quality: "eindeutig"; idProduct: number; price: CmPrice; how: "einzige_variante" | "seltenheit"; edition?: "25th" | "original"; rang?: true }
+  | { quality: "eindeutig"; idProduct: number; price: CmPrice; how: "einzige_variante" | "seltenheit"; edition?: "25th" | "original"; rang?: true; mehrere?: "v-nummer" | "mittel" }
   | { quality: "mehrdeutig"; variants: number; trendMin: number | null; trendMax: number | null; why: "keine_seltenheit_im_titel" | "nicht_in_zuordnung" | "preise_weichen_ab" | "rang_mehrdeutig" }
   | { quality: "keiner"; reason: "kein_set_code" | "set_code_unbekannt" | "kein_produkt" };
 
@@ -298,9 +298,17 @@ export function resolveMarket(
   if (!rarity) return spread("keine_seltenheit_im_titel", cands);
   // Die Seltenheits-Zuordnung (Cardcluster) gilt fuer die Originale; bei der Neuauflage bleibt nur die Spanne.
   const forCard = edition === "25th" ? undefined : rarityMap[parsed.prefix]?.[parsed.number];
-  const entry = rarityCandidates(rarity)
+  let entry = rarityCandidates(rarity)
     .map((r) => forCard?.[rarityKey(r)])
     .find((e) => e !== undefined);
+  if (entry === undefined && forCard) {
+    // Farbige Ausfuehrungen (Blue/Green/Purple Ultra Rare, Bronze/Green Rare ...) gelten als Gruppe der Seltenheit aus dem Titel
+    const wanted = rarityCandidates(rarity).map(rarityKey);
+    const group = Object.entries(forCard)
+      .filter(([k]) => wanted.some((w) => new RegExp(`^(blue|green|purple|red|light blue|bronze|silver) ${w}$`).test(k)))
+      .flatMap(([, v]) => (Array.isArray(v) ? v : [v]));
+    if (group.length > 0) entry = [...new Set(group)];
+  }
   if (entry === undefined) {
     // Set fehlt in rarityMap.json (z. B. ganz neues Set): Rang-Rueckfall statt der Spanne ueber alle Varianten.
     if (edition !== "25th" && !forCard) {
@@ -325,7 +333,23 @@ export function resolveMarket(
     const lo = Math.min(...known);
     const hi = Math.max(...known);
     if (known.length !== vals.length || hi > lo * (1 + TIE_TOLERANCE) + 0.02) {
-      return spread("preise_weichen_ab", cands.filter((c) => ids.includes(c.idProduct)));
+      // Mehrere Drucke derselben Seltenheit (Artwork-Paare, Farbvarianten): Chris' "v1", "v2" im Titel waehlt den n-ten Druck
+      // (nach idProduct), sonst gilt der Mittelwert der Drucke. Beides ist am Marktwert als Naeherung gekennzeichnet.
+      const sorted = [...ids].sort((a, b) => a - b);
+      const vNr = title ? Number(title.toLowerCase().match(/(?<![a-z0-9])v(\d)(?![a-z0-9])/)?.[1]) : NaN;
+      if (vNr >= 1 && vNr <= sorted.length) {
+        const price = index.prices.get(sorted[vNr - 1]);
+        if (price) return { quality: "eindeutig", idProduct: sorted[vNr - 1], price, how: "seltenheit", mehrere: "v-nummer", ...(editionTag ? { edition: editionTag } : {}) };
+      }
+      const prs = ids.map((id) => index.prices.get(id)).filter((p): p is CmPrice => !!p);
+      // Mittelwert nur bei Drucken, die preislich zusammengehoeren (hoechstens Faktor 3); sonst bleibt die Spanne dieser Kandidaten
+      if (prs.length === 0 || known.length !== vals.length || hi > lo * 3 + 0.1) return spread("preise_weichen_ab", cands.filter((c) => ids.includes(c.idProduct)));
+      const avgOf = (f: (p: CmPrice) => number | null) => {
+        const v = prs.map(f).filter((x): x is number => x !== null);
+        return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 100) / 100 : null;
+      };
+      const price: CmPrice = { ...prs[0], idProduct: sorted[0], avg: avgOf((p) => p.avg), low: avgOf((p) => p.low), trend: avgOf((p) => p.trend), avg1: avgOf((p) => p.avg1), avg7: avgOf((p) => p.avg7), avg30: avgOf((p) => p.avg30) };
+      return { quality: "eindeutig", idProduct: sorted[0], price, how: "seltenheit", mehrere: "mittel", ...(editionTag ? { edition: editionTag } : {}) };
     }
   }
   const price = index.prices.get(ids[0]);
@@ -353,10 +377,11 @@ export function cardmarketPfadFuerProdukt(index: CatalogIndex, idProduct: number
   const product = byId.get(idProduct);
   if (!product) return null;
   const same = (index.productsByName.get(product.name.toLowerCase()) ?? []).filter((p) => p.idExpansion === product!.idExpansion).sort((a, b) => a.idProduct - b.idProduct);
-  if (same.length < 2) return null;
   const nameSlug = cardmarketNameSlug(product.name);
   const expSlug = cardmarketNameSlug(setName);
   if (!nameSlug || !expSlug) return null;
+  // Nur ein Produkt dieses Namens in der Expansion: die Seite heisst ohne Versionsnummer und Seltenheit
+  if (same.length < 2) return `${expSlug}/${nameSlug}`;
   const n = same.findIndex((p) => p.idProduct === idProduct) + 1;
   return `${expSlug}/${nameSlug}-V${n}-${cardmarketRaritySlug(rarityKey(rarity))}`;
 }

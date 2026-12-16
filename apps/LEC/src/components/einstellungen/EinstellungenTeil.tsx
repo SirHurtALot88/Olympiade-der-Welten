@@ -9,6 +9,7 @@ import { EbayApiCard } from "./EbayApiCard";
 import { KampagnenCheckCard } from "./KampagnenCheckCard";
 import { MeldungenCard } from "./MeldungenCard";
 import { WidgetCard } from "./WidgetCard";
+import { AgentTokenCard } from "./AgentTokenCard";
 import { AktualisierenCard } from "./AktualisierenCard";
 import { EbayAktionCard } from "./EbayAktionCard";
 import { PortoCard } from "./PortoCard";
@@ -51,6 +52,7 @@ export function EinstellungenTeil({ teil, authEnabled, importBatches }: Props) {
           <>
             <MeldungenCard />
             <WidgetCard />
+            <AgentTokenCard />
           </>
         )}
         {teil === "daten" && (
