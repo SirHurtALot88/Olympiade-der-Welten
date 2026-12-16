@@ -23,6 +23,8 @@ export interface EbayListing {
   sku?: string | null;
   /** Angebotsstart laut eBay (ISO), falls geliefert. */
   startTime?: string | null;
+  /** Bild-URL des Angebots (PictureDetails/GalleryURL, sonst erstes PictureURL), falls eBay sie liefert. */
+  bildUrl?: string | null;
 }
 
 export interface SellingPage {
@@ -81,6 +83,7 @@ export function parseMyeBaySelling(xml: string): SellingPage {
       originalPrice: original !== null && price !== null && original > price + 0.004 ? original : null,
       sku: tag(block, "SKU") || null,
       startTime: tag(listingDetails, "StartTime"),
+      bildUrl: tag(block, "GalleryURL") || tag(block, "PictureURL") || null,
     });
   }
   const pagination = /<PaginationResult(?:\s[^>]*)?>([\s\S]*?)<\/PaginationResult>/.exec(active)?.[1] ?? "";

@@ -6,6 +6,7 @@ import { loadAliasMap } from "../pipeline/aliases";
 import { getAccessToken } from "./oauth";
 import { fetchActiveListings, type EbayListing } from "./trading";
 import { isEbayConnected } from "./adsSync";
+import { ladeEbayBilder } from "./bilder";
 
 /**
  * Direkter Abgleich der aktiven eBay-Angebote (Chris, 15.12.2026: „aktive Preisabgleiche DIREKT über eBay“).
@@ -169,6 +170,9 @@ export interface AbgleichStand {
   preiseGeaendert: number;
   nummernKorrigiert: number;
   beendet: number;
+  /** Eigene eBay-Bilder im letzten Lauf: neu geladen / nicht geladen (Fehler). */
+  bilderGeladen: number;
+  bilderFehler: number;
   /** Letzte Nummernwechsel (neueste zuerst, höchstens 500). */
   wechsel: NummerWechsel[];
   ohneArtikel: AngebotOhneArtikel[];
@@ -183,6 +187,8 @@ export const LEERER_STAND: AbgleichStand = {
   preiseGeaendert: 0,
   nummernKorrigiert: 0,
   beendet: 0,
+  bilderGeladen: 0,
+  bilderFehler: 0,
   wechsel: [],
   ohneArtikel: [],
 };
@@ -265,7 +271,7 @@ const LAUF_KEY = Symbol.for("lec.angeboteAbgleich.laeuft");
 type LaufHalter = { [LAUF_KEY]?: boolean };
 
 /** Holt alle aktiven Angebote direkt bei eBay und gleicht sie ab. Wirft nie. */
-export async function runAngeboteAbgleich(prisma: PrismaClient, fetchFn: typeof fetch = fetch, now: Date = new Date()): Promise<AbgleichErgebnis> {
+export async function runAngeboteAbgleich(prisma: PrismaClient, fetchFn: typeof fetch = fetch, now: Date = new Date(), imageDir?: string): Promise<AbgleichErgebnis> {
   const g = globalThis as LaufHalter;
   const vorher = await ladeAbgleichStand(prisma);
   if (g[LAUF_KEY]) return { ok: false, error: "Der Abgleich läuft gerade schon.", stand: vorher };
@@ -276,6 +282,17 @@ export async function runAngeboteAbgleich(prisma: PrismaClient, fetchFn: typeof 
     const listings = await fetchActiveListings(token, fetchFn);
     if (listings.length === 0) throw new Error("eBay hat keine aktiven Angebote geliefert; nichts geändert.");
     const r = await wendeAbgleichAn(prisma, listings, now, { preisAenderungLoggen: vorher.lastOkAt !== null });
+    // Eigene Bilder aus den Angeboten (Chris, 16.12.2026). Ein Fehler hier lässt den Abgleich nicht scheitern.
+    let bilderGeladen = 0;
+    let bilderFehler = 0;
+    try {
+      const dir = imageDir ?? (await import("../db/client")).resolveImageDir();
+      const b = await ladeEbayBilder(prisma, r.plan.zuordnungen, dir, fetchFn, now);
+      bilderGeladen = b.geladen;
+      bilderFehler = b.fehler.length;
+    } catch {
+      bilderFehler = -1;
+    }
     // Wechsel dedupliziert (gleicher Artikel, gleiche neue Nummer), neueste zuerst.
     const alle = [...r.wechsel, ...vorher.wechsel];
     const gesehen = new Set<string>();
@@ -294,6 +311,8 @@ export async function runAngeboteAbgleich(prisma: PrismaClient, fetchFn: typeof 
       preiseGeaendert: r.preiseGeaendert,
       nummernKorrigiert: r.wechsel.length,
       beendet: r.beendet,
+      bilderGeladen,
+      bilderFehler,
       wechsel: wechsel.slice(0, LISTEN_CAP),
       ohneArtikel: r.plan.ohneArtikel.slice(0, LISTEN_CAP).map((l) => ({ itemId: l.itemId, title: l.title, price: l.price, quantity: l.quantity })),
     };
