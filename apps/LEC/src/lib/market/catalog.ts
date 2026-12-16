@@ -285,6 +285,17 @@ export function resolveMarket(
 
   const spread = (why: "keine_seltenheit_im_titel" | "nicht_in_zuordnung" | "preise_weichen_ab" | "rang_mehrdeutig", products: CmProduct[]): MarketResolution => {
     const values = products.map((c) => cardValue(index.prices.get(c.idProduct))).filter((v): v is number => v !== null);
+    // Liegen alle Kandidaten preislich praktisch beieinander (hoechstens 25 % plus 5 Cent), ist die Zuordnung egal: Mittelwert statt Spanne
+    if (values.length === products.length && values.length > 1 && Math.max(...values) <= Math.min(...values) * 1.25 + 0.05) {
+      const prs = products.map((c) => index.prices.get(c.idProduct)!);
+      const avgOf = (f: (p: CmPrice) => number | null) => {
+        const v = prs.map(f).filter((x): x is number => x !== null);
+        return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 100) / 100 : null;
+      };
+      const id = [...products].sort((a, b) => a.idProduct - b.idProduct)[0].idProduct;
+      const price: CmPrice = { ...prs[0], idProduct: id, avg: avgOf((p) => p.avg), low: avgOf((p) => p.low), trend: avgOf((p) => p.trend), avg1: avgOf((p) => p.avg1), avg7: avgOf((p) => p.avg7), avg30: avgOf((p) => p.avg30) };
+      return { quality: "eindeutig", idProduct: id, price, how: "seltenheit", mehrere: "mittel" };
+    }
     return {
       quality: "mehrdeutig",
       variants: products.length,

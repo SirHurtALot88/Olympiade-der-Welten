@@ -183,3 +183,12 @@ describe("resolveMarket: mehrere Drucke derselben Seltenheit", () => {
     expect((r as { price: CmPrice }).price.avg7).toBe(1.5);
   });
 });
+
+describe("resolveMarket: Kandidaten mit fast gleichem Preis", () => {
+  it("gibt den Mittelwert statt der Spanne", () => {
+    const y = [{ name: "Zwilling", card_sets: [{ set_code: "ZWIL-EN001", set_rarity: "Secret Rare" }] }];
+    const pr = [{ idProduct: 11, name: "Zwilling", idExpansion: 3 }, { idProduct: 12, name: "Zwilling", idExpansion: 3 }];
+    const idx = buildCatalogIndex(y, pr, [price(11, 0.23), price(12, 0.27)]);
+    expect(resolveMarket(idx, "ZWIL-DE001", "X NM", {})).toMatchObject({ quality: "eindeutig", mehrere: "mittel" });
+  });
+});
