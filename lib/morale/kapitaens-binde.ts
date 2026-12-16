@@ -34,6 +34,8 @@ import {
 } from "@/lib/morale/kapitaens-profil-rechner";
 import { getActiveTeamRivalTeamIds } from "@/lib/rivalries/team-rivalries";
 import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
+import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
+import { kapitaensFuehrungsZuschlag } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 
 const runde1 = (x: number) => Math.round(x * 10) / 10;
 
@@ -112,8 +114,11 @@ export function kapitaensVorschlag(gameState: GameState, teamId: string, opts: {
   const fit = (p: Player) => (md ? istEinsetzbar(gameState, p.id, teamId, md) : true);
   const gewichte = kapitaensGewichte(kapitaensLageVon(gameState, teamId));
   const profile = kader.map((p) => ({ p, profil: kapitaensProfilVon(gameState, teamId, p), fit: fit(p) }));
+  // PERSOENLICHKEIT (16.12., Chris: Fuehrung fliesst in die Kapitaenswahl): mit Regel "neu" zaehlt der Zuschlag aus Fuehrung (und halb Teamgeist)
+  // in der Wahl des KAPITAENS. Der Vize-Vergleich unten bleibt bei den Wirkungsstufen. Mit "alt" rechnet die Wahl wie bisher.
+  const mitFuehrung = persoenlichkeitsRegelFuer(gameState) === "neu";
   const sortiert = profile
-    .map((x) => ({ ...x, wert: gewichteteKapitaensSumme(x.profil, gewichte) }))
+    .map((x) => ({ ...x, wert: gewichteteKapitaensSumme(x.profil, gewichte) + (mitFuehrung ? kapitaensFuehrungsZuschlag(x.p) : 0) }))
     .sort((a, b) => Number(b.fit) - Number(a.fit) || b.wert - a.wert || a.p.name.localeCompare(b.p.name, "de"));
   const kap = sortiert[0];
   let vize: { p: Player; kombiniert: KapitaensProfil; wert: number } | null = null;

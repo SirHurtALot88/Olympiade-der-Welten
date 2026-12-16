@@ -4749,6 +4749,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** PERSOENLICHKEITS_REGEL (16.12., lib/resolve/persoenlichkeits-regel.ts): Wechselliste der laufenden Saison. */
+  persoenlichkeitsRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**
    * SPIELER_BEZIEHUNGEN_REGEL (15.12., lib/resolve/spieler-beziehungen-regel.ts): Wechselliste der laufenden Saison; Server-Standard alt (aus),
    * Rueckweg OLY_SPIELER_BEZIEHUNGEN=alt, Notbremse aus-sofort.

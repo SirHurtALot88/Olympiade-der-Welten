@@ -314,6 +314,8 @@ services:
       OLY_SPIELER_BEZIEHUNGEN: ${OLY_SPIELER_BEZIEHUNGEN:-neu}
       # jury-regel (lib/resolve/jury-regel.ts): leer/"alt" = alte Jury mit drei Juroren (Standard bis zur Abnahme), "an" = fuenf Juroren, beste und schlechteste Note fallen weg (neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel). Rueckweg: wieder leer oder "alt".
       OLY_JURY: ${OLY_JURY:-}
+      # persoenlichkeits-regel (lib/resolve/persoenlichkeits-regel.ts, Persoenlichkeitswerte): leer = neu (Fuehrung und Teamgeist zaehlen in der Kapitaenswahl; neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel), "alt" = Rueckweg (Wahl wie bisher).
+      OLY_PERSOENLICHKEIT: ${OLY_PERSOENLICHKEIT:-}
       # schiri-regel (lib/resolve/schiri-regel.ts, Schiri-Kern): im Code ist leer/"alt" = aus, auf dem SERVER steht der Standard seit 16.12. auf "an" (Chris 16.12.: Strafen-Katalog beantwortet, Schiris einschalten; TDM pfeift nur echten Dreck). Wirkt fuer neue Spiele ab Saison 1, fuer laufende ab dem naechsten Saisonwechsel. Rueckweg: OLY_SCHIRI=alt in deploy/hetzner/.env (ein nicht leerer Wert dort gewinnt).
       OLY_SCHIRI: ${OLY_SCHIRI:-an}
       # fechten-planke (lib/resolve/fechten-planke.ts): im Code ist leer = neue Regel (Planke mit Wortgefecht), auf dem SERVER steht der Standard bis zur Freischaltung auf "alt" (Treffer-Treppe wie gehabt; Chris 15.12.: erst messen, wenn die Features stehen). Freischalten: OLY_FECHTEN_PLANKE=neu in deploy/hetzner/.env, wirkt fuer neue Spiele ab Saison 1 und fuer laufende ab dem naechsten Saisonwechsel; "alt" = Rueckweg, "aus-sofort" = Notbremse.

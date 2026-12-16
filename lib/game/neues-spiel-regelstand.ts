@@ -32,6 +32,7 @@ import { stempleHockeyModus } from "@/lib/resolve/hockey-modus";
 import { stempleHockeyTorwart } from "@/lib/resolve/hockey-torwart";
 import { stempleJuryRegel } from "@/lib/resolve/jury-regel";
 import { stempleSchiriRegel } from "@/lib/resolve/schiri-regel";
+import { stemplePersoenlichkeitsRegel } from "@/lib/resolve/persoenlichkeits-regel";
 import { stempleBahnKontakt } from "@/lib/resolve/bahn-kontakt";
 import { kampfRegelFuer, stempleKampfRegel } from "@/lib/resolve/kampf-regel";
 import { kaderPlusFuer, kaderRegelFuer, stempleKaderRegel } from "@/lib/resolve/kader-regel";
@@ -101,7 +102,7 @@ function mitLadeStempeln(gameState: GameState): GameState {
                                 stempleBreakingFormat(
                                   stempleBasketballRegel(
                                     stempleBasketballPuste(
-                                      stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleTdmFormat(stempleJuryRegel(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleRundfahrtUndAbschnitte(stempleSpielerBeziehungen(stempleSchiriRegel(stempleTrainingsWunsch(gameState)))))))))))))))))))))),
+                                      stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleTdmFormat(stempleJuryRegel(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleRundfahrtUndAbschnitte(stempleSpielerBeziehungen(stemplePersoenlichkeitsRegel(stempleSchiriRegel(stempleTrainingsWunsch(gameState))))))))))))))))))))))),
                                     ),
                                   ),
                                 ),
