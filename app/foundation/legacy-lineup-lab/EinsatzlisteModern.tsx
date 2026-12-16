@@ -22,6 +22,8 @@ import { KlasseIkon } from "@/app/foundation/ClassIcon";
 import { getPlayerPortraitInitials, getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { figurPoseUrl, getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
 import { SpielerKreis, porträtUrlFuer } from "./SpielerKreis";
+import { ZusammenhaltPanel } from "./ZusammenhaltPanel";
+import { zusammenhaltFuer } from "@/lib/beziehungen/beziehungen-anzeige";
 import {
   GOLD_TOLERANZ,
   goldPruefung,
@@ -294,7 +296,7 @@ export default function EinsatzlisteModern(props: Props) {
   } = props;
 
   const [seite, setSeite] = useState<Seite>("d1");
-  const [kontextTab, setKontextTab] = useState<"rolle" | "gegner" | "pruefung" | "formmoral" | "karten" | "ausruestung">("rolle");
+  const [kontextTab, setKontextTab] = useState<"rolle" | "gegner" | "pruefung" | "formmoral" | "karten" | "ausruestung" | "zusammenhalt">("rolle");
   const [blatt, setBlatt] = useState<null | "kader" | "kontext">(null);
   const [waffenOffen, setWaffenOffen] = useState<Seite | null>(null);
   const [steuerungOffen, setSteuerungOffen] = useState(false);
@@ -368,6 +370,15 @@ export default function EinsatzlisteModern(props: Props) {
     (id: string) => rosterCardByActivePlayerId.get(id)?.name ?? getSelectedOptionMeta(id)?.name ?? "Spieler",
     [rosterCardByActivePlayerId, getSelectedOptionMeta],
   );
+
+  /** B3 (16.12.): Zusammenhalt der Seite, null ohne Beziehungs-Stand (Regel aus): dann kein Reiter. Reine Anzeige. */
+  const zusammenhalt = useMemo(() => {
+    const ids = slotsJeSeite[seite]
+      .map((slot) => selections[slot.key])
+      .map((aid) => (aid ? rosterCardByActivePlayerId.get(aid)?.id : null))
+      .filter((id): id is string => Boolean(id));
+    return zusammenhaltFuer(context?.gameState, ids);
+  }, [context?.gameState, slotsJeSeite, seite, selections, rosterCardByActivePlayerId]);
 
   const platzVonSpieler = useMemo(() => {
     const karte = new Map<string, string>();
@@ -1858,6 +1869,7 @@ export default function EinsatzlisteModern(props: Props) {
     );
   })();
 
+  const zusammenhaltTab = zusammenhalt ? <ZusammenhaltPanel anzeige={zusammenhalt} disziplin={disziplin(seite)?.displayName ?? null} /> : null;
   const kartenTab = (() => {
     const w = kartenWirkungJeSeite[seite];
     return w ? (
@@ -2475,12 +2487,18 @@ export default function EinsatzlisteModern(props: Props) {
             <button type="button" role="tab" aria-selected={kontextTab === "karten"} className={kontextTab === "karten" ? "is-an" : ""} onClick={() => setKontextTab("karten")} data-testid="elm-tab-karten">Karten-Wirkung</button>
             <button type="button" role="tab" aria-selected={kontextTab === "ausruestung"} className={kontextTab === "ausruestung" ? "is-an" : ""} onClick={() => setKontextTab("ausruestung")} data-testid="elm-tab-ausruestung">Ausrüstung</button>
             <button type="button" role="tab" aria-selected={kontextTab === "formmoral"} className={kontextTab === "formmoral" ? "is-an" : ""} onClick={() => setKontextTab("formmoral")} data-testid="elm-tab-formmoral">Form &amp; Moral</button>
+            {zusammenhalt ? (
+              <button type="button" role="tab" aria-selected={kontextTab === "zusammenhalt"} className={kontextTab === "zusammenhalt" ? "is-an" : ""} onClick={() => setKontextTab("zusammenhalt")} data-testid="elm-tab-zusammenhalt">
+                Zusammenhalt
+                {zusammenhalt.paare.length > 0 ? <span className="pkt zh-pkt">{zusammenhalt.paare.length}</span> : null}
+              </button>
+            ) : null}
             <button type="button" role="tab" aria-selected={kontextTab === "pruefung"} className={kontextTab === "pruefung" ? "is-an" : ""} onClick={() => setKontextTab("pruefung")}>
               Prüfung
               {fehlerAnzahl + warnAnzahl > 0 ? <span className="pkt">{fehlerAnzahl + warnAnzahl}</span> : <span className="pkt is-gut">✓</span>}
             </button>
           </div>
-          <div className="elm-kb">{kontextTab === "rolle" ? rolleTab : kontextTab === "gegner" ? gegnerTab : kontextTab === "formmoral" ? formMoralTab : kontextTab === "karten" ? kartenTab : kontextTab === "ausruestung" ? ausruestungTab : pruefTab}</div>
+          <div className="elm-kb">{kontextTab === "rolle" ? rolleTab : kontextTab === "gegner" ? gegnerTab : kontextTab === "formmoral" ? formMoralTab : kontextTab === "karten" ? kartenTab : kontextTab === "ausruestung" ? ausruestungTab : kontextTab === "zusammenhalt" && zusammenhaltTab ? zusammenhaltTab : pruefTab}</div>
         </BcSheet>
       </div>
 

@@ -51,7 +51,7 @@ import {
   FoundationSubNav,
   GAME_ENCYCLOPEDIA_ENTRIES,
   GameTerm,
-  PLAYER_PROFILE_TABS,
+  sichtbareProfilReiter,
   PROGRESSION_CLASS_ORDER,
   SPECIALIST_WING_VARIANTS,
   SortableHeader,
@@ -1223,7 +1223,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           activeView === "playerProfile" ? (
             <FoundationSubNav
               className="foundation-shell-subnav"
-              items={PLAYER_PROFILE_TABS.map((tab) => ({ id: tab.id, label: tab.label }))}
+              items={sichtbareProfilReiter(Boolean(gameState?.seasonState?.spielerBeziehungen)).map((tab) => ({ id: tab.id, label: tab.label }))}
               activeId={playerProfileTab}
               onSelect={(id) => {
                 setPlayerProfileTab(id as PlayerProfileTabId);

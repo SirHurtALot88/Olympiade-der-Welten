@@ -458,3 +458,41 @@
 .spr-fb__kachel .spr-fb__st .spr-dreh { width: 1.7em; height: 1.7em; }
 /* In Profil-Blättern (Draft, Markt) ist die Höhe der Platz unter der Leiste, nicht das ganze Fenster. */
 .drf-profil-koerper .spr { height: 100%; min-height: 0; }
+
+/* Reiter „Beziehungen“ (Scheibe B3, 16.12.): Freunde links, Rivalen rechts, rechte Spalte „Wie die anderen ihn sehen“. Bund = sf-blau, nie gelb. */
+.spr-t-bez { grid-template-columns: minmax(0, 1fr) 26em; grid-template-rows: minmax(0, 1fr); }
+.spr-bz-koerper { gap: 0.8em; }
+.spr-bz-spalten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1em; align-content: start; }
+.spr-bz-spalte { display: flex; flex-direction: column; gap: 0.55em; min-width: 0; }
+.spr-bz-spalte h3 { margin: 0; padding-bottom: 0.3em; border-bottom: 1px solid var(--bc-linie); font-size: 0.72em; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 700; color: var(--bc-leise); }
+.spr-bz-spalte.is-freund h3 { color: var(--bc-gut); }
+.spr-bz-spalte.is-rivale h3 { color: var(--bc-warn); }
+.spr-bz-karte { display: grid; grid-template-columns: 3.4em minmax(0, 1fr); grid-template-areas: "por kopf" "por stufe" "satz satz"; column-gap: 0.7em; row-gap: 0.15em; padding: 0.6em 0.75em; text-align: left; background: var(--bc-flaeche-2); border: 1px solid var(--bc-linie); border-left: 3px solid var(--bc-linie-2); border-radius: 0.4em; color: var(--bc-tinte); min-width: 0; }
+button.spr-bz-karte:hover { border-color: var(--bc-gold); }
+.spr-bz-por { grid-area: por; width: 3.4em; height: 3.4em; border-radius: 0.4em; overflow: hidden; display: grid; place-items: center; background: var(--bc-flaeche-3); border: 1px solid var(--bc-linie-2); font-weight: 700; position: relative; }
+.spr-bz-por img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 15%; }
+.spr-bz-kopf { grid-area: kopf; display: flex; align-items: baseline; gap: 0.5em; min-width: 0; }
+.spr-bz-name { font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 1.25em; color: var(--bc-creme); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spr-bz-kopf small { font-size: 0.85em; color: var(--bc-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spr-bz-stufe { grid-area: stufe; display: flex; align-items: center; gap: 0.7em; min-width: 0; }
+.spr-bz-stufe strong { font-size: 1.05em; font-weight: 700; }
+.spr-bz-leiste { display: inline-flex; align-items: center; gap: 0.18em; }
+.spr-bz-leiste i { width: 1.1em; height: 0.34em; border-radius: 0.12em; background: var(--bc-flaeche-3); border: 1px solid var(--bc-linie); }
+.spr-bz-leiste i[data-platz="-1"] { margin-right: 0.45em; }
+.spr-bz-leiste i.is-an { border-color: transparent; }
+.spr-bz-narbe { font-size: 0.68em; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; padding: 0.1em 0.5em; border-radius: 0.2em; border: 1px solid; white-space: nowrap; }
+.spr-bz-narbe.is-alt { color: var(--bc-warn); border-color: rgba(255, 96, 88, 0.55); background: rgba(255, 96, 88, 0.1); }
+.spr-bz-narbe.is-gut { color: var(--bc-gut); border-color: rgba(98, 211, 148, 0.5); background: rgba(98, 211, 148, 0.1); }
+.spr-bz-satz { grid-area: satz; margin-top: 0.4em; font-size: 0.9em; color: var(--bc-leise); line-height: 1.3; }
+.spr-bz-satz b { color: var(--bc-creme); font-weight: 600; }
+.spr-bz-satz em { font-style: normal; font-weight: 600; }
+.spr-bz-wirkung { margin-top: auto; display: flex; flex-direction: column; gap: 0.5em; padding-top: 0.7em; border-top: 1px solid var(--bc-linie); }
+.spr-bz-wirk-raster { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6em; }
+.spr-bz-wirk { display: flex; flex-direction: column; gap: 0.15em; padding: 0.35em 0.7em; border-left: 3px solid var(--bc-linie-2); background: var(--bc-flaeche-2); border-radius: 0.2em; font-size: 0.9em; color: var(--bc-leise); }
+.spr-bz-wirk b { font-family: var(--bc-haus); font-style: italic; font-size: 1.15em; color: var(--bc-creme); }
+.spr-bz-wirk.is-gruen { border-left-color: var(--bc-gut); }
+.spr-bz-wirk.is-rot { border-left-color: var(--bc-warn); }
+.spr-bz-wirk.is-gelb { border-left-color: #f5a524; }
+.spr-bz-fuss { margin: 0; font-size: 0.85em; color: var(--bc-leise); line-height: 1.35; }
+.spr-bz-fuss b { color: var(--bc-creme); font-weight: 600; }
+.spr-t-bez .spr-pan:last-child .spr-pb { gap: 0.55em; }
