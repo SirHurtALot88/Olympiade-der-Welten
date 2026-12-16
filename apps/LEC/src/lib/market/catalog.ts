@@ -1,5 +1,5 @@
 import { toEnglishSetCode } from "../images/ygoprodeck";
-import { cardmarketNameSlug, cardmarketRaritySlug } from "./cardmarketDirekt";
+import { cardmarketExpansionSlug, cardmarketNameSlug, cardmarketRaritySlug } from "./cardmarketDirekt";
 import { parseSetCode, rarityCandidates, rarityFromTitle, rarityKey } from "./rarity";
 
 /**
@@ -377,8 +377,8 @@ export function resolveMarket(
 const productIdCache = new WeakMap<CatalogIndex, Map<number, CmProduct>>();
 
 export function cardmarketPfadFuerProdukt(index: CatalogIndex, idProduct: number, prefix: string, rarity: string): string | null {
-  const setName = index.setNameByPrefix.get(prefix);
-  if (!setName) return null;
+  const expSlug = cardmarketExpansionSlug(prefix);
+  if (!expSlug) return null;
   let byId = productIdCache.get(index);
   if (!byId) {
     byId = new Map();
@@ -389,8 +389,7 @@ export function cardmarketPfadFuerProdukt(index: CatalogIndex, idProduct: number
   if (!product) return null;
   const same = (index.productsByName.get(product.name.toLowerCase()) ?? []).filter((p) => p.idExpansion === product!.idExpansion).sort((a, b) => a.idProduct - b.idProduct);
   const nameSlug = cardmarketNameSlug(product.name);
-  const expSlug = cardmarketNameSlug(setName);
-  if (!nameSlug || !expSlug) return null;
+  if (!nameSlug) return null;
   // Nur ein Produkt dieses Namens in der Expansion: die Seite heisst ohne Versionsnummer und Seltenheit
   if (same.length < 2) return `${expSlug}/${nameSlug}`;
   const n = same.findIndex((p) => p.idProduct === idProduct) + 1;
