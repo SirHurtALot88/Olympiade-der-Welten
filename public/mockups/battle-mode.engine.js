@@ -58745,7 +58745,7 @@
     const s0=Pm(...(()=>{ const q=w.wp(0,0); return [q.gx,q.gy,q.h]; })()), s1=Pm(...(()=>{ const q=w.wp(1,0); return [q.gx,q.gy,q.h]; })());
     ctx.font="800 8px "+ZF_SCHRIFT; ctx.textAlign="center"; ctx.fillStyle="#f2f4f8";
     ctx.fillText("S",s0[0],s0[1]-4); ctx.fillText("Z",s1[0],s1[1]-4);
-    ctx.font="800 9px "+ZF_SCHRIFT; ctx.textAlign="left"; ctx.fillStyle="#97a1b3"; ctx.fillText("KARTE",X,Y+bh+4);
+    ctx.font="800 9px "+ZF_SCHRIFT; ctx.textAlign="left"; ctx.fillStyle="#97a1b3"; ctx.fillText("KARTE",X,Y-10);   // 16.12.: ueber dem Rahmen (unten deckte das Regie-Feld das Wort zu)
     ctx.restore();
   }
   // Feste Plaetze am Rand (wie die Grafik einer Sportuebertragung), nie ueber den Figuren: das Regie-Feld sitzt klein links unten
@@ -60549,10 +60549,12 @@
     ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
     const pw=sprint||fh<ZF_BZ.wortMinFh?"":zfBzPers(u).wort.toUpperCase();   // B3b: darueber klein die Persoenlichkeit (nicht beim Schlusssprint)
     const w=Math.max(ctx.measureText(txt).width,pw?ctx.measureText(pw).width*0.78:0)+fs*0.9, extra=pw?fs*0.9:0;
-    ctx.fillStyle="rgba(12,14,20,0.78)"; ctx.fillRect(Math.round(x-w/2),Math.round(ty-fs*0.62-extra),Math.round(w),Math.round(fs*1.24+extra));
-    ctx.strokeStyle=hex; ctx.lineWidth=1.5; ctx.strokeRect(Math.round(x-w/2)+0.5,Math.round(ty-fs*0.62-extra)+0.5,Math.round(w),Math.round(fs*1.24+extra));
-    ctx.fillStyle=hex; ctx.fillText(txt,x,ty+1);
-    if(pw){ ctx.font="700 "+Math.round(fs*0.78)+"px 'Barlow Condensed',sans-serif"; ctx.fillStyle="#d9dee8"; ctx.fillText(pw,x,ty-fs*0.62-extra+fs*0.55+1); }
+    // 16.12.: das Etikett bleibt ganz im Bild (am Bildrand wurde es abgeschnitten, z. B. „RINT“); Ring und Figur bleiben, wo sie sind
+    const xe=Math.max(w/2+2,Math.min(W-w/2-2,x));
+    ctx.fillStyle="rgba(12,14,20,0.78)"; ctx.fillRect(Math.round(xe-w/2),Math.round(ty-fs*0.62-extra),Math.round(w),Math.round(fs*1.24+extra));
+    ctx.strokeStyle=hex; ctx.lineWidth=1.5; ctx.strokeRect(Math.round(xe-w/2)+0.5,Math.round(ty-fs*0.62-extra)+0.5,Math.round(w),Math.round(fs*1.24+extra));
+    ctx.fillStyle=hex; ctx.fillText(txt,xe,ty+1);
+    if(pw){ ctx.font="700 "+Math.round(fs*0.78)+"px 'Barlow Condensed',sans-serif"; ctx.fillStyle="#d9dee8"; ctx.fillText(pw,xe,ty-fs*0.62-extra+fs*0.55+1); }
     ctx.restore();
   }
   // Lesesonde: Typ, Neigung und laufender Angriff je Laeufer (nur Messung und Abnahme)
@@ -79237,6 +79239,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const knoepfe=document.getElementById("rennplanknoepfe");
     const zu=document.getElementById("rennplanzu");
     if(!txt||!knoepfe)return;
+    zeile.setAttribute("data-leer",u?"0":"1");   // 16.12.: ohne gewaehlten Laeufer steht nur der Platzhalter; das neue HUD blendet ihn aus (CSS)
     // Aus Textknoten zusammengesetzt statt per innerHTML: die Namen kommen aus dem
     // Spielstand und duerfen nie als Markup ankommen (dieselbe Regel wie bei der
     // Fokuszeile daneben).
