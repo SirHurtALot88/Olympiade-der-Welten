@@ -1609,14 +1609,34 @@
     if(sx1<=sx0||sy1<=sy0)return;
     ctx.drawImage(bild,sx0,sy0,sx1-sx0,sy1-sy0,dx0+sx0*z,dy0+sy0*z,(sx1-sx0)*z,(sy1-sy0)*z);
   }
+  // Vollbild-Verlaeufe (Himmel, Horizont-Auslauf, Dunst, Vignette) aendern sich nur mit Gebiet und Leinwandgroesse:
+  // einmal in eine Zwischenflaeche zeichnen, danach nur noch kopieren (16.12., Bildrate; Optik und Wertung gleich).
+  const zfHVerlaufKarten=new Map();
+  function zfHVerlaufKarte(name,gc,w,h,zeichne){
+    let c=zfHVerlaufKarten.get(name);
+    if(!c||c._gc!==gc||c.width!==w||c.height!==h){
+      c=document.createElement("canvas"); c.width=w; c.height=h; c._gc=gc;
+      const g=c.getContext("2d"); if(g)zeichne(g,w,h);
+      zfHVerlaufKarten.set(name,c);
+    }
+    return c;
+  }
   function zfHHimmel(){
-    const T=zfIsoF.T, gc=zfHGb(zfIsoF.welt.welt), g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,gc.himmel[0]); g.addColorStop(0.55,gc.himmel[1]); g.addColorStop(1,gc.himmel[2]);
-    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    const T=zfIsoF.T, gc=zfHGb(zfIsoF.welt.welt);
+    ctx.drawImage(zfHVerlaufKarte("himmel",gc,W,H,(g,w,h)=>{
+      const v=g.createLinearGradient(0,0,0,h); v.addColorStop(0,gc.himmel[0]); v.addColorStop(0.55,gc.himmel[1]); v.addColorStop(1,gc.himmel[2]);
+      g.fillStyle=v; g.fillRect(0,0,w,h);
+    }),0,0);
     const hz=zfHBild("w_horizont"); if(!hz)return;
     const sc=Math.max(1,Math.round(H*0.34/hz.naturalHeight)), bw=hz.naturalWidth*sc, par=-(zfIsoF.cx*T*0.12), im=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=false;
     for(let x=((par%bw)+bw)%bw-bw;x<W;x+=bw)ctx.drawImage(hz,Math.round(x),0,bw+1,hz.naturalHeight*sc);
-    const gg=ctx.createLinearGradient(0,hz.naturalHeight*sc*0.7,0,hz.naturalHeight*sc+80); gg.addColorStop(0,"rgba("+gc.fade+",0)"); gg.addColorStop(1,"rgba("+gc.fade+",1)");
-    ctx.fillStyle=gg; ctx.fillRect(0,hz.naturalHeight*sc*0.7,W,hz.naturalHeight*sc*0.3+90); ctx.imageSmoothingEnabled=im;
+    const y0=hz.naturalHeight*sc*0.7, h0=hz.naturalHeight*sc*0.3+90;
+    // Auslauf des Horizonts: ein Streifen (Hoehe haengt nur an der Bildhoehe des Horizonts und der Leinwand)
+    const aus=zfHVerlaufKarte("horizontAuslauf"+Math.round(hz.naturalHeight*sc),gc,W,Math.max(1,Math.ceil(y0+h0)),(g,w,h)=>{
+      const v=g.createLinearGradient(0,y0,0,hz.naturalHeight*sc+80); v.addColorStop(0,"rgba("+gc.fade+",0)"); v.addColorStop(1,"rgba("+gc.fade+",1)");
+      g.fillStyle=v; g.fillRect(0,y0,w,h0);
+    });
+    ctx.drawImage(aus,0,0); ctx.imageSmoothingEnabled=im;
   }
   // Der Boden einer gemalten Welt: Himmel, Horizont, Atlas, Gluehen; ohne Atlas (Bilder laden noch / fehlen) ein Platzhalter (Weg als Band)
   function zfHBoden(w){
@@ -1705,10 +1725,13 @@
       }
     }
     ctx.restore();
-    const gn=ctx.createLinearGradient(0,0,0,H*0.55); gn.addColorStop(0,"rgba("+gc.dunst[0]+",.5)"); gn.addColorStop(0.5,"rgba("+gc.dunst[1]+",.2)"); gn.addColorStop(1,"rgba("+gc.dunst[2]+",0)");
-    ctx.save(); ctx.fillStyle=gn; ctx.fillRect(0,0,W,H*0.55);
-    const vg=ctx.createRadialGradient(W*0.5,H*0.5,Math.min(W,H)*0.35,W*0.5,H*0.5,Math.max(W,H)*0.75); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,"+gc.vig+")");
-    ctx.fillStyle=vg; ctx.fillRect(0,0,W,H); ctx.restore();
+    // Glutdunst oben und dunkler Rand: je Gebiet und Leinwandgroesse nur einmal gezeichnet (ein Bild mit beiden Schichten)
+    ctx.drawImage(zfHVerlaufKarte("dunstVignette",gc,W,H,(g,w,h)=>{
+      const gn=g.createLinearGradient(0,0,0,h*0.55); gn.addColorStop(0,"rgba("+gc.dunst[0]+",.5)"); gn.addColorStop(0.5,"rgba("+gc.dunst[1]+",.2)"); gn.addColorStop(1,"rgba("+gc.dunst[2]+",0)");
+      g.fillStyle=gn; g.fillRect(0,0,w,h*0.55);
+      const vg=g.createRadialGradient(w*0.5,h*0.5,Math.min(w,h)*0.35,w*0.5,h*0.5,Math.max(w,h)*0.75); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,"+gc.vig+")");
+      g.fillStyle=vg; g.fillRect(0,0,w,h);
+    }),0,0);
   }
   // Mini-Karte: der Atlas verkleinert (statt der Kachelmalerei der Standardwelt)
   function zfHKarteBild(w,X,Y,bb,bh,MT){

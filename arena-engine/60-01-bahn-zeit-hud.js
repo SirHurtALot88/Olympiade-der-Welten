@@ -654,37 +654,39 @@
       break;   // hoechstens ein Banner je Frame
     }
   }
+  // Text nur schreiben, wenn er sich aendert (16.12., Bildrate): ein gleicher Wert loest sonst trotzdem Stil-/Layout-Arbeit und die Beobachter der Buehne aus.
+  function textWenn(e,t){ if(e&&e.textContent!==t)e.textContent=t; }
   function updateHudBahn(){
     // Anzeige in ECHTEN Sekunden, nicht in Simulationssekunden: rennT selbst bleibt die
     // unangetastete physikalische Zeitbasis (Cooldowns, Ermuedung ...); was hier steht,
     // ist rennT * Zeitdehnung — also genau das, was der Zuschauer gerade erlebt.
     const angezeigt=rennT*zeitFaktor();
-    document.getElementById("clock").textContent=
-      Math.floor(angezeigt/60)+":"+String(Math.floor(angezeigt%60)).padStart(2,"0");
+    textWenn(document.getElementById("clock"),
+      Math.floor(angezeigt/60)+":"+String(Math.floor(angezeigt%60)).padStart(2,"0"));
     // "BEREIT" VOR DEM START + "VORBEI" NACH SPIELENDE (Broadcast-Audit Runde 2, Punkt
     // 12, 30.09.): dieselbe Ergaenzung wie bei updateHudBuehne() — Kampf/Feldspiel hatten
     // den Umstieg auf "Vorbei" schon, Bahn/Buehne blieben nach dem Ende auf
     // "Pause"/"Weiter" haengen.
-    document.getElementById("phase").textContent=done?"beendet":(running?("läuft"+anzeigeBremseWort()):"bereit");
-    if(done)document.getElementById("play").textContent="Vorbei";
+    textWenn(document.getElementById("phase"),done?"beendet":(running?("läuft"+anzeigeBremseWort()):"bereit"));
+    if(done)textWenn(document.getElementById("play"),"Vorbei");
     // Die Beschriftungen der Kampfanzeige stimmen auf der Bahn nicht: es gibt kein Sudden
     // Death, niemand ist "im Kampf", und die Punkte sind Zieleinlaeufe.
     const sd=document.querySelector(".hpbars .sd");
-    if(sd)sd.textContent=(BA().hindernisWort==="Griff"?"Wand":"Strecke")+" — Schnitt der Mannschaft";
+    textWenn(sd,(BA().hindernisWort==="Griff"?"Wand":"Strecke")+" — Schnitt der Mannschaft");
     // Nicht kumulativ ersetzen, s. Feldspiel-Pendant (updateHudFeldspiel): dataset.origHtml
     // haelt die Vorlage fest, damit ein Discipline-Wechsel hin und zurueck nicht ins Leere
     // ersetzt oder Text eines anderen Modus stehen laesst.
     document.querySelectorAll(".scoreline .tname em").forEach(e=>{
       if(e.dataset.origHtml===undefined)e.dataset.origHtml=e.innerHTML;
-      e.innerHTML=e.dataset.origHtml.replace(/im Kampf/g,"im Ziel");});
+      const neuHtml=e.dataset.origHtml.replace(/im Kampf/g,"im Ziel"); if(e.innerHTML!==neuHtml)e.innerHTML=neuHtml;});
     // Nicht mehr per innerHTML-Ersetzung (Fable-Fund Runde 2): das zerstoerte bei jedem
     // Aufruf die Live-Spans #clock/#phase im selben Wrapper und fror die Uhr auf ihren
     // allerersten Stand ein. #klsuffix ist ein eigenes Element nur fuer dieses Wort.
     // BUGFIX 27.09.: dasselbe `!x.raus`-Fehlen wie bei bahnTeamstand()s `imZiel` oben
     // (":25225") — ohne den Filter zaehlte die Kopfzeile Ausgeschiedene mit.
     const imZiel=(s)=>rennFertig.filter(x=>x.seite===s&&!x.raus).length;
-    document.getElementById("aliveL").textContent=String(imZiel(0));
-    document.getElementById("aliveR").textContent=String(imZiel(1));
+    textWenn(document.getElementById("aliveL"),String(imZiel(0)));
+    textWenn(document.getElementById("aliveR"),String(imZiel(1)));
     // FUEHRUNGSWECHSEL (Broadcast Runde 2, Vorschlag 1, 26.09.). Chris: "so live tv artige
     // displays wie das bei rennen auch mal dargestellt wird" -- das Ereignis, das jede
     // Rennuebertragung als erstes zeigt und das der Ticker bisher gar nicht kannte.
@@ -945,9 +947,9 @@
     // Stand zeigte bei gestaffeltem Start ueber fast das ganze Rennen die Startreihenfolge
     // statt des Rennstands und sprang erst im Ziel auf das echte Ergebnis (s. dort).
     const rangSpiel=stand.gewertet&&BA().wertung==="rang"&&LAEUFER.length>0;
-    document.getElementById("klsuffix").textContent=
+    textWenn(document.getElementById("klsuffix"),
       stand.suffix+(rangSpiel?" (von "+(LAEUFER.length*(LAEUFER.length+1)/2)+")":"")
-      +(stand.vorStart?" · vor dem Start":stand.gewertet&&!done?" · vorläufig":"");
+      +(stand.vorStart?" · vor dem Start":stand.gewertet&&!done?" · vorläufig":""));
     // DEUTSCHES KOMMA AUCH HIER (Broadcast-Audit Runde 2, Punkt 12, 30.09.): `stand.seiten`
     // sind bei Takeshi (Burgpunkte) Dezimalwerte — ohne `stand.fmt` haette der rohe
     // Zahlenwert per String-Verkettung einen Punkt gezeigt ("40.1 : 22.7"), waehrend
@@ -964,18 +966,18 @@
     const scoreEl0=document.getElementById("score");
     if(!done&&BA().wertung==="etappe"){
       const d=staffelZeitDelta();
-      if(d.unklar||d.delta<=0){ scoreEl0.textContent="Kopf an Kopf"; scoreEl0.style.color=""; }
+      if(d.unklar||d.delta<=0){ textWenn(scoreEl0,"Kopf an Kopf"); scoreEl0.style.color=""; }
       else {
-        scoreEl0.textContent="+"+fmtDauer(d.delta);
+        textWenn(scoreEl0,"+"+fmtDauer(d.delta));
         scoreEl0.style.color=d.seite===0?"var(--home)":"var(--away)";
       }
     } else if(!done&&BA().wertung==="zeit"&&stand.delta!=null){
-      scoreEl0.textContent="+"+fmtDauer(stand.delta);
+      textWenn(scoreEl0,"+"+fmtDauer(stand.delta));
       scoreEl0.style.color=stand.deltaSeite===0?"var(--home)":stand.deltaSeite===1?"var(--away)":"";
     } else if(!done&&BA().wertung==="zeit"&&!stand.einMass){
-      scoreEl0.textContent="Kopf an Kopf"; scoreEl0.style.color="";
+      textWenn(scoreEl0,"Kopf an Kopf"); scoreEl0.style.color="";
     } else {
-      scoreEl0.textContent=fmtSeite(stand.seiten[0])+(rangSpiel?" · ":" : ")+fmtSeite(stand.seiten[1]);
+      textWenn(scoreEl0,fmtSeite(stand.seiten[0])+(rangSpiel?" · ":" : ")+fmtSeite(stand.seiten[1]));
       scoreEl0.style.color="";
     }
     if(done&&!bahnEndeGemeldet){
@@ -1196,10 +1198,10 @@
     // FORMAT "RESPAWN" (P7): die Uhr zaehlt die Restzeit herunter (4:00 bis 0:00; in der Verlaengerung 0:30 bis 0:00); reine Anzeige.
     const respUhr=tdmRespStand();
     if(respUhr)klSek=Math.ceil(respUhr.restSek);
-    document.getElementById("clock").textContent=Math.floor(klSek/60)+":"+String(klSek%60).padStart(2,"0");
+    textWenn(document.getElementById("clock"),Math.floor(klSek/60)+":"+String(klSek%60).padStart(2,"0"));
     // "BEREIT" VOR DEM ANPFIFF (Broadcast-Audit Runde 2, Punkt 12, 30.09.): dieselbe
     // Ergaenzung wie in den anderen drei updateHud*()-Funktionen.
-    document.getElementById("phase").textContent=done?"beendet":!running?"bereit":(t>KAMPF_SUDDEN_DEATH_T&&!tdmReplayAktiv()?"Sudden Death":(respUhr&&respUhr.phase==="schluss"?"Letzte 30 Sekunden":(respUhr&&respUhr.phase==="verlaengerung"?"Verlängerung":"läuft"))+tdmSerieWort()+anzeigeBremseWort());
+    textWenn(document.getElementById("phase"),done?"beendet":!running?"bereit":(t>KAMPF_SUDDEN_DEATH_T&&!tdmReplayAktiv()?"Sudden Death":(respUhr&&respUhr.phase==="schluss"?"Letzte 30 Sekunden":(respUhr&&respUhr.phase==="verlaengerung"?"Verlängerung":"läuft"))+tdmSerieWort()+anzeigeBremseWort()));
     // Regressionsfund beim Fable-Basketball-Fix (25.08.): Feldspiel/Buehne/Bahn ersetzen
     // ".sd" und die "im Kampf"-Beschriftung fuer ihren eigenen Kontext, stellen sie aber
     // nie zurueck — der Discipline-Umschalter (renderDbar) wechselt disc auf demselben DOM
@@ -1217,11 +1219,11 @@
     if(sd){
       const sdSek=Math.round(KAMPF_SUDDEN_DEATH_T*zeitFaktor());
       // TDM-Gefecht hat kein Sudden Death auf der Uhr (Kampf bis zum Ende, s. TDM_GEFECHT_GRUND).
-      sd.textContent=tdmReplayAktiv()?"":"Sudden Death "+Math.floor(sdSek/60)+":"+String(sdSek%60).padStart(2,"0");
+      textWenn(sd,tdmReplayAktiv()?"":"Sudden Death "+Math.floor(sdSek/60)+":"+String(sdSek%60).padStart(2,"0"));
     }
     document.querySelectorAll(".scoreline .tname em").forEach(e=>{
       if(e.dataset.origHtml===undefined)e.dataset.origHtml=e.innerHTML;
-      e.innerHTML=e.dataset.origHtml;});
+      if(e.innerHTML!==e.dataset.origHtml)e.innerHTML=e.dataset.origHtml;});
     // Nicht mehr per innerHTML-Restore (Fable-Fund Runde 2): das ueberschrieb bei jedem
     // Frame die Live-Spans #clock/#phase im selben Wrapper mit dem beim allerersten
     // Aufruf zwischengespeicherten Startwert — die Uhr stand im Kampf fest. #klsuffix
@@ -1240,20 +1242,20 @@
     // Saisonwertung vergibt 2/1/0 Punkte je Spiel (battle-mode-arena-team-points.ts), nicht die
     // Ausschaltungszahl. Endstand-Banner und Ticker nennen dieselbe Groesse schon "Ausschaltungen"
     // (renderEndstand()/finish()); jetzt heisst sie ueberall gleich.
-    document.getElementById("klsuffix").textContent=(disc==="tdm"&&tdmReplay&&tdmReplay.serie)?"Gefechte":"Ausschaltungen";
+    textWenn(document.getElementById("klsuffix"),(disc==="tdm"&&tdmReplay&&tdmReplay.serie)?"Gefechte":"Ausschaltungen");
     const kpzeile=document.getElementById("kpzeile");
     if(kpzeile){
       if(KP){
         kpzeile.style.display="";
-        document.getElementById("kpscore").textContent=KP.pod
+        textWenn(document.getElementById("kpscore"),KP.pod
           ?"Lebende "+Array.from({length:KP.pod.N},(_,s)=>live(s).length).join(" · ")
-          :Math.round(KP.punkte[0])+" : "+Math.round(KP.punkte[1]);
+          :Math.round(KP.punkte[0])+" : "+Math.round(KP.punkte[1]));
       } else {
         kpzeile.style.display="none";
       }
     }
-    document.getElementById("aliveL").textContent=String(live(0).length);
-    document.getElementById("aliveR").textContent=String(live(1).length);
+    textWenn(document.getElementById("aliveL"),String(live(0).length));
+    textWenn(document.getElementById("aliveR"),String(live(1).length));
     // PUNKTE = ausgeschaltete Gegner. Bei 6 gegen 6 holt ein komplett siegreiches Team 6.
     // TDM-HUD-FIX (27.09.): `(nR-live(1).length)` zaehlte nur die GERADE Gefallenen — unter
     // Respawn fiel das nach jedem Respawn wieder auf 0 zurueck, der Score sank sichtbar.
@@ -1266,7 +1268,7 @@
     // uebernimmt das automatisch: aktualisiereBbug() liest #score erst, NACHDEM diese Zeile
     // geschrieben hat (Aufruf am Ende dieser Funktion). S2 (TDM-Broadcast-Paket, 07.10.): die
     // Formel steht jetzt nur noch einmal, in kampfStandText(), das auch renderKader() ruft.
-    document.getElementById("score").textContent=kampfStandText();
+    textWenn(document.getElementById("score"),kampfStandText());
     const sum=s=>{const g=U.filter(u=>u.side===s);return g.reduce((a,u)=>a+u.hp,0)/g.reduce((a,u)=>a+u.max,0);};
     document.getElementById("thpL").style.width=(sum(0)*100)+"%";
     document.getElementById("thpR").style.width=(sum(1)*100)+"%";
