@@ -1,6 +1,6 @@
 import { jahresplanMitSaisonLabels } from "@/lib/contracts/vertragslaufzeit";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
-import type { ContractYearSalary, DisciplineCategory, GameState, Player, RosterEntry, SeasonSnapshotTransferRecord, Team, TeamStrategyProfile } from "@/lib/data/olyDataTypes";
+import type { ContractYearSalary, DisciplineCategory, GameState, Player, PlayerGeneratorAttributeName, RosterEntry, SeasonSnapshotTransferRecord, Team, TeamStrategyProfile } from "@/lib/data/olyDataTypes";
 import {
   assessPlayerBoardTrust,
   type PlayerBoardTrustMood,
@@ -414,6 +414,8 @@ export type PlayerDetailDrawerData = {
     delta: number | null;
     source: string | null;
   }>;
+  /** Saisonstart je Attribut (Stand vor dem ersten gebuchten Spieltag der Saison), `null` solange keiner gebucht ist. */
+  saisonStartAttribute?: Partial<Record<PlayerGeneratorAttributeName, number>> | null;
   axisCards: PlayerDrawerAxisCard[];
   disciplineValues: Array<{
     id: string;
@@ -953,6 +955,21 @@ function buildScoutedDisciplineValuesFromPlayer(input: {
       scoutedTier: entry.scoreTier,
     };
   });
+}
+
+/**
+ * Saisonstart je Attribut (Chris 16.12.: „Saisonstart → heute → Decke“). Quelle ist der Saisonbilanz-Stand
+ * `seasonTrainingAccumulator.startAttribute`: der Stand vor dem ersten gebuchten Spieltag dieser Saison.
+ * Nicht die Basislinie: der kompakte Payload traegt deren Attribute nicht mehr, dort stand bisher immer „–“.
+ * Reine Anzeige, die Wertung liest diesen Wert nicht.
+ */
+export function baueSaisonStartAttribute(
+  player: Pick<Player, "seasonTrainingAccumulator"> | null | undefined,
+  gameState: GameState,
+): Partial<Record<PlayerGeneratorAttributeName, number>> | null {
+  const akku = player?.seasonTrainingAccumulator;
+  if (!akku || akku.seasonId !== gameState.season?.id || !akku.startAttribute) return null;
+  return { ...akku.startAttribute };
 }
 
 function buildBaselineAttributeDeltas(
@@ -2718,6 +2735,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
       seasonOrganicForecast?.attributesBefore,
     ),
     baselineAttributeDeltas: buildBaselineAttributeDeltas(player, input.gameState, progressionEvents),
+    saisonStartAttribute: baueSaisonStartAttribute(player, input.gameState),
     axisCards: maskAxisCardsForVisibility(
       buildAxisCards({
         player,

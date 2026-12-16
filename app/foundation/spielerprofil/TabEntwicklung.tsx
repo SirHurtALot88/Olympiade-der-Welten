@@ -47,7 +47,6 @@ export function TabEntwicklung({
   const insight = data.developmentInsight;
   const nebel = modell.nebel;
   const spanne = insight?.potentialRangeDisplay ?? null;
-  const baseline = new Map(data.baselineAttributeDeltas.map((zeile) => [zeile.key, zeile] as const));
   const decke = new Map(data.attributeCeilingPreview.map((zeile) => [zeile.attribute as string, zeile] as const));
   const stats = new Map(data.attributeStats.map((zeile) => [zeile.key, zeile] as const));
   const attribute = ACHSEN.flatMap((achse) => achse.attribute);
@@ -100,10 +99,11 @@ export function TabEntwicklung({
           {attribute.map((schluessel) => {
             const achse = achseVonAttribut(schluessel as PlayerGeneratorAttributeKey);
             const stat = stats.get(schluessel);
-            const basis = baseline.get(schluessel);
             const grenze = decke.get(schluessel);
             const heute = stat?.value ?? null;
-            const start = basis?.baselineValue ?? null;
+            const start = data.saisonStartAttribute?.[schluessel as PlayerGeneratorAttributeKey] ?? null;
+            const delta = heute != null && start != null ? heute - start : null;
+            const deltaKlasse = delta == null || Math.abs(delta) < 0.05 ? "is-stumm" : delta > 0 ? "is-plus" : "is-minus";
             const deckeAnzeige = grenze
               ? grenze.ceilingRevealed || grenze.ceilingMin == null || grenze.ceilingMax == null
                 ? zahl(grenze.ceiling, 0)
@@ -112,8 +112,11 @@ export function TabEntwicklung({
             return (
               <div key={schluessel} className={`spr-enz ${achseKlasse(achse)}`}>
                 <span>{ATTRIBUT_LABEL[schluessel as PlayerGeneratorAttributeKey]}</span>
-                <span className="spr-t is-stumm">{nebel ? "?" : zahl(start, 0)}</span>
-                <b className="spr-t">{heute != null ? zahl(heute, 0) : (stat?.rangeLabel ?? stat?.ratingLabel ?? "?")}</b>
+                <span className="spr-t is-stumm">{nebel ? "?" : zahl(start, 1)}</span>
+                <b className="spr-t">
+                  {heute != null ? zahl(heute, 1) : (stat?.rangeLabel ?? stat?.ratingLabel ?? "?")}
+                  {!nebel && delta != null ? <small className={`spr-delta ${deltaKlasse}`}>{vorzeichen(delta, 1)}</small> : null}
+                </b>
                 <span className="spr-bn">
                   <i style={{ width: `${heute != null ? Math.min(100, heute) : 0}%` }} />
                   {grenze?.ceiling != null ? <u style={{ left: `${Math.min(100, grenze.ceiling)}%` }} /> : null}
