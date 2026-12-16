@@ -191,7 +191,6 @@ export function TabVertrag({
                 Vertrauen derzeit <b>{zahl(data.boardTrust.trustScore, 1)}</b>.{" "}
               </>
             ) : null}
-            Die freigegebene Quote und der freie Betrag werden hier gezeigt, sobald die Finanz-Stufe live ist.
           </div>
           <div className="spr-knreihe">
             <button
