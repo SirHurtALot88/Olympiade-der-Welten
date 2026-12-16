@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCatalogIndex, resolveMarket, type CmPrice, type RarityMap } from "./catalog";
+import { buildCatalogIndex, cardmarketPfadFuerProdukt, resolveMarket, type CmPrice, type RarityMap } from "./catalog";
 
 const price = (idProduct: number, avg7: number | null, extra: Partial<CmPrice> = {}): CmPrice => ({
   idProduct, avg: null, low: null, trend: null, avg1: null, avg7, avg30: null, ...extra,
@@ -155,3 +155,13 @@ describe("resolveMarket: Rang-Rueckfall fuer Sets ohne rarityMap", () => {
   });
 });
 
+
+describe("cardmarketPfadFuerProdukt", () => {
+  it("baut Expansion/Name-V<n>-Seltenheit nach idProduct-Rang", () => {
+    const y = [{ name: "Karte Z", card_sets: [{ set_code: "NEUS-EN001", set_name: "Neues Set", set_rarity: "Ultra Rare" }, { set_code: "NEUS-EN001", set_name: "Neues Set", set_rarity: "Secret Rare" }] }];
+    const pr = [{ idProduct: 5, name: "Karte Z", idExpansion: 1 }, { idProduct: 9, name: "Karte Z", idExpansion: 1 }];
+    const i = buildCatalogIndex(y, pr, [price(5, 1), price(9, 5)]);
+    expect(cardmarketPfadFuerProdukt(i, 9, "NEUS", "Secret Rare")).toBe("Neues-Set/Karte-Z-V2-Secret-Rare");
+    expect(cardmarketPfadFuerProdukt(i, 9, "XXXX", "Secret Rare")).toBeNull();
+  });
+});

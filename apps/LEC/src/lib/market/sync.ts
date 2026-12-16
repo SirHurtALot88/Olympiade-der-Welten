@@ -2,12 +2,13 @@ import type { PrismaClient } from "@prisma/client";
 import { YGO_CARDINFO_URL, toEnglishSetCode } from "../images/ygoprodeck";
 import { buildCodeNames, buildNameIndex, suggestCodes, titleNameMismatch } from "./names";
 import { cleanTitle } from "../dashboard/board";
-import { rarityCandidates, rarityFromTitle } from "./rarity";
+import { parseSetCode, rarityCandidates, rarityFromTitle } from "./rarity";
 import rarityMapData from "./rarityMap.json";
 import {
   CM_PRICE_GUIDE_URL,
   CM_PRODUCTS_URL,
   buildCatalogIndex,
+  cardmarketPfadFuerProdukt,
   resolveMarket,
   type CmPrice,
   type CmProduct,
@@ -108,6 +109,10 @@ export async function syncMarketPrices(prisma: PrismaClient, fetchFn: typeof fet
     if (r.quality === "eindeutig") {
       report.eindeutig++;
       if (r.how === "seltenheit") report.perSeltenheit++;
+      // Direktlink auf genau diese Cardmarket-Version (Originale; die 25th-Neuauflagen haben eigene Expansionsnamen)
+      const rar = a.nameRaw ? rarityFromTitle(a.nameRaw) : null;
+      const pre = code ? parseSetCode(code)?.prefix : undefined;
+      const cmPfad = r.how === "seltenheit" && !r.edition && rar && pre ? cardmarketPfadFuerProdukt(index, r.idProduct, pre, rar) : null;
       rows.push({
         articleId: a.id,
         source: MARKET_SOURCE,
@@ -115,7 +120,7 @@ export async function syncMarketPrices(prisma: PrismaClient, fetchFn: typeof fet
         idProduct: r.idProduct,
         priceFrom: r.price.low,
         priceTrend: r.price.trend,
-        raw: JSON.stringify({ how: r.how, ...(r.rang ? { rang: true } : {}), ...(r.edition ? { edition: r.edition } : {}), ...(corrected ? { code } : {}) }),
+        raw: JSON.stringify({ how: r.how, ...(cmPfad ? { cmPfad } : {}), ...(r.rang ? { rang: true } : {}), ...(r.edition ? { edition: r.edition } : {}), ...(corrected ? { code } : {}) }),
         priceAvg30: r.price.avg30,
         priceAvg7: r.price.avg7,
         priceAvg1: r.price.avg1,
