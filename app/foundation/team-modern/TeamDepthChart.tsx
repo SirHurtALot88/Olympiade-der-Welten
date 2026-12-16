@@ -9,9 +9,6 @@ import {
   baueDepthChart,
   berechneEngstellenSchwellen,
   DEPTH_PLAETZE,
-  GUT_AB,
-  MITTEL_AB,
-  ELITE_AB,
   MUEDE_AB,
   sortiereReihen,
   type DepthReihe,
@@ -98,7 +95,7 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
         </span>
       );
     }
-    const klasse = z.farbe === "elite" ? "e" : z.farbe === "gut" ? "g" : z.farbe === "schwach" ? "s" : "";
+    const klasse = z.farbe === "elite" ? "e" : z.farbe === "gut" ? "g" : z.farbe === "schwach" ? "s" : z.farbe === "sehrSchwach" ? "r" : "";
     return (
       <button
         key={i}
@@ -106,7 +103,7 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
         className={`tsm-dz ${klasse}${einsatz ? "" : " bank"}${grenze}${fokus === z.playerId ? " fokus" : ""}`}
         data-testid="depth-zelle"
         data-player-id={z.playerId}
-        title={`${z.name} · ${r.name} ${z.text} · ${einsatz ? `Einsatzplatz ${i + 1}` : "Bank"}${z.muede ? ` · müde (Belastung ${Math.round(z.belastung ?? 0)})` : ""}`}
+        title={`${z.name} · ${r.name} ${z.text}${z.ligaRang != null ? ` · Liga-Rang #${z.ligaRang} von ${z.ligaGroesse}` : ""} · ${einsatz ? `Einsatzplatz ${i + 1}` : "Bank"}${z.muede ? ` · müde (Belastung ${Math.round(z.belastung ?? 0)})` : ""}`}
         onClick={() => setFokus((alt) => (alt === z.playerId ? null : z.playerId))}
         onDoubleClick={() => onOpenSpieler(z.playerId)}
       >
@@ -149,8 +146,7 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
             </div>
             {sortiereReihen(t.reihen, reihenArt).map((r) => {
               const pips = Array.from({ length: r.plaetze }, (_, i) => {
-                const w = r.zellen[i]?.wert ?? -1;
-                return w >= ELITE_AB ? "e" : r.zellen[i] && r.zellen[i]!.wert >= r.schwelle ? "f" : "";
+                                return r.zellen[i]?.farbe === "elite" ? "e" : r.zellen[i] && r.zellen[i]!.wert >= r.schwelle ? "f" : "";
               });
               const icon = getDisciplineIconSrc(r.disziplinId, r.name);
               return (
@@ -288,10 +284,11 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
               ))}
             </div>
             <div className="tsm-leg">
-              <span><i style={{ background: "var(--tsm-elite)" }} />ab {ELITE_AB} Elite</span>
-              <span><i style={{ background: "var(--bc-gut)" }} />ab {GUT_AB} gut</span>
-              <span><i style={{ background: "var(--bc-creme)" }} />{MITTEL_AB}–{GUT_AB - 1}</span>
-              <span><i style={{ background: "#e08a7c" }} />unter {MITTEL_AB}</span>
+              <span><i style={{ background: "var(--tsm-elite)" }} />Top 10 % der Liga</span>
+              <span><i style={{ background: "var(--bc-gut)" }} />bis 30 %</span>
+              <span><i style={{ background: "var(--bc-creme)" }} />Mittelfeld</span>
+              <span><i style={{ background: "#e8a255" }} />untere 30 %</span>
+              <span><i style={{ background: "#e8695c" }} />untere 10 %</span>
               <span><i style={{ background: "var(--bc-gold)", width: ".15em" } as CSSProperties} />links davon Einsatzplätze, rechts Bank</span>
               <span><i style={{ background: "var(--bc-acht)", borderRadius: "50%" }} />müde</span>
             </div>

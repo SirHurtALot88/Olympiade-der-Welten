@@ -134,6 +134,23 @@ export function kapitaensVorschlag(gameState: GameState, teamId: string, opts: {
   return ergebnis;
 }
 
+/**
+ * ANZEIGE IM ALTEN MODUS (16.12.): Wer ist der Saison-Kapitaen, wenn das Profil noch nicht gilt?
+ * Liest nur den gespeicherten Datensatz (sonst den Vorschlag), rechnet nichts und veraendert nichts.
+ * Rein fuer den Reiter: die Wertung kennt diesen Weg nicht.
+ */
+export function kapitaenAltFormel(gameState: GameState, teamId: string): { kapitaen: Player; vize: Player | null; vorschlag: boolean } | null {
+  const kader = kaderVon(gameState, teamId);
+  const record = gespeicherterKapitaen(gameState, teamId);
+  const gespeichert = record ? kader.find((p) => p.id === record.playerId) ?? null : null;
+  if (gespeichert) {
+    const vize = record?.vizePlayerId ? kader.find((p) => p.id === record.vizePlayerId) ?? null : null;
+    return { kapitaen: gespeichert, vize, vorschlag: false };
+  }
+  const v = kapitaensVorschlag(gameState, teamId);
+  return v ? { kapitaen: v.kapitaen, vize: v.vize, vorschlag: true } : null;
+}
+
 export type KapitaensBinde = {
   teamId: string;
   seasonId: string;

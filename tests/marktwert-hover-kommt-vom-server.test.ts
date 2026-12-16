@@ -50,10 +50,11 @@ describe("Marktwert-Hover · die Kette vom Server bis zur Zelle", () => {
     expect(zeilenbauer).toContain("marketValueBreakdown: sliceMarketValueBreakdowns[player.id] ?? null");
   });
 
-  it("haengt den Hover an die MW-Zelle und nicht an eine andere", () => {
-    expect(tabelle).toContain("marktwertTafel");
-    expect(tabelle).toContain("marktwertTafel(z.name, z.row.marketValueBreakdown");
-    expect(tabelle).toContain("z.row.marketValueBreakdown");
+  it("zeigt die Aufteilung nach Disziplin NICHT mehr in der MW-Zelle (Spoiler, Chris 16.12.)", () => {
+    // Die Zerlegung bleibt auf der Zeile, der Hover der Spielerliste liest sie aber nicht mehr.
+    expect(tabelle).not.toContain("marktwertTafel");
+    expect(tabelle).not.toContain("z.row.marketValueBreakdown");
+    expect(tabelle).toContain("verkaufsFaktorTafel(z.name");
   });
 
   it("zieht die 222-KB-Rangtabelle NICHT in den Client-Pfad", () => {

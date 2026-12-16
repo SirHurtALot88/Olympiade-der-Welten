@@ -24,6 +24,7 @@ import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
 import { offeneForderungenVon } from "@/lib/morale/forderungs-anzeige";
 import type { VertragsAktionen } from "./TabVertrag";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
+import { VerkaufswertMitVeraenderung } from "./VerkaufswertMitVeraenderung";
 
 export type KurzReiterId = "ueberblick" | "disziplinen" | "entwicklung" | "leistung" | "vertrag" | "karriere";
 
@@ -581,7 +582,9 @@ export function ReiterVertrag({ data, modell, onOpenFull, aktionen }: { data: Pl
           <span>
             Verkaufswert<small>erwartet</small>
           </span>
-          <strong className="spr-t">{geld(data.transferContext.expectedSellValue, 1)}</strong>
+          <strong className="spr-t">
+            <VerkaufswertMitVeraenderung verkaufswert={data.transferContext.expectedSellValue} marktwert={data.marketValue} />
+          </strong>
         </div>
       </Abschnitt>
       {forderungen.length > 0 ? (

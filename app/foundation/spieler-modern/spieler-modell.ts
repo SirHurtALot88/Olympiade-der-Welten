@@ -279,7 +279,7 @@ export function baueSpielerZeilen(rows: readonly FoundationPlayerScopeRow[], bas
     const at = ATTRIBUT_SPALTEN.map((a) => zahl((player.attributeSheetStats as Record<string, unknown> | undefined)?.[a.key]));
     const fm = baueFormMoralAnzeige(gameState, player.id);
     const mw = roster ? zahl(getRosterEntryDisplayMarketValue(roster, player)) : zahl(getPlayerDisplayMarketValue(player));
-    const mwAnzeige = resolveMwVkAnzeige({ marketValue: mw, vkBrutto: row.sellPreview?.grossSalePrice, vkSichtbar: eigen });
+    const mwAnzeige = resolveMwVkAnzeige({ marketValue: mw, vkBrutto: row.sellPreview?.grossSalePrice, vkSichtbar: !frei });
     const saisonPp = row.playerPps;
     const einsaetze = (zeitraumEins(row, basis.zeitraum) ?? 0);
     const pps = basis.zeitraum === "alltime" && row.careerLeagueStats ? row.careerLeagueStats.totalPps : zahl(saisonPp);
@@ -337,7 +337,8 @@ export function baueSpielerZeilen(rows: readonly FoundationPlayerScopeRow[], bas
       rest: roster ? zahl(roster.contractLength) : null,
       vertragsform: roster?.contractShape ?? null,
       kauf,
-      wertAenderung: kauf != null && mw != null ? mw - kauf : null,
+      // Wertänderung = dieselbe Quelle wie die Klammer bei MW · VK (VK minus Marktwert, nur eigene Spieler; fremde: null).
+      wertAenderung: mwAnzeige.differenz,
       ppJe10: pps != null && mw != null && mw > 0 && einsaetze > 0 ? (pps / mw) * 10 : null,
       werbewert: wb ? wb.werbewert : null,
       werbegeld: wb ? wb.werbegeld : null,
