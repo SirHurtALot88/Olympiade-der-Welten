@@ -166,7 +166,24 @@ export type Pruefsatz = {
   code?: string;
   /** Platz, zu dem „Springen" führt. */
   slotKey?: string;
+  /** Stelle, die kein Platz ist (Reiter, Captain, Kader), zu der der Knopf führt. */
+  ziel?: PruefZiel;
 };
+
+/** Wohin ein Prüfsatz führt, wenn er keinen Platz hat: die Stelle, an der man ihn behebt. */
+export type PruefZiel =
+  | { art: "reiter"; reiter: "rolle" | "karten" | "formmoral" }
+  | { art: "captain"; seite: Seite }
+  | { art: "kader" };
+
+/** Beschriftung des Knopfs je Ziel (der Platz-Knopf bleibt „Zum Platz ›"). */
+export function pruefZielText(ziel: PruefZiel): string {
+  if (ziel.art === "captain") return "Zum Captain ›";
+  if (ziel.art === "kader") return "Zum Kader ›";
+  if (ziel.reiter === "karten") return "Zur Karte ›";
+  if (ziel.reiter === "formmoral") return "Zur Moral ›";
+  return "Zur Vorschau ›";
+}
 
 type FinishItem = { key: string; label: string; detail: string; tone: string };
 type SlotIssue = { label: string; detail: string; tone: string };
@@ -181,9 +198,14 @@ export function bauePruefsaetze(input: {
   fehlerCodes: ReadonlyArray<string>;
   gesperrtHinweis?: string | null;
   kaderLueckeSatz?: string | null;
+  /** Seite mit Captain (Limit-Hinweis) und Seite ohne Captain (Hinweis „Kein Captain"). */
+  captainSeiten?: { mit: Seite; ohne: Seite };
 }): Pruefsatz[] {
   const saetze: Pruefsatz[] = [];
   const ersterOffener = input.slots.find((slot) => !input.selections[slot.key])?.key;
+  const ersterDoppelt = input.slots.find((slot) => (input.slotIssues.get(slot.key) ?? []).some((issue) => issue.label === "Doppelwahl"))?.key;
+  const captainMit: PruefZiel = { art: "captain", seite: input.captainSeiten?.mit ?? "d1" };
+  const captainOhne: PruefZiel = { art: "captain", seite: input.captainSeiten?.ohne ?? "d2" };
 
   for (const item of input.finishItems) {
     const blocked = item.tone === "blocked";
@@ -194,20 +216,21 @@ export function bauePruefsaetze(input: {
         else if (warning) saetze.push({ id: item.key, ton: "warnung", satz: `Plätze bleiben leer, weil niemand mehr frei ist (${item.detail}).`, slotKey: ersterOffener });
         break;
       case "duplicates":
-        saetze.push({ id: item.key, ton: "fehler", satz: `Ein Spieler steht doppelt in der Liste (${item.detail}). Pro Spieltag zählt jeder Spieler nur einmal.`, code: "duplicate_player_usage" });
+        saetze.push({ id: item.key, ton: "fehler", satz: `Ein Spieler steht doppelt in der Liste (${item.detail}). Pro Spieltag zählt jeder Spieler nur einmal.`, code: "duplicate_player_usage", slotKey: ersterDoppelt });
         break;
       case "captain":
-        if (blocked) saetze.push({ id: item.key, ton: "fehler", satz: `Das Captain-Limit der Saison ist ausgeschöpft (${item.detail}).` });
-        else if (warning) saetze.push({ id: item.key, ton: "hinweis", satz: "Kein Captain gesetzt. Das ist erlaubt, kostet aber den Captain-Bonus." });
+        if (blocked) saetze.push({ id: item.key, ton: "fehler", satz: `Das Captain-Limit der Saison ist ausgeschöpft (${item.detail}).`, ziel: captainMit });
+        else if (warning) saetze.push({ id: item.key, ton: "hinweis", satz: "Kein Captain gesetzt. Das ist erlaubt, kostet aber den Captain-Bonus.", ziel: captainOhne });
         break;
       case "form-source":
-        saetze.push({ id: item.key, ton: "hinweis", satz: "Es ist keine Formkarte der Saison mehr verfügbar." });
+        saetze.push({ id: item.key, ton: "hinweis", satz: "Es ist keine Formkarte der Saison mehr verfügbar.", ziel: { art: "reiter", reiter: "karten" } });
         break;
       case "morale":
-        saetze.push({ id: item.key, ton: "warnung", satz: `Spieler-Forderungen sind offen (${item.detail}).` });
+        // Forderungen werden auf der Teamseite erfüllt; hier zeigt der Reiter Form & Moral den Stand je Platz.
+        saetze.push({ id: item.key, ton: "warnung", satz: `Spieler-Forderungen sind offen (${item.detail}).`, ziel: { art: "reiter", reiter: "formmoral" } });
         break;
       case "preview":
-        saetze.push({ id: item.key, ton: "warnung", satz: `Die Vorschau meldet Hinweise (${item.detail}).` });
+        saetze.push({ id: item.key, ton: "warnung", satz: `Die Vorschau meldet Hinweise (${item.detail}).`, ziel: { art: "reiter", reiter: "rolle" } });
         break;
       default:
         if (blocked) saetze.push({ id: item.key, ton: "fehler", satz: `${item.label}: ${item.detail}` });
@@ -229,10 +252,11 @@ export function bauePruefsaetze(input: {
   }
 
   for (const code of input.fehlerCodes) {
-    saetze.push({ id: `code-${code}`, ton: "fehler", satz: uebersetzeLineupFehler(code), code });
+    const doppelt = code === "duplicate_player_usage" && ersterDoppelt;
+    saetze.push({ id: `code-${code}`, ton: "fehler", satz: uebersetzeLineupFehler(code), code, ...(doppelt ? { slotKey: ersterDoppelt } : {}) });
   }
   if (input.gesperrtHinweis) saetze.push({ id: "gesperrt", ton: "hinweis", satz: uebersetzeLineupFehler(input.gesperrtHinweis), code: input.gesperrtHinweis });
-  if (input.kaderLueckeSatz) saetze.push({ id: "kader-luecke", ton: "warnung", satz: input.kaderLueckeSatz });
+  if (input.kaderLueckeSatz) saetze.push({ id: "kader-luecke", ton: "warnung", satz: input.kaderLueckeSatz, ziel: { art: "kader" } });
 
   if (!saetze.some((satz) => satz.ton === "fehler" || satz.ton === "warnung")) {
     saetze.unshift({ id: "ok", ton: "ok", satz: "Alles in Ordnung — die Taktik kann abgegeben werden." });

@@ -40,6 +40,8 @@ import {
   lastTon,
   setzeMitTausch,
   type Pruefsatz,
+  type PruefZiel,
+  pruefZielText,
   type Seite,
 } from "@/lib/lineups/einsatzliste-modern-logik";
 import { setzeEinsatzlisteLook } from "@/lib/lineups/einsatzliste-look";
@@ -768,8 +770,9 @@ export default function EinsatzlisteModern(props: Props) {
         fehlerCodes: blockierend,
         gesperrtHinweis,
         kaderLueckeSatz: rosterShortfall ? `${rosterShortfall.headline} ${rosterShortfall.detail}` : null,
+        captainSeiten: captains.d1 ? { mit: "d1", ohne: "d2" } : { mit: "d2", ohne: "d1" },
       }),
-    [lineupFinishItems, slotIssuesByKey, slots, selections, slotName, spielerName, blockierend, gesperrtHinweis, rosterShortfall],
+    [lineupFinishItems, slotIssuesByKey, slots, selections, slotName, spielerName, blockierend, gesperrtHinweis, rosterShortfall, captains],
   );
   const fehlerAnzahl = pruefsaetze.filter((s) => s.ton === "fehler").length;
   const warnAnzahl = pruefsaetze.filter((s) => s.ton === "warnung").length;
@@ -782,6 +785,27 @@ export default function EinsatzlisteModern(props: Props) {
     if (slot) setSeite(slot.disciplineSide);
     onActiveSlotChange(slotKey);
     setKontextTab("rolle");
+  };
+  // Prüfung (16.12., Chris): jeder Hinweis führt zur Stelle, an der man ihn behebt. Captain und Kader haben keinen Platz,
+  // deshalb eigene Sprünge; der Captain-Wähler ist per id erreichbar und wird nach dem Umschalten angesprungen.
+  const springeZiel = (ziel: PruefZiel) => {
+    if (ziel.art === "reiter") {
+      setKontextTab(ziel.reiter);
+      return;
+    }
+    if (ziel.art === "captain") {
+      setSeite(ziel.seite);
+      setKontextTab("rolle");
+      window.setTimeout(() => {
+        const el = document.getElementById(`elm-capwahl-${ziel.seite}`);
+        el?.scrollIntoView({ block: "center", behavior: "smooth" });
+        (el as HTMLSelectElement | null)?.focus();
+      }, 60);
+      return;
+    }
+    // Kader: auf dem Handy das Kader-Blatt, am Bildschirm die Kaderliste im Blick.
+    if (typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches) setBlatt("kader");
+    else document.querySelector<HTMLElement>('[data-testid="elm-kader"]')?.scrollIntoView({ block: "start", behavior: "smooth" });
   };
   const abgabeKlick = () => {
     if (abgegeben) {
@@ -2016,11 +2040,11 @@ export default function EinsatzlisteModern(props: Props) {
     <>
       {pruefsaetze.map((s) => (
         <div key={s.id}>
-          {s.slotKey ? (
-            <button type="button" className={`elm-pr is-${s.ton === "fehler" ? "fe" : s.ton === "warnung" ? "wa" : s.ton === "hinweis" ? "hi" : "ok"}`} onClick={() => springe(s.slotKey)}>
+          {s.slotKey || s.ziel ? (
+            <button type="button" className={`elm-pr is-${s.ton === "fehler" ? "fe" : s.ton === "warnung" ? "wa" : s.ton === "hinweis" ? "hi" : "ok"}`} onClick={() => (s.slotKey ? springe(s.slotKey) : s.ziel && springeZiel(s.ziel))}>
               <span className="ik">{s.ton === "fehler" ? "!" : s.ton === "warnung" ? "!" : s.ton === "hinweis" ? "i" : "✓"}</span>
               <span>{s.satz}{s.code ? <code>{s.code}</code> : null}</span>
-              <span className="geh">Zum Platz ›</span>
+              <span className="geh">{s.slotKey ? "Zum Platz ›" : s.ziel ? pruefZielText(s.ziel) : ""}</span>
             </button>
           ) : (
             <div className={`elm-pr is-${s.ton === "fehler" ? "fe" : s.ton === "warnung" ? "wa" : s.ton === "hinweis" ? "hi" : "ok"}`}>
@@ -2338,6 +2362,7 @@ export default function EinsatzlisteModern(props: Props) {
               <div>
                 <span className="bc-gk">Captain · {captainDraftRemaining} frei heute · {captainSeasonUsedWithDraft}/{captainSeasonLimit} Saison</span>
                 <select
+                  id={`elm-capwahl-${seite}`}
                   className="elm-capwahl"
                   aria-label={`Captain ${seite.toUpperCase()} wählen`}
                   disabled={!kannBedienen}
