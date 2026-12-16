@@ -58,5 +58,390 @@
    "hoelle_imp__jubel-08.png"
   ],
   "bilder": 9
+ },
+ "hoelle_golem": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby lava rock golem spectator, body made of round black basalt boulders with glowing orange lava cracks, a big round boulder head with two glowing yellow eyes and a wide stony grin with a few chipped teeth, small stubby rock arms, tiny glowing embers on the shoulders. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, grimy dark fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16702,
+  "zweck": "Hoelle-Fan 2: kleiner Lavabrocken-Golem",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:10:07Z",
+  "gen_vorher": 1467.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1464.032,
+  "dateien": [
+   "hoelle_golem.png"
+  ]
+ },
+ "hoelle_schaedel": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby skeleton spectator, bone white ribcage and stubby bone arms and legs, the head is a big grinning skull engulfed in orange and yellow flames, a small tattered black cloth tied around the waist. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, grimy dark fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16703,
+  "zweck": "Hoelle-Fan 3: Skelett mit brennendem Schaedel",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:10:41Z",
+  "gen_vorher": 1464.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1462.032,
+  "dateien": [
+   "hoelle_schaedel.png"
+  ]
+ },
+ "hoelle_teufelin": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby she-demon spectator, purple skin, two small curved pink horns, long messy black ponytail, small purple bat wings on the back, a thin tail with a spade tip, a black and magenta ragged crop top and short pants, a cheeky confident smile with a small fang, glowing pink eyes. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, grimy dark fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16704,
+  "zweck": "Hoelle-Fan 4: Succubus-Teufelin, violett, mit Schwanz und Fluegeln",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:10:54Z",
+  "gen_vorher": 1462.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1460.032,
+  "dateien": [
+   "hoelle_teufelin.png"
+  ]
+ },
+ "hoelle_hund": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby hellhound puppy spectator sitting upright on its hind legs like a dog begging, charcoal black fur with glowing orange cracks along the body, a big round head with floppy burning ears, big glowing yellow eyes, a pink tongue hanging out of a happy open mouth with small fangs, a spiked leather collar, a short wagging tail with a flame tip. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, facing the viewer (south), front paws held in front of the chest, clean single color black outline, chunky 16-bit pixel art, grimy dark fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, nothing in the paws",
+  "saat": 16705,
+  "zweck": "Hoelle-Fan 5: Hoellenhund-Welpe, sitzt aufrecht und schaut zum Feld",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:11:13Z",
+  "gen_vorher": 1460.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1458.032,
+  "dateien": [
+   "hoelle_hund.png"
+  ]
+ },
+ "hoelle_imp__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16701,
+  "frame_count": 8,
+  "zweck": "Hoelle-Fan 1: kleiner roter Imp (Bestand zuschauer_b zeigt einen Imp mit Fahne, hier als eigene Figur) / buhen",
+  "datum": "2026-12-16T23:11:35Z",
+  "gen_vorher": 1458.032,
+  "status": "ok",
+  "job": "231f9ab9-d86e-4ae2-9b9d-ffeaa62c18dc",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1458.032,
+  "dateien": [
+   "hoelle_imp__buhen-00.png",
+   "hoelle_imp__buhen-01.png",
+   "hoelle_imp__buhen-02.png",
+   "hoelle_imp__buhen-03.png",
+   "hoelle_imp__buhen-04.png",
+   "hoelle_imp__buhen-05.png",
+   "hoelle_imp__buhen-06.png",
+   "hoelle_imp__buhen-07.png",
+   "hoelle_imp__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "hoelle_golem__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16702,
+  "frame_count": 8,
+  "zweck": "Hoelle-Fan 2: kleiner Lavabrocken-Golem / jubel",
+  "datum": "2026-12-16T23:11:48Z",
+  "gen_vorher": 1458.032,
+  "status": "ok",
+  "job": "d653aa62-79c7-4810-b65c-8c1cca3ffbed",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1456.032,
+  "dateien": [
+   "hoelle_golem__jubel-00.png",
+   "hoelle_golem__jubel-01.png",
+   "hoelle_golem__jubel-02.png",
+   "hoelle_golem__jubel-03.png",
+   "hoelle_golem__jubel-04.png",
+   "hoelle_golem__jubel-05.png",
+   "hoelle_golem__jubel-06.png",
+   "hoelle_golem__jubel-07.png",
+   "hoelle_golem__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "hoelle_schaedel__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16703,
+  "frame_count": 8,
+  "zweck": "Hoelle-Fan 3: Skelett mit brennendem Schaedel / jubel",
+  "datum": "2026-12-16T23:12:06Z",
+  "gen_vorher": 1456.032,
+  "status": "ok",
+  "job": "36c75896-bd50-4f21-8da6-f7481ce84f4d",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1455.032,
+  "dateien": [
+   "hoelle_schaedel__jubel-00.png",
+   "hoelle_schaedel__jubel-01.png",
+   "hoelle_schaedel__jubel-02.png",
+   "hoelle_schaedel__jubel-03.png",
+   "hoelle_schaedel__jubel-04.png",
+   "hoelle_schaedel__jubel-05.png",
+   "hoelle_schaedel__jubel-06.png",
+   "hoelle_schaedel__jubel-07.png",
+   "hoelle_schaedel__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "hoelle_teufelin__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16704,
+  "frame_count": 8,
+  "zweck": "Hoelle-Fan 4: Succubus-Teufelin, violett, mit Schwanz und Fluegeln / jubel",
+  "datum": "2026-12-16T23:12:19Z",
+  "gen_vorher": 1455.032,
+  "status": "ok",
+  "job": "fa5b4296-9c02-45b3-9370-c8ea33b5ccb4",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1453.032,
+  "dateien": [
+   "hoelle_teufelin__jubel-00.png",
+   "hoelle_teufelin__jubel-01.png",
+   "hoelle_teufelin__jubel-02.png",
+   "hoelle_teufelin__jubel-03.png",
+   "hoelle_teufelin__jubel-04.png",
+   "hoelle_teufelin__jubel-05.png",
+   "hoelle_teufelin__jubel-06.png",
+   "hoelle_teufelin__jubel-07.png",
+   "hoelle_teufelin__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "hoelle_hund__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16705,
+  "frame_count": 8,
+  "zweck": "Hoelle-Fan 5: Hoellenhund-Welpe, sitzt aufrecht und schaut zum Feld / jubel",
+  "datum": "2026-12-16T23:12:37Z",
+  "gen_vorher": 1453.032,
+  "status": "ok",
+  "job": "1c685079-b990-4b95-8125-4f144ecdee65",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1450.032,
+  "dateien": [
+   "hoelle_hund__jubel-00.png",
+   "hoelle_hund__jubel-01.png",
+   "hoelle_hund__jubel-02.png",
+   "hoelle_hund__jubel-03.png",
+   "hoelle_hund__jubel-04.png",
+   "hoelle_hund__jubel-05.png",
+   "hoelle_hund__jubel-06.png",
+   "hoelle_hund__jubel-07.png",
+   "hoelle_hund__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "hoelle_golem__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16702,
+  "frame_count": 8,
+  "zweck": "Hoelle-Fan 2: kleiner Lavabrocken-Golem / buhen",
+  "datum": "2026-12-16T23:13:33Z",
+  "gen_vorher": 1450.032,
+  "status": "ok",
+  "job": "eea24d65-aaa5-4691-aadc-7730756b1a3b",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1447.032,
+  "dateien": [
+   "hoelle_golem__buhen-00.png",
+   "hoelle_golem__buhen-01.png",
+   "hoelle_golem__buhen-02.png",
+   "hoelle_golem__buhen-03.png",
+   "hoelle_golem__buhen-04.png",
+   "hoelle_golem__buhen-05.png",
+   "hoelle_golem__buhen-06.png",
+   "hoelle_golem__buhen-07.png",
+   "hoelle_golem__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "hoelle_schaedel__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16703,
+  "frame_count": 8,
+  "zweck": "Hoelle-Fan 3: Skelett mit brennendem Schaedel / buhen",
+  "datum": "2026-12-16T23:13:55Z",
+  "gen_vorher": 1447.032,
+  "status": "ok",
+  "job": "4dcac8d0-d202-4e73-8188-208983acc023",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1445.032,
+  "dateien": [
+   "hoelle_schaedel__buhen-00.png",
+   "hoelle_schaedel__buhen-01.png",
+   "hoelle_schaedel__buhen-02.png",
+   "hoelle_schaedel__buhen-03.png",
+   "hoelle_schaedel__buhen-04.png",
+   "hoelle_schaedel__buhen-05.png",
+   "hoelle_schaedel__buhen-06.png",
+   "hoelle_schaedel__buhen-07.png",
+   "hoelle_schaedel__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "hoelle_teufelin__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16704,
+  "frame_count": 8,
+  "zweck": "Hoelle-Fan 4: Succubus-Teufelin, violett, mit Schwanz und Fluegeln / buhen",
+  "datum": "2026-12-16T23:14:17Z",
+  "gen_vorher": 1445.032,
+  "status": "ok",
+  "job": "7d619c88-ebc8-4157-a324-147c20f065cb",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1444.032,
+  "dateien": [
+   "hoelle_teufelin__buhen-00.png",
+   "hoelle_teufelin__buhen-01.png",
+   "hoelle_teufelin__buhen-02.png",
+   "hoelle_teufelin__buhen-03.png",
+   "hoelle_teufelin__buhen-04.png",
+   "hoelle_teufelin__buhen-05.png",
+   "hoelle_teufelin__buhen-06.png",
+   "hoelle_teufelin__buhen-07.png",
+   "hoelle_teufelin__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "hoelle_hund__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16705,
+  "frame_count": 8,
+  "zweck": "Hoelle-Fan 5: Hoellenhund-Welpe, sitzt aufrecht und schaut zum Feld / buhen",
+  "datum": "2026-12-16T23:14:35Z",
+  "gen_vorher": 1444.032,
+  "status": "ok",
+  "job": "85840be0-5052-4384-b789-13fde0c22644",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1443.032,
+  "dateien": [
+   "hoelle_hund__buhen-00.png",
+   "hoelle_hund__buhen-01.png",
+   "hoelle_hund__buhen-02.png",
+   "hoelle_hund__buhen-03.png",
+   "hoelle_hund__buhen-04.png",
+   "hoelle_hund__buhen-05.png",
+   "hoelle_hund__buhen-06.png",
+   "hoelle_hund__buhen-07.png",
+   "hoelle_hund__buhen-08.png"
+  ],
+  "bilder": 9
  }
 }
