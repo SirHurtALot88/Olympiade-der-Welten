@@ -691,7 +691,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
           // den Ergebnis-Meldungen (`resolveMatchdayDisplayLabel`).
           description: lineupSet
             ? `${team.shortCode}: Taktik für ${resolveMatchdayDisplayLabel(input.gameState, input.gameState.matchdayState.matchdayId)} ist gesetzt.`
-            : `${team.shortCode}: Taktik für ${resolveMatchdayDisplayLabel(input.gameState, input.gameState.matchdayState.matchdayId)} ist noch leer.`,
+            : `${team.shortCode}: Taktik ist noch leer.`,
           targetView: "lineup",
           targetParams: { team: team.teamId },
           ctaLabel: "Lineup öffnen",
