@@ -46,6 +46,51 @@ describe("Saisonstart je Attribut", () => {
   });
 });
 
+describe("Saisonstart ohne gespeicherten Startwert: Zurueckrechnen aus dem Verlauf", () => {
+  const verlaufSpieler = (seasonId: string, verlauf: unknown[], stats: Record<string, number>) =>
+    ({
+      attributeSheetStats: stats,
+      seasonTrainingAccumulator: { seasonId, matchdaysCounted: verlauf.length, modeByMatchday: {}, accumulatedTrainingFatigue: 0, updatedAt: "x", verlauf },
+    }) as unknown as Player;
+
+  it("rechnet heute minus die gebuchten Veraenderungen (z + p - a) zurueck", () => {
+    const spieler = verlaufSpieler(
+      "s2",
+      [
+        { m: "md1", s: "t", z: { power: 1.5 }, p: { power: 0.5 }, a: { speed: 0 } },
+        { m: "md2", s: "t", z: { power: 1 }, a: { power: 0.5 } },
+      ],
+      { power: 36, speed: 85, will: 8 },
+    );
+    expect(baueSaisonStartAttribute(spieler, spielstand("s2"))).toEqual({ power: 33.5, speed: 85, will: 8 });
+  });
+
+  it("zaehlt halbe, noch offene Spieltage nicht mit", () => {
+    const spieler = verlaufSpieler(
+      "s2",
+      [
+        { m: "md1", s: "t", z: { power: 1 } },
+        { m: "md2", s: "t", o: true, z: { power: 9 } },
+      ],
+      { power: 35 },
+    );
+    expect(baueSaisonStartAttribute(spieler, spielstand("s2"))).toEqual({ power: 34 });
+  });
+
+  it("nimmt keinen Verlauf aus einer anderen Saison", () => {
+    const spieler = verlaufSpieler("s1", [{ m: "md1", s: "t", z: { power: 1 } }], { power: 35 });
+    expect(baueSaisonStartAttribute(spieler, spielstand("s2"))).toBeNull();
+  });
+
+  it("bevorzugt den gespeicherten Startwert vor dem Zurueckrechnen", () => {
+    const spieler = {
+      attributeSheetStats: { power: 36 },
+      seasonTrainingAccumulator: { seasonId: "s2", startAttribute: { power: 30 }, matchdaysCounted: 1, modeByMatchday: {}, accumulatedTrainingFatigue: 0, updatedAt: "x", verlauf: [{ m: "md1", s: "t", z: { power: 6 } }] },
+    } as unknown as Player;
+    expect(baueSaisonStartAttribute(spieler, spielstand("s2"))).toEqual({ power: 30 });
+  });
+});
+
 describe("Entwicklungs-Tafel nutzt den Saisonstart", () => {
   it("liest den Startwert aus dem Saisonstart, nicht aus der Basislinie, und zeigt die Veraenderung mit einer Nachkommastelle", async () => {
     const quelle = await lies("app/foundation/spielerprofil/TabEntwicklung.tsx");
