@@ -208,7 +208,7 @@ export function buildArenaAufstellung(
       formCards,
       players: buildFormkartenPlayers({ playerIds: seitenSpieler, gameState }),
       // Regel dieser Saison aus dem Spielstand-Stempel (22.11.): dieselbe Zahl wie Wertung und Einsatzliste.
-      farbregel: farbregelAusRegeln(resolveFormMoralRegeln(undefined, gameState)),
+      farbregel: farbregelAusRegeln(resolveFormMoralRegeln(undefined, gameState, matchdayId)),
     });
     const auswahl = getModifierSelectionForSide(modifiers, side);
     const karten: FormkartePlay[] = [auswahl.primaryFormCardId, auswahl.secondaryFormCardId]

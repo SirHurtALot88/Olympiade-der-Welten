@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import { buildAiFormCardSeasonPlan, type FormCardSeasonPlanSlot } from "@/lib/ai/ai-form-card-season-plan";
+import { formkartenZerlegungFuerSpieler } from "@/lib/lineups/formkarten-farbregel";
+import { farbregelAusRegeln, resolveFormMoralRegeln } from "@/lib/morale/form-moral-regeln";
+
+function spielstand(format: "alt" | "neu") {
+  return {
+    scenarioMeta: { gameMode: "battle" },
+    season: { id: "season-1", matchdayIds: ["md-1", "md-2"] },
+    seasonState: {
+      seasonId: "season-1",
+      matchdayResults: [],
+      formkartenRegel: { seasonId: "season-1", regel: "plusminus" },
+      formkartenStaerke: { seasonId: "season-1", wechsel: [{ ab: null, format }] },
+    },
+  } as never;
+}
+
+describe("Formkarten Staerke (16.12.): +4 gibt +4, passende Farbe +8", () => {
+  const karte = { wert: 4, farbe: "red" };
+  const summe = (regeln: ReturnType<typeof resolveFormMoralRegeln>, disziplinFarbe: string, spielerFarbe: string) =>
+    formkartenZerlegungFuerSpieler({ karten: [karte], disziplinFarbe, spielerFarbe, regel: farbregelAusRegeln(regeln) ?? undefined }).summe;
+
+  it("neuer Stempel: +4 fuer alle, +8 bei passender Disziplinfarbe, Traeger +2 dazu", () => {
+    const regeln = resolveFormMoralRegeln({}, spielstand("neu"), "md-1");
+    expect(regeln.staerke).toBe(true);
+    expect(summe(regeln, "green", "yellow")).toBe(4);
+    expect(summe(regeln, "red", "yellow")).toBe(8);
+    expect(summe(regeln, "green", "red")).toBe(6);
+    expect(summe(regeln, "red", "red")).toBe(10);
+  });
+
+  it("Rueckweg alt: halber Wert wie seit 18.11.", () => {
+    const regeln = resolveFormMoralRegeln({}, spielstand("alt"), "md-1");
+    expect(regeln.staerke).toBeUndefined();
+    expect(summe(regeln, "green", "yellow")).toBe(2);
+    expect(summe(regeln, "red", "yellow")).toBe(4);
+  });
+});
+
+describe("Formkarten Staerke: Minuskarten ueber die Saison verteilt", () => {
+  const slots: FormCardSeasonPlanSlot[] = [];
+  for (let tag = 1; tag <= 20; tag += 1) {
+    for (const seite of ["d1", "d2"] as const) {
+      slots.push({ matchdayIndex: tag, matchdayId: `md-${tag}`, disciplineSide: seite, disciplineId: seite === "d1" ? "klein" : "klein-b", color: "red", playerCount: 2 });
+    }
+  }
+  const karten = Array.from({ length: 14 }, (_, i) => [
+    { id: `p${i}`, value: [2, 4, 6, 8][i % 4]!, color: "red" as const },
+    { id: `m${i}`, value: -[2, 4, 6, 8][(i + 1) % 4]!, color: "red" as const },
+  ]).flat();
+  const minusInTagen = (plan: ReturnType<typeof buildAiFormCardSeasonPlan>, bis: number) =>
+    [...plan.entryByCardId.values()].filter((e) => e.slot.matchdayIndex <= bis && e.cardId.startsWith("m")).length;
+
+  it("ohne Schalter liegen fast alle Minuskarten in den ersten Tagen, mit Schalter etwa anteilig", () => {
+    const alt = buildAiFormCardSeasonPlan({ cards: karten, slots });
+    const neu = buildAiFormCardSeasonPlan({ cards: karten, slots, minusVerteilen: true });
+    expect(minusInTagen(alt, 7)).toBeGreaterThanOrEqual(12);
+    expect(minusInTagen(neu, 7)).toBeLessThanOrEqual(7);
+    expect(minusInTagen(neu, 7)).toBeGreaterThanOrEqual(3);
+    expect(neu.unplacedCardIds).toEqual([]);
+  });
+
+  it("deterministisch: gleiche Eingabe, gleicher Plan", () => {
+    const a = buildAiFormCardSeasonPlan({ cards: karten, slots, minusVerteilen: true });
+    const b = buildAiFormCardSeasonPlan({ cards: karten, slots, minusVerteilen: true });
+    expect([...a.entryByCardId.entries()]).toEqual([...b.entryByCardId.entries()]);
+  });
+});

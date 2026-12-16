@@ -36,7 +36,7 @@ import {
   type FormkartenZerlegung,
 } from "@/lib/lineups/formkarten-farbregel";
 import type { LegacyFormCardOption, LegacyRosterPlayerRef } from "@/lib/lineups/legacy-lineup-types";
-import { farbregelAusRegeln, type FormMoralRegeln } from "@/lib/morale/form-moral-regeln";
+import { farbregelAusRegeln, resolveFormMoralRegeln, type FormMoralRegeln } from "@/lib/morale/form-moral-regeln";
 import { isBattleModeSave } from "@/lib/season/game-mode";
 
 /** Hoechstausschlag des deterministischen Tagesform-Zufalls je Spieler (`distributePerPlayerFormShares`, jitterMax 4). */
@@ -137,7 +137,11 @@ export function berechneKartenWirkung(input: {
   rosterPlayers?: LegacyRosterPlayerRef[] | null;
   /** Regelstand aus dem Lineup-Kontext (Review-Befund 3). */
   regeln?: FormMoralRegeln | null;
+  /** Spieltag fuer den Stempel `formkartenStaerke`, wenn `regeln` fehlt und die Regel aus dem Spielstand gelesen wird. */
+  matchdayId?: string | null;
 }): KartenWirkung {
+  // Ohne Regelstand aus dem Kontext: der Stempel im Spielstand (Staerke, Plus/Minus), dieselbe Zahl wie der Aufstellungs-Adapter (gezeigt = gebucht).
+  const regelnKarten = input.regeln ?? (input.gameState ? resolveFormMoralRegeln(undefined, input.gameState, input.matchdayId) : undefined);
   const farbe = getFormCardColorForDisciplineCategory(input.disciplineCategory);
   const modifiers = normalizeLineupDraftModifiers({
     [input.side]: { primaryFormCardId: input.primaryCardId, secondaryFormCardId: input.secondaryCardId },
@@ -149,7 +153,7 @@ export function berechneKartenWirkung(input: {
     playerCount: input.playerIds.length,
     formCards: input.formCards,
     players: buildFormkartenPlayers({ playerIds: input.playerIds, rosterPlayers: input.rosterPlayers, gameState: input.gameState, formMoral: input.regeln?.formMoral }),
-    farbregel: farbregelAusRegeln(input.regeln),
+    farbregel: farbregelAusRegeln(regelnKarten),
   });
   const gewaehlt = [input.primaryCardId, input.secondaryCardId]
     .map((id) => (id ? input.formCards.find((c) => c.id === id && !c.isUsed) ?? null : null))
@@ -182,7 +186,7 @@ export function berechneKartenWirkung(input: {
             const anzahl = spieler.filter((s) => s.klassenFarbe === f).length;
             const klassen = getClassNamesForFormCardColor(f).join(", ");
             const gegenFarbe = GEGENFARBE[f];
-            const gegenAnzahl = geltendeFarbregel(input.regeln)?.gegen ? spieler.filter((s) => s.klassenFarbe === gegenFarbe).length : 0;
+            const gegenAnzahl = geltendeFarbregel(regelnKarten)?.gegen ? spieler.filter((s) => s.klassenFarbe === gegenFarbe).length : 0;
             const gegenText = gegenAnzahl > 0 ? ` · Abzug für ${gegenAnzahl} ${farbKurz(gegenFarbe)}-Spieler (Gegenfarbe)` : "";
             return `Farbbonus ${farbKurz(f)} nur für ${klassen} — ${anzahl === 0 ? "keiner aufgestellt" : `${anzahl} aufgestellt`}${gegenText}`;
           })
@@ -194,7 +198,7 @@ export function berechneKartenWirkung(input: {
     vergleich: input.formCards
       .filter((c) => !c.isUsed || gewaehlt.some((g) => g.id === c.id))
       .map((c) => {
-        const e = kartenEffekt(c, farbe, input.regeln);
+        const e = kartenEffekt(c, farbe, regelnKarten);
         const traeger = spielerKlassen.filter((k) => k === c.color).length;
         return {
           id: c.id,

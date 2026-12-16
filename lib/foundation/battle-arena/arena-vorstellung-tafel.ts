@@ -450,6 +450,7 @@ export function baueVorstellungsTafel(input: {
           primaryCardId: auswahl.primaryFormCardId ?? null,
           secondaryCardId: auswahl.secondaryFormCardId ?? null,
           playerIds: eintraege.map(spielerIdVon),
+          matchdayId,
         });
         kartenFarben = wirkung.karten.map((c) => c.farbe);
       } catch {
