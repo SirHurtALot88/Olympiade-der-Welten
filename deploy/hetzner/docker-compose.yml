@@ -320,6 +320,8 @@ services:
       OLY_PERSOENLICHKEIT: ${OLY_PERSOENLICHKEIT:-}
       # formkarten-staerke (lib/resolve/formkarten-staerke.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_FORMKARTEN_STAERKE: ${OLY_FORMKARTEN_STAERKE:-}
+      # kampf-leicht (lib/resolve/kampf-leicht.ts): leer = alt (Standard bis zur Schlussabnahme); "neu" = Ruestung/Durchdringung/Taumeln/Selbstheilung im TDM, ab Saisonwechsel; "aus-sofort" = Notbremse.
+      OLY_KAMPF_LEICHT: ${OLY_KAMPF_LEICHT:-}
       # schiri-regel (lib/resolve/schiri-regel.ts, Schiri-Kern): im Code ist leer/"alt" = aus, auf dem SERVER steht der Standard seit 16.12. auf "an" (Chris 16.12.: Strafen-Katalog beantwortet, Schiris einschalten; TDM pfeift nur echten Dreck). Wirkt fuer neue Spiele ab Saison 1, fuer laufende ab dem naechsten Saisonwechsel. Rueckweg: OLY_SCHIRI=alt in deploy/hetzner/.env (ein nicht leerer Wert dort gewinnt).
       OLY_SCHIRI: ${OLY_SCHIRI:-an}
       # fechten-planke (lib/resolve/fechten-planke.ts): im Code ist leer = neue Regel (Planke mit Wortgefecht), auf dem SERVER steht der Standard bis zur Freischaltung auf "alt" (Treffer-Treppe wie gehabt; Chris 15.12.: erst messen, wenn die Features stehen). Freischalten: OLY_FECHTEN_PLANKE=neu in deploy/hetzner/.env, wirkt fuer neue Spiele ab Saison 1 und fuer laufende ab dem naechsten Saisonwechsel; "alt" = Rueckweg, "aus-sofort" = Notbremse.

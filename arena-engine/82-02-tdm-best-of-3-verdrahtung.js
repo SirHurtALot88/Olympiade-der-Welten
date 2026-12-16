@@ -82,7 +82,7 @@
   // P7 (13.12., Format "respawn"): rueckkehr 3 (eine Figur kommt am Tor zurueck), schutz-ende 1 (1,5 s Schutz vorbei), schlussphase 6 (die letzten 30 Sekunden
   // beginnen: keine Rueckkehr mehr), verlaengerung 7 (Gleichstand nach 4:00: die naechste Ausschaltung entscheidet). Etiketten: das Typ-Wort, dazu "respawn" (rueckkehr),
   // "letzte-30-sekunden" (schlussphase), "entscheidung" (verlaengerung).
-  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10, rueckkehr:3, "schutz-ende":1, schlussphase:6, verlaengerung:7, rempler:2, zielwechsel:2, heilen:3, abfang:5, rueckzug:3, ausweichen:2, wand:2, "wand-bricht":6, "falle-warn":3, "falle-an":4, falle:5, "falle-aus":2, "foul-gelb":5, "foul-zeit":7, "foul-rot":9, "foul-frei":3, dreck:4});
+  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10, rueckkehr:3, "schutz-ende":1, schlussphase:6, verlaengerung:7, rempler:2, zielwechsel:2, heilen:3, abfang:5, rueckzug:3, ausweichen:2, wand:2, "wand-bricht":6, "falle-warn":3, "falle-an":4, falle:5, "falle-aus":2, "foul-gelb":5, "foul-zeit":7, "foul-rot":9, "foul-frei":3, dreck:4, taumeln:4});
   // P8b (15.12.): heilen 3 (5 und Etikett "rettung", wenn der Patient vorher unter 30 % Leben hatte), abfang 5 (ein Mitspieler faengt einen Treffer fuer einen anderen ab); beide mit Etikett "support".
   const TDM_ZUSATZ_ETIKETT=Object.freeze({rueckkehr:"respawn", schlussphase:"letzte-30-sekunden", verlaengerung:"entscheidung", rempler:"koerper", zielwechsel:"koerper", heilen:"support", abfang:"support", rueckzug:"koerper", ausweichen:"koerper", wand:"hindernis", "wand-bricht":"hindernis", "falle-warn":"falle", "falle-an":"falle", falle:"falle", "falle-aus":"falle", "foul-gelb":"foul", "foul-zeit":"foul", "foul-rot":"foul", "foul-frei":"foul", dreck:"foul"});
   const TDM_RETTUNG=new WeakSet();   // Heil-Ereignisse, die einen Patienten unter 30 % Leben treffen (nur fuer die Wichtigkeit)
@@ -353,12 +353,45 @@
     if(TDM_BEGEGNUNGEN_LOG.some(e=>e.art===art&&e.a===a.n&&e.b===b.n))return;
     TDM_BEGEGNUNGEN_LOG.push({art,a:a.n,b:b.n,abstandM:+(kzwDist(a,b)/44).toFixed(2)});
   };
+  // KAMPF LEICHT (16.12., Scheibe K4, docs/design/kampfsystem-leicht-15-12.md Abschnitt 6): RUESTUNG GEGEN DURCHDRINGUNG, TAUMELN und SELBSTHEILUNG im Respawn-Gefecht. NUR unter dem Stempel
+  // `seasonState.kampfLeicht` (Umschlag `formatByDisciplineId.kampfLeicht==="an"`, Server-Standard aus, `OLY_KAMPF_LEICHT=neu`) oder dem Messhebel `window.__arena.kampfLeicht("an"|"aus"|null)`;
+  // sonst rechnet das Gefecht Zeichen fuer Zeichen wie vorher (kein Wurf, keine Ereignisse, keine Felder).
+  // Durchdringung D0 bis D3 aus der WAFFE (Tabelle unten); Assassine im Hinterhalt (das Ziel hat gerade ein anderes Ziel) zaehlt D3. Rohwert 1 - 0,12 x max(0, R - D), DOPPELT AUSGEGLICHEN
+  // (Sinkhorn ueber die echte Verteilung der 787 Figuren: jede Waffenklasse teilt im Schnitt 1,00 aus, jede Ruestungsklasse steckt im Schnitt 1,00 ein; Waechter tests/kampf-leicht-tabelle.test.ts).
+  // Ruestung kostet weder Tempo noch Puste (Chris 15.12.). Treffer mit D3 lassen mit 12 % taumeln: das Ziel verliert seine naechste Aktion (steht still), danach vier Takte immun.
+  // Selbstheilung ohne Deckel: je Sekunde 0,2 % + 0,3 % x Lebens-Regeneration/100 des Maximallebens, ausserhalb des Gefechts (3 s nicht getroffen) doppelt; Lebens-Regeneration = 50 % Health + 30 % Will
+  // + 20 % Determination, wo die Disziplin ein Attribut mit 0 gewichtet (Matrix), steht die Eignung. Alles Zustaende in WeakMaps, nichts am Kaempferobjekt.
+  const KL_TABELLE=Object.freeze([[1.103,0.993,0.927,0.893],[1.006,1.03,0.979,0.967],[0.954,0.976,1.054,1.061],[0.931,0.953,1.03,1.178]]);   // [Durchdringung][Ruestung]
+  const KL_D_WAFFE=Object.freeze({faeuste:0,peitsche:0,instrument:0,klauen:1,dolch:1,schwert:1,bogen:1,schild:1,stab:1,speer:2,axt:2,sense:2,schusswaffe:2,zauber:2,hammer:3,keule:3,armbrust:3,kanone:3});
+  const KL=Object.freeze({taumelP:0.12, immunTakte:4, regGrund:0.002, regSpanne:0.003, ruheSek:3, ruheFaktor:2, taumelZweck:26});
+  let KAMPF_LEICHT_EXPLIZIT=null;   // Messhebel `window.__arena.kampfLeicht("an"|"aus"|null)`; null = der Kader-Umschlag gilt
+  function kampfLeichtAktiv(){
+    if(KAMPF_LEICHT_EXPLIZIT!=null)return KAMPF_LEICHT_EXPLIZIT==="an";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.kampfLeicht;
+    return f==="an";
+  }
+  const KL_ZUSTAND=new WeakMap();   // Kaempfer -> {reg (Lebens-Regeneration 0..100), taumelT (Takt, in dem er seine Aktion verliert), immunBis, treffT (Takt des letzten Treffers)}
+  const klZ=(k)=>{ let z=KL_ZUSTAND.get(k); if(!z){ z={reg:50, taumelT:0, immunBis:0, treffT:-99}; KL_ZUSTAND.set(k,z); } return z; };
+  // Lebens-Regeneration einer Figur in dieser Disziplin (Konzept Abschnitt 2); `E` ist die Eignung, `at` die Attribute.
+  function klLebensRegen(at,E){
+    const W=BASIS_JE_DISC.tdm||{}, v=(a)=>(W[a]||0)>0?(at[a]||0):E;
+    return 0.5*v("health")+0.3*v("will")+0.2*v("determination");
+  }
+  // Durchdringung und Ruestungsstufe eines Treffers; `mal` = Tabellenwert, `d` = Durchdringung (null = unbekannt, dann gilt 1,00). Hinterhalt: der Assassine greift jemanden an, der ein anderes Ziel hat.
+  function klTreffer(A,V){
+    const eA=kampfRolleEintrag({n:A.n}), R=Object.prototype.hasOwnProperty.call(KAMPFRUESTUNG,V.n)?KAMPFRUESTUNG[V.n]:null;
+    if(!eA||R==null||KL_D_WAFFE[eA[1]]==null)return {mal:1, d:null};
+    const hinterhalt=eA[0]==="assassine"&&V.kzwZiel!=null&&V.kzwZiel!==A.kzwI;
+    const d=hinterhalt?3:KL_D_WAFFE[eA[1]];
+    return {mal:KL_TABELLE[d][R], d, hinterhalt};
+  }
   function tdmSchlagwechselRespawn(kaempfer,saat,N){
     TDM_BEGEGNUNGEN_LOG.length=0; TDM_SUPPORT_LOG.length=0; TDM_KARTEN_LOG.length=0;
     const P=tdmRespP(), Z=TDM_ZWECK, Q=tdmRespZeiten(), wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
     const punkte=new Array(N).fill(0), rausTakt=new Array(N).fill(null), takte=[];
     const kern=arenaKernAktiv();
     const r10=(x)=>Math.round(x*10)/10;
+    const KLA=kampfLeichtAktiv();   // K4: Ruestung/Durchdringung, Taumeln, Selbstheilung (sonst Zeichen fuer Zeichen wie vorher)
     const koerper=kaempfer.some(k=>k.rolle!=null);   // P8a: Rolle gesetzt = Aufstellung und Wege nach Rolle (sonst die Linien wie das erste Gefecht der Serie)
     if(koerper)kzwStartTdmKoerper(kaempfer,N); else kzwStartTdm(kaempfer,N,0);
     const F=KZW.tdm.feld;
@@ -399,6 +432,18 @@
       // P9: Vorwarnung der Stachelfalle im Takt vor dem Ausloesen (rote Platten); reine Meldung
       if(HIND&&kzwFalleAuslosen(t+1)&&t+1<=Q.takte+Q.verl)ereignisse.push({typ:"falle-warn", x:HIND.falle.x, y:HIND.falle.y});
       if(SCH)tdmSchTaktStart(SCH,kaempfer);   // P10: der Schiri laeuft unter das Geschehen
+      // K4 SELBSTHEILUNG: am Taktanfang, nur wer steht und nicht voll ist; ausserhalb des Gefechts (seit mehr als einem Takt nicht getroffen) doppelt. Eine Sammel-Meldung je Takt (Anzeige: die Lebensleiste steigt).
+      if(KLA){
+        const l=[];
+        for(const k of kaempfer){
+          if(k.raus||k.stand<=0||k.stand>=k.stand0)continue;
+          const z=klZ(k), ruhe=t-z.treffT>=2;
+          const h=Math.min(k.stand0-k.stand, Q.taktWand*(KL.regGrund+KL.regSpanne*z.reg/100)*k.stand0*(ruhe?KL.ruheFaktor:1));
+          if(h<0.05)continue;
+          k.stand+=h; l.push([k.idx,r10(h)]);
+        }
+        if(l.length)ereignisse.push({typ:"regen", l});
+      }
       // 1) ZIELWAHL auf dem Stand vom Taktbeginn (wie das alte Gefecht; wer nicht auf dem Feld steht, wird weder gewaehlt noch waehlt er).
       const angriffe=[];
       for(const A of kaempfer){
@@ -425,7 +470,9 @@
       if(frontAn)kzwRueckzug(angriffe,kaempfer);
       if(stuetz)kzwUnterstuetzung(angriffe,kaempfer,t,wurf);
       if(koerper)for(const x of angriffe)x.A.kzwAbst0=kzwDist(x.A,x.ziel);
+      const taumelnde=KLA?kaempfer.filter(k=>!k.raus&&klZ(k).taumelT===t).map(k=>({k,x:k.x,y:k.y})):null;   // K4: wer taumelt, bleibt stehen
       kzwBewegen("tdm",angriffe,kaempfer,koerper);
+      if(taumelnde)for(const q of taumelnde){ q.k.x=q.x; q.k.y=q.y; }
       for(const x of angriffe){ x.A.kzwZiel=x.heilen?null:x.ziel.kzwI; if(koerper)x.A.kzwKomme=!!x.reicht; }
       if(koerper)for(const x of angriffe)if(x.rempler){ ereignisse.push({typ:"rempler", wer:x.A.idx, ziel:x.rempler.idx}); }
       // P8c: Anzeige-Ereignisse. Rueckzug: im ersten Takt (ziel = der Heiler). Ausweichen: nur alle `meldeAlle` Takte im ganzen Gefecht gemeldet (ziel = der Gegner, vor dem er weicht); die Bewegung selbst geschieht immer.
@@ -446,6 +493,7 @@
       const KH=KZW_KOERPER.heilen, KS=KZW_KOERPER.schutz;
       if(stuetz)for(const x of angriffe){
         if(!x.heilen||!x.reicht)continue;
+        if(KLA&&klZ(x.A).taumelT===t)continue;   // K4: wer taumelt, verliert seine Aktion
         const H=x.A, Pt=x.patient; if(Pt.raus||Pt.stand<=0||Pt.stand>=Pt.stand0)continue;
         const h=Math.min(Pt.stand0-Pt.stand, H.wucht*muede(H)*H.befehl*H.treffer*(1-P.deckung.basis)*KH.faktor*sf(H)); if(h<0.05)continue;
         const rettung=Pt.stand<Pt.stand0*0.3;
@@ -461,6 +509,7 @@
       for(const x of angriffe){
         const {A,ziel,schwach}=x;
         if(x.heilen)continue;
+        if(KLA&&klZ(A).taumelT===t)continue;   // K4: wer taumelt, verliert seine Aktion (auch Anlauf und Schuss)
         if(HIND&&!x.rueck&&!x.kite){
           // P9 DECKUNG UND DURCHBRUCH: ein Schlag oder Schuss, dessen Linie eine intakte Pappe kreuzt, trifft die Pappe statt des Ziels; wer vor einer Pappe steht und nicht herumkommt, schlaegt sie ein.
           const kr=x.reicht?kzwWandKreuzung(HIND,A,ziel):(x.wandSchlag&&kzwWandIntakt(HIND.waende[x.wandSchlag.wi],x.wandSchlag.j)?{wi:x.wandSchlag.wi,j:x.wandSchlag.j}:null);
@@ -507,9 +556,16 @@
           ereignisse.push({typ:"abfang", wer:D.idx, ziel:ziel.idx, von:A.idx, wucht:r10(dmg)});
           tdmBegegnungLegen("hilfe",D,ziel);   // B4: Nachlese (Abfaenger = Helfer, Schuetzling = Empfaenger)
         }
+        let kl=null;
+        if(KLA){ kl=klTreffer(A,Zi); dmg*=kl.mal; klZ(Zi).treffT=t; }   // K4: Ruestung gegen Durchdringung (Tabellenwert), Treffer unterbricht die Ruhe-Heilung
         Zi.stand-=dmg; A.wert+=dmg; A.st.wucht+=dmg; A.st.treffer++;
         const m=schadenJe.get(Zi)||new Map(); m.set(A,(m.get(A)||0)+dmg); schadenJe.set(Zi,m);
         ereignisse.push({typ:schwach?"schwachstelle":"treffer", wer:A.idx, ziel:Zi.idx, wucht:r10(dmg)});
+        // K4 TAUMELN: nur ein Treffer mit Durchdringung 3, der nicht tot macht, mit 12 %; dann ein Takt ohne Aktion, danach vier Takte immun.
+        if(kl&&kl.d===3&&Zi.stand>0&&!Zi.raus){
+          const zz=klZ(Zi);
+          if(zz.immunBis<t&&wurf(A.idx*16+7,t,KL.taumelZweck)<KL.taumelP){ zz.taumelT=t+1; zz.immunBis=t+1+KL.immunTakte; ereignisse.push({typ:"taumeln", wer:A.idx, ziel:Zi.idx}); }
+        }
       }
       // P9 STACHELFALLE: im Ausloese-Takt trifft sie jeden, der am Ende des Taktes in der Ellipse steht (auch das eigene Team); mit Chance (Klugheit) springt einer ueber die Stacheln (bleibt stehen, nimmt keinen Schaden; nie ein Ortswechsel nach den Schlaegen: Bild = Wertung). Kein Schuetze: ein Fall daran gibt keinen Punkt.
       if(HIND&&kzwFalleAuslosen(t)){
@@ -592,6 +648,7 @@
         if(p&&p.beziehungen&&typeof p.beziehungen==="object")kf.beziehung=p.beziehungen;   // P8c: Freund/Rivale (optional, -1..1 je Name); heute ohne Datenquelle
         if(tdmSchiriAktiv())TDM_SCH_DI.set(kf,kontaktProfil(p,kf.pers).di);   // P10: Regler Disziplin fuer die Foul-Neigung
         if(tdmKoerperAktiv())kf.rolle=tdmKoerperRolleVon(p);   // P8a: nahkampf|fernkampf|magie|heiler|assassine (am Kaempfer, nicht im Protokoll)
+        if(kampfLeichtAktiv())klZ(kf).reg=klLebensRegen(gehoben(p),kf.eigOhneMutator);   // K4: Lebens-Regeneration (nur unter dem Stempel kampfLeicht)
         kaempfer.push(kf);
       });
     });
@@ -966,6 +1023,7 @@
       case "schutz-ende": return R.g.gefecht.regel.schutz;
       case "ko": return 0.98;
       case "rempler": return 0.5;   // P8a: beim Ankommen, vor den Schlaegen
+      case "regen": return 0.02;    // K4: Selbstheilung am Taktanfang, vor den Schlaegen (Lebensleiste der Anzeige stimmt mit dem Rechenstand ueberein)
       case "zielwechsel": return 0.3;
       case "rueckzug": case "ausweichen": return 0.35;   // P8c: beim Loslaufen, vor den Schlaegen
       // P9: Wand wie ein Schlag des Angreifers (bricht kurz danach), Falle: Warnung am Anfang, Ausloesen nach dem Laufen, Treffer danach, Hinaushuepfen davor
@@ -1442,6 +1500,11 @@
       }
       case "daneben": { const A=U_(e.wer), Z=U_(e.ziel); if(A){A.tgt=Z; if(!still)A.lunge=0.16;} tdmKoerperSchlag(e,A,Z,still); break; }
       case "rempler": tdmKoerperRempler(e,still); break;   // P8a
+      case "regen": for(const [i,h] of e.l){ const Z=U_(i); if(Z&&!Z.down)Z.hp=Math.min(Z.max,Z.hp+h); } break;   // K4: Selbstheilung (Lebensleiste steigt, keine Schwebeschrift: es sind kleine Schritte)
+      case "taumeln": { const A=U_(e.wer), Z=U_(e.ziel);   // K4: ein schwerer Treffer (Durchdringung 3) laesst taumeln: Einblender, Stoss-Strich vom Angreifer zum Ziel, Kamera haelt ueber die Treffer-Regie
+        if(A&&Z&&!Z.down&&!still){ schwebe({x:Z.x,y:Z.y-52,txt:"taumelt",life:1.3,crit:true}); tdmKoerperFxLegen({typ:"rempler", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:560, farbe:"#f6e08a"});
+          feedEreignis(Z.side,Z.n+" taumelt unter dem Schlag von "+A.n+" und verliert den nächsten Zug."); }
+        break; }
       case "heilen": tdmKoerperHeilen(e,still); break;      // P8b
       case "abfang": tdmKoerperAbfang(e,still); break;      // P8b
       case "zielwechsel": tdmKoerperZielwechsel(e,still); break;
@@ -1656,6 +1719,7 @@
     // <hash-aus> B4 (15.12.): Lesesonde fuer Faden, Einblender und Schwebetexte (Aufnahme und Sichtpruefung);
     // <hash-aus> P10 (15.12.): Schiri im TDM (82-05): Hebel `tdmSchiri("an"|"aus"|null)` (gibt den Stand davor zurueck), Lesesonde der Anzeige, Paritaetssonde zum Kern.
     tdmSchiriErzwinge:(an)=>{ const vorher=TDM_SCHIRI_ERZWINGE; TDM_SCHIRI_ERZWINGE=!!an; return vorher; },   // nur fuer Bilder: erzwingt den ersten Platzverweis
+    kampfLeicht:(v)=>{ const vorher=KAMPF_LEICHT_EXPLIZIT; KAMPF_LEICHT_EXPLIZIT=(v==="an"||v==="aus")?v:null; return vorher; },   // K4: Messhebel Ruestung/Taumeln/Selbstheilung
     tdmSchiri:(v)=>{ const vorher=TDM_SCHIRI_EXPLIZIT; TDM_SCHIRI_EXPLIZIT=(v==="an"||v==="aus")?v:null; return vorher; },
     tdmSchiriStand,
     tdmSchiriKern:tdmSchKernSonde,
