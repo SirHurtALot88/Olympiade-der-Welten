@@ -2287,7 +2287,7 @@
   /* position:fixed braucht einen Vorfahren OHNE transform/will-change:transform -- die Einschwebe-
      Animation des Shells (.foundation-view-enter) hinterlaesst beides und machte die Buehne sonst
      zu einem Kasten innerhalb der Inhaltsspalte. Nur solange die Vollflaeche aktiv ist. */
-  body:has(.oly-arena-buehne[data-voll="1"]) .foundation-view-enter{animation:none!important;transform:none!important;will-change:auto!important}
+  :root[data-oly-arena-voll="1"] body .foundation-view-enter{animation:none!important;transform:none!important;will-change:auto!important}
   /* Kaderleiste in EINER Zeile (die zweite Kartenzeile kostete auf 1920x1080 ~110 px Feldhoehe):
      Kacheln teilen sich die Breite, Namen kuerzen sich wie ohnehin vorgesehen. */
   .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena #p2 .kaderleiste{padding:6px 10px}

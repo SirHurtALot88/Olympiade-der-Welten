@@ -14,8 +14,11 @@ describe("Arena-Vollfläche: kein Seitenscroll", () => {
     expect(motorCss).toMatch(/\.oly-arena-buehne\[data-voll="1"\]\{position:fixed;top:0;right:0;bottom:0;left:var\(--arena-links,0px\)/);
   });
   it("Dokument und Seite dahinter sind auf die Fensterhöhe gekappt (scrollHeight == innerHeight)", () => {
-    expect(css).toMatch(/html:has\(\.oly-arena-buehne\[data-voll="1"\]\),\s*body:has\(\.oly-arena-buehne\[data-voll="1"\]\)\{height:100dvh;max-height:100dvh;overflow:hidden\}/);
-    expect(css).toMatch(/body:has\(\.oly-arena-buehne\[data-voll="1"\]\)>\*:not\(\.oly-arena-buehne\)\{max-height:100dvh;overflow:hidden\}/);
+    // Bildrate 16.12.: statt body:has(.oly-arena-buehne[data-voll="1"]) fragt das CSS ein Attribut am Wurzelelement (ArenaVollflaecheBuehne setzt es);
+    // :has() zwang bei jeder Aenderung in der Buehne zur Stil-Neuberechnung der ganzen Seite.
+    expect(css).toMatch(/html\[data-oly-arena-voll="1"\]\[data-oly-arena-voll="1"\],\s*:root\[data-oly-arena-voll="1"\] body\{height:100dvh;max-height:100dvh;overflow:hidden\}/);
+    expect(css).toMatch(/:root\[data-oly-arena-voll="1"\] body>\*:not\(\.oly-arena-buehne\)\{max-height:100dvh;overflow:hidden\}/);
+    expect(buehne).toContain('setAttribute("data-oly-arena-voll", "1")');
   });
   it("die Hülle sperrt zusätzlich das Scrollen von html, solange die Vollfläche aktiv ist", () => {
     expect(buehne).toContain('html.style.overflow = "hidden"');

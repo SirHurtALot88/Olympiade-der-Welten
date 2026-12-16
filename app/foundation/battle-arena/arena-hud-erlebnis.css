@@ -503,11 +503,11 @@
 .oly-arena-buehne:-webkit-full-screen{background:#06080c}
 /* Die Meldung "Spieltag wird gewertet" (Toast der Shell) lag unten mittig ueber der Bedienleiste der Arena. In der Vollflaeche
    steht sie schlank in der Kopfzeile der Buehne (zwischen "Du steuerst" und Quick-Sim), ohne Beschreibung. */
-body:has(.oly-arena-buehne[data-voll="1"]) .foundation-action-feedback.is-toast{
+:root[data-oly-arena-voll="1"] body .foundation-action-feedback.is-toast{
   bottom:auto;top:calc(.55*var(--r,16px));width:min(32rem,36vw);padding:.3rem .8rem;z-index:2000;box-shadow:0 .4rem 1.6rem rgba(0,0,0,.5)}
-body:has(.oly-arena-buehne[data-voll="1"]) .foundation-action-feedback.is-toast .muted,
-body:has(.oly-arena-buehne[data-voll="1"]) .foundation-action-feedback.is-toast .eyebrow{display:none}
-body:has(.oly-arena-buehne[data-voll="1"]) .foundation-action-feedback.is-toast .foundation-ai-preseason-copy{gap:0}
+:root[data-oly-arena-voll="1"] body .foundation-action-feedback.is-toast .muted,
+:root[data-oly-arena-voll="1"] body .foundation-action-feedback.is-toast .eyebrow{display:none}
+:root[data-oly-arena-voll="1"] body .foundation-action-feedback.is-toast .foundation-ai-preseason-copy{gap:0}
 /* MINI-DM: Teamkarten (120 px) und Paarungsliste (93 px) standen UNTER dem Fenster (Aufnahme 29.11.: Leinwand 232-1033, Teams ab 1045,
    Paarungen bis 1272 bei 1080 Hoehe) und waren nicht erreichbar, obwohl das HUD auf „der Stand steht auf der Buehne darunter“
    verwies. Jetzt hat die Leinwand die Hoehe, die neben einer schlanken Teamzeile bleibt; die Paarungsliste (Runde 1-6) steht
@@ -566,9 +566,9 @@ body:has(.oly-arena-buehne[data-voll="1"]) .foundation-action-feedback.is-toast 
    baute die Dokumenthoehe auf (Messung 01.12.: 1947 px bei 1080, 2221 px bei 1440; Mini-DM 1865 px bei 1112). html steht schon auf overflow:hidden
    (ArenaVollflaecheBuehne), das verhindert das Scrollen, aber nicht die Hoehe. Jetzt ist der Fluss auf genau die Fensterhoehe gekappt:
    document.scrollingElement.scrollHeight == innerHeight, auch bei programmatischem scrollTo. Wirkt nur, solange die Vollflaeche aktiv ist. */
-html:has(.oly-arena-buehne[data-voll="1"]),
-body:has(.oly-arena-buehne[data-voll="1"]){height:100dvh;max-height:100dvh;overflow:hidden}
-body:has(.oly-arena-buehne[data-voll="1"])>*:not(.oly-arena-buehne){max-height:100dvh;overflow:hidden}
+html[data-oly-arena-voll="1"][data-oly-arena-voll="1"],
+:root[data-oly-arena-voll="1"] body{height:100dvh;max-height:100dvh;overflow:hidden}
+:root[data-oly-arena-voll="1"] body>*:not(.oly-arena-buehne){max-height:100dvh;overflow:hidden}
 
 
 /* ENGE LEISTE (12.12., Kontaktbogen Leiste oben): Hat eine Seite fuenf oder mehr Spieler im Rating (Showcase 5 gegen 6 u. a.), wird der Name

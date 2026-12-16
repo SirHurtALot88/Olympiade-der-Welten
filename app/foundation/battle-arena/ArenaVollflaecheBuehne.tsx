@@ -271,6 +271,16 @@ export default function ArenaVollflaecheBuehne({
     angehaltenRef.current = false;
   }, [spielKennung]);
 
+  // BILDRATE (16.12.): das CSS fragte "gibt es eine Buehne in Vollflaeche?" per body:has(...). :has() zwingt den Browser bei JEDER Aenderung
+  // in der Buehne (die Anzeige baut sich ca. 10-mal je Sekunde neu) zur Stil-Neuberechnung der GANZEN Seite (~9.700 Elemente, 30-45 ms).
+  // Der Zustand steht jetzt einmal als Attribut am Wurzelelement; die Regeln fragen das Attribut (gleiche Spezifitaet, gleiche Wirkung).
+  useLayoutEffect(() => {
+    if (!voll) return undefined;
+    const wurzel = document.documentElement;
+    wurzel.setAttribute("data-oly-arena-voll", "1");
+    return () => wurzel.removeAttribute("data-oly-arena-voll");
+  }, [voll]);
+
   return (
     <div
       ref={buehneRef}
