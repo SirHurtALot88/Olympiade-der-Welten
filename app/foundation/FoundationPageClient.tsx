@@ -1,5 +1,7 @@
 "use client";
 
+import { useMemo } from "react";
+
 import { FoundationShellRouterBody } from "@/app/foundation/FoundationShellRouterBody";
 import { FoundationStateProvider } from "@/lib/foundation/foundation-state-context";
 import type { FoundationPageClientProps } from "@/lib/foundation/tabs/foundation-page-types";
@@ -24,7 +26,16 @@ export type {
   TeamStrategyProfile,
 } from "@/app/foundation/foundation-page-client-exports";
 
-export default function FoundationPageClient(props: FoundationPageClientProps) {
+export default function FoundationPageClient(rohProps: FoundationPageClientProps) {
+  // Startstand: als JSON-Text von der Seite (schnell zu liefern), hier einmal zum Objekt.
+  const { initialPersistenceStateJson } = rohProps;
+  const props = useMemo<FoundationPageClientProps>(() => {
+    if (!initialPersistenceStateJson) return rohProps;
+    const { initialPersistenceStateJson: _text, ...rest } = rohProps;
+    void _text;
+    return { ...rest, initialPersistenceState: JSON.parse(initialPersistenceStateJson) as FoundationPageClientProps["initialPersistenceState"] };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- rohProps wechselt nur mit seinen Einzelwerten, der Text bestimmt den Stand
+  }, [initialPersistenceStateJson]);
   const foundationShellRouterBodyProps = useFoundationShellRouterBodyScope(props);
   // Verdrahtet den bislang nirgends gemounteten `FoundationStateProvider` UM
   // `FoundationShellRouterBody` herum (nicht darin) — laut Split-Plan die

@@ -1,6 +1,6 @@
 import FoundationPageClient from "@/app/foundation/FoundationPageClient";
 import { normalizeFoundationViewParam } from "@/lib/foundation/foundation-view-routing";
-import { loadFoundationInitialPersistenceState } from "@/lib/persistence/foundation-state-read";
+import { loadFoundationInitialPersistenceStateJson } from "@/lib/persistence/foundation-state-read";
 import { resolveSessionOwnerId } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
@@ -29,9 +29,9 @@ export default async function FoundationPage({ searchParams }: FoundationPagePro
   // dass jeder Browser auf den hartcodierten Chris-Default zurueckfaellt.
   const initialActiveOwnerId = await resolveSessionOwnerId();
 
-  const initialPersistenceState =
+  const initialPersistenceStateJson =
     initialReadSource === "sqlite"
-      ? loadFoundationInitialPersistenceState({
+      ? loadFoundationInitialPersistenceStateJson({
           saveId,
           saveMode: resolvedSearchParams?.saveMode,
           // Per-user active-save scoping: resolve THIS session's active save (auth on),
@@ -46,7 +46,7 @@ export default async function FoundationPage({ searchParams }: FoundationPagePro
       initialSelectedTeamId={team ?? null}
       initialSaveId={saveId ?? null}
       initialView={initialView}
-      initialPersistenceState={initialPersistenceState}
+      initialPersistenceStateJson={initialPersistenceStateJson}
       initialActiveOwnerId={initialActiveOwnerId}
     />
   );

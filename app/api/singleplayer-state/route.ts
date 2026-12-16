@@ -17,10 +17,7 @@ import {
 } from "@/lib/foundation/team-control-settings";
 import { withNormalizedTeamStrategyProfiles } from "@/lib/foundation/team-strategy-profiles";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
-import {
-  compactFoundationInitialGameState,
-  rehydrateGameStateAfterCompactPut,
-} from "@/lib/persistence/foundation-initial-compact-state";
+import { rehydrateGameStateAfterCompactPut } from "@/lib/persistence/foundation-initial-compact-state";
 import { prepareGameStateForPersistence } from "@/lib/foundation/materialize-on-save";
 import { withPersistedSeasonDerivations } from "@/lib/foundation/materialize-season-derivations";
 import {
@@ -51,6 +48,7 @@ import { resolveAuthoritativeWriteOwnerId, resolveSessionOwnerId } from "@/lib/a
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { spielstandFuerBrowser, uebernehmeServerAusruestung } from "@/lib/ausruestung/ausruestung-sicht";
 import { nebelKasseFuerBrowser, nebelKasseSaisonKonflikt, uebernehmeServerKassen } from "@/lib/finance/nebel-kasse-filter";
+import { foundationBrowserGameStateJson } from "@/lib/persistence/foundation-browser-state-cache";
 import { uebernehmeFremdeTeamsVomServer } from "@/lib/foundation/fremde-teams-schutz";
 
 /**
@@ -303,14 +301,47 @@ function loadSqliteResponse(
   }
 
   const healedGameState = healSponsorOffersForSave(persistence, save);
-  const normalizedGameState = withNormalizedLocalTeamSettings(healedGameState);
-  const gameState = compactInitial ? normalizedGameState : refreshTeamObjectiveState(normalizedGameState);
   // Healing may have bumped this save's updatedAt/saveVersion — refresh the summary list so it
   // doesn't report stale metadata for the entry we just persisted.
   const finalResponseModeSaves =
     healedGameState === save.gameState
       ? responseModeSaves
       : listSavesForMode(persistence, requestedSaveMode);
+  const meta = {
+    source: "sqlite",
+    readOnly: false,
+    generatedAt: new Date().toISOString(),
+    saveMode: requestedSaveMode,
+  };
+
+  if (compactInitial) {
+    // Zwischenspeicher (Tempo-Check 16.12.): der kompakte, je Betrachter gefilterte Stand samt fertigem JSON-Text wird je Stand und
+    // Betrachter einmal gebaut (lib/persistence/foundation-browser-state-cache.ts), derselbe wie in der HTML-Seite. Ausruestung und
+    // Nebel-Kasse werden dort angewendet (Betrachter im Schluessel).
+    const gameStateJson = foundationBrowserGameStateJson({
+      quelle: healedGameState,
+      saveId: save.saveId,
+      name: save.name,
+      updatedAt: healedGameState === save.gameState ? save.updatedAt : null,
+      ownerId,
+      erstellerId: ownerId ? resolveSaveCreatedByOwnerId(save.saveId) : null,
+    });
+    const kopf = JSON.stringify({
+      saveId: save.saveId,
+      name: save.name,
+      status: save.status,
+      createdAt: save.createdAt,
+      updatedAt: save.updatedAt,
+    });
+    return new Response(
+      `{"save":${kopf.slice(0, -1)},"gameState":${gameStateJson}},` +
+        `"saves":${JSON.stringify(finalResponseModeSaves.map(serializeSaveSummary))},"_meta":${JSON.stringify(meta)}}`,
+      { status: 200, headers: { "content-type": "application/json" } },
+    );
+  }
+
+  const normalizedGameState = withNormalizedLocalTeamSettings(healedGameState);
+  const gameState = refreshTeamObjectiveState(normalizedGameState);
 
   return NextResponse.json({
     save: serializeSave({
@@ -318,18 +349,13 @@ function loadSqliteResponse(
       // Ausruestung: fremde Lager, Ruhm und die Saat verlassen den Server nicht (lib/ausruestung/ausruestung-sicht.ts).
       // Nebel-Kasse (07.12.): fremde Kassen der laufenden Saison verlassen den Server nur als Stufe (lib/finance/nebel-kasse-filter.ts).
       gameState: nebelKasseFuerBrowser(
-        spielstandFuerBrowser(compactInitial ? compactFoundationInitialGameState(gameState) : gameState, ownerId),
+        spielstandFuerBrowser(gameState, ownerId),
         ownerId,
         ownerId ? resolveSaveCreatedByOwnerId(save.saveId) : null,
       ),
     }),
     saves: finalResponseModeSaves.map(serializeSaveSummary),
-    _meta: {
-      source: "sqlite",
-      readOnly: false,
-      generatedAt: new Date().toISOString(),
-      saveMode: requestedSaveMode,
-    },
+    _meta: meta,
   });
 }
 
