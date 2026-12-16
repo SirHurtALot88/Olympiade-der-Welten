@@ -24,9 +24,12 @@ export const PLAYER_PROFILE_TABS: Array<{ id: PlayerProfileTabId; label: string 
 
 /**
  * Reiter, die im Profil gezeigt werden: „Beziehungen“ (Scheibe B3, 16.12.) nur, wenn das Spiel Beziehungen führt
- * (`seasonState.spielerBeziehungen` vorhanden, Regel an). Ohne Stand bleibt die Leiste wie bisher (gezeigt = gebucht).
+ * (`seasonState.spielerBeziehungen` vorhanden, Regel an). Gilt die Persönlichkeits-Regel (`persoenlichkeitsRegel` „neu“, Chris 16.12.),
+ * heißt der Reiter „Charakter“ und nimmt alles auf, was das Verhalten des Spielers prägt (neun Werte, Traits, Freunde und Rivalen); er
+ * steht dann immer da. Die Id bleibt `relations`, damit URLs weitertragen. Ohne Stand bleibt die Leiste wie bisher (gezeigt = gebucht).
  */
-export function sichtbareProfilReiter(fuehrtBeziehungen: boolean): Array<{ id: PlayerProfileTabId; label: string }> {
+export function sichtbareProfilReiter(fuehrtBeziehungen: boolean, charakterAn = false): Array<{ id: PlayerProfileTabId; label: string }> {
+  if (charakterAn) return PLAYER_PROFILE_TABS.map((tab) => (tab.id === "relations" ? { id: tab.id, label: "Charakter" } : tab));
   return fuehrtBeziehungen ? PLAYER_PROFILE_TABS : PLAYER_PROFILE_TABS.filter((tab) => tab.id !== "relations");
 }
 

@@ -2,6 +2,7 @@
 /* eslint-disable */
 // AUTO-GENERATED render body extracted from the Foundation page component.
 // Contains the real Foundation shell UI (previously the monolith return block).
+import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
 import { pronomen } from "@/lib/text/pronomen";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { scoutAuftraegeAktivFuer } from "@/lib/scouting/scout-auftraege";
@@ -1223,7 +1224,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           activeView === "playerProfile" ? (
             <FoundationSubNav
               className="foundation-shell-subnav"
-              items={sichtbareProfilReiter(Boolean(gameState?.seasonState?.spielerBeziehungen)).map((tab) => ({ id: tab.id, label: tab.label }))}
+              items={sichtbareProfilReiter(Boolean(gameState?.seasonState?.spielerBeziehungen), gameState ? persoenlichkeitsRegelFuer(gameState) === "neu" : false).map((tab) => ({ id: tab.id, label: tab.label }))}
               activeId={playerProfileTab}
               onSelect={(id) => {
                 setPlayerProfileTab(id as PlayerProfileTabId);

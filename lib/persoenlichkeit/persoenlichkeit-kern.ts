@@ -96,19 +96,38 @@ function addiere(summe: PersoenlichkeitsWerte, tab: Partial<PersoenlichkeitsWert
   for (const k of PERSOENLICHKEITS_WERTE) summe[k] += tab[k] ?? 0;
 }
 
-/** Die neun Werte 1 bis 100 (50 = Mitte). Fehlende Felder zaehlen als nicht vorhanden, nie als Fehler. */
-export function berechnePersoenlichkeitsWerte(p: PersoenlichkeitsSpieler): PersoenlichkeitsWerte {
-  const v = leer();
+/** Woher ein Wert kommt (Anzeige per Hover im eigenen Kader): Basis 50 plus die fuenf Quellen, dann geklemmt auf 1 bis 100. */
+export type WertHerleitung = {
+  basis: number;
+  traits: number;
+  klasse: number;
+  unterklassen: number;
+  attribute: number;
+  gesinnung: number;
+  /** Einzelne Traits, die diesen Wert bewegen (groesster Ausschlag zuerst). */
+  traitBeitraege: Array<{ name: string; delta: number }>;
+  wert: number;
+};
+export type PersoenlichkeitsHerleitung = Record<PersoenlichkeitsWert, WertHerleitung>;
+
+function rechneQuellen(p: PersoenlichkeitsSpieler) {
+  const traits = leer();
+  const klasse = leer();
+  const beitraege: Record<PersoenlichkeitsWert, Array<{ name: string; delta: number }>> = { AGG: [], PRO: [], EHR: [], NER: [], FAI: [], LOY: [], TEA: [], RAM: [], FUE: [] };
   for (const roh of [...(p.traitsPositive ?? []), ...(p.traitsNegative ?? [])]) {
     const k = norm(roh);
-    addiere(v, M.traits[TRAIT_ALIAS[k] ?? k]);
+    const tab = M.traits[TRAIT_ALIAS[k] ?? k];
+    addiere(traits, tab);
+    if (tab) for (const w of PERSOENLICHKEITS_WERTE) if (tab[w]) beitraege[w].push({ name: String(roh), delta: tab[w] as number });
   }
-  addiere(v, M.klassen[norm(p.className)]);
+  addiere(klasse, M.klassen[norm(p.className)]);
 
   const sub = leer();
   for (const u of p.subclasses ?? []) addiere(sub, M.unterklassen[normUnterklasse(u)]);
-  for (const k of PERSOENLICHKEITS_WERTE) v[k] += klemme(sub[k], -M.unterklassenDeckel, M.unterklassenDeckel);
+  const unterklassen = leer();
+  for (const k of PERSOENLICHKEITS_WERTE) unterklassen[k] = klemme(sub[k], -M.unterklassenDeckel, M.unterklassenDeckel);
 
+  const attribute = leer();
   const a = p.attributeSheetStats as unknown as Record<string, unknown> | null | undefined;
   if (a) {
     const zahlen = Object.keys(a)
@@ -124,20 +143,53 @@ export function berechnePersoenlichkeitsWerte(p: PersoenlichkeitsSpieler): Perso
       }
       for (const k of PERSOENLICHKEITS_WERTE) {
         const y = klemme(at[k], -M.attributDeckel, M.attributDeckel);
-        if (Math.abs(y) >= 0.5) v[k] += y;
+        if (Math.abs(y) >= 0.5) attribute[k] = y;
       }
     }
   }
 
-  const gesinnung = String(p.alignment ?? "");
-  if (gesinnung.includes("-")) {
-    const [recht, moral] = gesinnung.split("-");
-    addiere(v, M.gesinnung.recht[recht]);
-    addiere(v, M.gesinnung.moral[moral]);
+  const gesinnung = leer();
+  const g = String(p.alignment ?? "");
+  if (g.includes("-")) {
+    const [recht, moral] = g.split("-");
+    addiere(gesinnung, M.gesinnung.recht[recht]);
+    addiere(gesinnung, M.gesinnung.moral[moral]);
   }
+  return { traits, klasse, unterklassen, attribute, gesinnung, beitraege };
+}
 
+/** Die neun Werte 1 bis 100 (50 = Mitte). Fehlende Felder zaehlen als nicht vorhanden, nie als Fehler. */
+export function berechnePersoenlichkeitsWerte(p: PersoenlichkeitsSpieler): PersoenlichkeitsWerte {
+  return herleitungsWerte(rechneQuellen(p));
+}
+
+function herleitungsWerte(q: ReturnType<typeof rechneQuellen>): PersoenlichkeitsWerte {
   const aus = leer();
-  for (const k of PERSOENLICHKEITS_WERTE) aus[k] = rundeGerade(klemme(50 + v[k], 1, 100));
+  for (const k of PERSOENLICHKEITS_WERTE) {
+    // Reihenfolge der Summanden wie bisher (Traits, Klasse, Unterklassen, Attribute, Gesinnung), damit die Rundung nie abweicht.
+    const v = q.traits[k] + q.klasse[k] + q.unterklassen[k] + q.attribute[k] + q.gesinnung[k];
+    aus[k] = rundeGerade(klemme(50 + v, 1, 100));
+  }
+  return aus;
+}
+
+/** Aufteilung je Wert fuer den Hover im Profil (nur eigener Kader). Reine Rechnung auf denselben Quellen wie `berechnePersoenlichkeitsWerte`. */
+export function persoenlichkeitsHerleitung(p: PersoenlichkeitsSpieler): PersoenlichkeitsHerleitung {
+  const q = rechneQuellen(p);
+  const werte = herleitungsWerte(q);
+  const aus = {} as PersoenlichkeitsHerleitung;
+  for (const k of PERSOENLICHKEITS_WERTE) {
+    aus[k] = {
+      basis: 50,
+      traits: q.traits[k],
+      klasse: q.klasse[k],
+      unterklassen: q.unterklassen[k],
+      attribute: Math.round(q.attribute[k] * 10) / 10,
+      gesinnung: q.gesinnung[k],
+      traitBeitraege: [...q.beitraege[k]].sort((x, y) => Math.abs(y.delta) - Math.abs(x.delta)),
+      wert: werte[k],
+    };
+  }
   return aus;
 }
 
