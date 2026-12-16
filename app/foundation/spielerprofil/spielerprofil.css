@@ -389,6 +389,12 @@
 .spr-dr-achse__kopf strong { text-align: right; font-size: 1.25em; color: var(--bc-creme); }
 .spr-dr-achse__att { display: flex; justify-content: space-between; gap: 0.5em; font-size: 0.82em; color: var(--bc-leise); margin-top: 0.1em; white-space: nowrap; }
 .spr-dr-achse__att b { color: var(--bc-tinte); }
+/* Attribut als Kästchen (Chris, 16.12.): Rahmen und Schrift in der Stufenfarbe (sf-*), verdeckt bleibt er neutral. */
+.spr-dr-attwert { padding: 0.12em 0.4em; border: 1px solid var(--bc-linie); border-radius: 0.25em; background: var(--bc-flaeche-2, transparent); }
+.spr-dr-attwert.sf-blau, .spr-dr-attwert.sf-gruen, .spr-dr-attwert.sf-gelb, .spr-dr-attwert.sf-orange, .spr-dr-attwert.sf-rot {
+  border-color: var(--sf-farbe);
+  background: color-mix(in srgb, var(--sf-farbe) 12%, transparent);
+}
 .spr-dr-liste { display: flex; flex-direction: column; gap: 0.25em; }
 .spr-dr-zl { display: grid; grid-template-columns: 0.25em minmax(0, 1fr) auto 2.2em; gap: 0.5em; align-items: center; padding: 0.3em 0.5em 0.3em 0; background: var(--bc-flaeche-1); border: 1px solid var(--bc-linie); border-radius: 0.3em; }
 .spr-dr-zl:hover { border-color: var(--bc-gold); }

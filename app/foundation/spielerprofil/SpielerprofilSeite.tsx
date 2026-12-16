@@ -143,7 +143,7 @@ export default function SpielerprofilSeite({
             )}
             {merken.verfuegbar ? (
               <button type="button" className="spr-kn" aria-pressed={merken.gemerkt} onClick={merken.umschalten} data-testid="spielerprofil-merken">
-                {merken.gemerkt ? "Gemerkt" : "Merken"}
+                {merken.gemerkt ? "Gescoutet" : "Scouten"}
               </button>
             ) : null}
           </div>
