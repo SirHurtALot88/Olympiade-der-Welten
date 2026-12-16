@@ -63,7 +63,7 @@ Klassenfarbe, wo Platz ist mit Klassen-/Rassen-Icon (`docs/design/oly-seiten-mod
 Labels — beide lokal** (`public/fonts/`, `@font-face` mit `font-display: swap` in `app/globals.css`, kein Google-CDN). Die App
 hängt an zwei Tokens: `--schrift-haus` (RaniraSeason, Rückfall Georgia) und `--schrift-zahl` (Barlow Condensed, Rückfall
 Roboto Condensed/Arial Narrow); `--nl-display` und `--nl-sans` zeigen darauf, in den Mockups heißen sie `--haus` und `--zahl`.
-Seiten tragen keine eigene Schrift (kein Georgia, kein `system-ui`) ein, sondern nutzen die Tokens. Ausgenommen ist die Arena
+Seiten tragen keine eigene Schrift (kein Georgia, kein `system-ui`) ein, sondern nutzen die Tokens. **Seit 16.12. gilt das überall prüfbar:** alle Seiten-Namen (`--haus`, `--zahl`, `--bc-haus`, `--fb-zahl` …) sind nur Aliase `var(--schrift-haus)`/`var(--schrift-zahl)`, direkte Familiennamen (auch Mono) stehen nur im `@font-face`; Wächter `tests/schrift-nur-zwei-tokens.test.ts`. Ausgenommen ist die Arena
 (Canvas/SVG-Beschriftungen in `battle-mode.engine.js` und `discipline-stage/arena/`).
 
 ## Größere Konzepte: immer zuerst Mockup + Erklärung, im neuen Stil

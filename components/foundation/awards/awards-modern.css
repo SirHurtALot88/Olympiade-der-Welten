@@ -2,7 +2,7 @@
 .awd-em { position: relative; display: inline-block; flex: none; line-height: 0; }
 .awd-em img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 0.12em 0.18em rgba(0, 0, 0, 0.55)); }
 .awd-em.is-aus img { filter: grayscale(1) brightness(0.55) opacity(0.45); }
-.awd-em.is-l2::after { content: "II"; position: absolute; right: -0.1em; bottom: -0.05em; font: 700 0.34em/1 var(--schrift-zahl, "Barlow Condensed", sans-serif); padding: 0.18em 0.32em; border-radius: 0.3em; background: #2b6f9c; color: #e8f4ff; border: 1px solid #7fb8de; }
+.awd-em.is-l2::after { content: "II"; position: absolute; right: -0.1em; bottom: -0.05em; font: 700 0.34em/1 var(--schrift-zahl, var(--schrift-zahl); padding: 0.18em 0.32em; border-radius: 0.3em; background: #2b6f9c; color: #e8f4ff; border: 1px solid #7fb8de; }
 .awd-zaehler { display: inline-flex; gap: 0.28em; font-family: var(--schrift-zahl, "Barlow Condensed", sans-serif); font-variant-numeric: tabular-nums; }
 .awd-zaehler b { min-width: 1.5em; padding: 0.08em 0.4em; border-radius: 0.5em; text-align: center; font-weight: 700; border: 1px solid transparent; }
 .awd-zaehler .g { color: #f0c35a; background: rgba(240, 195, 90, 0.14); border-color: rgba(240, 195, 90, 0.4); }
@@ -57,6 +57,6 @@
 .awd-leg i { display: inline-block; width: 0.7em; height: 0.7em; border-radius: 0.15em; margin-right: 0.25em; }
 .awd-stapel { flex: 1; min-height: 0; }
 .awd-stapel .hia-stapel { width: 100%; height: 100%; display: block; }
-.awd-stapel .hia-st-w { font: 700 11px var(--schrift-zahl, "Barlow Condensed", sans-serif); fill: var(--bc-creme); }
-.awd-stapel .hia-st-n { font: 400 11px var(--schrift-zahl, "Barlow Condensed", sans-serif); fill: var(--bc-stumm); }
-.awd-stapel .hia-st-l { font: 600 10px var(--schrift-zahl, "Barlow Condensed", sans-serif); fill: var(--bc-leise); }
+.awd-stapel .hia-st-w { font: 700 11px var(--schrift-zahl, var(--schrift-zahl); fill: var(--bc-creme); }
+.awd-stapel .hia-st-n { font: 400 11px var(--schrift-zahl, var(--schrift-zahl); fill: var(--bc-stumm); }
+.awd-stapel .hia-st-l { font: 600 10px var(--schrift-zahl, var(--schrift-zahl); fill: var(--bc-leise); }

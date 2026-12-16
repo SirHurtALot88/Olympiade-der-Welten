@@ -19,7 +19,7 @@ Maschinell prüfbare Regeln der CLAUDE.md sind ESLint-Regeln. Verstöße fallen 
 | `oly/kein-online-4v4-vergleich` | `app/**`, `lib/**` (außer `foundation-save-mode.ts`) | `isOnlineSaveMode()` statt `=== "online_4v4"` | 4 |
 | `oly/kein-browser-dialog` | `app/**`, `components/**` | Rückfragen im neuen Stil, kein `confirm/alert/prompt` | 6 Dateien (25 Stellen) |
 | `oly/determinismus` | `lib/resolve/**` | Kein `new Date()` / `Math.random()`, Wertung muss reproduzierbar sein | 2 |
-| Schrift in CSS (Vitest-Wächter, kein Stylelint) | `app/**/*.css`, `components/**/*.css` außer `app/globals.css` | Kein Georgia/`system-ui` als eigene Familie, nur die Tokens `--schrift-haus`/`--schrift-zahl` (auch mit Rückfall im `var()` erlaubt) | 1 (`broadcast.css`) |
+| Schrift in CSS (Vitest-Wächter, kein Stylelint) | `app/**/*.css`, `components/**/*.css` außer `app/globals.css` | Kein Georgia/`system-ui` als eigene Familie, nur die Tokens `--schrift-haus`/`--schrift-zahl` (auch mit Rückfall im `var()` erlaubt) | 0 (`broadcast.css` erledigt 16.12.) |
 
 ## Welche Variablen unter `spielregel-env` fallen
 

@@ -34,3 +34,19 @@ describe("Schrift: zwei Tokens, alles andere Alias", () => {
     expect(funde).toEqual([]);
   });
 });
+
+describe("Schrift: keine direkt hingeschriebene Schriftfamilie (außer @font-face und Arena-Canvas)", () => {
+  it("jede font-family/font-Angabe liest ein Token, inherit oder Mono-frei", () => {
+    const funde: string[] = [];
+    for (const datei of [...cssDateien("app"), ...cssDateien("components")]) {
+      const quelle = readFileSync(join(WURZEL, datei), "utf8").replace(/@font-face\s*\{[^}]*\}/g, "").replace(/\/\*[\s\S]*?\*\//g, "");
+      for (const m of quelle.matchAll(/(?<![-a-z])(font-family|font)\s*:\s*([^;}{]*)/g)) {
+        const wert = m[2]!;
+        if (/"RaniraSeason"|"Barlow Condensed"|"Barlow"|ui-monospace|system-ui|Segoe UI|Georgia|Helvetica|Arial/.test(wert.replace(/var\(--schrift-(?:haus|zahl)[^)]*\)/g, ""))) {
+          funde.push(`${datei}: ${m[1]}: ${wert.trim().slice(0, 80)}`);
+        }
+      }
+    }
+    expect(funde).toEqual([]);
+  });
+});

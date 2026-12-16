@@ -238,14 +238,14 @@
 .oly-spielende-weiter .sw-marke.bereit::before{display:none}
 .oly-spielende-weiter .sw-marke.bereit i{font-style:normal;color:#62d394;font-weight:700}
 .oly-spielende-weiter .sw-satz{font-size:13px;color:#9aa7ba;white-space:nowrap}
-.oly-spielende-weiter .sw-haupt{display:flex;align-items:center;gap:10px;height:44px;padding:0 20px 0 24px;background:#f0c35a;color:#17120a;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);white-space:nowrap;border:0;cursor:pointer;font-family:var(--schrift-zahl,"Barlow Condensed"),"Arial Narrow",Arial,sans-serif}
+.oly-spielende-weiter .sw-haupt{display:flex;align-items:center;gap:10px;height:44px;padding:0 20px 0 24px;background:#f0c35a;color:#17120a;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);white-space:nowrap;border:0;cursor:pointer;font-family:var(--schrift-zahl)}
 .oly-spielende-weiter .sw-haupt:hover:not(:disabled){filter:brightness(1.08)}
 .oly-spielende-weiter .sw-haupt:disabled{opacity:.55;cursor:not-allowed}
 .oly-spielende-weiter .sw-haupt.bereit{background:#62d394}
 .oly-spielende-weiter .sw-haupt span{display:flex;flex-direction:column;line-height:1;text-align:left}
 .oly-spielende-weiter .sw-haupt b{font-size:17px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
 .oly-spielende-weiter .sw-haupt small{font-size:12px;font-weight:600;margin-top:3px;opacity:.8}
-.oly-spielende-weiter .sw-haupt kbd{font:700 12px/1 var(--schrift-zahl,"Barlow Condensed"),Arial,sans-serif;padding:3px 6px;border:1px solid #17120a;border-radius:3px;color:#17120a}
+.oly-spielende-weiter .sw-haupt kbd{font:700 12px/1 var(--schrift-zahl,var(--schrift-zahl);padding:3px 6px;border:1px solid #17120a;border-radius:3px;color:#17120a}
 /* Alter Motor-Endstand: im HUD-Modus ab Spielende unsichtbar, solange die neue Ansicht im HUD steht (spaeter loeschen). */
 .oly-battle-arena[data-hud-erlebnis="1"][data-hud-spielende="1"] #p2 .endstand,
 .oly-battle-arena[data-hud-erlebnis="1"][data-hud-spielende="1"] .mdffa-endstand{display:none!important}

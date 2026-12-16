@@ -1022,7 +1022,7 @@ button.elm-pr:hover {
 .elm-pr code {
   display: inline-block;
   margin-left: 6px;
-  font: 500 11.5px ui-monospace, Menlo, monospace;
+  font: 500 11.5px var(--schrift-zahl);
   color: var(--bc-stumm);
   border: 1px solid var(--bc-linie);
   border-radius: 3px;
@@ -1684,7 +1684,7 @@ button.elm-pr:hover {
 .elm-slot__cap.has-zahl { top: -11px; }
 
 /* FORMAT JE SPIEL (29.11.): „Hockey · Shootout“ im Reiter; eine Variante in Gold. */
-.elm .elm-fv { margin-left: 0.5em; font: 700 0.95em/1 var(--schrift-zahl, "Barlow Condensed", sans-serif); letter-spacing: 0.08em; text-transform: uppercase; font-style: normal; vertical-align: middle; padding: 0.15em 0.4em; border: 1px solid currentColor; border-radius: 0.3em; color: var(--bc-stumm, #9aa4b5); }
+.elm .elm-fv { margin-left: 0.5em; font: 700 0.95em/1 var(--schrift-zahl, var(--schrift-zahl); letter-spacing: 0.08em; text-transform: uppercase; font-style: normal; vertical-align: middle; padding: 0.15em 0.4em; border: 1px solid currentColor; border-radius: 0.3em; color: var(--bc-stumm, #9aa4b5); }
 .elm .elm-fv.is-v { color: var(--bc-gold, #f0c35a); }
 .elm .elm-ti-lang { font-size: 0.8em; letter-spacing: -0.01em; }
 
@@ -1710,7 +1710,7 @@ button.elm-pr:hover {
 }
 
 /* WERTUNGSMODUS (O12, 13.12.): Marke je Disziplin im Reiterkopf. Team grün, Solo blau (wie die Aufstellungs-Marke der klassischen Ansicht). */
-.elm .elm-wm { margin-left: 0.5em; font: 700 0.95em/1 var(--schrift-zahl, "Barlow Condensed", sans-serif); letter-spacing: 0.08em; text-transform: uppercase; font-style: normal; vertical-align: middle; padding: 0.15em 0.4em; border: 1px solid currentColor; border-radius: 0.3em; white-space: nowrap; color: var(--bc-gut, #7ad19b); }
+.elm .elm-wm { margin-left: 0.5em; font: 700 0.95em/1 var(--schrift-zahl, var(--schrift-zahl); letter-spacing: 0.08em; text-transform: uppercase; font-style: normal; vertical-align: middle; padding: 0.15em 0.4em; border: 1px solid currentColor; border-radius: 0.3em; white-space: nowrap; color: var(--bc-gut, #7ad19b); }
 .elm .elm-wm.is-solo { color: var(--bc-akzent, #8ab4ff); }
 
 /* Wertungsart sichtbar (16.12.): Zeile über dem Feld, Team grün, Solo blau; die Folgezeile (was ein Schwacher kostet) hervorgehoben. */
@@ -1719,6 +1719,6 @@ button.elm-pr:hover {
 .elm .elm-wmzeile { display: flex; justify-content: flex-end; margin: 0 0 0.4em; }
 .elm .elm-wmband { display: inline-flex; align-items: center; gap: 0.5em; padding: 0.2em 0.7em; border: 1px solid color-mix(in srgb, var(--bc-gut, #7ad19b) 55%, transparent); border-radius: 0.5em; background: color-mix(in srgb, var(--bc-gut, #7ad19b) 12%, transparent); cursor: help; }
 .elm .elm-wmband.is-solo { border-color: color-mix(in srgb, var(--bc-akzent, #8ab4ff) 55%, transparent); background: color-mix(in srgb, var(--bc-akzent, #8ab4ff) 12%, transparent); }
-.elm .elm-wmband b { font: 700 1em/1 var(--schrift-zahl, "Barlow Condensed", sans-serif); letter-spacing: 0.08em; text-transform: uppercase; color: var(--bc-gut, #7ad19b); }
+.elm .elm-wmband b { font: 700 1em/1 var(--schrift-zahl, var(--schrift-zahl); letter-spacing: 0.08em; text-transform: uppercase; color: var(--bc-gut, #7ad19b); }
 .elm .elm-wmband.is-solo b { color: var(--bc-akzent, #8ab4ff); }
-.elm .elm-wmband i { display: inline-grid; place-items: center; width: 1.2em; height: 1.2em; border-radius: 50%; border: 1px solid currentColor; font: 700 0.8em/1 var(--schrift-zahl, "Barlow Condensed", sans-serif); font-style: normal; opacity: 0.7; }
+.elm .elm-wmband i { display: inline-grid; place-items: center; width: 1.2em; height: 1.2em; border-radius: 50%; border: 1px solid currentColor; font: 700 0.8em/1 var(--schrift-zahl, var(--schrift-zahl); font-style: normal; opacity: 0.7; }

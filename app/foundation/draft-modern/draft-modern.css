@@ -298,16 +298,16 @@
 /* Seiten-Slot im Regieband (liegt per Portal außerhalb von .tmk) */
 .drf-kpis { display: flex; gap: .5em; align-items: center; }
 .drf-kpi { display: flex; flex-direction: column; justify-content: center; padding: .3em .9em .35em 1em; background: rgba(14,19,29,.82); border: 1px solid rgba(244,230,196,.13); clip-path: polygon(.75em 0, 100% 0, calc(100% - .75em) 100%, 0 100%); line-height: 1; white-space: nowrap; }
-.drf-kpis .knopf { height: 2.2em; padding: 0 1em; border-radius: .4em; border: 1px solid rgba(244,230,196,.22); background: #161d2a; color: #f4e6c4; font: 700 .85em "Barlow Condensed","Arial Narrow",sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; white-space: nowrap; }
+.drf-kpis .knopf { height: 2.2em; padding: 0 1em; border-radius: .4em; border: 1px solid rgba(244,230,196,.22); background: #161d2a; color: #f4e6c4; font: 700 .85em var(--schrift-zahl); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; white-space: nowrap; }
 .drf-kpis .knopf:hover { border-color: #f0c35a; color: #fff; }
-.drf-kpi span { font: 600 .62em "Barlow Condensed","Arial Narrow",sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #9aa7ba; }
-.drf-kpi strong { font: 700 1.5em "Barlow Condensed","Arial Narrow",sans-serif; color: #f4e6c4; font-variant-numeric: tabular-nums; }
+.drf-kpi span { font: 600 .62em var(--schrift-zahl); letter-spacing: .14em; text-transform: uppercase; color: #9aa7ba; }
+.drf-kpi strong { font: 700 1.5em var(--schrift-zahl); color: #f4e6c4; font-variant-numeric: tabular-nums; }
 .drf-kpi strong small { font-weight: 500; font-size: .5em; color: #9aa7ba; }
 /* Meldungen */
 .drf-meld { position: fixed; z-index: 80; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; width: 340px; }
 .drf-mb { display: flex; flex-direction: column; padding: 10px 14px; background: rgba(12,16,23,.97); border: 1px solid rgba(244,230,196,.3); border-left: 4px solid #f0c35a; border-radius: 6px; box-shadow: 0 12px 32px rgba(0,0,0,.6); animation: drf-rein .3s both; }
 .drf-mb.w { border-left-color: #ff6058; } .drf-mb.g { border-left-color: #62d394; }
-.drf-mb b { font: 400 17px/1.15 "RaniraSeason", Georgia, serif; color: #fff; }
+.drf-mb b { font: 400 17px/1.15 var(--schrift-haus); color: #fff; }
 .drf-mb small { font-size: 14px; color: #9aa7ba; }
 @media (prefers-reduced-motion: reduce) { .drf *, .drf *::before, .drf *::after { animation-duration: .01s !important; transition-duration: .01s !important; } }
 
@@ -316,13 +316,13 @@
 .drf { position: relative; }
 .drf .drf-start { position: absolute; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(8,11,17,.78); backdrop-filter: blur(2px); }
 .drf .drf-start-karte { width: min(760px, calc(100% - 32px)); padding: 26px 30px; background: #121926; border: 1px solid rgba(240,195,90,.5); border-radius: 8px; display: flex; flex-direction: column; gap: 12px; color: #f4e6c4; }
-.drf .drf-start-karte small { font: 600 12px "Barlow Condensed","Arial Narrow",sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #9aa7ba; }
-.drf .drf-start-karte h2 { margin: 0; font: 700 34px "Barlow Condensed","Arial Narrow",sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+.drf .drf-start-karte small { font: 600 12px var(--schrift-zahl); letter-spacing: .16em; text-transform: uppercase; color: #9aa7ba; }
+.drf .drf-start-karte h2 { margin: 0; font: 700 34px var(--schrift-zahl); letter-spacing: .04em; text-transform: uppercase; }
 .drf .drf-start-karte p { margin: 0; font-size: 15px; color: #c9d2e0; }
 .drf .drf-start-karte em { font-style: normal; font-size: 13px; color: #9aa7ba; }
 .drf .drf-start-wahl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .drf .drf-start-opt { text-align: left; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 6px; border: 1px solid rgba(244,230,196,.25); background: #161d2a; color: #f4e6c4; cursor: pointer; font: inherit; }
-.drf .drf-start-opt b { font: 700 22px "Barlow Condensed","Arial Narrow",sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.drf .drf-start-opt b { font: 700 22px var(--schrift-zahl); letter-spacing: .06em; text-transform: uppercase; }
 .drf .drf-start-opt span { font-size: 14px; color: #c9d2e0; line-height: 1.35; }
 .drf .drf-start-opt.haupt { border-color: #f0c35a; background: rgba(240,195,90,.1); }
 .drf .drf-start-opt:hover:not(:disabled) { border-color: #fff; }
@@ -360,7 +360,7 @@
 .drf .drl-tr .n b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .drf .drl-tr .n small { color: var(--dritt); font-size: calc(.7 * var(--u)); text-transform: uppercase; letter-spacing: .08em; }
 .drf .drl-tr > span.t { text-align: right; }
-.drf .drl-th { background: none; border: 0; color: var(--leise); font: 700 calc(.78 * var(--u)) "Barlow Condensed","Arial Narrow",sans-serif; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; text-align: right; padding: 0; }
+.drf .drl-th { background: none; border: 0; color: var(--leise); font: 700 calc(.78 * var(--u)) var(--schrift-zahl); letter-spacing: .1em; text-transform: uppercase; cursor: pointer; text-align: right; padding: 0; }
 .drf .drl-th:first-child { text-align: left; }
 .drf .drl-th.an { color: #f0c35a; }
 
@@ -427,7 +427,7 @@
 /* KI rechnet (21.11.): nur ein Hinweis, solange der Server alle KI-Picks in einem Rutsch rechnet. */
 .drf .drf-rechnet { position: absolute; inset: 0; z-index: 55; display: grid; place-items: center; background: rgba(8,11,17,.62); backdrop-filter: blur(1px); }
 .drf .drf-rechnet-karte { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 34px; background: #121926; border: 1px solid rgba(240,195,90,.5); border-radius: 8px; color: #f4e6c4; text-align: center; max-width: min(460px, calc(100% - 32px)); }
-.drf .drf-rechnet-karte b { font: 700 28px "Barlow Condensed","Arial Narrow",sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.drf .drf-rechnet-karte b { font: 700 28px var(--schrift-zahl); letter-spacing: .06em; text-transform: uppercase; }
 .drf .drf-rechnet-karte span:not(.drf-rechnet-dreh) { font-size: 14px; color: #c9d2e0; }
 .drf .drf-rechnet-dreh { width: 28px; height: 28px; border-radius: 50%; border: 3px solid rgba(240,195,90,.25); border-top-color: #f0c35a; animation: drf-dreh .9s linear infinite; }
 @keyframes drf-dreh { to { transform: rotate(360deg); } }
