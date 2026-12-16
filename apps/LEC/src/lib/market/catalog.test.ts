@@ -112,3 +112,46 @@ describe("Set-Zuordnung ueber die Kartenliste (Jaccard)", () => {
     expect(idx.expansionsByPrefix.get("SETA")).toEqual([1]);
   });
 });
+
+describe("resolveMarket: Rang-Rueckfall fuer Sets ohne rarityMap", () => {
+  const ygoNeu = [
+    {
+      name: "Neue Karte A",
+      card_sets: [
+        { set_code: "NEUS-EN008", set_rarity: "Ultra Rare" },
+        { set_code: "NEUS-EN008", set_rarity: "Starlight Rare" },
+        { set_code: "NEUS-EN008", set_rarity: "Grand Master Rare" },
+        { set_code: "NEUS-EN008", set_rarity: "New" },
+      ],
+    },
+    {
+      name: "Neue Karte B",
+      card_sets: [
+        { set_code: "NEUS-EN043", set_rarity: "Secret Rare" },
+        { set_code: "NEUS-EN043", set_rarity: "Starlight Rare" },
+        { set_code: "NEUS-EN043", set_rarity: "Ultra Rare" },
+      ],
+    },
+  ];
+  const prods = [
+    ...[10, 11, 12, 13].map((id) => ({ idProduct: id, name: "Neue Karte A", idExpansion: 900 })),
+    ...[20, 21, 22].map((id) => ({ idProduct: id, name: "Neue Karte B", idExpansion: 900 })),
+  ];
+  const prs = [price(10, 0.4), price(11, 30), price(12, 200), price(13, null), price(20, 0.8), price(21, 1.3), price(22, 28)];
+  const idx = buildCatalogIndex(ygoNeu, prods, prs);
+
+  it("waehlt die niedrigste Stufe eindeutig", () => {
+    expect(resolveMarket(idx, "NEUS-DE008", "X Ultra Rare NM", {})).toMatchObject({ quality: "eindeutig", idProduct: 10, how: "seltenheit", rang: true });
+  });
+  it("ordnet drei verschiedene Stufen nach Preis zu", () => {
+    expect(resolveMarket(idx, "NEUS-DE043", "X Secret Rare NM", {})).toMatchObject({ quality: "eindeutig", idProduct: 21, rang: true });
+    expect(resolveMarket(idx, "NEUS-DE043", "X Starlight Rare NM", {})).toMatchObject({ quality: "eindeutig", idProduct: 22 });
+  });
+  it("gleiche Stufe: nur die Spanne der betroffenen Produkte", () => {
+    expect(resolveMarket(idx, "NEUS-DE008", "X Starlight Rare NM", {})).toMatchObject({ quality: "mehrdeutig", why: "rang_mehrdeutig", variants: 2, trendMin: 30, trendMax: 200 });
+  });
+  it("Seltenheit nicht im Set: weiter die Spanne ueber alle", () => {
+    expect(resolveMarket(idx, "NEUS-DE043", "X Super Rare NM", {})).toMatchObject({ quality: "mehrdeutig", why: "nicht_in_zuordnung", variants: 3 });
+  });
+});
+
