@@ -1,19 +1,41 @@
 import { describe, expect, it } from "vitest";
 
-import { sichtbarerWert } from "@/lib/foundation/team-seite-modell";
-import { baueStufenSchwellen, ligaPoolsAusSpielern, stufenFarbe, stufenKlasseFuer, stufenSchwellenAusPool } from "@/lib/foundation/stufen-farbe";
+import { LIGA_FARB_GRENZEN, sichtbarerWert } from "@/lib/foundation/team-seite-modell";
+import { STUFEN_ANTEILE, STUFEN_QUANTILE, baueStufenSchwellen, ligaPoolsAusSpielern, stufenFarbe, stufenKlasseFuer, stufenSchwellenAusPool } from "@/lib/foundation/stufen-farbe";
 
 const pool = Array.from({ length: 100 }, (_, i) => i); // 0..99 gleichverteilt
 const schwellen = baueStufenSchwellen({ ovr: pool });
 
 describe("Stufenfarbe", () => {
-  it("Quintile der Liga: 20/40/60/80", () => {
-    expect(stufenSchwellenAusPool(pool)).toEqual([20, 40, 60, 80]);
+  it("Schwellen 10/30/70/90 % der Liga", () => {
+    expect(stufenSchwellenAusPool(pool)).toEqual([10, 30, 70, 90]);
+  });
+
+  it("Anteile 10/20/40/20/10 (Chris, 16.12.): auf einem gleichverteilten Pool exakt", () => {
+    const s = schwellen.ovr;
+    const zaehl: Record<string, number> = {};
+    for (const w of pool) {
+      const f = stufenFarbe(w, s)!;
+      zaehl[f] = (zaehl[f] ?? 0) + 1;
+    }
+    expect(zaehl).toEqual({ rot: 10, orange: 20, gelb: 40, gruen: 20, blau: 10 });
+    expect(STUFEN_ANTEILE).toEqual({ blau: 0.1, gruen: 0.2, gelb: 0.4, orange: 0.2, rot: 0.1 });
+  });
+
+  it("blau braucht keine 90: bei niedriger Liga reicht der Rang", () => {
+    const niedrig = Array.from({ length: 100 }, (_, i) => Math.round(20 + i * 0.3)); // 20..50
+    const s = stufenSchwellenAusPool(niedrig)!;
+    expect(stufenFarbe(48, s)).toBe("blau");
+    expect(stufenFarbe(21, s)).toBe("rot");
+  });
+
+  it("die Team-Seite nutzt dieselben Grenzen (eine Regel)", () => {
+    expect(STUFEN_QUANTILE).toEqual([LIGA_FARB_GRENZEN.elite, LIGA_FARB_GRENZEN.gut, LIGA_FARB_GRENZEN.mittel, LIGA_FARB_GRENZEN.schwach]);
   });
 
   it("exakter Wert: blau > gruen > gelb > orange > rot", () => {
     const s = schwellen.ovr;
-    expect([95, 70, 50, 25, 5].map((w) => stufenFarbe(w, s))).toEqual(["blau", "gruen", "gelb", "orange", "rot"]);
+    expect([95, 75, 50, 20, 5].map((w) => stufenFarbe(w, s))).toEqual(["blau", "gruen", "gelb", "orange", "rot"]);
   });
 
   it("Bereich: massgeblich ist die Untergrenze", () => {
