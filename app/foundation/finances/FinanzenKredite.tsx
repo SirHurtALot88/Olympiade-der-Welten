@@ -335,16 +335,11 @@ function LaufendeKredite({
           </div>
           <div className="kre-tp kre-so">
             <div className="kre-tpk">
-              <h3>So wird ein Kredit getilgt</h3>
-            </div>
-            <div className="kre-erkl">
-              <p>
-                Jeder Kredit läuft in <b>{k.n} Raten je Saison</b>, eine je Spieltag. Die Rate ist über die Laufzeit gleich; am Anfang steckt mehr Zins darin, am Ende mehr Tilgung.
-              </p>
-              <p>
-                In der GuV zählt nur der <b>Zins</b>. Die Tilgung senkt die Kasse, ist aber kein Verlust.
-              </p>
-              <p>Vorzeitig ablösen kostet die Restschuld plus 20 % der Zinsen, die dem Geber entgehen.</p>
+              <h3
+                data-bc-tip={`Jeder Kredit läuft in ${k.n} Raten je Saison, eine je Spieltag. Die Rate ist über die Laufzeit gleich; am Anfang steckt mehr Zins darin, am Ende mehr Tilgung. In der GuV zählt nur der Zins. Die Tilgung senkt die Kasse, ist aber kein Verlust. Vorzeitig ablösen kostet die Restschuld plus 20 % der Zinsen, die dem Geber entgehen.`}
+              >
+                So wird ein Kredit getilgt
+              </h3>
             </div>
           </div>
         </>
@@ -708,7 +703,12 @@ function LigaVergleich({ k }: { k: NonNullable<ReturnType<typeof baueKreditSeite
   const wertVon = (x: LigaZeile) => (rk === "schuld" ? x.schulden : rk === "rate" ? x.rateJeSaison : rk === "quote" ? x.quote : x.bankZins);
   const rang = useMemo(() => rangeNiedrigBesser(zeilen, wertVon), [zeilen, rk]); // eslint-disable-line react-hooks/exhaustive-deps
   const rangAlle = useMemo(() => rangeNiedrigBesser(k.liga, (x) => x.schulden), [k.liga]);
-  const cols = "2.2em minmax(0,1fr) 3.5em 2.9em 3.6em 3.5em";
+  // Spalten, die für alle Teams leer wären (Schulden 0, Rate und Dienst „–“), bleiben weg. Rate und Dienst hängen am Kredit.
+  const zeigeSchuld = k.liga.some((x) => x.schulden > 0);
+  const zeigeRate = k.liga.some((x) => x.rateJeSaison > 0);
+  const cols = ["2.2em", "minmax(0,1fr)", zeigeSchuld ? "3.5em" : null, zeigeRate ? "2.9em" : null, zeigeRate ? "3.6em" : null, "3.5em"]
+    .filter((c): c is string => c !== null)
+    .join(" ");
 
   return (
     <section className="fin-pan kre-lg" id="kre-p3" aria-label="Liga-Vergleich">
@@ -739,9 +739,9 @@ function LigaVergleich({ k }: { k: NonNullable<ReturnType<typeof baueKreditSeite
                 #
               </span>
               <KKopf text="Team" kopf={kopf("team")} />
-              <KKopf text="Schulden" kopf={kopf("schuld")} re />
-              <KKopf text="Rate" kopf={kopf("rate")} re />
-              <KKopf text="Dienst" kopf={kopf("quote")} re titel="Schuldendienst: Rate je Saison geteilt durch die Planeinnahmen" />
+              {zeigeSchuld ? <KKopf text="Schulden" kopf={kopf("schuld")} re /> : null}
+              {zeigeRate ? <KKopf text="Rate" kopf={kopf("rate")} re /> : null}
+              {zeigeRate ? <KKopf text="Dienst" kopf={kopf("quote")} re titel="Schuldendienst: Rate je Saison geteilt durch die Planeinnahmen" /> : null}
               <KKopf text="Zins" kopf={kopf("zins")} re titel="Bankzins für 1 Saison, aus dem Finanzwert des Teams" />
             </div>
             {sortiert.map((x) => {
@@ -763,21 +763,27 @@ function LigaVergleich({ k }: { k: NonNullable<ReturnType<typeof baueKreditSeite
                       <b>{x.name}</b>
                     </span>
                   </span>
-                  <span className={`is-re kre-z bc-t${x.schulden ? "" : " bc-delta bc-null"}`}>{x.schulden ? z1(x.schulden) : "0"}</span>
-                  <span className={`is-re bc-t${x.rateJeSaison ? "" : " bc-delta bc-null"}`}>{x.rateJeSaison ? z1(x.rateJeSaison) : "–"}</span>
-                  <span className="is-re">
-                    <span className="kre-qz2">
-                      <span className={`bc-t${x.quote > SCHULDENDIENST_OBERGRENZE ? " bc-delta bc-minus" : ""}`}>{x.rateJeSaison ? pz(x.quote, 0) : "–"}</span>
-                      <span className="kre-bk">
-                        <i
-                          style={{
-                            width: `${Math.min(100, (x.quote / SCHULDENDIENST_OBERGRENZE) * 100)}%`,
-                            background: x.quote > SCHULDENDIENST_OBERGRENZE ? "var(--bc-warn)" : x.quote > SCHULDENDIENST_KI_GRENZE ? "var(--bc-acht)" : "var(--bc-gut)",
-                          }}
-                        />
+                  {zeigeSchuld ? (
+                    <span className={`is-re kre-z bc-t${x.schulden ? "" : " bc-delta bc-null"}`}>{x.schulden ? z1(x.schulden) : "0"}</span>
+                  ) : null}
+                  {zeigeRate ? (
+                    <span className={`is-re bc-t${x.rateJeSaison ? "" : " bc-delta bc-null"}`}>{x.rateJeSaison ? z1(x.rateJeSaison) : "–"}</span>
+                  ) : null}
+                  {zeigeRate ? (
+                    <span className="is-re">
+                      <span className="kre-qz2">
+                        <span className={`bc-t${x.quote > SCHULDENDIENST_OBERGRENZE ? " bc-delta bc-minus" : ""}`}>{x.rateJeSaison ? pz(x.quote, 0) : "–"}</span>
+                        <span className="kre-bk">
+                          <i
+                            style={{
+                              width: `${Math.min(100, (x.quote / SCHULDENDIENST_OBERGRENZE) * 100)}%`,
+                              background: x.quote > SCHULDENDIENST_OBERGRENZE ? "var(--bc-warn)" : x.quote > SCHULDENDIENST_KI_GRENZE ? "var(--bc-acht)" : "var(--bc-gut)",
+                            }}
+                          />
+                        </span>
                       </span>
                     </span>
-                  </span>
+                  ) : null}
                   <span className="is-re bc-t kre-leise">{pz(x.bankZins)}</span>
                 </div>
               );
