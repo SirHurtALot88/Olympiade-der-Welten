@@ -35,6 +35,7 @@ export function baueVertragsAktionen(eingabe: {
         : null;
   return {
     darfHandeln,
+    steuerbar,
     grundGesperrt: grund,
     forderungen: eingabe.forderungen
       ? { darfHandeln: steuerbar && !readOnly, onAnnehmen: eingabe.forderungen.annehmen, onAblehnen: eingabe.forderungen.ablehnen }

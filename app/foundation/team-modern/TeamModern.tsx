@@ -557,7 +557,7 @@ export default function TeamModern(props: TeamModernProps) {
             </div>
             <div className="tsm-eco">
               <span className="mwvk" title={s.vk != null ? "MW = aktueller Verkaufspreis (VK), Klammer = VK − Marktwert" : "Marktwert"}>
-                <small>MW</small>
+                <small>{s.vk != null ? "VK" : "MW"}</small>
                 <b className="bc-t">
                   {s.mwVkZahl != null ? de(s.mwVkZahl) : "—"}
                   {s.diff != null && Math.abs(s.diff) >= 0.05 ? <> <Delta wert={s.diff} klammer tag="em" /></> : null}
@@ -1039,7 +1039,7 @@ function ListenAnsicht({
             {sp("ovr", "OVR", "Gesamtwert")}
             {sp("pp", "PP", "Player Points der Saison")}
             {sp("mvs", "MVS", "Marktwert-Score")}
-            {sp("mw", "MW", "Gezeigte Zahl: VK bei eigenen Spielern, sonst Marktwert; Klammer VK − MW")}
+            {sp("mw", eigenesTeam ? "VK" : "MW", "Gezeigte Zahl: VK bei eigenen Spielern, sonst Marktwert; Klammer VK − MW")}
             {eigenesTeam ? sp("geh", "Gehalt", "Gehalt je Saison, klein je Spieltag") : null}
             {sp("lz", "Vertrag", "Restlaufzeit in Saisons")}
             <th>Zustand</th>

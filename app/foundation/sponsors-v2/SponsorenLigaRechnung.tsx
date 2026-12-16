@@ -79,6 +79,12 @@ const KOEPFE: Array<[LigaSpalte, string, string]> = [
   ["ergebnis", "Ergebnis (dein Team: echte GuV)", ""],
 ];
 
+/** Hover der Kopfzeile: derselbe Unterschied wie auf der Vertragsseite (Grundbetrag 91,1 gegen Hochrechnung 89,3). */
+const KOPF_HINWEIS: Partial<Record<LigaSpalte, string>> = {
+  grund: "Nur der feste Grundbetrag des Hauptsponsors, noch ohne Leistung, Farb-Partner und Ziel.",
+  summe: "Hochrechnung der Saison heute: Grundbetrag + Leistung + Farb-Partner + Ziel. Darum kleiner oder größer als der Grundbetrag.",
+};
+
 export function SponsorenLigaAnsicht({ gameState, teamId, u }: { gameState: GameState; teamId: string; u: SponsorUebersicht }) {
   const zeilen = useMemo<LigaZeile[]>(() => {
     const nachSumme = [...u.liga_vergleich].sort((a, b) => b.summeHeute - a.summeHeute || a.teamName.localeCompare(b.teamName));
@@ -140,7 +146,7 @@ export function SponsorenLigaAnsicht({ gameState, teamId, u }: { gameState: Game
               {KOEPFE.map(([key, titel, ausrichtung]) => {
                 const kp = kopf(key);
                 return (
-                  <th key={key} className={ausrichtung} aria-sort={kp.ariaSort}>
+                  <th key={key} className={ausrichtung} aria-sort={kp.ariaSort} title={KOPF_HINWEIS[key]}>
                     <button type="button" onClick={kp.onKlick}>
                       {titel}
                     </button>
@@ -326,10 +332,10 @@ export function SponsorenRechnungAnsicht({ teamId, u }: { teamId: string; u: Spo
           <span className="hin">alle auf Erwartungsrang</span>
         </div>
         <div className="so-kb">
-          <div className="so-kachel">
-            <span className="bc-gk">Liga-Mittel</span>
+          <div className="so-kachel" title="Geschätzt: Dein Team zählt mit der echten Gewinn-und-Verlust-Rechnung, alle anderen mit der Schätzung bei Erwartungsrang. Die echte Zahl deines Teams steht in der Tabelle.">
+            <span className="bc-gk">Liga-Mittel (geschätzt)</span>
             <strong className={`bc-t ${tonVon(k.mittel)}`}>{vorzeichenDe(k.mittel, 1)} C</strong>
-            <small>je Team, beide Ligen (Saisonfaktor {zahlDe(u.faktor, 2)})</small>
+            <small>je Team, beide Ligen, Schätzung (Saisonfaktor {zahlDe(u.faktor, 2)})</small>
           </div>
           <div className="so-kachel">
             <span className="bc-gk">Teams im Plus · im Minus</span>

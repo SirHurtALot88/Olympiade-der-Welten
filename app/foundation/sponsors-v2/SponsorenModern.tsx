@@ -245,7 +245,7 @@ function VertragAnsicht({
               ton={tonVon(z.ziel.saison)}
             />
             <div className="so-z sum">
-              <span>Hochrechnung Saison</span>
+              <span title="Grundbetrag + Leistungsteil + Farb-Partner + Ziel, auf die ganze Saison gerechnet. Der Grundbetrag oben links ist nur der erste Teil davon.">Hochrechnung Saison</span>
               <b className="bc-t">
                 {zahlDe(v.hochrechnung.saison, 1)} C<small>{zahlDe(v.hochrechnung.jeSpieltag, 2)} C je Spieltag</small>
               </b>

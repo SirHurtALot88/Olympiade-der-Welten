@@ -46,6 +46,7 @@ import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles"
 import type { LegacyLineupLoadedContext } from "@/lib/lineups/legacy-lineup-types";
 import { normalizeTransfermarktToken } from "@/lib/market/transfermarkt-fit";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
+import { buildExpectedSellValueForRosterEntry } from "@/lib/market/transfermarkt-expected-sell-value";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
 import {
   clampTransferHistoryToCurrentSeason,
@@ -2782,7 +2783,11 @@ export function buildPlayerDrawerDataFromGameState(input: {
       ...buildTransferContext(input.gameState, player.id, rosterEntry),
       purchasePrice: economy.purchasePrice,
       currentValue: economy.marketValue,
-      expectedSellValue: economy.marketValue,
+      // Eigener Spieler: derselbe Verkaufspreis (VK) wie auf Karte, Liste und Vertragsseite, aus EINER Rechenstelle. Fremde zeigen nur den Marktwert.
+      expectedSellValue:
+        rosterEntry && team?.teamId && rosterEntry.teamId === team.teamId
+          ? (buildExpectedSellValueForRosterEntry(input.gameState, player, rosterEntry)?.grossSalePrice ?? economy.marketValue)
+          : economy.marketValue,
     },
     transferHistory: buildTransferHistory(input.gameState, player.id),
     seasonHistory,

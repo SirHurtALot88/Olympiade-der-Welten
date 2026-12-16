@@ -938,6 +938,13 @@ export function pruefeGebaeudeGegenVorstandFreigabe(
  * Dieselbe Pruefung gegen einen schon berechneten Budgetstand. Die Gebaeude-Seite prueft damit jede Zeile (rote Preise, Radar,
  * Sperrgrund) mit EINER Rechnung des Standes: Anzeige und harte Sperre bleiben dieselbe Funktion.
  */
+/** Reine Frage ohne Sperr-Zaehler: darf der Vorstand diesen Ausbau freigeben? (Inbox-Hinweise, Anzeige). Dieselbe Regel wie die harte Pruefung. */
+export function gebaeudeVomVorstandFreigegeben(stand: VorstandBudgetStand, kosten: number): boolean {
+  if (!stand.gedeckelt || !(kosten > 0)) return true;
+  if (stand.stufe === "sparauflage" && !stand.alleAufEineKarte.aktiv) return false;
+  return kosten <= stand.investition.frei + (stand.bau?.nutzbar ?? 0) + 1e-9;
+}
+
 export function pruefeGebaeudeGegenStand(
   stand: VorstandBudgetStand,
   teamId: string,

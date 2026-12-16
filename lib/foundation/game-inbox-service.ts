@@ -23,6 +23,7 @@ import { buildTeamControlSettingsMap, DEFAULT_ACTIVE_OWNER_ID, getTeamOwner } fr
 import { DELEGATION_BEREICH_LABEL, isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import type { DelegationBereich } from "@/lib/data/olyDataTypes";
 import { FACILITY_CATALOG } from "@/lib/facilities/facility-catalog";
+import { berechneVorstandBudgetStand, gebaeudeVomVorstandFreigegeben } from "@/lib/finance/vorstand-budgetfreigabe";
 import { calculateFacilityIncome, calculateFacilityUpkeep, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { FACILITY_CONDITION_WARNING, getFacilityConditionStatus } from "@/lib/facilities/facility-condition";
 import { computeTeamBeliebtheitFromGameState } from "@/lib/economy/team-beliebtheit";
@@ -1148,10 +1149,12 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
       );
     }
 
+    const vorstandStand = berechneVorstandBudgetStand(input.gameState, team.teamId);
     const hasAffordableUpgrade = FACILITY_CATALOG.some((facility) => {
       const current = facilities.facilities[facility.facilityId]?.level ?? 0;
       const next = facility.levels.find((level) => level.level === current + 1);
-      return next != null && team.cash >= next.upgradeCost;
+      // Nur melden, was wirklich bezahlbar ist: Kasse UND Freigabe des Vorstands (sonst steht auf der Gebäude-Seite „0,0 C frei“).
+      return next != null && team.cash >= next.upgradeCost && gebaeudeVomVorstandFreigegeben(vorstandStand, next.upgradeCost);
     });
     if (hasAffordableUpgrade) {
       items.push(

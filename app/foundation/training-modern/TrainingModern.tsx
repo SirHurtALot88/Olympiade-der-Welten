@@ -586,7 +586,7 @@ function KaderTabelle({
             <strong>{z.name}</strong>
             <small>
               <KlasseTag klasse={z.klasse} />
-              {z.gesamt != null ? ` · ${zahl(z.gesamt, 1)}` : ""}
+              {z.gesamt != null ? <span title="Fähigkeit (absolute Skala, nicht der Liga-OVR)">{` · ${zahl(z.gesamt, 1)}`}</span> : ""}
             </small>
           </span>
         </span>
@@ -637,7 +637,7 @@ function KaderTabelle({
         z.gesamt != null && z.potenzial != null ? (
           <span
             className="te-pot"
-            data-bc-tip={`Gesamtwert ${zahl(z.gesamt, 1)} von Potenzial ${zahl(z.potenzial, 1)}.${z.transparenz?.beschleuniger.potenzial != null ? ` Potenzial-Beschleuniger auf den Zuwachs: × ${zahl(z.transparenz.beschleuniger.faktor, 2)}. ${potenzialTipp(z.transparenz)}` : ""}`}
+            data-bc-tip={`Fähigkeit ${zahl(z.gesamt, 1)} (absolute Skala aus den Kernwerten, nicht der Liga-Gesamtwert OVR) von Potenzial ${zahl(z.potenzial, 1)}.${z.transparenz?.beschleuniger.potenzial != null ? ` Potenzial-Beschleuniger auf den Zuwachs: × ${zahl(z.transparenz.beschleuniger.faktor, 2)}. ${potenzialTipp(z.transparenz)}` : ""}`}
           >
             <span className="te-pot__bar">
               <i
@@ -841,7 +841,7 @@ function ImBlick({
           <div>
             <h3>{zeile.name}</h3>
             <p>
-              <KlasseTag klasse={zeile.klasse} /> · Gesamt {zahl(zeile.gesamt, 1)} / Potenzial {zahl(zeile.potenzial, 1)}
+              <KlasseTag klasse={zeile.klasse} /> · Fähigkeit {zahl(zeile.gesamt, 1)} / Potenzial {zahl(zeile.potenzial, 1)}
             </p>
           </div>
         </div>
@@ -1174,7 +1174,7 @@ function SpielerAnsicht({
         <div className="te-blick__plan">
           <span className="te-gk">Entwicklung vor Verkauf</span>
           <div className="te-kv">
-            <span>Gesamt heute → Potenzial</span>
+            <span title="Fähigkeit: absolute Skala aus den Kernwerten. Der OVR im Profil und im Kader ist dagegen auf die Liga bezogen.">Fähigkeit heute → Potenzial</span>
             <b className="bc-t">
               {zahl(zeile.gesamt, 1)} → {zahl(zeile.potenzial, 1)}
             </b>
@@ -1385,9 +1385,6 @@ export default function TrainingModern(props: TrainingModernProps) {
                   Gebäude
                 </button>
               ) : null}
-              <button type="button" role="tab" aria-selected={false} disabled data-bc-tip="kommt: Vergleich mit den KI-Teams">
-                Liga <small>kommt</small>
-              </button>
             </div>
             <div className="te-kennzahlen">
               <div>
