@@ -39,7 +39,7 @@ const fest = ["/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-she
 const browser = await chromium.launch({ ...(fest ? { executablePath: fest } : {}), args: ["--disable-dev-shm-usage", "--disable-gpu"] });
 try {
   for (const [w, h] of VPS) {
-    for (const [name, query] of [["duell", "v=duell"], ["duell-ende", "v=duell&e=1"], ["pod", "v=pod&d=staffel"]]) {
+    for (const [name, query] of [["duell", "v=duell"], ["duell-ende", "v=duell&e=1"], ["pod", "v=pod&d=staffel"], ["wettessen", "v=duell&e=1&d=wettessen"]]) {
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, colorScheme: "dark" });
       const page = await ctx.newPage();
       const fehler = [];

@@ -13,7 +13,7 @@ const q = new URLSearchParams(location.search);
 const pod = q.get("v") === "pod";
 const ende = q.get("e") === "1";
 const disziplin = q.get("d") ?? (pod ? "staffel" : "football");
-const NAMEN: Record<string, string> = { football: "Football", staffel: "Staffel" };
+const NAMEN: Record<string, string> = { football: "Football", staffel: "Staffel", wettessen: "Wettessen" };
 const TEAMS = [["M-M", "Moloch Maulwürfe"], ["B-B", "Blutbad Bären"], ["A-A", "Aschen Adler"], ["B-P", "Bleiche Paladine"]];
 const SPIELER = ["Camille", "Alyssa", "Rahel", "Brunhild", "Torvald", "Isolde"];
 const zeile = (i: number, platz: number): DisciplineTeamResolvePreview =>

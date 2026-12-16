@@ -8,7 +8,7 @@
   --heim:#F2A03D; --gast:#45B0C9; --gut:#62d394;
   --haus:var(--schrift-haus,"RaniraSeason"),Georgia,"Times New Roman",serif;
   --zahl:var(--schrift-zahl,"Barlow Condensed"),"Roboto Condensed","Arial Narrow",Arial,sans-serif;
-  position:relative;flex:1;min-height:0;display:flex;flex-direction:column;gap:calc(1.2*var(--r));
+  position:relative;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:calc(1.2*var(--r));
   padding:calc(56px + 1.4*var(--r)) calc(2*var(--r)) calc(1.6*var(--r));
   background:radial-gradient(120% 90% at 50% 0%,#121a28 0%,var(--grund) 70%);
   color:var(--tinte);font-family:var(--zahl);font-size:var(--r);line-height:1.25;overflow:hidden;box-sizing:border-box}
