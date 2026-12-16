@@ -23,6 +23,7 @@ import { getPlayerPortraitInitials, getStaticTeamLogoUrl } from "@/lib/data/medi
 import { figurPoseUrl, getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
 import { SpielerKreis, porträtUrlFuer } from "./SpielerKreis";
 import { ZusammenhaltPanel } from "./ZusammenhaltPanel";
+import { WertungsartMarke } from "./WertungsartMarke";
 import { zusammenhaltFuer } from "@/lib/beziehungen/beziehungen-anzeige";
 import {
   GOLD_TOLERANZ,
@@ -2252,18 +2253,11 @@ export default function EinsatzlisteModern(props: Props) {
 
         {/* ------------ Feld ------------ */}
         <BcPanel className="elm-feld" data-testid="elm-feld">
-          {/* WERTUNGSART SICHTBAR (16.12., Chris: vor dem Einsetzen muss klar sein, ob Team-Summe oder 1 gegen 1 gewertet wird und was ein
-              schwacher Spieler kostet): dieselben Sätze wie im Arena-HUD (`wertungsModusAnzeige`), nicht nur im Tooltip. */}
-          {props.wertungsModusBySide?.[seite] ? (() => {
-            const m = props.wertungsModusBySide![seite]!;
-            return (
-              <div className={`elm-wmband is-${m.modus}`} data-testid="elm-wertungsart" data-modus={m.modus}>
-                <b>{m.titel}</b>
-                <span>{m.erklaerung} {m.remis}</span>
-                <em>{m.folge}</em>
-              </div>
-            );
-          })() : null}
+          {/* WERTUNGSART (16.12., Chris: vor dem Einsetzen muss klar sein, ob Team-Summe oder 1 gegen 1 gewertet wird und was ein
+              schwacher Spieler kostet). Chris-Regel 16.12.: Erklärtexte stehen NIE als feste Zeile im UI, sondern als Hover. Sichtbar
+              bleibt nur die Marke mit dem Namen der Wertungsart; die Sätze (dieselben wie im Arena-HUD, `wertungsModusAnzeige`)
+              erscheinen beim Darüberfahren. */}
+          {props.wertungsModusBySide?.[seite] ? <WertungsartMarke modus={props.wertungsModusBySide[seite]!} /> : null}
           {vorschauId && rosterCardByActivePlayerId.get(vorschauId) ? (
             <div className="elm-vsl" data-testid="elm-vorschau-leiste">
               <span className="elm-vsl__k">

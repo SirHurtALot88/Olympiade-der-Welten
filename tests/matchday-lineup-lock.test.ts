@@ -100,6 +100,6 @@ describe("Der Riegel ist scharf gestellt", () => {
     // Abbruch darf NICHT speichern.
     expect(client).toContain("if (!confirmed) {");
     // Der leere Fall bekommt den deutlicheren Text.
-    expect(client).toContain("WEDER eine Formkarte NOCH einen Kapitän");
+    expect(client).toContain("Keine Formkarte, kein Kapitän");
   });
 });

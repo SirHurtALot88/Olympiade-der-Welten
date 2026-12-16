@@ -89,6 +89,9 @@ describe("Saisonstand modern: Form, Verlauf, Heatmap", () => {
     const sp = [{ nummer: 1, played: true }];
     expect(istDuellVerlauf({ spieltage: sp, byTeamId: { a: [e(4)] } })).toBe(true);
     expect(istDuellVerlauf({ spieltage: sp, byTeamId: { a: [e(4)], b: [e(31.5)] } })).toBe(false);
+    // Drei-Punkte-Regel: zwei Siege in 5er/6er-Disziplinen = 6 Punkte an einem Tag, das bleibt Duell (Home zeigte sonst „noch kein Spieltag“).
+    expect(istDuellVerlauf({ spieltage: sp, byTeamId: { a: [e(5)], b: [e(6)] } })).toBe(true);
+    expect(istDuellVerlauf({ spieltage: sp, byTeamId: { a: [e(7)] } })).toBe(false);
     expect(istDuellVerlauf({ spieltage: sp, byTeamId: { a: [e(null, false)] } })).toBe(false);
     expect(istDuellVerlauf(null)).toBe(false);
   });

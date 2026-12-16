@@ -41,6 +41,7 @@ export default function TeamKapitaen({
   eigenesTeam,
   portraitVon,
   onWechseln,
+  onErnennen,
 }: {
   gameState: GameState;
   teamId: string;
@@ -48,6 +49,8 @@ export default function TeamKapitaen({
   eigenesTeam: boolean;
   portraitVon: (player: Player) => Portrait;
   onWechseln?: () => void;
+  /** Nimmt den Vorschlag der Binde als Kapitän an (nur solange noch niemand ernannt ist). */
+  onErnennen?: (playerId: string) => void | Promise<void>;
 }) {
   const kachel = useMemo(() => kapitaensKachel(gameState, teamId), [gameState, teamId]);
   const alt = useMemo(() => (kapitaensProfilAktiv(gameState) ? null : kapitaenAltFormel(gameState, teamId)), [gameState, teamId]);
@@ -172,9 +175,16 @@ export default function TeamKapitaen({
           ))}
         </div>
         <div className="kpt-tk-fuss">
+          {/* Prüf-Durchgang 16.12., b7: „Weiter: Kapitän ernennen“ führte hierher, aber es gab nur „wechseln“.
+              Solange nur ein Vorschlag steht, ist das Ernennen der Hauptknopf. */}
+          {eigenesTeam && onErnennen && binde.vorschlag ? (
+            <button type="button" className="kpt-knopf haupt" onClick={() => void onErnennen(binde.traeger.id)} data-testid="team-kapitaen-vorschlag-ernennen">
+              {binde.traeger.name} ernennen
+            </button>
+          ) : null}
           {eigenesTeam && onWechseln ? (
             <button type="button" className="kpt-knopf" onClick={onWechseln} data-testid="team-kapitaen-kachel-wechseln">
-              Kapitän wechseln
+              {binde.vorschlag ? "Anderen wählen" : "Kapitän wechseln"}
             </button>
           ) : null}
           <span>

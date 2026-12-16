@@ -3174,14 +3174,17 @@ export default function DisciplineStageArena({
             </span>
             <h2 className="nl-tnum">
               {ownLineupComplete
-                ? `Warten auf die Liga — ${leagueLineupReadiness.readyCount} von ${leagueLineupReadiness.totalCount} Teams bereit`
+                ? leagueLineupReadiness.totalCount > 0 && leagueLineupReadiness.readyCount >= leagueLineupReadiness.totalCount
+                  ? `Alle ${leagueLineupReadiness.totalCount} Teams sind bereit`
+                  : `Warten auf die Liga — ${leagueLineupReadiness.readyCount} von ${leagueLineupReadiness.totalCount} Teams bereit`
                 : totalRequired > 0
                   ? `Deine Taktik: ${filledTotal} von ${totalRequired} Plätzen besetzt`
                   : "Deine Taktik ist noch offen"}
             </h2>
             <p>
-              Der Spieltag startet, sobald alle {leagueLineupReadiness.totalCount} Teams ihre Taktik
-              gespeichert und die Formkarten geklärt haben.
+              {leagueLineupReadiness.totalCount > 0 && leagueLineupReadiness.readyCount >= leagueLineupReadiness.totalCount
+                ? "Alle Teams haben ihre Taktik gespeichert und die Formkarten geklärt."
+                : `Der Spieltag startet, sobald alle ${leagueLineupReadiness.totalCount} Teams ihre Taktik gespeichert und die Formkarten geklärt haben.`}
               {/* Die fehlenden Teams standen bisher klein unter den leeren Medaillenkreisen. Der
                   Block ist weg, die Information nicht — sie gehoert zum Wartestatus, also hierher. */}
               {ownLineupComplete && pendingTeams.length > 0 && pendingTeams.length <= 6

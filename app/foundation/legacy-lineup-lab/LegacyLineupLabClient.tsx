@@ -1,5 +1,6 @@
 "use client";
 
+import { useAbgabeFrage } from "./AbgabeFrage";
 import { kapitaenAnzeigeBonus } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { tdmSerieFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
@@ -1060,8 +1061,17 @@ function buildLineupMeta(context: LegacyLineupLoadedContext | null, selections: 
   };
 }
 
+/**
+ * Das Gedächtnis lebt ÜBER die Seite hinaus (Prüf-Durchgang 16.12., b9): vorher hing es an einem Ref der
+ * Einsatzliste. Wer zwischendurch auf Kapitän, Training oder Markt wechselte, baute die Einsatzliste beim
+ * Zurückkommen neu auf und verlor die optimierte, noch nicht abgegebene Aufstellung. Weiterhin nur im
+ * Speicher des Tabs: ein Neuladen verwirft den Entwurf, die gespeicherte Abgabe gewinnt dann wieder.
+ */
+const SEITEN_ENTWURF_GEDAECHTNIS = erzeugeEntwurfGedaechtnis();
+
 export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps) {
   const [einsatzlisteLook] = useEinsatzlisteLook();
+  const abgabeFrage = useAbgabeFrage();
   // "Neuer Look" Flag (additiv): Hook läuft unverändert vor allen anderen Hooks;
   // das eigentliche Gate sitzt NACH allen Hooks/Derivations (siehe vor `const inner`).
   const [params, setParams] = useState(() => defaultParamsFromProps(props));
@@ -1203,7 +1213,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
   // Haelt den Entwurf jedes verlassenen Teams, damit der Teamwechsel ihn nicht mehr wegwirft
   // (siehe `lib/lineups/entwurf-gedaechtnis.ts`). Ref und nicht State — daran haengt keine
   // Zeichnung, und ein Neuaufbau der Ansicht darf ihn verwerfen.
-  const entwurfGedaechtnisRef = useRef(erzeugeEntwurfGedaechtnis());
+  const entwurfGedaechtnisRef = useRef(SEITEN_ENTWURF_GEDAECHTNIS);
   const recentlyAssignedSlotTimeoutRef = useRef<number | null>(null);
   const lastMissingFocusRequestKeyRef = useRef<string | null>(null);
 
@@ -1384,6 +1394,35 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       isCaptain: Boolean(entry.activePlayerId) && captains[entry.disciplineSide] === entry.activePlayerId,
     }));
   }, [captains, playerOptions, selections, slots]);
+  // Stand für das Verlassen der Seite: der Aufräum-Teil eines Effekts sieht sonst nur den Stand vom ersten Zeichnen.
+  const standBeimVerlassenRef = useRef<{
+    hatKontext: boolean;
+    ort: { saveId: string; seasonId: string; matchdayId: string; teamId: string; source: string };
+    entwurf: { selections: Record<string, string>; captains: Record<"d1" | "d2", string>; modifiers: LineupDraftModifiers; teamIntensity: MatchdayIntensityStage };
+    entries: typeof entries;
+  } | null>(null);
+  standBeimVerlassenRef.current = {
+    hatKontext: context != null,
+    ort: { ...params, source },
+    entwurf: { selections, captains, modifiers, teamIntensity },
+    entries,
+  };
+  useEffect(
+    () => () => {
+      const stand = standBeimVerlassenRef.current;
+      if (!stand?.hatKontext || !Object.values(stand.entwurf.selections).some(Boolean)) {
+        return;
+      }
+      SEITEN_ENTWURF_GEDAECHTNIS.merkeBeimVerlassen({
+        von: stand.ort,
+        // Eine Adresse, die es nie gibt: „von“ und „nach“ dürfen nicht gleich sein, sonst merkt das Gedächtnis nichts.
+        nach: { ...stand.ort, source: `${stand.ort.source}::seite-verlassen` },
+        entwurf: stand.entwurf,
+        entries: stand.entries,
+      });
+    },
+    [],
+  );
   const captainSeasonLimit = context?.teamStatus?.captainSlots ?? context?.captainRule?.seasonCaptainSlots ?? context?.matchdayContract?.seasonCaptainSlots ?? 3;
   const captainUsedBeforeCurrentDraftSideKeys = useMemo(() => {
     const existingDraftCaptainKeys = new Set(
@@ -4128,19 +4167,21 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       if (response.status === 409 && payload.error === "lineup_lock_confirmation_required") {
         const commitment = payload.commitment;
         const einsatz = commitment?.isEmptyCommitment
-          ? "Du setzt WEDER eine Formkarte NOCH einen Kapitän ein."
+          ? "Keine Formkarte, kein Kapitän"
           : [
               commitment?.hasFormCards ? "Formkarte(n) gesetzt" : "keine Formkarte",
               commitment?.hasCaptain ? "Kapitän gesetzt" : "kein Kapitän",
             ].join(" · ");
-        const confirmed =
-          typeof window === "undefined"
-            ? false
-            : window.confirm(
-                `Aufstellung abgeben und für diesen Spieltag festlegen?\n\n${einsatz}\n\n` +
-                  "Danach lassen sich Aufstellung, Kapitän und Formkarten für diesen Spieltag " +
-                  "nicht mehr ändern.",
-              );
+        const confirmed = await abgabeFrage.frage({
+          titel: "Aufstellung abgeben?",
+          zeilen: [einsatz],
+          warnung: commitment?.isEmptyCommitment
+            ? "Ohne Formkarte und ohne Kapitän ist das fast nie Absicht und danach nicht mehr zu ändern."
+            : null,
+          hinweis:
+            "Danach lassen sich Aufstellung, Kapitän und Formkarten für diesen Spieltag nicht mehr ändern.",
+          jaText: "Abgeben und festlegen",
+        });
         if (!confirmed) {
           setMessage("");
           setWarnings([]);
@@ -4326,7 +4367,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         const zeilen = commitments
           .map((eintrag) => {
             const einsatz = eintrag.commitment?.isEmptyCommitment
-              ? "WEDER Formkarte NOCH Kapitän"
+              ? "keine Formkarte, kein Kapitän"
               : [
                   eintrag.commitment?.hasFormCards ? "Formkarte(n)" : "keine Formkarte",
                   eintrag.commitment?.hasCaptain ? "Kapitän" : "kein Kapitän",
@@ -4341,16 +4382,15 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
           })
           .join("\n");
         const uebrig = stapel.length - commitments.length;
-        const bestaetigt =
-          typeof window === "undefined"
-            ? false
-            : window.confirm(
-                `${commitments.length} Aufstellungen abgeben und für diesen Spieltag festlegen?\n\n` +
-                  `${zeilen}\n\n` +
-                  (uebrig > 0 ? `${uebrig} weitere Team(s) dürfen hier nicht schreiben und bleiben offen.\n\n` : "") +
-                  "Danach lassen sich Aufstellung, Kapitän und Formkarten dieser Teams für diesen " +
-                  "Spieltag nicht mehr ändern.",
-              );
+        const bestaetigt = await abgabeFrage.frage({
+          titel: `${commitments.length} Aufstellungen abgeben?`,
+          zeilen: zeilen.split("\n"),
+          warnung:
+            uebrig > 0 ? `${uebrig} weitere Team(s) dürfen hier nicht schreiben und bleiben offen.` : null,
+          hinweis:
+            "Danach lassen sich Aufstellung, Kapitän und Formkarten dieser Teams für diesen Spieltag nicht mehr ändern.",
+          jaText: "Alle abgeben und festlegen",
+        });
         if (!bestaetigt) {
           setMessage("");
           return;
@@ -6423,6 +6463,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     }
     if (draftBoardView === "formBoard") {
       return (
+        <>
         <FormBoardPanel
           modifiers={modifiers}
           context={context}
@@ -6463,10 +6504,13 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
           setActiveFormPickCell={setActiveFormPickCell}
           skipFormCardsForSide={skipFormCardsForSide}
         />
+        {abgabeFrage.dialog}
+        </>
       );
     }
     const LineupView = einsatzlisteLook === "modern" ? EinsatzlisteModern : LineupNewLook;
     return (
+      <>
       <LineupView
         context={context}
         slots={slots}
@@ -6666,5 +6710,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
           </>
         }
       />
+      {abgabeFrage.dialog}
+      </>
     );
 }
