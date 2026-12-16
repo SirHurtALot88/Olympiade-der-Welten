@@ -16,6 +16,7 @@ import {
   buildArenaTeam,
   listeArenaTeams,
 } from "@/lib/foundation/battle-arena/arena-kader-adapter";
+import { tauscheSpielerOhneFigur, waehleFigurSpenderTeams } from "@/lib/foundation/battle-arena/arena-testfiguren";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import {
   buildArenaAufstellung,
@@ -391,6 +392,13 @@ export default function FoundationBattleArenaHost({
   >(() => new Map());
   const [ladeKader, setLadeKader] = useState(false);
 
+  // TESTARENA OHNE KAHLE FIGUREN (Chris, 16.12.): nur ohne Spieltag. Spieler ohne PixelLab-Figur werden gegen Spieler mit Figur aus
+  // anderen Teams getauscht (arena-testfiguren.ts); deren Boegen werden mit nachgeladen. Der echte Spieltag-Kader bleibt unberuehrt.
+  const figurSpenderSchluessel = useMemo(
+    () => (spieltag ? "" : waehleFigurSpenderTeams(gameState, [heimTeamId, gastTeamId]).join("|")),
+    [spieltag, gameState, heimTeamId, gastTeamId],
+  );
+
   useEffect(() => {
     if (!saveId || saveId === "loading-save") return;
     // Die (bis zu vier) Mini-DM-FFA-Pod-Teams werden HIER MIT nachgeladen (dieselbe Bulk-
@@ -414,6 +422,7 @@ export default function FoundationBattleArenaHost({
           bfPodTeamId3,
           ...bahnPodTeamIdsSchluessel.split("|"),
           ...entwurfsGruppeSchluessel.split("|"),
+          ...figurSpenderSchluessel.split("|"),
         ].filter(Boolean),
       ),
     ];
@@ -477,6 +486,7 @@ export default function FoundationBattleArenaHost({
     bfPodTeamId3,
     bahnPodTeamIdsSchluessel,
     entwurfsGruppeSchluessel,
+    figurSpenderSchluessel,
     activeManagerTeamId,
   ]);
 
@@ -504,14 +514,30 @@ export default function FoundationBattleArenaHost({
     [verletzungsstandFuer, gameState.matchdayState?.matchdayId],
   );
 
-  const heimKader = useMemo(
+  const heimKaderRoh = useMemo(
     () => buildArenaTeam(gameState, heimTeamId, sheetsByPlayerId, verletzungsstandHeute),
     [gameState, heimTeamId, sheetsByPlayerId, verletzungsstandHeute],
   );
-  const gastKader = useMemo(
+  const gastKaderRoh = useMemo(
     () => buildArenaTeam(gameState, gastTeamId, sheetsByPlayerId, verletzungsstandHeute),
     [gameState, gastTeamId, sheetsByPlayerId, verletzungsstandHeute],
   );
+  // Testarena: Spieler ohne Figur raus, Spieler mit Figur rein (ein gemeinsamer Belegt-Satz, kein Spender auf beiden Seiten).
+  const { heimKader, gastKader } = useMemo(() => {
+    if (spieltag || !figurSpenderSchluessel) return { heimKader: heimKaderRoh, gastKader: gastKaderRoh };
+    const spender = figurSpenderSchluessel
+      .split("|")
+      .flatMap((teamId) => buildArenaTeam(gameState, teamId, sheetsByPlayerId, verletzungsstandHeute));
+    const belegt = new Set<string>();
+    for (const s of [...heimKaderRoh, ...gastKaderRoh]) {
+      belegt.add(s.id);
+      belegt.add(s.n);
+    }
+    return {
+      heimKader: tauscheSpielerOhneFigur(heimKaderRoh, spender, belegt),
+      gastKader: tauscheSpielerOhneFigur(gastKaderRoh, spender, belegt),
+    };
+  }, [spieltag, figurSpenderSchluessel, heimKaderRoh, gastKaderRoh, gameState, sheetsByPlayerId, verletzungsstandHeute]);
   // Die vier Pod-Kader EINZELN aufgebaut (nicht ueber heimKader/gastKader, s. `miniDmPod`-
   // Kommentar oben: der Pod kann heimTeamId an JEDER der vier Positionen tragen, und
   // gastTeamId muss darin gar nicht vorkommen) — exakt dasselbe `buildArenaTeam()` wie
