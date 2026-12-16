@@ -122,7 +122,7 @@ describe("Prüfung in Sätzen", () => {
     });
     expect(s.find((x) => x.id === "captain")?.ziel).toEqual({ art: "captain", seite: "d2" });
     expect(s.find((x) => x.id === "form-source")?.ziel).toEqual({ art: "reiter", reiter: "karten" });
-    expect(s.find((x) => x.id === "morale")?.ziel).toEqual({ art: "reiter", reiter: "formmoral" });
+    expect(s.find((x) => x.id === "morale")?.ziel).toEqual({ art: "team" });
     expect(s.find((x) => x.id === "preview")?.ziel).toEqual({ art: "reiter", reiter: "rolle" });
     expect(s.find((x) => x.id === "duplicates")?.slotKey).toBe("d1-1");
     expect(s.find((x) => x.id === "kader-luecke")?.ziel).toEqual({ art: "kader" });

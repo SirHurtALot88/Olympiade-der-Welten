@@ -387,6 +387,7 @@ type LegacyLineupLabClientProps = {
     teamId: string;
   }) => void;
   onOpenNachDemSpieltag?: () => void;
+  onOpenTeamForderungen?: () => void;
   roomContext?: FoundationRoomContext | null;
 };
 
@@ -6540,6 +6541,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         rosterShortfall={lineupRosterShortfall}
         spieltagsGegner={spieltagsGegner}
         onOpenNachDemSpieltag={props.onOpenNachDemSpieltag}
+        onOpenTeamForderungen={props.onOpenTeamForderungen}
         arenaReady={focusV2ArenaReady}
         onNavigateArena={
           props.onOpenArena

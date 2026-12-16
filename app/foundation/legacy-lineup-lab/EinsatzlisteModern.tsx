@@ -290,6 +290,7 @@ export default function EinsatzlisteModern(props: Props) {
     controlsSlot,
     arenaReady = false,
     onNavigateArena,
+    onOpenTeamForderungen,
     onOpenNachDemSpieltag,
     statusMessage,
     errors,
@@ -801,6 +802,12 @@ export default function EinsatzlisteModern(props: Props) {
         el?.scrollIntoView({ block: "center", behavior: "smooth" });
         (el as HTMLSelectElement | null)?.focus();
       }, 60);
+      return;
+    }
+    if (ziel.art === "team") {
+      // Ohne Sprung zur Teamseite bleibt der Reiter Form & Moral als nächste Stelle.
+      if (onOpenTeamForderungen) onOpenTeamForderungen();
+      else setKontextTab("formmoral");
       return;
     }
     // Kader: auf dem Handy das Kader-Blatt, am Bildschirm die Kaderliste im Blick.

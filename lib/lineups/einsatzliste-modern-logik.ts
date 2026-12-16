@@ -174,12 +174,14 @@ export type Pruefsatz = {
 export type PruefZiel =
   | { art: "reiter"; reiter: "rolle" | "karten" | "formmoral" }
   | { art: "captain"; seite: Seite }
-  | { art: "kader" };
+  | { art: "kader" }
+  | { art: "team" };
 
 /** Beschriftung des Knopfs je Ziel (der Platz-Knopf bleibt „Zum Platz ›"). */
 export function pruefZielText(ziel: PruefZiel): string {
   if (ziel.art === "captain") return "Zum Captain ›";
   if (ziel.art === "kader") return "Zum Kader ›";
+  if (ziel.art === "team") return "Zur Teamseite ›";
   if (ziel.reiter === "karten") return "Zur Karte ›";
   if (ziel.reiter === "formmoral") return "Zur Moral ›";
   return "Zur Vorschau ›";
@@ -226,8 +228,8 @@ export function bauePruefsaetze(input: {
         saetze.push({ id: item.key, ton: "hinweis", satz: "Es ist keine Formkarte der Saison mehr verfügbar.", ziel: { art: "reiter", reiter: "karten" } });
         break;
       case "morale":
-        // Forderungen werden auf der Teamseite erfüllt; hier zeigt der Reiter Form & Moral den Stand je Platz.
-        saetze.push({ id: item.key, ton: "warnung", satz: `Spieler-Forderungen sind offen (${item.detail}).`, ziel: { art: "reiter", reiter: "formmoral" } });
+        // Forderungen werden auf der Teamseite erfüllt (Reiter Kader).
+        saetze.push({ id: item.key, ton: "warnung", satz: `Spieler-Forderungen sind offen (${item.detail}).`, ziel: { art: "team" } });
         break;
       case "preview":
         saetze.push({ id: item.key, ton: "warnung", satz: `Die Vorschau meldet Hinweise (${item.detail}).`, ziel: { art: "reiter", reiter: "rolle" } });
