@@ -149,3 +149,23 @@ describe("Postfach-Fokus", () => {
     ab();
   });
 });
+
+describe("alter Eintrag „Verletzter Spieler“: rot nur, wenn der Verletzte in der Einsatzliste steht", () => {
+  const entwurf = (spielerId: string) => ({
+    lineupId: "l1", saveId: "save-1", seasonId: "s", matchdayId: "s-md-2", teamId: "M-M", status: "draft", createdAt: "", updatedAt: "",
+    entries: [{ disciplineId: "d", disciplineSide: "d1", slotIndex: 0, playerId: spielerId, activePlayerId: spielerId }],
+  });
+  const alt = (gs: GameState) => baue(gs).find((item) => item.source === "player_health_injury" && item.playerId === "p-verletzt");
+
+  it("ohne Einsatzliste bleibt er kritisch wie bisher", () => {
+    expect(alt(spielstand())?.severity).toBe("critical");
+  });
+  it("Verletzter in der Einsatzliste: kritisch; Einsatzliste ohne ihn: Info", () => {
+    const mit = spielstand();
+    mit.seasonState.lineupDrafts = [entwurf("p-verletzt")] as never;
+    expect(alt(mit)?.severity).toBe("critical");
+    const ohne = spielstand();
+    ohne.seasonState.lineupDrafts = [entwurf("p-gesperrt")] as never;
+    expect(alt(ohne)?.severity).toBe("info");
+  });
+});

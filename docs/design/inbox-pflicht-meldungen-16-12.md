@@ -13,9 +13,11 @@ Chris, 16.12.: Bei Sperre und Verletzung soll es eine Inbox-Meldung geben. Wie i
 `/mnt/project-files/inbox-pflicht/` (Harness mit dem echten `PostfachModern` und den echten Meldungen aus `buildGameInboxItems`; die Leertaste rechnet mit den echten Funktionen `baueTaktPlan`, `entscheideLeertaste`, `ersterKritischerSprung`, nur die Schale um das Postfach ist nachgebaut): Rezept `flock /tmp/oly-aufnahme.lock node scripts/aufnahme-postfach-pflicht.mjs <ordner> 1920x1080,2560x1440`.
 Reihenfolge: `1-leertaste-verletzung` (erste Leertaste), `2-leertaste-sperre` (zweite), `3-leertaste-weiter` (alles gelesen). Die zweite Meldung steht in Bild 1 noch rot im Raum Handeln.
 
-## Nicht gebaut, aber aufgefallen
-- Der ältere Eintrag „Verletzter Spieler“ (`player_health_injury`) bleibt kritisch, solange der Spieler verletzt ist, auch wenn er gar nicht in der Einsatzliste steht, und hält die Leertaste weiter an (springt zur Einsatzliste). Vorschlag: nur rot, wenn der Verletzte in der Einsatzliste steht, sonst Info. Ändert bestehendes Verhalten, deshalb nicht ungefragt gemacht.
-- Karten gibt es bisher nur in Zeitfahren und TDM (`schiri-karten-sperren-16-12.md`), also kommen Sperren auch nur von dort.
+## Alter Eintrag „Verletzter Spieler“ (mit gebaut)
+`player_health_injury` war kritisch, solange der Spieler verletzt war, und hielt die Leertaste an (Sprung zur Einsatzliste), auch wenn der Spieler gar nicht aufgestellt war. Jetzt (Coordinator-Freigabe 16.12.): rot nur, wenn der Verletzte in der Einsatzliste des kommenden Spieltags steht (dort muss er ersetzt werden), sonst Info. Besteht noch keine Einsatzliste, bleibt es wie bisher kritisch (sie fehlt dann ohnehin als roter Punkt). Die neue Verletzung meldet die Pflicht-Meldung.
+
+## Nicht in diesem Schritt
+Karten gibt es bisher nur in Zeitfahren und TDM (`schiri-karten-sperren-16-12.md`), also kommen Sperren auch nur von dort.
 
 ## Vorschlag: weitere rote Pflicht-Meldungen über die Saison (nur Vorschlag, nicht gebaut)
 Rot nur, wo der Spieler etwas wissen oder entscheiden muss, bevor der Spieltag läuft. Alles andere bleibt Info.
