@@ -15,6 +15,10 @@ import type { DisciplineTeamResolvePreview } from "@/lib/resolve/legacy-matchday
  * derselben Kopfleiste (Regie, Titel, Weiter-Knopf) und derselben Anzeigetafel wie bei den Spielen mit Motor; darunter stehen
  * die gebuchten Spieler beider Seiten. Reine Anzeige: liest nur die gebuchte Vorschau, rechnet nichts und bucht nichts.
  * Erklärtexte stehen nur als Hover.
+ *
+ * KEIN SPOILER (16.12., Prüf-Durchgang b2): Das Ergebnis ist im Spielstand schon gebucht, darf aber erst nach „Disziplin werten“ im Bild
+ * stehen. Solange `gewertet` falsch ist, zeigt die Ansicht nur Aufstellung und Paarung: kein Spielstand, keine PP je Spieler, keine
+ * Platzierung (auch nicht über die Reihenfolge im Vierer-Feld) und keinen Ergebnistext.
  */
 
 type ZeileOderNull = DisciplineTeamResolvePreview | null;
@@ -54,7 +58,7 @@ function Wappen({ teamId }: { teamId: string }) {
   return url ? <img className="bk-wap" src={url} alt="" /> : <span className="bk-wap bk-leer" />;
 }
 
-function Spielerliste({ zeile }: { zeile: ZeileOderNull }) {
+function Spielerliste({ zeile, verdeckt }: { zeile: ZeileOderNull; verdeckt: boolean }) {
   const spieler = [...(zeile?.entries ?? [])].sort((a, b) => a.slotIndex - b.slotIndex);
   if (!spieler.length) {
     return <p className="bk-leise">Keine Aufstellung gebucht.</p>;
@@ -67,10 +71,10 @@ function Spielerliste({ zeile }: { zeile: ZeileOderNull }) {
           <span className="bk-slot">{s.slotIndex + 1}</span>
           <span className="bk-name">{s.playerName}</span>
           <span className="bk-balken" aria-hidden>
-            <i style={{ width: `${Math.min(100, (Math.abs(s.pointsAwarded ?? 0) / hoechst) * 100)}%` }} />
+            <i style={{ width: verdeckt ? "0%" : `${Math.min(100, (Math.abs(s.pointsAwarded ?? 0) / hoechst) * 100)}%` }} />
           </span>
-          <span className="bk-pp" title="Gebuchte Punkte (PP) dieses Spielers in dieser Disziplin">
-            {zahl(s.pointsAwarded)}
+          <span className="bk-pp" title={verdeckt ? "Die PP stehen nach „Disziplin werten“ da" : "Gebuchte Punkte (PP) dieses Spielers in dieser Disziplin"}>
+            {verdeckt ? "–" : zahl(s.pointsAwarded)}
           </span>
         </li>
       ))}
@@ -82,19 +86,25 @@ export default function ArenaBrueckeAnsicht(p: BrueckeAnsichtProps) {
   const eigen = p.zeilen.find((z) => z.teamId === p.eigenesTeamId) ?? null;
   const pod = eigen?.miniDmPod ?? null;
   const ikon = getDisciplineIconSrc(p.disciplineId);
-  const statusText = p.gewertet ? "Gewertet" : "Wird gewertet";
+  const statusText = p.gewertet ? "Gewertet" : "Noch nicht gewertet";
+  const verdeckt = !p.gewertet;
 
   let seiten: Array<{ zeile: ZeileOderNull; teamId: string; farbe: "heim" | "gast" | "neutral"; kopf: string }>;
   if (pod) {
     const reihe = pod.teamIds
       .map((id) => p.zeilen.find((z) => z.teamId === id) ?? null)
       .filter((z): z is DisciplineTeamResolvePreview => z != null)
-      .sort((a, b) => (a.miniDmPod?.platz ?? 9) - (b.miniDmPod?.platz ?? 9));
+      // Vor dem Werten keine Reihenfolge nach Platz (das wäre das Ergebnis): eigenes Team zuerst, dann die Reihenfolge der Paarung.
+      .sort((a, b) =>
+        verdeckt
+          ? Number(b.teamId === p.eigenesTeamId) - Number(a.teamId === p.eigenesTeamId)
+          : (a.miniDmPod?.platz ?? 9) - (b.miniDmPod?.platz ?? 9),
+      );
     seiten = reihe.map((z) => ({
       zeile: z,
       teamId: z.teamId,
       farbe: z.teamId === p.eigenesTeamId ? "heim" : "neutral",
-      kopf: `Platz ${z.miniDmPod?.platz ?? "?"}`,
+      kopf: verdeckt ? (z.teamId === p.eigenesTeamId ? "Dein Team" : "Gegner") : `Platz ${z.miniDmPod?.platz ?? "?"}`,
     }));
   } else {
     const gegnerId = eigen?.opponentTeamId ?? null;
@@ -132,14 +142,14 @@ export default function ArenaBrueckeAnsicht(p: BrueckeAnsichtProps) {
                   <b>{p.teamName(s.teamId)}</b>
                   <small>{s.kopf}</small>
                 </div>
-                <span className="bk-stand">{pod ? zahl(s.zeile?.teamPoints) : stand(s.zeile)}</span>
+                <span className="bk-stand">{verdeckt ? "–" : pod ? zahl(s.zeile?.teamPoints) : stand(s.zeile)}</span>
               </div>
-              <Spielerliste zeile={s.zeile} />
+              <Spielerliste zeile={s.zeile} verdeckt={verdeckt} />
             </section>
           ))}
         </div>
       </header>
-      {p.ergebnisText ? (
+      {p.gewertet && p.ergebnisText ? (
         <p className="bk-ergebnis" data-testid="arena-bruecke-ergebnis">
           {p.ergebnisText}
         </p>
