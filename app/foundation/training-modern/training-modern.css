@@ -382,12 +382,14 @@
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0 4px;
   padding-bottom: 6px;
 }
 .te-hf {
   position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
