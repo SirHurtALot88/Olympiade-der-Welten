@@ -69910,11 +69910,13 @@ button.foundation-team-portrait-card {
 
 /* Stufenfarbe (Chris, 07.12.): blau > grün > gelb > orange > rot, EINE Skala für Spielerliste, Markt, Draft, Vergleich, Scouting.
    Nur die Textfarbe; die gestrichelte Kante verdeckter Werte bleibt (Kante nimmt die Farbe mit). Quelle: lib/foundation/stufen-farbe.ts */
-.sf-blau { --sf-farbe: #4da3ff; }
-.sf-gruen { --sf-farbe: #62d394; }
-.sf-gelb { --sf-farbe: #f2d544; }
-.sf-orange { --sf-farbe: #f2a03d; }
-.sf-rot { --sf-farbe: #ff6058; }
+/* EINE Palette (Chris, 16.12.): jede Stufenfarbe der App (Listen, Depth Chart, Legenden) liest diese fünf Tokens, kein eigener Hex-Wert. */
+:root { --stufe-blau: #4da3ff; --stufe-gruen: #62d394; --stufe-gelb: #f2d544; --stufe-orange: #f2a03d; --stufe-rot: #ff6058; }
+.sf-blau { --sf-farbe: var(--stufe-blau); }
+.sf-gruen { --sf-farbe: var(--stufe-gruen); }
+.sf-gelb { --sf-farbe: var(--stufe-gelb); }
+.sf-orange { --sf-farbe: var(--stufe-orange); }
+.sf-rot { --sf-farbe: var(--stufe-rot); }
 .sf-blau, .sf-gruen, .sf-gelb, .sf-orange, .sf-rot { color: var(--sf-farbe) !important; }
 .sf-blau.sf-kante, .sf-gruen.sf-kante, .sf-gelb.sf-kante, .sf-orange.sf-kante, .sf-rot.sf-kante { border-color: color-mix(in srgb, var(--sf-farbe) 55%, transparent) !important; }
 

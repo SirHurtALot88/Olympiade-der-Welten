@@ -95,7 +95,7 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
         </span>
       );
     }
-    const klasse = z.farbe === "elite" ? "e" : z.farbe === "gut" ? "g" : z.farbe === "schwach" ? "s" : z.farbe === "sehrSchwach" ? "r" : "";
+    const klasse = z.farbe === "elite" ? "e" : z.farbe === "gut" ? "g" : z.farbe === "mittel" ? "m" : z.farbe === "schwach" ? "s" : z.farbe === "sehrSchwach" ? "r" : "";
     return (
       <button
         key={i}
@@ -284,11 +284,11 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
               ))}
             </div>
             <div className="tsm-leg">
-              <span><i style={{ background: "var(--tsm-elite)" }} />Top 10 % der Liga</span>
-              <span><i style={{ background: "var(--bc-gut)" }} />bis 30 %</span>
-              <span><i style={{ background: "var(--bc-creme)" }} />Mittelfeld</span>
-              <span><i style={{ background: "#e8a255" }} />untere 30 %</span>
-              <span><i style={{ background: "#e8695c" }} />untere 10 %</span>
+              <span><i style={{ background: "var(--stufe-blau)" }} />Top 10 % der Liga</span>
+              <span><i style={{ background: "var(--stufe-gruen)" }} />nächste 20 %</span>
+              <span><i style={{ background: "var(--stufe-gelb)" }} />Mittelfeld 40 %</span>
+              <span><i style={{ background: "var(--stufe-orange)" }} />nächste 20 %</span>
+              <span><i style={{ background: "var(--stufe-rot)" }} />untere 10 %</span>
               <span><i style={{ background: "var(--bc-gold)", width: ".15em" } as CSSProperties} />links davon Einsatzplätze, rechts Bank</span>
               <span><i style={{ background: "var(--bc-acht)", borderRadius: "50%" }} />müde</span>
             </div>
