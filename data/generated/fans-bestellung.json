@@ -2668,5 +2668,303 @@
    "wueste_mumie__buhen-08.png"
   ],
   "bilder": 9
+ },
+ "moor_frosch": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby swamp frog spectator standing upright, olive green warty skin, huge bulging yellow eyes, a very wide mouth with a long pink tongue, webbed hands and feet, a lily pad on the head. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, gloomy foggy swamp fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16771,
+  "zweck": "Moor-Fan 1: Moorfrosch",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:54:00Z",
+  "gen_vorher": 1311.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1310.032,
+  "dateien": [
+   "moor_frosch.png"
+  ]
+ },
+ "moor_irrlicht": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby will-o-wisp spectator, a small round ghostly body of glowing teal and pale green light with a wispy tail, big hollow dark eyes and a cheerful tiny mouth, tiny stubby arms made of glowing mist, a little rusty lantern hanging from the body. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, gloomy foggy swamp fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16772,
+  "zweck": "Moor-Fan 2: Irrlicht",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:54:18Z",
+  "gen_vorher": 1310.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1309.032,
+  "dateien": [
+   "moor_irrlicht.png"
+  ]
+ },
+ "moor_zombie": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby swamp zombie spectator, grey-green rotten skin covered with algae and moss, torn brown rags, one eyeball hanging slightly out, a lopsided toothy grin with a missing tooth, stubby arms, a small crab clinging to the shoulder. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, gloomy foggy swamp fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16773,
+  "zweck": "Moor-Fan 3: Moorleiche",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:54:38Z",
+  "gen_vorher": 1309.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1308.032,
+  "dateien": [
+   "moor_zombie.png"
+  ]
+ },
+ "moor_schnecke": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby swamp snail creature spectator standing upright on a soft slimy foot, a big spiral purple-brown shell on the back with mushrooms and moss growing on it, a round face with two long eye stalks and big eyes, a sleepy happy smile. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, gloomy foggy swamp fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16774,
+  "zweck": "Moor-Fan 4: Sumpfschnecke",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:54:57Z",
+  "gen_vorher": 1308.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1307.032,
+  "dateien": [
+   "moor_schnecke.png"
+  ]
+ },
+ "moor_frosch__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16771,
+  "frame_count": 8,
+  "zweck": "Moor-Fan 1: Moorfrosch / jubel",
+  "datum": "2026-12-16T23:55:37Z",
+  "gen_vorher": 1307.032,
+  "status": "ok",
+  "job": "7e15b754-cb5e-4543-929e-ed8fe130e0af",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1306.032,
+  "dateien": [
+   "moor_frosch__jubel-00.png",
+   "moor_frosch__jubel-01.png",
+   "moor_frosch__jubel-02.png",
+   "moor_frosch__jubel-03.png",
+   "moor_frosch__jubel-04.png",
+   "moor_frosch__jubel-05.png",
+   "moor_frosch__jubel-06.png",
+   "moor_frosch__jubel-07.png",
+   "moor_frosch__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "moor_frosch__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16771,
+  "frame_count": 8,
+  "zweck": "Moor-Fan 1: Moorfrosch / buhen",
+  "datum": "2026-12-16T23:55:57Z",
+  "gen_vorher": 1306.032,
+  "status": "ok",
+  "job": "d5e2d9c9-2a56-463a-ab7f-bcf3b3bc89e1",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1306.032,
+  "dateien": [
+   "moor_frosch__buhen-00.png",
+   "moor_frosch__buhen-01.png",
+   "moor_frosch__buhen-02.png",
+   "moor_frosch__buhen-03.png",
+   "moor_frosch__buhen-04.png",
+   "moor_frosch__buhen-05.png",
+   "moor_frosch__buhen-06.png",
+   "moor_frosch__buhen-07.png",
+   "moor_frosch__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "moor_irrlicht__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16772,
+  "frame_count": 8,
+  "zweck": "Moor-Fan 2: Irrlicht / jubel",
+  "datum": "2026-12-16T23:56:19Z",
+  "gen_vorher": 1305.032,
+  "status": "ok",
+  "job": "1cd0bb65-5afd-41d2-beb3-a42ffe3d8625",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1304.032,
+  "dateien": [
+   "moor_irrlicht__jubel-00.png",
+   "moor_irrlicht__jubel-01.png",
+   "moor_irrlicht__jubel-02.png",
+   "moor_irrlicht__jubel-03.png",
+   "moor_irrlicht__jubel-04.png",
+   "moor_irrlicht__jubel-05.png",
+   "moor_irrlicht__jubel-06.png",
+   "moor_irrlicht__jubel-07.png",
+   "moor_irrlicht__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "moor_irrlicht__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16772,
+  "frame_count": 8,
+  "zweck": "Moor-Fan 2: Irrlicht / buhen",
+  "datum": "2026-12-16T23:56:40Z",
+  "gen_vorher": 1304.032,
+  "status": "ok",
+  "job": "d473e24d-118b-42ed-a29a-6e8719834305",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1303.032,
+  "dateien": [
+   "moor_irrlicht__buhen-00.png",
+   "moor_irrlicht__buhen-01.png",
+   "moor_irrlicht__buhen-02.png",
+   "moor_irrlicht__buhen-03.png",
+   "moor_irrlicht__buhen-04.png",
+   "moor_irrlicht__buhen-05.png",
+   "moor_irrlicht__buhen-06.png",
+   "moor_irrlicht__buhen-07.png",
+   "moor_irrlicht__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "moor_zombie__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16773,
+  "frame_count": 8,
+  "zweck": "Moor-Fan 3: Moorleiche / jubel",
+  "datum": "2026-12-16T23:57:03Z",
+  "gen_vorher": 1303.032,
+  "status": "ok",
+  "job": "a92ba459-d493-4cc9-a499-7270fb7d0a60",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1303.032,
+  "dateien": [
+   "moor_zombie__jubel-00.png",
+   "moor_zombie__jubel-01.png",
+   "moor_zombie__jubel-02.png",
+   "moor_zombie__jubel-03.png",
+   "moor_zombie__jubel-04.png",
+   "moor_zombie__jubel-05.png",
+   "moor_zombie__jubel-06.png",
+   "moor_zombie__jubel-07.png",
+   "moor_zombie__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "moor_zombie__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16773,
+  "frame_count": 8,
+  "zweck": "Moor-Fan 3: Moorleiche / buhen",
+  "datum": "2026-12-16T23:57:26Z",
+  "gen_vorher": 1302.032,
+  "status": "ok",
+  "job": "b17d2778-992b-496f-8d83-b033cf907171",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1301.032,
+  "dateien": [
+   "moor_zombie__buhen-00.png",
+   "moor_zombie__buhen-01.png",
+   "moor_zombie__buhen-02.png",
+   "moor_zombie__buhen-03.png",
+   "moor_zombie__buhen-04.png",
+   "moor_zombie__buhen-05.png",
+   "moor_zombie__buhen-06.png",
+   "moor_zombie__buhen-07.png",
+   "moor_zombie__buhen-08.png"
+  ],
+  "bilder": 9
  }
 }
