@@ -205,15 +205,15 @@ export async function loadLaufendeWoche(prisma: PrismaClient): Promise<LaufendeW
   }
 }
 
-/** Holt Montag bis gestern der laufenden Woche, wenn heute nicht Montag ist und der Stand nicht schon von heute stammt. Wirft nie. */
-export async function runLaufendeWoche(prisma: PrismaClient, fetchFn: typeof fetch = fetch, now: Date = new Date(), sleep?: (ms: number) => Promise<void>, force = false): Promise<boolean> {
+/** Holt Montag bis gestern der laufenden Woche, wenn heute nicht Montag ist und der Stand älter als `maxAlterMin` Minuten ist (nachts 12 Stunden, beim Öffnen eines Artikels 60 Minuten). Wirft nie. */
+export async function runLaufendeWoche(prisma: PrismaClient, fetchFn: typeof fetch = fetch, now: Date = new Date(), sleep?: (ms: number) => Promise<void>, maxAlterMin = 720): Promise<boolean> {
   try {
     const heute = dayKey(now.toISOString());
     const start = weekStartKey(heute);
     if (start === heute) return false;
     const alt = await loadLaufendeWoche(prisma);
     const bis = addDays(heute, -1);
-    if (!force && alt && alt.weekStart === start && alt.bis === bis) return false;
+    if (alt && alt.weekStart === start && alt.bis === bis && now.getTime() - new Date(alt.fetchedAt).getTime() < maxAlterMin * 60_000) return false;
     const token = await getAccessToken(prisma, fetchFn, now);
     const listings = await fetchActiveListings(token, fetchFn);
     const zeitraum = { from: new Date(`${start}T12:00:00Z`), to: new Date(`${bis}T12:00:00Z`), startsAt: startOfBerlinDay(start), endsAt: startOfBerlinDay(heute) };
