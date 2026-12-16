@@ -925,6 +925,8 @@ export default function FoundationBattleArenaHost({
   // darf dann NICHT neu aufgebaut werden, sonst verschwaende der Endstand, den der Spieler gerade
   // gesehen und damit gebucht hat.
   const istSpieltag = spieltag != null;
+  // Spieltag fuer die Instanz-Pruefung und den Spieltagswechsel (bis #2391 neben den Live-Panels deklariert).
+  const matchdayId = gameState.matchdayState?.matchdayId ?? null;
   const spieltagDisziplinId = spieltag?.disciplineId ?? null;
   const gemounteteSignaturRef = useRef<string | null>(null);
   // Spieltag und Spielteil der eingehaengten Instanz (s. `entscheideMotorNeuaufbau`, Review 21.11.).
