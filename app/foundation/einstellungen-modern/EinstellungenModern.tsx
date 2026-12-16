@@ -29,6 +29,7 @@ import { resolveOwnerDisplayLabel } from "@/lib/foundation/team-control-settings
 import { withRoomContextBody } from "@/lib/room/foundation-room-context-client";
 import { formatRoomWriteErrorCode } from "@/lib/room/parse-room-write-context";
 
+import { AgentenZugangKarte } from "./AgentenZugangKarte";
 import "./einstellungen-modern.css";
 
 /** Die Seite liest ihre Daten und Handler aus dem Render-Scope der Shell (lose typisiert, wie alle Seiten im Router-Body). */
@@ -350,6 +351,7 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
           ))}
         </div>
       </section>
+      <AgentenZugangKarte />
       <section className="ein-pan" aria-label="Scouting-Nebel">
         <div className="ein-pk">
           <h2>Scouting-Nebel</h2>
