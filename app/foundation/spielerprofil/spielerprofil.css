@@ -153,7 +153,7 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-zust { grid-column: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.72em; }
 .spr-mitte { grid-column: 2; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 0.72em; min-height: 0; }
 .spr-rechts { grid-column: 3; grid-row: 1 / 3; display: grid; grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0.72em; min-height: 0; }
-.spr-zk { padding: 0.7em 0.9em 0.75em; background: var(--bc-flaeche-1); border: 1px solid var(--bc-linie); border-radius: var(--bc-r); border-top: 2px solid var(--bc-stumm); min-width: 0; display: flex; flex-direction: column; gap: 0.3em; height: 13em; overflow: hidden; }
+.spr-zk { padding: 0.7em 0.9em 0.75em; background: var(--bc-flaeche-1); border: 1px solid var(--bc-linie); border-radius: var(--bc-r); border-top: 2px solid var(--bc-stumm); min-width: 0; display: flex; flex-direction: column; gap: 0.3em; min-height: 13em; }
 .spr-zk.is-gut { border-top-color: var(--bc-gut); }
 .spr-zk.is-mittel { border-top-color: var(--bc-acht); }
 .spr-zk.is-schlecht { border-top-color: var(--bc-warn); }
@@ -171,7 +171,7 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-zk__kurve svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .spr-zk__grund { display: flex; justify-content: space-between; gap: 0.5em; font-size: 0.9em; white-space: nowrap; }
 .spr-zk__grund span { overflow: hidden; text-overflow: ellipsis; color: var(--bc-tinte); }
-.spr-zk__fuss { font-size: 0.8em; color: var(--bc-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spr-zk__fuss { font-size: 0.8em; color: var(--bc-leise); white-space: normal; }
 .spr-tage { display: flex; gap: 0.3em; align-items: center; }
 .spr-tage i { flex: 1; height: 1.5em; border-radius: 0.2em; background: rgba(255, 96, 88, 0.25); border: 1px solid rgba(255, 96, 88, 0.6); display: grid; place-items: center; font-weight: 700; font-size: 0.78em; font-style: normal; color: var(--bc-warn); }
 .spr-tage i.is-da { background: rgba(98, 211, 148, 0.18); border-color: rgba(98, 211, 148, 0.6); color: var(--bc-gut); }
@@ -292,6 +292,8 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-pot small { display: block; font-size: 0.8em; color: var(--bc-leise); }
 .spr-ent6 { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden auto; }
 .spr-enz { display: grid; grid-template-columns: 8em 3.2em 5.6em minmax(0, 1fr) 3.8em; gap: 0.6em; align-items: center; font-size: 0.96em; border-top: 1px solid rgba(244, 230, 196, 0.06); white-space: nowrap; padding: 0.28em 0; flex: none; }
+.spr-ent6.is-ohne-start .spr-enz { grid-template-columns: 8em 5.6em minmax(0, 1fr) 3.8em; }
+.spr-ent6.is-ohne-start .spr-enz > :nth-child(4) { text-align: right; }
 .spr-enz.is-kopf { border-top: 0; font-size: 0.68em; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bc-stumm); font-weight: 600; }
 .spr-enz > :nth-child(2), .spr-enz > :nth-child(3), .spr-enz > :nth-child(5) { text-align: right; }
 .spr-enz b { color: var(--bc-creme); }
