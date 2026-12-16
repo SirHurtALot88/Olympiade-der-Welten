@@ -546,10 +546,20 @@ export type HudWertungsMass = {
   zeichen: string;
   marke: string;
   satz: string;
+  /** Was ein schwacher Spieler kostet (dieselbe Zeile wie in der Einsatzliste, `wertungsModusAnzeige().folge`); bei Gruppen leer. */
+  folge: string;
 };
 
 /** Das Wertungsmass-Band aus DERSELBEN Quelle wie Einsatzliste und Banner (`wertungsModusAnzeige`). */
-export function hudWertungsMass(
+export function hudWertungsMass(...a: Parameters<typeof hudWertungsMassKern>): HudWertungsMass {
+  const [disciplineId, modus, playerCount, istPod, , , tdmSerie] = a;
+  const kern = hudWertungsMassKern(...a);
+  if (istPod) return { ...kern, folge: "" };
+  const m = modus ?? WERTUNGS_MODUS_TABELLE[disciplineId]?.heute ?? null;
+  return { ...kern, folge: wertungsModusAnzeige(disciplineId, m, playerCount, tdmSerie)?.folge ?? "" };
+}
+
+function hudWertungsMassKern(
   disciplineId: string,
   modus: WertungsModus | null,
   playerCount: number | null,
@@ -560,7 +570,7 @@ export function hudWertungsMass(
   formatVariante?: "dreier" | "schicht" | "goalline" | null,
   /** TDM (05.12.): `false` = Einzelgefecht statt Serie, `"respawn"` = Format Respawn (13.12.; `tdmSerieFuer`). */
   tdmSerie?: boolean | "respawn" | null,
-): HudWertungsMass {
+): Omit<HudWertungsMass, "folge"> {
   if (disciplineId === "basketball" && formatVariante === "dreier") {
     return modus === "solo"
       ? { art: "duell", zeichen: "1v1", marke: "Solo-Duelle",

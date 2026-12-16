@@ -439,7 +439,8 @@
 .oly-hud-erlebnis .sk .pw .por.ini{font-size:calc(1.1*var(--r))}
 /* Wertungsband: der Satz bricht in eine zweite Zeile um, statt abgeschnitten zu werden. */
 .oly-hud-erlebnis .mass{height:auto;min-height:calc(2.1*var(--r));padding-top:calc(.2*var(--r));padding-bottom:calc(.2*var(--r))}
-.oly-hud-erlebnis .mass .satz{white-space:normal;line-height:1.15;font-size:calc(.84*var(--r));display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.oly-hud-erlebnis .mass .satz{white-space:normal;line-height:1.15;font-size:calc(.84*var(--r));display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.oly-hud-erlebnis .mass .satz .folge{font-weight:700;color:var(--ink,#fff)}
 .oly-hud-erlebnis .mass .mk,.oly-hud-erlebnis .mass .e1,.oly-hud-erlebnis .mass .zinfo{flex:none;white-space:nowrap}
 /* Zeitfahren (Ein Mass): Zeitsummen nur als Info neben dem Ergebnis. */
 .oly-hud-erlebnis .mass .zinfo{color:var(--stumm);font-size:calc(.8*var(--r))}
