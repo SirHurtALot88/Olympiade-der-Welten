@@ -32,7 +32,7 @@ const nextConfig: NextConfig = {
     const kurzFrisch = "public, max-age=3600, stale-while-revalidate=86400";
     return [
       {
-        source: "/:dir(portraits|team-logos)/:path*",
+        source: "/:dir(portraits|portraits-1024|team-logos)/:path*",
         headers: [{ key: "Cache-Control", value: kurzFrisch }],
       },
       {
