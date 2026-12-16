@@ -4,7 +4,7 @@ import { reorderVerdict } from "@/lib/dashboard/reorderVerdict";
 import { tageSeitVerkaufVonZeile } from "@/lib/dashboard/ladenhueter";
 import { SchwundBlock, type KennzahlenData, type LossRow } from "./ArtikelKennzahlen";
 import { SORTIMENT_LABEL } from "@/lib/dashboard/lifecycle";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ArtikelVerlauf } from "@/lib/ads/vergleichLoad";
 import { useRouter } from "next/navigation";
 import type { SortimentRow } from "@/lib/dashboard/viewModel";
@@ -459,7 +459,7 @@ export function ArtikelDetail({ row, imageSrc, onClose, onRefresh }: { row: Sort
 
         <section className="bd-kurz" aria-label="Für Preisvorschläge und Nachbestellen">
           {row.traffic && <TrafficCard t={row.traffic} />}
-          {detail?.adsVerlauf && <AdsVerlauf v={detail.adsVerlauf} />}
+          {detail?.adsVerlauf && <AdsVerlauf v={detail.adsVerlauf} articleId={row.articleId} />}
           {row.angebot && <AngebotCard row={row} a={row.angebot} busy={busy} onDone={setAngebotErledigt} />}
           {(() => {
             const v = reorderVerdict({
@@ -919,8 +919,20 @@ function TrafficCard({ t }: { t: NonNullable<SortimentRow["traffic"]> }) {
 }
 
 /** Aufklappbarer Anzeigen-Verlauf: je Woche Satz, Sichtbarkeit, Verkäufe, Gebühr und Mehrkosten/Ersparnis gegen Kalk-Satz und Satz vorher. */
-function AdsVerlauf({ v }: { v: ArtikelVerlauf }) {
+function AdsVerlauf({ v: v0, articleId }: { v: ArtikelVerlauf; articleId: string }) {
   const [open, setOpen] = useState(false);
+  const [v, setV] = useState(v0);
+  useEffect(() => setV(v0), [v0]);
+  // Beim ersten Aufklappen die laufende Woche frisch holen (höchstens alle 60 Minuten bei eBay).
+  const geholt = useRef(false);
+  useEffect(() => {
+    if (!open || geholt.current) return;
+    geholt.current = true;
+    void fetch("/api/ads/laufende-woche", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ articleId }) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { adsVerlauf?: ArtikelVerlauf | null } | null) => { if (j?.adsVerlauf) setV(j.adsVerlauf); })
+      .catch(() => undefined);
+  }, [open, articleId]);
   const n0 = (n: number) => n.toLocaleString("de-DE");
   const p1 = (n: number | null) => (n === null ? "—" : `${n.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`);
   const e2 = (n: number) => `${n.toFixed(2).replace(".", ",")} €`;
@@ -942,7 +954,7 @@ function AdsVerlauf({ v }: { v: ArtikelVerlauf }) {
       </h4>
       {open && (
         <div style={{ overflowX: "auto" }}>
-          <table className="bd-dt-t">
+          <table className="bd-dt-t bd-verlauf">
             <thead>
               <tr>
                 <th title="Kalenderwoche (Tooltip der Zeile: Wochenanfang)">Woche</th>
@@ -964,7 +976,7 @@ function AdsVerlauf({ v }: { v: ArtikelVerlauf }) {
               {v.wochen.map((w) => (
                 <tr key={w.key}>
                   <td title={w.laeuftBis ? `Laufende Woche ab ${w.key}, Zahlen bis ${w.laeuftBis}` : w.key}>KW {kw(w.key)}{w.laeuftBis && <small> läuft, bis {dm(w.laeuftBis)}</small>}</td><td className="r">{p1(w.rate)}</td><td className="r">{p1(w.tatsaechlich)}</td><td className="r">{n0(w.adImpressions)}</td><td className="r">{n0(w.organicImpressions)}</td>
-                  <td className="r">{n0(w.adClicks)}</td><td className="r">{w.klickrate === null ? "—" : `${w.klickrate.toFixed(2).replace(".", ",")} %`}</td><td className="r">{w.adSold}</td><td className="r">{w.organicSold}</td>
+                  <td className="r">{n0(w.adClicks)}</td><td className="r" title={w.klickrate !== null && w.klickrate > 100 ? "Mehr Klicks als Impressions: eBay-Zahlen passen hier nicht zusammen" : undefined}>{w.klickrate === null || w.klickrate > 100 ? "—" : `${w.klickrate.toFixed(2).replace(".", ",")} %`}</td><td className="r">{w.adSold}</td><td className="r">{w.organicSold}</td>
                   <td className="r">{e2(w.adRevenue)}</td><td className="r">{e2(w.adFees)}</td><td className="r">{d2(w.deltaKalk)}</td><td className="r">{d2(w.deltaVorher)}</td>
                 </tr>
               ))}
