@@ -5,10 +5,10 @@
  * `--bc-haus` und `--bc-zahl`.
  */
 .so-seite {
-  --so-pow: #e0637a;
-  --so-spe: #4fc7b2;
-  --so-men: #62a0f4;
-  --so-soc: #ac8af2;
+  --so-pow: var(--bereich-pow);
+  --so-spe: var(--bereich-spe);
+  --so-men: var(--bereich-men);
+  --so-soc: var(--bereich-soc);
   position: relative;
   display: flex;
   flex-direction: column;

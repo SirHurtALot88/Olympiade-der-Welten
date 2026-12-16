@@ -4,10 +4,10 @@
  * 1920x1080 und 2560x1440 die Flaeche fuellen und 1710x1112 nichts quetscht. Schriften nur ueber die Tokens `--bc-haus` und `--bc-zahl`.
  */
 .st-seite {
-  --pow: #e0637a;
-  --spe: #4fc7b2;
-  --men: #62a0f4;
-  --soc: #ac8af2;
+  --pow: var(--bereich-pow);
+  --spe: var(--bereich-spe);
+  --men: var(--bereich-men);
+  --soc: var(--bereich-soc);
   --gold: #f0c35a;
   --gut: #62d394;
   --warn: #ff6058;

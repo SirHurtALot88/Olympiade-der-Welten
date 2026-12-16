@@ -9,7 +9,7 @@
   --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
   --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
   --heim:#F2A03D; --gast:#45B0C9; --drei:#B58BE8; --vier:#EC7AA6; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a;
-  --pow:#ff8b86; --spe:#a8e7aa; --men:#a9ccff; --soc:#ffd987;
+  --pow:var(--bereich-pow-hell); --spe:var(--bereich-spe-hell); --men:var(--bereich-men-hell); --soc:var(--bereich-soc-hell);
   --haus:var(--schrift-haus,"RaniraSeason"),Georgia,"Times New Roman",serif;
   --zahl:var(--schrift-zahl,"Barlow Condensed"),"Roboto Condensed","Arial Narrow",Arial,sans-serif;
   --glas:rgba(8,11,17,.88); --glas2:rgba(14,19,29,.93);

@@ -6,10 +6,10 @@
  */
 .spl {
   --spu: clamp(12px, min(0.78vw, 1.36vh), 30px);
-  --spl-pow: #e8695c;
-  --spl-spe: #5fcf8f;
-  --spl-men: #62a6ec;
-  --spl-soc: #f0c35a;
+  --spl-pow: var(--bereich-pow);
+  --spl-spe: var(--bereich-spe);
+  --spl-men: var(--bereich-men);
+  --spl-soc: var(--bereich-soc);
   --spl-team: #45b0c9;
   --spl-solo: #ac8af2;
   --spl-haus: var(--schrift-haus);

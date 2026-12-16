@@ -34,10 +34,10 @@
 .awd-tz .rg { color: var(--bc-leise); }
 .awd-dn { position: relative; padding-left: 0.8em; }
 .awd-dn::before { content: ""; position: absolute; left: 0; top: 18%; bottom: 18%; width: 0.22em; border-radius: 0.1em; background: var(--ax, var(--bc-linie-2)); }
-.f-pow { --ax: #e8695c; }
-.f-spe { --ax: #5fcf8f; }
-.f-men { --ax: #6aa9ff; }
-.f-soc { --ax: #f0c35a; }
+.f-pow { --ax: var(--bereich-pow); }
+.f-spe { --ax: var(--bereich-spe); }
+.f-men { --ax: var(--bereich-men); }
+.f-soc { --ax: var(--bereich-soc); }
 .awd-fuenf { display: inline-flex; gap: 0.15em; justify-content: flex-end; }
 .awd-streifen { display: inline-flex; gap: 0.12em; flex-wrap: nowrap; overflow: hidden; }
 .awd-streifen i { width: 0.55em; height: 1.1em; border-radius: 0.12em; background: rgba(244, 230, 196, 0.1); flex: none; }

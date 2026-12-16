@@ -6,10 +6,10 @@
  */
 .tr2 {
   --u: clamp(9px, min(0.8333vw, 1.36vh), 30px);
-  --pow: #e2574c;
-  --spe: #5fc27a;
-  --men: #5aa2e6;
-  --soc: #e8c34a;
+  --pow: var(--bereich-pow);
+  --spe: var(--bereich-spe);
+  --men: var(--bereich-men);
+  --soc: var(--bereich-soc);
   --z0: #62d394;
   --z1: #e8c34a;
   --z2: #f08a3c;

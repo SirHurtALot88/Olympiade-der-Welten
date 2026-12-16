@@ -6,10 +6,10 @@
  */
 .spr {
   --spr-u: clamp(12.5px, min(0.8333vw, 1.4815vh), 34px);
-  --spr-pow: #e8695c;
-  --spr-spe: #5fcf8f;
-  --spr-men: #62a6ec;
-  --spr-soc: #f0c35a;
+  --spr-pow: var(--bereich-pow);
+  --spr-spe: var(--bereich-spe);
+  --spr-men: var(--bereich-men);
+  --spr-soc: var(--bereich-soc);
   font-size: var(--spr-u);
   display: flex;
   flex-direction: column;

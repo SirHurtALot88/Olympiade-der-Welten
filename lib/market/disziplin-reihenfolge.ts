@@ -18,7 +18,7 @@ export const ACHSEN_REIHENFOLGE: readonly MarktAchse[] = ["pow", "spe", "men", "
 export const DISZIPLINEN_GEORDNET: readonly OfficialDisciplineWeightId[] = ACHSEN_REIHENFOLGE.flatMap((a) => DISZIPLIN_NACH_ACHSE[a]);
 
 /** Achsenfarbe wie in der Klassen-/Kartenfarbe (rot POW, grün SPE, blau MEN, gelb SOC). */
-export const ACHSEN_FARBE_HEX: Record<MarktAchse, string> = { pow: "#ff7a6e", spe: "#5fd68a", men: "#6fb0ff", soc: "#f3cf5a" };
+export const ACHSEN_FARBE_HEX: Record<MarktAchse, string> = { pow: "#e8695c", spe: "#5fcf8f", men: "#62a6ec", soc: "#f0c35a" };
 
 export function achseDerDisziplin(id: string): MarktAchse | null {
   return ACHSEN_REIHENFOLGE.find((a) => (DISZIPLIN_NACH_ACHSE[a] as readonly string[]).includes(id)) ?? null;

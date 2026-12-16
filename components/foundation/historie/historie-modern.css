@@ -11,7 +11,7 @@
   --heim:var(--bc-heim,#f2a03d); --gast:var(--bc-gast,#45b0c9); --gut:var(--bc-gut,#62d394); --warn:var(--bc-warn,#ff6058); --acht:var(--bc-acht,#f3b54a);
   --haus:var(--schrift-haus,var(--bc-haus,"RaniraSeason",Georgia,serif)); --zahl:var(--schrift-zahl,var(--bc-zahl,"Barlow Condensed","Arial Narrow",sans-serif)); --r:.625rem;
   --chris:#F2A03D; --franky:#45B0C9; --ramona:#c9a7ff; --ki:#66738a;
-  --pow:#e2574c; --spe:#5fc27a; --men:#5aa2e6; --soc:#e8c34a; --l1:#f0c35a; --l2:#45B0C9;
+  --pow:var(--bereich-pow); --spe:var(--bereich-spe); --men:var(--bereich-men); --soc:var(--bereich-soc); --l1:#f0c35a; --l2:#45B0C9;
   font-family:var(--zahl); color:var(--tinte);
   font-size:var(--hi-u,clamp(12.5px,min(calc((100vw - 64px) * .008333),calc(100vh * .014815)),34px));
   height:var(--hi-h,calc(100vh - 6rem)); overflow:hidden; background:var(--grund); line-height:1.2; -webkit-font-smoothing:antialiased;
