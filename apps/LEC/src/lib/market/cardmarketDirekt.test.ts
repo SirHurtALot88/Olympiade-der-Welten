@@ -10,7 +10,6 @@ describe("cardmarketNameSlug", () => {
     expect(cardmarketNameSlug("Blue-Eyes White Dragon")).toBe("Blue-Eyes-White-Dragon");
   });
   it("andere Sonderzeichen: kein Direktlink", () => {
-    expect(cardmarketNameSlug("Number 39: Utopia")).toBeNull();
     expect(cardmarketNameSlug("Evil★Twin")).toBeNull();
   });
 });
@@ -50,5 +49,12 @@ describe("cardmarketDirektLink", () => {
     expect(cardmarketDirektLink(row, "25th-Anniversary-Rarity-Collection-II/Ghost-Ogre-Snow-Rabbit-V2-Ultra-Rare", 1)).toBe(
       "https://www.cardmarket.com/de/YuGiOh/Products/Singles/25th-Anniversary-Rarity-Collection-II/Ghost-Ogre-Snow-Rabbit-V2-Ultra-Rare?sellerCountry=7&language=3&minCondition=2&amount=1"
     );
+  });
+});
+
+describe("cardmarketNameSlug: Satzzeichen", () => {
+  it("laesst Komma, Doppelpunkt, Ausrufe- und Fragezeichen weg", () => {
+    expect(cardmarketNameSlug("Promethean Princess, Bestower of Flames")).toBe("Promethean-Princess-Bestower-of-Flames");
+    expect(cardmarketNameSlug("Number 39: Utopia")).toBe("Number-39-Utopia");
   });
 });

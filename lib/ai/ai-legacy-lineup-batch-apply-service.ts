@@ -1605,6 +1605,8 @@ export function buildAiLegacyLineupModifiers(
     slots: planSlots,
     // Farbregel-Prototyp (17.11., Standard AUS): ohne OLY_FORMKARTEN_FARBREGEL bleibt der Plan der alte.
     ...(isFormkartenFarbregelEnabled() ? { farbregel: farbregelAusRegeln(context.formMoralRegeln) ?? resolveFormkartenFarbregel() } : {}),
+    // Stempel `formkartenStaerke` (16.12.): Minuskarten gleichmaessig ueber die Saison, damit etwa halb so viele Minus- wie Pluskarten gespielt werden.
+    ...(context.formMoralRegeln?.staerke ? { minusVerteilen: true } : {}),
   });
   const plannedCardIdsBySide: Record<"d1" | "d2", Set<string>> = {
     d1: getPlannedCardIdsForSlot(formCardSeasonPlan, currentMatchdayIndex, "d1"),

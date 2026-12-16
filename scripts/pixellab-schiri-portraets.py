@@ -42,7 +42,7 @@ SCHIRIS = {
     "brando-bizeps": dict(name="Brando Bizeps", rasse="Mensch", geschlecht="m", zug="showman", saat=4004,
         text="Oberkoerperfreier Muskelberg, der nach jedem Pfiff posiert; das Publikum liebt ihn, die Spielregeln kennt er nur ungefaehr.",
         prompt=("very muscular shirtless human man referee, bare broad chest and huge arms, square chiseled jaw, short dark hair, strong brow, confident grin, "
-                "wearing only a black and white striped armband on the upper arm and a whistle on a cord around his neck, a yellow card held up in one hand, flexing pose")),
+                "wearing only a black and white striped armband on the upper arm and a whistle on a cord around his neck, both hands down at his sides flexing, a small yellow card tucked into the waistband of his black trousers visible at the bottom edge of the picture, no card in his hands")),
     "silvaris-blattwind": dict(name="Silvaris Blattwind", rasse="Elfe", geschlecht="w", zug="regelfuchs", saat=4005,
         text="Kennt Absatz 4, Unterabsatz 17 auswendig und pfeift auch, wenn niemand etwas getan hat, nur weil ein Zusatz es erlaubt.",
         prompt=("elegant female high elf referee, pale skin, long pointed ears, sharp green eyes behind a thin monocle, silver-blonde hair in a tight braid, "

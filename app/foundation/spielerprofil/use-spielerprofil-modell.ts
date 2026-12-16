@@ -23,6 +23,8 @@ import { marketabilityFuerSpieler, type MarktMarketabilitySicht } from "@/lib/ma
 import { baueFormMoralAnzeige, moralUrsachen, type FormMoralAnzeige } from "@/lib/lineups/form-moral-anzeige";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import type { PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
+import { charakterAnzeigeFuer, type CharakterAnzeige } from "@/lib/persoenlichkeit/persoenlichkeit-anzeige";
+import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
 
 export type SpielerprofilModell = {
   gameState: GameState | null;
@@ -43,6 +45,11 @@ export type SpielerprofilModell = {
   disziplinLabel: (id: string) => string;
   /** Kollegen im Kader (für Blättern), in Kaderreihenfolge. */
   kaderIds: string[];
+  /**
+   * Charakter des Spielers (Persönlichkeitswerte, Scheibe A, 16.12.): `null`, solange die Regel `persoenlichkeitsRegel` im Spielstand nicht „neu“ ist
+   * (dann sieht das Profil aus wie bisher). Zahlen nur bei Spielern des Teams des aktiven Managers, fremde je nach Aufdeckung nur Begriff und Beiwort.
+   */
+  charakter: CharakterAnzeige | null;
 };
 
 /**
@@ -71,6 +78,10 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
       gameState && data.teamId
         ? gameState.rosters.filter((eintrag) => eintrag.teamId === data.teamId).map((eintrag) => eintrag.playerId)
         : [];
+    const regelAn = gameState ? persoenlichkeitsRegelFuer(gameState) === "neu" : false;
+    const spieler = regelAn ? gameState?.players.find((eintrag) => eintrag.id === data.playerId) ?? null : null;
+    const eigen = Boolean(data.teamId && betrachterTeamId && data.teamId === betrachterTeamId);
+    const charakter = spieler ? charakterAnzeigeFuer(spieler, eigen, data.revealConfidencePct) : null;
     return {
       gameState,
       nebel,
@@ -87,6 +98,7 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
       kulisseUrl: einsatzlisteKulisseBild(beste),
       disziplinLabel: (id: string) => namen.get(id) ?? id,
       kaderIds,
+      charakter,
     };
   }, [data, gameState, betrachterTeamId]);
 }

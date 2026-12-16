@@ -306,8 +306,8 @@ describe("Abgleich Arena-HUD, Runde 2 (29.11.)", () => {
     expect(quelle).toContain("if (fokusBrett != null) return l.find((x) => x.brett === fokusBrett)?.key ?? null;");
     expect(motor).toContain('(tnDoppel?"Doppel · ":"")+"Duell "+(Math.max(0,tnSchluessel.indexOf(tnDuell))+1)+" von "+tnSchluessel.length');
   });
-  it("4. Wertungsband: der Satz bricht zweizeilig um statt abgeschnitten zu werden", () => {
-    expect(css).toMatch(/\.mass \.satz\{white-space:normal;[^}]*-webkit-line-clamp:2/);
+  it("4. Wertungsband: der Satz bricht (bis dreizeilig) um statt abgeschnitten zu werden", () => {
+    expect(css).toMatch(/\.mass \.satz\{white-space:normal;[^}]*-webkit-line-clamp:3/);
   });
   it("5. Spieler ohne Portraet: Initialen statt leerem Feld", () => {
     expect(quelle).toContain('<span className={`por leerb ini ${cls ?? ""}`} aria-hidden="true"><i>{initialen(name)}</i></span>');

@@ -6,7 +6,7 @@ import { EBAY_TITLE_MAX, hasDeutschWord } from "../traffic/titleCheck";
 import { startOfBerlinDay } from "../orders/days";
 import { seededRandom, splitByLot } from "./split";
 
-export type TestKind = "ehrlichkeit" | "kleinpreis" | "deutsch" | "auslandsporto" | "pruefpunkte";
+export type TestKind = "ehrlichkeit" | "kleinpreis" | "deutsch" | "auslandsporto" | "pruefpunkte" | "sichtbarkeit" | "spartest";
 export type TestStatus = "angelegt" | "laufend" | "beendet" | "verworfen";
 export type TestAktion = "umgestellt" | "beenden" | "verwerfen";
 
@@ -16,10 +16,12 @@ export const KIND_NAME: Record<TestKind, string> = {
   deutsch: "„Deutsch“ im Titel",
   auslandsporto: "Auslandsporto",
   pruefpunkte: "Prüfpunkte einmalig",
+  sichtbarkeit: "Sichtbarkeitstest Anzeigensatz",
+  spartest: "Renner-Spartest Anzeigensatz",
 };
 
 /** Laufzeit in Wochen je Test-Typ. */
-export const KIND_WEEKS: Record<TestKind, number> = { ehrlichkeit: 4, kleinpreis: 6, deutsch: 6, auslandsporto: 8, pruefpunkte: 52 };
+export const KIND_WEEKS: Record<TestKind, number> = { ehrlichkeit: 4, kleinpreis: 6, deutsch: 6, auslandsporto: 8, pruefpunkte: 52, sichtbarkeit: 5, spartest: 1 };
 
 export const STATUS_NAME: Record<TestStatus, string> = { angelegt: "wartet auf Umstellung", laufend: "läuft", beendet: "beendet", verworfen: "verworfen" };
 

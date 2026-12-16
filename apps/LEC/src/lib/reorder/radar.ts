@@ -5,6 +5,7 @@
  */
 import { cleanTitle } from "../dashboard/board";
 import { verkaufstempoMonat } from "../dashboard/pace";
+import { bestellMengeFuer, REORDER_RULES } from "../dashboard/reorder";
 
 const TAG = 86_400_000;
 /** Mittlere Monatslänge in Tagen (für Stück je Monat). */
@@ -17,8 +18,6 @@ export const RADAR_REGELN = {
   rennerMinMonate: 3,
   /** Fenster für Stückzahl und Tempo. */
   jahrTage: 365,
-  /** Tempo wird über die Tage mit Bestand gerechnet, aber höchstens auf so wenige Tage hochgerechnet (sonst explodiert es bei kurzem Bestand). */
-  minBestandTageTempo: 30,
   /** Bald leer: Reichweite unter so vielen Wochen (Lieferzeit plus Puffer). */
   baldLeerWochen: 6,
   /** Reichweite unter so vielen Tagen zeigt die Liste rot, sonst gelb bis zur Grenze. */
@@ -41,8 +40,8 @@ export const RADAR_REGELN = {
   andereVersionFaktor: 0.5,
   /** Monate im Verlauf. */
   verlaufMonate: 12,
-  /** Bestellmenge ohne Soll-Bestand: so viele Monate Tempo sollen danach im Lager sein (wie `REORDER_RULES.orderCoverMonths`). */
-  mengeMonate: 3,
+  /** Bestellmenge ohne Soll-Bestand: so viele Monate Tempo sollen danach im Lager sein (dieselbe Zahl wie `REORDER_RULES.orderCoverMonths`). */
+  mengeMonate: REORDER_RULES.orderCoverMonths,
 } as const;
 
 export interface RadarVerkauf {
@@ -182,11 +181,22 @@ export function leerSeitTagen(stock: number, moves: { at: Date | string; before:
  * Gibt es keine Bewegungen: ist der Bestand heute 0, gilt der Artikel ab dem letzten Verkauf als leer (ohne Verkauf: das ganze Fenster), sonst als durchgehend vorrätig.
  * Ein Bestand von 0 ohne erkennbaren Beginn (nur Bewegungen davor) wird ab dem letzten Verkauf als leer angenommen.
  */
-export function bestandTage(stock: number, moves: { at: Date | string; before: number; after: number }[], lastSoldAt: Date | string | null | undefined, now: Date, fensterTage: number): number {
+export function bestandTage(
+  stock: number,
+  moves: { at: Date | string; before: number; after: number }[],
+  lastSoldAt: Date | string | null | undefined,
+  now: Date,
+  fensterTage: number,
+  /** Verkaufszeitpunkte: ein Verkauf beweist Bestand. Eine „leere“ Strecke aus den Bewegungen, in der verkauft wurde, gilt erst ab dem letzten Verkauf darin als leer (Bewegungen lückenhaft, z. B. vor Beginn der Erfassung). */
+  verkaeufe: { soldAt: Date | string }[] = []
+): number {
   const ende = now.getTime();
   const start = ende - fensterTage * TAG;
   const letzter = lastSoldAt ? new Date(lastSoldAt).getTime() : null;
   const leerBis = (von: number) => Math.max(0, ende - Math.max(start, von));
+  const verkaufZeiten = verkaeufe.map((v) => new Date(v.soldAt).getTime()).filter((t) => !Number.isNaN(t));
+  /** Beginn der leeren Zeit: frühestens nach dem letzten Verkauf in (von, bis]. */
+  const leerAb = (von: number, bis: number) => verkaufZeiten.reduce((m, t) => (t > m && t <= bis ? t : m), von);
   const sorted = moves.map((m) => ({ at: new Date(m.at).getTime(), before: m.before, after: m.after })).filter((m) => !Number.isNaN(m.at) && m.at <= ende).sort((a, b) => a.at - b.at);
   if (sorted.length === 0) {
     if (stock > 0) return fensterTage;
@@ -199,14 +209,14 @@ export function bestandTage(stock: number, moves: { at: Date | string; before: n
   for (const m of sorted.filter((x) => x.at >= start)) {
     if (m.after <= 0 && m.before > 0 && leerSeit === null) leerSeit = m.at;
     else if (m.after > 0 && m.before <= 0 && leerSeit !== null) {
-      leerMs += m.at - leerSeit;
+      leerMs += Math.max(0, m.at - leerAb(leerSeit, m.at));
       leerSeit = null;
     }
   }
   if (stock <= 0) {
     // Heute leer: offene Leer-Zeit bis jetzt; fehlt der Beginn (Bewegungen widersprechen dem Bestand), gilt der letzte Verkauf als Beginn.
     const von = leerSeit ?? (letzter !== null && !Number.isNaN(letzter) ? Math.max(start, letzter) : start);
-    leerMs += ende - von;
+    leerMs += Math.max(0, ende - leerAb(von, ende));
   } else if (leerSeit !== null) {
     // Heute Bestand, aber offene Leer-Zeit in den Bewegungen: Bewegungen unvollständig, die offene Zeit zählt nicht.
     leerSeit = null;
@@ -231,9 +241,7 @@ const summe = (v: RadarVerkauf[], von: number, bis: number) => v.filter((x) => x
 
 /** Bestellmenge: Soll-Bestand minus Bestand, sonst Tempo × 3 Monate (mindestens Mindestbestand + 1) minus Bestand; mindestens 1 (wie `qtyFor` der Nachbestell-Regel). */
 export function bestellMenge(a: Pick<RadarArtikel, "stock" | "desiredStock" | "minStock">, tempoMonat: number): number {
-  if (a.desiredStock !== null && a.desiredStock > a.stock) return a.desiredStock - a.stock;
-  const target = Math.max(Math.ceil(tempoMonat * RADAR_REGELN.mengeMonate), (a.minStock ?? 0) + 1, 1);
-  return Math.max(1, target - Math.max(a.stock, 0));
+  return bestellMengeFuer(a, tempoMonat);
 }
 
 /** „ca. 10 Tage“ bzw. „ca. 4 Wochen“. */
@@ -289,7 +297,7 @@ export function baueRadar(artikel: RadarArtikel[], now: Date): Radar {
     }
 
     // Dieselbe Rechnung wie die Artikelseite (verkaufstempoMonat), damit „bald leer“ und „reicht X Monate“ übereinstimmen.
-    const tempoMonat = verkaufstempoMonat(a.verkaeufe, a.bestandTage365, now, { spanDays: R.jahrTage, minBestandTage: R.minBestandTageTempo });
+    const tempoMonat = verkaufstempoMonat(a.verkaeufe, a.bestandTage365, now, { spanDays: R.jahrTage });
     const leer = a.stock <= 0;
     const reichweiteTage = leer || tempoMonat <= 0 ? null : (a.stock / tempoMonat) * MONAT_TAGE;
     const gesnoozed = a.snoozeUntil !== null && a.snoozeUntil.getTime() > nowMs;
@@ -399,7 +407,7 @@ export function radarRegelTexte(): { titel: string; text: string }[] {
   return [
     { titel: "Renner", text: `mindestens ${R.rennerMinStueck} Verkäufe im Jahr, verteilt auf mindestens ${R.rennerMinMonate} Monate. Ein einzelner Großeinkauf zählt also nicht.` },
     { titel: "Mindestgewinn", text: `Jetzt nachbestellen und Bald leer nur, wenn dir mindestens ${R.minEntgehtWoche.toFixed(2).replace(".", ",")} € Gewinn je Woche entgehen; darunter steht der Renner bei den Gelegenheitsverkäufen.` },
-    { titel: "Ausverkauft", text: "Gemessen wird das Tempo der Zeit, in der die Karte da war. Leere Tage machen einen Renner nicht zum Ladenhüter." },
+    { titel: "Ausverkauft", text: "Gemessen wird das Tempo der Zeit, in der die Karte da war (höchstens doppelt so hoch wie über das ganze Jahr). Leere Tage machen einen Renner nicht zum Ladenhüter." },
     { titel: "Bald leer", text: `Bestand reicht beim jetzigen Tempo keine ${R.baldLeerWochen} Wochen mehr (Lieferzeit plus Puffer).` },
     { titel: "Ausgelaufen", text: `früher mindestens ${R.ausgelaufenFruehMinStueck} Verkäufe, seit ${R.ausgelaufenTage} Tagen keiner, obwohl an mindestens ${R.ausgelaufenMinBestandTage} dieser Tage Bestand da war.` },
     { titel: "Andere Version vorrätig", text: "(gleicher Kartenname, anderes Set oder andere Seltenheit) senkt die Dringlichkeit: der Gewinn, der entgeht, zählt für die Reihenfolge nur zur Hälfte." },

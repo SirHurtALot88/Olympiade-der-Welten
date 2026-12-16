@@ -59,6 +59,17 @@ export interface ReorderResult {
   skipReason: string | null;
 }
 
+/**
+ * Die EINE Bestellmenge (Artikelseite, Aufgaben und Einkauf-Radar): Soll-Bestand aus Billbee, sonst so viel, dass danach
+ * `orderCoverMonths` Monate Tempo im Lager sind (gerundet, nicht aufgerundet: bei 1,1 Stück je Monat 3 statt 4), mindestens Mindestbestand + 1.
+ */
+export function bestellMengeFuer(a: { stock: number; desiredStock: number | null; minStock: number | null }, paceMonth: number): number {
+  if (a.desiredStock !== null && a.desiredStock > a.stock) return a.desiredStock - a.stock;
+  const byPace = Math.round(Math.max(0, paceMonth) * REORDER_RULES.orderCoverMonths);
+  const target = Math.max(byPace, (a.minStock ?? 0) + 1, 1);
+  return Math.max(1, target - Math.max(a.stock, 0));
+}
+
 export function assessReorder(i: ReorderInput): ReorderResult {
   const none: ReorderResult = { due: false, reason: null, qty: null, snoozedUntil: null, reorderedAt: i.reordered ? i.reordered.at.toISOString() : null, reorderedQty: i.reordered?.qty ?? null, skipReason: null };
   if (!i.active) return none;
@@ -66,12 +77,7 @@ export function assessReorder(i: ReorderInput): ReorderResult {
   if (i.discontinuedAt && !(i.lastSoldAt && i.lastSoldAt.getTime() > i.discontinuedAt.getTime())) return none;
   const snoozed = i.snoozeUntil !== null && i.snoozeUntil.getTime() > i.now.getTime();
   const snoozedUntil = snoozed ? i.snoozeUntil!.toISOString() : null;
-  const qtyFor = (stock: number) => {
-    if (i.desiredStock !== null && i.desiredStock > stock) return i.desiredStock - stock;
-    const byPace = Math.ceil((i.paceMonth ?? 0) * REORDER_RULES.orderCoverMonths);
-    const target = Math.max(byPace, (i.minStock ?? 0) + 1, 1);
-    return Math.max(1, target - Math.max(stock, 0));
-  };
+  const qtyFor = (stock: number) => bestellMengeFuer({ stock, desiredStock: i.desiredStock, minStock: i.minStock }, i.paceMonth ?? 0);
 
   const belowMin = (i.minStock ?? 0) > 0 && i.stock <= (i.minStock as number);
   const computedBasis = i.units365 > 0 && (i.stock <= 0 || (i.coverMonths !== null && i.coverMonths <= REORDER_RULES.coverMonthsDue));

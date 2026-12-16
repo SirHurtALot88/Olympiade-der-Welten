@@ -14,8 +14,10 @@ const DATA = data as unknown as DirektData;
 /** Cardmarket-Schreibweise eines Produktnamens in der Adresse: Apostroph und & entfallen, Leerzeichen werden zu Bindestrichen.
  * null bei anderen Sonderzeichen (Verhalten dort ungeprueft: dann lieber die Suche). */
 export function cardmarketNameSlug(name: string): string | null {
-  if (!/^[A-Za-z0-9 '’&-]+$/.test(name)) return null;
-  const s = name.replace(/['’]/g, "").replace(/&/g, " ").trim().split(/\s+/).join("-").replace(/-{2,}/g, "-");
+  // Komma, Doppelpunkt, Ausrufe- und Fragezeichen entfallen in der Adresse (Chris 16.12.: "Promethean Princess, Bestower of Flames")
+  const plain = name.replace(/[,:!?]/g, "");
+  if (!/^[A-Za-z0-9 '’&-]+$/.test(plain)) return null;
+  const s = plain.replace(/['’]/g, "").replace(/&/g, " ").trim().split(/\s+/).join("-").replace(/-{2,}/g, "-");
   return s.length > 0 ? s : null;
 }
 

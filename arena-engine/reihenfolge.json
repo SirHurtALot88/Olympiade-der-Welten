@@ -524,6 +524,13 @@
       "inhalt": "Fechten: stepFechten, Treffer-Treppe, Buehnenbild (zeichneFechten), Enthuellung (fechtenEnthuellungPeriode/-Treffer), Bau (fechtenGefechtAuswerten, fechtenStaffelBauen)"
     },
     {
+      "datei": "44-11-fechten-planke.js",
+      "anker": "  // ================== FECHTEN: PLANKE MIT WORTG",
+      "davor": 0,
+      "disziplinen": ["fechten"],
+      "inhalt": "Fechten Planke mit Wortgefecht (Stempel fechtenPlanke): Front und Durchgaenge, Wortgang mit Torment/Awareness/Gunst, Trefferchance-Bonus, laufender Stand, Messhebel und Sonde"
+    },
+    {
       "datei": "44-07-tennis-schritt-platz-zeichnen.js",
       "anker": "  // ================== TENNIS BEWEGT SICH (s",
       "davor": 0,
@@ -778,6 +785,13 @@
       "davor": 0,
       "disziplinen": ["time-trial"],
       "inhalt": "Zeitfahren Strecken-Abschnitte S2 (Frostpass, nur mit Stempel streckenAbschnitte): Abschnitte je Etappe aus der Saat (Schnee, Eis, Engstelle, Nadeloehr, Ueberholstelle), Tempo und Kraft im Schnee, Eis vorsichtig oder Risiko, Stau und Tackle nach Koerpergroesse, Einfaerbung des Weges, Felsen"
+    },
+    {
+      "datei": "61-14-zeitfahren-schiri.js",
+      "anker": "  // ==================== ZEITFAHREN: SCHIRI (15.12., Baustein B3 angedockt)",
+      "davor": 0,
+      "disziplinen": ["time-trial"],
+      "inhalt": "Zeitfahren Schiri (B3 angedockt, nur mit Stempel schiriRegel): Kern-Port, Schiri am Wegrand, Urteil bei Rausschub/Sturz/Abprall (Zeitstrafe = Zuschlag, Platzverweis = Ausscheiden), Figur, Pfiff, Karte, Einblender, Sonde zfSchiri, Hebel schiriQa"
     },
     {
       "datei": "61-07-climbing-wand-kulisse.js",
@@ -1093,6 +1107,13 @@
       "davor": 0,
       "disziplinen": ["tdm"],
       "inhalt": "TDM-Regie P5 (hash-aus): Ereignisstrom des Gefechts fuer die Kern-Regie, Regie-Kamera (Zoom, Fahrt, Schnitt) in kernBuehneBereit, kleines Fenster, freier Modus (Klick, Esc), Lesesonde regieStand, sondenTdmRegie"
+    },
+    {
+      "datei": "82-05-tdm-schiri.js",
+      "anker": "  // SCHIEDSRICHTER IM TDM (Baustein P10, 15.12.;",
+      "davor": 1,
+      "disziplinen": ["tdm"],
+      "inhalt": "Schiri im TDM (P10): Kern-Port (Pool Okto/Brando, Wahrnehmung, Strafen), Pruefung von Rempler/Block/Nahkampf-Treffer im Respawn-Gefecht, Zeitstrafe und Platzverweis; Anzeige (hash-aus): Schiri-Figur, Pfiff, Karte, Einblender"
     },
     {
       "datei": "83-01-minidm-ffa.js",

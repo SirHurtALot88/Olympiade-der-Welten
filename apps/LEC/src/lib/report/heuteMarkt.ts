@@ -20,7 +20,7 @@ import { cardmarketDirektPfad } from "../market/cardmarketDirekt";
 import { rarityFromTitle } from "../market/rarity";
 
 /** Was die Zeilen aus dem Sortiment brauchen. */
-export type HeuteRow = Pick<SortimentRow, "articleId" | "nameRaw" | "codeName" | "setCode" | "rarity" | "active" | "hidden" | "stock" | "listingVk" | "currentEk" | "ek" | "perMonth" | "stockMonthsCover" | "lifecycle" | "market" | "sortiment" | "lastSoldAt" | "windows" | "listedDays">;
+export type HeuteRow = Pick<SortimentRow, "articleId" | "nameRaw" | "codeName" | "setCode" | "rarity" | "active" | "hidden" | "stock" | "listingVk" | "currentEk" | "ek" | "perMonth" | "stockMonthsCover" | "lifecycle" | "market" | "cmPfad" | "sortiment" | "lastSoldAt" | "windows" | "listedDays">;
 
 export interface ZeilenKontext {
   rows: ReadonlyMap<string, HeuteRow>;
@@ -51,10 +51,10 @@ export const letzterEk = (row: HeuteRow | undefined, einkauf: number | undefined
 };
 
 /** Cardmarket-Link wie im Drawer (Chris 11.12.: „die CM-Links laufen heute oft ins Leere“): Direktlink auf die Seltenheit, wo bekannt, sonst die Suche. */
-export function safeCm(row: Pick<HeuteRow, "setCode" | "nameRaw" | "codeName">): string | null {
+export function safeCm(row: Pick<HeuteRow, "setCode" | "nameRaw" | "codeName"> & { cmPfad?: string | null }): string | null {
   try {
     const pack = cleanTitle(row.nameRaw).pack;
-    const pfad = cardmarketDirektPfad(row.setCode, rarityFromTitle(row.nameRaw));
+    const pfad = cardmarketDirektPfad(row.setCode, rarityFromTitle(row.nameRaw)) ?? row.cmPfad ?? null;
     return pfad ? cardmarketDirektLink(row, pfad, pack) : cardmarketLink(row, pack);
   } catch {
     return null;

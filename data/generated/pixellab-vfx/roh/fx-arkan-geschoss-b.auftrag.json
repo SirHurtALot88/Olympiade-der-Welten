@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. An arcane bolt flying to the right: a glowing round orb of violet and magenta magic energy with a bright white core and swirling shine, and a long comet tail of violet light with glowing rune-like sparks behind it, the tail and sparks animate and change shape in every frame, about 64 pixels wide and 24 pixels tall.",
+ "artist": "lite",
+ "job": "baed27ef-301e-49ae-8201-05abc66a57c3",
+ "effect_id": "f50f807c-2720-4bc1-9c6c-cdcce7add2a0",
+ "quoted": 1,
+ "generationen_abgerechnet": 2.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 24,
+  "w": 64
+ },
+ "frames": 8,
+ "fps": 12,
+ "loop": true,
+ "anchor": {
+  "x": 32,
+  "y": 12,
+  "kind": "origin"
+ },
+ "message": "An arcane bolt on a 64x24 canvas: a violet-magenta orb with a white core and a swirling shine on its right, a long violet comet tail streaming left, and small rune sparks drifting behind it. It is a seamless 8-frame loop at 12 fps, with the tail and sparks reshaping each frame. Try the Tail and Runes counts for a denser or sparser trail.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=f50f807c-2720-4bc1-9c6c-cdcce7add2a0"
+}

@@ -304,6 +304,7 @@
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.ttfokus,
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.planzeile,
 .oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.hud-einblender,
+.oly-battle-arena[data-hud-erlebnis="1"] #p2 .rennplanzeile[data-leer="1"],
 .oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.hud-karte,
 .oly-battle-arena[data-hud-erlebnis="1"] #p2 .hud-bedien [data-hud-aktion="karte"],
 .oly-battle-arena[data-hud-erlebnis="1"] #p2 .hud-bedien [data-hud-aktion="filter"],
@@ -351,6 +352,26 @@
 .oly-arena-buehne-bedien .ohe-groesse>.btn.an{background:rgba(240,195,90,.2);color:var(--gold);border-color:rgba(240,195,90,.55)}
 .oly-arena-buehne-bedien .ohe-groesse>.btn.an kbd{color:var(--gold);border-color:rgba(240,195,90,.5)}
 .oly-arena-buehne-bedien .ohe-groesse>.btn kbd{display:inline-block!important;font-variant-numeric:tabular-nums}
+/* TESTANSICHT (16.12., Battle Arena ohne Spieltag): dort gibt es keinen Bedien-Platz oben; die HUD-Knoepfe bleiben in der Leiste des Motors und brauchen dieselben Masse und Farben. */
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien{--gold:#f0c35a;--tinte:#eef2f8;--leise:#9aa7ba;--stumm:#66738a;--creme:#f4e6c4;--linie:rgba(244,230,196,.13);--linie-2:rgba(244,230,196,.30);--flaeche-3:#1a2231;--zahl:var(--schrift-zahl,"Barlow Condensed"),"Roboto Condensed","Arial Narrow",Arial,sans-serif}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien{display:inline-flex;align-items:center;gap:4px;margin-left:4px;padding-left:10px;border-left:1px solid var(--linie)}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien .ohe-tr,.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien .ohe-grp{display:none}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien>.btn{padding:0 9px;gap:5px}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien>.btn>span{display:inline-flex;align-items:center;gap:5px}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien .ohe-ic{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien kbd{font:600 11px/1 var(--zahl);color:var(--stumm);border:1px solid var(--linie-2);border-radius:3px;padding:2px 4px;letter-spacing:0;margin:0}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien>.btn.an{background:rgba(240,195,90,.2);color:var(--gold);border-color:rgba(240,195,90,.55)}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien>.btn.an kbd{color:var(--gold);border-color:rgba(240,195,90,.5)}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien>.ohe-groesse{position:relative;display:inline-flex}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .ohe-groesse>.btn{padding:0 9px;gap:5px}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .ohe-groesse>.btn>span{display:inline-flex;align-items:center;gap:5px}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .ohe-groesse>.btn.an{background:rgba(240,195,90,.2);color:var(--gold);border-color:rgba(240,195,90,.55)}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .ohe-groesse>.btn.an kbd{color:var(--gold);border-color:rgba(240,195,90,.5)}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .ohe-groesse>.btn kbd{display:inline-block!important;font-variant-numeric:tabular-nums}
+/* TESTANSICHT: die Bedienleiste liegt nicht mehr ueber dem Hoehenprofil (Zeitfahren/Rundfahrt, Streifen am unteren Leinwandrand), sondern in einem eigenen
+   Randstreifen unter der Leinwand. Der Streifen ist Teil der Hauptspalte (padding-bottom von .arenaHaupt), die Leinwandbreite rechnet ihn also mit. 16.12.: eine Zeile ueber die ganze Breite (der schwebende Knopf „Spieltagsergebnisse“ ist weg), bei knapper Breite ohne Tastenkuerzel. */
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"]:not([data-hud-pod="mini-dm"]) #p2 .arenaHaupt{padding-bottom:calc(3.2*var(--r) + 44px)}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"]:not([data-hud-pod="mini-dm"]) #p2 .arenaraum>.ctrl{bottom:-42px;right:16px;left:auto;flex-wrap:nowrap;white-space:nowrap}
 .ohe-groesse-pop{position:fixed;z-index:2000;width:260px;padding:12px 14px 14px;border-radius:10px;--linie-2:rgba(244,230,196,.30);--gold:#f0c35a;--creme:#f4e6c4;--tinte:#eef2f8;--leise:#9aa7ba;--stumm:#66738a;--acht:#f3b54a;--glas2:rgba(18,24,36,.96);--zahl:var(--schrift-zahl,"Barlow Condensed"),"Roboto Condensed","Arial Narrow",Arial,sans-serif;
   background:var(--glas2);border:1px solid var(--linie-2);box-shadow:0 10px 30px rgba(0,0,0,.55);font-family:var(--zahl);color:var(--tinte);text-transform:none;letter-spacing:0;text-align:left}
 .ohe-groesse-pop .ohe-groesse-kopf{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
@@ -439,7 +460,8 @@
 .oly-hud-erlebnis .sk .pw .por.ini{font-size:calc(1.1*var(--r))}
 /* Wertungsband: der Satz bricht in eine zweite Zeile um, statt abgeschnitten zu werden. */
 .oly-hud-erlebnis .mass{height:auto;min-height:calc(2.1*var(--r));padding-top:calc(.2*var(--r));padding-bottom:calc(.2*var(--r))}
-.oly-hud-erlebnis .mass .satz{white-space:normal;line-height:1.15;font-size:calc(.84*var(--r));display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.oly-hud-erlebnis .mass .satz{white-space:normal;line-height:1.15;font-size:calc(.84*var(--r));display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.oly-hud-erlebnis .mass .satz .folge{font-weight:700;color:var(--ink,#fff)}
 .oly-hud-erlebnis .mass .mk,.oly-hud-erlebnis .mass .e1,.oly-hud-erlebnis .mass .zinfo{flex:none;white-space:nowrap}
 /* Zeitfahren (Ein Mass): Zeitsummen nur als Info neben dem Ergebnis. */
 .oly-hud-erlebnis .mass .zinfo{color:var(--stumm);font-size:calc(.8*var(--r))}
@@ -630,6 +652,8 @@ body:has(.oly-arena-buehne[data-voll="1"])>*:not(.oly-arena-buehne){max-height:1
 .oly-hud-erlebnis:has(.sb.zf) .einb{top:calc(20*var(--r))}
 /* Zeitfahren: der Einblender steht unter der Legende des Bandes (top 20r), die Meldung des Motors rutscht darunter, nie darüber. */
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-zf][data-hud-einb] #p2 .arenaraum>.bbugcallout{top:calc(9.4*var(--r))!important}
+/* Auch unter dem Einblender des Zeitfahrens (.zfeinb: Schiri, Angriff, Beziehung ...) steht die Meldung des Motors darunter; vorher nur beim On-Fire-Einblender, sonst lag sie halb unter der Gruppenleiste (15.12., Schiri-Aufnahme). */
+.oly-arena-buehne[data-voll="1"]:has(.oly-hud-erlebnis .zfeinb.auf) .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-zf] #p2 .arenaraum>.bbugcallout{top:calc(9.4*var(--r))!important}
 
 /* ZEITFAHREN, ANZEIGE SCHEIBEN 2 UND 3 (14.12., Entwurf docs/design/zeitfahren-anzeige-13-12.md 3.4 bis 3.6, Mockup public/mockups/zeitfahren-anzeige-13-12.html):
    Einblender der Rennmomente, Balken „gegen die Uhr“, Gesamttabelle (Tab, Regie in ruhigen Phasen, Endstand) mit Kette und Team-Rechnung. */
@@ -638,6 +662,10 @@ body:has(.oly-arena-buehne[data-voll="1"])>*:not(.oly-arena-buehne){max-height:1
 .oly-hud-erlebnis .zfeinb.zz{--ez:#2f8a63}
 .oly-hud-erlebnis .zfeinb.best{--ez:#b8860b}
 .oly-hud-erlebnis .zfeinb.knapp{--ez:#c2610c}
+.oly-hud-erlebnis .zfeinb.angriff{--ez:#c2410c}
+.oly-hud-erlebnis .zfeinb.freund{--ez:#2f78c4}
+.oly-hud-erlebnis .zfeinb.rivale{--ez:#b4232a}
+.oly-hud-erlebnis .zfeinb.schiri{--ez:#c99a12}
 .oly-hud-erlebnis .zfeinb.letzter,.oly-hud-erlebnis .zfeinb.fest{--ez:#7a2f9a}
 .oly-hud-erlebnis .zfeinb .por{width:calc(4*var(--r));height:calc(4*var(--r));border-radius:calc(.3*var(--r));border:2px solid #fff;align-self:center}
 .oly-hud-erlebnis .zfeinb .zfe-text{align-self:center;min-width:0}
@@ -769,3 +797,46 @@ body:has(.oly-arena-buehne[data-voll="1"])>*:not(.oly-arena-buehne){max-height:1
 .oly-hud-erlebnis .zfrollen .zfrl i{display:inline-block;width:calc(.22*var(--r));height:calc(.8*var(--r));border-radius:calc(.08*var(--r))}
 .oly-hud-erlebnis .zfleg.zfrollen{padding-top:0}
 .oly-hud-erlebnis .zfleg.zfrollen .zfrl i{width:calc(.22*var(--r));height:calc(.8*var(--r));margin:0;border-radius:calc(.08*var(--r))}
+
+/* RUNDFAHRT, FELD-ETAPPE (R7, 15.12., Mockup public/mockups/zeitfahren-rundfahrt-14-12.html „Gruppenleiste“): Gruppen von vorn nach hinten über dem Rangband, Abstand in Sekunden dazwischen. */
+.oly-hud-erlebnis .zfgl{display:flex;align-items:stretch;gap:calc(.3*var(--r));height:calc(3.5*var(--r));padding:calc(.45*var(--r)) calc(.5*var(--r)) 0}
+.oly-hud-erlebnis .zfgl .gr{position:relative;display:flex;flex-direction:column;justify-content:center;gap:calc(.14*var(--r));padding:calc(.12*var(--r)) calc(.5*var(--r)) calc(.2*var(--r));border-radius:calc(.25*var(--r));border:1px solid var(--linie);background:rgba(18,24,36,.8);min-width:0;flex:0 1 auto;white-space:nowrap;overflow:hidden;line-height:1.1}
+.oly-hud-erlebnis .zfgl .gr.feld{flex:1 1 auto}
+.oly-hud-erlebnis .zfgl .gr.nach small{color:#8cc8ff}
+.oly-hud-erlebnis .zfgl.eng .lue::before,.oly-hud-erlebnis .zfgl.eng .lue::after{content:none}
+.oly-hud-erlebnis .zfgl.eng .gr{padding-left:calc(.35*var(--r));padding-right:calc(.35*var(--r))}
+.oly-hud-erlebnis .zfgl .gr small{overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .zfgl .gr small{font-size:calc(.64*var(--r));letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--leise)}
+.oly-hud-erlebnis .zfgl .gr.spitze{border-color:#ff8a3c;background:rgba(255,138,60,.14)}
+.oly-hud-erlebnis .zfgl .gr.spitze small{color:#ff8a3c}
+.oly-hud-erlebnis .zfgl .gr.verf small{color:var(--gold)}
+.oly-hud-erlebnis .zfgl .gr.hinten small{color:#8cc8ff}
+.oly-hud-erlebnis .zfgl .gr b{font-size:calc(.8*var(--r));font-weight:600;color:var(--creme);overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .zfgl .dots{display:flex;gap:calc(.18*var(--r));align-items:center;height:calc(.8*var(--r))}
+.oly-hud-erlebnis .zfgl .dots i{width:calc(.62*var(--r));height:calc(.62*var(--r));border-radius:50%;background:var(--heim);flex:none}
+.oly-hud-erlebnis .zfgl .dots i.g{background:var(--gast)}
+.oly-hud-erlebnis .zfgl .dots i.att{box-shadow:0 0 0 2px #fff}
+.oly-hud-erlebnis .zfgl .dots i.fh{width:calc(.78*var(--r));height:calc(.78*var(--r));box-shadow:0 0 0 1px rgba(255,255,255,.7)}
+.oly-hud-erlebnis .zfgl .dots i.aus{box-shadow:0 0 0 2px #9ad0ff;animation:zfgl-aus .9s ease-in-out infinite alternate}
+@keyframes zfgl-aus{from{opacity:.55}to{opacity:1}}
+.oly-hud-erlebnis .zfgl .lue{align-self:center;font-size:calc(.95*var(--r));font-weight:700;color:var(--creme);padding:0 calc(.1*var(--r));white-space:nowrap}
+.oly-hud-erlebnis .zfgl .lue::before{content:"◂ ";color:var(--stumm)}
+.oly-hud-erlebnis .zfgl .lue::after{content:" ▸";color:var(--stumm)}
+.oly-hud-erlebnis:has(.zfgl) .einb{top:calc(23.6*var(--r))}
+.oly-hud-erlebnis:has(.zfgl) .zfeinb{top:calc(19.3*var(--r))}   /* PM 15.12.: direkt unter die Tafel (Ende der Gruppenleiste), nicht mitten ins Bild auf die Koepfe */
+
+/* QUICK-SIM (16.12.): Knopf vorn in der Bedienleiste der HUD-Knoepfe (Spieltag und Testansicht), in Gold als Hauptweg zum Ergebnis. */
+.oly-arena-buehne-bedien .oly-hud-erlebnis-bedien>.btn.ohe-quicksim,.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien>.btn.ohe-quicksim{color:var(--gold);border-color:rgba(240,195,90,.55)}
+.oly-arena-buehne-bedien .oly-hud-erlebnis-bedien>.btn.ohe-quicksim:hover:not(:disabled),.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien>.btn.ohe-quicksim:hover:not(:disabled){background:rgba(240,195,90,.2)}
+.oly-arena-buehne-bedien .oly-hud-erlebnis-bedien>.btn.ohe-quicksim:disabled{opacity:.55}
+
+/* 16.12. (Chris): die Bedienleiste der Testansicht bleibt einzeilig; wird die Breite knapp, fallen zuerst die Tastenkuerzel und dann die Knopfnamen weg (wie in der Bedienleiste am Spieltag; links bleibt Platz fuer die Zeile des gefilmten Fahrers) (Symbol bleibt, Name steht im Tooltip). */
+@media (max-width:2100px){
+  .oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien kbd{display:none}
+}
+@media (max-width:2300px){
+  .oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.ctrl{gap:3px}
+  .oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.ctrl>.btn{padding-left:8px;padding-right:8px;min-width:0}
+  .oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien .ohe-tx{display:none}
+  .oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien>.btn{padding:0 7px}
+}

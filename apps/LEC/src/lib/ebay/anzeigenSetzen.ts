@@ -18,7 +18,7 @@ type FetchFn = typeof fetch;
 export const LEC_KAMPAGNE_NAME = "LEC Satz je Angebot";
 export const LEC_STANDARD_SATZ = 9;
 export const SATZ_MIN = 2;
-export const SATZ_MAX = 15;
+export const SATZ_MAX = 20;
 const BULK_MAX = 500;
 
 const KEY_LEC_ID = "ebay.lecKampagneId";
@@ -33,7 +33,7 @@ export class AnzeigenFehler extends Error {
   }
 }
 
-/** Satz auf eine Nachkommastelle im erlaubten Rahmen 2 bis 15 %. */
+/** Satz auf eine Nachkommastelle im erlaubten Rahmen 2 bis 20 % (Handsatz bis 20 %, Regeln bis 15 %; Chris 15.12.2026). */
 export const klemmeSatz = (s: number): number => Math.min(SATZ_MAX, Math.max(SATZ_MIN, Math.round(s * 10) / 10));
 const satzText = (s: number): string => (Math.round(s * 10) / 10).toFixed(1);
 const gleich = (a: number | null, b: number): boolean => a != null && Math.abs(a - b) < 0.05;

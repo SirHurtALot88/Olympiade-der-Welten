@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once, no text. A shadow burst: a dark purple flash, then wisps and tendrils of black and violet smoke whip outward with a few violet sparks, then dissolve into thin dark smoke, seen in 2:1 isometric perspective, ragged shapes only without any ring or circle outline, centered, about 64 pixels wide and 56 pixels tall.",
+ "artist": "lite",
+ "job": "496e959a-3461-41d4-abc2-2b374ee4975d",
+ "effect_id": "cc335bf8-cf42-4f45-bfbb-8cfa7854f8e7",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 56,
+  "w": 64
+ },
+ "frames": 8,
+ "fps": 8,
+ "loop": false,
+ "anchor": {
+  "x": 32,
+  "y": 28,
+  "kind": "origin"
+ },
+ "message": "A one-shot shadow burst on a 64x56 transparent canvas, seen at the 2:1 isometric angle: a small dark-violet flash, then ragged black and violet smoke tendrils whip outward with a few violet sparks, and the smoke thins to a dark wisp. It runs 8 frames at 8 fps (about 1 second), with no ring or circle outline. Known gap: the last two frames are blank because the smoke fades out early, so the dissolve into thin smoke is brief; a longer smoke life would fix that if you want a slower fade.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=cc335bf8-cf42-4f45-bfbb-8cfa7854f8e7"
+}

@@ -640,6 +640,11 @@
      bleiben. margin-top statt eines dritten Elements dazwischen haelt die Kachel schmal. */
   .oly-battle-arena.oly-battle-arena .kk .kbar.fortschritt{margin-top:3px;height:3px}
   .oly-battle-arena.oly-battle-arena .kk .kbar.fortschritt s{background:var(--fortschritt)}
+  /* BESCHRIFTUNG DER BALKEN (16.12.): Etikett rechts neben dem Balken (Puste / Strecke), der Balken wird dafuer kuerzer, die Kachel nicht hoeher. */
+  .oly-battle-arena.oly-battle-arena .kk .kbar[data-etikett]{position:relative;overflow:visible;margin-right:34px}
+  .oly-battle-arena.oly-battle-arena .kk .kbar[data-etikett] s{border-radius:2px}
+  .oly-battle-arena.oly-battle-arena .kk .kbar[data-etikett]::after{content:attr(data-etikett);position:absolute;left:calc(100% + 4px);top:50%;transform:translateY(-50%);
+    font:600 8px/1 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.03em;color:var(--faint);white-space:nowrap;pointer-events:none}
   .oly-battle-arena.oly-battle-arena .kk.tot{opacity:.45;border-style:dashed}
   .oly-battle-arena.oly-battle-arena .kk.tot b{text-decoration:line-through}
   .oly-battle-arena.oly-battle-arena .kk.tot .kbar s{background:var(--crit)}

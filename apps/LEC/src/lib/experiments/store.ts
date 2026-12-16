@@ -116,7 +116,9 @@ export async function evaluateExperiment(prisma: PrismaClient, e: ExperimentView
     const ek = a ? (a.currentEk && a.currentEk > 0 ? a.currentEk : ref && ref.qty > 0 ? ref.ek / ref.qty : null) : null;
     const d = dbBeforeAds({ ek, vk: s.unitPrice, packQty: a?.packQty ?? 1, shop }, costSettings);
     if (!d) return 0;
-    const rate = inA.has(s.articleId) && s.soldAt >= e.startedAt ? e.params.rateA : (e.params.prevRates[s.articleId] ?? 9);
+    const testRates = (e.params as HonestyParams & { testRates?: Record<string, number> }).testRates;
+    const rateA = testRates?.[s.articleId] ?? e.params.rateA;
+    const rate = inA.has(s.articleId) && s.soldAt >= e.startedAt ? rateA : (e.params.prevRates[s.articleId] ?? 9);
     // R4: Die Anzeigengebühr ist Satz × Verkaufspreis brutto (wie eBay und rateOrder), nicht × Nettopreis.
     return s.qty * (d.db - adFeePerUnit(rate, s.unitPrice));
   };

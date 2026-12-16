@@ -92,7 +92,7 @@ DISPLAY = {"walk": "walk", "gehen": "walk", "run": "walk", "attack": "angriff", 
 # Slug = PixelLab-Tag, mit "__" davor, damit er nie mit einem Spieler-Slug (player-NNNN-<slug>)
 # zusammenfaellt; lib/data/figurenSprites.ts und die Sprite-Galerie lassen "__"-Slugs aus,
 # scripts/baue-arena-figuren.mjs fuehrt sie unter demselben Schluessel statt unter einem Spielernamen.
-OFFIZIELLE = {"__schiri"}
+OFFIZIELLE = {"__schiri", "__schiri-okto-binde", "__schiri-brando-bizeps"}
 # Streifen-Dateien einer Figur: <name>-<richtung>.png (Grundposen heissen nur <richtung>.png).
 STREIFEN = re.compile(r"^[a-z]+\d*-(" + "|".join(ANIM_DIRS) + r")\.png$")
 

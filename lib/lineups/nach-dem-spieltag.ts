@@ -339,6 +339,8 @@ export function verletzungsStand(gameState: GameState, playerId: string, teamId:
   if (!naechster) return null;
   const sicht = getPlayerAvailabilityView(gameState, playerId, teamId, naechster);
   if (!sicht.isUnavailable) return { nichtEinsetzbar: false, nochSpieltage: null };
+  // Karten-Sperre (16.12.): genau ein Spieltag, kein Verletzungsende im Spielstand.
+  if (sicht.gesperrt && sicht.injuryStatus !== "injured") return { nichtEinsetzbar: true, nochSpieltage: 1 };
   const ids = gameState.season.matchdayIds ?? [];
   const bis = sicht.injuryUntilMatchday ? ids.indexOf(sicht.injuryUntilMatchday) : -1;
   const jetzt = ids.indexOf(naechster);

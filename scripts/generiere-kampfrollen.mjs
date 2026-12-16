@@ -106,11 +106,19 @@ export function blockBauen(daten = ladeKampfrollen()) {
   const zeilen = Object.keys(daten.figuren)
     .sort((a, b) => a.localeCompare(b, "en"))
     .map((n) => `    ${JSON.stringify(n)}:[${JSON.stringify(daten.figuren[n].rolle)},${JSON.stringify(daten.figuren[n].waffe)}]`);
+  const elemente = Object.keys(daten.figuren)
+    .filter((n) => daten.figuren[n].element)
+    .sort((a, b) => a.localeCompare(b, "en"))
+    .map((n) => `    ${JSON.stringify(n)}:${JSON.stringify(daten.figuren[n].element)}`);
   return [
     MARKER_AUF,
     "  // Erzeugt von scripts/generiere-kampfrollen.mjs aus data/generated/kampfrollen.json (Rolle, Waffe je Spielername).",
     "  // Wer hier etwas von Hand ändert, verliert es beim nächsten Lauf; Korrekturen gehören in die JSON-Datei.",
     `  const KAMPFROLLEN={\n${zeilen.join(",\n")}\n  };`,
+    // Element je Zauberer, NUR fuer die Anzeige (Farbe des Geschosses im TDM, 16.12.): steht in einem Hash-Aus-Bereich, die Wertung liest es nie.
+    "  // <hash-aus> ELEMENT JE ZAUBERER (nur Anzeige: Geschoss und Einschlag im TDM, 82-02), erzeugt aus data/generated/kampfrollen.json",
+    `  const KAMPFELEMENT={\n${elemente.join(",\n")}\n  };`,
+    "  // </hash-aus>",
     MARKER_ZU,
   ].join("\n");
 }

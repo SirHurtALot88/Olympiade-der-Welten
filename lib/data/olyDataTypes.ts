@@ -3562,10 +3562,10 @@ export type PlayerDisciplinePerformanceRecord = {
   mutatorHits?: number | null;
   /**
    * SUPPORT (Teamhilfe, 13.12., lib/resolve/arena-support.ts): Hilfen dieses Auftritts (Climbing: am Seil hochgezogen/angeschoben,
-   * selbst Hilfe bekommen, geopferte Zeit). Reine Statistik fuer Spielerakte und Rekordbuch, nie Teil von Wertung oder PP. Fehlt
+   * selbst Hilfe bekommen, geopferte Zeit; TDM Respawn, 16.12.: geheilt und abgefangen mit Mengen). Reine Statistik fuer Spielerakte und Rekordbuch, nie Teil von Wertung oder PP. Fehlt
    * bei allen Zeilen ohne Hilfe und bei aelteren Zeilen.
    */
-  support?: { gegeben: number; bekommen: number; gezogen: number; geschoben: number; opferSek: number };
+  support?: { gegeben: number; bekommen: number; gezogen: number; geschoben: number; opferSek: number; geheilt?: number; heilZahl?: number; abgefangen?: number; abfangZahl?: number };
   scoreContribution: number;
   rankInTeam: number;
   rankInDiscipline: number;
@@ -3944,6 +3944,7 @@ export type SeasonSnapshotPlayerDisciplineBreakdownRecord = {
    *     Chassis `isMvpCandidate` einmal unabhaengig vom Rang vergibt.
    *   - `hilfen`, `hilfenBekommen`, `hochgezogen`, `angeschoben`, `opferSek` (SUPPORT, 13.12.): Hilfen im Spiel (Climbing: am Seil
    *     hochgezogen/angeschoben), selbst Hilfe bekommen und geopferte Zeit in Sekunden; nur gesetzt, wenn es dazu Daten gibt.
+   *     TDM (16.12.): dazu `heilungen`, `geheilt` (Leben), `abgefangen` (Treffer) und `abgefangenSchaden`.
    *   - `verletzungen`: Verletzungen dieser Saison, deren Spieltags-Einsatzliste (`lineupDrafts`,
    *     ueber `resolveInjuryMatchdayDisciplines`) diese Disziplin traegt. Steht ein Spieler am
    *     Verletzungs-Spieltag in BEIDEN Disziplinen, zaehlt die Verletzung bei beiden -- der Wurf
@@ -4748,6 +4749,42 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** FORMKARTEN_STAERKE (16.12., lib/resolve/formkarten-staerke.ts): Wechselliste der laufenden Saison. */
+  formkartenStaerke?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** PERSOENLICHKEITS_REGEL (16.12., lib/resolve/persoenlichkeits-regel.ts): Wechselliste der laufenden Saison. */
+  persoenlichkeitsRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /**
+   * SPIELER_BEZIEHUNGEN_REGEL (15.12., lib/resolve/spieler-beziehungen-regel.ts): Wechselliste der laufenden Saison; Server-Standard alt (aus),
+   * Rueckweg OLY_SPIELER_BEZIEHUNGEN=alt, Notbremse aus-sofort.
+   */
+  spielerBeziehungenRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /**
+   * SPIELER-BEZIEHUNGEN (15.12., lib/beziehungen/spieler-beziehungen.ts): gerichtete Beziehung je Spielerpaar, -100..+100 aus laufendem Anteil und Narbe,
+   * hoechstens 8 je Spieler. Nicht zu verwechseln mit `playerRelationshipEvents` (Spieler <-> Verein). Nur gebucht, wenn die Regel gilt; B1 ohne Wirkung.
+   */
+  spielerBeziehungen?: { version: 1; von: Record<string, Record<string, { laufend: number; narbe: number; begegnet?: boolean }>>; gebucht?: string[] } | null;
+  /** SCHIRI_REGEL (15.12., lib/resolve/schiri-regel.ts): Wechselliste der laufenden Saison. */
+  schiriRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /**
+   * KARTENKONTO (16.12., lib/resolve/schiri-karten.ts): die Karten der Schiedsrichter (Gelb, Zeitstrafe, Rot) je Spieler, historisch (Karriere und je Saison), dazu die offenen
+   * Gelben fuer die 5-Gelbe-Sperre und die Sperren (Rot = 1 Spieltag, 5 Gelbe = 1 Spieltag). Nur gebucht, wenn `schiriRegel` gilt. `gebucht` haelt Spieltag:Disziplin der laufenden Saison (Idempotenz).
+   */
+  kartenKonto?: {
+    version: 1;
+    spieler: Record<string, {
+      karriere: { gelb: number; zeit: number; rot: number };
+      saisons: Record<string, { gelb: number; zeit: number; rot: number }>;
+      gelbOffen: number;
+      gelbOffenSaisonId: string | null;
+      sperren: number;
+    }>;
+    sperren: Array<{ spielerId: string; grund: "rot" | "gelb5"; gebuchtSaisonId: string; gebuchtMatchdayId: string; sperreSaisonId: string | null; sperreMatchdayId: string | null }>;
+    gebucht?: string[];
+  } | null;
+  /** JURY_REGEL (15.12., lib/resolve/jury-regel.ts): Wechselliste der laufenden Saison. */
+  juryRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** FECHTEN_PLANKE (15.12., lib/resolve/fechten-planke.ts): Wechselliste der laufenden Saison; Server-Standard alt, Rueckweg OLY_FECHTEN_PLANKE=alt. */
+  fechtenPlanke?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** STRECKEN_ABSCHNITTE (14.12., lib/resolve/strecken-abschnitte.ts): Wechselliste der laufenden Saison; Standard aus, Rueckweg OLY_STRECKEN_ABSCHNITTE=aus. */
   streckenAbschnitte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "aus" | "abschnitte" }> } | null;
   /** ZEITFAHREN_RUNDFAHRT (14.12., lib/resolve/zeitfahren-rundfahrt.ts): Wechselliste der laufenden Saison; Standard aus, Rueckweg OLY_ZEITFAHREN_RUNDFAHRT=aus. */

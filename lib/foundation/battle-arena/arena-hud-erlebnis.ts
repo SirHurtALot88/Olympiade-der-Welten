@@ -157,7 +157,7 @@ export type HudZfRundfahrt = {
 /** Zeitfahren, Scheibe 2: ein Rennmoment als Einblender (Zwischenzeit, neue Bestzeit, knapp, Entscheidung, Sieg steht fest). Texte kommen fertig aus der Engine. */
 export type HudZfEinblender = {
   id: string;
-  art: "zz" | "best" | "knapp" | "letzter" | "fest";
+  art: "zz" | "best" | "knapp" | "letzter" | "fest" | "angriff" | "freund" | "rivale" | "schiri";
   seite: number;
   n: string;
   kopf: string;
@@ -177,6 +177,14 @@ export type HudZfRegie = {
   geist: { n: string; abstand: number | null; zeit: number } | null;
   duell: { a: number; b: number } | null;
 };
+/** Rundfahrt, Feld-Etappe (R7): eine Gruppe auf der Strecke, von vorn nach hinten. `ab` = Abstand zur Gruppe davor in Zuschauer-Sekunden (die erste hat 0). Nur Anzeige. */
+export type HudZfGruppe = {
+  name: "Spitze" | "Spitzengruppe" | "Hauptfeld" | "Feld" | "Verfolger" | "Nachzügler" | "Abgehängt" | "Gruppe";
+  n: number;
+  ab: number;
+  abM: number;
+  mitglieder: Array<{ id: number; n: string; seite: number; fuehrt: boolean; aus: boolean; angriff: boolean; kraft: number }>;
+};
 export type HudZfMessBeste = { n: string; seite: number; zeit: number } | null;
 export type HudZfStand = {
   reihe: HudZfEintrag[];
@@ -190,6 +198,8 @@ export type HudZfStand = {
   regie?: HudZfRegie | null;
   /** Rundfahrt (R2): nur mit Stempel zeitfahrenRundfahrt=rundfahrt; die Zeiten im Rangband sind dann Gesamtzeiten. */
   rundfahrt?: HudZfRundfahrt | null;
+  /** Rundfahrt, Feld-Etappe (R7): die Gruppen auf der Strecke; fehlt in der Zeitfahr-Etappe und ausserhalb der Rundfahrt. */
+  feld?: HudZfGruppe[] | null;
 };
 
 export type HudMotorStand = {
@@ -536,10 +546,20 @@ export type HudWertungsMass = {
   zeichen: string;
   marke: string;
   satz: string;
+  /** Was ein schwacher Spieler kostet (dieselbe Zeile wie in der Einsatzliste, `wertungsModusAnzeige().folge`); bei Gruppen leer. */
+  folge: string;
 };
 
 /** Das Wertungsmass-Band aus DERSELBEN Quelle wie Einsatzliste und Banner (`wertungsModusAnzeige`). */
-export function hudWertungsMass(
+export function hudWertungsMass(...a: Parameters<typeof hudWertungsMassKern>): HudWertungsMass {
+  const [disciplineId, modus, playerCount, istPod, , , tdmSerie] = a;
+  const kern = hudWertungsMassKern(...a);
+  if (istPod) return { ...kern, folge: "" };
+  const m = modus ?? WERTUNGS_MODUS_TABELLE[disciplineId]?.heute ?? null;
+  return { ...kern, folge: wertungsModusAnzeige(disciplineId, m, playerCount, tdmSerie)?.folge ?? "" };
+}
+
+function hudWertungsMassKern(
   disciplineId: string,
   modus: WertungsModus | null,
   playerCount: number | null,
@@ -550,7 +570,7 @@ export function hudWertungsMass(
   formatVariante?: "dreier" | "schicht" | "goalline" | null,
   /** TDM (05.12.): `false` = Einzelgefecht statt Serie, `"respawn"` = Format Respawn (13.12.; `tdmSerieFuer`). */
   tdmSerie?: boolean | "respawn" | null,
-): HudWertungsMass {
+): Omit<HudWertungsMass, "folge"> {
   if (disciplineId === "basketball" && formatVariante === "dreier") {
     return modus === "solo"
       ? { art: "duell", zeichen: "1v1", marke: "Solo-Duelle",

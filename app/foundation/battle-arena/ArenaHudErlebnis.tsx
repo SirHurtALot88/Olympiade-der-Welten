@@ -8,7 +8,7 @@ import { maleFortsetzung } from "./arena-szenen-fortsetzung";
 import ArenaSpielende from "./ArenaSpielende";
 import { KampfRolleSymbol, KampfRollenLegende } from "./ArenaHudKampf";
 import ArenaHudRegie from "./ArenaHudRegie";
-import { ZfEinblenderKarte, ZfEndKette, ZfName, ZfRollenLegende, ZfEtappenLeiste, ZfEtappenTafel, ZfGegenDieUhr, ZfGesamtTabelle, ZfRundfahrtEnde } from "./ArenaHudZeitfahren";
+import { ZfEinblenderKarte, ZfEndKette, ZfName, ZfEtappenLeiste, ZfEtappenTafel, ZfGegenDieUhr, ZfGesamtTabelle, ZfGruppenLeiste, ZfRundfahrtEnde } from "./ArenaHudZeitfahren";
 import { BlattLeistungLive, BlattSpieltagLive, BlattTabelleLive, BlattVerlaufLive, gruppenWertAnzeige } from "./ArenaOverlayBlaetter";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
@@ -260,6 +260,14 @@ function zeitText(sek: number): string {
   return `${m}:${r < 10 ? "0" : ""}${r.toFixed(1).replace(".", ",")}`;
 }
 
+/** Kurzname für die engen Rating-Karten: Vorname; bei gleichem Vornamen im Team Vorname plus Anfangsbuchstabe. Der volle Name steht im Tooltip. */
+function kurzName(name: string, team: string[]): string {
+  const teile = name.trim().split(/\s+/);
+  if (teile.length < 2) return name;
+  const gleich = team.filter((n) => n.trim().split(/\s+/)[0] === teile[0]).length > 1;
+  return gleich ? `${teile[0]} ${teile[teile.length - 1].charAt(0)}.` : teile[0];
+}
+
 function initialen(name: string | null | undefined): string {
   return (name ?? "")
     .split(/\s+/)
@@ -287,33 +295,39 @@ function zfSatz(zf: HudZfStand, done: boolean): ReactNode {
  * Vordermann (unter 0,5 s gelb). Voll = im Ziel, gestreift = faehrt (Hochrechnung), gestrichelt = wartet auf der Rampe.
  * Reine Anzeige: Platz und Punkte rechnet die Engine in der Anzeige (Live-Platz), am Ende sind es die Werte der Buchung.
  */
+/** Legende des Rangbands als Hover (nicht fest im Bild): Feldarten, Abstandszahl, Rahmenfarben der Rollen. */
+function zfBandHinweis(zf: HudZfStand): string {
+  const solo = zf.rundfahrt?.modus === "solo";
+  const rolle = zf.reihe.some((r) => r.rolle && (r.rolle.kap || r.rolle.typ)) ? " Rahmenfarben: Kapitän, Bergfahrer, Sprinter, Spezialist für Eis, Schnee, Kopfstein." : "";
+  const wertung = zf.rundfahrt ? `${solo ? "Punkte: Platz 1 = 12 … Platz 12 = 1, jede Etappe." : "Zeit = Gesamtzeit."}${zf.rundfahrt.offen ? " Wertung noch offen." : ""} ` : "";
+  return `${wertung}Volles Feld = im Ziel, Zeit steht. Gestreift = fährt, Hochrechnung. Gestrichelt = wartet auf der Rampe. Zahl zwischen zwei Feldern = Abstand zum Vordermann in Sekunden.${rolle}`;
+}
+
 function ZfRangband({ zf }: { zf: HudZfStand }) {
+  const solo = zf.rundfahrt?.modus === "solo";
+  const etappeIdx = (zf.rundfahrt?.etappe ?? 1) - 1;
   return (
     <>
-      <div className="zfband" data-testid="arena-zf-band" style={{ gridTemplateColumns: `repeat(${Math.max(1, zf.reihe.length)}, minmax(0, 1fr))` }}>
+      {zf.feld && zf.feld.length ? <ZfGruppenLeiste feld={zf.feld} /> : null}
+      <div className="zfband" data-testid="arena-zf-band" title={zfBandHinweis(zf)} style={{ gridTemplateColumns: `repeat(${Math.max(1, zf.reihe.length)}, minmax(0, 1fr))` }}>
         {zf.reihe.map((r, i) => {
-          const zeit = r.art === "wartet" ? "Rampe" : r.zeit == null ? (r.pos < 0.1 ? "gestartet" : "unterwegs") : `${r.art === "faehrt" ? "~" : ""}${zeitText(r.zeit)}`;
+          // Solo (R7): Punkte stehen vorn, die Zahl in der Mitte ist die Zeit dieser Etappe (nicht die Gesamtzeit)
+          const etappenZeit = solo && r.etappen ? r.etappen[etappeIdx] : null;
+          const zeitWert = solo ? etappenZeit : r.zeit;
+          const zeit = r.art === "wartet" ? "Rampe" : zeitWert == null ? (r.pos < 0.1 ? "gestartet" : "unterwegs") : `${r.art === "faehrt" ? "~" : ""}${zeitText(zeitWert)}`;
           const unten =
-            r.art === "ziel" ? (r.platz === 1 ? "Bestzeit" : `+${de1(r.zumErsten ?? 0)}`) : r.art === "faehrt" ? `${Math.round(r.pos * 100)} %` : r.art === "wartet" ? `in ${zeitText(r.startIn ?? 0)}` : "";
+            r.art === "ziel" ? (r.platz === 1 ? "Bestzeit" : `+${de1(r.zumErsten ?? 0)}`) : r.art === "faehrt" ? `${Math.round(r.pos * 100)} %` : "";
           const titel = `${r.n} · ${r.platz ? `Platz ${r.platz}` : "noch ohne Platz"}${r.zeit != null ? ` · ${zeitText(r.zeit)}${r.art === "faehrt" ? " (Hochrechnung)" : ""}` : ""}${r.zumVorder != null && r.vorder ? ` · +${de1(r.zumVorder)} s auf ${r.vorder}` : ""} · ${de1(r.punkte)} Punkte`;
           return (
             <div key={`${r.seite}|${r.n}`} className={`bz ${r.seite ? "g" : ""} ${r.art} ${r.fokus ? "fokus" : ""} ${zf.regie?.einb?.art === "best" && zf.regie.einb.n === r.n && zf.regie.einb.seite === r.seite ? "puls" : ""} ${i === 0 && r.art === "ziel" ? "best" : ""}`} style={{ ["--pos" as string]: `${Math.round(r.pos * 100)}%` } as CSSProperties} title={titel}>
               {r.zumVorder != null ? <span className={`ab t ${r.zumVorder < 0.5 ? "eng" : ""}`}>+{de1(r.zumVorder)}</span> : null}
               <div className="k"><i className="t">{r.platz ?? "–"}</i><ZfName n={r.n} rolle={r.rolle} /></div>
               <div className="z t">{zeit}</div>
-              <div className="p t"><span>{unten}</span><b>{zf.rundfahrt?.offen ? "offen" : <>{r.platz ? "" : "~"}{de1(r.punkte)} P</>}</b></div>
+              <div className="p t"><span>{unten}</span><b>{zf.rundfahrt?.offen ? "offen" : solo ? <>{r.art === "ziel" ? "" : "~"}{Math.round(r.rfPunkte ?? 0)} P</> : <>{r.platz ? "" : "~"}{de1(r.punkte)} P</>}</b></div>
             </div>
           );
         })}
       </div>
-      <div className="zfleg">
-        {zf.rundfahrt ? <span className="rf"><b>Zeit = Gesamtzeit</b>{zf.rundfahrt.offen ? " · Wertung noch offen" : ""}</span> : null}
-        <span><i />im Ziel · Zeit steht</span>
-        <span><i className="f" />fährt · Hochrechnung</span>
-        <span><i className="w" />wartet auf der Rampe</span>
-        <span>Zahl zwischen zwei Feldern = Abstand zum Vordermann in Sekunden</span>
-      </div>
-      <ZfRollenLegende reihe={zf.reihe} />
     </>
   );
 }
@@ -378,6 +392,7 @@ function Symbole() {
         <symbol id="ohe-hud" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M8 9v11" /></symbol>
         <symbol id="ohe-voll" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></symbol>
         <symbol id="ohe-grs" viewBox="0 0 24 24"><path d="M5 19V5M5 12h10M19 8l-3 4 3 4M9 8L6 12l3 4" /><path d="M19 5v14" /></symbol>
+        <symbol id="ohe-qs" viewBox="0 0 24 24"><path d="M4 5l8 7-8 7zM13 5l8 7-8 7z" /></symbol>
         <symbol id="ohe-hlp" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M9.2 9.4a2.9 2.9 0 0 1 5.6.9c0 1.9-2.8 2.3-2.8 4M12 17.4v.2" /></symbol>
       </defs>
     </svg>
@@ -411,6 +426,8 @@ export default function ArenaHudErlebnis({
   kontext,
   disziplinName,
   wiedergabe = null,
+  onQuickSim,
+  quickSimLaeuft = false,
 }: {
   /** Der Container, in den der Host den Motor einhaengt (`containerRef`). */
   container: HTMLElement | null;
@@ -430,6 +447,12 @@ export default function ArenaHudErlebnis({
    * Spielstand -- dann stehen am Ende NICHT die gebuchten Zahlen neben dem anderen Spiel, sondern ein ehrlicher Hinweis.
    */
   wiedergabe?: ArenaWiedergabe;
+  /**
+   * QUICK-SIM (16.12.): rechnet das Spiel sofort bis zum Ergebnis durch (Motor `schnellDurch`, derselbe Verlauf wie beim Zuschauen,
+   * nur ohne Anschauen). Der Knopf steht in der Bedienleiste, in der Testansicht wie am Spieltag. Das Ergebnis erscheint erst danach.
+   */
+  onQuickSim?: () => void;
+  quickSimLaeuft?: boolean;
 }) {
   const [stand, setStand] = useState<HudMotorStand | null>(null);
   // PROFIL KAMPF (TDM hinter dem Stempel arenaKern, P3): Lesesonde des Motors, gleicher Takt wie die Hauptlesung.
@@ -1362,9 +1385,12 @@ export default function ArenaHudErlebnis({
           <div className={`seg ${t ? "g" : ""}`} style={{ width: `${breite.toFixed(1)}%` }}>
             {l.map((x) => (
               <i key={x.key} className={x.zustand === "fire" || x.zustand === "kalt" ? x.zustand : ""} style={{ flexGrow: Math.max(0.05, x.impact), flexBasis: 0 }} title={`${x.n} trägt ${Math.round((Math.max(0, x.impact) / (sum || 1)) * 100)} % zum Impact des Teams bei`}>
-                <span>
-                  {x.n.split(" ")[0]} <em>{Math.round((Math.max(0, x.impact) / (sum || 1)) * 100)} %</em>
-                </span>
+                {/* Beschriftung nur, wo der Abschnitt breit genug ist; kleine Abschnitte tragen nur das Tooltip (sonst kappt overflow:hidden den Text) */}
+                {Math.max(0, x.impact) / (sum || 1) >= 0.08 ? (
+                  <span>
+                    {x.n.split(" ")[0]} <em>{Math.round((Math.max(0, x.impact) / (sum || 1)) * 100)} %</em>
+                  </span>
+                ) : null}
               </i>
             ))}
           </div>
@@ -1655,7 +1681,10 @@ export default function ArenaHudErlebnis({
           {stand.zf?.rundfahrt ? (
             <ZfEtappenLeiste rf={stand.zf.rundfahrt} />
           ) : (
-            <span className="satz" title={mass.satz}>{stand.zf && stand.einMass ? zfSatz(stand.zf, stand.done) : mass.satz}</span>
+            <span className="satz" title={`${mass.satz} ${mass.folge}`.trim()}>
+              {stand.zf && stand.einMass ? zfSatz(stand.zf, stand.done) : mass.satz}
+              {mass.folge ? <b className="folge" data-testid="arena-hud-folge"> {mass.folge}</b> : null}
+            </span>
           )}
           <span className="sp" />
           {zeitInfo ? (
@@ -1797,7 +1826,7 @@ export default function ArenaHudErlebnis({
                       <Por src={x.portrait} name={x.n} />
                       <i>{i + 1}</i>
                     </span>
-                    <b className="nm">{x.n}</b>
+                    <b className="nm">{kurzName(x.n, g.spieler.map((y) => y.n))}</b>
                     <span className="zz">
                       <strong className="t">{de1(x.impact)}</strong>
                       <em className={`t ${abw}`}>{x.nebel && !x.nebel.exakt ? "≈" : ""}{vorzeichen1(x.delta)}</em>
@@ -1885,6 +1914,24 @@ export default function ArenaHudErlebnis({
   );
   const bedien = ziele.leiste ? (
     <>
+      {onQuickSim ? (
+        <button
+          type="button"
+          className="btn g ohe-knopf ohe-quicksim"
+          title="Quick-Sim: rechnet das Spiel sofort bis zum Ergebnis durch. Gleiche Wertung wie beim Zuschauen, nur ohne Anschauen."
+          disabled={quickSimLaeuft || stand.done}
+          onClick={onQuickSim}
+          data-testid="oly-arena-buehne-quicksim"
+          data-hud-erlebnis-knopf="quicksim"
+        >
+          <svg className="ohe-ic">
+            <use href="#ohe-qs" />
+          </svg>
+          <span>
+            <span className="ohe-tx">{quickSimLaeuft ? "Spult vor …" : stand.done ? "Zu Ende" : "Quick-Sim"}</span>
+          </span>
+        </button>
+      ) : null}
       <i className="ohe-tr" />
       <span className="ohe-grp">Einblenden</span>
       {knopf("spieltag", "tag", "Spieltag", "1", blatt === "spieltag", "Alle Spiele dieses Spieltags (Taste 1)", () => setBlatt((b) => (b === "spieltag" ? null : "spieltag")))}

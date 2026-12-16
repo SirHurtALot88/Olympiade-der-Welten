@@ -13,13 +13,16 @@ import { berlinDayAndHour, dailyRunDue } from "./lib/dailyRun";
 import { gefragtStand, startGefragtSync } from "./lib/reorder/gefragtSync";
 import { runMorningReport } from "./lib/report/run";
 import { runAdsSyncIfDue } from "./lib/ebay/adsSync";
+import { runAngeboteAbgleichIfDue } from "./lib/ebay/angeboteAbgleich";
 import { runWeekSyncIfDue } from "./lib/ads/weekSync";
 import { runAnzeigenAutomatikIfDue } from "./lib/ads/anzeigenAutomatik";
+import { spartestAutostart } from "./lib/experiments/spartest";
 import { applyEndedFromStoredReport } from "./lib/traffic/endedApply";
 import { rankingJobs } from "./lib/ranking/widget";
 import { warmPurchaseSheet } from "./lib/orders/purchaseSheet";
 import { steuerTakt } from "./lib/tax/steuerTakt";
 import { abschlussLauf } from "./lib/cache/nachtlauf";
+import { beendeteAuslisten } from "./lib/ebay/beendeteAuslisten";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -101,16 +104,26 @@ if (process.env.NODE_ENV === "production") {
     if (d.due) {
       abschlussDay = d.day;
       void abschlussLauf(prisma, { neu: true }).catch((e: unknown) => console.error("[abschluss] Nachtlauf fehlgeschlagen:", e));
+      // Bei eBay beendete Artikel mit Bestand zum Auslisten vormerken (Chris 15.12.2026), nichts löschen.
+      void beendeteAuslisten(prisma)
+        .then((r) => console.log(`[auslisten] Nachtlauf: ${r.vorgemerkt} beendete Artikel vorgemerkt${r.uebersprungen ? ` (${r.uebersprungen})` : ""}`))
+        .catch((e: unknown) => console.error("[auslisten] Nachtlauf fehlgeschlagen:", e));
     }
   }, 5 * 60_000);
   // Morgenbericht "LEC heute" (Paket P3): ein kurzer Takt prüft, ob die eingestellte Stunde läuft und heute noch kein Bericht war.
   setInterval(() => void runMorningReport(prisma).catch(() => undefined), 5 * 60_000);
   // Anzeigenzahlen über die eBay-Schnittstelle (P8b): stündlich prüfen, ob etwas fällig ist (Artikelzahlen 90 Tage täglich nachts, nie 6 bis 9 Uhr; Anzeigen-Schnappschuss 14 Tage alle 14 Tage; nur wenn verbunden).
   setInterval(() => void runAdsSyncIfDue(prisma).catch(() => undefined), HOUR_MS);
+  // Aktive eBay-Angebote direkt aus eBay (Chris 15.12.2026): Preis, Aktionspreis, Nummer, Status für alle Artikel. Nur lesen, etwa 10 Aufrufe je Lauf.
+  // Kurz nach dem Start einmal (damit nach einem Update sofort alle Preise stimmen), danach stündlich.
+  setTimeout(() => void runAngeboteAbgleichIfDue(prisma).catch(() => undefined), 3 * 60_000);
+  setInterval(() => void runAngeboteAbgleichIfDue(prisma).catch(() => undefined), HOUR_MS);
   // Wochen-Tracking der Anzeigen (Chris 12.12.2026): stündlich prüfen, ob eine abgeschlossene Woche (Mo bis So) fehlt; geholt wird nur nachts (Berliner Stunde 2 bis 5, nie 6 bis 9 Uhr), höchstens 4 Wochen zurück, nur lesen.
   setInterval(() => void runWeekSyncIfDue(prisma).catch(() => undefined), HOUR_MS);
   // Sätze bei eBay setzen (Chris 12.12.2026): stündlich prüfen, ob etwas fällig ist (montags ab 10 Uhr nach der Runde, nachts neue Angebote, nie 6 bis 9 Uhr; nur wenn der Schalter „Automatik bei eBay“ an ist, Voreinstellung aus).
   setInterval(() => void runAnzeigenAutomatikIfDue(prisma).catch(() => undefined), HOUR_MS);
+  // Renner-Spartest (Chris 15.12.2026, „ab heute eine Woche“): startet einmal von selbst kurz nach dem Start, nur bis 16.12. und nur, wenn es noch keinen gibt.
+  setTimeout(() => void spartestAutostart(prisma), 4 * 60_000);
   // Game Ranking (Chris 06.12.2026): Key-Deals der Wishlist alle 12 Stunden, Release-Check samt Handy-Meldung alle 2 Stunden (08 bis 23 Uhr).
   // Der Takt prüft nur, ob etwas fällig ist; rankingJobs entscheidet selbst.
   setTimeout(() => void rankingJobs(prisma).catch(() => undefined), 3 * 60_000);

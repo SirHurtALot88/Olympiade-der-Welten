@@ -10,6 +10,7 @@ import { buildPlayerSeasonAwards, type PlayerSeasonAward } from "@/lib/foundatio
 import { baueAchievements, type AchievementsModell } from "@/lib/awards/awards-historie";
 import { type PlayerDisciplineLaufbahn } from "@/lib/season/player-discipline-laufbahn";
 import { buildPlayerSupport, type PlayerSupportSicht } from "@/lib/season/player-support";
+import { kartenSichtVon, type KartenSicht } from "@/lib/resolve/schiri-karten";
 import type { PlayerEconomyCompareRow } from "@/lib/foundation/player-economy-compare-service";
 import { buildPlayerEconomyCompareMap } from "@/lib/foundation/player-economy-compare-service";
 import { resolvePlayerEconomyContract, type PlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
@@ -373,6 +374,8 @@ export type PlayerDetailDrawerData = {
     performancePenaltyPercent: number;
     isUnavailable: boolean;
     blocker: "player_injured_unavailable" | null;
+    /** Karten-Sperre (16.12., lib/resolve/schiri-karten.ts): gesetzt, wenn der Spieler wegen Rot oder fuenf Gelber gesperrt ist (nicht verletzt). */
+    gesperrt?: { grund: "rot" | "gelb5" } | null;
     lastRoll: {
       fatigueBefore: number;
       riskPercent: number;
@@ -627,6 +630,8 @@ export type PlayerDetailDrawerData = {
   seasonAwards: PlayerSeasonAward[];
   /** SUPPORT (Teamhilfe, 13.12.): Hilfen dieser Saison und der Karriere (Climbing); `null`, wenn nie geholfen oder Hilfe bekommen. */
   support?: PlayerSupportSicht | null;
+  /** KARTEN (16.12., lib/resolve/schiri-karten.ts): Gelb, Zeitstrafe, Rot und Sperren der Schiedsrichter, Saison und Karriere; `null`, solange der Spieler nie eine Karte hatte. */
+  karten?: KartenSicht | null;
   /** Achievements (29.11., lib/awards/awards-historie.ts): Awards mit Stufen, Zaehler, Laufbahn. Optional: der Arena-Drawer traegt sie nicht. */
   achievements?: AchievementsModell;
   ratingWarnings: string[];
@@ -2676,6 +2681,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
       performancePenaltyPercent,
       isUnavailable: availability.isUnavailable,
       blocker: availability.blocker,
+      ...(availability.gesperrt ? { gesperrt: availability.gesperrt } : {}),
       lastRoll: availability.injuryRiskLastRoll
         ? {
             fatigueBefore: availability.injuryRiskLastRoll.fatigueBefore,
@@ -2746,6 +2752,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
     historyRows,
     seasonAwards: buildPlayerSeasonAwards(input.gameState, player.id),
     support: buildPlayerSupport(input.gameState, player.id),
+    karten: kartenSichtVon(input.gameState, player.id, input.gameState.matchdayState?.matchdayId ?? null),
     achievements: baueAchievements(input.gameState, player.id),
     ratingWarnings: playerRating?.warnings ?? [],
   };
