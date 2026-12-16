@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * Nur lesend, für Agenten mit Token (GET unter /api): Artikelsuche nach Name oder Set-Code, auch ausgeblendete und ruhende Artikel.
+ * Nur lesend, für Agenten mit Token (GET unter /api): Artikelsuche nach Name, Set-Code, eBay-Artikelnummer oder Artikel-ID, auch ausgeblendete und ruhende Artikel.
  * `?q=MZMU-DE012` (mindestens 3 Zeichen), `&limit=` (Vorgabe 10, höchstens 25). Je Treffer die Stammdaten; bei höchstens 5 Treffern
  * zusätzlich der Anzeigen-Verlauf und die rohen Wochenzeilen der Anzeigen (so, wie sie gespeichert sind).
  */
@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   if (q.length < 3) return NextResponse.json({ error: "q fehlt oder ist kürzer als 3 Zeichen" }, { status: 400 });
   const limit = Math.min(25, Math.max(1, Number(req.nextUrl.searchParams.get("limit")) || 10));
   const arts = await prisma.article.findMany({
-    where: { OR: [{ nameRaw: { contains: q } }, { setCode: { contains: q } }] },
+    where: { OR: [{ nameRaw: { contains: q } }, { setCode: { contains: q } }, { ebayItemId: q }, { id: q }] },
     orderBy: { nameRaw: "asc" },
     take: limit,
     select: { id: true, nameRaw: true, setCode: true, stock: true, active: true, hidden: true, currentVk: true, currentEk: true, ebayItemId: true, billbeeId: true },
