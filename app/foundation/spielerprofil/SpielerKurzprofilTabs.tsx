@@ -6,6 +6,8 @@
  * liest dieselben Quellen (`PlayerDetailDrawerData`, `useSpielerprofilModell`, `baueKurzEntwicklung`); nichts wird zweimal
  * gerechnet. Fremde Spieler bleiben im Scouting-Nebel (feste Stufen, keine verdeckten Zahlen).
  */
+import { useState } from "react";
+import { getGrossePortraetUrl } from "@/lib/data/mediaAssets";
 import { pronomen } from "@/lib/text/pronomen";
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
 import { absoluteStufenKlasse } from "@/lib/foundation/stufen-farbe";
@@ -75,6 +77,16 @@ const OVR_STUFEN = [
   { ab: 0, klasse: "is-c" },
 ];
 
+/** Großes Porträt: lädt die 1024er-Fassung, fehlt sie, bleibt das 400er (Datei aus `portraitUrl`). */
+function GrossesPortraet({ url, name }: { url: string; name: string }) {
+  const gross = getGrossePortraetUrl(url);
+  const [fehlt, setFehlt] = useState(false);
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={gross && !fehlt ? gross : url} alt={name} onError={gross && !fehlt ? () => setFehlt(true) : undefined} />
+  );
+}
+
 /** Porträt im OVR-Rahmen (Chris, Welle 3): Rahmenfarbe = Stufe des Gesamtwerts, die Zahl sitzt am unteren Rand. Im Nebel nur der Bereich. */
 export function PortraetRahmen({ data, modell }: Gemeinsam) {
   const stufe = OVR_STUFEN.find((eintrag) => (data.ovr ?? 0) >= eintrag.ab)?.klasse ?? "is-c";
@@ -82,8 +94,7 @@ export function PortraetRahmen({ data, modell }: Gemeinsam) {
   return (
     <div className={`spr-dr-port ${modell.nebel ? "is-c" : stufe}`} data-testid="spielerkurzprofil-portraet">
       {data.portraitUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={data.portraitUrl} alt={data.name} />
+        <GrossesPortraet url={data.portraitUrl} name={data.name} />
       ) : (
         <span className="spr-dr-port__leer" aria-hidden="true">
           {data.name.slice(0, 1)}
