@@ -742,6 +742,7 @@ function buildContextFromGameState(gameState: GameState, params: LegacyLineupKey
       injuryRiskProjection,
       belastungsBasis,
       availabilityBlocker: availability.blocker,
+      ...(availability.gesperrt ? { gesperrt: availability.gesperrt } : {}),
       form: player.form ?? null,
       traitsPositive: player.traitsPositive ?? [],
       traitsNegative: player.traitsNegative ?? [],

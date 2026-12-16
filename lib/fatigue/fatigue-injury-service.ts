@@ -43,6 +43,7 @@ import { applyTrainingRecoveryImpact } from "@/lib/training/training-recovery-im
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import { getPlayerFatigueLoadMultiplier } from "@/lib/traits/cosmetic-trait-soft-effects";
 import { kapitaensHaerteFaktor } from "@/lib/morale/kapitaens-binde";
+import { sperreFuer } from "@/lib/resolve/schiri-karten";
 
 export const FATIGUE_INJURY_SOURCE = "fatigue_injury_risk_v1" as const;
 export const FATIGUE_INJURY_REHEARSAL_SOURCE = "fatigue_injury_rehearsal_v1" as const;
@@ -388,6 +389,12 @@ export const FATIGUE_INJURY_RISK_CURVE = FATIGUE_INJURY_RISK_ANCHORS;
 export type PlayerAvailabilityView = PlayerAvailabilityStateRecord & {
   isUnavailable: boolean;
   blocker: "player_injured_unavailable" | null;
+  /**
+   * SPERRE (16.12., lib/resolve/schiri-karten.ts): Rot bzw. die fuenfte Gelbe der Schiedsrichter sperrt fuer einen Spieltag. Gesperrt = nicht einsetzbar wie verletzt
+   * (`isUnavailable` und `blocker` tragen es mit, damit Aufstellung, Wertung und KI ihn ausschliessen), aber NICHT verletzt: `injuryStatus` bleibt, Training laeuft weiter.
+   * Nur fuer die Anzeige und die Texte („Gesperrt“ statt „Verletzt“). Fehlt ohne Sperre.
+   */
+  gesperrt?: { grund: "rot" | "gelb5" } | null;
 };
 
 export type PlayerAvailabilityViewOptions = {
@@ -952,7 +959,10 @@ export function getPlayerAvailabilityView(
     currentIndex >= 0 &&
     injuredAtIndex === currentIndex &&
     !isMatchdayFullyCommitted(gameState, matchdayId);
-  const isUnavailable = isUnavailableInLaterMatchday || isBlockedForRemainingDisciplineSide;
+  // KARTEN-SPERRE (16.12.): ein Spieltag Sperre nach Rot bzw. fuenf Gelben; ohne Eintrag im Kartenkonto (Stempel aus) immer null.
+  // Auch in der Buchhaltung: wer gesperrt zuschaut, ist nicht gelaufen und erholt sich (die Sperre gilt nur fuer einen Folgespieltag, nie fuer den gerade gebuchten).
+  const kartenSperre = sperreFuer(gameState, playerId, matchdayId);
+  const isUnavailable = isUnavailableInLaterMatchday || isBlockedForRemainingDisciplineSide || kartenSperre !== null;
   // Ausfallzeit vorbei, aber Erholungsfenster noch offen -> "recovering" (einsatzfähig).
   const inRecoveryWindow =
     hasActiveInjury &&
@@ -1001,6 +1011,7 @@ export function getPlayerAvailabilityView(
     injuryRiskLastRoll: stored?.injuryRiskLastRoll,
     isUnavailable,
     blocker: isUnavailable ? "player_injured_unavailable" : null,
+    ...(kartenSperre ? { gesperrt: { grund: kartenSperre.grund } } : {}),
   };
 }
 

@@ -243,6 +243,7 @@
     const e={typ, wer:A.idx, ziel:Z.idx, art, schiri:S.idx, abstand:tdmSchRund(dm), sx:Math.round(S.ex), sy:Math.round(S.ey)};
     if(takteS>0)e.strafe=takteS;
     ereignisse.push(e);
+    TDM_KARTEN_LOG.push({art:typ==="foul-rot"?"rot":typ==="foul-zeit"?"zeit":"gelb", a:A.n, b:Z.n, vorfall:art});   // KARTEN (16.12.): fuers Liga-Nachspiel, siehe 82-02
     S.pfiffe.push({t, typ, wer:A.idx, ziel:Z.idx, art, text:r.text});
     if(r.zeitstrafeS>0||r.vomPlatz)S.offen.push({k:A, urteil:r.vomPlatz?"platzverweis":"zeitstrafe", takte:takteS});
     return r;

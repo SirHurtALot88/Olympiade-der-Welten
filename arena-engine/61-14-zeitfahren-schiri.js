@@ -97,6 +97,7 @@
     symbolText:Object.freeze({gelb:"Gelb",zeit:"Gelb · Zeitstrafe",rot:"Rot"}),farbe:Object.freeze({gelb:"#ffd21f",zeit:"#ffb21f",rot:"#e5322d"})});
   let ZF_SCHIRI_QA=null;   // Messhebel schiriQa(true|false|{id,sehen,haerte,zeitstrafeS}|null): an/aus ohne Umschlag; id = Schiri der Auswahl; sehen = sieht alles (Aufnahme, Test); haerte = Faktor auf die Kontakthaerte; null = Umschlag
   const zfSchiriRn=new WeakMap(), zfSchiriZ=new WeakMap();
+  const ZF_SCHIRI_KARTENLOG=[];   // KARTEN (16.12.): die Karten des laufenden bzw. eben gelaufenen Rennens (Namen), geleert beim Anlegen des Renn-Stands; bleibt nach dem Rennen stehen (der Renn-Stand selbst nicht)
   function zfSchiriAn(){
     if(!zfKoAn)return false;
     if(ZF_SCHIRI_QA!=null)return ZF_SCHIRI_QA!==false&&!(typeof ZF_SCHIRI_QA==="object"&&ZF_SCHIRI_QA.aus);
@@ -116,7 +117,7 @@
       S={qa:ZF_SCHIRI_QA,saat,schiri,figur,stand:new Map(),protokoll:[],pos:0.02,seite:-1,vel:0,pfiff:null,ereignisse:[],nr:0,vomPlatz:[],
         z:{kontakte:0,sauber:0,nichtGesehen:0,verwarnung:0,zeitstrafe:0,platzverweis:0,keineInteraktion:0},
         st:{n:figur,id:-1,hp:1,vx:0,vy:0,lunge:0,vizArt:null,vizArtProg:0},blick:2,hFaktor:qa.haerte==null?1:qa.haerte,zeitstrafeS:qa.zeitstrafeS==null?ZF_SCHIRI.zeitstrafeS:qa.zeitstrafeS};
-      zfSchiriRn.set(LAEUFER,S);
+      zfSchiriRn.set(LAEUFER,S); ZF_SCHIRI_KARTENLOG.length=0;
       if(!stumm)try{ pixelFigurLaden(figur); }catch(err){}
     }
     return S;
@@ -151,6 +152,8 @@
     const k=r.entscheidung==="keine-interaktion"?"keineInteraktion":r.entscheidung==="nicht-gesehen"?"nichtGesehen":r.entscheidung;
     if(S.z[k]!=null)S.z[k]++;
     if(!r.anzeige||r.anzeige.art!=="schiri-pfiff")return false;   // sauber, uebersehen, ausserhalb der Naehe: nur im Protokoll, nichts im Bild
+    // KARTEN (16.12.): jede gezeigte Karte mit Namen fuers Liga-Nachspiel (Kartenkonto, Sperren); reine Nachlese, kein rr(), kein Feld an Laeufer-Objekten (Fingerabdruck). Gelesen von spieleBahnMitSupport (90-03).
+    ZF_SCHIRI_KARTENLOG.push({art:r.entscheidung==="platzverweis"?"rot":r.entscheidung==="zeitstrafe"?"zeit":"gelb",a:a.n,b:b.n,vorfall:art});
     // WIRKUNG (Simulation)
     if(r.zeitstrafeS>0)zfSchiriZ.set(a,(zfSchiriZ.get(a)||0)+zfSimVon(r.zeitstrafeS));
     if(r.vomPlatz)zfSchiriVomPlatz(a);
@@ -236,6 +239,8 @@
     ctx.restore();
   }
   // Lesesonde (Abnahme und Test): Schiri, Protokoll, Zaehler, Zuschlaege und Ausgeschiedene; schreibt nichts
+  // KARTEN des eben gelaufenen Rennens (Namen), leer ohne Schiri; Aufrufer: spieleBahnMitSupport (90-03).
+  function zfSchiriKartenLesen(){ return zfSchiriAn()?ZF_SCHIRI_KARTENLOG.map(k=>({...k})):[]; }
   function zfSchiriStand(){
     const S=zfSchiriRn.get(LAEUFER), an=zfSchiriAn();
     return {an,schiri:S?{id:S.schiri.id,name:S.schiri.name,typ:S.schiri.typ,figur:S.figur,sehschaerfe:S.schiri.sehschaerfe}:null,pos:S?+S.pos.toFixed(4):null,zaehler:S?{...S.z}:null,

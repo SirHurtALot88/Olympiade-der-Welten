@@ -9,6 +9,7 @@ import { stempleTdmFormat } from "@/lib/resolve/tdm-format";
 import { stempleFechtenPlanke } from "@/lib/resolve/fechten-planke";
 import { stempleSpielerBeziehungen } from "@/lib/beziehungen/spieler-beziehungen";
 import { bucheBeziehungenNachSpieltag } from "@/lib/beziehungen/ereignis-buchung";
+import { bucheKartenNachSpieltag } from "@/lib/resolve/schiri-karten";
 import { stempleGastRueckfall } from "@/lib/resolve/gast-rueckfall";
 import { stempleTransferBilanzRegel } from "@/lib/resolve/transfer-bilanz-regel";
 import { bucheKapitaensSpieltag } from "@/lib/morale/kapitaens-bilanz";
@@ -998,7 +999,8 @@ export class LegacyMatchdayResultApplyService {
     // Seiten fuer Teams von Menschen ablegen, gerechnet auf dem Stand VOR dem Buchen (der Stand der Arena). Regel "alt": dieselbe Referenz.
     // BEZIEHUNGEN (B2, 15.12., lib/beziehungen/ereignis-buchung.ts): die echten Koerperkontakte dieses Spieltags (Zeitfahren) werden in `seasonState.spielerBeziehungen` gebucht,
     // nur bei aktiver Regel (Server-Standard aus), idempotent je Spieltag und Disziplin, ohne Wirkung auf Punkte, PP, Rang oder Moral.
-    const nextGameState = bucheBeziehungenNachSpieltag(bucheKapitaensSpieltag(
+    // KARTEN (16.12., lib/resolve/schiri-karten.ts): Karten der Schiedsrichter (Zeitfahren, TDM) ins Kartenkonto, daraus Sperren (Rot, fuenf Gelbe = 1 Spieltag); nur bei aktivem Stempel schiriRegel, idempotent.
+    const nextGameStateOhneKarten = bucheBeziehungenNachSpieltag(bucheKapitaensSpieltag(
       save.gameState,
       schliesseBauzeitAb(
         bucheTransferBilanzNachSpieltag(
@@ -1014,6 +1016,7 @@ export class LegacyMatchdayResultApplyService {
       params.matchdayId,
       neuGeschriebeneSeiten as Array<"d1" | "d2">,
     ), prepared.preview, params.matchdayId, neuGeschriebeneSeiten as Array<"d1" | "d2">);
+    const nextGameState = bucheKartenNachSpieltag(nextGameStateOhneKarten, prepared.preview, params.matchdayId, neuGeschriebeneSeiten as Array<"d1" | "d2">);
     /**
      * DIE GEBUCHTE RECHNUNG WIRD GESTEMPELT — damit die Buehne danach SIE zeigt und nicht neu
      * rechnet.

@@ -394,5 +394,45 @@ export function buildLeagueRecordBook(gameState: GameState, ledgerInput?: Season
     });
   }
 
+  // --- Karten (Schiedsrichter, 16.12.): aus dem Kartenkonto im Spielstand (lib/resolve/schiri-karten.ts); ohne Karten entsteht kein Eintrag. ---------------------
+  const kartenKonto = gameState.seasonState.kartenKonto?.spieler ?? {};
+  let meisteKartenSaison: { playerId: string; summe: number; gelb: number; zeit: number; rot: number } | null = null;
+  let meisteRoteKarriere: { playerId: string; rot: number; summe: number } | null = null;
+  for (const [playerId, konto] of Object.entries(kartenKonto)) {
+    const s = konto.saisons?.[gameState.season.id];
+    const summeSaison = s ? s.gelb + s.zeit + s.rot : 0;
+    if (s && summeSaison > 0 && (meisteKartenSaison == null || summeSaison > meisteKartenSaison.summe)) meisteKartenSaison = { playerId, summe: summeSaison, gelb: s.gelb, zeit: s.zeit, rot: s.rot };
+    const summeKarriere = konto.karriere.gelb + konto.karriere.zeit + konto.karriere.rot;
+    if (konto.karriere.rot > 0 && (meisteRoteKarriere == null || konto.karriere.rot > meisteRoteKarriere.rot)) meisteRoteKarriere = { playerId, rot: konto.karriere.rot, summe: summeKarriere };
+  }
+  if (meisteKartenSaison) {
+    const k = meisteKartenSaison;
+    serien.push({
+      id: "most-cards-player-season",
+      label: "Meiste Karten der Saison",
+      beschreibung: "Die meisten Karten der Schiedsrichter (Gelb, Zeitstrafe, Rot) für einen Spieler in dieser Saison.",
+      displayValue: `${k.summe} ${k.summe === 1 ? "Karte" : "Karten"}`,
+      halter: spielerNamen.get(k.playerId) ?? k.playerId,
+      kontext: [k.gelb > 0 ? `${k.gelb} Gelb` : null, k.zeit > 0 ? `${k.zeit} Zeitstrafe${k.zeit === 1 ? "" : "n"}` : null, k.rot > 0 ? `${k.rot} Rot` : null].filter(Boolean).join(" · "),
+      playerId: k.playerId,
+      teamId: null,
+      laeuftNoch: true,
+    });
+  }
+  if (meisteRoteKarriere) {
+    const r = meisteRoteKarriere;
+    serien.push({
+      id: "most-red-cards-career",
+      label: "Meiste Rote Karten der Karriere",
+      beschreibung: "Die meisten Platzverweise (Rot) eines Spielers seit Beginn der Aufzeichnung; jedes Rot sperrt für einen Spieltag.",
+      displayValue: `${r.rot} Rot`,
+      halter: spielerNamen.get(r.playerId) ?? r.playerId,
+      kontext: `${r.summe} Karten insgesamt`,
+      playerId: r.playerId,
+      teamId: null,
+      laeuftNoch: true,
+    });
+  }
+
   return { spieltagsSuperlative, serien, matchdaysPlayed };
 }

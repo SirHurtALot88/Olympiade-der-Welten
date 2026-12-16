@@ -23,6 +23,7 @@ import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { dauerRegelFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { leseSupport, type SupportWerte } from "@/lib/resolve/arena-support";
 import { begegnungenAusProtokoll, type Begegnung } from "@/lib/beziehungen/begegnungen";
+import { kartenAusProtokoll, type Karte } from "@/lib/resolve/schiri-karten";
 import {
   replayAufstellungBeide,
   replayDeckt,
@@ -426,6 +427,11 @@ export type ArenaFixtureResult = {
    * Teams und Abstand in Metern. Nur Nachlese, beruehrt weder `seiten` noch `boxscore`. Fehlt, wenn es keinen eindeutig zuordenbaren Kontakt gab.
    */
   begegnungen?: Begegnung[];
+  /**
+   * KARTEN (16.12., lib/resolve/schiri-karten.ts): die Karten der Schiedsrichter dieses Spiels (Gelb, Zeitstrafe, Rot) mit Spieler-IDs; Nachlese, beruehrt weder `seiten` noch `boxscore`.
+   * Fehlt, wenn es keine gab (oder der Schiri aus ist).
+   */
+  karten?: Karte[];
 };
 
 /**
@@ -723,6 +729,8 @@ export type RoherBrowserFixtureErgebnis = {
   anzeige?: ErgebnisAnzeigeZahl;
   /** BEZIEHUNGEN (B2/B4): Kontakt-Protokoll mit Namen (Zeitfahren: `spieleBahnMitSupport`, TDM: `spieleTdmGefechtMitBeziehungen`), s. `begegnungenAusProtokoll`. */
   begegnungen?: unknown;
+  /** KARTEN (16.12.): Karten-Protokoll mit Namen (Zeitfahren: `spieleBahnMitSupport`, TDM: `spieleTdmGefechtMitBeziehungen`), s. `kartenAusProtokoll`. */
+  karten?: unknown;
 };
 
 /**
@@ -938,12 +946,21 @@ export function baueArenaFixtureErgebnisse(
           return { playerId: treffer.playerId, teamId: treffer.side === "home" ? vorbereitet[index].homeTeamId : vorbereitet[index].awayTeamId };
         })
       : [];
+    // KARTEN (16.12.): dieselbe Namensaufloesung; ein nicht eindeutiger Name faellt weg (nie raten).
+    const karten = ergebnis.karten
+      ? kartenAusProtokoll(ergebnis.karten, (name) => {
+          const treffer = zuordnung.get(name);
+          if (!treffer) return null;
+          return { playerId: treffer.playerId, teamId: treffer.side === "home" ? vorbereitet[index].homeTeamId : vorbereitet[index].awayTeamId };
+        })
+      : [];
     return {
       homeTeamId: vorbereitet[index].homeTeamId,
       awayTeamId: vorbereitet[index].awayTeamId,
       seiten: ergebnis.seiten,
       boxscore,
       ...(begegnungen.length > 0 ? { begegnungen } : {}),
+      ...(karten.length > 0 ? { karten } : {}),
       ...(ergebnis.gesamtKg ? { gesamtKg: ergebnis.gesamtKg } : {}),
       ...(momente ? { momente } : {}),
       ...(ergebnis.anzeige ? { anzeige: ergebnis.anzeige } : {}),

@@ -628,7 +628,7 @@ export default function EinsatzlisteModern(props: Props) {
         const asc = eintrag.activeSlotCandidate;
         const wert = fokusSlot ? (platzWert(id, fokusSlot.key) ?? asc?.projectedScore ?? null) : null;
         const grund = asc?.blockReason ?? null;
-        const hart = grund && grund !== "already_assigned_other_discipline" ? (SPERRTEXT[grund] ?? "gesperrt") : null;
+        const hart = grund && grund !== "already_assigned_other_discipline" ? (grund === "player_injured_unavailable" && eintrag.player.gesperrt ? "gesperrt (Karte)" : (SPERRTEXT[grund] ?? "gesperrt")) : null;
         gesehen.set(id, {
           id,
           karte: eintrag.player,

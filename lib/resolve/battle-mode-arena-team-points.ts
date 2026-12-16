@@ -188,6 +188,7 @@ import { ppFuerArenaBoxscoreEintrag, resolveArenaPpsReferenz } from "@/lib/resol
 export * from "@/lib/resolve/arena-pp-referenz";
 import { addiereSupport, leereSupportWerte, type SupportWerte } from "@/lib/resolve/arena-support";
 import type { Begegnung } from "@/lib/beziehungen/begegnungen";
+import type { Karte } from "@/lib/resolve/schiri-karten";
 import { ppTagesankerFuer, ppVorTagesanker, verteilePpNachTagesanker } from "@/lib/resolve/pp-tagesanker";
 
 /**
@@ -616,6 +617,8 @@ export type RunBattleModeArenaMatchdayResult = {
   supportByPlayerId?: Map<string, SupportWerte>;
   /** BEZIEHUNGEN (B2, 15.12.): die Koerperkontakte aller Duelle dieses Spieltags (Zeitfahren), reine Nachlese; fehlt, wenn es keine gab. */
   begegnungen?: Begegnung[];
+  /** KARTEN (16.12., lib/resolve/schiri-karten.ts): die Karten der Schiedsrichter aller Duelle dieses Spieltags, reine Nachlese; fehlt, wenn es keine gab. */
+  karten?: Karte[];
   warnings: string[];
 };
 
@@ -875,6 +878,8 @@ export async function runBattleModeArenaMatchday(
 
   // BEZIEHUNGEN (B2): Koerperkontakte der Duelle (nur Zeitfahren), nie in `wert`/PP; fehlt das Feld, kommt keines zurueck.
   const begegnungen = alleFixtureErgebnisse.flatMap((result) => result.begegnungen ?? []);
+  // KARTEN (16.12.): ebenso, gebucht wird erst beim Buchen des Spieltags (lib/resolve/schiri-karten.ts).
+  const karten = alleFixtureErgebnisse.flatMap((result) => result.karten ?? []);
 
   // Ein Team ohne Fixture an diesem Spieltag (z. B. unvollstaendige `leagueTeamIds`) bekommt
   // schlicht keinen Eintrag in `overridesByTeamId` — der Aufrufer (die Resolve-Pipeline) faellt
@@ -886,6 +891,7 @@ export async function runBattleModeArenaMatchday(
     ...(vorAnkerAus.ppVorAnker ? { individualBoxscorePpsVorAnkerByPlayerId: vorAnkerAus.ppVorAnker } : {}),
     ...(supportByPlayerId.size > 0 ? { supportByPlayerId } : {}),
     ...(begegnungen.length > 0 ? { begegnungen } : {}),
+    ...(karten.length > 0 ? { karten } : {}),
     warnings,
   };
 }
