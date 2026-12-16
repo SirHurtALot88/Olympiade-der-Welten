@@ -20,6 +20,9 @@ import {
   baueDepthChart,
   berechneEngstellenSchwellen,
   eignungsFarbe,
+  ligaFarbe,
+  ligaFelder,
+  ligaRangVon,
   sichtbarerWert,
   sortiereReihen,
   type TeamRangZeile,
@@ -156,6 +159,55 @@ describe("Depth Chart", () => {
 
   it("Zahlenfarben bleiben absolut: ab 80 elite, ab 60 gut, ab 45 mittel, darunter schwach", () => {
     expect([80, 79.9, 60, 59, 45, 44].map(eignungsFarbe)).toEqual(["elite", "gut", "gut", "mittel", "mittel", "schwach"]);
+  });
+});
+
+describe("Zahlenfarben relativ zur eigenen Liga (16.12.)", () => {
+  // Feld 1..100: Rang 1 = 100, 100 Werte.
+  const feld = Array.from({ length: 100 }, (_, i) => i + 1);
+
+  it("Perzentil-Stufen: Top 10 % elite, bis 30 % gut, Mittelfeld, untere 30 % schwach, untere 10 % sehrSchwach", () => {
+    expect([100, 91, 90].map((w) => ligaFarbe(w, feld))).toEqual(["elite", "elite", "gut"]);
+    expect([71, 70].map((w) => ligaFarbe(w, feld))).toEqual(["gut", "mittel"]);
+    expect([31, 30].map((w) => ligaFarbe(w, feld))).toEqual(["mittel", "schwach"]);
+    expect([11, 10, 1].map((w) => ligaFarbe(w, feld))).toEqual(["schwach", "sehrSchwach", "sehrSchwach"]);
+  });
+
+  it("gleicher Zahlenwert, andere Liga: andere Farbe (42 im schwachen Feld ist nicht rot)", () => {
+    const schwach = Array.from({ length: 100 }, (_, i) => 20 + i * 0.4);
+    const stark = Array.from({ length: 100 }, (_, i) => 40 + i * 0.6);
+    expect(ligaFarbe(42, schwach)).toBe("mittel");
+    expect(ligaFarbe(42, stark)).toBe("sehrSchwach");
+  });
+
+  it("Rang zaehlt strikt bessere; Gleichstand teilt den Rang; ohne Feld Rueckfall auf die feste Skala", () => {
+    expect(ligaRangVon(50, [60, 50, 50, 40])).toBe(2);
+    expect(ligaFarbe(85, undefined)).toBe("elite");
+    expect(ligaFarbe(50, [50])).toBe("mittel");
+  });
+
+  it("Feld = nur Spieler in Kadern der eigenen Liga", () => {
+    const z = zustand([p("A", "a1", 90, 10), p("A", "a2", 80, 10), p("B", "b1", 20, 10), p("C", "c1", 99, 10)]);
+    (z.seasonState as unknown as { leagueByTeamId: Record<string, string> }).leagueByTeamId = { A: "liga1", B: "liga1", C: "liga2" };
+    expect(ligaFelder(z, "A").get("hockey")!.sort((x, y) => y - x)).toEqual([90, 80, 20]);
+    expect(ligaFelder(z, "C").get("hockey")).toEqual([99]);
+  });
+
+  it("Depth Chart: Zelle traegt Liga-Rang nur bei exaktem Wert", () => {
+    const z = zustand([p("A", "a1", 90, 10), p("A", "a2", 80, 10), p("B", "b1", 20, 10)]);
+    const sicht = (id: string): 0 | 1 | 2 => (id === "a2" ? 0 : 2);
+    const m = baueDepthChart({
+      gameState: z,
+      teamId: "A",
+      plaetze: PLAETZE,
+      schwellen: berechneEngstellenSchwellen({ gameState: z, plaetze: PLAETZE }),
+      rangLiga: new Map([["A", RANG("A")]]),
+      rangAlle: new Map([["A", RANG("A")]]),
+      stufeVon: sicht,
+    });
+    const reihe = m.tafeln.flatMap((t) => t.reihen).find((r) => r.disziplinId === "hockey")!;
+    expect(reihe.zellen[0]).toMatchObject({ ligaRang: 1, ligaGroesse: 3 });
+    expect(reihe.zellen[1]!.ligaRang).toBeNull();
   });
 });
 
