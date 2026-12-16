@@ -2,10 +2,11 @@
 """I-Spy-Assets (16.12.): Raetsel-Pool und drei neue Huellen, Iso, freigestellt (Chris 16.12.: alle Assets bauen, Probe vor Masse).
 
     flock /tmp/pixellab-bestell.lock python3 -I scripts/pixellab-ispy-assets-16-12.py bestelle <name>
+    flock /tmp/pixellab-bestell.lock python3 -I scripts/pixellab-ispy-assets-16-12.py gruppe <gruppe>
     python3 -I scripts/pixellab-ispy-assets-16-12.py summe | liste | guthaben
 
 Je Name genau EIN POST, nie eine Wiederholung (ein Name im Protokoll wird nie ein zweites Mal bestellt; Neubestellung = neue Namensendung von Hand).
-HARTES LIMIT: Probe max. 5 Generationen, danach Pflicht-Halt bis der Koordinator sichtet. Aufruf je Name einzeln, keine Schleife.
+HARTES LIMIT: Gesamt 60 (Probe 4 verbraucht, Masse freigegeben 16.12.). Aufruf je Gruppe (gruppe <g>) oder je Name (bestelle <name>); Gruppen: fix, huellen, deko, fund1, fund2, fund3.
 Bildgroesse nach echter Groesse (ca. 40 px je Meter, Spiel zeichnet Requisiten x1,6). create-image-pixflux (Iso, freigestellt).
 Rohbilder data/generated/ispy-assets-roh/, Protokoll data/generated/ispy-assets-bestellung.json. Der Netzwerk-Proxy setzt den Schluessel (Platzhalter-Header). Keine Figuren, keine Animationen.
 """
@@ -16,7 +17,7 @@ WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API = "https://api.pixellab.ai/v2"
 ROH = os.path.join(WURZEL, "data", "generated", "ispy-assets-roh")
 PROTOKOLL = os.path.join(WURZEL, "data", "generated", "ispy-assets-bestellung.json")
-OBERGRENZE = 5.0   # Probe: max. 5 Generationen, danach Pflicht-Halt
+OBERGRENZE = 60.0   # Probe 4 + Masse-Freigabe 16.12. (Koordinator): Gesamtlimit 60, je Aufruf nur eine Gruppe (Befehl gruppe <g>), Halt bei mehr als einem Fehlteil je Gruppe
 A = {}
 
 STIL = ("grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, "
@@ -47,6 +48,42 @@ A["p_gewoelbe"] = dict(
     prompt=("a straight section of a dark cellar vault wall made of grey stone blocks with two deep round arch niches, a lit wall torch between them and a stack of barrels in one niche, "
             "seen diagonally from a corner, running from the lower left to the upper right, both the long front face and the short end face visible, " + STIL),
     extra=EXTRA)
+
+
+CORNER = "seen diagonally from a corner, running from the lower left to the upper right, both the long front face and the short end face visible, "
+# ---- fix: Tor-Kammer mit klarem Iso-Winkel (Probe-Torkammer stand fast frontal) ----
+A["f_torkammer2"] = dict(g="fix", endpunkt="/create-image-pixflux", gen=(192, 160), saat=16611, zweck="Tor-Kammer neu: Wandecke mit Holz-Eisen-Tor in der linken Wand, klarer Iso-Winkel wie die Gewoelbewand",
+    prompt=("a corner section of a dark stone vault wall where two grey stone block walls meet at a right angle, in the left wall a big closed arched wooden gate with thick iron bands and a round iron lock plate, "
+            "a torch bracket beside the gate, " + CORNER + STIL), extra=EXTRA)
+# ---- Huellen ----
+A["h_sternwarte"] = dict(g="huellen", endpunkt="/create-image-pixflux", gen=(192, 160), saat=16621, zweck="Huelle Sternwarte: Wandecke mit Kuppelfenster und Sternkarte",
+    prompt=("a corner section of an observatory room wall where two dark blue stone walls meet at a right angle, a tall arched window showing a starry night sky in the left wall and a big painted star chart with golden constellation lines in the right wall, "
+            "brass telescope bracket, " + CORNER + STIL), extra=EXTRA)
+A["h_zeughaus"] = dict(g="huellen", endpunkt="/create-image-pixflux", gen=(192, 160), saat=16622, zweck="Huelle Zeughaus: Wandecke mit Waffenstaendern und Schilden",
+    prompt=("a corner section of an armory hall wall where two brown stone walls meet at a right angle, wooden weapon racks with spears and swords along the left wall and round painted shields with red and gold crests on the right wall, "
+            "an iron torch bracket, " + CORNER + STIL), extra=EXTRA)
+A["h_gewoelbe_ecke"] = dict(g="huellen", endpunkt="/create-image-pixflux", gen=(192, 160), saat=16623, zweck="Huelle Gewoelbekeller zweites Wandstueck: Wandecke mit Gittertuer, Ketten und Fackeln",
+    prompt=("a corner section of a dark cellar vault wall where two grey stone block walls meet at a right angle, an iron barred door in the left wall, hanging chains and two lit wall torches on the right wall, "
+            "a small rat hole at the bottom, " + CORNER + STIL), extra=EXTRA)
+BODEN = ("a flat square patch of {x}, seen diagonally from above in isometric view as a diamond shape, completely flat with no height, no walls, no objects, "
+         "grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, cut out on a fully transparent background, no text, no characters")
+A["h_boden_gewoelbe"] = dict(g="huellen", endpunkt="/create-image-pixflux", gen=(128, 80), saat=16624, zweck="Boden Gewoelbekeller: graue Steinplatten, nass, Moos in den Fugen",
+    prompt=BODEN.format(x="grey wet stone floor slabs with green moss in the gaps"), extra=EXTRA)
+A["h_boden_sternwarte"] = dict(g="huellen", endpunkt="/create-image-pixflux", gen=(128, 80), saat=16625, zweck="Boden Sternwarte: dunkelblaue Fliesen mit goldenen Sternbild-Linien",
+    prompt=BODEN.format(x="dark blue polished floor tiles with thin golden constellation lines inlaid"), extra=EXTRA)
+A["h_boden_zeughaus"] = dict(g="huellen", endpunkt="/create-image-pixflux", gen=(128, 80), saat=16626, zweck="Boden Zeughaus: braune Holzdielen mit Eisenbeschlaegen, Sand",
+    prompt=BODEN.format(x="worn brown wooden floor planks with scattered sand and iron nail heads"), extra=EXTRA)
+# ---- Deko ----
+def deko(n, g, sz, saat, zweck, was):
+    A[n] = dict(g=g, endpunkt="/create-image-pixflux", gen=sz, saat=saat, zweck=zweck, prompt=was + ", seen diagonally from a corner, " + STIL, extra=EXTRA)
+deko("d_saeule", "deko", (64, 128), 16631, "Deko Saeule (Deckung)", "a tall round grey stone pillar with a carved capital and a cracked base, dark moss at the bottom")
+deko("d_fasswand", "deko", (128, 96), 16632, "Deko Fasswand (Deckung, anrempelbar)", "a stack of five dark wooden barrels with iron hoops, three on the bottom row and two on top, slightly dented")
+deko("d_regalblock", "deko", (96, 128), 16633, "Deko Regalblock", "a tall wooden bookshelf standing free, filled with old books and scrolls, a few jars on the top shelf")
+deko("d_statue", "deko", (64, 128), 16634, "Deko Statue (Blickfang)", "a weathered grey stone statue of a hooded scholar holding a book, standing on a small square stone plinth")
+deko("d_fackel", "deko", (48, 112), 16635, "Deko Fackelstaender", "a tall iron standing torch holder with a burning orange flame on top and a tripod foot")
+deko("d_teppich", "deko", (160, 96), 16636, "Deko Kampfteppich (flach, Mitte der Halle)", "a flat rectangular red carpet with golden ornate borders and a diamond pattern in the middle, completely flat lying on the floor, no height")
+deko("d_paravent", "deko", (96, 112), 16637, "Deko Paravent (Sichtschutz)", "a three panel folding room divider screen made of dark wood with purple silk panels painted with golden stars")
+deko("d_zettel", "deko", (64, 40), 16638, "Deko Zettelstapel (Zusatz)", "a small flat stack of loose paper notes and a few scattered letters, one with a red wax seal, lying flat on the floor")
 
 def protokoll():
     return json.load(open(PROTOKOLL)) if os.path.exists(PROTOKOLL) else {}
@@ -126,3 +163,6 @@ if __name__ == "__main__":
         p = protokoll()
         for n, a in A.items(): print(f"{n:14s} {'ok' if n in p else '--'}  {a['zweck']}")
     elif k == "bestelle": bestelle(sys.argv[2])
+    elif k == "gruppe":
+        for n, a in A.items():
+            if a.get("g") == sys.argv[2]: bestelle(n)
