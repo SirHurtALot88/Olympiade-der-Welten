@@ -305,3 +305,5 @@
 }
 .ibx-band .ibx-bz.ibx-acht b { color: var(--bc-acht, #f3b54a); }
 .ibx-band .ibx-bz.ibx-warn b { color: var(--bc-warn, #ff6058); }
+
+.ibx .ibx-einzeilig{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}

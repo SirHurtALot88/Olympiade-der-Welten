@@ -262,8 +262,12 @@ function WegText({ experte }: { experte: ExperteIn }) {
   const weg = experte.weg;
   const primaer = weg.primaerAttribut ? ATTRIBUT_LABEL[weg.primaerAttribut] : "—";
   const tragend = weg.tragendesAttribut ? ATTRIBUT_LABEL[weg.tragendesAttribut] : "—";
+  // Der erklärende Satz steht im Hover (title), sichtbar bleibt die kurze Angabe.
+  const erklaerung = weg.istPrimaer
+    ? `Primärweg: über ${primaer} (${weg.primaerGewicht} %).`
+    : `Nebenweg: über ${tragend} ${zahl(weg.tragenderWert, 0)}, obwohl ${primaer} am meisten zählt.`;
   return (
-    <span className="spr-weg">
+    <span className="spr-weg" title={erklaerung}>
       <u className={`spr-wegmarke${weg.istPrimaer ? "" : " is-neben"}`}>{weg.istPrimaer ? "Primärweg" : "Nebenweg"}</u>
       {weg.istPrimaer ? (
         <>
@@ -271,7 +275,7 @@ function WegText({ experte }: { experte: ExperteIn }) {
         </>
       ) : (
         <>
-          über <b>{tragend}</b> {zahl(weg.tragenderWert, 0)}, obwohl <b>{primaer}</b> am meisten zählt
+          über <b>{tragend}</b> {zahl(weg.tragenderWert, 0)}
         </>
       )}
     </span>
@@ -290,7 +294,7 @@ export function ExperteTafel({ data, modell, onOpenDisziplin }: { data: PlayerDe
               <div key={zeile.id} className={`spr-ex ${achseKlasse(kategorieAchse(zeile.category))}`} style={kulisseStil(zeile.id)}>
                 <b className="n"><DisziplinIkon disciplineId={zeile.id} label={zeile.label} size="1.2em" />{zeile.label}</b>
                 <strong>{grobBereich(zeile.value, modell.nebelBreite) ?? "?"}</strong>
-                <span className="spr-weg">Bereich statt Wert, Weg unbekannt</span>
+                <span className="spr-weg" title="Bereich statt Wert, Weg unbekannt">Bereich statt Wert</span>
                 <RangReihe zeilen={rangZeilen} />
               </div>
             );
@@ -436,8 +440,7 @@ function VertragTafel({ data, onTab }: { data: PlayerDetailDrawerData; onTab: (t
         <strong className="spr-t">{geld(data.transferContext.expectedSellValue, 1)}</strong>
       </div>
       <div className="spr-hinweis" data-testid="spielerprofil-freigabe-platz">
-        <b>Vorstand-Freigabe</b> für Verlängerung, Gehaltserhöhung und Verkauf: {data.boardTrust ? `Vertrauen ${zahl(data.boardTrust.trustScore, 1)}. ` : ""}
-        Die Quote erscheint hier, sobald die Finanz-Stufe live ist.
+        <b>Vorstand-Freigabe</b> für Verlängerung, Gehaltserhöhung und Verkauf: {data.boardTrust ? `Vertrauen ${zahl(data.boardTrust.trustScore, 1)}.` : ""}
       </div>
     </Tafel>
   );

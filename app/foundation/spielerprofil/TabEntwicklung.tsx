@@ -35,6 +35,17 @@ function vorzeichen(wert: number | null | undefined, stellen = 0): string {
   return wert > 0 ? `+${text}` : wert < 0 ? `−${text}` : text;
 }
 
+/**
+ * Potenzial-Sterne aus dem Anzeige-Text „Pot 4–5★ (P3.5★ · S5★ · M4★ · So5★)“: kurz „Potenzial 4–5★“,
+ * die Aufschlüsselung steht im Hover. Ohne Klammer bleibt der Text, nur „Pot“ wird ausgeschrieben.
+ */
+function potenzialAnzeige(roh: string | null | undefined, fallback: string | null | undefined): { kurz: string; tipp?: string } {
+  if (!roh) return { kurz: fallback ?? "—" };
+  const treffer = roh.match(/^Pot\s+(.+?)\s*\((.*)\)\s*$/);
+  if (treffer) return { kurz: `Potenzial ${treffer[1]}`, tipp: `Aufschlüsselung: ${treffer[2]}` };
+  return { kurz: roh.replace(/^Pot\s+/, "Potenzial ") };
+}
+
 export function TabEntwicklung({
   data,
   modell,
@@ -52,6 +63,9 @@ export function TabEntwicklung({
   const attribute = ACHSEN.flatMap((achse) => achse.attribute);
   const verletzungen = data.injuryHistoryRows ?? [];
   const historie = (data.trainingHistoryRows ?? []).slice(-5).reverse();
+  // Spalte „Start“ nur, wenn mindestens ein Startwert da ist (er kommt erst mit dem ersten gebuchten Spieltag der Saison).
+  const startBekannt = attribute.some((schluessel) => data.saisonStartAttribute?.[schluessel as PlayerGeneratorAttributeKey] != null);
+  const potAnzeige = potenzialAnzeige(data.potentialStarsDisplay, data.scoutPotential?.starRating);
   return (
     <div className="spr-tab spr-t-entwicklung" data-testid="spielerprofil-tab-entwicklung">
       <Tafel titel="Potenzial" klein={nebel ? "geschätzt" : "Scouting-Einschätzung"} testId="spielerprofil-potenzial">
@@ -69,7 +83,7 @@ export function TabEntwicklung({
         </div>
         <div className="spr-zeile">
           <span>Einschätzung</span>
-          <strong>{data.potentialStarsDisplay ?? data.scoutPotential?.starRating ?? "—"}</strong>
+          <strong title={potAnzeige.tipp}>{potAnzeige.kurz}</strong>
         </div>
         <div className="spr-zeile">
           <span>Aufdeckung</span>
@@ -88,10 +102,10 @@ export function TabEntwicklung({
       </Tafel>
 
       <Tafel titel="Attribute" klein="Saisonstart → heute → Decke" testId="spielerprofil-entwicklung-attribute">
-        <div className="spr-ent6">
+        <div className={`spr-ent6${startBekannt ? "" : " is-ohne-start"}`}>
           <div className="spr-enz is-kopf">
             <span>Attribut</span>
-            <span>Start</span>
+            {startBekannt ? <span>Start</span> : null}
             <span>Heute</span>
             <span />
             <span>Decke</span>
@@ -112,7 +126,7 @@ export function TabEntwicklung({
             return (
               <div key={schluessel} className={`spr-enz ${achseKlasse(achse)}`}>
                 <span>{ATTRIBUT_LABEL[schluessel as PlayerGeneratorAttributeKey]}</span>
-                <span className="spr-t is-stumm">{nebel ? "?" : zahl(start, 1)}</span>
+                {startBekannt ? <span className="spr-t is-stumm">{nebel ? "?" : zahl(start, 1)}</span> : null}
                 <b className="spr-t">
                   {heute != null ? zahl(heute, 1) : (stat?.rangeLabel ?? stat?.ratingLabel ?? "?")}
                   {!nebel && delta != null ? <small className={`spr-delta ${deltaKlasse}`}>{vorzeichen(delta, 1)}</small> : null}
