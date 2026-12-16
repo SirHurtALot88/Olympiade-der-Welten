@@ -1,6 +1,6 @@
 # Eingriffe des Managers im Spiel (Konzept 16.12.)
 
-Stand: **nur Konzept und Mockup, kein Spielcode.** Bau erst nach Chris' „bau das“.
+Stand: **nur Konzept und Mockup, kein Spielcode.** Chris hat am 16.12. die Grundzüge entschieden (Abschnitt 12), der Bau läuft in den Scheiben aus Abschnitt 11.
 Mockup: `public/mockups/eingriffe-im-spiel-16-12.html` (`?d=rundfahrt|tdm&szene=1..5&still=1`), Bilder: `/mnt/project-files/eingriffe/`.
 
 Quellen: Spiel-Bibel Abschnitt „Manager, Eingriffe, KI“, Interview Abschnitt 4 und Zwischenrunde 09.12. (Live-Eingriffe bei vorab gerechneten Partien), Rundfahrt R6/R7 (`zeitfahren-rundfahrt-14-12.md` Abschnitt 19 und 20), TDM P8a bis P9 (`tdm-benchmark-bau-13-12.md`), Persönlichkeitswerte (`persoenlichkeitswerte-16-12.md`).
@@ -104,7 +104,8 @@ Die Kämpfer stehen heute schon nach Rolle, wählen Ziele, ziehen sich unter 35 
 ### Auszeit (eine je Spiel, zählt als Eingriff)
 
 - Die Uhr steht **sechs Sekunden**. Beide Teams gehen in ihre Reihen zurück, das Knäuel löst sich. Wut und Revanche-Lust kühlen ab.
-- **Keine Heilung, keine Werte.** Beide Teams dürfen die Haltung frei wechseln, der Gegner ordnet sich also auch.
+- **Alle regenerieren etwas Ausdauer, auch die Gegner** (Chris, 16.12.). Keine Heilung von Leben, kein Vorteil für eine Seite.
+- **Neue Anweisungen in der Auszeit** (Chris, 16.12.): Beide Teams dürfen die Haltung frei wechseln und jedem Spieler einen Zuruf mitgeben, der beim Wiederanpfiff gilt. Das kostet keinen weiteren Eingriff, der Hör-Würfel gilt wie sonst. Der Gegner ordnet sich also auch.
 - Sinnvoll, um einen Lauf des Gegners zu brechen oder die eigene Linie zu retten. Schlecht, wenn man selbst gerade Oberwasser hat.
 - In den letzten 30 Sekunden (ohne Rückkehr) gibt es keine Auszeit.
 
@@ -125,7 +126,8 @@ Alles sind Etiketten, Ringe, Linien und die vorhandenen Posen. **Keine neue Figu
 
 - **Platz: unter den eigenen Spielerkarten.** Dort liegt heute links die Streckenkarte (Rundfahrt) bzw. die Rollen-Legende (TDM). Beide wechseln auf die freie Stelle unter den Karten des Gegners. Nichts Bestehendes wird verdeckt. Steuert ein Mensch das Gastteam, sitzt die Bank rechts und die Karte bleibt links.
 - **Inhalt:** drei Marken (Vorrat), Sperr-Uhr, drei Zuruf-Knöpfe, Haltung als Dreier-Schalter, Auszeit (wo es sie gibt), Schalter „Co-Trainer ruft selbst“.
-- **Bedienung:** Spielerkarte anklicken (wie heute), dann Zuruf. Der erste Klick macht den Zuruf scharf und zeigt in der Bank, was passiert, den Preis und ob er hört. Der zweite Klick ruft. Für „Alle auf ihn!“ klickt man eine gegnerische Karte.
+- **Bedienung:** Spielerkarte anklicken (wie heute), dann Zuruf. Für „Alle auf ihn!“ klickt man eine gegnerische Karte.
+- **Erklärungen nur beim Darüberfahren** (Chris, 16.12., gilt für das ganze UI): Was ein Befehl tut, sein Preis und ob der Spieler hört, erscheinen als Hover am Knopf, nicht als fester Text in der Bank. Dasselbe gilt für die Hinweiszeilen („Preis: …“, „gilt für alle, bis ihr wechselt“), die im Mockup zur Erklärung fest dastehen. Fest sichtbar bleiben nur Marken, Sperr-Uhr, Knöpfe und Haltung.
 - **Tasten:** 1, 2, 3 Zuruf, Q, W, E Haltung, T Auszeit, Esc lässt los. Die Leertaste bleibt bei WEITER.
 - **Größe:** Die Bank ist so breit wie die Kartenspalte (313 px bei 1920) bzw. wie die Streckenkarte (428 px). Abgleich bei 1920×1080, 2560×1440 und 1710×1112 gehört zum Bau.
 
@@ -179,16 +181,19 @@ Jede Disziplin bekommt höchstens **drei Zurufe, drei Haltungen und, wo das Spie
 
 Erste spielbare Fassung nach E4 (Rundfahrt). Voraussetzung: Rundfahrt R6/R7 und TDM P8/P9 sind auf `main`, der Persönlichkeits-Kern ist gebaut.
 
-## 12. Offene Fragen an Chris
+## 12. Chris' Entscheidungen (16.12.) und was offen bleibt
 
-1. **Menge:** Drei Eingriffe je Spiel, die Auszeit zählt mit. Passt das, oder lieber zwei?
-2. **Hört nicht:** Ist der Eingriff dann trotzdem weg (Vorschlag: ja), oder bekommt man ihn zurück?
-3. **Nicht zuschauen:** Ruft dann ein Co-Trainer nach denselben Regeln wie die KI (Vorschlag: ja), oder verfallen die Eingriffe?
+- **Menge:** Drei Zurufe je Spiel sind in Ordnung, bei etwa sechs Minuten je Spiel in den größeren Runden. Die Spiele müssen dafür interessant genug sein, um diese Zeit zu füllen.
+- **Haltung:** kommt rein.
+- **Co-Trainer:** Bei KI-Spielen und wenn der Mensch nicht zuschaut, ruft der Co-Trainer. „Das ist klar.“
+- **Auszeit:** Man gibt den Spielern noch einmal Anweisungen, und alle regenerieren etwas Ausdauer, auch die Gegner (Abschnitt 5).
+- **Erklärtexte:** grundsätzlich als Hover, nicht fest im UI (Abschnitt 7).
+- **Noch offen:** Ist der Eingriff weg, wenn der Spieler nicht hört? Vorschlag bleibt ja. Wie viel Ausdauer die Auszeit zurückgibt, wird beim Bau mit Zahl vorgeschlagen (Schritt E5).
 
 ## 13. Mockup: was echt ist und was gestellt
 
 - **Echt:** Beide Hintergründe sind Aufnahmen aus der App bei 1920×1080 (Rundfahrt R7, TDM P8c vom 15.12.), also die isometrische Arena mit dem heutigen HUD. In den TDM-Nahszenen ist der Bildausschnitt doppelt groß gezogen (so hält die Regie drauf).
-- **Gestellt:** Trainerbank, Etiketten, Ruf-Wellen, Wege, Einblender, alle Zahlen der Vorschau. Die Figuren bewegen sich im Mockup nicht. Im TDM-Bild ist der grüne Rückzugspfeil zum Heiler schon Teil der echten Aufnahme.
+- **Gestellt:** Trainerbank, Etiketten, Ruf-Wellen, Wege, Einblender, alle Zahlen der Vorschau. Die Vorschau in Szene 2 und die Hinweiszeilen in der Bank zeigen den Hover-Zustand; im Bau stehen sie nicht fest da. Die Figuren bewegen sich im Mockup nicht. Im TDM-Bild ist der grüne Rückzugspfeil zum Heiler schon Teil der echten Aufnahme.
 - Zehn Szenen: Rundfahrt (Ruhe, Zuruf scharf, gerufen und befolgt, hört nicht, der Gegner ruft), TDM (Ruhe, Zurück zum Heiler, Alle auf ihn, In die Falle, Auszeit des Gegners).
 
 ## 14. Verbrauch
