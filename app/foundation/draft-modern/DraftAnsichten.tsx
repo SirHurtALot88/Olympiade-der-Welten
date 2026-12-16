@@ -116,7 +116,7 @@ export function SkipDialog({ k, onZu, onWahl }: { k: DraftKontext; onZu: () => v
             <em>Variante A</em>
             <h3>KI fertig picken lassen, ich picke danach</h3>
             <p>Die {ki} KI-Teams picken im Hintergrund zu Ende. Du wählst danach <b>ohne Reihenfolge und ohne Zeitlimit</b> aus den übrigen Spielern.</p>
-            <ul><li><i>+</i>volle Kontrolle über jeden deiner Picks</li><li><i>+</i>Kasse und Wunschliste bleiben, wie sie sind</li><li className="m"><i>−</i>die begehrtesten Spieler sind dann weg</li></ul>
+            <ul><li><i>+</i>volle Kontrolle über jeden deiner Picks</li><li><i>+</i>Kasse und Merkliste bleiben, wie sie sind</li><li className="m"><i>−</i>die begehrtesten Spieler sind dann weg</li></ul>
             <button type="button" className="knopf haupt" onClick={() => onWahl("A")} data-testid="draft-skip-a">KI fertig picken lassen</button>
           </div>
           <div className="sopt">
@@ -182,7 +182,7 @@ export function AuslassenDialog({ k, busy, onZu, onJa }: { k: DraftKontext; busy
         <div className="dk"><em>Draft · Runde {a.runde} · Pick {naechsterPickText(a)}</em><h2>Diesen Pick auslassen?</h2><span className="sp" /><button type="button" className="zu" onClick={onZu} aria-label="Schließen">×</button></div>
         <div className="sk2 eins">
           <div className="sopt">
-            <p>Du nimmst in dieser Runde <b>niemanden</b>. In <b>Runde {a.runde + 1}</b> bist du wieder an deinem Platz dran. Kasse und Wunschliste bleiben, wie sie sind. Der nächste Zug läuft sofort.</p>
+            <p>Du nimmst in dieser Runde <b>niemanden</b>. In <b>Runde {a.runde + 1}</b> bist du wieder an deinem Platz dran. Kasse und Merkliste bleiben, wie sie sind. Der nächste Zug läuft sofort.</p>
           </div>
         </div>
         <div className="skf">
