@@ -23,9 +23,12 @@ async function nurChris(): Promise<NextResponse | null> {
 }
 
 export async function GET() {
+  // Die Karte in den Einstellungen fragt bei JEDEM Seitenaufruf. Fuer alle ausser Chris (oder ohne Anmeldung) ist das
+  // kein Fehler, sondern „nicht zustaendig“: Antwort 200 mit sichtbar:false (sonst meldet der Browser einen 4xx als Konsolenfehler
+  // und der Seiten-Waechter wird rot).
   const abgelehnt = await nurChris();
-  if (abgelehnt) return abgelehnt;
-  return NextResponse.json({ tokens: listeAgentTokens() });
+  if (abgelehnt) return NextResponse.json({ sichtbar: false, tokens: [] });
+  return NextResponse.json({ sichtbar: true, tokens: listeAgentTokens() });
 }
 
 export async function POST(request: Request) {
