@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
 import type { AuthUserConfig } from "@/lib/auth/config";
+import { agentTokenGueltig } from "@/lib/auth/pruefer-tokens";
 
 /**
  * PRUEFER-ZUGANG (16.12., Chris): Agenten sollen Bilder direkt von der Live-Seite machen, ohne die App selbst zu bauen.
@@ -33,14 +34,19 @@ function hash(wert: string): Buffer {
   return createHash("sha256").update(wert, "utf8").digest();
 }
 
-/** Zeitkonstanter Vergleich (ueber SHA-256, damit auch die Laenge nichts verraet). */
+/**
+ * Zeitkonstanter Vergleich (ueber SHA-256, damit auch die Laenge nichts verraet). Zwei Wege, beide nur Lesen:
+ * (1) `OLY_PRUEFER_TOKEN` aus der .env, (2) in den Einstellungen erzeugte `olyagent_…`-Tokens (`lib/auth/pruefer-tokens.ts`, nur Hash gespeichert).
+ * Bearer-Schluesselwort ohne Beachtung der Gross-/Kleinschreibung, Leerzeichen und Zeilenumbrueche am Rand des Tokens werden abgeschnitten.
+ */
 export function pruefTokenGueltig(authorization: string | null | undefined, env: NodeJS.ProcessEnv = process.env): boolean {
-  const erwartet = env.OLY_PRUEFER_TOKEN;
-  if (!erwartet || erwartet.length < PRUEFER_TOKEN_MIN_LAENGE) return false;
   if (!authorization) return false;
-  const treffer = /^Bearer\s+(\S+)\s*$/i.exec(authorization);
+  const treffer = /^\s*Bearer\s+(\S+)\s*$/i.exec(authorization);
   if (!treffer) return false;
-  return timingSafeEqual(hash(treffer[1]), hash(erwartet));
+  const vorgelegt = treffer[1];
+  const erwartet = env.OLY_PRUEFER_TOKEN?.trim();
+  if (erwartet && erwartet.length >= PRUEFER_TOKEN_MIN_LAENGE && timingSafeEqual(hash(vorgelegt), hash(erwartet))) return true;
+  return agentTokenGueltig(vorgelegt, env);
 }
 
 export function pruefMethodeErlaubt(method: string): boolean {
