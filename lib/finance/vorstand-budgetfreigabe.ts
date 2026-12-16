@@ -42,7 +42,8 @@ import { toepfeAbSaison1, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-reg
 import { budgetHebelNotbremse } from "@/lib/resolve/budget-hebel";
 import { GEHALTSRAHMEN_ANTEIL, QUOTEN_LEITER, ruecklageAnteilVoll, VORGRIFF_QUOTE } from "@/lib/finance/budget-hebel-tabellen";
 import { KADER_BASIS, kaderFuelltBisOpt, kaderPlusFuer } from "@/lib/resolve/kader-regel";
-import type { GameState, VorstandBudgetZustand } from "@/lib/data/olyDataTypes";
+import type { GameState, VorstandBudgetZustand, VorstandKassensturzEintrag } from "@/lib/data/olyDataTypes";
+import { vorstandBaufreigabeNotbremse } from "@/lib/resolve/vorstand-baufreigabe";
 import { spieltagBuchungenNochOffen, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { projectSalaryAtPlannerTarget } from "@/lib/ai/salary-projection";
 import { berechneKiRuecklage, KI_RUECKLAGE_GEHALTS_FAKTOR } from "@/lib/finance/ki-ruecklage";
@@ -320,6 +321,23 @@ export type VorstandBudgetStand = {
   zustand: VorstandBudgetZustand;
   /** BUDGET-HEBEL (13.12.). */
   hebel?: VorstandHebelStand;
+  /** BAUFREIGABE (13.12., Kassensturz): Geld nur fuer Gebaeude und Arena, gezahlt vor dem Investitionstopf. */
+  bau: VorstandBauStand;
+};
+
+/** Die Baufreigabe eines Teams in dieser Saison (alles 0 ohne Kassensturz oder bei Notbremse). */
+export type VorstandBauStand = {
+  /** Summe aller Freigaben der Saison. */
+  gesamt: number;
+  /** Davon schon verbaut (Gebaeude und Arena nach der ersten Freigabe). */
+  verbaut: number;
+  /** Noch nicht verbaut. */
+  offen: number;
+  /** Davon jetzt nutzbar, ohne die Kasse unter den Sicherheitsboden zu druecken (Ruecklage + Gehaltspuffer). */
+  nutzbar: number;
+  sicherheitsboden: number;
+  /** Die Kassenstuerze dieser Saison (neuester zuletzt). */
+  termine: VorstandKassensturzEintrag[];
 };
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -500,7 +518,14 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // weiter auf die Kasse VOR diesen Buchungen, die harte Grenze `min(cash, ...)` unten schuetzt die echte Kasse.
   const jeSpieltagGebucht = spieltagBuchungenNochOffen(gameState, teamId) ? summeSpieltagBuchungen(gameState, teamId).cashDelta : 0;
   const anfangskasse = cash + kaeufe + gebaeude - verkaeufe - jeSpieltagGebucht;
-  const ausgegebenTransfer = kaeufe + gebaeude;
+  // BAUFREIGABE (13.12., Kassensturz): Gebaeude und Arena zahlen zuerst aus der Baufreigabe, erst danach aus dem Investitionstopf. Nur was NACH der ersten
+  // Freigabe gebaut wurde, zahlt aus ihr (`gebaeudeBisher`): so frisst die Freigabe nie rueckwirkend einen frueheren Bau und gibt dem Topf nichts zurueck.
+  // Die Notbremse (`OLY_VORSTAND_BAUFREIGABE=aus-sofort`) blendet sie sofort aus.
+  const bauZustand = vorstandBaufreigabeNotbremse() ? undefined : zustand.baufreigabe;
+  const bauGesamt = Math.max(0, bauZustand?.summe ?? 0);
+  const bauVerbaut = Math.min(bauGesamt, Math.max(0, gebaeude - (bauZustand?.gebaeudeBisher ?? gebaeude)));
+  const bauOffen = Math.max(0, bauGesamt - bauVerbaut);
+  const ausgegebenTransfer = kaeufe + gebaeude - bauVerbaut;
 
   // Gehaltstopf: Basis = max(erwarteter Sponsor, Zielgehalt bei Soll-Kader) = „tragbares Gehalt“.
   const gehaltsSumme0 = gameState.rosters.filter((r) => r.teamId === teamId).reduce((x, r) => x + (r.salary ?? 0), 0);
@@ -673,7 +698,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // fuer Abloesen nicht frei. Gebaeude und Arena duerfen ihn ausgeben (`gebaeude` zaehlt beide); nicht Ausgegebenes bleibt in der Kasse.
   const bindAnteil = gedeckelt && hebelWirkt ? Math.max(0, Math.min(0.15, zustand.investitionAnteil ?? 0)) : 0;
   const gebunden = bindAnteil > 0 ? r2(bindAnteil * Math.max(0, transferGesamt - verkaeufe)) : 0;
-  const gebundenOffen = Math.max(0, gebunden - gebaeude);
+  const gebundenOffen = Math.max(0, gebunden - (gebaeude - bauVerbaut));
   const freiAbloese = Math.max(0, transferFrei - gebundenOffen);
   const vorgriff = gedeckelt && !alle && q0 > 1 + 1e-9 ? Math.max(0, Math.min(transferGesamt - verkaeufe * verkaufserloeseFreiAnteil(q0) + umschicht - (verfuegbar + angezapft), ruecklageZiel + gehaltspuffer)) : 0;
   const hebel: VorstandHebelStand = {
@@ -682,14 +707,27 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
     ruecklageAnteil: hebelRuecklage,
     gehaltAufschlag: r2(gehaltAufschlag),
     gebunden,
-    gebundenAusgegeben: r2(Math.min(gebunden, gebaeude)),
+    gebundenAusgegeben: r2(Math.min(gebunden, gebaeude - bauVerbaut)),
     gebundenOffen: r2(gebundenOffen),
+  };
+
+  // BAUFREIGABE: nutzbar ist sie nur aus dem Geld, das der Vorstand sonst gesperrt haelt, und nie unter den Sicherheitsboden (Ruecklage + Gehaltspuffer).
+  const sicherheitsboden = ruecklageZiel + gehaltspuffer;
+  const bauNutzbar = gedeckelt ? Math.min(bauOffen, Math.max(0, cash - transferFrei - sicherheitsboden)) : 0;
+  const bau: VorstandBauStand = {
+    gesamt: r2(bauGesamt),
+    verbaut: r2(bauVerbaut),
+    offen: r2(bauOffen),
+    nutzbar: r2(bauNutzbar),
+    sicherheitsboden: r2(sicherheitsboden),
+    termine: bauZustand?.termine ?? [],
   };
 
   return {
     getrennt: true,
     gedeckelt,
     hebel,
+    bau,
     kaderpflicht: {
       aktiv: kaderpflichtAktiv,
       kaderIst,
@@ -910,7 +948,8 @@ export function pruefeGebaeudeGegenStand(
     zaehleSperre("gebaeude", teamId);
     return { ok: false, reason: "vorstand_gebaeude_sparauflage", stand };
   }
-  if (kosten > stand.investition.frei + 1e-9) {
+  // BAUFREIGABE: Gebaeude und Arena duerfen zusaetzlich zum Topf die nutzbare Baufreigabe ausgeben (`stand.bau`).
+  if (kosten > stand.investition.frei + (stand.bau?.nutzbar ?? 0) + 1e-9) {
     zaehleSperre("gebaeude", teamId);
     return { ok: false, reason: "vorstand_transferbudget_nicht_freigegeben", stand };
   }

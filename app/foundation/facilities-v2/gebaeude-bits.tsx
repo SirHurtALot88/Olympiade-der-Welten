@@ -86,7 +86,28 @@ export function FreigabeKarte({ f, kosten, titel = "Vorstands-Freigabe" }: { f: 
             {kosten > 0 && !grund ? (
               <>
                 {" "}
-                · danach frei <b>{C(f.frei - kosten)}</b>
+                · danach frei <b>{C(f.freiGesamt - kosten)}</b>
+              </>
+            ) : null}
+            {f.bauGesamt > 0 || f.vorschau ? (
+              <>
+                <br />
+                <span data-testid="gebaeude-baufreigabe">
+                  Baufreigabe (nur Gebäude und Arena): <b>{C(f.bauOffen)}</b> offen von {C(f.bauGesamt)} in dieser Saison
+                  {f.vorschau ? (
+                    <>
+                      {" "}
+                      · nächster Kassensturz nach Spieltag {f.vorschau.nachSpieltag}:{" "}
+                      {f.vorschau.betrag > 0 ? (
+                        <>
+                          voraussichtlich <b>+{C(f.vorschau.betrag)}</b>
+                        </>
+                      ) : (
+                        <>keine neue Freigabe zu erwarten</>
+                      )}
+                    </>
+                  ) : null}
+                </span>
               </>
             ) : null}
             <br />
