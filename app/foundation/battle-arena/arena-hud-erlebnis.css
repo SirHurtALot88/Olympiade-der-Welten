@@ -840,3 +840,13 @@ html[data-oly-arena-voll="1"][data-oly-arena-voll="1"],
   .oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien .ohe-tx{display:none}
   .oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien>.btn{padding:0 7px}
 }
+
+/* BILDRATEN-ANZEIGE (16.12., Taste P, ArenaBildrate.tsx): klein, oben rechts auf dem Bild, ueber den Spielerkarten (die beginnen weiter unten). */
+.oly-hud-erlebnis .bildrate{position:absolute;top:calc(.4*var(--r));right:calc(.6*var(--r));z-index:30;display:flex;align-items:baseline;gap:calc(.35*var(--r));
+  padding:calc(.15*var(--r)) calc(.55*var(--r));border-radius:calc(.35*var(--r));font-size:calc(.85*var(--r));white-space:nowrap;backdrop-filter:none;background:rgba(8,11,17,.9)}
+.oly-hud-erlebnis .bildrate .bz-k{color:var(--stumm);text-transform:uppercase;letter-spacing:.05em;font-size:.8em}
+.oly-hud-erlebnis .bildrate .bz-k:not(:first-child){margin-left:calc(.4*var(--r))}
+.oly-hud-erlebnis .bildrate .bz-w{font-variant-numeric:tabular-nums;min-width:2.6ch;text-align:right;font-weight:700}
+.oly-hud-erlebnis .bildrate .bz-w[data-stufe="gut"]{color:var(--gut)}
+.oly-hud-erlebnis .bildrate .bz-w[data-stufe="mittel"]{color:var(--feuer)}
+.oly-hud-erlebnis .bildrate .bz-w[data-stufe="schlecht"]{color:var(--warn)}

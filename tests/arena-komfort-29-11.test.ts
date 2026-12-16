@@ -13,7 +13,7 @@ describe("Tastenhilfe und Belegung", () => {
   it("die Tastenliste nennt jede Taste des HUD und des Motors genau einmal", () => {
     const tasten = ARENA_TASTEN.map(([k]) => k);
     expect(new Set(tasten).size).toBe(tasten.length);
-    for (const k of ["Leertaste", "T", "Tab gehalten", "1  2  3  4", "S", "H", "F", "K", "L", "V", "?", "Esc"]) expect(tasten).toContain(k);
+    for (const k of ["Leertaste", "T", "Tab gehalten", "1  2  3  4", "S", "P", "H", "F", "K", "L", "V", "?", "Esc"]) expect(tasten).toContain(k);
   });
   it("F gehoert dem HUD (Vollbild); der Filter des Motors liegt auf V und liest kein F mehr", () => {
     expect(hud).toMatch(/k === "f" && !ev\.repeat\) \{\s*nimm\(\);\s*vollbild\(\);/);
