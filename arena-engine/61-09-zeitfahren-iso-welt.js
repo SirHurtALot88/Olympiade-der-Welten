@@ -774,9 +774,10 @@
   function zfIsoMarkenZeichnen(){
     ctx.save(); ctx.textAlign="center"; ctx.lineWidth=2.6; ctx.strokeStyle="rgba(8,10,14,.9)";
     // Kuerzel, die sich im dichten Feld ueberlagern (XEL ueber KRO), rutschen nach unten, bis sie frei stehen (nur Anzeige, hoechstens vier Stufen; die Figur bleibt gemeint, der Ring steht darueber)
-    const frei=[]; zfIsoMarken.sort((a,b)=>a.y-b.y||a.x-b.x);
+    // BILDRATE (16.12.): ctx.font nur setzen, wenn sich die Schrift aendert -- derselbe Wert zum 12. Mal je Bild kostete in der App (grosse Seite) je Aufruf Millisekunden.
+    const frei=[]; let marke_font=""; zfIsoMarken.sort((a,b)=>a.y-b.y||a.x-b.x);
     for(const m of zfIsoMarken){
-      ctx.font="800 "+m.px+"px "+ZF_SCHRIFT; const w=ctx.measureText(m.t).width+4; let yy=m.y;
+      const fnt="800 "+m.px+"px "+ZF_SCHRIFT; if(fnt!==marke_font){ ctx.font=fnt; marke_font=fnt; } const w=ctx.measureText(m.t).width+4; let yy=m.y;
       for(let k=0;k<4&&frei.some(r=>Math.abs(r.x-m.x)<(r.w+w)/2&&Math.abs(r.y-yy)<m.px*0.95);k++)yy+=m.px*0.95;
       frei.push({x:m.x,y:yy,w}); ctx.strokeText(m.t,m.x,yy); ctx.fillStyle=m.farbe; ctx.fillText(m.t,m.x,yy);
     }

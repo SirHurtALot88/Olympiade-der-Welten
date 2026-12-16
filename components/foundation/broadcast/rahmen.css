@@ -563,7 +563,7 @@ button.fb-chip:hover {
     align-items: flex-start;
     flex-direction: column-reverse;
   }
-  body:has(.foundation-shell-layout.is-bc-rail.is-arena-voll) .oly-bug-report-flag {
+  :root[data-oly-shell-arena-rail="1"][data-oly-shell-arena-rail="1"] body .oly-bug-report-flag {
     display: none;
   }
 }
@@ -625,7 +625,7 @@ button.fb-chip:hover {
     pointer-events: none;
     box-shadow: none !important;
   }
-  .foundation-shell.app-shell:has(.foundation-shell-layout.is-bc-rail.is-arena-voll) {
+  :root[data-oly-shell-arena-rail="1"][data-oly-shell-arena-rail="1"] .foundation-shell.app-shell {
     margin-left: 0;
     width: 100vw;
   }
@@ -742,7 +742,7 @@ button.fb-chip:hover {
 }
 
 /* Arena-Bühne als Vollfläche (#1578): kein Einschweben, das einen Containing Block für position:fixed bildet. */
-.foundation-shell-layout:has(.oly-arena-buehne[data-voll="1"]) .foundation-shell-content.foundation-view-enter > * {
+:root[data-oly-arena-voll="1"] .foundation-shell-layout .foundation-shell-content.foundation-view-enter > * {
   animation: none;
 }
 
