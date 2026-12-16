@@ -229,6 +229,28 @@
   border-color: var(--bc-gold);
   color: #17120a;
 }
+.tsm-sortierung {
+  display: inline-flex;
+  gap: calc(0.3 * var(--tsu));
+  align-items: center;
+}
+.tsm-sort {
+  height: calc(1.6 * var(--tsu));
+  padding: 0 calc(0.4 * var(--tsu));
+  border: 1px solid var(--bc-linie);
+  border-radius: calc(1 * var(--tsu));
+  background: transparent;
+  color: var(--bc-tinte);
+  font-size: calc(0.74 * var(--tsu));
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.tsm-legende {
+  color: var(--bc-stumm);
+  border-bottom: 1px dotted var(--bc-linie-2);
+  cursor: help;
+}
 .tsm-chip.kap {
   border-color: rgba(240, 195, 90, 0.55);
   color: var(--bc-gold);
