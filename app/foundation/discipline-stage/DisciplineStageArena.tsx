@@ -137,6 +137,10 @@ import { baueRegieSchritte, ordneRegieMitspieler } from "@/lib/foundation/battle
 import { baueVorraumTeams } from "@/lib/foundation/battle-arena/arena-vorraum";
 import type { ArenaRegie } from "@/app/foundation/battle-arena/ArenaRegieleiste";
 import ArenaWechsel from "@/app/foundation/battle-arena/ArenaWechsel";
+import ArenaVollflaecheBuehne from "@/app/foundation/battle-arena/ArenaVollflaecheBuehne";
+import ArenaRegieleiste from "@/app/foundation/battle-arena/ArenaRegieleiste";
+import ArenaBrueckeAnsicht from "@/app/foundation/battle-arena/ArenaBrueckeAnsicht";
+import { SpielendeWeiterKnopf } from "@/app/foundation/battle-arena/ArenaSpielende";
 import { isBattleModeSave } from "@/lib/season/game-mode";
 import { mutatorTexte } from "@/lib/battle/mutator-texte";
 import { isMutatorAlsFormAktiv, MUTATOR_FORM_JE_TREFFER } from "@/lib/battle/battle-mutator-organisch";
@@ -2964,6 +2968,10 @@ export default function DisciplineStageArena({
     : null;
   const istSpieltagsDisziplin =
     matchdaySides.d1?.disciplineId === disciplineId || matchdaySides.d2?.disciplineId === disciplineId;
+  const brueckenZeilen = useMemo(
+    () => preview?.disciplinePreviews.find((eintrag) => eintrag.disciplineId === disciplineId)?.teamResults ?? null,
+    [preview, disciplineId],
+  );
   const [battleArenaSieger, setBattleArenaSieger] = useState<{ disziplin: string; sieger: 0 | 1 | null } | null>(null);
   useEffect(() => {
     setBattleArenaSieger(null);
@@ -2977,6 +2985,7 @@ export default function DisciplineStageArena({
         )
       : null;
   }, [battleArenaSpieltag, battleWertungsZeilen, gameState?.teams]);
+  const brueckeEnde = disciplineEnded || battleArenaSieger?.disziplin === disciplineId;
   const battleArenaPasst =
     battleArenaSpieltag && gebuchtesBattleErgebnis && battleArenaSieger?.disziplin === disciplineId
       ? zeigtArenaDenGebuchtenSieger(battleArenaSpieltag, gebuchtesBattleErgebnis, battleArenaSieger.sieger)
@@ -3617,6 +3626,49 @@ export default function DisciplineStageArena({
               ) : null}
             </div>
           ) : null}
+        </div>
+      ) : battleModusArena && battleOhneMotorGrund === "bruecke" && ownTeamId && brueckenZeilen ? (
+        /* OHNE MOTOR-SPIEL IM NEUEN HUD-RAHMEN (16.12.): dieselbe Vollflaeche, Regieleiste und Anzeigetafel wie bei den Spielen mit
+           Motor; die PPS-Duell-Bruecke zeichnet kein Spiel, zeigt aber die gebuchten Spieler. Reine Anzeige. */
+        <div data-testid="arena-battle-ohne-motor" data-grund="bruecke" style={{ marginBottom: 14 }}>
+          <ArenaVollflaecheBuehne
+            ohneMotor
+            istSpieltag={istSpieltagsDisziplin}
+            spielKennung={`${matchdayId ?? ""}|${disciplineId}`}
+            titel={arenaRegie ? <ArenaRegieleiste regie={arenaRegie} aktuellerTitel={model.disciplineName} /> : <>Battle Arena · {model.disciplineName}</>}
+            seiteHervorheben={brueckeEnde && !weiterZuZweiter}
+            seiteKnopf={!brueckeEnde || !weiterZuZweiter}
+            zusatz={({ zurSeite }) =>
+              brueckeEnde ? (
+                <SpielendeWeiterKnopf weiter={weiterZuZweiter} onZurSeite={zurSeite} />
+              ) : istSpieltagsDisziplin ? (
+                <button
+                  type="button"
+                  className="ist-akzent"
+                  data-testid="arena-battle-ohne-motor-werten"
+                  onClick={() => beimBattleArenaEnde({ disziplin: disciplineId, sieger: null })}
+                  title="Bucht das Ergebnis dieser Disziplin; ein Spiel im Bild gibt es hier noch nicht."
+                >
+                  Disziplin werten
+                </button>
+              ) : null
+            }
+          >
+            <ArenaBrueckeAnsicht
+              disciplineId={disciplineId}
+              disziplinName={model.disciplineName}
+              zeilen={brueckenZeilen}
+              eigenesTeamId={ownTeamId}
+              teamName={(teamId) => gameState?.teams?.find((team) => team.teamId === teamId)?.name ?? teamId}
+              ergebnisText={gebuchtesBattleErgebnis?.text ?? null}
+              gewertet={brueckeEnde}
+              nummerText={
+                istSpieltagsDisziplin
+                  ? `Disziplin ${matchdaySides.d1?.disciplineId === disciplineId ? 1 : 2} von ${matchdayDisciplineOptions.length || 1}`
+                  : null
+              }
+            />
+          </ArenaVollflaecheBuehne>
         </div>
       ) : battleModusArena ? (
         /* BATTLE MODE OHNE MOTOR-SPIEL: keine alte Buehne, kein erfundenes Spiel -- s. `battleModusArena`. */
