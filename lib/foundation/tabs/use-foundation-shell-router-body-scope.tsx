@@ -222,6 +222,8 @@ import { holeTaktRegistrierung } from "@/lib/foundation/takt-klick-store";
 import { ligaAufbauAktivitaetStatus } from "@/lib/foundation/takt-auswahl";
 import { baueTaktPlan, entscheideLeertaste, ersterKritischerSprung } from "@/lib/foundation/foundation-takt-plan";
 import { setTaktAblaufOffen } from "@/lib/foundation/takt-ablauf-store";
+import { setzePostfachFokus } from "@/lib/foundation/postfach-fokus-store";
+import { istAusfallPflicht, istOffeneAusfallPflicht } from "@/lib/foundation/inbox-ausfall-pflicht";
 import { buildGameInboxItems, filterGameInboxItems, getPrimaryInboxTask } from "@/lib/foundation/game-inbox-service";
 import { buildMatchdaySummary, getMatchdaySummaryOptions } from "@/lib/foundation/matchday-summary";
 import { buildSeasonReadinessChecklist } from "@/lib/foundation/season-readiness-checklist";
@@ -7330,6 +7332,19 @@ export function useFoundationShellRouterBodyScope({
 
     navigateToGameFlowStep("lineup", targetTeamId);
   };
+  /**
+   * Rote Pflicht-Meldung (Verletzung/Sperre, 16.12.): die Leertaste führt in die Inbox, genau zu dieser Meldung (dort gilt sie mit dem Öffnen als gelesen).
+   * Der Knopf in der Meldung („Zur Einsatzliste“) geht weiter den normalen Weg über `navigateToInboxItem`.
+   */
+  const oeffnePostfachBeiMeldung = (item: GameInboxItem) => {
+    const itemTeamId = item.teamId ?? (typeof item.targetParams.team === "string" ? item.targetParams.team : null);
+    if (itemTeamId && itemTeamId !== activeManagerTeamId) {
+      setActiveManagerTeam(itemTeamId, "manual_select");
+    }
+    setzePostfachFokus(item.itemId);
+    setFoundationView("inboxV2", setActiveView);
+    setShowGameFlowPanel(false);
+  };
   const navigateToInboxItem = (item: GameInboxItem) => {
     const targetView = normalizeInboxTargetView(item.targetView);
     const itemTeamId = item.teamId ?? (typeof item.targetParams.team === "string" ? item.targetParams.team : null);
@@ -7682,8 +7697,10 @@ export function useFoundationShellRouterBodyScope({
       id: item.itemId,
       title: item.title,
       detail: item.description,
-      severity: item.severity,
-      sprung: () => navigateToInboxItem(item),
+      // Ein schreibgeschützter Spielstand kann „gelesen“ nicht buchen: dort darf eine Pflicht-Meldung die Leertaste nicht festhalten.
+      severity: istOffeneAusfallPflicht(item) && (readMeta.readOnly || readMeta.source === "prisma") ? "info" : item.severity,
+      sprung: () => (istOffeneAusfallPflicht(item) ? oeffnePostfachBeiMeldung(item) : navigateToInboxItem(item)),
+      pflicht: istAusfallPflicht(item),
     })),
   });
 

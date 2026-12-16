@@ -51,6 +51,7 @@ import {
   PLAYER_HEALTH_BUNDLE_PREFIX,
   bundleInboxItems,
 } from "@/lib/foundation/inbox-bundling";
+import { buildAusfallPflichtMeldungen } from "@/lib/foundation/inbox-ausfall-pflicht";
 import { buildNeueMeldungenFuerTeam } from "@/lib/foundation/inbox-neue-meldungen";
 import { transferBilanzenDesTeams } from "@/lib/board/transfer-bilanz-ziel";
 import { meldungTexte } from "@/lib/board/transfer-bilanz-texte";
@@ -1180,6 +1181,16 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
         gameState: input.gameState,
         team,
         roster,
+        controlMode,
+        createdAt,
+      }),
+      // Rote Pflicht-Meldungen (16.12.): neue Verletzung und Sperre, ungelesen kritisch (Leertaste führt ins Postfach).
+      ...buildAusfallPflichtMeldungen({
+        saveId: input.saveId,
+        gameState: input.gameState,
+        team,
+        roster,
+        playerById,
         controlMode,
         createdAt,
       }),
