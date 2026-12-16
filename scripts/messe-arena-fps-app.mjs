@@ -1,6 +1,6 @@
 // BILDRATE DER ARENA IN DER ECHTEN APP (16.12.): wie scripts/messe-arena-fps.mjs, aber in der gebauten App (npm run build, npm run start, Spielstand-Kopie),
 // Testansicht ?view=battleArena, damit das HUD (React, Glasflaechen, Fortsetzung) mitgemessen wird.
-//   node scripts/messe-arena-fps-app.mjs --port=3217 --disz=time-trial|tdm [--breite=1920] [--dpr=1] [--sek=12] [--hud=80|aus] [--css="..."] [--bild=<datei.png>] [--spur]
+//   node scripts/messe-arena-fps-app.mjs --port=3217 --disz=time-trial|tdm [--breite=1920] [--dpr=1] [--sek=12] [--hud=80|aus] [--css="..."] [--bild=<datei.png>] [--spur] [--taste=p]
 // --profil druckt die teuersten JS-Funktionen (Eigenzeit; erzwungenes Layout/Stil-Neuberechnen zaehlt zur aufrufenden Funktion).
 // --regeln-weg=<regex> entfernt zur Laufzeit alle CSS-Regeln, deren Selektor passt (nur zum Eingrenzen, z. B. ":has\\(").
 // --spur schreibt eine Chrome-Spur nach /tmp/fps/spur-app.json und druckt die Hauptfaden-Zeiten (Layout, Paint, JS, Commit).
@@ -34,6 +34,7 @@ try {
   await s.evaluate(() => document.getElementById("play").click());
   await s.waitForFunction(() => { const a = window.__arena; if (!a?.anpfiffStatus) return true; const q = a.anpfiffStatus(); return q.done || (q.laeuft && q.ticks > 0 && !q.stinger); }, null, { timeout: 60000, polling: 100 });
   await s.waitForTimeout(3000);
+  if (flag("taste", "")) { await s.keyboard.press(flag("taste", "")); await s.waitForTimeout(3000); } // z. B. --taste=p schaltet die Bildraten-Anzeige ein
   await s.evaluate(() => { const S = (window.__fps = { t: [] }); const f = (ts) => { S.t.push(ts); requestAnimationFrame(f); }; requestAnimationFrame(f); });
   const cdp = hat("profil") ? await ctx.newCDPSession(s) : null;
   if (cdp) { await cdp.send("Profiler.enable"); await cdp.send("Profiler.setSamplingInterval", { interval: 500 }); await cdp.send("Profiler.start"); }

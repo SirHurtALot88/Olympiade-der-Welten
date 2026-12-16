@@ -67,6 +67,7 @@ import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { spielzeitAnkerVariante } from "@/lib/resolve/spielzeit-regel";
 import { dauerAnkerVariante, dauerWertFaktorFuer, tdmAnkerRespawn, tdmSerieFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
+import { ArenaBildrate } from "./ArenaBildrate";
 import { berechneDuellErgebnisE1 } from "@/lib/resolve/ergebnis-skala";
 import { hockeyRegelFuer } from "@/lib/resolve/hockey-modus";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
@@ -220,6 +221,7 @@ export const ARENA_TASTEN: ReadonlyArray<readonly [string, string]> = [
   ["Tab gehalten", "Leistungstafel über dem Bild: Spieler, Impact, PP; Loslassen blendet aus"],
   ["1  2  3  4", "Spieltag · Tabelle · Leistung · Verlauf"],
   ["S", "Spielerkarten ein-/ausblenden"],
+  ["P", "Bildraten-Anzeige ein/aus (Bilder pro Sekunde, zum Prüfen der Leistung)"],
   ["H", "HUD klein (nur Stand und Leiste) / groß"],
   ["F", "Vollbild ein/aus"],
   ["K", "Kamera wechseln (wo es mehrere gibt)"],
@@ -1838,6 +1840,8 @@ export default function ArenaHudErlebnis({
           ))}
         </div>
       ) : null}
+
+      <ArenaBildrate />
 
       {hilfe ? (
         <div className="hud hilfe glas" data-testid="arena-hud-hilfe" role="dialog" aria-label="Tastenhilfe">
