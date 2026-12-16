@@ -1,6 +1,7 @@
 import { advancePlayerFormState, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
 import type { Fixture, GameLogEntry, GameState, LineupDraft, MatchdayAdvanceLogRecord, PlayerMoraleState } from "@/lib/data/olyDataTypes";
 import { bauKiRehaBeiSpieltagsabschluss } from "@/lib/ai/ai-reha-bau-service";
+import { bauKiAusBaufreigabeBeiKassensturz } from "@/lib/ai/ai-baufreigabe-bau-service";
 import { bauKiArenaBeiSpieltagsabschluss } from "@/lib/arena/arena-ki";
 import { fuehreKiVerlaengerungenInSaisonAus } from "@/lib/contracts/ki-verlaengerung-in-saison";
 import { reevaluateAiTrainingModesForMatchday } from "@/lib/ai/ai-training-mode-reevaluation-service";
@@ -14,6 +15,7 @@ import { fuehreScoutAuftraegeMitChefscout } from "@/lib/scouting/scout-chefscout
 import { advancePlayerPotentialRevealTick } from "@/lib/progression/player-potential-service";
 import { maybeGenerateSponsorEvents } from "@/lib/sponsor/sponsor-event-service";
 import { bucheSpieltagFinanzen } from "@/lib/finance/finanzen-je-spieltag-buchung";
+import { bucheKassensturzNachSpieltag } from "@/lib/finance/vorstand-baufreigabe-kassensturz";
 import { beantworteTermineDerKi, erzeugeTermine } from "@/lib/sponsors/sponsor-topf-termine";
 import { zeichneZielVerlauf } from "@/lib/sponsors/sponsor-sterne-verlauf";
 import { aktualisiereKiMerkliste } from "@/lib/ai/ki-merkliste";
@@ -390,7 +392,10 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   );
   // FINANZEN JE SPIELTAG (22.11., docs/design/finanzen-je-spieltag-22-11.md): Gehalt, Sponsor-Basis, Gebaeude-Einnahme
   // und -Unterhalt dieses Spieltags, fuer alle Teams gleich und idempotent je Spieltag. Ohne Saison-Stempel unveraendert.
-  const nextGameStateGebucht: GameState = bucheSpieltagFinanzen(nextGameStateOhneFinanzen, prepared.currentMatchdayId);
+  const nextGameStateNachFinanzen: GameState = bucheSpieltagFinanzen(nextGameStateOhneFinanzen, prepared.currentMatchdayId);
+  // KASSENSTURZ DES VORSTANDS (13.12., lib/finance/vorstand-baufreigabe-kassensturz.ts): nach Spieltag 5, 10 und 15, wenn die Kasse dieses Spieltags steht.
+  // Baufreigabe fuer Gebaeude und Arena je Team; Stempel `vorstandBaufreigabe`, ohne Regel oder Termin dieselbe Referenz.
+  const nextGameStateGebucht: GameState = bucheKassensturzNachSpieltag(nextGameStateNachFinanzen, prepared.currentMatchdayId).gameState;
   // SPONSORENTERMIN (24.11., lib/sponsors/sponsor-topf-termine.ts): neue Termine nach diesem Spieltag; KI-Teams, passive Teams und
   // delegierte Menschen beantworten sie sofort, wer selbst fuehrt, entscheidet auf der Sponsorenseite. Ohne Topf-Stempel dieselbe Referenz.
   // STERNE (07.12.): der Stand des Sponsorziels nach diesem Spieltag (Verlauf auf der Seite, Postfach bei 50 %, Erfuellung, Gefahr).
@@ -465,6 +470,13 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     // (und jedes Menschen-Team mit delegiertem Bereich Gebaeude) hoechstens EINE Recovery-Center-Stufe je Spieltag.
     try {
       bauKiRehaBeiSpieltagsabschluss({ saveId: save.saveId, persistence });
+    } catch {
+      // Wie oben: ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
+    }
+    // KI NUTZT DIE BAUFREIGABE (13.12., lib/ai/ai-baufreigabe-bau-service.ts): direkt nach dem Kassensturz (Spieltag 5, 10, 15) baut jedes KI-Team
+    // (und jedes Menschen-Team mit delegiertem Bereich Gebaeude) hoechstens eine Stufe aus seiner Baufreigabe; ohne Regel oder Termin ein No-Op.
+    try {
+      bauKiAusBaufreigabeBeiKassensturz({ saveId: save.saveId, matchdayId: prepared.currentMatchdayId, persistence });
     } catch {
       // Wie oben: ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
     }
