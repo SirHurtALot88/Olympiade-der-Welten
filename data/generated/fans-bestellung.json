@@ -1155,5 +1155,361 @@
    "orbital_tentakel__buhen-08.png"
   ],
   "bilder": 9
+ },
+ "frost_yeti": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby baby yeti spectator, shaggy white and pale blue fur, a little blue face with big dark eyes and small fangs, big furry hands and feet, a tiny knitted red hat. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, frozen arctic fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16731,
+  "zweck": "Frostpass-Fan 1: Yeti-Baby",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:24:02Z",
+  "gen_vorher": 1399.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1397.032,
+  "dateien": [
+   "frost_yeti.png"
+  ]
+ },
+ "frost_schneemann": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby snowman spectator, three stacked round snowballs, coal eyes, a carrot nose, a crooked wide smile made of pebbles, a striped scarf, twig arms, a battered old top hat. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, frozen arctic fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16732,
+  "zweck": "Frostpass-Fan 2: Schneemann",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:24:20Z",
+  "gen_vorher": 1397.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1396.032,
+  "dateien": [
+   "frost_schneemann.png"
+  ]
+ },
+ "frost_eisfee": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby frost fairy spectator, pale blue skin, icy white hair in a pointed shape, transparent crystal ice wings, a dress of white and light blue frost, cheeky smile, glittering snowflakes around. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, frozen arctic fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16733,
+  "zweck": "Frostpass-Fan 3: Eisfee",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:24:36Z",
+  "gen_vorher": 1396.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1395.032,
+  "dateien": [
+   "frost_eisfee.png"
+  ]
+ },
+ "frost_pinguin": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby penguin spectator standing upright, black back and white belly, an orange beak and orange feet, small flippers, a tiny blue knitted scarf, a scar over one eye. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, frozen arctic fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16734,
+  "zweck": "Frostpass-Fan 4: Pinguin",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:24:51Z",
+  "gen_vorher": 1395.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1393.032,
+  "dateien": [
+   "frost_pinguin.png"
+  ]
+ },
+ "frost_yeti__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16731,
+  "frame_count": 8,
+  "zweck": "Frostpass-Fan 1: Yeti-Baby / jubel",
+  "datum": "2026-12-16T23:25:15Z",
+  "gen_vorher": 1392.032,
+  "status": "ok",
+  "job": "5f819072-0ccd-48b6-85a6-d5515ae64214",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1391.032,
+  "dateien": [
+   "frost_yeti__jubel-00.png",
+   "frost_yeti__jubel-01.png",
+   "frost_yeti__jubel-02.png",
+   "frost_yeti__jubel-03.png",
+   "frost_yeti__jubel-04.png",
+   "frost_yeti__jubel-05.png",
+   "frost_yeti__jubel-06.png",
+   "frost_yeti__jubel-07.png",
+   "frost_yeti__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "frost_yeti__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16731,
+  "frame_count": 8,
+  "zweck": "Frostpass-Fan 1: Yeti-Baby / buhen",
+  "datum": "2026-12-16T23:25:45Z",
+  "gen_vorher": 1391.032,
+  "status": "ok",
+  "job": "bde5d4c8-288c-42a8-a1e1-7cfa371926a9",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1388.032,
+  "dateien": [
+   "frost_yeti__buhen-00.png",
+   "frost_yeti__buhen-01.png",
+   "frost_yeti__buhen-02.png",
+   "frost_yeti__buhen-03.png",
+   "frost_yeti__buhen-04.png",
+   "frost_yeti__buhen-05.png",
+   "frost_yeti__buhen-06.png",
+   "frost_yeti__buhen-07.png",
+   "frost_yeti__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "frost_schneemann__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16732,
+  "frame_count": 8,
+  "zweck": "Frostpass-Fan 2: Schneemann / jubel",
+  "datum": "2026-12-16T23:26:19Z",
+  "gen_vorher": 1388.032,
+  "status": "ok",
+  "job": "23a4bde9-5b5f-4ba6-ad46-c1f393f1f8f6",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1386.032,
+  "dateien": [
+   "frost_schneemann__jubel-00.png",
+   "frost_schneemann__jubel-01.png",
+   "frost_schneemann__jubel-02.png",
+   "frost_schneemann__jubel-03.png",
+   "frost_schneemann__jubel-04.png",
+   "frost_schneemann__jubel-05.png",
+   "frost_schneemann__jubel-06.png",
+   "frost_schneemann__jubel-07.png",
+   "frost_schneemann__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "frost_schneemann__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16732,
+  "frame_count": 8,
+  "zweck": "Frostpass-Fan 2: Schneemann / buhen",
+  "datum": "2026-12-16T23:26:37Z",
+  "gen_vorher": 1386.032,
+  "status": "ok",
+  "job": "a45a2b57-667a-4fb6-a972-4c95fdd3c34a",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1386.032,
+  "dateien": [
+   "frost_schneemann__buhen-00.png",
+   "frost_schneemann__buhen-01.png",
+   "frost_schneemann__buhen-02.png",
+   "frost_schneemann__buhen-03.png",
+   "frost_schneemann__buhen-04.png",
+   "frost_schneemann__buhen-05.png",
+   "frost_schneemann__buhen-06.png",
+   "frost_schneemann__buhen-07.png",
+   "frost_schneemann__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "frost_eisfee__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16733,
+  "frame_count": 8,
+  "zweck": "Frostpass-Fan 3: Eisfee / jubel",
+  "datum": "2026-12-16T23:26:59Z",
+  "gen_vorher": 1386.032,
+  "status": "ok",
+  "job": "d8d6cc9b-ebee-46ec-8512-49ef0a222d1e",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1384.032,
+  "dateien": [
+   "frost_eisfee__jubel-00.png",
+   "frost_eisfee__jubel-01.png",
+   "frost_eisfee__jubel-02.png",
+   "frost_eisfee__jubel-03.png",
+   "frost_eisfee__jubel-04.png",
+   "frost_eisfee__jubel-05.png",
+   "frost_eisfee__jubel-06.png",
+   "frost_eisfee__jubel-07.png",
+   "frost_eisfee__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "frost_eisfee__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16733,
+  "frame_count": 8,
+  "zweck": "Frostpass-Fan 3: Eisfee / buhen",
+  "datum": "2026-12-16T23:27:12Z",
+  "gen_vorher": 1384.032,
+  "status": "ok",
+  "job": "e4d7cc33-3a36-42ac-a111-9387825f4b50",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1381.032,
+  "dateien": [
+   "frost_eisfee__buhen-00.png",
+   "frost_eisfee__buhen-01.png",
+   "frost_eisfee__buhen-02.png",
+   "frost_eisfee__buhen-03.png",
+   "frost_eisfee__buhen-04.png",
+   "frost_eisfee__buhen-05.png",
+   "frost_eisfee__buhen-06.png",
+   "frost_eisfee__buhen-07.png",
+   "frost_eisfee__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "frost_pinguin__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16734,
+  "frame_count": 8,
+  "zweck": "Frostpass-Fan 4: Pinguin / jubel",
+  "datum": "2026-12-16T23:27:35Z",
+  "gen_vorher": 1381.032,
+  "status": "ok",
+  "job": "2a623e38-05ad-4a9f-9452-20fa466b672e",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1379.032,
+  "dateien": [
+   "frost_pinguin__jubel-00.png",
+   "frost_pinguin__jubel-01.png",
+   "frost_pinguin__jubel-02.png",
+   "frost_pinguin__jubel-03.png",
+   "frost_pinguin__jubel-04.png",
+   "frost_pinguin__jubel-05.png",
+   "frost_pinguin__jubel-06.png",
+   "frost_pinguin__jubel-07.png",
+   "frost_pinguin__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "frost_pinguin__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16734,
+  "frame_count": 8,
+  "zweck": "Frostpass-Fan 4: Pinguin / buhen",
+  "datum": "2026-12-16T23:27:55Z",
+  "gen_vorher": 1379.032,
+  "status": "ok",
+  "job": "fa2a239f-3b51-4e86-93fd-40661dc1f896",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1377.032,
+  "dateien": [
+   "frost_pinguin__buhen-00.png",
+   "frost_pinguin__buhen-01.png",
+   "frost_pinguin__buhen-02.png",
+   "frost_pinguin__buhen-03.png",
+   "frost_pinguin__buhen-04.png",
+   "frost_pinguin__buhen-05.png",
+   "frost_pinguin__buhen-06.png",
+   "frost_pinguin__buhen-07.png",
+   "frost_pinguin__buhen-08.png"
+  ],
+  "bilder": 9
  }
 }
