@@ -2,6 +2,8 @@
 
 Chris, 16.12.: „Als Konzeptionierungsauftrag müssen wir noch machen, die neuen Stats […] von den Spielern. Erstens ein Mockup, wo im Spielerprofil tauchen die auf. Und zweitens auf welche Punkte wirken die sich jeweils aus?“
 
+**Stand 16.12., 07:35: Chris hat die drei Fragen entschieden (Abschnitt 5). Das Mockup zeigt noch den Stand davor; was sich dadurch ändert, steht in Abschnitt 5.**
+
 **Nur Konzept.** Kein Spielcode, keine Messläufe, keine Bestellung. Grundlage ist `docs/design/persoenlichkeitswerte-16-12.md` (neun Werte, Begriff, Beiwort, Chris' Entscheidungen vom 16.12.). Dieses Papier ändert daran nichts, es beantwortet nur die zwei Fragen.
 
 - Mockup: `public/mockups/persoenlichkeit-profil-16-12.html`
@@ -191,7 +193,7 @@ Die Anzeige gehört zum Schritt P2. Sie lässt sich in drei kleine Scheiben teil
 |---|---|---|
 | A | Schild im Kopf, Charakter-Zeile im Überblick, Tafel „Charakter“ mit den neun Zahlen für eigene Spieler | den Kern (P1) |
 | B | Wissensstufen für fremde Spieler, Anschluss an Scouting-Kurzbericht und Scout-Auftrag, Wissen je Team | Scheibe A |
-| C | „So zeigt sich das“ und „Veränderung“ | wächst mit: jede Zeile erscheint erst, wenn ihr Wirkungsschritt (P3 bis P8) im Spiel ist |
+| C | Veränderung als Zahl mit Vorzeichen am Wert, Hover mit Aufteilung und Anlass, Traits im Reiter (nach Chris' Entscheidung, Abschnitt 5) | Scheibe A, die Veränderung selbst kommt mit P6 |
 
 Regeln für alle drei:
 
@@ -201,11 +203,24 @@ Regeln für alle drei:
 - **Texte ohne Fürwörter** (Name statt er oder sie), wie schon bei den Beziehungen.
 - **Abgleich** am Ende gegen dieses Mockup bei 1920 und 2560, am aktuellen echten Spielstand.
 
-## 5. Fragen an Chris
+## 5. Chris' Entscheidungen (16.12.)
 
-1. **Ein Reiter oder zwei?** Vorschlag: Der Reiter „Beziehungen“ wird zu „Charakter“ und zeigt Charakter und Beziehungen nebeneinander. Oder sollen es zwei getrennte Reiter bleiben?
-2. **Sätze im Profil?** Sollen bei eigenen Spielern neben den Zahlen auch die Sätze stehen („macht öfter Dreck“, „schlägt zurück“)? Vorschlag: ja. Ohne die Sätze muss man selbst herausfinden, was eine 90 auf dem Feld bedeutet.
-3. **Veränderung mit Anlass?** Soll man sehen, warum sich ein Wert bewegt hat („+3, neuer Erzfeind Tidesprinter“)? Vorschlag: ja, so erzählt das Profil die Geschichte des Spielers.
+| Frage | Entscheidung |
+|---|---|
+| 1. Ein Reiter oder zwei? | **Ein gemeinsamer Reiter.** Dort steht alles, was sich um den Spieler selbst dreht und sein Verhalten beeinflusst: Charakter, Beziehungen und **auch die Traits** noch einmal. |
+| 2. Sätze im Profil? | **Nein.** „Das erklärt sich ja dann eigentlich von selbst. Man muss nur erkennen, wie bei den Attributen, was ist die Skala und wo steht da mein Spieler.“ |
+| 3. Veränderung mit Anlass? | **Ja.** Wie bei den Attributen steht die Veränderung als +1, +2, +5, −5 direkt am Wert. Woraus sich der Wert zusammensetzt und wodurch er sich bewegt hat, zeigt ein **Hover** (Maus über dem Wert). |
+
+Was sich dadurch gegenüber dem Mockup ändert (gilt für den Bau):
+
+- **Die Tafel „So zeigt sich das“ (Neu 4) entfällt** bei eigenen Spielern. Die neun Werte stehen wie die Attribute: Name, Balken mit Skala 1 bis 100 und Mitte, Zahl, Veränderung.
+- **Die Tafel „Veränderung“ (Neu 5) entfällt als eigene Tafel.** Die Veränderung steht als Zahl mit Vorzeichen am Wert. Anlass und verbrauchter Spielraum (von 30) stehen im Hover.
+- **Hover je Wert** (nur eigene Spieler): oben die Aufteilung, woher der Wert kommt (Traits, Attribute, Unterklassen, Gesinnung, Klasse, wie im ersten Mockup `persoenlichkeitswerte-16-12.html`), darunter die Veränderungen mit Anlass. Das ersetzt die Regel „die Herleitung sieht niemand“ aus dem ersten Konzept: Beim eigenen Spieler sieht man sie per Hover. Bei fremden Spielern gibt es keinen Hover mit Zahlen.
+- **Der frei gewordene Platz in der Mitte** nimmt die Traits des Spielers auf (gute und schlechte, wie im Überblick), damit alles, was das Verhalten prägt, auf einem Reiter steht.
+- **Fremde Spieler:** bleibt wie im Mockup (Stufe 0 bis 2, nie eine Zahl). Der eine Satz je Auffälligkeit bei Stufe 2 entfällt ebenfalls, es bleiben die Worte.
+- Die Regel „eine Zeile erst zeigen, wenn die Wirkung gebaut ist“ ist damit gegenstandslos. Scheibe C in Abschnitt 4 schrumpft auf: Veränderung am Wert und Hover.
+
+Chris' weiterer Wunsch aus derselben Nachricht (der Spieler-Drawer am Spieltag und auf dem Spielende-Bildschirm soll mehr über Spieltag und Saison-Leistung zeigen) ist ein eigenes Konzept und nicht Teil dieses Papiers.
 
 ## 6. Echt und gestellt im Mockup
 
