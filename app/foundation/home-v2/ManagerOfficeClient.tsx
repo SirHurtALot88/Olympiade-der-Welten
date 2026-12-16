@@ -475,7 +475,7 @@ export function ManagerOfficeClient({
           <div className="foundation-hq-notes-grid">
             {wishlistRows.length > 0 ? (
               <button type="button" className="foundation-hq-notes-row" onClick={() => onNavigate("marketV2")}>
-                <span className="foundation-hq-notes-label">Wunschliste</span>
+                <span className="foundation-hq-notes-label">Merkliste</span>
                 <strong>
                   {wishlistRows.map((entry, index) => (
                     <Fragment key={`${entry.playerName}-${index}`}>

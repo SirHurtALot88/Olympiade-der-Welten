@@ -3011,7 +3011,7 @@ export function useFoundationShellRouterBodyScope({
     if (message) {
       setFoundationActionFeedback({
         tone: "warning",
-        title: "Wunschliste voll",
+        title: "Merkliste voll",
         detail: message,
       });
     }

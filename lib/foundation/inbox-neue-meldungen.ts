@@ -225,7 +225,7 @@ export function buildScoutFundeMeldung(input: NeueMeldungenInput): GameInboxItem
       category: "transfer",
       severity: "info",
       title: neue.size === 1 ? "Scouting: ein neuer Fund" : `Scouting: ${neue.size} neue Funde`,
-      description: `Deine Scouts melden ${liste}.${autoWunsch > 0 ? ` ${autoWunsch === 1 ? "Der beste Fund steht" : `${autoWunsch} Funde stehen`} jetzt am Ende deiner Wunschliste.` : ""} Die Fundlisten stehen bei den Aufträgen im Scouting.`,
+      description: `Deine Scouts melden ${liste}.${autoWunsch > 0 ? ` ${autoWunsch === 1 ? "Der beste Fund steht" : `${autoWunsch} Funde stehen`} jetzt am Ende deiner Merkliste.` : ""} Die Fundlisten stehen bei den Aufträgen im Scouting.`,
       ctaLabel: "Scouting öffnen",
       targetView: "scoutingCenterV2",
       targetParams: { team: input.team.teamId },

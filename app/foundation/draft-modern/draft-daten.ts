@@ -261,7 +261,7 @@ export function useLigaDraft(input: {
       /** Wunschliste schmal über `/api/draft` (Bug „Save-Konflikt“, 19.11.); der Client übernimmt danach den Serverstand. */
       wunsch: async (playerId: string, an: boolean, eintrag: Record<string, unknown>) => {
         const antwort = await sendeStandfest("wunschliste", { playerId, an, eintrag });
-        if (!antwort.success && !istStandKonflikt(antwort.error)) meldung("w", "Wunschliste", fehlerText(antwort.error));
+        if (!antwort.success && !istStandKonflikt(antwort.error)) meldung("w", "Merkliste", fehlerText(antwort.error));
         return Boolean(antwort.success);
       },
       auslassen: async () => {

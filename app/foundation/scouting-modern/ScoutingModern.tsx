@@ -359,7 +359,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
                 </div>
                 <div className="scm-tp">
                   <span>
-                    Wunschliste<small>die obersten nicht fertigen Einträge</small>
+                    Merkliste<small>die obersten nicht fertigen Einträge</small>
                   </span>
                   <b className="bc-t">+{scoutPipeline.wishlistTickGain} %</b>
                 </div>
@@ -412,9 +412,9 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
 
   /* ---- Wunschliste (Tabelle) */
   const liste = (
-    <section className="scm-pan scm-pan-mitte" data-testid="scouting-wunschliste" aria-label="Wunschliste">
+    <section className="scm-pan scm-pan-mitte" data-testid="scouting-wunschliste" aria-label="Merkliste">
       <div className="scm-pk">
-        <h2>Wunschliste</h2>
+        <h2>Merkliste</h2>
         <small>Reihenfolge = Priorität</small>
         <span className="sp" />
         <span className="zz">{kaufbereit} kaufbereit</span>
@@ -426,7 +426,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
         {nebelBand}
         {queueEntries.length === 0 ? (
           <div className="scm-leer" data-testid="scouting-queue-empty">
-            <h3>Noch niemand auf der Wunschliste</h3>
+            <h3>Noch niemand auf der Merkliste</h3>
             <p>Merke Spieler im Transfermarkt vor: sie erscheinen hier und das Office scoutet sie in der Reihenfolge der Liste.</p>
             <button type="button" className="scm-kn gold" onClick={onOpenMarket}>
               Transfermarkt öffnen
@@ -682,7 +682,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
       ) : (
         <div className="scm-leer">
           <h3>Kein Scouting-Ziel gewählt</h3>
-          <p>Sobald ein Spieler auf der Wunschliste steht, erscheint hier sein Kurzprofil.</p>
+          <p>Sobald ein Spieler auf der Merkliste steht, erscheint hier sein Kurzprofil.</p>
         </div>
       )}
     </section>
@@ -690,9 +690,9 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
 
   /* ---- Report-Ansicht */
   const mini = (
-    <section className="scm-pan" data-testid="scouting-report-liste" aria-label="Wunschliste">
+    <section className="scm-pan" data-testid="scouting-report-liste" aria-label="Merkliste">
       <div className="scm-pk">
-        <h2>Wunschliste</h2>
+        <h2>Merkliste</h2>
         <span className="sp" />
         <button type="button" className="scm-lk" onClick={() => onActiveTabChange?.("overview")}>
           Übersicht ›
@@ -830,7 +830,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
       ) : (
         <div className="scm-leer" data-testid="scouting-report-empty">
           <h3>Kein Scouting-Ziel gewählt</h3>
-          <p>Sobald ein Spieler auf der Wunschliste steht, erscheint hier sein Scouting Report.</p>
+          <p>Sobald ein Spieler auf der Merkliste steht, erscheint hier sein Scouting Report.</p>
         </div>
       )}
     </section>

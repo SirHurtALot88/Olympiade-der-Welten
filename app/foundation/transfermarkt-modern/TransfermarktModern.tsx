@@ -843,7 +843,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
       {ansicht === "draft" && (
         <div className="tmk-draft" data-testid="tm-draft-platzhalter">
           <h2>Draft</h2>
-          <p>Der Draft bekommt eine eigene Ansicht (Runden, Pick-Kette, Verhandlung im Draft). Bis dahin läuft er wie bisher über die Wunschliste und den Kauf im Markt.</p>
+          <p>Der Draft bekommt eine eigene Ansicht (Runden, Pick-Kette, Verhandlung im Draft). Bis dahin läuft er wie bisher über die Merkliste und den Kauf im Markt.</p>
           <button type="button" className="knopf haupt" onClick={() => (props.onOpenDraft ? props.onOpenDraft() : setAnsicht("markt"))}>Zum Markt (heutiger Draft-Weg)</button>
         </div>
       )}
