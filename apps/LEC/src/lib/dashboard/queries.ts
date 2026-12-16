@@ -1,3 +1,4 @@
+import { cardmarketPfadSicher } from "../market/cardmarketDirekt";
 import { ITEM_ID_RE, buildListedIndex, listedDaysAtLeast, type ListedSample } from "./listedAge";
 import { letzteEchteAenderung } from "./aktionspreis";
 import type { PrismaClient } from "@prisma/client";
@@ -159,7 +160,7 @@ export async function loadArticleAggregates(
       const parsed = mp.raw ? (JSON.parse(mp.raw) as { how?: string; code?: string; cmPfad?: string }) : null;
       how = parsed?.how ?? null;
       usedCode = parsed?.code ?? null;
-      cmPfad = parsed?.cmPfad ?? null;
+      cmPfad = cardmarketPfadSicher(parsed?.cmPfad);
     } catch {
       how = null;
     }

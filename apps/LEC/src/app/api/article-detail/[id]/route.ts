@@ -1,7 +1,7 @@
 import { RATE_START } from "@/lib/ads/step";
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
-import { cardmarketDirektPfad } from "@/lib/market/cardmarketDirekt";
+import { cardmarketDirektPfad, cardmarketPfadSicher } from "@/lib/market/cardmarketDirekt";
 import { rarityFromTitle } from "@/lib/market/rarity";
 import { conditionFactor } from "@/lib/market/condition";
 import { loadArtikelVerlauf } from "@/lib/ads/vergleichLoad";
@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 async function cmPfadAusMarktabgleich(articleId: string): Promise<string | null> {
   const mp = await prisma.marketPrice.findFirst({ where: { articleId, matchQuality: "eindeutig" }, orderBy: { fetchedAt: "desc" }, select: { raw: true } }).catch(() => null);
   try {
-    return mp?.raw ? ((JSON.parse(mp.raw) as { cmPfad?: string }).cmPfad ?? null) : null;
+    return mp?.raw ? cardmarketPfadSicher((JSON.parse(mp.raw) as { cmPfad?: string }).cmPfad) : null;
   } catch {
     return null;
   }
