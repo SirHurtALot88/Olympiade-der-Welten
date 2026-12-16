@@ -120,24 +120,9 @@ export function TabKarriere({ data }: { data: PlayerDetailDrawerData }) {
           {zeilen.length === 0 ? <div className="spr-leer" style={{ padding: "0.8em 0.9em" }}>Noch keine abgeschlossene Saison.</div> : null}
         </div>
       </Tafel>
-      <div style={{ display: "grid", gridTemplateRows: `minmax(0, 1fr) auto${data.support ? " auto" : ""}${data.karten ? " auto" : ""} minmax(0, 1fr)`, gap: "0.72em", minHeight: 0 }}>
+      <div style={{ display: "grid", gridTemplateRows: `minmax(0, 1fr)${data.support ? " auto" : ""}${data.karten ? " auto" : ""} minmax(0, 1fr)`, gap: "0.72em", minHeight: 0 }}>
         <Tafel titel="Geschichte" testId="spielerprofil-geschichte">
           <div className="spr-story">{data.flavorDe ?? "Zu diesem Spieler ist keine Geschichte hinterlegt."}</div>
-        </Tafel>
-        <Tafel titel="Auszeichnungen" klein={`${data.seasonAwards.length}`} testId="spielerprofil-auszeichnungen">
-          {data.seasonAwards.length > 0 ? (
-            data.seasonAwards.slice(-5).reverse().map((preis) => (
-              <div key={`${preis.seasonId}-${preis.awardId}`} className="spr-zeile">
-                <span>
-                  {preis.icon} {preis.label}
-                  <small>{preis.seasonName}</small>
-                </span>
-                <strong className="spr-t">{preis.value != null ? String(preis.value) : ""}</strong>
-              </div>
-            ))
-          ) : (
-            <div className="spr-leer">Noch keine Auszeichnung.</div>
-          )}
         </Tafel>
         {data.support ? <SupportTafel support={data.support} /> : null}
         {data.karten ? <KartenTafel karten={data.karten} /> : null}
