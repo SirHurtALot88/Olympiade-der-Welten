@@ -159,7 +159,7 @@ export default function FoundationTaktgeber({ label, title, statusClass, onClick
         title="Ablauf anzeigen"
       >
         <i aria-hidden="true" />
-        <span>{statusText}</span>
+        <span title={statusText}>{zustand === "zu" ? "Hält auf" : statusText}</span>
         <b aria-hidden="true">{ablauf ? "▴" : "▾"}</b>
       </button>
       {zustand === "laeuft" ? <span className="foundation-takt-linie" aria-hidden="true" /> : null}

@@ -160,7 +160,8 @@ function Kopf({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | null }) {
           </span>
         </div>
       </div>
-      {p.nextStepDetail ? <small className="hm-hinweis" data-testid="hm-hinweis">{p.nextStepDetail}</small> : null}
+      {/* Board-Ziel-Satz steht im Kopf nicht mehr (Chris-Liste 16.12., Paket 7); die Entscheidungen zeigen den Hinweis weiter. */}
+      {p.nextStepDetail && !p.nextStepDetail.startsWith("Mindestens ein Board-Ziel ist gefährdet") ? <small className="hm-hinweis" data-testid="hm-hinweis">{p.nextStepDetail}</small> : null}
     </header>
   );
 }
@@ -526,11 +527,6 @@ function FinanzenKachel({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten |
         <button type="button" className="hm-mehr" onClick={p.onOpenFinances ?? p.onOpenTeams}>Finanzen <span aria-hidden="true">›</span></button>
       </div>
       <div className="hm-pb">
-        <div className="hm-kas">
-          <strong className="hm-t">{coins(p.cash)}</strong>
-          <small>Kassenstand</small>
-        </div>
-        <div className="hm-sp" />
         <div className="hm-zeile hm-gross">
           <span>Gehälter <small>Saison</small></span>
           <strong className="hm-t">

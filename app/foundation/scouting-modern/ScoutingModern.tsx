@@ -269,18 +269,6 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
       <span className="scm-dach">
         Scouting › {teamName} · {scoutingFacilityLevel > 0 ? `${scoutingFacilityLabel} Stufe ${scoutingFacilityLevel} von 5` : `${scoutingFacilityLabel} nicht gebaut`}
       </span>
-      <nav className="scm-reiter" role="tablist" aria-label="Ansicht">
-        {(
-          [
-            ["overview", "Übersicht"],
-            ["reports", "Scouting Report"],
-          ] as const
-        ).map(([id, text]) => (
-          <button key={id} type="button" role="tab" aria-selected={activeTab === id || (id === "overview" && activeTab === "recommended")} className={(activeTab === id || (id === "overview" && activeTab === "recommended")) ? "is-an" : undefined} onClick={() => onActiveTabChange?.(id)} data-testid={`scouting-ansicht-${id}`}>
-            {text}
-          </button>
-        ))}
-      </nav>
       <div className="scm-kpis">
         <div>
           <small>Slots</small>
@@ -378,11 +366,10 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
             ) : null}
           </>
         )}
-        <div className="scm-ab">
+        <div className="scm-ab" title="Erkenntnisstufe = Office-Stufe + Intel / 25">
           <b>Erkenntnisleiter</b>
-          <span>Office-Stufe + Intel / 25</span>
         </div>
-        <div className="scm-leiter" role="list" aria-label="Erkenntnisstufen">
+        <div className="scm-leiter" role="list" aria-label="Erkenntnisstufen" title={`Mit Office-Stufe ${disclosureLevel} startet jeder Spieler schon auf Stufe ${disclosureLevel}. Eigene Spieler sind immer vollständig bekannt.`}>
           {STUFEN.map((s) => (
             <div key={s.level} role="listitem" className={`lt${s.level <= disclosureLevel ? " e" : ""}${s.level === disclosureLevel ? " j" : ""}`}>
               <i>{s.level}</i>
@@ -405,7 +392,6 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
             </Mk>
           ))}
         </div>
-        <p className="scm-hinw">Mit Office-Stufe {disclosureLevel} startet jeder Spieler schon auf Stufe {disclosureLevel}. Eigene Spieler sind immer vollständig bekannt.</p>
       </div>
     </section>
   );
@@ -428,9 +414,6 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
           <div className="scm-leer" data-testid="scouting-queue-empty">
             <h3>Noch niemand auf der Merkliste</h3>
             <p>Merke Spieler im Transfermarkt vor: sie erscheinen hier und das Office scoutet sie in der Reihenfolge der Liste.</p>
-            <button type="button" className="scm-kn gold" onClick={onOpenMarket}>
-              Transfermarkt öffnen
-            </button>
           </div>
         ) : (
           <>
@@ -682,7 +665,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
       ) : (
         <div className="scm-leer">
           <h3>Kein Scouting-Ziel gewählt</h3>
-          <p>Sobald ein Spieler auf der Merkliste steht, erscheint hier sein Kurzprofil.</p>
+          <p>Nächster Schritt: Setze im Transfermarkt einen Spieler auf die Merkliste. Dann erscheint hier sein Kurzprofil.</p>
         </div>
       )}
     </section>
@@ -830,7 +813,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
       ) : (
         <div className="scm-leer" data-testid="scouting-report-empty">
           <h3>Kein Scouting-Ziel gewählt</h3>
-          <p>Sobald ein Spieler auf der Merkliste steht, erscheint hier sein Scouting Report.</p>
+          <p>Nächster Schritt: Setze im Transfermarkt einen Spieler auf die Merkliste. Dann erscheint hier sein Scouting Report.</p>
         </div>
       )}
     </section>
