@@ -963,7 +963,7 @@ function AdsVerlauf({ v }: { v: ArtikelVerlauf }) {
             <tbody>
               {v.wochen.map((w) => (
                 <tr key={w.key}>
-                  <td title={w.key}>KW {kw(w.key)}</td><td className="r">{p1(w.rate)}</td><td className="r">{p1(w.tatsaechlich)}</td><td className="r">{n0(w.adImpressions)}</td><td className="r">{n0(w.organicImpressions)}</td>
+                  <td title={w.laeuftBis ? `Laufende Woche ab ${w.key}, Zahlen bis ${w.laeuftBis}` : w.key}>KW {kw(w.key)}{w.laeuftBis && <small> läuft, bis {dm(w.laeuftBis)}</small>}</td><td className="r">{p1(w.rate)}</td><td className="r">{p1(w.tatsaechlich)}</td><td className="r">{n0(w.adImpressions)}</td><td className="r">{n0(w.organicImpressions)}</td>
                   <td className="r">{n0(w.adClicks)}</td><td className="r">{w.klickrate === null ? "—" : `${w.klickrate.toFixed(2).replace(".", ",")} %`}</td><td className="r">{w.adSold}</td><td className="r">{w.organicSold}</td>
                   <td className="r">{e2(w.adRevenue)}</td><td className="r">{e2(w.adFees)}</td><td className="r">{d2(w.deltaKalk)}</td><td className="r">{d2(w.deltaVorher)}</td>
                 </tr>
