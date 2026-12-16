@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildAiFormCardSeasonPlan, type FormCardSeasonPlanSlot } from "@/lib/ai/ai-form-card-season-plan";
 import { formkartenZerlegungFuerSpieler } from "@/lib/lineups/formkarten-farbregel";
+import { kapitaenArenaZuschlagFuer } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
+import { kapitaenZuschlag } from "@/lib/resolve/kapitaen-regel";
 import { farbregelAusRegeln, resolveFormMoralRegeln } from "@/lib/morale/form-moral-regeln";
 
 function spielstand(format: "alt" | "neu") {
@@ -65,5 +67,25 @@ describe("Formkarten Staerke: Minuskarten ueber die Saison verteilt", () => {
     const a = buildAiFormCardSeasonPlan({ cards: karten, slots, minusVerteilen: true });
     const b = buildAiFormCardSeasonPlan({ cards: karten, slots, minusVerteilen: true });
     expect([...a.entryByCardId.entries()]).toEqual([...b.entryByCardId.entries()]);
+  });
+});
+
+describe("Formkarten Staerke: Kapitaen je Disziplin gleich stark", () => {
+  const mitKapitaen = (format: "alt" | "neu") =>
+    ({
+      ...(spielstand(format) as object),
+      seasonState: {
+        ...(spielstand(format) as { seasonState: object }).seasonState,
+        kapitaenRegel: { seasonId: "season-1", regel: "an" },
+      },
+    }) as never;
+  const zuschlag = (format: "alt" | "neu", d: string) => kapitaenArenaZuschlagFuer({ gameState: mitKapitaen(format), isCaptain: true, eignung: 50, disciplineId: d, matchdayId: "md-1" });
+
+  it("neuer Stempel nimmt die Faktoren der Gleich-Tabelle, alter die von 28.11.", () => {
+    expect(zuschlag("neu", "basketball")).toBe(kapitaenZuschlag(50, "basketball", true));
+    expect(zuschlag("alt", "basketball")).toBe(kapitaenZuschlag(50, "basketball", false));
+    expect(zuschlag("neu", "basketball")).toBeLessThan(zuschlag("alt", "basketball"));
+    // Zeitfahren bekam bisher zu wenig, bekommt jetzt mehr.
+    expect(zuschlag("neu", "time-trial")).toBeGreaterThan(zuschlag("alt", "time-trial"));
   });
 });

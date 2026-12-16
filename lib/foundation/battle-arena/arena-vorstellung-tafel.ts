@@ -521,6 +521,7 @@ export function baueVorstellungsTafel(input: {
               eignung: spieler.disciplineRatings?.[disciplineId],
               disciplineId,
               heuteVerletzt: heuteVerletzt(spielerId),
+              matchdayId,
             }) || null
           : null,
         form,

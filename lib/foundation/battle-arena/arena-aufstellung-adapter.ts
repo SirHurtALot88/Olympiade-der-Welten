@@ -274,6 +274,7 @@ export function buildArenaAufstellung(
         eignung: spielerVonId.get(spielerId)?.disciplineRatings?.[eintrag.disciplineId],
         disciplineId: eintrag.disciplineId,
         heuteVerletzt: verletzungsstand?.heuteVerletzt.has(`${teamId}::${spielerId}`) ?? false,
+        matchdayId,
       });
       // AUSRUESTUNG (Phase 2, 06.12., lib/ausruestung/ausruestung-wirkung.ts): der flache Eignungs-Aufschlag der getragenen Teile geht
       // GENAU HIER in den Formkanal (im Motor 1 Punkt = 1 Eignungspunkt, `breitPunkteVon`), nach dem Captain (der verdoppelt ihn nicht),

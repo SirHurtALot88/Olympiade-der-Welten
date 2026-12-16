@@ -31,8 +31,14 @@ Rückweg `OLY_FORMKARTEN_STAERKE=alt` (compose, nur Server).
 - `berechneKartenWirkung` liest ohne mitgegebene Regeln jetzt den Stempel aus dem Spielstand (vorher fiel die Vorstellungstafel auf die Umgebungs-Voreinstellung zurück, auch bei Plus/Minus).
 - KI-Plan: `buildAiFormCardSeasonPlan({ minusVerteilen })`.
 
-## Kapitän (offen, wartet auf Messung)
+## Kapitän: überall etwa +30 % Beitrag (grob geschätzt, nicht nachgemessen)
 
-Der Kapitän bekommt überall dieselbe +30 % Eignung (Zuschlag = Faktor × Eignung, `mitAufschlag` hebt alle gewichteten Attribute um genau diesen Anteil). Der Motor setzt Eignung aber je Disziplin
-verschieden in Leistung um (Sättigung, Zeitmessung, Rangvergleich); deshalb kommt im Ergebnis im TDM etwa +40 %, im Zeitfahren etwa +13 % an. Die Angleichung braucht eine frische Messung je Disziplin
-(`scripts/miss-kapitaen-arena.mjs`); die Faktoren von 28.11. zielten auf ×1,5 und sind veraltet.
+Der Kapitän bekommt überall dieselbe Eignung × Faktor (`mitAufschlag` hebt alle gewichteten Attribute um genau diesen Anteil). Der Motor setzt Eignung aber je Disziplin verschieden
+in Leistung um (Sättigung, Zeitmessung, Rangvergleich): im TDM kam etwa +40 %, im Zeitfahren +13 %, Basketball +67 % an (Messung 16.12.).
+
+Mit dem Stempel „neu“ gilt eine eigene Faktoren-Tabelle `data/generated/kapitaen-arena-faktoren-gleich.json` (Ziel +30 % Beitrag, Zeitdisziplinen Zeit ×0,77; vorher ×1,5).
+Die Faktoren sind **grob gerechnet** (Chris 16.12.: „grob schätzen“) aus der Messung vom 28.11. (Faktor 0 / 0,15 / 0,3, `kapitaen-arena-28-11.md`) und den frischen Werten vom 16.12.
+(Zeitfahren, Spurt, Basketball, TDM), linear fortgeschrieben, Obergrenze 0,5. Wo der Motor schon sättigt (Hockey, Showcase, Mini-DM, Battlefield, Zeitfahren, Staffel) erreicht
+auch 0,5 vermutlich keine +30 %. Nachmessen mit `scripts/miss-kapitaen-arena.mjs` (je Disziplin, 50 Spiele) und die Tabelle nachziehen.
+
+Alle Wege lesen dieselbe Funktion: `kapitaenArenaZuschlagFuer({ …, matchdayId })` (Adapter, Vorstellungstafel, Aufschlüsselung, Einsatzliste, Anzeige); der Text der Captain-Zeile sagt dann „+30 %“.

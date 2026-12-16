@@ -52,7 +52,7 @@ import { berechneSlotAufschlag, type MatchdayIntensityStage } from "@/lib/lineup
 import { VORSTELLUNG_FOOTBALL_SLOT_SKALA } from "@/lib/foundation/battle-arena/arena-vorstellung-tafel";
 import { normalisiereStrategie, strategieVorlagenFuer } from "@/lib/lineups/strategie-vorlagen";
 import { BREAKING_DISCIPLINE_ID, BREAKING_WAFFEN } from "@/lib/lineups/breaking-waffen";
-import { kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
+import { kapitaenGleichFuer, kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
 import {
   arenaMutatorTreffer,
@@ -998,7 +998,7 @@ export default function EinsatzlisteModern(props: Props) {
     const heuteVerletzt = heuteVerletztGebucht.has(spieler.id);
     const w = kartenWirkungJeSeite[slot.disciplineSide];
     const z = kartenFuerSpieler(slot.disciplineSide, spieler.id);
-    const kapitaen = kapitaenArenaZuschlagFuer({ gameState: gs, isCaptain: captains[slot.disciplineSide] === aid, eignung: basis, disciplineId: slot.disciplineId, heuteVerletzt });
+    const kapitaen = kapitaenArenaZuschlagFuer({ gameState: gs, isCaptain: captains[slot.disciplineSide] === aid, eignung: basis, disciplineId: slot.disciplineId, heuteVerletzt, matchdayId: context?.matchday?.id ?? context?.matchdayId ?? null });
     return rechneArenaWert({
       disciplineId: slot.disciplineId,
       basis,
@@ -1007,6 +1007,7 @@ export default function EinsatzlisteModern(props: Props) {
       formkarte: w?.buchung.gebucht && z ? z.summe : 0,
       kapitaen,
       kapitaenHalbiert: heuteVerletzt && kapitaenVerletzungHalbiert(gs),
+      kapitaenGleich: kapitaenGleichFuer(gs, context?.matchday?.id ?? context?.matchdayId ?? null),
       mutatorTreffer: arenaMutatorTreffer(spieler, mutatorWurf?.[slot.disciplineSide] ?? null),
       ausruestung: ausruestungVon(spieler.id, slot.disciplineId)?.eignungDelta ?? 0,
       saisonKapitaen: kapitaensFormJeSeite[slot.disciplineSide]?.jeSpieler.get(spieler.id)?.summe ?? 0,
