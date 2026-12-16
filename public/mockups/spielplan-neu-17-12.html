@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Spielplan neu (Mockup 17.12.)</title>
+<!--
+  SPIELPLAN, NEU GEORDNET (Fable, 17.12.). Anlass: Chris, 16.12. – "alles steht dreimal da" (Spieltag-Leiste oben, große eigene
+  Paarung in der Liste, Tafel "Auswärtsspiel" rechts) und der Reiter "Spieltage" im Saisonstand zeigt dasselbe noch einmal.
+  REGEL DIESES ENTWURFS: jede Information genau einmal.
+    links   DEIN WEG      alle 20 Spieltage, einmal (ersetzt die Leiste oben UND "Was danach kommt"), ist zugleich die Navigation
+    oben    DEIN SPIEL    die eigene Paarung, einmal und groß (ersetzt die große Zeile in der Liste UND die Tafel rechts)
+    unten   DIE ANDEREN   die übrigen sieben Paarungen, beide Disziplinen als Spalten (die eigene steht hier nicht noch einmal)
+    rechts  DIE LAGE      neu: was der Spieltag in der Tabelle bewirken kann; nach der Wertung: Gruppen und Tabelle
+  Ein gewerteter Spieltag (Beispiel: 7) zeigt im selben Aufbau die Ergebnisse. Damit entfällt der Reiter "Spieltage" im Saisonstand.
+  ECHT (aus den Aufnahmen vom 16.12., Spielstand CF1, Saison 1): Weg der Death Peaches (Gegner, Heim/Auswärts, Disziplinen, Ergebnisse 1 bis 7),
+        Paarungen und Kaderstärke-Ränge des 8. Spieltags, alle Ergebnisse und Vierergruppen des 7. Spieltags, Tabellenplatz und Punkte von
+        Death Peaches, The Giants und Pirate Crew.
+  BEISPIEL: übrige Tabellenpunkte, Form und Bilanz von Pirate Crew, Schlüsselspieler (Namen aus dem Abbild vom 24.11.), Player Points,
+        Gruppenwerte, Plätze der Spieltage 17 bis 20.
+  URL: ?st=8 (kommt) | ?st=7 (gewertet)   ?still=1 (ohne Mockup-Zeile, für Aufnahmen)
+  Kein App-Code, Schriften lokal, 0 PixelLab-Generationen.
+-->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:block}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:block}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:block}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:block}
+:root{
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --heim:#F2A03D; --gast:#45B0C9; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a;
+  --pow:#e8695c; --spe:#5fcf8f; --men:#62a6ec; --soc:#f0c35a;
+  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --r:.625rem;
+}
+/* Entwurfsmaß 120 x 67,5 rem (= 1920 x 1080 bei 16 px); die Wurzelgröße wächst mit Breite UND Höhe (2560 x 1440 = 21,33 px). */
+html{font-size:clamp(12.5px,min(0.8333vw,1.4815vh),34px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#020305;color:var(--tinte);font-family:var(--zahl);-webkit-font-smoothing:antialiased}
+body{font-size:1rem;overflow:hidden}
+button,a{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;text-decoration:none}
+img{display:block}
+svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.14em;flex:none}
+.t{font-variant-numeric:tabular-nums}
+.gk{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.sp{flex:1}
+.a-pow{--ac:var(--pow)} .a-spe{--ac:var(--spe)} .a-men{--ac:var(--men)} .a-soc{--ac:var(--soc)}
+
+/* ---------- Mockup-Zeile (nicht Teil der Seite) ---------- */
+.demo{height:2.25rem;display:flex;align-items:center;gap:.9rem;padding:0 .9rem 0 5rem;background:#0d1016;border-bottom:1px solid #222a38;font-size:.875rem;color:var(--leise);white-space:nowrap}
+.demo b{color:var(--creme);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:.75rem}
+.demo a{color:var(--leise);padding:.1rem .55rem;border:1px solid var(--linie);border-radius:1rem}
+.demo a.an{color:#17120a;background:var(--gold);border-color:var(--gold);font-weight:700}
+body.still .demo{display:none}
+
+/* ---------- Rahmen der App (nur angedeutet: Navigation links, Kopf, EINE Reiterzeile) ---------- */
+.app{--demo:2.25rem;display:grid;grid-template-columns:4rem minmax(0,1fr);height:calc(100vh - var(--demo));background:var(--grund)}
+body.still .app{--demo:0rem}
+.rail{display:flex;flex-direction:column;gap:.2rem;padding:.6rem;background:#080b11;border-right:1px solid var(--linie)}
+.rail .logo{width:2.75rem;height:2.75rem;border-radius:.55rem;overflow:hidden;border:1px solid var(--heim);margin-bottom:.5rem}
+.rail .logo img{width:100%;height:100%;object-fit:cover}
+.rail a{height:2.55rem;border-radius:.55rem;display:grid;place-items:center;font-size:1.25rem;color:var(--stumm)}
+.rail a.an{background:linear-gradient(90deg,rgba(240,195,90,.2),rgba(240,195,90,.04));color:var(--gold);box-shadow:inset .19rem 0 0 var(--gold)}
+.haupt{display:grid;grid-template-rows:4.4rem 2.7rem minmax(0,1fr);min-width:0;min-height:0}
+.kopf{display:flex;align-items:center;gap:.8rem;padding:0 .9rem 0 1.1rem;border-bottom:1px solid var(--linie);background:linear-gradient(180deg,#0e131c,#0a0e15)}
+.kopf h1{margin:0;font:400 2.05rem/1 var(--haus);color:#fff}
+.kopf .ob{display:block;font:700 .66rem/1 var(--zahl);letter-spacing:.2em;color:var(--gold);margin-bottom:.2rem}
+.kopf .kasten{height:2.9rem;padding:0 .9rem;border:1px solid var(--linie);border-radius:.5rem;background:var(--flaeche-1);display:flex;flex-direction:column;justify-content:center;gap:.22rem}
+.kopf .kasten small{font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--leise);font-weight:700}
+.kopf .kasten small b{color:var(--creme);font-size:.85rem;letter-spacing:0}
+.kopf .kasten strong{font-size:1.3rem;line-height:1;color:var(--creme)}
+.kopf .pips{display:flex;gap:.14rem} .kopf .pips i{width:.42rem;height:.3rem;background:rgba(244,230,196,.16)} .kopf .pips i.v{background:var(--gold)}
+.kopf .rund{width:2.9rem;height:2.9rem;border:1px solid var(--linie);border-radius:.5rem;display:grid;place-items:center;color:var(--leise);font-size:1.1rem;background:var(--flaeche-1)}
+.kopf .weiter{height:2.9rem;padding:0 1.8rem;background:var(--gold);color:#17120a;font-weight:700;letter-spacing:.1em;display:flex;align-items:center;gap:.5rem;clip-path:polygon(.7rem 0,100% 0,calc(100% - .7rem) 100%,0 100%)}
+.reiter{display:flex;align-items:center;gap:.5rem;padding:0 .9rem 0 1.1rem;border-bottom:1px solid var(--linie);background:#090c12}
+.reiter .tab{height:1.9rem;padding:0 .9rem;border:1px solid var(--linie);border-radius:.4rem;display:inline-flex;align-items:center;font-weight:600;color:var(--leise);background:var(--flaeche-2)}
+.reiter .tab.an{background:var(--gold);border-color:var(--gold);color:#17120a;font-weight:700}
+.seg{display:inline-flex;border:1px solid var(--linie);border-radius:.4rem;overflow:hidden}
+.seg a{height:1.9rem;padding:0 .7rem;display:inline-flex;align-items:center;font-weight:600;color:var(--leise);background:var(--flaeche-2)}
+.seg a+a{border-left:1px solid var(--linie)} .seg a.an{background:var(--gold);color:#17120a;font-weight:700}
+.wahl{height:1.9rem;padding:0 .7rem 0 .3rem;border:1px solid var(--linie);border-radius:.4rem;background:var(--flaeche-2);display:inline-flex;align-items:center;gap:.45rem;font-weight:600}
+.wahl img{width:1.35rem;height:1.35rem;border-radius:.2rem} .wahl small{color:var(--leise);font-size:.85rem}
+
+/* ---------- Bausteine ---------- */
+.pan{background:var(--flaeche-1);border:1px solid var(--linie);border-radius:var(--r);min-width:0;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.pk{height:2.6rem;flex:none;display:flex;align-items:center;gap:.6rem;padding:0 .9rem;border-bottom:1px solid var(--linie)}
+.pk h2{margin:0;font:400 1.3rem/1 var(--haus);color:#fff;white-space:nowrap}
+.wap{border-radius:.3rem;object-fit:cover;flex:none;background:var(--flaeche-3)}
+.tag{height:1.3rem;padding:0 .45rem;border:1px solid var(--linie-2);border-radius:.25rem;display:inline-flex;align-items:center;gap:.25rem;font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--leise);white-space:nowrap}
+.tag.go{border-color:var(--gold);color:var(--gold);background:rgba(240,195,90,.1)}
+.tag.g{border-color:var(--gut);color:var(--gut);background:rgba(98,211,148,.1)}
+.tag.w{border-color:var(--warn);color:var(--warn)}
+.ha{font-size:.68rem;letter-spacing:.06em;font-weight:700;width:1.25rem;height:1.25rem;border-radius:.2rem;display:inline-grid;place-items:center;flex:none}
+.ha.h{background:rgba(242,160,61,.22);color:var(--heim)} .ha.a{background:rgba(69,176,201,.16);color:var(--gast)}
+/* Disziplin-Marke: Bild + Kürzel, Unterkante in Achsenfarbe; in gewerteten Zeilen trägt sie zugleich den Ausgang (Farbe). */
+.dm{height:1.45rem;padding:0 .35rem 0 .2rem;border:1px solid var(--linie);border-bottom:.14rem solid var(--ac);border-radius:.25rem;background:var(--flaeche-2);display:inline-flex;align-items:center;gap:.22rem;font-size:.78rem;font-weight:700;letter-spacing:.03em;color:var(--tinte);white-space:nowrap}
+.dm img{width:1.05rem;height:1.05rem} .dm small{font-size:.72rem;color:var(--leise);font-weight:700}
+.dm small.gross{color:var(--gut)} .dm i{font-style:normal;font-size:.56rem;color:var(--gold);letter-spacing:.04em}
+.dm.e2{background:rgba(98,211,148,.2);border-color:rgba(98,211,148,.5);border-bottom-color:var(--gut)}
+.dm.e1{background:rgba(243,181,74,.16);border-color:rgba(243,181,74,.45);border-bottom-color:var(--acht)}
+.dm.e0{background:rgba(255,96,88,.16);border-color:rgba(255,96,88,.4);border-bottom-color:var(--warn)}
+.pkt{font-weight:700} .p4,.p3{color:var(--gut)} .p2{color:var(--acht)} .p1{color:#f08a4b} .p0{color:var(--warn)}
+.fm{display:inline-flex;gap:.2rem} .fm i{width:1.5rem;height:1.5rem;border-radius:.25rem;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:.92rem;color:#0b0e14}
+.fm .f4{background:var(--gut)} .fm .f3{background:#9bdc9f} .fm .f2{background:var(--acht)} .fm .f1{background:#f08a4b} .fm .f0{background:var(--warn)}
+.knopf{height:2.1rem;padding:0 .9rem;border:1px solid var(--linie-2);border-radius:.4rem;display:inline-flex;align-items:center;gap:.4rem;font-weight:700;color:var(--tinte);background:var(--flaeche-2);white-space:nowrap}
+.knopf.haupt{border-color:var(--gold);color:var(--gold);background:rgba(240,195,90,.1);letter-spacing:.08em;text-transform:uppercase;font-size:.9rem}
+.nav{width:2.1rem;height:2.1rem;border:1px solid var(--linie-2);border-radius:.4rem;display:grid;place-items:center;color:var(--tinte);background:var(--flaeche-2)}
+#tipp{position:fixed;z-index:99;max-width:22rem;padding:.4rem .6rem;border:1px solid var(--linie-2);border-radius:.4rem;background:#05070b;color:var(--tinte);font-size:.9rem;line-height:1.25;pointer-events:none;box-shadow:0 .5rem 1.5rem rgba(0,0,0,.7);display:none}
+
+/* ---------- Seite ---------- */
+.seite{display:grid;grid-template-columns:28.5rem minmax(0,1fr) 24.5rem;grid-template-rows:31.3rem minmax(0,1fr);gap:.7rem;padding:.7rem;min-height:0}
+#weg{grid-row:1/3} #spiel{grid-column:2/4}
+
+/* DEIN WEG: alle 20 Spieltage, einmal */
+.weg .lst{flex:1;display:flex;flex-direction:column;padding:.3rem .35rem;min-height:0}
+.wz{flex:1;min-height:0;display:grid;grid-template-columns:1.6rem 1.25rem 1.35rem 1.7rem minmax(0,1fr) auto 2.2rem;align-items:center;gap:.4rem;padding:0 .45rem;border:1px solid transparent;border-radius:.4rem;cursor:default}
+.wz+.wz{border-top-color:rgba(244,230,196,.06)}
+.wz[data-st]{cursor:pointer} .wz[data-st]:hover{background:var(--flaeche-2)}
+.wz .nr{font-weight:700;font-size:1.05rem;color:var(--leise);text-align:right}
+.wz .wap{width:1.7rem;height:1.7rem}
+.wz .nn{font:400 .96rem/1.05 var(--haus);color:var(--tinte)}
+.wz .dd{display:flex;gap:.2rem}
+.wz .re{text-align:right;font-size:1rem;white-space:nowrap}
+.wz .tp{font-size:.82rem;font-weight:700;color:var(--stumm);text-align:right}
+.wz .re .rk{width:.85rem;height:.85rem;color:var(--stumm)}
+.wz.gew .nn{color:var(--leise)} .wz.gew .wap{opacity:.75}
+.wz.an{background:linear-gradient(90deg,rgba(240,195,90,.24),rgba(240,195,90,.06));border-color:var(--gold)}
+.wz.an .nr,.wz.an .nn{color:#fff}
+.wz.jetzt .re b{color:var(--gold);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase}
+.pause{height:1.15rem;flex:none;display:flex;align-items:center;gap:.5rem;padding:0 .5rem;font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--stumm);font-weight:700}
+.pause::before,.pause::after{content:"";flex:1;height:1px;background:var(--linie)}
+
+/* DEIN SPIEL: die eigene Paarung, einmal und groß */
+.spiel{position:relative}
+.spiel .duell{flex:none;height:12.2rem;display:grid;grid-template-columns:minmax(0,1fr) 26rem minmax(0,1fr);align-items:center;gap:1rem;padding:0 1.4rem;position:relative}
+.tm{display:flex;align-items:center;gap:1.3rem;min-width:0}
+.tm.g{flex-direction:row-reverse;text-align:right}
+.tm .wap{width:8.8rem;height:8.8rem;border-radius:.9rem;border:2px solid var(--kante);box-shadow:0 0 2.6rem -.4rem var(--kante)}
+.tm.h{--kante:var(--heim)} .tm.g{--kante:var(--gast)}
+.tm .txt{min-width:0;display:flex;flex-direction:column;gap:.55rem}
+.tm.g .txt{align-items:flex-end}
+.tm h3{margin:0;font:400 2.15rem/1.02 var(--haus);color:#fff}
+.tm .zl{display:flex;align-items:center;gap:.4rem}
+.tm .ort{font-size:.78rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--kante)}
+.band{display:flex;flex-direction:column;gap:.1rem}
+.bz{display:grid;grid-template-columns:minmax(0,1fr) 9.5rem minmax(0,1fr);align-items:center;height:2.35rem;border-bottom:1px solid rgba(244,230,196,.07)}
+.bz:last-child{border-bottom:0}
+.bz b{font-size:1.75rem;font-weight:700;line-height:1;color:var(--tinte)}
+.bz b.l{text-align:right} .bz b.vorn{color:var(--gut)} .bz b.hint{color:var(--leise)}
+.bz b.kl{font-size:1.3rem;letter-spacing:.04em}
+.bz span{text-align:center;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:700}
+.erg{display:flex;flex-direction:column;align-items:center;gap:.5rem}
+.erg strong{font-size:5.2rem;line-height:.9;font-weight:700;color:#fff;letter-spacing:.02em}
+.erg strong i{font-style:normal;color:var(--stumm);padding:0 .12em}
+
+.dz2{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:.7rem;padding:0 .7rem .7rem}
+.dp{position:relative;border:1px solid var(--linie);border-top:.2rem solid var(--ac);border-radius:.55rem;overflow:hidden;display:flex;flex-direction:column;background:var(--flaeche-2);min-width:0}
+.dp .bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.34;filter:saturate(.9)}
+.dp::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,11,17,.35),rgba(8,11,17,.86) 46%,rgba(8,11,17,.94))}
+.dp>*{position:relative;z-index:1}
+.dp .dk{height:3rem;flex:none;display:flex;align-items:center;gap:.5rem;padding:0 .8rem 0 .6rem}
+.dp .dk img{width:2.1rem;height:2.1rem}
+.dp .dk h4{margin:0;font:400 1.65rem/1 var(--haus);color:#fff;white-space:nowrap}
+.dp .dk h4 em{font-style:normal;color:var(--gold)}
+.dp .kb{flex:1;min-height:0;display:grid;grid-template-columns:5.4rem minmax(0,1fr) 8.6rem minmax(0,1fr) 5.4rem;align-items:center;padding:0 1.1rem .5rem}
+.dp .kb>b{font-size:4.3rem;line-height:1;font-weight:700;color:var(--leise)}
+.dp .kb>b.r{text-align:right} .dp .kb>b.vorn{color:var(--gut)}
+.dp .kb .mi{display:flex;flex-direction:column;align-items:center;gap:.45rem;text-align:center}
+.dp .kb .mi .gk{font-size:.68rem;line-height:1.25}
+.ko{display:flex;gap:.9rem;justify-content:center;--kg:4.5rem}
+.kf{display:flex;flex-direction:column;align-items:center;gap:.22rem;min-width:0}
+.kf img{width:var(--kg);height:var(--kg);border-radius:.4rem;object-fit:cover;border:1px solid var(--linie-2);border-bottom:.2rem solid var(--ac)}
+.kf span{font:400 .86rem/1 var(--haus);color:var(--tinte);text-align:center}
+.ko:not(.viele) .kf{width:5.6rem}
+.kf b{font-size:1.05rem;line-height:1;color:var(--creme)}
+.kf .st{display:flex;gap:.12rem;height:1.05rem;align-items:center} .kf .st i{width:.5rem;height:.34rem;background:rgba(244,230,196,.18)} .kf .st i.v{background:var(--creme)}
+.ko.viele{display:grid;grid-template-columns:repeat(3,auto);gap:.4rem .5rem;--kg:3.05rem}
+.grp{display:flex;flex-direction:column;gap:.16rem;width:100%}
+.grp div{display:grid;grid-template-columns:1.3rem 1.3rem minmax(0,1fr) 2.2rem;align-items:center;gap:.35rem;height:1.42rem;padding:0 .4rem;border-radius:.25rem;font-size:.95rem}
+.grp div.ich{background:rgba(240,195,90,.16);box-shadow:inset 0 0 0 1px var(--gold)}
+.grp .wap{width:1.25rem;height:1.25rem} .grp b{color:var(--leise)} .grp strong{text-align:right}
+.grp span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* DIE ANDEREN SPIELE: beide Disziplinen als Spalten */
+.rest .kop,.du{display:grid;grid-template-columns:minmax(0,1fr) 9rem 9rem minmax(0,1fr);align-items:center;gap:.6rem}
+.rest.gew .kop,.rest.gew .du{grid-template-columns:minmax(0,1fr) 8rem 4.6rem 8rem minmax(0,1fr)}
+.rest .kop{height:2.6rem;flex:none;padding:0 .9rem;border-bottom:1px solid var(--linie)}
+.rest .kop h2{margin:0;font:400 1.3rem/1 var(--haus);color:#fff}
+.rest .kop .dm{justify-self:center} .rest .kop .gk{justify-self:center}
+.rest .lst{flex:1;display:flex;flex-direction:column;padding:.3rem .35rem;min-height:0}
+.du{flex:1;min-height:0;padding:0 .55rem;border-radius:.4rem}
+.du+.du{border-top:1px solid rgba(244,230,196,.07);border-radius:0}
+.du .tm2{display:flex;align-items:center;gap:.55rem;min-width:0}
+.du .tm2.g{flex-direction:row-reverse}
+.du .tm2 .wap{width:2.2rem;height:2.2rem}
+.du .tm2 b{font:400 1.14rem/1.05 var(--haus);color:var(--tinte)}
+.du .tm2.g b{text-align:right}
+.du .tm2.verl b{color:var(--stumm)} .du .tm2.verl .wap{opacity:.6}
+.du .tp{font-size:.9rem;font-weight:700;color:var(--stumm);width:1.5rem;text-align:center;flex:none}
+.du .tp.nah{color:var(--gold)}
+.du .zw{text-align:center;font-size:1.15rem;font-weight:700;white-space:nowrap;color:var(--leise)}
+.du .zw b.vorn{color:var(--gut)} .du .zw i{font-style:normal;color:var(--stumm);font-weight:600;font-size:.9rem;padding:0 .25rem}
+.du .zw small{display:block;font-size:.78rem;font-weight:600;color:var(--stumm);line-height:1}
+.du .zw .e{color:var(--tinte)}
+.du .su{text-align:center;font-size:1.9rem;font-weight:700;color:#fff;line-height:1;white-space:nowrap}
+.du .su i{font-style:normal;color:var(--stumm);padding:0 .1em}
+
+/* DIE LAGE */
+.lage .in{flex:1;display:flex;flex-direction:column;padding:.45rem .6rem .5rem;gap:.12rem;min-height:0}
+.lz{flex:1;min-height:0;display:grid;grid-template-columns:2.7rem 2.1rem minmax(0,1fr) 5.2rem;align-items:center;gap:.5rem}
+.lz .pp{height:1.5rem;border-radius:.25rem;display:grid;place-items:center;font-weight:700;color:#0b0e14;font-size:.95rem}
+.lz .pp.f4{background:var(--gut)} .lz .pp.f3{background:#9bdc9f} .lz .pp.f2{background:var(--acht)} .lz .pp.f1{background:#f08a4b} .lz .pp.f0{background:var(--warn)}
+.lz .ges{font-size:1.2rem;font-weight:700;color:var(--creme);text-align:right}
+.lz .sk{display:grid;grid-template-columns:repeat(8,1fr);gap:.14rem}
+.lz .sk i{height:1.15rem;border-radius:.16rem;background:rgba(244,230,196,.08);display:grid;place-items:center;font-style:normal;font-size:.7rem;font-weight:700;color:var(--stumm)}
+.lz .sk i.v{background:var(--gold);color:#17120a}
+.lz .pl{font-size:1rem;font-weight:700;color:var(--tinte);white-space:nowrap}
+.lage .tr{height:1.5rem;flex:none;display:flex;align-items:center;gap:.5rem;font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--stumm);font-weight:700}
+.lage .tr::after{content:"";flex:1;height:1px;background:var(--linie)}
+.tz{flex:1;min-height:0;display:grid;grid-template-columns:1.5rem 1.55rem minmax(0,1fr) 2.2rem 2.4rem;align-items:center;gap:.45rem;padding:0 .4rem;border-radius:.3rem;font-size:1.02rem}
+.tz .wap{width:1.5rem;height:1.5rem} .tz .r{font-weight:700;color:var(--leise);text-align:right}
+.tz .n{font:400 1.02rem/1 var(--haus);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tz .p{font-weight:700;text-align:right;color:var(--creme)} .tz .ab{text-align:right;font-size:.88rem;font-weight:600;color:var(--stumm)}
+.tz.ich{background:rgba(240,195,90,.16);box-shadow:inset 0 0 0 1px var(--gold)}
+.tz .auf{color:var(--gut)} .tz .ab.ru{color:var(--warn)}
+.gr3{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem}
+.gr3 .grp{border:1px solid var(--linie);border-radius:.4rem;padding:.25rem .15rem;background:var(--flaeche-2)}
+.gr3 .grp div{grid-template-columns:.85rem 1.15rem minmax(0,1fr) .8rem;gap:.2rem;padding:0 .2rem;font-size:.9rem}
+.gr3 .grp.ich{border-color:var(--gold)}
+</style>
+</head>
+<body>
+<div class="demo"><b>Mockup 17.12. · Spielplan neu</b><span>Zustand</span><a id="d8" href="?st=8">Spieltag 8 · kommt</a><a id="d7" href="?st=7">Spieltag 7 · gewertet</a><span class="sp"></span><span>Jede Information steht genau einmal. Erklärungen stehen im Hover.</span></div>
+<div class="app">
+  <nav class="rail" id="rail"></nav>
+  <div class="haupt">
+    <header class="kopf">
+      <div><span class="ob">SPIELTAG</span><h1>Spielplan</h1></div>
+      <span class="sp"></span>
+      <div class="kasten"><small>Saison 1 · Spieltag <b>8</b> / 20</small><span class="pips" id="pips"></span></div>
+      <div class="kasten"><small>Kasse</small><strong class="t">54,1 C</strong></div>
+      <span class="rund"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>
+      <span class="rund">?</span>
+      <span class="weiter">WEITER · TAKTIK SETZEN</span>
+    </header>
+    <div class="reiter">
+      <a class="tab an">Saison</a><a class="tab">Kalender</a><a class="tab">Disziplinen</a>
+      <span class="sp"></span>
+      <span class="gk">Liga</span><span class="seg"><a>1</a><a class="an">2</a></span>
+      <span class="gk">Blick auf</span><span class="wahl"><img src="../team-logos/D-P.jpg" alt="">Death Peaches <small>du</small> <svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>
+    </div>
+    <main class="seite">
+      <section class="pan weg" id="weg"></section>
+      <section class="pan spiel" id="spiel"></section>
+      <section class="pan rest" id="rest"></section>
+      <section class="pan lage" id="lage"></section>
+    </main>
+  </div>
+</div>
+<div id="tipp"></div>
+<script>
+"use strict";
+var q=new URLSearchParams(location.search);
+if(q.get("still"))document.body.classList.add("still");
+var ST=q.get("st")==="7"?7:8, ICH="D-P", STIL=q.get("still")?"&still=1":"";
+document.getElementById("d"+ST).classList.add("an");
+function $(id){return document.getElementById(id)}
+function de(x,nk){return Number(x).toFixed(nk==null?1:nk).replace(".",",")}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;")}
+function tip(s){return s?' data-tip="'+esc(s)+'"':""}
+
+/* ---------- Daten ---------- */
+/* Tabelle Liga 2 nach Spieltag 7: [Kürzel, Name, Punkte]. Death Peaches, The Giants, Pirate Crew echt, der Rest Beispiel. */
+var TAB=[["T-G","The Giants",20],["D-P","Death Peaches",18],["V-W","Vigilante Wranglers",17],["C-C","Cash Creators",16],["R-R","Riptide Rivers",16],["M-S","Mortal Sin",15],["B-B","Blazing Beasts",14],["V-V","Vigorous Vikings",14],["S-C","Stronghold Crusaders",13],["D-L","Dire Legion",13],["R-C","Royal Court",12],["L-K","Lost Kingdom",11],["T-C","The Chantry",10],["U-A","Undercover Agents",9],["P-C","Pirate Crew",6],["A-A","Armageddon Aftermath",5]];
+var T={};TAB.forEach(function(x,i){T[x[0]]={c:x[0],n:x[1],p:x[2],r:i+1}});
+var DZ={foo:["Football","FOO","soc","Football"],bas:["Basketball","BAS","soc","Basketball"],fec:["Fechten","FEC","spe","Fechten"],sta:["Staffel","STA","spe","Staffel"],tak:["Takeshi","TAK","men","Takeshi"],spy:["I Spy","SPY","men","I Spy"],tt:["Time Trial","TT","spe","Time Trial"],eis:["Eiskunst","EIS","soc","Eiskunst"],wet:["Wettessen","WET","men","Wettessen"],gew:["Gewichtheben","GEW","pow","Gewichtheben"],tdm:["TDM","TDM","pow","TDM"],cli:["Climbing","CLI","spe","Climbing"],sch:["Schach","SCH","men","Schach"],mdm:["Mini DM","MDM","pow","MiniDM"],sho:["Showcase","SHO","soc","Showcase"],spu:["Spurt","SPU","spe","Spurt"],brk:["Breaking","BRK","pow","Breaking Point"],hoc:["Hockey","HOC","pow","Hockey"],bf:["Battlefield","BF","soc","Battlefield"],ten:["Tennis","TEN","men","Tennis"]};
+/* Weg der Death Peaches: [Gegner, Heim?, [Disziplin, Plätze, Vierergruppe?] x2, Ergebnis [Text, Punkte] x2 oder null] */
+var WEG=[
+ ["A-A",0,["foo",4],["bas",6],["3 : 1",2],["9 : 8",2]],
+ ["V-V",1,["fec",5],["sta",3,1],["10 : 0",2],["1. Platz der Gruppe",2]],
+ ["B-B",0,["tak",4,1],["spy",6],["2. Platz der Gruppe",1],["10 : 0",2]],
+ ["D-L",1,["tt",4],["eis",3],["8 : 4",2],["4 : 5",0]],
+ ["R-C",1,["wet",5],["gew",6],["0 : 5",0],["3 : 3",1]],
+ ["V-W",0,["tdm",3],["cli",6],["0 : 10",0],["8 : 2",2]],
+ ["C-C",1,["sch",2],["mdm",2,1],["10 : 1",2],["4. Platz der Gruppe",0]],
+ ["P-C",0,["sho",2],["spu",6]],
+ ["R-R",1,["brk",6,1],["hoc",5]],
+ ["L-K",0,["bf",5,1],["ten",5]],
+ ["T-G",1,["sho",5],["spy",4]],
+ ["M-S",0,["spu",2],["sta",5,1]],
+ ["U-A",0,["hoc",6],["tt",3]],
+ ["S-C",1,["gew",5],["foo",2]],
+ ["T-C",0,["bf",6,1],["wet",2]],
+ ["A-A",1,["sch",6],["bas",4],null,null,1],
+ ["V-V",0,["brk",3],["mdm",4,1],null,null,2],
+ ["B-B",1,["ten",2],["eis",3],null,null,3],
+ ["D-L",0,["tak",4,1],["cli",5],null,null,4],
+ ["R-C",0,["tdm",6],["fec",3],null,null,5]];
+var GEWERTET=7;
+/* Klassenfarbe = Achsenfarbe der Klasse */
+var KLF={Berserker:"pow",Warlord:"pow",Tank:"pow",Sprinter:"spe",Rogue:"spe",Charger:"spe",Mage:"men",Overseer:"men",Templar:"men",Bard:"soc",Hero:"soc",Badass:"soc",Tactician:"soc"};
+
+/* ---------- kleine Bausteine ---------- */
+function wap(c,cls){return '<img class="wap '+(cls||"")+'" src="../team-logos/'+c+'.jpg" alt="">'}
+function dIcon(d){return '<img src="../discipline-icons/'+encodeURI(DZ[d][3])+'.png" alt="">'}
+function dm(s,erg){var d=DZ[s[0]],gross=s[1]>=5;
+  var t=d[0]+" · "+s[1]+" Plätze je Team"+(s[2]?" · Vierergruppe (Platz 1 bis 4)":"")+(gross?" · 5 oder 6 Plätze: Sieg 3 Punkte ab der nächsten Saison":"")+(erg?" · "+erg[0]+" · "+erg[1]+" Punkte":"");
+  return '<span class="dm a-'+d[2]+(erg?" e"+erg[1]:"")+'"'+tip(t)+'>'+dIcon(s[0])+d[1]+(erg?"":'<small class="'+(gross?"gross":"")+'">'+s[1]+'</small>')+(s[2]?"<i>4ER</i>":"")+'</span>'}
+function form(a,von){return '<span class="fm"'+tip("Punkte der letzten fünf Spieltage ("+von+" bis "+(von+4)+"), je Spieltag 0 bis 4")+'>'+a.map(function(p){return '<i class="f'+p+'">'+p+'</i>'}).join("")+'</span>'}
+function kopf(p,eigen){var k=KLF[p[2]];
+  return '<span class="kf a-'+k+'"'+tip(p[0]+" · "+p[2]+(p[4]!=null?" · "+de(p[4])+" Player Points":eigen?" · Eignung "+p[3]:" · Stufe "+p[3]+" von 5 (ohne Scouting nur die Stufe)"))+'><img src="../portraits/'+p[1]+'.jpg" alt="">'+(p[5]?"<span>"+p[0]+"</span>":"")+
+    (p[4]!=null?'<b class="t">'+de(p[4])+'</b>':eigen?'<b class="t">'+p[3]+'</b>':'<span class="st">'+[1,2,3,4,5].map(function(i){return '<i class="'+(i<=p[3]?"v":"")+'"></i>'}).join("")+'</span>')+'</span>'}
+function koepfe(arr,eigen){var n=arr.length;return '<span class="ko'+(n>3?" viele":"")+'">'+arr.map(function(p){return kopf([p[0],p[1],p[2],p[3],p[4],n<=3],eigen)}).join("")+'</span>'}
+
+/* ---------- Navigation links und Kopf (nur angedeutet) ---------- */
+(function(){var I=['<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>','<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.700 6 6M16 5a3 3 0 010 6M18 14c2 .8 3 2.800 3 6"/>','<path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/>','<path d="M4 15l4-4 4 3 7-8M15 6h4v4"/>','<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>','<path d="M5 20V10M10 20V4M15 20v-8M20 20v-5"/>','<path d="M4 8h13l-3-3M20 16H7l3 3"/>','<circle cx="12" cy="12" r="8"/><path d="M12 7v10M9.500 9.500c.5-1 1.500-1.500 2.500-1.500 1.500 0 2.500.800 2.500 2s-1 1.800-2.500 2-2.500.800-2.500 2 1 2 2.500 2 2-.5 2.500-1.500"/>','<path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6"/>','<path d="M4 6h16v12H4zM4 7l8 6 8-6"/>'];
+  $("rail").innerHTML='<span class="logo"><img src="../team-logos/D-P.jpg" alt=""></span>'+I.map(function(p,i){return '<a class="'+(i===4?"an":"")+'"><svg class="i" viewBox="0 0 24 24">'+p+'</svg></a>'}).join("");
+  var s="";for(var i=1;i<=20;i++)s+='<i class="'+(i<=8?"v":"")+'"></i>';$("pips").innerHTML=s})();
+
+/* ---------- DEIN WEG ---------- */
+(function(){var h='<div class="pk"><h2>Dein Weg</h2><span class="sp"></span><span class="gk"'+tip("Heimspiele bringen Ticket-Einnahmen. 9 von 20 Spieltagen sind Heimspiele, 5 davon kommen noch.")+'>9 Heim · 11 Auswärts</span></div><div class="lst">';
+  WEG.forEach(function(w,i){var nr=i+1,g=T[w[0]],gew=nr<=GEWERTET,pts=gew?w[4][1]+w[5][1]:null;
+    if(nr===11)h+='<div class="pause"'+tip("Spielfreier Spieltag zwischen 10 und 11: alle erholen sich, keine Wertung.")+'>Pause · Regeneration</div>';
+    var klick=nr===7||nr===8;
+    h+='<a class="wz'+(gew?" gew":"")+(nr===ST?" an":"")+(nr===GEWERTET+1?" jetzt":"")+'"'+(klick?' data-st="'+nr+'" href="?st='+nr+STIL+'"':tip("Im Mockup sind die Spieltage 7 und 8 ausgebaut."))+'>'+
+      '<span class="nr t">'+nr+'</span><span class="ha '+(w[1]?"h":"a")+'"'+tip(w[1]?"Heimspiel":"Auswärtsspiel")+'>'+(w[1]?"H":"A")+'</span><span class="tp t"'+tip("Tabellenplatz des Gegners heute")+'>'+g.r+'.</span>'+wap(g.c)+
+      '<span class="nn">'+g.n+'</span>'+
+      '<span class="dd">'+dm(w[2],gew?w[4]:null)+dm(w[3],gew?w[5]:null)+'</span>'+
+      '<span class="re t">'+(gew?'<b class="pkt p'+pts+'"'+tip("Punkte dieses Spieltags (höchstens 4)")+'>'+pts+' P</b>':nr===GEWERTET+1?'<b>jetzt</b>':w[6]?'<svg class="i rk" viewBox="0 0 24 24"'+tip("Rückspiel. Das Hinspiel war am Spieltag "+w[6]+": "+(WEG[w[6]-1][4][1]+WEG[w[6]-1][5][1])+" von 4 Punkten.")+'><path d="M4 12a8 8 0 1 1 3 6.200M4 19v-5h5"/></svg>':"")+'</span></a>'});
+  $("weg").innerHTML=h+'</div>'})();
+
+/* ---------- Spieltag-Daten ---------- */
+var TAG={
+ 8:{heim:"P-C",gast:"D-P",slots:[["sho",2],["spu",6]],name:["Showcase","Spurt · <em>HYROX</em>"],bg:["showcase/buehne","spurt/kurs"],
+    marken:[[["2 Plätze","","Spieler je Team"],["Solo-Duelle","","Jeder Platz ist ein eigenes Duell, die gewonnenen Duelle zählen."],["Mut.","","Mutatoren dieses Spieltags verändern die Form einzelner Spieler."]],
+            [["6 Plätze","g","5 oder 6 Plätze: Ein Sieg bringt ab der nächsten Saison 3 Punkte."],["Variante","go","HYROX: Lauf und Kraftstationen im Wechsel statt reinem Sprint."],["Solo-Duelle","","Jeder Platz ist ein eigenes Duell, die gewonnenen Duelle zählen."],["Mut.","","Mutatoren dieses Spieltags verändern die Form einzelner Spieler."]]],
+    rang:[[5,3],[9,5]],
+    form:[[0,2,1,0,0],[3,2,1,2,2]],
+    band:[["Tabellenplatz","15.","2.",1],["Punkte","6","18",1],["Kaderstärke","15.","4.",1,"Rang der sechs besten Spieler im Vergleich der Liga (Rang 1 ist der beste)"],["3P-2P-U-N","0-2-2-10","0-8-2-4",0,"Bilanz in 14 Disziplinen: Siege mit 3 Punkten, Siege mit 2 Punkten, Unentschieden, Niederlagen"]],
+    spieler:[[[["Amriel","amriel","Tactician",3],["Brother Kokonutt","brother-kokonutt","Bard",3]],[["Queen Loriana","queen-loriana","Bard",69],["Zynara","zynara","Mage",49]]],
+             [[["Prototype","prototype","Rogue",4],["Nimri","nimri","Sprinter",3],["Ash","ash","Templar",3],["Lira","lira","Rogue",3],["Therella","therella","Sprinter",2],["Cara","cara","Berserker",2]],[["Maru","maru","Sprinter",53],["Zynara","zynara","Mage",51],["Zyra","zyra","Charger",49],["Amarie","amarie","Charger",48],["Aeon Flux","aeon-flux","Sprinter",43],["Emilia","emilia","Rogue",36]]]],
+    /* andere Paarungen: [Heim, Gast, Kaderstärke-Rang Disziplin 1 [Heim, Gast], Disziplin 2 [Heim, Gast]] */
+    rest:[["M-S","L-K",[1,12],[12,7]],["V-V","B-B",[6,14],[2,4]],["R-R","T-G",[15,11],[11,3]],["A-A","D-L",[16,7],[6,16]],["T-C","R-C",[9,2],[14,10]],["C-C","U-A",[8,10],[13,8]],["S-C","V-W",[13,4],[1,15]]]},
+ 7:{heim:"D-P",gast:"C-C",slots:[["sch",2],["mdm",2,1]],name:["Schach","Mini DM"],bg:["speed-schach/park","mini-dm/saegewerk"],
+    marken:[[["2 Plätze","","Spieler je Team"],["Solo-Duelle","","Jeder Platz ist ein eigenes Duell, die gewonnenen Duelle zählen."]],[["2 Plätze","","Spieler je Team"],["Vierergruppe","go","Vier Teams, Platz 1 bis 4 (2, 1, 0, 0 Punkte)"]]],
+    form:[[3,2,1,2,2],[2,3,2,2,4]],punkte:[2,2],
+    duell:[{e1:[10,1],p:[2,0]},{platz:[4,1],p:[0,2],gruppe:[["C-C",2,8.4],["D-L",1,6.1],["T-C",0,4.0],["D-P",0,2.7]]}],
+    spieler:[[[["Conan","conan","Mage",0,5.4],["Zynara","zynara","Mage",0,4.1]],[["Alarm","alarm","Mage",0,1.2],["Namora","namora","Mage",0,0.8]]],
+             [[["Zyra","zyra","Charger",0,1.9],["Amarie","amarie","Charger",0,1.4]],[["Grimflora","grimflora","Warlord",0,5.2],["Pudgrim","pudgrim","Tank",0,4.4]]]],
+    /* andere Paarungen: [Heim, Gast, Schach E1, Schach Punkte, Mini-DM Platz, Mini-DM Punkte] */
+    rest:[["V-V","M-S",[3,6],[0,2],[1,4],[2,0]],["L-K","R-R",[2,4],[0,2],[2,3],[1,0]],["B-B","A-A",[4,4],[1,1],[2,4],[1,0]],["T-G","P-C",[7,0],[2,0],[1,4],[2,0]],["D-L","T-C",[4,4],[1,1],[2,3],[1,0]],["R-C","S-C",[10,1],[2,0],[3,1],[0,2]],["U-A","V-W",[2,5],[0,2],[2,3],[1,0]]],
+    gruppen:[[["C-C",2],["D-L",1],["T-C",0],["D-P",0]],[["V-V",2],["L-K",1],["R-R",0],["M-S",0]],[["S-C",2],["B-B",1],["R-C",0],["A-A",0]],[["T-G",2],["U-A",1],["V-W",0],["P-C",0]]],
+    wechsel:{"D-P":1,"V-W":-1,"C-C":2,"M-S":-2}}};
+var G=TAG[ST], GEW=ST<=GEWERTET;
+
+/* ---------- DEIN SPIEL ---------- */
+(function(){var H=T[G.heim],A=T[G.gast];
+  function team(t,seite,fm){var du=t.c===ICH;
+    return '<div class="tm '+seite+'">'+wap(t.c)+'<div class="txt"><span class="zl"><span class="ort">'+(seite==="h"?"Heim":"Gast")+'</span>'+(du?'<span class="tag go">du</span>':"")+'</span><h3>'+t.n+'</h3><span class="zl">'+(seite==="g"?"":'<span class="gk">Form</span>')+form(fm,3)+(seite==="g"?'<span class="gk">Form</span>':"")+'</span></div></div>'}
+  var mitte;
+  if(GEW){mitte='<div class="erg"><span class="gk"'+tip("Punkte dieses Spieltags: je Disziplin 2 für den Sieg, 1 für ein Unentschieden")+'>Punkte des Spieltags</span><strong class="t">'+G.punkte[0]+'<i>:</i>'+G.punkte[1]+'</strong><span class="tag go"'+tip("Tabelle nach diesem Spieltag")+'>danach Platz 2 · 18 Punkte</span></div>'}
+  else{mitte='<div class="band">'+G.band.map(function(z){var a=parseFloat(z[1]),b=parseFloat(z[2]),kl=z[0]==="Punkte"?b-a:a-b;
+      var l=z[3]?(kl<0?"vorn":kl>0?"hint":""):"kl",r=z[3]?(kl>0?"vorn":kl<0?"hint":""):"kl";
+      return '<div class="bz"><b class="l t '+l+'">'+z[1]+'</b><span'+tip(z[4])+'>'+z[0]+'</span><b class="t '+r+'">'+z[2]+'</b></div>'}).join("")+'</div>'}
+  var h='<div class="pk"><h2>Spieltag '+ST+'</h2>'+(GEW?'<span class="tag g">gewertet</span>':'<span class="tag go">als Nächstes</span><span class="tag"'+tip("Beziehung der beiden Teams: weder Rivalen noch Verbündete")+'>neutral</span><span class="tag"'+tip("Die beiden Teams treffen in dieser Saison nur einmal aufeinander, es gibt kein Rückspiel.")+'>einziges Duell der Saison</span>')+
+    '<span class="sp"></span><a class="knopf">Gegner ansehen</a>'+
+    '<a class="nav" href="?st=7'+STIL+'"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a><a class="nav" href="?st=8'+STIL+'"><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></a></div>'+
+    '<div class="duell">'+team(H,"h",G.form[0])+mitte+team(A,"g",G.form[1])+'</div><div class="dz2">';
+  G.slots.forEach(function(s,i){var d=DZ[s[0]],sp=G.spieler[i],eigenL=G.heim===ICH,zl,zr,vl,vr,mi;
+    if(!GEW){var rh=G.rang[i][0],rg=G.rang[i][1],vor=rh<rg?G.heim:rg<rh?G.gast:null;zl=rh+".";zr=rg+".";vl=rh<rg;vr=rg<rh;
+      mi='<span class="gk"'+tip("Die großen Zahlen: Kaderstärke-Rang beider Teams in dieser Disziplin (Rang 1 ist der beste). Die Köpfe: die besten Spieler dafür. Eigene mit Eignung, fremde ohne Scouting nur mit Stufe.")+'>Kaderstärke-Rang<br>und Schlüsselspieler</span>'+(vor?'<span class="tag '+(vor===ICH?"g":"w")+'">Vorteil '+(vor===ICH?"du":T[vor].n)+'</span>':'<span class="tag">ausgeglichen</span>')}
+    else{var e=G.duell[i],sieg=e.p[0]===e.p[1]?"":(e.p[0]>e.p[1])===eigenL?"g":"w";vl=e.p[0]>e.p[1];vr=e.p[1]>e.p[0];
+      if(e.e1){zl=e.e1[0];zr=e.e1[1]}else{zl=e.platz[0]+".";zr=e.platz[1]+"."}
+      mi='<span class="gk"'+tip(e.e1?"Die großen Zahlen: Ergebnis 0 bis 10 je Seite. Die Köpfe: die besten Spieler mit ihren Player Points.":"Die großen Zahlen: Platz in der Vierergruppe (2, 1, 0, 0 Punkte). Die Köpfe: die besten Spieler mit ihren Player Points.")+'>'+(e.e1?"Ergebnis":"Platz der Gruppe")+'<br>und beste Spieler</span><span class="tag '+sieg+'">'+e.p[0]+' : '+e.p[1]+' Punkte</span>'}
+    h+='<div class="dp a-'+d[2]+'"><i class="bg" style="background-image:url(../sprites/kulissen/'+G.bg[i]+'.jpg)"></i><div class="dk">'+dIcon(s[0])+'<h4>'+G.name[i]+'</h4><span class="sp"></span>'+
+      G.marken[i].map(function(m){return '<span class="tag '+m[1]+'"'+tip(m[2])+'>'+m[0]+'</span>'}).join("")+'</div>'+
+      '<div class="kb"><b class="t '+(vl?"vorn":"")+'">'+zl+'</b>'+koepfe(sp[0],eigenL)+'<span class="mi">'+mi+'</span>'+koepfe(sp[1],!eigenL)+'<b class="r t '+(vr?"vorn":"")+'">'+zr+'</b></div></div>'});
+  $("spiel").innerHTML=h+'</div>'})();
+
+/* ---------- DIE ANDEREN SPIELE ---------- */
+(function(){var nah={};TAB.slice(0,6).forEach(function(x){nah[x[0]]=1});
+  function tm(c,g,verl){var t=T[c];return '<span class="tm2'+(g?" g":"")+(verl?" verl":"")+'"><span class="tp t'+(nah[c]?" nah":"")+'"'+tip("Tabellenplatz heute"+(nah[c]?". Gold: Team aus deiner Tabellennähe (Platz 1 bis 6).":""))+'>'+t.r+'.</span>'+wap(c)+'<b>'+t.n+'</b></span>'}
+  function rang(a){return '<span class="zw t"><b class="'+(a[0]<a[1]?"vorn":"")+'">'+a[0]+'.</b><i>gegen</i><b class="'+(a[1]<a[0]?"vorn":"")+'">'+a[1]+'.</b></span>'}
+  var k0=dm(G.slots[0]),k1=dm(G.slots[1]);
+  $("rest").classList.toggle("gew",GEW);
+  var h='<div class="kop"><h2>Die anderen Spiele</h2>'+k0+(GEW?'<span class="gk">Punkte</span>':"")+k1+'<span class="gk" style="justify-self:end"'+tip(GEW?"Je Disziplin: Ergebnis 0 bis 10 (bei Vierergruppen der Platz), darunter die Punkte":"Vor dem Spiel: Kaderstärke-Rang beider Teams in der Disziplin (Rang 1 ist der beste). Links spielt zu Hause.")+'>'+(GEW?"Ergebnis je Disziplin":"Kaderstärke-Rang · links Heim")+'</span></div><div class="lst">';
+  G.rest.forEach(function(p){
+    if(!GEW){h+='<div class="du">'+tm(p[0])+rang(p[2])+rang(p[3])+tm(p[1],1)+'</div>';return}
+    var sh=p[3][0]+p[5][0],sg=p[3][1]+p[5][1];
+    h+='<div class="du">'+tm(p[0],0,sh<sg)+'<span class="zw t"><span class="e">'+p[2][0]+' : '+p[2][1]+'</span><small>'+p[3][0]+' : '+p[3][1]+' Punkte</small></span>'+
+      '<span class="su t">'+sh+'<i>:</i>'+sg+'</span><span class="zw t"><span class="e">'+p[4][0]+'. / '+p[4][1]+'.</span><small>'+p[5][0]+' : '+p[5][1]+' Punkte</small></span>'+tm(p[1],1,sg<sh)+'</div>'});
+  $("rest").innerHTML=h+'</div>'})();
+
+/* ---------- DIE LAGE ---------- */
+(function(){var h;
+  function tabelle(){var ich=T[ICH],s="";TAB.slice(0,6).forEach(function(x){var t=T[x[0]],d=t.p-ich.p,w=GEW&&G.wechsel[t.c];
+      s+='<div class="tz'+(t.c===ICH?" ich":"")+'"><span class="r t">'+t.r+'.</span>'+wap(t.c)+'<span class="n">'+t.n+'</span><span class="p t">'+t.p+'</span>'+
+        (GEW?'<span class="ab t '+(w>0?"auf":w<0?"ru":"")+'"'+tip("Veränderung gegenüber dem Spieltag davor")+'>'+(w>0?"▲ "+w:w<0?"▼ "+(-w):"–")+'</span>':'<span class="ab t"'+tip("Abstand zu dir in Punkten")+'>'+(t.c===ICH?"":d>0?"+"+d:d<0?"−"+(-d):"±0")+'</span>')+'</div>'});return s}
+  if(!GEW){
+    /* Gerechnet, nicht geschätzt: je eigener Punktzahl (0 bis 4) der beste und der schlechteste mögliche Platz nach dem Spieltag.
+       Jede andere Paarung verteilt 4 Punkte (Heim 0 bis 4). Bei Punktgleichheit: bester Fall vor, schlechtester Fall hinter dem anderen Team. */
+    var ich=T[ICH],zeilen="";
+    for(var p=4;p>=0;p--){var ziel=ich.p+p,vor=0,hin=0;
+      G.rest.forEach(function(x){var a=T[x[0]].p,b=T[x[1]].p,mn=9,mx=0;for(var k=0;k<=4;k++){var gr=(a+k>ziel?1:0)+(b+4-k>ziel?1:0),ge=(a+k>=ziel?1:0)+(b+4-k>=ziel?1:0);mn=Math.min(mn,gr);mx=Math.max(mx,ge)}vor+=mn;hin+=mx});
+      var gp=T[G.heim===ICH?G.gast:G.heim].p+4-p;if(gp>ziel)vor++;if(gp>=ziel)hin++;
+      var von=1+vor,bis=1+hin,sk="";for(var r=1;r<=8;r++)sk+='<i class="'+(r>=von&&r<=bis?"v":"")+'">'+r+'</i>';
+      zeilen+='<div class="lz"><span class="pp f'+p+'">'+p+' P</span><span class="ges t">'+ziel+'</span><span class="sk">'+sk+'</span><span class="pl t">'+(von===bis?"Platz "+von:"Platz "+von+" bis "+bis)+'</span></div>'}
+    h='<div class="pk"><h2>Was auf dem Spiel steht</h2><span class="sp"></span><svg class="i" viewBox="0 0 24 24" style="color:var(--leise)"'+tip("Für jede mögliche eigene Punktzahl (0 bis 4): dein Punktestand danach und der beste bis schlechteste Tabellenplatz, je nachdem wie die anderen spielen.")+'><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.5"/></svg></div><div class="in">'+zeilen+'<div class="tr">Tabelle heute</div>'+tabelle()+'</div>'}
+  else{
+    h='<div class="pk"><h2>Gruppen und Tabelle</h2><span class="sp"></span>'+dm(G.slots[1])+'</div><div class="in"><div class="gr3">'+G.gruppen.map(function(g){
+        return '<div class="grp'+(g.some(function(m){return m[0]===ICH})?" ich":"")+'">'+g.map(function(m,i){return '<div class="'+(m[0]===ICH?"ich":"")+'"><b class="t">'+(i+1)+'.</b>'+wap(m[0])+'<span'+tip(T[m[0]].n)+'>'+m[0]+'</span><strong class="t pkt p'+(m[1]*2)+'">'+m[1]+'</strong></div>'}).join("")+'</div>'}).join("")+
+      '</div><div class="tr">Tabelle nach Spieltag '+ST+'</div>'+tabelle()+'</div>'}
+  $("lage").innerHTML=h})();
+
+
+/* ---------- Hover ---------- */
+(function(){var t=$("tipp");
+  document.addEventListener("mouseover",function(e){var el=e.target.closest("[data-tip]");if(!el){t.style.display="none";return}
+    t.textContent=el.getAttribute("data-tip");t.style.display="block";var r=el.getBoundingClientRect(),w=t.offsetWidth,hh=t.offsetHeight;
+    var x=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2)),y=r.bottom+6;if(y+hh>innerHeight-8)y=r.top-hh-6;t.style.left=x+"px";t.style.top=y+"px"})})();
+</script>
+</body>
+</html>
