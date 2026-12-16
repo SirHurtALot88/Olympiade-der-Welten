@@ -114,7 +114,7 @@ Der Umfang der Generationen ist nicht geschätzt; **Probe vor Masse**: zuerst je
 
 1. **Symmetrie:** Die Halle muss **nicht symmetrisch** sein, weil beide Teams sich frei bewegen. Die Spiegelpaare im Mockup sind eine Vereinfachung, kein Muss. Offen bleibt für den Bau nur, dass die Engine heute je Seite eine eigene Fundort-Kopie rechnet und die Stufenmenge je Seite gleich sein sollte (Messfrage, kein Chris-Thema).
 2. **Gameplay nicht zu schnell:** I-Spy ist ein Denkspiel. Tüfteln darf dauern, kein Rushen mit Sofort-Punkten. Die Dauern in der Tabelle oben sind deshalb eher Untergrenzen, Feintuning erst bei der Messung.
-3. **Neue Hüllen:** Chris antwortete „ja“ auf die Entweder-oder-Frage (gleich mitbauen oder erst Typen). Gelesen als Empfehlung: **erst die Typen in den vorhandenen Räumen** (Werkstatt, Archiv, Salon), Gewölbekeller, Sternwarte und Zeughaus danach. Bei Bedarf noch einmal nachfragen.
+3. **Neue Hüllen:** Chris (16.12., 23:17): „Ja, ich will alle Assets auf jeden Fall gebaut haben. Die kosten nicht so viel wie Animationen.“ Damit gehören Gewölbekeller, Sternwarte und Zeughaus mit zum Bau. Bestellt wird im eigenen Thread „I-Spy-Assets bauen“, zuerst als Probe (Probe vor Masse), nicht aus diesem Konzept-Thread.
 4. **Probe-Bestellung in Iso** (Sternenuhr, Tor-Kammer, Hinweiswand, je eine Spielweise, höchstens 3 bis 5 Generationen, danach Sichtung): ja. Die Bestellung selbst startet der Koordinator, hier wurde nichts bestellt.
 5. **★4 und ★5 sind eine spätere Erweiterung:** erst einmal annehmen (Punkte 70 und 100 als Arbeitswerte) und am Gameplay schauen, was funktioniert; keine feste Regel.
 
