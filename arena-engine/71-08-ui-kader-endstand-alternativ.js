@@ -42,6 +42,9 @@
   // kaderFigur/figur()): die Kachel-Groesse kommt ueber die zusaetzliche Klasse
   // "kkportraet" (battle-mode.css), die Basisregeln fuer .portraet (Hintergrund, Rahmen,
   // Bildausschnitt) bleiben dabei erhalten.
+  // Platzhalter fuer einen zwischengespeicherten, geteilten Knoten (Portraet, Figur): renderKader baut die Kacheln neben dem Bestehenden auf
+  // und gleicht sie ab (domAbgleichen in 52-02), die geteilten Knoten bleiben dabei in ihrer Kachel stehen statt jedes Mal umzuziehen.
+  function kaderMarke(knoten){ knoten._geteilt=true; const m=document.createElement("span"); m._knoten=knoten; return m; }
   const KADER_PORTRAETS=new Map();
   function kaderPortraet(name){
     let c=KADER_PORTRAETS.get(name);
@@ -98,7 +101,7 @@
     for(const seite of [0,1]){
       const box=document.getElementById(seite===0?"kaderL":"kaderR");
       if(!box)return;
-      box.textContent="";
+      const neuBox=document.createDocumentFragment();   // Kacheln neu aufbauen, dann mit dem Bestehenden abgleichen (domAbgleichen)
       // WAS DIE KACHELLEISTE ZEIGT — UND WIE SIE HEISST (Chris, 13.09.: "die health bars
       // sind ja hier quatsch").
       //
@@ -225,10 +228,10 @@
         // Reine Anzeige: kaderPortraet() liest/schreibt nichts am Simulationszustand,
         // genau wie kaderFigur() daneben.
         const kopf=el("div","kkkopf");
-        kopf.appendChild(kaderPortraet(u.n));
+        kopf.appendChild(kaderMarke(kaderPortraet(u.n)));
         // Ohne eigene PixelLab-Figur (s. ohneEigeneFigur()) waere die Figur daneben nur der
         // gleiche Platzhalter wie bei jedem anderen solchen Spieler -- dann steht das Portraet allein.
-        if(!ohneEigeneFigur(u.n))kopf.appendChild(kaderFigur(u.n));
+        if(!ohneEigeneFigur(u.n))kopf.appendChild(kaderMarke(kaderFigur(u.n)));
         kopf.appendChild(el("b",null,u.n));
         // Was die Leiste frueher trug, steht jetzt als Zahl neben dem Namen — der
         // Streckenanteil auf der Bahn, der Punktestand im Feldspiel/auf der Buehne. Eine
@@ -370,8 +373,9 @@
                       :KFOKUS_CD>0?" — Ansage gesperrt, noch "+Math.ceil(KFOKUS_CD)+" s"
                       :" — anklicken: die Eigenen nehmen ihn bevorzugt aufs Korn");
         }
-        box.appendChild(k);
+        neuBox.appendChild(k);
       }
+      domAbgleichen(box,neuBox);
     }
     const m=document.getElementById("kmitte");
     if(m)m.textContent=istBahn(disc)

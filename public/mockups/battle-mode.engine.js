@@ -52131,6 +52131,24 @@
   // Ids wthN/wth{i}(+r), damit nichts, was diese Ids liest (Sonden, andere Skripte),
   // etwas umlernen muss.
   let wertungKopfStand="";
+  // ABGLEICH STATT NEUBAU (16.12., Bildrate): die neuen Kinder von `neu` (Fragment oder Element) werden in `alt` eingepasst, indem nur
+  // abweichende Attribute und Texte geschrieben werden; gleiche Knoten bleiben stehen. Ein Knoten mit `_knoten` ist ein Platzhalter fuer
+  // einen zwischengespeicherten, geteilten Knoten (Kader: Portraet, Figur): dieser wandert nur dann um, wenn er nicht schon dort steht.
+  // Das Ergebnis ist Knoten fuer Knoten dasselbe DOM, das der alte Neubau (textContent="" und neu anhaengen) erzeugt hat.
+  function domAbgleichen(alt,neu){
+    const nn=Array.from(neu.childNodes);
+    for(let i=0;i<nn.length;i++){
+      const q=nn[i], o=alt.childNodes[i];
+      if(q._knoten){ if(o!==q._knoten){ if(o)alt.replaceChild(q._knoten,o); else alt.appendChild(q._knoten); } continue; }
+      if(o&&!o._geteilt&&o.nodeType===q.nodeType&&o.nodeName===q.nodeName){
+        if(q.nodeType!==1){ if(o.nodeValue!==q.nodeValue)o.nodeValue=q.nodeValue; continue; }
+        for(const a of q.getAttributeNames())if(o.getAttribute(a)!==q.getAttribute(a))o.setAttribute(a,q.getAttribute(a));
+        for(const a of o.getAttributeNames())if(!q.hasAttribute(a))o.removeAttribute(a);
+        domAbgleichen(o,q);
+      } else if(o)alt.replaceChild(q,o); else alt.appendChild(q);
+    }
+    while(alt.childNodes.length>nn.length)alt.removeChild(alt.lastChild);
+  }
   function renderWertungTabelle(){
     if(schnelldurchDomGedrosselt("wertung"))return; // Quick-Sim, s. schnelldurchDomGedrosselt()
     const tbL=document.getElementById("wbodyL"), tbR=document.getElementById("wbodyR");
@@ -52194,9 +52212,8 @@
         if(wlabels[i].textContent!==soll)wlabels[i].textContent=soll;
       }
     }
-    tbL.textContent=""; tbR.textContent="";
     for(const seite of [0,1]){
-      const tb=seite===0?tbL:tbR;
+      const tb=document.createDocumentFragment();   // neu aufbauen, dann mit dem Bestehenden abgleichen (domAbgleichen)
       // POD (sichtbares Vier-Team-Rennen der Bahn): links Team 0/2, rechts Team 1/3, Name in Teamfarbe.
       const podBahn=istBahn(disc)&&bahnPodAnzeigeAktiv();
       for(const z of zeilen.filter(z=>podBahn?z.side%2===seite:z.side===seite).sort(w.sortierung)){
@@ -52229,6 +52246,7 @@
         const tr2=el("tr","teamtext"), td2=el("td",null,tz.text);
         td2.colSpan=w.spalten.length+1; tr2.appendChild(td2); tb.appendChild(tr2);
       }
+      domAbgleichen(seite===0?tbL:tbR,tb);
     }
   }
 
@@ -52954,37 +52972,39 @@
       break;   // hoechstens ein Banner je Frame
     }
   }
+  // Text nur schreiben, wenn er sich aendert (16.12., Bildrate): ein gleicher Wert loest sonst trotzdem Stil-/Layout-Arbeit und die Beobachter der Buehne aus.
+  function textWenn(e,t){ if(e&&e.textContent!==t)e.textContent=t; }
   function updateHudBahn(){
     // Anzeige in ECHTEN Sekunden, nicht in Simulationssekunden: rennT selbst bleibt die
     // unangetastete physikalische Zeitbasis (Cooldowns, Ermuedung ...); was hier steht,
     // ist rennT * Zeitdehnung — also genau das, was der Zuschauer gerade erlebt.
     const angezeigt=rennT*zeitFaktor();
-    document.getElementById("clock").textContent=
-      Math.floor(angezeigt/60)+":"+String(Math.floor(angezeigt%60)).padStart(2,"0");
+    textWenn(document.getElementById("clock"),
+      Math.floor(angezeigt/60)+":"+String(Math.floor(angezeigt%60)).padStart(2,"0"));
     // "BEREIT" VOR DEM START + "VORBEI" NACH SPIELENDE (Broadcast-Audit Runde 2, Punkt
     // 12, 30.09.): dieselbe Ergaenzung wie bei updateHudBuehne() — Kampf/Feldspiel hatten
     // den Umstieg auf "Vorbei" schon, Bahn/Buehne blieben nach dem Ende auf
     // "Pause"/"Weiter" haengen.
-    document.getElementById("phase").textContent=done?"beendet":(running?("läuft"+anzeigeBremseWort()):"bereit");
-    if(done)document.getElementById("play").textContent="Vorbei";
+    textWenn(document.getElementById("phase"),done?"beendet":(running?("läuft"+anzeigeBremseWort()):"bereit"));
+    if(done)textWenn(document.getElementById("play"),"Vorbei");
     // Die Beschriftungen der Kampfanzeige stimmen auf der Bahn nicht: es gibt kein Sudden
     // Death, niemand ist "im Kampf", und die Punkte sind Zieleinlaeufe.
     const sd=document.querySelector(".hpbars .sd");
-    if(sd)sd.textContent=(BA().hindernisWort==="Griff"?"Wand":"Strecke")+" — Schnitt der Mannschaft";
+    textWenn(sd,(BA().hindernisWort==="Griff"?"Wand":"Strecke")+" — Schnitt der Mannschaft");
     // Nicht kumulativ ersetzen, s. Feldspiel-Pendant (updateHudFeldspiel): dataset.origHtml
     // haelt die Vorlage fest, damit ein Discipline-Wechsel hin und zurueck nicht ins Leere
     // ersetzt oder Text eines anderen Modus stehen laesst.
     document.querySelectorAll(".scoreline .tname em").forEach(e=>{
       if(e.dataset.origHtml===undefined)e.dataset.origHtml=e.innerHTML;
-      e.innerHTML=e.dataset.origHtml.replace(/im Kampf/g,"im Ziel");});
+      const neuHtml=e.dataset.origHtml.replace(/im Kampf/g,"im Ziel"); if(e.innerHTML!==neuHtml)e.innerHTML=neuHtml;});
     // Nicht mehr per innerHTML-Ersetzung (Fable-Fund Runde 2): das zerstoerte bei jedem
     // Aufruf die Live-Spans #clock/#phase im selben Wrapper und fror die Uhr auf ihren
     // allerersten Stand ein. #klsuffix ist ein eigenes Element nur fuer dieses Wort.
     // BUGFIX 27.09.: dasselbe `!x.raus`-Fehlen wie bei bahnTeamstand()s `imZiel` oben
     // (":25225") — ohne den Filter zaehlte die Kopfzeile Ausgeschiedene mit.
     const imZiel=(s)=>rennFertig.filter(x=>x.seite===s&&!x.raus).length;
-    document.getElementById("aliveL").textContent=String(imZiel(0));
-    document.getElementById("aliveR").textContent=String(imZiel(1));
+    textWenn(document.getElementById("aliveL"),String(imZiel(0)));
+    textWenn(document.getElementById("aliveR"),String(imZiel(1)));
     // FUEHRUNGSWECHSEL (Broadcast Runde 2, Vorschlag 1, 26.09.). Chris: "so live tv artige
     // displays wie das bei rennen auch mal dargestellt wird" -- das Ereignis, das jede
     // Rennuebertragung als erstes zeigt und das der Ticker bisher gar nicht kannte.
@@ -53245,9 +53265,9 @@
     // Stand zeigte bei gestaffeltem Start ueber fast das ganze Rennen die Startreihenfolge
     // statt des Rennstands und sprang erst im Ziel auf das echte Ergebnis (s. dort).
     const rangSpiel=stand.gewertet&&BA().wertung==="rang"&&LAEUFER.length>0;
-    document.getElementById("klsuffix").textContent=
+    textWenn(document.getElementById("klsuffix"),
       stand.suffix+(rangSpiel?" (von "+(LAEUFER.length*(LAEUFER.length+1)/2)+")":"")
-      +(stand.vorStart?" · vor dem Start":stand.gewertet&&!done?" · vorläufig":"");
+      +(stand.vorStart?" · vor dem Start":stand.gewertet&&!done?" · vorläufig":""));
     // DEUTSCHES KOMMA AUCH HIER (Broadcast-Audit Runde 2, Punkt 12, 30.09.): `stand.seiten`
     // sind bei Takeshi (Burgpunkte) Dezimalwerte — ohne `stand.fmt` haette der rohe
     // Zahlenwert per String-Verkettung einen Punkt gezeigt ("40.1 : 22.7"), waehrend
@@ -53264,18 +53284,18 @@
     const scoreEl0=document.getElementById("score");
     if(!done&&BA().wertung==="etappe"){
       const d=staffelZeitDelta();
-      if(d.unklar||d.delta<=0){ scoreEl0.textContent="Kopf an Kopf"; scoreEl0.style.color=""; }
+      if(d.unklar||d.delta<=0){ textWenn(scoreEl0,"Kopf an Kopf"); scoreEl0.style.color=""; }
       else {
-        scoreEl0.textContent="+"+fmtDauer(d.delta);
+        textWenn(scoreEl0,"+"+fmtDauer(d.delta));
         scoreEl0.style.color=d.seite===0?"var(--home)":"var(--away)";
       }
     } else if(!done&&BA().wertung==="zeit"&&stand.delta!=null){
-      scoreEl0.textContent="+"+fmtDauer(stand.delta);
+      textWenn(scoreEl0,"+"+fmtDauer(stand.delta));
       scoreEl0.style.color=stand.deltaSeite===0?"var(--home)":stand.deltaSeite===1?"var(--away)":"";
     } else if(!done&&BA().wertung==="zeit"&&!stand.einMass){
-      scoreEl0.textContent="Kopf an Kopf"; scoreEl0.style.color="";
+      textWenn(scoreEl0,"Kopf an Kopf"); scoreEl0.style.color="";
     } else {
-      scoreEl0.textContent=fmtSeite(stand.seiten[0])+(rangSpiel?" · ":" : ")+fmtSeite(stand.seiten[1]);
+      textWenn(scoreEl0,fmtSeite(stand.seiten[0])+(rangSpiel?" · ":" : ")+fmtSeite(stand.seiten[1]));
       scoreEl0.style.color="";
     }
     if(done&&!bahnEndeGemeldet){
@@ -53496,10 +53516,10 @@
     // FORMAT "RESPAWN" (P7): die Uhr zaehlt die Restzeit herunter (4:00 bis 0:00; in der Verlaengerung 0:30 bis 0:00); reine Anzeige.
     const respUhr=tdmRespStand();
     if(respUhr)klSek=Math.ceil(respUhr.restSek);
-    document.getElementById("clock").textContent=Math.floor(klSek/60)+":"+String(klSek%60).padStart(2,"0");
+    textWenn(document.getElementById("clock"),Math.floor(klSek/60)+":"+String(klSek%60).padStart(2,"0"));
     // "BEREIT" VOR DEM ANPFIFF (Broadcast-Audit Runde 2, Punkt 12, 30.09.): dieselbe
     // Ergaenzung wie in den anderen drei updateHud*()-Funktionen.
-    document.getElementById("phase").textContent=done?"beendet":!running?"bereit":(t>KAMPF_SUDDEN_DEATH_T&&!tdmReplayAktiv()?"Sudden Death":(respUhr&&respUhr.phase==="schluss"?"Letzte 30 Sekunden":(respUhr&&respUhr.phase==="verlaengerung"?"Verlängerung":"läuft"))+tdmSerieWort()+anzeigeBremseWort());
+    textWenn(document.getElementById("phase"),done?"beendet":!running?"bereit":(t>KAMPF_SUDDEN_DEATH_T&&!tdmReplayAktiv()?"Sudden Death":(respUhr&&respUhr.phase==="schluss"?"Letzte 30 Sekunden":(respUhr&&respUhr.phase==="verlaengerung"?"Verlängerung":"läuft"))+tdmSerieWort()+anzeigeBremseWort()));
     // Regressionsfund beim Fable-Basketball-Fix (25.08.): Feldspiel/Buehne/Bahn ersetzen
     // ".sd" und die "im Kampf"-Beschriftung fuer ihren eigenen Kontext, stellen sie aber
     // nie zurueck — der Discipline-Umschalter (renderDbar) wechselt disc auf demselben DOM
@@ -53517,11 +53537,11 @@
     if(sd){
       const sdSek=Math.round(KAMPF_SUDDEN_DEATH_T*zeitFaktor());
       // TDM-Gefecht hat kein Sudden Death auf der Uhr (Kampf bis zum Ende, s. TDM_GEFECHT_GRUND).
-      sd.textContent=tdmReplayAktiv()?"":"Sudden Death "+Math.floor(sdSek/60)+":"+String(sdSek%60).padStart(2,"0");
+      textWenn(sd,tdmReplayAktiv()?"":"Sudden Death "+Math.floor(sdSek/60)+":"+String(sdSek%60).padStart(2,"0"));
     }
     document.querySelectorAll(".scoreline .tname em").forEach(e=>{
       if(e.dataset.origHtml===undefined)e.dataset.origHtml=e.innerHTML;
-      e.innerHTML=e.dataset.origHtml;});
+      if(e.innerHTML!==e.dataset.origHtml)e.innerHTML=e.dataset.origHtml;});
     // Nicht mehr per innerHTML-Restore (Fable-Fund Runde 2): das ueberschrieb bei jedem
     // Frame die Live-Spans #clock/#phase im selben Wrapper mit dem beim allerersten
     // Aufruf zwischengespeicherten Startwert — die Uhr stand im Kampf fest. #klsuffix
@@ -53540,20 +53560,20 @@
     // Saisonwertung vergibt 2/1/0 Punkte je Spiel (battle-mode-arena-team-points.ts), nicht die
     // Ausschaltungszahl. Endstand-Banner und Ticker nennen dieselbe Groesse schon "Ausschaltungen"
     // (renderEndstand()/finish()); jetzt heisst sie ueberall gleich.
-    document.getElementById("klsuffix").textContent=(disc==="tdm"&&tdmReplay&&tdmReplay.serie)?"Gefechte":"Ausschaltungen";
+    textWenn(document.getElementById("klsuffix"),(disc==="tdm"&&tdmReplay&&tdmReplay.serie)?"Gefechte":"Ausschaltungen");
     const kpzeile=document.getElementById("kpzeile");
     if(kpzeile){
       if(KP){
         kpzeile.style.display="";
-        document.getElementById("kpscore").textContent=KP.pod
+        textWenn(document.getElementById("kpscore"),KP.pod
           ?"Lebende "+Array.from({length:KP.pod.N},(_,s)=>live(s).length).join(" · ")
-          :Math.round(KP.punkte[0])+" : "+Math.round(KP.punkte[1]);
+          :Math.round(KP.punkte[0])+" : "+Math.round(KP.punkte[1]));
       } else {
         kpzeile.style.display="none";
       }
     }
-    document.getElementById("aliveL").textContent=String(live(0).length);
-    document.getElementById("aliveR").textContent=String(live(1).length);
+    textWenn(document.getElementById("aliveL"),String(live(0).length));
+    textWenn(document.getElementById("aliveR"),String(live(1).length));
     // PUNKTE = ausgeschaltete Gegner. Bei 6 gegen 6 holt ein komplett siegreiches Team 6.
     // TDM-HUD-FIX (27.09.): `(nR-live(1).length)` zaehlte nur die GERADE Gefallenen — unter
     // Respawn fiel das nach jedem Respawn wieder auf 0 zurueck, der Score sank sichtbar.
@@ -53566,7 +53586,7 @@
     // uebernimmt das automatisch: aktualisiereBbug() liest #score erst, NACHDEM diese Zeile
     // geschrieben hat (Aufruf am Ende dieser Funktion). S2 (TDM-Broadcast-Paket, 07.10.): die
     // Formel steht jetzt nur noch einmal, in kampfStandText(), das auch renderKader() ruft.
-    document.getElementById("score").textContent=kampfStandText();
+    textWenn(document.getElementById("score"),kampfStandText());
     const sum=s=>{const g=U.filter(u=>u.side===s);return g.reduce((a,u)=>a+u.hp,0)/g.reduce((a,u)=>a+u.max,0);};
     document.getElementById("thpL").style.width=(sum(0)*100)+"%";
     document.getElementById("thpR").style.width=(sum(1)*100)+"%";
@@ -59651,14 +59671,34 @@
     if(sx1<=sx0||sy1<=sy0)return;
     ctx.drawImage(bild,sx0,sy0,sx1-sx0,sy1-sy0,dx0+sx0*z,dy0+sy0*z,(sx1-sx0)*z,(sy1-sy0)*z);
   }
+  // Vollbild-Verlaeufe (Himmel, Horizont-Auslauf, Dunst, Vignette) aendern sich nur mit Gebiet und Leinwandgroesse:
+  // einmal in eine Zwischenflaeche zeichnen, danach nur noch kopieren (16.12., Bildrate; Optik und Wertung gleich).
+  const zfHVerlaufKarten=new Map();
+  function zfHVerlaufKarte(name,gc,w,h,zeichne){
+    let c=zfHVerlaufKarten.get(name);
+    if(!c||c._gc!==gc||c.width!==w||c.height!==h){
+      c=document.createElement("canvas"); c.width=w; c.height=h; c._gc=gc;
+      const g=c.getContext("2d"); if(g)zeichne(g,w,h);
+      zfHVerlaufKarten.set(name,c);
+    }
+    return c;
+  }
   function zfHHimmel(){
-    const T=zfIsoF.T, gc=zfHGb(zfIsoF.welt.welt), g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,gc.himmel[0]); g.addColorStop(0.55,gc.himmel[1]); g.addColorStop(1,gc.himmel[2]);
-    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    const T=zfIsoF.T, gc=zfHGb(zfIsoF.welt.welt);
+    ctx.drawImage(zfHVerlaufKarte("himmel",gc,W,H,(g,w,h)=>{
+      const v=g.createLinearGradient(0,0,0,h); v.addColorStop(0,gc.himmel[0]); v.addColorStop(0.55,gc.himmel[1]); v.addColorStop(1,gc.himmel[2]);
+      g.fillStyle=v; g.fillRect(0,0,w,h);
+    }),0,0);
     const hz=zfHBild("w_horizont"); if(!hz)return;
     const sc=Math.max(1,Math.round(H*0.34/hz.naturalHeight)), bw=hz.naturalWidth*sc, par=-(zfIsoF.cx*T*0.12), im=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=false;
     for(let x=((par%bw)+bw)%bw-bw;x<W;x+=bw)ctx.drawImage(hz,Math.round(x),0,bw+1,hz.naturalHeight*sc);
-    const gg=ctx.createLinearGradient(0,hz.naturalHeight*sc*0.7,0,hz.naturalHeight*sc+80); gg.addColorStop(0,"rgba("+gc.fade+",0)"); gg.addColorStop(1,"rgba("+gc.fade+",1)");
-    ctx.fillStyle=gg; ctx.fillRect(0,hz.naturalHeight*sc*0.7,W,hz.naturalHeight*sc*0.3+90); ctx.imageSmoothingEnabled=im;
+    const y0=hz.naturalHeight*sc*0.7, h0=hz.naturalHeight*sc*0.3+90;
+    // Auslauf des Horizonts: ein Streifen (Hoehe haengt nur an der Bildhoehe des Horizonts und der Leinwand)
+    const aus=zfHVerlaufKarte("horizontAuslauf"+Math.round(hz.naturalHeight*sc),gc,W,Math.max(1,Math.ceil(y0+h0)),(g,w,h)=>{
+      const v=g.createLinearGradient(0,y0,0,hz.naturalHeight*sc+80); v.addColorStop(0,"rgba("+gc.fade+",0)"); v.addColorStop(1,"rgba("+gc.fade+",1)");
+      g.fillStyle=v; g.fillRect(0,y0,w,h0);
+    });
+    ctx.drawImage(aus,0,0); ctx.imageSmoothingEnabled=im;
   }
   // Der Boden einer gemalten Welt: Himmel, Horizont, Atlas, Gluehen; ohne Atlas (Bilder laden noch / fehlen) ein Platzhalter (Weg als Band)
   function zfHBoden(w){
@@ -59747,10 +59787,13 @@
       }
     }
     ctx.restore();
-    const gn=ctx.createLinearGradient(0,0,0,H*0.55); gn.addColorStop(0,"rgba("+gc.dunst[0]+",.5)"); gn.addColorStop(0.5,"rgba("+gc.dunst[1]+",.2)"); gn.addColorStop(1,"rgba("+gc.dunst[2]+",0)");
-    ctx.save(); ctx.fillStyle=gn; ctx.fillRect(0,0,W,H*0.55);
-    const vg=ctx.createRadialGradient(W*0.5,H*0.5,Math.min(W,H)*0.35,W*0.5,H*0.5,Math.max(W,H)*0.75); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,"+gc.vig+")");
-    ctx.fillStyle=vg; ctx.fillRect(0,0,W,H); ctx.restore();
+    // Glutdunst oben und dunkler Rand: je Gebiet und Leinwandgroesse nur einmal gezeichnet (ein Bild mit beiden Schichten)
+    ctx.drawImage(zfHVerlaufKarte("dunstVignette",gc,W,H,(g,w,h)=>{
+      const gn=g.createLinearGradient(0,0,0,h*0.55); gn.addColorStop(0,"rgba("+gc.dunst[0]+",.5)"); gn.addColorStop(0.5,"rgba("+gc.dunst[1]+",.2)"); gn.addColorStop(1,"rgba("+gc.dunst[2]+",0)");
+      g.fillStyle=gn; g.fillRect(0,0,w,h*0.55);
+      const vg=g.createRadialGradient(w*0.5,h*0.5,Math.min(w,h)*0.35,w*0.5,h*0.5,Math.max(w,h)*0.75); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,"+gc.vig+")");
+      g.fillStyle=vg; g.fillRect(0,0,w,h);
+    }),0,0);
   }
   // Mini-Karte: der Atlas verkleinert (statt der Kachelmalerei der Standardwelt)
   function zfHKarteBild(w,X,Y,bb,bh,MT){
@@ -79859,6 +79902,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // kaderFigur/figur()): die Kachel-Groesse kommt ueber die zusaetzliche Klasse
   // "kkportraet" (battle-mode.css), die Basisregeln fuer .portraet (Hintergrund, Rahmen,
   // Bildausschnitt) bleiben dabei erhalten.
+  // Platzhalter fuer einen zwischengespeicherten, geteilten Knoten (Portraet, Figur): renderKader baut die Kacheln neben dem Bestehenden auf
+  // und gleicht sie ab (domAbgleichen in 52-02), die geteilten Knoten bleiben dabei in ihrer Kachel stehen statt jedes Mal umzuziehen.
+  function kaderMarke(knoten){ knoten._geteilt=true; const m=document.createElement("span"); m._knoten=knoten; return m; }
   const KADER_PORTRAETS=new Map();
   function kaderPortraet(name){
     let c=KADER_PORTRAETS.get(name);
@@ -79915,7 +79961,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(const seite of [0,1]){
       const box=document.getElementById(seite===0?"kaderL":"kaderR");
       if(!box)return;
-      box.textContent="";
+      const neuBox=document.createDocumentFragment();   // Kacheln neu aufbauen, dann mit dem Bestehenden abgleichen (domAbgleichen)
       // WAS DIE KACHELLEISTE ZEIGT — UND WIE SIE HEISST (Chris, 13.09.: "die health bars
       // sind ja hier quatsch").
       //
@@ -80042,10 +80088,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         // Reine Anzeige: kaderPortraet() liest/schreibt nichts am Simulationszustand,
         // genau wie kaderFigur() daneben.
         const kopf=el("div","kkkopf");
-        kopf.appendChild(kaderPortraet(u.n));
+        kopf.appendChild(kaderMarke(kaderPortraet(u.n)));
         // Ohne eigene PixelLab-Figur (s. ohneEigeneFigur()) waere die Figur daneben nur der
         // gleiche Platzhalter wie bei jedem anderen solchen Spieler -- dann steht das Portraet allein.
-        if(!ohneEigeneFigur(u.n))kopf.appendChild(kaderFigur(u.n));
+        if(!ohneEigeneFigur(u.n))kopf.appendChild(kaderMarke(kaderFigur(u.n)));
         kopf.appendChild(el("b",null,u.n));
         // Was die Leiste frueher trug, steht jetzt als Zahl neben dem Namen — der
         // Streckenanteil auf der Bahn, der Punktestand im Feldspiel/auf der Buehne. Eine
@@ -80187,8 +80233,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
                       :KFOKUS_CD>0?" — Ansage gesperrt, noch "+Math.ceil(KFOKUS_CD)+" s"
                       :" — anklicken: die Eigenen nehmen ihn bevorzugt aufs Korn");
         }
-        box.appendChild(k);
+        neuBox.appendChild(k);
       }
+      domAbgleichen(box,neuBox);
     }
     const m=document.getElementById("kmitte");
     if(m)m.textContent=istBahn(disc)
