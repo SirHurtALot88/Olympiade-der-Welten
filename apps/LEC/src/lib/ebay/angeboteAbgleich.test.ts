@@ -1,7 +1,11 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../pipeline/testDb";
 import { parseMyeBaySelling, type EbayListing } from "./trading";
 import { ladeBestandOhneAngebot, planeAbgleich, preiseVon, wendeAbgleichAn, type AbgleichArtikel } from "./angeboteAbgleich";
+import { bildKennung, ladeEbayBilder } from "./bilder";
 import { ebayPreisFrisch } from "./preisFrisch";
 
 const art = (p: Partial<AbgleichArtikel> & { id: string; nameRaw: string }): AbgleichArtikel => ({
@@ -62,6 +66,37 @@ describe("preiseVon", () => {
     const xml = `<Ack>Success</Ack><ActiveList><ItemArray><Item><ItemID>5</ItemID><Title>T</Title><SKU>ABC</SKU><ListingDetails><StartTime>2025-02-25T13:50:16.000Z</StartTime></ListingDetails><QuantityAvailable>1</QuantityAvailable><SellingStatus><CurrentPrice currencyID="EUR">8.99</CurrentPrice><PromotionalSaleDetails><OriginalPrice currencyID="EUR">9.99</OriginalPrice></PromotionalSaleDetails></SellingStatus></Item></ItemArray></ActiveList>`;
     const [it0] = parseMyeBaySelling(xml).items;
     expect(it0).toMatchObject({ itemId: "5", price: 8.99, originalPrice: 9.99, sku: "ABC", startTime: "2025-02-25T13:50:16.000Z", quantity: 1 });
+  });
+});
+
+describe("Bilder aus eBay", () => {
+  it("liest die Bild-URL aus GetMyeBaySelling", () => {
+    const xml = `<Ack>Success</Ack><ActiveList><ItemArray><Item><ItemID>5</ItemID><Title>T</Title><PictureDetails><GalleryURL>https://i.ebayimg.com/images/g/AbC~dEf/s-l140.jpg</GalleryURL></PictureDetails><SellingStatus><CurrentPrice currencyID="EUR">8.99</CurrentPrice></SellingStatus></Item></ItemArray></ActiveList>`;
+    expect(parseMyeBaySelling(xml).items[0].bildUrl).toBe("https://i.ebayimg.com/images/g/AbC~dEf/s-l140.jpg");
+  });
+  it("macht aus der URL Kennung und 500-px-Adresse", () => {
+    expect(bildKennung("http://i.ebayimg.com/images/g/AbC~dEf/s-l140.jpg")).toEqual({ guid: "AbC~dEf", ladeUrl: "https://i.ebayimg.com/images/g/AbC~dEf/s-l500.jpg" });
+    expect(bildKennung("kaputt")).toBeNull();
+  });
+  it("lädt das eigene Foto, ersetzt ein YGOPRODeck-Bild und lädt nicht doppelt", async () => {
+    const db = await createTestDb();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lec-bild-"));
+    try {
+      const a = await db.prisma.article.create({ data: { nameRaw: "Phoenix", nameNormalized: "phoenix", imageGuid: "ygo:1", imageFile: "x.jpg", imageMatchedBy: "set_code" } });
+      let calls = 0;
+      const f = (async () => {
+        calls++;
+        return new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { "content-type": "image/jpeg" } });
+      }) as unknown as typeof fetch;
+      const z = [{ articleId: a.id, weg: "nummer" as const, alteNummer: null, listing: l("1", "Phoenix", 1, { bildUrl: "https://i.ebayimg.com/images/g/G1/s-l140.jpg" }) }];
+      expect((await ladeEbayBilder(db.prisma, z, dir, f)).geladen).toBe(1);
+      expect((await ladeEbayBilder(db.prisma, z, dir, f)).unveraendert).toBe(1);
+      expect(calls).toBe(1);
+      expect(await db.prisma.article.findUniqueOrThrow({ where: { id: a.id } })).toMatchObject({ imageGuid: "G1", imageFile: `${a.id}.jpg`, imageMatchedBy: "item_id" });
+      expect(fs.existsSync(path.join(dir, `${a.id}.jpg`))).toBe(true);
+    } finally {
+      await db.cleanup();
+    }
   });
 });
 
