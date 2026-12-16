@@ -1,4 +1,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { spielstandFuerBrowser } from "@/lib/ausruestung/ausruestung-sicht";
+import { nebelKasseFuerBrowser } from "@/lib/finance/nebel-kasse-filter";
+import { resolveSaveCreatedByOwnerId } from "@/lib/room/server-authoritative-write-guard";
 import { withNormalizedTeamIdentityOverrides } from "@/lib/foundation/team-identity-settings";
 import { withNormalizedTeamGeneralManagers } from "@/lib/foundation/team-general-managers";
 import { withNormalizedTeamControlSettings } from "@/lib/foundation/team-control-settings";
@@ -91,7 +94,14 @@ export function loadFoundationInitialPersistenceState(input?: {
     save: {
       saveId: save.saveId,
       name: save.name,
-      gameState: compactFoundationInitialGameState(normalizedGameState),
+      // Dieselben zwei Filter wie `GET /api/singleplayer-state` (route.ts): fremde Ausruestungs-Lager/Ruhm und fremde Kassen
+      // der laufenden Saison (Nebel) duerfen auch NICHT im HTML der Seite (RSC-Nutzlast) stehen. Vorher lieferte nur der API-Weg
+      // gefiltert aus; die Seite bettete die exakten Kassen aller Teams ein (Tempo-Check 16.12., HTML gegen API verglichen).
+      gameState: nebelKasseFuerBrowser(
+        spielstandFuerBrowser(compactFoundationInitialGameState(normalizedGameState), ownerId ?? null),
+        ownerId ?? null,
+        ownerId ? resolveSaveCreatedByOwnerId(save.saveId) : null,
+      ),
     },
     saves: responseModeSaves,
     _meta: {
