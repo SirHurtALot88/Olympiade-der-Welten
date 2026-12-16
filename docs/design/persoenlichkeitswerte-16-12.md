@@ -2,6 +2,8 @@
 
 Chris, 16.12.: „Es gibt ja beim Football Manager so versteckte Stats wie Professionalität, Aggressivität […] Dass du da auch einen wirklichen Wert hast, den du dir ableitest, aber für den Spieler nicht direkt anzeigst. […] aus den Attributen, den Unterklassen und vor allen Dingen den Traits. […] Renegade oder Scandalous ist ein guter Trait, um eine höhere Aggressivität zu haben. […] So könnten wir auch einen Begriff finden für den Spieler, der am ehesten dazu passt. […] Das ist eine der wichtigsten Sachen für mich. Dass die Spieler eine eigene Persönlichkeit haben, die man auf dem Feld auch sehen kann. Und dass sowas wie Freundschaft, Rivalität etc. wirkt.“
 
+**Stand 16.12., 07:00: Chris hat alle fünf Fragen entschieden (Abschnitt 13), die Entscheidungen sind unten eingearbeitet.**
+
 **Nur Konzept.** Kein Spielcode, keine Messläufe, keine Bestellung. Die Zahlen zur Verteilung stammen aus einer Wegwerf-Rechnung über die 2.984 Spieler in `data/generated/oly-player-stats.json` (Skript: `/mnt/project-files/persoenlichkeit/rechne.py`). Mockup: `public/mockups/persoenlichkeitswerte-16-12.html`.
 
 ## 0. Kurzfassung
@@ -9,8 +11,8 @@ Chris, 16.12.: „Es gibt ja beim Football Manager so versteckte Stats wie Profe
 - **Den Gedanken gab es schon, gebaut ist er nicht.** Am 08.11. wurde ein großes Konzept geschrieben (`persoenlichkeits-taxonomie-konzept-08-11.md`: neun verdeckte Charakterzüge, zwanzig Persönlichkeiten nach Football-Manager-Vorbild). Davon ist **nichts im Spiel**. Im Spiel gibt es heute nur sechs **Kampfstile** (Draufgänger, Beschützer, Schleicher …), die das Verhalten in der Arena steuern.
 - **Vorschlag: neun versteckte Werte von 1 bis 100**, 50 ist die Mitte: Aggressivität, Professionalität, Ehrgeiz, Nervenstärke, Fairness, Loyalität, Teamgeist, Rampenlicht, Führung.
 - **Herkunft:** zu etwa zwei Dritteln aus den Traits, dazu Attribute, Unterklassen, Gesinnung und ein wenig Klasse. Chris' Beispiel stimmt in der Rechnung: Spieler mit Renegade liegen bei Aggressivität im Schnitt bei 71, mit Renegade und Scandalous bei 79, alle Spieler bei 54.
-- **Langsam veränderbar:** Die Veranlagung bleibt, dazu kommt eine Prägung durch Erlebnisse, höchstens 3 Punkte je Saison und 15 insgesamt.
-- **Ein Begriff je Spieler** aus zwanzig (Musterprofi, Hitzkopf, Schlitzohr, Treue Seele, Egomane …) plus ein Beiwort („Hitzkopf, laut“). Die Zahlen bleiben versteckt. Scouting deckt den Begriff auf.
+- **Veränderbar:** Die Veranlagung bleibt, dazu kommt eine Prägung durch Erlebnisse, höchstens 10 Punkte je Saison und 30 insgesamt (Chris, 16.12.).
+- **Ein Begriff je Spieler** aus zwanzig (Musterprofi, Hitzkopf, Schlitzohr, Treue Seele, Egomane …) plus ein Beiwort („Hitzkopf, laut“). Kein Begriff trifft mehr als 10 % der Spieler. Die Zahlen sieht man nur im Profil der eigenen Spieler; Scouting deckt bei fremden Spielern nur den Begriff auf, nie die Zahlen (Chris, 16.12.).
 - **Auf dem Feld sichtbar:** wer Dreck macht und wann, wer zurückschlägt, wer sich vor einen Freund stellt, wer das Risiko nimmt. Dazu jeweils das Wort im Einblender.
 - **Freundschaft und Rivalität:** Hitzige nehmen Fouls persönlicher, Faire verzeihen schneller, Treue halten Freundschaften länger, Illoyale verraten eher.
 - **Grundregel bleibt:** Persönlichkeit bestimmt, **was** jemand tut, nicht **wie gut**. So bleibt die Wertung ehrlich.
@@ -152,23 +154,23 @@ Die Welt ist rau: Fairness liegt in der Mitte bei 43, jeder sechste Spieler unte
 
 ## 4. Langsam veränderbar
 
-    Wert = Veranlagung (Abschnitt 3, fest) + Prägung (−15 bis +15, im Spielstand)
+    Wert = Veranlagung (Abschnitt 3, fest) + Prägung (−30 bis +30, im Spielstand)
 
-Die Prägung ändert sich nur am Saisonwechsel, je Wert höchstens **3 Punkte je Saison**. Traits ändern sich nicht. Wer sich im Training verändert (Attribute), verschiebt seine Veranlagung von selbst ein wenig.
+Die Prägung ändert sich nur am Saisonwechsel, je Wert höchstens **10 Punkte je Saison und 30 insgesamt** (Chris, 16.12.). Traits ändern sich nicht. Wer sich im Training verändert (Attribute), verschiebt seine Veranlagung von selbst ein wenig.
 
-| Wert | steigt um 1, wenn … | sinkt um 1, wenn … |
+| Wert | steigt um 3, wenn … | sinkt um 3, wenn … |
 |---|---|---|
 | Aggressivität | je neuem Erzfeind | Saison ganz ohne Strafe; ruhiger Kapitän mit Führung ab 70 |
-| Professionalität | Kapitän als Vorbild (seine PRO ab 70); ganze Saison hart trainiert | Kapitän mit PRO bis 35; beim Doping erwischt (−2) |
+| Professionalität | Kapitän als Vorbild (seine PRO ab 70); ganze Saison hart trainiert | Kapitän mit PRO bis 35; beim Doping erwischt (−6) |
 | Ehrgeiz | Titel, Rekord, Auszeichnung | fast die ganze Saison auf der Bank |
 | Nervenstärke | Entscheidung gewonnen (Finale, letzter Versuch) | in der Entscheidung versagt |
 | Fairness | Sperre abgesessen und PRO ab 50 (Lehre gezogen) | drei oder mehr unentdeckte Dreck-Aktionen („kommt damit durch“) |
-| Loyalität | jede volle Saison im selben Team (zusammen höchstens +5); Titel mit dem Team (+2) | gebrochenes Versprechen (−2); gegen seinen Willen verkauft (−3, beim neuen Team) |
+| Loyalität | jede volle Saison im selben Team (+2, zusammen höchstens +10); Titel mit dem Team (+5) | gebrochenes Versprechen (−5); gegen seinen Willen verkauft (−8, beim neuen Team) |
 | Teamgeist | je Bund im eigenen Kader | je Erzfeind im eigenen Kader |
 | Rampenlicht | Fanliebling, Rekord, großer Auftritt | lange verletzt oder vergessen auf der Bank |
-| Führung | Saison als Kapitän (+2) | |
+| Führung | Saison als Kapitän (+5) | |
 
-Kippt dadurch der Begriff, gibt es eine Nachricht in der Inbox und einen Eintrag in der Spielerakte („Lava Golem ist ruhiger geworden: jetzt Rampensau statt Hitzkopf“). Das ist der Teil, der Figuren über Saisons leben lässt.
+Mehrere Anlässe in einer Saison zählen zusammen, aber nie über 10 je Wert. Ein Spieler kann sich so in drei Saisons deutlich wandeln, etwa vom Zauderer zum Eisblock. Kippt dadurch der Begriff, gibt es eine Nachricht in der Inbox und einen Eintrag in der Spielerakte („Lava Golem ist ruhiger geworden: jetzt Rampensau statt Hitzkopf“). Das ist der Teil, der Figuren über Saisons leben lässt.
 
 ## 5. Der Begriff
 
@@ -176,23 +178,25 @@ Zwanzig Begriffe (Namen aus dem 08.11.-Konzept). Jeder ist eine Schablone über 
 
 | Begriff | Schablone (fett = Hauptmerkmal) | Anteil | Begriff | Schablone | Anteil |
 |---|---|---:|---|---|---:|
-| Hitzkopf | **AGG hoch**, FAI niedrig | 20,0 % | Musterprofi | **PRO hoch**, AGG niedrig, FAI hoch | 3,5 % |
-| Schlitzohr | **FAI niedrig**, NER hoch | 9,6 % | Einzelgänger | **RAM niedrig**, FUE niedrig | 3,3 % |
-| Mannschaftsspieler | **TEA hoch**, FAI hoch | 7,5 % | Unbeugsamer | NER, EHR, PRO hoch | 2,9 % |
-| Treue Seele | **LOY hoch**, TEA hoch | 7,5 % | Sportsmann | **FAI hoch**, AGG niedrig | 2,8 % |
-| Rampensau | **RAM hoch**, PRO niedrig | 7,1 % | Zauderer | **NER niedrig**, EHR niedrig | 2,0 % |
-| Ehrgeizling | **EHR hoch**, LOY niedrig | 6,2 % | Anführer | **FUE hoch**, TEA hoch, NER hoch | 1,9 % |
-| Perfektionist | **PRO hoch**, EHR hoch, AGG hoch | 5,4 % | Schlendrian | **PRO niedrig**, EHR niedrig | 1,9 % |
-| Söldner | **LOY niedrig**, EHR hoch | 5,1 % | Frohnatur | **AGG niedrig**, RAM hoch, NER hoch | 0,9 % |
-| Egomane | **TEA niedrig**, EHR hoch, RAM hoch | 5,0 % | Nörgler | LOY, PRO, TEA niedrig, AGG hoch | 0,1 % |
-| Eisblock | **NER hoch**, AGG niedrig | 3,6 % | Hasardeur | FAI, PRO niedrig, AGG, EHR hoch | 0,0 % |
-| Unauffällig | kein Wert auffällig | 3,7 % | | | |
+| Hitzkopf | **AGG ab 80**, FAI niedrig | 9,3 % | Einzelgänger | **RAM niedrig**, FUE niedrig | 3,9 % |
+| Schlitzohr | **FAI bis 27**, NER hoch | 9,2 % | Musterprofi | **PRO hoch**, AGG niedrig, FAI hoch | 3,5 % |
+| Rampensau | **RAM hoch**, PRO niedrig | 8,3 % | Unbeugsamer | NER, EHR, PRO hoch | 3,4 % |
+| Treue Seele | **LOY hoch**, TEA hoch | 7,9 % | Sportsmann | **FAI hoch**, AGG niedrig | 2,8 % |
+| Mannschaftsspieler | **TEA hoch**, FAI hoch | 7,5 % | Anführer | **FUE hoch**, TEA hoch, NER hoch | 2,4 % |
+| Ehrgeizling | **EHR hoch**, LOY niedrig | 7,0 % | Zauderer | **NER niedrig**, EHR niedrig | 2,1 % |
+| Perfektionist | **PRO hoch**, EHR hoch, AGG hoch | 6,5 % | Schlendrian | **PRO niedrig**, EHR niedrig | 2,1 % |
+| Söldner | **LOY niedrig**, EHR hoch | 6,0 % | Hasardeur | FAI, PRO niedrig, AGG, EHR hoch | 1,2 % |
+| Egomane | **TEA niedrig**, EHR hoch, RAM hoch | 5,4 % | Frohnatur | **AGG niedrig**, RAM hoch, NER hoch | 1,0 % |
+| Eisblock | **NER hoch**, AGG niedrig | 4,8 % | Nörgler | LOY, PRO, TEA niedrig, AGG hoch | 0,2 % |
+| Unauffällig | kein Wert auffällig genug | 5,6 % | | | |
 
-Rechenregel: Ein Merkmal ist bei 75 (bzw. 25) voll erfüllt, bei 50 gar nicht; Hauptmerkmale zählen doppelt; ein Begriff braucht mindestens 45 % Passung. 76 % der Spieler haben drei passende Begriffe, gezeigt wird nur der beste.
+**Hitzkopf strenger (Chris, 16.12.).** In der ersten Fassung war jeder fünfte Spieler ein Hitzkopf (20 %). Jetzt gilt der Begriff erst ab Aggressivität 80, und Schlitzohr erst bei Fairness bis 27. Damit liegen beide bei rund 9 %, kein Begriff liegt über 10 %, und die übrigen verteilen sich gleichmäßiger. Wer knapp darunter liegt, bekommt seinen nächstbesten Begriff und „hitzig“ als Beiwort (Krolach: „Treue Seele, hitzig“).
+
+Rechenregel: Ein Merkmal ist bei 75 (bzw. 25) voll erfüllt, bei 50 gar nicht; Hauptmerkmale zählen doppelt; ein Begriff braucht mindestens 45 % Passung. Rund drei Viertel der Spieler haben drei passende Begriffe, gezeigt wird nur der beste.
 
 **Beiwort.** Hinter dem Begriff steht der auffälligste Wert, der nicht schon im Begriff steckt: hitzig/sanft, fleißig/lässig, ehrgeizig/genügsam, nervenstark/nervös, fair/dreckig, treu/wechselwillig, teamdienlich/eigensinnig, laut/scheu, führungsstark/Mitläufer. So wird aus einem von zwanzig Begriffen ein eigener Mensch: „Hitzkopf, treu“ ist ein anderer als „Hitzkopf, dreckig“.
 
-**Drei ehrliche Befunde.** Jeder fünfte ist ein Hitzkopf, weil der Bestand viele hitzige Traits hat (Feisty ist der häufigste schlechte Trait). Das lässt sich über die Schwelle strenger stellen (Frage 2). Nörgler und Hasardeur kommen als Hauptbegriff praktisch nicht vor; sie bleiben als zweiter Begriff im Hintergrund oder fallen weg. Und im Bestand gibt es ein paar Tippfehler (Unterklasse „Klasse“ 5-mal; 5 Traits kleingeschrieben oder in der falschen Liste), die beim Bau bereinigt werden sollten.
+**Zwei ehrliche Befunde.** Nörgler, Frohnatur und Hasardeur sind als Hauptbegriff selten (zusammen 2,4 %); sie bleiben als seltene Typen oder fallen später weg. Und im Bestand gibt es ein paar Tippfehler (Unterklasse „Klasse“ 5-mal; 5 Traits kleingeschrieben oder in der falschen Liste), die beim Bau bereinigt werden sollten.
 
 ## 6. Echte Spieler, durchgerechnet
 
@@ -201,8 +205,8 @@ Rechenregel: Ein Merkmal ist bei 75 (bzw. 25) voll erfüllt, bei 50 gar nicht; H
 | **Lava Golem** | FanFavorite, Healthy, FiredUp / Vindictive, Scandalous | 90 | 35 | 62 | 58 | 23 | 38 | 45 | 90 | 67 | **Hitzkopf, laut** |
 | **Umbros** | Diligent, FiredUp / ColdBlooded, Renegade | 84 | 53 | 65 | 79 | 23 | 28 | 45 | 56 | 45 | **Hitzkopf, nervenstark** |
 | **The D** | FiredUp, Healthy, Fearless / Cruel, Renegade, Obsessive | 98 | 69 | 75 | 85 | 14 | 34 | 37 | 51 | 42 | **Hitzkopf, nervenstark** |
-| **Krolach** | Loyal, Eloquent / Vindictive | 70 | 55 | 50 | 58 | 42 | 66 | 62 | 58 | 63 | **Hitzkopf, treu** |
-| **Tidesprinter** | Ambitious, Flexible, FiredUp / Gambler, Cheater | 67 | 47 | 83 | 57 | 17 | 47 | 51 | 48 | 42 | **Hitzkopf, ehrgeizig** |
+| **Krolach** | Loyal, Eloquent / Vindictive | 70 | 55 | 50 | 58 | 42 | 66 | 62 | 58 | 63 | **Treue Seele, hitzig** |
+| **Tidesprinter** | Ambitious, Flexible, FiredUp / Gambler, Cheater | 67 | 47 | 83 | 57 | 17 | 47 | 51 | 48 | 42 | **Schlitzohr, ehrgeizig** |
 | **Draco** | Fair, Diligent, Loyal / Renegade, Egomaniac | 63 | 69 | 67 | 56 | 60 | 60 | 36 | 70 | 65 | **Perfektionist, laut** |
 | **Johanna** | Loyal, Motivated, Fearless / FaintHearted, Obsessive | 56 | 81 | 70 | 53 | 60 | 78 | 67 | 49 | 56 | **Treue Seele, fleißig** |
 | **Sir Percival** | Loyal, Altruistic / Timid | 34 | 56 | 50 | 36 | 77 | 81 | 87 | 41 | 42 | **Mannschaftsspieler, treu** |
@@ -215,7 +219,7 @@ Rechenregel: Ein Merkmal ist bei 75 (bzw. 25) voll erfüllt, bei 50 gar nicht; H
 
 So liest sich ein Wert, am Beispiel Lava Golem, Aggressivität 90: Mitte 50 · FiredUp +8 · Vindictive +12 · Scandalous +6 · Unterklasse Behemoth +3 · Torment 96 gibt +8 · böse Gesinnung +3.
 
-Zwei Dinge fallen auf: Umbros und The D haben denselben Begriff, sind aber zwei Sorten Hitzkopf. Umbros ist kalt (Nerven 79) und illoyal (28), ein Vollstrecker, der geht, wenn es woanders mehr gibt. Krolach ist ebenfalls hitzig, aber treu (66): Er schlägt zurück, wenn es einen der Seinen trifft. Draco ist zerrissen: fair und fleißig, aber Renegade und Egomaniac ziehen den Teamgeist auf 36.
+Zwei Dinge fallen auf: Umbros und The D haben denselben Begriff, sind aber zwei Sorten Hitzkopf. Umbros ist kalt (Nerven 79) und illoyal (28), ein Vollstrecker, der geht, wenn es woanders mehr gibt. Krolach ist auch hitzig (70), aber zuerst treu (66): Er schlägt zurück, wenn es einen der Seinen trifft. Draco ist zerrissen: fair und fleißig, aber Renegade und Egomaniac ziehen den Teamgeist auf 36.
 
 ## 7. Wie es auf dem Feld sichtbar wird
 
@@ -266,7 +270,7 @@ Wagnis verschiebt nur die Schwelle, ab der eine Figur die riskante Wahl nimmt, u
 
 ### 7.4 Nerven
 
-Vorschlag für den Anfang: **nur Verhalten.** In Druckmomenten (letzter Versuch, knapper Stand in der Schlussphase, Kopf an Kopf vor dem Ziel) weicht der Nervöse (NER bis 30) dem Zweikampf aus und nimmt die sichere Wahl, der Nervenstarke (ab 70) zieht durch. Ein echter Leistungs-Bonus oder -Abzug unter Druck wäre eine Wertungsänderung mit Messung (Frage 4).
+**Entschieden (Chris, 16.12.): nur Verhalten**, „sonst wäre es ja ein Boost im Vergleich zu allen anderen“. In Druckmomenten (letzter Versuch, knapper Stand in der Schlussphase, Kopf an Kopf vor dem Ziel) weicht der Nervöse (NER bis 30) dem Zweikampf aus und nimmt die sichere Wahl, der Nervenstarke (ab 70) zieht durch.
 
 ### 7.5 Wort, Fokuskarte, Kommentar
 
@@ -301,18 +305,22 @@ Die Grenzen des Beziehungs-Systems bleiben (höchstens ±0,3 in der Zielwahl, St
 
 Das ist Aufräumarbeit und kommt zuletzt. Die Wirkungen sollen dabei so stark bleiben wie heute.
 
+**Ausnahme Kapitän (Chris, 16.12.): Führung fließt in die Auswahl des Team-Kapitäns ein**, und zwar früh (Scheibe P2). Die Kapitäns-Empfehlung und die Wahl der KI-Teams lesen Führung zuerst und Teamgeist als Zweites. Bei den eigenen Spielern steht Führung als Zahl in der Auswahl, bei allen anderen entscheidet sie nur im Hintergrund.
+
 ## 10. Was der Manager sieht
 
-**Zahlen werden nie gezeigt.** Gezeigt wird Wissen in vier Stufen, je Team getrennt (Mehrspieler: Chris, Franky und Ramona wissen jeweils nur, was ihr eigenes Scouting weiß):
+**Entschieden (Chris, 16.12.): Die Zahlen stehen im Spielerprofil, aber nur bei Spielern des eigenen Teams. Durch Scouting findet man sie nie heraus.** Fremde Spieler zeigen höchstens Begriff, Beiwort und Auffälligkeiten in Worten. Das Wissen ist je Team getrennt (Mehrspieler: Chris, Franky und Ramona sehen jeweils nur die Zahlen ihrer eigenen Spieler und nur, was ihr eigenes Scouting weiß).
 
 | Stufe | Wann | Was man sieht |
 |---|---|---|
 | 0 | fremder Spieler, nie gesichtet | „Charakter unbekannt“ |
-| 1 | gesichtet (Scouting-Kurzbericht) | der Begriff |
-| 2 | Scout-Auftrag abgeschlossen; eigener Spieler ab dem ersten Tag | Begriff, Beiwort und zwei Auffälligkeiten in Worten („neigt zu Dreck“, „nachtragend“) |
-| 3 | eigener Spieler nach einer halben Saison; fremder Spieler nur mit Scouting-Office ab Stufe 3 | alle neun Werte als Wort in fünf Stufen (sehr niedrig, niedrig, mittel, hoch, sehr hoch) |
+| 1 | fremder Spieler, gesichtet (Scouting-Kurzbericht) | der Begriff |
+| 2 | fremder Spieler, Scout-Auftrag abgeschlossen | Begriff, Beiwort und zwei Auffälligkeiten in Worten („neigt zu Dreck“, „nachtragend“) |
+| 3 | **eigener Spieler**, ab dem ersten Tag | Begriff, Beiwort und alle neun Werte als Zahl von 1 bis 100 im Profil |
 
-Wo es steht: Spielerakte (eigener Block „Charakter“ neben den Beziehungen), Kaderliste und Transfermarkt (Spalte Begriff), Einsatzliste (Begriff am Spieler), Arena (Einblender, Fokuskarte). Sortieren und Filtern nach dem Begriff zeigt nur, was das eigene Team weiß; Unbekannte stehen am Ende. Das hält die Scouting-Nebel-Regel ein (nie eine Schätzzahl um den wahren Wert).
+Wechselt ein Spieler das Team, sieht der neue Manager die Zahlen, der alte behält nur Begriff und Beiwort. Neben einer Zahl steht kein Wort („hoch“), das gibt es nur dort, wo keine Zahl gezeigt wird.
+
+Wo es steht: Spielerakte (eigener Block „Charakter“ neben den Beziehungen), Kaderliste und Transfermarkt (Spalte Begriff), Einsatzliste (Begriff am Spieler), Arena (Einblender, Fokuskarte). Sortieren und Filtern nach dem Begriff zeigt nur, was das eigene Team weiß; Unbekannte stehen am Ende. Nach den Zahlen sortieren kann man nur im eigenen Kader. Das hält die Scouting-Nebel-Regel ein (nie eine Schätzzahl um den wahren Wert).
 
 ## 11. Leitplanken
 
@@ -327,20 +335,24 @@ Wo es steht: Spielerakte (eigener Block „Charakter“ neben den Beziehungen), 
 | Scheibe | Inhalt | Wertung |
 |---|---|---|
 | P1 Kern | Herleitung, Begriff, Beiwort, Stempel, Tests, Verteilungs-Sonde | neutral |
-| P2 Anzeige | Block „Charakter“ in der Akte, Spalten, vier Wissensstufen, Scouting-Anschluss | neutral |
+| P2 Anzeige und Kapitän | Block „Charakter“ im Profil (Zahlen nur im eigenen Team), Spalten, Wissensstufen, Scouting-Anschluss; Führung in der Kapitänswahl | neutral für die Arena |
 | P3 Schiri und Dreck | Werte in die Arena (wie `bz`), Aufschlag und die zwei Schalter in Zeitfahren und TDM | ändert Fingerabdruck |
 | P4 Kontakt | Regler und Schalter aus den Werten statt aus 24 Traits, zuerst nur die zwei Benchmarks | ändert Fingerabdruck |
 | P5 Beziehungen | Charakter-Gewicht bei Buchung und Verblassen, Verrat-Bedingung | hinter dem Beziehungs-Stempel |
 | P6 Prägung | langsame Veränderung am Saisonwechsel, Inbox und Akte | neutral für die Arena |
-| P7 Außerhalb | Training, Moral, Vertrag, Kapitän, Marketing lesen die Werte | Wirtschaft und Entwicklung |
-| P8 Risiko und Nerven | je Disziplin beim jeweiligen Disziplin-Bau | je Disziplin |
+| P7 Außerhalb | Training, Moral, Vertrag, Marketing lesen die Werte | Wirtschaft und Entwicklung |
+| P8 Risiko und Nerven (nur Verhalten) | je Disziplin beim jeweiligen Disziplin-Bau | je Disziplin |
 
 P1 und P2 können sofort gebaut werden und stören den Zeitfahren- und TDM-Bau nicht.
 
-## 13. Fragen an Chris
+## 13. Chris' Entscheidungen (16.12.)
 
-1. **Die neun Werte:** Aggressivität, Professionalität, Ehrgeiz, Nervenstärke, Fairness, Loyalität, Teamgeist, Rampenlicht, Führung. Fehlt dir einer, oder ist einer zu viel?
-2. **Die Begriffe:** Gefallen dir die zwanzig Namen (Abschnitt 5)? Und ist es in Ordnung, dass jeder fünfte Spieler ein Hitzkopf ist, oder soll der Begriff strenger vergeben werden?
-3. **Wie viel sieht man?** Vorschlag: nie Zahlen, nur der Begriff und später Worte („hoch“, „sehr niedrig“). Oder willst du bei den eigenen Spielern die echten Zahlen sehen?
-4. **Nervenstärke:** Soll sie nur das Verhalten ändern (der Nervöse weicht aus), oder auch die Leistung in Druckmomenten (Held oder Versager)? Das zweite braucht eine Messung.
-5. **Tempo der Veränderung:** höchstens 3 Punkte je Saison und 15 insgesamt. Passt das, oder sollen Spieler sich stärker wandeln können?
+| Frage | Entscheidung |
+|---|---|
+| 1. Die neun Werte | „Super, passt sehr gut.“ Zusatz: Führung soll in die Auswahl des Team-Kapitäns einfließen (Abschnitt 9, Scheibe P2). |
+| 2. Die Begriffe | Chris wollte die Aufteilung in Prozent sehen: Tabelle in Abschnitt 5. Hitzkopf von 20 % auf 9,3 % gesenkt, kein Begriff über 10 %. Zu den Namen selbst gab es keinen Einwand. |
+| 3. Was man sieht | Die Zahlen stehen im Spielerprofil, aber nur bei eigenen Spielern. Scouting deckt sie nie auf (Abschnitt 10). |
+| 4. Nervenstärke | Nur Verhalten, keine Leistungswirkung (Abschnitt 7.4). |
+| 5. Tempo | Höchstens 10 Punkte je Saison und 30 insgesamt (Abschnitt 4). |
+
+Damit sind die Scheiben P1 und P2 baubar.
