@@ -6,10 +6,14 @@
  * REGELN
  *  - Massgeblich ist die UNTERGRENZE des sichtbaren Bereichs (bzw. der exakte Wert). Zwei Spieler mit gleichem sichtbaren
  *    Bereich haben dieselbe Farbe, egal wie ihr wahrer Wert liegt: die Farbe verraet nichts Verdecktes.
- *  - Die Skala gilt je Spalte (OVR, POW/SPE/MEN/SOC, jede der 20 Disziplinen, jedes Attribut), ist fuer alle Teams gleich
- *    und richtet sich nach der Liga-Verteilung der WAHREN Werte aller Spieler: fuenf Fuenftel (Quintile). Die vier
- *    Schwellen sind eine Gesamtstatistik der Liga, kein Wert eines einzelnen Spielers.
- *  - Blau = oberes Fuenftel, dann gruen, gelb, orange, rot = unteres Fuenftel.
+ *  - Die Skala gilt je Spalte (OVR, POW/SPE/MEN/SOC, jede der 20 Disziplinen), ist fuer alle Teams gleich und richtet sich
+ *    nach der Verteilung der WAHREN Werte des ganzen Spielerpools ueber alle Ligen. Die vier Schwellen sind eine
+ *    Gesamtstatistik, kein Wert eines einzelnen Spielers.
+ *  - EINE Regel fuer die ganze App (Chris, 16.12.): oberste 10 % blau, naechste 20 % gruen, mittlere 40 % gelb, naechste
+ *    20 % orange, unterste 10 % rot (`STUFEN_ANTEILE`). Blau heisst also „gehoert zu den besten 10 % der Vergleichsgruppe“,
+ *    unabhaengig davon, ob das 90 oder 48 ist. Vergleichsgruppe: Spielerlisten und Markt der ganze Spielerpool aller Ligen;
+ *    Depth Chart und Team-Ansichten die eigene Liga (`team-seite-modell.ts`, dieselben Anteile).
+ *  - Ausnahme: Attribute (0 bis 100) behalten die feste Skala `ABSOLUT_SCHWELLEN` (Chris, 16.12.).
  */
 import type { Player } from "@/lib/data/olyDataTypes";
 
@@ -29,13 +33,21 @@ export const spalteDisziplin = (disziplinId: string) => `d:${disziplinId}`;
 export const spalteAttribut = (attributKey: string) => `a:${attributKey}`;
 export const ACHSEN_SPALTEN = ["pow", "spe", "men", "soc"] as const;
 
-/** Quintil-Schwellen eines Wertepools; `null` bei zu wenig Werten oder ohne Spreizung (dann keine Farbe, keine Erfindung). */
+/**
+ * Anteile der Stufen von oben (Chris, 16.12.): blau 10 %, gruen 20 %, gelb 40 %, orange 20 %, rot 10 %.
+ * `STUFEN_QUANTILE` sind die Grenzen von unten: unter 10 % rot, bis 30 % orange, bis 70 % gelb, bis 90 % gruen, darueber blau.
+ * Die Team-Seite (`LIGA_FARB_GRENZEN`) liest dieselben Zahlen.
+ */
+export const STUFEN_ANTEILE = { blau: 0.1, gruen: 0.2, gelb: 0.4, orange: 0.2, rot: 0.1 } as const;
+export const STUFEN_QUANTILE = [0.1, 0.3, 0.7, 0.9] as const;
+
+/** Schwellen (10/30/70/90-%-Quantile) eines Wertepools; `null` bei zu wenig Werten oder ohne Spreizung (dann keine Farbe, keine Erfindung). */
 export function stufenSchwellenAusPool(pool: ReadonlyArray<number | null | undefined>): StufenSchwellenSpalte | null {
   const werte = pool.filter(endlich).sort((a, b) => a - b);
   if (werte.length < 5 || werte[0] === werte[werte.length - 1]) return null;
   const n = werte.length;
-  const s = (k: number) => werte[Math.min(n - 1, Math.floor((n * k) / 5))]!;
-  return [s(1), s(2), s(3), s(4)];
+  const s = (q: number) => werte[Math.min(n - 1, Math.floor(n * q))]!;
+  return [s(STUFEN_QUANTILE[0]), s(STUFEN_QUANTILE[1]), s(STUFEN_QUANTILE[2]), s(STUFEN_QUANTILE[3])];
 }
 
 /** Schwellen aller Spalten aus Pools je Spalte. */
@@ -48,7 +60,7 @@ export function baueStufenSchwellen(pools: Readonly<Record<string, ReadonlyArray
   return aus;
 }
 
-/** Pools der Liga aus den Spielern (POW/SPE/MEN/SOC, Disziplinen, Attribute; OVR nur, wenn der Aufrufer es mitgibt). */
+/** Pools des Spielerpools aus den Spielern (POW/SPE/MEN/SOC, Disziplinen, Attribute; OVR nur, wenn der Aufrufer es mitgibt). */
 export function ligaPoolsAusSpielern(
   spieler: ReadonlyArray<Pick<Player, "coreStats" | "disciplineRatings" | "attributeSheetStats">>,
   disziplinIds: readonly string[],
