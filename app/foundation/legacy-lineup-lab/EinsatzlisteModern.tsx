@@ -2200,6 +2200,18 @@ export default function EinsatzlisteModern(props: Props) {
 
         {/* ------------ Feld ------------ */}
         <BcPanel className="elm-feld" data-testid="elm-feld">
+          {/* WERTUNGSART SICHTBAR (16.12., Chris: vor dem Einsetzen muss klar sein, ob Team-Summe oder 1 gegen 1 gewertet wird und was ein
+              schwacher Spieler kostet): dieselben Sätze wie im Arena-HUD (`wertungsModusAnzeige`), nicht nur im Tooltip. */}
+          {props.wertungsModusBySide?.[seite] ? (() => {
+            const m = props.wertungsModusBySide![seite]!;
+            return (
+              <div className={`elm-wmband is-${m.modus}`} data-testid="elm-wertungsart" data-modus={m.modus}>
+                <b>{m.titel}</b>
+                <span>{m.erklaerung} {m.remis}</span>
+                <em>{m.folge}</em>
+              </div>
+            );
+          })() : null}
           {vorschauId && rosterCardByActivePlayerId.get(vorschauId) ? (
             <div className="elm-vsl" data-testid="elm-vorschau-leiste">
               <span className="elm-vsl__k">

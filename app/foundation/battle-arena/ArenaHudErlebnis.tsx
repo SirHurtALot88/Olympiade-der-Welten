@@ -1661,7 +1661,10 @@ export default function ArenaHudErlebnis({
           {stand.zf?.rundfahrt ? (
             <ZfEtappenLeiste rf={stand.zf.rundfahrt} />
           ) : (
-            <span className="satz" title={mass.satz}>{stand.zf && stand.einMass ? zfSatz(stand.zf, stand.done) : mass.satz}</span>
+            <span className="satz" title={`${mass.satz} ${mass.folge}`.trim()}>
+              {stand.zf && stand.einMass ? zfSatz(stand.zf, stand.done) : mass.satz}
+              {mass.folge ? <b className="folge" data-testid="arena-hud-folge"> {mass.folge}</b> : null}
+            </span>
           )}
           <span className="sp" />
           {zeitInfo ? (
