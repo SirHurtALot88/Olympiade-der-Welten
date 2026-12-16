@@ -824,3 +824,8 @@ body:has(.oly-arena-buehne[data-voll="1"])>*:not(.oly-arena-buehne){max-height:1
 .oly-hud-erlebnis .zfgl .lue::after{content:" ▸";color:var(--stumm)}
 .oly-hud-erlebnis:has(.zfgl) .einb{top:calc(23.6*var(--r))}
 .oly-hud-erlebnis:has(.zfgl) .zfeinb{top:calc(19.3*var(--r))}   /* PM 15.12.: direkt unter die Tafel (Ende der Gruppenleiste), nicht mitten ins Bild auf die Koepfe */
+
+/* QUICK-SIM (16.12.): Knopf vorn in der Bedienleiste der HUD-Knoepfe (Spieltag und Testansicht), in Gold als Hauptweg zum Ergebnis. */
+.oly-arena-buehne-bedien .oly-hud-erlebnis-bedien>.btn.ohe-quicksim,.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien>.btn.ohe-quicksim{color:var(--gold);border-color:rgba(240,195,90,.55)}
+.oly-arena-buehne-bedien .oly-hud-erlebnis-bedien>.btn.ohe-quicksim:hover:not(:disabled),.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien>.btn.ohe-quicksim:hover:not(:disabled){background:rgba(240,195,90,.2)}
+.oly-arena-buehne-bedien .oly-hud-erlebnis-bedien>.btn.ohe-quicksim:disabled{opacity:.55}
