@@ -10,6 +10,8 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { getFacilityLevelDefinition, type FacilityId, type SpecialistWingVariant, SPECIALIST_WING_VARIANTS } from "@/lib/facilities/facility-catalog";
 import { berechneVorstandBudgetStand, pruefeGebaeudeGegenStand, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import { vorschauNaechsterKassensturz, type KassensturzVorschau } from "@/lib/finance/vorstand-baufreigabe-kassensturz";
+import { baufreigabeWirktFuer } from "@/lib/resolve/vorstand-baufreigabe";
 import { DEVELOPMENT_ROUTE_BONUS_BASE_PCT } from "@/lib/training/development-route-bonus";
 
 import type { FacilityRowView } from "@/app/foundation/facilities-v2/facilities-v2-types";
@@ -31,9 +33,23 @@ export function effektText(text: string): string {
 /** Bau, Ausbau, Rueckbau und Wartung laufen nur im Management-Fenster (`evaluateGamePhaseAction(..., "facility_apply")`, Server-Sperre in `/api/facilities/*`). */
 export const PHASE_TEXT = "Gebäude werden nur im Management-Fenster gebaut und gewartet: zwischen den Saisons und bis zum ersten Spieltag-Ergebnis. Die Kosten kannst du schon prüfen, bestätigen geht dann erst im Fenster.";
 
-/** Ist das Management-Fenster fuer Gebaeude gerade zu? Dann steht der Hinweis im Blatt (die Sperre selbst setzt der Server). */
-export function phaseHinweis(gameState: GameState): string | null {
-  return evaluateGamePhaseAction(gameState, "facility_apply").allowed ? null : PHASE_TEXT;
+/**
+ * VORSTAND_BAUFREIGABE (13.12.): Bau und Ausbau gehen mit der Regel auch zwischen den Spieltagen; Wartung und Rueckbau bleiben im Management-Fenster.
+ * Dieser Text gilt dann fuer die Reiter Wartung und Rueckbau (der Server meldet dafuer weiter `phase_blocked:facility_apply:`).
+ */
+export const PHASE_TEXT_WARTUNG = "Wartung und Rückbau gehen nur im Management-Fenster: zwischen den Saisons und bis zum ersten Spieltag-Ergebnis. Bau und Ausbau sind auch zwischen den Spieltagen möglich. Die Kosten kannst du schon prüfen, bestätigen geht dann erst im Fenster.";
+
+/** Alle Hinweise, die den Phasen-Sperrgrund des Servers ersetzen (die Blaetter zeigen sie einmal oben, nicht noch einmal als Fehler). */
+export const PHASE_TEXTE: ReadonlySet<string> = new Set([PHASE_TEXT, PHASE_TEXT_WARTUNG]);
+
+/**
+ * Ist das Management-Fenster fuer diese Aktion gerade zu? Dann steht der Hinweis im Blatt (die Sperre selbst setzt der Server).
+ * Reiter Ausbau fragt `facility_build` (mit der Regel auch in der Saison offen), Wartung und Rueckbau `facility_apply`.
+ */
+export function phaseHinweis(gameState: GameState, aktion: "ausbau" | "wartung" | "rueck" = "ausbau"): string | null {
+  const gate = evaluateGamePhaseAction(gameState, aktion === "ausbau" ? "facility_build" : "facility_apply");
+  if (gate.allowed) return null;
+  return aktion !== "ausbau" && baufreigabeWirktFuer(gameState) ? PHASE_TEXT_WARTUNG : PHASE_TEXT;
 }
 
 /** Klartext je Sperrgrund der Gebaeude-Aktionen (Server-Codes). */
@@ -159,6 +175,15 @@ export type FreigabeAnsicht = {
   frei: number;
   ausgegeben: number;
   gesperrt: number;
+  /**
+   * BAUFREIGABE (13.12.): Geld des Kassensturzes nur fuer Gebaeude und Arena. `bauNutzbar` darf zusaetzlich zum Topf ausgegeben werden,
+   * `freiGesamt` = Topf frei + nutzbare Baufreigabe (Infinity, solange nichts gedeckelt ist). `vorschau` = der naechste Kassensturz (null ohne Regel).
+   */
+  bauGesamt: number;
+  bauOffen: number;
+  bauNutzbar: number;
+  freiGesamt: number;
+  vorschau: KassensturzVorschau | null;
   /** Wirksame Quote in Prozent (100 in Saison 1). */
   quotePct: number;
   sparauflage: boolean;
@@ -174,6 +199,11 @@ export function freigabeAnsicht(gameState: GameState, teamId: string): FreigabeA
     gedeckelt: stand.gedeckelt,
     kasse,
     frei: stand.gedeckelt ? stand.investition.frei : Number.POSITIVE_INFINITY,
+    bauGesamt: stand.bau.gesamt,
+    bauOffen: stand.bau.offen,
+    bauNutzbar: stand.bau.nutzbar,
+    freiGesamt: stand.gedeckelt ? stand.investition.frei + stand.bau.nutzbar : Number.POSITIVE_INFINITY,
+    vorschau: stand.gedeckelt && !(stand.stufe === "sparauflage" && !stand.alleAufEineKarte.aktiv) ? vorschauNaechsterKassensturz(gameState, teamId) : null,
     ausgegeben: stand.investition.ausgegeben,
     gesperrt: stand.investition.gesperrt,
     quotePct: Math.round((stand.gedeckelt ? stand.wirksamerAnteil : 1) * 100),
@@ -194,7 +224,7 @@ export function sperrGrund(f: FreigabeAnsicht, kosten: number): string | null {
     if (pruefung.reason === "vorstand_gebaeude_sparauflage") {
       return "Sparauflage: der Vorstand gibt keine Gebäude frei. Ausweg: „Alles auf eine Karte“ auf der Finanzseite (Budgets) beantragen.";
     }
-    return `Der Vorstand gibt ${C(f.frei)} frei, der Ausbau kostet ${C(kosten)}. Es fehlen ${C(kosten - f.frei)}.`;
+    return `Der Vorstand gibt ${C(f.freiGesamt)} frei${f.bauNutzbar > 0 ? ` (davon ${C(f.bauNutzbar)} Baufreigabe)` : ""}, der Ausbau kostet ${C(kosten)}. Es fehlen ${C(kosten - f.freiGesamt)}.`;
   }
   if (kosten > f.kasse + 1e-9) return `Die Kasse reicht nicht: ${C(f.kasse)} da, ${C(kosten)} nötig.`;
   return null;
@@ -210,7 +240,7 @@ export type FreigabeBalken = {
 
 export function freigabeBalken(f: FreigabeAnsicht, kosten: number): FreigabeBalken {
   const kasse = Math.max(f.kasse, 0.0001);
-  const frei = Number.isFinite(f.frei) ? Math.min(f.frei, f.kasse) : f.kasse;
+  const frei = Number.isFinite(f.freiGesamt) ? Math.min(f.freiGesamt, f.kasse) : f.kasse;
   const gesperrt = Math.max(0, f.kasse - frei);
   const ausbau = Math.min(Math.max(0, kosten), Math.max(frei, 0));
   return {

@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { buildFinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
+import { buildFinanzSeiteModell, startAufteilung } from "@/lib/finance/finanzseite-modell";
 import {
   beantrageAlleAufEineKarte,
   entscheideKiVorstandMassnahmen,
@@ -368,6 +368,18 @@ describe("Seitenmodell", () => {
     expect(m.verlauf[0]!.kasse).toBeCloseTo(90, 1);
     expect(m.stand.teamId).toBe("A");
     expect(m.lage.titel).toBeTruthy();
+  });
+
+  it("Startfenster (16.12.): Kaeufe vor Spieltag 1 gehoeren zum Start, nicht zu Spieltag 1; Netto-Startkasse im Hover aufgeteilt", () => {
+    const kauf = { id: "k1", seasonId: "season-1", transferType: "buy", toTeamId: "A", fromTeamId: null, fee: 30, salary: 5, matchdayId: "md-1", netCashImpact: -30, happenedAt: "2026-01-01T00:00:00Z", playerId: "x" };
+    const gs = spielstand({ saison: "season-1", vertrauen: 8, cash: 100, history: [kauf] });
+    const m = buildFinanzSeiteModell(gs, "A", { status: "not_ready" });
+    expect(m.verlauf[0]!.kasse).toBeCloseTo(100, 1);
+    expect(m.verlauf[0]!.bewegung).toBeCloseTo(-30, 1);
+    expect(m.verlauf[1]!.bewegung).toBeCloseTo(0, 1);
+    const teile = startAufteilung(m.verlauf[0]!.zeilen);
+    expect(teile.kaeufe).toBeCloseTo(-30, 1);
+    expect(teile.verkaeufe).toBeCloseTo(0, 1);
   });
 
   it("Abnahme 19.11. (F8): negative Saisonende-Prognose geht vor den Gehaltsraten — kein „Solide“ bei −110 C Prognose", () => {

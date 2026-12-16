@@ -6,10 +6,11 @@
  * liest dieselben Quellen (`PlayerDetailDrawerData`, `useSpielerprofilModell`, `baueKurzEntwicklung`); nichts wird zweimal
  * gerechnet. Fremde Spieler bleiben im Scouting-Nebel (feste Stufen, keine verdeckten Zahlen).
  */
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { getGrossePortraetUrl } from "@/lib/data/mediaAssets";
 import { pronomen } from "@/lib/text/pronomen";
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
+import { baueStufenSchwellen, ligaPoolsAusSpielern, spalteAttribut, stufenKlasseFuer } from "@/lib/foundation/stufen-farbe";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import type { PlayerProfileTabId } from "@/lib/foundation/player-profile-service";
 import type { KurzEntwicklung } from "@/lib/foundation/spielerprofil-kurz-entwicklung";
@@ -25,6 +26,7 @@ import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
 import { offeneForderungenVon } from "@/lib/morale/forderungs-anzeige";
 import type { VertragsAktionen } from "./TabVertrag";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
+import { VerkaufswertMitVeraenderung } from "./VerkaufswertMitVeraenderung";
 
 export type KurzReiterId = "ueberblick" | "disziplinen" | "entwicklung" | "leistung" | "vertrag" | "karriere";
 
@@ -185,6 +187,11 @@ function FormMoral({ data, modell }: Gemeinsam) {
 /** Die vier Achsen untereinander (vertikal gestapelt), je Achse Balken, Wert und die drei Attribute. */
 function AchsenListe({ data, modell }: Gemeinsam) {
   const zeilen = new Map(data.attributeStats.map((zeile) => [zeile.key, zeile] as const));
+  // Stufenfarbe der Attribute (Chris, 16.12.): dieselbe Liga-Skala wie Spielerliste und Transfermarkt, nur exakte Werte.
+  const schwellen = useMemo(
+    () => (modell.gameState ? baueStufenSchwellen(ligaPoolsAusSpielern(modell.gameState.players, [], Object.keys(ATTRIBUT_LABEL))) : null),
+    [modell.gameState],
+  );
   return (
     <div className="spr-dr-achsen" data-testid="spielerkurzprofil-achsen">
       {ACHSEN.map((achse) => {
@@ -202,9 +209,12 @@ function AchsenListe({ data, modell }: Gemeinsam) {
             <div className="spr-dr-achse__att">
               {achse.attribute.map((attribut) => {
                 const zeile = zeilen.get(attribut);
-                const anzeige = zeile?.value != null ? zahl(zeile.value, 0) : (zeile?.rangeLabel ?? zeile?.ratingLabel ?? "?");
+                const exakt = zeile?.value != null;
+                const anzeige = exakt ? zahl(zeile.value, 0) : (zeile?.rangeLabel ?? zeile?.ratingLabel ?? "?");
+                // Verdeckte Werte (Nebel) bleiben neutral grau; nur ein exakter Wert trägt eine Stufenfarbe.
+                const farbe = exakt ? stufenKlasseFuer(zeile.value, spalteAttribut(attribut), schwellen) : "";
                 return (
-                  <span key={attribut} data-attribut={attribut}>
+                  <span key={attribut} data-attribut={attribut} className={`spr-dr-attwert ${farbe}`.trim()}>
                     {ATTRIBUT_LABEL[attribut]} <b className="spr-t">{anzeige}</b>
                   </span>
                 );
@@ -588,7 +598,9 @@ export function ReiterVertrag({ data, modell, onOpenFull, aktionen }: { data: Pl
           <span>
             Verkaufswert<small>erwartet</small>
           </span>
-          <strong className="spr-t">{geld(data.transferContext.expectedSellValue, 1)}</strong>
+          <strong className="spr-t">
+            <VerkaufswertMitVeraenderung verkaufswert={data.transferContext.expectedSellValue} marktwert={data.marketValue} />
+          </strong>
         </div>
       </Abschnitt>
       {forderungen.length > 0 ? (

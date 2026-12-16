@@ -1,19 +1,11 @@
 /**
- * ZEIGT DER MARKTWERT-HOVER WIRKLICH ETWAS? — Chris am 24.08.2026: „kannst du 6 nochmal prüfen ob
- * der hover wirklich angezeigt wird."
+ * MARKTWERT-/VERKAUFSPREIS-HOVER · wirklich gerendert (Chris, 16.12.).
  *
- * DIE FRAGE IST BERECHTIGT, UND DIE BISHERIGE ABDECKUNG BEANTWORTET SIE NICHT.
- * `tests/marktwert-hover-kommt-vom-server.test.ts` liest QUELLTEXT: es belegt, dass die Zuweisungen
- * dastehen. Genau so eine Kette war bei den Saisonstand-Hovers schon einmal vollstaendig „richtig"
- * und im Spiel trotzdem leer (`hoverKader` hing am nirgends gerenderten Modell) — `tsc` zufrieden,
- * jede Ableitung einzeln geprueft, und niemand haette es gemerkt.
- *
- * Nachgezaehlt am 24.08.: KEIN einziger Test hat die Spielerliste je gerendert (seit 29.11. `SpielerModern`). Die
- * zehn Suiten, die sie erwaehnen, lesen alle nur den Quelltext.
- *
- * DIESER TEST RENDERT SIE. Er baut eine Zeile, haengt eine Zerlegung dran, faehrt mit der Maus
- * darueber und schaut nach, ob das Panel im DOM steht und sichtbar wird. Das ist die einzige
- * Aussage, die „wird angezeigt" wirklich deckt.
+ * Zwei Regeln, die dieser Test festhaelt:
+ *  1. Die Aufteilung des Marktwerts nach Disziplin und Rang (Wettessen Rang 22 ...) ist ein Spoiler
+ *     (Scouting-Nebel) und steht fuer KEINEN Spieler mehr im Hover.
+ *  2. Jeder Spieler mit Kader, eigene wie fremde, zeigt Verkaufsfaktor und Verkaufspreis.
+ * Der Test rendert die Tabelle wirklich (statt Quelltext zu lesen), damit „steht im Markup" gilt.
  */
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -40,7 +32,7 @@ const HERLEITUNG: MarktwertHerleitung = {
  * Disziplinen und die Teams kommen aus dem Generator. Sonst pruefte der Fall eine Tabelle, die es
  * so nie gibt — und die Disziplin-Namen im Panel kommen aus `gameState.disciplines`.
  */
-function baueUmgebung(input: { mitHerleitung: boolean }) {
+function baueUmgebung(input: { mitHerleitung: boolean; mitVk?: boolean }) {
   const gameState = createSingleplayerGameState() as unknown as GameState;
   const rosterEintrag = gameState.rosters[0]!;
   const player = gameState.players.find((eintrag) => eintrag.id === rosterEintrag.playerId)!;
@@ -64,7 +56,28 @@ function baueUmgebung(input: { mitHerleitung: boolean }) {
     playerPps: 30,
     axisPps: { pow: 8, spe: 8, men: 7, soc: 7 },
     disciplinePpsByAxis: [],
-    sellPreview: null,
+    sellPreview: input.mitVk
+      ? {
+          grossSalePrice: 40.5,
+          buyoutCost: 0,
+          expectedSellValue: 40.5,
+          purchasePrice: null,
+          profitVsPurchase: null,
+          saleFactorBreakdown: {
+            bracket: 4,
+            bracketGroupSize: 40,
+            baseMarketValue: 31.2,
+            mvs: 55,
+            ppsSeason: 30,
+            rankInBracket: 5,
+            baseFactor: 1.3,
+            rankBonus: 0,
+            saleFactor: 1.3,
+            salePrice: 40.5,
+            factorSource: "bracket_mvs_live",
+          },
+        }
+      : null,
     marketValueBreakdown: input.mitHerleitung ? herleitung : null,
     seasonPoints: 30,
     appearances: 4,
@@ -96,61 +109,46 @@ function baueUmgebung(input: { mitHerleitung: boolean }) {
 }
 
 /** Das gerenderte Markup der Tabelle — genau das, was der Browser bekaeme. */
-function rendere(mitHerleitung: boolean) {
-  const umgebung = baueUmgebung({ mitHerleitung });
+function rendere(opt: { mitHerleitung: boolean; mitVk: boolean }) {
+  const umgebung = baueUmgebung(opt);
   return { ...umgebung, markup: renderToStaticMarkup(<SpielerModern {...(umgebung.props as never)} />) };
 }
 
-/** Schneidet das Marktwert-Panel aus dem Markup — samt Attributen, damit `hidden` pruefbar bleibt. */
-function schneidePanel(markup: string): string | null {
-  const anfang = markup.indexOf('aria-label="Marktwert ');
-  if (anfang < 0) return null;
-  const oeffnend = markup.lastIndexOf("<div", anfang);
-  const ende = markup.indexOf("</div></span>", anfang);
-  return markup.slice(oeffnend, ende < 0 ? markup.length : ende);
-}
-
-describe("Marktwert-Hover · wirklich gerendert", () => {
-  it("legt das Panel ins Markup, sobald die Zeile eine Zerlegung traegt", () => {
-    const { markup, disziplin } = rendere(true);
-    const panel = schneidePanel(markup);
-    expect(panel, "kein Marktwert-Panel im gerenderten Markup").not.toBeNull();
-    // Die Disziplin steht mit ihrem KATALOGNAMEN da, nicht mit der ID — sonst haette der Hover
-    // zwar Zahlen, aber keine lesbaren Zeilen.
-    expect(panel).toContain(disziplin.name);
-    expect(panel).toContain("Rang 33");
+describe("Marktwert-/Verkaufspreis-Hover · wirklich gerendert", () => {
+  it("zeigt bei einem fremden Spieler mit Kader Verkaufsfaktor und Preis", () => {
+    // viewerTeamId ist null: der Spieler ist fuer den Betrachter fremd.
+    const { markup } = rendere({ mitHerleitung: true, mitVk: true });
+    expect(markup).toContain("Verkaufspreis — ");
+    expect(markup).toContain("Rang-Faktor");
+    expect(markup).toContain("Platz 5 von 40 in Bracket 4");
+    expect(markup).toContain("Rangbonus");
+    expect(markup).toContain("= Verkaufsfaktor");
+    expect(markup).not.toContain("Grundfaktor");
+    // Hauptzahl ist der Verkaufspreis, nicht der Marktwert.
+    expect(markup).toContain("40,5");
   });
 
-  it("nennt die Sammelzeile und die Summe, auf die alles hinauslaeuft", () => {
-    const { markup } = rendere(true);
-    const panel = schneidePanel(markup)!;
-    expect(panel).toContain("weitere Disziplinen");
-    // Die Ergebniszeile ist der Grund fuer den ganzen Hover: sie verbindet die Zerlegung mit der
-    // Zahl, die in der Spalte daneben steht.
-    expect(panel).toContain("Marktwert");
+  it("zeigt die Aufteilung nach Disziplin und Rang fuer niemanden mehr (Spoiler)", () => {
+    for (const mitVk of [true, false]) {
+      const { markup, disziplin } = rendere({ mitHerleitung: true, mitVk });
+      expect(markup).not.toContain("Marktwert — ");
+      expect(markup).not.toContain("weitere Disziplinen");
+      expect(markup).not.toContain("Rang 33");
+      expect(markup, "Disziplinname aus der Zerlegung darf nicht im Hover stehen").not.toContain(`${disziplin.name}</span>`);
+    }
   });
 
   it("steht vor dem Darueberfahren auf `hidden` — sichtbar wird es erst per Maus", () => {
-    const panel = schneidePanel(rendere(true).markup)!;
-    // Die Sichtbarkeit haengt an React-State; im statischen Rendern ist der Ausgangszustand zu.
-    // Geprueft wird hier, dass das Attribut ueberhaupt gesetzt wird — ein Panel ohne `hidden`
-    // stuende dauerhaft offen in der Tabelle.
-    expect(panel).toContain("hidden");
+    const { markup } = rendere({ mitHerleitung: false, mitVk: true });
+    const anfang = markup.indexOf('aria-label="Verkaufspreis ');
+    expect(anfang).toBeGreaterThan(0);
+    const oeffnend = markup.lastIndexOf("<div", anfang);
+    expect(markup.slice(oeffnend, anfang + 120)).toContain("hidden");
   });
 
-  it("laesst die Zelle unveraendert, wenn keine Zerlegung da ist", () => {
-    // Free Agent, nicht gescoutet, Saison-Archiv: dort gibt es keine Zerlegung, und dann darf auch
-    // kein leeres Panel im Markup stehen.
-    const { markup } = rendere(false);
-    expect(schneidePanel(markup)).toBeNull();
-  });
-
-  it("rendert den Marktwert der Zeile weiterhin, mit Panel wie ohne", () => {
-    // Der Hover darf die Zelle nicht ersetzen. Faellt das Panel weg, muss die Zahl trotzdem
-    // dastehen — `MwHover` gibt dann nur die Kinder zurueck.
-    for (const mitHerleitung of [true, false]) {
-      const { markup } = rendere(mitHerleitung);
-      expect(markup, `Marktwert-Spalte fehlt (mitHerleitung=${mitHerleitung})`).toContain("spm-mw");
-    }
+  it("rendert die Zelle weiterhin, auch ohne Verkaufsvorschau (freier Spieler: nur Marktwert, kein Panel)", () => {
+    const { markup } = rendere({ mitHerleitung: false, mitVk: false });
+    expect(markup).toContain("spm-mw");
+    expect(markup).not.toContain("Verkaufspreis — ");
   });
 });

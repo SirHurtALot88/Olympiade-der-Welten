@@ -31,7 +31,7 @@ describe("sell value / spielplan mutators / standings top-3 ui wiring", () => {
     expect(hookText).toContain("sellPreview");
     // Die Spielerseite rechnet die MW-Anzeige mit derselben Funktion wie der Zeilenbauer und die Sortierung folgt der gezeigten Zahl.
     expect(hookText.match(/resolveMwVkAnzeige\(/g)?.length).toBe(2);
-    expect(modellText).toContain("resolveMwVkAnzeige({ marketValue: mw, vkBrutto: row.sellPreview?.grossSalePrice, vkSichtbar: eigen })");
+    expect(modellText).toContain("resolveMwVkAnzeige({ marketValue: mw, vkBrutto: row.sellPreview?.grossSalePrice, vkSichtbar: !frei })");
     expect(tableText).toContain("return z.mwAnzeige.zahl;");
 
     expect(tableText).toContain('key: "mw"');

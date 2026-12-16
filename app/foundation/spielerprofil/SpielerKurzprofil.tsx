@@ -181,7 +181,7 @@ export default function SpielerKurzprofil({ data, onClose, onOpenFull, aktionen,
           </button>
           {merken.verfuegbar ? (
             <button type="button" className="spr-kn" aria-pressed={merken.gemerkt} onClick={merken.umschalten}>
-              {merken.gemerkt ? "Gemerkt" : "Merken"}
+              {merken.gemerkt ? "Gescoutet" : "Scouten"}
             </button>
           ) : null}
           <button type="button" className="spr-kn" onClick={() => onOpenFull()} data-testid="spielerkurzprofil-ganzes-profil">

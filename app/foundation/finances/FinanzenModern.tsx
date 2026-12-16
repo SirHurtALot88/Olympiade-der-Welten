@@ -16,7 +16,8 @@ import { Delta } from "@/components/foundation/broadcast/Delta";
 import { apronKonjunkturKurzhinweis } from "@/lib/finance/apron-konjunktur-hinweis";
 import { ledgerText } from "@/lib/finance/kontoauszug-texte";
 import { buildOperatingGuvHoverText } from "@/lib/finance/guv-breakdown";
-import { buildFinanzSeiteModell, type FinanzSeiteModell, type VerlaufPunkt } from "@/lib/finance/finanzseite-modell";
+import { buildFinanzSeiteModell, startAufteilung, type FinanzSeiteModell, type VerlaufPunkt } from "@/lib/finance/finanzseite-modell";
+import type { KontoauszugZeile } from "@/lib/finance/kontoauszug";
 import { ALLES_PUFFER_ANTEIL, pflichtKaderFuer, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
 import { vorstandFordertAlleAufEineKarte } from "@/lib/finance/vorstand-budget-aktionen";
@@ -204,6 +205,14 @@ function Kassenverlauf({
   );
 }
 
+/** Hover des Startbalkens: Netto-Startkasse aufgeteilt in Budget, Käufe und Verkäufe des Startfensters. */
+function startTip(zeilen: KontoauszugZeile[]): string {
+  const a = startAufteilung(zeilen);
+  const teile = [`Budget ${Cv(a.budget)}`, `Käufe ${Cv(a.kaeufe)}`, `Verkäufe ${Cv(a.verkaeufe)}`];
+  if (Math.abs(a.rest) > 0.004) teile.push(`Sonst ${Cv(a.rest)}`);
+  return ` · ${teile.join(" · ")}`;
+}
+
 function BewegungsBalken({ verlauf, gew, onWahl }: { verlauf: VerlaufPunkt[]; gew: number; onWahl: (i: number) => void }) {
   const n = verlauf.length;
   const maxBetrag = Math.max(1, ...verlauf.map((p) => Math.abs(p.bewegung)));
@@ -218,7 +227,7 @@ function BewegungsBalken({ verlauf, gew, onWahl }: { verlauf: VerlaufPunkt[]; ge
               type="button"
               className={`${p.gebucht ? "" : "is-prog "}${gew === i ? "is-gew" : ""}`}
               onClick={() => onWahl(i)}
-              data-bc-tip={`${p.art === "ende" ? "Saisonende" : p.art === "start" ? "Start" : `Spieltag ${p.label}`}: ${Cv(p.bewegung)}${p.gebucht ? "" : " (Prognose)"}`}
+              data-bc-tip={`${p.art === "ende" ? "Saisonende" : p.art === "start" ? "Start" : `Spieltag ${p.label}`}: ${Cv(p.bewegung)}${p.gebucht ? "" : " (Prognose)"}${p.art === "start" ? startTip(p.zeilen) : ""}`}
               aria-label={`${p.label}: ${Cv(p.bewegung)}`}
             >
               {Math.abs(p.bewegung) > 0.004 ? <i className={p.bewegung < 0 ? "is-minus" : ""} style={{ height: `${Math.max(4, h)}%` }} /> : null}

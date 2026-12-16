@@ -9,6 +9,7 @@ import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
 import { istOffeneForderung, offeneForderungenVon } from "@/lib/morale/forderungs-anzeige";
 import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { Tafel, geld, zahl } from "./bausteine";
+import { VerkaufswertMitVeraenderung } from "./VerkaufswertMitVeraenderung";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 
 export type VertragsAktionen = {
@@ -142,7 +143,9 @@ export function TabVertrag({
         </div>
         <div className="spr-zeile">
           <span>Verkaufswert (erwartet)</span>
-          <strong className="spr-t">{geld(data.transferContext.expectedSellValue, 1)}</strong>
+          <strong className="spr-t">
+            <VerkaufswertMitVeraenderung verkaufswert={data.transferContext.expectedSellValue} marktwert={data.marketValue} />
+          </strong>
         </div>
         {kader ? (
           <div className="spr-zeile" data-testid="spielerprofil-gehalt-kader">

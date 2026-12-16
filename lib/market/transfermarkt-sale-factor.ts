@@ -66,7 +66,7 @@ export const SALE_FACTOR_MIN_RANK_POOL = 8;
  * damit Stars nicht DEUTLICH unter MW verkauft werden (User-Vorgabe). Reduziert zugleich die
  * Buy-high/Sell-low-Reibung, die die Mehrsaison-Ökonomie deflationär macht. ENV-tunebar.
  */
-const MIN_SALE_FACTOR_FLOOR = Number(process.env.OLY_MIN_SALE_FACTOR ?? 0.65) || 0.65;
+export const MIN_SALE_FACTOR_FLOOR = Number(process.env.OLY_MIN_SALE_FACTOR ?? 0.65) || 0.65;
 
 const SALE_FACTOR_BRACKET_RANGES = {
   1: { minFactor: 0.35, maxFactor: 1.5 },

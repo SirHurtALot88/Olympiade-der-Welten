@@ -1116,7 +1116,10 @@
   color: var(--bc-gut);
 }
 .tsm-dz.s .w b {
-  color: #e08a7c;
+  color: #e8a255;
+}
+.tsm-dz.r .w b {
+  color: #e8695c;
 }
 .tsm-dz.e {
   border-color: rgba(127, 216, 255, 0.45);
