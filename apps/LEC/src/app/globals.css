@@ -495,6 +495,9 @@ table.bd tbody tr:last-child td { border-bottom: 0; }
 .bd-dt-trend.good { color: var(--good); }
 .bd-dt-trend.warn { color: var(--warn); }
 .bd-dt h4 { margin: 20px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.bd-verlauf th, .bd-verlauf td { padding: 5px 10px; white-space: nowrap; }
+.bd-verlauf th:first-child, .bd-verlauf td:first-child { padding-left: 4px; }
+.bd-verlauf th.r, .bd-verlauf td.r { text-align: right; }
 .bd-dt-t { width: 100%; min-width: 0; border-collapse: collapse; font-size: 12.5px; }
 .bd-dt-t th { text-align: left; font-weight: 500; color: var(--faint); padding: 3px 0; }
 .bd-dt-t td { padding: 5px 0; border-top: 1px solid var(--line); }

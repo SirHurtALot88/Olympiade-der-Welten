@@ -1,7 +1,10 @@
 import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { getPlayerGroesse } from "@/lib/data/playerSizeData";
+import { beziehungenVon, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
+import { spielerBeziehungenRegelAktivFuer } from "@/lib/resolve/spieler-beziehungen-regel";
 import { INJURY_PERFORMANCE_MULTIPLIER } from "@/lib/fatigue/fatigue-calibration";
 import type { ArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
+import { beziehungenFuerMotor, beziehungenStandFuerArena } from "@/lib/beziehungen/arena-beziehungen";
 import {
   buildFormMoralMultipliers,
   isFormMoralEnabled,
@@ -48,6 +51,18 @@ export type ArenaSpieler = {
    * den Default-Faktor 1.0 zurueck.
    */
   groesse: number | null;
+  /**
+   * BEZIEHUNGEN (B4, 15.12., lib/beziehungen/arena-beziehungen.ts): was dieser Spieler von anderen haelt, Name -> Zahl -1 (Erzfeind) bis +1 (Bund), nur Rivale/Freund und staerker. Der Kampf-Motor (TDM)
+   * schiebt damit Zielwahl und Unterstuetzung um hoechstens 0,3. NUR gesetzt, wenn der Stempel `spielerBeziehungenRegel` gilt und es wirksame Beziehungen gibt; sonst fehlt das Feld ganz.
+   */
+  beziehungen?: Record<string, number>;
+  /**
+   * BEZIEHUNGEN (15.12., Scheibe B3b, docs/design/beziehungen-b3b-zeitfahren-15-12.md): was dieser Spieler von anderen haelt, NUR Namen und Werte
+   * ab Rivale/Freund (|Wert| >= 30, -100..+100, gerichtet). Gesetzt nur, wenn die Regel `spielerBeziehungenRegel` gilt UND es solche Beziehungen gibt;
+   * sonst fehlt das Feld (der Kader ist dann Byte fuer Byte der alte). Der Motor liest es nur fuer Faeden, Einblender und das Verhalten im
+   * Rundfahrt-Feld (hinter dessen eigenem Stempel); gerechnet wird damit nirgends sonst.
+   */
+  bz?: Record<string, number>;
   /**
    * HEUTE VERLETZT (28.11., Mini-DM-Befund docs/design/kampf-tdm-minidm-28-11.md): `d` und `a` sind dann schon mit `faktor`
    * skaliert (INJURY_PERFORMANCE_MULTIPLIER). Der Motor rechnet damit nicht -- er zeigt es nur an (Eignung der Kachel = d/faktor,
@@ -140,6 +155,21 @@ function zuArenaSpieler(player: Player & { attributeSheetStats: NonNullable<Play
   };
 }
 
+/** Beziehungen ab Rivale/Freund eines Spielers als Name -> Wert (nur Namen, die es gibt); `null`, wenn es keine gibt. */
+function bezugsMap(
+  stand: NonNullable<ReturnType<typeof spielerBeziehungenVon>>,
+  playerId: string,
+  spielerById: ReadonlyMap<string, Player>,
+): Record<string, number> | null {
+  const aus: Record<string, number> = {};
+  for (const b of beziehungenVon(stand, playerId)) {
+    if (Math.abs(b.wert) < 30) continue;
+    const name = spielerById.get(b.zu)?.name;
+    if (name) aus[name] = b.wert;
+  }
+  return Object.keys(aus).length > 0 ? aus : null;
+}
+
 /**
  * Der komplette Kader eines Teams im Motor-Format, absteigend nach TDM-Eignung sortiert (der
  * Motor waehlt daraus je Disziplin selbst die richtige Untermenge — siehe dessen eigene
@@ -185,6 +215,15 @@ export function buildArenaTeam(
   // jeder Spieler exakt wie vorher (gleiche Referenz, kein Rechenschritt).
   const formMoral = isFormMoralEnabled() ? buildFormMoralMultipliers(gameState, teamId) : null;
   const gesperrt = verletzungsstand?.gesperrt;
+  // BEZIEHUNGEN (B4): nur hinter dem Stempel; Namen je ID einmal nachschlagen (nur eindeutige Namen, der Motor kennt Spieler nur nach Namen).
+  const beziehungsStand = beziehungenStandFuerArena(gameState);
+  const namenZaehler = new Map<string, number>();
+  if (beziehungsStand) for (const player of gameState.players) namenZaehler.set(player.name, (namenZaehler.get(player.name) ?? 0) + 1);
+  const eindeutigerName = (id: string): string | null => {
+    const name = spielerById.get(id)?.name;
+    return name && namenZaehler.get(name) === 1 ? name : null;
+  };
+  const beziehungen = spielerBeziehungenRegelAktivFuer(gameState) ? spielerBeziehungenVon(gameState) : null;
   for (const playerId of spielerIds) {
     if (gesperrt && gesperrt.size > 0 && gesperrt.has(`${teamId}::${playerId}`)) continue;
     const basisSpieler = spielerById.get(playerId);
@@ -193,6 +232,12 @@ export function buildArenaTeam(
     const player = override ? { ...basisSpieler, attributeSheetStats: override } : basisSpieler;
     if (!hatVollstaendigeAttribute(player)) continue;
     const arenaSpieler = zuArenaSpieler(player);
+    const beziehungenTdm = beziehungsStand ? beziehungenFuerMotor(beziehungsStand, playerId, eindeutigerName) : undefined;
+    if (beziehungenTdm) arenaSpieler.beziehungen = beziehungenTdm;
+    if (beziehungen) {
+      const bz = bezugsMap(beziehungen, playerId, spielerById);
+      if (bz) arenaSpieler.bz = bz;
+    }
     const signal = formMoral?.get(playerId);
     kader.push(signal ? scaleArenaPlayerByMultiplier(arenaSpieler, signal.multiplier) : arenaSpieler);
   }

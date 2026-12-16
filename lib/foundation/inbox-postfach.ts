@@ -43,6 +43,8 @@ const MARKT_QUELLEN = new Set(["scout_intel_pipeline", "roster_cash_transfer_win
 export function absenderFuerMeldung(item: GameInboxItem): PostfachAbsenderId {
   const quelle = item.source;
   if (quelle.startsWith("player_health_") || quelle === "player_return") return "teamarzt";
+  // Pflicht-Meldungen (16.12.): Verletzung schreibt der Teamarzt, die Sperre kommt vom Spieltag (Liga).
+  if (quelle === "ausfall_pflicht") return item.targetParams?.art === "verletzung" ? "teamarzt" : "spieltag";
   if (KABINE_QUELLEN.has(quelle) || quelle.startsWith("story:player_")) return "kabine";
   if (VORSTAND_QUELLEN.has(quelle) || item.itemId.startsWith("board_objective")) return "vorstand";
   if (quelle.startsWith("sponsor")) return "sponsor";

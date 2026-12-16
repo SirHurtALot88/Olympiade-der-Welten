@@ -1,0 +1,104 @@
+{
+ "brando": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true
+  },
+  "prompt": "Referee, a sports official of race Human. A very muscular shirtless adult man with short slicked-back dark hair, a square chiseled jaw and a confident grin. Bare broad chest and huge arms. He wears only a black and white striped armband on his upper arm, a silver whistle on a black cord around his neck, black trousers with a black belt and black sneakers. One hand holds up a yellow card. No hat, no weapon, no armour, no cape. Full body pixel art character, chibi proportions with a big head, standing upright facing the viewer (south), arms relaxed, feet shoulder-width apart, clean single color black outline, same look as a small 2D RPG sports official sprite",
+  "saat": 15501,
+  "zweck": "Brando Bizeps (Mensch, Showman), Sued-Standfigur nach Portrait brando-bizeps.png",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-15T17:25:19Z",
+  "gen_vorher": 1577.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1576.032,
+  "dateien": [
+   "brando.png"
+  ],
+  "groesse": [
+   80,
+   80
+  ]
+ },
+ "okto": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true
+  },
+  "prompt": "Referee, a sports official of race Half-giant. A huge broad bald adult man with pale blue-grey skin, a lumpy head and stubbled jaw. A wide white cloth blindfold is wrapped around his head over BOTH eyes. He wears a short-sleeved referee shirt with bold vertical black and white stripes, a yellow armband with three black dots on the upper arm, a tin whistle on a cord around his neck, black trousers and black boots. No hat, no weapon, no armour, no cape. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms relaxed, feet shoulder-width apart, clean single color black outline, same look as a small 2D RPG sports official sprite",
+  "saat": 15502,
+  "zweck": "Okto Binde (Halbriese, blind), Sued-Standfigur nach Portrait okto-binde.png",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-15T17:26:01Z",
+  "gen_vorher": 1576.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1575.032,
+  "dateien": [
+   "okto.png"
+  ],
+  "groesse": [
+   80,
+   80
+  ]
+ },
+ "brando2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true
+  },
+  "prompt": "Referee, a sports official of race Human. A very muscular shirtless adult man with short slicked-back dark hair, a square chiseled jaw and a confident grin. Bare broad chest and thick arms. He wears only a black and white striped armband on his upper arm, a shiny silver whistle on a black cord around his neck, black trousers with a black belt and black sneakers. One hand holds up a yellow card. No hat, no weapon, no armour, no cape. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms relaxed, feet shoulder-width apart, clean single color black outline, same look as a small 2D RPG sports official sprite",
+  "saat": 15503,
+  "zweck": "Brando Bizeps, zweiter Versuch: Chibi-Proportionen wie der Bestands-Schiri (brando war zu realistisch gestreckt)",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-15T17:26:15Z",
+  "gen_vorher": 1575.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1574.032,
+  "dateien": [
+   "brando2.png"
+  ],
+  "groesse": [
+   80,
+   80
+  ]
+ }
+}

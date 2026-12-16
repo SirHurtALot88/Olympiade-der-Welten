@@ -65,8 +65,8 @@ describe("Renner und Jetzt nachbestellen", () => {
     // gleiche Rechnung wie die Artikelseite: gewichtetes Tempo, hochgerechnet auf die Bestandstage
     expect(r.jetzt[0].tempoMonat).toBeCloseTo(verkaufstempoMonat(a.verkaeufe, 120, NOW), 1);
     expect(r.jetzt[0].leerSeitTage).toBe(200);
-    // ohne Bestandstage-Rechnung wäre das Tempo ein Drittel
-    expect(r.jetzt[0].tempoMonat).toBeGreaterThan(weightedMonthlyPace(a.verkaeufe, NOW) * 2);
+    // hochgerechnet auf die Bestandstage, aber höchstens auf das Doppelte (Deckel seit 15.12.)
+    expect(r.jetzt[0].tempoMonat).toBeCloseTo(weightedMonthlyPace(a.verkaeufe, NOW) * 2, 1);
   });
   it("Sortierung nach „entgeht je Woche“ absteigend", () => {
     const r = radar([
@@ -255,6 +255,14 @@ describe("Hilfen", () => {
     expect(bestandTage(0, [{ at: tageVor(40), before: 2, after: 0 }], null, NOW, 120)).toBe(80);
     // Fenster beginnt mitten in einer Leer-Zeit
     expect(bestandTage(4, [{ at: tageVor(500), before: 3, after: 0 }, { at: tageVor(100), before: 0, after: 4 }], null, NOW, 365)).toBe(100);
+  });
+  it("bestandTage: ein Verkauf in einer „leeren“ Strecke beweist Bestand (Bewegungen lückenhaft)", () => {
+    // Erste erfasste Bewegung 0 → 4 vor 30 Tagen, aber Verkäufe vor 300 und 120 Tagen: leer erst ab dem letzten Verkauf davor
+    const mv = [{ at: tageVor(30), before: 0, after: 4 }];
+    expect(bestandTage(4, mv, null, NOW, 365)).toBe(30);
+    expect(bestandTage(4, mv, null, NOW, 365, [{ soldAt: tageVor(300) }, { soldAt: tageVor(120) }])).toBe(275);
+    // Heute leer, letzter Verkauf vor 10 Tagen, Bewegung auf 0 schon vor 50 Tagen: leer erst seit dem Verkauf
+    expect(bestandTage(0, [{ at: tageVor(50), before: 1, after: 0 }], null, NOW, 120, [{ soldAt: tageVor(10) }])).toBe(110);
   });
   it("kartenName ohne Vorsatz, Set und Seltenheit", () => {
     expect(kartenName("Yu-Gi-Oh! SETX-DE001 Slifer der Himmelsdrache Ultra Rare DE")).toBe("Slifer der Himmelsdrache");

@@ -24,6 +24,10 @@ export const RARITY_NAMES = [
 /** Kuerzel in Chris' Titeln -> Seltenheitsname. Laengere zuerst pruefen. */
 const ALIASES: [string, string][] = [
   ["platinum secrare", "Platinum Secret Rare"],
+  ["platsec rare", "Platinum Secret Rare"],
+  ["platsec", "Platinum Secret Rare"],
+  ["secretr", "Secret Rare"],
+  ["str", "Starlight Rare"],
   ["platinum secr", "Platinum Secret Rare"],
   ["platsecr", "Platinum Secret Rare"],
   ["platsr", "Platinum Secret Rare"],
@@ -69,9 +73,15 @@ const boundary = (s: string) => new RegExp(`(?<![a-z0-9])${s.replace(/[.*+?^${}(
 const NAME_PATTERNS = RARITY_NAMES.map((n) => [n, boundary(rarityKey(n))] as const);
 const ALIAS_PATTERNS = ALIASES.map(([a, n]) => [n, boundary(a)] as const);
 
+const QC_VOR = /(?<![a-z0-9])(qcsr|qcscr|qcsecr|qcent|qcentury|quartercentury|quarter century)(?![a-z0-9])/;
+
 /** Seltenheitsname aus dem Angebotstitel, null wenn keiner erkennbar ist. */
 export function rarityFromTitle(title: string): string | null {
   const t = rarityKey(title).replace(/\s+/g, " ");
+  // Chris 15.12.2026: „25th QCSR Rare“, „QCent Sec Rare“, „QuarterCentury Secret Rare“ sind Quarter Century, nicht Rare/Secret Rare.
+  // Steht zusätzlich „Platinum“ im Titel, bleibt es bei der normalen Reihenfolge (unklar, lieber nichts umdeuten).
+  if (QC_VOR.test(t) && !/platinum/.test(t)) return "Quarter Century Secret Rare";
+  if (/(?<![a-z0-9])platsec(?![a-z0-9])/.test(t)) return "Platinum Secret Rare";
   for (const [name, re] of NAME_PATTERNS) if (re.test(t)) return name;
   for (const [name, re] of ALIAS_PATTERNS) if (re.test(t)) return name;
   return null;
@@ -92,5 +102,8 @@ export function parseSetCode(setCode: string): { prefix: string; number: string 
 export function rarityCandidates(name: string): string[] {
   const out = [name];
   if (name === "Ultimate Rare" || name === "Secret Rare" || name === "Collector's Rare") out.push(`Prismatic ${name}`);
+  // Sets mit Sonder-Seltenheiten: das Rare der Karte heisst dort Black/White Rare (Battle Pack), Gold Rare ist die Premium Gold Rare (Maximum Gold)
+  if (name === "Rare") out.push("Black/White Rare");
+  if (name === "Gold Rare") out.push("Premium Gold Rare");
   return out;
 }

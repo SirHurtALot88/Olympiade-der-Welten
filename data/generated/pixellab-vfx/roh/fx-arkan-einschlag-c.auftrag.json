@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once, no text. A dense arcane explosion seen in 2:1 isometric perspective: a bright white and magenta flash bursts into a large cluster of many glowing violet and pink energy shards, sparks and small star shapes flying outward in all directions, then fades into drifting violet sparkles, no ring, no circle, no grey, solid bright shapes, centered, about 64 pixels wide and 56 pixels tall.",
+ "artist": "lite",
+ "job": "5bd90d18-386f-4e39-979f-9dc66d88c765",
+ "effect_id": "76bb3547-33d6-4f11-b2f9-c82ad66b835e",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 56,
+  "w": 64
+ },
+ "frames": 10,
+ "fps": 14,
+ "loop": false,
+ "anchor": {
+  "x": 32,
+  "y": 28,
+  "kind": "origin"
+ },
+ "message": "A 64x56 arcane burst that plays once over about 0.7 s on a transparent background: a magenta flash blooms, a cluster of violet and pink shards and star shapes flies out in all directions, then drifting sparkles fade. The palette is limited to violet and pink with a pale highlight, and there is no ring or grey. The flash reads more pink than white, so the Detail or Tones sliders are worth trying if you want a hotter core.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=76bb3547-33d6-4f11-b2f9-c82ad66b835e"
+}

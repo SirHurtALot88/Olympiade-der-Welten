@@ -5,6 +5,7 @@
 import { chromium } from "playwright";
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
+import { pruefKader } from "./lib/pruefkader.mjs";
 
 const args = process.argv.slice(2);
 const flag = (n, d) => { const a = args.find((x) => x.startsWith("--" + n + "=")); return a ? a.slice(n.length + 3) : d; };
@@ -34,7 +35,7 @@ try {
   const ansehen = page.getByText(/Arena ansehen/).first();
   if (await ansehen.isVisible().catch(() => false)) { await ansehen.click().catch(() => undefined); await page.waitForTimeout(800); }
   await page.waitForFunction(() => window.__arena && window.__arena.setDisc && window.__arena.kulisseQa, null, { timeout: 120000 });
-  await page.evaluate((k) => { const a = window.__arena; if (a.arenaKern) a.arenaKern("neu"); a.setDisc("tdm"); a.kulisseQa(k); }, KULISSE);   // arenaKern "neu": der alte Spielstand CF1 hat den Stempel noch nicht (Aufnahme-Artefakt)
+  const fam = pruefKader(); await page.evaluate(([k, fam]) => { const a = window.__arena; if (a.arenaKern) a.arenaKern("neu"); if (fam) a.kaderSetzen({ heim: fam.heim.slice(0, 6), gast: fam.gast.slice(0, 6) }); a.setDisc("tdm"); a.kulisseQa(k); }, [KULISSE, fam]);   // 15.12.: Kader MIT Bild   // arenaKern "neu": der alte Spielstand CF1 hat den Stempel noch nicht (Aufnahme-Artefakt)
   await page.waitForTimeout(6000);
   const thema = await page.evaluate(() => window.__arena.tdmBuehne());
   console.log("buehne", JSON.stringify(thema));

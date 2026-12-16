@@ -72,7 +72,7 @@ describe("Vollbild", () => {
 
 describe("Meldungen und Mini-DM in der Vollflaeche", () => {
   it("der Toast \"Spieltag wird gewertet\" liegt nicht mehr ueber der Bedienleiste", () => {
-    expect(css).toMatch(/body:has\(\.oly-arena-buehne\[data-voll="1"\]\) \.foundation-action-feedback\.is-toast\{\s*bottom:auto;top:/);
+    expect(css).toMatch(/:root\[data-oly-arena-voll="1"\] body \.foundation-action-feedback\.is-toast\{\s*bottom:auto;top:/);
   });
   it("Mini-DM: Teamzeile statt Karten, Paarungsliste nicht mehr unter dem Fenster", () => {
     expect(css).toContain('[data-hud-pod="mini-dm"] #p2 #mdffaPaarungen{display:none}');

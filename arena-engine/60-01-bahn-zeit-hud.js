@@ -239,7 +239,7 @@
     const marginAnteil=BA().marginAnteil||0;
     let zeitBest=null, zeitSpanne=0;
     if(marginAnteil>0){
-      const fertigeZeiten=reihe.filter(u=>u.fertig!=null).map(zfRfWertZeit);
+      const fertigeZeiten=reihe.filter(u=>u.fertig!=null&&!u.raus).map(zfRfWertZeit);   // raus (nur Platzverweis im Zeitfahren, 61-14) gibt dem Feld keine Spanne
       if(fertigeZeiten.length){
         zeitBest=Math.min(...fertigeZeiten);
         zeitSpanne=Math.max(...fertigeZeiten)-zeitBest;
@@ -257,7 +257,7 @@
     reihe.forEach((u,i)=>{
       const rangP=N-i;
       let p=rangP;
-      if(marginAnteil>0&&zeitSpanne>0&&u.fertig!=null){
+      if(marginAnteil>0&&zeitSpanne>0&&u.fertig!=null&&!u.raus){
         const marginP=N-(zfRfWertZeit(u)-zeitBest)/zeitSpanne*(N-1);
         p=(1-marginAnteil)*rangP+marginAnteil*marginP;
         // BAHN-KONTAKT (H4b): Support-Impact des Helfers (Teil des Zeitgewinns des Geholfenen), dieselbe Funktion fuer Anzeige und Buchung.

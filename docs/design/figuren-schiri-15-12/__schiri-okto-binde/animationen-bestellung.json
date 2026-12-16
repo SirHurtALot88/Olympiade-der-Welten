@@ -1,0 +1,171 @@
+{
+ "slug": "__schiri-okto-binde",
+ "character_id": "44d6c768-5336-41be-8373-543f5f5fc8e5",
+ "schritte": [
+  {
+   "art": "walk",
+   "teil": "vorn",
+   "body": {
+    "character_id": "44d6c768-5336-41be-8373-543f5f5fc8e5",
+    "mode": "pixminimax",
+    "frame_count": 12,
+    "action_description": "walks forward with a steady confident stride, head tilted as if listening, arms swinging naturally, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a huge broad bald blue-grey half-giant referee with a white cloth blindfold over both eyes, a black and white vertically striped referee shirt, a yellow armband on the upper arm, a whistle on a cord, black trousers and boots",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "18:26:28",
+   "antwort": {
+    "background_job_ids": [
+     "35c59bf3-01ab-43c0-a120-bbea852dff38",
+     "cb6835ff-8122-4a02-8728-51391f7b9fd3"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "f9653a5c-7c83-4c64-979a-8753f664178e",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "f9653a5c-7c83-4c64-979a-8753f664178e",
+   "jobs": [
+    "35c59bf3-01ab-43c0-a120-bbea852dff38",
+    "cb6835ff-8122-4a02-8728-51391f7b9fd3"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "walk",
+   "teil": "nord",
+   "body": {
+    "character_id": "44d6c768-5336-41be-8373-543f5f5fc8e5",
+    "mode": "pixminimax",
+    "frame_count": 12,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks forward away from the camera with a steady confident stride, arms swinging naturally, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a huge broad bald half-giant referee with pale blue-grey skin seen from behind: broad back in a black and white vertically striped referee shirt, a yellow armband on the upper arm, black trousers and boots, the back of a bald head with a white cloth blindfold knot",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing upright with his back to the camera, arms hanging at his sides",
+    "animation_group_id": "f9653a5c-7c83-4c64-979a-8753f664178e"
+   },
+   "gesendet": "18:26:31",
+   "antwort": {
+    "background_job_ids": [
+     "57821691-9d2d-47cc-8d45-d4455f96223a"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "f9653a5c-7c83-4c64-979a-8753f664178e",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "f9653a5c-7c83-4c64-979a-8753f664178e",
+   "jobs": [
+    "57821691-9d2d-47cc-8d45-d4455f96223a"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "pfiff",
+   "teil": "vorn",
+   "body": {
+    "character_id": "44d6c768-5336-41be-8373-543f5f5fc8e5",
+    "mode": "pixminimax",
+    "frame_count": 12,
+    "action_description": "quickly raises one arm straight up high above his head with an open hand to signal a foul while putting the whistle to his mouth and blowing it, then holds the arm up",
+    "animation_name": "pfiff",
+    "subject_description": "a huge broad bald blue-grey half-giant referee with a white cloth blindfold over both eyes, a black and white vertically striped referee shirt, a yellow armband on the upper arm, a whistle on a cord, black trousers and boots",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "18:26:33",
+   "antwort": {
+    "background_job_ids": [
+     "11dbd1eb-2f40-4cfa-927f-ecdea054357b",
+     "be84fc28-d358-4cb2-81c3-c0227e4d5b03"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "ab199d0a-4eab-47a8-927d-a851282e5ec9",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "ab199d0a-4eab-47a8-927d-a851282e5ec9",
+   "jobs": [
+    "11dbd1eb-2f40-4cfa-927f-ecdea054357b",
+    "be84fc28-d358-4cb2-81c3-c0227e4d5b03"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "pfiff",
+   "teil": "nord",
+   "body": {
+    "character_id": "44d6c768-5336-41be-8373-543f5f5fc8e5",
+    "mode": "pixminimax",
+    "frame_count": 12,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: quickly raises one arm straight up high above his head with an open hand to signal a foul while blowing a whistle, then holds the arm up",
+    "animation_name": "pfiff",
+    "subject_description": "a huge broad bald half-giant referee with pale blue-grey skin seen from behind: broad back in a black and white vertically striped referee shirt, a yellow armband on the upper arm, black trousers and boots, the back of a bald head with a white cloth blindfold knot",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing upright with his back to the camera, arms hanging at his sides",
+    "animation_group_id": "ab199d0a-4eab-47a8-927d-a851282e5ec9"
+   },
+   "gesendet": "18:26:35",
+   "antwort": {
+    "background_job_ids": [
+     "c65f5707-0d84-4583-88e5-cbad5594de4b"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "ab199d0a-4eab-47a8-927d-a851282e5ec9",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "ab199d0a-4eab-47a8-927d-a851282e5ec9",
+   "jobs": [
+    "c65f5707-0d84-4583-88e5-cbad5594de4b"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  }
+ ],
+ "balance_vorher": 1543.0320713020901,
+ "summe_animationen": 6.0,
+ "balance_nachher": 1537.0320713020901
+}

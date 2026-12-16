@@ -33,7 +33,7 @@ export { setFoundationView } from "@/lib/foundation/foundation-navigation";
 export { prefetchFoundationPanel } from "@/lib/foundation/foundation-panel-prefetch";
 export { getLineupDraftSideCounts } from "@/lib/foundation/matchday-lineup-readiness";
 export { getPoolHeatClass } from "@/lib/foundation/player-league-heat";
-export { PLAYER_PROFILE_TABS } from "@/lib/foundation/player-profile-service";
+export { PLAYER_PROFILE_TABS, sichtbareProfilReiter } from "@/lib/foundation/player-profile-service";
 export { formatPpFormBonus } from "@/lib/foundation/pp-area-form-bonus";
 export { SEASON_TRANSITION_STATIC_STEPS } from "@/lib/foundation/tabs/foundation-page-types";
 export {

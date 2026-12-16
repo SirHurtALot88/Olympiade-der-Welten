@@ -68,6 +68,8 @@ export type LineupPlayerTableRow = {
   injuryStatus: "healthy" | "injured" | "recovering" | null;
   injuryRiskLabel: string | null;
   availabilityBlocker: string | null;
+  /** Karten-Sperre (16.12.): der blockierte Spieler ist gesperrt (Rot/fuenf Gelbe), nicht verletzt; nur fuer den Text. */
+  gesperrt?: boolean;
   demands: Array<{
     demandId: string;
     label: string;
@@ -1050,12 +1052,12 @@ export function buildTeamdeckCandidateEntries(input: {
         shortReason = player.selectedSides.join(" + ").toUpperCase();
       } else if (activeSlotCandidate?.blockReason) {
         groupKey = "blocked";
-        detail = formatLegacyLineupDragBlockReason(activeSlotCandidate.blockReason) ?? "Gerade nicht legal einsetzbar.";
+        detail = (player.gesperrt && activeSlotCandidate.blockReason === "player_injured_unavailable" ? "Gesperrt (Karten) — steht für diesen Spieltag nicht zur Verfügung." : null) ?? formatLegacyLineupDragBlockReason(activeSlotCandidate.blockReason) ?? "Gerade nicht legal einsetzbar.";
         // "Verletzt" statt "blockiert": In der Auswahlliste stand fuer JEDEN Sperrgrund dasselbe
         // Wort. Warum ein Spieler nicht geht, sah man erst im Hovertext — eine Verletzung war
         // damit vor dem Setzen nicht erkennbar, obwohl sie der haeufigste und wichtigste Grund
         // ist. Genau so gemeldet: "verletzungen muessen im ui direkt erkennbar sein".
-        shortReason = activeSlotCandidate.blockReason === "player_injured_unavailable" ? "Verletzt" : "blockiert";
+        shortReason = activeSlotCandidate.blockReason === "player_injured_unavailable" ? (player.gesperrt ? "Gesperrt" : "Verletzt") : "blockiert";
       } else if (istVerletztUndNichtEinsetzbar(player)) {
         /**
          * GEMELDET (`9ykeqt`, „Spieltag · Einsatzliste", Spielstand `swnjlk`, Saison 1, MD10):
@@ -1075,8 +1077,8 @@ export function buildTeamdeckCandidateEntries(input: {
          * „recovering" gehoert bewusst NICHT dazu: wer zurueck ist, darf spielen.
          */
         groupKey = "injured";
-        detail = "Verletzt — steht fuer diesen Spieltag nicht zur Verfuegung.";
-        shortReason = "Verletzt";
+        detail = player.gesperrt ? "Gesperrt (Karten) — steht für diesen Spieltag nicht zur Verfügung." : "Verletzt — steht fuer diesen Spieltag nicht zur Verfuegung.";
+        shortReason = player.gesperrt ? "Gesperrt" : "Verletzt";
       } else if (isElevatedFatigue(player.fatigueCount)) {
         groupKey = "fatigue";
         detail = `${formatFatigueImpactDetail(player.fatigueCount)} macht den Pick spürbar riskanter.`;

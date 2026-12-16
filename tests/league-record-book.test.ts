@@ -267,3 +267,33 @@ describe("Support im Rekordbuch (Teamhilfe)", () => {
     expect(saison?.kontext).toContain("2 Spielen");
   });
 });
+
+describe("Karten im Rekordbuch (Schiedsrichter, 16.12.)", () => {
+  const mitKonto = (konto: unknown) => {
+    const gs = spielstand([{ matchday: 1, teamId: "A", playerId: "p1", score: 10, rank: 1 }, { matchday: 1, teamId: "B", playerId: "p2", score: 9, rank: 2 }]);
+    return { ...gs, seasonState: { ...gs.seasonState, kartenKonto: konto } } as GameState;
+  };
+  it("ohne Kartenkonto entsteht kein Karten-Eintrag", () => {
+    const buch = buildLeagueRecordBook(mitKonto(null));
+    expect(buch.serien.some((e) => e.id.includes("cards"))).toBe(false);
+  });
+  it("meiste Karten der Saison und meiste Rote der Karriere", () => {
+    const z = (gelb: number, zeit: number, rot: number) => ({ gelb, zeit, rot });
+    const buch = buildLeagueRecordBook(
+      mitKonto({
+        version: 1,
+        sperren: [],
+        spieler: {
+          p1: { karriere: z(3, 0, 0), saisons: { "season-1": z(3, 0, 0) }, gelbOffen: 3, gelbOffenSaisonId: "season-1", sperren: 0 },
+          p2: { karriere: z(1, 1, 3), saisons: { "season-1": z(1, 1, 1) }, gelbOffen: 2, gelbOffenSaisonId: "season-1", sperren: 3 },
+        },
+      }),
+    );
+    const saison = buch.serien.find((e) => e.id === "most-cards-player-season");
+    expect(saison?.halter).toBe("Spieler p1");
+    expect(saison?.displayValue).toBe("3 Karten");
+    const rot = buch.serien.find((e) => e.id === "most-red-cards-career");
+    expect(rot?.halter).toBe("Spieler p2");
+    expect(rot?.displayValue).toBe("3 Rot");
+  });
+});

@@ -49,6 +49,8 @@ export interface LatestQuote {
   how?: string | null;
   /** Set-Code, nach dem der Marktwert gesucht wurde, wenn er vom Code im Titel abweicht (Name gilt). */
   usedCode?: string | null;
+  /** Cardmarket-Direktpfad der zugeordneten Version (aus dem Marktabgleich). */
+  cmPfad?: string | null;
 }
 
 /**

@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once, no text. An open shadow explosion seen in 2:1 isometric perspective: a dark purple flash bursts into irregular billowing clouds and ragged tongues of black and violet smoke flying outward in all directions with violet sparks, then dissolves into thin dark smoke, ragged cloud shapes only, centered, about 64 pixels wide and 56 pixels tall.",
+ "artist": "lite",
+ "job": "495a57de-ac14-4115-8225-fb9a84fcb581",
+ "effect_id": "cf640dd5-c69c-415d-82a5-deba8363a9cf",
+ "quoted": 1,
+ "generationen_abgerechnet": 2.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 56,
+  "w": 64
+ },
+ "frames": 10,
+ "fps": 12,
+ "loop": false,
+ "anchor": {
+  "x": 32,
+  "y": 28,
+  "kind": "origin"
+ },
+ "message": "A 64x56 one-shot shadow explosion: a violet flash bursts into ragged black-and-violet smoke clouds and tongues flying outward, with violet sparks, then thins into dark smoke over about 0.8 seconds. It uses a four-colour dark purple ramp, no outline, a transparent background and no text. I pulled the tongues in so they stay inside the canvas; the Tongues speed and count sliders control how far and how many they fly.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=cf640dd5-c69c-415d-82a5-deba8363a9cf"
+}

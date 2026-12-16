@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import type { FoundationNavAttentionMap } from "@/lib/foundation/foundation-nav-attention";
 import type { FoundationActivityItem } from "@/lib/foundation/foundation-activity-types";
@@ -170,6 +170,15 @@ export default function FoundationShell({
     return () => beobachter.disconnect();
   }, [istArena]);
   const arenaVoll = istArena && !arenaRahmen && buehneDa;
+  // BILDRATE (16.12.): rahmen.css fragte "Schiene eingeklappt UND Arena-Vollbild?" per :has() auf dem Layout; das zwingt den Browser bei jeder
+  // Aenderung in der Arena zur Stil-Neuberechnung der ganzen Seite. Gleicher Zustand jetzt als Attribut am Wurzelelement (gleiche Wirkung).
+  const arenaVollSchiene = arenaVoll && compactRail;
+  useLayoutEffect(() => {
+    if (!arenaVollSchiene) return undefined;
+    const wurzel = document.documentElement;
+    wurzel.setAttribute("data-oly-shell-arena-rail", "1");
+    return () => wurzel.removeAttribute("data-oly-shell-arena-rail");
+  }, [arenaVollSchiene]);
   const verlasseArena = useCallback(() => {
     const ziel = vorherigeAnsicht.current && vorherigeAnsicht.current !== "matchdayArena" && vorherigeAnsicht.current !== "battleArena" ? vorherigeAnsicht.current : "homeV2";
     onNavigate(ziel);

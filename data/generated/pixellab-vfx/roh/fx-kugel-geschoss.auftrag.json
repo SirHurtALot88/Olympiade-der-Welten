@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A musket bullet flying to the right: a small round lead bullet with a bright glint and a thin grey smoke trail and a few sparks behind it, about 64 pixels wide and 24 pixels tall, the trail and sparks animate and change shape in every frame.",
+ "artist": "lite",
+ "job": "bf0e4481-24f1-4602-a4d1-4dfc8ea191e2",
+ "effect_id": "f5323e5c-b77f-4c1f-bbfc-27609b549ef9",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 24,
+  "w": 64
+ },
+ "frames": 12,
+ "fps": 12,
+ "loop": true,
+ "anchor": {
+  "x": 32,
+  "y": 12,
+  "kind": "origin"
+ },
+ "message": "A 64x24 chunky 16-bit musket bullet: a small dark-outlined lead round with a white glint, flying right, with a thin grey smoke trail and orange-yellow sparks streaming behind it. It loops seamlessly over 12 frames at 12 fps on a transparent background, and the trail and sparks change shape every frame. Sparks and smoke are the parts to tweak (their count and speed sliders in the recipe) if you want a longer or denser trail.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=f5323e5c-b77f-4c1f-bbfc-27609b549ef9"
+}

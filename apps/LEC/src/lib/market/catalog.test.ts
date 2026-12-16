@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCatalogIndex, resolveMarket, type CmPrice, type RarityMap } from "./catalog";
+import { buildCatalogIndex, cardmarketPfadFuerProdukt, resolveMarket, type CmPrice, type RarityMap } from "./catalog";
 
 const price = (idProduct: number, avg7: number | null, extra: Partial<CmPrice> = {}): CmPrice => ({
   idProduct, avg: null, low: null, trend: null, avg1: null, avg7, avg30: null, ...extra,
@@ -92,9 +92,12 @@ describe("25th-Anniversary-Neuauflage gegen Original (LOB, MRD ...)", () => {
   it("-DE im Set-Code = Neuauflage", () => {
     expect(resolveMarket(idx, "LOB-DE008", "Yu-Gi-Oh! LOB-DE008 Karte 8 Super Rare NM", {})).toMatchObject({ quality: "eindeutig", idProduct: 2007, edition: "25th" });
   });
-  it("alter Code mit G (auch ohne erkannten Set-Code im Artikel) = Original", () => {
-    expect(resolveMarket(idx, null, "Yu-Gi-Oh! LOB-G008 Karte 8 Super Rare NM", {})).toMatchObject({ quality: "eindeutig", idProduct: 1007, edition: "original" });
-    expect(resolveMarket(idx, null, "Yu-Gi-Oh! LOB-E008 Card 8 Super Rare NM", {})).toMatchObject({ idProduct: 1007 });
+  it("alter Code mit G oder E (auch ohne erkannten Set-Code im Artikel): 25th ist der Benchmark (Chris 16.12.)", () => {
+    expect(resolveMarket(idx, null, "Yu-Gi-Oh! LOB-G008 Karte 8 Super Rare NM", {})).toMatchObject({ quality: "eindeutig", idProduct: 2007, edition: "25th" });
+    expect(resolveMarket(idx, null, "Yu-Gi-Oh! LOB-E008 Card 8 Super Rare NM", {})).toMatchObject({ idProduct: 2007 });
+  });
+  it("auch -EN im Set-Code nimmt die 25th-Version", () => {
+    expect(resolveMarket(idx, "LOB-EN008", "Yu-Gi-Oh! LOB-EN008 Karte 8 Super Rare NM", {})).toMatchObject({ idProduct: 2007, edition: "25th" });
   });
 });
 
@@ -110,5 +113,84 @@ describe("Set-Zuordnung ueber die Kartenliste (Jaccard)", () => {
   it("waehlt die Expansion, deren Kartenliste dem Set gleicht, nicht das Sammelset", () => {
     const idx = buildCatalogIndex(cards as never, products as never, []);
     expect(idx.expansionsByPrefix.get("SETA")).toEqual([1]);
+  });
+});
+
+describe("resolveMarket: Rang-Rueckfall fuer Sets ohne rarityMap", () => {
+  const ygoNeu = [
+    {
+      name: "Neue Karte A",
+      card_sets: [
+        { set_code: "NEUS-EN008", set_rarity: "Ultra Rare" },
+        { set_code: "NEUS-EN008", set_rarity: "Starlight Rare" },
+        { set_code: "NEUS-EN008", set_rarity: "Grand Master Rare" },
+        { set_code: "NEUS-EN008", set_rarity: "New" },
+      ],
+    },
+    {
+      name: "Neue Karte B",
+      card_sets: [
+        { set_code: "NEUS-EN043", set_rarity: "Secret Rare" },
+        { set_code: "NEUS-EN043", set_rarity: "Starlight Rare" },
+        { set_code: "NEUS-EN043", set_rarity: "Ultra Rare" },
+      ],
+    },
+  ];
+  const prods = [
+    ...[10, 11, 12, 13].map((id) => ({ idProduct: id, name: "Neue Karte A", idExpansion: 900 })),
+    ...[20, 21, 22].map((id) => ({ idProduct: id, name: "Neue Karte B", idExpansion: 900 })),
+  ];
+  const prs = [price(10, 0.4), price(11, 30), price(12, 200), price(13, null), price(20, 0.8), price(21, 1.3), price(22, 28)];
+  const idx = buildCatalogIndex(ygoNeu, prods, prs);
+
+  it("waehlt die niedrigste Stufe eindeutig", () => {
+    expect(resolveMarket(idx, "NEUS-DE008", "X Ultra Rare NM", {})).toMatchObject({ quality: "eindeutig", idProduct: 10, how: "seltenheit", rang: true });
+  });
+  it("ordnet drei verschiedene Stufen nach Preis zu", () => {
+    expect(resolveMarket(idx, "NEUS-DE043", "X Secret Rare NM", {})).toMatchObject({ quality: "eindeutig", idProduct: 21, rang: true });
+    expect(resolveMarket(idx, "NEUS-DE043", "X Starlight Rare NM", {})).toMatchObject({ quality: "eindeutig", idProduct: 22 });
+  });
+  it("gleiche Stufe: nur die Spanne der betroffenen Produkte", () => {
+    expect(resolveMarket(idx, "NEUS-DE008", "X Starlight Rare NM", {})).toMatchObject({ quality: "mehrdeutig", why: "rang_mehrdeutig", variants: 2, trendMin: 30, trendMax: 200 });
+  });
+  it("Seltenheit nicht im Set: weiter die Spanne ueber alle", () => {
+    expect(resolveMarket(idx, "NEUS-DE043", "X Super Rare NM", {})).toMatchObject({ quality: "mehrdeutig", why: "nicht_in_zuordnung", variants: 3 });
+  });
+});
+
+
+describe("cardmarketPfadFuerProdukt", () => {
+  const y = [{ name: "Karte Z", card_sets: [{ set_code: "RA03-EN001", set_name: "Quarter Century Bonanza", set_rarity: "Ultra Rare" }, { set_code: "RA03-EN001", set_name: "Quarter Century Bonanza", set_rarity: "Secret Rare" }] }];
+  const pr = [{ idProduct: 5, name: "Karte Z", idExpansion: 1 }, { idProduct: 9, name: "Karte Z", idExpansion: 1 }];
+  const i = buildCatalogIndex(y, pr, [price(5, 1), price(9, 5)]);
+  it("baut Expansion/Name-V<n>-Seltenheit nach idProduct-Rang (nur bestaetigte Expansionen)", () => {
+    expect(cardmarketPfadFuerProdukt(i, 9, "RA03", "Secret Rare")).toBe("Quarter-Century-Bonanza/Karte-Z-V2-Secret-Rare");
+  });
+  it("unbestaetigte Expansion (z. B. MVP1, CRMS): kein Pfad, es bleibt bei der Suche", () => {
+    expect(cardmarketPfadFuerProdukt(i, 9, "MVP1", "Secret Rare")).toBeNull();
+  });
+});
+
+describe("resolveMarket: mehrere Drucke derselben Seltenheit", () => {
+  const y = [{ name: "Doppelkarte", card_sets: [{ set_code: "DOPP-EN001", set_rarity: "Secret Rare" }, { set_code: "DOPP-EN001", set_rarity: "Ultra Rare" }] }];
+  const pr = [1, 2, 3].map((id) => ({ idProduct: 100 + id, name: "Doppelkarte", idExpansion: 7 }));
+  const idx = buildCatalogIndex(y, pr, [price(101, 1.0), price(102, 2.0), price(103, 0.2)]);
+  const map: RarityMap = { DOPP: { "001": { "secret rare": [101, 102], "ultra rare": 103 } } };
+  it("v-Nummer im Titel waehlt den n-ten Druck nach idProduct", () => {
+    expect(resolveMarket(idx, "DOPP-DE001", "X Secret Rare NM v2", map)).toMatchObject({ quality: "eindeutig", idProduct: 102, mehrere: "v-nummer" });
+  });
+  it("ohne v-Nummer gilt der Mittelwert", () => {
+    const r = resolveMarket(idx, "DOPP-DE001", "X Secret Rare NM", map);
+    expect(r).toMatchObject({ quality: "eindeutig", mehrere: "mittel" });
+    expect((r as { price: CmPrice }).price.avg7).toBe(1.5);
+  });
+});
+
+describe("resolveMarket: Kandidaten mit fast gleichem Preis", () => {
+  it("gibt den Mittelwert statt der Spanne", () => {
+    const y = [{ name: "Zwilling", card_sets: [{ set_code: "ZWIL-EN001", set_rarity: "Secret Rare" }] }];
+    const pr = [{ idProduct: 11, name: "Zwilling", idExpansion: 3 }, { idProduct: 12, name: "Zwilling", idExpansion: 3 }];
+    const idx = buildCatalogIndex(y, pr, [price(11, 0.23), price(12, 0.27)]);
+    expect(resolveMarket(idx, "ZWIL-DE001", "X NM", {})).toMatchObject({ quality: "eindeutig", mehrere: "mittel" });
   });
 });

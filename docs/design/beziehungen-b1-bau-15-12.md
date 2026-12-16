@@ -1,0 +1,12 @@
+# Spieler-Beziehungen, Scheibe B1 Kern (Bau, 15.12.)
+
+Konzept: `docs/design/beziehungen-15-12.md` (PR #2329). B1 ist **nur Datenhaltung**, keine Wirkung auf Entscheidungen, Moral oder Wertung.
+
+- **Daten:** `seasonState.spielerBeziehungen` = `{ version: 1, von: { A: { B: { laufend, narbe, begegnet? } } } }`, gerichtet (A sieht B). Wert = laufend + Narbe, −100..+100; Narbe höchstens ±40; höchstens 8 je Spieler (die schwächste ohne Narbe fliegt raus). Reines JSON, geht ohne Umweg durch Speichern/Laden (die Ablage packt den ganzen Spielstand ohnehin).
+- **Code:** `lib/beziehungen/spieler-beziehungen.ts` (rein, unveränderlich): `beziehungFuer(stand, a, b)`, `stufeVon`, `beziehungenVon`, `bucheBeziehung`, `bucheBeziehungPaar`, `narbeAbbauen`, `verblasseSpielerBeziehungen`, `startSpielerBeziehungen`, `stempleSpielerBeziehungen`. Stufen: Erzfeind ≤ −60, Rivale ≤ −30, Reibung ≤ −10, Fremd, Bekannter ab +10, Freund ab +30, Bund ab +60. Farbe Bund `#4da3ff` (`sf-blau`).
+- **Verblassen:** zum Saisonwechsel (`lib/season/preseason-workflow-service.ts`) laufender Anteil ×0,85, ohne Begegnung in der Saison ×0,7; Narbe bleibt; Reste unter 10 ohne Narbe fallen weg. Narbe baut nur `narbeAbbauen` ab (5 je großes Gegenereignis), nie die Zeit.
+- **Start (Chris 15.12.):** alles 0, außer Story-Paare in `data/source/spieler-startbeziehungen.json`; dort steht heute nur **Kiti und Kati** (Bund, laufend +25, Narbe +40, beide Richtungen). Weitere Paare trägt Chris dort nach.
+- **Stempel:** `seasonState.spielerBeziehungenRegel`, `lib/resolve/spieler-beziehungen-regel.ts`, Abfrage `spielerBeziehungenRegelAktivFuer(gs, matchdayId)`. Neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel. **Server-Standard aus** (`OLY_SPIELER_BEZIEHUNGEN` in compose `:-alt`); Freischalten `=neu`, Rückweg `=alt`, Notbremse `=aus-sofort`. Bei „aus“ legt das Spiel keinen Stand an und bucht nichts.
+- **Eingehängt** (`stempleSpielerBeziehungen`): `lib/game/neues-spiel-regelstand.ts`, `lib/persistence/save-repository.ts` (Laden), `lib/resolve/legacy-matchday-result-apply-service.ts`; `scripts/pruefe-saisonwechsel-stempel.ts` kennt die Regel.
+- **Geprüft:** `tests/spieler-beziehungen-kern.test.ts`, `tests/spieler-beziehungen-regel-stempel.test.ts`; Fingerabdruck der Wertung gleich Soll (GESAMT `c955c324e0e6`); Stempel-Skript `neu` 0 Fehler.
+- **Noch nicht:** Ereignisse buchen (B2), Anzeige (B3), Arena-Baustein (B3b), jede Wirkung (B4 bis B7). Keine Größenmessung am Live-Stand nötig: ohne Ereignisse liegt nur das Kiti-Kati-Paar (zwei Zeilen) im Spielstand.

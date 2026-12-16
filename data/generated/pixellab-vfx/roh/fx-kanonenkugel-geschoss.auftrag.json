@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A cannonball flying to the right: a big round black iron cannonball with a shiny highlight, a burning fuse spark and a trail of grey smoke and embers behind it, about 64 pixels wide and 24 pixels tall, the trail and sparks animate and change shape in every frame.",
+ "artist": "lite",
+ "job": "6376d745-3f37-4a84-96ae-c0229dc3fa65",
+ "effect_id": "db65bd75-7575-4312-9fd5-79330e6cf729",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 24,
+  "w": 64
+ },
+ "frames": 12,
+ "fps": 12,
+ "loop": true,
+ "anchor": {
+  "x": 32,
+  "y": 12,
+  "kind": "origin"
+ },
+ "message": "A 64x24 looping cannonball: a black iron ball with a top-left highlight, flying right with a flickering fuse spark on its top, a trail of grey smoke puffs streaming back, and orange embers cooling as they drift. The trail and sparks change shape every frame and the loop is seamless at 12 fps. The background is transparent, with no text. Sliders for the smoke density and the ember count would be the next things to tune if you want a denser trail.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=db65bd75-7575-4312-9fd5-79330e6cf729"
+}

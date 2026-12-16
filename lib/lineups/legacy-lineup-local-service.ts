@@ -742,6 +742,7 @@ function buildContextFromGameState(gameState: GameState, params: LegacyLineupKey
       injuryRiskProjection,
       belastungsBasis,
       availabilityBlocker: availability.blocker,
+      ...(availability.gesperrt ? { gesperrt: availability.gesperrt } : {}),
       form: player.form ?? null,
       traitsPositive: player.traitsPositive ?? [],
       traitsNegative: player.traitsNegative ?? [],
@@ -951,10 +952,20 @@ function buildContextFromGameState(gameState: GameState, params: LegacyLineupKey
         lineupId: existingDraftLineupId,
       }),
       // Plus/Minus-Stempel der angefragten Saison (params.seasonId), nicht der aktuellen: ein Stempel einer anderen Saison zaehlt nicht.
-      formMoralRegeln: resolveFormMoralRegeln(undefined, {
-        scenarioMeta: normalizedGameState.scenarioMeta,
-        seasonState: { seasonId: params.seasonId, formkartenRegel: normalizedGameState.seasonState.formkartenRegel },
-      }),
+      formMoralRegeln: resolveFormMoralRegeln(
+        undefined,
+        {
+          scenarioMeta: normalizedGameState.scenarioMeta,
+          season: normalizedGameState.season,
+          seasonState: {
+            seasonId: params.seasonId,
+            matchdayResults: normalizedGameState.seasonState.matchdayResults,
+            formkartenRegel: normalizedGameState.seasonState.formkartenRegel,
+            formkartenStaerke: normalizedGameState.seasonState.formkartenStaerke,
+          },
+        },
+        params.matchdayId,
+      ),
       formCardPlans: (normalizedGameState.seasonState.formCardPlans ?? []).filter(
         (plan) => plan.seasonId === params.seasonId && plan.teamId === params.teamId,
       ),

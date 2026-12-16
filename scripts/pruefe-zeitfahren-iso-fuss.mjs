@@ -33,7 +33,7 @@ try {
   });
   await seite.evaluate(() => document.getElementById("play").click());
   await warteAufAnpfiff(seite);
-  await seite.evaluate(() => window.__arena.testKader({ heim: ["Draco", "Lava Golem", "Krolach", "Johanna", "Gram", "King Arlen Morgolor"], gast: ["Camille", "Xelara", "Abu T", "Akali", "Alyssa", "Amber"] }));
+  await seite.evaluate(() => window.__arena.testKader({ heim: ["Draco", "Lava Golem", "Krolach", "Johanna", "Gram", "King Arlen Morgolor"], gast: ["Camille", "Xelara", "Abu-T", "Akali", "Alyssa", "Amber"] }));
   const tempo = () => seite.evaluate(() => (document.getElementById("spd")?.textContent || "").trim());
   for (let i = 0; i < 6 && !(await tempo()).includes("4×"); i++) await seite.evaluate(() => document.getElementById("spd").click());
   await seite.waitForFunction(() => window.__arena.zfProbe().done, null, { timeout: 900000, polling: 200 });

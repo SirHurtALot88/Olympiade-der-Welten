@@ -22,6 +22,8 @@ import { KlasseIkon } from "@/app/foundation/ClassIcon";
 import { getPlayerPortraitInitials, getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { figurPoseUrl, getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
 import { SpielerKreis, porträtUrlFuer } from "./SpielerKreis";
+import { ZusammenhaltPanel } from "./ZusammenhaltPanel";
+import { zusammenhaltFuer } from "@/lib/beziehungen/beziehungen-anzeige";
 import {
   GOLD_TOLERANZ,
   goldPruefung,
@@ -50,7 +52,7 @@ import { berechneSlotAufschlag, type MatchdayIntensityStage } from "@/lib/lineup
 import { VORSTELLUNG_FOOTBALL_SLOT_SKALA } from "@/lib/foundation/battle-arena/arena-vorstellung-tafel";
 import { normalisiereStrategie, strategieVorlagenFuer } from "@/lib/lineups/strategie-vorlagen";
 import { BREAKING_DISCIPLINE_ID, BREAKING_WAFFEN } from "@/lib/lineups/breaking-waffen";
-import { kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
+import { kapitaenGleichFuer, kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
 import {
   arenaMutatorTreffer,
@@ -119,6 +121,17 @@ const SPERRTEXT: Record<string, string> = {
   captain_not_allowed: "Captain der anderen Seite",
   slot_rule_not_fulfilled: "kein Wert hier",
 };
+
+/** Ausfall-Zeichen (16.12.): rotes Kreuz = verletzt, rote Karte = gesperrt (Karten-Sperre). Nur Anzeige. */
+function AusfallZeichen({ gesperrt, klasse = "", testid }: { gesperrt: boolean; klasse?: string; testid?: string }) {
+  return gesperrt ? (
+    <span className={`elm-aus elm-aus--karte ${klasse}`} role="img" aria-label="Gesperrt" data-bc-tip="Gesperrt (Rote Karte oder fünf Gelbe): nicht einsetzbar, Training läuft weiter" data-testid={testid} />
+  ) : (
+    <span className={`elm-aus elm-aus--kreuz ${klasse}`} role="img" aria-label="Verletzt" data-bc-tip="Verletzt: nicht einsetzbar" data-testid={testid}>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v4h4v4h-4v4H6v-4H2V6h4z" fill="#fff" /></svg>
+    </span>
+  );
+}
 
 function Por({ url, name, klasse }: { url?: string | null; name: string; klasse: string }) {
   const [fehler, setFehler] = useState(false);
@@ -294,7 +307,7 @@ export default function EinsatzlisteModern(props: Props) {
   } = props;
 
   const [seite, setSeite] = useState<Seite>("d1");
-  const [kontextTab, setKontextTab] = useState<"rolle" | "gegner" | "pruefung" | "formmoral" | "karten" | "ausruestung">("rolle");
+  const [kontextTab, setKontextTab] = useState<"rolle" | "gegner" | "pruefung" | "formmoral" | "karten" | "ausruestung" | "zusammenhalt">("rolle");
   const [blatt, setBlatt] = useState<null | "kader" | "kontext">(null);
   const [waffenOffen, setWaffenOffen] = useState<Seite | null>(null);
   const [steuerungOffen, setSteuerungOffen] = useState(false);
@@ -368,6 +381,15 @@ export default function EinsatzlisteModern(props: Props) {
     (id: string) => rosterCardByActivePlayerId.get(id)?.name ?? getSelectedOptionMeta(id)?.name ?? "Spieler",
     [rosterCardByActivePlayerId, getSelectedOptionMeta],
   );
+
+  /** B3 (16.12.): Zusammenhalt der Seite, null ohne Beziehungs-Stand (Regel aus): dann kein Reiter. Reine Anzeige. */
+  const zusammenhalt = useMemo(() => {
+    const ids = slotsJeSeite[seite]
+      .map((slot) => selections[slot.key])
+      .map((aid) => (aid ? rosterCardByActivePlayerId.get(aid)?.id : null))
+      .filter((id): id is string => Boolean(id));
+    return zusammenhaltFuer(context?.gameState, ids);
+  }, [context?.gameState, slotsJeSeite, seite, selections, rosterCardByActivePlayerId]);
 
   const platzVonSpieler = useMemo(() => {
     const karte = new Map<string, string>();
@@ -612,6 +634,8 @@ export default function EinsatzlisteModern(props: Props) {
     wert: number | null;
     delta: number | null;
     sperre: string | null;
+    /** Verletzt oder Karten-Sperre (Ausfall-Zeichen). */
+    ausfall: boolean;
     platz: string | null;
     disz: number | null;
     last: number | null;
@@ -628,13 +652,14 @@ export default function EinsatzlisteModern(props: Props) {
         const asc = eintrag.activeSlotCandidate;
         const wert = fokusSlot ? (platzWert(id, fokusSlot.key) ?? asc?.projectedScore ?? null) : null;
         const grund = asc?.blockReason ?? null;
-        const hart = grund && grund !== "already_assigned_other_discipline" ? (SPERRTEXT[grund] ?? "gesperrt") : null;
+        const hart = grund && grund !== "already_assigned_other_discipline" ? (grund === "player_injured_unavailable" && eintrag.player.gesperrt ? "gesperrt (Karte)" : (SPERRTEXT[grund] ?? "gesperrt")) : null;
         gesehen.set(id, {
           id,
           karte: eintrag.player,
           wert,
           delta: wert != null && fokusWert != null && fokusBesetzer && fokusBesetzer !== id ? Number((wert - fokusWert).toFixed(1)) : null,
           sperre: hart,
+          ausfall: grund === "player_injured_unavailable",
           platz: platzVonSpieler.get(id) ?? null,
           disz: fokusSlot ? eignung(id, fokusSlot.disciplineSide) : null,
           last: eintrag.player.fatigueCount ?? null,
@@ -973,7 +998,7 @@ export default function EinsatzlisteModern(props: Props) {
     const heuteVerletzt = heuteVerletztGebucht.has(spieler.id);
     const w = kartenWirkungJeSeite[slot.disciplineSide];
     const z = kartenFuerSpieler(slot.disciplineSide, spieler.id);
-    const kapitaen = kapitaenArenaZuschlagFuer({ gameState: gs, isCaptain: captains[slot.disciplineSide] === aid, eignung: basis, disciplineId: slot.disciplineId, heuteVerletzt });
+    const kapitaen = kapitaenArenaZuschlagFuer({ gameState: gs, isCaptain: captains[slot.disciplineSide] === aid, eignung: basis, disciplineId: slot.disciplineId, heuteVerletzt, matchdayId: context?.matchday?.id ?? context?.matchdayId ?? null });
     return rechneArenaWert({
       disciplineId: slot.disciplineId,
       basis,
@@ -982,6 +1007,7 @@ export default function EinsatzlisteModern(props: Props) {
       formkarte: w?.buchung.gebucht && z ? z.summe : 0,
       kapitaen,
       kapitaenHalbiert: heuteVerletzt && kapitaenVerletzungHalbiert(gs),
+      kapitaenGleich: kapitaenGleichFuer(gs, context?.matchday?.id ?? context?.matchdayId ?? null),
       mutatorTreffer: arenaMutatorTreffer(spieler, mutatorWurf?.[slot.disciplineSide] ?? null),
       ausruestung: ausruestungVon(spieler.id, slot.disciplineId)?.eignungDelta ?? 0,
       saisonKapitaen: kapitaensFormJeSeite[slot.disciplineSide]?.jeSpieler.get(spieler.id)?.summe ?? 0,
@@ -1255,7 +1281,7 @@ export default function EinsatzlisteModern(props: Props) {
     const vsLast = vorschauId ? belastungFuer(vorschauId, slot.key) : null;
     const vsWert = vorschauId ? platzWert(vorschauId, slot.key) : null;
     const vsSpielbar = vorschauId ? kannSpielen(vorschauId, slot.key) : false;
-    const klassen = ["elm-slot", id ? "" : "is-offen", ist ? "is-gew" : "", zieht && kannBedienen ? "is-ziel" : "", hatFehler ? "is-fehl" : "", vorschauId ? "has-vs" : ""].filter(Boolean).join(" ");
+    const klassen = ["elm-slot", id ? "" : "is-offen", ist ? "is-gew" : "", zieht && kannBedienen ? "is-ziel" : "", hatFehler ? "is-fehl" : "", id !== "" && verletzte.has(id) ? "is-verl" : "", vorschauId ? "has-vs" : ""].filter(Boolean).join(" ");
     return (
       <div
         key={slot.key}
@@ -1295,6 +1321,7 @@ export default function EinsatzlisteModern(props: Props) {
           }
         }}
       >
+        {id !== "" && verletzte.has(id) ? <AusfallZeichen gesperrt={Boolean(karte?.gesperrt)} klasse="elm-aus--slot" testid={`elm-ausfall-${slot.key}`} /> : null}
         {istGold ? <i className="elm-slot__raute" data-bc-tip="Bestbesetzung: So stellt die beste Verteilung des ganzen Kaders diesen Platz." /> : null}
         {verschenkt ? <i className="elm-slot__raute is-leer" data-bc-tip={`Bestbesetzung verschenkt: Diese Besetzung kostet die Gesamtverteilung ${f1(kosten)}.`} /> : null}
         {karte && !porträtUrlFuer(karte.id, karte.portraitUrl) ? <FeldFigur spielerId={karte.id} blick="east" klasse="elm-slot__fig" /> : null}
@@ -1414,7 +1441,12 @@ export default function EinsatzlisteModern(props: Props) {
     {
       key: "por",
       breite: "32px",
-      render: (z) => <Por klasse="elm-kz__por" url={z.karte.portraitUrl} name={z.karte.name} />,
+      render: (z) => (
+        <span className="elm-kz__porw">
+          <Por klasse="elm-kz__por" url={z.karte.portraitUrl} name={z.karte.name} />
+          {z.ausfall ? <AusfallZeichen gesperrt={Boolean(z.karte.gesperrt)} klasse="elm-aus--kader" testid={`elm-kader-ausfall-${z.id}`} /> : null}
+        </span>
+      ),
     },
     {
       key: "name",
@@ -1858,6 +1890,7 @@ export default function EinsatzlisteModern(props: Props) {
     );
   })();
 
+  const zusammenhaltTab = zusammenhalt ? <ZusammenhaltPanel anzeige={zusammenhalt} disziplin={disziplin(seite)?.displayName ?? null} /> : null;
   const kartenTab = (() => {
     const w = kartenWirkungJeSeite[seite];
     return w ? (
@@ -2188,6 +2221,18 @@ export default function EinsatzlisteModern(props: Props) {
 
         {/* ------------ Feld ------------ */}
         <BcPanel className="elm-feld" data-testid="elm-feld">
+          {/* WERTUNGSART SICHTBAR (16.12., Chris: vor dem Einsetzen muss klar sein, ob Team-Summe oder 1 gegen 1 gewertet wird und was ein
+              schwacher Spieler kostet): dieselben Sätze wie im Arena-HUD (`wertungsModusAnzeige`), nicht nur im Tooltip. */}
+          {props.wertungsModusBySide?.[seite] ? (() => {
+            const m = props.wertungsModusBySide![seite]!;
+            return (
+              <div className={`elm-wmband is-${m.modus}`} data-testid="elm-wertungsart" data-modus={m.modus}>
+                <b>{m.titel}</b>
+                <span>{m.erklaerung} {m.remis}</span>
+                <em>{m.folge}</em>
+              </div>
+            );
+          })() : null}
           {vorschauId && rosterCardByActivePlayerId.get(vorschauId) ? (
             <div className="elm-vsl" data-testid="elm-vorschau-leiste">
               <span className="elm-vsl__k">
@@ -2475,12 +2520,18 @@ export default function EinsatzlisteModern(props: Props) {
             <button type="button" role="tab" aria-selected={kontextTab === "karten"} className={kontextTab === "karten" ? "is-an" : ""} onClick={() => setKontextTab("karten")} data-testid="elm-tab-karten">Karten-Wirkung</button>
             <button type="button" role="tab" aria-selected={kontextTab === "ausruestung"} className={kontextTab === "ausruestung" ? "is-an" : ""} onClick={() => setKontextTab("ausruestung")} data-testid="elm-tab-ausruestung">Ausrüstung</button>
             <button type="button" role="tab" aria-selected={kontextTab === "formmoral"} className={kontextTab === "formmoral" ? "is-an" : ""} onClick={() => setKontextTab("formmoral")} data-testid="elm-tab-formmoral">Form &amp; Moral</button>
+            {zusammenhalt ? (
+              <button type="button" role="tab" aria-selected={kontextTab === "zusammenhalt"} className={kontextTab === "zusammenhalt" ? "is-an" : ""} onClick={() => setKontextTab("zusammenhalt")} data-testid="elm-tab-zusammenhalt">
+                Zusammenhalt
+                {zusammenhalt.paare.length > 0 ? <span className="pkt zh-pkt">{zusammenhalt.paare.length}</span> : null}
+              </button>
+            ) : null}
             <button type="button" role="tab" aria-selected={kontextTab === "pruefung"} className={kontextTab === "pruefung" ? "is-an" : ""} onClick={() => setKontextTab("pruefung")}>
               Prüfung
               {fehlerAnzahl + warnAnzahl > 0 ? <span className="pkt">{fehlerAnzahl + warnAnzahl}</span> : <span className="pkt is-gut">✓</span>}
             </button>
           </div>
-          <div className="elm-kb">{kontextTab === "rolle" ? rolleTab : kontextTab === "gegner" ? gegnerTab : kontextTab === "formmoral" ? formMoralTab : kontextTab === "karten" ? kartenTab : kontextTab === "ausruestung" ? ausruestungTab : pruefTab}</div>
+          <div className="elm-kb">{kontextTab === "rolle" ? rolleTab : kontextTab === "gegner" ? gegnerTab : kontextTab === "formmoral" ? formMoralTab : kontextTab === "karten" ? kartenTab : kontextTab === "ausruestung" ? ausruestungTab : kontextTab === "zusammenhalt" && zusammenhaltTab ? zusammenhaltTab : pruefTab}</div>
         </BcSheet>
       </div>
 

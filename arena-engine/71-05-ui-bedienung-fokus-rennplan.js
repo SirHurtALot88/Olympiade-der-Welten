@@ -280,6 +280,7 @@
     const knoepfe=document.getElementById("rennplanknoepfe");
     const zu=document.getElementById("rennplanzu");
     if(!txt||!knoepfe)return;
+    zeile.setAttribute("data-leer",u?"0":"1");   // 16.12.: ohne gewaehlten Laeufer steht nur der Platzhalter; das neue HUD blendet ihn aus (CSS)
     // Aus Textknoten zusammengesetzt statt per innerHTML: die Namen kommen aus dem
     // Spielstand und duerfen nie als Markup ankommen (dieselbe Regel wie bei der
     // Fokuszeile daneben).
