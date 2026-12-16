@@ -108,7 +108,11 @@ describe("Vertraege Host / CSS / Motor", () => {
   it("kein alter Kasten „Battle Arena · …“ mit eigenem Quick-Sim ueber der Buehne", () => {
     expect(host).not.toContain("oly-arena-spieltag-quicksim");
     expect(host).not.toContain("oly-arena-spieltag-kopf");
-    expect(host).toContain('data-testid="oly-arena-buehne-quicksim"');
+    // Quick-Sim steht seit 16.12. als Knopf in der Bedienleiste des HUD (Spieltag und Testansicht), der Host reicht nur die Funktion.
+    const hud = readFileSync(path.join(wurzel, "app/foundation/battle-arena/ArenaHudErlebnis.tsx"), "utf8");
+    expect(hud).toContain('data-testid="oly-arena-buehne-quicksim"');
+    expect(host).toContain("onQuickSim={quickSimMitStart}");
+    expect(host).toContain("onQuickSim={starteQuickSim}");
   });
   it("Seitenmodus im Spieltag klappt die Arena zu einer Zeile zusammen (kein eingebettetes Alt-Layout)", () => {
     expect(buehne).toContain('data-seite-zu={seiteZu ? "1" : "0"}');

@@ -925,6 +925,8 @@ export default function FoundationBattleArenaHost({
   // darf dann NICHT neu aufgebaut werden, sonst verschwaende der Endstand, den der Spieler gerade
   // gesehen und damit gebucht hat.
   const istSpieltag = spieltag != null;
+  // Spieltag des geladenen Spielstands (fuer Ende-Ereignis und Mount-Effekt; #2391 hatte die Zeile mit den Live-Panels entfernt).
+  const matchdayId = gameState.matchdayState?.matchdayId ?? null;
   const spieltagDisziplinId = spieltag?.disciplineId ?? null;
   const gemounteteSignaturRef = useRef<string | null>(null);
   // Spieltag und Spielteil der eingehaengten Instanz (s. `entscheideMotorNeuaufbau`, Review 21.11.).
@@ -1434,18 +1436,7 @@ export default function FoundationBattleArenaHost({
           zusatz={({ zurSeite }) =>
             spielEnde ? (
               <SpielendeWeiterKnopf weiter={weiterKnopf} onZurSeite={zurSeite} />
-            ) : (
-              <button
-                type="button"
-                className="ist-akzent"
-                data-testid="oly-arena-buehne-quicksim"
-                onClick={quickSimMitStart}
-                disabled={!motorBereit || spultVor || endeInfo != null}
-                title="Spult das Spiel bis zum Ende vor — derselbe Verlauf wie beim Zuschauen, nur schneller."
-              >
-                {spultVor ? "⏩ spult vor …" : endeInfo ? "✓ Spiel zu Ende" : "⏩ Quick-Sim"}
-              </button>
-            )
+            ) : null
           }
         >
           {kaderFehlt ? (
@@ -1510,6 +1501,8 @@ export default function FoundationBattleArenaHost({
               kontext={spieltag.hud ?? null}
               disziplinName={spieltag.disziplinName ?? disziplin}
               wiedergabe={instanzPasst ? instanz?.wiedergabe ?? null : null}
+              onQuickSim={quickSimMitStart}
+              quickSimLaeuft={spultVor}
             />
           ) : null}
         </ArenaVollflaecheBuehne>
@@ -1799,6 +1792,8 @@ export default function FoundationBattleArenaHost({
             kontext={null}
             disziplinName="Battle Arena · Test"
             wiedergabe={null}
+            onQuickSim={starteQuickSim}
+            quickSimLaeuft={spultVor}
           />
         ) : null}
       </ArenaVollflaecheBuehne>
