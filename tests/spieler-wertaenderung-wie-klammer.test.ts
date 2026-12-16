@@ -45,4 +45,17 @@ describe("Wertänderung und Klammer am Marktwert nutzen dieselbe Quelle", () => 
     expect(block).not.toMatch(/mw\s*-\s*kauf/);
     expect(block).not.toContain("Auf- und Absteiger");
   });
+
+  it("die Vertrag-Karte zeigt den Verkaufswert mit derselben Veränderung wie die Klammer (grün/rot)", () => {
+    const komponente = lies("app/foundation/spielerprofil/VerkaufswertMitVeraenderung.tsx");
+    expect(komponente).toContain("resolveMwVkAnzeige({ marketValue: marktwert, vkBrutto: verkaufswert, vkSichtbar: true })");
+    expect(komponente).toContain("formatMwVkDifferenz(differenz)");
+    expect(komponente).toContain("var(--bc-gut)");
+    expect(komponente).toContain("var(--bc-warn)");
+    for (const datei of ["app/foundation/spielerprofil/SpielerKurzprofilTabs.tsx", "app/foundation/spielerprofil/TabVertrag.tsx"]) {
+      const quelle = lies(datei);
+      expect(quelle).toContain("<VerkaufswertMitVeraenderung");
+      expect(quelle).not.toMatch(/expectedSellValue, 1\)\}<\/strong>/);
+    }
+  });
 });
