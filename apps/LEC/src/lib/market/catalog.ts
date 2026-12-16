@@ -252,7 +252,8 @@ export function resolveMarket(
     const legacy = title.toUpperCase().match(/\b([A-Z0-9]{2,5})-(?:[GE])?(\d{3})\b/);
     if (legacy && !/-(?:DE|EN)/.test(legacy[0])) {
       setCode = `${legacy[1]}-EN${legacy[2]}`;
-      edition = "original";
+      // Chris 16.12.2026: bei den Sets mit 25th-Neuauflage ist die 25th-Version der Benchmark, auch fuer alte Codes (LOB-G108)
+      edition = index.reprint25ByPrefix.has(legacy[1]) ? "25th" : "original";
     }
   }
   if (!setCode) return { quality: "keiner", reason: "kein_set_code" };
@@ -260,7 +261,9 @@ export function resolveMarket(
   const en = toEnglishSetCode(setCode);
   const name = index.nameByCode.get(en);
   if (!parsed || !name) return { quality: "keiner", reason: "set_code_unbekannt" };
-  if (edition === null && /-DE/i.test(setCode) && index.reprint25ByPrefix.has(parsed.prefix)) edition = "25th";
+  // Chris 16.12.2026: alte Karten aus LOB, MRD, SRL, MRL (und gleiche Neuauflagen): die 25th-Version von Cardmarket ist der Benchmark,
+  // gleich welche Sprache der Code nennt. Fehlt dort ein Produkt, gilt das Original.
+  if (edition === null && index.reprint25ByPrefix.has(parsed.prefix)) edition = "25th";
 
   let cands = edition === "25th" ? variantsOf(index, name, parsed.prefix, "25th") : [];
   if (cands.length === 0) {

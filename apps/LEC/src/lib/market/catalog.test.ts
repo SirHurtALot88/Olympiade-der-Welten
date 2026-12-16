@@ -92,9 +92,12 @@ describe("25th-Anniversary-Neuauflage gegen Original (LOB, MRD ...)", () => {
   it("-DE im Set-Code = Neuauflage", () => {
     expect(resolveMarket(idx, "LOB-DE008", "Yu-Gi-Oh! LOB-DE008 Karte 8 Super Rare NM", {})).toMatchObject({ quality: "eindeutig", idProduct: 2007, edition: "25th" });
   });
-  it("alter Code mit G (auch ohne erkannten Set-Code im Artikel) = Original", () => {
-    expect(resolveMarket(idx, null, "Yu-Gi-Oh! LOB-G008 Karte 8 Super Rare NM", {})).toMatchObject({ quality: "eindeutig", idProduct: 1007, edition: "original" });
-    expect(resolveMarket(idx, null, "Yu-Gi-Oh! LOB-E008 Card 8 Super Rare NM", {})).toMatchObject({ idProduct: 1007 });
+  it("alter Code mit G oder E (auch ohne erkannten Set-Code im Artikel): 25th ist der Benchmark (Chris 16.12.)", () => {
+    expect(resolveMarket(idx, null, "Yu-Gi-Oh! LOB-G008 Karte 8 Super Rare NM", {})).toMatchObject({ quality: "eindeutig", idProduct: 2007, edition: "25th" });
+    expect(resolveMarket(idx, null, "Yu-Gi-Oh! LOB-E008 Card 8 Super Rare NM", {})).toMatchObject({ idProduct: 2007 });
+  });
+  it("auch -EN im Set-Code nimmt die 25th-Version", () => {
+    expect(resolveMarket(idx, "LOB-EN008", "Yu-Gi-Oh! LOB-EN008 Karte 8 Super Rare NM", {})).toMatchObject({ idProduct: 2007, edition: "25th" });
   });
 });
 
