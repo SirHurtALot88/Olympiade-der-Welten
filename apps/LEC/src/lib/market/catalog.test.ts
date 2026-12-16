@@ -168,3 +168,18 @@ describe("cardmarketPfadFuerProdukt", () => {
     expect(cardmarketPfadFuerProdukt(i, 9, "XXXX", "Secret Rare")).toBeNull();
   });
 });
+
+describe("resolveMarket: mehrere Drucke derselben Seltenheit", () => {
+  const y = [{ name: "Doppelkarte", card_sets: [{ set_code: "DOPP-EN001", set_rarity: "Secret Rare" }, { set_code: "DOPP-EN001", set_rarity: "Ultra Rare" }] }];
+  const pr = [1, 2, 3].map((id) => ({ idProduct: 100 + id, name: "Doppelkarte", idExpansion: 7 }));
+  const idx = buildCatalogIndex(y, pr, [price(101, 1.0), price(102, 2.0), price(103, 0.2)]);
+  const map: RarityMap = { DOPP: { "001": { "secret rare": [101, 102], "ultra rare": 103 } } };
+  it("v-Nummer im Titel waehlt den n-ten Druck nach idProduct", () => {
+    expect(resolveMarket(idx, "DOPP-DE001", "X Secret Rare NM v2", map)).toMatchObject({ quality: "eindeutig", idProduct: 102, mehrere: "v-nummer" });
+  });
+  it("ohne v-Nummer gilt der Mittelwert", () => {
+    const r = resolveMarket(idx, "DOPP-DE001", "X Secret Rare NM", map);
+    expect(r).toMatchObject({ quality: "eindeutig", mehrere: "mittel" });
+    expect((r as { price: CmPrice }).price.avg7).toBe(1.5);
+  });
+});

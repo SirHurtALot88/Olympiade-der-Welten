@@ -50,3 +50,11 @@ describe("parseSetCode", () => {
     expect(parseSetCode("kein code")).toBeNull();
   });
 });
+
+describe("Kuerzel StR, SecretR, PlatSec", () => {
+  it("erkennt sie", () => {
+    expect(rarityFromTitle("X Wut StR NM 1st")).toBe("Starlight Rare");
+    expect(rarityFromTitle("X Magier SecretR NM")).toBe("Secret Rare");
+    expect(rarityFromTitle("X Labrynth PlatSec Rare NM")).toBe("Platinum Secret Rare");
+  });
+});
