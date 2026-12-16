@@ -168,4 +168,6 @@ Start jeweils mit einem neuen Startbild (1 Gen) plus der Folge. Rest der Freigab
 | Trampolin (`trampolin-b`, 6 Bilder) | Fläche wölbt sich als glatte Kuppel auf (letzte drei Bilder mit Rissen entfernt) | gut (1. Versuch `trampolin` mit Zacken verworfen) |
 | Wasserrad (`wasserrad`) | Rad dreht kaum sichtbar, Wasser spritzt | **verworfen**: Startbild ist ein Diorama mit Grasplatte (gegen die Regel „ohne Sockel“), Raddrehung nicht erkennbar; Neubestellung ohne Platte möglich |
 
+Das Banner des Zieltors iso trug ein Wappen mit „96“, das an ein echtes Vereinswappen erinnert. Es ist per Skript `scripts/tilge-wappen-zieltor-16-12.py` aus Startbild und allen Rohbildern getilgt (glatte rote Fläche, keine Generation); danach `bauen zieltor-iso`.
+
 Verbrauch Welle 4: 9 Generationen (4 Startbilder, 5 Folgen), Gesamt 87 von 100.
