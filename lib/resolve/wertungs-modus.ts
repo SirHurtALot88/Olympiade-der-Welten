@@ -305,6 +305,11 @@ export type WertungsModusAnzeige = {
   erklaerung: string;
   /** Eine Zeile: wann es Remis gibt (bei dieser Spielerzahl, falls bekannt). */
   remis: string;
+  /**
+   * Eine Zeile fuer die Aufstellung (16.12., Chris: „es muss klar sein, wie das Punktesystem ist, bevor ich jemanden einsetze“):
+   * was ein schwacher Spieler auf einem Platz kostet und ob Starke ihn ausgleichen koennen. Reine Anzeige.
+   */
+  folge: string;
   /** true, wenn der Modus diese Saison gewaehlt wurde (die Disziplin kennt beide). */
   wechselnd: boolean;
 };
@@ -329,6 +334,7 @@ export function wertungsModusAnzeige(
     return {
       modus, marke, titel: marke, wechselnd: e.zulaessig.length === 2,
       erklaerung: `Es zählt die Summe des Teams: ${e.teamMass}.`,
+      folge: "Jeder Platz zählt mit: Starke Spieler gleichen einen schwachen aus, der Abstand zählt.",
       remis: disciplineId === "tdm" && tdmSerie === "respawn"
         ? "Kein Unentschieden: bei Gleichstand entscheidet die nächste Ausschaltung, sonst der höhere Team-Impact."
         : "Gleiche Summe = Unentschieden.",
@@ -348,6 +354,9 @@ export function wertungsModusAnzeige(
   return {
     modus, marke, titel: `${marke} · 1 gegen 1`, wechselnd: e.zulaessig.length === 2,
     erklaerung: `${paarung}; je Duell entscheidet: ${e.soloMass}. Mehr gewonnene Duelle gewinnt.`,
+    folge: e.soloPaarung === "slot"
+      ? "Jedes Duell zählt gleich viel: ein schwacher Spieler verliert sein Duell, Starke gleichen das nicht aus."
+      : "Jedes Duell zählt gleich viel, gepaart wird nach Leistung: Starke gleichen einen schwachen Spieler nicht aus.",
     remis,
   };
 }
