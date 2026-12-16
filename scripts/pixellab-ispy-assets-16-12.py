@@ -6,7 +6,7 @@
     python3 -I scripts/pixellab-ispy-assets-16-12.py summe | liste | guthaben
 
 Je Name genau EIN POST, nie eine Wiederholung (ein Name im Protokoll wird nie ein zweites Mal bestellt; Neubestellung = neue Namensendung von Hand).
-HARTES LIMIT: Gesamt 60 (Probe 4 verbraucht, Masse freigegeben 16.12.). Aufruf je Gruppe (gruppe <g>) oder je Name (bestelle <name>); Gruppen: fix, huellen, deko, fund1, fund2, fund3.
+HARTES LIMIT: Gesamt 60 (Probe 4 verbraucht, Masse freigegeben 16.12.). Aufruf je Gruppe (gruppe <g>) oder je Name (bestelle <name>); Gruppen: fix, fix2, huellen, deko, fund1, fund2, fund3.
 Bildgroesse nach echter Groesse (ca. 40 px je Meter, Spiel zeichnet Requisiten x1,6). create-image-pixflux (Iso, freigestellt).
 Rohbilder data/generated/ispy-assets-roh/, Protokoll data/generated/ispy-assets-bestellung.json. Der Netzwerk-Proxy setzt den Schluessel (Platzhalter-Header). Keine Figuren, keine Animationen.
 """
@@ -87,6 +87,30 @@ deko("d_fackel", "deko", (48, 112), 16635, "Deko Fackelstaender", "a tall iron s
 deko("d_teppich", "deko", (160, 96), 16636, "Deko Kampfteppich (flach, Mitte der Halle)", "a flat rectangular red carpet with golden ornate borders and a diamond pattern in the middle, completely flat lying on the floor, no height")
 deko("d_paravent", "deko", (96, 112), 16637, "Deko Paravent (Sichtschutz)", "a three panel folding room divider screen made of dark wood with purple silk panels painted with golden stars")
 deko("d_zettel", "deko", (64, 40), 16638, "Deko Zettelstapel (Zusatz)", "a small flat stack of loose paper notes and a few scattered letters, one with a red wax seal, lying flat on the floor")
+
+# ---- Fundorte 1: Moebel (Logik/Mechanik, Stufe 1 bis 3) ----
+def fund(n, g, sz, saat, zweck, was):
+    A[n] = dict(g=g, endpunkt="/create-image-pixflux", gen=sz, saat=saat, zweck=zweck, prompt=was + ", seen diagonally from a corner, " + STIL, extra=EXTRA)
+fund("f_truhe1", "fund1", (96, 80), 16641, "Truhe Stufe 1 zu: einfache Holztruhe", "a small plain closed wooden chest with a simple iron latch, worn planks, slightly curved lid")
+fund("f_truhe2", "fund1", (96, 80), 16642, "Truhe Stufe 2 zu: Eisentruhe mit Schloss", "a closed wooden treasure chest with thick iron bands and a big padlock on the front, dark oak planks")
+fund("f_truhe3", "fund1", (96, 88), 16643, "Truhe Stufe 3 zu: goldene Truhe mit leuchtenden Runen", "a closed ornate black chest with golden corner fittings, a heavy golden lock and faintly glowing blue magical runes on the lid")
+fund("f_truhe_auf", "fund1", (96, 96), 16644, "Truhe offen (Zustand): Eisentruhe mit hochgeklapptem Deckel und Schatz", "an open wooden treasure chest with iron bands, the lid flipped up at the back, gold coins and a gem glowing inside")
+fund("f_aktenschrank", "fund1", (64, 112), 16645, "Aktenschrank zu", "a tall grey metal filing cabinet with four closed drawers and small label holders, dented, a few rust spots")
+fund("f_aktenschrank_auf", "fund1", (64, 112), 16646, "Aktenschrank offen (Zustand): eine Lade herausgezogen, Papiere", "a tall grey metal filing cabinet with the second drawer pulled out and papers spilling out of it, dented, a few rust spots")
+fund("f_schreibtisch", "fund1", (128, 96), 16647, "Schreibtisch zu", "a heavy old wooden writing desk with three drawers on one side, a green leather top, an oil lamp, an inkwell and a closed book on it")
+fund("f_schreibtisch_durchsucht", "fund1", (128, 96), 16648, "Schreibtisch durchsucht (Zustand): Laden offen, Papiere verstreut", "a heavy old wooden writing desk with all drawers pulled open, papers scattered across the green leather top, an overturned inkwell")
+fund("f_buecherwand", "fund1", (128, 128), 16649, "Buecherwand mit ziehbaren Buechern", "a tall wooden bookcase wall unit filled with leather books, three books sticking out further than the others with glowing bookmarks, a rolling library ladder on one side")
+fund("f_zeugenstuhl", "fund1", (80, 96), 16650, "Zeugenstuhl (Verhoer)", "a heavy wooden interrogation chair with leather straps on the arms and legs, a small bright spot lamp on a stand pointing at it, worn dark wood")
+fund("f_waage", "fund1", (96, 96), 16651, "Waage der Gewichte", "a large brass balance scale on a stone pedestal with two hanging pans, a set of small iron weights of different sizes standing next to it")
+
+# ---- Fundorte 2: Mechanik und Spezial (Spiegel, Platten-Pforte, Fallenflur, Siegel, Rammbock) ----
+fund("g_spiegel", "fund2", (96, 128), 16661, "Spiegel-Raetsel: grosser drehbarer Standspiegel", "a tall ornate standing mirror in a bronze frame on a rotating stone base with a crank handle, the glass reflects a bright beam of light, small engraved angle marks on the base")
+fund("g_kristall", "fund2", (80, 96), 16662, "Spiegel-Raetsel: Lichtquelle, Kristall auf Saeule", "a glowing blue crystal on a short carved stone column, casting a thin bright beam of light to one side, faint sparkles")
+fund("g_hebelpult", "fund2", (96, 96), 16663, "Hebelpult mit Kabel (Mechanik)", "a small iron control lectern with three big levers, one pulled down, brass gauges and a thick cable running down into the ground, rivets, dark metal")
+fund("g_gittertor", "fund2", (160, 128), 16664, "Gittertor der Druckplatten-Pforte (Fallgitter, zu)", "a stone arch gateway with a heavy closed iron portcullis grate lowered in the opening, chains at the top, set in a short grey stone wall, running from the lower left to the upper right")
+fund("g_spitzen", "fund2", (112, 80), 16665, "Fallenflur: Spitzenfeld (Stacheln ausgefahren)", "a square floor trap patch of iron spikes sticking up from a dark metal grate flush with the floor, the spikes are long and sharp, a few small dried stains, completely flat grate with only the spikes rising, no walls")
+fund("g_siegel", "fund2", (96, 128), 16666, "Siegel (Typ 12, Stufe 5): Siegelplatte mit Obelisk", "a round carved stone seal plate with three glowing red runic symbols in a triangle, in its centre a short black obelisk with a glowing red tip, thin cracks with red light")
+fund("g_rammbock", "fund2", (160, 80), 16667, "Rammbock-Stamm fuer die Tor-Kammer", "a heavy horizontal tree trunk battering ram with an iron ram head on one end, four rope handles hanging from it, resting on two short wooden trestles, running from the lower left to the upper right")
 
 def protokoll():
     return json.load(open(PROTOKOLL)) if os.path.exists(PROTOKOLL) else {}

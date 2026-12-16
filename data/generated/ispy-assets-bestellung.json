@@ -658,5 +658,368 @@
    64,
    40
   ]
+ },
+ "f_truhe1": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a small plain closed wooden chest with a simple iron latch, worn planks, slightly curved lid, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16641,
+  "zweck": "Truhe Stufe 1 zu: einfache Holztruhe",
+  "gen": [
+   96,
+   80
+  ],
+  "datum": "2026-12-16T22:30:40Z",
+  "gen_vorher": 1511.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1510.032,
+  "dateien": [
+   "f_truhe1.png"
+  ],
+  "groesse": [
+   96,
+   80
+  ]
+ },
+ "f_truhe2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a closed wooden treasure chest with thick iron bands and a big padlock on the front, dark oak planks, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16642,
+  "zweck": "Truhe Stufe 2 zu: Eisentruhe mit Schloss",
+  "gen": [
+   96,
+   80
+  ],
+  "datum": "2026-12-16T22:31:01Z",
+  "gen_vorher": 1510.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1509.032,
+  "dateien": [
+   "f_truhe2.png"
+  ],
+  "groesse": [
+   96,
+   80
+  ]
+ },
+ "f_truhe3": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a closed ornate black chest with golden corner fittings, a heavy golden lock and faintly glowing blue magical runes on the lid, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16643,
+  "zweck": "Truhe Stufe 3 zu: goldene Truhe mit leuchtenden Runen",
+  "gen": [
+   96,
+   88
+  ],
+  "datum": "2026-12-16T22:31:17Z",
+  "gen_vorher": 1509.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1508.032,
+  "dateien": [
+   "f_truhe3.png"
+  ],
+  "groesse": [
+   96,
+   88
+  ]
+ },
+ "f_truhe_auf": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "an open wooden treasure chest with iron bands, the lid flipped up at the back, gold coins and a gem glowing inside, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16644,
+  "zweck": "Truhe offen (Zustand): Eisentruhe mit hochgeklapptem Deckel und Schatz",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-16T22:31:31Z",
+  "gen_vorher": 1508.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1507.032,
+  "dateien": [
+   "f_truhe_auf.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "f_aktenschrank": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall grey metal filing cabinet with four closed drawers and small label holders, dented, a few rust spots, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16645,
+  "zweck": "Aktenschrank zu",
+  "gen": [
+   64,
+   112
+  ],
+  "datum": "2026-12-16T22:31:51Z",
+  "gen_vorher": 1507.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1506.032,
+  "dateien": [
+   "f_aktenschrank.png"
+  ],
+  "groesse": [
+   64,
+   112
+  ]
+ },
+ "f_aktenschrank_auf": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall grey metal filing cabinet with the second drawer pulled out and papers spilling out of it, dented, a few rust spots, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16646,
+  "zweck": "Aktenschrank offen (Zustand): eine Lade herausgezogen, Papiere",
+  "gen": [
+   64,
+   112
+  ],
+  "datum": "2026-12-16T22:32:10Z",
+  "gen_vorher": 1506.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1505.032,
+  "dateien": [
+   "f_aktenschrank_auf.png"
+  ],
+  "groesse": [
+   64,
+   112
+  ]
+ },
+ "f_schreibtisch": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a heavy old wooden writing desk with three drawers on one side, a green leather top, an oil lamp, an inkwell and a closed book on it, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16647,
+  "zweck": "Schreibtisch zu",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-16T22:32:25Z",
+  "gen_vorher": 1505.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1504.032,
+  "dateien": [
+   "f_schreibtisch.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "f_schreibtisch_durchsucht": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a heavy old wooden writing desk with all drawers pulled open, papers scattered across the green leather top, an overturned inkwell, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16648,
+  "zweck": "Schreibtisch durchsucht (Zustand): Laden offen, Papiere verstreut",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-16T22:32:45Z",
+  "gen_vorher": 1504.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1503.032,
+  "dateien": [
+   "f_schreibtisch_durchsucht.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "f_buecherwand": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall wooden bookcase wall unit filled with leather books, three books sticking out further than the others with glowing bookmarks, a rolling library ladder on one side, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16649,
+  "zweck": "Buecherwand mit ziehbaren Buechern",
+  "gen": [
+   128,
+   128
+  ],
+  "datum": "2026-12-16T22:33:03Z",
+  "gen_vorher": 1503.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1502.032,
+  "dateien": [
+   "f_buecherwand.png"
+  ],
+  "groesse": [
+   128,
+   128
+  ]
+ },
+ "f_zeugenstuhl": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a heavy wooden interrogation chair with leather straps on the arms and legs, a small bright spot lamp on a stand pointing at it, worn dark wood, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16650,
+  "zweck": "Zeugenstuhl (Verhoer)",
+  "gen": [
+   80,
+   96
+  ],
+  "datum": "2026-12-16T22:33:22Z",
+  "gen_vorher": 1502.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1501.032,
+  "dateien": [
+   "f_zeugenstuhl.png"
+  ],
+  "groesse": [
+   80,
+   96
+  ]
+ },
+ "f_waage": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a large brass balance scale on a stone pedestal with two hanging pans, a set of small iron weights of different sizes standing next to it, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16651,
+  "zweck": "Waage der Gewichte",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-16T22:33:41Z",
+  "gen_vorher": 1501.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1500.032,
+  "dateien": [
+   "f_waage.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
  }
 }
