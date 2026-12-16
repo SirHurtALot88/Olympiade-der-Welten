@@ -1511,5 +1511,94 @@
    "frost_pinguin__buhen-08.png"
   ],
   "bilder": 9
+ },
+ "hoelle_brutalo": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby hulking demon brute spectator, dark crimson skin, two big curved black horns, small tusks, spiked black leather shoulder pads and a chain across the chest, a deep angry scowl with thick eyebrows, glowing red eyes, a short tail. Even though cute chibi, the face looks grumpy and menacing. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, grimy dark fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16741,
+  "zweck": "Hoelle-Fan boese 1: grummeliger Hellraiser-Fan, Dornenschultern",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:35:35Z",
+  "gen_vorher": 1359.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1358.032,
+  "dateien": [
+   "hoelle_brutalo.png"
+  ]
+ },
+ "hoelle_brutalo__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16741,
+  "frame_count": 8,
+  "zweck": "Hoelle-Fan boese 1: grummeliger Hellraiser-Fan, Dornenschultern / buhen",
+  "datum": "2026-12-16T23:35:52Z",
+  "gen_vorher": 1358.032,
+  "status": "ok",
+  "job": "11770bdd-eb81-4eb4-b5da-3c42eb61ea29",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1357.032,
+  "dateien": [
+   "hoelle_brutalo__buhen-00.png",
+   "hoelle_brutalo__buhen-01.png",
+   "hoelle_brutalo__buhen-02.png",
+   "hoelle_brutalo__buhen-03.png",
+   "hoelle_brutalo__buhen-04.png",
+   "hoelle_brutalo__buhen-05.png",
+   "hoelle_brutalo__buhen-06.png",
+   "hoelle_brutalo__buhen-07.png",
+   "hoelle_brutalo__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "hoelle_brutalo__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16741,
+  "frame_count": 8,
+  "zweck": "Hoelle-Fan boese 1: grummeliger Hellraiser-Fan, Dornenschultern / jubel",
+  "datum": "2026-12-16T23:36:09Z",
+  "gen_vorher": 1357.032,
+  "status": "ok",
+  "job": "781d0770-fc1f-476b-88d3-620b763e4ffc",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1357.032,
+  "dateien": [
+   "hoelle_brutalo__jubel-00.png",
+   "hoelle_brutalo__jubel-01.png",
+   "hoelle_brutalo__jubel-02.png",
+   "hoelle_brutalo__jubel-03.png",
+   "hoelle_brutalo__jubel-04.png",
+   "hoelle_brutalo__jubel-05.png",
+   "hoelle_brutalo__jubel-06.png",
+   "hoelle_brutalo__jubel-07.png",
+   "hoelle_brutalo__jubel-08.png"
+  ],
+  "bilder": 9
  }
 }
