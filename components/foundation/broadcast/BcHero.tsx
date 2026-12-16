@@ -22,7 +22,7 @@ export function BcHero({
   wappen?: string | null;
   wappenAlt?: string;
   dachzeile?: ReactNode;
-  titel: ReactNode;
+  titel?: ReactNode;
   untertitel?: ReactNode;
   kulisseUrl?: string | null;
   mitte?: ReactNode;
@@ -39,7 +39,7 @@ export function BcHero({
         </div>
         <div style={{ minWidth: 0 }}>
           {dachzeile ? <div className="bc-hero__dach">{dachzeile}</div> : null}
-          <h2 className="bc-hero__titel">{titel}</h2>
+          {titel ? <h2 className="bc-hero__titel">{titel}</h2> : null}
           {untertitel ? <div className="bc-hero__sub">{untertitel}</div> : null}
         </div>
       </div>

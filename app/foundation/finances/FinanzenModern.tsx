@@ -1146,11 +1146,7 @@ function KontextLage({ m, onAnsicht }: { m: FinanzSeiteModell; onAnsicht: (a: An
           <span>{m.lage.text}</span>
         </div>
       </div>
-      <div className="fin-rech" style={{ "--n": 3 } as CSSProperties}>
-        <div>
-          <small>Kasse</small>
-          <strong className={`bc-t ${m.kasse < 0 ? "bc-delta bc-minus" : ""}`}>{zahl(m.kasse)}</strong>
-        </div>
+      <div className="fin-rech" style={{ "--n": 2 } as CSSProperties}>
         <div>
           <small>Gehaltsraten</small>
           <strong className="bc-t">{zahl(m.gehaltsraten)}</strong>
@@ -1423,10 +1419,9 @@ export default function FinanzenModern({
             Saison {m.saisonNummer} · {spieltagText}
           </>
         }
-        titel="Finanzen"
         untertitel={
           <>
-            {m.teamName} · Kasse <b className="bc-t">{C(m.kasse)}</b> · <span style={{ color: m.lage.ton === "gut" ? "var(--bc-gut)" : m.lage.ton === "acht" ? "var(--bc-acht)" : "var(--bc-warn)" }}>{m.lage.titel}</span>
+            {m.teamName} · <span style={{ color: m.lage.ton === "gut" ? "var(--bc-gut)" : m.lage.ton === "acht" ? "var(--bc-acht)" : "var(--bc-warn)" }}>{m.lage.titel}</span>
           </>
         }
         mitte={
@@ -1437,8 +1432,6 @@ export default function FinanzenModern({
               eyebrow={m.spieltag <= 0 ? "Vor Spieltag 1" : `Nach Spieltag ${m.spieltag}`}
               titel="Kasse"
               symbol={<BcIcon name="karte" />}
-              wert={zahl(m.kasse)}
-              wertNote="C"
             />
             <BcReiter
               aktiv={ansicht === "budgets"}

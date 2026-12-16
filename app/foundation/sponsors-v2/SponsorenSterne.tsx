@@ -86,7 +86,6 @@ export default function SponsorenSterne(props: SponsorenSterneProps) {
       <BcHero
         wappen={wappen}
         wappenAlt={teamName}
-        titel="Sponsoren"
         untertitel={
           <>
             {teamName} · <b>Liga {u.liga}</b> · {phase}
