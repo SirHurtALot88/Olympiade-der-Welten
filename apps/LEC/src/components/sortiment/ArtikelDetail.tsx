@@ -960,16 +960,16 @@ function AdsVerlauf({ v: v0, articleId }: { v: ArtikelVerlauf; articleId: string
                 <th title="Kalenderwoche (Tooltip der Zeile: Wochenanfang)">Woche</th>
                 <th className="r" title="Eingestellter Anzeigensatz, zeitgewichteter Mittelwert der Woche aus LECs Satz-Verlauf (Montag bis Sonntag; die laufende Woche bis jetzt)">Satz</th>
                 <th className="r" title="Tatsächlicher Satz: Anzeigengebühr geteilt durch Anzeigenumsatz">Ist</th>
-                <th className="r" title="Impressions über die Anzeige (beworbene Angebote)">Impr. Anz.</th>
-                <th className="r" title="Impressions organisch, ohne Anzeige">Impr. org.</th>
+                <th className="r" title="Impressions über die Anzeige (beworbene Angebote)">Impr. Anzeige</th>
+                <th className="r" title="Impressions organisch, ohne Anzeige">Impr. organ.</th>
                 <th className="r" title="Klicks auf die Anzeige">Klicks</th>
                 <th className="r" title="Klickrate: Klicks je Anzeigen-Impression">CTR</th>
-                <th className="r" title="Verkäufe über die Anzeige">Verk. Anz.</th>
-                <th className="r" title="Verkäufe organisch, ohne Anzeige">Verk. org.</th>
-                <th className="r" title="Umsatz über die Anzeige">Umsatz Anz.</th>
+                <th className="r" title="Verkäufe über die Anzeige">Verk. Anzeige</th>
+                <th className="r" title="Verkäufe organisch, ohne Anzeige">Verk. organ.</th>
+                <th className="r" title="Umsatz über die Anzeige">Umsatz Anzeige</th>
                 <th className="r" title="Anzeigengebühr dieser Woche">Gebühr</th>
-                <th className="r" title="Mehrkosten (+) oder Ersparnis (−) gegen den Kalk-Satz, gerechnet als (tatsächlicher Satz − Kalk-Satz) × Anzeigenumsatz">Δ € Kalk</th>
-                <th className="r" title="Mehrkosten (+) oder Ersparnis (−) gegen den Satz vorher, gerechnet als (tatsächlicher Satz − Satz vorher) × Anzeigenumsatz">Δ € vorher</th>
+                <th className="r" title="Mehrkosten (+) oder Ersparnis (−) gegen den Kalk-Satz, gerechnet als (tatsächlicher Satz − Kalk-Satz) × Anzeigenumsatz">Δ € zu Kalk</th>
+                <th className="r" title="Mehrkosten (+) oder Ersparnis (−) gegen den Satz vorher, gerechnet als (tatsächlicher Satz − Satz vorher) × Anzeigenumsatz">Δ € zu vorher</th>
               </tr>
             </thead>
             <tbody>
