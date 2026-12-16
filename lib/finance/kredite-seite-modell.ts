@@ -256,7 +256,7 @@ export function baueKreditSeitenModell(gameState: GameState, teamId: string): Kr
   const zinsSchnitt = schulden > 0 ? aktive.reduce((s, k) => s + k.restschuld * k.zins, 0) / schulden : 0;
   const planEinnahmen = erwarteterSponsorFuerPlanung(gameState, teamId);
   const freigabe = resolveVorstandFreigabe(gameState, teamId);
-  const phase = evaluateGamePhaseAction(gameState, "credit_borrow");
+  const phase = evaluateGamePhaseAction(gameState, "credit_take");
 
   const bankZinsFuer = (id: string) =>
     computeLoanTerms({ principal: 1, termSeasons: 1, finances: gameState.teamIdentities.find((i) => i.teamId === id)?.finances ?? 5 }).interestRatePerSeason;
@@ -325,7 +325,7 @@ export function baueKreditSeitenModell(gameState: GameState, teamId: string): Kr
     planEinnahmen,
     schuldendienst: planEinnahmen > 0 ? rateJeSaison / planEinnahmen : 0,
     vorstand: { vertrauen: freigabe.vertrauen ?? gameState.seasonState.boardConfidence?.[teamId]?.value ?? null, anteil: freigabe.anteil, stufe: freigabe.stufe },
-    phaseSperre: phase.allowed ? null : "Kredite gibt es nur in der Vorsaison und vor dem ersten Spieltag.",
+    phaseSperre: phase.allowed ? null : "Kredite gibt es gerade nicht: nur in der Vorsaison und zwischen den Spieltagen.",
     kredite,
     liga,
     register,
@@ -475,9 +475,9 @@ export function baueKreditVorschau(
     sperre = KREDIT_SPERRE_TEXT[pruefung.reason];
     sperreGrund = pruefung.reason;
   } else {
-    const phase = evaluateGamePhaseAction(gameState, "credit_borrow");
+    const phase = evaluateGamePhaseAction(gameState, "credit_take");
     if (!phase.allowed) {
-      sperre = "Kredite gibt es nur in der Vorsaison und vor dem ersten Spieltag.";
+      sperre = "Kredite gibt es gerade nicht: nur in der Vorsaison und zwischen den Spieltagen.";
       sperreGrund = "phase";
     }
   }

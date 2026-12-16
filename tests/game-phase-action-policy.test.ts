@@ -102,6 +102,20 @@ function gameState(phase: GamePhase, options?: { newGameFlowOpen?: boolean; comp
 }
 
 describe("game phase action policy", () => {
+  it("Kredite: aufnehmen und vorzeitig zurueckzahlen gehen zwischen den Spieltagen, das Fenster (credit_borrow) bleibt zu", () => {
+    const mitten = gameState("season_active");
+    mitten.season = { ...mitten.season, currentMatchday: 8 };
+    expect(evaluateGamePhaseAction(mitten, "credit_take").allowed).toBe(true);
+    expect(evaluateGamePhaseAction(mitten, "credit_early_payoff").allowed).toBe(true);
+    // Vorstandsgespraech und Ziel-Tausch fragen `credit_borrow` und bleiben im Fenster.
+    expect(evaluateGamePhaseAction(mitten, "credit_borrow").allowed).toBe(false);
+    // Nicht in der Saisonabrechnung.
+    const abrechnung = gameState("season_completed");
+    expect(evaluateGamePhaseAction(abrechnung, "credit_take").allowed).toBe(false);
+    expect(evaluateGamePhaseAction(abrechnung, "credit_take").reason).toBe("phase_blocked:credit_borrow:season_completed");
+    expect(evaluateGamePhaseAction(abrechnung, "credit_early_payoff").allowed).toBe(false);
+  });
+
   it("allows early new-game transfer setup before the first matchday result", () => {
     const gate = evaluateGamePhaseAction(gameState("season_active", { newGameFlowOpen: true }), "buy_players");
     expect(gate.allowed).toBe(true);
