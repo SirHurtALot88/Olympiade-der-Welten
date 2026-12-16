@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 
 import { BcFormPfeil, BcIcon, BcMoralGesicht } from "@/components/foundation/broadcast";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
@@ -10,6 +10,8 @@ import { formatLeagueTierShortLabel } from "@/lib/season/league-history";
 import { TabDisziplinen } from "./TabDisziplinen";
 import { TabEntwicklung, type TrainingSteuerung } from "./TabEntwicklung";
 import { TabKarriere } from "./TabKarriere";
+import { TabBeziehungen } from "./TabBeziehungen";
+import { beziehungenAnzeigeFuer } from "@/lib/beziehungen/beziehungen-anzeige";
 import { TabAchievements } from "./TabAchievements";
 import { TabLeistung } from "./TabLeistung";
 import { TabUeberblick } from "./TabUeberblick";
@@ -75,6 +77,10 @@ export default function SpielerprofilSeite({
     return () => window.removeEventListener("keydown", beiTaste);
   }, [vorher, nachher, onNavigatePlayer]);
 
+  const beziehungen = useMemo(
+    () => (activeTab === "relations" ? beziehungenAnzeigeFuer(modell.gameState, data.playerId, { nebel: modell.nebel }) : null),
+    [activeTab, modell.gameState, modell.nebel, data.playerId],
+  );
   const form = modell.form;
   const moral = form?.moral ?? data.morale?.morale ?? null;
   const liga = formatLeagueTierShortLabel(modell.raenge?.ligaName ?? null);
@@ -158,6 +164,7 @@ export default function SpielerprofilSeite({
       {activeTab === "contract" ? <TabVertrag data={data} modell={modell} aktionen={aktionen} /> : null}
       {activeTab === "career" ? <TabKarriere data={data} /> : null}
       {activeTab === "achievements" ? <TabAchievements data={data} /> : null}
+      {activeTab === "relations" ? <TabBeziehungen name={data.name} anzeige={beziehungen} onOpenPlayer={onNavigatePlayer} /> : null}
     </div>
   );
 }

@@ -9,7 +9,7 @@ export {
  * entfallen (Chris 18.11.): bei fremden, nicht voll gescouteten Spielern zeigt jede Tafel nur grobe Bereiche.
  * Die Ids bleiben die alten, wo es sie gab (`overview`, `contract`, `career`), damit URLs weiter tragen.
  */
-export type PlayerProfileTabId = "overview" | "disciplines" | "performance" | "development" | "contract" | "career" | "achievements";
+export type PlayerProfileTabId = "overview" | "disciplines" | "performance" | "development" | "contract" | "career" | "achievements" | "relations";
 
 export const PLAYER_PROFILE_TABS: Array<{ id: PlayerProfileTabId; label: string }> = [
   { id: "overview", label: "Überblick" },
@@ -19,7 +19,16 @@ export const PLAYER_PROFILE_TABS: Array<{ id: PlayerProfileTabId; label: string 
   { id: "contract", label: "Vertrag" },
   { id: "career", label: "Karriere" },
   { id: "achievements", label: "Awards" },
+  { id: "relations", label: "Beziehungen" },
 ];
+
+/**
+ * Reiter, die im Profil gezeigt werden: „Beziehungen“ (Scheibe B3, 16.12.) nur, wenn das Spiel Beziehungen führt
+ * (`seasonState.spielerBeziehungen` vorhanden, Regel an). Ohne Stand bleibt die Leiste wie bisher (gezeigt = gebucht).
+ */
+export function sichtbareProfilReiter(fuehrtBeziehungen: boolean): Array<{ id: PlayerProfileTabId; label: string }> {
+  return fuehrtBeziehungen ? PLAYER_PROFILE_TABS : PLAYER_PROFILE_TABS.filter((tab) => tab.id !== "relations");
+}
 
 const ALTE_REITER: Record<string, PlayerProfileTabId> = {
   details: "disciplines",
