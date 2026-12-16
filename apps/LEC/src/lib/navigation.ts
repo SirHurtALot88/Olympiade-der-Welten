@@ -36,6 +36,7 @@ export const BEREICHE: Bereich[] = [
       { label: "eBay-Abgleich", href: "/sortiment/ebay-abgleich" },
       { label: "Abverkauf", href: "/sortiment/abverkauf" },
       { label: "Verkaufsquote", href: "/sortiment/verkaufsquote" },
+      { label: "Marktwert-Spannen", href: "/sortiment/spannen" },
       { label: "Ladenhüter nach Tagen", href: "/sortiment/ladenhueter" },
       { label: "Ladenhüter-Werbung", href: "/sortiment/ladenhueter-werbung" },
     ],
