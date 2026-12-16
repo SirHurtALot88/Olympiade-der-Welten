@@ -16,7 +16,7 @@
         Persoenlichkeitswerte und der Moral, Freunde und Rivalen (der Spielstand hat noch keinen Beziehungs-Stand), Support, der Liga-Schnitt
         je Einsatz, die Wirkungstexte der Traits.
   Kein App-Code, keine externen Skripte, Schriften lokal, 0 PixelLab-Generationen.
-  URL: ?kontext=live|ende   ?hover=moral|skala|form|herkunft|verlauf3|dis1|wert7|rivale|trait2|laufbahn|erwartet   ?still=1
+  URL: ?kontext=live|ende   ?rang=echt|diamant|gold|silber (Rahmen der Top-Spieler; echt = Bronze, Liga-Rang 42)   ?hover=rahmen|moral|skala|form|herkunft|verlauf3|dis1|wert7|rivale|trait2|laufbahn|erwartet   ?still=1
 -->
 <style>
 @font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
@@ -58,11 +58,21 @@ body.still .buehne{--kopf:0rem}
 .karte::before{content:"";position:absolute;left:0;right:0;top:0;height:.22rem;background:linear-gradient(90deg,var(--akzent) 0 62%,#2b3142 62%)}
 .h{cursor:help}
 .h:hover,.h.fest{outline:1px solid var(--gold);outline-offset:.12rem;border-radius:.2rem}
+.rahmen.h:hover,.rahmen.h.fest{outline:0;border-radius:50%}
 .u{border-bottom:1px dotted rgba(244,230,196,.45)}
 
 /* Kopf */
-.kopf{display:grid;grid-template-columns:5.4rem minmax(0,1fr) auto;gap:.85rem;align-items:center;padding-top:.25rem}
-.bild{width:5.4rem;height:5.4rem;border-radius:50%;border:.18rem solid var(--spe);box-shadow:0 0 0 .12rem #0a0e15,0 0 1.2rem rgba(95,207,143,.28);object-fit:cover;object-position:50% 18%}
+.kopf{display:grid;grid-template-columns:5.6rem minmax(0,1fr) auto;gap:.85rem;align-items:center;padding-top:.25rem}
+/* Rahmen der Top-Spieler wie ueberall in der App (lib/foundation/player-star-tier.ts): Diamant Top 3, Gold Top 10, Silber Top 25, Bronze Top 50
+   nach Liga-Rang der Gesamtstaerke; ab Top 10 zusaetzlich der Holo-Schimmer. Ohne Stufe ein schlichter Ring. */
+.rahmen{--rf:#3a4558;position:relative;width:5.6rem;height:5.6rem;border-radius:50%;padding:.22rem;background:var(--rf);box-shadow:0 0 0 .1rem #0a0e15,0 0 1.1rem color-mix(in srgb,var(--rf) 45%,transparent)}
+.rahmen.bronze{--rf:#cd7f32} .rahmen.silber{--rf:#c7d0dc} .rahmen.gold{--rf:#f6c750} .rahmen.diamant{--rf:#7fe6f5}
+.rahmen.holo{background:conic-gradient(from var(--dreh,20deg),var(--rf),#b79bea,#fff6d8,#62d394,var(--rf),#ff9ad5,#fff,var(--rf));box-shadow:0 0 0 .1rem #0a0e15,0 0 1.5rem color-mix(in srgb,var(--rf) 70%,transparent),0 0 .5rem #fff3;animation:holo 2.8s ease-in-out infinite}
+@keyframes holo{0%,100%{filter:brightness(.95) saturate(1)}50%{filter:brightness(1.18) saturate(1.25)}}
+body.still .rahmen.holo{animation:none}
+.rahmen .bild{width:100%;height:100%;border-radius:50%;border:.1rem solid #0a0e15;object-fit:cover;object-position:50% 18%}
+.rahmen em{position:absolute;left:50%;bottom:-.5rem;transform:translateX(-50%);font-style:normal;font-size:.68rem;font-weight:700;letter-spacing:.08em;white-space:nowrap;padding:.05rem .4rem;border-radius:1rem;background:#0a0e15;border:1px solid var(--rf);color:var(--rf)}
+.rahmen:not(.bronze):not(.silber):not(.gold):not(.diamant) em{display:none}
 .name{font:1.95rem/1 var(--haus);color:var(--creme);white-space:nowrap}
 .unter{display:flex;align-items:center;gap:.45rem;margin-top:.4rem;font-size:.95rem;color:var(--leise);white-space:nowrap}
 .unter img{width:1.5rem;height:1.5rem;border-radius:.2rem}
@@ -216,7 +226,7 @@ body.still .buehne{--kopf:0rem}
 <div class="buehne" id="buehne">
   <aside class="karte" id="karte">
     <header class="kopf">
-      <img class="bild" src="../portraits/bubblegrim.jpg" alt="">
+      <span class="rahmen h" data-h="rahmen" id="rahmen"><img class="bild" src="../portraits/bubblegrim.jpg" alt=""><em id="stufe"></em></span>
       <div>
         <div class="name">Bubblegrim</div>
         <div class="unter"><img src="../team-logos/D-P.jpg" alt=""><span>Death Peaches</span><span class="chip spe"><img src="../class-icons/Sprinter.png" alt="">Sprinter</span><span>Human</span></div>
@@ -310,10 +320,14 @@ body.still .buehne{--kopf:0rem}
 var q=new URLSearchParams(location.search), kontext=q.get("kontext")==="ende"?"ende":"live", fest=q.get("hover");
 if(q.get("still")==="1") document.body.classList.add("still");
 function f1(x){return x.toFixed(1).replace(".",",")}
-function link(k,v,t){var p=new URLSearchParams(location.search);p.set(k,v);return '<a class="'+((q.get(k)||(k==="kontext"?"live":""))===v?"an":"")+'" href="?'+p+'">'+t+'</a>'}
-document.getElementById("demo").innerHTML='<b>Spielerkarte im Spiel · Mockup 16.12.</b><b>Wo</b>'+link("kontext","live","Im laufenden Spiel")+link("kontext","ende","Spielende")+'<b>Hover zeigen</b>'+["moral","feld","herkunft","verlauf3","dis1","wert7","rivale"].map(function(h){return link("hover",h,h)}).join("")+'<i></i><span>Maus über jede Zahl mit Rahmen</span>';
+function link(k,v,t){var p=new URLSearchParams(location.search);p.set(k,v);return '<a class="'+((q.get(k)||(k==="kontext"?"live":k==="rang"?"echt":""))===v?"an":"")+'" href="?'+p+'">'+t+'</a>'}
+document.getElementById("demo").innerHTML='<b>Spielerkarte im Spiel · Mockup 16.12.</b><b>Wo</b>'+link("kontext","live","Im laufenden Spiel")+link("kontext","ende","Spielende")+'<b>Rahmen</b>'+link("rang","echt","Bronze (echt)")+link("rang","silber","Silber")+link("rang","gold","Gold + Holo")+link("rang","diamant","Diamant + Holo")+'<b>Hover zeigen</b>'+["moral","feld","herkunft","verlauf3","dis1","wert7","rivale"].map(function(h){return link("hover",h,h)}).join("")+'<i></i><span>Maus über jede Zahl mit Rahmen</span>';
 document.getElementById("buehne").style.backgroundImage='url("spieler-drawer-16-12/arena-'+(kontext==="ende"?"ende":"laeuft")+'.jpg")';
 
+/* ---- Rahmen der Top-Spieler: echt ist Bronze (Liga-Rang 42); die anderen Stufen nur zum Ansehen ---- */
+var STUFE={echt:["bronze","Top 50","Bronze","42"],silber:["silber","Top 25","Silber","18"],gold:["gold holo","Top 10","Gold","7"],diamant:["diamant holo","Top 3","Diamant","2"]}[q.get("rang")||"echt"]||["bronze","Top 50","Bronze","42"];
+document.getElementById("rahmen").className="rahmen h "+STUFE[0];document.getElementById("stufe").textContent=STUFE[1].toUpperCase();
+var ovrRang=document.querySelector(".ovr span");if(ovrRang)ovrRang.textContent="#"+STUFE[3];
 /* ---- Dieses Spiel ---- */
 var live=kontext==="live";
 document.getElementById("heutetitel").textContent=live?"Dieses Spiel · läuft":"Dieses Spiel · Endstand";
@@ -363,6 +377,7 @@ var H={
  karte:kopf("Formkarte","+4")+zeilen([["Sturmlauf (grün)","+2"],["Farbe der Klasse passt: doppelt","+2","plus"]],["Zählt als Form","+4"]),
  schiri:kopf("Verwarnungen","2 von 5")+zeilen([["Spieltag 3 · Takeshi · Rempler","Gelb"],["Spieltag 6 · Climbing · Seil gekappt","Gelb"]])+'<p>Bei fünf Gelben oder einer Roten fehlt der Spieler einen Spieltag.</p>',
  ovr:kopf("Gesamtstärke","75,3")+lage(75,48,"0","100")+zeilen([["Rang in der Liga","42 von 439"],["Rang im eigenen Team","2 von 14"]]),
+ rahmen:kopf("Rahmen "+STUFE[2],STUFE[1])+zeilen([["Diamant","Liga-Rang 1 bis 3"],["Gold","bis Rang 10"],["Silber","bis Rang 25"],["Bronze","bis Rang 50"],["Holo-Schimmer","ab den besten 10"]])+'<p>Zählt der Liga-Rang der Gesamtstärke, wie überall im Spiel.</p>',
  begriff:kopf("Rampensau","")+'<p style="font-size:.95rem;color:var(--leise)">Sucht die große Bühne. Beiwort nervös: der auffälligste Wert außerhalb des Musters ist die niedrige Nervenstärke.</p>'+zeilen([["Rampenlicht","81"],["Nervenstärke","32"],["Passt auch: Egomane","49 %"]]),
  skala:kopf("Eignung Zeitfahren","66,0")+lage(66,38.2,"0","100")+zeilen([["Rang in der Liga","32 von 439"],["Liga-Schnitt","38,2"],["Bester der Liga","95,6"],["Abstand zum Schnitt","+27,8","plus"]])+'<p>Graue Säulen: so viele Spieler der Liga haben diesen Wert.</p>',
  feld:kopf("Die zwölf in diesem Spiel","2.")+zeilen([["Neyrissa (A-A)","73,8"],["<b style='color:var(--gold)'>Bubblegrim</b>","66,0"],["Camille","62,2"],["Rahel","60,8"],["Tyriana","60,7"],["Lilithara","58,0"],["Devlish","57,7"],["Leira (A-A)","36,9"],["Waechterbot (A-A)","32,7"],["Keg, Venom, Morvak (A-A)","unter 25"]])+'<p>Lila Striche: eigenes Team. Blaue Striche: Gegner.</p>',

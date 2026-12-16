@@ -1,8 +1,10 @@
 # Spielerkarte im Spiel (Konzept 16.12.)
 
 Nur Konzept und Mockup, kein Spielcode. Mockup: `public/mockups/spieler-drawer-16-12.html`
-(`?kontext=live|ende`, `?hover=moral|feld|herkunft|verlauf3|dis1|wert7|rivale|…`, `?still=1`).
-Bilder bei 1920×1080 und 2560×1440: `/mnt/project-files/spieler-drawer/` (`vorher-nachher-*.png`, `heute-*.png`, `neu-*.png`).
+(`?kontext=live|ende`, `?rang=echt|silber|gold|diamant`, `?hover=moral|feld|herkunft|verlauf3|dis1|wert7|rivale|rahmen|…`, `?still=1`).
+Bilder bei 1920×1080 und 2560×1440: `/mnt/project-files/spieler-drawer/` (`vorher-nachher-*.png`, `heute-*.png`, `neu-*.png`, `rahmen-vier-stufen.png`).
+
+**Chris, 16.12. 08:38:** Der Entwurf gefällt. Der Rahmen der Top-Spieler (Holo, Diamant usw.) bleibt in der neuen Karte erhalten.
 
 ## 1. Auftrag (Chris, 16.12.)
 
@@ -43,7 +45,7 @@ Die Arena bleibt hell: nur ein weicher Schatten an der Kartenkante, kein Schleie
 
 ## 4. Aufbau
 
-**Kopf.** Bild mit Ring in Klassenfarbe, Name, Team, Klasse, Rasse, Schild mit Persönlichkeits-Begriff und Beiwort, Gesamtstärke
+**Kopf.** Bild mit dem Rahmen der Top-Spieler (siehe Regeln), Name, Team, Klasse in Klassenfarbe, Rasse, Schild mit Persönlichkeits-Begriff und Beiwort, Gesamtstärke
 mit Liga-Rang. Pfeile blättern durch die Spieler dieses Spiels (Tasten ← →), damit man nicht jeden einzeln anklicken muss.
 
 **Zustandsleiste.** Fünf Kacheln: Form heute, Moral (Gesicht in Farbe plus Zahl, Veränderung seit dem letzten Spieltag),
@@ -86,6 +88,11 @@ Standard für die ganze App und kommt zuerst hier.
 - **Wissen über fremde Spieler.** Leistung, Stärken und Saison sind im Spiel bei jedem Spieler offen (wie heute, das Spiel zeigt sie
   ohnehin). Persönlichkeit folgt dem Profil-Konzept `docs/design/persoenlichkeit-profil-16-12.md` (PR #2376): Zahlen nur bei eigenen Spielern, bei fremden nur der
   Begriff nach Wissensstufe, sonst „unbekannt“. Traits und Beziehungen fremder, nicht gesichteter Spieler bleiben verdeckt.
+- **Rahmen der Top-Spieler bleibt (Chris, 16.12.).** Das Bild trägt denselben Rahmen wie überall in der App, aus
+  `getPlayerStarTier` (`lib/foundation/player-star-tier.ts`) nach dem Liga-Rang der Gesamtstärke: Diamant bis Rang 3, Gold bis
+  Rang 10, Silber bis Rang 25, Bronze bis Rang 50, ab den besten 10 zusätzlich der Holo-Schimmer. Die Karte erfindet keine
+  eigene Stufe und keine eigenen Farben (`--nl-diamond`, `--nl-gold`, `--nl-silver`, `--nl-bronze`). Unter dem Bild steht die
+  Stufe als kleine Marke („Top 3“), der Hover nennt die Grenzen. Ohne Stufe bleibt ein schlichter Ring.
 - **Mehrspieler.** „Eigen“ heißt: Team des aktiven Managers (`activeManagerTeamId`, `canOwnerManageTeam`), nie fest ein Team.
 - **Gezeigt = gebucht.** Jede Zahl liest dieselbe Funktion wie die Wertung (Form über `formkartenZerlegungFuerSpieler`, Erwartung
   wie das HUD, Persönlichkeit über `persoenlichkeitVon`, Beziehungen über `beziehungenAnzeigeFuer`). Die Karte rechnet nichts selbst.
@@ -109,7 +116,7 @@ Standard für die ganze App und kommt zuerst hier.
 
 ## 8. Bau in drei Scheiben (erst nach Chris' „bau das“)
 
-- **D1 Gerüst:** neue Komponente mit eigenem CSS im rem-Maß des HUD statt `PlayerBody`, Kopf, Zustandsleiste (Moral, Belastung),
+- **D1 Gerüst:** neue Komponente mit eigenem CSS im rem-Maß des HUD statt `PlayerBody`, Kopf mit dem Rahmen der Top-Spieler, Zustandsleiste (Moral, Belastung),
   Saison, Stärken, gemeinsame Hover-Karte. Blättern mit ← →. Arena bleibt hell.
 - **D2 Dieses Spiel:** Skala mit Liga und Feld, erwartete und geholte PP, Wertungskette, Form und Formkarte, Fassung für das Spielende.
 - **D3 Charakter und Umfeld:** neun Werte, Traits, Freunde und Rivalen mit den Wissensregeln; Anlass-Zeilen, sobald das Protokoll steht.
@@ -126,7 +133,7 @@ bleibt zunächst, wie sie ist, und wird danach im selben Stil nachgezogen.
 
 ## 10. Echt und Beispiel im Mockup
 
-Echt aus dem Live-Abbild vom 16.12. (Spielstand „CF1“, Saison 1, nach Spieltag 6): alle Werte, Ränge, Saisonpunkte, die vier
+Echt aus dem Live-Abbild vom 16.12. (Spielstand „CF1“, Saison 1, nach Spieltag 6): alle Werte, Ränge, der Bronze-Rahmen (Liga-Rang 42), Saisonpunkte, die vier
 Auftritte, Moral mit acht Gründen, Belastung, die neun Persönlichkeitswerte, Liga-Verteilung im Zeitfahren (439 Spieler) und die
-Eignung der zwölf Läufer. Beispiel: alles vom laufenden Spiel, Formkarte, Verwarnungen, Support, Veränderungen mit Anlass, Freunde
+Eignung der zwölf Läufer. Beispiel: die Rahmenstufen Silber, Gold und Diamant über `?rang=` (nur zum Ansehen), alles vom laufenden Spiel, Formkarte, Verwarnungen, Support, Veränderungen mit Anlass, Freunde
 und Rivalen, Wirkungstexte der Traits.
