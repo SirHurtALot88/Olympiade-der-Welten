@@ -28,11 +28,17 @@ import { BeziehungenTafeln } from "./TabBeziehungen";
 
 const VORZEICHEN = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "±0");
 
+const STUFEN_HINWEIS: Record<number, string> = {
+  0: "Noch nicht gesichtet. Ein Scout findet zuerst den Begriff heraus.",
+  1: "Beobachtet: der Begriff ist bekannt. Das Beiwort zeigt erst ein voll gescouteter Spieler.",
+  2: "Voll gescoutet: Begriff und Beiwort sind bekannt.",
+};
+
 /** Schild mit Begriff und Beiwort im Kopf der Akte, auf jedem Reiter („Hitzkopf, laut“). */
 export function CharakterSchild({ anzeige }: { anzeige: CharakterAnzeige }) {
   const text = anzeige.begriff ? (anzeige.beiwort ? `${anzeige.begriff}, ${anzeige.beiwort}` : anzeige.begriff) : "Charakter unbekannt";
   return (
-    <span className={`spr-schild${anzeige.begriff ? "" : " is-unbekannt"}`} data-testid="spielerprofil-charakter-schild" title="Charakter">
+    <span className={`spr-schild${anzeige.begriff ? "" : " is-unbekannt"}`} data-testid="spielerprofil-charakter-schild" title={STUFEN_HINWEIS[anzeige.stufe] ?? "Charakter"}>
       {anzeige.begriff ? (
         <>
           <b>{anzeige.begriff}</b>
@@ -137,12 +143,6 @@ function WertZeile({ k, anzeige }: { k: PersoenlichkeitsWert; anzeige: Charakter
   );
 }
 
-const STUFEN_HINWEIS: Record<number, string> = {
-  0: "Noch nicht gesichtet. Ein Scout findet zuerst den Begriff heraus.",
-  1: "Beobachtet: der Begriff ist bekannt. Das Beiwort zeigt erst ein voll gescouteter Spieler.",
-  2: "Voll gescoutet: Begriff und Beiwort sind bekannt.",
-};
-
 export function TabCharakter({
   data,
   charakter,
@@ -158,37 +158,20 @@ export function TabCharakter({
   const versteckt = data.hiddenPositiveTraitCount + data.hiddenNegativeTraitCount;
   return (
     <div className="spr-tab spr-t-cha" data-testid="spielerprofil-tab-charakter" data-stufe={charakter.stufe}>
-      <Tafel titel="Charakter" klein={eigen ? "neun Werte von 1 bis 100" : "fremder Spieler"} testId="spielerprofil-charakter" koerperClass="spr-cha-koerper">
-        <div className="spr-cha-begriff" data-testid="charakter-begriff">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {data.portraitUrl ? <img src={data.portraitUrl} alt="" /> : <span className="spr-cha-por" aria-hidden="true" />}
-          <div>
-            {charakter.begriff ? (
-              <h3>
-                {charakter.begriff}
-                {charakter.beiwort ? <small>, {charakter.beiwort}</small> : null}
-              </h3>
-            ) : (
-              <h3 className="is-unbekannt">Charakter unbekannt</h3>
-            )}
-            {!eigen ? <p>{STUFEN_HINWEIS[charakter.stufe]}</p> : null}
-          </div>
-        </div>
+      <Tafel
+        titel="Charakter"
+        klein={
+          <span title={eigen ? `Mitte ist 50. Auffällig hoch ab ${50 + PERSOENLICHKEIT_AUFFAELLIG} (gelb), auffällig niedrig bis ${50 - PERSOENLICHKEIT_AUFFAELLIG} (blau). Maus über einen Wert zeigt, woher er kommt.` : `Die neun Zahlen sieht nur das Team, bei dem ${data.name} spielt. Scouting deckt höchstens Begriff und Beiwort auf.`}>
+            {eigen ? "neun Werte von 1 bis 100" : "fremder Spieler"}
+          </span>
+        }
+        testId="spielerprofil-charakter"
+        koerperClass="spr-cha-koerper"
+      >
         <div className="spr-cha-werte">
           {PERSOENLICHKEITS_WERTE.map((k) => (
             <WertZeile key={k} k={k} anzeige={charakter} />
           ))}
-        </div>
-        <div className="spr-cha-fuss">
-          {eigen ? (
-            <>
-              <span className="spr-cha-leg is-hoch">auffällig hoch (ab {50 + PERSOENLICHKEIT_AUFFAELLIG})</span>
-              <span className="spr-cha-leg is-niedrig">auffällig niedrig (bis {50 - PERSOENLICHKEIT_AUFFAELLIG})</span>
-              <span>Mitte ist 50. Maus über einen Wert zeigt, woher er kommt.</span>
-            </>
-          ) : (
-            <span>Die neun Zahlen sieht nur das Team, bei dem {data.name} spielt. Scouting deckt höchstens Begriff und Beiwort auf.</span>
-          )}
         </div>
       </Tafel>
       <Tafel titel="Traits" klein="prägen das Verhalten" testId="spielerprofil-charakter-traits" className="spr-cha-traits">

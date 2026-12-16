@@ -73,12 +73,12 @@ function Karte({ zeile, onOpenPlayer, eingehendFuer }: { zeile: BeziehungsZeile;
   );
 }
 
-const WIRKUNGEN: Array<{ titel: string; text: string; ton: "gut" | "rot" | "gruen" | "gelb" }> = [
-  { titel: "Schützen und Helfen", text: "Freund in Gefahr: dreht um, hilft früher", ton: "gruen" },
-  { titel: "Revanche", text: "Rivale als Ziel: wird eher aufs Korn genommen", ton: "rot" },
-  { titel: "Schonen", text: "Freund als Gegner: weniger Kontakt, fair", ton: "gruen" },
-  { titel: "Zögern", text: "Rivale im eigenen Team: hilft später, nie ganz verweigert", ton: "gelb" },
-];
+const WIRKUNG_HOVER =
+  "Was das auf dem Feld bewirkt (nur Neigung, höchstens ±0,3, nur bei Nähe; gilt im TDM und in der Zeitfahren-Rundfahrt): " +
+  "Schützen und Helfen: Freund in Gefahr, dreht um, hilft früher. Revanche: Rivale als Ziel, wird eher aufs Korn genommen. " +
+  "Schonen: Freund als Gegner, weniger Kontakt, fair. Zögern: Rivale im eigenen Team, hilft später, nie ganz verweigert. " +
+  "Es steht die Stufe als Wort, keine Zahl. Bund in hellem Blau; Geschwister wie Kiti und Kati starten dort. Die Narbe baut sich nur durch große Gegenereignisse ab. Reibung und Bekannte sind Anzeige und Kommentar.";
+
 
 function Huelle({ eingebettet, children }: { eingebettet: boolean; children: ReactNode }) {
   return eingebettet ? (
@@ -118,7 +118,7 @@ export function BeziehungenTafeln({ name, anzeige, onOpenPlayer, eingebettet = f
   const leer = anzeige.freunde.length === 0 && anzeige.rivalen.length === 0 && anzeige.eingehend.length === 0;
   return (
     <Huelle eingebettet={eingebettet}>
-      <Tafel titel="Beziehungen" klein="Freunde und Rivalen, wie sie in den Spielen entstanden sind" testId="spielerprofil-beziehungen" koerperClass="spr-bz-koerper">
+      <Tafel titel="Beziehungen" klein={<span title={WIRKUNG_HOVER}>Freunde und Rivalen, wie sie in den Spielen entstanden sind</span>} testId="spielerprofil-beziehungen" koerperClass="spr-bz-koerper">
         {leer ? (
           <div className="spr-leer" data-testid="beziehungen-leer">
             Noch keine Beziehung. Sie entsteht nur aus Begegnungen in echter Nähe: Windschatten, Hilfe, Rempler, Heilung und Ausschalten. Alles beginnt bei null.
@@ -135,20 +135,6 @@ export function BeziehungenTafeln({ name, anzeige, onOpenPlayer, eingebettet = f
             </section>
           </div>
         )}
-        <div className="spr-bz-wirkung" data-testid="beziehungen-wirkung">
-          <div className="spr-gk">Was das auf dem Feld bewirkt (nur Neigung, höchstens ±0,3, nur bei Nähe)</div>
-          <div className="spr-bz-wirk-raster">
-            {WIRKUNGEN.map((w) => (
-              <div key={w.titel} className={`spr-bz-wirk is-${w.ton}`}>
-                <b>{w.titel}</b>
-                <span>{w.text}</span>
-              </div>
-            ))}
-          </div>
-          <p className="spr-bz-fuss">
-            Es steht die <b>Stufe als Wort</b>, keine Zahl. <b>Bund</b> in unserem hellen Blau; Geschwister wie Kiti und Kati starten dort. Die Narbe baut sich nur durch große Gegenereignisse ab. Reibung und Bekannte sind Anzeige und Kommentar. Die Wirkung gilt im TDM und in der Zeitfahren-Rundfahrt.
-          </p>
-        </div>
       </Tafel>
       <Tafel titel="Sicht der anderen" klein="deutlich, aber nicht erwidert" testId="spielerprofil-beziehungen-eingehend">
         {anzeige.eingehend.length > 0 ? (

@@ -8,7 +8,7 @@ import { maleFortsetzung } from "./arena-szenen-fortsetzung";
 import ArenaSpielende from "./ArenaSpielende";
 import { KampfRolleSymbol, KampfRollenLegende } from "./ArenaHudKampf";
 import ArenaHudRegie from "./ArenaHudRegie";
-import { ZfEinblenderKarte, ZfEndKette, ZfName, ZfRollenLegende, ZfEtappenLeiste, ZfEtappenTafel, ZfGegenDieUhr, ZfGesamtTabelle, ZfGruppenLeiste, ZfRundfahrtEnde } from "./ArenaHudZeitfahren";
+import { ZfEinblenderKarte, ZfEndKette, ZfName, ZfEtappenLeiste, ZfEtappenTafel, ZfGegenDieUhr, ZfGesamtTabelle, ZfGruppenLeiste, ZfRundfahrtEnde } from "./ArenaHudZeitfahren";
 import { BlattLeistungLive, BlattSpieltagLive, BlattTabelleLive, BlattVerlaufLive, gruppenWertAnzeige } from "./ArenaOverlayBlaetter";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
@@ -295,20 +295,28 @@ function zfSatz(zf: HudZfStand, done: boolean): ReactNode {
  * Vordermann (unter 0,5 s gelb). Voll = im Ziel, gestreift = faehrt (Hochrechnung), gestrichelt = wartet auf der Rampe.
  * Reine Anzeige: Platz und Punkte rechnet die Engine in der Anzeige (Live-Platz), am Ende sind es die Werte der Buchung.
  */
+/** Legende des Rangbands als Hover (nicht fest im Bild): Feldarten, Abstandszahl, Rahmenfarben der Rollen. */
+function zfBandHinweis(zf: HudZfStand): string {
+  const solo = zf.rundfahrt?.modus === "solo";
+  const rolle = zf.reihe.some((r) => r.rolle && (r.rolle.kap || r.rolle.typ)) ? " Rahmenfarben: Kapitän, Bergfahrer, Sprinter, Spezialist für Eis, Schnee, Kopfstein." : "";
+  const wertung = zf.rundfahrt ? `${solo ? "Punkte: Platz 1 = 12 … Platz 12 = 1, jede Etappe." : "Zeit = Gesamtzeit."}${zf.rundfahrt.offen ? " Wertung noch offen." : ""} ` : "";
+  return `${wertung}Volles Feld = im Ziel, Zeit steht. Gestreift = fährt, Hochrechnung. Gestrichelt = wartet auf der Rampe. Zahl zwischen zwei Feldern = Abstand zum Vordermann in Sekunden.${rolle}`;
+}
+
 function ZfRangband({ zf }: { zf: HudZfStand }) {
   const solo = zf.rundfahrt?.modus === "solo";
   const etappeIdx = (zf.rundfahrt?.etappe ?? 1) - 1;
   return (
     <>
       {zf.feld && zf.feld.length ? <ZfGruppenLeiste feld={zf.feld} /> : null}
-      <div className="zfband" data-testid="arena-zf-band" style={{ gridTemplateColumns: `repeat(${Math.max(1, zf.reihe.length)}, minmax(0, 1fr))` }}>
+      <div className="zfband" data-testid="arena-zf-band" title={zfBandHinweis(zf)} style={{ gridTemplateColumns: `repeat(${Math.max(1, zf.reihe.length)}, minmax(0, 1fr))` }}>
         {zf.reihe.map((r, i) => {
           // Solo (R7): Punkte stehen vorn, die Zahl in der Mitte ist die Zeit dieser Etappe (nicht die Gesamtzeit)
           const etappenZeit = solo && r.etappen ? r.etappen[etappeIdx] : null;
           const zeitWert = solo ? etappenZeit : r.zeit;
           const zeit = r.art === "wartet" ? "Rampe" : zeitWert == null ? (r.pos < 0.1 ? "gestartet" : "unterwegs") : `${r.art === "faehrt" ? "~" : ""}${zeitText(zeitWert)}`;
           const unten =
-            r.art === "ziel" ? (r.platz === 1 ? "Bestzeit" : `+${de1(r.zumErsten ?? 0)}`) : r.art === "faehrt" ? `${Math.round(r.pos * 100)} %` : r.art === "wartet" ? `in ${zeitText(r.startIn ?? 0)}` : "";
+            r.art === "ziel" ? (r.platz === 1 ? "Bestzeit" : `+${de1(r.zumErsten ?? 0)}`) : r.art === "faehrt" ? `${Math.round(r.pos * 100)} %` : "";
           const titel = `${r.n} · ${r.platz ? `Platz ${r.platz}` : "noch ohne Platz"}${r.zeit != null ? ` · ${zeitText(r.zeit)}${r.art === "faehrt" ? " (Hochrechnung)" : ""}` : ""}${r.zumVorder != null && r.vorder ? ` · +${de1(r.zumVorder)} s auf ${r.vorder}` : ""} · ${de1(r.punkte)} Punkte`;
           return (
             <div key={`${r.seite}|${r.n}`} className={`bz ${r.seite ? "g" : ""} ${r.art} ${r.fokus ? "fokus" : ""} ${zf.regie?.einb?.art === "best" && zf.regie.einb.n === r.n && zf.regie.einb.seite === r.seite ? "puls" : ""} ${i === 0 && r.art === "ziel" ? "best" : ""}`} style={{ ["--pos" as string]: `${Math.round(r.pos * 100)}%` } as CSSProperties} title={titel}>
@@ -320,14 +328,6 @@ function ZfRangband({ zf }: { zf: HudZfStand }) {
           );
         })}
       </div>
-      <div className="zfleg">
-        {zf.rundfahrt ? <span className="rf"><b>{solo ? "Punkte: Platz 1 = 12 … Platz 12 = 1, jede Etappe" : "Zeit = Gesamtzeit"}</b>{zf.rundfahrt.offen ? " · Wertung noch offen" : ""}</span> : null}
-        <span><i />im Ziel · Zeit steht</span>
-        <span><i className="f" />fährt · Hochrechnung</span>
-        <span><i className="w" />wartet auf der Rampe</span>
-        <span>Zahl zwischen zwei Feldern = Abstand zum Vordermann in Sekunden</span>
-      </div>
-      <ZfRollenLegende reihe={zf.reihe} />
     </>
   );
 }

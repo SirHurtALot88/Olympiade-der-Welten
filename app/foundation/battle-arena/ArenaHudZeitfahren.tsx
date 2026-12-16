@@ -33,19 +33,6 @@ export function ZfName({ n, rolle, klasse }: { n: string; rolle?: HudZfRolle | n
   );
 }
 
-/** Legende der Rahmenfarben, nur wenn mindestens ein Fahrer eine Rolle trägt. */
-export function ZfRollenLegende({ reihe }: { reihe: HudZfEintrag[] }) {
-  if (!reihe.some((r) => r.rolle && (r.rolle.kap || r.rolle.typ))) return null;
-  const e = (f: string, t: string) => (
-    <span className="zfrl"><i style={{ background: f }} />{t}</span>
-  );
-  return (
-    <div className="zfleg zfrollen" data-testid="arena-zf-rollen-legende">
-      {e(ZF_ROLLEN_FARBE.kap, "Kapitän")}{e(ZF_ROLLEN_FARBE.berg, "Bergfahrer")}{e(ZF_ROLLEN_FARBE.sprint, "Sprinter")}{e(ZF_ROLLEN_FARBE.spez, "Spezialist für Eis, Schnee, Kopfstein")}
-    </div>
-  );
-}
-
 const ART_KLASSE: Record<HudZfEinblender["art"], string> = { zz: "zz", best: "best", knapp: "knapp", letzter: "letzter", fest: "fest", angriff: "angriff", freund: "freund", rivale: "rivale", schiri: "schiri" };
 
 /** Einblender eines Rennmoments (oben in der Mitte unter dem Rangband). */
@@ -277,7 +264,7 @@ export function zfProfilText(e: HudZfEtappe): string {
 /** „Etappe 2 von 3“ mit den drei Etappen davor, darauf und danach. Sitzt im Wertungsband des Standes. */
 export function ZfEtappenLeiste({ rf }: { rf: HudZfRundfahrt }) {
   return (
-    <span className="zfrf" data-testid="arena-zf-etappenleiste">
+    <span className="zfrf" data-testid="arena-zf-etappenleiste" title={rf.modus === "solo" ? "Es zählen die Punkte: Platz 1 bekommt 12, Platz 12 einen Punkt." : "Es zählt die Gesamtzeit aller Etappen. Wer im Feld zusammen ins Ziel kommt, hat die gleiche Zeit."}>
       <b className="zfrf-x">Etappe {rf.etappe} von {rf.von}</b>
       {rf.modus ? <b className="zfrf-m" data-testid="arena-zf-modus">{rf.modus === "solo" ? "Solo" : "Team"}</b> : null}
       {rf.satz.map((e) => (
@@ -286,7 +273,6 @@ export function ZfEtappenLeiste({ rf }: { rf: HudZfRundfahrt }) {
           {zfEtappeKurz(e)}
         </span>
       ))}
-      <em>{rf.modus === "solo" ? "Es zählen die Punkte: Platz 1 bekommt 12, Platz 12 einen Punkt." : "Es zählt die Gesamtzeit aller Etappen. Wer im Feld zusammen ins Ziel kommt, hat die gleiche Zeit."}</em>
     </span>
   );
 }
