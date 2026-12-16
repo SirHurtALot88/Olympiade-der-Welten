@@ -443,5 +443,361 @@
    "hoelle_hund__buhen-08.png"
   ],
   "bilder": 9
+ },
+ "himmel_putto": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby cherub spectator, rosy cheeks, curly golden hair, a glowing golden halo floating above the head, small white feathered wings, a white toga with gold trim, a big happy smile. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, bright heavenly fantasy, white marble and gold, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16711,
+  "zweck": "Himmel-Fan 1: Putto mit Heiligenschein",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:15:28Z",
+  "gen_vorher": 1443.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1442.032,
+  "dateien": [
+   "himmel_putto.png"
+  ]
+ },
+ "himmel_chorengel": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby choir angel spectator, long wavy blond hair, a golden halo above the head, large white feathered wings spread slightly, a long white robe with a gold sash, a serene kind smile. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, bright heavenly fantasy, white marble and gold, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16712,
+  "zweck": "Himmel-Fan 2: Chorengel mit grossen Fluegeln",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:15:51Z",
+  "gen_vorher": 1442.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1441.032,
+  "dateien": [
+   "himmel_chorengel.png"
+  ]
+ },
+ "himmel_wolkenschaf": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby cloud sheep spectator standing upright on two stubby legs, a body of fluffy white and pale pink cloud wool, a round cute face with big sparkling eyes, tiny golden horns, a small gold bell on a ribbon. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, bright heavenly fantasy, white marble and gold, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16713,
+  "zweck": "Himmel-Fan 3: Wolkenschaf",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:16:03Z",
+  "gen_vorher": 1441.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1440.032,
+  "dateien": [
+   "himmel_wolkenschaf.png"
+  ]
+ },
+ "himmel_sonnenwisp": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby sun spirit spectator, a round glowing golden body like a little sun with short stubby arms and legs, soft rays around the head, a smiling face with big eyes, a halo of light. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, bright heavenly fantasy, white marble and gold, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16714,
+  "zweck": "Himmel-Fan 4: kleiner Sonnengeist",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:16:20Z",
+  "gen_vorher": 1440.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1439.032,
+  "dateien": [
+   "himmel_sonnenwisp.png"
+  ]
+ },
+ "himmel_putto__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16711,
+  "frame_count": 8,
+  "zweck": "Himmel-Fan 1: Putto mit Heiligenschein / jubel",
+  "datum": "2026-12-16T23:16:53Z",
+  "gen_vorher": 1439.032,
+  "status": "ok",
+  "job": "c64bf207-dfa6-4272-97d9-a188a7ee524b",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1437.032,
+  "dateien": [
+   "himmel_putto__jubel-00.png",
+   "himmel_putto__jubel-01.png",
+   "himmel_putto__jubel-02.png",
+   "himmel_putto__jubel-03.png",
+   "himmel_putto__jubel-04.png",
+   "himmel_putto__jubel-05.png",
+   "himmel_putto__jubel-06.png",
+   "himmel_putto__jubel-07.png",
+   "himmel_putto__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "himmel_putto__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16711,
+  "frame_count": 8,
+  "zweck": "Himmel-Fan 1: Putto mit Heiligenschein / buhen",
+  "datum": "2026-12-16T23:17:20Z",
+  "gen_vorher": 1437.032,
+  "status": "ok",
+  "job": "a3013a00-41a5-4952-b684-b441328533ef",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1434.032,
+  "dateien": [
+   "himmel_putto__buhen-00.png",
+   "himmel_putto__buhen-01.png",
+   "himmel_putto__buhen-02.png",
+   "himmel_putto__buhen-03.png",
+   "himmel_putto__buhen-04.png",
+   "himmel_putto__buhen-05.png",
+   "himmel_putto__buhen-06.png",
+   "himmel_putto__buhen-07.png",
+   "himmel_putto__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "himmel_chorengel__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16712,
+  "frame_count": 8,
+  "zweck": "Himmel-Fan 2: Chorengel mit grossen Fluegeln / jubel",
+  "datum": "2026-12-16T23:17:45Z",
+  "gen_vorher": 1434.032,
+  "status": "ok",
+  "job": "967a4507-1d15-452e-9bc2-e4871e0cde0d",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1433.032,
+  "dateien": [
+   "himmel_chorengel__jubel-00.png",
+   "himmel_chorengel__jubel-01.png",
+   "himmel_chorengel__jubel-02.png",
+   "himmel_chorengel__jubel-03.png",
+   "himmel_chorengel__jubel-04.png",
+   "himmel_chorengel__jubel-05.png",
+   "himmel_chorengel__jubel-06.png",
+   "himmel_chorengel__jubel-07.png",
+   "himmel_chorengel__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "himmel_chorengel__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16712,
+  "frame_count": 8,
+  "zweck": "Himmel-Fan 2: Chorengel mit grossen Fluegeln / buhen",
+  "datum": "2026-12-16T23:18:07Z",
+  "gen_vorher": 1433.032,
+  "status": "ok",
+  "job": "0ca6e643-831e-4bed-8009-6710ec317723",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1432.032,
+  "dateien": [
+   "himmel_chorengel__buhen-00.png",
+   "himmel_chorengel__buhen-01.png",
+   "himmel_chorengel__buhen-02.png",
+   "himmel_chorengel__buhen-03.png",
+   "himmel_chorengel__buhen-04.png",
+   "himmel_chorengel__buhen-05.png",
+   "himmel_chorengel__buhen-06.png",
+   "himmel_chorengel__buhen-07.png",
+   "himmel_chorengel__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "himmel_wolkenschaf__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16713,
+  "frame_count": 8,
+  "zweck": "Himmel-Fan 3: Wolkenschaf / jubel",
+  "datum": "2026-12-16T23:18:29Z",
+  "gen_vorher": 1432.032,
+  "status": "ok",
+  "job": "41084dae-8e6b-4465-a2dc-19e437cbe680",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1430.032,
+  "dateien": [
+   "himmel_wolkenschaf__jubel-00.png",
+   "himmel_wolkenschaf__jubel-01.png",
+   "himmel_wolkenschaf__jubel-02.png",
+   "himmel_wolkenschaf__jubel-03.png",
+   "himmel_wolkenschaf__jubel-04.png",
+   "himmel_wolkenschaf__jubel-05.png",
+   "himmel_wolkenschaf__jubel-06.png",
+   "himmel_wolkenschaf__jubel-07.png",
+   "himmel_wolkenschaf__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "himmel_wolkenschaf__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16713,
+  "frame_count": 8,
+  "zweck": "Himmel-Fan 3: Wolkenschaf / buhen",
+  "datum": "2026-12-16T23:18:51Z",
+  "gen_vorher": 1430.032,
+  "status": "ok",
+  "job": "ce77ab0a-e604-450a-b375-3c2b2f1df9eb",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1427.032,
+  "dateien": [
+   "himmel_wolkenschaf__buhen-00.png",
+   "himmel_wolkenschaf__buhen-01.png",
+   "himmel_wolkenschaf__buhen-02.png",
+   "himmel_wolkenschaf__buhen-03.png",
+   "himmel_wolkenschaf__buhen-04.png",
+   "himmel_wolkenschaf__buhen-05.png",
+   "himmel_wolkenschaf__buhen-06.png",
+   "himmel_wolkenschaf__buhen-07.png",
+   "himmel_wolkenschaf__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "himmel_sonnenwisp__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16714,
+  "frame_count": 8,
+  "zweck": "Himmel-Fan 4: kleiner Sonnengeist / jubel",
+  "datum": "2026-12-16T23:19:09Z",
+  "gen_vorher": 1427.032,
+  "status": "ok",
+  "job": "2edc8e5c-1630-49eb-a9a9-f8bc1720905f",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1425.032,
+  "dateien": [
+   "himmel_sonnenwisp__jubel-00.png",
+   "himmel_sonnenwisp__jubel-01.png",
+   "himmel_sonnenwisp__jubel-02.png",
+   "himmel_sonnenwisp__jubel-03.png",
+   "himmel_sonnenwisp__jubel-04.png",
+   "himmel_sonnenwisp__jubel-05.png",
+   "himmel_sonnenwisp__jubel-06.png",
+   "himmel_sonnenwisp__jubel-07.png",
+   "himmel_sonnenwisp__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "himmel_sonnenwisp__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16714,
+  "frame_count": 8,
+  "zweck": "Himmel-Fan 4: kleiner Sonnengeist / buhen",
+  "datum": "2026-12-16T23:19:31Z",
+  "gen_vorher": 1425.032,
+  "status": "ok",
+  "job": "5ecd8ed2-cd14-4f04-8132-247d0fca3a36",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1423.032,
+  "dateien": [
+   "himmel_sonnenwisp__buhen-00.png",
+   "himmel_sonnenwisp__buhen-01.png",
+   "himmel_sonnenwisp__buhen-02.png",
+   "himmel_sonnenwisp__buhen-03.png",
+   "himmel_sonnenwisp__buhen-04.png",
+   "himmel_sonnenwisp__buhen-05.png",
+   "himmel_sonnenwisp__buhen-06.png",
+   "himmel_sonnenwisp__buhen-07.png",
+   "himmel_sonnenwisp__buhen-08.png"
+  ],
+  "bilder": 9
  }
 }

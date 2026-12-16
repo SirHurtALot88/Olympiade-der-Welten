@@ -221,6 +221,7 @@ def gleich(a, b):
 # Bodenschatten, den pixflux/pixminimax trotz "no shadow" einbacken (nur Farben, nur unterer Bildrand), werden beim Bauen entfernt
 SCHATTEN = {
     "hoelle_hund": ({(116, 113, 122), (94, 88, 103), (74, 69, 84)}, 64),
+    "himmel_sonnenwisp": ({(190, 156, 129)}, 62),
     "hoelle_schaedel": ({(31, 15, 35), (33, 18, 36), (37, 19, 39), (35, 18, 32)}, 66),
 }
 
