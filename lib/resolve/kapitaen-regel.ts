@@ -20,6 +20,8 @@
  */
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import faktorenJson from "@/data/generated/kapitaen-arena-faktoren.json";
+import faktorenGleichJson from "@/data/generated/kapitaen-arena-faktoren-gleich.json";
+import { formkartenStaerkeFuer } from "@/lib/resolve/formkarten-staerke";
 
 /**
  * `verletzung` (29.11., docs/design/verletzung-transparenz-28-11.md): "halb" = ein Captain, der sich AN diesem Spieltag verletzt, bekommt den
@@ -88,11 +90,21 @@ export function kapitaenVerletzungHalbiert(gameState: KapitaenQuelle): boolean {
  */
 export const KAPITAEN_ARENA_FAKTOR = faktorenJson.standard;
 
-export function kapitaenArenaFaktor(disciplineId?: string | null): number {
-  const je = disciplineId ? (faktorenJson.jeDisziplin as Record<string, number>)[disciplineId] : undefined;
-  return typeof je === "number" ? je : KAPITAEN_ARENA_FAKTOR;
+/**
+ * GLEICH STARK (16.12., Stempel `formkartenStaerke` "neu"; Chris: „wenn der captain 30% mehr eignung bekommt, wieso hat er dann 40 im TDM und
+ * nur 13 im Zeitfahren? Beides müsste ebenso bei +30% sein“): je Disziplin ein eigener Faktor, so dass der Beitrag des Captains überall
+ * etwa +30 % beträgt (`kapitaen-arena-faktoren-gleich.json`, grob geschätzt, Nachmessung offen). Ohne den Stempel gilt die Kalibrierung von 28.11. (×1,5).
+ */
+export function kapitaenGleichFuer(gameState: unknown, matchdayId?: string | null): boolean {
+  return formkartenStaerkeFuer(gameState as Parameters<typeof formkartenStaerkeFuer>[0], matchdayId) === "neu";
 }
 
-export function kapitaenZuschlag(eignung: number | null | undefined, disciplineId?: string | null): number {
-  return typeof eignung === "number" && Number.isFinite(eignung) && eignung > 0 ? Math.round(eignung * kapitaenArenaFaktor(disciplineId) * 10) / 10 : 0;
+export function kapitaenArenaFaktor(disciplineId?: string | null, gleich = false): number {
+  const json = gleich ? faktorenGleichJson : faktorenJson;
+  const je = disciplineId ? (json.jeDisziplin as Record<string, number>)[disciplineId] : undefined;
+  return typeof je === "number" ? je : json.standard;
+}
+
+export function kapitaenZuschlag(eignung: number | null | undefined, disciplineId?: string | null, gleich = false): number {
+  return typeof eignung === "number" && Number.isFinite(eignung) && eignung > 0 ? Math.round(eignung * kapitaenArenaFaktor(disciplineId, gleich) * 10) / 10 : 0;
 }

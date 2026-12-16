@@ -60,6 +60,7 @@ import { formkartenRegelFuer } from "@/lib/resolve/formkarten-regel";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { spielerBeziehungenRegelFuer } from "@/lib/resolve/spieler-beziehungen-regel";
 import { juryRegelFuer } from "@/lib/resolve/jury-regel";
+import { formkartenStaerkeFuer } from "@/lib/resolve/formkarten-staerke";
 import { schiriRegelFuer } from "@/lib/resolve/schiri-regel";
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
@@ -228,6 +229,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("fechtenPlanke", "fechtenPlanke", fechtenPlankeFuer(gs, md)),
     z("spielerBeziehungenRegel", "spielerBeziehungenRegel", spielerBeziehungenRegelFuer(gs, md)),
     z("juryRegel", "juryRegel", juryRegelFuer(gs, md)),
+    z("formkartenStaerke", "formkartenStaerke", formkartenStaerkeFuer(gs, md)),
     z("schiriRegel", "schiriRegel", schiriRegelFuer(gs, md)),
     z("persoenlichkeitsRegel", "persoenlichkeitsRegel", persoenlichkeitsRegelFuer(gs, md)),
     z("breakingFormat", "breakingFormat", breakingFormatFuer(gs, md)),

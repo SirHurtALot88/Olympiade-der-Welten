@@ -9,7 +9,7 @@ import {
   type ArenaWertAufschluesselung,
 } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 import { buildFormMoralMultipliers, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
-import { kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
+import { kapitaenGleichFuer, kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
 import { ausruestungWirkung } from "@/lib/ausruestung/ausruestung-wirkung";
 
 /**
@@ -95,7 +95,7 @@ export function baueArenaWertJeSpieler(input: {
     const heuteVerletzt = stand?.heuteVerletzt.has(`${teamId}::${spielerId}`) ?? false;
     const kapitaen =
       platz.form != null
-        ? kapitaenArenaZuschlagFuer({ gameState, isCaptain: eintrag.isCaptain, eignung: basis, disciplineId, heuteVerletzt })
+        ? kapitaenArenaZuschlagFuer({ gameState, isCaptain: eintrag.isCaptain, eignung: basis, disciplineId, heuteVerletzt, matchdayId })
         : 0;
     const signal = formMoral?.get(spielerId) ?? null;
     // Ausruestung (Phase 2): dieselbe Funktion, die der Aufstellungs-Adapter in den Formkanal legt (gezeigt = gebucht).
@@ -116,6 +116,7 @@ export function baueArenaWertJeSpieler(input: {
         saisonKapitaen,
         kapitaen,
         kapitaenHalbiert: heuteVerletzt && kapitaenVerletzungHalbiert(gameState),
+        kapitaenGleich: kapitaenGleichFuer(gameState, matchdayId),
         mutatorTreffer: arenaMutatorTreffer(spieler, input.mutatoren),
       }),
     );

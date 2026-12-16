@@ -4,6 +4,7 @@ import { scaleArenaPlayerByMultiplier } from "@/lib/morale/form-moral-modifikato
 import {
   kapitaenArenaAktiv,
   kapitaenArenaFaktor,
+  kapitaenGleichFuer,
   kapitaenVerletzungHalbiert,
   kapitaenZuschlag,
   type KapitaenQuelle,
@@ -86,11 +87,13 @@ export function kapitaenArenaZuschlagFuer(input: {
   eignung: number | null | undefined;
   disciplineId: string;
   heuteVerletzt?: boolean;
+  /** Spieltag fuer den Stempel `formkartenStaerke` (ohne: zuletzt gueltiger Wechsel). */
+  matchdayId?: string | null;
 }): number {
   if (!input.isCaptain || !kapitaenArenaAktiv(input.gameState)) return 0;
   const halb = Boolean(input.heuteVerletzt) && kapitaenVerletzungHalbiert(input.gameState);
   const eignung = halb && istZahl(input.eignung) ? input.eignung * INJURY_PERFORMANCE_MULTIPLIER : input.eignung;
-  return kapitaenZuschlag(eignung, input.disciplineId);
+  return kapitaenZuschlag(eignung, input.disciplineId, kapitaenGleichFuer(input.gameState, input.matchdayId));
 }
 
 /**
@@ -118,7 +121,7 @@ export function kapitaenAnzeigeBonus(input: {
           e.matchdayId === input.matchdayId && e.teamId === input.teamId && e.playerId === input.playerId && e.result === "injured",
       ),
   );
-  return kapitaenArenaZuschlagFuer({ gameState: gs, isCaptain: true, eignung: basis, disciplineId: input.disciplineId, heuteVerletzt });
+  return kapitaenArenaZuschlagFuer({ gameState: gs, isCaptain: true, eignung: basis, disciplineId: input.disciplineId, heuteVerletzt, matchdayId: input.matchdayId });
 }
 
 /**
@@ -154,6 +157,8 @@ export function rechneArenaWert(input: {
   mutatorTreffer?: number | null;
   /** Fuer den Text der Captain-Zeile: Faktor der Disziplin. */
   kapitaenHalbiert?: boolean;
+  /** Stempel `formkartenStaerke` "neu": Captain je Disziplin gleich stark (etwa +30 %), Faktor aus `kapitaen-arena-faktoren-gleich.json`. */
+  kapitaenGleich?: boolean;
   /** Ausruestungs-Aufschlag (Phase 2, `ausruestungWirkung`), im Formkanal. Nur als eigener Schritt, wenn er nicht 0 ist. */
   ausruestung?: number | null;
   /** Saison-Kapitaen (07.12., `kapitaensFormFuer`): Spielplan + Nervenstaerke im Formkanal. Nur als eigener Schritt, wenn er nicht 0 ist. */
@@ -179,7 +184,7 @@ export function rechneArenaWert(input: {
   const ausruestung = istZahl(input.ausruestung) ? input.ausruestung : 0;
   const saisonKapitaen = istZahl(input.saisonKapitaen) ? input.saisonKapitaen : 0;
   const formkanal = formkarte + kapitaen + ausruestung + saisonKapitaen;
-  const faktor = kapitaenArenaFaktor(input.disciplineId);
+  const faktor = kapitaenArenaFaktor(input.disciplineId, input.kapitaenGleich);
 
   const schritte: ArenaWertSchritt[] = [
     { art: "form", label: "Form", delta: formDelta, text: fm ? `Form ${prozent(fm.formPct)} auf Eignung und Attribute` : "Form wirkt nicht (Form + Moral aus)" },
@@ -191,7 +196,7 @@ export function rechneArenaWert(input: {
       delta: kapitaen,
       text:
         kapitaen !== 0
-          ? `Captain-Zuschlag ${faktor.toLocaleString("de-DE")} × ${input.kapitaenHalbiert ? "halbe " : ""}Eignung (Beitrag etwa ×1,5)`
+          ? `Captain-Zuschlag ${faktor.toLocaleString("de-DE")} × ${input.kapitaenHalbiert ? "halbe " : ""}Eignung (Beitrag etwa ${input.kapitaenGleich ? "+30 %" : "×1,5"})`
           : "kein Captain-Zuschlag",
     },
     {

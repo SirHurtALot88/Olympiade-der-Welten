@@ -241,7 +241,11 @@ function pickBestFreeSecondary(card: FormCardSeasonPlanCard, capacities: PlanCap
  */
 const PLAN_ROLES = ["primary", "secondary"] as const;
 
-function improveByPairSwaps(capacities: PlanCapacity[]) {
+/** Darf diese Karte auf diesen Platz? Standard: ja. Mit `minusVerteilen` bleibt eine Minuskarte in ihrem Zeitfenster. */
+type PlatzErlaubt = (card: FormCardSeasonPlanCard, capacity: PlanCapacity) => boolean;
+const ALLES_ERLAUBT: PlatzErlaubt = () => true;
+
+function improveByPairSwaps(capacities: PlanCapacity[], erlaubt: PlatzErlaubt = ALLES_ERLAUBT) {
   let improved = false;
   for (let leftIndex = 0; leftIndex < capacities.length; leftIndex += 1) {
     for (let rightIndex = leftIndex + 1; rightIndex < capacities.length; rightIndex += 1) {
@@ -256,6 +260,7 @@ function improveByPairSwaps(capacities: PlanCapacity[]) {
           // nie eine Minuskarte (die Wertung warnt darüber, s. calculateFormModifierForSide).
           if (leftRole === "secondary" && rightCard.value < 0) continue;
           if (rightRole === "secondary" && leftCard.value < 0) continue;
+          if (!erlaubt(rightCard, left) || !erlaubt(leftCard, right)) continue;
 
           const current = formCardSlotValue(leftCard, left.slot) + formCardSlotValue(rightCard, right.slot);
           const swapped = formCardSlotValue(rightCard, left.slot) + formCardSlotValue(leftCard, right.slot);
@@ -282,7 +287,7 @@ function improveByPairSwaps(capacities: PlanCapacity[]) {
  * `Kartenwert × Farbfaktor × Kadergröße`, und danach kann ein Sekundärplatz einen Primärplatz
  * klar schlagen.
  */
-function improveByRelocation(capacities: PlanCapacity[]) {
+function improveByRelocation(capacities: PlanCapacity[], erlaubt: PlatzErlaubt = ALLES_ERLAUBT) {
   let improved = false;
   for (const source of capacities) {
     for (const role of PLAN_ROLES) {
@@ -301,6 +306,7 @@ function improveByRelocation(capacities: PlanCapacity[]) {
         if (!targetRole) continue;
         // Minuskarten gehören nie auf den Sekundärplatz.
         if (targetRole === "secondary" && card.value < 0) continue;
+        if (!erlaubt(card, target)) continue;
         const value = formCardSlotValue(card, target.slot);
         if (value > bestValue) {
           bestTarget = target;
@@ -323,10 +329,10 @@ function improveByRelocation(capacities: PlanCapacity[]) {
  * einen Tausch lohnend machen kann, und umgekehrt. Beide verbessern nur bei ECHTEM Zugewinn,
  * die Rundenzahl ist gedeckelt: der Durchlauf terminiert garantiert und ist deterministisch.
  */
-function improvePlan(capacities: PlanCapacity[], maxRounds = 4) {
+function improvePlan(capacities: PlanCapacity[], maxRounds = 4, erlaubt: PlatzErlaubt = ALLES_ERLAUBT) {
   for (let round = 0; round < maxRounds; round += 1) {
-    const swapped = improveByPairSwaps(capacities);
-    const relocated = improveByRelocation(capacities);
+    const swapped = improveByPairSwaps(capacities, erlaubt);
+    const relocated = improveByRelocation(capacities, erlaubt);
     if (!swapped && !relocated) {
       return;
     }
@@ -343,6 +349,24 @@ export function farbAnteileAusKarten(cards: Array<{ color: FormCardColor }>): Pa
   return anteile;
 }
 
+/**
+ * Zeitfenster je Minuskarte: die verbleibenden Spieltage werden in so viele gleich große Bänder geteilt, wie es Minuskarten gibt,
+ * und jede Karte bekommt ein Band (Reihenfolge nach Karten-ID, also unabhängig vom Betrag). Der Plan wird jeden Spieltag neu
+ * abgeleitet: heute fällt etwa der Anteil `1 / Resttage` der Minuskarten, über die Saison ergibt das gleich viele Plus- und Minuskarten.
+ */
+function minusZeitfenster(negatives: FormCardSeasonPlanCard[], capacities: PlanCapacity[]) {
+  const tage = [...new Set(capacities.map((c) => c.slot.matchdayIndex))].sort((a, b) => a - b);
+  if (tage.length < 2 || negatives.length === 0) return null;
+  const nachId = [...negatives].sort((a, b) => a.id.localeCompare(b.id));
+  const fenster = new Map<string, Set<number>>();
+  nachId.forEach((card, rang) => {
+    const von = Math.floor((rang * tage.length) / nachId.length);
+    const bis = Math.max(von + 1, Math.floor(((rang + 1) * tage.length) / nachId.length));
+    fenster.set(card.id, new Set(tage.slice(von, bis)));
+  });
+  return fenster;
+}
+
 export function buildAiFormCardSeasonPlan(input: {
   /** Nur noch UNBENUTZTE Karten — verbrauchte Karten sind keine Planungsmasse mehr. */
   cards: FormCardSeasonPlanCard[];
@@ -350,6 +374,11 @@ export function buildAiFormCardSeasonPlan(input: {
   slots: FormCardSeasonPlanSlot[];
   /** Prototyp 17.11., Standard aus (undefined): bewertet Slots nach der Farbregel, s. `FormCardSeasonPlanSlot.farbregel`. */
   farbregel?: FormkartenFarbregel;
+  /**
+   * 50/50 ÜBER DIE SAISON (16.12., Stempel `formkartenStaerke`): Minuskarten werden gleichmäßig über die verbleibenden
+   * Spieltage gelegt statt alle auf die billigsten Plätze der ersten Tage. Ohne: Plan wie bisher, Zeichen für Zeichen.
+   */
+  minusVerteilen?: boolean;
 }): FormCardSeasonPlan {
   const farbAnteile = input.farbregel ? farbAnteileAusKarten(input.cards) : undefined;
   const slots = input.farbregel ? input.slots.map((slot) => ({ ...slot, farbregel: input.farbregel, farbAnteile })) : input.slots;
@@ -362,8 +391,12 @@ export function buildAiFormCardSeasonPlan(input: {
   const negatives = [...cards]
     .filter((card) => card.value < 0)
     .sort((left, right) => left.value - right.value || left.id.localeCompare(right.id));
+  const minusTage = input.minusVerteilen ? minusZeitfenster(negatives, capacities) : null;
   for (const card of negatives) {
-    const target = pickBestFreePrimary(card, capacities, (candidate, best) => candidate > best);
+    const fenster = minusTage?.get(card.id);
+    const target =
+      (fenster ? pickBestFreePrimary(card, capacities.filter((c) => fenster.has(c.slot.matchdayIndex)), (candidate, best) => candidate > best) : null) ??
+      pickBestFreePrimary(card, capacities, (candidate, best) => candidate > best);
     if (target) {
       target.primary = card;
     }
@@ -403,7 +436,13 @@ export function buildAiFormCardSeasonPlan(input: {
     }
   }
 
-  improvePlan(capacities);
+  const erlaubt: PlatzErlaubt = minusTage
+    ? (card, capacity) => {
+        const fenster = card.value < 0 ? minusTage.get(card.id) : null;
+        return !fenster || fenster.has(capacity.slot.matchdayIndex);
+      }
+    : ALLES_ERLAUBT;
+  improvePlan(capacities, 4, erlaubt);
 
   // Nachzügler: der Umzugs-Durchlauf kann Plätze freigeräumt haben, auf die eine bislang
   // unplatzierte Karte noch passt. Wer danach immer noch keinen Platz hat, bleibt ehrlich
