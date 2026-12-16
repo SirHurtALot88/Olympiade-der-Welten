@@ -138,9 +138,14 @@ export type SaisonVerlauf = {
   byTeamId: Record<string, VerlaufEintrag[]>;
 };
 
+/** Mehr Tagespunkte als 3 + 3 (zwei Siege in 5er/6er-Disziplinen) gibt es im Duell nicht. */
+const DUELL_TAGESPUNKTE_MAX = 6;
+
 /**
- * Die Form-Schwellen (3–4 / 2 / 0–1) gelten nur für Duell-Wertung, in der ein Spieltag höchstens 4
- * Punkte bringt. Ältere Saves (Manager Mode, Rangtabelle) tragen als Tagespunkte die PPs-Summe — dort
+ * Die Form-Schwellen (3+ / 2 / 0–1) gelten nur für Duell-Wertung, in der ein Spieltag höchstens 4 Punkte
+ * bringt, mit der Drei-Punkte-Regel (Sieg in einer 5er/6er-Disziplin = 3) höchstens 6. Früher stand hier 4:
+ * ein einziger Tag mit 5 Punkten ließ die Form für ALLE verschwinden („noch kein Spieltag“ auf der Startseite,
+ * Prüf-Durchgang 16.12., c2). Ältere Saves (Manager Mode, Rangtabelle) tragen als Tagespunkte die PPs-Summe — dort
  * wäre jede Form „Sieg", also zeigt die Ansicht gar keine.
  */
 export function istDuellVerlauf(verlauf: SaisonVerlauf | null | undefined): boolean {
@@ -150,7 +155,7 @@ export function istDuellVerlauf(verlauf: SaisonVerlauf | null | undefined): bool
     for (const e of eintraege) {
       if (!e.played || e.tagespunkte == null) continue;
       gesehen = true;
-      if (e.tagespunkte > 4) return false;
+      if (e.tagespunkte > DUELL_TAGESPUNKTE_MAX) return false;
     }
   }
   return gesehen;

@@ -25,9 +25,13 @@ describe("Wertungsart und Folge in Einsatzliste und HUD", () => {
     expect(hudWertungsMass("time-trial", "team", 6, false).folge).toContain("Jeder Platz zählt mit");
     expect(hudWertungsMass("battlefield", null, 4, true).folge).toBe("");
   });
-  it("die Einsatzliste zeigt die Wertungsart als Zeile über dem Feld, nicht nur im Tooltip", () => {
-    const q = readFileSync(join(process.cwd(), "app/foundation/legacy-lineup-lab/EinsatzlisteModern.tsx"), "utf8");
+  it("die Einsatzliste zeigt die Wertungsart als Marke mit Hover, nicht als feste Erklärzeile (Chris-Regel 16.12.)", () => {
+    const liste = readFileSync(join(process.cwd(), "app/foundation/legacy-lineup-lab/EinsatzlisteModern.tsx"), "utf8");
+    expect(liste).toContain("<WertungsartMarke");
+    const q = readFileSync(join(process.cwd(), "app/foundation/legacy-lineup-lab/WertungsartMarke.tsx"), "utf8");
     expect(q).toContain('data-testid="elm-wertungsart"');
-    expect(q).toContain("<em>{m.folge}</em>");
+    expect(q).toContain("modus.folge");
+    expect(q).toContain("data-bc-tip=");
+    expect(q).not.toContain("<em>");
   });
 });

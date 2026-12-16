@@ -1,0 +1,41 @@
+/* Rückfrage „Aufstellung abgeben?“ (AbgabeFrage.tsx), Stil der Broadcast-Dialoge. */
+.abgabe-frage.bc-blatt--modal {
+  width: min(560px, calc(100vw - 32px));
+}
+.abgabe-frage__koerper {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 6px 16px 16px;
+}
+.abgabe-frage__warnung {
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--bc-rot, #c0504a);
+  border-left-width: 4px;
+  background: rgba(192, 80, 74, 0.14);
+  font-size: 17px;
+  font-weight: 600;
+}
+.abgabe-frage__zeilen {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 17px;
+  max-height: 34vh;
+  overflow-y: auto;
+}
+.abgabe-frage__hinweis {
+  margin: 0;
+  font-size: 15px;
+  opacity: 0.75;
+}
+.abgabe-frage__knoepfe {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 4px;
+}

@@ -903,6 +903,7 @@ export default function TeamModern(props: TeamModernProps) {
                   }
                 : undefined
             }
+            onErnennen={darfKapitaen ? (playerId) => props.assignTeamCaptainForSelectedTeam?.(playerId) : undefined}
           />
         ) : null}
 
