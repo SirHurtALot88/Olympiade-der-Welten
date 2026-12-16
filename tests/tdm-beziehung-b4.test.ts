@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { oeffneNodeSeite } from "../scripts/lib/node-arena-seite.mjs";
 
-// TDM B4 (15.12.): Beziehungen im Kampf-Motor. Nachlese (`begegnungen`) mit Abstand, nichts bewegt sich ohne Daten, mit Daten wird der Rivale oefter angegriffen und der Freund eher gedeckt.
+// TDM B4 (15.12.): Beziehungen im Kampf-Motor. Nachlese (Support-Feld im Boxscore ausgenommen, 16.12.) (`begegnungen`) mit Abstand, nichts bewegt sich ohne Daten, mit Daten wird der Rivale oefter angegriffen und der Freund eher gedeckt.
 describe("TDM: Beziehungen im Node-Motor", () => {
   let seite: Awaited<ReturnType<typeof oeffneNodeSeite>>;
   const familie = JSON.parse(readFileSync(path.resolve(process.cwd(), "data/generated/kaderfamilie-live-save.json"), "utf8")).varianten;
@@ -24,7 +24,7 @@ describe("TDM: Beziehungen im Node-Motor", () => {
         const mit = A.spieleTdmGefechtMitBeziehungen("tdm", 100 + s * 17);
         const ohne = A.spieleTdmGefecht("tdm", 100 + s * 17);
         n += 1;
-        if (JSON.stringify(mit.seiten) === JSON.stringify(ohne.seiten) && JSON.stringify(mit.boxscore) === JSON.stringify(ohne.boxscore)) gleich += 1;
+        if (JSON.stringify(mit.seiten) === JSON.stringify(ohne.seiten) && JSON.stringify(mit.boxscore.map(({ support: _s, ...rest }: any) => rest)) === JSON.stringify(ohne.boxscore)) gleich += 1;
         const gesehen = new Set<string>();
         for (const b of mit.begegnungen ?? []) {
           arten[b.art] = (arten[b.art] ?? 0) + 1;
