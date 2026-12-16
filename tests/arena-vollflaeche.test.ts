@@ -134,4 +134,15 @@ describe("Vertraege Host / CSS / Motor", () => {
     expect(motor).toContain("cvScharf.pruefe()");
     expect(html).toContain('<canvas id="cv" width="1240" height="470">');
   });
+  // 16.12. (Chris): Startkamera, einzeilige Leiste und Karte ohne Ueberdeckung in der Testansicht (Zeitfahren)
+  it("Zeitfahren-Kamera steht vor dem Start auf der Aufstellung, die Karte weicht der Spielerkarten-Spalte, die Testleiste bleibt einzeilig", () => {
+    const wurzel2 = path.resolve(__dirname, "..");
+    const iso = readFileSync(path.join(wurzel2, "arena-engine/61-09-zeitfahren-iso-welt.js"), "utf8");
+    expect(iso).toContain("if(rennT<=0&&LAEUFER&&LAEUFER.length)zfIsoKameraUpdate(1);");
+    expect(iso).toContain("zfIsoKartenSpalteUnten()");
+    expect(iso).toContain('.oly-hud-erlebnis .hud.kol.l');
+    const css = readFileSync(path.join(wurzel2, "app/foundation/battle-arena/arena-hud-erlebnis.css"), "utf8");
+    expect(css).toContain("flex-wrap:nowrap;white-space:nowrap");
+    expect(css).toContain("@media (max-width:2300px)");
+  });
 });
