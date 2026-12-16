@@ -6,6 +6,7 @@ import { reorderVerdict, type VerdictAnswer } from "../dashboard/reorderVerdict"
 import type { SortimentRow } from "../dashboard/viewModel";
 import { computeShopVolume, type ShopVolume } from "../pricing/costEngine";
 import { loadAdRate, loadEbayPromo, loadOrderShipping } from "./ebayPromo";
+import { adLabel, itemAdRate, loadAdHistory, EMPTY_AD_HISTORY, type AdHistory } from "./adRateAt";
 import { dayKey, startOfBerlinDay } from "./days";
 import { REGELBESTEUERUNG_AB } from "../tax/regime";
 import { rateOrder, type EbayPromo, type OrderLineRating, type OrderRating, type OrderShippingSettings } from "./rating";
@@ -52,6 +53,8 @@ export interface OrderView {
   shippedAt: string | null;
   items: OrderItemView[];
   rating: OrderRating;
+  /** Beschriftung der Anzeigenzeile: Satz zum Verkaufszeitpunkt oder Hinweis auf Schaetzung. */
+  adLabel: { label: string; title: string };
   todo: OrderTodo;
   /** Lieferland (ISO2) oder null. */
   country: string | null;
@@ -62,6 +65,8 @@ export interface OrdersContext {
   promo: EbayPromo | null;
   /** Anzeigengebuehr (netto) als Satz auf den Verkaufspreis. */
   adRate: number;
+  /** Satz-Verlauf je Artikel und Wochenanteile der Anzeigenverkaeufe (exakte Anzeigenkosten je Position). */
+  adHistory?: AdHistory;
   /** Porto je Bestellung (Inland/Ausland). */
   shipping: OrderShippingSettings;
   settings: Awaited<ReturnType<typeof loadActiveCostSettings>>;
@@ -79,7 +84,7 @@ export async function loadOrdersContext(prisma: PrismaClient): Promise<OrdersCon
   const volume = computeShopVolume(windows, settings);
   const { rows: allRows } = await loadSortimentCached(prisma);
   const rows = new Map(allRows.map((r) => [r.articleId, r]));
-  return { shop: volume.units365d > 0 ? volume : null, promo: await loadEbayPromo(prisma), adRate: await loadAdRate(prisma), shipping: await loadOrderShipping(prisma), settings, rows, ekOverrides: new Map((await prisma.orderEk.findMany()).map((e) => [ekKey(e.orderRef, e.title), e.ek])) };
+  return { shop: volume.units365d > 0 ? volume : null, promo: await loadEbayPromo(prisma), adRate: await loadAdRate(prisma), adHistory: await loadAdHistory(prisma), shipping: await loadOrderShipping(prisma), settings, rows, ekOverrides: new Map((await prisma.orderEk.findMany()).map((e) => [ekKey(e.orderRef, e.title), e.ek])) };
 }
 
 type OrderRow = {
@@ -200,8 +205,9 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext, now: Date = new Date(
       reorderedQty: row?.reorderedQty ?? null,
     };
   });
+  const adItems = items.map((i) => itemAdRate(ctx.adHistory ?? EMPTY_AD_HISTORY, i.articleId, o.placedAt));
   const ratingInput = {
-    items: items.map((i) => ({ qty: i.qty, unitPrice: i.unitPrice, ek: i.ekEstimated ? null : i.ek, ekEstimate: i.ekEstimated ? i.ek : null, manual: i.ekManual })),
+    items: items.map((i, idx) => ({ qty: i.qty, unitPrice: i.unitPrice, ek: i.ekEstimated ? null : i.ek, ekEstimate: i.ekEstimated ? i.ek : null, manual: i.ekManual, adRate: adItems[idx].rate })),
     settings: ctx.settings,
     shop: ctx.shop,
     placedAt: o.placedAt,
@@ -226,7 +232,7 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext, now: Date = new Date(
     const v = reorderVerdict({ ...vIn, profitPerUnit: l.profit / it.qty, marginPct: l.profit / l.revenue });
     it.verdict = { answer: v.answer, label: LABEL[v.answer], reason: v.reason };
   });
-  return { id: o.id, ref: o.ref, placedAt: o.placedAt.toISOString(), shippedAt: o.shippedAt ? o.shippedAt.toISOString() : null, items, rating, todo: todoFor(items), country: o.country ?? null };
+  return { id: o.id, ref: o.ref, placedAt: o.placedAt.toISOString(), shippedAt: o.shippedAt ? o.shippedAt.toISOString() : null, items, rating, adLabel: adLabel(adItems, ctx.adRate), todo: todoFor(items), country: o.country ?? null };
 }
 
 function names(list: OrderItemView[]): string {
