@@ -279,7 +279,7 @@ export function baueSpielerZeilen(rows: readonly FoundationPlayerScopeRow[], bas
     const at = ATTRIBUT_SPALTEN.map((a) => zahl((player.attributeSheetStats as Record<string, unknown> | undefined)?.[a.key]));
     const fm = baueFormMoralAnzeige(gameState, player.id);
     const mw = roster ? zahl(getRosterEntryDisplayMarketValue(roster, player)) : zahl(getPlayerDisplayMarketValue(player));
-    const mwAnzeige = resolveMwVkAnzeige({ marketValue: mw, vkBrutto: row.sellPreview?.grossSalePrice, vkSichtbar: eigen });
+    const mwAnzeige = resolveMwVkAnzeige({ marketValue: mw, vkBrutto: row.sellPreview?.grossSalePrice, vkSichtbar: !frei });
     const saisonPp = row.playerPps;
     const einsaetze = (zeitraumEins(row, basis.zeitraum) ?? 0);
     const pps = basis.zeitraum === "alltime" && row.careerLeagueStats ? row.careerLeagueStats.totalPps : zahl(saisonPp);

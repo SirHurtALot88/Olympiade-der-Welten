@@ -22,9 +22,8 @@ import { getPlayerPortraitModel, getTeamLogoModel } from "@/app/foundation/found
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { formatMwVkDifferenz } from "@/lib/foundation/teams-portrait-sell-value";
-import type { MarktwertHerleitung } from "@/lib/foundation/marktwert-herleitung";
 import type { TransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
-import { SAISON_MW_ERKLAERUNG } from "@/lib/market/transfermarkt-sale-factor";
+import { MIN_SALE_FACTOR_FLOOR, SAISON_MW_ERKLAERUNG } from "@/lib/market/transfermarkt-sale-factor";
 import { buildOrderedFoundationDisciplines } from "@/lib/foundation/tabs/teams-ui-helpers";
 import type { FoundationPlayerScopeRow } from "@/lib/foundation/tabs/use-foundation-cross-tab-player-directory";
 import { leseGemerkteIds, normalisiereMerklistenBesitzer, schalteMerkliste } from "@/lib/merkliste/merkliste-service";
@@ -192,49 +191,46 @@ function Posten({ label, wert, notiz, ergebnis }: { label: string; wert: ReactNo
   );
 }
 
-/** Die Posten des Verkaufspreises. Fehlt die Zerlegung, gibt es kein Panel. */
+/**
+ * Die Posten des Verkaufspreises. Gilt fuer JEDEN Spieler mit Kader (Chris, 16.12.): eigene wie fremde.
+ * Fehlt die Zerlegung, gibt es kein Panel.
+ *
+ * Was die Posten wirklich sind: der Platz im Bracket (Spieler aehnlichen Marktwerts, gereiht nach Saisonleistung)
+ * bestimmt BEIDES — den „Rang-Faktor" (gleichmaessig vom besten bis zum schlechtesten Platz des Brackets) und den
+ * kleinen Rangbonus (nur Top 3 und letzte 3). Der „Grundfaktor" war nie ein dritter Hebel, sondern der Rang selbst.
+ * Der Verkaufsfaktor wird danach noch durch Zeitpunkt, Kaderdruck und Mindestpreis angepasst; diese Rest-Anpassung
+ * zeigen wir als eigene Zeile, damit die Posten aufgehen (nur Anzeige, aus denselben Zahlen abgeleitet).
+ */
 function verkaufsFaktorTafel(name: string, b: TransfermarktSaleFactorBreakdown | null | undefined, brutto: number | null): ReactNode {
   if (!b || b.saleFactor == null) return null;
+  const vorAnpassung = b.baseFactor != null && b.rankBonus != null ? Math.max(b.baseFactor + b.rankBonus, MIN_SALE_FACTOR_FLOOR) : null;
+  const anpassung = vorAnpassung != null && vorAnpassung > 0 ? b.saleFactor / vorAnpassung : null;
   return (
     <>
       <h5>Verkaufspreis — {name}</h5>
       <Posten label="Saison-Marktwert" wert={geld(b.baseMarketValue)} />
-      <Posten label="Grundfaktor" wert={b.baseFactor == null ? "—" : de(b.baseFactor, 2)} notiz={b.bracket != null ? `Bracket ${b.bracket}` : null} />
       <Posten
-        label="Rangbonus"
-        wert={b.rankBonus == null ? "—" : `${b.rankBonus > 0 ? "+" : ""}${de(b.rankBonus, 2)}`}
-        notiz={b.rankInBracket != null && b.bracketGroupSize > 0 ? `Platz ${b.rankInBracket} von ${b.bracketGroupSize} im Bracket` : null}
+        label="Rang-Faktor"
+        wert={b.baseFactor == null ? "—" : de(b.baseFactor, 2)}
+        notiz={b.rankInBracket != null && b.bracketGroupSize > 0 ? `Platz ${b.rankInBracket} von ${b.bracketGroupSize}${b.bracket != null ? ` in Bracket ${b.bracket}` : ""}` : b.bracket != null ? `Bracket ${b.bracket}` : null}
       />
+      <Posten label="Rangbonus" wert={b.rankBonus == null ? "—" : `${b.rankBonus > 0 ? "+" : ""}${de(b.rankBonus, 2)}`} notiz="nur Top 3 und letzte 3" />
+      {anpassung != null && Math.abs(anpassung - 1) >= 0.005 ? <Posten label="Anpassung" wert={`× ${de(anpassung, 2)}`} notiz="Zeitpunkt, Kader, Mindestpreis" /> : null}
       <Posten label="= Verkaufsfaktor" wert={de(b.saleFactor, 2)} />
       <Posten label="Preis" wert={geld(brutto ?? b.salePrice)} ergebnis />
-      <p>Der Rang im Bracket kommt aus der Saisonleistung (MVS bzw. PPs) gegen Spieler ähnlichen Marktwerts. {SAISON_MW_ERKLAERUNG}</p>
+      <p>Der Platz im Bracket kommt aus der Saisonleistung gegen Spieler ähnlichen Marktwerts und bestimmt Rang-Faktor und Rangbonus. {SAISON_MW_ERKLAERUNG}</p>
     </>
   );
 }
 
-/** Woraus sich der Marktwert zusammensetzt: die fuenf groessten Disziplin-Raenge, der Rest als Summe. Kommt allein aus dem Directory-Slice (keine lokale Rueckfallebene). */
-function marktwertTafel(name: string, h: MarktwertHerleitung | null | undefined, namen: Map<string, string>): ReactNode {
-  if (!h || h.zeilen.length === 0) return null;
-  return (
-    <>
-      <h5>Marktwert — {name}</h5>
-      {h.zeilen.map((e) => (
-        <Posten key={e.disciplineId} label={namen.get(e.disciplineId) ?? e.disciplineId} wert={de(e.amount, 2)} notiz={`Rang ${e.rank}`} />
-      ))}
-      {h.restAnzahl > 0 ? <Posten label={`+ ${h.restAnzahl} weitere Disziplinen`} wert={de(h.restSumme, 2)} /> : null}
-      {h.mwChangeFix != null ? <Posten label="Handkorrektur" wert={`${h.mwChangeFix > 0 ? "+" : ""}${de(h.mwChangeFix, 2)}`} /> : null}
-      <Posten label="Marktwert" wert={geld(h.marktwert)} ergebnis />
-      <p>Je Disziplin zählt der ligaweite Rang, nicht der Rohwert — ein Platz weiter vorn ist deshalb in einer dicht besetzten Disziplin weniger wert als in einer dünnen.</p>
-    </>
-  );
-}
-
-/** Titel der MW-Zelle: VK-Rechnung samt Rest-Buyout und Netto (nur eigene Spieler), sonst der Hinweis auf den Marktwert. */
+/** Titel der MW-Zelle: VK-Rechnung (bei eigenen Spielern samt Rest-Buyout und Netto, Vertragsdaten fremder Teams bleiben privat), sonst der Hinweis auf den Marktwert. */
 function mwTitel(z: SpielerZeile): string {
   const s = z.row.sellPreview;
   if (z.mwAnzeige.istVk && s) {
+    const kern = `MW = aktueller VK. Verkaufspreis = Saison-MW × Verkaufsfaktor = ${geld(s.grossSalePrice)}. ${SAISON_MW_ERKLAERUNG}`;
+    if (!z.eigen) return kern;
     return (
-      `MW = aktueller VK. Verkaufspreis = Saison-MW × Verkaufsfaktor = ${geld(s.grossSalePrice)}. ${SAISON_MW_ERKLAERUNG}` +
+      kern +
       (s.buyoutCost != null && s.buyoutCost > 0
         ? ` · Bei einem Verkauf JETZT geht davon noch der Rest-Buyout von ${geld(s.buyoutCost)} ab → ${geld(s.expectedSellValue)} netto.`
         : " · Kein Rest-Buyout (Vertrag läuft aus) — der Preis geht voll ins Team-Cash.") +
@@ -243,7 +239,7 @@ function mwTitel(z: SpielerZeile): string {
         : "")
     );
   }
-  return "Marktwert, immer exakt sichtbar — den Verkaufspreis (VK) zeigt die Liste nur bei Spielern deines Kaders.";
+  return "Marktwert, immer exakt sichtbar. Freie Spieler haben keinen Verkaufspreis.";
 }
 
 /* ------------------------------------------------------------------ Hauptkomponente */
@@ -265,7 +261,6 @@ export default function SpielerModern(props: SpielerModernProps) {
   const nebelAus = isScoutingNebelAus(gameState);
   const disziplinen = useMemo(() => buildOrderedFoundationDisciplines(gameState.disciplines), [gameState.disciplines]);
   const dNamen = useMemo(() => disziplinen.map((d) => ({ kuerzel: disziplinKuerzel(d), name: d.name, id: d.id })), [disziplinen]);
-  const dNamenById = useMemo(() => new Map(disziplinen.map((d) => [d.id, d.name] as const)), [disziplinen]);
   const dAchse = useMemo(() => disziplinen.map((d) => KATEGORIE_ACHSE[d.category] ?? 0), [disziplinen]);
   const saisonNr = gameState.season?.name ?? gameState.season?.id ?? "";
   void saisonNr;
@@ -765,13 +760,14 @@ export default function SpielerModern(props: SpielerModernProps) {
     moral: { key: "moral", titel: "Moral", breite: W(4.2), tip: "Gesicht in Farbe plus Zahl. Unbekannt: ?, beobachtet: nur das Gesicht, gescoutet: mit Zahl.", zelle: moralZelle },
     stat: { key: "stat", titel: "Zustand", breite: W(6.4), tip: "Verletzt heißt: nicht einsetzbar", zelle: zustandZelle },
     mw: {
-      key: "mw", titel: "MW · VK", breite: W(5.6), rechts: true, tip: "Marktwert, immer exakt. Eigene Spieler: aktueller Verkaufspreis (VK), in Klammern VK minus Marktwert.",
+      key: "mw", titel: "MW · VK", breite: W(5.6), rechts: true, tip: "Marktwert, immer exakt. Spieler mit Kader (eigene und fremde): aktueller Verkaufspreis (VK), in Klammern VK minus Marktwert; Hover zeigt den Verkaufsfaktor. Freie Spieler: Marktwert.",
       zelle: (z) => {
         if (z.mwAnzeige.zahl == null) return <span className="spm-zu">–</span>;
         const d = formatMwVkDifferenz(z.mwAnzeige.differenz);
+        /* Eine Tafel fuer alle mit Kader; die Aufteilung des Marktwerts nach Disziplin und Rang ist weg (Scouting-Nebel). */
         const panel = z.mwAnzeige.istVk
           ? verkaufsFaktorTafel(z.name, z.row.sellPreview?.saleFactorBreakdown ?? null, z.row.sellPreview?.grossSalePrice ?? null)
-          : marktwertTafel(z.name, z.row.marketValueBreakdown, dNamenById);
+          : null;
         return (
           <span className="spm-mw" title={mwTitel(z)}>
             <MwHover id={`spm-mw-${z.id}`} label={`${z.mwAnzeige.istVk ? "Verkaufspreis" : "Marktwert"} ${z.name}`} panel={panel}>
