@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Versteckte Persönlichkeitswerte · Mockup 16.12.</title>
+<link rel="icon" href="data:,">
+<!--
+  VERSTECKTE PERSÖNLICHKEITSWERTE (Mockup 16.12.). Kein App-Code, kein PixelLab.
+  Konzept: docs/design/persoenlichkeitswerte-16-12.md. Tokens wie beziehungen-15-12.html.
+
+  ECHT: Spielernamen, Klassen, Rassen, Unterklassen, Traits, Porträts aus dem Bestand; die neun Werte sind mit der Matrix
+        des Konzepts aus diesen Daten gerechnet (Wegwerf-Skript, Abschnitt 3 des Konzepts).
+  GESTELLT: die Einblender-Sätze und die Wissensstufe.
+  URL: ?spieler=0..5  &stufe=0..3  &still=1 (ohne Mockup-Leiste)
+-->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --gut:#62d394; --warn:#ff6058; --acht:#f3b54a; --blau:#4da3ff;
+  --pow:#e8695c; --spe:#5fcf8f; --men:#62a6ec; --soc:#f0c35a;
+  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --r:1rem;
+}
+html{font-size:max(7.4px,calc(100vw / 192))}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#020305;color:var(--tinte);font-family:var(--zahl);-webkit-font-smoothing:antialiased;overflow:hidden}
+body{font-size:1.6rem;font-weight:500}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+h1,h2,h3{margin:0;font-family:var(--haus);font-weight:700;color:var(--creme);line-height:1}
+img{display:block}
+.gk{font-size:1.45rem;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.demo{height:38px;display:flex;align-items:center;gap:8px;padding:0 14px;background:#0d1016;border-bottom:1px solid #222a38;font-size:14px;color:var(--leise);white-space:nowrap}
+.demo b{color:var(--creme);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:12px;margin:0 4px 0 10px}
+.demo button{padding:3px 12px;border:1px solid #2b3445;border-radius:999px;color:var(--tinte);font-weight:600}
+.demo button[aria-pressed=true]{background:var(--gold);color:#17120a;border-color:var(--gold)}
+body.still .demo{display:none}
+.buehne{height:calc(100vh - 38px);background:var(--grund);padding:1.8rem 2.4rem 2rem;display:grid;grid-template-rows:auto 1fr;gap:1.4rem}
+body.still .buehne{height:100vh}
+.wahl{display:grid;grid-template-columns:repeat(6,1fr);gap:1rem}
+.wahl button{display:flex;align-items:center;gap:1rem;padding:.7rem 1rem;border:1px solid var(--linie);border-radius:var(--r);background:var(--flaeche-1)}
+.wahl button[aria-pressed=true]{border-color:var(--gold);background:var(--flaeche-3)}
+.wahl img{width:5rem;height:5rem;border-radius:.7rem;object-fit:cover;object-position:top;border:1px solid var(--linie-2)}
+.wahl .nm{font-family:var(--haus);color:var(--creme);font-size:2rem;line-height:1.1}
+.wahl .bg{color:var(--leise);font-size:1.7rem}
+.spalten{display:grid;grid-template-columns:27fr 42fr 31fr;gap:1.4rem;min-height:0}
+.tafel{background:linear-gradient(180deg,var(--flaeche-2),var(--flaeche-1));border:1px solid var(--linie);border-radius:var(--r);padding:1.6rem 1.8rem;min-height:0;display:flex;flex-direction:column}
+.tafel>h2{font-size:2.6rem}
+.tafel>.u{color:var(--leise);font-size:1.75rem;margin:.4rem 0 1.2rem}
+/* Spalte 1: was der Manager sieht */
+.kopf{display:flex;gap:1.4rem;align-items:center;margin-bottom:1.2rem}
+.kopf img.por{width:11rem;height:11rem;border-radius:.9rem;object-fit:cover;object-position:top;border:1px solid var(--linie-2)}
+.kopf .nm{font-family:var(--haus);font-size:3.2rem;color:var(--creme);line-height:1}
+.kl{display:inline-flex;align-items:center;gap:.5rem;font-weight:700;font-size:1.9rem;margin-top:.5rem}
+.kl img{width:2.2rem;height:2.2rem}
+.pow{color:var(--pow)}.spe{color:var(--spe)}.men{color:var(--men)}.soc{color:var(--soc)}
+.begriff{border:1px solid var(--linie-2);border-radius:var(--r);padding:1.1rem 1.4rem;background:rgba(240,195,90,.07);margin-bottom:1.1rem}
+.begriff .b{font-family:var(--haus);font-size:3.6rem;color:var(--gold);line-height:1.05}
+.begriff .bei{font-size:2rem;color:var(--creme);font-weight:600}
+.auff{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.8rem}
+.auff span{border:1px solid var(--linie-2);border-radius:999px;padding:.2rem 1rem;font-size:1.8rem;color:var(--tinte)}
+.unbek{color:var(--stumm);font-size:2.2rem;font-weight:600}
+.stufen{display:grid;flex:1;align-content:space-evenly}
+.st{display:grid;grid-template-columns:15.5rem 1fr 11.5rem;align-items:center;gap:1rem;font-size:2.15rem}
+.st .seg{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem;height:1.5rem}
+.st .seg i{background:var(--flaeche-3);border-radius:.25rem}
+.st .seg i.an{background:var(--creme)}
+.st .w{color:var(--creme);font-weight:600;text-align:right}
+.st.zu .seg i{background:repeating-linear-gradient(45deg,#1a2231 0 .5rem,#121824 .5rem 1rem)}
+.st.zu .w{color:var(--stumm)}
+.hin{padding-top:1rem;color:var(--leise);font-size:1.7rem;line-height:1.3}
+/* Spalte 2: was das Spiel rechnet */
+.rechn{display:grid;gap:.65rem;flex:1;align-content:space-between}
+.rz{display:grid;grid-template-columns:15.5rem 17rem 4.4rem 1fr;align-items:center;gap:1rem;font-size:2.15rem}
+.rz .bal{position:relative;height:1.5rem;background:var(--flaeche-3);border-radius:.3rem}
+.rz .bal b{position:absolute;top:0;bottom:0;border-radius:.3rem}
+.rz .bal:after{content:"";position:absolute;left:50%;top:-.3rem;bottom:-.3rem;width:1px;background:var(--linie-2)}
+.rz .z{font-weight:700;font-size:2.7rem;color:var(--creme);text-align:right}
+.rz .tl{display:flex;flex-wrap:wrap;gap:.35rem}
+.rz .tl span{font-size:1.65rem;padding:.1rem .7rem;border-radius:.4rem;background:var(--flaeche-3);color:var(--leise);white-space:nowrap}
+.rz .tl span.p{color:var(--gut)}.rz .tl span.m{color:var(--warn)}
+.geheim{display:inline-block;margin-left:1rem;font-family:var(--zahl);font-size:1.3rem;letter-spacing:.12em;text-transform:uppercase;color:var(--acht);border:1px solid var(--acht);border-radius:.4rem;padding:.1rem .7rem;vertical-align:middle}
+/* Spalte 3: auf dem Feld */
+.feld{display:grid;gap:1.1rem;flex:1;align-content:start}
+.fk{border:1px solid var(--linie);border-radius:.8rem;padding:.9rem 1.2rem;background:var(--flaeche-1)}
+.fk .gk{display:flex;justify-content:space-between}
+.fk .gk em{font-style:normal;color:var(--gold);letter-spacing:0;text-transform:none;font-size:1.8rem}
+.fk p{margin:.4rem 0 0;font-size:2.05rem;line-height:1.25;color:var(--tinte)}
+.fk p b{color:var(--creme)}
+.ja{color:var(--gut);font-weight:700}.nein{color:var(--stumm);font-weight:700}.rot{color:var(--warn);font-weight:700}
+.einb{display:flex;align-items:center;gap:1rem;border-left:.5rem solid var(--warn);background:#0a0d13;border-radius:.6rem;padding:1rem 1.4rem;font-size:2.2rem;color:var(--creme);font-weight:600}
+.einb.blau{border-left-color:var(--blau)}.einb.gold{border-left-color:var(--gold)}
+.einb small{display:block;color:var(--leise);font-weight:500;font-size:1.7rem}
+</style>
+</head>
+<body>
+<div class="demo"><b>Mockup</b>Versteckte Persönlichkeitswerte<b>Wissensstufe</b><span id="stufen"></span><span style="margin-left:auto;color:var(--gold)">Werte gerechnet aus echten Spielerdaten · nichts davon ist im Spiel</span></div>
+<div class="buehne">
+  <div class="wahl" id="wahl"></div>
+  <div class="spalten">
+    <section class="tafel"><h2>Was der Manager sieht</h2><div class="u" id="stufeText"></div><div id="sicht" style="display:flex;flex-direction:column;flex:1;min-height:0"></div></section>
+    <section class="tafel"><h2>Was das Spiel rechnet <span class="geheim">bleibt versteckt</span></h2><div class="u">Mitte 50 · dahinter, woher jeder Punkt kommt (Traits, Unterklassen, Attribute, Gesinnung, Klasse)</div><div class="rechn" id="rechn"></div></section>
+    <section class="tafel"><h2>Was man auf dem Feld sieht</h2><div class="u">Der Charakter bestimmt, was einer tut, nie wie gut es gelingt</div><div class="feld" id="feld"></div></section>
+  </div>
+</div>
+<script>
+const D=[{"n":"Lava Golem","por":"lava-golem","kl":"Warlord","ra":"Construct","sub":["Wayfarer","Behemoth"],"tp":["FanFavorite","Healthy","FiredUp"],"tn":["Vindictive","Scandalous"],"v":{"AGG":90,"PRO":35,"EHR":62,"NER":58,"FAI":23,"LOY":38,"TEA":45,"RAM":90,"FUE":67},"t":{"AGG":[["FiredUp",8],["Vindictive",12],["Scandalous",6],["Unterklassen",3.0],["Attribute",8],["Gesinnung",3]],"PRO":[["Healthy",8],["Vindictive",-5],["Scandalous",-10],["Attribute",-5],["Gesinnung",-3]],"EHR":[["FiredUp",10],["Warlord",2]],"NER":[["Healthy",5],["FiredUp",5],["Unterklassen",2.0],["Attribute",-4]],"FAI":[["Vindictive",-8],["Scandalous",-8],["Attribute",-7],["Gesinnung",-4]],"LOY":[["Vindictive",-5],["Unterklassen",-4.0],["Gesinnung",-3]],"TEA":[["Attribute",-5]],"RAM":[["FanFavorite",18],["Scandalous",15],["Attribute",7]],"FUE":[["FanFavorite",5],["Warlord",4],["Attribute",8]]},"typ":"Hitzkopf","bei":"laut"},{"n":"Umbros","por":"umbros","kl":"Berserker","ra":"Demon","sub":["Fallen Angel","Destroyer","Undead"],"tp":["Diligent","FiredUp"],"tn":["ColdBlooded","Renegade"],"v":{"AGG":84,"PRO":53,"EHR":65,"NER":79,"FAI":23,"LOY":28,"TEA":45,"RAM":56,"FUE":45},"t":{"AGG":[["FiredUp",8],["Renegade",10],["Berserker",4],["Unterklassen",5.0],["Attribute",4],["Gesinnung",3]],"PRO":[["Diligent",18],["Renegade",-8],["Attribute",-4],["Gesinnung",-3]],"EHR":[["Diligent",5],["FiredUp",10]],"NER":[["FiredUp",5],["ColdBlooded",15],["Unterklassen",4.0],["Attribute",5]],"FAI":[["ColdBlooded",-8],["Renegade",-8],["Unterklassen",-5.0],["Attribute",-2],["Gesinnung",-4]],"LOY":[["Renegade",-15],["Unterklassen",-4.0],["Gesinnung",-3]],"TEA":[["ColdBlooded",-5],["Unterklassen",-2.0],["Attribute",2]],"RAM":[["Renegade",8],["Attribute",-2]],"FUE":[["Attribute",-5]]},"typ":"Hitzkopf","bei":"nervenstark"},{"n":"Krolach","por":"krolach","kl":"Templar","ra":"Construct","sub":["Guardian","Destroyer"],"tp":["Loyal","Eloquent"],"tn":["Vindictive"],"v":{"AGG":70,"PRO":55,"EHR":50,"NER":58,"FAI":42,"LOY":66,"TEA":62,"RAM":58,"FUE":63},"t":{"AGG":[["Vindictive",12],["Unterklassen",5.0],["Attribute",3]],"PRO":[["Vindictive",-5],["Templar",2],["Attribute",8]],"EHR":[],"NER":[["Attribute",8]],"FAI":[["Vindictive",-8],["Templar",4],["Unterklassen",-2.0],["Attribute",-2]],"LOY":[["Loyal",18],["Vindictive",-5],["Unterklassen",3.0]],"TEA":[["Loyal",8],["Unterklassen",5.0],["Attribute",-1]],"RAM":[["Eloquent",10],["Attribute",-2]],"FUE":[["Eloquent",18],["Attribute",-5]]},"typ":"Hitzkopf","bei":"treu"},{"n":"Johanna","por":"johanna","kl":"Templar","ra":"Human","sub":["Guardian","Knight"],"tp":["Loyal","Motivated","Fearless"],"tn":["FaintHearted","Obsessive"],"v":{"AGG":56,"PRO":81,"EHR":70,"NER":53,"FAI":60,"LOY":78,"TEA":67,"RAM":49,"FUE":56},"t":{"AGG":[["Fearless",3],["FaintHearted",-5],["Obsessive",4],["Attribute",4]],"PRO":[["Motivated",10],["Obsessive",13],["Templar",2],["Attribute",3],["Gesinnung",3]],"EHR":[["Motivated",10],["Fearless",5],["FaintHearted",-5],["Obsessive",10]],"NER":[["Fearless",18],["FaintHearted",-18],["Obsessive",-5],["Attribute",8]],"FAI":[["Templar",4],["Unterklassen",4.0],["Attribute",-2],["Gesinnung",4]],"LOY":[["Loyal",18],["Unterklassen",7.0],["Gesinnung",3]],"TEA":[["Loyal",8],["Unterklassen",5.0],["Attribute",2],["Gesinnung",2]],"RAM":[["Attribute",-1]],"FUE":[["Motivated",8],["Attribute",-2]]},"typ":"Treue Seele","bei":"fleißig"},{"n":"Sir Percival","por":"sir-percival","kl":"Bard","ra":"Human","sub":["Knight","Cleric","Servant"],"tp":["Loyal","Altruistic"],"tn":["Timid"],"v":{"AGG":34,"PRO":56,"EHR":50,"NER":36,"FAI":77,"LOY":81,"TEA":87,"RAM":41,"FUE":42},"t":{"AGG":[["Timid",-8],["Attribute",-8]],"PRO":[["Attribute",6]],"EHR":[],"NER":[["Timid",-18],["Attribute",4]],"FAI":[["Altruistic",10],["Unterklassen",8],["Attribute",5],["Gesinnung",4]],"LOY":[["Loyal",18],["Altruistic",5],["Unterklassen",8]],"TEA":[["Loyal",8],["Altruistic",18],["Unterklassen",6.0],["Attribute",3],["Gesinnung",2]],"RAM":[["Timid",-15],["Bard",4],["Attribute",2]],"FUE":[["Timid",-8],["Unterklassen",-4.0],["Attribute",4]]},"typ":"Mannschaftsspieler","bei":"treu"},{"n":"Draco","por":"draco","kl":"Warlord","ra":"Human","sub":["Knight","Destroyer","Scout"],"tp":["Fair","Diligent","Loyal"],"tn":["Renegade","Egomaniac"],"v":{"AGG":63,"PRO":69,"EHR":67,"NER":56,"FAI":60,"LOY":60,"TEA":36,"RAM":70,"FUE":65},"t":{"AGG":[["Fair",-5],["Renegade",10],["Unterklassen",5.0],["Attribute",3]],"PRO":[["Diligent",18],["Renegade",-8],["Unterklassen",3.0],["Attribute",3],["Gesinnung",3]],"EHR":[["Diligent",5],["Egomaniac",10],["Warlord",2]],"NER":[["Attribute",6]],"FAI":[["Fair",18],["Renegade",-8],["Unterklassen",2.0],["Attribute",-2]],"LOY":[["Loyal",18],["Renegade",-15],["Unterklassen",4.0],["Gesinnung",3]],"TEA":[["Loyal",8],["Egomaniac",-20],["Attribute",-2]],"RAM":[["Renegade",8],["Egomaniac",10],["Unterklassen",-2.0],["Attribute",4]],"FUE":[["Egomaniac",3],["Warlord",4],["Attribute",8]]},"typ":"Perfektionist","bei":"laut"}];
+const W=[["AGG","Aggressivität"],["PRO","Professionalität"],["EHR","Ehrgeiz"],["NER","Nervenstärke"],["FAI","Fairness"],["LOY","Loyalität"],["TEA","Teamgeist"],["RAM","Rampenlicht"],["FUE","Führung"]];
+const KF={Berserker:"pow",Warlord:"pow",Tank:"pow",Sprinter:"spe",Rogue:"spe",Charger:"spe",Mage:"men",Overseer:"men",Templar:"men",Bard:"soc",Hero:"soc",Badass:"soc",Tactician:"soc"};
+const AUFF={AGG:["schnell gereizt, nachtragend","geht Streit aus dem Weg"],PRO:["trainiert vorbildlich","nimmt das Training locker"],EHR:["will nach ganz oben","ist zufrieden, wo er ist"],NER:["eiskalt unter Druck","wackelt unter Druck"],FAI:["spielt sauber","neigt zu Dreck"],LOY:["hält zu seinem Team","schaut sich gern um"],TEA:["stellt sich vor Mitspieler","spielt für sich"],RAM:["liebt die Bühne","meidet das Rampenlicht"],FUE:["geht voran","läuft mit"]};
+const STUFE_TEXT=["Stufe 0 · fremder Spieler, nie gesichtet","Stufe 1 · gesichtet (Kurzbericht)","Stufe 2 · Scout-Auftrag fertig oder eigener Spieler ab Tag 1","Stufe 3 · eigener Spieler nach einer halben Saison"];
+const q=new URLSearchParams(location.search);
+let sp=Math.max(0,Math.min(D.length-1,+(q.get("spieler")||0))), stufe=q.has("stufe")?Math.max(0,Math.min(3,+q.get("stufe"))):3;
+if(q.get("still")==="1")document.body.classList.add("still");
+const wort=v=>v<=25?[1,"sehr niedrig"]:v<=40?[2,"niedrig"]:v<=60?[3,"mittel"]:v<=75?[4,"hoch"]:[5,"sehr hoch"];
+const dez=(x,n=2)=>(x>=0?"+":"−")+Math.abs(x).toFixed(n).replace(".",",");
+function zeichne(){
+  const p=D[sp], v=p.v, kf=KF[p.kl]||"soc";
+  document.getElementById("stufen").innerHTML=[0,1,2,3].map(i=>`<button aria-pressed="${i===stufe}" onclick="stufe=${i};zeichne()">${i}</button>`).join(" ");
+  document.getElementById("wahl").innerHTML=D.map((x,i)=>`<button aria-pressed="${i===sp}" onclick="sp=${i};zeichne()"><img src="../portraits/${x.por}.jpg" alt=""><span><span class="nm">${x.n}</span><br><span class="bg">${x.typ}${x.bei?", "+x.bei:""}</span></span></button>`).join("");
+  document.getElementById("stufeText").textContent=STUFE_TEXT[stufe];
+  const auff=W.map(([k])=>[Math.abs(v[k]-50),AUFF[k][v[k]>50?0:1]]).sort((a,b)=>b[0]-a[0]).slice(0,2).map(a=>a[1]);
+  let s=`<div class="kopf"><img class="por" src="../portraits/${p.por}.jpg" alt=""><div><div class="nm">${p.n}</div><div class="kl ${kf}"><img src="../class-icons/${p.kl}.png" alt="">${p.kl} · ${p.ra}</div><div style="color:var(--leise);font-size:1.75rem;margin-top:.4rem">${p.sub.join(" · ")}</div></div></div>`;
+  s+=`<div class="begriff"><div class="gk">Charakter</div>`;
+  if(stufe===0)s+=`<div class="unbek">Charakter unbekannt</div><div class="auff"><span>Scout schicken, um mehr zu erfahren</span></div>`;
+  else{ s+=`<div class="b">${p.typ}</div>`; if(stufe>=2){ s+=`<div class="bei">${p.bei||""}</div><div class="auff">${auff.map(a=>`<span>${a}</span>`).join("")}</div>`; } }
+  s+=`</div><div class="stufen">`;
+  for(const[k,n]of W){ const[st,w]=wort(v[k]); const offen=stufe>=3;
+    s+=`<div class="st ${offen?"":"zu"}"><span>${n}</span><span class="seg">${[1,2,3,4,5].map(i=>`<i class="${offen&&i<=st?"an":""}"></i>`).join("")}</span><span class="w">${offen?w:"unbekannt"}</span></div>`; }
+  s+=`</div><div class="hin">Zahlen sieht der Manager nie. Sortieren und Filtern zeigt nur, was das eigene Team weiß.</div>`;
+  document.getElementById("sicht").innerHTML=s;
+  document.getElementById("rechn").innerHTML=W.map(([k,n])=>{ const x=v[k], l=Math.min(50,x), b=Math.abs(x-50), f=x>=63?"var(--gold)":x<=37?"var(--men)":"var(--leise)";
+    return `<div class="rz"><span>${n}</span><span class="bal"><b style="left:${l}%;width:${b}%;background:${f}"></b></span><span class="z">${x}</span><span class="tl">${p.t[k].map(([q,y])=>`<span class="${y>0?"p":"m"}">${q} ${y>0?"+":"−"}${Math.abs(y)}</span>`).join("")||'<span>nichts Auffälliges</span>'}</span></div>`; }).join("");
+  // Wirkung
+  const auf=(50-v.FAI)/50*0.08+(v.AGG-50)/50*0.05, wag=Math.round(50+0.4*(v.EHR-50)+0.3*(v.AGG-50)+0.3*(v.RAM-50));
+  const sport=v.FAI>=75, schlitz=v.FAI<=30&&v.NER>=65, rev=v.AGG>=65&&v.FAI<50&&!(v.NER>=70&&v.AGG<60), schutz=(v.TEA>=65||v.LOY>=65)&&v.TEA>30;
+  const fFoul=1+(v.AGG-50)/100, fHilfe=1+(v.TEA-50)/100, halb=Math.log(.5)/Math.log(.85+(v.LOY-50)/500), verrat=v.LOY<40||v.FAI<35;
+  const jn=(b,ja="ja",nein="nein")=>b?`<span class="ja">${ja}</span>`:`<span class="nein">${nein}</span>`;
+  const einb=[];
+  if(schutz)einb.push(["blau",`${p.typ} ${p.n} stellt sich vor einen Mitspieler`,"Schutz · nur wenn beide nebeneinander stehen"]);
+  if(schlitz)einb.push(["",`${p.typ} ${p.n} foult hinter dem Rücken des Schiris`,"Dreck · wartet, bis der Schiri wegschaut"]);
+  else if(auf>0.05)einb.push(["",`${p.typ} ${p.n} langt direkt vor dem Schiri zu`,"Dreck · ihm ist egal, wer zusieht"]);
+  if(rev)einb.push(["",`${p.typ} ${p.n} rächt sich`,"Revanche · sucht den, der ihn gefoult hat"]);
+  if(sport)einb.push(["gold",`${p.typ} ${p.n} verzichtet auf das Foul`,"Fairness · macht nie absichtlich Dreck"]);
+  if(wag>=65)einb.push(["gold",`${p.typ} ${p.n} greift allein an`,"Risiko · nimmt die große Chance"]);
+  document.getElementById("feld").innerHTML=
+   `<div class="fk"><div class="gk"><span>Dreck und Schiri</span><em>Foul-Neigung ${dez(auf,3)}</em></div><p>${auf>0.05?"<b>Macht deutlich öfter Dreck</b> als der Durchschnitt.":auf<-0.04?"<b>Macht fast nie Dreck.</b>":"Foult so oft wie der Durchschnitt."} ${sport?"Verzichtet grundsätzlich auf absichtliche Fouls.":schlitz?"<b>Schlitzohr:</b> wartet, bis der Schiri wegschaut.":""}</p></div>`+
+   `<div class="fk"><div class="gk"><span>Kontakt</span><em>Revanche ${rev?"ja":"nein"} · Schutz ${schutz?"ja":"nein"}</em></div><p>Schlägt zurück, wenn er gefoult wird: ${jn(rev)}. Stellt sich vor Mitspieler: ${jn(schutz)}.</p></div>`+
+   `<div class="fk"><div class="gk"><span>Risiko</span><em>Wagnis ${wag}</em></div><p>${wag>=65?"<b>Nimmt die riskante Wahl</b>: früher Angriff, schwerer Versuch.":wag<=40?"<b>Bleibt bei der sicheren Wahl.</b>":"Wägt ab wie die meisten."}</p></div>`+
+   `<div class="fk"><div class="gk"><span>Freundschaft und Rivalität</span></div><p>Nimmt ein Foul <b>×${fFoul.toFixed(2).replace(".",",")}</b> persönlich, dankt Hilfe <b>×${fHilfe.toFixed(2).replace(".",",")}</b>. Freundschaften halten etwa <b>${halb.toFixed(0)} Saisons</b>. Verrat an Verbündeten: ${verrat?'<span class="rot">möglich</span>':'<span class="ja">nie</span>'}.</p></div>`+
+   einb.slice(0,3).map(e=>`<div class="einb ${e[0]}"><span>${e[1]}<small>${e[2]}</small></span></div>`).join("");
+}
+zeichne();
+</script>
+</body>
+</html>
