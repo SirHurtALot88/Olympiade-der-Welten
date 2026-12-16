@@ -78,3 +78,24 @@ Offene Beobachtung: Die Platte hat einen Steinrand, der Teil der Falle ist (Spit
 ## 5. Nicht in diesem Auftrag
 
 Wahrscheinlichkeit von Niete und Mimic, ihre Wertung und der Einbau ins Spiel. Skripte: `scripts/pixellab-anim-assets-16-12.py` (ein POST je Name, Limit 5 für die Probe, Protokoll `data/generated/anim-assets-bestellung.json`).
+
+## 6. Ergebnis Welle 1 (16.12., freigegeben „Rest der Liste“, Grenze 30 Gen)
+
+Je Aufruf ein POST, jede Folge einzeln gesichtet. Verbrauch **19 Generationen** (14 Bestellungen, davon 5 Zweitversuche), alle Folgen 1 Gen außer dem Fegearm (224×176, 2 Gen). Bilder: `/mnt/project-files/anim-assets/<name>/` (Einzelbilder, Streifen, GIF), Gesamtbogen `kontaktbogen-pr1.png`, Verworfenes unter `verworfen/`.
+
+| Asset | Ergebnis | Urteil |
+|---|---|---|
+| Spitzenfeld | Platte flach → Spitzen wachsen (Probe) | gut |
+| Mimic (Verwandlung) | Truhe zittert, Deckel klappt als Maul, Zähne, Zunge | sehr gut |
+| Mimic beißen (Schleife) | Maul schnappt, Zunge peitscht, Truhe wippt | gut |
+| Fackel (Schleife) | Flamme tanzt, Pfosten ruhig | gut |
+| Waage (Schleife) | Balken kippt, Schalen schwingen, pendelt aus | brauchbar (leise) |
+| Sternenuhr (Schleife) | Lichtstrahl pulsiert, Ring wackelt leicht, Rad dreht kaum | brauchbar |
+| Fegearm (Schleife, 2 Gen) | Balken fegt einen vollen Kreis um die Säule | gut (Balken beim Blick „auf die Kamera“ etwas steil) |
+| Kanone (2. Versuch) | Mündungsfeuer und Rauch am richtigen Ende, Rauch driftet ab | gut; Rückstoß kaum sichtbar, den macht das Spiel per Code |
+| Hebel (2. Versuch) | Hebel schwingt im großen Bogen herunter | gut |
+| Rätseltor (2. Versuch) | Scheiben blitzen nacheinander auf | schwach, nur als „Aufleuchten“ brauchbar |
+| **Rammbock** | zweimal kaum Bewegung | **verworfen**, Stoß macht das Spiel per Code (Bild entlang der Achse schieben) |
+| **Band** (Gegenlauf) | Gummiband ohne Muster, Bewegung unsichtbar | **verworfen**, neues Startbild mit Latten in Welle 2 |
+
+Lehren: (1) Ein Leerrand (`pad`) um das Startbild gibt Effekten Platz (Mündungsfeuer); gemessen blieb die Kanone mit Rand (240×208, 12 Bilder) bei 1 Gen, der Fegearm (224×176, 16 Bilder) kostete 2 Gen. (2) „Bewegung beschreiben, nicht Aussehen“ stimmt: wo die Beschreibung Aussehen enthielt (Rätseltor), kamen Blitze statt Drehung. (3) Die Richtung des Effekts muss im Prompt stehen („am oberen rechten Ende des Rohrs“), sonst kommt er am falschen Ende heraus. (4) Ein Bild ohne Struktur (glattes Band) lässt sich nicht animieren, die Bewegung wäre nicht zu sehen. (5) Bereinigen über geänderte Pixel, nicht über Abstand der Bytes, sonst verschwinden dünne Teile wie der Hebel.
