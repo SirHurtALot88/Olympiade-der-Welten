@@ -117,6 +117,8 @@ services:
       OLY_USER_CHRIS_PASSWORD: ${OLY_USER_CHRIS_PASSWORD:-}
       OLY_USER_FRANKY_PASSWORD: ${OLY_USER_FRANKY_PASSWORD:-}
       OLY_USER_RAMONA_PASSWORD: ${OLY_USER_RAMONA_PASSWORD:-}
+      # Pruefer-Zugang nur Lesen (lib/auth/pruefer.ts, docs/regeln/server-betrieb.md); leer = aus.
+      OLY_PRUEFER_TOKEN: ${OLY_PRUEFER_TOKEN:-}
       # Arena-Vorlauf (Latenz-Fix 18.10., PR #1290): ohne diese Durchreichung erreichte ein Wert in
       # deploy/hetzner/.env den Container NIE (Compose nimmt .env nur zur Interpolation dieser Datei)
       # -- der Notschalter waere nur per Code-Aenderung schaltbar gewesen. Standard jetzt "0" (seriell),
@@ -316,12 +318,18 @@ services:
       OLY_JURY: ${OLY_JURY:-}
       # persoenlichkeits-regel (lib/resolve/persoenlichkeits-regel.ts, Persoenlichkeitswerte): leer = neu (Fuehrung und Teamgeist zaehlen in der Kapitaenswahl; neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel), "alt" = Rueckweg (Wahl wie bisher).
       OLY_PERSOENLICHKEIT: ${OLY_PERSOENLICHKEIT:-}
+      # formkarten-staerke (lib/resolve/formkarten-staerke.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_FORMKARTEN_STAERKE: ${OLY_FORMKARTEN_STAERKE:-}
+      # kampf-leicht (lib/resolve/kampf-leicht.ts): leer = alt (Standard bis zur Schlussabnahme); "neu" = Ruestung/Durchdringung/Taumeln/Selbstheilung im TDM, ab Saisonwechsel; "aus-sofort" = Notbremse.
+      OLY_KAMPF_LEICHT: ${OLY_KAMPF_LEICHT:-}
       # schiri-regel (lib/resolve/schiri-regel.ts, Schiri-Kern): im Code ist leer/"alt" = aus, auf dem SERVER steht der Standard seit 16.12. auf "an" (Chris 16.12.: Strafen-Katalog beantwortet, Schiris einschalten; TDM pfeift nur echten Dreck). Wirkt fuer neue Spiele ab Saison 1, fuer laufende ab dem naechsten Saisonwechsel. Rueckweg: OLY_SCHIRI=alt in deploy/hetzner/.env (ein nicht leerer Wert dort gewinnt).
       OLY_SCHIRI: ${OLY_SCHIRI:-an}
       # fechten-planke (lib/resolve/fechten-planke.ts): im Code ist leer = neue Regel (Planke mit Wortgefecht), auf dem SERVER steht der Standard bis zur Freischaltung auf "alt" (Treffer-Treppe wie gehabt; Chris 15.12.: erst messen, wenn die Features stehen). Freischalten: OLY_FECHTEN_PLANKE=neu in deploy/hetzner/.env, wirkt fuer neue Spiele ab Saison 1 und fuer laufende ab dem naechsten Saisonwechsel; "alt" = Rueckweg, "aus-sofort" = Notbremse.
       OLY_FECHTEN_PLANKE: ${OLY_FECHTEN_PLANKE:-alt}
       # tdm-format (lib/resolve/tdm-format.ts): im Code ist leer = neue Regel (Respawn), auf dem SERVER steht der Standard seit 15.12. auf "neu" (Chris: einschalten, Messung folgt spaeter; Rueckweg OLY_TDM_FORMAT=alt in deploy/hetzner/.env). Wirkt fuer neue Spiele ab Saison 1 und fuer laufende ab dem naechsten Saisonwechsel; "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_TDM_FORMAT: ${OLY_TDM_FORMAT:-neu}
+      # vorstand-baufreigabe (lib/resolve/vorstand-baufreigabe.ts): leer = Kassensturz und Bauen in der Saison, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "aus-sofort" = Notbremse.
+      OLY_VORSTAND_BAUFREIGABE: ${OLY_VORSTAND_BAUFREIGABE:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

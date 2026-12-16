@@ -21,6 +21,7 @@
  * ob das Team eng besetzt ist.
  */
 import type { Discipline, GameState, Player } from "@/lib/data/olyDataTypes";
+import { getLeagueOf, getLeagueTeamIds, isLeagueSplitActive } from "@/lib/season/league-split";
 
 export type TeamAchse = "pow" | "spe" | "men" | "soc";
 export const TEAM_ACHSEN: ReadonlyArray<{ key: TeamAchse; kuerzel: "POW" | "SPE" | "MEN" | "SOC"; name: string }> = [
@@ -50,12 +51,62 @@ export const FAEHIG_ANTEIL = 0.8;
 export const SCHWELLE_MIN = 35;
 export const SCHWELLE_MAX = 75;
 
-export type EignungsFarbe = "elite" | "gut" | "mittel" | "schwach";
+export type EignungsFarbe = "elite" | "gut" | "mittel" | "schwach" | "sehrSchwach";
+/** Nur noch Rueckfall, wenn die Liga keinen Vergleichswert hat (siehe `ligaFarbe`). */
 export function eignungsFarbe(wert: number): EignungsFarbe {
   if (wert >= ELITE_AB) return "elite";
   if (wert >= GUT_AB) return "gut";
   if (wert >= MITTEL_AB) return "mittel";
   return "schwach";
+}
+
+/**
+ * Zahlenfarbe nach Rang INNERHALB DER EIGENEN LIGA (Chris 16.12.): Anteil der Spieler, die strikt besser sind.
+ * Top 10 % elite (hellblau), bis 30 % gut, Mittelfeld (30 bis 70 %) neutral, untere 30 % schwach (orange), untere 10 % sehrSchwach (rot).
+ */
+export const LIGA_FARB_GRENZEN = { elite: 0.1, gut: 0.3, mittel: 0.7, schwach: 0.9 } as const;
+
+/** Rang (1 = bester) eines Werts im Vergleichsfeld: 1 + Zahl strikt besserer Werte. Gleiche Werte teilen sich den Rang. */
+export function ligaRangVon(wert: number, feld: readonly number[]): number {
+  let besser = 0;
+  for (const w of feld) if (w > wert) besser += 1;
+  return besser + 1;
+}
+
+export function ligaFarbe(wert: number, feld: readonly number[] | undefined): EignungsFarbe {
+  if (!feld || feld.length < 2) return eignungsFarbe(wert);
+  const anteil = (ligaRangVon(wert, feld) - 1) / feld.length;
+  if (anteil < LIGA_FARB_GRENZEN.elite) return "elite";
+  if (anteil < LIGA_FARB_GRENZEN.gut) return "gut";
+  if (anteil < LIGA_FARB_GRENZEN.mittel) return "mittel";
+  if (anteil < LIGA_FARB_GRENZEN.schwach) return "schwach";
+  return "sehrSchwach";
+}
+
+/**
+ * Vergleichsfeld je Disziplin: die Eignungswerte aller Spieler, die in Kadern der Liga von `teamId` stehen
+ * (ohne Ligatrennung: aller Kader). Verletzte zaehlen mit, es geht um die Staerke der Liga, nicht um den Spieltag.
+ */
+export function ligaFelder(gameState: Pick<GameState, "players" | "rosters" | "disciplines" | "seasonState">, teamId: string): Map<string, number[]> {
+  const tier = isLeagueSplitActive(gameState as GameState) ? getLeagueOf(gameState as GameState, teamId) : null;
+  const erlaubt = tier ? new Set(getLeagueTeamIds(gameState as GameState, tier)) : null;
+  const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
+  const gesehen = new Set<string>();
+  const felder = new Map<string, number[]>();
+  for (const eintrag of gameState.rosters) {
+    if (erlaubt && !erlaubt.has(eintrag.teamId)) continue;
+    if (gesehen.has(eintrag.playerId)) continue;
+    gesehen.add(eintrag.playerId);
+    const spieler = spielerVon.get(eintrag.playerId);
+    if (!spieler) continue;
+    for (const [id, roh] of Object.entries(spieler.disciplineRatings ?? {})) {
+      if (!endlich(roh)) continue;
+      const liste = felder.get(id) ?? [];
+      liste.push(roh);
+      felder.set(id, liste);
+    }
+  }
+  return felder;
 }
 
 export function achseDerDisziplin(discipline: Pick<Discipline, "category">): TeamAchse {
@@ -159,6 +210,9 @@ export type DepthZelle = {
   wert: number;
   text: string;
   farbe: EignungsFarbe;
+  /** Rang in der eigenen Liga in dieser Disziplin (1 = bester) und Feldgroesse; Rang nur bei exaktem Wert (Nebel). */
+  ligaRang: number | null;
+  ligaGroesse: number;
   einsatzplatz: boolean;
   muede: boolean;
   belastung: number | null;
@@ -257,6 +311,7 @@ export function baueDepthChart(eingabe: DepthEingabe): DepthChartModell {
     .map((e) => spielerVon.get(e.playerId))
     .filter((p): p is Player => Boolean(p));
   const disziplinen = sortierteDisziplinen(gameState);
+  const felder = ligaFelder(gameState, teamId);
   const meineLigaRang = eingabe.rangLiga.get(teamId) ?? null;
   const meineAlleRang = eingabe.rangAlle.get(teamId) ?? null;
 
@@ -295,7 +350,9 @@ export function baueDepthChart(eingabe: DepthEingabe): DepthChartModell {
         name: eintrag.p.name,
         wert: eintrag.sicht.sortWert,
         text: eintrag.sicht.text,
-        farbe: eignungsFarbe(eintrag.sicht.sortWert),
+        farbe: ligaFarbe(eintrag.sicht.sortWert, felder.get(disziplin.id)),
+        ligaRang: eingabe.stufeVon(eintrag.p.id) >= 2 && (felder.get(disziplin.id)?.length ?? 0) >= 2 ? ligaRangVon(eintrag.sicht.sortWert, felder.get(disziplin.id)!) : null,
+        ligaGroesse: felder.get(disziplin.id)?.length ?? 0,
         einsatzplatz: i < n,
         muede: belastung != null && belastung >= MUEDE_AB,
         belastung,

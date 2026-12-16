@@ -2,6 +2,8 @@ import type { PrismaClient } from "@prisma/client";
 import { dayKey } from "../orders/days";
 import { loadAdRate } from "../orders/ebayPromo";
 import { loadRateHistory } from "./rates";
+import { loadLaufendeWoche } from "./weekSync";
+import { meanRate, weekRange } from "./weeks";
 import {
   PREISKLASSEN,
   auswertungNachSatz,
@@ -144,7 +146,14 @@ export interface ArtikelVerlauf {
 
 /** Wochenliste eines Artikels (neueste zuerst) mit Mehrkosten/Ersparnis; null, wenn der Artikel nie getrackt wurde. */
 export async function loadArtikelVerlauf(prisma: PrismaClient, articleId: string): Promise<ArtikelVerlauf | null> {
-  const { kalk, weekKey, roh, vorher } = await ladeKern(prisma, articleId);
+  const { kalk, weekKey, roh, vorher, history } = await ladeKern(prisma, articleId);
+  const verlauf = history.get(articleId);
+  // Satz = zeitgewichteter Mittelwert des eingestellten Satzes in der Woche (Montag 00:00 bis Sonntag Ende, Berliner Zeit); die laufende Woche bis jetzt.
+  const mittel = (key: string, bis?: Date) => {
+    const r = weekRange(key);
+    const ende = bis && bis.getTime() < r.endsAt.getTime() ? bis : r.endsAt;
+    return Math.round(meanRate(verlauf, r.startsAt, ende) * 10) / 10;
+  };
   if (roh.length === 0) return null;
   const vs = vorher.get(articleId) ?? null;
   const byWeek = new Map<string, VergleichZeile[]>();
@@ -153,9 +162,16 @@ export async function loadArtikelVerlauf(prisma: PrismaClient, articleId: string
     (byWeek.get(k) ?? byWeek.set(k, []).get(k)!).push(r);
   }
   const wochen = [...byWeek]
-    .map(([k, list]) => verlaufWoche(k, sumZeilen(list), kalk, vs))
+    .map(([k, list]) => ({ ...verlaufWoche(k, sumZeilen(list), kalk, vs), rate: mittel(k) }))
     .sort((a, b) => b.key.localeCompare(a.key));
-  return { kalkSatz: kalk, vorherSatz: vs, wochen, summe: sumDelta(wochen.map((w) => ({ kalk: w.deltaKalk, vorher: w.deltaVorher }))) };
+  // Laufende Woche (Montag bis gestern) oben, nur Anzeige: nicht in der Summe seit Start.
+  const summe = sumDelta(wochen.map((w) => ({ kalk: w.deltaKalk, vorher: w.deltaVorher })));
+  const lauf = await loadLaufendeWoche(prisma).catch(() => null);
+  if (lauf && !byWeek.has(lauf.weekStart)) {
+    const zeilen = lauf.rows.filter((r) => r.articleId === articleId);
+    if (zeilen.length > 0) wochen.unshift({ ...verlaufWoche(lauf.weekStart, sumZeilen(zeilen), kalk, vs), rate: mittel(lauf.weekStart, new Date()), laeuftBis: lauf.bis });
+  }
+  return { kalkSatz: kalk, vorherSatz: vs, wochen, summe };
 }
 
 const nf = (n: number, d = 0) => n.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });

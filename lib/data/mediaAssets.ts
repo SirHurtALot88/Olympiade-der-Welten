@@ -120,6 +120,17 @@ export type MediaBrowserUrlOptions = {
   variant?: MediaImageVariant;
 };
 
+/**
+ * Große Porträt-Fassung (1024 px, WebP) unter `public/portraits-1024/<name>.webp` - NUR für das große Porträt im
+ * Überblick des Spielerprofils (Chris, 16.12.). Überall sonst bleibt das 400er unter `/portraits/`. Gibt `null`
+ * zurück, wenn die URL keine statische Porträtdatei ist (dann bleibt es beim Original); fehlt die Datei auf dem
+ * Server, fällt die Anzeige per `onError` auf die 400er-URL zurück (Komponente `GrossesPortraet`).
+ */
+export function getGrossePortraetUrl(portraitUrl: string | null | undefined): string | null {
+  const treffer = /^\/portraits\/([^/?#]+)\.(?:jpe?g|png|webp)(?:[?#].*)?$/i.exec(portraitUrl ?? "");
+  return treffer ? `/portraits-1024/${treffer[1]}.webp` : null;
+}
+
 export function getPlayerPortraitBrowserUrl(
   playerId: string,
   portraitUrl?: string | null,

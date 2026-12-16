@@ -498,9 +498,29 @@
   // Ein Kamera-Schritt (dt in Sim-Sekunden, ohne Zeitdehnung gedacht: Fahrt je Wandsekunde mit zeitFaktor)
   function zfIsoKameraEinrichten(){
     if(!zfIsoK.welt){ zfIsoK.welt=true; zfIsoWelt(); }
+    // 16.12. (Chris): vor dem Start ruft niemand zfIsoKameraUpdate (kameraUpdate laeuft nur in den Rennschritten), die Kamera stand auf 0/0 (Himmel und Baeume
+    // statt Startrampe). Solange noch nichts gelaufen ist (rennT 0), setzt jeder Zeichenschritt sie hart auf die Totale mit Start und Aufstellung in der Bildmitte;
+    // mit dem Start uebernimmt die Regie von dort aus weich (nur Bild).
+    if(rennT<=0&&LAEUFER&&LAEUFER.length)zfIsoKameraUpdate(1);
+  }
+  // 16.12. (Chris): die freie Kamera (Mausziehen, Mausrad, Klick auf die Karte) bleibt nicht kleben: nach ZF_FREI_RUHE Wandsekunden ohne Eingriff folgt die Regie wieder dem Feld (nur Bild)
+  const ZF_FREI_RUHE=6000;
+  let zfIsoZiehen=null, zfIsoZog=false;
+  function zfIsoFreiSetzen(x,y,grund){
+    const k=zfIsoK, w=zfIsoWelt(), ec=[zfIsoZiel(0,0,0),zfIsoZiel(w.WB,0,0),zfIsoZiel(w.WB,w.HB,0),zfIsoZiel(0,w.HB,0)];
+    const x0=Math.min(...ec.map(q=>q[0])), x1=Math.max(...ec.map(q=>q[0])), y0=Math.min(...ec.map(q=>q[1]))-4, y1=Math.max(...ec.map(q=>q[1]));
+    if(!k.frei)k.freiAutoVorher=bahnFokusAuto;
+    k.frei={x:Math.max(x0,Math.min(x1,x)),y:Math.max(y0,Math.min(y1,y)),grund};
+    k.freiWand=Date.now(); k.x=k.frei.x; k.y=k.frei.y; k.einstellung="Freie Kamera"; k.grund=grund;
+    if(bahnFokusAuto){ bahnFokusAuto=false; ttPanelSig=""; renderZeitfahrenPanel(); }
+  }
+  function zfIsoFreiLoesen(){
+    const k=zfIsoK; if(!k.frei)return;
+    k.frei=null; if(k.freiAutoVorher!==false){ bahnFokusAuto=true; ttPanelSig=""; renderZeitfahrenPanel(); }
   }
   function zfIsoKameraUpdate(dt){
     const k=zfIsoK;
+    if(k.frei&&!zfIsoZiehen&&Date.now()-(k.freiWand||0)>ZF_FREI_RUHE)zfIsoFreiLoesen();
     const fok=bahnFokus!=null?LAEUFER.find(o=>o.id===bahnFokus):null;
     const aktiv=LAEUFER.filter(o=>o.fertig==null&&(o.startT||0)<=rennT);
     const wartend=LAEUFER.some(o=>o.fertig==null&&(o.startT||0)>rennT);
@@ -513,9 +533,11 @@
     if(total&&!k.frei){
       const w=zfIsoWelt(), vorStart=rennT<2.5&&w.gemalt&&w.wp, sw=vorStart?(zfRfGridAn()?w.stelle(w.EXT-2.4,0):w.wp(0.07,0)):null, m=sw?zfIsoZiel(sw.gx,sw.gy,sw.h):zfIsoZiel(w.WB/2,w.HB/2,1);   // 14.12.: vor dem Start liegt Start und Aufstellung in der Bildmitte (nicht unter der Seitenleiste)
       zx=m[0]; zy=m[1];
-      if(vorStart&&zfAbAn())zy-=zfHGb(w.welt).torHoch||0;   // S1: das breite Tor ragt (je nach Gebiet und Blickrichtung) ueber den Bildrand, die Kamera haelt hoeher, damit die Pfeilerkappen im Bild bleiben (nur Bild, Gebiet-Merkmal torHoch = Hub in Welteinheiten)
+      if(vorStart&&zfAbAn()&&!zfRfGridAn())zy-=zfHGb(w.welt).torHoch||0;   // S1: das breite Tor ragt (je nach Gebiet und Blickrichtung) ueber den Bildrand, die Kamera haelt hoeher, damit die Pfeilerkappen im Bild bleiben (nur Bild, Gebiet-Merkmal torHoch = Hub in Welteinheiten)
       if(abTrichter){ let sx=0, sy=0; for(const o of aktiv){ const q=zfIsoLaeuferZiel(o); sx+=q[0]; sy+=q[1]; } const tm=zfIsoWelt().wp(0.1,0), zt=zfIsoZiel(tm.gx,tm.gy,tm.h); zx=0.5*sx/aktiv.length+0.5*zt[0]; zy=0.5*sy/aktiv.length+0.5*zt[1]; }   // Mitte zwischen Feld und Trichtermitte
-      const stu=abTrichter?"weit":(zfRfGridAn()&&rennT<2.5)?(zfAbAn()?"nah":"mittel"):"weit";   // 61-12 (R3): die Startaufstellung im Massenstart (zwei Reihen) steht gross im Bild, damit die Namen nicht uebereinanderliegen
+      const stu=abTrichter?"weit":(zfRfGridAn()&&rennT<2.5)?(zfAbAn()?"nah":"mittel"):"weit";
+      // 16.12. (Chris): die Startaufstellung des Massenstarts liegt in der Mitte der freien Flaeche (zwischen den Spielerkarten, ueber dem Hoehenprofil), nicht unter dem Profil: die Kamera haelt 0,14 Bildhoehen tiefer an
+      if(vorStart&&zfRfGridAn())zy+=0.14*H/(ZF_ISO_STUFEN[stu]||48);
       if(k.stufe!==stu){ k.stufe=stu; k.stufeSeit=rennT; }
       k.einstellung="Totale"; k.grund=abTrichter?"Trichter: die Strecke wird von sechs auf drei Spuren schmaler":aktiv.length?"Lage vor dem Start: die Welt ist größer als der Schirm":(wartend?"Lage vor dem Start":"Alle im Ziel: die Strecke im Überblick");
       k.id=fok?fok.id:null; k.ansage="";
@@ -604,8 +626,31 @@
   function zfIsoVerdrahten(){
     if(zfIsoVerdrahtet||typeof cv==="undefined"||!cv)return;
     zfIsoVerdrahtet=true;
+    // Mausziehen und Mausrad schieben die Kamera (16.12.); ein Klick ohne Ziehen bleibt wie bisher (Laeufer, Karte, Leere)
+    cv.addEventListener("pointerdown",ev=>{
+      if(!zfIso()||ev.button!==0)return;
+      const r=cv.getBoundingClientRect(); if(!r.width)return;
+      zfIsoZiehen={px:ev.clientX,py:ev.clientY,sk:W/r.width,weit:false};
+    });
+    window.addEventListener("pointermove",ev=>{
+      const d=zfIsoZiehen; if(!d||!zfIso())return;
+      const dx=ev.clientX-d.px, dy=ev.clientY-d.py;
+      if(!d.weit&&Math.hypot(dx,dy)<5)return;
+      d.weit=true; d.px=ev.clientX; d.py=ev.clientY; cv.style.cursor="grabbing";
+      const k=zfIsoK, T=zfIsoStufe(), bx=k.frei?k.frei.x:k.x, by=k.frei?k.frei.y:k.y;
+      zfIsoFreiSetzen(bx-dx*d.sk/T,by-dy*d.sk/T,"Mit der Maus geführt");
+    });
+    const zfIsoLos=()=>{ const d=zfIsoZiehen; zfIsoZiehen=null; if(d&&d.weit){ zfIsoZog=true; setTimeout(()=>{ zfIsoZog=false; },0); zfIsoK.freiWand=Date.now(); } cv.style.cursor=""; };
+    window.addEventListener("pointerup",zfIsoLos); window.addEventListener("pointercancel",zfIsoLos);
+    cv.addEventListener("wheel",ev=>{
+      if(!zfIso())return; ev.preventDefault();
+      const r=cv.getBoundingClientRect(); if(!r.width)return;
+      const sk=W/r.width, T=zfIsoStufe(), k=zfIsoK, bx=k.frei?k.frei.x:k.x, by=k.frei?k.frei.y:k.y, f=ev.deltaMode===1?16:1;
+      zfIsoFreiSetzen(bx+(ev.shiftKey?ev.deltaY:ev.deltaX)*f*sk/T,by+(ev.shiftKey?0:ev.deltaY)*f*sk/T,"Mit der Maus geführt");
+    },{passive:false});
     cv.addEventListener("click",ev=>{
       if(!zfIso())return;
+      if(zfIsoZog){ zfIsoZog=false; return; }
       const r=cv.getBoundingClientRect(); if(!r.width||!r.height)return;
       const mx=(ev.clientX-r.left)*(W/r.width), my=(ev.clientY-r.top)*(H/r.height);
       const kh=zfIsoKarteHit;
@@ -617,7 +662,7 @@
         // zurueck ueber die Bodenebene (Hoehe 0): px = a*gx + c*gy, py = b*gx + d*gy
         const det=a.a*a.d-a.c*a.b, gx=(px*a.d-py*a.c)/det, gy=(py*a.a-px*a.b)/det;
         const wk=zfIsoWelt(), z=zfIsoZiel(Math.max(0,Math.min(wk.WB,gx)),Math.max(0,Math.min(wk.HB,gy)),zfIsoHoeheAn(gx,gy));
-        zfIsoK.frei={x:z[0],y:z[1],grund:"Klick auf die Karte"}; bahnFokusAuto=false; ttPanelSig=""; renderZeitfahrenPanel();
+        zfIsoFreiSetzen(z[0],z[1],"Klick auf die Karte");
         return;
       }
       let best=null, bd=1e9;
@@ -633,10 +678,27 @@
 
   // ---- Z3: Mini-Karte, Regie-Feld, Einblendung (nach allem anderen gezeichnet) --------------------------------------------------------
   let zfIsoKarteBild=null;                    // {schluessel, cv}
+  // Unterkante der linken Spielerkarten-Spalte des HUD in Leinwand-Pixeln (0 = keine Spalte sichtbar); alle 250 ms neu gemessen, nicht in jedem Bild
+  let zfIsoSpalteCache={t:0,v:0};
+  function zfIsoKartenSpalteUnten(){
+    const jetzt=Date.now();
+    if(jetzt-zfIsoSpalteCache.t<250)return zfIsoSpalteCache.v;
+    let v=0;
+    try{
+      const sp=cv.closest(".oly-battle-arena")?.querySelector(".oly-hud-erlebnis .hud.kol.l")||document.querySelector(".oly-hud-erlebnis .hud.kol.l");
+      const rc=cv.getBoundingClientRect(), rs=sp&&sp.getBoundingClientRect();
+      if(rs&&rs.height>20&&rc.height>0)v=Math.max(0,(rs.bottom-rc.top)*(H/rc.height));
+    }catch(e){ v=0; }
+    zfIsoSpalteCache={t:jetzt,v};
+    return v;
+  }
   function zfIsoKarteZeichnen(){
-    const w=zfIsoWelt(), a=KERN_ANSICHTEN.raute, MT=3.0;
-    const bx=-w.HB*0.5, by0=-1.6, bb=(w.WB+w.HB)*0.5*MT, bh=((w.WB+w.HB)*0.25+2.4)*MT;
-    const X=14, Y=H-52-ZFR_PROFIL_EXTRA-bh-8, ox=X-bx*MT, oy=Y-by0*MT;
+    const w=zfIsoWelt(), a=KERN_ANSICHTEN.raute, ROH=(w.WB+w.HB)*0.25+2.4, UNTEN=H-52-ZFR_PROFIL_EXTRA-8;
+    // 16.12. (Chris): nichts darf sich ueberdecken: Karte samt Wort „KARTE“ sitzt unter der Spielerkarten-Spalte des HUD (links), ihre Hoehe richtet sich nach dem freien Platz
+    // zwischen Spalte und Profil (Masse aus dem HUD-DOM, deshalb gilt es bei jeder HUD-Groesse und jedem Bildschirm); ohne Spalte bleibt es bei Massstab 3,0.
+    const MT=Math.max(1.2,Math.min(3.0,(UNTEN-zfIsoKartenSpalteUnten()-30)/ROH));
+    const bx=-w.HB*0.5, by0=-1.6, bb=(w.WB+w.HB)*0.5*MT, bh=ROH*MT;
+    const X=14, Y=UNTEN-bh, ox=X-bx*MT, oy=Y-by0*MT;
     zfIsoKarteHit={x:X-6,y:Y-6,b:bb+12,h:bh+12,T:MT,ox,oy,punkte:[]};
     const pal=zfIsoF?zfIsoF.pal:zfIsoPalette();
     ctx.save();
@@ -735,9 +797,10 @@
   function zfIsoMarkenZeichnen(){
     ctx.save(); ctx.textAlign="center"; ctx.lineWidth=2.6; ctx.strokeStyle="rgba(8,10,14,.9)";
     // Kuerzel, die sich im dichten Feld ueberlagern (XEL ueber KRO), rutschen nach unten, bis sie frei stehen (nur Anzeige, hoechstens vier Stufen; die Figur bleibt gemeint, der Ring steht darueber)
-    const frei=[]; zfIsoMarken.sort((a,b)=>a.y-b.y||a.x-b.x);
+    // BILDRATE (16.12.): ctx.font nur setzen, wenn sich die Schrift aendert -- derselbe Wert zum 12. Mal je Bild kostete in der App (grosse Seite) je Aufruf Millisekunden.
+    const frei=[]; let marke_font=""; zfIsoMarken.sort((a,b)=>a.y-b.y||a.x-b.x);
     for(const m of zfIsoMarken){
-      ctx.font="800 "+m.px+"px "+ZF_SCHRIFT; const w=ctx.measureText(m.t).width+4; let yy=m.y;
+      const fnt="800 "+m.px+"px "+ZF_SCHRIFT; if(fnt!==marke_font){ ctx.font=fnt; marke_font=fnt; } const w=ctx.measureText(m.t).width+4; let yy=m.y;
       for(let k=0;k<4&&frei.some(r=>Math.abs(r.x-m.x)<(r.w+w)/2&&Math.abs(r.y-yy)<m.px*0.95);k++)yy+=m.px*0.95;
       frei.push({x:m.x,y:yy,w}); ctx.strokeText(m.t,m.x,yy); ctx.fillStyle=m.farbe; ctx.fillText(m.t,m.x,yy);
     }
@@ -1546,14 +1609,34 @@
     if(sx1<=sx0||sy1<=sy0)return;
     ctx.drawImage(bild,sx0,sy0,sx1-sx0,sy1-sy0,dx0+sx0*z,dy0+sy0*z,(sx1-sx0)*z,(sy1-sy0)*z);
   }
+  // Vollbild-Verlaeufe (Himmel, Horizont-Auslauf, Dunst, Vignette) aendern sich nur mit Gebiet und Leinwandgroesse:
+  // einmal in eine Zwischenflaeche zeichnen, danach nur noch kopieren (16.12., Bildrate; Optik und Wertung gleich).
+  const zfHVerlaufKarten=new Map();
+  function zfHVerlaufKarte(name,gc,w,h,zeichne){
+    let c=zfHVerlaufKarten.get(name);
+    if(!c||c._gc!==gc||c.width!==w||c.height!==h){
+      c=document.createElement("canvas"); c.width=w; c.height=h; c._gc=gc;
+      const g=c.getContext("2d"); if(g)zeichne(g,w,h);
+      zfHVerlaufKarten.set(name,c);
+    }
+    return c;
+  }
   function zfHHimmel(){
-    const T=zfIsoF.T, gc=zfHGb(zfIsoF.welt.welt), g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,gc.himmel[0]); g.addColorStop(0.55,gc.himmel[1]); g.addColorStop(1,gc.himmel[2]);
-    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    const T=zfIsoF.T, gc=zfHGb(zfIsoF.welt.welt);
+    ctx.drawImage(zfHVerlaufKarte("himmel",gc,W,H,(g,w,h)=>{
+      const v=g.createLinearGradient(0,0,0,h); v.addColorStop(0,gc.himmel[0]); v.addColorStop(0.55,gc.himmel[1]); v.addColorStop(1,gc.himmel[2]);
+      g.fillStyle=v; g.fillRect(0,0,w,h);
+    }),0,0);
     const hz=zfHBild("w_horizont"); if(!hz)return;
     const sc=Math.max(1,Math.round(H*0.34/hz.naturalHeight)), bw=hz.naturalWidth*sc, par=-(zfIsoF.cx*T*0.12), im=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=false;
     for(let x=((par%bw)+bw)%bw-bw;x<W;x+=bw)ctx.drawImage(hz,Math.round(x),0,bw+1,hz.naturalHeight*sc);
-    const gg=ctx.createLinearGradient(0,hz.naturalHeight*sc*0.7,0,hz.naturalHeight*sc+80); gg.addColorStop(0,"rgba("+gc.fade+",0)"); gg.addColorStop(1,"rgba("+gc.fade+",1)");
-    ctx.fillStyle=gg; ctx.fillRect(0,hz.naturalHeight*sc*0.7,W,hz.naturalHeight*sc*0.3+90); ctx.imageSmoothingEnabled=im;
+    const y0=hz.naturalHeight*sc*0.7, h0=hz.naturalHeight*sc*0.3+90;
+    // Auslauf des Horizonts: ein Streifen (Hoehe haengt nur an der Bildhoehe des Horizonts und der Leinwand)
+    const aus=zfHVerlaufKarte("horizontAuslauf"+Math.round(hz.naturalHeight*sc),gc,W,Math.max(1,Math.ceil(y0+h0)),(g,w,h)=>{
+      const v=g.createLinearGradient(0,y0,0,hz.naturalHeight*sc+80); v.addColorStop(0,"rgba("+gc.fade+",0)"); v.addColorStop(1,"rgba("+gc.fade+",1)");
+      g.fillStyle=v; g.fillRect(0,y0,w,h0);
+    });
+    ctx.drawImage(aus,0,0); ctx.imageSmoothingEnabled=im;
   }
   // Der Boden einer gemalten Welt: Himmel, Horizont, Atlas, Gluehen; ohne Atlas (Bilder laden noch / fehlen) ein Platzhalter (Weg als Band)
   function zfHBoden(w){
@@ -1642,10 +1725,13 @@
       }
     }
     ctx.restore();
-    const gn=ctx.createLinearGradient(0,0,0,H*0.55); gn.addColorStop(0,"rgba("+gc.dunst[0]+",.5)"); gn.addColorStop(0.5,"rgba("+gc.dunst[1]+",.2)"); gn.addColorStop(1,"rgba("+gc.dunst[2]+",0)");
-    ctx.save(); ctx.fillStyle=gn; ctx.fillRect(0,0,W,H*0.55);
-    const vg=ctx.createRadialGradient(W*0.5,H*0.5,Math.min(W,H)*0.35,W*0.5,H*0.5,Math.max(W,H)*0.75); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,"+gc.vig+")");
-    ctx.fillStyle=vg; ctx.fillRect(0,0,W,H); ctx.restore();
+    // Glutdunst oben und dunkler Rand: je Gebiet und Leinwandgroesse nur einmal gezeichnet (ein Bild mit beiden Schichten)
+    ctx.drawImage(zfHVerlaufKarte("dunstVignette",gc,W,H,(g,w,h)=>{
+      const gn=g.createLinearGradient(0,0,0,h*0.55); gn.addColorStop(0,"rgba("+gc.dunst[0]+",.5)"); gn.addColorStop(0.5,"rgba("+gc.dunst[1]+",.2)"); gn.addColorStop(1,"rgba("+gc.dunst[2]+",0)");
+      g.fillStyle=gn; g.fillRect(0,0,w,h*0.55);
+      const vg=g.createRadialGradient(w*0.5,h*0.5,Math.min(w,h)*0.35,w*0.5,h*0.5,Math.max(w,h)*0.75); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,"+gc.vig+")");
+      g.fillStyle=vg; g.fillRect(0,0,w,h);
+    }),0,0);
   }
   // Mini-Karte: der Atlas verkleinert (statt der Kachelmalerei der Standardwelt)
   function zfHKarteBild(w,X,Y,bb,bh,MT){

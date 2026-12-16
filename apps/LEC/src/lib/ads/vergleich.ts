@@ -203,6 +203,8 @@ export interface VerlaufWoche {
   adFees: number;
   deltaKalk: number | null;
   deltaVorher: number | null;
+  /** Gesetzt bei der laufenden Woche: letzter Tag der Zahlen (YYYY-MM-DD). */
+  laeuftBis?: string;
 }
 
 /** Eine Zeile der Wochenliste eines Artikels (mehrere Angebote desselben Artikels in einer Woche vorher summieren). */

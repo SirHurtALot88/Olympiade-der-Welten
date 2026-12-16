@@ -21,6 +21,7 @@ import type { GameInboxItem, GameState, Player, RosterEntry, Team } from "@/lib/
 import { hatKiMerkliste, KI_MERKLISTE_STUFE_WORT, kiInteresseAnSpieler, kiMerklisteGrund } from "@/lib/ai/ki-merkliste-lesen";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
 import { VORSTAND_STUFEN, resolveVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
+import { kassensturzText } from "@/lib/finance/vorstand-baufreigabe-kassensturz";
 import { klemmeMoral, moralStufe } from "@/lib/morale/moral-anzeige";
 import { scoutAuftraegeAktivFuer, scoutAuftragStand } from "@/lib/scouting/scout-auftraege";
 import { scoutGeruchtText } from "@/lib/scouting/scout-geruechte-text";
@@ -135,6 +136,27 @@ export function buildVorstandFreigabeMeldung(input: NeueMeldungenInput): GameInb
   ];
 }
 
+/** Kassensturz des Vorstands (13.12.): je Termin eine Meldung aus dem Zustand der Saison (`vorstandBudget[team].baufreigabe.termine`), Info, haelt nie einen Spieltag auf. */
+export function buildKassensturzMeldungen(input: NeueMeldungenInput): GameInboxItem[] {
+  const termine = input.gameState.seasonState.vorstandBudget?.[input.team.teamId]?.baufreigabe?.termine ?? [];
+  if (input.gameState.seasonState.vorstandBudget?.[input.team.teamId]?.seasonId !== input.gameState.season.id) return [];
+  return termine.map((eintrag) => {
+    const { titel, text } = kassensturzText(eintrag);
+    return {
+      ...basis(input),
+      itemId: `baufreigabe:${input.saveId}:${input.gameState.season.id}:${input.team.teamId}:${eintrag.matchdayId}`,
+      category: "finance",
+      severity: "info",
+      title: titel,
+      description: text,
+      ctaLabel: eintrag.betrag > 0 ? "Zu den Gebäuden" : "Zu den Finanzen",
+      targetView: eintrag.betrag > 0 ? "facilities" : "finances",
+      targetParams: { team: input.team.teamId },
+      source: "baufreigabe",
+    };
+  });
+}
+
 /** Höchstzahl Interesse-Meldungen je Team, damit ein begehrter Kader das Postfach nicht flutet. */
 const KI_INTERESSE_MELDUNGEN_MAX = 5;
 
@@ -245,6 +267,7 @@ export function buildNeueMeldungenFuerTeam(input: NeueMeldungenInput): GameInbox
     ...buildWiederEinsetzbarMeldungen(input),
     ...buildMoralGekippt(input),
     ...buildVorstandFreigabeMeldung(input),
+    ...buildKassensturzMeldungen(input),
     ...buildKiInteresseMeldungen(input),
     ...buildScoutFundeMeldung(input),
     ...buildScoutGeruechtMeldungen(input),

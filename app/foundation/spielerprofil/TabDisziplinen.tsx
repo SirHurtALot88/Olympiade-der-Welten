@@ -4,7 +4,8 @@ import { pronomen } from "@/lib/text/pronomen";
 import { useMemo, useState } from "react";
 
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
-import { officialDisciplineWeightLabels, type OfficialDisciplineWeightId } from "@/lib/player-generator/official-discipline-weights";
+import { officialDisciplineWeightLabels, playerGeneratorAttributeKeys, type OfficialDisciplineWeightId } from "@/lib/player-generator/official-discipline-weights";
+import { baueStufenSchwellen, ligaPoolsAusSpielern, spalteAttribut, stufenFarbe, stufenKlasse } from "@/lib/foundation/stufen-farbe";
 import {
   ACHSEN,
   ATTRIBUT_LABEL,
@@ -94,10 +95,14 @@ function Erklaerung({ data, modell, zeile }: { data: PlayerDetailDrawerData; mod
   const achse = kategorieAchse(zeile.category);
   const beitraege = beitraegeJeAttribut(zeile.id, modell.werte);
   const weg = bestimmeWeg(zeile.id, modell.werte);
-  const maxGewicht = Math.max(1, ...beitraege.map((eintrag) => eintrag.gewicht));
   const rang = modell.raenge?.disziplinen.get(zeile.id);
   const nebel = modell.nebel;
   const gameState = modell.gameState;
+  /* Stufenfarbe je Attribut (wie Spielerliste): Liga-Quintile der WAHREN Attributwerte aller Spieler, gleich für jeden Betrachter. */
+  const attributSchwellen = useMemo(
+    () => baueStufenSchwellen(ligaPoolsAusSpielern(gameState?.players ?? [], [], playerGeneratorAttributeKeys)),
+    [gameState],
+  );
   const kader6 = useMemo(() => {
     if (!gameState || !data.teamId || nebel) return [];
     const nameVon = new Map(gameState.players.map((player) => [player.id, player.name] as const));
@@ -135,20 +140,25 @@ function Erklaerung({ data, modell, zeile }: { data: PlayerDetailDrawerData; mod
           <span>Wert</span>
           <span>Beitrag</span>
         </div>
-        {beitraege.map((eintrag) => (
-          <div key={eintrag.attribut} className={`spr-mz${!nebel && weg.tragendesAttribut === eintrag.attribut ? " is-trag" : ""}`}>
-            <span>
-              {ATTRIBUT_LABEL[eintrag.attribut]}
-              {weg.primaerAttribut === eintrag.attribut ? <u className="spr-wegmarke" style={{ marginLeft: "0.3em" }}>max</u> : null}
-            </span>
-            <span>{eintrag.gewicht} %</span>
-            <span className="spr-bn">
-              <i style={{ width: `${(eintrag.gewicht / maxGewicht) * 100}%` }} />
-            </span>
-            <span>{nebel ? "?" : zahl(eintrag.wert, 0)}</span>
-            <span>{nebel ? "?" : zahl(eintrag.beitrag, 1)}</span>
-          </div>
-        ))}
+        {beitraege.map((eintrag) => {
+          /* Balken = echter Attributwert auf 0–100, Farbe = Standard-Stufenfarbe. Im Nebel kein Wert, also kein Balken und keine Farbe. */
+          const farbe = nebel ? null : stufenFarbe(eintrag.wert, attributSchwellen[spalteAttribut(eintrag.attribut)]);
+          const breite = nebel || eintrag.wert == null ? 0 : Math.min(100, Math.max(0, eintrag.wert));
+          return (
+            <div key={eintrag.attribut} className={`spr-mz${!nebel && weg.tragendesAttribut === eintrag.attribut ? " is-trag" : ""}`}>
+              <span>
+                {ATTRIBUT_LABEL[eintrag.attribut]}
+                {weg.primaerAttribut === eintrag.attribut ? <u className="spr-wegmarke" style={{ marginLeft: "0.3em" }}>max</u> : null}
+              </span>
+              <span>{eintrag.gewicht} %</span>
+              <span className={`spr-bn${stufenKlasse(farbe) ? ` ${stufenKlasse(farbe)}` : ""}`} data-testid="spielerprofil-diszi-attributbalken">
+                <i style={{ width: `${breite}%`, background: farbe ? "var(--sf-farbe)" : undefined }} />
+              </span>
+              <span className={stufenKlasse(farbe) || undefined}>{nebel ? "?" : zahl(eintrag.wert, 0)}</span>
+              <span>{nebel ? "?" : zahl(eintrag.beitrag, 1)}</span>
+            </div>
+          );
+        })}
       </div>
       {nebel ? (
         <div className="spr-hinweis">

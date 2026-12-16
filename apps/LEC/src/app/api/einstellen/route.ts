@@ -5,6 +5,7 @@ import { shopVolumeFromAggregates } from "@/lib/dashboard/viewModel";
 import { cardmarketCode } from "@/lib/dashboard/board";
 import { resolveMarket } from "@/lib/market/catalog";
 import { cardmarketDirektPfad } from "@/lib/market/cardmarketDirekt";
+import { cardmarketPfadFuerProdukt } from "@/lib/market/catalog";
 import { CONDITION_FACTOR, type CardCondition } from "@/lib/market/condition";
 import { parseSetCode, rarityFromTitle } from "@/lib/market/rarity";
 import { buildCardmarketSearchUrl, buildCardmarketUrl } from "@/lib/pricing/marketPrice";
@@ -93,7 +94,10 @@ export async function POST(req: NextRequest) {
     const titel = baueTitel({ code, name: name || "<Name>", seltenheit: seltenheitName ?? "<Seltenheit>", zustand, auflage: auflageVon(k.auflage), pack });
 
     const res = resolveMarket(katalog.index, code, `${titel}`, katalog.rarityMap);
-    const pfad = cardmarketDirektPfad(code, seltenheitName);
+    const pre = parseSetCode(code)?.prefix;
+    const pfad =
+      cardmarketDirektPfad(code, seltenheitName) ??
+      (res.quality === "eindeutig" && res.how === "seltenheit" && res.mehrere !== "mittel" && !res.edition && pre && seltenheitName ? cardmarketPfadFuerProdukt(katalog.index, res.idProduct, pre, seltenheitName) : null);
     const link = pfad
       ? buildCardmarketUrl(`https://www.cardmarket.com/de/YuGiOh/Products/Singles/${pfad}`, pack, englisch ? "EN" : "DE")
       : buildCardmarketSearchUrl(cardmarketCode(code), pack);

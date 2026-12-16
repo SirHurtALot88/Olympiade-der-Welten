@@ -54,7 +54,7 @@ const geld = (v: number, st = 1) => `${zahlDe(v, st)} C`;
 
 const FEHLER_TEXT: Record<string, string> = {
   over_capacity: "Über dem Kreditrahmen.",
-  not_preseason: "Kredite gibt es nur in der Vorsaison und vor dem ersten Spieltag.",
+  not_preseason: "Kredite gibt es gerade nicht: nur in der Vorsaison und zwischen den Spieltagen.",
   schuldendienst_obergrenze: "Über 20 % der Planeinnahmen: der Vorstand verlangt erst Verkäufe.",
   vorstand_sparauflage: "Sparauflage des Vorstands: kein freiwilliger Kredit.",
   lender_insufficient_cash: "Der Geber leiht diesen Betrag nicht mehr.",
@@ -412,7 +412,7 @@ function LaufendeKredite({
                       type="button"
                       className="kre-btn kre-klein"
                       disabled={x.status !== "active" || !abloeseErlaubt}
-                      title={!abloeseErlaubt ? "Ablösen geht nur in der Vorsaison und vor dem ersten Spieltag." : "Plan und Ablösesumme zeigen"}
+                      title={!abloeseErlaubt ? "Ablösen geht gerade nicht: nur in der Vorsaison und zwischen den Spieltagen." : "Plan und Ablösesumme zeigen"}
                       onClick={(e) => {
                         e.stopPropagation();
                         setGewId(x.loanId);
@@ -865,7 +865,7 @@ export function FinanzenKreditKopfRechts({ gameState, teamId }: { gameState: Gam
       <span className="bc-gk">Vorstand</span>
       <strong className="bc-t">{k.vorstand.vertrauen != null ? `Vertrauen ${z1(k.vorstand.vertrauen)}` : "Vertrauen offen"}</strong>
       <small>
-        Freigabe {pz(k.vorstand.anteil, 0)} · {sparauflage ? "kein freiwilliger Kredit" : k.phaseSperre ? "Kredit nur in der Vorsaison" : "Kredit erlaubt"}
+        Freigabe {pz(k.vorstand.anteil, 0)} · {sparauflage ? "kein freiwilliger Kredit" : k.phaseSperre ? "Kredit gerade nicht möglich" : "Kredit erlaubt"}
       </small>
     </div>
   );

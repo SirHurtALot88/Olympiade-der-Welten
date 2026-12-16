@@ -37,6 +37,7 @@ import { transferBilanzRegelFuer, transferBilanzWirktFuer } from "@/lib/resolve/
 import { bauzeitRegelFuer, bauzeitWirktFuer } from "@/lib/resolve/bauzeit-regel";
 import { vorstandGespraechRegelFuer } from "@/lib/resolve/vorstand-gespraech-regel";
 import { vorstandVerhandlungFuer } from "@/lib/resolve/vorstand-verhandlung";
+import { vorstandBaufreigabeFuer } from "@/lib/resolve/vorstand-baufreigabe";
 import { berechneArenaEingabeHash } from "@/lib/battle/arena-eingabe-hash";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -60,12 +61,14 @@ import { formkartenRegelFuer } from "@/lib/resolve/formkarten-regel";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { spielerBeziehungenRegelFuer } from "@/lib/resolve/spieler-beziehungen-regel";
 import { juryRegelFuer } from "@/lib/resolve/jury-regel";
+import { formkartenStaerkeFuer } from "@/lib/resolve/formkarten-staerke";
 import { schiriRegelFuer } from "@/lib/resolve/schiri-regel";
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { arenaKernFuer } from "@/lib/resolve/arena-kern";
 import { tdmFormatFuer } from "@/lib/resolve/tdm-format";
 import { fechtenPlankeFuer } from "@/lib/resolve/fechten-planke";
+import { kampfLeichtFuer } from "@/lib/resolve/kampf-leicht";
 import { gastRueckfallFuer } from "@/lib/resolve/gast-rueckfall";
 import { kapitaenArenaAktiv, kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
 import { kapitaensProfilFuer } from "@/lib/resolve/kapitaens-profil";
@@ -226,8 +229,10 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("arenaKern", "arenaKern", arenaKernFuer(gs, md)),
     z("tdmFormat", "tdmFormat", tdmFormatFuer(gs, md)),
     z("fechtenPlanke", "fechtenPlanke", fechtenPlankeFuer(gs, md)),
+    z("kampfLeicht", "kampfLeicht", kampfLeichtFuer(gs, md)),
     z("spielerBeziehungenRegel", "spielerBeziehungenRegel", spielerBeziehungenRegelFuer(gs, md)),
     z("juryRegel", "juryRegel", juryRegelFuer(gs, md)),
+    z("formkartenStaerke", "formkartenStaerke", formkartenStaerkeFuer(gs, md)),
     z("schiriRegel", "schiriRegel", schiriRegelFuer(gs, md)),
     z("persoenlichkeitsRegel", "persoenlichkeitsRegel", persoenlichkeitsRegelFuer(gs, md)),
     z("breakingFormat", "breakingFormat", breakingFormatFuer(gs, md)),
@@ -256,6 +261,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("transferBilanzRegel", "transferBilanzRegel", `${transferBilanzRegelFuer(gs, md)} wirkt=${transferBilanzWirktFuer(gs, md)}`),
     z("vorstandGespraechRegel", "vorstandGespraechRegel", vorstandGespraechRegelFuer(gs, md)),
     z("vorstandVerhandlung", "vorstandVerhandlung", vorstandVerhandlungFuer(gs, md)),
+    z("vorstandBaufreigabe", "vorstandBaufreigabe", vorstandBaufreigabeFuer(gs, md)),
     z("bauzeitRegel", "bauzeitRegel", `${bauzeitRegelFuer(gs, md)} wirkt=${bauzeitWirktFuer(gs, md)}`),
   ];
   return { saison: gs.season.id, spieltag: md ?? "–", zeilen };

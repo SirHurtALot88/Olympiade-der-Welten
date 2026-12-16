@@ -75,8 +75,8 @@ function wirkung(gs: GameState, aufgestellt: string[], regeln?: ReturnType<typeo
 
 afterEach(() => { delete process.env.OLY_FORMKARTEN_PLUSMINUS; });
 
-const PM = { scenarioMeta: { gameMode: "battle" }, seasonState: { seasonId: "season-1", formkartenRegel: { seasonId: "season-1", regel: "plusminus" as const } } };
-const ALT = { scenarioMeta: { gameMode: "battle" }, seasonState: { seasonId: "season-1", formkartenRegel: { seasonId: "season-1", regel: "alt" as const } } };
+const PM = { scenarioMeta: { gameMode: "battle" }, seasonState: { seasonId: "season-1", formkartenStaerke: { seasonId: "season-1", wechsel: [{ ab: null, format: "alt" as const }] }, formkartenRegel: { seasonId: "season-1", regel: "plusminus" as const } } };
+const ALT = { scenarioMeta: { gameMode: "battle" }, seasonState: { seasonId: "season-1", formkartenStaerke: { seasonId: "season-1", wechsel: [{ ab: null, format: "alt" as const }] }, formkartenRegel: { seasonId: "season-1", regel: "alt" as const } } };
 
 describe("Plus/Minus: Regel alt = unveraendert", () => {
   it("ohne Stempel, mit fremdem Stempel und mit alt gilt die Regel von 18.11.", () => {

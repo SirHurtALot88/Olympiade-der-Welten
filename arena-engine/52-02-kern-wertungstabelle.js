@@ -124,6 +124,24 @@
   // Ids wthN/wth{i}(+r), damit nichts, was diese Ids liest (Sonden, andere Skripte),
   // etwas umlernen muss.
   let wertungKopfStand="";
+  // ABGLEICH STATT NEUBAU (16.12., Bildrate): die neuen Kinder von `neu` (Fragment oder Element) werden in `alt` eingepasst, indem nur
+  // abweichende Attribute und Texte geschrieben werden; gleiche Knoten bleiben stehen. Ein Knoten mit `_knoten` ist ein Platzhalter fuer
+  // einen zwischengespeicherten, geteilten Knoten (Kader: Portraet, Figur): dieser wandert nur dann um, wenn er nicht schon dort steht.
+  // Das Ergebnis ist Knoten fuer Knoten dasselbe DOM, das der alte Neubau (textContent="" und neu anhaengen) erzeugt hat.
+  function domAbgleichen(alt,neu){
+    const nn=Array.from(neu.childNodes);
+    for(let i=0;i<nn.length;i++){
+      const q=nn[i], o=alt.childNodes[i];
+      if(q._knoten){ if(o!==q._knoten){ if(o)alt.replaceChild(q._knoten,o); else alt.appendChild(q._knoten); } continue; }
+      if(o&&!o._geteilt&&o.nodeType===q.nodeType&&o.nodeName===q.nodeName){
+        if(q.nodeType!==1){ if(o.nodeValue!==q.nodeValue)o.nodeValue=q.nodeValue; continue; }
+        for(const a of q.getAttributeNames())if(o.getAttribute(a)!==q.getAttribute(a))o.setAttribute(a,q.getAttribute(a));
+        for(const a of o.getAttributeNames())if(!q.hasAttribute(a))o.removeAttribute(a);
+        domAbgleichen(o,q);
+      } else if(o)alt.replaceChild(q,o); else alt.appendChild(q);
+    }
+    while(alt.childNodes.length>nn.length)alt.removeChild(alt.lastChild);
+  }
   function renderWertungTabelle(){
     if(schnelldurchDomGedrosselt("wertung"))return; // Quick-Sim, s. schnelldurchDomGedrosselt()
     const tbL=document.getElementById("wbodyL"), tbR=document.getElementById("wbodyR");
@@ -187,9 +205,8 @@
         if(wlabels[i].textContent!==soll)wlabels[i].textContent=soll;
       }
     }
-    tbL.textContent=""; tbR.textContent="";
     for(const seite of [0,1]){
-      const tb=seite===0?tbL:tbR;
+      const tb=document.createDocumentFragment();   // neu aufbauen, dann mit dem Bestehenden abgleichen (domAbgleichen)
       // POD (sichtbares Vier-Team-Rennen der Bahn): links Team 0/2, rechts Team 1/3, Name in Teamfarbe.
       const podBahn=istBahn(disc)&&bahnPodAnzeigeAktiv();
       for(const z of zeilen.filter(z=>podBahn?z.side%2===seite:z.side===seite).sort(w.sortierung)){
@@ -222,6 +239,7 @@
         const tr2=el("tr","teamtext"), td2=el("td",null,tz.text);
         td2.colSpan=w.spalten.length+1; tr2.appendChild(td2); tb.appendChild(tr2);
       }
+      domAbgleichen(seite===0?tbL:tbR,tb);
     }
   }
 

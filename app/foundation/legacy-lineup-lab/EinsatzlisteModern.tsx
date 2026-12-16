@@ -41,6 +41,8 @@ import {
   lastTon,
   setzeMitTausch,
   type Pruefsatz,
+  type PruefZiel,
+  pruefZielText,
   type Seite,
 } from "@/lib/lineups/einsatzliste-modern-logik";
 import { setzeEinsatzlisteLook } from "@/lib/lineups/einsatzliste-look";
@@ -53,7 +55,7 @@ import { berechneSlotAufschlag, type MatchdayIntensityStage } from "@/lib/lineup
 import { VORSTELLUNG_FOOTBALL_SLOT_SKALA } from "@/lib/foundation/battle-arena/arena-vorstellung-tafel";
 import { normalisiereStrategie, strategieVorlagenFuer } from "@/lib/lineups/strategie-vorlagen";
 import { BREAKING_DISCIPLINE_ID, BREAKING_WAFFEN } from "@/lib/lineups/breaking-waffen";
-import { kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
+import { kapitaenGleichFuer, kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
 import {
   arenaMutatorTreffer,
@@ -289,6 +291,7 @@ export default function EinsatzlisteModern(props: Props) {
     controlsSlot,
     arenaReady = false,
     onNavigateArena,
+    onOpenTeamForderungen,
     onOpenNachDemSpieltag,
     statusMessage,
     errors,
@@ -769,8 +772,9 @@ export default function EinsatzlisteModern(props: Props) {
         fehlerCodes: blockierend,
         gesperrtHinweis,
         kaderLueckeSatz: rosterShortfall ? `${rosterShortfall.headline} ${rosterShortfall.detail}` : null,
+        captainSeiten: captains.d1 ? { mit: "d1", ohne: "d2" } : { mit: "d2", ohne: "d1" },
       }),
-    [lineupFinishItems, slotIssuesByKey, slots, selections, slotName, spielerName, blockierend, gesperrtHinweis, rosterShortfall],
+    [lineupFinishItems, slotIssuesByKey, slots, selections, slotName, spielerName, blockierend, gesperrtHinweis, rosterShortfall, captains],
   );
   const fehlerAnzahl = pruefsaetze.filter((s) => s.ton === "fehler").length;
   const warnAnzahl = pruefsaetze.filter((s) => s.ton === "warnung").length;
@@ -783,6 +787,33 @@ export default function EinsatzlisteModern(props: Props) {
     if (slot) setSeite(slot.disciplineSide);
     onActiveSlotChange(slotKey);
     setKontextTab("rolle");
+  };
+  // Prüfung (16.12., Chris): jeder Hinweis führt zur Stelle, an der man ihn behebt. Captain und Kader haben keinen Platz,
+  // deshalb eigene Sprünge; der Captain-Wähler ist per id erreichbar und wird nach dem Umschalten angesprungen.
+  const springeZiel = (ziel: PruefZiel) => {
+    if (ziel.art === "reiter") {
+      setKontextTab(ziel.reiter);
+      return;
+    }
+    if (ziel.art === "captain") {
+      setSeite(ziel.seite);
+      setKontextTab("rolle");
+      window.setTimeout(() => {
+        const el = document.getElementById(`elm-capwahl-${ziel.seite}`);
+        el?.scrollIntoView({ block: "center", behavior: "smooth" });
+        (el as HTMLSelectElement | null)?.focus();
+      }, 60);
+      return;
+    }
+    if (ziel.art === "team") {
+      // Ohne Sprung zur Teamseite bleibt der Reiter Form & Moral als nächste Stelle.
+      if (onOpenTeamForderungen) onOpenTeamForderungen();
+      else setKontextTab("formmoral");
+      return;
+    }
+    // Kader: auf dem Handy das Kader-Blatt, am Bildschirm die Kaderliste im Blick.
+    if (typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches) setBlatt("kader");
+    else document.querySelector<HTMLElement>('[data-testid="elm-kader"]')?.scrollIntoView({ block: "start", behavior: "smooth" });
   };
   const abgabeKlick = () => {
     if (abgegeben) {
@@ -999,7 +1030,7 @@ export default function EinsatzlisteModern(props: Props) {
     const heuteVerletzt = heuteVerletztGebucht.has(spieler.id);
     const w = kartenWirkungJeSeite[slot.disciplineSide];
     const z = kartenFuerSpieler(slot.disciplineSide, spieler.id);
-    const kapitaen = kapitaenArenaZuschlagFuer({ gameState: gs, isCaptain: captains[slot.disciplineSide] === aid, eignung: basis, disciplineId: slot.disciplineId, heuteVerletzt });
+    const kapitaen = kapitaenArenaZuschlagFuer({ gameState: gs, isCaptain: captains[slot.disciplineSide] === aid, eignung: basis, disciplineId: slot.disciplineId, heuteVerletzt, matchdayId: context?.matchday?.id ?? context?.matchdayId ?? null });
     return rechneArenaWert({
       disciplineId: slot.disciplineId,
       basis,
@@ -1008,6 +1039,7 @@ export default function EinsatzlisteModern(props: Props) {
       formkarte: w?.buchung.gebucht && z ? z.summe : 0,
       kapitaen,
       kapitaenHalbiert: heuteVerletzt && kapitaenVerletzungHalbiert(gs),
+      kapitaenGleich: kapitaenGleichFuer(gs, context?.matchday?.id ?? context?.matchdayId ?? null),
       mutatorTreffer: arenaMutatorTreffer(spieler, mutatorWurf?.[slot.disciplineSide] ?? null),
       ausruestung: ausruestungVon(spieler.id, slot.disciplineId)?.eignungDelta ?? 0,
       saisonKapitaen: kapitaensFormJeSeite[slot.disciplineSide]?.jeSpieler.get(spieler.id)?.summe ?? 0,
@@ -2016,11 +2048,11 @@ export default function EinsatzlisteModern(props: Props) {
     <>
       {pruefsaetze.map((s) => (
         <div key={s.id}>
-          {s.slotKey ? (
-            <button type="button" className={`elm-pr is-${s.ton === "fehler" ? "fe" : s.ton === "warnung" ? "wa" : s.ton === "hinweis" ? "hi" : "ok"}`} onClick={() => springe(s.slotKey)}>
+          {s.slotKey || s.ziel ? (
+            <button type="button" className={`elm-pr is-${s.ton === "fehler" ? "fe" : s.ton === "warnung" ? "wa" : s.ton === "hinweis" ? "hi" : "ok"}`} onClick={() => (s.slotKey ? springe(s.slotKey) : s.ziel && springeZiel(s.ziel))}>
               <span className="ik">{s.ton === "fehler" ? "!" : s.ton === "warnung" ? "!" : s.ton === "hinweis" ? "i" : "✓"}</span>
               <span>{s.satz}{s.code ? <code>{s.code}</code> : null}</span>
-              <span className="geh">Zum Platz ›</span>
+              <span className="geh">{s.slotKey ? "Zum Platz ›" : s.ziel ? pruefZielText(s.ziel) : ""}</span>
             </button>
           ) : (
             <div className={`elm-pr is-${s.ton === "fehler" ? "fe" : s.ton === "warnung" ? "wa" : s.ton === "hinweis" ? "hi" : "ok"}`}>
@@ -2331,6 +2363,7 @@ export default function EinsatzlisteModern(props: Props) {
               <div>
                 <span className="bc-gk">Captain · {captainDraftRemaining} frei heute · {captainSeasonUsedWithDraft}/{captainSeasonLimit} Saison</span>
                 <select
+                  id={`elm-capwahl-${seite}`}
                   className="elm-capwahl"
                   aria-label={`Captain ${seite.toUpperCase()} wählen`}
                   disabled={!kannBedienen}

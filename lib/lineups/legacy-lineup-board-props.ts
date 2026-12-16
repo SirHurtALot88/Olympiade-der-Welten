@@ -280,6 +280,8 @@ export type LegacyLineupFocusV2BoardProps = {
   onNavigateArena?: () => void;
   /** Einstieg in die Ansicht "Nach dem Spieltag" (18.11.); fehlt er, bleibt der Knopf weg. */
   onOpenNachDemSpieltag?: () => void;
+  /** Sprung zur Teamseite, Reiter Kader, für offene Spieler-Forderungen (16.12.). */
+  onOpenTeamForderungen?: () => void;
   /** Per-side projected totals at Schonen/Normal/Push for tactic preview cards. */
   disciplineTacticPreviewBySide?: Record<
     "d1" | "d2",

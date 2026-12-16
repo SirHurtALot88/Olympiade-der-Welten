@@ -7,6 +7,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { computeTeamExpectation } from "@/lib/board/team-season-objectives-service";
 import { stempleFinanzenJeSpieltagBeimAnlegen, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { bucheSpieltagFinanzen } from "@/lib/finance/finanzen-je-spieltag-buchung";
+import { resolveSeasonGuvForTeam } from "@/lib/finance/season-guv-resolver";
 import { buildTeamSeasonOverviewRows } from "@/lib/foundation/team-management-overview";
 import { createSingleplayerGameState } from "@/lib/game-state/singleplayer-state";
 import { rangPraemieFaktor, stempleMedaillenBeimAnlegen } from "@/lib/medaillen/medaillen-regel";
@@ -491,6 +492,22 @@ describe("Sponsor-Uebersicht: das eine View-Modell der Seite", () => {
     expect(fremd.kosten % 5).toBe(0);
     const eigen = vor.liga_vergleich.find((x) => !x.nebel)!;
     expect(eigen.guvBeiErwartung).not.toBeNull();
+  });
+
+  it("Ergebnis-Spalte: eigenes Team = echte GuV der Finanzen-Seite, fremde Teams bleiben die Schaetzung (Chris 16.12.)", () => {
+    const gs = sichereSponsorTopf(topfSpiel());
+    const team = gs.teams[0]!.teamId;
+    const u = baueSponsorUebersicht(gs, team)!;
+    const echt = resolveSeasonGuvForTeam(gs, team)?.guv;
+    expect(typeof echt).toBe("number");
+    const eigen = u.liga_vergleich.find((x) => x.teamId === team)!;
+    expect(eigen.guvEcht).toBe(true);
+    expect(eigen.guvBeiErwartung).toBeCloseTo(echt as number, 1);
+    const bilanzEigen = u.ligaBilanz.teams.find((x) => x.teamId === team)!;
+    expect(bilanzEigen.guvEcht).toBe(true);
+    expect(bilanzEigen.guvBeiErwartung).toBeCloseTo(echt as number, 1);
+    for (const x of u.liga_vergleich.filter((y) => y.teamId !== team)) expect(x.guvEcht).toBe(false);
+    for (const x of u.ligaBilanz.teams.filter((y) => y.teamId !== team)) expect(x.guvEcht).toBe(false);
   });
 
   it("Leistungsteil je Spieltag = 80 % von L / N, mit Hinweis; Rechnung traegt die Liga-Wert-Korrektur", () => {

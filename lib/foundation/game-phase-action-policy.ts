@@ -1,6 +1,7 @@
 import type { GamePhase, GameState } from "@/lib/data/olyDataTypes";
 import { verlaengerungInSaisonAktiv } from "@/lib/contracts/verlaengerung-in-saison";
 import { hasFinalMatchdayResult } from "@/lib/season/season-completion-state";
+import { baufreigabeWirktFuer } from "@/lib/resolve/vorstand-baufreigabe";
 import {
   getTransferWindowStatus,
   isTransferBuyPhaseOpen,
@@ -16,8 +17,10 @@ export type GamePhaseAction =
   | "renew_contract"
   | "set_training"
   | "facility_apply"
+  | "facility_build"
   | "sponsor_choice"
   | "credit_borrow"
+  | "credit_take"
   | "credit_early_payoff"
   | "set_lineup"
   | "resolve_matchday"
@@ -102,9 +105,16 @@ export function evaluateGamePhaseAction(gameState: GameState, action: GamePhaseA
     // of its member phases — reusing the identical `credit_borrow` gate here
     // (rather than inventing a sell-phase-only variant) keeps borrow/payoff
     // symmetric and avoids a second bespoke phase predicate for one action.
-    action === "credit_early_payoff"
+    action === "credit_early_payoff" ||
+    action === "credit_take"
   ) {
     allowed = isPreseasonManagementOpen(gameState) || isEarlySeasonSetup(gameState);
+    // KREDITE IN DER SAISON (Chris 16.12.): aufnehmen (`credit_take`) und vorzeitig zurueckzahlen (`credit_early_payoff`) gehen auch zwischen den
+    // Spieltagen. `credit_borrow` bleibt das reine Fenster: das Vorstandsgespraech und der Ziel-Tausch fragen es und bleiben im Fenster.
+    if (!allowed && (action === "credit_take" || action === "credit_early_payoff") && phase === "season_active") {
+      allowed = true;
+      warnings.push("in_season_credit_window");
+    }
     // Verlaengern auch zwischen den Spieltagen (Chris 21.11., docs/design/verlaengerung-in-saison-21-11.md). Die
     // Einzelregeln (Mindestlaufzeit, einmal je Saison, S1-Draft) prueft der Vertragsdienst; Rueckweg
     // `OLY_VERLAENGERUNG_IN_SAISON=0`.
@@ -112,7 +122,16 @@ export function evaluateGamePhaseAction(gameState: GameState, action: GamePhaseA
       allowed = true;
       warnings.push("in_season_renewal_window");
     }
-    reason = allowed ? null : `phase_blocked:${action}:${phase}`;
+    reason = allowed ? null : `phase_blocked:${action === "credit_take" ? "credit_borrow" : action}:${phase}`;
+  } else if (action === "facility_build") {
+    // BAU UND AUSBAU (13.12., Regel `vorstandBaufreigabe`): im Management-Fenster wie `facility_apply`, mit der Regel zusaetzlich zwischen den
+    // Spieltagen einer laufenden Saison. Wartung und Rueckbau bleiben bei `facility_apply`. Nicht waehrend der Saisonabrechnung (`phase !== season_active`).
+    allowed = isPreseasonManagementOpen(gameState) || isEarlySeasonSetup(gameState);
+    if (!allowed && phase === "season_active" && baufreigabeWirktFuer(gameState)) {
+      allowed = true;
+      warnings.push("in_season_build_window");
+    }
+    reason = allowed ? null : `phase_blocked:facility_apply:${phase}`;
   } else if (action === "set_lineup") {
     allowed = phase === "season_active" || phase === "lineup_setup" || phase === "next_season_ready";
     reason = allowed ? null : `phase_blocked:set_lineup:${phase}`;
@@ -138,8 +157,10 @@ export function evaluateGamePhaseAction(gameState: GameState, action: GamePhaseA
       "renew_contract",
       "set_training",
       "facility_apply",
+      "facility_build",
       "sponsor_choice",
       "credit_borrow",
+      "credit_take",
       "credit_early_payoff",
     ].includes(action)
   ) {

@@ -33,6 +33,7 @@ import { stempleHockeyTorwart } from "@/lib/resolve/hockey-torwart";
 import { stempleJuryRegel } from "@/lib/resolve/jury-regel";
 import { stempleSchiriRegel } from "@/lib/resolve/schiri-regel";
 import { stemplePersoenlichkeitsRegel } from "@/lib/resolve/persoenlichkeits-regel";
+import { stempleFormkartenStaerke } from "@/lib/resolve/formkarten-staerke";
 import { stempleBahnKontakt } from "@/lib/resolve/bahn-kontakt";
 import { kampfRegelFuer, stempleKampfRegel } from "@/lib/resolve/kampf-regel";
 import { kaderPlusFuer, kaderRegelFuer, stempleKaderRegel } from "@/lib/resolve/kader-regel";
@@ -40,6 +41,7 @@ import { stempleRuhmRegel } from "@/lib/resolve/ruhm-regel";
 import { stempleArenaKern } from "@/lib/resolve/arena-kern";
 import { stempleTdmFormat } from "@/lib/resolve/tdm-format";
 import { stempleFechtenPlanke } from "@/lib/resolve/fechten-planke";
+import { stempleKampfLeicht } from "@/lib/resolve/kampf-leicht";
 import { stempleSpielerBeziehungen } from "@/lib/beziehungen/spieler-beziehungen";
 import { stempleGastRueckfall } from "@/lib/resolve/gast-rueckfall";
 import { stempleTransferBilanzRegel } from "@/lib/resolve/transfer-bilanz-regel";
@@ -51,6 +53,7 @@ import { stempleScoutAuftragRegel } from "@/lib/resolve/scout-auftrag-regel";
 import { stempleBauzeitRegel } from "@/lib/resolve/bauzeit-regel";
 import { stempleVorstandGespraechRegel } from "@/lib/resolve/vorstand-gespraech-regel";
 import { stempleVorstandVerhandlung } from "@/lib/resolve/vorstand-verhandlung";
+import { stempleVorstandBaufreigabe } from "@/lib/resolve/vorstand-baufreigabe";
 import { stempleBudgetHebel } from "@/lib/resolve/budget-hebel";
 import { ppSkalaModus } from "@/lib/resolve/pp-skala";
 import { ppTagesankerFuer } from "@/lib/resolve/pp-tagesanker";
@@ -102,7 +105,7 @@ function mitLadeStempeln(gameState: GameState): GameState {
                                 stempleBreakingFormat(
                                   stempleBasketballRegel(
                                     stempleBasketballPuste(
-                                      stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleTdmFormat(stempleJuryRegel(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleRundfahrtUndAbschnitte(stempleSpielerBeziehungen(stemplePersoenlichkeitsRegel(stempleSchiriRegel(stempleTrainingsWunsch(gameState))))))))))))))))))))))),
+                                      stempleVorstandBaufreigabe(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleKampfLeicht(stempleTdmFormat(stempleJuryRegel(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleRundfahrtUndAbschnitte(stempleSpielerBeziehungen(stemplePersoenlichkeitsRegel(stempleSchiriRegel(stempleFormkartenStaerke(stempleTrainingsWunsch(gameState)))))))))))))))))))))))))),
                                     ),
                                   ),
                                 ),

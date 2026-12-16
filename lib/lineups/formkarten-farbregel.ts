@@ -42,6 +42,14 @@ export const FARBREGEL_PM: FormkartenFarbregel = { alleFremd: 0.5, allePassend: 
 export const FARBREGEL_SCHMAL: FormkartenFarbregel = { alleFremd: 0.5, allePassend: 0.75, traeger: 0.5 };
 /** Plus/Minus-Variante der PM-Faktoren (22.11.): wie `FARBREGEL_PM`, dazu Gegenfarbe mit Viertel des Kartenwerts. */
 export const FARBREGEL_PM_PLUSMINUS: FormkartenFarbregel = { ...FARBREGEL_PM, gegen: 0.25 };
+/**
+ * STAERKE „voll“ (16.12., Chris: „ne +4 karte soll +4 geben und +8 bei passender farbe“, Stempel `formkartenStaerke`):
+ * die Karte gibt allen Spielern ihren vollen Wert (+4 → +4 Eignung), bei passender Disziplinfarbe das Doppelte (+8);
+ * der Träger-Zusatz (+0,5 x Wert) und die Gegenfarbe (0,25) bleiben unverändert. Die Regel von 18.11. (halber Wert) bleibt
+ * über `FARBREGEL_PM` / `FARBREGEL_PM_PLUSMINUS` als Rückweg erhalten.
+ */
+export const FARBREGEL_STAERKE: FormkartenFarbregel = { alleFremd: 1.0, allePassend: 2.0, traeger: 0.5 };
+export const FARBREGEL_STAERKE_PLUSMINUS: FormkartenFarbregel = { ...FARBREGEL_STAERKE, gegen: 0.25 };
 /** Zusatzhebel auf den Träger-Anteil je Form-Stufe (>0) einer Pluskarte. */
 export const FORM_TRAEGER_HEBEL = 0.125;
 

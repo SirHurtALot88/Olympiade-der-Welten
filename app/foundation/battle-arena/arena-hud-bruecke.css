@@ -1,0 +1,52 @@
+/* ARENA OHNE MOTOR-SPIEL im HUD-Rahmen (16.12.). Gleiche Farben, Schriften und Größen-Regel (--r) wie arena-hud-erlebnis.css;
+   liegt im Körper der Vollfläche (.oly-arena-buehne-koerper) unter der 56-px-Leiste. */
+.oly-bruecke{
+  --r:clamp(12.5px,min(0.8333vw,1.4815vh),34px);
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --heim:#F2A03D; --gast:#45B0C9; --gut:#62d394;
+  --haus:var(--schrift-haus,"RaniraSeason"),Georgia,"Times New Roman",serif;
+  --zahl:var(--schrift-zahl,"Barlow Condensed"),"Roboto Condensed","Arial Narrow",Arial,sans-serif;
+  position:relative;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:calc(1.2*var(--r));
+  padding:calc(56px + 1.4*var(--r)) calc(2*var(--r)) calc(1.6*var(--r));
+  background:radial-gradient(120% 90% at 50% 0%,#121a28 0%,var(--grund) 70%);
+  color:var(--tinte);font-family:var(--zahl);font-size:var(--r);line-height:1.25;overflow:hidden;box-sizing:border-box}
+.oly-bruecke *{box-sizing:border-box}
+.oly-bruecke .bk-tafel{flex:none;max-height:calc(100% - 4*var(--r));min-height:0;display:flex;flex-direction:column;gap:calc(1.2*var(--r))}
+.oly-bruecke .bk-mitte{display:flex;align-items:center;justify-content:center;gap:calc(1*var(--r));flex:none}
+.oly-bruecke .bk-mitte b{font:400 calc(2.2*var(--r))/1 var(--haus);color:#fff}
+.oly-bruecke .bk-mitte small{font-size:calc(.9*var(--r));letter-spacing:.12em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.oly-bruecke .bk-ikon{width:calc(3.2*var(--r));height:calc(3.2*var(--r));object-fit:contain}
+.oly-bruecke .bk-chip{padding:calc(.25*var(--r)) calc(.9*var(--r));border-radius:999px;border:1px solid var(--linie-2);font-size:calc(.9*var(--r));
+  font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--heim);cursor:help}
+.oly-bruecke .bk-chip[data-gewertet="1"]{color:var(--gut);border-color:rgba(98,211,148,.5)}
+.oly-bruecke .bk-seiten{flex:1;min-height:0;display:grid;gap:calc(1.2*var(--r));grid-template-columns:repeat(2,minmax(0,1fr))}
+.oly-bruecke .bk-seiten.bk-n1{grid-template-columns:minmax(0,calc(48*var(--r)));justify-content:center}
+.oly-bruecke .bk-seiten.bk-n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.oly-bruecke .bk-seiten.bk-n4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.oly-bruecke .bk-team{align-self:start;max-height:100%;min-height:0;display:flex;flex-direction:column;background:rgba(8,11,17,.86);border:1px solid var(--linie);
+  border-radius:calc(.5*var(--r));overflow:hidden}
+.oly-bruecke .bk-kopf{display:flex;align-items:center;gap:calc(.9*var(--r));padding:calc(.8*var(--r)) calc(1.1*var(--r));flex:none;
+  border-left:calc(.3*var(--r)) solid var(--stumm);background:linear-gradient(90deg,rgba(154,167,186,.16),transparent)}
+.oly-bruecke .bk-heim .bk-kopf{border-left-color:var(--heim);background:linear-gradient(90deg,rgba(242,160,61,.3),transparent)}
+.oly-bruecke .bk-gast .bk-kopf{border-left-color:var(--gast);background:linear-gradient(90deg,rgba(69,176,201,.3),transparent)}
+.oly-bruecke .bk-kopf>div{flex:1;min-width:0}
+.oly-bruecke .bk-kopf b{display:block;font:400 calc(1.5*var(--r))/1.05 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oly-bruecke .bk-kopf small{font-size:calc(.78*var(--r));letter-spacing:.1em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.oly-bruecke .bk-wap{width:calc(3.2*var(--r));height:calc(3.2*var(--r));border-radius:calc(.4*var(--r));border:1px solid var(--linie-2);flex:none;object-fit:cover}
+.oly-bruecke .bk-wap.bk-leer{background:var(--flaeche-3)}
+.oly-bruecke .bk-stand{font-size:calc(3.2*var(--r));font-weight:700;line-height:1;font-variant-numeric:tabular-nums;color:var(--tinte)}
+.oly-bruecke .bk-spieler{list-style:none;margin:0;padding:calc(.4*var(--r)) 0;min-height:0;overflow:auto}
+.oly-bruecke .bk-spieler li{display:grid;grid-template-columns:calc(1.8*var(--r)) minmax(0,1.2fr) minmax(0,1fr) calc(3.2*var(--r));align-items:center;
+  gap:calc(.7*var(--r));padding:calc(.95*var(--r)) calc(1.1*var(--r));border-top:1px solid var(--linie)}
+.oly-bruecke .bk-spieler li:first-child{border-top:0}
+.oly-bruecke .bk-slot{font-size:calc(1.1*var(--r));color:var(--stumm);font-weight:700;text-align:center}
+.oly-bruecke .bk-name{font-size:calc(1.4*var(--r));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oly-bruecke .bk-kapitaen .bk-name{color:var(--gold)}
+.oly-bruecke .bk-balken{height:calc(.5*var(--r));border-radius:999px;background:var(--flaeche-3);overflow:hidden}
+.oly-bruecke .bk-balken i{display:block;height:100%;background:var(--heim)}
+.oly-bruecke .bk-gast .bk-balken i{background:var(--gast)}
+.oly-bruecke .bk-pp{text-align:right;font-size:calc(1.5*var(--r));font-weight:700;font-variant-numeric:tabular-nums}
+.oly-bruecke .bk-leise{color:var(--leise);padding:calc(1*var(--r)) calc(1.1*var(--r));margin:0}
+.oly-bruecke .bk-ergebnis{flex:none;margin:calc(.4*var(--r)) 0 0;text-align:center;font-size:calc(1.3*var(--r));font-weight:700;color:var(--creme)}

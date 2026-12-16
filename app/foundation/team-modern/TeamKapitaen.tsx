@@ -12,6 +12,7 @@ import { useMemo, useState } from "react";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { kapitaensKachel, ton, vz, type KapitaensVerlaufZeile } from "@/lib/morale/kapitaens-ansicht";
+import { kapitaenAltFormel } from "@/lib/morale/kapitaens-binde";
 import { kapitaensPostfach } from "@/lib/morale/kapitaens-postfach";
 import { KAPITAENS_ROLLEN_NAME } from "@/lib/morale/kapitaens-profil-rechner";
 import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
@@ -52,6 +53,7 @@ export default function TeamKapitaen({
   onErnennen?: (playerId: string) => void | Promise<void>;
 }) {
   const kachel = useMemo(() => kapitaensKachel(gameState, teamId), [gameState, teamId]);
+  const alt = useMemo(() => (kapitaensProfilAktiv(gameState) ? null : kapitaenAltFormel(gameState, teamId)), [gameState, teamId]);
   const [vsort, setVsort] = useState<{ key: VSort; ab: boolean }>({ key: "nr", ab: false });
   const team = gameState.teams.find((t) => t.teamId === teamId) ?? null;
   const post = useMemo(
@@ -61,7 +63,29 @@ export default function TeamKapitaen({
   if (!kapitaensProfilAktiv(gameState)) {
     return (
       <div className="kpt kpt-kachel-leer" data-testid="team-kapitaen-alt">
-        <p>In dieser Saison rechnet der Saison-Kapitän noch mit der alten Führungsformel (Moral-Puffer und Vorstands-Dämpfung). Das Profil aus acht Wirkungen gilt ab dem nächsten Saisonwechsel.</p>
+        {alt ? (
+          <section className="kpt-tafel kpt-tk" data-testid="team-kapitaen-alt-traeger">
+            <div className="kpt-tk-kopf">
+              <PortraitBild portrait={portraitVon(alt.kapitaen)} className="kachel" />
+              <div>
+                <span className="kpt-gk">{alt.vorschlag ? "Vorschlag (noch nicht ernannt)" : "Saison-Kapitän"}</span>
+                <h2>
+                  <span className="kpt-binde">K</span>
+                  {alt.kapitaen.name}
+                </h2>
+                <div className="zeile">
+                  <KlasseMarke player={alt.kapitaen} />
+                </div>
+              </div>
+            </div>
+            {alt.vize ? (
+              <p>
+                <span className="kpt-gk">Vize-Kapitän</span> <b>{alt.vize.name}</b>
+              </p>
+            ) : null}
+          </section>
+        ) : null}
+        <small className="kpt-alt-hinweis">In dieser Saison rechnet der Saison-Kapitän noch mit der alten Führungsformel (Moral-Puffer und Vorstands-Dämpfung). Das Profil aus acht Wirkungen gilt ab dem nächsten Saisonwechsel.</small>
         {onWechseln ? (
           <button type="button" className="kpt-knopf" onClick={onWechseln}>
             Kapitän wählen

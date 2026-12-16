@@ -107,7 +107,7 @@
   // ---- 3 Tiefensortierung ----------------------------------------------------------------------------------------------------------
   // Ein Sprite wurde gezeichnet (Fusspunkt-Schluessel key, Bildrechteck x0,y0,x1,y1 in logischen Punkten): alles, was das Gelaende davor liegt, zeichnet
   // das Gelaende noch einmal darueber. Ohne Tiefenbild (Atlas nicht gebacken) und ohne Treffer kostet es fast nichts.
-  let zfRTmp=null, zfRAusstehend=null;
+  let zfRTmp=null, zfRAusstehend=null, zfRMaske=null, zfRMaskeDaten=null, zfRAlt=false;
   const zfRStat={pruefungen:0,verdeckt:0,punkte:0};   // nur fuer die Sonde zfRelief
   function zfRVerdeckung(key,x0,y0,x1,y1){
     const f=zfIsoF; if(!f||!f.welt||!f.welt.atlas||!f.welt.atlas.tiefe)return;
@@ -124,16 +124,35 @@
     const sf=Math.max(1,(typeof cv!=="undefined"&&cv&&cv.width&&W?cv.width/W:1)), bw=x1-x0, bh=y1-y0, pw=Math.max(1,Math.round(bw*sf)), ph=Math.max(1,Math.round(bh*sf));
     if(!zfRTmp)zfRTmp=document.createElement("canvas");
     if(zfRTmp.width!==pw||zfRTmp.height!==ph){ zfRTmp.width=pw; zfRTmp.height=ph; }
-    const q=zfRTmp.getContext("2d",{willReadFrequently:true}); q.setTransform(1,0,0,1,0,0); q.clearRect(0,0,pw,ph);
+    const q=zfRTmp.getContext("2d",zfRAlt?{willReadFrequently:true}:undefined); q.setTransform(1,0,0,1,0,0); q.clearRect(0,0,pw,ph);
     q.imageSmoothingEnabled=T<48;
     // der Ausschnitt des Atlas hinter dem Rechteck, im selben Massstab wie im Bild
     q.drawImage(w.atlas.atl,(x0-dx0)/z,(y0-dy0)/z,bw/z,bh/z,0,0,pw,ph);
-    const id=q.getImageData(0,0,pw,ph), d=id.data;
-    for(let py=0;py<ph;py++){ const ay=Math.floor((y0+py/sf-dy0)/z); const zeile=(ay<0||ay>=AH)?-1:ay*AW;
-      for(let pxl=0;pxl<pw;pxl++){ const o=(py*pw+pxl)*4; if(zeile<0){ d[o+3]=0; continue; } const ax=Math.floor((x0+pxl/sf-dx0)/z);
-        if(ax<0||ax>=AW||tf[zeile+ax]<=schwelle)d[o+3]=0; } }
-    for(let o=3;o<d.length;o+=4)if(d[o])zfRStat.punkte++;
-    q.putImageData(id,0,0);
+    if(zfRAlt){
+      // ALTER WEG (Rueckweg, Sonde zfRelief(true)): Pixel fuer Pixel in JS, mit Auslesen und Zurueckschreiben des Ausschnitts.
+      const id=q.getImageData(0,0,pw,ph), d=id.data;
+      for(let py=0;py<ph;py++){ const ay=Math.floor((y0+py/sf-dy0)/z); const zeile=(ay<0||ay>=AH)?-1:ay*AW;
+        for(let pxl=0;pxl<pw;pxl++){ const o=(py*pw+pxl)*4; if(zeile<0){ d[o+3]=0; continue; } const ax=Math.floor((x0+pxl/sf-dx0)/z);
+          if(ax<0||ax>=AW||tf[zeile+ax]<=schwelle)d[o+3]=0; } }
+      for(let o=3;o<d.length;o+=4)if(d[o])zfRStat.punkte++;
+      q.putImageData(id,0,0);
+    }else{
+      // BILDRATE (16.12.): die Maske wird in Atlas-Aufloesung gebaut (ein paar Tausend Zellen statt Hunderttausender Bildpunkte, bei 4K bis 9-fach) und
+      // mit "destination-in" auf den Ausschnitt gelegt, ohne Auslesen und Zurueckschreiben. Gleiche Regel (Tiefe <= Schwelle: zudecken), die Kanten der
+      // Maske liegen auf den Atlas-Zellen wie vorher (hoechstens ein Bildpunkt Versatz an der Kante).
+      const sx0=(x0-dx0)/z, sy0=(y0-dy0)/z, ax0=Math.floor(sx0), ay0=Math.floor(sy0), mw=Math.ceil(sx0+bw/z)-ax0, mh=Math.ceil(sy0+bh/z)-ay0;
+      if(!zfRMaske)zfRMaske=document.createElement("canvas");
+      if(zfRMaske.width!==mw||zfRMaske.height!==mh){ zfRMaske.width=mw; zfRMaske.height=mh; zfRMaskeDaten=null; }
+      const mq=zfRMaske.getContext("2d"); if(!zfRMaskeDaten||zfRMaskeDaten.width!==mw||zfRMaskeDaten.height!==mh)zfRMaskeDaten=mq.createImageData(mw,mh);
+      const u=new Uint32Array(zfRMaskeDaten.data.buffer); let behalten=0;
+      for(let my=0;my<mh;my++){ const ay=ay0+my, zeile=(ay<0||ay>=AH)?-1:ay*AW, o=my*mw;
+        for(let mx=0;mx<mw;mx++){ const ax=ax0+mx; if(zeile<0||ax<0||ax>=AW||tf[zeile+ax]<=schwelle)u[o+mx]=0; else { u[o+mx]=0xFF000000; behalten++; } } }
+      zfRStat.punkte+=behalten;
+      mq.putImageData(zfRMaskeDaten,0,0);
+      q.globalCompositeOperation="destination-in"; q.imageSmoothingEnabled=false;
+      q.drawImage(zfRMaske,sx0-ax0,sy0-ay0,bw/z,bh/z,0,0,pw,ph);
+      q.globalCompositeOperation="source-over";
+    }
     ctx.drawImage(zfRTmp,x0,y0,bw,bh);
   }
   // Laeufer: zfIsoSchluessel (65-02 ruft es vor jedem Laeufer) merkt Fusspunkt und Rechteck; erst wenn der naechste Laeufer (oder der Rest der Szene)
@@ -174,7 +193,8 @@
     }
     ctx.restore();
   }
-  function zfRProbe(){
+  function zfRProbe(alt){
+    if(alt!==undefined){ zfRAlt=!!alt; zfRTmp=null; }   // Rueckweg zum Pixel-Weg der Verdeckung (Messung/Vergleich)
     let w=null; try{ w=zfIsoWelt(); }catch(e){}
     return {zMax:w&&w.zMax!=null?Math.round(w.zMax):null,atlas:!!(w&&w.atlas),tiefe:!!(w&&w.atlas&&w.atlas.tiefe),pxm:ZFR_PXM,pruefungen:zfRStat.pruefungen,verdeckt:zfRStat.verdeckt,punkte:zfRStat.punkte};
   }

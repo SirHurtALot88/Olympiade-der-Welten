@@ -13,7 +13,7 @@ describe("Tastenhilfe und Belegung", () => {
   it("die Tastenliste nennt jede Taste des HUD und des Motors genau einmal", () => {
     const tasten = ARENA_TASTEN.map(([k]) => k);
     expect(new Set(tasten).size).toBe(tasten.length);
-    for (const k of ["Leertaste", "T", "Tab gehalten", "1  2  3  4", "S", "H", "F", "K", "L", "V", "?", "Esc"]) expect(tasten).toContain(k);
+    for (const k of ["Leertaste", "T", "Tab gehalten", "1  2  3  4", "S", "P", "H", "F", "K", "L", "V", "?", "Esc"]) expect(tasten).toContain(k);
   });
   it("F gehoert dem HUD (Vollbild); der Filter des Motors liegt auf V und liest kein F mehr", () => {
     expect(hud).toMatch(/k === "f" && !ev\.repeat\) \{\s*nimm\(\);\s*vollbild\(\);/);
@@ -72,7 +72,7 @@ describe("Vollbild", () => {
 
 describe("Meldungen und Mini-DM in der Vollflaeche", () => {
   it("der Toast \"Spieltag wird gewertet\" liegt nicht mehr ueber der Bedienleiste", () => {
-    expect(css).toMatch(/body:has\(\.oly-arena-buehne\[data-voll="1"\]\) \.foundation-action-feedback\.is-toast\{\s*bottom:auto;top:/);
+    expect(css).toMatch(/:root\[data-oly-arena-voll="1"\] body \.foundation-action-feedback\.is-toast\{\s*bottom:auto;top:/);
   });
   it("Mini-DM: Teamzeile statt Karten, Paarungsliste nicht mehr unter dem Fenster", () => {
     expect(css).toContain('[data-hud-pod="mini-dm"] #p2 #mdffaPaarungen{display:none}');

@@ -110,11 +110,19 @@ export function blockBauen(daten = ladeKampfrollen()) {
     .filter((n) => daten.figuren[n].element)
     .sort((a, b) => a.localeCompare(b, "en"))
     .map((n) => `    ${JSON.stringify(n)}:${JSON.stringify(daten.figuren[n].element)}`);
+  // Ruestungsstufe je Figur (0 keine, 1 leicht, 2 mittel, 3 schwer) fuer Kampf leicht (K4, 16.12.): WERTUNGSRELEVANT unter dem Stempel kampfLeicht, steht darum AUSSERHALB des Hash-Aus-Bereichs.
+  const stufe = { keine: 0, leicht: 1, mittel: 2, schwer: 3 };
+  const ruestung = Object.keys(daten.figuren)
+    .filter((n) => daten.figuren[n].ruestung !== undefined)
+    .sort((a, b) => a.localeCompare(b, "en"))
+    .map((n) => `    ${JSON.stringify(n)}:${stufe[daten.figuren[n].ruestung]}`);
   return [
     MARKER_AUF,
     "  // Erzeugt von scripts/generiere-kampfrollen.mjs aus data/generated/kampfrollen.json (Rolle, Waffe je Spielername).",
     "  // Wer hier etwas von Hand ändert, verliert es beim nächsten Lauf; Korrekturen gehören in die JSON-Datei.",
     `  const KAMPFROLLEN={\n${zeilen.join(",\n")}\n  };`,
+    "  // RUESTUNG JE FIGUR (0 keine, 1 leicht, 2 mittel, 3 schwer), nur unter dem Stempel kampfLeicht gelesen (82-02), erzeugt aus data/generated/kampfrollen.json",
+    `  const KAMPFRUESTUNG={\n${ruestung.join(",\n")}\n  };`,
     // Element je Zauberer, NUR fuer die Anzeige (Farbe des Geschosses im TDM, 16.12.): steht in einem Hash-Aus-Bereich, die Wertung liest es nie.
     "  // <hash-aus> ELEMENT JE ZAUBERER (nur Anzeige: Geschoss und Einschlag im TDM, 82-02), erzeugt aus data/generated/kampfrollen.json",
     `  const KAMPFELEMENT={\n${elemente.join(",\n")}\n  };`,

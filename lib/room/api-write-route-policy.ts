@@ -80,6 +80,14 @@ export const API_WRITE_ROUTE_ALLOWLIST: ApiWriteRoutePolicyEntry[] = [
     reason: "Session logout — clears an auth session cookie, not save/gameplay state.",
   },
   {
+    routePath: "auth/agent-token",
+    methods: ["POST", "DELETE"],
+    policy: "allowlisted",
+    reason:
+      "Agenten-Zugang verwalten (Chris' eigenes Konto, Sitzung wird in der Route geprueft) — schreibt nur die Token-Liste, " +
+      "nie Spielstand oder Teamdaten.",
+  },
+  {
     routePath: "season/warmup-derivations",
     methods: ["POST"],
     policy: "allowlisted",

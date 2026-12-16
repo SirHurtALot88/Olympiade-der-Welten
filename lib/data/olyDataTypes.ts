@@ -2573,6 +2573,35 @@ export type VorstandBudgetZustand = {
   investitionAnteil?: number;
   /** BUDGET-HEBEL: der beim Vereinbaren gebundene Betrag in C (eingefroren; das Ziel „investiert“ misst die Gebaeude- und Arena-Ausgaben dagegen). */
   investitionBetrag?: number;
+  /** VORSTAND_BAUFREIGABE (13.12., `lib/finance/vorstand-baufreigabe-kassensturz.ts`): die Baufreigabe dieser Saison aus den Kassenstuerzen. */
+  baufreigabe?: VorstandBaufreigabeZustand;
+};
+
+/** Ein Kassensturz eines Teams (auch mit Betrag 0: dann steht der Grund da, und der Termin ist abgehakt). */
+export type VorstandKassensturzEintrag = {
+  /** Der Spieltag, nach dem der Kassensturz lief. */
+  matchdayId: string;
+  /** Nummer des Spieltags (1-basiert) und Zahl der Spieltage der Saison. */
+  nachSpieltag: number;
+  spieltage: number;
+  /** Freigabe an diesem Termin (C, >= 0). */
+  betrag: number;
+  /** Erwirtschaftet seit Saisonbeginn (E), Spielraum bis zum Sicherheitsboden der naechsten Saison (S), Quote, Anspruch gesamt. */
+  erwirtschaftet: number;
+  spielraum: number;
+  quote: number;
+  anspruch: number;
+  /** Ein Satz: warum dieser Betrag (bzw. warum nichts). */
+  grund: string;
+  zeit: string;
+};
+
+export type VorstandBaufreigabeZustand = {
+  /** Summe aller Freigaben dieser Saison (C); Gebaeude und Arena zahlen daraus zuerst. */
+  summe: number;
+  /** Gebaeude- und Arena-Ausgaben der Saison zum Zeitpunkt der ersten Freigabe: nur was danach gebaut wird, zahlt aus der Baufreigabe. */
+  gebaeudeBisher: number;
+  termine: VorstandKassensturzEintrag[];
 };
 
 /**
@@ -4749,6 +4778,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KAMPF_LEICHT (16.12., lib/resolve/kampf-leicht.ts): Wechselliste der laufenden Saison. */
+  kampfLeicht?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** FORMKARTEN_STAERKE (16.12., lib/resolve/formkarten-staerke.ts): Wechselliste der laufenden Saison. */
+  formkartenStaerke?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** PERSOENLICHKEITS_REGEL (16.12., lib/resolve/persoenlichkeits-regel.ts): Wechselliste der laufenden Saison. */
   persoenlichkeitsRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**
@@ -4791,6 +4824,8 @@ export type SeasonState = {
   dreiPunkte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCOUT_AUFTRAG_REGEL (13.12., lib/resolve/scout-auftrag-regel.ts): Wechselliste der laufenden Saison. */
   scoutAuftragRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VORSTAND_BAUFREIGABE (13.12., lib/resolve/vorstand-baufreigabe.ts): Wechselliste der laufenden Saison (Kassensturz und Bauen in der Saison; laufender Spielstand ab dem naechsten gewerteten Spieltag). */
+  vorstandBaufreigabe?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SAISON_ZUWACHS_DECKEL (13.12., lib/resolve/saison-zuwachs-deckel.ts): Wechselliste der laufenden Saison. */
   saisonZuwachsDeckel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TDM_FORMAT (13.12., lib/resolve/tdm-format.ts): Wechselliste der laufenden Saison. */

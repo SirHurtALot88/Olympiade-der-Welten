@@ -499,6 +499,13 @@ table.bd tbody tr:last-child td { border-bottom: 0; }
 .bd-dt-t th { text-align: left; font-weight: 500; color: var(--faint); padding: 3px 0; }
 .bd-dt-t td { padding: 5px 0; border-top: 1px solid var(--line); }
 .bd-dt-t .r { text-align: right; font-variant-numeric: tabular-nums; }
+/* Anzeigen-Verlauf: echte Spalten mit Abstand; Köpfe dürfen zweizeilig umbrechen, Zahlen nie (Chris 16.12.2026). */
+.bd-dt-t.bd-verlauf { width: max-content; min-width: 100%; }
+.bd-dt-t.bd-verlauf th, .bd-dt-t.bd-verlauf td { padding: 5px 12px; }
+.bd-dt-t.bd-verlauf th { white-space: normal; line-height: 1.2; vertical-align: bottom; font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; min-width: 64px; }
+.bd-dt-t.bd-verlauf th.r { text-align: right; }
+.bd-dt-t.bd-verlauf td { white-space: nowrap; }
+.bd-dt-t.bd-verlauf th:first-child, .bd-dt-t.bd-verlauf td:first-child { padding-left: 4px; min-width: 0; }
 .bd-dt-sum { font-size: 12.5px; margin: 0 0 6px; font-weight: 600; }
 
 /* ---- Code kopieren / Diagramm-Zoom ---- */

@@ -51,7 +51,9 @@ describe("Anzeigen-Vergleich mit Datenbank", () => {
     const a = await seed();
     const l = await loadArtikelVerlauf(db.prisma, a.id);
     expect(l?.wochen.map((w) => w.key)).toEqual(["2026-12-07", "2026-11-30"]);
-    expect(l?.wochen[0]).toMatchObject({ rate: 7, deltaKalk: -2.4, deltaVorher: -2 });
+    // Satz = Wochenmittel: 83 von 168 Stunden mit 9 %, 85 mit 7 % (Änderung Do 10.12. 11:00 Berliner Zeit)
+    expect(l?.wochen[0]).toMatchObject({ rate: 8, deltaKalk: -2.4, deltaVorher: -2 });
+    expect(l?.wochen[1].rate).toBe(9);
     expect(l?.wochen[0].tatsaechlich).toBeCloseTo(7);
     expect(l?.summe).toEqual({ kalk: -2.8, vorher: -2 });
     expect(l?.vorherSatz).toBe(9);

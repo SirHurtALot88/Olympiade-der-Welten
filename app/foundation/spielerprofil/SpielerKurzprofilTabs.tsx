@@ -6,8 +6,11 @@
  * liest dieselben Quellen (`PlayerDetailDrawerData`, `useSpielerprofilModell`, `baueKurzEntwicklung`); nichts wird zweimal
  * gerechnet. Fremde Spieler bleiben im Scouting-Nebel (feste Stufen, keine verdeckten Zahlen).
  */
+import { useState } from "react";
+import { getGrossePortraetUrl } from "@/lib/data/mediaAssets";
 import { pronomen } from "@/lib/text/pronomen";
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
+import { absoluteStufenKlasse } from "@/lib/foundation/stufen-farbe";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import type { PlayerProfileTabId } from "@/lib/foundation/player-profile-service";
 import type { KurzEntwicklung } from "@/lib/foundation/spielerprofil-kurz-entwicklung";
@@ -23,6 +26,7 @@ import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
 import { offeneForderungenVon } from "@/lib/morale/forderungs-anzeige";
 import type { VertragsAktionen } from "./TabVertrag";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
+import { VerkaufswertMitVeraenderung } from "./VerkaufswertMitVeraenderung";
 
 export type KurzReiterId = "ueberblick" | "disziplinen" | "entwicklung" | "leistung" | "vertrag" | "karriere";
 
@@ -73,6 +77,16 @@ const OVR_STUFEN = [
   { ab: 0, klasse: "is-c" },
 ];
 
+/** Großes Porträt: lädt die 1024er-Fassung, fehlt sie, bleibt das 400er (Datei aus `portraitUrl`). */
+function GrossesPortraet({ url, name }: { url: string; name: string }) {
+  const gross = getGrossePortraetUrl(url);
+  const [fehlt, setFehlt] = useState(false);
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={gross && !fehlt ? gross : url} alt={name} onError={gross && !fehlt ? () => setFehlt(true) : undefined} />
+  );
+}
+
 /** Porträt im OVR-Rahmen (Chris, Welle 3): Rahmenfarbe = Stufe des Gesamtwerts, die Zahl sitzt am unteren Rand. Im Nebel nur der Bereich. */
 export function PortraetRahmen({ data, modell }: Gemeinsam) {
   const stufe = OVR_STUFEN.find((eintrag) => (data.ovr ?? 0) >= eintrag.ab)?.klasse ?? "is-c";
@@ -80,8 +94,7 @@ export function PortraetRahmen({ data, modell }: Gemeinsam) {
   return (
     <div className={`spr-dr-port ${modell.nebel ? "is-c" : stufe}`} data-testid="spielerkurzprofil-portraet">
       {data.portraitUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={data.portraitUrl} alt={data.name} />
+        <GrossesPortraet url={data.portraitUrl} name={data.name} />
       ) : (
         <span className="spr-dr-port__leer" aria-hidden="true">
           {data.name.slice(0, 1)}
@@ -191,9 +204,12 @@ function AchsenListe({ data, modell }: Gemeinsam) {
             <div className="spr-dr-achse__att">
               {achse.attribute.map((attribut) => {
                 const zeile = zeilen.get(attribut);
-                const anzeige = zeile?.value != null ? zahl(zeile.value, 0) : (zeile?.rangeLabel ?? zeile?.ratingLabel ?? "?");
+                const exakt = zeile?.value != null;
+                const anzeige = exakt ? zahl(zeile.value, 0) : (zeile?.rangeLabel ?? zeile?.ratingLabel ?? "?");
+                // Feste Skala 0 bis 100 (Chris, 16.12.). Verdeckte Werte (Nebel) bleiben neutral grau.
+                const farbe = exakt ? absoluteStufenKlasse(zeile.value) : "";
                 return (
-                  <span key={attribut} data-attribut={attribut}>
+                  <span key={attribut} data-attribut={attribut} className={`spr-dr-attwert ${farbe}`.trim()}>
                     {ATTRIBUT_LABEL[attribut]} <b className="spr-t">{anzeige}</b>
                   </span>
                 );
@@ -577,7 +593,9 @@ export function ReiterVertrag({ data, modell, onOpenFull, aktionen }: { data: Pl
           <span>
             Verkaufswert<small>erwartet</small>
           </span>
-          <strong className="spr-t">{geld(data.transferContext.expectedSellValue, 1)}</strong>
+          <strong className="spr-t">
+            <VerkaufswertMitVeraenderung verkaufswert={data.transferContext.expectedSellValue} marktwert={data.marketValue} />
+          </strong>
         </div>
       </Abschnitt>
       {forderungen.length > 0 ? (

@@ -1,7 +1,7 @@
 import { RATE_START } from "@/lib/ads/step";
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
-import { cardmarketDirektPfad } from "@/lib/market/cardmarketDirekt";
+import { cardmarketDirektPfad, cardmarketPfadSicher } from "@/lib/market/cardmarketDirekt";
 import { rarityFromTitle } from "@/lib/market/rarity";
 import { conditionFactor } from "@/lib/market/condition";
 import { loadArtikelVerlauf } from "@/lib/ads/vergleichLoad";
@@ -14,6 +14,16 @@ export const dynamic = "force-dynamic";
  * Einkaeufe und eBay-Verkaufsberichte eines Artikels fuer das Detail-Fenster im Sortiment.
  * Nur lesend. Verkaufsdaten gibt es nur je Berichtszeitraum (von/bis), nicht je Einzelverkauf.
  */
+/** Direktpfad aus dem letzten Marktabgleich (Sets ausserhalb von RA01-RA05); null, wenn keiner gespeichert ist. */
+async function cmPfadAusMarktabgleich(articleId: string): Promise<string | null> {
+  const mp = await prisma.marketPrice.findFirst({ where: { articleId, matchQuality: "eindeutig" }, orderBy: { fetchedAt: "desc" }, select: { raw: true } }).catch(() => null);
+  try {
+    return mp?.raw ? cardmarketPfadSicher((JSON.parse(mp.raw) as { cmPfad?: string }).cmPfad) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [purchases, facts, market, sales, stockLog, priceLog, article, history, losses, allStock, allPrice, ekLog, orderItems] = await Promise.all([
@@ -50,7 +60,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   return NextResponse.json({
     billbeeId: article?.billbeeId ?? null,
     // Direktlink auf die richtige Cardmarket-Version (nur Rarity-Collection RA01-RA05, sonst null = Suche)
-    cardmarketPfad: article ? cardmarketDirektPfad(article.setCode, rarityFromTitle(article.nameRaw)) : null,
+    cardmarketPfad: article ? cardmarketDirektPfad(article.setCode, rarityFromTitle(article.nameRaw)) ?? (await cmPfadAusMarktabgleich(id)) : null,
     kennzahlen,
     adsVerlauf,
     adSatz,

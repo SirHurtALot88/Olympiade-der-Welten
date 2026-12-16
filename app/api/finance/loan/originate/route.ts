@@ -95,7 +95,7 @@ export async function POST(request: Request) {
     // lib/foundation/game-phase-action-policy.ts), aber mit dem im Auftrag
     // fest verlangten Reason-String, damit der Client eine stabile,
     // sprachneutrale Fehlerkonstante bekommt.
-    const phaseGate = evaluateGamePhaseAction(save.gameState, "credit_borrow");
+    const phaseGate = evaluateGamePhaseAction(save.gameState, "credit_take");
     if (!adminOverride && !phaseGate.allowed) {
       return NextResponse.json(
         { ok: false, reason: "not_preseason", loan: null, capacity: 0, terms: null },

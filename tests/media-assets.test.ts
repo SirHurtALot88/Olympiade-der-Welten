@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   appendMediaImageVariant,
+  getGrossePortraetUrl,
   getPlayerPortraitBrowserUrl,
   getPlayerPortraitMediaModel,
   getStaticPortraitUrl,
@@ -110,5 +111,22 @@ describe("media assets portrait mapping", () => {
 describe("Porträt-Alias (Id-Tippfehler)", () => {
   it("Lakshmi Ekelemann findet die Datei lakshmi-ekelmann.jpg", () => {
     expect(getStaticPortraitUrl("player-2969-lakshmi-ekelemann")).toBe("/portraits/lakshmi-ekelmann.jpg");
+  });
+});
+
+describe("Große Porträt-Fassung (1024)", () => {
+  it("bildet /portraits/<name>.jpg auf /portraits-1024/<name>.webp ab, sonst null", () => {
+    expect(getGrossePortraetUrl("/portraits/bubblegrim.jpg")).toBe("/portraits-1024/bubblegrim.webp");
+    expect(getGrossePortraetUrl("/portraits/a-kalya.JPG?v=2")).toBe("/portraits-1024/a-kalya.webp");
+    expect(getGrossePortraetUrl("/api/media/player-portrait/player-0001-umbros")).toBeNull();
+    expect(getGrossePortraetUrl(null)).toBeNull();
+  });
+
+  it("jedes statische Porträt hat seine 1024er-Datei", async () => {
+    const { existsSync, readdirSync } = await import("node:fs");
+    const fehlt = readdirSync("public/portraits")
+      .filter((name) => /\.jpe?g$/i.test(name))
+      .filter((name) => !existsSync(`public/portraits-1024/${name.replace(/\.[^.]+$/, "")}.webp`));
+    expect(fehlt).toEqual([]);
   });
 });

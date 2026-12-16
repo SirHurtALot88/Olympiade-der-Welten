@@ -154,6 +154,7 @@ export type LineupNewLookProps = Pick<
   | "controlsSlot"
   | "arenaReady"
   | "onNavigateArena"
+  | "onOpenTeamForderungen"
   | "onOpenNachDemSpieltag"
   | "disciplineTacticPreviewBySide"
 > & {

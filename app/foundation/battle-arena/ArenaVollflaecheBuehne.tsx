@@ -110,6 +110,7 @@ export default function ArenaVollflaecheBuehne({
   zusatz,
   seiteHervorheben = false,
   seiteKnopf = true,
+  ohneMotor = false,
   children,
 }: {
   titel: ReactNode;
@@ -124,6 +125,8 @@ export default function ArenaVollflaecheBuehne({
   zusatz?: ReactNode | ((api: { zurSeite: () => void }) => ReactNode);
   /** `false`: der Knopf „Seite“ entfaellt (nach dem Spielende ersetzt ihn der Hauptknopf „Weiter“ des Hosts). */
   seiteKnopf?: boolean;
+  /** Kein Motor in der Bühne (Disziplin ohne Motor-Spiel, 16.12.): der Arena-Reiter gilt als offen, nichts wird beobachtet oder angehalten. */
+  ohneMotor?: boolean;
   /** Spiel zu Ende: der Weg zurück in die Seite (Wertung, nächste Disziplin) wird zum Hauptknopf. */
   seiteHervorheben?: boolean;
   children: ReactNode;
@@ -140,7 +143,7 @@ export default function ArenaVollflaecheBuehne({
     setVorliebe(true);
   }
   const [grossGenug, setGrossGenug] = useState(false);
-  const [arenaReiter, setArenaReiter] = useState(false);
+  const [arenaReiter, setArenaReiter] = useState(ohneMotor);
   const voll = vorliebe && grossGenug && arenaReiter;
   // SEITENMODUS IM SPIELTAG (07.12.): das alte eingebettete Motor-Layout (Spielaufbau-Kasten, Ticker-/Wertungsspalte,
   // alte Steuerleiste) wird nicht mehr gezeigt. Die Arena klappt zu einer Zeile zusammen; der Motor bleibt eingehaengt
@@ -160,7 +163,7 @@ export default function ArenaVollflaecheBuehne({
   // statt nachbauen. Auch der Neuaufbau des Motors (Team-Wechsel) kommt hier als childList an.
   useEffect(() => {
     const buehne = buehneRef.current;
-    if (!buehne) return;
+    if (!buehne || ohneMotor) return;
     const lies = () => {
       const p2 = buehne.querySelector<HTMLElement>(".oly-battle-arena #p2");
       setArenaReiter(!!p2 && !p2.hidden);
@@ -169,7 +172,7 @@ export default function ArenaVollflaecheBuehne({
     const beobachter = new MutationObserver(lies);
     beobachter.observe(buehne, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"] });
     return () => beobachter.disconnect();
-  }, []);
+  }, [ohneMotor]);
 
   const messen = useCallback(() => {
     const buehne = buehneRef.current;
@@ -256,8 +259,8 @@ export default function ArenaVollflaecheBuehne({
   }, [voll, messen]);
 
   const umschalten = (an: boolean) => {
-    if (istSpieltag && !an) angehaltenRef.current = motorLaeuftSchalten(buehneRef.current, "anhalten");
-    if (istSpieltag && an && angehaltenRef.current) {
+    if (istSpieltag && !ohneMotor && !an) angehaltenRef.current = motorLaeuftSchalten(buehneRef.current, "anhalten");
+    if (istSpieltag && !ohneMotor && an && angehaltenRef.current) {
       angehaltenRef.current = false;
       motorLaeuftSchalten(buehneRef.current, "weiter");
     }
@@ -267,6 +270,16 @@ export default function ArenaVollflaecheBuehne({
   useEffect(() => {
     angehaltenRef.current = false;
   }, [spielKennung]);
+
+  // BILDRATE (16.12.): das CSS fragte "gibt es eine Buehne in Vollflaeche?" per body:has(...). :has() zwingt den Browser bei JEDER Aenderung
+  // in der Buehne (die Anzeige baut sich ca. 10-mal je Sekunde neu) zur Stil-Neuberechnung der GANZEN Seite (~9.700 Elemente, 30-45 ms).
+  // Der Zustand steht jetzt einmal als Attribut am Wurzelelement; die Regeln fragen das Attribut (gleiche Spezifitaet, gleiche Wirkung).
+  useLayoutEffect(() => {
+    if (!voll) return undefined;
+    const wurzel = document.documentElement;
+    wurzel.setAttribute("data-oly-arena-voll", "1");
+    return () => wurzel.removeAttribute("data-oly-arena-voll");
+  }, [voll]);
 
   return (
     <div

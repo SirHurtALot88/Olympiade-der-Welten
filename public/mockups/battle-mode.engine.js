@@ -9051,6 +9051,796 @@
     "Zynara":["magie","stab"],
     "Zyra":["nahkampf","axt"]
   };
+  // RUESTUNG JE FIGUR (0 keine, 1 leicht, 2 mittel, 3 schwer), nur unter dem Stempel kampfLeicht gelesen (82-02), erzeugt aus data/generated/kampfrollen.json
+  const KAMPFRUESTUNG={
+    "A'Kalya":0,
+    "Abe Lincoln":0,
+    "Abu-T":0,
+    "Abyssalfin":1,
+    "Abysskraken":2,
+    "Adam Tricky":1,
+    "Aegirion":3,
+    "Aelindra":1,
+    "Aeloria":0,
+    "Aeon Flux":2,
+    "Aerius Marrel":0,
+    "Afro":0,
+    "Akali":1,
+    "Akame Quicktooth":0,
+    "Alara Silverlight":0,
+    "Alarm":3,
+    "Alastor":1,
+    "Alyssa":0,
+    "Amalyth":0,
+    "Amarie":1,
+    "Amber":0,
+    "Amoreus":0,
+    "Ampelato":3,
+    "Andromeda":0,
+    "Angrod":2,
+    "Anub'Ra":2,
+    "Apex":3,
+    "Aqualina Bubbles":0,
+    "Aquamarino":1,
+    "Aquilla":1,
+    "Arabelle Stormtide":3,
+    "Arachna":2,
+    "Armored Wraith":2,
+    "Arun Shimmermore":0,
+    "Asera":1,
+    "Ash":2,
+    "Ashanti":1,
+    "Asher Caligo":3,
+    "Atchu":2,
+    "Aurelian the Blinded":0,
+    "Aurora":0,
+    "Auza":1,
+    "Avatar of Slaughter":3,
+    "Avilia":1,
+    "Azuris":2,
+    "Babuschinka":0,
+    "Balrik":0,
+    "Bana":0,
+    "Barkwing":2,
+    "Bastian":3,
+    "Bearington":1,
+    "Becky":1,
+    "Belandria":3,
+    "Belinda":0,
+    "Berzerk":2,
+    "Biteback":0,
+    "Bjorn":0,
+    "Black Death":1,
+    "Black Knight":3,
+    "Blacksmith":1,
+    "Bladefin":1,
+    "Bladewalker":2,
+    "Bladewarden":2,
+    "Bloater":1,
+    "Blood Cook Brutta":1,
+    "Blorgh":1,
+    "Bluschel":0,
+    "Bollum":1,
+    "Bombblitzer":2,
+    "Bond":1,
+    "Bone":3,
+    "Bonethrone":0,
+    "Bongo Skydrop":1,
+    "Bovarox":3,
+    "Brainvenom":0,
+    "Breeze":0,
+    "Brightpaw":1,
+    "Brimlina":0,
+    "Brinefang":1,
+    "Brobot":2,
+    "Brontar":3,
+    "Bronzebrow":0,
+    "Brother Kokonutt":2,
+    "Broxingar":3,
+    "Brujo Oso":1,
+    "Brunhilde":1,
+    "Bubblegrim":1,
+    "Bumblecrank":3,
+    "Burster":0,
+    "Butcher":1,
+    "Buttercup":2,
+    "Butterfly":2,
+    "Byrd":0,
+    "Byrnja":0,
+    "Cadrael":0,
+    "Calawynn":1,
+    "Caldor":3,
+    "Calista":0,
+    "Callistra":0,
+    "Camille":2,
+    "Cardinal Richelieu":0,
+    "Cassandra":2,
+    "Cassian":0,
+    "Catherine":3,
+    "Celebrimbor":0,
+    "Cerberus":2,
+    "Cerenna Garstochter":0,
+    "Chain":1,
+    "Chana":1,
+    "Chandra":1,
+    "Charity":1,
+    "Chonk Seraph":2,
+    "Chou":0,
+    "Chronenhirte":0,
+    "Chyros":3,
+    "Ciacia":3,
+    "Cinderbound Pentinent":3,
+    "Circe":1,
+    "Ciri Eisblatt":0,
+    "Clankette":3,
+    "Clara":0,
+    "Cogfina Skyforge":1,
+    "Colonys Sting":2,
+    "Columbra & Dovian":0,
+    "Com Clarksson":3,
+    "Conan":0,
+    "Concrypto":3,
+    "Coral":3,
+    "Coralville":2,
+    "Corsair":1,
+    "Corven":0,
+    "Corvus":1,
+    "Countess Flint":2,
+    "Cpt Desert":2,
+    "Crucible Warden":3,
+    "Crumbsage":1,
+    "Curtis":0,
+    "Cyra":3,
+    "Cyrn":2,
+    "Cyrven":2,
+    "D'Artagnon":1,
+    "Dalinya":0,
+    "Danada":1,
+    "Dark Cloud":3,
+    "Darkblade":0,
+    "Darkbow":1,
+    "Darkfish":0,
+    "Darkray":0,
+    "Darrag Battlebender":2,
+    "Dawnwhisper":0,
+    "Deadface":2,
+    "Delamare":0,
+    "Demiora":1,
+    "Demonicon":2,
+    "Desiree":1,
+    "Devastator":3,
+    "Devi":0,
+    "Devlish":2,
+    "Diana":1,
+    "Die Liebenden":0,
+    "Don Micelio Valens":0,
+    "Dorothy":2,
+    "Dorya":0,
+    "Dr Ironmind":0,
+    "Draco":3,
+    "Drash":1,
+    "Dreadknight":3,
+    "Dreamsmash":3,
+    "Drift Marrow":0,
+    "Dromekar":3,
+    "Drop Dead":1,
+    "Duskwhisper":0,
+    "Dutchess Vayne":0,
+    "Dyrth":1,
+    "Earthshaper":2,
+    "Eclipsera":0,
+    "Eike":0,
+    "Eiravelle":2,
+    "Eisenherz":3,
+    "Elaine":2,
+    "Elara":1,
+    "Elda":0,
+    "Eldara":1,
+    "Eldwyn":0,
+    "Elea Cinnamora":0,
+    "Elum Kaa":0,
+    "Elyndra":0,
+    "Elyon":3,
+    "Elyssa Nightclaw":2,
+    "Elythra":0,
+    "Elyu":2,
+    "Ember Callahan":0,
+    "Emilia":1,
+    "Emissary Corwan":2,
+    "Emphi":1,
+    "Enforcer":3,
+    "Enoma":3,
+    "Eorialia":1,
+    "Eradicator":3,
+    "Eremal":2,
+    "Erna Wellenlaut":0,
+    "Eternia":3,
+    "Etherealmind":0,
+    "ETPPC":3,
+    "Etwas M":0,
+    "Evolve":2,
+    "Executioner":1,
+    "Exsukkator":3,
+    "Eylgrin":0,
+    "Facecloak":3,
+    "Faith":0,
+    "Falcon":1,
+    "Fallen Angel":3,
+    "Familie Flauschwinge":1,
+    "Father Slurpentine":0,
+    "Ferramina":0,
+    "Flamira":0,
+    "Flarewing":2,
+    "Flayed Star Reaver":1,
+    "Flimmera":1,
+    "Floodspirit":0,
+    "Floralis":1,
+    "Fog":0,
+    "Fox":1,
+    "Frayja Accounting":1,
+    "Freyla":0,
+    "Frosthoof":1,
+    "Frostseer":1,
+    "Frosttitan":3,
+    "Fungor":0,
+    "Furomar":2,
+    "Fyrin":0,
+    "Fyrn":2,
+    "Galactus":3,
+    "Gallahad":3,
+    "Garnis Brinemaw":1,
+    "Gary the Keeper":3,
+    "General Maneketh":3,
+    "Genta":0,
+    "Gideon":3,
+    "Glibbera Onboarding":0,
+    "Glockenfresser":3,
+    "Glorpix":0,
+    "Goddess of RNG":0,
+    "Goldweaver":0,
+    "Gralakar":0,
+    "Gram":2,
+    "Gravemind Atoll":3,
+    "Greenkraut":1,
+    "Greybeard":0,
+    "Grieving Colossus":2,
+    "Grimborg":0,
+    "Grimchoc":0,
+    "Grimflora":1,
+    "Grizz":3,
+    "Grok'Na":2,
+    "Grokka":1,
+    "Grommok One-Eye":1,
+    "Grondak":1,
+    "Gronkslime":0,
+    "Grossmutter Igid":0,
+    "Grumpp":0,
+    "Grunak Crumbhand":1,
+    "Guardian Nurukan":3,
+    "Gunther":1,
+    "Haekazura":3,
+    "Haki":1,
+    "Haldor":0,
+    "Hammertime":3,
+    "Harbinger":2,
+    "Hargorin Todbringer":3,
+    "Harold":0,
+    "Hartmut":0,
+    "Hegrun":0,
+    "Hellraiser":1,
+    "Hellvoice":0,
+    "Hereticus":2,
+    "Hippo":1,
+    "Hisihida":0,
+    "Hitomi":1,
+    "Hollow":0,
+    "Hollowmind":0,
+    "Hollowmonk":0,
+    "Holly":1,
+    "Holzfaust":0,
+    "Hoptimus":3,
+    "Horst Schlurff":0,
+    "Horst Wilhelm":0,
+    "Houndmaster Riaje":2,
+    "Hulk":1,
+    "Humility":0,
+    "Hydra":0,
+    "Hyeliaze":0,
+    "Hyperion":2,
+    "Ieloma":1,
+    "Illyra Fay":0,
+    "Impulse":3,
+    "Inefinna":2,
+    "Inge":0,
+    "Ink":0,
+    "Ione the Unbreakable":3,
+    "Iron Warlord":3,
+    "Ironclaw":2,
+    "Ironhoof":2,
+    "Ironstride":3,
+    "Ishtui":0,
+    "Iska":2,
+    "Issyria":1,
+    "Isuzu":0,
+    "Italo-Delta":0,
+    "Ithuriel":2,
+    "Ivera":3,
+    "JACK-BOT":3,
+    "Jara":3,
+    "Jeraziah":3,
+    "Jhin Fate":1,
+    "Jihanna":1,
+    "Johanna":3,
+    "Johnny Smoke":0,
+    "Jolia Noireclair":2,
+    "Jorund":1,
+    "Jump & Slash":1,
+    "Kael Rex":3,
+    "Kaelith":2,
+    "Kaelthra":1,
+    "Kaijo Murane":1,
+    "Kappa Waterboard":2,
+    "Kardenbelak":2,
+    "Kati":1,
+    "Katniss":1,
+    "Kaya":0,
+    "Kebet":0,
+    "Keg":1,
+    "Kelektros":2,
+    "Kento":0,
+    "Kerrilandra":2,
+    "Kesselkind":3,
+    "Killian":2,
+    "King Aethar":1,
+    "King Arlen Morgolor":3,
+    "King Garawall":2,
+    "King Gorak":3,
+    "King Leoric":2,
+    "Kirin":1,
+    "Kiti":1,
+    "Kloeschen":0,
+    "Knisterl":0,
+    "Knochenrichter":0,
+    "Knoedelsohn":1,
+    "Knorpsel":2,
+    "Kogoro Mori":0,
+    "Kols":0,
+    "Kora":1,
+    "Korgo Velvetmane":0,
+    "Krag'Zul":3,
+    "Kraken":1,
+    "Kranoth":2,
+    "Kreischende Kogge":3,
+    "Krissy":1,
+    "Krolach":3,
+    "Krosis":2,
+    "Kush'Mora":0,
+    "Kyori":1,
+    "Lady Mournvale":0,
+    "Lady Owen":1,
+    "Lady Syrla":2,
+    "Lady Yueqin":0,
+    "Lakshmi Ekelmann":0,
+    "Lamayan":0,
+    "Lava Golem":3,
+    "Lawuth":2,
+    "Lazkul":2,
+    "Leif Eriksson":1,
+    "Leira":0,
+    "Leroy the Gunner":3,
+    "Leviathan":2,
+    "Lhyor":2,
+    "Lightning":3,
+    "Lili":1,
+    "Lilithara":0,
+    "Lilly":1,
+    "Liluth":0,
+    "Lionel":3,
+    "Lionfrog":3,
+    "Liora Somnia":0,
+    "Lithara":0,
+    "Lizard":3,
+    "Loli":0,
+    "Lord Amaranth":0,
+    "Lord Gildnor":3,
+    "Lord of Darkness":1,
+    "Lord Zedd":3,
+    "Lorelei Lorafir":2,
+    "Lucien Valecroft":0,
+    "Lucien Vellmoor":0,
+    "Lucky":1,
+    "Lucy":1,
+    "Lulu":1,
+    "Luluria":0,
+    "Lumen Serene":0,
+    "Lunaro":0,
+    "Lurker":2,
+    "Lynara":1,
+    "Lys Puppenkopf":0,
+    "Lyselith":2,
+    "Madcat":3,
+    "Madora":1,
+    "Magmus":2,
+    "Malagor":0,
+    "Marenna":0,
+    "Maribel":0,
+    "Marin Solis":0,
+    "Maru":0,
+    "Mary Estelle Wren":0,
+    "Marzipella":0,
+    "Matcha":1,
+    "Maura":0,
+    "Mavra":1,
+    "Mawroot Titan":2,
+    "Medibull":1,
+    "Melody":0,
+    "Mentorax":0,
+    "Mephisto":2,
+    "Messiah":3,
+    "Mhu'Thak":0,
+    "Mictone":0,
+    "Midas":2,
+    "Midorina":1,
+    "Migraya":0,
+    "Milena Purchase":0,
+    "Mina Pumpkinveil":0,
+    "Mindflayer":0,
+    "Mindtamer":0,
+    "Minion Master":3,
+    "MIRA-K4":1,
+    "Mirrojor":2,
+    "Mokra":1,
+    "Moleman":1,
+    "Mongrel":0,
+    "Monk Ambra":0,
+    "Monochrome":1,
+    "Moonscourge":1,
+    "Moonveil":1,
+    "Mora Schleck":0,
+    "Morb":0,
+    "Moro":1,
+    "Morphobrick":2,
+    "Mortadello":0,
+    "Mortivane":0,
+    "Morvak":2,
+    "Moses":0,
+    "Mossbound":0,
+    "Muradin":2,
+    "Muria Sisters":1,
+    "Murky":0,
+    "Mushu":1,
+    "Myrkos":0,
+    "Myrth":0,
+    "Myth":0,
+    "Nachtschatten":1,
+    "Nahli-Ke":0,
+    "Nebelkind":0,
+    "Nebrauk":2,
+    "Necromancer":0,
+    "Necrophos":3,
+    "Neera":0,
+    "Nefar Safety":0,
+    "Nefruet Pixelwick":0,
+    "Nekara":0,
+    "Nekira":1,
+    "Nelchael":0,
+    "Nemenlirea":2,
+    "Nemo":1,
+    "Nessara":1,
+    "Nestinats":2,
+    "Nevermore":2,
+    "Neyrissa":1,
+    "Nezhet":0,
+    "Nhyra-Vel":0,
+    "Nightshade":2,
+    "Nimri":0,
+    "Nimril":0,
+    "Nobunaga":2,
+    "Nocture":0,
+    "Node":3,
+    "Noface":1,
+    "Nrogor":0,
+    "Nukka":3,
+    "Nula":0,
+    "Nunva Skyclaw":1,
+    "Nyrell Winterfang":1,
+    "Nyrven":0,
+    "Nytharos":2,
+    "Nyxiel":1,
+    "Nyxor":0,
+    "Odr":2,
+    "Officer Jenny":2,
+    "Ogbor":1,
+    "Olivia":1,
+    "Omniclops":2,
+    "Orakelpfropf":1,
+    "Oras Saftblut":3,
+    "Orichalcos":1,
+    "Orkessa Glamcrusher":1,
+    "Orun Hale":0,
+    "Othrama":2,
+    "Pandemonium":1,
+    "Panzerblitz":3,
+    "Pestilence":1,
+    "Peter Poison":2,
+    "Petra Brezelstein":2,
+    "Pha'tul":3,
+    "Phantomblade":1,
+    "Phoebe":0,
+    "Phoenix":1,
+    "Phyriel":2,
+    "Pialina":0,
+    "Pinkypie":0,
+    "Pitchblack":0,
+    "PIX-E":2,
+    "PixiKat":1,
+    "Prince Ravel":0,
+    "Prinz Faelyn":0,
+    "Prinz Morven":0,
+    "Prinzessin Valeria":0,
+    "Professor Paranoix":0,
+    "Prototype":1,
+    "Puschelix":1,
+    "Pvt Smith":2,
+    "Pyrrhakos":3,
+    "Qafsiel":1,
+    "Quarris":3,
+    "Queen Butterfly":1,
+    "Queen Loriana":1,
+    "Radditz":3,
+    "Ragnarok":3,
+    "Rahel":1,
+    "Ralazar the Balanced":2,
+    "Ranya":1,
+    "Ravager":3,
+    "Raven":0,
+    "Ravenor":1,
+    "Ravok":2,
+    "Razorleaf":2,
+    "Reefstrike":1,
+    "Reiko":0,
+    "Remiel":0,
+    "Rex":2,
+    "Rhazgul Icebound":2,
+    "Rhyx'Tal":2,
+    "Riley Le Rogue":2,
+    "Robocop":3,
+    "Roddox Harthelm":1,
+    "Rok Kyl":2,
+    "Ronin":0,
+    "Rook Mareth":2,
+    "Rootheart":2,
+    "Rubio Stone":2,
+    "Runo":2,
+    "Runtha":0,
+    "Rustfire Golem":3,
+    "Ruxiliaa":0,
+    "Rynna":1,
+    "Sage":0,
+    "Sage Arogur":0,
+    "Sage Mage":0,
+    "Salvador Mare":0,
+    "Sanctrix":0,
+    "Sarah":3,
+    "Sarna":2,
+    "Scavenger":2,
+    "Schattenwind":0,
+    "Schlurff":0,
+    "Schlurk":0,
+    "Scout":3,
+    "Scraddle":0,
+    "Scrappy":3,
+    "Selara":1,
+    "Sepik":3,
+    "Ser Camelot":3,
+    "Seraph-11":2,
+    "Seraphel Luxori":0,
+    "Seraphene":0,
+    "Serena":1,
+    "Shadowforge":1,
+    "Shadowrunner":1,
+    "Shadowsage":0,
+    "Shadowsong":1,
+    "Shadowwing":2,
+    "Shady":1,
+    "Shas El T'Vara":3,
+    "Shield":3,
+    "Shin Chan":2,
+    "Shroud":0,
+    "Silentblade":2,
+    "Sir Finley":0,
+    "Sir Percival":2,
+    "Sir Quacksalot":2,
+    "Sir Ruckus":2,
+    "Sir Turlin Pfahlhut":1,
+    "Siren":0,
+    "Sister Ilora":0,
+    "Skag":1,
+    "Skarn":2,
+    "Skeleton King":2,
+    "Skenhylde":1,
+    "Skittermind":1,
+    "Skrixx Patchborn":1,
+    "Skull Knight":2,
+    "Skye EX30":3,
+    "Sloth":0,
+    "Small Red Machine":3,
+    "Snow Eagle":3,
+    "Sonnenherz":0,
+    "Soora Moonshadow":0,
+    "Soulsinger":0,
+    "Soulstorm":0,
+    "Spineshard":1,
+    "Squawklyn":1,
+    "Starbound":2,
+    "Starflame":0,
+    "Starweaver":0,
+    "Steamhorse":3,
+    "Steel Sentinel":3,
+    "Steel Sinister":2,
+    "Sterling":3,
+    "Steroid":3,
+    "Stinger":2,
+    "Stormfang":2,
+    "Strider":1,
+    "Stryker":3,
+    "Sunken Crown":2,
+    "Sunny":2,
+    "Suzuna":2,
+    "Sweet Dreams":1,
+    "Swiftfoot":1,
+    "Swordmaster Yamira":1,
+    "Sylith":2,
+    "Sylvara":0,
+    "Sylzhe":0,
+    "Synthra":2,
+    "T Mask":1,
+    "Tahra":2,
+    "Talahon":0,
+    "Talina":1,
+    "Talissa":2,
+    "Tartarus":1,
+    "Taryn":1,
+    "Taurimoth":1,
+    "Tavascron":3,
+    "Tenchu":1,
+    "Tentacle":0,
+    "Teravolt":0,
+    "Terradon":3,
+    "Terratron":3,
+    "Tetora":0,
+    "Thalorien":0,
+    "The Dark Lady":2,
+    "The Surgeon":1,
+    "The Thing":3,
+    "The Unseen":0,
+    "Therella":2,
+    "Thornstrike":2,
+    "Thorun":1,
+    "Thorwald":1,
+    "Thrax":1,
+    "Threnox":0,
+    "Tidalwave":2,
+    "Tidelord":2,
+    "Tidesinger":2,
+    "Tidesprinter":2,
+    "Timantha":2,
+    "Titania":3,
+    "Toddy":0,
+    "Tollim KS":0,
+    "Toothkrix":2,
+    "Towlie":0,
+    "Toxic":1,
+    "Treantos":2,
+    "Tremble":1,
+    "Tropfina":0,
+    "Tsubaki Cleaning":1,
+    "Tucker":0,
+    "Tulpia":0,
+    "Tyriana":1,
+    "Tzeentch":3,
+    "Udjnyna":2,
+    "Umbra":1,
+    "Umbrafond":1,
+    "Umbramantis":2,
+    "Untaught Scribe":0,
+    "Vaal":0,
+    "Vaelynn":2,
+    "Valara":2,
+    "Valkyrie":1,
+    "Valtheris":0,
+    "Van Zorring":1,
+    "Vaprix":3,
+    "Vargan":1,
+    "Varkon Darkheed":1,
+    "Varric Frankenstein":1,
+    "Vega":2,
+    "Velkin":0,
+    "Velveth Howl":0,
+    "Velza":0,
+    "Venanli":0,
+    "Venom":1,
+    "Venomouth":2,
+    "Venosk":2,
+    "Verla Compliance":0,
+    "Vero":1,
+    "Vervain":2,
+    "Vexana":1,
+    "Vexel":2,
+    "Vexon":1,
+    "Veza-Null":1,
+    "Vhor'Nath":0,
+    "Vigil":0,
+    "Violetscale":0,
+    "Vireetha":2,
+    "Vision":0,
+    "Vladik Flotescu":0,
+    "Vodianoi":0,
+    "Voidbringer":2,
+    "Voidrake":0,
+    "Voidseer":0,
+    "Volcano":3,
+    "Voldemort":2,
+    "Volithor":3,
+    "Voltus":3,
+    "Vorrak":3,
+    "Vortex":2,
+    "Voryne Darkclaw":2,
+    "Vraccs":3,
+    "VX-88":3,
+    "Waechterbot":3,
+    "Wahiru":2,
+    "Warrior":2,
+    "Watcher":2,
+    "Wavebreaker":1,
+    "Wavepiercer":0,
+    "Waxia":0,
+    "Weaver of Time":0,
+    "Webweaver":2,
+    "Weevil":3,
+    "Weird":1,
+    "Whaam":2,
+    "Wheatley":3,
+    "Whisperveil":0,
+    "Whispra":1,
+    "Wingless":2,
+    "Wispwhisker":0,
+    "Witzkralle":1,
+    "Wu Tang":1,
+    "Wurzelbart":1,
+    "Wurzelbert":2,
+    "Xaleth":0,
+    "Xelara":0,
+    "Xerathis":0,
+    "Xhya":1,
+    "Xil'Vera":2,
+    "Xuteria":2,
+    "Xylaris":0,
+    "Xyrena":1,
+    "Yabbo":0,
+    "Yaorenwo":1,
+    "Yarden":2,
+    "Yinen":2,
+    "Yssara":2,
+    "Yukine":1,
+    "Yuko":1,
+    "Yurei":2,
+    "Zarrok":3,
+    "Zephie":0,
+    "Zephros":3,
+    "Zephyra":0,
+    "Zeynorr Driftblade":2,
+    "Zhauron":0,
+    "Zhen Mu":0,
+    "Zhyrak":2,
+    "Zhyrra":0,
+    "Zinnik":3,
+    "Zognkzod":2,
+    "Zolara":0,
+    "Zorp":2,
+    "Zynara":2,
+    "Zyra":2
+  };
   // <hash-aus> ELEMENT JE ZAUBERER (nur Anzeige: Geschoss und Einschlag im TDM, 82-02), erzeugt aus data/generated/kampfrollen.json
   const KAMPFELEMENT={
     "A'Kalya":"eis",
@@ -52131,6 +52921,24 @@
   // Ids wthN/wth{i}(+r), damit nichts, was diese Ids liest (Sonden, andere Skripte),
   // etwas umlernen muss.
   let wertungKopfStand="";
+  // ABGLEICH STATT NEUBAU (16.12., Bildrate): die neuen Kinder von `neu` (Fragment oder Element) werden in `alt` eingepasst, indem nur
+  // abweichende Attribute und Texte geschrieben werden; gleiche Knoten bleiben stehen. Ein Knoten mit `_knoten` ist ein Platzhalter fuer
+  // einen zwischengespeicherten, geteilten Knoten (Kader: Portraet, Figur): dieser wandert nur dann um, wenn er nicht schon dort steht.
+  // Das Ergebnis ist Knoten fuer Knoten dasselbe DOM, das der alte Neubau (textContent="" und neu anhaengen) erzeugt hat.
+  function domAbgleichen(alt,neu){
+    const nn=Array.from(neu.childNodes);
+    for(let i=0;i<nn.length;i++){
+      const q=nn[i], o=alt.childNodes[i];
+      if(q._knoten){ if(o!==q._knoten){ if(o)alt.replaceChild(q._knoten,o); else alt.appendChild(q._knoten); } continue; }
+      if(o&&!o._geteilt&&o.nodeType===q.nodeType&&o.nodeName===q.nodeName){
+        if(q.nodeType!==1){ if(o.nodeValue!==q.nodeValue)o.nodeValue=q.nodeValue; continue; }
+        for(const a of q.getAttributeNames())if(o.getAttribute(a)!==q.getAttribute(a))o.setAttribute(a,q.getAttribute(a));
+        for(const a of o.getAttributeNames())if(!q.hasAttribute(a))o.removeAttribute(a);
+        domAbgleichen(o,q);
+      } else if(o)alt.replaceChild(q,o); else alt.appendChild(q);
+    }
+    while(alt.childNodes.length>nn.length)alt.removeChild(alt.lastChild);
+  }
   function renderWertungTabelle(){
     if(schnelldurchDomGedrosselt("wertung"))return; // Quick-Sim, s. schnelldurchDomGedrosselt()
     const tbL=document.getElementById("wbodyL"), tbR=document.getElementById("wbodyR");
@@ -52194,9 +53002,8 @@
         if(wlabels[i].textContent!==soll)wlabels[i].textContent=soll;
       }
     }
-    tbL.textContent=""; tbR.textContent="";
     for(const seite of [0,1]){
-      const tb=seite===0?tbL:tbR;
+      const tb=document.createDocumentFragment();   // neu aufbauen, dann mit dem Bestehenden abgleichen (domAbgleichen)
       // POD (sichtbares Vier-Team-Rennen der Bahn): links Team 0/2, rechts Team 1/3, Name in Teamfarbe.
       const podBahn=istBahn(disc)&&bahnPodAnzeigeAktiv();
       for(const z of zeilen.filter(z=>podBahn?z.side%2===seite:z.side===seite).sort(w.sortierung)){
@@ -52229,6 +53036,7 @@
         const tr2=el("tr","teamtext"), td2=el("td",null,tz.text);
         td2.colSpan=w.spalten.length+1; tr2.appendChild(td2); tb.appendChild(tr2);
       }
+      domAbgleichen(seite===0?tbL:tbR,tb);
     }
   }
 
@@ -52954,37 +53762,39 @@
       break;   // hoechstens ein Banner je Frame
     }
   }
+  // Text nur schreiben, wenn er sich aendert (16.12., Bildrate): ein gleicher Wert loest sonst trotzdem Stil-/Layout-Arbeit und die Beobachter der Buehne aus.
+  function textWenn(e,t){ if(e&&e.textContent!==t)e.textContent=t; }
   function updateHudBahn(){
     // Anzeige in ECHTEN Sekunden, nicht in Simulationssekunden: rennT selbst bleibt die
     // unangetastete physikalische Zeitbasis (Cooldowns, Ermuedung ...); was hier steht,
     // ist rennT * Zeitdehnung — also genau das, was der Zuschauer gerade erlebt.
     const angezeigt=rennT*zeitFaktor();
-    document.getElementById("clock").textContent=
-      Math.floor(angezeigt/60)+":"+String(Math.floor(angezeigt%60)).padStart(2,"0");
+    textWenn(document.getElementById("clock"),
+      Math.floor(angezeigt/60)+":"+String(Math.floor(angezeigt%60)).padStart(2,"0"));
     // "BEREIT" VOR DEM START + "VORBEI" NACH SPIELENDE (Broadcast-Audit Runde 2, Punkt
     // 12, 30.09.): dieselbe Ergaenzung wie bei updateHudBuehne() — Kampf/Feldspiel hatten
     // den Umstieg auf "Vorbei" schon, Bahn/Buehne blieben nach dem Ende auf
     // "Pause"/"Weiter" haengen.
-    document.getElementById("phase").textContent=done?"beendet":(running?("läuft"+anzeigeBremseWort()):"bereit");
-    if(done)document.getElementById("play").textContent="Vorbei";
+    textWenn(document.getElementById("phase"),done?"beendet":(running?("läuft"+anzeigeBremseWort()):"bereit"));
+    if(done)textWenn(document.getElementById("play"),"Vorbei");
     // Die Beschriftungen der Kampfanzeige stimmen auf der Bahn nicht: es gibt kein Sudden
     // Death, niemand ist "im Kampf", und die Punkte sind Zieleinlaeufe.
     const sd=document.querySelector(".hpbars .sd");
-    if(sd)sd.textContent=(BA().hindernisWort==="Griff"?"Wand":"Strecke")+" — Schnitt der Mannschaft";
+    textWenn(sd,(BA().hindernisWort==="Griff"?"Wand":"Strecke")+" — Schnitt der Mannschaft");
     // Nicht kumulativ ersetzen, s. Feldspiel-Pendant (updateHudFeldspiel): dataset.origHtml
     // haelt die Vorlage fest, damit ein Discipline-Wechsel hin und zurueck nicht ins Leere
     // ersetzt oder Text eines anderen Modus stehen laesst.
     document.querySelectorAll(".scoreline .tname em").forEach(e=>{
       if(e.dataset.origHtml===undefined)e.dataset.origHtml=e.innerHTML;
-      e.innerHTML=e.dataset.origHtml.replace(/im Kampf/g,"im Ziel");});
+      const neuHtml=e.dataset.origHtml.replace(/im Kampf/g,"im Ziel"); if(e.innerHTML!==neuHtml)e.innerHTML=neuHtml;});
     // Nicht mehr per innerHTML-Ersetzung (Fable-Fund Runde 2): das zerstoerte bei jedem
     // Aufruf die Live-Spans #clock/#phase im selben Wrapper und fror die Uhr auf ihren
     // allerersten Stand ein. #klsuffix ist ein eigenes Element nur fuer dieses Wort.
     // BUGFIX 27.09.: dasselbe `!x.raus`-Fehlen wie bei bahnTeamstand()s `imZiel` oben
     // (":25225") — ohne den Filter zaehlte die Kopfzeile Ausgeschiedene mit.
     const imZiel=(s)=>rennFertig.filter(x=>x.seite===s&&!x.raus).length;
-    document.getElementById("aliveL").textContent=String(imZiel(0));
-    document.getElementById("aliveR").textContent=String(imZiel(1));
+    textWenn(document.getElementById("aliveL"),String(imZiel(0)));
+    textWenn(document.getElementById("aliveR"),String(imZiel(1)));
     // FUEHRUNGSWECHSEL (Broadcast Runde 2, Vorschlag 1, 26.09.). Chris: "so live tv artige
     // displays wie das bei rennen auch mal dargestellt wird" -- das Ereignis, das jede
     // Rennuebertragung als erstes zeigt und das der Ticker bisher gar nicht kannte.
@@ -53245,9 +54055,9 @@
     // Stand zeigte bei gestaffeltem Start ueber fast das ganze Rennen die Startreihenfolge
     // statt des Rennstands und sprang erst im Ziel auf das echte Ergebnis (s. dort).
     const rangSpiel=stand.gewertet&&BA().wertung==="rang"&&LAEUFER.length>0;
-    document.getElementById("klsuffix").textContent=
+    textWenn(document.getElementById("klsuffix"),
       stand.suffix+(rangSpiel?" (von "+(LAEUFER.length*(LAEUFER.length+1)/2)+")":"")
-      +(stand.vorStart?" · vor dem Start":stand.gewertet&&!done?" · vorläufig":"");
+      +(stand.vorStart?" · vor dem Start":stand.gewertet&&!done?" · vorläufig":""));
     // DEUTSCHES KOMMA AUCH HIER (Broadcast-Audit Runde 2, Punkt 12, 30.09.): `stand.seiten`
     // sind bei Takeshi (Burgpunkte) Dezimalwerte — ohne `stand.fmt` haette der rohe
     // Zahlenwert per String-Verkettung einen Punkt gezeigt ("40.1 : 22.7"), waehrend
@@ -53264,18 +54074,18 @@
     const scoreEl0=document.getElementById("score");
     if(!done&&BA().wertung==="etappe"){
       const d=staffelZeitDelta();
-      if(d.unklar||d.delta<=0){ scoreEl0.textContent="Kopf an Kopf"; scoreEl0.style.color=""; }
+      if(d.unklar||d.delta<=0){ textWenn(scoreEl0,"Kopf an Kopf"); scoreEl0.style.color=""; }
       else {
-        scoreEl0.textContent="+"+fmtDauer(d.delta);
+        textWenn(scoreEl0,"+"+fmtDauer(d.delta));
         scoreEl0.style.color=d.seite===0?"var(--home)":"var(--away)";
       }
     } else if(!done&&BA().wertung==="zeit"&&stand.delta!=null){
-      scoreEl0.textContent="+"+fmtDauer(stand.delta);
+      textWenn(scoreEl0,"+"+fmtDauer(stand.delta));
       scoreEl0.style.color=stand.deltaSeite===0?"var(--home)":stand.deltaSeite===1?"var(--away)":"";
     } else if(!done&&BA().wertung==="zeit"&&!stand.einMass){
-      scoreEl0.textContent="Kopf an Kopf"; scoreEl0.style.color="";
+      textWenn(scoreEl0,"Kopf an Kopf"); scoreEl0.style.color="";
     } else {
-      scoreEl0.textContent=fmtSeite(stand.seiten[0])+(rangSpiel?" · ":" : ")+fmtSeite(stand.seiten[1]);
+      textWenn(scoreEl0,fmtSeite(stand.seiten[0])+(rangSpiel?" · ":" : ")+fmtSeite(stand.seiten[1]));
       scoreEl0.style.color="";
     }
     if(done&&!bahnEndeGemeldet){
@@ -53496,10 +54306,10 @@
     // FORMAT "RESPAWN" (P7): die Uhr zaehlt die Restzeit herunter (4:00 bis 0:00; in der Verlaengerung 0:30 bis 0:00); reine Anzeige.
     const respUhr=tdmRespStand();
     if(respUhr)klSek=Math.ceil(respUhr.restSek);
-    document.getElementById("clock").textContent=Math.floor(klSek/60)+":"+String(klSek%60).padStart(2,"0");
+    textWenn(document.getElementById("clock"),Math.floor(klSek/60)+":"+String(klSek%60).padStart(2,"0"));
     // "BEREIT" VOR DEM ANPFIFF (Broadcast-Audit Runde 2, Punkt 12, 30.09.): dieselbe
     // Ergaenzung wie in den anderen drei updateHud*()-Funktionen.
-    document.getElementById("phase").textContent=done?"beendet":!running?"bereit":(t>KAMPF_SUDDEN_DEATH_T&&!tdmReplayAktiv()?"Sudden Death":(respUhr&&respUhr.phase==="schluss"?"Letzte 30 Sekunden":(respUhr&&respUhr.phase==="verlaengerung"?"Verlängerung":"läuft"))+tdmSerieWort()+anzeigeBremseWort());
+    textWenn(document.getElementById("phase"),done?"beendet":!running?"bereit":(t>KAMPF_SUDDEN_DEATH_T&&!tdmReplayAktiv()?"Sudden Death":(respUhr&&respUhr.phase==="schluss"?"Letzte 30 Sekunden":(respUhr&&respUhr.phase==="verlaengerung"?"Verlängerung":"läuft"))+tdmSerieWort()+anzeigeBremseWort()));
     // Regressionsfund beim Fable-Basketball-Fix (25.08.): Feldspiel/Buehne/Bahn ersetzen
     // ".sd" und die "im Kampf"-Beschriftung fuer ihren eigenen Kontext, stellen sie aber
     // nie zurueck — der Discipline-Umschalter (renderDbar) wechselt disc auf demselben DOM
@@ -53517,11 +54327,11 @@
     if(sd){
       const sdSek=Math.round(KAMPF_SUDDEN_DEATH_T*zeitFaktor());
       // TDM-Gefecht hat kein Sudden Death auf der Uhr (Kampf bis zum Ende, s. TDM_GEFECHT_GRUND).
-      sd.textContent=tdmReplayAktiv()?"":"Sudden Death "+Math.floor(sdSek/60)+":"+String(sdSek%60).padStart(2,"0");
+      textWenn(sd,tdmReplayAktiv()?"":"Sudden Death "+Math.floor(sdSek/60)+":"+String(sdSek%60).padStart(2,"0"));
     }
     document.querySelectorAll(".scoreline .tname em").forEach(e=>{
       if(e.dataset.origHtml===undefined)e.dataset.origHtml=e.innerHTML;
-      e.innerHTML=e.dataset.origHtml;});
+      if(e.innerHTML!==e.dataset.origHtml)e.innerHTML=e.dataset.origHtml;});
     // Nicht mehr per innerHTML-Restore (Fable-Fund Runde 2): das ueberschrieb bei jedem
     // Frame die Live-Spans #clock/#phase im selben Wrapper mit dem beim allerersten
     // Aufruf zwischengespeicherten Startwert — die Uhr stand im Kampf fest. #klsuffix
@@ -53540,20 +54350,20 @@
     // Saisonwertung vergibt 2/1/0 Punkte je Spiel (battle-mode-arena-team-points.ts), nicht die
     // Ausschaltungszahl. Endstand-Banner und Ticker nennen dieselbe Groesse schon "Ausschaltungen"
     // (renderEndstand()/finish()); jetzt heisst sie ueberall gleich.
-    document.getElementById("klsuffix").textContent=(disc==="tdm"&&tdmReplay&&tdmReplay.serie)?"Gefechte":"Ausschaltungen";
+    textWenn(document.getElementById("klsuffix"),(disc==="tdm"&&tdmReplay&&tdmReplay.serie)?"Gefechte":"Ausschaltungen");
     const kpzeile=document.getElementById("kpzeile");
     if(kpzeile){
       if(KP){
         kpzeile.style.display="";
-        document.getElementById("kpscore").textContent=KP.pod
+        textWenn(document.getElementById("kpscore"),KP.pod
           ?"Lebende "+Array.from({length:KP.pod.N},(_,s)=>live(s).length).join(" · ")
-          :Math.round(KP.punkte[0])+" : "+Math.round(KP.punkte[1]);
+          :Math.round(KP.punkte[0])+" : "+Math.round(KP.punkte[1]));
       } else {
         kpzeile.style.display="none";
       }
     }
-    document.getElementById("aliveL").textContent=String(live(0).length);
-    document.getElementById("aliveR").textContent=String(live(1).length);
+    textWenn(document.getElementById("aliveL"),String(live(0).length));
+    textWenn(document.getElementById("aliveR"),String(live(1).length));
     // PUNKTE = ausgeschaltete Gegner. Bei 6 gegen 6 holt ein komplett siegreiches Team 6.
     // TDM-HUD-FIX (27.09.): `(nR-live(1).length)` zaehlte nur die GERADE Gefallenen — unter
     // Respawn fiel das nach jedem Respawn wieder auf 0 zurueck, der Score sank sichtbar.
@@ -53566,7 +54376,7 @@
     // uebernimmt das automatisch: aktualisiereBbug() liest #score erst, NACHDEM diese Zeile
     // geschrieben hat (Aufruf am Ende dieser Funktion). S2 (TDM-Broadcast-Paket, 07.10.): die
     // Formel steht jetzt nur noch einmal, in kampfStandText(), das auch renderKader() ruft.
-    document.getElementById("score").textContent=kampfStandText();
+    textWenn(document.getElementById("score"),kampfStandText());
     const sum=s=>{const g=U.filter(u=>u.side===s);return g.reduce((a,u)=>a+u.hp,0)/g.reduce((a,u)=>a+u.max,0);};
     document.getElementById("thpL").style.width=(sum(0)*100)+"%";
     document.getElementById("thpR").style.width=(sum(1)*100)+"%";
@@ -58563,9 +59373,29 @@
   // Ein Kamera-Schritt (dt in Sim-Sekunden, ohne Zeitdehnung gedacht: Fahrt je Wandsekunde mit zeitFaktor)
   function zfIsoKameraEinrichten(){
     if(!zfIsoK.welt){ zfIsoK.welt=true; zfIsoWelt(); }
+    // 16.12. (Chris): vor dem Start ruft niemand zfIsoKameraUpdate (kameraUpdate laeuft nur in den Rennschritten), die Kamera stand auf 0/0 (Himmel und Baeume
+    // statt Startrampe). Solange noch nichts gelaufen ist (rennT 0), setzt jeder Zeichenschritt sie hart auf die Totale mit Start und Aufstellung in der Bildmitte;
+    // mit dem Start uebernimmt die Regie von dort aus weich (nur Bild).
+    if(rennT<=0&&LAEUFER&&LAEUFER.length)zfIsoKameraUpdate(1);
+  }
+  // 16.12. (Chris): die freie Kamera (Mausziehen, Mausrad, Klick auf die Karte) bleibt nicht kleben: nach ZF_FREI_RUHE Wandsekunden ohne Eingriff folgt die Regie wieder dem Feld (nur Bild)
+  const ZF_FREI_RUHE=6000;
+  let zfIsoZiehen=null, zfIsoZog=false;
+  function zfIsoFreiSetzen(x,y,grund){
+    const k=zfIsoK, w=zfIsoWelt(), ec=[zfIsoZiel(0,0,0),zfIsoZiel(w.WB,0,0),zfIsoZiel(w.WB,w.HB,0),zfIsoZiel(0,w.HB,0)];
+    const x0=Math.min(...ec.map(q=>q[0])), x1=Math.max(...ec.map(q=>q[0])), y0=Math.min(...ec.map(q=>q[1]))-4, y1=Math.max(...ec.map(q=>q[1]));
+    if(!k.frei)k.freiAutoVorher=bahnFokusAuto;
+    k.frei={x:Math.max(x0,Math.min(x1,x)),y:Math.max(y0,Math.min(y1,y)),grund};
+    k.freiWand=Date.now(); k.x=k.frei.x; k.y=k.frei.y; k.einstellung="Freie Kamera"; k.grund=grund;
+    if(bahnFokusAuto){ bahnFokusAuto=false; ttPanelSig=""; renderZeitfahrenPanel(); }
+  }
+  function zfIsoFreiLoesen(){
+    const k=zfIsoK; if(!k.frei)return;
+    k.frei=null; if(k.freiAutoVorher!==false){ bahnFokusAuto=true; ttPanelSig=""; renderZeitfahrenPanel(); }
   }
   function zfIsoKameraUpdate(dt){
     const k=zfIsoK;
+    if(k.frei&&!zfIsoZiehen&&Date.now()-(k.freiWand||0)>ZF_FREI_RUHE)zfIsoFreiLoesen();
     const fok=bahnFokus!=null?LAEUFER.find(o=>o.id===bahnFokus):null;
     const aktiv=LAEUFER.filter(o=>o.fertig==null&&(o.startT||0)<=rennT);
     const wartend=LAEUFER.some(o=>o.fertig==null&&(o.startT||0)>rennT);
@@ -58578,9 +59408,11 @@
     if(total&&!k.frei){
       const w=zfIsoWelt(), vorStart=rennT<2.5&&w.gemalt&&w.wp, sw=vorStart?(zfRfGridAn()?w.stelle(w.EXT-2.4,0):w.wp(0.07,0)):null, m=sw?zfIsoZiel(sw.gx,sw.gy,sw.h):zfIsoZiel(w.WB/2,w.HB/2,1);   // 14.12.: vor dem Start liegt Start und Aufstellung in der Bildmitte (nicht unter der Seitenleiste)
       zx=m[0]; zy=m[1];
-      if(vorStart&&zfAbAn())zy-=zfHGb(w.welt).torHoch||0;   // S1: das breite Tor ragt (je nach Gebiet und Blickrichtung) ueber den Bildrand, die Kamera haelt hoeher, damit die Pfeilerkappen im Bild bleiben (nur Bild, Gebiet-Merkmal torHoch = Hub in Welteinheiten)
+      if(vorStart&&zfAbAn()&&!zfRfGridAn())zy-=zfHGb(w.welt).torHoch||0;   // S1: das breite Tor ragt (je nach Gebiet und Blickrichtung) ueber den Bildrand, die Kamera haelt hoeher, damit die Pfeilerkappen im Bild bleiben (nur Bild, Gebiet-Merkmal torHoch = Hub in Welteinheiten)
       if(abTrichter){ let sx=0, sy=0; for(const o of aktiv){ const q=zfIsoLaeuferZiel(o); sx+=q[0]; sy+=q[1]; } const tm=zfIsoWelt().wp(0.1,0), zt=zfIsoZiel(tm.gx,tm.gy,tm.h); zx=0.5*sx/aktiv.length+0.5*zt[0]; zy=0.5*sy/aktiv.length+0.5*zt[1]; }   // Mitte zwischen Feld und Trichtermitte
-      const stu=abTrichter?"weit":(zfRfGridAn()&&rennT<2.5)?(zfAbAn()?"nah":"mittel"):"weit";   // 61-12 (R3): die Startaufstellung im Massenstart (zwei Reihen) steht gross im Bild, damit die Namen nicht uebereinanderliegen
+      const stu=abTrichter?"weit":(zfRfGridAn()&&rennT<2.5)?(zfAbAn()?"nah":"mittel"):"weit";
+      // 16.12. (Chris): die Startaufstellung des Massenstarts liegt in der Mitte der freien Flaeche (zwischen den Spielerkarten, ueber dem Hoehenprofil), nicht unter dem Profil: die Kamera haelt 0,14 Bildhoehen tiefer an
+      if(vorStart&&zfRfGridAn())zy+=0.14*H/(ZF_ISO_STUFEN[stu]||48);
       if(k.stufe!==stu){ k.stufe=stu; k.stufeSeit=rennT; }
       k.einstellung="Totale"; k.grund=abTrichter?"Trichter: die Strecke wird von sechs auf drei Spuren schmaler":aktiv.length?"Lage vor dem Start: die Welt ist größer als der Schirm":(wartend?"Lage vor dem Start":"Alle im Ziel: die Strecke im Überblick");
       k.id=fok?fok.id:null; k.ansage="";
@@ -58669,8 +59501,31 @@
   function zfIsoVerdrahten(){
     if(zfIsoVerdrahtet||typeof cv==="undefined"||!cv)return;
     zfIsoVerdrahtet=true;
+    // Mausziehen und Mausrad schieben die Kamera (16.12.); ein Klick ohne Ziehen bleibt wie bisher (Laeufer, Karte, Leere)
+    cv.addEventListener("pointerdown",ev=>{
+      if(!zfIso()||ev.button!==0)return;
+      const r=cv.getBoundingClientRect(); if(!r.width)return;
+      zfIsoZiehen={px:ev.clientX,py:ev.clientY,sk:W/r.width,weit:false};
+    });
+    window.addEventListener("pointermove",ev=>{
+      const d=zfIsoZiehen; if(!d||!zfIso())return;
+      const dx=ev.clientX-d.px, dy=ev.clientY-d.py;
+      if(!d.weit&&Math.hypot(dx,dy)<5)return;
+      d.weit=true; d.px=ev.clientX; d.py=ev.clientY; cv.style.cursor="grabbing";
+      const k=zfIsoK, T=zfIsoStufe(), bx=k.frei?k.frei.x:k.x, by=k.frei?k.frei.y:k.y;
+      zfIsoFreiSetzen(bx-dx*d.sk/T,by-dy*d.sk/T,"Mit der Maus geführt");
+    });
+    const zfIsoLos=()=>{ const d=zfIsoZiehen; zfIsoZiehen=null; if(d&&d.weit){ zfIsoZog=true; setTimeout(()=>{ zfIsoZog=false; },0); zfIsoK.freiWand=Date.now(); } cv.style.cursor=""; };
+    window.addEventListener("pointerup",zfIsoLos); window.addEventListener("pointercancel",zfIsoLos);
+    cv.addEventListener("wheel",ev=>{
+      if(!zfIso())return; ev.preventDefault();
+      const r=cv.getBoundingClientRect(); if(!r.width)return;
+      const sk=W/r.width, T=zfIsoStufe(), k=zfIsoK, bx=k.frei?k.frei.x:k.x, by=k.frei?k.frei.y:k.y, f=ev.deltaMode===1?16:1;
+      zfIsoFreiSetzen(bx+(ev.shiftKey?ev.deltaY:ev.deltaX)*f*sk/T,by+(ev.shiftKey?0:ev.deltaY)*f*sk/T,"Mit der Maus geführt");
+    },{passive:false});
     cv.addEventListener("click",ev=>{
       if(!zfIso())return;
+      if(zfIsoZog){ zfIsoZog=false; return; }
       const r=cv.getBoundingClientRect(); if(!r.width||!r.height)return;
       const mx=(ev.clientX-r.left)*(W/r.width), my=(ev.clientY-r.top)*(H/r.height);
       const kh=zfIsoKarteHit;
@@ -58682,7 +59537,7 @@
         // zurueck ueber die Bodenebene (Hoehe 0): px = a*gx + c*gy, py = b*gx + d*gy
         const det=a.a*a.d-a.c*a.b, gx=(px*a.d-py*a.c)/det, gy=(py*a.a-px*a.b)/det;
         const wk=zfIsoWelt(), z=zfIsoZiel(Math.max(0,Math.min(wk.WB,gx)),Math.max(0,Math.min(wk.HB,gy)),zfIsoHoeheAn(gx,gy));
-        zfIsoK.frei={x:z[0],y:z[1],grund:"Klick auf die Karte"}; bahnFokusAuto=false; ttPanelSig=""; renderZeitfahrenPanel();
+        zfIsoFreiSetzen(z[0],z[1],"Klick auf die Karte");
         return;
       }
       let best=null, bd=1e9;
@@ -58698,10 +59553,27 @@
 
   // ---- Z3: Mini-Karte, Regie-Feld, Einblendung (nach allem anderen gezeichnet) --------------------------------------------------------
   let zfIsoKarteBild=null;                    // {schluessel, cv}
+  // Unterkante der linken Spielerkarten-Spalte des HUD in Leinwand-Pixeln (0 = keine Spalte sichtbar); alle 250 ms neu gemessen, nicht in jedem Bild
+  let zfIsoSpalteCache={t:0,v:0};
+  function zfIsoKartenSpalteUnten(){
+    const jetzt=Date.now();
+    if(jetzt-zfIsoSpalteCache.t<250)return zfIsoSpalteCache.v;
+    let v=0;
+    try{
+      const sp=cv.closest(".oly-battle-arena")?.querySelector(".oly-hud-erlebnis .hud.kol.l")||document.querySelector(".oly-hud-erlebnis .hud.kol.l");
+      const rc=cv.getBoundingClientRect(), rs=sp&&sp.getBoundingClientRect();
+      if(rs&&rs.height>20&&rc.height>0)v=Math.max(0,(rs.bottom-rc.top)*(H/rc.height));
+    }catch(e){ v=0; }
+    zfIsoSpalteCache={t:jetzt,v};
+    return v;
+  }
   function zfIsoKarteZeichnen(){
-    const w=zfIsoWelt(), a=KERN_ANSICHTEN.raute, MT=3.0;
-    const bx=-w.HB*0.5, by0=-1.6, bb=(w.WB+w.HB)*0.5*MT, bh=((w.WB+w.HB)*0.25+2.4)*MT;
-    const X=14, Y=H-52-ZFR_PROFIL_EXTRA-bh-8, ox=X-bx*MT, oy=Y-by0*MT;
+    const w=zfIsoWelt(), a=KERN_ANSICHTEN.raute, ROH=(w.WB+w.HB)*0.25+2.4, UNTEN=H-52-ZFR_PROFIL_EXTRA-8;
+    // 16.12. (Chris): nichts darf sich ueberdecken: Karte samt Wort „KARTE“ sitzt unter der Spielerkarten-Spalte des HUD (links), ihre Hoehe richtet sich nach dem freien Platz
+    // zwischen Spalte und Profil (Masse aus dem HUD-DOM, deshalb gilt es bei jeder HUD-Groesse und jedem Bildschirm); ohne Spalte bleibt es bei Massstab 3,0.
+    const MT=Math.max(1.2,Math.min(3.0,(UNTEN-zfIsoKartenSpalteUnten()-30)/ROH));
+    const bx=-w.HB*0.5, by0=-1.6, bb=(w.WB+w.HB)*0.5*MT, bh=ROH*MT;
+    const X=14, Y=UNTEN-bh, ox=X-bx*MT, oy=Y-by0*MT;
     zfIsoKarteHit={x:X-6,y:Y-6,b:bb+12,h:bh+12,T:MT,ox,oy,punkte:[]};
     const pal=zfIsoF?zfIsoF.pal:zfIsoPalette();
     ctx.save();
@@ -58800,9 +59672,10 @@
   function zfIsoMarkenZeichnen(){
     ctx.save(); ctx.textAlign="center"; ctx.lineWidth=2.6; ctx.strokeStyle="rgba(8,10,14,.9)";
     // Kuerzel, die sich im dichten Feld ueberlagern (XEL ueber KRO), rutschen nach unten, bis sie frei stehen (nur Anzeige, hoechstens vier Stufen; die Figur bleibt gemeint, der Ring steht darueber)
-    const frei=[]; zfIsoMarken.sort((a,b)=>a.y-b.y||a.x-b.x);
+    // BILDRATE (16.12.): ctx.font nur setzen, wenn sich die Schrift aendert -- derselbe Wert zum 12. Mal je Bild kostete in der App (grosse Seite) je Aufruf Millisekunden.
+    const frei=[]; let marke_font=""; zfIsoMarken.sort((a,b)=>a.y-b.y||a.x-b.x);
     for(const m of zfIsoMarken){
-      ctx.font="800 "+m.px+"px "+ZF_SCHRIFT; const w=ctx.measureText(m.t).width+4; let yy=m.y;
+      const fnt="800 "+m.px+"px "+ZF_SCHRIFT; if(fnt!==marke_font){ ctx.font=fnt; marke_font=fnt; } const w=ctx.measureText(m.t).width+4; let yy=m.y;
       for(let k=0;k<4&&frei.some(r=>Math.abs(r.x-m.x)<(r.w+w)/2&&Math.abs(r.y-yy)<m.px*0.95);k++)yy+=m.px*0.95;
       frei.push({x:m.x,y:yy,w}); ctx.strokeText(m.t,m.x,yy); ctx.fillStyle=m.farbe; ctx.fillText(m.t,m.x,yy);
     }
@@ -59611,14 +60484,34 @@
     if(sx1<=sx0||sy1<=sy0)return;
     ctx.drawImage(bild,sx0,sy0,sx1-sx0,sy1-sy0,dx0+sx0*z,dy0+sy0*z,(sx1-sx0)*z,(sy1-sy0)*z);
   }
+  // Vollbild-Verlaeufe (Himmel, Horizont-Auslauf, Dunst, Vignette) aendern sich nur mit Gebiet und Leinwandgroesse:
+  // einmal in eine Zwischenflaeche zeichnen, danach nur noch kopieren (16.12., Bildrate; Optik und Wertung gleich).
+  const zfHVerlaufKarten=new Map();
+  function zfHVerlaufKarte(name,gc,w,h,zeichne){
+    let c=zfHVerlaufKarten.get(name);
+    if(!c||c._gc!==gc||c.width!==w||c.height!==h){
+      c=document.createElement("canvas"); c.width=w; c.height=h; c._gc=gc;
+      const g=c.getContext("2d"); if(g)zeichne(g,w,h);
+      zfHVerlaufKarten.set(name,c);
+    }
+    return c;
+  }
   function zfHHimmel(){
-    const T=zfIsoF.T, gc=zfHGb(zfIsoF.welt.welt), g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,gc.himmel[0]); g.addColorStop(0.55,gc.himmel[1]); g.addColorStop(1,gc.himmel[2]);
-    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    const T=zfIsoF.T, gc=zfHGb(zfIsoF.welt.welt);
+    ctx.drawImage(zfHVerlaufKarte("himmel",gc,W,H,(g,w,h)=>{
+      const v=g.createLinearGradient(0,0,0,h); v.addColorStop(0,gc.himmel[0]); v.addColorStop(0.55,gc.himmel[1]); v.addColorStop(1,gc.himmel[2]);
+      g.fillStyle=v; g.fillRect(0,0,w,h);
+    }),0,0);
     const hz=zfHBild("w_horizont"); if(!hz)return;
     const sc=Math.max(1,Math.round(H*0.34/hz.naturalHeight)), bw=hz.naturalWidth*sc, par=-(zfIsoF.cx*T*0.12), im=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=false;
     for(let x=((par%bw)+bw)%bw-bw;x<W;x+=bw)ctx.drawImage(hz,Math.round(x),0,bw+1,hz.naturalHeight*sc);
-    const gg=ctx.createLinearGradient(0,hz.naturalHeight*sc*0.7,0,hz.naturalHeight*sc+80); gg.addColorStop(0,"rgba("+gc.fade+",0)"); gg.addColorStop(1,"rgba("+gc.fade+",1)");
-    ctx.fillStyle=gg; ctx.fillRect(0,hz.naturalHeight*sc*0.7,W,hz.naturalHeight*sc*0.3+90); ctx.imageSmoothingEnabled=im;
+    const y0=hz.naturalHeight*sc*0.7, h0=hz.naturalHeight*sc*0.3+90;
+    // Auslauf des Horizonts: ein Streifen (Hoehe haengt nur an der Bildhoehe des Horizonts und der Leinwand)
+    const aus=zfHVerlaufKarte("horizontAuslauf"+Math.round(hz.naturalHeight*sc),gc,W,Math.max(1,Math.ceil(y0+h0)),(g,w,h)=>{
+      const v=g.createLinearGradient(0,y0,0,hz.naturalHeight*sc+80); v.addColorStop(0,"rgba("+gc.fade+",0)"); v.addColorStop(1,"rgba("+gc.fade+",1)");
+      g.fillStyle=v; g.fillRect(0,y0,w,h0);
+    });
+    ctx.drawImage(aus,0,0); ctx.imageSmoothingEnabled=im;
   }
   // Der Boden einer gemalten Welt: Himmel, Horizont, Atlas, Gluehen; ohne Atlas (Bilder laden noch / fehlen) ein Platzhalter (Weg als Band)
   function zfHBoden(w){
@@ -59707,10 +60600,13 @@
       }
     }
     ctx.restore();
-    const gn=ctx.createLinearGradient(0,0,0,H*0.55); gn.addColorStop(0,"rgba("+gc.dunst[0]+",.5)"); gn.addColorStop(0.5,"rgba("+gc.dunst[1]+",.2)"); gn.addColorStop(1,"rgba("+gc.dunst[2]+",0)");
-    ctx.save(); ctx.fillStyle=gn; ctx.fillRect(0,0,W,H*0.55);
-    const vg=ctx.createRadialGradient(W*0.5,H*0.5,Math.min(W,H)*0.35,W*0.5,H*0.5,Math.max(W,H)*0.75); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,"+gc.vig+")");
-    ctx.fillStyle=vg; ctx.fillRect(0,0,W,H); ctx.restore();
+    // Glutdunst oben und dunkler Rand: je Gebiet und Leinwandgroesse nur einmal gezeichnet (ein Bild mit beiden Schichten)
+    ctx.drawImage(zfHVerlaufKarte("dunstVignette",gc,W,H,(g,w,h)=>{
+      const gn=g.createLinearGradient(0,0,0,h*0.55); gn.addColorStop(0,"rgba("+gc.dunst[0]+",.5)"); gn.addColorStop(0.5,"rgba("+gc.dunst[1]+",.2)"); gn.addColorStop(1,"rgba("+gc.dunst[2]+",0)");
+      g.fillStyle=gn; g.fillRect(0,0,w,h*0.55);
+      const vg=g.createRadialGradient(w*0.5,h*0.5,Math.min(w,h)*0.35,w*0.5,h*0.5,Math.max(w,h)*0.75); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,"+gc.vig+")");
+      g.fillStyle=vg; g.fillRect(0,0,w,h);
+    }),0,0);
   }
   // Mini-Karte: der Atlas verkleinert (statt der Kachelmalerei der Standardwelt)
   function zfHKarteBild(w,X,Y,bb,bh,MT){
@@ -59830,7 +60726,7 @@
   // ---- 3 Tiefensortierung ----------------------------------------------------------------------------------------------------------
   // Ein Sprite wurde gezeichnet (Fusspunkt-Schluessel key, Bildrechteck x0,y0,x1,y1 in logischen Punkten): alles, was das Gelaende davor liegt, zeichnet
   // das Gelaende noch einmal darueber. Ohne Tiefenbild (Atlas nicht gebacken) und ohne Treffer kostet es fast nichts.
-  let zfRTmp=null, zfRAusstehend=null;
+  let zfRTmp=null, zfRAusstehend=null, zfRMaske=null, zfRMaskeDaten=null, zfRAlt=false;
   const zfRStat={pruefungen:0,verdeckt:0,punkte:0};   // nur fuer die Sonde zfRelief
   function zfRVerdeckung(key,x0,y0,x1,y1){
     const f=zfIsoF; if(!f||!f.welt||!f.welt.atlas||!f.welt.atlas.tiefe)return;
@@ -59847,16 +60743,35 @@
     const sf=Math.max(1,(typeof cv!=="undefined"&&cv&&cv.width&&W?cv.width/W:1)), bw=x1-x0, bh=y1-y0, pw=Math.max(1,Math.round(bw*sf)), ph=Math.max(1,Math.round(bh*sf));
     if(!zfRTmp)zfRTmp=document.createElement("canvas");
     if(zfRTmp.width!==pw||zfRTmp.height!==ph){ zfRTmp.width=pw; zfRTmp.height=ph; }
-    const q=zfRTmp.getContext("2d",{willReadFrequently:true}); q.setTransform(1,0,0,1,0,0); q.clearRect(0,0,pw,ph);
+    const q=zfRTmp.getContext("2d",zfRAlt?{willReadFrequently:true}:undefined); q.setTransform(1,0,0,1,0,0); q.clearRect(0,0,pw,ph);
     q.imageSmoothingEnabled=T<48;
     // der Ausschnitt des Atlas hinter dem Rechteck, im selben Massstab wie im Bild
     q.drawImage(w.atlas.atl,(x0-dx0)/z,(y0-dy0)/z,bw/z,bh/z,0,0,pw,ph);
-    const id=q.getImageData(0,0,pw,ph), d=id.data;
-    for(let py=0;py<ph;py++){ const ay=Math.floor((y0+py/sf-dy0)/z); const zeile=(ay<0||ay>=AH)?-1:ay*AW;
-      for(let pxl=0;pxl<pw;pxl++){ const o=(py*pw+pxl)*4; if(zeile<0){ d[o+3]=0; continue; } const ax=Math.floor((x0+pxl/sf-dx0)/z);
-        if(ax<0||ax>=AW||tf[zeile+ax]<=schwelle)d[o+3]=0; } }
-    for(let o=3;o<d.length;o+=4)if(d[o])zfRStat.punkte++;
-    q.putImageData(id,0,0);
+    if(zfRAlt){
+      // ALTER WEG (Rueckweg, Sonde zfRelief(true)): Pixel fuer Pixel in JS, mit Auslesen und Zurueckschreiben des Ausschnitts.
+      const id=q.getImageData(0,0,pw,ph), d=id.data;
+      for(let py=0;py<ph;py++){ const ay=Math.floor((y0+py/sf-dy0)/z); const zeile=(ay<0||ay>=AH)?-1:ay*AW;
+        for(let pxl=0;pxl<pw;pxl++){ const o=(py*pw+pxl)*4; if(zeile<0){ d[o+3]=0; continue; } const ax=Math.floor((x0+pxl/sf-dx0)/z);
+          if(ax<0||ax>=AW||tf[zeile+ax]<=schwelle)d[o+3]=0; } }
+      for(let o=3;o<d.length;o+=4)if(d[o])zfRStat.punkte++;
+      q.putImageData(id,0,0);
+    }else{
+      // BILDRATE (16.12.): die Maske wird in Atlas-Aufloesung gebaut (ein paar Tausend Zellen statt Hunderttausender Bildpunkte, bei 4K bis 9-fach) und
+      // mit "destination-in" auf den Ausschnitt gelegt, ohne Auslesen und Zurueckschreiben. Gleiche Regel (Tiefe <= Schwelle: zudecken), die Kanten der
+      // Maske liegen auf den Atlas-Zellen wie vorher (hoechstens ein Bildpunkt Versatz an der Kante).
+      const sx0=(x0-dx0)/z, sy0=(y0-dy0)/z, ax0=Math.floor(sx0), ay0=Math.floor(sy0), mw=Math.ceil(sx0+bw/z)-ax0, mh=Math.ceil(sy0+bh/z)-ay0;
+      if(!zfRMaske)zfRMaske=document.createElement("canvas");
+      if(zfRMaske.width!==mw||zfRMaske.height!==mh){ zfRMaske.width=mw; zfRMaske.height=mh; zfRMaskeDaten=null; }
+      const mq=zfRMaske.getContext("2d"); if(!zfRMaskeDaten||zfRMaskeDaten.width!==mw||zfRMaskeDaten.height!==mh)zfRMaskeDaten=mq.createImageData(mw,mh);
+      const u=new Uint32Array(zfRMaskeDaten.data.buffer); let behalten=0;
+      for(let my=0;my<mh;my++){ const ay=ay0+my, zeile=(ay<0||ay>=AH)?-1:ay*AW, o=my*mw;
+        for(let mx=0;mx<mw;mx++){ const ax=ax0+mx; if(zeile<0||ax<0||ax>=AW||tf[zeile+ax]<=schwelle)u[o+mx]=0; else { u[o+mx]=0xFF000000; behalten++; } } }
+      zfRStat.punkte+=behalten;
+      mq.putImageData(zfRMaskeDaten,0,0);
+      q.globalCompositeOperation="destination-in"; q.imageSmoothingEnabled=false;
+      q.drawImage(zfRMaske,sx0-ax0,sy0-ay0,bw/z,bh/z,0,0,pw,ph);
+      q.globalCompositeOperation="source-over";
+    }
     ctx.drawImage(zfRTmp,x0,y0,bw,bh);
   }
   // Laeufer: zfIsoSchluessel (65-02 ruft es vor jedem Laeufer) merkt Fusspunkt und Rechteck; erst wenn der naechste Laeufer (oder der Rest der Szene)
@@ -59897,7 +60812,8 @@
     }
     ctx.restore();
   }
-  function zfRProbe(){
+  function zfRProbe(alt){
+    if(alt!==undefined){ zfRAlt=!!alt; zfRTmp=null; }   // Rueckweg zum Pixel-Weg der Verdeckung (Messung/Vergleich)
     let w=null; try{ w=zfIsoWelt(); }catch(e){}
     return {zMax:w&&w.zMax!=null?Math.round(w.zMax):null,atlas:!!(w&&w.atlas),tiefe:!!(w&&w.atlas&&w.atlas.tiefe),pxm:ZFR_PXM,pruefungen:zfRStat.pruefungen,verdeckt:zfRStat.verdeckt,punkte:zfRStat.punkte};
   }
@@ -71781,7 +72697,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Welt-Id erzwingen (QA, "hoellenschlund" | "standard"; null = Wahl nach Kulisse); gibt die Welt-Daten zurueck (H2: welt, gemalt, atlas gebacken)
     zfStrecke:(k)=>{ if(k!==undefined)zfIsoStreckeQa=(k===null||k==="")?null:String(k); const w=zfIsoWelt(); try{ draw(); }catch(e){} return {gemalt:!!w.gemalt,schluessel:zfIsoStreckeSchluessel(),atlas:!!w.atlas,erzeugt:(w.thema&&w.thema.gemalt&&w.thema.gemalt.erzeugt)||null}; },   // Strecke aus Seed (61-09): "fest" = alte Strecke, Text = Seed, null = aus dem Spiel
     zfStreckeProbe:()=>zfIsoStreckeProbe(),
-    zfRelief:()=>zfRProbe(),   // Hoehenrelief (61-10): hoechster Punkt, Tiefenbild da, wie oft Gelaende Figuren/Requisiten zugedeckt hat
+    zfRelief:(alt)=>zfRProbe(alt),   // Hoehenrelief (61-10): hoechster Punkt, Tiefenbild da, wie oft Gelaende Figuren/Requisiten zugedeckt hat
     zfStreckeKarte:(breite)=>{ const w=zfIsoWelt(); if(!w.gemalt||!w.atlas)return null; const b=breite||1344, k=document.createElement("canvas"); k.width=b; k.height=Math.round(w.AH*b/w.AW); k.getContext("2d").drawImage(w.atlas.atl,0,0,k.width,k.height); return k.toDataURL("image/jpeg",0.85); },   // QA/Kontaktbogen: der ganze gemalte Atlas der Strecke als Bild
     zfBlickProbe:()=>zfIsoBlickProbe(),   // Laufrichtung (13.12.): Sektor, gezeigte Richtung, Bildposition je Laeufer (61-09)
     zfFussProbe:()=>zfIsoFussProbe(),   // H2 Nachbesserung 2: Randlage der angezeigten Fuesse (61-09)
@@ -79799,6 +80715,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // kaderFigur/figur()): die Kachel-Groesse kommt ueber die zusaetzliche Klasse
   // "kkportraet" (battle-mode.css), die Basisregeln fuer .portraet (Hintergrund, Rahmen,
   // Bildausschnitt) bleiben dabei erhalten.
+  // Platzhalter fuer einen zwischengespeicherten, geteilten Knoten (Portraet, Figur): renderKader baut die Kacheln neben dem Bestehenden auf
+  // und gleicht sie ab (domAbgleichen in 52-02), die geteilten Knoten bleiben dabei in ihrer Kachel stehen statt jedes Mal umzuziehen.
+  function kaderMarke(knoten){ knoten._geteilt=true; const m=document.createElement("span"); m._knoten=knoten; return m; }
   const KADER_PORTRAETS=new Map();
   function kaderPortraet(name){
     let c=KADER_PORTRAETS.get(name);
@@ -79855,7 +80774,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(const seite of [0,1]){
       const box=document.getElementById(seite===0?"kaderL":"kaderR");
       if(!box)return;
-      box.textContent="";
+      const neuBox=document.createDocumentFragment();   // Kacheln neu aufbauen, dann mit dem Bestehenden abgleichen (domAbgleichen)
       // WAS DIE KACHELLEISTE ZEIGT — UND WIE SIE HEISST (Chris, 13.09.: "die health bars
       // sind ja hier quatsch").
       //
@@ -79982,10 +80901,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         // Reine Anzeige: kaderPortraet() liest/schreibt nichts am Simulationszustand,
         // genau wie kaderFigur() daneben.
         const kopf=el("div","kkkopf");
-        kopf.appendChild(kaderPortraet(u.n));
+        kopf.appendChild(kaderMarke(kaderPortraet(u.n)));
         // Ohne eigene PixelLab-Figur (s. ohneEigeneFigur()) waere die Figur daneben nur der
         // gleiche Platzhalter wie bei jedem anderen solchen Spieler -- dann steht das Portraet allein.
-        if(!ohneEigeneFigur(u.n))kopf.appendChild(kaderFigur(u.n));
+        if(!ohneEigeneFigur(u.n))kopf.appendChild(kaderMarke(kaderFigur(u.n)));
         kopf.appendChild(el("b",null,u.n));
         // Was die Leiste frueher trug, steht jetzt als Zahl neben dem Namen — der
         // Streckenanteil auf der Bahn, der Punktestand im Feldspiel/auf der Buehne. Eine
@@ -80127,8 +81046,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
                       :KFOKUS_CD>0?" — Ansage gesperrt, noch "+Math.ceil(KFOKUS_CD)+" s"
                       :" — anklicken: die Eigenen nehmen ihn bevorzugt aufs Korn");
         }
-        box.appendChild(k);
+        neuBox.appendChild(k);
       }
+      domAbgleichen(box,neuBox);
     }
     const m=document.getElementById("kmitte");
     if(m)m.textContent=istBahn(disc)
@@ -84436,7 +85356,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // P7 (13.12., Format "respawn"): rueckkehr 3 (eine Figur kommt am Tor zurueck), schutz-ende 1 (1,5 s Schutz vorbei), schlussphase 6 (die letzten 30 Sekunden
   // beginnen: keine Rueckkehr mehr), verlaengerung 7 (Gleichstand nach 4:00: die naechste Ausschaltung entscheidet). Etiketten: das Typ-Wort, dazu "respawn" (rueckkehr),
   // "letzte-30-sekunden" (schlussphase), "entscheidung" (verlaengerung).
-  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10, rueckkehr:3, "schutz-ende":1, schlussphase:6, verlaengerung:7, rempler:2, zielwechsel:2, heilen:3, abfang:5, rueckzug:3, ausweichen:2, wand:2, "wand-bricht":6, "falle-warn":3, "falle-an":4, falle:5, "falle-aus":2, "foul-gelb":5, "foul-zeit":7, "foul-rot":9, "foul-frei":3, dreck:4});
+  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10, rueckkehr:3, "schutz-ende":1, schlussphase:6, verlaengerung:7, rempler:2, zielwechsel:2, heilen:3, abfang:5, rueckzug:3, ausweichen:2, wand:2, "wand-bricht":6, "falle-warn":3, "falle-an":4, falle:5, "falle-aus":2, "foul-gelb":5, "foul-zeit":7, "foul-rot":9, "foul-frei":3, dreck:4, taumeln:4});
   // P8b (15.12.): heilen 3 (5 und Etikett "rettung", wenn der Patient vorher unter 30 % Leben hatte), abfang 5 (ein Mitspieler faengt einen Treffer fuer einen anderen ab); beide mit Etikett "support".
   const TDM_ZUSATZ_ETIKETT=Object.freeze({rueckkehr:"respawn", schlussphase:"letzte-30-sekunden", verlaengerung:"entscheidung", rempler:"koerper", zielwechsel:"koerper", heilen:"support", abfang:"support", rueckzug:"koerper", ausweichen:"koerper", wand:"hindernis", "wand-bricht":"hindernis", "falle-warn":"falle", "falle-an":"falle", falle:"falle", "falle-aus":"falle", "foul-gelb":"foul", "foul-zeit":"foul", "foul-rot":"foul", "foul-frei":"foul", dreck:"foul"});
   const TDM_RETTUNG=new WeakSet();   // Heil-Ereignisse, die einen Patienten unter 30 % Leben treffen (nur fuer die Wichtigkeit)
@@ -84707,12 +85627,45 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(TDM_BEGEGNUNGEN_LOG.some(e=>e.art===art&&e.a===a.n&&e.b===b.n))return;
     TDM_BEGEGNUNGEN_LOG.push({art,a:a.n,b:b.n,abstandM:+(kzwDist(a,b)/44).toFixed(2)});
   };
+  // KAMPF LEICHT (16.12., Scheibe K4, docs/design/kampfsystem-leicht-15-12.md Abschnitt 6): RUESTUNG GEGEN DURCHDRINGUNG, TAUMELN und SELBSTHEILUNG im Respawn-Gefecht. NUR unter dem Stempel
+  // `seasonState.kampfLeicht` (Umschlag `formatByDisciplineId.kampfLeicht==="an"`, Server-Standard aus, `OLY_KAMPF_LEICHT=neu`) oder dem Messhebel `window.__arena.kampfLeicht("an"|"aus"|null)`;
+  // sonst rechnet das Gefecht Zeichen fuer Zeichen wie vorher (kein Wurf, keine Ereignisse, keine Felder).
+  // Durchdringung D0 bis D3 aus der WAFFE (Tabelle unten); Assassine im Hinterhalt (das Ziel hat gerade ein anderes Ziel) zaehlt D3. Rohwert 1 - 0,12 x max(0, R - D), DOPPELT AUSGEGLICHEN
+  // (Sinkhorn ueber die echte Verteilung der 787 Figuren: jede Waffenklasse teilt im Schnitt 1,00 aus, jede Ruestungsklasse steckt im Schnitt 1,00 ein; Waechter tests/kampf-leicht-tabelle.test.ts).
+  // Ruestung kostet weder Tempo noch Puste (Chris 15.12.). Treffer mit D3 lassen mit 12 % taumeln: das Ziel verliert seine naechste Aktion (steht still), danach vier Takte immun.
+  // Selbstheilung ohne Deckel: je Sekunde 0,2 % + 0,3 % x Lebens-Regeneration/100 des Maximallebens, ausserhalb des Gefechts (3 s nicht getroffen) doppelt; Lebens-Regeneration = 50 % Health + 30 % Will
+  // + 20 % Determination, wo die Disziplin ein Attribut mit 0 gewichtet (Matrix), steht die Eignung. Alles Zustaende in WeakMaps, nichts am Kaempferobjekt.
+  const KL_TABELLE=Object.freeze([[1.103,0.993,0.927,0.893],[1.006,1.03,0.979,0.967],[0.954,0.976,1.054,1.061],[0.931,0.953,1.03,1.178]]);   // [Durchdringung][Ruestung]
+  const KL_D_WAFFE=Object.freeze({faeuste:0,peitsche:0,instrument:0,klauen:1,dolch:1,schwert:1,bogen:1,schild:1,stab:1,speer:2,axt:2,sense:2,schusswaffe:2,zauber:2,hammer:3,keule:3,armbrust:3,kanone:3});
+  const KL=Object.freeze({taumelP:0.12, immunTakte:4, regGrund:0.002, regSpanne:0.003, ruheSek:3, ruheFaktor:2, taumelZweck:26});
+  let KAMPF_LEICHT_EXPLIZIT=null;   // Messhebel `window.__arena.kampfLeicht("an"|"aus"|null)`; null = der Kader-Umschlag gilt
+  function kampfLeichtAktiv(){
+    if(KAMPF_LEICHT_EXPLIZIT!=null)return KAMPF_LEICHT_EXPLIZIT==="an";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.kampfLeicht;
+    return f==="an";
+  }
+  const KL_ZUSTAND=new WeakMap();   // Kaempfer -> {reg (Lebens-Regeneration 0..100), taumelT (Takt, in dem er seine Aktion verliert), immunBis, treffT (Takt des letzten Treffers)}
+  const klZ=(k)=>{ let z=KL_ZUSTAND.get(k); if(!z){ z={reg:50, taumelT:0, immunBis:0, treffT:-99}; KL_ZUSTAND.set(k,z); } return z; };
+  // Lebens-Regeneration einer Figur in dieser Disziplin (Konzept Abschnitt 2); `E` ist die Eignung, `at` die Attribute.
+  function klLebensRegen(at,E){
+    const W=BASIS_JE_DISC.tdm||{}, v=(a)=>(W[a]||0)>0?(at[a]||0):E;
+    return 0.5*v("health")+0.3*v("will")+0.2*v("determination");
+  }
+  // Durchdringung und Ruestungsstufe eines Treffers; `mal` = Tabellenwert, `d` = Durchdringung (null = unbekannt, dann gilt 1,00). Hinterhalt: der Assassine greift jemanden an, der ein anderes Ziel hat.
+  function klTreffer(A,V){
+    const eA=kampfRolleEintrag({n:A.n}), R=Object.prototype.hasOwnProperty.call(KAMPFRUESTUNG,V.n)?KAMPFRUESTUNG[V.n]:null;
+    if(!eA||R==null||KL_D_WAFFE[eA[1]]==null)return {mal:1, d:null};
+    const hinterhalt=eA[0]==="assassine"&&V.kzwZiel!=null&&V.kzwZiel!==A.kzwI;
+    const d=hinterhalt?3:KL_D_WAFFE[eA[1]];
+    return {mal:KL_TABELLE[d][R], d, hinterhalt};
+  }
   function tdmSchlagwechselRespawn(kaempfer,saat,N){
     TDM_BEGEGNUNGEN_LOG.length=0; TDM_SUPPORT_LOG.length=0; TDM_KARTEN_LOG.length=0;
     const P=tdmRespP(), Z=TDM_ZWECK, Q=tdmRespZeiten(), wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
     const punkte=new Array(N).fill(0), rausTakt=new Array(N).fill(null), takte=[];
     const kern=arenaKernAktiv();
     const r10=(x)=>Math.round(x*10)/10;
+    const KLA=kampfLeichtAktiv();   // K4: Ruestung/Durchdringung, Taumeln, Selbstheilung (sonst Zeichen fuer Zeichen wie vorher)
     const koerper=kaempfer.some(k=>k.rolle!=null);   // P8a: Rolle gesetzt = Aufstellung und Wege nach Rolle (sonst die Linien wie das erste Gefecht der Serie)
     if(koerper)kzwStartTdmKoerper(kaempfer,N); else kzwStartTdm(kaempfer,N,0);
     const F=KZW.tdm.feld;
@@ -84753,6 +85706,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // P9: Vorwarnung der Stachelfalle im Takt vor dem Ausloesen (rote Platten); reine Meldung
       if(HIND&&kzwFalleAuslosen(t+1)&&t+1<=Q.takte+Q.verl)ereignisse.push({typ:"falle-warn", x:HIND.falle.x, y:HIND.falle.y});
       if(SCH)tdmSchTaktStart(SCH,kaempfer);   // P10: der Schiri laeuft unter das Geschehen
+      // K4 SELBSTHEILUNG: am Taktanfang, nur wer steht und nicht voll ist; ausserhalb des Gefechts (seit mehr als einem Takt nicht getroffen) doppelt. Eine Sammel-Meldung je Takt (Anzeige: die Lebensleiste steigt).
+      if(KLA){
+        const l=[];
+        for(const k of kaempfer){
+          if(k.raus||k.stand<=0||k.stand>=k.stand0)continue;
+          const z=klZ(k), ruhe=t-z.treffT>=2;
+          const h=Math.min(k.stand0-k.stand, Q.taktWand*(KL.regGrund+KL.regSpanne*z.reg/100)*k.stand0*(ruhe?KL.ruheFaktor:1));
+          if(h<0.05)continue;
+          k.stand+=h; l.push([k.idx,r10(h)]);
+        }
+        if(l.length)ereignisse.push({typ:"regen", l});
+      }
       // 1) ZIELWAHL auf dem Stand vom Taktbeginn (wie das alte Gefecht; wer nicht auf dem Feld steht, wird weder gewaehlt noch waehlt er).
       const angriffe=[];
       for(const A of kaempfer){
@@ -84779,7 +85744,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(frontAn)kzwRueckzug(angriffe,kaempfer);
       if(stuetz)kzwUnterstuetzung(angriffe,kaempfer,t,wurf);
       if(koerper)for(const x of angriffe)x.A.kzwAbst0=kzwDist(x.A,x.ziel);
+      const taumelnde=KLA?kaempfer.filter(k=>!k.raus&&klZ(k).taumelT===t).map(k=>({k,x:k.x,y:k.y})):null;   // K4: wer taumelt, bleibt stehen
       kzwBewegen("tdm",angriffe,kaempfer,koerper);
+      if(taumelnde)for(const q of taumelnde){ q.k.x=q.x; q.k.y=q.y; }
       for(const x of angriffe){ x.A.kzwZiel=x.heilen?null:x.ziel.kzwI; if(koerper)x.A.kzwKomme=!!x.reicht; }
       if(koerper)for(const x of angriffe)if(x.rempler){ ereignisse.push({typ:"rempler", wer:x.A.idx, ziel:x.rempler.idx}); }
       // P8c: Anzeige-Ereignisse. Rueckzug: im ersten Takt (ziel = der Heiler). Ausweichen: nur alle `meldeAlle` Takte im ganzen Gefecht gemeldet (ziel = der Gegner, vor dem er weicht); die Bewegung selbst geschieht immer.
@@ -84800,6 +85767,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const KH=KZW_KOERPER.heilen, KS=KZW_KOERPER.schutz;
       if(stuetz)for(const x of angriffe){
         if(!x.heilen||!x.reicht)continue;
+        if(KLA&&klZ(x.A).taumelT===t)continue;   // K4: wer taumelt, verliert seine Aktion
         const H=x.A, Pt=x.patient; if(Pt.raus||Pt.stand<=0||Pt.stand>=Pt.stand0)continue;
         const h=Math.min(Pt.stand0-Pt.stand, H.wucht*muede(H)*H.befehl*H.treffer*(1-P.deckung.basis)*KH.faktor*sf(H)); if(h<0.05)continue;
         const rettung=Pt.stand<Pt.stand0*0.3;
@@ -84815,6 +85783,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       for(const x of angriffe){
         const {A,ziel,schwach}=x;
         if(x.heilen)continue;
+        if(KLA&&klZ(A).taumelT===t)continue;   // K4: wer taumelt, verliert seine Aktion (auch Anlauf und Schuss)
         if(HIND&&!x.rueck&&!x.kite){
           // P9 DECKUNG UND DURCHBRUCH: ein Schlag oder Schuss, dessen Linie eine intakte Pappe kreuzt, trifft die Pappe statt des Ziels; wer vor einer Pappe steht und nicht herumkommt, schlaegt sie ein.
           const kr=x.reicht?kzwWandKreuzung(HIND,A,ziel):(x.wandSchlag&&kzwWandIntakt(HIND.waende[x.wandSchlag.wi],x.wandSchlag.j)?{wi:x.wandSchlag.wi,j:x.wandSchlag.j}:null);
@@ -84861,9 +85830,16 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           ereignisse.push({typ:"abfang", wer:D.idx, ziel:ziel.idx, von:A.idx, wucht:r10(dmg)});
           tdmBegegnungLegen("hilfe",D,ziel);   // B4: Nachlese (Abfaenger = Helfer, Schuetzling = Empfaenger)
         }
+        let kl=null;
+        if(KLA){ kl=klTreffer(A,Zi); dmg*=kl.mal; klZ(Zi).treffT=t; }   // K4: Ruestung gegen Durchdringung (Tabellenwert), Treffer unterbricht die Ruhe-Heilung
         Zi.stand-=dmg; A.wert+=dmg; A.st.wucht+=dmg; A.st.treffer++;
         const m=schadenJe.get(Zi)||new Map(); m.set(A,(m.get(A)||0)+dmg); schadenJe.set(Zi,m);
         ereignisse.push({typ:schwach?"schwachstelle":"treffer", wer:A.idx, ziel:Zi.idx, wucht:r10(dmg)});
+        // K4 TAUMELN: nur ein Treffer mit Durchdringung 3, der nicht tot macht, mit 12 %; dann ein Takt ohne Aktion, danach vier Takte immun.
+        if(kl&&kl.d===3&&Zi.stand>0&&!Zi.raus){
+          const zz=klZ(Zi);
+          if(zz.immunBis<t&&wurf(A.idx*16+7,t,KL.taumelZweck)<KL.taumelP){ zz.taumelT=t+1; zz.immunBis=t+1+KL.immunTakte; ereignisse.push({typ:"taumeln", wer:A.idx, ziel:Zi.idx}); }
+        }
       }
       // P9 STACHELFALLE: im Ausloese-Takt trifft sie jeden, der am Ende des Taktes in der Ellipse steht (auch das eigene Team); mit Chance (Klugheit) springt einer ueber die Stacheln (bleibt stehen, nimmt keinen Schaden; nie ein Ortswechsel nach den Schlaegen: Bild = Wertung). Kein Schuetze: ein Fall daran gibt keinen Punkt.
       if(HIND&&kzwFalleAuslosen(t)){
@@ -84946,6 +85922,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(p&&p.beziehungen&&typeof p.beziehungen==="object")kf.beziehung=p.beziehungen;   // P8c: Freund/Rivale (optional, -1..1 je Name); heute ohne Datenquelle
         if(tdmSchiriAktiv())TDM_SCH_DI.set(kf,kontaktProfil(p,kf.pers).di);   // P10: Regler Disziplin fuer die Foul-Neigung
         if(tdmKoerperAktiv())kf.rolle=tdmKoerperRolleVon(p);   // P8a: nahkampf|fernkampf|magie|heiler|assassine (am Kaempfer, nicht im Protokoll)
+        if(kampfLeichtAktiv())klZ(kf).reg=klLebensRegen(gehoben(p),kf.eigOhneMutator);   // K4: Lebens-Regeneration (nur unter dem Stempel kampfLeicht)
         kaempfer.push(kf);
       });
     });
@@ -85320,6 +86297,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       case "schutz-ende": return R.g.gefecht.regel.schutz;
       case "ko": return 0.98;
       case "rempler": return 0.5;   // P8a: beim Ankommen, vor den Schlaegen
+      case "regen": return 0.02;    // K4: Selbstheilung am Taktanfang, vor den Schlaegen (Lebensleiste der Anzeige stimmt mit dem Rechenstand ueberein)
       case "zielwechsel": return 0.3;
       case "rueckzug": case "ausweichen": return 0.35;   // P8c: beim Loslaufen, vor den Schlaegen
       // P9: Wand wie ein Schlag des Angreifers (bricht kurz danach), Falle: Warnung am Anfang, Ausloesen nach dem Laufen, Treffer danach, Hinaushuepfen davor
@@ -85796,6 +86774,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       }
       case "daneben": { const A=U_(e.wer), Z=U_(e.ziel); if(A){A.tgt=Z; if(!still)A.lunge=0.16;} tdmKoerperSchlag(e,A,Z,still); break; }
       case "rempler": tdmKoerperRempler(e,still); break;   // P8a
+      case "regen": for(const [i,h] of e.l){ const Z=U_(i); if(Z&&!Z.down)Z.hp=Math.min(Z.max,Z.hp+h); } break;   // K4: Selbstheilung (Lebensleiste steigt, keine Schwebeschrift: es sind kleine Schritte)
+      case "taumeln": { const A=U_(e.wer), Z=U_(e.ziel);   // K4: ein schwerer Treffer (Durchdringung 3) laesst taumeln: Einblender, Stoss-Strich vom Angreifer zum Ziel, Kamera haelt ueber die Treffer-Regie
+        if(A&&Z&&!Z.down&&!still){ schwebe({x:Z.x,y:Z.y-52,txt:"taumelt",life:1.3,crit:true}); tdmKoerperFxLegen({typ:"rempler", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:560, farbe:"#f6e08a"});
+          feedEreignis(Z.side,Z.n+" taumelt unter dem Schlag von "+A.n+" und verliert den nächsten Zug."); }
+        break; }
       case "heilen": tdmKoerperHeilen(e,still); break;      // P8b
       case "abfang": tdmKoerperAbfang(e,still); break;      // P8b
       case "zielwechsel": tdmKoerperZielwechsel(e,still); break;
@@ -86010,6 +86993,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // <hash-aus> B4 (15.12.): Lesesonde fuer Faden, Einblender und Schwebetexte (Aufnahme und Sichtpruefung);
     // <hash-aus> P10 (15.12.): Schiri im TDM (82-05): Hebel `tdmSchiri("an"|"aus"|null)` (gibt den Stand davor zurueck), Lesesonde der Anzeige, Paritaetssonde zum Kern.
     tdmSchiriErzwinge:(an)=>{ const vorher=TDM_SCHIRI_ERZWINGE; TDM_SCHIRI_ERZWINGE=!!an; return vorher; },   // nur fuer Bilder: erzwingt den ersten Platzverweis
+    kampfLeicht:(v)=>{ const vorher=KAMPF_LEICHT_EXPLIZIT; KAMPF_LEICHT_EXPLIZIT=(v==="an"||v==="aus")?v:null; return vorher; },   // K4: Messhebel Ruestung/Taumeln/Selbstheilung
     tdmSchiri:(v)=>{ const vorher=TDM_SCHIRI_EXPLIZIT; TDM_SCHIRI_EXPLIZIT=(v==="an"||v==="aus")?v:null; return vorher; },
     tdmSchiriStand,
     tdmSchiriKern:tdmSchKernSonde,

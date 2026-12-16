@@ -670,6 +670,9 @@ table.kpt-kt {
   gap: calc(1.4 * var(--ku));
   align-items: flex-start;
 }
+.kpt-kachel-leer > .kpt-tafel {
+  align-self: stretch;
+}
 .kpt-tafel {
   background: linear-gradient(180deg, var(--flaeche-2), var(--flaeche-1));
   border: 1px solid var(--linie);

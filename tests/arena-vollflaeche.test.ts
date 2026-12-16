@@ -108,7 +108,11 @@ describe("Vertraege Host / CSS / Motor", () => {
   it("kein alter Kasten „Battle Arena · …“ mit eigenem Quick-Sim ueber der Buehne", () => {
     expect(host).not.toContain("oly-arena-spieltag-quicksim");
     expect(host).not.toContain("oly-arena-spieltag-kopf");
-    expect(host).toContain('data-testid="oly-arena-buehne-quicksim"');
+    // Quick-Sim steht seit 16.12. als Knopf in der Bedienleiste des HUD (Spieltag und Testansicht), der Host reicht nur die Funktion.
+    const hud = readFileSync(path.join(wurzel, "app/foundation/battle-arena/ArenaHudErlebnis.tsx"), "utf8");
+    expect(hud).toContain('data-testid="oly-arena-buehne-quicksim"');
+    expect(host).toContain("onQuickSim={quickSimMitStart}");
+    expect(host).toContain("onQuickSim={starteQuickSim}");
   });
   it("Seitenmodus im Spieltag klappt die Arena zu einer Zeile zusammen (kein eingebettetes Alt-Layout)", () => {
     expect(buehne).toContain('data-seite-zu={seiteZu ? "1" : "0"}');
@@ -129,5 +133,16 @@ describe("Vertraege Host / CSS / Motor", () => {
     expect(motor).toContain("scharf=cx?leinwandScharf(cv,cx):null;");
     expect(motor).toContain("cvScharf.pruefe()");
     expect(html).toContain('<canvas id="cv" width="1240" height="470">');
+  });
+  // 16.12. (Chris): Startkamera, einzeilige Leiste und Karte ohne Ueberdeckung in der Testansicht (Zeitfahren)
+  it("Zeitfahren-Kamera steht vor dem Start auf der Aufstellung, die Karte weicht der Spielerkarten-Spalte, die Testleiste bleibt einzeilig", () => {
+    const wurzel2 = path.resolve(__dirname, "..");
+    const iso = readFileSync(path.join(wurzel2, "arena-engine/61-09-zeitfahren-iso-welt.js"), "utf8");
+    expect(iso).toContain("if(rennT<=0&&LAEUFER&&LAEUFER.length)zfIsoKameraUpdate(1);");
+    expect(iso).toContain("zfIsoKartenSpalteUnten()");
+    expect(iso).toContain('.oly-hud-erlebnis .hud.kol.l');
+    const css = readFileSync(path.join(wurzel2, "app/foundation/battle-arena/arena-hud-erlebnis.css"), "utf8");
+    expect(css).toContain("flex-wrap:nowrap;white-space:nowrap");
+    expect(css).toContain("@media (max-width:2300px)");
   });
 });

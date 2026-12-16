@@ -9,6 +9,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { summeSpieltagBuchungen, spieltageDerSaison } from "@/lib/finance/finanzen-je-spieltag";
+import { resolveSeasonGuvForTeam } from "@/lib/finance/season-guv-resolver";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { gueltigerSponsorStempel, sponsorLeistungAktiv, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
 import { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/sponsor-offer-read";
@@ -136,15 +137,20 @@ export type SponsorUebersicht = {
     summeHeute: number;
     kosten: number;
     planEinnahmen: number;
-    /** GuV bei "alle auf Erwartungsrang": Grund + Farb-Mittel - (Kosten - Plan-Einnahmen) - Kader-Ersatz. */
+    /**
+     * Eigenes Team: die ECHTE Saison-GuV, dieselbe Zahl wie auf der Finanzen-Seite (`guvEcht: true`). Fremde Teams: Schaetzung "alle auf
+     * Erwartungsrang": Grund + Farb-Mittel - (Kosten - Plan-Einnahmen) - Kader-Ersatz (Chris 16.12.).
+     */
     guvBeiErwartung: number | null;
+    /** true = `guvBeiErwartung` ist die echte GuV des eigenen Teams, false = Modellschaetzung. */
+    guvEcht: boolean;
   }>;
   /**
    * SEITEN-PR (24.11.): beide Ligen mit dem Ergebnis "alle auf Erwartungsrang" (dieselbe Formel wie `liga_vergleich[].guvBeiErwartung`) und die Summe
    * der Grundbetraege je Liga; die Rechnungsansicht zeichnet daraus das Saeulenbild und das Verhaeltnis Liga 1 zu Liga 2.
    */
   ligaBilanz: {
-    teams: Array<{ teamId: string; teamName: string; kuerzel: string; liga: SponsorLiga; guvBeiErwartung: number; grund: number; grob: boolean }>;
+    teams: Array<{ teamId: string; teamName: string; kuerzel: string; liga: SponsorLiga; guvBeiErwartung: number; grund: number; grob: boolean; guvEcht: boolean }>;
     grundSummeJeLiga: { liga1: number; liga2: number };
   };
   rechnung: {
@@ -304,6 +310,10 @@ export function baueSponsorUebersicht(gameState: GameState, teamId: string): Spo
   const farbMittel = (4 * stand.farbTopf[liga - 1]!) / Math.max(1, ligaTeams.length);
   const kaderErsatzJeTeam = stand.rechnung.kaderErsatz / Math.max(1, Object.keys(stand.teams).length);
   const nebelAn = !isScoutingNebelAus(gameState);
+  // Chris 16.12.: das eigene Team zeigt hier die ECHTE GuV (dieselbe Funktion wie die Finanzen-Seite, ohne Kader-Ersatz und ohne Bremse),
+  // fremde Teams bleiben die Modellschaetzung. Ohne GuV (kein Ergebnis) faellt die Zeile auf die Schaetzung zurueck.
+  const eigeneGuv = resolveSeasonGuvForTeam(gameState, teamId)?.guv;
+  const eigeneGuvEcht = typeof eigeneGuv === "number" && Number.isFinite(eigeneGuv) ? runde1(eigeneGuv) : null;
   const grob5 = (v: number) => Math.round(v / 5) * 5;
   const liga_vergleich = ligaTeams
     .map((x) => {
@@ -330,7 +340,13 @@ export function baueSponsorUebersicht(gameState: GameState, teamId: string): Spo
         summeHeute: runde1(grund + l + f + z.betrag),
         kosten: fremd ? grob5(x.kosten) : runde1(x.kosten),
         planEinnahmen: fremd ? grob5(x.planEinnahmen) : runde1(x.planEinnahmen),
-        guvBeiErwartung: fremd ? null : runde1(grund + farbMittel - (x.kosten - x.planEinnahmen) - kaderErsatzJeTeam),
+        guvBeiErwartung:
+          x.teamId === teamId && eigeneGuvEcht != null
+            ? eigeneGuvEcht
+            : fremd
+              ? null
+              : runde1(grund + farbMittel - (x.kosten - x.planEinnahmen) - kaderErsatzJeTeam),
+        guvEcht: x.teamId === teamId && eigeneGuvEcht != null,
       };
     })
     .sort((a, b) => (a.platz ?? 99) - (b.platz ?? 99) || a.teamName.localeCompare(b.teamName));
@@ -348,8 +364,11 @@ export function baueSponsorUebersicht(gameState: GameState, teamId: string): Spo
         grund,
         // Scouting-Nebel: fremde Teams rechnen mit den auf 5 C gerundeten Kosten (wie `liga_vergleich`), die Saeule ist dann eine Naeherung.
         grob: x.teamId !== teamId && nebelAn,
+        guvEcht: x.teamId === teamId && eigeneGuvEcht != null,
         guvBeiErwartung:
-          x.teamId !== teamId && nebelAn
+          x.teamId === teamId && eigeneGuvEcht != null
+            ? eigeneGuvEcht
+            : x.teamId !== teamId && nebelAn
             ? runde1(grund + farbMittelJeLiga(x.liga) - (grob5(x.kosten) - grob5(x.planEinnahmen)) - kaderErsatzJeTeam)
             : runde1(grund + farbMittelJeLiga(x.liga) - (x.kosten - x.planEinnahmen) - kaderErsatzJeTeam),
       };

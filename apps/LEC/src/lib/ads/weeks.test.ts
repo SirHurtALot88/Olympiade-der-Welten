@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, buildWeekReview, isoWeek, lastCompleteWeekStart, missingWeekStarts, rateAt, rateChangesInWeek, setRateStats, sumStats, weekLabel, weekRange, actualRate, clickRate, pctChange, type ChangeEffect, type WeekStats } from "./weeks";
+import { addDays, buildWeekReview, isoWeek, lastCompleteWeekStart, meanRate, missingWeekStarts, rateAt, rateChangesInWeek, setRateStats, sumStats, weekLabel, weekRange, actualRate, clickRate, pctChange, type ChangeEffect, type WeekStats } from "./weeks";
 
 const st = (o: Partial<WeekStats> = {}): WeekStats => ({ adImpressions: 1000, adClicks: 30, adSold: 5, organicSold: 3, organicImpressions: 2000, adRevenue: 100, adFees: 9, ...o });
 
@@ -46,6 +46,15 @@ describe("Satzverlauf", () => {
     expect(rateAt(h, new Date("2026-12-01T00:00:00Z"))).toBe(9);
     expect(rateAt(h, new Date("2026-12-05T00:00:00Z"))).toBe(8);
     expect(rateAt(h, new Date("2026-12-31T00:00:00Z"))).toBe(7);
+  });
+  it("Wochenmittel des Satzes: zeitgewichtet, ohne Änderung der Satz selbst, Zeitraum ohne Dauer = Satz zum Beginn", () => {
+    const von = new Date("2026-12-07T00:00:00Z");
+    const bis = new Date("2026-12-14T00:00:00Z");
+    // Änderung 8 -> 7 am Mittwoch 09.12. 10:00: 58 von 168 Stunden mit 8 %, 110 mit 7 %
+    expect(meanRate(h, von, bis)).toBeCloseTo((8 * 58 + 7 * 110) / 168, 6);
+    expect(meanRate(h, new Date("2026-12-10T00:00:00Z"), new Date("2026-12-13T00:00:00Z"))).toBe(7);
+    expect(meanRate(undefined, von, bis)).toBe(9);
+    expect(meanRate(h, von, von)).toBe(8);
   });
   it("Änderungen der Woche netto: Hin-und-zurück zählt nicht, Änderung vor/nach der Woche zählt nicht", () => {
     const map = new Map([
