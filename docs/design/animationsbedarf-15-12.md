@@ -241,6 +241,8 @@ Summe bis einschließlich P4: **rund 135 Generationen (2,7 % des Monatsbudgets).
 
 ---
 
+**Entscheidung (laut Koordinator, 16.12.): Chris hat am 15.12. entschieden, dass die Animationen der Stufe 1 (Jubel, Sprung, Schwung, Sitzen) später kommen.** Bis dahin wird keine Figuren-Animation bestellt. Das Dokument bleibt die Grundlage für den Start.
+
 ## 8. Chris' Rückfragen vom 15.12. (13:01) und Antworten
 
 **Entscheidungen von Chris:** Menschenkader immer zuerst (gesetzt). Die schrägen Bilder (Diagonalen) sollen nachgeholt werden, das läuft als eigener Auftrag (Abschnitt 5.4 liefert die Zahlen). Die rund 400 Spieler ohne PixelLab-Figur bleiben vorerst liegen.
