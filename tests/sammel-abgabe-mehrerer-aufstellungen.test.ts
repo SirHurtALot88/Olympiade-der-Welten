@@ -45,9 +45,9 @@ describe("Die Sammelroute hat einen Aufrufer in der Oberflaeche (F14)", () => {
       resolve(process.cwd(), "app/foundation/legacy-lineup-lab/LegacyLineupLabClient.tsx"),
       "utf8",
     );
-    // Der Einzelweg zeigt "Formkarte(n) gesetzt · Kapitän gesetzt" bzw. "WEDER … NOCH …". Der
+    // Der Einzelweg zeigt "Formkarte(n) gesetzt · Kapitän gesetzt" bzw. „Keine Formkarte, kein Kapitän“. Der
     // Sammel-Dialog nagelt MEHR fest und darf deshalb nicht die schwaechere Rueckfrage sein.
-    expect(quelltext).toContain("WEDER Formkarte NOCH Kapitän");
+    expect(quelltext).toContain("keine Formkarte, kein Kapitän");
     // Und die Liste kommt aus `commitments` — dort legt die Route genau die Teams ab, die sie auch
     // schreiben wird. Ueber den lokalen Stapel zu zaehlen kuendigte Teams als "wird festgelegt" an,
     // die gleich abgelehnt werden.
