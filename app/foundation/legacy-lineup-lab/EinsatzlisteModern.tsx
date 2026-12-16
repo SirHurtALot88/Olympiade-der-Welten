@@ -122,6 +122,17 @@ const SPERRTEXT: Record<string, string> = {
   slot_rule_not_fulfilled: "kein Wert hier",
 };
 
+/** Ausfall-Zeichen (16.12.): rotes Kreuz = verletzt, rote Karte = gesperrt (Karten-Sperre). Nur Anzeige. */
+function AusfallZeichen({ gesperrt, klasse = "", testid }: { gesperrt: boolean; klasse?: string; testid?: string }) {
+  return gesperrt ? (
+    <span className={`elm-aus elm-aus--karte ${klasse}`} role="img" aria-label="Gesperrt" data-bc-tip="Gesperrt (Rote Karte oder fünf Gelbe): nicht einsetzbar, Training läuft weiter" data-testid={testid} />
+  ) : (
+    <span className={`elm-aus elm-aus--kreuz ${klasse}`} role="img" aria-label="Verletzt" data-bc-tip="Verletzt: nicht einsetzbar" data-testid={testid}>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v4h4v4h-4v4H6v-4H2V6h4z" fill="#fff" /></svg>
+    </span>
+  );
+}
+
 function Por({ url, name, klasse }: { url?: string | null; name: string; klasse: string }) {
   const [fehler, setFehler] = useState(false);
   return (
@@ -623,6 +634,8 @@ export default function EinsatzlisteModern(props: Props) {
     wert: number | null;
     delta: number | null;
     sperre: string | null;
+    /** Verletzt oder Karten-Sperre (Ausfall-Zeichen). */
+    ausfall: boolean;
     platz: string | null;
     disz: number | null;
     last: number | null;
@@ -646,6 +659,7 @@ export default function EinsatzlisteModern(props: Props) {
           wert,
           delta: wert != null && fokusWert != null && fokusBesetzer && fokusBesetzer !== id ? Number((wert - fokusWert).toFixed(1)) : null,
           sperre: hart,
+          ausfall: grund === "player_injured_unavailable",
           platz: platzVonSpieler.get(id) ?? null,
           disz: fokusSlot ? eignung(id, fokusSlot.disciplineSide) : null,
           last: eintrag.player.fatigueCount ?? null,
@@ -1266,7 +1280,7 @@ export default function EinsatzlisteModern(props: Props) {
     const vsLast = vorschauId ? belastungFuer(vorschauId, slot.key) : null;
     const vsWert = vorschauId ? platzWert(vorschauId, slot.key) : null;
     const vsSpielbar = vorschauId ? kannSpielen(vorschauId, slot.key) : false;
-    const klassen = ["elm-slot", id ? "" : "is-offen", ist ? "is-gew" : "", zieht && kannBedienen ? "is-ziel" : "", hatFehler ? "is-fehl" : "", vorschauId ? "has-vs" : ""].filter(Boolean).join(" ");
+    const klassen = ["elm-slot", id ? "" : "is-offen", ist ? "is-gew" : "", zieht && kannBedienen ? "is-ziel" : "", hatFehler ? "is-fehl" : "", id !== "" && verletzte.has(id) ? "is-verl" : "", vorschauId ? "has-vs" : ""].filter(Boolean).join(" ");
     return (
       <div
         key={slot.key}
@@ -1306,6 +1320,7 @@ export default function EinsatzlisteModern(props: Props) {
           }
         }}
       >
+        {id !== "" && verletzte.has(id) ? <AusfallZeichen gesperrt={Boolean(karte?.gesperrt)} klasse="elm-aus--slot" testid={`elm-ausfall-${slot.key}`} /> : null}
         {istGold ? <i className="elm-slot__raute" data-bc-tip="Bestbesetzung: So stellt die beste Verteilung des ganzen Kaders diesen Platz." /> : null}
         {verschenkt ? <i className="elm-slot__raute is-leer" data-bc-tip={`Bestbesetzung verschenkt: Diese Besetzung kostet die Gesamtverteilung ${f1(kosten)}.`} /> : null}
         {karte && !porträtUrlFuer(karte.id, karte.portraitUrl) ? <FeldFigur spielerId={karte.id} blick="east" klasse="elm-slot__fig" /> : null}
@@ -1425,7 +1440,12 @@ export default function EinsatzlisteModern(props: Props) {
     {
       key: "por",
       breite: "32px",
-      render: (z) => <Por klasse="elm-kz__por" url={z.karte.portraitUrl} name={z.karte.name} />,
+      render: (z) => (
+        <span className="elm-kz__porw">
+          <Por klasse="elm-kz__por" url={z.karte.portraitUrl} name={z.karte.name} />
+          {z.ausfall ? <AusfallZeichen gesperrt={Boolean(z.karte.gesperrt)} klasse="elm-aus--kader" testid={`elm-kader-ausfall-${z.id}`} /> : null}
+        </span>
+      ),
     },
     {
       key: "name",

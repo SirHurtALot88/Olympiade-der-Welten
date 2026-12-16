@@ -79994,6 +79994,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const bar=el("div","kbar"+(u.leiste&&u.leiste.art==="puste"?" puste":""));
         const f=el("s"); f.style.width=Math.max(0,Math.min(100,anteil*100))+"%";
         if(u.leiste&&u.leiste.art==="puste")f.className=u.leiste.leer?"leer":(anteil<0.2?"knapp":"");
+        // BESCHRIFTUNG (Chris, 16.12.: "hier muss noch klar sein was die beiden Balken sind"): Etikett am Balkenende (CSS
+        // `data-etikett`), Hover nennt Wert und Bedeutung. Reine Anzeige.
+        if(u.leiste&&u.leiste.art==="puste"){
+          bar.setAttribute("data-etikett","Puste");
+          bar.title="Puste (Ausdauer): "+Math.round(anteil*100)+" %"+(u.leiste.leer?" · leer":"");
+        }
         bar.appendChild(f); k.appendChild(bar);
         // FORTSCHRITTSBALKEN, zweite Leiste, nur auf der Bahn (Chris' Fund 22.09., s.
         // Kommentar an der Feldbelegung oben): eigene Zeile statt die Puste-Leiste zu
@@ -80004,7 +80010,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           const fbar=el("div","kbar fortschritt");
           const ff=el("s"); ff.style.width=Math.max(0,Math.min(100,u.fortschritt*100))+"%";
           fbar.appendChild(ff);
-          fbar.title="Fortschritt: "+Math.round(u.fortschritt*100)+" %";
+          fbar.title="Strecke: "+Math.round(u.fortschritt*100)+" % des Weges geschafft";
+          fbar.setAttribute("data-etikett","Strecke");
           k.appendChild(fbar);
         }
         // K4 -- SPECTATOR-KARTEN JE KAEMPFER (Broadcast-Optik-Recherche 27.09., Abschnitt
