@@ -84,26 +84,39 @@ export function ligaFarbe(wert: number, feld: readonly number[] | undefined): Ei
 }
 
 /**
- * Vergleichsfeld je Disziplin: die Eignungswerte aller Spieler, die in Kadern der Liga von `teamId` stehen
- * (ohne Ligatrennung: aller Kader). Verletzte zaehlen mit, es geht um die Staerke der Liga, nicht um den Spieltag.
+ * Vergleichsfeld je Disziplin (Chris 16.12.): die Eignungswerte der sechs besten Spieler JEDES Kaders der Liga von `teamId`
+ * (ohne Ligatrennung: aller Kader). Genau diese Menge steht in den Depth-Chart-Zellen, also vergleicht jede Zelle mit
+ * Gleichem: Blau heisst Spitze unter den Besten der Liga, Rot heisst schwach unter den Besten. Frueher zaehlte das ganze Feld
+ * aller Kaderspieler mit; dann war jede Zelle eines Kaders (er zeigt ja nur seine Besten) blau oder gruen und nie rot.
+ * Verletzte zaehlen mit, es geht um die Staerke der Liga, nicht um den Spieltag.
  */
 export function ligaFelder(gameState: Pick<GameState, "players" | "rosters" | "disciplines" | "seasonState">, teamId: string): Map<string, number[]> {
   const tier = isLeagueSplitActive(gameState as GameState) ? getLeagueOf(gameState as GameState, teamId) : null;
   const erlaubt = tier ? new Set(getLeagueTeamIds(gameState as GameState, tier)) : null;
   const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
   const gesehen = new Set<string>();
-  const felder = new Map<string, number[]>();
+  const jeKader = new Map<string, Map<string, number[]>>();
   for (const eintrag of gameState.rosters) {
     if (erlaubt && !erlaubt.has(eintrag.teamId)) continue;
     if (gesehen.has(eintrag.playerId)) continue;
     gesehen.add(eintrag.playerId);
     const spieler = spielerVon.get(eintrag.playerId);
     if (!spieler) continue;
+    const kader = jeKader.get(eintrag.teamId) ?? new Map<string, number[]>();
+    jeKader.set(eintrag.teamId, kader);
     for (const [id, roh] of Object.entries(spieler.disciplineRatings ?? {})) {
       if (!endlich(roh)) continue;
-      const liste = felder.get(id) ?? [];
+      const liste = kader.get(id) ?? [];
       liste.push(roh);
-      felder.set(id, liste);
+      kader.set(id, liste);
+    }
+  }
+  const felder = new Map<string, number[]>();
+  for (const kader of jeKader.values()) {
+    for (const [id, werte] of kader) {
+      const feld = felder.get(id) ?? [];
+      feld.push(...werte.sort((x, y) => y - x).slice(0, DEPTH_PLAETZE));
+      felder.set(id, feld);
     }
   }
   return felder;
