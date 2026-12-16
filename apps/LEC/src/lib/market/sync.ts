@@ -12,6 +12,7 @@ import {
   cardmarketPfadFuerProdukt,
   resolveMarket,
   type CmPrice,
+  type MarketResolution,
   type CmProduct,
   type RarityMap,
 } from "./catalog";
@@ -109,7 +110,8 @@ export async function syncMarketPrices(prisma: PrismaClient, fetchFn: typeof fet
     if (corrected) report.nameCodeKonflikt.korrigiert++;
     // Bestaetigte Korrektur: Marktwert fuer die richtige Seltenheit (und ggf. den richtigen Code) statt der Angabe im Titel
     const titel = korr ? `Yu-Gi-Oh! ${code ?? ""} ${korr.seltenheit} NM` : a.nameRaw;
-    const r = resolveMarket(index, code, titel, RARITY_MAP);
+    const festPreis = korr?.produkt ? index.prices.get(korr.produkt) : undefined;
+    const r: MarketResolution = festPreis ? { quality: "eindeutig", idProduct: korr!.produkt!, price: festPreis, how: "seltenheit" } : resolveMarket(index, code, titel, RARITY_MAP);
     if (r.quality === "eindeutig") {
       report.eindeutig++;
       if (r.how === "seltenheit") report.perSeltenheit++;
