@@ -164,9 +164,10 @@ export function buildHomePlayerCardsFromRoster(input: {
         player: row.player,
         rosterEntry: row.entry,
       });
+      // EIN Marktwert: live aus den Attributen (siehe `getRosterEntryDisplayMarketValue`), nicht die Abschrift am Kaderplatz.
       const marketValue =
-        normalizeVisibleRosterMoney(row.entry.currentValue ?? row.entry.purchasePrice ?? null, economy.marketValue) ??
         economy.marketValue ??
+        normalizeVisibleRosterMoney(row.entry.currentValue ?? row.entry.purchasePrice ?? null, null) ??
         null;
       const rating = playerRatingsById.get(row.player.id) ?? null;
       const seasonPerformance = playerSeasonPerformanceMap.get(row.player.id) ?? null;
