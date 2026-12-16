@@ -111,7 +111,6 @@ export default function SponsorenModern({
         wappen={wappen}
         wappenAlt={teamName}
         dachzeile={<>{u.gebuchteSpieltage <= 0 ? "Vor Spieltag 1" : `Nach Spieltag ${u.gebuchteSpieltage} von ${u.spieltage}`}</>}
-        titel="Sponsoren"
         untertitel={
           <>
             <b className="bc-t">{teamName}</b> · Liga {u.liga} · {platzText} · Erwartung <b className="bc-t">{erwText}</b>
