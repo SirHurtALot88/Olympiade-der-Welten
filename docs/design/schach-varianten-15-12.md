@@ -91,7 +91,9 @@ Chris 12:12: „Duelle an den Brettern, bei 6 Spielern zwei Bretter zugleich.“
 - **C wird Brettduelle:** zwei Bretter zugleich, jeder spielt sein eigenes Duell, Wartende folgen in Wellen (12:12, 12:19: „eigentlich gar nicht schlecht“).
 - **Wartende** nerven, schubsen sich, sehen brav zu oder lernen Spielzüge, damit auch nettere Charaktere etwas zu tun haben, wenn sie sich nicht wehren müssen (Abschnitt „Was die Wartenden tun“).
 - **Alle Momente** (A, B, C) werden mitgenommen.
-- Stand: nur Mockup und Doku, kein Bau, keine Messung, kein Mockup-Umbau. Chris antwortet künftig im jeweiligen Thread, der Koordinator sammelt und plant den Bau gesammelt. **Vorläufig (Koordinator 16.12.):** Es gilt der Dreck-Katalog (PR #2362): Der Störer bekommt Gelb, die Strafe hängt vom Schiri ab. „Spielzüge lernen“ kommt nur nach Messung und Chris' Ja. Beide Fragen nimmt der Koordinator in den gesammelten Bau mit.
+- Stand: nur Mockup und Doku, kein Bau, keine Messung, kein Mockup-Umbau. Chris antwortet künftig im jeweiligen Thread, der Koordinator sammelt und plant den Bau gesammelt. **Chris 16.12. 12:17:** (1) Der Störer **kann auch Punkte verlieren, wenn der Schiri es so auslegt** (Gelb mit Zeitgutschrift bleibt der Normalfall). (2) „Spielzüge lernen“ **darf einen kleinen Vorteil bringen**, wenn der Wartende sich darauf konzentrieren kann, aber nicht zwangsläufig: Er braucht Auffassungsgabe (**Awareness, Intelligence**). **Determination oder Will** helfen den aktiven Spielern, sich nicht ablenken zu lassen. Matrix bleibt gesperrt: Die Wirkung hängt an den schon für Schach gezählten Attributen, neue Gewichte nur über einen Override auf tieferer Ebene, Messung nur nach Chris\' Ja.
+
+**Vorläufig (Koordinator 16.12.):** Es gilt der Dreck-Katalog (PR #2362): Der Störer bekommt Gelb, die Strafe hängt vom Schiri ab. „Spielzüge lernen“ kommt nur nach Messung und Chris' Ja. Beide Fragen nimmt der Koordinator in den gesammelten Bau mit.
 
 ## Zum Mockup selbst
 
