@@ -351,6 +351,22 @@
 .oly-arena-buehne-bedien .ohe-groesse>.btn.an{background:rgba(240,195,90,.2);color:var(--gold);border-color:rgba(240,195,90,.55)}
 .oly-arena-buehne-bedien .ohe-groesse>.btn.an kbd{color:var(--gold);border-color:rgba(240,195,90,.5)}
 .oly-arena-buehne-bedien .ohe-groesse>.btn kbd{display:inline-block!important;font-variant-numeric:tabular-nums}
+/* TESTANSICHT (16.12., Battle Arena ohne Spieltag): dort gibt es keinen Bedien-Platz oben; die HUD-Knoepfe bleiben in der Leiste des Motors und brauchen dieselben Masse und Farben. */
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien{--gold:#f0c35a;--tinte:#eef2f8;--leise:#9aa7ba;--stumm:#66738a;--creme:#f4e6c4;--linie:rgba(244,230,196,.13);--linie-2:rgba(244,230,196,.30);--flaeche-3:#1a2231;--zahl:var(--schrift-zahl,"Barlow Condensed"),"Roboto Condensed","Arial Narrow",Arial,sans-serif}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien{display:inline-flex;align-items:center;gap:4px;margin-left:4px;padding-left:10px;border-left:1px solid var(--linie)}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien .ohe-tr,.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien .ohe-grp{display:none}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien>.btn{padding:0 9px;gap:5px}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien>.btn>span{display:inline-flex;align-items:center;gap:5px}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien .ohe-ic{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien kbd{font:600 11px/1 var(--zahl);color:var(--stumm);border:1px solid var(--linie-2);border-radius:3px;padding:2px 4px;letter-spacing:0;margin:0}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien>.btn.an{background:rgba(240,195,90,.2);color:var(--gold);border-color:rgba(240,195,90,.55)}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien>.btn.an kbd{color:var(--gold);border-color:rgba(240,195,90,.5)}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-hud-erlebnis-bedien>.ohe-groesse{position:relative;display:inline-flex}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .ohe-groesse>.btn{padding:0 9px;gap:5px}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .ohe-groesse>.btn>span{display:inline-flex;align-items:center;gap:5px}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .ohe-groesse>.btn.an{background:rgba(240,195,90,.2);color:var(--gold);border-color:rgba(240,195,90,.55)}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .ohe-groesse>.btn.an kbd{color:var(--gold);border-color:rgba(240,195,90,.5)}
+.oly-arena-buehne[data-voll="1"][data-spieltag="0"] .ohe-groesse>.btn kbd{display:inline-block!important;font-variant-numeric:tabular-nums}
 .ohe-groesse-pop{position:fixed;z-index:2000;width:260px;padding:12px 14px 14px;border-radius:10px;--linie-2:rgba(244,230,196,.30);--gold:#f0c35a;--creme:#f4e6c4;--tinte:#eef2f8;--leise:#9aa7ba;--stumm:#66738a;--acht:#f3b54a;--glas2:rgba(18,24,36,.96);--zahl:var(--schrift-zahl,"Barlow Condensed"),"Roboto Condensed","Arial Narrow",Arial,sans-serif;
   background:var(--glas2);border:1px solid var(--linie-2);box-shadow:0 10px 30px rgba(0,0,0,.55);font-family:var(--zahl);color:var(--tinte);text-transform:none;letter-spacing:0;text-align:left}
 .ohe-groesse-pop .ohe-groesse-kopf{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}

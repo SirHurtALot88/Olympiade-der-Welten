@@ -1030,6 +1030,15 @@ export default function FoundationBattleArenaHost({
   aktuelleDisziplinRef.current = spieltagDisziplinId;
   const gesetzteDisziplinRef = useRef<string | null>(null);
   const [motorBereit, setMotorBereit] = useState(false);
+  // TESTANSICHT (16.12.): das HUD braucht den Motor-Container als Wert, nicht als Ref (sonst bekaeme es beim ersten Zeichnen null und
+  // lief nie an); nach dem Einhaengen des Containers einmal nachziehen.
+  const [testContainer, setTestContainer] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (containerRef.current !== testContainer) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setTestContainer(containerRef.current);
+    }
+  });
   const onEndeRef = useRef(spieltag?.onEnde ?? null);
   onEndeRef.current = spieltag?.onEnde ?? null;
   const [spultVor, setSpultVor] = useState(false);
@@ -1866,6 +1875,25 @@ export default function FoundationBattleArenaHost({
         }`}
       >
         {gerenderterKader ? <div ref={containerRef} style={{ marginTop: 14 }} /> : null}
+        {/* HUD „SPIELERLEBNIS“ AUCH IN DER TESTANSICHT (16.12.): ohne ihn fehlen hier Etappentafel, Rangband, Gesamtwertung und Endstand der
+            Zeitfahren-Rundfahrt, die der Motor rechnet (zf.rundfahrt), aber nur dieses HUD zeichnet. Wie im Spieltag: er liest den Motor und
+            haengt sich in dessen Buehne; Kontext (Tabelle, gebuchte PP) gibt es in der Testansicht nicht, daher `kontext={null}`. Reine Anzeige. */}
+        {gerenderterKader && testContainer ? (
+          <ArenaHudErlebnis
+            container={testContainer}
+            gameState={gameState}
+            disciplineId="time-trial"
+            matchdayId={null}
+            heimTeamId={gerenderterKader.heimTeamId}
+            gastTeamId={gerenderterKader.gastTeamId}
+            ownTeamId={activeManagerTeamId ?? null}
+            heimKader={gerenderterKader.heimKader}
+            gastKader={gerenderterKader.gastKader}
+            kontext={null}
+            disziplinName="Battle Arena · Test"
+            wiedergabe={null}
+          />
+        ) : null}
       </ArenaVollflaecheBuehne>
 
       <section className="panel" style={{ marginTop: 14 }}>
