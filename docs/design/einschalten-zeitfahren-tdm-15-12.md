@@ -44,6 +44,7 @@ Schiri im Zeitfahren (#2357) und im TDM (Baustein P10) sind gebaut, `OLY_SCHIRI`
 1. Schiri-Anzeige in der Einsatzliste, Revanche nach Fouls (Beziehungs-Buchung), Schiri in Mini-DM.
 2. Kommentar im TDM (`KOM_DISZIPLINEN` kennt nur das Zeitfahren) und im Zeitfahren sechs fehlende Ereignisse (Windschatten, Ablösung, Angriff, Gesamtstand, Etappenwechsel).
 3. Effekt-Paket (#2327) in den Motor verdrahten: `fx_aufprall` im Zeitfahren, Geschosse und Einschläge im TDM.
+   **Stand 16.12.: TDM erledigt** (Modul 82-02, nur Anzeige): Geschoss je Waffe (Bogen/Armbrust = Bolzen, Schusswaffe = Kugel, Kanone = Kanonenkugel, Zauber/Stab/Instrument/Heilerkugel = Element der Figur aus `kampfrollen.json`, Tabelle `KAMPFELEMENT` im Generator, Heiler ohne Element Licht, sonst Arkan), Einschlag am Ziel bei Treffer (Element-Einschlag bzw. `fx_aufprall`), `fx_aufprall` auch bei jedem Nahkampf-Treffer, Schwachstelle 30 % größer; Fehlschuss fliegt weiter und blendet aus. Anker aus den deckenden Punkten gemessen (info.json hat bei Eis einen Anker außerhalb des Bildes). Tabelle `TDM_VFX` wird von `tests/tdm-effekte-tabelle.test.ts` gegen info.json geprüft. Aufnahme `scripts/aufnahme-tdm-effekte.mjs`. Offen: `fx_aufprall` im Zeitfahren.
 4. Lesbarkeit im TDM: Schwebetexte stapeln, zwei Knäuel in der Mitte, Namenskürzel.
 5. Support (Heilen, Abfangen, Anschieben, Führungsarbeit) ins Boxscore und die Spielerakte (nur Climbing füllt es heute).
 6. Beziehungen sichtbar in Spielerakte und Aufstellung (B3), Buchung der Schiri-Fouls und der Windschatten-/Ablöse-Begegnungen.
