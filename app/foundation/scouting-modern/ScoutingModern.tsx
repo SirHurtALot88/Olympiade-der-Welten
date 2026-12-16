@@ -359,7 +359,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
                 </div>
                 <div className="scm-tp">
                   <span>
-                    Merkliste<small>die obersten nicht fertigen Einträge</small>
+                    Gemerkte Spieler<small>die obersten nicht fertigen Einträge</small>
                   </span>
                   <b className="bc-t">+{scoutPipeline.wishlistTickGain} %</b>
                 </div>
@@ -412,9 +412,9 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
 
   /* ---- Wunschliste (Tabelle) */
   const liste = (
-    <section className="scm-pan scm-pan-mitte" data-testid="scouting-wunschliste" aria-label="Merkliste">
+    <section className="scm-pan scm-pan-mitte" data-testid="scouting-wunschliste" aria-label="Gemerkte Spieler">
       <div className="scm-pk">
-        <h2>Merkliste</h2>
+        <h2>Gemerkte Spieler</h2>
         <small>Reihenfolge = Priorität</small>
         <span className="sp" />
         <span className="zz">{kaufbereit} kaufbereit</span>
