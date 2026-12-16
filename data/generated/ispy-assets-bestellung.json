@@ -1,0 +1,134 @@
+{
+ "p_sternenuhr": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "an astronomical star clock puzzle machine: a large vertical bronze ring with engraved constellation marks and a glowing blue star in its centre, mounted on a round stone pedestal, with a small reading lectern with an open star chart on one side and a large brass gear wheel with a hand crank on the other side, faint blue glowing runes, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16601,
+  "zweck": "Sternenuhr (Typ 11, Spielweise A): grosses Raetsel mit zwei Plaetzen, Lese-Pult und Raederwerk",
+  "gen": [
+   176,
+   192
+  ],
+  "datum": "2026-12-16T22:19:36Z",
+  "gen_vorher": 1531.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1530.032,
+  "dateien": [
+   "p_sternenuhr.png"
+  ],
+  "groesse": [
+   176,
+   192
+  ]
+ },
+ "p_torkammer": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a heavy closed wooden gate with thick iron bands, a big iron lock plate and a keyhole in the middle, set into a short thick stone wall segment, the gate leaf is scratched and dented, seen diagonally from a corner, running from the lower left to the upper right, both the long front face and the short end face of the wall are visible, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16602,
+  "zweck": "Tor-Kammer (Typ 6, Spielweise B): massives Holz-Eisen-Tor zum Auframmen oder Aufschliessen",
+  "gen": [
+   192,
+   192
+  ],
+  "datum": "2026-12-16T22:19:56Z",
+  "gen_vorher": 1530.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1529.032,
+  "dateien": [
+   "p_torkammer.png"
+  ],
+  "groesse": [
+   192,
+   192
+  ]
+ },
+ "p_hinweiswand": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a detective clue board: a tall wooden frame wall with many pinned paper notes, photos and red strings between pins, and a small squat iron safe with a round dial standing next to it, seen diagonally from a corner, running from the lower left to the upper right, both the long front face and the short end face visible, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16603,
+  "zweck": "Hinweiswand mit Tresor (Typ 9, Spielweise C): Korkwand mit Zetteln und roten Faeden, kleiner Tresor daneben",
+  "gen": [
+   192,
+   160
+  ],
+  "datum": "2026-12-16T22:20:18Z",
+  "gen_vorher": 1529.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1528.032,
+  "dateien": [
+   "p_hinweiswand.png"
+  ],
+  "groesse": [
+   192,
+   160
+  ]
+ },
+ "p_gewoelbe": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a straight section of a dark cellar vault wall made of grey stone blocks with two deep round arch niches, a lit wall torch between them and a stack of barrels in one niche, seen diagonally from a corner, running from the lower left to the upper right, both the long front face and the short end face visible, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16604,
+  "zweck": "Huelle Gewoelbekeller (neu): Wandstueck mit Rundbogen, Fackel und Fass-Nische",
+  "gen": [
+   192,
+   160
+  ],
+  "datum": "2026-12-16T22:20:38Z",
+  "gen_vorher": 1528.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1527.032,
+  "dateien": [
+   "p_gewoelbe.png"
+  ],
+  "groesse": [
+   192,
+   160
+  ]
+ }
+}
