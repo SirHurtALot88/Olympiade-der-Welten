@@ -68,16 +68,17 @@ describe("foundation v2-only ui contract", () => {
     expect(foundationText).not.toContain('setFoundationView("inbox"');
   });
 
-  it("trennt Spielerprofil (Seite mit sieben Reitern, Awards seit 29.11.) und Kurzprofil (Drawer mit kompakten Reitern) in zwei Bauteile", async () => {
+  it("trennt Spielerprofil (Seite mit sieben Reitern, Awards seit 29.11., achter Reiter „Beziehungen“ nur bei geführten Beziehungen seit 16.12.) und Kurzprofil (Drawer mit kompakten Reitern) in zwei Bauteile", async () => {
     const seite = await fs.readFile(`${root}/app/foundation/spielerprofil/SpielerprofilSeite.tsx`, "utf8");
     const kurz = await fs.readFile(`${root}/app/foundation/spielerprofil/SpielerKurzprofil.tsx`, "utf8");
     const dienst = await fs.readFile(`${root}/lib/foundation/player-profile-service.ts`, "utf8");
 
     // Die Reiter stehen im Unterreiter-Platz des Regiebands, Name und Zustand im Seiten-Slot.
     const huelle = await fs.readFile(`${root}/app/foundation/FoundationShellRouterBody.tsx`, "utf8");
-    expect(huelle).toContain("PLAYER_PROFILE_TABS");
+    expect(huelle).toContain("sichtbareProfilReiter");
     expect(seite).toContain("FoundationBandSlot");
-    expect(dienst.match(/\{ id: "/g)?.length).toBe(7);
+    expect(dienst.match(/\{ id: "/g)?.length).toBe(8);
+    expect(dienst).toContain('id: "relations"');
     expect(dienst).toContain('id: "achievements"');
     expect(dienst).not.toContain('id: "report"');
     // Der Drawer hat eigene kompakte Reiter (nicht die der Seite) und den Knopf „Ganzes Profil öffnen“.
