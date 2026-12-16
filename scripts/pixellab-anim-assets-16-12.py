@@ -25,7 +25,7 @@ from PIL import Image, ImageChops  # noqa: E402
 ROH = os.path.join(ROOT, "data", "generated", "anim-assets-roh")
 LOG = os.path.join(ROOT, "data", "generated", "anim-assets-bestellung.json")
 AUS = "/mnt/project-files/anim-assets"
-LIMIT = 30.0  # Probe 5, nach Sichtung (16.12.) harte Grenze 30 Generationen insgesamt
+LIMIT = 100.0  # Chris 16.12. 23:01: bis 100 Generationen insgesamt (vorher Probe 5, dann 30)
 ISPY = "/mnt/project-files/ispy-assets/final/"
 
 # name -> Startbild, Bewegung, Bildzahl (Vielfaches von 4), Beschreibung des Startbilds, umdrehen?
@@ -184,6 +184,31 @@ AUFTRAEGE.update({
         "description": "the whole rope bridge sways and wobbles side to side, the planks and ropes swing, the end posts stay still",
         "subject": "a rope plank bridge between two wooden posts", "pose": "still",
     },
+    "bruecke-b": {
+        "start": os.path.join(ROH, "start-bruecke.png"), "frames": 8, "loop": True,
+        "description": "the plank deck of the bridge bounces up and down strongly, sagging deep in the middle, then tilts hard from one side to the other, the rope rails whip and swing wildly, the four wooden posts stay still",
+        "subject": "a rope plank bridge between four wooden posts", "pose": "still",
+    },
+    "flammen-b": {
+        "start": os.path.join(ROH, "start-flammen.png"), "frames": 8, "pad": (20, 64, 20, 8),
+        "description": "a tall jet of fire roars out of the nozzle straight up, flickering and wide, then the flame shrinks and dies out leaving a little smoke, the slab stays still",
+        "subject": "a stone floor slab with an iron flame nozzle", "pose": "quiet",
+    },
+    "schranke-b": {
+        "start": os.path.join(ROH, "start-schranke.png"), "frames": 8, "pad": (4, 72, 4, 4),
+        "description": "the boom arm swings upward in a smooth arc until it points almost straight up, the posts stay still",
+        "subject": "a striped boom barrier between two stone posts", "pose": "arm lowered horizontal",
+    },
+    "zieltor-b": {
+        "start": os.path.join(ROH, "start-zieltor.png"), "frames": 8, "loop": True,
+        "description": "only the soft red cloth banner and the hanging golden fringe sway gently in the breeze, the small red flags at the bottom flutter, the stone pillars and the golden lion statues and lion faces stay perfectly frozen and unchanged",
+        "subject": "a stone finish gate with a red cloth banner", "pose": "still",
+    },
+    "wippe-b": {
+        "start": TK + "t_wippe_ohne_schatten.png", "frames": 8,
+        "description": "the whole long wooden plank tilts steeply: the left end drops down low to the ground while the right end with the hanging iron weight rises high up, the weight swings wildly on its rope, the stone block stays still",
+        "subject": "a long wooden seesaw plank on a stone pivot block with an iron weight hanging on a rope", "pose": "balanced level",
+    },
     "pendelaxt": {
         "start": neu("pendelaxt", (128, 160), 16104, "a pendulum axe trap, a tall wooden gallows frame with a long iron rod hanging from the top beam and a large heavy crescent shaped steel axe blade at its lower end, seen diagonally from a corner"),
         "frames": 12, "loop": True, "pad": 16,
@@ -198,7 +223,7 @@ AUFTRAEGE.update({
     },
     "flammen": {
         "start": neu("flammen", (96, 96), 16106, "a square grey stone floor slab with a rusty iron gas nozzle pipe in the middle pointing up, small soot marks around it, seen diagonally from above"),
-        "frames": 8, "pad": 40,
+        "frames": 8, "pad": 24,
         "description": "a tall jet of fire roars out of the nozzle straight up, flickering and wide, then the flame shrinks and dies out leaving a little smoke, the slab stays still",
         "subject": "a stone floor slab with an iron flame nozzle", "pose": "quiet",
     },
@@ -225,12 +250,157 @@ AUFTRAEGE.update({
         "frames": 16, "loop": True,
         "description": "the long flat bar turns around its central hub in one full circle at constant speed, staying close to the ground, the hub and stone disc stay still",
         "subject": "a flat wooden sweeper bar on a central iron hub", "pose": "still",
+        "ohne": [6, 14],  # PM-Sichtung: zwei Bilder mit doppeltem Balken/Nabe
     },
     "band-b": {
         "start": neu("band-b", (192, 128), 16111, "a short wooden conveyor treadmill in a low wooden frame, the belt covered in light wooden cross slats with clear gaps and dark stripes in between, thick rollers at both ends, running from the lower left to the upper right, seen diagonally from a corner"),
         "frames": 8, "loop": True,
         "description": "the belt runs along its length, the cross slats move steadily in one direction, the wooden frame stays still",
         "subject": "a conveyor belt with wooden cross slats in a wooden frame", "pose": "still",
+    },
+})
+
+
+# Allgemeine Tore, Tueren, Zieltor und Fans (Chris 16.12.: pompoeses Ziel fuer Zeitfahren, Staffel, Bahn)
+AUFTRAEGE.update({
+    "zieltor": {
+        "start": neu("zieltor", (256, 176), 16201, "a grand pompous race finish gate, two tall stone pillars topped with golden lion statues joined by a wide arch with a big red and gold cloth banner hanging in the middle, rows of black and white checkered pennant flags and golden ribbons along the arch, seen diagonally from a corner"),
+        "frames": 8, "loop": True,
+        "description": "the cloth banner billows and the pennant flags and golden ribbons flutter and wave in the wind, the stone pillars and lion statues stay still",
+        "subject": "a stone finish gate with banner, pennant flags and ribbons", "pose": "flags hanging still",
+    },
+    "absperr": {
+        "start": neu("absperr", (160, 64), 16202, "a row of sturdy crowd control barriers made of dark wood and iron with white and red painted stripes, three connected sections running from the lower left to the upper right, seen diagonally from a corner"),
+        "frames": 8, "loop": True, "description": "the barriers shake and rattle slightly as if the crowd pushes against them", "subject": "a row of crowd barriers", "pose": "still",
+    },
+    "fans": {
+        "start": neu("fans", (192, 96), 16203, "a dense crowd of cheering fantasy spectators standing in two rows behind a low wooden fence, orcs, elves, dwarves and humans in colorful clothes, many with raised arms and small waving flags, seen diagonally from a corner, running from the lower left to the upper right"),
+        "frames": 8, "loop": True,
+        "description": "the crowd cheers wildly: the raised arms swing up and down, the small flags wave, the spectators bounce up and down a little",
+        "subject": "a cheering crowd of spectators behind a wooden fence", "pose": "standing with raised arms",
+    },
+    "schranke": {
+        "start": neu("schranke", (128, 96), 16204, "a red and white striped boom barrier gate, a long striped boom arm lowered horizontally on a short sturdy stone post with an iron counterweight, seen diagonally from a corner"),
+        "frames": 8,
+        "description": "the boom arm swings upward in a smooth arc until it points almost straight up, the post stays still",
+        "subject": "a striped boom barrier on a stone post", "pose": "arm lowered horizontal",
+    },
+    "tuer": {
+        "start": neu("tuer", (112, 128), 16205, "a heavy arched wooden door with iron bands and a ring handle set in a thick grey stone wall segment, closed, seen diagonally from a corner"),
+        "frames": 8,
+        "description": "the heavy door swings open inward on its hinges revealing a dark doorway, then hangs open, the stone wall stays still",
+        "subject": "a wooden door in a stone wall", "pose": "closed",
+    },
+    "burgtor": {
+        "start": neu("burgtor", (192, 176), 16206, "a huge castle gate, two massive wooden doors with iron bands in a tall stone arch between two short stone towers with crenellations, closed, seen diagonally from a corner"),
+        "frames": 8,
+        "description": "the two massive gate doors swing slowly open outward revealing a dark passage, dust falls from the arch, then they stand open",
+        "subject": "a castle gate with two wooden doors in a stone arch", "pose": "closed",
+    },
+})
+
+
+# ---- Welle 3 (PR 3): weitere I-Spy- und Takeshi-Ideen ----
+AUFTRAEGE.update({
+    "truhe-auf": {
+        "start": ISPY + "fund_truhe2.png", "frames": 8, "pad": (8, 24, 8, 4),
+        "description": "the chest lid swings open on its hinge, golden light and glittering sparkles pour out of the chest, a few gold coins sparkle, then it stays open",
+        "subject": "a closed wooden treasure chest with a lock", "pose": "closed",
+    },
+    "truhe-rune": {
+        "start": ISPY + "fund_truhe3.png", "frames": 8, "pad": (8, 24, 8, 4),
+        "description": "the runes on the chest glow brighter, the lid unlocks and swings open, cyan magic light streams out of the opening, then it stays open",
+        "subject": "a closed dark chest with glowing cyan runes and golden corners", "pose": "closed",
+    },
+    "buecherwand": {
+        "start": ISPY + "fund_buecherwand.png", "frames": 8, "pad": (16, 4, 16, 4),
+        "description": "one book is pushed in and the whole bookcase swings open like a secret door to the side revealing a dark passage behind it, dust falls",
+        "subject": "a tall bookcase full of books", "pose": "closed",
+    },
+    "kristall": {
+        "start": ISPY + "fund_kristall.png", "frames": 8, "loop": True,
+        "description": "the crystal pulses with light, glowing brighter and dimmer, small sparkles rise from it, the pedestal stays still",
+        "subject": "a glowing crystal on a pedestal", "pose": "glowing softly",
+    },
+    "siegel": {
+        "start": ISPY + "fund_siegel.png", "frames": 8, "loop": True,
+        "description": "the magic seal pulses and glows, its rings turn slowly and sparks drift upward, the frame stays still",
+        "subject": "a magical seal with glowing rings", "pose": "dim",
+    },
+    "statue": {
+        "start": ISPY + "deko_statue.png", "frames": 8, "pad": (8, 4, 8, 4),
+        "description": "the stone statue slowly turns its head to the side, its eyes light up with a red glow, small stone dust falls off it, the pedestal stays still",
+        "subject": "a stone guardian statue on a pedestal", "pose": "still",
+    },
+    "gittertor-hoch": {
+        "start": ISPY + "fund_gittertor.png", "frames": 8, "pad": (4, 24, 4, 4),
+        "description": "the iron portcullis grille slides smoothly upward into the stone arch with a jolt, dust falls, leaving a dark open passage",
+        "subject": "a stone arch with a closed iron portcullis grille", "pose": "closed",
+    },
+    "kronleuchter": {
+        "start": neu("kronleuchter", (96, 128), 16301, "a heavy iron chandelier with six burning candles hanging on a thick chain from a short ceiling beam, seen diagonally from a corner"),
+        "frames": 12, "pad": (16, 4, 16, 24),
+        "description": "the chain snaps and the heavy chandelier drops fast, crashes onto the ground with a heavy impact, candles scatter, dust and sparks burst outward, then it lies still",
+        "subject": "an iron chandelier with candles hanging on a chain", "pose": "hanging still",
+    },
+    "pfeilwand-neu": {
+        "start": neu("pfeilwand-neu", (160, 128), 16302, "a stone wall segment with a row of four clearly visible dark square arrow slits in it, each slit with a dark hole, running from the lower left to the upper right, seen diagonally from a corner"),
+        "frames": 8, "pad": (4, 4, 40, 4),
+        "description": "arrows shoot out of the dark slits to the right one after another with a quick snap and fly away, the wall stays still",
+        "subject": "a stone wall with four arrow slits", "pose": "quiet",
+    },
+    "zugbruecke": {
+        "start": neu("zugbruecke", (192, 144), 16303, "a wooden drawbridge lowered flat across a gap, two thick planks with iron chains going up to a stone gate tower on one side, seen diagonally from a corner"),
+        "frames": 12, "pad": (4, 40, 4, 4),
+        "description": "the chains pull and the wooden drawbridge lifts up slowly pivoting at the tower until it stands almost upright and closes the gate",
+        "subject": "a wooden drawbridge on chains at a stone tower", "pose": "lowered flat",
+    },
+    "katapult": {
+        "start": neu("katapult", (160, 128), 16304, "a wooden catapult with a long throwing arm with a bucket loaded with a round stone, on a sturdy wooden frame with wheels, the arm pulled back, seen diagonally from a corner"),
+        "frames": 12, "pad": (16, 24, 40, 4),
+        "description": "the throwing arm whips forward and upward with a strong jolt and releases the stone, the frame shakes, then the arm swings back and settles",
+        "subject": "a wooden catapult with a loaded throwing arm", "pose": "arm pulled back",
+    },
+    "glocke": {
+        "start": neu("glocke", (96, 128), 16305, "a big bronze bell hanging in a wooden frame with two posts and a rope, seen diagonally from a corner"),
+        "frames": 8, "loop": True, "pad": (8, 4, 8, 4),
+        "description": "the heavy bell swings back and forth ringing, the rope swings along, small sound lines appear next to it, the wooden frame stays still",
+        "subject": "a bronze bell in a wooden frame", "pose": "hanging still",
+    },
+    # Welle 4 (Koordinator 16.12. 23:37): Zieltor als Iso-Tor schraeg ueber die Strecke, dann Pfeilwand mit Schlitzen, Trampolin, Wasserrad
+    "zieltor-iso": {
+        "start": neu("zieltor-iso", (256, 176), 16401, "a grand pompous race finish gate seen in isometric view, running diagonally from the lower left to the upper right, both side faces visible, two tall stone pillars topped with golden lion statues joined by a wide arch, a red and gold cloth banner hanging from the arch, a white and red finish tape stretched between the pillars"),
+        "frames": 12, "pad": (4, 4, 40, 4),
+        "description": "the red and white striped finish ribbon between the two pillars breaks in the middle and both halves swing down limply along the pillars like loose cloth, the stone pillars and the golden lions and the arch stay perfectly frozen",
+        "subject": "an isometric stone finish gate with a finish tape between the pillars", "pose": "tape stretched tight",
+    },
+    "pfeilwand-schlitze": {
+        "start": neu("pfeilwand-schlitze", (160, 128), 16402, "a thick stone wall segment running from the lower left to the upper right, both faces visible, with a row of four wide dark rectangular arrow slits cut into its front face, the slits clearly visible as black openings, empty"),
+        "frames": 8, "pad": 12,
+        "description": "short steel arrows shoot out of the dark slits one after another toward the lower right and fly out of the picture, the stone wall stays still",
+        "subject": "a stone wall with four dark arrow slits", "pose": "quiet",
+    },
+    "trampolin": {
+        "start": neu("trampolin", (128, 128), 16403, "a round trampoline pad made of dark red leather stretched over a rusty iron ring with short iron legs and leather springs, seen diagonally from above"),
+        "frames": 12, "pad": (4, 40, 4, 4),
+        "description": "the leather surface is pressed down deep in the middle, then snaps back up and bulges upward high, then wobbles back to flat, the iron ring and legs stay still",
+        "subject": "a round leather trampoline on an iron ring", "pose": "flat taut surface",
+    },
+    "trampolin-b": {
+        "start": os.path.join(ROH, "start-trampolin.png"), "frames": 8, "pad": (4, 40, 4, 4), "ohne": [6, 7, 8],
+        "description": "the whole smooth leather surface swells upward like a smooth dome and then sinks back down to flat, no cracks, no spikes, no dents, the iron ring and the legs stay still",
+        "subject": "a round leather trampoline on an iron ring", "pose": "flat taut surface",
+    },
+    "wasserrad": {
+        "start": neu("wasserrad", (160, 144), 16404, "an old wooden water wheel with many paddles mounted on a small stone mill wall with a short wooden water channel, seen in isometric view from a corner"),
+        "frames": 12, "loop": True, "pad": 8,
+        "description": "the big wooden wheel turns slowly and smoothly around its axle by one paddle step, water drips from the paddles, the stone wall and channel stay still",
+        "subject": "a wooden water wheel on a stone wall", "pose": "still",
+    },
+    "startgatter": {
+        "start": TK + "t_startgatter_ohne_boden.png", "frames": 8, "pad": (4, 4, 4, 4),
+        "description": "the wooden fence gate at the front swings open outward on its hinges, then hangs open",
+        "subject": "a square wooden fence pen with a gate", "pose": "closed",
     },
 })
 
@@ -253,8 +423,10 @@ def bestelle(name):
         sys.exit(f"Limit {LIMIT} erreicht ({schon})")
     start = Image.open(a["start"]).convert("RGBA")
     if a.get("pad"):
-        gross = Image.new("RGBA", (start.width + 2 * a["pad"], start.height + 2 * a["pad"]), (0, 0, 0, 0))
-        gross.alpha_composite(start, (a["pad"], a["pad"]))
+        # pad = Zahl (rundum) oder (links, oben, rechts, unten)
+        pl, pt, pr, pb = (a["pad"],) * 4 if isinstance(a["pad"], int) else a["pad"]
+        gross = Image.new("RGBA", (start.width + pl + pr, start.height + pt + pb), (0, 0, 0, 0))
+        gross.alpha_composite(start, (pl, pt))
         start = gross
     body = {
         "first_frame": P.bild_an(start), "description": a["description"], "frame_count": a["frames"],
@@ -321,6 +493,9 @@ def bauen(name):
             kurz.append(b)
     print("nach Bereinigung:", len(kurz), "von", len(bilder))
     bilder = kurz
+    if a.get("ohne"):
+        # nach der Bereinigung gesichtete Fehlbilder (Index) weglassen
+        bilder = [b for i, b in enumerate(bilder) if i not in a["ohne"]]
     ziel = os.path.join(AUS, name)
     if os.path.isdir(ziel):
         for f in os.listdir(ziel):
@@ -355,14 +530,16 @@ def kontakt(ausgabe, *namen):
         pick = [bs[round(i * (len(bs) - 1) / 7)] for i in range(8)] if len(bs) > 8 else bs
         zeilen.append((n, pick))
     zw = max(b.width for _, pk in zeilen for b in pk) + 8
-    zh = max(b.height for _, pk in zeilen for b in pk) + 8
-    bg = Image.new("RGBA", (zw * 8 + 150, zh * len(zeilen)), (58, 50, 44, 255))
+    zhs = [max(b.height for b in pk) + 8 for _, pk in zeilen]
+    bg = Image.new("RGBA", (zw * 8 + 150, sum(zhs)), (58, 50, 44, 255))
     from PIL import ImageDraw
     dr = ImageDraw.Draw(bg)
-    for r, (n, pk) in enumerate(zeilen):
-        dr.text((6, r * zh + 6), n, fill=(240, 230, 200, 255))
+    y = 0
+    for (n, pk), zh in zip(zeilen, zhs):
+        dr.text((6, y + 6), n, fill=(240, 230, 200, 255))
         for i, b in enumerate(pk):
-            bg.alpha_composite(b, (150 + i * zw + 4, r * zh + 4))
+            bg.alpha_composite(b, (150 + i * zw + 4, y + 4))
+        y += zh
     bg.convert("RGB").save(os.path.join(AUS, ausgabe))
     print(os.path.join(AUS, ausgabe))
 
