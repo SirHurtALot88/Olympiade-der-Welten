@@ -94,7 +94,7 @@ Je Aufruf ein POST, jede Folge einzeln gesichtet. Verbrauch **19 Generationen** 
 | Fegearm (Schleife, 2 Gen) | Balken fegt einen vollen Kreis um die Säule | gut (Balken beim Blick „auf die Kamera“ etwas steil) |
 | Kanone (2. Versuch) | Mündungsfeuer und Rauch am richtigen Ende, Rauch driftet ab | gut; Rückstoß kaum sichtbar, den macht das Spiel per Code |
 | Hebel (2. Versuch) | Hebel schwingt im großen Bogen herunter | gut |
-| Rätseltor (2. Versuch) | Scheiben blitzen nacheinander auf | schwach, nur als „Aufleuchten“ brauchbar |
+| Rätseltor (2. Versuch) | Scheiben blitzen nacheinander auf, die Blitze wirken wie Explosionen | **nicht verwenden** (PM-Sichtung 16.12.), Ersatz kommt später |
 | **Rammbock** | zweimal kaum Bewegung | **verworfen**, Stoß macht das Spiel per Code (Bild entlang der Achse schieben) |
 | **Band** (Gegenlauf) | Gummiband ohne Muster, Bewegung unsichtbar | **verworfen**, neues Startbild mit Latten in Welle 2 |
 
