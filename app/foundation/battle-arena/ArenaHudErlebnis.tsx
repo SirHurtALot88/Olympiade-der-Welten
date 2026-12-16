@@ -260,6 +260,14 @@ function zeitText(sek: number): string {
   return `${m}:${r < 10 ? "0" : ""}${r.toFixed(1).replace(".", ",")}`;
 }
 
+/** Kurzname für die engen Rating-Karten: Vorname; bei gleichem Vornamen im Team Vorname plus Anfangsbuchstabe. Der volle Name steht im Tooltip. */
+function kurzName(name: string, team: string[]): string {
+  const teile = name.trim().split(/\s+/);
+  if (teile.length < 2) return name;
+  const gleich = team.filter((n) => n.trim().split(/\s+/)[0] === teile[0]).length > 1;
+  return gleich ? `${teile[0]} ${teile[teile.length - 1].charAt(0)}.` : teile[0];
+}
+
 function initialen(name: string | null | undefined): string {
   return (name ?? "")
     .split(/\s+/)
@@ -1368,9 +1376,12 @@ export default function ArenaHudErlebnis({
           <div className={`seg ${t ? "g" : ""}`} style={{ width: `${breite.toFixed(1)}%` }}>
             {l.map((x) => (
               <i key={x.key} className={x.zustand === "fire" || x.zustand === "kalt" ? x.zustand : ""} style={{ flexGrow: Math.max(0.05, x.impact), flexBasis: 0 }} title={`${x.n} trägt ${Math.round((Math.max(0, x.impact) / (sum || 1)) * 100)} % zum Impact des Teams bei`}>
-                <span>
-                  {x.n.split(" ")[0]} <em>{Math.round((Math.max(0, x.impact) / (sum || 1)) * 100)} %</em>
-                </span>
+                {/* Beschriftung nur, wo der Abschnitt breit genug ist; kleine Abschnitte tragen nur das Tooltip (sonst kappt overflow:hidden den Text) */}
+                {Math.max(0, x.impact) / (sum || 1) >= 0.08 ? (
+                  <span>
+                    {x.n.split(" ")[0]} <em>{Math.round((Math.max(0, x.impact) / (sum || 1)) * 100)} %</em>
+                  </span>
+                ) : null}
               </i>
             ))}
           </div>
@@ -1806,7 +1817,7 @@ export default function ArenaHudErlebnis({
                       <Por src={x.portrait} name={x.n} />
                       <i>{i + 1}</i>
                     </span>
-                    <b className="nm">{x.n}</b>
+                    <b className="nm">{kurzName(x.n, g.spieler.map((y) => y.n))}</b>
                     <span className="zz">
                       <strong className="t">{de1(x.impact)}</strong>
                       <em className={`t ${abw}`}>{x.nebel && !x.nebel.exakt ? "≈" : ""}{vorzeichen1(x.delta)}</em>
