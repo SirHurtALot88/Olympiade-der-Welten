@@ -799,5 +799,361 @@
    "himmel_sonnenwisp__buhen-08.png"
   ],
   "bilder": 9
+ },
+ "orbital_alien": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby grey-green alien spectator, an oversized bald head with huge glossy black almond eyes, a small slit mouth, thin little arms, a worn dark jumpsuit with a glowing cyan stripe. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, grimy dark sci-fi space station, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16721,
+  "zweck": "Orbital-Fan 1: kleiner grauer Alien",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:20:02Z",
+  "gen_vorher": 1422.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1420.032,
+  "dateien": [
+   "orbital_alien.png"
+  ]
+ },
+ "orbital_droide": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby maintenance robot spectator, a boxy dented steel body with yellow hazard stripes, a round head with one big glowing cyan lens eye, a little antenna, stubby hose arms and short wheeled legs. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, grimy dark sci-fi space station, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16722,
+  "zweck": "Orbital-Fan 2: Wartungsdroide",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:20:16Z",
+  "gen_vorher": 1420.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1419.032,
+  "dateien": [
+   "orbital_droide.png"
+  ]
+ },
+ "orbital_astronaut": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby space station worker spectator, a scuffed orange spacesuit with a big round glass helmet showing a cheerful human face, a small oxygen tank on the back, grey boots and gloves. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, grimy dark sci-fi space station, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16723,
+  "zweck": "Orbital-Fan 3: Raumanzug-Techniker",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:20:27Z",
+  "gen_vorher": 1419.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1417.032,
+  "dateien": [
+   "orbital_astronaut.png"
+  ]
+ },
+ "orbital_tentakel": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby one-eyed tentacle alien spectator, a round purple body with one big glowing green eye, two short tentacle arms and two stubby tentacle legs, small suction cups, a wide goofy mouth. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, grimy dark sci-fi space station, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16724,
+  "zweck": "Orbital-Fan 4: einaugiger Tentakel-Alien",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:20:46Z",
+  "gen_vorher": 1417.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1415.032,
+  "dateien": [
+   "orbital_tentakel.png"
+  ]
+ },
+ "orbital_alien__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16721,
+  "frame_count": 8,
+  "zweck": "Orbital-Fan 1: kleiner grauer Alien / jubel",
+  "datum": "2026-12-16T23:21:06Z",
+  "gen_vorher": 1415.032,
+  "status": "ok",
+  "job": "ef71f86f-474f-4596-a62b-51aebe6456f5",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1413.032,
+  "dateien": [
+   "orbital_alien__jubel-00.png",
+   "orbital_alien__jubel-01.png",
+   "orbital_alien__jubel-02.png",
+   "orbital_alien__jubel-03.png",
+   "orbital_alien__jubel-04.png",
+   "orbital_alien__jubel-05.png",
+   "orbital_alien__jubel-06.png",
+   "orbital_alien__jubel-07.png",
+   "orbital_alien__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "orbital_alien__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16721,
+  "frame_count": 8,
+  "zweck": "Orbital-Fan 1: kleiner grauer Alien / buhen",
+  "datum": "2026-12-16T23:21:24Z",
+  "gen_vorher": 1413.032,
+  "status": "ok",
+  "job": "0e2bcc70-6728-465e-ace4-c0bfa8d8a0ce",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1412.032,
+  "dateien": [
+   "orbital_alien__buhen-00.png",
+   "orbital_alien__buhen-01.png",
+   "orbital_alien__buhen-02.png",
+   "orbital_alien__buhen-03.png",
+   "orbital_alien__buhen-04.png",
+   "orbital_alien__buhen-05.png",
+   "orbital_alien__buhen-06.png",
+   "orbital_alien__buhen-07.png",
+   "orbital_alien__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "orbital_droide__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16722,
+  "frame_count": 8,
+  "zweck": "Orbital-Fan 2: Wartungsdroide / jubel",
+  "datum": "2026-12-16T23:21:50Z",
+  "gen_vorher": 1412.032,
+  "status": "ok",
+  "job": "f0fa6f2d-0aa1-45d9-b2d1-dce2ffc91e03",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1409.032,
+  "dateien": [
+   "orbital_droide__jubel-00.png",
+   "orbital_droide__jubel-01.png",
+   "orbital_droide__jubel-02.png",
+   "orbital_droide__jubel-03.png",
+   "orbital_droide__jubel-04.png",
+   "orbital_droide__jubel-05.png",
+   "orbital_droide__jubel-06.png",
+   "orbital_droide__jubel-07.png",
+   "orbital_droide__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "orbital_droide__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16722,
+  "frame_count": 8,
+  "zweck": "Orbital-Fan 2: Wartungsdroide / buhen",
+  "datum": "2026-12-16T23:22:16Z",
+  "gen_vorher": 1409.032,
+  "status": "ok",
+  "job": "6a69a600-0777-4873-b7d9-19c32c81bedb",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1407.032,
+  "dateien": [
+   "orbital_droide__buhen-00.png",
+   "orbital_droide__buhen-01.png",
+   "orbital_droide__buhen-02.png",
+   "orbital_droide__buhen-03.png",
+   "orbital_droide__buhen-04.png",
+   "orbital_droide__buhen-05.png",
+   "orbital_droide__buhen-06.png",
+   "orbital_droide__buhen-07.png",
+   "orbital_droide__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "orbital_astronaut__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16723,
+  "frame_count": 8,
+  "zweck": "Orbital-Fan 3: Raumanzug-Techniker / jubel",
+  "datum": "2026-12-16T23:22:34Z",
+  "gen_vorher": 1407.032,
+  "status": "ok",
+  "job": "fff72a09-90ef-4ca1-b92e-63c46c39c609",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1406.032,
+  "dateien": [
+   "orbital_astronaut__jubel-00.png",
+   "orbital_astronaut__jubel-01.png",
+   "orbital_astronaut__jubel-02.png",
+   "orbital_astronaut__jubel-03.png",
+   "orbital_astronaut__jubel-04.png",
+   "orbital_astronaut__jubel-05.png",
+   "orbital_astronaut__jubel-06.png",
+   "orbital_astronaut__jubel-07.png",
+   "orbital_astronaut__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "orbital_astronaut__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16723,
+  "frame_count": 8,
+  "zweck": "Orbital-Fan 3: Raumanzug-Techniker / buhen",
+  "datum": "2026-12-16T23:22:51Z",
+  "gen_vorher": 1406.032,
+  "status": "ok",
+  "job": "08305b2a-80d3-4007-807c-a6fe3f840fbb",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1404.032,
+  "dateien": [
+   "orbital_astronaut__buhen-00.png",
+   "orbital_astronaut__buhen-01.png",
+   "orbital_astronaut__buhen-02.png",
+   "orbital_astronaut__buhen-03.png",
+   "orbital_astronaut__buhen-04.png",
+   "orbital_astronaut__buhen-05.png",
+   "orbital_astronaut__buhen-06.png",
+   "orbital_astronaut__buhen-07.png",
+   "orbital_astronaut__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "orbital_tentakel__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16724,
+  "frame_count": 8,
+  "zweck": "Orbital-Fan 4: einaugiger Tentakel-Alien / jubel",
+  "datum": "2026-12-16T23:23:18Z",
+  "gen_vorher": 1403.032,
+  "status": "ok",
+  "job": "04bb3cca-94ec-43e0-800d-5b4ef453eea5",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1402.032,
+  "dateien": [
+   "orbital_tentakel__jubel-00.png",
+   "orbital_tentakel__jubel-01.png",
+   "orbital_tentakel__jubel-02.png",
+   "orbital_tentakel__jubel-03.png",
+   "orbital_tentakel__jubel-04.png",
+   "orbital_tentakel__jubel-05.png",
+   "orbital_tentakel__jubel-06.png",
+   "orbital_tentakel__jubel-07.png",
+   "orbital_tentakel__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "orbital_tentakel__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16724,
+  "frame_count": 8,
+  "zweck": "Orbital-Fan 4: einaugiger Tentakel-Alien / buhen",
+  "datum": "2026-12-16T23:23:39Z",
+  "gen_vorher": 1402.032,
+  "status": "ok",
+  "job": "37788405-497f-4504-8f6a-84ff376f15b0",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1401.032,
+  "dateien": [
+   "orbital_tentakel__buhen-00.png",
+   "orbital_tentakel__buhen-01.png",
+   "orbital_tentakel__buhen-02.png",
+   "orbital_tentakel__buhen-03.png",
+   "orbital_tentakel__buhen-04.png",
+   "orbital_tentakel__buhen-05.png",
+   "orbital_tentakel__buhen-06.png",
+   "orbital_tentakel__buhen-07.png",
+   "orbital_tentakel__buhen-08.png"
+  ],
+  "bilder": 9
  }
 }
