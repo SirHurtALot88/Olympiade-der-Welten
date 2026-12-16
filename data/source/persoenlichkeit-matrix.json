@@ -1,0 +1,902 @@
+{
+ "_hinweis": "Persoenlichkeitsmatrix (Konzept docs/design/persoenlichkeitswerte-16-12.md, PR #2370). Schluessel klein geschrieben; Werte 1-100, Mitte 50. Aenderungswuensche an einzelnen Traits sind eine Zeile hier.",
+ "werte": [
+  "AGG",
+  "PRO",
+  "EHR",
+  "NER",
+  "FAI",
+  "LOY",
+  "TEA",
+  "RAM",
+  "FUE"
+ ],
+ "traits": {
+  "altruistic": {
+   "FAI": 10,
+   "LOY": 5,
+   "TEA": 18
+  },
+  "ambitious": {
+   "PRO": 5,
+   "EHR": 18,
+   "LOY": -5
+  },
+  "caring": {
+   "AGG": -5,
+   "FAI": 10,
+   "TEA": 13
+  },
+  "cool": {
+   "AGG": -15,
+   "NER": 12
+  },
+  "diligent": {
+   "PRO": 18,
+   "EHR": 5
+  },
+  "disciplined": {
+   "PRO": 15,
+   "AGG": -10,
+   "FAI": 5
+  },
+  "eloquent": {
+   "RAM": 10,
+   "FUE": 18
+  },
+  "fair": {
+   "AGG": -5,
+   "FAI": 18
+  },
+  "fanfavorite": {
+   "RAM": 18,
+   "FUE": 5
+  },
+  "fearless": {
+   "EHR": 5,
+   "AGG": 3,
+   "NER": 18
+  },
+  "firedup": {
+   "EHR": 10,
+   "AGG": 8,
+   "NER": 5
+  },
+  "flexible": {
+   "PRO": 5,
+   "AGG": -5,
+   "LOY": 5,
+   "TEA": 8
+  },
+  "healthy": {
+   "PRO": 8,
+   "NER": 5
+  },
+  "loyal": {
+   "LOY": 18,
+   "TEA": 8
+  },
+  "motivated": {
+   "PRO": 10,
+   "EHR": 10,
+   "FUE": 8
+  },
+  "relaxed": {
+   "PRO": -8,
+   "EHR": -5,
+   "AGG": -18
+  },
+  "resourceful": {
+   "PRO": 5,
+   "NER": 8,
+   "FAI": -5
+  },
+  "sexy": {
+   "TEA": -3,
+   "RAM": 13
+  },
+  "timid": {
+   "AGG": -8,
+   "NER": -18,
+   "RAM": -15,
+   "FUE": -8
+  },
+  "cheater": {
+   "PRO": -5,
+   "FAI": -18
+  },
+  "coldblooded": {
+   "NER": 15,
+   "FAI": -8,
+   "TEA": -5
+  },
+  "cruel": {
+   "AGG": 10,
+   "FAI": -15,
+   "TEA": -5
+  },
+  "devious": {
+   "NER": 5,
+   "FAI": -15,
+   "TEA": -8
+  },
+  "diva": {
+   "PRO": -8,
+   "AGG": 3,
+   "LOY": -5,
+   "TEA": -13,
+   "RAM": 13
+  },
+  "egomaniac": {
+   "EHR": 10,
+   "TEA": -20,
+   "RAM": 10,
+   "FUE": 3
+  },
+  "fainthearted": {
+   "AGG": -5,
+   "EHR": -5,
+   "NER": -18
+  },
+  "feisty": {
+   "AGG": 15,
+   "FAI": -5
+  },
+  "gambler": {
+   "PRO": -10,
+   "EHR": 5,
+   "AGG": 4,
+   "FAI": -8
+  },
+  "lazy": {
+   "PRO": -20,
+   "EHR": -8
+  },
+  "manipulative": {
+   "NER": 5,
+   "FAI": -13,
+   "TEA": -8,
+   "FUE": 8
+  },
+  "mercenary": {
+   "EHR": 8,
+   "LOY": -20,
+   "TEA": -5
+  },
+  "obsessive": {
+   "PRO": 13,
+   "EHR": 10,
+   "AGG": 4,
+   "NER": -5
+  },
+  "paranoid": {
+   "AGG": 4,
+   "NER": -8,
+   "LOY": -8,
+   "TEA": -5,
+   "RAM": -15
+  },
+  "renegade": {
+   "PRO": -8,
+   "AGG": 10,
+   "FAI": -8,
+   "LOY": -15,
+   "RAM": 8
+  },
+  "scandalous": {
+   "PRO": -10,
+   "AGG": 6,
+   "FAI": -8,
+   "RAM": 15
+  },
+  "vindictive": {
+   "PRO": -5,
+   "AGG": 12,
+   "FAI": -8,
+   "LOY": -5
+  }
+ },
+ "klassen": {
+  "berserker": {
+   "AGG": 4
+  },
+  "tank": {
+   "PRO": 2,
+   "LOY": 2
+  },
+  "bard": {
+   "RAM": 4
+  },
+  "hero": {
+   "FUE": 4
+  },
+  "templar": {
+   "FAI": 4,
+   "PRO": 2
+  },
+  "tactician": {
+   "PRO": 4
+  },
+  "rogue": {
+   "FAI": -4
+  },
+  "overseer": {
+   "PRO": 2,
+   "FUE": 2
+  },
+  "mage": {
+   "AGG": -2,
+   "NER": 2
+  },
+  "warlord": {
+   "FUE": 4,
+   "EHR": 2
+  },
+  "badass": {
+   "RAM": 4,
+   "AGG": 2
+  },
+  "sprinter": {
+   "EHR": 2
+  },
+  "charger": {
+   "AGG": 2,
+   "NER": 2
+  }
+ },
+ "unterklassen": {
+  "warrior": {
+   "AGG": 3,
+   "NER": 2
+  },
+  "trickster": {
+   "FAI": -5,
+   "RAM": 2
+  },
+  "guardian": {
+   "TEA": 5,
+   "LOY": 3
+  },
+  "beast": {
+   "AGG": 4,
+   "PRO": -2
+  },
+  "wayfarer": {
+   "LOY": -4
+  },
+  "mage": {
+   "AGG": -2
+  },
+  "destroyer": {
+   "AGG": 5,
+   "FAI": -2
+  },
+  "knight": {
+   "FAI": 4,
+   "LOY": 4
+  },
+  "isolated": {
+   "TEA": -5,
+   "RAM": -4
+  },
+  "warlock": {
+   "FAI": -3,
+   "EHR": 3
+  },
+  "assassin": {
+   "FAI": -4,
+   "NER": 4
+  },
+  "bot": {
+   "PRO": 4,
+   "AGG": -3
+  },
+  "servant": {
+   "LOY": 5,
+   "TEA": 3,
+   "FUE": -4
+  },
+  "ambassador": {
+   "FUE": 4,
+   "FAI": 3
+  },
+  "undead": {
+   "NER": 4,
+   "TEA": -2
+  },
+  "behemoth": {
+   "AGG": 3,
+   "NER": 2
+  },
+  "jungle": {
+   "PRO": -2,
+   "AGG": 2
+  },
+  "agent": {
+   "PRO": 4,
+   "RAM": -4
+  },
+  "lord": {
+   "FUE": 5,
+   "EHR": 3
+  },
+  "swashbuckler": {
+   "RAM": 5,
+   "EHR": 2
+  },
+  "apparition": {
+   "RAM": -4,
+   "NER": 2
+  },
+  "vigilante": {
+   "AGG": 3,
+   "FAI": 2,
+   "TEA": -3
+  },
+  "maniac": {
+   "AGG": 6,
+   "PRO": -4
+  },
+  "hunter": {
+   "NER": 3,
+   "PRO": 2
+  },
+  "royalty": {
+   "RAM": 4,
+   "FUE": 4,
+   "TEA": -2
+  },
+  "rebel": {
+   "LOY": -5,
+   "PRO": -3,
+   "AGG": 3
+  },
+  "pet master": {
+   "TEA": 3
+  },
+  "augmented": {
+   "PRO": 3
+  },
+  "druid": {
+   "AGG": -4,
+   "TEA": 2
+  },
+  "wraith": {
+   "FAI": -3,
+   "RAM": -3
+  },
+  "shaman": {
+   "TEA": 3,
+   "NER": 2
+  },
+  "spec ops": {
+   "PRO": 5,
+   "NER": 4
+  },
+  "angel": {
+   "FAI": 5,
+   "TEA": 3
+  },
+  "alchemist": {
+   "FAI": -2,
+   "PRO": 2
+  },
+  "viking": {
+   "AGG": 5,
+   "NER": 3
+  },
+  "amazoness": {
+   "AGG": 3,
+   "FUE": 3
+  },
+  "ninja": {
+   "RAM": -5,
+   "NER": 3
+  },
+  "succubus": {
+   "RAM": 5,
+   "FAI": -4
+  },
+  "cleric": {
+   "FAI": 4,
+   "TEA": 3
+  },
+  "vampire": {
+   "FAI": -3,
+   "EHR": 3
+  },
+  "fallen angel": {
+   "LOY": -4,
+   "FAI": -3
+  },
+  "pirate": {
+   "FAI": -5,
+   "LOY": -4
+  },
+  "healer": {
+   "TEA": 6,
+   "AGG": -4
+  },
+  "monk": {
+   "PRO": 5,
+   "AGG": -5
+  },
+  "whore": {
+   "RAM": 4,
+   "LOY": -3
+  },
+  "god": {
+   "FUE": 5,
+   "RAM": 4,
+   "TEA": -3
+  },
+  "scout": {
+   "PRO": 3,
+   "RAM": -2
+  },
+  "prime evil": {
+   "FAI": -6,
+   "AGG": 4
+  },
+  "controller": {
+   "FUE": 3,
+   "TEA": -2
+  },
+  "drainer": {
+   "FAI": -4,
+   "TEA": -3
+  },
+  "creature": {
+   "AGG": 3,
+   "PRO": -3
+  },
+  "strategist": {
+   "PRO": 4,
+   "AGG": -3
+  },
+  "executioner": {
+   "AGG": 5,
+   "FAI": -3,
+   "NER": 3
+  },
+  "engineer": {
+   "PRO": 4
+  }
+ },
+ "attribute": {
+  "torment": [
+   {
+    "wert": "AGG",
+    "anteil": 1
+   },
+   {
+    "wert": "FAI",
+    "anteil": -0.5
+   }
+  ],
+  "determination": [
+   {
+    "wert": "PRO",
+    "anteil": 1
+   },
+   {
+    "wert": "NER",
+    "anteil": 0.5
+   }
+  ],
+  "will": [
+   {
+    "wert": "NER",
+    "anteil": 1
+   }
+  ],
+  "charisma": [
+   {
+    "wert": "FUE",
+    "anteil": 1
+   },
+   {
+    "wert": "RAM",
+    "anteil": 0.5
+   }
+  ],
+  "spirit": [
+   {
+    "wert": "TEA",
+    "anteil": 0.5
+   }
+  ]
+ },
+ "attributTeiler": 4,
+ "attributDeckel": 8,
+ "unterklassenDeckel": 8,
+ "gesinnung": {
+  "recht": {
+   "R": {
+    "PRO": 3,
+    "LOY": 3
+   },
+   "C": {
+    "PRO": -3,
+    "LOY": -3
+   }
+  },
+  "moral": {
+   "G": {
+    "FAI": 4,
+    "TEA": 2
+   },
+   "B": {
+    "FAI": -4,
+    "AGG": 3
+   }
+  }
+ },
+ "begriffe": [
+  {
+   "name": "Musterprofi",
+   "merkmale": [
+    {
+     "wert": "PRO",
+     "richtung": 1,
+     "gewicht": 2
+    },
+    {
+     "wert": "AGG",
+     "richtung": -1,
+     "gewicht": 1
+    },
+    {
+     "wert": "FAI",
+     "richtung": 1,
+     "gewicht": 1
+    }
+   ]
+  },
+  {
+   "name": "Perfektionist",
+   "merkmale": [
+    {
+     "wert": "PRO",
+     "richtung": 1,
+     "gewicht": 2
+    },
+    {
+     "wert": "EHR",
+     "richtung": 1,
+     "gewicht": 1
+    },
+    {
+     "wert": "AGG",
+     "richtung": 1,
+     "gewicht": 1
+    }
+   ]
+  },
+  {
+   "name": "Ehrgeizling",
+   "merkmale": [
+    {
+     "wert": "EHR",
+     "richtung": 1,
+     "gewicht": 2
+    },
+    {
+     "wert": "LOY",
+     "richtung": -1,
+     "gewicht": 1
+    }
+   ]
+  },
+  {
+   "name": "Anführer",
+   "merkmale": [
+    {
+     "wert": "FUE",
+     "richtung": 1,
+     "gewicht": 2
+    },
+    {
+     "wert": "TEA",
+     "richtung": 1,
+     "gewicht": 1
+    },
+    {
+     "wert": "NER",
+     "richtung": 1,
+     "gewicht": 1
+    }
+   ]
+  },
+  {
+   "name": "Mannschaftsspieler",
+   "merkmale": [
+    {
+     "wert": "TEA",
+     "richtung": 1,
+     "gewicht": 2
+    },
+    {
+     "wert": "FAI",
+     "richtung": 1,
+     "gewicht": 1
+    }
+   ]
+  },
+  {
+   "name": "Treue Seele",
+   "merkmale": [
+    {
+     "wert": "LOY",
+     "richtung": 1,
+     "gewicht": 2
+    },
+    {
+     "wert": "TEA",
+     "richtung": 1,
+     "gewicht": 1
+    }
+   ]
+  },
+  {
+   "name": "Söldner",
+   "merkmale": [
+    {
+     "wert": "LOY",
+     "richtung": -1,
+     "gewicht": 2
+    },
+    {
+     "wert": "EHR",
+     "richtung": 1,
+     "gewicht": 1
+    }
+   ]
+  },
+  {
+   "name": "Egomane",
+   "merkmale": [
+    {
+     "wert": "TEA",
+     "richtung": -1,
+     "gewicht": 2
+    },
+    {
+     "wert": "EHR",
+     "richtung": 1,
+     "gewicht": 1
+    },
+    {
+     "wert": "RAM",
+     "richtung": 1,
+     "gewicht": 1
+    }
+   ]
+  },
+  {
+   "name": "Rampensau",
+   "merkmale": [
+    {
+     "wert": "RAM",
+     "richtung": 1,
+     "gewicht": 2
+    },
+    {
+     "wert": "PRO",
+     "richtung": -1,
+     "gewicht": 1
+    }
+   ]
+  },
+  {
+   "name": "Nörgler",
+   "merkmale": [
+    {
+     "wert": "LOY",
+     "richtung": -1,
+     "gewicht": 1
+    },
+    {
+     "wert": "PRO",
+     "richtung": -1,
+     "gewicht": 1
+    },
+    {
+     "wert": "AGG",
+     "richtung": 1,
+     "gewicht": 1
+    },
+    {
+     "wert": "TEA",
+     "richtung": -1,
+     "gewicht": 1
+    }
+   ]
+  },
+  {
+   "name": "Hitzkopf",
+   "merkmale": [
+    {
+     "wert": "AGG",
+     "richtung": 1,
+     "gewicht": 2
+    },
+    {
+     "wert": "FAI",
+     "richtung": -1,
+     "gewicht": 1
+    }
+   ]
+  },
+  {
+   "name": "Eisblock",
+   "merkmale": [
+    {
+     "wert": "NER",
+     "richtung": 1,
+     "gewicht": 2
+    },
+    {
+     "wert": "AGG",
+     "richtung": -1,
+     "gewicht": 1
+    }
+   ]
+  },
+  {
+   "name": "Unbeugsamer",
+   "merkmale": [
+    {
+     "wert": "NER",
+     "richtung": 1,
+     "gewicht": 1
+    },
+    {
+     "wert": "EHR",
+     "richtung": 1,
+     "gewicht": 1
+    },
+    {
+     "wert": "PRO",
+     "richtung": 1,
+     "gewicht": 1
+    }
+   ]
+  },
+  {
+   "name": "Hasardeur",
+   "merkmale": [
+    {
+     "wert": "FAI",
+     "richtung": -1,
+     "gewicht": 1
+    },
+    {
+     "wert": "PRO",
+     "richtung": -1,
+     "gewicht": 1
+    },
+    {
+     "wert": "AGG",
+     "richtung": 1,
+     "gewicht": 1
+    },
+    {
+     "wert": "EHR",
+     "richtung": 1,
+     "gewicht": 1
+    }
+   ]
+  },
+  {
+   "name": "Schlitzohr",
+   "merkmale": [
+    {
+     "wert": "FAI",
+     "richtung": -1,
+     "gewicht": 2
+    },
+    {
+     "wert": "NER",
+     "richtung": 1,
+     "gewicht": 1
+    }
+   ]
+  },
+  {
+   "name": "Sportsmann",
+   "merkmale": [
+    {
+     "wert": "FAI",
+     "richtung": 1,
+     "gewicht": 2
+    },
+    {
+     "wert": "AGG",
+     "richtung": -1,
+     "gewicht": 1
+    }
+   ]
+  },
+  {
+   "name": "Frohnatur",
+   "merkmale": [
+    {
+     "wert": "AGG",
+     "richtung": -1,
+     "gewicht": 2
+    },
+    {
+     "wert": "RAM",
+     "richtung": 1,
+     "gewicht": 1
+    },
+    {
+     "wert": "NER",
+     "richtung": 1,
+     "gewicht": 1
+    }
+   ]
+  },
+  {
+   "name": "Schlendrian",
+   "merkmale": [
+    {
+     "wert": "PRO",
+     "richtung": -1,
+     "gewicht": 2
+    },
+    {
+     "wert": "EHR",
+     "richtung": -1,
+     "gewicht": 1
+    }
+   ]
+  },
+  {
+   "name": "Zauderer",
+   "merkmale": [
+    {
+     "wert": "NER",
+     "richtung": -1,
+     "gewicht": 2
+    },
+    {
+     "wert": "EHR",
+     "richtung": -1,
+     "gewicht": 1
+    }
+   ]
+  },
+  {
+   "name": "Einzelgänger",
+   "merkmale": [
+    {
+     "wert": "RAM",
+     "richtung": -1,
+     "gewicht": 2
+    },
+    {
+     "wert": "FUE",
+     "richtung": -1,
+     "gewicht": 1
+    }
+   ]
+  }
+ ],
+ "begriffVoll": 25,
+ "auffaellig": 13,
+ "mindestPassung": 0.45,
+ "schwellen": {
+  "Hitzkopf": {
+   "AGG": {
+    "min": 80
+   }
+  },
+  "Schlitzohr": {
+   "FAI": {
+    "max": 27
+   }
+  }
+ }
+}
