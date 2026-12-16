@@ -44,6 +44,7 @@ import {
 import { useArenaStandingsPreview } from "@/lib/foundation/battle-arena/use-arena-standings-preview";
 import { findeArenaPodMitVorschau } from "@/lib/foundation/battle-arena/arena-pod-vorschau";
 import { arenaFormatByDisciplineId } from "@/lib/resolve/climbing-format";
+import { mitNeuenFormaten } from "@/lib/resolve/arena-testansicht-formate";
 import { battlefieldFormatFuer } from "@/lib/resolve/battlefield-format";
 import { entscheideMotorNeuaufbau, spielteilSignatur, type ArenaNutzlastSpielteil } from "@/lib/foundation/battle-arena/arena-motor-neuaufbau";
 import { wendeArenaReplayAn } from "@/lib/foundation/battle-arena/arena-replay-nutzlast";
@@ -786,9 +787,16 @@ export default function FoundationBattleArenaHost({
   // Buchung (`bereiteFixturesVor`) dem Motor mitgeben -- ein im alten Format gebuchter Spieltag bleibt so auch
   // in der Wiedergabe "standard". Immer gesetzt (auch ohne Climbing an diesem Spieltag), damit die Format-Wahl
   // der Testansicht dieselbe ist wie im naechsten gewerteten Climbing-Spieltag.
+  // TESTANSICHT (Battle Arena, kein Spieltag): immer die neuen Formate eines neuen Spiels (lib/resolve/arena-testansicht-formate.ts);
+  // im Spieltag gilt der Stempel des Spielstands (Gezeigt = gebucht).
   const arenaFormatByDiscipline = useMemo(
-    () => arenaFormatByDisciplineId(gameState, gameState.matchdayState?.matchdayId ?? null, "alle"),
-    [gameState],
+    () =>
+      arenaFormatByDisciplineId(
+        spieltag == null ? mitNeuenFormaten(gameState) : gameState,
+        gameState.matchdayState?.matchdayId ?? null,
+        "alle",
+      ),
+    [gameState, spieltag],
   );
   // Nur ein echter Hinweis, wenn an diesem Spieltag ueberhaupt eine Arena-Disziplin steht --
   // sonst gibt es nichts, dessen Saat falsch sein koennte.

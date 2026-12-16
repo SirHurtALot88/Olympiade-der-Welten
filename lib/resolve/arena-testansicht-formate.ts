@@ -1,0 +1,33 @@
+/**
+ * BATTLE ARENA (TESTANSICHT) ZEIGT IMMER DIE NEUEN FORMATE (16.12.): Die Testansicht liest und schreibt keinen Spielstand, soll aber
+ * die Disziplinen zeigen, wie ein neues Spiel sie rechnet (TDM Respawn, Zeitfahren Rundfahrt mit Abschnitten, Schiri, Beziehungen).
+ * Ein laufender Spielstand traegt die Stempel von vorher (neue Regeln erst ab Saisonwechsel) und zeigte dort darum noch
+ * "MINI DM / Best of 3" bzw. die alte Strecke. Diese Funktion legt NUR fuer die Formatfrage eine Kopie mit den neuen Stempeln an;
+ * der Spielstand selbst, Buchung und Wertung bleiben unberuehrt. Der Rueckweg `OLY_…=alt` gilt hier nicht (Testwerkzeug).
+ * Im Spieltag (echte Arena) wird sie nie aufgerufen: dort gilt der Stempel des Spielstands.
+ */
+type Quelle = {
+  seasonState?: ({ seasonId?: string } & Record<string, unknown>) | null;
+  season?: { id?: string } | null;
+  scenarioMeta?: { gameMode?: string | null } | null;
+};
+
+export function mitNeuenFormaten<T extends Quelle>(gameState: T): T {
+  const seasonId = gameState?.seasonState?.seasonId ?? gameState?.season?.id ?? null;
+  if (!gameState?.seasonState || !seasonId) return gameState;
+  const wechsel = (format: string) => ({ seasonId, wechsel: [{ ab: null, format }] });
+  return {
+    ...gameState,
+    scenarioMeta: { ...(gameState.scenarioMeta ?? {}), gameMode: "battle" },
+    seasonState: {
+      ...gameState.seasonState,
+      kampfRegel: { seasonId, regel: "neu" },
+      arenaKern: wechsel("neu"),
+      tdmFormat: wechsel("neu"),
+      schiriRegel: wechsel("neu"),
+      spielerBeziehungenRegel: wechsel("neu"),
+      streckenAbschnitte: wechsel("abschnitte"),
+      zeitfahrenRundfahrt: wechsel("rundfahrt"),
+    },
+  };
+}
