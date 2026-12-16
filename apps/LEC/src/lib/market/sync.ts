@@ -2,6 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import { YGO_CARDINFO_URL, toEnglishSetCode } from "../images/ygoprodeck";
 import { buildCodeNames, buildNameIndex, suggestCodes, titleNameMismatch } from "./names";
 import { cleanTitle } from "../dashboard/board";
+import { SELTENHEIT_KORREKTUR } from "./seltenheitKorrektur";
 import { parseSetCode, rarityCandidates, rarityFromTitle } from "./rarity";
 import rarityMapData from "./rarityMap.json";
 import {
@@ -98,19 +99,22 @@ export async function syncMarketPrices(prisma: PrismaClient, fetchFn: typeof fet
 
   const rows = [];
   for (const a of articles) {
-    const code = effectiveCode.get(a.id) ?? null;
+    const korr = SELTENHEIT_KORREKTUR[a.id];
+    const code = korr?.code ?? effectiveCode.get(a.id) ?? null;
     const corrected = code !== a.setCode;
     if (corrected && code === null) {
       report.nameCodeKonflikt.ohneMarktwert++;
       continue;
     }
     if (corrected) report.nameCodeKonflikt.korrigiert++;
-    const r = resolveMarket(index, code, a.nameRaw, RARITY_MAP);
+    // Bestaetigte Korrektur: Marktwert fuer die richtige Seltenheit (und ggf. den richtigen Code) statt der Angabe im Titel
+    const titel = korr ? `Yu-Gi-Oh! ${code ?? ""} ${korr.seltenheit} NM` : a.nameRaw;
+    const r = resolveMarket(index, code, titel, RARITY_MAP);
     if (r.quality === "eindeutig") {
       report.eindeutig++;
       if (r.how === "seltenheit") report.perSeltenheit++;
       // Direktlink auf genau diese Cardmarket-Version (Originale; die 25th-Neuauflagen haben eigene Expansionsnamen)
-      const rar = a.nameRaw ? rarityFromTitle(a.nameRaw) : null;
+      const rar = korr ? korr.seltenheit : a.nameRaw ? rarityFromTitle(a.nameRaw) : null;
       const pre = code ? parseSetCode(code)?.prefix : undefined;
       const cmPfad = r.how === "seltenheit" && r.mehrere !== "mittel" && !r.edition && rar && pre ? cardmarketPfadFuerProdukt(index, r.idProduct, pre, rar) : null;
       rows.push({
