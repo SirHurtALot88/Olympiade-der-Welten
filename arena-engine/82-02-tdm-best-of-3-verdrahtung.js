@@ -1426,6 +1426,7 @@
   function tdmReplayEreignis(e,still,takt){
     const U_=(i)=>i!=null?U[i]:null;
     tdmBezEreignis(e,still);   // B4: Faden und Einblender fuer Freunde und Rivalen (nur Anzeige, ohne Daten nichts)
+    kommentarTdmMelden(e,still,takt);   // Kommentar (70-02): Ausschaltung, Heilen, Abfangen, Dreck, Pfiff; nur Ton
     switch(e.typ){
       case "treffer": case "schwachstelle": {
         const A=U_(e.wer), Z=U_(e.ziel); if(!A||!Z)break;
@@ -1520,6 +1521,7 @@
       return;
     }
     t+=dt;
+    kommentarTdmBeobachten();   // Kommentar (70-02): Beginn des Gefechts ansagen, nur Ton
     const R=tdmReplay, g=R.g, D=tdmTaktSek(R), takte=g.gefecht.takte, gespielt=g.gefecht.gespielt;
     const tl=t-R.tStart;
     const takt=tl<TDM_REPLAY_ANMARSCH?0:Math.min(gespielt,1+Math.floor((tl-TDM_REPLAY_ANMARSCH)/D));
@@ -1547,6 +1549,7 @@
       }));
       if(R.serie&&R.idx<R.serie.gefechte.length-1){ tdmReplayGefechtEnde(R); updateHud(); return; }
       tdmReplayGefechtZaehlen(R);
+      kommentarTdmEnde();   // Kommentar (70-02): Ende, knapp oder klar; nur Ton
       finish();
     }
     updateHud();

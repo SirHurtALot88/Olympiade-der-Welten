@@ -22,7 +22,7 @@ type Satz = {
 };
 const index = JSON.parse(lies("public/audio/kommentar/saetze/index.json")) as { saetze: Satz[] };
 
-function ereignisTabelle(): Record<string, { prio: number; nur?: string[]; halle?: boolean }> {
+function ereignisTabelle(): Record<string, { prio: number; nur?: string[]; halle?: boolean; art?: string }> {
   const m = /const KOM_EV=Object\.freeze\((\{[\s\S]*?\n {2}\})\);/.exec(modul);
   if (!m) throw new Error("KOM_EV nicht gefunden");
   // die Tabelle ist gueltiges JS-Objektliteral; Schluessel ohne Anfuehrungszeichen -> Function
@@ -34,7 +34,7 @@ describe("Kommentar-Abspieler", () => {
 
   it("jede Ereignis-Art hat sprechbare Saetze, alle Dateien liegen vor", () => {
     for (const [key, def] of Object.entries(tabelle)) {
-      const alle = index.saetze.filter((s) => s.ereignis === key);
+      const alle = index.saetze.filter((s) => s.ereignis === (def.art ?? key));
       const sprechbar = alle.filter((s) => s.platzhalter !== "team" && s.platzhalter !== "zeit" && (!def.nur || def.nur.includes(s.id)));
       expect(sprechbar.length, `${key}: zu wenige sprechbare Saetze`).toBeGreaterThanOrEqual(2);
       for (const s of alle) expect(existsSync(path.join(WURZEL, "public/audio/kommentar/saetze", s.datei)), s.datei).toBe(true);
@@ -45,7 +45,7 @@ describe("Kommentar-Abspieler", () => {
 
   it("beide Sprecher kommen vor (Wechsel moeglich), ausser bei Hallensprechern", () => {
     for (const [key, def] of Object.entries(tabelle)) {
-      const sprecher = new Set(index.saetze.filter((s) => s.ereignis === key).map((s) => s.sprecher));
+      const sprecher = new Set(index.saetze.filter((s) => s.ereignis === (def.art ?? key)).map((s) => s.sprecher));
       expect(sprecher.size, key).toBe(def.halle ? 1 : 2);
     }
   });
@@ -67,6 +67,12 @@ describe("Kommentar-Abspieler", () => {
     expect(zf).toMatch(/kommentarZeitfahrenBeobachten\(\)/);
     expect(zf).toMatch(/kommentarEreignis\("zf_sturz"/);
     expect(zf).toMatch(/kommentarEreignis\("allg_foul"/);
+    // TDM (16.12.): Beginn, Ereignisse und Ende kommen aus dem Replay (82-02)
+    const tdm = lies("arena-engine/82-02-tdm-best-of-3-verdrahtung.js");
+    expect(tdm).toMatch(/kommentarTdmBeobachten\(\)/);
+    expect(tdm).toMatch(/kommentarTdmMelden\(e,still,takt\)/);
+    expect(tdm).toMatch(/kommentarTdmEnde\(\)/);
+    expect(modul).toMatch(/KOM_DISZIPLINEN=Object\.freeze\(\["time-trial","tdm"\]\)/);
     // und in der zusammengesetzten Engine
     expect(lies("public/mockups/battle-mode.engine.js")).toContain("function kommentarEreignis(key,ctx)");
   });
@@ -142,5 +148,20 @@ describe("Kommentar-Abspieler", () => {
     expect(code).toMatch(/jetzt-komLetzteAny<KOM_FUELLER_RUHE_MS/);
     expect(code).toMatch(/jetzt-komFuellerEnde<KOM_FUELLER_ABSTAND_MS/);
     expect(code).toMatch(/kommentarEreignis\("hs_silas_ende"/);
+  });
+
+  it("TDM (16.12.): jede Meldung hat eine Art im Index und nur Saetze, die zur Lage passen", () => {
+    const tdmKeys = Object.entries(tabelle).filter(([k]) => k.startsWith("tdm_"));
+    expect(tdmKeys.length).toBeGreaterThanOrEqual(14);
+    for (const [key, def] of tdmKeys) {
+      expect(def.art, `${key}: art fehlt`).toBeTruthy();
+      for (const id of def.nur ?? []) {
+        const satz = index.saetze.find((s) => s.id === id);
+        expect(satz, `${key}: ${id} fehlt`).toBeTruthy();
+        expect(satz!.ereignis, `${key}: ${id} gehoert nicht zur Art ${def.art}`).toBe(def.art);
+      }
+    }
+    // Ende knapp und klar teilen sich keinen Satz
+    expect(tabelle.tdm_ende.nur!.some((id) => tabelle.tdm_ende_knapp.nur!.includes(id))).toBe(false);
   });
 });

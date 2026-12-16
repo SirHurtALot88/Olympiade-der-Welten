@@ -24,7 +24,7 @@
   const KOM_FADE_MS=140;           // so schnell blendet ein unterbrochener Satz aus
   const KOM_MAX_WARTEND=5;
   const KOM_RING_MAX=60;           // gemerkte zuletzt gesprochene Saetze ueber Spiele hinweg (nur Browser)
-  const KOM_DISZIPLINEN=Object.freeze(["time-trial"]);   // Disziplinen mit angeschlossenen Ereignissen
+  const KOM_DISZIPLINEN=Object.freeze(["time-trial","tdm"]);   // Disziplinen mit angeschlossenen Ereignissen (tdm seit 16.12.)
   // prio: 1 = entscheidend (unterbricht Stufe 2/3 sofort), 2 = wartet kurz, 3 = verfaellt schnell (Konzept 5.2).
   // wartS: so lange darf die Meldung in der Warteschlange stehen (wirkliche Sekunden), danach verfaellt sie.
   // kuehlS: Mindestabstand zwischen zwei Meldungen derselben Art. nur: erlaubte Satz-Ids (sonst alle Varianten).
@@ -42,7 +42,26 @@
     // Ende: nur Saetze, die ohne Gewinner-/Verlierer-Bezug stimmen (kein "verloren", kein {team}).
     allg_ergebnis:{prio:1,wartS:14,kuehlS:0,nur:["allg_ergebnis__gorrak_1","allg_ergebnis__gorrak_3","allg_ergebnis__vex_2","allg_ergebnis__vex_4"]},
     allg_verabschiedung:{prio:3,wartS:20,kuehlS:0},
-    hs_silas_ende:{prio:3,wartS:25,kuehlS:0,halle:true}     // Hallensprecher: nur Silas, daher nur ein Sprecher
+    hs_silas_ende:{prio:3,wartS:25,kuehlS:0,halle:true},    // Hallensprecher: nur Silas, daher nur ein Sprecher
+    // ---- TDM (16.12., Respawn): es gibt noch keine TDM-eigenen Saetze, darum lesen diese Meldungen passende Saetze der
+    // allgemeinen Arten. art = Art im Satz-Index (fehlt: der Schluessel selbst), nur = die Saetze, die zur Lage stimmen.
+    // Spott bleibt deadpan: es sind die Vex-Zeilen der Arten; Namensrufe nur fuer die 439 Kaderspieler (sonst Saetze ohne Namen).
+    tdm_ansage:{art:"allg_vor_start",prio:2,wartS:8,kuehlS:0},
+    tdm_first_blood:{art:"allg_wow",nur:["allg_wow__gorrak_2","allg_wow__gorrak_4","allg_wow__gorrak_5","allg_wow__vex_1","allg_wow__vex_6"],prio:2,wartS:5,kuehlS:0,rolle:"Ausschalter"},
+    tdm_ausschaltung:{art:"allg_verletzung",nur:["allg_verletzung__gorrak_1","allg_verletzung__vex_2"],prio:3,wartS:3,kuehlS:22},
+    // faellt jemand in den letzten 30 s (keine Rueckkehr mehr): nur Saetze, die zu "bleibt liegen" passen
+    tdm_ko_liegt:{art:"allg_verletzung",nur:["allg_verletzung__gorrak_2","allg_verletzung__vex_1","allg_verletzung__vex_3"],prio:2,wartS:4,kuehlS:12,rolle:"Gefallener"},
+    tdm_comeback:{art:"allg_comeback",prio:2,wartS:5,kuehlS:0},
+    tdm_heilen:{art:"hs_silas_ansage",nur:["hs_silas_ansage__silas_3","hs_silas_ansage__silas_6"],prio:3,wartS:3,kuehlS:60,halle:true},
+    tdm_abfang:{art:"allg_wow",nur:["allg_wow__gorrak_2","allg_wow__gorrak_3","allg_wow__vex_1","allg_wow__vex_2"],prio:3,wartS:3,kuehlS:40,rolle:"Abfaenger"},
+    tdm_dreck:{art:"allg_foul",nur:["allg_foul__gorrak_1","allg_foul__gorrak_3","allg_foul__vex_1","allg_foul__vex_3"],prio:2,wartS:3,kuehlS:15},
+    tdm_falle_stoss:{art:"allg_aufreger",nur:["allg_aufreger__gorrak_4","allg_aufreger__vex_1","allg_aufreger__vex_3","allg_aufreger__vex_4"],prio:2,wartS:3,kuehlS:20},
+    tdm_pfiff:{art:"allg_pfiff",prio:2,wartS:3,kuehlS:12},
+    tdm_pfiff_streng:{art:"allg_schiri_entscheidung",prio:2,wartS:3,kuehlS:12},
+    tdm_frei:{art:"allg_aufreger",nur:["allg_aufreger__gorrak_5","allg_aufreger__vex_1"],prio:3,wartS:3,kuehlS:30},
+    tdm_verlaengerung:{art:"allg_wow",nur:["allg_wow__gorrak_4","allg_wow__vex_3","allg_wow__vex_5"],prio:2,wartS:6,kuehlS:0},
+    tdm_ende:{art:"allg_ergebnis",nur:["allg_ergebnis__gorrak_1","allg_ergebnis__vex_2"],prio:1,wartS:14,kuehlS:0},
+    tdm_ende_knapp:{art:"allg_ergebnis",nur:["allg_ergebnis__gorrak_3","allg_ergebnis__vex_4"],prio:1,wartS:14,kuehlS:0}
   });
   // ---- Fueller und Hallensprecher (13.12.) ---------------------------------------------------------------
   // Fueller (prio 4) sprechen NUR in Luecken: nichts gesprochen, nichts gemeldet, nichts wartend, mit Mindestabstaenden; eine
@@ -80,6 +99,7 @@
   let komGesprochen=new Set(), komLetzterSprecher=null, komLetzteMeldung=new Map(), komLog=[];
   let komSeed=1, komSpielKennung=null;
   let komZf=null;                               // Beobachter-Zustand Zeitfahren (nur dieses Spiel)
+  let komTdm=null, komTdmKennung=null;          // Beobachter-Zustand TDM (nur dieses Spiel): Stand je Seite, erste Ausschaltung, Comeback, Verlaengerung
   let komLetzteCtx=new Map(), komLetzteAny=0, komRedeEnde=0, komSpielStartMs=0, komRuheAb=0;
   let komFuellerEnde=0, komFuellerAnzahl=0, komHalleEnde=0, komHalleAnzahl=0, komArtLetzt=new Map();
 
@@ -147,7 +167,7 @@
   }
   // gibt {satz,nameClip} oder null; ein Satz mit {name} braucht die Namensaufnahme in genau der Fassung
   function komSatzWaehlen(key,ctx){
-    const def=KOM_EV[key]||KOM_FUELLER[key]||{}, alle=(komDaten.saetze.get(key)||[]).filter(x=>!def.nur||def.nur.indexOf(x.id)>=0);
+    const def=KOM_EV[key]||KOM_FUELLER[key]||{}, alle=(komDaten.saetze.get(def.art||key)||[]).filter(x=>!def.nur||def.nur.indexOf(x.id)>=0);
     if(!alle.length)return null;
     const ring=new Set(komRingLesen());
     const kandidaten=[];
@@ -376,7 +396,7 @@
   // neues Spiel: Gedaechtnis des Spiels leeren (der Ringspeicher im Browser bleibt)
   function kommentarZuruecksetzen(){
     kommentarStopp();
-    komGesprochen=new Set(); komLetzterSprecher=null; komLetzteMeldung=new Map(); komLog=[]; komZf=null; komSpielKennung=null;
+    komGesprochen=new Set(); komLetzterSprecher=null; komLetzteMeldung=new Map(); komLog=[]; komZf=null; komSpielKennung=null; komTdm=null; komTdmKennung=null;
     komFuellerZuruecksetzen();
   }
   function komFuellerZuruecksetzen(){
@@ -455,4 +475,66 @@
       if(bestzeit&&!knapp)kommentarEreignis("zf_bestzeit",{name:u.n});
       if(Z.fertig.size===N){ kommentarEreignis("allg_ergebnis",{}); kommentarEreignis("allg_verabschiedung",{}); kommentarEreignis("hs_silas_ende",{}); }
     }
+  }
+
+  // ---- TDM (Respawn): aus dem Protokoll abgelesene Ereignisse --------------------------------------------
+  // Aufruf aus 82-02: kommentarTdmBeobachten() je Replay-Schritt (Anfang eines Gefechts), kommentarTdmMelden() je Protokoll-Ereignis (nur
+  // im Bild, nie im Schnelldurchlauf `still`), kommentarTdmEnde() beim Ende. Liest nur: Protokoll-Ereignisse, Figuren-Namen, Seiten; schreibt nur in eigene Variablen.
+  function kommentarTdmBeobachten(){
+    if(disc!=="tdm"||!tdmReplay||!kommentarAn())return;
+    const R=tdmReplay;
+    if(komTdm&&komTdmKennung===R){
+      if(komTdm.g!==R.g){ komTdm.g=R.g; komTdm.stand={}; komTdm.maxRueck={}; komTdm.erstes=false; komTdm.comeback=false; komTdm.verl=false; }   // naechstes Gefecht einer Serie
+      return;
+    }
+    kommentarStopp();
+    komGesprochen=new Set(); komLetzterSprecher=null; komLetzteMeldung=new Map(); komLog=[];
+    komFuellerZuruecksetzen();
+    komTdmKennung=R; komZf=null;   // Fueller gibt es im TDM noch nicht (Lage-Funktion fehlt)
+    komSeed=komSaatAus("tdm|"+U.map(u=>u.n).join("|"));
+    komTdm={g:R.g,stand:{},maxRueck:{},erstes:false,comeback:false,verl:false};
+    komLaden();
+    kommentarEreignis("tdm_ansage",{});
+  }
+  function kommentarTdmMelden(e,still,takt){
+    if(still||disc!=="tdm"||!tdmReplay||!komTdm||komTdmKennung!==tdmReplay||!kommentarAn())return;
+    const R=tdmReplay, A=e.wer!=null?U[e.wer]:null, Z=e.ziel!=null?U[e.ziel]:null;
+    switch(e.typ){
+      case "ko": {
+        if(!Z)break;
+        const T=komTdm;
+        let flip=false;
+        if(A&&A.side!==Z.side){   // Ausschaltung wird dem Ausschalter gutgeschrieben (wie die Seitenwertung des Protokolls)
+          const s=A.side, o=Z.side, vor=(T.stand[s]||0)-(T.stand[o]||0);
+          T.stand[s]=(T.stand[s]||0)+1;
+          const nach=vor+1;
+          T.maxRueck[s]=Math.max(T.maxRueck[s]||0,-vor);
+          if(nach>=1&&(T.maxRueck[s]||0)>=3&&!T.comeback){ T.comeback=true; flip=true; }
+        }
+        const liegt=R.respawn&&!tdmRespRueckEreignis(R,e.ziel,takt);
+        if(!T.erstes){ T.erstes=true; kommentarEreignis("tdm_first_blood",{name:A?A.n:null}); }
+        else if(flip)kommentarEreignis("tdm_comeback",{name:A?A.n:null});
+        else if(liegt)kommentarEreignis("tdm_ko_liegt",{name:Z.n});
+        else kommentarEreignis("tdm_ausschaltung",{name:Z.n});
+        break;
+      }
+      case "heilen": if(A&&Z)kommentarEreignis("tdm_heilen",{name:A.n}); break;
+      case "abfang": if(A)kommentarEreignis("tdm_abfang",{name:A.n}); break;
+      case "dreck": if(A)kommentarEreignis(e.art==="falle"?"tdm_falle_stoss":"tdm_dreck",{name:A.n}); break;
+      case "foul-gelb": kommentarEreignis("tdm_pfiff",{name:A?A.n:null}); break;
+      case "foul-zeit": case "foul-rot": kommentarEreignis("tdm_pfiff_streng",{name:A?A.n:null}); break;
+      case "foul-frei": kommentarEreignis("tdm_frei",{}); break;
+      case "verlaengerung": if(!komTdm.verl){ komTdm.verl=true; kommentarEreignis("tdm_verlaengerung",{}); } break;
+      default: break;
+    }
+  }
+  // Ende des Spiels: knapp (hoechstens eine Ausschaltung Unterschied oder Verlaengerung) oder klar, danach Verabschiedung und Silas wie im Zeitfahren.
+  function kommentarTdmEnde(){
+    if(disc!=="tdm"||!tdmReplay||!komTdm||komTdmKennung!==tdmReplay||!kommentarAn())return;
+    const g=tdmReplay.g, st=(tm)=>tm.seite!=null?tm.seite:tm.punkte;
+    const a=g.teams[0]?st(g.teams[0]):0, b=g.teams[1]?st(g.teams[1]):0;
+    const rg=g.gefecht&&g.gefecht.regel, knapp=Math.abs(a-b)<=1||!!(rg&&g.gefecht.gespielt>rg.takte);
+    kommentarEreignis(knapp?"tdm_ende_knapp":"tdm_ende",{});
+    kommentarEreignis("allg_verabschiedung",{});
+    kommentarEreignis("hs_silas_ende",{});
   }
