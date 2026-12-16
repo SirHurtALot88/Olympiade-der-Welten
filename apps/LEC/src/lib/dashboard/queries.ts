@@ -154,10 +154,12 @@ export async function loadArticleAggregates(
     if (latestQuoteByArticle.has(mp.articleId)) continue;
     let how: string | null = null;
     let usedCode: string | null = null;
+    let cmPfad: string | null = null;
     try {
-      const parsed = mp.raw ? (JSON.parse(mp.raw) as { how?: string; code?: string }) : null;
+      const parsed = mp.raw ? (JSON.parse(mp.raw) as { how?: string; code?: string; cmPfad?: string }) : null;
       how = parsed?.how ?? null;
       usedCode = parsed?.code ?? null;
+      cmPfad = parsed?.cmPfad ?? null;
     } catch {
       how = null;
     }
@@ -175,6 +177,7 @@ export async function loadArticleAggregates(
       variants: mp.variants,
       how,
       usedCode,
+      cmPfad,
     });
   }
 

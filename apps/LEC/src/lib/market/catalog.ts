@@ -377,10 +377,11 @@ export function cardmarketPfadFuerProdukt(index: CatalogIndex, idProduct: number
   const product = byId.get(idProduct);
   if (!product) return null;
   const same = (index.productsByName.get(product.name.toLowerCase()) ?? []).filter((p) => p.idExpansion === product!.idExpansion).sort((a, b) => a.idProduct - b.idProduct);
-  if (same.length < 2) return null;
   const nameSlug = cardmarketNameSlug(product.name);
   const expSlug = cardmarketNameSlug(setName);
   if (!nameSlug || !expSlug) return null;
+  // Nur ein Produkt dieses Namens in der Expansion: die Seite heisst ohne Versionsnummer und Seltenheit
+  if (same.length < 2) return `${expSlug}/${nameSlug}`;
   const n = same.findIndex((p) => p.idProduct === idProduct) + 1;
   return `${expSlug}/${nameSlug}-V${n}-${cardmarketRaritySlug(rarityKey(rarity))}`;
 }
