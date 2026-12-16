@@ -1,0 +1,62 @@
+{
+ "hoelle_imp": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby red imp demon spectator, bright red skin, two short curved black horns, big pointy ears, small bat wings folded on the back, a thin tail with a heart-shaped tip, a big toothy mischievous grin, glowing yellow eyes, a ragged dark scarf around the neck. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, grimy dark fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16701,
+  "zweck": "Hoelle-Fan 1: kleiner roter Imp (Bestand zuschauer_b zeigt einen Imp mit Fahne, hier als eigene Figur)",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:07:18Z",
+  "gen_vorher": 1474.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1472.032,
+  "dateien": [
+   "hoelle_imp.png"
+  ]
+ },
+ "hoelle_imp__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16701,
+  "frame_count": 8,
+  "zweck": "Hoelle-Fan 1: kleiner roter Imp (Bestand zuschauer_b zeigt einen Imp mit Fahne, hier als eigene Figur) / jubel",
+  "datum": "2026-12-16T23:07:43Z",
+  "gen_vorher": 1472.032,
+  "status": "ok",
+  "job": "42948625-6346-402a-82c2-6e3a2807851e",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1470.032,
+  "dateien": [
+   "hoelle_imp__jubel-00.png",
+   "hoelle_imp__jubel-01.png",
+   "hoelle_imp__jubel-02.png",
+   "hoelle_imp__jubel-03.png",
+   "hoelle_imp__jubel-04.png",
+   "hoelle_imp__jubel-05.png",
+   "hoelle_imp__jubel-06.png",
+   "hoelle_imp__jubel-07.png",
+   "hoelle_imp__jubel-08.png"
+  ],
+  "bilder": 9
+ }
+}
