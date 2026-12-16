@@ -154,12 +154,49 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
   );
   const wichtigeDisz = modell.disziplinen;
 
+  /* ---- Eine Kopfzeile: Reiter, Liga, Blick auf, Disziplin (Chris 16.12.: Navigation plus höchstens eine Reiterzeile), rechts die Kennzahlen */
+  const filter =
+    ansicht === "disziplinen" ? null : (
+      <div className="spl-fbar" role="group" aria-label="Filter" data-testid="spielplan-filter">
+        <span className="gk">Liga</span>
+        <span className="seg" role="group" aria-label="Liga">
+          {[1, 2].map((l) => (
+            <button key={l} type="button" aria-pressed={liga === l} className={liga === l ? "an" : ""} onClick={() => setLiga(l as 1 | 2)} data-testid={`spielplan-liga-${l}`}>
+              {l}
+            </button>
+          ))}
+        </span>
+        <span className="gk">Blick auf</span>
+        <span className="wahl" data-bc-tip="Dein Team oder ein anderes Team der Liga: sein Weg und seine Spiele werden hervorgehoben" tabIndex={0}>
+          <Wappen team={blickTeam ?? undefined} klasse="s" />
+          <select className="spl-sel" aria-label="Blick auf ein Team" value={ctx.blickId} onChange={(e) => setBlick(e.target.value)} data-testid="spielplan-blick-wahl">
+            {ligaTeams.map((t) => (
+              <option key={t.teamId} value={t.teamId}>
+                {t.name}
+                {t.teamId === ownTeamId ? " (du)" : ""}
+              </option>
+            ))}
+          </select>
+        </span>
+        <span className="gk">Disziplin</span>
+        <span className="wahl" data-bc-tip="Zeigt in der Leiste der Spieltage nur die Termine dieser Disziplin" tabIndex={0}>
+          {dFilter && getDisciplineIconSrc(dFilter, "") ? <DisziplinIkon disciplineId={dFilter} label="" size="1.3em" rand="0" /> : null}
+          <select className="spl-sel" aria-label="Disziplin" value={dFilter ?? ""} onChange={(e) => setD(e.target.value || null)} data-testid="spielplan-disziplin-wahl">
+            <option value="">Alle</option>
+            {wichtigeDisz.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+                {d.pod ? " (Vierergruppe)" : ""}
+              </option>
+            ))}
+          </select>
+        </span>
+      </div>
+    );
+
   const hero = (
     <header className="spl-kopf" data-testid="spielplan-kopf-kennzahlen">
-      <span className="spl-dach">
-        Spielplan › {modell.saisonLabel} · {modell.anzahlTage} Spieltage · 2 × 16 Teams
-      </span>
-      <nav className="spl-reiter" role="tablist" aria-label="Ansicht">
+      <nav className="spl-reiter" role="tablist" aria-label="Ansicht" data-bc-tip={`Spielplan › ${modell.saisonLabel} · ${modell.anzahlTage} Spieltage · 2 × 16 Teams`}>
         {(
           [
             ["saison", "Saison"],
@@ -172,6 +209,7 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
           </button>
         ))}
       </nav>
+      {filter}
       <div className="spl-kpis">
         <div>
           <small>Als Nächstes</small>
@@ -197,51 +235,6 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
     </header>
   );
 
-  /* ---- Filterleiste */
-  const filter =
-    ansicht === "disziplinen" ? null : (
-      <section className="spl-pan spl-fbar" aria-label="Filter" data-testid="spielplan-filter">
-        <span className="gk">Liga</span>
-        <span className="seg" role="group" aria-label="Liga">
-          {[1, 2].map((l) => (
-            <button key={l} type="button" aria-pressed={liga === l} className={liga === l ? "an" : ""} onClick={() => setLiga(l as 1 | 2)} data-testid={`spielplan-liga-${l}`}>
-              Liga {l}
-            </button>
-          ))}
-        </span>
-        <span className="gk">Blick auf</span>
-        <span className="tw" role="group" aria-label="Blick auf ein Team">
-          {ligaTeams.map((t) => (
-            <button
-              key={t.teamId}
-              type="button"
-              className={`${t.teamId === ctx.blickId ? "an " : ""}${t.teamId === ownTeamId ? "ich" : ""}`}
-              aria-pressed={t.teamId === ctx.blickId}
-              title={`${t.name}${t.teamId === ownTeamId ? " · dein Team" : ""}`}
-              onClick={() => setBlick(t.teamId)}
-            >
-              <Wappen team={t} />
-            </button>
-          ))}
-        </span>
-        <span className="gk">Disziplin</span>
-        <span className="dw" role="group" aria-label="Disziplin">
-          {wichtigeDisz.map((d) => (
-            <button
-              key={d.id}
-              type="button"
-              className={`a-${d.achse}${dFilter === d.id ? " an" : ""}`}
-              aria-pressed={dFilter === d.id}
-              title={`${d.name}${d.pod ? " · Vierergruppe" : ""}`}
-              onClick={() => setD(d.id)}
-            >
-              {getDisciplineIconSrc(d.id, d.name) ? <DisziplinIkon disciplineId={d.id} label={d.name} size="1.45em" rand="0" /> : kuerzelVon(d.id, d.name)}
-            </button>
-          ))}
-        </span>
-      </section>
-    );
-
   return (
     <section className="bc spl" data-testid="foundation-diszis" id="foundation-diszis" data-ansicht={ansicht}>
       {hero}
@@ -255,7 +248,6 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
         </div>
       ) : (
         <div className="spl-arbeit">
-          {filter}
           {ansicht === "saison" ? <SpielplanSaison ctx={ctx} gameState={gameState} /> : null}
           {ansicht === "kalender" ? <SpielplanKalender ctx={ctx} /> : null}
           {ansicht === "disziplinen" ? <SpielplanDisziplinen ctx={ctx} achse={achse} setAchse={setAchse} /> : null}
