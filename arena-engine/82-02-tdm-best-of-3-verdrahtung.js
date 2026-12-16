@@ -1039,7 +1039,7 @@
   const tdmKoerperFern=(r)=>r==="fernkampf"||r==="magie"||r==="heiler";
   let tdmKoerperFrier=null;   // QA (Aufnahmen): Wanduhr-Zeit der Effekte einfrieren, damit ein angehaltenes Bild den Schuss im Flug zeigt
   const tdmKoerperFx=[];   // {typ:"schuss"|"block"|"rempler", ax,ay (Leinwandpunkte), zx,zy, ab (Wanduhr ms), dauer (ms), farbe, waffe, treffer}
-  function tdmKoerperFxLegen(f){ f.ab=jetztMs(); tdmKoerperFx.push(f); if(tdmKoerperFx.length>60)tdmKoerperFx.shift(); }
+  function tdmKoerperFxLegen(f){ f.ab=jetztMs(); tdmKoerperFx.push(f); if(tdmKoerperFx.length>90)tdmKoerperFx.shift(); }
   // Farbe und Art des Geschosses nach Waffe: Bogen = Pfeil, Schusswaffe/Kanone = Leuchtspur, Zauber/Stab/Instrument = Kugel in Seitenfarbe, Heiler = helle Kugel.
   function tdmSchussArt(A,rolle){
     const w=kampfWaffe(A);
@@ -1047,6 +1047,34 @@
     if(w==="schusswaffe"||w==="kanone")return "spur";
     return rolle==="heiler"?"heil":"kugel";
   }
+  // EFFEKT-PAKET (PR #2327, 16.12.): Geschosse und Einschlaege als PixelLab-Streifen aus /sprites/arena/vfx/ (waagerecht, Bilder nebeneinander, Geschosse fliegen nach rechts und werden gedreht).
+  // Je Name [Bilder, Breite, Hoehe, Ankerx, Ankery, Bilder/s, Schleife]; Anker = Spitze des Geschosses bzw. Mitte des Einschlags (aus den deckenden Punkten gemessen, nicht aus info.json: dort sitzt er bei Eis daneben).
+  const TDM_VFX={"fx_feuer_geschoss":[12,66,25,57,12,12,1],"fx_feuer_einschlag":[8,64,56,31,30,12,0],"fx_eis_geschoss":[8,62,26,52,13,12,1],"fx_eis_einschlag":[12,64,56,27,26,12,0],"fx_blitz_geschoss":[8,69,34,59,17,12,1],"fx_blitz_einschlag":[12,63,63,32,30,12,0],"fx_gift_geschoss":[12,96,40,68,22,12,1],"fx_gift_einschlag":[14,64,56,32,25,12,0],"fx_schatten_geschoss":[12,64,24,43,12,12,1],"fx_schatten_einschlag":[10,64,56,33,27,12,0],"fx_licht_geschoss":[12,80,36,68,18,12,1],"fx_licht_einschlag":[14,64,56,34,30,14,0],"fx_arkan_geschoss":[8,64,24,47,12,12,1],"fx_arkan_einschlag":[10,64,56,31,29,14,0],"fx_bolzen":[8,64,24,55,12,12,1],"fx_kugel":[12,45,23,35,11,12,1],"fx_kanonenkugel":[8,64,32,42,16,12,1],"fx_aufprall":[12,64,56,31,31,16,0]};
+  const TDM_VFX_MASS=1.15;   // Anzeigemass: die Streifen sind klein gegen die Figuren
+  const tdmVfxBilder=new Map();
+  function tdmVfxBild(n){
+    let im=tdmVfxBilder.get(n);
+    if(im===undefined){ im=null; try{ im=new Image(); im.src="/sprites/arena/vfx/"+n+".png"; }catch{ im=null; } tdmVfxBilder.set(n,im); }
+    return im&&im.complete&&im.naturalWidth>0?im:null;
+  }
+  // Welcher Streifen zu welcher Waffe: Bogen/Armbrust = Bolzen, Schusswaffe = Kugel, Kanone = Kanonenkugel (Einschlag immer fx_aufprall); Zauber/Stab/Instrument/Heilerkugel = Element der Figur (Heiler ohne Element: Licht, sonst Arkan).
+  function tdmVfxFuer(A,rolle){
+    const w=kampfWaffe(A);
+    if(w==="bogen"||w==="armbrust")return {geschoss:"fx_bolzen", einschlag:"fx_aufprall"};
+    if(w==="schusswaffe")return {geschoss:"fx_kugel", einschlag:"fx_aufprall"};
+    if(w==="kanone")return {geschoss:"fx_kanonenkugel", einschlag:"fx_aufprall"};
+    const el=(Object.prototype.hasOwnProperty.call(KAMPFELEMENT,A.n)?KAMPFELEMENT[A.n]:null)||(rolle==="heiler"?"licht":"arkan");
+    return {geschoss:"fx_"+el+"_geschoss", einschlag:"fx_"+el+"_einschlag"};
+  }
+  // Ein Bild des Streifens zeichnen (Anker auf x,y, optional gedreht; zeigt das Geschoss nach links, wird senkrecht gespiegelt, damit "oben" oben bleibt). false = Bild noch nicht geladen.
+  function tdmVfxZeichne(name,ms,x,y,winkel,alpha,mass){
+    const d=TDM_VFX[name], im=d?tdmVfxBild(name):null; if(!im)return false;
+    let fi=Math.floor(Math.max(0,ms)*d[5]/1000); fi=d[6]?fi%d[0]:Math.min(d[0]-1,fi);
+    ctx.save(); ctx.translate(x,y); if(winkel){ ctx.rotate(winkel); if(Math.cos(winkel)<0)ctx.scale(1,-1); }
+    const m=mass||TDM_VFX_MASS; ctx.scale(m,m); ctx.globalAlpha=alpha==null?1:alpha; ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(im,fi*d[1],0,d[1],d[2],-d[3],-d[4],d[1],d[2]); ctx.restore(); return true;
+  }
+  const TDM_FLUG_MS=204;   // Anteil des Schusses (0,6 von 340 ms), danach der Einschlag
   // Wird aus tdmReplayEreignis() gerufen: ein Fernkampf-Schlag (Treffer, Schwachstelle oder daneben) bekommt sein Geschoss; ein Fehlschlag gegen einen Nahkaempfer wird als Block gezeigt.
   function tdmKoerperSchlag(e,A,Z,still){
     if(still||!A||!Z)return;
@@ -1054,8 +1082,16 @@
     if(ra==null)return;
     const treffer=e.typ!=="daneben";
     if(tdmKoerperFern(ra)){
-      tdmKoerperFxLegen({typ:"schuss", art:tdmSchussArt(A,ra), ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:340, farbe:kampfSeitenFarbe(A.side), treffer, side:A.side});
-    }else if(!treffer&&(rz==="nahkampf"||rz==="assassine")){
+      const vfx=tdmVfxFuer(A,ra);
+      tdmKoerperFxLegen({typ:"schuss", art:tdmSchussArt(A,ra), vfx:vfx.geschoss, ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:340, farbe:kampfSeitenFarbe(A.side), treffer, side:A.side});
+      if(treffer){   // Einschlag: beginnt, wenn das Geschoss ankommt (Beginn in der Zukunft), liegt am Ziel
+        const d=TDM_VFX[vfx.einschlag]; tdmKoerperFxLegen({typ:"einschlag", vfx:vfx.einschlag, ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:Math.round(d[0]*1000/d[5])+80, farbe:kampfSeitenFarbe(A.side), treffer:true, schwach:e.typ==="schwachstelle"});
+        tdmKoerperFx[tdmKoerperFx.length-1].ab+=TDM_FLUG_MS;
+      }
+    }else if(treffer){   // Nahkampf-Treffer: Aufprall am Ziel, kurz nach dem Ausholen
+      const d=TDM_VFX.fx_aufprall; tdmKoerperFxLegen({typ:"einschlag", vfx:"fx_aufprall", ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:Math.round(d[0]*1000/d[5])+80, farbe:"#ffffff", treffer:true, schwach:e.typ==="schwachstelle"});
+      tdmKoerperFx[tdmKoerperFx.length-1].ab+=70;
+    }else if(rz==="nahkampf"||rz==="assassine"){   // Fehlschlag gegen einen Nahkaempfer: Block
       tdmKoerperFxLegen({typ:"block", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:520, farbe:"#cfe3ff"});
       Z.lunge=Math.max(Z.lunge||0,0.12);
     }
@@ -1182,6 +1218,11 @@
         const ende=f.treffer?1:1.35, q=Math.min(ende,flug*ende), x=p0[0]+dx*q, y=p0[1]+dy*q;
         const schweif=Math.min(q,0.28)*len;
         ctx.globalAlpha=a>0.6&&!f.treffer?Math.max(0,1-(a-0.6)/0.4):1;
+        // Effekt-Paket: Geschoss-Streifen (Schleife, Spitze vorn, in Flugrichtung gedreht); nach dem Flug uebernimmt bei einem Treffer der Einschlag-Eintrag. Ohne geladenes Bild die alte Zeichnung.
+        if(f.vfx&&tdmVfxBild(f.vfx)){
+          if(!f.treffer||a<=0.6)tdmVfxZeichne(f.vfx,ms-f.ab,x,y,Math.atan2(uy,ux),a>0.6&&!f.treffer?Math.max(0,1-(a-0.6)/0.4):1);
+          continue;
+        }
         if(f.art==="pfeil"){
           ctx.strokeStyle="#e9d9b0"; ctx.lineWidth=2.2; ctx.beginPath(); ctx.moveTo(x-ux*Math.min(schweif,26),y-uy*Math.min(schweif,26)); ctx.lineTo(x,y); ctx.stroke();
           ctx.fillStyle="#f4ead0"; ctx.beginPath(); ctx.moveTo(x+ux*5,y+uy*5); ctx.lineTo(x-ux*2-uy*3,y-uy*2+ux*3); ctx.lineTo(x-ux*2+uy*3,y-uy*2-ux*3); ctx.closePath(); ctx.fill();
@@ -1198,6 +1239,9 @@
         if(a<0.2){ ctx.fillStyle=f.art==="spur"?"rgba(255,230,140,.9)":"rgba(255,255,255,.7)"; ctx.beginPath(); ctx.arc(p0[0]+ux*10,p0[1]+uy*10,6*(1-a/0.2)+2,0,Math.PI*2); ctx.fill(); }
         if(f.treffer&&a>0.6){ const b=(a-0.6)/0.4; ctx.strokeStyle="rgba(255,244,200,"+(1-b).toFixed(2)+")"; ctx.lineWidth=2;
           for(let k=0;k<6;k++){ const w=k*Math.PI/3+0.4, r0=4+b*5, r1=r0+6+b*10; ctx.beginPath(); ctx.moveTo(p1[0]+Math.cos(w)*r0,p1[1]+Math.sin(w)*r0); ctx.lineTo(p1[0]+Math.cos(w)*r1,p1[1]+Math.sin(w)*r1); ctx.stroke(); } }
+      }else if(f.typ==="einschlag"){
+        // Effekt-Paket: Einschlag bzw. Aufprall am Ziel (Streifen laeuft einmal ab). Ohne geladenes Bild nichts (der Blutfleck und die Schadenszahl zeigen den Treffer ohnehin).
+        tdmVfxZeichne(f.vfx,ms-f.ab,p1[0],p1[1],0,1,f.schwach?TDM_VFX_MASS*1.3:TDM_VFX_MASS);
       }else if(f.typ==="block"){
         // Funkenbogen am Ziel: die Waffe faengt den Schlag (kurzer heller Bogen zur Seite des Angreifers).
         const dx=p0[0]-p1[0], dy=p0[1]-p1[1], len=Math.hypot(dx,dy)||1, w=Math.atan2(dy,dx), b=Math.min(1,a/0.5);
@@ -1652,7 +1696,7 @@
     tdmFront:(v)=>{ const vorher=TDM_FRONT_EXPLIZIT; TDM_FRONT_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8c: Front-Linie, Rueckzug, Ausweichen ('alt' = Stand von P8b)
     tdmSupport:(v)=>{ const vorher=TDM_SUPPORT_EXPLIZIT; TDM_SUPPORT_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8b: Heilen, Abfangen, Support ('alt' = Stand von P8a)
     // Lesesonde und Aufnahme-Hebel (nur Anzeige): `tdmKoerperStand()` gibt die laufenden Effekte (Art, Alter 0..1) und die Rollen je Figur zurueck; `tdmKoerperFriere(true|false)` haelt ihre Zeit fuer ein Standbild an.
-    tdmKoerperStand:()=>{ const R=tdmReplay; if(!R||!R.respawn)return null; const ms=jetztMs(); return {rollen:U.map((u,i)=>tdmKoerperRolle(i)), pos:U.map(u=>({x:Math.round(u.x),y:Math.round(u.y),seite:u.side,raus:!!u.down})), fx:tdmKoerperFx.map(f=>({typ:f.typ, art:f.art||null, wer:U.findIndex(u=>u.x===f.ax&&u.y===f.ay), ziel:U.findIndex(u=>u.x===f.zx&&u.y===f.zy), abstand:Math.round(Math.hypot(f.ax-f.zx,f.ay-f.zy)), zx:f.zx, zy:f.zy, alter:Math.round(Math.min(1,(ms-f.ab)/f.dauer)*100)/100, treffer:f.treffer!==false}))}; },
+    tdmKoerperStand:()=>{ const R=tdmReplay; if(!R||!R.respawn)return null; const ms=jetztMs(); return {rollen:U.map((u,i)=>tdmKoerperRolle(i)), pos:U.map(u=>({x:Math.round(u.x),y:Math.round(u.y),seite:u.side,raus:!!u.down})), fx:tdmKoerperFx.map(f=>({typ:f.typ, art:f.art||null, vfx:f.vfx||null, wer:U.findIndex(u=>u.x===f.ax&&u.y===f.ay), ziel:U.findIndex(u=>u.x===f.zx&&u.y===f.zy), abstand:Math.round(Math.hypot(f.ax-f.zx,f.ay-f.zy)), zx:f.zx, zy:f.zy, alter:Math.round(Math.min(1,(ms-f.ab)/f.dauer)*100)/100, treffer:f.treffer!==false}))}; },
     tdmKoerperFriere:(an)=>{ tdmKoerperFrier=an?jetztMs():null; return an?tdmKoerperFrier:null; },
     tdmRespZeiten:()=>tdmRespZeiten(),
     tdmRespStand:()=>{ const r=tdmRespStand(); return r?JSON.parse(JSON.stringify(r)):null; },   // Lesestand der Uhr im Format respawn (Takt, Restsekunden, Phase, Tore) fuer Tests und Aufnahmen
