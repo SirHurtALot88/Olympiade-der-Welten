@@ -1,0 +1,17 @@
+[
+ {
+  "name": "spitzenfeld",
+  "job": "29f575da-7d06-43e5-995d-5b427f4f7515",
+  "bilder": 17,
+  "start": "fund_spitzen.png",
+  "description": "all the tall steel spikes sink straight down smoothly and evenly into the stone floor plate until the plate is almost flat with only small dark holes, nothing else moves",
+  "frame_count": 16,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "hinweis": "Kontodifferenz 1488.03->1487.03, Job usage 1.0 (Kontostand zog beim ersten Lesen verzoegert nach)"
+ }
+]
