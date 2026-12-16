@@ -105,6 +105,28 @@ describe("Prüfung in Sätzen", () => {
     expect(s.filter((x) => x.ton === "fehler")).toHaveLength(2);
     expect(s.some((x) => x.satz.includes("abgabebereit"))).toBe(true);
   });
+  it("jeder Hinweis hat ein Ziel: Captain, Reiter, Kader, Doppelwahl-Platz", () => {
+    const s = bauePruefsaetze({
+      ...basis,
+      finishItems: [
+        { key: "captain", label: "Captain", detail: "Optional", tone: "warning" },
+        { key: "form-source", label: "Form", detail: "Quelle fehlt", tone: "warning" },
+        { key: "morale", label: "Forderungen", detail: "1 offen", tone: "warning" },
+        { key: "preview", label: "Preview", detail: "1 Hinweis", tone: "warning" },
+        { key: "duplicates", label: "Doppelwahl", detail: "1 Konflikt", tone: "blocked" },
+      ],
+      slotIssues: new Map([["d1-1", [{ label: "Doppelwahl", detail: "x", tone: "blocked" }]]]),
+      selections: { "d1-0": "a", "d1-1": "a" },
+      captainSeiten: { mit: "d1", ohne: "d2" },
+      kaderLueckeSatz: "Kader zu klein. Es fehlen Spieler.",
+    });
+    expect(s.find((x) => x.id === "captain")?.ziel).toEqual({ art: "captain", seite: "d2" });
+    expect(s.find((x) => x.id === "form-source")?.ziel).toEqual({ art: "reiter", reiter: "karten" });
+    expect(s.find((x) => x.id === "morale")?.ziel).toEqual({ art: "team" });
+    expect(s.find((x) => x.id === "preview")?.ziel).toEqual({ art: "reiter", reiter: "rolle" });
+    expect(s.find((x) => x.id === "duplicates")?.slotKey).toBe("d1-1");
+    expect(s.find((x) => x.id === "kader-luecke")?.ziel).toEqual({ art: "kader" });
+  });
   it("ohne Befund steht ein Ok-Satz da", () => {
     const s = bauePruefsaetze({ ...basis, finishItems: [], slotIssues: new Map(), selections: {} });
     expect(s).toHaveLength(1);

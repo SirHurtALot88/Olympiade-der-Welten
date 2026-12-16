@@ -131,6 +131,7 @@ function RasseTag({ rasse }: { rasse: string }) {
 
 import {
   ACHSEN_SPALTEN,
+  absoluteStufenKlasse,
   baueStufenSchwellen,
   ligaPoolsAusSpielern,
   spalteAttribut,
@@ -321,7 +322,9 @@ export default function SpielerModern(props: SpielerModernProps) {
     [zeilen, disziplinen],
   );
   /** Klasse nach Untergrenze des sichtbaren Bereichs (bzw. exaktem Wert) dieses Betrachters: verraet nichts Verdecktes. */
-  const sfk = (wert: number | null | undefined, z: SpielerZeile, spalte: string) => stufenKlasseFuer(nebelSortWert(wert, z.stufe), spalte, stufenSchw);
+  // Attribute (Chris, 16.12.): feste Skala 0 bis 100, nicht die Liga-Verteilung; alle anderen Spalten bleiben bei der Liga-Skala.
+  const sfk = (wert: number | null | undefined, z: SpielerZeile, spalte: string) =>
+    spalte.startsWith("a:") ? absoluteStufenKlasse(nebelSortWert(wert, z.stufe)) : stufenKlasseFuer(nebelSortWert(wert, z.stufe), spalte, stufenSchw);
 
   const basis = useMemo(
     () =>
@@ -1117,7 +1120,8 @@ export default function SpielerModern(props: SpielerModernProps) {
   };
   const num = (wert: number | null | undefined, z: SpielerZeile, exaktImmer = false, spalte = ""): Zelle => {
     if (wert == null) return { text: "–", von: null, bis: null };
-    const sf = stufenKlasseFuer(exaktImmer || z.stufe >= 2 ? wert : Math.floor(wert / (z.stufe === 1 ? 5 : 10)) * (z.stufe === 1 ? 5 : 10), spalte, stufenSchw);
+    const farbWert = exaktImmer || z.stufe >= 2 ? wert : Math.floor(wert / (z.stufe === 1 ? 5 : 10)) * (z.stufe === 1 ? 5 : 10);
+    const sf = spalte.startsWith("a:") ? absoluteStufenKlasse(farbWert) : stufenKlasseFuer(farbWert, spalte, stufenSchw);
     if (exaktImmer || z.stufe >= 2) return { text: <b className={`w ${sf}`.trim()}>{Math.round(wert)}</b>, von: wert, bis: wert };
     const breite = z.stufe === 1 ? 5 : 10;
     const unten = Math.floor(wert / breite) * breite;

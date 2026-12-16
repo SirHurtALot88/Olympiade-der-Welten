@@ -2723,6 +2723,12 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               onLineupSaved: handleHumanLineupSaved,
               onFormCardPlanSaved: handleFormCardPlanSaved,
               onOpenArena: () => setFoundationView("matchdayArena", setActiveView),
+              // Prüfung (16.12.): Forderungen stehen im Kader der Teamseite, Reiter Kader.
+              onOpenTeamForderungen: () => {
+                foundationTeamsViewHostProps.onSelectTeam?.(activeManagerTeamId);
+                foundationTeamsViewHostProps.setSelectedTeamDetailTab?.("roster");
+                setFoundationView("teams", setActiveView);
+              },
               onOpenNachDemSpieltag: () => setFoundationView("nachDemSpieltag", setActiveView),
               roomContext,
             }}

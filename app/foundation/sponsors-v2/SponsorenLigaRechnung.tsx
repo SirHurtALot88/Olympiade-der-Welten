@@ -35,6 +35,8 @@ type LigaZeile = {
   summe: number;
   kosten: number;
   ergebnis: number | null;
+  /** true = echte GuV des eigenen Teams (wie auf der Finanzen-Seite), false = Schätzung bei Erwartungsrang. */
+  ergebnisEcht: boolean;
   nebel: boolean;
 };
 
@@ -74,7 +76,7 @@ const KOEPFE: Array<[LigaSpalte, string, string]> = [
   ["ziel", "Ziel", ""],
   ["summe", "Summe heute", ""],
   ["kosten", "Kosten", ""],
-  ["ergebnis", "Ergebnis bei Erwartung", ""],
+  ["ergebnis", "Ergebnis (dein Team: echte GuV)", ""],
 ];
 
 export function SponsorenLigaAnsicht({ gameState, teamId, u }: { gameState: GameState; teamId: string; u: SponsorUebersicht }) {
@@ -98,6 +100,7 @@ export function SponsorenLigaAnsicht({ gameState, teamId, u }: { gameState: Game
       summe: t.summeHeute,
       kosten: t.kosten,
       ergebnis: t.guvBeiErwartung,
+      ergebnisEcht: t.guvEcht,
       nebel: t.nebel,
     }));
   }, [u.liga_vergleich, gameState, teamId]);
@@ -188,7 +191,7 @@ export function SponsorenLigaAnsicht({ gameState, teamId, u }: { gameState: Game
                     <span className="leise" title="Ergebnis fremder Teams liegt im Scouting-Nebel">verdeckt</span>
                   ) : (
                     <div style={{ display: "grid", gridTemplateColumns: "minmax(3em,auto) minmax(0,1fr)", gap: "0.6em", alignItems: "center" }}>
-                      <span className={`bc-t ${tonVon(z.ergebnis)}`}>{vorzeichenDe(z.ergebnis, 1)}</span>
+                      <span className={`bc-t ${tonVon(z.ergebnis)}`} title={z.ergebnisEcht ? "Echte Saison-GuV deines Teams, dieselbe Zahl wie auf der Finanzen-Seite" : "Schätzung: Grundbetrag + Farb-Mittel − Kosten + übrige Einnahmen − Kader-Ersatz"}>{vorzeichenDe(z.ergebnis, 1)}</span>
                       <div className="so-bal" aria-hidden="true">
                         <i
                           style={
@@ -208,7 +211,7 @@ export function SponsorenLigaAnsicht({ gameState, teamId, u }: { gameState: Game
       </div>
       <div className="so-fuss">
         <span>
-          Ergebnis bei Erwartung: Mittel der Liga <b className={`bc-t ${tonVon(ligaMittel)}`}>{vorzeichenDe(ligaMittel, 1)} C</b> · Ergebnis, Kosten und Erwartung fremder Teams liegen im Scouting-Nebel (Stufen)
+          Ergebnis: dein Team echte GuV, fremde Teams Schätzung bei Erwartungsrang. Mittel der Liga (Schätzung) <b className={`bc-t ${tonVon(ligaMittel)}`}>{vorzeichenDe(ligaMittel, 1)} C</b> · Ergebnis, Kosten und Erwartung fremder Teams liegen im Scouting-Nebel (Stufen)
         </span>
         <span className="sp" />
         <span>
@@ -312,7 +315,7 @@ export function SponsorenRechnungAnsicht({ teamId, u }: { teamId: string; u: Spo
           </div>
         </div>
         <div className="so-fuss">
-          <span>Ergebnis = Grundbetrag + Farb-Mittel − (Kosten − übrige Einnahmen) − Kader-Ersatz. Wer für seinen Erwartungsrang teuer ist, liegt im Minus. Fremde Teams sind genähert (Scouting-Nebel).</span>
+          <span>Dein Team: echte Saison-GuV (wie auf der Finanzen-Seite). Fremde Teams: Schätzung = Grundbetrag + Farb-Mittel − (Kosten − übrige Einnahmen) − Kader-Ersatz, genähert durch den Scouting-Nebel. Der Kader-Ersatz ist eine Rechengröße, keine Kasse.</span>
         </div>
       </section>
 
@@ -338,7 +341,7 @@ export function SponsorenRechnungAnsicht({ teamId, u }: { teamId: string; u: Spo
           <div className="so-kachel">
             <span className="bc-gk">Ergebnis deines Teams</span>
             <strong className={`bc-t ${tonVon(k.eigenesErgebnis)}`}>{vorzeichenDe(k.eigenesErgebnis, 1)} C</strong>
-            <small>bei Erwartungsrang; fremde Teams sind genähert (Scouting-Nebel)</small>
+            <small>echte Saison-GuV, wie auf der Finanzen-Seite; fremde Teams sind eine Schätzung (Scouting-Nebel)</small>
           </div>
           <div className="so-kachel">
             <span className="bc-gk">Größter zu kleinstem Vertrag</span>

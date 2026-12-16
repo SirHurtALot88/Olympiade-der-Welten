@@ -184,13 +184,20 @@ describe("Kredite · Sperren, dieselbe Funktion fuer Seite und Server", () => {
     expect(html).toContain("Kasse im Minus");
   });
 
-  it("in der Saison (nach dem ersten Spieltag) ist der Knopf gesperrt und sagt warum", () => {
+  it("in der Saison (nach dem ersten Spieltag) ist Aufnehmen offen (Chris 16.12.)", () => {
     const gs = spielstand({ phase: "season_active" });
-    const gesperrt = { ...gs, season: { ...gs.season, currentMatchday: 5 }, matchdayState: { ...gs.matchdayState, status: "resolved" as const } };
-    const k = baueKreditSeitenModell(gesperrt, TEAM)!;
+    const mitten = { ...gs, season: { ...gs.season, currentMatchday: 5 }, matchdayState: { ...gs.matchdayState, status: "resolved" as const } };
+    const k = baueKreditSeitenModell(mitten, TEAM)!;
+    expect(k.phaseSperre).toBeNull();
+    expect(seite(mitten)).not.toContain("Kredite gibt es gerade nicht");
+  });
+
+  it("in der Saisonabrechnung ist der Knopf gesperrt und sagt warum", () => {
+    const gs = spielstand({ phase: "season_completed" });
+    const k = baueKreditSeitenModell(gs, TEAM)!;
     expect(k.phaseSperre).toContain("Vorsaison");
-    const html = seite(gesperrt);
-    expect(html).toContain("Kredite gibt es nur in der Vorsaison");
+    const html = seite(gs);
+    expect(html).toContain("Kredite gibt es gerade nicht");
     expect(html).toMatch(/data-testid="kre-aufnehmen"[^>]*disabled|disabled=""[^>]*data-testid="kre-aufnehmen"/);
   });
 

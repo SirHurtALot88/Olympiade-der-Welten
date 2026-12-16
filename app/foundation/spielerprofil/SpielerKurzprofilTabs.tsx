@@ -6,11 +6,11 @@
  * liest dieselben Quellen (`PlayerDetailDrawerData`, `useSpielerprofilModell`, `baueKurzEntwicklung`); nichts wird zweimal
  * gerechnet. Fremde Spieler bleiben im Scouting-Nebel (feste Stufen, keine verdeckten Zahlen).
  */
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { getGrossePortraetUrl } from "@/lib/data/mediaAssets";
 import { pronomen } from "@/lib/text/pronomen";
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
-import { baueStufenSchwellen, ligaPoolsAusSpielern, spalteAttribut, stufenKlasseFuer } from "@/lib/foundation/stufen-farbe";
+import { absoluteStufenKlasse } from "@/lib/foundation/stufen-farbe";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import type { PlayerProfileTabId } from "@/lib/foundation/player-profile-service";
 import type { KurzEntwicklung } from "@/lib/foundation/spielerprofil-kurz-entwicklung";
@@ -187,11 +187,6 @@ function FormMoral({ data, modell }: Gemeinsam) {
 /** Die vier Achsen untereinander (vertikal gestapelt), je Achse Balken, Wert und die drei Attribute. */
 function AchsenListe({ data, modell }: Gemeinsam) {
   const zeilen = new Map(data.attributeStats.map((zeile) => [zeile.key, zeile] as const));
-  // Stufenfarbe der Attribute (Chris, 16.12.): dieselbe Liga-Skala wie Spielerliste und Transfermarkt, nur exakte Werte.
-  const schwellen = useMemo(
-    () => (modell.gameState ? baueStufenSchwellen(ligaPoolsAusSpielern(modell.gameState.players, [], Object.keys(ATTRIBUT_LABEL))) : null),
-    [modell.gameState],
-  );
   return (
     <div className="spr-dr-achsen" data-testid="spielerkurzprofil-achsen">
       {ACHSEN.map((achse) => {
@@ -211,8 +206,8 @@ function AchsenListe({ data, modell }: Gemeinsam) {
                 const zeile = zeilen.get(attribut);
                 const exakt = zeile?.value != null;
                 const anzeige = exakt ? zahl(zeile.value, 0) : (zeile?.rangeLabel ?? zeile?.ratingLabel ?? "?");
-                // Verdeckte Werte (Nebel) bleiben neutral grau; nur ein exakter Wert trägt eine Stufenfarbe.
-                const farbe = exakt ? stufenKlasseFuer(zeile.value, spalteAttribut(attribut), schwellen) : "";
+                // Feste Skala 0 bis 100 (Chris, 16.12.). Verdeckte Werte (Nebel) bleiben neutral grau.
+                const farbe = exakt ? absoluteStufenKlasse(zeile.value) : "";
                 return (
                   <span key={attribut} data-attribut={attribut} className={`spr-dr-attwert ${farbe}`.trim()}>
                     {ATTRIBUT_LABEL[attribut]} <b className="spr-t">{anzeige}</b>

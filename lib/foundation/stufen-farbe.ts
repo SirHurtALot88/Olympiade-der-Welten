@@ -82,6 +82,17 @@ export function stufenFarbeFuerSpalte(untergrenze: number | null | undefined, sp
   return stufenFarbe(untergrenze, schwellen?.[spalte]);
 }
 
+/**
+ * FESTE Skala für Attributwerte 0 bis 100 (Chris, 16.12.): nicht die Liga-Verteilung. Blau erst ab 80, grün ab 60,
+ * gelb ab 45 (Mittelfeld), orange ab 30, rot darunter. Dieselben Grenzen wie die Eignungsfarbe (`team-seite-modell.ts`).
+ */
+export const ABSOLUT_SCHWELLEN: StufenSchwellenSpalte = [30, 45, 60, 80];
+
+/** CSS-Klasse nach der festen 0-bis-100-Skala; leer ohne Wert. */
+export function absoluteStufenKlasse(wert: number | null | undefined): string {
+  return stufenKlasse(stufenFarbe(wert, ABSOLUT_SCHWELLEN));
+}
+
 /** CSS-Klasse (siehe `app/globals.css`, Block „Stufenfarbe“); leer ohne Farbe. */
 export function stufenKlasse(farbe: StufenFarbe | null): string {
   return farbe ? `sf-${farbe}` : "";
