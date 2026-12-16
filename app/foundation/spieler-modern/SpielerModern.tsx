@@ -820,7 +820,16 @@ export default function SpielerModern(props: SpielerModernProps) {
       zelle: (z) => <span className="a12">{z.at.map((v, i) => <span key={i} className="zl">{nebelZelle(v, z, false, spalteAttribut(ATTRIBUT_SPALTEN[i]!.key))}</span>)}</span>,
     },
     kauf: { key: "kauf", titel: "Kaufpreis", breite: W(5), rechts: true, tip: "Gezahlte Ablöse. Öffentlich (Transfer-Historie).", zelle: (z) => (z.kauf ? <span className="t">{de(z.kauf)}</span> : <span className="spm-zu">–</span>) },
-    wert: { key: "wert", titel: "Wertänderung", breite: W(5.8), rechts: true, tip: "Marktwert heute gegen Kaufpreis (Auf- und Absteiger)", zelle: (z) => (z.wertAenderung != null && z.kauf ? <b className={`t ${z.wertAenderung > 0.05 ? "plus" : z.wertAenderung < -0.05 ? "minus" : ""}`}>{VZ(z.wertAenderung)}</b> : <span className="spm-zu">–</span>) },
+    wert: {
+      key: "wert", titel: "Wertänderung", breite: W(5.8), rechts: true,
+      tip: "Dieselbe Änderung wie in Klammern bei MW · VK: Verkaufspreis minus Marktwert. Nur eigene Spieler, fremde zeigen –.",
+      zelle: (z) => {
+        if (z.wertAenderung == null) return <span className="spm-zu">–</span>;
+        const d = formatMwVkDifferenz(z.wertAenderung);
+        if (!d.delta) return <b className="t">{VZ(z.wertAenderung)}</b>;
+        return <b className={`t ${z.wertAenderung > 0 ? "plus" : "minus"}`}>{d.delta}</b>;
+      },
+    },
     dem: { key: "dem", titel: "Forderung", breite: W(6.2), rechts: true, tip: "Gehaltsforderung je Saison bei einem neuen Vertrag", zelle: (z) => (z.stufe >= 2 || z.frei ? (z.forderung != null ? <span className="t">{de(z.forderung)}</span> : <span className="spm-zu">–</span>) : verdeckt()) },
     vform: { key: "vform", titel: "Vertragsform", breite: W(7), tip: "Verlauf des Gehalts über die Laufzeit", zelle: (z) => (z.frei ? <span className="spm-zu">–</span> : z.stufe >= 2 ? <span>{({ front_loaded: "vorne hoch", back_loaded: "hinten hoch", balanced: "gleichmäßig" } as Record<string, string>)[z.vertragsform ?? "balanced"] ?? "gleichmäßig"}</span> : verdeckt()) },
     pl: { key: "pl", titel: "PP je 10 C", breite: W(5), rechts: true, tip: "Preis-Leistung: Player Points je 10 C Marktwert", zelle: (z) => (z.ppJe10 != null ? <b className="t">{de(z.ppJe10, 2)}</b> : <span className="spm-zu">–</span>) },

@@ -337,7 +337,8 @@ export function baueSpielerZeilen(rows: readonly FoundationPlayerScopeRow[], bas
       rest: roster ? zahl(roster.contractLength) : null,
       vertragsform: roster?.contractShape ?? null,
       kauf,
-      wertAenderung: kauf != null && mw != null ? mw - kauf : null,
+      // Wertänderung = dieselbe Quelle wie die Klammer bei MW · VK (VK minus Marktwert, nur eigene Spieler; fremde: null).
+      wertAenderung: mwAnzeige.differenz,
       ppJe10: pps != null && mw != null && mw > 0 && einsaetze > 0 ? (pps / mw) * 10 : null,
       werbewert: wb ? wb.werbewert : null,
       werbegeld: wb ? wb.werbegeld : null,
