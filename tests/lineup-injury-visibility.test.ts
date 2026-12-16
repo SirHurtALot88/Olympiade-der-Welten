@@ -91,6 +91,7 @@ describe("Verletzung — in der Auswahlliste erkennbar, bevor man klickt", () =>
       join(process.cwd(), "lib/lineups/lineup-candidate-model.ts"),
       "utf8",
     );
-    expect(source).toContain('activeSlotCandidate.blockReason === "player_injured_unavailable" ? "Verletzt"');
+    // Seit den Karten-Sperren (16.12.) steht dort `(player.gesperrt ? "Gesperrt" : "Verletzt")`: Verletzung bleibt vom Rest unterscheidbar, Gesperrte tragen ihr eigenes Wort.
+    expect(source).toContain('activeSlotCandidate.blockReason === "player_injured_unavailable" ? (player.gesperrt ? "Gesperrt" : "Verletzt")');
   });
 });
