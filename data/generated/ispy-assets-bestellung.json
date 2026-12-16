@@ -361,5 +361,302 @@
    128,
    80
   ]
+ },
+ "h_zeughaus2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a corner section of an armory hall wall where two brown stone walls meet at a right angle, along the left wall an open wooden weapon rack holding long spears, swords and battle axes hanging by their handles, on the right wall three round painted shields with red and gold crests and a crossed pair of swords, an iron torch bracket, no books, no shelves, seen diagonally from a corner, running from the lower left to the upper right, both the long front face and the short end face visible, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16627,
+  "zweck": "Huelle Zeughaus neu: Waffen (Speere, Schwerter, Aexte) offen an Staendern, keine Buecher",
+  "gen": [
+   192,
+   160
+  ],
+  "datum": "2026-12-16T22:26:51Z",
+  "gen_vorher": 1520.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1519.032,
+  "dateien": [
+   "h_zeughaus2.png"
+  ],
+  "groesse": [
+   192,
+   160
+  ]
+ },
+ "d_saeule": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall round grey stone pillar with a carved capital and a cracked base, dark moss at the bottom, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16631,
+  "zweck": "Deko Saeule (Deckung)",
+  "gen": [
+   64,
+   128
+  ],
+  "datum": "2026-12-16T22:27:20Z",
+  "gen_vorher": 1519.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1518.032,
+  "dateien": [
+   "d_saeule.png"
+  ],
+  "groesse": [
+   64,
+   128
+  ]
+ },
+ "d_fasswand": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a stack of five dark wooden barrels with iron hoops, three on the bottom row and two on top, slightly dented, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16632,
+  "zweck": "Deko Fasswand (Deckung, anrempelbar)",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-16T22:27:33Z",
+  "gen_vorher": 1518.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1517.032,
+  "dateien": [
+   "d_fasswand.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "d_regalblock": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall wooden bookshelf standing free, filled with old books and scrolls, a few jars on the top shelf, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16633,
+  "zweck": "Deko Regalblock",
+  "gen": [
+   96,
+   128
+  ],
+  "datum": "2026-12-16T22:27:48Z",
+  "gen_vorher": 1517.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1516.032,
+  "dateien": [
+   "d_regalblock.png"
+  ],
+  "groesse": [
+   96,
+   128
+  ]
+ },
+ "d_statue": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a weathered grey stone statue of a hooded scholar holding a book, standing on a small square stone plinth, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16634,
+  "zweck": "Deko Statue (Blickfang)",
+  "gen": [
+   64,
+   128
+  ],
+  "datum": "2026-12-16T22:28:09Z",
+  "gen_vorher": 1516.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1515.032,
+  "dateien": [
+   "d_statue.png"
+  ],
+  "groesse": [
+   64,
+   128
+  ]
+ },
+ "d_fackel": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall iron standing torch holder with a burning orange flame on top and a tripod foot, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16635,
+  "zweck": "Deko Fackelstaender",
+  "gen": [
+   48,
+   112
+  ],
+  "datum": "2026-12-16T22:28:31Z",
+  "gen_vorher": 1515.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1514.032,
+  "dateien": [
+   "d_fackel.png"
+  ],
+  "groesse": [
+   48,
+   112
+  ]
+ },
+ "d_teppich": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a flat rectangular red carpet with golden ornate borders and a diamond pattern in the middle, completely flat lying on the floor, no height, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16636,
+  "zweck": "Deko Kampfteppich (flach, Mitte der Halle)",
+  "gen": [
+   160,
+   96
+  ],
+  "datum": "2026-12-16T22:28:55Z",
+  "gen_vorher": 1514.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1513.032,
+  "dateien": [
+   "d_teppich.png"
+  ],
+  "groesse": [
+   160,
+   96
+  ]
+ },
+ "d_paravent": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a three panel folding room divider screen made of dark wood with purple silk panels painted with golden stars, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16637,
+  "zweck": "Deko Paravent (Sichtschutz)",
+  "gen": [
+   96,
+   112
+  ],
+  "datum": "2026-12-16T22:29:14Z",
+  "gen_vorher": 1513.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1512.032,
+  "dateien": [
+   "d_paravent.png"
+  ],
+  "groesse": [
+   96,
+   112
+  ]
+ },
+ "d_zettel": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a small flat stack of loose paper notes and a few scattered letters, one with a red wax seal, lying flat on the floor, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16638,
+  "zweck": "Deko Zettelstapel (Zusatz)",
+  "gen": [
+   64,
+   40
+  ],
+  "datum": "2026-12-16T22:29:29Z",
+  "gen_vorher": 1512.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1511.032,
+  "dateien": [
+   "d_zettel.png"
+  ],
+  "groesse": [
+   64,
+   40
+  ]
  }
 }

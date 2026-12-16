@@ -14,6 +14,7 @@ POLY = {
  "h_sternwarte": [[(0,0),(192,0),(192,127),(190,129),(95,95),(13,129),(0,128)]],
  "h_zeughaus": [[(0,0),(192,0),(192,106),(187,106),(96,73),(6,107),(0,107)]],
  "h_gewoelbe_ecke": [[(0,0),(192,0),(192,113),(185,113),(97,78),(7,114),(0,114)]],
+ "h_zeughaus2": [[(0,0),(192,0),(192,107),(188,107),(95,74),(5,107),(0,107)]],
  "p_torkammer": [[(0,0),(192,0),(192,138),(176,150),(168,152),(150,146),(136,150),(128,140),(124,126),(110,122),(62,106),(50,114),(24,118),(10,114),(0,110)]],
 }
 for n, polys in POLY.items():
@@ -23,3 +24,14 @@ for n, polys in POLY.items():
     out = Image.new("RGBA", im.size, (0, 0, 0, 0)); out.paste(im, (0, 0), m)
     out = out.crop(out.getbbox()); out.save(os.path.join(D, n + "_ausgeschnitten.png"))
     print(n, out.size)
+
+
+# Fasswand: die graue Bodenplatte per Farbschluessel entfernen (Platte ist neutralgrau, Faesser braun/blau)
+PLATTE = {(34, 33, 34), (92, 91, 91), (57, 57, 56), (71, 71, 71)}
+def ohne_platte(n):
+    im = Image.open(os.path.join(D, n + ".png")).convert("RGBA"); px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            if px[x, y][:3] in PLATTE: px[x, y] = (0, 0, 0, 0)
+    im = im.crop(im.getbbox()); im.save(os.path.join(D, n + "_ausgeschnitten.png")); print(n, im.size)
+ohne_platte("d_fasswand")

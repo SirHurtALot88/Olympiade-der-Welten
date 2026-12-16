@@ -67,12 +67,15 @@ A["h_gewoelbe_ecke"] = dict(g="huellen", endpunkt="/create-image-pixflux", gen=(
             "a small rat hole at the bottom, " + CORNER + STIL), extra=EXTRA)
 BODEN = ("a flat square patch of {x}, seen diagonally from above in isometric view as a diamond shape, completely flat with no height, no walls, no objects, "
          "grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, cut out on a fully transparent background, no text, no characters")
-A["h_boden_gewoelbe"] = dict(g="huellen", endpunkt="/create-image-pixflux", gen=(128, 80), saat=16624, zweck="Boden Gewoelbekeller: graue Steinplatten, nass, Moos in den Fugen",
+A["h_boden_gewoelbe"] = dict(g="gestrichen", endpunkt="/create-image-pixflux", gen=(128, 80), saat=16624, zweck="Boden Gewoelbekeller: graue Steinplatten, nass, Moos in den Fugen",
     prompt=BODEN.format(x="grey wet stone floor slabs with green moss in the gaps"), extra=EXTRA)
-A["h_boden_sternwarte"] = dict(g="huellen", endpunkt="/create-image-pixflux", gen=(128, 80), saat=16625, zweck="Boden Sternwarte: dunkelblaue Fliesen mit goldenen Sternbild-Linien",
+A["h_boden_sternwarte"] = dict(g="gestrichen", endpunkt="/create-image-pixflux", gen=(128, 80), saat=16625, zweck="Boden Sternwarte: dunkelblaue Fliesen mit goldenen Sternbild-Linien",
     prompt=BODEN.format(x="dark blue polished floor tiles with thin golden constellation lines inlaid"), extra=EXTRA)
-A["h_boden_zeughaus"] = dict(g="huellen", endpunkt="/create-image-pixflux", gen=(128, 80), saat=16626, zweck="Boden Zeughaus: braune Holzdielen mit Eisenbeschlaegen, Sand",
+A["h_boden_zeughaus"] = dict(g="gestrichen", endpunkt="/create-image-pixflux", gen=(128, 80), saat=16626, zweck="Boden Zeughaus: braune Holzdielen mit Eisenbeschlaegen, Sand",
     prompt=BODEN.format(x="worn brown wooden floor planks with scattered sand and iron nail heads"), extra=EXTRA)
+A["h_zeughaus2"] = dict(g="fix2", endpunkt="/create-image-pixflux", gen=(192, 160), saat=16627, zweck="Huelle Zeughaus neu: Waffen (Speere, Schwerter, Aexte) offen an Staendern, keine Buecher",
+    prompt=("a corner section of an armory hall wall where two brown stone walls meet at a right angle, along the left wall an open wooden weapon rack holding long spears, swords and battle axes hanging by their handles, "
+            "on the right wall three round painted shields with red and gold crests and a crossed pair of swords, an iron torch bracket, no books, no shelves, " + CORNER + STIL), extra=EXTRA)
 # ---- Deko ----
 def deko(n, g, sz, saat, zweck, was):
     A[n] = dict(g=g, endpunkt="/create-image-pixflux", gen=sz, saat=saat, zweck=zweck, prompt=was + ", seen diagonally from a corner, " + STIL, extra=EXTRA)
