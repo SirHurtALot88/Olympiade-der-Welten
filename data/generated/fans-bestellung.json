@@ -2966,5 +2966,450 @@
    "moor_zombie__buhen-08.png"
   ],
   "bilder": 9
+ },
+ "dschungel_affe": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby monkey spectator, brown fur with a cream colored face, big round ears, a long curled tail, a mischievous wide grin, bright eyes, a yellow banana tucked in a belt of vines. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, lush tropical jungle fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16781,
+  "zweck": "Dschungel-Fan 1: Affe",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:57:58Z",
+  "gen_vorher": 1301.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1300.032,
+  "dateien": [
+   "dschungel_affe.png"
+  ]
+ },
+ "dschungel_papagei": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby parrot spectator standing upright, bright red body with blue and yellow wing feathers like arms, a big curved pale beak, a white face patch with a round eye, long red tail feathers, a colorful feather headdress. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, lush tropical jungle fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16782,
+  "zweck": "Dschungel-Fan 2: Papagei",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:58:17Z",
+  "gen_vorher": 1300.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1299.032,
+  "dateien": [
+   "dschungel_papagei.png"
+  ]
+ },
+ "dschungel_chamaeleon": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby chameleon spectator standing upright, bright green skin with orange and teal spots, two big swivelling round eyes on cone shaped bumps, a curled tail, tiny clawed hands, a wide smile. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, lush tropical jungle fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16783,
+  "zweck": "Dschungel-Fan 3: Chamaeleon",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:58:49Z",
+  "gen_vorher": 1299.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1298.032,
+  "dateien": [
+   "dschungel_chamaeleon.png"
+  ]
+ },
+ "dschungel_tiki": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby tiki spirit spectator, a carved wooden totem mask face as the head with big round eyes, a wide mouth with square teeth and red and turquoise painted patterns, a skirt of palm leaves and feathers, small wooden arms. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, lush tropical jungle fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16784,
+  "zweck": "Dschungel-Fan 4: Tiki-Geist",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:59:06Z",
+  "gen_vorher": 1298.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1297.032,
+  "dateien": [
+   "dschungel_tiki.png"
+  ]
+ },
+ "dschungel_affe__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16781,
+  "frame_count": 8,
+  "zweck": "Dschungel-Fan 1: Affe / jubel",
+  "datum": "2026-12-16T23:59:29Z",
+  "gen_vorher": 1297.032,
+  "status": "ok",
+  "job": "2e20e03e-8fb7-491f-a2f8-fc7496fd5ae4",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1296.032,
+  "dateien": [
+   "dschungel_affe__jubel-00.png",
+   "dschungel_affe__jubel-01.png",
+   "dschungel_affe__jubel-02.png",
+   "dschungel_affe__jubel-03.png",
+   "dschungel_affe__jubel-04.png",
+   "dschungel_affe__jubel-05.png",
+   "dschungel_affe__jubel-06.png",
+   "dschungel_affe__jubel-07.png",
+   "dschungel_affe__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "dschungel_affe__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16781,
+  "frame_count": 8,
+  "zweck": "Dschungel-Fan 1: Affe / buhen",
+  "datum": "2026-12-16T23:59:52Z",
+  "gen_vorher": 1296.032,
+  "status": "ok",
+  "job": "696a8ae2-0e7e-47ce-b49d-75e202178781",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1295.032,
+  "dateien": [
+   "dschungel_affe__buhen-00.png",
+   "dschungel_affe__buhen-01.png",
+   "dschungel_affe__buhen-02.png",
+   "dschungel_affe__buhen-03.png",
+   "dschungel_affe__buhen-04.png",
+   "dschungel_affe__buhen-05.png",
+   "dschungel_affe__buhen-06.png",
+   "dschungel_affe__buhen-07.png",
+   "dschungel_affe__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "dschungel_papagei__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16782,
+  "frame_count": 8,
+  "zweck": "Dschungel-Fan 2: Papagei / jubel",
+  "datum": "2026-12-17T00:00:15Z",
+  "gen_vorher": 1295.032,
+  "status": "ok",
+  "job": "78b676d7-633f-4d13-8cec-ec3b6e068c4e",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1295.032,
+  "dateien": [
+   "dschungel_papagei__jubel-00.png",
+   "dschungel_papagei__jubel-01.png",
+   "dschungel_papagei__jubel-02.png",
+   "dschungel_papagei__jubel-03.png",
+   "dschungel_papagei__jubel-04.png",
+   "dschungel_papagei__jubel-05.png",
+   "dschungel_papagei__jubel-06.png",
+   "dschungel_papagei__jubel-07.png",
+   "dschungel_papagei__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "dschungel_papagei__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16782,
+  "frame_count": 8,
+  "zweck": "Dschungel-Fan 2: Papagei / buhen",
+  "datum": "2026-12-17T00:00:39Z",
+  "gen_vorher": 1294.032,
+  "status": "ok",
+  "job": "145037e0-8760-4740-9986-1afa67dfffc6",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1293.032,
+  "dateien": [
+   "dschungel_papagei__buhen-00.png",
+   "dschungel_papagei__buhen-01.png",
+   "dschungel_papagei__buhen-02.png",
+   "dschungel_papagei__buhen-03.png",
+   "dschungel_papagei__buhen-04.png",
+   "dschungel_papagei__buhen-05.png",
+   "dschungel_papagei__buhen-06.png",
+   "dschungel_papagei__buhen-07.png",
+   "dschungel_papagei__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "dschungel_chamaeleon__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16783,
+  "frame_count": 8,
+  "zweck": "Dschungel-Fan 3: Chamaeleon / jubel",
+  "datum": "2026-12-17T00:01:06Z",
+  "gen_vorher": 1293.032,
+  "status": "ok",
+  "job": "b1c21401-fa34-4778-bb44-8c610bbd0329",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1293.032,
+  "dateien": [
+   "dschungel_chamaeleon__jubel-00.png",
+   "dschungel_chamaeleon__jubel-01.png",
+   "dschungel_chamaeleon__jubel-02.png",
+   "dschungel_chamaeleon__jubel-03.png",
+   "dschungel_chamaeleon__jubel-04.png",
+   "dschungel_chamaeleon__jubel-05.png",
+   "dschungel_chamaeleon__jubel-06.png",
+   "dschungel_chamaeleon__jubel-07.png",
+   "dschungel_chamaeleon__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "dschungel_chamaeleon__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16783,
+  "frame_count": 8,
+  "zweck": "Dschungel-Fan 3: Chamaeleon / buhen",
+  "datum": "2026-12-17T00:01:38Z",
+  "gen_vorher": 1292.032,
+  "status": "ok",
+  "job": "d33322a1-edae-4de0-b12d-6ddcaf11e944",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1291.032,
+  "dateien": [
+   "dschungel_chamaeleon__buhen-00.png",
+   "dschungel_chamaeleon__buhen-01.png",
+   "dschungel_chamaeleon__buhen-02.png",
+   "dschungel_chamaeleon__buhen-03.png",
+   "dschungel_chamaeleon__buhen-04.png",
+   "dschungel_chamaeleon__buhen-05.png",
+   "dschungel_chamaeleon__buhen-06.png",
+   "dschungel_chamaeleon__buhen-07.png",
+   "dschungel_chamaeleon__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "dschungel_tiki__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16784,
+  "frame_count": 8,
+  "zweck": "Dschungel-Fan 4: Tiki-Geist / jubel",
+  "datum": "2026-12-17T00:02:03Z",
+  "gen_vorher": 1291.032,
+  "status": "ok",
+  "job": "3d399c03-a494-4a79-afe6-b58ee5f45b16",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1290.032,
+  "dateien": [
+   "dschungel_tiki__jubel-00.png",
+   "dschungel_tiki__jubel-01.png",
+   "dschungel_tiki__jubel-02.png",
+   "dschungel_tiki__jubel-03.png",
+   "dschungel_tiki__jubel-04.png",
+   "dschungel_tiki__jubel-05.png",
+   "dschungel_tiki__jubel-06.png",
+   "dschungel_tiki__jubel-07.png",
+   "dschungel_tiki__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "dschungel_tiki__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16784,
+  "frame_count": 8,
+  "zweck": "Dschungel-Fan 4: Tiki-Geist / buhen",
+  "datum": "2026-12-17T00:02:29Z",
+  "gen_vorher": 1290.032,
+  "status": "ok",
+  "job": "d9a931cc-4754-4155-ba1f-2eeffd9976a9",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1289.032,
+  "dateien": [
+   "dschungel_tiki__buhen-00.png",
+   "dschungel_tiki__buhen-01.png",
+   "dschungel_tiki__buhen-02.png",
+   "dschungel_tiki__buhen-03.png",
+   "dschungel_tiki__buhen-04.png",
+   "dschungel_tiki__buhen-05.png",
+   "dschungel_tiki__buhen-06.png",
+   "dschungel_tiki__buhen-07.png",
+   "dschungel_tiki__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "moor_krokodil": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby baby swamp crocodile spectator standing upright on two stubby legs, murky green scaly skin with a pale yellow belly, a wide snout with a toothy grin and two nostrils, small bumpy spikes along the back, a thick tail, big yellow slit eyes on top of the head, a bit of duckweed on the head. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, gloomy foggy swamp fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16775,
+  "zweck": "Moor-Fan 4 (statt Schnecke): Sumpfkrokodil",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-17T00:03:10Z",
+  "gen_vorher": 1289.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1288.032,
+  "dateien": [
+   "moor_krokodil.png"
+  ]
+ },
+ "moor_krokodil__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16775,
+  "frame_count": 8,
+  "zweck": "Moor-Fan 4 (statt Schnecke): Sumpfkrokodil / jubel",
+  "datum": "2026-12-17T00:03:44Z",
+  "gen_vorher": 1288.032,
+  "status": "ok",
+  "job": "d6ef5f11-708b-4cde-b530-46e90854cc8b",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1288.032,
+  "dateien": [
+   "moor_krokodil__jubel-00.png",
+   "moor_krokodil__jubel-01.png",
+   "moor_krokodil__jubel-02.png",
+   "moor_krokodil__jubel-03.png",
+   "moor_krokodil__jubel-04.png",
+   "moor_krokodil__jubel-05.png",
+   "moor_krokodil__jubel-06.png",
+   "moor_krokodil__jubel-07.png",
+   "moor_krokodil__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "moor_krokodil__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16775,
+  "frame_count": 8,
+  "zweck": "Moor-Fan 4 (statt Schnecke): Sumpfkrokodil / buhen",
+  "datum": "2026-12-17T00:04:02Z",
+  "gen_vorher": 1287.032,
+  "status": "ok",
+  "job": "9dfd1916-404e-4b6f-bec8-37d868c69d76",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1287.032,
+  "dateien": [
+   "moor_krokodil__buhen-00.png",
+   "moor_krokodil__buhen-01.png",
+   "moor_krokodil__buhen-02.png",
+   "moor_krokodil__buhen-03.png",
+   "moor_krokodil__buhen-04.png",
+   "moor_krokodil__buhen-05.png",
+   "moor_krokodil__buhen-06.png",
+   "moor_krokodil__buhen-07.png",
+   "moor_krokodil__buhen-08.png"
+  ],
+  "bilder": 9
  }
 }

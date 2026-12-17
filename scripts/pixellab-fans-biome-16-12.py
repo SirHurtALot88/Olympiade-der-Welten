@@ -80,6 +80,9 @@ f.fan("moor_zombie", 16773, "moor", "Moor-Fan 3: Moorleiche",
 f.fan("moor_schnecke", 16774, "moor", "Moor-Fan 4: Sumpfschnecke",
       "a tiny chubby swamp snail creature spectator standing upright on a soft slimy foot, a big spiral purple-brown shell on the back with mushrooms and moss growing on it, "
       "a round face with two long eye stalks and big eyes, a sleepy happy smile.", S_MOOR)
+f.fan("moor_krokodil", 16775, "moor", "Moor-Fan 4 (statt Schnecke): Sumpfkrokodil",
+      "a tiny chubby baby swamp crocodile spectator standing upright on two stubby legs, murky green scaly skin with a pale yellow belly, a wide snout with a toothy grin and two nostrils, "
+      "small bumpy spikes along the back, a thick tail, big yellow slit eyes on top of the head, a bit of duckweed on the head.", S_MOOR)
 
 # ---- Dschungel ----
 f.fan("dschungel_affe", 16781, "dschungel", "Dschungel-Fan 1: Affe",
