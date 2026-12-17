@@ -298,5 +298,922 @@
    "generations": 1.0
   },
   "generationen": 1.0
+ },
+ {
+  "name": "start-flammen",
+  "art": "startbild",
+  "prompt": "a square grey stone floor slab with a rusty iron gas nozzle pipe in the middle pointing up, small soot marks around it, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   96,
+   96
+  ],
+  "seed": 16106,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-saege",
+  "art": "startbild",
+  "prompt": "a large round steel saw blade with sharp teeth standing half sunk in a long narrow slot in a grey stone floor slab, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   128,
+   96
+  ],
+  "seed": 16107,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-pfeilwand",
+  "art": "startbild",
+  "prompt": "a stone wall segment with a row of small dark square holes, a few arrow tips poking out of the holes, running from the lower left to the upper right, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   160,
+   128
+  ],
+  "seed": 16108,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "pappwand",
+  "job": "3426b8a2-03fc-4729-bf33-60af83ff51f0",
+  "bilder": 13,
+  "start": "t_pappwand_iso_zugeschnitten.png",
+  "description": "the cardboard wall is hit and bursts apart: the panels rip, crumple and fall over in pieces, torn pieces of cardboard fly outward and drift down, leaving a few ragged scraps on the ground",
+  "frame_count": 12,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-falltuer",
+  "art": "startbild",
+  "prompt": "a square wooden trapdoor with iron hinges and an iron ring handle set flush in a grey stone floor slab, closed, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   112,
+   96
+  ],
+  "seed": 16109,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "zielband",
+  "job": "0a7d2eb7-572d-4742-957b-57db5ebacd4f",
+  "bilder": 13,
+  "start": "t_zielband_iso.png",
+  "description": "the black and white finish tape snaps in the middle as if a runner breaks through, the two halves of the tape whip back and flutter down toward the two posts, the flags wave, the posts stay standing",
+  "frame_count": 12,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 2.0
+  },
+  "generationen": 2.0
+ },
+ {
+  "name": "start-bodenbalken",
+  "art": "startbild",
+  "prompt": "a long low spinning floor sweeper bar, a thick wooden bar with iron end caps lying flat close to the ground on a round iron hub in the middle on a small round stone disc, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   192,
+   112
+  ],
+  "seed": 16110,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-zieltor",
+  "art": "startbild",
+  "prompt": "a grand pompous race finish gate, two tall stone pillars topped with golden lion statues joined by a wide arch with a big red and gold cloth banner hanging in the middle, rows of black and white checkered pennant flags and golden ribbons along the arch, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   256,
+   176
+  ],
+  "seed": 16201,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "walze",
+  "job": "8ae611cb-ed81-4e42-a980-5acfa6da6a39",
+  "bilder": 9,
+  "start": "start-walze.png",
+  "description": "the spiked roller log turns steadily around its long axis, the rows of spikes roll past, the iron brackets stay still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-fans",
+  "art": "startbild",
+  "prompt": "a dense crowd of cheering fantasy spectators standing in two rows behind a low wooden fence, orcs, elves, dwarves and humans in colorful clothes, many with raised arms and small waving flags, seen diagonally from a corner, running from the lower left to the upper right, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   192,
+   96
+  ],
+  "seed": 16203,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "rollstein",
+  "job": "cf89f068-cef2-472b-9dac-b4c3a8468e49",
+  "bilder": 9,
+  "start": "start-rollstein.png",
+  "description": "the boulder rolls forward turning around itself, cracks and moss patches rotate past, small dust puffs trail behind it",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-schranke",
+  "art": "startbild",
+  "prompt": "a red and white striped boom barrier gate, a long striped boom arm lowered horizontally on a short sturdy stone post with an iron counterweight, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   128,
+   96
+  ],
+  "seed": 16204,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "bruecke",
+  "job": "19479882-2884-4f22-8780-254447efa097",
+  "bilder": 9,
+  "start": "start-bruecke.png",
+  "description": "the whole rope bridge sways and wobbles side to side, the planks and ropes swing, the end posts stay still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-tuer",
+  "art": "startbild",
+  "prompt": "a heavy arched wooden door with iron bands and a ring handle set in a thick grey stone wall segment, closed, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   112,
+   128
+  ],
+  "seed": 16205,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "pendelaxt",
+  "job": "33468cad-6b05-4954-a7fd-f44ea6d15171",
+  "bilder": 13,
+  "start": "start-pendelaxt.png",
+  "description": "the heavy axe blade swings like a pendulum far to one side and back past the middle to the other side, the frame stays still",
+  "frame_count": 12,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-burgtor",
+  "art": "startbild",
+  "prompt": "a huge castle gate, two massive wooden doors with iron bands in a tall stone arch between two short stone towers with crenellations, closed, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   192,
+   176
+  ],
+  "seed": 16206,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "saege",
+  "job": "e3b0a95a-764c-45a7-8c52-942a7962cb83",
+  "bilder": 9,
+  "start": "start-saege.png",
+  "description": "the circular saw blade spins fast and slides back and forth along the slot, sparks fly from the teeth",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-absperr",
+  "art": "startbild",
+  "prompt": "a row of sturdy crowd control barriers made of dark wood and iron with white and red painted stripes, three connected sections running from the lower left to the upper right, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   160,
+   64
+  ],
+  "seed": 16202,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "falltuer",
+  "job": "c71b7b2b-5fef-48f6-bc19-f336cc52fde2",
+  "bilder": 9,
+  "start": "start-falltuer.png",
+  "description": "the two halves of the trapdoor drop open downward on their hinges revealing a dark pit, then hang open",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "flammen",
+  "job": "cb2020cb-a345-4c15-9431-ae63bd9aecb9",
+  "bilder": 9,
+  "start": "start-flammen.png",
+  "description": "a tall jet of fire roars out of the nozzle straight up, flickering and wide, then the flame shrinks and dies out leaving a little smoke, the slab stays still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "bodenbalken",
+  "job": "1b409e7d-59be-4521-8544-e47cf63ed8c9",
+  "bilder": 17,
+  "start": "start-bodenbalken.png",
+  "description": "the long flat bar turns around its central hub in one full circle at constant speed, staying close to the ground, the hub and stone disc stay still",
+  "frame_count": 16,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "zieltor",
+  "job": "32cfd1cd-0ced-418c-a067-cd74f256c94d",
+  "bilder": 9,
+  "start": "start-zieltor.png",
+  "description": "the cloth banner billows and the pennant flags and golden ribbons flutter and wave in the wind, the stone pillars and lion statues stay still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "schlamm",
+  "job": "4037aab8-ae21-4896-b832-45649456afac",
+  "bilder": 9,
+  "start": "t_schlamm.png",
+  "description": "big sticky bubbles slowly rise in the mud pit and burst, the mud surface ripples and wobbles, the stone rim stays still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "fans",
+  "job": "812e0905-e411-4c43-aada-1be311c486f8",
+  "bilder": 9,
+  "start": "start-fans.png",
+  "description": "the crowd cheers wildly: the raised arms swing up and down, the small flags wave, the spectators bounce up and down a little",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "bogen-fahne",
+  "job": "0e73a6bc-0ff3-455e-8808-0cf22c80194b",
+  "bilder": 9,
+  "start": "t_bogen.png",
+  "description": "the red cloth banner hanging between the two posts billows and flutters in the wind, its torn lower edge waves, the posts and stone bases stay still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "schranke",
+  "job": "08acab3a-9985-4a72-ae4c-6b7e98e065ee",
+  "bilder": 9,
+  "start": "start-schranke.png",
+  "description": "the boom arm swings upward in a smooth arc until it points almost straight up, the post stays still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "flammen-b",
+  "job": "ad9d9b88-3bac-4822-8659-60a6915c49f2",
+  "bilder": 9,
+  "start": "start-flammen.png",
+  "description": "a tall jet of fire roars out of the nozzle straight up, flickering and wide, then the flame shrinks and dies out leaving a little smoke, the slab stays still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "wippe",
+  "job": "9057d839-f668-46cf-8c92-7bc7ad24409e",
+  "bilder": 13,
+  "start": "t_wippe_ohne_schatten.png",
+  "description": "the long wooden plank tips over its stone pivot: the left end drops down and the right end with the hanging weight swings up, the weight swings on its rope, then it rocks back and forth and settles",
+  "frame_count": 12,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "tuer",
+  "job": "25cd5323-3f39-433f-82d7-cd480d8b2533",
+  "bilder": 9,
+  "start": "start-tuer.png",
+  "description": "the heavy door swings open inward on its hinges revealing a dark doorway, then hangs open, the stone wall stays still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "schranke-b",
+  "job": "a739d90d-77fc-452e-bcae-ebbe5994161b",
+  "bilder": 9,
+  "start": "start-schranke.png",
+  "description": "the boom arm swings upward in a smooth arc until it points almost straight up, the posts stay still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "platten",
+  "job": "55e81808-e08d-4f64-a939-d98d4b1a0605",
+  "bilder": 13,
+  "start": "t_platten2_bereinigt.png",
+  "description": "the nine grey stone tiles light up one after another from the back corner to the front corner with a warm orange glow, each tile glows then fades, the tiles themselves stay still",
+  "frame_count": 12,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "burgtor",
+  "job": "96256081-540b-4c8c-88d2-eb8f8cb2eb79",
+  "bilder": 9,
+  "start": "start-burgtor.png",
+  "description": "the two massive gate doors swing slowly open outward revealing a dark passage, dust falls from the arch, then they stand open",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "zieltor-b",
+  "job": "1754e4e2-be12-4723-9af3-e6742419277a",
+  "bilder": 9,
+  "start": "start-zieltor.png",
+  "description": "only the soft red cloth banner and the hanging golden fringe sway gently in the breeze, the small red flags at the bottom flutter, the stone pillars and the golden lion statues and lion faces stay perfectly frozen and unchanged",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "wippe-b",
+  "job": "dc467d16-1388-42e3-b7a1-1aad5c4af4a0",
+  "bilder": 9,
+  "start": "t_wippe_ohne_schatten.png",
+  "description": "the whole long wooden plank tilts steeply: the left end drops down low to the ground while the right end with the hanging iron weight rises high up, the weight swings wildly on its rope, the stone block stays still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "hammer",
+  "job": "e51a1685-7682-4b7e-b29c-2d40f0f26e65",
+  "bilder": 13,
+  "start": "start-hammer.png",
+  "description": "the giant hammer slams down hard onto the ground with a heavy blow, dust and small stone chips burst outward, then the hammer slowly rises again",
+  "frame_count": 12,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "bruecke-b",
+  "job": "44c7085f-1375-4c35-b599-015172dafb01",
+  "bilder": 9,
+  "start": "start-bruecke.png",
+  "description": "the plank deck of the bridge bounces up and down strongly, sagging deep in the middle, then tilts hard from one side to the other, the rope rails whip and swing wildly, the four wooden posts stay still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-kronleuchter",
+  "art": "startbild",
+  "prompt": "a heavy iron chandelier with six burning candles hanging on a thick chain from a short ceiling beam, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   96,
+   128
+  ],
+  "seed": 16301,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-band-b",
+  "art": "startbild",
+  "prompt": "a short wooden conveyor treadmill in a low wooden frame, the belt covered in light wooden cross slats with clear gaps and dark stripes in between, thick rollers at both ends, running from the lower left to the upper right, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   192,
+   128
+  ],
+  "seed": 16111,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-pfeilwand-neu",
+  "art": "startbild",
+  "prompt": "a stone wall segment with a row of four clearly visible dark square arrow slits in it, each slit with a dark hole, running from the lower left to the upper right, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   160,
+   128
+  ],
+  "seed": 16302,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "band-b",
+  "job": "262b5e27-9b89-4b2c-97f2-e669423677a6",
+  "bilder": 9,
+  "start": "start-band-b.png",
+  "description": "the belt runs along its length, the cross slats move steadily in one direction, the wooden frame stays still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-zugbruecke",
+  "art": "startbild",
+  "prompt": "a wooden drawbridge lowered flat across a gap, two thick planks with iron chains going up to a stone gate tower on one side, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   192,
+   144
+  ],
+  "seed": 16303,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-katapult",
+  "art": "startbild",
+  "prompt": "a wooden catapult with a long throwing arm with a bucket loaded with a round stone, on a sturdy wooden frame with wheels, the arm pulled back, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   160,
+   128
+  ],
+  "seed": 16304,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-glocke",
+  "art": "startbild",
+  "prompt": "a big bronze bell hanging in a wooden frame with two posts and a rope, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   96,
+   128
+  ],
+  "seed": 16305,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "truhe-auf",
+  "job": "328bf2fa-0003-4f92-acd9-02cc18c99507",
+  "bilder": 9,
+  "start": "fund_truhe2.png",
+  "description": "the chest lid swings open on its hinge, golden light and glittering sparkles pour out of the chest, a few gold coins sparkle, then it stays open",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "truhe-rune",
+  "job": "b4d3e2a3-97c4-4636-bf8f-2aa42a2d0b72",
+  "bilder": 9,
+  "start": "fund_truhe3.png",
+  "description": "the runes on the chest glow brighter, the lid unlocks and swings open, cyan magic light streams out of the opening, then it stays open",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "buecherwand",
+  "job": "53d5eda3-678d-495c-a7ed-9e2de8b30722",
+  "bilder": 9,
+  "start": "fund_buecherwand.png",
+  "description": "one book is pushed in and the whole bookcase swings open like a secret door to the side revealing a dark passage behind it, dust falls",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "kristall",
+  "job": "b8a7c15a-a49c-40ab-bb20-22f028511fa7",
+  "bilder": 9,
+  "start": "fund_kristall.png",
+  "description": "the crystal pulses with light, glowing brighter and dimmer, small sparkles rise from it, the pedestal stays still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "siegel",
+  "job": "d602ef68-aa94-46d3-ae37-ba467eaa98dc",
+  "bilder": 9,
+  "start": "fund_siegel.png",
+  "description": "the magic seal pulses and glows, its rings turn slowly and sparks drift upward, the frame stays still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "statue",
+  "job": "528c742f-4a38-46eb-9fc7-af4dfc4e1561",
+  "bilder": 9,
+  "start": "deko_statue.png",
+  "description": "the stone statue slowly turns its head to the side, its eyes light up with a red glow, small stone dust falls off it, the pedestal stays still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "kronleuchter",
+  "job": "8c180f1f-bdd1-4ecd-ad72-3af4f486affc",
+  "bilder": 13,
+  "start": "start-kronleuchter.png",
+  "description": "the chain snaps and the heavy chandelier drops fast, crashes onto the ground with a heavy impact, candles scatter, dust and sparks burst outward, then it lies still",
+  "frame_count": 12,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "gittertor-hoch",
+  "job": "8a976f09-cd30-43b3-8f0c-0a89edba7176",
+  "bilder": 9,
+  "start": "fund_gittertor.png",
+  "description": "the iron portcullis grille slides smoothly upward into the stone arch with a jolt, dust falls, leaving a dark open passage",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "zugbruecke",
+  "job": "de46ad7c-3c81-46e8-88dd-2bba1e12b45a",
+  "bilder": 13,
+  "start": "start-zugbruecke.png",
+  "description": "the chains pull and the wooden drawbridge lifts up slowly pivoting at the tower until it stands almost upright and closes the gate",
+  "frame_count": 12,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "startgatter",
+  "job": "421f9cf5-cd6f-4d9c-9d04-da0d40ad6824",
+  "bilder": 9,
+  "start": "t_startgatter_ohne_boden.png",
+  "description": "the wooden fence gate at the front swings open outward on its hinges, then hangs open",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "katapult",
+  "job": "a4bd8616-0e16-486f-a015-7c98cbb05314",
+  "bilder": 13,
+  "start": "start-katapult.png",
+  "description": "the throwing arm whips forward and upward with a strong jolt and releases the stone, the frame shakes, then the arm swings back and settles",
+  "frame_count": 12,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "glocke",
+  "job": "71952187-3248-406f-bdfe-84b933b66184",
+  "bilder": 9,
+  "start": "start-glocke.png",
+  "description": "the heavy bell swings back and forth ringing, the rope swings along, small sound lines appear next to it, the wooden frame stays still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-zieltor-iso",
+  "art": "startbild",
+  "prompt": "a grand pompous race finish gate seen in isometric view, running diagonally from the lower left to the upper right, both side faces visible, two tall stone pillars topped with golden lion statues joined by a wide arch, a red and gold cloth banner hanging from the arch, a white and red finish tape stretched between the pillars, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   256,
+   176
+  ],
+  "seed": 16401,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "zieltor-iso",
+  "job": "81b0502e-d43c-4c15-82af-5678efaa5ba9",
+  "bilder": 13,
+  "start": "start-zieltor-iso.png",
+  "description": "the red and white striped finish ribbon between the two pillars breaks in the middle and both halves swing down limply along the pillars like loose cloth, the stone pillars and the golden lions and the arch stay perfectly frozen",
+  "frame_count": 12,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-pfeilwand-schlitze",
+  "art": "startbild",
+  "prompt": "a thick stone wall segment running from the lower left to the upper right, both faces visible, with a row of four wide dark rectangular arrow slits cut into its front face, the slits clearly visible as black openings, empty, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   160,
+   128
+  ],
+  "seed": 16402,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-trampolin",
+  "art": "startbild",
+  "prompt": "a round trampoline pad made of dark red leather stretched over a rusty iron ring with short iron legs and leather springs, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   128,
+   128
+  ],
+  "seed": 16403,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-wasserrad",
+  "art": "startbild",
+  "prompt": "an old wooden water wheel with many paddles mounted on a small stone mill wall with a short wooden water channel, seen in isometric view from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   160,
+   144
+  ],
+  "seed": 16404,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "pfeilwand-schlitze",
+  "job": "69b36a9d-bd26-4dce-bade-3f38872315d3",
+  "bilder": 9,
+  "start": "start-pfeilwand-schlitze.png",
+  "description": "short steel arrows shoot out of the dark slits one after another toward the lower right and fly out of the picture, the stone wall stays still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "trampolin",
+  "job": "9ecb7f61-e17b-4136-a2eb-d29dd4a9d99a",
+  "bilder": 13,
+  "start": "start-trampolin.png",
+  "description": "the leather surface is pressed down deep in the middle, then snaps back up and bulges upward high, then wobbles back to flat, the iron ring and legs stay still",
+  "frame_count": 12,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "wasserrad",
+  "job": "3f9056ff-a859-42da-8e16-cd5a928777dd",
+  "bilder": 13,
+  "start": "start-wasserrad.png",
+  "description": "the big wooden wheel turns slowly and smoothly around its axle by one paddle step, water drips from the paddles, the stone wall and channel stay still",
+  "frame_count": 12,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "trampolin-b",
+  "job": "f3de6965-8c6c-458b-b576-7688a1b0aeac",
+  "bilder": 9,
+  "start": "start-trampolin.png",
+  "description": "the whole smooth leather surface swells upward like a smooth dome and then sinks back down to flat, no cracks, no spikes, no dents, the iron ring and the legs stay still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
  }
 ]
