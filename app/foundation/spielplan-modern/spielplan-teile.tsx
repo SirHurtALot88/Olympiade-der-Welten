@@ -83,12 +83,14 @@ export function grosseDisziplinHinweis(slot: { spieler?: number | null; siegPunk
   return slot.siegPunkte === 3 ? " · 5 oder 6 Plätze: Sieg = 3 Punkte" : " · 5 oder 6 Plätze: 3 Punkte für den Sieg ab der nächsten Saison";
 }
 
-export function DiszMarke({ slot, extra, zusatz }: { slot: Pick<SpSlot, "disziplinId" | "name" | "achse" | "pod" | "modus" | "modusMarke"> & Partial<Pick<SpSlot, "formatMarke" | "formatVariante" | "spieler" | "siegPunkte">>; extra?: string; zusatz?: string }) {
+export function DiszMarke({ slot, extra, zusatz, erg, tipp }: { slot: Pick<SpSlot, "disziplinId" | "name" | "achse" | "pod" | "modus" | "modusMarke"> & Partial<Pick<SpSlot, "formatMarke" | "formatVariante" | "spieler" | "siegPunkte">>; extra?: string; zusatz?: string; erg?: number | null; tipp?: string }) {
   // FORMAT JE SPIEL (29.11.): eine Variante traegt die Gold-Kante (`fv`), der Titel nennt die Marke („Hockey · Shootout“).
+  // `erg`: Punkte dieses Einsatzes in einer gewerteten Zeile, die Marke traegt dann den Ausgang (e2 gruen, e1 gelb, e0 rot).
+  const titel = `${slot.formatMarke ?? slot.name}${slot.pod ? " · Vierergruppe" : slot.modusMarke ? ` · ${slot.modusMarke}` : ""}${grosseDisziplinHinweis(slot)}`;
   return (
     <span
-      className={`spl-dt a-${slot.achse}${slot.pod ? " pod" : ""}${slot.formatVariante ? " fv" : ""}${istGrosseDisziplin(slot.spieler) ? " gross" : ""}`}
-      title={`${slot.formatMarke ?? slot.name}${slot.pod ? " · Vierergruppe" : slot.modusMarke ? ` · ${slot.modusMarke}` : ""}${grosseDisziplinHinweis(slot)}`}
+      className={`spl-dt a-${slot.achse}${slot.pod ? " pod" : ""}${slot.formatVariante ? " fv" : ""}${istGrosseDisziplin(slot.spieler) ? " gross" : ""}${erg != null ? ` e${Math.min(2, erg)}` : ""}`}
+      {...(tipp ? { "data-bc-tip": tipp, tabIndex: 0 } : { title: titel })}
     >
       <DisziplinIkon disciplineId={slot.disziplinId} label={slot.name} size="1.15em" rand="0.2em" />
       {kuerzelVon(slot.disziplinId, slot.name)}
@@ -131,6 +133,7 @@ export const platzText = (platz: number | null | undefined) => (platz != null ? 
 const ICO = {
   haus: <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />,
   ticket: <path d="M4 8a2 2 0 0 0 0 4v0a2 2 0 0 1 0 4v2h16v-2a2 2 0 0 1 0-4v0a2 2 0 0 0 0-4V6H4zM14 6v12" />,
+  rueck: <path d="M4 12a8 8 0 1 1 3 6.2M4 19v-5h5" />,
 } as const;
 
 /** Zwei kleine Zeichen, die das Broadcast-Fundament nicht kennt: Haus (Heimrecht) und Ticket. */
