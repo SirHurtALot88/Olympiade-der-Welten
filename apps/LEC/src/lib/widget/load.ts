@@ -38,7 +38,7 @@ export async function ladeVersandOffen(prisma: PrismaClient, now: Date): Promise
 
 /**
  * Lädt die Widget-Zahlen mit denselben Funktionen wie die Seiten:
- * - Umsatz, DB II, DB-II-Quote: `loadOrderList` + `sumOrders`/`periodSums` (Bestellseite /bestellungen; Woche = Kalenderwoche ab Montag, Monat ab dem 1.).
+ * - Umsatz, DB II, DB-II-Quote: `loadOrderList` + `sumOrders`/`periodSums` (Bestellseite /bestellungen; Woche = letzte 7 Tage inklusive heute, Monat ab dem 1.).
  *   „Heute“ = Bestellungen des Berliner Kalendertags, gleiche Summenfunktion wie die Tageszeile der Bestellseite.
  * - Plan: `loadMonthPlan` (gespeicherter Forecast bzw. festgeschriebenes Budget), anteilig Tag ÷ Tage im Monat, wie „Ist vs. Plan“ der Bestellseite.
  * - Renner: `loadRadar` (Einkauf): `kennzahlen.leer`, `kennzahlen.entgehtWoche`, `kennzahlen.baldLeer`, Zeilen aus `jetzt` (nach Entgang sortiert).

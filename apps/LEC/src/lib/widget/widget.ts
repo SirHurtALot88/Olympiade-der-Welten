@@ -208,11 +208,12 @@ function berlinKey(d: Date): string {
   return berlinTag.format(d);
 }
 
-/** Montag der Kalenderwoche zu einem Tagesschlüssel (wie `weekStartKey` in orders/days.ts). */
+/** Erster Tag der letzten 7 Tage inklusive heute (wie `last7StartKey` in orders/days.ts). */
 function montag(key: string): string {
-  const d = new Date(`${key}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
-  return d.toISOString().slice(0, 10);
+  // Chris, 17.12.2026: „Woche“ = letzte 7 Tage inklusive heute (wie eBay), nicht Kalenderwoche.
+  const x = new Date(`${key}T12:00:00Z`);
+  x.setUTCDate(x.getUTCDate() - 6);
+  return x.toISOString().slice(0, 10);
 }
 
 function periode(p: WidgetPeriodInput | null): WidgetPeriod | null {
@@ -294,7 +295,7 @@ function versand(key: string, v: WidgetVersandInput | null | undefined): WidgetV
 
 /**
  * Baut die Widget-Antwort.
- * Zeiträume wie auf der Bestellseite: „Woche“ = Kalenderwoche ab Montag (`weekStartKey`), „Monat“ = ab dem 1. des laufenden Monats, jeweils bis jetzt (Berliner Zeit).
+ * Zeiträume wie auf der Bestellseite: „Woche“ = letzte 7 Tage inklusive heute, „Monat“ = ab dem 1. des laufenden Monats, jeweils bis jetzt (Berliner Zeit).
  */
 export function baueWidget(input: WidgetInput): WidgetAntwort {
   const key = berlinKey(input.now);
@@ -306,7 +307,7 @@ export function baueWidget(input: WidgetInput): WidgetAntwort {
     standText: standText(input.now),
     zeitraum: {
       heute: tagKurz(key),
-      woche: wk === key ? `Kalenderwoche ab Mo ${tagKurz(wk)}` : `Kalenderwoche, Mo ${tagKurz(wk)} bis ${tagKurz(key)}`,
+      woche: `Letzte 7 Tage, ${tagKurz(wk)} bis ${tagKurz(key)}`,
       monat: monatsAnfang === key ? tagKurz(key) : `${tagKurz(monatsAnfang)} bis ${tagKurz(key)}`,
     },
     heute: periode(input.heute),
@@ -326,7 +327,7 @@ export function baueWidget(input: WidgetInput): WidgetAntwort {
 /** Kurze mehrzeilige Textfassung für einfache Widget-Apps (`?f=text`). */
 export function widgetAlsText(w: WidgetAntwort): string {
   const zeile = (name: string, p: WidgetPeriod | null) => (p ? `${name}: ${p.umsatzText} · DB II ${p.db2Text} (${p.quoteText})` : `${name}: –`);
-  const out = [zeile("Heute", w.heute), zeile("Woche", w.woche), zeile("Monat", w.monat)];
+  const out = [zeile("Heute", w.heute), zeile("7 Tage", w.woche), zeile("Monat", w.monat)];
   const pl = w.monatGegenPlan;
   if (pl) out.push(`Plan: ${pl.abweichungText} (Soll ${pl.planBisHeuteText}, Monat ${pl.planMonatText}, ${pl.anteilErreichtText} erreicht)`);
   const r = w.renner;

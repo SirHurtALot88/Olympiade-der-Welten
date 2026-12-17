@@ -13,7 +13,7 @@ import { dayLabel, groupByDay, periodSums, startOfBerlinDay, type OrderSums } fr
 import { ORDER_WINDOW_MAX, ORDER_WINDOW_STEP, parseWindowDays } from "@/lib/orders/filter";
 import { eur, loadOrderList, pct, singleItemLabel } from "@/lib/orders/view";
 import { daysFromTo, einkaufGegenPlan, loadDb2Target, loadMonthPlan, loadMonthPurchase, planRevenueForDays, type EinkaufGegenPlan } from "@/lib/orders/plan";
-import { dayKey, weekStartKey } from "@/lib/orders/days";
+import { dayKey, last7StartKey } from "@/lib/orders/days";
 import { basketStats, monthSeries, todoEntries, topSellersThisWeek } from "@/lib/orders/overview";
 import { loadBasketYears } from "@/lib/orders/basketYears";
 import type { BasketStats } from "@/lib/orders/overview";
@@ -186,7 +186,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   ]);
   const today = dayKey(now.toISOString());
   const src = plan ? (plan.source === "budget" ? "festgeschriebenes Budget" : "gespeicherter Forecast") : "";
-  const weekPlan = plan ? await m.mess("Wochenplan", planRevenueForDays(prisma, daysFromTo(weekStartKey(today), today), now).catch(() => null)) : null;
+  const weekPlan = plan ? await m.mess("Wochenplan", planRevenueForDays(prisma, daysFromTo(last7StartKey(today), today), now).catch(() => null)) : null;
   const monthVs: VsPlan | null = plan
     ? { revenuePlan: plan.revenue * plan.share, db2Target, source: src }
     : null;
@@ -210,9 +210,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <TaxDueBanner />
         {all.length > 0 && (
           <>
-            <Collapsible storageKey="lec.bestellungen.summen" title={<>Woche und Monat <span className="bst-daycount">· kalk. Gewinn im Monat {sums.month.profit !== null ? eur(sums.month.profit - fixedMonth) : "offen"}</span></>}>
+            <Collapsible storageKey="lec.bestellungen.summen" title={<>Letzte 7 Tage und Monat <span className="bst-daycount">· kalk. Gewinn im Monat {sums.month.profit !== null ? eur(sums.month.profit - fixedMonth) : "offen"}</span></>}>
               <div className="bst-sums">
-                <SumCard title="Diese Woche" s={sums.week} fixed={fixedWeek} vs={weekVs} />
+                <SumCard title="Letzte 7 Tage" s={sums.week} fixed={fixedWeek} vs={weekVs} />
                 <SumCard title="Dieser Monat" s={sums.month} fixed={fixedMonth} vs={monthVs} ek={monthEk} />
                 <div className="bst-card bst-chartcard bst-desk">
                   <h3>Monatsverlauf <span className="bst-daycount">· Umsatz und kalk. Gewinn je Tag</span></h3>
@@ -312,8 +312,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               )}
             </div>
             <div className="bst-card">
-              <h3>Meistverkauft diese Woche</h3>
-              {top.length === 0 ? <p className="bst-sub">Diese Woche noch nichts verkauft.</p> : top.map((t) => (
+              <h3>Meistverkauft letzte 7 Tage</h3>
+              {top.length === 0 ? <p className="bst-sub">In den letzten 7 Tagen noch nichts verkauft.</p> : top.map((t) => (
                 <div key={t.key} className="bst-li"><span>{t.label}</span><em>{t.qty} Stück · {eur(t.revenue)}</em></div>
               ))}
             </div>

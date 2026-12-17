@@ -92,10 +92,17 @@ export function weekStartKey(key: string): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** Summen dieser Woche (Montag bis jetzt) und dieses Monats (Berliner Zeit); `days` = angebrochene Kalendertage bis heute (für den Schnitt je Tag), `from` = erster Tag. Die Eingabe muss mindestens bis zum Monatsanfang reichen. */
+/** Erster Tag der „letzten 7 Tage inklusive heute“ (wie eBay): heute minus 6 Tage. */
+export function last7StartKey(key: string): string {
+  const d = new Date(`${key}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 6);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Summen der letzten 7 Tage inklusive heute (Chris, 17.12.2026, wie eBay; früher Kalenderwoche ab Montag) und dieses Monats (Berliner Zeit); `days` = angebrochene Kalendertage bis heute (für den Schnitt je Tag), `from` = erster Tag. Die Eingabe muss mindestens bis zum Monatsanfang reichen. */
 export function periodSums(orders: OrderView[], now: Date = new Date()): { week: OrderSums & { days: number; from: string }; month: OrderSums & { days: number; from: string } } {
   const today = dayKey(now.toISOString());
-  const wk = weekStartKey(today);
+  const wk = last7StartKey(today);
   const month = today.slice(0, 7);
   const daysBetween = (from: string) => Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000) + 1;
   return {

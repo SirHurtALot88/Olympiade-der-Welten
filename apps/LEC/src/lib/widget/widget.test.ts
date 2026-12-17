@@ -48,7 +48,7 @@ describe("baueWidget", () => {
     expect(w.stand).toBe(now.toISOString());
     expect(w.standText).toBe("06.12. 08:14");
     expect(w.zeitraum.heute).toBe("06.12.");
-    expect(w.zeitraum.woche).toContain("Mo 30.11. bis 06.12.");
+    expect(w.zeitraum.woche).toContain("Letzte 7 Tage, 30.11. bis 06.12.");
     expect(w.zeitraum.monat).toBe("01.12. bis 06.12.");
     expect(w.heute).toMatchObject({ umsatz: 58.4, umsatzText: "58 €", db2: 17, db2Text: "17 €", quote: 29, quoteText: "29 %" });
     expect(w.woche?.umsatz).toBe(612.34);
