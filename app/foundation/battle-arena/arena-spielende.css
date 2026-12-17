@@ -245,7 +245,7 @@
 .oly-spielende-weiter .sw-haupt span{display:flex;flex-direction:column;line-height:1;text-align:left}
 .oly-spielende-weiter .sw-haupt b{font-size:17px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
 .oly-spielende-weiter .sw-haupt small{font-size:12px;font-weight:600;margin-top:3px;opacity:.8}
-.oly-spielende-weiter .sw-haupt kbd{font:700 12px/1 var(--schrift-zahl,var(--schrift-zahl);padding:3px 6px;border:1px solid #17120a;border-radius:3px;color:#17120a}
+.oly-spielende-weiter .sw-haupt kbd{font:700 12px/1 var(--schrift-zahl);padding:3px 6px;border:1px solid #17120a;border-radius:3px;color:#17120a}
 /* Alter Motor-Endstand: im HUD-Modus ab Spielende unsichtbar, solange die neue Ansicht im HUD steht (spaeter loeschen). */
 .oly-battle-arena[data-hud-erlebnis="1"][data-hud-spielende="1"] #p2 .endstand,
 .oly-battle-arena[data-hud-erlebnis="1"][data-hud-spielende="1"] .mdffa-endstand{display:none!important}
