@@ -65,13 +65,22 @@ export function useAbgabeFrage(): { frage: (inhalt: AbgabeFrageInhalt) => Promis
         event.preventDefault();
         event.stopPropagation();
         offen.antwort(false);
+      } else if (event.key === "Enter" && !(event.target instanceof HTMLButtonElement)) {
+        // Enter = abgeben (auf einem Knopf löst der Knopf selbst aus).
+        event.preventDefault();
+        event.stopPropagation();
+        offen.antwort(true);
       }
     };
     window.addEventListener("keydown", beiTaste, true);
     return () => window.removeEventListener("keydown", beiTaste, true);
   }, [offen]);
 
+  // Die Farben des Dialogs (`--bc-*`) hängen an der Klasse `bc`. Die Einsatzliste sitzt nicht darin, also
+  // wickelt der Dialog sich selbst ein (`display: contents`, kein Layout-Einfluss). Ohne das fehlten
+  // Panel-Hintergrund und Knopffarben: die Knöpfe waren unsichtbar (Meldung 17.12.).
   const dialog = offen ? (
+    <div className="bc abgabe-frage-huelle">
     <BcSheet
       offen
       modal
@@ -109,6 +118,7 @@ export function useAbgabeFrage(): { frage: (inhalt: AbgabeFrageInhalt) => Promis
         </div>
       </div>
     </BcSheet>
+    </div>
   ) : null;
 
   return { frage, dialog };

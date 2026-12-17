@@ -70,9 +70,9 @@ try {
           await page.waitForTimeout(200);
           console.log(w, "Escape ->", await page.textContent("[data-testid=harness-antwort]"), "Dialog weg:", (await page.$("[data-testid=abgabe-frage]")) === null);
         } else {
-          await page.click("[data-testid=abgabe-frage-ja]");
+          await page.keyboard.press("Enter");
           await page.waitForTimeout(200);
-          console.log(w, "Abgeben ->", await page.textContent("[data-testid=harness-antwort]"));
+          console.log(w, "Enter, Abgeben ->", await page.textContent("[data-testid=harness-antwort]"));
         }
       } else {
         await page.hover("[data-testid=elm-wertungsart]");

@@ -1,6 +1,15 @@
 /* Rückfrage „Aufstellung abgeben?“ (AbgabeFrage.tsx), Stil der Broadcast-Dialoge. */
+.abgabe-frage-huelle {
+  display: contents;
+}
 .abgabe-frage.bc-blatt--modal {
+  background: var(--bc-flaeche-1, #0c1017);
+  color: var(--bc-tinte, #eef2f8);
+  z-index: 2000;
   width: min(560px, calc(100vw - 32px));
+}
+.abgabe-frage-huelle .bc-schleier--modal.is-offen {
+  z-index: 1990;
 }
 .abgabe-frage__koerper {
   display: flex;
