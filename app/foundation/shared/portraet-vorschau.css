@@ -1,8 +1,8 @@
 /* Hover-Vorschau und Spalten-Ziehgriff. Die Karte hängt am <body> (Portal), deshalb feste Maße in px und eigene Farben. */
-.pv-karte { position: fixed; z-index: 3000; width: 288px; pointer-events: none; background: #0c1017; border: 1px solid rgba(244, 230, 196, 0.35); border-radius: 10px; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6); overflow: hidden; color: #eef2f8; font-family: "Barlow Condensed", "Roboto Condensed", "Arial Narrow", Arial, sans-serif; }
+.pv-karte { position: fixed; z-index: 3000; width: 288px; pointer-events: none; background: #0c1017; border: 1px solid rgba(244, 230, 196, 0.35); border-radius: 10px; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6); overflow: hidden; color: #eef2f8; font-family: var(--schrift-zahl); }
 .pv-bild { display: block; width: 288px; height: 330px; object-fit: cover; object-position: center 18%; background: #1a2231; }
 .pv-text { padding: 10px 14px 14px; display: flex; flex-direction: column; gap: 6px; }
-.pv-name { font: 400 22px/1.1 "RaniraSeason", Georgia, serif; color: #fff; }
+.pv-name { font: 400 22px/1.1 var(--schrift-haus); color: #fff; }
 .pv-sub { display: flex; gap: 8px; align-items: center; font-size: 15px; color: #9aa7ba; }
 .pv-sub em { font-style: normal; }
 .pv-ax { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 4px; }

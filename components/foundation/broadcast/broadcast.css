@@ -881,7 +881,7 @@ button.bc-chip:hover {
   border-radius: 8px;
   background: var(--bc-warn, #ff6058);
   color: #fff;
-  font: 700 11px/1 var(--bc-zahl, "Barlow Condensed", Arial, sans-serif);
+  font: 700 11px/1 var(--bc-zahl, var(--schrift-zahl));
   display: grid;
   place-items: center;
   padding: 0 3px;
@@ -1220,7 +1220,7 @@ button.bc-chip:hover {
 /* ---- Form-Pfeil und Moral-Gesicht (18.11.) ---- */
 .bc-moral { display: inline-flex; align-items: center; gap: 3px; line-height: 1; vertical-align: middle; }
 .bc-moral svg { display: block; flex: none; }
-.bc-moral__zahl { font-family: "Barlow Condensed", system-ui, sans-serif; font-weight: 700; font-size: 1em; font-variant-numeric: tabular-nums; }
+.bc-moral__zahl { font-family: var(--schrift-zahl); font-weight: 700; font-size: 1em; font-variant-numeric: tabular-nums; }
 .bc-formpfeil { font-weight: 700; letter-spacing: -1px; font-size: 0.85em; line-height: 1; }
 .bc-formpfeil.is-auf { color: var(--bc-gut, #62d394); }
 .bc-formpfeil.is-ab { color: var(--bc-warn, #ff6058); }

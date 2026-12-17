@@ -1498,7 +1498,7 @@ body:has(.oly-auth-status-badge) .oly-bug-report-flag {
 
 .foundation-activity-reasons li {
   color: rgba(255, 225, 220, 0.92);
-  font-family: var(--nl-font-mono, ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace);
+  font-family: var(--schrift-zahl);
   font-size: 0.7rem;
   line-height: 1.35;
   word-break: break-word;
@@ -1532,7 +1532,7 @@ body:has(.oly-auth-status-badge) .oly-bug-report-flag {
 
 .foundation-activity-reasons li {
   color: rgba(255, 225, 220, 0.92);
-  font-family: var(--nl-font-mono, ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace);
+  font-family: var(--schrift-zahl);
   font-size: 0.7rem;
   line-height: 1.35;
   word-break: break-word;
@@ -7081,7 +7081,7 @@ button.selected-roster-pps-axis-sortable:focus-visible {
   margin-top: 6px;
   font-size: 11px;
   color: var(--nl-mut-2, rgba(160, 174, 196, 0.6));
-  font-family: var(--nl-mono, ui-monospace, monospace);
+  font-family: var(--schrift-zahl);
 }
 
 .foundation-encyclopedia-panel {
@@ -14346,7 +14346,7 @@ button.selected-roster-pps-axis-sortable:focus-visible {
 
 .team-drawer-objective-progress {
   color: var(--board-velo-muted);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-family: var(--schrift-zahl);
   font-size: 0.72rem;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -64295,7 +64295,7 @@ button.foundation-team-portrait-card {
 }
 
 .is-new-look .nl-career-story-headline {
-  font-family: var(--nl-display, Georgia, serif);
+  font-family: var(--nl-display);
   font-size: var(--nl-fs-xl, 17px);
   font-weight: 700;
   line-height: 1.15;

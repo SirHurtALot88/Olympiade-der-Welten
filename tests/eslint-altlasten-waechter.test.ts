@@ -21,10 +21,10 @@ const MAX_ALTLASTEN_DATEIEN: Record<string, number> = {
   "oly/kein-browser-dialog": 6,
   "oly/determinismus": 2,
 };
-const MAX_CSS_SCHRIFT_ALTLASTEN = 1;
+const MAX_CSS_SCHRIFT_ALTLASTEN = 0;
 
 const WURZEL = process.cwd();
-const CSS_SCHRIFT_ALTLASTEN: string[] = ["components/foundation/broadcast/broadcast.css"];
+const CSS_SCHRIFT_ALTLASTEN: string[] = [];
 
 function sammleCss(ordner: string): string[] {
   const treffer: string[] = [];
