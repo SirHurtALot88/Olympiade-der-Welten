@@ -1,12 +1,10 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { spielstandFuerBrowser } from "@/lib/ausruestung/ausruestung-sicht";
-import { nebelKasseFuerBrowser } from "@/lib/finance/nebel-kasse-filter";
 import { resolveSaveCreatedByOwnerId } from "@/lib/room/server-authoritative-write-guard";
-import { withNormalizedTeamIdentityOverrides } from "@/lib/foundation/team-identity-settings";
-import { withNormalizedTeamGeneralManagers } from "@/lib/foundation/team-general-managers";
-import { withNormalizedTeamControlSettings } from "@/lib/foundation/team-control-settings";
-import { withNormalizedTeamStrategyProfiles } from "@/lib/foundation/team-strategy-profiles";
-import { compactFoundationInitialGameState } from "@/lib/persistence/foundation-initial-compact-state";
+import {
+  foundationBrowserGameState,
+  foundationBrowserGameStateJson,
+  type FoundationBrowserStateInput,
+} from "@/lib/persistence/foundation-browser-state-cache";
 import {
   matchesFoundationSaveMode,
   normalizeFoundationSaveMode,
@@ -29,14 +27,6 @@ export type FoundationInitialPersistenceState = {
   _meta: FoundationPersistenceReadMeta;
 };
 
-function withNormalizedLocalTeamSettings(gameState: GameState): GameState {
-  return withNormalizedTeamStrategyProfiles(
-    withNormalizedTeamControlSettings(
-      withNormalizedTeamGeneralManagers(withNormalizedTeamIdentityOverrides(gameState)),
-    ),
-  );
-}
-
 function enrichSaveSummary(save: SaveSummary): SaveSummary {
   return {
     ...save,
@@ -44,8 +34,7 @@ function enrichSaveSummary(save: SaveSummary): SaveSummary {
   };
 }
 
-/** Server-side Foundation bootstrap payload (compact initial slice). */
-export function loadFoundationInitialPersistenceState(input?: {
+type FoundationInitialReadInput = {
   saveId?: string | null;
   saveMode?: string | null;
   /**
@@ -55,7 +44,18 @@ export function loadFoundationInitialPersistenceState(input?: {
    * -> unchanged global (auth-off/solo) behavior.
    */
   ownerId?: string | null;
-}): FoundationInitialPersistenceState | null {
+};
+
+type FoundationInitialRead = {
+  saveId: string;
+  name: string;
+  saves: SaveSummary[];
+  meta: FoundationPersistenceReadMeta;
+  /** Schluessel fuer den Zwischenspeicher (`foundation-browser-state-cache.ts`). */
+  stateInput: FoundationBrowserStateInput;
+};
+
+function readFoundationInitial(input?: FoundationInitialReadInput): FoundationInitialRead | null {
   const requestedSaveMode = normalizeFoundationSaveMode(input?.saveMode?.trim());
   const persistence = createPersistenceService();
   let allSaves = persistence.listSaves().map(enrichSaveSummary);
@@ -88,27 +88,52 @@ export function loadFoundationInitialPersistenceState(input?: {
     requestedSaveMode === "all"
       ? allSaves
       : allSaves.filter((summary) => matchesFoundationSaveMode(requestedSaveMode, summary));
-  const normalizedGameState = withNormalizedLocalTeamSettings(save.gameState);
 
   return {
-    save: {
-      saveId: save.saveId,
-      name: save.name,
-      // Dieselben zwei Filter wie `GET /api/singleplayer-state` (route.ts): fremde Ausruestungs-Lager/Ruhm und fremde Kassen
-      // der laufenden Saison (Nebel) duerfen auch NICHT im HTML der Seite (RSC-Nutzlast) stehen. Vorher lieferte nur der API-Weg
-      // gefiltert aus; die Seite bettete die exakten Kassen aller Teams ein (Tempo-Check 16.12., HTML gegen API verglichen).
-      gameState: nebelKasseFuerBrowser(
-        spielstandFuerBrowser(compactFoundationInitialGameState(normalizedGameState), ownerId ?? null),
-        ownerId ?? null,
-        ownerId ? resolveSaveCreatedByOwnerId(save.saveId) : null,
-      ),
-    },
+    saveId: save.saveId,
+    name: save.name,
     saves: responseModeSaves,
-    _meta: {
+    meta: {
       source: "sqlite",
       readOnly: false,
       generatedAt: new Date().toISOString(),
       saveMode: requestedSaveMode,
     },
+    // Dieselben zwei Filter wie `GET /api/singleplayer-state` (route.ts): fremde Ausruestungs-Lager/Ruhm und fremde Kassen
+    // der laufenden Saison (Nebel) duerfen auch NICHT im HTML der Seite (RSC-Nutzlast) stehen. Der Zwischenspeicher rechnet sie je
+    // Stand UND Betrachter (`ownerId`, Urheber des Spielstands) einmal; der Betrachter steckt im Schluessel.
+    stateInput: {
+      quelle: save.gameState,
+      saveId: save.saveId,
+      name: save.name,
+      updatedAt: save.updatedAt,
+      ownerId: ownerId ?? null,
+      erstellerId: ownerId ? resolveSaveCreatedByOwnerId(save.saveId) : null,
+    },
   };
+}
+
+/** Server-side Foundation bootstrap payload (compact initial slice). */
+export function loadFoundationInitialPersistenceState(input?: FoundationInitialReadInput): FoundationInitialPersistenceState | null {
+  const gelesen = readFoundationInitial(input);
+  if (!gelesen) return null;
+  return {
+    save: { saveId: gelesen.saveId, name: gelesen.name, gameState: foundationBrowserGameState(gelesen.stateInput) },
+    saves: gelesen.saves,
+    _meta: gelesen.meta,
+  };
+}
+
+/**
+ * Dieselbe Nutzlast als fertiger JSON-Text (fuer die Seite). Der Spielstand-Teil kommt aus dem Zwischenspeicher und wird nur
+ * eingesetzt (kein neues `JSON.stringify` ueber 15 MB); Spielstandliste und `_meta` (Zeitstempel) sind je Aufruf frisch.
+ */
+export function loadFoundationInitialPersistenceStateJson(input?: FoundationInitialReadInput): string | null {
+  const gelesen = readFoundationInitial(input);
+  if (!gelesen) return null;
+  const kopf = JSON.stringify({ saveId: gelesen.saveId, name: gelesen.name });
+  return (
+    `{"save":${kopf.slice(0, -1)},"gameState":${foundationBrowserGameStateJson(gelesen.stateInput)}},` +
+    `"saves":${JSON.stringify(gelesen.saves)},"_meta":${JSON.stringify(gelesen.meta)}}`
+  );
 }
