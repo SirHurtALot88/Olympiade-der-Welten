@@ -5092,7 +5092,84 @@ export function useFoundationShellRouterBodyScope({
     // in der normalen Ablehnungs-Meldung — hier geht es nur um den Fall, dass die ANTWORT gar
     // nicht erst lesbar ankam.
     try {
-      return await finishMatchdayAndAdvanceInner();
+      let result = await matchdayArenaApplyHandlers.runCockpitMatchdayAdvance(true);
+      let recoveryNote = "";
+
+      // Fehlt NUR die Tabelle, wird sie hier nachgeholt und der Wechsel genau einmal wiederholt.
+      // Mehr als einmal waere ein Kreisel: was der zweite Anlauf ablehnt, lehnt auch der dritte ab.
+      const firstReasons = [...(result?.blockingReasons ?? []), ...(result?.summary?.blockingReasons ?? [])];
+      if (
+        !result?.applied &&
+        firstReasons.length > 0 &&
+        firstReasons.every((reason) => reason === "standings_apply_missing_for_current_matchday")
+      ) {
+        setFoundationActionFeedback({
+          tone: "info",
+          title: "Tabelle wird nachgetragen …",
+          detail: "Der Spieltag ist gewertet, aber noch nicht in der Tabelle gebucht.",
+        });
+        const recovery = await recoverMissingStandingsApply();
+        if (recovery.recovered) {
+          result = await matchdayArenaApplyHandlers.runCockpitMatchdayAdvance(true);
+          // Was dabei ueberfahren wurde, gehoert benannt — sonst bucht das Spiel still ueber eine
+          // unvollstaendige Ergebniszeile hinweg, und niemand erfaehrt es. Der Hinweis geht in die
+          // ERFOLGSMELDUNG; als eigene Meldung wuerde sie eine Zeile spaeter ueberschrieben.
+          recoveryNote =
+            recovery.blockers.length > 0
+              ? ` Die Tabelle wurde nachgetragen trotz: ${[...new Set(recovery.blockers.map((reason) => formatCockpitReason(reason)))].join(" · ")}`
+              : " Die Tabelle wurde nachgetragen.";
+        }
+      }
+
+      // IDEMPOTENT: war der Spieltag schon weitergeschaltet (zweiter Klick, globales „Weiter“, anderer
+      // Manager), ist nichts mehr zu tun — nur den Screen verlassen, keine Fehlermeldung.
+      const alreadyAdvanced =
+        !result?.applied &&
+        [...(result?.blockingReasons ?? []), ...(result?.summary?.blockingReasons ?? [])].includes(
+          "duplicate_matchday_advance_for_current_scope",
+        );
+      if (alreadyAdvanced) {
+        setFoundationActionFeedback({
+          tone: "info",
+          title: "Spieltag war schon abgeschlossen",
+          detail: "Es wird nichts doppelt gebucht — der Saisonstand ist offen.",
+        });
+        setFoundationView("seasonV2", setActiveView, { push: true });
+        return result;
+      }
+
+      if (result?.applied) {
+        // Der Flow zeigt danach die naechsten offenen Schritte — alte Haken weg.
+        setAcknowledgedFlowStepIds(new Set());
+        setFoundationActionFeedback({
+          tone: "success",
+          title: "Spieltag abgeschlossen",
+          detail: `Der naechste Spieltag ist bereit.${recoveryNote}`,
+        });
+        // In den Saisonstand: dort steht, was der gerade abgeschlossene Spieltag bewirkt hat. Ohne
+        // den Wechsel bleibt man in der Arena des SCHON ABGESCHLOSSENEN Spieltags stehen und sieht
+        // weder die neue Tabelle noch den neuen Spieltag.
+        setFoundationView("seasonV2", setActiveView, { push: true });
+        return result;
+      }
+      // Die Route legt Ablehnungsgruende an ZWEI Stellen ab (oben und noch einmal in
+      // `summary`), und manche Ablehnung kommt nur als Warnung. Wer nur die obere Ablage
+      // liest, bekommt in genau diesen Faellen eine leere Begruendung und meldet
+      // "abgelehnt, kein Grund" — was von "der Knopf tut nichts" kaum zu unterscheiden ist.
+      const reasons = [
+        ...(result?.blockingReasons ?? []),
+        ...(result?.summary?.blockingReasons ?? []),
+        ...(result?.warnings ?? []),
+      ];
+      setFoundationActionFeedback({
+        tone: "warning",
+        title: "Spieltag konnte nicht abgeschlossen werden",
+        detail:
+          reasons.length > 0
+            ? [...new Set(reasons.map((reason) => formatCockpitReason(reason)))].join(" · ")
+            : "Der Wechsel wurde abgelehnt — Details stehen im Cockpit unter Matchday Advance.",
+      });
+      return result;
     } catch (error) {
       const unbekannt = istZustandUnbekannt(error);
       setFoundationActionFeedback({
@@ -5105,87 +5182,6 @@ export function useFoundationShellRouterBodyScope({
       });
       return null;
     }
-  }
-
-  async function finishMatchdayAndAdvanceInner() {
-    let result = await matchdayArenaApplyHandlers.runCockpitMatchdayAdvance(true);
-    let recoveryNote = "";
-
-    // Fehlt NUR die Tabelle, wird sie hier nachgeholt und der Wechsel genau einmal wiederholt.
-    // Mehr als einmal waere ein Kreisel: was der zweite Anlauf ablehnt, lehnt auch der dritte ab.
-    const firstReasons = [...(result?.blockingReasons ?? []), ...(result?.summary?.blockingReasons ?? [])];
-    if (
-      !result?.applied &&
-      firstReasons.length > 0 &&
-      firstReasons.every((reason) => reason === "standings_apply_missing_for_current_matchday")
-    ) {
-      setFoundationActionFeedback({
-        tone: "info",
-        title: "Tabelle wird nachgetragen …",
-        detail: "Der Spieltag ist gewertet, aber noch nicht in der Tabelle gebucht.",
-      });
-      const recovery = await recoverMissingStandingsApply();
-      if (recovery.recovered) {
-        result = await matchdayArenaApplyHandlers.runCockpitMatchdayAdvance(true);
-        // Was dabei ueberfahren wurde, gehoert benannt — sonst bucht das Spiel still ueber eine
-        // unvollstaendige Ergebniszeile hinweg, und niemand erfaehrt es. Der Hinweis geht in die
-        // ERFOLGSMELDUNG; als eigene Meldung wuerde sie eine Zeile spaeter ueberschrieben.
-        recoveryNote =
-          recovery.blockers.length > 0
-            ? ` Die Tabelle wurde nachgetragen trotz: ${[...new Set(recovery.blockers.map((reason) => formatCockpitReason(reason)))].join(" · ")}`
-            : " Die Tabelle wurde nachgetragen.";
-      }
-    }
-
-    // IDEMPOTENT: war der Spieltag schon weitergeschaltet (zweiter Klick, globales „Weiter“, anderer
-    // Manager), ist nichts mehr zu tun — nur den Screen verlassen, keine Fehlermeldung.
-    const alreadyAdvanced =
-      !result?.applied &&
-      [...(result?.blockingReasons ?? []), ...(result?.summary?.blockingReasons ?? [])].includes(
-        "duplicate_matchday_advance_for_current_scope",
-      );
-    if (alreadyAdvanced) {
-      setFoundationActionFeedback({
-        tone: "info",
-        title: "Spieltag war schon abgeschlossen",
-        detail: "Es wird nichts doppelt gebucht — der Saisonstand ist offen.",
-      });
-      setFoundationView("seasonV2", setActiveView, { push: true });
-      return result;
-    }
-
-    if (result?.applied) {
-      // Der Flow zeigt danach die naechsten offenen Schritte — alte Haken weg.
-      setAcknowledgedFlowStepIds(new Set());
-      setFoundationActionFeedback({
-        tone: "success",
-        title: "Spieltag abgeschlossen",
-        detail: `Der naechste Spieltag ist bereit.${recoveryNote}`,
-      });
-      // In den Saisonstand: dort steht, was der gerade abgeschlossene Spieltag bewirkt hat. Ohne
-      // den Wechsel bleibt man in der Arena des SCHON ABGESCHLOSSENEN Spieltags stehen und sieht
-      // weder die neue Tabelle noch den neuen Spieltag.
-      setFoundationView("seasonV2", setActiveView, { push: true });
-      return result;
-    }
-    // Die Route legt Ablehnungsgruende an ZWEI Stellen ab (oben und noch einmal in
-    // `summary`), und manche Ablehnung kommt nur als Warnung. Wer nur die obere Ablage
-    // liest, bekommt in genau diesen Faellen eine leere Begruendung und meldet
-    // "abgelehnt, kein Grund" — was von "der Knopf tut nichts" kaum zu unterscheiden ist.
-    const reasons = [
-      ...(result?.blockingReasons ?? []),
-      ...(result?.summary?.blockingReasons ?? []),
-      ...(result?.warnings ?? []),
-    ];
-    setFoundationActionFeedback({
-      tone: "warning",
-      title: "Spieltag konnte nicht abgeschlossen werden",
-      detail:
-        reasons.length > 0
-          ? [...new Set(reasons.map((reason) => formatCockpitReason(reason)))].join(" · ")
-          : "Der Wechsel wurde abgelehnt — Details stehen im Cockpit unter Matchday Advance.",
-    });
-    return result;
   }
 
   // `/api/admin/season-simulation` gibt seit Kurzem `saveVersion` mit jedem `tick` zurueck, aber

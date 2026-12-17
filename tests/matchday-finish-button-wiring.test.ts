@@ -107,4 +107,16 @@ describe("Buchen nach D2 (26.11.): Buchung automatisch, Knopf verlaesst nur den 
     expect(handler).toContain("duplicate_matchday_advance_for_current_scope");
     expect(handler).toContain("Spieltag war schon abgeschlossen");
   });
+
+  it("faengt eine unlesbare Server-Antwort (z. B. HTTP 502) statt fuer immer bei 'wird abgeschlossen' zu haengen", () => {
+    // GEMELDET (`nhpfn3`): ohne Fang lief `AntwortUnlesbarError` ungefangen durch den Handler
+    // (`runCockpitMatchdayAdvance` -> `leseAntwortAlsJson`) und der Knopf blieb fuer immer auf
+    // "wird abgeschlossen ..." stehen -- die automatische Meldung war die einzige sichtbare Spur.
+    const handler = scope.slice(scope.indexOf("async function finishMatchdayAndAdvance()"), scope.indexOf("async function postAdminSeasonSimulation"));
+    expect(handler).toContain("try {");
+    expect(handler).toContain("} catch (error) {");
+    expect(handler).toContain("istZustandUnbekannt(error)");
+    expect(handler).toContain('title: unbekannt ? "Antwort des Servers unlesbar"');
+    expect(scope).toContain('import { istZustandUnbekannt } from "@/lib/foundation/antwort-als-json";');
+  });
 });
