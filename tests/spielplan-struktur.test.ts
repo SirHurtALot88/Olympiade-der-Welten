@@ -169,3 +169,29 @@ describe("Mockup-Funktionen sind da (Abgleich 29.11.)", () => {
     expect(MODELL).toContain("miniDmPods");
   });
 });
+
+describe("Aufräumen (Chris 16.12.): jede Paarung nur einmal, Erklärungen im Hover, eine Haupt-Schaltfläche, eine Kopfzeile", () => {
+  const saison = TSX["SpielplanSaison.tsx"]!;
+  const modern = TSX["SpielplanModern.tsx"]!;
+  it("zwei Duell-Disziplinen teilen sich EINE Paarungsliste (eine Zeile je Paarung, je Disziplin eine Spalte)", () => {
+    expect(saison).toContain("<DuellListe");
+    expect(saison).toContain("const gemeinsam = tag.slots.every((s) => !s.pod)");
+    expect(saison).toContain("spl-dkopf kombi");
+  });
+  it("Erklärzeilen sind kein offener Text mehr: Hover am Info-Zeichen, kein „Kaderstärke-Rang“ unter den Zahlen", () => {
+    expect(saison).toContain("spl-info");
+    expect(saison).not.toMatch(/<small>Kaderstärke-Rang/);
+    expect(saison).not.toMatch(/<small className="u">/);
+  });
+  it("keine zweite Haupt-Schaltfläche in der Blick-Tafel (die Taktik-Schaltfläche sitzt oben in der Seitenleiste)", () => {
+    expect(saison).not.toContain("spielplan-einsatzliste");
+    expect(saison).not.toMatch(/spl-knopf haupt/);
+  });
+  it("Liga, Blick auf und Disziplin sitzen in der Kopfzeile, nicht in einer eigenen Leiste darunter", () => {
+    expect(modern).toContain("{filter}\n      <div className=\"spl-kpis\">");
+    expect(modern).not.toContain('className="spl-pan spl-fbar"');
+  });
+  it("Namen werden am Rand nicht abgeschnitten (kursive Schrift braucht Luft, „Royal Court“)", () => {
+    expect(CSS).toMatch(/\.spl-du \.tm2 b \{[^}]*padding: 0\.1em 0\.3em/);
+  });
+});

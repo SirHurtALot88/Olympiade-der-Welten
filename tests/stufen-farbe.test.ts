@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { LIGA_FARB_GRENZEN, sichtbarerWert } from "@/lib/foundation/team-seite-modell";
-import { STUFEN_ANTEILE, STUFEN_QUANTILE, baueStufenSchwellen, ligaPoolsAusSpielern, stufenFarbe, stufenKlasseFuer, stufenSchwellenAusPool } from "@/lib/foundation/stufen-farbe";
+import { getPoolHeatClass } from "@/lib/foundation/player-league-heat";
+import { STUFEN_ANTEILE, STUFEN_QUANTILE, stufeAusAnteil, baueStufenSchwellen, ligaPoolsAusSpielern, stufenFarbe, stufenKlasseFuer, stufenSchwellenAusPool } from "@/lib/foundation/stufen-farbe";
 
 const pool = Array.from({ length: 100 }, (_, i) => i); // 0..99 gleichverteilt
 const schwellen = baueStufenSchwellen({ ovr: pool });
@@ -86,5 +87,18 @@ describe("Stufenfarbe", () => {
     expect(s.men).toBeUndefined(); // keine Spreizung
     expect(stufenFarbe(49, s.pow)).toBe("blau");
     expect(stufenFarbe(49, s["d:tdm"])).toBe("gelb");
+  });
+});
+
+describe("eine Regel auch für Ränge und Heat-Bänder", () => {
+  it("stufeAusAnteil folgt den Grenzen 10/30/70/90 %", () => {
+    expect([0, 0.09, 0.1, 0.29, 0.3, 0.69, 0.7, 0.89, 0.9, 0.99].map(stufeAusAnteil)).toEqual(["blau", "blau", "gruen", "gruen", "gelb", "gelb", "orange", "orange", "rot", "rot"]);
+  });
+
+  it("getPoolHeatClass nutzt dieselben Anteile (Bänder 8/6/4/3/1)", () => {
+    const p = Array.from({ length: 100 }, (_, i) => i + 1);
+    const klassen = p.map((w) => getPoolHeatClass(w, p));
+    const zaehl = (k: string) => klassen.filter((x) => x === k).length;
+    expect([zaehl("heat-band-8"), zaehl("heat-band-6"), zaehl("heat-band-4"), zaehl("heat-band-3"), zaehl("heat-band-1")]).toEqual([10, 20, 40, 20, 10]);
   });
 });

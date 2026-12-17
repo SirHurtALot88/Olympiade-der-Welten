@@ -13,8 +13,8 @@
   --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
   --heim:#F2A03D; --gast:#45B0C9; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a;
   --glas:rgba(8,11,17,.86); --glas2:rgba(18,24,36,.92); --feuer:#ff8a3c; --kalt:#7fb4e6;
-  --haus:var(--schrift-haus,"RaniraSeason"),Georgia,"Times New Roman",serif;
-  --zahl:var(--schrift-zahl,"Barlow Condensed"),"Roboto Condensed","Arial Narrow",Arial,sans-serif;
+  --haus:var(--schrift-haus);
+  --zahl:var(--schrift-zahl);
 }
 .oly-hud-erlebnis{position:absolute;inset:0;pointer-events:none;font-family:var(--zahl);color:var(--tinte);font-size:var(--r);line-height:1.25;
   -webkit-font-smoothing:antialiased}
@@ -317,7 +317,7 @@
    (ArenaHudErlebnis zieht den Knoten dorthin um, ArenaVollflaecheBuehne haelt den Platz `.oly-arena-buehne-bedien`). Der Platz liegt ausserhalb
    von `.oly-battle-arena`, deshalb tragen die Regeln hier ihre Farben und Masse selbst (Pixel wie die Leiste, Hoehe 34 px in 56 px). */
 .oly-arena-buehne-leiste .oly-arena-buehne-bedien{--gold:#f0c35a;--tinte:#eef2f8;--leise:#9aa7ba;--stumm:#66738a;--creme:#f4e6c4;--linie:rgba(244,230,196,.13);--linie-2:rgba(244,230,196,.30);
-  --flaeche-3:#1a2231;--zahl:var(--schrift-zahl,"Barlow Condensed"),"Roboto Condensed","Arial Narrow",Arial,sans-serif;
+  --flaeche-3:#1a2231;--zahl:var(--schrift-zahl);
   display:none;align-items:center;flex:none;min-width:0;margin-left:6px;padding-left:12px;border-left:1px solid var(--linie-2);font-family:var(--zahl)}
 .oly-arena-buehne-leiste .oly-arena-buehne-bedien[data-belegt]{display:flex}
 .oly-arena-buehne-bedien [hidden]{display:none!important}
@@ -372,7 +372,7 @@
    Randstreifen unter der Leinwand. Der Streifen ist Teil der Hauptspalte (padding-bottom von .arenaHaupt), die Leinwandbreite rechnet ihn also mit. 16.12.: eine Zeile ueber die ganze Breite (der schwebende Knopf „Spieltagsergebnisse“ ist weg), bei knapper Breite ohne Tastenkuerzel. */
 .oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"]:not([data-hud-pod="mini-dm"]) #p2 .arenaHaupt{padding-bottom:calc(3.2*var(--r) + 44px)}
 .oly-arena-buehne[data-voll="1"][data-spieltag="0"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"]:not([data-hud-pod="mini-dm"]) #p2 .arenaraum>.ctrl{bottom:-42px;right:16px;left:auto;flex-wrap:nowrap;white-space:nowrap}
-.ohe-groesse-pop{position:fixed;z-index:2000;width:260px;padding:12px 14px 14px;border-radius:10px;--linie-2:rgba(244,230,196,.30);--gold:#f0c35a;--creme:#f4e6c4;--tinte:#eef2f8;--leise:#9aa7ba;--stumm:#66738a;--acht:#f3b54a;--glas2:rgba(18,24,36,.96);--zahl:var(--schrift-zahl,"Barlow Condensed"),"Roboto Condensed","Arial Narrow",Arial,sans-serif;
+.ohe-groesse-pop{position:fixed;z-index:2000;width:260px;padding:12px 14px 14px;border-radius:10px;--linie-2:rgba(244,230,196,.30);--gold:#f0c35a;--creme:#f4e6c4;--tinte:#eef2f8;--leise:#9aa7ba;--stumm:#66738a;--acht:#f3b54a;--glas2:rgba(18,24,36,.96);--zahl:var(--schrift-zahl);
   background:var(--glas2);border:1px solid var(--linie-2);box-shadow:0 10px 30px rgba(0,0,0,.55);font-family:var(--zahl);color:var(--tinte);text-transform:none;letter-spacing:0;text-align:left}
 .ohe-groesse-pop .ohe-groesse-kopf{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
 .ohe-groesse-pop .ohe-groesse-kopf b{font:700 13px/1 var(--zahl);letter-spacing:.12em;text-transform:uppercase;color:var(--leise)}

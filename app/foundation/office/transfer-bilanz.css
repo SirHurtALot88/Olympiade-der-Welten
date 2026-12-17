@@ -7,8 +7,8 @@
 .tbl-huelle{flex:1;min-height:0;min-width:0;container-type:size;display:flex}
 .tbl{
   --tbu:clamp(9px,0.8333vw,30px);
-  --tb-haus:var(--schrift-haus,"RaniraSeason",Georgia,serif);
-  --tb-zahl:var(--schrift-zahl,"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans-serif);
+  --tb-haus:var(--schrift-haus);
+  --tb-zahl:var(--schrift-zahl);
   --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
   --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
   --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#7a869c;
