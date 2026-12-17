@@ -4,8 +4,8 @@
  * `--schrift-haus` (RaniraSeason) und `--schrift-zahl` (Barlow Condensed), beide lokal. Praefix `scm-`.
  */
 .scm {
-  --scm-haus: var(--schrift-haus, "RaniraSeason", Georgia, serif);
-  --scm-zahl: var(--schrift-zahl, "Barlow Condensed", "Roboto Condensed", "Arial Narrow", sans-serif);
+  --scm-haus: var(--schrift-haus);
+  --scm-zahl: var(--schrift-zahl);
   --scm-pow: var(--bereich-pow-hell);
   --scm-spe: var(--bereich-spe-hell);
   --scm-men: var(--bereich-men-hell);

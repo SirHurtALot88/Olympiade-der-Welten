@@ -12,8 +12,8 @@
   --holz:#c98a4b; --eisen:#9fb0c8;
   --s-standard:#9aa7ba; --s-selten:#5aa2f0; --s-episch:#ac8af2; --s-legendaer:#f0c35a; --s-material:#e8dcc0;
   --q-antritt:#62a0f4; --q-punkte:#f0c35a; --q-favorit:#62d394;
-  --haus:var(--schrift-haus,"RaniraSeason",Georgia,serif);
-  --zahl:var(--schrift-zahl,"Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif);
+  --haus:var(--schrift-haus);
+  --zahl:var(--schrift-zahl);
   --r:var(--u); --r-s:calc(.6 * var(--u));
   font-size:calc(1.6 * var(--u)); font-family:var(--zahl); color:var(--tinte);
   display:flex; flex-direction:column; min-height:0; flex:1;

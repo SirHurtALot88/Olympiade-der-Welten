@@ -23,3 +23,14 @@ describe("absolute Stufenfarbe für Attribute", () => {
     expect(absoluteStufenKlasse(undefined)).toBe("");
   });
 });
+
+// Ein Attribut hat überall dieselbe Farbe (Chris, 16.12.): die Profil-Seiten dürfen keine eigene Liga-Skala bauen.
+describe("Attribut-Farbe im Profil", () => {
+  it("TabDisziplinen und Kurzprofil nutzen die feste Skala, keine Liga-Pools", async () => {
+    const { readFileSync } = await import("node:fs");
+    for (const datei of ["app/foundation/spielerprofil/TabDisziplinen.tsx", "app/foundation/spielerprofil/SpielerKurzprofilTabs.tsx"]) {
+      const quelle = readFileSync(datei, "utf8");
+      expect(quelle, datei).not.toMatch(/baueStufenSchwellen|ligaPoolsAusSpielern/);
+    }
+  });
+});

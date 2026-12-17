@@ -1,6 +1,8 @@
 import type { ContractShape, GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitMediaModel } from "@/lib/data/mediaAssets";
+import { getPlayerDisplayMarketValue } from "@/lib/foundation/player-display-market-value";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
 
 /**
  * DIE DREI HOVERS IM SAISONSTAND — Marktwert, Gehälter, Teamname.
@@ -150,6 +152,8 @@ export function buildTeamHover(spieler: SaisonstandHoverSpieler[]): SaisonstandT
 export function buildSaisonstandHoverKader(gameState: GameState, teamId: string): SaisonstandHoverSpieler[] {
   const spielerNachId = new Map((gameState.players ?? []).map((spieler) => [spieler.id, spieler] as const));
   const eintraege = (gameState.rosters ?? []).filter((eintrag) => eintrag.teamId === teamId);
+  // Eine Rechenstelle für OVR (Liga-Gesamtwert, wie Kader und Profil) und Marktwert (live aus den Attributen).
+  const bewertungen = getCachedPlayerRatingContractMap(gameState);
   return eintraege
     .map((eintrag: RosterEntry): SaisonstandHoverSpieler | null => {
       const spieler: Player | undefined = spielerNachId.get(eintrag.playerId);
@@ -158,14 +162,14 @@ export function buildSaisonstandHoverKader(gameState: GameState, teamId: string)
         playerId: spieler.id,
         name: spieler.name,
         className: (spieler as { className?: string | null }).className ?? null,
-        marketValue: endlich((spieler as { displayMarketValue?: number }).displayMarketValue ?? spieler.marketValue),
+        marketValue: endlich(getPlayerDisplayMarketValue(spieler)),
         // DIESELBE Gehaltszahl wie die Spalte daneben: `team-management-overview.ts` summiert
         // ueber genau diesen Aufruf. Ein zweiter Gehaltsbegriff im Hover waere derselbe Fehler,
         // den die GuV gerade hinter sich hat.
         salary: endlich(resolvePlayerEconomyContract({ player: spieler, rosterEntry: eintrag }).salary),
         contractShape: eintrag.contractShape ?? null,
         contractLength: endlich(eintrag.contractLength),
-        ovr: endlich((spieler as { ovr?: number }).ovr),
+        ovr: endlich(bewertungen.get(spieler.id)?.ovrNormalized ?? (spieler as { ovr?: number }).ovr),
         portraitUrl: (() => {
           const modell = getPlayerPortraitMediaModel(spieler);
           return modell.thumbSrc ?? modell.src ?? null;

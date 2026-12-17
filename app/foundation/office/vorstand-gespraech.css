@@ -6,7 +6,7 @@
 .vgs{
   --vg-h:max(660px,calc(100dvh - 190px - max(0px,(100vw - 1700px) * 0.04)));
   --vgu:clamp(8px,min(0.74vw,calc((var(--vg-h) - 120px) / 56)),30px);
-  --haus:var(--schrift-haus,"RaniraSeason",Georgia,serif); --zahl:var(--schrift-zahl,"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans-serif);
+  --haus:var(--schrift-haus); --zahl:var(--schrift-zahl);
   --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
   --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
   --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;

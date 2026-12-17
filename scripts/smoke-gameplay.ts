@@ -797,7 +797,7 @@ async function main() {
         );
         assertStep(
           step,
-          hasAny(text, ["Merken", "Wishlist", "Watchlist", "Wunschliste", "Auf Wishlist", "gemerkt", "Beobachten"]),
+          hasAny(text, ["Merken", "Merkliste", "Wishlist", "Watchlist", "Wunschliste", "Auf Wishlist", "gemerkt", "Beobachten"]),
           "Wishlist/Merken sichtbar.",
         );
         assertStep(

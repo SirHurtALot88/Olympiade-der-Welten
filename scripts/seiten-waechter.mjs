@@ -535,7 +535,10 @@ function pruefeAltlasten() {
   const schluessel = [...new Set(alleFunde.filter((f) => f.selektor !== "Waechter").map((f) => `${f.art}|${f.ansicht.split("#")[0]}|${f.selektor}`))].sort();
   const pfad = path.resolve(datei);
   if (flag("altlasten-schreiben")) {
-    writeFileSync(pfad, JSON.stringify({ erzeugt: new Date().toISOString().slice(0, 10), anzahl: schluessel.length, funde: schluessel }, null, 2) + "\n");
+    // Der Abschnitt "statisch" gehoert dem Quelltext-Waechter (scripts/seiten-regeln-waechter.mjs) und bleibt erhalten.
+    let statisch = [];
+    try { statisch = JSON.parse(readFileSync(pfad, "utf8")).statisch ?? []; } catch { /* neue Datei */ }
+    writeFileSync(pfad, JSON.stringify({ erzeugt: new Date().toISOString().slice(0, 10), anzahl: schluessel.length, funde: schluessel, statisch }, null, 2) + "\n");
     console.log(`Altlastenliste mit ${schluessel.length} Eintraegen geschrieben: ${datei}`);
     return;
   }
