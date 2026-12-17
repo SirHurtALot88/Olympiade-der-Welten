@@ -40876,6 +40876,7 @@ button.foundation-team-portrait-card {
 .is-new-look .nl-tone-men,
 .is-new-look .nl-tone-soc,
 .is-new-look .nl-tone-gold,
+.is-new-look .nl-tone-mid,
 .is-new-look .nl-tone-elite,
 .is-new-look .nl-tone-good,
 .is-new-look .nl-tone-warn,
@@ -40907,6 +40908,10 @@ button.foundation-team-portrait-card {
 }
 .is-new-look .nl-tone-warn {
   --nl-tone: var(--nl-warn);
+}
+/* Mittelfeld (40 %) der Rang-Skala, Palette `--stufe-*` (Chris, 16.12.). */
+.is-new-look .nl-tone-mid {
+  --nl-tone: var(--stufe-gelb);
 }
 .is-new-look .nl-tone-risk {
   --nl-tone: var(--nl-risk);

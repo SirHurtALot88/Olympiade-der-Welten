@@ -1,3 +1,4 @@
+import { stufeAusAnteil } from "@/lib/foundation/stufen-farbe";
 import { getPoolQuartileTone, type QuartileTone } from "@/lib/foundation/quartile-tone";
 
 export type LeaguePlayerHeatPools = {
@@ -24,6 +25,8 @@ export function createEmptyLeaguePlayerHeatPools(disciplineIds: string[] = []): 
   };
 }
 
+const HEAT_BAND_JE_STUFE = { blau: "heat-band-8", gruen: "heat-band-6", gelb: "heat-band-4", orange: "heat-band-3", rot: "heat-band-1" } as const;
+
 export function getPoolHeatClass(value: number | null | undefined, pool: Array<number | null | undefined>) {
   if (value == null || !Number.isFinite(value)) {
     return "";
@@ -41,21 +44,10 @@ export function getPoolHeatClass(value: number | null | undefined, pool: Array<n
     return "";
   }
 
-  let upperIndex = -1;
-  for (let index = sorted.length - 1; index >= 0; index -= 1) {
-    if (sorted[index]! <= value) {
-      upperIndex = index;
-      break;
-    }
-  }
-
-  if (upperIndex < 0) {
-    return "heat-band-1";
-  }
-
-  const percentile = upperIndex / Math.max(1, sorted.length - 1);
-  const bucketIndex = Math.min(7, Math.max(0, Math.floor(percentile * 8)));
-  return `heat-band-${bucketIndex + 1}`;
+  /* Eine Regel für die ganze App (Chris, 16.12.): oberste 10 % blau, 20 % grün, 40 % gelb, 20 % orange, unterste 10 % rot.
+     Die acht CSS-Bänder bleiben; genutzt werden 8 (blau), 6 (grün), 4 (gelb), 3 (orange), 1 (rot). */
+  const besser = numericPool.reduce((n, wert) => (wert > value ? n + 1 : n), 0);
+  return HEAT_BAND_JE_STUFE[stufeAusAnteil(besser / numericPool.length)];
 }
 
 /**
