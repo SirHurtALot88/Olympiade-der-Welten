@@ -35,7 +35,12 @@ export function buildMatchdayArenaBlockerSummary(input: {
     input.flowStep.status === "blocked"
       ? input.flowStep.blockers
       : [];
-  const resolveBlockers = resolvePreviewStatusToBlockers(input.resolvePreviewStatus);
+  // SPIELTAG 9 (17.12., Chris): Breaking und Hockey waren gewertet, aber „Weiter“ in der Arena warf ihn immer wieder auf
+  // die Taktik zurück. Ursache: die Vorschau meldete „incomplete_lineups“, weil EIN KI-Team (4 von 5 Hockeyspielern) eine
+  // unvollständige Aufstellung hatte. Dieser globale Status galt als Arena-Sperre des eigenen Teams, obwohl der Spieltag
+  // längst gebucht war. Sobald Ergebnisse gebucht sind, ist die Aufstellungsprüfung der Vorschau erledigt: wer jetzt zur
+  // Taktik zurückgeschickt wird, kann dort nichts mehr ändern. Vorher (noch nichts gebucht) bleibt die Sperre unverändert.
+  const resolveBlockers = readiness.hasResults ? [] : resolvePreviewStatusToBlockers(input.resolvePreviewStatus);
 
   const reasons = Array.from(
     new Set(
