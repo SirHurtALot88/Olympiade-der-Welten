@@ -33,8 +33,8 @@
   --franky: #45b0c9;
   --ramona: #c9a7ff;
   --ki: #66738a;
-  --haus: var(--schrift-haus, "RaniraSeason", Georgia, serif);
-  --zahl: var(--schrift-zahl, "Barlow Condensed", "Roboto Condensed", "Arial Narrow", Arial, sans-serif);
+  --haus: var(--schrift-haus);
+  --zahl: var(--schrift-zahl);
   --r: calc(0.625 * var(--ibx-u));
   position: relative;
   display: grid;
@@ -305,3 +305,5 @@
 }
 .ibx-band .ibx-bz.ibx-acht b { color: var(--bc-acht, #f3b54a); }
 .ibx-band .ibx-bz.ibx-warn b { color: var(--bc-warn, #ff6058); }
+
+.ibx .ibx-einzeilig{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}

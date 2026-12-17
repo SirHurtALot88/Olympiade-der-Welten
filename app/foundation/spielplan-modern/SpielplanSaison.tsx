@@ -26,7 +26,7 @@ import { getTeamRelationship } from "@/lib/rivalries/team-rivalries";
 import type { GameState } from "@/lib/data/olyDataTypes";
 
 import { istGrosseDisziplin } from "@/lib/resolve/drei-punkte";
-import { DiszIcon, DiszMarke, Ico, grosseDisziplinHinweis, ModusMarke, Wappen, deZahl, kuerzelVon, platzText, type SpKontext } from "./spielplan-teile";
+import { DiszIcon, DiszMarke, Ico, grosseDisziplinHinweis, ModusMarke, Wappen, deZahl, platzText, type SpKontext } from "./spielplan-teile";
 
 const GRUPPE = ["A", "B", "C", "D", "E", "F"];
 
@@ -108,7 +108,9 @@ function Kachel({ ctx, tag }: { ctx: SpKontext; tag: SpTag }) {
             <b className={`bc-t p${w.punkte ?? 0}`}>{w.punkte ?? 0} P</b>
           </>
         ) : tag.aktuell ? (
-          <span className="naechst">als Nächstes</span>
+          <span className="naechst" data-bc-tip="als Nächstes" aria-label="als Nächstes">
+            ●
+          </span>
         ) : (
           <span className="offen">offen</span>
         )}
@@ -120,48 +122,88 @@ function Kachel({ ctx, tag }: { ctx: SpKontext; tag: SpTag }) {
 
 /* ---------------------------------------------------------------------------------------------- Duelle und Gruppen */
 
-function Duell({ ctx, tag, p, slot, i }: { ctx: SpKontext; tag: SpTag; p: SpPaarung; slot: SpSlot; i: 0 | 1 }) {
+/** Ergebnis bzw. Vorschau EINER Disziplin in einer Paarung: gewertet = E1-Ergebnis (Rohwert im Hover), sonst die beiden Kaderstärke-Ränge. */
+function DuellZelle({ ctx, p, slot }: { ctx: SpKontext; p: SpPaarung; slot: SpSlot }) {
   const { modell } = ctx;
-  const heim = modell.teamVon.get(p.heim);
-  const gast = modell.teamVon.get(p.gast);
-  const e: SpDuellErgebnis | null = p.slots[i];
-  const mein = ctx.ownTeamId != null && (p.heim === ctx.ownTeamId || p.gast === ctx.ownTeamId);
-  const blick = p.heim === ctx.blickId || p.gast === ctx.blickId;
+  const e: SpDuellErgebnis | null = p.slots[slot.slot as 0 | 1];
   const gewertet = Boolean(e?.gewertet);
-  const sieg = gewertet && e?.punkteHeim != null && e.punkteGast != null ? Math.sign(e.punkteHeim - e.punkteGast) : 0;
   const rh = modell.rangStaerke[slot.disziplinId]?.[p.heim];
   const rg = modell.rangStaerke[slot.disziplinId]?.[p.gast];
   const roh = rohText(e?.roh);
   const tipp = gewertet ? [roh, e?.e1 ? "Ergebnis E1: 0 bis 10 je Seite" : null, e?.quelle ? `Quelle: ${e.quelle === "arena" ? "Arena" : e.quelle === "pps_duell" ? "PPS-Duell" : e.quelle}` : null].filter(Boolean).join(" · ") : undefined;
   return (
-    <div className={`spl-du${mein ? " ich" : ""}${blick && !mein ? " blick" : ""}`} data-testid="spielplan-duell">
+    <span className="mi" data-disziplin={slot.disziplinId}>
+      {gewertet && e ? (
+        <>
+          <strong className="bc-t" data-bc-tip={tipp} tabIndex={0}>
+            {e.e1 ? e1Text(e.e1) : `${e.punkteHeim ?? 0} : ${e.punkteGast ?? 0}`}
+          </strong>
+          <small className="bc-t">{e.e1 ? `${e.punkteHeim ?? 0} : ${e.punkteGast ?? 0} Punkte` : "Teampunkte"}</small>
+        </>
+      ) : (
+        <span className="pf bc-t" data-bc-tip={`Kaderstärke-Rang beider Teams in ${slot.name} (Rang 1 ist der beste)`} tabIndex={0}>
+          <b className={rh != null && rg != null && rh < rg ? "plus" : ""}>{rh ?? "–"}.</b> gegen <b className={rh != null && rg != null && rg < rh ? "plus" : ""}>{rg ?? "–"}.</b>
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Eine Paarung als EINE Zeile: Heim, je Duell-Disziplin eine Spalte, Gast. Das eigene (sonst das Blick-)Spiel steht oben und ist größer. */
+function Duell({ ctx, tag, p, slots, gross }: { ctx: SpKontext; tag: SpTag; p: SpPaarung; slots: SpSlot[]; gross?: boolean }) {
+  const { modell } = ctx;
+  const heim = modell.teamVon.get(p.heim);
+  const gast = modell.teamVon.get(p.gast);
+  const mein = ctx.ownTeamId != null && (p.heim === ctx.ownTeamId || p.gast === ctx.ownTeamId);
+  const blick = p.heim === ctx.blickId || p.gast === ctx.blickId;
+  // Sieger der ersten gewerteten Disziplin dimmt den Verlierer nicht mehr nach Disziplin, sondern nach Gesamtpunkten der Paarung.
+  const summe = slots.reduce(
+    (a, s) => {
+      const e = p.slots[s.slot as 0 | 1];
+      return e?.gewertet && e.punkteHeim != null && e.punkteGast != null ? { h: a.h + e.punkteHeim, g: a.g + e.punkteGast, n: a.n + 1 } : a;
+    },
+    { h: 0, g: 0, n: 0 },
+  );
+  const sieg = summe.n === slots.length && summe.n > 0 ? Math.sign(summe.h - summe.g) : 0;
+  return (
+    <div
+      className={`spl-du${mein ? " ich" : ""}${blick && !mein ? " blick" : ""}${gross ? " gross" : ""}`}
+      style={{ gridTemplateColumns: `minmax(0, 1fr) repeat(${slots.length}, var(--zw)) minmax(0, 1fr)` }}
+      data-testid="spielplan-duell"
+    >
       <span className={`tm2${sieg < 0 ? " verl" : ""}`}>
         <Wappen team={heim} />
         <b>{heim?.name ?? p.heim}</b>
-        <Ico name="haus" />
+        <span className="hr" data-bc-tip="Heimrecht" tabIndex={0}>
+          <Ico name="haus" />
+        </span>
       </span>
-      <span className="mi">
-        {gewertet && e ? (
-          <>
-            <strong className="bc-t" data-bc-tip={tipp} tabIndex={0}>
-              {e.e1 ? e1Text(e.e1) : `${e.punkteHeim ?? 0} : ${e.punkteGast ?? 0}`}
-            </strong>
-            <small className="bc-t">{e.e1 ? `${e.punkteHeim ?? 0} : ${e.punkteGast ?? 0} Punkte` : "Teampunkte"}</small>
-          </>
-        ) : (
-          <>
-            <span className="pf bc-t">
-              <b className={rh != null && rg != null && rh < rg ? "plus" : ""}>{rh ?? "–"}.</b> gegen <b className={rh != null && rg != null && rg < rh ? "plus" : ""}>{rg ?? "–"}.</b>
-            </span>
-            <small>Kaderstärke-Rang {kuerzelVon(slot.disziplinId, slot.name)}</small>
-          </>
-        )}
-      </span>
+      {slots.map((s) => (
+        <DuellZelle key={s.slot} ctx={ctx} p={p} slot={s} />
+      ))}
       <span className={`tm2 g${sieg > 0 ? " verl" : ""}`}>
         <Wappen team={gast} />
         <b>{gast?.name ?? p.gast}</b>
       </span>
       {p.istRueckspiel && tag.nr > 0 ? <i className="rueck" title={`Rückspiel, Hinspiel: Spieltag ${p.hinspielNr}`} /> : null}
+    </div>
+  );
+}
+
+/** Die Paarungen des Spieltags in einer Liste: das eigene (sonst das Blick-)Spiel zuerst und größer. */
+function DuellListe({ ctx, tag, paarungen, slots }: { ctx: SpKontext; tag: SpTag; paarungen: SpPaarung[]; slots: SpSlot[] }) {
+  const wichtig = (p: SpPaarung) => (ctx.ownTeamId != null && (p.heim === ctx.ownTeamId || p.gast === ctx.ownTeamId) ? 2 : p.heim === ctx.blickId || p.gast === ctx.blickId ? 1 : 0);
+  const erster = paarungen.reduce<SpPaarung | null>((best, p) => (wichtig(p) > (best ? wichtig(best) : 0) ? p : best), null);
+  const reihe = erster ? [erster, ...paarungen.filter((p) => p !== erster)] : paarungen;
+  return (
+    <div
+      className="spl-dsp"
+      data-testid="spielplan-paarungen"
+      style={erster && reihe.length > 1 ? { gridTemplateRows: `minmax(0, 1.45fr) repeat(${reihe.length - 1}, minmax(0, 1fr))` } : undefined}
+    >
+      {reihe.map((p) => (
+        <Duell key={p.id} ctx={ctx} tag={tag} p={p} slots={slots} gross={p === erster} />
+      ))}
     </div>
   );
 }
@@ -209,9 +251,40 @@ function Gruppe({ ctx, pod, index, slot }: { ctx: SpKontext; pod: SpPod; index: 
 
 /* ---------------------------------------------------------------------------------------------- Spieltag */
 
-function SlotKopf({ slot, tag }: { slot: SpSlot; tag: SpTag }) {
+function SlotKopf({ slot, tag, kompakt }: { slot: SpSlot; tag: SpTag; kompakt?: boolean }) {
   const bild = einsatzlisteKulisseBild(slot.disziplinId, slot.kulisseId);
   const hover = [slot.modusTipp, slot.kulisseLabel ? `Kulisse: ${slot.kulisseLabel}` : null].filter(Boolean).join(" · ");
+  if (kompakt) {
+    // Spalten-Kopf der gemeinsamen Paarungsliste: wenig Text, alles Weitere im Hover.
+    const mut = tag.slots[slot.slot].mutatoren.some(Boolean);
+    const tipp = [
+      `${slot.formatMarke ?? slot.name} · ${SP_ACHSE_NAME[slot.achse]} · Disziplin ${slot.slot + 1} des Spieltags`,
+      slot.durchgang ? `${slot.durchgang}. Durchgang der Saison` : null,
+      `${slot.spieler ?? "–"} Plätze je Team${grosseDisziplinHinweis(slot)}`,
+      hover || null,
+      slot.formatName ? (slot.formatTipp ?? (slot.formatVariante ? "Variante dieses Spiels" : "Standardformat")) : null,
+      mut ? `Mutatoren des Spieltags: ${slot.mutatoren.filter(Boolean).join(" und ")}${slot.mutatorTreffer[0] != null ? ` · Treffer: ${slot.mutatorTreffer[0]} und ${slot.mutatorTreffer[1]}` : ""}` : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    return (
+      <div className="spl-dk kompakt" style={{ "--ac": `var(--spl-${slot.achse})` } as CSSProperties} data-testid="spielplan-slot-kopf" data-bc-tip={tipp} tabIndex={0}>
+        {bild ? <i className="bg" style={{ backgroundImage: `url(${bild})` }} /> : null}
+        <DiszIcon id={slot.disziplinId} name={slot.name} />
+        <span className="txt">
+          <b data-testid="spielplan-slot-name">{slot.formatMarke ?? slot.name}</b>
+          <small>
+            <ModusMarke slot={slot} kurz />
+            <span className={istGrosseDisziplin(slot.spieler) ? "gross" : undefined} data-testid="spielplan-slot-plaetze">
+              {slot.spieler ?? "–"} Plätze
+            </span>
+            {slot.formatVariante ? <span className="spl-tag fv v">Var.</span> : null}
+            {mut ? <span className="spl-tag">Mut.</span> : null}
+          </small>
+        </span>
+      </div>
+    );
+  }
   return (
     <div className="spl-dk" style={{ "--ac": `var(--spl-${slot.achse})` } as CSSProperties} data-testid="spielplan-slot-kopf">
       {bild ? <i className="bg" style={{ backgroundImage: `url(${bild})` }} /> : null}
@@ -246,22 +319,21 @@ function SlotKopf({ slot, tag }: { slot: SpSlot; tag: SpTag }) {
 
 function SpieltagTafel({ ctx, tag }: { ctx: SpKontext; tag: SpTag }) {
   const duellen = useMemo(() => tag.paarungen.filter((p) => p.liga === ctx.liga), [tag, ctx.liga]);
+  // Zwei Duell-Disziplinen teilen sich EINE Paarungsliste (je Disziplin eine Spalte); Vierergruppen behalten ihre eigene Spalte.
+  const gemeinsam = tag.slots.every((s) => !s.pod);
+  const erklaerung = tag.gewertet
+    ? "Ergebnis 0 bis 10 je Seite (E1) · Sieg 2, Remis 1 Punkt je Disziplin · Rohwert im Hover der Zahl"
+    : "Vor dem Spiel steht in jeder Disziplin der Kaderstärke-Rang beider Teams (1 ist der beste). Das Haus-Zeichen neben dem Namen ist das Heimrecht.";
   return (
     <section className="spl-pan spl-tag-pan" data-testid="spielplan-spieltag">
       <div className="spl-pk">
         <h2>Spieltag {tag.nr}</h2>
-        <span className={`spl-tag ${tag.gewertet ? "g" : tag.aktuell ? "go" : ""}`}>{tag.gewertet ? "gewertet" : tag.aktuell ? "als Nächstes · in Planung" : "offen"}</span>
+        <span className={`spl-tag ${tag.gewertet ? "g" : tag.aktuell ? "go" : ""}`}>{tag.gewertet ? "gewertet" : tag.aktuell ? "in Planung" : "offen"}</span>
         <span className="spl-tag">Liga {ctx.liga}</span>
+        <span className="spl-info" data-bc-tip={erklaerung} tabIndex={0} aria-label="Erklärung">
+          i
+        </span>
         <span className="sp" />
-        <small className="u">
-          {tag.gewertet ? (
-            "Ergebnis 0 bis 10 je Seite (E1) · Sieg 2, Remis 1 Punkt je Disziplin · Rohwert im Hover"
-          ) : (
-            <>
-              Vor dem Spiel: Kaderstärke-Rang beider Teams in der Disziplin · <Ico name="haus" /> = Heimrecht
-            </>
-          )}
-        </small>
         <button type="button" className="nav" aria-label="Vorheriger Spieltag" disabled={tag.nr <= 1} onClick={() => ctx.setSt(Math.max(1, tag.nr - 1))}>
           <BcIcon name="links" />
         </button>
@@ -269,30 +341,43 @@ function SpieltagTafel({ ctx, tag }: { ctx: SpKontext; tag: SpTag }) {
           <BcIcon name="rechts" />
         </button>
       </div>
-      <div className="spl-dkopf">
-        {tag.slots.map((s) => (
-          <SlotKopf key={s.slot} slot={s} tag={tag} />
-        ))}
-      </div>
-      <div className="spl-dliste">
-        {tag.slots.map((s) =>
-          s.pod ? (
-            <div key={s.slot} className="spl-dsp pods">
-              {tag.pods
-                .filter((pd) => pd.liga === ctx.liga && pd.slot === s.slot)
-                .map((pd, k) => (
-                  <Gruppe key={pd.id} ctx={ctx} pod={pd} index={k} slot={s} />
-                ))}
-            </div>
-          ) : (
-            <div key={s.slot} className="spl-dsp">
-              {duellen.map((p) => (
-                <Duell key={p.id} ctx={ctx} tag={tag} p={p} slot={s} i={s.slot} />
-              ))}
-            </div>
-          ),
-        )}
-      </div>
+      {gemeinsam ? (
+        <>
+          <div className="spl-dkopf kombi">
+            <span className="gk">Heim</span>
+            {tag.slots.map((s) => (
+              <SlotKopf key={s.slot} slot={s} tag={tag} kompakt />
+            ))}
+            <span className="gk r">Gast</span>
+          </div>
+          <div className="spl-dliste kombi">
+            <DuellListe ctx={ctx} tag={tag} paarungen={duellen} slots={tag.slots} />
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="spl-dkopf">
+            {tag.slots.map((s) => (
+              <SlotKopf key={s.slot} slot={s} tag={tag} />
+            ))}
+          </div>
+          <div className="spl-dliste">
+            {tag.slots.map((s) =>
+              s.pod ? (
+                <div key={s.slot} className="spl-dsp pods">
+                  {tag.pods
+                    .filter((pd) => pd.liga === ctx.liga && pd.slot === s.slot)
+                    .map((pd, k) => (
+                      <Gruppe key={pd.id} ctx={ctx} pod={pd} index={k} slot={s} />
+                    ))}
+                </div>
+              ) : (
+                <DuellListe key={s.slot} ctx={ctx} tag={tag} paarungen={duellen} slots={[s]} />
+              ),
+            )}
+          </div>
+        </>
+      )}
     </section>
   );
 }
@@ -319,7 +404,7 @@ function BlickTafel({ ctx, tag, gameState }: { ctx: SpKontext; tag: SpTag; gameS
   const heimRecht = Boolean(w?.heim);
   const ticket = useMemo(() => (heimRecht ? ticketFuer(gameState, ctx.blickId, tag.matchdayId, eigen) : null), [gameState, ctx.blickId, tag.matchdayId, eigen, heimRecht]);
   const letzterGewerteter = modell.tage.filter((x) => x.gewertet).length;
-  const danach = wege.filter((x) => x.nr > Math.max(tag.nr, modell.aktuellerTag - 1)).slice(0, 5);
+  const danach = wege.filter((x) => x.nr > Math.max(tag.nr, modell.aktuellerTag - 1)).slice(0, 8);
   const aktTag = tag.aktuell && !tag.gewertet;
   const eigenLinie = eigen ? "dein Team" : (blick?.name ?? "");
 
@@ -333,7 +418,7 @@ function BlickTafel({ ctx, tag, gameState }: { ctx: SpKontext; tag: SpTag; gameS
             {tag.gewertet ? "Ergebnis" : aktTag ? "Als Nächstes" : "Vorschau"} · {eigenLinie}
           </em>
           <h3>
-            {gegner ? `${w?.heim ? "Heim gegen " : "Auswärts bei "}${gegner.name}` : w?.nurGruppen ? "Zwei Vierergruppen" : "Kein Gegner"}
+            {gegner ? (aktTag ? (w?.heim ? "Heimspiel" : "Auswärtsspiel") : `${w?.heim ? "Heim gegen " : "Auswärts bei "}${gegner.name}`) : w?.nurGruppen ? "Zwei Vierergruppen" : "Kein Gegner"}
           </h3>
           <small>
             {gegner ? (
@@ -409,14 +494,16 @@ function BlickTafel({ ctx, tag, gameState }: { ctx: SpKontext; tag: SpTag; gameS
             </div>
           );
         })}
-        <div className="spl-z2">
-          <span>
-            <Ico name="ticket" /> {w?.heim ? "Heimspiel: Ticket-Einnahme" : "Auswärts: keine Ticket-Einnahme"}
-          </span>
-          <b className={`bc-t ${ticket?.art === "einnahme" ? "plus" : "null"}`} data-bc-tip={ticket?.art === "einnahme" ? (ticket.gebucht ? "gebuchte Tageskasse" : "erwartete Tageskasse (Stand heute, ohne Ereignis)") : ticket?.art === "auslastung" ? "Auslastung des Hauses (öffentlich), die Einnahme sieht nur der Besitzer" : undefined}>
-            {!w?.heim ? "–" : ticket?.art === "einnahme" ? `+${deZahl(ticket.wert, 2)} C` : ticket?.art === "auslastung" ? `${ticket.prozent} % voll` : "Arena-Regel aus"}
-          </b>
-        </div>
+        {w?.heim ? (
+          <div className="spl-z2">
+            <span>
+              <Ico name="ticket" /> Heimspiel: Ticket-Einnahme
+            </span>
+            <b className={`bc-t ${ticket?.art === "einnahme" ? "plus" : "null"}`} data-bc-tip={ticket?.art === "einnahme" ? (ticket.gebucht ? "gebuchte Tageskasse" : "erwartete Tageskasse (Stand heute, ohne Ereignis)") : ticket?.art === "auslastung" ? "Auslastung des Hauses (öffentlich), die Einnahme sieht nur der Besitzer" : undefined}>
+              {ticket?.art === "einnahme" ? `+${deZahl(ticket.wert, 2)} C` : ticket?.art === "auslastung" ? `${ticket.prozent} % voll` : "Arena-Regel aus"}
+            </b>
+          </div>
+        ) : null}
         <div className="spl-z2">
           <span>Heimspiele der Saison</span>
           <b className="bc-t">
@@ -469,12 +556,9 @@ function BlickTafel({ ctx, tag, gameState }: { ctx: SpKontext; tag: SpTag; gameS
         })}
         </div>
         <div className="spl-akt">
-          {aktTag && eigen ? (
-            <button type="button" className="spl-knopf haupt" onClick={() => ctx.onNavigate?.("lineup")} data-testid="spielplan-einsatzliste">
-              Einsatzliste setzen
-            </button>
-          ) : tag.gewertet ? (
-            <button type="button" className="spl-knopf haupt" onClick={() => ctx.onNavigate?.("seasonV2")} data-testid="spielplan-spieltag-ansehen">
+          {/* Die eine Haupt-Schaltfläche (Taktik/Einsatzliste) sitzt oben in der Seitenleiste, hier nur Nebenwege. */}
+          {tag.gewertet ? (
+            <button type="button" className="spl-knopf" onClick={() => ctx.onNavigate?.("seasonV2")} data-testid="spielplan-spieltag-ansehen">
               Spieltag ansehen
             </button>
           ) : null}

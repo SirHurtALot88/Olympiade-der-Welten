@@ -445,7 +445,7 @@ export default function PostfachModern({
             Alle
             <b className="ibx-t">{Object.values(modell.jeAbsender).reduce((summe, n) => summe + n, 0)}</b>
           </button>
-          {POSTFACH_ABSENDER.map((eintrag) => (
+          {POSTFACH_ABSENDER.filter((eintrag) => modell.jeAbsender[eintrag.id] > 0 || absender === eintrag.id).map((eintrag) => (
             <button
               key={eintrag.id}
               type="button"
@@ -552,8 +552,7 @@ export default function PostfachModern({
             <Sym name="warn" />
           </span>
           <div style={{ minWidth: 0 }}>
-            <h2>Handeln</h2>
-            <div className="ibx-fr">Was kostet dich etwas, wenn du es liegen lässt?</div>
+            <h2 title="Was kostet dich etwas, wenn du es liegen lässt?">Handeln</h2>
           </div>
           <span className="ibx-sp" />
           <span className={`ibx-zz${modell.haelt.length + modell.vorher.length > 0 && ordner === "post" ? " ibx-w" : ""}`}>{modell.haelt.length + modell.vorher.length}</span>
@@ -590,8 +589,7 @@ export default function PostfachModern({
             <Sym name="auge" />
           </span>
           <div style={{ minWidth: 0 }}>
-            <h2>Info</h2>
-            <div className="ibx-fr">Was wird bald wichtig, und was ist passiert?</div>
+            <h2 title="Was wird bald wichtig, und was ist passiert?">Info</h2>
           </div>
           <span className="ibx-sp" />
           <span className="ibx-zz">{modell.blick.length + modell.bericht.length}</span>
@@ -705,7 +703,13 @@ export default function PostfachModern({
             <span className="ibx-zt">{meldungsZeit(item, gameState)}</span>
           </span>
           <b className="ibx-ti">{item.title}</b>
-          <small>{anzeigeText(gameState, item.description)}</small>
+          {item.source === "vorstand_freigabe" ? (
+            <small className="ibx-einzeilig" title={anzeigeText(gameState, item.description)}>
+              {anzeigeText(gameState, item.description)}
+            </small>
+          ) : (
+            <small>{anzeigeText(gameState, item.description)}</small>
+          )}
           {erste && !schreibgeschuetzt ? (
             <button
               type="button"

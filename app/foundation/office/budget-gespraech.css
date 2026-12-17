@@ -7,8 +7,8 @@
 .bgs{
   --bg-h:max(660px,calc(100dvh - 190px - max(0px,(100vw - 1700px) * 0.04)));
   --bgu:clamp(9px,min(0.8333vw,calc(var(--bg-h) / 65)),30px);
-  --bg-haus:var(--schrift-haus,"RaniraSeason",Georgia,serif);
-  --bg-zahl:var(--schrift-zahl,"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans-serif);
+  --bg-haus:var(--schrift-haus);
+  --bg-zahl:var(--schrift-zahl);
   --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
   --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
   --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;

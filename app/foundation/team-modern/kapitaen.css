@@ -23,8 +23,8 @@
   --kpt-green: #5fcf8f;
   --kpt-blue: #62a6ec;
   --kpt-yellow: #f0c35a;
-  --haus: var(--schrift-haus, "RaniraSeason", Georgia, serif);
-  --zahl: var(--schrift-zahl, "Barlow Condensed", "Roboto Condensed", "Arial Narrow", Arial, sans-serif);
+  --haus: var(--schrift-haus);
+  --zahl: var(--schrift-zahl);
   --kpt-sp-name: calc(20 * var(--ku));
   --kpt-sp-rolle: calc(11.5 * var(--ku));
   --kpt-sp-traits: calc(24 * var(--ku));

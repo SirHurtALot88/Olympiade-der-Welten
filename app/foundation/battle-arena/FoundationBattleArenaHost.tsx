@@ -1516,12 +1516,16 @@ export default function FoundationBattleArenaHost({
       <section className="panel" aria-label="Battle Arena — Entwurf">
         <header style={{ marginBottom: 12 }}>
           <h2 style={{ margin: "0 0 4px" }}>Battle Arena — Entwurf</h2>
-          <p className="muted" style={{ margin: 0, maxWidth: "70ch" }}>
-            Ein Entwurf zum Anschauen und Zerreden, noch keine offizielle
-            Wertung. Aufstellung mit Reihen, Persönlichkeiten und Befehlen;
-            darunter ein Kampf, der aus den echten zwölf Attributen der
-            gewählten Kader gerechnet wird — kein Kampfwert ist erfunden. Der
-            Ausgang fließt nirgends in die Tabelle ein.
+          <p className="muted" style={{ margin: 0 }}>
+            Entwurf, noch keine offizielle Wertung.{" "}
+            <span
+              className="oly-arena-tip"
+              tabIndex={0}
+              role="note"
+              data-bc-tip="Ein Entwurf zum Anschauen und Zerreden. Aufstellung mit Reihen, Persönlichkeiten und Befehlen; darunter ein Kampf, der aus den echten zwölf Attributen der gewählten Kader gerechnet wird — kein Kampfwert ist erfunden. Der Ausgang fließt nirgends in die Tabelle ein."
+            >
+              Erklärung <i aria-hidden>ⓘ</i>
+            </span>
           </p>
         </header>
 
@@ -1546,6 +1550,9 @@ export default function FoundationBattleArenaHost({
             transition:border-color 150ms ease,background-color 150ms ease,transform 80ms ease}
           .oly-arena-tausch:hover{border-color:rgba(255,255,255,0.34);background:#3a3a3a}
           .oly-arena-tausch:active{transform:translateY(1px)}
+          .oly-arena-tip{position:relative;cursor:help;border-bottom:1px dotted rgba(255,255,255,0.35);outline:none}
+          .oly-arena-tip i{font-style:normal;opacity:0.7}
+          .oly-arena-tip[data-bc-tip]:hover::after,.oly-arena-tip[data-bc-tip]:focus-visible::after{content:attr(data-bc-tip);position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:max-content;max-width:420px;padding:8px 10px;border-radius:8px;background:#1d1d1d;border:1px solid rgba(255,255,255,0.16);color:#f4f4f4;font-size:0.8rem;line-height:1.4;white-space:normal;box-shadow:0 8px 24px rgba(0,0,0,0.45);pointer-events:none}
           .oly-arena-status{display:flex;align-items:center;gap:10px;margin-top:12px;padding:12px 14px;
             border:1px dashed rgba(255,255,255,0.16);border-radius:12px;font-size:0.92rem}
           .oly-arena-spin{width:14px;height:14px;flex:none;border-radius:50%;
@@ -1618,8 +1625,13 @@ export default function FoundationBattleArenaHost({
                 Paar ist an diesem Spieltag kein gebuchtes Fixture -- der Motor spielt deshalb
                 nicht mit der gezaehlten Saat, sondern mit seiner Ersatzsaat. Das gezeigte Spiel
                 ist also ANDERS als das, was fuer die Tabelle zaehlt (oder zaehlen wird). */}
-            Kein gewertetes Duell — dieses Team-Paar steht an diesem Spieltag nicht im Spielplan.
-            Die Arena zeigt hier ein beliebiges Spiel, keine Vorschau der echten Wertung.
+            <span
+              className="oly-arena-tip"
+              tabIndex={0}
+              data-bc-tip="Dieses Team-Paar steht an diesem Spieltag nicht im Spielplan. Die Arena zeigt hier ein beliebiges Spiel, keine Vorschau der echten Wertung."
+            >
+              Kein gewertetes Duell an diesem Spieltag. <i aria-hidden>ⓘ</i>
+            </span>
           </p>
         ) : null}
         {miniDmFfaTeams ? (
@@ -1627,19 +1639,20 @@ export default function FoundationBattleArenaHost({
             className="muted"
             style={{ margin: "8px 0 0", fontSize: "0.85rem" }}
           >
-            Mini-DM tritt hier als 4-Team-FFA an — die fuer diesen Spieltag
-            tatsächlich gebuchte Vierergruppe:{" "}
+            <span
+              className="oly-arena-tip"
+              tabIndex={0}
+              data-bc-tip="Die für diesen Spieltag tatsächlich gebuchte Vierergruppe. Nur in der Mini-DM-Ansicht der Arena unten, ohne Auswirkung auf die übrigen Disziplinen. Heim/Gast muss darin nicht beide vorkommen: Mini-DM-Pods sind eine eigene, von der Heim/Gast-Wahl unabhängige Gruppierung."
+            >
+              Mini-DM: 4-Team-FFA, gebuchte Vierergruppe: <i aria-hidden>ⓘ</i>
+            </span>{" "}
             {miniDmFfaTeams.map((team, index) => (
               <span key={team.name + index}>
                 {index > 0 ? ", " : ""}
                 <strong>{team.name}</strong>
               </span>
             ))}
-            {" "}
-            (nur in der Mini-DM-Ansicht der Arena unten, ohne Auswirkung auf
-            die übrigen Disziplinen; Heim/Gast muss darin nicht beide
-            vorkommen — Mini-DM-Pods sind eine eigene, von der Heim/Gast-Wahl
-            unabhängige Gruppierung).
+            .
           </p>
         ) : null}
         {entwurfsGruppeTeamIds &&
@@ -1649,9 +1662,13 @@ export default function FoundationBattleArenaHost({
             data-testid="oly-arena-entwurf-vierergruppe"
             style={{ margin: "8px 0 0", fontSize: "0.85rem" }}
           >
-            Takeshi&apos;s Castle, Staffel und Battlefield laufen hier als 4-Team-Format (Punkte 2-1-0-0 nach
-            Platz). Steht die Disziplin am aktuellen Spieltag nicht an, ist es eine Entwurfs-Vierergruppe
-            aus Heim, Gast und zwei weiteren Teams — nur zum Ansehen, nichts davon wird gebucht:{" "}
+            <span
+              className="oly-arena-tip"
+              tabIndex={0}
+              data-bc-tip="Takeshi's Castle, Staffel und Battlefield laufen hier als 4-Team-Format (Punkte 2-1-0-0 nach Platz). Steht die Disziplin am aktuellen Spieltag nicht an, ist es eine Entwurfs-Vierergruppe aus Heim, Gast und zwei weiteren Teams. Nur zum Ansehen, nichts davon wird gebucht."
+            >
+              Entwurfs-Vierergruppe (nur zum Ansehen): <i aria-hidden>ⓘ</i>
+            </span>{" "}
             {entwurfsGruppeTeamIds.map((teamId, index) => (
               <span key={teamId}>
                 {index > 0 ? ", " : ""}
@@ -1667,15 +1684,22 @@ export default function FoundationBattleArenaHost({
             data-testid="oly-arena-battlefield-pod"
             style={{ margin: "8px 0 0", fontSize: "0.85rem" }}
           >
-            Battlefield läuft hier als 4-Team-FFA — alle vier Teams der gebuchten Vierergruppe
-            {battlefieldPodNutzlast.vorschau
-              ? ` von Spieltag ${battlefieldPodNutzlast.vorschau.spieltagNummer} (${
-                  battlefieldPodNutzlast.vorschau.art === "vorschau" ? "Vorschau" : "Rückblick"
-                }: Battlefield steht heute nicht an${
-                  aufstellungNochOffen(battlefieldPodNutzlast) ? "; Aufstellung noch offen" : ""
-                })`
-              : ""}{" "}
-            kämpfen gleichzeitig um die Orte, und gewertet wird genau dieses Gefecht:{" "}
+            <span
+              className="oly-arena-tip"
+              tabIndex={0}
+              data-bc-tip="Alle vier Teams der gebuchten Vierergruppe kämpfen gleichzeitig um die Orte, und gewertet wird genau dieses Gefecht."
+            >
+              Battlefield: 4-Team-FFA, gebuchte Vierergruppe
+              {battlefieldPodNutzlast.vorschau
+                ? ` von Spieltag ${battlefieldPodNutzlast.vorschau.spieltagNummer} (${
+                    battlefieldPodNutzlast.vorschau.art === "vorschau" ? "Vorschau" : "Rückblick"
+                  }: Battlefield steht heute nicht an${
+                    aufstellungNochOffen(battlefieldPodNutzlast) ? "; Aufstellung noch offen" : ""
+                  })`
+                : ""}{" "}
+              <i aria-hidden>ⓘ</i>
+            </span>{" "}
+            :{" "}
             {battlefieldPodNutzlast.teams.map((team, index) => (
               <span key={team.name + index}>
                 {index > 0 ? ", " : ""}
@@ -1693,16 +1717,23 @@ export default function FoundationBattleArenaHost({
                 data-testid={`oly-arena-bahn-pod-${disciplineId}`}
                 style={{ margin: "8px 0 0", fontSize: "0.85rem" }}
               >
-                {disciplineId === "staffel" ? "Staffel" : "Takeshi's Castle"} läuft hier als 4-Team-Rennen —{" "}
-                gezeigt wird die gebuchte Vierergruppe
-                {pod.vorschau
-                  ? ` von Spieltag ${pod.vorschau.spieltagNummer} (${
-                      pod.vorschau.art === "vorschau" ? "Vorschau" : "Rückblick"
-                    }: die Disziplin steht heute nicht an${
-                      aufstellungNochOffen(pod) ? "; Aufstellung noch offen" : ""
-                    })`
-                  : ""}{" "}
-                (2-1-0-0 nach Platz):{" "}
+                <span
+                  className="oly-arena-tip"
+                  tabIndex={0}
+                  data-bc-tip="Gezeigt wird die gebuchte Vierergruppe (2-1-0-0 nach Platz)."
+                >
+                  {disciplineId === "staffel" ? "Staffel" : "Takeshi's Castle"} als 4-Team-Rennen, gebuchte
+                  Vierergruppe
+                  {pod.vorschau
+                    ? ` von Spieltag ${pod.vorschau.spieltagNummer} (${
+                        pod.vorschau.art === "vorschau" ? "Vorschau" : "Rückblick"
+                      }: die Disziplin steht heute nicht an${
+                        aufstellungNochOffen(pod) ? "; Aufstellung noch offen" : ""
+                      })`
+                    : ""}{" "}
+                  <i aria-hidden>ⓘ</i>
+                </span>
+                :{" "}
                 {pod.teams.map((team, index) => (
                   <span key={team.name + index}>
                     {index > 0 ? ", " : ""}

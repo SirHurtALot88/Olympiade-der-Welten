@@ -396,6 +396,8 @@
   flex-direction: column;
   align-items: center;
   width: clamp(74px, 5.6vw, 132px);
+  /* Name nie abschneiden (Seiten-Wächter 16.12.): die Spalte wird mindestens so breit wie der Name. */
+  min-width: min-content;
   background: none;
   border: 0;
   padding: 0;
@@ -424,15 +426,12 @@
   height: 100%;
 }
 .te-hf__nm {
-  padding: 1px 9px;
+  padding: 1px 6px;
   border-radius: 4px;
   background: rgba(8, 11, 17, 0.86);
   border: 1px solid var(--bc-linie);
   font: 600 var(--te-klein) var(--bc-zahl);
   white-space: nowrap;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .te-hf.is-an .te-hf__nm {
   border-color: var(--bc-gold);

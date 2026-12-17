@@ -1,0 +1,302 @@
+[
+ {
+  "name": "spitzenfeld",
+  "job": "29f575da-7d06-43e5-995d-5b427f4f7515",
+  "bilder": 17,
+  "start": "fund_spitzen.png",
+  "description": "all the tall steel spikes sink straight down smoothly and evenly into the stone floor plate until the plate is almost flat with only small dark holes, nothing else moves",
+  "frame_count": 16,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "hinweis": "Kontodifferenz 1488.03->1487.03, Job usage 1.0 (Kontostand zog beim ersten Lesen verzoegert nach)"
+ },
+ {
+  "name": "fackel",
+  "job": "56e6ebe9-933d-4603-9103-bf8409c886af",
+  "bilder": 9,
+  "start": "deko_fackel.png",
+  "description": "the flame flickers and dances, tongues of fire lick upward and sway from side to side, a few sparks drift up, the iron pole stays perfectly still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "waage",
+  "job": "01995c9a-a8cf-4ee3-ac26-944f55a734e5",
+  "bilder": 9,
+  "start": "fund_waage.png",
+  "description": "the balance beam tilts gently to one side and swings back past the middle to the other side, both pans swing along, then settles level, the stone base stays still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "mimic",
+  "job": "713764c2-50cd-4caa-938e-561aed1f4fe9",
+  "bilder": 17,
+  "start": "fund_truhe1.png",
+  "description": "the chest shudders, the lid flips wide open into a monstrous mouth with rows of sharp teeth and a long red tongue, the chest hops up on small stubby legs and snaps its jaws",
+  "frame_count": 16,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "mimic-beissen",
+  "job": "20f80876-a578-48e0-b239-a8d659e23fc1",
+  "bilder": 9,
+  "start": "mimic-f16.png",
+  "description": "the jaws snap shut with a hard bite and open wide again, the red tongue lashes from side to side, the whole chest bobs up and down and hops slightly",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "hebel",
+  "job": "f9074ff1-715b-4ec3-b264-4fdb32d14fd7",
+  "bilder": 9,
+  "start": "t_hebel.png",
+  "description": "the lever is pulled firmly down from upright to the lowered position with a small jolt, the stone drum stays still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "rammbock",
+  "job": "d4e76e3e-c5b4-48a4-b546-85d304fa0dde",
+  "bilder": 17,
+  "start": "fund_rammbock.png",
+  "description": "the heavy battering ram log swings back on its stands then thrusts forward hard in a strong ramming blow, then rocks back to rest",
+  "frame_count": 16,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "kanone",
+  "job": "1b7d0220-de8c-46b6-8d3d-a11171a3fdb2",
+  "bilder": 13,
+  "start": "t_kanone.png",
+  "description": "the cannon fires: it jolts and rolls back on its wheels with a strong recoil, a puff of smoke leaves the muzzle, then it rolls slowly forward to rest",
+  "frame_count": 12,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "sternenuhr",
+  "job": "661b60e1-c299-4690-8ac6-3cabb0172c82",
+  "bilder": 9,
+  "start": "fund_sternenuhr.png",
+  "description": "the large dial ring turns slowly clockwise and the small brass wheel at the side spins, the beam of light in the centre pulses brighter and dimmer, the stone base stays still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "fegearm",
+  "job": "094e88d0-7a1a-441b-b03c-b3ed636f231b",
+  "bilder": 17,
+  "start": "t_fegearm.png",
+  "description": "the long wooden beam sweeps around the stone pillar in one full smooth circle at constant speed, the pillar stays still",
+  "frame_count": 16,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 2.0
+  },
+  "generationen": 2.0
+ },
+ {
+  "name": "band",
+  "job": "bdf7f122-8538-44c4-87b9-6be7f4192dbc",
+  "bilder": 9,
+  "start": "t_band.png",
+  "description": "the conveyor belt runs along its length, the dark belt surface moves steadily while the wooden frame and the bolts stay still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "raetseltor",
+  "job": "f133a0be-f069-4bfd-933f-a17372a8c29b",
+  "bilder": 13,
+  "start": "t_raetseltor_zugeschnitten.png",
+  "description": "the three glowing orange round discs in the wall rotate one after another, each flashes brighter, then all three glow steadily, the stone wall stays still",
+  "frame_count": 12,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "kanone-b",
+  "job": "76efd882-9647-4701-a9ce-430818b9cb0e",
+  "bilder": 13,
+  "start": "t_kanone.png",
+  "description": "the cannon fires: a burst of fire and thick smoke shoots out of the long muzzle at the upper right end of the barrel, the whole cannon jolts back down-left on its wheels with a strong recoil, then slowly rolls forward to rest, smoke drifts away",
+  "frame_count": 12,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "rammbock-b",
+  "job": "8c9eee4c-2d92-40cf-a530-ea8bc8bb2a40",
+  "bilder": 13,
+  "start": "fund_rammbock.png",
+  "description": "the whole heavy log slides far backward along its two brick stands, pauses, then rams forward hard past its resting place with a strong jolt and settles back, the brick stands stay still",
+  "frame_count": 12,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "raetseltor-b",
+  "job": "ef35638e-6930-454a-a791-506c9cf19867",
+  "bilder": 9,
+  "start": "t_raetseltor_zugeschnitten.png",
+  "description": "the glowing orange symbols on the three round discs flicker and pulse brighter one after another, small sparks fly from the discs, the stone wall and the wooden door stay completely still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "hebel-b",
+  "job": "f4901344-e3a0-4426-9617-ca164581ba00",
+  "bilder": 9,
+  "start": "t_hebel.png",
+  "description": "the long lever swings over to the right in a big arc and clicks into its other end position, the stone drum stays still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-walze",
+  "art": "startbild",
+  "prompt": "a heavy wooden roller log lying on its side on two low iron brackets, studded with rows of short sharp iron spikes, running from the lower left to the upper right, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   160,
+   96
+  ],
+  "seed": 16101,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-rollstein",
+  "art": "startbild",
+  "prompt": "a huge round grey boulder with cracks and patches of moss, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   96,
+   96
+  ],
+  "seed": 16102,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-bruecke",
+  "art": "startbild",
+  "prompt": "a short rickety rope plank bridge, wooden planks hanging between two thick rope rails with wooden posts at both ends, running from the lower left to the upper right, seen diagonally from a corner, no water, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   192,
+   112
+  ],
+  "seed": 16103,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-pendelaxt",
+  "art": "startbild",
+  "prompt": "a pendulum axe trap, a tall wooden gallows frame with a long iron rod hanging from the top beam and a large heavy crescent shaped steel axe blade at its lower end, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   128,
+   160
+  ],
+  "seed": 16104,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-hammer",
+  "art": "startbild",
+  "prompt": "a giant iron sledgehammer trap, a huge square iron hammer head on a long wooden handle mounted on a thick stone pillar with a pivot, the hammer raised high, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   128,
+   144
+  ],
+  "seed": 16105,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ }
+]
