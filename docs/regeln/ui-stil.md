@@ -46,6 +46,15 @@ Hinter `/login` (Server): `SW_USER=<name> SW_PASSWORT=<pw>` (nie ins Repo). Der 
 
 Ein Fund ist ein Hinweis, kein Urteil: Fehlalarme gegen das Bild prüfen; erster Lauf und Fundliste `docs/design/seiten-waechter-06-12.md`.
 
+### Statische Seiten-Regeln (Chris, 16.12.)
+
+Die UI-Regeln, die sich im **Quelltext** prüfen lassen, prüft ein zweiter Teil des Wächters ohne Browser: `scripts/lib/seiten-regeln.mjs` (liest alle `.tsx` unter `app/` und `components/foundation/` mit dem TypeScript-Parser), Test `tests/seiten-regeln-waechter.test.ts` (läuft bei jedem PR als Wächter, nicht nur bei berührter Oberfläche), von Hand `node scripts/seiten-regeln-waechter.mjs`. Drei Arten:
+- `reiter-ebene`: **höchstens zwei Ebenen** (Navigation links + EINE Reiterzeile). Eine Datei mit mehr als einer Reiterleiste (`NlSubTabs` oder `role="tablist"`) ist ein Fund; Unter- und Kachel-Reiter gehören nicht darunter.
+- `fliesstext`: **Erklärtexte nie offen, immer Hover.** Ein Element, dessen eigener Text ab 140 Zeichen reicht, ist ein Fund, außer es hängt in `title=`, einem Tooltip/Info-Fenster (`InfoSlot`, `SeitenInfo`, `Tooltip` …) oder einer Klasse mit tooltip/hover/hilfe/dialog/modal. Lösung: Text kürzen oder in den Hover (`title`, Info-Fenster) legen.
+- `platzhalter`: **kein Entwickler- oder Platzhaltertext** für Spieler („sobald … live ist“, TODO, Lorem ipsum, „kommt bald/später“, „in Arbeit“, „noch nicht verdrahtet“).
+Nicht statisch prüfbar (bleibt beim Browser-Wächter oben): abgeschnittener Text, Überlappung, Scroll; ebenso Reiterleisten, die erst über zwei verschiedene Dateien übereinander liegen (Seite in Seite).
+**Altlasten** stehen im Abschnitt `statisch` von `scripts/seiten-waechter-altlasten.json` (Schlüssel `art|datei|Textanfang`, ohne Zeilennummer). Ein Fund, der nicht darin steht, macht den Test rot; behobene Altlasten nennt der Test, sie werden gestrichen (Liste darf nur schrumpfen). Neu schreiben nur mit `node scripts/seiten-regeln-waechter.mjs --altlasten-schreiben` und im PR nennen; der Browser-Wächter lässt den Abschnitt beim Neuschreiben stehen. Ausgenommen sind `debug`, `legacy-resolve-lab`, `transfermarkt-lab`, `tutorial` und Testdateien.
+
 ## Neuer Stil überall — Seite für Seite neu konzipieren, nicht mischen (Chris, 18.11.)
 
 Wörtlich: „ich denke wir haben nun einen sehr guten Style gefunden mit den neuen Mockups und genau so möchte ich das auch
@@ -171,7 +180,7 @@ Was Chris an einer einzelnen Disziplin bemängelt, gilt ab sofort als Regel für
 
 Wörtlich: „kannst du auch hier bei der vorschau das farblich markieren … top farbe ist blau -> dann grün -> gelb -> orange -> rot grob gesagt“.
 **Eine Farbfunktion für alle Stellen** (Spielerliste, Transfermarkt, Draft, Vergleich): `lib/foundation/stufen-farbe.ts` (`stufenFarbe`, `stufenKlasseFuer`, Klassen `sf-blau` bis `sf-rot` in `app/globals.css`).
-Maßgeblich ist die **Untergrenze des sichtbaren Bereichs** bzw. der exakte Wert, nie der wahre Wert hinter dem Nebel; die gestrichelte Kante verdeckter Werte bleibt (`sf-kante`). Skala je Spalte (OVR, POW/SPE/MEN/SOC, 20 Disziplinen, 12 Attribute) in Quintilen der Liga-Verteilung aller Spieler, für alle Teams gleich. Neue Stellen mit Zahl oder Bereich nutzen dieselbe Funktion, keine eigene Farbskala.
+Maßgeblich ist die **Untergrenze des sichtbaren Bereichs** bzw. der exakte Wert, nie der wahre Wert hinter dem Nebel; die gestrichelte Kante verdeckter Werte bleibt (`sf-kante`). Skala je Spalte (OVR, POW/SPE/MEN/SOC, 20 Disziplinen, 12 Attribute) nach der **einen App-Regel 10/20/40/20/10 (Chris, 16.12.)** (oberste 10 % blau, 20 % grün, 40 % gelb, 20 % orange, unterste 10 % rot) aus der Verteilung des ganzen Spielerpools aller Ligen, für alle Teams gleich; Depth Chart und Team-Ansichten vergleichen mit der eigenen Liga (dieselben Anteile). Attribute behalten die feste Skala 0 bis 100. Neue Stellen mit Zahl oder Bereich nutzen dieselbe Funktion, keine eigene Farbskala.
 
 ## Tutorial (13.12.)
 

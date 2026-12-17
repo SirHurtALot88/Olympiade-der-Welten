@@ -66,8 +66,8 @@
   --bc-p4: #4fc7b2;
   --bc-p5: #62a0f4;
   --bc-p6: #ac8af2;
-  --bc-haus: "RaniraSeason", Georgia, "Times New Roman", serif;
-  --bc-zahl: "Barlow Condensed", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --bc-haus: var(--schrift-haus);
+  --bc-zahl: var(--schrift-zahl);
   --bc-r: 10px;
   --bc-r-s: 6px;
 

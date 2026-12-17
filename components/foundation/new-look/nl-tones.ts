@@ -21,6 +21,7 @@ export type NlTone =
   | "gold"
   | "elite"
   | "good"
+  | "mid"
   | "warn"
   | "risk"
   | "neutral";
@@ -46,6 +47,7 @@ export const NL_TONE_VAR: Record<NlTone, string> = {
   gold: "var(--nl-gold, #f6c750)",
   elite: "var(--nl-elite, #5b9bff)",
   good: "var(--nl-good, #4cc56b)",
+  mid: "var(--stufe-gelb, #f2d544)",
   warn: "var(--nl-warn, #e0a53a)",
   risk: "var(--nl-risk, #e5615a)",
   neutral: "var(--nl-mut, #93a3bd)",

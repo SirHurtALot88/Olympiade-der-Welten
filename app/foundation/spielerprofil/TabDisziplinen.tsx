@@ -4,8 +4,8 @@ import { pronomen } from "@/lib/text/pronomen";
 import { useMemo, useState } from "react";
 
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
-import { officialDisciplineWeightLabels, playerGeneratorAttributeKeys, type OfficialDisciplineWeightId } from "@/lib/player-generator/official-discipline-weights";
-import { baueStufenSchwellen, ligaPoolsAusSpielern, spalteAttribut, stufenFarbe, stufenKlasse } from "@/lib/foundation/stufen-farbe";
+import { officialDisciplineWeightLabels, type OfficialDisciplineWeightId } from "@/lib/player-generator/official-discipline-weights";
+import { ABSOLUT_SCHWELLEN, stufenFarbe, stufenKlasse } from "@/lib/foundation/stufen-farbe";
 import {
   ACHSEN,
   ATTRIBUT_LABEL,
@@ -98,11 +98,7 @@ function Erklaerung({ data, modell, zeile }: { data: PlayerDetailDrawerData; mod
   const rang = modell.raenge?.disziplinen.get(zeile.id);
   const nebel = modell.nebel;
   const gameState = modell.gameState;
-  /* Stufenfarbe je Attribut (wie Spielerliste): Liga-Quintile der WAHREN Attributwerte aller Spieler, gleich für jeden Betrachter. */
-  const attributSchwellen = useMemo(
-    () => baueStufenSchwellen(ligaPoolsAusSpielern(gameState?.players ?? [], [], playerGeneratorAttributeKeys)),
-    [gameState],
-  );
+  /* Stufenfarbe je Attribut (Chris, 16.12.): feste Skala 0 bis 100 wie in Spielerliste und Drawer, nie die Liga-Verteilung. */
   const kader6 = useMemo(() => {
     if (!gameState || !data.teamId || nebel) return [];
     const nameVon = new Map(gameState.players.map((player) => [player.id, player.name] as const));
@@ -142,7 +138,7 @@ function Erklaerung({ data, modell, zeile }: { data: PlayerDetailDrawerData; mod
         </div>
         {beitraege.map((eintrag) => {
           /* Balken = echter Attributwert auf 0–100, Farbe = Standard-Stufenfarbe. Im Nebel kein Wert, also kein Balken und keine Farbe. */
-          const farbe = nebel ? null : stufenFarbe(eintrag.wert, attributSchwellen[spalteAttribut(eintrag.attribut)]);
+          const farbe = nebel ? null : stufenFarbe(eintrag.wert, ABSOLUT_SCHWELLEN);
           const breite = nebel || eintrag.wert == null ? 0 : Math.min(100, Math.max(0, eintrag.wert));
           return (
             <div key={eintrag.attribut} className={`spr-mz${!nebel && weg.tragendesAttribut === eintrag.attribut ? " is-trag" : ""}`}>

@@ -1,0 +1,1421 @@
+{
+ "p_sternenuhr": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "an astronomical star clock puzzle machine: a large vertical bronze ring with engraved constellation marks and a glowing blue star in its centre, mounted on a round stone pedestal, with a small reading lectern with an open star chart on one side and a large brass gear wheel with a hand crank on the other side, faint blue glowing runes, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16601,
+  "zweck": "Sternenuhr (Typ 11, Spielweise A): grosses Raetsel mit zwei Plaetzen, Lese-Pult und Raederwerk",
+  "gen": [
+   176,
+   192
+  ],
+  "datum": "2026-12-16T22:19:36Z",
+  "gen_vorher": 1531.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1530.032,
+  "dateien": [
+   "p_sternenuhr.png"
+  ],
+  "groesse": [
+   176,
+   192
+  ]
+ },
+ "p_torkammer": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a heavy closed wooden gate with thick iron bands, a big iron lock plate and a keyhole in the middle, set into a short thick stone wall segment, the gate leaf is scratched and dented, seen diagonally from a corner, running from the lower left to the upper right, both the long front face and the short end face of the wall are visible, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16602,
+  "zweck": "Tor-Kammer (Typ 6, Spielweise B): massives Holz-Eisen-Tor zum Auframmen oder Aufschliessen",
+  "gen": [
+   192,
+   192
+  ],
+  "datum": "2026-12-16T22:19:56Z",
+  "gen_vorher": 1530.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1529.032,
+  "dateien": [
+   "p_torkammer.png"
+  ],
+  "groesse": [
+   192,
+   192
+  ]
+ },
+ "p_hinweiswand": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a detective clue board: a tall wooden frame wall with many pinned paper notes, photos and red strings between pins, and a small squat iron safe with a round dial standing next to it, seen diagonally from a corner, running from the lower left to the upper right, both the long front face and the short end face visible, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16603,
+  "zweck": "Hinweiswand mit Tresor (Typ 9, Spielweise C): Korkwand mit Zetteln und roten Faeden, kleiner Tresor daneben",
+  "gen": [
+   192,
+   160
+  ],
+  "datum": "2026-12-16T22:20:18Z",
+  "gen_vorher": 1529.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1528.032,
+  "dateien": [
+   "p_hinweiswand.png"
+  ],
+  "groesse": [
+   192,
+   160
+  ]
+ },
+ "p_gewoelbe": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a straight section of a dark cellar vault wall made of grey stone blocks with two deep round arch niches, a lit wall torch between them and a stack of barrels in one niche, seen diagonally from a corner, running from the lower left to the upper right, both the long front face and the short end face visible, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16604,
+  "zweck": "Huelle Gewoelbekeller (neu): Wandstueck mit Rundbogen, Fackel und Fass-Nische",
+  "gen": [
+   192,
+   160
+  ],
+  "datum": "2026-12-16T22:20:38Z",
+  "gen_vorher": 1528.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1527.032,
+  "dateien": [
+   "p_gewoelbe.png"
+  ],
+  "groesse": [
+   192,
+   160
+  ]
+ },
+ "f_torkammer2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a corner section of a dark stone vault wall where two grey stone block walls meet at a right angle, in the left wall a big closed arched wooden gate with thick iron bands and a round iron lock plate, a torch bracket beside the gate, seen diagonally from a corner, running from the lower left to the upper right, both the long front face and the short end face visible, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16611,
+  "zweck": "Tor-Kammer neu: Wandecke mit Holz-Eisen-Tor in der linken Wand, klarer Iso-Winkel wie die Gewoelbewand",
+  "gen": [
+   192,
+   160
+  ],
+  "datum": "2026-12-16T22:23:53Z",
+  "gen_vorher": 1527.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1526.032,
+  "dateien": [
+   "f_torkammer2.png"
+  ],
+  "groesse": [
+   192,
+   160
+  ]
+ },
+ "h_sternwarte": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a corner section of an observatory room wall where two dark blue stone walls meet at a right angle, a tall arched window showing a starry night sky in the left wall and a big painted star chart with golden constellation lines in the right wall, brass telescope bracket, seen diagonally from a corner, running from the lower left to the upper right, both the long front face and the short end face visible, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16621,
+  "zweck": "Huelle Sternwarte: Wandecke mit Kuppelfenster und Sternkarte",
+  "gen": [
+   192,
+   160
+  ],
+  "datum": "2026-12-16T22:24:30Z",
+  "gen_vorher": 1526.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1525.032,
+  "dateien": [
+   "h_sternwarte.png"
+  ],
+  "groesse": [
+   192,
+   160
+  ]
+ },
+ "h_zeughaus": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a corner section of an armory hall wall where two brown stone walls meet at a right angle, wooden weapon racks with spears and swords along the left wall and round painted shields with red and gold crests on the right wall, an iron torch bracket, seen diagonally from a corner, running from the lower left to the upper right, both the long front face and the short end face visible, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16622,
+  "zweck": "Huelle Zeughaus: Wandecke mit Waffenstaendern und Schilden",
+  "gen": [
+   192,
+   160
+  ],
+  "datum": "2026-12-16T22:24:48Z",
+  "gen_vorher": 1525.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1524.032,
+  "dateien": [
+   "h_zeughaus.png"
+  ],
+  "groesse": [
+   192,
+   160
+  ]
+ },
+ "h_gewoelbe_ecke": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a corner section of a dark cellar vault wall where two grey stone block walls meet at a right angle, an iron barred door in the left wall, hanging chains and two lit wall torches on the right wall, a small rat hole at the bottom, seen diagonally from a corner, running from the lower left to the upper right, both the long front face and the short end face visible, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16623,
+  "zweck": "Huelle Gewoelbekeller zweites Wandstueck: Wandecke mit Gittertuer, Ketten und Fackeln",
+  "gen": [
+   192,
+   160
+  ],
+  "datum": "2026-12-16T22:25:07Z",
+  "gen_vorher": 1524.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1523.032,
+  "dateien": [
+   "h_gewoelbe_ecke.png"
+  ],
+  "groesse": [
+   192,
+   160
+  ]
+ },
+ "h_boden_gewoelbe": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a flat square patch of grey wet stone floor slabs with green moss in the gaps, seen diagonally from above in isometric view as a diamond shape, completely flat with no height, no walls, no objects, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, cut out on a fully transparent background, no text, no characters",
+  "saat": 16624,
+  "zweck": "Boden Gewoelbekeller: graue Steinplatten, nass, Moos in den Fugen",
+  "gen": [
+   128,
+   80
+  ],
+  "datum": "2026-12-16T22:25:22Z",
+  "gen_vorher": 1523.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1522.032,
+  "dateien": [
+   "h_boden_gewoelbe.png"
+  ],
+  "groesse": [
+   128,
+   80
+  ]
+ },
+ "h_boden_sternwarte": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a flat square patch of dark blue polished floor tiles with thin golden constellation lines inlaid, seen diagonally from above in isometric view as a diamond shape, completely flat with no height, no walls, no objects, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, cut out on a fully transparent background, no text, no characters",
+  "saat": 16625,
+  "zweck": "Boden Sternwarte: dunkelblaue Fliesen mit goldenen Sternbild-Linien",
+  "gen": [
+   128,
+   80
+  ],
+  "datum": "2026-12-16T22:25:41Z",
+  "gen_vorher": 1522.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1521.032,
+  "dateien": [
+   "h_boden_sternwarte.png"
+  ],
+  "groesse": [
+   128,
+   80
+  ]
+ },
+ "h_boden_zeughaus": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a flat square patch of worn brown wooden floor planks with scattered sand and iron nail heads, seen diagonally from above in isometric view as a diamond shape, completely flat with no height, no walls, no objects, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, cut out on a fully transparent background, no text, no characters",
+  "saat": 16626,
+  "zweck": "Boden Zeughaus: braune Holzdielen mit Eisenbeschlaegen, Sand",
+  "gen": [
+   128,
+   80
+  ],
+  "datum": "2026-12-16T22:25:53Z",
+  "gen_vorher": 1521.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1520.032,
+  "dateien": [
+   "h_boden_zeughaus.png"
+  ],
+  "groesse": [
+   128,
+   80
+  ]
+ },
+ "h_zeughaus2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a corner section of an armory hall wall where two brown stone walls meet at a right angle, along the left wall an open wooden weapon rack holding long spears, swords and battle axes hanging by their handles, on the right wall three round painted shields with red and gold crests and a crossed pair of swords, an iron torch bracket, no books, no shelves, seen diagonally from a corner, running from the lower left to the upper right, both the long front face and the short end face visible, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16627,
+  "zweck": "Huelle Zeughaus neu: Waffen (Speere, Schwerter, Aexte) offen an Staendern, keine Buecher",
+  "gen": [
+   192,
+   160
+  ],
+  "datum": "2026-12-16T22:26:51Z",
+  "gen_vorher": 1520.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1519.032,
+  "dateien": [
+   "h_zeughaus2.png"
+  ],
+  "groesse": [
+   192,
+   160
+  ]
+ },
+ "d_saeule": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall round grey stone pillar with a carved capital and a cracked base, dark moss at the bottom, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16631,
+  "zweck": "Deko Saeule (Deckung)",
+  "gen": [
+   64,
+   128
+  ],
+  "datum": "2026-12-16T22:27:20Z",
+  "gen_vorher": 1519.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1518.032,
+  "dateien": [
+   "d_saeule.png"
+  ],
+  "groesse": [
+   64,
+   128
+  ]
+ },
+ "d_fasswand": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a stack of five dark wooden barrels with iron hoops, three on the bottom row and two on top, slightly dented, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16632,
+  "zweck": "Deko Fasswand (Deckung, anrempelbar)",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-16T22:27:33Z",
+  "gen_vorher": 1518.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1517.032,
+  "dateien": [
+   "d_fasswand.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "d_regalblock": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall wooden bookshelf standing free, filled with old books and scrolls, a few jars on the top shelf, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16633,
+  "zweck": "Deko Regalblock",
+  "gen": [
+   96,
+   128
+  ],
+  "datum": "2026-12-16T22:27:48Z",
+  "gen_vorher": 1517.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1516.032,
+  "dateien": [
+   "d_regalblock.png"
+  ],
+  "groesse": [
+   96,
+   128
+  ]
+ },
+ "d_statue": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a weathered grey stone statue of a hooded scholar holding a book, standing on a small square stone plinth, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16634,
+  "zweck": "Deko Statue (Blickfang)",
+  "gen": [
+   64,
+   128
+  ],
+  "datum": "2026-12-16T22:28:09Z",
+  "gen_vorher": 1516.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1515.032,
+  "dateien": [
+   "d_statue.png"
+  ],
+  "groesse": [
+   64,
+   128
+  ]
+ },
+ "d_fackel": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall iron standing torch holder with a burning orange flame on top and a tripod foot, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16635,
+  "zweck": "Deko Fackelstaender",
+  "gen": [
+   48,
+   112
+  ],
+  "datum": "2026-12-16T22:28:31Z",
+  "gen_vorher": 1515.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1514.032,
+  "dateien": [
+   "d_fackel.png"
+  ],
+  "groesse": [
+   48,
+   112
+  ]
+ },
+ "d_teppich": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a flat rectangular red carpet with golden ornate borders and a diamond pattern in the middle, completely flat lying on the floor, no height, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16636,
+  "zweck": "Deko Kampfteppich (flach, Mitte der Halle)",
+  "gen": [
+   160,
+   96
+  ],
+  "datum": "2026-12-16T22:28:55Z",
+  "gen_vorher": 1514.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1513.032,
+  "dateien": [
+   "d_teppich.png"
+  ],
+  "groesse": [
+   160,
+   96
+  ]
+ },
+ "d_paravent": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a three panel folding room divider screen made of dark wood with purple silk panels painted with golden stars, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16637,
+  "zweck": "Deko Paravent (Sichtschutz)",
+  "gen": [
+   96,
+   112
+  ],
+  "datum": "2026-12-16T22:29:14Z",
+  "gen_vorher": 1513.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1512.032,
+  "dateien": [
+   "d_paravent.png"
+  ],
+  "groesse": [
+   96,
+   112
+  ]
+ },
+ "d_zettel": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a small flat stack of loose paper notes and a few scattered letters, one with a red wax seal, lying flat on the floor, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16638,
+  "zweck": "Deko Zettelstapel (Zusatz)",
+  "gen": [
+   64,
+   40
+  ],
+  "datum": "2026-12-16T22:29:29Z",
+  "gen_vorher": 1512.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1511.032,
+  "dateien": [
+   "d_zettel.png"
+  ],
+  "groesse": [
+   64,
+   40
+  ]
+ },
+ "f_truhe1": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a small plain closed wooden chest with a simple iron latch, worn planks, slightly curved lid, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16641,
+  "zweck": "Truhe Stufe 1 zu: einfache Holztruhe",
+  "gen": [
+   96,
+   80
+  ],
+  "datum": "2026-12-16T22:30:40Z",
+  "gen_vorher": 1511.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1510.032,
+  "dateien": [
+   "f_truhe1.png"
+  ],
+  "groesse": [
+   96,
+   80
+  ]
+ },
+ "f_truhe2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a closed wooden treasure chest with thick iron bands and a big padlock on the front, dark oak planks, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16642,
+  "zweck": "Truhe Stufe 2 zu: Eisentruhe mit Schloss",
+  "gen": [
+   96,
+   80
+  ],
+  "datum": "2026-12-16T22:31:01Z",
+  "gen_vorher": 1510.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1509.032,
+  "dateien": [
+   "f_truhe2.png"
+  ],
+  "groesse": [
+   96,
+   80
+  ]
+ },
+ "f_truhe3": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a closed ornate black chest with golden corner fittings, a heavy golden lock and faintly glowing blue magical runes on the lid, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16643,
+  "zweck": "Truhe Stufe 3 zu: goldene Truhe mit leuchtenden Runen",
+  "gen": [
+   96,
+   88
+  ],
+  "datum": "2026-12-16T22:31:17Z",
+  "gen_vorher": 1509.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1508.032,
+  "dateien": [
+   "f_truhe3.png"
+  ],
+  "groesse": [
+   96,
+   88
+  ]
+ },
+ "f_truhe_auf": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "an open wooden treasure chest with iron bands, the lid flipped up at the back, gold coins and a gem glowing inside, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16644,
+  "zweck": "Truhe offen (Zustand): Eisentruhe mit hochgeklapptem Deckel und Schatz",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-16T22:31:31Z",
+  "gen_vorher": 1508.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1507.032,
+  "dateien": [
+   "f_truhe_auf.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "f_aktenschrank": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall grey metal filing cabinet with four closed drawers and small label holders, dented, a few rust spots, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16645,
+  "zweck": "Aktenschrank zu",
+  "gen": [
+   64,
+   112
+  ],
+  "datum": "2026-12-16T22:31:51Z",
+  "gen_vorher": 1507.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1506.032,
+  "dateien": [
+   "f_aktenschrank.png"
+  ],
+  "groesse": [
+   64,
+   112
+  ]
+ },
+ "f_aktenschrank_auf": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall grey metal filing cabinet with the second drawer pulled out and papers spilling out of it, dented, a few rust spots, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16646,
+  "zweck": "Aktenschrank offen (Zustand): eine Lade herausgezogen, Papiere",
+  "gen": [
+   64,
+   112
+  ],
+  "datum": "2026-12-16T22:32:10Z",
+  "gen_vorher": 1506.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1505.032,
+  "dateien": [
+   "f_aktenschrank_auf.png"
+  ],
+  "groesse": [
+   64,
+   112
+  ]
+ },
+ "f_schreibtisch": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a heavy old wooden writing desk with three drawers on one side, a green leather top, an oil lamp, an inkwell and a closed book on it, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16647,
+  "zweck": "Schreibtisch zu",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-16T22:32:25Z",
+  "gen_vorher": 1505.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1504.032,
+  "dateien": [
+   "f_schreibtisch.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "f_schreibtisch_durchsucht": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a heavy old wooden writing desk with all drawers pulled open, papers scattered across the green leather top, an overturned inkwell, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16648,
+  "zweck": "Schreibtisch durchsucht (Zustand): Laden offen, Papiere verstreut",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-16T22:32:45Z",
+  "gen_vorher": 1504.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1503.032,
+  "dateien": [
+   "f_schreibtisch_durchsucht.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "f_buecherwand": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall wooden bookcase wall unit filled with leather books, three books sticking out further than the others with glowing bookmarks, a rolling library ladder on one side, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16649,
+  "zweck": "Buecherwand mit ziehbaren Buechern",
+  "gen": [
+   128,
+   128
+  ],
+  "datum": "2026-12-16T22:33:03Z",
+  "gen_vorher": 1503.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1502.032,
+  "dateien": [
+   "f_buecherwand.png"
+  ],
+  "groesse": [
+   128,
+   128
+  ]
+ },
+ "f_zeugenstuhl": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a heavy wooden interrogation chair with leather straps on the arms and legs, a small bright spot lamp on a stand pointing at it, worn dark wood, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16650,
+  "zweck": "Zeugenstuhl (Verhoer)",
+  "gen": [
+   80,
+   96
+  ],
+  "datum": "2026-12-16T22:33:22Z",
+  "gen_vorher": 1502.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1501.032,
+  "dateien": [
+   "f_zeugenstuhl.png"
+  ],
+  "groesse": [
+   80,
+   96
+  ]
+ },
+ "f_waage": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a large brass balance scale on a stone pedestal with two hanging pans, a set of small iron weights of different sizes standing next to it, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16651,
+  "zweck": "Waage der Gewichte",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-16T22:33:41Z",
+  "gen_vorher": 1501.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1500.032,
+  "dateien": [
+   "f_waage.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "g_spiegel": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall ornate standing mirror in a bronze frame on a rotating stone base with a crank handle, the glass reflects a bright beam of light, small engraved angle marks on the base, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16661,
+  "zweck": "Spiegel-Raetsel: grosser drehbarer Standspiegel",
+  "gen": [
+   96,
+   128
+  ],
+  "datum": "2026-12-16T22:35:13Z",
+  "gen_vorher": 1500.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1499.032,
+  "dateien": [
+   "g_spiegel.png"
+  ],
+  "groesse": [
+   96,
+   128
+  ]
+ },
+ "g_kristall": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a glowing blue crystal on a short carved stone column, casting a thin bright beam of light to one side, faint sparkles, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16662,
+  "zweck": "Spiegel-Raetsel: Lichtquelle, Kristall auf Saeule",
+  "gen": [
+   80,
+   96
+  ],
+  "datum": "2026-12-16T22:35:32Z",
+  "gen_vorher": 1499.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1498.032,
+  "dateien": [
+   "g_kristall.png"
+  ],
+  "groesse": [
+   80,
+   96
+  ]
+ },
+ "g_hebelpult": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a small iron control lectern with three big levers, one pulled down, brass gauges and a thick cable running down into the ground, rivets, dark metal, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16663,
+  "zweck": "Hebelpult mit Kabel (Mechanik)",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-16T22:35:53Z",
+  "gen_vorher": 1498.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1497.032,
+  "dateien": [
+   "g_hebelpult.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "g_gittertor": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a stone arch gateway with a heavy closed iron portcullis grate lowered in the opening, chains at the top, set in a short grey stone wall, running from the lower left to the upper right, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16664,
+  "zweck": "Gittertor der Druckplatten-Pforte (Fallgitter, zu)",
+  "gen": [
+   160,
+   128
+  ],
+  "datum": "2026-12-16T22:36:15Z",
+  "gen_vorher": 1497.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1496.032,
+  "dateien": [
+   "g_gittertor.png"
+  ],
+  "groesse": [
+   160,
+   128
+  ]
+ },
+ "g_spitzen": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a square floor trap patch of iron spikes sticking up from a dark metal grate flush with the floor, the spikes are long and sharp, a few small dried stains, completely flat grate with only the spikes rising, no walls, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16665,
+  "zweck": "Fallenflur: Spitzenfeld (Stacheln ausgefahren)",
+  "gen": [
+   112,
+   80
+  ],
+  "datum": "2026-12-16T22:36:41Z",
+  "gen_vorher": 1496.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1495.032,
+  "dateien": [
+   "g_spitzen.png"
+  ],
+  "groesse": [
+   112,
+   80
+  ]
+ },
+ "g_siegel": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a round carved stone seal plate with three glowing red runic symbols in a triangle, in its centre a short black obelisk with a glowing red tip, thin cracks with red light, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16666,
+  "zweck": "Siegel (Typ 12, Stufe 5): Siegelplatte mit Obelisk",
+  "gen": [
+   96,
+   128
+  ],
+  "datum": "2026-12-16T22:36:57Z",
+  "gen_vorher": 1495.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1494.032,
+  "dateien": [
+   "g_siegel.png"
+  ],
+  "groesse": [
+   96,
+   128
+  ]
+ },
+ "g_rammbock": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a heavy horizontal tree trunk battering ram with an iron ram head on one end, four rope handles hanging from it, resting on two short wooden trestles, running from the lower left to the upper right, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16667,
+  "zweck": "Rammbock-Stamm fuer die Tor-Kammer",
+  "gen": [
+   160,
+   80
+  ],
+  "datum": "2026-12-16T22:37:13Z",
+  "gen_vorher": 1494.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1493.032,
+  "dateien": [
+   "g_rammbock.png"
+  ],
+  "groesse": [
+   160,
+   80
+  ]
+ },
+ "t_tor_riss": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a corner section of a dark stone vault wall where two grey stone block walls meet at a right angle, in the left wall a big arched wooden gate with thick iron bands that is badly battered, the planks splintered and cracked in the middle with a gap, one iron band bent, cracks in the stone around it, seen diagonally from a corner, running from the lower left to the upper right, both the long front face and the short end face visible, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16671,
+  "zweck": "Tor-Kammer Zustand: Tor angeschlagen, Holz gesplittert, Risse in der Wand",
+  "gen": [
+   192,
+   160
+  ],
+  "datum": "2026-12-16T22:38:03Z",
+  "gen_vorher": 1493.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1492.032,
+  "dateien": [
+   "t_tor_riss.png"
+  ],
+  "groesse": [
+   192,
+   160
+  ]
+ },
+ "t_tor_offen": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a corner section of a dark stone vault wall where two grey stone block walls meet at a right angle, in the left wall a big arched gateway whose wooden gate with iron bands is broken open, one gate leaf hangs crooked by one hinge, behind it a dark empty passage, splinters, seen diagonally from a corner, running from the lower left to the upper right, both the long front face and the short end face visible, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16672,
+  "zweck": "Tor-Kammer Zustand: Tor aufgebrochen, ein Fluegel offen, dunkler Raum dahinter",
+  "gen": [
+   192,
+   160
+  ],
+  "datum": "2026-12-16T22:38:25Z",
+  "gen_vorher": 1492.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1491.032,
+  "dateien": [
+   "t_tor_offen.png"
+  ],
+  "groesse": [
+   192,
+   160
+  ]
+ },
+ "g_tresor_offen": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a small squat grey iron safe with its heavy round door swung wide open, a round dial on the door, empty dark inside with a few scattered papers, riveted steel, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16673,
+  "zweck": "Tresor offen (Zustand der Hinweiswand-Tresors)",
+  "gen": [
+   80,
+   96
+  ],
+  "datum": "2026-12-16T22:38:44Z",
+  "gen_vorher": 1491.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1490.032,
+  "dateien": [
+   "g_tresor_offen.png"
+  ],
+  "groesse": [
+   80,
+   96
+  ]
+ },
+ "g_ablagetisch": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a long low wooden table with a plain light cloth runner on top, empty, sturdy legs, a small brass lamp at one end, running from the lower left to the upper right, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16674,
+  "zweck": "Ablagetisch je Team (Funde ablegen, in Teamfarbe einfaerbbar)",
+  "gen": [
+   128,
+   80
+  ],
+  "datum": "2026-12-16T22:38:58Z",
+  "gen_vorher": 1490.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1489.032,
+  "dateien": [
+   "g_ablagetisch.png"
+  ],
+  "groesse": [
+   128,
+   80
+  ]
+ },
+ "g_sternenuhr_geloest": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "an astronomical star clock puzzle machine: a large vertical bronze ring with engraved constellation marks and a glowing golden star in its centre, mounted on a round stone pedestal, a small reading lectern with a star chart on one side and a brass gear wheel with a hand crank on the other side, warm golden glowing runes and light rays, seen diagonally from a corner, grimy, dark fantasy with a hint of sci-fi, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 16675,
+  "zweck": "Sternenuhr geloest (Zustand): Sterne golden",
+  "gen": [
+   176,
+   192
+  ],
+  "datum": "2026-12-16T22:39:17Z",
+  "gen_vorher": 1489.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1488.032,
+  "dateien": [
+   "g_sternenuhr_geloest.png"
+  ],
+  "groesse": [
+   176,
+   192
+  ]
+ }
+}

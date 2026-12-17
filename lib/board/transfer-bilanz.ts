@@ -26,6 +26,7 @@ import type {
   TransferHistoryEntry,
 } from "@/lib/data/olyDataTypes";
 import { gespraechCharakter } from "@/lib/finance/vorstand-gespraech";
+import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
 import { buildSeasonPointsLedger, type SeasonPlayerPointLedgerEntry } from "@/lib/foundation/season-points-ledger";
 import { getMatchdayScoringProgress } from "@/lib/season/season-discipline-schedule";
 import { getLeagueOf } from "@/lib/season/league-split";
@@ -331,6 +332,7 @@ export function rechneTransferBilanzen(gameState: GameState, eingang: TransferBi
 
   // Je Team der Datensatz.
   const ergebnisse: TransferBilanzRecord[] = [];
+  const ovrBewertungen = getCachedPlayerRatingContractMap(gameState);
   // Mensch = hat einen menschlichen Besitzer (`ownerId` ungleich "ai"), unabhaengig vom Steuermodus (auch Voll KI delegiert bleibt ein Menschen-Team).
   const istMensch = (teamId: string) => {
     const besitzer = gameState.seasonState.teamControlSettings?.[teamId]?.ownerId;
@@ -385,7 +387,8 @@ export function rechneTransferBilanzen(gameState: GameState, eingang: TransferBi
           playerName: p?.name ?? r.nz.playerId,
           className: p?.className ?? null,
           race: p?.race ?? null,
-          ovr: endlich(p?.rating) ? r1(p!.rating) : null,
+          // Anzeige-OVR aus der einen Rechenstelle (Liga-Gesamtwert wie in Kader und Profil); fließt in keine Bewertung.
+          ovr: endlich(ovrBewertungen.get(r.nz.playerId)?.ovrNormalized) ? r1(ovrBewertungen.get(r.nz.playerId)!.ovrNormalized!) : endlich(p?.rating) ? r1(p!.rating) : null,
           quelle: r.nz.quelle,
           verkauft: !r.nz.roster,
           abloese: r2(abloese),

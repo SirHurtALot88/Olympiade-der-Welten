@@ -9,8 +9,8 @@
   --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
   --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
   --heim:#F2A03D; --gast:#45B0C9; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a;
-  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
-  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --haus:var(--schrift-haus);
+  --zahl:var(--schrift-zahl);
   --r:.625rem;
   font-size:var(--hm-u,clamp(12.5px,min(calc((100vw - 64px) * .008333),calc(100vh * .014815)),34px));
   height:var(--hm-h,calc(100vh - 3rem));

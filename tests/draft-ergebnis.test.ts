@@ -44,6 +44,7 @@ function fixture() {
     players,
     rosters,
     teams,
+    disciplines: [],
   } as never;
   const verlauf = [
     { nr: 1, art: "pick", teamId: "T1", playerId: "a", runde: 1, pickNr: 5, quelle: "mensch", abloese: 10, gehalt: 3 },

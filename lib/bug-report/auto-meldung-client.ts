@@ -22,7 +22,7 @@ export function meldeBrowserFehler(
   try {
     if (typeof window === "undefined") return;
     const err = fehler instanceof Error ? fehler : null;
-    const message = err ? err.message : typeof fehler === "string" ? fehler : describe(fehler);
+    const message = err ? err.message : typeof fehler === "string" ? fehler : beschreibeFehlerwert(fehler);
     const stack = err?.stack ?? zusatz.fundstelle ?? null;
     if (istHarmlosFehler(message, stack)) return;
     const schluessel = fehlerSchluessel(message, stack);
@@ -54,13 +54,60 @@ export function meldeBrowserFehler(
   }
 }
 
-function describe(value: unknown): string {
+/**
+ * GEMELDET (`idibf1`, „Team · Spieler", Tab Overview): eine Auto-Meldung bestand nur aus
+ * `{"isTrusted":true}` — null Diagnosewert. Ursache: irgendwo wurde eine Promise mit einem rohen
+ * DOM-Event statt einem `Error` abgelehnt (haeufigstes Muster: `element.onerror = reject` ohne
+ * `new Error(...)` drumherum). `JSON.stringify` eines Events liefert fast nichts, weil `type` und
+ * `target` auf dem Prototyp sitzen und damit keine EIGENEN aufzaehlbaren Eigenschaften sind — nur
+ * `isTrusted` ist eine eigene Eigenschaft. Die genaue Fundstelle dieses einen Vorfalls liess sich
+ * daraus nicht mehr rekonstruieren; diese Funktion sorgt dafuer, dass ein KUENFTIGES Vorkommen
+ * wenigstens Ereignistyp und Ziel-Element nennt, statt wieder nur `{"isTrusted":true}`.
+ *
+ * Duck-Typing statt `instanceof Event`: dieselbe Logik soll ohne DOM (Node-Tests, kein jsdom in
+ * diesem Projekt) pruefbar bleiben — ein einfaches Objekt mit denselben Feldern reicht.
+ */
+function beschreibeFehlerwert(value: unknown): string {
+  if (wirktWieBrowserEvent(value)) {
+    const typ = typeof value.type === "string" ? value.type : "unbekannt";
+    const ziel = beschreibeEventZiel(value.target);
+    return `Browser-Event "${typ}"${ziel ? ` auf ${ziel}` : ""} wurde ohne Error-Objekt abgelehnt/geworfen.`;
+  }
   try {
     return JSON.stringify(value) ?? String(value);
   } catch {
     return String(value);
   }
 }
+
+function wirktWieBrowserEvent(value: unknown): value is { type?: unknown; target?: unknown } {
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    "isTrusted" in value &&
+    typeof (value as { isTrusted?: unknown }).isTrusted === "boolean" &&
+    !("message" in value) &&
+    !("stack" in value)
+  );
+}
+
+function beschreibeEventZiel(ziel: unknown): string | null {
+  if (!ziel || typeof ziel !== "object" || !("tagName" in ziel) || typeof (ziel as { tagName?: unknown }).tagName !== "string") {
+    return null;
+  }
+  const element = ziel as { tagName: string; id?: unknown; src?: unknown; currentSrc?: unknown };
+  const quelle = typeof element.src === "string" ? element.src : typeof element.currentSrc === "string" ? element.currentSrc : null;
+  const attribute = [
+    typeof element.id === "string" && element.id ? `id="${element.id}"` : null,
+    quelle ? `src="${quelle}"` : null,
+  ]
+    .filter((wert): wert is string => wert != null)
+    .join(" ");
+  return `<${element.tagName.toLowerCase()}${attribute ? ` ${attribute}` : ""}>`;
+}
+
+/** Nur fuer Tests. */
+export const nurFuerTests = { beschreibeFehlerwert };
 
 /** Nur fuer Tests. */
 export function setzeBrowserFehlerZurueck() {

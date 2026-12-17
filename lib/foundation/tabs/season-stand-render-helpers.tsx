@@ -159,6 +159,10 @@ export function getRosterEntryDisplayMarketValue(
   player?: Player | null,
 ) {
   const economy = resolvePlayerEconomyContract({ playerId: player?.id ?? null, player, rosterEntry: entry ?? null });
+  // EIN MARKTWERT (Chris 16.12.): der live aus den Attributen berechnete des Spielers, dieselbe Zahl wie `getPlayerDisplayMarketValue`.
+  // `entry.currentValue` ist nur eine Abschrift vom Kauf-/Drafttag und läuft dem Spieler hinterher (am Live-Abbild wich sie bei 426 von
+  // 439 Kaderspielern ab); sie gilt nur noch, wenn es den Spieler selbst nicht gibt.
+  if (economy.marketValue != null && player) return economy.marketValue;
   return (
     normalizeVisibleRosterMoney(entry?.currentValue ?? entry?.purchasePrice ?? null, economy.marketValue) ??
     economy.marketValue ??

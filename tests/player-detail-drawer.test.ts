@@ -1227,7 +1227,7 @@ describe("player detail drawer", () => {
     expect(data?.contractLength).toBe(3);
     expect(data?.contractLengthSource).toBe("active_contract");
     expect(data?.transferContext.currentValue).toBe(72.57);
-    expect(data?.transferContext.expectedSellValue).toBe(72.57);
+    expect(data?.transferContext.expectedSellValue).toBe(72.13); // eigener Spieler: VK aus buildExpectedSellValueForRosterEntry (#2440), nicht der Marktwert
     expect(data?.economyCompare?.legacyMarketValue).toBe(72.57);
     expect(data?.economyCompare?.calculatedMarketValue).not.toBeNull();
     expect(data?.economyCompare?.calculationBreakdown.marketValueBaseOffset).toBe(0);
