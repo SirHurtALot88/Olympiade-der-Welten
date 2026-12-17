@@ -70,7 +70,7 @@ describe("Woche, Monat und Tagesbeginn", () => {
     expect(month.count).toBe(2);
     expect(month.revenue).toBe(20);
     expect(month.margin).toBeCloseTo(0.3, 5);
-    expect(week.days).toBe(3);
+    expect(week.days).toBe(7);
     // Rohertrag (DB I) nur über Bestellungen mit Gewinn/EK: a (10 − 4) + b (10 − 4)
     expect(week.gross).toBeCloseTo(12, 5);
     expect(month.days).toBe(2);

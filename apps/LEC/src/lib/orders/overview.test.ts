@@ -54,11 +54,11 @@ describe("todoEntries", () => {
 });
 
 describe("topSellersThisWeek", () => {
-  it("ab Montag, nach Stück, dann Umsatz", () => {
+  it("letzte 7 Tage, nach Stück, dann Umsatz", () => {
     const orders = [
       order("a", "2026-12-05T10:00:00Z", [item({ title: "YS18-DE001 3x Marshmallon", articleId: "m", qty: 2, line: { revenue: 9 } })]),
       order("b", "2026-12-01T10:00:00Z", [item({ title: "YS18-DE001 3x Marshmallon", articleId: "m", qty: 1, line: { revenue: 4.5 } }), item({ title: "RA03-DE009 Ash", articleId: "ash", qty: 3, line: { revenue: 118 } })]),
-      order("c", "2026-11-29T10:00:00Z", [item({ title: "Z-DE001 Alt", articleId: "z", qty: 9 })]),
+      order("c", "2026-11-28T10:00:00Z", [item({ title: "Z-DE001 Alt", articleId: "z", qty: 9 })]),
     ];
     const top = topSellersThisWeek(orders, "2026-12-05");
     expect(top.map((x) => x.key)).toEqual(["ash", "m"]);

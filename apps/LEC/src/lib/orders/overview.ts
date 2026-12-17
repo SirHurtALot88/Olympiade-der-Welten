@@ -1,4 +1,4 @@
-import { dayKey, weekStartKey, type DayGroup } from "./days";
+import { dayKey, last7StartKey, type DayGroup } from "./days";
 import { kartenName } from "../reorder/radar";
 import type { OrderView } from "./view";
 
@@ -79,9 +79,9 @@ export interface TopSeller {
   orders: number;
 }
 
-/** Meistverkaufte Artikel seit Montag dieser Woche: nach Stückzahl, dann Umsatz. */
+/** Meistverkaufte Artikel der letzten 7 Tage inklusive heute: nach Stückzahl, dann Umsatz. */
 export function topSellersThisWeek(orders: OrderView[], today: string, limit = 5): TopSeller[] {
-  return topSellersSince(orders, weekStartKey(today), limit, "qty");
+  return topSellersSince(orders, last7StartKey(today), limit, "qty");
 }
 
 /** Umsatzstärkste Artikel seit dem 1. des Monats (Widget, Chris 07.12.2026: „nach Euro und pro Monat“). */
