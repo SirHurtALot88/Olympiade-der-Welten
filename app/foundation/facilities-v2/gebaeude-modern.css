@@ -178,6 +178,7 @@
 .geb-frei__bal u { background: repeating-linear-gradient(135deg, rgba(255, 96, 88, .5) 0 3px, transparent 3px 6px); margin-left: auto; }
 .geb-frei p { margin: calc(var(--u) * .35) 0 0; font-size: calc(var(--u) * .88); line-height: 1.3; color: var(--bc-leise); }
 .geb-frei p b { color: var(--bc-creme); }
+.geb-frei__grund { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .geb-bf { padding: calc(var(--u) * .7) calc(var(--u) * 1); border-top: 1px solid var(--bc-linie-2); background: #080b11; display: grid; gap: calc(var(--u) * .4); flex: none; }
 .geb-bf .bc-btn--haupt { width: 100%; }
 .geb-radar-kopf { margin-bottom: calc(var(--u) * .3); }

@@ -1,7 +1,11 @@
 /**
  * DIE Rang-Skala für „Bestwert → Schlusslicht" (Muster 2 des UI-Umbaus, Paket F2).
  *
- * Theme-FEST: Gold → good → warn → risk. Vorher stand das Spitzenviertel auf
+ * Seit 16.12. (Chris, 10/20/40/20/10 für die ganze App, `stufen-farbe.ts`): elite (blau, oberste 10 %) → good (grün, 20 %) →
+ * mid (gelb, 40 %) → warn (orange, 20 %) → risk (rot, unterste 10 %). Der Rest dieses Kommentars beschreibt den Grund der
+ * Theme-Festigkeit; die frühere Spitze „Gold" und die Viertel sind abgelöst.
+ *
+ * Theme-FEST: Vorher stand das Spitzenviertel auf
  * `accent` — mit rotem Team-Theme sahen Rang 1 (accent = Teamrot) und Rang 31
  * (risk = Rot) gleich aus. Bedeutungsfarben dürfen deshalb NIE aus der
  * Teamfarbe kommen: `accent` fliegt aus jeder Skala, die auch `risk` enthält.
@@ -14,22 +18,20 @@
  * zwei ähnliche.
  */
 
+import { stufeAusAnteil } from "@/lib/foundation/stufen-farbe";
+
 /** Ton der Rang-Skala. Bewusst OHNE `accent` — siehe Kopfkommentar. */
-export type QuartileTone = "gold" | "good" | "warn" | "risk" | "neutral";
+export type QuartileTone = "elite" | "good" | "mid" | "warn" | "risk" | "neutral";
 
 /**
- * Ton nach Position im Feld: Rang 1 = Bestwert.
- * Spitzenviertel Gold, dann good/warn/risk je Viertel.
+ * Ton nach Position im Feld: Rang 1 = Bestwert. Anteil = Zahl strikt besserer Plätze durch Feldgröße.
  */
 export function getQuartileRankTone(rank: number | null | undefined, fieldSize: number): QuartileTone {
   if (rank == null || !Number.isFinite(rank) || rank < 1 || fieldSize <= 1) {
     return "neutral";
   }
-  const ratio = (rank - 1) / (fieldSize - 1);
-  if (ratio <= 1 / 4) return "gold";
-  if (ratio <= 1 / 2) return "good";
-  if (ratio <= 3 / 4) return "warn";
-  return "risk";
+  const farbe = stufeAusAnteil((rank - 1) / fieldSize);
+  return farbe === "blau" ? "elite" : farbe === "gruen" ? "good" : farbe === "gelb" ? "mid" : farbe === "orange" ? "warn" : "risk";
 }
 
 /**

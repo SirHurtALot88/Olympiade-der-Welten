@@ -55,7 +55,6 @@ import {
   type StehtAufDemSpiel,
   teileNachLiga,
   mitLigaRang,
-  sortiereNachSpielplan,
   bereichsPunkteAusDuellen,
   ZONEN_MARKE_ENDE,
   ZONEN_TEXT,
@@ -63,8 +62,7 @@ import {
 } from "@/lib/season/saisonstand-modern-logik";
 import type { SpieltagsPaarung, SpieltagsUebersicht } from "@/lib/foundation/season-matchday-fixtures-overview";
 import "./saisonstand-modern.css";
-import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
-import { KlasseIkon } from "@/app/foundation/ClassIcon";
+import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 
 type Zeile = SeasonV2StandingsRow;
 type Ansicht = "tabelle" | "matrix" | "verlauf" | "spieltage" | "bestenliste";
@@ -150,7 +148,6 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     teamBilanzByTeamId,
     teamFormCardBonusByTeamId,
     teamStrengthRankByTeamId,
-    spielplanDisziplinen,
     teamStrengthValueByTeamId,
     topPlayers,
     disciplineLeaders,
@@ -609,10 +606,6 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
 
   /* ------------------------------ Teamkarte ------------------------------ */
   const kartenLiga = ligaDerZeile(kartenTeam);
-  const kartenKader = useMemo(
-    () => [...(kartenTeam?.hoverKader ?? [])].sort((a, b) => (b.ovr ?? -1) - (a.ovr ?? -1)).slice(0, 4),
-    [kartenTeam],
-  );
   const staerkeInLiga = useCallback(
     (teamId: string, catalogId: string): number | null => {
       const gruppe = ligaDerZeile(standingsRows.find((z) => z.teamId === teamId) ?? null);
@@ -647,49 +640,20 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
           <div className="ssm-karte__name">{kartenTeam.teamName}</div>
           <div className="ssm-karte__sub">
             {kartenTeam.gmName ? <>GM {kartenTeam.gmName} · </> : null}
-            {hatLiga && kartenTeam.leagueTier ? (kartenTeam.leagueTier === "liga1" ? "Liga 1" : "Liga 2") : "Liga"} · {lagesatz(kartenTeam, kartenLiga)}
+            {hatLiga && kartenTeam.leagueTier ? (kartenTeam.leagueTier === "liga1" ? "Liga 1" : "Liga 2") : "Liga"}
+            {/* Die Lage in einem Satz steht im Kopf, wenn es das eigene Team ist: hier nur, wenn ein fremdes Team offen ist. */}
+            {kartenTeam.teamId !== eigene?.teamId ? <> · {lagesatz(kartenTeam, kartenLiga)}</> : null}
           </div>
         </div>
       </div>
       <dl className="ssm-karte__zahlen">
         <div><dt>Rang</dt><dd className="bc-t">{kartenTeam.rank ?? "–"}</dd></div>
         <div><dt>Punkte</dt><dd className="bc-t">{zahl(kartenTeam.points)}</dd></div>
-        <div className="ssm-karte__sun"><dt>{BILANZ_KOPF}</dt><dd className="bc-t">{teamBilanzByTeamId?.get(kartenTeam.teamId) ? formatiereBilanz(teamBilanzByTeamId.get(kartenTeam.teamId)!) : "–"}</dd></div>
-        {hatVerhaeltnis ? <div><dt>Verh.</dt><dd className="bc-t">{kartenTeam.verhaeltnis == null ? "–" : <Delta wert={kartenTeam.verhaeltnis} nk={1} />}</dd></div> : null}
         {formPunkteVon(kartenTeam.teamId) ? (
           <div data-bc-tip="Noch nicht eingesetzte Formpunkte (Pluskarten) von allen der Saison; ungespielte verfallen am Saisonende"><dt>Formpkt.</dt><dd className="bc-t">{zahl(formPunkteVon(kartenTeam.teamId)!.remainingPositive)} / {zahl(formPunkteVon(kartenTeam.teamId)!.poolPositive)}</dd></div>
         ) : null}
       </dl>
       {stehtBlock(stehtAuf)}
-      {kartenKader.length > 0 ? (
-        <section className="ssm-karte__block">
-          <h3 className="bc-gk">Beste Spieler im Kader</h3>
-          {kartenKader.map((s) => (
-            <button key={s.playerId} type="button" className="ssm-spieler" onClick={() => onOpenPlayer(s.playerId)}>
-              <Portrait name={s.name} url={s.portraitUrl} />
-              <span className="ssm-spieler__name">{s.name}</span>
-              <span className="ssm-spieler__kl"><KlasseIkon klasse={s.className} size="1.05em" />{s.className ?? ""}</span>
-              <strong className="bc-t">{s.ovr != null ? Math.round(s.ovr) : "–"}</strong>
-            </button>
-          ))}
-        </section>
-      ) : null}
-      <section className="ssm-karte__block">
-        <h3 className="bc-gk">Disziplinen · Punkte und Kaderstärke</h3>
-        <div className="ssm-kacheln">
-          {sortiereNachSpielplan(SEASON_DISCIPLINE_AREA_GROUPS_IN_STANDARD_ORDER.flatMap((g) => g.keys), (k) => SEASON_DISCIPLINE_KEY_TO_CATALOG_ID[k], spielplanDisziplinen).map((key) => {
-            const punkte = disziplinWert(kartenTeam, key);
-            const stark = staerkeInLiga(kartenTeam.teamId, SEASON_DISCIPLINE_KEY_TO_CATALOG_ID[key]);
-            return (
-              <span key={key} className="ssm-kachel" data-bc-tip={`${SEASON_DISCIPLINE_LABELS[key]}: ${punkte == null ? "noch nicht gespielt" : `${zahl(punkte)} Punkte`}${stark ? `, Kaderstärke Platz ${stark}` : ""}`}>
-                <b>{getDisciplineIconSrc(SEASON_DISCIPLINE_KEY_TO_CATALOG_ID[key], null) ? <DisziplinIkon disciplineId={SEASON_DISCIPLINE_KEY_TO_CATALOG_ID[key]} label={SEASON_DISCIPLINE_LABELS[key]} size="1.6em" rand="0" /> : SEASON_DISCIPLINE_LABELS[key]}</b>
-                <strong className="bc-t">{zahl(punkte)}</strong>
-                <em className="bc-t">{stark ? `#${stark}` : ""}</em>
-              </span>
-            );
-          })}
-        </div>
-      </section>
       <div className="ssm-karte__fuss">
         <button type="button" className="bc-btn" onClick={() => onOpenTeam(kartenTeam.teamId)}><BcIcon name="team" /> Teamprofil</button>
       </div>
@@ -1264,9 +1228,8 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   };
   const showdown = hatShowdown ? (
     <div className="ssm-showdown" data-testid="ssm-showdown">
-      <h3 className="bc-gk">{naechsterSpieltag?.label ?? "Nächster Spieltag"} · Kaderstärke der Disziplin</h3>
+      <h3 className="bc-gk" title="Balken = Verhältnis der Kaderstärke beider Teams (Top-6-Eignung der Disziplin), kein Ergebnis und keine Prognose.">{naechsterSpieltag?.label ?? "Nächster Spieltag"} · Kaderstärke der Disziplin</h3>
       {showdownPaarungen.map(({ tag, paarung }) => showdownKarte(tag, paarung))}
-      <p className="ssm-fussnote">Balken = Verhältnis der Kaderstärke beider Teams (Top-6-Eignung der Disziplin), kein Ergebnis und keine Prognose.</p>
       {eigene ? stehtBlock(stehtAufDemSpiel(eigene, ligaDerZeile(eigene), isSeasonEnded ? 0 : verbleibend)) : null}
     </div>
   ) : null;
