@@ -15,7 +15,6 @@
  * Ansetzungen, Pods), D Disziplin-Matrix, E Saisonverlauf, F „Was auf dem Spiel steht" und Matchwinner.
  * NICHT gebaut (keine Datenquelle oder offen): G Zeitregler, Papierform-Prozent, Rekorde, Spieler-Form.
  */
-import { WERTUNGS_MODUS_MARKE, wertungsModusAnzeige } from "@/lib/resolve/wertungs-modus";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 
 import { BcHero, BcIcon, BcMarke, BcPanel, BcSeg, BcSheet, BcTable, type BcTableColumn } from "@/components/foundation/broadcast";
@@ -60,12 +59,12 @@ import {
   ZONEN_TEXT,
   type LigaAnsicht,
 } from "@/lib/season/saisonstand-modern-logik";
-import type { SpieltagsPaarung, SpieltagsUebersicht } from "@/lib/foundation/season-matchday-fixtures-overview";
+import type { SpieltagsPaarung } from "@/lib/foundation/season-matchday-fixtures-overview";
 import "./saisonstand-modern.css";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 
 type Zeile = SeasonV2StandingsRow;
-type Ansicht = "tabelle" | "matrix" | "verlauf" | "spieltage" | "bestenliste";
+type Ansicht = "tabelle" | "matrix" | "verlauf" | "bestenliste";
 type Satz = "sport" | "verein";
 type SortKey = "rank" | "team" | "verh" | "points" | "pow" | "spe" | "men" | "soc" | "kader" | "mw" | "cash" | "sponsor" | "salary" | "gebaeude" | "transfer" | "guv" | "formRest" | "injuries" | "bew" | "sun" | "form" | "abst";
 
@@ -190,9 +189,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     }
   };
   const [verlaufModus, setVerlaufModus] = useState<"rang" | "punkte">("rang");
-  const [gewaehlterSpieltag, setSpieltagId] = useState<string | null>(null);
   const [kontextTab, setKontextTab] = useState<"karte" | "showdown">("karte");
-  const [spieltagModus, setSpieltagModus] = useState<"ergebnisse" | "ansetzungen">("ergebnisse");
 
   // Die Liga des eigenen Teams ist der Einstieg; ohne Liga-Zuordnung gibt es nur „gesamt".
   const aktiveLiga: LigaAnsicht = !hatLiga ? "gesamt" : (liga ?? (eigene?.leagueTier === "liga2" ? "liga2" : eigene?.leagueTier === "liga1" ? "liga1" : "liga1"));
@@ -261,16 +258,6 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   // Das Feld-Rennen-Ledger kennt nur GEWERTETE Spieltage (`getMatchdaySummaryOptions`), die Spieltags-
   // Liste alle der Saison — sonst stünde mitten in der Saison „Endstand" und „Noch 0 Spieltage".
   const gesamtSpieltage = Math.max(spieltagListe.length, verlauf ? verlauf.spieltage.length : 0);
-
-  // Gewählter Spieltag, sonst der letzte gespielte (vom Host vorgerechnet) — abgeleitet, kein Effekt.
-  const spieltagId = spieltage?.verfuegbar
-    ? (gewaehlterSpieltag != null && spieltage.matchdayOptions.some((o) => o.id === gewaehlterSpieltag) ? gewaehlterSpieltag : spieltage.defaultMatchdayId)
-    : null;
-
-  const uebersicht: SpieltagsUebersicht | null = useMemo(() => {
-    if (!spieltage?.verfuegbar || !spieltagId) return null;
-    return spieltage.getUebersicht(spieltagId);
-  }, [spieltage, spieltagId]);
 
   // Nur für den Kopf: der nächste Gegner des eigenen Teams. Eine Übersicht, nicht zwanzig.
   const naechsterGegner = useMemo(() => {
@@ -859,158 +846,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     );
   })();
 
-  /* ------------------------------ Spieltage ------------------------------ */
   const teamKurz = (id: string) => standingsRows.find((z) => z.teamId === id);
-  const paarungsKarte = (p: SpieltagsPaarung, u: SpieltagsUebersicht) => {
-    const heim = teamKurz(p.homeTeamId);
-    const gast = teamKurz(p.awayTeamId);
-    const gesamtH = p.disziplinen.reduce((s, d) => s + (d.punkteHeim ?? 0), 0);
-    const gesamtG = p.disziplinen.reduce((s, d) => s + (d.punkteGast ?? 0), 0);
-    const eigenSpiel = heim?.isSelected || gast?.isSelected;
-    return (
-      <article key={p.fixtureId} className={`ssm-paarung${eigenSpiel ? " is-eigene" : ""}`} data-testid="ssm-paarung">
-        <header className="ssm-paarung__kopf">
-          <button type="button" className="ssm-paarung__team" onClick={() => heim && waehleTeam(heim.teamId)}>
-            {heim ? <Wappen zeile={heim} /> : null}<span>{heim?.teamName ?? p.homeTeamId}</span>
-          </button>
-          <strong className="ssm-paarung__erg bc-t">{p.gespielt ? `${gesamtH} : ${gesamtG}` : "–:–"}</strong>
-          <button type="button" className="ssm-paarung__team ssm-paarung__team--gast" onClick={() => gast && waehleTeam(gast.teamId)}>
-            <span>{gast?.teamName ?? p.awayTeamId}</span>{gast ? <Wappen zeile={gast} /> : null}
-          </button>
-        </header>
-        {p.istRueckspiel && p.hinspielMatchdayLabel ? <div className="ssm-paarung__hin">Rückspiel · Hinspiel {p.hinspielMatchdayLabel}</div> : null}
-        {p.disziplinen.map((d) => {
-          const pod = d.resolutionSource === "mini_dm_pod" || d.miniDmPodIdHeim != null;
-          const ergebnis = !d.gespielt
-            ? "–"
-            : pod
-              ? `${u.miniDmPods.find((m) => m.podId === d.miniDmPodIdHeim)?.mitglieder.find((m) => m.teamId === p.homeTeamId)?.platz ?? "–"}. / ${u.miniDmPods.find((m) => m.podId === d.miniDmPodIdGast)?.mitglieder.find((m) => m.teamId === p.awayTeamId)?.platz ?? "–"}.`
-              : d.ergebnisNormiert
-                ? `${d.ergebnisNormiert[0]} : ${d.ergebnisNormiert[1]}`
-                : d.seiten
-                  ? `${zahl(d.seiten[0])} : ${zahl(d.seiten[1])}`
-                  : "";
-          const staerkeH = teamStrengthRankByTeamId?.get(p.homeTeamId)?.[d.disciplineId];
-          const staerkeG = teamStrengthRankByTeamId?.get(p.awayTeamId)?.[d.disciplineId];
-          return (
-            <div key={d.disciplineId} className="ssm-paarung__disz">
-              <span className="ssm-paarung__dn">
-                {d.disciplineName}
-                {d.occurrenceInSeason ? <em> · {d.occurrenceInSeason}. Durchgang</em> : null}
-                {/* WERTUNGSMODUS (28.11., lib/resolve/wertungs-modus.ts): dieselbe Marke wie Einsatzliste und Arena. */}
-                {d.wertungsModus ? (
-                  <em className={`ssm-modus is-${d.wertungsModus}`} data-testid="ssm-wertungsmodus" data-bc-tip={wertungsModusAnzeige(d.disciplineId, d.wertungsModus)?.erklaerung ?? undefined}>
-                    {" · "}{WERTUNGS_MODUS_MARKE[d.wertungsModus]}
-                  </em>
-                ) : null}
-              </span>
-              {!d.gespielt && staerkeH && staerkeG ? (
-                (() => {
-                  const pod = d.resolutionSource === "mini_dm_pod" || d.miniDmPodIdHeim != null || d.miniDmPodIdGast != null;
-                  const anteil = pod ? null : kaderStaerkeAnteil(teamStrengthValueByTeamId?.get(p.homeTeamId)?.[d.disciplineId], teamStrengthValueByTeamId?.get(p.awayTeamId)?.[d.disciplineId]);
-                  return anteil != null ? (
-                    <span className="ssm-paarung__st ssm-paarung__st--balken" data-bc-tip={`Kaderstärke ${d.disciplineName}: Rang ${staerkeH} gegen Rang ${staerkeG} — Verhältnis, kein Ergebnis`}>
-                      <span className="ssm-wb"><i style={{ width: `${anteil}%` }} /></span><span className="bc-t">{anteil} %</span>
-                    </span>
-                  ) : (
-                    <span className="ssm-paarung__st" data-bc-tip="Stärke-Rang der Kader in dieser Disziplin (1 = stärkster Kader)">#{staerkeH} gg. #{staerkeG}</span>
-                  );
-                })()
-              ) : null}
-              <span className="ssm-paarung__pkt bc-t">{d.gespielt ? `${d.punkteHeim ?? 0}:${d.punkteGast ?? 0}` : ""}</span>
-              <span className="ssm-paarung__wert bc-t">{ergebnis}</span>
-            </div>
-          );
-        })}
-      </article>
-    );
-  };
-
-  const zeigeAlle = spieltagModus === "ergebnisse" || (uebersicht?.paarungen.every((p) => p.gespielt) ?? true);
-  const waehleSpieltagModus = (modus: "ergebnisse" | "ansetzungen") => {
-    setSpieltagModus(modus);
-    if (modus === "ansetzungen" && naechsterSpieltag) setSpieltagId(naechsterSpieltag.id);
-  };
-  // Saisonpause: kleine Marke zwischen Spieltag 10 und 11, hervorgehoben an den zwei Spieltagen daneben.
-  const pauseInfo = spieltage?.verfuegbar ? spieltage.pause ?? null : null;
-  const pauseNaehe = pauseInfo != null && spieltagId != null && (() => {
-    const nr = spieltagListe.findIndex((o) => o.id === spieltagId) + 1;
-    return nr === pauseInfo.nachSpieltag || nr === pauseInfo.nachSpieltag + 1;
-  })();
-  const pauseMarke = pauseInfo ? (
-    <div className={`ssm-pause${pauseInfo.gebucht ? " is-gebucht" : ""}${pauseNaehe ? " is-nah" : ""}`} data-testid="ssm-pause">
-      <span className="ssm-pause__p" aria-hidden="true">P</span>
-      <span className="ssm-pause__t">
-        <b>Pause · Regeneration</b> zwischen Spieltag {pauseInfo.nachSpieltag} und {pauseInfo.nachSpieltag + 1}
-        {pauseInfo.gebucht ? " — gebucht: alle haben einen spielfreien Spieltag erholt." : " — alle erholen sich einen spielfreien Spieltag."}
-        {" "}Kein Spieltag, keine Wertung.
-      </span>
-    </div>
-  ) : null;
-  const spieltageAnsicht = !spieltage?.verfuegbar ? (
-    <BcPanel className="ssm-tafel" titel="Spieltage"><div className="ssm-leer" data-testid="ssm-spieltage-leer">Für diesen Spielstand gibt es keinen Spielplan mit Duellen.</div></BcPanel>
-  ) : (
-    <BcPanel
-      className="ssm-tafel"
-      titel={<HausZahl text={spieltagListe.find((o) => o.id === spieltagId)?.label ?? "Spieltage"} />}
-      kopfInhalt={
-        <span className="ssm-tagwahl" role="group" aria-label="Spieltag wählen">
-          <button type="button" className="bc-btn bc-btn--klein" aria-label="Spieltag davor" disabled={!spieltagId || spieltagListe.findIndex((o) => o.id === spieltagId) <= 0}
-            onClick={() => setSpieltagId(spieltagListe[Math.max(0, spieltagListe.findIndex((o) => o.id === spieltagId) - 1)]?.id ?? null)}><BcIcon name="links" /></button>
-          <button type="button" className="bc-btn bc-btn--klein" aria-label="Spieltag danach" disabled={!spieltagId || spieltagListe.findIndex((o) => o.id === spieltagId) >= spieltagListe.length - 1}
-            onClick={() => setSpieltagId(spieltagListe[Math.min(spieltagListe.length - 1, spieltagListe.findIndex((o) => o.id === spieltagId) + 1)]?.id ?? null)}><BcIcon name="rechts" /></button>
-        </span>
-      }
-      aktionen={<BcSeg ariaLabel="Spieltag-Modus" wert={spieltagModus} onWahl={waehleSpieltagModus} optionen={[{ id: "ergebnisse", label: "Ergebnisse" }, { id: "ansetzungen", label: "Ansetzungen" }]} />}
-      bodyClassName="ssm-spieltage"
-    >
-      {pauseMarke}
-      {!uebersicht ? (
-        <div className="ssm-leer">Kein Spieltag gewählt.</div>
-      ) : (
-        <>
-          {!zeigeAlle ? null : spieltagModus === "ansetzungen" ? (
-            <div className="ssm-leer">Dieser Spieltag ist gespielt. Die Ansetzungen zeigen die Paarungen, solange sie offen sind.</div>
-          ) : null}
-          <div className={`ssm-spalten${aktiveLiga === "gesamt" && hatLiga ? " is-zwei" : ""}`}>
-            {(aktiveLiga === "gesamt" || !hatLiga ? (["liga1", "liga2", "ohne"] as const) : ([aktiveLiga] as const)).map((tier) => {
-              const liste = uebersicht.paarungen.filter((p) => (tier === "ohne" ? !p.leagueTier : p.leagueTier === tier)).filter((p) => zeigeAlle || !p.gespielt);
-              if (liste.length === 0) return null;
-              return (
-                <section key={tier} className="ssm-spalte">
-                  {hatLiga ? <h3 className="bc-gk">{tier === "liga1" ? "Liga 1" : tier === "liga2" ? "Liga 2" : "Ohne Liga"}</h3> : null}
-                  {liste.map((p) => paarungsKarte(p, uebersicht))}
-                </section>
-              );
-            })}
-          </div>
-          {uebersicht.miniDmPods.length > 0 ? (
-            <section className="ssm-pods" data-testid="ssm-pods">
-              <h3 className="bc-gk">Vierer-Pods</h3>
-              <div className="ssm-pods__raster">
-                {uebersicht.miniDmPods.map((pod) => (
-                  <article key={pod.podId} className="ssm-pod">
-                    <header>{pod.disciplineName}{pod.leagueTier ? ` · ${pod.leagueTier === "liga1" ? "Liga 1" : "Liga 2"}` : ""}</header>
-                    {pod.mitglieder.map((m) => {
-                      const t = teamKurz(m.teamId);
-                      return (
-                        <div key={m.teamId} className={`ssm-pod__zeile${t?.isSelected ? " is-eigene" : ""}`}>
-                          <span className="bc-t">{m.platz ?? "–"}.</span>
-                          <span>{t?.teamName ?? m.teamId}</span>
-                          <span className="bc-t">{m.teamPoints != null ? `${m.teamPoints} Pkt` : ""}</span>
-                        </div>
-                      );
-                    })}
-                  </article>
-                ))}
-              </div>
-            </section>
-          ) : null}
-        </>
-      )}
-    </BcPanel>
-  );
-
   /* ------------------------------ Bestenliste ------------------------------ */
   const teamCode = (id: string) => standingsRows.find((z) => z.teamId === id)?.teamCode ?? "";
   const bestenliste = (
@@ -1154,7 +990,6 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     { id: "tabelle", label: "Tabelle" },
     { id: "matrix", label: "Disziplin-Matrix" },
     { id: "verlauf", label: "Saisonverlauf" },
-    { id: "spieltage", label: "Spieltage" },
     { id: "bestenliste", label: "Bestenliste" },
   ];
 
@@ -1263,7 +1098,6 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
           {ansicht === "tabelle" ? tabelle : null}
           {ansicht === "matrix" ? matrix : null}
           {ansicht === "verlauf" ? verlaufAnsicht : null}
-          {ansicht === "spieltage" ? spieltageAnsicht : null}
           {ansicht === "bestenliste" ? bestenliste : null}
         </div>
         {kontext}

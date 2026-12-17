@@ -5,10 +5,10 @@
  */
 .rk {
   --rk-u: clamp(12px, min(1.22vh, 0.78vw), 21px);
-  --rk-pow: #e8695c;
-  --rk-spe: #5fcf8f;
-  --rk-men: #62a6ec;
-  --rk-soc: #f0c35a;
+  --rk-pow: var(--bereich-pow);
+  --rk-spe: var(--bereich-spe);
+  --rk-men: var(--bereich-men);
+  --rk-soc: var(--bereich-soc);
   --rk-silber: #c9d2de;
   --rk-ges: var(--bc-gold);
   position: relative;

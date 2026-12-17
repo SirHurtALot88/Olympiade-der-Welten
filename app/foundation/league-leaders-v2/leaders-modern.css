@@ -5,10 +5,10 @@
  */
 .ld {
   --ld-u: clamp(12px, min(1.22vh, 0.78vw), 21px);
-  --ld-pow: #e8695c;
-  --ld-spe: #5fcf8f;
-  --ld-men: #62a6ec;
-  --ld-soc: #f0c35a;
+  --ld-pow: var(--bereich-pow);
+  --ld-spe: var(--bereich-spe);
+  --ld-men: var(--bereich-men);
+  --ld-soc: var(--bereich-soc);
   --ld-silber: #c9d2de;
   position: relative;
   display: flex;

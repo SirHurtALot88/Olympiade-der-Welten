@@ -34,14 +34,15 @@
   --heat-danger-light-text: #25100e;
   --heat-danger-bg: var(--heat-red-dark);
   --heat-danger-text: #fff0ed;
-  --axis-pow: #d6574d;
-  --axis-pow-soft: rgba(211, 83, 72, 0.16);
-  --axis-spe: #2f7fd4;
-  --axis-spe-soft: rgba(47, 127, 212, 0.16);
-  --axis-men: #b08a2d;
-  --axis-men-soft: rgba(176, 138, 45, 0.16);
-  --axis-soc: #5f8f59;
-  --axis-soc-soft: rgba(95, 143, 89, 0.16);
+  /* Bereichsfarben (Chris, 16.12.): Power rot, Speed grün, Mental blau, Social gold, überall dieselben Töne; Quelle --bereich-* (unten, :root). */
+  --axis-pow: var(--bereich-pow);
+  --axis-pow-soft: color-mix(in srgb, var(--bereich-pow) 16%, transparent);
+  --axis-spe: var(--bereich-spe);
+  --axis-spe-soft: color-mix(in srgb, var(--bereich-spe) 16%, transparent);
+  --axis-men: var(--bereich-men);
+  --axis-men-soft: color-mix(in srgb, var(--bereich-men) 16%, transparent);
+  --axis-soc: var(--bereich-soc);
+  --axis-soc-soft: color-mix(in srgb, var(--bereich-soc) 16%, transparent);
   --season-row-base: rgba(43, 43, 43, 0.98);
   --season-row-alt: rgba(50, 51, 55, 0.98);
 }
@@ -36740,10 +36741,10 @@ button.foundation-team-portrait-card {
   background: rgba(255, 255, 255, 0.06);
 }
 
-.home-v2-axis-row .is-pow { color: #ff7a7a; }
-.home-v2-axis-row .is-spe { color: #76d7ff; }
-.home-v2-axis-row .is-men { color: #ffd054; }
-.home-v2-axis-row .is-soc { color: #9dff8d; }
+.home-v2-axis-row .is-pow { color: var(--bereich-pow); }
+.home-v2-axis-row .is-spe { color: var(--bereich-spe); }
+.home-v2-axis-row .is-men { color: var(--bereich-men); }
+.home-v2-axis-row .is-soc { color: var(--bereich-soc); }
 
 .home-v2-stars {
   display: inline-flex;
@@ -40754,10 +40755,10 @@ button.foundation-team-portrait-card {
   /* Gemeinsamer Fokus-Ring (zusammen mit outline-offset: 2px angewandt) */
   --nl-focus-ring: 2px solid var(--nl-accent);
   /* Achsen (Spiel-Identität) */
-  --nl-pow: #ff6b6b;
-  --nl-spe: #57d08a;
-  --nl-men: #5b9bff;
-  --nl-soc: #e6b455;
+  --nl-pow: var(--bereich-pow);
+  --nl-spe: var(--bereich-spe);
+  --nl-men: var(--bereich-men);
+  --nl-soc: var(--bereich-soc);
   /* Semantik (bewusst getrennt vom Accent) */
   --nl-good: #4cc56b;
   --nl-warn: #e0a53a;
@@ -69915,6 +69916,8 @@ button.foundation-team-portrait-card {
 
 /* Stufenfarbe (Chris, 07.12.): blau > grün > gelb > orange > rot, EINE Skala für Spielerliste, Markt, Draft, Vergleich, Scouting.
    Nur die Textfarbe; die gestrichelte Kante verdeckter Werte bleibt (Kante nimmt die Farbe mit). Quelle: lib/foundation/stufen-farbe.ts */
+/* BEREICHSFARBEN (Chris, 16.12.): Power rot, Speed grün, Mental blau, Social gold; jede Seite liest diese Tokens (Wächter tests/bereichsfarben-eine-palette.test.ts). -hell für dunkle Overlays. */
+:root { --bereich-pow: #e8695c; --bereich-spe: #5fcf8f; --bereich-men: #62a6ec; --bereich-soc: #f0c35a; --bereich-pow-hell: #ff8b86; --bereich-spe-hell: #a8e7aa; --bereich-men-hell: #a9ccff; --bereich-soc-hell: #ffd987; }
 /* EINE Palette (Chris, 16.12.): jede Stufenfarbe der App (Listen, Depth Chart, Legenden) liest diese fünf Tokens, kein eigener Hex-Wert. */
 :root { --stufe-blau: #4da3ff; --stufe-gruen: #62d394; --stufe-gelb: #f2d544; --stufe-orange: #f2a03d; --stufe-rot: #ff6058; }
 .sf-blau { --sf-farbe: var(--stufe-blau); }

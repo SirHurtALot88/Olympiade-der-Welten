@@ -1,0 +1,90 @@
+"use client";
+
+/**
+ * DIE ANDEREN SPIELE (Mockup 17.12.): die uebrigen Paarungen des Spieltags in der Liga, je Disziplin eine Spalte. Das Spiel des Blick-Teams steht
+ * nicht noch einmal hier, es steht oben. Vor dem Spiel der Kaderstaerke-Rang beider Teams, danach Ergebnis (E1, Rohwert im Hover) oder Platz der
+ * Gruppe mit den Punkten. Gold: Teams aus der Tabellennaehe des Blick-Teams.
+ */
+import { rohText, type SpPaarung, type SpSlot, type SpTag } from "@/lib/foundation/spielplan-modell";
+
+import { DiszMarke, Wappen, type SpKontext } from "./spielplan-teile";
+
+function Zelle({ ctx, tag, p, slot }: { ctx: SpKontext; tag: SpTag; p: SpPaarung; slot: SpSlot }) {
+  const { modell } = ctx;
+  const sh = modell.wege.get(p.heim)?.[tag.nr - 1]?.seiten[slot.slot];
+  const sg = modell.wege.get(p.gast)?.[tag.nr - 1]?.seiten[slot.slot];
+  if (!tag.gewertet) {
+    const r = modell.rangStaerke[slot.disziplinId] ?? {};
+    const a = r[p.heim];
+    const b = r[p.gast];
+    return (
+      <span className="zw bc-t" data-bc-tip={`Kaderstärke-Rang beider Teams in ${slot.name} (Rang 1 ist der beste)`} tabIndex={0}>
+        <b className={a != null && b != null && a < b ? "vorn" : ""}>{a ?? "–"}.</b>
+        <i>gegen</i>
+        <b className={a != null && b != null && b < a ? "vorn" : ""}>{b ?? "–"}.</b>
+      </span>
+    );
+  }
+  const e = p.slots[slot.slot];
+  const punkte = `${sh?.punkte ?? 0} : ${sg?.punkte ?? 0} Punkte`;
+  return (
+    <span className="zw bc-t">
+      <span className="e" data-bc-tip={slot.pod ? "Platz in der Vierergruppe" : (rohText(e?.roh) ?? "Ergebnis 0 bis 10 je Seite")} tabIndex={0}>
+        {slot.pod ? `${sh?.platz ?? "–"}. / ${sg?.platz ?? "–"}.` : e?.e1 ? `${e.e1[0]} : ${e.e1[1]}` : "–"}
+      </span>
+      <small>{punkte}</small>
+    </span>
+  );
+}
+
+export default function SpielplanAndere({ ctx, tag, nahIds }: { ctx: SpKontext; tag: SpTag; nahIds: Set<string> }) {
+  const { modell } = ctx;
+  const paarungen = tag.paarungen.filter((p) => p.liga === ctx.liga && p.heim !== ctx.blickId && p.gast !== ctx.blickId);
+  const team = (id: string, gast: boolean, verl: boolean) => {
+    const t = modell.teamVon.get(id);
+    const nah = nahIds.has(id);
+    return (
+      <span className={`tm2${gast ? " g" : ""}${verl ? " verl" : ""}`}>
+        <span className={`tp bc-t${nah ? " nah" : ""}`} data-bc-tip={`Tabellenplatz heute${nah ? ". Gold: Team aus der Tabellennähe." : ""}`}>
+          {t?.tabellenRang != null ? `${t.tabellenRang}.` : ""}
+        </span>
+        <Wappen team={t} />
+        <b>{t?.name ?? id}</b>
+      </span>
+    );
+  };
+  return (
+    <section className={`spl-pan spl-andere${tag.gewertet ? " gew" : ""}`} data-testid="spielplan-paarungen">
+      <div className="kop">
+        <h2>Die anderen Spiele</h2>
+        <DiszMarke slot={tag.slots[0]} zusatz={String(tag.slots[0].spieler ?? "")} extra={tag.slots[0].pod ? "4ER" : undefined} />
+        {tag.gewertet ? <span className="gk">Punkte</span> : null}
+        <DiszMarke slot={tag.slots[1]} zusatz={String(tag.slots[1].spieler ?? "")} extra={tag.slots[1].pod ? "4ER" : undefined} />
+        <span className="gk r" data-bc-tip={tag.gewertet ? "Je Disziplin: Ergebnis 0 bis 10 (bei Vierergruppen der Platz), darunter die Punkte" : "Vor dem Spiel: Kaderstärke-Rang beider Teams in der Disziplin (Rang 1 ist der beste). Links spielt zu Hause."} tabIndex={0}>
+          {tag.gewertet ? "Ergebnis je Disziplin" : "Kaderstärke-Rang · links Heim"}
+        </span>
+      </div>
+      <div className="lst">
+        {paarungen.map((p) => {
+          const wh = modell.wege.get(p.heim)?.[tag.nr - 1]?.punkte ?? 0;
+          const wg = modell.wege.get(p.gast)?.[tag.nr - 1]?.punkte ?? 0;
+          return (
+            <div key={p.id} className="du" data-testid="spielplan-duell">
+              {team(p.heim, false, tag.gewertet && wh < wg)}
+              <Zelle ctx={ctx} tag={tag} p={p} slot={tag.slots[0]} />
+              {tag.gewertet ? (
+                <span className="su bc-t">
+                  {wh}
+                  <i>:</i>
+                  {wg}
+                </span>
+              ) : null}
+              <Zelle ctx={ctx} tag={tag} p={p} slot={tag.slots[1]} />
+              {team(p.gast, true, tag.gewertet && wg < wh)}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

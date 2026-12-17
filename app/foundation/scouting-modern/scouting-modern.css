@@ -6,10 +6,10 @@
 .scm {
   --scm-haus: var(--schrift-haus);
   --scm-zahl: var(--schrift-zahl);
-  --scm-pow: #ff8b86;
-  --scm-spe: #a8e7aa;
-  --scm-men: #a9ccff;
-  --scm-soc: #ffd987;
+  --scm-pow: var(--bereich-pow-hell);
+  --scm-spe: var(--bereich-spe-hell);
+  --scm-men: var(--bereich-men-hell);
+  --scm-soc: var(--bereich-soc-hell);
   position: relative;
   display: flex;
   flex-direction: column;

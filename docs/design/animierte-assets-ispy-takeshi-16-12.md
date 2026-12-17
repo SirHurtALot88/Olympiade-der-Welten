@@ -81,7 +81,7 @@ Wahrscheinlichkeit von Niete und Mimic, ihre Wertung und der Einbau ins Spiel. S
 
 ## 6. Ergebnis Welle 1 (16.12., freigegeben „Rest der Liste“, Grenze 30 Gen)
 
-Je Aufruf ein POST, jede Folge einzeln gesichtet. Verbrauch **19 Generationen** (14 Bestellungen, davon 5 Zweitversuche), alle Folgen 1 Gen außer dem Fegearm (224×176, 2 Gen). Bilder: `/mnt/project-files/anim-assets/<name>/` (Einzelbilder, Streifen, GIF), Gesamtbogen `kontaktbogen-pr1.png`, Verworfenes unter `verworfen/`.
+Je Aufruf ein POST, jede Folge einzeln gesichtet. Verbrauch **17 Generationen** (16 Bestellungen, davon 4 Zweitversuche), alle Folgen 1 Gen außer dem Fegearm (224×176, 2 Gen). Bilder: `/mnt/project-files/anim-assets/<name>/` (Einzelbilder, Streifen, GIF), Gesamtbogen `kontaktbogen-pr1.png`, Verworfenes unter `verworfen/`.
 
 | Asset | Ergebnis | Urteil |
 |---|---|---|
@@ -99,3 +99,75 @@ Je Aufruf ein POST, jede Folge einzeln gesichtet. Verbrauch **19 Generationen** 
 | **Band** (Gegenlauf) | Gummiband ohne Muster, Bewegung unsichtbar | **verworfen**, neues Startbild mit Latten in Welle 2 |
 
 Lehren: (1) Ein Leerrand (`pad`) um das Startbild gibt Effekten Platz (Mündungsfeuer); gemessen blieb die Kanone mit Rand (240×208, 12 Bilder) bei 1 Gen, der Fegearm (224×176, 16 Bilder) kostete 2 Gen. (2) „Bewegung beschreiben, nicht Aussehen“ stimmt: wo die Beschreibung Aussehen enthielt (Rätseltor), kamen Blitze statt Drehung. (3) Die Richtung des Effekts muss im Prompt stehen („am oberen rechten Ende des Rohrs“), sonst kommt er am falschen Ende heraus. (4) Ein Bild ohne Struktur (glattes Band) lässt sich nicht animieren, die Bewegung wäre nicht zu sehen. (5) Bereinigen über geänderte Pixel, nicht über Abstand der Bytes, sonst verschwinden dünne Teile wie der Hebel.
+
+## 7. Ergebnis Welle 2 und 3 (16.12., Freigabe Chris „bis 100 Gen“)
+
+Chris (16.12. 23:01): alle Fallen aus dem Takeshi-Mockup nachbauen, dazu allgemein brauchbare bewegliche Assets (Tore, Türen, Schranken, pompöses Zieltor mit Zielband, Absperrungen, wartende Fans) und eigene Ideen. Je Aufruf ein POST, jede Folge einzeln gesichtet, was zweimal misslang, fiel weg. **Verbrauch laut Auftragsprotokoll (`data/generated/anim-assets-bestellung.json`, je Auftrag aus der Job-Antwort): 78 Generationen insgesamt, davon 17 in Welle 1** (das Konto zeigt mehr, weil andere Threads gleichzeitig bestellen; die Zahl je Auftrag stammt aus dem Job). 22 Startbilder (pixflux, je 1 Gen, davon 2 unbenutzt), 39 Animationen, Zweitversuche für Brücke, Flammen, Schranke, Zieltor.
+
+Bilder je Asset: `/mnt/project-files/anim-assets/<name>/` (Einzelbilder, Streifen, GIF). Kontaktbögen: `kontaktbogen-pr2-fallen.png`, `kontaktbogen-pr2-tore-und-mehr.png`. Verworfenes liegt unter `verworfen/`.
+
+### Fallen und Hindernisse (Takeshi, Mini-DM, I-Spy Fallenflur)
+
+| Asset | Ruhe → Aktiv | Urteil |
+|---|---|---|
+| Pappwand | steht → reißt, Pappstücke fliegen, Fetzen bleiben | sehr gut |
+| Zielband | Band gespannt → reißt in der Mitte, Hälften peitschen zurück | sehr gut |
+| Rollstein (Schleife) | rollt, Staub hinten | sehr gut |
+| Pendelaxt (Schleife) | schwingt von links nach rechts | gut |
+| Säge (Schleife) | Blatt dreht, Funken | gut |
+| Falltür | zu → Klappen fallen auf, dunkle Grube | gut |
+| Flammen (2. Versuch) | Düse → Feuerstrahl → verlischt | gut |
+| Plattenfeld | Platten leuchten nacheinander orange auf | gut |
+| Bodenbalken (Schleife) | flacher Balken dreht einen Kreis, 2 Fehlbilder gestrichen | brauchbar (Waagerechte läuft am Rand ab) |
+| Brücke (2. Versuch) | Deck federt und biegt sich durch | brauchbar |
+| Walze (Schleife) | Stacheln rollen vorbei | brauchbar (dezent) |
+| Gegenlauf-Band (neues Startbild mit Latten) | Latten laufen | brauchbar |
+| Schlamm (Schleife) | Blasen steigen und platzen, gelbe Ringe um die Blasen | brauchbar |
+| Hammer | Kopf schlägt auf den Boden, Staub und Splitter | brauchbar (liest sich als Stampfer) |
+| Wippe | zweimal kaum Kippen | **verworfen**, Kippen macht das Spiel per Code |
+| Pfeilwand | Startbild ohne erkennbare Schießscharten, zweimal | **verworfen**, keine Animation bestellt |
+
+### Tore, Türen, Zieltor, Fans
+
+| Asset | Ruhe → Aktiv | Urteil |
+|---|---|---|
+| Zieltor frontal (2. Versuch, Schleife) | Steinpfeiler mit Löwen, rotes Banner weht | **nicht verwenden** (PM-Sichtung 16.12.: steht frontal, nicht isometrisch), ersetzt durch Zieltor iso (Abschnitt 8) |
+| Fans (Schleife) | Menschenmenge hinter Zaun jubelt, Arme und Fähnchen schwingen | sehr gut (Requisite, keine spielbaren Figuren) |
+| Absperrung | Reihe rot-weißer Gitter | nur Standbild, Wackeln macht das Spiel per Code |
+| Schranke (2. Versuch) | Schlagbaum schwingt senkrecht hoch | gut |
+| Tür | Holztür schwingt auf, dunkler Eingang | gut |
+| Burgtor | Torflügel schwingen auf | gut |
+| Zugbrücke | Brücke hebt sich am Turm | brauchbar (hebt sich nur etwa 30°) |
+| Gittertor | Fallgitter fährt hoch, Gold glitzert | gut |
+| Startgatter | Gatter schwingt auf | brauchbar |
+
+### Weitere I-Spy-Ideen
+
+| Asset | Ruhe → Aktiv | Urteil |
+|---|---|---|
+| Truhe öffnet (Holz) | Deckel auf, goldenes Licht, Münzen funkeln | sehr gut |
+| Truhe mit Runen | Runen glühen, Deckel auf, türkises Licht | sehr gut |
+| Bücherwand | Buch eingedrückt, Regal schwingt als Geheimtür auf | gut |
+| Kronleuchter fällt | Kette reißt, Aufprall, Kerzen und Funken | sehr gut |
+| Katapult | Arm schnellt vor, Stein fliegt | sehr gut |
+| Glocke (Schleife) | schwingt und läutet | gut |
+| Statue | Kopf dreht, Augen glühen rot, Staub rieselt | gut |
+| Siegel (Schleife) | Pentagramm pulsiert | gut |
+| Kristall (Schleife) | pulsiert und wechselt die Farbe | brauchbar |
+
+Lehren: (1) Frei im Raum stehende Teile (Flammen, Schranke, Zieltor) brauchen im Startbild Leerrand an der Seite, in die sich etwas bewegt (`pad` als Rand links, oben, rechts, unten); ohne ihn wird die Bewegung am Bildrand abgeschnitten. (2) Wo etwas flackert (Löwenköpfe am Zieltor), schreibt man in den Prompt ausdrücklich, was „vollkommen unverändert bleibt“. (3) Dünne oder kleine Teile (Hebel, Fähnchen) bewegen im Bild nur wenige Pixel, Bereinigung und Prüfung deshalb nach geänderten Pixeln. (4) Das Startbild entscheidet: Eine Pfeilwand ohne sichtbare Schlitze lässt sich nicht animieren, hier zuerst das Standbild kontrollieren. (5) Preis: fast jede Folge kostete 1 Gen (8 bis 12 Bilder bis 240×208 px). 2 Gen kosteten nur der Fegearm (224×176, 16 Bilder) und das Zielband (222×251, 12 Bilder): große Fläche und viele Bilder zusammen sind der Preistreiber.
+
+## 8. Ergebnis Welle 4 (PM-Auftrag 16.12. 23:37: Zieltor iso, Pfeilwand, Trampolin, Wasserrad)
+
+Start jeweils mit einem neuen Startbild (1 Gen) plus der Folge. Rest der Freigabe danach: 13 von 100 Gen.
+
+| Asset | Ruhe → Aktiv | Urteil |
+|---|---|---|
+| Zieltor iso (`zieltor-iso`, 11 Bilder) | Iso-Tor schräg über die Strecke, Pfeiler mit Löwen, Banner, rot-weißes Zielband; Band reißt in der Mitte und hängt schlaff an den Pfeilern | sehr gut (ersetzt das frontale Zieltor) |
+| Pfeilwand mit Schlitzen (`pfeilwand-schlitze`, 7 Bilder) | vier Schlitze sichtbar, Pfeile schießen nacheinander schräg nach rechts unten heraus | gut (kleine weiße Krümel am unteren Wandrand, Beschnitt beim Einbau) |
+| Trampolin (`trampolin-b`, 6 Bilder) | Fläche wölbt sich als glatte Kuppel auf (letzte drei Bilder mit Rissen entfernt) | gut (1. Versuch `trampolin` mit Zacken verworfen) |
+| Wasserrad (`wasserrad`) | Rad dreht kaum sichtbar, Wasser spritzt | **verworfen**: Startbild ist ein Diorama mit Grasplatte (gegen die Regel „ohne Sockel“), Raddrehung nicht erkennbar; Neubestellung ohne Platte möglich |
+
+Das Banner des Zieltors iso trug ein Wappen mit „96“, das an ein echtes Vereinswappen erinnert. Es ist per Skript `scripts/tilge-wappen-zieltor-16-12.py` aus Startbild und allen Rohbildern getilgt (glatte rote Fläche, keine Generation); danach `bauen zieltor-iso`.
+
+Verbrauch Welle 4: 9 Generationen (4 Startbilder, 5 Folgen), Gesamt 87 von 100.

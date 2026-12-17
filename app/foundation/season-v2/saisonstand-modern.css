@@ -232,37 +232,6 @@
 .ssm-fussnote { margin: 8px 4px 0; font-size: 13px; color: var(--bc-stumm); }
 
 /* Spieltage */
-.ssm-spieltage { padding: 12px; }
-.ssm-tagwahl { display: inline-flex; gap: 4px; }
-.ssm-pause { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 6px 10px; border: 1px dashed var(--bc-linie); border-radius: 8px; background: var(--bc-flaeche-2); color: var(--bc-stumm); font: 500 15px/1.25 var(--schrift-zahl); }
-.ssm-pause b { color: var(--bc-creme); font-family: var(--schrift-haus); font-style: italic; font-weight: 700; }
-.ssm-pause__p { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--bc-linie); font: 700 14px/1 var(--schrift-zahl); color: var(--bc-creme); }
-.ssm-pause.is-nah { border-style: solid; border-color: var(--bc-heim); color: var(--bc-tinte); }
-.ssm-pause.is-nah .ssm-pause__p { border-color: var(--bc-heim); background: color-mix(in srgb, var(--bc-heim) 25%, transparent); }
-.ssm-spalten { display: grid; grid-template-columns: 1fr; gap: 14px; }
-.ssm-spalten.is-zwei { grid-template-columns: 1fr 1fr; }
-.ssm-spalte { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.ssm-spalte h3 { margin: 0; }
-.ssm-paarung { border: 1px solid var(--bc-linie); border-radius: 8px; background: var(--bc-flaeche-2); padding: 8px 10px; }
-.ssm-paarung.is-eigene { border-color: var(--bc-heim); background: linear-gradient(90deg, color-mix(in srgb, var(--bc-heim) 16%, var(--bc-flaeche-2)), var(--bc-flaeche-2)); }
-.ssm-paarung__kopf { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
-.ssm-paarung__team { display: flex; align-items: center; gap: 7px; min-width: 0; font: italic 700 16px/1.1 var(--bc-haus); }
-.ssm-paarung__team span:not(.ssm-wappen) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ssm-paarung__team--gast { justify-content: flex-end; text-align: right; }
-.ssm-paarung__erg { font-size: 26px; color: var(--bc-creme); }
-.ssm-paarung__hin { font-size: 12px; color: var(--bc-stumm); margin-top: 3px; }
-.ssm-paarung__disz { display: grid; grid-template-columns: minmax(0, 1fr) auto 44px 70px; gap: 8px; align-items: center; padding: 4px 0; border-top: 1px solid rgba(244, 230, 196, 0.06); font-size: 14px; }
-.ssm-paarung__dn em { font-style: normal; color: var(--bc-stumm); font-size: 12px; }
-.ssm-paarung__st { color: var(--bc-gold); font-size: 12.5px; }
-.ssm-paarung__pkt { text-align: right; color: var(--bc-creme); font-weight: 700; }
-.ssm-paarung__wert { text-align: right; color: var(--bc-leise); }
-.ssm-pods { margin-top: 16px; }
-.ssm-pods h3 { margin: 0 0 6px; }
-.ssm-pods__raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
-.ssm-pod { border: 1px solid var(--bc-linie); border-radius: 8px; background: var(--bc-flaeche-2); padding: 6px 8px; }
-.ssm-pod header { font-size: 12.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bc-leise); margin-bottom: 3px; }
-.ssm-pod__zeile { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 6px; font-size: 14px; padding: 2px 0; }
-.ssm-pod__zeile.is-eigene { color: var(--bc-heim); font-weight: 700; }
 
 /* Bestenliste */
 .ssm-best { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; align-items: start; min-height: 0; overflow-y: auto; }
@@ -284,7 +253,6 @@
 
 @media (max-width: 1100px) {
   .ssm-arbeit { grid-template-columns: minmax(0, 1fr); height: auto; }
-  .ssm-spalten.is-zwei { grid-template-columns: 1fr; }
   .ssm-best { overflow: visible; }
 }
 @media (max-width: 760px) {
@@ -313,8 +281,6 @@
   .ssm-team .bc-marke { display: none; }
   .ssm-kontext > .bc-blatt { flex: none; }
   .ssm-kacheln { grid-template-columns: repeat(4, 1fr); }
-  .ssm-paarung__disz { grid-template-columns: minmax(0, 1fr) 40px 62px; }
-  .ssm-paarung__st { display: none; }
 }
 
 /* 16:9-Feinschliff (Chris 18.11.): 15"-MacBook (1440x900 / 1512x982) und 32"-OLED (2560x1440). */
@@ -331,13 +297,8 @@
 }
 /* Ab 2200 px begrenzt die Shell die Inhaltsbreite selbst (~1420 px); ein `zoom` auf .ssm quetschte die Spalten und ist entfallen. */
 
-.ssm-paarung__st--balken { display: inline-flex; align-items: center; gap: 8px; color: var(--bc-leise); }
-.ssm-paarung__st--balken .ssm-wb { width: 120px; }
-.ssm-paarung__disz:has(.ssm-paarung__st--balken) { grid-template-columns: minmax(0, 1fr) auto 44px 70px; }
 @media (min-width: 1500px) {
   /* Mockup: die Karten einer Liga stehen in zwei Spalten. */
-  .ssm-spalten:not(.is-zwei) .ssm-spalte { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-  .ssm-spalten:not(.is-zwei) .ssm-spalte > h3 { grid-column: 1 / -1; }
 }
 
 /* Sichtprüfung 07.12.: bei 1710 px passte „Armageddon Aftermath“ (189 von 191 px) in „32 Alle“ nicht ganz in die Zelle. */
