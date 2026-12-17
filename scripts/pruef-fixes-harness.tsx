@@ -15,11 +15,11 @@ function Abgabe() {
   const [antwort, setAntwort] = useState("noch keine");
   const leer = q.get("modus") !== "gesetzt";
   return (
-    <div className="bc" style={{ height: "100vh", padding: 24 }}>
-      <div style={{ color: "var(--bc-leise)", marginBottom: 12 }}>Aufstellung (Platzhalter hinter dem Dialog)</div>
+    // Bewusst OHNE `.bc` außen: so sitzt der Dialog wie in der echten Einsatzliste (Fehler 17.12.: Farben fehlten).
+    <div style={{ height: "100vh", padding: 24, color: "#eee", background: "#16130d", zoom: 0.8 }}>
+      <div style={{ marginBottom: 12 }}>Aufstellung (Platzhalter hinter dem Dialog)</div>
       <button
         type="button"
-        className="bc-btn bc-btn--haupt"
         data-testid="harness-abgeben"
         onClick={async () => {
           const ja = await abgabe.frage({
