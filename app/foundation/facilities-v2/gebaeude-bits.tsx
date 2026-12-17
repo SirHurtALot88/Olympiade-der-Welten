@@ -69,6 +69,13 @@ export function FreigabeKarte({ f, kosten, titel = "Vorstands-Freigabe" }: { f: 
   const b = freigabeBalken(f, kosten);
   const grund = sperrGrund(f, kosten);
   const tag = f.sparauflage ? "is-w" : f.quotePct < 90 ? "is-a" : "is-g";
+  // Die Karte zeigt höchstens drei kurze Zeilen; alles Weitere steht im Hover (title), wie bei den anderen Kacheln.
+  const mehr = f.gedeckelt
+    ? `Diese Saison ausgegeben ${C(f.ausgegeben)}. ${f.grund} Das Geld bleibt auf dem Konto, nur der freie Teil darf für Ablösen und Gebäude ausgegeben werden.` +
+      (f.vorschau
+        ? ` Nächster Kassensturz nach Spieltag ${f.vorschau.nachSpieltag}: ${f.vorschau.betrag > 0 ? `voraussichtlich +${C(f.vorschau.betrag)}` : "keine neue Freigabe zu erwarten"}.`
+        : "")
+    : `${f.grund} Ablösen und Gebäude zahlen aus der Kasse.`;
   return (
     <div className="geb-frei" data-testid="gebaeude-freigabe">
       <h4>
@@ -79,42 +86,29 @@ export function FreigabeKarte({ f, kosten, titel = "Vorstands-Freigabe" }: { f: 
         <b style={{ width: `${b.freiPct}%` }} title="frei danach" />
         <u style={{ width: `${b.gesperrtPct}%` }} title="nicht freigegeben" />
       </div>
-      <p className="bc-t">
+      <p className="bc-t geb-frei__kurz" title={mehr}>
         {f.gedeckelt ? (
           <>
-            Investitionstopf: frei <b>{C(f.frei)}</b> von {C(f.kasse)} Kasse · diese Saison ausgegeben {C(f.ausgegeben)}
+            Im Topf frei <b>{C(f.frei)}</b> von {C(f.kasse)} Kasse
+            <br />
             {kosten > 0 && !grund ? (
               <>
-                {" "}
-                · danach frei <b>{C(f.freiGesamt - kosten)}</b>
+                danach frei <b>{C(f.freiGesamt - kosten)}</b>
               </>
-            ) : null}
-            {f.bauGesamt > 0 || f.vorschau ? (
-              <>
-                <br />
-                <span data-testid="gebaeude-baufreigabe">
-                  Baufreigabe (nur Gebäude und Arena): <b>{C(f.bauOffen)}</b> offen von {C(f.bauGesamt)} in dieser Saison
-                  {f.vorschau ? (
-                    <>
-                      {" "}
-                      · nächster Kassensturz nach Spieltag {f.vorschau.nachSpieltag}:{" "}
-                      {f.vorschau.betrag > 0 ? (
-                        <>
-                          voraussichtlich <b>+{C(f.vorschau.betrag)}</b>
-                        </>
-                      ) : (
-                        <>keine neue Freigabe zu erwarten</>
-                      )}
-                    </>
-                  ) : null}
-                </span>
-              </>
+            ) : f.bauGesamt > 0 || f.vorschau ? (
+              <span data-testid="gebaeude-baufreigabe">
+                Baufreigabe <b>{C(f.bauOffen)}</b> offen
+              </span>
             ) : null}
             <br />
-            {f.grund} Das Geld bleibt auf dem Konto, nur der freie Teil darf für Ablösen und Gebäude ausgegeben werden.
+            <span className="geb-frei__grund">{f.grund}</span>
           </>
         ) : (
-          <>{f.grund} Ablösen und Gebäude zahlen aus der Kasse.</>
+          <>
+            <span className="geb-frei__grund">{f.grund}</span>
+            <br />
+            Ablösen und Gebäude zahlen aus der Kasse.
+          </>
         )}
       </p>
     </div>

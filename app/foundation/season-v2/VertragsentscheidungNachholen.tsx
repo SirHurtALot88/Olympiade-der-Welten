@@ -13,6 +13,7 @@ import { useMemo } from "react";
 
 import { offeneVertragsentscheidungen } from "@/lib/contracts/vertragsentscheidung";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { getPlayerDisplayMarketValue } from "@/lib/foundation/player-display-market-value";
 
 export type VertragsentscheidungNachholenProps = {
   gameState: GameState;
@@ -42,7 +43,7 @@ export default function VertragsentscheidungNachholen(props: Vertragsentscheidun
         return {
           ...eintrag,
           name: spieler?.name ?? eintrag.playerId,
-          marktwert: spieler?.marketValue ?? null,
+          marktwert: spieler ? getPlayerDisplayMarketValue(spieler) : null,
           gehalt: roster?.salary ?? null,
         };
       });

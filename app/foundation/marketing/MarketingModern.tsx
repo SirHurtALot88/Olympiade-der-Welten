@@ -257,7 +257,8 @@ function KaderTabelle({
   );
 }
 
-function Karten({ u, gesicht, klauselRegel, grenze }: { u: ReturnType<typeof marketingTeamUebersicht>; gesicht: MarketingKaderZeile | null; klauselRegel: boolean; grenze: number }) {
+function Karten({ u, grenze }: { u: ReturnType<typeof marketingTeamUebersicht>; grenze: number }) {
+  const teamAnteilTipp = `Team-Anteil: dynamisch. Ausgangswert ${MARKETING_KONFIG.teamAnteilBasis} % · Persönlichkeit ±20 · Klausel · Laufzeit ±10 · ±5 · Moral · Gesicht ±5 · +8 · Grenzen · Netz · Deckel: 15 bis ${grenze} % · 22 / 25 / 28 % vom Gehalt (je Klausel) · 12 C je Team`;
   return (
     <div className="mk-karten">
       <section className="mk-karte" aria-label="Wohin das Werbegeld geht">
@@ -270,30 +271,10 @@ function Karten({ u, gesicht, klauselRegel, grenze }: { u: ReturnType<typeof mar
           <div className="is-su"><dt>in der Kasse je Saison</dt><dd className="bc-t">{C1(u.ansKasse)}</dd></div>
         </dl>
       </section>
-      <section className="mk-karte" aria-label="Aushängeschild">
-        <h3>Aushängeschild</h3>
-        {gesicht ? (
-          <>
-            <p className="mk-gross">{gesicht.name}</p>
-            <p>
-              Marketability <b className="bc-t">{Math.round(gesicht.ergebnis.marketability)}</b> · Werbegeld{" "}
-              <b className="bc-t">{C1(gesicht.ergebnis.werbegeld)}</b> (+25 %) · Team-Anteil <b className="bc-t">{gesicht.ergebnis.teamAnteilProzent} %</b> (+8 Punkte)
-            </p>
-            <p className="mk-klein">{klauselRegel ? "Wahl im Reiter Aushängeschild; ohne Wahl gilt die KI-Wahl mit dem höchsten Zusatzertrag fürs Team." : "Höchste Marketability unter deinen sechs besten Spielern."}</p>
-          </>
-        ) : (
-          <p className="mk-klein">Noch kein Kader.</p>
-        )}
-      </section>
       <section className="mk-karte" aria-label="Team-Anteil dynamisch">
-        <h3>Team-Anteil: dynamisch</h3>
+        <h3 data-bc-tip={teamAnteilTipp}>Team-Anteil</h3>
         <dl>
-          <div><dt>Ausgangswert</dt><dd className="bc-t">{MARKETING_KONFIG.teamAnteilBasis} %</dd></div>
-          <div><dt>Persönlichkeit</dt><dd className="bc-t">±20</dd></div>
-          <div><dt>Klausel · Laufzeit</dt><dd className="bc-t">±10 · ±5</dd></div>
-          <div><dt>Moral · Gesicht</dt><dd className="bc-t">±5 · +8</dd></div>
           <div><dt>Teamerfolg</dt><dd className="bc-t">{vz(u.erfolg.punkte)} <small>{u.erfolg.grund}</small></dd></div>
-          <div className="is-su"><dt>Grenzen · Netz · Deckel</dt><dd className="bc-t">15 bis {grenze} % · 22 / 25 / 28 % vom Gehalt (je Klausel) · 12 C je Team</dd></div>
         </dl>
       </section>
     </div>
@@ -345,7 +326,7 @@ function KontextFan({ u }: { u: ReturnType<typeof marketingTeamUebersicht> }) {
         <span className="gk">Deine Fans</span>
         <h3>{p.zielgruppe}</h3>
         <p className="mk-klein">
-          Ton {vz(Math.round(p.ton * 100) / 100)} · {tonWort(p.ton)}. Schlechte Manieren sind kein schlechtes Marketing: der Ton dreht nur die Richtung, Kante schlägt die brave Mitte.
+          <span data-bc-tip="Schlechte Manieren sind kein schlechtes Marketing: der Ton dreht nur die Richtung, Kante schlägt die brave Mitte.">Ton {vz(Math.round(p.ton * 100) / 100)} · {tonWort(p.ton)}.</span>
         </p>
         <div className="mk-ton"><u style={{ left: `${achse}%` }} /></div>
         <div className="mk-ton-l"><span>Bösewicht</span><span>Mitte</span><span>Liebling</span></div>
@@ -468,10 +449,9 @@ export default function MarketingModern({ gameState, teamId, startKontext = "fan
         wappen={wappen}
         wappenAlt={teamName}
         dachzeile={<>Saison {saisonNr} · Kader · Marketing{u.vorschau ? <> · <b data-testid="marketing-vorschau">Vorschau</b></> : null}</>}
-        titel="Marketing"
         untertitel={
           <>
-            {teamName} · Fanprofil <b>{u.profil.zielgruppe}</b> · <b className="bc-t">{C1(u.ansKasse)}</b> ans Team · <b className="bc-t">{C1(u.spielerAnteile)}</b> an die Spieler
+            {teamName} · Fanprofil <b>{u.profil.zielgruppe}</b> · <b className="bc-t">{C1(u.spielerAnteile)}</b> an die Spieler
           </>
         }
         mitte={
@@ -479,7 +459,7 @@ export default function MarketingModern({ gameState, teamId, startKontext = "fan
             <BcReiter aktiv={ansicht === "kader" && kontext === "fan"} onClick={() => { setAnsicht("kader"); setKontext("fan"); }} eyebrow="Fanprofil" titel="Fans" symbol={<BcIcon name="team" />} wert={vz(Math.round(u.profil.ton * 100) / 100)} wertNote="Ton" />
             <BcReiter aktiv={ansicht === "kader" && kontext === "spieler"} onClick={() => { setAnsicht("kader"); setKontext("spieler"); }} eyebrow="Kasse je Saison" titel="Marketing" symbol={<BcIcon name="karte" />} wert={z1(u.ansKasse)} wertNote="C" />
             <BcReiter aktiv={ansicht === "kader" && kontext === "verlauf"} onClick={() => { setAnsicht("kader"); setKontext("verlauf"); }} eyebrow="Farbe der Fans" titel="Verlauf" symbol={<BcIcon name="krone" />} wert={String(Math.max(1, (gueltigerMarketingStempel(gameState)?.verlauf?.[teamId]?.length ?? 1)))} wertNote="Saisons" />
-            <BcReiter aktiv={ansicht === "gesicht"} onClick={() => setAnsicht("gesicht")} eyebrow="Aushängeschild" titel="Gesicht" symbol={<BcIcon name="zauber" />} wert={gesicht ? gesicht.name.split(" ")[0]! : "—"} wertNote={werbeklauselAktiv(gameState) ? "" : "ab Saisonwechsel"} />
+            <BcReiter aktiv={ansicht === "gesicht"} onClick={() => setAnsicht("gesicht")} eyebrow="Wahl" titel="Gesicht" symbol={<BcIcon name="zauber" />} wertNote={werbeklauselAktiv(gameState) ? "" : "ab Saisonwechsel"} />
           </>
         }
         rechts={
@@ -497,8 +477,7 @@ export default function MarketingModern({ gameState, teamId, startKontext = "fan
       <div className="fin-work">
         <section className="fin-pan" aria-label="Dein Kader">
           <div className="fin-pk">
-            <h2>Dein Kader: wer wirbt, und warum?</h2>
-            <span className="fin-hin">Je Spieler: Auffälligkeit, Passung zu deinen Fans und der Teil davon, der beim Team bleibt.</span>
+            <h2 data-bc-tip="Dein Kader: wer wirbt, und warum? Je Spieler: Auffälligkeit, Passung zu deinen Fans und der Teil davon, der beim Team bleibt.">Dein Kader</h2>
             <span className="fin-sp" />
           </div>
           <div className="fin-kb">
@@ -512,7 +491,7 @@ export default function MarketingModern({ gameState, teamId, startKontext = "fan
             ) : null}
             {u.zeilen.length === 0 ? <div className="fin-leer">Dein Kader ist leer. Ohne Spieler gibt es kein Werbegeld, nur die Teammarke.</div> : (
               <>
-                <Karten u={u} gesicht={gesicht} klauselRegel={werbeklauselAktiv(gameState)} grenze={teamAnteilMaxFuer(gameState)} />
+                <Karten u={u} grenze={teamAnteilMaxFuer(gameState)} />
                 <KaderTabelle zeilen={u.zeilen} gewaehlt={gewaehlt?.playerId ?? null} onWahl={waehle} />
               </>
             )}

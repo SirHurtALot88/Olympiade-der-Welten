@@ -69,8 +69,6 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
     selectedTeam,
     selectedTeamControlMode,
     seasonLabel,
-    onOpenTraining,
-    onOpenTeams,
     onCloseFacilityPanel,
     onOpenFinances,
     onArenaAktion,
@@ -130,6 +128,9 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
     return z;
   }, [rows]);
 
+  // Die Spalte „Zustand · Effizienz“ bleibt weg, solange noch kein Gebäude gebaut ist (sonst steht in jeder Zeile „–“).
+  const zustandSichtbar = rows.some((r) => r.level > 0);
+
   const { sortiert, kopf } = useTabellenSortierung<FacilityRowView, SortKey>(
     gefiltert,
     {
@@ -176,11 +177,11 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
         wappenAlt={selectedTeam.name}
         dachzeile={
           <>
-            Gebäude · {saisonText}
+            {selectedTeam.name} · {saisonText}
             {spieltag ? ` · Spieltag ${spieltag}` : ""}
           </>
         }
-        titel={selectedTeam.name}
+        titel="Gebäude"
         untertitel={
           <>
             Gebäude: <b>{delegiert ? "an die KI delegiert" : "selbst gesteuert"}</b>
@@ -232,25 +233,6 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
             ) : null}
           </div>
         }
-        rechts={
-          <div className="geb-cta">
-            {onOpenTraining ? (
-              <button type="button" className="bc-btn" onClick={onOpenTraining}>
-                Training
-              </button>
-            ) : null}
-            {onOpenTeams ? (
-              <button type="button" className="bc-btn" onClick={onOpenTeams}>
-                Teams
-              </button>
-            ) : null}
-            {onOpenFinances ? (
-              <button type="button" className="bc-btn" onClick={onOpenFinances}>
-                Finanzen · Arena &amp; Fans
-              </button>
-            ) : null}
-          </div>
-        }
       />
 
       <div className="geb-raster">
@@ -266,7 +248,7 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
           aktionen={
             <>
               <span className="geb-chips" role="group" aria-label="Zustand filtern">
-                {FILTER.map((x) => (
+                {FILTER.filter((x) => x.id === "alle" || zaehler[x.id] > 0).map((x) => (
                   <button
                     key={x.id}
                     type="button"
@@ -346,14 +328,14 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
                   <KopfZelle text="Nächste Stufe kostet" k={kopf("kosten")} re />
                   <KopfZelle text="Unterhalt / Saison" k={kopf("unterhalt")} re />
                   <KopfZelle text="Einnahmen / Saison" k={kopf("einnahmen")} re />
-                  <KopfZelle text="Zustand · Effizienz" k={kopf("zustand")} />
+                  {zustandSichtbar ? <KopfZelle text="Zustand · Effizienz" k={kopf("zustand")} /> : null}
                   <th scope="col" className="is-fix">Plan</th>
                 </tr>
               </thead>
               <tbody>
                 {sortiert.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="geb-leise geb-leerzeile">
+                    <td colSpan={zustandSichtbar ? 8 : 7} className="geb-leise geb-leerzeile">
                       Keine Gebäude für diesen Filter.
                     </td>
                   </tr>
@@ -418,7 +400,7 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
                         </td>
                         <td className="bc-r bc-t">{r.level > 0 ? C(r.currentUpkeep) : "–"}</td>
                         <td className={`bc-r bc-t ${einn > 0 ? "" : "geb-leise"}`}>{einn > 0 ? <Delta wert={einn} nk={1} suffix="C" /> : "–"}</td>
-                        <td>
+                        {zustandSichtbar ? <td>
                           {r.level > 0 ? (
                             <>
                               <span className="geb-zst" style={{ ["--zf" as string]: TON_FARBE[t] }}>
@@ -432,7 +414,7 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
                           ) : (
                             "–"
                           )}
-                        </td>
+                        </td> : null}
                         <td className="bc-t">{r.bau ? <span className="geb-im-bau">im Bau</span> : r.level >= MAX_STUFE ? <span className="geb-leise">fertig</span> : `bis Stufe ${zielStufe}`}</td>
                       </tr>
                     );

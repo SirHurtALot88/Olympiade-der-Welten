@@ -4,8 +4,8 @@
  * `--schrift-haus` (RaniraSeason) und `--schrift-zahl` (Barlow Condensed), beide lokal. Praefix `ein-`.
  */
 .ein {
-  --ein-haus: var(--schrift-haus, "RaniraSeason", Georgia, serif);
-  --ein-zahl: var(--schrift-zahl, "Barlow Condensed", "Roboto Condensed", "Arial Narrow", sans-serif);
+  --ein-haus: var(--schrift-haus);
+  --ein-zahl: var(--schrift-zahl);
   --ein-chris: #f2a03d;
   --ein-franky: #45b0c9;
   --ein-ramona: #ac8af2;

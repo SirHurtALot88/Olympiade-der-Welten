@@ -24,8 +24,8 @@
   --fb-gut: #62d394;
   --fb-warn: #ff6058;
   --fb-acht: #f3b54a;
-  --fb-haus: "RaniraSeason", Georgia, "Times New Roman", serif;
-  --fb-zahl: "Barlow Condensed", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --fb-haus: var(--schrift-haus);
+  --fb-zahl: var(--schrift-zahl);
 }
 
 /* ── Regieband ─────────────────────────────────────────────────────────────────────────────────── */

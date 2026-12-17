@@ -24,20 +24,18 @@ import { NL_TONE_VAR } from "@/components/foundation/new-look/nl-tones";
 
 const quelle = (pfad: string) => readFileSync(join(process.cwd(), pfad), "utf8");
 
-describe("getQuartileRankTone: Gold → good → warn → risk je Liga-Viertel", () => {
-  it("Rang 1 ist Gold, Rang 31/32 von 32 ist risk — nie derselbe Ton", () => {
-    expect(getQuartileRankTone(1, 32)).toBe("gold");
+describe("getQuartileRankTone: eine Regel 10/20/40/20/10 (Chris, 16.12.)", () => {
+  it("Rang 1 ist elite (blau), das Schlusslicht risk (rot) — nie derselbe Ton", () => {
+    expect(getQuartileRankTone(1, 32)).toBe("elite");
     expect(getQuartileRankTone(31, 32)).toBe("risk");
     expect(getQuartileRankTone(32, 32)).toBe("risk");
     expect(getQuartileRankTone(1, 32)).not.toBe(getQuartileRankTone(31, 32));
   });
 
-  it("Quartilsgrenzen bei 32 Teams: 8 gold, 8 good, 8 warn, 8 risk", () => {
-    const toene = Array.from({ length: 32 }, (_, i) => getQuartileRankTone(i + 1, 32));
-    expect(toene.filter((t) => t === "gold")).toHaveLength(8);
-    expect(toene.filter((t) => t === "good")).toHaveLength(8);
-    expect(toene.filter((t) => t === "warn")).toHaveLength(8);
-    expect(toene.filter((t) => t === "risk")).toHaveLength(8);
+  it("bei 100 Plätzen exakt 10 elite, 20 good, 40 mid, 20 warn, 10 risk", () => {
+    const toene = Array.from({ length: 100 }, (_, i) => getQuartileRankTone(i + 1, 100));
+    const zaehl = (t: string) => toene.filter((x) => x === t).length;
+    expect([zaehl("elite"), zaehl("good"), zaehl("mid"), zaehl("warn"), zaehl("risk")]).toEqual([10, 20, 40, 20, 10]);
   });
 
   it("keine Stufe ist jemals `accent` — Teamfarbe trägt keine Bewertung", () => {
@@ -57,10 +55,11 @@ describe("getQuartileRankTone: Gold → good → warn → risk je Liga-Viertel",
 describe("getPoolQuartileTone: derselbe Maßstab für Wert-in-Pool", () => {
   const pool = Array.from({ length: 100 }, (_, i) => i + 1); // 1..100
 
-  it("Bestwert Gold, Schlusslicht risk, Mitte good/warn", () => {
-    expect(getPoolQuartileTone(100, pool)).toBe("gold");
-    expect(getPoolQuartileTone(60, pool)).toBe("good");
-    expect(getPoolQuartileTone(40, pool)).toBe("warn");
+  it("Bestwert elite, Schlusslicht risk, dazwischen good/mid/warn", () => {
+    expect(getPoolQuartileTone(100, pool)).toBe("elite");
+    expect(getPoolQuartileTone(80, pool)).toBe("good");
+    expect(getPoolQuartileTone(50, pool)).toBe("mid");
+    expect(getPoolQuartileTone(20, pool)).toBe("warn");
     expect(getPoolQuartileTone(1, pool)).toBe("risk");
   });
 

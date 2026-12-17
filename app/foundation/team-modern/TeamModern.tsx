@@ -18,7 +18,6 @@ import type { GameState, Team, TeamControlSettings } from "@/lib/data/olyDataTyp
 import { istVerlaengernInSaisonOffen } from "@/lib/contracts/verlaengerung-in-saison";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { contractShapeLabel } from "@/lib/foundation/contract-shape-label";
-import { formatContractShapeShortLabel } from "@/lib/foundation/player-economy-contract";
 import type { LeaguePlayerHeatPools } from "@/lib/foundation/player-league-heat";
 import type { PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
 import {
@@ -476,7 +475,6 @@ export default function TeamModern(props: TeamModernProps) {
         <div className="tsm-in">
           <div className="tsm-ob">
             <span className="tsm-rk">#{s.rang}</span>
-            {s.tier ? <span className="tsm-tr">{getPlayerStarTierShortLabel(s.tier)}</span> : null}
             {istKapitaen ? <span className="tsm-tr kap">Kapitän</span> : null}
             <span className="tsm-spc" />
             <span className="tsm-zs">
@@ -576,7 +574,8 @@ export default function TeamModern(props: TeamModernProps) {
               <span title={`Restlaufzeit in Saisons (S) · Vertragsform: ${contractShapeLabel(entry.contractShape ?? null, "ausgeglichen")}`}>
                 <small>Vertrag</small>
                 <b className={`bc-t${entry.contractLength <= 1 ? " acht" : ""}`}>
-                  {entry.contractLength} S <em title={contractShapeLabel(entry.contractShape ?? null, "")}>{formatContractShapeShortLabel(entry.contractShape ?? null) ?? ""}</em>
+                  {entry.contractLength === 1 ? "1 Saison" : `${entry.contractLength} Saisons`}
+                  {contractShapeLabel(entry.contractShape ?? null, "") ? `, ${contractShapeLabel(entry.contractShape ?? null, "").toLowerCase()}` : ""}
                 </b>
               </span>
             </div>
@@ -708,13 +707,30 @@ export default function TeamModern(props: TeamModernProps) {
             aktionen={
               <>
                 <small className="tsm-u">Sortieren</small>
-                <span className="tsm-chips">
-                  {sortChips.map((c) => (
-                    <button key={c.key} type="button" aria-pressed={zustand?.key === c.key} title={c.titel} className={zustand?.key === c.key ? "an" : undefined} onClick={() => klick(c.key)}>
-                      {c.text}
-                      {zustand?.key === c.key ? (zustand.richtung === "auf" ? " ▴" : " ▾") : ""}
+                <span className="tsm-sortierung">
+                  <select
+                    className="tsm-sort"
+                    aria-label="Kader sortieren"
+                    value={zustand?.key ?? ""}
+                    title={sortChips.find((c) => c.key === zustand?.key)?.titel ?? "Sortierung wählen"}
+                    onChange={(e) => {
+                      if (e.target.value) klick(e.target.value as keyof typeof spalten);
+                    }}
+                  >
+                    <option value="" disabled>
+                      Sortieren nach …
+                    </option>
+                    {sortChips.map((c) => (
+                      <option key={c.key} value={c.key} title={c.titel}>
+                        {c.text}
+                      </option>
+                    ))}
+                  </select>
+                  {zustand ? (
+                    <button type="button" className="tsm-chip" onClick={() => klick(zustand.key)} aria-label="Sortierrichtung umkehren" title="Richtung umkehren">
+                      {zustand.richtung === "auf" ? "▴" : "▾"}
                     </button>
-                  ))}
+                  ) : null}
                 </span>
                 <span className="tsm-chips tsm-umschalter" role="group" aria-label="Ansicht">
                   <button type="button" aria-pressed={ansicht === "karten"} className={ansicht === "karten" ? "an" : undefined} onClick={() => setAnsicht("karten")} data-testid="team-ansicht-karten">
@@ -761,16 +777,13 @@ export default function TeamModern(props: TeamModernProps) {
                   ))}
                 </div>
                 <div className="tsm-fussz">
-                  <span>Rahmen = Liga-Rang nach OVR:</span>
-                  <span><i className="p" style={{ background: "var(--tsm-bronze)" }} />Top 50</span>
-                  <span><i className="p" style={{ background: "var(--tsm-silber)" }} />Top 25</span>
-                  <span><i className="p" style={{ background: "var(--bc-gold)" }} />Top 10 · Holo</span>
-                  <span><i className="p" style={{ background: "var(--tsm-diamant)" }} />Top 3 · Holo</span>
-                  {eigenesTeam ? (
-                    <span>
-                      MW = aktueller Verkaufspreis, Klammer VK − MW: <b className="bc-delta bc-plus">grün</b> über, <b className="bc-delta bc-minus">rot</b> unter Marktwert
-                    </span>
-                  ) : null}
+                  <span
+                    className="tsm-legende"
+                    tabIndex={0}
+                    title={`Rahmen = Liga-Rang nach OVR: Bronze Top 50, Silber Top 25, Gold Top 10 (Holo), Diamant Top 3 (Holo).${eigenesTeam ? " MW = aktueller Verkaufspreis, in Klammern VK − MW: grün über, rot unter Marktwert." : ""}`}
+                  >
+                    Legende
+                  </span>
                   <span className="tsm-spc" />
                   <button type="button" className="tsm-link" onClick={() => props.onTab("depth")}>
                     Depth Chart ›
