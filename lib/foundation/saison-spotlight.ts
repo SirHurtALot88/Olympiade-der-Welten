@@ -5,6 +5,7 @@ import type {
   PlayerProgressionSpendEventRecord,
 } from "@/lib/data/olyDataTypes";
 import { formatTrainingAttributeLabel } from "@/lib/foundation/player-attribute-history";
+import { getPlayerDisplayMarketValue } from "@/lib/foundation/player-display-market-value";
 import { leseSaisonSchnappschuesse } from "@/lib/persistence/foundation-season-history-projection";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
 
@@ -216,7 +217,7 @@ export function buildSaisonSpotlight(input: BuildSaisonSpotlightInput): SaisonSp
         playerId,
         playerName: spieler?.name ?? playerId,
         className: (spieler as { className?: string | null } | undefined)?.className ?? null,
-        marketValue: endlich(spieler?.marketValue),
+        marketValue: endlich(spieler ? getPlayerDisplayMarketValue(spieler) : null),
       };
     })
     .sort((links, rechts) => (rechts.marketValue ?? 0) - (links.marketValue ?? 0));

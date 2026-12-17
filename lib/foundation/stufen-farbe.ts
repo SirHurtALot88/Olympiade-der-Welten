@@ -41,6 +41,15 @@ export const ACHSEN_SPALTEN = ["pow", "spe", "men", "soc"] as const;
 export const STUFEN_ANTEILE = { blau: 0.1, gruen: 0.2, gelb: 0.4, orange: 0.2, rot: 0.1 } as const;
 export const STUFEN_QUANTILE = [0.1, 0.3, 0.7, 0.9] as const;
 
+/** Stufe aus dem Anteil der Vergleichswerte, die STRIKT besser sind (0 = bester). Dieselbe Regel für Ränge und Pools. */
+export function stufeAusAnteil(anteilBesser: number): StufenFarbe {
+  if (anteilBesser < STUFEN_QUANTILE[0]) return "blau";
+  if (anteilBesser < STUFEN_QUANTILE[1]) return "gruen";
+  if (anteilBesser < STUFEN_QUANTILE[2]) return "gelb";
+  if (anteilBesser < STUFEN_QUANTILE[3]) return "orange";
+  return "rot";
+}
+
 /** Schwellen (10/30/70/90-%-Quantile) eines Wertepools; `null` bei zu wenig Werten oder ohne Spreizung (dann keine Farbe, keine Erfindung). */
 export function stufenSchwellenAusPool(pool: ReadonlyArray<number | null | undefined>): StufenSchwellenSpalte | null {
   const werte = pool.filter(endlich).sort((a, b) => a - b);

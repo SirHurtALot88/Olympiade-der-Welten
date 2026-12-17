@@ -8,6 +8,7 @@
  * Ränge laufen in der EIGENEN Liga (`leagueByTeamId`); ohne Ligazuordnung (alter 32er-Spielstand) ist die Gruppe „alle“.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
 import type { LigaDraftAnsicht } from "@/lib/draft/liga-draft-ansicht";
 import { endSaisonNummer } from "@/lib/contracts/vertragslaufzeit";
 import { berechneVorstandBudgetStand, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -155,6 +156,8 @@ export function baueDraftErgebnis(input: {
   const staerken: LigaStaerken = sicht.staerken;
 
   // ----- eigener Kader ---------------------------------------------------------------------------------------------
+  // OVR kommt aus der einen Rechenstelle (Liga-Gesamtwert wie in Kader und Profil), nicht roh vom Spieler.
+  const bewertungen = getCachedPlayerRatingContractMap(gameState);
   const laufend = getCurrentSeasonNumber(gameState) ?? 1;
   const rosterByPlayer = new Map(gameState.rosters.filter((r) => r.teamId === teamId).map((r) => [r.playerId, r]));
   const picks = ansicht.verlauf.filter((e) => e.art === "pick" && e.playerId && e.teamId === teamId);
@@ -181,7 +184,7 @@ export function baueDraftErgebnis(input: {
       pickNr: pick?.pickNr ?? null,
       pickText: pick ? rundePick(pick, ansicht.anzeigeVersatz) : "–",
       quelle: pick?.quelle ?? "",
-      ovr: p?.ovr ?? p?.rating ?? 0,
+      ovr: bewertungen.get(playerId)?.ovrNormalized ?? p?.ovr ?? p?.rating ?? 0,
       pow: p?.coreStats?.pow ?? 0,
       spe: p?.coreStats?.spe ?? 0,
       men: p?.coreStats?.men ?? 0,
@@ -200,7 +203,7 @@ export function baueDraftErgebnis(input: {
   for (const r of kader) {
     const p = spielerById.get(r.playerId);
     const alt = ovrSumme.get(r.teamId) ?? { s: 0, n: 0 };
-    ovrSumme.set(r.teamId, { s: alt.s + (p?.ovr ?? p?.rating ?? 0), n: alt.n + 1 });
+    ovrSumme.set(r.teamId, { s: alt.s + (bewertungen.get(r.playerId)?.ovrNormalized ?? p?.ovr ?? p?.rating ?? 0), n: alt.n + 1 });
   }
   const teuer = new Map<string, { abloese: number; name: string }>();
   for (const e of ansicht.verlauf) {

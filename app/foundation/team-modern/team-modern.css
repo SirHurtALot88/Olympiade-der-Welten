@@ -14,7 +14,7 @@
   --tsm-bronze: #c98a5a;
   --tsm-silber: #cfd8e6;
   --tsm-diamant: #8fe3ff;
-  --tsm-elite: #7fd8ff;
+  --tsm-elite: var(--stufe-blau);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -1132,19 +1132,22 @@
   line-clamp: 2;
 }
 .tsm-dz.e .w b {
-  color: var(--tsm-elite);
+  color: var(--stufe-blau);
 }
 .tsm-dz.g .w b {
-  color: var(--bc-gut);
+  color: var(--stufe-gruen);
+}
+.tsm-dz.m .w b {
+  color: var(--stufe-gelb);
 }
 .tsm-dz.s .w b {
-  color: #e8a255;
+  color: var(--stufe-orange);
 }
 .tsm-dz.r .w b {
-  color: #e8695c;
+  color: var(--stufe-rot);
 }
 .tsm-dz.e {
-  border-color: rgba(127, 216, 255, 0.45);
+  border-color: color-mix(in srgb, var(--stufe-blau) 45%, transparent);
 }
 .tsm-dz.bank {
   background: transparent;

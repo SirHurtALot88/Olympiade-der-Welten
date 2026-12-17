@@ -22,6 +22,7 @@ import { useMemo } from "react";
 import { laeuftMitDieserSaisonAus } from "@/lib/contracts/vertragslaufzeit";
 import { entscheidetMenschUeberVertraege, offeneVertragsentscheidungen } from "@/lib/contracts/vertragsentscheidung";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { getPlayerDisplayMarketValue } from "@/lib/foundation/player-display-market-value";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemeinsam";
 import { buildSeasonReview } from "@/lib/season/season-review-service";
@@ -186,7 +187,7 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
       return {
         ...eintrag,
         name: spieler?.name ?? eintrag.playerId,
-        marktwert: spieler?.marketValue ?? null,
+        marktwert: spieler ? getPlayerDisplayMarketValue(spieler) : null,
         gehalt: roster?.salary ?? null,
         laufzeit: roster?.contractLength ?? null,
       };

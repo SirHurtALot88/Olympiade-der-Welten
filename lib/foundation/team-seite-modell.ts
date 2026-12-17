@@ -21,6 +21,7 @@
  * ob das Team eng besetzt ist.
  */
 import type { Discipline, GameState, Player } from "@/lib/data/olyDataTypes";
+import { STUFEN_QUANTILE } from "@/lib/foundation/stufen-farbe";
 import { getLeagueOf, getLeagueTeamIds, isLeagueSplitActive } from "@/lib/season/league-split";
 
 export type TeamAchse = "pow" | "spe" | "men" | "soc";
@@ -62,9 +63,10 @@ export function eignungsFarbe(wert: number): EignungsFarbe {
 
 /**
  * Zahlenfarbe nach Rang INNERHALB DER EIGENEN LIGA (Chris 16.12.): Anteil der Spieler, die strikt besser sind.
- * Top 10 % elite (hellblau), bis 30 % gut, Mittelfeld (30 bis 70 %) neutral, untere 30 % schwach (orange), untere 10 % sehrSchwach (rot).
+ * Dieselbe Regel wie überall (`STUFEN_QUANTILE` in stufen-farbe.ts): Top 10 % elite (blau), nächste 20 % gut (grün),
+ * mittlere 40 % mittel (gelb), nächste 20 % schwach (orange), untere 10 % sehrSchwach (rot).
  */
-export const LIGA_FARB_GRENZEN = { elite: 0.1, gut: 0.3, mittel: 0.7, schwach: 0.9 } as const;
+export const LIGA_FARB_GRENZEN = { elite: STUFEN_QUANTILE[0], gut: STUFEN_QUANTILE[1], mittel: STUFEN_QUANTILE[2], schwach: STUFEN_QUANTILE[3] } as const;
 
 /** Rang (1 = bester) eines Werts im Vergleichsfeld: 1 + Zahl strikt besserer Werte. Gleiche Werte teilen sich den Rang. */
 export function ligaRangVon(wert: number, feld: readonly number[]): number {
