@@ -62,11 +62,12 @@ describe("Saisonstand modern: Verträge", () => {
     expect(MODERN).toContain("isSeasonEnded");
     expect(MODERN).toContain("ZONEN_MARKE_ENDE");
   });
-  it("jede Ansicht ist gebaut: Tabelle, Matrix, Verlauf, Spieltage, Bestenliste", () => {
-    for (const a of ['"tabelle"', '"matrix"', '"verlauf"', '"spieltage"', '"bestenliste"']) expect(MODERN).toContain(a);
+  it("jede Ansicht ist gebaut: Tabelle, Matrix, Verlauf, Bestenliste (Spieltage stehen im Spielplan)", () => {
+    for (const a of ['"tabelle"', '"matrix"', '"verlauf"', '"bestenliste"']) expect(MODERN).toContain(a);
+    expect(MODERN).not.toContain('"spieltage"');
   });
   it("Spieltage laden lazy: je Spieltag-Wahl, eine geteilte Übersicht des nächsten Spieltags (Kopf, Matrix, Nä.-Spalte, Showdown), Duell-Matrix (nur bei neuem Bundle)", () => {
-    expect(MODERN.match(/getUebersicht\(/g)?.length).toBe(3);
+    expect(MODERN.match(/getUebersicht\(/g)?.length).toBe(2);
     // Die Duell-Matrix (Chris 18.11.: Duellpunkte statt PPs) summiert alle gespielten Spieltage —
     // einmal je neuem Spieltage-Bundle, nicht je Render oder Ansichtswechsel.
     expect(MODERN).toMatch(/duellPunkteJeDisziplin\(gespielte\.map\(\(o\) => spieltage\.getUebersicht\(o\.id\)\)\);\n  \}, \[spieltage\]\)/);
