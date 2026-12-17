@@ -881,7 +881,7 @@ button.bc-chip:hover {
   border-radius: 8px;
   background: var(--bc-warn, #ff6058);
   color: #fff;
-  font: 700 11px/1 var(--bc-zahl, var(--schrift-zahl);
+  font: 700 11px/1 var(--bc-zahl, var(--schrift-zahl));
   display: grid;
   place-items: center;
   padding: 0 3px;
