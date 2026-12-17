@@ -68,6 +68,8 @@ describe("S3 — Empfehlungen in die Übersicht gefaltet", () => {
 
   it("ein alter '?tab=recommended'-Deep-Link fällt auf denselben Übersicht-Inhalt zurück statt auf eine leere Seite", () => {
     expect(SCOUTING).toContain('activeTab === "reports" ? "report" : "uebersicht"');
-    expect(SCOUTING).toContain('(id === "overview" && activeTab === "recommended")');
+    // Die Seiten-Reiter (Übersicht | Scouting Report) sitzen nur noch im Regieband der Shell (Seiten-Wächter: keine zwei Reiter-Ebenen);
+    // der Rückfall von „recommended" auf die Übersicht steht in `ansicht`.
+    expect(SCOUTING).not.toContain('className="scm-reiter"');
   });
 });
