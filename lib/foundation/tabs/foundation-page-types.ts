@@ -190,6 +190,12 @@ export type FoundationPageClientProps = {
     _meta?: FoundationReadMeta;
   } | null;
   /**
+   * Derselbe Startstand als fertiger JSON-Text (Tempo, 16.12.): die Seite reicht ihn als EINE Zeichenkette weiter, statt dass Next
+   * den ganzen Objektbaum (15 MB) in sein Seitenformat umschreibt. Der Client macht daraus einmal `initialPersistenceState`.
+   * Ist er gesetzt, gilt er statt `initialPersistenceState`.
+   */
+  initialPersistenceStateJson?: string | null;
+  /**
    * Owner-ID der eingeloggten Person (Phase-1-Login). Nur gesetzt, wenn
    * OLY_AUTH_ENABLED aktiv ist und eine gueltige Session vorliegt - seedet
    * activeOwnerId, damit Franky auf seinem Geraet seine eigenen Teams sieht statt

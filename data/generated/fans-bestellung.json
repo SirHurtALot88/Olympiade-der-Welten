@@ -1511,5 +1511,1905 @@
    "frost_pinguin__buhen-08.png"
   ],
   "bilder": 9
+ },
+ "hoelle_brutalo": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby hulking demon brute spectator, dark crimson skin, two big curved black horns, small tusks, spiked black leather shoulder pads and a chain across the chest, a deep angry scowl with thick eyebrows, glowing red eyes, a short tail. Even though cute chibi, the face looks grumpy and menacing. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, grimy dark fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16741,
+  "zweck": "Hoelle-Fan boese 1: grummeliger Hellraiser-Fan, Dornenschultern",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:35:35Z",
+  "gen_vorher": 1359.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1358.032,
+  "dateien": [
+   "hoelle_brutalo.png"
+  ]
+ },
+ "hoelle_brutalo__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16741,
+  "frame_count": 8,
+  "zweck": "Hoelle-Fan boese 1: grummeliger Hellraiser-Fan, Dornenschultern / buhen",
+  "datum": "2026-12-16T23:35:52Z",
+  "gen_vorher": 1358.032,
+  "status": "ok",
+  "job": "11770bdd-eb81-4eb4-b5da-3c42eb61ea29",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1357.032,
+  "dateien": [
+   "hoelle_brutalo__buhen-00.png",
+   "hoelle_brutalo__buhen-01.png",
+   "hoelle_brutalo__buhen-02.png",
+   "hoelle_brutalo__buhen-03.png",
+   "hoelle_brutalo__buhen-04.png",
+   "hoelle_brutalo__buhen-05.png",
+   "hoelle_brutalo__buhen-06.png",
+   "hoelle_brutalo__buhen-07.png",
+   "hoelle_brutalo__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "hoelle_brutalo__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16741,
+  "frame_count": 8,
+  "zweck": "Hoelle-Fan boese 1: grummeliger Hellraiser-Fan, Dornenschultern / jubel",
+  "datum": "2026-12-16T23:36:09Z",
+  "gen_vorher": 1357.032,
+  "status": "ok",
+  "job": "781d0770-fc1f-476b-88d3-620b763e4ffc",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1357.032,
+  "dateien": [
+   "hoelle_brutalo__jubel-00.png",
+   "hoelle_brutalo__jubel-01.png",
+   "hoelle_brutalo__jubel-02.png",
+   "hoelle_brutalo__jubel-03.png",
+   "hoelle_brutalo__jubel-04.png",
+   "hoelle_brutalo__jubel-05.png",
+   "hoelle_brutalo__jubel-06.png",
+   "hoelle_brutalo__jubel-07.png",
+   "hoelle_brutalo__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "hoelle_kultist": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby hooded cultist spectator, a tattered black and blood red robe with a deep hood, the face in deep shadow with two glowing red eyes and a few sharp fangs, a rope belt with a small skull, bony hands. Even though cute chibi, the face looks grumpy and menacing. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, grimy dark fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16742,
+  "zweck": "Hoelle-Fan boese 2: Kultist mit Kapuze",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:38:23Z",
+  "gen_vorher": 1356.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1354.032,
+  "dateien": [
+   "hoelle_kultist.png"
+  ]
+ },
+ "hoelle_wasserspeier": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby stone gargoyle spectator, cracked grey stone skin with moss, two short crooked horns, folded bat wings made of stone, a sneering mouth with chipped fangs, glowing orange eyes, small claws. Even though cute chibi, the face looks grumpy and menacing. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, grimy dark fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16743,
+  "zweck": "Hoelle-Fan boese 3: Wasserspeier",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:39:16Z",
+  "gen_vorher": 1354.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1352.032,
+  "dateien": [
+   "hoelle_wasserspeier.png"
+  ]
+ },
+ "orbital_cyborg": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby cyborg thug spectator, half face covered by a dented steel plate with one glowing red camera eye, a scar across the other eye, a bald head with cables, a sleeveless dark jacket, one arm replaced by a robotic arm with exposed pistons. Even though cute chibi, the face looks grumpy and menacing. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, grimy dark sci-fi space station, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16744,
+  "zweck": "Orbital-Fan boese: Cyborg-Schlaeger",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:39:50Z",
+  "gen_vorher": 1352.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1350.032,
+  "dateien": [
+   "orbital_cyborg.png"
+  ]
+ },
+ "hoelle_kultist__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16742,
+  "frame_count": 8,
+  "zweck": "Hoelle-Fan boese 2: Kultist mit Kapuze / jubel",
+  "datum": "2026-12-16T23:40:12Z",
+  "gen_vorher": 1350.032,
+  "status": "ok",
+  "job": "bac57e81-d2c4-4dbc-b7e0-55e7ae106d5c",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1347.032,
+  "dateien": [
+   "hoelle_kultist__jubel-00.png",
+   "hoelle_kultist__jubel-01.png",
+   "hoelle_kultist__jubel-02.png",
+   "hoelle_kultist__jubel-03.png",
+   "hoelle_kultist__jubel-04.png",
+   "hoelle_kultist__jubel-05.png",
+   "hoelle_kultist__jubel-06.png",
+   "hoelle_kultist__jubel-07.png",
+   "hoelle_kultist__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "hoelle_kultist__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16742,
+  "frame_count": 8,
+  "zweck": "Hoelle-Fan boese 2: Kultist mit Kapuze / buhen",
+  "datum": "2026-12-16T23:40:39Z",
+  "gen_vorher": 1347.032,
+  "status": "ok",
+  "job": "a2f343cc-bb1d-4ba2-92a7-77d1555b2614",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1347.032,
+  "dateien": [
+   "hoelle_kultist__buhen-00.png",
+   "hoelle_kultist__buhen-01.png",
+   "hoelle_kultist__buhen-02.png",
+   "hoelle_kultist__buhen-03.png",
+   "hoelle_kultist__buhen-04.png",
+   "hoelle_kultist__buhen-05.png",
+   "hoelle_kultist__buhen-06.png",
+   "hoelle_kultist__buhen-07.png",
+   "hoelle_kultist__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "hoelle_wasserspeier__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16743,
+  "frame_count": 8,
+  "zweck": "Hoelle-Fan boese 3: Wasserspeier / jubel",
+  "datum": "2026-12-16T23:41:02Z",
+  "gen_vorher": 1346.032,
+  "status": "ok",
+  "job": "5e58aa0a-def0-4350-b6c2-0f52ec00a18d",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1345.032,
+  "dateien": [
+   "hoelle_wasserspeier__jubel-00.png",
+   "hoelle_wasserspeier__jubel-01.png",
+   "hoelle_wasserspeier__jubel-02.png",
+   "hoelle_wasserspeier__jubel-03.png",
+   "hoelle_wasserspeier__jubel-04.png",
+   "hoelle_wasserspeier__jubel-05.png",
+   "hoelle_wasserspeier__jubel-06.png",
+   "hoelle_wasserspeier__jubel-07.png",
+   "hoelle_wasserspeier__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "hoelle_wasserspeier__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16743,
+  "frame_count": 8,
+  "zweck": "Hoelle-Fan boese 3: Wasserspeier / buhen",
+  "datum": "2026-12-16T23:41:25Z",
+  "gen_vorher": 1344.032,
+  "status": "ok",
+  "job": "e73d4691-b94f-4925-addf-6c820317a5c2",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1342.032,
+  "dateien": [
+   "hoelle_wasserspeier__buhen-00.png",
+   "hoelle_wasserspeier__buhen-01.png",
+   "hoelle_wasserspeier__buhen-02.png",
+   "hoelle_wasserspeier__buhen-03.png",
+   "hoelle_wasserspeier__buhen-04.png",
+   "hoelle_wasserspeier__buhen-05.png",
+   "hoelle_wasserspeier__buhen-06.png",
+   "hoelle_wasserspeier__buhen-07.png",
+   "hoelle_wasserspeier__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "orbital_cyborg__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16744,
+  "frame_count": 8,
+  "zweck": "Orbital-Fan boese: Cyborg-Schlaeger / jubel",
+  "datum": "2026-12-16T23:41:48Z",
+  "gen_vorher": 1342.032,
+  "status": "ok",
+  "job": "d3e20f58-e0be-4c58-8447-2ca19b4bc1da",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1341.032,
+  "dateien": [
+   "orbital_cyborg__jubel-00.png",
+   "orbital_cyborg__jubel-01.png",
+   "orbital_cyborg__jubel-02.png",
+   "orbital_cyborg__jubel-03.png",
+   "orbital_cyborg__jubel-04.png",
+   "orbital_cyborg__jubel-05.png",
+   "orbital_cyborg__jubel-06.png",
+   "orbital_cyborg__jubel-07.png",
+   "orbital_cyborg__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "orbital_cyborg__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16744,
+  "frame_count": 8,
+  "zweck": "Orbital-Fan boese: Cyborg-Schlaeger / buhen",
+  "datum": "2026-12-16T23:42:08Z",
+  "gen_vorher": 1340.032,
+  "status": "ok",
+  "job": "2e2154b1-27b6-4792-ab51-abf29a18b7f9",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1339.032,
+  "dateien": [
+   "orbital_cyborg__buhen-00.png",
+   "orbital_cyborg__buhen-01.png",
+   "orbital_cyborg__buhen-02.png",
+   "orbital_cyborg__buhen-03.png",
+   "orbital_cyborg__buhen-04.png",
+   "orbital_cyborg__buhen-05.png",
+   "orbital_cyborg__buhen-06.png",
+   "orbital_cyborg__buhen-07.png",
+   "orbital_cyborg__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "wald_ent": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby baby tree ent spectator, a body of brown bark with moss patches, a crown of green leaves on the head, glowing green eyes in a knotty face with a kind smile, twig arms with a few leaves, root feet. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, enchanted mossy forest fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16751,
+  "zweck": "Wald-Fan 1: kleiner Baumwaechter",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:42:43Z",
+  "gen_vorher": 1338.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1337.032,
+  "dateien": [
+   "wald_ent.png"
+  ]
+ },
+ "wald_fuchs": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby forest fox spectator standing upright on two legs, orange fur with a white belly and white cheeks, big pointy ears, a huge fluffy tail with a white tip, bright cunning eyes, a small green leaf scarf. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, enchanted mossy forest fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16752,
+  "zweck": "Wald-Fan 2: Fuchs",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:43:15Z",
+  "gen_vorher": 1337.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1336.032,
+  "dateien": [
+   "wald_fuchs.png"
+  ]
+ },
+ "wald_pilz": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby mushroom creature spectator, a big red cap with white dots as the head covering, a pale cream stem body, small round black eyes and a cheerful smile, tiny stubby arms and legs, small glowing spores around. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, enchanted mossy forest fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16753,
+  "zweck": "Wald-Fan 3: Pilzwesen",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:43:31Z",
+  "gen_vorher": 1336.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1335.032,
+  "dateien": [
+   "wald_pilz.png"
+  ]
+ },
+ "wald_eule": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby owl spectator standing upright, brown and cream feathers, huge round amber eyes, small ear tufts, a small curved beak, folded wings like arms, stubby talon feet, a tiny acorn necklace. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, enchanted mossy forest fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16754,
+  "zweck": "Wald-Fan 4: Eule",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:43:55Z",
+  "gen_vorher": 1335.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1334.032,
+  "dateien": [
+   "wald_eule.png"
+  ]
+ },
+ "wald_igel": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby hedgehog spectator standing upright, brown spiky back, a cream colored face with a small black nose and big dark eyes, tiny paws, a red mushroom hat stuck on the spikes. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, enchanted mossy forest fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16755,
+  "zweck": "Wald-Fan 5: Igel",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:44:14Z",
+  "gen_vorher": 1334.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1333.032,
+  "dateien": [
+   "wald_igel.png"
+  ]
+ },
+ "wald_ent__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16751,
+  "frame_count": 8,
+  "zweck": "Wald-Fan 1: kleiner Baumwaechter / jubel",
+  "datum": "2026-12-16T23:44:49Z",
+  "gen_vorher": 1333.032,
+  "status": "ok",
+  "job": "01569177-c06a-4ed5-8bcc-55df023cbf1f",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1332.032,
+  "dateien": [
+   "wald_ent__jubel-00.png",
+   "wald_ent__jubel-01.png",
+   "wald_ent__jubel-02.png",
+   "wald_ent__jubel-03.png",
+   "wald_ent__jubel-04.png",
+   "wald_ent__jubel-05.png",
+   "wald_ent__jubel-06.png",
+   "wald_ent__jubel-07.png",
+   "wald_ent__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "wald_ent__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16751,
+  "frame_count": 8,
+  "zweck": "Wald-Fan 1: kleiner Baumwaechter / buhen",
+  "datum": "2026-12-16T23:45:11Z",
+  "gen_vorher": 1332.032,
+  "status": "ok",
+  "job": "1801b7b5-3a96-4bc9-b92b-836f0cfbea5d",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1331.032,
+  "dateien": [
+   "wald_ent__buhen-00.png",
+   "wald_ent__buhen-01.png",
+   "wald_ent__buhen-02.png",
+   "wald_ent__buhen-03.png",
+   "wald_ent__buhen-04.png",
+   "wald_ent__buhen-05.png",
+   "wald_ent__buhen-06.png",
+   "wald_ent__buhen-07.png",
+   "wald_ent__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "wald_fuchs__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16752,
+  "frame_count": 8,
+  "zweck": "Wald-Fan 2: Fuchs / jubel",
+  "datum": "2026-12-16T23:45:32Z",
+  "gen_vorher": 1331.032,
+  "status": "ok",
+  "job": "427d4968-d9d7-4d6b-980a-1c4dd08c550a",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1331.032,
+  "dateien": [
+   "wald_fuchs__jubel-00.png",
+   "wald_fuchs__jubel-01.png",
+   "wald_fuchs__jubel-02.png",
+   "wald_fuchs__jubel-03.png",
+   "wald_fuchs__jubel-04.png",
+   "wald_fuchs__jubel-05.png",
+   "wald_fuchs__jubel-06.png",
+   "wald_fuchs__jubel-07.png",
+   "wald_fuchs__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "wald_fuchs__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16752,
+  "frame_count": 8,
+  "zweck": "Wald-Fan 2: Fuchs / buhen",
+  "datum": "2026-12-16T23:45:55Z",
+  "gen_vorher": 1330.032,
+  "status": "ok",
+  "job": "9a5c516a-c0c5-40c7-9233-614a0df4f804",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1330.032,
+  "dateien": [
+   "wald_fuchs__buhen-00.png",
+   "wald_fuchs__buhen-01.png",
+   "wald_fuchs__buhen-02.png",
+   "wald_fuchs__buhen-03.png",
+   "wald_fuchs__buhen-04.png",
+   "wald_fuchs__buhen-05.png",
+   "wald_fuchs__buhen-06.png",
+   "wald_fuchs__buhen-07.png",
+   "wald_fuchs__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "wald_pilz__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16753,
+  "frame_count": 8,
+  "zweck": "Wald-Fan 3: Pilzwesen / jubel",
+  "datum": "2026-12-16T23:46:27Z",
+  "gen_vorher": 1330.032,
+  "status": "ok",
+  "job": "a4b4894c-0e5a-487d-a543-ddaa089b04eb",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1328.032,
+  "dateien": [
+   "wald_pilz__jubel-00.png",
+   "wald_pilz__jubel-01.png",
+   "wald_pilz__jubel-02.png",
+   "wald_pilz__jubel-03.png",
+   "wald_pilz__jubel-04.png",
+   "wald_pilz__jubel-05.png",
+   "wald_pilz__jubel-06.png",
+   "wald_pilz__jubel-07.png",
+   "wald_pilz__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "wald_pilz__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16753,
+  "frame_count": 8,
+  "zweck": "Wald-Fan 3: Pilzwesen / buhen",
+  "datum": "2026-12-16T23:46:54Z",
+  "gen_vorher": 1328.032,
+  "status": "ok",
+  "job": "75bac804-b937-4213-9bf5-ee1526346892",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1327.032,
+  "dateien": [
+   "wald_pilz__buhen-00.png",
+   "wald_pilz__buhen-01.png",
+   "wald_pilz__buhen-02.png",
+   "wald_pilz__buhen-03.png",
+   "wald_pilz__buhen-04.png",
+   "wald_pilz__buhen-05.png",
+   "wald_pilz__buhen-06.png",
+   "wald_pilz__buhen-07.png",
+   "wald_pilz__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "wald_eule__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16754,
+  "frame_count": 8,
+  "zweck": "Wald-Fan 4: Eule / jubel",
+  "datum": "2026-12-16T23:47:22Z",
+  "gen_vorher": 1327.032,
+  "status": "ok",
+  "job": "066bc295-21bb-4ae8-9d35-22bc8b19562a",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1326.032,
+  "dateien": [
+   "wald_eule__jubel-00.png",
+   "wald_eule__jubel-01.png",
+   "wald_eule__jubel-02.png",
+   "wald_eule__jubel-03.png",
+   "wald_eule__jubel-04.png",
+   "wald_eule__jubel-05.png",
+   "wald_eule__jubel-06.png",
+   "wald_eule__jubel-07.png",
+   "wald_eule__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "wald_eule__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16754,
+  "frame_count": 8,
+  "zweck": "Wald-Fan 4: Eule / buhen",
+  "datum": "2026-12-16T23:47:46Z",
+  "gen_vorher": 1326.032,
+  "status": "ok",
+  "job": "675bea8c-9b90-4366-ab2f-b81460049480",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1326.032,
+  "dateien": [
+   "wald_eule__buhen-00.png",
+   "wald_eule__buhen-01.png",
+   "wald_eule__buhen-02.png",
+   "wald_eule__buhen-03.png",
+   "wald_eule__buhen-04.png",
+   "wald_eule__buhen-05.png",
+   "wald_eule__buhen-06.png",
+   "wald_eule__buhen-07.png",
+   "wald_eule__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "wald_igel__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16755,
+  "frame_count": 8,
+  "zweck": "Wald-Fan 5: Igel / jubel",
+  "datum": "2026-12-16T23:48:05Z",
+  "gen_vorher": 1325.032,
+  "status": "ok",
+  "job": "cb32b839-9798-4ec9-a127-224e7e0b84f8",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1325.032,
+  "dateien": [
+   "wald_igel__jubel-00.png",
+   "wald_igel__jubel-01.png",
+   "wald_igel__jubel-02.png",
+   "wald_igel__jubel-03.png",
+   "wald_igel__jubel-04.png",
+   "wald_igel__jubel-05.png",
+   "wald_igel__jubel-06.png",
+   "wald_igel__jubel-07.png",
+   "wald_igel__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "wald_igel__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16755,
+  "frame_count": 8,
+  "zweck": "Wald-Fan 5: Igel / buhen",
+  "datum": "2026-12-16T23:48:24Z",
+  "gen_vorher": 1324.032,
+  "status": "ok",
+  "job": "d72bec06-74a2-4b92-a647-f346b0345cd5",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1323.032,
+  "dateien": [
+   "wald_igel__buhen-00.png",
+   "wald_igel__buhen-01.png",
+   "wald_igel__buhen-02.png",
+   "wald_igel__buhen-03.png",
+   "wald_igel__buhen-04.png",
+   "wald_igel__buhen-05.png",
+   "wald_igel__buhen-06.png",
+   "wald_igel__buhen-07.png",
+   "wald_igel__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "wueste_kaktus": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby cactus creature spectator, a round green cactus body with two stubby cactus arms, small white spines, a pink flower on top of the head, a cheerful face with big eyes, a little clay pot as feet. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, sun-baked desert fantasy, sandstone and gold, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16761,
+  "zweck": "Wueste-Fan 1: Kaktuswesen",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:49:09Z",
+  "gen_vorher": 1323.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1322.032,
+  "dateien": [
+   "wueste_kaktus.png"
+  ]
+ },
+ "wueste_skorpion": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby scorpion spectator standing upright on two stubby legs, a sandy brown armored body, two big pincers held up in front, a curled tail with a stinger over the back, big shiny black eyes, a grumpy proud face. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, sun-baked desert fantasy, sandstone and gold, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16762,
+  "zweck": "Wueste-Fan 2: Skorpion",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:49:29Z",
+  "gen_vorher": 1322.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1321.032,
+  "dateien": [
+   "wueste_skorpion.png"
+  ]
+ },
+ "wueste_schakal": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby jackal spectator standing upright, sleek black fur with golden markings, very tall pointed ears, a long snout with a wide happy grin, a gold collar with a blue gem, a short bushy tail. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, sun-baked desert fantasy, sandstone and gold, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16763,
+  "zweck": "Wueste-Fan 3: Schakal",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:49:55Z",
+  "gen_vorher": 1321.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1320.032,
+  "dateien": [
+   "wueste_schakal.png"
+  ]
+ },
+ "wueste_mumie": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby mummy spectator, a body wrapped in dirty linen bandages with loose ends, one big glowing yellow eye visible in the gap of the bandages on the face, a gold bracelet, sand falling from the bandages. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, sun-baked desert fantasy, sandstone and gold, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16764,
+  "zweck": "Wueste-Fan 4: Mumie",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:50:18Z",
+  "gen_vorher": 1320.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1319.032,
+  "dateien": [
+   "wueste_mumie.png"
+  ]
+ },
+ "wueste_kaktus__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16761,
+  "frame_count": 8,
+  "zweck": "Wueste-Fan 1: Kaktuswesen / jubel",
+  "datum": "2026-12-16T23:50:48Z",
+  "gen_vorher": 1319.032,
+  "status": "ok",
+  "job": "0c7a029f-a302-427d-86ad-6ae8d2b8a591",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1319.032,
+  "dateien": [
+   "wueste_kaktus__jubel-00.png",
+   "wueste_kaktus__jubel-01.png",
+   "wueste_kaktus__jubel-02.png",
+   "wueste_kaktus__jubel-03.png",
+   "wueste_kaktus__jubel-04.png",
+   "wueste_kaktus__jubel-05.png",
+   "wueste_kaktus__jubel-06.png",
+   "wueste_kaktus__jubel-07.png",
+   "wueste_kaktus__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "wueste_kaktus__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16761,
+  "frame_count": 8,
+  "zweck": "Wueste-Fan 1: Kaktuswesen / buhen",
+  "datum": "2026-12-16T23:51:12Z",
+  "gen_vorher": 1318.032,
+  "status": "ok",
+  "job": "97e47d02-0648-4891-90ec-31e9db5834c5",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1317.032,
+  "dateien": [
+   "wueste_kaktus__buhen-00.png",
+   "wueste_kaktus__buhen-01.png",
+   "wueste_kaktus__buhen-02.png",
+   "wueste_kaktus__buhen-03.png",
+   "wueste_kaktus__buhen-04.png",
+   "wueste_kaktus__buhen-05.png",
+   "wueste_kaktus__buhen-06.png",
+   "wueste_kaktus__buhen-07.png",
+   "wueste_kaktus__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "wueste_skorpion__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16762,
+  "frame_count": 8,
+  "zweck": "Wueste-Fan 2: Skorpion / jubel",
+  "datum": "2026-12-16T23:51:36Z",
+  "gen_vorher": 1317.032,
+  "status": "ok",
+  "job": "314694d9-9ffc-4a82-a115-040a5053f377",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1317.032,
+  "dateien": [
+   "wueste_skorpion__jubel-00.png",
+   "wueste_skorpion__jubel-01.png",
+   "wueste_skorpion__jubel-02.png",
+   "wueste_skorpion__jubel-03.png",
+   "wueste_skorpion__jubel-04.png",
+   "wueste_skorpion__jubel-05.png",
+   "wueste_skorpion__jubel-06.png",
+   "wueste_skorpion__jubel-07.png",
+   "wueste_skorpion__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "wueste_skorpion__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16762,
+  "frame_count": 8,
+  "zweck": "Wueste-Fan 2: Skorpion / buhen",
+  "datum": "2026-12-16T23:51:56Z",
+  "gen_vorher": 1316.032,
+  "status": "ok",
+  "job": "56ce1e58-a21e-445a-a987-fa3b04047bcf",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1315.032,
+  "dateien": [
+   "wueste_skorpion__buhen-00.png",
+   "wueste_skorpion__buhen-01.png",
+   "wueste_skorpion__buhen-02.png",
+   "wueste_skorpion__buhen-03.png",
+   "wueste_skorpion__buhen-04.png",
+   "wueste_skorpion__buhen-05.png",
+   "wueste_skorpion__buhen-06.png",
+   "wueste_skorpion__buhen-07.png",
+   "wueste_skorpion__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "wueste_schakal__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16763,
+  "frame_count": 8,
+  "zweck": "Wueste-Fan 3: Schakal / jubel",
+  "datum": "2026-12-16T23:52:26Z",
+  "gen_vorher": 1315.032,
+  "status": "ok",
+  "job": "a1e0bd97-c597-493c-b8d4-e601a31efe90",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1315.032,
+  "dateien": [
+   "wueste_schakal__jubel-00.png",
+   "wueste_schakal__jubel-01.png",
+   "wueste_schakal__jubel-02.png",
+   "wueste_schakal__jubel-03.png",
+   "wueste_schakal__jubel-04.png",
+   "wueste_schakal__jubel-05.png",
+   "wueste_schakal__jubel-06.png",
+   "wueste_schakal__jubel-07.png",
+   "wueste_schakal__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "wueste_schakal__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16763,
+  "frame_count": 8,
+  "zweck": "Wueste-Fan 3: Schakal / buhen",
+  "datum": "2026-12-16T23:52:45Z",
+  "gen_vorher": 1314.032,
+  "status": "ok",
+  "job": "0632987e-1ca2-4d01-b087-44b873b1e3a4",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1314.032,
+  "dateien": [
+   "wueste_schakal__buhen-00.png",
+   "wueste_schakal__buhen-01.png",
+   "wueste_schakal__buhen-02.png",
+   "wueste_schakal__buhen-03.png",
+   "wueste_schakal__buhen-04.png",
+   "wueste_schakal__buhen-05.png",
+   "wueste_schakal__buhen-06.png",
+   "wueste_schakal__buhen-07.png",
+   "wueste_schakal__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "wueste_mumie__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16764,
+  "frame_count": 8,
+  "zweck": "Wueste-Fan 4: Mumie / jubel",
+  "datum": "2026-12-16T23:53:02Z",
+  "gen_vorher": 1313.032,
+  "status": "ok",
+  "job": "18d93a2a-93d0-42ce-9825-c8c716d62298",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1313.032,
+  "dateien": [
+   "wueste_mumie__jubel-00.png",
+   "wueste_mumie__jubel-01.png",
+   "wueste_mumie__jubel-02.png",
+   "wueste_mumie__jubel-03.png",
+   "wueste_mumie__jubel-04.png",
+   "wueste_mumie__jubel-05.png",
+   "wueste_mumie__jubel-06.png",
+   "wueste_mumie__jubel-07.png",
+   "wueste_mumie__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "wueste_mumie__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16764,
+  "frame_count": 8,
+  "zweck": "Wueste-Fan 4: Mumie / buhen",
+  "datum": "2026-12-16T23:53:32Z",
+  "gen_vorher": 1312.032,
+  "status": "ok",
+  "job": "360ad309-fe69-4f0c-864a-4ba3c1f86ddf",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1312.032,
+  "dateien": [
+   "wueste_mumie__buhen-00.png",
+   "wueste_mumie__buhen-01.png",
+   "wueste_mumie__buhen-02.png",
+   "wueste_mumie__buhen-03.png",
+   "wueste_mumie__buhen-04.png",
+   "wueste_mumie__buhen-05.png",
+   "wueste_mumie__buhen-06.png",
+   "wueste_mumie__buhen-07.png",
+   "wueste_mumie__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "moor_frosch": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby swamp frog spectator standing upright, olive green warty skin, huge bulging yellow eyes, a very wide mouth with a long pink tongue, webbed hands and feet, a lily pad on the head. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, gloomy foggy swamp fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16771,
+  "zweck": "Moor-Fan 1: Moorfrosch",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:54:00Z",
+  "gen_vorher": 1311.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1310.032,
+  "dateien": [
+   "moor_frosch.png"
+  ]
+ },
+ "moor_irrlicht": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby will-o-wisp spectator, a small round ghostly body of glowing teal and pale green light with a wispy tail, big hollow dark eyes and a cheerful tiny mouth, tiny stubby arms made of glowing mist, a little rusty lantern hanging from the body. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, gloomy foggy swamp fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16772,
+  "zweck": "Moor-Fan 2: Irrlicht",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:54:18Z",
+  "gen_vorher": 1310.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1309.032,
+  "dateien": [
+   "moor_irrlicht.png"
+  ]
+ },
+ "moor_zombie": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby swamp zombie spectator, grey-green rotten skin covered with algae and moss, torn brown rags, one eyeball hanging slightly out, a lopsided toothy grin with a missing tooth, stubby arms, a small crab clinging to the shoulder. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, gloomy foggy swamp fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16773,
+  "zweck": "Moor-Fan 3: Moorleiche",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:54:38Z",
+  "gen_vorher": 1309.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1308.032,
+  "dateien": [
+   "moor_zombie.png"
+  ]
+ },
+ "moor_schnecke": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby swamp snail creature spectator standing upright on a soft slimy foot, a big spiral purple-brown shell on the back with mushrooms and moss growing on it, a round face with two long eye stalks and big eyes, a sleepy happy smile. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, gloomy foggy swamp fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16774,
+  "zweck": "Moor-Fan 4: Sumpfschnecke",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:54:57Z",
+  "gen_vorher": 1308.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1307.032,
+  "dateien": [
+   "moor_schnecke.png"
+  ]
+ },
+ "moor_frosch__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16771,
+  "frame_count": 8,
+  "zweck": "Moor-Fan 1: Moorfrosch / jubel",
+  "datum": "2026-12-16T23:55:37Z",
+  "gen_vorher": 1307.032,
+  "status": "ok",
+  "job": "7e15b754-cb5e-4543-929e-ed8fe130e0af",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1306.032,
+  "dateien": [
+   "moor_frosch__jubel-00.png",
+   "moor_frosch__jubel-01.png",
+   "moor_frosch__jubel-02.png",
+   "moor_frosch__jubel-03.png",
+   "moor_frosch__jubel-04.png",
+   "moor_frosch__jubel-05.png",
+   "moor_frosch__jubel-06.png",
+   "moor_frosch__jubel-07.png",
+   "moor_frosch__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "moor_frosch__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16771,
+  "frame_count": 8,
+  "zweck": "Moor-Fan 1: Moorfrosch / buhen",
+  "datum": "2026-12-16T23:55:57Z",
+  "gen_vorher": 1306.032,
+  "status": "ok",
+  "job": "d5e2d9c9-2a56-463a-ab7f-bcf3b3bc89e1",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1306.032,
+  "dateien": [
+   "moor_frosch__buhen-00.png",
+   "moor_frosch__buhen-01.png",
+   "moor_frosch__buhen-02.png",
+   "moor_frosch__buhen-03.png",
+   "moor_frosch__buhen-04.png",
+   "moor_frosch__buhen-05.png",
+   "moor_frosch__buhen-06.png",
+   "moor_frosch__buhen-07.png",
+   "moor_frosch__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "moor_irrlicht__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16772,
+  "frame_count": 8,
+  "zweck": "Moor-Fan 2: Irrlicht / jubel",
+  "datum": "2026-12-16T23:56:19Z",
+  "gen_vorher": 1305.032,
+  "status": "ok",
+  "job": "1cd0bb65-5afd-41d2-beb3-a42ffe3d8625",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1304.032,
+  "dateien": [
+   "moor_irrlicht__jubel-00.png",
+   "moor_irrlicht__jubel-01.png",
+   "moor_irrlicht__jubel-02.png",
+   "moor_irrlicht__jubel-03.png",
+   "moor_irrlicht__jubel-04.png",
+   "moor_irrlicht__jubel-05.png",
+   "moor_irrlicht__jubel-06.png",
+   "moor_irrlicht__jubel-07.png",
+   "moor_irrlicht__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "moor_irrlicht__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16772,
+  "frame_count": 8,
+  "zweck": "Moor-Fan 2: Irrlicht / buhen",
+  "datum": "2026-12-16T23:56:40Z",
+  "gen_vorher": 1304.032,
+  "status": "ok",
+  "job": "d473e24d-118b-42ed-a29a-6e8719834305",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1303.032,
+  "dateien": [
+   "moor_irrlicht__buhen-00.png",
+   "moor_irrlicht__buhen-01.png",
+   "moor_irrlicht__buhen-02.png",
+   "moor_irrlicht__buhen-03.png",
+   "moor_irrlicht__buhen-04.png",
+   "moor_irrlicht__buhen-05.png",
+   "moor_irrlicht__buhen-06.png",
+   "moor_irrlicht__buhen-07.png",
+   "moor_irrlicht__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "moor_zombie__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16773,
+  "frame_count": 8,
+  "zweck": "Moor-Fan 3: Moorleiche / jubel",
+  "datum": "2026-12-16T23:57:03Z",
+  "gen_vorher": 1303.032,
+  "status": "ok",
+  "job": "a92ba459-d493-4cc9-a499-7270fb7d0a60",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1303.032,
+  "dateien": [
+   "moor_zombie__jubel-00.png",
+   "moor_zombie__jubel-01.png",
+   "moor_zombie__jubel-02.png",
+   "moor_zombie__jubel-03.png",
+   "moor_zombie__jubel-04.png",
+   "moor_zombie__jubel-05.png",
+   "moor_zombie__jubel-06.png",
+   "moor_zombie__jubel-07.png",
+   "moor_zombie__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "moor_zombie__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16773,
+  "frame_count": 8,
+  "zweck": "Moor-Fan 3: Moorleiche / buhen",
+  "datum": "2026-12-16T23:57:26Z",
+  "gen_vorher": 1302.032,
+  "status": "ok",
+  "job": "b17d2778-992b-496f-8d83-b033cf907171",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1301.032,
+  "dateien": [
+   "moor_zombie__buhen-00.png",
+   "moor_zombie__buhen-01.png",
+   "moor_zombie__buhen-02.png",
+   "moor_zombie__buhen-03.png",
+   "moor_zombie__buhen-04.png",
+   "moor_zombie__buhen-05.png",
+   "moor_zombie__buhen-06.png",
+   "moor_zombie__buhen-07.png",
+   "moor_zombie__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "dschungel_affe": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby monkey spectator, brown fur with a cream colored face, big round ears, a long curled tail, a mischievous wide grin, bright eyes, a yellow banana tucked in a belt of vines. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, lush tropical jungle fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16781,
+  "zweck": "Dschungel-Fan 1: Affe",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:57:58Z",
+  "gen_vorher": 1301.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1300.032,
+  "dateien": [
+   "dschungel_affe.png"
+  ]
+ },
+ "dschungel_papagei": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby parrot spectator standing upright, bright red body with blue and yellow wing feathers like arms, a big curved pale beak, a white face patch with a round eye, long red tail feathers, a colorful feather headdress. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, lush tropical jungle fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16782,
+  "zweck": "Dschungel-Fan 2: Papagei",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:58:17Z",
+  "gen_vorher": 1300.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1299.032,
+  "dateien": [
+   "dschungel_papagei.png"
+  ]
+ },
+ "dschungel_chamaeleon": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby chameleon spectator standing upright, bright green skin with orange and teal spots, two big swivelling round eyes on cone shaped bumps, a curled tail, tiny clawed hands, a wide smile. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, lush tropical jungle fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16783,
+  "zweck": "Dschungel-Fan 3: Chamaeleon",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:58:49Z",
+  "gen_vorher": 1299.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1298.032,
+  "dateien": [
+   "dschungel_chamaeleon.png"
+  ]
+ },
+ "dschungel_tiki": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby tiki spirit spectator, a carved wooden totem mask face as the head with big round eyes, a wide mouth with square teeth and red and turquoise painted patterns, a skirt of palm leaves and feathers, small wooden arms. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, lush tropical jungle fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16784,
+  "zweck": "Dschungel-Fan 4: Tiki-Geist",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-16T23:59:06Z",
+  "gen_vorher": 1298.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1297.032,
+  "dateien": [
+   "dschungel_tiki.png"
+  ]
+ },
+ "dschungel_affe__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16781,
+  "frame_count": 8,
+  "zweck": "Dschungel-Fan 1: Affe / jubel",
+  "datum": "2026-12-16T23:59:29Z",
+  "gen_vorher": 1297.032,
+  "status": "ok",
+  "job": "2e20e03e-8fb7-491f-a2f8-fc7496fd5ae4",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1296.032,
+  "dateien": [
+   "dschungel_affe__jubel-00.png",
+   "dschungel_affe__jubel-01.png",
+   "dschungel_affe__jubel-02.png",
+   "dschungel_affe__jubel-03.png",
+   "dschungel_affe__jubel-04.png",
+   "dschungel_affe__jubel-05.png",
+   "dschungel_affe__jubel-06.png",
+   "dschungel_affe__jubel-07.png",
+   "dschungel_affe__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "dschungel_affe__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16781,
+  "frame_count": 8,
+  "zweck": "Dschungel-Fan 1: Affe / buhen",
+  "datum": "2026-12-16T23:59:52Z",
+  "gen_vorher": 1296.032,
+  "status": "ok",
+  "job": "696a8ae2-0e7e-47ce-b49d-75e202178781",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1295.032,
+  "dateien": [
+   "dschungel_affe__buhen-00.png",
+   "dschungel_affe__buhen-01.png",
+   "dschungel_affe__buhen-02.png",
+   "dschungel_affe__buhen-03.png",
+   "dschungel_affe__buhen-04.png",
+   "dschungel_affe__buhen-05.png",
+   "dschungel_affe__buhen-06.png",
+   "dschungel_affe__buhen-07.png",
+   "dschungel_affe__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "dschungel_papagei__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16782,
+  "frame_count": 8,
+  "zweck": "Dschungel-Fan 2: Papagei / jubel",
+  "datum": "2026-12-17T00:00:15Z",
+  "gen_vorher": 1295.032,
+  "status": "ok",
+  "job": "78b676d7-633f-4d13-8cec-ec3b6e068c4e",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1295.032,
+  "dateien": [
+   "dschungel_papagei__jubel-00.png",
+   "dschungel_papagei__jubel-01.png",
+   "dschungel_papagei__jubel-02.png",
+   "dschungel_papagei__jubel-03.png",
+   "dschungel_papagei__jubel-04.png",
+   "dschungel_papagei__jubel-05.png",
+   "dschungel_papagei__jubel-06.png",
+   "dschungel_papagei__jubel-07.png",
+   "dschungel_papagei__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "dschungel_papagei__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16782,
+  "frame_count": 8,
+  "zweck": "Dschungel-Fan 2: Papagei / buhen",
+  "datum": "2026-12-17T00:00:39Z",
+  "gen_vorher": 1294.032,
+  "status": "ok",
+  "job": "145037e0-8760-4740-9986-1afa67dfffc6",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1293.032,
+  "dateien": [
+   "dschungel_papagei__buhen-00.png",
+   "dschungel_papagei__buhen-01.png",
+   "dschungel_papagei__buhen-02.png",
+   "dschungel_papagei__buhen-03.png",
+   "dschungel_papagei__buhen-04.png",
+   "dschungel_papagei__buhen-05.png",
+   "dschungel_papagei__buhen-06.png",
+   "dschungel_papagei__buhen-07.png",
+   "dschungel_papagei__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "dschungel_chamaeleon__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16783,
+  "frame_count": 8,
+  "zweck": "Dschungel-Fan 3: Chamaeleon / jubel",
+  "datum": "2026-12-17T00:01:06Z",
+  "gen_vorher": 1293.032,
+  "status": "ok",
+  "job": "b1c21401-fa34-4778-bb44-8c610bbd0329",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1293.032,
+  "dateien": [
+   "dschungel_chamaeleon__jubel-00.png",
+   "dschungel_chamaeleon__jubel-01.png",
+   "dschungel_chamaeleon__jubel-02.png",
+   "dschungel_chamaeleon__jubel-03.png",
+   "dschungel_chamaeleon__jubel-04.png",
+   "dschungel_chamaeleon__jubel-05.png",
+   "dschungel_chamaeleon__jubel-06.png",
+   "dschungel_chamaeleon__jubel-07.png",
+   "dschungel_chamaeleon__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "dschungel_chamaeleon__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16783,
+  "frame_count": 8,
+  "zweck": "Dschungel-Fan 3: Chamaeleon / buhen",
+  "datum": "2026-12-17T00:01:38Z",
+  "gen_vorher": 1292.032,
+  "status": "ok",
+  "job": "d33322a1-edae-4de0-b12d-6ddcaf11e944",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1291.032,
+  "dateien": [
+   "dschungel_chamaeleon__buhen-00.png",
+   "dschungel_chamaeleon__buhen-01.png",
+   "dschungel_chamaeleon__buhen-02.png",
+   "dschungel_chamaeleon__buhen-03.png",
+   "dschungel_chamaeleon__buhen-04.png",
+   "dschungel_chamaeleon__buhen-05.png",
+   "dschungel_chamaeleon__buhen-06.png",
+   "dschungel_chamaeleon__buhen-07.png",
+   "dschungel_chamaeleon__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "dschungel_tiki__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16784,
+  "frame_count": 8,
+  "zweck": "Dschungel-Fan 4: Tiki-Geist / jubel",
+  "datum": "2026-12-17T00:02:03Z",
+  "gen_vorher": 1291.032,
+  "status": "ok",
+  "job": "3d399c03-a494-4a79-afe6-b58ee5f45b16",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1290.032,
+  "dateien": [
+   "dschungel_tiki__jubel-00.png",
+   "dschungel_tiki__jubel-01.png",
+   "dschungel_tiki__jubel-02.png",
+   "dschungel_tiki__jubel-03.png",
+   "dschungel_tiki__jubel-04.png",
+   "dschungel_tiki__jubel-05.png",
+   "dschungel_tiki__jubel-06.png",
+   "dschungel_tiki__jubel-07.png",
+   "dschungel_tiki__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "dschungel_tiki__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16784,
+  "frame_count": 8,
+  "zweck": "Dschungel-Fan 4: Tiki-Geist / buhen",
+  "datum": "2026-12-17T00:02:29Z",
+  "gen_vorher": 1290.032,
+  "status": "ok",
+  "job": "d9a931cc-4754-4155-ba1f-2eeffd9976a9",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1289.032,
+  "dateien": [
+   "dschungel_tiki__buhen-00.png",
+   "dschungel_tiki__buhen-01.png",
+   "dschungel_tiki__buhen-02.png",
+   "dschungel_tiki__buhen-03.png",
+   "dschungel_tiki__buhen-04.png",
+   "dschungel_tiki__buhen-05.png",
+   "dschungel_tiki__buhen-06.png",
+   "dschungel_tiki__buhen-07.png",
+   "dschungel_tiki__buhen-08.png"
+  ],
+  "bilder": 9
+ },
+ "moor_krokodil": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "shading": "medium shading",
+   "detail": "medium detail",
+   "view": "low top-down",
+   "direction": "south",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny chubby baby swamp crocodile spectator standing upright on two stubby legs, murky green scaly skin with a pale yellow belly, a wide snout with a toothy grin and two nostrils, small bumpy spikes along the back, a thick tail, big yellow slit eyes on top of the head, a bit of duckweed on the head. Full body pixel art character, cute chibi proportions: a very big head that is one third of the whole body height, short stubby legs, small hands, standing upright facing the viewer (south), arms hanging relaxed at the sides, feet together, clean single color black outline, chunky 16-bit pixel art, gloomy foggy swamp fantasy, isolated figure only, no ground patch, no base, no shadow on the floor, no text, no weapon, nothing in the hands",
+  "saat": 16775,
+  "zweck": "Moor-Fan 4 (statt Schnecke): Sumpfkrokodil",
+  "gen": [
+   80,
+   80
+  ],
+  "datum": "2026-12-17T00:03:10Z",
+  "gen_vorher": 1289.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1288.032,
+  "dateien": [
+   "moor_krokodil.png"
+  ]
+ },
+ "moor_krokodil__jubel": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "cheering wildly: both arms thrown up over the head with fists clenched, jumping up and down on the spot with a small hop, wings flapping, mouth wide open shouting, then landing and repeating",
+  "saat": 16775,
+  "frame_count": 8,
+  "zweck": "Moor-Fan 4 (statt Schnecke): Sumpfkrokodil / jubel",
+  "datum": "2026-12-17T00:03:44Z",
+  "gen_vorher": 1288.032,
+  "status": "ok",
+  "job": "d6ef5f11-708b-4cde-b530-46e90854cc8b",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1288.032,
+  "dateien": [
+   "moor_krokodil__jubel-00.png",
+   "moor_krokodil__jubel-01.png",
+   "moor_krokodil__jubel-02.png",
+   "moor_krokodil__jubel-03.png",
+   "moor_krokodil__jubel-04.png",
+   "moor_krokodil__jubel-05.png",
+   "moor_krokodil__jubel-06.png",
+   "moor_krokodil__jubel-07.png",
+   "moor_krokodil__jubel-08.png"
+  ],
+  "bilder": 9
+ },
+ "moor_krokodil__buhen": {
+  "endpunkt": "/v2/animate-pixminimax",
+  "beschreibung": "booing angrily: leaning forward, both thumbs pointing down, shaking the head, stamping one foot, mouth open shouting, then repeating",
+  "saat": 16775,
+  "frame_count": 8,
+  "zweck": "Moor-Fan 4 (statt Schnecke): Sumpfkrokodil / buhen",
+  "datum": "2026-12-17T00:04:02Z",
+  "gen_vorher": 1287.032,
+  "status": "ok",
+  "job": "9dfd1916-404e-4b6f-bec8-37d868c69d76",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1287.032,
+  "dateien": [
+   "moor_krokodil__buhen-00.png",
+   "moor_krokodil__buhen-01.png",
+   "moor_krokodil__buhen-02.png",
+   "moor_krokodil__buhen-03.png",
+   "moor_krokodil__buhen-04.png",
+   "moor_krokodil__buhen-05.png",
+   "moor_krokodil__buhen-06.png",
+   "moor_krokodil__buhen-07.png",
+   "moor_krokodil__buhen-08.png"
+  ],
+  "bilder": 9
  }
 }
