@@ -7,10 +7,10 @@
  */
 .tsm {
   --tsu: clamp(12px, min(0.78vw, 1.36vh), 30px);
-  --tsm-a0: #e8695c;
-  --tsm-a1: #5fcf8f;
-  --tsm-a2: #62a6ec;
-  --tsm-a3: #f0c35a;
+  --tsm-a0: var(--bereich-pow);
+  --tsm-a1: var(--bereich-spe);
+  --tsm-a2: var(--bereich-men);
+  --tsm-a3: var(--bereich-soc);
   --tsm-bronze: #c98a5a;
   --tsm-silber: #cfd8e6;
   --tsm-diamant: #8fe3ff;

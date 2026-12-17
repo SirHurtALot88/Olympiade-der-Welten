@@ -5,7 +5,7 @@
  * Schrift nur ueber die Tokens von `.rr` (`--haus`, `--zahl`).
  */
 .rr .rr-work.ausruesten{grid-template-columns:minmax(0,.98fr) minmax(0,1.5fr) minmax(0,1fr)}
-.rr .ausr2-pow{--ac:#e8695c} .rr .ausr2-spe{--ac:#5fcf8f} .rr .ausr2-men{--ac:#62a6ec} .rr .ausr2-soc{--ac:#f0c35a}
+.rr .ausr2-pow{--ac:var(--bereich-pow)} .rr .ausr2-spe{--ac:var(--bereich-spe)} .rr .ausr2-men{--ac:var(--bereich-men)} .rr .ausr2-soc{--ac:var(--bereich-soc)}
 .rr .ausr2-th.ausr2-kad,.rr .ausr2-tz.ausr2-kad{grid-template-columns:minmax(0,1fr) calc(8.6 * var(--u)) calc(4.6 * var(--u)) calc(4.6 * var(--u))}
 .rr .ausr2-tl{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
 .rr .ausr2-ohnebild{width:calc(4 * var(--u));height:calc(4 * var(--u));border-radius:calc(.7 * var(--u));background:var(--flaeche-3)}
