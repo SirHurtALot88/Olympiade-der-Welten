@@ -13,6 +13,7 @@ import {
   pruefeAutoBremse,
   schwaerzeGeheimnisse,
 } from "@/lib/bug-report/auto-meldung-filter";
+import { nurFuerTests } from "@/lib/bug-report/auto-meldung-client";
 
 vi.mock("@/lib/persistence/persistence-service", () => ({
   createPersistenceService: () => ({ getActiveSave: () => null, getSaveById: () => null }),
@@ -47,6 +48,29 @@ describe("Filter", () => {
   it("kuerzt den Stack", () => {
     const stack = Array.from({ length: 40 }, (_, i) => `at f${i} (x.js:${i}:1)`).join("\n");
     expect(kuerzeStack(stack)!.split("\n").length).toBe(12);
+  });
+});
+
+describe("Fehlerwert beschreiben", () => {
+  it("liest Ereignistyp und Ziel-Element aus einem rohen Event statt nur '{\"isTrusted\":true}'", () => {
+    // GEMELDET (`idibf1`): genau dieser Fall ("error" auf einem <img>-Element) ergab bisher nur
+    // `{\"isTrusted\":true}` -- JSON.stringify eines echten Events liefert dasselbe, weil `type`
+    // und `target` auf dem Prototyp sitzen. Das Duck-Typing hier kommt ohne jsdom aus.
+    const rohesEvent = { isTrusted: true, type: "error", target: { tagName: "IMG", src: "https://x/bild.png" } };
+    expect(nurFuerTests.beschreibeFehlerwert(rohesEvent)).toBe(
+      'Browser-Event "error" auf <img src="https://x/bild.png"> wurde ohne Error-Objekt abgelehnt/geworfen.',
+    );
+  });
+  it("faellt bei einem Event ohne erkennbares Ziel auf den Typ allein zurueck", () => {
+    expect(nurFuerTests.beschreibeFehlerwert({ isTrusted: true, type: "error" })).toBe(
+      'Browser-Event "error" wurde ohne Error-Objekt abgelehnt/geworfen.',
+    );
+  });
+  it("laesst echte Fehlerobjekte und beliebige Werte unveraendert durch JSON.stringify laufen", () => {
+    expect(nurFuerTests.beschreibeFehlerwert({ isTrusted: true, message: "echter Fehlertext" })).toBe(
+      '{"isTrusted":true,"message":"echter Fehlertext"}',
+    );
+    expect(nurFuerTests.beschreibeFehlerwert({ code: 42 })).toBe('{"code":42}');
   });
 });
 

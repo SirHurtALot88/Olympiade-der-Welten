@@ -4,6 +4,7 @@ import { fordereOfficeReiterAn } from "@/lib/foundation/office-reiter-anfrage";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { getBelastungsPauseMatchdayId } from "@/lib/fatigue/fatigue-injury-service";
 import { applyTeamCashPatch } from "@/lib/foundation/apply-team-cash-patch";
+import { istZustandUnbekannt } from "@/lib/foundation/antwort-als-json";
 import { buildInitialLeagueAssignment, type LeagueTier } from "@/lib/season/league-split";
 import { buildSpieltagsUebersicht, istSpieltagsModusVerfuegbar } from "@/lib/foundation/season-matchday-fixtures-overview";
 import {
@@ -5083,6 +5084,30 @@ export function useFoundationShellRouterBodyScope({
       title: "Spieltag wird abgeschlossen …",
       detail: "Tabelle, Preisgeld-Vorschau und naechster Spieltag werden aktualisiert.",
     });
+    // GEMELDET (`nhpfn3`, „Spieltag · Arena", Saison 1, Spieltag 8): der Server antwortete mit
+    // HTTP 502 und leerem Inhalt (`leseAntwortAlsJson` wirft dann `AntwortUnlesbarError`). Ohne
+    // dieses try/catch lief der Fehler ungefangen durch — der Knopf blieb fuer immer bei "wird
+    // abgeschlossen …" stehen, und nur der globale Fehlerfaenger meldete im Hintergrund etwas.
+    // Ein fachlicher Fehler ("Server hat abgelehnt") bleibt unberuehrt, der landet weiter unten
+    // in der normalen Ablehnungs-Meldung — hier geht es nur um den Fall, dass die ANTWORT gar
+    // nicht erst lesbar ankam.
+    try {
+      return await finishMatchdayAndAdvanceInner();
+    } catch (error) {
+      const unbekannt = istZustandUnbekannt(error);
+      setFoundationActionFeedback({
+        tone: "warning",
+        title: unbekannt ? "Antwort des Servers unlesbar" : "Spieltag konnte nicht abgeschlossen werden",
+        detail:
+          error instanceof Error && error.message
+            ? `${error.message}${unbekannt ? " Ob der Spieltag doch gebucht wurde, ist unbekannt — bitte neu laden und pruefen, bevor erneut geklickt wird." : ""}`
+            : "Unbekannter Fehler beim Abschliessen des Spieltags.",
+      });
+      return null;
+    }
+  }
+
+  async function finishMatchdayAndAdvanceInner() {
     let result = await matchdayArenaApplyHandlers.runCockpitMatchdayAdvance(true);
     let recoveryNote = "";
 
