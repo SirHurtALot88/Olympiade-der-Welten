@@ -2,7 +2,8 @@
  * MATCHWINNER (Bestenliste des Saisonstands, 18.11.): wie oft war ein Spieler der BESTE SEINES TEAMS in
  * einem GEWONNENEN Einsatz. Entscheidung PM 18.11. (Frage 3 des Entwurfs): Matchwinner statt Summe der PPs.
  *
- * Gewonnen = das Team hat in diesem Einsatz 2 Teampunkte geholt (2/1/0, Vierer-Pods 2/1/0/0).
+ * Gewonnen = das Team hat in diesem Einsatz 2 Teampunkte geholt (2/1/0, Vierer-Pods 2/1/0/0). Staffel „gross“ (16 Teams, Leiter 4,5 … 0,5):
+ * gewonnen ist, was die Zeile als Viertel-Eintrag 3P oder 2P trägt (`miniDmPod.bilanz`), nicht eine Punkteschwelle.
  * Bester des Teams = `rankInTeam === 1` der Einsatz-Zeile des Spielers. Gezählt werden nur Spieltage mit
  * Status `preview_applied` der gewählten Saison. Reine Projektion aus `seasonState`, keine neue Persistenz.
  */
@@ -32,7 +33,9 @@ export function baueMatchwinnerListe(
   const gewonnen = new Set<string>();
   for (const row of gameState.seasonState.disciplineResults ?? []) {
     if (!gewertet.has(row.matchdayResultId)) continue;
-    if (typeof row.teamPoints === "number" && row.teamPoints >= 2) {
+    const viertel = row.miniDmPod?.bilanz;
+    const gewonnenZeile = viertel ? viertel === "3P" || viertel === "2P" : typeof row.teamPoints === "number" && row.teamPoints >= 2;
+    if (gewonnenZeile) {
       gewonnen.add(`${row.matchdayResultId}|${row.teamId}|${row.disciplineId}`);
     }
   }
