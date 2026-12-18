@@ -132,7 +132,7 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
 
       {d.gedeckelt && (
         <div className="regl" data-testid="tm-umschichten">
-          <div className="gz"><span>Transfer ↔ Gehalt</span><b className="t">{um.aktuell > 0 ? "+" : ""}{de(wert, 1)} C</b></div>
+          <div className="gz"><span title={verschiebText}>Transfer ↔ Gehalt</span><b className="t">{um.aktuell > 0 ? "+" : ""}{de(wert, 1)} C</b></div>
           <input
             type="range"
             className="gf-regler"
@@ -148,14 +148,16 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
             onKeyUp={() => entwurf != null && void schreibe(begrenze(entwurf, um.von, um.bis))}
           />
           <div className="skl"><span>← mehr Transfer</span><span>mehr Gehalt →</span></div>
-          <small className="hin">{verschiebText}.{!darfVerwalten ? " Dieses Team ist nur zum Ansehen freigegeben." : um.bis - um.von <= 0.01 ? " Der Vorstand erlaubt gerade kein Verschieben." : ""}</small>
+          {Math.abs(um.aktuell) < 0.04 && darfVerwalten && um.bis - um.von > 0.01 ? null : (
+            <small className="hin">{Math.abs(um.aktuell) < 0.04 ? "" : `${verschiebText}.`}{!darfVerwalten ? " Dieses Team ist nur zum Ansehen freigegeben." : um.bis - um.von <= 0.01 ? " Der Vorstand erlaubt gerade kein Verschieben." : ""}</small>
+          )}
         </div>
       )}
 
       {ziel && pruefung && (
-        <div className={`vorst ${pruefung.passt ? "ok" : "rot"}`} data-testid="tm-geld-vorschau">
+        <div className={`vorst ${pruefung.passt ? "ok" : "rot"}`} data-testid="tm-geld-vorschau" title={pruefung.text}>
           <b>{ziel.herkunft === "merkliste" ? `Wunsch ${ziel.name}` : ziel.name}: {pruefung.passt ? "passt" : "passt nicht"}</b>
-          <small>{pruefung.text}</small>
+          <small className="vorst-kurz">{pruefung.text}</small>
         </div>
       )}
 
