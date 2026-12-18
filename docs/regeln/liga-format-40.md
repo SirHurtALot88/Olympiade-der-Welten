@@ -1,0 +1,16 @@
+# Liga-Format 40 Teams (2 × 20)
+
+Chris, 18.12.: Neue Spiele starten mit **40 Teams** (2 Ligen zu je 20), der Draft läuft für alle 40, die Große Staffel hat 20 Läufer. „16 Teams“ darf nirgends mehr als feste Zahl stehen.
+
+## Regel
+
+- **Der Stempel ist die Teamzahl im Spielstand.** Jeder Rechenweg liest Ligagröße und Teamzahl aus dem Spielstand (`ligaGroesseFuer`, `teamAnzahlFuer`, `rangraumFuer` in `lib/season/league-split.ts`), nie aus einer Prozessvariable. Laufende 32-Team-Spielstände (z. B. CF1) bleiben unberührt.
+- **Schalter `OLY_LIGA_FORMAT`** entscheidet nur, welche Teamliste ein NEUES Spiel bekommt: `40`/`an`/`neu` = 40 Teams, leer/`alt`/`aus` = 32 Teams (Rückweg). Im Code ist 32 der Standard; `deploy/hetzner/docker-compose.yml` setzt `:-40`. Nur Server (compose + `deploy/hetzner/.env`).
+- Code und Tabelle: `lib/season/liga-format.ts` (`LIGA_40_TABELLE`: Liga, Startkasse, abgeleitetes Budget je Team; Quelle Chris' xlsx, Blatt „Übersicht“, Spalten „Liga nachher“ und „Startkasse nachher“).
+- **Liga-Zuordnung** ist die Spalte „Liga nachher“ (der Hinweis-Text der xlsx zu S-E/C-K ist veraltet). Aufsteiger S-C, B-B, R-C, neue Teams L-D, W-D, C-D, C-K in Liga 1; Absteiger T-T, V-D, W-L, neue H-T, P-I, L-B, S-E in Liga 2.
+- **Budget aus der Startkasse** (Chris: „nur noch auf Startkasse verweisen, alles andere ist alt“): Startkasse = Budget + Staffel-Zuschlag (`20 + 2 × (40 − Platz)`, `lib/resolve/startbudget-staffel.ts`) + Kader-Zuschlag 40; Platz = Rang nach Startkasse. Daraus wird `team.budget` abgeleitet, die Kasse im neuen Spiel ist genau die Startkasse. Die Geld-Haltungs-Änderungen der xlsx sind NICHT übernommen.
+- Profile der 8 neuen Teams: `team-profile-vorschlag.json` (Klassen, Eigenschaften, Gesinnung noch nicht in einer Passungstabelle; Typ F/C offen).
+- Draft (`lib/draft/*`) und Spielplan (`season-fixture-schedule.ts`, `mini-dm-pod-schedule.ts`) sind teamzahl-neutral; 20 Teams = 19 Runden, doppelte Runde bei mehr Spieltagen.
+- Große Staffel mit 20 Läufern und 20er-Leiter: `lib/standings/punkte-format.ts` (`STAFFEL_GROSS_GROESSEN`), Engine 84-xx (eigener PR).
+
+Tests: `tests/liga-format-40.test.ts`, `tests/liga-draft-40.test.ts`.

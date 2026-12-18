@@ -304,6 +304,8 @@ services:
       OLY_BAHN_KONTAKT: ${OLY_BAHN_KONTAKT:-}
       # drei-punkte (lib/resolve/drei-punkte.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_DREI_PUNKTE: ${OLY_DREI_PUNKTE:-}
+      # liga-format (lib/season/liga-format.ts): Standard 40 = NEUE Spiele starten mit 40 Teams (2 x 20), "alt" = Rueckweg auf 32 Teams. Laufende Spielstaende bleiben unberuehrt (die Teamzahl steht im Spielstand).
+      OLY_LIGA_FORMAT: ${OLY_LIGA_FORMAT:-40}
       # saison-zuwachs-deckel (lib/resolve/saison-zuwachs-deckel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SAISON_ZUWACHS_DECKEL: ${OLY_SAISON_ZUWACHS_DECKEL:-}
       # scout-auftrag-regel (lib/resolve/scout-auftrag-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
@@ -344,6 +346,8 @@ services:
       OLY_SCHUB_DUELL: ${OLY_SCHUB_DUELL:-}
       # staffel-format (lib/resolve/staffel-format.ts): leer = AUS (Vierergruppen wie bisher), "gross" = ein Rennen je Liga mit 16 Teams (laufender Spielstand ab dem naechsten Saisonwechsel), "alt"/"alt-sofort" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_STAFFEL_FORMAT: ${OLY_STAFFEL_FORMAT:-}
+      # ki-draft-story (lib/resolve/ki-draft-story.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KI_DRAFT_STORY: ${OLY_KI_DRAFT_STORY:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

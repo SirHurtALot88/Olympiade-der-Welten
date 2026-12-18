@@ -10,6 +10,7 @@ import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-setti
 import { getTeamPlayerMax } from "@/lib/foundation/roster-limits";
 import { buildTeamStrategyProfileMap } from "@/lib/foundation/team-strategy-profiles";
 import { createPlayerBaselinesForPlayers } from "@/lib/players/player-baseline-service";
+import { LIGA_40_NEUE_TEAM_IDS, ligaFormatSchalter, liga40Zeile } from "@/lib/season/liga-format";
 import { loadSeasonManagementReferenceRows, mapSeasonManagementRowsToTeams } from "@/lib/foundation/season-management-sheet";
 import {
   buildMatchdaysFromSeasonDisciplineSchedule,
@@ -230,8 +231,14 @@ function createTransferHistory(
   );
 }
 
+/** LIGA-FORMAT 40 (lib/season/liga-format.ts): nur neue Spiele laden die acht neuen Teams; Standard und Rueckweg sind die bisherigen 32. */
+function ligaFormat40Aktiv() {
+  return ligaFormatSchalter() === "40";
+}
+
 export function loadSourceTeams(): Team[] {
-  const baseTeams = structuredClone(teamsSource as Team[]);
+  const liga40 = ligaFormat40Aktiv();
+  const baseTeams = structuredClone(teamsSource as Team[]).filter((team) => liga40 || !LIGA_40_NEUE_TEAM_IDS.includes(team.teamId));
   const seasonManagement = mapSeasonManagementRowsToTeams(
     loadSeasonManagementReferenceRows(),
     baseTeams.map((team) => ({ teamId: team.teamId, teamName: team.name })),
@@ -242,19 +249,23 @@ export function loadSourceTeams(): Team[] {
       .map((row) => [row.teamId as string, row.startBudget as number] as const),
   );
 
-  return baseTeams.map((team) =>
-    attachTeamLogoPath({
+  return baseTeams.map((team) => {
+    // LIGA-FORMAT 40: Startbudget und Kasse aller 40 Teams aus der festen Tabelle (Startkasse nachher, Chris 18.12.), sonst aus dem Blatt.
+    const zeile40 = liga40 ? liga40Zeile(team.teamId) : null;
+    const startBudget = zeile40?.budget ?? budgetByTeamId.get(team.teamId);
+    return attachTeamLogoPath({
       ...team,
-      budget: budgetByTeamId.get(team.teamId) ?? team.budget,
-      cash: budgetByTeamId.get(team.teamId) ?? team.cash,
+      budget: startBudget ?? team.budget,
+      cash: startBudget ?? team.cash,
       identityId: team.teamId,
-    }),
-  );
+    });
+  });
 }
 
 export function loadSourceTeamIdentities(): TeamIdentity[] {
   // Die Kader-Regel (lib/resolve/kader-regel.ts) verschiebt Team-Opt und -Minimum erst im Spielstand (`withNormalizedTeamIdentityOverrides`).
-  return structuredClone(teamIdentitiesSource as TeamIdentity[]);
+  const liga40 = ligaFormat40Aktiv();
+  return structuredClone(teamIdentitiesSource as TeamIdentity[]).filter((row) => liga40 || !LIGA_40_NEUE_TEAM_IDS.includes(row.teamId));
 }
 
 export function loadSourcePlayerTeamMapping(): MappingRow[] {

@@ -59222,8 +59222,8 @@
       for(let m=2;m*50/4<=hMax+0.01;m+=2){ const y=yB-(m/ZF_ISO_HM)/hMax*hPx; if(y<yT)break;
         ctx.strokeStyle="rgba(240,235,220,.22)"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(bx0,y); ctx.lineTo(bx1,y); ctx.stroke();
         if(m+2>hMax*ZF_ISO_HM)ctx.fillStyle="#97a1b3",ctx.fillText("+"+m+" m",bx0-17,y+3); }
-      ctx.setLineDash([]); ctx.fillStyle="#cfd6e4"; ctx.font="800 9px "+ZF_SCHRIFT; ctx.fillText("HÖHENPROFIL · alle Läufer",bx0+6,yT-1);
-      zfRProfilBeschriftung(bandX,profY,yT);
+      ctx.setLineDash([]); ctx.fillStyle="#cfd6e4"; ctx.font="800 9px "+ZF_SCHRIFT; ctx.fillText(zfProfilModus==="zu"?"HÖHENPROFIL · eingeklappt":"HÖHENPROFIL · alle Läufer",bx0+6,yT-1);
+      if(zfProfilModus!=="zu")zfRProfilBeschriftung(bandX,profY,yT);
     }
     // Belag (61-11, Streckentyp Kopfstein/Dirt): farbiges Band am Fuss des Streifens, damit die gerechnete Wirkung auch im Profil steht
     for(const bz of (A.belag||[])){
@@ -60574,7 +60574,16 @@
     zfIsoSicht=[]; zfIsoMarken=[];
   }
   // Die Reste der Szene (alles hinter dem letzten Laeufer) nach der Laeuferschleife
-  function zfIsoSzeneRest(){ if(zfIsoF){ zfIsoSzeneBis(1e9); if(zfIsoF.welt.gemalt)zfHEffekte(zfIsoF.welt); zfIsoMarkenZeichnen(); } }
+  function zfIsoSzeneRest(){ if(zfIsoF){ zfIsoSzeneBis(1e9); if(zfIsoF.welt.gemalt)zfHEffekte(zfIsoF.welt); zfIsoMarkenZeichnen(); if(zfIsoF.welt.gemalt)zfHLadeHinweis(zfIsoF.welt); } }
+  // LADER (18.12.): steht der Atlas der Welt noch nicht (Platzhalter-Boden), sagt die Ansicht es, statt still eine leere Welt zu zeigen. Oben in der Mitte, ueber Szene und Requisiten; nur Anzeige.
+  function zfHLadeHinweis(w){
+    if(w.atlas||w.atlasFehler)return;
+    const Z=zfHZ(w.welt), p=zfLadeProzent!=null?zfLadeProzent:Z.gesamt?Math.min(99,Math.floor(100*Z.fertig/Z.gesamt)):0, txt="Strecke wird geladen … "+p+" %";
+    ctx.save();
+    ctx.font="800 "+Math.max(16,Math.round(H*0.034))+"px "+ZF_SCHRIFT; ctx.textAlign="center"; ctx.lineWidth=5; ctx.lineJoin="round";
+    ctx.strokeStyle="rgba(8,10,14,.92)"; ctx.fillStyle="#f2f4f8"; ctx.strokeText(txt,W/2,H*0.27); ctx.fillText(txt,W/2,H*0.27);
+    ctx.restore();
+  }
 
   // ---- Z2: Regie-Kamera -----------------------------------------------------------------------------------------------------
   function zfIsoLaeuferZiel(u){
@@ -60617,13 +60626,13 @@
     const total=rennT<2.5||(!aktiv.length&&!wartend)||abTrichter;
     const halt=zfKontaktHalt();
     if(total&&!k.frei){
-      const w=zfIsoWelt(), vorStart=rennT<2.5&&w.gemalt&&w.wp, sw=vorStart?(zfRfGridAn()?w.stelle(w.EXT-2.4,0):w.wp(0.07,0)):null, m=sw?zfIsoZiel(sw.gx,sw.gy,sw.h):zfIsoZiel(w.WB/2,w.HB/2,1);   // 14.12.: vor dem Start liegt Start und Aufstellung in der Bildmitte (nicht unter der Seitenleiste)
+      const w=zfIsoWelt(), vorStart=rennT<2.5&&w.gemalt&&w.wp, sw=vorStart?(zfRfGridAn()?w.stelle(w.EXT-(zfAbAn()?3.6:2.4),0):w.wp(0.07,0)):null, m=sw?zfIsoZiel(sw.gx,sw.gy,sw.h):zfIsoZiel(w.WB/2,w.HB/2,1);   // 14.12.: vor dem Start liegt Start und Aufstellung in der Bildmitte (nicht unter der Seitenleiste)
       zx=m[0]; zy=m[1];
       if(vorStart&&zfAbAn()&&!zfRfGridAn())zy-=zfHGb(w.welt).torHoch||0;   // S1: das breite Tor ragt (je nach Gebiet und Blickrichtung) ueber den Bildrand, die Kamera haelt hoeher, damit die Pfeilerkappen im Bild bleiben (nur Bild, Gebiet-Merkmal torHoch = Hub in Welteinheiten)
       if(abTrichter){ let sx=0, sy=0; for(const o of aktiv){ const q=zfIsoLaeuferZiel(o); sx+=q[0]; sy+=q[1]; } const tm=zfIsoWelt().wp(0.1,0), zt=zfIsoZiel(tm.gx,tm.gy,tm.h); zx=0.5*sx/aktiv.length+0.5*zt[0]; zy=0.5*sy/aktiv.length+0.5*zt[1]; }   // Mitte zwischen Feld und Trichtermitte
-      const stu=abTrichter?"weit":(zfRfGridAn()&&rennT<2.5)?(zfAbAn()?"nah":"mittel"):"weit";
+      const stu=abTrichter?"weit":(zfRfGridAn()&&rennT<2.5)?"mittel":"weit";   /* Start der Feld-Etappe "mittel" (mit Abschnitten bisher "nah"): Aufstellung UND breites Starttor liegen in der freien Bildmitte (Szene 19.12.) */
       // 16.12. (Chris): die Startaufstellung des Massenstarts liegt in der Mitte der freien Flaeche (zwischen den Spielerkarten, ueber dem Hoehenprofil), nicht unter dem Profil: die Kamera haelt 0,14 Bildhoehen tiefer an
-      if(vorStart&&zfRfGridAn())zy+=0.14*H/(ZF_ISO_STUFEN[stu]||48);
+      if(vorStart&&zfRfGridAn())zy+=(zfAbAn()?-0.05:0.14)*H/(ZF_ISO_STUFEN[stu]||48);   // mit Abschnitten liegt das hohe Starttor ueber der Aufstellung: Tor und Feld zusammen in der freien Mitte (Szene 19.12.)
       if(k.stufe!==stu){ k.stufe=stu; k.stufeSeit=rennT; }
       k.einstellung="Totale"; k.grund=abTrichter?"Trichter: die Strecke wird von sechs auf drei Spuren schmaler":aktiv.length?"Lage vor dem Start: die Welt ist größer als der Schirm":(wartend?"Lage vor dem Start":"Alle im Ziel: die Strecke im Überblick");
       k.id=fok?fok.id:null; k.ansage="";
@@ -60668,7 +60677,7 @@
       zx=lauf?z2[0]*0.65+vz[0]*0.35:z2[0]; zy=lauf?z2[1]*0.65+vz[1]*0.35:z2[1];
       // 61-12 (R3): im Zieleinlauf der Rundfahrt liegt der Zielbogen im Bild (die Kamera rueckt ab 88 % Richtung Ziellinie, bis zu 60 %); nur Regie, keine Rechnung
       // S1: bei dem langen Weg steht das breite Zieltor mit der Linie voll im Bild (Kamera fast ganz auf der Linie)
-      if(lauf&&zfRfAn()&&ak.pos>(zfAbAn()?0.9:0.88)){ const zl=zfIsoWelt().wp(1,0), zz=zfIsoZiel(zl.gx,zl.gy,zl.h), b=zfAbAn()?Math.min(1,(ak.pos-0.9)/0.06)*0.95:Math.min(1,(ak.pos-0.88)/0.08)*0.6; zx=zx*(1-b)+zz[0]*b; zy=zy*(1-b)+zz[1]*b; }
+      if(lauf&&zfRfAn()&&ak.pos>(zfAbAn()?0.9:0.88)){ const zl=zfIsoWelt().wp(1,0), zz=zfIsoZiel(zl.gx,zl.gy,zl.h), b=zfAbAn()?Math.min(1,(ak.pos-0.9)/0.06)*0.95:Math.min(1,(ak.pos-0.88)/0.08)*0.6; zx=zx*(1-b)+zz[0]*b; zy=zy*(1-b)+(zz[1]-(zfAbAn()?zfHTorHalbe(zfIsoWelt().welt):0))*b; }   // Szene 19.12.: das Zieltor ist hoch, der Fokus rueckt ein Stueck nach oben, damit Pfeilerkappen und Querbalken in der freien Bildmitte (unter der Kopfleiste) liegen
       // Zoomstufe: nah beim Einholen (ein anderer Laeufer auf der Strecke innerhalb von etwa 7 m), sonst mittel; mindestens 2 s je Stufe
       let wunsch="mittel", grundZ="";
       if(lauf){
@@ -60692,6 +60701,8 @@
         zx=(z2[0]+zp[0])/2; zy=(z2[1]+zp[1])/2; k.einstellung="Zweier-Einstellung"; k.grund=zfRegZ.grund;
         if(k.stufe!=="nah"&&rennT-k.stufeSeit>=2){ k.stufe="nah"; k.stufeSeit=rennT; }
       } else if(zfRegZ&&zfRegZ.erster===LAEUFER[0]&&zfRegZ.id===ak.id&&zfRegZ.regel>=2&&zfRegZ.regel<=6&&zfRegZ.grund&&k.einstellung!=="Tackle"&&k.einstellung!=="Anschieben"&&k.einstellung!=="Hilfe")k.grund=zfRegZ.grund;
+      // Szene 19.12.: im Zieleinlauf (ab 92 %) nie "nah": das breite Zieltor ist hoeher als die freie Bildmitte bei Stufe nah, bei "mittel" liegen Pfeilerkappen, Querbalken und Linie im Bild (nur Regie)
+      if(zfAbAn()&&lauf&&ak.pos>0.92&&k.stufe==="nah"){ k.stufe="mittel"; k.stufeSeit=rennT; if(k.einstellung==="Nahaufnahme")k.einstellung="Verfolgerfahrt"; }
     }else return;
     const t=Math.min(1,dt*(total?1.5:4));
     if(k.x===0&&k.y===0){ k.x=zx; k.y=zy; }
@@ -60728,6 +60739,13 @@
     });
     const zfIsoLos=()=>{ const d=zfIsoZiehen; zfIsoZiehen=null; if(d&&d.weit){ zfIsoZog=true; setTimeout(()=>{ zfIsoZog=false; },0); zfIsoK.freiWand=Date.now(); } cv.style.cursor=""; };
     window.addEventListener("pointerup",zfIsoLos); window.addEventListener("pointercancel",zfIsoLos);
+    cv.addEventListener("pointermove",ev=>{
+      if(!zfIso())return;
+      const r=cv.getBoundingClientRect(); if(!r.width||!r.height)return;
+      const mx=(ev.clientX-r.left)*(W/r.width), my=(ev.clientY-r.top)*(H/r.height), h=zfIsoRegieHit;
+      const t=(h&&mx>=h.x&&mx<=h.x+h.b&&my>=h.y&&my<=h.y+h.h)?h.text:"";
+      if(cv.title!==t)cv.title=t;
+    });
     cv.addEventListener("wheel",ev=>{
       if(!zfIso())return; ev.preventDefault();
       const r=cv.getBoundingClientRect(); if(!r.width)return;
@@ -60833,6 +60851,7 @@
   }
   // Feste Plaetze am Rand (wie die Grafik einer Sportuebertragung), nie ueber den Figuren: das Regie-Feld sitzt klein links unten
   // in der Karte, der Kopf (Naechster, Hot Seat, im Ziel) rechts unten ueber dem Profil, die Karte links unten, das Profil unten.
+  let zfIsoRegieHit=null;   // Rechteck der Kamera-Tafel in Leinwand-Pixeln samt Erklaersatz fuer den Hover
   function zfIsoRegieFeld(){
     const k=zfIsoK, kh=zfIsoKarteHit;
     ctx.save(); ctx.textAlign="left";
@@ -60841,10 +60860,12 @@
     ctx.font="800 10px "+ZF_SCHRIFT; const wKopf=ctx.measureText(kopf).width;
     ctx.font="600 9.5px "+ZF_SCHRIFT;
     const wMax=Math.max(212,Math.min(W*0.33,330)), umbruch=(t,b)=>{ const zl=[]; let z=""; for(const wort of String(t).split(" ")){ const t2=z?z+" "+wort:wort; if(z&&ctx.measureText(t2).width>b){ zl.push(z); z=wort; } else z=t2; } if(z)zl.push(z); return zl; };
-    const textZl=umbruch(text,wMax-14).slice(0,3);
+    // HUD-Runde 1 (18.12., Punkt 5): der Dauer-Erklaersatz (k.grund) steht nur noch als Hover (Tooltip der Leinwand); sichtbar bleibt die Ueberschrift und die kurze Ansage des naechsten Schnitts
+    const textZl=k.ansage?umbruch(k.ansage,wMax-14).slice(0,3):[];
     const w=Math.min(wMax,Math.max(212,wKopf+14,...textZl.map(t=>ctx.measureText(t).width+14)));
     const zeilen=[[kopf,"#f2d75a","800 10px "]]; textZl.forEach(t=>zeilen.push([t,k.ansage?"#ff8a7a":"#e8ecf4","600 9.5px "]));
     const h=zeilen.length*13+9, x=kh?kh.x+6:14, y=kh?kh.y+kh.h-h-6:H-170-h-5;   // 15.12. (R7): in der unteren linken Ecke der Karte statt darueber, wo die Spielerkarten links es verdeckten
+    zfIsoRegieHit={x,y,b:w,h,text:(text||"")};
     ctx.fillStyle="rgba(10,12,18,.8)"; zfRundRechteck(x,y,w,h,5); ctx.fill();
     ctx.strokeStyle=k.ansage?"rgba(255,138,122,.65)":"rgba(240,235,220,.25)"; ctx.lineWidth=1; ctx.stroke();
     zeilen.forEach((z,q)=>{ ctx.fillStyle=z[1]; ctx.font=z[2]+ZF_SCHRIFT; ctx.fillText(z[0],x+8,y+15+q*13); });
@@ -60923,6 +60944,7 @@
   function zfIsoReset(){
     Object.assign(zfIsoK,{x:0,y:0,id:null,stufe:"mittel",stufeSeit:-99,cutBis:null,cutId:null,cutSeit:-99,ansage:"",grund:"",einstellung:"Totale",frei:null,welt:false});
     zfIsoF=null; zfIsoSicht=[]; zfIsoKarteHit=null;
+    zfLadeProzent=null;   // LADER: neues Rennen/neue Etappe = Ladestand neu
     zfIsoStreckeSetzen();   // neue Begegnung = neuer Seed (die Welt wird in zfHVorladen neu gebaut, falls sich der Schluessel aendert)
     zfHVorladen();
   }
@@ -61011,6 +61033,8 @@
   });
   let zfHWid="hoellenschlund";                // Welt, deren Bilder und Daten die Zeichner gerade lesen (setzt zfIsoWelt)
   const zfHGb=(wid)=>ZFH_GEBIET[wid||zfHWid]||ZFH_GEBIET.hoellenschlund;
+  // Szene 19.12.: Hub der Kamera im Zieleinlauf (Welteinheiten = 48 Atlas-Punkte): ein Fuenftel der Fusspunkt-Hoehe des breiten Tors (Frostpass 357 -> 1,5), nur Bild
+  const zfHTorHalbe=(wid)=>{ const g=zfHGb(wid), f=g.torBreit&&g.fuss&&g.fuss[g.torBreit]; return f?0.2*f[1]/48:0; };
   // Die Gefahr unter der Bruecke des laufenden Gebiets (Text, Regie-Titel, Spritzerfarben). Im Node-Motor (keine Kulisse, zfSeite() falsch) immer die Lava des Hoellenschlunds,
   // damit dort kein Zeichen anders ist; im Browser auf der Platzhalter-Welt eine Schlucht.
   function zfGefahr(){
@@ -61039,9 +61063,20 @@
     wid=wid||zfHWid; const Z=zfHZ(wid), liste=Object.assign({},zfHGb(wid).bilder,zfHGb(wid).req?{}:zfRfBergBilder(wid));   // 61-12: Berg-Requisiten je Gebiet
     if(Z.gestartet)return; Z.gestartet=true;
     for(const name of Object.keys(liste)){
-      const im=engineBild("../sprites/"+liste[name]); Z.map[name]=im; Z.gesamt++;
+      const im=engineBild("../sprites/"+liste[name]), rel="../sprites/"+liste[name]; Z.map[name]=im; Z.gesamt++;
       const fertig=()=>{ Z.fertig++; zfHBackenPlanen(wid); };
-      im.addEventListener("load",fertig); im.addEventListener("error",fertig);
+      // LADER (18.12.): ein gescheitertes Bild wird EINMAL nachgeladen (kurze Pause, Cache umgangen), bevor der Atlas ohne es gebacken wird.
+      // Gezaehlt als fertig wird erst das Ergebnis des zweiten Versuchs. Nur Anzeige.
+      const nochmal=()=>{
+        try{
+          if(engineBildProbe!==2||typeof Image==="undefined")return fertig();
+          const im2=new Image();
+          im2.addEventListener("load",()=>{ Z.map[name]=im2; fertig(); });
+          im2.addEventListener("error",fertig);
+          setTimeout(()=>{ try{ im2.src=ENGINE_BILD_BASIS+rel+(rel.indexOf("?")<0?"?":"&")+"wh=1"; }catch(e){ fertig(); } },350);
+        }catch(e){ fertig(); }
+      };
+      im.addEventListener("load",fertig); im.addEventListener("error",nochmal);
     }
   }
   const zfHBild=(name,wid)=>{ const im=zfHZ(wid||zfHWid).map[name]; return im&&im.complete&&im.naturalWidth>0?im:null; };
@@ -61053,6 +61088,33 @@
       const w=zfIsoWeltSpeicher&&zfIsoWeltSpeicher.welt;
       if(w&&w.gemalt&&w.welt===wid&&!w.atlas&&!w.atlasFehler){ zfHAtlasPruefen(w); try{ if(!running)draw(); }catch{} }
     },0);
+  }
+  // LADER (18.12.): "bereit" fuer den Anpfiff des Zeitfahrens (spielLaeuft, 80-02) und fuer den Etappenwechsel der Rundfahrt (zfRfLadeHalt, 61-12).
+  // Welt: der Atlas ist gebacken (oder endgueltig fehlgeschlagen = Platzhalter). Figuren: alle Blaetter der Starter sind da (pixelFigurGeladen, nicht nur die Grundpose).
+  // Liefert null, wo nichts zu warten ist (andere Disziplin, Node-Motor, Seitenansicht, nicht gemalte Welt), sonst {bereit, prozent, welt, figuren}.
+  // Reine Anzeige und Wanduhr: liest nur Bilder und die Welt, schreibt nichts in Laeufer oder Rechnung.
+  let zfLadeMax=0, zfLadeProzent=null;   // zfLadeProzent: der zuletzt gemeldete Stand, die Platzhalter-Welt zeigt dieselbe Zahl wie der Knopf
+  function zfLadeStand(neu,nurWelt){
+    try{
+      if(disc!=="time-trial"||!zfIso())return null;
+      if(engineBildProbe===3)return null;   // Bilder aus file:// nicht lesbar (Tests, Headless): sie laden nie, also nichts abwarten (alter 4-s-Weg)
+      const w=zfIsoWelt(); if(!w||!w.gemalt)return null;
+      if(neu){ zfLadeMax=0; zfLadeProzent=null; }
+      zfHWid=w.welt; zfHBilderStart(w.welt);
+      const Z=zfHZ(w.welt);
+      const welt=zfHAtlasPruefen(w)||!!w.atlasFehler;
+      let figOk=true, figN=0, figFertig=0;
+      if(!nurWelt&&PIXEL_FIGUR_AKTIV){
+        const namen=[]; for(const u of LAEUFER||[]){ if(u&&u.n&&!namen.includes(u.n))namen.push(u.n); }
+        figN=namen.length; for(const n of namen){ if(pixelFigurGeladen(n))figFertig++; }
+        figOk=figFertig>=figN;
+      }
+      const offen=nurWelt?0:engineBilderOffen+engineBildWarte.length; if(offen>zfLadeMax)zfLadeMax=offen;
+      const teile=Z.gesamt+figN+zfLadeMax+1, fertig=Z.fertig+figFertig+(zfLadeMax-offen)+(welt?1:0);
+      const bereit=welt&&figOk&&(nurWelt||offen===0);
+      const prozent=bereit?100:Math.max(0,Math.min(99,Math.floor(100*fertig/Math.max(1,teile)))); zfLadeProzent=prozent;
+      return {bereit, welt, figuren:figOk, prozent};
+    }catch(e){ return null; }
   }
   // true, wenn der Atlas steht (backt ihn, sobald alle Bilder da sind); sonst Platzhalter
   function zfHAtlasPruefen(w){
@@ -61510,6 +61572,27 @@
   // Untergrund-Stimmung je Seed: im Hoellenschlund voll (Asche, Rost, Schwefel, Basalt, Blut); in den anderen Gebieten nur zur Haelfte bzw. gedaempft, damit Eis nicht rot und Sumpf nicht gelb wird
   function zfHBodenTon(b,gb){ if(!b)return null; if(gb.gluehen==="lava")return b; const m=(v,f)=>1+(v-1)*f; return {name:b.name,t:[m(b.t[0],0.3),m(b.t[1],0.3),m(b.t[2],0.3)],sat:m(b.sat,0.4),hell:m(b.hell,0.4)}; }
   // ---- Der Atlas: die ganze Welt einmal gemalt (Mockup baueWeltD) ----------------------------------------------------------------------
+  // HOEHENSTUFEN AUF DEM WEG (Szene 19.12., nur Bild): wo der Weg steigt oder faellt, quert je Meter Hoehe (ZFR_LINIE Bildpunkte) eine feine Kante den Belag, dunkle Fuge mit heller
+  // Lippe darueber, wie Absaetze einer Rampe. Bei +4 m (Kopfstein) sind das vier Kanten auf etwa 32 m, bei einem Berg (8 m und mehr) acht und mehr, dicht beieinander wo es steil ist;
+  // auf ebenem Weg keine. Reine Anzeige: rechnet nur mit der schon gebauten Hoehe des Weges (rv), kein Zufall, keine Wertung.
+  const ZFS_K_WEG=6;
+  function zfHWegStufen(g,quads,rv,scr,SB0,SB1){
+    g.save(); g.lineCap="butt";
+    for(const q of quads){
+      if(q.k>=SB0&&q.k<=SB1)continue;
+      const a0=rv(q.s,-1), a1=rv(q.s,1), b0=rv(q.s1,-1), b1=rv(q.s1,1), h0=(a0[2]+a1[2])/2, h1=(b0[2]+b1[2])/2;
+      if(Math.abs(h1-h0)<0.2)continue;
+      const lo=Math.min(h0,h1), hi=Math.max(h0,h1), m0=Math.ceil(lo/ZFR_LINIE), m1=Math.floor(hi/ZFR_LINIE);
+      for(let m=m0;m<=m1;m++){
+        const t=(m*ZFR_LINIE-h0)/(h1-h0), pt=(u)=>{ const x=a0[0]+(b0[0]-a0[0])*t+((a1[0]+(b1[0]-a1[0])*t)-(a0[0]+(b0[0]-a0[0])*t))*u, y=a0[1]+(b0[1]-a0[1])*t+((a1[1]+(b1[1]-a1[1])*t)-(a0[1]+(b0[1]-a0[1])*t))*u, z=m*ZFR_LINIE; return scr(x,y,z); };
+        const P0=pt(0.05), P1=pt(0.95);
+        g.strokeStyle="rgba(10,6,8,.22)"; g.lineWidth=7; g.beginPath(); g.moveTo(P0[0],P0[1]+4); g.lineTo(P1[0],P1[1]+4); g.stroke();
+        g.strokeStyle="rgba(255,244,226,.55)"; g.lineWidth=2; g.beginPath(); g.moveTo(P0[0],P0[1]-2); g.lineTo(P1[0],P1[1]-2); g.stroke();
+        g.strokeStyle="rgba(8,4,6,.72)"; g.lineWidth=3; g.beginPath(); g.moveTo(P0[0],P0[1]); g.lineTo(P1[0],P1[1]); g.stroke();
+      }
+    }
+    g.restore();
+  }
   function zfHAtlas(w){
     const G=w.thema.gemalt, WB=w.WB, HB=w.HB, D=w.D, PPT=24, PPR=16, HALB=24, AX0=w.AX0, AY0=w.AY0, AW=w.AW, AH=w.AH, MZ=2, SV=G.sv||0;   // SV: Seed-Versatz der Rauschfelder (0 = feste Strecke)
     const gb=zfHGb(w.welt), scr=(x,y,z)=>[(x-y)*HALB+AX0,(x+y)*12-z+AY0];
@@ -61569,9 +61652,9 @@
         k?g.lineTo(x,y):g.moveTo(x,y);
       }
       g.closePath(); g.fill(); g.setTransform(1,0,0,1,0,0); return true; };
-    const schattenAlpha=(V3)=>{
+    const schattenAlpha=(V3,KW)=>{
       const [a,b,c2]=V3, det=(b[0]-a[0])*(c2[1]-a[1])-(c2[0]-a[0])*(b[1]-a[1]); if(Math.abs(det)<1e-9)return 0;
-      const gx=((b[2]-a[2])*(c2[1]-a[1])-(c2[2]-a[2])*(b[1]-a[1]))/det, gy=((b[0]-a[0])*(c2[2]-a[2])-(c2[0]-a[0])*(b[2]-a[2]))/det, K=9;
+      const gx=((b[2]-a[2])*(c2[1]-a[1])-(c2[2]-a[2])*(b[1]-a[1]))/det, gy=((b[0]-a[0])*(c2[2]-a[2])-(c2[0]-a[0])*(b[2]-a[2]))/det, K=KW||9;
       return (gx*0.8+gy*0.45+K*0.9)/(Math.hypot(gx,gy,K)*1.3)-0.69; };
     const TF=new Int16Array(AW*AH), TR=new Int16Array(AW*AH), zTop=Math.max(120,w.zMax||0), tonH=ZFR_TON[w.welt]||ZFR_TON.hoellenschlund, tonT=ZFR_TAL[w.welt]||ZFR_TAL.hoellenschlund;   // Tiefenbilder Gelaende/Weg (61-10)
     const tonung=(sg,Pp,diff,hoch)=>{
@@ -61622,7 +61705,7 @@
     for(const q of quads){
       const brk=q.k>=SB0&&q.k<=SB1, a0=rv(q.s,-1), a1=rv(q.s,1), b0=rv(q.s1,-1), b1=rv(q.s1,1);
       const bn=brk?null:zfBelagStreifenFuer(zfHK((q.k-w.EXT)/w.L,0,1)), u0=brk?(q.s-SB0)*PPR:q.s*PPR, u1=brk?(q.s1-SB0)*PPR:q.s1*PPR, pat=brk?patB:(bn&&belagPat(bn))||patR, T0=[u0,0], T1=[u0,ZH], T2=[u1,0], T3=[u1,ZH];
-      const Pq=[scr(...a0),scr(...a1),scr(...b0),scr(...b1)], dA=schattenAlpha([a0,a1,b0]), dB=schattenAlpha([a1,b1,b0]);
+      const Pq=[scr(...a0),scr(...a1),scr(...b0),scr(...b1)], dA=schattenAlpha([a0,a1,b0],ZFS_K_WEG), dB=schattenAlpha([a1,b1,b0],ZFS_K_WEG);   // Szene 19.12.: auf dem Weg lesen sich Neigungen staerker (K 6 statt 9; ebener Weg bleibt unveraendert)
       if(brk)brueckenSeite.push({a0,a1,b0,b1});
       dreieck(rg,pat,[Pq[0],Pq[1],Pq[2]],[T0,T1,T2],0.8); tonung(shr,[Pq[0],Pq[1],Pq[2]],dA,(a0[2]+a1[2]+b0[2])/3);
       dreieck(rg,pat,[Pq[1],Pq[3],Pq[2]],[T1,T3,T2],0.8); tonung(shr,[Pq[1],Pq[3],Pq[2]],dB,(a1[2]+b1[2]+b0[2])/3);
@@ -61630,6 +61713,7 @@
       dreieck(mg,patM,[Pq[0],Pq[1],Pq[2]],[[0,0],[0,ZH],[2,0]],0.8); dreieck(mg,patM,[Pq[1],Pq[3],Pq[2]],[[0,ZH],[2,ZH],[2,0]],0.8);
     }
     schattenAnwenden(rg,SHR);
+    zfHWegStufen(rg,quads,rv,scr,SB0,SB1);   // Szene 19.12.: Hoehenstufen quer ueber den Weg (eine je Meter Hoehe), damit auch kleine Anstiege und Abfahrten als solche lesbar sind
     const RD=rg.getImageData(0,0,AW,AH), MD=mg.getImageData(0,0,AW,AH), rp=RD.data, mp=MD.data;      // Rand mit Rauschen ausfressen
     for(let y=0;y<AH;y++)for(let x=0;x<AW;x++){ const o=(y*AW+x)*4; if(rp[o+3]===0)continue;
       const e=mp[o]/255, nh=zfHRausch(x,y,3,61+SV)*0.5+zfHRausch(x,y,8,62+SV)*0.5, nl=zfHRausch(x,y,38,63+SV), thr=1.04-0.09*nh-0.17*zfHGl(0.55,0.78,nl);
@@ -61732,6 +61816,7 @@
     zfHHimmel();
     const T=zfIsoF.T;
     if(zfHAtlasPruefen(w)){
+      if(running)zfRfVorladenRest();   // LADER (18.12.): steht die Welt der ersten Etappe und laeuft das Rennen, laden die Gebiete der uebrigen Etappen im Hintergrund (61-12)
       const im=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=T<48;
       zfHAtlasZeichnen(w,w.atlas.atl);
       if(w.atlas.GA){
@@ -61851,7 +61936,19 @@
   const ZFR_LINIE=ZFR_PXM;                            // Abstand der Hoehenlinien (Bildpunkte)
   const ZFR_TIEFE_F=64;                          // Tiefenbild: gx+gy mal 64 (Int16)
   const ZFR_SOCKEL=-170;                         // Unterkante der Felswand am Weltrand (fest: der Sockel der Insel ist eben)
-  const ZFR_PROFIL_EXTRA=80;                     // so viel hoeher als bisher ist der Profilstreifen in der Iso-Sicht (Karte und Kopf ruecken mit)
+  // HUD-Runde 1 (18.12., Punkt 5): das Hoehenprofil nahm fast ein Fuenftel der Flaeche (EXTRA 80) und verdeckte Figuren. Standard jetzt „klein“ (EXTRA 12), per HUD-Knopf „zu“
+  // (nur ein duenner Streifen mit den Laeufern, EXTRA -6); der Zustand wird gemerkt. Karte und Kopf ruecken mit (61-09 liest ZFR_PROFIL_EXTRA bei jedem Bild). Nur Anzeige.
+  const ZFR_PROFIL_SPEICHER="oly.arena.zf-profil";
+  let zfProfilModus="klein";
+  try{ if(typeof localStorage!=="undefined"&&localStorage.getItem(ZFR_PROFIL_SPEICHER)==="zu")zfProfilModus="zu"; }catch(e){}
+  let ZFR_PROFIL_EXTRA=zfProfilModus==="zu"?-6:12;
+  function zfProfilSetzen(m){
+    if(m==="klein"||m==="zu"){
+      zfProfilModus=m; ZFR_PROFIL_EXTRA=m==="zu"?-6:12;
+      try{ if(typeof localStorage!=="undefined")localStorage.setItem(ZFR_PROFIL_SPEICHER,m); }catch(e){}
+    }
+    return zfProfilModus;
+  }
   const ZFR_RAND=0.9;                            // so viel (in gx+gy) darf Gelaende naeher liegen, ohne zu verdecken
   const ZFR_TON={hoellenschlund:[214,168,150],frostpass:[238,246,255],wuestenpfad:[244,222,170],moorwald:[168,190,150]};   // Farbe der Gipfel je Gebiet (Mischung nach Hoehe)
   const ZFR_TAL={hoellenschlund:[26,8,10],frostpass:[8,18,34],wuestenpfad:[44,20,10],moorwald:[8,20,12]};   // Farbe der Taeler
@@ -62133,6 +62230,7 @@
   const zfRfVorher=new Map();              // Schluessel -> Summe der Zeiten aller abgeschlossenen Etappen (Sim-s)
   const zfRfDauer=[];                      // R3: je abgeschlossener Etappe die Rennuhr (Sim-s) beim Zieleinlauf des Letzten -- nur Messung und Sonde, nie zurueck in die Rechnung
   const zfRfEtappenZeit=[];                // je abgeschlossener Etappe: Map Schluessel -> Zeit dieser Etappe (Sim-s), fuer die Anzeige (R2)
+  let zfRfLadePruefen=false, zfRfLadeSeit=null, zfRfVorgeladen=null;   // LADER (18.12.): wartet der Etappenwechsel auf die Welt der naechsten Etappe (nur Anzeige und Wanduhr)
   let zfRfTafel=null;                      // R2: Etappentafel zwischen zwei Etappen {bis:Wanduhr-s, daten} -- nur Anzeige im Live-Rennen, nie in Mess- oder Endstand-Laeufen (stumm)
   const zfRfSchluessel=(u)=>u.seite+"|"+u.n;
   const ZF_RF_TYPEN=Object.freeze({klassisch:1,flach:1,bergig:1,kopfstein:1,dirt:1});
@@ -62157,11 +62255,11 @@
   // Aufruf in bauSpurt() fuer das Zeitfahren, VOR der Wahl des Streckentyps. Ein Uebergang (zfRfEtappenEnde) behaelt den Stand, jeder andere Bau startet neu.
   function zfRfBeiBau(saat){
     if(zfRfUebergang){ zfRfUebergang=false; return; }
-    zfRfSatz=zfRfSatzLesen(); zfRfIdx=0; zfRfSaat0=normalisiereSaat(saat); zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null;
+    zfRfSatz=zfRfSatzLesen(); zfRfIdx=0; zfRfSaat0=normalisiereSaat(saat); zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null;
     zfAbFlag=ZF_AB_QA!=null?!!ZF_AB_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.streckenAbschnitte==="abschnitte");
   }
   // Aufruf in bauSpurt() fuer jede andere Bahn: kein Rundfahrt-Zustand ausserhalb des Zeitfahrens.
-  function zfRfAus(){ zfAbsListe=null; zfRfSatz=null; zfAbFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; }
+  function zfRfAus(){ zfAbsListe=null; zfRfSatz=null; zfAbFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null; zfRfVorgeladen=null; }
   // Streckentyp der laufenden Etappe (zfTypWaehlen in 61-11 fragt zuerst hier).
   // S1 STRECKEN-ABSCHNITTE (Stempel streckenAbschnitte, Konzept docs/design/strecken-abschnitte-14-12.md): NUR in einer Rundfahrt UND mit Umschlag-Feld. Ohne beides liefert zfAbAn() falsch und jede Stelle,
   // die danach fragt, bleibt bit-gleich (Fingerabdruck). Wirkung: Karte 104 x 72 (61-09), Weg als Spuren (Start/Ziel 6, danach 3), Massenstart 6 x 2 nach Slots (hier), Einzelstart des Zeitfahrens von Slot 6 bis Slot 1.
@@ -62183,7 +62281,7 @@
     const tafel=stumm?null:zfRfTafelDaten(z,zfRfIdx);   // R2: Daten der gelaufenen Etappe, solange LAEUFER noch das alte Rennen ist
     zfRfIdx++; zfRfUebergang=true;
     bauSpurt(zfRfSaatEtappe(zfRfIdx));
-    if(tafel){ tafel.naechste=zfRfEtappenInfo(zfRfIdx); zfRfTafel={bis:zfRfJetzt()+ZF_RF_TAFEL_S,daten:tafel}; }
+    if(tafel){ tafel.naechste=zfRfEtappenInfo(zfRfIdx); zfRfTafel={bis:zfRfJetzt()+ZF_RF_TAFEL_S,daten:tafel}; zfRfLadePruefen=true; zfRfLadeSeit=null; }   // LADER: nach der Tafel haelt der Start, bis die Welt der naechsten Etappe steht (zfRfLadeHalt)
     return true;
   }
   // ECHTE BERGE (14.12., Chris: "dass die Berge richtig krasse Berge sind, dass man unterscheiden kann, wo ein Berg ist und wo ein Huegel; ein Berg darf auch mal
@@ -62230,7 +62328,7 @@
   // Stufe einer Steigung fuer Anzeige (Profil-Beschriftung): ab 5 m Berg, darunter Huegel (die festen 4 m der Klassik bleiben Huegel). Reine Anzeige, liest nur die Zone.
   const zfRfBergStufe=(z)=>z&&z.art==="steigung"?((z.h??50)*0.08>=5?"berg":"huegel"):null;
   // Sichern/Zurueck fuer MOTOREN["time-trial"] (83-02): ein Mess- oder Endstand-Lauf mitten in einem Live-Rennen darf dessen Stand nicht zerstoeren.
-  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),solo:new Map(zfRfSoloPunkte),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,ab:zfAbFlag,abQa:ZF_AB_QA,abs:zfAbsSichern()}; }
+  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),solo:new Map(zfRfSoloPunkte),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,lade:zfRfLadePruefen,ab:zfAbFlag,abQa:ZF_AB_QA,abs:zfAbsSichern()}; }
   function zfRfZurueck(a){
     if(!a){ zfRfAus(); return; }
     zfAbsZurueck(a.abs);
@@ -62239,7 +62337,7 @@
     zfRfSoloPunkte.clear(); for(const [k,v] of (a.solo||[]))zfRfSoloPunkte.set(k,v);
     zfRfEtappenZeit.length=0; for(const m of a.zeit)zfRfEtappenZeit.push(m);
     zfRfDauer.length=0; for(const d of (a.dauer||[]))zfRfDauer.push(d);
-    zfRfTafel=a.tafel||null;
+    zfRfTafel=a.tafel||null; zfRfLadePruefen=!!a.lade; zfRfLadeSeit=null;
   }
   // Stand fuer Anzeige und Sonde: laufende Etappe (1 bis 3), der Satz und die Etappenzeiten je Laeufer. Reiner Lesezugriff.
   function zfRfStand(){
@@ -62330,6 +62428,24 @@
   function zfRfTafelHalt(){
     if(!zfRfTafel)return false;
     if(zfRfJetzt()>=zfRfTafel.bis){ zfRfTafel=null; return false; }
+    return true;
+  }
+  // LADER (18.12.): die Gebiete ALLER Etappen des Satzes laden im Hintergrund vor, sobald die Welt der ersten Etappe steht und das Rennen laeuft (Aufruf aus zfHBoden, 61-09);
+  // so sind sie beim Etappenwechsel da. Einmal je Satz (zfHBilderStart merkt sich je Welt, dass es gestartet ist). Nur Bilder, keine Rechnung.
+  function zfRfVorladenRest(){
+    if(!zfRfAn()||zfRfVorgeladen===zfRfSatz)return;
+    zfRfVorgeladen=zfRfSatz;
+    try{ for(const e of zfRfSatz){ const g=e&&e.gebiet; if(g&&ZFH_GEBIET[g])zfHBilderStart(g); } }catch(err){ try{ console.warn("Rundfahrt Vorladen: "+(err&&err.message||err)); }catch{} }
+  }
+  // LADER (18.12.): nach der Etappentafel wartet der Start der naechsten Etappe (rennT steht), bis deren Atlas gebacken oder endgueltig fehlgeschlagen ist, hoechstens
+  // ZF_RF_LADE_S Wanduhr-Sekunden; die Ansicht zeigt dazu "Strecke wird geladen" (zfHBoden). Nur im Live-Rennen (nur dort gibt es eine Tafel), nie in Mess- oder Endstand-Laeufen.
+  const ZF_RF_LADE_S=20;
+  function zfRfLadeHalt(){
+    if(!zfRfLadePruefen)return false;
+    const s=zfLadeStand(false,true), j=zfRfJetzt();
+    if(!s||s.bereit){ zfRfLadePruefen=false; zfRfLadeSeit=null; return false; }
+    if(zfRfLadeSeit==null)zfRfLadeSeit=j;
+    if(j-zfRfLadeSeit>=ZF_RF_LADE_S){ zfRfLadePruefen=false; zfRfLadeSeit=null; return false; }
     return true;
   }
   // Weiter-Knopf der Tafel (HUD) und Messhebel.
@@ -62672,12 +62788,14 @@
       for(let i=0;i<4;i++){ const q=((rennT*1.4+i/4)%1); ctx.fillRect(Math.round(x-(0.2+q*0.45)*fh),Math.round(fy-q*0.12*fh-i*0.02*fh),d,d); } }
     // Etikett genau ueber dem Kopf: die gemessene Oberkante der Figur (zfSpezOben, wie das Dreieck der Spezialisten), alle 0,25 Rechensekunden neu; liegt dort gerade das Dreieck, ein Stueck hoeher
     let st=zfRfR6Kopf.get(u); if(!st||rennT-st.t>0.25||rennT<st.t){ let oben=y+16-(16+36.5)*sk; try{ if(arg)oben=zfSpezOben(arg,y,sk); }catch(err){} st={t:rennT,off:y-oben}; zfRfR6Kopf.set(u,st); }
-    const fs=Math.max(11,Math.round(0.16*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0);
+    let fs=Math.max(11,Math.round(0.16*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0);
     ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
     const pw=sprint||fh<ZF_BZ.wortMinFh?"":zfBzPers(u).wort.toUpperCase();   // B3b: darueber klein die Persoenlichkeit (nicht beim Schlusssprint)
     const w=Math.max(ctx.measureText(txt).width,pw?ctx.measureText(pw).width*0.78:0)+fs*0.9, extra=pw?fs*0.9:0;
     // 16.12.: das Etikett bleibt ganz im Bild (am Bildrand wurde es abgeschnitten, z. B. „RINT“); Ring und Figur bleiben, wo sie sind
-    const xe=Math.max(w/2+2,Math.min(W-w/2-2,x));
+    // HUD-Runde 1 (18.12., Punkt 6): Etiketten liegen nie uebereinander; wer spaeter zeichnet, weicht den schon gemeldeten Rechtecken (zfEtik, 61-06) nach oben oder zur Seite aus (nur Bild)
+    const pl=zfEtikPlatz(Math.max(w/2+2,Math.min(W-w/2-2,x)),w,Math.round(ty-fs*0.62-extra),Math.round(fs*1.24+extra)), xe=Math.max(w/2+2,Math.min(W-w/2-2,x))+pl.dx;
+    ty+=pl.dy; if(ty-fs*0.62-extra<3)ty=3+fs*0.62+extra;   // nie ueber den oberen Bildrand hinaus (sonst abgeschnitten)
     ctx.fillStyle="rgba(12,14,20,0.78)"; ctx.fillRect(Math.round(xe-w/2),Math.round(ty-fs*0.62-extra),Math.round(w),Math.round(fs*1.24+extra));
     ctx.strokeStyle=hex; ctx.lineWidth=1.5; ctx.strokeRect(Math.round(xe-w/2)+0.5,Math.round(ty-fs*0.62-extra)+0.5,Math.round(w),Math.round(fs*1.24+extra));
     ctx.fillStyle=hex; ctx.fillText(txt,xe,ty+1);
@@ -62848,14 +62966,17 @@
     if(!loest&&!fuehrt)return;
     const fh=52.5*sk, txt=loest?"ABLÖSUNG":"FÜHRT", hex=loest?"#9ad0ff":"#e9eef5";
     let st=zfRfR6Kopf.get(u); if(!st||rennT-st.t>0.25||rennT<st.t){ let oben=y+16-(16+36.5)*sk; try{ if(arg)oben=zfSpezOben(arg,y,sk); }catch(err){} st={t:rennT,off:y-oben}; zfRfR6Kopf.set(u,st); }
-    const fs=Math.max(10,Math.round(0.14*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0);
+    let fs=Math.max(10,Math.round(0.14*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0);
     ctx.save(); ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
     const pw=loest&&fh>=ZF_BZ.wortMinFh?zfBzPers(u).wort.toUpperCase():"";   // B3b: bei der Abloesung darueber klein die Persoenlichkeit
     const w=Math.max(ctx.measureText(txt).width,pw?ctx.measureText(pw).width*0.78:0)+fs*0.9, extra=pw?fs*0.9:0;
-    ctx.globalAlpha=loest?1:0.8; ctx.fillStyle="rgba(12,14,20,0.72)"; ctx.fillRect(Math.round(x-w/2),Math.round(ty-fs*0.62-extra),Math.round(w),Math.round(fs*1.24+extra));
-    ctx.strokeStyle=hex; ctx.lineWidth=1.5; ctx.strokeRect(Math.round(x-w/2)+0.5,Math.round(ty-fs*0.62-extra)+0.5,Math.round(w),Math.round(fs*1.24+extra));
-    ctx.fillStyle=hex; ctx.fillText(txt,x,ty+1);
-    if(pw){ ctx.font="700 "+Math.round(fs*0.78)+"px 'Barlow Condensed',sans-serif"; ctx.fillStyle="#d9dee8"; ctx.fillText(pw,x,ty-fs*0.62-extra+fs*0.55+1); }
+    // HUD-Runde 1 (18.12., Punkt 6): wie beim Etikett des Angriffs (zfRfR6Zeichnen) weicht auch dieses gemeldeten Rechtecken aus (zfEtik)
+    const pl=zfEtikPlatz(Math.max(w/2+2,Math.min(W-w/2-2,x)),w,Math.round(ty-fs*0.62-extra),Math.round(fs*1.24+extra)), xe=Math.max(w/2+2,Math.min(W-w/2-2,x))+pl.dx;
+    ty+=pl.dy; if(ty-fs*0.62-extra<3)ty=3+fs*0.62+extra;   // nie ueber den oberen Bildrand hinaus (sonst abgeschnitten)
+    ctx.globalAlpha=loest?1:0.8; ctx.fillStyle="rgba(12,14,20,0.72)"; ctx.fillRect(Math.round(xe-w/2),Math.round(ty-fs*0.62-extra),Math.round(w),Math.round(fs*1.24+extra));
+    ctx.strokeStyle=hex; ctx.lineWidth=1.5; ctx.strokeRect(Math.round(xe-w/2)+0.5,Math.round(ty-fs*0.62-extra)+0.5,Math.round(w),Math.round(fs*1.24+extra));
+    ctx.fillStyle=hex; ctx.fillText(txt,xe,ty+1);
+    if(pw){ ctx.font="700 "+Math.round(fs*0.78)+"px 'Barlow Condensed',sans-serif"; ctx.fillStyle="#d9dee8"; ctx.fillText(pw,xe,ty-fs*0.62-extra+fs*0.55+1); }
     ctx.restore();
   }
   // Lesesonde (nur Messung und Abnahme): Gruppen, Abstaende, wer fuehrt, wer ablost, Tempofaktoren; schreibt nichts
@@ -71013,6 +71134,7 @@
     // STAFFEL „GROSS“ (18.12., Anschluss B1, 84-03): das sichtbare Liga-Rennen rechnet der Motor 84-02, nicht dieser Rumpf (sonst false, alles bleibt wie vorher).
     if(sgzAnschlussAktiv()){ sgzAnschlussSchritt(dt); return; }
     if(zfRfTafelHalt())return;   // Zeitfahren-Rundfahrt (61-12, R2): die Etappentafel haelt das naechste Rennen kurz an (sonst false)
+    if(zfRfLadeHalt())return;    // LADER (18.12.): danach wartet der Start, bis die Welt der naechsten Etappe steht (hoechstens 20 s, sonst false)
     if(bahnCanyonAktiv){ stepClimbingCanyon(dt); return; }
     if(bahnHatzAktiv){ stepSpurtHatz(dt); return; }
     if(bahnHyroxAktiv){ stepSpurtHyrox(dt); return; }
@@ -75245,6 +75367,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zfWindschatten:()=>zfRfWindschattenStand(),   // R5: Lesesonde, wer gerade im Windschatten laeuft (Vordermann, Abstand in m, Feld ja/nein, Verbrauchsfaktor), schreibt nichts
     streckenAbschnitte:(an)=>{ const vorher=ZF_AB_QA; ZF_AB_QA=an==null?null:!!an; return vorher; },   // S1: Messhebel (null = Umschlag-Feld, true/false erzwingt); wirkt beim naechsten Bau und nur in einer Rundfahrt
     zeitfahrenRundfahrtStrecke:(t)=>{ const vorher=ZF_RF_STRECKE_QA; ZF_RF_STRECKE_QA=t&&typeof t==='object'?t:null; return vorher; },   // R3: Messhebel Faktor/Startabstand je Etappenart, null = Tabelle
+    zfProfil:(m)=>zfProfilSetzen(m),   // HUD-Runde 1 (18.12.): Hoehenprofil unten "klein" oder "zu" (HUD-Knopf), ohne Argument nur lesen; nur Anzeige
     zeitfahrenRundfahrtWeiter:()=>zfRfTafelWeiter(),   // R2: die Etappentafel wegklicken (HUD-Knopf), gibt zurueck, ob eine Tafel stand
     // BAHN-KONTAKT (H4b): Messhebel bahnKontakt("neu"|"alt"|null) (vor dem Umschlag), Stand des zuletzt gebauten Rennens mit Zaehlern und Ereignisliste.
     bahnKontakt:(r)=>{ const vorher=ZF_KO_EXPLIZIT; ZF_KO_EXPLIZIT=(r==='neu'||r==='alt'||r==='qaabprall'||/^qa\d*$/.test(String(r)))?r:null; return vorher; },
@@ -85643,6 +85766,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Wanduhr-Verzoegerung VOR dem ersten Tick: die Simulation tickt danach unveraendert, Quick-Sim
   // (schnellDurch) und Sonden laufen nicht durch spielLaeuft und warten nie.
   const FIGUREN_WARTE_MS=4000;
+  // ZEITFAHREN (Lader, 18.12.): dort zaehlt "bereit" zusaetzlich die gebackene Welt der ersten Etappe (zfLadeStand, 61-09) und ALLE Blaetter der Starter, nicht nur die Grundpose;
+  // die Wartezeit ist laenger (langsame Verbindung, Kaltstart), danach startet das Rennen trotzdem (nie haengen bleiben). Der Knopf zeigt den Fortschritt.
+  const ZF_LADE_WARTE_MS=45000;
   // SONDEN-SCHALTER (Opus-Review-Fund, 03.11.): sendungsrahmenAus() in scripts/lib/
   // arena-anpfiff.mjs versprach bisher "das alte, sofortige Verhalten", kannte dieses vierte
   // Wandzeit-Element aber nicht -- ein Skript, das nach sendungsrahmenAus() fest statt per
@@ -85653,16 +85779,21 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   let figurenWartenAn=true;
   function spielLaeuft(an,ohneFigurenWarten){
     // Seit Task #165 auch die ausgelagerten Engine-Bilder (SPRITES/B_SPRITES, s. engineBild()).
-    const bereit=()=>pixelFigurenAlleGeladen()&&kulisseGeladen()&&engineBilderGeladen()&&sgzAnschlussBereit();   // Staffel „Gross“: auch Boden und Requisiten der Welt (84-03), sonst immer true
+    const zfOk=()=>{ const l=zfLadeStand(false); return !l||l.bereit; };
+    const bereit=()=>pixelFigurenAlleGeladen()&&kulisseGeladen()&&engineBilderGeladen()&&sgzAnschlussBereit()&&zfOk();   // Staffel „Gross“: auch Boden und Requisiten der Welt (84-03), sonst immer true
     if(an&&figurenWartenAn&&!ohneFigurenWarten&&!running&&!anpfiffErfolgt&&!bereit()){
       if(figurenWarten)return;
       const start=wandMs(), meinDisc=disc;
-      const pb=document.getElementById("play"); if(pb)pb.textContent="Lade Figuren …";
+      const zfLade=zfLadeStand(true), maxMs=zfLade?ZF_LADE_WARTE_MS:FIGUREN_WARTE_MS;
+      const knopfText=()=>{ const l=zfLade?zfLadeStand(false):null; return l?"Lade Strecke und Figuren … "+l.prozent+" %":"Lade Figuren …"; };
+      let letzterText=knopfText();
+      const pb=document.getElementById("play"); if(pb)pb.textContent=letzterText;
       figurenWarten=setInterval(()=>{
         // Abbruch: Instanz abgeloest, Disziplin gewechselt, oder jemand anderes (Quick-Sim,
         // Sofort-Start) hat das Spiel inzwischen selbst angepfiffen.
         if(!document.getElementById("cv")||cv.isConnected===false||disc!==meinDisc||running||anpfiffErfolgt){ clearInterval(figurenWarten); figurenWarten=null; return; }
-        if(bereit()||wandMs()-start>=FIGUREN_WARTE_MS){ clearInterval(figurenWarten); figurenWarten=null; spielLaeuft(true,true); }
+        if(bereit()||wandMs()-start>=maxMs){ clearInterval(figurenWarten); figurenWarten=null; spielLaeuft(true,true); return; }
+        if(zfLade){ const t=knopfText(); if(t!==letzterText){ letzterText=t; const k=document.getElementById("play"); if(k)k.textContent=t; } }
       },60);
       return;
     }
@@ -85711,6 +85842,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // A4: Countdown nur beim ERSTEN Start dieses Spiels (nicht beim Fortsetzen nach Pause),
     // nur bei Tempo 1× (>=2× komplett uebersprungen) und nur, solange keine Sonde ihn
     // ausdruecklich abgeschaltet hat.
+    if(figurenWarten)return;   // LADER: waehrend "Lade ..." (bis 45 s beim Zeitfahren) startet ein zweiter Klick keinen weiteren Countdown
     const ritual=(!running&&!anpfiffErfolgt&&anpfiffCountdownAn&&speed<2)?anpfiffRitualVon(disc):null;
     if(ritual){ anpfiffCountdownStarten(ritual); return; }
     spielLaeuft(!running);
@@ -94276,7 +94408,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // public/mockups/staffel-varianten-15-12.html (Reiter D, ?v=D, &karte=1 zeigt die ganze Welt), Motor: 84-02.
   //
   // NUR ANZEIGE. Dieses Modul liest den Zustand des Motors aus 84-02 (S.teams, S.laeufer, S.kurs, S.ereignisse) und zeichnet ihn als
-  // 2D-ISOMETRISCHE Arena: 2 bis 20 Teams (heute 16) auf dem Rundkurs im Wuestenpfad, gemalter Boden mit Hoehen, gemalter Weg als Band, Wechselgasse
+  // 2D-ISOMETRISCHE Arena: 2 bis 20 Teams (heute 16) auf dem Rundkurs in einem Gebiet des Zeitfahr-Baukastens (je Spiel aus der Saat, s. sgzGebietWaehlen), gemalter Boden mit Hoehen, gemalter Weg als Band, Wechselgasse
   // (Flaeche, Pfeile, Querlinien), Start/Ziel-Linie als Schachbrett mit Toren, Zuschauer, Requisiten, Schatten, Stab, Schilder nur fuer
   // Stabtraeger, "n Runde(n) zurueck" an Ueberrundeten, wartende Laeufer in der Gasse ohne Schild. Weder Wertung noch Rechnung: kein rr(),
   // kein Zufall des Spiels (die Kulisse nutzt einen festen Hash), kein neues Feld an Laeufer-/Spielerobjekten (die Anzeige-Erinnerung
@@ -94319,6 +94451,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     HALB:24, PPT:20, NX:98, NY:78, versatz:Object.freeze([6,8]), saat:53, dichte:440, hMax:20, bodenK:640,
     // Figur: G (Massstab der Engine-Figur, Koerper 52 Punkte hoch bei G=1) je Zoom; Gang: Meter je Zyklus (17 Bilder; Mockup 5,6 Bilder je Meter)
     figG:1.06, schritt:3.04,
+    // Start/Ziel-Tor: Anteil der Gassenbreite (0,6 = Pfeiler innerhalb der Gasse, Wartende am Rand bleiben frei; PM-Sichtung 18.12.: volle Breite war zu wuchtig)
+    torMass:0.6,
     // Kamera (Zoom in Bildpunkten je Iso-Einheit, bei 1080 Zeilen Hoehe; skaliert mit der Hoehe)
     zMin:0.95, zMax:2.1, gruppeM:18, tauPos:0.5, tauZoomEin:1.2, tauZoomAus:0.55, kamDt:1/30,
     // Kontakt-Fokus: schneller, weicher Schwenk zu einem Kontakt ausserhalb des Bildes, danach zurueck zur Spitzengruppe
@@ -94351,17 +94485,35 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // ---- Bilder ------------------------------------------------------------------------------------------------------------------
   const sgzBilder=Object.create(null);
   let sgzOffen=0;
-  function sgzLade(key,pfad){
+  // Die Bilder liegen je Gebiet unter "<gebiet>:<name>" (ein Spiel im Frostpass, das naechste im Wuestenpfad: kein Mischen der Zwischenspeicher).
+  const sgzKey=(k)=>(sgz.gebiet?sgz.gebiet.id:"")+":"+k;
+  function sgzLade(key0,pfad){
+    const key=sgzKey(key0);
     if(sgzBilder[key])return;
     const im=new Image(); sgzOffen++;
     im.onload=()=>{ sgzOffen--; };
     im.onerror=()=>{ sgzOffen--; im.fehlt=true; };
     im.src=SGZ_BASIS+pfad; sgzBilder[key]=im;
   }
-  const sgzB=(k)=>{ const im=sgzBilder[k]; return im&&im.naturalWidth?im:null; };
-  function sgzBilderStart(){
-    sgzLade("boden","welten/zf-wuestenpfad/boden.png"); sgzLade("weg","welten/zf-wuestenpfad/weg.png");
-    for(const n of SGZ_REQ){ sgzLade("r_"+n,"welten/zf-requisiten/wuestenpfad/"+n+".png"); sgzLade("r_"+n+"_schatten","welten/zf-requisiten/wuestenpfad/"+n+"_schatten.png"); }
+  const sgzB=(k)=>{ const im=sgzBilder[sgzKey(k)]; return im&&im.naturalWidth?im:null; };
+  // GEBIET JE SPIEL (18.12.): das Gebiet wird aus der Saat des Rennens gewaehlt, aus dem Baukasten des Zeitfahrens (ZFH_GEBIET, 61-09). Zur Wahl stehen alle Gebiete mit
+  // fertig zugeschnittenem Boden und Wegstreifen (boden, c_v1, streifenZ0 = 0; der Hoellenschlund liest seinen Weg aus einem groesseren Bild und bleibt der Zeitfahr-Welt vorbehalten).
+  // Ein neues Gebiet im Baukasten laeuft damit ohne Aenderung hier mit. Nur Anzeige: kein rr(), nichts am Motor, nichts an der Wertung.
+  function sgzGebietListe(){
+    const aus=[]; if(typeof ZFH_GEBIET==="undefined")return aus;
+    for(const id of Object.keys(ZFH_GEBIET)){ const g=ZFH_GEBIET[id], b=g&&g.bilder; if(b&&b.boden&&b.c_v1&&!g.streifenZ0)aus.push(id); }
+    return aus;
+  }
+  function sgzGebietWaehlen(saat){
+    const liste=sgzGebietListe(); if(!liste.length)return null;
+    const id=liste[Math.min(liste.length-1,Math.floor(sgzHash2(normalisiereSaat(saat==null?1:saat)|0,11,5)*liste.length))], g=ZFH_GEBIET[id];
+    return {id,b:g.bilder,fuss:g.fuss||{},torBreit:g.torBreit||null};
+  }
+  function sgzBilderStart(saat){
+    sgz.gebiet=sgzGebietWaehlen(saat); const G=sgz.gebiet; if(!G)return;
+    sgzLade("boden",G.b.boden); sgzLade("weg",G.b.c_v1);
+    for(const n of SGZ_REQ){ if(!G.b["r_"+n])continue; sgzLade("r_"+n,G.b["r_"+n]); if(G.b["r_"+n+"_s"])sgzLade("r_"+n+"_schatten",G.b["r_"+n+"_s"]); }
+    if(G.torBreit&&G.b[G.torBreit])sgzLade("tor8",G.b[G.torBreit]);
   }
 
   // Texturdreieck (wie im Mockup und der Rundfahrt): bildet ein Dreieck der Textur affin auf ein Dreieck im Bild ab, `exp` Punkte Rand gegen Fugen.
@@ -94379,8 +94531,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Kopie des Mockup-Aufbaus (baueWelt, Variante D): gemalter Boden (gespiegelte Kacheln, Flecken), dunkler Saum am Weg, gemalter Weg als Band,
   // Markierungen (Wechselgasse, Start/Ziel), Licht und Schatten aus der Hoehe, schraege Draufsicht mit Hoehen als Dreiecksnetz, Requisiten.
   // Welt = Motorkoordinaten + versatz (das Mockup legt den Kurs um (6|8) in die Welt).
-  function sgzWeltBauen(kurs){
-    const NX=SGZ.NX,NY=SGZ.NY,PPT=SGZ.PPT,HALB=SGZ.HALB,TW=NX*PPT,TH=NY*PPT,rnd=sgzMul(SGZ.saat),OFF=SGZ.versatz,len=kurs.laenge;
+  function sgzWeltBauen(kurs,saat){
+    const NX=SGZ.NX,NY=SGZ.NY,PPT=SGZ.PPT,HALB=SGZ.HALB,TW=NX*PPT,TH=NY*PPT,rnd=sgzMul((SGZ.saat+Math.imul((saat==null?0:normalisiereSaat(saat))|0,-1640531535))|0),OFF=SGZ.versatz,len=kurs.laenge;   // Saat des Rennens: Streuung von Boden, Flecken und Requisiten je Spiel (Anzeige, kein rr())
     const rp=(s)=>{ const p=kurs.punktBei(s); return {x:p.x+OFF[0],y:p.y+OFF[1],tx:p.tx,ty:p.ty}; };
     const hw=(s)=>kurs.breiteBei(s);
     const T=sgzLw(TW,TH), g=T.getContext("2d"); g.imageSmoothingEnabled=false;
@@ -94431,25 +94583,30 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const anRoute=(s,d)=>{ const r=rp(s); return {x:r.x-r.ty*d,y:r.y+r.tx*d}; };
     const nah=(x,y,ab)=>{ for(let s=0;s<len;s+=1){ const r=rp(s); if(Math.hypot(r.x-x,r.y-y)<hw(s)+ab)return true; } return false; };
     const props=[];
-    for(let i=0;i<SGZ.dichte;i++){
-      const x=3+rnd()*(NX-6),y=3+rnd()*(NY-6); let q=rnd(),nm=SGZ_PROPS[0][0]; for(const [n,w] of SGZ_PROPS){ if(q<w){ nm=n; break; } q-=w; }
+    const verf=SGZ_PROPS.filter(([n])=>sgzB("r_"+n)), wSum=verf.reduce((a,[,w])=>a+w,0)||1;   // nur Requisiten, die das Gebiet hat (Gewichte neu auf 1 gerechnet)
+    for(let i=0;i<SGZ.dichte&&verf.length;i++){
+      const x=3+rnd()*(NX-6),y=3+rnd()*(NY-6); let q=rnd()*wSum,nm=verf[0][0]; for(const [n,w] of verf){ if(q<w){ nm=n; break; } q-=w; }
       if(nah(x,y,nm.startsWith("gruppe")?4.2:2.4))continue; props.push({k:"r_"+nm,x,y});
     }
     const lS=kurs.linieS, gV=kurs.gasse.von, gB=kurs.gasse.bis;
-    const fest=(k,s,d,sk)=>{ const p=anRoute(s,d); props.push({k:"r_"+k,x:p.x,y:p.y,sk}); };
-    // Tore: je ein Steintor mit Banner links und rechts der Start/Ziel-Linie, dazu Anfang und Ende der Wechselgasse auf der Aussenseite, zwei Wegmarken
-    fest("bergwertung",lS,-(hw(lS)+1.9)); fest("bergwertung",lS,hw(lS)+1.9);
+    const fest=(k,s,d,sk)=>{ if(!sgzB("r_"+k))return; const p=anRoute(s,d); props.push({k:"r_"+k,x:p.x,y:p.y,sk}); };
+    // Start/Ziel-Linie: das breite Tor des Zeitfahrens (r_tor8: zwei Pfeiler, Balken, Fahne, im Stil des Gebiets) quer ueber die ganze Gasse. Das Bild ist fuer einen Weg entlang der y-Achse
+    // gemalt, laeuft der Kurs entlang x, wird es gespiegelt (wie im Zeitfahren). Massstab: Pfeilerabstand (rund 0,74 der Bildbreite) = SGZ.torMass x (Gasse plus je 1 m). Fehlt das Bild, stehen die zwei Steinpfosten wie bisher.
+    { const tor=sgzB("tor8"), G=sgz.gebiet;
+      if(tor&&G&&G.fuss[G.torBreit]){ const p=anRoute(lS,0), r=rp(lS); props.push({k:"tor8",x:p.x,y:p.y,sk:SGZ.torMass*(2*(hw(lS)+1)*HALB)/(0.74*tor.naturalWidth),fuss:G.fuss[G.torBreit],spiegel:Math.abs(r.tx)>=Math.abs(r.ty)}); }
+      else { fest("bergwertung",lS,-(hw(lS)+1.9)); fest("bergwertung",lS,hw(lS)+1.9); } }
+    // Anfang und Ende der Wechselgasse auf der Aussenseite, zwei Wegmarken
     fest("bergwertung",gV,-(hw(gV)+1.9)); fest("bergwertung",gB,-(hw(gB)+1.9));
     fest("gipfel",lS-30,-(hw(lS-30)+1.4)); fest("gipfel",lS+42,-(hw(lS+42)+1.4));
     const crowd=(s0,s1,seite)=>{ for(let s=s0;s<=s1;s+=1.7){ const jit=sgzHash2(Math.round(s*10),7,3),p=anRoute(s,seite*(hw(s)+2.5+jit*1.6)); props.push({k:"r_zuschauer",x:p.x,y:p.y}); } };
-    crowd(lS-17,lS+27,-1); crowd(lS-17,lS+27,1); crowd(lS-44,lS-19,1); crowd(lS+30,lS+48,1);
+    if(sgzB("r_zuschauer")){ crowd(lS-17,lS+27,-1); crowd(lS-17,lS+27,1); crowd(lS-44,lS-19,1); crowd(lS+30,lS+48,1); }   // Gebiete ohne Zuschauerbild (Moorwald) bleiben leer
     for(const p of props){ p.z=sgzH(p.x,p.y); p.t=p.x+p.y; }
     props.sort((a,b)=>a.t-b.t);
     return {W:Wc,AX0,AY0,AW,AH,props,kurs};
   }
 
   // ---- ZUSTAND DES ZEICHNERS ------------------------------------------------------------------------------------------------------
-  const sgz={S:null,cv:null,c:null,cw:0,ch:0,dpr:1,welt:null,kam:{x:0,y:0,z:1,init:false},karte:false,engine:false,ohneZeichnen:false,zk:1,uText:0,raf:0,auto:false,tempo:1,letzteMs:0,kamAcc:0,
+  const sgz={gebiet:null,S:null,cv:null,c:null,cw:0,ch:0,dpr:1,welt:null,kam:{x:0,y:0,z:1,init:false},karte:false,engine:false,ohneZeichnen:false,zk:1,uText:0,raf:0,auto:false,tempo:1,letzteMs:0,kamAcc:0,
     figuren:new Map(),meta:[],rec:null,nextRec:0,zurueck:null,stempel:true,fps:{n:0,summeMs:0,maxMs:0,abstand:[],t0:0,ab:{}},evPos:0,evAktiv:[],
     fontJetzt:"",schildLage:new Map(),breiten:new Map(),vignette:null,schattenBild:null,fehlerGemeldet:false,fokus:null,kamEv:0,tFrame:0,spurDt:SGZ.spurDt,laeufer:new Map(),teamNr:new Map(),anzeige:null};
 
@@ -94680,6 +94837,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(const o of L){
       if(o.p){
         const im=sgzB(o.p.k); if(!im)continue; const z=Zm*(o.p.sk||1), sc=sgzB(o.p.k+"_schatten");
+        if(o.p.fuss){   // Tor: Fusspunkt aus dem Baukasten (Mitte zwischen den Pfeilern), ggf. gespiegelt
+          const fw=Math.round(im.naturalWidth*z), fh=Math.round(im.naturalHeight*z), fy=Math.round(o.y-o.p.fuss[1]*z);
+          if(o.p.spiegel){ c.save(); c.translate(Math.round(o.x),0); c.scale(-1,1); c.drawImage(im,-Math.round(o.p.fuss[0]*z),fy,fw,fh); c.restore(); }
+          else c.drawImage(im,Math.round(o.x-o.p.fuss[0]*z),fy,fw,fh);
+          continue;
+        }
         if(sc){ c.globalAlpha=.55; c.drawImage(sc,Math.round(o.x-sc.naturalWidth/2*z),Math.round(o.y-sc.naturalHeight/2*z),Math.round(sc.naturalWidth*z),Math.round(sc.naturalHeight*z)); c.globalAlpha=1; }
         c.drawImage(im,Math.round(o.x-im.naturalWidth/2*z),Math.round(o.y-(im.naturalHeight-3)*z),Math.round(im.naturalWidth*z),Math.round(im.naturalHeight*z));
         continue;
@@ -94842,14 +95005,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     document.body.appendChild(cv); s.cv=cv; sgzGroesse();
     s.fenster=()=>{ sgzGroesse(); if(!s.auto||s.pause)sgzBildZeichnen(); }; window.addEventListener("resize",s.fenster);
     // Bilder laden und warten: Boden, Weg, Requisiten, alle Figuren dieses Rennens
-    sgzBilderStart();
+    sgzBilderStart(S.saat);
     const namen=[...new Set(S.laeufer.map(u=>u.n))];
     if(typeof pixelFigurLaden==="function")for(const n of namen)pixelFigurLaden(n);
     const frist=Date.now()+(o.warteMs||40000);
     await new Promise((fertig)=>{ const pruef=()=>{ const figurenDa=typeof pixelFigurGeladen!=="function"||namen.every(n=>pixelFigurGeladen(n)); if((sgzOffen<=0&&figurenDa)||Date.now()>frist||!s.S)fertig(); else setTimeout(pruef,50); }; pruef(); });
     if(!s.S)return null;
     if(!sgzB("boden")||!sgzB("weg"))throw new Error("staffelGross.zeigen: Boden-/Wegbild nicht geladen.");
-    s.welt=sgzWeltBauen(S.kurs);
+    s.welt=sgzWeltBauen(S.kurs,S.saat);
     // Scheibe 3: Anzeige (Rangturm, Karte, Chips) und Regie-Kamera; `anzeige:false` schaltet sie ab (Scheibe-2-Kamera)
     s.anzeige=(o.anzeige!==false&&typeof sgaStart==="function")?sgaStart(o,S):null;
     sgzKameraSchritt(SGZ.kamDt);
@@ -94896,7 +95059,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(art!=="uebergabe"){ ev.kameraAbS=+(SGR.meldeVerzugS+0.35).toFixed(2); ev.dauerAnzS=+(SGR.meldeVerzugS+2.0).toFixed(2); }
       ereignisse.push(ev);
     }
-    return {saat:rec.saat,kontakt:"ellbogen",iso:true,welt:"wuestenpfad",gemalt:true,ds:1,blickStufen:8,blickGemischt:true,bildB:s.cw,bildH:s.ch,ereignisse,bilder};
+    return {saat:rec.saat,kontakt:"ellbogen",iso:true,welt:(sgz.gebiet&&sgz.gebiet.id)||"wuestenpfad",gemalt:true,ds:1,blickStufen:8,blickGemischt:true,bildB:s.cw,bildH:s.ch,ereignisse,bilder};
   }
 
   // ---- ANSCHLUSS B1 (18.12.): das Liga-Rennen in der NORMALEN Arena -------------------------------------------------------------------------------
@@ -94928,7 +95091,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const eigen=Number.isInteger(pod.eigeneSeite)&&pod.eigeneSeite>=0&&pod.eigeneSeite<N?pod.eigeneSeite:null;
     const namen=[...new Set(S.laeufer.map(u=>u.n))];
     sgzAn={kader,pod,S,eigen,namen,ohneWelt:false,t0:Date.now(),hudT:0,feedPos:0,kaderTeams:[eigen==null?0:eigen,1],leiste:null,bildT:0};
-    sgzBilderStart();
+    sgzBilderStart(S.saat);
     if(typeof pixelFigurLaden==="function")for(const n of namen)pixelFigurLaden(n);
     { const bh=document.getElementById("bahnHud"); if(bh)bh.hidden=true; }   // das Zwei-Team-Panel der Vier-Team-Staffel passt hier nicht
     s.anzeige=(typeof sgaStart==="function")?sgaStart({eigenesTeam:eigen},S):null;
@@ -94951,7 +95114,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const figurenDa=typeof pixelGrundGeladen!=="function"||a.namen.every(n=>pixelGrundGeladen(n));   // die Grundpose genuegt zum Start (wie der Anpfiff-Gate), Streifen kommen nach
     if((sgzOffen>0||!figurenDa)&&Date.now()-a.t0<40000)return false;
     if(!sgzB("boden")||!sgzB("weg")){ a.ohneWelt=true; return true; }
-    try{ s.welt=sgzWeltBauen(a.S.kurs); }catch(e){ a.ohneWelt=true; try{ console.warn("Staffel Welt: "+(e&&e.stack||e)); }catch(x){} }
+    try{ s.welt=sgzWeltBauen(a.S.kurs,a.S.saat); }catch(e){ a.ohneWelt=true; try{ console.warn("Staffel Welt: "+(e&&e.stack||e)); }catch(x){} }
     return true;
   }
   function sgzAnschlussZeichnen(){
@@ -95125,7 +95288,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     staffelGrossAnzeigeStand:()=>{
       if(!sgzAnschlussAktiv())return null;
       const a=sgzAn, S=a.S, h=staffelGrossHudDaten(S,{namen:sgz.meta.map(m=>m.name),farben:sgz.meta.map(m=>m.farbe)});
-      return {t:+S.t.toFixed(3),fertig:!!S.fertig,done:!!done,N:S.N,laeufer:S.laeufer.length,eigeneSeite:a.eigen,welt:!!sgz.welt,ohneWelt:!!a.ohneWelt,
+      return {t:+S.t.toFixed(3),fertig:!!S.fertig,done:!!done,N:S.N,laeufer:S.laeufer.length,eigeneSeite:a.eigen,welt:!!sgz.welt,gebiet:(sgz.gebiet&&sgz.gebiet.id)||null,ohneWelt:!!a.ohneWelt,
         kaderTeams:a.kaderTeams.slice(),rangturm:sga.aktiv?sga.zeilen.length:0,zoomFaktor:sgz.zk,
         teams:h.pod.teams.map(t=>({seite:t.seite,name:t.name,platz:t.platz,anzeige:t.anzeige,ligaVorschau:t.ligaVorschau,bilanz:t.bilanz,liga:t.liga}))};
     },
@@ -96839,7 +97002,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // PixelLab-Bilder noch fehlen; `laeuft` = der erste Tick ist freigegeben. Reine Anzeige-Sonde.
     figurenStand:()=>({aktiv:PIXEL_FIGUR_AKTIV, kulisse:kulisseGeladen(), engineBilder:engineBilderGeladen(), engineBilderOffen:engineBilderOffen+engineBildWarte.length, engineBildProbe, n:pixelFigurenImSpiel.length, alle:pixelFigurenAlleGeladen(),
       ohneGrundpose:pixelFigurenFuerAnpfiff().filter(n=>!pixelGrundGeladen(n)),
-      ohneAlleBilder:pixelFigurenFuerAnpfiff().filter(n=>!pixelFigurGeladen(n)), wartet:!!figurenWarten, laeuft:running}),
+      ohneAlleBilder:pixelFigurenFuerAnpfiff().filter(n=>!pixelFigurGeladen(n)), wartet:!!figurenWarten, laeuft:running, zf:zfLadeStand(false)}),
     // BATTLEFIELD: Sonden und Messhebel stehen in 81-01-battlefield-pod (`sondenBattlefield()`, Phase 2 Schritt 3, 06.12.).
     ...sondenBattlefield(),
     kulisseProbe:(saat)=>{ kulisseWaehlen(saat); try{draw();}catch(e){} return kulisseAktiv?{...kulisseAktiv}:null; },
