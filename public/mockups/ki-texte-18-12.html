@@ -112,8 +112,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 26rem;gap:.8rem;padding:.8
 
 /* Rechte Spalte: Code liefert / Rückfall */
 .rechts .pan .pb{gap:.55rem}
-.fakt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.15rem .6rem;font-size:1rem;line-height:1.25}
-.fakt span{color:var(--leise)} .fakt b{color:var(--creme);font-weight:600;text-align:right}
+.fakt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.15rem .6rem;font-size:1rem;line-height:1.25}
+.fakt span{color:var(--leise);white-space:nowrap} .fakt b{color:var(--creme);font-weight:600;text-align:right}
 .rueck{border:1px dashed var(--linie-2);border-radius:.5rem;padding:.65rem .8rem;background:rgba(244,230,196,.03);color:var(--leise);font-size:1.05rem;line-height:1.28}
 .rueck .gk{display:block;margin-bottom:.25rem;font-size:.66rem}
 .rueck p{margin:0;color:#c8d0de}
@@ -220,6 +220,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 26rem;gap:.8rem;padding:.8
 .rechts .fakt{gap:.45rem .6rem}
 .chro .kop{gap:.7rem}.chro .kop>div{display:flex;flex-direction:column;gap:.2rem}.chro .kop .gk{display:block;line-height:1.2}.chro h3{line-height:1.15}
 .unten{zoom:1.2}
+.gmzeile{display:flex;align-items:center;gap:.5rem;margin-top:.5rem;font-size:.95rem;flex-wrap:wrap}
+.gmzeile b{color:var(--creme);font-weight:600}.gmzeile .gmart{color:var(--leise)}
+.chip.ton{border-color:rgba(201,167,255,.5);color:var(--neu);font-size:.82rem;padding:.05rem .5rem}
 </style>
 </head>
 <body>
@@ -248,20 +251,20 @@ var S = {
   bsp:[
    {k:"Gegenvorschlag",logo:"D-P",bild:"antreiber-orc.png",char:"Der Antreiber",team:"Death Peaches",
     typ:"Gegenvorschlag",
-    satz:"„Ein bequemeres Ziel? Nach Platz 2 in der Staffel traue ich euch mehr zu. Nehmt das Zusatzziel dazu, dann haben wir einen Deal.“",
-    fakten:[["Charakter","Der Antreiber"],["Bitte","Ziel tauschen"],["Preis / Gewicht","6,0 / 4,5"],["Es fehlen","1,5 Punkte"],["Sein Vorschlag","Zusatzziel übernehmen"],["Team-Story","Rang 2, Staffel stark"]],
+    gm:["Ssaryn Gleamback","Star Chaser",4,10,4],ton:["fordernd","knapp"],satz:"„Ein bequemeres Ziel? Wir jagen Titel, keine Mittelmäßigkeit. Es fehlen 1,5 Punkte: Nehmt das Zusatzziel dazu, dann reden wir.“",
+    fakten:[["Charakter","Der Antreiber"],["Bitte","Ziel tauschen"],["Preis/Gewicht","6,0 / 4,5"],["Es fehlen","1,5 Punkte"],["Sein Vorschlag","Zusatzziel übernehmen"],["Team-Story","Rang 2, Staffel stark"],["GM (Beispiel)","Ssaryn Gleamback, Star Chaser"],["Ton des GM","Manieren 4, Ambition 10"]],
     rueck:"„Fast. Es fehlen 1,5 Punkte. Gib mir dazu: Zusatzziel übernehmen, dann haben wir einen Deal.“",
     knopf:"Vorschlag annehmen", gew:"Gewicht 4,5 + 1,5 gegen Preis 6,0"},
    {k:"Ablehnung",logo:"M-M",bild:"kassenwart-construct.png",char:"Der Kassenwart",team:"Mayhem Mavericks",
     typ:"Ablehnung",
-    satz:"„Die Rücklage bleibt zu. Ihr habt 97 % eures Topfs ausgegeben und wollt jetzt mehr? Erst zeigt ihr mir, dass ihr haushaltet.“",
-    fakten:[["Charakter","Der Kassenwart"],["Bitte","Rücklage anzapfen"],["Preis / Gewicht","14,0 / 4,0"],["Vertrauen","5,0 · Freigabe 90 %"],["Topf ausgegeben","97 %"],["Ergebnis","abgelehnt"]],
+    gm:["Odile Marwick","Bargain Hunter",7,4,6],ton:["höflich","sparsam"],satz:"„Mit Verlaub: Die Rücklage bleibt zu. Ihr habt 97 % eures Topfs ausgegeben, und totes Geld liegt hier nicht herum. Zeigt uns eine saubere Bilanz, dann sprechen wir wieder.“",
+    fakten:[["Charakter","Der Kassenwart"],["Bitte","Rücklage anzapfen"],["Preis/Gewicht","14,0 / 4,0"],["Vertrauen","5,0 · Freigabe 90 %"],["Topf ausgegeben","97 %"],["Ergebnis","abgelehnt"],["GM (Beispiel)","Odile Marwick, Bargain Hunter"],["Ton des GM","Manieren 7, Finanzen 10"]],
     rueck:"„Das ist mir zu viel auf einmal. Darüber reden wir so nicht.“",
     knopf:"Anderes Angebot", gew:"Gewicht 4,0 gegen Preis 14,0"},
    {k:"Zusage",logo:"D-L",bild:"kaufmann-dwarf.png",char:"Der Kaufmann",team:"Dire Legion",
     typ:"Zusage",
-    satz:"„Abgemacht: Das Gehaltsbudget bleibt bei 70,2 C, dafür gebe ich die Freigabe eine Stufe höher. Haltet euch daran, ich rechne mit.“",
-    fakten:[["Charakter","Der Kaufmann"],["Bitte","Freigabe höher"],["Gegenleistung","Gehaltsbudget einfrieren"],["Gehaltsbudget","70,2 C (Beispiel)"],["Preis / Gewicht","5,0 / 5,5"],["Ergebnis","angenommen"]],
+    gm:["Hazel Hearthbottom","Culture Keeper",9,5,10],ton:["herzlich","ruhig"],satz:"„Abgemacht, und danke für euer Vertrauen. Das Gehaltsbudget bleibt bei 70,2 C, dafür geben wir die Freigabe eine Stufe höher. Das tut der Mannschaft gut.“",
+    fakten:[["Charakter","Der Kaufmann"],["Bitte","Freigabe höher"],["Gegenleistung","Gehaltsbudget einfrieren"],["Gehaltsbudget","70,2 C (Beispiel)"],["Preis/Gewicht","5,0 / 5,5"],["Ergebnis","angenommen"],["GM (Beispiel)","Hazel Hearthbottom, Culture Keeper"],["Ton des GM","Manieren 9, Harmonie 10"]],
     rueck:"„Abgemacht. Das Gehaltsbudget wird eingefroren, die Freigabe steigt eine Stufe.“",
     knopf:"Zum Ergebnis", gew:"Gewicht 5,5 gegen Preis 5,0"}
   ]},
@@ -394,8 +397,9 @@ function paar(titel, ki, alt, rueckTitel){
 
 /* ------------------------------------------------------------------ Abschnitte */
 function zitatBlock(b, text, ki){
+  var gm = ki ? '<div class="gmzeile"><span class="gk">GM</span><b>'+b.gm[0]+'</b><span class="gmart">'+b.gm[1]+'</span>'+b.ton.map(function(t){return '<span class="chip ton">'+t+'</span>'}).join("")+'<span class="i-i" data-tip="Der Vorstand-Typ ('+b.char+') bestimmt, was er will. Der General Manager des Teams ('+b.gm[0]+', '+b.gm[1]+'; Manieren '+b.gm[2]+', Ambition '+b.gm[3]+', Harmonie '+b.gm[4]+') bestimmt, wie es klingt: höflich oder barsch, herzlich oder knapp. Die Werte kommen aus dem GM-Profil im Spiel.">i</span></div>' : '';
   return '<div class="zitat"><div class="bild"><img src="../portraits/vorstand/'+b.bild+'" alt=""></div><div>'+
-     '<div class="wer"><span class="gk">'+b.char+' · '+b.typ+'</span>'+(ki?KI(KITIP):"")+'</div><p>'+text+'</p></div></div>';
+     '<div class="wer"><span class="gk">'+b.char+' · '+b.typ+'</span>'+(ki?KI(KITIP):"")+'</div><p>'+text+'</p>'+gm+'</div></div>';
 }
 function s1(b){
   var waage = '<div class="reihe" style="grid-template-columns:repeat(2,minmax(0,1fr))">'+
