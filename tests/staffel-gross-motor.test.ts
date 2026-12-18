@@ -92,5 +92,10 @@ describe("Grosse Staffel, Motor (Scheibe 1)", () => {
     expect(kontakte.length).toBeGreaterThan(0);
     for (const e of kontakte) expect(e.rechnungM ?? 0).toBeLessThanOrEqual(1.4);
     expect(r.statistik.stabStuerze).toBeLessThanOrEqual(8);
+    // Uebergabe nur bei echter Naehe (Rechnung = Bild)
+    const wechsel = r.ereignisse.filter((e) => e.art === "wechsel");
+    expect(wechsel.length).toBeGreaterThan(50);
+    const fern = wechsel.filter((e) => (e.abstandM ?? 0) > 1.4).length;
+    expect(fern / wechsel.length).toBeLessThanOrEqual(0.03);
   }, 120_000);
 });

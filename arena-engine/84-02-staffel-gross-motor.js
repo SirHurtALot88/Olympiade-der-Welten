@@ -73,7 +73,7 @@
     // Windschatten: Weite aus ZF_RF_SCHATTEN, hoechstens 1,4 m (Kontakt-/Naehe-Grenze).
     sogMax:1.4,
     // Wechsel
-    wechselGewicht:5/11, anlaufM:8.5, anlaufBeschl:2.4, kontaktM:1.4, dropAnteil:0.08, aufhebenS:1.0, gedraengeS:0.22,
+    wechselGewicht:5/11, anlaufM:14, anlaufBeschl:2.4, kontaktM:1.4, dropAnteil:0.08, aufhebenS:1.0, gedraengeS:0.22,
     // Spurwechsel
     // Eine Runde ist 1/12 des Rennens, ein altes Bein 1/6: Ermuedung und Angriffspunkt (tempoVon liest u.pos und u.ab als Anteil EINES Beins)
     // laufen ueber den halben Rundenanteil, sonst waere jede Runde so schwer wie ein ganzes Bein.
@@ -338,6 +338,8 @@
       const wendig=Math.max(0,1-(u.WENDIGKEIT||0)/100);
       const kurve=1-kurs.kurvenLast(sm)*KURVE_KOSTEN*wendig;
       let vZiel=sgGeschw(vpx)*kurve;
+      // Verpasste Uebergabe: der Empfaenger steht hinter dem Gebenden, dieser bleibt stehen und wartet auf ihn
+      if(team.anlauf&&team.naechster&&team.naechster.sg.st==="anlauf"&&team.naechster.sg.sAbs-g.sAbs<-0.9)vZiel=0;
       if(g.aufheben>0){ vZiel=0; g.aufheben-=dt; if(g.aufheben<=0){ g.aufheben=0; team.stab="hand"; sgEreignis(S,{art:"stab_aufgehoben", team:team.idx, laeufer:u.n, id:u.id}); } }
       g.vZiel=vZiel;
       // Gedraenge: wer dicht hinter einem Langsameren laeuft, wird mitgebremst
@@ -424,13 +426,18 @@
       const tSeit=S.t-team.anlaufT;
       B.pos=0; B.startT=g.startSim;
       const vpx=tempoVon(B), vz=sgGeschw(vpx);
-      g.vAct=Math.min(vz,SG.anlaufBeschl*(1+((B.ANTRITT||50)-50)/150)*tSeit,Math.max(0.6,ga.vAct*0.8));   // wartet auf den Ankommenden: er holt ihn ein, nicht umgekehrt
+      // B steht, bis der Ankommende nah ist (Luecke unter 2,2 m), laeuft dann mit hoechstens 80 % seines Tempos an: er holt ihn ein, nicht umgekehrt
+      const luecke=g.sAbs-ga.sAbs;
+      if(luecke<-0.9)g.vAct=Math.min(vz,g.vAct+SG.anlaufBeschl*dt,3.2);     // verpasst: der Gebende bremst (s. unten), der Empfaenger geht ihm entgegen
+      else if(luecke<2.2)g.vAct=Math.min(vz,g.vAct+SG.anlaufBeschl*(1+((B.ANTRITT||50)-50)/150)*dt,Math.max(0.6,ga.vAct*0.8));
+      else g.vAct=0;
       g.sAbs+=g.vAct*dt;
       // zur Spur des Ankommenden hin (er kommt von hinten)
-      const dz=ga.d, vSeit=2.4;
+      const dz=ga.d, vSeit=3.6;
       g.d+=sgKl(dz-g.d,-vSeit*dt,vSeit*dt);
       const dl=g.sAbs-ga.sAbs, nah=Math.hypot(dl,g.d-ga.d);
-      if(dl<=SG.kontaktM*0.45&&nah<=SG.kontaktM*0.9||dl<-0.9){ sgUebergabe(S,team,A,B,nah); }
+      // Uebergabe nur bei echter Naehe (Rechnung = Bild, Abstand einschliesslich Seitenversatz); Notbremse erst nach 30 s Anlauf
+      if(dl<=SG.kontaktM*0.45&&nah<=SG.kontaktM*0.9||(dl<-0.9&&nah<=SG.kontaktM)||tSeit>30){ sgUebergabe(S,team,A,B,nah); }
     }
     // ---- alle anderen: gehen/traben an ihren Zielort (Auslauf, Rueckweg, Bank)
     for(const u of S.laeufer){
