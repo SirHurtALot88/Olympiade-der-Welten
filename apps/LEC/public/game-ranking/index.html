@@ -935,7 +935,7 @@ function renderDetail(){const ord=compute();if(!state.game||!game(state.game))st
         <dt>Release</dt><dd>${esc(s.release||'–')}</dd><dt>Early Access</dt><dd>${s.earlyAccess?'ja':'nein'}</dd>
         <dt>Preis</dt><dd>${esc(s.preis??'–')}${s.rabatt?` (−${esc(s.rabatt)} %)`:''}</dd><dt>Peak gestern</dt><dd>${s.spielerJetzt?fi(s.spielerJetzt):'–'}</dd>
         ${s.besitzer?`<dt>Besitzer (SteamSpy)</dt><dd>${esc(s.besitzer)}</dd>`:''}
-        ${preisBlock(g)?`<dt>Preis</dt><dd>${preisBlock(g)}</dd>`:''}
+        ${preisBlock(g)?`<dt>Preisverlauf</dt><dd>${preisBlock(g)}</dd>`:''}
         <dt>Gerät</dt><dd>${geraetChips(g)||'–'}</dd>
         <dt>Chris vs. Community</dt><dd>${prov(g)||p==null?'–':sg(total(g)-p)}</dd><dt>Stand</dt><dd>${esc(s.stand||'–')}</dd></dl>
         ${s.steamTags&&s.steamTags.length?`<div class="tags" style="margin-top:10px">${s.steamTags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}
