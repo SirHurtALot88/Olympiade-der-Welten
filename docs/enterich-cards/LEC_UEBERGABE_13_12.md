@@ -99,3 +99,9 @@ Eigene Seite `/einkauf/gefragt` (Sidebar „Gefragt und fehlt“, im Radar nur e
 - **Dateien** (Steuerseite, Karte „§ 25a-Aufzeichnung“, Route `/api/tax/export`): `art=verkaeufe&q=2027-Q1` je Verkauf Steuertag, Bestellung, Artikel, Topf, Besteuerung, EK, VK, Differenz, Bemessungsgrundlage, Steuer plus Summen (`src/lib/tax/aufzeichnung25a.ts`, Laden `aufzeichnungLoad.ts`); `art=zugaenge` Wareneingänge je Quartal mit Topf; `art=stichtag` Stichtagsliste, beim Festschreiben in `AppSetting` `steuer.stichtag.liste` eingefroren (vorher Vorschau). Nur ganz-§-25a-Bestellungen laufen differenzbesteuert, gemischte mit 19 %; fehlender EK zählt als 0; Versand eigene Zeile mit EK 0.
 - **Topf-Pflicht beim Wareneingang:** `StockLot.topfBestaetigt` (Migration `20261213120000_topf_bestaetigt`, additiv). Jeder Zugang ab 2027 steht als offen auf „Heute“, bis Chris „mit USt-Rechnung“ (19 %) oder „ohne“ (§ 25a) klickt (Karte „Wareneingang“ auf der Steuerseite). Belegquote des Jahres als Zahl auf „Heute“ (ab 2027).
 - **Monatsabschluss** (`src/lib/tax/monatsabschluss.ts`, Häkchen in `AppSetting` `steuer.monatsabschluss`): ab Dezember 2026, am 1. bis 5. des Folgemonats; Wareneingänge prüft LEC selbst, sechs Punkte von Hand. Offene Monate stehen auf „Heute“. Das Rücklagekonto führt Chris selbst, LEC erinnert nur.
+
+## 6. Protokoll der Hintergrundläufe (18.12.2026)
+
+Tabelle `Hintergrundlauf` (Name, Start, Dauer, ok, Ergebnis, Fehler; 30 Tage aufbewahrt), Helfer `protokolliere(...)` und `laufEintragen(...)` in `src/lib/protokoll/lauf.ts`,
+Seite Einstellungen > Protokoll. Zwei Fehler in Folge desselben Laufs schicken eine Meldung aufs Handy. Neue Takte in `instrumentation-node.ts` immer über `protokolliere` laufen lassen
+(kein `.catch(() => undefined)`). Der eBay-Shop-Abruf (HTTP 403) ist aus; Schalter `LEC_EBAY_SHOP_ABRUF=an`. Bilder kommen weiter von YGOPRODeck.
