@@ -58011,8 +58011,8 @@
       for(let m=2;m*50/4<=hMax+0.01;m+=2){ const y=yB-(m/ZF_ISO_HM)/hMax*hPx; if(y<yT)break;
         ctx.strokeStyle="rgba(240,235,220,.22)"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(bx0,y); ctx.lineTo(bx1,y); ctx.stroke();
         if(m+2>hMax*ZF_ISO_HM)ctx.fillStyle="#97a1b3",ctx.fillText("+"+m+" m",bx0-17,y+3); }
-      ctx.setLineDash([]); ctx.fillStyle="#cfd6e4"; ctx.font="800 9px "+ZF_SCHRIFT; ctx.fillText("HÖHENPROFIL · alle Läufer",bx0+6,yT-1);
-      zfRProfilBeschriftung(bandX,profY,yT);
+      ctx.setLineDash([]); ctx.fillStyle="#cfd6e4"; ctx.font="800 9px "+ZF_SCHRIFT; ctx.fillText(zfProfilModus==="zu"?"HÖHENPROFIL · eingeklappt":"HÖHENPROFIL · alle Läufer",bx0+6,yT-1);
+      if(zfProfilModus!=="zu")zfRProfilBeschriftung(bandX,profY,yT);
     }
     // Belag (61-11, Streckentyp Kopfstein/Dirt): farbiges Band am Fuss des Streifens, damit die gerechnete Wirkung auch im Profil steht
     for(const bz of (A.belag||[])){
@@ -59517,6 +59517,13 @@
     });
     const zfIsoLos=()=>{ const d=zfIsoZiehen; zfIsoZiehen=null; if(d&&d.weit){ zfIsoZog=true; setTimeout(()=>{ zfIsoZog=false; },0); zfIsoK.freiWand=Date.now(); } cv.style.cursor=""; };
     window.addEventListener("pointerup",zfIsoLos); window.addEventListener("pointercancel",zfIsoLos);
+    cv.addEventListener("pointermove",ev=>{
+      if(!zfIso())return;
+      const r=cv.getBoundingClientRect(); if(!r.width||!r.height)return;
+      const mx=(ev.clientX-r.left)*(W/r.width), my=(ev.clientY-r.top)*(H/r.height), h=zfIsoRegieHit;
+      const t=(h&&mx>=h.x&&mx<=h.x+h.b&&my>=h.y&&my<=h.y+h.h)?h.text:"";
+      if(cv.title!==t)cv.title=t;
+    });
     cv.addEventListener("wheel",ev=>{
       if(!zfIso())return; ev.preventDefault();
       const r=cv.getBoundingClientRect(); if(!r.width)return;
@@ -59622,6 +59629,7 @@
   }
   // Feste Plaetze am Rand (wie die Grafik einer Sportuebertragung), nie ueber den Figuren: das Regie-Feld sitzt klein links unten
   // in der Karte, der Kopf (Naechster, Hot Seat, im Ziel) rechts unten ueber dem Profil, die Karte links unten, das Profil unten.
+  let zfIsoRegieHit=null;   // Rechteck der Kamera-Tafel in Leinwand-Pixeln samt Erklaersatz fuer den Hover
   function zfIsoRegieFeld(){
     const k=zfIsoK, kh=zfIsoKarteHit;
     ctx.save(); ctx.textAlign="left";
@@ -59630,10 +59638,12 @@
     ctx.font="800 10px "+ZF_SCHRIFT; const wKopf=ctx.measureText(kopf).width;
     ctx.font="600 9.5px "+ZF_SCHRIFT;
     const wMax=Math.max(212,Math.min(W*0.33,330)), umbruch=(t,b)=>{ const zl=[]; let z=""; for(const wort of String(t).split(" ")){ const t2=z?z+" "+wort:wort; if(z&&ctx.measureText(t2).width>b){ zl.push(z); z=wort; } else z=t2; } if(z)zl.push(z); return zl; };
-    const textZl=umbruch(text,wMax-14).slice(0,3);
+    // HUD-Runde 1 (18.12., Punkt 5): der Dauer-Erklaersatz (k.grund) steht nur noch als Hover (Tooltip der Leinwand); sichtbar bleibt die Ueberschrift und die kurze Ansage des naechsten Schnitts
+    const textZl=k.ansage?umbruch(k.ansage,wMax-14).slice(0,3):[];
     const w=Math.min(wMax,Math.max(212,wKopf+14,...textZl.map(t=>ctx.measureText(t).width+14)));
     const zeilen=[[kopf,"#f2d75a","800 10px "]]; textZl.forEach(t=>zeilen.push([t,k.ansage?"#ff8a7a":"#e8ecf4","600 9.5px "]));
     const h=zeilen.length*13+9, x=kh?kh.x+6:14, y=kh?kh.y+kh.h-h-6:H-170-h-5;   // 15.12. (R7): in der unteren linken Ecke der Karte statt darueber, wo die Spielerkarten links es verdeckten
+    zfIsoRegieHit={x,y,b:w,h,text:(text||"")};
     ctx.fillStyle="rgba(10,12,18,.8)"; zfRundRechteck(x,y,w,h,5); ctx.fill();
     ctx.strokeStyle=k.ansage?"rgba(255,138,122,.65)":"rgba(240,235,220,.25)"; ctx.lineWidth=1; ctx.stroke();
     zeilen.forEach((z,q)=>{ ctx.fillStyle=z[1]; ctx.font=z[2]+ZF_SCHRIFT; ctx.fillText(z[0],x+8,y+15+q*13); });
@@ -60640,7 +60650,19 @@
   const ZFR_LINIE=ZFR_PXM;                            // Abstand der Hoehenlinien (Bildpunkte)
   const ZFR_TIEFE_F=64;                          // Tiefenbild: gx+gy mal 64 (Int16)
   const ZFR_SOCKEL=-170;                         // Unterkante der Felswand am Weltrand (fest: der Sockel der Insel ist eben)
-  const ZFR_PROFIL_EXTRA=80;                     // so viel hoeher als bisher ist der Profilstreifen in der Iso-Sicht (Karte und Kopf ruecken mit)
+  // HUD-Runde 1 (18.12., Punkt 5): das Hoehenprofil nahm fast ein Fuenftel der Flaeche (EXTRA 80) und verdeckte Figuren. Standard jetzt „klein“ (EXTRA 12), per HUD-Knopf „zu“
+  // (nur ein duenner Streifen mit den Laeufern, EXTRA -6); der Zustand wird gemerkt. Karte und Kopf ruecken mit (61-09 liest ZFR_PROFIL_EXTRA bei jedem Bild). Nur Anzeige.
+  const ZFR_PROFIL_SPEICHER="oly.arena.zf-profil";
+  let zfProfilModus="klein";
+  try{ if(typeof localStorage!=="undefined"&&localStorage.getItem(ZFR_PROFIL_SPEICHER)==="zu")zfProfilModus="zu"; }catch(e){}
+  let ZFR_PROFIL_EXTRA=zfProfilModus==="zu"?-6:12;
+  function zfProfilSetzen(m){
+    if(m==="klein"||m==="zu"){
+      zfProfilModus=m; ZFR_PROFIL_EXTRA=m==="zu"?-6:12;
+      try{ if(typeof localStorage!=="undefined")localStorage.setItem(ZFR_PROFIL_SPEICHER,m); }catch(e){}
+    }
+    return zfProfilModus;
+  }
   const ZFR_RAND=0.9;                            // so viel (in gx+gy) darf Gelaende naeher liegen, ohne zu verdecken
   const ZFR_TON={hoellenschlund:[214,168,150],frostpass:[238,246,255],wuestenpfad:[244,222,170],moorwald:[168,190,150]};   // Farbe der Gipfel je Gebiet (Mischung nach Hoehe)
   const ZFR_TAL={hoellenschlund:[26,8,10],frostpass:[8,18,34],wuestenpfad:[44,20,10],moorwald:[8,20,12]};   // Farbe der Taeler
@@ -61461,12 +61483,14 @@
       for(let i=0;i<4;i++){ const q=((rennT*1.4+i/4)%1); ctx.fillRect(Math.round(x-(0.2+q*0.45)*fh),Math.round(fy-q*0.12*fh-i*0.02*fh),d,d); } }
     // Etikett genau ueber dem Kopf: die gemessene Oberkante der Figur (zfSpezOben, wie das Dreieck der Spezialisten), alle 0,25 Rechensekunden neu; liegt dort gerade das Dreieck, ein Stueck hoeher
     let st=zfRfR6Kopf.get(u); if(!st||rennT-st.t>0.25||rennT<st.t){ let oben=y+16-(16+36.5)*sk; try{ if(arg)oben=zfSpezOben(arg,y,sk); }catch(err){} st={t:rennT,off:y-oben}; zfRfR6Kopf.set(u,st); }
-    const fs=Math.max(11,Math.round(0.16*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0);
+    let fs=Math.max(11,Math.round(0.16*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0);
     ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
     const pw=sprint||fh<ZF_BZ.wortMinFh?"":zfBzPers(u).wort.toUpperCase();   // B3b: darueber klein die Persoenlichkeit (nicht beim Schlusssprint)
     const w=Math.max(ctx.measureText(txt).width,pw?ctx.measureText(pw).width*0.78:0)+fs*0.9, extra=pw?fs*0.9:0;
     // 16.12.: das Etikett bleibt ganz im Bild (am Bildrand wurde es abgeschnitten, z. B. „RINT“); Ring und Figur bleiben, wo sie sind
-    const xe=Math.max(w/2+2,Math.min(W-w/2-2,x));
+    // HUD-Runde 1 (18.12., Punkt 6): Etiketten liegen nie uebereinander; wer spaeter zeichnet, weicht den schon gemeldeten Rechtecken (zfEtik, 61-06) nach oben oder zur Seite aus (nur Bild)
+    const pl=zfEtikPlatz(Math.max(w/2+2,Math.min(W-w/2-2,x)),w,Math.round(ty-fs*0.62-extra),Math.round(fs*1.24+extra)), xe=Math.max(w/2+2,Math.min(W-w/2-2,x))+pl.dx;
+    ty+=pl.dy; if(ty-fs*0.62-extra<3)ty=3+fs*0.62+extra;   // nie ueber den oberen Bildrand hinaus (sonst abgeschnitten)
     ctx.fillStyle="rgba(12,14,20,0.78)"; ctx.fillRect(Math.round(xe-w/2),Math.round(ty-fs*0.62-extra),Math.round(w),Math.round(fs*1.24+extra));
     ctx.strokeStyle=hex; ctx.lineWidth=1.5; ctx.strokeRect(Math.round(xe-w/2)+0.5,Math.round(ty-fs*0.62-extra)+0.5,Math.round(w),Math.round(fs*1.24+extra));
     ctx.fillStyle=hex; ctx.fillText(txt,xe,ty+1);
@@ -61637,14 +61661,17 @@
     if(!loest&&!fuehrt)return;
     const fh=52.5*sk, txt=loest?"ABLÖSUNG":"FÜHRT", hex=loest?"#9ad0ff":"#e9eef5";
     let st=zfRfR6Kopf.get(u); if(!st||rennT-st.t>0.25||rennT<st.t){ let oben=y+16-(16+36.5)*sk; try{ if(arg)oben=zfSpezOben(arg,y,sk); }catch(err){} st={t:rennT,off:y-oben}; zfRfR6Kopf.set(u,st); }
-    const fs=Math.max(10,Math.round(0.14*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0);
+    let fs=Math.max(10,Math.round(0.14*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0);
     ctx.save(); ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
     const pw=loest&&fh>=ZF_BZ.wortMinFh?zfBzPers(u).wort.toUpperCase():"";   // B3b: bei der Abloesung darueber klein die Persoenlichkeit
     const w=Math.max(ctx.measureText(txt).width,pw?ctx.measureText(pw).width*0.78:0)+fs*0.9, extra=pw?fs*0.9:0;
-    ctx.globalAlpha=loest?1:0.8; ctx.fillStyle="rgba(12,14,20,0.72)"; ctx.fillRect(Math.round(x-w/2),Math.round(ty-fs*0.62-extra),Math.round(w),Math.round(fs*1.24+extra));
-    ctx.strokeStyle=hex; ctx.lineWidth=1.5; ctx.strokeRect(Math.round(x-w/2)+0.5,Math.round(ty-fs*0.62-extra)+0.5,Math.round(w),Math.round(fs*1.24+extra));
-    ctx.fillStyle=hex; ctx.fillText(txt,x,ty+1);
-    if(pw){ ctx.font="700 "+Math.round(fs*0.78)+"px 'Barlow Condensed',sans-serif"; ctx.fillStyle="#d9dee8"; ctx.fillText(pw,x,ty-fs*0.62-extra+fs*0.55+1); }
+    // HUD-Runde 1 (18.12., Punkt 6): wie beim Etikett des Angriffs (zfRfR6Zeichnen) weicht auch dieses gemeldeten Rechtecken aus (zfEtik)
+    const pl=zfEtikPlatz(Math.max(w/2+2,Math.min(W-w/2-2,x)),w,Math.round(ty-fs*0.62-extra),Math.round(fs*1.24+extra)), xe=Math.max(w/2+2,Math.min(W-w/2-2,x))+pl.dx;
+    ty+=pl.dy; if(ty-fs*0.62-extra<3)ty=3+fs*0.62+extra;   // nie ueber den oberen Bildrand hinaus (sonst abgeschnitten)
+    ctx.globalAlpha=loest?1:0.8; ctx.fillStyle="rgba(12,14,20,0.72)"; ctx.fillRect(Math.round(xe-w/2),Math.round(ty-fs*0.62-extra),Math.round(w),Math.round(fs*1.24+extra));
+    ctx.strokeStyle=hex; ctx.lineWidth=1.5; ctx.strokeRect(Math.round(xe-w/2)+0.5,Math.round(ty-fs*0.62-extra)+0.5,Math.round(w),Math.round(fs*1.24+extra));
+    ctx.fillStyle=hex; ctx.fillText(txt,xe,ty+1);
+    if(pw){ ctx.font="700 "+Math.round(fs*0.78)+"px 'Barlow Condensed',sans-serif"; ctx.fillStyle="#d9dee8"; ctx.fillText(pw,xe,ty-fs*0.62-extra+fs*0.55+1); }
     ctx.restore();
   }
   // Lesesonde (nur Messung und Abnahme): Gruppen, Abstaende, wer fuehrt, wer ablost, Tempofaktoren; schreibt nichts
@@ -72632,6 +72659,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zfWindschatten:()=>zfRfWindschattenStand(),   // R5: Lesesonde, wer gerade im Windschatten laeuft (Vordermann, Abstand in m, Feld ja/nein, Verbrauchsfaktor), schreibt nichts
     streckenAbschnitte:(an)=>{ const vorher=ZF_AB_QA; ZF_AB_QA=an==null?null:!!an; return vorher; },   // S1: Messhebel (null = Umschlag-Feld, true/false erzwingt); wirkt beim naechsten Bau und nur in einer Rundfahrt
     zeitfahrenRundfahrtStrecke:(t)=>{ const vorher=ZF_RF_STRECKE_QA; ZF_RF_STRECKE_QA=t&&typeof t==='object'?t:null; return vorher; },   // R3: Messhebel Faktor/Startabstand je Etappenart, null = Tabelle
+    zfProfil:(m)=>zfProfilSetzen(m),   // HUD-Runde 1 (18.12.): Hoehenprofil unten "klein" oder "zu" (HUD-Knopf), ohne Argument nur lesen; nur Anzeige
     zeitfahrenRundfahrtWeiter:()=>zfRfTafelWeiter(),   // R2: die Etappentafel wegklicken (HUD-Knopf), gibt zurueck, ob eine Tafel stand
     // BAHN-KONTAKT (H4b): Messhebel bahnKontakt("neu"|"alt"|null) (vor dem Umschlag), Stand des zuletzt gebauten Rennens mit Zaehlern und Ereignisliste.
     bahnKontakt:(r)=>{ const vorher=ZF_KO_EXPLIZIT; ZF_KO_EXPLIZIT=(r==='neu'||r==='alt'||r==='qaabprall'||/^qa\d*$/.test(String(r)))?r:null; return vorher; },
