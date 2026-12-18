@@ -36,6 +36,8 @@ export interface SyncOptions {
   pageDelayMs?: number;
   /** Alles neu laden, auch vorhandene Bilder. */
   force?: boolean;
+  /** Den eBay-Shop gar nicht abrufen (eBay antwortet mit HTTP 403; Preise und Nummern kommen aus dem direkten Abgleich). Es bleiben die YGOPRODeck-Bilder. */
+  ohneShop?: boolean;
   /** YGOPRODeck-Rueckfall abschalten. */
   skipFallback?: boolean;
 }
@@ -158,7 +160,7 @@ export async function syncArticleImages(prisma: PrismaClient, options: SyncOptio
   let storeError: string | null = null;
   let crawl: { listings: StoreListing[]; pages: number; emptyPages: number[] };
   try {
-    crawl = await crawlStore(fetchFn, options.maxPages ?? 100, options.pageDelayMs ?? 1000);
+    crawl = options.ohneShop ? { listings: [], pages: 0, emptyPages: [] } : await crawlStore(fetchFn, options.maxPages ?? 100, options.pageDelayMs ?? 1000);
   } catch (e) {
     storeError = e instanceof Error ? e.message : String(e);
     crawl = { listings: [], pages: 0, emptyPages: [] };

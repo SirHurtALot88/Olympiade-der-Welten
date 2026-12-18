@@ -817,6 +817,9 @@ export default function FoundationBattleArenaHost({
       ),
     [gameState, spieltag],
   );
+  // TESTANSICHT: auch das HUD liest die Formate (Kopf "TDM · Respawn", Erklaersatz, Endbild) aus den neuen Stempeln, nicht aus denen des
+  // geladenen Spielstands -- sonst stand dort "Best of 3" / "Serie", waehrend der Motor das Respawn-Gefecht spielte (Sichtung 18.12.).
+  const hudGameStateTest = useMemo(() => (spieltag == null ? mitNeuenFormaten(gameState) : gameState), [gameState, spieltag]);
   // Nur ein echter Hinweis, wenn an diesem Spieltag ueberhaupt eine Arena-Disziplin steht --
   // sonst gibt es nichts, dessen Saat falsch sein koennte.
   const keinGewertetesDuell =
@@ -1827,7 +1830,7 @@ export default function FoundationBattleArenaHost({
         {gerenderterKader && testContainer ? (
           <ArenaHudErlebnis
             container={testContainer}
-            gameState={gameState}
+            gameState={hudGameStateTest}
             disciplineId="time-trial"
             matchdayId={null}
             heimTeamId={gerenderterKader.heimTeamId}
