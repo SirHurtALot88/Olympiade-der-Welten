@@ -75,8 +75,9 @@ export function summiereSaisonBilanz(
       else eintrag.niederlagen += 1;
       const platzGross = row.miniDmPod?.platz;
       if (typeof platzGross === "number" && platzGross >= 1) {
-        const plaetze = (eintrag.podPlaetzeGross ??= new Array<number>(16).fill(0));
-        if (platzGross <= plaetze.length) plaetze[platzGross - 1]! += 1;
+        const plaetze = (eintrag.podPlaetzeGross ??= new Array<number>(row.miniDmPod?.teamIds.length ?? 16).fill(0));
+        while (plaetze.length < platzGross) plaetze.push(0);
+        plaetze[platzGross - 1]! += 1;
       }
       bilanz.set(row.teamId, eintrag);
       gefunden = true;

@@ -70,7 +70,7 @@ import {
   STAFFEL_DISCIPLINE_ID,
 } from "@/lib/season/season-discipline-schedule";
 import { staffelGrossFuerPool } from "@/lib/resolve/staffel-format";
-import { STAFFEL_TEAMS } from "@/lib/standings/punkte-format";
+import { istStaffelGrossGroesse } from "@/lib/standings/punkte-format";
 import { buildCircleRounds, getOpponentOf } from "@/lib/season/season-fixture-schedule";
 import { getLeagueTeamIds, isLeagueSplitActive, type LeagueTier } from "@/lib/season/league-split";
 
@@ -126,7 +126,7 @@ export type MiniDmPod = {
   occurrenceInSeason: 1 | 2;
   /**
    * Die vier Teams der Gruppe. AUSNAHME (18.12., Anschluss A der Grossen Staffel): bei der Staffel im Format „gross“ (`staffelFormat`)
-   * ist der Pod die GANZE Liga mit genau 16 Teams (`STAFFEL_TEAMS`, `lib/resolve/staffel-format.ts`); jede andere Liga bleibt bei Vierergruppen.
+   * ist der Pod die GANZE Liga mit 16 oder 20 Teams (`STAFFEL_GROSS_GROESSEN`, `lib/resolve/staffel-format.ts`); jede andere Liga bleibt bei Vierergruppen.
    */
   teamIds: string[];
 };
@@ -276,7 +276,7 @@ function getBookedPods(gameState: GameState, matchdayId: string, disciplineId: s
     if (row.disciplineId !== disciplineId || !resultIds.has(row.matchdayResultId)) continue;
     const pod = row.miniDmPod;
     // Vierergruppe; die Staffel im Format „gross“ buchte ein Rennen mit der ganzen Liga (16 Teams) und behaelt es.
-    if (pod && (pod.teamIds.length === 4 || (disciplineId === STAFFEL_DISCIPLINE_ID && pod.teamIds.length === STAFFEL_TEAMS)) && !byPodId.has(pod.podId)) {
+    if (pod && (pod.teamIds.length === 4 || (disciplineId === STAFFEL_DISCIPLINE_ID && istStaffelGrossGroesse(pod.teamIds.length))) && !byPodId.has(pod.podId)) {
       byPodId.set(pod.podId, pod.teamIds);
     }
   }

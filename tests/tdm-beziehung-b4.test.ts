@@ -62,6 +62,7 @@ describe("TDM: Beziehungen im Node-Motor", () => {
   it("mit Daten: der Rivale wird oefter angegriffen, der Freund eher abgefangen; die Ausschaltungen bleiben im Rahmen", async () => {
     const aus = await seite.evaluate((fam: any[]) => {
       const A = (window as unknown as { __arena: Record<string, (...a: unknown[]) => any> }).__arena;
+      A.tdmKnaeuel("alt");   // P8f: dieser Test misst die Beziehungen (Stand von P8e), nicht den Gedraenge-Abzug; die Zaehlwerte sind klein
       const lauf = (mitDaten: boolean) => {
         const z = { rivale: 0, andere: 0, freundAbfang: 0, abfang: 0, ko: 0 };
         for (let n = 0; n < 8; n += 1) {
@@ -81,7 +82,7 @@ describe("TDM: Beziehungen im Node-Motor", () => {
         }
         return z;
       };
-      return { ohne: lauf(false), mit: lauf(true) };
+      try { return { ohne: lauf(false), mit: lauf(true) }; } finally { A.tdmKnaeuel(null); }
     }, familie);
     const anteil = (z: { rivale: number; andere: number }) => z.rivale / (z.rivale + z.andere);
     expect(anteil(aus.mit)).toBeGreaterThan(anteil(aus.ohne));
