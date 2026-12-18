@@ -13,6 +13,7 @@ import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { de1, spanneText, vorzeichen1, type HudMotorDuell } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
+import { baueGruende, gegnerVergleichFuer, type GrundRoh } from "@/lib/foundation/battle-arena/arena-spielende-gruende";
 import type { LiveSpieltag, LiveZeile } from "@/lib/foundation/battle-arena/arena-overlay-live";
 import {
   filtereVerlauf,
@@ -56,9 +57,14 @@ export type SpielendeSpieler = {
   gebucht: boolean;
   /** Teamhilfe (Climbing: hochgezogen/angeschoben); fehlt, wenn die Disziplin keine Hilfsaktionen kennt oder nichts passiert ist. */
   team?: TeamHilfeWerte | null;
+  /** Gruende fuer das Ergebnis (Verletzung, Kapitaen, Form, Rolle); fehlt ohne gebuchtes Spiel. */
+  gruende?: GrundRoh | null;
 };
 
 export type SpielendePodTeam = { seite: number; name: string; platz: number | null; anzeige: string; farbe?: string; liga?: number | null };
+
+/** Mehr Marken passen nicht in die Zeile; der Rest steht gesammelt beim „+n“. */
+const GRUENDE_SICHTBAR = 2;
 
 const KLASSE_HEX: Record<string, string> = { red: "#ff8b86", green: "#a8e7aa", blue: "#a9ccff", yellow: "#ffd987" };
 
@@ -486,6 +492,7 @@ function TafelLeistung({ p, stern }: { p: ArenaSpielendeProps; stern: string | n
     const z = zellen(x);
     const rang = rangNachImpact.indexOf(x) + 1;
     const bestImp = x.impact >= Math.max(...p.spieler.map((y) => y.impact));
+    const gruende = p.gebuchtZeigen ? baueGruende(x.gruende, gegnerVergleichFuer(x, p.spieler, p.duelle)) : [];
     const dk = x.delta > 0.04 ? "plus" : x.delta < -0.04 ? "minus" : "null";
     return (
       <div key={x.key} className={`tz ${x.seite === 0 ? "heim" : "gast"} ${stern === x.key ? "stern" : ""}`} data-testid="arena-spielende-spieler">
@@ -503,10 +510,24 @@ function TafelLeistung({ p, stern }: { p: ArenaSpielendeProps; stern: string | n
                 </em>
               ) : null}
             </b>
-            {x.klasse ? (
-              <small style={{ color: kf }} title={player?.className ?? undefined}>
-                {klassenIcon ? <img src={klassenIcon} alt="" /> : null}
-                {x.klasse}
+            {x.klasse || gruende.length ? (
+              <small style={{ color: kf }}>
+                {x.klasse ? (
+                  <span className="kl" title={player?.className ?? undefined}>
+                    {klassenIcon ? <img src={klassenIcon} alt="" /> : null}
+                    {x.klasse}
+                  </span>
+                ) : null}
+                {gruende.slice(0, GRUENDE_SICHTBAR).map((g) => (
+                  <em key={g.id} className={`gr ${g.ton}`} title={g.titel} data-testid="arena-spielende-grund" data-grund={g.id}>
+                    {g.text}
+                  </em>
+                ))}
+                {gruende.length > GRUENDE_SICHTBAR ? (
+                  <em className="gr neutral" title={gruende.slice(GRUENDE_SICHTBAR).map((g) => `${g.text}: ${g.titel}`).join("\n")} data-testid="arena-spielende-grund" data-grund="mehr">
+                    +{gruende.length - GRUENDE_SICHTBAR}
+                  </em>
+                ) : null}
               </small>
             ) : null}
           </div>
