@@ -19,7 +19,7 @@ describe("Zeitfahren Iso-Welt (Z1 bis Z3)", () => {
     const i = namen.indexOf("61-09-zeitfahren-iso-welt.js");
     expect(i).toBeGreaterThan(namen.indexOf("61-06-zeitfahren-boden-strecke.js"));
     expect(i).toBeLessThan(namen.indexOf("61-07-climbing-wand-kulisse.js"));
-    expect(manifest.module[i].disziplinen).toEqual(["time-trial"]);
+    expect(manifest.module[i].disziplinen).toEqual(["time-trial", "staffel"]);
     expect(engine).toContain("function zfIsoKameraUpdate(dt)");
   });
   it("ruft weder Zufall noch Prozessvariable und setzt kein Feld an Laeufern", () => {
