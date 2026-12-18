@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { changelogKachelTitel, sortiereNachWirkung, type ChangelogEintrag } from "@/lib/changelog/changelog";
+import { formatVersionsZeitraum, parseVersionen } from "@/lib/changelog/versionen";
 
 const quelle = (pfad: string) => readFileSync(join(process.cwd(), pfad), "utf8");
 
@@ -28,14 +29,19 @@ describe("Befund 1 — kein Datenweg-Bug: die Komponente selbst holt nichts nach
 });
 
 describe("Neuer Stil — Kacheln, zwei Ebenen, Version als Filter", () => {
-  it("die Versionsuebersicht kommt aus EINER Quelle und die neueste ist vorgewaehlt", () => {
-    expect(HOST).toMatch(/gruppiereChangelogNachVersion\(eintraege\)\.map/);
-    expect(HOST).toContain("useState<string>(neuesteVersionSchluessel)");
+  it("die Versionen kommen aus der verdichteten Datei und die neueste ist vorgewaehlt", () => {
+    expect(HOST).toContain('import versionenDatei from "@/data/changelog/versionen.json"');
+    expect(HOST).toContain("useState<string>(versionen[0]?.version");
+  });
+
+  it("die Rohdaten (Einzelaenderungen) liegen standardmaessig eingeklappt unter den Kernpunkten", () => {
+    expect(HOST).toContain("useState(false)");
+    expect(HOST).toContain("Einzeländerungen dieser Version");
   });
 
   it("es gibt keine dritte Rahmen-Ebene mehr (keine Tageskarten, kein Versions-Einklappen)", () => {
     expect(HOST).not.toContain("gruppiereChangelogNachDatum");
-    expect(HOST).not.toContain("nl-changelog-version");
+    expect(HOST).not.toContain("nl-changelog-version-");
     expect(HOST).not.toContain("nl-changelog-day");
   });
 
@@ -55,7 +61,6 @@ describe("Neuer Stil — Kacheln, zwei Ebenen, Version als Filter", () => {
     "nl-changelog-kachel-titel",
     "nl-changelog-sprungleiste",
     "nl-changelog-sprung-chip",
-    "nl-changelog-sprung-anzahl",
     "nl-changelog-mehr",
     "nl-changelog-abschnitt-anzahl",
   ];
@@ -94,5 +99,28 @@ describe("Ordnung nach Wirkung und Kachel-Titel", () => {
     const lang = changelogKachelTitel({ titel: null, text: "Dieser erste Satz ist deutlich zu lang fuer eine Kachel-Ueberschrift und wird gekuerzt." });
     expect(lang.endsWith("…")).toBe(true);
     expect(lang.length).toBeLessThanOrEqual(57);
+  });
+});
+
+describe("Verdichtete Versionsuebersicht (data/changelog/versionen.json)", () => {
+  const roh = JSON.parse(quelle("data/changelog/versionen.json"));
+  const versionen = parseVersionen(roh);
+  const paket = JSON.parse(quelle("package.json")) as { version: string };
+
+  it("jede Version hat hoechstens 8 Kernpunkte und keiner ist ein Roman", () => {
+    expect(versionen.length).toBeGreaterThan(0);
+    for (const v of versionen) {
+      expect(v.punkte.length, `Version ${v.version}`).toBeGreaterThan(0);
+      expect(v.punkte.length, `Version ${v.version}`).toBeLessThanOrEqual(8);
+      for (const punkt of v.punkte) expect(punkt.text.length, `${v.version}: ${punkt.titel}`).toBeLessThanOrEqual(220);
+    }
+  });
+
+  it("die neueste Version ist die Paketversion (kein Versprechen ueber das Ausgelieferte hinaus)", () => {
+    expect(paket.version.startsWith(`${versionen[0]?.version}.`)).toBe(true);
+  });
+
+  it("Zeitraeume lesen sich ordentlich", () => {
+    expect(formatVersionsZeitraum("2026-12-17", "2026-12-18")).toMatch(/^17\.–18\. Dez\.? 2026$/);
   });
 });

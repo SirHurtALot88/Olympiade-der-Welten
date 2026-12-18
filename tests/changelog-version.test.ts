@@ -114,8 +114,8 @@ describe("Changelog: die Versionsnummer kommt im Spiel an", () => {
     // urspruengliche Fehler in neuer Form. Der Reiter gruppiert nach Version und setzt eine
     // Ueberschrift je Gruppe; geprueft wird deshalb die Gruppierung UND die Beschriftung.
     const host = readFileSync(join(process.cwd(), "app/foundation/changelog/FoundationChangelogHost.tsx"), "utf8");
-    expect(host).toContain("gruppiereChangelogNachVersion");
-    expect(host).toContain("Ohne Versionsangabe");
+    expect(host).toContain("parseVersionen");
+    expect(host).toContain("Version {aktuelle.version}");
   });
 
   it("Eintraege ohne Version verschwinden nicht — sie bekommen eine ehrliche Ueberschrift", () => {

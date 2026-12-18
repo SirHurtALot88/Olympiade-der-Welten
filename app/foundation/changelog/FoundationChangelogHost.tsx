@@ -3,20 +3,25 @@
 import { useMemo, useState } from "react";
 
 import changelogDatei from "@/data/changelog/CHANGELOG.json";
+import versionenDatei from "@/data/changelog/versionen.json";
 import { NlCard, NlEmptyState } from "@/components/foundation/new-look";
 import {
   CHANGELOG_GEWICHT_BESCHRIFTUNG,
   changelogKachelTitel,
   fasseChangelogZusammen,
   gruppiereChangelogNachGewicht,
-  gruppiereChangelogNachVersion,
   parseChangelogDatei,
   sortiereChangelog,
   sortiereNachWirkung,
   type ChangelogEintrag,
 } from "@/lib/changelog/changelog";
+import { formatVersionsZeitraum, parseVersionen, type Version } from "@/lib/changelog/versionen";
 
 /**
+ * Verdichtet (Chris, 18.12.): oben je Version nur die Kernpunkte (`data/changelog/versionen.json`,
+ * von Hand gepflegt, groesste Wirkung zuerst). Die Einzeleintraege sind Rohdaten und liegen je
+ * Version einklappbar darunter.
+ *
  * Der Changelog-Reiter im neuen Stil (Chris, 18.12.): kompakte Kacheln statt grosser Fliesstext-
  * Kaesten, hoechstens ZWEI Ebenen — Abschnitt (Gewichtung, Grosses zuerst) und Kachel. Die Version
  * ist ein Filter (Standard: die neueste), kein dritter Rahmen; der Tag steht klein auf der Kachel.
@@ -30,13 +35,6 @@ import {
  * nicht gepflegt. „Zuletzt" ist das neueste Datum ueber ALLE Versionen, die Kacheln stehen je
  * Gewichtung — darum kann ein Abschnitt aelter sein als die Kopfzeile.
  */
-
-/** `version` → stabiler Filter-Schluessel; `null` wird zu "ohne-version". */
-function versionsSchluessel(version: string | null): string {
-  return version ?? "ohne-version";
-}
-
-const ALLE_VERSIONEN = "alle";
 
 /** Ab so vielen Kacheln zeigt ein Abschnitt zunaechst nur die ersten und bietet "Alle zeigen" an. */
 const KACHELN_ZUERST = 12;
@@ -56,15 +54,6 @@ function formatChangelogDatum(datum: string, monat: "long" | "short" = "long"): 
     month: monat,
     year: "numeric",
   });
-}
-
-/**
- * Ueberschrift der Versionsgruppe. `null` heisst: fuer diese Eintraege ist die Version nicht
- * bekannt (aeltere Eintraege, bevor das Feld eingefuehrt wurde) — eine ehrliche Sammelueberschrift
- * statt eine geratene Versionsnummer.
- */
-function formatVersionsTitel(version: string | null): string {
-  return version ? `Version ${version}` : "Ohne Versionsangabe";
 }
 
 function ChangelogKachel({ eintrag }: { eintrag: ChangelogEintrag }) {
@@ -89,6 +78,19 @@ function ChangelogKachel({ eintrag }: { eintrag: ChangelogEintrag }) {
         <span className="nl-changelog-text">{eintrag.text}</span>
       </button>
       {eintrag.pr ? <span className="nl-changelog-pr">PR {eintrag.pr}</span> : null}
+    </li>
+  );
+}
+
+/** Kernpunkt einer Version: kurze Kachel ohne Klick, der ganze Satz steht da. */
+function VersionsPunktKachel({ punkt }: { punkt: Version["punkte"][number] }) {
+  return (
+    <li className="nl-changelog-kachel nl-changelog-kachel-punkt" data-testid="nl-changelog-punkt">
+      <div className="nl-changelog-kachel-knopf nl-changelog-kachel-statisch">
+        <span className="nl-changelog-kachel-titel">{punkt.titel}</span>
+        <span className="nl-changelog-text nl-changelog-text-voll">{punkt.text}</span>
+      </div>
+      {punkt.pr ? <span className="nl-changelog-pr">PR {punkt.pr}</span> : null}
     </li>
   );
 }
@@ -131,87 +133,70 @@ function ChangelogAbschnitt({
 }
 
 export default function FoundationChangelogHost() {
-  // Die Datei ist zur Build-Zeit eingebacken — einmal parsen und sortieren reicht.
+  // Die Dateien sind zur Build-Zeit eingebacken — einmal parsen und sortieren reicht.
   const eintraege = useMemo(() => sortiereChangelog(parseChangelogDatei(changelogDatei)), []);
+  const versionen = useMemo(() => parseVersionen(versionenDatei), []);
 
-  // Aus der flachen Liste: die Kennzahlen sollen ueber alle Versionen zaehlen.
+  // Aus der flachen Liste: die Kennzahlen zaehlen alle Rohdaten ueber alle Versionen.
   const zusammenfassung = useMemo(() => fasseChangelogZusammen(eintraege), [eintraege]);
 
-  // EINE Quelle fuer "welche Versionen gibt es, in welcher Reihenfolge, wie voll" — speist die
-  // Filterleiste und die Vorauswahl (die neueste Version).
-  const versionsUebersicht = useMemo(
-    () =>
-      gruppiereChangelogNachVersion(eintraege).map((gruppe) => ({
-        schluessel: versionsSchluessel(gruppe.version),
-        version: gruppe.version,
-        anzahl: gruppe.eintraege.length,
-      })),
-    [eintraege],
-  );
-  const neuesteVersionSchluessel = versionsUebersicht[0]?.schluessel ?? ALLE_VERSIONEN;
-  const [auswahl, setAuswahl] = useState<string>(neuesteVersionSchluessel);
+  const [auswahl, setAuswahl] = useState<string>(versionen[0]?.version ?? "");
+  const [rohOffen, setRohOffen] = useState(false);
+  const aktuelle = versionen.find((version) => version.version === auswahl) ?? versionen[0];
 
-  // Erst Version filtern, dann nach Gewichtung gruppieren, darin nach Wirkung und Datum ordnen.
-  const abschnitte = useMemo(() => {
-    const gefiltert =
-      auswahl === ALLE_VERSIONEN
-        ? eintraege
-        : eintraege.filter((eintrag) => versionsSchluessel(eintrag.version) === auswahl);
+  // Rohdaten der gewaehlten Version, nach Gewichtung gruppiert, darin nach Wirkung und Datum.
+  const rohAbschnitte = useMemo(() => {
+    const gefiltert = eintraege.filter((eintrag) => eintrag.version === aktuelle?.version);
     return gruppiereChangelogNachGewicht(gefiltert).map((gruppe) => ({
       gewicht: gruppe.gewicht,
       beschriftung: gruppe.gewicht ? CHANGELOG_GEWICHT_BESCHRIFTUNG[gruppe.gewicht] : OHNE_EINSTUFUNG,
       eintraege: sortiereNachWirkung(gruppe.eintraege),
     }));
-  }, [eintraege, auswahl]);
+  }, [eintraege, aktuelle]);
+  const rohAnzahl = rohAbschnitte.reduce((summe, abschnitt) => summe + abschnitt.eintraege.length, 0);
 
   return (
     <div className="nl-changelog" data-testid="foundation-changelog" data-new-look="true">
       <NlCard eyebrow="Changelog" title="Was sich geändert hat">
         <div className="nl-changelog-kopf">
           <nav className="nl-changelog-sprungleiste" aria-label="Version wählen">
-            {versionsUebersicht.length > 1 ? (
+            {versionen.map((version) => (
               <button
+                key={version.version}
                 type="button"
-                className={`nl-changelog-sprung-chip${auswahl === ALLE_VERSIONEN ? " is-offen" : ""}`}
-                onClick={() => setAuswahl(ALLE_VERSIONEN)}
-                data-testid="nl-changelog-sprung-alle"
+                className={`nl-changelog-sprung-chip${aktuelle?.version === version.version ? " is-offen" : ""}`}
+                onClick={() => {
+                  setAuswahl(version.version);
+                  setRohOffen(false);
+                }}
+                title={`${version.titel} · ${formatVersionsZeitraum(version.ab, version.bis)}`}
+                data-testid={`nl-changelog-sprung-${version.version}`}
               >
-                Alle
-                <span className="nl-changelog-sprung-anzahl nl-tnum">{eintraege.length}</span>
-              </button>
-            ) : null}
-            {versionsUebersicht.map((eintrag) => (
-              <button
-                key={eintrag.schluessel}
-                type="button"
-                className={`nl-changelog-sprung-chip${auswahl === eintrag.schluessel ? " is-offen" : ""}`}
-                onClick={() => setAuswahl(eintrag.schluessel)}
-                data-testid={`nl-changelog-sprung-${eintrag.schluessel}`}
-              >
-                {formatVersionsTitel(eintrag.version)}
-                <span className="nl-changelog-sprung-anzahl nl-tnum">{eintrag.anzahl}</span>
+                Version {version.version}
               </button>
             ))}
           </nav>
           {zusammenfassung.eintraege > 0 ? (
             <dl
               className="nl-changelog-kennzahlen"
-              title="Das Große zuerst, darin das Wirkungsstärkste, dann das Neueste. Die PR-Nummer ist der Beleg für alle, die nachsehen wollen. Klick auf eine Kachel zeigt den ganzen Satz."
+              title="Je Version die Kernpunkte, größte Wirkung zuerst. Die Einzeländerungen darunter sind die Rohdaten. Die PR-Nummer ist der Beleg für alle, die nachsehen wollen."
             >
               <div className="nl-changelog-kennzahl">
-                <dt>Einträge</dt>
-                <dd>{zusammenfassung.eintraege}</dd>
+                <dt>Versionen</dt>
+                <dd>{versionen.length}</dd>
               </div>
               <div className="nl-changelog-kennzahl">
-                <dt>Tage</dt>
-                <dd>{zusammenfassung.tage}</dd>
+                <dt>Einzeländerungen</dt>
+                <dd>{zusammenfassung.eintraege}</dd>
               </div>
               <div className="nl-changelog-kennzahl">
                 <dt>Zuletzt</dt>
                 <dd>
-                  {zusammenfassung.letztesDatum
-                    ? formatChangelogDatum(zusammenfassung.letztesDatum)
-                    : "—"}
+                  {versionen[0]
+                    ? formatChangelogDatum(versionen[0].bis)
+                    : zusammenfassung.letztesDatum
+                      ? formatChangelogDatum(zusammenfassung.letztesDatum)
+                      : "—"}
                 </dd>
               </div>
             </dl>
@@ -219,19 +204,51 @@ export default function FoundationChangelogHost() {
         </div>
       </NlCard>
 
-      {abschnitte.length === 0 ? (
+      {!aktuelle ? (
         <NlCard>
           <NlEmptyState title="Noch keine Einträge." />
         </NlCard>
       ) : (
-        abschnitte.map((abschnitt) => (
-          <ChangelogAbschnitt
-            key={`${auswahl}-${abschnitt.gewicht ?? "ohne"}`}
-            gewicht={abschnitt.gewicht ?? "ohne"}
-            beschriftung={abschnitt.beschriftung}
-            eintraege={abschnitt.eintraege}
-          />
-        ))
+        <>
+          <section className="nl-changelog-abschnitt" data-gewicht="grundlegend" data-testid="nl-changelog-block">
+            <header className="nl-changelog-abschnitt-kopf">
+              <h2 className="nl-changelog-abschnitt-titel">
+                Version {aktuelle.version} · {aktuelle.titel}
+              </h2>
+              <span className="nl-changelog-abschnitt-anzahl nl-tnum">
+                {formatVersionsZeitraum(aktuelle.ab, aktuelle.bis)}
+              </span>
+            </header>
+            <ul className="nl-changelog-list">
+              {aktuelle.punkte.map((punkt) => (
+                <VersionsPunktKachel key={punkt.titel} punkt={punkt} />
+              ))}
+            </ul>
+          </section>
+          {rohAnzahl > 0 ? (
+            <div className="nl-changelog-roh">
+              <button
+                type="button"
+                className="nl-changelog-mehr"
+                onClick={() => setRohOffen((bisher) => !bisher)}
+                aria-expanded={rohOffen}
+                data-testid="nl-changelog-roh-toggle"
+              >
+                {rohOffen ? "Einzeländerungen ausblenden" : `Einzeländerungen dieser Version (${rohAnzahl})`}
+              </button>
+              {rohOffen
+                ? rohAbschnitte.map((abschnitt) => (
+                    <ChangelogAbschnitt
+                      key={`${aktuelle.version}-${abschnitt.gewicht ?? "ohne"}`}
+                      gewicht={abschnitt.gewicht ?? "ohne"}
+                      beschriftung={abschnitt.beschriftung}
+                      eintraege={abschnitt.eintraege}
+                    />
+                  ))
+                : null}
+            </div>
+          ) : null}
+        </>
       )}
     </div>
   );

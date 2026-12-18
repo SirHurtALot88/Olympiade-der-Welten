@@ -68344,14 +68344,6 @@ button.foundation-team-portrait-card {
   color: var(--nl-accent-ink, #fff);
 }
 
-.is-new-look .nl-changelog-sprung-anzahl {
-  font-size: 10px;
-  font-weight: 700;
-  padding: 1px 6px;
-  border-radius: var(--nl-r-pill, 999px);
-  background: color-mix(in srgb, currentColor 18%, transparent);
-}
-
 .is-new-look .nl-changelog-kennzahlen {
   display: flex;
   margin: 0;
@@ -68523,6 +68515,22 @@ button.foundation-team-portrait-card {
   color: var(--nl-mut-2);
   white-space: nowrap;
   pointer-events: none;
+}
+
+.is-new-look .nl-changelog-kachel-statisch {
+  cursor: default;
+}
+
+.is-new-look .nl-changelog-text-voll {
+  display: block;
+  -webkit-line-clamp: unset;
+  color: var(--nl-ink);
+}
+
+.is-new-look .nl-changelog-roh {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nl-s3);
 }
 
 .is-new-look .nl-changelog-mehr {
