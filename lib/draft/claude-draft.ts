@@ -16,7 +16,7 @@
  *     Draft-Saat, damit derselbe Draft nicht immer dasselbe Ergebnis liefert); sind alle drei weg, aus den noch freien Code-Favoriten (Top 10)
  *     der Anfrage; ist auch das leer, fragt der Hintergrundlauf einmal neu (`braucheNeuFrage`). Kein Eintrag, kein Schlüssel, Zeitlimit,
  *     Fehler, Deckel: sofort die heutige Code-KI (gewichtete Wahl unter den Top 3), nie ein Warten.
- *  3. ZEITLIMIT je Anfrage (Standard 2000 ms, `OLY_KI_DRAFT_CLAUDE_ZEIT_MS`), Monatsdeckel (`claude-draft-budget.ts`).
+ *  3. ZEITLIMIT je Anfrage (Standard 4000 ms, `OLY_KI_DRAFT_CLAUDE_ZEIT_MS`), Monatsdeckel (`claude-draft-budget.ts`).
  *
  * Schlüssel nur aus der Server-Umgebung `ANTHROPIC_API_KEY`; er wird nie ausgegeben oder gespeichert.
  */
@@ -29,7 +29,7 @@ import { bucheAufruf, deckelErreicht } from "@/lib/draft/claude-draft-budget";
 import { CLAUDE_DRAFT_SYSTEM, baueDraftAuftrag, codePassung, leereOptikZwischenspeicher, teamGeschichte } from "@/lib/draft/claude-auftrag";
 
 export const CLAUDE_DRAFT_MODELL_STANDARD = "claude-sonnet-5-5";
-export const CLAUDE_DRAFT_ZEIT_MS_STANDARD = 2000;
+export const CLAUDE_DRAFT_ZEIT_MS_STANDARD = 4000;
 export const CLAUDE_DRAFT_FAVORITEN = 10;
 export const CLAUDE_DRAFT_RANG = 3;
 

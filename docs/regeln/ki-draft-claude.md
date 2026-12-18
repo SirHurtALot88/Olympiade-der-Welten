@@ -23,7 +23,7 @@ Modul `lib/draft/claude-draft.ts` (API, Zwischenspeicher, Vorrechnen, gewichtete
 | `OLY_KI_DRAFT_CLAUDE_TEAMS` | `alle` | `alle` = jedes KI-Team fragt Claude (Chris: der Gewinn zeigt sich auch bei leichten Teams); `schwach` = nur Teams mit schlechter Code-Passung |
 | `OLY_KI_DRAFT_CLAUDE_SCHWELLE` | 70 | Prozent; nur mit `schwach`: Teams **unter** dieser Passung werden gefragt |
 | `OLY_KI_DRAFT_CLAUDE_DECKEL_USD` | 100 | Monatsdeckel |
-| `OLY_KI_DRAFT_CLAUDE_ZEIT_MS` | 2000 | Zeitlimit je Anfrage |
+| `OLY_KI_DRAFT_CLAUDE_ZEIT_MS` | 4000 | Zeitlimit je Anfrage |
 | `OLY_KI_DRAFT_CLAUDE_MODELL` | `claude-sonnet-5-5` | Modell |
 
 **Code-Passung** (Näherung, gemessen wird sie erst am fertigen Kader): Anteil der Spieler, die zur Team-Story passen (gern gepickt oder Themen-Treffer, kein Verstoß), unter den bisherigen Draft-Picks des Teams und den drei Favoriten, die der Code jetzt vorn hat.
@@ -47,6 +47,6 @@ Prompt und Kandidatenzeile gehen auf `scripts/vergleiche-ki-draft.ts` zurück (d
 
 ## Offen / nicht gemessen
 
-Kein echter API-Lauf aus der Cloud (Schlüssel nur auf dem Server). Wirkung auf Kaderstärke und Story im Spiel selbst nicht gemessen (Vergleichslauf: Stärke −0,5, Passung +15 Punkte). Das Zeitlimit von 2 s liegt unter den gemessenen 2,5 s je Pick; ein Teil der Anfragen wird deshalb auf Code-KI zurückfallen (Zeitlimit hochsetzen, wenn das stört).
+Kein echter API-Lauf aus der Cloud (Schlüssel nur auf dem Server). Wirkung auf Kaderstärke und Story im Spiel selbst nicht gemessen (Vergleichslauf: Stärke −0,5, Passung +15 Punkte). Standard-Zeitlimit 4 s (gemessen ca. 2,5 s je Pick); bei Bedarf per Variable ändern.
 
 `lib/draft/draft-story` (PR #2514, Zusatz für die Code-KI) ist hier nicht eingebaut; Streichung oder Zusammenführung entscheidet Chris nach dem Merge von #2514.
