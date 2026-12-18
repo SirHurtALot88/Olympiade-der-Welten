@@ -223,12 +223,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 26rem;gap:.8rem;padding:.8
 .gmzeile{display:flex;align-items:center;gap:.5rem;margin-top:.5rem;font-size:.95rem;flex-wrap:wrap}
 .gmzeile b{color:var(--creme);font-weight:600}.gmzeile .gmart{color:var(--leise)}
 .chip.ton{border-color:rgba(201,167,255,.5);color:var(--neu);font-size:.82rem;padding:.05rem .5rem}
+.adm{display:inline-flex;font-size:.7rem;font-weight:700;letter-spacing:.12em;color:#17120a;background:var(--acht);border-radius:.25rem;padding:.05rem .45rem;margin-left:.4rem;vertical-align:.1em}
 </style>
 </head>
 <body>
 <div class="demo" id="demo">
   <b>Mockup 18.12. · KI-Texte</b>
-  <a href="#1" data-s="1">1 Vorstand</a><a href="#2" data-s="2">2 Inbox</a><a href="#3" data-s="3">3 Rückblick</a><a href="#4" data-s="4">4 Vertrag</a><a href="#5" data-s="5">5 Warum</a><a href="#6" data-s="6" class="neu">Betrieb &amp; Kosten</a>
+  <a href="#1" data-s="1">1 Vorstand</a><a href="#2" data-s="2">2 Inbox</a><a href="#3" data-s="3">3 Rückblick</a><a href="#4" data-s="4">4 Vertrag</a><a href="#5" data-s="5">5 Warum</a><a href="#6" data-s="6" class="neu">Betrieb &amp; Kosten · nur Admin</a>
   <span class="fr"></span>
   <span style="font-size:.8rem">Sätze sind Muster, Zahlen aus dem Code</span>
 </div>
@@ -449,7 +450,7 @@ function s5(b){
 }
 function s6(){
   var zeilen = [["Vorstandsgespräch","bei jeder Antwort des Vorstands","selten"],["Inbox: Schlagzeilen","2 bis 3 je Spieltag","jeden Spieltag"],["Saisonrückblick","einmal je Menschen-Team und Saison","1× im Jahr"],["Vertragsgespräch","bei jedem Angebot an einen Spieler","selten"],["Warum gewonnen","je Ergebnis, zwei Sätze","jeden Spieltag"]];
-  return '<section class="pan fl" style="grid-column:1/-1"><div class="pk"><h2>So läuft es im Hintergrund</h2><small>Gilt für alle fünf Stellen, nur für Teams von Menschen</small><span class="fr"></span><small>Schätzung, noch nicht gemessen</small></div><div class="pb" style="gap:.9rem">'+
+  return '<section class="pan fl" style="grid-column:1/-1"><div class="pk"><h2>So läuft es im Hintergrund</h2><small>Gilt für alle fünf Stellen, nur für Teams von Menschen</small><span class="adm" data-tip="Zähler, Kosten und die Umschalt-Meldungen sehen nur Admins (Chris). Franky und Ramona merken nichts: Sie bekommen entweder den Claude-Text oder den festen Text, ohne Hinweis und ohne Zähler.">NUR ADMIN</span><span class="fr"></span><small>Schätzung, noch nicht gemessen</small></div><div class="pb" style="gap:.9rem">'+
    '<div class="betrieb">'+
     '<div class="schritt"><span class="nr">1</span><h3>Der Code rechnet</h3><p>Ergebnis, Zahlen, Gründe und Charakter stehen <b>fest</b>, bevor Claude etwas sieht. Nichts wird nachträglich geändert.</p></div>'+
     '<div class="schritt"><span class="nr">2</span><h3>Claude formuliert</h3><p><b>Sonnet über die API</b>, 1 bis 2 Sätze je Stelle, <b>nur für Teams von Menschen</b> (KI-Teams lesen nichts und behalten die festen Texte). Passt eine Zahl im Text nicht zu den Fakten, wird der Text verworfen.</p></div>'+
@@ -467,7 +468,7 @@ function s6(){
       '</div><div class="mini" style="font-size:1rem;color:var(--leise);line-height:1.25">Schätzung mit Sonnet für alle Teams gerechnet, mit nur Menschen-Teams also deutlich weniger. Sonnet ist etwa dreimal so teuer wie Haiku. Gut 15 Saisons im Monat bleiben unter 100 $; der Deckel sichert das zusätzlich ab.</div></div>'+
      '<div class="karte tabelle"><span class="gk">Wann läuft es? Nur für Teams von Menschen</span>'+zeilen.map(function(z){return '<div class="tz"><b>'+z[0]+'</b><span>'+z[1]+'</span><em>'+z[2]+'</em></div>'}).join("")+'</div>'+
     '</div>'+
-    '<div style="display:flex;flex-direction:column;gap:.6rem"><span class="gk">Meldung in der Inbox, wenn umgeschaltet wird</span>'+
+    '<div style="display:flex;flex-direction:column;gap:.6rem"><span class="gk">Meldung in der Admin-Inbox, wenn umgeschaltet wird <span class="adm">NUR ADMIN</span></span>'+
      '<div class="mail"><div class="sym">!</div><div><b>Claude pausiert bis zum Monatsende</b><p>Der Monatsdeckel von 100 $ ist erreicht. Schlagzeilen, Vorstand und „Warum“ laufen mit den festen Texten weiter. Im nächsten Monat ist Claude wieder dabei.</p></div></div>'+
      '<div class="mail" style="border-color:rgba(243,181,74,.5);border-left-color:var(--acht);background:rgba(243,181,74,.06)"><div class="sym" style="background:rgba(243,181,74,.2);color:var(--acht)">!</div><div><b>Claude antwortet gerade nicht</b><p>Der Schlüssel antwortet nicht oder das Guthaben ist leer. Alles läuft mit den heutigen Texten weiter, beim nächsten Spieltag wird es erneut versucht.</p></div></div>'+
      '<div class="mail" style="border-color:rgba(98,211,148,.45);border-left-color:var(--gut);background:rgba(98,211,148,.05)"><div class="sym" style="background:rgba(98,211,148,.18);color:var(--gut)">✓</div><div><b>Claude ist wieder dabei</b><p>Neuer Monat, neues Guthaben: Die Texte kommen wieder von Claude.</p></div></div>'+
@@ -483,7 +484,7 @@ function zeige(){
   document.querySelectorAll(".demo a[data-s]").forEach(function(a){a.classList.toggle("an", +a.dataset.s===aktS)});
   var betrieb = aktS===6;
   if(betrieb){
-    $("b-ort").innerHTML = 'Betrieb <span>· Kosten und Rückfall</span>';
+    $("b-ort").innerHTML = 'Betrieb <span>· Kosten und Rückfall · nur für den Admin sichtbar</span>';
     $("b-titel").textContent = "Claude im Hintergrund: Zähler, Deckel, Rückfall";
     $("beisp").innerHTML = "";
     $("buehne").innerHTML = s6(); $("buehne").style.gridTemplateColumns="minmax(0,1fr)";
