@@ -1166,7 +1166,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           const kasse = kopfzeilenKasse({ gameState, selectedTeamId: selectedTeam?.teamId, activeOwnerId: effectiveActiveOwnerId, ausStandRow: selectedStandingRow?.cash ?? null });
           return kasse != null ? formatNlCoins(kasse) : null;
         })()}
-        onOpenSeason={() => setFoundationView("seasonV2", setActiveView, { push: true })}
+        onOpenSeason={() => setFoundationView("diszis", setActiveView, { push: true })}
         teamName={selectedTeam?.name ?? null}
         teamCrest={
           selectedTeam ? (
