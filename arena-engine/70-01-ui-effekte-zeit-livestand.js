@@ -988,8 +988,15 @@
     const tdmZeilen=tdmReplayAktiv()&&tdmReplay.respawn;   // TDM (B4): Schwebetexte so hoch staffeln wie die Schrift ist (sonst liegen Schaden, Status und Wort uebereinander), bis zu sieben Zeilen
     const FLOAT_DY_TOL=tdmZeilen?17:16,FLOAT_ZEILENHOEHE=tdmZeilen?19:15,FLOAT_SICHERHEIT=tdmZeilen?9:6,FLOAT_MAX_ZEILEN=tdmZeilen?10:3,FLOAT_STATUS_ZEILEN=5;
     const floatPositionen=[]; // {x,fy,halbBreite} — fy ist die bereits versetzte Endposition
+    // <hash-aus> T1 (18.12.): Textblasen im TDM-Gedraenge begrenzen und ordnen (82-05); reine Anzeige, Hebel tdmTextblasen("alt") zeichnet wie bisher.
+    const tbAn=tdmZeilen&&tdmTextblasenAktiv();
+    if(tbAn)tdmTbBild(kr,ctx,labelSchwebeBoxen);
+    // </hash-aus>
     ctx.textAlign="center";
     for(const f of floats){
+      // <hash-aus> T1: Text der geordneten Textblasen (82-05) zeichnen oder weglassen
+      if(tbAn){ const tb=tdmTbInfo.get(f); if(tb){ if(!tb.weg)tdmTbZeichne(ctx,f,tb); continue; } }
+      // </hash-aus>
       const fPos=kr?kernFloatPunkt(kr,f):null, fx=kr?fPos[0]:f.x, fyBasis=kr?fPos[1]:f.y; // Raute: Bildstelle des Schwebetexts
       ctx.globalAlpha=Math.max(0,f.life);
       // `ansage` ist der Ruf im Moment der Zielansage — eigene Groesse und die Fokusfarbe,
