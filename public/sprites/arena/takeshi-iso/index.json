@@ -124,5 +124,45 @@
   "fussX": 42,
   "fussY": 69,
   "quelle": "PixelLab create-image-pixflux, scripts/pixellab-takeshi-mauer-18-12.py (18.12.), Rohbild data/generated/takeshi-mauer-roh/t_podest.png"
+ },
+ "anim_fegearm": {
+  "frames": 16,
+  "w": 224,
+  "h": 176,
+  "fussX": 126,
+  "fussY": 142,
+  "fps": 4.44,
+  "ordner": "anim/fegearm",
+  "quelle": "anim-assets/fegearm/ (Welle 1 bis 3, 16.12.): Balken fegt einen vollen Kreis um die Saeule (Umlauf 3,6 s)"
+ },
+ "anim_kanone": {
+  "frames": 11,
+  "w": 175,
+  "h": 148,
+  "fussX": 67,
+  "fussY": 128,
+  "fps": 12,
+  "ordner": "anim/kanone",
+  "quelle": "anim-assets/kanone-b/ (Welle 1 bis 3, 16.12.): Schuss: Muendungsfeuer und Rauch, Ruhe, Rohr zeigt nach oben rechts"
+ },
+ "anim_bruecke": {
+  "frames": 9,
+  "w": 112,
+  "h": 90,
+  "fussX": 56,
+  "fussY": 62,
+  "fps": 10,
+  "ordner": "anim/bruecke",
+  "quelle": "anim-assets/bruecke-b/ (Welle 1 bis 3, 16.12.): Seilbruecke federt, biegt sich durch und kehrt zurueck (Wackeln)"
+ },
+ "anim_tuer": {
+  "frames": 8,
+  "w": 99,
+  "h": 120,
+  "fussX": 40,
+  "fussY": 100,
+  "fps": 11,
+  "ordner": "anim/tuer",
+  "quelle": "anim-assets/tuer/ (Welle 1 bis 3, 16.12.): Holztuer im Steinbogen schwingt auf, dunkler Eingang"
  }
 }
