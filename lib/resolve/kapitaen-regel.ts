@@ -108,3 +108,16 @@ export function kapitaenArenaFaktor(disciplineId?: string | null, gleich = false
 export function kapitaenZuschlag(eignung: number | null | undefined, disciplineId?: string | null, gleich = false): number {
   return typeof eignung === "number" && Number.isFinite(eignung) && eignung > 0 ? Math.round(eignung * kapitaenArenaFaktor(disciplineId, gleich) * 10) / 10 : 0;
 }
+
+/**
+ * SICHTBARER Captain-Bonus (Chris 18.12.: „sichtbar sollen immer die 30 % sein, was du im Hintergrund machst, damit es als 30 % wirkt, ist egal“).
+ * Mit dem Stempel `formkartenStaerke` "neu" zeigen Dropdown, C-Abzeichen, Vorstellungs-Tafel und Wert-Aufschluesselung IMMER 30 % der Eignung.
+ * Der Ausgleich je Disziplin (`kapitaen-arena-faktoren-gleich.json`) bleibt nur im Motor (`kapitaenZuschlag`); die Aufschluesselung
+ * zeigt ihn als eigenen kleinen Posten, damit die Summe stimmt.
+ */
+export const KAPITAEN_ANZEIGE_FAKTOR = 0.3;
+
+export function kapitaenAnzeigeZuschlag(eignung: number | null | undefined, disciplineId?: string | null, gleich = false): number {
+  if (!gleich) return kapitaenZuschlag(eignung, disciplineId, gleich);
+  return typeof eignung === "number" && Number.isFinite(eignung) && eignung > 0 ? Math.round(eignung * KAPITAEN_ANZEIGE_FAKTOR * 10) / 10 : 0;
+}

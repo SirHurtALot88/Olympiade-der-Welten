@@ -8,6 +8,7 @@ import { AI_PICKS_RUN_CONFIRM_TOKEN } from "@/lib/ai/ai-picks-run-contract";
 import { runAiPicksExecutePreview } from "@/lib/ai/ai-picks-run-service";
 import { patchCompletedSeasonSnapshotAfterPreseasonBuy } from "@/lib/season/season-snapshot-service";
 import { resolveAiLoanDecision } from "@/lib/ai/ai-loan-decision-service";
+import { pruefeKiKreditAnfrage } from "@/lib/ai/ki-kredit-anfrage";
 import { applyInsolvencyBackstop, buildLoanOffers, originateLoan } from "@/lib/finance/loan-service";
 import { runTransferWindowSession } from "@/lib/ai/ai-transfer-window-session-service";
 import { fuehreKiKassensturzAus } from "@/lib/ai/ki-kassensturz";
@@ -406,6 +407,15 @@ async function executeAiPreseasonBackgroundWork(input: {
           entscheidung.termSeasons,
         );
         const bestes = angebote[0] ?? null;
+        // KI-KREDITANFRAGE (18.12., lib/ai/ki-kredit-anfrage.ts): ein billigerer menschlicher Geber mit Geld bekommt erst eine Anfrage ins Postfach.
+        const anfrage = pruefeKiKreditAnfrage(aktuell.gameState, teamId, entscheidung, angebote);
+        if (anfrage.wartet) {
+          if (anfrage.gestellt) {
+            persistence.saveSingleplayerState(saveId, anfrage.gameState);
+            kreditNotizen.push(`ai_loan_anfrage:${teamId}:${entscheidung.loanAmount}:${entscheidung.termSeasons}s`);
+          }
+          continue;
+        }
         const ergebnis = originateLoan(
           aktuell.gameState,
           {

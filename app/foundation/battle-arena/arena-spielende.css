@@ -224,6 +224,19 @@
 .oly-spielende .zl.fest .tz{flex:none;height:calc(3.2*var(--r));max-height:none}
 .oly-spielende .bloecke.dicht .zl.fest .tz{height:calc(2*var(--r))}
 .oly-spielende .tk span,.oly-spielende .pk .umsch a,.oly-spielende [data-so]{cursor:pointer}
+/* Ueberschneidung links (18.12.): die Spielerzeilen schrumpfen mit, statt in die naechste Kopfzeile bzw. die Legende zu ragen. */
+.oly-spielende .bloecke:not(.vier){display:flex;flex-direction:column;overflow:hidden}
+.oly-spielende .bloecke:not(.vier)>.blk{flex:1 1 auto;overflow:hidden}
+.oly-spielende .zl.fest{overflow:hidden}
+.oly-spielende .zl.fest .tz{flex:0 1 calc(3.2*var(--r));height:auto;min-height:calc(1.9*var(--r));max-height:calc(3.2*var(--r))}
+.oly-spielende .bloecke.dicht .zl.fest .tz{flex-basis:calc(2*var(--r));min-height:calc(1.5*var(--r));max-height:calc(2*var(--r))}
+/* Gruende je Spieler: kurze Marken hinter der Klasse, Einzelheiten beim Daruebergehen. */
+.oly-spielende .tz .sp1 small .kl{display:inline-flex;align-items:center;gap:calc(.25*var(--r));flex:none}
+.oly-spielende .tz .sp1 small .gr{flex:none;font-style:normal;font-size:calc(.74*var(--r));font-weight:700;line-height:1;padding:calc(.14*var(--r)) calc(.4*var(--r));border-radius:calc(.2*var(--r));border:1px solid currentColor;white-space:nowrap;cursor:help}
+.oly-spielende .tz .sp1 small .gr.minus{color:var(--warn);background:rgba(255,96,88,.1)}
+.oly-spielende .tz .sp1 small .gr.neutral{color:var(--leise)}
+.oly-spielende .tz .sp1 small .gr.plus{color:var(--gut);background:rgba(98,211,148,.1)}
+.oly-spielende .tz .sp1 small{gap:calc(.35*var(--r))}
 /* Arena ansehen: die Tafeln sind weg, nur das Eck-Knoepfchen bleibt (der Stand oben und die Impact-Leiste unten sind das HUD). */
 .oly-spielende.frei{pointer-events:none}
 .oly-spielende .platzh{position:absolute;left:50%;bottom:calc(4.6*var(--r));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:calc(.7*var(--r));white-space:nowrap;pointer-events:auto}
