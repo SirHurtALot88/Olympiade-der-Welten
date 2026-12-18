@@ -97,7 +97,7 @@ export function KlubRaster(p: KlubRasterProps) {
           <h3>
             Eine Tabelle <span>{sortiert.length} Klubs · sortiert nach Startbudget</span>
           </h3>
-          <div className="sm-klubs">
+          <div className="sm-klubs" style={{ ["--sm-zeilen" as string]: Math.max(1, Math.ceil(sortiert.length / 4)) }}>
             {sortiert.map((k) => (
               <Kachel key={k.teamId} k={k} wer={p.besitz[k.teamId] ?? "ki"} p={p} />
             ))}
@@ -120,7 +120,7 @@ export function KlubRaster(p: KlubRasterProps) {
                 {liste.length} / {LEAGUE_SIZE}
               </span>
             </h3>
-            <div className="sm-klubs">
+            <div className="sm-klubs" style={{ ["--sm-zeilen" as string]: Math.max(1, Math.ceil(liste.length / 2)) }}>
               {liste.map((k) => (
                 <Kachel key={k.teamId} k={k} wer={p.besitz[k.teamId] ?? "ki"} p={p} />
               ))}

@@ -522,7 +522,7 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
     { k: "s", t: "Silber", w: "calc(2.9 * var(--spu))", r: true, wert: (x) => x.m[1], html: (x) => <b className="sfe-t sfe-g1" style={{ opacity: x.m[1] ? 1 : 0.28 }}>{x.m[1]}</b> },
     { k: "b", t: "Bronze", w: "calc(2.9 * var(--spu))", r: true, wert: (x) => x.m[2], html: (x) => <b className="sfe-t sfe-g2" style={{ opacity: x.m[2] ? 1 : 0.28 }}>{x.m[2]}</b> },
   ];
-  const medBegrenzt = medRows.slice().sort((a, b) => (a.t.rank ?? 99) - (b.t.rank ?? 99)).slice(0, 16);
+  const medBegrenzt = medRows.slice().sort((a, b) => (a.t.rank ?? 99) - (b.t.rank ?? 99)).slice(0, LEAGUE_SIZE);
 
   const neueSaison = gameState.season.id !== feier.seasonId;
   const fazit = mein
