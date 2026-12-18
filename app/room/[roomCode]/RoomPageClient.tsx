@@ -282,8 +282,10 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
       }
     }
   }
-  const pickerChrisTeamIds = ONLINE_ROOM_TEAM_IDS.filter((teamId) => teamAssignment[teamId] === "chris");
-  const pickerFrankyTeamIds = ONLINE_ROOM_TEAM_IDS.filter((teamId) => teamAssignment[teamId] === "franky");
+  // Teams des Raums: die Besitzliste des Servers (Liga-Format 40: 40 Teams), vor dem ersten Stand die 32 bisherigen.
+  const raumTeamIds: readonly string[] = state && state.teamOwnership.length > 0 ? state.teamOwnership.map((entry) => entry.teamId) : ONLINE_ROOM_TEAM_IDS;
+  const pickerChrisTeamIds = raumTeamIds.filter((teamId) => teamAssignment[teamId] === "chris");
+  const pickerFrankyTeamIds = raumTeamIds.filter((teamId) => teamAssignment[teamId] === "franky");
 
   function assignTeam(teamId: string, target: TeamAssignmentTarget) {
     if (!seatToken) return;
@@ -304,6 +306,8 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
   // Regelstand eines frischen Raum-Spiels (Mockup "Regelstand, gilt auch im Online-Raum"): derselbe Trockenlauf wie beim Anlegen, mit dem
   // Preset und Modus, mit denen `startRoom` den Spielstand baut (online_4v4, Manager Mode). Nur lesen, nur ohne vorhandenen Spielstand.
   const [regelstand, setRegelstand] = useState<Regelstand | null>(null);
+  // Teams des frischen Raum-Spiels aus demselben Trockenlauf (Liga-Format 40: 40 statt 32 Teams); bis dahin die 32 bisherigen.
+  const [vorschauTeams, setVorschauTeams] = useState<Array<{ teamId: string; name: string; budget: number; startkasse?: number }> | null>(null);
   const [pinsel, setPinsel] = useState<Wer>("chris");
   const [hinweisRaum, setHinweisRaum] = useState<string | null>(null);
   const frischerRaumSave = state != null && isSandboxRoomSave(state.multiplayerRoom.saveId);
@@ -316,7 +320,8 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
       body: JSON.stringify({ presetId: "online_4v4", gameMode: "manager", dryRun: true }),
     })
       .then((response) => (response.ok ? response.json() : null))
-      .then((payload: { preview?: { regelstand?: Regelstand } } | null) => {
+      .then((payload: { preview?: { regelstand?: Regelstand; teams?: Array<{ teamId: string; name: string; budget: number; startkasse?: number }> } } | null) => {
+        if (!cancelled && payload?.preview?.teams?.length) setVorschauTeams(payload.preview.teams);
         if (!cancelled && payload?.preview?.regelstand) setRegelstand(payload.preview.regelstand);
       })
       .catch(() => {
@@ -328,11 +333,10 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
   }, [frischerRaumSave, regelstand]);
   const raumKlubs: KlubKachel[] = useMemo(
     () =>
-      (olyTeams as Array<{ teamId: string; name: string; budget: number }>)
-        .filter((t) => (ONLINE_ROOM_TEAM_IDS as readonly string[]).includes(t.teamId))
-        .sort((a, b) => b.budget - a.budget || a.teamId.localeCompare(b.teamId))
-        .map((t) => ({ teamId: t.teamId, name: t.name, budget: t.budget, startkasse: t.budget })),
-    [],
+      (vorschauTeams ?? (olyTeams as Array<{ teamId: string; name: string; budget: number; startkasse?: number }>).filter((t) => (ONLINE_ROOM_TEAM_IDS as readonly string[]).includes(t.teamId)))
+        .map((t) => ({ teamId: t.teamId, name: t.name, budget: t.budget, startkasse: t.startkasse ?? t.budget }))
+        .sort((a, b) => b.budget - a.budget || a.teamId.localeCompare(b.teamId)),
+    [vorschauTeams],
   );
   const raumKlubsSortiert = raumKlubs;
 
@@ -347,7 +351,7 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
     </span>
   );
 
-  const besitzKarte: KlubBesitz = Object.fromEntries(ONLINE_ROOM_TEAM_IDS.map((teamId) => [teamId, (teamAssignment[teamId] === "chris" ? "chris" : teamAssignment[teamId] === "franky" ? "franky" : "ki") as Wer]));
+  const besitzKarte: KlubBesitz = Object.fromEntries(raumTeamIds.map((teamId) => [teamId, (teamAssignment[teamId] === "chris" ? "chris" : teamAssignment[teamId] === "franky" ? "franky" : "ki") as Wer]));
   const pinselWer: Wer[] = frankyParticipant ? ["chris", "franky", "ki"] : ["chris", "ki"];
   const wirksamerPinsel: Wer = pinselWer.includes(pinsel) ? pinsel : "chris";
 

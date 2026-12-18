@@ -95240,7 +95240,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
   }
   // Trennlinien nur dort, wo Viertel sinnvoll sind: Teamzahl durch vier teilbar und mindestens 8 (Linie je N/4 Plaetze)
-  const sgaViertel=(N)=>(N>=8&&N%4===0)?N/4:0;
+  // Trennlinien dort, wo sich der Bilanz-Eintrag aendert (16 Teams: Viertel, 20 Teams: 8/4/4/4); ohne Leiter wie bisher Viertel
+  const sgaGrenze=(k,N)=>k>0&&(staffelGrossBilanz(1,N)!=null?staffelGrossBilanz(k,N)!==staffelGrossBilanz(k+1,N):(N>=8&&N%4===0&&k%(N/4)===0));
+  const sgaBilanzText=(N)=>{ const t=[]; let von=1; for(let p=1;p<=N;p++){ if(p===N||staffelGrossBilanz(p,N)!==staffelGrossBilanz(p+1,N)){ t.push(von+" bis "+p+" als "+staffelGrossBilanz(p,N)); von=p+1; } } return "Platz "+t.join(", ")+"."; };
 
   function sgaBauen(S,o){
     if(!document.getElementById("staffelGrossAnStil")){ const st=document.createElement("style"); st.id="staffelGrossAnStil"; st.textContent=SGA_CSS; document.head.appendChild(st); }
@@ -95252,11 +95254,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const kopf=document.createElement("h3"); kopf.textContent="Rangturm · Runde 1 von "+SG.runden; rang.appendChild(kopf);
     const zk=document.createElement("div"); zk.className="sga-zk";
     const z1=document.createElement("span"); z1.textContent="Platz und Abstand"; z1.title="Platz und Abstand zur Spitze. Klick auf eine Zeile: die Kamera folgt diesem Team.";
-    const z2=document.createElement("span"); z2.textContent="Punkte · Bilanz"; z2.title=staffelGrossPunkte(1,N)!=null?"Punkte, wenn es so ins Ziel geht. In der Bilanz zählt Platz 1 bis 4 als 3P, 5 bis 8 als 2P, 9 bis 12 als U, 13 bis 16 als N.":"Für "+N+" Teams ist noch keine Punkte-Leiter festgelegt.";
+    const z2=document.createElement("span"); z2.textContent="Punkte · Bilanz"; z2.title=staffelGrossPunkte(1,N)!=null?"Punkte, wenn es so ins Ziel geht. In der Bilanz zählt "+sgaBilanzText(N):"Für "+N+" Teams ist noch keine Punkte-Leiter festgelegt.";
     zk.appendChild(z1); zk.appendChild(z2); rang.appendChild(zk);
-    sga.zeilen=[]; const vq=sgaViertel(N);
+    sga.zeilen=[];
     for(let k=0;k<N;k++){
-      const gr=vq&&k&&k%vq===0?" gr":"";
+      const gr=sgaGrenze(k,N)?" gr":"";
       const z=document.createElement("div"); z.className="sga-z"+gr; z.dataset.platz=String(k+1);
       const c=[];
       for(const kl of ["pl","","b","nm","ab","pk","bk"]){ const e=document.createElement(kl==="b"?"b":(kl===""?"i":"span")); if(kl&&kl!=="b")e.className=kl; z.appendChild(e); c.push(e); }

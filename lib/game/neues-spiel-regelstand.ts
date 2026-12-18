@@ -72,6 +72,7 @@ import { wertungEinMassFuer, stempleWertungEinMass } from "@/lib/resolve/wertung
 import { stempleWertungsModi } from "@/lib/resolve/wertungs-modus";
 import { toepfeAbSaison1, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
 import { zeitfahrenStreckeFuer, stempleZeitfahrenStrecke } from "@/lib/resolve/zeitfahren-strecke";
+import { ligaGroesseFuer, teamAnzahlFuer } from "@/lib/season/league-split";
 
 export type RegelstandGruppe = {
   /** Kurzer Gruppenname (Spalte links), z. B. "Wertung". */
@@ -235,7 +236,7 @@ export function baueRegelstand(gebaut: GameState): Regelstand {
   const spieltage = g.season?.matchdayIds?.length ?? 0;
   gruppen.push({
     titel: "Liga",
-    punkte: [battle ? "Battle Mode, 2 × 16 Klubs" : "Manager Mode, 32 Klubs in einer Tabelle", `${spieltage} Spieltage`],
+    punkte: [battle ? `Battle Mode, 2 × ${ligaGroesseFuer(g)} Klubs` : `Manager Mode, ${teamAnzahlFuer(g)} Klubs in einer Tabelle`, `${spieltage} Spieltage`],
   });
 
   return { modus: battle ? "battle" : "manager", gruppen };

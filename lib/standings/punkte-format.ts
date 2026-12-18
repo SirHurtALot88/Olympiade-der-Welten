@@ -147,3 +147,26 @@ export function bilanzNachVierteln(platz: number, teams: number): BilanzEintrag 
   const viertel = Math.floor((platz - 1) / (teams / 4));
   return (["3P", "2P", "U", "N"] as const)[viertel] ?? null;
 }
+
+/** Spanne der Staffel-Leiter als Text („4,5 bis 0,5“, bei 20 Teams „5 bis 0“); `null` ohne festgelegte Leiter fuer diese Teamzahl. Fuer Legenden und Hinweise statt fester Zahlen. */
+export function staffelLeiterSpanne(teams: number): string | null {
+  const oben = leiterPunkte(1, teams);
+  const unten = leiterPunkte(teams, teams);
+  if (oben == null || unten == null) return null;
+  return `${formatPunkte(oben)} bis ${formatPunkte(unten)}`;
+}
+
+/** Bilanz-Zuordnung der Staffel als Satz („Platz 1 bis 8 als 3P, 9 bis 12 als 2P, ...“), aus `bilanzNachVierteln`; `null` ohne festgelegte Leiter. */
+export function staffelBilanzText(teams: number): string | null {
+  if (!istStaffelGrossGroesse(teams)) return null;
+  const teile: string[] = [];
+  let von = 1;
+  for (let platz = 1; platz <= teams; platz += 1) {
+    const eintrag = bilanzNachVierteln(platz, teams);
+    if (platz === teams || eintrag !== bilanzNachVierteln(platz + 1, teams)) {
+      teile.push(`${von} bis ${platz} als ${eintrag}`);
+      von = platz + 1;
+    }
+  }
+  return `Platz ${teile.join(", ")}.`;
+}
