@@ -101,7 +101,7 @@
   // Teamfarbe je Bahnseite: 0/1 exakt die bisherigen Literale der Bahn-Zeichnung, 2/3 nur im Pod
   // (dieselben zwei Farben wie im Battlefield-Pod, BF_POD_FARBEN).
   const BAHN_SEITEN_FARBEN=["#f2a03d","#45b0c9","#7BC86C","#C77DDB"];
-  const bahnSeitenFarbe=(s)=>BAHN_SEITEN_FARBEN[s]||"#ddd";
+  const bahnSeitenFarbe=(s)=>sgzSeitenFarbe(s)||BAHN_SEITEN_FARBEN[s]||"#ddd";   // Staffel „Gross“ (84-03): Teamfarben der ganzen Liga, sonst null
   const bahnSeitenN=()=>bahnPodKader?bahnPodKader.length:2;
   const BAHNEN_N=()=>BA().bahnenFest?BA().bahnenFest*bahnSeitenN()/2:BA().jeSeite*bahnSeitenN();
   const HUERDEN_N=()=>BA().hindernisse;

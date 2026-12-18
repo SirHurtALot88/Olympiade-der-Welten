@@ -1121,7 +1121,8 @@ export default function FoundationBattleArenaHost({
         // STAFFEL „GROSS“ (18.12., Anschluss A, `lib/resolve/staffel-format.ts`): steht an diesem Termin ein Rennen mit der ganzen Liga
         // (Pod mit mehr als vier Teams, Stempel `staffelFormat`), dieselbe Nutzlast (Kader, k, Saat, Aufstellung je Team) auch unter diesem
         // Schluessel: genau das gebuchte Rennen (`runBahnPodMatchday`, gleiche Saat, gleiche Kader, gleiche Aufstellung, Formkarten = Saat).
-        // Der Motor zeigt es noch nicht (Anschluss B haengt die Zeichnung 84-03 bis 84-05 an); bis dahin ignoriert er das Feld.
+        // Der Motor zeigt es seit Anschluss B1 in der normalen Arena (84-03, `sgzAnschlussBauen` ueber `bahnPodByDisciplineId.staffel`, `eigeneSeite` = aktives Team des
+        // Betrachters; alle Menschen sehen dasselbe Rennen, jeder sein Team golden).
         // `null` ohne Gross-Rennen (jeder bestehende Spieltag).
         staffelGross: (teile.bahnPodByDisciplineId?.staffel?.teams?.length ?? 0) > 4 ? teile.bahnPodByDisciplineId!.staffel : null,
         // DIE AUFSTELLUNG, die der Manager gesetzt hat — bis hierher reichte der

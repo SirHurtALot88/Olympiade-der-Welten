@@ -217,7 +217,7 @@ Breakdance-Battles.
 
 ## Sicht-Wächter: Bild = Wertung (Chris, 13.12.)
 
-**Jede Disziplin-Abnahme fährt die Sicht-Wächter** (`tests/arena-sicht-waechter.test.ts`, von Hand `npx tsx scripts/pruefe-sicht-waechter.ts`): Nähe (Akteur und Ziel bei Tackle, Sturz, Foul, Hilfe höchstens eine Körperlänge auseinander, in Rechnung und Bild), Blickrichtung (Figur schaut in ihre Bewegungsrichtung), Kamera (Akteur und Ziel im Bild, solange das Ereignis läuft), Weg (Läufer nie ohne Grund neben dem Weg). Neue Disziplin: eigene Spur anschließen und in `DISZIPLINEN` eintragen; bekannte Fehler nur mit Grund in `ERWARTET_ROT`, nie als übersprungener Test. Alles Weitere: `docs/regeln/sicht-waechter.md`.
+**Jede Disziplin-Abnahme fährt die Sicht-Wächter** (`tests/arena-sicht-waechter.test.ts`, von Hand `npx tsx scripts/pruefe-sicht-waechter.ts`): Nähe (Akteur und Ziel bei Tackle, Sturz, Foul, Hilfe höchstens eine Körperlänge auseinander, in Rechnung und Bild), Blickrichtung (Figur schaut in ihre Bewegungsrichtung), Kamera (Akteur und Ziel im Bild, solange das Ereignis läuft), Weg (Läufer nie ohne Grund neben dem Weg). Neue Disziplin: eigene Spur anschließen und in `DISZIPLINEN` eintragen; bekannte Fehler nur mit Grund in `ERWARTET_ROT`, nie als übersprungener Test. Die Große Staffel (16 Teams, Kamera der Arena) ist seit 18.12. angeschlossen (Eintrag `staffel-gross`, Saaten 11 bis 13; ein Kontakt außer Bild steht in `ERWARTET_ROT`). Alles Weitere: `docs/regeln/sicht-waechter.md`.
 
 ## Abnahme Zeitfahren = dieses Skript (Chris, 14.12.)
 

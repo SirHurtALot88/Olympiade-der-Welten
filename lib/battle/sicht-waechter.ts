@@ -23,6 +23,8 @@ export const SICHT_GRENZEN = Object.freeze({
   bildFiguren: 1.0,
   /** Blick: Zugabe zur halben Sektorbreite, in Grad (Hysterese 14 Grad der Richtungswahl plus 10 Grad Kurvenschlupf). */
   blickZugabeGrad: 24,
+  /** Blick (nur gemischte Spuren): groesste bauartbedingte Abweichung einer Vier-Richtungs-Figur: halber Sektor 22,5 plus 10 Hysterese plus 45 Abbildung der Diagonalen auf eine Achse, aufgerundet. */
+  blickVierRichtungenGrad: 78,
   /** Blick: Bewegung ab dieser Strecke in Schirmeinheiten (ohne Kamera) je Messfenster zaehlt als "laeuft" (darunter steht die Figur). */
   blickMinWelt: 0.5,
   /** Blick: Messfenster in Bildern (je Bild 0,05 s Rechenzeit, also 0,5 s). */
@@ -69,7 +71,7 @@ export type SichtLaeufer = {
   wx: number;
   wy: number;
   st: "warte" | "lauf" | "ziel";
-  /** Art der laufenden Sperre (raus, sturz, ...) oder null. */
+  /** Art der laufenden Sperre (raus, sturz, ...) oder null. "gang": Wartende auf dem Weg von der Bank zur Wartestelle (Grosse Staffel), die Wegpruefung laesst sie aus. */
   sperre: string | null;
   /** gezeigte Richtung (Schluessel der Engine) oder null (nicht gezeichnet). */
   blick: number | null;
@@ -78,7 +80,14 @@ export type SichtLaeufer = {
   pos: number;
 };
 export type SichtBild = { t: number; fig: number; kamera: [number, number]; einstellung: string; stufe: string; laeufer: SichtLaeufer[] };
-export type SichtEreignis = { t: number; art: string; akteur: number; ziel: number; rechnungM: number; bodenM: number; bildPx: number; dauerAnzS: number };
+export type SichtEreignis = {
+  t: number; art: string; akteur: number; ziel: number; rechnungM: number; bodenM: number; bildPx: number; dauerAnzS: number;
+  /**
+   * Optional (Grosse Staffel, 18.12.): die Kamera ist erst NACH dieser Zeit (Anzeigesekunden nach dem Ereignis) gefordert, weil die Regie einen gemeldeten Kontakt
+   * mit Ansage und Schnitt erst nach einem festen Verzug filmt (84-05, meldeVerzugS). Fehlt es, gilt die Schonfrist `kameraSchonfristS` wie bisher.
+   */
+  kameraAbS?: number;
+};
 export type SichtSpur = {
   saat: number;
   kontakt: string | null;
@@ -89,6 +98,8 @@ export type SichtSpur = {
   ds: number;
   /** Zahl der Blick-Sektoren der Engine (BLICK_STUFEN). */
   blickStufen: number;
+  /** Gemischte Figuren (Grosse Staffel): Schluessel 0 bis 3 sind Figuren ohne Diagonal-Streifen mit nur vier Richtungen, fuer sie gilt die Grenze von vier Sektoren. */
+  blickGemischt?: boolean;
   bildB: number;
   bildH: number;
   ereignisse: SichtEreignis[];
@@ -145,7 +156,9 @@ export function pruefeBlick(spur: SichtSpur): Befund[] {
       if (!ruhig || Math.hypot(dx, dy) < G.blickMinWelt) { schliesse(); continue; }
       const soll = (Math.atan2(dy, dx) * 180) / Math.PI, ist = BLICK_SCHLUESSEL_WINKEL[jetzt.blick];
       const d = winkelDifferenz(soll, ist);
-      if (d > grenze) { if (!folge) { erstesT = reihe[i].t; stelle = `Bewegung ${Math.round(((soll % 360) + 360) % 360)} Grad, gezeigt ${ist} Grad`; } folge++; schlimmste = Math.max(schlimmste, d); }
+      // Gemischte Spuren (Grosse Staffel): Figuren ohne Diagonal-Streifen (Schluessel 0 bis 3) zeigen nur vier Richtungen und legen Diagonalen auf eine Achse (BLICK_8_AUF_4): bauartbedingt bis blickVierRichtungenGrad daneben.
+      const grenzeFigur = spur.blickGemischt && jetzt.blick < 10 ? Math.max(grenze, G.blickVierRichtungenGrad) : grenze;
+      if (d > grenzeFigur) { if (!folge) { erstesT = reihe[i].t; stelle = `Bewegung ${Math.round(((soll % 360) + 360) % 360)} Grad, gezeigt ${ist} Grad`; } folge++; schlimmste = Math.max(schlimmste, d); }
       else schliesse();
     }
     schliesse();
@@ -159,7 +172,8 @@ export function pruefeKamera(spur: SichtSpur): Befund[] {
   for (const e of spur.ereignisse) {
     if (!KONTAKT_ARTEN[e.art]?.kamera) continue;
     const dauerS = (e.dauerAnzS > 0 ? e.dauerAnzS : G.ereignisAnzS) / Math.max(1e-6, spur.ds);
-    const fenster = spur.bilder.filter((b) => b.t >= e.t + G.kameraSchonfristS && b.t <= e.t + dauerS);
+    const ab = e.kameraAbS != null ? e.kameraAbS : G.kameraSchonfristS;
+    const fenster = spur.bilder.filter((b) => b.t >= e.t + ab && b.t <= e.t + dauerS);
     if (!fenster.length) continue;
     let drin = 0, fehlt = "";
     for (const b of fenster) {
@@ -187,7 +201,7 @@ export function pruefeWeg(spur: SichtSpur): Befund[] {
     laufend.delete(id);
   };
   for (const b of spur.bilder) for (const l of b.laeufer) {
-    const draussen = l.dd != null && l.dd > G.wegToleranzM && l.sperre !== "raus" && l.sperre !== "sturz";
+    const draussen = l.dd != null && l.dd > G.wegToleranzM && l.sperre !== "raus" && l.sperre !== "sturz" && l.sperre !== "gang";
     if (draussen) { const s = laufend.get(l.id); if (s) { s.n++; s.max = Math.max(s.max, l.dd as number); } else laufend.set(l.id, { t: b.t, n: 1, max: l.dd as number }); }
     else meld(l.id, b.t);
   }
@@ -209,4 +223,5 @@ export function pruefeAlle(spur: SichtSpur): Record<PruefName, Befund[]> {
  * (und in docs/regeln/sicht-waechter.md). So bleibt kein Eintrag stehen, der nichts mehr schuetzt. Schluessel: `<disziplin>/<lauf>/<pruefung>`.
  */
 export const ERWARTET_ROT: Readonly<Record<string, string>> = Object.freeze({
+  "staffel-gross/liga/kamera": "Grosse Staffel, Saat 12, t=224,97 s: ein Ellbogen (Akteur 49 gegen Ziel 25) in einem Pulk mehr als eine Bildbreite abseits der Spitzengruppe bleibt ausser Bild, weil die Regie (84-05) in diesem Moment die Spitze und danach einen Fuehrungswechsel filmt (Wichtigkeit). Alle uebrigen Kontakte der drei Saaten sind im Bild. Behebung gehoert in die Regie-Prioritaet (Kontakt-Kamera), nicht in den Anschluss B1.",
 });

@@ -48,7 +48,7 @@
   const sgrGrenze=(v,a,b)=>v<a?a:(v>b?b:v);
   // Sichtbares Bild aus Leinwandgroesse und der rechten Kante des Rangturms (Pixel): `links`
   function sgrAnsicht(cw,ch,links){
-    const U=ch/1080, l=links==null?(24+1.5)*16*U:links;
+    const U=ch/1080*(sgz.zk||1), l=links==null?(24+1.5)*16*(ch/1080):links;
     return {cw,ch,U,links:l,mitteX:(l+cw)/2,visW:cw-l-cw*0.03,oben:1.1,unten:0.9,rechts:0.97};
   }
   function sgrNeu(ansicht,opt){
