@@ -7,6 +7,7 @@ import { resolveOwnerDisplayLabel } from "@/lib/foundation/team-control-settings
 import type { SaveSummary } from "@/lib/persistence/types";
 import { formatGermanDateTime } from "@/lib/utils/format-datetime";
 
+import { TEAM_COUNT_TOTAL } from "@/lib/season/league-split";
 import { Ico } from "./StartRahmen";
 import { OnlineRaumKarte, type OnlineRaumProps } from "./OnlineRaumKarte";
 import { RegelstandListe } from "./RegelstandListe";
@@ -263,7 +264,7 @@ export function SpielstaendeSicht(p: SpielstaendeSichtProps) {
                           ) : (
                             <span className="sm-bes">
                               <b className="sm-c">{menschen} bei Menschen</b>
-                              <b className="sm-k">KI {Math.max(0, 32 - menschen)}</b>
+                              <b className="sm-k">KI {Math.max(0, TEAM_COUNT_TOTAL - menschen)}</b>
                             </span>
                           )}
                         </td>

@@ -37,7 +37,10 @@ const BILDER: Record<string, string> = {
 };
 
 /** Maps, die der Reiter „Spielen“ Schritt für Schritt abspielen kann (apps/kartenschmiede/kampagnen). */
-const SPIELMODUS_MAPS = ["moosgrab/map1.json", "moosgrab/map2.json", "moosgrab/map3.json", "moosgrab/map4.json", "moosgrab/map5.json"];
+export const SPIELMODUS_MAPS = ["moosgrab/map1.json", "moosgrab/map2.json", "moosgrab/map3.json", "moosgrab/map4.json", "moosgrab/map5.json"];
+
+export const ladeSpielmodusMaps = (): unknown[] =>
+  SPIELMODUS_MAPS.map(datei => JSON.parse(fs.readFileSync(path.join(QUELLE, "kampagnen", ...datei.split("/")), "utf8")));
 
 const lies = (...teile: string[]) => fs.readFileSync(path.join(QUELLE, ...teile));
 const alsDataUri = (typ: string, daten: Buffer) => `data:${typ};base64,${daten.toString("base64")}`;
@@ -68,7 +71,9 @@ export function baueKartenschmiedeSeite(modus: KartenschmiedeModus): { kopf: str
     skript(lies("vendor", "gelaende-symbole.js").toString("utf8")),
     skript(lies("szenarien-ui.js").toString("utf8")),
     skript(lies("spiel-motor.js").toString("utf8")),
-    skript(`window.SPIELMODUS_MAPS=${JSON.stringify(SPIELMODUS_MAPS.map(datei => JSON.parse(lies("kampagnen", ...datei.split("/")).toString("utf8"))))};`),
+    // Server: Maps kommen erst beim Öffnen des Reiters „Spielen“ über /api/kartenschmiede/maps (nicht in jeder Seite, nicht im Quelltext).
+    // Eigenständige Datei: eingebettet, weil es dort keinen Server gibt.
+    skript(`window.SPIELMODUS_MAPS=${modus === "server" ? "[]" : JSON.stringify(ladeSpielmodusMaps())};window.SPIELMODUS_MAPS_API=${modus === "server"};`),
     skript(lies("spiel.js").toString("utf8")),
     skript(lies("datenbank.js").toString("utf8")),
     skript(lies("charaktere.js").toString("utf8")),

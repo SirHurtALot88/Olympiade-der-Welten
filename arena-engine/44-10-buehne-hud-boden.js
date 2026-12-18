@@ -309,6 +309,9 @@
       // oben") exklusiv fuer Eiskunstlauf unter den acht Buehnen-Disziplinen gesetzt.
       : BB().duett
       ?(s)=>TEILNEHMER.filter(u=>u.side===s&&(u.aktuell??-1)>=0).length
+      // SHOWCASE DOPPELBUEHNE (S2): jeder Act tritt in genau einer Runde auf; gezaehlt werden die fertigen Auftritte (wie ohne Bloecke).
+      : (BB().showcase&&showcaseDoppelAktiv())
+      ?(s)=>TEILNEHMER.filter(u=>u.side===s&&u.aktuell+1>=u.runden.length).length
       // BUEHNE MEHR INHALT (29.11.): bei mehreren Bloecken zaehlt, wer die LAUFENDE Runde (bzw. den Gang) schon gezeigt hat.
       : bnBloecke(BB())>1
       ?(s)=>{ const N=bnBlockN(BB()), r=Math.max(0,...TEILNEHMER.map(u=>bnBlockVon(BB(),Math.max(0,u.aktuell??0))));
@@ -361,7 +364,8 @@
       const summe=(s)=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+wettessenAnzeigeSumme(u),0);
       document.getElementById("score").textContent=wettessenWuerstchenText(wettessenWuerstchen(summe(0)))+" : "+wettessenWuerstchenText(wettessenWuerstchen(summe(1)));
     } else {
-      const summe=(s)=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+u.summe,0);
+      // SHOWCASE DOPPELBUEHNE (S2): der Kopf zeigt die Publikum-Gunst (showcaseSeitenSumme, dieselbe Zahl wie Zwischenstand, Endstand und Buchung), sonst die Summe der Acts.
+      const summe=(s)=>BB().showcase?showcaseSeitenSumme(s):TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+u.summe,0);
       document.getElementById("score").textContent=summe(0)+" : "+summe(1);
     }
     if(BB().gauntlet){

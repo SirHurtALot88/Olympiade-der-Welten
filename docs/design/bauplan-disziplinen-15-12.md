@@ -60,6 +60,47 @@ Ein Baustein wird einmal gebaut, mit eigenem Stempel und Rückweg, und von allen
 
 Aus den Konzepten ergibt sich zusätzlich ein **Hallen-Kern**: Eishalle, Schachsaal, Festhalle, Kerker teilen Wände, Zuschauer, Jurypult, Strafbank. Er ist als Mockup-Kern aus dem Showcase kopiert worden; im Spiel gehört er in einen gemeinsamen Hüllen-Baustein (zu B5), damit nicht jede Halle neu gezeichnet wird.
 
+### B5 Bewegte Requisiten: Gebaut (Stand 18.12.)
+
+**Modul:** `arena-engine/11-04-requisit-zustand.js` (Etikett `kern`, in der Engine zwischen `// <hash-aus>` und `// </hash-aus>`, zählt also nicht zum Motor-Hash und lässt laufende Vorläufe gültig). Reine Anzeige: kein `rr()`, kein Spiel-RNG, keine Uhr im Modul, kein Zugriff auf Spieler- oder Läuferobjekte; das Requisit ist ein eigenes Objekt, das die Disziplin selbst hält. Streuwerte (Funkenflug, Splitter, Konfetti) kommen aus einer eigenen Ableitung aus Requisit-Id und Übergangsbeginn. Test: `tests/requisit-zustand.test.ts`.
+
+**Schnittstelle** (Zeit immer in ms der Uhr, die der Aufrufer übergibt):
+
+- `requisitNeu({id, art, zustand?, x, y, variante?})`: Art `hebel`, `tor`, `fallgitter`, `kurbel`, `wippe`, `pechfass`, `pappwand`; Zustand `zu`, `offen`, `kaputt`.
+- `requisitSchalte(req, ziel, jetzt)`: startet einen Übergang mit Dauer und Kurve aus der Tabelle `REQUISIT_ARTEN`; `false` bei unbekanntem, doppeltem oder gleichzeitigem Übergang; nur `kaputt` unterbricht einen laufenden Übergang.
+- `requisitPhase(req, jetzt)` liefert `{zustand, ziel, uebergang, phase, stellung, bildName, effekt}`: `phase` ist der Fortschritt des Übergangs 0..1 (in Ruhe 1), `stellung` der Stellwert 0..1 fürs Bild (Hebelwinkel, Torhub, Gitterhöhe), `bildName` der Dateiname ohne Endung unter `public/sprites/` oder `null`, wenn es noch kein Asset gibt. Ändert das Requisit nicht und darf in der Zeit auch rückwärts gefragt werden.
+- `requisitEffekt(art, uebergang, {boden?, fest?})`: reine Auswahl Laermring, Funken, Flamme, Staub, Eissplitter, Konfetti (`boden: "eis"` macht Staub zu Eissplittern, `fest: false` streicht Funken). `requisitEffektLauf(req, jetzt)` gibt dem Zeichner Effektname, Bild (`arena/fx_funken`, `fx_bodenstaub`, `fx_eisstaub`, `fx_konfetti`; Laermring und Flamme male der Zeichner selbst), Lebensdauer `t` 0..1 und die Teilchen.
+- Probe: `requisitProbeMauer()` lässt eine Pappwand (Segment 1) zu, dann kaputt gehen: heil, 380 ms Riss mit Konfetti, danach Trümmer (Bilder aus PR #2331 unter `arena/tdm/hindernis/pappwand_<0..2>_<heil|riss|truemmer>`). In keiner Disziplin verdrahtet.
+
+**So docken Disziplinen an:** Die Disziplin legt ihre Requisiten mit `requisitNeu` an (ein Feld oder eine Liste neben ihrem Zustand, nicht am Läufer), ruft `requisitSchalte` an der Stelle, an der das Ereignis ohnehin gebucht wird (Hebel gezogen, Wand getroffen), und fragt im Zeichnen je Bild `requisitPhase` und `requisitEffektLauf`. Die Wertung bleibt, wo sie ist: das Modul entscheidet nie, ob ein Tor offen ist, es zeigt nur, was die Rechnung schon entschieden hat (Bild = Wertung). Neue Arten oder Übergänge: eine Zeile in `REQUISIT_ARTEN`.
+
+**Was fehlt:** echte Assets je Requisit. Vorhanden sind nur die Pappwand (drei Zustände, drei Segmente), `arena/burg_tor` und `arena/falle_fass` (je nur der Zustand `zu`) und die Effekt-Blätter Funken, Bodenstaub, Eisstaub, Konfetti. Für Hebel, Fallgitter, Kurbel, Wippe, Tor offen/kaputt und Pechfass offen/kaputt gibt `bildName` `null`; sie kommen mit den Bildfolgen aus `docs/design/animierte-assets-ispy-takeshi-16-12.md`. Ebenso fehlen die Zeichner (Iso-Einhängepunkt über `kernPunkt`, Schatten, Tiefensortierung), Laermring und Flamme als Effektbild, und die Verdrahtung in Takeshi, Mini-DM, Battlefield, I-Spy.
+### B3 Gebaut (Stand 18.12.)
+
+Scheibe A5, **nur der Kern, keine Arena-Anbindung**: Standard aus, Wertung und Fingerabdruck bewegen sich nicht. Basketball, Hockey, TDM und Zeitfahren rechnen ihre eigene Puste weiter und sind nicht angefasst; vom Bestand sind nur Begriffe und Skala uebernommen (Vorrat = basis + AUSDAUER x jeAusdauer, 20 + 1,42 x AUSDAUER; Erholung 0,34 je Sekunde; Netto-Modell).
+
+| Datei | Inhalt |
+|---|---|
+| `lib/resolve/puste-kern.ts` | reiner Rechenkern, kein Zufall, keine Prozessvariable, kein Arena-Import |
+| `lib/resolve/puste-regel.ts` | Stempel `seasonState.pusteRegel`, Schalter `OLY_PUSTE` (Standard `alt` = aus, `an` = Kern aktiv), `pusteRegelFuer(gameState, matchdayId)`, `pusteKernAktivFuer(gameState, matchdayId)`; neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel |
+| `tests/puste-kern.test.ts`, `tests/puste-regel-stempel.test.ts` | Kern und Stempel |
+| Handstellen | `lib/data/olyDataTypes.ts`, `lib/game/neues-spiel-regelstand.ts`, `lib/persistence/save-repository.ts`, `lib/resolve/legacy-matchday-result-apply-service.ts`, `scripts/pruefe-saisonwechsel-stempel.ts`, `deploy/hetzner/docker-compose.yml`, `.env.example` |
+
+Schnittstelle (`PusteZustand = { vorrat, max, pause }`, Zustaende werden nie veraendert, jede Funktion gibt einen neuen oder denselben zurueck):
+
+- `erzeugePuste(ausdauer, p?)` gibt einen vollen Zustand; `pusteMaxVon(ausdauer, p?)` und `pusteErholungJeSek(ausdauer, p?)` rechnen Vorrat und Erholung.
+- `kosteAktion(zustand, kosten)`: zieht ab; reicht der Vorrat nicht, geht er auf 0 und `pause` wird true; in der Pause geschieht nichts. `darfAktion(zustand)` fragt vorher.
+- `erholeSchritt(zustand, dtSek, ausdauer, p?)`: Erholung je Zeitschritt (in der Pause mal 1,5); die Pause endet bei 25 % des Maximums (Mindesterholung).
+- `pusteAnzeige(zustand, p?)` gibt `{ anteil, prozent, stufe, farbe, text }` fuer den Balken (Stufen pause, leer, knapp unter 30 %, mittel, voll ab 75 %; Farben grau, rot, gelb, gruen).
+- Spielerwerte: `ausdauerAusWerten({ stamina })`, heute allein `stamina` (Attributname aus `PlayerGeneratorAttributes`). „Regeneration“ ist kein Attribut, es heisst nur die Bank-Erholung in `lib/fatigue`; die Erholung haengt deshalb ebenfalls an der AUSDAUER. Bringt eine Disziplin einen eigenen AUSDAUER-Sub-Skill mit, reicht sie dessen Wert direkt als `ausdauer` herein.
+- Alle Zahlen stehen in `PUSTE_PARAMETER_STANDARD` und sind Startwerte; je Disziplin kann ein eigenes `PusteParameter`-Rezept hereingereicht werden.
+
+**Andocken (jeweils spaeter, nach Chris' Ja und mit Abnahme):**
+
+- **Wettessen:** je Spieler ein `PusteZustand` aus `stamina`; Zugriff, Biss und Klauen rufen `darfAktion` und dann `kosteAktion` (Brocken mehr als Wurm); `erholeSchritt` in jedem Takt; in der Pause laesst die Figur Gerichte vorbeifahren (Teller zaehlen weiter, kein Ausscheiden, kein Abzug). Die Magenfuellung bleibt bei Health. Balken ueber `pusteAnzeige`.
+- **Climbing:** jeder Zug und jedes Seilhelfen kostet; leer heisst Rasten am Griff (Pause), Seil reissen ist eine eigene Regel und kein Puste-Ausgang. Der Canyon-Motor hat schon eine Reserve `K.res` (`arena-engine/65-01-climbing-canyon-zeichnen-hud.js`); der Anschluss ersetzt sie nur unter dem Stempel.
+- **Hockey-Wechsel und Spurt:** Wechsel nach Pause-Anteil, Spurt-Abschnitte kosten je Abschnitt; der Hockey-Feldspiel-Vorrat bleibt unberuehrt, der Kern liefert hier nur die Wechsel- und Abschnittsentscheidung.
+- Beim Andocken immer: Pp-Abweichung und rho messen, Stempel per `pusteKernAktivFuer(gameState, matchdayId)` abfragen, nie die Prozessvariable, Fingerabdruck als eigene Zeilen ausserhalb GESAMT.
 ### B4 Gebaut (Stand 18.12.)
 
 - **Datei:** `lib/resolve/pool-zusammensteller.ts`, Test `tests/pool-zusammensteller.test.ts`. Rein und deterministisch (kein `Math.random`, kein `process.env`, kein Stempel); nirgends angeschlossen, die bestehenden Zusammensteller (`strecken-abschnitte`, `takeshi-kurs`, `climbing-route`) bleiben unangetastet. Der Fingerabdruck der Wertung bewegt sich nicht.

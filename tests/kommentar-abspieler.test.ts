@@ -72,7 +72,7 @@ describe("Kommentar-Abspieler", () => {
     expect(tdm).toMatch(/kommentarTdmBeobachten\(\)/);
     expect(tdm).toMatch(/kommentarTdmMelden\(e,still,takt\)/);
     expect(tdm).toMatch(/kommentarTdmEnde\(\)/);
-    expect(modul).toMatch(/KOM_DISZIPLINEN=Object\.freeze\(\["time-trial","tdm"\]\)/);
+    expect(modul).toMatch(/KOM_DISZIPLINEN=Object\.freeze\(\["time-trial","tdm","staffel"\]\)/);
     // und in der zusammengesetzten Engine
     expect(lies("public/mockups/battle-mode.engine.js")).toContain("function kommentarEreignis(key,ctx)");
   });

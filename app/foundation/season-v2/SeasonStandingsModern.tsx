@@ -28,8 +28,9 @@ import {
   type SeasonDisciplineAreaId,
   type SeasonDisciplineKey,
 } from "@/lib/season/season-discipline-area-groups";
-import { LEAGUE_SIZE } from "@/lib/season/league-split";
+import { LEAGUE_SIZE, RELEGATION_COUNT } from "@/lib/season/league-split";
 import { BILANZ_KOPF, beschreibeBilanz, formatiereBilanz } from "@/lib/standings/standings-bilanz";
+import { formatPunkte } from "@/lib/standings/punkte-format";
 import {
   abstandZumFuehrer,
   baueVerlaufsLinien,
@@ -237,6 +238,13 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       duellMatrix?.get(teamId)?.get(SEASON_DISCIPLINE_KEY_TO_CATALOG_ID[key]) ?? null,
     [duellMatrix],
   );
+  /** Gibt es in der Matrix schon ein Staffel-Rennen mit der ganzen Liga (16 Teams, halbe Punkte)? Dann nennt die Legende die Leiter. */
+  const staffelInMatrix = useMemo(() => {
+    for (const jeDisziplin of duellMatrix?.values() ?? []) {
+      for (const zelle of jeDisziplin.values()) if (zelle.einsaetze.some((e) => (e.teams ?? 0) > 4)) return true;
+    }
+    return false;
+  }, [duellMatrix]);
   /** Der Zahlenwert einer Matrix-Zelle: Duellpunkte (ganzzahlig) oder, im Alt-Save, PPs. */
   const disziplinWert = useCallback(
     (z: Zeile, key: SeasonDisciplineKey): number | null =>
@@ -459,7 +467,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
 
   const abstandZelle = (z: Zeile) => {
     const a = abstandZumFuehrer(z, ligaDerZeile(z));
-    return <span className={`bc-t ssm-abst bc-delta ${a != null && a > 0 ? "bc-minus" : "bc-null"}`} data-bc-tip={a == null ? undefined : `${a} Pkt hinter dem Tabellenführer`}>{z.points == null ? "–" : a == null ? "–" : `−${ZAHL.format(a)}`}</span>;
+    return <span className={`bc-t ssm-abst bc-delta ${a != null && a > 0 ? "bc-minus" : "bc-null"}`} data-bc-tip={a == null ? undefined : `${formatPunkte(a)} Pkt hinter dem Tabellenführer`}>{z.points == null ? "–" : a == null ? "–" : `−${ZAHL.format(a)}`}</span>;
   };
 
   const bilanzZelle = (z: Zeile) => {
@@ -540,7 +548,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   const tabelle = (
     <BcPanel
       className="ssm-tafel"
-      titel={<HausZahl text={aktiveLiga === "gesamt" && hatLiga ? "Gesamt · Platz 1 bis 32" : aktiveLiga === "liga2" ? "Liga 2 · Tabelle" : hatLiga ? "Liga 1 · Tabelle" : "Tabelle"} />}
+      titel={<HausZahl text={aktiveLiga === "gesamt" && hatLiga ? `Gesamt · Platz 1 bis ${LEAGUE_SIZE * 2}` : aktiveLiga === "liga2" ? "Liga 2 · Tabelle" : hatLiga ? "Liga 1 · Tabelle" : "Tabelle"} />}
       kopfInhalt={<span className="ssm-pan-sub">{selectedSeasonLabel}</span>}
       aktionen={
         <BcSeg
@@ -574,8 +582,8 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         {hatLiga ? (
           <>
             <span><i className="ssm-leg ssm-leg--titel" /> Titel</span>
-            <span><i className="ssm-leg ssm-leg--aufstieg" /> Aufstieg (Liga 2, Plätze 1–3)</span>
-            <span><i className="ssm-leg ssm-leg--abstieg" /> Abstieg (Liga 1, Plätze 14–16)</span>
+            <span><i className="ssm-leg ssm-leg--aufstieg" /> Aufstieg (Liga 2, Plätze 1–{RELEGATION_COUNT})</span>
+            <span><i className="ssm-leg ssm-leg--abstieg" /> Abstieg (Liga 1, Plätze {LEAGUE_SIZE - RELEGATION_COUNT + 1}–{LEAGUE_SIZE})</span>
           </>
         ) : null}
         <span><BcMarke ton="gelb">DU</BcMarke> dein Team</span>
@@ -691,7 +699,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       <div className="ssm-matrix-legende" aria-hidden>
         {duellMatrix && matrixModus === "punkte" ? (
           <>
-            <span>Duellpunkte · Sieg 2 · Remis 1 · Niederlage 0 — Anteil der möglichen</span>
+            <span>Duellpunkte · Sieg 2 · Remis 1 · Niederlage 0{staffelInMatrix ? " · Staffel mit der ganzen Liga 4,5 bis 0,5 nach Platz" : ""} — Anteil der möglichen</span>
             <i className="ssm-stufe-4">alle</i><i className="ssm-stufe-3">mehr als die Hälfte</i><i className="ssm-stufe-2">Hälfte</i><i className="ssm-stufe-1">weniger</i><i className="ssm-stufe-0">keine</i>
           </>
         ) : (
@@ -703,7 +711,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         {naechsteDisziplinen.size > 0 ? <em className="ssm-matrix-legende__naechst">am nächsten Spieltag</em> : null}
         <span className="ssm-matrix-legende__leer">· = noch nicht gespielt</span>
       </div>
-      <table className="ssm-matrix" data-testid="ssm-matrix">
+      <table className={`ssm-matrix${matrixZeilen.length > 16 ? " ssm-matrix--dicht" : ""}`} data-testid="ssm-matrix">
         <thead>
           <tr>
             <th className="ssm-matrix__team">
@@ -759,8 +767,8 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
                         const zelle = duellZelle(z.teamId, key);
                         const stufe = anteilStufe(zelle);
                         return (
-                          <td key={key} className={`bc-t ssm-zelle${stufe == null ? "" : ` ssm-stufe-${stufe}`}`} data-bc-tip={zelle ? [`${SEASON_DISCIPLINE_LABELS[key]}: ${zelle.punkte} von ${zelle.moeglich} möglichen Punkten · Platz ${matrixRaenge[key]?.get(z.teamId) ?? "–"} in der Liga`, ...zelle.einsaetze.map((e) => einsatzZeile(e, teamNameVon))].join("\n") : `${SEASON_DISCIPLINE_LABELS[key]}: noch nicht gespielt`}>
-                            {zelle ? <>{zelle.punkte}<sup className="ssm-zelle__rang" data-testid="ssm-zelle-rang">{matrixRaenge[key]?.get(z.teamId) ?? ""}</sup></> : "·"}
+                          <td key={key} className={`bc-t ssm-zelle${stufe == null ? "" : ` ssm-stufe-${stufe}`}`} data-bc-tip={zelle ? [`${SEASON_DISCIPLINE_LABELS[key]}: ${formatPunkte(zelle.punkte)} von ${formatPunkte(zelle.moeglich)} möglichen Punkten · Platz ${matrixRaenge[key]?.get(z.teamId) ?? "–"} in der Liga`, ...zelle.einsaetze.map((e) => einsatzZeile(e, teamNameVon))].join("\n") : `${SEASON_DISCIPLINE_LABELS[key]}: noch nicht gespielt`}>
+                            {zelle ? <>{formatPunkte(zelle.punkte)}<sup className="ssm-zelle__rang" data-testid="ssm-zelle-rang">{matrixRaenge[key]?.get(z.teamId) ?? ""}</sup></> : "·"}
                           </td>
                         );
                       }
@@ -956,7 +964,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
                   optionen={ligaReiter.map((r) => ({
                     id: r.id,
                     label: r.titel,
-                    titel: `${r.titel}: ${r.id === "liga1" ? "Spitze" : "Aufstieg in Liga 1 bei den Plätzen 1 bis 3"}. Teams werden nur innerhalb ihrer Liga verglichen.`,
+                    titel: `${r.titel}: ${r.id === "liga1" ? "Spitze" : `Aufstieg in Liga 1 bei den Plätzen 1 bis ${RELEGATION_COUNT}`}. Teams werden nur innerhalb ihrer Liga verglichen.`,
                   }))}
                 />
                 {info ? <span className="ssm-liga-wahl__info">{info}</span> : null}
