@@ -118,8 +118,10 @@ export function PreisUeberblick({ rows, band, onOpen, onPick }: Props) {
   const viewRef = useRef(view);
   viewRef.current = view;
 
-  const lx = (v: number) => PAD.l + ((Math.log(v) - view.x0) / (view.x1 - view.x0)) * PW;
-  const ly = (v: number) => H - PAD.b - ((Math.log(v) - view.y0) / (view.y1 - view.y0)) * PH;
+  // Auf 2 Stellen gerundet: Math.log/exp liefert in Node und Browser in der letzten Stelle verschiedene Werte, das gab einen Hydration-Fehler.
+  const rund = (n: number) => Math.round(n * 100) / 100;
+  const lx = (v: number) => rund(PAD.l + ((Math.log(v) - view.x0) / (view.x1 - view.x0)) * PW);
+  const ly = (v: number) => rund(H - PAD.b - ((Math.log(v) - view.y0) / (view.y1 - view.y0)) * PH);
 
   /** Mausposition in SVG-Koordinaten. */
   function svgPoint(e: { clientX: number; clientY: number }) {
