@@ -11,6 +11,7 @@
  *  - Keine Rollen-Etiketten (Entscheidung 7).
  */
 import type { GameState, RosterEntry, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
+import { stufenSchwellenAusPool, type StufenSchwellenSpalte } from "@/lib/foundation/stufen-farbe";
 
 /** „Saison 2“ aus der Saison-Kennung (`season-2`); sonst der Name. Deutsch, wie die ganze App. */
 export function saisonText(seasonId: string | null | undefined, seasonName?: string | null): string {
@@ -201,6 +202,26 @@ export function zeitText(z: Pick<TransferZeile, "spieltag" | "phaseText" | "weg"
   if (p.includes("window") || p.includes("sell_phase") || p.includes("preseason") || p.includes("season_end")) return "Fenster";
   if (z.weg === "Verlängerung") return "Vertragsende";
   return z.spieltag != null ? `ST ${z.spieltag}` : "Fenster";
+}
+
+/**
+ * Farbskala der Transferzahlen (Chris, 18.12.): Vergleichsfeld sind ALLE gebuchten Wechsel der laufenden Saison in der Liga
+ * (nicht nur die Zeilen dieses Teams), Stufen wie überall 10/20/40/20/10 (`stufen-farbe.ts`). Reine Anzeige.
+ * `hoch` färbt den höchsten Wert am besten (Erlös, Marktwert), `tief` den niedrigsten (Kosten, Gehalt): dafür das Vorzeichen
+ * des Pools gedreht. Ohne mindestens fünf Vergleichswerte oder ohne Spreizung gibt es keine Farbe.
+ */
+export type TransferFarbSkala = { abloeseHoch: StufenSchwellenSpalte | null; abloeseTief: StufenSchwellenSpalte | null; gehaltTief: StufenSchwellenSpalte | null };
+
+export function transferFarbSkala(gameState: GameState): TransferFarbSkala {
+  const saisonId = gameState.season?.id;
+  const eintraege = (gameState.transferHistory ?? ([] as TransferHistoryEntry[])).filter((t) => t.seasonId === saisonId);
+  const abloesen = eintraege.filter((t) => t.transferType !== "contract_exit" && t.fee > 0).map((t) => t.fee);
+  const gehaelter = eintraege.filter((t) => t.salary > 0).map((t) => t.salary);
+  return {
+    abloeseHoch: stufenSchwellenAusPool(abloesen),
+    abloeseTief: stufenSchwellenAusPool(abloesen.map((w) => -w)),
+    gehaltTief: stufenSchwellenAusPool(gehaelter.map((w) => -w)),
+  };
 }
 
 export type TransferBilanz = {
