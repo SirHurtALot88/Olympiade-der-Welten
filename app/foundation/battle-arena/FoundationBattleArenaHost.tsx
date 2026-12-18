@@ -384,6 +384,7 @@ export default function FoundationBattleArenaHost({
     Map<string, Player["attributeSheetStats"]>
   >(() => new Map());
   const [ladeKader, setLadeKader] = useState(false);
+  const [galerieOffen, setGalerieOffen] = useState(false);
 
   // TESTARENA OHNE KAHLE FIGUREN (Chris, 16.12.): nur ohne Spieltag. Spieler ohne PixelLab-Figur werden gegen Spieler mit Figur aus
   // anderen Teams getauscht (arena-testfiguren.ts); deren Boegen werden mit nachgeladen. Der echte Spieltag-Kader bleibt unberuehrt.
@@ -1861,7 +1862,15 @@ export default function FoundationBattleArenaHost({
           <code>/mockups/battle-mode.html</code> — dort laufen weiterhin die
           beiden Beispielkader, ganz ohne Spielstand.
         </p>
-        <FoundationBattleArenaSpriteGallery />
+        {/* LADER (18.12.): die Galerie zieht rund 1.500 Bilder (alle Figuren, Portraits, Vorschauen) und stand der Arena im Netz im Weg
+            (Prüfer: Bühne erst nach ca. 45 s). Sie lädt deshalb erst auf Knopfdruck. */}
+        {galerieOffen ? (
+          <FoundationBattleArenaSpriteGallery />
+        ) : (
+          <button type="button" className="btn" data-testid="sprite-galerie-oeffnen" style={{ marginTop: 8 }} onClick={() => setGalerieOffen(true)}>
+            Sprite-Galerie öffnen (lädt alle Figuren)
+          </button>
+        )}
       </section>
     </>
   );

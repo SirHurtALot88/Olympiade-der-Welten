@@ -55,6 +55,14 @@
   let engineBildProbe=ENGINE_BILD_DIREKT?2:0;  // 0 offen, 1 laeuft, 2 lesbar, 3 gesperrt
   const engineBildWarte=[];                    // [Bild, URL] bis die Probe entschieden hat
   let engineBilderOffen=0;                     // gestartet, aber weder geladen noch gescheitert
+  // LADER (18.12., TDM Runde 2): Hintergrund-Bilder (Prio 2: die Baukasten-Blaetter SPRITES/B_SPRITES fuer ALLE Disziplinen, ueber 500 Dateien) laufen
+  // mit hoechstens ENGINE_HINTERGRUND_PARALLEL gleichzeitigen Abrufen, damit die Bilder des aktuellen Spiels (Prio 0/1: Buehne, Requisiten, Figuren)
+  // nicht hinter ihnen im Netz stehen. Wer sie braucht (Figur ohne PixelLab-Satz, andere Disziplin), stuft sie mit engineBilderHochstufen() hoch.
+  // Reine Anzeige (Bildabruf), nichts in Rechnung oder Spielstand.
+  const ENGINE_HINTERGRUND_PARALLEL=3;
+  const engineBildSchlange=[];                 // [Bild, URL] der noch nicht gestarteten Prio-2-Bilder
+  let engineHintergrundFrei=false;             // true = Hintergrund laeuft ohne Grenze (hochgestuft)
+  let engineHintergrundLaeuft=0;               // gestartete, noch offene Prio-2-Bilder
   // Alle gestarteten Bilder da (oder gescheitert): Messwerte, die aus Bildpixeln abgeleitet und
   // je Name zwischengespeichert werden, verwerfen — vor dem Laden gemessen waeren sie die
   // Rueckfallwerte (Figur transparent) und blieben es sonst fuer die ganze Sitzung. Danach ein
@@ -73,13 +81,27 @@
     try{ renderAll(); renderProfile(); }catch{}
     try{ if(!running)draw(); }catch{}
   }
-  function engineBildStarten(im,url){
+  function engineBildStarten(im,url,hintergrund){
     engineBilderOffen++;
+    if(hintergrund)engineHintergrundLaeuft++;
     let offen=true;
-    const fertig=()=>{ if(!offen)return; offen=false; if(--engineBilderOffen===0)engineBilderAngekommen(); };
+    const fertig=()=>{ if(!offen)return; offen=false; if(hintergrund)engineHintergrundLaeuft--; if(--engineBilderOffen===0&&!engineBildSchlange.length)engineBilderAngekommen(); if(hintergrund)engineBildPumpe(); };
     im.addEventListener("load",fertig);
     im.addEventListener("error",fertig);
     im.src=url;
+  }
+  // Startet Wartende der Hintergrund-Schlange, solange die Grenze es erlaubt (hochgestuft: alle).
+  function engineBildPumpe(){
+    while(engineBildSchlange.length&&(engineHintergrundFrei||engineHintergrundLaeuft<ENGINE_HINTERGRUND_PARALLEL)){
+      const [im,u]=engineBildSchlange.shift(); engineBildStarten(im,u,!engineHintergrundFrei);
+    }
+  }
+  // Hintergrund-Bilder gelten ab jetzt als gebraucht (Figur ohne PixelLab-Satz, Disziplin ausser TDM): alle ohne Grenze laden.
+  function engineBilderHochstufen(){ if(engineHintergrundFrei)return; engineHintergrundFrei=true; engineBildPumpe(); }
+  // Bild eines Hintergrund-Abrufs: mit Grenze in die Schlange (nach dem Hochstufen sofort).
+  function engineBildHintergrundStarten(im,url){
+    if(engineHintergrundFrei){ engineBildStarten(im,url,false); return; }
+    engineBildSchlange.push([im,url]); engineBildPumpe();
   }
   function engineBildProbeStarten(url){
     if(engineBildProbe!==0)return;
@@ -87,7 +109,7 @@
     const entscheide=(lesbar)=>{
       engineBildProbe=lesbar?2:3;
       const warte=engineBildWarte.splice(0);
-      if(lesbar){ for(const [im,u] of warte)engineBildStarten(im,u); }
+      if(lesbar){ for(const [im,u,hg] of warte){ if(hg)engineBildHintergrundStarten(im,u); else engineBildStarten(im,u); } }
       else { try{ console.warn("battle-mode.engine: Engine-Bilder unter "+((window.location&&window.location.protocol)||"?")+
         " nicht pixellesbar -- Figuren-Blaetter bleiben aus (Chromium: --allow-file-access-from-files)."); }catch{} }
     };
@@ -105,17 +127,20 @@
       p.src=url;
     }catch{ engineBildProbe=3; engineBildWarte.length=0; }
   }
-  function engineBild(wert){
+  function engineBild(wert,hintergrund){
     const im=new Image();
     if(typeof wert!=="string"||!wert)return im;
     if(wert.startsWith("data:")){ im.src=wert; return im; }
     const url=ENGINE_BILD_BASIS+wert;
-    if(engineBildProbe===2)engineBildStarten(im,url);
-    else if(engineBildProbe!==3){ engineBildWarte.push([im,url]); engineBildProbeStarten(url); }
+    if(engineBildProbe===2){ if(hintergrund)engineBildHintergrundStarten(im,url); else engineBildStarten(im,url); }
+    else if(engineBildProbe!==3){ engineBildWarte.push([im,url,!!hintergrund]); engineBildProbeStarten(url); }
     return im;
   }
   // Fuer den Anpfiff (spielLaeuft wartet wie auf die PixelLab-Figuren) und die Sonde figurenStand.
-  const engineBilderGeladen=()=>engineBilderOffen===0&&engineBildWarte.length===0;
+  // nurVordergrund: der Anpfiff wartet nicht auf Hintergrund-Bilder (laufende und wartende), solange sie nicht hochgestuft sind.
+  const engineBilderGeladen=(nurVordergrund)=>nurVordergrund&&!engineHintergrundFrei
+    ?(engineBilderOffen-engineHintergrundLaeuft===0&&!engineBildWarte.some(w=>!w[2]))
+    :(engineBilderOffen===0&&engineBildWarte.length===0&&engineBildSchlange.length===0);
   // ===================================================================================
   // SPRITES.
   //
@@ -147,7 +172,7 @@
     "schwarz": ["#000000", "#0a0a0a", "#141414", "#1f1f1f", "#2b2b2b", "#3a3a3a"]};
   const RAMPE=HAUT.light.map(h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);
   const sprBild={}, sprGefaerbt={};
-  for(const k in SPRITES)sprBild[k]=engineBild(SPRITES[k]);
+  for(const k in SPRITES)sprBild[k]=engineBild(SPRITES[k],true);
 
   // ===================================================================================
   // DER SPRITE-BAUKASTEN — die reichere Fassung aus dem eigenen Entwurf.
@@ -198,7 +223,7 @@
   const B_STOFF={"brown": ["#1d131e", "#411E05", "#4B2B13", "#62351C", "#744B30", "#996B4A"], "leather": ["#2b1c1d", "#311210", "#4B2B13", "#704325", "#75502D", "#9A6F37"], "walnut": ["#1d0f0e", "#3e2613", "#62351c", "#744b30", "#996b4a", "#a17c50"], "yellow": ["#301723", "#5F2F25", "#BA5B23", "#D99431", "#F3C03F", "#FFE360"], "tan": ["#3e2613", "#684415", "#986A20", "#B78C41", "#B7996A", "#CFC587"], "orange": ["#301723", "#5F1D1B", "#9C3F23", "#D75B1A", "#EF7E19", "#FFA749"], "rose": ["#1d131e", "#301723", "#562323", "#77372B", "#8A3D28", "#B05F3C"], "maroon": ["#1d131e", "#400B1F", "#551C22", "#682121", "#832121", "#AE424A"], "red": ["#1d131e", "#400B1F", "#651117", "#82171C", "#AB1E1E", "#CD2429"], "pink": ["#1d131e", "#54242E", "#6C3536", "#AE424A", "#C36072", "#E08080"], "lavender": ["#13112d", "#2B225A", "#402E82", "#7141B2", "#A966DD", "#D085ED"], "purple": ["#180716", "#13112D", "#261044", "#411357", "#621E78", "#813089"], "blue": ["#180716", "#281E41", "#322D6A", "#3C49AD", "#466AC9", "#61A0EF"], "navy": ["#180716", "#20102B", "#281E41", "#322D6A", "#3C49AD", "#466AC9"], "teal": ["#180716", "#1B2B47", "#0E4E72", "#156C99", "#0098B2", "#00CFDF"], "bluegray": ["#11150b", "#0B2B28", "#2E403A", "#315B49", "#557E85", "#79979D"], "forest": ["#09131d", "#07391D", "#0B1F25", "#0B2B28", "#134507", "#1B5502"], "green": ["#101820", "#192832", "#0B5C2F", "#214437", "#2F8136", "#64A42C"], "white": ["#281820", "#4D4A5D", "#958080", "#C4B59F", "#E5E6C7", "#FFFFFF"], "sky": ["#1a0d18", "#313148", "#586B90", "#9FBBCB", "#C6EEFD", "#FFFFFF"], "slate": ["#1d131e", "#31313E", "#4A5057", "#818B8B", "#B3AFA1", "#E5E6C7"], "gray": ["#0e0e18", "#201E2B", "#373340", "#585561", "#797580", "#A2A0A4"], "black": ["#000000", "#101414", "#1C2222", "#22282A", "#2A3034", "#4A5057"], "charcoal": ["#000000", "#130D14", "#1C2222", "#2A3034", "#4A5057", "#6E7675"]};
 
   const bBild={};
-  for(const k in B_SPRITES)bBild[k]=engineBild(B_SPRITES[k]);
+  for(const k in B_SPRITES)bBild[k]=engineBild(B_SPRITES[k],true);
 
   // Jede Kategorie hat ihre EIGENE Basisrampe: der Koerper liegt im Ton "light", das Haar
   // aber im Ton "orange", Metall in "steel", Stoff in seinem ersten Ton. Wer ueberall die
@@ -55399,6 +55424,19 @@
       r2.send();
     }catch(e){}
   }
+  // LADER (18.12., TDM Runde 2): "bereit" fuer den Anpfiff (spielLaeuft, 80-02): alle Buehnenbilder und Hindernisse da und der Boden-Atlas gebacken.
+  // null, wo nichts zu warten ist (andere Disziplin, Buehne nicht gemalt); sonst {bereit, gesamt, fertig}. Reine Anzeige und Wanduhr.
+  function tdmLadeStand(){
+    try{
+      if(disc!=="tdm"||!PIXEL_FIGUR_AKTIV||engineBildProbe!==2||!tdmBGemaltAktiv({disc:"tdm"}))return null;   // nur im Browser mit ladbaren Bildern (Node-Motor und Datei-Protokoll: nie warten)
+      tdmBBilderStart(); tdmHBilderStart();
+      const hn=Object.keys(tdmHSt.map), hf=hn.filter(n=>{ const im=tdmHSt.map[n]; return im&&im.complete; }).length;
+      const bildFertig=tdmBSt.fertig>=tdmBSt.gesamt;
+      const atlas=bildFertig?(tdmBAtlas()||tdmBSt.atlFehler[tdmBThemaId()]):null;
+      const gesamt=tdmBSt.gesamt+hn.length+1, fertig=Math.min(tdmBSt.fertig,tdmBSt.gesamt)+hf+(atlas?1:0);
+      return {bereit:bildFertig&&hf>=hn.length&&!!atlas, gesamt, fertig};
+    }catch(e){ return null; }
+  }
   const tdmBBild=(n)=>{
     const im=tdmBSt.map[n]; if(!(im&&im.complete&&im.naturalWidth>0))return null;
     const tn=tdmBThema().tint[n]; if(!tn)return im;
@@ -84984,6 +85022,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Wanduhr-Verzoegerung VOR dem ersten Tick: die Simulation tickt danach unveraendert, Quick-Sim
   // (schnellDurch) und Sonden laufen nicht durch spielLaeuft und warten nie.
   const FIGUREN_WARTE_MS=4000;
+  // TDM (Lader, 18.12.): dort zaehlen zusaetzlich die gemalte Buehne samt Atlas; die Wartezeit ist laenger (langsame Verbindung, Kaltstart), danach startet das Spiel trotzdem (nie haengen bleiben). Der Knopf zeigt den Fortschritt.
+  const TDM_LADE_WARTE_MS=45000;
   // SONDEN-SCHALTER (Opus-Review-Fund, 03.11.): sendungsrahmenAus() in scripts/lib/
   // arena-anpfiff.mjs versprach bisher "das alte, sofortige Verhalten", kannte dieses vierte
   // Wandzeit-Element aber nicht -- ein Skript, das nach sendungsrahmenAus() fest statt per
@@ -84994,16 +85034,30 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   let figurenWartenAn=true;
   function spielLaeuft(an,ohneFigurenWarten){
     // Seit Task #165 auch die ausgelagerten Engine-Bilder (SPRITES/B_SPRITES, s. engineBild()).
-    const bereit=()=>pixelFigurenAlleGeladen()&&kulisseGeladen()&&engineBilderGeladen()&&sgzAnschlussBereit();   // Staffel „Gross“: auch Boden und Requisiten der Welt (84-03), sonst immer true
+    // LADER (18.12.): die Hintergrund-Bilder (Baukasten aller Disziplinen) laufen nur noch gedrosselt; hier wird entschieden, ob dieses Spiel sie braucht
+    // (jede Disziplin ausser TDM, oder ein Kaempfer ohne PixelLab-Satz): dann alle ohne Grenze laden und darauf warten wie bisher. Sonst startet das TDM nur mit seiner Buehne und den Figuren.
+    const baukastenNoetig=()=>disc!=="tdm"||pixelFigurenFuerAnpfiff().some(n=>!PIXEL_FIGUR_AKTIV||!pixelFigurLaden(n));
+    const tdmOk=()=>{ const l=tdmLadeStand(); return !l||l.bereit; };
+    const bereit=()=>{ if(baukastenNoetig())engineBilderHochstufen(); return pixelFigurenAlleGeladen()&&kulisseGeladen()&&engineBilderGeladen(true)&&sgzAnschlussBereit()&&tdmOk(); };   // Staffel „Gross“: auch Boden und Requisiten der Welt (84-03), sonst immer true
     if(an&&figurenWartenAn&&!ohneFigurenWarten&&!running&&!anpfiffErfolgt&&!bereit()){
       if(figurenWarten)return;
       const start=wandMs(), meinDisc=disc;
-      const pb=document.getElementById("play"); if(pb)pb.textContent="Lade Figuren …";
+      // Fortschritt (nur TDM): geladene Buehnenbilder und Figuren-Grundposen in Prozent
+      const tdmLade=disc==="tdm"&&!!tdmLadeStand(), maxMs=tdmLade?TDM_LADE_WARTE_MS:FIGUREN_WARTE_MS;
+      const knopfText=()=>{
+        if(!tdmLade)return "Lade Figuren …";
+        const l=tdmLadeStand(); let g=l?l.gesamt:0, f=l?l.fertig:0;
+        if(PIXEL_FIGUR_AKTIV)for(const n of pixelFigurenFuerAnpfiff()){ g++; if(pixelGrundGeladen(n))f++; }
+        return "Lade Arena und Figuren … "+(g?Math.min(99,Math.floor(100*f/g)):0)+" %";
+      };
+      let letzterText=knopfText();
+      const pb=document.getElementById("play"); if(pb)pb.textContent=letzterText;
       figurenWarten=setInterval(()=>{
         // Abbruch: Instanz abgeloest, Disziplin gewechselt, oder jemand anderes (Quick-Sim,
         // Sofort-Start) hat das Spiel inzwischen selbst angepfiffen.
         if(!document.getElementById("cv")||cv.isConnected===false||disc!==meinDisc||running||anpfiffErfolgt){ clearInterval(figurenWarten); figurenWarten=null; return; }
-        if(bereit()||wandMs()-start>=FIGUREN_WARTE_MS){ clearInterval(figurenWarten); figurenWarten=null; spielLaeuft(true,true); }
+        if(bereit()||wandMs()-start>=maxMs){ clearInterval(figurenWarten); figurenWarten=null; spielLaeuft(true,true); return; }
+        if(tdmLade){ const t=knopfText(); if(t!==letzterText){ letzterText=t; const k=document.getElementById("play"); if(k)k.textContent=t; } }
       },60);
       return;
     }
@@ -85052,6 +85106,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // A4: Countdown nur beim ERSTEN Start dieses Spiels (nicht beim Fortsetzen nach Pause),
     // nur bei Tempo 1× (>=2× komplett uebersprungen) und nur, solange keine Sonde ihn
     // ausdruecklich abgeschaltet hat.
+    if(figurenWarten)return;   // LADER: waehrend "Lade ..." (bis 45 s beim TDM) startet ein zweiter Klick keinen weiteren Countdown
     const ritual=(!running&&!anpfiffErfolgt&&anpfiffCountdownAn&&speed<2)?anpfiffRitualVon(disc):null;
     if(ritual){ anpfiffCountdownStarten(ritual); return; }
     spielLaeuft(!running);

@@ -62,3 +62,11 @@
 .oly-hud-erlebnis .sb .kr-banner small{font:700 calc(.78*var(--r))/1.1 var(--zahl);letter-spacing:.14em;text-transform:uppercase;color:var(--warn)}
 .oly-hud-erlebnis .sb .kr-banner.verlaengerung{border-top-color:var(--gold);background:linear-gradient(90deg,rgba(243,181,74,.08),rgba(243,181,74,.24) 50%,rgba(243,181,74,.08))}
 .oly-hud-erlebnis .sb .kr-banner.verlaengerung small{color:var(--gold)}
+
+/* ---------- Runde 2 (18.12.): Rollen-Legende klein, Erklärung beim Darüberfahren ---------- */
+.oly-hud-erlebnis .hud.kr-legende.kompakt{position:relative;overflow:visible}
+.oly-hud-erlebnis .kr-legende.kompakt .kr-zeile{display:flex;align-items:center;gap:calc(.45*var(--r))}
+.oly-hud-erlebnis .kr-legende.kompakt .kr-kopf{margin:0 calc(.2*var(--r)) 0 0}
+.oly-hud-erlebnis .kr-legende.kompakt .kr-liste{display:none;position:absolute;left:0;bottom:calc(100% + .4*var(--r));width:100%;box-sizing:border-box;padding:calc(.5*var(--r)) calc(.7*var(--r));z-index:9;
+  background:var(--glas,rgba(10,12,18,.94));border:1px solid var(--linie-2);border-radius:calc(.5*var(--r));box-shadow:0 calc(.5*var(--r)) calc(1.4*var(--r)) rgba(0,0,0,.6)}
+.oly-hud-erlebnis .kr-legende.kompakt:hover .kr-liste,.oly-hud-erlebnis .kr-legende.kompakt:focus-within .kr-liste,.oly-hud-erlebnis .kr-legende.kompakt:focus .kr-liste{display:grid}

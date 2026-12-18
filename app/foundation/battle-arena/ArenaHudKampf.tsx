@@ -65,12 +65,17 @@ export function KampfRolleZelle({ roh }: { roh: string | null | undefined }) {
   );
 }
 
-/** Legende „Rollen · woran man sie erkennt“ (links unter den Karten, Mockup Szene 1). */
+/** Legende „Rollen“ (links unter den Karten): zu, nur die fünf Zeichen in einer Zeile; die Erklärung erscheint beim Darüberfahren (Runde 2: nahm vorher fast die halbe Spalte). */
 export function KampfRollenLegende() {
   return (
-    <div className="hud kr-legende glas" data-testid="arena-kampf-legende">
-      <div className="kr-kopf">Rollen · woran man sie erkennt</div>
-      <ul>
+    <div className="hud kr-legende kompakt glas" data-testid="arena-kampf-legende" tabIndex={0} aria-label="Rollen und woran man sie erkennt">
+      <div className="kr-zeile">
+        <span className="kr-kopf">Rollen</span>
+        {KAMPF_ROLLEN_REIHE.map((r) => (
+          <KampfRolleSymbol key={r.id} roh={r.id} />
+        ))}
+      </div>
+      <ul className="kr-liste">
         {KAMPF_ROLLEN_REIHE.map((r) => (
           <li key={r.id}>
             <KampfRolleSymbol roh={r.id} />

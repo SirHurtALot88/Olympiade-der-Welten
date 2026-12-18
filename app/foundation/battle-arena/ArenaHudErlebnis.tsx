@@ -1712,9 +1712,10 @@ export default function ArenaHudErlebnis({
               Zeiten <b className="t">{zeitInfo[0]}</b> : <b className="t">{zeitInfo[1]}</b>
             </span>
           ) : null}
-          {e1 ? (
+          {e1 && (!kampfAn || stand.done) ? (
             <span className="e1" title="Ergebnisskala E1: 0 bis 10 je Seite, aus dem Stand jetzt">
-              Stand als Ergebnis <b className="t">{e1[0]} : {e1[1]}</b>
+              {/* TDM (Runde 2): im Lauf steht nur ein Stand im Kopf (die Ausschaltungen), die Wertung erst im Endbild */}
+              {kampfAn ? "Wertung" : "Stand als Ergebnis"} <b className="t">{e1[0]} : {e1[1]}</b>
             </span>
           ) : null}
           {stand.done && wiedergabe === "heute" ? (
@@ -1728,7 +1729,8 @@ export default function ArenaHudErlebnis({
             </span>
           ) : null}
         </div>
-        <div className={`viz ${stand.zf && !istPod ? "zfb" : ""}`}>{viz}</div>
+        {/* TDM (Runde 2): die Rangfolge steht einmal, in den Karten (nach Impact); die Balken darunter wiederholten sie */}
+        {kampfAn ? null : <div className={`viz ${stand.zf && !istPod ? "zfb" : ""}`}>{viz}</div>}
         {kampfAn && formatBanner ? (
           <div className={`kr-banner ${kampfStand?.format?.phase ?? ""}`} data-testid="arena-kampf-banner" role="status">
             <b>{formatBanner.titel}</b>

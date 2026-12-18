@@ -300,6 +300,8 @@
   // Wanduhr-Verzoegerung VOR dem ersten Tick: die Simulation tickt danach unveraendert, Quick-Sim
   // (schnellDurch) und Sonden laufen nicht durch spielLaeuft und warten nie.
   const FIGUREN_WARTE_MS=4000;
+  // TDM (Lader, 18.12.): dort zaehlen zusaetzlich die gemalte Buehne samt Atlas; die Wartezeit ist laenger (langsame Verbindung, Kaltstart), danach startet das Spiel trotzdem (nie haengen bleiben). Der Knopf zeigt den Fortschritt.
+  const TDM_LADE_WARTE_MS=45000;
   // SONDEN-SCHALTER (Opus-Review-Fund, 03.11.): sendungsrahmenAus() in scripts/lib/
   // arena-anpfiff.mjs versprach bisher "das alte, sofortige Verhalten", kannte dieses vierte
   // Wandzeit-Element aber nicht -- ein Skript, das nach sendungsrahmenAus() fest statt per
@@ -310,16 +312,30 @@
   let figurenWartenAn=true;
   function spielLaeuft(an,ohneFigurenWarten){
     // Seit Task #165 auch die ausgelagerten Engine-Bilder (SPRITES/B_SPRITES, s. engineBild()).
-    const bereit=()=>pixelFigurenAlleGeladen()&&kulisseGeladen()&&engineBilderGeladen()&&sgzAnschlussBereit();   // Staffel „Gross“: auch Boden und Requisiten der Welt (84-03), sonst immer true
+    // LADER (18.12.): die Hintergrund-Bilder (Baukasten aller Disziplinen) laufen nur noch gedrosselt; hier wird entschieden, ob dieses Spiel sie braucht
+    // (jede Disziplin ausser TDM, oder ein Kaempfer ohne PixelLab-Satz): dann alle ohne Grenze laden und darauf warten wie bisher. Sonst startet das TDM nur mit seiner Buehne und den Figuren.
+    const baukastenNoetig=()=>disc!=="tdm"||pixelFigurenFuerAnpfiff().some(n=>!PIXEL_FIGUR_AKTIV||!pixelFigurLaden(n));
+    const tdmOk=()=>{ const l=tdmLadeStand(); return !l||l.bereit; };
+    const bereit=()=>{ if(baukastenNoetig())engineBilderHochstufen(); return pixelFigurenAlleGeladen()&&kulisseGeladen()&&engineBilderGeladen(true)&&sgzAnschlussBereit()&&tdmOk(); };   // Staffel „Gross“: auch Boden und Requisiten der Welt (84-03), sonst immer true
     if(an&&figurenWartenAn&&!ohneFigurenWarten&&!running&&!anpfiffErfolgt&&!bereit()){
       if(figurenWarten)return;
       const start=wandMs(), meinDisc=disc;
-      const pb=document.getElementById("play"); if(pb)pb.textContent="Lade Figuren …";
+      // Fortschritt (nur TDM): geladene Buehnenbilder und Figuren-Grundposen in Prozent
+      const tdmLade=disc==="tdm"&&!!tdmLadeStand(), maxMs=tdmLade?TDM_LADE_WARTE_MS:FIGUREN_WARTE_MS;
+      const knopfText=()=>{
+        if(!tdmLade)return "Lade Figuren …";
+        const l=tdmLadeStand(); let g=l?l.gesamt:0, f=l?l.fertig:0;
+        if(PIXEL_FIGUR_AKTIV)for(const n of pixelFigurenFuerAnpfiff()){ g++; if(pixelGrundGeladen(n))f++; }
+        return "Lade Arena und Figuren … "+(g?Math.min(99,Math.floor(100*f/g)):0)+" %";
+      };
+      let letzterText=knopfText();
+      const pb=document.getElementById("play"); if(pb)pb.textContent=letzterText;
       figurenWarten=setInterval(()=>{
         // Abbruch: Instanz abgeloest, Disziplin gewechselt, oder jemand anderes (Quick-Sim,
         // Sofort-Start) hat das Spiel inzwischen selbst angepfiffen.
         if(!document.getElementById("cv")||cv.isConnected===false||disc!==meinDisc||running||anpfiffErfolgt){ clearInterval(figurenWarten); figurenWarten=null; return; }
-        if(bereit()||wandMs()-start>=FIGUREN_WARTE_MS){ clearInterval(figurenWarten); figurenWarten=null; spielLaeuft(true,true); }
+        if(bereit()||wandMs()-start>=maxMs){ clearInterval(figurenWarten); figurenWarten=null; spielLaeuft(true,true); return; }
+        if(tdmLade){ const t=knopfText(); if(t!==letzterText){ letzterText=t; const k=document.getElementById("play"); if(k)k.textContent=t; } }
       },60);
       return;
     }
@@ -368,6 +384,7 @@
     // A4: Countdown nur beim ERSTEN Start dieses Spiels (nicht beim Fortsetzen nach Pause),
     // nur bei Tempo 1× (>=2× komplett uebersprungen) und nur, solange keine Sonde ihn
     // ausdruecklich abgeschaltet hat.
+    if(figurenWarten)return;   // LADER: waehrend "Lade ..." (bis 45 s beim TDM) startet ein zweiter Klick keinen weiteren Countdown
     const ritual=(!running&&!anpfiffErfolgt&&anpfiffCountdownAn&&speed<2)?anpfiffRitualVon(disc):null;
     if(ritual){ anpfiffCountdownStarten(ritual); return; }
     spielLaeuft(!running);
