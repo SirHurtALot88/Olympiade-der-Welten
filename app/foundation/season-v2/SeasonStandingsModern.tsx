@@ -937,7 +937,8 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       mitte={
         hatLiga ? (
           (() => {
-            // Eine Auswahl statt drei Kacheln. Teams werden nur innerhalb ihrer Liga verglichen (Chris, 16.12.).
+            // Ein Umschalter statt Dropdown oder zweiter Reiterzeile (Chris, 17./18.12.: höchstens Navigation links + eine
+            // Reiterzeile). Er stellt die ganze Seite auf die Liga um; Teams werden nur innerhalb ihrer Liga verglichen.
             const gewaehlt = ligaReiter.find((r) => r.id === aktiveLiga) ?? ligaReiter[0];
             const fuehrer = gewaehlt?.zeilen[0];
             const mein = eigene?.teamId && gewaehlt ? gewaehlt.zeilen.find((z) => z.teamId === eigene.teamId) : null;
@@ -947,23 +948,19 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
                 ? `Führt: ${fuehrer.teamCode ?? fuehrer.teamName} · ${zahl(fuehrer.points)} Punkte`
                 : null;
             return (
-              <label className="ssm-liga-wahl">
-                <span className="ssm-liga-wahl__kopf bc-gk">Liga</span>
-                <select
-                  className="ssm-liga-wahl__auswahl"
-                  value={aktiveLiga}
-                  onChange={(e) => setLiga(e.target.value as LigaAnsicht)}
-                  title="Liga 1: Spitze. Liga 2: Aufstieg in Liga 1 bei den Plätzen 1 bis 3. Teams werden nur innerhalb ihrer Liga verglichen."
-                  aria-label="Liga wählen"
-                >
-                  {ligaReiter.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.titel}
-                    </option>
-                  ))}
-                </select>
+              <div className="ssm-liga-wahl" data-testid="ssm-liga-wahl">
+                <BcSeg
+                  ariaLabel="Liga wählen"
+                  wert={aktiveLiga === "liga2" ? "liga2" : "liga1"}
+                  onWahl={(id) => setLiga(id)}
+                  optionen={ligaReiter.map((r) => ({
+                    id: r.id,
+                    label: r.titel,
+                    titel: `${r.titel}: ${r.id === "liga1" ? "Spitze" : "Aufstieg in Liga 1 bei den Plätzen 1 bis 3"}. Teams werden nur innerhalb ihrer Liga verglichen.`,
+                  }))}
+                />
                 {info ? <span className="ssm-liga-wahl__info">{info}</span> : null}
-              </label>
+              </div>
             );
           })()
         ) : null
