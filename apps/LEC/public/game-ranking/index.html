@@ -326,6 +326,7 @@ a.gname:hover .ext{color:var(--blue)}
 .ti{font-size:11px;color:var(--dim);font-weight:400}
 #tip{white-space:pre-line;max-width:340px!important;line-height:1.45}
 .sugbox{position:relative}
+.sugbox input[type=text]{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:7px 10px;color:var(--ink);font:inherit}
 .sugs{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;z-index:30;max-height:360px;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .sugs button{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:6px 10px;text-align:left;cursor:pointer}
 .sugs button:hover,.sugs button:focus{background:var(--panel3)}
@@ -920,6 +921,7 @@ function renderDetail(){const ord=compute();if(!state.game||!game(state.game))st
       <div class="card mt"><h2>Bearbeiten</h2><div class="edit">
         <label>Genre</label>${genreSelect('data-chg="genre" aria-label="Genre"',g.genre)}
         <label>Untergenre</label><select data-chg="sub" aria-label="Untergenre">${(SUBORDER[g.genre]||[]).map(k=>`<option value="${k}" ${subOf(g)===k?'selected':''}>${esc(SUBS[k].name)}${!g.sub&&subOf(g)===k?' (automatisch)':''}</option>`).join('')}</select>
+        <label>Spieldauer (Stunden)</label><input type="number" data-chg="dauer" value="${g.dauer??''}" min="1" max="2000" aria-label="Spieldauer in Stunden">
         <label>Getestet</label><input type="number" data-chg="testjahr" value="${g.testjahr??''}" min="1990" max="2100" aria-label="Testjahr">
         <label>Steam-Link oder App-ID</label><input type="text" data-chg="appid" value="${s&&s.appid?esc(s.appid):''}" placeholder="https://store.steampowered.com/app/…" aria-label="Steam-App-ID">
         <label>Koop</label><select data-chg="koopmodus" aria-label="Koop">${[['','kein Koop'],['online','Online-Koop'],['lokal','nur lokal']].map(([v,t])=>`<option value="${v}" ${(k&&k.modus||'')===v?'selected':''}>${t}</option>`).join('')}</select>
@@ -934,6 +936,8 @@ function renderDetail(){const ord=compute();if(!state.game||!game(state.game))st
         <dt>Release</dt><dd>${esc(s.release||'–')}</dd><dt>Early Access</dt><dd>${s.earlyAccess?'ja':'nein'}</dd>
         <dt>Preis</dt><dd>${esc(s.preis??'–')}${s.rabatt?` (−${esc(s.rabatt)} %)`:''}</dd><dt>Peak gestern</dt><dd>${s.spielerJetzt?fi(s.spielerJetzt):'–'}</dd>
         ${s.besitzer?`<dt>Besitzer (SteamSpy)</dt><dd>${esc(s.besitzer)}</dd>`:''}
+        ${preisBlock(g)?`<dt>Preisverlauf</dt><dd>${preisBlock(g)}</dd>`:''}
+        <dt>Gerät</dt><dd>${geraetChips(g)||'–'}</dd>
         <dt>Chris vs. Community</dt><dd>${prov(g)||p==null?'–':sg(total(g)-p)}</dd><dt>Stand</dt><dd>${esc(s.stand||'–')}</dd></dl>
         ${s.steamTags&&s.steamTags.length?`<div class="tags" style="margin-top:10px">${s.steamTags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}
         ${p!=null&&nrev(s)>=20&&p<D.profil.fit.steamSchwelle?`<p class="note" style="margin:10px 0 0"><b>Unter ${D.profil.fit.steamSchwelle} % auf Steam.</b> Als Empfehlung würdest du das nicht ernst nehmen.</p>`:''}
@@ -981,8 +985,9 @@ function renderKalib(){const all=offene();const open=all.filter(o=>isOpen(o.s)).
     </tbody></table></div>
     ${SAMPLE&&ov.length?`<div class="acts mt ${state.busy._bulk?'busy':''}"><button class="btn sm" data-act="bulk" data-v="${state.kalGenre}">Vorschläge für 8 Spiele aus ${esc(SG.name)} holen</button><span class="small">${ov.length} Spiele in diesem Untergenre noch ohne Vorschlag</span></div>`:''}</div>
   <div class="mt"><h2>Claude-Vorschläge</h2><p class="sub">Sortiert nach Größe der Abweichung. Der Spielname öffnet den Report.</p>
+    ${['offen','stark'].includes(state.inbox)?`<div class="acts"><button class="btn sm${state.fokus?' pri':''}" data-act="fokus">${state.fokus?'Einzeln abarbeiten: an':'Einzeln abarbeiten'}</button><span class="small">Tasten: <b>A</b> übernehmen · <b>B</b> behalten · <b>S</b> überspringen</span></div>`:''}
     <div class="controls">${chips('fInbox','Anzeigen',[['offen',`Offen (${open.length})`],['stark',`Starke Abweichung (${lists.stark.length})`],['fertig',`Entschieden (${done.length})`],['einig',`Einig (${lists.einig.length})`]],state.inbox,'inbox')}</div>
-    <div class="grid g2e" id="inbox" style="gap:0 14px">${cur.length?cur.slice(0,80).map(sugCard).join(''):'<p class="note">Hier ist gerade nichts.</p>'}</div>${cur.length>80?`<p class="small">${cur.length-80} weitere, erst diese abarbeiten.</p>`:''}</div>`;}
+    <div class="grid ${state.fokus&&['offen','stark'].includes(state.inbox)?'':'g2e'}" id="inbox" style="gap:0 14px">${cur.length?(state.fokus&&['offen','stark'].includes(state.inbox)?kalFokusListe(cur).slice(0,1):cur.slice(0,80)).map(sugCard).join(''):'<p class="note">Hier ist gerade nichts.</p>'}</div>${state.fokus&&['offen','stark'].includes(state.inbox)&&cur.length?`<p class="small">${kalFokusListe(cur).length} offen in dieser Ansicht${state.fokusSkip&&state.fokusSkip.size?`, ${state.fokusSkip.size} übersprungen`:''}.</p>`:''}${cur.length>80?`<p class="small">${cur.length-80} weitere, erst diese abarbeiten.</p>`:''}</div>`;}
 
 function wbarHtml(){return CATS().map(c=>`<div style="flex:${Math.max(c.gewicht,0.5)};background:${CATCOL[c.k]}" title="${c.name}: ${c.gewicht} %">${c.gewicht>=8?c.kurz+' ':''}${c.gewicht}</div>`).join('');}
 
@@ -1574,15 +1579,16 @@ function renderKoop(){compute();const F=state.koopF;if(!state.koopEnt)koopEntLad
   if(SERVER&&!state.fcDaten&&!state.fcLaedt&&!state.fcFehler)fcLaden(false);
   const alle=kandidaten();state.koopCtrlBekannt=alle.some(o=>o.fc.controller!==undefined&&o.fc.controller!==null);
   const st=o=>(koopStatus(o)||{}).status;
-  const bereiche={wunsch:o=>!st(o)&&o.fc.quellen.includes('wunsch'),forecast:o=>!st(o)&&!o.fc.quellen.includes('wunsch'),vorgemerkt:o=>st(o)==='vorgemerkt',abgehakt:o=>st(o)==='abgehakt',abgelehnt:o=>st(o)==='abgelehnt'};
+  const bereiche={abend:()=>false,wunsch:o=>!st(o)&&o.fc.quellen.includes('wunsch'),forecast:o=>!st(o)&&!o.fc.quellen.includes('wunsch'),vorgemerkt:o=>st(o)==='vorgemerkt',abgehakt:o=>st(o)==='abgehakt',abgelehnt:o=>st(o)==='abgelehnt'};
   const zahl=b=>alle.filter(bereiche[b]).length,gerankt=aktiv().filter(g=>g.koop&&g.koop.modus==='online').length;
   const kopf=`<div class="card dhead"><div class="big" style="color:var(--violet)">${zahl('vorgemerkt')}<small>VORGEMERKT</small></div><div><h2>Koop mit ${esc(CFG.meta.koopPartner)}</h2>
     <div class="small">Online-Koop-Spiele aus deiner Steam-Wishlist und dem Game Forecast, bewertet für ${esc(CFG.meta.koopPartner)} und dich. Vormerken für den nächsten Abend, ablehnen mit Gründen und für wen, damit die Liste dazulernt.${state.fcLaedt?' · <b>lädt Steam-Daten …</b>':''}${state.fcFehler?' · Steam nicht erreichbar':''}</div>
-    <div class="chips" style="margin-top:8px"><span class="l">Bereich</span>${[['wunsch','★ Wishlist-Koop'],['forecast','🔮 Forecast-Koop'],['vorgemerkt','Vorgemerkt'],['gerankt','Gerankt'],['abgehakt','Abgehakt'],['abgelehnt','Abgelehnt']].map(([k,t])=>fchip('koopF','fset','bereich',k,`${t} <span class="small">${k==='gerankt'?gerankt:zahl(k)}</span>`,F.bereich===k)).join('')}</div>
-    ${F.bereich==='gerankt'?'':`<div class="chips" style="margin-top:6px"><span class="l">Release</span>${[['alle','alle'],['erschienen','erschienen'],['kommend','kommt noch']].map(([k,t])=>fchip('koopF','fset','zeit',k,t,F.zeit===k)).join('')}${fchip('koopF','fbool','ctrl','1','🎮 Nur mit Controller',F.ctrl,'Nur Spiele mit voller Controller-Unterstützung laut Steam')}</div>
+    <div class="chips" style="margin-top:8px"><span class="l">Bereich</span>${[['wunsch','★ Wishlist-Koop'],['forecast','🔮 Forecast-Koop'],['vorgemerkt','Vorgemerkt'],['abend','🎮 Koop-Abend'],['gerankt','Gerankt'],['abgehakt','Abgehakt'],['abgelehnt','Abgelehnt']].map(([k,t])=>fchip('koopF','fset','bereich',k,`${t}${k==='abend'?'':` <span class="small">${k==='gerankt'?gerankt:zahl(k)}</span>`}`,F.bereich===k)).join('')}</div>
+    ${F.bereich==='gerankt'||F.bereich==='abend'?'':`<div class="chips" style="margin-top:6px"><span class="l">Release</span>${[['alle','alle'],['erschienen','erschienen'],['kommend','kommt noch']].map(([k,t])=>fchip('koopF','fset','zeit',k,t,F.zeit===k)).join('')}${fchip('koopF','fbool','ctrl','1','🎮 Nur mit Controller',F.ctrl,'Nur Spiele mit voller Controller-Unterstützung laut Steam')}</div>
     <div class="chips" style="margin-top:6px"><span class="l">Sortieren</span>${[['tipp','Koop-Tipp'],['ramona','Für '+CFG.meta.koopPartner],['chris','Für dich'],['hype','Hype'],['datum','Release']].map(([k,t])=>fchip('koopF','fset','sort',k,esc(t),F.sort===k)).join('')}</div>`}</div></div>`;
   const hinzu=SERVER?`<div class="card mt"><h2>Spiel zur Koop-Liste hinzufügen</h2><p class="sub">Name tippen, Spiel aus dem Steam-Shop wählen: es landet unter „Vorgemerkt“. Spiele aus deinem Ranking oder den Empfehlungen setzt du dort mit „👥 Zur Koop-Liste“ dazu.</p>
     <div class="sugbox"><input type="text" id="kName" placeholder="z. B. Breeder Protocol" autocomplete="off" aria-label="Spiel für die Koop-Liste suchen"><div class="sugs" id="kSugs" hidden></div></div></div>`:'';
+  if(F.bereich==='abend'){$('#main').innerHTML=kopf+koopAbend();return;}
   if(F.bereich==='gerankt'){$('#main').innerHTML=kopf+koopGerankt();return;}
   if(!SERVER){$('#main').innerHTML=kopf+'<div class="card mt"><p class="sub">Wishlist- und Forecast-Koop kommen von deinem Server und laufen nur unter game-rankings.duckdns.org.</p></div>';return;}
   const sorts={tipp:o=>koopTipp(o),ramona:o=>ramonaFit(o).v,chris:o=>chrisKoopFit(o).v,hype:o=>hypeVon(o),datum:o=>o.fc.release?(o.fc.kommend?-o.fc.release:o.fc.release-9e9):-9e12};
@@ -1704,12 +1710,28 @@ async function sugPick(appid,name){$('#nName').value=name;$('#nSteam').value='ht
     $('#nGenre').value=genreAusTags(st.steamTags);}
   catch(e){state.neuSteam=null;pv.textContent='Steam-Daten gerade nicht abrufbar, das Spiel lässt sich trotzdem speichern.';}}
 
+/* Geräte-Hinweis (18.12.): Deck-Prüfung und Mac-Version aus dem Steam-Abruf, Spieldauer von Hand (g.dauer, Stunden) */
+const DECK_TXT={verifiziert:'Deck: verifiziert',spielbar:'Deck: spielbar',nicht:'Deck: nicht unterstützt',unbekannt:'Deck: ungeprüft'};
+const deckOk=g=>!!(g.steam&&(g.steam.deck==='verifiziert'||g.steam.deck==='spielbar'));
+const geraetChips=g=>{const s=g.steam;if(!s)return '';const d=s.deck||'unbekannt',c=d==='verifiziert'?'green':d==='spielbar'?'gold':d==='nicht'?'red':'mut';
+  return `<span class="tag" style="border-color:var(--${c});color:var(--${c})">${DECK_TXT[d]}</span>${s.mac?'<span class="tag" style="border-color:var(--green);color:var(--green)">Mac</span>':''}${g.dauer?`<span class="tag">${g.dauer} h</span>`:''}`;};
+/* Preisverlauf (18.12.): der nächtliche Steam-Lauf hängt je Spiel einen Punkt [Datum, Cent] an g.preisverlauf */
+const euro=c=>(c/100).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+function preisBlock(g){const v=Array.isArray(g.preisverlauf)?g.preisverlauf:[];if(!v.length)return '';
+  const jetzt=v[v.length-1][1],tief=v.reduce((m,x)=>x[1]<m[1]?x:m,v[0]),dat=d=>d.split('-').reverse().slice(0,2).join('.');
+  const tiefText=jetzt<=tief[1]&&v.length>1?'<b style="color:var(--green)">aktuell am Tiefpreis</b>':`Tief ${euro(tief[1])} am ${dat(tief[0])}.`;
+  let svg='';if(v.length>=2){const W=120,H=28,mx=Math.max(...v.map(x=>x[1])),mn=Math.min(...v.map(x=>x[1])),sp=mx-mn||1;
+    const pts=v.map((x,i)=>`${(i/(v.length-1)*(W-4)+2).toFixed(1)},${(H-3-(x[1]-mn)/sp*(H-6)).toFixed(1)}`).join(' ');
+    svg=` <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Preisverlauf" style="display:block;margin-left:auto;width:120px;height:28px"><polyline points="${pts}" fill="none" stroke="var(--gold)" stroke-width="1.6"/></svg>`;}
+  return `<div>${euro(jetzt)} · ${tiefText}</div><div>${svg}</div><div class="small">${v.length} Tag${v.length===1?'':'e'} beobachtet</div>`;}
 /* ============================ ALS NÄCHSTES ============================ */
 /* Chris 18.12.: „Was spiele ich jetzt?“ Drei Karten aus der eigenen, noch nicht gespielten Liste, nach Zweck gefiltert.
    „Andere zeigen“ geht durch die besten acht. Rein lesend, keine Wertung berührt. */
 function renderNext(){compute();const N=state.next=state.next||{zweck:'solo',runde:0};
   let pool=aktiv().filter(g=>prov(g)&&!g.doppelt);
   if(N.zweck==='koop')pool=pool.filter(g=>g.koop&&g.koop.modus==='online');
+  if(N.geraet==='deck')pool=pool.filter(deckOk);else if(N.geraet==='mac')pool=pool.filter(g=>g.steam&&g.steam.mac);
+  if(N.kurz)pool=pool.filter(g=>g.dauer&&g.dauer<=N.kurz);
   pool=pool.map(g=>({g,f:fit(g),p:pct(g.steam)})).filter(x=>x.p==null||x.p>=D.profil.fit.steamSchwelle||N.zweck==='koop')
     .sort((a,b)=>b.f.v-a.f.v||(b.p??0)-(a.p??0));
   const top=pool.slice(0,8),n=top.length;const pick=[];for(let i=0;i<Math.min(3,n);i++)pick.push(top[(N.runde*3+i)%n]);
@@ -1717,15 +1739,51 @@ function renderNext(){compute();const N=state.next=state.next||{zweck:'solo',run
     <div class="small" style="letter-spacing:1px;text-transform:uppercase">${['Erste Wahl','Alternative','Wildcard'][i]}</div>
     <div class="mcv" style="margin:8px 0">${coverHtml(g,false)}</div>
     <h2 style="margin:0">${esc(gname(g))}</h2>
-    <div class="small">${esc((SUBS[subOf(g)]||{}).name||"")}${x.p!=null?` · Steam ${f0(x.p)} %`:''}</div>
+    <div class="tags" style="margin:4px 0">${geraetChips(g)}</div><div class="small">${esc((SUBS[subOf(g)]||{}).name||"")}${x.p!=null?` · Steam ${f0(x.p)} %`:''}</div>
     <div style="margin:8px 0">${fitCell(g)}</div>
     <div class="tags">${warumHtml(g,{})}</div></div>`;};
   $('#main').innerHTML=`<div class="card"><h2>Was spiele ich als Nächstes?</h2>
     <p class="sub">Drei Vorschläge aus deinen Spielen, die du noch nicht gewertet hast, sortiert nach „Passt zu Chris“. Steam unter ${D.profil.fit.steamSchwelle} % fällt raus (außer im Koop).</p>
     ${chips('nZweck','Zweck',[['solo','Solo'],['koop','Online-Koop (mit Ramona oder Franky)']],N.zweck,'nzweck')}
+    ${chips('nGeraet','Gerät',[['pc','PC'],['deck','Steam Deck'],['mac','Mac']],N.geraet||'pc','ngeraet')}
+    ${chips('nDauer','Dauer',[['0','egal'],['30','bis 30 h'],['60','bis 60 h']],String(N.kurz||0),'ndauer')}
     <div class="acts"><button class="btn sm" data-act="nandere">Andere zeigen</button><span class="small">${n} Kandidaten in der engeren Wahl</span></div></div>
-    ${n?`<div class="g3 mt" style="display:grid;gap:14px">${pick.map(karte).join('')}</div>`:`<div class="card mt"><p class="sub">Keine Kandidaten für diesen Zweck.</p></div>`}`;}
+    ${n?`<div class="g3 mt" style="display:grid;gap:14px">${pick.map(karte).join('')}</div>`:`<div class="card mt"><p class="sub">Keine Kandidaten für diese Auswahl. Deck- und Mac-Angaben kommen mit dem nächsten nächtlichen Steam-Abruf, die Spieldauer trägst du im Spiel selbst ein.</p></div>`}`;}
 
+/* Kalibrierung einzeln abarbeiten (18.12.): ein Vorschlag nach dem anderen, per Taste A, B, S */
+const kalFokusListe=l=>{const sk=state.fokusSkip||new Set();const f=l.filter(o=>!sk.has(o.g.id+'.'+o.k));return f.length?f:l;};
+function kalTaste(e){if(state.tab!=='kalib'||!state.fokus||!['offen','stark'].includes(state.inbox)||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(/^(input|textarea|select)$/i.test(e.target.tagName)||state.edit)return;
+  const o=kalFokusListe(offene().filter(x=>isOpen(x.s)).filter(x=>state.inbox==='offen'||x.s==='stark').sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)))[0];if(!o)return;
+  const t=e.key.toLowerCase();
+  if(t==='a'){e.preventDefault();entscheide(o.g.id,o.k,'übernommen');}
+  else if(t==='b'){e.preventDefault();entscheide(o.g.id,o.k,'behalten');}
+  else if(t==='s'){e.preventDefault();(state.fokusSkip=state.fokusSkip||new Set()).add(o.g.id+'.'+o.k);render();}}
+document.addEventListener('keydown',kalTaste);
+/* ============================ KOOP-ABEND ============================ */
+/* Chris 18.12.: Bibliotheken von Chris und Ramona abgleichen (Server fragt Steam mit dem Schlüssel STEAM_WEB_API_KEY).
+   Gezeigt werden Spiele aus dem Ranking und dem Forecast mit Online-Koop: wer sie schon hat und was ein zweites Exemplar kostet. */
+function koopAbendLaden(){const st=state.abend=state.abend||{};if(st.laedt)return;st.laedt=true;
+  fetch('/api/ranking/bibliothek?chris='+encodeURIComponent(D.profil.steamId||'')+'&ramona='+encodeURIComponent(D.profil.ramonaSteamId||''),{credentials:'same-origin'})
+   .then(r=>r.json()).then(j=>{st.daten=j;}).catch(()=>{st.daten={fehler:'netz'};}).finally(()=>{st.laedt=false;st.geladen=true;if(state.tab==='koop'&&state.koopF.bereich==='abend')render();});}
+function koopAbend(){const st=state.abend=state.abend||{};if(!st.geladen&&!st.laedt)koopAbendLaden();
+  const eingabe=`<div class="sugbox" style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><input type="text" id="abRamona" value="${esc(D.profil.ramonaSteamId||'')}" placeholder="Ramonas Steam-Profil (Link, Name oder ID)" aria-label="Ramonas Steam-Profil" style="flex:1;min-width:220px"><button class="btn sm" data-act="abramona">Speichern und abgleichen</button></div>`;
+  const kopf=`<div class="card mt"><h2>Koop-Abend</h2><p class="sub">Welche Online-Koop-Spiele habt ihr schon, welche fehlen Ramona oder dir, und was kostet das zweite Exemplar? Beide Steam-Profile müssen „Spieldetails“ öffentlich haben.</p>${eingabe}`;
+  const d=st.daten;
+  if(!d)return kopf+'<p class="small">Hole die Bibliotheken von Steam …</p></div>';
+  if(d.fehler==='kein-schluessel')return kopf+'<p class="note">Auf dem Server fehlt der Steam-Web-API-Schlüssel (STEAM_WEB_API_KEY). Sobald er eingetragen ist, geht der Abgleich.</p></div>';
+  if(d.fehler)return kopf+'<p class="note">Der Abgleich hat gerade nicht geklappt. Versuch es später noch einmal.</p></div>';
+  const txt=(n,x)=>x.status==='ok'?`${n}: ${x.anzahl} Spiele`:x.status==='keine-id'?`${n}: kein Steam-Profil eingetragen`:x.status==='privat-oder-leer'?`${n}: Spieleliste nicht lesbar (Profil privat?)`:`${n}: Steam hat nicht geantwortet`;
+  const bekannt=new Map();for(const g of aktiv())if(g.steam&&g.steam.appid&&g.koop&&g.koop.modus==='online')bekannt.set(Number(g.steam.appid),{name:gname(g),preis:g.steam.preis,id:g.id});
+  for(const o of (state.fcObjs||[]))if(o.fc.koop==='online'&&!bekannt.has(o.fc.appid))bekannt.set(o.fc.appid,{name:o.fc.name,preis:o.fc.preis});
+  const liste=(ids,mitPreis)=>{const z=ids.filter(a=>bekannt.has(a)).map(a=>({a,...bekannt.get(a)}));
+    return z.length?`<div class="tags" style="gap:6px">${z.map(x=>`<span class="tag"${x.id?` data-act="open" data-id="${esc(x.id)}" style="cursor:pointer"`:''}>${esc(x.name)}${mitPreis&&x.preis?` · ${esc(x.preis)}`:''}</span>`).join('')}</div>`:'<p class="small">Nichts dabei.</p>';};
+  const ok=d.chris.status==='ok'&&d.ramona.status==='ok';
+  return kopf+`<p class="small">${esc(txt('Du',d.chris))} · ${esc(txt(CFG.meta.koopPartner,d.ramona))}</p></div>`+(ok?`
+   <div class="grid g2e mt"><div class="card"><h3 style="color:var(--green)">Ihr habt beide</h3>${liste(d.beide,false)}</div>
+   <div class="card"><h3 style="color:var(--gold)">Nur du, ${esc(CFG.meta.koopPartner)} fehlt es (Preis fürs zweite Exemplar)</h3>${liste(d.nurA,true)}</div>
+   <div class="card"><h3 style="color:var(--blue)">Nur ${esc(CFG.meta.koopPartner)}, dir fehlt es</h3>${liste(d.nurB,true)}</div></div>
+   <p class="small">Es erscheinen nur Online-Koop-Spiele aus deinem Ranking und dem Game Forecast; öffne den Forecast einmal, damit auch dessen Spiele gelistet werden.</p>`:'');}
 /* ============================ RAHMEN ============================ */
 function render(){renderTabs();if(!D.spiele.length&&!READONLY&&!booted){return;}
   /* Chris 12.12. („stabiler“): ein Fehler in einem Reiter macht nicht mehr die ganze Seite leer */
@@ -1748,11 +1806,15 @@ document.addEventListener('click',e=>{const a0=e.target.closest('a[href^="https:
   else if(a==='fcfokusaus'){state.fcFokus=null;render();}
   else if(a==='genre'){state.genre=v;state.page=0;render();}
   else if(a==='nzweck'){state.next=Object.assign(state.next||{},{zweck:v,runde:0});render();}
+  else if(a==='ngeraet'){state.next=Object.assign(state.next||{zweck:'solo'},{geraet:v,runde:0});render();}
+  else if(a==='ndauer'){state.next=Object.assign(state.next||{zweck:'solo'},{kurz:Number(v),runde:0});render();}
   else if(a==='nandere'){const N=state.next=state.next||{zweck:'solo',runde:0};N.runde++;render();}
   else if(a==='status'){state.status=v;state.page=0;render();}
   else if(a==='page'){state.page+=Number(v);renderRankTable();window.scrollTo({top:$('#rtbl').offsetTop-80});}
   else if(a==='sort'){state.sort=state.sort.k===v?{k:v,dir:-state.sort.dir}:{k:v,dir:v==='name'||v==='genre'?1:-1};state.page=0;renderRankTable();}
   else if(a==='ssort'){state.steamSort=state.steamSort.k===v?{k:v,dir:-state.steamSort.dir}:{k:v,dir:v==='name'?1:-1};render();}
+  else if(a==='abramona'){const i=$('#abRamona');D.profil.ramonaSteamId=i?i.value.trim():'';persistProfil();state.abend={};render();}
+  else if(a==='fokus'){state.fokus=!state.fokus;render();}
   else if(a==='inbox'){state.inbox=v;state.edit=null;render();}
   else if(a==='kalgenre'){state.kalGenre=v;render();}
   else if(a==='accept')entscheide(id,k,'übernommen');
@@ -1835,6 +1897,7 @@ document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.gw)
   else if(c==='koopmodus'){const m=el.value;g.koop=m?Object.assign({fun:null,design:null,notiz:''},g.koop||{},{modus:m}):null;persist(g.id,{koop:g.koop});render();}
   else if(c==='genre'){g.genre=el.value;g.sub=null;persist(g.id,{genre:g.genre,sub:null});render();}
   else if(c==='sub'){g.sub=el.value;persist(g.id,{sub:g.sub});toast(`<b>${esc(g.name)}</b> · Untergenre ${esc(SUBS[g.sub].name)}`);render();}
+  else if(c==='dauer'){g.dauer=el.value?Number(el.value):null;persist(g.id,{dauer:g.dauer});}
   else if(c==='testjahr'){g.testjahr=el.value?Number(el.value):null;persist(g.id,{testjahr:g.testjahr});}
   else if(c==='appid'){const idn=parseAppId(el.value);if(el.value&&!idn){toast('Das sieht nicht nach einem Steam-Link aus.');return;}
     if(!idn){g.steam=null;persist(g.id,{steam:null});}else if(!g.steam||g.steam.appid!==idn){g.steam={appid:idn,positiv:0,negativ:0,stand:'ausstehend'};g.steamOffen=true;persist(g.id,{steam:g.steam,steamOffen:true});
