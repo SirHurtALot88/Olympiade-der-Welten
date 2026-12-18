@@ -67,7 +67,10 @@ import {
   getSeasonDisciplineScheduleEntry,
   isViererPodDiscipline,
   MINI_DM_DISCIPLINE_ID,
+  STAFFEL_DISCIPLINE_ID,
 } from "@/lib/season/season-discipline-schedule";
+import { staffelGrossFuerPool } from "@/lib/resolve/staffel-format";
+import { istStaffelGrossGroesse } from "@/lib/standings/punkte-format";
 import { buildCircleRounds, getOpponentOf } from "@/lib/season/season-fixture-schedule";
 import { getLeagueTeamIds, isLeagueSplitActive, type LeagueTier } from "@/lib/season/league-split";
 
@@ -121,7 +124,11 @@ export type MiniDmPod = {
   leagueTier: LeagueTier | null;
   /** Welches der (bei Battle-Mode-Repeat) zwei Saison-Vorkommen der Disziplin dieser Pod bedient. */
   occurrenceInSeason: 1 | 2;
-  teamIds: [string, string, string, string];
+  /**
+   * Die vier Teams der Gruppe. AUSNAHME (18.12., Anschluss A der Grossen Staffel): bei der Staffel im Format „gross“ (`staffelFormat`)
+   * ist der Pod die GANZE Liga mit 16 oder 20 Teams (`STAFFEL_GROSS_GROESSEN`, `lib/resolve/staffel-format.ts`); jede andere Liga bleibt bei Vierergruppen.
+   */
+  teamIds: string[];
 };
 
 /** Disziplinneutraler Alias, s. `MiniDmPod`. */
@@ -268,7 +275,8 @@ function getBookedPods(gameState: GameState, matchdayId: string, disciplineId: s
   for (const row of gameState.seasonState.disciplineResults ?? []) {
     if (row.disciplineId !== disciplineId || !resultIds.has(row.matchdayResultId)) continue;
     const pod = row.miniDmPod;
-    if (pod && pod.teamIds.length === 4 && !byPodId.has(pod.podId)) {
+    // Vierergruppe; die Staffel im Format „gross“ buchte ein Rennen mit der ganzen Liga (16 Teams) und behaelt es.
+    if (pod && (pod.teamIds.length === 4 || (disciplineId === STAFFEL_DISCIPLINE_ID && istStaffelGrossGroesse(pod.teamIds.length))) && !byPodId.has(pod.podId)) {
       byPodId.set(pod.podId, pod.teamIds);
     }
   }
@@ -281,7 +289,7 @@ function getBookedPods(gameState: GameState, matchdayId: string, disciplineId: s
       matchdayId,
       leagueTier: splitActive ? gameState.seasonState.leagueByTeamId?.[teamIds[0]!] ?? null : null,
       occurrenceInSeason,
-      teamIds: [...teamIds] as [string, string, string, string],
+      teamIds: [...teamIds],
     }));
 }
 
@@ -390,10 +398,15 @@ export function getPodsForMatchday(
   // desselben Spieltags schon gebucht, spielt diese Disziplin in genau deren Gruppen -- auch wenn
   // die Partnerdisziplin noch nach der alten, disziplineigenen Losung gewertet wurde.
   const leit = findPodLeitDisziplin(gameState, matchdayId, disciplineId);
-  if (leit?.partnerDisciplineId) {
+  // STAFFEL „GROSS“ (18.12.): Liegen Pools mit genau 16 Teams bei eingeschaltetem Stempel vor, ist DIESE Liga EIN Pod (ein Rennen); die
+  // Partner-Kopplung gilt dann nicht (die Gruppen des Partners bleiben Vierergruppen), und ein Partner kopiert nie einen Gross-Pod.
+  const teamPools = getMiniDmTeamPools(gameState);
+  const grossPools = disciplineId === STAFFEL_DISCIPLINE_ID ? teamPools.filter((pool) => staffelGrossFuerPool(gameState, matchdayId, pool.teamIds.length)) : [];
+  if (leit?.partnerDisciplineId && grossPools.length === 0) {
     const partnerOccurrence = findPodDisciplineOccurrenceForMatchday(gameState, matchdayId, leit.partnerDisciplineId) ?? 1;
     const partnerGebucht = getBookedPods(gameState, matchdayId, leit.partnerDisciplineId, partnerOccurrence);
-    if (partnerGebucht.length > 0) {
+    // Hat der Partner (nur denkbar: Staffel gross) einen Pod mit der ganzen Liga gebucht, ist das kein Gruppenmuster fuer diese Disziplin.
+    if (partnerGebucht.length > 0 && partnerGebucht.every((pod) => pod.teamIds.length === 4)) {
       const partnerPraefix = `${podIdPraefix(leit.partnerDisciplineId)}:`;
       return partnerGebucht.map((pod) => ({
         ...pod,
@@ -409,11 +422,25 @@ export function getPodsForMatchday(
   const seedOccurrence = leit?.occurrenceInSeason ?? occurrenceInSeason;
   const pods: MiniDmPod[] = [];
 
-  for (const pool of getMiniDmTeamPools(gameState)) {
+  for (const pool of teamPools) {
     if (pool.teamIds.length < 4) {
       continue;
     }
     const tierLabel = pool.tier ?? "legacy-pool";
+    if (grossPools.includes(pool)) {
+      // Ein Rennen mit der ganzen Liga. Startreihenfolge (Massenstart-Raster) deterministisch gelost, damit kein Team dauerhaft vorn steht.
+      const teamIds = shuffleSeeded([...pool.teamIds].sort((a, b) => a.localeCompare(b)), `${saveId}:${seasonId}:${podSeedTeil(disciplineId)}:${tierLabel}:${matchdayId}:staffel-gross-v1`);
+      pods.push({
+        id: `${podIdPraefix(disciplineId)}:${seasonId}:${tierLabel}:${matchdayId}:0`,
+        disciplineId,
+        seasonId,
+        matchdayId,
+        leagueTier: pool.tier,
+        occurrenceInSeason,
+        teamIds,
+      });
+      continue;
+    }
     // Erst aus den Duell-Paaren des Spieltags (Spieltagsmodell-Kopplung, s. `getFixturePairsForPool`),
     // nur ohne passenden Spielplan die alte, vom Spielplan unabhaengige Permutation.
     const fixturePairs = getFixturePairsForPool(gameState, matchdayId, pool);
@@ -435,7 +462,7 @@ export function getPodsForMatchday(
         matchdayId,
         leagueTier: pool.tier,
         occurrenceInSeason,
-        teamIds: teamIds as [string, string, string, string],
+        teamIds,
       });
     });
   }

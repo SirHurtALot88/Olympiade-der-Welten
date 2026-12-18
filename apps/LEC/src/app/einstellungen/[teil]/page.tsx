@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db/client";
 import { listRecentImportBatches } from "@/lib/dashboard/queries";
 import { getAuthConfig } from "@/lib/auth/config";
 import { EinstellungenTeil } from "@/components/einstellungen/EinstellungenTeil";
+import { ladeProtokoll } from "@/lib/protokoll/lesen";
 import { istEinstellungsTeil } from "@/lib/einstellungsTeile";
 
 export const dynamic = "force-dynamic";
@@ -21,5 +22,6 @@ export default async function Page({ params }: { params: Promise<{ teil: string 
           windowTo: b.windowTo ? b.windowTo.toISOString() : null,
         }))
       : [];
-  return <EinstellungenTeil teil={teil} authEnabled={getAuthConfig().enabled} importBatches={importBatches} />;
+  const protokoll = teil === "protokoll" ? await ladeProtokoll(prisma) : { uebersicht: [], zeilen: [] };
+  return <EinstellungenTeil teil={teil} authEnabled={getAuthConfig().enabled} importBatches={importBatches} protokoll={protokoll} />;
 }

@@ -143,8 +143,17 @@
   // Motorzustand. Vor der allerersten Enthuellung (buehneZeiger===0) gilt der erste
   // Eintrag der Warteschlange als aktiv (er tritt als naechstes auf).
   function showcaseAktiver(){
+    // DOPPELBUEHNE (S2): der erste der zwei gleichzeitig auftretenden Acts (Heim vor Gast); die Liste aller steht in showcaseAktive().
+    const DP=showcaseDoppelPlan();
+    if(DP){ const g=DP.gruppen[showcaseDoppelGruppeIdx()]; return g?g.us[0]:null; }
     if(!buehneQueue.length)return null;
     return buehneQueue[buehneZeiger>0?buehneZeiger-1:0]||null;
+  }
+  // ALLE gerade Auftretenden: ein Act in der alten Talentshow, bis zu zwei (Heim, Gast) in der Doppelbuehne.
+  function showcaseAktive(){
+    const DP=showcaseDoppelPlan();
+    if(DP){ const g=DP.gruppen[showcaseDoppelGruppeIdx()]; return g?g.us.slice():[]; }
+    const a=showcaseAktiver(); return a?[a]:[];
   }
   // ZIELPOSITION je Teilnehmer: der Aktive in die Buehnenmitte, alle anderen in eine feste
   // Backstage-Spalte ihrer Seite (links Heim, rechts Gast) -- fester Index ueber
@@ -397,6 +406,9 @@
     // Ringlayout braucht.
     const NAECHER=(u,feld,ziel,tau)=>{ u[feld]+=(ziel-u[feld])*(1-Math.exp(-dt/tau)); };
     const aktiver=showcaseAktiver();
+    const aktive=showcaseAktive();
+    // DOPPELBUEHNE (S2): Gunst-Wechsel, Rundenbeginn und Rundenende melden (reine Anzeige aus dem gerechneten Plan).
+    if(showcaseDoppelPlan())showcaseDoppelTick();
     for(const u of TEILNEHMER){
       if(u.vizAct==null){
         u.vizAct=actVon(u).act;
@@ -423,7 +435,7 @@
       // gerade abgetreten ist, verliert seine Ueberschreibung im selben Frame wieder (kein
       // Nachleuchten der Requisite/Pose beim naechsten Auftritt eines anderen). Kein rr(),
       // reine Ableitung aus u.vizAct/BAU/istHeiler()/u.lunge (alles erlaubte Lesequellen).
-      const istAktiv=(u===aktiver);
+      const istAktiv=aktive.includes(u);
       // AUFTRITTS-JINGLE (TON_KATALOG.showcase.auftritt, PR S3): feuert an der STEIGENDEN
       // FLANKE "wird aktiv" (vor der allerersten Enthuellung zaehlt bereits der erste
       // Warteschlangeneintrag als aktiv, s. showcaseAktiver()-Kommentar, deshalb feuert der
@@ -517,9 +529,10 @@
         // BUEHNE MEHR INHALT (29.11.): das Urteil faellt am Ende JEDER Auftrittsrunde (bei einem Block = am Ende des Acts);
         // goldener Buzzer und Kategoriesieger bleiben beim letzten Durchgang (Endsumme), s. `endeAct` unten.
         const endeAct=u.aktuell+1>=art.rundenN;
-        if(bnLokal(art,u.aktuell)===bnBlockN(art)-1){
+        // DOPPELBUEHNE (S2): das Urteil faellt am Ende des Auftritts (= Rundenende), nicht alle fuenf Durchgaenge; die Trommel nur einmal je Runde.
+        if(showcaseDoppelPlan()?endeAct:bnLokal(art,u.aktuell)===bnBlockN(art)-1){
           u.vizUrteilSeit=buehneT;
-          sfx("showcase","trommel");
+          if(!showcaseDoppelPlan()||aktive[0]===u)sfx("showcase","trommel");
           // S-F3 (Jury-Spruch mit Standbezug, "Etiketten und Stimmen" Paket 2, 01.10.,
           // Klasse A): EIN Satz je Act, genau an dieser Kante (Act gerade fertig), ueber
           // feed() -- kein Punkt, kein Wuerfel, s. showcaseJurySpruch()-Kommentar oben.
@@ -581,6 +594,9 @@
 
   function zeichneShowcase(art){
     if(!TEILNEHMER.length)return;
+    // <hash-aus> S1 (18.12.): isometrische Buehne (46-07) mit Stempel arenaKern, sonst die flache Buehne darunter
+    if(showcaseIsoAktiv()){ showcaseIsoZeichnen(art); return; }
+    // </hash-aus>
     const aktiver=showcaseAktiver();
     const farbeVon=(u)=>u.side===0?css("--home"):css("--away");
     const schriftAn=(txt,x,y,farbe,groesse,gewicht)=>{
@@ -953,6 +969,9 @@
   // PHASE 2 SCHRITT 2 (06.12.): der Showcase-Block aus bauBuehne() (Auftrittsreihenfolge).
   // Aufruf dort als `if(art.showcase){ showcaseBuehneBauen(art); return; }` an derselben Stelle. Kein rr().
   function showcaseBuehneBauen(art){
+    // DOPPELBUEHNE (S2, 18.12.): zwei Acts je Runde gleichzeitig; die Durchgaenge je Spieler sind schon gerechnet (unveraendert), hier nur Reihenfolge, Rollen und Gunst.
+    showcaseDoppel=null;
+    if(showcaseRegelNeu()){ showcaseDoppelBauen(art); return; }
     // TALENTSHOW-AUFTRITTSREIHENFOLGE (PR S0, Talentshow-Konzept 17.09., Abschnitt 3.3/5):
     // wortgleich zum DUETT-Praezedenzfall direkt oberhalb, nur OHNE Fusion/Paarbildung --
     // in einer Talentshow tritt jeder Teilnehmer fuer sich auf, nicht als Paar. Schwaechste
@@ -1007,6 +1026,167 @@
     return;
   }
 
+
+  // ================== SHOWCASE: DOPPELBUEHNE (Scheibe S2, 18.12.) ==================
+  // Konzept docs/design/showcase-varianten-15-12.md Variante A, Bau docs/design/showcase-doppelbuehne-bau-18-12.md, Regel lib/resolve/showcase-regel.ts (Stempel `seasonState.showcaseRegel`,
+  // Schalter OLY_SHOWCASE, Umschlag `formatByDisciplineId.showcaseRegel`: nur der Rueckweg "alt" reist mit; ohne Feld rechnet der Motor die Doppelbuehne).
+  //
+  // WAS DIE REGEL TUT: je Runde stehen von jedem Team EIN Act gleichzeitig auf der Buehne (Heim links, Gast rechts); bei vollem Kader (k=6) sechs Runden zu 20 Durchgaengen im
+  // Abstand von 2 s (= 40 s je Runde, rund vier Minuten mit den Zwischenstand-Pausen). Jeder Spieler tritt in genau einer Runde auf (die Folge je Team wie in der alten Talentshow:
+  // schwaechste Eignung zuerst, der Star zuletzt; Runde r paart den r-ten beider Teams, in der letzten Runde stehen die beiden Besten gegeneinander). Bei k < 6 gibt es k Runden
+  // (nicht gestreckt), bei ungleich grossen Teams hat das kleinere in den letzten Runden keinen Act (dann zaehlt nur der andere).
+  // DIE DURCHGAENGE JEDES SPIELERS SIND UNVERAENDERT (dieselben rr()-Zuege im bestehenden Rezept, `u.runden`, `u.summe`): Einzelwertung, PP, Boxscore, rho und Pp je Spieler bewegen
+  // sich nicht. NEU ist nur das Mannschaftsergebnis, die PUBLIKUM-GUNST:
+  //   Gunst eines Durchgangs = Punkte des Acts (bestehendes Rezept: Charisma ueber GRUNDLAGE/PUBLIKUM, Spirit ueber GRUNDLAGE/NERVEN/AUSDAUER, ...) x (1 +- Ensemble-Zuschlag der Runde)
+  //   Ensemble-Zuschlag der Runde (Heim) = clamp(0,30 x (E_heim - E_gast), -0,08, +0,08), fuer den Gast das Negative: hoechstens +-8 % der Rundengunst.
+  //   E_team = Summe ueber die Ensemble-Mitglieder (Staerke - 0,5) / (k - 1); Staerke = (NERVEN + AUSDAUER) / 200 -- beides Kanaele des Rezepts, in denen Spirit (Matrix 16) und
+  //   Determination (14) sitzen; Helfer tragen nichts bei (ihre Wirkung kommt mit S3). Die Summe der Gunst ueber alle Runden ist die Publikum-Stimme, in S2 das Endergebnis
+  //   (in S4 kommt die Jury-Schlusswertung dazu); im Wertungsmodus "Solo-Duelle" zaehlt je Runde der Sieger der Rundengunst.
+  // ROLLEN sind eine Tendenz nach Attributen, nie eine Quote: wer nicht auftritt, ist je Runde Ensemble oder Helfer; die Neigung (Spirit und etwas Charisma zum Ensemble, Intelligenz,
+  // Geschick und Torment zur Buehnentechnik) ist die Wahrscheinlichkeit einer Hash-Entscheidung je Spieler und Runde (cypherHash, kein rr()).
+  // BILD = WERTUNG: das Ensemble steht ab Rundenbeginn im Ring von `SHOWCASE_DOPPEL.ringR` (1,35 m, hoechstens 1,6 m) um seinen Act (die Zeichnung in 46-07 liest dieselbe Konstante), nur
+  // dann gilt der Zuschlag; die Balken- und Rundenzahlen im Bild lesen showcaseGunstStand(), dieselbe Funktion wie Kopf, Zwischenstand, Endstand und Buchung.
+  // Messhebel window.__arena.showcaseRegel("alt"|"neu"|null); "alt" rechnet Zeichen fuer Zeichen die alte Talentshow (Schutzsumme SHOWCASE-ALT im Fingerabdruck).
+  let SHOWCASE_REGEL_EXPLIZIT=null;
+  function showcaseRegelNeu(){
+    if(SHOWCASE_REGEL_EXPLIZIT!=null)return SHOWCASE_REGEL_EXPLIZIT!=="alt";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.showcaseRegel;
+    return f!=="alt";
+  }
+  const SHOWCASE_DOPPEL=Object.freeze({
+    tickFaktor:2,            // ein Durchgangs-Paar dauert doppelt so lang wie ein Einzel-Durchgang (rundenDauer): 20 Paare = 40 s je Runde
+    ensSkala:0.30, ensGrenze:0.08,
+    ringR:1.35, ringMax:1.6, // Ensemble-Ring um den Act (Meter) und die Abstandsgrenze der Nahe-Regel
+    schwellePkt:6, schwelleAnteil:0.03   // ab diesem Vorsprung der Rundengunst gilt ein Fuehrungswechsel
+  });
+  let showcaseDoppel=null;
+  function showcaseDoppelPlan(){ return (buehneDisc==="showcase"&&showcaseDoppel)?showcaseDoppel:null; }
+  function showcaseDoppelAktiv(){ return !!showcaseDoppelPlan(); }
+  // Dauer eines Ticks: das Paar zweier Acts (bzw. der Einzelact einer ungleichen Runde) dauert zwei Einzel-Durchgaenge.
+  function showcaseTickFaktor(){ return showcaseDoppelPlan()?SHOWCASE_DOPPEL.tickFaktor:1; }
+  // Wie viele Warteschlangen-Eintraege der naechste Tick enthuellt (1 oder 2).
+  function showcaseDoppelGruppe(zeiger){
+    const DP=showcaseDoppelPlan(); if(!DP)return 1;
+    const gi=DP.gruppeVonIdx[zeiger]; if(gi==null)return 1;
+    return Math.min(DP.gruppen[gi].n,buehneQueue.length-zeiger);
+  }
+  // Index der Gruppe, die gerade auf der Buehne steht: vor dem Start die erste, in der Pause zwischen zwei Runden schon die naechste (sie laeuft ein), sonst die zuletzt enthuellte.
+  function showcaseDoppelGruppeIdx(){
+    const DP=showcaseDoppelPlan(); if(!DP||!DP.gruppen.length)return -1;
+    const z=buehneZeiger;
+    if(z<=0)return 0;
+    if(z<DP.queueLaenge&&buehneT<buehneBlockPauseBis)return DP.gruppeVonIdx[z];
+    return DP.gruppeVonIdx[Math.min(z,DP.queueLaenge)-1];
+  }
+  const showcaseEnsembleStaerke=(u)=>((u.NERVEN||0)+(u.AUSDAUER||0))/200;
+  // ROLLE ALS TENDENZ: Wahrscheinlichkeit fuers Ensemble aus Attributen, die Entscheidung ein fester Hash je Spieler und Runde.
+  function showcaseRolleWaehlen(u,runde){
+    const a=u.a||{};
+    const zug=(a.spirit||0)+0.25*(a.charisma||0);
+    const gegen=0.5*((a.intelligence||0)+(a.dexterity||0))+0.2*(a.torment||0);
+    const p=1/(1+Math.exp(-(zug-gegen-25)/18)); // Mitte 25: etwa die Haelfte Ensemble, die andere Helfer (Spirit zieht zum Ensemble, nie feste Quote)
+    const wurf=(cypherHash(u.id,31+runde*7)%1000)/1000;
+    return wurf<p?"ensemble":"helfer";
+  }
+  function showcaseDoppelBauen(art){
+    const D=SHOWCASE_DOPPEL;
+    const seiten=[0,1].map(seite=>TEILNEHMER.filter(x=>x.side===seite).sort((x,y)=>x.eig-y.eig));
+    const R=Math.max(seiten[0].length,seiten[1].length), N=art.rundenN;
+    buehneQueue=[];
+    const runden=[], gruppen=[], gruppeVonIdx=[], grenzen=new Map();
+    for(let r=0;r<R;r++){
+      const akt=[seiten[0][r]||null,seiten[1][r]||null];
+      // wer nicht auftritt: Ensemble oder Helfer (ohne eigenen Act im Team gibt es nichts zu verstaerken)
+      const rollen=[0,1].map(s=>seiten[s].filter(x=>x!==akt[s]).map(x=>({u:x,rolle:akt[s]?showcaseRolleWaehlen(x,r):"helfer"})));
+      const ens=[0,1].map(s=>{ const rest=Math.max(1,seiten[s].length-1);
+        return rollen[s].filter(x=>x.rolle==="ensemble").reduce((a,x)=>a+(showcaseEnsembleStaerke(x.u)-0.5),0)/rest; });
+      const tilt=(akt[0]&&akt[1])?Math.max(-D.ensGrenze,Math.min(D.ensGrenze,D.ensSkala*(ens[0]-ens[1]))):0;
+      const cumH=[], cumA=[], fuehrer=[], wechsel=[]; let h=0, a=0, f=null;
+      for(let t=0;t<N;t++){
+        const rh=akt[0]&&akt[0].runden[t], ra=akt[1]&&akt[1].runden[t];
+        h+=(rh?rh.punkte:0)*(1+tilt); a+=(ra?ra.punkte:0)*(1-tilt);
+        cumH.push(h); cumA.push(a);
+        const d=h-a, sw=Math.max(D.schwellePkt,D.schwelleAnteil*(h+a));
+        const neu=d>sw?0:d<-sw?1:f;
+        if(neu!==f&&f!=null)wechsel.push(t);
+        f=neu; fuehrer.push(f);
+      }
+      runden.push({r,akt,rollen,ens,tilt,cumH,cumA,fuehrer,wechsel});
+      const us=akt.filter(Boolean);
+      if(r>0)grenzen.set(buehneQueue.length,{block:r,doppel:true});
+      for(let t=0;t<N;t++){
+        const gi=gruppen.length;
+        gruppen.push({von:buehneQueue.length,n:us.length,runde:r,t,us});
+        for(const u of us){ gruppeVonIdx[buehneQueue.length]=gi; buehneQueue.push(u); }
+      }
+    }
+    buehneBlockGrenzen=grenzen.size?grenzen:null;
+    showcaseDoppel={runden,gruppen,gruppeVonIdx,grenzen,R,N,queueLaenge:buehneQueue.length,gemeldet:-1};
+  }
+  // DER GUNSTSTAND, gezeigt = gebucht: nur bereits enthuellte Durchgaenge zaehlen (Spoiler-Regel), nach `done` alle.
+  function showcaseGunstStand(){
+    const DP=showcaseDoppelPlan(); if(!DP)return null;
+    let h=0, a=0, aktuelleRunde=0;
+    const runden=DP.runden.map((pr)=>{
+      const u=pr.akt[0]||pr.akt[1];
+      const n=u?Math.max(0,Math.min(DP.N,(u.aktuell|0)+1)):0;
+      const rh=n>0?pr.cumH[n-1]:0, ra=n>0?pr.cumA[n-1]:0;
+      h+=rh; a+=ra;
+      if(n>0)aktuelleRunde=pr.r;
+      const fertig=n>=DP.N;
+      return {r:pr.r,n,h:rh,a:ra,fertig,fuehrer:n>0?pr.fuehrer[n-1]:null,sieger:fertig?(rh>ra?0:rh<ra?1:null):null,tilt:pr.tilt};
+    });
+    return {h,a,anteil:(h+a)>0?h/(h+a):0.5,seiten:[Math.round(h),Math.round(a)],runden,runde:aktuelleRunde,R:DP.R,N:DP.N};
+  }
+  // Der Stand fuer Kopf, Zwischenstand, Endstand und Buchung. Team-Score: die Gunst-Punkte beider Teams; Solo-Duelle: gewonnene Runden (Gleichstand einer Runde = 1/2).
+  function showcaseDoppelStand(modus){
+    const g=showcaseGunstStand(); if(!g)return null;
+    if(modus==="solo"){
+      let pa=0, pb=0; const paare=[];
+      for(const r of g.runden){ if(!r.fertig)continue; const w=r.h>r.a?1:r.h<r.a?0:0.5; pa+=w; pb+=1-w; paare.push([Math.round(r.h),Math.round(r.a),w]); }
+      return {a:pa,b:pb,text:fmtBrettpunkte(pa)+" : "+fmtBrettpunkte(pb),einheit:null,paare};
+    }
+    return {a:g.seiten[0],b:g.seiten[1],text:g.seiten[0]+" : "+g.seiten[1],einheit:"Gunst"};
+  }
+  // Seitensumme fuer die Stellen, die bisher die Summe der Acts lasen (Kopf, Kaderleiste, Endstand, Buchung): in der Doppelbuehne die Gunst, sonst genau die alte Summe.
+  function showcaseSeitenSumme(s){
+    const g=showcaseGunstStand();
+    if(g)return g.seiten[s];
+    return TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0);
+  }
+  // Rolle eines Spielers in der laufenden Runde: "act" | "ensemble" | "helfer" | null (keine Doppelbuehne).
+  function showcaseRolleVon(u){
+    const DP=showcaseDoppelPlan(); if(!DP)return null;
+    const g=DP.gruppen[showcaseDoppelGruppeIdx()]; if(!g)return null;
+    const pr=DP.runden[g.runde];
+    if(pr.akt[u.side===1?1:0]===u)return "act";
+    const e=pr.rollen[u.side===1?1:0].find(x=>x.u===u);
+    return e?e.rolle:null;
+  }
+  // Anzeige-Meldungen je Tick (Rundenbeginn, Gunst-Wechsel, Rundenende): Ticker und Ton, keine Wertung.
+  function showcaseDoppelTick(){
+    const DP=showcaseDoppelPlan(); if(!DP||buehneZeiger<=0)return;
+    const gi=DP.gruppeVonIdx[Math.min(buehneZeiger,DP.queueLaenge)-1];
+    if(gi==null)return;
+    while(DP.gemeldet<gi){
+      const g=DP.gruppen[++DP.gemeldet], pr=DP.runden[g.runde];
+      const name=(s)=>pr.akt[s]?pr.akt[s].n:"–";
+      if(g.t===0){
+        feed(0,"Runde "+(g.runde+1)+" von "+DP.R+": "+name(0)+" gegen "+name(1)+" — zwei Acts, eine Bühne.",false,undefined,"gunst");
+        sfx("showcase","auftritt");
+      }
+      if(pr.wechsel.includes(g.t)){
+        const f=pr.fuehrer[g.t];
+        feed(f,"Die Gunst kippt zu "+VEREIN[f].name+" (Runde "+(g.runde+1)+").",true,undefined,"gunstwechsel");
+        sfx("showcase","applaus");
+      }
+      if(g.t===DP.N-1){
+        const h=Math.round(pr.cumH[g.t]), a=Math.round(pr.cumA[g.t]), w=h>a?0:h<a?1:null;
+        feed(w==null?0:w,"Runde "+(g.runde+1)+(w==null?" bleibt unentschieden":" geht an "+VEREIN[w].name)+" ("+h+" : "+a+" Gunst).",false,undefined,"gunst");
+      }
+    }
+  }
+
   // ===================================================================================
   // SONDEN SHOWCASE (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
   // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
@@ -1022,6 +1202,16 @@
     // entscheidet ohnehin nirgends ein Gleichstand (nachgemessen, s.
     // docs/design/showcase-s0-geruest-17-09.md) -- innerhalb eines echten Spiels traegt
     // stepShowcase() das echte u.id ein, s. dort.
+    // DOPPELBUEHNE (S2): Messhebel der Regel ("alt" = die alte Talentshow, "neu" = Doppelbuehne, null = Umschlag/Standard) und Leseprobe des Plans.
+    showcaseRegel:(r)=>{ const vor=SHOWCASE_REGEL_EXPLIZIT; SHOWCASE_REGEL_EXPLIZIT=(r==="alt"||r==="neu")?r:null; return vor; },
+    showcaseDoppelProbe:()=>{
+      const DP=showcaseDoppelPlan(); if(!DP)return null;
+      return {R:DP.R,N:DP.N,gruppen:DP.gruppen.length,
+        runden:DP.runden.map(pr=>({r:pr.r,heim:pr.akt[0]?pr.akt[0].n:null,gast:pr.akt[1]?pr.akt[1].n:null,tilt:pr.tilt,
+          rollen:pr.rollen.map(l=>l.map(x=>({n:x.u.n,rolle:x.rolle}))),wechsel:pr.wechsel.slice(),
+          gunst:[Math.round(pr.cumH[DP.N-1]),Math.round(pr.cumA[DP.N-1])]})),
+        stand:showcaseGunstStand()};
+    },
     showcaseActProbe:(name)=>{
       const p=SQUAD.find(x=>x.n===name)||OPP.find(x=>x.n===name);
       if(!p)return null;

@@ -2,6 +2,7 @@ import { AI_MARKET_APPLY_CONFIRM_TOKEN } from "@/lib/ai/ai-market-plan-apply-con
 import { applyAiMarketPlanLocally } from "@/lib/ai/ai-market-plan-apply-service";
 import { applyAiManagerPlan, type AiManagerAction, type AiManagerActionType } from "@/lib/ai/ai-manager-apply-service";
 import { applyAiInjuryDepthTopup } from "@/lib/ai/ai-injury-depth-topup-service";
+import { applyAiMindestkader } from "@/lib/ai/ai-mindestkader-service";
 import { buildAiActionBreakdown } from "@/lib/ai/ai-action-breakdown";
 import { AI_PRESEASON_RUN_STALE_MS } from "@/lib/ai/ai-preseason-run-timing";
 import { AI_PICKS_RUN_CONFIRM_TOKEN } from "@/lib/ai/ai-picks-run-contract";
@@ -580,6 +581,9 @@ async function executeAiPreseasonBackgroundWork(input: {
     // whatever that pipeline already did) and is scoped to the same AI-only `kaufTeamIds` — see
     // lib/ai/ai-injury-depth-topup-service.ts for the injury signal / cheap-price / afford gating.
     const injuryDepthTopup = applyAiInjuryDepthTopup({ saveId, seasonId, aiTeamIds: kaufTeamIds });
+    // KI-MINDESTKADER (18.12., Stempel kiMindestkader): Ersatz bis Spitzenbedarf + 2, im Budget, nach dem Verletzungs-Topup,
+    // damit dessen Zukaeufe schon mitzaehlen. Siehe lib/ai/ai-mindestkader-service.ts.
+    const mindestkader = applyAiMindestkader({ saveId, seasonId, aiTeamIds: kaufTeamIds });
 
     /**
      * KEIN MINUS MEHR, WENN DAS FENSTER ZU IST.
@@ -660,13 +664,14 @@ async function executeAiPreseasonBackgroundWork(input: {
       aiTeamsCompleted: completedTeams,
       managerActionsApplied: managerResult.actions.filter((action) => action.applied).length,
       transferBuysApplied:
-        marktKaeufe + nachrundeKaeufe + injuryDepthTopup.playersBoughtTotal,
+        marktKaeufe + nachrundeKaeufe + injuryDepthTopup.playersBoughtTotal + mindestkader.playersBoughtTotal,
       transferSellsApplied: marktVerkaeufe + fensterVerkaeufe,
       warnings: [
         ...fensterNotizen,
         ...managerResult.warnings,
         ...marktWarnungen,
         ...injuryDepthTopup.warnings,
+        ...mindestkader.warnings,
         ...kreditNotizen,
         ...snapshotPatchNotiz,
       ],

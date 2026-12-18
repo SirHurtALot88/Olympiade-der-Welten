@@ -130,8 +130,7 @@
   // Teilnehmer (nicht nur fertige), weil u.summe ohnehin nur bereits enthuellte Durchgaenge
   // traegt. null, solange noch niemand einen Punkt enthuellt hat.
   function showcaseFuehrung(){
-    const heim=TEILNEHMER.filter(u=>u.side===0).reduce((s,u)=>s+(u.summe||0),0);
-    const gast=TEILNEHMER.filter(u=>u.side===1).reduce((s,u)=>s+(u.summe||0),0);
+    const heim=showcaseSeitenSumme(0), gast=showcaseSeitenSumme(1);
     if(heim===0&&gast===0)return null;
     return heim>=gast?0:1;
   }
@@ -155,6 +154,9 @@
     if(eiskunstlaufPublikumAn){ tonLoopStop(); eiskunstlaufPublikumAn=false; }
     if(ispyRaumAn){ tonLoopStop(); ispyRaumAn=false; }
     if(!showcasePublikumAn){ tonLoopStart("showcase"); showcasePublikumAn=true; }
+    // <hash-aus> S1 (18.12.): mit Stempel arenaKern zeichnet die isometrische Buehne (46-07); "alt" bleibt bei der flachen Buehne darunter
+    if(showcaseIsoAktiv()){ showcaseIsoBoden(); return; }
+    // </hash-aus>
     // KULISSE (Kulissen-Integration 07.11., s. scripts/baue-kulisse-buehnen.py): Theater, Festival-
     // buehne oder Zirkus aus der PixelLab-Szene, Buehnenkante auf der Rampe (H*0.86). Ersetzt Verlauf,
     // Vorhaenge, Rampenlicht und Publikums-Silhouetten; Fuehrungssaum und Jury-Pult bleiben.

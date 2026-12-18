@@ -418,6 +418,11 @@ function Spark({ werte, erwartung, farbe }: { werte: number[]; erwartung: number
 
 const FARBE: Record<HudZustand, string> = { fire: "#ff8a3c", kalt: "#7fb4e6", gut: "#62d394", schw: "#ff6058", norm: "#f4e6c4", wartet: "#66738a" };
 
+/** Große Staffel (Anschluss B1): Punkte wie formatPunkte, deutsches Komma, ganze Zahlen ohne „,0“ (4,5 / 4 / 3,5). */
+const grossPunkte = (v: number | null | undefined): string => (v == null ? "–" : Number.isInteger(v) ? String(v) : String(Math.round(v * 10) / 10).replace(".", ","));
+/** Große Staffel: der HUD-Streifen zeigt die ersten drei und das eigene Team (alle 16 stehen im Rangturm der Leinwand, voll im Blatt „Tabelle“). */
+const GROSS_STREIFEN_TOP = 3;
+
 export default function ArenaHudErlebnis({
   container,
   gameState,
@@ -1037,7 +1042,7 @@ export default function ArenaHudErlebnis({
     }
     // Stand und Ergebnis
     const zahlen = stand.seiten ?? parseStand(stand.stand);
-    const mass = hudWertungsMass(disc, stand.wertungsModus ?? modus, playerCount, istPod, stand.hockeyModus ?? (regel === "shootout" ? "shootout" : null), stand.basketballFormat ?? stand.gewichthebenFormat ?? stand.footballFormat ?? (regel === "goalline" ? "goalline" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : null), tdmSerieFuer(gameState, disc, matchdayId));
+    const mass = hudWertungsMass(disc, stand.wertungsModus ?? modus, playerCount, istPod, stand.hockeyModus ?? (regel === "shootout" ? "shootout" : null), stand.basketballFormat ?? stand.gewichthebenFormat ?? stand.footballFormat ?? (regel === "goalline" ? "goalline" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : stand.showcase ? "doppel" : null), tdmSerieFuer(gameState, disc, matchdayId));
     let e1: [number, number] | null = null;
     if (zahlen && !istPod) {
       const [a, b] = zahlen;
@@ -1281,6 +1286,7 @@ export default function ArenaHudErlebnis({
             ? stand.pod.teams.map((t) => ({ teamId: gameState.teams.find((x) => x.name === t.name)?.teamId ?? "", platz: t.platz, anzeige: t.anzeige || null })).filter((t) => t.teamId)
             : null,
           gebuchtZeigen: wiedergabe !== "heute",
+          punkteLeiter: stand.staffelGross?.punkteLeiter ?? null,
         },
       })
     : null;
@@ -1299,9 +1305,13 @@ export default function ArenaHudErlebnis({
   if (istPod) {
     const teams = stand.pod?.art === "mini-dm" ? null : stand.pod?.teams ?? null;
     const eigenerPodName = teamsById.get(ownTeamId ?? heimTeamId)?.name;
+    const grossStreifen = stand.staffelGross ?? null;
+    const podSortiert = teams
+      ? [...teams].sort((a, b) => (a.platz ?? 9) - (b.platz ?? 9)).filter((t, i) => !grossStreifen || i < GROSS_STREIFEN_TOP || (!!eigenerPodName && t.name === eigenerPodName))
+      : [];
     viz = teams ? (
-      <div className="pods">
-        {[...teams].sort((a, b) => (a.platz ?? 9) - (b.platz ?? 9)).map((t) => (
+      <div className={`pods ${grossStreifen ? "gross" : ""}`} data-gross={grossStreifen ? "1" : undefined} title={grossStreifen ? `Große Staffel · ${grossStreifen.teams} Teams, Runde ${grossStreifen.runde} von ${grossStreifen.runden}` : undefined}>
+        {podSortiert.map((t) => (
           <div key={t.seite} className={`podt ${t.platz === 1 ? "vorn" : ""} ${eigenerPodName && t.name === eigenerPodName ? "eigen" : ""} ${t.pct != null || t.info != null ? "mitbalken" : ""} ${t.raus ? "raus" : ""}`} style={t.farbe ? ({ ["--pod-farbe" as string]: t.farbe } as CSSProperties) : undefined}>
             <i className="t">{t.platz ?? "–"}.</i>
             <b>{t.name}</b>
@@ -1309,7 +1319,11 @@ export default function ArenaHudErlebnis({
             <span className="t">{t.raus ? "raus" : t.anzeige}</span>
             {t.pct != null ? (
               <>
-                <small className="pz">{t.ziel ?? 0} im Ziel{t.liga != null ? <em>+{t.liga} Pkt</em> : null}</small>
+                {grossStreifen ? (
+                  <small className="pz">{t.ueberrundet ? "überrundet" : t.ziel ? "im Ziel" : `Runde ${grossStreifen.runde}`}{t.liga != null ? <em>+{grossPunkte(t.liga)} Pkt</em> : t.ligaVorschau != null ? <em>{grossPunkte(t.ligaVorschau)} Pkt</em> : null}</small>
+                ) : (
+                  <small className="pz">{t.ziel ?? 0} im Ziel{t.liga != null ? <em>+{t.liga} Pkt</em> : null}</small>
+                )}
                 <u className="pb"><s style={{ width: `${t.pct}%` }} /></u>
               </>
             ) : null}
@@ -1328,6 +1342,32 @@ export default function ArenaHudErlebnis({
       </div>
     ) : (
       <div className="podleer">Vier-Ecken-Kampf · Punkte und Paarungen (Runde 1 bis 6): Tab halten</div>
+    );
+  } else if (stand.showcase) {
+    // SHOWCASE, DOPPELBUEHNE (Nachbesserung S2, 18.12.): eine Kachel je Runde (so viele wie die groesste Teamgroesse, nichts auf zwei Teams oder sechs Kacheln festgelegt): die beiden Acts und die Gunst der Runde,
+    // die laufende Runde live, noch nicht gespielte Runden leer. Reine Anzeige aus dem Motor-Lesestand (showcaseGunstStand, dieselbe Funktion wie Kopf und Buchung).
+    const sc = stand.showcase;
+    const kurz = (t: 0 | 1) => team(t)?.shortCode ?? (t ? "Gast" : "Heim");
+    viz = (
+      <div className={`pips ${sc.runden.length >= 5 ? "eng" : ""}`} data-testid="arena-hud-showcase-runden">
+        {sc.runden.map((r) => {
+          const pa = r.heim ? spieler.find((x) => x.seite === 0 && x.n === r.heim) : undefined;
+          const pb = r.gast ? spieler.find((x) => x.seite === 1 && x.n === r.gast) : undefined;
+          const kl = r.status === "offen" ? "offen" : r.status === "live" ? "live" : r.sieger === 0 ? "h" : r.sieger === 1 ? "g" : "";
+          const kopf = r.status === "live" ? `Runde ${r.r} · läuft` : r.status === "offen" ? `Runde ${r.r}` : r.sieger == null ? `Runde ${r.r} · remis` : `Runde ${r.r} · ${kurz(r.sieger)}`;
+          const titel = r.status === "offen" ? `Runde ${r.r}: ${r.heim ?? "–"} gegen ${r.gast ?? "–"} · noch nicht gespielt` : `Runde ${r.r}: ${r.heim ?? "–"} gegen ${r.gast ?? "–"} · Gunst ${r.gunst![0]} : ${r.gunst![1]}${r.status === "live" ? " (bisher gezeigt)" : r.sieger == null ? " · gleich" : ` · ${team(r.sieger)?.name ?? ""} gewinnt die Runde`}${r.ensemble[0] || r.ensemble[1] ? ` · Ensemble ${r.ensemble[0]} : ${r.ensemble[1]}` : ""}`;
+          return (
+            <div key={r.r} className={`pip ${kl}`} title={titel}>
+              <small>{kopf}</small>
+              <Por src={pa?.portrait ?? null} name={r.heim ?? "–"} />
+              <span className="n">{(r.heim ?? "–").split(" ")[0]}</span>
+              <span className="st t">{r.gunst ? `${r.gunst[0]} : ${r.gunst[1]}` : "– : –"}</span>
+              <span className="n r">{(r.gast ?? "–").split(" ")[0]}</span>
+              <Por src={pb?.portrait ?? null} name={r.gast ?? "–"} />
+            </div>
+          );
+        })}
+      </div>
     );
   } else if (stand.zf && stand.zf.reihe.length) {
     viz = <ZfRangband zf={stand.zf} />;
@@ -1638,14 +1678,14 @@ export default function ArenaHudErlebnis({
         </div>
       ) : null}
 
-      <div className={`hud sb glas ${stand.zf && !istPod ? "zf" : ""}`} data-testid="arena-hud-stand">
+      <div className={`hud sb glas ${stand.zf && !istPod ? "zf" : ""} ${stand.showcase ? "hoverfrei" : ""}`} data-testid="arena-hud-stand">
         {istPod ? (
           <div className="sbz pod">
             <div className="tm h">
               <Wappen teamId={ownTeamId ?? heimTeamId} kurz={teamsById.get(ownTeamId ?? heimTeamId)?.shortCode ?? ""} />
               <div>
                 <b>{teamsById.get(ownTeamId ?? heimTeamId)?.name}</b>
-                <small>Vierergruppe</small>
+                <small>{stand.staffelGross ? `Große Staffel · ${stand.staffelGross.teams} Teams` : "Vierergruppe"}</small>
               </div>
             </div>
             <div className="pt">{(() => { const eigen = teamsById.get(ownTeamId ?? heimTeamId)?.name; const t = stand.pod?.teams?.find((x) => x.name === eigen) ?? (eigen ? null : stand.pod?.teams?.find((x) => x.seite === 0)); return t?.platz ? `${t.platz}.` : ""; })()}</div>
@@ -1653,8 +1693,8 @@ export default function ArenaHudErlebnis({
             <div className="pt g">{stand.done ? "Ende" : stand.laeuft ? "live" : ""}</div>
             <div className="tm g">
               <div>
-                <b>Platz in der Gruppe</b>
-                <small>2 · 1 · 0 · 0 Ligapunkte</small>
+                <b>{stand.staffelGross ? "Platz in der Liga" : "Platz in der Gruppe"}</b>
+                <small>{stand.staffelGross ? (stand.staffelGross.punkteLeiter.length ? `${grossPunkte(stand.staffelGross.punkteLeiter[0])} bis ${grossPunkte(stand.staffelGross.punkteLeiter[stand.staffelGross.punkteLeiter.length - 1])} Ligapunkte` : "Runde " + stand.staffelGross.runde + " von " + stand.staffelGross.runden) : "2 · 1 · 0 · 0 Ligapunkte"}</small>
               </div>
             </div>
           </div>
@@ -1680,14 +1720,24 @@ export default function ArenaHudErlebnis({
           </div>
         )}
         <div className={`mass ${mass.art}`} title="Wertungsmaß dieser Disziplin (dieselbe Quelle wie Einsatzliste und Spielplan)" data-testid="arena-hud-mass">
-          <span className="mk">
-            <i>{mass.zeichen}</i>
-            {mass.marke}
-          </span>
+          {/* Doppelbühne (S2): die Erklärung nur per Hover am Etikett (eigener Hover statt `title`, damit sie auch im Bild steht); sonst unverändert */}
+          {stand.showcase && mass.erklaerung ? (
+            <span className="hov mkw" tabIndex={0} data-hover={mass.erklaerung} data-testid="arena-hud-showcase-etikett">
+              <span className="mk">
+                <i>{mass.zeichen}</i>
+                {mass.marke}
+              </span>
+            </span>
+          ) : (
+            <span className="mk" title={kampfAn ? `${mass.satz} ${mass.folge}`.trim() : undefined}>
+              <i>{mass.zeichen}</i>
+              {mass.marke}
+            </span>
+          )}
           {stand.zf?.rundfahrt ? (
             <ZfEtappenLeiste rf={stand.zf.rundfahrt} />
-          ) : (
-            <span className="satz" title={`${mass.satz} ${mass.folge}`.trim()}>
+          ) : kampfAn ? null : (
+            <span className="satz" title={mass.erklaerung ?? `${mass.satz} ${mass.folge}`.trim()}>
               {stand.zf && stand.einMass ? zfSatz(stand.zf, stand.done) : mass.satz}
               {mass.folge ? <b className="folge" data-testid="arena-hud-folge"> {mass.folge}</b> : null}
             </span>
@@ -1698,7 +1748,18 @@ export default function ArenaHudErlebnis({
               Zeiten <b className="t">{zeitInfo[0]}</b> : <b className="t">{zeitInfo[1]}</b>
             </span>
           ) : null}
-          {e1 ? (
+          {stand.showcase ? (
+            // Doppelbuehne: der echte Stand statt der Ergebnisskala E1 (die passte nicht zum Spielstand oben); gebuchtes Ergebnis erst, wenn es vorliegt
+            <span
+              className="e1 hov rechts"
+              tabIndex={0}
+              data-testid="arena-hud-showcase-stand"
+              data-hover={`Runden = gewonnene Runden (Gleichstand ½), Gunst = Summe der Publikum-Gunst aller bisher gezeigten Durchgänge. Der Spielstand oben zeigt ${(stand.wertungsModus ?? modus) === "solo" ? "die gewonnenen Runden" : "die Gunst-Summe"}.${stand.done && e1 ? " Das Ergebnis steht auf der Ergebnisskala E1 (0 bis 10 je Seite), wie gebucht." : ""}`}
+            >
+              Runden <b className="t">{stand.showcase.rundenSiege.map((v) => zahlText(v)).join(" : ")}</b> · Gunst <b className="t">{stand.showcase.gunst.join(" : ")}</b>
+              {stand.done && e1 ? <> · Ergebnis <b className="t">{e1[0]} : {e1[1]}</b></> : null}
+            </span>
+          ) : e1 ? (
             <span className="e1" title="Ergebnisskala E1: 0 bis 10 je Seite, aus dem Stand jetzt">
               Stand als Ergebnis <b className="t">{e1[0]} : {e1[1]}</b>
             </span>
@@ -1777,13 +1838,13 @@ export default function ArenaHudErlebnis({
       ) : null}
 
       {istPod ? (
-        <div className="hud rating pod glas" data-testid="arena-hud-rating-pod" aria-label="Vierergruppe live">
-          <span className="rt" title="In der Vierergruppe zählt die Platzierung des Teams; Impact je Spieler gibt es hier nicht">
-            <b>Vierergruppe</b>
-            <small>{stand.done ? "Endstand" : "live"}</small>
+        <div className="hud rating pod glas" data-testid="arena-hud-rating-pod" data-gross={stand.staffelGross ? "1" : undefined} aria-label={stand.staffelGross ? "Große Staffel live" : "Vierergruppe live"}>
+          <span className="rt" title={stand.staffelGross ? "In der Großen Staffel zählt der Platz in der ganzen Liga (16 Teams im Rangturm der Leinwand und im Blatt Tabelle); Impact je Spieler gibt es hier nicht" : "In der Vierergruppe zählt die Platzierung des Teams; Impact je Spieler gibt es hier nicht"}>
+            <b>{stand.staffelGross ? "Große Staffel" : "Vierergruppe"}</b>
+            <small>{stand.done ? "Endstand" : stand.staffelGross ? `Runde ${stand.staffelGross.runde} von ${stand.staffelGross.runden}` : "live"}</small>
           </span>
           {podZeile.length ? (
-            podZeile.map((t) => (
+            podZeile.filter((t, i) => !stand.staffelGross || i < GROSS_STREIFEN_TOP || t.eigen).map((t) => (
               <a
                 key={t.seite}
                 className={`rc pz ${t.eigen ? "eigen" : ""}`}
@@ -1794,7 +1855,7 @@ export default function ArenaHudErlebnis({
                 <i>{t.platz ?? "–"}</i>
                 <span>
                   <b>{t.name}</b>
-                  {t.liga != null ? <em className="t">{t.liga} Ligapunkte</em> : t.info ? <em>{t.info}</em> : null}
+                  {stand.staffelGross && t.liga == null && t.ligaVorschau != null ? <em className="t">{grossPunkte(t.ligaVorschau)} Ligapunkte{t.bilanz ? ` · ${t.bilanz}` : ""}</em> : t.liga != null ? <em className="t">{stand.staffelGross ? grossPunkte(t.liga) : t.liga} Ligapunkte</em> : t.info ? <em>{t.info}</em> : null}
                 </span>
                 <strong className="t">{t.anzeige}</strong>
               </a>
@@ -1805,7 +1866,8 @@ export default function ArenaHudErlebnis({
         </div>
       ) : null}
 
-      {!istPod && alle.length ? (
+      {/* Im Kampf (TDM, Mini-DM) stehen dieselben Zahlen schon in den Spielerkarten links und rechts: die untere Leiste entfaellt dort. */}
+      {!istPod && !kampfAn && alle.length ? (
         <div className="hud rating glas" data-testid="arena-hud-rating" aria-label="Impact-Rating beider Teams">
           {ratingGruppen.map((g) => (
             <div key={g.seite} className={`rg ${g.seite ? "g" : ""} ${g.eigen ? "eigen" : ""}`} data-testid={g.eigen ? "arena-hud-rating-eigen" : "arena-hud-rating-gegner"}>
@@ -2006,6 +2068,15 @@ export default function ArenaHudErlebnis({
     </>
   ) : null;
 
+  // „N gegen N“ im Endbild: im Spieltag zaehlt der Platz der Disziplin (`playerCount`); in der Testansicht (ohne Spieltag) steht dort der
+  // Standardwert der Disziplin (TDM: 3), gespielt wird aber mit dem vollen Kader -- also die Zahl der Figuren, die wirklich auf dem Feld standen.
+  const anzahlGespielt = (() => {
+    if (matchdayId != null) return playerCount;
+    const n0 = spieler.filter((x) => x.seite === 0).length;
+    const n1 = spieler.filter((x) => x.seite === 1).length;
+    return n0 > 0 && n0 === n1 ? n0 : playerCount;
+  })();
+
   const spielende = stand.done ? (
     <ArenaSpielende
       tafeln={!tafelnAus}
@@ -2022,7 +2093,7 @@ export default function ArenaHudErlebnis({
       zahlText={[zahlA, zahlB]}
       discName={disziplinName || disc}
       disc={disc}
-      formatText={[formatAnzeige?.kurzName ?? null, istPod ? "Vierergruppe" : playerCount ? `${playerCount} gegen ${playerCount}` : null].filter(Boolean).join(" · ") || null}
+      formatText={[formatAnzeige?.kurzName ?? null, istPod ? (stand.staffelGross ? "Große Staffel" : "Vierergruppe") : anzahlGespielt ? `${anzahlGespielt} gegen ${anzahlGespielt}` : null].filter(Boolean).join(" · ") || null}
       massMarke={{ zeichen: mass.zeichen, marke: mass.marke }}
       dauer={kampfStand?.format?.gespieltSek ? `${Math.floor(kampfStand.format.gespieltSek / 60)}:${String(kampfStand.format.gespieltSek % 60).padStart(2, "0")}` : /^\d+:\d{2}/.test(stand.uhr ?? "") ? stand.uhr.split(" ")[0]! : null}
       spieler={spieler}

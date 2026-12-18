@@ -311,6 +311,8 @@
       anker:f.anker?{x:f.anker.x,y:f.anker.y}:null,raunen:!!f.raunen,funken:!!f.funken})),
     // STAFFEL: Sonden und Messhebel stehen in 64-03-staffel-schritt-feier (`sondenStaffel()`, Phase 2 Schritt 3, 06.12.).
     ...sondenStaffel(),
+    // STAFFEL „GROSS“ (18.12., Anschluss B1): Sonden des sichtbaren Liga-Rennens stehen in 84-03-staffel-gross-zeichnen (`sondenStaffelGross()`).
+    ...sondenStaffelGross(),
     // ===== SENDUNGSRAHMEN-TAKTUNG (D7 / A4+A3 / Endstand-Nachlauf, 07.10.) =====
     // Ausdrueckliche SONDEN-SCHALTER fuer Skripte -- bewusst NICHT automatisch ueber
     // navigator.webdriver (sonst saehen Agenten-Screenshots etwas anderes als Chris). Ohne
@@ -445,6 +447,7 @@
     },
     // TAKESHIS CASTLE: Sonden und Messhebel stehen in 64-04-takeshi-schritt (`sondenTakeshi()`, Phase 2 Schritt 3, 06.12.).
     ...sondenTakeshi(),
+    ...sondenTkIso(),
     zielansageLauf,
     // Zielansage, read-only: WER gerade angesagt ist und wie lange noch gesperrt ist
     // (Name statt roher id, damit sich ein Klick in der UI von aussen abnehmen laesst).
@@ -745,7 +748,8 @@
       const wert=M.wert();
       const namen=M.namen();
       const boxscore=namen.map(n=>({name:n,wert:wert[n]??0}));
-      const summe=(s)=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0);
+      // SHOWCASE DOPPELBUEHNE (S2): die Publikum-Gunst (showcaseSeitenSumme); ohne Doppelbuehne dieselbe Summe der Acts wie vorher.
+      const summe=(s)=>BUEHNE_ART[bd].showcase?showcaseSeitenSumme(s):TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0);
       const seiten=[summe(0),summe(1)];
       // WERTUNGSMODUS (28.11.): Solo-Duelle -- gewonnene Paarungen Platz 1 gegen Platz 1 usw. (wmBuehneStand()).
       if(wmAnders(bd)){ const st=wmBuehneStand(); seiten[0]=st.a; seiten[1]=st.b; }

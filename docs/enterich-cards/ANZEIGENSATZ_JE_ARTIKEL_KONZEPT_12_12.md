@@ -188,3 +188,26 @@ Umsetzung:
 - Offen, bewusst so gelassen: Gesamtbremse mit festem Basiswert 7,4 Anzeigenverkäufe/Tag (kann in der Weihnachtsflaute Senkungen blockieren, das ist
   die vorsichtige Richtung); Angebote ohne alten Satz bekommen 9 % als Vorher-Satz (1 Angebot); gleichzeitiger Knopf „Runde“ und Automatik ist nicht
   atomar abgesichert (nur theoretisch, beide laufen auf demselben Server).
+
+## 3e. Grundgröße der Einstufung: Impressions und Tempo statt Verkaufsanteil (Chris 18.12.2026)
+
+**Warum.** eBay rechnet einen Verkauf bis 30 Tage nach einem Anzeigenklick der Anzeige zu. Gemessen (nur lesend, GET auf die LEC-API, 09.11.–13.12.2026, alle Artikel): 178 von 196 Stück = 90,8 % „Anzeige“, je Stückzahl-Klasse gleich (1er 90,5 %, 3er 91,1 %); 36 von 178 Anzeigenverkäufen (20 %) fielen in Wochen ohne Anzeigenklick auf den Artikel. Der organische Verkaufsanteil war damit kaum aussagefähig (vorher nur 4 Angebote in den Stufen 4–8 %).
+
+**Neu (Vorgabe).** Zwei Größen aus dem 90-Tage-Bericht: organischer Anteil der Impressions (organisch / (organisch + Anzeige)) und Verkaufstempo (Stück je 30 Tage, organisch und Anzeige zusammen). Nur wer regelmäßig verkauft (mindestens 1 Stück je 30 Tage) wird so eingestuft, wie bisher; Ladenhüter-Regeln (über 180 Tage 13–15 %, Preisdeckel ab 30/60 €), „schwach“, Satzrahmen 2–15 %, Obergrenze 35 % des DB, 14-Tage-Frist, Bewertung gegen die Vergleichsgruppe, 60-Tage-Sperre und Gesamtbremse bleiben unverändert.
+
+**Punkte und Stufen** (Konstanten in `regelwerk.ts`, Schwellen aus der echten Verteilung vom 18.12.2026 abgeleitet, 1.178 aktive Angebote mit Bestand):
+
+| Größe | Schwelle | Herleitung | Punkte |
+|---|---|---|---|
+| Tempo hoch | ≥ 1,67 Stück/30 T (5 in 90 T) | oberes Viertel der 39 regelmäßigen Verkäufer | 2 |
+| Tempo mittel | ≥ 1,33 Stück/30 T (4 in 90 T) | Median derselben | 1 |
+| Impression-Anteil hoch | ≥ 50 % | oberes Viertel der Angebote mit organischen Impressions (nur 34 von 1.178 haben welche, Median 32 %) | 2 |
+| Impression-Anteil mittel | ≥ 16 % | unteres Viertel derselben | 1 |
+
+Ab 2 Punkten Stufe „Renner“ (4–6 %), ab 1 Punkt „läuft“ (6–8 %), sonst normal (8–10 %).
+
+**Vorsicht bei der Datenlage.** Organische Impressions liegen nur für 34 von 1.178 Angeboten vor (bei 97 % steht 0). Die Zahl ist die Differenz aus Traffic-Bericht und Anzeigenbericht, auf 0 gekappt (`campaignFromApi.ts`), also vermutlich zum Teil ein Messartefakt und unsicher, nicht ein echtes „eBay meldet keine“. Deshalb entscheidet derzeit praktisch das Verkaufstempo; der Impression-Anteil wirkt nur bei wenigen Artikeln. Es gibt nur 39 regelmäßige Verkäufer, mehr als etwa 25 Artikel werden also nicht in die niedrigen Stufen kommen.
+
+**Gegenüberstellung am echten Bestand (18.12.2026):** Renner/„läuft“ alt 4 (1 + 3) gegen neu 22 (12 + 10); normal 384 → 366, schwach 71 und Ladenhüter 719 unverändert. 20 Artikel wechseln auf ein niedrigeres Ziel, 2 auf ein höheres. Die Zielmitte, gewichtet nach dem Anzeigenumsatz der letzten 90 Tage, sinkt von 8,2 % auf 7,5 %; der Anzeigenumsatz in den niedrigen Stufen steigt von 1,6 % auf 29 %.
+
+**Rückweg.** `AppSetting` `ads.regelwerk.grundgroesse` = `verkaeufe` stellt die alte Stufung nach organischem Verkaufsanteil wieder her (sonst gilt die neue). Die Karte „Anzeigen > Wochen“ nennt die geltende Grundgröße. Laufende Änderungen und Sperren bleiben, die neue Stufung greift ab der nächsten Montagsrunde. Artikel in laufenden Tests (Sichtbarkeits-, Renner-Spar-, Ladenhüter-Test) bleiben unberührt (Test in `regelwerk.test.ts`).

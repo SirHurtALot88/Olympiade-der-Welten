@@ -62,12 +62,16 @@ import { formkartenRegelFuer } from "@/lib/resolve/formkarten-regel";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { spielerBeziehungenRegelFuer } from "@/lib/resolve/spieler-beziehungen-regel";
 import { juryRegelFuer } from "@/lib/resolve/jury-regel";
+import { pusteRegelFuer } from "@/lib/resolve/puste-regel";
+import { schubDuellRegelFuer } from "@/lib/resolve/schub-duell-regel";
 import { formkartenStaerkeFuer } from "@/lib/resolve/formkarten-staerke";
 import { schiriRegelFuer } from "@/lib/resolve/schiri-regel";
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { arenaKernFuer } from "@/lib/resolve/arena-kern";
 import { tdmFormatFuer } from "@/lib/resolve/tdm-format";
+import { showcaseRegelFuer } from "@/lib/resolve/showcase-regel";
+import { staffelFormatFuer } from "@/lib/resolve/staffel-format";
 import { fechtenPlankeFuer } from "@/lib/resolve/fechten-planke";
 import { kampfLeichtFuer } from "@/lib/resolve/kampf-leicht";
 import { startVertrauenFuer } from "@/lib/resolve/start-vertrauen";
@@ -108,6 +112,7 @@ import { streckenAbschnitteFuer } from "@/lib/resolve/strecken-abschnitte";
 import { trainingsWunschFuer } from "@/lib/resolve/trainings-wunsch";
 import { saisonZuwachsDeckelFuer } from "@/lib/resolve/saison-zuwachs-deckel";
 import { scoutAuftragRegelFuer } from "@/lib/resolve/scout-auftrag-regel";
+import { kiMindestkaderFuer } from "@/lib/resolve/ki-mindestkader";
 
 const t0 = Date.now();
 const log = (m: string) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0).padStart(5)}s] ${m}`);
@@ -230,11 +235,16 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("gastRueckfall", "gastRueckfall", gastRueckfallFuer(gs, md)),
     z("arenaKern", "arenaKern", arenaKernFuer(gs, md)),
     z("tdmFormat", "tdmFormat", tdmFormatFuer(gs, md)),
+    z("staffelFormat", "staffelFormat", staffelFormatFuer(gs, md)),
     z("fechtenPlanke", "fechtenPlanke", fechtenPlankeFuer(gs, md)),
+    z("showcaseRegel", "showcaseRegel", showcaseRegelFuer(gs, md)),
     z("kampfLeicht", "kampfLeicht", kampfLeichtFuer(gs, md)),
     z("startVertrauen", "startVertrauen", startVertrauenFuer(gs, md)),
+    z("kiMindestkader", "kiMindestkader", kiMindestkaderFuer(gs, md)),
     z("spielerBeziehungenRegel", "spielerBeziehungenRegel", spielerBeziehungenRegelFuer(gs, md)),
     z("juryRegel", "juryRegel", juryRegelFuer(gs, md)),
+    z("pusteRegel", "pusteRegel", pusteRegelFuer(gs, md)),
+    z("schubDuellRegel", "schubDuellRegel", schubDuellRegelFuer(gs, md)),
     z("formkartenStaerke", "formkartenStaerke", formkartenStaerkeFuer(gs, md)),
     z("schiriRegel", "schiriRegel", schiriRegelFuer(gs, md)),
     z("persoenlichkeitsRegel", "persoenlichkeitsRegel", persoenlichkeitsRegelFuer(gs, md)),

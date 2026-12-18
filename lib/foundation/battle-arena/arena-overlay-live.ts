@@ -81,6 +81,8 @@ export type EigenesLive = {
   gruppe: Array<{ teamId: string; platz: number | null; anzeige: string | null }> | null;
   /** Am Ende: gebuchte Werte des eigenen Spiels zeigen (nicht im Replay auf dem heutigen Spielstand). */
   gebuchtZeigen: boolean;
+  /** Große Staffel: Punkte-Leiter der Teamzahl (Platz 1 zuerst) statt 2-1-0-0; fehlt/leer = die Vierergruppen-Leiter. */
+  punkteLeiter?: number[] | null;
 };
 
 /** Hat das eigene Duell schon einen Zwischenstand, der etwas aussagt? Vor dem Start und bei 0:0 vor der ersten Wertung: nein. */
@@ -134,7 +136,8 @@ function gruppeLive(g: ArenaHudGruppe, eigen: EigenesLive, wertText: (teamWert: 
     const reihe = g.teamIds.map((teamId) => {
       const m = motor?.find((x) => x.teamId === teamId) ?? null;
       const platz = begonnen ? m?.platz ?? null : null;
-      return { teamId, platz, anzeige: m?.anzeige ?? null, punkte: platz != null ? gruppenPunkteFuerPlatz(platz, sieg) : null };
+      const leiter = eigen.punkteLeiter && eigen.punkteLeiter.length ? eigen.punkteLeiter : null;
+      return { teamId, platz, anzeige: m?.anzeige ?? null, punkte: platz != null ? (leiter ? leiter[platz - 1] ?? null : gruppenPunkteFuerPlatz(platz, sieg)) : null };
     });
     return { art: "gruppe", podId: g.podId, eigenes: true, status: eigen.done ? "fertig" : begonnen ? "dieses" : "offen", anteil: eigen.done ? 1 : Math.max(0, Math.min(1, eigen.p)), reihe: nachPlatz(reihe) };
   }

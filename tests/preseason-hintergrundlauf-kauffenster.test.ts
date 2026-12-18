@@ -33,6 +33,7 @@ vi.mock("@/lib/ai/ai-manager-apply-service", () => ({
 vi.mock("@/lib/ai/ai-injury-depth-topup-service", () => ({
   applyAiInjuryDepthTopup,
 }));
+vi.mock("@/lib/ai/ai-mindestkader-service", () => ({ applyAiMindestkader: () => ({ teams: [], playersBoughtTotal: 0, totalSpend: 0, warnings: [] }) }));
 
 vi.mock("@/lib/ai/ai-picks-run-service", () => ({
   runAiPicksExecutePreview,

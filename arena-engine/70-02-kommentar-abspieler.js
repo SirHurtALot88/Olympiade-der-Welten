@@ -24,7 +24,7 @@
   const KOM_FADE_MS=140;           // so schnell blendet ein unterbrochener Satz aus
   const KOM_MAX_WARTEND=5;
   const KOM_RING_MAX=60;           // gemerkte zuletzt gesprochene Saetze ueber Spiele hinweg (nur Browser)
-  const KOM_DISZIPLINEN=Object.freeze(["time-trial","tdm"]);   // Disziplinen mit angeschlossenen Ereignissen (tdm seit 16.12.)
+  const KOM_DISZIPLINEN=Object.freeze(["time-trial","tdm","staffel"]);   // Disziplinen mit angeschlossenen Ereignissen (tdm seit 16.12., staffel seit 18.12.: nur die Grosse Staffel, kommentarStaffelBeobachten)
   // prio: 1 = entscheidend (unterbricht Stufe 2/3 sofort), 2 = wartet kurz, 3 = verfaellt schnell (Konzept 5.2).
   // wartS: so lange darf die Meldung in der Warteschlange stehen (wirkliche Sekunden), danach verfaellt sie.
   // kuehlS: Mindestabstand zwischen zwei Meldungen derselben Art. nur: erlaubte Satz-Ids (sonst alle Varianten).
@@ -61,7 +61,13 @@
     tdm_frei:{art:"allg_aufreger",nur:["allg_aufreger__gorrak_5","allg_aufreger__vex_1"],prio:3,wartS:3,kuehlS:30},
     tdm_verlaengerung:{art:"allg_wow",nur:["allg_wow__gorrak_4","allg_wow__vex_3","allg_wow__vex_5"],prio:2,wartS:6,kuehlS:0},
     tdm_ende:{art:"allg_ergebnis",nur:["allg_ergebnis__gorrak_1","allg_ergebnis__vex_2"],prio:1,wartS:14,kuehlS:0},
-    tdm_ende_knapp:{art:"allg_ergebnis",nur:["allg_ergebnis__gorrak_3","allg_ergebnis__vex_4"],prio:1,wartS:14,kuehlS:0}
+    tdm_ende_knapp:{art:"allg_ergebnis",nur:["allg_ergebnis__gorrak_3","allg_ergebnis__vex_4"],prio:1,wartS:14,kuehlS:0},
+    // ---- GROSSE STAFFEL (18.12., Anschluss B1; Daten aus staffelGrossKommentarEreignisse, 84-05): ernst, trocken, nur Saetze der allgemeinen Arten, die zur Lage stimmen.
+    sg_ansage:{art:"allg_vor_start",prio:2,wartS:8,kuehlS:0},
+    sg_verhaken:{art:"allg_aufreger",nur:["allg_aufreger__gorrak_4","allg_aufreger__vex_1","allg_aufreger__vex_3","allg_aufreger__vex_4"],prio:2,wartS:3,kuehlS:20,rolle:"Laeufer"},
+    sg_stab:{art:"allg_aufreger",nur:["allg_aufreger__gorrak_4","allg_aufreger__vex_1","allg_aufreger__vex_3","allg_aufreger__vex_4"],prio:2,wartS:3,kuehlS:20,rolle:"Traeger"},
+    sg_fuehrung:{art:"allg_comeback",prio:2,wartS:5,kuehlS:0,rolle:"Neuer Fuehrender"},
+    sg_wechselgasse:{art:"allg_wow",nur:["allg_wow__gorrak_2","allg_wow__gorrak_3","allg_wow__vex_1","allg_wow__vex_2"],prio:3,wartS:3,kuehlS:40}
   });
   // ---- Fueller und Hallensprecher (13.12.) ---------------------------------------------------------------
   // Fueller (prio 4) sprechen NUR in Luecken: nichts gesprochen, nichts gemeldet, nichts wartend, mit Mindestabstaenden; eine
@@ -99,6 +105,7 @@
   let komGesprochen=new Set(), komLetzterSprecher=null, komLetzteMeldung=new Map(), komLog=[];
   let komSeed=1, komSpielKennung=null;
   let komZf=null;                               // Beobachter-Zustand Zeitfahren (nur dieses Spiel)
+  let komSg=null, komSgKennung=null;             // Beobachter-Zustand Grosse Staffel (nur dieses Rennen): Zeiger auf bereits gemeldete Ereignisse
   let komTdm=null, komTdmKennung=null;          // Beobachter-Zustand TDM (nur dieses Spiel): Stand je Seite, erste Ausschaltung, Comeback, Verlaengerung
   let komLetzteCtx=new Map(), komLetzteAny=0, komRedeEnde=0, komSpielStartMs=0, komRuheAb=0;
   let komFuellerEnde=0, komFuellerAnzahl=0, komHalleEnde=0, komHalleAnzahl=0, komArtLetzt=new Map();
@@ -396,7 +403,7 @@
   // neues Spiel: Gedaechtnis des Spiels leeren (der Ringspeicher im Browser bleibt)
   function kommentarZuruecksetzen(){
     kommentarStopp();
-    komGesprochen=new Set(); komLetzterSprecher=null; komLetzteMeldung=new Map(); komLog=[]; komZf=null; komSpielKennung=null; komTdm=null; komTdmKennung=null;
+    komGesprochen=new Set(); komLetzterSprecher=null; komLetzteMeldung=new Map(); komLog=[]; komZf=null; komSpielKennung=null; komTdm=null; komTdmKennung=null; komSg=null; komSgKennung=null;
     komFuellerZuruecksetzen();
   }
   function komFuellerZuruecksetzen(){
@@ -412,6 +419,31 @@
     komSchalter=!!an; try{ localStorage.setItem("kommentarAn",an?"1":"0"); }catch(e){}
     if(!an)kommentarStopp();
     return komSchalter;
+  }
+
+  // ---- Grosse Staffel (18.12.): die Motor-Ereignisse als Kommentar --------------------------------------
+  // Aufruf aus dem Schritt des sichtbaren Liga-Rennens (84-03, sgzAnschlussSchritt). Liest nur: staffelGrossKommentarEreignisse(S) (84-05) liefert
+  // {t,key,ctx} nach Zeit; jede Meldung geht genau einmal an kommentarEreignis. Ohne Ton (stumm, Schnelldurchlauf) tut die Funktion nichts.
+  function kommentarStaffelBeobachten(){
+    if(disc!=="staffel"||!kommentarAn())return;
+    const S=(typeof sgz!=="undefined")?sgz.S:null; if(!S)return;
+    if(!komSg||komSgKennung!==S){
+      kommentarStopp();
+      komGesprochen=new Set(); komLetzterSprecher=null; komLetzteMeldung=new Map(); komLog=[];
+      komFuellerZuruecksetzen(); komSpielStartMs=wandMs();
+      komSeed=komSaatAus("sg|"+S.saat+"|"+S.teams.map(t=>t.name).join("|"));
+      komSg={gemeldet:new Set(),laenge:-1,fertig:false}; komSgKennung=S; komSpielKennung=null; komZf=null;
+      komLaden();
+    }
+    const G=komSg, n=S.ereignisse.length;
+    if(n===G.laenge&&S.fertig===G.fertig)return;
+    G.laenge=n; G.fertig=S.fertig;
+    for(const e of staffelGrossKommentarEreignisse(S)){
+      const k=e.key+"|"+e.t.toFixed(3);
+      if(G.gemeldet.has(k))continue;
+      G.gemeldet.add(k);
+      kommentarEreignis(e.key,e.ctx);
+    }
   }
 
   // ---- Zeitfahren: aus dem Rennen abgelesene Ereignisse ----------------------------------------------

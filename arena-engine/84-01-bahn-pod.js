@@ -102,6 +102,8 @@
   // `boxscore` = je Laeufer {name, side, wert} mit DEMSELBEN `wert` wie spieleBahn() im Duell
   // (Burgpunkte bzw. Rangpunkte der Etappe ueber alle Laeufer des Rennens).
   function spieleBahnPod(bd,teams,saat,platzJeTeam,optionen){
+    // STAFFEL „GROSS“ (18.12., 84-02): mehr als vier Kader = ein Rennen mit der ganzen Liga im Rundkurs; bis vier Kader unveraendert dieser Pfad.
+    if(bd==="staffel"&&Array.isArray(teams)&&teams.length>4&&typeof spieleStaffelGross==="function")return spieleStaffelGross(teams,saat,platzJeTeam,optionen);
     const opt=optionen||{};
     const formVorher=FORMKARTE;
     try{
@@ -138,7 +140,10 @@
     const karte=echterKader&&echterKader.bahnPodByDisciplineId;
     const roh=(bahnPodAnzeigeVorgabe&&bahnPodAnzeigeVorgabe[disc])
       ||(karte&&typeof karte==="object"?karte[disc]:null)||null;
-    if(!roh||!Array.isArray(roh.teams)||roh.teams.length<3||roh.teams.length>4)return null;
+    // STAFFEL „GROSS“ (18.12., Anschluss B1): an einem Liga-Termin mit dem Stempel `staffelFormat=gross` steht ein Pod mit allen Teams der Liga (5 bis 20) unter
+    // `bahnPodByDisciplineId.staffel` (und gleich unter `echterKader.staffelGross`); alle anderen Disziplinen und Staffel-Pods bleiben bei drei bis vier Teams.
+    const maxTeams=disc==="staffel"?20:4;
+    if(!roh||!Array.isArray(roh.teams)||roh.teams.length<3||roh.teams.length>maxTeams)return null;
     if(roh.teams.some(tm=>!bfPodKaderVon(tm).length))return null;
     return roh;
   }
@@ -168,7 +173,9 @@
       if(pod.saat!=null)mdffaFormkartenFuer(kader,normalisiereSaat(pod.saat));
       bahnPodJeTeam=Number.isInteger(pod.k)&&pod.k>=1?pod.k:null;
       bahnPodKader=kader;
-      build(pod.saat);
+      // STAFFEL „GROSS“ (84-03, sgzAnschlussBauen): ein Rennen der ganzen Liga im Rundkurs statt Vierer-Pod; sonst der bisherige Aufbau.
+      if(disc==="staffel"&&pod.teams.length>4&&typeof sgzAnschlussBauen==="function")sgzAnschlussBauen(pod,kader);
+      else build(pod.saat);
     } finally {
       for(const k in place)delete place[k];
       Object.assign(place,placeVorher);
@@ -178,6 +185,7 @@
     }
   }
   function bahnPodAnzeigeAbbauen(){
+    if(typeof sgzAnschlussAbbau==="function")sgzAnschlussAbbau();   // Staffel „Gross“: Zeichner, Rangturm und Vereinsnamen 4 bis 19 zurueck (84-03)
     bahnPodLeisteAus();
     const a=bahnPodAnzeige;
     if(!a)return;

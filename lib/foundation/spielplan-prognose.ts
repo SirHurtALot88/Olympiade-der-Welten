@@ -4,13 +4,15 @@
  *
  * FORECAST-REGEL (Chris 16.12.): je offener Disziplin gewinnt das Team mit dem besseren Kaderstaerke-Rang (Rang 1 ist der beste).
  * Liegen die Raenge hoechstens `SP_KNAPP` auseinander, zaehlt es als Unentschieden (1 Punkt). Der Sieg bringt `slot.siegPunkte`
- * (3 in Disziplinen mit 5 oder 6 Plaetzen, sonst 2; Drei-Punkte-Regel). Vierergruppen: Reihenfolge der Raenge, Platz 1 bis 4 = 2, 1, 0, 0.
+ * (3 in Disziplinen mit 5 oder 6 Plaetzen, sonst 2; Drei-Punkte-Regel). Vierergruppen: Reihenfolge der Raenge, Platz 1 bis 4 = 2, 1, 0, 0; Staffel „gross“ (16 Teams): Platz nach der Leiter.
  *
  * WAS AUF DEM SPIEL STEHT: gerechnet, nicht geschaetzt. Jede Paarung verteilt Punkte in festen Stufen (Sieg, Remis, Niederlage je Disziplin;
  * in Vierergruppen 0 bis 2 je Team). Fuer jede moegliche Punktzahl des Blick-Teams am Spieltag steht der beste und der schlechteste Tabellenplatz
  * danach: bei Punktgleichheit im besten Fall vor, im schlechtesten hinter dem anderen Team. Eine Vierergruppe wird je Team unabhaengig mit 0 bis 2
  * gerechnet (die Spanne kann dadurch etwas weiter sein als moeglich, nie enger).
  */
+import { podPunkteTabelle, podTeamPunkte } from "@/lib/standings/pod-punkte";
+import { bilanzNachVierteln, istStaffelGrossGroesse } from "@/lib/standings/punkte-format";
 import type { SpielplanModell, SpPaarung, SpTag, SpTeam } from "@/lib/foundation/spielplan-modell";
 
 /** Hoechstens so viele Raenge auseinander = knapp, die Prognose rechnet ein Unentschieden (Vorschlag Chris 16.12.). */
@@ -20,8 +22,6 @@ export type SpErwUrteil = "sieg" | "knapp" | "nieder";
 
 export type SpErwSlot = { punkte: number; urteil: SpErwUrteil; text: string };
 export type SpErwTag = { punkte: number; slots: SpErwSlot[]; text: string };
-
-const POD_PUNKTE = [2, 1, 0, 0];
 
 /** Duell: besserer Rang gewinnt, hoechstens `SP_KNAPP` Raenge Abstand = Unentschieden. Ohne Rang: Unentschieden. */
 export function erwartungDuell(rangEigen: number | undefined, rangGegner: number | undefined, siegPunkte: number): { punkte: number; urteil: SpErwUrteil } {
@@ -36,7 +36,16 @@ export function erwartungDuell(rangEigen: number | undefined, rangGegner: number
 export function erwartungPod(rangEigen: number | undefined, raengeAndere: Array<number | undefined>): { punkte: number; platz: number } {
   if (rangEigen == null) return { punkte: 1, platz: 2 };
   const platz = 1 + raengeAndere.filter((r) => r != null && r < rangEigen).length;
-  return { punkte: POD_PUNKTE[platz - 1] ?? 0, platz };
+  // Punkte je Platz nach Pod-Groesse (Vierergruppe 2-1-0-0, Staffel „gross“ mit 16 Teams die Leiter), `lib/standings/pod-punkte.ts`.
+  return { punkte: podTeamPunkte(raengeAndere.length + 1, platz - 1), platz };
+}
+
+/** Urteil einer Gruppenplatzierung: Vierergruppe wie bisher nach Punkten (2 = Sieg, 1 = knapp), Staffel „gross“ (16) nach Vierteln (Platz 1-4 = Sieg, 13-16 = Niederlage). */
+export function podUrteil(podGroesse: number, platz: number, punkte: number): SpErwUrteil {
+  // Staffel „gross“: Urteil aus dem Bilanz-Eintrag (16: Platz 1-4 Sieg, 5-12 knapp, 13-16 Niederlage; 20: 1-8 Sieg, 9-16 knapp, 17-20 Niederlage), dieselbe Funktion wie die Buchung.
+  const bilanz = bilanzNachVierteln(platz, podGroesse);
+  if (bilanz) return bilanz === "3P" ? "sieg" : bilanz === "N" ? "nieder" : "knapp";
+  return punkte >= 2 ? "sieg" : punkte === 1 ? "knapp" : "nieder";
 }
 
 function paarungVon(tag: SpTag, teamId: string): SpPaarung | undefined {
@@ -55,7 +64,7 @@ export function erwartungTag(modell: SpielplanModell, teamId: string, nr: number
       if (!pod) continue;
       const andere = pod.mitglieder.filter((m) => m.teamId !== teamId).map((m) => raenge[m.teamId]);
       const e = erwartungPod(raenge[teamId], andere);
-      slots.push({ punkte: e.punkte, urteil: e.punkte >= 2 ? "sieg" : e.punkte === 1 ? "knapp" : "nieder", text: `${s.name}: Rang ${raenge[teamId] ?? "–"} in der Gruppe, erwartet Platz ${e.platz}` });
+      slots.push({ punkte: e.punkte, urteil: podUrteil(pod.mitglieder.length, e.platz, e.punkte), text: `${s.name}: Rang ${raenge[teamId] ?? "–"} in der Gruppe, erwartet Platz ${e.platz}` });
       continue;
     }
     const p = paarungVon(tag, teamId);
@@ -107,8 +116,10 @@ type Ausgang = [heim: number, gast: number];
 function ausgaenge(tag: SpTag): Ausgang[] {
   let liste: Ausgang[] = [[0, 0]];
   for (const s of tag.slots) {
+    // Moegliche Punkte je Team in der Gruppe: Vierergruppe 0 bis 2; Staffel „gross“ (16 Teams) jede Stufe der Leiter (0,5 bis 4,5).
+    const podWerte = s.pod && istStaffelGrossGroesse(tag.pods.find((pd) => pd.slot === s.slot)?.mitglieder.length ?? 0) ? [...new Set(podPunkteTabelle(tag.pods.find((pd) => pd.slot === s.slot)!.mitglieder.length))] : [0, 1, 2];
     const opt: Ausgang[] = s.pod
-      ? [0, 1, 2].flatMap((a) => [0, 1, 2].map((b): Ausgang => [a, b]))
+      ? podWerte.flatMap((a) => podWerte.map((b): Ausgang => [a, b]))
       : [
           [s.siegPunkte, 0],
           [1, 1],
