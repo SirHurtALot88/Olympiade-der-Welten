@@ -572,3 +572,13 @@ Chris-Wunsch vom 14.12.: benutzbare Hindernisse und Fallen (durch eine Pappwand 
 ## P10: Schiris im TDM (Stand 15.12.)
 
 Eigene Datei: `docs/design/schiri-tdm-15-12.md`. Kurz: Stempel `schiriRegel` (Standard aus), Engine-Modul `82-05-tdm-schiri.js` als Port des Kerns (Parität per Test), Rempler, Block und Nahkampf-Treffer bis 2,0 m werden bewertet, Zeitstrafe 15 s und Platzverweis ohne Punktabzug, Schiri-Figur am Rand mit Pfiff und Karte, Einblender mit Platzwahl aus B4. Fingerabdruck unverändert, keine Messung.
+
+## T1: Textblasen im Gedränge begrenzen (Stand 18.12.)
+
+Sichtung M3/M14: im Gefecht standen bis zu zwölf Wörter und Zahlen übereinander. Reine Anzeige im Format Respawn (Modul `82-05`, Block `hash-aus` am Ende; Einhängen in `70-01` ebenfalls `hash-aus`, Motor-Eingabe-Hash und Fingerabdruck unverändert). Rückweg-Hebel `window.__arena.tdmTextblasen("alt")`.
+
+- Obergrenze gleichzeitig im Bild: 3 Aktionswörter, 2 kleine Statustexte, 8 Zahlen (ab 5 Zahlen klein). Wer darüber liegt, bleibt weg (kein Flackern).
+- Vorrang (1 zuerst): Aktion 1 Abgefangen!, Schiri-Meldung (Schubser!, Spawn-Camping!, Von hinten!); 2 Pappwand bricht!, taumelt, letzter Atem; 3 Falle gleich!, Stacheln!. Status 1 Springt über!; 2 Rückzug, Weicht aus; 3 Neues Ziel; 4 Rempler und sonstige Kurzwörter; 5 Persönlichkeitssätze. Zahlen: Heilung vor Wucht-Treffer vor Schaden. Gleichstand: der jüngste.
+- Gleiche Figur: Zahlen gleichen Vorzeichens an derselben Stelle werden zu einer Summe (solange die erste frisch ist).
+- Abstand: jeder Text hat eine Box aus echter Breite und Höhe; keine Überlappung mit anderen Texten, Namen und Gesichtsmarken; belegt = zeilenweise höher (Aktion bis 5 Zeilen, Zahl 5, Status 3), sonst entfällt er. Eine neue Aktion verdrängt Status-Texte an ihrer Stelle. Gesetzte Texte behalten ihre Zeile.
+- Test `tests/tdm-textblasen-t1.test.ts`; Sonden `tdmTextblasenProbe`, `tdmTextblasenStand`, `tdmTextblasenSzene` (nur Aufnahme); Aufnahme `AV_TEXTBLASEN=alt`, `AV_TB_SZENE=1`, `AV_SCHWEBE=n` in `scripts/aufnahme-tdm-flaeche-p8e.mjs`; Bilder `/mnt/project-files/benchmark-runde-2/tdm/textblasen/`.
