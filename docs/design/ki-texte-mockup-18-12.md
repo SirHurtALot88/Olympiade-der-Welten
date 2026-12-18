@@ -15,4 +15,6 @@ Bilder: `/mnt/project-files/ki-texte-mockup/`.
 
 **Betrieb (Chris 18.12.):** Sonnet über die API, Zähler und Monatsdeckel 100 $, Rückfall auf die heutigen Texte und die normale Code-KI bei Fehler, Zeitüberschreitung, leerem Guthaben oder Deckel; Inbox-Meldung beim Umschalten. Schätzung (nicht gemessen): 3 bis 9 ct je Spieltag, 3 bis 6 $ je Saison. Schlüssel nie ins Repo, nur auf dem Server (`deploy/hetzner/.env`).
 
+**Nur für Teams von Menschen (Chris 18.12.):** KI-Teams lesen die Texte nicht, sie behalten die festen Texte. Das senkt die Kosten. Das Vorstand-Zitat bekommt zusätzlich den Ton des Team-GM (Profil in `lib/foundation/team-general-managers.ts`: Name, Archetyp, Manieren, Ambition, Harmonie); der Vorstand-Typ bestimmt, was er will, der GM, wie es klingt.
+
 **Hinweis:** Die Beispielsätze sind Muster. Teams, Spieler und Zahlen sind echt oder aus früheren Mockups; Zahlen mit „(Beispiel)“ und die Rückfalltexte bei Vorstand-Zusage, Inbox, Rückblick und Vertrag sind Näherungen an die heutigen Texte, nicht wörtlich aus dem Code.
