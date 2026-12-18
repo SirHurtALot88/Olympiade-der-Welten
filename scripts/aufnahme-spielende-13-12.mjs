@@ -62,6 +62,7 @@ const faelle = [
   ["mehr-bereit", "v=mehr&bereit=1", false],
   ["letzte", "v=letzte", false],
   ["erwartung", "v=erwartung", true],
+  ["gruende", "v=gruende", true],
 ];
 try {
   for (const [w, h] of VPS) {

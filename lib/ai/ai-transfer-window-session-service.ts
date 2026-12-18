@@ -19,6 +19,7 @@ import { runPreseasonBatchPickRebuild } from "@/lib/ai/preseason-batch-pick-rebu
 import { isUnifiedPickEnabledForMarket } from "@/lib/ai/unified-pick-planner-service";
 import { buildSeasonStrategyState } from "@/lib/ai/ai-manager-doctrine-service";
 import { resolveAiEarlyPayoffDecision, resolveAiLoanDecision } from "@/lib/ai/ai-loan-decision-service";
+import { pruefeKiKreditAnfrage } from "@/lib/ai/ki-kredit-anfrage";
 import { applyEarlyPayoff, buildLoanOffers, originateLoan } from "@/lib/finance/loan-service";
 import { entscheideKiVorstandMassnahmen } from "@/lib/finance/vorstand-budget-aktionen";
 import {
@@ -1011,6 +1012,22 @@ export async function runTransferWindowSession(input: TransferWindowSessionInput
         // Günstigstes Angebot (Bank oder Team); buildLoanOffers ist aufsteigend nach Zinssatz sortiert
         // und enthält immer die Bank, es gibt also mindestens ein Angebot.
         const offers = buildLoanOffers(current.gameState, teamId, geprueft.loanAmount, loanDecision.termSeasons);
+        // KI-KREDITANFRAGE (18.12., lib/ai/ki-kredit-anfrage.ts): waere ein menschliches Team billiger und hat das Geld, geht eine Anfrage in sein
+        // Postfach; bis zur Antwort (oder dem Abschluss des Spieltags) bucht dieser Durchlauf fuer das Team nichts.
+        const anfrage = pruefeKiKreditAnfrage(
+          current.gameState,
+          teamId,
+          { loanAmount: geprueft.loanAmount, termSeasons: loanDecision.termSeasons, reason: loanDecision.reason },
+          offers,
+        );
+        if (anfrage.wartet) {
+          if (anfrage.gestellt) {
+            const angefragt = persistence.saveSingleplayerState(input.saveId, anfrage.gameState);
+            if (sessionRunContext) sessionRunContext.save = angefragt;
+            warnings.push(`ai_loan_anfrage:${teamId}:${geprueft.loanAmount}:${loanDecision.termSeasons}s`);
+          }
+          continue;
+        }
         const bestOffer = offers[0] ?? null;
         const loanResult = originateLoan(
           current.gameState,

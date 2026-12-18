@@ -51,10 +51,12 @@ export function EinsatzlisteKartenHand({ w, colorLabel, primaryId, secondaryId, 
       <div className="elm-hand__kopf bc-gk">
         <span>Formkarten · {gelegt} von 2 gelegt{colorLabel ? <> · Disziplin-Farbe <b>{colorLabel}</b></> : null}{wartet ? " · speichert…" : ""}</span>
         {w.buchung.gebucht ? (
-          <span className="elm-hand__summe" data-testid="fm-leiste-team" title="Summe der gelegten Karten fürs Team in dieser Wertung">
+          <span
+            className="elm-hand__summe"
+            data-testid="fm-leiste-team"
+            title={`Summe der gelegten Karten fürs Team in dieser Wertung: alle ${vz(alle, 1)} · Farbe ${vz(farbe, 1)} · Form ${vz(form, 1)}${gegen !== 0 ? ` · Gegenfarbe ${vz(gegen, 1)}` : ""} · plus Tagesform ±${w.tagesformSpanne} je Spieler.${w.farbHinweis ? ` ${w.farbHinweis}` : ""}`}
+          >
             Karten fürs Team <strong className="bc-t">{vz(w.teamSumme, 1)}</strong>
-            <small>alle {vz(alle, 1)} · Farbe {vz(farbe, 1)} · Form {vz(form, 1)}{gegen !== 0 ? ` · Gegenfarbe ${vz(gegen, 1)}` : ""} · + Tagesform ±{w.tagesformSpanne} je Spieler</small>
-            {w.farbHinweis ? <small data-testid="elm-farbhinweis">{w.farbHinweis}</small> : null}
           </span>
         ) : (
           <span className="elm-hand__summe" data-testid="fm-leiste-team" title={w.buchung.grund ?? undefined}>
@@ -82,7 +84,7 @@ export function EinsatzlisteKartenHand({ w, colorLabel, primaryId, secondaryId, 
                 onClick={() => klick(k.id, k.wert)}
               >
                 <span className="elm-hka__fa">{FARB_NAME[k.farbe] ?? k.farbe}</span>
-                <span className="elm-hka__pa">{k.passt ? "passt" : "andere Farbe ½"}</span>
+                <span className="elm-hka__pa" aria-hidden="true">{k.passt ? "passt" : "andere Farbe ½"}</span>
                 <strong className="bc-t">{vz(k.wert)}</strong>
                 <span className="elm-hka__vo">{k.spielerName}</span>
                 {nr ? <i className="elm-hka__nr">{nr}</i> : null}

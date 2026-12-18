@@ -54,6 +54,7 @@ import { stempleKiMindestkader } from "@/lib/resolve/ki-mindestkader";
 import { stempleBauzeitRegel } from "@/lib/resolve/bauzeit-regel";
 import { stempleVorstandGespraechRegel } from "@/lib/resolve/vorstand-gespraech-regel";
 import { stempleVorstandVerhandlung } from "@/lib/resolve/vorstand-verhandlung";
+import { stempleKiKreditAnfrage } from "@/lib/resolve/ki-kredit-anfrage";
 import { stempleVorstandBaufreigabe } from "@/lib/resolve/vorstand-baufreigabe";
 import { stempleBudgetHebel } from "@/lib/resolve/budget-hebel";
 import { ppSkalaModus } from "@/lib/resolve/pp-skala";
@@ -106,7 +107,7 @@ function mitLadeStempeln(gameState: GameState): GameState {
                                 stempleBreakingFormat(
                                   stempleBasketballRegel(
                                     stempleBasketballPuste(
-                                      stempleVorstandBaufreigabe(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleKampfLeicht(stempleTdmFormat(stempleJuryRegel(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleRundfahrtUndAbschnitte(stempleSpielerBeziehungen(stemplePersoenlichkeitsRegel(stempleSchiriRegel(stempleFormkartenStaerke(stempleKiMindestkader(stempleTrainingsWunsch(gameState))))))))))))))))))))))))))),
+                                      stempleKiKreditAnfrage(stempleVorstandBaufreigabe(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleKampfLeicht(stempleTdmFormat(stempleJuryRegel(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleRundfahrtUndAbschnitte(stempleSpielerBeziehungen(stemplePersoenlichkeitsRegel(stempleSchiriRegel(stempleFormkartenStaerke(stempleKiMindestkader(stempleTrainingsWunsch(gameState)))))))))))))))))))))))))))),
                                     ),
                                   ),
                                 ),

@@ -903,12 +903,15 @@ async function arena() {
     await page.waitForTimeout(6000);
     await foto(page, `${process.argv[3] ?? "x"}-arena-vorraum.png`);
     const zur = page.getByTestId("arena-prematch-start-cta");
-    await zur.waitFor({ state: "visible", timeout: 120_000 }).catch(() => log("„Zur Battle Arena“ nicht sichtbar"));
+    // Seit 18.12. entfällt „Vor dem Anpfiff“, wenn die ganze Liga bereit ist: dann geht es direkt in die Arena (kein Fehler).
+    await zur.waitFor({ state: "visible", timeout: 15_000 }).catch(() => log("„Zur Battle Arena“ nicht sichtbar (Tafel entfällt bei bereiter Liga)"));
     if (await zur.isVisible().catch(() => false)) await zur.click();
     await page.locator('.oly-arena-buehne[data-voll="1"]').first().waitFor({ state: "visible", timeout: 180_000 }).catch(() => log("Buehne nicht voll sichtbar"));
     await page.waitForTimeout(3000);
     await foto(page, `${process.argv[3] ?? "x"}-arena-vorstellung.png`);
     const start = page.getByTestId("arena-vorstellung-start");
+    // „Zur Arena“ ist bis zum Ende des Ladens gesperrt (Fortschrittsbalken); erst klicken, wenn bereit.
+    await page.waitForSelector('[data-testid="arena-vorstellung-start"][data-bereit="1"]', { timeout: 120_000 }).catch(() => undefined);
     if (await start.isVisible().catch(() => false)) await start.click();
     await page.waitForTimeout(4000);
     // Die Buehne steht auf „Auf die Plaetze“ — START (Leertaste) laesst das Duell laufen.

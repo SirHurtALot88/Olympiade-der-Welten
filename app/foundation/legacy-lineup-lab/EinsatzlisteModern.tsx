@@ -61,6 +61,7 @@ import {
   arenaMutatorTreffer,
   arenaWertKurztext,
   kapitaenArenaZuschlagFuer,
+  kapitaenArenaAnzeigeFuer,
   rechneArenaWert,
   type ArenaWertAufschluesselung,
 } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
@@ -1031,6 +1032,7 @@ export default function EinsatzlisteModern(props: Props) {
     const w = kartenWirkungJeSeite[slot.disciplineSide];
     const z = kartenFuerSpieler(slot.disciplineSide, spieler.id);
     const kapitaen = kapitaenArenaZuschlagFuer({ gameState: gs, isCaptain: captains[slot.disciplineSide] === aid, eignung: basis, disciplineId: slot.disciplineId, heuteVerletzt, matchdayId: context?.matchday?.id ?? context?.matchdayId ?? null });
+    const kapitaenAnzeige = kapitaenArenaAnzeigeFuer({ gameState: gs, isCaptain: captains[slot.disciplineSide] === aid, eignung: basis, disciplineId: slot.disciplineId, heuteVerletzt, matchdayId: context?.matchday?.id ?? context?.matchdayId ?? null });
     return rechneArenaWert({
       disciplineId: slot.disciplineId,
       basis,
@@ -1038,6 +1040,7 @@ export default function EinsatzlisteModern(props: Props) {
       heuteVerletzt,
       formkarte: w?.buchung.gebucht && z ? z.summe : 0,
       kapitaen,
+      kapitaenAnzeige,
       kapitaenHalbiert: heuteVerletzt && kapitaenVerletzungHalbiert(gs),
       kapitaenGleich: kapitaenGleichFuer(gs, context?.matchday?.id ?? context?.matchdayId ?? null),
       mutatorTreffer: arenaMutatorTreffer(spieler, mutatorWurf?.[slot.disciplineSide] ?? null),
@@ -1358,7 +1361,7 @@ export default function EinsatzlisteModern(props: Props) {
         {verschenkt ? <i className="elm-slot__raute is-leer" data-bc-tip={`Bestbesetzung verschenkt: Diese Besetzung kostet die Gesamtverteilung ${f1(kosten)}.`} /> : null}
         {karte && !porträtUrlFuer(karte.id, karte.portraitUrl) ? <FeldFigur spielerId={karte.id} blick="east" klasse="elm-slot__fig" /> : null}
         {id && captains[slot.disciplineSide] === id ? (
-          <span className={`elm-slot__cap${captainArena != null ? " has-zahl" : ""}`} data-bc-tip={captainArena != null ? `Captain: +${f1(captainArena)} Eignung in der Arena (gebucht, Beitrag etwa 1,5-fach${heuteVerletzt ? "; verletzt: aus der halben Eignung" : ""})` : "Captain"}>
+          <span className={`elm-slot__cap${captainArena != null ? " has-zahl" : ""}`} data-bc-tip={captainArena != null ? `Captain: +${f1(captainArena)} Eignung in der Arena (${heuteVerletzt ? "; verletzt: aus der halben Eignung" : ""})` : "Captain"}>
             C{captainArena != null ? ` +${f1(captainArena)}` : ""}
           </span>
         ) : null}
@@ -1432,13 +1435,13 @@ export default function EinsatzlisteModern(props: Props) {
                 type="button"
                 className="elm-slot__tipp"
                 disabled={!kannBedienen}
-                data-bc-tip={bester.fitDetail}
+                data-bc-tip={`Beste Besetzung: ${bester.name} ${f1(bester.projectedScore)}. ${bester.fitDetail}`}
                 onClick={(event) => {
                   event.stopPropagation();
                   onAssignPlayer(slot.key, bester.activePlayerId);
                 }}
               >
-                Beste: <b>{bester.name}</b> {f1(bester.projectedScore)}
+                <span className="elm-slot__tz bc-t">{f1(bester.projectedScore)}</span> <b>{bester.name}</b>
               </button>
             ) : (
               <span className="elm-slot__tipp">Kein Spieler mit Wert</span>

@@ -354,9 +354,15 @@ export function filtereWertungsZeilen(
   }
 }
 
-/** Start-Filter: beide Ligen getrennt nebeneinander, wenn es eine Ligatrennung gibt, sonst alle. */
-export function startFilter(zeilen: WertungsZeile[]): WertungsFilter {
-  return hatLigaTrennung(zeilen) ? "beide" : "alle";
+/**
+ * Start-Filter: bei Ligatrennung die Liga des eigenen Teams (Chris, 17.12.: wer mit Formkarten oder Captain
+ * geboostet hat, ist in der eigenen Liga am interessantesten), ohne eigenes Team beide Ligen getrennt
+ * nebeneinander, ohne Ligatrennung alle.
+ */
+export function startFilter(zeilen: WertungsZeile[], ownTeamId: string | null = null): WertungsFilter {
+  if (!hatLigaTrennung(zeilen)) return "alle";
+  const eigene = ownTeamId ? zeilen.find((z) => z.teamId === ownTeamId)?.liga : null;
+  return eigene === "liga1" || eigene === "liga2" ? eigene : "beide";
 }
 
 export type WertungsLigaBlock = {

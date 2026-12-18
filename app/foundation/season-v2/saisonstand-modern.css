@@ -14,36 +14,12 @@
 .ssm .bc-hero { grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; }
 .ssm .bc-hero__mitte { justify-content: flex-start; }
 .ssm .bc-reiter { min-width: 210px; padding-right: 30px; }
+/* Liga-Umschalter mit Top-Info im Kopf (18.12.): eine Reiterzeile, kein Dropdown. */
+.ssm-liga-wahl { display: inline-flex; align-items: center; gap: 14px; min-width: 0; align-self: center; }
+.ssm-liga-wahl .bc-seg button { font-size: 17px; padding: 6px 18px; }
+.ssm-liga-wahl__info { font-size: 14px; white-space: nowrap; color: var(--bc-tinte); }
 .ssm .bc-hero__sub { white-space: normal; }
 .ssm-gegner { text-align: right; white-space: nowrap; }
-/* Liga-Wahl im Kopf (16.12.): ein Auswahlfeld statt drei Kacheln; Gesamt entfällt. */
-.ssm-liga-wahl {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 14px 9px;
-  background: rgba(18, 24, 36, 0.72);
-  border: 1px solid var(--bc-linie-2);
-  border-bottom: 0;
-  color: var(--bc-leise);
-  min-width: 0;
-}
-.ssm-liga-wahl__auswahl {
-  appearance: auto;
-  background: rgba(10, 14, 22, 0.9);
-  color: var(--bc-creme);
-  border: 1px solid var(--bc-gold);
-  border-radius: 4px;
-  padding: 4px 10px;
-  font-family: var(--schrift-haus, inherit);
-  font-size: 17px;
-  cursor: pointer;
-}
-.ssm-liga-wahl__info {
-  font-size: 13px;
-  white-space: nowrap;
-  color: var(--bc-tinte);
-}
 .ssm-gegner strong { display: block; font-size: 20px; line-height: 1.1; color: var(--bc-creme); max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
 
 .ssm-ansichten { display: flex; gap: 2px; padding: 8px 14px 0; border-bottom: 1px solid var(--bc-linie); overflow-x: auto; }

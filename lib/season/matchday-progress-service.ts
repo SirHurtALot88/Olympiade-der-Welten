@@ -16,6 +16,7 @@ import { advancePlayerPotentialRevealTick } from "@/lib/progression/player-poten
 import { maybeGenerateSponsorEvents } from "@/lib/sponsor/sponsor-event-service";
 import { bucheSpieltagFinanzen } from "@/lib/finance/finanzen-je-spieltag-buchung";
 import { bucheKassensturzNachSpieltag } from "@/lib/finance/vorstand-baufreigabe-kassensturz";
+import { verfalleKiKreditAnfragen } from "@/lib/ai/ki-kredit-anfrage";
 import { beantworteTermineDerKi, erzeugeTermine } from "@/lib/sponsors/sponsor-topf-termine";
 import { zeichneZielVerlauf } from "@/lib/sponsors/sponsor-sterne-verlauf";
 import { aktualisiereKiMerkliste } from "@/lib/ai/ki-merkliste";
@@ -395,7 +396,10 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   const nextGameStateNachFinanzen: GameState = bucheSpieltagFinanzen(nextGameStateOhneFinanzen, prepared.currentMatchdayId);
   // KASSENSTURZ DES VORSTANDS (13.12., lib/finance/vorstand-baufreigabe-kassensturz.ts): nach Spieltag 5, 10 und 15, wenn die Kasse dieses Spieltags steht.
   // Baufreigabe fuer Gebaeude und Arena je Team; Stempel `vorstandBaufreigabe`, ohne Regel oder Termin dieselbe Referenz.
-  const nextGameStateGebucht: GameState = bucheKassensturzNachSpieltag(nextGameStateNachFinanzen, prepared.currentMatchdayId).gameState;
+  const nextGameStateKassensturz: GameState = bucheKassensturzNachSpieltag(nextGameStateNachFinanzen, prepared.currentMatchdayId).gameState;
+  // KI-KREDITANFRAGEN (18.12., lib/ai/ki-kredit-anfrage.ts): was der Mensch bis zum Abschluss dieses Spieltags nicht beantwortet hat, verfaellt,
+  // und das KI-Team leiht sich beim naechstbesten Angebot. Ohne offene Anfrage dieselbe Referenz.
+  const nextGameStateGebucht: GameState = verfalleKiKreditAnfragen(nextGameStateKassensturz, prepared.currentMatchdayId);
   // SPONSORENTERMIN (24.11., lib/sponsors/sponsor-topf-termine.ts): neue Termine nach diesem Spieltag; KI-Teams, passive Teams und
   // delegierte Menschen beantworten sie sofort, wer selbst fuehrt, entscheidet auf der Sponsorenseite. Ohne Topf-Stempel dieselbe Referenz.
   // STERNE (07.12.): der Stand des Sponsorziels nach diesem Spieltag (Verlauf auf der Seite, Postfach bei 50 %, Erfuellung, Gefahr).
