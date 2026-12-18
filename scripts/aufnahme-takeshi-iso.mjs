@@ -62,9 +62,9 @@ const s4Liste = (P) => {
   const out = [];
   const mit = (name, e, dt, kamera) => { if (e) out.push({ name, t: Math.max(0, e.t + dt), kamera }); else out.push({ name, fehlt: true }); };
   mit("01-dornen-vor-dem-durchbruch", ev("dornen_durch"), -1.6, "dornen");
-  mit("02-dornen-durchbruch", ev("dornen_durch"), 0.3, "dornen");
+  mit("02-dornen-durchbruch", ev("dornen_durch"), 1.4, "dornen");
   mit("03-leuchtpfad-vor-dem-fehltritt", ev("platte_falsch"), -0.6, "leucht");
-  mit("04-leuchtpfad-fehltritt", ev("platte_falsch"), 0.3, "leucht");
+  mit("04-leuchtpfad-fehltritt", ev("platte_falsch"), 1.2, "leucht");
   mit("05-band-vor-dem-rutschen", ev("band_zurueck"), -0.8, "band");
   mit("06-band-rutscht-zurueck", ev("band_zurueck"), 0.4, "band");
   out.push({ name: "07-ziel", t: P.tReiss + 0.4, kamera: "ziel" });

@@ -61,7 +61,7 @@
       if(r.fehl){
         const gx=tknPfadGx(k), gy=tknPfadGy(r.fehl.col);
         tkrWeg(B,[[gx,gy,Z]],r.fehl.t); tkrAnkunft(B,r.fehl.t,X.id+" O08 falsche Platte");
-        B.sturz(0.5,gx-0.4,gy,Math.max(0.05,r.ok.t-r.fehl.t-0.5-0.9),0.4,Z);
+        B.sturz(0.5,gx-0.12,gy,Math.max(0.05,r.ok.t-r.fehl.t-0.5-0.9),0.4,Z);
         tkrSteh(B,r.ok.t-0.8,1,0);
       }
       tkrWeg(B,[[tknPfadGx(k),tknPfadGy(r.ok.col),Z]],r.ok.t); tkrAnkunft(B,r.ok.t,X.id+" O08 Platte "+k);
@@ -103,7 +103,7 @@
       else if(D.art==="luecke")N.dornen.luecke.push({t:D.tHedge,wer:x.i});
       else N.dornen.umweg.push({t0:x.st.O09.von,t1:x.st.O09.bis,wer:x.i});
       N.pfad.pfad=P.pfad.slice(); N.pfad.zeige.push({t:P.start,wer:x.i});
-      for(const r of P.reihen){ if(r.fehl)N.pfad.fehl.push({t:r.fehl.t,wer:x.i,reihe:r.reihe,col:r.fehl.col}); N.pfad.ok.push({t:r.ok.t,wer:x.i,reihe:r.reihe,col:r.ok.col}); }
+      for(const r of P.reihen){ if(r.fehl)N.pfad.fehl.push({t:r.fehl.t,tOk:r.ok.t,wer:x.i,reihe:r.reihe,col:r.fehl.col}); N.pfad.ok.push({t:r.ok.t,wer:x.i,reihe:r.reihe,col:r.ok.col}); }
       if(Bn.tSlip!=null)N.band.rutsch.push({t:Bn.tSlip,wer:x.i,bahn:Bn.bahn,muede:Bn.muede});
       N.band.auf.push({t0:Bn.start,t1:x.st.O11.bis});
     }
@@ -149,13 +149,18 @@
       const e=tkiBild("dornen"); if(!tkiBildDa(e))return true;
       const D=N.dornen, T=tkiF.T, k=T/48*p.sc, w=e.im.naturalWidth*k, h=e.im.naturalHeight*k, q=tkiBildPunkt(p.gx,p.gy,0);
       if(q[0]<-w||q[0]>W+w||q[1]<-60||q[1]>H+h)return true;
-      const offen=p.j===1&&D.tOpen!=null&&t>=D.tOpen;
-      let rot=0; if(p.j===1&&D.tBreak0!=null&&t>=D.tBreak0&&t<D.tOpen)rot=Math.sin(t*34)*0.012;
+      // Bruchstelle (mittleres Modul): ab dem ersten Hieb waechst die Luecke (senkrechter Streifen um die Modulmitte), darin bleiben nur Stuempfe; nach tOpen steht sie ganz offen
+      const mitte=p.j===1&&D.tBreak0!=null, dmg=mitte?tkiK((t-D.tBreak0)/Math.max(0.1,D.tOpen-D.tBreak0),0,1):0, luecke=T*1.15*Math.pow(dmg,0.8);
+      let rot=0; if(mitte&&dmg>0&&dmg<1)rot=Math.sin(t*34)*0.01;
       ctx.save(); ctx.imageSmoothingEnabled=false; ctx.translate(Math.round(q[0]),Math.round(q[1])); if(rot)ctx.rotate(rot);
       const fx=TKN_BILD.dornen.fx, fy=TKN_BILD.dornen.fy, iw=e.im.naturalWidth;
       ctx.scale(-1,1);
-      if(offen){ ctx.beginPath(); ctx.rect(-(iw-fx)*k-2,-fy*k+h*0.72,w+4,h*0.3); ctx.clip(); }     // Bruch: nur die Stuempfe bleiben stehen
-      ctx.drawImage(e.im,-(iw-fx)*k,-fy*k,w,h);
+      const x0=-(iw-fx)*k, y0=-fy*k;
+      if(luecke>1){
+        // links und rechts der Luecke die Hecke ganz, in der Luecke nur die unteren 28 % (Stuempfe)
+        for(const [a,b] of [[x0-4,-luecke/2],[luecke/2,x0+w+4]]){ ctx.save(); ctx.beginPath(); ctx.rect(a,y0-4,b-a,h+8); ctx.clip(); ctx.drawImage(e.im,x0,y0,w,h); ctx.restore(); }
+        ctx.save(); ctx.beginPath(); ctx.rect(-luecke/2,y0+h*0.72,luecke,h*0.3); ctx.clip(); ctx.drawImage(e.im,x0,y0,w,h); ctx.restore();
+      } else ctx.drawImage(e.im,x0,y0,w,h);
       ctx.restore();
       return true;
     }
@@ -191,7 +196,12 @@
       for(let k=0;k<3;k++){ const u=a-0.4*k; if(u<0||u>0.7)continue; tknPlatte(k,P.pfad[k],"#8fe2ff",0.55*Math.sin(Math.PI*u/0.7)+0.05,TKN_Z.platte+0.02); }
     }
     for(const o of P.ok){ const a=t-o.t; if(a<0||a>0.9)continue; tknPlatte(o.reihe,o.col,"#8fe08a",0.5*(1-a/0.9),TKN_Z.platte+0.02); }
-    for(const f of P.fehl){ const a=t-f.t; if(a<0||a>1.8)continue; tknPlatte(f.reihe,f.col,Math.sin(t*30)>0?"#ff7a3c":"#ffd25a",0.55*(1-a/1.8),TKN_Z.platte+0.02,0.46); }
+    for(const f of P.fehl){
+      const a=t-f.t, rest=f.tOk-t; if(a<0||rest<-0.4)continue;
+      // die falsche Platte brennt, solange der Laeufer darauf steht (5 s), dann kurzes Abklingen
+      const al=(rest<0?0.7*(1+rest/0.4):0.7)*(0.8+0.2*Math.sin(t*14));
+      tknPlatte(f.reihe,f.col,Math.sin(t*18)>0?"#ff6a2c":"#ffb040",al,TKN_Z.platte+0.02,0.48);
+    }
     ctx.restore();
   }
   // Band: laufende Querstreifen gegen die Laufrichtung (-gx), solange jemand darauf ist
@@ -221,21 +231,40 @@
   }
   function tkiFunken(gx,gy,h,t0,t){
     const a=t-t0; if(a<0||a>1.3)return;
-    const T=tkiF.T, f=a/1.3;
-    ctx.save(); ctx.globalAlpha=1-f;
-    for(let i=0;i<16;i++){
-      const w=i*0.393+kernHash(i,5,19)*0.3, v=0.5+1.4*kernHash(i,6,19), hh=Math.max(0,3.2*a*(0.9-a)*(0.5+0.9*kernHash(i,7,19)));
-      const q=tkiBildPunkt(gx+Math.cos(w)*v*a,gy+Math.sin(w)*v*a,h+hh);
-      ctx.fillStyle=i%2?"#ffd25a":"#ff7a3c"; ctx.fillRect(Math.round(q[0]),Math.round(q[1]),Math.max(2,Math.round(T*0.045)),Math.max(2,Math.round(T*0.045)));
+    const T=tkiF.T, f=a/1.3, sz=Math.max(3,Math.round(T*0.085));
+    ctx.save(); ctx.globalAlpha=Math.min(1,1.6*(1-f));
+    for(let i=0;i<30;i++){
+      const w=i*0.21+kernHash(i,5,19)*0.3, v=0.4+1.3*kernHash(i,6,19), hh=Math.max(0,4.4*a*(0.9-a)*(0.5+0.9*kernHash(i,7,19)));
+      const q=tkiBildPunkt(gx+Math.cos(w)*v*a,gy+Math.sin(w)*v*a,h+0.1+hh);
+      ctx.fillStyle=i%3===0?"#fff2b0":i%2?"#ffd25a":"#ff7a3c"; ctx.fillRect(Math.round(q[0]),Math.round(q[1]),sz,sz);
+    }
+    ctx.restore();
+  }
+  // Flamenzungen auf der falschen Platte, solange sie brennt
+  function tknFlammen(gx,gy,h,t){
+    const T=tkiF.T;
+    ctx.save();
+    for(let i=0;i<7;i++){
+      const ox=(kernHash(i,11,3)-0.5)*1.0, oy=(kernHash(i,12,3)-0.5)*1.0, fl=0.55+0.45*Math.sin(t*17+i*2.1), q=tkiBildPunkt(gx+ox,gy+oy,h), w=Math.max(4,Math.round(T*0.10)), hh=Math.round(T*(0.22+0.2*fl));
+      ctx.globalAlpha=0.85; ctx.fillStyle="#ff6a2c"; ctx.fillRect(Math.round(q[0]-w/2),Math.round(q[1]-hh),w,hh);
+      ctx.fillStyle="#ffd25a"; ctx.fillRect(Math.round(q[0]-w/4),Math.round(q[1]-hh*0.6),Math.max(2,Math.round(w/2)),Math.round(hh*0.6));
     }
     ctx.restore();
   }
   function tkiVordergrundNeu(t,plan,laeufer){
     const X=tkiSzene(plan), N=X.neu; if(!N)return;
     const pos=(i,tt)=>tkiLaeuferBei(plan.spuren[i],tt), G=TK_GEO;
-    for(const s of N.dornen.schmerz){ const z=pos(s.wer,s.t); tkiTrefferStern(z.gx+0.6,z.gy,1.1,s.t,t,"#ffb0a0"); tkiPopText("−10 Nerven",z.gx,z.gy,2.1,s.t,t,"#ff7a68",1.8); }
-    if(N.dornen.tOpen!=null){ tkiSplitter(G.dornen.cx,G.dornen.gy,N.dornen.tOpen,t,"#4a5a30"); tkiPopText("Lücke!",G.dornen.cx,G.dornen.gy,2.2,N.dornen.tOpen,t,"#ffd25a",1.6); }
-    for(const f of N.pfad.fehl){ const gx=tknPfadGx(f.reihe), gy=tknPfadGy(f.col); tkiFunken(gx,gy,TKN_Z.platte,f.t,t); tkiTrefferStern(gx,gy,TKN_Z.platte+0.8,f.t,t,"#ffd9a0"); tkiPopText("+5 s",gx+0.3,gy,2.3,f.t,t,"#ffd25a",1.6,0.9); tkiPopText("−10 Nerven",gx-0.6,gy,1.9,f.t+0.15,t,"#ff7a68",1.7); }
-    for(const r of N.band.rutsch){ const z=pos(r.wer,r.t+0.4); tkiStaub(z.gx+1.0,z.gy,TKN_Z.band,r.t,t,1.0); tkiPopText("Ermüdet +"+r.muede.toFixed(1)+" s",z.gx,z.gy,2.2,r.t,t,"#ffd25a",1.8,0.9); }
+    for(const s of N.dornen.schmerz){ const z=pos(s.wer,s.t); tkiTrefferStern(z.gx+0.6,z.gy,1.1,s.t,t,"#ffb0a0"); tkiPopText("−10 Nerven",z.gx,z.gy,3.0,s.t,t,"#ff7a68",1.9); }
+    if(N.dornen.tBreak0!=null){ for(let n=0;N.dornen.tBreak0+0.25+n*0.76<N.dornen.tBreak1;n++)tkiSplitter(G.dornen.cx-0.6,G.dornen.gy,N.dornen.tBreak0+0.25+n*0.76,t,"#4a5a30"); }
+    if(N.dornen.tOpen!=null){ tkiSplitter(G.dornen.cx,G.dornen.gy,N.dornen.tOpen,t,"#4a5a30"); tkiPopText("Lücke!",G.dornen.cx,G.dornen.gy,3.0,N.dornen.tOpen,t,"#ffd25a",1.6); }
+    for(const f of N.pfad.fehl){
+      const gx=tknPfadGx(f.reihe), gy=tknPfadGy(f.col);
+      for(let n=0;f.t+n*0.7<f.tOk-0.5;n++)tkiFunken(gx,gy,TKN_Z.platte,f.t+n*0.7,t);      // Funkenregen, solange er darauf steht
+      if(t>=f.t&&t<f.tOk-0.4)tknFlammen(gx,gy,TKN_Z.platte,t);
+      tkiTrefferStern(gx,gy,TKN_Z.platte+0.8,f.t,t,"#ffd9a0");
+      tkiPopText("−10 Nerven",gx,gy,3.0,f.t,t,"#ff7a68",1.9);                              // gestapelt ueber dem Namensschild
+      tkiPopText("+5 s",gx,gy,3.8,f.t+0.2,t,"#ffd25a",1.9,0.95);
+    }
+    for(const r of N.band.rutsch){ const z=pos(r.wer,r.t+0.4); tkiStaub(z.gx+1.0,z.gy,TKN_Z.band,r.t,t,1.0); tkiPopText("Ermüdet +"+r.muede.toFixed(1)+" s",z.gx,z.gy,3.0,r.t,t,"#ffd25a",1.8,0.9); }
   }
   // </hash-aus>
