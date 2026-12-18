@@ -91,7 +91,9 @@ describe("PassungsKacheln", () => {
     expect(html).toContain('data-testid="ve-unverzichtbar"');
     expect(html).toContain('data-testid="ve-einziger"');
     expect(html).toContain("Kapitän");
-    expect(html).toContain("Mit 0 übernimmt");
+    expect(html).toContain("Vize Mit 0");
+    expect(html).toContain("Ersatz −");
+    expect(html).not.toMatch(/\d\.→\d\./);
     expect(html).toContain('role="tooltip"');
     expect(html).not.toMatch(/undefined|NaN|Mio/);
   });

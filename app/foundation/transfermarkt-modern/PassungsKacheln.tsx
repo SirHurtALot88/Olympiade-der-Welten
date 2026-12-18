@@ -28,6 +28,11 @@ function trend(saisons: VerhandlungsInfo["saisons"]): { wort: string; delta: num
   return { wort: "stabil", delta, ton: "gleich" };
 }
 
+/** Rang nur, wenn er sich ändert; sonst die Lücke zum Ersatz (der Siebte im Team). */
+function rangOderLuecke(z: PassungsZeile): string {
+  return z.rangNachher > z.rangVorher ? `Rang ${z.rangVorher}.→${z.rangNachher}.` : `Ersatz −${de(z.luecke, 0)}`;
+}
+
 function ZeilenTip({ zeilen, namen, rest }: { zeilen: PassungsZeile[]; namen: Namen; rest?: (z: PassungsZeile) => string }) {
   return (
     <span className="ld-tip" role="tooltip">
@@ -71,8 +76,8 @@ export default function PassungsKacheln({ info, gameState, teamId, playerId }: {
                 <span className="ld-tip" role="tooltip">
                   <span>{s.label}{s.team ? ` · ${s.team}` : ""}<b className="t">{s.ppGesamt != null ? `${de(s.ppGesamt, 1)} PP` : "—"}</b></span>
                   <span>Einsätze<b className="t">{s.einsaetze}</b></span>
-                  <span>Rang im Kader<b className="t">{s.kaderRang != null ? `${s.kaderRang}. von ${s.kaderVon}` : "—"}</b></span>
-                  <span>Rang in der Liga<b className="t">{s.ligaRang != null ? `${s.ligaRang}. von ${s.ligaVon}` : "—"}</b></span>
+                  <span>PP-Rang im Kader<b className="t">{s.kaderRang != null ? `${s.kaderRang}. von ${s.kaderVon}` : "—"}</b></span>
+                  <span>PP-Rang unter allen Liga-Spielern<b className="t">{s.ligaRang != null ? `${s.ligaRang}. von ${s.ligaVon}` : "—"}</b></span>
                   {s.aktuell ? <span>Die Saison läuft noch, der Schnitt kann sich bewegen.</span> : null}
                 </span>
               </div>
@@ -98,9 +103,9 @@ export default function PassungsKacheln({ info, gameState, teamId, playerId }: {
           <div className={`pq-k ${passung.unverzichtbar.length ? "wicht" : ""}`} tabIndex={0} data-testid="ve-unverzichtbar">
             <span className="pq-l">Unverzichtbar</span>
             <b className="t">{passung.unverzichtbar.length}</b>
-            <em>{top ? `${namen[top.disziplinId] ?? top.disziplinId} ${top.rangVorher}.→${top.rangNachher}.` : "keine Disziplin"}</em>
+            <em>{top ? `${namen[top.disziplinId] ?? top.disziplinId} · ${rangOderLuecke(top)}` : "keine Disziplin"}</em>
             {passung.unverzichtbar.length ? (
-              <ZeilenTip zeilen={passung.unverzichtbar} namen={namen} rest={(z) => `Liga ${z.rangVorher}.→${z.rangNachher}. · Lücke ${de(z.luecke, 0)}`} />
+              <ZeilenTip zeilen={passung.unverzichtbar} namen={namen} rest={(z) => (z.rangNachher > z.rangVorher ? `Rang ${z.rangVorher}.→${z.rangNachher}. · ` : "") + `Ersatz −${de(z.luecke, 0)}`} />
             ) : (
               <span className="ld-tip" role="tooltip"><span>Sein Abgang kostet in keiner Disziplin Rang, und der Ersatz ist überall nah dran.</span></span>
             )}
@@ -124,8 +129,8 @@ export default function PassungsKacheln({ info, gameState, teamId, playerId }: {
           <div className={`pq-k ${rolle?.kapitaen ? "wicht" : ""}`} tabIndex={0} data-testid="ve-rolle">
             <span className="pq-l">Rolle</span>
             <b className="t">{rolle?.kapitaen ? "Kapitän" : rolle?.vize ? "Vize" : "—"}</b>
-            <em>{rolle?.kapitaen ? (rolle.nachfolger ? `Vize ${rolle.nachfolger} übernimmt` : "kein Vize benannt") : rolle?.vize ? "Binde bei Ausfall" : "keine Binde"}</em>
-            <span className="ld-tip" role="tooltip"><span>{rolle?.kapitaen ? "Mit seinem Abgang endet seine Kapitänsbinde, der Vize trägt sie." : rolle?.vize ? "Er trägt die Binde, wenn der Kapitän ausfällt." : "Er trägt keine Kapitänsbinde."}</span></span>
+            <em>{rolle?.kapitaen ? (rolle.nachfolger ? `Vize ${rolle.nachfolger}` : "kein Vize") : rolle?.vize ? "Binde bei Ausfall" : "keine Binde"}</em>
+            <span className="ld-tip" role="tooltip"><span>{rolle?.kapitaen ? (rolle.nachfolger ? "Mit seinem Abgang endet seine Kapitänsbinde, der Vize trägt sie." : "Mit seinem Abgang endet seine Kapitänsbinde, ein Vize ist nicht benannt.") : rolle?.vize ? "Er trägt die Binde, wenn der Kapitän ausfällt." : "Er trägt keine Kapitänsbinde."}</span></span>
           </div>
           {beziehungen ? (
             <div className="pq-k" tabIndex={0} data-testid="ve-beziehungen">
