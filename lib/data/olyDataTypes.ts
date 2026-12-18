@@ -4809,6 +4809,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SHOWCASE_REGEL (18.12., lib/resolve/showcase-regel.ts): Wechselliste der laufenden Saison. */
+  showcaseRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_KREDIT_ANFRAGE (18.12., lib/resolve/ki-kredit-anfrage.ts): Wechselliste der laufenden Saison. */
   kiKreditAnfrage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KAMPF_LEICHT (16.12., lib/resolve/kampf-leicht.ts): Wechselliste der laufenden Saison. */

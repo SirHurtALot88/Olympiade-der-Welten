@@ -40,6 +40,7 @@ import { kaderPlusFuer, kaderRegelFuer, stempleKaderRegel } from "@/lib/resolve/
 import { stempleRuhmRegel } from "@/lib/resolve/ruhm-regel";
 import { stempleArenaKern } from "@/lib/resolve/arena-kern";
 import { stempleTdmFormat } from "@/lib/resolve/tdm-format";
+import { stempleShowcaseRegel } from "@/lib/resolve/showcase-regel";
 import { stempleFechtenPlanke } from "@/lib/resolve/fechten-planke";
 import { stempleKampfLeicht } from "@/lib/resolve/kampf-leicht";
 import { stempleSpielerBeziehungen } from "@/lib/beziehungen/spieler-beziehungen";
@@ -106,7 +107,7 @@ function mitLadeStempeln(gameState: GameState): GameState {
                                 stempleBreakingFormat(
                                   stempleBasketballRegel(
                                     stempleBasketballPuste(
-                                      stempleKiKreditAnfrage(stempleVorstandBaufreigabe(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleKampfLeicht(stempleTdmFormat(stempleJuryRegel(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleRundfahrtUndAbschnitte(stempleSpielerBeziehungen(stemplePersoenlichkeitsRegel(stempleSchiriRegel(stempleFormkartenStaerke(stempleTrainingsWunsch(gameState))))))))))))))))))))))))))),
+                                      stempleKiKreditAnfrage(stempleVorstandBaufreigabe(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleKampfLeicht(stempleTdmFormat(stempleJuryRegel(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleRundfahrtUndAbschnitte(stempleSpielerBeziehungen(stemplePersoenlichkeitsRegel(stempleSchiriRegel(stempleFormkartenStaerke(stempleTrainingsWunsch(stempleShowcaseRegel(gameState)))))))))))))))))))))))))))),
                                     ),
                                   ),
                                 ),
