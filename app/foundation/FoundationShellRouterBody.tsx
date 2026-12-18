@@ -528,6 +528,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   marketingAktion,
   kannVerwaltenAktivesTeam,
   repayLoanEarlyForActiveTeam,
+  antworteKiKreditAnfrage,
   persistenceError,
   playerBracketCounts,
   playerClassFilter,
@@ -2401,6 +2402,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 }}
                 onTrainingModus={(playerId: string, modus: "leicht" | "mittel" | "hart") => setPlayerTrainingMode(playerId, modus)}
                 onStatus={updateInboxItemStatus}
+                onKreditAntwort={(anfrageId: string, antwort: "annehmen" | "ablehnen") => void antworteKiKreditAnfrage(anfrageId, antwort)}
                 onOeffne={navigateToInboxItem}
                 schreibgeschuetzt={readMeta.readOnly || !selectedTeamCanManage}
               />

@@ -592,7 +592,17 @@ export type OriginateLoanResult = {
 export function originateLoan(
   gameState: GameState,
   input: OriginateLoanInput,
-  options?: { execute?: boolean; allowSeason1?: boolean; emergency?: boolean },
+  options?: {
+    execute?: boolean;
+    allowSeason1?: boolean;
+    emergency?: boolean;
+    /**
+     * KI-KREDITANFRAGE (18.12., `lib/ai/ki-kredit-anfrage.ts`): der Geber hat dieses Geschaeft selbst angenommen. Dann zaehlt statt des
+     * Angebotsanteils und des freigegebenen `lendingBudget` nur, dass seine Kasse ueber dem Liquiditaetspuffer den Betrag hergibt
+     * (`getLendableCash`); Satz und Konditionen bleiben die des normalen Team-Angebots (gezeigt = gebucht).
+     */
+    geberZugestimmt?: boolean;
+  },
 ): OriginateLoanResult {
   const borrower = gameState.teams.find((team) => team.teamId === input.borrowerTeamId) ?? null;
   const identity = gameState.teamIdentities.find((entry) => entry.teamId === input.borrowerTeamId) ?? null;
@@ -633,7 +643,9 @@ export function originateLoan(
     if (relationshipValue <= RIVAL_CUTOFF) {
       return { ok: false, loan: null, reason: "lender_hostile_relationship", capacity: 0, terms: null, gameState };
     }
-    const lenderOfferAmount = computeLenderOfferAmount(gameState, input.lenderTeamId, { relationshipValue });
+    const lenderOfferAmount = options?.geberZugestimmt
+      ? getLendableCash(gameState, input.lenderTeamId)
+      : computeLenderOfferAmount(gameState, input.lenderTeamId, { relationshipValue });
     if (lenderOfferAmount < input.principal) {
       return { ok: false, loan: null, reason: "lender_insufficient_cash", capacity: 0, terms: null, gameState };
     }
@@ -641,7 +653,7 @@ export function originateLoan(
     // dieselbe Regel wie im Angebot (`buildLoanOffers`), damit ein direkter POST kein fremdes Geld ueber die Freigabe hinaus holt. Ohne
     // Freigabe gar nichts. Der Notkredit laeuft ueber die Bank und beruehrt das nicht.
     const lenderControl = getTeamControlSettings(gameState, input.lenderTeamId);
-    if ((lenderControl?.controlMode ?? "ai") === "manual") {
+    if ((lenderControl?.controlMode ?? "ai") === "manual" && !options?.geberZugestimmt) {
       const rahmen = Math.max(0, (lenderControl?.lendingBudget ?? 0) - getTeamLentOutTotal(gameState, input.lenderTeamId));
       if (rahmen < input.principal) {
         return { ok: false, loan: null, reason: "lender_budget_not_released", capacity: 0, terms: null, gameState };

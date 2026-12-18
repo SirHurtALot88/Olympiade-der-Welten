@@ -16,6 +16,7 @@ import { ensureLeagueMarketValueSnapshot } from "@/lib/player-formulas/market-va
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { resolveAiLoanDecision } from "@/lib/ai/ai-loan-decision-service";
+import { pruefeKiKreditAnfrage } from "@/lib/ai/ki-kredit-anfrage";
 import { buildLoanOffers, originateLoan } from "@/lib/finance/loan-service";
 
 import { isAiPickResettableSource } from "@/lib/ai/ai-pick-audit-reset-contract";
@@ -3908,17 +3909,22 @@ export async function runAiPicksExecutePreview(
       // enthalten, daher gibt es hier immer mindestens ein Angebot.
       const offers = buildLoanOffers(latestSave.gameState, latestTeam.teamId, loanDecision.loanAmount, loanDecision.termSeasons);
       const bestOffer = offers[0] ?? null;
-      const loanResult = originateLoan(
-        latestSave.gameState,
-        {
-          borrowerTeamId: latestTeam.teamId,
-          principal: loanDecision.loanAmount,
-          termSeasons: loanDecision.termSeasons,
-          lenderType: bestOffer?.lenderType ?? "bank",
-          lenderTeamId: bestOffer?.lenderTeamId ?? undefined,
-        },
-        { execute: true },
-      );
+      // KI-KREDITANFRAGE (18.12., lib/ai/ki-kredit-anfrage.ts): waere ein menschliches Team billiger und hat das Geld, steht eine Anfrage im
+      // Postfach; bis zur Antwort (oder dem Abschluss des Spieltags) bucht dieser Durchlauf fuer das Team keinen Kredit.
+      const kreditAnfrage = pruefeKiKreditAnfrage(latestSave.gameState, latestTeam.teamId, loanDecision, offers);
+      const loanResult = kreditAnfrage.wartet
+        ? { ok: kreditAnfrage.gestellt, gameState: kreditAnfrage.gameState }
+        : originateLoan(
+            latestSave.gameState,
+            {
+              borrowerTeamId: latestTeam.teamId,
+              principal: loanDecision.loanAmount,
+              termSeasons: loanDecision.termSeasons,
+              lenderType: bestOffer?.lenderType ?? "bank",
+              lenderTeamId: bestOffer?.lenderTeamId ?? undefined,
+            },
+            { execute: true },
+          );
       if (loanResult.ok) {
         if (sharedRunContext) {
           // Batching: apply the loan to the shared in-memory game state (defer its write to the final

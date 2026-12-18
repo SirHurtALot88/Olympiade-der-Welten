@@ -230,3 +230,9 @@ Chefscout, KI und Gerüchte (PR 3 und 4, 13.12.): `lib/scouting/scout-chefscout.
 ## Kredite in der Saison (Chris, 16.12.)
 
 - Kredit **aufnehmen** (`credit_take`) und **vorzeitig zurückzahlen** (`credit_early_payoff`) gehen auch zwischen den Spieltagen (Phase `season_active`), nicht in der Saisonabrechnung. `credit_borrow` bleibt das reine Management-Fenster: Vorstandsgespräch, Budget-Bitten und Ziel-Tausch fragen es und bleiben im Fenster. Kein Stempel, reine Erlaubnis; die Raten je Spieltag laufen wie beim Notkredit. Code `lib/foundation/game-phase-action-policy.ts`.
+
+## KI-Teams fragen beim Spieler Kredite an (Chris, 17.12.)
+
+- „Andere Teams können auch beim Spieler Kredite anfordern, wenn er ablehnt nehmen sie ihn woanders auf, natürlich nur wenn es sich für das Team lohnt und der Spieler das Cash dafür hat.“ Kern `lib/ai/ki-kredit-anfrage.ts`, Lesen/Texte `lib/finance/ki-kredit-anfrage-lesen.ts`, Stempel `seasonState.kiKreditAnfrage` (`kiKreditAnfrageWirktFuer`), Rückweg `OLY_KI_KREDIT_ANFRAGE=alt`; neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel. Doku `docs/design/ki-kredit-anfrage-18-12.md`.
+- **Lohnt sich** = der Zins beim Menschen liegt mindestens 0,5 Prozentpunkte und die Gesamtzinsen mindestens 0,3 C unter dem besten anderen Angebot. **Hat das Cash** = Kasse minus Liquiditätspuffer minus schon offen zugesagter Anfragen reicht. Nie für den Notfall bei negativer Kasse, je KI-Team und Saison eine Anfrage, je Geber höchstens zwei offen, nie an delegierte Transfers.
+- **Nie wartet ein Spieltag auf die Antwort:** Ablehnen oder Verfall (Abschluss des Spieltags, `verfalleKiKreditAnfragen` in `matchday-progress-service.ts`) schickt das KI-Team zum nächstbesten Angebot. Annehmen bucht zu den gezeigten Bedingungen (`originateLoan` mit `geberZugestimmt`). Erklärungen nur per Hover.
