@@ -74,6 +74,7 @@ import { showcaseRegelFuer } from "@/lib/resolve/showcase-regel";
 import { staffelFormatFuer } from "@/lib/resolve/staffel-format";
 import { fechtenPlankeFuer } from "@/lib/resolve/fechten-planke";
 import { kampfLeichtFuer } from "@/lib/resolve/kampf-leicht";
+import { startVertrauenFuer } from "@/lib/resolve/start-vertrauen";
 import { gastRueckfallFuer } from "@/lib/resolve/gast-rueckfall";
 import { kapitaenArenaAktiv, kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
 import { kapitaensProfilFuer } from "@/lib/resolve/kapitaens-profil";
@@ -239,6 +240,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("fechtenPlanke", "fechtenPlanke", fechtenPlankeFuer(gs, md)),
     z("showcaseRegel", "showcaseRegel", showcaseRegelFuer(gs, md)),
     z("kampfLeicht", "kampfLeicht", kampfLeichtFuer(gs, md)),
+    z("startVertrauen", "startVertrauen", startVertrauenFuer(gs, md)),
     z("kiMindestkader", "kiMindestkader", kiMindestkaderFuer(gs, md)),
     z("kiDraftStory", "kiDraftStory", kiDraftStoryFuer(gs, md)),
     z("spielerBeziehungenRegel", "spielerBeziehungenRegel", spielerBeziehungenRegelFuer(gs, md)),
