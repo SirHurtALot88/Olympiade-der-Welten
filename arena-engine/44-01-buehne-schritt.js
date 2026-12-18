@@ -45,8 +45,10 @@
       // Der Koerper je Durchgang (inklusive `u.summe+=r.punkte`) bleibt Zeichen fuer Zeichen
       // derselbe wie vorher, laeuft jetzt nur `gruppe`-mal statt einmal -- nur `buehneAkt`
       // wird EINMAL je Gruppe statt je Einzelenthuellung zurueckgesetzt (s.u.).
+      // SHOWCASE DOPPELBUEHNE (S2): ein Tick enthuellt die zwei gleichzeitig auftretenden Acts (showcaseDoppelGruppe(), 1 oder 2 Eintraege).
       const gruppe=(BB().wettessen&&buehneGruppenGroesse>1)
-        ?Math.min(buehneGruppenGroesse,buehneQueue.length-buehneZeiger):1;
+        ?Math.min(buehneGruppenGroesse,buehneQueue.length-buehneZeiger)
+        :(BB().showcase&&showcaseDoppelAktiv())?showcaseDoppelGruppe(buehneZeiger):1;
       // W-B5 (Minutenbilanz, Broadcast-Optik Buehne-Auftritt 27.09., Prio 2, Klasse A):
       // sammelt die Esser OHNE Big-Moment dieses Ticks (typischerweise eine ganze Minute,
       // s. Kommentar oben) statt sie einzeln in den Ticker zu schreiben -- die EINE
@@ -119,7 +121,7 @@
       // Minute, s. buehneGruppenGroesse-Kommentar oben) -- reine Ablesung bereits geschriebener
       // u.summe/runden[]-Werte, kein rr(), keine Wirkung auf die Wertung.
       if(wettBuendel.length)wettessenMinuteBewerten(wettBuendel);
-      buehneAkt=BB().rundenDauer;
+      buehneAkt=BB().rundenDauer*(BB().showcase?showcaseTickFaktor():1);
     }
     buehnenBewegung(dt);
     // WEG C PARALLEL (Stufe 3, Flag 10): die Warteschlange ist leer (keine Hantel-Enthuellung),
