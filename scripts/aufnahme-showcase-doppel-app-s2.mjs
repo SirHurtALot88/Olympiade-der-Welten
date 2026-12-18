@@ -2,7 +2,9 @@
 // der Battle-Arena mit dem HUD "Spielerlebnis" (HUD-Groesse 80 %, Chris' Regel fuer Bilder). Die Disziplin wird per setDisc("showcase") in die Arena gelegt, die Regel per
 // showcaseRegel("neu") gesetzt (der laufende Spielstand hat den Stempel noch nicht, Aufnahme-Artefakt wie bei arenaKern("neu") im TDM-Skript).
 // Aufruf: AV_SAVE=<saveId> AV_TEAM=D-P AV_PORT=3217 flock -w 3600 /tmp/oly-aufnahme.lock node scripts/aufnahme-showcase-doppel-app-s2.mjs <ordner> [--k=6] [--zeiten=1,r2,w,e3] [--vp=1920x1080] [--regel=neu|alt] [--praefix=app]
-// Zeiten: Zahl = Sekunde der Buehnenuhr, "rN" = Runde N hat begonnen, "eN" = Runde N ist zu Ende gespielt, "w" = Fuehrungswechsel gerade passiert.
+// Zeiten: Zahl = Sekunde der Buehnenuhr, "rN" = Runde N hat begonnen, "eN" = Runde N ist zu Ende gespielt, "w" = Fuehrungswechsel gerade passiert,
+//   "weit" = Totale (Regie-Zoom 1) mitten in einer Runde,
+//   "h" = (Nachbesserung S2) Hover am Etikett des Kopfbands (Erklaerung der Doppelbuehne), "h2" = Hover am Stand (Runden und Gunst); beide am jetzigen Stand, Spiel pausiert.
 import { chromium } from "playwright";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -80,15 +82,24 @@ try {
     if (num(z)) return q.t >= Number(z);
     const d = q.doppel; if (!d) return false;
     if (z === "w") return d.wechselVor >= 0.5 && d.wechselVor < 2.5;
+    if (z === "weit") return q.zoom <= 1.05 && q.t > 8 && d.t >= 3;   // Totale mitten in einer Runde (die Regie zeigt beide Acts)
     if (z[0] === "r") return d.runde > Number(z.slice(1)) || (d.runde === Number(z.slice(1)) && d.t >= 4);
     if (z[0] === "e") return d.runde > Number(z.slice(1)) || (d.runde === Number(z.slice(1)) && d.t >= d.N);
     return false;
   };
   for (const z of ZEITEN) {
+    if (z === "h" || z === "h2") {
+      await setzePlay(false);
+      await page.getByTestId(z === "h" ? "arena-hud-showcase-etikett" : "arena-hud-showcase-stand").hover();
+      await knipp(`k${K}-hover${z === "h" ? "-etikett" : "-stand"}`);
+      await page.mouse.move(2, 2);
+      await setzePlay(true);
+      continue;
+    }
     for (let n = 0; n < 8000; n += 1) {
       const q = await lies();
       if (erreicht(z, q)) break;
-      const fern = num(z) ? Number(z) - (q ? q.t : 0) > 3 : z !== "w";
+      const fern = num(z) ? Number(z) - (q ? q.t : 0) > 3 : (z !== "w" && z !== "weit");
       await stelle(fern ? "4×" : "1×");
       await page.waitForTimeout(fern ? 250 : 60);
     }

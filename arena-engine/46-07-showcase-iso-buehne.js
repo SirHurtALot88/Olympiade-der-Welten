@@ -16,12 +16,35 @@
   const SC_PLATZ=Object.freeze([{x:9.2,y:5.1},{x:16.8,y:5.1}]);   // Auftrittsplatz je Seite (0 Heim links, 1 Gast rechts)
   // Warteplaetze in der Gasse (bis zu sechs je Team): zwei Spalten, drei Reihen
   const SC_GASSE=(seite,i)=>({x:seite===0?5.85+(i%2)*1.35:20.15-(i%2)*1.35, y:2.0+Math.floor(i/2)*1.4});
+  // Doppelbuehne: Spalten enger und aussen, damit zwischen Helfern und dem Ensemble-Ring (links bis 7,6 m, rechts ab 18,4 m) mindestens ein Meter bleibt
+  const SC_GASSE_D=(seite,i)=>({x:seite===0?5.4+(i%2)*1.1:20.6-(i%2)*1.1, y:1.9+Math.floor(i/2)*1.4});
   // Stellen fuer die Requisiten, die in S2 geliefert werden (nur Lage und Zweck, nichts wird gezeichnet): Winde/Sandsack ueber dem Platz, Nebelmaschine, Zauberkiste, Mikroständer an der Rampe
   const SC_ANSCHLUSS=Object.freeze({
     winde:[[6.2,7.9],[19.8,7.9]], sandsack:[[9.2,5.1],[16.8,5.1]], nebelmaschine:[[13,1.9]], zauberkiste:[[11.6,3.4],[14.4,3.4]], mikroStaender:[[9.2,8.1],[16.8,8.1]]
   });
-  // DOPPELBUEHNE (S2): Umlaufgeschwindigkeit des Ensembles um den Act (rad/s, ein Umlauf in gut 30 s), Lage der Gunst-Plakette an der Rueckwand (Meter in x, Hoehe in Kacheln, y = Abstand zur Wand)
-  const SC_DOPPEL=Object.freeze({umlauf:0.2});
+  // DOPPELBUEHNE (S2): Pendeln des Ensembles hinter dem Act, Lage der Gunst-Plakette an der Rueckwand (Meter in x, Hoehe in Kacheln, y = Abstand zur Wand)
+  const SC_DOPPEL=Object.freeze({pendel:0.3,takt:0.45});   // Nachbesserung S2: das Ensemble pendelt um +-0,3 rad im hinteren Bogen (Takt rad/s) statt zu kreisen
+  // NACHBESSERUNG S2 (18.12., Sichtung): MINDESTABSTAND DER FUSSPUNKTE. Zwei Figuren stehen nie naeher als `ens` (Meter, Ensemble/Helfer untereinander) bzw. `act` (zum Act), bei grossen Figuren mehr:
+  // Summe der beiden halben Koerperbreiten plus `puffer`. Die halbe Koerperbreite kommt aus dem gezeichneten Bild (Breite der Frontpose mal Massstab, wie zeichnePixelFigur), nie ueber `rMax`.
+  // Die Obergrenze zum Act bleibt SHOWCASE_DOPPEL.ringMax (1,6 m, Kontakt nur bei echter Naehe): das Ensemble stellt sich im Ring genau so weit weg, wie es der Koerper des Acts verlangt, hoechstens 1,6 m.
+  const SC_ABST=Object.freeze({ens:1.0,act:0.9,puffer:0.2,rMin:0.2,rMax:0.85,mProEinheit:0.0178});
+  const scRadiusSpeicher=new Map();
+  function scRadius(u){
+    const Z=showcaseZ(u), k=u.n+"|"+Z.toFixed(3);
+    if(scRadiusSpeicher.has(k))return scRadiusSpeicher.get(k);
+    let breiteE=36*Z, gemessen=false;
+    try{
+      const pz=typeof pixelFigurBereit==="function"?pixelFigurBereit(u.n):null, g=pz&&pixelGrundBild(pz);
+      if(g&&g.mass&&g.mass.breite>0){ const s=Math.max(0.3,Math.min(1.8,Math.min(PIXEL_HOEHE*Z/g.mass.hoehe,PIXEL_BREITE_MAX*Z/Math.max(1,g.mass.breite)))); breiteE=g.mass.breite*s; gemessen=true; }
+    }catch(e){}
+    const r=Math.max(SC_ABST.rMin,Math.min(SC_ABST.rMax,breiteE*SC_ABST.mProEinheit*0.5));
+    if(gemessen)scRadiusSpeicher.set(k,r);   // ungemessene (Bild laedt noch) nicht merken
+    return r;
+  }
+  // zum Act nie mehr als die Naehe-Grenze (1,6 m, Kontakt nur bei echter Naehe) abzueglich 2 cm: bei zwei sehr breiten Figuren hat die Naehe-Regel Vorrang vor der Koerperbreite
+  const scMinAbst=(a,b,mitAct)=>{ const m=Math.max(mitAct?SC_ABST.act:SC_ABST.ens,scRadius(a)+scRadius(b)+SC_ABST.puffer); return mitAct?Math.min(m,SHOWCASE_DOPPEL.ringMax-0.02):m; };
+  // Ringradius eines Ensemble-Mitglieds um seinen Act: der Grundring, bei grossen Figuren weiter weg, nie ueber die Naehe-Grenze
+  const scRingR=(act,u)=>Math.max(SHOWCASE_DOPPEL.ringR,Math.min(SHOWCASE_DOPPEL.ringMax,scMinAbst(act,u,true)+0.05));
   const SC_GUNST=Object.freeze({x0:7.4,x1:18.6,y:0.55,z0:0.85,z1:1.92});
   const scDoppel=()=>typeof showcaseDoppelAktiv==="function"&&showcaseDoppelAktiv();
   const SC_DATEIEN=Object.freeze({
@@ -256,15 +279,33 @@
   // ---------------- Figuren ----------------
   // Bildrichtung aus einem Bodenvektor (dx,dy in Metern) ueber die Raute: Bildschirmrichtung fuer blickAusWinkel
   const scBildRichtung=(kr,dx,dy)=>[kr.ans.a*dx+kr.ans.c*dy, kr.ans.b*dx+kr.ans.d*dy];
-  function scFigurPos(u,ziel,dt){
+  // `hind` (Doppelbuehne): die Acts als Hindernisse {x,y,r,ra}: `r` ist die Sperrzone um den Act (Mindestabstand), `ra` der Aussenrand seines Ensemble-Rings. Das Ensemble betritt und verlaesst den Ring nur RADIAL
+  // von aussen (Zwischenziel auf dem Aussenrand im Winkel des Ziels bzw. der eigenen Lage), und wer sonst quer durch Ring oder Sperrzone laufen muesste, geht um die Scheibe herum (Umweg-Punkt). So klemmt keine Figur
+  // zwischen Act und Ring fest, und zwei Wege kreuzen sich nur selten (die Reste faengt scAbstandHalten ab).
+  function scFigurPos(u,ziel,dt,hind){
     let p=scSt.pos.get(u);
     if(!p){ p={x:ziel.x,y:ziel.y,vx:0,vy:0,bewegt:false}; scSt.pos.set(u,p); return p; }
     const dx=ziel.x-p.x, dy=ziel.y-p.y, d=Math.hypot(dx,dy);
-    // Doppelbuehne: das Ensemble kreist langsam um seinen Act; ist es angekommen, geht es auf dem wandernden Ringpunkt mit (Laufrichtung = Tangente)
+    // Doppelbuehne: das Ensemble pendelt langsam hinter seinem Act; ist es angekommen, geht es auf dem wandernden Bogenpunkt mit (Laufrichtung = Tangente)
     if(ziel.umlauf&&d<0.4&&dt>0){ p.x=ziel.x; p.y=ziel.y; p.vx=ziel.tx; p.vy=ziel.ty; p.bewegt=true; return p; }
     if(dt>0&&d>0.03){
-      const v=Math.min(d,Math.max(1.2,Math.min(5.2,d*3.2))*dt);
-      p.x+=dx/d*v; p.y+=dy/d*v; p.vx=dx/d; p.vy=dy/d; p.bewegt=d-v>0.06||v>0.02;
+      let zx=ziel.x, zy=ziel.y, mitRing=true;
+      if(hind)for(const o of hind){
+        const pdx=p.x-o.x, pdy=p.y-o.y, pd=Math.hypot(pdx,pdy), tdx=ziel.x-o.x, tdy=ziel.y-o.y, td=Math.hypot(tdx,tdy), pIn=pd<o.ra-0.05, tIn=td<o.ra-0.05;
+        if(!pIn&&tIn&&td>0.01){ const sx=o.x+tdx/td*(o.ra+0.05), sy=o.y+tdy/td*(o.ra+0.05); if(Math.hypot(sx-p.x,sy-p.y)>0.25){ zx=sx; zy=sy; } mitRing=false; break; }
+        if(pIn&&!tIn&&pd>0.01){ zx=o.x+pdx/pd*(o.ra+0.05); zy=o.y+pdy/pd*(o.ra+0.05); mitRing=false; break; }
+        if(pIn&&tIn)mitRing=false;
+      }
+      let ex=zx-p.x, ey=zy-p.y, ed=Math.hypot(ex,ey)||1, mx=ex, my=ey, md=ed;
+      if(hind)for(const o of hind){
+        const rr=(mitRing?o.ra:o.r);
+        const t=((o.x-p.x)*ex+(o.y-p.y)*ey)/ed; if(t<=0||t>=ed)continue;
+        const cx=p.x+ex/ed*t, cy=p.y+ey/ed*t, hx=cx-o.x, hy=cy-o.y, h=Math.hypot(hx,hy); if(h>=rr)continue;
+        const nx=h>0.05?hx/h:-ey/ed, ny=h>0.05?hy/h:ex/ed, wx=o.x+nx*(rr+0.12), wy=o.y+ny*(rr+0.12);
+        mx=wx-p.x; my=wy-p.y; md=Math.hypot(mx,my)||1; break;
+      }
+      const v=Math.min(md,Math.max(1.2,Math.min(5.2,d*3.2))*dt);
+      p.x+=mx/md*v; p.y+=my/md*v; p.vx=mx/md; p.vy=my/md; p.bewegt=d-v>0.06||v>0.02;
     }else if(d<=0.03){ p.bewegt=false; }
     else{ p.bewegt=p.bewegt&&d>0.06; }
     return p;
@@ -276,6 +317,28 @@
     ctx.save();
     try{ ctx.translate(fx,fy); ctx.scale(kr.fig,kr.fig); fn(); }
     finally{ ctx.restore(); u.vx=vx0; u.vy=vy0; }
+  }
+  // MINDESTABSTAND HALTEN (Nachbesserung S2): nach der Bewegung der Figuren schiebt diese Funktion jedes Paar unter dem Mindestabstand (scMinAbst, Fusspunkte in Metern) auseinander; der Act steht fest, alle
+  // anderen weichen. Das Ensemble im Ring ist von vornherein weit genug auseinander (gleiche Winkelabstaende, Ringradius nach Koerperbreite), die Funktion faengt nur Wege (Einruecken aus der Gasse, Rundenwechsel)
+  // und Ausreisser ab. Reine Anzeige: schreibt nur die Bildposition in scSt.pos (WeakMap), kein Feld an Teilnehmern, kein rr().
+  function scAbstandHalten(figuren){
+    for(let durchlauf=0;durchlauf<16;durchlauf++){
+      let bewegt=false;
+      for(let i=0;i<figuren.length;i++)for(let j=i+1;j<figuren.length;j++){
+        const A=figuren[i], B=figuren[j], aAct=A.z.rolle==="act", bAct=B.z.rolle==="act";
+        if(aAct&&bAct)continue;
+        const mn=scMinAbst(A.u,B.u,aAct||bAct);
+        let dx=B.p.x-A.p.x, dy=B.p.y-A.p.y, d=Math.hypot(dx,dy);
+        if(d>=mn)continue;
+        if(d<1e-4){ dx=A.u.side===1?-1:1; dy=0.0001*(i+1); d=Math.hypot(dx,dy); }
+        // wer schon an seinem Platz steht (naeher als 0,45 m am Ziel), weicht kaum; wer noch unterwegs ist, geht um ihn herum (sonst blockieren sich zwei Figuren, deren Wege sich kreuzen)
+        let wa=aAct?0:1, wb=bAct?0:1;
+        if(wa&&wb&&A.nah!==B.nah){ if(A.nah)wa=0.3; else wb=0.3; }
+        const fehl=mn-d+0.001, ws=wa+wb, ex=dx/d, ey=dy/d;
+        A.p.x-=ex*fehl*wa/ws; A.p.y-=ey*fehl*wa/ws; B.p.x+=ex*fehl*wb/ws; B.p.y+=ey*fehl*wb/ws; bewegt=true;
+      }
+      if(!bewegt)break;
+    }
   }
   // Der Auftritt eines Aktiven (Kraftakt-Stauchung, Akrobatik-Sprung, Effekte je Act) in lokalen Koordinaten (Fuss bei 0,0; Koerpermitte bei 0,-19)
   function scActZeichnen(u,art){
@@ -567,16 +630,32 @@
       const act=aktive.find(a=>sv(a)===side)||null, ens=[], hel=[], pl=SC_PLATZ[side];
       for(const u of g){ if(u===act)continue; (showcaseRolleVon(u)==="ensemble"?ens:hel).push(u); }
       if(act)ziele.set(act,{x:pl.x,y:pl.y,rolle:"act",act:null,idx:0});
-      const dreh=(side===0?1:-1), R=SHOWCASE_DOPPEL.ringR;
-      ens.forEach((u,j)=>{ const w=0.5+dreh*buehneT*SC_DOPPEL.umlauf+j*6.2832/ens.length;
-        ziele.set(u,{x:pl.x+Math.cos(w)*R,y:pl.y+Math.sin(w)*R,rolle:"ensemble",act,idx:j,umlauf:true,tx:-Math.sin(w)*dreh,ty:Math.cos(w)*dreh}); });
-      hel.forEach((u,j)=>ziele.set(u,{...SC_GASSE(side,j),rolle:"helfer",act:null,idx:j}));
+      // NACHBESSERUNG S2: das Ensemble steht im HINTEREN Bogen des Rings (von der Kamera aus hinter und neben dem Act) und pendelt dort langsam, statt vor dem Act herumzukreisen: eine Figur zwischen Kamera und Act
+      // verdeckte in der Nahaufnahme dessen Koerper. Gleiche Winkelabstaende (mindestens 0,9 rad und so weit, dass der Mindestabstand der Koerper gilt); passt der Bogen nicht (viele grosse Figuren), ganzer Ring.
+      if(doppel&&gr&&ens.length>1){
+        // Reihenfolge der Plaetze je Runde einmal festlegen: nach dem Winkel um den Act, von hinten gerechnet, damit sich beim Einruecken keine Wege kreuzen und die Zuordnung nicht flackert
+        if(scSt.slotRunde!==gr.runde){ scSt.slotRunde=gr.runde; scSt.slotOrdnung=[null,null]; }
+        const hint=Math.atan2(kr.ans.d,kr.ans.b)+Math.PI, rel=(u)=>{ const q=scSt.pos.get(u); if(!q)return 0; let w=Math.atan2(q.y-pl.y,q.x-pl.x)-hint; w=((w+Math.PI)%6.2832+6.2832)%6.2832-Math.PI; return w; };
+        if(!scSt.slotOrdnung[side]||scSt.slotOrdnung[side].length!==ens.length||!ens.every(u=>scSt.slotOrdnung[side].includes(u)))scSt.slotOrdnung[side]=ens.slice().sort((x,y)=>rel(x)-rel(y));
+        ens.splice(0,ens.length,...scSt.slotOrdnung[side]);
+      }
+      const nE=ens.length;
+      if(nE){
+        const Rm=ens.reduce((m,u)=>Math.max(m,act?scRingR(act,u):SHOWCASE_DOPPEL.ringR),0);
+        let mn=SC_ABST.ens; for(let a=0;a<nE;a++)for(let b=a+1;b<nE;b++)mn=Math.max(mn,scMinAbst(ens[a],ens[b],false));
+        const schritt=Math.max(0.9,2*Math.asin(Math.min(1,(mn+0.06)/(2*Rm)))), voll=(nE-1)*schritt>Math.PI*1.7;
+        const hinten=Math.atan2(kr.ans.d,kr.ans.b)+Math.PI, sw=SC_DOPPEL.pendel*Math.sin(buehneT*SC_DOPPEL.takt+side*1.7), dsw=SC_DOPPEL.pendel*SC_DOPPEL.takt*Math.cos(buehneT*SC_DOPPEL.takt+side*1.7), vz=dsw<0?-1:1;
+        ens.forEach((u,j)=>{ const w=voll?0.5+j*6.2832/nE+sw:hinten+sw+(j-(nE-1)/2)*schritt, R=act?scRingR(act,u):SHOWCASE_DOPPEL.ringR;
+          ziele.set(u,{x:pl.x+Math.cos(w)*R,y:pl.y+Math.sin(w)*R,rolle:"ensemble",act,idx:j,umlauf:true,tx:-Math.sin(w)*vz,ty:Math.cos(w)*vz,ringR:R}); });
+      }
+      hel.forEach((u,j)=>ziele.set(u,{...SC_GASSE_D(side,j),rolle:"helfer",act:null,idx:j}));
     }
     // die Jury schaut auf den Act mit den meisten X der Wand
     const jury=doppel?aktive.reduce((b,u)=>((u.vizXWand||0)>((b&&b.vizXWand)||0)?u:b),aktiver):aktiver;
     const jz=scJuryZustand(jury);
     const figuren=[];
-    for(const side of [0,1])for(const u of TEILNEHMER.filter(x=>x.side===side)){ const z=ziele.get(u); figuren.push({u,z,p:scFigurPos(u,z,dt)}); }
+    for(const side of [0,1])for(const u of TEILNEHMER.filter(x=>x.side===side)){ const z=ziele.get(u); { const hind=doppel?aktive.filter(a=>a!==u).map(a=>{ const pl=SC_PLATZ[sv(a)]; return {x:pl.x,y:pl.y,r:scMinAbst(a,u,true)-0.02,ra:SHOWCASE_DOPPEL.ringMax+0.7}; }):null, p=scFigurPos(u,z,dt,hind); figuren.push({u,z,p,nah:Math.hypot(z.x-p.x,z.y-p.y)<0.45}); } }
+    if(doppel)scAbstandHalten(figuren);
     // Bodenlicht der Plaetze (unter den Figuren)
     for(const s of [0,1]){
       const pl=SC_PLATZ[s], an=aktive.some(u=>sv(u)===s), c=scP(kr,pl.x,pl.y,S.ZB);
@@ -589,7 +668,7 @@
     if(doppel)for(const s of [0,1]){
       const act=aktive.find(u=>sv(u)===s); if(!act)continue;
       if(![...ziele.values()].some(z=>z.rolle==="ensemble"&&z.act===act))continue;
-      const pl=SC_PLATZ[s], R=SHOWCASE_DOPPEL.ringR;
+      const pl=SC_PLATZ[s], R=[...ziele.values()].reduce((m,z)=>(z.rolle==="ensemble"&&z.act===act)?Math.max(m,z.ringR||0):m,SHOWCASE_DOPPEL.ringR);
       ctx.save(); ctx.strokeStyle=scRgba(farben[s],0.6); ctx.lineWidth=Math.max(1.5,kr.T*0.045); ctx.setLineDash([kr.T*0.2,kr.T*0.14]); ctx.lineDashOffset=-buehneT*kr.T*0.35*(s?-1:1);
       ctx.beginPath(); for(let k=0;k<=48;k++){ const w=k/48*6.2832, q=scP(kr,pl.x+Math.cos(w)*R,pl.y+Math.sin(w)*R,S.ZB); k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]); } ctx.stroke(); ctx.restore();
     }
@@ -643,31 +722,62 @@
       const gr2=ctx.createLinearGradient(0,hoch[1],0,fuss[1]); gr2.addColorStop(0,"rgba(255,236,170,0)"); gr2.addColorStop(1,"rgba(255,232,150,"+(0.15+nE*0.02)+")");
       ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.fillStyle=gr2; ctx.beginPath(); ctx.moveTo(hoch[0]-kr.T*0.18,hoch[1]); ctx.lineTo(hoch[0]+kr.T*0.18,hoch[1]); ctx.lineTo(fuss[0]+rr0,fuss[1]); ctx.lineTo(fuss[0]-rr0,fuss[1]); ctx.closePath(); ctx.fill(); ctx.restore();
     }
-    // Namen: Kuerzel unter den Fuessen mit Rolle, beim Aktiven Name und Act ueber dem Kopf, in der Doppelbuehne dazu der Ensemble-Zuschlag
+    // Namen: Kuerzel unter den Fuessen mit Rolle, beim Aktiven Name und Act ueber dem Kopf, in der Doppelbuehne dazu der Ensemble-Zuschlag.
+    // NACHBESSERUNG S2: alle Texte einer Doppelbuehne tragen ihr Rechteck in `belegt`; die Schilder von Ensemble und Helfern weichen (nach unten gestapelt, dann seitlich) jedem schon gesetzten Rechteck aus,
+    // so ueberdecken sich weder Schilder noch Namen; in der Totale stehen sie kurz ("ELE · ENS", "ABY · HELF", 7 px), in der Nahaufnahme voll ("ENSEMBLE", "HELFER"). Ein versetztes Schild bekommt ein Strichlein zum Fuss.
+    const belegt=[];
+    const rechteck=(cx,cy,w,h)=>[cx-w/2,cy-h/2,cx+w/2,cy+h/2];
+    const trifft=(r)=>belegt.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]);
+    const textBreite=(txt,groesse,gewicht,familie)=>{ ctx.font=(gewicht||"700")+" "+groesse+"px "+(familie||"'RaniraSeason',Georgia,'Times New Roman',serif"); return ctx.measureText(txt).width; };
+    const nahAuf=(kr.zoom||1)>1.05;
+    const schilder=[];
     for(const {u,z,p,ist,seite,rolle} of beschriftung){
       const b=scP(kr,p.x,p.y,S.ZB);
       if(ist){
         const name=u.n.length>16?u.n.slice(0,15)+"…":u.n, y=Math.max(b[1]-kr.fig*105,Math.min(H*0.2,b[1]-6));
-        scText(name,b[0],y,farben[seite],10.5,"700");
+        scText(name,b[0],y,farben[seite],10.5,"700"); belegt.push(rechteck(b[0],y,textBreite(name,10.5,"700")+6,13));
         const ACT=SHOWCASE_ACTS.find(a=>a.id===u.vizAct);
         if(ACT){ const label=ACT.label.toUpperCase(), bw=label.length*5.6+14, by=y+9;
           ctx.fillStyle="rgba(20,12,26,.78)"; ctx.fillRect(b[0]-bw/2,by,bw,13); ctx.strokeStyle="rgba(246,199,80,.55)"; ctx.lineWidth=1; ctx.strokeRect(b[0]-bw/2,by,bw,13);
-          ctx.font="700 8px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#f6c750"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(label,b[0],by+7); }
+          ctx.font="700 8px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#f6c750"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(label,b[0],by+7);
+          belegt.push(rechteck(b[0],by+6.5,bw,13)); }
         if(doppel&&pr){ const v=(seite===0?pr.tilt:-pr.tilt)*100, anz=[...ziele.values()].filter(q=>q.rolle==="ensemble"&&q.act===u).length;
-          scText(anz?"Ensemble "+(Math.abs(v)<0.05?"±0":(v>0?"+":"−")+Math.abs(v).toFixed(1).replace(".",","))+" %":"ohne Ensemble",b[0],y-11,"#f6c750",8.5,"700"); }
+          const et=anz?"Ensemble "+(Math.abs(v)<0.05?"±0":(v>0?"+":"−")+Math.abs(v).toFixed(1).replace(".",","))+" %":"ohne Ensemble";
+          scText(et,b[0],y-11,"#f6c750",8.5,"700"); belegt.push(rechteck(b[0],y-11,textBreite(et,8.5,"700")+6,11)); }
         // Nahaufnahme: die Plakette an der Rueckwand liegt dann ausserhalb des Bildes, deshalb ein kleiner Gunst-Balken ueber dem Act (dieselbe Zahl wie die Plakette)
-        if(doppel&&gunst&&(kr.zoom||1)>1.05){ const bw=72, bh=5, bx=b[0]-bw/2, by=y-26, pz=Math.round(gunst.anteil*100);
+        if(doppel&&gunst&&nahAuf){ const bw=72, bh=5, bx=b[0]-bw/2, by=y-26, pz=Math.round(gunst.anteil*100);
           ctx.fillStyle="rgba(10,6,12,.85)"; ctx.fillRect(bx-1.5,by-1.5,bw+3,bh+3); ctx.fillStyle=farben[0]; ctx.fillRect(bx,by,bw*gunst.anteil,bh); ctx.fillStyle=farben[1]; ctx.fillRect(bx+bw*gunst.anteil,by,bw*(1-gunst.anteil),bh);
           ctx.fillStyle="#fff6d0"; ctx.fillRect(bx+bw*gunst.anteil-0.75,by-2,1.5,bh+4);
-          scText(String(pz),bx-9,by+bh/2,"#fff6e6",8.5,"700"); scText(String(100-pz),bx+bw+9,by+bh/2,"#fff6e6",8.5,"700"); }
-      }else{
-        if(doppel&&(rolle==="ensemble"||rolle==="helfer")){
-          // ein Schild je Figur: Kuerzel und Rolle, in Teamfarbe gerahmt (Ensemble gold getoent, Helfer grau)
-          const lb=kernKuerzel(u)+" · "+(rolle==="ensemble"?"ENSEMBLE":"HELFER"), bw=lb.length*4.5+10, by=b[1]+kr.ringRy+2;   // gleich unter dem Teamring, auch in der Nahaufnahme
-          ctx.fillStyle=rolle==="ensemble"?"rgba(60,40,12,.85)":"rgba(24,24,34,.85)"; ctx.fillRect(b[0]-bw/2,by,bw,11); ctx.strokeStyle=farben[seite]; ctx.lineWidth=1.2; ctx.strokeRect(b[0]-bw/2,by,bw,11);
-          ctx.font="700 7.5px 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif"; ctx.fillStyle=rolle==="ensemble"?"#f6c750":"#c8d0de"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(lb,b[0],by+6);
-        }else scText(kernKuerzel(u),b[0],b[1]+kr.ringRy*2.3,farben[seite],8.5,"700");
+          scText(String(pz),bx-9,by+bh/2,"#fff6e6",8.5,"700"); scText(String(100-pz),bx+bw+9,by+bh/2,"#fff6e6",8.5,"700"); belegt.push(rechteck(b[0],by+bh/2,bw+30,bh+6)); }
+      }else if(doppel&&(rolle==="ensemble"||rolle==="helfer"))schilder.push({u,b,seite,rolle});
+      else scText(kernKuerzel(u),b[0],b[1]+kr.ringRy*2.3,farben[seite],8.5,"700");
+    }
+    // Schilder je Figur (Ensemble gold getoent, Helfer grau, Teamfarbe als Rahmen): hintere zuerst. Jedes Schild sucht unter Kandidaten (unter dem Teamring, weiter unten gestapelt, seitlich, ueber dem Kopf) den Platz, an dem
+    // es keinem gesetzten Text und moeglichst keinem fremden Koerper (z. B. dem grossen Act vor einer Figur) in die Quere kommt; ein versetztes Schild bekommt ein Strichlein zum Fuss.
+    const koerper=figuren.map(({u,p})=>{ const q=scP(kr,p.x,p.y,S.ZB), w=Math.max(0.5,2*scRadius(u))*kr.T, h=kr.fig*88*showcaseZ(u); return {u,r:[q[0]-w/2,q[1]-h,q[0]+w/2,q[1]]}; });
+    const flaeche=(r,q)=>Math.max(0,Math.min(r[2],q[2])-Math.max(r[0],q[0]))*Math.max(0,Math.min(r[3],q[3])-Math.max(r[1],q[1]));
+    schilder.sort((x,y)=>x.b[1]-y.b[1]);
+    const SCH_H=nahAuf?11:9, SCH_GR=nahAuf?7.5:6.5, FAM="'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
+    for(const sc of schilder){
+      const {u,b,seite,rolle}=sc;
+      const lb=kernKuerzel(u)+" · "+(nahAuf?(rolle==="ensemble"?"ENSEMBLE":"HELFER"):(rolle==="ensemble"?"ENS":"HELF"));
+      const bw=textBreite(lb,SCH_GR,"700",FAM)+8, bx0=b[0], by0=b[1]+kr.ringRy+2;   // gleich unter dem Teamring
+      const hoeheFigur=kr.fig*88*showcaseZ(u);
+      const kand=[]; for(const dy of [0,1,2,3])for(const dx of [0,-1,1])kand.push([dx*(bw*0.55+2),dy*(SCH_H+1)]);
+      for(const dx of [0,-1,1])kand.push([dx*(bw*0.55+2),-(kr.ringRy+2+SCH_H+hoeheFigur+4)]);   // ueber dem Kopf
+      let wahl=kand[0], beste=Infinity;
+      for(const kd of kand){
+        const r=rechteck(bx0+kd[0],by0+kd[1]+SCH_H/2,bw,SCH_H);
+        let wert=Math.abs(kd[0])*0.04+Math.abs(kd[1])*0.02;
+        for(const q of belegt)wert+=flaeche(r,q)*20;
+        for(const k of koerper)if(k.u!==u)wert+=flaeche(r,k.r)*0.6;
+        if(wert<beste){ beste=wert; wahl=kd; }
       }
+      const cx=bx0+wahl[0], by=by0+wahl[1];
+      belegt.push(rechteck(cx,by+SCH_H/2,bw,SCH_H));
+      if(wahl[0]!==0||wahl[1]>SCH_H||wahl[1]<0){ ctx.strokeStyle="rgba(200,208,222,.45)"; ctx.lineWidth=0.8; ctx.beginPath(); ctx.moveTo(b[0],b[1]+kr.ringRy); ctx.lineTo(cx,by+(wahl[1]<0?SCH_H:0)); ctx.stroke(); }
+      ctx.fillStyle=rolle==="ensemble"?"rgba(60,40,12,.88)":"rgba(24,24,34,.88)"; ctx.fillRect(cx-bw/2,by,bw,SCH_H); ctx.strokeStyle=farben[seite]; ctx.lineWidth=1.1; ctx.strokeRect(cx-bw/2,by,bw,SCH_H);
+      ctx.font="700 "+SCH_GR+"px "+FAM; ctx.fillStyle=rolle==="ensemble"?"#f6c750":"#c8d0de"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(lb,cx,by+SCH_H/2+0.5);
     }
     // Rote Flut der Rueckwand beim dritten X, goldener Buzzer
     if(jury&&jury.vizXFlutSeit!=null){ const sx2=buehneT-jury.vizXFlutSeit; if(sx2<0.6){ ctx.globalAlpha=(1-sx2/0.6)*0.35; ctx.fillStyle="#ff2d2d"; ctx.fillRect(0,0,W,H*0.5); ctx.globalAlpha=1; } }
@@ -696,16 +806,51 @@
       for(const {u,z,p} of figuren){
         let d=null;
         if(z.rolle==="ensemble"&&z.act){ const q=scSt.pos.get(z.act); if(q){ d=Math.hypot(p.x-q.x,p.y-q.y); maxAbst=Math.max(maxAbst,d); if(d>SHOWCASE_DOPPEL.ringMax)alleNah=false; } }
-        abst.push({n:u.n,seite:u.side===1?1:0,rolle:z.rolle,abstand:d==null?null:Math.round(d*100)/100});
+        abst.push({n:u.n,seite:u.side===1?1:0,rolle:z.rolle,abstand:d==null?null:Math.round(d*100)/100,pos:[Math.round(p.x*100)/100,Math.round(p.y*100)/100],ziel:[Math.round(z.x*100)/100,Math.round(z.y*100)/100],r:Math.round(scRadius(u)*100)/100});
       }
+      // Nachbesserung S2: kleinster Abstand je Art von Paar (Meter, Fusspunkte) und die kleinste Reserve zum geforderten Mindestabstand (negativ = unterschritten)
+      const mA={ensEns:null,actEns:null,helfer:null}; let reserve=null;
+      for(let i=0;i<figuren.length;i++)for(let j=i+1;j<figuren.length;j++){
+        const A=figuren[i], B=figuren[j], aAct=A.z.rolle==="act", bAct=B.z.rolle==="act"; if(aAct&&bAct)continue;
+        const d=Math.hypot(A.p.x-B.p.x,A.p.y-B.p.y), art2=(aAct||bAct)?"actEns":(A.z.rolle==="ensemble"&&B.z.rolle==="ensemble")?"ensEns":"helfer";
+        if(mA[art2]==null||d<mA[art2])mA[art2]=d;
+        const rs=d-scMinAbst(A.u,B.u,aAct||bAct); if(reserve==null||rs<reserve)reserve=rs;
+      }
+      const r2=(x)=>x==null?null:Math.round(x*1000)/1000;
+      // Gesamtstand ueber alle gezeichneten Bilder dieses Spiels (die Pruefung tastet nur alle paar Bilder ab): kleinste Abstaende, kleinste Reserve, groesster Abstand eines EINGERUECKTEN Ensemble-Mitglieds zum Act
+      if(scSt.abstT!=null&&buehneT<scSt.abstT-0.5)scSt.abstGesamt=null;
+      scSt.abstT=buehneT;
+      const AG=scSt.abstGesamt||(scSt.abstGesamt={ensEns:null,actEns:null,helfer:null,reserve:null,maxEingerueckt:0,bilder:0});
+      for(const k2 of ["ensEns","actEns","helfer"])if(mA[k2]!=null&&(AG[k2]==null||mA[k2]<AG[k2]))AG[k2]=mA[k2];
+      if(reserve!=null&&(AG.reserve==null||reserve<AG.reserve))AG.reserve=reserve;
+      for(const {z,p} of figuren)if(z.rolle==="ensemble"&&z.act&&Math.hypot(z.x-p.x,z.y-p.y)<0.05){ const q=scSt.pos.get(z.act), zq=ziele.get(z.act); if(q&&zq&&Math.hypot(zq.x-q.x,zq.y-q.y)<0.05)AG.maxEingerueckt=Math.max(AG.maxEingerueckt,Math.hypot(p.x-q.x,p.y-q.y)); }
+      AG.bilder++;
       scSt.qa.doppel={runde:gr?gr.runde+1:null,R:gunst.R,t:gr?gr.t+1:null,N:gunst.N,gunst:{heim:gunst.seiten[0],gast:gunst.seiten[1],prozent:Math.round(gunst.anteil*100)},
         runden:gunst.runden.map(r=>({r:r.r+1,n:r.n,heim:Math.round(r.h),gast:Math.round(r.a),fertig:r.fertig,sieger:r.sieger})),
         acts:aktive.map(u=>({n:u.n,seite:u.side===1?1:0})),rollen:abst,ensembleMaxAbstand:Math.round(maxAbst*100)/100,ensembleNah:alleNah,
+        abstandMin:{ensEns:r2(mA.ensEns),actEns:r2(mA.actEns),helfer:r2(mA.helfer),reserve:r2(reserve)},
+        abstandGesamt:{ensEns:r2(AG.ensEns),actEns:r2(AG.actEns),helfer:r2(AG.helfer),reserve:r2(AG.reserve),maxEingerueckt:r2(AG.maxEingerueckt),bilder:AG.bilder},
         tilt:pr?pr.tilt:null,wechselVor:Math.round((buehneT-scSt.wechselSeit)*10)/10};
     }
   }
   if(typeof window!=="undefined"){
     window.__showcaseIsoQa=()=>({...scSt.qa,aktivIso:showcaseIsoAktiv()});
     window.__showcaseIsoFlach=(v)=>{ const vor=scAnsichtQa; scAnsichtQa=v?"flach":null; return vor; };
+  }
+  // HUD "SPIELERLEBNIS" (Nachbesserung S2, 18.12.): der Lesestand der Doppelbuehne fuer das Kopfband des Hosts (hudErlebnisStand in 71-01, `basis.showcase`). EINE Quelle: showcaseGunstStand() und showcaseDoppelStand(),
+  // dieselben Funktionen wie Kopf (#score), Zwischenstand, Endstand und Buchung (gezeigt = gebucht). Je Runde (so viele wie die groesste Teamgroesse, 2 bis 6): die beiden Acts, der Stand der Rundengunst
+  // (nur enthuellte Durchgaenge), Status und Sieger; dazu die Gesamtzahlen (gewonnene Runden, Gleichstand 1/2, und die Gunst-Summe). Reine Anzeige: liest nur, kein rr(), keine Felder an Teilnehmern.
+  function showcaseHudBlock(){
+    const DP=showcaseDoppelPlan(); if(!DP)return null;
+    const g=showcaseGunstStand(); if(!g)return null;
+    const solo=showcaseDoppelStand("solo");
+    const runden=DP.runden.map((pr,i)=>{
+      const q=g.runden[i];
+      const status=q.fertig?"fertig":q.n>0?"live":"offen";
+      return {r:i+1,status,heim:pr.akt[0]?pr.akt[0].n:null,gast:pr.akt[1]?pr.akt[1].n:null,
+        gunst:status==="offen"?null:[Math.round(q.h),Math.round(q.a)],sieger:q.fertig?(q.h>q.a?0:q.h<q.a?1:null):null,
+        ensemble:[0,1].map(s=>pr.akt[s]?pr.rollen[s].filter(x=>x.rolle==="ensemble").length:0)};
+    });
+    return {runde:g.runde+1,rundenZahl:DP.R,runden,gunst:[g.seiten[0],g.seiten[1]],rundenSiege:[solo.a,solo.b]};
   }
   // </hash-aus>
