@@ -30,7 +30,7 @@ import {
 } from "@/lib/season/season-discipline-area-groups";
 import { RELEGATION_COUNT } from "@/lib/season/league-split";
 import { BILANZ_KOPF, beschreibeBilanz, formatiereBilanz } from "@/lib/standings/standings-bilanz";
-import { formatPunkte } from "@/lib/standings/punkte-format";
+import { formatPunkte, staffelLeiterSpanne } from "@/lib/standings/punkte-format";
 import {
   abstandZumFuehrer,
   baueVerlaufsLinien,
@@ -241,12 +241,13 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       duellMatrix?.get(teamId)?.get(SEASON_DISCIPLINE_KEY_TO_CATALOG_ID[key]) ?? null,
     [duellMatrix],
   );
-  /** Gibt es in der Matrix schon ein Staffel-Rennen mit der ganzen Liga (16 Teams, halbe Punkte)? Dann nennt die Legende die Leiter. */
+  /** Gibt es in der Matrix schon ein Staffel-Rennen mit der ganzen Liga (16 oder 20 Teams, halbe Punkte)? Dann nennt die Legende die Leiter (Spanne der Teamzahl, 0 = keins). */
   const staffelInMatrix = useMemo(() => {
+    let teams = 0;
     for (const jeDisziplin of duellMatrix?.values() ?? []) {
-      for (const zelle of jeDisziplin.values()) if (zelle.einsaetze.some((e) => (e.teams ?? 0) > 4)) return true;
+      for (const zelle of jeDisziplin.values()) for (const e of zelle.einsaetze) if ((e.teams ?? 0) > 4) teams = Math.max(teams, e.teams ?? 0);
     }
-    return false;
+    return teams;
   }, [duellMatrix]);
   /** Der Zahlenwert einer Matrix-Zelle: Duellpunkte (ganzzahlig) oder, im Alt-Save, PPs. */
   const disziplinWert = useCallback(
@@ -702,7 +703,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       <div className="ssm-matrix-legende" aria-hidden>
         {duellMatrix && matrixModus === "punkte" ? (
           <>
-            <span>Duellpunkte · Sieg 2 · Remis 1 · Niederlage 0{staffelInMatrix ? " · Staffel mit der ganzen Liga 4,5 bis 0,5 nach Platz" : ""} — Anteil der möglichen</span>
+            <span>Duellpunkte · Sieg 2 · Remis 1 · Niederlage 0{staffelInMatrix > 0 ? ` · Staffel mit der ganzen Liga ${staffelLeiterSpanne(staffelInMatrix) ?? ""} nach Platz`.replace("  ", " ") : ""} — Anteil der möglichen</span>
             <i className="ssm-stufe-4">alle</i><i className="ssm-stufe-3">mehr als die Hälfte</i><i className="ssm-stufe-2">Hälfte</i><i className="ssm-stufe-1">weniger</i><i className="ssm-stufe-0">keine</i>
           </>
         ) : (

@@ -14,3 +14,10 @@ Chris, 18.12.: Neue Spiele starten mit **40 Teams** (2 Ligen zu je 20), der Draf
 - Große Staffel mit 20 Läufern und 20er-Leiter: `lib/standings/punkte-format.ts` (`STAFFEL_GROSS_GROESSEN`), Engine 84-xx (eigener PR).
 
 Tests: `tests/liga-format-40.test.ts`, `tests/liga-draft-40.test.ts`.
+
+## Große Staffel und Texte (PR2, 18.12.)
+
+- Die Staffel-Engine (84-xx) lief schon mit 2 bis 20 Läufern; im 40er-Spiel bildet `getPodsForMatchday` bei Stempel `staffelFormat` = gross je Liga einen Pod mit 20 Teams (nachgemessen: zwei Pods à 20 an `matchday-4` und `matchday-15`). Wertung unverändert, Fingerabdruck GESAMT gleich Soll.
+- Rangturm (84-04): Trennlinien an den Bilanz-Grenzen (16 Teams Viertel, 20 Teams 8/4/4/4), Tooltip-Satz aus `staffelGrossBilanz`; TS-Gegenstücke `staffelLeiterSpanne` und `staffelBilanzText` in `lib/standings/punkte-format.ts` (Legende Saisonstand-Matrix, Hinweis im Arena-Host).
+- Neues-Spiel-Regelstand „Battle Mode, 2 × N Klubs“ aus dem Spielstand. Warteraum (Online): `onlineRoomTeamIds()` (32, mit `OLY_LIGA_FORMAT=40` plus die acht neuen), die Seite nimmt die Teams aus der Vorschau des Servers und die Besitzliste.
+- Nachweis Draft: `tests/liga-draft-40.test.ts` (40 Sitze, Reihenfolge deckt 40 Teams ab); Bild der Draft-Seite mit Kette aller 40 in `/mnt/project-files/seitencheck-40/draft/`.
