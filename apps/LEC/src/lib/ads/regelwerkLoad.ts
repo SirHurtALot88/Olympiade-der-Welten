@@ -12,17 +12,21 @@ import {
   bilanz,
   chargeFuer,
   gesamtbremse,
+  GRUNDGROESSE_KEY,
+  grundgroesseAus,
   istRundenAenderung,
   NULL_WOCHE,
   planeRunde,
   REGELWERK_AB,
   REGEL_ZURUECK,
+  stufenLabel,
   STUFEN,
   summe,
   VERGLEICH_MIN_STUECK,
   zielspanne,
   type Bewertung,
   type Bilanz,
+  type Grundgroesse,
   type RegelArtikel,
   type Stufe,
   type Vergleichsgruppe,
@@ -61,6 +65,8 @@ export interface LaufendeAenderung {
 
 export interface RegelwerkStand {
   heute: string;
+  /** Grundgröße der Einstufung (AppSetting `ads.regelwerk.grundgroesse`; Vorgabe Impressions und Tempo, Rückweg „verkaeufe“). */
+  grundgroesse: Grundgroesse;
   ab: string;
   /** Vorschau (vor dem Start oder kein Montag): „Runde übernehmen“ ist gesperrt. */
   vorschau: boolean;
@@ -152,11 +158,17 @@ export async function ladeRegelArtikel(prisma: PrismaClient, now: Date = new Dat
   return { artikel, history };
 }
 
+/** Welche Grundgröße gilt (Schalter in `AppSetting`; fehlt er, gilt die Vorgabe). */
+export async function ladeGrundgroesse(prisma: PrismaClient): Promise<Grundgroesse> {
+  const row = await prisma.appSetting.findUnique({ where: { key: GRUNDGROESSE_KEY } }).catch(() => null);
+  return grundgroesseAus(row?.value);
+}
+
 export async function loadRegelwerk(prisma: PrismaClient, now: Date = new Date()): Promise<RegelwerkStand> {
   const heute = dayKey(now.toISOString());
-  const { artikel, history } = await ladeRegelArtikel(prisma, now);
+  const [{ artikel, history }, grundgroesse] = await Promise.all([ladeRegelArtikel(prisma, now), ladeGrundgroesse(prisma)]);
   const byId = new Map(artikel.map((a) => [a.articleId, a]));
-  const ziele = new Map(artikel.map((a) => [a.articleId, zielspanne(a)]));
+  const ziele = new Map(artikel.map((a) => [a.articleId, zielspanne(a, grundgroesse)]));
 
   // ---- Änderungen aus Runden und ihre Bewertung ----
   type Roh = { e: RateEntry; naechster: RateEntry | null };
@@ -228,7 +240,7 @@ export async function loadRegelwerk(prisma: PrismaClient, now: Date = new Date()
   laufende.sort((a, b) => b.tag.localeCompare(a.tag) || a.name.localeCompare(b.name, "de"));
 
   // ---- Runde ----
-  const runde = planeRunde(heute, artikel, history, { bremse, bewertungen });
+  const runde = planeRunde(heute, artikel, history, { bremse, bewertungen, grundgroesse });
   const charge = chargeFuer(runde.rundenDatum);
   const schonUebernommen = (await prisma.adRate.count({ where: { batch: charge } })) > 0;
 
@@ -255,7 +267,7 @@ export async function loadRegelwerk(prisma: PrismaClient, now: Date = new Date()
     inSpanne: inn,
     unterSpanne: unter,
     schnittSatz: n > 0 ? Math.round((sumRate / n) * 100) / 100 : null,
-    jeStufe: (Object.keys(STUFEN) as Stufe[]).map((s) => ({ stufe: s, label: STUFEN[s].label, anzahl: je.get(s) ?? 0 })),
+    jeStufe: (Object.keys(STUFEN) as Stufe[]).map((s) => ({ stufe: s, label: stufenLabel(s, grundgroesse), anzahl: je.get(s) ?? 0 })),
   };
 
   const bil = bilanz(
@@ -265,6 +277,7 @@ export async function loadRegelwerk(prisma: PrismaClient, now: Date = new Date()
 
   return {
     heute,
+    grundgroesse,
     ab: REGELWERK_AB,
     vorschau: runde.vorschau,
     rundenDatum: runde.rundenDatum,
