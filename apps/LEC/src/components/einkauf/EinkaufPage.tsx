@@ -373,14 +373,18 @@ export function EinkaufPage({ radar, regeln, gefragt }: { radar: Radar; regeln: 
           </section>
 
           <section className="eik-card">
-            <h2>So wird sortiert</h2>
-            <ul className="eik-rule">
-              {regeln.map((r) => (
-                <li key={r.titel}>
-                  <b>{r.titel}:</b> {r.text}
-                </li>
-              ))}
-            </ul>
+            <details className="eik-einklapp">
+              <summary>
+                <h2>So wird sortiert</h2>
+              </summary>
+              <ul className="eik-rule">
+                {regeln.map((r) => (
+                  <li key={r.titel}>
+                    <b>{r.titel}:</b> {r.text}
+                  </li>
+                ))}
+              </ul>
+            </details>
           </section>
         </div>
       </div>

@@ -64,3 +64,10 @@
 .eik-eingabe { width: 100%; box-sizing: border-box; font: inherit; background: var(--panel); color: var(--ink); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; resize: vertical; }
 .eik-verweis { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .eik-verweis a { color: var(--accent-ink); font-weight: 600; text-decoration: none; }
+
+.eik-einklapp > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; }
+.eik-einklapp > summary::-webkit-details-marker { display: none; }
+.eik-einklapp > summary::before { content: "▸"; color: var(--muted); }
+.eik-einklapp[open] > summary::before { content: "▾"; }
+.eik-einklapp > summary h2 { margin: 0; }
+.eik-einklapp[open] > summary { margin-bottom: 8px; }
