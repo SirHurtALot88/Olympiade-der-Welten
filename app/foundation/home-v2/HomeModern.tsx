@@ -28,6 +28,7 @@ import {
 } from "@/lib/foundation/startseite-modern";
 import { inboxEintragIstDoppelt } from "@/lib/foundation/startseite-modern-zustand";
 import { formatNlCoins } from "@/components/foundation/new-look/nl-format";
+import { LEAGUE_SIZE, RELEGATION_COUNT } from "@/lib/season/league-split";
 import "./home-modern.css";
 import { PassendText } from "@/components/foundation/PassendText";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
@@ -371,11 +372,11 @@ function Tabelle({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten }) {
         ))}
       </div>
       <div className="hm-tfuss">
-        {sd.ligaTier === "liga2" ? <span><i style={{ background: "var(--gut)" }} />Aufstieg 1–3</span> : null}
+        {sd.ligaTier === "liga2" ? <span><i style={{ background: "var(--gut)" }} />Aufstieg 1–{RELEGATION_COUNT}</span> : null}
         {sd.ligaTier === "liga1" ? (
           <>
             <span><i style={{ background: "var(--gut)" }} />Meister</span>
-            <span><i style={{ background: "var(--warn)" }} />Abstieg 14–16</span>
+            <span><i style={{ background: "var(--warn)" }} />Abstieg {LEAGUE_SIZE - RELEGATION_COUNT + 1}–{LEAGUE_SIZE}</span>
           </>
         ) : null}
         <span className="hm-sp" />

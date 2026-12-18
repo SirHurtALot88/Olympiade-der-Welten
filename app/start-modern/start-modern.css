@@ -159,8 +159,8 @@
 .sm-liga>h3 {margin:0;display:flex;align-items:baseline;gap:calc(.5*var(--u));font:400 calc(1.05*var(--u))/1 var(--schrift-haus);color:var(--creme)}
 .sm-liga>h3 span {font:600 calc(.9*var(--u)) var(--schrift-zahl);color:var(--leise)}
 .sm-liga>h3 span.sm-schief {color:var(--warn)}
-.sm-klubs {display:grid;grid-auto-flow:column;grid-template-rows:repeat(8,minmax(0,1fr));grid-auto-columns:minmax(0,1fr);gap:calc(.35*var(--u));min-height:0}
-.sm-ligen.sm-zwei-l .sm-klubs {grid-template-rows:repeat(8,minmax(0,1fr))}
+.sm-klubs {display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--sm-zeilen,8),minmax(0,1fr));grid-auto-columns:minmax(0,1fr);gap:calc(.35*var(--u));min-height:0}
+.sm-ligen.sm-zwei-l .sm-klubs {grid-template-rows:repeat(var(--sm-zeilen,8),minmax(0,1fr))}
 .sm-klub {--fb:var(--ki);position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:calc(.55*var(--u));padding:0 calc(.5*var(--u)) 0 calc(.4*var(--u));background:var(--flaeche-2);border:1px solid var(--linie);border-left:calc(.22*var(--u)) solid var(--fb);border-radius:calc(.4*var(--u));min-height:0;cursor:pointer;overflow:hidden}
 .sm-klub:hover {background:var(--flaeche-3)}
 .sm-klub.sm-c {--fb:var(--chris)}

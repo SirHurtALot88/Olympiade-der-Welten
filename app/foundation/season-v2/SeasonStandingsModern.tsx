@@ -28,7 +28,7 @@ import {
   type SeasonDisciplineAreaId,
   type SeasonDisciplineKey,
 } from "@/lib/season/season-discipline-area-groups";
-import { LEAGUE_SIZE } from "@/lib/season/league-split";
+import { LEAGUE_SIZE, RELEGATION_COUNT } from "@/lib/season/league-split";
 import { BILANZ_KOPF, beschreibeBilanz, formatiereBilanz } from "@/lib/standings/standings-bilanz";
 import {
   abstandZumFuehrer,
@@ -540,7 +540,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   const tabelle = (
     <BcPanel
       className="ssm-tafel"
-      titel={<HausZahl text={aktiveLiga === "gesamt" && hatLiga ? "Gesamt · Platz 1 bis 32" : aktiveLiga === "liga2" ? "Liga 2 · Tabelle" : hatLiga ? "Liga 1 · Tabelle" : "Tabelle"} />}
+      titel={<HausZahl text={aktiveLiga === "gesamt" && hatLiga ? `Gesamt · Platz 1 bis ${LEAGUE_SIZE * 2}` : aktiveLiga === "liga2" ? "Liga 2 · Tabelle" : hatLiga ? "Liga 1 · Tabelle" : "Tabelle"} />}
       kopfInhalt={<span className="ssm-pan-sub">{selectedSeasonLabel}</span>}
       aktionen={
         <BcSeg
@@ -574,8 +574,8 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         {hatLiga ? (
           <>
             <span><i className="ssm-leg ssm-leg--titel" /> Titel</span>
-            <span><i className="ssm-leg ssm-leg--aufstieg" /> Aufstieg (Liga 2, Plätze 1–3)</span>
-            <span><i className="ssm-leg ssm-leg--abstieg" /> Abstieg (Liga 1, Plätze 14–16)</span>
+            <span><i className="ssm-leg ssm-leg--aufstieg" /> Aufstieg (Liga 2, Plätze 1–{RELEGATION_COUNT})</span>
+            <span><i className="ssm-leg ssm-leg--abstieg" /> Abstieg (Liga 1, Plätze {LEAGUE_SIZE - RELEGATION_COUNT + 1}–{LEAGUE_SIZE})</span>
           </>
         ) : null}
         <span><BcMarke ton="gelb">DU</BcMarke> dein Team</span>
@@ -703,7 +703,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         {naechsteDisziplinen.size > 0 ? <em className="ssm-matrix-legende__naechst">am nächsten Spieltag</em> : null}
         <span className="ssm-matrix-legende__leer">· = noch nicht gespielt</span>
       </div>
-      <table className="ssm-matrix" data-testid="ssm-matrix">
+      <table className={`ssm-matrix${matrixZeilen.length > 16 ? " ssm-matrix--dicht" : ""}`} data-testid="ssm-matrix">
         <thead>
           <tr>
             <th className="ssm-matrix__team">
@@ -956,7 +956,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
                   optionen={ligaReiter.map((r) => ({
                     id: r.id,
                     label: r.titel,
-                    titel: `${r.titel}: ${r.id === "liga1" ? "Spitze" : "Aufstieg in Liga 1 bei den Plätzen 1 bis 3"}. Teams werden nur innerhalb ihrer Liga verglichen.`,
+                    titel: `${r.titel}: ${r.id === "liga1" ? "Spitze" : `Aufstieg in Liga 1 bei den Plätzen 1 bis ${RELEGATION_COUNT}`}. Teams werden nur innerhalb ihrer Liga verglichen.`,
                   }))}
                 />
                 {info ? <span className="ssm-liga-wahl__info">{info}</span> : null}

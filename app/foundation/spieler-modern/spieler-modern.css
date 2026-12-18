@@ -78,7 +78,7 @@
 .spm-fin .kli img, .spm-fin .rai img { width: calc(1.05 * var(--spu)); height: calc(1.05 * var(--spu)); object-fit: contain; opacity: 0.75; }
 .spm-fin .kli button.an, .spm-fin .rai button.an, .spm-fin .tli button.an { background: rgba(240, 195, 90, 0.22); border-color: var(--bc-gold); }
 .spm-fin .kli button.an img, .spm-fin .rai button.an img { opacity: 1; }
-.spm-fin .tli { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: calc(0.1 * var(--spu)); }
+.spm-fin .tli { display: grid; grid-template-columns: repeat(var(--tli-spalten, 16), minmax(0, 1fr)); gap: calc(0.1 * var(--spu)); }
 .spm-fin .tli button { display: block; padding: 0; aspect-ratio: 1; border-radius: calc(0.2 * var(--spu)); border: 1px solid transparent; background: none; opacity: 0.55; overflow: hidden; font-size: calc(0.5 * var(--spu)); color: var(--bc-leise); }
 .spm-fin .tli button img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .spm-fin .tli button:hover, .spm-fin .tli button.an { opacity: 1; }
