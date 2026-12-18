@@ -12,7 +12,7 @@ const args = process.argv.slice(2);
 const flag = (n, d) => { const a = args.find((x) => x.startsWith("--" + n + "=")); return a ? a.slice(n.length + 3) : d; };
 const [OUT, PRAEFIX] = args.filter((a) => !a.startsWith("--"));
 if (!OUT || !PRAEFIX) throw new Error("Ordner und Praefix noetig");
-const PORT = process.env.AV_HTTP_PORT || "8777", FAM = process.env.AV_FAMILIE, ALT = process.env.AV_FLAECHE === "alt";
+const PORT = process.env.AV_HTTP_PORT || "8777", FAM = process.env.AV_FAMILIE, ALT = process.env.AV_FLAECHE === "alt", TB_ALT = process.env.AV_TEXTBLASEN === "alt", SCHWEBE = Number(process.env.AV_SCHWEBE || 0);   // AV_TEXTBLASEN=alt: Schwebetexte wie vor T1; AV_SCHWEBE=n: erst ab n gleichzeitigen Schwebetexten aufnehmen (Gedraenge-Moment)
 const TAKTE = flag("takte", "12,30").split(",").map(Number), REGIE = flag("regie", ""), BREITE = Number(flag("breite", "1920"));   // --regie=20,45: an diesen Takten die Regie-Nahaufnahme statt der Totale
 mkdirSync(OUT, { recursive: true });
 const fest = ["/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell", "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome"].find(existsSync);
@@ -24,7 +24,7 @@ try {
   await page.goto(`http://localhost:${PORT}/mockups/battle-mode.html#t2`, { waitUntil: "load" });
   await page.waitForFunction(() => window.__arena && window.__arena.setDisc && window.__arena.tdmFlaeche, null, { timeout: 60000 });
   const fam = FAM != null ? JSON.parse(readFileSync("data/generated/kaderfamilie-live-save.json", "utf8")).varianten[Number(FAM)] : null;
-  await page.evaluate(({ fam, alt }) => { const a = window.__arena; a.setDisc("tdm"); a.arenaKern("neu"); a.tdmFormat("respawn"); if (alt) a.tdmFlaeche("alt"); if (fam) a.kaderSetzen({ heim: fam.heim.slice(0, 6), gast: fam.gast.slice(0, 6) }); }, { fam, alt: ALT });
+  await page.evaluate(({ fam, alt, tbAlt }) => { const a = window.__arena; a.setDisc("tdm"); a.arenaKern("neu"); a.tdmFormat("respawn"); if (alt) a.tdmFlaeche("alt"); if (tbAlt) a.tdmTextblasen("alt"); if (fam) a.kaderSetzen({ heim: fam.heim.slice(0, 6), gast: fam.gast.slice(0, 6) }); }, { fam, alt: ALT, tbAlt: TB_ALT });
   await page.waitForTimeout(1200);
   await page.getByText(/^Arena$/).first().click();
   await page.waitForTimeout(2500);
@@ -47,17 +47,18 @@ try {
   await setzePlay(true);
   for (const t of TAKTE) {
     const regieAn = REGIE.split(",").map(Number).includes(t);
-    const ok = await halteWenn(`A.tdmRespStand().takt>=${t}`, 400000);
+    const ok = await halteWenn(`A.tdmRespStand().takt>=${t}` + (SCHWEBE ? ` && A.tdmTextblasenStand(0.3).roh>=${SCHWEBE}` : ""), 400000);
     await page.evaluate((REGIE_AN) => { const a = window.__arena; if (a.regieKamera) a.regieKamera(REGIE_AN); if (a.tdmKoerperFriere) a.tdmKoerperFriere(true); }, regieAn);
+    if (process.env.AV_TB_SZENE) await page.evaluate(() => window.__arena.tdmTextblasenSzene());   // T1: gleiches Text-Gedraenge vorher/nachher
     await page.waitForTimeout(400);
     if (regieAn) await page.waitForTimeout(2500);
     const datei = `${PRAEFIX}-${regieAn ? "nahaufnahme" : "totale"}-takt${t}-${BREITE}.png`;
     const box = await page.evaluate(() => { const c = [...document.querySelectorAll("canvas")].filter((x) => x.offsetParent && x.getBoundingClientRect().width > 400).sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0]; if (!c) return null; c.scrollIntoView({ block: "center" }); const r = c.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
     await page.screenshot({ path: path.join(OUT, datei), ...(box ? { clip: box } : {}) });
-    protokoll.bilder.push({ datei, takt: t, erreicht: ok, kenn: await kenn() });
+    protokoll.bilder.push({ datei, takt: t, erreicht: ok, kenn: await kenn(), textblasen: await page.evaluate((ab) => window.__arena.tdmTextblasenStand ? window.__arena.tdmTextblasenStand(ab) : null, process.env.AV_TB_KARTEN ? "karten" : undefined) });
     await setzePlay(true);
   }
   writeFileSync(path.join(OUT, `${PRAEFIX}.json`), JSON.stringify(protokoll, null, 1) + "\n");
 } finally { await browser.close(); }
 console.log(JSON.stringify(protokoll.konsole.slice(0, 6)));
-for (const b of protokoll.bilder) console.log(b.datei, JSON.stringify(b.kenn));
+for (const b of protokoll.bilder) console.log(b.datei, JSON.stringify(b.kenn), JSON.stringify(b.textblasen));
