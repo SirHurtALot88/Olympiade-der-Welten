@@ -30,12 +30,9 @@
   font-size: calc(1.15 * var(--tsu));
   vertical-align: baseline;
 }
-.tsm-kopf .tsm-reiter {
-  flex: 1;
-  padding-left: 0;
-}
 .tsm-kopf .tsm-kpis {
   align-self: center;
+  margin-left: auto;
 }
 .tsm-kopf .tsm-kpis > :is(div, .tsm-kpi) {
   padding-top: calc(0.2 * var(--tsu));

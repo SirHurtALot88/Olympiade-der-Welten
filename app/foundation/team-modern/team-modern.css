@@ -66,40 +66,86 @@
   color: #fff;
 }
 .tsm-reiter {
-  display: flex;
-  align-items: flex-end;
-  align-self: stretch;
-  gap: calc(0.2 * var(--tsu));
-  padding-left: calc(0.6 * var(--tsu));
+  flex: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: calc(0.6 * var(--tsu));
+  padding: calc(0.6 * var(--tsu)) calc(0.8 * var(--tsu));
   min-width: 0;
 }
-.tsm-reiter button {
+/* Kacheln wie im Office (`.off-kachel`, 18.12.): Symbol, Titel, Kurzwert */
+.tsm-kachel {
   position: relative;
-  height: 100%;
-  padding: 0 calc(0.7 * var(--tsu)) calc(0.55 * var(--tsu));
-  display: flex;
-  align-items: flex-end;
-  font: 600 calc(0.95 * var(--tsu)) var(--bc-zahl);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(0.7 * var(--tsu));
+  padding: calc(0.45 * var(--tsu)) calc(0.8 * var(--tsu));
+  border-radius: 8px;
+  border: 1px solid var(--bc-linie);
+  background: var(--bc-flaeche-2);
   color: var(--bc-leise);
-  white-space: nowrap;
+  text-align: left;
+  cursor: pointer;
 }
-.tsm-reiter button:hover {
+.tsm-kachel:hover {
+  background: rgba(26, 34, 49, 0.9);
+  border-color: var(--bc-linie-2);
   color: var(--bc-tinte);
 }
-.tsm-reiter button.is-an {
+.tsm-kachel.is-an {
+  color: var(--bc-tinte);
+  border-color: rgba(240, 195, 90, 0.55);
+  background: linear-gradient(180deg, rgba(240, 195, 90, 0.16), rgba(18, 24, 36, 0.92) 80%);
+}
+.tsm-kachel__ic {
+  width: calc(2 * var(--tsu));
+  height: calc(2 * var(--tsu));
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--bc-linie);
   color: var(--bc-creme);
 }
-.tsm-reiter button.is-an::after {
-  content: "";
-  position: absolute;
-  left: calc(0.5 * var(--tsu));
-  right: calc(0.5 * var(--tsu));
-  bottom: -1px;
-  height: calc(0.19 * var(--tsu));
-  background: var(--bc-gold);
-  transform: skewX(-14deg);
+.tsm-kachel__ic svg {
+  width: 62%;
+  height: 62%;
+}
+.tsm-kachel.is-an .tsm-kachel__ic {
+  color: var(--bc-gold);
+  border-color: rgba(240, 195, 90, 0.5);
+}
+.tsm-kachel__ti {
+  min-width: 0;
+  font: italic 700 calc(1.3 * var(--tsu)) / 1.1 var(--bc-haus);
+  color: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tsm-kachel__wert {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+  max-width: 9em;
+}
+.tsm-kachel__wert strong {
+  font-size: calc(1.4 * var(--tsu));
+  line-height: 1;
+  color: var(--bc-creme);
+  white-space: nowrap;
+}
+.tsm-kachel__wert > span {
+  font-size: calc(0.7 * var(--tsu));
+  color: var(--bc-stumm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 .tsm-kpis {
   display: flex;
