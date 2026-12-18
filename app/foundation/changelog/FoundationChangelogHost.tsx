@@ -57,26 +57,18 @@ function formatChangelogDatum(datum: string, monat: "long" | "short" = "long"): 
 }
 
 function ChangelogKachel({ eintrag }: { eintrag: ChangelogEintrag }) {
-  const [offen, setOffen] = useState(false);
   // Aeltere Eintraege tragen keinen Titel: dann ist der Satz selbst die Kachel (kein doppelter Kurztitel).
   const titel = eintrag.titel ? changelogKachelTitel(eintrag) : null;
   return (
-    <li className={`nl-changelog-kachel${offen ? " is-offen" : ""}${titel ? "" : " is-ohne-titel"}`}>
-      <button
-        type="button"
-        className="nl-changelog-kachel-knopf"
-        onClick={() => setOffen((bisher) => !bisher)}
-        aria-expanded={offen}
-        title={offen ? "Zuklappen" : eintrag.text}
-        data-testid="nl-changelog-kachel"
-      >
+    <li className={`nl-changelog-kachel${titel ? "" : " is-ohne-titel"}`}>
+      <div className="nl-changelog-kachel-knopf nl-changelog-kachel-statisch" data-testid="nl-changelog-kachel">
         <span className="nl-changelog-kachel-kopf">
           <span className="nl-changelog-seite">{eintrag.seite ?? "Allgemein"}</span>
           <span className="nl-changelog-datum nl-tnum">{formatChangelogDatum(eintrag.datum, "short")}</span>
         </span>
         {titel ? <span className="nl-changelog-kachel-titel">{titel}</span> : null}
         <span className="nl-changelog-text">{eintrag.text}</span>
-      </button>
+      </div>
       {eintrag.pr ? <span className="nl-changelog-pr">PR {eintrag.pr}</span> : null}
     </li>
   );

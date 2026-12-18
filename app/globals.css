@@ -68490,20 +68490,14 @@ button.foundation-team-portrait-card {
   font-size: var(--nl-fs-lg);
   color: var(--nl-mut);
   line-height: 1.45;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
 }
 
-/* Ohne eigenen Titel (aeltere Eintraege) ist der Satz selbst die Kachel: drei Zeilen, in Tintenfarbe. */
+/* Ohne eigenen Titel (aeltere Eintraege) ist der Satz selbst die Kachel, in Tintenfarbe. */
 .is-new-look .nl-changelog-kachel.is-ohne-titel .nl-changelog-text {
-  -webkit-line-clamp: 3;
   color: var(--nl-ink);
 }
 
 .is-new-look .nl-changelog-kachel.is-offen .nl-changelog-text {
-  -webkit-line-clamp: unset;
   color: var(--nl-ink);
 }
 
@@ -68522,8 +68516,6 @@ button.foundation-team-portrait-card {
 }
 
 .is-new-look .nl-changelog-text-voll {
-  display: block;
-  -webkit-line-clamp: unset;
   color: var(--nl-ink);
 }
 
