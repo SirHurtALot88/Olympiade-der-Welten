@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import "./arena-vorstellung.css";
 import { getClassColorToken, getClassIconSrc } from "@/app/foundation/classVisuals";
@@ -861,6 +861,9 @@ export function ArenaVorstellung({
   onStart,
   onQuickSim,
   quickSimGesperrt,
+  bereit = true,
+  ladeAnteil = null,
+  ladeText = null,
 }: {
   disziplinName: string;
   disziplinNr: number;
@@ -874,9 +877,43 @@ export function ArenaVorstellung({
   onStart: () => void;
   onQuickSim: () => void;
   quickSimGesperrt: boolean;
+  /**
+   * Arena fertig geladen? Die Vorstellung steht schon waehrend des Ladens (18.12., Chris: der Ladebildschirm ist ueberfluessig):
+   * bis dahin ist „Zur Arena“ ein Fortschrittsbalken und Quick-Sim gesperrt. Standard `true` (alter Weg ohne Laden).
+   */
+  bereit?: boolean;
+  /** Fortschritt 0 bis 1 des Ladens; `null` = unbekannt (Balken laeuft nur als Hinweis mit). */
+  ladeAnteil?: number | null;
+  /** Kurzer Ladehinweis im Knopf, z. B. „Arena wird aufgebaut“. */
+  ladeText?: string | null;
 }) {
   const art = tafel.art;
   const [gewaehlt, setGewaehlt] = useState<number | null>(null);
+  // ENTER / ESC wie im Abgabe-Dialog: Enter = „Zur Arena“ (sobald geladen), Esc schliesst zuerst die Slot-Erklaerung.
+  // Auf Knoepfen und Zeilen loest Enter deren eigene Aktion aus; Wiederholung durch gehaltene Taste zaehlt nicht.
+  const startRef = useRef({ bereit, onStart, gewaehlt });
+  startRef.current = { bereit, onStart, gewaehlt };
+  useEffect(() => {
+    const beiTaste = (event: KeyboardEvent) => {
+      if (event.repeat) return;
+      const ziel = event.target instanceof Element ? event.target : null;
+      if (event.key === "Escape") {
+        if (startRef.current.gewaehlt != null) {
+          event.preventDefault();
+          event.stopPropagation();
+          setGewaehlt(null);
+        }
+      } else if (event.key === "Enter") {
+        if (ziel?.closest("button, a, input, textarea, select, [role='button']")) return;
+        if (!startRef.current.bereit) return;
+        event.preventDefault();
+        event.stopPropagation();
+        startRef.current.onStart();
+      }
+    };
+    window.addEventListener("keydown", beiTaste, true);
+    return () => window.removeEventListener("keydown", beiTaste, true);
+  }, []);
   const icon = getDisciplineIconSrc(tafel.disciplineId, disziplinName);
   const k = Math.max(tafel.k, 1);
   const waehle = (nr: number) => setGewaehlt((alt) => (alt === nr ? null : nr));
@@ -1030,13 +1067,38 @@ export function ArenaVorstellung({
             </span>
             <span>Eignung: roh + Slot-Bonus, Gegner ohne Form, Moral, Karte</span>
           </div>
-          <button type="button" className="btn neben" data-testid="arena-vorstellung-quicksim" onClick={onQuickSim} disabled={quickSimGesperrt}>
+          <button type="button" className="btn neben" data-testid="arena-vorstellung-quicksim" onClick={onQuickSim} disabled={quickSimGesperrt || !bereit}>
             <Ico n="vor" />
             Quick-Sim
           </button>
-          <button type="button" className="btn haupt" data-testid="arena-vorstellung-start" onClick={onStart}>
-            <Ico n="play" />
-            Zur Arena
+          <button
+            type="button"
+            className={`btn haupt${bereit ? "" : " laedt"}`}
+            data-testid="arena-vorstellung-start"
+            data-bereit={bereit ? "1" : "0"}
+            onClick={onStart}
+            disabled={!bereit}
+            title={bereit ? "Enter" : (ladeText ?? "Die Arena wird im Hintergrund aufgebaut")}
+          >
+            {bereit ? (
+              <>
+                <Ico n="play" />
+                Zur Arena
+              </>
+            ) : (
+              <>
+                <i
+                  className="balken"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={ladeAnteil != null ? Math.round(ladeAnteil * 100) : undefined}
+                  style={{ ["--anteil" as string]: `${Math.round(Math.min(1, Math.max(0.04, ladeAnteil ?? 0.04)) * 100)}%` }}
+                  aria-hidden
+                />
+                <span className="lt">Arena lädt{ladeText ? ` · ${ladeText}` : ""}</span>
+              </>
+            )}
           </button>
         </div>
       </div>
@@ -1113,6 +1175,9 @@ export function ArenaVorstellungAusSpielstand({
   onStart: () => void;
   onQuickSim: () => void;
   quickSimGesperrt: boolean;
+  bereit?: boolean;
+  ladeAnteil?: number | null;
+  ladeText?: string | null;
 }) {
   const teamSchluessel = teamIds.join("|");
   const tafel = useMemo(
