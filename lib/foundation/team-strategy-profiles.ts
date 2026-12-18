@@ -1108,7 +1108,7 @@ const strategySeedsByTeamId: Record<string, StrategySeed> = {
     },
   }),
   "H-T": createProfile({
-    strategySummary: "Die Invasion. Voidborn führen, Aliens stellen die Truppe, Mutanten und Überläufer füllen auf. Kalt, geordnet, gnadenlos. Wer Meister wird, bekommt den Planeten.",
+    strategySummary: "Die Invasion. Voidborn führen, Aliens stellen die Truppe, Mutanten und Überläufer füllen auf. Kalt, geordnet, gnadenlos. Wer Meister wird, bekommt den Planeten. Im Hintergrund steht ein Geldgeber: als Aufsteiger aus der 3. Liga im Red-Bull-Stil mit mehr Budget, aber die Geschichte ist die Invasion, nicht der Konzern.",
     buyStyle: "Kauft nach Plan, was der Truppe fehlt, und wirbt gezielt Überläufer und Söldner anderer Teams ab. Für einen Voidborn zahlt das Oberkommando jeden Preis.",
     sellStyle: "Wer nicht mehr taugt, wird ersetzt. Gefühle spielen keine Rolle.",
     contractStyle: "Mittlere Laufzeiten. Verlängert wird nur, wer liefert.",
