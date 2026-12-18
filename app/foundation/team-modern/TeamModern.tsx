@@ -649,6 +649,15 @@ export default function TeamModern(props: TeamModernProps) {
         }
         aktiv={reiterTab}
         onReiter={(id) => props.onTab(id)}
+        kurz={{
+          roster: { wert: spieler.length, note: `Soll ${soll}` },
+          depth: { wert: kaderLage.verletzt, note: "verletzt" },
+          contracts: { wert: kaderLage.laufenAus, note: "laufen aus" },
+          transfer: { wert: "→", note: "Markt" },
+          profile: { wert: meinLiga ? `${meinLiga.totalRank}.` : "—", note: ligaName ?? "Liga" },
+          kapitaen: eigenesTeam ? { wert: aktuellerKapitaen ? aktuellerKapitaen.playerName : "—", note: aktuellerKapitaen ? "gewählt" : "offen" } : { wert: "→", note: "ansehen" },
+          liga: { wert: meinAlle ? `${meinAlle.totalRank}.` : "—", note: `von ${rangAlle.size}` },
+        }}
         merken={props.onToggleTeamMerken ? { gemerkt: Boolean(props.teamGemerkt), name: selectedTeam.name, onToggle: props.onToggleTeamMerken } : null}
         kennzahlen={
           <div className="tsm-kpis" data-testid="team-kennzahlen">

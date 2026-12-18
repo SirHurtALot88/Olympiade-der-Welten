@@ -35,7 +35,7 @@ describe("Kopf: eine schmale Zeile, kein zweiter Titel", () => {
     expect(markup).not.toMatch(/<h1|bc-hero|crest|wappen|<img/i);
   });
 
-  it("Dachzeile, Reiter und Kennzahlen liegen in EINER Kopfzeile (.tsm-kopf, eigenes Präfix)", () => {
+  it("Dachzeile und Kennzahlen liegen in EINER Kopfzeile (.tsm-kopf), die Reiter als Kachelleiste darunter (18.12.)", () => {
     expect(dateien.kopf).toContain('className="tsm-kopf"');
     expect(dateien.kopf).toContain("tsm-dach");
     expect(dateien.kopf).toContain("tsm-reiter");
