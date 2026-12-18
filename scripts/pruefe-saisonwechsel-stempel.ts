@@ -71,6 +71,7 @@ import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { arenaKernFuer } from "@/lib/resolve/arena-kern";
 import { tdmFormatFuer } from "@/lib/resolve/tdm-format";
 import { fechtenPlankeFuer } from "@/lib/resolve/fechten-planke";
+import { takeshiPoolFuer } from "@/lib/resolve/takeshi-pool";
 import { kampfLeichtFuer } from "@/lib/resolve/kampf-leicht";
 import { gastRueckfallFuer } from "@/lib/resolve/gast-rueckfall";
 import { kapitaenArenaAktiv, kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
@@ -233,6 +234,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("arenaKern", "arenaKern", arenaKernFuer(gs, md)),
     z("tdmFormat", "tdmFormat", tdmFormatFuer(gs, md)),
     z("fechtenPlanke", "fechtenPlanke", fechtenPlankeFuer(gs, md)),
+    z("takeshiPool", "takeshiPool", takeshiPoolFuer(gs, md)),
     z("kampfLeicht", "kampfLeicht", kampfLeichtFuer(gs, md)),
     z("kiMindestkader", "kiMindestkader", kiMindestkaderFuer(gs, md)),
     z("spielerBeziehungenRegel", "spielerBeziehungenRegel", spielerBeziehungenRegelFuer(gs, md)),

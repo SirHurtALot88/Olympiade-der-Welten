@@ -319,6 +319,7 @@ Schalter nur auf dem Server (compose + `deploy/hetzner/.env`), Stempel im Spiels
 | ZEITFAHREN-STRECKE-ALT, ZEITFAHREN-DICHT (Startabstand 2,0 s und Strecke Faktor 1,7, 14.12.; Motor-Vorgabe ohne Umschlag bleibt „lang“, GESAMT unverändert) | `OLY_ZEITFAHREN_STRECKE=alt` bzw. `=lang` (Stand bis 14.12.) | `seasonState.zeitfahrenStrecke` |
 | BAHN-KONTAKT-NEU (Zeitfahren: Begegnung, Rausschub mit Wiedereinstieg, Lava-Sturz, Support-Impact; H4b, 13.12.; die Motor-Vorgabe ohne Umschlag bleibt „alt“, GESAMT unverändert) | `OLY_BAHN_KONTAKT=aus` (Notbremse `aus-sofort`) | `seasonState.bahnKontakt` |
 | TAKESHI-KURS-ALT / TAKESHI-KURS-LANG | `OLY_TAKESHI_KURS=alt` bzw. `=lang` | `seasonState.takeshiKurs` |
+| TAKESHI-POOL (Pool-Disziplin, Scheibe 3b 18.12.: **Standard aus**, nur der Wert `pool` schaltet ein, jeder andere Text = alt; Rechen-Kern `tkPoolRennen` noch nicht ans Rennen angeschlossen, Fingerabdruck und Eingabe-Hash unter „alt“ bitgleich; `docs/design/takeshi-iso-bau-18-12.md`) | `OLY_TAKESHI_POOL=alt` (Notbremse `alt-sofort`) | `seasonState.takeshiPool` |
 | BUEHNE-INHALT-ALT | `OLY_SHOWCASE_FORMAT=alt`, `OLY_WETTESSEN_FORMAT=alt`, `OLY_SPEED_SCHACH_FORMAT=alt` | `seasonState.showcaseFormat` / `wettessenFormat` / `speedSchachFormat` |
 | SPIELZEIT-ALT | `OLY_SPIELZEIT=alt` | `seasonState.spielzeitRegel` |
 

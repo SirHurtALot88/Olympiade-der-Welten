@@ -338,6 +338,8 @@ services:
       OLY_KI_KREDIT_ANFRAGE: ${OLY_KI_KREDIT_ANFRAGE:-}
       # schub-duell-regel (lib/resolve/schub-duell-regel.ts): leer = aus (Standard), "an" = Schub-Duell ab dem naechsten Saisonwechsel, "aus" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SCHUB_DUELL: ${OLY_SCHUB_DUELL:-}
+      # takeshi-pool (lib/resolve/takeshi-pool.ts): leer = "alt" = heutiges Takeshi (Standard aus). Nur "pool" schaltet die Pool-Disziplin ein (neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel); jeder andere Text = "alt"; "alt-sofort" = Notbremse (auch gestempelte Spiele).
+      OLY_TAKESHI_POOL: ${OLY_TAKESHI_POOL:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

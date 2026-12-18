@@ -128,3 +128,24 @@ Vier Punkte, nur Takeshi-Module, nur Anzeige; Fingerabdruck unverändert. Aufnah
 - Ein Läufer läuft jede Station genau einmal; Räuberleiter/Seil entscheiden nach Ankunft, nicht nach Position in der Schlange; Helfer sind Läufer derselben Welle (auch anderes Team), nie aus einer anderen Welle.
 - Für Chassis (Scheibe 5): `werte` kommt aus `tkPoolLaeufer` mit Form/Moral/Formkarten, für die Abnahme `ohneForm: true`; Persönlichkeit ist aus dem Kontaktprofil abgeleitet (kein neues Feld am Spieler). Die Helferpunkt-Gutschrift (`helferPunkte`) in die Support-Spalte kommt später aus dem gemeinsamen Baustein.
 - Matrix-Treffer (Pp) und Dauer sind NICHT gemessen; `TK_WEG.minS` ist der Hebel für die Dauer, die Mischprofile je Gabelungsweg und die Normierung (Wert 5 bis 90) sind die Hebel für die Pp-Abweichung.
+
+## Scheibe 3b Stempel (18.12.)
+
+Der Regel-Stempel `takeshiPool` ist angelegt und **standardmäßig aus**. Es ändert sich kein Verhalten; Fingerabdruck GESAMT (77c1b8dc47e0) und der Eingabe-Hash des Vorlaufs bleiben für „alt“ bitgleich. Der Rechen-Kern `tkPoolRennen` (Scheibe 3a) ist weiterhin nicht ans Rennen angeschlossen; das kommt mit der Chassis-Scheibe.
+
+- **Modul** `lib/resolve/takeshi-pool.ts` (Kern `regel-stempel-kern.ts`), Stempel `seasonState.takeshiPool`, Werte `"alt"` (heutiges Takeshi, Standard) und `"pool"` (Pool-Disziplin). Abfrage nur `takeshiPoolFuer(gameState, matchdayId)`, `takeshiPoolAktivFuer`, `takeshiPoolUmschlag`; der Motor-Leser `tkPoolAn()` liest `echterKader.formatByDisciplineId.takeshiPool === "pool"`. Die Regel gilt nur für `takeshis-castle`.
+- **Wann:** neues Spiel ab Saison 1 (Standard „alt“, also faktisch aus), laufender Spielstand erst ab dem nächsten Saisonwechsel (`neuErstAbSaisonwechsel`), gebuchte Spieltage behalten ihre Regel.
+- **Schalter `OLY_TAKESHI_POOL` (nur Server, compose + `deploy/hetzner/.env.example`):**
+
+| Wert | Wirkung |
+|---|---|
+| leer / nicht gesetzt | `alt` (Standard aus) |
+| `pool`, `neu`, `an`, `ein`, `1`, `true`, `ja`, `on` | `pool` für neue Spiele ab Saison 1, laufende ab dem nächsten Saisonwechsel; ein schon gestempelter Wechsel wirkt ab dem nächsten gewerteten Spieltag |
+| `alt`, `aus`, `0`, `false`, `nein`, `off`, `standard` | `alt` (Rückweg ab dem nächsten gewerteten Spieltag) |
+| `alt-sofort`, `aus-sofort` | Notbremse: jeder Rechenweg rechnet sofort `alt`, auch gestempelte Spiele |
+| jeder andere Text (Tippfehler) | `alt`: ein unbekanntes Wort schaltet den Pool nie versehentlich ein |
+
+  Dazu hat der Kern (`regel-stempel-kern.ts`) eine neue, optionale Strenglesart `neuWoerter` bekommen (nur diese Wörter = neuer Wert, alles andere = alter Wert); alle bisherigen Regeln lesen unverändert „alles andere = neuer Wert“.
+- **Umschlag:** `formatByDisciplineId.takeshiPool = "pool"` reist nur unter „pool“ mit (`arenaFormatByDisciplineId` für Takeshi und „alle“, `bahnPodFormatUmschlag` für den Bahn-Pod-Lauf, Typen in `arena-headless-runner.ts` und `arena-node-runner.ts`); unter „alt“ bleibt der Umschlag Zeichen für Zeichen der alte. `arena-node-motor.mjs` reicht den Umschlag unverändert durch und brauchte keine Änderung.
+- **Eingabe-Hash:** Feld `takeshiPool: "pool"` nur unter „pool“ und nur für `takeshis-castle`, in `berechneArenaEingabeHash` und in `berechneBahnPodEingabeHash` (der Pfad, den Takeshi im Liga-Vorlauf tatsächlich nimmt; er trug bisher auch keinen `takeshiKurs`). Unter „alt“ ist der Hash vorher/nachher identisch.
+- **Offen für die nächste Scheibe:** Chassis-Anschluss (`tkPoolAn()` wirklich verwenden), PP-/E1-Anker-Variante für „pool“, `rhoJeSpiel`, `HUD_RANGTREUE_JE_SPIEL` und Fingerabdruck-Zeilen für die neue Regel (Wertung ändert sich erst dort).
