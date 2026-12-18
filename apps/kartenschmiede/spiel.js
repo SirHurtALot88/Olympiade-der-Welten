@@ -241,6 +241,13 @@
     waehleMap(s.map);
     stand = motor.migriere(Object.assign(s, { undo: b && b.id === id && Array.isArray(b.undo) ? b.undo : [] }));
     standId = id;
+    // Beschädigter Stand (Schritt unbekannt): nicht öffnen, sonst stürzt der Schirm ab; die Datei bleibt unverändert
+    if (!motor.schritt(stand)) {
+      stand = null; standId = null; merkeOffen(null);
+      melde("Dieser Spielstand ist beschädigt und lässt sich nicht öffnen. Er bleibt unverändert gespeichert; starte einen neuen Abend.", true);
+      zeige();
+      return;
+    }
     merkeOffen(id); wachHalten(true);
     gespeichert = s.gespeichertUm ? { ok: true, zeit: new Date(s.gespeichertUm) } : null;
     if (ausSicherung) { melde("Der Stand aus dem Browser war neuer als der auf dem Server und ist übernommen."); speichere(); }
