@@ -362,6 +362,8 @@ services:
       OLY_KI_DRAFT_STORY: ${OLY_KI_DRAFT_STORY:-}
       # ki-draft-klein-budget (lib/resolve/ki-draft-klein-budget.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KI_DRAFT_KLEIN_BUDGET: ${OLY_KI_DRAFT_KLEIN_BUDGET:-}
+      # arena-start (lib/resolve/arena-start.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ARENA_START: ${OLY_ARENA_START:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach
