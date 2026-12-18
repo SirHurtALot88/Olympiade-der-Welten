@@ -980,7 +980,21 @@
       "anker": "  // <hash-aus> TAKESHI ISO-WELT (Iso-Bau Scheibe 1",
       "davor": 0,
       "disziplinen": ["takeshis-castle"],
-      "inhalt": "Takeshi Iso-Welt (hash-aus, Scheibe 1): gemalter Kurs (Start, Weg, Mauerfeld, Ziel), gestellte Probe mit acht Laeufern aus der Zeit, Regie-Spur, Vorschau-Sonde sondenTkIso (window.__arena.tkIsoVorschau)"
+      "inhalt": "Takeshi Iso-Welt (hash-aus, Scheibe 1/2): gemalter Kurs (Start, Wege, Stationsfelder, Ziel), Kamera, Figuren, Vorschau-Sonde sondenTkIso (window.__arena.tkIsoVorschau, tkIsoPlan)"
+    },
+    {
+      "datei": "61-16-takeshi-iso-zeitplan.js",
+      "anker": "  // <hash-aus> TAKESHI ISO-ZEITPLAN (Iso-Bau Scheibe 2",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi Iso-Zeitplan (hash-aus, Scheibe 2): Fegearm-Takt, Spuren der acht Laeufer durch Fegearm, Gabelung, Kanone, Mauer, Ziel, Regie-Spur, Plan-Pruefung"
+    },
+    {
+      "datei": "61-17-takeshi-iso-stationen.js",
+      "anker": "  // <hash-aus> TAKESHI ISO-STATIONEN (Iso-Bau Scheibe 2",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi Iso-Stationen (hash-aus, Scheibe 2): Bildfolgen Fegearm/Bruecke/Tuer/Kanone, Boden-Effekte (Keil, Zifferblatt, Zielring, Krater), Vordergrund, Einblender je Station"
     },
     {
       "datei": "64-06-zeitfahren-schritt.js",

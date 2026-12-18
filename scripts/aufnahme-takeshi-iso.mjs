@@ -1,7 +1,7 @@
-// AUFNAHME TAKESHI-ISO (Scheibe 1, 18.12.): Bilder der gestellten Iso-Probe aus der Motor-Seite, ohne Dev-Server, ohne Spiel.
+// AUFNAHME TAKESHI-ISO (Scheibe 1 und 2, 18.12.): Bilder der gestellten Iso-Probe aus der Motor-Seite, ohne Dev-Server, ohne Spiel.
 //   flock /tmp/oly-aufnahme.lock node scripts/aufnahme-takeshi-iso.mjs [--ausgabe=<ordner>] [--viewport=1920x1080] [--skala=1] [--saat=7] [--nur=<name,name>] [--t=<s> --kamera=<name>]
 // Ruft window.__arena.setDisc("takeshis-castle") und window.__arena.tkIsoVorschau({t, kamera, saat}) (arena-engine/61-15) und speichert je Szene ein PNG der Leinwand #cv.
-// Standard-Ausgabe: /mnt/project-files/disziplin-bau/takeshi/s1/. Die Vorschau wartet, bis Bilder und Figuren geladen sind (Rueckgabe `bereit`).
+// Standard-Ausgabe: /mnt/project-files/disziplin-bau/takeshi/s2/. Die Zeiten der Standard-Szenen kommen aus dem Zeitplan (window.__arena.tkIsoPlan()), nicht aus festen Zahlen; --t=<s> --kamera=<name> fuer ein einzelnes Bild, --plan druckt den Zeitplan. Die Vorschau wartet, bis Bilder und Figuren geladen sind (Rueckgabe `bereit`).
 // Leinwand: das Spiel skaliert die logische Leinwand (1240 x 470) nur per CSS; leinwandScharf (51-01) legt den Zeichenpuffer auf die echte Anzeigegroesse.
 // Mit --skala=2 (deviceScaleFactor) wird das Bild auf hochaufloesenden Schirmen geprueft. Reine Anzeige: keine Wertung, kein Spielstand.
 import { chromium } from "playwright";
@@ -14,24 +14,35 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLIC = path.join(WURZEL, "public");
 const args = process.argv.slice(2);
 const flag = (n, d) => { const a = args.find((x) => x.startsWith("--" + n + "=")); return a ? a.slice(n.length + 3) : d; };
-const AUSGABE = path.resolve(flag("ausgabe", "/mnt/project-files/disziplin-bau/takeshi/s1"));
+const AUSGABE = path.resolve(flag("ausgabe", "/mnt/project-files/disziplin-bau/takeshi/s2"));
 const [VB, VH] = flag("viewport", "1920x1080").split("x").map(Number);
 const SKALA = Number(flag("skala", "1"));
 const SAAT = Number(flag("saat", "7"));
 const NUR = flag("nur", "") ? flag("nur", "").split(",") : null;
 
-// Standard-Szenen: Name, Zeit in Sekunden, Kamera (weggelassen = Regie-Spur)
-const SZENEN = flag("t", "") !== ""
-  ? [{ name: flag("name", "frei"), t: Number(flag("t", "0")), kamera: flag("kamera", "") || undefined }]
-  : [
-    { name: "01-start", t: 0.5, kamera: "start" },
-    { name: "02-wegstrecke", t: 4.0 },
-    { name: "03-totale", t: 5.2, kamera: "totale" },
-    { name: "04-mauer-raeuberleiter", t: 7.2 },
-    { name: "05-mauer-seil", t: 9.3 },
-    { name: "06-mauer-nah", t: 8.2, kamera: "kontakt" },
-    { name: "07-ziel", t: 14.4 },
+// Standard-Szenen: Name, Zeit in Sekunden (aus dem Zeitplan P = tkIsoPlan()), Kamera (weggelassen = Regie-Spur)
+const EINZEL = flag("t", "") !== "";
+const szenenListe = (P) => {
+  const X = P.extra, ev = (id) => P.ereignisse.find((e) => e.id === id), k = X.kanone.schuesse;
+  return [
+    { name: "01-start", t: 0.6, kamera: "start" },
+    { name: "02-fegearm-vor-dem-treffer", t: X.feg1.t - 0.9, kamera: "fegearm" },
+    { name: "03-fegearm-treffer", t: X.feg1.t + 0.4, kamera: "fegearm" },
+    { name: "04-fegearm-schubs", t: X.feg2.tPush - 0.1, kamera: "fegearm" },
+    { name: "05-gabelung-wahl-totale", t: ev("gabelWahl").t0 + 2.2, kamera: "gabelung" },
+    { name: "06-bruecke-sturz", t: X.fallA.t + 0.45, kamera: "bruecke" },
+    { name: "07-tueren-lesen", t: X.tuerEcht.t - 1.6, kamera: "tueren" },
+    { name: "08-tuer-pappe-davor", t: X.tuerPappe.t - 0.8, kamera: "tueren" },
+    { name: "09-tuer-pappe-bruch", t: X.tuerPappe.t + 0.3, kamera: "tueren" },
+    { name: "10-seil-kappen", t: X.seil.tKappt + 0.4, kamera: "seil" },
+    { name: "11-kanone-ring", t: k[0].tRast - 0.5, kamera: "kanone" },
+    { name: "12-kanone-einschlag", t: k[0].tImpact + 0.3, kamera: "kanone" },
+    { name: "13-kanone-ausweichen", t: k[1].tImpact + 0.2, kamera: "kanone" },
+    { name: "14-totale-mehrere-stationen", t: ev("seil").t0 + 1.0, kamera: "totale2" },
+    { name: "15-mauer", t: ev("raeuberC").t0 + 1.2 },
+    { name: "16-ziel", t: P.tReiss + 0.4, kamera: "ziel" },
   ];
+};
 
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf" };
 function starteServer() {
@@ -79,6 +90,9 @@ try {
   await seite.waitForTimeout(500);
   await seite.evaluate(() => { window.__rafStopp = true; });
   await seite.waitForTimeout(200);
+  const PLAN = await seite.evaluate(() => window.__arena.tkIsoPlan());
+  if (args.includes("--plan")) console.log(JSON.stringify(PLAN, null, 1));
+  const SZENEN = EINZEL ? [{ name: flag("name", "frei"), t: Number(flag("t", "0")), kamera: flag("kamera", "") || undefined }] : szenenListe(PLAN);
   for (const s of SZENEN) {
     if (NUR && !NUR.includes(s.name)) continue;
     let r = null;
@@ -97,7 +111,7 @@ try {
     bericht.push({ name: s.name, t: s.t, kamera: r.kamera, bereit: r.bereit, ereignis: r.ereignis, leinwand: r.leinwand, anzeige: box ? [Math.round(box.width), Math.round(box.height)] : null, datei });
     console.log(s.name, "t=" + s.t, "kamera=" + r.kamera.name + " T=" + r.kamera.T, "bereit=" + r.bereit, "ereignis=" + r.ereignis, "anzeige=" + (box ? Math.round(box.width) + "x" + Math.round(box.height) : "?"));
   }
-  writeFileSync(path.join(AUSGABE, "bericht.json"), JSON.stringify({ viewport: [VB, VH], skala: SKALA, saat: SAAT, szenen: bericht, seitenfehler: fehler }, null, 2));
+  writeFileSync(path.join(AUSGABE, "bericht.json"), JSON.stringify({ schleife: PLAN.schleife, kontakte: PLAN.kontakte.length, viewport: [VB, VH], skala: SKALA, saat: SAAT, szenen: bericht, seitenfehler: fehler }, null, 2));
   console.log("Seitenfehler: " + (fehler.length ? fehler.join(" | ") : "keine"));
 } finally {
   if (browser) await browser.close();

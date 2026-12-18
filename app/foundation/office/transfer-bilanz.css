@@ -284,7 +284,7 @@
 .tbl .akt button:hover:not(:disabled){border-color:var(--gold);color:var(--gold)}
 .tbl .akt button:disabled{opacity:.4;cursor:default}
 .tbl .b-kopf{flex-direction:row}
-.tbl .ligarang{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:calc(.35 * var(--tbu));align-content:start}
+.tbl .ligarang{display:grid;grid-template-columns:repeat(var(--lr-spalten,8),minmax(0,1fr));gap:calc(.35 * var(--tbu));align-content:start}
 .tbl .ligarang span{display:flex;flex-direction:column;align-items:center;padding:calc(.2 * var(--tbu)) 0;border:1px solid var(--linie);border-radius:calc(.3 * var(--tbu));background:var(--flaeche-2);line-height:1.05}
 .tbl .ligarang span em{font-style:normal;font-size:calc(1.15 * var(--tbu));font-weight:700;color:var(--creme)}
 .tbl .ligarang span b{font-size:calc(.72 * var(--tbu));font-weight:600;color:var(--leise);letter-spacing:.04em}

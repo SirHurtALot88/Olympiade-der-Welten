@@ -1942,7 +1942,7 @@ export function useFoundationShellRouterBodyScope({
   function handleManagerTeamSelect(value: string) {
     if (value === "__all_teams__") {
       setTeamContextFilter("all");
-      setActiveManagerTeamWarning("Alle 32 Teams sind im Dropdown sichtbar. Aktives Manager-Team bleibt unverändert.");
+      setActiveManagerTeamWarning("Alle Teams sind im Dropdown sichtbar. Aktives Manager-Team bleibt unverändert.");
       return;
     }
 
