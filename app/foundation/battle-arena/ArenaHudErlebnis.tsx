@@ -44,6 +44,7 @@ import {
 } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 import { kampfFormatBanner, kampfProfilGilt, kampfRolleVon, kampfSupportText, kampfWartetText, type HudKampfSpieler, type HudKampfStand } from "@/lib/foundation/battle-arena/arena-hud-kampf";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
+import type { GrundRoh } from "@/lib/foundation/battle-arena/arena-spielende-gruende";
 import {
   HUD_SKALA_MAX,
   HUD_SKALA_MIN,
@@ -190,6 +191,8 @@ type SpielerModell = {
   duellLabel: string | null;
   gebucht: boolean;
   team: TeamHilfe | null;
+  /** Gruende fuer das Ergebnis (Ergebnisseite, nur bei gebuchtem Spiel): Verletzung, Kapitaen, Form, Rolle. */
+  gruende: GrundRoh | null;
   /** Zeitfahren (Anzeige Scheibe 1): Live-Platz, Zeit, Abstand zum Vordermann, Punkte, Messpunkte; sonst null. */
   zf: HudZfEintrag | null;
 };
@@ -928,6 +931,7 @@ export default function ArenaHudErlebnis({
         duellLabel: null,
         gebucht: typeof gebuchtPp === "number",
         team: s.team ?? null,
+        gruende: typeof gebuchtPp === "number" && playerId ? kontext?.gruende?.[playerId] ?? null : null,
         zf: stand.zf?.reihe.find((e) => e.n === s.n && e.seite === seite) ?? null,
         _s: s,
       } as SpielerModell & { _s: typeof s };

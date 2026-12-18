@@ -10,6 +10,7 @@
  *  - Die gebuchten Spieler-PP beider Teams des eigenen Spiels (`entries[].pointsAwarded`), fuer den Endwert der Karten.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { grundRohAusEintrag, type GrundRoh } from "@/lib/foundation/battle-arena/arena-spielende-gruende";
 import { siegPunkteFuer } from "@/lib/resolve/drei-punkte";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
 import type { LegacyMatchdayResolvePreview } from "@/lib/resolve/legacy-matchday-resolve-types";
@@ -84,6 +85,8 @@ export type ArenaHudKontext = {
   tabelle: ArenaHudTabellenZeile[];
   /** Gebuchte Spieler-PP (playerId -> PP) beider Teams des eigenen Spiels; leer ohne Buchung. */
   gebuchtePp: Record<string, number>;
+  /** Gruende je Spieler (Verletzung, Kapitaen, Form, Rolle) aus der Einsatzliste der Vorschau; nur Spieler mit mindestens einem Grund (Ergebnisseite, reine Anzeige). */
+  gruende?: Record<string, GrundRoh>;
   /**
    * Alle Spieler, die diese Disziplin an diesem Spieltag in beiden Ligen bestreiten (Einsatzliste der Vorschau). Das ist die Gruppe,
    * in der der Tagesanker die PP verteilt; die Erwartung misst die Lage einer Eignung genau darin (13.12.). Leer, wenn die
@@ -184,6 +187,13 @@ export function baueArenaHudKontext(input: {
       if (typeof e.pointsAwarded === "number" && Number.isFinite(e.pointsAwarded)) gebuchtePp[e.playerId] = e.pointsAwarded;
     }
   }
+  const gruende: Record<string, GrundRoh> = {};
+  for (const teamId of eigeneGruppe ? eigeneGruppe.teamIds : [input.heimTeamId, input.gastTeamId]) {
+    for (const e of zeileVon(teamId)?.entries ?? []) {
+      const g = grundRohAusEintrag(e);
+      if (g) gruende[e.playerId] = g;
+    }
+  }
   const ligaName = stufe === "liga1" ? "Liga 1" : stufe === "liga2" ? "Liga 2" : null;
   let davor: ArenaHudKontext["davor"] = null;
   if (input.davorId && input.davorName) {
@@ -226,6 +236,7 @@ export function baueArenaHudKontext(input: {
     gruppen,
     tabelle,
     gebuchtePp,
+    gruende,
     eingesetzteIds: [...new Set((disziplin?.teamResults ?? []).flatMap((z) => (z.entries ?? []).map((e) => e.playerId)).filter((id): id is string => typeof id === "string" && id.length > 0))],
   };
 }

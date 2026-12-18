@@ -5,6 +5,7 @@ import { buildArenaAufstellung } from "@/lib/foundation/battle-arena/arena-aufst
 import {
   arenaMutatorTreffer,
   kapitaenArenaZuschlagFuer,
+  kapitaenArenaAnzeigeFuer,
   rechneArenaWert,
   type ArenaWertAufschluesselung,
 } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
@@ -97,6 +98,10 @@ export function baueArenaWertJeSpieler(input: {
       platz.form != null
         ? kapitaenArenaZuschlagFuer({ gameState, isCaptain: eintrag.isCaptain, eignung: basis, disciplineId, heuteVerletzt, matchdayId })
         : 0;
+    const kapitaenAnzeige =
+      platz.form != null
+        ? kapitaenArenaAnzeigeFuer({ gameState, isCaptain: eintrag.isCaptain, eignung: basis, disciplineId, heuteVerletzt, matchdayId })
+        : 0;
     const signal = formMoral?.get(spielerId) ?? null;
     // Ausruestung (Phase 2): dieselbe Funktion, die der Aufstellungs-Adapter in den Formkanal legt (gezeigt = gebucht).
     const ausruestung = platz.form != null && gameState.ausruestung
@@ -115,6 +120,7 @@ export function baueArenaWertJeSpieler(input: {
         ausruestung,
         saisonKapitaen,
         kapitaen,
+        kapitaenAnzeige,
         kapitaenHalbiert: heuteVerletzt && kapitaenVerletzungHalbiert(gameState),
         kapitaenGleich: kapitaenGleichFuer(gameState, matchdayId),
         mutatorTreffer: arenaMutatorTreffer(spieler, input.mutatoren),

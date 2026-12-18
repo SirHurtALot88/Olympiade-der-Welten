@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildAiFormCardSeasonPlan, type FormCardSeasonPlanSlot } from "@/lib/ai/ai-form-card-season-plan";
 import { formkartenZerlegungFuerSpieler } from "@/lib/lineups/formkarten-farbregel";
-import { kapitaenArenaZuschlagFuer } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
+import { kapitaenArenaAnzeigeFuer, kapitaenArenaZuschlagFuer, rechneArenaWert } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 import { kapitaenZuschlag } from "@/lib/resolve/kapitaen-regel";
 import { farbregelAusRegeln, resolveFormMoralRegeln } from "@/lib/morale/form-moral-regeln";
 
@@ -87,5 +87,21 @@ describe("Formkarten Staerke: Kapitaen je Disziplin gleich stark", () => {
     expect(zuschlag("neu", "basketball")).toBeLessThan(zuschlag("alt", "basketball"));
     // Zeitfahren bekam bisher zu wenig, bekommt jetzt mehr.
     expect(zuschlag("neu", "time-trial")).toBeGreaterThan(zuschlag("alt", "time-trial"));
+  });
+
+  it("sichtbar sind in JEDER Disziplin 30 % der Eignung, der Motor gleicht je Disziplin aus (Chris 18.12.)", () => {
+    const g = mitKapitaen("neu");
+    for (const d of ["breaking", "hockey", "basketball", "time-trial", "tdm"]) {
+      const sichtbar = kapitaenArenaAnzeigeFuer({ gameState: g, isCaptain: true, eignung: 50, disciplineId: d, matchdayId: "md-1" });
+      expect(sichtbar).toBe(15);
+    }
+    // Hockey bucht mehr als sichtbar; die Aufschluesselung zeigt 30 % und den Rest als Ausgleich, die Summe bleibt die gebuchte.
+    const gebucht = zuschlag("neu", "hockey");
+    const wert = rechneArenaWert({ disciplineId: "hockey", basis: 50, kapitaen: gebucht, kapitaenAnzeige: 15, kapitaenGleich: true });
+    expect(wert.schritte.find((s) => s.art === "kapitaen")?.delta).toBe(15);
+    expect(wert.schritte.find((s) => s.art === "kapitaenAusgleich")?.delta).toBeCloseTo(gebucht - 15, 5);
+    expect(wert.arenaWert).toBe(50 + gebucht);
+    // Alter Stempel: Anzeige = Buchung wie bisher.
+    expect(kapitaenArenaAnzeigeFuer({ gameState: mitKapitaen("alt"), isCaptain: true, eignung: 50, disciplineId: "hockey", matchdayId: "md-1" })).toBe(zuschlag("alt", "hockey"));
   });
 });
