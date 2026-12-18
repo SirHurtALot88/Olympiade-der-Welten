@@ -132,7 +132,7 @@ export type TeamModernProps = {
   selectedTeamControl?: TeamControlSettings | null;
   /** Ein Team aus der Liga-Uebersicht oeffnen (setzt das gewaehlte Team und den Reiter Kader). */
   onSelectTeam?: (teamId: string) => void;
-  onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing") => void;
+  onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing" | "office") => void;
   onOpenMarkt?: () => void;
   /** Das Team, das der angemeldete Manager steuert (null: keines). Grundlage von Scouting-Nebel und „du“; fehlt es, gilt das gewaehlte Team bei Steuerrecht. */
   meinTeamId?: string | null;

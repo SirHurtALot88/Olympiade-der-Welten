@@ -12566,8 +12566,9 @@ export function useFoundationShellRouterBodyScope({
       setActiveManagerTeam(teamId, "manual_select");
       setSelectedTeamDetailTab("roster");
     },
-    onOpenBereich: (bereich: "finanzen" | "sponsor" | "marketing") => {
-      if (bereich === "sponsor") openPrizeFinanceView();
+    onOpenBereich: (bereich: "finanzen" | "sponsor" | "marketing" | "office") => {
+      if (bereich === "office") navigateHomeTab("office");
+      else if (bereich === "sponsor") openPrizeFinanceView();
       else setFoundationView(bereich === "finanzen" ? "finances" : "marketing", setActiveView, { push: true });
     },
     onOpenMarkt: () => setFoundationView("marketV2", setActiveView),

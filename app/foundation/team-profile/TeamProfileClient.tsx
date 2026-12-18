@@ -39,7 +39,7 @@ export type TeamProfileClientProps = {
   /** Reiter der Team-Seite fuer dieses Team oeffnen. */
   onOpenTeamTab?: (teamId: string, tab: "roster" | "depth" | "contracts" | "transfer" | "kapitaen" | "liga") => void;
   onOpenTeam?: (teamId: string) => void;
-  onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing") => void;
+  onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing" | "office") => void;
 };
 
 export default function TeamProfileClient({ data, onClose, onOpenPlayer, gameState, darfVerwalten = false, control = null, onOpenTeamTab, onOpenTeam, onOpenBereich }: TeamProfileClientProps) {

@@ -30,6 +30,7 @@ import { inboxEintragIstDoppelt } from "@/lib/foundation/startseite-modern-zusta
 import { formatNlCoins } from "@/components/foundation/new-look/nl-format";
 import { formatPunkte } from "@/lib/standings/punkte-format";
 import { LEAGUE_SIZE, RELEGATION_COUNT } from "@/lib/season/league-split";
+import { ohneLageDoppelung } from "@/lib/season/saisonstand-modern-logik";
 import "./home-modern.css";
 import { PassendText } from "@/components/foundation/PassendText";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
@@ -157,8 +158,8 @@ function Kopf({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | null }) {
           <em>{kicker}</em>
           <PassendText as="h2" className="hm-name" mindest={0.6}>{p.teamName}</PassendText>
           <span className="hm-lage">
-            {eigene && eigene.rang != null ? <b>{eigene.rang}. in {sd?.ligaName}</b> : <b>{sd?.ligaName ?? "Liga"}</b>}
-            {lage ? <> · {lage}</> : null}
+            {/* Der Rang steht einmal im Band (Kachel „Rang“); hier nur die Lage („3 Pkt vor Platz 4“). */}
+            {lage ? <b>{lage}</b> : <b>{sd?.ligaName ?? "Liga"}</b>}
           </span>
         </div>
       </div>
@@ -320,7 +321,7 @@ function SpieltagKarte({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten })
         <div className="hm-spiel">
           <span className="hm-gk">Auf dem Spiel</span>
           <span>Punkte heute<b className="hm-t">bis 4</b></span>
-          {sd.aufDemSpiel.filter((a) => a.id !== "rest").map((a) => (
+          {ohneLageDoppelung(sd.aufDemSpiel).filter((a) => a.id !== "rest").map((a) => (
             <span key={a.id}>{a.label}<b className="hm-t">{a.wert}</b></span>
           ))}
           <span>Noch {verbleibend} {verbleibend === 1 ? "Spieltag" : "Spieltage"}<b className="hm-t">bis {verbleibend * 4} Pkt</b></span>
@@ -536,6 +537,12 @@ function FinanzenKachel({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten |
             {jeSpieltag != null ? <small className="hm-klein">{coins(jeSpieltag)} je Spieltag</small> : null}
           </strong>
         </div>
+        {p.cash != null ? (
+          <div className="hm-zeile"><span>Kasse <small>jetzt</small></span><strong className={`hm-t ${p.cash < 0 ? "hm-minus" : ""}`}>{coins(p.cash)}</strong></div>
+        ) : null}
+        {p.cash != null && jeSpieltag != null && jeSpieltag > 0 ? (
+          <div className="hm-zeile" data-bc-tip="So viele Spieltage Gehalt deckt die heutige Kasse (Kasse ÷ Gehalt je Spieltag), wie auf der Finanzen-Seite „Gehaltsraten“"><span>Gehaltspuffer <small>Spieltage</small></span><strong className="hm-t">{de(Math.max(0, p.cash) / jeSpieltag, 1)}</strong></div>
+        ) : null}
         <div className="hm-zeile"><span>Saisonergebnis <small>GuV</small></span><strong className={`hm-t ${ton(p.guv)}`}>{p.guv == null ? "—" : `${vz(p.guv)} C`}</strong></div>
         {kredit ? (
           <div className="hm-zeile"><span>Kredit <small>Rate je Saison {coins(p.loanInstallment)}</small></span><strong className="hm-t hm-minus">{coins(p.outstandingDebt)}</strong></div>

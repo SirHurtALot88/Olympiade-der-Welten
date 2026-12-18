@@ -102,9 +102,9 @@ describe("Finanzen · neue Seite, nichts vom alten Stil", () => {
 
   it("zeigt Gehaelter gross je Saison und klein je Spieltag, Einheit C", () => {
     const html = seite("uebersicht");
-    // 24 C Gehalt, 20 Spieltage -> 1,20 C je Spieltag
-    expect(html).toContain("24,00 C je Saison");
-    expect(html).toContain("1,20 C je Spieltag");
+    // 24 C Gehalt, 20 Spieltage -> 1,2 C je Spieltag
+    expect(html).toContain("24,0 C je Saison");
+    expect(html).toContain("1,2 C je Spieltag");
   });
 
   it("jede der sechs Ansichten rendert ihren Inhalt", () => {

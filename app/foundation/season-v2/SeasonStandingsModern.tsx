@@ -52,6 +52,7 @@ import {
   rangStufe,
   type DuellZelle,
   stehtAufDemSpiel,
+  ohneLageDoppelung,
   type StehtAufDemSpiel,
   teileNachLiga,
   mitLigaRang,
@@ -617,8 +618,10 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   const verbleibend = gesamtSpieltage > 0 ? gesamtSpieltage - gespielteAnzahl : null;
   const stehtAuf = kartenTeam ? stehtAufDemSpiel(kartenTeam, kartenLiga, isSeasonEnded ? 0 : verbleibend) : [];
 
-  const stehtBlock = (liste: StehtAufDemSpiel[]) =>
-    liste.length > 0 ? (
+  // Der Lagesatz („3 Pkt vor Platz 4“) steht im Kopf bzw. unter dem Teamnamen; hier keine zweite Abstandszeile dazu.
+  const stehtBlock = (roh: StehtAufDemSpiel[]) => {
+    const liste = ohneLageDoppelung(roh);
+    return liste.length > 0 ? (
       <section className="ssm-karte__block" data-testid="ssm-steht-auf-dem-spiel">
         <h3 className="bc-gk">Was auf dem Spiel steht</h3>
         {liste.map((x) => (
@@ -626,6 +629,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         ))}
       </section>
     ) : null;
+  };
 
   const teamKarte = kartenTeam ? (
     <div className="ssm-karte" data-testid="ssm-teamkarte">
@@ -642,12 +646,22 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         </div>
       </div>
       <dl className="ssm-karte__zahlen">
-        <div><dt>Rang</dt><dd className="bc-t">{kartenTeam.rank ?? "–"}</dd></div>
-        <div><dt>Punkte</dt><dd className="bc-t">{zahl(kartenTeam.points)}</dd></div>
+        {/* Rang und Punkte des eigenen Teams stehen schon im Kopf („Dein Rang …“) und in der Tabelle; die Karte füllt sich mit dem, was dort fehlt. */}
+        {kartenTeam.teamId !== eigene?.teamId ? <div><dt>Rang</dt><dd className="bc-t">{kartenTeam.rank ?? "–"}</dd></div> : null}
+        {kartenTeam.teamId !== eigene?.teamId ? <div><dt>Punkte</dt><dd className="bc-t">{zahl(kartenTeam.points)}</dd></div> : null}
+        {teamBilanzByTeamId?.get(kartenTeam.teamId) ? (
+          <div className="ssm-karte__sun" data-bc-tip={beschreibeBilanz(teamBilanzByTeamId.get(kartenTeam.teamId)!)}><dt>{BILANZ_KOPF}</dt><dd className="bc-t">{formatiereBilanz(teamBilanzByTeamId.get(kartenTeam.teamId)!)}</dd></div>
+        ) : null}
         {formPunkteVon(kartenTeam.teamId) ? (
           <div data-bc-tip="Noch nicht eingesetzte Formpunkte (Pluskarten) von allen der Saison; ungespielte verfallen am Saisonende"><dt>Formpkt.</dt><dd className="bc-t">{zahl(formPunkteVon(kartenTeam.teamId)!.remainingPositive)} / {zahl(formPunkteVon(kartenTeam.teamId)!.poolPositive)}</dd></div>
         ) : null}
       </dl>
+      {formVon(kartenTeam.teamId).length > 0 ? (
+        <section className="ssm-karte__block" data-testid="ssm-karte-form">
+          <h3 className="bc-gk">Letzte Spieltage</h3>
+          {formZelle(kartenTeam)}
+        </section>
+      ) : null}
       {stehtBlock(stehtAuf)}
       <div className="ssm-karte__fuss">
         <button type="button" className="bc-btn" onClick={() => onOpenTeam(kartenTeam.teamId)}><BcIcon name="team" /> Teamprofil</button>

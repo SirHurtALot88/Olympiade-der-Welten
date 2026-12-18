@@ -94,6 +94,16 @@ export function lagesatz(zeile: SaisonstandZeile, liga: readonly SaisonstandZeil
   return abstieg != null ? `${pktText(eigene - abstieg)} vor der Abstiegszone` : `Platz ${rang}`;
 }
 
+/**
+ * Posten von `stehtAufDemSpiel`, die der Lagesatz (`lagesatz`) schon sagt („3 Pkt vor Platz 4“, „1 Pkt hinter Aufstiegsplatz 3“).
+ * Wo der Lagesatz auf derselben Seite steht, bleiben nur die übrigen Posten (Titel, Restspieltage): eine Stelle je Abstand.
+ */
+export const STEHT_AUF_LAGE_DOPPELT: readonly string[] = ["polster", "abstieg", "aufstieg", "rettung"];
+
+export function ohneLageDoppelung(liste: readonly StehtAufDemSpiel[]): StehtAufDemSpiel[] {
+  return liste.filter((x) => !STEHT_AUF_LAGE_DOPPELT.includes(x.id));
+}
+
 export type StehtAufDemSpiel = { id: string; label: string; wert: string; ton: "gut" | "warn" | "leise" };
 
 /**
