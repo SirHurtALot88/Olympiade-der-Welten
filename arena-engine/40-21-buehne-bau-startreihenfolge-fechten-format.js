@@ -498,6 +498,13 @@
       unter=info.umlauf?"Gleich: Umlauf "+(k+1)+" · die Geräte werden härter · Lebende"
         :"Gleich: Runde "+(k+1)+" · alle wieder bei vollen HP"+(info.haerter?" · die Geräte werden härter":"")+" · Lebende";
       feed(0,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" (Lebende). "+unter.split(" · ")[0]+".",false,undefined,"zwischenstand");
+    } else if(art.showcase&&showcaseDoppelAktiv()){
+      // SHOWCASE DOPPELBUEHNE (S2): eine Runde = ein Block; der Stand ist die Publikum-Gunst (bzw. im Solo-Modus die gewonnenen Runden).
+      const st=buehneStand(), gR=showcaseGunstStand().R;
+      titel="Zwischenstand nach Runde "+k+" von "+gR;
+      stand=st.text; namen=[VEREIN[0].name,VEREIN[1].name];
+      unter="Gleich: Runde "+(k+1)+" von "+gR+" · zwei Acts gleichzeitig · "+buehneEinheitLabel(art);
+      feed(0,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" ("+buehneEinheitLabel(art)+"). "+unter.split(" · ")[0]+".",false,undefined,"zwischenstand");
     } else if(art.schach){
       const a=TEILNEHMER.find(u=>u.side===0&&u.brett===info.brett), b=TEILNEHMER.find(u=>u.side===1&&u.brett===info.brett);
       const st=a?schachMatchStandLaufend(art,a):{pa:0,pb:0};
