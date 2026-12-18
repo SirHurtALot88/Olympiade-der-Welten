@@ -53,7 +53,7 @@ export default async function Page() {
 
   return (
     <AppShell title="Preisrunde" subtitle="Preise in 1-€-Schritten: je Artikel genau ein Schritt, Billbee bleibt der Ort der Änderung">
-      <div className="bst tax">
+      <div className="bst tax bst-voll">
         <section className="bst-card">
           <h3>{runde.length.toLocaleString("de-DE")} Preisschritte ({hoch} hoch, {runde.length - hoch} runter)</h3>
           <p className="bst-sub">Der Schritt richtet sich nach dem empfohlenen Preis (dynamischer VK, sonst Mitte der Zielspanne, nach Umsatzsteuer). Ab 1 € Abstand ein Schritt, bei Rennern schon ab 0,50 € nach oben. Ladenhüter werden nicht angehoben (eBay: 30 Tage nach einer Preisänderung keine Rabattaktion). Nie unter 4,99 €.</p>

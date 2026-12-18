@@ -39,6 +39,7 @@ const SONDEN_JE_DISZIPLIN: Record<string, string> = {
   sondenMiniDm: "mini-dm",
   sondenTdm: "tdm",
   sondenTakeshi: "takeshis-castle",
+  sondenTkIso: "takeshis-castle",
   sondenBreaking: "breaking",
   sondenHockey: "hockey",
   sondenShowcase: "showcase",
