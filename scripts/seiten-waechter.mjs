@@ -53,8 +53,11 @@ mkdirSync(OUT, { recursive: true });
 function ansichtenAusNavigation() {
   const src = readFileSync(path.join(W, "lib/foundation/foundation-nav-config.ts"), "utf8");
   const gruppen = [...src.matchAll(/\{\s*id:\s*"(\w+)",\s*label:\s*"([^"]+)"/g)].map((m) => ({ id: m[1], label: m[2] }));
-  // Gruppen haben ebenfalls id/label, aber ohne tooltip direkt dahinter; die Items stehen mit tooltip. Gruppen filtern:
-  const gruppenIds = new Set(["matchday", "team", "market", "world", "admin", "info"]);
+  // Gruppen haben ebenfalls id/label, aber ohne tooltip direkt dahinter; die Items stehen mit tooltip. Gruppen filtern: ihre Ids stehen
+  // im Typ `FoundationNavGroup` der Navigation (18.12.: neue Gruppen club, league, system kamen mit #2537 hinzu und galten als Ansichten).
+  const typ = /type FoundationNavGroup = \{\s*id:\s*([^;]+);/.exec(src);
+  const gruppenIds = new Set(typ ? [...typ[1].matchAll(/"(\w+)"/g)].map((m) => m[1]) : []);
+  if (!gruppenIds.size) throw new Error("Gruppen-Ids im Typ FoundationNavGroup nicht gefunden");
   return gruppen.filter((g) => !gruppenIds.has(g.id));
 }
 // Nicht in der Schiene, aber echte Ansichten (Reiter/Unterseiten); per URL geladen.
