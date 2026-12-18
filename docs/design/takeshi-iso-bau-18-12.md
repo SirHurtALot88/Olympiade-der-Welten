@@ -176,3 +176,21 @@ Die Iso-Vorschau spielt jetzt **die Rechnung** ab (`tkPoolRennen`, 63-11, Fassun
 - Der Treffer-Wächter misst den Armabstand (≤ 0,83 m), nicht „Armende“: der Treffer liegt praktisch an der Armspitze (Arm- und Spitzenabstand 0,5 bis 0,75 m).
 - Die Mauer-Totale wird weit (Maßstab 28), wenn mehrere Kletterer und das Ziel gleichzeitig laufen; Räuberleiter einzeln (Saat 16) ist groß genug.
 - Chassis-Anschluss (Scheibe 5): Das Live-Spiel muss `tkPoolRennen` mit den echten Läufern der Welle aufrufen und dieselbe Planer-Funktion füttern (`opt.laeufer`); die Wertung muss aus `rechnung.zielzeiten` kommen, nicht aus dem Bild; Wellen: der Planer spielt die erste Welle (`wellen[0]`), weitere Wellen brauchen je Welle einen Plan und eine Schleife; der Stempel `takeshiPool` entscheidet, ob Rechnungsplan oder Rückfall läuft.
+
+## Scheibe 4: drei neue Stationen im langen Kurs (18.12.), O09 Dornenhecke, O08 Leuchtpfad, O11 Gegenlauf-Band
+
+**Umfang:** drei Stationen aus dem Karteiblatt 63-10, gerechnet in 63-11 (hinter dem Stempel `takeshiPool`, Standard aus, nichts am Chassis), gezeichnet und geplant im neuen Modul `61-19-takeshi-iso-stationen-neu.js` (hash-aus), eingehängt in 61-15/17/18. Der **lange Kurs** `"lang"` = O01, O03, O02, O04, O09, O08, O11 (`TK_KURS_LANG`, Welt `TKI_KURS_LANG`: hinter der Mauer in einer Reihe gy = 12 nach Osten, Ziel 60 m weiter). Der kurze Kurs bleibt Standard (`TKI_KURS_KURZ`, Stationsfolge unverändert); `tkiKursWaehlen("kurz"|"lang")` schaltet um, Vorschau und Aufnahme mit `kurs:"lang"` bzw. `--kurs=lang`. Nicht gebaut: O05, O06, O07, O10, O12 (Assets für Kurbel, Torwächter, Fallgitter fehlen; keine neuen PixelLab-Bestellungen).
+
+**Regeln (Zahlen = Entwurf, in `TK_O09/TK_O08/TK_O11`):**
+- **O09 Dornenhecke (Wille):** Der erste Läufer der Welle bricht durch (Hacken, −10 Nerven, Ereignis `dornen_durch`); danach bleibt die Lücke offen. Spätere nehmen die Lücke (kurze Wartezeit, Lückenabstand 0,9 s) oder den Umweg um die Hecke (Speed/Stamina), je nach Geduld. Eigene Schlange für den Umweg.
+- **O08 Leuchtpfad (Kopf):** **drei Plattenfelder nebeneinander** (`TK_GEO.leucht.felder`, Chris 18.12.: ein Feld mit nur einem Läufer staut das Rennen), je 3 × 3 Platten mit eigenem sicheren Pfad (Saat der Welle) und eigenem Wissen; wer ankommt, nimmt das Feld, auf dem er am frühesten loskann. Wer rät, trifft mit Wahrscheinlichkeit aus Eignung (minus Nervenmalus); Vorläufer-Wissen erhöht sie. Falsche Platte: Funkenfeuer, +5 s, −10 Nerven, Ereignis `platte_falsch`. Eine Reihe ist einzeln besetzt (Nachfolger betritt sie erst, wenn der Vorläufer sie verlassen hat, auch bei Fehltritt).
+- **O11 Gegenlauf-Band (Wille):** zwei Bahnen (1,8 m auseinander). Wer wenig Ausdauer hat, ermüdet: rutscht in der Mitte 2,5 m zurück und verliert bis 3 s (`band_zurueck`). Wer zurückrutscht, hält seine Bahn, bis er wieder dort steht.
+- Kein Ausscheiden: wer fällt, beginnt das Hindernis neu; alle Läufer kommen ins Ziel.
+
+**Bild = Wertung:** Schlangen vor Eingang (Abstand 1,3 m, Einlass mit ≥ 0,9 s Lücke), Planer wie 61-18; Wächter `takeshi-iso-rechnung.test.ts` läuft für beide Kurse (Fenster, Ziel, Nähe < 0,6 m außer echte Hilfe = 0, Tempo, Treffer, Regie, Determinismus), `takeshi-mechanik.test.ts` für den langen Kurs (2 bis 20 Teams, k = 1 bis 6, Buchhaltung). Bilder in `/mnt/project-files/disziplin-bau/takeshi/s4/` (Aufnahme `node scripts/aufnahme-takeshi-iso.mjs --kurs=lang --saat=5`).
+
+**Ehrliche Grenzen:**
+- **Dauer ungemessen, aber entschieden (Chris 18.12.): etwas über 5 Minuten bei k = 6 ist in Ordnung** (andere Disziplinen liegen über 6 Minuten), nichts kürzen. Fixture-Läufer: je Welle etwa 95 bis 110 s statt etwa 78 s im kurzen Kurs. Warten vor den neuen Stationen im Mittel unter 1 s (O09 0,6 s, O08 0,6 s mit drei Feldern, O11 0,3 s); mit nur einem Feld waren es 6,7 s.
+- Keine Helfer- oder Rempler-Mechanik auf Band und Platten.
+- Fußpunkte und Maßstäbe der Bilder (`TKN_BILD`) per Augenmaß an drei Szenen kalibriert, nicht pixelgenau.
+- Chassis-Anschluss (Scheibe 5) und Pool-Zusammensteller (TS auf main an die JS-Engine) bleiben offen; wer den langen Kurs als Standard will, setzt `TK_KURS_STANDARD` um und nennt es im PR.

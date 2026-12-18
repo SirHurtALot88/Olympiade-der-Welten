@@ -108,6 +108,7 @@
 
   // ---- Der ganze Kurs ---------------------------------------------------------------------------------------------------------------------
   function tkiPlanBauen(){
+    tkiKursWaehlen("kurz");
     const K=TKI_KURS, M=K.mauer, F=TKI_FEG, G=K.gabel, KA=K.kanone, ereignisse=[], extra={};
     const O=[-3.3,-1.4,-2.35,-0.45,0.5,2.4,1.45,3.35];            // Zeilenversatz je Laeufer auf den langen Wegen (West nach Ost = aufsteigend, so kreuzen sich die Wege nicht)
     const PEN=[0,0,1,1,2,2,3,3], PB=[-0.8,0.8,-0.8,0.8,-0.8,0.8,-0.8,0.8];

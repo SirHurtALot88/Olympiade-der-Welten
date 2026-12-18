@@ -309,6 +309,43 @@ describe("Takeshi-Mechanik: Stationsregeln", () => {
   });
 });
 
+describe("Takeshi-Mechanik: langer Kurs (Scheibe 4: Dornenhecke, Leuchtpfad, Gegenlauf-Band)", () => {
+  const lang = (teams: string[], k: number, saat: number) => rennen(teams, k, saat, { kurs: "lang" });
+
+  it("langer Kurs ist gültig, kurzer bleibt Standard; 2 bis 20 Teams, k=1 bis 6, Buchhaltung sauber, keiner scheidet aus", () => {
+    expect(m.tkPoolKursPruefen("lang")).toEqual([]);
+    for (const nTeams of [2, 4, 20]) {
+      for (const k of [1, 3, 6]) {
+        const e = lang(teamNamen(nTeams), k, 2);
+        expect(e.ok).toBe(true);
+        expect(m.tkPoolPruefen(e)).toEqual([]);
+        expect(e.kurs.join(",")).toBe("O01,O03,O02,O04,O09,O08,O11");
+        for (const l of Object.values(e.laeufer)) expect(l.zielzeit).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("Hecke: nur einer bricht durch (−10 Nerven), Läufer nach der Lücke nehmen Lücke oder Umweg; Pfad: Fehltritt nur mit Ereignis; Band: Rückrutschen nur mit Ereignis", () => {
+    let durch = 0, falsch = 0, zurueck = 0;
+    for (const saat of [1, 2, 3, 4, 5, 6]) {
+      const e = lang(teamNamen(4), 6, saat);
+      const d = e.ereignisse.filter((x) => x.art === "dornen_durch");
+      expect(d.length).toBeLessThanOrEqual(e.wellen.length);   // höchstens einer je Welle
+      durch += d.length;
+      falsch += e.ereignisse.filter((x) => x.art === "platte_falsch").length;
+      zurueck += e.ereignisse.filter((x) => x.art === "band_zurueck").length;
+      for (const x of e.ereignisse) if (["dornen_durch", "platte_falsch", "band_zurueck"].includes(x.art)) { expect(x.akteur).toBeTruthy(); expect(x.ziel).toBeTruthy(); }
+    }
+    expect(durch).toBeGreaterThan(0);
+    expect(falsch).toBeGreaterThan(0);
+    expect(zurueck).toBeGreaterThan(0);
+  });
+
+  it("deterministisch aus der Saat", () => {
+    expect(JSON.stringify(lang(teamNamen(4), 6, 9))).toBe(JSON.stringify(lang(teamNamen(4), 6, 9)));
+  });
+});
+
 describe("Takeshi-Mechanik: Werte wirken", () => {
   it("starke Läufer sind im Mittel schneller als schwache (gleiche Persönlichkeiten)", () => {
     let starkSumme = 0, schwachSumme = 0, n = 0;

@@ -1011,6 +1011,13 @@
       "inhalt": "Takeshi Iso-Planer aus der Rechnung (hash-aus, Scheibe 3c): tkiRechnungPlanBauen (Spuren, Fenster, Ereignisse, Szene, Regie aus tkPoolRennen), tkrPlanPruefen/tkrPlanAuszug, tkrEinblenderText"
     },
     {
+      "datei": "61-19-takeshi-iso-stationen-neu.js",
+      "anker": "  // <hash-aus> TAKESHI ISO-STATIONEN O09 O08 O11 (Iso-Bau Scheibe 4, 18.12.): Dornenhecke, Leuchtpfad, Gegenlauf-Band im langen Kurs; reine Anzeige und Planer, kein rr(), nichts an Spieler- oder Laeuferobjekten, nichts beim Laden; zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi Iso-Stationen Dornenhecke, Leuchtpfad, Gegenlauf-Band (hash-aus, Scheibe 4): Planer (Schlangen, Spuren, Szene), Kulisse, Prop, Vordergrund, Einblender-Texte; nur im langen Kurs"
+    },
+    {
       "datei": "64-06-zeitfahren-schritt.js",
       "anker": "  // ============ ZEITFAHREN: DER SCHRITT KOM",
       "davor": 0,

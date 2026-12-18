@@ -216,21 +216,30 @@
     tkrAnkunft(B,S.bis,X.id+" Mauer allein");
   }
 
-  const TKR_EINTRITT={O01:tkrO01Eintritt,O03:tkrO03Eintritt,O02:tkrKanoneEintritt,O04:tkrMauerEintritt};
+  const TKR_EINTRITT={O01:tkrO01Eintritt,O03:tkrO03Eintritt,O02:tkrKanoneEintritt,O04:tkrMauerEintritt,O09:tknDornenEintritt,O08:tknPfadEintritt,O11:tknBandEintritt};
   function tkrStationBauen(ctx,X,id){
     if(id==="O01")return tkrO01Bauen(ctx,X);
     if(id==="O02")return tkrKanoneBauen(ctx,X);
     if(id==="O03"){ const w=X.st.O03.info.weg; return w==="bruecke"?tkrBrueckeBauen(ctx,X):(w==="tueren"?tkrTuerBauen(ctx,X):tkrSchlammBauen(ctx,X)); }
+    if(id==="O09")return tknDornenBauen(ctx,X);
+    if(id==="O08")return tknPfadBauen(ctx,X);
+    if(id==="O11")return tknBandBauen(ctx,X);
     return tkrMauerBauen(ctx,X);
   }
 
   // ---- Wege zwischen den Stationen: Stuetzpunkte je Wegstueck, Versatz nach Rang, Ankunft genau zur gerechneten Zeit ----
   // Rang je Wegstueck: wer am weitesten westlich (kleineres x) bzw. noerdlich eintritt, geht auch weiter dort (die Wege kreuzen sich nicht)
   function tkrWegZu(ctx,X,s,E,rang,Eall){
-    const K=TKI_KURS, B=X.B, a=B.l(), rec=X.rec, w=rec.wege[s], von=w.von, bis=s<4?X.st[TKR_STATIONEN[s]].von:rec.zielzeit, o=(rang-3.5)*0.9;
+    const K=TKI_KURS, B=X.B, a=B.l(), rec=X.rec, w=rec.wege[s], ids=ctx.ids, zid=s<ids.length?ids[s]:"ziel", von=w.von, bis=s<ids.length?X.st[zid].von:rec.zielzeit, o=(rang-3.5)*0.9;
     tkrSteh(B,Math.max(a.t,von));
     let pts;
-    if(s===0){
+    if(zid==="O09"||zid==="O08"||zid==="O11"){
+      // Scheibe 4: auf der Wegmitte (gy 12) nach Osten; hinter der Mauer erst aus dem Mauerausgang nach Norden auf die Wegmitte
+      const yl=K.gabel?12+(rang-3.5)*0.35:12;
+      pts=zid==="O09"?[[a.gx+0.8,18.5+o*0.3],[102+o*0.15,13.6+o*0.3],E]:[[(a.gx+E[0])/2,yl],E];
+    }
+    else if(zid==="ziel"&&K.name==="lang"){ const rz=K.zielTor.gy+(rang-3.5)*0.85; pts=[[a.gx+(K.zielLinie-6-a.gx)*0.5,12+(rz-12)*0.6],[K.zielLinie-6,rz],[K.zielLinie,rz]]; }
+    else if(s===0){
       // zwei Bahnen: wer vorn in der Schlange steht, laeuft weiter aussen (vom Arm weg) und biegt erst kurz vor seinem Platz ein, wer hinten steht, bleibt auf der Bahn
       const dir=E[1]<88?-1:1, grp=ctx.X.filter(q=>(Eall[q.i][1]<88?-1:1)===dir), front=grp.map(q=>Eall[q.i][0]).sort((a,b)=>b-a), k=front.indexOf(E[0]), yc=E[1]+dir*0.85*(grp.length-1-k);
       pts=[[K.startTor.gx+0.6,yc],[E[0]-2.4,yc],E];
@@ -303,8 +312,10 @@
   }
   function tkiRechnungPlanBauen(opt){
     opt=opt||{};
+    const kursName=opt.kurs==="kurz"?"kurz":"lang";
+    tkiKursWaehlen(kursName);
     const K=TKI_KURS, saat=Number.isFinite(opt.saat)?(opt.saat|0):7;
-    const erg=opt.erg||tkPoolRennen({laeufer:tkrEingabe(opt),teams:["T0","T1","T2","T3"],k:2,saat});
+    const erg=opt.erg||tkPoolRennen({laeufer:tkrEingabe(opt),teams:["T0","T1","T2","T3"],k:2,saat,kurs:kursName==="lang"?"lang":undefined});
     if(!erg.ok)throw new Error("Takeshi-Rechnung: "+(erg.probleme||[]).join("; "));
     const PEN=[0,0,1,1,2,2,3,3], PB=[-0.8,0.8,-0.8,0.8,-0.8,0.8,-0.8,0.8];
     const X=[];
@@ -314,6 +325,7 @@
       X.push({i,id,rec,st,B,q3:0,sch3:null,sch4:null});
     }
     const ctx={erg,X,O01:{N:[],S:[]},ids:erg.kurs};
+    if(erg.kurs.includes("O09"))tknVorrechnen(ctx,X);
     // Tueren: wer nacheinander durch dieselbe Tuer geht, geht versetzt (links, Mitte, rechts), damit sich Schnelle und Langsame im Durchgang nicht ueberlagern
     for(let d=0;d<3;d++){ const L=[]; for(const x of X){ const I=x.st.O03.info; if(I.weg==="tueren")I.versuche.forEach((v,j)=>{ if(v.tuer===d&&v.art!=="wand")L.push({x,j,t:v.t}); }); }
       L.sort((a,b)=>a.t-b.t).forEach((o,k)=>{ (o.x.tuerOff=o.x.tuerOff||{})[o.j]=[0,0.8,-0.8][k%3]; }); }
@@ -355,8 +367,8 @@
     // ---- Spuren: Start, Wege und Stationen der Reihe nach ----
     const spurAnfang=(x)=>{ tkrSteh(x.B,x.rec.wege[0].von,1,0); };
     X.forEach(spurAnfang);
-    for(let s=0;s<TKR_STATIONEN.length;s++){
-      const id=TKR_STATIONEN[s];
+    for(let s=0;s<ctx.ids.length;s++){
+      const id=ctx.ids[s];
       const E=X.map(x=>TKR_EINTRITT[id](ctx,x));
       // Rang fuer den Versatz auf dem Weg: nach Eintrittskoordinate (West/Nord zuerst)
       const key=(x)=>s===0?E[x.i][1]*1000+E[x.i][0]:E[x.i][0]*1000+E[x.i][1];
@@ -372,7 +384,7 @@
     {
       const E=X.map(()=>null), rang=X.slice().sort((a,b)=>a.B.l().gy*1000+a.B.l().gx-(b.B.l().gy*1000+b.B.l().gx)).map(x=>x.i);
       for(const x of X){
-        tkrWegZu(ctx,x,4,E[x.i],rang.indexOf(x.i));
+        tkrWegZu(ctx,x,ctx.ids.length,E[x.i],rang.indexOf(x.i));
         x.B.marken.ziel={t:x.B.l().t,gx:x.B.l().gx,gy:x.B.l().gy}; tkrAnkunft(x.B,x.rec.zielzeit,x.id+" Ziel");
         tkrRechnungAuslaufen(x.B,x.rec.zielzeit,x.B.l().gy);
       }
@@ -400,12 +412,12 @@
     }
     const zeiten=X.map(x=>x.rec.zielzeit), tReiss=Math.min(...zeiten), reisser=zeiten.indexOf(tReiss);
     const L=Math.ceil(Math.max(...zeiten)+TKR.ziel.auslaufS+1.5);
-    const plan={quelle:"rechnung",saat,erg,spuren,extra:{erlaubt:[]},tReiss,reisser,L,roll:null,who:null,ereignisse:[],szene:null,kamera:null};
+    const plan={quelle:"rechnung",kurs:TKI_KURS.name,saat,erg,spuren,extra:{erlaubt:[]},tReiss,reisser,L,roll:null,who:null,ereignisse:[],szene:null,kamera:null};
     plan.ereignisse=tkrEreignisse(plan,X);
     plan.szene=tkrSzene(plan,X);
     plan.extra.erlaubt=erlaubtVon; plan.trennung=trennung;
     plan.kamera=tkrKameraBauen(plan);
-    const fenster=X.map(x=>{ const o={}; for(const id of TKR_STATIONEN){ const s=x.st[id], mv=x.B.marken[id+".von"], mb=x.B.marken[id+".bis"]; o[id]={von:s.von,bis:s.bis,spurVon:mv.t,spurBis:mb.t,ort:{von:[mv.gx,mv.gy],bis:[mb.gx,mb.gy]}}; } return o; });
+    const fenster=X.map(x=>{ const o={}; for(const id of erg.kurs){ const s=x.st[id], mv=x.B.marken[id+".von"], mb=x.B.marken[id+".bis"]; o[id]={von:s.von,bis:s.bis,spurVon:mv.t,spurBis:mb.t,ort:{von:[mv.gx,mv.gy],bis:[mb.gx,mb.gy]}}; } return o; });
     plan.rechnung={fassung:erg.fassung,saat,zielzeiten:zeiten.slice(),plaetze:X.map(x=>x.rec.platz),fenster,fehler:[].concat(...X.map(x=>x.B.fehler.map(f=>Object.assign({i:x.i},f)))),
       ziel:X.map(x=>x.B.marken.ziel.t),nichtGezeigt:plan.ereignisse.filter(e=>!e.zeigen).map(e=>e.id)};
     return plan;
@@ -416,7 +428,7 @@
     return out;
   }
   // Ereignisse der Rechnung als Zeilen fuer Regie, Einblender und Waechter: wer = Akteur (Laeufer-Index oder null), ziel = Betroffener; Rahmenpunkte [gx,gy,h], die mit ins Bild muessen
-  const TKR_ARTEN=Object.freeze({gefegt:"O01",schubs:"O01",tuer_echt:"O03",tuer_pappe:"O03",tuer_wand:"O03",bruecke_sturz:"O03",seil_gekappt:"O03",einschlag:"O02",ausgewichen:"O02",deckung:"O02",streifschuss:"O02",leiter_umgestossen:"O04",raeuberleiter:"O04",seil:"O04"});
+  const TKR_ARTEN=Object.freeze({gefegt:"O01",schubs:"O01",tuer_echt:"O03",tuer_pappe:"O03",tuer_wand:"O03",bruecke_sturz:"O03",seil_gekappt:"O03",einschlag:"O02",ausgewichen:"O02",deckung:"O02",streifschuss:"O02",leiter_umgestossen:"O04",raeuberleiter:"O04",seil:"O04",dornen_durch:"O09",platte_falsch:"O08",band_zurueck:"O11"});
   function tkrEreignisse(plan,X){
     const erg=plan.erg, K=TKI_KURS, idx=(id)=>{ const k=X.findIndex(x=>x.id===id); return k>=0?k:null; }, pos=(i,t)=>tkiLaeuferBei(plan.spuren[i],t), out=[];
     const schuesse=[].concat(...erg.wellen.map(w=>w.kanone||[]));
@@ -438,6 +450,7 @@
         const I=X[ziel].st.O03.info, v=I.versuche.find(q=>Math.abs(q.t-t)<0.002); if(v)rahmen.push([K.gabel.tueren.x[v.tuer],K.gabel.tueren.gy,1.6]);
       }
       if(e.art==="seil_gekappt")rahmen.push([44.5,51.7,1.0]);
+      if(e.art==="dornen_durch"||e.art==="platte_falsch"||e.art==="band_zurueck")rahmen.push(...tkrRahmenNeu(e,zr));
       out.push({id:"e"+(n++),art:e.art,station:TKR_ARTEN[e.art],t:t,tK:t,t0:t-1.0,t1:t+1.4,wer,ziel,akteur:e.akteur,abstand_m:e.abstand_m!=null?e.abstand_m:null,gx:zr.gx,gy:zr.gy,rahmen,zeigen:false});
     }
     const r=plan.reisser, zr=pos(r,plan.tReiss);
@@ -475,6 +488,7 @@
       const lx=I.art==="seil"?M.seil:M.lx[I.bahn];
       S.landungen.push({gx:lx,gy:TKI_KURS.mauer.gy-1.9,t:S4.bis});
     }
+    if(erg.kurs.includes("O09"))S.neu=tkrSzeneNeu(plan,X);
     return S;
   }
 
@@ -508,7 +522,8 @@
       if(!f)continue;
       szenen.push({t0:s0,t1:s1,P,cam:f,evs:[e]}); e.zeigen=true;
     }
-    const weit={feg:[38.5,88.2,46,1.0],gab:[59.6,58.5,36,0.3],kan:[75,43,40,0.8],mau:[96,26.5,46,0.9],zie:[110,12.5,40,0.8]};
+    const weit={feg:[38.5,88.2,46,1.0],gab:[59.6,58.5,36,0.3],kan:[75,43,40,0.8],mau:[96,26.5,46,0.9],zie:[K.zielLinie-2,12.5,40,0.8]};
+    if(K.name==="lang"){ weit.dor=[116,13,40,0.8]; weit.leu=[136,12.5,40,0.4]; weit.ban=[156,12.5,40,0.8]; }
     const weitBei=(t)=>{ let cx=0, cy=0; for(let i=0;i<8;i++){ const z=pos(i,t); cx+=z.gx/8; cy+=z.gy/8; }
       let b=null, bd=1e9; for(const k in weit){ const w=weit[k], d=Math.hypot(w[0]-cx,w[1]-cy); if(d<bd){ bd=d; b=w; } } return b; };
     const k=[[0,11.5,88,44,0.8]], push=(t,c)=>{ if(t<=k[k.length-1][0]+0.05)t=k[k.length-1][0]+0.05; k.push([t,c[0],c[1],c[2],c[3]]); };
@@ -518,7 +533,7 @@
       if(gap>2.6){ const w=weitBei(prev+gap*(gap>5.2?0.33:0.5)); push(prev+gap*(gap>5.2?0.33:0.5),w); if(gap>5.2){ const w2=weitBei(prev+gap*0.67); push(prev+gap*0.67,w2); } }
       push(s.t0,s.cam); push(s.t1,s.cam);
     }
-    push(plan.L,[111.5,K.zielTor.gy,52,0.8]);
+    push(plan.L,[K.zielLinie-0.5,K.zielTor.gy,52,0.8]);
     return k;
   }
 
@@ -561,6 +576,7 @@
       case "leiter_umgestossen": return {titel:"Mauer · Leiter",zeile:A+" stößt die Leiter von "+Z+" um (Gelb)",hid:"O04"};
       case "raeuberleiter": return {titel:"Räuberleiter",zeile:vor?A+" hebt "+Z+" hoch":Z+" klettert über "+A,hid:"O04",ex:"Helferpunkt"};
       case "seil": return {titel:"Mauer · Seil",zeile:A+" klettert am Seil",hid:"O04"};
+      case "dornen_durch": case "platte_falsch": case "band_zurueck": return tkrEinblenderTextNeu(e,t,Z,vor);
       case "ziel": return {titel:"Zielband gerissen",zeile:A+" ist als Erster im Ziel",hid:null,farbe:"#f2f2ee",ex:"Fotofinish"};
     }
     return null;

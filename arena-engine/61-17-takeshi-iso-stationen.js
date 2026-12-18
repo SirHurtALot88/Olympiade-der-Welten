@@ -111,6 +111,7 @@
     add("kanone",KA.pos[0],KA.pos[1],KA.sc*1.35,{fn:"kanone",key:KA.pos[0]+KA.pos[1]+0.02,schatten:0});
     fans(5,77,54.2,2.4,0,0,1.45); add("tribuene",88.5,52.5,2.0,{schatten:0.5,flip:true}); add("tribuene",62.4,52.3,2.0,{schatten:0.5});
     for(const [x,y,n,s] of [[70,52.6,"busch",1.7],[81,52.2,"fels_klein",1.8],[88.5,48,"busch",1.6],[66.5,34.5,"fels_klein",1.7],[75,33.2,"busch",1.7],[86.5,34.2,"pflanze",1.6]])add(n,x,y,s,{flip:kernHash(x|0,y|0,saat)<0.5,schatten:0.6});
+    if(K.name==="lang")tkiStationenStatischNeu(add,fans,saat);          // Scheibe 4 (61-19): Dornenhecke, Leuchtpfad, Band
   }
 
   // ---- Tuer: Maske der Blattflaeche (Unterschied zwischen geschlossen und offen) und Pappe ------------------------------------------------------
@@ -172,6 +173,7 @@
 
   // ---- Stationen zeichnen (Aufruf aus tkiPropZeichnen) -------------------------------------------------------------------------------------
   function tkiStationProp(p,t,plan){
+    if(p.fn.charAt(1)==="_")return tkiStationPropNeu(p,t,plan);          // n_dornen, n_pfad, n_band (61-19)
     const X=tkiSzene(plan);
     if(p.fn==="feg"){ tkiAnimZeichnen("fegearm",tkiFegBild(t),p.gx,p.gy,p.sc); return true; }
     if(p.fn==="bruecke"){
@@ -412,6 +414,7 @@
     for(const l of X.landungen)tkiStaub(l.gx,l.gy,0,l.t,t,1.2);
     // Ziel: Bandfetzen sind im Prop, hier nur Jubel-Schrift
     if(t>=plan.tReiss&&t<plan.tReiss+2.2)tkiPopText("Ziel!",K.zielLinie,K.zielTor.gy,2.6,plan.tReiss,t,"#ffffff",2.0,1.3);
+    if(plan.kurs==="lang")tkiVordergrundNeu(t,plan,laeufer);          // Scheibe 4 (61-19)
   }
 
   // ---- Einblender je Station ------------------------------------------------------------------------------------------------------------------

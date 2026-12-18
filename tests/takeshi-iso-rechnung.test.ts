@@ -14,7 +14,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 const WURZEL = path.resolve(__dirname, "..");
 const lies = (n: string) => readFileSync(path.join(WURZEL, "arena-engine", n), "utf8");
@@ -23,6 +23,7 @@ const MECHANIK = lies("63-11-takeshi-mechanik.js");
 const WELT = lies("61-15-takeshi-iso-welt.js");
 const ZEIT = lies("61-16-takeshi-iso-zeitplan.js");
 const RECHNUNG = lies("61-18-takeshi-iso-rechnung.js");
+const NEU = lies("61-19-takeshi-iso-stationen-neu.js");
 
 const kernHash = (a: number, b: number, c: number) => {
   let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 2147483647)) | 0;
@@ -52,12 +53,13 @@ type Pruef = {
 };
 const m = new Function(
   "kernHash",
-  `${KARTEI}\n${MECHANIK}\n${WELT}\n${ZEIT}\n${RECHNUNG}\nreturn { tkPoolZufall, tkiRechnungPlanBauen, tkrPlanPruefen, tkiPlanPruefen, TKI_KURS };`,
+  `${KARTEI}\n${MECHANIK}\n${WELT}\n${ZEIT}\n${RECHNUNG}\n${NEU}\nreturn { tkPoolZufall, tkiRechnungPlanBauen, tkrPlanPruefen, tkiPlanPruefen, tkiKursWaehlen, TKI_KURS };`,
 )(kernHash) as {
   tkPoolZufall: (s: number) => () => number;
-  tkiRechnungPlanBauen: (o: { saat: number; laeufer: Eingabe[] }) => Plan;
+  tkiRechnungPlanBauen: (o: { saat: number; laeufer: Eingabe[]; kurs?: string }) => Plan;
   tkrPlanPruefen: (p: Plan) => Pruef;
   tkiPlanPruefen: (p: Plan, s: number) => { kontakte: unknown[]; tempo: unknown[] };
+  tkiKursWaehlen: (n: string) => void;
   TKI_KURS: { zielLinie: number };
 };
 
@@ -82,9 +84,16 @@ function kader(saat: number): Eingabe[] {
   return a;
 }
 const SAATEN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-const plaene = SAATEN.map((s) => ({ saat: s, plan: m.tkiRechnungPlanBauen({ saat: s, laeufer: kader(s) }) }));
+type PlanZeile = { saat: number; plan: Plan };
+// Beide Kurse: kurz (O01 bis O04, Scheibe 3c) und lang (dazu O09 Dornenhecke, O08 Leuchtpfad, O11 Band, Scheibe 4)
+const KURSE = ["kurz", "lang"] as const;
+const planeJeKurs: Record<string, PlanZeile[]> = {};
+const STATIONEN: Record<string, number> = { kurz: 4, lang: 7 };
+for (const kurs of KURSE) planeJeKurs[kurs] = SAATEN.map((s) => ({ saat: s, plan: m.tkiRechnungPlanBauen({ saat: s, laeufer: kader(s), kurs }) }));
 
-describe("Takeshi Iso-Rechnung: gezeigt = gebucht", () => {
+describe.each(KURSE)("Takeshi Iso-Rechnung (%s): gezeigt = gebucht", (kurs) => {
+  const plaene = planeJeKurs[kurs];
+  beforeAll(() => m.tkiKursWaehlen(kurs)); // Prüfungen lesen die Welt des gerade gewählten Kurses
   it("quelle ist die Rechnung, der Bau meldet keinen Fehler", () => {
     for (const { saat, plan } of plaene) {
       expect(plan.quelle, "saat " + saat).toBe("rechnung");
@@ -96,7 +105,7 @@ describe("Takeshi Iso-Rechnung: gezeigt = gebucht", () => {
   it("(a) gezeigte Stationsfenster = gerechnete (höchstens 0,05 s, Ort höchstens 0,3 m)", () => {
     for (const { saat, plan } of plaene) {
       const f = m.tkrPlanPruefen(plan).fenster;
-      expect(f.length, "saat " + saat).toBe(32);
+      expect(f.length, "saat " + saat).toBe(8 * STATIONEN[kurs]);
       for (const q of f) {
         expect(q.dVon, "saat " + saat).toBeLessThanOrEqual(0.05);
         expect(q.dBis, "saat " + saat).toBeLessThanOrEqual(0.05);
@@ -149,7 +158,7 @@ describe("Takeshi Iso-Rechnung: gezeigt = gebucht", () => {
 
   it("(g) deterministisch je Saat, andere Saat gibt anderen Verlauf", () => {
     for (const s of [3, 8]) {
-      const b = m.tkiRechnungPlanBauen({ saat: s, laeufer: kader(s) });
+      const b = m.tkiRechnungPlanBauen({ saat: s, laeufer: kader(s), kurs });
       expect(JSON.stringify(b.spuren)).toBe(JSON.stringify(plaene.find((p) => p.saat === s)!.plan.spuren));
       expect(b.rechnung.zielzeiten).toEqual(plaene.find((p) => p.saat === s)!.plan.rechnung.zielzeiten);
     }
