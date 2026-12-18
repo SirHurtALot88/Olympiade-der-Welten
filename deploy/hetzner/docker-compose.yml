@@ -330,12 +330,16 @@ services:
       OLY_TDM_FORMAT: ${OLY_TDM_FORMAT:-neu}
       # vorstand-baufreigabe (lib/resolve/vorstand-baufreigabe.ts): leer = Kassensturz und Bauen in der Saison, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "aus-sofort" = Notbremse.
       OLY_VORSTAND_BAUFREIGABE: ${OLY_VORSTAND_BAUFREIGABE:-}
+      # start-vertrauen (lib/resolve/start-vertrauen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_START_VERTRAUEN: ${OLY_START_VERTRAUEN:-}
       # puste-regel (lib/resolve/puste-regel.ts, Puste-Kern B3 fuer Nicht-Kampf-Disziplinen): leer/"alt" = aus (Standard bis zur Abnahme), "an" = Puste-Kern (neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel). Rueckweg: wieder leer oder "alt".
       OLY_PUSTE: ${OLY_PUSTE:-}
       # ki-mindestkader (lib/resolve/ki-mindestkader.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KI_MINDESTKADER: ${OLY_KI_MINDESTKADER:-}
       # ki-kredit-anfrage (lib/resolve/ki-kredit-anfrage.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KI_KREDIT_ANFRAGE: ${OLY_KI_KREDIT_ANFRAGE:-}
+      # showcase-regel (lib/resolve/showcase-regel.ts, Doppelbuehne S2): im Code ist leer = neue Regel (zwei Acts gleichzeitig, Publikum-Gunst, Ensemble), auf dem SERVER steht der Standard bis zur Freischaltung nach Chris' Messung (rho, Pp, Dauer) auf "alt" (die alte Talentshow, Acts nacheinander; wie OLY_TDM_FORMAT/OLY_FECHTEN_PLANKE). Freischalten: OLY_SHOWCASE=neu in deploy/hetzner/.env. Wirkt fuer neue Spiele ab Saison 1 und fuer laufende ab dem naechsten Saisonwechsel; Notbremse "alt-sofort"/"aus-sofort".
+      OLY_SHOWCASE: ${OLY_SHOWCASE:-alt}
       # schub-duell-regel (lib/resolve/schub-duell-regel.ts): leer = aus (Standard), "an" = Schub-Duell ab dem naechsten Saisonwechsel, "aus" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SCHUB_DUELL: ${OLY_SCHUB_DUELL:-}
       # staffel-format (lib/resolve/staffel-format.ts): leer = AUS (Vierergruppen wie bisher), "gross" = ein Rennen je Liga mit 16 Teams (laufender Spielstand ab dem naechsten Saisonwechsel), "alt"/"alt-sofort" = Rueckweg ab dem naechsten gewerteten Spieltag.

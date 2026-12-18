@@ -4075,9 +4075,16 @@
   // oder gar kein groesse-Feld bei den paar Diagnose-Aufrufen wie renderProbe) faellt auf
   // 1.0 zurueck — nicht auf die formal bei Skala 5 errechenete 1,022, sondern exakt 1.0,
   // "normalgross", wie Chris es fuer den Default vorgegeben hat.
+  // STAERKERE SPREIZUNG (18.12., Chris: "die Differenzen bei Groessen mehr hervorstechen,
+  // Groesse 5 = Faktor 1"). Nur Anzeige. Stuetzwerte je Groesse 1..10, dazwischen linear.
+  // Rueckweg: window.__olyFigurGroesse="alt" VOR dem Laden (oder zur Laufzeit) -> alte
+  // gerade Kurve 0,8..1,3.
+  const GROESSE_KURVE_NEU=[0.40,0.60,0.75,0.85,1.00,1.15,1.25,1.40,1.60,1.80];
   function groesseFaktor(g){
     if(typeof g!=="number"||!Number.isFinite(g))return 1;
-    return 0.8+(g-1)/9*0.5;
+    if(window.__olyFigurGroesse==="alt")return 0.8+(g-1)/9*0.5;
+    const x=Math.min(10,Math.max(1,g))-1, i=Math.min(8,Math.floor(x)), t=x-i;
+    return GROESSE_KURVE_NEU[i]+(GROESSE_KURVE_NEU[i+1]-GROESSE_KURVE_NEU[i])*t;
   }
 
   // ============== WARUM DER FAKTOR ALLEIN NICHT REICHT ==============
@@ -28270,6 +28277,8 @@
       const a=wmDuellTeamScore(art,0,!done),b=wmDuellTeamScore(art,1,!done);
       return {a,b,text:a+" : "+b,einheit:art.tennis?"Punkte":"Treffer"};
     }
+    // SHOWCASE DOPPELBUEHNE (S2): Solo-Duelle = je Runde der Sieger der Publikum-Gunst (showcaseDoppelStand), nicht Platz gegen Platz nach Punkten.
+    if(art.showcase&&showcaseDoppelAktiv()){ const ds=showcaseDoppelStand("solo"); return {a:ds.a,b:ds.b,text:ds.text,einheit:null,paare:ds.paare}; }
     const w=(s)=>TEILNEHMER.filter(u=>u.side===s).map(u=>Math.round(u.summe||0));
     const p=wmSoloPaarung(w(0),w(1),!done);
     return {a:p.seiten[0],b:p.seiten[1],text:fmtBrettpunkte(p.seiten[0])+" : "+fmtBrettpunkte(p.seiten[1]),einheit:null,paare:p.paare};
@@ -28429,7 +28438,7 @@
     } else if(!art.heben&&!art.gauntlet){
       // Auftritt-Buehnen: Seitenstand = Summe der Auftrittswerte, dieselbe Zahl wie
       // spieleBuehneAuftritt()/updateHudBuehne().
-      diag.seiten=[0,1].map(s=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0));
+      diag.seiten=[0,1].map(s=>art.showcase?showcaseSeitenSumme(s):TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0));
     }
     // WETTESSEN-MAUER (K1/K2): je Esser Haltung, Quelle, Mauer-Minute und Kapazitaet. Mit
     // `evLaeufe` zusaetzlich die ERWARTETE Summe je Haltung ueber feste, private Zufallsstroeme
@@ -29103,6 +29112,13 @@
       unter=info.umlauf?"Gleich: Umlauf "+(k+1)+" · die Geräte werden härter · Lebende"
         :"Gleich: Runde "+(k+1)+" · alle wieder bei vollen HP"+(info.haerter?" · die Geräte werden härter":"")+" · Lebende";
       feed(0,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" (Lebende). "+unter.split(" · ")[0]+".",false,undefined,"zwischenstand");
+    } else if(art.showcase&&showcaseDoppelAktiv()){
+      // SHOWCASE DOPPELBUEHNE (S2): eine Runde = ein Block; der Stand ist die Publikum-Gunst (bzw. im Solo-Modus die gewonnenen Runden).
+      const st=buehneStand(), gR=showcaseGunstStand().R;
+      titel="Zwischenstand nach Runde "+k+" von "+gR;
+      stand=st.text; namen=[VEREIN[0].name,VEREIN[1].name];
+      unter="Gleich: Runde "+(k+1)+" von "+gR+" · zwei Acts gleichzeitig · "+buehneEinheitLabel(art);
+      feed(0,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" ("+buehneEinheitLabel(art)+"). "+unter.split(" · ")[0]+".",false,undefined,"zwischenstand");
     } else if(art.schach){
       const a=TEILNEHMER.find(u=>u.side===0&&u.brett===info.brett), b=TEILNEHMER.find(u=>u.side===1&&u.brett===info.brett);
       const st=a?schachMatchStandLaufend(art,a):{pa:0,pb:0};
@@ -36071,8 +36087,10 @@
       // Der Koerper je Durchgang (inklusive `u.summe+=r.punkte`) bleibt Zeichen fuer Zeichen
       // derselbe wie vorher, laeuft jetzt nur `gruppe`-mal statt einmal -- nur `buehneAkt`
       // wird EINMAL je Gruppe statt je Einzelenthuellung zurueckgesetzt (s.u.).
+      // SHOWCASE DOPPELBUEHNE (S2): ein Tick enthuellt die zwei gleichzeitig auftretenden Acts (showcaseDoppelGruppe(), 1 oder 2 Eintraege).
       const gruppe=(BB().wettessen&&buehneGruppenGroesse>1)
-        ?Math.min(buehneGruppenGroesse,buehneQueue.length-buehneZeiger):1;
+        ?Math.min(buehneGruppenGroesse,buehneQueue.length-buehneZeiger)
+        :(BB().showcase&&showcaseDoppelAktiv())?showcaseDoppelGruppe(buehneZeiger):1;
       // W-B5 (Minutenbilanz, Broadcast-Optik Buehne-Auftritt 27.09., Prio 2, Klasse A):
       // sammelt die Esser OHNE Big-Moment dieses Ticks (typischerweise eine ganze Minute,
       // s. Kommentar oben) statt sie einzeln in den Ticker zu schreiben -- die EINE
@@ -36145,7 +36163,7 @@
       // Minute, s. buehneGruppenGroesse-Kommentar oben) -- reine Ablesung bereits geschriebener
       // u.summe/runden[]-Werte, kein rr(), keine Wirkung auf die Wertung.
       if(wettBuendel.length)wettessenMinuteBewerten(wettBuendel);
-      buehneAkt=BB().rundenDauer;
+      buehneAkt=BB().rundenDauer*(BB().showcase?showcaseTickFaktor():1);
     }
     buehnenBewegung(dt);
     // WEG C PARALLEL (Stufe 3, Flag 10): die Warteschlange ist leer (keine Hantel-Enthuellung),
@@ -42661,6 +42679,9 @@
       // oben") exklusiv fuer Eiskunstlauf unter den acht Buehnen-Disziplinen gesetzt.
       : BB().duett
       ?(s)=>TEILNEHMER.filter(u=>u.side===s&&(u.aktuell??-1)>=0).length
+      // SHOWCASE DOPPELBUEHNE (S2): jeder Act tritt in genau einer Runde auf; gezaehlt werden die fertigen Auftritte (wie ohne Bloecke).
+      : (BB().showcase&&showcaseDoppelAktiv())
+      ?(s)=>TEILNEHMER.filter(u=>u.side===s&&u.aktuell+1>=u.runden.length).length
       // BUEHNE MEHR INHALT (29.11.): bei mehreren Bloecken zaehlt, wer die LAUFENDE Runde (bzw. den Gang) schon gezeigt hat.
       : bnBloecke(BB())>1
       ?(s)=>{ const N=bnBlockN(BB()), r=Math.max(0,...TEILNEHMER.map(u=>bnBlockVon(BB(),Math.max(0,u.aktuell??0))));
@@ -42713,7 +42734,8 @@
       const summe=(s)=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+wettessenAnzeigeSumme(u),0);
       document.getElementById("score").textContent=wettessenWuerstchenText(wettessenWuerstchen(summe(0)))+" : "+wettessenWuerstchenText(wettessenWuerstchen(summe(1)));
     } else {
-      const summe=(s)=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+u.summe,0);
+      // SHOWCASE DOPPELBUEHNE (S2): der Kopf zeigt die Publikum-Gunst (showcaseSeitenSumme, dieselbe Zahl wie Zwischenstand, Endstand und Buchung), sonst die Summe der Acts.
+      const summe=(s)=>BB().showcase?showcaseSeitenSumme(s):TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+u.summe,0);
       document.getElementById("score").textContent=summe(0)+" : "+summe(1);
     }
     if(BB().gauntlet){
@@ -43211,8 +43233,7 @@
   // Teilnehmer (nicht nur fertige), weil u.summe ohnehin nur bereits enthuellte Durchgaenge
   // traegt. null, solange noch niemand einen Punkt enthuellt hat.
   function showcaseFuehrung(){
-    const heim=TEILNEHMER.filter(u=>u.side===0).reduce((s,u)=>s+(u.summe||0),0);
-    const gast=TEILNEHMER.filter(u=>u.side===1).reduce((s,u)=>s+(u.summe||0),0);
+    const heim=showcaseSeitenSumme(0), gast=showcaseSeitenSumme(1);
     if(heim===0&&gast===0)return null;
     return heim>=gast?0:1;
   }
@@ -45364,8 +45385,17 @@
   // Motorzustand. Vor der allerersten Enthuellung (buehneZeiger===0) gilt der erste
   // Eintrag der Warteschlange als aktiv (er tritt als naechstes auf).
   function showcaseAktiver(){
+    // DOPPELBUEHNE (S2): der erste der zwei gleichzeitig auftretenden Acts (Heim vor Gast); die Liste aller steht in showcaseAktive().
+    const DP=showcaseDoppelPlan();
+    if(DP){ const g=DP.gruppen[showcaseDoppelGruppeIdx()]; return g?g.us[0]:null; }
     if(!buehneQueue.length)return null;
     return buehneQueue[buehneZeiger>0?buehneZeiger-1:0]||null;
+  }
+  // ALLE gerade Auftretenden: ein Act in der alten Talentshow, bis zu zwei (Heim, Gast) in der Doppelbuehne.
+  function showcaseAktive(){
+    const DP=showcaseDoppelPlan();
+    if(DP){ const g=DP.gruppen[showcaseDoppelGruppeIdx()]; return g?g.us.slice():[]; }
+    const a=showcaseAktiver(); return a?[a]:[];
   }
   // ZIELPOSITION je Teilnehmer: der Aktive in die Buehnenmitte, alle anderen in eine feste
   // Backstage-Spalte ihrer Seite (links Heim, rechts Gast) -- fester Index ueber
@@ -45618,6 +45648,9 @@
     // Ringlayout braucht.
     const NAECHER=(u,feld,ziel,tau)=>{ u[feld]+=(ziel-u[feld])*(1-Math.exp(-dt/tau)); };
     const aktiver=showcaseAktiver();
+    const aktive=showcaseAktive();
+    // DOPPELBUEHNE (S2): Gunst-Wechsel, Rundenbeginn und Rundenende melden (reine Anzeige aus dem gerechneten Plan).
+    if(showcaseDoppelPlan())showcaseDoppelTick();
     for(const u of TEILNEHMER){
       if(u.vizAct==null){
         u.vizAct=actVon(u).act;
@@ -45644,7 +45677,7 @@
       // gerade abgetreten ist, verliert seine Ueberschreibung im selben Frame wieder (kein
       // Nachleuchten der Requisite/Pose beim naechsten Auftritt eines anderen). Kein rr(),
       // reine Ableitung aus u.vizAct/BAU/istHeiler()/u.lunge (alles erlaubte Lesequellen).
-      const istAktiv=(u===aktiver);
+      const istAktiv=aktive.includes(u);
       // AUFTRITTS-JINGLE (TON_KATALOG.showcase.auftritt, PR S3): feuert an der STEIGENDEN
       // FLANKE "wird aktiv" (vor der allerersten Enthuellung zaehlt bereits der erste
       // Warteschlangeneintrag als aktiv, s. showcaseAktiver()-Kommentar, deshalb feuert der
@@ -45738,9 +45771,10 @@
         // BUEHNE MEHR INHALT (29.11.): das Urteil faellt am Ende JEDER Auftrittsrunde (bei einem Block = am Ende des Acts);
         // goldener Buzzer und Kategoriesieger bleiben beim letzten Durchgang (Endsumme), s. `endeAct` unten.
         const endeAct=u.aktuell+1>=art.rundenN;
-        if(bnLokal(art,u.aktuell)===bnBlockN(art)-1){
+        // DOPPELBUEHNE (S2): das Urteil faellt am Ende des Auftritts (= Rundenende), nicht alle fuenf Durchgaenge; die Trommel nur einmal je Runde.
+        if(showcaseDoppelPlan()?endeAct:bnLokal(art,u.aktuell)===bnBlockN(art)-1){
           u.vizUrteilSeit=buehneT;
-          sfx("showcase","trommel");
+          if(!showcaseDoppelPlan()||aktive[0]===u)sfx("showcase","trommel");
           // S-F3 (Jury-Spruch mit Standbezug, "Etiketten und Stimmen" Paket 2, 01.10.,
           // Klasse A): EIN Satz je Act, genau an dieser Kante (Act gerade fertig), ueber
           // feed() -- kein Punkt, kein Wuerfel, s. showcaseJurySpruch()-Kommentar oben.
@@ -46177,6 +46211,9 @@
   // PHASE 2 SCHRITT 2 (06.12.): der Showcase-Block aus bauBuehne() (Auftrittsreihenfolge).
   // Aufruf dort als `if(art.showcase){ showcaseBuehneBauen(art); return; }` an derselben Stelle. Kein rr().
   function showcaseBuehneBauen(art){
+    // DOPPELBUEHNE (S2, 18.12.): zwei Acts je Runde gleichzeitig; die Durchgaenge je Spieler sind schon gerechnet (unveraendert), hier nur Reihenfolge, Rollen und Gunst.
+    showcaseDoppel=null;
+    if(showcaseRegelNeu()){ showcaseDoppelBauen(art); return; }
     // TALENTSHOW-AUFTRITTSREIHENFOLGE (PR S0, Talentshow-Konzept 17.09., Abschnitt 3.3/5):
     // wortgleich zum DUETT-Praezedenzfall direkt oberhalb, nur OHNE Fusion/Paarbildung --
     // in einer Talentshow tritt jeder Teilnehmer fuer sich auf, nicht als Paar. Schwaechste
@@ -46231,6 +46268,167 @@
     return;
   }
 
+
+  // ================== SHOWCASE: DOPPELBUEHNE (Scheibe S2, 18.12.) ==================
+  // Konzept docs/design/showcase-varianten-15-12.md Variante A, Bau docs/design/showcase-doppelbuehne-bau-18-12.md, Regel lib/resolve/showcase-regel.ts (Stempel `seasonState.showcaseRegel`,
+  // Schalter OLY_SHOWCASE, Umschlag `formatByDisciplineId.showcaseRegel`: nur der Rueckweg "alt" reist mit; ohne Feld rechnet der Motor die Doppelbuehne).
+  //
+  // WAS DIE REGEL TUT: je Runde stehen von jedem Team EIN Act gleichzeitig auf der Buehne (Heim links, Gast rechts); bei vollem Kader (k=6) sechs Runden zu 20 Durchgaengen im
+  // Abstand von 2 s (= 40 s je Runde, rund vier Minuten mit den Zwischenstand-Pausen). Jeder Spieler tritt in genau einer Runde auf (die Folge je Team wie in der alten Talentshow:
+  // schwaechste Eignung zuerst, der Star zuletzt; Runde r paart den r-ten beider Teams, in der letzten Runde stehen die beiden Besten gegeneinander). Bei k < 6 gibt es k Runden
+  // (nicht gestreckt), bei ungleich grossen Teams hat das kleinere in den letzten Runden keinen Act (dann zaehlt nur der andere).
+  // DIE DURCHGAENGE JEDES SPIELERS SIND UNVERAENDERT (dieselben rr()-Zuege im bestehenden Rezept, `u.runden`, `u.summe`): Einzelwertung, PP, Boxscore, rho und Pp je Spieler bewegen
+  // sich nicht. NEU ist nur das Mannschaftsergebnis, die PUBLIKUM-GUNST:
+  //   Gunst eines Durchgangs = Punkte des Acts (bestehendes Rezept: Charisma ueber GRUNDLAGE/PUBLIKUM, Spirit ueber GRUNDLAGE/NERVEN/AUSDAUER, ...) x (1 +- Ensemble-Zuschlag der Runde)
+  //   Ensemble-Zuschlag der Runde (Heim) = clamp(0,30 x (E_heim - E_gast), -0,08, +0,08), fuer den Gast das Negative: hoechstens +-8 % der Rundengunst.
+  //   E_team = Summe ueber die Ensemble-Mitglieder (Staerke - 0,5) / (k - 1); Staerke = (NERVEN + AUSDAUER) / 200 -- beides Kanaele des Rezepts, in denen Spirit (Matrix 16) und
+  //   Determination (14) sitzen; Helfer tragen nichts bei (ihre Wirkung kommt mit S3). Die Summe der Gunst ueber alle Runden ist die Publikum-Stimme, in S2 das Endergebnis
+  //   (in S4 kommt die Jury-Schlusswertung dazu); im Wertungsmodus "Solo-Duelle" zaehlt je Runde der Sieger der Rundengunst.
+  // ROLLEN sind eine Tendenz nach Attributen, nie eine Quote: wer nicht auftritt, ist je Runde Ensemble oder Helfer; die Neigung (Spirit und etwas Charisma zum Ensemble, Intelligenz,
+  // Geschick und Torment zur Buehnentechnik) ist die Wahrscheinlichkeit einer Hash-Entscheidung je Spieler und Runde (cypherHash, kein rr()).
+  // BILD = WERTUNG: das Ensemble steht ab Rundenbeginn im Ring von `SHOWCASE_DOPPEL.ringR` (1,35 m, hoechstens 1,6 m) um seinen Act (die Zeichnung in 46-07 liest dieselbe Konstante), nur
+  // dann gilt der Zuschlag; die Balken- und Rundenzahlen im Bild lesen showcaseGunstStand(), dieselbe Funktion wie Kopf, Zwischenstand, Endstand und Buchung.
+  // Messhebel window.__arena.showcaseRegel("alt"|"neu"|null); "alt" rechnet Zeichen fuer Zeichen die alte Talentshow (Schutzsumme SHOWCASE-ALT im Fingerabdruck).
+  let SHOWCASE_REGEL_EXPLIZIT=null;
+  function showcaseRegelNeu(){
+    if(SHOWCASE_REGEL_EXPLIZIT!=null)return SHOWCASE_REGEL_EXPLIZIT!=="alt";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.showcaseRegel;
+    return f!=="alt";
+  }
+  const SHOWCASE_DOPPEL=Object.freeze({
+    tickFaktor:2,            // ein Durchgangs-Paar dauert doppelt so lang wie ein Einzel-Durchgang (rundenDauer): 20 Paare = 40 s je Runde
+    ensSkala:0.30, ensGrenze:0.08,
+    ringR:1.35, ringMax:1.6, // Ensemble-Ring um den Act (Meter) und die Abstandsgrenze der Nahe-Regel
+    schwellePkt:6, schwelleAnteil:0.03   // ab diesem Vorsprung der Rundengunst gilt ein Fuehrungswechsel
+  });
+  let showcaseDoppel=null;
+  function showcaseDoppelPlan(){ return (buehneDisc==="showcase"&&showcaseDoppel)?showcaseDoppel:null; }
+  function showcaseDoppelAktiv(){ return !!showcaseDoppelPlan(); }
+  // Dauer eines Ticks: das Paar zweier Acts (bzw. der Einzelact einer ungleichen Runde) dauert zwei Einzel-Durchgaenge.
+  function showcaseTickFaktor(){ return showcaseDoppelPlan()?SHOWCASE_DOPPEL.tickFaktor:1; }
+  // Wie viele Warteschlangen-Eintraege der naechste Tick enthuellt (1 oder 2).
+  function showcaseDoppelGruppe(zeiger){
+    const DP=showcaseDoppelPlan(); if(!DP)return 1;
+    const gi=DP.gruppeVonIdx[zeiger]; if(gi==null)return 1;
+    return Math.min(DP.gruppen[gi].n,buehneQueue.length-zeiger);
+  }
+  // Index der Gruppe, die gerade auf der Buehne steht: vor dem Start die erste, in der Pause zwischen zwei Runden schon die naechste (sie laeuft ein), sonst die zuletzt enthuellte.
+  function showcaseDoppelGruppeIdx(){
+    const DP=showcaseDoppelPlan(); if(!DP||!DP.gruppen.length)return -1;
+    const z=buehneZeiger;
+    if(z<=0)return 0;
+    if(z<DP.queueLaenge&&buehneT<buehneBlockPauseBis)return DP.gruppeVonIdx[z];
+    return DP.gruppeVonIdx[Math.min(z,DP.queueLaenge)-1];
+  }
+  const showcaseEnsembleStaerke=(u)=>((u.NERVEN||0)+(u.AUSDAUER||0))/200;
+  // ROLLE ALS TENDENZ: Wahrscheinlichkeit fuers Ensemble aus Attributen, die Entscheidung ein fester Hash je Spieler und Runde.
+  function showcaseRolleWaehlen(u,runde){
+    const a=u.a||{};
+    const zug=(a.spirit||0)+0.25*(a.charisma||0);
+    const gegen=0.5*((a.intelligence||0)+(a.dexterity||0))+0.2*(a.torment||0);
+    const p=1/(1+Math.exp(-(zug-gegen-25)/18)); // Mitte 25: etwa die Haelfte Ensemble, die andere Helfer (Spirit zieht zum Ensemble, nie feste Quote)
+    const wurf=(cypherHash(u.id,31+runde*7)%1000)/1000;
+    return wurf<p?"ensemble":"helfer";
+  }
+  function showcaseDoppelBauen(art){
+    const D=SHOWCASE_DOPPEL;
+    const seiten=[0,1].map(seite=>TEILNEHMER.filter(x=>x.side===seite).sort((x,y)=>x.eig-y.eig));
+    const R=Math.max(seiten[0].length,seiten[1].length), N=art.rundenN;
+    buehneQueue=[];
+    const runden=[], gruppen=[], gruppeVonIdx=[], grenzen=new Map();
+    for(let r=0;r<R;r++){
+      const akt=[seiten[0][r]||null,seiten[1][r]||null];
+      // wer nicht auftritt: Ensemble oder Helfer (ohne eigenen Act im Team gibt es nichts zu verstaerken)
+      const rollen=[0,1].map(s=>seiten[s].filter(x=>x!==akt[s]).map(x=>({u:x,rolle:akt[s]?showcaseRolleWaehlen(x,r):"helfer"})));
+      const ens=[0,1].map(s=>{ const rest=Math.max(1,seiten[s].length-1);
+        return rollen[s].filter(x=>x.rolle==="ensemble").reduce((a,x)=>a+(showcaseEnsembleStaerke(x.u)-0.5),0)/rest; });
+      const tilt=(akt[0]&&akt[1])?Math.max(-D.ensGrenze,Math.min(D.ensGrenze,D.ensSkala*(ens[0]-ens[1]))):0;
+      const cumH=[], cumA=[], fuehrer=[], wechsel=[]; let h=0, a=0, f=null;
+      for(let t=0;t<N;t++){
+        const rh=akt[0]&&akt[0].runden[t], ra=akt[1]&&akt[1].runden[t];
+        h+=(rh?rh.punkte:0)*(1+tilt); a+=(ra?ra.punkte:0)*(1-tilt);
+        cumH.push(h); cumA.push(a);
+        const d=h-a, sw=Math.max(D.schwellePkt,D.schwelleAnteil*(h+a));
+        const neu=d>sw?0:d<-sw?1:f;
+        if(neu!==f&&f!=null)wechsel.push(t);
+        f=neu; fuehrer.push(f);
+      }
+      runden.push({r,akt,rollen,ens,tilt,cumH,cumA,fuehrer,wechsel});
+      const us=akt.filter(Boolean);
+      if(r>0)grenzen.set(buehneQueue.length,{block:r,doppel:true});
+      for(let t=0;t<N;t++){
+        const gi=gruppen.length;
+        gruppen.push({von:buehneQueue.length,n:us.length,runde:r,t,us});
+        for(const u of us){ gruppeVonIdx[buehneQueue.length]=gi; buehneQueue.push(u); }
+      }
+    }
+    buehneBlockGrenzen=grenzen.size?grenzen:null;
+    showcaseDoppel={runden,gruppen,gruppeVonIdx,grenzen,R,N,queueLaenge:buehneQueue.length,gemeldet:-1};
+  }
+  // DER GUNSTSTAND, gezeigt = gebucht: nur bereits enthuellte Durchgaenge zaehlen (Spoiler-Regel), nach `done` alle.
+  function showcaseGunstStand(){
+    const DP=showcaseDoppelPlan(); if(!DP)return null;
+    let h=0, a=0, aktuelleRunde=0;
+    const runden=DP.runden.map((pr)=>{
+      const u=pr.akt[0]||pr.akt[1];
+      const n=u?Math.max(0,Math.min(DP.N,(u.aktuell|0)+1)):0;
+      const rh=n>0?pr.cumH[n-1]:0, ra=n>0?pr.cumA[n-1]:0;
+      h+=rh; a+=ra;
+      if(n>0)aktuelleRunde=pr.r;
+      const fertig=n>=DP.N;
+      return {r:pr.r,n,h:rh,a:ra,fertig,fuehrer:n>0?pr.fuehrer[n-1]:null,sieger:fertig?(rh>ra?0:rh<ra?1:null):null,tilt:pr.tilt};
+    });
+    return {h,a,anteil:(h+a)>0?h/(h+a):0.5,seiten:[Math.round(h),Math.round(a)],runden,runde:aktuelleRunde,R:DP.R,N:DP.N};
+  }
+  // Der Stand fuer Kopf, Zwischenstand, Endstand und Buchung. Team-Score: die Gunst-Punkte beider Teams; Solo-Duelle: gewonnene Runden (Gleichstand einer Runde = 1/2).
+  function showcaseDoppelStand(modus){
+    const g=showcaseGunstStand(); if(!g)return null;
+    if(modus==="solo"){
+      let pa=0, pb=0; const paare=[];
+      for(const r of g.runden){ if(!r.fertig)continue; const w=r.h>r.a?1:r.h<r.a?0:0.5; pa+=w; pb+=1-w; paare.push([Math.round(r.h),Math.round(r.a),w]); }
+      return {a:pa,b:pb,text:fmtBrettpunkte(pa)+" : "+fmtBrettpunkte(pb),einheit:null,paare};
+    }
+    return {a:g.seiten[0],b:g.seiten[1],text:g.seiten[0]+" : "+g.seiten[1],einheit:"Gunst"};
+  }
+  // Seitensumme fuer die Stellen, die bisher die Summe der Acts lasen (Kopf, Kaderleiste, Endstand, Buchung): in der Doppelbuehne die Gunst, sonst genau die alte Summe.
+  function showcaseSeitenSumme(s){
+    const g=showcaseGunstStand();
+    if(g)return g.seiten[s];
+    return TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0);
+  }
+  // Rolle eines Spielers in der laufenden Runde: "act" | "ensemble" | "helfer" | null (keine Doppelbuehne).
+  function showcaseRolleVon(u){
+    const DP=showcaseDoppelPlan(); if(!DP)return null;
+    const g=DP.gruppen[showcaseDoppelGruppeIdx()]; if(!g)return null;
+    const pr=DP.runden[g.runde];
+    if(pr.akt[u.side===1?1:0]===u)return "act";
+    const e=pr.rollen[u.side===1?1:0].find(x=>x.u===u);
+    return e?e.rolle:null;
+  }
+  // Anzeige-Meldungen je Tick (Rundenbeginn, Gunst-Wechsel, Rundenende): Ticker und Ton, keine Wertung.
+  function showcaseDoppelTick(){
+    const DP=showcaseDoppelPlan(); if(!DP||buehneZeiger<=0)return;
+    const gi=DP.gruppeVonIdx[Math.min(buehneZeiger,DP.queueLaenge)-1];
+    if(gi==null)return;
+    while(DP.gemeldet<gi){
+      const g=DP.gruppen[++DP.gemeldet], pr=DP.runden[g.runde];
+      const name=(s)=>pr.akt[s]?pr.akt[s].n:"–";
+      if(g.t===0){
+        feed(0,"Runde "+(g.runde+1)+" von "+DP.R+": "+name(0)+" gegen "+name(1)+" — zwei Acts, eine Bühne.",false,undefined,"gunst");
+        sfx("showcase","auftritt");
+      }
+      if(pr.wechsel.includes(g.t)){
+        const f=pr.fuehrer[g.t];
+        feed(f,"Die Gunst kippt zu "+VEREIN[f].name+" (Runde "+(g.runde+1)+").",true,undefined,"gunstwechsel");
+        sfx("showcase","applaus");
+      }
+      if(g.t===DP.N-1){
+        const h=Math.round(pr.cumH[g.t]), a=Math.round(pr.cumA[g.t]), w=h>a?0:h<a?1:null;
+        feed(w==null?0:w,"Runde "+(g.runde+1)+(w==null?" bleibt unentschieden":" geht an "+VEREIN[w].name)+" ("+h+" : "+a+" Gunst).",false,undefined,"gunst");
+      }
+    }
+  }
+
   // ===================================================================================
   // SONDEN SHOWCASE (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
   // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
@@ -46246,6 +46444,16 @@
     // entscheidet ohnehin nirgends ein Gleichstand (nachgemessen, s.
     // docs/design/showcase-s0-geruest-17-09.md) -- innerhalb eines echten Spiels traegt
     // stepShowcase() das echte u.id ein, s. dort.
+    // DOPPELBUEHNE (S2): Messhebel der Regel ("alt" = die alte Talentshow, "neu" = Doppelbuehne, null = Umschlag/Standard) und Leseprobe des Plans.
+    showcaseRegel:(r)=>{ const vor=SHOWCASE_REGEL_EXPLIZIT; SHOWCASE_REGEL_EXPLIZIT=(r==="alt"||r==="neu")?r:null; return vor; },
+    showcaseDoppelProbe:()=>{
+      const DP=showcaseDoppelPlan(); if(!DP)return null;
+      return {R:DP.R,N:DP.N,gruppen:DP.gruppen.length,
+        runden:DP.runden.map(pr=>({r:pr.r,heim:pr.akt[0]?pr.akt[0].n:null,gast:pr.akt[1]?pr.akt[1].n:null,tilt:pr.tilt,
+          rollen:pr.rollen.map(l=>l.map(x=>({n:x.u.n,rolle:x.rolle}))),wechsel:pr.wechsel.slice(),
+          gunst:[Math.round(pr.cumH[DP.N-1]),Math.round(pr.cumA[DP.N-1])]})),
+        stand:showcaseGunstStand()};
+    },
     showcaseActProbe:(name)=>{
       const p=SQUAD.find(x=>x.n===name)||OPP.find(x=>x.n===name);
       if(!p)return null;
@@ -46272,10 +46480,37 @@
   const SC_PLATZ=Object.freeze([{x:9.2,y:5.1},{x:16.8,y:5.1}]);   // Auftrittsplatz je Seite (0 Heim links, 1 Gast rechts)
   // Warteplaetze in der Gasse (bis zu sechs je Team): zwei Spalten, drei Reihen
   const SC_GASSE=(seite,i)=>({x:seite===0?5.85+(i%2)*1.35:20.15-(i%2)*1.35, y:2.0+Math.floor(i/2)*1.4});
+  // Doppelbuehne: Spalten enger und aussen, damit zwischen Helfern und dem Ensemble-Ring (links bis 7,6 m, rechts ab 18,4 m) mindestens ein Meter bleibt
+  const SC_GASSE_D=(seite,i)=>({x:seite===0?5.4+(i%2)*1.1:20.6-(i%2)*1.1, y:1.9+Math.floor(i/2)*1.4});
   // Stellen fuer die Requisiten, die in S2 geliefert werden (nur Lage und Zweck, nichts wird gezeichnet): Winde/Sandsack ueber dem Platz, Nebelmaschine, Zauberkiste, Mikroständer an der Rampe
   const SC_ANSCHLUSS=Object.freeze({
     winde:[[6.2,7.9],[19.8,7.9]], sandsack:[[9.2,5.1],[16.8,5.1]], nebelmaschine:[[13,1.9]], zauberkiste:[[11.6,3.4],[14.4,3.4]], mikroStaender:[[9.2,8.1],[16.8,8.1]]
   });
+  // DOPPELBUEHNE (S2): Pendeln des Ensembles hinter dem Act, Lage der Gunst-Plakette an der Rueckwand (Meter in x, Hoehe in Kacheln, y = Abstand zur Wand)
+  const SC_DOPPEL=Object.freeze({pendel:0.3,takt:0.45});   // Nachbesserung S2: das Ensemble pendelt um +-0,3 rad im hinteren Bogen (Takt rad/s) statt zu kreisen
+  // NACHBESSERUNG S2 (18.12., Sichtung): MINDESTABSTAND DER FUSSPUNKTE. Zwei Figuren stehen nie naeher als `ens` (Meter, Ensemble/Helfer untereinander) bzw. `act` (zum Act), bei grossen Figuren mehr:
+  // Summe der beiden halben Koerperbreiten plus `puffer`. Die halbe Koerperbreite kommt aus dem gezeichneten Bild (Breite der Frontpose mal Massstab, wie zeichnePixelFigur), nie ueber `rMax`.
+  // Die Obergrenze zum Act bleibt SHOWCASE_DOPPEL.ringMax (1,6 m, Kontakt nur bei echter Naehe): das Ensemble stellt sich im Ring genau so weit weg, wie es der Koerper des Acts verlangt, hoechstens 1,6 m.
+  const SC_ABST=Object.freeze({ens:1.0,act:0.9,puffer:0.2,rMin:0.2,rMax:0.85,mProEinheit:0.0178});
+  const scRadiusSpeicher=new Map();
+  function scRadius(u){
+    const Z=showcaseZ(u), k=u.n+"|"+Z.toFixed(3);
+    if(scRadiusSpeicher.has(k))return scRadiusSpeicher.get(k);
+    let breiteE=36*Z, gemessen=false;
+    try{
+      const pz=typeof pixelFigurBereit==="function"?pixelFigurBereit(u.n):null, g=pz&&pixelGrundBild(pz);
+      if(g&&g.mass&&g.mass.breite>0){ const s=Math.max(0.3,Math.min(1.8,Math.min(PIXEL_HOEHE*Z/g.mass.hoehe,PIXEL_BREITE_MAX*Z/Math.max(1,g.mass.breite)))); breiteE=g.mass.breite*s; gemessen=true; }
+    }catch(e){}
+    const r=Math.max(SC_ABST.rMin,Math.min(SC_ABST.rMax,breiteE*SC_ABST.mProEinheit*0.5));
+    if(gemessen)scRadiusSpeicher.set(k,r);   // ungemessene (Bild laedt noch) nicht merken
+    return r;
+  }
+  // zum Act nie mehr als die Naehe-Grenze (1,6 m, Kontakt nur bei echter Naehe) abzueglich 2 cm: bei zwei sehr breiten Figuren hat die Naehe-Regel Vorrang vor der Koerperbreite
+  const scMinAbst=(a,b,mitAct)=>{ const m=Math.max(mitAct?SC_ABST.act:SC_ABST.ens,scRadius(a)+scRadius(b)+SC_ABST.puffer); return mitAct?Math.min(m,SHOWCASE_DOPPEL.ringMax-0.02):m; };
+  // Ringradius eines Ensemble-Mitglieds um seinen Act: der Grundring, bei grossen Figuren weiter weg, nie ueber die Naehe-Grenze
+  const scRingR=(act,u)=>Math.max(SHOWCASE_DOPPEL.ringR,Math.min(SHOWCASE_DOPPEL.ringMax,scMinAbst(act,u,true)+0.05));
+  const SC_GUNST=Object.freeze({x0:7.4,x1:18.6,y:0.55,z0:0.85,z1:1.92});
+  const scDoppel=()=>typeof showcaseDoppelAktiv==="function"&&showcaseDoppelAktiv();
   const SC_DATEIEN=Object.freeze({
     boden:"../sprites/arena/boden_pflaster.png", stein:"../sprites/arena/boden_stein.png",
     pub_sa:"../sprites/arena/tdm/publikum_sitz_a.png", pub_sb:"../sprites/arena/tdm/publikum_sitz_b.png", pub_ja:"../sprites/arena/tdm/publikum_jubel_a.png", pub_jb:"../sprites/arena/tdm/publikum_jubel_b.png",
@@ -46456,6 +46691,7 @@
 
   // Ereignisse fuer die Regie: aus der (schon gerechneten) Auftrittsfolge, nur zum Planen der Kamera. Zeiten in Sekunden der Buehnenuhr.
   function scRegieEreignisse(art){
+    if(scDoppel())return scRegieDoppel(art);   // Doppelbuehne: Ereignisse aus dem Plan der Runden (s. u.)
     const ev=[], dauer=art.rundenDauer||1, rest=Math.max(0,buehneAkt||0);
     let hoechste=0; for(const u of TEILNEHMER)if(u.runden)for(const r of u.runden)if(r&&r.punkte>hoechste)hoechste=r.punkte;
     const NB=bnBlockN(art), zaehl=new Map();
@@ -46492,7 +46728,7 @@
     const tg=k.ziel; if(!tg)return basis;
     let tgx=tg.gx, tgy=tg.gy;
     // ein stehengebliebener Schnitt auf dem Platz der anderen Seite: dem aktiven Auftritt folgen, damit er nie aus dem Bild faellt
-    const akt=showcaseAktiver();
+    const akt=scDoppel()?null:showcaseAktiver();   // Doppelbuehne: zwei Acts, die Regie waehlt den Platz selbst
     if(akt&&tgy>3.8&&tgy<6.6){ const eigen=SC_PLATZ[akt.side===1?1:0], fremd=SC_PLATZ[akt.side===1?0:1]; if(Math.abs(tgx-fremd.x)<2.6&&Math.abs(tgx-eigen.x)>2.6){ tgx=eigen.x; tgy=eigen.y; } }
     const gx0=scK(tgx,2,24), gy0=scK(tgy,1.5,11);
     const seit=scRegie.z.aktuell.seit, schnitt=scRegie.z.aktuell.art==="schnitt";
@@ -46507,14 +46743,33 @@
   // ---------------- Figuren ----------------
   // Bildrichtung aus einem Bodenvektor (dx,dy in Metern) ueber die Raute: Bildschirmrichtung fuer blickAusWinkel
   const scBildRichtung=(kr,dx,dy)=>[kr.ans.a*dx+kr.ans.c*dy, kr.ans.b*dx+kr.ans.d*dy];
-  function scFigurPos(u,aktiver,idx,n,dt){
-    const ziel=(u===aktiver)?SC_PLATZ[u.side===1?1:0]:SC_GASSE(u.side===1?1:0,idx);
+  // `hind` (Doppelbuehne): die Acts als Hindernisse {x,y,r,ra}: `r` ist die Sperrzone um den Act (Mindestabstand), `ra` der Aussenrand seines Ensemble-Rings. Das Ensemble betritt und verlaesst den Ring nur RADIAL
+  // von aussen (Zwischenziel auf dem Aussenrand im Winkel des Ziels bzw. der eigenen Lage), und wer sonst quer durch Ring oder Sperrzone laufen muesste, geht um die Scheibe herum (Umweg-Punkt). So klemmt keine Figur
+  // zwischen Act und Ring fest, und zwei Wege kreuzen sich nur selten (die Reste faengt scAbstandHalten ab).
+  function scFigurPos(u,ziel,dt,hind){
     let p=scSt.pos.get(u);
     if(!p){ p={x:ziel.x,y:ziel.y,vx:0,vy:0,bewegt:false}; scSt.pos.set(u,p); return p; }
     const dx=ziel.x-p.x, dy=ziel.y-p.y, d=Math.hypot(dx,dy);
+    // Doppelbuehne: das Ensemble pendelt langsam hinter seinem Act; ist es angekommen, geht es auf dem wandernden Bogenpunkt mit (Laufrichtung = Tangente)
+    if(ziel.umlauf&&d<0.4&&dt>0){ p.x=ziel.x; p.y=ziel.y; p.vx=ziel.tx; p.vy=ziel.ty; p.bewegt=true; return p; }
     if(dt>0&&d>0.03){
-      const v=Math.min(d,Math.max(1.2,Math.min(5.2,d*3.2))*dt);
-      p.x+=dx/d*v; p.y+=dy/d*v; p.vx=dx/d; p.vy=dy/d; p.bewegt=d-v>0.06||v>0.02;
+      let zx=ziel.x, zy=ziel.y, mitRing=true;
+      if(hind)for(const o of hind){
+        const pdx=p.x-o.x, pdy=p.y-o.y, pd=Math.hypot(pdx,pdy), tdx=ziel.x-o.x, tdy=ziel.y-o.y, td=Math.hypot(tdx,tdy), pIn=pd<o.ra-0.05, tIn=td<o.ra-0.05;
+        if(!pIn&&tIn&&td>0.01){ const sx=o.x+tdx/td*(o.ra+0.05), sy=o.y+tdy/td*(o.ra+0.05); if(Math.hypot(sx-p.x,sy-p.y)>0.25){ zx=sx; zy=sy; } mitRing=false; break; }
+        if(pIn&&!tIn&&pd>0.01){ zx=o.x+pdx/pd*(o.ra+0.05); zy=o.y+pdy/pd*(o.ra+0.05); mitRing=false; break; }
+        if(pIn&&tIn)mitRing=false;
+      }
+      let ex=zx-p.x, ey=zy-p.y, ed=Math.hypot(ex,ey)||1, mx=ex, my=ey, md=ed;
+      if(hind)for(const o of hind){
+        const rr=(mitRing?o.ra:o.r);
+        const t=((o.x-p.x)*ex+(o.y-p.y)*ey)/ed; if(t<=0||t>=ed)continue;
+        const cx=p.x+ex/ed*t, cy=p.y+ey/ed*t, hx=cx-o.x, hy=cy-o.y, h=Math.hypot(hx,hy); if(h>=rr)continue;
+        const nx=h>0.05?hx/h:-ey/ed, ny=h>0.05?hy/h:ex/ed, wx=o.x+nx*(rr+0.12), wy=o.y+ny*(rr+0.12);
+        mx=wx-p.x; my=wy-p.y; md=Math.hypot(mx,my)||1; break;
+      }
+      const v=Math.min(md,Math.max(1.2,Math.min(5.2,d*3.2))*dt);
+      p.x+=mx/md*v; p.y+=my/md*v; p.vx=mx/md; p.vy=my/md; p.bewegt=d-v>0.06||v>0.02;
     }else if(d<=0.03){ p.bewegt=false; }
     else{ p.bewegt=p.bewegt&&d>0.06; }
     return p;
@@ -46526,6 +46781,28 @@
     ctx.save();
     try{ ctx.translate(fx,fy); ctx.scale(kr.fig,kr.fig); fn(); }
     finally{ ctx.restore(); u.vx=vx0; u.vy=vy0; }
+  }
+  // MINDESTABSTAND HALTEN (Nachbesserung S2): nach der Bewegung der Figuren schiebt diese Funktion jedes Paar unter dem Mindestabstand (scMinAbst, Fusspunkte in Metern) auseinander; der Act steht fest, alle
+  // anderen weichen. Das Ensemble im Ring ist von vornherein weit genug auseinander (gleiche Winkelabstaende, Ringradius nach Koerperbreite), die Funktion faengt nur Wege (Einruecken aus der Gasse, Rundenwechsel)
+  // und Ausreisser ab. Reine Anzeige: schreibt nur die Bildposition in scSt.pos (WeakMap), kein Feld an Teilnehmern, kein rr().
+  function scAbstandHalten(figuren){
+    for(let durchlauf=0;durchlauf<16;durchlauf++){
+      let bewegt=false;
+      for(let i=0;i<figuren.length;i++)for(let j=i+1;j<figuren.length;j++){
+        const A=figuren[i], B=figuren[j], aAct=A.z.rolle==="act", bAct=B.z.rolle==="act";
+        if(aAct&&bAct)continue;
+        const mn=scMinAbst(A.u,B.u,aAct||bAct);
+        let dx=B.p.x-A.p.x, dy=B.p.y-A.p.y, d=Math.hypot(dx,dy);
+        if(d>=mn)continue;
+        if(d<1e-4){ dx=A.u.side===1?-1:1; dy=0.0001*(i+1); d=Math.hypot(dx,dy); }
+        // wer schon an seinem Platz steht (naeher als 0,45 m am Ziel), weicht kaum; wer noch unterwegs ist, geht um ihn herum (sonst blockieren sich zwei Figuren, deren Wege sich kreuzen)
+        let wa=aAct?0:1, wb=bAct?0:1;
+        if(wa&&wb&&A.nah!==B.nah){ if(A.nah)wa=0.3; else wb=0.3; }
+        const fehl=mn-d+0.001, ws=wa+wb, ex=dx/d, ey=dy/d;
+        A.p.x-=ex*fehl*wa/ws; A.p.y-=ey*fehl*wa/ws; B.p.x+=ex*fehl*wb/ws; B.p.y+=ey*fehl*wb/ws; bewegt=true;
+      }
+      if(!bewegt)break;
+    }
   }
   // Der Auftritt eines Aktiven (Kraftakt-Stauchung, Akrobatik-Sprung, Effekte je Act) in lokalen Koordinaten (Fuss bei 0,0; Koerpermitte bei 0,-19)
   function scActZeichnen(u,art){
@@ -46558,7 +46835,7 @@
     const S=SC_W, T=kr.T, p=scSt.pos.get(aktiver); if(!p)return;
     const art=BB(), f=showcaseFortschritt(aktiver), er=showcaseErgebnis(aktiver);
     if(aktiver.vizAct==="schuetzenkunst"){
-      const tx=S.MITTE, ty=2.1, im=scBild("ziel");
+      const tx=scDoppel()?SC_PLATZ[aktiver.side===1?1:0].x:S.MITTE, ty=2.1, im=scBild("ziel");
       liste.push({key:tx+ty,zeichne:()=>{
         const b=scP(kr,tx,ty,S.ZB), w=T*0.78;
         ctx.fillStyle="rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(b[0],b[1],w*0.34,w*0.1,0,0,6.2832); ctx.fill();
@@ -46574,7 +46851,7 @@
         }});
       }
     }else if(aktiver.vizAct==="kraftakt"){
-      const fx=p.x+1.5, fy=p.y+0.2, im=scBild("fels");
+      const fx=p.x+(scDoppel()?0.8:1.5), fy=p.y+0.2, im=scBild("fels");
       const erfolg=!!(er&&er.ereignis===art.erfolgWort), fail=!!(er&&er.ereignis===art.failWort);
       liste.push({key:fx+fy,zeichne:()=>{
         const b=scP(kr,fx,fy,S.ZB), w=T*0.72;
@@ -46668,8 +46945,10 @@
         const jit=scH(ix,row,41); if(jit<0.1)continue;
         if(yy<=S.STEG2+0.6&&x0>S.STEG0-0.2&&x0<S.STEG1+0.2)continue;
         const x=x0+jit*0.5-0.1, v=Math.floor(scH(ix,row,7)*sitz.length);
-        const name=(jubel&&scH(ix,row,3)<0.35+staerke*0.5)?jub[v]:sitz[v];
-        const wipp=Math.max(0,Math.sin(buehneT*(3.4+jit*2.6)+ix*2.1))*(jubel?T*0.09:T*0.025);
+        // Doppelbuehne: jubel/staerke je Haelfte (links Heim, rechts Gast); sonst ein Wert fuers ganze Publikum
+        const hj=Array.isArray(jubel)?jubel[x<S.MITTE?0:1]:jubel, hs=Array.isArray(staerke)?staerke[x<S.MITTE?0:1]:staerke;
+        const name=(hj&&scH(ix,row,3)<0.35+hs*0.5)?jub[v]:sitz[v];
+        const wipp=Math.max(0,Math.sin(buehneT*(3.4+jit*2.6)+ix*2.1))*(hj?T*0.09:T*0.025);
         liste.push({key:x+yy,zeichne:()=>{
           const im=scDunkel(name,f); if(!im)return;
           const b=scP(kr,x,yy,row*0.06), w=T*1.0*(im.width/64), h=im.height*w/im.width;
@@ -46679,6 +46958,96 @@
     }
   }
 
+  // ---------------- DOPPELBUEHNE (S2): Zustand, Gunst-Plakette, Regie ----------------
+  // Rein Anzeige: alles hier liest dieselben Funktionen wie Kopf, Zwischenstand und Buchung (showcaseGunstStand, showcaseRolleVon, showcaseDoppelPlan aus 46-01).
+  scSt.jubelBis=[-1,-1]; scSt.jubelSt=[0,0]; scSt.ringSeitS=[-1,-1]; scSt.fuehrerMerk=null; scSt.wechselSeit=-99; scSt.dT=null;
+  // Anzeigezustand je Frame: Jubel je Haelfte (erfolgreicher Durchgang, Fuehrungswechsel, Rundensieg), Fuehrungswechsel fuer den Glanz der Plakette
+  function scDoppelAnzeige(art,aktive){
+    if(scSt.dT!=null&&buehneT<scSt.dT-0.5){ scSt.jubelBis=[-1,-1]; scSt.ringSeitS=[-1,-1]; scSt.fuehrerMerk=null; scSt.wechselSeit=-99; }
+    scSt.dT=buehneT;
+    for(const u of aktive){
+      const s=u.side===1?1:0, r=showcaseErgebnis(u), last=scSt.aktuellMerk.get(u);
+      if(u.aktuell!==last){
+        scSt.aktuellMerk.set(u,u.aktuell);
+        if(last!==undefined&&u.aktuell>=0&&r&&r.ereignis===art.erfolgWort){
+          const sp=showcaseDurchgangsSpanne();
+          scSt.jubelSt[s]=(sp&&sp.max>sp.min)?scK((r.punkte-sp.min)/(sp.max-sp.min),0,1):0.5;
+          scSt.jubelBis[s]=buehneT+1.6; scSt.ringSeitS[s]=buehneT;
+        }
+      }
+    }
+    const g=showcaseGunstStand(); if(!g)return null;
+    const rr=g.runden[g.runde], m=scSt.fuehrerMerk;
+    if(m&&m.runde===g.runde&&rr.fuehrer!=null&&m.f!=null&&rr.fuehrer!==m.f){ scSt.wechselSeit=buehneT; scSt.jubelBis[rr.fuehrer]=buehneT+2.2; scSt.jubelSt[rr.fuehrer]=0.8; scSt.ringSeitS[rr.fuehrer]=buehneT; }
+    if(m&&g.runde>m.runde){ const vor=g.runden[m.runde]; if(vor&&vor.sieger!=null){ scSt.jubelBis[vor.sieger]=buehneT+2.4; scSt.jubelSt[vor.sieger]=1; } }
+    scSt.fuehrerMerk={runde:g.runde,f:rr.fuehrer};
+    return g;
+  }
+  // Die Plakette der Publikum-Gunst: ein Schild an der Rueckwand ueber der Buehne (Weltelement, wandert mit der Kamera). Oben der Balken Heim | Gast mit Prozent, darunter ein Streifen je Runde.
+  function scGunstZeichnen(kr,g,farben,kurz){
+    const G=SC_GUNST, T=kr.T, a=kr.ans, o=scP(kr,0,G.y,0);
+    const pt=(x,z)=>[o[0]+x*T*a.a, o[1]+x*T*a.b-z*T];
+    const flaeche=(x0,z0,x1,z1,fill,stroke,lw)=>{ const q=[pt(x0,z1),pt(x1,z1),pt(x1,z0),pt(x0,z0)]; ctx.beginPath(); q.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath(); if(fill){ ctx.fillStyle=fill; ctx.fill(); } if(stroke){ ctx.strokeStyle=stroke; ctx.lineWidth=lw||1; ctx.stroke(); } };
+    const fs=Math.max(8,T*0.2), schrift="'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
+    // Text liegt auf dem Schild: entlang der Wand geschert (gleiche Neigung wie die Kante), so kreuzen lange Zeilen die Nachbarfelder nicht
+    const text=(txt,x,z,farbe,groesse,ausrichtung)=>{ const p=pt(x,z); ctx.save(); ctx.translate(p[0],p[1]); ctx.transform(1,a.b/a.a,0,1,0,0); ctx.font="700 "+groesse+"px "+schrift; ctx.textAlign=ausrichtung||"center"; ctx.textBaseline="middle"; ctx.lineWidth=Math.max(2,groesse*0.25); ctx.lineJoin="round"; ctx.strokeStyle="rgba(8,10,14,.9)"; ctx.strokeText(txt,0,0); ctx.fillStyle=farbe; ctx.fillText(txt,0,0); ctx.restore(); };
+    const bx0=G.x0+0.25, bx1=G.x1-0.25, bz0=1.42, bz1=1.7, anteil=g.anteil, bm=bx0+(bx1-bx0)*anteil;
+    ctx.save();
+    // zwei Haengeketten zur Decke
+    for(const x of [G.x0+0.9,G.x1-0.9]){ const u=pt(x,G.z1), v=pt(x,G.z1+0.5); ctx.strokeStyle="#7a5a2a"; ctx.lineWidth=Math.max(1.2,T*0.03); ctx.beginPath(); ctx.moveTo(u[0],u[1]); ctx.lineTo(v[0],v[1]); ctx.stroke(); }
+    flaeche(G.x0,G.z0,G.x1,G.z1,"rgba(16,9,13,.92)","#d9a94a",Math.max(1.4,T*0.04));
+    flaeche(bx0,bz0,bm,bz1,scRgba(farben[0],0.95)); flaeche(bm,bz0,bx1,bz1,scRgba(farben[1],0.95));
+    const gl=buehneT-scSt.wechselSeit; if(gl>=0&&gl<1.4)flaeche(G.x0,G.z0,G.x1,G.z1,"rgba(255,226,150,"+(0.4*(1-gl/1.4))+")");
+    flaeche(bm-0.04,bz0-0.05,bm+0.04,bz1+0.05,"#fff6d0");
+    const proz=Math.round(anteil*100);
+    text("PUBLIKUM-GUNST  ·  RUNDE "+(g.runde+1)+" VON "+g.R,(G.x0+G.x1)/2,1.83,"#f6c750",fs*0.9);
+    text(kurz[0]+"  "+proz+" %",bx0+0.2,(bz0+bz1)/2,"#fff6e6",fs*1.25,"left");
+    text((100-proz)+" %  "+kurz[1],bx1-0.2,(bz0+bz1)/2,"#fff6e6",fs*1.25,"right");
+    const n=g.R, cw=(bx1-bx0)/n;
+    for(let i=0;i<n;i++){
+      const r=g.runden[i], x0=bx0+i*cw+0.05, x1=bx0+(i+1)*cw-0.05, z0=0.92, z1=1.36, laeuft=r.n>0&&!r.fertig;
+      let fill="rgba(255,255,255,.05)", txt="R"+(i+1), farbe="#9a8f84";
+      if(r.n>0){
+        const ges=r.h+r.a, ph=ges>0?Math.round(100*r.h/ges):50;
+        txt="R"+(i+1)+"  "+ph+":"+(100-ph); farbe="#fff6e6";
+        const w=r.fertig?r.sieger:r.fuehrer;
+        fill=w==null?"rgba(200,200,200,.25)":scRgba(farben[w],r.fertig?0.55:0.32);
+      }
+      flaeche(x0,z0,x1,z1,fill,(laeuft||(g.runde===i&&r.n>0&&!r.fertig))?"#f6c750":null,Math.max(1.2,T*0.035));
+      text(txt,(x0+x1)/2,(z0+z1)/2,farbe,fs*1.05);
+    }
+    ctx.restore();
+  }
+  // Regie der Doppelbuehne: Rundenbeginn (mittel, beide Acts im Bild), Ensemble-Einsatz (nah am Act), Fuehrungswechsel, Rundenende, staerkster Durchgang, Buzzer. Zeiten aus den Gruppen des Plans.
+  function scRegieDoppel(art){
+    const DP=showcaseDoppelPlan(); if(!DP)return [];
+    const ev=[], tick=(art.rundenDauer||1)*SHOWCASE_DOPPEL.tickFaktor, rest=Math.max(Math.max(0,buehneAkt||0),Math.max(0,(buehneBlockPauseBis||0)-buehneT));
+    let hoechste=0; for(const u of TEILNEHMER)if(u.runden)for(const r of u.runden)if(r&&r.punkte>hoechste)hoechste=r.punkte;
+    const g0=buehneZeiger>=DP.queueLaenge?DP.gruppen.length:DP.gruppeVonIdx[buehneZeiger];
+    const mitte={gx:13,gy:5.4,figuren:null};
+    let pause=0;
+    for(let gi=g0;gi<DP.gruppen.length&&ev.length<40;gi++){
+      const g=DP.gruppen[gi], pr=DP.runden[g.runde];
+      if(gi>g0&&g.t===0)pause+=BUEHNE_BLOCK_PAUSE;
+      const zeit=buehneT+rest+(gi-g0)*tick+pause, nm=(s)=>pr.akt[s]?pr.akt[s].n:"–";
+      if(g.t===0)ev.push({id:"ra"+g.runde,zeit,ort:mitte,wichtigkeit:5,etiketten:["entscheidung"],text:"Runde "+(g.runde+1)+": "+nm(0)+" gegen "+nm(1),grund:"zwei Acts stehen gleichzeitig auf der Bühne",ortName:"Bühne"});
+      if(g.t===2){
+        const anz=[0,1].map(s=>pr.akt[s]?pr.rollen[s].filter(x=>x.rolle==="ensemble").length:0);
+        if(anz[0]+anz[1]>0){ const s=anz[1]>anz[0]?1:0, pl=SC_PLATZ[s];
+          ev.push({id:"en"+g.runde,zeit,ort:{gx:pl.x,gy:pl.y+0.3,figuren:null},wichtigkeit:7,etiketten:["entscheidung"],text:"Das Ensemble von "+VEREIN[s].name+" tritt zu "+nm(s)+" an",grund:"das Ensemble schiebt die Gunst an",ortName:"Bühne"}); }
+      }
+      if(pr.wechsel.includes(g.t)){ const f=pr.fuehrer[g.t]; ev.push({id:"w"+gi,zeit,ort:mitte,wichtigkeit:6,etiketten:["fuehrung"],text:"Die Gunst kippt zu "+VEREIN[f].name,grund:"das Publikum wechselt die Seite",ortName:"Bühne"}); }
+      if(g.t===DP.N-1){ const h=Math.round(pr.cumH[g.t]), a=Math.round(pr.cumA[g.t]);
+        ev.push({id:"re"+g.runde,zeit:zeit+0.4,ort:mitte,wichtigkeit:6,etiketten:["entscheidung"],text:"Runde "+(g.runde+1)+(h===a?" bleibt unentschieden":" geht an "+VEREIN[h>a?0:1].name)+" ("+h+" : "+a+")",grund:"die Runde ist gespielt",ortName:"Bühne"}); }
+      for(const u of g.us){
+        const r=u.runden[g.t]; if(!r)continue; const platz=SC_PLATZ[u.side===1?1:0];
+        if(r.ereignis===art.failWort)ev.push({id:"f"+gi+u.id,zeit,ort:{gx:platz.x,gy:platz.y,figuren:null},wichtigkeit:4,etiketten:["foul"],text:"Buzzer bei "+u.n,grund:"die Jury buzzert",ortName:"Bühne"});
+        else if(hoechste>0&&r.punkte>=hoechste)ev.push({id:"h"+gi+u.id,zeit,ort:{gx:platz.x,gy:platz.y,figuren:null},wichtigkeit:7,etiketten:["entscheidung"],text:"Höhepunkt bei "+u.n,grund:"der stärkste Durchgang des Abends fällt",ortName:"Bühne"});
+      }
+    }
+    return ev;
+  }
+
   // ---------------- Hauptzeichnung ----------------
   function showcaseIsoBoden(){
     // der Boden kommt aus dem Bake in showcaseIsoZeichnen(); hier nur die Grundfarbe (zeichneBuehne ruft diese Funktion vor zeichneShowcase)
@@ -46686,8 +47055,10 @@
   }
   function showcaseIsoZeichnen(art){
     scBilderStart();
-    const S=SC_W;
-    const aktiver=showcaseAktiver();
+    const S=SC_W, doppel=scDoppel();
+    const erster=showcaseAktiver();
+    const aktive=doppel?showcaseAktive():(erster?[erster]:[]);
+    const aktiver=aktive[0]||null, sv=(u)=>u.side===1?1:0;
     const dt=scSt.letzteT==null?0:scK(buehneT-scSt.letzteT,0,0.25); scSt.letzteT=buehneT;
     const basis=scBasis();
     const kr=scRegieKamera(basis,art)||basis;
@@ -46699,8 +47070,10 @@
     if(!scSt.bake||scSt.bakeSchluessel!==bs){ scSt.bake=scBacken(farben,kurz); scSt.bakeSchluessel=bs; }
     const bk=scSt.bake, sk=kr.T/bk.TB, o=kernProjekt(kr,0,0);
     ctx.save(); ctx.imageSmoothingEnabled=true; ctx.drawImage(bk.cv,o[0]-bk.AX0*sk,o[1]-bk.AY0*sk,bk.AW*sk,bk.AH*sk); ctx.restore();
-    // Applaus: Erfolg des Aktiven an der Kante "neu enthuellt"
-    if(aktiver){
+    // Applaus: Erfolg des Aktiven an der Kante "neu enthuellt" (Doppelbuehne: je Haelfte, dazu Fuehrungswechsel und Rundensieg)
+    let gunst=null;
+    if(doppel)gunst=scDoppelAnzeige(art,aktive);
+    else if(aktiver){
       const r=showcaseErgebnis(aktiver), last=scSt.aktuellMerk.get(aktiver);
       if(aktiver.aktuell!==last){
         scSt.aktuellMerk.set(aktiver,aktiver.aktuell);
@@ -46711,77 +47084,167 @@
         }
       }
     }
-    const jubel=buehneT<scSt.applausBis;
-    // Figuren: Zielpositionen nachfuehren
-    const jz=scJuryZustand(aktiver);
-    const figuren=[];
+    const jubelS=doppel?[buehneT<scSt.jubelBis[0],buehneT<scSt.jubelBis[1]]:null;
+    const jubel=doppel?(jubelS[0]||jubelS[1]):buehneT<scSt.applausBis;
+    // Ziele je Figur. Alte Regel: der Aktive auf dem Platz, alle anderen in der Gasse. Doppelbuehne: je Team der Act auf dem Platz, das Ensemble im Ring um ihn (er laeuft langsam um den Act), die Helfer in der Gasse.
+    const ziele=new Map(), gr=doppel?showcaseDoppelPlan().gruppen[showcaseDoppelGruppeIdx()]:null, pr=gr?showcaseDoppelPlan().runden[gr.runde]:null;
     for(const side of [0,1]){
       const g=TEILNEHMER.filter(x=>x.side===side);
-      g.forEach((u,i)=>{ figuren.push({u,p:scFigurPos(u,aktiver,i,g.length,dt)}); });
+      if(!doppel){ g.forEach((u,i)=>{ const z=(u===aktiver)?SC_PLATZ[side]:SC_GASSE(side,i); ziele.set(u,{x:z.x,y:z.y,rolle:u===aktiver?"act":"warte",act:null,idx:i}); }); continue; }
+      const act=aktive.find(a=>sv(a)===side)||null, ens=[], hel=[], pl=SC_PLATZ[side];
+      for(const u of g){ if(u===act)continue; (showcaseRolleVon(u)==="ensemble"?ens:hel).push(u); }
+      if(act)ziele.set(act,{x:pl.x,y:pl.y,rolle:"act",act:null,idx:0});
+      // NACHBESSERUNG S2: das Ensemble steht im HINTEREN Bogen des Rings (von der Kamera aus hinter und neben dem Act) und pendelt dort langsam, statt vor dem Act herumzukreisen: eine Figur zwischen Kamera und Act
+      // verdeckte in der Nahaufnahme dessen Koerper. Gleiche Winkelabstaende (mindestens 0,9 rad und so weit, dass der Mindestabstand der Koerper gilt); passt der Bogen nicht (viele grosse Figuren), ganzer Ring.
+      if(doppel&&gr&&ens.length>1){
+        // Reihenfolge der Plaetze je Runde einmal festlegen: nach dem Winkel um den Act, von hinten gerechnet, damit sich beim Einruecken keine Wege kreuzen und die Zuordnung nicht flackert
+        if(scSt.slotRunde!==gr.runde){ scSt.slotRunde=gr.runde; scSt.slotOrdnung=[null,null]; }
+        const hint=Math.atan2(kr.ans.d,kr.ans.b)+Math.PI, rel=(u)=>{ const q=scSt.pos.get(u); if(!q)return 0; let w=Math.atan2(q.y-pl.y,q.x-pl.x)-hint; w=((w+Math.PI)%6.2832+6.2832)%6.2832-Math.PI; return w; };
+        if(!scSt.slotOrdnung[side]||scSt.slotOrdnung[side].length!==ens.length||!ens.every(u=>scSt.slotOrdnung[side].includes(u)))scSt.slotOrdnung[side]=ens.slice().sort((x,y)=>rel(x)-rel(y));
+        ens.splice(0,ens.length,...scSt.slotOrdnung[side]);
+      }
+      const nE=ens.length;
+      if(nE){
+        const Rm=ens.reduce((m,u)=>Math.max(m,act?scRingR(act,u):SHOWCASE_DOPPEL.ringR),0);
+        let mn=SC_ABST.ens; for(let a=0;a<nE;a++)for(let b=a+1;b<nE;b++)mn=Math.max(mn,scMinAbst(ens[a],ens[b],false));
+        const schritt=Math.max(0.9,2*Math.asin(Math.min(1,(mn+0.06)/(2*Rm)))), voll=(nE-1)*schritt>Math.PI*1.7;
+        const hinten=Math.atan2(kr.ans.d,kr.ans.b)+Math.PI, sw=SC_DOPPEL.pendel*Math.sin(buehneT*SC_DOPPEL.takt+side*1.7), dsw=SC_DOPPEL.pendel*SC_DOPPEL.takt*Math.cos(buehneT*SC_DOPPEL.takt+side*1.7), vz=dsw<0?-1:1;
+        ens.forEach((u,j)=>{ const w=voll?0.5+j*6.2832/nE+sw:hinten+sw+(j-(nE-1)/2)*schritt, R=act?scRingR(act,u):SHOWCASE_DOPPEL.ringR;
+          ziele.set(u,{x:pl.x+Math.cos(w)*R,y:pl.y+Math.sin(w)*R,rolle:"ensemble",act,idx:j,umlauf:true,tx:-Math.sin(w)*vz,ty:Math.cos(w)*vz,ringR:R}); });
+      }
+      hel.forEach((u,j)=>ziele.set(u,{...SC_GASSE_D(side,j),rolle:"helfer",act:null,idx:j}));
     }
+    // die Jury schaut auf den Act mit den meisten X der Wand
+    const jury=doppel?aktive.reduce((b,u)=>((u.vizXWand||0)>((b&&b.vizXWand)||0)?u:b),aktiver):aktiver;
+    const jz=scJuryZustand(jury);
+    const figuren=[];
+    for(const side of [0,1])for(const u of TEILNEHMER.filter(x=>x.side===side)){ const z=ziele.get(u); { const hind=doppel?aktive.filter(a=>a!==u).map(a=>{ const pl=SC_PLATZ[sv(a)]; return {x:pl.x,y:pl.y,r:scMinAbst(a,u,true)-0.02,ra:SHOWCASE_DOPPEL.ringMax+0.7}; }):null, p=scFigurPos(u,z,dt,hind); figuren.push({u,z,p,nah:Math.hypot(z.x-p.x,z.y-p.y)<0.45}); } }
+    if(doppel)scAbstandHalten(figuren);
     // Bodenlicht der Plaetze (unter den Figuren)
     for(const s of [0,1]){
-      const pl=SC_PLATZ[s], an=!!(aktiver&&(aktiver.side===1?1:0)===s), c=scP(kr,pl.x,pl.y,S.ZB);
+      const pl=SC_PLATZ[s], an=aktive.some(u=>sv(u)===s), c=scP(kr,pl.x,pl.y,S.ZB);
       ctx.save(); ctx.translate(c[0],c[1]); ctx.scale(1,0.5); ctx.globalCompositeOperation="lighter";
-      const R=kr.T*(an?1.75:1.2), gr=ctx.createRadialGradient(0,0,0,0,0,R);
-      gr.addColorStop(0,an?"rgba(255,236,170,.42)":scRgba(farben[s],0.10)); gr.addColorStop(0.7,an?"rgba(255,232,150,.18)":scRgba(farben[s],0.04)); gr.addColorStop(1,"rgba(255,232,150,0)");
-      ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(0,0,R,0,6.2832); ctx.fill(); ctx.restore();
+      const R=kr.T*(an?1.75:1.2), gr2=ctx.createRadialGradient(0,0,0,0,0,R);
+      gr2.addColorStop(0,an?"rgba(255,236,170,.42)":scRgba(farben[s],0.10)); gr2.addColorStop(0.7,an?"rgba(255,232,150,.18)":scRgba(farben[s],0.04)); gr2.addColorStop(1,"rgba(255,232,150,0)");
+      ctx.fillStyle=gr2; ctx.beginPath(); ctx.arc(0,0,R,0,6.2832); ctx.fill(); ctx.restore();
+    }
+    // Doppelbuehne: der Ensemble-Kreis (gestrichelt, in Teamfarbe) um jeden Act mit Ensemble, Radius wie die Anordnung der Figuren
+    if(doppel)for(const s of [0,1]){
+      const act=aktive.find(u=>sv(u)===s); if(!act)continue;
+      if(![...ziele.values()].some(z=>z.rolle==="ensemble"&&z.act===act))continue;
+      const pl=SC_PLATZ[s], R=[...ziele.values()].reduce((m,z)=>(z.rolle==="ensemble"&&z.act===act)?Math.max(m,z.ringR||0):m,SHOWCASE_DOPPEL.ringR);
+      ctx.save(); ctx.strokeStyle=scRgba(farben[s],0.6); ctx.lineWidth=Math.max(1.5,kr.T*0.045); ctx.setLineDash([kr.T*0.2,kr.T*0.14]); ctx.lineDashOffset=-buehneT*kr.T*0.35*(s?-1:1);
+      ctx.beginPath(); for(let k=0;k<=48;k++){ const w=k/48*6.2832, q=scP(kr,pl.x+Math.cos(w)*R,pl.y+Math.sin(w)*R,S.ZB); k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]); } ctx.stroke(); ctx.restore();
     }
     // Applaus-Welle ueber den Boden vor der Buehne
-    if(scSt.ringSeit>=0&&buehneT-scSt.ringSeit<1.2&&aktiver){
-      const u=(buehneT-scSt.ringSeit)/1.2, pl=SC_PLATZ[aktiver.side===1?1:0], c=scP(kr,pl.x,pl.y+0.5,S.ZB), n=1+Math.round(scSt.applausStaerke*2);
+    const wellen=doppel?[0,1].filter(s=>scSt.ringSeitS[s]>=0&&buehneT-scSt.ringSeitS[s]<1.2&&aktive.some(u=>sv(u)===s)).map(s=>({s,seit:scSt.ringSeitS[s],st:scSt.jubelSt[s]}))
+      :(scSt.ringSeit>=0&&buehneT-scSt.ringSeit<1.2&&aktiver?[{s:sv(aktiver),seit:scSt.ringSeit,st:scSt.applausStaerke}]:[]);
+    for(const w of wellen){
+      const u=(buehneT-w.seit)/1.2, pl=SC_PLATZ[w.s], c=scP(kr,pl.x,pl.y+0.5,S.ZB), n=1+Math.round(w.st*2);
       for(let k=0;k<n;k++){ const uu=scK(u-k*0.12,0,1); ctx.save(); ctx.translate(c[0],c[1]); ctx.scale(1,0.5); ctx.globalAlpha=(1-uu)*0.7; ctx.strokeStyle="#f6c750"; ctx.lineWidth=2.4; ctx.beginPath(); ctx.arc(0,0,kr.T*(0.6+uu*3.2),0,6.2832); ctx.stroke(); ctx.restore(); }
     }
     // Zeichenliste, Tiefe nach Boden-x+y
     const liste=[];
     scFackelListe(kr,liste);
     scJuryListe(kr,jz,liste);
-    scPublikumListe(kr,liste,jubel,scSt.applausStaerke);
-    scRequisitenListe(kr,aktiver,liste);
+    scPublikumListe(kr,liste,doppel?jubelS:jubel,doppel?scSt.jubelSt:scSt.applausStaerke);
+    for(const a of aktive)scRequisitenListe(kr,a,liste);
+    if(gunst)liste.push({key:0.5,zeichne:()=>scGunstZeichnen(kr,gunst,farben,kurz)});
     const beschriftung=[];
-    for(const {u,p} of figuren){
-      const ist=(u===aktiver), seite=u.side===1?1:0;
+    for(const {u,z,p} of figuren){
+      const ist=z.rolle==="act", seite=sv(u), rolle=z.rolle, jb=doppel&&buehneT<scSt.jubelBis[seite];
       liste.push({key:p.x+p.y+(ist?0.02:0),zeichne:()=>{
         const b=scP(kr,p.x,p.y,S.ZB);
         // Schatten und Teamring am Boden
         ctx.save(); ctx.translate(b[0],b[1]);
         ctx.fillStyle="rgba(0,0,0,.34)"; ctx.beginPath(); ctx.ellipse(0,0,kr.ringRx*1.1,kr.ringRy*1.1,0,0,6.2832); ctx.fill();
         ctx.strokeStyle=farben[seite]; ctx.lineWidth=Math.max(1.2,kr.T*(ist?0.04:0.028)); ctx.globalAlpha=ist?0.95:0.75; ctx.beginPath(); ctx.ellipse(0,0,kr.ringRx,kr.ringRy,0,0,6.2832); ctx.stroke(); ctx.restore();
-        // Blick: in Laufrichtung, im Stehen der Aktive zum Publikum (vorn), Wartende zur Buehne
+        // Blick: in Laufrichtung, im Stehen der Aktive zum Publikum (vorn), Ensemble zum Act, Wartende zur Buehne
         let sx,sy;
         if(p.bewegt){ const v=scBildRichtung(kr,p.vx,p.vy); sx=v[0]; sy=v[1]; }
         else if(ist){ sx=0; sy=1; }
+        else if(rolle==="ensemble"||rolle==="helfer"){ const pl=SC_PLATZ[seite], v=scBildRichtung(kr,pl.x-p.x,pl.y-p.y); sx=v[0]; sy=v[1]; }
         else{ const v=scBildRichtung(kr,seite===0?1:-1,0.15); sx=v[0]; sy=v[1]; }
         const skala=ist?1.08:1;
+        // Helfer rufen und klatschen in der Gasse, das Ensemble huepft beim Jubel der eigenen Haelfte
+        const hup=rolle==="helfer"?(jb?3.6:1.1)*Math.abs(Math.sin(buehneT*(jb?9:4.2)+z.idx*1.7)):(rolle==="ensemble"&&jb&&!p.bewegt?2.8*Math.abs(Math.sin(buehneT*9+z.idx*1.3)):0);
         scFigurZeichnen(kr,u,b[0],b[1],sx,sy,p.bewegt,()=>{
           if(skala!==1)ctx.scale(skala,skala);
+          if(hup>0)ctx.translate(0,-hup);
           if(ist)scActZeichnen(u,art); else zeichneSprite(ctx,u,0,-19);
+          if(rolle==="helfer"&&hup>2.4){ ctx.strokeStyle="#f6c750"; ctx.lineWidth=1.4; ctx.beginPath(); for(const sg of [-1,1]){ ctx.moveTo(sg*8,-50); ctx.lineTo(sg*12,-54); ctx.moveTo(sg*9,-45); ctx.lineTo(sg*14,-46); } ctx.stroke(); }
         });
       }});
-      beschriftung.push({u,p,ist,seite});
+      beschriftung.push({u,z,p,ist,seite,rolle});
     }
     liste.sort((a,b)=>a.key-b.key);
     for(const it of liste)it.zeichne();
-    // Lichtkegel des Aktiven (additiv, ueber den Figuren, dezent)
-    if(aktiver){
-      const pl=SC_PLATZ[aktiver.side===1?1:0], hoch=scP(kr,pl.x,pl.y,S.ZB+3.3), fuss=scP(kr,pl.x,pl.y,S.ZB), rr0=kr.T*1.5;
-      const gr=ctx.createLinearGradient(0,hoch[1],0,fuss[1]); gr.addColorStop(0,"rgba(255,236,170,0)"); gr.addColorStop(1,"rgba(255,232,150,.15)");
-      ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.fillStyle=gr; ctx.beginPath(); ctx.moveTo(hoch[0]-kr.T*0.18,hoch[1]); ctx.lineTo(hoch[0]+kr.T*0.18,hoch[1]); ctx.lineTo(fuss[0]+rr0,fuss[1]); ctx.lineTo(fuss[0]-rr0,fuss[1]); ctx.closePath(); ctx.fill(); ctx.restore();
+    // Lichtkegel der Aktiven (additiv, ueber den Figuren, dezent); mit Ensemble breiter
+    for(const a of aktive){
+      const s=sv(a), pl=SC_PLATZ[s], hoch=scP(kr,pl.x,pl.y,S.ZB+3.3), fuss=scP(kr,pl.x,pl.y,S.ZB);
+      const nE=doppel?[...ziele.values()].filter(z=>z.rolle==="ensemble"&&z.act===a).length:0, rr0=kr.T*(1.5+nE*0.12);
+      const gr2=ctx.createLinearGradient(0,hoch[1],0,fuss[1]); gr2.addColorStop(0,"rgba(255,236,170,0)"); gr2.addColorStop(1,"rgba(255,232,150,"+(0.15+nE*0.02)+")");
+      ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.fillStyle=gr2; ctx.beginPath(); ctx.moveTo(hoch[0]-kr.T*0.18,hoch[1]); ctx.lineTo(hoch[0]+kr.T*0.18,hoch[1]); ctx.lineTo(fuss[0]+rr0,fuss[1]); ctx.lineTo(fuss[0]-rr0,fuss[1]); ctx.closePath(); ctx.fill(); ctx.restore();
     }
-    // Namen: Kuerzel unter den Fuessen, beim Aktiven Name und Act ueber dem Kopf
-    for(const {u,p,ist,seite} of beschriftung){
+    // Namen: Kuerzel unter den Fuessen mit Rolle, beim Aktiven Name und Act ueber dem Kopf, in der Doppelbuehne dazu der Ensemble-Zuschlag.
+    // NACHBESSERUNG S2: alle Texte einer Doppelbuehne tragen ihr Rechteck in `belegt`; die Schilder von Ensemble und Helfern weichen (nach unten gestapelt, dann seitlich) jedem schon gesetzten Rechteck aus,
+    // so ueberdecken sich weder Schilder noch Namen; in der Totale stehen sie kurz ("ELE · ENS", "ABY · HELF", 7 px), in der Nahaufnahme voll ("ENSEMBLE", "HELFER"). Ein versetztes Schild bekommt ein Strichlein zum Fuss.
+    const belegt=[];
+    const rechteck=(cx,cy,w,h)=>[cx-w/2,cy-h/2,cx+w/2,cy+h/2];
+    const trifft=(r)=>belegt.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]);
+    const textBreite=(txt,groesse,gewicht,familie)=>{ ctx.font=(gewicht||"700")+" "+groesse+"px "+(familie||"'RaniraSeason',Georgia,'Times New Roman',serif"); return ctx.measureText(txt).width; };
+    const nahAuf=(kr.zoom||1)>1.05;
+    const schilder=[];
+    for(const {u,z,p,ist,seite,rolle} of beschriftung){
       const b=scP(kr,p.x,p.y,S.ZB);
       if(ist){
         const name=u.n.length>16?u.n.slice(0,15)+"…":u.n, y=Math.max(b[1]-kr.fig*105,Math.min(H*0.2,b[1]-6));
-        scText(name,b[0],y,farben[seite],10.5,"700");
+        scText(name,b[0],y,farben[seite],10.5,"700"); belegt.push(rechteck(b[0],y,textBreite(name,10.5,"700")+6,13));
         const ACT=SHOWCASE_ACTS.find(a=>a.id===u.vizAct);
         if(ACT){ const label=ACT.label.toUpperCase(), bw=label.length*5.6+14, by=y+9;
           ctx.fillStyle="rgba(20,12,26,.78)"; ctx.fillRect(b[0]-bw/2,by,bw,13); ctx.strokeStyle="rgba(246,199,80,.55)"; ctx.lineWidth=1; ctx.strokeRect(b[0]-bw/2,by,bw,13);
-          ctx.font="700 8px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#f6c750"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(label,b[0],by+7); }
-      }else scText(kernKuerzel(u),b[0],b[1]+kr.ringRy*2.3,farben[seite],8.5,"700");
+          ctx.font="700 8px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#f6c750"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(label,b[0],by+7);
+          belegt.push(rechteck(b[0],by+6.5,bw,13)); }
+        if(doppel&&pr){ const v=(seite===0?pr.tilt:-pr.tilt)*100, anz=[...ziele.values()].filter(q=>q.rolle==="ensemble"&&q.act===u).length;
+          const et=anz?"Ensemble "+(Math.abs(v)<0.05?"±0":(v>0?"+":"−")+Math.abs(v).toFixed(1).replace(".",","))+" %":"ohne Ensemble";
+          scText(et,b[0],y-11,"#f6c750",8.5,"700"); belegt.push(rechteck(b[0],y-11,textBreite(et,8.5,"700")+6,11)); }
+        // Nahaufnahme: die Plakette an der Rueckwand liegt dann ausserhalb des Bildes, deshalb ein kleiner Gunst-Balken ueber dem Act (dieselbe Zahl wie die Plakette)
+        if(doppel&&gunst&&nahAuf){ const bw=72, bh=5, bx=b[0]-bw/2, by=y-26, pz=Math.round(gunst.anteil*100);
+          ctx.fillStyle="rgba(10,6,12,.85)"; ctx.fillRect(bx-1.5,by-1.5,bw+3,bh+3); ctx.fillStyle=farben[0]; ctx.fillRect(bx,by,bw*gunst.anteil,bh); ctx.fillStyle=farben[1]; ctx.fillRect(bx+bw*gunst.anteil,by,bw*(1-gunst.anteil),bh);
+          ctx.fillStyle="#fff6d0"; ctx.fillRect(bx+bw*gunst.anteil-0.75,by-2,1.5,bh+4);
+          scText(String(pz),bx-9,by+bh/2,"#fff6e6",8.5,"700"); scText(String(100-pz),bx+bw+9,by+bh/2,"#fff6e6",8.5,"700"); belegt.push(rechteck(b[0],by+bh/2,bw+30,bh+6)); }
+      }else if(doppel&&(rolle==="ensemble"||rolle==="helfer"))schilder.push({u,b,seite,rolle});
+      else scText(kernKuerzel(u),b[0],b[1]+kr.ringRy*2.3,farben[seite],8.5,"700");
+    }
+    // Schilder je Figur (Ensemble gold getoent, Helfer grau, Teamfarbe als Rahmen): hintere zuerst. Jedes Schild sucht unter Kandidaten (unter dem Teamring, weiter unten gestapelt, seitlich, ueber dem Kopf) den Platz, an dem
+    // es keinem gesetzten Text und moeglichst keinem fremden Koerper (z. B. dem grossen Act vor einer Figur) in die Quere kommt; ein versetztes Schild bekommt ein Strichlein zum Fuss.
+    const koerper=figuren.map(({u,p})=>{ const q=scP(kr,p.x,p.y,S.ZB), w=Math.max(0.5,2*scRadius(u))*kr.T, h=kr.fig*88*showcaseZ(u); return {u,r:[q[0]-w/2,q[1]-h,q[0]+w/2,q[1]]}; });
+    const flaeche=(r,q)=>Math.max(0,Math.min(r[2],q[2])-Math.max(r[0],q[0]))*Math.max(0,Math.min(r[3],q[3])-Math.max(r[1],q[1]));
+    schilder.sort((x,y)=>x.b[1]-y.b[1]);
+    const SCH_H=nahAuf?11:9, SCH_GR=nahAuf?7.5:6.5, FAM="'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
+    for(const sc of schilder){
+      const {u,b,seite,rolle}=sc;
+      const lb=kernKuerzel(u)+" · "+(nahAuf?(rolle==="ensemble"?"ENSEMBLE":"HELFER"):(rolle==="ensemble"?"ENS":"HELF"));
+      const bw=textBreite(lb,SCH_GR,"700",FAM)+8, bx0=b[0], by0=b[1]+kr.ringRy+2;   // gleich unter dem Teamring
+      const hoeheFigur=kr.fig*88*showcaseZ(u);
+      const kand=[]; for(const dy of [0,1,2,3])for(const dx of [0,-1,1])kand.push([dx*(bw*0.55+2),dy*(SCH_H+1)]);
+      for(const dx of [0,-1,1])kand.push([dx*(bw*0.55+2),-(kr.ringRy+2+SCH_H+hoeheFigur+4)]);   // ueber dem Kopf
+      let wahl=kand[0], beste=Infinity;
+      for(const kd of kand){
+        const r=rechteck(bx0+kd[0],by0+kd[1]+SCH_H/2,bw,SCH_H);
+        let wert=Math.abs(kd[0])*0.04+Math.abs(kd[1])*0.02;
+        for(const q of belegt)wert+=flaeche(r,q)*20;
+        for(const k of koerper)if(k.u!==u)wert+=flaeche(r,k.r)*0.6;
+        if(wert<beste){ beste=wert; wahl=kd; }
+      }
+      const cx=bx0+wahl[0], by=by0+wahl[1];
+      belegt.push(rechteck(cx,by+SCH_H/2,bw,SCH_H));
+      if(wahl[0]!==0||wahl[1]>SCH_H||wahl[1]<0){ ctx.strokeStyle="rgba(200,208,222,.45)"; ctx.lineWidth=0.8; ctx.beginPath(); ctx.moveTo(b[0],b[1]+kr.ringRy); ctx.lineTo(cx,by+(wahl[1]<0?SCH_H:0)); ctx.stroke(); }
+      ctx.fillStyle=rolle==="ensemble"?"rgba(60,40,12,.88)":"rgba(24,24,34,.88)"; ctx.fillRect(cx-bw/2,by,bw,SCH_H); ctx.strokeStyle=farben[seite]; ctx.lineWidth=1.1; ctx.strokeRect(cx-bw/2,by,bw,SCH_H);
+      ctx.font="700 "+SCH_GR+"px "+FAM; ctx.fillStyle=rolle==="ensemble"?"#f6c750":"#c8d0de"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(lb,cx,by+SCH_H/2+0.5);
     }
     // Rote Flut der Rueckwand beim dritten X, goldener Buzzer
-    if(aktiver&&aktiver.vizXFlutSeit!=null){ const sx2=buehneT-aktiver.vizXFlutSeit; if(sx2<0.6){ ctx.globalAlpha=(1-sx2/0.6)*0.35; ctx.fillStyle="#ff2d2d"; ctx.fillRect(0,0,W,H*0.5); ctx.globalAlpha=1; } }
+    if(jury&&jury.vizXFlutSeit!=null){ const sx2=buehneT-jury.vizXFlutSeit; if(sx2<0.6){ ctx.globalAlpha=(1-sx2/0.6)*0.35; ctx.fillStyle="#ff2d2d"; ctx.fillRect(0,0,W,H*0.5); ctx.globalAlpha=1; } }
     if(jz.goldSeit!=null){
       const s2=jz.goldSeit, alpha=s2<1.6?1:Math.max(0,1-(s2-1.6)/0.6), u0=TEILNEHMER.reduce((a,x)=>(x.vizGoldBuzzerSeit!=null&&(!a||x.vizGoldBuzzerSeit>a.vizGoldBuzzerSeit))?x:a,null);
       ctx.save(); ctx.globalAlpha=alpha*0.4; const gl=ctx.createRadialGradient(W/2,H*0.4,10,W/2,H*0.4,W*0.6); gl.addColorStop(0,"rgba(255,215,110,.6)"); gl.addColorStop(1,"rgba(255,215,110,0)"); ctx.fillStyle=gl; ctx.fillRect(0,0,W,H);
@@ -46801,10 +47264,58 @@
     // Vignette
     const vg=ctx.createRadialGradient(W/2,H/2,H*0.5,W/2,H/2,W*0.62); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,.5)"); ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
     scSt.qa={t:buehneT,zoom:kr.zoom||1,T:kr.T,regie:scRegie.z?scRegie.z.aktuell.text:null,aktiv:aktiver?aktiver.n:null,figuren:figuren.length,jubel};
+    // Lesestand der Doppelbuehne (Pruefung und HUD "Spielerlebnis", S6): Gunst, Runde, Rollen mit Abstand des Ensembles zum Act, Acts
+    if(doppel&&gunst){
+      const abst=[]; let maxAbst=0, alleNah=true;
+      for(const {u,z,p} of figuren){
+        let d=null;
+        if(z.rolle==="ensemble"&&z.act){ const q=scSt.pos.get(z.act); if(q){ d=Math.hypot(p.x-q.x,p.y-q.y); maxAbst=Math.max(maxAbst,d); if(d>SHOWCASE_DOPPEL.ringMax)alleNah=false; } }
+        abst.push({n:u.n,seite:u.side===1?1:0,rolle:z.rolle,abstand:d==null?null:Math.round(d*100)/100,pos:[Math.round(p.x*100)/100,Math.round(p.y*100)/100],ziel:[Math.round(z.x*100)/100,Math.round(z.y*100)/100],r:Math.round(scRadius(u)*100)/100});
+      }
+      // Nachbesserung S2: kleinster Abstand je Art von Paar (Meter, Fusspunkte) und die kleinste Reserve zum geforderten Mindestabstand (negativ = unterschritten)
+      const mA={ensEns:null,actEns:null,helfer:null}; let reserve=null;
+      for(let i=0;i<figuren.length;i++)for(let j=i+1;j<figuren.length;j++){
+        const A=figuren[i], B=figuren[j], aAct=A.z.rolle==="act", bAct=B.z.rolle==="act"; if(aAct&&bAct)continue;
+        const d=Math.hypot(A.p.x-B.p.x,A.p.y-B.p.y), art2=(aAct||bAct)?"actEns":(A.z.rolle==="ensemble"&&B.z.rolle==="ensemble")?"ensEns":"helfer";
+        if(mA[art2]==null||d<mA[art2])mA[art2]=d;
+        const rs=d-scMinAbst(A.u,B.u,aAct||bAct); if(reserve==null||rs<reserve)reserve=rs;
+      }
+      const r2=(x)=>x==null?null:Math.round(x*1000)/1000;
+      // Gesamtstand ueber alle gezeichneten Bilder dieses Spiels (die Pruefung tastet nur alle paar Bilder ab): kleinste Abstaende, kleinste Reserve, groesster Abstand eines EINGERUECKTEN Ensemble-Mitglieds zum Act
+      if(scSt.abstT!=null&&buehneT<scSt.abstT-0.5)scSt.abstGesamt=null;
+      scSt.abstT=buehneT;
+      const AG=scSt.abstGesamt||(scSt.abstGesamt={ensEns:null,actEns:null,helfer:null,reserve:null,maxEingerueckt:0,bilder:0});
+      for(const k2 of ["ensEns","actEns","helfer"])if(mA[k2]!=null&&(AG[k2]==null||mA[k2]<AG[k2]))AG[k2]=mA[k2];
+      if(reserve!=null&&(AG.reserve==null||reserve<AG.reserve))AG.reserve=reserve;
+      for(const {z,p} of figuren)if(z.rolle==="ensemble"&&z.act&&Math.hypot(z.x-p.x,z.y-p.y)<0.05){ const q=scSt.pos.get(z.act), zq=ziele.get(z.act); if(q&&zq&&Math.hypot(zq.x-q.x,zq.y-q.y)<0.05)AG.maxEingerueckt=Math.max(AG.maxEingerueckt,Math.hypot(p.x-q.x,p.y-q.y)); }
+      AG.bilder++;
+      scSt.qa.doppel={runde:gr?gr.runde+1:null,R:gunst.R,t:gr?gr.t+1:null,N:gunst.N,gunst:{heim:gunst.seiten[0],gast:gunst.seiten[1],prozent:Math.round(gunst.anteil*100)},
+        runden:gunst.runden.map(r=>({r:r.r+1,n:r.n,heim:Math.round(r.h),gast:Math.round(r.a),fertig:r.fertig,sieger:r.sieger})),
+        acts:aktive.map(u=>({n:u.n,seite:u.side===1?1:0})),rollen:abst,ensembleMaxAbstand:Math.round(maxAbst*100)/100,ensembleNah:alleNah,
+        abstandMin:{ensEns:r2(mA.ensEns),actEns:r2(mA.actEns),helfer:r2(mA.helfer),reserve:r2(reserve)},
+        abstandGesamt:{ensEns:r2(AG.ensEns),actEns:r2(AG.actEns),helfer:r2(AG.helfer),reserve:r2(AG.reserve),maxEingerueckt:r2(AG.maxEingerueckt),bilder:AG.bilder},
+        tilt:pr?pr.tilt:null,wechselVor:Math.round((buehneT-scSt.wechselSeit)*10)/10};
+    }
   }
   if(typeof window!=="undefined"){
     window.__showcaseIsoQa=()=>({...scSt.qa,aktivIso:showcaseIsoAktiv()});
     window.__showcaseIsoFlach=(v)=>{ const vor=scAnsichtQa; scAnsichtQa=v?"flach":null; return vor; };
+  }
+  // HUD "SPIELERLEBNIS" (Nachbesserung S2, 18.12.): der Lesestand der Doppelbuehne fuer das Kopfband des Hosts (hudErlebnisStand in 71-01, `basis.showcase`). EINE Quelle: showcaseGunstStand() und showcaseDoppelStand(),
+  // dieselben Funktionen wie Kopf (#score), Zwischenstand, Endstand und Buchung (gezeigt = gebucht). Je Runde (so viele wie die groesste Teamgroesse, 2 bis 6): die beiden Acts, der Stand der Rundengunst
+  // (nur enthuellte Durchgaenge), Status und Sieger; dazu die Gesamtzahlen (gewonnene Runden, Gleichstand 1/2, und die Gunst-Summe). Reine Anzeige: liest nur, kein rr(), keine Felder an Teilnehmern.
+  function showcaseHudBlock(){
+    const DP=showcaseDoppelPlan(); if(!DP)return null;
+    const g=showcaseGunstStand(); if(!g)return null;
+    const solo=showcaseDoppelStand("solo");
+    const runden=DP.runden.map((pr,i)=>{
+      const q=g.runden[i];
+      const status=q.fertig?"fertig":q.n>0?"live":"offen";
+      return {r:i+1,status,heim:pr.akt[0]?pr.akt[0].n:null,gast:pr.akt[1]?pr.akt[1].n:null,
+        gunst:status==="offen"?null:[Math.round(q.h),Math.round(q.a)],sieger:q.fertig?(q.h>q.a?0:q.h<q.a?1:null):null,
+        ensemble:[0,1].map(s=>pr.akt[s]?pr.rollen[s].filter(x=>x.rolle==="ensemble").length:0)};
+    });
+    return {runde:g.runde+1,rundenZahl:DP.R,runden,gunst:[g.seiten[0],g.seiten[1]],rundenSiege:[solo.a,solo.b]};
   }
   // </hash-aus>
   // ================== EISKUNSTLAUF: DUETT-BUEHNENBILD (#856/#857, gehaertet Ziel 2) ==================
@@ -81658,6 +82169,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const p=done?1:(buehneQueue.length?kl01(buehneZeiger/buehneQueue.length):0);
       basis.fortschritt=p;
       { const bs=buehneStand(); basis.seiten=bs&&Number.isFinite(bs.a)&&Number.isFinite(bs.b)?[bs.a,bs.b]:null; }
+      // <hash-aus> Nachbesserung S2 (18.12.): Lesestand der Doppelbuehne fuer das Kopfband (46-07 showcaseHudBlock, dieselbe Quelle wie Kopf und Buchung); reine Anzeige
+      if(art.showcase&&typeof showcaseHudBlock==="function"){ const sh=showcaseHudBlock(); if(sh)basis.showcase=sh; }
+      // </hash-aus>
       // DIE SCHICHT (29.11.): Fortschritt = Schichtzeit, Wertungsmodus und Duelle (Slot gegen Slot) im Mass der Buchung (ghSchichtStand).
       // Die Tragenote (`u.summe`) steht erst am Ende: bis dahin Fortschritt 0 und Art "stand" (das HUD zeigt die Erwartung), kein Spoiler.
       const schicht=!!(art.heben&&SANDSACK_PAR_SZENE);
@@ -83263,6 +83777,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         // Sieg ohnehin nie etwas entschieden (s. `spieleBuehneGauntlet()`).
         : BB().gauntlet
         ? buehneStand().text
+        // SHOWCASE DOPPELBUEHNE (S2): die Publikum-Gunst statt der Summe der Acts.
+        : BB().showcase&&showcaseDoppelAktiv()
+        ? (showcaseSeitenSumme(0)+" : "+showcaseSeitenSumme(1))
         : (Math.round(TEILNEHMER.filter(x=>x.side===0).reduce((a,x)=>a+x.summe,0))+" : "+
            Math.round(TEILNEHMER.filter(x=>x.side===1).reduce((a,x)=>a+x.summe,0))))
       : istFeldspiel(disc)
@@ -84063,7 +84580,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const alive=(s)=>gauntletLebendeFrueher(s,false)+TEILNEHMER.filter(u=>u.side===s&&!gauntletRausJetzt(u)).length;
       const a=alive(0),b=alive(1); return {a,b,text:a+" : "+b};
     }
-    const summe=(s)=>TEILNEHMER.filter(u=>u.side===s).reduce((acc,u)=>acc+u.summe,0);
+    // SHOWCASE DOPPELBUEHNE (S2): das Endergebnis ist die Publikum-Gunst (showcaseSeitenSumme), sonst wie bisher die Summe der Acts.
+    const summe=(s)=>art.showcase?showcaseSeitenSumme(s):TEILNEHMER.filter(u=>u.side===s).reduce((acc,u)=>acc+u.summe,0);
     const a=summe(0),b=summe(1);
     // WETTESSEN (Uebersichts-Paket 03.11., PR 1): der Sieger-Banner nennt den Stand in der Einheit
     // des Tages (Text), entschieden wird weiter ueber die rohen Punktsummen a/b.
@@ -84093,6 +84611,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(art.heben)return "Duelle";
     if(art.duell)return art.tennis?"Plätze":art.fechten?"Bahnen":"Bretter";
     if(art.gauntlet)return "Verbliebene";
+    if(art.showcase&&showcaseDoppelAktiv())return "Gunst";
     if(art.wettessen)return wettessenMenuWahl.n;
     return "Punkte";
   }
@@ -86985,6 +87504,16 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // P8e: Messhebel `window.__arena.tdmFlaeche("alt"|"neu"|null)`; ohne Hebel gilt "neu" (im Format respawn, mit Front).
   let TDM_FLAECHE_EXPLIZIT=null;
   const tdmFlaecheAktiv=()=>TDM_FLAECHE_EXPLIZIT!=="alt"&&tdmFrontAktiv();
+  // P8f (18.12., Benchmark-Runde 1, Befund M10 "Knaeuel in der Mitte, Heiler mittendrin"): ROLLEN-ABSTAENDE IN ALLEN PHASEN -- nur im Format "respawn" und nur mit der Flaeche von P8e
+  // (Hebel `tdmKnaeuel("alt")` rechnet den Stand von P8e Zeichen fuer Zeichen). Chris 14.12.: Fernkaempfer halten Abstand, Heiler bleiben hinten bei ihren Leuten (hinter der eigenen Front, nicht im Pulk),
+  // Nahkaempfer gehen vorn rein, kein Knaeuel, sichtbar wer wen trifft; die Buehnenmitte darf nicht zum Magneten werden.
+  //   ZIELWAHL (Gedraenge): ein Ziel, um das schon `dichteAb` oder mehr andere Figuren (beider Seiten, ausser dem Waehler) in `dichteR` Punkten stehen, wird um `dichte` je weitere Figur abgewertet
+  //     (nur bei Waehlern mit Rolle): jeder nimmt lieber einen Gegner im Freien als einen mitten im Pulk.
+  //   ABSTAND: Verbuendete halten `eigen` Punkte Mindestabstand (P8c: 72); Heiler stehen `heilerSpreiz` (P8a: 76) auseinander und weichen schon einem Gegner in `heilerFlucht` (P8c: 110) Punkten aus; wer hinter der gegnerischen Front steht (Heiler, Fernkaempfer), kostet als Ziel `hinterFront` (P8e: 3,2), sonst waere er im Pulk-Abzug das freie Ziel.
+  const KZW_KNAEUEL=Object.freeze({dichteR:100, dichteAb:2, dichte:1.2, eigen:100, heilerSpreiz:140, heilerFlucht:180, versatz:150, hinterFront:7});
+  // P8f: Messhebel `window.__arena.tdmKnaeuel("alt"|"neu"|null)`; ohne Hebel gilt "neu" (im Format respawn, mit Flaeche).
+  let TDM_KNAEUEL_EXPLIZIT=null;
+  const tdmKnaeuelAktiv=()=>TDM_KNAEUEL_EXPLIZIT!=="alt"&&tdmFlaecheAktiv();
   // P9 (15.12., Chris 14.12.: benutzbare Hindernisse und Fallen, z. B. durch eine Pappwand brechen): HINDERNISSE IM GEFECHT -- nur im Format "respawn" und nur mit der Flaeche von P8e
   // (Hebel `tdmHindernis("alt")` rechnet den Stand von P8e Zeichen fuer Zeichen; der Rueckweg des ganzen Formats bleibt `tdmFormat` alt).
   // PAPPWAND (zwei, punktsymmetrisch zur Feldmitte): drei Pappen (Segmente) nebeneinander in der Tiefe (y), `dick` Punkte dick. Ein Segment haelt `hp` Schaden und bricht dann; ein gebrochenes Segment ist ein
@@ -87154,13 +87683,17 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(ra==="nah"&&(rb==="heiler"||rb==="fernkampf"||rb==="magie")&&tdmFrontAktiv()){
           // P8c: echte Front -- wer hinter der gegnerischen Linie steht, wird erst nach ihr gewaehlt (Assassinen jagen ihn trotzdem)
           const nahB=alle.filter(C=>!C.raus&&C.side===B.side&&kzwKoerperNah(C));
-          if(nahB.length){ const richt=B.side%2===0?1:-1, cx=nahB.reduce((q,C)=>q+C.x,0)/nahB.length; if((cx-B.x)*richt>=KZW_KOERPER.ziel2.hinterAb)wk-=tdmFlaecheAktiv()?KZW_KOERPER.flaeche.hinterFront:KZW_KOERPER.ziel2.hinterFront; }   // P8e: im groesseren Feld bleibt die Front staerker vor
+          if(nahB.length){ const richt=B.side%2===0?1:-1, cx=nahB.reduce((q,C)=>q+C.x,0)/nahB.length; if((cx-B.x)*richt>=KZW_KOERPER.ziel2.hinterAb)wk-=tdmKnaeuelAktiv()?KZW_KNAEUEL.hinterFront:tdmFlaecheAktiv()?KZW_KOERPER.flaeche.hinterFront:KZW_KOERPER.ziel2.hinterFront; }   // P8e: im groesseren Feld bleibt die Front staerker vor
         }
         if(ra==="nah"&&tdmPaareAktiv()){
           // P8d: Zweikampf statt Knaeuel -- der Gegner der eigenen Bahn, und nicht der, den schon zwei Mitspieler angehen
           const PP=KZW_KOERPER.paar, dy=Math.abs(A.y-B.y), anz=verbuendete.filter(C=>C.kzwZiel===B.kzwI&&kzwKoerperNah(C)).length;
           wk-=(tdmFlaecheAktiv()&&kzwKoerperNah(B)?KZW_KOERPER.flaeche.quer:PP.quer)*Math.max(0,dy-PP.querAb)/100;   // P8e: mit der groesseren Flaeche zaehlt die Bahn gegen Nahkaempfer staerker (Heiler/Fernkaempfer nicht: sonst wuerden sie oefter angegriffen)
           if(B.stand>=B.stand0*PP.schlussAb){ if(anz>=1)wk-=PP.zweiter; if(anz>=2)wk-=PP.dritter; }
+        }
+        if(tdmKnaeuelAktiv()){   // P8f: ein Ziel mitten im Pulk ist weniger gefragt als eines im Freien
+          const KN=KZW_KNAEUEL, nb=alle.filter(C=>C!==A&&C!==B&&!C.raus&&kzwDist(B,C)<KN.dichteR).length;
+          if(nb>=KN.dichteAb)wk-=KN.dichte*(nb-KN.dichteAb+1);
         }
         if((ra==="nah"||ra==="assassine")&&A.kzwZiel===B.kzwI&&A.kzwKomme===false&&A.kzwAbst0!=null&&(A.kzwAbst0-d[i])<KK.nichtRanAb)wk-=KK.nichtRan;
       }
@@ -87274,7 +87807,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         }else if(!x.heilen&&!x.bez&&A.kzwKiteWarte<=0&&(kzwKoerperArt(A)==="fern"||kzwKoerperArt(A)==="heiler")){
           const wand=A.side%2===0?K.feld.x0:K.feld.x1;
           const E=alle.filter(k=>!k.raus&&k.side!==A.side&&kzwKoerperNah(k)).sort((p,q)=>kzwDist(a,alt.get(p))-kzwDist(a,alt.get(q))||p.kzwI-q.kzwI)[0];
-          if(E&&kzwDist(a,alt.get(E))<(kzwKoerperArt(A)==="heiler"?FF.flucht:FF.gefahr)&&Math.abs(a.x-wand)>FF.wand){
+          if(E&&kzwDist(a,alt.get(E))<(kzwKoerperArt(A)==="heiler"?(tdmKnaeuelAktiv()?KZW_KNAEUEL.heilerFlucht:FF.flucht):FF.gefahr)&&Math.abs(a.x-wand)>FF.wand){
             const e=alt.get(E), dd=Math.hypot(a.x-e.x,a.y-e.y)||1;
             neuOrt.set(A,{x:a.x+(a.x-e.x)/dd*FF.weg, y:a.y+(a.y-e.y)/dd*FF.weg*0.6}); x.kite=E; A.kzwKiteWarte=FF.warte;
           }
@@ -87287,7 +87820,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const a=alt.get(A), b=alt.get(B), dx=b.x-a.x, dy=b.y-a.y, dd=Math.hypot(dx,dy)||1;
         let mx=(a.x+b.x)/2, my=(a.y+b.y)/2; const h=K.reichweite*0.45;
         if(front&&kzwFeldHoehe(true).neu&&bahn.has(A)&&bahn.has(B)){   // P8e: der Zweikampf wandert zum Revier seiner Bahn
-          const RV=KK.flaeche, ry=(bahn.get(A)+bahn.get(B))/2, rx=K.feld.mitteX+((bahnAnz-1)/2-(bahnNr.get(A)+bahnNr.get(B))/2)*RV.versatz;   // schraege Linie: in der Iso-Ansicht liegen die Zweikaempfe nebeneinander im Bild, nicht hintereinander
+          const RV=KK.flaeche, ry=(bahn.get(A)+bahn.get(B))/2, rx=K.feld.mitteX+((bahnAnz-1)/2-(bahnNr.get(A)+bahnNr.get(B))/2)*(tdmKnaeuelAktiv()?KZW_KNAEUEL.versatz:RV.versatz);   // schraege Linie: in der Iso-Ansicht liegen die Zweikaempfe nebeneinander im Bild, nicht hintereinander
           mx+=(rx-mx)*RV.revierZug; my+=(ry-my)*RV.revierZug;
         }
         neuOrt.set(A,{x:mx-dx/dd*h, y:my-dy/dd*h}); neuOrt.set(B,{x:mx+dx/dd*h, y:my+dy/dd*h});
@@ -87302,7 +87835,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(!eig.length)eig=alle.filter(k=>!k.raus&&k.side===H.side&&k!==H);
         if(!eig.length)return;
         const cx=eig.reduce((a,k)=>a+alt.get(k).x,0)/eig.length, cy=eig.reduce((a,k)=>a+alt.get(k).y,0)/eig.length;
-        neuOrt.set(H,{x:cx+(H.side%2===0?-1:1)*KK.heiler.ruecken, y:cy+(j-(heiler.length-1)/2)*KK.heiler.spreiz});
+        neuOrt.set(H,{x:cx+(H.side%2===0?-1:1)*KK.heiler.ruecken, y:cy+(j-(heiler.length-1)/2)*(front&&tdmKnaeuelAktiv()?KZW_KNAEUEL.heilerSpreiz:KK.heiler.spreiz)});
       });
     }
     const VERSATZ=[0,0.95,-0.95,1.9,-1.9,Math.PI];
@@ -87370,7 +87903,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(let it=0;it<4;it++)for(let i=0;i<stehend.length;i++)for(let j=i+1;j<stehend.length;j++){
       // Hoch gemessen staerker (Figuren sind hoeher als breit): uebereinander brauchen sie mehr Platz als nebeneinander.
       const p=stehend[i], o=stehend[j], dx=o.x-p.x, dy=(o.y-p.y)*KZW_HOCH, dd=Math.hypot(dx,dy);
-      const mind=koerper?(front?FF.abstand:KK.nah.abstand):K.abstand;
+      let mind=koerper?(front?FF.abstand:KK.nah.abstand):K.abstand;
+      if(front&&p.side===o.side&&tdmKnaeuelAktiv())mind=Math.max(mind,KZW_KNAEUEL.eigen);   // P8f: Verbuendete halten mehr Luft
       if(dd>=mind)continue;
       const ux=dd>1e-6?dx/dd:Math.cos(i+j), uy=dd>1e-6?dy/dd:Math.sin(i+j), schub=(mind-dd)/2;
       p.x-=ux*schub; p.y-=uy*schub/KZW_HOCH; o.x+=ux*schub; o.y+=uy*schub/KZW_HOCH;
@@ -89199,6 +89733,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // und der Hebel `tdmRespawnParameter({spielSek, taktWand, rueckSek, schutzSek, ...})` fuer die Kalibrierung (null setzt zurueck).
     tdmFormat:(v)=>{ const vorher=TDM_FORMAT_EXPLIZIT; TDM_FORMAT_EXPLIZIT=(v==="respawn"||v==="serie")?v:null; return vorher; },
     tdmKoerper:(v)=>{ const vorher=TDM_KOERPER_EXPLIZIT; TDM_KOERPER_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8a: Koerper nach Rolle ('alt' = Stand davor)
+    tdmKnaeuel:(v)=>{ const vorher=TDM_KNAEUEL_EXPLIZIT; TDM_KNAEUEL_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8f: Rollen-Abstaende und Gedraenge-Abzug in allen Phasen (Messhebel; 'alt' = Stand von P8e)
     tdmHindernis:(v)=>{ const vorher=TDM_HINDERNIS_EXPLIZIT; TDM_HINDERNIS_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P9: Pappwaende und Stachelfalle (Messhebel; 'alt' = Stand von P8e)
     // P9 Lesesonde (nur Anzeige): Zustand der Pappen (hp je Segment) und der Falle (Stufe ruhe|warn|an); null ausserhalb des Formats Respawn mit Hindernissen.
     tdmHindernisStand:()=>{ const H=tdmHindAnz; if(!H)return null; return {waende:H.waende.map(w=>({x:w.x,y:w.y,hp:w.seg.map(g=>Math.round(g.hp*10)/10)})), falle:{x:H.falle.x,y:H.falle.y,rx:H.falle.rx,ry:H.falle.ry,stufe:tdmHFalleStufe(H.falle).stufe, alterMs:H.falle.anAb==null?null:Math.round(tdmHUhr()-H.falle.anAb)}}; },
@@ -93172,16 +93707,19 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // ---- REINE ZAHLEN: PUNKTE-LEITER UND BILANZ -------------------------------------------------------------------
   // Chris 15.12. (16 Teams): 4,5 / 4 / 3,5 / 3,5 / 3 / 3 / 2,5 / 2,5 / 2 / 2 / 1,5 / 1,5 / 1 / 1 / 0,5 / 0,5 (Summe 36,5), Bilanz nach Vierteln.
   // NUR TABELLE JE TEAMZAHL: fuer jede andere Teamzahl gibt es keine festgelegte Leiter und es wird KEINE erfunden (null; die Anzeige schreibt "-").
-  // Vorschlaege fuer 20 Teams (Entscheidung Chris): docs/design/staffel-gross-bau-18-12.md, Abschnitt "Vorschlag Leiter fuer 20 Teams".
-  const STAFFEL_LEITER_JE_TEAMZAHL=Object.freeze({16:Object.freeze([4.5,4,3.5,3.5,3,3,2.5,2.5,2,2,1.5,1.5,1,1,0.5,0.5])});
+  // 20 Teams (Chris 18.12.): 5 / 4,5 / 4 / 4 / 3,5 / 3,5 / 3 / 3 / 2,5 / 2,5 / 2 / 2 / 1,5 / 1,5 / 1 / 1 / 0,5 / 0,5 / 0 / 0 (Summe 45,5, gleicher Schnitt 2,28).
+  const STAFFEL_LEITER_JE_TEAMZAHL=Object.freeze({
+    16:Object.freeze([4.5,4,3.5,3.5,3,3,2.5,2.5,2,2,1.5,1.5,1,1,0.5,0.5]),
+    20:Object.freeze([5,4.5,4,4,3.5,3.5,3,3,2.5,2.5,2,2,1.5,1.5,1,1,0.5,0.5,0,0])});
   function staffelGrossPunkte(platz,n){
     const l=STAFFEL_LEITER_JE_TEAMZAHL[n];
     if(!l||!Number.isInteger(platz)||platz<1||platz>n)return null;
     return l[platz-1]??null;
   }
-  // Bilanz-Eintrag nach Vierteln: bei 16 Teams Platz 1-4 "3P", 5-8 "2P", 9-12 "U", 13-16 "N"; ohne festgelegte Leiter fuer diese Teamzahl null.
+  // Bilanz-Eintrag: bei 16 Teams nach Vierteln Platz 1-4 "3P", 5-8 "2P", 9-12 "U", 13-16 "N"; bei 20 Teams (Chris 18.12.) 1-8 "3P", 9-12 "2P", 13-16 "U", 17-20 "N"; ohne festgelegte Leiter fuer diese Teamzahl null.
   function staffelGrossBilanz(platz,n){
     if(!STAFFEL_LEITER_JE_TEAMZAHL[n]||!Number.isInteger(platz)||platz<1||platz>n)return null;
+    if(n===20)return platz<=8?"3P":platz<=12?"2P":platz<=16?"U":"N";
     return ["3P","2P","U","N"][Math.min(4,Math.max(1,Math.ceil(platz*4/n)))-1];
   }
 
@@ -93702,7 +94240,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Kader, Aufstellungen und Formkarten (formSaat = Saat).
   //  - zielzeit/wert: Sim-Sekunden im Sinne der Buchung (gezeigte Zeit / 14,65, `STAFFEL_ZEIT_DEHNUNG` in lib/foundation/ergebnis-anzeige.ts):
   //    die Anzeige der gebuchten Zielzeit stimmt damit mit dem Motor-HUD (echte Sekunden) ueberein. null ohne Zieleinlauf.
-  //  - eventPlatz: Platz 1 bis N (Runden vor Zeit, staffelGrossErgebnis); ligaPunkte nur bei 16 Teams (Leiter), sonst 0 (gebucht wird in der Liga).
+  //  - eventPlatz: Platz 1 bis N (Runden vor Zeit, staffelGrossErgebnis); ligaPunkte nur bei 16 und 20 Teams (Leiter), sonst 0 (gebucht wird in der Liga).
   //  - Boxscore-wert: Rangpunkte unter ALLEN Laeufern des Rennens (16k Laeufer), auf die Skala eines Vierer-Pods (4k Laeufer) abgebildet
   //    (Quantil), weil die Spieler-PP-Referenz (`bahn-pod-referenz.json`) aus Vierer-Rennen stammt. Eigene Referenz fuer „gross“ ist noch nicht gezogen.
   function spieleStaffelGross(teams,saat,platzJeTeam,optionen){
@@ -93738,7 +94276,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // public/mockups/staffel-varianten-15-12.html (Reiter D, ?v=D, &karte=1 zeigt die ganze Welt), Motor: 84-02.
   //
   // NUR ANZEIGE. Dieses Modul liest den Zustand des Motors aus 84-02 (S.teams, S.laeufer, S.kurs, S.ereignisse) und zeichnet ihn als
-  // 2D-ISOMETRISCHE Arena: 2 bis 20 Teams (heute 16) auf dem Rundkurs im Wuestenpfad, gemalter Boden mit Hoehen, gemalter Weg als Band, Wechselgasse
+  // 2D-ISOMETRISCHE Arena: 2 bis 20 Teams (heute 16) auf dem Rundkurs in einem Gebiet des Zeitfahr-Baukastens (je Spiel aus der Saat, s. sgzGebietWaehlen), gemalter Boden mit Hoehen, gemalter Weg als Band, Wechselgasse
   // (Flaeche, Pfeile, Querlinien), Start/Ziel-Linie als Schachbrett mit Toren, Zuschauer, Requisiten, Schatten, Stab, Schilder nur fuer
   // Stabtraeger, "n Runde(n) zurueck" an Ueberrundeten, wartende Laeufer in der Gasse ohne Schild. Weder Wertung noch Rechnung: kein rr(),
   // kein Zufall des Spiels (die Kulisse nutzt einen festen Hash), kein neues Feld an Laeufer-/Spielerobjekten (die Anzeige-Erinnerung
@@ -93781,6 +94319,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     HALB:24, PPT:20, NX:98, NY:78, versatz:Object.freeze([6,8]), saat:53, dichte:440, hMax:20, bodenK:640,
     // Figur: G (Massstab der Engine-Figur, Koerper 52 Punkte hoch bei G=1) je Zoom; Gang: Meter je Zyklus (17 Bilder; Mockup 5,6 Bilder je Meter)
     figG:1.06, schritt:3.04,
+    // Start/Ziel-Tor: Anteil der Gassenbreite (0,6 = Pfeiler innerhalb der Gasse, Wartende am Rand bleiben frei; PM-Sichtung 18.12.: volle Breite war zu wuchtig)
+    torMass:0.6,
     // Kamera (Zoom in Bildpunkten je Iso-Einheit, bei 1080 Zeilen Hoehe; skaliert mit der Hoehe)
     zMin:0.95, zMax:2.1, gruppeM:18, tauPos:0.5, tauZoomEin:1.2, tauZoomAus:0.55, kamDt:1/30,
     // Kontakt-Fokus: schneller, weicher Schwenk zu einem Kontakt ausserhalb des Bildes, danach zurueck zur Spitzengruppe
@@ -93813,17 +94353,35 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // ---- Bilder ------------------------------------------------------------------------------------------------------------------
   const sgzBilder=Object.create(null);
   let sgzOffen=0;
-  function sgzLade(key,pfad){
+  // Die Bilder liegen je Gebiet unter "<gebiet>:<name>" (ein Spiel im Frostpass, das naechste im Wuestenpfad: kein Mischen der Zwischenspeicher).
+  const sgzKey=(k)=>(sgz.gebiet?sgz.gebiet.id:"")+":"+k;
+  function sgzLade(key0,pfad){
+    const key=sgzKey(key0);
     if(sgzBilder[key])return;
     const im=new Image(); sgzOffen++;
     im.onload=()=>{ sgzOffen--; };
     im.onerror=()=>{ sgzOffen--; im.fehlt=true; };
     im.src=SGZ_BASIS+pfad; sgzBilder[key]=im;
   }
-  const sgzB=(k)=>{ const im=sgzBilder[k]; return im&&im.naturalWidth?im:null; };
-  function sgzBilderStart(){
-    sgzLade("boden","welten/zf-wuestenpfad/boden.png"); sgzLade("weg","welten/zf-wuestenpfad/weg.png");
-    for(const n of SGZ_REQ){ sgzLade("r_"+n,"welten/zf-requisiten/wuestenpfad/"+n+".png"); sgzLade("r_"+n+"_schatten","welten/zf-requisiten/wuestenpfad/"+n+"_schatten.png"); }
+  const sgzB=(k)=>{ const im=sgzBilder[sgzKey(k)]; return im&&im.naturalWidth?im:null; };
+  // GEBIET JE SPIEL (18.12.): das Gebiet wird aus der Saat des Rennens gewaehlt, aus dem Baukasten des Zeitfahrens (ZFH_GEBIET, 61-09). Zur Wahl stehen alle Gebiete mit
+  // fertig zugeschnittenem Boden und Wegstreifen (boden, c_v1, streifenZ0 = 0; der Hoellenschlund liest seinen Weg aus einem groesseren Bild und bleibt der Zeitfahr-Welt vorbehalten).
+  // Ein neues Gebiet im Baukasten laeuft damit ohne Aenderung hier mit. Nur Anzeige: kein rr(), nichts am Motor, nichts an der Wertung.
+  function sgzGebietListe(){
+    const aus=[]; if(typeof ZFH_GEBIET==="undefined")return aus;
+    for(const id of Object.keys(ZFH_GEBIET)){ const g=ZFH_GEBIET[id], b=g&&g.bilder; if(b&&b.boden&&b.c_v1&&!g.streifenZ0)aus.push(id); }
+    return aus;
+  }
+  function sgzGebietWaehlen(saat){
+    const liste=sgzGebietListe(); if(!liste.length)return null;
+    const id=liste[Math.min(liste.length-1,Math.floor(sgzHash2(normalisiereSaat(saat==null?1:saat)|0,11,5)*liste.length))], g=ZFH_GEBIET[id];
+    return {id,b:g.bilder,fuss:g.fuss||{},torBreit:g.torBreit||null};
+  }
+  function sgzBilderStart(saat){
+    sgz.gebiet=sgzGebietWaehlen(saat); const G=sgz.gebiet; if(!G)return;
+    sgzLade("boden",G.b.boden); sgzLade("weg",G.b.c_v1);
+    for(const n of SGZ_REQ){ if(!G.b["r_"+n])continue; sgzLade("r_"+n,G.b["r_"+n]); if(G.b["r_"+n+"_s"])sgzLade("r_"+n+"_schatten",G.b["r_"+n+"_s"]); }
+    if(G.torBreit&&G.b[G.torBreit])sgzLade("tor8",G.b[G.torBreit]);
   }
 
   // Texturdreieck (wie im Mockup und der Rundfahrt): bildet ein Dreieck der Textur affin auf ein Dreieck im Bild ab, `exp` Punkte Rand gegen Fugen.
@@ -93841,8 +94399,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Kopie des Mockup-Aufbaus (baueWelt, Variante D): gemalter Boden (gespiegelte Kacheln, Flecken), dunkler Saum am Weg, gemalter Weg als Band,
   // Markierungen (Wechselgasse, Start/Ziel), Licht und Schatten aus der Hoehe, schraege Draufsicht mit Hoehen als Dreiecksnetz, Requisiten.
   // Welt = Motorkoordinaten + versatz (das Mockup legt den Kurs um (6|8) in die Welt).
-  function sgzWeltBauen(kurs){
-    const NX=SGZ.NX,NY=SGZ.NY,PPT=SGZ.PPT,HALB=SGZ.HALB,TW=NX*PPT,TH=NY*PPT,rnd=sgzMul(SGZ.saat),OFF=SGZ.versatz,len=kurs.laenge;
+  function sgzWeltBauen(kurs,saat){
+    const NX=SGZ.NX,NY=SGZ.NY,PPT=SGZ.PPT,HALB=SGZ.HALB,TW=NX*PPT,TH=NY*PPT,rnd=sgzMul((SGZ.saat+Math.imul((saat==null?0:normalisiereSaat(saat))|0,-1640531535))|0),OFF=SGZ.versatz,len=kurs.laenge;   // Saat des Rennens: Streuung von Boden, Flecken und Requisiten je Spiel (Anzeige, kein rr())
     const rp=(s)=>{ const p=kurs.punktBei(s); return {x:p.x+OFF[0],y:p.y+OFF[1],tx:p.tx,ty:p.ty}; };
     const hw=(s)=>kurs.breiteBei(s);
     const T=sgzLw(TW,TH), g=T.getContext("2d"); g.imageSmoothingEnabled=false;
@@ -93893,25 +94451,30 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const anRoute=(s,d)=>{ const r=rp(s); return {x:r.x-r.ty*d,y:r.y+r.tx*d}; };
     const nah=(x,y,ab)=>{ for(let s=0;s<len;s+=1){ const r=rp(s); if(Math.hypot(r.x-x,r.y-y)<hw(s)+ab)return true; } return false; };
     const props=[];
-    for(let i=0;i<SGZ.dichte;i++){
-      const x=3+rnd()*(NX-6),y=3+rnd()*(NY-6); let q=rnd(),nm=SGZ_PROPS[0][0]; for(const [n,w] of SGZ_PROPS){ if(q<w){ nm=n; break; } q-=w; }
+    const verf=SGZ_PROPS.filter(([n])=>sgzB("r_"+n)), wSum=verf.reduce((a,[,w])=>a+w,0)||1;   // nur Requisiten, die das Gebiet hat (Gewichte neu auf 1 gerechnet)
+    for(let i=0;i<SGZ.dichte&&verf.length;i++){
+      const x=3+rnd()*(NX-6),y=3+rnd()*(NY-6); let q=rnd()*wSum,nm=verf[0][0]; for(const [n,w] of verf){ if(q<w){ nm=n; break; } q-=w; }
       if(nah(x,y,nm.startsWith("gruppe")?4.2:2.4))continue; props.push({k:"r_"+nm,x,y});
     }
     const lS=kurs.linieS, gV=kurs.gasse.von, gB=kurs.gasse.bis;
-    const fest=(k,s,d,sk)=>{ const p=anRoute(s,d); props.push({k:"r_"+k,x:p.x,y:p.y,sk}); };
-    // Tore: je ein Steintor mit Banner links und rechts der Start/Ziel-Linie, dazu Anfang und Ende der Wechselgasse auf der Aussenseite, zwei Wegmarken
-    fest("bergwertung",lS,-(hw(lS)+1.9)); fest("bergwertung",lS,hw(lS)+1.9);
+    const fest=(k,s,d,sk)=>{ if(!sgzB("r_"+k))return; const p=anRoute(s,d); props.push({k:"r_"+k,x:p.x,y:p.y,sk}); };
+    // Start/Ziel-Linie: das breite Tor des Zeitfahrens (r_tor8: zwei Pfeiler, Balken, Fahne, im Stil des Gebiets) quer ueber die ganze Gasse. Das Bild ist fuer einen Weg entlang der y-Achse
+    // gemalt, laeuft der Kurs entlang x, wird es gespiegelt (wie im Zeitfahren). Massstab: Pfeilerabstand (rund 0,74 der Bildbreite) = SGZ.torMass x (Gasse plus je 1 m). Fehlt das Bild, stehen die zwei Steinpfosten wie bisher.
+    { const tor=sgzB("tor8"), G=sgz.gebiet;
+      if(tor&&G&&G.fuss[G.torBreit]){ const p=anRoute(lS,0), r=rp(lS); props.push({k:"tor8",x:p.x,y:p.y,sk:SGZ.torMass*(2*(hw(lS)+1)*HALB)/(0.74*tor.naturalWidth),fuss:G.fuss[G.torBreit],spiegel:Math.abs(r.tx)>=Math.abs(r.ty)}); }
+      else { fest("bergwertung",lS,-(hw(lS)+1.9)); fest("bergwertung",lS,hw(lS)+1.9); } }
+    // Anfang und Ende der Wechselgasse auf der Aussenseite, zwei Wegmarken
     fest("bergwertung",gV,-(hw(gV)+1.9)); fest("bergwertung",gB,-(hw(gB)+1.9));
     fest("gipfel",lS-30,-(hw(lS-30)+1.4)); fest("gipfel",lS+42,-(hw(lS+42)+1.4));
     const crowd=(s0,s1,seite)=>{ for(let s=s0;s<=s1;s+=1.7){ const jit=sgzHash2(Math.round(s*10),7,3),p=anRoute(s,seite*(hw(s)+2.5+jit*1.6)); props.push({k:"r_zuschauer",x:p.x,y:p.y}); } };
-    crowd(lS-17,lS+27,-1); crowd(lS-17,lS+27,1); crowd(lS-44,lS-19,1); crowd(lS+30,lS+48,1);
+    if(sgzB("r_zuschauer")){ crowd(lS-17,lS+27,-1); crowd(lS-17,lS+27,1); crowd(lS-44,lS-19,1); crowd(lS+30,lS+48,1); }   // Gebiete ohne Zuschauerbild (Moorwald) bleiben leer
     for(const p of props){ p.z=sgzH(p.x,p.y); p.t=p.x+p.y; }
     props.sort((a,b)=>a.t-b.t);
     return {W:Wc,AX0,AY0,AW,AH,props,kurs};
   }
 
   // ---- ZUSTAND DES ZEICHNERS ------------------------------------------------------------------------------------------------------
-  const sgz={S:null,cv:null,c:null,cw:0,ch:0,dpr:1,welt:null,kam:{x:0,y:0,z:1,init:false},karte:false,engine:false,ohneZeichnen:false,zk:1,uText:0,raf:0,auto:false,tempo:1,letzteMs:0,kamAcc:0,
+  const sgz={gebiet:null,S:null,cv:null,c:null,cw:0,ch:0,dpr:1,welt:null,kam:{x:0,y:0,z:1,init:false},karte:false,engine:false,ohneZeichnen:false,zk:1,uText:0,raf:0,auto:false,tempo:1,letzteMs:0,kamAcc:0,
     figuren:new Map(),meta:[],rec:null,nextRec:0,zurueck:null,stempel:true,fps:{n:0,summeMs:0,maxMs:0,abstand:[],t0:0,ab:{}},evPos:0,evAktiv:[],
     fontJetzt:"",schildLage:new Map(),breiten:new Map(),vignette:null,schattenBild:null,fehlerGemeldet:false,fokus:null,kamEv:0,tFrame:0,spurDt:SGZ.spurDt,laeufer:new Map(),teamNr:new Map(),anzeige:null};
 
@@ -94142,6 +94705,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(const o of L){
       if(o.p){
         const im=sgzB(o.p.k); if(!im)continue; const z=Zm*(o.p.sk||1), sc=sgzB(o.p.k+"_schatten");
+        if(o.p.fuss){   // Tor: Fusspunkt aus dem Baukasten (Mitte zwischen den Pfeilern), ggf. gespiegelt
+          const fw=Math.round(im.naturalWidth*z), fh=Math.round(im.naturalHeight*z), fy=Math.round(o.y-o.p.fuss[1]*z);
+          if(o.p.spiegel){ c.save(); c.translate(Math.round(o.x),0); c.scale(-1,1); c.drawImage(im,-Math.round(o.p.fuss[0]*z),fy,fw,fh); c.restore(); }
+          else c.drawImage(im,Math.round(o.x-o.p.fuss[0]*z),fy,fw,fh);
+          continue;
+        }
         if(sc){ c.globalAlpha=.55; c.drawImage(sc,Math.round(o.x-sc.naturalWidth/2*z),Math.round(o.y-sc.naturalHeight/2*z),Math.round(sc.naturalWidth*z),Math.round(sc.naturalHeight*z)); c.globalAlpha=1; }
         c.drawImage(im,Math.round(o.x-im.naturalWidth/2*z),Math.round(o.y-(im.naturalHeight-3)*z),Math.round(im.naturalWidth*z),Math.round(im.naturalHeight*z));
         continue;
@@ -94304,14 +94873,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     document.body.appendChild(cv); s.cv=cv; sgzGroesse();
     s.fenster=()=>{ sgzGroesse(); if(!s.auto||s.pause)sgzBildZeichnen(); }; window.addEventListener("resize",s.fenster);
     // Bilder laden und warten: Boden, Weg, Requisiten, alle Figuren dieses Rennens
-    sgzBilderStart();
+    sgzBilderStart(S.saat);
     const namen=[...new Set(S.laeufer.map(u=>u.n))];
     if(typeof pixelFigurLaden==="function")for(const n of namen)pixelFigurLaden(n);
     const frist=Date.now()+(o.warteMs||40000);
     await new Promise((fertig)=>{ const pruef=()=>{ const figurenDa=typeof pixelFigurGeladen!=="function"||namen.every(n=>pixelFigurGeladen(n)); if((sgzOffen<=0&&figurenDa)||Date.now()>frist||!s.S)fertig(); else setTimeout(pruef,50); }; pruef(); });
     if(!s.S)return null;
     if(!sgzB("boden")||!sgzB("weg"))throw new Error("staffelGross.zeigen: Boden-/Wegbild nicht geladen.");
-    s.welt=sgzWeltBauen(S.kurs);
+    s.welt=sgzWeltBauen(S.kurs,S.saat);
     // Scheibe 3: Anzeige (Rangturm, Karte, Chips) und Regie-Kamera; `anzeige:false` schaltet sie ab (Scheibe-2-Kamera)
     s.anzeige=(o.anzeige!==false&&typeof sgaStart==="function")?sgaStart(o,S):null;
     sgzKameraSchritt(SGZ.kamDt);
@@ -94358,7 +94927,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(art!=="uebergabe"){ ev.kameraAbS=+(SGR.meldeVerzugS+0.35).toFixed(2); ev.dauerAnzS=+(SGR.meldeVerzugS+2.0).toFixed(2); }
       ereignisse.push(ev);
     }
-    return {saat:rec.saat,kontakt:"ellbogen",iso:true,welt:"wuestenpfad",gemalt:true,ds:1,blickStufen:8,blickGemischt:true,bildB:s.cw,bildH:s.ch,ereignisse,bilder};
+    return {saat:rec.saat,kontakt:"ellbogen",iso:true,welt:(sgz.gebiet&&sgz.gebiet.id)||"wuestenpfad",gemalt:true,ds:1,blickStufen:8,blickGemischt:true,bildB:s.cw,bildH:s.ch,ereignisse,bilder};
   }
 
   // ---- ANSCHLUSS B1 (18.12.): das Liga-Rennen in der NORMALEN Arena -------------------------------------------------------------------------------
@@ -94390,7 +94959,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const eigen=Number.isInteger(pod.eigeneSeite)&&pod.eigeneSeite>=0&&pod.eigeneSeite<N?pod.eigeneSeite:null;
     const namen=[...new Set(S.laeufer.map(u=>u.n))];
     sgzAn={kader,pod,S,eigen,namen,ohneWelt:false,t0:Date.now(),hudT:0,feedPos:0,kaderTeams:[eigen==null?0:eigen,1],leiste:null,bildT:0};
-    sgzBilderStart();
+    sgzBilderStart(S.saat);
     if(typeof pixelFigurLaden==="function")for(const n of namen)pixelFigurLaden(n);
     { const bh=document.getElementById("bahnHud"); if(bh)bh.hidden=true; }   // das Zwei-Team-Panel der Vier-Team-Staffel passt hier nicht
     s.anzeige=(typeof sgaStart==="function")?sgaStart({eigenesTeam:eigen},S):null;
@@ -94413,7 +94982,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const figurenDa=typeof pixelGrundGeladen!=="function"||a.namen.every(n=>pixelGrundGeladen(n));   // die Grundpose genuegt zum Start (wie der Anpfiff-Gate), Streifen kommen nach
     if((sgzOffen>0||!figurenDa)&&Date.now()-a.t0<40000)return false;
     if(!sgzB("boden")||!sgzB("weg")){ a.ohneWelt=true; return true; }
-    try{ s.welt=sgzWeltBauen(a.S.kurs); }catch(e){ a.ohneWelt=true; try{ console.warn("Staffel Welt: "+(e&&e.stack||e)); }catch(x){} }
+    try{ s.welt=sgzWeltBauen(a.S.kurs,a.S.saat); }catch(e){ a.ohneWelt=true; try{ console.warn("Staffel Welt: "+(e&&e.stack||e)); }catch(x){} }
     return true;
   }
   function sgzAnschlussZeichnen(){
@@ -94587,7 +95156,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     staffelGrossAnzeigeStand:()=>{
       if(!sgzAnschlussAktiv())return null;
       const a=sgzAn, S=a.S, h=staffelGrossHudDaten(S,{namen:sgz.meta.map(m=>m.name),farben:sgz.meta.map(m=>m.farbe)});
-      return {t:+S.t.toFixed(3),fertig:!!S.fertig,done:!!done,N:S.N,laeufer:S.laeufer.length,eigeneSeite:a.eigen,welt:!!sgz.welt,ohneWelt:!!a.ohneWelt,
+      return {t:+S.t.toFixed(3),fertig:!!S.fertig,done:!!done,N:S.N,laeufer:S.laeufer.length,eigeneSeite:a.eigen,welt:!!sgz.welt,gebiet:(sgz.gebiet&&sgz.gebiet.id)||null,ohneWelt:!!a.ohneWelt,
         kaderTeams:a.kaderTeams.slice(),rangturm:sga.aktiv?sga.zeilen.length:0,zoomFaktor:sgz.zk,
         teams:h.pod.teams.map(t=>({seite:t.seite,name:t.name,platz:t.platz,anzeige:t.anzeige,ligaVorschau:t.ligaVorschau,bilanz:t.bilanz,liga:t.liga}))};
     },
@@ -96948,7 +97517,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const wert=M.wert();
       const namen=M.namen();
       const boxscore=namen.map(n=>({name:n,wert:wert[n]??0}));
-      const summe=(s)=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0);
+      // SHOWCASE DOPPELBUEHNE (S2): die Publikum-Gunst (showcaseSeitenSumme); ohne Doppelbuehne dieselbe Summe der Acts wie vorher.
+      const summe=(s)=>BUEHNE_ART[bd].showcase?showcaseSeitenSumme(s):TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0);
       const seiten=[summe(0),summe(1)];
       // WERTUNGSMODUS (28.11.): Solo-Duelle -- gewonnene Paarungen Platz 1 gegen Platz 1 usw. (wmBuehneStand()).
       if(wmAnders(bd)){ const st=wmBuehneStand(); seiten[0]=st.a; seiten[1]=st.b; }

@@ -79,7 +79,7 @@ describe("Startseite modern: Entscheidungen des PM", () => {
 
   it("Disziplin-Kacheln sind nach Kaderstärke-Rang sortiert, Duellpunkte klein dazu", () => {
     expect(LOGIK).toContain("(a.rang ?? 999) - (b.rang ?? 999)");
-    expect(MARKUP).toContain("`${d.punkte} / ${d.moeglich} Pkt`");
+    expect(MARKUP).toContain("`${formatPunkte(d.punkte)} / ${formatPunkte(d.moeglich)} Pkt`");
   });
 
   it("Papierform-Schwellen 55 / 45 Prozent", () => {

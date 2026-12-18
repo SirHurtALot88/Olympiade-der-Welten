@@ -4822,6 +4822,10 @@ export type SeasonState = {
   kiDraftClaudeHinweis?: { art: "deckel"; monat: string; ausgegebenUsd: number; deckelUsd: number; gesetztAm: string } | null;
   /** KI_DRAFT_CLAUDE (18.12., lib/resolve/ki-draft-claude.ts): Wechselliste der laufenden Saison; Standard alt (aus). */
   kiDraftClaude?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** START_VERTRAUEN (18.12., lib/resolve/start-vertrauen.ts): Wechselliste der laufenden Saison. */
+  startVertrauen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SHOWCASE_REGEL (18.12., lib/resolve/showcase-regel.ts): Wechselliste der laufenden Saison. */
+  showcaseRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** STAFFEL_FORMAT (18.12., lib/resolve/staffel-format.ts): Wechselliste der laufenden Saison; "gross" = ein Rennen je Liga mit 16 Teams, Standard "alt". */
   staffelFormat?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "gross" }> } | null;
   /** PUSTE_REGEL (18.12., lib/resolve/puste-regel.ts): Wechselliste der laufenden Saison; Standard alt (aus), Schalter OLY_PUSTE. */

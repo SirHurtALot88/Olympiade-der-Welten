@@ -241,6 +241,19 @@ export type HudMotorStand = {
   gewichthebenFormat?: "schicht";
   /** Football (30.11.): "goalline", wenn der Spieltag als Goal-Line-Stand laeuft. */
   footballFormat?: "goalline";
+  /**
+   * Showcase, Doppelbuehne (Nachbesserung S2, 18.12.): Lesestand fuer das Kopfband, aus showcaseGunstStand/showcaseDoppelStand (Motor 46-07 `showcaseHudBlock`), dieselbe Quelle wie Kopf, Zwischenstand und Buchung.
+   * Eine Runde je Act-Paar (so viele wie die groesste Teamgroesse, 2 bis 6); `gunst` je Runde nur ueber bereits gezeigte Durchgaenge, `null` solange die Runde nicht begonnen hat. Fehlt ausserhalb der Doppelbuehne.
+   */
+  showcase?: {
+    runde: number;
+    rundenZahl: number;
+    runden: Array<{ r: number; status: "offen" | "live" | "fertig"; heim: string | null; gast: string | null; gunst: [number, number] | null; sieger: 0 | 1 | null; ensemble: [number, number] }>;
+    /** Gunst-Summe beider Seiten (gerundet, wie der Seitenstand im Modus Team-Score). */
+    gunst: [number, number];
+    /** Gewonnene Runden (Gleichstand einer Runde = ½), wie der Seitenstand im Modus Solo-Duelle. */
+    rundenSiege: [number, number];
+  } | null;
   /** Football-Goal-Line-Stand (30.11.): Serie, Versuch, Yards bis zur Linie, Laeufer, Touchdowns je Seite (nur im Format). */
   goalline?: { serie: number; serien: number; versuch: number; versuche: number; seite: number; yards: number; laeufer: string; td: [number, number] } | null;
 };
@@ -550,13 +563,17 @@ export type HudWertungsMass = {
   satz: string;
   /** Was ein schwacher Spieler kostet (dieselbe Zeile wie in der Einsatzliste, `wertungsModusAnzeige().folge`); bei Gruppen leer. */
   folge: string;
+  /** Lange Erklaerung nur als Hover (Etikett und Satz); ohne sie ist der Hover `satz` + `folge`. Doppelbuehne des Showcase (S2): der Satz im Band ist kurz. */
+  erklaerung?: string;
 };
 
 /** Das Wertungsmass-Band aus DERSELBEN Quelle wie Einsatzliste und Banner (`wertungsModusAnzeige`). */
 export function hudWertungsMass(...a: Parameters<typeof hudWertungsMassKern>): HudWertungsMass {
-  const [disciplineId, modus, playerCount, istPod, , , tdmSerie] = a;
+  const [disciplineId, modus, playerCount, istPod, , formatVariante, tdmSerie] = a;
   const kern = hudWertungsMassKern(...a);
   if (istPod) return { ...kern, folge: "" };
+  // Doppelbuehne (S2): kein Duell-Paarungs-Satz („Starke gleichen einen schwachen Spieler aus“), die Erklaerung steht im Hover
+  if (disciplineId === "showcase" && formatVariante === "doppel") return { ...kern, folge: "" };
   const m = modus ?? WERTUNGS_MODUS_TABELLE[disciplineId]?.heute ?? null;
   return { ...kern, folge: wertungsModusAnzeige(disciplineId, m, playerCount, tdmSerie)?.folge ?? "" };
 }
@@ -569,7 +586,7 @@ function hudWertungsMassKern(
   /** Hockey (29.11.): "shootout" -> der Satz des Shootouts (Mockup public/mockups/hockey-shootout-29-11.html). */
   hockeyModus?: "shootout" | null,
   /** Format-Variante des Spiels (29.11.): "dreier" (Basketball) bzw. "schicht" (Gewichtheben) -> der Satz dieses Formats. */
-  formatVariante?: "dreier" | "schicht" | "goalline" | null,
+  formatVariante?: "dreier" | "schicht" | "goalline" | "doppel" | null,
   /** TDM (05.12.): `false` = Einzelgefecht statt Serie, `"respawn"` = Format Respawn (13.12.; `tdmSerieFuer`). */
   tdmSerie?: boolean | "respawn" | null,
 ): Omit<HudWertungsMass, "folge"> {
@@ -579,6 +596,21 @@ function hudWertungsMassKern(
           satz: "Dreier-Shootout: Slot gegen Slot nach Treffer-Punkten in 30 Sekunden, über alle Durchgänge. Gleich viele gewonnene Duelle = Unentschieden." }
       : { art: "summe", zeichen: "Σ", marke: "Team-Score",
           satz: "Dreier-Shootout: alle Treffer-Punkte zählen zusammen (Ball 1, Moneyball 2, tiefer Ball 3). Die Wurfgüte zählt nicht fürs Ergebnis. Gleiche Summe = Unentschieden." };
+  }
+  if (disciplineId === "showcase" && formatVariante === "doppel") {
+    // Doppelbuehne (S2): ernstes Etikett, kurzer Satz im Band, die Erklaerung nur als Hover (Spielvokabular wie lib/resolve/showcase-regel.ts)
+    const solo = modus === "solo";
+    return {
+      art: "summe",
+      zeichen: "2×",
+      marke: "Doppelbühne · Publikum-Gunst",
+      satz: "Je Runde ein Act pro Team gleichzeitig · das Ensemble verstärkt",
+      erklaerung:
+        "Je Runde steht von jedem Team ein Act gleichzeitig auf der Bühne (Heim links, Gast rechts). Das Publikum vergibt Gunst nach der Leistung der Acts; das Ensemble der übrigen Teammitglieder verstärkt seinen Act um höchstens 8 %, die Helfer warten bereit. " +
+        (solo
+          ? "Gewertet werden Solo-Duelle: je Runde gewinnt das Team mit der höheren Gunst, ein Gleichstand zählt ½. Der Spielstand oben sind die gewonnenen Runden."
+          : "Gewertet wird der Team-Score: die Gunst aller Runden zählt zusammen. Der Spielstand oben ist die Gunst-Summe, gleiche Summe = Unentschieden."),
+    };
   }
   if (disciplineId === "gewichtheben" && formatVariante === "schicht") {
     return modus === "team"
