@@ -29,6 +29,7 @@ import {
   kiKreditAnfragenFuerGeber,
 } from "@/lib/finance/ki-kredit-anfrage-lesen";
 import { klemmeMoral, moralStufe } from "@/lib/morale/moral-anzeige";
+import { buildKiDraftClaudeDeckelMeldung } from "@/lib/foundation/inbox-ki-draft-claude";
 import { scoutAuftraegeAktivFuer, scoutAuftragStand } from "@/lib/scouting/scout-auftraege";
 import { scoutGeruchtText } from "@/lib/scouting/scout-geruechte-text";
 
@@ -303,6 +304,7 @@ export function buildScoutGeruechtMeldungen(input: NeueMeldungenInput): GameInbo
 export function buildNeueMeldungenFuerTeam(input: NeueMeldungenInput): GameInboxItem[] {
   if (input.controlMode !== "manual") return [];
   return [
+    ...buildKiDraftClaudeDeckelMeldung(input),
     ...buildWiederEinsetzbarMeldungen(input),
     ...buildMoralGekippt(input),
     ...buildVorstandFreigabeMeldung(input),
