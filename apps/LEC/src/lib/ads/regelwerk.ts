@@ -1,5 +1,6 @@
 import { adCap, BASE_AD_TEMPO, BRAKE_SHARE, daysBetween, MIN_DAYS_BETWEEN_CHANGES, RATE_MAX, RATE_MIN, SWEET_LOCK_DAYS, SWEET_REASON } from "./step";
 import { dayKey } from "../orders/days";
+import { abverkaufMindestsatz } from "./abverkaufMindestsatz";
 import type { RateEntry } from "./rates";
 
 /**
@@ -393,6 +394,19 @@ export interface RundenKontext {
   grundgroesse?: Grundgroesse;
 }
 
+/**
+ * Testballon (Chris, 18.12.2026): Artikel, die er zum Abverkauf auf 3,99 € gesetzt hat, teils mit von Hand auf 15 bis 20 % gestelltem Anzeigensatz,
+ * darf das Regelwerk nicht verändern (weder senken noch anheben). Erkannt an: Artikel der Ladenhüter-Werbung (bis zu deren Ende), Angebotspreis 3,99 €
+ * oder ein von Hand gesetzter Satz ab 15 %.
+ */
+export const TESTBALLON_PREIS = 3.99;
+export const TESTBALLON_HANDSATZ_AB = 15;
+export function istTestballon(a: Pick<RegelArtikel, "articleId" | "price">, letzter: RateEntry | null, heute: string): boolean {
+  if (abverkaufMindestsatz(a.articleId, heute) !== null) return true;
+  if (a.price !== null && Math.abs(a.price - TESTBALLON_PREIS) < 0.005) return true;
+  return !!letzter && letzter.source === "hand" && letzter.rate >= TESTBALLON_HANDSATZ_AB - 1e-9;
+}
+
 export const chargeFuer = (rundenDatum: string): string => `${RUNDE_PREFIX}${rundenDatum}`;
 
 /** Letzter Eintrag, sein Tag und der Sweetspot-Sperrtag aus dem Verlauf eines Artikels (ältester zuerst). */
@@ -454,6 +468,7 @@ export function planeRunde(heute: string, artikel: RegelArtikel[], verlauf: Map<
     const warten = (grund: string) => mk("warten", rate, grund);
 
     if (a.inTest) { out.push(halten("Test läuft, Satz bleibt")); continue; }
+    if (istTestballon(a, st.letzter, heute)) { out.push(halten("Testballon (Abverkauf 3,99 € / Handsatz ab 15 %): Satz bleibt, das Regelwerk fasst ihn nicht an")); continue; }
     if (!a.active || !(a.stock !== null && a.stock > 0)) { out.push(halten(!a.active ? "Angebot nicht aktiv" : "kein Bestand")); continue; }
 
     // 2. Obergrenze: Gebühr frisst zu viel DB.

@@ -347,3 +347,25 @@ describe("Neue Stufung: organische Impressions und Verkaufstempo (Chris, 18.12.2
     }
   });
 });
+
+describe("Testballon: Abverkauf 3,99 € und Handsätze ab 15 % bleiben unberührt (Chris, 18.12.2026)", () => {
+  const renner = { organicSold: 0, adSold: 6, organicImpressions: 0, adImpressions: 9000 };
+  const grund = "Testballon (Abverkauf 3,99 € / Handsatz ab 15 %): Satz bleibt, das Regelwerk fasst ihn nicht an";
+  it("Angebotspreis 3,99 €: halten, auch wenn der Satz weit über der Spanne liegt", () => {
+    const h = verlaufOf(entry({ rate: 20, since: "2026-12-10", source: "hand" }));
+    for (const g of ["impressionen", "verkaeufe"] as const) {
+      const v = planeRunde("2026-12-14", [art({ ...renner, price: 3.99, dbBeforeAds: 2 })], h, { grundgroesse: g }).vorschlaege[0];
+      expect(v).toMatchObject({ aktion: "halten", rate: 20, neuerSatz: 20, grund });
+    }
+  });
+  it("von Hand gesetzter Satz ab 15 %: halten, auch bei anderem Preis", () => {
+    const h = verlaufOf(entry({ rate: 15, since: "2026-12-10", source: "hand" }));
+    expect(planeRunde("2026-12-14", [art({ ...renner })], h).vorschlaege[0]).toMatchObject({ aktion: "halten", neuerSatz: 15, grund });
+  });
+  it("Ladenhüter-Werbung (ABVERKAUF_ARTIKEL) und Ladenhüter mit Satz < 15 %: Artikel der Liste bleiben, andere nicht betroffen", () => {
+    const id = "cms2ttwds00267dqa1g3b9na4";
+    expect(planeRunde("2026-12-14", [art({ ...renner, articleId: id })], new Map()).vorschlaege[0]).toMatchObject({ aktion: "halten", grund });
+    // ein normaler Renner mit Regel-Satz 9 % wird weiter behandelt
+    expect(planeRunde("2026-12-14", [art({ ...renner })], new Map()).vorschlaege[0].aktion).toBe("senken");
+  });
+});
