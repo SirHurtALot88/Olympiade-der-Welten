@@ -652,7 +652,7 @@ export default function TeamModern(props: TeamModernProps) {
         merken={props.onToggleTeamMerken ? { gemerkt: Boolean(props.teamGemerkt), name: selectedTeam.name, onToggle: props.onToggleTeamMerken } : null}
         kennzahlen={
           <div className="tsm-kpis" data-testid="team-kennzahlen">
-            <div title="Kaderstärke = Mittel der besten 6 je Disziplin, Rang in der eigenen Liga, klein gegen alle 32 Teams (Rang 1 ist der beste)">
+            <div title="Kaderstärke = Mittel der besten 6 je Disziplin, Rang in der eigenen Liga, klein gegen alle Teams (Rang 1 ist der beste)">
               <small>Kaderstärke</small>
               <strong className="bc-t">{meinLiga ? `${meinLiga.totalRank}.` : "—"}</strong>
               <span className="bc-t">

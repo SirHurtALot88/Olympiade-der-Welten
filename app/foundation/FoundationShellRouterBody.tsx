@@ -873,7 +873,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           aria-label="Aktives Manager-Team"
           onChange={(event) => handleManagerTeamSelect(event.target.value)}
         >
-          <option value="__all_teams__">Alle 32 Teams anzeigen</option>
+          <option value="__all_teams__">Alle Teams anzeigen</option>
           {managerTeamOptions.map((team: Team) => (
             <option key={team.teamId} value={team.teamId}>
               {team.shortCode} · {team.name}

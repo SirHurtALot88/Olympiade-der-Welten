@@ -186,7 +186,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
   const [soT, setSoT] = useState<{ k: string; d: 1 | -1 }>({ k: "ges", d: 1 });
   const [soS, setSoS] = useState<{ k: SpielerSortSchluessel; d: 1 | -1 }>({ k: "eig", d: -1 });
 
-  const ligaName = liga === "alle" || eigeneLiga == null ? "alle 32" : `Liga ${liga === "eigene" ? eigeneLiga : 3 - eigeneLiga}`;
+  const ligaName = liga === "alle" || eigeneLiga == null ? `alle ${modell.teams.length}` : `Liga ${liga === "eigene" ? eigeneLiga : 3 - eigeneLiga}`;
   const inLiga = useMemo(() => ligaFilter(liga, eigenesTeam?.liga ?? null), [liga, eigenesTeam]);
   const spalten = useMemo(() => ranksSpalten(modell), [modell]);
   const discById = useMemo(() => new Map(modell.disziplinen.map((d) => [d.id, d] as const)), [modell.disziplinen]);
@@ -302,7 +302,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
             </button>
           </div>
           <span className="rk-sp" />
-          <LigaSeg liga={liga} setLiga={setLiga} eigeneLiga={eigeneLiga} onWechsel={() => setSelTeam(null)} />
+          <LigaSeg liga={liga} setLiga={setLiga} eigeneLiga={eigeneLiga} alle={modell.teams.length} onWechsel={() => setSelTeam(null)} />
         </div>
         <div className="rk-tl rk-mx">
           <div className="rk-thw">
@@ -584,7 +584,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
               Mein Kader
             </button>
           </div>
-          <LigaSeg liga={liga} setLiga={setLiga} eigeneLiga={eigeneLiga} />
+          <LigaSeg liga={liga} setLiga={setLiga} eigeneLiga={eigeneLiga} alle={modell.teams.length} />
         </div>
         <div className="rk-dzw" role="group" aria-label="Disziplin">
           <button type="button" className="ges" aria-pressed={dId == null} style={{ "--kc": "var(--bc-gold)" } as React.CSSProperties} onClick={() => { setDId(null); setSoS({ k: "eig", d: -1 }); }}>
@@ -815,7 +815,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
   );
 }
 
-function LigaSeg({ liga, setLiga, eigeneLiga, onWechsel }: { liga: RanksLiga; setLiga: (l: RanksLiga) => void; eigeneLiga: 1 | 2 | null; onWechsel?: () => void }) {
+function LigaSeg({ liga, setLiga, eigeneLiga, alle, onWechsel }: { liga: RanksLiga; setLiga: (l: RanksLiga) => void; eigeneLiga: 1 | 2 | null; alle: number; onWechsel?: () => void }) {
   if (eigeneLiga == null) return null;
   const wechsel = (l: RanksLiga) => {
     setLiga(l);
@@ -830,7 +830,7 @@ function LigaSeg({ liga, setLiga, eigeneLiga, onWechsel }: { liga: RanksLiga; se
         Liga {3 - eigeneLiga}
       </button>
       <button type="button" aria-pressed={liga === "alle"} onClick={() => wechsel("alle")}>
-        Alle 32
+        Alle {alle}
       </button>
     </div>
   );

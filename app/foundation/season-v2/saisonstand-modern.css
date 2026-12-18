@@ -152,6 +152,11 @@
   border-collapse: separate; border-spacing: 2px; width: 100%; font-size: 14px;
 }
 .ssm-matrix th, .ssm-matrix td { text-align: center; padding: 4px 3px; font-weight: 600; }
+/* Ab 17 Teams (20 je Liga): dichte Zeilen, damit die ganze Liga ohne Scrollen sichtbar bleibt. */
+.ssm-matrix--dicht { border-spacing: 2px 1px; }
+.ssm-matrix--dicht th, .ssm-matrix--dicht td { padding: 1px 3px; }
+.ssm-matrix--dicht tbody .ssm-wappen { width: 22px; height: 22px; }
+.ssm-matrix--dicht .ssm-team__name { font-size: 14px; }
 .ssm-matrix thead th { color: var(--bc-stumm); font-size: 11.5px; letter-spacing: 0.08em; position: sticky; top: 0; background: var(--bc-flaeche-1); z-index: 2; }
 .ssm-matrix thead tr:nth-child(2) th { top: 30px; }
 .ssm-matrix__team { text-align: left !important; position: sticky; left: 0; background: var(--bc-flaeche-1); z-index: 3; min-width: 52px; }
@@ -263,7 +268,10 @@
 @media (min-width: 1101px) {
   .ssm-arbeit { grid-template-columns: minmax(0, 1fr) clamp(372px, 26vw, 520px); }
 }
-.ssm-tabelle .bc-tbl__zeile { min-height: clamp(34px, calc((100vh - 400px) / 16), 46px); }
+/* 20 Teams je Liga (18.12.): die Zeilen teilen sich die Höhe, die der Körper hat (30 bis 46 px), statt auf 16 Zeilen gerechnet zu sein. */
+.ssm-tabelle .bc-tbl__koerper { display: flex; flex-direction: column; }
+.ssm-tabelle .bc-tbl__zeile { flex: 1 1 0; min-height: 30px; max-height: 46px; }
+.ssm-tabelle .ssm-wappen { width: clamp(22px, 2.4vh, 28px); height: clamp(22px, 2.4vh, 28px); }
 @media (min-width: 1101px) {
   /* Sichtprüfung 07.12. (Fund 5): die Seite füllt den Bildschirm unter dem Regieband und scrollt nicht mehr (vorher feste
      Arbeitshöhe 100vh - 215px: +141 px bei 1920, +151 bei 1710). Abzug: 32 px oben und 48 px unten am App-Rahmen, dazu das
