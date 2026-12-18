@@ -51,9 +51,18 @@ export const SCOUT_KURZBERICHT_MAX = 60;
 /** Stufen der verdeckten Stärken. */
 export const SCOUT_STAERKE_SCHWELLE = { solide: 55, stark: 65, spitze: 75 } as const;
 
-export function scoutAuftragStufe(buerostufe: number): ScoutAuftragStufe {
+/**
+ * SCOUT-TEMPO (Chris, 18.12.: „vielleicht muss man das Scouting auch nochmal verbessern, dass man mehr gescoutet bekommt“): mit dem Stempel
+ * `scoutTempo` „neu“ sichtet ein Auftrag je Spieltag mehr Spieler (Stufe 0 bis 5), Plätze, Gebühren und Reifen bleiben. Damit das Wissen
+ * nicht den Spielstand aufbläht, darf es auch mehr Kurzberichte je Team geben (`SCOUT_KURZBERICHT_MAX_NEU`).
+ */
+export const SCOUT_TEMPO_NEU: readonly number[] = [2, 3, 4, 5, 6, 8] as const;
+export const SCOUT_KURZBERICHT_MAX_NEU = 100;
+
+export function scoutAuftragStufe(buerostufe: number, tempoNeu = false): ScoutAuftragStufe {
   const index = Math.min(SCOUT_AUFTRAG_STUFEN.length - 1, Math.max(0, Math.floor(Number.isFinite(buerostufe) ? buerostufe : 0)));
-  return SCOUT_AUFTRAG_STUFEN[index]!;
+  const basis = SCOUT_AUFTRAG_STUFEN[index]!;
+  return tempoNeu ? { ...basis, tempo: SCOUT_TEMPO_NEU[index] ?? basis.tempo } : basis;
 }
 
 /** Gebühr je Spieltag für `bezahlteAuftraege` laufende bezahlte Aufträge, auf 0,01 C gerundet (der Rest wird in `scout-auftraege.ts` übertragen). */
