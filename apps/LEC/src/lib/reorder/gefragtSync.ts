@@ -7,6 +7,7 @@
  * nach dem letzten Lauf). Von Cardmarket kommen nur die öffentlichen S3-Dateien, nie die Webseite.
  */
 import type { PrismaClient } from "@prisma/client";
+import { laufEintragen, fehlerText } from "../protokoll/lauf";
 import { YGO_CARDINFO_URL } from "../images/ygoprodeck";
 import { CM_PRICE_GUIDE_URL, CM_PRODUCTS_URL, buildCatalogIndex, type CmPrice, type CmProduct, type RarityMap } from "../market/catalog";
 import rarityMapData from "../market/rarityMap.json";
@@ -104,15 +105,18 @@ export async function startGefragtSync(prisma: PrismaClient, opts: { mitAbstand?
   }
   s.running = true;
   s.lastError = null;
+  const start = new Date();
   syncGefragt(prisma)
     .then(async (r) => {
       s.lastReport = r;
       await rememberRun(prisma, MEMORY_KEY, { finishedAt: r.finishedAt, error: null, detail: `${r.karten} Karten, ${r.mitDruckInSpanne} mit Druck von 1 bis 10 €` });
+      await laufEintragen(prisma, "gefragt", { startedAt: start, dauerMs: Date.now() - start.getTime(), ok: true, ergebnis: `${r.karten} Karten, ${r.mitDruckInSpanne} mit Druck von 1 bis 10 €` });
     })
     .catch(async (e: unknown) => {
       s.lastError = e instanceof Error ? e.message : String(e);
       console.error("[gefragt] Abruf fehlgeschlagen:", s.lastError);
       await rememberRun(prisma, MEMORY_KEY, { finishedAt: new Date().toISOString(), error: s.lastError, detail: null });
+      await laufEintragen(prisma, "gefragt", { startedAt: start, dauerMs: Date.now() - start.getTime(), ok: false, fehler: fehlerText(s.lastError) });
     })
     .finally(() => {
       s.running = false;
