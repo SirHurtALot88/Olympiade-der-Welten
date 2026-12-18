@@ -96,6 +96,9 @@ function fuellerSperreImmer(): boolean {
 /** Platzpreis-Untergrenze der Reserve: Backup-Stufe der Liga (12). Darunter liegen die Fueller (Reserve-Stufe). */
 export const KADERPLAN_PLATZ_MIN_MW = 12;
 
+/** Kleines Budget (Stempel `kiDraftKleinBudget`): so viele Spieler plant der Rahmen mindestens zum Platzpreis (Chris-Vorgabe: Kader 10). */
+export const KLEIN_BUDGET_PLAN_KADER_MIN = 10;
+
 /**
  * Reserve fuer `count` weitere geplante Plaetze: Summe der billigsten Preise ab `KADERPLAN_PLATZ_MIN_MW` (gibt es zu wenige,
  * zaehlen die billigsten uebrigen). `sortiertePreise` aufsteigend.
@@ -195,6 +198,12 @@ export type OrganicSquadPlanInput = {
      * Notruecklage). Plaetze bis zum Minimum duerfen sie weiter angreifen. Fehlt der Wert, gilt nichts davon (Saison 1 bit-gleich).
      */
     notruecklage?: number;
+    /**
+     * Stempel `kiDraftKleinBudget` (18.12.), nur im Draft gesetzt: traegt der Rahmen nicht alle Plaetze bis Opt, plant er so viele,
+     * wie er zum Platzpreis tragen kann (nie weniger als `KLEIN_BUDGET_PLAN_KADER_MIN` Spieler), statt den ersten Kauf an einen
+     * Fueller zu binden. Fehlt das Feld, rechnet `kaderplanRahmen` wie bisher.
+     */
+    kleinBudgetPlan?: boolean;
     /**
      * ANPASSUNG SALCEIL (flag-gated OLY_SALARY_CEILING_V2 — see draft-adapter.ts wiring / salary-ceiling.ts
      * computeTeamSalaryCeiling doc). Soft cap on TOTAL salary (existing roster + planned additions),
@@ -593,22 +602,38 @@ export function kaderplanRahmen(input: OrganicSquadPlanInput, step: OrganicPlanS
   // Fueller, war die Zaehlung um bis zu 1 zu hoch, die Fueller-Sperre fiel spaeter, und ein Fueller kam unter Opt).
   const platzGehalt = platzPaar?.gehalt ?? 0;
   const kaufZumPlatzpreis = Number.isFinite(billigsterPlatz) && traegt(0, plaetzeGesamt, billigsterPlatz, platzGehalt);
-  let rest = 0;
-  if (kaufZumPlatzpreis) {
-    rest = plaetzeGesamt;
-    while (rest > 0 && !traegt(rest, plaetzeGesamt, billigsterPlatz, platzGehalt)) rest -= 1;
+  // Kleines Budget (Stempel `kiDraftKleinBudget`): traegt der Rahmen die vollen Plaetze nur mit lauter Fuellern (der Kauf zum
+  // Platzpreis passt nicht mehr dazu), ist der erste Pick sonst der billigste Spieler der Liga (P-I, Byrnja OVR 1). Dann plant er
+  // weniger Plaetze, dafuer den ersten zum Platzpreis: das groesste m, bei dem Kauf zum Platzpreis plus Reserve fuer m traegt,
+  // aber mindestens bis Kader `KLEIN_BUDGET_PLAN_KADER_MIN`. Ohne so ein m bleibt alles wie vorher.
+  let plan = plaetzeGesamt;
+  let platzKauf = kaufZumPlatzpreis;
+  if (input.economy.kleinBudgetPlan && !platzKauf && belowOpt && Number.isFinite(billigsterPlatz)) {
+    const untergrenzePlan = Math.max(0, KLEIN_BUDGET_PLAN_KADER_MIN - (squad.length + 1));
+    for (let m = plaetzeGesamt - 1; m >= untergrenzePlan; m -= 1) {
+      if (traegt(0, m, billigsterPlatz, platzGehalt)) {
+        plan = m;
+        platzKauf = true;
+        break;
+      }
+    }
   }
-  const reserve = reserveFuer(rest, plaetzeGesamt);
-  const reserveGehalt = gehaltFuer(rest, plaetzeGesamt);
+  let rest = 0;
+  if (platzKauf) {
+    rest = plan;
+    while (rest > 0 && !traegt(rest, plan, billigsterPlatz, platzGehalt)) rest -= 1;
+  }
+  const reserve = reserveFuer(rest, plan);
+  const reserveGehalt = gehaltFuer(rest, plan);
   // Traegt der Rahmen ALLE geplanten Plaetze zum Platzpreis, gibt es keinen Grund fuer einen Fueller unter dem Platzpreis
   // (Chris: „keine filler mehr"); ein Fueller in diesem Fall ist ein Notweg (`fueller_rueckfall`).
-  const fuellerSperre = kaufZumPlatzpreis && plaetzeGesamt === voll && rest === voll;
+  const fuellerSperre = platzKauf && plan === voll && rest === voll;
   return {
-    plaetze: kaufZumPlatzpreis ? squad.length + 1 + rest : squad.length,
+    plaetze: platzKauf ? squad.length + 1 + rest : squad.length,
     reserve,
     reserveGehalt,
     fuellerSperre,
-    untergrenze: bodenFuer(plaetzeGesamt),
+    untergrenze: bodenFuer(plan),
   };
 }
 
