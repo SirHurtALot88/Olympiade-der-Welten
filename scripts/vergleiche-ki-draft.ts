@@ -1,5 +1,5 @@
 /**
- * VERGLEICH KI-DRAFT: Code allein (Lauf A) gegen Code + Claude Haiku (Lauf B), gleiche Ausgangslage.
+ * VERGLEICH KI-DRAFT: Code allein (Lauf A) gegen Code + Claude Sonnet (Lauf B), gleiche Ausgangslage.
  *
  * Nur Messwerkzeug, am Spiel aendert sich nichts, kein Stempel. Alles laeuft auf WEGWERF-SQLites in einem Arbeitsordner; der
  * echte Spielstand wird nie geoeffnet (der Pfad `OLY_APP_SQLITE_PATH` wird hier ueberschrieben, auch im oly-app-Container).
@@ -9,7 +9,7 @@
  *
  * LAUF A = der heutige Draft: `laufeKiZuege` (organische KI, Top 3 mit gewichteter Wahl `waehleKiPlatz`, Kaderplan).
  * LAUF B = dieselbe Reihenfolge und Regeln, aber jedes Team pickt ueber den Menschen-Weg (`bucheMenschPick`, gleicher Kaufweg,
- *   Festkonditionen) einen Spieler, den Claude aus der Favoritenliste des Codes (Top N, Standard 10) waehlt. Der Code
+ *   Festkonditionen) einen Spieler, den Claude (Standard Sonnet 5.5, `--modell` aendert es) aus der Favoritenliste des Codes (Top N, Standard 10) waehlt. Der Code
  *   bestimmt weiter, WANN ein Team aufhoert (kind != buy => fertig) und WER zur Wahl steht; Claude waehlt nur den Pick.
  *   Waehlt Claude etwas, das der Kaufweg ablehnt, rueckt der naechste der Code-Liste nach (als Fallback gezaehlt).
  *
@@ -45,12 +45,18 @@ const ARBEIT = path.resolve(arg("arbeit", path.join(os.tmpdir(), "ki-draft-vergl
 const AUSGABE = path.resolve(arg("out", path.join(ARBEIT, "ergebnis")));
 const SAVE_ID = arg("save-id", "ki-draft-vergleich");
 const TOP_N = Math.max(3, Number(arg("top", "10")) || 10);
-const MODELL = arg("modell", process.env.OLY_DRAFT_MODELL || "claude-haiku-5-5");
+const MODELL = arg("modell", process.env.OLY_DRAFT_MODELL || "claude-sonnet-5-5");
 const MOCK = hat("mock");
 const MAX_TEAMS = Number(arg("max-picks", "0")) || 0; // nur zum Testen: Lauf B nach so vielen Picks abbrechen
-// Haiku 5.5, Prompts bis 100K Token: $0,10 Eingabe, $0,50 Ausgabe je Million (Stand 11/2026, claude-api-Skill). Ueberschreibbar.
-const PREIS_EIN = Number(process.env.OLY_DRAFT_PREIS_EIN || "0.10");
-const PREIS_AUS = Number(process.env.OLY_DRAFT_PREIS_AUS || "0.50");
+// Preise je Million Token (Stand 11/2026, claude-api-Skill; Prompts bis 100K Token). Ueberschreibbar mit OLY_DRAFT_PREIS_EIN / _AUS.
+const PREISE: Record<string, [number, number]> = {
+  "claude-haiku-5-5": [0.1, 0.5],
+  "claude-sonnet-5-5": [2, 10],
+  "claude-sonnet-5": [2, 10],
+  "claude-opus-5-5": [4, 20],
+};
+const PREIS_EIN = Number(process.env.OLY_DRAFT_PREIS_EIN || PREISE[MODELL]?.[0] || "2");
+const PREIS_AUS = Number(process.env.OLY_DRAFT_PREIS_AUS || PREISE[MODELL]?.[1] || "10");
 const API_URL = process.env.OLY_DRAFT_API_URL || "https://api.anthropic.com/v1/messages";
 
 const BASIS_DB = path.join(ARBEIT, "basis.sqlite");
@@ -489,7 +495,7 @@ async function phaseLaufA(): Promise<void> {
 }
 
 // ------------------------------------------------------------------------------------------------------------------
-// Claude (Haiku) waehlt aus der Favoritenliste
+// Claude (Sonnet, Standard) waehlt aus der Favoritenliste
 // ------------------------------------------------------------------------------------------------------------------
 
 const SYSTEM_PROMPT = [
