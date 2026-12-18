@@ -1137,6 +1137,13 @@
       "inhalt": "Bahn im Pod-Format (N Teams auf einer Strecke), sichtbares Vier-Team-Rennen"
     },
     {
+      "datei": "84-02-staffel-gross-motor.js",
+      "anker": "  // DIE GROSSE STAFFEL (Variante D), SCHEIBE 1: DER",
+      "davor": 1,
+      "disziplinen": ["staffel"],
+      "inhalt": "Grosse Staffel (16 Teams, ein Rundkurs), Scheibe 1: Motor (Kurs, Tempo, Wechselgasse, Kontakt, Ergebnis), staffelGrossLauf/-Schritt; nicht angeschlossen, nur Entwickler-Haken window.__arena.staffelGross"
+    },
+    {
       "datei": "90-01-sonden-einfluss.js",
       "anker": "  // `saatVersatz` (Pp-Fix Time-Trial, 23.09.",
       "davor": 0,
