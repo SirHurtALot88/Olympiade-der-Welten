@@ -449,7 +449,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     : props.ligaDraftLaeuft
       ? "Der Liga-Draft läuft: gepickt wird auf der Draft-Seite — fester Vertrag über 1 Saison, ohne Verhandlung."
     : !(transferWindow?.canBuy ?? true)
-      ? `Transferfenster: ${transferWindow?.phaseLabel ?? "geschlossen"}. Gekauft wird im Kauffenster.${kaufVormerkenMoeglich ? " Du kannst den Spieler für die Saisonmitte vormerken." : ""}`
+      ? kaufVormerkenMoeglich
+        ? "Kein Fenster offen: Kauf zur Saisonmitte zum dann gültigen Preis vormerkbar."
+        : `Transferfenster: ${transferWindow?.phaseLabel ?? "geschlossen"}. Gekauft wird im Kauffenster.`
       : source !== "sqlite"
         ? "Referenzmodus: kein Kauf möglich."
         : null;
@@ -1083,7 +1085,7 @@ function FokusSpieler(props: {
           <div><small>Forderung</small><strong className="t">{de(it.salary ?? 0, 1)} C</strong><em>je Saison · {de(jeSpieltag(it.salary) ?? 0, 2)} C je Spieltag</em></div>
           <div><small>≈ PP</small><strong className="t">{pp ? pp.text.replace("≈ ", "") : "—"}</strong><em>je Einsatz in {disziplinNamen[disziplin]} · Näherung</em></div>
         </div>
-        {props.kaufSperre ? <div className="hin w">{props.kaufSperre}</div> : props.freigabeSperre ? (
+        {props.kaufSperre ? <div className="hin w" title={props.vormerkenMoeglich ? "Bezahlt wird erst im Fenster zur Saisonmitte, zum Preis und Gehalt von dann, mit Standard-Konditionen. Bis dahin kann ihn die KI holen." : undefined}>{props.kaufSperre}</div> : props.freigabeSperre ? (
           <div className="hin w" data-testid="tm-fokus-sperre">
             <b>Gesperrt:</b> {props.freigabeSperre}
             {props.angleichPlan ? (
