@@ -31,7 +31,7 @@ export default async function Page() {
   const latest = data.weeks[0] ?? null;
   return (
     <AppShell title="Anzeigen nach Wochen" subtitle="Was wurde geändert, welcher Satz lief, was kam an Impressions und Verkäufen heraus: immer Montag bis Sonntag">
-      <div className="bst ads">
+      <div className="bst ads bst-voll">
         <p className="bst-sub">
           <Link href="/anzeigen">← Zurück zu den Anzeigen</Link>
         </p>
