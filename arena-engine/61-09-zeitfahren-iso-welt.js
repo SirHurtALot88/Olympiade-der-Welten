@@ -540,13 +540,13 @@
     const total=rennT<2.5||(!aktiv.length&&!wartend)||abTrichter;
     const halt=zfKontaktHalt();
     if(total&&!k.frei){
-      const w=zfIsoWelt(), vorStart=rennT<2.5&&w.gemalt&&w.wp, sw=vorStart?(zfRfGridAn()?w.stelle(w.EXT-2.4,0):w.wp(0.07,0)):null, m=sw?zfIsoZiel(sw.gx,sw.gy,sw.h):zfIsoZiel(w.WB/2,w.HB/2,1);   // 14.12.: vor dem Start liegt Start und Aufstellung in der Bildmitte (nicht unter der Seitenleiste)
+      const w=zfIsoWelt(), vorStart=rennT<2.5&&w.gemalt&&w.wp, sw=vorStart?(zfRfGridAn()?w.stelle(w.EXT-(zfAbAn()?3.6:2.4),0):w.wp(0.07,0)):null, m=sw?zfIsoZiel(sw.gx,sw.gy,sw.h):zfIsoZiel(w.WB/2,w.HB/2,1);   // 14.12.: vor dem Start liegt Start und Aufstellung in der Bildmitte (nicht unter der Seitenleiste)
       zx=m[0]; zy=m[1];
       if(vorStart&&zfAbAn()&&!zfRfGridAn())zy-=zfHGb(w.welt).torHoch||0;   // S1: das breite Tor ragt (je nach Gebiet und Blickrichtung) ueber den Bildrand, die Kamera haelt hoeher, damit die Pfeilerkappen im Bild bleiben (nur Bild, Gebiet-Merkmal torHoch = Hub in Welteinheiten)
       if(abTrichter){ let sx=0, sy=0; for(const o of aktiv){ const q=zfIsoLaeuferZiel(o); sx+=q[0]; sy+=q[1]; } const tm=zfIsoWelt().wp(0.1,0), zt=zfIsoZiel(tm.gx,tm.gy,tm.h); zx=0.5*sx/aktiv.length+0.5*zt[0]; zy=0.5*sy/aktiv.length+0.5*zt[1]; }   // Mitte zwischen Feld und Trichtermitte
-      const stu=abTrichter?"weit":(zfRfGridAn()&&rennT<2.5)?(zfAbAn()?"nah":"mittel"):"weit";
+      const stu=abTrichter?"weit":(zfRfGridAn()&&rennT<2.5)?"mittel":"weit";   /* Start der Feld-Etappe "mittel" (mit Abschnitten bisher "nah"): Aufstellung UND breites Starttor liegen in der freien Bildmitte (Szene 19.12.) */
       // 16.12. (Chris): die Startaufstellung des Massenstarts liegt in der Mitte der freien Flaeche (zwischen den Spielerkarten, ueber dem Hoehenprofil), nicht unter dem Profil: die Kamera haelt 0,14 Bildhoehen tiefer an
-      if(vorStart&&zfRfGridAn())zy+=0.14*H/(ZF_ISO_STUFEN[stu]||48);
+      if(vorStart&&zfRfGridAn())zy+=(zfAbAn()?-0.05:0.14)*H/(ZF_ISO_STUFEN[stu]||48);   // mit Abschnitten liegt das hohe Starttor ueber der Aufstellung: Tor und Feld zusammen in der freien Mitte (Szene 19.12.)
       if(k.stufe!==stu){ k.stufe=stu; k.stufeSeit=rennT; }
       k.einstellung="Totale"; k.grund=abTrichter?"Trichter: die Strecke wird von sechs auf drei Spuren schmaler":aktiv.length?"Lage vor dem Start: die Welt ist größer als der Schirm":(wartend?"Lage vor dem Start":"Alle im Ziel: die Strecke im Überblick");
       k.id=fok?fok.id:null; k.ansage="";
@@ -591,7 +591,7 @@
       zx=lauf?z2[0]*0.65+vz[0]*0.35:z2[0]; zy=lauf?z2[1]*0.65+vz[1]*0.35:z2[1];
       // 61-12 (R3): im Zieleinlauf der Rundfahrt liegt der Zielbogen im Bild (die Kamera rueckt ab 88 % Richtung Ziellinie, bis zu 60 %); nur Regie, keine Rechnung
       // S1: bei dem langen Weg steht das breite Zieltor mit der Linie voll im Bild (Kamera fast ganz auf der Linie)
-      if(lauf&&zfRfAn()&&ak.pos>(zfAbAn()?0.9:0.88)){ const zl=zfIsoWelt().wp(1,0), zz=zfIsoZiel(zl.gx,zl.gy,zl.h), b=zfAbAn()?Math.min(1,(ak.pos-0.9)/0.06)*0.95:Math.min(1,(ak.pos-0.88)/0.08)*0.6; zx=zx*(1-b)+zz[0]*b; zy=zy*(1-b)+zz[1]*b; }
+      if(lauf&&zfRfAn()&&ak.pos>(zfAbAn()?0.9:0.88)){ const zl=zfIsoWelt().wp(1,0), zz=zfIsoZiel(zl.gx,zl.gy,zl.h), b=zfAbAn()?Math.min(1,(ak.pos-0.9)/0.06)*0.95:Math.min(1,(ak.pos-0.88)/0.08)*0.6; zx=zx*(1-b)+zz[0]*b; zy=zy*(1-b)+(zz[1]-(zfAbAn()?zfHTorHalbe(zfIsoWelt().welt):0))*b; }   // Szene 19.12.: das Zieltor ist hoch, der Fokus rueckt ein Stueck nach oben, damit Pfeilerkappen und Querbalken in der freien Bildmitte (unter der Kopfleiste) liegen
       // Zoomstufe: nah beim Einholen (ein anderer Laeufer auf der Strecke innerhalb von etwa 7 m), sonst mittel; mindestens 2 s je Stufe
       let wunsch="mittel", grundZ="";
       if(lauf){
@@ -615,6 +615,8 @@
         zx=(z2[0]+zp[0])/2; zy=(z2[1]+zp[1])/2; k.einstellung="Zweier-Einstellung"; k.grund=zfRegZ.grund;
         if(k.stufe!=="nah"&&rennT-k.stufeSeit>=2){ k.stufe="nah"; k.stufeSeit=rennT; }
       } else if(zfRegZ&&zfRegZ.erster===LAEUFER[0]&&zfRegZ.id===ak.id&&zfRegZ.regel>=2&&zfRegZ.regel<=6&&zfRegZ.grund&&k.einstellung!=="Tackle"&&k.einstellung!=="Anschieben"&&k.einstellung!=="Hilfe")k.grund=zfRegZ.grund;
+      // Szene 19.12.: im Zieleinlauf (ab 92 %) nie "nah": das breite Zieltor ist hoeher als die freie Bildmitte bei Stufe nah, bei "mittel" liegen Pfeilerkappen, Querbalken und Linie im Bild (nur Regie)
+      if(zfAbAn()&&lauf&&ak.pos>0.92&&k.stufe==="nah"){ k.stufe="mittel"; k.stufeSeit=rennT; if(k.einstellung==="Nahaufnahme")k.einstellung="Verfolgerfahrt"; }
     }else return;
     const t=Math.min(1,dt*(total?1.5:4));
     if(k.x===0&&k.y===0){ k.x=zx; k.y=zy; }
@@ -935,6 +937,8 @@
   });
   let zfHWid="hoellenschlund";                // Welt, deren Bilder und Daten die Zeichner gerade lesen (setzt zfIsoWelt)
   const zfHGb=(wid)=>ZFH_GEBIET[wid||zfHWid]||ZFH_GEBIET.hoellenschlund;
+  // Szene 19.12.: Hub der Kamera im Zieleinlauf (Welteinheiten = 48 Atlas-Punkte): ein Fuenftel der Fusspunkt-Hoehe des breiten Tors (Frostpass 357 -> 1,5), nur Bild
+  const zfHTorHalbe=(wid)=>{ const g=zfHGb(wid), f=g.torBreit&&g.fuss&&g.fuss[g.torBreit]; return f?0.2*f[1]/48:0; };
   // Die Gefahr unter der Bruecke des laufenden Gebiets (Text, Regie-Titel, Spritzerfarben). Im Node-Motor (keine Kulisse, zfSeite() falsch) immer die Lava des Hoellenschlunds,
   // damit dort kein Zeichen anders ist; im Browser auf der Platzhalter-Welt eine Schlucht.
   function zfGefahr(){
@@ -1471,6 +1475,27 @@
   // Untergrund-Stimmung je Seed: im Hoellenschlund voll (Asche, Rost, Schwefel, Basalt, Blut); in den anderen Gebieten nur zur Haelfte bzw. gedaempft, damit Eis nicht rot und Sumpf nicht gelb wird
   function zfHBodenTon(b,gb){ if(!b)return null; if(gb.gluehen==="lava")return b; const m=(v,f)=>1+(v-1)*f; return {name:b.name,t:[m(b.t[0],0.3),m(b.t[1],0.3),m(b.t[2],0.3)],sat:m(b.sat,0.4),hell:m(b.hell,0.4)}; }
   // ---- Der Atlas: die ganze Welt einmal gemalt (Mockup baueWeltD) ----------------------------------------------------------------------
+  // HOEHENSTUFEN AUF DEM WEG (Szene 19.12., nur Bild): wo der Weg steigt oder faellt, quert je Meter Hoehe (ZFR_LINIE Bildpunkte) eine feine Kante den Belag, dunkle Fuge mit heller
+  // Lippe darueber, wie Absaetze einer Rampe. Bei +4 m (Kopfstein) sind das vier Kanten auf etwa 32 m, bei einem Berg (8 m und mehr) acht und mehr, dicht beieinander wo es steil ist;
+  // auf ebenem Weg keine. Reine Anzeige: rechnet nur mit der schon gebauten Hoehe des Weges (rv), kein Zufall, keine Wertung.
+  const ZFS_K_WEG=6;
+  function zfHWegStufen(g,quads,rv,scr,SB0,SB1){
+    g.save(); g.lineCap="butt";
+    for(const q of quads){
+      if(q.k>=SB0&&q.k<=SB1)continue;
+      const a0=rv(q.s,-1), a1=rv(q.s,1), b0=rv(q.s1,-1), b1=rv(q.s1,1), h0=(a0[2]+a1[2])/2, h1=(b0[2]+b1[2])/2;
+      if(Math.abs(h1-h0)<0.2)continue;
+      const lo=Math.min(h0,h1), hi=Math.max(h0,h1), m0=Math.ceil(lo/ZFR_LINIE), m1=Math.floor(hi/ZFR_LINIE);
+      for(let m=m0;m<=m1;m++){
+        const t=(m*ZFR_LINIE-h0)/(h1-h0), pt=(u)=>{ const x=a0[0]+(b0[0]-a0[0])*t+((a1[0]+(b1[0]-a1[0])*t)-(a0[0]+(b0[0]-a0[0])*t))*u, y=a0[1]+(b0[1]-a0[1])*t+((a1[1]+(b1[1]-a1[1])*t)-(a0[1]+(b0[1]-a0[1])*t))*u, z=m*ZFR_LINIE; return scr(x,y,z); };
+        const P0=pt(0.05), P1=pt(0.95);
+        g.strokeStyle="rgba(10,6,8,.22)"; g.lineWidth=7; g.beginPath(); g.moveTo(P0[0],P0[1]+4); g.lineTo(P1[0],P1[1]+4); g.stroke();
+        g.strokeStyle="rgba(255,244,226,.55)"; g.lineWidth=2; g.beginPath(); g.moveTo(P0[0],P0[1]-2); g.lineTo(P1[0],P1[1]-2); g.stroke();
+        g.strokeStyle="rgba(8,4,6,.72)"; g.lineWidth=3; g.beginPath(); g.moveTo(P0[0],P0[1]); g.lineTo(P1[0],P1[1]); g.stroke();
+      }
+    }
+    g.restore();
+  }
   function zfHAtlas(w){
     const G=w.thema.gemalt, WB=w.WB, HB=w.HB, D=w.D, PPT=24, PPR=16, HALB=24, AX0=w.AX0, AY0=w.AY0, AW=w.AW, AH=w.AH, MZ=2, SV=G.sv||0;   // SV: Seed-Versatz der Rauschfelder (0 = feste Strecke)
     const gb=zfHGb(w.welt), scr=(x,y,z)=>[(x-y)*HALB+AX0,(x+y)*12-z+AY0];
@@ -1530,9 +1555,9 @@
         k?g.lineTo(x,y):g.moveTo(x,y);
       }
       g.closePath(); g.fill(); g.setTransform(1,0,0,1,0,0); return true; };
-    const schattenAlpha=(V3)=>{
+    const schattenAlpha=(V3,KW)=>{
       const [a,b,c2]=V3, det=(b[0]-a[0])*(c2[1]-a[1])-(c2[0]-a[0])*(b[1]-a[1]); if(Math.abs(det)<1e-9)return 0;
-      const gx=((b[2]-a[2])*(c2[1]-a[1])-(c2[2]-a[2])*(b[1]-a[1]))/det, gy=((b[0]-a[0])*(c2[2]-a[2])-(c2[0]-a[0])*(b[2]-a[2]))/det, K=9;
+      const gx=((b[2]-a[2])*(c2[1]-a[1])-(c2[2]-a[2])*(b[1]-a[1]))/det, gy=((b[0]-a[0])*(c2[2]-a[2])-(c2[0]-a[0])*(b[2]-a[2]))/det, K=KW||9;
       return (gx*0.8+gy*0.45+K*0.9)/(Math.hypot(gx,gy,K)*1.3)-0.69; };
     const TF=new Int16Array(AW*AH), TR=new Int16Array(AW*AH), zTop=Math.max(120,w.zMax||0), tonH=ZFR_TON[w.welt]||ZFR_TON.hoellenschlund, tonT=ZFR_TAL[w.welt]||ZFR_TAL.hoellenschlund;   // Tiefenbilder Gelaende/Weg (61-10)
     const tonung=(sg,Pp,diff,hoch)=>{
@@ -1583,7 +1608,7 @@
     for(const q of quads){
       const brk=q.k>=SB0&&q.k<=SB1, a0=rv(q.s,-1), a1=rv(q.s,1), b0=rv(q.s1,-1), b1=rv(q.s1,1);
       const bn=brk?null:zfBelagStreifenFuer(zfHK((q.k-w.EXT)/w.L,0,1)), u0=brk?(q.s-SB0)*PPR:q.s*PPR, u1=brk?(q.s1-SB0)*PPR:q.s1*PPR, pat=brk?patB:(bn&&belagPat(bn))||patR, T0=[u0,0], T1=[u0,ZH], T2=[u1,0], T3=[u1,ZH];
-      const Pq=[scr(...a0),scr(...a1),scr(...b0),scr(...b1)], dA=schattenAlpha([a0,a1,b0]), dB=schattenAlpha([a1,b1,b0]);
+      const Pq=[scr(...a0),scr(...a1),scr(...b0),scr(...b1)], dA=schattenAlpha([a0,a1,b0],ZFS_K_WEG), dB=schattenAlpha([a1,b1,b0],ZFS_K_WEG);   // Szene 19.12.: auf dem Weg lesen sich Neigungen staerker (K 6 statt 9; ebener Weg bleibt unveraendert)
       if(brk)brueckenSeite.push({a0,a1,b0,b1});
       dreieck(rg,pat,[Pq[0],Pq[1],Pq[2]],[T0,T1,T2],0.8); tonung(shr,[Pq[0],Pq[1],Pq[2]],dA,(a0[2]+a1[2]+b0[2])/3);
       dreieck(rg,pat,[Pq[1],Pq[3],Pq[2]],[T1,T3,T2],0.8); tonung(shr,[Pq[1],Pq[3],Pq[2]],dB,(a1[2]+b1[2]+b0[2])/3);
@@ -1591,6 +1616,7 @@
       dreieck(mg,patM,[Pq[0],Pq[1],Pq[2]],[[0,0],[0,ZH],[2,0]],0.8); dreieck(mg,patM,[Pq[1],Pq[3],Pq[2]],[[0,ZH],[2,ZH],[2,0]],0.8);
     }
     schattenAnwenden(rg,SHR);
+    zfHWegStufen(rg,quads,rv,scr,SB0,SB1);   // Szene 19.12.: Hoehenstufen quer ueber den Weg (eine je Meter Hoehe), damit auch kleine Anstiege und Abfahrten als solche lesbar sind
     const RD=rg.getImageData(0,0,AW,AH), MD=mg.getImageData(0,0,AW,AH), rp=RD.data, mp=MD.data;      // Rand mit Rauschen ausfressen
     for(let y=0;y<AH;y++)for(let x=0;x<AW;x++){ const o=(y*AW+x)*4; if(rp[o+3]===0)continue;
       const e=mp[o]/255, nh=zfHRausch(x,y,3,61+SV)*0.5+zfHRausch(x,y,8,62+SV)*0.5, nl=zfHRausch(x,y,38,63+SV), thr=1.04-0.09*nh-0.17*zfHGl(0.55,0.78,nl);
