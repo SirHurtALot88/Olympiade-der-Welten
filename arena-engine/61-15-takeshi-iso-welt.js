@@ -587,5 +587,6 @@
   function sondenTkIso(){ return {
     tkIsoVorschau:(opt)=>tkiVorschauZeichnen(opt||{}),
     tkIsoPlan:()=>tkiPlanAuszug(),
+    ...sondenTkPool(),
   }; }
   // </hash-aus>

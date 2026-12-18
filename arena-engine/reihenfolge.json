@@ -976,6 +976,13 @@
       "inhalt": "Takeshi-Karteiblatt (hash-aus, reine Daten): TK_FAMILIEN, TK_HINDERNISSE O01 bis O12 (Familie, Werte in Prozent, Spanne, Rueckfall allein)"
     },
     {
+      "datei": "63-11-takeshi-mechanik.js",
+      "anker": "  // <hash-aus> TAKESHI-MECHANIK (Iso-Bau Scheibe 3a",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi-Mechanik (hash-aus, Scheibe 3a, reine Rechnung): tkPoolRennen (Wellen, Stationen O01 bis O04 je Laeufer: Zeit, Versuche, Nerven, Wartezeit, Hilfe, Weg, Zielzeit, Platz), Adapter tkPoolLaeufer, Stempel-Leser tkPoolAn, Sonden sondenTkPool (tkPoolRennen, tkPoolKarte)"
+    },
+    {
       "datei": "61-15-takeshi-iso-welt.js",
       "anker": "  // <hash-aus> TAKESHI ISO-WELT (Iso-Bau Scheibe 1",
       "davor": 0,
