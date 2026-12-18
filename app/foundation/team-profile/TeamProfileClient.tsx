@@ -82,6 +82,10 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, gameSta
           </>
         }
         aktiv="profile"
+        kurz={{
+          profile: { wert: meinLiga ? `${meinLiga.totalRank}.` : "—", note: ligaName ?? "Liga" },
+          liga: { wert: meinAlle ? `${meinAlle.totalRank}.` : "—", note: raenge ? `von ${raenge.alle.size}` : undefined },
+        }}
         onReiter={(id: TeamReiterId) => {
           if (id === "profile") return;
           onOpenTeamTab?.(team.teamId, id);
