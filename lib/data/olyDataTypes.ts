@@ -152,6 +152,8 @@ export type ScenarioMeta = {
   scoutingNebelAus?: boolean;
   newGamePresetId?: "solo_1" | "solo_2" | "solo_4" | "online_1v1" | "online_2v2" | "online_4v4" | "custom";
   humanControlledTeamCount?: number;
+  /** Teams im Spielstand beim Anlegen (32 im bisherigen Spiel, 40 im Liga-Format 40, `lib/season/liga-format.ts`); fehlt bei alten Staenden. */
+  teamCount?: number;
   createdAt: string;
   sourceSaveId?: string;
   isStableTestPoint?: boolean;

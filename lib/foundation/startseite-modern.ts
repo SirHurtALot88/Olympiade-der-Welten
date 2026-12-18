@@ -314,7 +314,7 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
     bilanz: bilanzen?.get(r.teamId) ?? null,
     form: duellVerlauf ? formAusVerlauf(verlauf?.byTeamId[r.teamId], 5).map((f) => f.ton) : [],
     bewegung: hatWertung ? eingabe.bewegungByTeamId?.(r.teamId) ?? null : null,
-    zone: hatWertung || saisonEnde ? bestimmeZone(r.leagueTier, r.rank) : null,
+    zone: hatWertung || saisonEnde ? bestimmeZone(r.leagueTier, r.rank, ligaRows.length) : null,
     istEigen: r.teamId === teamId,
     istGegner: r.teamId === gegnerIdVorab,
   }));

@@ -264,7 +264,7 @@ export function SpielstaendeSicht(p: SpielstaendeSichtProps) {
                           ) : (
                             <span className="sm-bes">
                               <b className="sm-c">{menschen} bei Menschen</b>
-                              <b className="sm-k">KI {Math.max(0, TEAM_COUNT_TOTAL - menschen)}</b>
+                              <b className="sm-k">KI {Math.max(0, (s.scenarioMeta?.teamCount ?? TEAM_COUNT_TOTAL) - menschen)}</b>
                             </span>
                           )}
                         </td>
