@@ -213,7 +213,9 @@ export type HudMotorStand = {
   phase: string;
   suffix: string;
   wertungsModus: WertungsModus | null;
-  pod: { art: "mini-dm" | "bahn" | "battlefield"; teams: Array<{ seite: number; name: string; platz: number | null; anzeige: string; ziel?: number; pct?: number; farbe?: string; liga?: number | null; lebend?: boolean[]; raus?: boolean; orte?: Array<{ mein: boolean; doppelt: boolean; gefahr: boolean }>; info?: string }> | null; paarungen?: Array<{ titel: string; text: string }> | null } | null;
+  pod: { art: "mini-dm" | "bahn" | "battlefield"; teams: Array<{ seite: number; name: string; platz: number | null; anzeige: string; ziel?: number; pct?: number; farbe?: string; liga?: number | null; /** Große Staffel: Punkte, wenn es so ins Ziel geht (Leiter der Teamzahl), `null` ohne Leiter. */ ligaVorschau?: number | null; /** Große Staffel: Bilanz-Eintrag nach Vierteln („3P“, „2P“, „U“, „N“). */ bilanz?: string | null; ueberrundet?: boolean; lebend?: boolean[]; raus?: boolean; orte?: Array<{ mein: boolean; doppelt: boolean; gefahr: boolean }>; info?: string }> | null; paarungen?: Array<{ titel: string; text: string }> | null } | null;
+  /** Große Staffel (Anschluss B1, 84-03/84-05): ein Rennen mit der ganzen Liga im Rundkurs (5 bis 20 Teams) statt der Vierergruppe; `null`/fehlt bei jeder anderen Bahn. */
+  staffelGross?: { runde: number; runden: number; punkteLeiter: number[]; bilanzSpalte: string[]; teams: number; eigeneSeite: number | null } | null;
   spieler: HudMotorSpieler[];
   duelle: HudMotorDuell[] | null;
   fortschritt: number;

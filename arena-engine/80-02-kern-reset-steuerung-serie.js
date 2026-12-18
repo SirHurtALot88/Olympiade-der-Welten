@@ -310,7 +310,7 @@
   let figurenWartenAn=true;
   function spielLaeuft(an,ohneFigurenWarten){
     // Seit Task #165 auch die ausgelagerten Engine-Bilder (SPRITES/B_SPRITES, s. engineBild()).
-    const bereit=()=>pixelFigurenAlleGeladen()&&kulisseGeladen()&&engineBilderGeladen();
+    const bereit=()=>pixelFigurenAlleGeladen()&&kulisseGeladen()&&engineBilderGeladen()&&sgzAnschlussBereit();   // Staffel „Gross“: auch Boden und Requisiten der Welt (84-03), sonst immer true
     if(an&&figurenWartenAn&&!ohneFigurenWarten&&!running&&!anpfiffErfolgt&&!bereit()){
       if(figurenWarten)return;
       const start=wandMs(), meinDisc=disc;

@@ -22,6 +22,7 @@
  *   "alt" | "aus" | "0" | "false"     ab dem naechsten gewerteten Spieltag wieder die alte Regel
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { STAFFEL_TEAMS } from "@/lib/standings/punkte-format";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
 export type DreiPunkte = "alt" | "neu";
@@ -85,13 +86,20 @@ export function siegPunkteFuer(gameState: RegelStempelQuelle, matchdayId: string
   return istGrosseDisziplin(slots) && dreiPunkteAktiv(gameState, matchdayId) ? SIEG_PUNKTE_GROSS : SIEG_PUNKTE_NORMAL;
 }
 
-/** Hebt eine gebuchte 2 (Sieg bzw. Platz 1) auf den Siegwert dieser Disziplin; Remis (1) und Niederlage (0) bleiben. */
+/**
+ * Hebt eine gebuchte 2 (Sieg bzw. Platz 1) auf den Siegwert dieser Disziplin; Remis (1) und Niederlage (0) bleiben.
+ *
+ * AUSNAHME STAFFEL MIT LEITER (18.12., Anschluss A der Grossen Staffel, B12-Fundstelle 2): in einem Pod mit 16 Teams (`podGroesse`) sind die
+ * Punkte Chris' Leiter (4,5 / 4 / ... / 0,5); eine 2 dort (Platz 9 und 10) ist KEIN Sieg und wird nie auf 3 gehoben.
+ */
 export function teamPunkteMitDreiPunkte(
   gameState: RegelStempelQuelle,
   matchdayId: string | null | undefined,
   slots: number | null | undefined,
   teamPunkte: number | null,
+  podGroesse?: number | null,
 ): number | null {
+  if (podGroesse === STAFFEL_TEAMS) return teamPunkte;
   if (teamPunkte === null || teamPunkte !== SIEG_PUNKTE_NORMAL) return teamPunkte;
   return siegPunkteFuer(gameState, matchdayId, slots);
 }

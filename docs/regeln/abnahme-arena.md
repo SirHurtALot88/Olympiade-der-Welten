@@ -202,6 +202,8 @@ Weitere Disziplinen derselben Stufe tragen sich in `DAUER_NEU2_DISZIPLINEN` ein 
 
 **Ausnahme Rundfahrt (Chris, 14.12.):** Die Zeitfahr-Rundfahrt mit größeren Strecken und Abschnitten darf bis **6:30** dauern (gewählte Variante B „Große Rundfahrt“, Plan 6:22: Zeitfahr-Etappe 1:00, Feld-Etappen 2:30 und 2:40, zwei Tafeln zu je 6 s). Gewählt auf der Entscheidungskarte zum Konzept `docs/design/strecken-abschnitte-14-12.md`. Die Ausnahme gilt nur für die Rundfahrt und erst mit dem Stempel `streckenAbschnitte`; alle anderen Disziplinen bleiben bei 3 bis 5 Minuten, keine Zeitlupe.
 
+**Ausnahme Große Staffel (Chris, 15.12.):** „… eine riesige Strecke, die dann aber zum Beispiel 6 Minuten dauert.“ Die Staffel im Format „gross“ (ein Rennen je Liga mit allen 16 Teams im Rundkurs, Stempel `seasonState.staffelFormat`, `docs/design/staffel-gross-bau-18-12.md`) darf **bis 6 Minuten** dauern (Motor gemessen: Sieger 336 bis 369 s, letztes Team bis 408 s). Die Ausnahme gilt nur für dieses Format; die Staffel im Vierer-Pod und alle anderen Disziplinen bleiben bei 3 bis 5 Minuten, keine Zeitlupe.
+
 ## Breaking ist Folter, nicht Breakdance — nicht mehr nachfragen
 
 Chris am 13.09., wörtlich: „breaking NICHT breakdance ist sondern ein foltern!!!! […] einer
@@ -215,7 +217,7 @@ Breakdance-Battles.
 
 ## Sicht-Wächter: Bild = Wertung (Chris, 13.12.)
 
-**Jede Disziplin-Abnahme fährt die Sicht-Wächter** (`tests/arena-sicht-waechter.test.ts`, von Hand `npx tsx scripts/pruefe-sicht-waechter.ts`): Nähe (Akteur und Ziel bei Tackle, Sturz, Foul, Hilfe höchstens eine Körperlänge auseinander, in Rechnung und Bild), Blickrichtung (Figur schaut in ihre Bewegungsrichtung), Kamera (Akteur und Ziel im Bild, solange das Ereignis läuft), Weg (Läufer nie ohne Grund neben dem Weg). Neue Disziplin: eigene Spur anschließen und in `DISZIPLINEN` eintragen; bekannte Fehler nur mit Grund in `ERWARTET_ROT`, nie als übersprungener Test. Alles Weitere: `docs/regeln/sicht-waechter.md`.
+**Jede Disziplin-Abnahme fährt die Sicht-Wächter** (`tests/arena-sicht-waechter.test.ts`, von Hand `npx tsx scripts/pruefe-sicht-waechter.ts`): Nähe (Akteur und Ziel bei Tackle, Sturz, Foul, Hilfe höchstens eine Körperlänge auseinander, in Rechnung und Bild), Blickrichtung (Figur schaut in ihre Bewegungsrichtung), Kamera (Akteur und Ziel im Bild, solange das Ereignis läuft), Weg (Läufer nie ohne Grund neben dem Weg). Neue Disziplin: eigene Spur anschließen und in `DISZIPLINEN` eintragen; bekannte Fehler nur mit Grund in `ERWARTET_ROT`, nie als übersprungener Test. Die Große Staffel (16 Teams, Kamera der Arena) ist seit 18.12. angeschlossen (Eintrag `staffel-gross`, Saaten 11 bis 13; ein Kontakt außer Bild steht in `ERWARTET_ROT`). Alles Weitere: `docs/regeln/sicht-waechter.md`.
 
 ## Abnahme Zeitfahren = dieses Skript (Chris, 14.12.)
 
@@ -318,6 +320,7 @@ Schalter nur auf dem Server (compose + `deploy/hetzner/.env`), Stempel im Spiels
 | SCHUB-DUELL-ALT (Schub- und Zug-Duell-Baustein B9, 18.12., Scheibe A8: Balken mit Griffen, abnehmendem Faktor und Totzone, `lib/resolve/schub-duell.ts`; Rückweg ist „kein Schub-Duell“; **Standard aus**, kein Motor angeschlossen, Fingerabdruck unverändert; Abfrage `schubDuellRegelFuer`; laufender Spielstand erst ab dem nächsten Saisonwechsel) | `OLY_SCHUB_DUELL=alt` (leer = alt, `an` schaltet ein) | `seasonState.schubDuellRegel` |
 | ZEITFAHREN-STRECKE-ALT, ZEITFAHREN-DICHT (Startabstand 2,0 s und Strecke Faktor 1,7, 14.12.; Motor-Vorgabe ohne Umschlag bleibt „lang“, GESAMT unverändert) | `OLY_ZEITFAHREN_STRECKE=alt` bzw. `=lang` (Stand bis 14.12.) | `seasonState.zeitfahrenStrecke` |
 | BAHN-KONTAKT-NEU (Zeitfahren: Begegnung, Rausschub mit Wiedereinstieg, Lava-Sturz, Support-Impact; H4b, 13.12.; die Motor-Vorgabe ohne Umschlag bleibt „alt“, GESAMT unverändert) | `OLY_BAHN_KONTAKT=aus` (Notbremse `aus-sofort`) | `seasonState.bahnKontakt` |
+| STAFFEL-FORMAT-ALT (Große Staffel 18.12., Anschluss A: ein Rennen je 16er-Liga statt Vierergruppen, Leiter 4,5 bis 0,5, Bilanz nach Vierteln; **Standard AUS**, Einschalten `OLY_STAFFEL_FORMAT=gross`; laufender Spielstand erst ab dem nächsten Saisonwechsel; Fingerabdruck unverändert, weil nur Pods mit mehr als vier Kadern den Gross-Motor nehmen) | `OLY_STAFFEL_FORMAT=alt` (Notbremse `alt-sofort`) | `seasonState.staffelFormat` |
 | TAKESHI-KURS-ALT / TAKESHI-KURS-LANG | `OLY_TAKESHI_KURS=alt` bzw. `=lang` | `seasonState.takeshiKurs` |
 | BUEHNE-INHALT-ALT | `OLY_SHOWCASE_FORMAT=alt`, `OLY_WETTESSEN_FORMAT=alt`, `OLY_SPEED_SCHACH_FORMAT=alt` | `seasonState.showcaseFormat` / `wettessenFormat` / `speedSchachFormat` |
 | SPIELZEIT-ALT | `OLY_SPIELZEIT=alt` | `seasonState.spielzeitRegel` |

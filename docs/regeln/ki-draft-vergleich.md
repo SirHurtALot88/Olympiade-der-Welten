@@ -23,17 +23,21 @@ Lauf A ist wiederholbar (gleiche feste `--save-id` ergibt dieselben 382 Picks, z
 
 Grenze: ein Spiel, eine Liga. Die Zahlen geben ein Gefühl, keinen Beweis. Für mehr Sicherheit mit anderen `--save-id` wiederholen (jeder Lauf B kostet Cent-Beträge).
 
-## Befehl auf dem Server (ohne Schlüssel im Chat)
+## Lauf auf dem Server (im Hintergrund, wiederaufnehmbar)
 
-Der Schlüssel liegt nur in `deploy/hetzner/.env` als `ANTHROPIC_API_KEY` und gelangt nicht in den Container; der Befehl reicht ihn nur für diesen einen Aufruf durch. Im Repo-Ordner auf dem Server (`/root/Olympiade-der-Welten`):
+Der Schlüssel liegt nur in `deploy/hetzner/.env` als `ANTHROPIC_API_KEY` und gelangt nicht in den Container; der Start reicht ihn nur für diesen Prozess durch. Arbeitsordner ist `/app/data/ki-draft-vergleich` (Volume `oly-data`, überlebt Deploys; `/tmp` im Container nicht).
 
-    docker compose -f deploy/hetzner/docker-compose.yml --env-file deploy/hetzner/.env exec -T -e ANTHROPIC_API_KEY="$(grep '^ANTHROPIC_API_KEY=' deploy/hetzner/.env | cut -d= -f2-)" oly-app npx tsx scripts/vergleiche-ki-draft.ts --arbeit /tmp/ki-draft-vergleich --out /tmp/ki-draft-vergleich/ergebnis
+**Warum der erste Serverlauf nach 60 Picks still endete** (18.12.): Der Container setzt `--max-old-space-size=3072` bei 3,7 GB RAM; V8 räumt dann spät auf, der Prozess wächst, und der Kernel schießt ihn ohne Meldung ab (`docker exec` zeigt nur den Prompt). Dazu kommt, dass jeder Deploy den Container neu anlegt und damit jeden laufenden Prozess und `/tmp` beendet. Darum jetzt: Kindprozesse mit `--max-old-space-size=1400` und gezieltem `gc()` (gemessen etwa 500 MB statt über 1 GB), laute Meldung bei Abschuss durch ein Signal, Zwischenstand nach jedem Pick (`lauf-b-zwischen.json` plus die SQLite), automatischer Neustart (bis 8 Mal, 30 s Pause) und Weitermachen dort, wo es stand; wird der Prozess beim Deploy beendet, genügt derselbe Startbefehl noch einmal. Ein zweiter Start bei laufendem Prozess wird abgelehnt (Exit 6).
 
-Das Skript muss im Container liegen: entweder nach dem nächsten Deploy (PR gemergt, `auto-deploy.sh` hat ausgerollt) oder sofort per `git pull` im Repo-Ordner und dann `docker compose -f deploy/hetzner/docker-compose.yml --env-file deploy/hetzner/.env cp scripts/vergleiche-ki-draft.ts oly-app:/app/scripts/` sowie dasselbe für `scripts/ki-draft-vergleich-xlsx.ts`. Anderes Modell: `--modell <id>`. Ohne Schlüssel zum Probieren: `--mock` (Lauf B mit Platzhalter statt Claude). Die Datei holen:
+Ablauf: Skripte und Optik-Datei in den Container kopieren, detached starten (`exec -d`, Ausgabe in `lauf.log`), Fortschritt mit `tail`, am Ende die Ergebnisse herausholen. Die genauen Einzeiler stehen im Thread „KI-Draft mit und ohne Claude vergleichen“; Bausteine:
 
-    docker compose -f deploy/hetzner/docker-compose.yml --env-file deploy/hetzner/.env cp oly-app:/tmp/ki-draft-vergleich/ergebnis /root/ki-draft-ergebnis
+- Start: `$C exec -d -u root -e ANTHROPIC_API_KEY=… oly-app sh -c "npx tsx scripts/vergleiche-ki-draft.ts --optik-pflicht --optik /app/data/ki-draft-vergleich/spieler-optik.json --modell claude-sonnet-5-5 --arbeit /app/data/ki-draft-vergleich --out /app/data/ki-draft-vergleich/ergebnis >> /app/data/ki-draft-vergleich/lauf.log 2>&1"`
+- Fortschritt: `lauf.log` ansehen; Zeilen „Lauf B: n Eintraege … Speicher … MB“ alle 20 Picks, Meldungen mit `!!!` sind Abbrüche oder Neustarts.
+- Ergebnis: `docker compose … cp oly-app:/app/data/ki-draft-vergleich/ergebnis /root/ki-draft-ergebnis`.
 
-Laufzeit etwa 3 Minuten für Lauf A plus 15 bis 25 Minuten für Lauf B (ein Claude-Aufruf je Pick, nacheinander, rund 380 Picks). Erwartete Kosten für Lauf B: rund 2 000 Eingabe- und wenige hundert Ausgabe-Token je Pick, also mit Sonnet 5.5 grob 2 bis 4 $ je Draft (mit Haiku etwa 0,10 bis 0,30 $); die echte Zahl steht danach in der Zusammenfassung. Das Skript prüft vor dem Start mit einem Probeaufruf Schlüssel und Modell und bricht ab, wenn die API fünfmal hintereinander scheitert (kein stiller Code-Lauf). `--neu` rechnet alles neu, sonst werden fertige Phasen übersprungen (Wiederaufnahme nach Abbruch von Lauf A). Optionen: `--lauf a|b|beide`, `--top 10`, `--modell claude-sonnet-5-5`, `--save-id <name>`, `--max-picks <n>` (Test), `--ohne-codeliste` (Lauf A schneller).
+Laufzeit etwa 3 bis 5 Minuten für Lauf A plus 25 bis 35 Minuten für Lauf B (ein Claude-Aufruf je Pick, nacheinander, rund 380 Picks). Kosten mit Sonnet 5.5 etwa 2,50 bis 4 $ (60 Picks kosteten 0,48 $); die echte Zahl steht in der Zusammenfassung. Vor Lauf B prüft ein Probeaufruf Schlüssel und Modell; fünf API-Fehler hintereinander beenden den Versuch laut (Exit 5, danach Neustart mit Weitermachen), `--optik-pflicht` verhindert einen Lauf ohne Optik-Datei (Exit 4). Exit 2, 3 und 4 sind endgültig (kein Schlüssel, API-Probe fehlgeschlagen, Optik fehlt), dort gibt es keinen Neustart.
+
+Optionen: `--lauf a|b|beide`, `--top 10`, `--modell <id>`, `--save-id <name>`, `--max-picks <n>` (Test), `--ohne-codeliste` (Lauf A schneller), `--neu` (alles neu), `--heap-mb 1400`, `--max-neustarts 8`, `--optik <pfad>`, `--mock` (Platzhalter statt Claude, ohne Schlüssel).
 
 ## Warum `fetch` statt SDK
 
