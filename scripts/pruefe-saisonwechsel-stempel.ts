@@ -107,6 +107,7 @@ import { streckenAbschnitteFuer } from "@/lib/resolve/strecken-abschnitte";
 import { trainingsWunschFuer } from "@/lib/resolve/trainings-wunsch";
 import { saisonZuwachsDeckelFuer } from "@/lib/resolve/saison-zuwachs-deckel";
 import { scoutAuftragRegelFuer } from "@/lib/resolve/scout-auftrag-regel";
+import { kiMindestkaderFuer } from "@/lib/resolve/ki-mindestkader";
 
 const t0 = Date.now();
 const log = (m: string) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0).padStart(5)}s] ${m}`);
@@ -231,6 +232,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("tdmFormat", "tdmFormat", tdmFormatFuer(gs, md)),
     z("fechtenPlanke", "fechtenPlanke", fechtenPlankeFuer(gs, md)),
     z("kampfLeicht", "kampfLeicht", kampfLeichtFuer(gs, md)),
+    z("kiMindestkader", "kiMindestkader", kiMindestkaderFuer(gs, md)),
     z("spielerBeziehungenRegel", "spielerBeziehungenRegel", spielerBeziehungenRegelFuer(gs, md)),
     z("juryRegel", "juryRegel", juryRegelFuer(gs, md)),
     z("formkartenStaerke", "formkartenStaerke", formkartenStaerkeFuer(gs, md)),

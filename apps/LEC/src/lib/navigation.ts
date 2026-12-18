@@ -11,6 +11,8 @@ export interface UnterTab {
   href: string;
   /** Weitere Pfade, die diesen Tab aktiv machen (z. B. Detailseiten). */
   auch?: string[];
+  /** Gruppe in der Unter-Tab-Leiste (z. B. „Aufgaben“, „Auswertung“); Tabs ohne Gruppe stehen vorn. */
+  gruppe?: string;
 }
 
 export interface Bereich {
@@ -32,13 +34,12 @@ export const BEREICHE: Bereich[] = [
     pfade: ["/sortiment"],
     tabs: [
       { label: "Übersicht", href: "/sortiment" },
-      { label: "Preisrunde", href: "/sortiment/preisrunde" },
-      { label: "eBay-Abgleich", href: "/sortiment/ebay-abgleich" },
-      { label: "Abverkauf", href: "/sortiment/abverkauf" },
-      { label: "Verkaufsquote", href: "/sortiment/verkaufsquote" },
-      { label: "Marktwert-Spannen", href: "/sortiment/spannen" },
-      { label: "Ladenhüter nach Tagen", href: "/sortiment/ladenhueter" },
-      { label: "Ladenhüter-Werbung", href: "/sortiment/ladenhueter-werbung" },
+      { label: "Preisrunde", href: "/sortiment/preisrunde", gruppe: "Aufgaben" },
+      { label: "eBay-Abgleich", href: "/sortiment/ebay-abgleich", gruppe: "Aufgaben" },
+      { label: "Abverkauf", href: "/sortiment/abverkauf", gruppe: "Aufgaben" },
+      { label: "Verkaufsquote", href: "/sortiment/verkaufsquote", gruppe: "Auswertung" },
+      { label: "Marktwert-Spannen", href: "/sortiment/spannen", gruppe: "Auswertung" },
+      { label: "Ladenhüter nach Tagen", href: "/sortiment/ladenhueter", gruppe: "Auswertung" },
     ],
   },
   { key: "bestellungen", label: "Bestellungen", href: "/bestellungen", pfade: ["/bestellungen"] },
@@ -60,6 +61,7 @@ export const BEREICHE: Bereich[] = [
     tabs: [
       { label: "Sätze", href: "/anzeigen" },
       { label: "Wochen", href: "/anzeigen/wochen" },
+      { label: "Ladenhüter-Werbung", href: "/anzeigen/ladenhueter-werbung" },
     ],
   },
   {

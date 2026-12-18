@@ -155,6 +155,9 @@
     if(eiskunstlaufPublikumAn){ tonLoopStop(); eiskunstlaufPublikumAn=false; }
     if(ispyRaumAn){ tonLoopStop(); ispyRaumAn=false; }
     if(!showcasePublikumAn){ tonLoopStart("showcase"); showcasePublikumAn=true; }
+    // <hash-aus> S1 (18.12.): mit Stempel arenaKern zeichnet die isometrische Buehne (46-07); "alt" bleibt bei der flachen Buehne darunter
+    if(showcaseIsoAktiv()){ showcaseIsoBoden(); return; }
+    // </hash-aus>
     // KULISSE (Kulissen-Integration 07.11., s. scripts/baue-kulisse-buehnen.py): Theater, Festival-
     // buehne oder Zirkus aus der PixelLab-Szene, Buehnenkante auf der Rampe (H*0.86). Ersetzt Verlauf,
     // Vorhaenge, Rampenlicht und Publikums-Silhouetten; Fuehrungssaum und Jury-Pult bleiben.
