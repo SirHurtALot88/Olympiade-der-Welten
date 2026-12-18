@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { laufEintragen, fehlerText } from "../protokoll/lauf";
 import { loadBillbeeConfig } from "./credentials";
 import { syncBillbee, type BillbeeSyncReport } from "./sync";
 import { notifyNewOrders } from "../orders/notify";
@@ -38,9 +39,11 @@ export async function startBillbeeSync(prisma: PrismaClient): Promise<boolean> {
   s.lastError = null;
   s.lastErrorAt = null;
   s.progress = { percent: 0, label: "Starte …" };
+  const start = new Date();
   syncBillbee(prisma, { onProgress: (percent, label) => (s.progress = { percent, label }) })
     .then((r) => {
       s.lastReport = r;
+      void laufEintragen(prisma, "billbee-voll", { startedAt: start, dauerMs: Date.now() - start.getTime(), ok: true, ergebnis: "Vollabruf abgeschlossen" });
       // Eine beim vollen Abruf entdeckte neue Bestellung kommt trotzdem aufs Handy.
       void notifyNewOrders(prisma).catch((e: unknown) => console.error("[billbee-sync] Meldung fehlgeschlagen:", e));
     })
@@ -49,6 +52,7 @@ export async function startBillbeeSync(prisma: PrismaClient): Promise<boolean> {
       s.lastErrorAt = new Date().toISOString();
       // Auch ins Server-Log (docker logs), damit der Grund nicht nur im Speicher steht.
       console.error("[billbee-sync] Abruf fehlgeschlagen:", e);
+      void laufEintragen(prisma, "billbee-voll", { startedAt: start, dauerMs: Date.now() - start.getTime(), ok: false, fehler: fehlerText(e) });
     })
     .finally(() => {
       s.running = false;

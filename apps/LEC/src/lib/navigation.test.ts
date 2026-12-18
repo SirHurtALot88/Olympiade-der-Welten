@@ -23,6 +23,7 @@ describe("Navigation (sechs Bereiche, 13.12.2026)", () => {
     expect(unterTabFuerPfad("/einkauf/gefragt")?.label).toBe("Gefragt und fehlt");
     expect(unterTabFuerPfad("/einstellungen")?.label).toBe("Kostensätze");
     expect(unterTabFuerPfad("/einstellungen/daten")?.label).toBe("Datenstand");
+    expect(unterTabFuerPfad("/einstellungen/protokoll")?.label).toBe("Protokoll");
     expect(unterTabFuerPfad("/tests")?.label).toBe("Werkzeuge");
     expect(unterTabFuerPfad("/bestellungen")).toBeNull();
   });

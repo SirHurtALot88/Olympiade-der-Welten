@@ -89,6 +89,7 @@ export const EINSTELLUNGEN: Bereich = {
     { label: "Porto und Einkauf", href: "/einstellungen/porto" },
     { label: "Meldungen", href: "/einstellungen/meldungen" },
     { label: "Datenstand", href: "/einstellungen/daten" },
+    { label: "Protokoll", href: "/einstellungen/protokoll" },
     { label: "Werkzeuge", href: "/tests" },
   ],
 };

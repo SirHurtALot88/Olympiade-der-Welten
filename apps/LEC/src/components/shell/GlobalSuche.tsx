@@ -1,4 +1,5 @@
 "use client";
+import "./gsuche.css";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { seitenSuche } from "@/lib/navigation";

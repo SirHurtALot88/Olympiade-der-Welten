@@ -1,19 +1,10 @@
 {
   "erzeugt": "2026-12-13",
-  "anzahl": 12,
+  "anzahl": 3,
   "funde": [
-    "abgeschnitten|battleArena|div#kaderL > div.kk > div.kkkopf > b",
-    "abgeschnitten|battleArena|div#kaderR > div.kk.waehlbar > div.kkkopf > b",
     "abgeschnitten|battleArena|div[data-testid=\"oly-arena-buehne\"]",
     "http|marketV2|POST /api/transfermarkt/sell",
-    "konsole|marketV2|console.error",
-    "plusminus|lineup|div.bc-tbl > div.bc-tbl__koerper > button.bc-tbl__zeile > span.bc-r",
-    "plusminus|lineup|div.bc-tbl > div.bc-tbl__koerper > button.bc-tbl__zeile.is-gold > span.bc-r",
-    "plusminus|marketV2|div.fb > div.last > div > span",
-    "scroll|battleArena|html",
-    "scroll|changelog|html",
-    "scroll|generator|html",
-    "scroll|prize|html"
+    "konsole|marketV2|console.error"
   ],
   "statisch": [
     "fliesstext|app/HomePageClient.tsx|Der Gastgeber erstellt den Raum und wählt die Te",

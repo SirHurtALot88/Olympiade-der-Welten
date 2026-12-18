@@ -60,6 +60,15 @@ Ein Baustein wird einmal gebaut, mit eigenem Stempel und Rückweg, und von allen
 
 Aus den Konzepten ergibt sich zusätzlich ein **Hallen-Kern**: Eishalle, Schachsaal, Festhalle, Kerker teilen Wände, Zuschauer, Jurypult, Strafbank. Er ist als Mockup-Kern aus dem Showcase kopiert worden; im Spiel gehört er in einen gemeinsamen Hüllen-Baustein (zu B5), damit nicht jede Halle neu gezeichnet wird.
 
+### B4 Gebaut (Stand 18.12.)
+
+- **Datei:** `lib/resolve/pool-zusammensteller.ts`, Test `tests/pool-zusammensteller.test.ts`. Rein und deterministisch (kein `Math.random`, kein `process.env`, kein Stempel); nirgends angeschlossen, die bestehenden Zusammensteller (`strecken-abschnitte`, `takeshi-kurs`, `climbing-route`) bleiben unangetastet. Der Fingerabdruck der Wertung bewegt sich nicht.
+- **Hauptfunktion:** `ziehePool({ pool, saat, regeln, budgetPruefer?, maxVersuche?, schrankePp?, optimumPp? }) -> { auswahl, versuche, spanneSumme, schrankeGehalten, abweichungPp?, optimumErreicht?, regelnErfuellt, protokoll[] }`. Pool-Eintrag: `{ id, familie, spanne, tags? }`.
+- **Regeln:** `{ min, max, familieNichtNebeneinander, spanneMin, spanneMax, maxProFamilie? }`, dazu optional `minProFamilie`, `pflichtTags` (z. B. `{ kopf: 1, leute: 1 }`), `ersterMaxSpanne`, `letzterMinSpanne` (Takeshi: Aufwärmen am Start, offenes Ende).
+- **Budget-Hook:** `budgetPruefer(auswahl) -> { abweichungPp }`. Liegt die Abweichung über der Schranke (Standard 25 Pp, Optimum unter 15), zieht der Zusammensteller mit der nächsten Saat-Ableitung neu (`poolVersuchSaat(saat, n)`, höchstens 60 Versuche). Hält keine Auswahl die Schranke, kommt die beste mit `schrankeGehalten: false`. Ohne Pruefer gilt die erste regelkonforme Auswahl. Sind die Regeln mit dem Pool unerfüllbar, kommt `auswahl: []` und `regelnErfuellt: false`.
+- **Karteiblatt:** `karteiblatt(ergebnis) -> string[]` (Auswahl in Reihenfolge, Spanne, Budget, Versuchsprotokoll) für Doku und Debug.
+- **So dockt eine Disziplin an:** (1) Pool als Datenliste mit Familie, Spanne, Tags; (2) Regeln aus dem Pool-Doc der Disziplin als `PoolRegeln`; (3) Saat aus Spiel + Disziplin bauen (Muster `buildArenaMatchSeed`), nie aus Team oder Seite, damit beide Teams dieselbe Auswahl sehen; (4) `budgetPruefer` rechnet das spannengewichtete Profil der Auswahl gegen die Matrix (Matrix nur lesen, nie ändern); (5) Ergebnis als Stempel `poolRegel` (Muster `docs/regeln/regel-stempel-vorlage.md`) in den Spielstand, Rückweg je Disziplin. Der Pool-Eintrag-Typ ist nur die Mindestform, Disziplinen reichen ihre eigenen Typen durch (`ziehePool<E extends PoolEintrag>`).
+- **Bewusst nicht gebaut:** Stempel, Schalter, Anschluss an eine Disziplin, Budget-Rechnung selbst (Matrix-Profil je Disziplin), Wachstum über Spielstände, Mess-Läufe (rho, Pp) erst nach Chris' Ja.
 
 ### B7 Gebaut (Stand 18.12.)
 
