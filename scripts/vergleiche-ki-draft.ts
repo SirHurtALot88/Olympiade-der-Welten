@@ -47,6 +47,9 @@ const SAVE_ID = arg("save-id", "ki-draft-vergleich");
 const TOP_N = Math.max(3, Number(arg("top", "10")) || 10);
 const MODELL = arg("modell", process.env.OLY_DRAFT_MODELL || "claude-sonnet-5-5");
 const MOCK = hat("mock");
+const OPTIK_PFAD = path.resolve(arg("optik", path.join(process.cwd(), "data/generated/spieler-optik.json")));
+const OPTIK_PFLICHT = hat("optik-pflicht"); // Lauf B startet nur mit Optik-Beschreibungen
+const MAX_NEUSTARTS = Number(arg("max-neustarts", "8")) || 8;
 const MAX_TEAMS = Number(arg("max-picks", "0")) || 0; // nur zum Testen: Lauf B nach so vielen Picks abbrechen
 // Preise je Million Token (Stand 11/2026, claude-api-Skill; Prompts bis 100K Token). Ueberschreibbar mit OLY_DRAFT_PREIS_EIN / _AUS.
 const PREISE: Record<string, [number, number]> = {
@@ -65,6 +68,7 @@ const DB_B = path.join(ARBEIT, "lauf-b.sqlite");
 const JSON_ANLAGE = path.join(ARBEIT, "anlage.json");
 const JSON_A = path.join(ARBEIT, "lauf-a.json");
 const JSON_B = path.join(ARBEIT, "lauf-b.json");
+const ZWISCHEN_B = path.join(ARBEIT, "lauf-b-zwischen.json");
 
 type Protokoll = {
   nr: number;
@@ -120,21 +124,59 @@ type LaufErgebnis = {
 // Orchestrierung (kein Spielcode in diesem Prozess)
 // ------------------------------------------------------------------------------------------------------------------
 
-function phaseStarten(phase: string): void {
+/**
+ * Kindprozesse bekommen ein kleineres Speicherlimit als der Container (dort `--max-old-space-size=3072` bei 3,7 GB RAM): mit dem
+ * grossen Limit raeumt V8 spaet auf, der Prozess waechst, bis der Kernel ihn OHNE Meldung abschiesst (so endete der erste
+ * Serverlauf nach 60 Picks). `--expose-gc` erlaubt das gezielte Aufraeumen in Lauf B.
+ */
+function kindUmgebung(): NodeJS.ProcessEnv {
+  const rest = (process.env.NODE_OPTIONS ?? "").split(/\s+/).filter((t) => t && !t.startsWith("--max-old-space-size") && t !== "--expose-gc");
+  return { ...process.env, NODE_OPTIONS: [...rest, `--max-old-space-size=${arg("heap-mb", "1400")}`, "--expose-gc"].join(" ") };
+}
+
+function phaseStarten(phase: string, neustarts = 0): void {
   const durchreichen = process.argv.slice(2).filter((_, i, a) => !(a[i - 1] === "--phase" || a[i] === "--phase"));
-  console.log(`\n=== Phase ${phase} ===`);
+  console.log(`\n=== Phase ${phase}${neustarts ? ` (Neustart ${neustarts})` : ""} ===`);
   const ergebnis = spawnSync(process.execPath, [...process.execArgv, process.argv[1]!, ...durchreichen, "--phase", phase], {
     stdio: "inherit",
-    env: process.env,
+    env: kindUmgebung(),
   });
-  if (ergebnis.status !== 0) {
-    console.error(`Phase ${phase} fehlgeschlagen (Status ${ergebnis.status}).`);
-    process.exit(ergebnis.status ?? 1);
+  if (ergebnis.status === 0) return;
+  const signal = ergebnis.signal ? ` von Signal ${ergebnis.signal} beendet (meist Speichermangel: der Kernel hat den Prozess abgeschossen)` : "";
+  console.error(`\n!!! Phase ${phase} fehlgeschlagen: Status ${ergebnis.status}${signal}${ergebnis.error ? `, ${ergebnis.error.message}` : ""}.`);
+  // Status 2/3 sind absichtliche Abbrueche (kein Schluessel, API-Probeaufruf, Optik fehlt): ein Neustart hilft nicht.
+  const dauerhaft = ergebnis.status === 2 || ergebnis.status === 3 || ergebnis.status === 4;
+  if (phase === "lauf-b" && !dauerhaft && neustarts < MAX_NEUSTARTS) {
+    console.error(`!!! Lauf B macht nach 30 Sekunden dort weiter, wo er stand (Zwischenstand ${ZWISCHEN_B}), Neustart ${neustarts + 1} von ${MAX_NEUSTARTS} …`);
+    spawnSync("sleep", ["30"]);
+    return phaseStarten(phase, neustarts + 1);
   }
+  process.exit(ergebnis.status ?? 1);
+}
+
+/** Schutz gegen einen zweiten Start, solange der erste laeuft (doppelte Kosten, kaputte SQLite). Veraltete Sperre (Neustart des Containers) wird ignoriert. */
+function sperreNehmen(): void {
+  const datei = path.join(ARBEIT, "lauf.sperre");
+  if (fs.existsSync(datei)) {
+    const pid = Number(fs.readFileSync(datei, "utf8").trim());
+    let laeuft = false;
+    try {
+      laeuft = pid > 0 && pid !== process.pid && fs.readFileSync(`/proc/${pid}/cmdline`, "utf8").includes("vergleiche-ki-draft");
+    } catch {
+      laeuft = false;
+    }
+    if (laeuft) {
+      console.error(`Der Vergleich laeuft schon (Prozess ${pid}). Fortschritt: tail ${path.join(ARBEIT, "lauf.log")}. Kein zweiter Start.`);
+      process.exit(6);
+    }
+  }
+  fs.writeFileSync(datei, String(process.pid));
+  process.on("exit", () => fs.rmSync(datei, { force: true }));
 }
 
 async function orchestriere(): Promise<void> {
   fs.mkdirSync(ARBEIT, { recursive: true });
+  sperreNehmen();
   const neu = hat("neu");
   const fertig = (datei: string) => !neu && fs.existsSync(datei);
   if (!fertig(JSON_ANLAGE)) phaseStarten("anlage");
@@ -194,8 +236,7 @@ function staerkenText(gs: GS, spieler: Player, n = 4): string {
 // Optik (data/generated/spieler-optik.json, entsteht in einem anderen Thread; fehlt sie, laeuft alles ohne)
 // ------------------------------------------------------------------------------------------------------------------
 
-function ladeOptik(): Map<string, string> | null {
-  const pfad = path.join(process.cwd(), "data/generated/spieler-optik.json");
+function ladeOptik(pfad: string = OPTIK_PFAD): Map<string, string> | null {
   if (!fs.existsSync(pfad)) return null;
   try {
     const roh = JSON.parse(fs.readFileSync(pfad, "utf8")) as unknown;
@@ -599,11 +640,20 @@ async function phaseLaufB(): Promise<void> {
     console.error("ANTHROPIC_API_KEY ist nicht gesetzt. Fuer einen Probelauf ohne Claude: --mock.");
     process.exit(2);
   }
-  kopiereBasis(DB_B);
-  fs.rmSync(path.join(ARBEIT, "prompt-beispiele.txt"), { force: true });
+  const optik = ladeOptik();
+  if (OPTIK_PFLICHT && !optik) {
+    console.error(`--optik-pflicht: ${OPTIK_PFAD} fehlt oder ist leer, Lauf B startet nicht.`);
+    process.exit(4);
+  }
+  // Weitermachen nach Abbruch: Draft-Stand liegt in lauf-b.sqlite, das Protokoll im Zwischenstand.
+  const weiter = !hat("neu") && fs.existsSync(ZWISCHEN_B) && fs.existsSync(DB_B);
+  if (!weiter) {
+    kopiereBasis(DB_B);
+    fs.rmSync(ZWISCHEN_B, { force: true });
+    fs.rmSync(path.join(ARBEIT, "prompt-beispiele.txt"), { force: true });
+  }
   setzeDatenbank(DB_B);
   const m = await ladeModule();
-  const optik = ladeOptik();
   const t0 = Date.now();
   const persistence = m.createPersistenceService();
   const saveId = (JSON.parse(fs.readFileSync(JSON_ANLAGE, "utf8")) as { saveId: string }).saveId;
@@ -626,19 +676,58 @@ async function phaseLaufB(): Promise<void> {
   }
   let apiFehlerFolge = 0;
   const geschichten = new Map(alleTeams.map((id) => [id, teamGeschichte(m, start, id)]));
-  const picks: Protokoll[] = [];
+  let picks: Protokoll[] = [];
   const jeTeam = new Map<string, number>();
-  const api = { modell: MODELL, aufrufe: 0, fehler: 0, tokensEin: 0, tokensAus: 0, kostenUsd: 0, mock: MOCK };
+  let api = { modell: MODELL, aufrufe: 0, fehler: 0, tokensEin: 0, tokensAus: 0, kostenUsd: 0, mock: MOCK };
   let abbruch: string | null = null;
+  let abbruchIstTest = false;
+  let dauerVorher = 0;
   const fertigFehlschlaege = new Map<string, number>();
 
+  if (weiter) {
+    const z = JSON.parse(fs.readFileSync(ZWISCHEN_B, "utf8")) as { picks: Protokoll[]; api: typeof api; dauerSek: number };
+    picks = z.picks;
+    api = z.api;
+    dauerVorher = z.dauerSek;
+    // Eintraege, die schon im Draft stehen, aber nicht mehr im Protokoll (Abbruch zwischen Kauf und Speichern): aus dem Verlauf ergaenzen.
+    const draft0 = persistence.getSaveById(saveId)!.gameState;
+    const verlauf0 = draft0.seasonState.ligaDraft!.verlauf;
+    const geloggt = new Set(picks.filter((p) => p.art === "pick" || p.art.startsWith("ausstieg")).map((p) => p.nr));
+    for (const e of verlauf0) {
+      if (e.art === "pick") jeTeam.set(e.teamId, (jeTeam.get(e.teamId) ?? 0) + 1);
+      if (geloggt.has(e.nr)) continue;
+      picks.push(
+        protokollZeile(draft0, m, {
+          nr: e.nr,
+          teamId: e.teamId,
+          teamPick: jeTeam.get(e.teamId) ?? 0,
+          art: e.art === "pick" ? "pick" : `ausstieg:${e.grund ?? e.art}`,
+          playerId: e.playerId,
+          top: [],
+          quelle: "fallback",
+          begruendung: "nach Neustart aus dem Draft-Verlauf ergaenzt (Claudes Begruendung ging verloren)",
+        }),
+      );
+    }
+    console.log(`Weiter nach Abbruch: ${verlauf0.length} Eintraege im Draft, ${picks.length} im Protokoll, ${api.aufrufe} Aufrufe, $${api.kostenUsd.toFixed(4)} bisher.`);
+  }
+  const speichereZwischen = () => {
+    api.kostenUsd = (api.tokensEin * PREIS_EIN + api.tokensAus * PREIS_AUS) / 1e6;
+    const tmp = `${ZWISCHEN_B}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify({ picks, api, dauerSek: dauerVorher + (Date.now() - t0) / 1000, gespeichert: new Date().toISOString() }));
+    fs.renameSync(tmp, ZWISCHEN_B);
+  };
+
   for (let i = 0; i < 20000; i += 1) {
+    speichereZwischen();
+    if (i % 10 === 9) (globalThis as { gc?: () => void }).gc?.();
     const gs = persistence.getSaveById(saveId)!.gameState;
     const draft = gs.seasonState.ligaDraft!;
     const zug = m.modell.werIstDran(draft);
     if (!zug) break;
     if (MAX_TEAMS && picks.length >= MAX_TEAMS) {
       abbruch = `Testabbruch nach ${MAX_TEAMS} Eintraegen (--max-picks)`;
+      abbruchIstTest = true;
       break;
     }
     const teamId = zug.teamId;
@@ -772,15 +861,20 @@ async function phaseLaufB(): Promise<void> {
     );
     if (picks.length % 20 === 0) {
       api.kostenUsd = (api.tokensEin * PREIS_EIN + api.tokensAus * PREIS_AUS) / 1e6;
-      console.log(`  Lauf B: ${picks.length} Eintraege, ${api.aufrufe} Aufrufe, ${api.tokensEin + api.tokensAus} Token, $${api.kostenUsd.toFixed(4)}`);
+      console.log(`  Lauf B: ${picks.length} Eintraege, ${api.aufrufe} Aufrufe, ${api.tokensEin + api.tokensAus} Token, $${api.kostenUsd.toFixed(4)}, Speicher ${Math.round(process.memoryUsage().rss / 1048576)} MB, ${new Date().toISOString().slice(11, 19)} UTC`);
     }
   }
   api.kostenUsd = (api.tokensEin * PREIS_EIN + api.tokensAus * PREIS_AUS) / 1e6;
+  if (abbruch && !abbruchIstTest) {
+    speichereZwischen();
+    console.error(`\n!!! Lauf B abgebrochen: ${abbruch}\n!!! Zwischenstand gesichert (${picks.length} Eintraege, $${api.kostenUsd.toFixed(4)}); beim naechsten Start geht es dort weiter.`);
+    process.exit(5);
+  }
   const gs = persistence.getSaveById(saveId)!.gameState;
   const ergebnis: LaufErgebnis = {
     lauf: "B",
     gestartet: new Date(t0).toISOString(),
-    dauerSek: r1((Date.now() - t0) / 1000),
+    dauerSek: r1(dauerVorher + (Date.now() - t0) / 1000),
     picks,
     teams: teamErgebnisse(m, gs),
     abbruch,
@@ -788,6 +882,7 @@ async function phaseLaufB(): Promise<void> {
     optikVorhanden: optik != null,
   };
   fs.writeFileSync(JSON_B, JSON.stringify(ergebnis));
+  if (!abbruchIstTest) fs.rmSync(ZWISCHEN_B, { force: true });
   m.sqlite.closeDatabaseForMaintenance();
   console.log(`Lauf B fertig: ${picks.filter((p) => p.art === "pick").length} Picks in ${ergebnis.dauerSek} s, ${api.aufrufe} Aufrufe, $${api.kostenUsd.toFixed(4)}${abbruch ? `, ABBRUCH: ${abbruch}` : ""}`);
 }
