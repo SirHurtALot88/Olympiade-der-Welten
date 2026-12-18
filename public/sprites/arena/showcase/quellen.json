@@ -34,5 +34,38 @@
   "guthaben_vorher": 83.41,
   "guthaben_nachher": 82.41,
   "prompt": "big heavy grey boulder rock with cracks and moss, pixel art game prop, 2D HD remake look, 16-bit RPG style, clean dark outline, rich shading, no text, no letters, 3/4 top-down view"
+ },
+ "showcase-sandsack.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/v2/create-image-pixflux",
+  "groesse": "64x96",
+  "zweck": "Showcase S3: Sandsack",
+  "saat": 18701,
+  "datum": "2026-12-18",
+  "generationen": 1.0,
+  "skript": "scripts/pixellab-showcase-props-18-12.py",
+  "prompt": "a heavy stage counterweight sandbag, a fat burlap sack stuffed with sand (voller Prompt im Skript)"
+ },
+ "showcase-tomate.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/v2/create-image-pixflux",
+  "groesse": "32x32",
+  "zweck": "Showcase S3: Wurfbild Tomate (grauer Schatten nachtraeglich entfernt)",
+  "saat": 18702,
+  "datum": "2026-12-18",
+  "generationen": 1.0,
+  "skript": "scripts/pixellab-showcase-props-18-12.py",
+  "prompt": "one single overripe squashed rotten red tomato (voller Prompt im Skript)"
+ },
+ "showcase-unterhose.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/v2/create-image-pixflux",
+  "groesse": "48x32",
+  "zweck": "Showcase S3: Wurfbild Unterhose",
+  "saat": 18703,
+  "datum": "2026-12-18",
+  "generationen": 1.0,
+  "skript": "scripts/pixellab-showcase-props-18-12.py",
+  "prompt": "one single crumpled pair of old grey underpants (voller Prompt im Skript)"
  }
 }
