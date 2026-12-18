@@ -404,14 +404,15 @@
       else if(k===0)anzeige="führt";
       else if(lead.P-t.P>=L){ const n=Math.floor((lead.P-t.P)/L); anzeige="+"+n+(n>1?" Runden":" Runde"); }
       else anzeige="+"+sgrKomma(((lead.P-t.P)/vRef).toFixed(1))+" s";
-      const punkte=N===16?staffelGrossPunkte(k+1):null;
+      const punkte=staffelGrossPunkte(k+1,N);     // null, wenn es fuer diese Teamzahl keine festgelegte Leiter gibt
       return {seite:t.team,name:(o.namen&&o.namen[t.team])||t.name,platz:k+1,anzeige,ziel:t.fertig?1:0,pct:Math.max(0,Math.min(100,Math.round((t.P-SG.linieS)/gesamt*100))),
         farbe:farbe(t.team),liga:S.fertig&&punkte!=null?punkte:null,ligaVorschau:punkte,bilanz:staffelGrossBilanz(k+1,N),ueberrundet:!t.fertig&&k>0&&lead.P-t.P>=L};
     });
     const runde=lead?sgrGrenze(Math.floor((lead.P-SG.linieS)/L)+1,1,SG.runden):1;
     return {disc:"staffel",format:"gross",laeuft:!S.fertig,done:!!S.fertig,t:S.t,uhr:sgrZeitText(S.t),runde,runden:SG.runden,
       fortschritt:S.fertig?1:sgrGrenze(lead?(lead.P-SG.linieS)/gesamt:0,0,1),stand:lead?(lead.name+" führt"):"",
-      pod:{art:"bahn",teams},wechsel:st.anzahlWechsel,punkteLeiter:Array.from({length:N===16?16:0},(_,i)=>staffelGrossPunkte(i+1)),bilanzSpalte:["3P","2P","U","N"]};
+      pod:{art:"bahn",teams},wechsel:st.anzahlWechsel,teams:N,punkteVorhanden:staffelGrossPunkte(1,N)!=null,
+      punkteLeiter:staffelGrossPunkte(1,N)!=null?Array.from({length:N},(_,i)=>staffelGrossPunkte(i+1,N)):[],bilanzSpalte:staffelGrossBilanz(1,N)!=null?["3P","2P","U","N"]:[]};
   }
 
   // ---- ENTWICKLER-HAKEN erweitern (wie in 84-03; der Haken aus 84-02/84-03 bleibt, es kommen Eintraege dazu) ---------------------------------

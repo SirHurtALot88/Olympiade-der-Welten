@@ -3,9 +3,9 @@
   // Konzept: docs/design/staffel-varianten-15-12.md (Variante D), Bau: docs/design/staffel-gross-bau-18-12.md,
   // Mockup (Quelle der Wahrheit fuer Aussehen und Ablauf): public/mockups/staffel-varianten-15-12.html (Reiter D).
   //
-  // ALLE 16 TEAMS DER LIGA LAUFEN EIN GEMEINSAMES RENNEN auf EINEM Rundkurs: zwoelf Runden, nach jeder Runde
-  // Stabuebergabe in der Wechselgasse (bei k Slots laeuft Slot (Runde mod k)), Massenstart mit 16, Ueberrundungen,
-  // Windschatten, Gedraenge in der Gasse, der Stab kann fallen. Ergebnis: Platz 1 bis 16.
+  // ALLE TEAMS DER LIGA (2 BIS 20, heute 16; die Zahl kommt aus teams.length, nichts ist auf 16 verdrahtet) LAUFEN EIN GEMEINSAMES RENNEN auf EINEM Rundkurs: zwoelf Runden, nach jeder Runde
+  // Stabuebergabe in der Wechselgasse (bei k Slots laeuft Slot (Runde mod k)), Massenstart mit N, Ueberrundungen,
+  // Windschatten, Gedraenge in der Gasse, der Stab kann fallen. Ergebnis: Platz 1 bis N.
   //
   // NUR DIE RECHNUNG. Keine Zeichnung, keine Anzeige, kein Spielplan, keine Stempelkette (das sind die Scheiben 2 bis 5).
   // Dieses Modul ist an KEINE bestehende Stelle angeschlossen: stepSpurt/bauSpurt/BAHN_ART/90-03/HUD bleiben unberuehrt,
@@ -42,7 +42,7 @@
   //   staffelGrossSchritt(dt)                     Schritt-Einstieg fuer die sichtbare Version (feste Schrittweite SG.dt).
   //   staffelGrossStand(S)                        Zustand je Team/Laeufer (Vertrag fuer Scheibe 2 bis 4).
   //   staffelGrossLauf(teamKader, saat, opt)      headless, stumm, setzt place/persOf und stellt sie wieder her; liefert das Ergebnis.
-  //   staffelGrossPunkte(platz), staffelGrossBilanz(platz, n)   reine Zahlen: Punkte-Leiter und Bilanz-Viertel.
+  //   staffelGrossPunkte(platz, n), staffelGrossBilanz(platz, n)   reine Zahlen: Punkte-Leiter und Bilanz-Viertel, NUR fuer Teamzahlen mit festgelegter Leiter (heute 16), sonst null.
   //
   // ENTWICKLER-HAKEN (nur Entwicklung, bis die Anschluss-Scheibe `sondenStaffelGross()` in 90-03 einmischt): am Modulende
   // haengt ein NICHT aufzaehlbares `window.__arena.staffelGross = {kurs, bauen, schritt, stand, lauf, punkte, bilanz}` an.
@@ -52,12 +52,14 @@
   // ===================================================================================
   const SG=Object.freeze({
     runden:12, dt:1/60, maxT:760,
+    // Teamzahl: 2 bis 20 (Startraster, Wartepunkte und Gedraenge wachsen mit N; Kurs und Rennlaenge bleiben gleich)
+    minTeams:2, maxTeams:20, gedraengeMax16:8,
     // Kurs: Wegpunkte aus dem Mockup (WP, Einheit Meter), geschlossen, Catmull-Rom, Abtastung ds.
     wp:Object.freeze([[22,50],[36,50.5],[50,50],[64,49],[73,43],[75,32],[67,23],[50,18],[32,19],[17,25],[10,36],[13,45]].map(p=>Object.freeze(p))),
     ds:0.25,
     // Start/Ziel/Wechselpunkt auf der Zielgeraden (x ~ 42); die Gasse liegt um ihn: 17 m davor, 9 m danach.
     linieS:20, gasseVor:17, gasseNach:9, gasseRampe:4,
-    // Halbe Breite: Strecke 7,2 m, in der Gasse 12,8 m (Platz fuer 16 Teams: laufende Mitte, Wartende an den Raendern).
+    // Halbe Breite: Strecke 7,2 m, in der Gasse 12,8 m (Platz fuer bis zu 20 Teams: laufende Mitte, Wartende an den Raendern).
     breiteBasis:3.6, breiteGasse:6.4, rand:0.6,
     // Kruemmung: 1/KREF = enge Kurve (12 m Radius); die Last jeder Kurve wird so verteilt, dass die mittlere Kurvenlast
     // je Runde die der Staffel-Etappe ist (KURVE_ANTEIL 0,55).
@@ -147,10 +149,12 @@
     };
     // Ort in der Welt (Meter) fuer Strecke s und seitlichen Versatz d (Normale (-ty, tx), wie im Mockup).
     const ortBei=(s,d)=>{ const p=punktBei(s); return {x:p.x-p.ty*d, y:p.y+p.tx*d, s:p.s, d}; };
-    // Startraster: 16 Plaetze versetzt (4 Reihen zu 4), hinter der Linie. Rueckgabe: s (unverpackt), d.
-    const startPlatz=(i)=>{ const reihe=i>>2, sp=i&3; return {s:SG.linieS-0.9-reihe*1.9-((sp&1)?0.9:0), d:[-2.4,-0.8,0.8,2.4][sp]}; };
-    // Wartepunkt in der Gasse (vor der Linie, an den Raendern; 16 Plaetze in zwei Reihen je Seite). `x` ist die Wechsellinie (unverpackt).
-    const wartePlatz=(i,x)=>{ const seite=(i&1)?1:-1, reihe=(i>>1)&1, spalte=(i>>2)&3;
+    // Startraster fuer N Teams: Reihen zu je vier (die letzte Reihe so viele, wie noch fehlen), versetzt (jede zweite Spalte 0,9 m weiter hinten), hinter der Linie,
+    // Spaltenabstand 1,6 m um die Streckenmitte (bei vier Spalten -2,4 / -0,8 / 0,8 / 2,4 wie im Mockup). Bei N=20 fuenf Reihen, die hinterste bei s = 10,6 (noch in der Gasse, 6,4 m halbe Breite). Rueckgabe: s (unverpackt), d.
+    const startPlatz=(i,N)=>{ const n=N||16, reihe=i>>2, c=Math.min(4,n-reihe*4), k=i&3;
+      return {s:SG.linieS-0.9-reihe*1.9-((k&1)?0.9:0), d:(k-(c-1)/2)*1.6}; };
+    // Wartepunkt in der Gasse (vor der Linie, an den Raendern; zwei Reihen je Seite, je vier Teams eine Spalte, 1,5 m Abstand: 16 Plaetze = 4 Spalten, 20 = 5 Spalten bis 7,5 m vor der Wechsellinie, die Gasse ist 17 m lang). `x` ist die Wechsellinie (unverpackt).
+    const wartePlatz=(i,x)=>{ const seite=(i&1)?1:-1, reihe=(i>>1)&1, spalte=i>>2;
       return {s:x-1.5-spalte*1.5, d:seite*(SG.breiteGasse-SG.rand-0.2-reihe*1.2)}; };
     sgKursCache={laenge:len, punktBei, richtungBei, breiteBei, kruemmungBei, kruemmungVoraus, kurvenLast, ortBei, imGasse, startPlatz, wartePlatz,
       gasse:{von:g0, bis:g1, breite:SG.breiteGasse*2}, linieS:SG.linieS, runden:SG.runden, gesamtM:len*SG.runden, maxKruemmung:maxK, kurvenAnteilMittel:meanC,
@@ -159,13 +163,19 @@
   }
 
   // ---- REINE ZAHLEN: PUNKTE-LEITER UND BILANZ -------------------------------------------------------------------
-  // Chris 15.12.: 4,5 / 4 / 3,5 / 3,5 / 3 / 3 / 2,5 / 2,5 / 2 / 2 / 1,5 / 1,5 / 1 / 1 / 0,5 / 0,5 (Summe 36,5), Bilanz nach Vierteln.
-  const SG_PUNKTE=Object.freeze([4.5,4,3.5,3.5,3,3,2.5,2.5,2,2,1.5,1.5,1,1,0.5,0.5]);
-  const staffelGrossPunkte=(platz)=>SG_PUNKTE[platz-1]??0;
-  // Platz 1-4 "3P", 5-8 "2P", 9-12 "U", 13-16 "N" (bei n Teams: Viertel nach Platz).
+  // Chris 15.12. (16 Teams): 4,5 / 4 / 3,5 / 3,5 / 3 / 3 / 2,5 / 2,5 / 2 / 2 / 1,5 / 1,5 / 1 / 1 / 0,5 / 0,5 (Summe 36,5), Bilanz nach Vierteln.
+  // NUR TABELLE JE TEAMZAHL: fuer jede andere Teamzahl gibt es keine festgelegte Leiter und es wird KEINE erfunden (null; die Anzeige schreibt "-").
+  // Vorschlaege fuer 20 Teams (Entscheidung Chris): docs/design/staffel-gross-bau-18-12.md, Abschnitt "Vorschlag Leiter fuer 20 Teams".
+  const STAFFEL_LEITER_JE_TEAMZAHL=Object.freeze({16:Object.freeze([4.5,4,3.5,3.5,3,3,2.5,2.5,2,2,1.5,1.5,1,1,0.5,0.5])});
+  function staffelGrossPunkte(platz,n){
+    const l=STAFFEL_LEITER_JE_TEAMZAHL[n];
+    if(!l||!Number.isInteger(platz)||platz<1||platz>n)return null;
+    return l[platz-1]??null;
+  }
+  // Bilanz-Eintrag nach Vierteln: bei 16 Teams Platz 1-4 "3P", 5-8 "2P", 9-12 "U", 13-16 "N"; ohne festgelegte Leiter fuer diese Teamzahl null.
   function staffelGrossBilanz(platz,n){
-    const N=n||16, v=Math.min(4,Math.max(1,Math.ceil(platz*4/N)));
-    return ["3P","2P","U","N"][v-1];
+    if(!STAFFEL_LEITER_JE_TEAMZAHL[n]||!Number.isInteger(platz)||platz<1||platz>n)return null;
+    return ["3P","2P","U","N"][Math.min(4,Math.max(1,Math.ceil(platz*4/n)))-1];
   }
 
   // ---- ZUSTAND --------------------------------------------------------------------------------------------------
@@ -183,6 +193,7 @@
   function staffelGrossBauen(teamKader,saat,opt){
     const o=opt||{}, kurs=staffelGrossKurs(), L=kurs.laenge;
     const N=teamKader.length;
+    if(N<SG.minTeams||N>SG.maxTeams)throw new Error("staffelGrossBauen: Teamzahl "+N+" ausserhalb "+SG.minTeams+" bis "+SG.maxTeams+".");
     bahnDisc="staffel";
     MOTOREN.staffel.bau(saat);
     const alle=LAEUFER;
@@ -210,7 +221,7 @@
     }
     // Startraster: je Team der erste Laeufer an seinem Startplatz (Massenstart), Wartende in der Gasse.
     for(const team of S.teams){
-      const sp=kurs.startPlatz(team.startPlatz), A=team.traeger, g=A.sg;
+      const sp=kurs.startPlatz(team.startPlatz,N), A=team.traeger, g=A.sg;
       g.st="lauf"; g.sAbs=sp.s; g.d=sp.d; g.dZiel=sp.d; g.lapS0=SG.linieS; g.lapT0=0; g.startSim=0; A.aktiv=true; A.sg.stand="lauf";
       team.P=g.sAbs;
       sgNaechsterBereit(S,team);
@@ -470,6 +481,8 @@
     const L=S.L, ga=A.sg, gb=B.sg, X=SG.linieS+(team.runde+1)*L;
     // Gedraenge: andere Wechsel/Anlaeufe, die in den letzten 2,5 s liefen oder jetzt gerade im Gedraenge der Gasse sind
     S.wechselZeiten=S.wechselZeiten.filter(w=>S.t-w<2.5);
+    // Die Obergrenze waechst mit der Teamzahl (bei 16 Teams 8, bei 20 Teams 10): im groesseren Feld wechseln mehr Teams gleichzeitig durch dieselbe Gasse
+    const gMax=Math.max(4,Math.round(SG.gedraengeMax16*S.N/16));
     let gedraenge=S.wechselZeiten.length;
     for(const t2 of S.teams){ if(t2===team||!t2.anlauf)continue; if(Math.abs(sgWrapD(t2.naechster.sg.sAbs,gb.sAbs,L))<4)gedraenge++; }
     S.wechselZeiten.push(S.t);
@@ -479,9 +492,9 @@
     verlust=Math.max(WECHSEL_MIN,verlust+streu*((S.zufall()+S.zufall())-1));
     const verlaesslich=(A.ROBUST+B.ROBUST)/2;
     const patzerChance0=Math.max(WECHSEL_PATZER_MIN,WECHSEL_PATZER-koennen*WECHSEL_PATZER_K-verlaesslich*WECHSEL_ROBUST_K);
-    const faellt=S.zufall()<patzerChance0*SG.dropAnteil*(1+0.25*Math.min(8,gedraenge));
+    const faellt=S.zufall()<patzerChance0*SG.dropAnteil*(1+0.25*Math.min(gMax,gedraenge));
     // echte Sekunden des Stehens bei 35 % Tempo (Sim-Verlust des Duells, auf elf Wechsel verteilt) plus Gedraenge
-    const standS=verlust*SG.simS*SG.wechselGewicht*(1/0.65)*0.65+Math.min(8,gedraenge)*SG.gedraengeS;
+    const standS=verlust*SG.simS*SG.wechselGewicht*(1/0.65)*0.65+Math.min(gMax,gedraenge)*SG.gedraengeS;
     B.stolper=standS/SG.kontaktS;
     const wertSim=standS*0.65/SG.simS;     // so viel Sim-Zeit kostet das den Annehmenden (wie wechselVerlust im Duell)
     B.wechselVerlust+=wertSim; A.wechselKonto-=wertSim/2; B.wechselKonto-=wertSim/2; A.wechselN++; B.wechselN++;
@@ -621,7 +634,7 @@
     const schl=S.teams.map(t=>t.fertig?t.laufRunden*1000-t.zielzeit:(-1e6+t.P));
     const {platz}=verteilePlatzierungspunkte(schl,Array.from({length:N},(_,i)=>N-i));
     const teams=S.teams.map((t,i)=>({side:i, name:t.name, platz:platz[i], zielzeit:t.zielzeit, runden:t.fertig?t.laufRunden:Math.floor((t.P-SG.linieS)/S.L), ueberrundet:t.fertig&&t.laufRunden<SG.runden,
-      ligaPunkte:N===16?staffelGrossPunkte(platz[i]):null, bilanz:staffelGrossBilanz(platz[i],N), stabStuerze:t.stuerze, rundenZeiten:t.rundenZeiten.slice(), startPlatz:t.startPlatz}));
+      ligaPunkte:staffelGrossPunkte(platz[i],N), bilanz:staffelGrossBilanz(platz[i],N), stabStuerze:t.stuerze, rundenZeiten:t.rundenZeiten.slice(), startPlatz:t.startPlatz}));
     // Laeuferwert wie bahnPodLauf/M.wert(): -(Etappenzeit in Sim-s) + Wechselkonto, je Laeufer ueber seine Runden; Punkte = Rang N..1 darin
     for(const u of S.laeufer){
       // Teilrunde (ueberrundetes Team beendet seine laufende Runde an der Linie): nicht in den Laeuferwert, sonst Schein-Rekord
@@ -646,7 +659,7 @@
   // `teamKader`: N Team-Kader (ArenaSpieler[]) in Startreihenfolge. opt: {platzJeTeam, formSaat, k (Kopfzahl je Team fuer Teams ohne Aufstellung), startFolge, maxT, beiSchritt(S) (Lesehaken je Schritt, nur Messung)}.
   function staffelGrossLauf(teamKader,saat,opt){
     const o=opt||{};
-    if(!Array.isArray(teamKader)||teamKader.length<2)throw new Error("staffelGrossLauf: braucht mindestens 2 Team-Kader.");
+    if(!Array.isArray(teamKader)||teamKader.length<SG.minTeams||teamKader.length>SG.maxTeams)throw new Error("staffelGrossLauf: braucht "+SG.minTeams+" bis "+SG.maxTeams+" Team-Kader.");
     if(teamKader.some(k=>!Array.isArray(k)||!k.length))throw new Error("staffelGrossLauf: mindestens ein Team stellt keinen einzigen Laeufer.");
     const M=MOTOREN.staffel;
     const g=M.sichern(); M.vorher();

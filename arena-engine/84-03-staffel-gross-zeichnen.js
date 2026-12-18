@@ -4,7 +4,7 @@
   // public/mockups/staffel-varianten-15-12.html (Reiter D, ?v=D, &karte=1 zeigt die ganze Welt), Motor: 84-02.
   //
   // NUR ANZEIGE. Dieses Modul liest den Zustand des Motors aus 84-02 (S.teams, S.laeufer, S.kurs, S.ereignisse) und zeichnet ihn als
-  // 2D-ISOMETRISCHE Arena: 16 Teams auf dem Rundkurs im Wuestenpfad, gemalter Boden mit Hoehen, gemalter Weg als Band, Wechselgasse
+  // 2D-ISOMETRISCHE Arena: 2 bis 20 Teams (heute 16) auf dem Rundkurs im Wuestenpfad, gemalter Boden mit Hoehen, gemalter Weg als Band, Wechselgasse
   // (Flaeche, Pfeile, Querlinien), Start/Ziel-Linie als Schachbrett mit Toren, Zuschauer, Requisiten, Schatten, Stab, Schilder nur fuer
   // Stabtraeger, "n Runde(n) zurueck" an Ueberrundeten, wartende Laeufer in der Gasse ohne Schild. Weder Wertung noch Rechnung: kein rr(),
   // kein Zufall des Spiels (die Kulisse nutzt einen festen Hash), kein neues Feld an Laeufer-/Spielerobjekten (die Anzeige-Erinnerung
@@ -55,8 +55,8 @@
   });
   const SGZ_PROPS=Object.freeze([["baum_a",.2],["baum_b",.2],["busch",.18],["pflanze",.14],["fels_klein",.12],["fels_spitz",.08],["gruppe_felsen",.03],["spez_a",.03],["spez_b",.02]]);
   const SGZ_REQ=Object.freeze(["baum_a","baum_b","busch","pflanze","fels_klein","fels_spitz","gruppe_felsen","spez_a","spez_b","zuschauer","bergwertung","gipfel"]);
-  // Teamfarben wie im Mockup (TEAMS), Reihenfolge = Team-Index
-  const SGZ_FARBEN=Object.freeze(["#F2A03D","#45B0C9","#E5564B","#B58AF2","#F0D04A","#8FA3BF","#C97B4A","#4FD0B0","#9BD35A","#F4E6C4","#5FBF6A","#F58CC0","#C9D3DE","#7C8CF0","#E87BD9","#A8733F"]);
+  // Teamfarben wie im Mockup (TEAMS) plus vier weitere fuer bis zu 20 Teams, Reihenfolge = Team-Index. Bei Farben, die einander zu aehnlich sind (z. B. zwei Vereine in Rot), kommt ein zweites Merkmal dazu (sgzMerkmale: 1 gestreift/gestrichelt, 2 Halbfarbe/gepunktet).
+  const SGZ_FARBEN=Object.freeze(["#F2A03D","#45B0C9","#E5564B","#B58AF2","#F0D04A","#8FA3BF","#C97B4A","#4FD0B0","#9BD35A","#F4E6C4","#5FBF6A","#F58CC0","#C9D3DE","#7C8CF0","#E87BD9","#A8733F","#A32D45","#2F6BD0","#97A02A","#6B3FA6"]);
   const SGZ_BASIS=(()=>{
     try{ if(typeof PIXEL_FIGUR_SKRIPT_SRC!=="undefined"&&PIXEL_FIGUR_SKRIPT_SRC)return new URL("../sprites/",PIXEL_FIGUR_SKRIPT_SRC).href; }catch(e){}
     return "/sprites/";
@@ -178,10 +178,33 @@
   // ---- ZUSTAND DES ZEICHNERS ------------------------------------------------------------------------------------------------------
   const sgz={S:null,cv:null,c:null,cw:0,ch:0,dpr:1,welt:null,kam:{x:0,y:0,z:1,init:false},karte:false,raf:0,auto:false,tempo:1,letzteMs:0,kamAcc:0,
     figuren:new Map(),meta:[],rec:null,nextRec:0,zurueck:null,stempel:true,fps:{n:0,summeMs:0,maxMs:0,abstand:[],t0:0,ab:{}},evPos:0,evAktiv:[],
-    fontJetzt:"",breiten:new Map(),vignette:null,schattenBild:null,fehlerGemeldet:false,fokus:null,kamEv:0,tFrame:0,spurDt:SGZ.spurDt,laeufer:new Map(),teamNr:new Map(),anzeige:null};
+    fontJetzt:"",schildLage:new Map(),breiten:new Map(),vignette:null,schattenBild:null,fehlerGemeldet:false,fokus:null,kamEv:0,tFrame:0,spurDt:SGZ.spurDt,laeufer:new Map(),teamNr:new Map(),anzeige:null};
 
   // Teamkuerzel wie im Mockup ("Death Peaches" -> "D-P", "The Giants" -> "T-G")
   function sgzKuerzel(name){ const w=String(name||"").split(/\s+/).filter(x=>/[A-Za-zÄÖÜäöü]/.test(x)); return w.length>=2?(w[0][0]+"-"+w[1][0]).toUpperCase():String(name||"?").slice(0,3).toUpperCase(); }
+
+  // Zweites Unterscheidungsmerkmal: wessen Farbe einer frueheren (Index kleiner) zu aehnlich ist (Abstand im RGB-Raum unter 30; die 20 Standardfarben liegen alle darueber, der kleinste Abstand ist 33), bekommt 1, bei zwei aehnlichen frueheren 2 (hoechstens 2).
+  function sgzRgb(f){
+    const m=/^#?([0-9a-f]{6})$/i.exec(String(f||"").trim()); if(m){ const v=parseInt(m[1],16); return [v>>16&255,v>>8&255,v&255]; }
+    const q=/rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/i.exec(String(f||"")); return q?[+q[1],+q[2],+q[3]]:null;
+  }
+  function sgzMerkmale(farben){
+    const rgb=farben.map(sgzRgb);
+    return farben.map((_,i)=>{ if(!rgb[i])return 0; let n=0; for(let j=0;j<i;j++)if(rgb[j]&&Math.hypot(rgb[i][0]-rgb[j][0],rgb[i][1]-rgb[j][1],rgb[i][2]-rgb[j][2])<30)n++; return Math.min(2,n); });
+  }
+  // Kuerzel ohne Doppelungen: Anfangsbuchstaben, bei Doppelung zweites Wort mit zwei Buchstaben, dann erstes Wort mit zwei Buchstaben, zuletzt eine Zahl
+  function sgzKuerzelListe(namen,vorgabe){
+    const benutzt=new Set(), aus=[];
+    namen.forEach((nm,i)=>{
+      const w=String(nm||"").split(/\s+/).filter(x=>/[A-Za-zÄÖÜäöü]/.test(x)), nummer=/^Team \d+$/.test(String(nm||""));
+      const kand=[]; if(vorgabe&&vorgabe[i])kand.push(String(vorgabe[i]));
+      if(nummer)kand.push("T-"+String(nm).slice(5)); else kand.push(sgzKuerzel(nm));
+      if(w.length>=2){ kand.push((w[0][0]+"-"+w[1].slice(0,2)).toUpperCase(),(w[0].slice(0,2)+"-"+w[1][0]).toUpperCase()); }
+      let kz=kand.find(k=>!benutzt.has(k)); if(!kz){ const b=kand[0]; let n=2; while(benutzt.has(b+n))n++; kz=b+n; }
+      benutzt.add(kz); aus.push(kz);
+    });
+    return aus;
+  }
 
   // Pro Laeufer die Anzeige-Erinnerung (Stellvertreter fuer zeichnePixelFigur, Gangphase, letzter Ort, Blick)
   function sgzFigurVon(u){
@@ -214,8 +237,10 @@
   function sgzKartenZiel(S){
     const kurs=S.kurs; let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
     for(let s=0;s<kurs.laenge;s+=3){ const p=kurs.punktBei(s), q=sgzIso(p.x+SGZ.versatz[0],p.y+SGZ.versatz[1],sgzH(p.x+SGZ.versatz[0],p.y+SGZ.versatz[1])); x0=Math.min(x0,q[0]-120);x1=Math.max(x1,q[0]+120);y0=Math.min(y0,q[1]-70);y1=Math.max(y1,q[1]+50); }
-    const z=Math.min(sgz.cw*0.94/(x1-x0),sgz.ch*0.92/(y1-y0));
-    return {x:(x0+x1)/2,y:(y0+y1)/2,z};
+    // Mit Anzeige liegt der Rangturm links ueber dem Bild: der Kurs wird in den freien Teil rechts davon gelegt
+    const links=(sgz.anzeige&&typeof sga!=="undefined"&&sga.aktiv)?sga.links:0;
+    const z=Math.min((sgz.cw-links)*0.94/(x1-x0),sgz.ch*0.92/(y1-y0));
+    return {x:(x0+x1)/2-links/(2*z),y:(y0+y1)/2,z};
   }
   function sgzKameraZiel(){
     const S=sgz.S, U=sgz.ch/1080;
@@ -258,10 +283,11 @@
   const sgzFont=(c,f)=>{ if(sgz.fontJetzt!==f){ c.font=f; sgz.fontJetzt=f; } };
   function sgzBreite(c,text,f){ const k=f+"|"+text; let w=sgz.breiten.get(k); if(w==null){ sgzFont(c,f); w=c.measureText(text).width; if(sgz.breiten.size>600)sgz.breiten.clear(); sgz.breiten.set(k,w); } return w; }
   // Schild ueber einer Figur (Pille): Text, Mitte x, y, Randfarbe
-  function sgzPille(c,text,x,y,px,rand,dick,bg,col){
+  function sgzPille(c,text,x,y,px,rand,dick,bg,col,mk){
     const f="700 "+px+"px 'Barlow Condensed',sans-serif", w=sgzBreite(c,text,f)+px*.9, h=px*1.45;
     sgzFont(c,f);
-    c.fillStyle=bg||"rgba(8,11,17,.88)"; c.strokeStyle=rand; c.lineWidth=dick; c.beginPath(); c.roundRect(x-w/2,y-h/2,w,h,h*.3); c.fill(); c.stroke();
+    c.fillStyle=bg||"rgba(8,11,17,.88)"; c.strokeStyle=rand; c.lineWidth=dick; c.beginPath(); c.roundRect(x-w/2,y-h/2,w,h,h*.3); c.fill();
+    if(mk){ c.setLineDash(mk===1?[px*.34,px*.2]:[px*.1,px*.2]); } c.stroke(); if(mk)c.setLineDash([]);
     c.fillStyle=col||"#fff"; c.textAlign="center"; c.textBaseline="middle"; c.fillText(text,x,y+px*.04);
     return [w,h];
   }
@@ -273,7 +299,7 @@
     const k=sgzLw(64,64), g=k.getContext("2d"), gr=g.createRadialGradient(32,32,4,32,32,31); gr.addColorStop(0,"rgba(0,0,0,.6)"); gr.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle=gr; g.fillRect(0,0,64,64);
     return (sgz.schattenBild=k);
   }
-  function sgzMeta(i){ const m=sgz.meta[i]||{}; return {name:m.name||("Team "+(i+1)),kz:m.kz||sgzKuerzel(m.name||("Team "+(i+1))),col:m.farbe||SGZ_FARBEN[i%SGZ_FARBEN.length]}; }
+  function sgzMeta(i){ const m=sgz.meta[i]||{}; return {name:m.name||("Team "+(i+1)),kz:m.kz||sgzKuerzel(m.name||("Team "+(i+1))),col:m.farbe||SGZ_FARBEN[i%SGZ_FARBEN.length],mk:m.merkmal||0}; }
 
   // Rangfolge wie in staffelGrossStand (fertig zuerst, dann Strecke), nur die Reihenfolge und der Rueckstand zum Fuehrenden
   function sgzRang(S){
@@ -281,6 +307,38 @@
     const vorn=reihe[0], aus=new Map();
     reihe.forEach((t,i)=>{ const rueck=vorn&&vorn!==t?(vorn.P-t.P):0; aus.set(t.idx,{platz:i+1,rueckRunden:Math.floor(rueck/L),ueberrundet:rueck>=L}); });
     return {vorn,aus};
+  }
+
+  // Schilder verteilen: die besser Platzierten (und das eigene Team) zuerst und am Platz, die anderen weichen aus. Kandidaten in Stufen nach oben (jede Stufe eine Schildhoehe)
+  // und seitlich versetzt (halbe Schildbreite), billigster freier Platz gewinnt; das zuletzt gewaehlte Ziel eines Teams wird zuerst versucht (kein Flackern von Bild zu Bild).
+  // Wer nicht auf seinem Platz steht, bekommt eine kleine Leitlinie zum Kopf der Figur. Reine Anzeige (nichts am Motor).
+  function sgzSchilderVerteilen(c,labels,px,U,Zm){
+    if(!labels.length)return;
+    const fnt="700 "+px+"px 'Barlow Condensed',sans-serif", h=px*1.45, eig=(typeof sga!=="undefined"&&sga.eigen!=null)?sga.eigen:null, STUFEN=9;
+    for(const l of labels){ l.text=l.kz+(l.ueber?" · "+l.ueber+(l.ueber>1?" Runden":" Runde")+" zurück":""); l.w=sgzBreite(c,l.text,fnt)+px*.9; }
+    const reihe=labels.slice().sort((a,b)=>((a.team===eig?0:1)-(b.team===eig?0:1))||(a.platz-b.platz)||(a.y-b.y));
+    const gesetzt=[], frei=(x,y,w)=>{ for(const q of gesetzt)if(Math.abs(q.x-x)<(q.w+w)/2+2&&Math.abs(q.y-y)<h+1)return false; return true; };
+    for(const l of reihe){
+      const dxs=[0,1,-1,2,-2], cand=[];
+      for(let r=0;r<STUFEN;r++)for(const q of dxs)cand.push({r,q,cost:r+Math.abs(q)*0.9});
+      cand.sort((a,b)=>a.cost-b.cost);
+      const alt=sgz.schildLage.get(l.team); if(alt){ const i=cand.findIndex(k=>k.r===alt.r&&k.q===alt.q); if(i>0){ const k=cand.splice(i,1)[0]; cand.unshift(k); } }
+      let pick=null;
+      for(const k of cand){ const x=l.x+k.q*(l.w*.5+2), y=l.y-k.r*(h+2); if(frei(x,y,l.w)){ pick={x,y,k}; break; } }
+      if(!pick){ const k=cand[cand.length-1]; pick={x:l.x+k.q*(l.w*.5+2),y:l.y-k.r*(h+2),k}; }
+      sgz.schildLage.set(l.team,{r:pick.k.r,q:pick.k.q});
+      l.px=pick.x; l.py=pick.y; gesetzt.push({x:pick.x,y:pick.y,w:l.w});
+    }
+    // erst alle Leitlinien (unter den Schildern), dann die Schilder
+    c.lineCap="round";
+    for(const l of labels){
+      if(Math.abs(l.px-l.x)<3&&Math.abs(l.py-l.y)<3)continue;
+      c.strokeStyle=l.col; c.globalAlpha=.9; c.lineWidth=1.8*U; c.beginPath(); c.moveTo(l.px,l.py+h/2-1); c.lineTo(l.x,l.kopf); c.stroke();
+      c.fillStyle=l.col; c.beginPath(); c.arc(l.x,l.kopf,2.2*U,0,7); c.fill(); c.globalAlpha=1;
+    }
+    for(const l of reihe){
+      sgzPille(c,l.text,l.px,l.py,px,l.ueber?"#7c8798":l.col,l.ueber?2.4*U:2*U,l.ueber?"rgba(34,38,48,.92)":"rgba(8,11,17,.88)",l.ueber?"#c4ccd8":"#fff",l.ueber?0:l.mk);
+    }
   }
 
   function sgzBildZeichnen(){
@@ -298,6 +356,9 @@
     const u0=K.x+w.AX0-CW/(2*Zm), v0=K.y+w.AY0-CH/(2*Zm), u1=u0+CW/Zm, v1=v0+CH/Zm, a0=Math.max(0,u0), a1=Math.min(w.AW,u1), b0=Math.max(0,v0), b1=Math.min(w.AH,v1);
     if(a1>a0&&b1>b0)c.drawImage(w.W,a0,b0,a1-a0,b1-b0,Math.round((a0-u0)*Zm),Math.round((b0-v0)*Zm),Math.ceil((a1-a0)*Zm),Math.ceil((b1-b0)*Zm));
     ab('boden');
+    // Karte: Streckenmeter wie im Mockup (auf dem Boden: VOR den Figuren und Schildern, sonst liegt die Zahl auf einem Schild und es sieht doppelt aus)
+    if(s.karte){ const fn="600 "+12*U+"px 'Barlow Condensed',sans-serif"; sgzFont(c,fn); c.textAlign="center"; c.textBaseline="middle";
+      for(let m=0;m<kurs.laenge;m+=5){ const p=kurs.ortBei(m,0), wx=p.x+SGZ.versatz[0], wy=p.y+SGZ.versatz[1], q=sgzIso(wx,wy,sgzH(wx,wy)); c.fillStyle=m%10?"#f0c35a":"#fff"; c.fillText(String(m),SX(q[0]),SY(q[1])); } }
     // Zeichenliste: Requisiten im Bild und Figuren, nach Tiefe (x+y)
     const L=[];
     for(const p of w.props){ const q=sgzIso(p.x,p.y,p.z), x=SX(q[0]), y=SY(q[1]); if(x<-170||x>CW+170||y<-50||y>CH+240)continue; L.push({t:p.t,p,x,y}); }
@@ -338,7 +399,7 @@
       c.globalAlpha=f.alpha;
       // Schatten und Teamring am Boden
       c.drawImage(schatt,x-17*Zm,y-8.5*Zm,34*Zm,17*Zm);
-      c.save(); c.translate(x,y); c.scale(1,.5); c.lineWidth=(traegt?3.4:1.6)*Zm; c.strokeStyle=meta.col; c.globalAlpha=f.alpha*(traegt?1:(g.st==="warte"?.6:.5)); c.beginPath(); c.arc(0,0,(traegt?19:15)*Zm,0,7); c.stroke(); c.restore();
+      c.save(); c.translate(x,y); c.scale(1,.5); c.lineWidth=(traegt?3.4:1.6)*Zm; c.strokeStyle=meta.col; c.globalAlpha=f.alpha*(traegt?1:(g.st==="warte"?.6:.5)); if(meta.mk)c.setLineDash(meta.mk===1?[6*Zm,4*Zm]:[2*Zm,4*Zm]); c.beginPath(); c.arc(0,0,(traegt?19:15)*Zm,0,7); c.stroke(); c.restore();
       c.globalAlpha=f.alpha;
       // Windschatten: kurze Streifen hinter dem Laeufer
       if(g.sogLetzt&&g.st==="lauf"){ const k8=f.blick.k, wi=k8*Math.PI/4, bx=-Math.cos(wi), by=-Math.sin(wi); c.strokeStyle="rgba(235,245,255,.45)"; c.lineWidth=2*Zm; c.lineCap="round"; c.beginPath(); for(let q=-1;q<=1;q++){ const ox=-by*q*5*Zm, oy=bx*q*5*Zm; c.moveTo(x+bx*14*Zm+ox,y-18*Zm+by*7*Zm+oy); c.lineTo(x+bx*34*Zm+ox,y-18*Zm+by*17*Zm+oy); } c.stroke(); }
@@ -353,7 +414,7 @@
       // Schild: nur der Stabtraeger (Teamkuerzel), Ueberrundete mit "n Runde(n) zurueck"
       if(traegt&&g.st!=="ziel"||(g.st==="ziel"&&team.traeger===u&&!team.fertig)){
         const r=rang.aus.get(u.seite), ueber=r&&r.ueberrundet;
-        labels.push({kz:meta.kz,col:meta.col,x,y:y-figH-8*Zm,ueber:ueber?(Math.max(1,r.rueckRunden)):0});
+        labels.push({kz:meta.kz,col:meta.col,mk:meta.mk,team:u.seite,platz:r?r.platz:99,x,y:y-figH-8*Zm,kopf:y-figH+2*Zm,ueber:ueber?(Math.max(1,r.rueckRunden)):0});
       }
     }
     ab('figuren');
@@ -369,14 +430,8 @@
         for(let k=0;k<9;k++){ const wi=k/9*6.283+.3, r0=(8+26*q)*Zm, r1=(18+40*q)*Zm; c.beginPath(); c.moveTo(Math.cos(wi)*r0,Math.sin(wi)*r0*.8); c.lineTo(Math.cos(wi)*r1,Math.sin(wi)*r1*.8); c.stroke(); } c.restore(); }
     }
     ab('effekte');
-    // Schilder der Stabtraeger, gegen Ueberlappung nach oben versetzt
-    labels.sort((a,b)=>a.y-b.y); const px=14*U, gesetzt=[];
-    for(const l of labels){
-      const text=l.kz+(l.ueber?" · "+l.ueber+(l.ueber>1?" Runden":" Runde")+" zurück":""), fnt="700 "+px+"px 'Barlow Condensed',sans-serif", wd=sgzBreite(c,text,fnt)+px*.9, h=px*1.45; let y=l.y;
-      for(let v=0;v<6;v++){ let hit=false; for(const q of gesetzt){ if(Math.abs(q.x-l.x)<(q.w+wd)/2+2&&Math.abs(q.y-y)<h+1){ hit=true; break; } } if(!hit)break; y-=h+2; }
-      gesetzt.push({x:l.x,y,w:wd});
-      sgzPille(c,text,l.x,y,px,l.ueber?"#7c8798":l.col,l.ueber?2.4*U:2*U,l.ueber?"rgba(34,38,48,.92)":"rgba(8,11,17,.88)",l.ueber?"#c4ccd8":"#fff");
-    }
+    // Schilder der Stabtraeger: Verteilung ohne Ueberdeckung (sgzSchilderVerteilen), auch bei 20 Schildern lesbar
+    sgzSchilderVerteilen(c,labels,(S.N>16?12.5:14)*U,U,Zm);
     // Weltschilder: Start/Ziel mit Rundenschild, Wechselgasse
     {
       // Rundenschild: ueber dem Tor auf der Aussenseite der Linie (nicht ueber den Laeufern in der Mitte der Strecke)
@@ -386,11 +441,8 @@
         sgzPille(c,"START · ZIEL   RUNDE "+runde+" / "+SG.runden,x,y,15*U,"rgba(240,195,90,.9)",2*U,"rgba(46,34,8,.92)","#f4e6c4");
       }
       const gm=(kurs.gasse.von+kurs.gasse.bis)/2, p1=kurs.ortBei(gm,-(kurs.breiteBei(gm)+1.2)), gx=p1.x+OFF[0], gy=p1.y+OFF[1], q1=sgzIso(gx,gy,sgzH(gx,gy)), x1=SX(q1[0]), y1=SY(q1[1])-70*Zm;
-      if(x1>-200&&x1<CW+200&&y1>-60&&y1<CH+60)sgzPille(c,"Wechselgasse für alle 16",x1,y1,13*U,"rgba(240,195,90,.55)",1.2*U,"rgba(8,11,17,.7)","#f4e6c4");
+      if(x1>-200&&x1<CW+200&&y1>-60&&y1<CH+60)sgzPille(c,"Wechselgasse für alle "+S.N,x1,y1,13*U,"rgba(240,195,90,.55)",1.2*U,"rgba(8,11,17,.7)","#f4e6c4");
     }
-    // Karte: Streckenmeter wie im Mockup
-    if(s.karte){ const fn="600 "+12*U+"px 'Barlow Condensed',sans-serif"; sgzFont(c,fn); c.textAlign="center"; c.textBaseline="middle";
-      for(let m=0;m<kurs.laenge;m+=5){ const p=kurs.ortBei(m,0), wx=p.x+SGZ.versatz[0], wy=p.y+SGZ.versatz[1], q=sgzIso(wx,wy,sgzH(wx,wy)); c.fillStyle=m%10?"#f0c35a":"#fff"; c.fillText(String(m),SX(q[0]),SY(q[1])); } }
     ab('schilder');
     if(s.anzeige)s.anzeige.zeichnen(c,SX,SY,Zm,U,CW,CH);
     ab('anzeige');
@@ -458,7 +510,7 @@
     s.cv=null; s.c=null;
     if(s.anzeige){ s.anzeige=null; if(typeof sgaStop==="function")sgaStop(); }
     if(s.zurueck){ const z=s.zurueck; s.zurueck=null; try{ z(); }catch(e){} }
-    s.S=null; s.fokus=null; s.kamEv=0; s.figuren.clear(); s.evPos=0; s.evAktiv=[]; s.rec=null; s.kam.init=false; s.vignette=null; s.tFrame=0; s.karte=false;
+    s.S=null; s.fokus=null; s.kamEv=0; s.figuren.clear(); s.schildLage.clear(); s.evPos=0; s.evAktiv=[]; s.rec=null; s.kam.init=false; s.vignette=null; s.tFrame=0; s.karte=false;
     if(s.fenster){ window.removeEventListener("resize",s.fenster); s.fenster=null; }
   }
   // opt: {teams:[Kader je Team], k, saat, formSaat, platzJeTeam, namen:[...], farben:[...], karte, auto (Standard true), tempo, spur (Messbilder aufnehmen), stempel, maxT, startFolge}
@@ -488,7 +540,9 @@
       bahnPodKader=kader; stumm=true;
       S=staffelGrossBauen(kader,o.saat==null?1:o.saat,o);
     }catch(e){ sgzAnhalten(); throw e; }
-    s.S=S; s.meta=o.teams.map((_,i)=>({name:(o.namen&&o.namen[i])||null,farbe:(o.farben&&o.farben[i])||SGZ_FARBEN[i%SGZ_FARBEN.length],kz:(o.kuerzel&&o.kuerzel[i])||null}));
+    s.S=S;
+    { const farben=o.teams.map((_,i)=>(o.farben&&o.farben[i])||SGZ_FARBEN[i%SGZ_FARBEN.length]), mk=sgzMerkmale(farben), nam=o.teams.map((_,i)=>(o.namen&&o.namen[i])||("Team "+(i+1))), kz=sgzKuerzelListe(nam,o.kuerzel);
+      s.meta=o.teams.map((_,i)=>({name:(o.namen&&o.namen[i])||null,farbe:farben[i],kz:kz[i],merkmal:mk[i]})); s.schildLage=new Map(); }
     s.karte=!!o.karte; s.auto=o.auto!==false; s.tempo=o.tempo||1; s.stempel=o.stempel===true||(o.stempel!==false&&o.anzeige===false); s.messen=!!o.messen; s.pause=false; s.kamAcc=0; s.letzteMs=0; s.evPos=0; s.evAktiv=[]; s.tFrame=0; s.fokus=null; s.kamEv=0;
     s.fps={n:0,summeMs:0,maxMs:0,abstand:[],t0:0,ab:{}};
     s.rec=o.spur?{saat:S.saat,bilder:[]}:null; s.nextRec=0;

@@ -13,13 +13,13 @@ type Messung = {
   kaputt: { mess: number; drin: number }; proEin: Record<string, { n: number; ok: number }>;
 };
 
-function teams16(): unknown[][] {
+function teamsN(n: number): unknown[][] {
   const familie = JSON.parse(readFileSync(path.resolve(process.cwd(), "data/generated/kaderfamilie-live-save.json"), "utf8"));
   const m = new Map<string, unknown[]>();
   for (const v of familie.varianten) { if (!m.has(v.heimName)) m.set(v.heimName, v.heim); if (!m.has(v.gastName)) m.set(v.gastName, v.gast); }
   const basis = [...m.values()] as Array<Array<Record<string, unknown>>>;
   const aus: unknown[][] = [];
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < n; i++) {
     const b = basis[i % basis.length]!;
     const suf = i >= basis.length ? " " + "I".repeat(Math.floor(i / basis.length)) : "";
     aus.push(b.map((p) => ({ ...p, n: `${p.n}${suf}`, id: `${p.id}${suf}` })));
@@ -29,11 +29,11 @@ function teams16(): unknown[][] {
 
 describe("Grosse Staffel, Regie (Scheibe 3)", () => {
   let seite: Awaited<ReturnType<typeof oeffneNodeSeite>>;
-  const T = teams16();
+  const T = teamsN(20);
   beforeAll(async () => { seite = await oeffneNodeSeite(path.resolve(process.cwd(), "public", "mockups")); }, 120_000);
   afterAll(() => seite?.schliessen?.());
 
-  const messen = (k: number, saat: number) =>
+  const messen = (k: number, saat: number, n = 16) =>
     seite.evaluate(([teams, k2, saat2]: [unknown[][], number, number]) => {
       type A = { regie: Record<string, (...a: never[]) => unknown>; lauf: (t: unknown[][], s: number, o: unknown) => unknown; kommentarEreignisse: () => unknown; hudDaten: () => unknown };
       const H = (window as unknown as { __arena: { staffelGross: A } }).__arena.staffelGross as never as {
@@ -58,7 +58,7 @@ describe("Grosse Staffel, Regie (Scheibe 3)", () => {
         const p = R.projektion(kaputt, S, info.fokus); km++; if (R.imBild(kaputt, p)) kd++;
       } }) as { dauerGesamt: number };
       return { mess, drin, alle, schnitte: rg.schnitte, ansagen: rg.ansagen.length, dauer: erg.dauerGesamt, kaputt: { mess: km, drin: kd }, proEin };
-    }, [T, k, saat] as never) as Promise<Messung>;
+    }, [T.slice(0, n), k, saat] as never) as Promise<Messung>;
 
   it("der Gefilmte steht in mindestens 95 % der Messbilder im Bild, Schnitte flackern nicht (Saat 11, k=6)", async () => {
     const r = await messen(6, 11);
@@ -80,6 +80,21 @@ describe("Grosse Staffel, Regie (Scheibe 3)", () => {
     // Mindestdauer: zwei aufeinanderfolgende Schnitte liegen nie unter 2 s auseinander (die Kern-Regel 3 s gilt strenger)
   }, 300_000);
 
+  it("N=20: der Gefilmte steht in mindestens 95 % der Messbilder im Bild, Schnitte flackern nicht (Saat 11, k=6)", async () => {
+    const r = await messen(6, 11, 20);
+    expect(r.mess).toBeGreaterThan(4000);
+    expect(r.drin / r.mess).toBeGreaterThanOrEqual(0.95);
+    expect(r.kaputt.drin / r.kaputt.mess).toBeLessThan(0.5);
+    const ts = r.schnitte.map((s) => s.t);
+    for (let i = 1; i < ts.length; i++) expect(ts[i]! - ts[i - 1]!).toBeGreaterThanOrEqual(3 - 0.05);
+    const jeMinute = r.schnitte.length / (r.dauer / 60);
+    expect(jeMinute).toBeGreaterThan(2);
+    expect(jeMinute).toBeLessThan(15);
+    expect(Object.keys(r.proEin).length).toBeGreaterThanOrEqual(3);
+    expect(r.alle.n).toBeGreaterThan(100);
+    expect(r.alle.f / r.alle.n).toBeGreaterThanOrEqual(0.8);
+  }, 300_000);
+
   it("Kommentar-Daten und HUD-Daten sind reine Funktionen des Standes", async () => {
     const r = (await seite.evaluate(([teams]: [unknown[][]]) => {
       const H = (window as unknown as { __arena: { staffelGross: any } }).__arena.staffelGross;
@@ -89,7 +104,7 @@ describe("Grosse Staffel, Regie (Scheibe 3)", () => {
         if (S.fertig) { kom = H.kommentarEreignisse(); hud = H.hudDaten(); }
       } });
       return { kom, hud, hud0 };
-    }, [T] as never)) as { kom: Array<{ t: number; key: string; ctx: Record<string, unknown> }>; hud: any; hud0: any };
+    }, [T.slice(0, 16)] as never)) as { kom: Array<{ t: number; key: string; ctx: Record<string, unknown> }>; hud: any; hud0: any };
     const keys = new Set(r.kom.map((e) => e.key));
     expect(r.kom.length).toBeGreaterThan(3);
     expect(r.kom.map((e) => e.t)).toEqual([...r.kom.map((e) => e.t)].sort((a, b) => a - b));
@@ -103,5 +118,21 @@ describe("Grosse Staffel, Regie (Scheibe 3)", () => {
     expect(r.hud.fortschritt).toBe(1);
     expect(r.hud.pod.teams[0].liga).toBe(4.5);
     expect(r.hud.pod.teams[0].anzeige).toMatch(/^\d:\d\d,\d$/);
+  }, 120_000);
+
+  it("HUD-Daten bei 20 Teams: keine erfundene Leiter (Punkte und Bilanz null), 20 Zeilen", async () => {
+    const r = (await seite.evaluate(([teams]: [unknown[][]]) => {
+      const H = (window as unknown as { __arena: { staffelGross: any } }).__arena.staffelGross;
+      let hud: any = null;
+      H.lauf(teams.map((t) => t.slice(0, 6)), 11, { k: 6, formSaat: 11, maxT: 60, beiSchritt: (S: { t: number }) => { if (!hud && S.t > 40) hud = H.hudDaten(); } });
+      return hud;
+    }, [T.slice(0, 20)] as never)) as any;
+    expect(r.pod.teams).toHaveLength(20);
+    expect(r.teams).toBe(20);
+    expect(r.punkteVorhanden).toBe(false);
+    expect(r.punkteLeiter).toEqual([]);
+    expect(r.bilanzSpalte).toEqual([]);
+    for (const t of r.pod.teams) { expect(t.ligaVorschau).toBeNull(); expect(t.liga).toBeNull(); expect(t.bilanz).toBeNull(); }
+    expect(new Set(r.pod.teams.map((t: { seite: number }) => t.seite)).size).toBe(20);
   }, 120_000);
 });

@@ -4,7 +4,7 @@
   // Einblendungen "tag"), Regie und Daten: 84-05.
   //
   // NUR ANZEIGE. Haengt als `sgz.anzeige` an den Zeichner aus 84-03 (Haken dort: Kamera, Zeichnen, Messbild, Start/Stopp) und besteht aus
-  //   Rangturm      links: alle Plaetze live (Platz, Teamfarbe, Kuerzel, Name, Abstand zur Spitze, "+1 Runde" rot fuer Ueberrundete, Punkte dieses Platzes, Bilanz-Eintrag),
+  //   Rangturm      links: alle Plaetze live (2 bis 20 Teams; Zeilenhoehe und Schrift schrumpfen bei Bedarf mit der Teamzahl (bis 20 Zeilen passen bei jeder Fenstergroesse ohne Scrollen); Viertel-Trennlinien nur bei durch vier teilbarer Teamzahl ab 8), (Platz, Teamfarbe, Kuerzel, Name, Abstand zur Spitze, "+1 Runde" rot fuer Ueberrundete, Punkte dieses Platzes, Bilanz-Eintrag; "–" bei Teamzahlen ohne festgelegte Leiter),
   //                 eigenes Team golden umrandet (Option `eigenesTeam` des Hakens: die Engine kennt im Pod nur Heim/Gast, nicht "mein Team"), Klick auf eine Zeile = die
   //                 Kamera folgt diesem Team (freier Modus), der kleine "Regie"-Knopf kehrt zurueck. Erklaerungen nur als Tooltip (title), nie als Fliesstext.
   //   Mini-Karte    oben rechts: der Kurs, alle Teams als Punkte, das eigene groesser, das Sichtfenster der Kamera als Rahmen.
@@ -22,16 +22,19 @@
 .sga-rang{left:1em;top:1em;width:24em;padding:.55em .7em .6em;pointer-events:auto}
 .sga h3{margin:0 0 .3em;font-size:.95em;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:#9aa7ba;white-space:nowrap}
 .sga-zk{display:flex;justify-content:space-between;font-size:.82em;letter-spacing:.06em;text-transform:uppercase;color:#9aa7ba;padding:0 .3em .15em}
-.sga-z{display:grid;grid-template-columns:1.5em .4em 2.5em 1fr auto 2.1em 1.9em;gap:.4em;align-items:center;padding:.09em .3em;border-top:1px solid rgba(244,230,196,.13);font-size:1.02em;line-height:1.25;cursor:pointer;border-radius:.2em}
+.sga-z{display:grid;grid-template-columns:1.5em .4em 2.5em 1fr auto 2.1em 1.9em;gap:.4em;align-items:center;padding:.09em .3em;border-top:1px solid rgba(244,230,196,.13);font-size:calc(1.02em*var(--zs,1));line-height:1.25;cursor:pointer;border-radius:.2em}
 .sga-z.gr{border-top:2px solid rgba(244,230,196,.30)}
 .sga-z:hover{background:rgba(244,230,196,.08)}
 .sga-z .pl{font-family:var(--schrift-haus,"RaniraSeason",Georgia,serif);color:#f4e6c4;text-align:center}
 .sga-z i{height:1.05em;border-radius:.15em;background:var(--tc,#888);display:block}
+.sga-z i.m1{background:repeating-linear-gradient(180deg,var(--tc,#888) 0 .2em,#0a0d12 .2em .31em)}
+.sga-z i.m2{background:linear-gradient(90deg,#f4e6c4 0 38%,var(--tc,#888) 38%)}
 .sga-z b{font-weight:700}
 .sga-z .nm{color:#9aa7ba;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.95em}
 .sga-z .ab{font-size:1em;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sga-z.rd .ab{color:#ff6058}
 .sga-z .pk{text-align:right;font-weight:700;color:#f0c35a;font-variant-numeric:tabular-nums}
+.sga-z .pk.leer,.sga-z .bk.leer{color:#6d7a8d;font-weight:400}
 .sga-z .bk{text-align:right;font-size:.9em;font-weight:600;color:#9aa7ba}
 .sga-z.ich{background:rgba(240,195,90,.16);outline:1px solid #f0c35a}
 .sga-z.fok{outline:1px dashed #f4e6c4;background:rgba(244,230,196,.10)}
@@ -46,7 +49,7 @@
 .sga-fenster span{color:#9aa7ba;margin-right:.5em;text-transform:uppercase;letter-spacing:.08em;font-size:.85em}
 `;
   const sga={R:null,S:null,root:null,rang:null,kopf:null,zeilen:[],karteBox:null,karte:null,karteTitel:null,regieChip:null,regieText:null,regieKnopf:null,ansage:null,fenster:null,
-    eigen:null,letztDom:-1e9,letztKarte:-1e9,kp:null,tagLast:0,aktiv:false,tipp:null,fensterZiel:null,em:16,links:0,u:1};
+    zs:1,eigen:null,letztDom:-1e9,letztKarte:-1e9,kp:null,tagLast:0,aktiv:false,tipp:null,fensterZiel:null,em:16,links:0,u:1};
 
   const sgaKomma1=(v)=>(Math.round(v*10)/10).toFixed(1).replace(".",",");
   const sgaText=(el,t)=>{ if(el._t!==t){ el._t=t; el.textContent=t; } };
@@ -57,8 +60,17 @@
     // u: Skalierung der Anzeige (Entwurfsmass 1920 x 1080); em: Bildpunkte der Leinwand je em
     const dpr=sgz.dpr||1, u=Math.max(0.5,Math.min(window.innerWidth/1920,window.innerHeight/1080));
     sga.u=u; sga.em=16*u*dpr; sga.links=(1+24+0.6)*16*u*dpr;
-    if(sga.root)sga.root.style.fontSize=(16*u)+"px";
+    if(sga.root){
+      sga.root.style.fontSize=(16*u)+"px";
+      // Rangturm-Zeilen skalieren mit der Teamzahl: 20 Zeilen muessen ohne Scrollen in 80 % der Fensterhoehe passen (Kopf und Rand etwa 3,8 em, Zeile etwa 1,52 em);
+      // nie groesser als 1,0 (die Tafel ist 24 em breit, groessere Schrift kuerzte die Namen)
+      const N=sga.S?sga.S.N:16, hEm=window.innerHeight/(16*u);
+      sga.zs=Math.max(0.5,Math.min(1,(0.8*hEm-3.8)/(1.52*N)));
+      sga.root.style.setProperty("--zs",sga.zs.toFixed(3));
+    }
   }
+  // Trennlinien nur dort, wo Viertel sinnvoll sind: Teamzahl durch vier teilbar und mindestens 8 (Linie je N/4 Plaetze)
+  const sgaViertel=(N)=>(N>=8&&N%4===0)?N/4:0;
 
   function sgaBauen(S,o){
     if(!document.getElementById("staffelGrossAnStil")){ const st=document.createElement("style"); st.id="staffelGrossAnStil"; st.textContent=SGA_CSS; document.head.appendChild(st); }
@@ -68,14 +80,15 @@
     const kopf=document.createElement("h3"); kopf.textContent="Rangturm · Runde 1 von "+SG.runden; rang.appendChild(kopf);
     const zk=document.createElement("div"); zk.className="sga-zk";
     const z1=document.createElement("span"); z1.textContent="Platz und Abstand"; z1.title="Platz und Abstand zur Spitze. Klick auf eine Zeile: die Kamera folgt diesem Team.";
-    const z2=document.createElement("span"); z2.textContent="Punkte · Bilanz"; z2.title="Punkte, wenn es so ins Ziel geht. In der Bilanz zählt Platz 1 bis 4 als 3P, 5 bis 8 als 2P, 9 bis 12 als U, 13 bis 16 als N.";
+    const z2=document.createElement("span"); z2.textContent="Punkte · Bilanz"; z2.title=staffelGrossPunkte(1,N)!=null?"Punkte, wenn es so ins Ziel geht. In der Bilanz zählt Platz 1 bis 4 als 3P, 5 bis 8 als 2P, 9 bis 12 als U, 13 bis 16 als N.":"Für "+N+" Teams ist noch keine Punkte-Leiter festgelegt.";
     zk.appendChild(z1); zk.appendChild(z2); rang.appendChild(zk);
-    sga.zeilen=[];
+    sga.zeilen=[]; const vq=sgaViertel(N);
     for(let k=0;k<N;k++){
-      const z=document.createElement("div"); z.className="sga-z"+(k&&k%4===0?" gr":""); z.dataset.platz=String(k+1);
+      const gr=vq&&k&&k%vq===0?" gr":"";
+      const z=document.createElement("div"); z.className="sga-z"+gr; z.dataset.platz=String(k+1);
       const c=[];
       for(const kl of ["pl","","b","nm","ab","pk","bk"]){ const e=document.createElement(kl==="b"?"b":(kl===""?"i":"span")); if(kl&&kl!=="b")e.className=kl; z.appendChild(e); c.push(e); }
-      rang.appendChild(z); sga.zeilen.push({el:z,c,team:-1,gr:k&&k%4===0?" gr":""});
+      rang.appendChild(z); sga.zeilen.push({el:z,c,team:-1,gr});
     }
     root.appendChild(rang); sga.rang=rang; sga.kopf=kopf;
     rang.addEventListener("click",(ev)=>{ const z=ev.target.closest&&ev.target.closest(".sga-z"); if(!z)return; const r=sga.zeilen[(+z.dataset.platz||1)-1]; if(r&&r.team>=0)sgaFrei(sga.R.frei===r.team?null:r.team); });
@@ -108,13 +121,14 @@
       const kz=sgrKz(R,S,t.seite), nm=sgrName(R,S,t.seite);
       const rd=!!t.ueberrundet&&/Runde/.test(t.anzeige);
       const klasse="sga-z"+r.gr+(rd?" rd":"")+(sga.eigen===t.seite?" ich":"")+(R.frei===t.seite?" fok":"");
-      const key=t.seite+"|"+t.anzeige+"|"+klasse+"|"+t.ligaVorschau+"|"+t.bilanz;
+      const key=t.seite+"|"+t.anzeige+"|"+klasse+"|"+t.ligaVorschau+"|"+t.bilanz+"|"+sga.zs;
       r.team=t.seite;
       if(r._key===key)return; r._key=key;
-      sgaKlasse(r.el,klasse); r.el.style.setProperty("--tc",t.farbe);
+      sgaKlasse(r.el,klasse); r.el.style.setProperty("--tc",t.farbe); sgaKlasse(r.c[1],sgzMeta(t.seite).mk?"m"+sgzMeta(t.seite).mk:"");
       sgaText(r.c[0],String(k+1)); sgaText(r.c[2],kz); sgaText(r.c[3],nm); sgaText(r.c[4],t.anzeige);
-      sgaText(r.c[5],t.ligaVorschau!=null?sgaKomma1(t.ligaVorschau):""); sgaText(r.c[6],N===16?t.bilanz:"");
-      sgaTitel(r.el,"Platz "+(k+1)+": "+nm+(rd?", überrundet":"")+(t.ligaVorschau!=null?". Bringt "+sgaKomma1(t.ligaVorschau)+" Punkte, Bilanz "+t.bilanz+".":"")+" Klick: Kamera folgt diesem Team.");
+      sgaText(r.c[5],t.ligaVorschau!=null?sgaKomma1(t.ligaVorschau):"–"); sgaText(r.c[6],t.bilanz!=null?t.bilanz:"–");
+      sgaKlasse(r.c[5],t.ligaVorschau!=null?"pk":"pk leer"); sgaKlasse(r.c[6],t.bilanz!=null?"bk":"bk leer");
+      sgaTitel(r.el,"Platz "+(k+1)+": "+nm+(rd?", überrundet":"")+(t.ligaVorschau!=null?". Bringt "+sgaKomma1(t.ligaVorschau)+" Punkte, Bilanz "+t.bilanz+".":". Für "+N+" Teams ist noch keine Punkte-Leiter festgelegt.")+" Klick: Kamera folgt diesem Team.");
     });
     return h;
   }
@@ -135,7 +149,11 @@
     const reihe=S.teams.map((t,i)=>i); if(sga.eigen!=null){ reihe.splice(reihe.indexOf(sga.eigen),1); reihe.push(sga.eigen); }
     for(const i of reihe){
       const t=S.teams[i], u=t.traeger, o=S.kurs.ortBei(u.sg.sAbs,u.sg.d), q=sgzIso(o.x+SGZ.versatz[0],o.y+SGZ.versatz[1],0), eig=sga.eigen===i;
-      g.fillStyle=sgzMeta(i).col; g.strokeStyle=eig?"#fff3cf":"#0a0d12"; g.lineWidth=(eig?3:2)*e; g.beginPath(); g.arc(kx(q[0]),ky(q[1]),(eig?8:5)*e,0,7); g.fill(); g.stroke();
+      const mt=sgzMeta(i), px=kx(q[0]), py=ky(q[1]), rr=(eig?8:5)*e;
+      g.fillStyle=mt.col; g.strokeStyle=eig?"#fff3cf":"#0a0d12"; g.lineWidth=(eig?3:2)*e; g.beginPath(); g.arc(px,py,rr,0,7); g.fill(); g.stroke();
+      // zweites Merkmal bei aehnlichen Farben: 1 dunkler Querstrich, 2 heller Kern
+      if(mt.mk===1){ g.strokeStyle="#0a0d12"; g.lineWidth=1.6*e; g.beginPath(); g.moveTo(px-rr*.8,py+rr*.5); g.lineTo(px+rr*.8,py-rr*.5); g.stroke(); }
+      else if(mt.mk===2){ g.fillStyle="#f4e6c4"; g.beginPath(); g.arc(px,py,rr*.4,0,7); g.fill(); }
     }
     // Sichtfenster der Kamera
     const K=sgz.kam, Zm=K.z||1, hw=sgz.cw/(2*Zm), hh2=sgz.ch/(2*Zm);
@@ -222,6 +240,7 @@
     return {anzeige:Object.freeze({
       info:()=>sga.R?sga.R.info:null,
       frei:sgaFrei,
+      farbMerkmale:sgzMerkmale,
       eigenesTeam:(i)=>{ sga.eigen=Number.isInteger(i)?i:null; sga.letztDom=-1e9; return sga.eigen; },
       rangturm:()=>sga.zeilen.map(r=>({platz:r.c[0].textContent,kz:r.c[2].textContent,name:r.c[3].textContent,abstand:r.c[4].textContent,punkte:r.c[5].textContent,bilanz:r.c[6].textContent,klasse:r.el.className})),
       regie:()=>sga.R,

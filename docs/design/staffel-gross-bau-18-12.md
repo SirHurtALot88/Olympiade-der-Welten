@@ -35,7 +35,7 @@ Neu in dieser Scheibe: Kurs, Spur- und Überhollogik (Wunschspur Innenseite, Spu
 
 ## Einstiege (Modul-intern)
 
-`staffelGrossKurs()`, `staffelGrossBauen(teamKader, saat, opt)`, `staffelGrossSchritt(dt)` (feste Schrittweite 1/60), `staffelGrossStand(S)`, `staffelGrossErgebnis(S)`, `staffelGrossLauf(teamKader, saat, opt)` (headless, stellt `place`/`persOf` wieder her; `opt`: `k`, `platzJeTeam`, `formSaat`, `startFolge`, `maxT`, `beiSchritt`), `staffelGrossPunkte(platz)`, `staffelGrossBilanz(platz, n)`.
+`staffelGrossKurs()`, `staffelGrossBauen(teamKader, saat, opt)`, `staffelGrossSchritt(dt)` (feste Schrittweite 1/60), `staffelGrossStand(S)`, `staffelGrossErgebnis(S)`, `staffelGrossLauf(teamKader, saat, opt)` (headless, stellt `place`/`persOf` wieder her; `opt`: `k`, `platzJeTeam`, `formSaat`, `startFolge`, `maxT`, `beiSchritt`), `staffelGrossPunkte(platz, n)`, `staffelGrossBilanz(platz, n)` (seit 18.12. nachmittags nur Tabelle je Teamzahl, s. Abschnitt „Teamzahl 2 bis 20“).
 
 Entwickler-Haken: `window.__arena.staffelGross = {kurs, bauen, schritt, stand, lauf, punkte, bilanz, ergebnis, konstanten}`, **nicht aufzählbar** (einmaliger Setter auf `window.__arena`); `Object.keys` und `tests/fixtures/arena-sonden-schluessel.json` bleiben gleich.
 
@@ -76,6 +76,7 @@ Ziel war 330 bis 390 s: die **Siegerzeit** liegt bei allen neun Läufen darin (3
 4. Spielplan: eine 16er-Gruppe statt Duellen; alle Abnehmer von Staffel-Ergebnissen (Boxscore, Tabelle, Halbe Punkte) müssen den Zweig kennen (Wertung nur über `calculateFormModifierForSide`, Karten eingeschlossen).
 5. Punkte und Bilanz: `staffelGrossPunkte`/`staffelGrossBilanz` an Tabelle, Bilanzspalte (3P-2P-U-N) und PP-Skala anbinden; Dauerausnahme der Spieldauer (6 Minuten statt 3 bis 5) eintragen.
 6. Abnahme (rho, Pp-Abweichung, Fingerabdruck-Soll) erst nach Chris' Ja.
+7. **Teamzahl = Zahl der Teams der Liga** (Liga-Schnitt in den Spielplan): der Spielplan übergibt `teams.length` (2 bis 20); für jede Zahl ohne festgelegte Leiter bleiben Punkte und Bilanz `null` und die Tabelle schreibt „–“, bis Chris eine Leiter entscheidet (Vorschläge für 20 unten).
 
 ## Scheibe 2: Zeichnung (18.12.)
 
@@ -139,5 +140,57 @@ Der Skript startet einen statischen Server auf `public/` (Figuren laden nur übe
 6. `90-03`: `sondenStaffelGross()` statt des nicht aufzählbaren Hakens (s. Haken 1 oben), die Anzeige-Funktionen gehören nicht in die Schlüsselliste.
 7. `tests/arena-sicht-waechter.test.ts` Zeile 159 (`id: "time-trial"` Muster): Eintrag „staffel-gross“ mit `zeigen({spur:true})`, `vor(…)`, `sichtSpur()`; die Messbilder tragen jetzt `kamId`, `fokus`, `ansage`, `halt`, `frei`.
 8. Das Eigene Team: `eigenesTeam` in `zeigen(opt)` aus dem aktiven Team des Spielers (`activeManagerTeamId`), nie `teams[0]`.
+9. **Teamzahl aus der Liga:** `zeigen({teams})` und `staffelGrossLauf` nehmen `teams.length` als N (2 bis 20, sonst Fehler); Namen, Farben und Kürzel der echten Vereine über `namen`, `farben`, `kuerzel` mitgeben (Doppelungen löst der Zeichner selbst, s. „Teamzahl 2 bis 20“); `punkteLeiter`/`bilanzSpalte` im HUD sind bei Teamzahlen ohne Leiter leer, der Host zeigt dann „–“.
 
 **Was offen ist.** Zweites Kamerabild für das „kleine Fenster“; Kamera auf Gemeldetes schneidet erst 1 s nach der Meldung (Regel 3 der Kern-Regie, vom Motor nicht vorherzusagen); Wechsel-Einblendung zählt 0,3 s nach dem dritten Wechsel; Bank-Läufer, Zielfeier, Anschluss, Stempel, Spielplan, Abnahme wie in den Scheiben davor; Punkte im Rangturm nur bei 16 Teams.
+
+## Teamzahl 2 bis 20 (18.12., nachmittags)
+
+Chris will keinen 16er-Pulk mehr hart verdrahtet (heute 16 je Liga, mit dem späteren Liga-Umbau 20). Alles kommt jetzt aus `teams.length`; Kurs (162,7 m), 12 Runden, Linie und Gasse bleiben gleich, das Rennen dauert bei vollem Feld weiter etwa sechs Minuten. Dateien: `84-02` (Motor), `84-03` (Zeichnung), `84-04` (Anzeige), `84-05` (Regie-/HUD-Daten), `tests/staffel-gross-motor.test.ts`, `tests/staffel-gross-regie.test.ts`, `scripts/aufnahme-staffel-gross-anzeige.mjs`; sonst nichts (nur `battle-mode.engine.js` neu erzeugt, `reihenfolge.json` unverändert).
+
+**Was verallgemeinert wurde.**
+- **Teamzahl N.** Der Motor weist N außerhalb 2 bis 20 mit einer Fehlermeldung ab (`SG.minTeams`, `SG.maxTeams`); jenseits von 20 ist nichts gemessen. Alle Zählungen („16“) sind raus: Massenstart-Einblendung, Rangturm, Karte, Gassenschild („Wechselgasse für alle N“), HUD-Daten.
+- **Startraster** (`kurs.startPlatz(i, N)`): Reihen zu vier, die letzte nur so voll wie nötig und mittig, jede zweite Spalte 0,9 m weiter hinten (versetzt), Reihenabstand 1,9 m, Spaltenabstand 1,6 m. Bei 16 Teams Zeichen für Zeichen das alte Raster; bei 20 fünf Reihen, die hinterste bei s = 10,6 (noch in der Gasse, 6,4 m halbe Breite), bei 2 bis 4 Teams eine Reihe. Alle Startplätze liegen hinter der Linie und innerhalb der Strecke.
+- **Wartepunkte in der Gasse** (`kurs.wartePlatz`): zwei Seiten mal zwei Reihen, je vier Teams eine Spalte (1,5 m Abstand). Die alte Rechnung brach bei 16 ab (`&3`, bei 17 und mehr hätten zwei Teams denselben Platz gehabt); jetzt wächst die Zahl der Spalten mit N, bei 20 die fünfte bis 7,5 m vor der Wechsellinie. Die Gasse (17 m davor) musste dafür nicht verlängert werden.
+- **Gedränge** (`sgUebergabe`): die Obergrenze der gezählten gleichzeitigen Wechsel wächst mit N (8 bei 16, 10 bei 20, mindestens 4), sonst läge sie im großen Feld ständig am Anschlag.
+- **Rangturm:** Zeilenhöhe und Schrift schrumpfen nur bei Bedarf (nie über 1,0, die Tafel ist 24 em breit): so viel, dass der Turm in 80 % der Fensterhöhe passt. Gemessen: 20 Zeilen = 550 px hoch bei 1920×1080 (Fenster 1080) und 724 px bei 2560×1440 (Fenster 1440), kein Überlauf, kein Scrollen. Trennlinien nur bei durch vier teilbarer Teamzahl ab 8 (je N/4 Plätze: bei 16 alle vier, bei 20 alle fünf). Karte mit N Punkten; im Kartenmodus liegt der Kurs jetzt im freien Teil rechts vom Rangturm.
+- **Farben und Kürzel:** 20 Standardfarben (die 16 aus dem Mockup plus Burgunder, Blau, Oliv, Violett; kleinster Abstand zweier Farben im RGB-Raum 33). Kommen echte Vereinsfarben mit, die einander ähneln (Abstand unter 30), bekommt die spätere ein zweites Merkmal: 1 = gestreift bzw. gestrichelt (Rangturm-Balken, Bodenring, Schildrand), 2 = Halbfarbe bzw. gepunktet; in der Karte ein dunkler Strich bzw. ein heller Kern. Kürzel werden eindeutig gemacht (Anfangsbuchstaben, bei Doppelung zweites Wort mit zwei Buchstaben, zuletzt eine Zahl; „Team 12“ wird „T-12“). Das eigene Team bleibt golden (Option `eigenesTeam`).
+- **Schilder (Befund b):** neue Verteilung `sgzSchilderVerteilen` in 84-03. Reihenfolge nach Rang (das eigene Team und der Führende zuerst, sie bleiben am Platz), jedes weitere Schild nimmt den billigsten freien Platz aus neun Stufen nach oben und je zwei Plätzen seitlich; die zuletzt gewählte Lage eines Teams wird zuerst versucht (kein Flackern). Wer verschoben ist, bekommt eine kleine Leitlinie zum Kopf der Figur. Bei mehr als 16 Teams ist die Schrift 12,5 statt 14 Punkte (je 1080 Zeilen Höhe).
+- **Karte (Befund a):** das „doppelte“ Schild von P-S war keine Doppelzeichnung, sondern die Streckenmeter-Zahl „105“ der Karte, die nach den Schildern auf dem Schild lag. Die Meterzahlen werden jetzt auf dem Boden gezeichnet, vor Figuren und Schildern.
+
+**Punkte-Leiter nur als Tabelle je Teamzahl.** `STAFFEL_LEITER_JE_TEAMZAHL = {16: [4,5, 4, 3,5, …]}` (Chris, 15.12.). `staffelGrossPunkte(platz, n)` und `staffelGrossBilanz(platz, n)` liefern für jede andere Teamzahl `null` (auch ohne `n`), ebenso `ligaPunkte`/`bilanz` im Ergebnis und `ligaVorschau`/`bilanz`/`liga` in den HUD-Daten; `punkteLeiter` und `bilanzSpalte` sind dann leer, der Rangturm schreibt „–“ (Vorbild `leiterPunkte`/`bilanzNachVierteln` in `lib/standings/punkte-format.ts` auf main). Es wurde keine Leiter erfunden.
+
+**Gemessen** (Node-Motor, Teams aus `kaderfamilie-arena-erweitert.json`, Saaten 11/12/13; Siegerzeit und letztes Team in Sekunden):
+
+| N | k=6 Sieger | k=6 letztes Team | k=2 Sieger | k=2 letztes Team |
+|---|---|---|---|---|
+| 2 | 344 / 349 / 347 | 378 / 365 / 373 | 378 / 397 / 376 | 379 / 398 / 378 |
+| 4 | 334 / 334 / 334 | 350 / 367 / 351 | 379 / 360 / 343 | 418 / 398 / 378 |
+| 8 | 337 / 338 / 338 | 364 / 369 / 373 | 388 / 368 / 379 | 428 / 403 / 417 |
+| 16 | 366 / 354 / 352 | 402 / 392 / 380 | 351 / 368 / 383 | 387 / 398 / 422 |
+| 20 | 358 / 355 / 368 | 395 / 388 / 406 | 356 / 372 / 386 | 391 / 408 / 425 |
+
+Alle Teams kommen in allen 30 Läufen ins Ziel, Plätze 1 bis N lückenlos, Summe der Punkte bei 16 genau 36,5, sonst `null`. Wechsel 11 je Team (N=20: 219 bis 220), alle Übergaben auf höchstens 1,4 m (Notbremse nie nötig), größter Kontaktabstand 1,22 m. Rechenzeit bei 20 Teams 1,1 bis 1,6 s je Rennen. Die 330 bis 390 s für die Siegerzeit gelten bei k=6 und N=16/20 (alle Läufe darin); bei kleinem N ist nur Plausibilität verlangt (Test 300 bis 420 s; k=2 liegt teils bis 397 s).
+
+**Regie bei 20 Teams** (Saat 11/12, k=6, Messbild alle 0,05 s): Gefilmter im Bild 100 % (verlangt 95 %), alle Figuren der mehrfigurigen Einstellungen im Bild 96 % / 93 % (verlangt 80 %), 6,8 bis 7,7 harte Schnitte je Minute, kleinster Abstand 3,0 s. Bei 16: 94 % / 91 %.
+
+**Grenzen.** Nichts über 20 getestet (der Motor weist es ab). Die Leiter fehlt für alles außer 16. Bank-Läufer stehen bei 20 Teams weiter übereinander (unsichtbar, außerhalb der Strecke, ohne Folge). Die Bildrate wurde bei 20 Teams nicht neu gemessen (Cloud-Chromium ohne GPU; mehr Figuren im Bild kosten Zeichenzeit). Die drei Konsolenfehler „Failed to load resource 404“ der Aufnahmen kommen auch bei 4 und 16 Teams und stammen nicht aus dieser Änderung (nicht weiter verfolgt).
+
+**Aufnahme-Rezept mit Teamzahl.**
+`TEAMS=20 flock -w 3600 /tmp/oly-aufnahme.lock node scripts/aufnahme-staffel-gross-anzeige.mjs /mnt/project-files/disziplin-bau/staffel/`
+`TEAMS=<2 bis 20>` wählt die ersten n der 20 Namen im Skript und schreibt `04-n<n>-<sache>.jpg` (start, pulk, gasse, karte, rangturm-runde bei 1920×1080, dazu `-2560`); die Konsole zeigt je Bild die Rangturm-Messung (Höhe, Zeilenhöhe, Überlauf). Ohne `TEAMS` bleibt alles wie in Scheibe 3 (`03-*.jpg`, 16 Teams, mit Mockup). Weiter `NUR=<szene,…>`.
+
+## Vorschlag Leiter für 20 Teams (Entscheidung Chris)
+
+Nichts davon ist eingebaut: `staffelGrossPunkte(platz, 20)` liefert `null`, bis Chris entscheidet. Vergleichsmaß wie in `docs/design/staffel-varianten-15-12.md`: Schnitt je Team, Bester bis Schlechtester, Streuung (Standardabweichung der Punkte, „Wirkung auf die Tabelle“).
+
+| Leiter | Plätze 1 bis 20 | Summe | Schnitt je Team | Bester–Schlechtester | Streuung |
+|---|---|---|---|---|---|
+| **16 Teams (Chris, 15.12.)** | 4,5 / 4 / 3,5 / 3,5 / 3 / 3 / 2,5 / 2,5 / 2 / 2 / 1,5 / 1,5 / 1 / 1 / 0,5 / 0,5 | 36,5 | 2,28 | 4,5–0,5 | 1,20 |
+| **A: gestreckt mit Paaren, Spitze 5** | 5 / 4,5 / 4 / 4 / 3,5 / 3,5 / 3 / 3 / 2,5 / 2,5 / 2 / 2 / 1,5 / 1,5 / 1 / 1 / 0,5 / 0,5 / 0,5 / 0,5 | 46,5 | 2,33 | 5–0,5 | 1,41 |
+| **B: Viertel zu je fünf Plätzen** (Platz auf 16 umgerechnet, `ceil(Platz · 16/20)`) | 4,5 / 4 / 3,5 / 3,5 / 3,5 / 3 / 3 / 2,5 / 2,5 / 2,5 / 2 / 2 / 1,5 / 1,5 / 1,5 / 1 / 1 / 0,5 / 0,5 / 0,5 | 44,5 | 2,23 | 4,5–0,5 | 1,19 |
+| **C: gleichmäßig von 4,5 bis 0,5**, auf halbe Punkte gerundet | 4,5 / 4,5 / 4 / 4 / 3,5 / 3,5 / 3 / 3 / 3 / 2,5 / 2,5 / 2 / 2 / 2 / 1,5 / 1,5 / 1 / 1 / 0,5 / 0,5 | 50 | 2,50 | 4,5–0,5 | 1,23 |
+
+**A** hält Paare und streckt die Leiter nach oben (Sieger bekommt 5): jeder Platz bleibt 0,5 wert, aber die letzten vier teilen sich 0,5, und die Streuung steigt auf 1,41 (ein Termin zieht die Teams stärker auseinander als beim 16er, näher an einem Drei-Punkte-Duell). **C** ist gleichmäßig, hebt aber den Schnitt auf 2,5 (jede Staffel zählt im Schnitt mehr als beim 16er) und gibt zwei Teams 4,5. **B** behält Form und Spitze der 16er-Leiter, gleiche Streuung (1,19 gegen 1,20), fast gleichen Schnitt (2,23 gegen 2,28), die Bilanz-Viertel (3P / 2P / U / N) umfassen je fünf Plätze (Platz 1 bis 5, 6 bis 10, 11 bis 15, 16 bis 20); Nachteil: Dreiergruppen statt Paare (Plätze 3 bis 5, 8 bis 10, 13 bis 15, 18 bis 20 gleich).
+
+**Empfehlung: B.** Sie verschiebt die Gewichtung der Staffel in der Tabelle am wenigsten (Schnitt und Streuung bleiben beim 16er-Wert), der Spitzenwert 4,5 und der Mindestwert 0,5 bleiben, und die Viertel-Bilanz passt zu fünf Plätzen je Viertel. Wer die Paare behalten will, nimmt A und akzeptiert die höhere Streuung. Dieselbe Regel (Platz auf 16 umgerechnet) ließe sich für jede weitere Teamzahl nachrechnen, wäre dann aber wieder eine Entscheidung je Teamzahl.
