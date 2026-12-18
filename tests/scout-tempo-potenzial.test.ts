@@ -108,9 +108,35 @@ describe("Scout-Potenzial als Spanne (gekoppelt ans Wissen in %)", () => {
     expect(scoutPotenzialFuer(gs, TEAM, fremd, 25)).toEqual(scoutPotenzialFuer(gs, TEAM, fremd, 25));
     const eigen = scoutPotenzialFuer(gs, TEAM, gs.players.find((p) => p.id === "p-1")!, 0)!;
     expect(eigen.exakt).toBe(true);
-    expect(potenzialText(eigen)).toBe("40");
+    // wahres Potenzial 40 liegt unter der Stärke heute (49): gezeigt wird nie weniger als heute
+    expect(eigen.von).toBeGreaterThanOrEqual(eigen.heute);
+    expect(potenzialText(eigen)).toBe(String(eigen.heute));
     const sp = scoutPotenzialFuer(gs, TEAM, fremd, 25)!;
-    expect(sp.talent).toBe(sp.von >= sp.heute + 10);
+    expect(sp.talent).toBe(sp.von >= sp.heuteBis + 10);
     expect(scoutPotenzialFuer({ ...gs, playerPotential: [] } as GameState, TEAM, fremd, 25)).toBeNull();
+  });
+  it("Untergrenze (Chris, 18.12.): die Spanne liegt nie unter der Stärke heute, bleibt aber eine Spanne und enthält den wahren Wert", () => {
+    for (const wahr of [10, 30, 45, 60, 85]) {
+      for (const heuteBis of [0, 20, 44, 59, 70]) {
+        for (const wissen of [0, 25, 50, 75]) {
+          for (const anteil of [0, 0.5, 0.99]) {
+            const sp = potenzialSpanne(wahr, wissen, anteil, false, heuteBis);
+            expect(sp.von).toBeGreaterThanOrEqual(heuteBis);
+            expect(sp.bis).toBeGreaterThan(sp.von);
+            expect(sp.bis).toBeGreaterThanOrEqual(Math.min(wahr, 99));
+          }
+        }
+      }
+    }
+    expect(potenzialSpanne(72, 95, 0.4, false, 80)).toEqual({ von: 80, bis: 80, exakt: true });
+    expect(potenzialSpanne(40, 0, 0.4, true, 49)).toEqual({ von: 49, bis: 49, exakt: true });
+  });
+  it("die gezeigte Stärke heute geht als Spanne in die Untergrenze ein", () => {
+    const gs = spielstand("neu");
+    const fremd = gs.players.find((p) => p.id === "p-30")!;
+    const mit = scoutPotenzialFuer(gs, TEAM, fremd, 25, { von: 70, bis: 79 })!;
+    expect(mit.heuteVon).toBe(70);
+    expect(mit.heuteBis).toBe(79);
+    expect(mit.von).toBeGreaterThanOrEqual(79);
   });
 });

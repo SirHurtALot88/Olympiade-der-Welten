@@ -127,7 +127,24 @@ describe("Scouting-Aufträge: Ansicht", () => {
         expect(wahr).toBeLessThanOrEqual(bis!);
       }
       expect(z.marktwert).toBe(gs.players.find((p) => p.id === z.playerId)!.marketValue);
-      expect(z.achsen.pow).toBeGreaterThan(0);
+      // Achsen (Chris, 18.12.): nur als Bereich, bis der Scout den Spieler voll kennt; der wahre Wert liegt drin, die Mitte verrät ihn nicht
+      const wahrPow = gs.players.find((p) => p.id === z.playerId)!.coreStats!.pow;
+      expect(z.achsen.pow.von).toBeLessThanOrEqual(wahrPow);
+      expect(z.achsen.pow.bis).toBeGreaterThanOrEqual(wahrPow);
+      expect(z.achsen.pow.exakt).toBe(z.achsen.pow.von === z.achsen.pow.bis);
+      if (!z.achsen.pow.exakt) expect(z.achsen.pow.text).toBe(`${z.achsen.pow.von}–${z.achsen.pow.bis}`);
+    }
+  });
+
+  it("Stärke heute und Potenzial widersprechen sich nie: das Potenzial beginnt nicht unter der Stärke heute", () => {
+    const { gs } = mitFunden();
+    // wahres Potenzial absichtlich unter der Stärke heute (der Fehler, den Chris gesehen hat)
+    gs.playerPotential = gs.players.map((p) => ({ playerId: p.id, hiddenPotentialScore: 20 })) as unknown as GameState["playerPotential"];
+    const karte = baueScoutAuftraegeAnsicht(gs, TEAM).karten[0]!;
+    for (const z of [...karte.funde, ...karte.knapp]) {
+      const pot = z.potenzial!;
+      expect(pot.von).toBeGreaterThanOrEqual(pot.heuteBis);
+      expect(pot.bis).toBeGreaterThanOrEqual(pot.von);
     }
   });
 

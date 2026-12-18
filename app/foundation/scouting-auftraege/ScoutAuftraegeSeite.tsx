@@ -28,6 +28,7 @@ import {
 import {
   auftragZuEntwurf,
   baueScoutAuftraegeAnsicht,
+  scoutLigaSpieler,
   entwurfZuEingabe,
   leererScoutEntwurf,
   SCOUT_ACHSEN_NAME,
@@ -36,8 +37,11 @@ import {
   type ScoutFundZeile,
 } from "@/lib/scouting/scout-auftraege-ansicht";
 import { SCOUT_AUFTRAG_STUFEN } from "@/lib/scouting/scout-auftrag-tabelle";
-import { potenzialText } from "@/lib/scouting/scout-potenzial";
+import { baueScoutKaderKontext, scoutKaderWirkung } from "@/lib/scouting/scout-kaderwirkung";
+import { potenzialText, type ScoutPotenzial } from "@/lib/scouting/scout-potenzial";
 import { ligaStufenSchwellenFuerMarkt, stufenKlasseFuer } from "@/lib/foundation/stufen-farbe";
+import { WirkungAufKader } from "@/app/foundation/shared/MeinKaderPanel";
+import KaderWirkungJeDisziplin from "./KaderWirkungJeDisziplin";
 import { addScoutingWatchlistEntry } from "@/lib/scouting/scouting-watchlist-service";
 import { canAddManualScoutingWatchEntry, getScoutingWishlistSlotMessage } from "@/lib/scouting/scouting-wishlist-slots";
 
@@ -82,8 +86,8 @@ function sortWert(z: ScoutFundZeile, key: SortKey): number | string {
     case "name": return z.name;
     case "seit": return z.seit;
     case "wissen": return z.wissenProzent;
-    case "pow": case "spe": case "men": case "soc": return Math.round(z.achsen[key]);
-    case "heute": return z.potenzial?.heute ?? -1;
+    case "pow": case "spe": case "men": case "soc": return z.achsen[key].von;
+    case "heute": return z.potenzial?.heuteVon ?? -1;
     case "pot": return z.potenzial ? z.potenzial.von + z.potenzial.bis : -1;
     case "top6": return z.vergleich?.top6Plus ?? -1;
     case "ziel": return z.ziele[0]?.untergrenze ?? -1;
@@ -92,6 +96,9 @@ function sortWert(z: ScoutFundZeile, key: SortKey): number | string {
     default: return z.note;
   }
 }
+
+/** „45–54“ bzw. genau „49“: die gezeigte Stärke heute. */
+const heuteText = (p: Pick<ScoutPotenzial, "heuteVon" | "heuteBis">) => (p.heuteVon === p.heuteBis ? String(p.heuteVon) : `${p.heuteVon}–${p.heuteBis}`);
 
 function Portrait({ id, name }: { id: string; name: string }) {
   // eslint-disable-next-line @next/next/no-img-element
@@ -119,6 +126,10 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
   const [sortAuf, setSortAuf] = useState(false);
 
   const modell = useMemo(() => (teamId ? baueScoutAuftraegeAnsicht(gameState, teamId) : null), [gameState, teamId]);
+  // Farbe nach der EIGENEN LIGA (Chris, 18.12.): blau = gehört zu den Topstars der Liga, in der du spielst (Spieler in den Kadern deiner Liga).
+  const stufenSchwellen = useMemo(() => (teamId ? ligaStufenSchwellenFuerMarkt(scoutLigaSpieler(gameState, teamId), gameState.disciplines.map((d) => d.id)) : {}), [gameState, teamId]);
+  // Kaderrechnung für „Wirkung auf deinen Kader“: einmal je Spielstand und Team, nicht je Fund.
+  const kaderKontext = useMemo(() => (teamId ? baueScoutKaderKontext(gameState, teamId) : null), [gameState, teamId]);
 
   const stufenSchwellen = useMemo(() => ligaStufenSchwellenFuerMarkt(gameState.players, gameState.disciplines.map((d) => d.id)), [gameState.players, gameState.disciplines]);
 
@@ -144,6 +155,10 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
   const aktuelleKarte: ScoutAuftragKarte | null = karten.find((k) => k.id === gewaehlterAuftrag) ?? karten[0] ?? null;
   const alleFunde = aktuelleKarte ? [...aktuelleKarte.funde, ...aktuelleKarte.knapp, ...modell.kurzberichte] : [];
   const aktuellerFund = alleFunde.find((z) => z.playerId === gewaehlterFund) ?? aktuelleKarte?.funde[0] ?? aktuelleKarte?.knapp[0] ?? null;
+  const fundSpieler = aktuellerFund ? gameState.players.find((p) => p.id === aktuellerFund.playerId) : null;
+  const kaderWirkung = aktuellerFund && fundSpieler && kaderKontext
+    ? scoutKaderWirkung(kaderKontext, fundSpieler, aktuellerFund.wissensStufe, modell.nebelAus, (gameState.rosters ?? []).some((r) => r.teamId === teamId && r.playerId === fundSpieler.id))
+    : [];
   const frei = Math.max(0, modell.plaetze - karten.length);
   const naechsterPlatz = SCOUT_AUFTRAG_STUFEN.findIndex((s, i) => i > modell.buero && s.plaetze > modell.plaetze);
   const sperre = !kannSchreiben;
@@ -390,10 +405,10 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
       <span className="sau-wis"><small>{z.wissenProzent} %</small><span className="sau-bn"><i style={{ width: `${z.wissenProzent}%` }} /></span></span>
       {ACHSEN_REIHE.map((a) => (
         <span key={a} className="sau-ak">
-          <b className={`bc-t sau-kasten ${stufenKlasseFuer(z.achsen[a], a, stufenSchwellen)} sf-kante`} title={`${SCOUT_ACHSEN_NAME[a]}: ${Math.round(z.achsen[a])}`}>{Math.round(z.achsen[a])}</b>
+          <b className={`bc-t sau-kasten${z.achsen[a].exakt ? "" : " be"} ${stufenKlasseFuer(z.achsen[a].von, a, stufenSchwellen)} sf-kante`} title={`${SCOUT_ACHSEN_NAME[a]}: ${z.achsen[a].exakt ? "genau bekannt" : "Bereich, der Scout kennt den Wert noch nicht genau"}`}>{z.achsen[a].text}</b>
         </span>
       ))}
-      <span className="bc-t sau-heute" title={z.potenzial ? `Stärke heute: ${z.potenzial.heute}` : "Keine Stärke bekannt"}>{z.potenzial ? z.potenzial.heute : "—"}</span>
+      <span className="bc-t sau-heute" title={z.potenzial ? `Stärke heute: ${heuteText(z.potenzial)}${z.potenzial.heuteVon === z.potenzial.heuteBis ? "" : " (Bereich, folgt aus POW bis SOC)"}` : "Keine Stärke bekannt"}>{z.potenzial ? heuteText(z.potenzial) : "—"}</span>
       <span className={`bc-t sau-pot${z.potenzial?.talent ? " talent" : ""}`} title={z.potenzial ? `Potenzial${z.potenzial.exakt ? "" : " (Spanne, je mehr der Scout weiß, desto enger)"}${z.potenzial.talent ? ": sicher Luft nach oben" : ""}` : "Kein Potenzialwert bekannt"}>{z.potenzial ? potenzialText(z.potenzial) : "—"}</span>
       <span className={`bc-t${z.vergleich && z.vergleich.top6Plus > 0 ? " plus" : " null"}`} title={z.vergleich ? (z.vergleich.top6Plus > 0 ? `Der Schnitt deiner besten 6 in ${SCOUT_ACHSEN_NAME[z.vergleich.achse]} stiege um +${z.vergleich.top6Plus.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}` : `Er käme nicht unter deine besten 6 in ${SCOUT_ACHSEN_NAME[z.vergleich.achse]}, der Schnitt bleibt gleich`) : "Dieser Auftrag hat keine Achse, daher kein Vergleich"}>{z.vergleich ? (z.vergleich.top6Plus > 0 ? `+${z.vergleich.top6Plus.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}` : "±0") : "—"}</span>
       <span className="sau-ziele">{z.ziele.length === 0 ? <em className="null">offen</em> : z.ziele.map((ziel, i) => <Wert key={i} z={ziel} />)}</span>
@@ -488,15 +503,22 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
             </div>
           </div>
           <div className="scm-pb">
-            <div className="scm-ab"><b>Fähigkeiten</b><span>oranger Strich: Schnitt deiner besten sechs</span></div>
+            <div className="scm-ab"><b>Fähigkeiten</b><span>{aktuellerFund.achsen.pow.exakt ? "genau bekannt" : "Bereich, bis der Scout ihn voll kennt"} · oranger Strich: Schnitt deiner besten sechs</span></div>
             <div className="scm-achsen">
-              {(["pow", "spe", "men", "soc"] as const).map((a) => (
-                <div key={a} className={`spn a-${a}`}>
-                  <em>{SCOUT_ACHSEN_NAME[a]}</em>
-                  <span className="bahn"><i style={{ width: `${Math.min(100, aktuellerFund.achsen[a])}%` }} /><u style={{ left: `${Math.min(100, modell.kaderSchnitt[a])}%` }} title={`Schnitt deiner besten sechs: ${Math.round(modell.kaderSchnitt[a])}`} /></span>
-                  <b className="bc-t">{Math.round(aktuellerFund.achsen[a])}</b>
-                </div>
-              ))}
+              {(["pow", "spe", "men", "soc"] as const).map((a) => {
+                const w = aktuellerFund.achsen[a];
+                return (
+                  <div key={a} className={`spn a-${a}`}>
+                    <em>{SCOUT_ACHSEN_NAME[a]}</em>
+                    <span className="bahn">
+                      <i style={{ width: `${Math.min(100, w.von)}%` }} />
+                      {w.exakt ? null : <s className="sau-bandbreit" style={{ left: `${Math.min(100, w.von)}%`, width: `${Math.max(1, Math.min(100, w.bis) - w.von + 1)}%` }} />}
+                      <u style={{ left: `${Math.min(100, modell.kaderSchnitt[a])}%` }} title={`Schnitt deiner besten sechs: ${Math.round(modell.kaderSchnitt[a])}`} />
+                    </span>
+                    <b className={`bc-t sau-ab-wert ${stufenKlasseFuer(w.von, a, stufenSchwellen)}`}>{w.text}</b>
+                  </div>
+                );
+              })}
             </div>
             <div className="scm-kas3">
               <div className="ka"><small>Marktwert</small><strong className="bc-t">{geld(aktuellerFund.marktwert)}</strong></div>
@@ -505,10 +527,10 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
             </div>
             {aktuellerFund.potenzial ? (
               <div className="sau-potbox" data-testid="sau-potenzial" title={`Potenzial laut Scout${aktuellerFund.potenzial.exakt ? ", genau bekannt" : `, Spanne von ${aktuellerFund.potenzial.bis - aktuellerFund.potenzial.von + 1} Punkten; je mehr der Scout über ihn weiß, desto enger wird sie`}. Helle Fläche = Potenzial, Strich = Stärke heute.${aktuellerFund.potenzial.talent ? " Talent: schon die Untergrenze liegt klar über der Stärke heute." : ""}`}>
-                <div className="scm-ab"><b>Potenzial</b><span>heute <b className="bc-t">{aktuellerFund.potenzial.heute}</b> · Potenzial <b className="bc-t">{potenzialText(aktuellerFund.potenzial)}</b>{aktuellerFund.potenzial.talent ? <> · <b className="plus">Talent</b></> : null}</span></div>
+                <div className="scm-ab"><b>Potenzial</b><span>heute <b className="bc-t">{heuteText(aktuellerFund.potenzial)}</b> · Potenzial <b className="bc-t">{potenzialText(aktuellerFund.potenzial)}</b>{aktuellerFund.potenzial.talent ? <> · <b className="plus">Talent</b></> : null}</span></div>
                 <span className="sau-potbahn">
                   <i style={{ left: `${aktuellerFund.potenzial.von}%`, width: `${Math.max(1.5, aktuellerFund.potenzial.bis - aktuellerFund.potenzial.von + 1)}%` }} />
-                  <u style={{ left: `${Math.min(100, aktuellerFund.potenzial.heute)}%` }} />
+                  <u style={{ left: `${Math.min(100, aktuellerFund.potenzial.heuteBis)}%` }} />
                 </span>
               </div>
             ) : null}
@@ -533,20 +555,10 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
                 {aktuellerFund.vergleich.top6Plus > 0 ? <>. Der Schnitt deiner besten sechs stiege um <b className="plus">+{aktuellerFund.vergleich.top6Plus.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</b>.</> : <>. Er käme nicht unter deine besten sechs.</>}
               </p>
             ) : null}
-            {aktuellerFund.vergleich ? (
-              <>
-                <div className="scm-ab"><b>{SCOUT_ACHSEN_NAME[aktuellerFund.vergleich.achse]} im Vergleich mit deinem Kader</b></div>
-                <div className="sau-vgl" data-testid="sau-balken">
-                  {[{ name: aktuellerFund.name, wert: aktuellerFund.achsen[aktuellerFund.vergleich.achse], er: true }, ...aktuellerFund.vergleich.beste.map((b) => ({ ...b, er: false }))].map((b, i) => (
-                    <div key={i} className={`sau-vg${b.er ? " er" : ""}`}>
-                      <span>{b.name}</span>
-                      <span className="sau-bn"><i style={{ width: `${Math.min(100, b.wert)}%` }} /></span>
-                      <b className="bc-t">{Math.round(b.wert)}</b>
-                    </div>
-                  ))}
-                </div>
-              </>
-            ) : null}
+            <div className="sau-wirk" data-testid="sau-wirkung">
+              <WirkungAufKader wirkungen={kaderWirkung.map((w) => w.liga)} namen={kaderKontext?.namen ?? {}} />
+              <KaderWirkungJeDisziplin zeilen={kaderWirkung} />
+            </div>
             {aktuellerFund.knapp ? <p className="sau-text">Liegt höchstens 10 Punkte unter dem Ziel. Mit mehr Wissen kann er noch auftauchen oder ganz herausfallen.</p> : null}
             <div className="sau-knoepfe">
               <button type="button" className="scm-kn gold" disabled={sperre || aktuellerFund.aufWunschliste} onClick={() => aufWunschliste(aktuellerFund)} data-testid="sau-wunschliste">

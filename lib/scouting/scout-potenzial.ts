@@ -39,11 +39,17 @@ export type ScoutPotenzial = {
   von: number;
   bis: number;
   exakt: boolean;
-  /** Heutige Stärke (CA aus den vier Achsen, die jeder genau sieht). */
+  /** Heutige Stärke (CA aus den vier Achsen) als Mitte der gezeigten Spanne; bei bekannten Achsen genau. */
   heute: number;
+  /** Untere und obere Grenze der gezeigten Stärke heute (solange die Achsen nur als Bereich bekannt sind); bei genauem Wissen gleich `heute`. */
+  heuteVon: number;
+  heuteBis: number;
   /** Die Untergrenze liegt mindestens `SCOUT_TALENT_ABSTAND` über der heutigen Stärke: sicher Luft nach oben. */
   talent: boolean;
 };
+
+/** Die gezeigte Stärke heute als Spanne (aus den Achsen-Bereichen); ohne Angabe die genaue CA. */
+export type ScoutHeuteSpanne = { von: number; bis: number };
 
 function fnv(text: string): number {
   let hash = 2166136261;
@@ -54,28 +60,38 @@ function fnv(text: string): number {
   return (hash >>> 0) / 4294967296;
 }
 
-/** Die Spanne für einen wahren Potenzialwert bei `wissenProzent` Wissen (rein, damit sie sich testen lässt). */
-export function potenzialSpanne(wahr: number, wissenProzent: number, anteil: number, nebelAus: boolean): { von: number; bis: number; exakt: boolean } {
-  const w = Math.max(1, Math.min(99, Math.round(wahr)));
+/**
+ * Die Spanne für einen wahren Potenzialwert bei `wissenProzent` Wissen (rein, damit sie sich testen lässt).
+ *
+ * UNTERGRENZE (Chris, 18.12.: „das Potenzial ist manchmal niedriger als der aktuelle Wert, das darf nicht sein“): Potenzial heißt
+ * „mindestens so viel wie heute“. Mit `heuteBis` (obere Grenze der gezeigten Stärke heute) liegt weder der wahre Wert noch die
+ * Untergrenze der Spanne darunter; die Spanne bleibt eine Spanne (mindestens zwei Punkte), solange das Wissen nicht genau ist.
+ */
+export function potenzialSpanne(wahr: number, wissenProzent: number, anteil: number, nebelAus: boolean, heuteBis = 0): { von: number; bis: number; exakt: boolean } {
+  const w = Math.max(1, Math.min(99, Math.round(Math.max(wahr, heuteBis))));
   const breite = nebelAus ? 1 : potenzialBreite(wissenProzent);
   if (breite <= 1) return { von: w, bis: w, exakt: true };
   const versatz = Math.floor(Math.max(0, Math.min(0.9999, anteil)) * (breite - 1));
-  const von = Math.max(1, Math.min(100 - breite, w - versatz));
-  return { von, bis: von + breite - 1, exakt: false };
+  const von0 = Math.max(1, Math.min(100 - breite, w - versatz));
+  const von = Math.min(98, Math.max(von0, Math.round(heuteBis)));
+  const bis = Math.min(99, Math.max(von0 + breite - 1, von + 1));
+  return { von: Math.min(von, bis - 1), bis, exakt: false };
 }
 
 /**
  * Das Potenzial, das `teamId` bei diesem Spieler bei `wissenProzent` Wissen sieht; `null`, wenn der Spielstand keinen Potenzialwert hat.
  * Der eigene Kader sieht es genau.
  */
-export function scoutPotenzialFuer(gameState: GameState, teamId: string, player: Player, wissenProzent: number): ScoutPotenzial | null {
+export function scoutPotenzialFuer(gameState: GameState, teamId: string, player: Player, wissenProzent: number, heuteSpanne?: ScoutHeuteSpanne): ScoutPotenzial | null {
   const record = gameState.playerPotential?.find((r) => r.playerId === player.id);
   const wahr = record?.hiddenPotentialScore;
   if (typeof wahr !== "number" || !Number.isFinite(wahr) || wahr <= 0) return null;
   const eigen = gameState.rosters.some((r) => r.teamId === teamId && r.playerId === player.id);
-  const spanne = potenzialSpanne(wahr, eigen ? 100 : wissenProzent, fnv(`${player.id}|${gameState.season.id}`), isScoutingNebelAus(gameState));
-  const heute = Math.round(computeCurrentAbilityScore(player.coreStats) ?? 0);
-  return { ...spanne, heute, talent: spanne.von >= heute + SCOUT_TALENT_ABSTAND };
+  const genau = Math.round(computeCurrentAbilityScore(player.coreStats) ?? 0);
+  const heuteVon = eigen || !heuteSpanne ? genau : heuteSpanne.von;
+  const heuteBis = eigen || !heuteSpanne ? genau : heuteSpanne.bis;
+  const spanne = potenzialSpanne(wahr, eigen ? 100 : wissenProzent, fnv(`${player.id}|${gameState.season.id}`), isScoutingNebelAus(gameState), heuteBis);
+  return { ...spanne, heute: Math.round((heuteVon + heuteBis) / 2), heuteVon, heuteBis, talent: spanne.von >= heuteBis + SCOUT_TALENT_ABSTAND };
 }
 
 /** Text der Spanne: „55–84“ bzw. genau „72“. */
