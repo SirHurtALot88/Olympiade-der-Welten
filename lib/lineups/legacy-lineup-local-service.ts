@@ -43,6 +43,7 @@ import {
   getPlayerFatigueLoadTraitMultiplier,
   getInjuryRiskBand,
   getPlayerAvailabilityView,
+  mitVerletzungsstandVorGebuchtemSpieltag,
   INTENSITY_FATIGUE_MULT,
   MATCHDAY_FATIGUE_LOAD,
   projectMatchdayInjuryRisk,
@@ -604,10 +605,12 @@ function buildContextFromGameState(gameState: GameState, params: LegacyLineupKey
       player: playersById.get(entry.playerId) ?? null,
     }))
     .filter((item): item is { entry: (typeof rosterEntries)[number]; player: NonNullable<ReturnType<typeof playersById.get>> } => Boolean(item.player));
+  // Gebuchter Spieltag: Verfuegbarkeit wie VOR der Buchung (sonst zaehlt ein gerade Gesperrter als frei, Spieltag 9 / 18.12.).
+  const gameStateFuerVerfuegbarkeit = mitVerletzungsstandVorGebuchtemSpieltag(normalizedGameState, params.matchdayId);
   const availabilityByPlayerId = new Map(
     activePlayers.map(({ entry }) => [
       entry.playerId,
-      getPlayerAvailabilityView(normalizedGameState, entry.playerId, params.teamId, params.matchdayId),
+      getPlayerAvailabilityView(gameStateFuerVerfuegbarkeit, entry.playerId, params.teamId, params.matchdayId),
     ] as const),
   );
   // Wer NICHT einsatzfaehig ist, darf nicht mehr AUFGESTELLT werden — das ist die Auswahlliste.

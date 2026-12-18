@@ -166,6 +166,8 @@ describe("Spieltagswertung neu: Filter und Worte", () => {
     expect(filtereWertungsZeilen(zeilen, "mensch", "a").map((z) => z.teamId)).toEqual(["a"]);
     expect(filtereWertungsZeilen(zeilen, "beide", "a")).toHaveLength(3);
     expect(startFilter(zeilen)).toBe("beide");
+    expect(startFilter(zeilen, "a")).toBe("liga2");
+    expect(startFilter(zeilen, "e")).toBe("liga1");
   });
 
   it("startet ohne Ligatrennung mit allen Teams", () => {
@@ -213,11 +215,21 @@ describe("Spieltagswertung neu: Anzeige", () => {
     return renderToString(React.createElement(DisciplineStageSpieltagswertung as never, eingabe(over) as never));
   }
 
-  it("zeigt eine Zeile je Team und Form/Captain in eigener Spaltengruppe", () => {
+  it("startet mit der eigenen Liga (Chris, 17.12.), ohne eigenes Team mit beiden Ligen", () => {
     const html = render();
+    expect(html).toContain('data-testid="spieltagswertung-tabelle"');
+    expect(html).toContain('data-testid="spieltagswertung-zeile-a"');
+    expect(html).toContain('data-testid="spieltagswertung-zeile-b"');
+    expect(html).not.toContain('data-testid="spieltagswertung-zeile-e"');
+    expect(html).not.toContain("spieltagswertung-ligen");
+    expect(render({ ownTeamId: null }).includes("spieltagswertung-ligen")).toBe(true);
+  });
+
+  it("zeigt eine Zeile je Team und Form/Captain in eigener Spaltengruppe", () => {
+    const html = render({ anfangsFilter: "beide" });
     expect(html).toContain('data-testid="spieltagswertung-zeile-a"');
     expect(html).toContain("Du");
-    // Start ist „Beide Ligen“: zwei Blöcke, keine gemeinsame Liste.
+    // „Beide Ligen“: zwei Blöcke, keine gemeinsame Liste.
     expect(html).toContain('data-testid="spieltagswertung-liga-liga1"');
     expect(html).toContain('data-testid="spieltagswertung-liga-liga2"');
     expect(html).not.toContain('data-testid="spieltagswertung-tabelle"');
@@ -225,6 +237,7 @@ describe("Spieltagswertung neu: Anzeige", () => {
 
   it("zeigt in der Ligen-Tabelle je Disziplin das offizielle Ergebnis (E1, 0 bis 10) neben S/N und Punkten", () => {
     const html = render({
+      anfangsFilter: "beide",
       teamResults: [
         {
           teamId: "a", d1DisciplineId: "basket", d1Points: 2, d2DisciplineId: "bf", d2Points: 0, totalPoints: 2,
@@ -250,7 +263,7 @@ describe("Spieltagswertung neu: Anzeige", () => {
   });
 
   it("steckt jedes Team nur im Block seiner Liga, die eigene Liga steht zuerst", () => {
-    const html = render();
+    const html = render({ anfangsFilter: "beide" });
     const liga2 = html.slice(html.indexOf('spieltagswertung-liga-liga2'));
     const liga1Start = html.indexOf('spieltagswertung-liga-liga1');
     const liga2Start = html.indexOf('spieltagswertung-liga-liga2');

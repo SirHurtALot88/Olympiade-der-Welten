@@ -528,6 +528,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   marketingAktion,
   kannVerwaltenAktivesTeam,
   repayLoanEarlyForActiveTeam,
+  antworteKiKreditAnfrage,
   persistenceError,
   playerBracketCounts,
   playerClassFilter,
@@ -1166,7 +1167,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           const kasse = kopfzeilenKasse({ gameState, selectedTeamId: selectedTeam?.teamId, activeOwnerId: effectiveActiveOwnerId, ausStandRow: selectedStandingRow?.cash ?? null });
           return kasse != null ? formatNlCoins(kasse) : null;
         })()}
-        onOpenSeason={() => setFoundationView("seasonV2", setActiveView, { push: true })}
+        onOpenSeason={() => setFoundationView("diszis", setActiveView, { push: true })}
         teamName={selectedTeam?.name ?? null}
         teamCrest={
           selectedTeam ? (
@@ -2401,6 +2402,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 }}
                 onTrainingModus={(playerId: string, modus: "leicht" | "mittel" | "hart") => setPlayerTrainingMode(playerId, modus)}
                 onStatus={updateInboxItemStatus}
+                onKreditAntwort={(anfrageId: string, antwort: "annehmen" | "ablehnen") => void antworteKiKreditAnfrage(anfrageId, antwort)}
                 onOeffne={navigateToInboxItem}
                 schreibgeschuetzt={readMeta.readOnly || !selectedTeamCanManage}
               />

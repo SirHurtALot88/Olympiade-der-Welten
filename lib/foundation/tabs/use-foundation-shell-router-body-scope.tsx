@@ -6308,6 +6308,47 @@ export function useFoundationShellRouterBodyScope({
   }
 
   /**
+   * Antwort auf die Kreditanfrage eines KI-Teams (18.12., Postfach): POST, dann den Spielstand neu laden. Immer das aktive Team
+   * des Managers (Fog of War); die Bedingungen liest der Server aus der Anfrage, nie vom Client.
+   */
+  async function antworteKiKreditAnfrage(anfrageId: string, antwort: "annehmen" | "ablehnen"): Promise<{ ok: boolean; reason: string | null }> {
+    if (!activeManagerTeamId || readMeta.readOnly || readMeta.source === "prisma") {
+      showReadOnlyNotice();
+      return { ok: false, reason: "not_available" };
+    }
+    if (!canManageTeamId(activeManagerTeamId)) {
+      showTeamManagementLockedNotice();
+      return { ok: false, reason: "not_available" };
+    }
+    try {
+      const response = await fetch("/api/finance/ki-kredit-anfrage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withRoomBody({
+          saveId: activeSaveId,
+          teamId: activeManagerTeamId,
+          anfrageId,
+          antwort,
+          source: readMeta.source,
+        })),
+      });
+      const payload = (await response.json()) as { ok?: boolean; reason?: string | null };
+      await loadSave(activeSaveId);
+      if (!response.ok || !payload.ok) {
+        setFoundationActionFeedback({
+          tone: "warning",
+          title: "Kredit nicht mehr möglich",
+          detail: "Deine Kasse oder der Kreditrahmen reicht für diese Anfrage nicht mehr. Das Team leiht sich das Geld woanders.",
+        });
+        return { ok: false, reason: payload.reason ?? "ki_kredit_anfrage_failed" };
+      }
+      return { ok: true, reason: null };
+    } catch {
+      return { ok: false, reason: "network_error" };
+    }
+  }
+
+  /**
    * Finanzseite: Umschichten, Ruecklage anzapfen, „Alles auf eine Karte“ (Finanzkonzept V2). Gleiches Muster wie die
    * Kredit-Aktionen: POST, dann den Spielstand neu laden. Immer das aktive Team des Managers (Fog of War), nie ein
    * `teamId`-Parameter; der Server prueft den Besitz ueber `authorizeServerRoomWrite`.
@@ -13336,6 +13377,7 @@ export function useFoundationShellRouterBodyScope({
     marketingAktion,
     kannVerwaltenAktivesTeam: Boolean(activeManagerTeamId && canManageTeamId(activeManagerTeamId)),
     repayLoanEarlyForActiveTeam,
+    antworteKiKreditAnfrage,
     ownerQuickSwitchTeams,
     passiveTeams,
     persistenceError,
