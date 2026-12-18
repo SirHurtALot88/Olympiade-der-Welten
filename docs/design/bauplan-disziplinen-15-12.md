@@ -60,6 +60,22 @@ Ein Baustein wird einmal gebaut, mit eigenem Stempel und Rückweg, und von allen
 
 Aus den Konzepten ergibt sich zusätzlich ein **Hallen-Kern**: Eishalle, Schachsaal, Festhalle, Kerker teilen Wände, Zuschauer, Jurypult, Strafbank. Er ist als Mockup-Kern aus dem Showcase kopiert worden; im Spiel gehört er in einen gemeinsamen Hüllen-Baustein (zu B5), damit nicht jede Halle neu gezeichnet wird.
 
+
+### B7 Gebaut (Stand 18.12.)
+
+Reine Hilfe, keine Wertung, kein Stempel, Fingerabdruck unberührt. Modul `lib/lineups/besetzung-rollen.ts`, Test `tests/besetzung-rollen.test.ts`. Das Vorhandene (`matchday-slot-roles.ts`, `hockey-rollen-anzeige.ts`) wird nicht ersetzt; `bestandsRollen` liest die produktiven Slot-Rollen nur in dieselbe Form.
+
+| Funktion | Zweck |
+|---|---|
+| `rollenTabelle(disziplinId, teamGroesse 2..6, variante?)` | Liste `{slot (0-basiert), rolle, titel, aufgabeText, neigungAttribute[]}`, genau ein Eintrag je Slot; außerhalb 2..6 `RangeError` |
+| `weiseRollenZu(spieler[], tabelle)` / `besetzeDisziplin(id, spieler[], variante?)` | deterministische Zuordnung nach Neigung (Mittel der Neigungs-Attribute minus eigener Durchschnitt, beste Gesamtsumme über alle Zuordnungen, bei Gleichstand früherer Spieler in früheren Slot); jeder Slot besetzt, kein Zufall |
+| `wellenPlan(teamGroesse, slotsProWelle)`, `wellenPlanFuer(disziplinId, k, variante?)`, `reihumPlan(k, runden)` | Wellen (Takeshi 2 je Team und Welle, Schach C) und Reihen (Staffel-Runden, Rundlauf) |
+| `rollenAnzeigeZeilen(tabelle)`, `hatEigeneBesetzung`, `bestandsRollen` | Textliste je Slot, Abfrage „eigene Tabelle?“, Lesebrücke zu den vorhandenen Rollen |
+
+**Tabellen:** allgemeine Grundtabelle (Anführer, Stütze, Taktiker, Tempomacher, Störer, Schlussmann; jede Größe nimmt eine Rolle dazu). Eigene Tabellen nur, wo ein Doc sie belegt: **Schach** (A `lebendschach` Standard, B `beratung`, C `brettduelle`, aus `schach-varianten-15-12.md`, Draft-PR #2303) und **I-Spy** (`ispy-raetsel-pool-15-12.md`). Wellengrößen belegt für Takeshi (2) und Schach C (2). Alle anderen Disziplinen fallen auf die Grundtabelle zurück. Neigungs-Attribute stehen dort, wo das Doc sie nennt; Ablenker, Kapitän (Schach) und Träger (I-Spy) sind Vorschläge und im Quelltext so gekennzeichnet.
+
+**Andocken einer Disziplin:** neuen Eintrag in `EIGENE_TABELLEN` (und ggf. `WELLEN_GROESSE`) mit den Rollen je Teamgröße aus dem Konzeptdoc, Test dazu. Die Disziplin-Engine liest die Rollen nur für Anzeige und Zielwahl-Neigung; was jemand rechnet, bleibt in der Disziplin selbst. Noch nicht angeschlossen: keine Anzeige, keine Disziplin ruft das Modul auf.
+
 ---
 
 ## 3. Bau-Reihenfolge in kleinen Scheiben
