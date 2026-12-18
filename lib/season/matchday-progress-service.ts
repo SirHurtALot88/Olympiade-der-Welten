@@ -1,3 +1,5 @@
+import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
+import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
 import { advancePlayerFormState, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
 import type { Fixture, GameLogEntry, GameState, LineupDraft, MatchdayAdvanceLogRecord, PlayerMoraleState } from "@/lib/data/olyDataTypes";
 import { bauKiRehaBeiSpieltagsabschluss } from "@/lib/ai/ai-reha-bau-service";
@@ -499,6 +501,30 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     } catch {
       // Wie oben: ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
     }
+  }
+
+  // VORGEMERKTE VERKAEUFE (18.12., lib/market/verkauf-vormerkung.ts, Stempel `transferMitte`): ist jetzt ein Verkaufsfenster offen (Saisonmitte
+  // oder Saisonende), gehen die vorgemerkten Spieler zum Wert dieses Zeitpunkts. Die Fensterlogik der KI laeuft danach (siehe unten).
+  // Ohne Vormerkung ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
+  try {
+    fuehreVerkaufsVormerkungenAus({ saveId: save.saveId, persistence });
+  } catch {
+    // Wie oben: der Spieltagswechsel steht bereits.
+  }
+  // VORGEMERKTE KAEUFE (18.12., lib/market/kauf-vormerkung.ts): im Fenster zur Saisonmitte, nach den Verkaeufen (Kasse) und vor der KI.
+  try {
+    fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence });
+  } catch {
+    // Wie oben.
+  }
+  // FENSTER ZUR SAISONMITTE, KI-SEITE: Kaufen und Verkaufen der KI-Teams laeuft im Hintergrund an, sobald das Fenster offen ist.
+  try {
+    // Dynamisch und losgeloest: der KI-Lauf haengt am schweren Markt-Stack und dauert Minuten; der Spieltagswechsel wartet nicht.
+    void import("@/lib/ai/ai-preseason-background-service")
+      .then((modul) => modul.starteKiMittelFensterLaufImHintergrund({ saveId: save.saveId, persistence, logPrefix: "[matchday-advance]" }))
+      .catch(() => undefined);
+  } catch {
+    // Wie oben.
   }
 
   return finalGameState.seasonState.matchdayAdvanceLogs?.[(finalGameState.seasonState.matchdayAdvanceLogs?.length ?? 0) - 1] ?? null;

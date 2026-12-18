@@ -134,7 +134,7 @@ export function translateSellBlockingReason(reason: string): string {
     case "sell_only_at_season_end":
       return "Verkauft wird erst im Verkaufsfenster am Season-End (nach MD10) — bis dahin nur Vorschau.";
     case "sell_only_in_transfer_window":
-      return "Verkauft wird nach dem letzten Spieltag (Saisonende bis Saisonstart) und im Transferfenster vor Spieltag 1 — mitten in der Saison nur Vorschau.";
+      return "Verkauft wird im Transferfenster: nach dem letzten Spieltag (Saisonende bis Saisonstart), vor Spieltag 1 und zur Saisonmitte. Dazwischen lässt sich ein Spieler zum nächsten Fenster vormerken.";
     case "sell_blocked_season_transition_running":
       return "Der Saisonwechsel wird gerade gebucht — Verkaufen geht wieder, sobald die Buchung durch ist (wenige Sekunden).";
     case "team_not_found":
