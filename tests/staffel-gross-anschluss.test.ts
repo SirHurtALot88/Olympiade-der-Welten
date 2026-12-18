@@ -18,7 +18,7 @@ import { berechneMiniDmPodOverrides, MINI_DM_POD_TEAM_PUNKTE, podPunkteTabelle, 
 import { teamPunkteMitDreiPunkte } from "@/lib/resolve/drei-punkte";
 import { getPodsForMatchday } from "@/lib/season/mini-dm-pod-schedule";
 import { summiereSaisonBilanz } from "@/lib/standings/standings-bilanz";
-import { summierePunkte } from "@/lib/standings/punkte-format";
+import { bilanzNachVierteln, summierePunkte } from "@/lib/standings/punkte-format";
 import { erwartungPod, podUrteil } from "@/lib/foundation/spielplan-prognose";
 
 const ID = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => `${prefix}-${String(i + 1).padStart(2, "0")}`);
@@ -91,8 +91,8 @@ describe("(a) Spielplan: eine Liga-Gruppe statt Vierergruppen", () => {
     expect(takeshi.every((p) => p.teamIds.length === 4)).toBe(true);
   });
 
-  it("Rueckfall: nur eine Liga mit genau 16 Teams laeuft als ein Rennen, jede andere Teamzahl bleibt bei Vierergruppen (auch bei Stempel gross)", () => {
-    for (const n of [4, 8, 12, 15, 17, 20, 32]) {
+  it("Rueckfall: nur eine Liga mit 16 oder 20 Teams laeuft als ein Rennen, jede andere Teamzahl bleibt bei Vierergruppen (auch bei Stempel gross)", () => {
+    for (const n of [4, 8, 12, 15, 17, 18, 32]) {
       const gs = spielstand({ liga1: ID("a", n), staffelFormat: GROSS });
       const pods = getPodsForMatchday(gs, "md-1", STAFFEL, { saveId: "s" });
       expect(pods.every((p) => p.teamIds.length === 4), `n=${n}`).toBe(true);
@@ -102,6 +102,22 @@ describe("(a) Spielplan: eine Liga-Gruppe statt Vierergruppen", () => {
     const gemischt = getPodsForMatchday(spielstand({ liga1: L1, liga2: ID("l2", 12), staffelFormat: GROSS }), "md-1", STAFFEL, { saveId: "s" });
     expect(gemischt.filter((p) => p.leagueTier === "liga1").map((p) => p.teamIds.length)).toEqual([16]);
     expect(gemischt.filter((p) => p.leagueTier === "liga2").map((p) => p.teamIds.length)).toEqual([4, 4, 4]);
+  });
+
+  it("Liga mit 20 Teams (Chris 18.12.): ein Rennen mit allen 20, Leiter 5 bis 0, Bilanz 8-4-4-4", () => {
+    const pods = getPodsForMatchday(spielstand({ liga1: ID("a", 20), staffelFormat: GROSS }), "md-1", STAFFEL, { saveId: "s" });
+    expect(pods.map((p) => p.teamIds.length)).toEqual([20]);
+    expect([...podPunkteTabelle(20)]).toEqual([5, 4.5, 4, 4, 3.5, 3.5, 3, 3, 2.5, 2.5, 2, 2, 1.5, 1.5, 1, 1, 0.5, 0.5, 0, 0]);
+    expect(summierePunkte([...podPunkteTabelle(20)])).toBe(45.5);
+    expect(Math.abs(summierePunkte([...podPunkteTabelle(20)]) / 20 - summierePunkte([...podPunkteTabelle(16)]) / 16)).toBeLessThan(0.01); // 2,275 gegen 2,281: beide „2,28“
+    const bilanz = Array.from({ length: 20 }, (_, i) => bilanzNachVierteln(i + 1, 20));
+    expect(bilanz.filter((b) => b === "3P")).toHaveLength(8);
+    expect(bilanz.slice(8, 12)).toEqual(["2P", "2P", "2P", "2P"]);
+    expect(bilanz.slice(12, 16)).toEqual(["U", "U", "U", "U"]);
+    expect(bilanz.slice(16)).toEqual(["N", "N", "N", "N"]);
+    expect(podUrteil(20, 8, 3)).toBe("sieg");
+    expect(podUrteil(20, 9, 2.5)).toBe("knapp");
+    expect(podUrteil(20, 17, 0.5)).toBe("nieder");
   });
 
   it("gebuchter Tag behaelt seinen Pod, auch wenn der Stempel danach auf alt steht (und umgekehrt der alte Pod bei gross)", () => {
@@ -122,7 +138,7 @@ describe("(b) Punktetabelle je Pod-Groesse", () => {
     expect([0, 1, 2, 3, 4].map((i) => podTeamPunkte(4, i))).toEqual([2, 1, 0, 0, 0]);
     expect([...podPunkteTabelle(4)]).toEqual([...MINI_DM_POD_TEAM_PUNKTE]);
     expect(podTeamPunkte(12, 0)).toBe(2);
-    expect(podTeamPunkte(20, 5)).toBe(0);
+    expect(podTeamPunkte(18, 5)).toBe(0);
   });
   it("16 Teams: Chris' Leiter, Summe 36,5, Paare gleich", () => {
     const t = [...podPunkteTabelle(16)];

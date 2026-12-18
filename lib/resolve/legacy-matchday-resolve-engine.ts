@@ -1,5 +1,5 @@
 import { teamPunkteMitDreiPunkte } from "@/lib/resolve/drei-punkte";
-import { bilanzNachVierteln, STAFFEL_TEAMS } from "@/lib/standings/punkte-format";
+import { bilanzNachVierteln, istStaffelGrossGroesse } from "@/lib/standings/punkte-format";
 import { farbregelAusRegeln } from "@/lib/morale/form-moral-regeln";
 import { buildFormWirkungMap } from "@/lib/morale/form-moral-modifikator";
 import { hasResolveReadyModifierSources } from "@/lib/lineups/legacy-modifier-source-contract";
@@ -1205,8 +1205,8 @@ export function buildLegacyMatchdayResolvePreview(
                 platz: miniDmPod.platz,
                 teamIds: miniDmPod.teamIds,
                 wert: miniDmPod.wert,
-                // STAFFEL „GROSS“ (18.12.): Viertel-Eintrag der Bilanzspalte mitbuchen (nur Pod mit 16 Teams; jeder andere Pod bleibt Zeichen fuer Zeichen gleich).
-                ...(miniDmPod.teamIds.length === STAFFEL_TEAMS ? { bilanz: bilanzNachVierteln(miniDmPod.platz, STAFFEL_TEAMS) ?? undefined } : {}),
+                // STAFFEL „GROSS“ (18.12.): Viertel-Eintrag der Bilanzspalte mitbuchen (nur Pod mit 16 oder 20 Teams; jeder andere Pod bleibt Zeichen fuer Zeichen gleich).
+                ...(istStaffelGrossGroesse(miniDmPod.teamIds.length) ? { bilanz: bilanzNachVierteln(miniDmPod.platz, miniDmPod.teamIds.length) ?? undefined } : {}),
                 // PR 4 (21.10.): nur gesetzt, wenn `berechneMiniDmFfaPodOverride()` sie wirklich
                 // befuellt hat (`quelle: "ffa"`) -- der bisherige PPS-Pod-Pfad laesst `miniDmPod.quelle`
                 // `undefined`, dieser Zweig bleibt dadurch inert (kein neuer Schluessel im Objekt,

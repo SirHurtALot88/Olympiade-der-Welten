@@ -30,7 +30,7 @@ import {
   type StehtAufDemSpiel,
 } from "@/lib/season/saisonstand-modern-logik";
 import { grosseDisziplinenDerSaison, moeglichePunkteJeEinsatz, slotsJeEinsatz } from "@/lib/foundation/siegpunkte-je-einsatz";
-import { bilanzNachVierteln, leiterPunkte, STAFFEL_TEAMS } from "@/lib/standings/punkte-format";
+import { bilanzNachVierteln, leiterPunkte, istStaffelGrossGroesse } from "@/lib/standings/punkte-format";
 import { formatiereBilanz, summiereSaisonBilanz, type SaisonBilanz } from "@/lib/standings/standings-bilanz";
 import {
   baueAbgeleiteteEntscheidungen,
@@ -467,7 +467,7 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
           const m = pod?.mitglieder.find((x) => x.teamId === teamId);
           if (m && m.teamPoints != null) {
             // Staffel „gross“ (18.12.): 16 Teams, Leiter 4,5 … 0,5; Ton aus dem Viertel (wie die Buchung), „möglich“ 4,5.
-            const podTeams = pod?.mitglieder.length === STAFFEL_TEAMS ? STAFFEL_TEAMS : 4;
+            const podTeams = istStaffelGrossGroesse(pod?.mitglieder.length ?? 0) ? pod!.mitglieder.length : 4;
             const viertel = m.platz ? bilanzNachVierteln(m.platz, podTeams) : null;
             summe += m.teamPoints;
             moeglich += leiterPunkte(1, podTeams) ?? moeglichePunkteJeEinsatz(gameState, letzteId, d.disciplineId);

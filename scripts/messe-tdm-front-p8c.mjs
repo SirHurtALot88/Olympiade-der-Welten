@@ -14,7 +14,7 @@ import vm from "node:vm";
 import { baueMotorKontext, ladeMotorSkripte } from "../lib/battle/arena-node-motor.mjs";
 
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
-const FAM = arg("--familie", null), FRONT = arg("--front", "neu"), PAARE = arg("--paare", "neu"), FLAECHE = arg("--flaeche", "neu"), SPIELE = Number(arg("--spiele", "12")), JSON_OUT = arg("--json", null);
+const FAM = arg("--familie", null), FRONT = arg("--front", "neu"), PAARE = arg("--paare", "neu"), FLAECHE = arg("--flaeche", "neu"), KNAEUEL = arg("--knaeuel", "neu"), SPIELE = Number(arg("--spiele", "12")), JSON_OUT = arg("--json", null);
 const familie = JSON.parse(readFileSync(path.resolve("data/generated/kaderfamilie-live-save.json"), "utf8")).varianten;
 
 const skripte = ladeMotorSkripte(path.resolve("public/mockups"));
@@ -26,6 +26,7 @@ const A = kontext.fenster.__arena;
 if (typeof A.tdmFront === "function") A.tdmFront(FRONT === "alt" ? "alt" : null);
 if (typeof A.tdmPaare === "function") A.tdmPaare(PAARE === "alt" ? "alt" : null);
 if (typeof A.tdmFlaeche === "function") A.tdmFlaeche(FLAECHE === "alt" ? "alt" : null);   // P8e: groessere Kampfflaeche   // P8d: Zweikaempfe statt Knaeuel
+if (typeof A.tdmKnaeuel === "function") A.tdmKnaeuel(KNAEUEL === "alt" ? "alt" : null);   // P8f: Rollen-Abstaende/Gedraenge-Abzug in allen Phasen
 
 const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const mittel = (l) => (l.length ? l.reduce((s, x) => s + x, 0) / l.length : 0);

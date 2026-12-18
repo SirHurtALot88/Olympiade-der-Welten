@@ -22,7 +22,7 @@
  *   "alt" | "aus" | "0" | "false"     ab dem naechsten gewerteten Spieltag wieder die alte Regel
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { STAFFEL_TEAMS } from "@/lib/standings/punkte-format";
+import { istStaffelGrossGroesse } from "@/lib/standings/punkte-format";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
 export type DreiPunkte = "alt" | "neu";
@@ -99,7 +99,7 @@ export function teamPunkteMitDreiPunkte(
   teamPunkte: number | null,
   podGroesse?: number | null,
 ): number | null {
-  if (podGroesse === STAFFEL_TEAMS) return teamPunkte;
+  if (podGroesse != null && istStaffelGrossGroesse(podGroesse)) return teamPunkte;
   if (teamPunkte === null || teamPunkte !== SIEG_PUNKTE_NORMAL) return teamPunkte;
   return siegPunkteFuer(gameState, matchdayId, slots);
 }
