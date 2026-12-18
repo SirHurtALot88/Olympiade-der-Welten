@@ -176,6 +176,8 @@ a {
 /* Unter-Tabs eines Bereichs (Navigation 13.12.2026): eine Zeile unter der Kopfzeile, auf dem Handy seitlich scrollbar. */
 .subtabs { display: flex; gap: 4px; margin: -12px 0 18px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .subtabs a { padding: 8px 12px; font-size: 13px; font-weight: 600; color: var(--muted); text-decoration: none; white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.subtab-eintrag { display: inline-flex; align-items: center; gap: 4px; }
+.subtab-gruppe { margin-left: 10px; padding-left: 12px; border-left: 1px solid var(--line); font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
 .subtabs a:hover { color: var(--ink); }
 .subtabs a.active { color: var(--accent-ink); border-bottom-color: var(--accent); }
 
@@ -208,7 +210,7 @@ main { padding: 22px 26px 40px; min-width: 0; }
   padding: 14px 16px 10px; display: flex; align-items: center; gap: 8px; }
 .card h3 .r { margin-left: auto; font-weight: 600; font-size: 11.5px; color: var(--faint); }
 .movers { padding: 2px 8px 10px; }
-.mover { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: start;
+.mover { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: start;
   padding: 9px 8px; border-radius: 9px; }
 .mover:hover { background: var(--panel2); }
 .mover .nm { font-size: 12.7px; font-weight: 550; white-space: normal; word-break: break-word; min-width: 0; }
@@ -759,7 +761,7 @@ a.mover .meta, a.mover .meta span { color: var(--muted); }
 /* eBay-Traffic kompakt mit Einordnung, Preisvorschläge unter den Verkäufen (Chris, 02.12.2026) */
 .bd-tr h4 small { font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--faint); margin-left: 6px; }
 .bd-tr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin-bottom: 6px; }
-.bd-tr-stat { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 8px; min-width: 0; }
+.bd-tr-stat { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 8px; min-width: 0; }
 .bd-tr-stat span { color: var(--muted); font-size: 12px; grid-column: 1 / -1; }
 .bd-tr-stat b { font-size: 17px; font-variant-numeric: tabular-nums; }
 .bd-tr-top { font-size: 11.5px; font-weight: 700; color: var(--muted); padding: 1px 7px; border-radius: 99px; background: var(--panel); border: 1px solid var(--border); white-space: nowrap; }
@@ -850,3 +852,83 @@ a.mover .meta, a.mover .meta span { color: var(--muted); }
 /* Handy: sechs Bereiche plus Einstellungen passen ohne seitliches Scrollen (vorher 13 Einträge). */
 @media (max-width: 920px) { .bottomnav a { flex: 1 1 auto; } }
 @media (max-width: 440px) { .bottomnav a { padding: 12px 3px; font-size: 11px; } }
+
+/* Protokoll der Hintergrundläufe: auf dem Handy je Lauf eine Zeile statt breiter Tabelle. */
+@media (max-width: 700px) {
+  .proto-stand .proto-gross, .proto-stand thead { display: none; }
+  .proto-stand, .proto-stand tbody, .proto-laeufe, .proto-laeufe tbody { display: block; width: 100%; min-width: 0 !important; }
+  .proto-stand tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "lauf folge" "start start"; gap: 2px 10px; padding: 9px 4px; border-bottom: 1px solid var(--border); }
+  .proto-stand td { padding: 0; border: 0; text-align: left; white-space: normal; }
+  .proto-stand .p-lauf { grid-area: lauf; }
+  .proto-stand .p-folge { grid-area: folge; text-align: right; }
+  .proto-stand .p-folge::before { content: "Fehler in Folge: "; font-size: 11px; color: var(--muted); }
+  .proto-stand .p-start { grid-area: start; font-size: 11px; color: var(--muted); }
+  .proto-laeufe thead { display: none; }
+  .proto-laeufe, .proto-laeufe tbody { display: block; }
+  .proto-laeufe tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "lauf dauer" "start start" "erg erg"; gap: 2px 10px; padding: 9px 4px; border-bottom: 1px solid var(--border); }
+  .proto-laeufe td { padding: 0; border: 0; text-align: left; }
+  .proto-laeufe .p-lauf { grid-area: lauf; font-weight: 600; }
+  .proto-laeufe .p-dauer { grid-area: dauer; text-align: right; }
+  .proto-laeufe .p-start { grid-area: start; font-size: 11px; color: var(--muted); }
+  .proto-laeufe .p-erg { grid-area: erg; }
+}
+
+/* Handy kompakt (18.12.2026): weniger Kopfhöhe, Aufgaben als eine scrollbare Zeile, Kennzahlen ohne Erklärtext, 4 Karten in 2 Zeilen */
+@media (max-width: 640px) {
+  .topbar { gap: 8px; margin-bottom: 14px; }
+  .topbar .search { flex: 1 1 100%; }
+  .subtabs { margin-bottom: 12px; }
+  .subtab-gruppe { margin-left: 6px; padding-left: 8px; }
+  .bd-tasks { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-bottom: 8px; padding-bottom: 2px; }
+  .bd-tasks .bd-task { flex: 0 0 auto; white-space: nowrap; }
+  .bd-cards { gap: 8px; margin-bottom: 8px; }
+  .bd-card { padding: 8px 10px; }
+  .bd-card-hint { display: none; }
+  .bd-card-n { font-size: 22px; }
+}
+
+/* Sortiment-Übersicht kompakt (18.12.2026, Nachbesserung): Aufgaben und Urteil-Kacheln in einer Zeile, Kopf dicht, Tabellenkopf bleibt stehen */
+.bd-kopf { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 0 0 6px; }
+.bd-kopf .bd-tasks { margin: 0; flex: 1 1 auto; }
+.bd-kopf .bd-cards { display: flex; flex-wrap: nowrap; margin: 0; gap: 8px; }
+.bd-kopf .bd-card { display: flex; align-items: baseline; gap: 8px; padding: 6px 12px; border-radius: 10px; box-shadow: none; }
+.bd-kopf .bd-card:hover { transform: none; }
+.bd-kopf .bd-card-hint { display: none; }
+.bd-kopf .bd-card-label { font-size: 10.5px; white-space: nowrap; }
+.bd-kopf .bd-card-n { font-size: 18px; line-height: 1.2; }
+.bd-kopf .bd-task { padding: 6px 10px; }
+@media (max-width: 1500px) { .bd-kopf .bd-tasks { flex: 1 1 100%; } }
+@media (max-width: 760px) {
+  .bd-kopf > * { min-width: 0; max-width: 100%; }
+  .bd-kopf { flex-direction: column; align-items: stretch; gap: 6px; }
+  .bd-kopf .bd-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bd-kopf .bd-card { padding: 6px 10px; justify-content: space-between; }
+}
+@media (min-width: 761px) {
+  .bd-more { margin-bottom: 4px; }
+  .bd-more > summary { padding: 2px 2px; }
+  .bd-over { margin-bottom: 4px; }
+  .bd-over > summary { padding: 6px 16px; }
+  .bd-grp { margin-top: 0; }
+  .bd-card-list .bd-toolbar { padding-top: 4px; padding-bottom: 4px; margin-bottom: 0; }
+}
+/* Sticky-Kopf braucht einen Vorfahren ohne eigenes Scroll: auf breiten Schirmen passt die Tabelle ohnehin. */
+@media (min-width: 1500px) { .bd-card-list { overflow: clip; } .bd-wrap { overflow: visible; } table.bd thead th { position: sticky; top: 0; z-index: 3; } }
+
+/* Handy: zwei Zeilen je Artikel. Zeile 1 Name und dein VK, Zeile 2 Set-Code, Bestand, Urteil; kein Traffic, keine Zielspanne. */
+@media (max-width: 760px) {
+  table.bd tr { grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 10px; padding: 8px 12px; align-items: center; }
+  table.bd td.bd-c-art, .bd-art, .bd-arttext { display: contents; }
+  .bd-art .bd-thumb { display: none; }
+  .bd-name { grid-column: 1; grid-row: 1; font-size: 14px; white-space: normal !important; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+  .bd-sub { grid-column: 1; grid-row: 2; display: flex; gap: 6px; overflow: hidden; white-space: nowrap; }
+  .bd-sub > *:not(:first-child) { display: none; }
+  table.bd td.bd-c-vk { grid-column: 2 / 4; grid-row: 1; order: 0; text-align: right !important; }
+  table.bd td.bd-c-stock { grid-column: 2; grid-row: 2; order: 0; text-align: right !important; font-size: 12px; }
+  table.bd td.bd-c-verdict { grid-column: 3; grid-row: 2; order: 0; }
+  table.bd td::before { display: none; }
+  table.bd td.bd-c-stock::before { display: inline; content: "Bestand "; margin: 0; font-size: 11px; color: var(--faint); text-transform: none; letter-spacing: 0; font-weight: 400; }
+  table.bd td.bd-c-tr, table.bd td.bd-c-rec, table.bd td.bd-c-sales, table.bd td.bd-c-last, table.bd td.bd-c-margin, table.bd td.bd-c-ek, table.bd td.bd-c-avg, table.bd td.bd-c-mk { display: none; }
+  table.bd td.bd-c-vk small, table.bd td.bd-c-stock small, table.bd td.bd-c-verdict small, .bd-c-verdict .bd-verdict + .bd-verdict { display: none; }
+  table.bd td.bd-c-sel { top: 8px; }
+}

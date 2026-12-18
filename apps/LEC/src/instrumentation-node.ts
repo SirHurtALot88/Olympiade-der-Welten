@@ -23,6 +23,7 @@ import { warmPurchaseSheet } from "./lib/orders/purchaseSheet";
 import { steuerTakt } from "./lib/tax/steuerTakt";
 import { abschlussLauf } from "./lib/cache/nachtlauf";
 import { beendeteAuslisten } from "./lib/ebay/beendeteAuslisten";
+import { protokolliere } from "./lib/protokoll/lauf";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -46,7 +47,10 @@ if (process.env.NODE_ENV === "production") {
     runShop();
     startMarketSync(prisma);
     // Beendete Angebote aus dem zuletzt gespeicherten Traffic-Bericht (einmal je Bericht), weil der eBay-Shop-Abruf mit HTTP 403 scheitert.
-    void applyEndedFromStoredReport(prisma).catch(() => undefined);
+    void protokolliere(prisma, "beendete-angebote", () => applyEndedFromStoredReport(prisma), {
+      nichtsGetan: (r) => r === null || (r.ended === 0 && r.relisted === 0 && !r.skipped),
+      ergebnis: (r) => (r ? `${r.ended} beendet, ${r.relisted} wieder gelistet${r.skipped ? ` (${r.skipped})` : ""}` : null),
+    });
   }, 60_000);
   setInterval(runShop, 6 * HOUR_MS);
   // Voller Billbee-Abruf (Artikelstamm und ganze Bestellhistorie) einmal am Tag um 4 Uhr Berliner Zeit (Chris 08.12.2026);
@@ -60,8 +64,10 @@ if (process.env.NODE_ENV === "production") {
     }
   }, 5 * 60_000);
   // Einkauf aus Chris' Dropbox-Tabelle: gleich beim Start und alle 30 Minuten vorladen, damit „Woche und Monat“ nie auf Dropbox wartet.
-  void warmPurchaseSheet(prisma).catch(() => undefined);
-  setInterval(() => void warmPurchaseSheet(prisma).catch(() => undefined), 30 * 60_000);
+  // Im Protokoll nur Fehler (alle 30 Minuten ein Erfolg würde die Tabelle füllen).
+  const einkaufLauf = () => void protokolliere(prisma, "einkauf", () => warmPurchaseSheet(prisma), { nichtsGetan: () => true });
+  einkaufLauf();
+  setInterval(einkaufLauf, 30 * 60_000);
   // Sicherheitsnetz fuer den Billbee-Webhook: alle 10 Minuten nur die neuesten Bestellungen (ein einziger Abruf), samt Meldung aufs Handy.
   setInterval(() => triggerOrderSync(prisma, { followUpMs: null }), 10 * 60_000);
   // Bestand aller Artikel stündlich mit Billbee abgleichen (Chris 14.12.2026: nach Verkäufen blieb in LEC 1 oder 2 stehen, in Billbee/eBay war es 0).
@@ -94,38 +100,80 @@ if (process.env.NODE_ENV === "production") {
     }
   }, 5 * 60_000);
   // Differenzbesteuerung ab 01.01.2027: Stichtag festschreiben und Steuerart der Bestellungen setzen (vorher ohne Wirkung).
-  setInterval(() => void steuerTakt(prisma).catch((e: unknown) => console.error("[steuer] Takt fehlgeschlagen:", e)), 5 * 60_000);
+  // Im Protokoll nur Läufe, die etwas getan haben, und Fehler.
+  setInterval(
+    () =>
+      void protokolliere(prisma, "steuer", () => steuerTakt(prisma), {
+        nichtsGetan: (r) => r === null || r.skipped != null || (r.zugeteilt === 0 && r.gesetzt === 0 && r.storniert === 0 && r.fehler === 0),
+        fehlerAus: (r) => (r && r.fehler > 0 ? `${r.fehler} Bestellungen mit Fehler bei der Steuerart` : null),
+        ergebnis: (r) => (r ? `${r.zugeteilt} zugeteilt, ${r.gesetzt} gesetzt, ${r.storniert} storniert` : null),
+      }),
+    5 * 60_000
+  );
   // Abgeschlossene Monate und Quartale (Bestellungen, Steuer) einfrieren (Review 13.12.2026, Ladezeit): Bestellungen und Steuer lesen sie aus dem Zwischenspeicher
   // und rechnen live nur den laufenden Monat bzw. das laufende Quartal. Nachts um 5 Uhr Berliner Zeit alles neu; zwei Minuten nach dem Start nur Fehlendes ergänzen.
-  setTimeout(() => void abschlussLauf(prisma, { neu: false }).catch((e: unknown) => console.error("[abschluss] Vorwärmen fehlgeschlagen:", e)), 2 * 60_000);
+  setTimeout(() => void protokolliere(prisma, "abschluss", () => abschlussLauf(prisma, { neu: false }), { ergebnis: (r) => `${r.monate} Monate, ${r.steuerJahre} Steuerjahre (Vorwärmen)` }), 2 * 60_000);
   let abschlussDay: string | null = dailyRunDue(new Date(), null, -1).day;
   setInterval(() => {
     const d = dailyRunDue(new Date(), abschlussDay, 5);
     if (d.due) {
       abschlussDay = d.day;
-      void abschlussLauf(prisma, { neu: true }).catch((e: unknown) => console.error("[abschluss] Nachtlauf fehlgeschlagen:", e));
+      void protokolliere(prisma, "abschluss", () => abschlussLauf(prisma, { neu: true }), { ergebnis: (r) => `${r.monate} Monate, ${r.steuerJahre} Steuerjahre (Nachtlauf)` });
       // Bei eBay beendete Artikel mit Bestand zum Auslisten vormerken (Chris 15.12.2026), nichts löschen.
-      void beendeteAuslisten(prisma)
-        .then((r) => console.log(`[auslisten] Nachtlauf: ${r.vorgemerkt} beendete Artikel vorgemerkt${r.uebersprungen ? ` (${r.uebersprungen})` : ""}`))
-        .catch((e: unknown) => console.error("[auslisten] Nachtlauf fehlgeschlagen:", e));
+      void protokolliere(prisma, "auslisten", () => beendeteAuslisten(prisma), {
+        ergebnis: (r) => `${r.vorgemerkt} beendete Artikel vorgemerkt${r.uebersprungen ? ` (${r.uebersprungen})` : ""}`,
+      });
     }
   }, 5 * 60_000);
   // Morgenbericht "LEC heute" (Paket P3): ein kurzer Takt prüft, ob die eingestellte Stunde läuft und heute noch kein Bericht war.
-  setInterval(() => void runMorningReport(prisma).catch(() => undefined), 5 * 60_000);
+  setInterval(
+    () => void protokolliere(prisma, "morgenbericht", () => runMorningReport(prisma), { nichtsGetan: (r) => !r.ran, ergebnis: (r) => `${r.entries} Einträge${r.pushed ? ", Meldung gesendet" : ""}` }),
+    5 * 60_000
+  );
   // Anzeigenzahlen über die eBay-Schnittstelle (P8b): stündlich prüfen, ob etwas fällig ist (Artikelzahlen 90 Tage täglich nachts, nie 6 bis 9 Uhr; Anzeigen-Schnappschuss 14 Tage alle 14 Tage; nur wenn verbunden).
-  setInterval(() => void runAdsSyncIfDue(prisma).catch(() => undefined), HOUR_MS);
+  setInterval(
+    () =>
+      void protokolliere(prisma, "anzeigen-zahlen", () => runAdsSyncIfDue(prisma), {
+        nichtsGetan: (r) => r === null,
+        fehlerAus: (r) => (r && !r.ok ? r.error ?? "Abruf fehlgeschlagen" : null),
+        ergebnis: () => "Anzeigenzahlen geholt",
+      }),
+    HOUR_MS
+  );
   // Aktive eBay-Angebote direkt aus eBay (Chris 15.12.2026): Preis, Aktionspreis, Nummer, Status für alle Artikel. Nur lesen, etwa 10 Aufrufe je Lauf.
   // Kurz nach dem Start einmal (damit nach einem Update sofort alle Preise stimmen), danach stündlich.
-  setTimeout(() => void runAngeboteAbgleichIfDue(prisma).catch(() => undefined), 3 * 60_000);
-  setInterval(() => void runAngeboteAbgleichIfDue(prisma).catch(() => undefined), HOUR_MS);
+  const angeboteLauf = () => void protokolliere(prisma, "angebote-abgleich", () => runAngeboteAbgleichIfDue(prisma), {
+    nichtsGetan: (r) => r === null,
+    fehlerAus: (r) => (r && !r.ok ? r.error : null),
+    ergebnis: () => "Angebote abgeglichen",
+  });
+  setTimeout(angeboteLauf, 3 * 60_000);
+  setInterval(angeboteLauf, HOUR_MS);
   // Wochen-Tracking der Anzeigen (Chris 12.12.2026): stündlich prüfen, ob eine abgeschlossene Woche (Mo bis So) fehlt; geholt wird nur nachts (Berliner Stunde 2 bis 5, nie 6 bis 9 Uhr), höchstens 4 Wochen zurück, nur lesen.
-  setInterval(() => void runWeekSyncIfDue(prisma).catch(() => undefined), HOUR_MS);
+  setInterval(
+    () =>
+      void protokolliere(prisma, "anzeigen-wochen", () => runWeekSyncIfDue(prisma), {
+        nichtsGetan: (r) => r === null || (r.ok && r.saved.length === 0),
+        fehlerAus: (r) => (r && !r.ok ? r.error ?? "Abruf fehlgeschlagen" : null),
+        ergebnis: (r) => (r ? `${r.saved.length} Woche${r.saved.length === 1 ? "" : "n"} gespeichert` : null),
+      }),
+    HOUR_MS
+  );
   // Sätze bei eBay setzen (Chris 12.12.2026): stündlich prüfen, ob etwas fällig ist (montags ab 10 Uhr nach der Runde, nachts neue Angebote, nie 6 bis 9 Uhr; nur wenn der Schalter „Automatik bei eBay“ an ist, Voreinstellung aus).
-  setInterval(() => void runAnzeigenAutomatikIfDue(prisma).catch(() => undefined), HOUR_MS);
+  setInterval(
+    () => void protokolliere(prisma, "anzeigen-automatik", () => runAnzeigenAutomatikIfDue(prisma), {
+        nichtsGetan: (r) => r === null,
+        fehlerAus: (r) => (r && r.zaehler.fehler > 0 ? `${r.zaehler.fehler} Angebote mit Fehler beim Setzen` : null),
+        ergebnis: (r) => (r ? `${r.zaehler.gesetzt + r.zaehler.aktualisiert + r.zaehler.verschoben} Sätze gesetzt, ${r.zaehler.unveraendert} unverändert` : null),
+      }),
+    HOUR_MS
+  );
   // Renner-Spartest (Chris 15.12.2026, „ab heute eine Woche“): startet einmal von selbst kurz nach dem Start, nur bis 16.12. und nur, wenn es noch keinen gibt.
   setTimeout(() => void spartestAutostart(prisma), 4 * 60_000);
   // Game Ranking (Chris 06.12.2026): Key-Deals der Wishlist alle 12 Stunden, Release-Check samt Handy-Meldung alle 2 Stunden (08 bis 23 Uhr).
   // Der Takt prüft nur, ob etwas fällig ist; rankingJobs entscheidet selbst.
-  setTimeout(() => void rankingJobs(prisma).catch(() => undefined), 3 * 60_000);
-  setInterval(() => void rankingJobs(prisma).catch(() => undefined), 30 * 60_000);
+  // Im Protokoll nur Fehler.
+  const rankingLauf = () => void protokolliere(prisma, "ranking", () => rankingJobs(prisma), { nichtsGetan: () => true });
+  setTimeout(rankingLauf, 3 * 60_000);
+  setInterval(rankingLauf, 30 * 60_000);
 }

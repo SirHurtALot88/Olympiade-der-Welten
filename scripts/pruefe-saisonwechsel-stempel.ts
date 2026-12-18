@@ -38,6 +38,7 @@ import { bauzeitRegelFuer, bauzeitWirktFuer } from "@/lib/resolve/bauzeit-regel"
 import { vorstandGespraechRegelFuer } from "@/lib/resolve/vorstand-gespraech-regel";
 import { vorstandVerhandlungFuer } from "@/lib/resolve/vorstand-verhandlung";
 import { vorstandBaufreigabeFuer } from "@/lib/resolve/vorstand-baufreigabe";
+import { kiKreditAnfrageFuer } from "@/lib/resolve/ki-kredit-anfrage";
 import { berechneArenaEingabeHash } from "@/lib/battle/arena-eingabe-hash";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -61,6 +62,7 @@ import { formkartenRegelFuer } from "@/lib/resolve/formkarten-regel";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { spielerBeziehungenRegelFuer } from "@/lib/resolve/spieler-beziehungen-regel";
 import { juryRegelFuer } from "@/lib/resolve/jury-regel";
+import { schubDuellRegelFuer } from "@/lib/resolve/schub-duell-regel";
 import { formkartenStaerkeFuer } from "@/lib/resolve/formkarten-staerke";
 import { schiriRegelFuer } from "@/lib/resolve/schiri-regel";
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
@@ -106,6 +108,7 @@ import { streckenAbschnitteFuer } from "@/lib/resolve/strecken-abschnitte";
 import { trainingsWunschFuer } from "@/lib/resolve/trainings-wunsch";
 import { saisonZuwachsDeckelFuer } from "@/lib/resolve/saison-zuwachs-deckel";
 import { scoutAuftragRegelFuer } from "@/lib/resolve/scout-auftrag-regel";
+import { kiMindestkaderFuer } from "@/lib/resolve/ki-mindestkader";
 
 const t0 = Date.now();
 const log = (m: string) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0).padStart(5)}s] ${m}`);
@@ -230,8 +233,10 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("tdmFormat", "tdmFormat", tdmFormatFuer(gs, md)),
     z("fechtenPlanke", "fechtenPlanke", fechtenPlankeFuer(gs, md)),
     z("kampfLeicht", "kampfLeicht", kampfLeichtFuer(gs, md)),
+    z("kiMindestkader", "kiMindestkader", kiMindestkaderFuer(gs, md)),
     z("spielerBeziehungenRegel", "spielerBeziehungenRegel", spielerBeziehungenRegelFuer(gs, md)),
     z("juryRegel", "juryRegel", juryRegelFuer(gs, md)),
+    z("schubDuellRegel", "schubDuellRegel", schubDuellRegelFuer(gs, md)),
     z("formkartenStaerke", "formkartenStaerke", formkartenStaerkeFuer(gs, md)),
     z("schiriRegel", "schiriRegel", schiriRegelFuer(gs, md)),
     z("persoenlichkeitsRegel", "persoenlichkeitsRegel", persoenlichkeitsRegelFuer(gs, md)),
@@ -262,6 +267,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("vorstandGespraechRegel", "vorstandGespraechRegel", vorstandGespraechRegelFuer(gs, md)),
     z("vorstandVerhandlung", "vorstandVerhandlung", vorstandVerhandlungFuer(gs, md)),
     z("vorstandBaufreigabe", "vorstandBaufreigabe", vorstandBaufreigabeFuer(gs, md)),
+    z("kiKreditAnfrage", "kiKreditAnfrage", kiKreditAnfrageFuer(gs, md)),
     z("bauzeitRegel", "bauzeitRegel", `${bauzeitRegelFuer(gs, md)} wirkt=${bauzeitWirktFuer(gs, md)}`),
   ];
   return { saison: gs.season.id, spieltag: md ?? "–", zeilen };

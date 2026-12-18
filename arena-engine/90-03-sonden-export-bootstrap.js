@@ -445,6 +445,7 @@
     },
     // TAKESHIS CASTLE: Sonden und Messhebel stehen in 64-04-takeshi-schritt (`sondenTakeshi()`, Phase 2 Schritt 3, 06.12.).
     ...sondenTakeshi(),
+    ...sondenTkIso(),
     zielansageLauf,
     // Zielansage, read-only: WER gerade angesagt ist und wie lange noch gesperrt ist
     // (Name statt roher id, damit sich ein Klick in der UI von aussen abnehmen laesst).

@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { syncBillbeeOrdersCompact } from "./ordersSync";
 import { notifyNewOrders } from "../orders/notify";
+import { protokolliere } from "../protokoll/lauf";
 import { runTracked } from "../syncStatus";
 import { steuerTakt } from "../tax/steuerTakt";
 import { syncEbayOrders } from "../ebay/orders";
@@ -22,8 +23,11 @@ export const STOCK_RECONCILE_MS = 6 * 60_000;
 
 /** Bestandsabgleich aller Artikel mit Billbee (Billbee ist die Wahrheit); ein Fehler wird nur protokolliert. */
 export async function runStockReconcile(prisma: PrismaClient): Promise<void> {
-  await runTracked("bestand-abgleich", () => reconcileStockFromBillbee(prisma), (r) => `${r.corrected} von ${r.checked} Beständen korrigiert`).catch((e: unknown) =>
-    console.error("[bestand-abgleich] fehlgeschlagen:", e)
+  await protokolliere(
+    prisma,
+    "bestandsabgleich",
+    () => runTracked("bestand-abgleich", () => reconcileStockFromBillbee(prisma), (r) => `${r.corrected} von ${r.checked} Beständen korrigiert`),
+    { nichtsGetan: (r) => r === null, ergebnis: (r) => (r ? `${r.corrected} von ${r.checked} Beständen korrigiert` : null) }
   );
 }
 
@@ -39,13 +43,22 @@ function scheduleStockReconcile(prisma: PrismaClient): void {
 
 async function once(prisma: PrismaClient): Promise<void> {
   // Zuerst direkt aus eBay (Chris 09.12.: nicht auf Billbee warten); ein Fehler (z. B. eBay nicht verbunden) kippt den Billbee-Abruf nicht.
-  await runTracked(
-    "ebay-orders",
-    () => syncEbayOrders(prisma),
-    (r) => `${r.geholt} von eBay geholt${r.neu.length ? `, ${r.neu.length} neu` : ""}${r.ohneArtikel ? `, ${r.ohneArtikel} Position${r.ohneArtikel === 1 ? "" : "en"} ohne Artikel` : ""}`
-  ).catch((e: unknown) => console.error("[ebay-orders] Abruf fehlgeschlagen:", e));
-  try {
-    await runTracked(
+  await protokolliere(
+    prisma,
+    "ebay-bestellungen",
+    () =>
+      runTracked(
+        "ebay-orders",
+        () => syncEbayOrders(prisma),
+        (r) => `${r.geholt} von eBay geholt${r.neu.length ? `, ${r.neu.length} neu` : ""}${r.ohneArtikel ? `, ${r.ohneArtikel} Position${r.ohneArtikel === 1 ? "" : "en"} ohne Artikel` : ""}`
+      ),
+    { nichtsGetan: (r) => r === null, ergebnis: (r) => (r ? `${r.geholt} geholt${r.neu.length ? `, ${r.neu.length} neu` : ""}` : null) }
+  );
+  await protokolliere(
+    prisma,
+    "billbee-bestellungen",
+    () =>
+      runTracked(
       "orders",
       async () => {
         const r = await syncBillbeeOrdersCompact(prisma);
@@ -56,10 +69,9 @@ async function once(prisma: PrismaClient): Promise<void> {
         return r;
       },
       (r) => (r.newRefs.length > 0 ? `${r.newRefs.length} neue Bestellung${r.newRefs.length === 1 ? "" : "en"}` : "keine neue Bestellung")
-    );
-  } catch (e) {
-    console.error("[orders-sync] Abruf fehlgeschlagen:", e);
-  }
+      ),
+    { nichtsGetan: (r) => r === null, ergebnis: (r) => (r && r.newRefs.length > 0 ? `${r.newRefs.length} neue Bestellung${r.newRefs.length === 1 ? "" : "en"}` : "keine neue Bestellung") }
+  );
 }
 
 export function triggerOrderSync(prisma: PrismaClient, opts: { followUpMs?: number | null } = {}): void {
