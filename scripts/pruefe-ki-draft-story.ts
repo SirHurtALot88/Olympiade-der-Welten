@@ -8,7 +8,10 @@
  * Rassen, Klassen, Größe, flache Spitze, Bildbeschreibung), nicht nur die Tags der Team-Fit-Matrix wie die Kennzahl im
  * Vergleichsbericht (die im Lauf A nur 0,03 Verstöße je Team fand).
  *
- * Warnsignal je Team: ab 2 Verstößen oder 20 % des Kaders ein „WARNUNG“; liga-weit ab 0,5 Verstößen je Team. Dazu die Füller
+ * Einzelne Abweichungen sind kein Fehler (Chris 18.12.: „einzelne Sachen dürfen ruhig mal ausreißen, das muss nicht der perfekte
+ * Spieler sein“). Maßgeblich ist das gewichtete GESAMTFIT je Team (Ø der Zusätze `storyDelta` über den Kader: Gern-Treffer heben,
+ * Meiden-Treffer senken, alles gewichtet und gedeckelt). WARNUNG nur, wenn das Gesamtfit des Teams unter `FIT_WARNUNG` liegt oder
+ * die Liga im Schnitt unter `FIT_WARNUNG_LIGA`. Die Einzelabweichungen (früher „Verstöße“) stehen als Info daneben, dazu die Füller
  * (in keiner Disziplin einsetzbar) und eine Spielerliste zum Nachlesen.
  *
  * Aufruf:
@@ -27,6 +30,9 @@ function arg(name: string, fallback = ""): string {
 const ARBEIT = path.resolve(arg("arbeit", path.join(os.tmpdir(), "ki-draft-vergleich")));
 const VORHER = arg("vorher");
 const OUT = arg("out");
+/** Ø-Zusatz je Spieler, ab dem ein Team als schlecht passend gewarnt wird (ein Gern-Treffer bringt +0,25 bis +0,5). */
+const FIT_WARNUNG = -0.1;
+const FIT_WARNUNG_LIGA = 0;
 /** Die fünf größten Fehlgriffe aus dem Lauf-A-Bericht (Name, Team) und vier knapp dahinter. */
 const FEHLGRIFFE: Array<[string, string]> = [
   ["Crusader", "P-S"],
@@ -68,7 +74,8 @@ async function bewerte(arbeit: string) {
       const posten = story.storyPosten(kontext, p, optik);
       return { name: s.name, playerId: s.playerId, verstoss: v.verstoss, gruende: v.gruende, summe: posten.summe, fueller: story.fuellerMalus(p) < 0 };
     });
-    return { teamId: t.teamId, name: t.teamName, kader: zeilen.length, verstoesse: zeilen.filter((z) => z.verstoss).length, fueller: zeilen.filter((z) => z.fueller).length, zeilen };
+    const fit = zeilen.length ? zeilen.reduce((a, z) => a + z.summe, 0) / zeilen.length : 0;
+    return { teamId: t.teamId, name: t.teamName, kader: zeilen.length, fit, verstoesse: zeilen.filter((z) => z.verstoss).length, fueller: zeilen.filter((z) => z.fueller).length, zeilen };
   });
   sqlite.closeDatabaseForMaintenance();
   fs.rmSync(tmp, { recursive: true, force: true });
@@ -80,17 +87,19 @@ async function main() {
   const vorher = VORHER ? await bewerte(path.resolve(VORHER)) : null;
   const summe = (a: typeof jetzt.teams, f: (t: (typeof jetzt.teams)[number]) => number) => a.reduce((s, t) => s + f(t), 0);
   const zeilen: string[] = [];
-  zeilen.push("# Prüfung „Nicht gepickt“ (streng)", "");
+  zeilen.push("# Prüfung Passung zur Geschichte (Gesamtfit)", "");
   zeilen.push(`Arbeitsordner: \`${ARBEIT}\`${VORHER ? `, Vergleich mit \`${VORHER}\`` : ""}. Bildbeschreibung vorhanden: ${jetzt.optikVorhanden ? "ja" : "nein (Signal aus)"}.`, "");
+  const fitØ = (a: typeof jetzt.teams) => summe(a, (t) => t.fit) / a.length;
   const ø = (a: typeof jetzt.teams) => summe(a, (t) => t.verstoesse) / a.length;
-  const warnLiga = (a: typeof jetzt.teams) => ø(a) >= 0.5;
-  zeilen.push(`**Verstöße je Team (Ø): ${ø(jetzt.teams).toFixed(2)}${warnLiga(jetzt.teams) ? "  WARNUNG: ab 0,5 ist die Geschichte der Teams im Draft nicht eingehalten" : ""}**${vorher ? ` (vorher ${ø(vorher.teams).toFixed(2)})` : ""}`);
+  const warnLiga = (a: typeof jetzt.teams) => fitØ(a) < FIT_WARNUNG_LIGA;
+  zeilen.push(`**Gesamtfit je Team (Ø Zusatz je Spieler): ${fitØ(jetzt.teams).toFixed(2)}${warnLiga(jetzt.teams) ? "  WARNUNG: die Liga passt im Schnitt nicht zu ihren Geschichten" : ""}**${vorher ? ` (vorher ${fitØ(vorher.teams).toFixed(2)})` : ""}`);
+  zeilen.push(`Einzelabweichungen je Team (Info, Ø): ${ø(jetzt.teams).toFixed(2)}${vorher ? ` (vorher ${ø(vorher.teams).toFixed(2)})` : ""}`);
   zeilen.push(`Füller (in keiner Disziplin einsetzbar): ${summe(jetzt.teams, (t) => t.fueller)}${vorher ? ` (vorher ${summe(vorher.teams, (t) => t.fueller)})` : ""}. Spieler gesamt: ${summe(jetzt.teams, (t) => t.kader)}${vorher ? ` (vorher ${summe(vorher.teams, (t) => t.kader)})` : ""}.`, "");
-  zeilen.push("| Team | Kader | Verstöße | Füller | Warnung |", "|---|---|---|---|---|");
-  for (const t of jetzt.teams.slice().sort((a, b) => b.verstoesse - a.verstoesse)) {
+  zeilen.push("| Team | Kader | Gesamtfit | Einzelabweichungen (Info) | Füller | Warnung |", "|---|---|---|---|---|---|");
+  for (const t of jetzt.teams.slice().sort((a, b) => a.fit - b.fit)) {
     const v = vorher?.teams.find((x) => x.teamId === t.teamId);
-    const warn = t.verstoesse >= 2 || t.verstoesse / Math.max(1, t.kader) >= 0.2 ? "WARNUNG" : "";
-    zeilen.push(`| ${t.name} | ${t.kader}${v ? ` (${v.kader})` : ""} | ${t.verstoesse}${v ? ` (${v.verstoesse})` : ""} | ${t.fueller}${v ? ` (${v.fueller})` : ""} | ${warn} |`);
+    const warn = t.fit < FIT_WARNUNG ? "WARNUNG" : "";
+    zeilen.push(`| ${t.name} | ${t.kader}${v ? ` (${v.kader})` : ""} | ${t.fit.toFixed(2)}${v ? ` (${v.fit.toFixed(2)})` : ""} | ${t.verstoesse}${v ? ` (${v.verstoesse})` : ""} | ${t.fueller}${v ? ` (${v.fueller})` : ""} | ${warn} |`);
   }
   zeilen.push("", "Klammer = vorher.", "", "## Die Fehlgriffe vorher und nachher", "", "| Spieler | Team | vorher | nachher |", "|---|---|---|---|");
   const wo = (l: typeof jetzt | null, name: string) => {
@@ -105,7 +114,7 @@ async function main() {
     const t = jetzt.teams.find((x) => x.teamId === team);
     zeilen.push(`| ${name} | ${t?.name ?? team} | ${wo(vorher, name)} | ${wo(jetzt, name)} |`);
   }
-  zeilen.push("", "## Alle Verstöße im Lauf", "");
+  zeilen.push("", "## Alle Einzelabweichungen im Lauf (Info)", "");
   for (const t of jetzt.teams) for (const z of t.zeilen.filter((x) => x.verstoss)) zeilen.push(`- ${t.name}: ${z.name} (${z.gruende.join(", ")})`);
   const text = zeilen.join("\n");
   if (OUT) fs.writeFileSync(OUT, text);
