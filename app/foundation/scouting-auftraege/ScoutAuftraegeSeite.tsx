@@ -380,7 +380,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
     >
       <span className="sau-sp">
         <Portrait id={z.playerId} name={z.name} />
-        <span className="sau-nm">
+        <span className="sau-nm" title={z.name}>
           <b>{z.name}{z.neu ? <u className="sau-neu-marke">NEU</u> : null}</b>
           <small><KlassenFarbTag className={z.className} mitAchse={false} /> · {z.race}{z.vergeben ? " · im Kader eines Teams" : ""}</small>
         </span>
