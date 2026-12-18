@@ -4817,6 +4817,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_DRAFT_KLEIN_BUDGET (18.12., lib/resolve/ki-draft-klein-budget.ts): Wechselliste der laufenden Saison. */
+  kiDraftKleinBudget?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**
    * KI_DRAFT_CLAUDE-Hinweis (18.12., lib/draft/claude-draft.ts): der Monatsdeckel der Claude-Draftwahl ist erreicht; die KI-Teams draften
    * bis zum naechsten Monat mit der Code-KI. Das Postfach der Menschen zeigt es einmal je Monat (`inbox-ki-draft-claude.ts`).
