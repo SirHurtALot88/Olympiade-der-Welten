@@ -24,6 +24,7 @@ import {
 } from "@/lib/battle/arena-headless-runner";
 import { buildBahnPodMatchSeed } from "@/lib/battle/arena-seed";
 import { ermittleArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
+import { istStaffelGrossGroesse } from "@/lib/standings/punkte-format";
 import { getPodsForMatchday, resolvePodPlayerCountForMatchday, type MiniDmPod } from "@/lib/season/mini-dm-pod-schedule";
 import {
   istBahnPodDisziplin,
@@ -66,7 +67,7 @@ export function pruefeBahnPodErgebnis(pod: Pick<MiniDmPod, "id" | "teamIds">, er
   const erwartet = new Set(pod.teamIds);
   // Vierergruppe; die Staffel im Format „gross“ bucht ein Rennen mit der ganzen Liga (Pod-Groesse = Zahl der Teams, 16).
   const teamzahl = pod.teamIds.length;
-  if (ergebnis.teams.length !== teamzahl || (teamzahl !== 4 && teamzahl !== 16)) return `bahn_pod_teamzahl:${pod.id}:${ergebnis.teams.length}`;
+  if (ergebnis.teams.length !== teamzahl || (teamzahl !== 4 && !istStaffelGrossGroesse(teamzahl))) return `bahn_pod_teamzahl:${pod.id}:${ergebnis.teams.length}`;
   const gesehen = new Set<string>();
   for (const team of ergebnis.teams) {
     if (!erwartet.has(team.teamId)) return `bahn_pod_fremdes_team:${pod.id}:${team.teamId}`;
