@@ -1861,7 +1861,7 @@ export default function ArenaHudErlebnis({
       ) : null}
 
       {/* Im Kampf (TDM, Mini-DM) stehen dieselben Zahlen schon in den Spielerkarten links und rechts, im Zeitfahren im Rangband: die untere Leiste entfaellt dort. */}
-      {!istPod && !kampfAn && !stand.zf && alle.length ? (
+      {!istPod && !kampfAn && alle.length && !stand.zf ? (
         <div className="hud rating glas" data-testid="arena-hud-rating" aria-label="Impact-Rating beider Teams">
           {ratingGruppen.map((g) => (
             <div key={g.seite} className={`rg ${g.seite ? "g" : ""} ${g.eigen ? "eigen" : ""}`} data-testid={g.eigen ? "arena-hud-rating-eigen" : "arena-hud-rating-gegner"}>
