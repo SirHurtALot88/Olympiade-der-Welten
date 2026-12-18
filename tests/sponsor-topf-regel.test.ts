@@ -553,7 +553,7 @@ describe("Sponsor-Topf: Schreibwege und Quelltext-Waechter", () => {
   });
 
   it("Stichtag haengt am Fensterschluss vor der ersten Wertung und als Rueckfall am ersten Buchen", () => {
-    expect(quelle("lib/resolve/legacy-matchday-result-apply-service.ts")).toContain("sichereSponsorTopf(stempleJuryRegel(stempleSpielerBeziehungen(ensureSeasonApronLinesFrozen(save.gameState))))");
+    expect(quelle("lib/resolve/legacy-matchday-result-apply-service.ts")).toContain("sichereSponsorTopf(stempleJuryRegel(stempleSpielerBeziehungen(ensureSeasonApronLinesFrozen(stempleShowcaseRegel(save.gameState)))))");
     expect(quelle("lib/finance/finanzen-je-spieltag-buchung.ts")).toContain("sichereSponsorTopf(spiegleSponsorNotbremse(gameState))");
   });
 });
