@@ -330,6 +330,8 @@ services:
       OLY_TDM_FORMAT: ${OLY_TDM_FORMAT:-neu}
       # vorstand-baufreigabe (lib/resolve/vorstand-baufreigabe.ts): leer = Kassensturz und Bauen in der Saison, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "aus-sofort" = Notbremse.
       OLY_VORSTAND_BAUFREIGABE: ${OLY_VORSTAND_BAUFREIGABE:-}
+      # start-vertrauen (lib/resolve/start-vertrauen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_START_VERTRAUEN: ${OLY_START_VERTRAUEN:-}
       # puste-regel (lib/resolve/puste-regel.ts, Puste-Kern B3 fuer Nicht-Kampf-Disziplinen): leer/"alt" = aus (Standard bis zur Abnahme), "an" = Puste-Kern (neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel). Rueckweg: wieder leer oder "alt".
       OLY_PUSTE: ${OLY_PUSTE:-}
       # ki-mindestkader (lib/resolve/ki-mindestkader.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
