@@ -114,3 +114,31 @@ export function unterTabFuerPfad(pfad: string): UnterTab | null {
   }
   return best;
 }
+
+export interface SeitenTreffer {
+  label: string;
+  /** Bereich, in dem die Seite steht (leer bei Bereichsseiten ohne Unter-Tabs). */
+  bereich: string;
+  href: string;
+}
+
+/** Alle Seiten der App als flache Liste (Bereiche ohne Tabs, sonst deren Unter-Tabs), für die Suche in der Leiste. */
+export function alleSeiten(): SeitenTreffer[] {
+  const out: SeitenTreffer[] = [];
+  for (const b of [...BEREICHE, EINSTELLUNGEN]) {
+    if (b.tabs && b.tabs.length > 0) for (const t of b.tabs) out.push({ label: t.label, bereich: b.label, href: t.href });
+    else out.push({ label: b.label, bereich: "", href: b.href });
+  }
+  return out;
+}
+
+const klein = (s: string) => s.toLocaleLowerCase("de-DE");
+
+/** Seiten, bei denen jedes Suchwort im Namen oder im Bereich vorkommt. */
+export function seitenSuche(q: string, limit = 5): SeitenTreffer[] {
+  const woerter = klein(q).split(/\s+/).filter(Boolean);
+  if (woerter.length === 0) return [];
+  return alleSeiten()
+    .filter((s) => woerter.every((w) => klein(`${s.label} ${s.bereich}`).includes(w)))
+    .slice(0, limit);
+}
