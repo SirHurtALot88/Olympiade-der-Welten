@@ -15,8 +15,23 @@ import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
 
-/** Breite der gezeigten Spanne je Wissensstufe 0 bis 5 (Stufe 5 = genau). */
-export const SCOUT_POTENZIAL_BREITE = [30, 20, 14, 10, 6, 1] as const;
+/**
+ * Breite der gezeigten Spanne je Wissen in % (dieselbe Zahl, die die Liste als „Wissen“ zeigt; Stützstellen, dazwischen linear):
+ * bis 25 % etwa 30 Punkte, 50 % → 20, 75 % → 10, ab 95 % genau (Chris, 18.12.: „viel Nebel“).
+ */
+export const SCOUT_POTENZIAL_STUETZEN: ReadonlyArray<readonly [number, number]> = [[0, 30], [25, 30], [50, 20], [75, 10], [95, 1]];
+export const SCOUT_POTENZIAL_GENAU_AB = 95;
+
+export function potenzialBreite(wissenProzent: number): number {
+  const p = Math.max(0, Math.min(100, Number.isFinite(wissenProzent) ? wissenProzent : 0));
+  if (p >= SCOUT_POTENZIAL_GENAU_AB) return 1;
+  for (let i = 1; i < SCOUT_POTENZIAL_STUETZEN.length; i += 1) {
+    const [x1, y1] = SCOUT_POTENZIAL_STUETZEN[i]!;
+    const [x0, y0] = SCOUT_POTENZIAL_STUETZEN[i - 1]!;
+    if (p <= x1) return Math.max(2, Math.round(y0 + ((y1 - y0) * (p - x0)) / (x1 - x0)));
+  }
+  return 1;
+}
 /** „Talent“, wenn schon die UNTERGRENZE der gezeigten Spanne so weit über der heutigen Stärke liegt. */
 export const SCOUT_TALENT_ABSTAND = 10;
 
@@ -39,10 +54,10 @@ function fnv(text: string): number {
   return (hash >>> 0) / 4294967296;
 }
 
-/** Die Spanne für einen wahren Potenzialwert auf der Wissensstufe `stufe` (rein, damit sie sich testen lässt). */
-export function potenzialSpanne(wahr: number, stufe: number, anteil: number, nebelAus: boolean): { von: number; bis: number; exakt: boolean } {
+/** Die Spanne für einen wahren Potenzialwert bei `wissenProzent` Wissen (rein, damit sie sich testen lässt). */
+export function potenzialSpanne(wahr: number, wissenProzent: number, anteil: number, nebelAus: boolean): { von: number; bis: number; exakt: boolean } {
   const w = Math.max(1, Math.min(99, Math.round(wahr)));
-  const breite = nebelAus ? 1 : SCOUT_POTENZIAL_BREITE[Math.max(0, Math.min(5, Math.floor(stufe)))]!;
+  const breite = nebelAus ? 1 : potenzialBreite(wissenProzent);
   if (breite <= 1) return { von: w, bis: w, exakt: true };
   const versatz = Math.floor(Math.max(0, Math.min(0.9999, anteil)) * (breite - 1));
   const von = Math.max(1, Math.min(100 - breite, w - versatz));
@@ -50,15 +65,15 @@ export function potenzialSpanne(wahr: number, stufe: number, anteil: number, neb
 }
 
 /**
- * Das Potenzial, das `teamId` bei diesem Spieler auf Wissensstufe `stufe` sieht; `null`, wenn der Spielstand keinen Potenzialwert hat.
+ * Das Potenzial, das `teamId` bei diesem Spieler bei `wissenProzent` Wissen sieht; `null`, wenn der Spielstand keinen Potenzialwert hat.
  * Der eigene Kader sieht es genau.
  */
-export function scoutPotenzialFuer(gameState: GameState, teamId: string, player: Player, stufe: number): ScoutPotenzial | null {
+export function scoutPotenzialFuer(gameState: GameState, teamId: string, player: Player, wissenProzent: number): ScoutPotenzial | null {
   const record = gameState.playerPotential?.find((r) => r.playerId === player.id);
   const wahr = record?.hiddenPotentialScore;
   if (typeof wahr !== "number" || !Number.isFinite(wahr) || wahr <= 0) return null;
   const eigen = gameState.rosters.some((r) => r.teamId === teamId && r.playerId === player.id);
-  const spanne = potenzialSpanne(wahr, eigen ? 5 : stufe, fnv(`${player.id}|${gameState.season.id}`), isScoutingNebelAus(gameState));
+  const spanne = potenzialSpanne(wahr, eigen ? 100 : wissenProzent, fnv(`${player.id}|${gameState.season.id}`), isScoutingNebelAus(gameState));
   const heute = Math.round(computeCurrentAbilityScore(player.coreStats) ?? 0);
   return { ...spanne, heute, talent: spanne.von >= heute + SCOUT_TALENT_ABSTAND };
 }

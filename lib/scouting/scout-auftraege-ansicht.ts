@@ -51,7 +51,7 @@ export type ScoutFundZeile = {
   wissensStufe: number;
   wissenProzent: number;
   achsen: { pow: number; spe: number; men: number; soc: number };
-  /** Potenzial als Spanne, so breit wie die Wissensstufe es erlaubt (Stufe 0 etwa 30 Punkte, Stufe 5 genau); `null` ohne Potenzialwert im Spielstand. */
+  /** Potenzial als Spanne, so breit wie die Wissensstufe es erlaubt (bis 25 % Wissen etwa 30 Punkte, ab 95 % genau); `null` ohne Potenzialwert im Spielstand. */
   potenzial: ScoutPotenzial | null;
   ziele: ScoutZielZeile[];
   marktwert: number | null;
@@ -245,6 +245,7 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
   if (!player) return null;
   const record = gameState.seasonState.scoutIntelByTeamId?.[teamId]?.find((r) => r.playerId === fund.playerId);
   const kern = player.coreStats;
+  const wissenProzent = Math.max(0, Math.min(100, record ? scoutWissenSicherheit(gameState, record) : 0));
   return {
     auftragId: auftrag.id,
     playerId: player.id,
@@ -256,9 +257,9 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
     neu: Boolean(auftrag.letzterLauf && !auftrag.letzterLauf.ruhte && fund.seit === auftrag.letzterLauf.schluessel),
     knapp,
     wissensStufe: scoutFundWissensStufe(gameState, teamId, player.id),
-    wissenProzent: Math.max(0, Math.min(100, record ? scoutWissenSicherheit(gameState, record) : 0)),
+    wissenProzent,
     achsen: { pow: kern?.pow ?? 0, spe: kern?.spe ?? 0, men: kern?.men ?? 0, soc: kern?.soc ?? 0 },
-    potenzial: scoutPotenzialFuer(gameState, teamId, player, scoutFundWissensStufe(gameState, teamId, player.id)),
+    potenzial: scoutPotenzialFuer(gameState, teamId, player, wissenProzent),
     ziele: scoutZielAnzeigen(gameState, teamId, auftrag, player).map((ziel) => zielZeile(gameState, ziel)),
     marktwert: player.marketValue ?? null,
     gehalt: player.salaryDemand ?? null,

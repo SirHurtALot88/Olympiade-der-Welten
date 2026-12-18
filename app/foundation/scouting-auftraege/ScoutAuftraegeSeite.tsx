@@ -329,14 +329,19 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
             {onOpenFacilities ? <button type="button" className="scm-lk" onClick={onOpenFacilities}>Scouting Office ausbauen ›</button> : null}
           </article>
         ) : null}
-        <div className="sau-preis" data-testid="sau-preis">
+        <div
+          className="sau-preis"
+          data-testid="sau-preis"
+          title={
+            modell.plaetze > 1
+              ? `${modell.gebuehrenBisher > 0 ? `Diese Saison bisher bezahlt: ${geld(modell.gebuehrenBisher)}. ` : ""}Der erste laufende Auftrag ist gratis. Jeder weitere kostet ${kleinGeld(modell.gebuehrJeSpieltag)} je Spieltag (etwa ${modell.gebuehrJeSaison.toLocaleString("de-DE", { minimumFractionDigits: 1 })} C je Saison), je höher das Office, desto weniger.`
+              : "Dein erster Auftrag ist gratis, auch ohne Scouting Office. Ein Ausbau bringt weitere Plätze; jeder weitere Auftrag kostet dann eine kleine Gebühr je Spieltag, je höher das Office, desto weniger."
+          }
+        >
           <b>Was Aufträge kosten</b>
-{modell.plaetze > 1 ? (
-            <span>Der erste laufende Auftrag ist gratis. Jeder weitere kostet <b className="bc-t">{kleinGeld(modell.gebuehrJeSpieltag)}</b> je Spieltag (etwa {modell.gebuehrJeSaison.toLocaleString("de-DE", { minimumFractionDigits: 1 })} C je Saison), je höher das Office, desto weniger.</span>
-          ) : (
-            <span>Dein erster Auftrag ist gratis, auch ohne Scouting Office. Ein Ausbau bringt weitere Plätze; jeder weitere Auftrag kostet dann eine kleine Gebühr je Spieltag, je höher das Office, desto weniger.</span>
-          )}
-          {modell.gebuehrenBisher > 0 ? <span>Diese Saison bisher bezahlt: <b className="bc-t">{geld(modell.gebuehrenBisher)}</b></span> : null}
+          <span>
+            {modell.plaetze > 1 ? <>Erster gratis, weitere <b className="bc-t">{kleinGeld(modell.gebuehrJeSpieltag)}</b> je Spieltag</> : "Erster Auftrag gratis"}
+          </span>
         </div>
         <div className="sau-schnell" data-testid="sau-schnell">
           <b>Schnell starten</b>
@@ -485,17 +490,12 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
               <div className="ka"><small>Wissen</small><strong className="bc-t">{aktuellerFund.wissenProzent} %</strong></div>
             </div>
             {aktuellerFund.potenzial ? (
-              <div className="sau-potbox" data-testid="sau-potenzial">
-                <div className="scm-ab"><b>Potenzial</b><span>{aktuellerFund.potenzial.exakt ? "genau bekannt" : `Spanne von ${aktuellerFund.potenzial.bis - aktuellerFund.potenzial.von + 1} Punkten`}</span></div>
-                <span className="sau-potbahn" title="Skala 0 bis 100: helle Fläche = Potenzial laut Scout, Strich = Stärke heute">
+              <div className="sau-potbox" data-testid="sau-potenzial" title={`Potenzial laut Scout${aktuellerFund.potenzial.exakt ? ", genau bekannt" : `, Spanne von ${aktuellerFund.potenzial.bis - aktuellerFund.potenzial.von + 1} Punkten; je mehr der Scout über ihn weiß, desto enger wird sie`}. Helle Fläche = Potenzial, Strich = Stärke heute.${aktuellerFund.potenzial.talent ? " Talent: schon die Untergrenze liegt klar über der Stärke heute." : ""}`}>
+                <div className="scm-ab"><b>Potenzial</b><span>heute <b className="bc-t">{aktuellerFund.potenzial.heute}</b> · Potenzial <b className="bc-t">{potenzialText(aktuellerFund.potenzial)}</b>{aktuellerFund.potenzial.talent ? <> · <b className="plus">Talent</b></> : null}</span></div>
+                <span className="sau-potbahn">
                   <i style={{ left: `${aktuellerFund.potenzial.von}%`, width: `${Math.max(1.5, aktuellerFund.potenzial.bis - aktuellerFund.potenzial.von + 1)}%` }} />
                   <u style={{ left: `${Math.min(100, aktuellerFund.potenzial.heute)}%` }} />
                 </span>
-                <p className="sau-text">
-                  Stärke heute <b className="bc-t">{aktuellerFund.potenzial.heute}</b>, Potenzial <b className="bc-t">{potenzialText(aktuellerFund.potenzial)}</b>
-                  {aktuellerFund.potenzial.talent ? <> · <b className="plus">Talent</b>: schon die Untergrenze liegt klar über der Stärke heute.</> : "."}
-                  {aktuellerFund.potenzial.exakt ? "" : " Je mehr der Scout über ihn weiß, desto enger wird die Spanne."}
-                </p>
               </div>
             ) : null}
             <div className="scm-ab"><b>Was der Scout gesehen hat</b><span>Stufe {aktuellerFund.wissensStufe} von 5</span></div>
