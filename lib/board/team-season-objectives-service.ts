@@ -1,5 +1,6 @@
 import { aufAbsteigerPlaetze, rahmenErwartung } from "@/lib/resolve/erwartungsrang-aufsteiger";
 import { gueltigeWirtschaftsRegeln, toepfeAbSaison1, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
+import { startVertrauenNeutralFuer } from "@/lib/resolve/start-vertrauen";
 import type {
   GamePhase,
   GameState,
@@ -2805,7 +2806,9 @@ export function buildTeamObjectiveOverview(gameState: GameState): TeamObjectiveO
   const warnings: string[] = [];
   // Budget-Gespraech (23.11., Chris: „S1 auch mit Vertrauen aus Identitaet, nicht 100 %“): mit dem Stempel `toepfeS1` startet Saison 1
   // nicht mehr neutral bei 5, sondern beim Identitaets-Vertrauen.
-  const toepfeS1 = toepfeAbSaison1(gameState);
+  // START_VERTRAUEN (18.12., lib/resolve/start-vertrauen.ts, Chris: „alle starten mit 5“): mit dem Stempel startet Saison 1 wieder neutral bei 5,
+  // auch bei den Toepfen ab Saison 1.
+  const toepfeS1 = toepfeAbSaison1(gameState) && !startVertrauenNeutralFuer(gameState);
   const neutralPreseasonBoard = !toepfeS1 && isSeasonOnePreseasonNeutralBoard(gameState);
   const initialSeason = !toepfeS1 && (resolveSeasonNumberFromState(gameState) ?? 1) === 1;
 
@@ -3100,7 +3103,7 @@ function buildStoredObjectiveAiBiasByTeamId(gameState: GameState) {
     objectivesByTeamId.set(objective.teamId, objectives);
   }
 
-  const initialSeason = !toepfeAbSaison1(gameState) && (resolveSeasonNumberFromState(gameState) ?? 1) === 1;
+  const initialSeason = (!toepfeAbSaison1(gameState) || startVertrauenNeutralFuer(gameState)) && (resolveSeasonNumberFromState(gameState) ?? 1) === 1;
   const aiBiasByTeamId: Record<string, TeamObjectiveAiBias> = {};
   for (const team of gameState.teams) {
     const objectives = objectivesByTeamId.get(team.teamId) ?? [];
