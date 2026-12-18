@@ -23,10 +23,10 @@
     "datum": "2026-12-18",
     "seite": "Draft",
     "titel": "KI-Draft denkt in Team-Geschichten",
-    "text": "Die KI-Teams wählen im Draft nach Herkunft, Eigenschaften und Aussehen, die zur Geschichte des Teams passen, statt nur nach Stärke. Auf Wunsch fragt die KI zusätzlich Claude nach den drei besten Wahlen (Standard aus).",
+    "text": "Die KI-Teams wählen im Draft nach Herkunft, Eigenschaften und Aussehen, die zur Geschichte des Teams passen, statt nur nach Stärke. Die acht neuen Teams haben eigene Geschichten, und Teams mit kleinem Startgeld nehmen nicht mehr zuerst den Schwächsten. Auf Wunsch fragt die KI zusätzlich Claude (Standard aus).",
     "gewicht": "grundlegend",
     "rang": 3,
-    "pr": "#2514 · #2526",
+    "pr": "#2514 · #2526 · #2534 · #2535",
     "version": "0.5"
   },
   {
