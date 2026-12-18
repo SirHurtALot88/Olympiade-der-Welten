@@ -176,6 +176,8 @@ a {
 /* Unter-Tabs eines Bereichs (Navigation 13.12.2026): eine Zeile unter der Kopfzeile, auf dem Handy seitlich scrollbar. */
 .subtabs { display: flex; gap: 4px; margin: -12px 0 18px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .subtabs a { padding: 8px 12px; font-size: 13px; font-weight: 600; color: var(--muted); text-decoration: none; white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.subtab-eintrag { display: inline-flex; align-items: center; gap: 4px; }
+.subtab-gruppe { margin-left: 10px; padding-left: 12px; border-left: 1px solid var(--line); font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
 .subtabs a:hover { color: var(--ink); }
 .subtabs a.active { color: var(--accent-ink); border-bottom-color: var(--accent); }
 
@@ -864,3 +866,17 @@ a.mover .meta, a.mover .meta span { color: var(--muted); }
 .gsuche-leer { margin: 0; padding: 10px; font-size: 0.85rem; color: var(--muted); }
 .gsuche-fehler { color: #e0705f; }
 @media (max-width: 920px) { .gsuche { flex: 1 1 100%; order: 5; } .gsuche-liste { left: 0; right: auto; width: 100%; } }
+
+/* Handy kompakt (18.12.2026): weniger Kopfhöhe, Aufgaben als eine scrollbare Zeile, Kennzahlen ohne Erklärtext, 4 Karten in 2 Zeilen */
+@media (max-width: 640px) {
+  .topbar { gap: 8px; margin-bottom: 14px; }
+  .topbar .search { flex: 1 1 100%; }
+  .subtabs { margin-bottom: 12px; }
+  .subtab-gruppe { margin-left: 6px; padding-left: 8px; }
+  .bd-tasks { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-bottom: 8px; padding-bottom: 2px; }
+  .bd-tasks .bd-task { flex: 0 0 auto; white-space: nowrap; }
+  .bd-cards { gap: 8px; margin-bottom: 8px; }
+  .bd-card { padding: 8px 10px; }
+  .bd-card-hint { display: none; }
+  .bd-card-n { font-size: 22px; }
+}
