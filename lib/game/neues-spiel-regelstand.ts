@@ -32,6 +32,7 @@ import { stempleHockeyModus } from "@/lib/resolve/hockey-modus";
 import { stempleHockeyTorwart } from "@/lib/resolve/hockey-torwart";
 import { stempleJuryRegel } from "@/lib/resolve/jury-regel";
 import { stempleSchubDuellRegel } from "@/lib/resolve/schub-duell-regel";
+import { stemplePusteRegel } from "@/lib/resolve/puste-regel";
 import { stempleSchiriRegel } from "@/lib/resolve/schiri-regel";
 import { stemplePersoenlichkeitsRegel } from "@/lib/resolve/persoenlichkeits-regel";
 import { stempleFormkartenStaerke } from "@/lib/resolve/formkarten-staerke";
@@ -108,7 +109,7 @@ function mitLadeStempeln(gameState: GameState): GameState {
                                 stempleBreakingFormat(
                                   stempleBasketballRegel(
                                     stempleBasketballPuste(
-                                      stempleKiKreditAnfrage(stempleVorstandBaufreigabe(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleKampfLeicht(stempleTdmFormat(stempleJuryRegel(stempleSchubDuellRegel(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleRundfahrtUndAbschnitte(stempleSpielerBeziehungen(stemplePersoenlichkeitsRegel(stempleSchiriRegel(stempleFormkartenStaerke(stempleKiMindestkader(stempleTrainingsWunsch(gameState))))))))))))))))))))))))))))),
+                                      stempleKiKreditAnfrage(stempleVorstandBaufreigabe(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleKampfLeicht(stempleTdmFormat(stemplePusteRegel(stempleJuryRegel(stempleSchubDuellRegel(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleRundfahrtUndAbschnitte(stempleSpielerBeziehungen(stemplePersoenlichkeitsRegel(stempleSchiriRegel(stempleFormkartenStaerke(stempleKiMindestkader(stempleTrainingsWunsch(gameState)))))))))))))))))))))))))))))),
                                     ),
                                   ),
                                 ),
