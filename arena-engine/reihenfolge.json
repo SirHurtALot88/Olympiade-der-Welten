@@ -69,6 +69,13 @@
       "inhalt": "Verletzt-Marke, zeichneSpriteKoerper (Figurzeichnung fuer alle Disziplinen), Gesichtsmarke, Archetyp-Skillsaetze"
     },
     {
+      "datei": "11-04-requisit-zustand.js",
+      "anker": "  // <hash-aus> KERN-REQUISIT-ZUSTAND (B5",
+      "davor": 0,
+      "disziplinen": ["kern"],
+      "inhalt": "Bewegte Requisiten B5 (hash-aus): Zustandsmodell zu/offen/kaputt mit Uebergangsdauer und Bewegungsphase 0..1, Bildnamen, Effekt-Auswahl (Laermring, Funken, Flamme, Staub, Eissplitter, Konfetti), deterministische Streuung aus Id und Zeit, Probe Pappwand"
+    },
+    {
       "datei": "20-01-kern-skill-schema-kader-archetypen.js",
       "anker": "  // DAS SKILL-SCHEMA — und warum es vor den Z",
       "davor": 1,
