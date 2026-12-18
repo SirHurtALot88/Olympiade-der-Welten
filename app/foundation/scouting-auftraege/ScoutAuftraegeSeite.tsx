@@ -9,7 +9,7 @@
  * SCOUTING-NEBEL: verdeckte Werte nur als Bereich („60–69“), nie als „~Zahl“; sortiert wird nach dem gezeigten Wert (Untergrenze).
  * MEHRSPIELER: alles gilt für das übergebene (aktive) Team; geschrieben wird nur über `onAendern` der Schale (prüft Besitz und Schreibschutz).
  */
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
@@ -37,6 +37,7 @@ import {
 } from "@/lib/scouting/scout-auftraege-ansicht";
 import { SCOUT_AUFTRAG_STUFEN } from "@/lib/scouting/scout-auftrag-tabelle";
 import { potenzialText } from "@/lib/scouting/scout-potenzial";
+import { ligaStufenSchwellenFuerMarkt, stufenKlasseFuer } from "@/lib/foundation/stufen-farbe";
 import { addScoutingWatchlistEntry } from "@/lib/scouting/scouting-watchlist-service";
 import { canAddManualScoutingWatchEntry, getScoutingWishlistSlotMessage } from "@/lib/scouting/scouting-wishlist-slots";
 
@@ -57,7 +58,7 @@ export type ScoutAuftraegeSeiteProps = {
   onOpenFacilities?: () => void;
 };
 
-type SortKey = "name" | "seit" | "wissen" | "pow" | "spe" | "men" | "soc" | "pot" | "top6" | "ziel" | "mw" | "gehalt" | "note";
+type SortKey = "name" | "seit" | "wissen" | "pow" | "spe" | "men" | "soc" | "heute" | "pot" | "top6" | "ziel" | "mw" | "gehalt" | "note";
 
 const FEHLER_TEXT: Record<ScoutAuftragFehler, string> = {
   regel_aus: "Scouting-Aufträge gelten in diesem Spielstand noch nicht.",
@@ -69,6 +70,10 @@ const FEHLER_TEXT: Record<ScoutAuftragFehler, string> = {
   unbekannter_auftrag: "Diesen Auftrag gibt es nicht mehr.",
 };
 
+const ACHSEN_REIHE = ["pow", "spe", "men", "soc"] as const;
+const NOTE_HOVER_WERT = "Note: Mittel der sichtbaren Untergrenzen deiner verdeckten Ziele (Disziplin oder Stärke). Sie wird mit jedem Wissensschritt genauer, ab Wissensstufe 5 ist sie exakt";
+const NOTE_HOVER_OFFEN = "Keine Note: dieser Auftrag sucht nur offene Werte (POW bis SOC). Eine Note gibt es erst bei verdeckten Zielen wie einer Disziplin oder Stärke";
+const NOTE_HOVER_KURZ = "Keine Note: er passt nicht zum Auftrag. Eine Note bekommen nur Funde und knapp Verfehlte";
 const geld = (wert: number | null) => (wert == null ? "—" : formatNlMoney(wert));
 const kleinGeld = (wert: number) => `${wert.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} C`;
 
@@ -78,6 +83,7 @@ function sortWert(z: ScoutFundZeile, key: SortKey): number | string {
     case "seit": return z.seit;
     case "wissen": return z.wissenProzent;
     case "pow": case "spe": case "men": case "soc": return Math.round(z.achsen[key]);
+    case "heute": return z.potenzial?.heute ?? -1;
     case "pot": return z.potenzial ? z.potenzial.von + z.potenzial.bis : -1;
     case "top6": return z.vergleich?.top6Plus ?? -1;
     case "ziel": return z.ziele[0]?.untergrenze ?? -1;
@@ -133,6 +139,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
   }
 
   const karten = modell.karten;
+  const stufenSchwellen = useMemo(() => ligaStufenSchwellenFuerMarkt(gameState.players, gameState.disciplines.map((d) => d.id)), [gameState.players, gameState.disciplines]);
   const aktuelleKarte: ScoutAuftragKarte | null = karten.find((k) => k.id === gewaehlterAuftrag) ?? karten[0] ?? null;
   const alleFunde = aktuelleKarte ? [...aktuelleKarte.funde, ...aktuelleKarte.knapp, ...modell.kurzberichte] : [];
   const aktuellerFund = alleFunde.find((z) => z.playerId === gewaehlterFund) ?? aktuelleKarte?.funde[0] ?? aktuelleKarte?.knapp[0] ?? null;
@@ -378,36 +385,42 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
           <small><KlassenFarbTag className={z.className} mitAchse={false} /> · {z.race}{z.vergeben ? " · im Kader eines Teams" : ""}</small>
         </span>
       </span>
-      <span className="bc-t">{z.seitAnzeige}</span>
+      <span className="bc-t" title={`Gefunden am Spieltag ${z.seitAnzeige.replace(/^ST\s*/, "")}`}>{z.seitAnzeige}</span>
       <span className="sau-wis"><small>{z.wissenProzent} %</small><span className="sau-bn"><i style={{ width: `${z.wissenProzent}%` }} /></span></span>
-      <span className="bc-t a-pow">{Math.round(z.achsen.pow)}</span>
-      <span className="bc-t a-spe">{Math.round(z.achsen.spe)}</span>
-      <span className="bc-t a-men">{Math.round(z.achsen.men)}</span>
-      <span className="bc-t a-soc">{Math.round(z.achsen.soc)}</span>
+      {ACHSEN_REIHE.map((a) => (
+        <span key={a} className="sau-ak">
+          <b className={`bc-t sau-kasten ${stufenKlasseFuer(z.achsen[a], a, stufenSchwellen)} sf-kante`} title={`${SCOUT_ACHSEN_NAME[a]}: ${Math.round(z.achsen[a])}`}>{Math.round(z.achsen[a])}</b>
+        </span>
+      ))}
+      <span className="bc-t sau-heute" title={z.potenzial ? `Stärke heute: ${z.potenzial.heute}` : "Keine Stärke bekannt"}>{z.potenzial ? z.potenzial.heute : "—"}</span>
       <span className={`bc-t sau-pot${z.potenzial?.talent ? " talent" : ""}`} title={z.potenzial ? `Potenzial${z.potenzial.exakt ? "" : " (Spanne, je mehr der Scout weiß, desto enger)"}${z.potenzial.talent ? ": sicher Luft nach oben" : ""}` : "Kein Potenzialwert bekannt"}>{z.potenzial ? potenzialText(z.potenzial) : "—"}</span>
-      <span className={`bc-t${z.vergleich && z.vergleich.top6Plus > 0 ? " plus" : " null"}`} title={z.vergleich ? `Veränderung im ${SCOUT_ACHSEN_NAME[z.vergleich.achse]}-Schnitt deiner besten sechs` : "Der Auftrag hat keine Achse"}>{z.vergleich ? `+${z.vergleich.top6Plus.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}` : "—"}</span>
+      <span className={`bc-t${z.vergleich && z.vergleich.top6Plus > 0 ? " plus" : " null"}`} title={z.vergleich ? (z.vergleich.top6Plus > 0 ? `Der Schnitt deiner besten 6 in ${SCOUT_ACHSEN_NAME[z.vergleich.achse]} stiege um +${z.vergleich.top6Plus.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}` : `Er käme nicht unter deine besten 6 in ${SCOUT_ACHSEN_NAME[z.vergleich.achse]}, der Schnitt bleibt gleich`) : "Dieser Auftrag hat keine Achse, daher kein Vergleich"}>{z.vergleich ? (z.vergleich.top6Plus > 0 ? `+${z.vergleich.top6Plus.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}` : "±0") : "—"}</span>
       <span className="sau-ziele">{z.ziele.length === 0 ? <em className="null">offen</em> : z.ziele.map((ziel, i) => <Wert key={i} z={ziel} />)}</span>
       <span className="bc-t">{geld(z.marktwert)}</span>
       <span className="bc-t">{geld(z.gehalt)}</span>
-      <span className="bc-t sau-note">{z.ziele.length === 0 || z.note === 0 ? "—" : z.note.toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: 1 })}</span>
+      <span className="bc-t sau-note" title={z.ziele.length === 0 ? NOTE_HOVER_OFFEN : z.note === 0 ? NOTE_HOVER_KURZ : NOTE_HOVER_WERT}>{z.ziele.length === 0 || z.note === 0 ? "—" : z.note.toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: 1 })}</span>
       <span className="sau-st">{z.aufWunschliste ? "★" : ""}</span>
     </div>
+  );
+  const top6Achse = alleFunde.find((z) => z.vergleich)?.vergleich?.achse ?? null;
+  const kopfHover = (titel: string, key: SortKey, text: ReactNode, klasse = "") => (
+    <button type="button" title={titel} className={`${klasse}${sortKey === key ? " is-an" : ""}`} onClick={() => klickSort(key)} data-testid={`sau-sort-${key}`}>
+      {text}{sortKey === key ? (sortAuf ? " ▲" : " ▼") : ""}
+    </button>
   );
   const fundKopf = (
     <div className="sau-z kopf">
       {kopf("name", "Spieler", "l")}
-      {kopf("seit", "Fund")}
-      {kopf("wissen", "Wissen")}
-      {kopf("pow", "POW")}
-      {kopf("spe", "SPE")}
-      {kopf("men", "MEN")}
-      {kopf("soc", "SOC")}
-      {kopf("pot", "Potenzial")}
-      {kopf("top6", "Top 6")}
+      {kopfHover("Spieltag, an dem der Scout ihn gefunden hat", "seit", "Gefunden")}
+      {kopfHover("Wie viel der Scout über den Spieler weiß", "wissen", "Wissen")}
+      {ACHSEN_REIHE.map((a) => <Fragment key={a}>{kopfHover(SCOUT_ACHSEN_NAME[a], a, a.toUpperCase())}</Fragment>)}
+      {kopfHover("Stärke heute (Gesamtwert aus POW, SPE, MEN, SOC)", "heute", <>Stärke<br />heute</>, "zwei")}
+      {kopfHover("Potenzial laut Scout: Spanne, je mehr der Scout weiß, desto enger", "pot", "Potenzial")}
+      {kopfHover(top6Achse ? `Um wie viel der Schnitt deiner besten 6 in ${SCOUT_ACHSEN_NAME[top6Achse]} stiege, wenn du ihn holst` : "Der Auftrag hat keine Achse, daher kein Vergleich mit deinen besten 6", "top6", top6Achse ? <>Top 6<br />{top6Achse.toUpperCase()}</> : "Top 6", top6Achse ? "zwei" : "")}
       {kopf("ziel", "Gesucht")}
       {kopf("mw", "Marktwert")}
       {kopf("gehalt", "Gehalt")}
-      {kopf("note", "Note")}
+      {kopfHover(NOTE_HOVER_WERT, "note", "Note")}
       <span />
     </div>
   );
