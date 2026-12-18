@@ -178,7 +178,7 @@
   // ---- ZUSTAND DES ZEICHNERS ------------------------------------------------------------------------------------------------------
   const sgz={S:null,cv:null,c:null,cw:0,ch:0,dpr:1,welt:null,kam:{x:0,y:0,z:1,init:false},karte:false,raf:0,auto:false,tempo:1,letzteMs:0,kamAcc:0,
     figuren:new Map(),meta:[],rec:null,nextRec:0,zurueck:null,stempel:true,fps:{n:0,summeMs:0,maxMs:0,abstand:[],t0:0,ab:{}},evPos:0,evAktiv:[],
-    fontJetzt:"",breiten:new Map(),vignette:null,schattenBild:null,fehlerGemeldet:false,fokus:null,kamEv:0,tFrame:0,spurDt:SGZ.spurDt,laeufer:new Map(),teamNr:new Map()};
+    fontJetzt:"",breiten:new Map(),vignette:null,schattenBild:null,fehlerGemeldet:false,fokus:null,kamEv:0,tFrame:0,spurDt:SGZ.spurDt,laeufer:new Map(),teamNr:new Map(),anzeige:null};
 
   // Teamkuerzel wie im Mockup ("Death Peaches" -> "D-P", "The Giants" -> "T-G")
   function sgzKuerzel(name){ const w=String(name||"").split(/\s+/).filter(x=>/[A-Za-zÄÖÜäöü]/.test(x)); return w.length>=2?(w[0][0]+"-"+w[1][0]).toUpperCase():String(name||"?").slice(0,3).toUpperCase(); }
@@ -245,7 +245,10 @@
     return {x:cx,y:cy,z};
   }
   function sgzKameraSchritt(dt){
-    const k=sgz.kam, z=sgzKameraZiel();
+    const k=sgz.kam;
+    // Scheibe 3 (84-04/84-05): die Regie-Kamera setzt die Kamera selbst (im Kartenmodus liefert sie null)
+    if(sgz.anzeige){ const r=sgz.anzeige.kamera(dt,sgz.karte); if(r){ k.x=r.x; k.y=r.y; k.z=r.z; k.init=true; return; } }
+    const z=sgzKameraZiel();
     if(!k.init){ k.x=z.x; k.y=z.y; k.z=z.z; k.init=true; return; }
     const ap=1-Math.exp(-dt/(z.fokus?SGZ.tauFokus:SGZ.tauPos)), az=1-Math.exp(-dt/(z.fokus?SGZ.tauFokus*2:(z.z<k.z?SGZ.tauZoomAus:SGZ.tauZoomEin)));
     k.x+=(z.x-k.x)*ap; k.y+=(z.y-k.y)*ap; k.z+=(z.z-k.z)*az;
@@ -389,6 +392,8 @@
     if(s.karte){ const fn="600 "+12*U+"px 'Barlow Condensed',sans-serif"; sgzFont(c,fn); c.textAlign="center"; c.textBaseline="middle";
       for(let m=0;m<kurs.laenge;m+=5){ const p=kurs.ortBei(m,0), wx=p.x+SGZ.versatz[0], wy=p.y+SGZ.versatz[1], q=sgzIso(wx,wy,sgzH(wx,wy)); c.fillStyle=m%10?"#f0c35a":"#fff"; c.fillText(String(m),SX(q[0]),SY(q[1])); } }
     ab('schilder');
+    if(s.anzeige)s.anzeige.zeichnen(c,SX,SY,Zm,U,CW,CH);
+    ab('anzeige');
     // Vignette
     // Vignette nur als vier Randstreifen (ein Vollbild-Verlauf kostete in der Software-Zeichnung 3,5 ms je Bild)
     if(!s.vignette||s.vignette.w!==CW||s.vignette.h!==CH){
@@ -420,7 +425,7 @@
       laeufer.push({id:u.id,x:+((lg.ix-K.x)*K.z+CW/2).toFixed(2),y:+((lg.iy-K.y)*K.z+CH*.5).toFixed(2),wx:+lg.ix.toFixed(3),wy:+lg.iy.toFixed(3),st:st2,sperre:null,
         blick:figurHatDiagonale(f.st)?10+f.blick.k:f.blick.r4,dd:+(Math.abs(g.d)-kurs.breiteBei(g.sAbs)).toFixed(3),pos:+(g.sAbs/(S.L*SG.runden)).toFixed(5)});
     }
-    rec.bilder.push({t:+S.t.toFixed(3),fig:+(52*K.z*SGZ.figG).toFixed(2),kamera:[+K.x.toFixed(2),+K.y.toFixed(2)],einstellung:s.karte?"karte":"folge",stufe:"gruppe",laeufer});
+    rec.bilder.push({t:+S.t.toFixed(3),fig:+(52*K.z*SGZ.figG).toFixed(2),kamera:[+K.x.toFixed(2),+K.y.toFixed(2)],einstellung:s.karte?"karte":"folge",stufe:"gruppe",laeufer,...(s.anzeige&&!s.karte?s.anzeige.messInfo():{})});
   }
   // Ein Anzeigeschritt: Motor mit fester Schrittweite, Kamera mit fester Schrittweite, Messbilder
   function sgzFortschritt(dt){
@@ -430,7 +435,7 @@
       const d=Math.min(rest,SGZ.kamDt);
       staffelGrossSchritt(d); rest-=d;
       // Kontakt: ausserhalb des Bildes schwenkt die Kamera kurz hin (nur Anzeige); innerhalb bleibt sie bei der Gruppe
-      while(s.kamEv<S.ereignisse.length){ const e=S.ereignisse[s.kamEv++]; if(!s.karte&&(e.art==="ellbogen"||e.art==="verhaken"||e.art==="foul"||e.art==="abprall"))s.fokus={a:e.akteur,z:e.ziel,bis:e.t+SGZ.fokusS}; }
+      while(s.kamEv<S.ereignisse.length){ const e=S.ereignisse[s.kamEv++]; if(!s.karte&&!s.anzeige&&(e.art==="ellbogen"||e.art==="verhaken"||e.art==="foul"||e.art==="abprall"))s.fokus={a:e.akteur,z:e.ziel,bis:e.t+SGZ.fokusS}; }
       s.kamAcc+=d; if(s.kamAcc>=SGZ.kamDt-1e-9){ s.kamAcc=0; sgzKameraSchritt(SGZ.kamDt); }
       if(s.rec&&S.t>=s.nextRec){ s.nextRec=S.t+s.spurDt; sgzRecMessbild(); }
     }
@@ -451,6 +456,7 @@
     s.aktiv=false; if(s.raf){ cancelAnimationFrame(s.raf); s.raf=0; }
     if(s.cv&&s.cv.parentNode)s.cv.parentNode.removeChild(s.cv);
     s.cv=null; s.c=null;
+    if(s.anzeige){ s.anzeige=null; if(typeof sgaStop==="function")sgaStop(); }
     if(s.zurueck){ const z=s.zurueck; s.zurueck=null; try{ z(); }catch(e){} }
     s.S=null; s.fokus=null; s.kamEv=0; s.figuren.clear(); s.evPos=0; s.evAktiv=[]; s.rec=null; s.kam.init=false; s.vignette=null; s.tFrame=0; s.karte=false;
     if(s.fenster){ window.removeEventListener("resize",s.fenster); s.fenster=null; }
@@ -483,7 +489,7 @@
       S=staffelGrossBauen(kader,o.saat==null?1:o.saat,o);
     }catch(e){ sgzAnhalten(); throw e; }
     s.S=S; s.meta=o.teams.map((_,i)=>({name:(o.namen&&o.namen[i])||null,farbe:(o.farben&&o.farben[i])||SGZ_FARBEN[i%SGZ_FARBEN.length],kz:(o.kuerzel&&o.kuerzel[i])||null}));
-    s.karte=!!o.karte; s.auto=o.auto!==false; s.tempo=o.tempo||1; s.stempel=o.stempel!==false; s.messen=!!o.messen; s.pause=false; s.kamAcc=0; s.letzteMs=0; s.evPos=0; s.evAktiv=[]; s.tFrame=0; s.fokus=null; s.kamEv=0;
+    s.karte=!!o.karte; s.auto=o.auto!==false; s.tempo=o.tempo||1; s.stempel=o.stempel===true||(o.stempel!==false&&o.anzeige===false); s.messen=!!o.messen; s.pause=false; s.kamAcc=0; s.letzteMs=0; s.evPos=0; s.evAktiv=[]; s.tFrame=0; s.fokus=null; s.kamEv=0;
     s.fps={n:0,summeMs:0,maxMs:0,abstand:[],t0:0,ab:{}};
     s.rec=o.spur?{saat:S.saat,bilder:[]}:null; s.nextRec=0;
     // Leinwand ueber der Seite (die Engine malt auf ihrer eigenen Leinwand weiter; hier ist ein eigenes Bild, das nichts davon beruehrt)
@@ -500,6 +506,8 @@
     if(!s.S)return null;
     if(!sgzB("boden")||!sgzB("weg"))throw new Error("staffelGross.zeigen: Boden-/Wegbild nicht geladen.");
     s.welt=sgzWeltBauen(S.kurs);
+    // Scheibe 3: Anzeige (Rangturm, Karte, Chips) und Regie-Kamera; `anzeige:false` schaltet sie ab (Scheibe-2-Kamera)
+    s.anzeige=(o.anzeige!==false&&typeof sgaStart==="function")?sgaStart(o,S):null;
     sgzKameraSchritt(SGZ.kamDt);
     if(s.rec)sgzRecMessbild();
     s.aktiv=true; sgzBildZeichnen();

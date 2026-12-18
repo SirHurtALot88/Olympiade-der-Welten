@@ -1153,6 +1153,24 @@
       "inhalt": "Grosse Staffel, Scheibe 2: Zeichnung (Iso-Welt, Atlas, Requisiten, Figuren, Kamera, Schilder), Entwickler-Haken zeigen/anhalten/vor/kamera/sichtSpur; nicht angeschlossen"
     },
     {
+      "datei": "84-04-staffel-gross-anzeige.js",
+      "anker": "  // DIE GROSSE STAFFEL (Variante D), SCHEIBE 3: DIE AN",
+      "davor": 1,
+      "disziplinen": [
+        "staffel"
+      ],
+      "inhalt": "Grosse Staffel, Scheibe 3: Anzeige (Rangturm mit Punkten und Bilanz, Mini-Karte mit Sichtfenster, Regie-Chips, Einblendungen), haengt als sgz.anzeige an 84-03; nicht angeschlossen"
+    },
+    {
+      "datei": "84-05-staffel-gross-regie.js",
+      "anker": "  // DIE GROSSE STAFFEL (Variante D), SCHEIBE 3: REGIE, E",
+      "davor": 1,
+      "disziplinen": [
+        "staffel"
+      ],
+      "inhalt": "Grosse Staffel, Scheibe 3: Regie-Kamera ueber die Kern-Regie (61-10), Einblendungs-Daten, staffelGrossKommentarEreignisse, staffelGrossHudDaten (reine Funktionen); nicht angeschlossen"
+    },
+    {
       "datei": "90-01-sonden-einfluss.js",
       "anker": "  // `saatVersatz` (Pp-Fix Time-Trial, 23.09.",
       "davor": 0,
