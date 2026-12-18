@@ -8,7 +8,7 @@
       "text": "\"Spieltag weiterschalten\" blieb bei einer kaputten Server-Antwort (z. B. HTTP 502) fuer immer auf \"wird abgeschlossen …\" stehen, ohne jede Rueckmeldung -- jetzt erscheint stattdessen eine Fehlermeldung mit dem Hinweis, den Stand neu zu laden und zu pruefen, bevor erneut geklickt wird.",
       "quelle": "triage",
       "gewicht": "behebung",
-      "version": null
+      "version": "0.9"
     },
     {
       "datum": "2026-12-17",
@@ -17,7 +17,7 @@
       "text": "Eine automatische Fehlermeldung konnte bisher nur \"{\\\"isTrusted\\\":true}\" enthalten, wenn irgendwo ein rohes Browser-Event statt eines Error-Objekts eine Zusage ablehnte -- das Protokoll liest jetzt Ereignistyp und Ziel-Element aus, damit ein kuenftiges Vorkommen tatsaechlich auffindbar ist.",
       "quelle": "triage",
       "gewicht": "feinschliff",
-      "version": null
+      "version": "0.9"
     },
     {
       "datum": "2026-08-31",

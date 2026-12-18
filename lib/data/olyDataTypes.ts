@@ -263,6 +263,8 @@ export type AiPreseasonAutomationRunRecord = {
    * ohne dieses Feld rendern weiterhin (das UI leitet dann einen Fallback ab).
    */
   actionBreakdown?: { category: string; applied: number; blocked: number }[];
+  /** Lauf des Fensters zur Saisonmitte (Stempel `transferMitte`); gespeichert unter `<seasonId>@mitte`. Ohne Feld: Saisonstart-Lauf. */
+  fenster?: "mitte";
 };
 
 export type PlayerMoraleVisibleMood = "angry" | "unhappy" | "neutral" | "happy" | "excellent";
@@ -4819,6 +4821,38 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ARENA_START (18.12., lib/resolve/arena-start.ts): Wechselliste der laufenden Saison. */
   arenaStart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** TRANSFER_MITTE (18.12., lib/resolve/transfer-mitte.ts): Wechselliste der laufenden Saison. */
+  transferMitte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /**
+   * VERKAUF VORMERKEN (18.12., lib/market/verkauf-vormerkung.ts, Stempel `transferMitte`): Spieler, die ein Team ausserhalb eines
+   * Transferfensters abgeben will. Sie bleiben im Kader (und spielen), bis das naechste Fenster (Saisonmitte oder Saisonende) offen ist;
+   * dann wird zum Wert DIESES Zeitpunkts verkauft. Zuruecknehmbar. Je Team getrennt.
+   */
+  verkaufVormerkungen?: Array<{
+    id: string;
+    teamId: string;
+    /** Kader-Eintrag (`rosters[].id`), nicht die Spieler-ID. */
+    activePlayerId: string;
+    playerId: string;
+    seasonId: string;
+    vorgemerktAm: string | null;
+    /** Marktwert zum Zeitpunkt des Vormerkens, nur fuer die Anzeige „Wert damals“. */
+    marktwertDamals: number | null;
+  }>;
+  /**
+   * KAUF VORMERKEN (18.12., lib/market/kauf-vormerkung.ts, Stempel `transferMitte`): freie Spieler, die ein Team im Fenster zur Saisonmitte
+   * holen will. Der Kauf laeuft erst, wenn dieses Fenster offen ist, zum Preis DIESES Zeitpunkts mit den Standard-Konditionen; geht er dann
+   * nicht (Spieler weg, Kasse, Kader voll), faellt die Vormerkung mit einer Zeile im Verlauf weg. Je Team getrennt, zuruecknehmbar.
+   */
+  kaufVormerkungen?: Array<{
+    id: string;
+    teamId: string;
+    playerId: string;
+    seasonId: string;
+    vorgemerktAm: string | null;
+    /** Marktwert beim Vormerken, nur fuer die Anzeige „Wert damals“. */
+    marktwertDamals: number | null;
+  }>;
   /** KI_DRAFT_KLEIN_BUDGET (18.12., lib/resolve/ki-draft-klein-budget.ts): Wechselliste der laufenden Saison. */
   kiDraftKleinBudget?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**

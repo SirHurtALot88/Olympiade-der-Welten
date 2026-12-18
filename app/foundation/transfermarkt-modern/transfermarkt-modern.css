@@ -696,3 +696,29 @@
 .tmk .ve-fenster-hinweis{position:relative;display:inline-flex;align-items:center;gap:calc(.5 * var(--u));align-self:flex-start;padding:calc(.2 * var(--u)) calc(.6 * var(--u));border:1px solid var(--linie);border-radius:calc(.3 * var(--u));font-size:calc(.82 * var(--u));color:var(--leise);outline:none}
 .tmk .ve-fenster-hinweis i{display:inline-grid;place-items:center;width:calc(1.1 * var(--u));height:calc(1.1 * var(--u));border:1px solid var(--stumm);border-radius:50%;font-style:normal;font-size:calc(.7 * var(--u));color:var(--stumm)}
 .tmk .ve-fenster-hinweis .ld-tip{left:0;top:calc(100% + .3 * var(--u));max-width:calc(26 * var(--u))}
+/* Verkaufs-Einschätzung: „Verlauf und Rolle im Team“ (18.12.), Kacheln mit Hover-Erklärung */
+.tmk .dsp.pq{flex:0 0 auto;border-top:1px solid var(--linie);overflow:visible}
+.tmk .pq-verlauf{display:flex;flex-direction:column;gap:calc(.4 * var(--u))}
+.tmk .pq-saulen{display:flex;align-items:flex-end;gap:calc(.6 * var(--u));height:calc(5.6 * var(--u))}
+.tmk .pq-saule{position:relative;flex:1 1 0;max-width:calc(4.5 * var(--u));height:100%;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;gap:calc(.15 * var(--u));outline:none}
+.tmk .pq-saule i{align-self:end;display:block;width:100%;background:var(--gold);opacity:.55;border-radius:calc(.15 * var(--u)) calc(.15 * var(--u)) 0 0}
+.tmk .pq-saule.jetzt i{opacity:1}
+.tmk .pq-saule b{font-size:calc(.8 * var(--u));color:var(--creme)}
+.tmk .pq-saule small{font-size:calc(.72 * var(--u));color:var(--stumm)}
+.tmk .pq-saule:hover .ld-tip,.tmk .pq-saule:focus-visible .ld-tip,.tmk .pq-k:hover .ld-tip,.tmk .pq-k:focus-visible .ld-tip{display:flex}
+.tmk .pq-saule .ld-tip{left:0;top:calc(100% + .2 * var(--u));white-space:nowrap}
+.tmk .pq-trend{display:flex;align-items:baseline;gap:calc(.5 * var(--u));font-size:calc(.88 * var(--u));color:var(--leise)}
+.tmk .pq-trend .pfeil{font-size:calc(.7 * var(--u))}
+.tmk .pq-trend.auf .pfeil,.tmk .pq-trend.auf b{color:var(--gut,#6fcf7a)}
+.tmk .pq-trend.ab .pfeil,.tmk .pq-trend.ab b{color:var(--warn)}
+.tmk .pq-trend small{margin-left:auto;color:var(--stumm)}
+.tmk .pq-kacheln{display:grid;grid-template-columns:1fr 1fr;gap:calc(.4 * var(--u))}
+.tmk .pq-k{position:relative;display:flex;flex-direction:column;gap:calc(.1 * var(--u));padding:calc(.4 * var(--u)) calc(.6 * var(--u));border:1px solid var(--linie);border-radius:calc(.3 * var(--u));outline:none;min-width:0}
+.tmk .pq-k.wicht{border-color:var(--gold)}
+.tmk .pq-k .pq-l{font-size:calc(.68 * var(--u));letter-spacing:.1em;text-transform:uppercase;color:var(--leise)}
+.tmk .pq-k b{font-size:calc(1.35 * var(--u));color:var(--creme);line-height:1.1}
+.tmk .pq-k b small{font-size:calc(.8 * var(--u));color:var(--stumm);font-weight:400}
+.tmk .pq-k .ld-tip b{font-size:inherit;line-height:inherit;font-weight:600}
+.tmk .pq-k b .reib,.tmk .pq-k .ld-tip b.reib{color:var(--warn);font-size:calc(.8 * var(--u));font-weight:400}
+.tmk .pq-k em{font-style:normal;font-size:calc(.76 * var(--u));color:var(--stumm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tmk .pq-k .ld-tip{left:0;top:calc(100% + .2 * var(--u))}
