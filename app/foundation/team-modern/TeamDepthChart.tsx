@@ -337,11 +337,11 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
             {modell.tragende.map((t) => {
               const sichtbar = stufeVon(t.playerId) >= 2 || eigenesTeam;
               return (
-                <button key={t.playerId} type="button" className={`tsm-trg${fokus === t.playerId ? " an" : ""}`} onClick={() => setFokus((alt) => (alt === t.playerId ? null : t.playerId))} onDoubleClick={() => onOpenSpieler(t.playerId)}>
+                <button key={t.playerId} type="button" className={`tsm-trg${fokus === t.playerId ? " an" : ""}${t.verletzt ? " verl" : ""}`} onClick={() => setFokus((alt) => (alt === t.playerId ? null : t.playerId))} onDoubleClick={() => onOpenSpieler(t.playerId)}>
                   <Por portrait={portraitVon(t.playerId)} name={t.name} />
-                  <span>
-                    {t.name}
-                    {t.verletzt ? <small className="bc-minus"> verletzt</small> : null}
+                  <span className="nm">
+                    <i>{t.name}</i>
+                    {t.verletzt ? <em title="verletzt, nicht einsetzbar">verl.</em> : null}
                   </span>
                   <b className="bc-t st">{t.start}</b>
                   <b className="bc-t">{t.top6}</b>

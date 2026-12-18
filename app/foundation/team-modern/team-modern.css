@@ -1374,6 +1374,29 @@ button.tsm-kpi:focus-visible {
 .tsm-trg .bel.h {
   color: var(--bc-acht);
 }
+.tsm-trg > span.nm {
+  display: flex;
+  align-items: baseline;
+  gap: calc(0.3 * var(--tsu));
+  min-width: 0;
+}
+.tsm-trg .nm > i {
+  font-style: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tsm-trg .nm > em {
+  flex: none;
+  font-style: normal;
+  font-size: calc(0.6 * var(--tsu));
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--stufe-rot);
+}
+.tsm-trg.verl {
+  background: rgba(255, 96, 88, 0.07);
+}
 .tsm-trg b.tsm-pz {
   color: var(--sf-farbe, var(--bc-tinte));
   cursor: help;
