@@ -14,6 +14,7 @@ import {
   formatGmPressureLabel,
   translateSellBlockingReason,
 } from "@/app/foundation/transfermarkt-v2/transfer-sell-view-labels";
+import type { GameState } from "@/lib/data/olyDataTypes";
 import { useFocusTrap } from "@/lib/foundation/use-focus-trap";
 import type {
   TransfermarktSellPreviewSubject,
@@ -24,6 +25,7 @@ import { SAISON_MW_ERKLAERUNG } from "@/lib/market/transfermarkt-sale-factor";
 
 import LeistungsDetails from "./LeistungsDetails";
 import LeistungsSpalte from "./LeistungsSpalte";
+import PassungsKacheln from "./PassungsKacheln";
 import { betragC, de } from "./tm-format";
 import { boardBilanzZahlen, KaderraengeWennErGeht, useVerkaufsKontext, VerkaufsSpielerSpalte } from "./verkaufs-kontext";
 import "./transfermarkt-modern.css";
@@ -123,7 +125,10 @@ export function VerkaufsEinschaetzungFenster({
             <button type="button" className="zu" onClick={onClose} aria-label="Schließen" title="Schließen (Esc)">×</button>
           </div>
           <div className="dg">
-            <VerkaufsSpielerSpalte subject={subject} besteDisziplin={besteDisziplin} bild={bild} gehalt={gehalt} laufzeit={laufzeit} mw={mw} mwAktuell={info?.marktwert ?? null} preis={preis} />
+            <div>
+              <VerkaufsSpielerSpalte subject={subject} besteDisziplin={besteDisziplin} bild={bild} gehalt={gehalt} laufzeit={laufzeit} mw={mw} mwAktuell={info?.marktwert ?? null} preis={preis} />
+              <PassungsKacheln info={info} gameState={gameState as unknown as GameState} teamId={teamId} playerId={subject.playerId} />
+            </div>
             <div>
               <LeistungsSpalte info={info} modus="verl" laedt={false} />
               <LeistungsDetails info={info} />
