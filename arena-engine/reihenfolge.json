@@ -969,6 +969,20 @@
       "inhalt": "Takeshi: stepParcours; aus stepSpurt: takeshiGedraenge, takeshiAusscheiden; Sonden window.__arena (sondenTakeshi)"
     },
     {
+      "datei": "63-10-takeshi-karteiblatt.js",
+      "anker": "  // <hash-aus> TAKESHI-KARTEIBLATT (Iso-Bau Scheibe 1",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi-Karteiblatt (hash-aus, reine Daten): TK_FAMILIEN, TK_HINDERNISSE O01 bis O12 (Familie, Werte in Prozent, Spanne, Rueckfall allein)"
+    },
+    {
+      "datei": "61-15-takeshi-iso-welt.js",
+      "anker": "  // <hash-aus> TAKESHI ISO-WELT (Iso-Bau Scheibe 1",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi Iso-Welt (hash-aus, Scheibe 1): gemalter Kurs (Start, Weg, Mauerfeld, Ziel), gestellte Probe mit acht Laeufern aus der Zeit, Regie-Spur, Vorschau-Sonde sondenTkIso (window.__arena.tkIsoVorschau)"
+    },
+    {
       "datei": "64-06-zeitfahren-schritt.js",
       "anker": "  // ============ ZEITFAHREN: DER SCHRITT KOM",
       "davor": 0,

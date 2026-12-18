@@ -1,0 +1,128 @@
+{
+ "bogen": {
+  "w": 177,
+  "h": 174,
+  "fussX": 88,
+  "fussY": 173,
+  "quelle": "takeshi-assets/t_bogen.png (Welle 1-3, 15.12.)"
+ },
+ "startgatter": {
+  "w": 212,
+  "h": 144,
+  "fussX": 106,
+  "fussY": 143,
+  "quelle": "takeshi-assets/t_startgatter_ohne_boden.png (Welle 1-3, 15.12.)"
+ },
+ "zielband": {
+  "w": 174,
+  "h": 184,
+  "fussX": 87,
+  "fussY": 183,
+  "quelle": "takeshi-assets/t_zielband_iso.png (Welle 1-3, 15.12.)"
+ },
+ "wegweiser": {
+  "w": 53,
+  "h": 118,
+  "fussX": 26,
+  "fussY": 117,
+  "quelle": "takeshi-assets/t_wegweiser.png (Welle 1-3, 15.12.)"
+ },
+ "tuerenwand": {
+  "w": 191,
+  "h": 132,
+  "fussX": 95,
+  "fussY": 131,
+  "quelle": "takeshi-assets/t_tuerenwand.png (Welle 1-3, 15.12.)"
+ },
+ "fegearm": {
+  "w": 182,
+  "h": 138,
+  "fussX": 91,
+  "fussY": 137,
+  "quelle": "takeshi-assets/t_fegearm.png (Welle 1-3, 15.12.)"
+ },
+ "kanone": {
+  "w": 116,
+  "h": 101,
+  "fussX": 58,
+  "fussY": 100,
+  "quelle": "takeshi-assets/t_kanone.png (Welle 1-3, 15.12.)"
+ },
+ "schlamm": {
+  "w": 190,
+  "h": 94,
+  "fussX": 95,
+  "fussY": 93,
+  "quelle": "takeshi-assets/t_schlamm.png (Welle 1-3, 15.12.)"
+ },
+ "wippe": {
+  "w": 164,
+  "h": 95,
+  "fussX": 82,
+  "fussY": 94,
+  "quelle": "takeshi-assets/t_wippe_ohne_schatten.png (Welle 1-3, 15.12.)"
+ },
+ "bank": {
+  "w": 75,
+  "h": 66,
+  "fussX": 37,
+  "fussY": 65,
+  "quelle": "takeshi-assets/t_bank.png (Welle 1-3, 15.12.)"
+ },
+ "pappwand": {
+  "w": 135,
+  "h": 142,
+  "fussX": 67,
+  "fussY": 141,
+  "quelle": "takeshi-assets/t_pappwand_iso_zugeschnitten.png (Welle 1-3, 15.12.)"
+ },
+ "dornen": {
+  "w": 133,
+  "h": 88,
+  "fussX": 66,
+  "fussY": 87,
+  "quelle": "takeshi-assets/t_dornen2.png (Welle 1-3, 15.12.)"
+ },
+ "band": {
+  "w": 177,
+  "h": 116,
+  "fussX": 88,
+  "fussY": 115,
+  "quelle": "takeshi-assets/t_band.png (Welle 1-3, 15.12.)"
+ },
+ "platten": {
+  "w": 138,
+  "h": 84,
+  "fussX": 69,
+  "fussY": 83,
+  "quelle": "takeshi-assets/t_platten2_bereinigt.png (Welle 1-3, 15.12.)"
+ },
+ "raetseltor": {
+  "w": 184,
+  "h": 130,
+  "fussX": 92,
+  "fussY": 129,
+  "quelle": "takeshi-assets/t_raetseltor_zugeschnitten.png (Welle 1-3, 15.12.)"
+ },
+ "mauer": {
+  "w": 186,
+  "h": 167,
+  "fussX": 93,
+  "fussY": 166,
+  "quelle": "PixelLab create-image-pixflux, scripts/pixellab-takeshi-mauer-18-12.py (18.12.), Rohbild data/generated/takeshi-mauer-roh/t_mauer.png"
+ },
+ "seil": {
+  "w": 13,
+  "h": 123,
+  "fussX": 6,
+  "fussY": 122,
+  "quelle": "PixelLab create-image-pixflux, scripts/pixellab-takeshi-mauer-18-12.py (18.12.), Rohbild data/generated/takeshi-mauer-roh/t_seil.png"
+ },
+ "podest": {
+  "w": 84,
+  "h": 70,
+  "fussX": 42,
+  "fussY": 69,
+  "quelle": "PixelLab create-image-pixflux, scripts/pixellab-takeshi-mauer-18-12.py (18.12.), Rohbild data/generated/takeshi-mauer-roh/t_podest.png"
+ }
+}
