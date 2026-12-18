@@ -4811,6 +4811,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** PUSTE_REGEL (18.12., lib/resolve/puste-regel.ts): Wechselliste der laufenden Saison; Standard alt (aus), Schalter OLY_PUSTE. */
   pusteRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_MINDESTKADER (18.12., lib/resolve/ki-mindestkader.ts): Wechselliste der laufenden Saison. */
+  kiMindestkader?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_KREDIT_ANFRAGE (18.12., lib/resolve/ki-kredit-anfrage.ts): Wechselliste der laufenden Saison. */
   kiKreditAnfrage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KAMPF_LEICHT (16.12., lib/resolve/kampf-leicht.ts): Wechselliste der laufenden Saison. */

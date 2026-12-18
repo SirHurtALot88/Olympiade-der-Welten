@@ -581,6 +581,9 @@
 
   function zeichneShowcase(art){
     if(!TEILNEHMER.length)return;
+    // <hash-aus> S1 (18.12.): isometrische Buehne (46-07) mit Stempel arenaKern, sonst die flache Buehne darunter
+    if(showcaseIsoAktiv()){ showcaseIsoZeichnen(art); return; }
+    // </hash-aus>
     const aktiver=showcaseAktiver();
     const farbeVon=(u)=>u.side===0?css("--home"):css("--away");
     const schriftAn=(txt,x,y,farbe,groesse,gewicht)=>{

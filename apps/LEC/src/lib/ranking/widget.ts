@@ -9,6 +9,7 @@
  * - Meldungen: Erscheint ein Wishlist-Spiel, geht eine Push-Meldung an die im Game Ranking angemeldeten Geräte.
  * Ausblenden steht in meta/widget.ausgeblendet ("r:<appid>" Release, "d:<appid>" Deal → bis-Zeitpunkt), die Seite schreibt es.
  */
+import { tagesSicherung } from "./sicherung";
 import type { PrismaClient } from "@prisma/client";
 import { forecast, type ForecastSpiel } from "./forecast";
 import { abgelehnteIds, angeboteAktualisieren, DEALS_PFAD, preisZahl, rankingAppids, type Angebot } from "./angebote";
@@ -243,6 +244,8 @@ export async function rankingJobs(prisma: PrismaClient, jetzt = new Date()): Pro
   const { hour } = berlinDayAndHour(jetzt);
   /* Steam-Daten der Rankingspiele einmal am Tag, nachts, damit tagsüber nichts gegen Steam drängelt */
   if (hour >= 2 && hour <= 6) await steamListeFaellig(prisma, jetzt).catch(() => false);
+  /* Tagessicherung aller Dokumente (18.12.2026), nachts, die letzten 14 bleiben */
+  if (hour >= 3 && hour <= 5) await tagesSicherung(prisma, jetzt).catch(() => null);
   if (hour >= 8 && hour <= 23 && jetzt.getTime() - letzterReleaseCheck > RELEASE_TAKT_MS) {
     letzterReleaseCheck = jetzt.getTime();
     await releaseCheck(prisma, jetzt).catch(() => undefined);
