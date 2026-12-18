@@ -4,6 +4,7 @@ import { loadBillbeeConfig } from "../billbee/credentials";
 import { applyStichtag } from "./lotsDb";
 import { runOrderTax, type OrderTaxRun } from "./orderTax";
 import { abgleichLose } from "./lotsSync";
+import { protokolliere } from "../protokoll/lauf";
 import { syncEbayVat, type EbayVatRun } from "./ebayVat";
 import { refreshSetDates } from "./setDates";
 
@@ -27,7 +28,7 @@ export async function steuerTakt(prisma: PrismaClient, now: Date = new Date()): 
     const run = await runOrderTax(prisma, config ? new BillbeeClient(config, { maxRetries: 1 }) : null, now);
     if (run.skipped === "vor dem 01.01.2027" || run.skipped === "Stichtag noch nicht festgeschrieben") return run;
     await abgleichLose(prisma);
-    const ebay = await syncEbayVat(prisma, fetch, now).catch(() => null);
+    const ebay = (await protokolliere(prisma, "steuer-ebay", () => syncEbayVat(prisma, fetch, now), { ergebnis: () => "eBay-Umsatzsteuer abgeglichen" })) ?? null;
     return { ...run, ebay };
   } finally {
     globalThis.__lecSteuerTakt = false;

@@ -56,6 +56,8 @@ export function KapitalPanel({ rows }: { rows: SortimentRow[] }) {
         <span className="bd-grp-caret">{open ? "▾" : "▸"}</span>
         Kapitalbindung · {eur(total)} gebunden, davon {eur(stuck)} in Artikeln mit Maßnahme ({total > 0 ? Math.round((stuck / total) * 100) : 0} %)
       </button>
+      {open && (
+        <div>
       <div
         className="muted"
         style={{ fontSize: 12, margin: "2px 0 0 18px" }}
@@ -71,8 +73,6 @@ export function KapitalPanel({ rows }: { rows: SortimentRow[] }) {
         Lagerwert zu EK: <b>{eur(ek.total)}</b> = {eur(ek.gelistet)} gelistet + {eur(ek.nichtGelistet)} nicht gelistet · davon {eur(ek.davonMarktwert)} nach Marktwert geschätzt
         {ek.ohneWertStueck > 0 ? ` · ${ek.ohneWertStueck.toLocaleString("de-DE")} Stück ohne EK und Marktwert` : ""}
       </div>
-      {open && (
-        <div>
           <div style={{ display: "flex", gap: 6, margin: "6px 0" }}>
             <button type="button" className={`chip${by === "ordner" ? " on" : ""}`} onClick={() => setBy("ordner")}>
               nach Ordner

@@ -46,6 +46,11 @@ export const KONTAKT_ARTEN: Readonly<Record<string, { naehe: boolean; kamera: bo
   abprall: { naehe: true, kamera: true },
   anschieben: { naehe: true, kamera: true },
   hilfe: { naehe: true, kamera: true },
+  // Grosse Staffel (18.12.): Kontakte im Pulk und die Stabuebergabe (Uebergabe braucht keine Kamera-Pruefung, die Wechselgasse hat eine feste Sicht)
+  ellbogen: { naehe: true, kamera: true },
+  verhaken: { naehe: true, kamera: true },
+  foul: { naehe: true, kamera: true },
+  uebergabe: { naehe: true, kamera: false },
   // kommen mit Windschatten und Heilung dazu: windschatten, heilung
 });
 
