@@ -11,7 +11,7 @@ Das Skript `deploy/hetzner/backup-dropbox.sh` läuft **auf dem Server** täglich
 | GitHub komplett (alle Branches, Tags, auch `live-save`, `bug-reports`, `kommentar-audio-pool`, `pm-waechter`) | Bare-Mirror (`git clone --mirror`, danach `git remote update --prune`), inkrementell per `rclone sync` | `github-mirror.git/` | immer der letzte Stand |
 | GitHub als Einzeldatei | sonntags `git bundle create --all`, geprüft mit `git bundle verify` | `woechentlich/JJJJ-MM-TT_oly-github.bundle` | 4 Wochen (`OLY_BACKUP_WOCHEN_BEHALTEN`) |
 | Spielstand | alle SQLite-Dateien aus Volume `oly-data` per `VACUUM INTO` im Container (WAL-sicher, nie roh kopiert), `quick_check`, zstd, SHA-256-Liste | `taeglich/JJJJ-MM-TT/db/` | 14 Tage täglich, 12 Monate je 1 Stand (`monatlich/JJJJ-MM/`) |
-| Übrige Daten | Rest von `oly-data`, Volume `oly-bug-reports`, `lec-data` als tar.zst | `taeglich/…/volumes/` | wie Spielstand |
+| Übrige Daten | Rest von `oly-data`, Volume `oly-bug-reports`, `lec-data` (ohne die SQLite-Datei) als tar.zst; die LEC-Datenbank `lec.sqlite` kommt seit 18.12. konsistent per `VACUUM INTO` (Prisma im Container `lec-app`, `quick_check`, zstd, SHA-256) nach `db/` | `taeglich/…/volumes/` | wie Spielstand |
 | Konfiguration | `deploy/hetzner/.env`, compose, Caddyfile, Crontab, `~/.oly-backup.env` als **verschlüsseltes** `konfig.tar.gpg` (gpg AES256); ohne Passphrase-Datei wird nichts Unverschlüsseltes hochgeladen | `taeglich/…/konfig/` | wie Spielstand |
 | Status | `LETZTES-BACKUP.txt` (Status, Datum, Server-Stand, Größen, Fehler) | Wurzel | überschrieben |
 
