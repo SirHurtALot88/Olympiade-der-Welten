@@ -653,6 +653,13 @@
     });
     const zfIsoLos=()=>{ const d=zfIsoZiehen; zfIsoZiehen=null; if(d&&d.weit){ zfIsoZog=true; setTimeout(()=>{ zfIsoZog=false; },0); zfIsoK.freiWand=Date.now(); } cv.style.cursor=""; };
     window.addEventListener("pointerup",zfIsoLos); window.addEventListener("pointercancel",zfIsoLos);
+    cv.addEventListener("pointermove",ev=>{
+      if(!zfIso())return;
+      const r=cv.getBoundingClientRect(); if(!r.width||!r.height)return;
+      const mx=(ev.clientX-r.left)*(W/r.width), my=(ev.clientY-r.top)*(H/r.height), h=zfIsoRegieHit;
+      const t=(h&&mx>=h.x&&mx<=h.x+h.b&&my>=h.y&&my<=h.y+h.h)?h.text:"";
+      if(cv.title!==t)cv.title=t;
+    });
     cv.addEventListener("wheel",ev=>{
       if(!zfIso())return; ev.preventDefault();
       const r=cv.getBoundingClientRect(); if(!r.width)return;
@@ -758,6 +765,7 @@
   }
   // Feste Plaetze am Rand (wie die Grafik einer Sportuebertragung), nie ueber den Figuren: das Regie-Feld sitzt klein links unten
   // in der Karte, der Kopf (Naechster, Hot Seat, im Ziel) rechts unten ueber dem Profil, die Karte links unten, das Profil unten.
+  let zfIsoRegieHit=null;   // Rechteck der Kamera-Tafel in Leinwand-Pixeln samt Erklaersatz fuer den Hover
   function zfIsoRegieFeld(){
     const k=zfIsoK, kh=zfIsoKarteHit;
     ctx.save(); ctx.textAlign="left";
@@ -766,10 +774,12 @@
     ctx.font="800 10px "+ZF_SCHRIFT; const wKopf=ctx.measureText(kopf).width;
     ctx.font="600 9.5px "+ZF_SCHRIFT;
     const wMax=Math.max(212,Math.min(W*0.33,330)), umbruch=(t,b)=>{ const zl=[]; let z=""; for(const wort of String(t).split(" ")){ const t2=z?z+" "+wort:wort; if(z&&ctx.measureText(t2).width>b){ zl.push(z); z=wort; } else z=t2; } if(z)zl.push(z); return zl; };
-    const textZl=umbruch(text,wMax-14).slice(0,3);
+    // HUD-Runde 1 (18.12., Punkt 5): der Dauer-Erklaersatz (k.grund) steht nur noch als Hover (Tooltip der Leinwand); sichtbar bleibt die Ueberschrift und die kurze Ansage des naechsten Schnitts
+    const textZl=k.ansage?umbruch(k.ansage,wMax-14).slice(0,3):[];
     const w=Math.min(wMax,Math.max(212,wKopf+14,...textZl.map(t=>ctx.measureText(t).width+14)));
     const zeilen=[[kopf,"#f2d75a","800 10px "]]; textZl.forEach(t=>zeilen.push([t,k.ansage?"#ff8a7a":"#e8ecf4","600 9.5px "]));
     const h=zeilen.length*13+9, x=kh?kh.x+6:14, y=kh?kh.y+kh.h-h-6:H-170-h-5;   // 15.12. (R7): in der unteren linken Ecke der Karte statt darueber, wo die Spielerkarten links es verdeckten
+    zfIsoRegieHit={x,y,b:w,h,text:(text||"")};
     ctx.fillStyle="rgba(10,12,18,.8)"; zfRundRechteck(x,y,w,h,5); ctx.fill();
     ctx.strokeStyle=k.ansage?"rgba(255,138,122,.65)":"rgba(240,235,220,.25)"; ctx.lineWidth=1; ctx.stroke();
     zeilen.forEach((z,q)=>{ ctx.fillStyle=z[1]; ctx.font=z[2]+ZF_SCHRIFT; ctx.fillText(z[0],x+8,y+15+q*13); });

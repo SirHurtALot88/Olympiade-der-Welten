@@ -578,12 +578,14 @@
       for(let i=0;i<4;i++){ const q=((rennT*1.4+i/4)%1); ctx.fillRect(Math.round(x-(0.2+q*0.45)*fh),Math.round(fy-q*0.12*fh-i*0.02*fh),d,d); } }
     // Etikett genau ueber dem Kopf: die gemessene Oberkante der Figur (zfSpezOben, wie das Dreieck der Spezialisten), alle 0,25 Rechensekunden neu; liegt dort gerade das Dreieck, ein Stueck hoeher
     let st=zfRfR6Kopf.get(u); if(!st||rennT-st.t>0.25||rennT<st.t){ let oben=y+16-(16+36.5)*sk; try{ if(arg)oben=zfSpezOben(arg,y,sk); }catch(err){} st={t:rennT,off:y-oben}; zfRfR6Kopf.set(u,st); }
-    const fs=Math.max(11,Math.round(0.16*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0);
+    let fs=Math.max(11,Math.round(0.16*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0);
     ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
     const pw=sprint||fh<ZF_BZ.wortMinFh?"":zfBzPers(u).wort.toUpperCase();   // B3b: darueber klein die Persoenlichkeit (nicht beim Schlusssprint)
     const w=Math.max(ctx.measureText(txt).width,pw?ctx.measureText(pw).width*0.78:0)+fs*0.9, extra=pw?fs*0.9:0;
     // 16.12.: das Etikett bleibt ganz im Bild (am Bildrand wurde es abgeschnitten, z. B. „RINT“); Ring und Figur bleiben, wo sie sind
-    const xe=Math.max(w/2+2,Math.min(W-w/2-2,x));
+    // HUD-Runde 1 (18.12., Punkt 6): Etiketten liegen nie uebereinander; wer spaeter zeichnet, weicht den schon gemeldeten Rechtecken (zfEtik, 61-06) nach oben oder zur Seite aus (nur Bild)
+    const pl=zfEtikPlatz(Math.max(w/2+2,Math.min(W-w/2-2,x)),w,Math.round(ty-fs*0.62-extra),Math.round(fs*1.24+extra)), xe=Math.max(w/2+2,Math.min(W-w/2-2,x))+pl.dx;
+    ty+=pl.dy; if(ty-fs*0.62-extra<3)ty=3+fs*0.62+extra;   // nie ueber den oberen Bildrand hinaus (sonst abgeschnitten)
     ctx.fillStyle="rgba(12,14,20,0.78)"; ctx.fillRect(Math.round(xe-w/2),Math.round(ty-fs*0.62-extra),Math.round(w),Math.round(fs*1.24+extra));
     ctx.strokeStyle=hex; ctx.lineWidth=1.5; ctx.strokeRect(Math.round(xe-w/2)+0.5,Math.round(ty-fs*0.62-extra)+0.5,Math.round(w),Math.round(fs*1.24+extra));
     ctx.fillStyle=hex; ctx.fillText(txt,xe,ty+1);
@@ -754,14 +756,17 @@
     if(!loest&&!fuehrt)return;
     const fh=52.5*sk, txt=loest?"ABLÖSUNG":"FÜHRT", hex=loest?"#9ad0ff":"#e9eef5";
     let st=zfRfR6Kopf.get(u); if(!st||rennT-st.t>0.25||rennT<st.t){ let oben=y+16-(16+36.5)*sk; try{ if(arg)oben=zfSpezOben(arg,y,sk); }catch(err){} st={t:rennT,off:y-oben}; zfRfR6Kopf.set(u,st); }
-    const fs=Math.max(10,Math.round(0.14*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0);
+    let fs=Math.max(10,Math.round(0.14*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0);
     ctx.save(); ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
     const pw=loest&&fh>=ZF_BZ.wortMinFh?zfBzPers(u).wort.toUpperCase():"";   // B3b: bei der Abloesung darueber klein die Persoenlichkeit
     const w=Math.max(ctx.measureText(txt).width,pw?ctx.measureText(pw).width*0.78:0)+fs*0.9, extra=pw?fs*0.9:0;
-    ctx.globalAlpha=loest?1:0.8; ctx.fillStyle="rgba(12,14,20,0.72)"; ctx.fillRect(Math.round(x-w/2),Math.round(ty-fs*0.62-extra),Math.round(w),Math.round(fs*1.24+extra));
-    ctx.strokeStyle=hex; ctx.lineWidth=1.5; ctx.strokeRect(Math.round(x-w/2)+0.5,Math.round(ty-fs*0.62-extra)+0.5,Math.round(w),Math.round(fs*1.24+extra));
-    ctx.fillStyle=hex; ctx.fillText(txt,x,ty+1);
-    if(pw){ ctx.font="700 "+Math.round(fs*0.78)+"px 'Barlow Condensed',sans-serif"; ctx.fillStyle="#d9dee8"; ctx.fillText(pw,x,ty-fs*0.62-extra+fs*0.55+1); }
+    // HUD-Runde 1 (18.12., Punkt 6): wie beim Etikett des Angriffs (zfRfR6Zeichnen) weicht auch dieses gemeldeten Rechtecken aus (zfEtik)
+    const pl=zfEtikPlatz(Math.max(w/2+2,Math.min(W-w/2-2,x)),w,Math.round(ty-fs*0.62-extra),Math.round(fs*1.24+extra)), xe=Math.max(w/2+2,Math.min(W-w/2-2,x))+pl.dx;
+    ty+=pl.dy; if(ty-fs*0.62-extra<3)ty=3+fs*0.62+extra;   // nie ueber den oberen Bildrand hinaus (sonst abgeschnitten)
+    ctx.globalAlpha=loest?1:0.8; ctx.fillStyle="rgba(12,14,20,0.72)"; ctx.fillRect(Math.round(xe-w/2),Math.round(ty-fs*0.62-extra),Math.round(w),Math.round(fs*1.24+extra));
+    ctx.strokeStyle=hex; ctx.lineWidth=1.5; ctx.strokeRect(Math.round(xe-w/2)+0.5,Math.round(ty-fs*0.62-extra)+0.5,Math.round(w),Math.round(fs*1.24+extra));
+    ctx.fillStyle=hex; ctx.fillText(txt,xe,ty+1);
+    if(pw){ ctx.font="700 "+Math.round(fs*0.78)+"px 'Barlow Condensed',sans-serif"; ctx.fillStyle="#d9dee8"; ctx.fillText(pw,xe,ty-fs*0.62-extra+fs*0.55+1); }
     ctx.restore();
   }
   // Lesesonde (nur Messung und Abnahme): Gruppen, Abstaende, wer fuehrt, wer ablost, Tempofaktoren; schreibt nichts
