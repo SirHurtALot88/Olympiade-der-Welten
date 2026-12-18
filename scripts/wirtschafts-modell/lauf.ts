@@ -2,14 +2,17 @@
  * Aufruf des schnellen Wirtschafts-Modells (Kern: `kern.ts`, Doku: `docs/design/wirtschafts-modell-19-12.md`).
  *
  *   npx tsx scripts/wirtschafts-modell/lauf.ts [--saisons 3] [--faktor 1.0 | --faktoren 1.0,0.82,1.24 | --faktor wuerfel]
- *       [--laeufe 1] [--seed 1] [--vertragsende vk|frei] [--kauf-aufschlag 1.0] [--ohne-mitte] [--out ordner] [--stumm]
+ *       [--laeufe 1] [--seed 1] [--vertragsende vk|frei] [--ki alt|neu] [--preis alt|neu] [--handgeld an|aus] [--pool-preis mw|frei]
+ *       [--kauf-aufschlag 1.0] [--nachfrage-norm 1.0] [--eifer 0.35] [--hebel-topf 1] [--hebel-einnahmen 1] [--hebel-gehalt 1]
+ *       [--ohne-mitte] [--ohne-xlsx] [--out ordner] [--stumm]
  *
- * Schreibt je Lauf nach `<out>/lauf-<seed>/`: `teams-saisons.csv`, `transfers.csv`, `kennzahlen.json`; dazu `<out>/bericht.md`.
+ * Schreibt je Lauf nach `<out>/lauf-<seed>/`: `modell.xlsx`, `teams-saisons.csv`, `transfers.csv`, `entwicklung.csv`, `kennzahlen.json`; dazu `<out>/bericht.md`.
  * Standard fuer `--out`: `outputs/wirtschafts-modell` (nicht im Repo). Ein Lauf mit 3 Saisons dauert wenige Sekunden.
  */
 import fs from "node:fs";
 import path from "node:path";
 
+import { schreibeLauf } from "./ausgabe";
 import { erzeugeWelt, fuehreLaufAus, kennzahlen, ladeRohdaten, startStand, STANDARD, type Kennzahlen, type ModellParameter, type Vertragsende } from "./kern";
 
 function arg(name: string): string | null {
@@ -17,13 +20,6 @@ function arg(name: string): string | null {
   return i >= 0 ? (process.argv[i + 1] ?? null) : null;
 }
 const hat = (name: string) => process.argv.includes(name);
-
-function csv(zeilen: Array<Record<string, unknown>>): string {
-  if (zeilen.length === 0) return "";
-  const kopf = Object.keys(zeilen[0]!);
-  const wert = (v: unknown) => (v == null ? "" : typeof v === "string" && /[",;\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : String(v));
-  return [kopf.join(","), ...zeilen.map((z) => kopf.map((k) => wert(z[k])).join(","))].join("\n") + "\n";
-}
 
 const f = arg("--faktor");
 const fs2 = arg("--faktoren");
@@ -45,15 +41,20 @@ for (let i = 0; i < laeufe; i += 1) {
     vertragsende: ve,
     kaufAufschlag: Number(arg("--kauf-aufschlag") ?? STANDARD.kaufAufschlag),
     mitteFenster: !hat("--ohne-mitte"),
+    ki: (arg("--ki") ?? STANDARD.ki) as ModellParameter["ki"],
+    preis: (arg("--preis") ?? STANDARD.preis) as ModellParameter["preis"],
+    poolPreis: (arg("--pool-preis") ?? STANDARD.poolPreis) as ModellParameter["poolPreis"],
+    handgeld: arg("--handgeld") ? arg("--handgeld") === "an" : STANDARD.handgeld,
+    nachfrageNorm: Number(arg("--nachfrage-norm") ?? STANDARD.nachfrageNorm),
+    eifer: Number(arg("--eifer") ?? STANDARD.eifer),
+    hebelTopf: Number(arg("--hebel-topf") ?? STANDARD.hebelTopf),
+    hebelEinnahmen: Number(arg("--hebel-einnahmen") ?? STANDARD.hebelEinnahmen),
+    hebelGehalt: Number(arg("--hebel-gehalt") ?? STANDARD.hebelGehalt),
   };
   const w = fuehreLaufAus(p, roh);
   const k = kennzahlen(w);
   alle.push({ seed: p.seed, k });
-  const ordner = path.join(ausgabe, `lauf-${p.seed}`);
-  fs.mkdirSync(ordner, { recursive: true });
-  fs.writeFileSync(path.join(ordner, "teams-saisons.csv"), csv(w.saisonZeilen));
-  fs.writeFileSync(path.join(ordner, "transfers.csv"), csv(w.transfers));
-  fs.writeFileSync(path.join(ordner, "kennzahlen.json"), JSON.stringify({ parameter: p, kennzahlen: k }, null, 2));
+  schreibeLauf(path.join(ausgabe, `lauf-${p.seed}`), w, k, p, !hat("--ohne-xlsx"));
   if (!hat("--stumm") && i === 0) {
     const s = startStand(erzeugeWelt(p, roh));
     console.log(`Start nach Draft (Mittel je Team): Kader ${s.kader.toFixed(1)}, Kasse ${s.kasse.toFixed(1)}, Gehalt ${s.gehalt.toFixed(1)}, Kader-MW ${s.kaderMw.toFixed(1)}, Staerke ${s.staerke.toFixed(1)}  (Live-Abbild CF1: 13,7 / 62 / 75,6 / 280)`);

@@ -79,3 +79,61 @@ Siehe `/mnt/project-files/wirtschafts-modell/probe-3-saisons-faktor-1/bericht.md
 3. **Schatten-Ligen:** schlanke Bilanz je Kontinent nach `gesamtkonzept.md` Abschnitt 11a; Ampel-Auswertung je Saison.
 4. **xlsx-Ausgabe** und Szenario-Datei für mehrere Faktor-Reihen auf einmal.
 5. **Eichung am echten Lauf** (nur nach Chris' Ja).
+
+---
+
+# Version 2 (19.12.): KI-Verhalten, Angebotspreis, Entwicklung, xlsx
+
+Auftrag Chris, 18.12.: das ablösefreie Vertragsende neu rechnen, das KI-Verhalten nachziehen, den Angebotspreis aus `gesamtkonzept.md` (Abschnitte 8, 8a, 8c) einbauen, Entwicklung und Training mitverfolgen, Ausgabe als xlsx. **Nur Werkzeug, keine Spielwirkung.** Alle Zahlen sind Modellzahlen, keine Messung am Spiel.
+
+## Neue Schalter (Standard = Verhalten von Version 1)
+
+| Schalter | Werte | Wirkung |
+|---|---|---|
+| `--ki` | `alt` / `neu` | `neu`: im letzten Vertragsjahr früh entscheiden (Kern 95 % verlängern, übrige je nach Kaderlage, sonst **listen**), Kader 13 bis 15, ab 15 die Schwächsten listen, **Sparzwang** bei Verlust oder Schulden (teuerster Nicht-Top-6 auf die Liste, Verlängern kaum), sparsames Auffüllen auf 13 (halbe Rücklage bleibt, Preis zählt) |
+| `--preis` | `alt` / `neu` | `neu`: **Richtpreis** = MW × Bracket-Faktor (echte Funktion) × Nachfrage (0,9 bis 1,4 nach Zahl der Bieter) × Vertragsfaktor (0 / 10 / 20 / 40 / 60 Spieltage = 0 / 0,35 / 0,55 / 0,85 / 1,00) × Wechselwunsch (0,75) × Verfügbarkeit (gelistet −5 %, nicht gelistet +20 bis +40 % nach Bedeutung); Untergrenzen 0,5 × MW (ab 2 Saisons Rest) bzw. 0,1 × MW, 35 % der Restgehälter, Deckel 2,0 × MW. **Käufer-Gebot:** Nutzen N (Lücke zum 8. Spieler, Fit, Ehrgeiz), Zahlungsbereitschaft ZB = N mit **Ersatz-Deckel** (bester Ersatz ab 80 % Nutzen: Preis + 0,5 × Mehrwert), Stufen-Deckel (1,5 / 1,8 / 2,5 × MW), Budget aus Kasse minus Rücklage mal Vorstandsquote; Gebot = Richtpreis + Eifer (0,35) × (ZB − Richtpreis), im Wettstreit knapp über dem Zweitgebot; höchstens 2 Gebote je Team und Fenster. Geld wandert **zwischen den Teams** (kein Markt als Geldquelle) |
+| `--handgeld` | `an` / `aus` | einmalig bei jeder Verpflichtung von außen: Reserve bis Depth 0 %, Core 20 %, Star 40 %, Superstar 60 % des Jahresgehalts (Klasse aus den MW-Stufen genähert) |
+| `--pool-preis` | `mw` / `frei` | freie Spieler ohne Vertragsende-Herkunft zu Marktwert (heute) oder ablösefrei |
+| `--nachfrage-norm`, `--eifer` | Zahl | Normierung der Nachfrage, Eifer ohne Konkurrenz |
+| `--hebel-topf`, `--hebel-einnahmen`, `--hebel-gehalt` | Zahl | Ausgleichs-Hebel (Standard 1): Sponsor-Topf, Ticket- und Marketing-Grundwert, Gehaltsforderung |
+
+**Draft-Vorrecht (Konzept 7.1, Chris: Variante B)** ist immer an, wenn das Vertragsende ablösefrei ist: Wer den ersten Draft-Vertrag nicht verlängert, bringt den Verkaufswert; jeder spätere Vertrag endet ablösefrei. Ablösefreie Spieler kosten nur Handgeld und Gehalt (Marker am Spieler).
+
+## Korrekturen am Kern gegenüber Version 1 (Zahlen der alten Läufe sind dadurch nicht mehr gleich)
+
+1. **Verlängerte Verträge liefen ein Jahr zu kurz** (die neue Laufzeit wurde sofort wieder um 1 gekürzt). Jetzt: erst die laufenden Verträge kürzen, dann verlängern.
+2. **Gehalt je Spieltag aus dem aktuellen Kader** statt aus dem Stand zum Saisonbeginn: Wechsel in der Saisonmitte wirken ab dann (Käufer zahlt, Verkäufer spart).
+3. **Verlängerte Spieler bekommen das Gehalt nach der Entwicklung auf den neuen Marktwert gesetzt.**
+4. Alt-Lauf bei Faktor 1,0 jetzt −0,3 / −0,5 % je Saison (vorher −0,6 %), sonst gleiche Aussage.
+
+## Entwicklung und Training im Modell
+
+Je Saison und Spieler im Kader wird protokolliert: Rating vor und nach, Netto-Summe der zwölf Attribute, Marktwert vor und nach, MVS. Kennzahlen je Saison: Liga-Schnitt Netto, Streuung, 90. Perzentil, Spitze, Mittel der besten 10, Zahl über +15 und unter −15. **Grenze (ehrlich):** Die Entwicklung im Modell ist die Verteilung 10 / 20 / 40 / 20 / 10 mit Bezug zur Leistung. Die echte Trainingsrechnung (Trainingsplan, Intensität, Ziel-Disziplin, Vorlieben, Korridor-Stempel `entwicklungsRegel` neu5) ist **nicht** drin; der Liga-Schnitt ist deshalb im Modell etwa 0 per Bauart und sagt nichts über das Spiel (das ist die Stelle für Schritt 3 unten).
+
+## Ausgabe
+
+- `lauf.ts`: je Lauf `modell.xlsx` (Blätter Parameter, Liga je Saison, Team je Saison, Transfers, Entwicklung) plus CSV und `kennzahlen.json`. `xlsx.ts` ist ein eigener, abhängigkeitsfreier Schreiber (Test `tests/wirtschafts-xlsx.test.ts`).
+- `szenarien.ts` (`--satz probe|hebel|lang`): Szenarien × Faktoren × Läufe, gemittelt, gegen **Zielbänder** geprüft, als `bericht.md`, `szenarien.xlsx`, `szenarien.json`. Rechenzeit 10 Läufe × 12 Zeilen etwa 16 Sekunden.
+
+## Zielbänder (Vorschlag, Chris prüft die Ziele, nicht jeden Lauf)
+
+Liga-Vermögen je Saison bei 1,0 zwischen −2 und +1 %, bei 0,82 zwischen −6 und −1 %, bei 1,24 zwischen +1 und +6 %; Teams im Notkredit höchstens 4 von 40 (bei 0,82 höchstens 10); Kasse Median mindestens 15 C; höchstens 4 Teams außerhalb von 13 bis 15 Spielern; Ablöse ÷ Marktwert 0,90 bis 1,30; mindestens 90 % der Mittelfeld-Ablösen zwischen 0,6 und 1,5 × MW; Liga-Schnitt Netto-Entwicklung −1 bis +1, kein Spieler über +20. (Konzept 8c nennt zusätzlich Ablöse ÷ Richtpreis 1,05 bis 1,20 und Gelegenheitskäufe höchstens 25 %; Letztere sind nicht abgebildet.)
+
+## Befunde (Modell, 10 Läufe, 3 Saisons; Zahlen in `/mnt/project-files/wirtschafts-modell/v2/`)
+
+Siehe `zusammenfassung.md` dort. Kurz: Das ablösefreie Vertragsende verschiebt die Kassen dauerhaft nach unten, die neue KI fängt den Einbruch nur zum Teil ab, und der neue Angebotsmarkt zwischen den Teams bleibt im Modell fast leer.
+
+## Grenzen von Version 2
+
+- **Die KI sieht im Modell alles** (kein Nebel, kein Wissensgrad, keine Zusage-Entscheidung des Spielers, kein Verhandeln in Runden, keine Gelegenheitskäufe). Gebote sind die Näherung aus Abschnitt 8c, nicht die echte `buyUtility`.
+- **Vermögen** zählt Kasse minus Schuld plus Kader-MW **nach** den Vertragsenden und **vor** dem Auffüllen; Massenabläufe (alle Draft-Verträge enden nach Saison 1) drücken den Wert dort kurzzeitig. Für die Geldmenge zählen Kasse Σ und Schuld Σ.
+- Nach Saison 1 laufen **alle** Draft-Verträge zugleich aus (Draft-Laufzeit 1). Der Übergang Saison 1 auf 2 ist darum der schärfste Punkt und prägt die ersten Zahlen.
+- Kader der Alt-Variante schrumpft auf etwa 12 (Näherung der Kaufregel, siehe Abschnitt 8); die neue KI hält 13.
+- Keine Schatten-Ligen, keine Verhandlungsrunden, kein Scouting-Nebel, keine echte Trainingsrechnung, keine Gebäude.
+
+## Nächste Schritte (nach Chris' OK)
+
+1. Hebel wählen (siehe Zusammenfassung) und im Modell nachmessen, danach **ein** echter Lauf auf einer Kopie als Gegenprobe.
+2. Angebotsmarkt belebbar machen: Er braucht Geld und Kaderluft. Erst die Geldmenge klären, dann Nachfrage und Eifer feinstellen.
+3. **Eigener Abschnitt „Entwicklung und Training“:** die echte Rechnung (`prognose-entwicklung`, Korridor neu5) ans Modell hängen, Talente mit Potenzial und Scouting-Spanne, Trainingsziel je Spieler, Top-Zuwächse über Saisons, Tracking von Stats je Spieler.
+4. Schatten-Ligen und internationale Angebote als schlanke Bilanz je Kontinent (Konzept 11a).
