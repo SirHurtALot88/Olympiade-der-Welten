@@ -64,6 +64,13 @@
 .oly-hud-erlebnis .mass.misch .mk{background:linear-gradient(90deg,var(--gold) 50%,var(--creme) 50%)}
 .oly-hud-erlebnis .mass .sp{flex:1}
 .oly-hud-erlebnis .mass .e1{color:var(--leise)}
+/* Hover-Erklaerung (Showcase-Doppelbuehne, S2): Etikett und Stand tragen ihre Erklaerung als Hover im Bild statt als offenen Text; das Band darf dafuer nicht beschneiden */
+.oly-hud-erlebnis .sb.hoverfrei{overflow:visible}
+.oly-hud-erlebnis .hov{position:relative;cursor:help;outline:none}
+.oly-hud-erlebnis .hov.mkw{display:flex;align-items:center}
+.oly-hud-erlebnis .hov::after{content:attr(data-hover);display:none;position:absolute;left:0;top:calc(100% + .45*var(--r));z-index:40;width:calc(40*var(--r));padding:calc(.6*var(--r)) calc(.8*var(--r));white-space:normal;text-transform:none;letter-spacing:0;font-weight:500;font-size:calc(.86*var(--r));line-height:1.3;color:var(--tinte);background:rgba(10,12,18,.97);border:1px solid var(--linie);border-radius:calc(.3*var(--r));box-shadow:0 calc(.5*var(--r)) calc(1.4*var(--r)) rgba(0,0,0,.6);pointer-events:none}
+.oly-hud-erlebnis .hov.rechts::after{left:auto;right:0}
+.oly-hud-erlebnis .hov:hover::after,.oly-hud-erlebnis .hov:focus-visible::after{display:block}
 .oly-hud-erlebnis .mass .e1 b{color:var(--creme);font-size:calc(1.1*var(--r));margin-left:calc(.3*var(--r))}
 /* Replay ohne Ablage (06.12., docs/design/replay-gebucht-06-12.md): ehrlicher Hinweis statt gebuchter Zahl neben anderem Spiel. */
 .oly-hud-erlebnis .mass .e1.replay-heute{color:var(--acht);font-weight:600}

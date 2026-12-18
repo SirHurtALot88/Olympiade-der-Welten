@@ -2379,9 +2379,16 @@
   // oder gar kein groesse-Feld bei den paar Diagnose-Aufrufen wie renderProbe) faellt auf
   // 1.0 zurueck — nicht auf die formal bei Skala 5 errechenete 1,022, sondern exakt 1.0,
   // "normalgross", wie Chris es fuer den Default vorgegeben hat.
+  // STAERKERE SPREIZUNG (18.12., Chris: "die Differenzen bei Groessen mehr hervorstechen,
+  // Groesse 5 = Faktor 1"). Nur Anzeige. Stuetzwerte je Groesse 1..10, dazwischen linear.
+  // Rueckweg: window.__olyFigurGroesse="alt" VOR dem Laden (oder zur Laufzeit) -> alte
+  // gerade Kurve 0,8..1,3.
+  const GROESSE_KURVE_NEU=[0.40,0.60,0.75,0.85,1.00,1.15,1.25,1.40,1.60,1.80];
   function groesseFaktor(g){
     if(typeof g!=="number"||!Number.isFinite(g))return 1;
-    return 0.8+(g-1)/9*0.5;
+    if(window.__olyFigurGroesse==="alt")return 0.8+(g-1)/9*0.5;
+    const x=Math.min(10,Math.max(1,g))-1, i=Math.min(8,Math.floor(x)), t=x-i;
+    return GROESSE_KURVE_NEU[i]+(GROESSE_KURVE_NEU[i+1]-GROESSE_KURVE_NEU[i])*t;
   }
 
   // ============== WARUM DER FAKTOR ALLEIN NICHT REICHT ==============

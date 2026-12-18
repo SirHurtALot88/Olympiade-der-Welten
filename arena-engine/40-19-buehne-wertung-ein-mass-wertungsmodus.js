@@ -101,6 +101,8 @@
       const a=wmDuellTeamScore(art,0,!done),b=wmDuellTeamScore(art,1,!done);
       return {a,b,text:a+" : "+b,einheit:art.tennis?"Punkte":"Treffer"};
     }
+    // SHOWCASE DOPPELBUEHNE (S2): Solo-Duelle = je Runde der Sieger der Publikum-Gunst (showcaseDoppelStand), nicht Platz gegen Platz nach Punkten.
+    if(art.showcase&&showcaseDoppelAktiv()){ const ds=showcaseDoppelStand("solo"); return {a:ds.a,b:ds.b,text:ds.text,einheit:null,paare:ds.paare}; }
     const w=(s)=>TEILNEHMER.filter(u=>u.side===s).map(u=>Math.round(u.summe||0));
     const p=wmSoloPaarung(w(0),w(1),!done);
     return {a:p.seiten[0],b:p.seiten[1],text:fmtBrettpunkte(p.seiten[0])+" : "+fmtBrettpunkte(p.seiten[1]),einheit:null,paare:p.paare};
@@ -260,7 +262,7 @@
     } else if(!art.heben&&!art.gauntlet){
       // Auftritt-Buehnen: Seitenstand = Summe der Auftrittswerte, dieselbe Zahl wie
       // spieleBuehneAuftritt()/updateHudBuehne().
-      diag.seiten=[0,1].map(s=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0));
+      diag.seiten=[0,1].map(s=>art.showcase?showcaseSeitenSumme(s):TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0));
     }
     // WETTESSEN-MAUER (K1/K2): je Esser Haltung, Quelle, Mauer-Minute und Kapazitaet. Mit
     // `evLaeufe` zusaetzlich die ERWARTETE Summe je Haltung ueber feste, private Zufallsstroeme
