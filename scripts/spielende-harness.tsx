@@ -9,6 +9,7 @@ import { createRoot } from "react-dom/client";
 import "@/app/foundation/battle-arena/arena-hud-erlebnis.css";
 import { BlattLeistungLive } from "@/app/foundation/battle-arena/ArenaOverlayBlaetter";
 import ArenaSpielende, { SpielendeWeiterKnopf, type SpielendeSpieler } from "@/app/foundation/battle-arena/ArenaSpielende";
+import type { GrundRoh } from "@/lib/foundation/battle-arena/arena-spielende-gruende";
 import type { LiveGruppe, LiveSpieltag, LiveZeile } from "@/lib/foundation/battle-arena/arena-overlay-live";
 
 type Daten = {
@@ -72,6 +73,19 @@ if (istKlettern) {
   spieler.forEach((x, i) => {
     const [g, b, z, sch, o] = teamBeispiel[i % 6]!;
     x.team = g || b ? { gegeben: g, bekommen: b, gezogen: z, geschoben: sch, opferSek: o, gespartSek: g * 0.4 } : null;
+  });
+}
+if (variante === "gruende") {
+  // ?v=gruende (18.12.): alle exakt sichtbar, Beispiel-Gruende je Spieler (Verletzung, Form, Kapitaen, Rolle) und Duelle mit echten Namen
+  spieler.forEach((x, i) => {
+    if (x.nebel) x.nebel = { ...x.nebel, exakt: true, von: x.nebel.mitte, bis: x.nebel.mitte };
+    const m: GrundRoh[] = [
+      { verletzt: true, kapitaen: null, formPct: null, rollePct: null },
+      { verletzt: false, kapitaen: 2.4, formPct: -7.6, rollePct: null },
+      { verletzt: false, kapitaen: null, formPct: 6, rollePct: -4 },
+      { verletzt: true, kapitaen: 1.8, formPct: -9, rollePct: 3 },
+    ];
+    x.gruende = i % 3 === 2 ? null : m[i % 4]!;
   });
 }
 if (variante === "erwartung") {
@@ -167,7 +181,9 @@ const kontext = {
   gebuchtePp: {},
 };
 
-const duelle = istPod
+const duelle = variante === "gruende"
+  ? [0, 1, 2, 3, 4, 5].map((n) => ({ brett: n + 1, a: [spieler.filter((x) => x.seite === 0)[n]!.n], b: [spieler.filter((x) => x.seite === 1)[n]!.n], status: "fertig" as const, dran: false, stand: [1, 2] as [number, number], punkte: 0 }))
+  : istPod
   ? null
   : [1, 2, 3].map((n) => ({ brett: n, a: ["A"], b: ["B"], status: "fertig" as const, dran: false, stand: [n % 2 ? 2 : 1, n % 2 ? 1 : 2] as [number, number], punkte: n % 2 ? 1 : 0 }));
 

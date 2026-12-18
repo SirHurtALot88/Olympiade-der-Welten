@@ -2376,6 +2376,37 @@ export type LoanRecord = {
   ratenRest?: { zins: number; tilgung: number };
 };
 
+/**
+ * Eine Kreditanfrage eines KI-Teams an ein MENSCHLICHES Team (18.12., Chris: „andere teams koennen ja auch beim spieler kredite anfordern,
+ * wenn er ablehnt nehmen sie ihn woanders auf"). Steht im Spielstand, das Postfach des Gebers liest sie von dort.
+ * `offen` = wartet auf den Menschen; sonst ist sie beantwortet oder abgelaufen und sagt im Ergebnis, wo das Geld am Ende herkam.
+ */
+export type KiKreditAnfrageStatus = "offen" | "angenommen" | "abgelehnt" | "verfallen";
+export type KiKreditAnfrageRecord = {
+  anfrageId: string;
+  seasonId: string;
+  /** Spieltag, an dem sie gestellt wurde; mit dem Abschluss dieses Spieltags verfaellt eine unbeantwortete Anfrage. */
+  matchdayId: string | null;
+  borrowerTeamId: string;
+  lenderTeamId: string;
+  principal: number;
+  termSeasons: number;
+  interestRatePerSeason: number;
+  installmentPerSeason: number;
+  rateJeSpieltag?: number;
+  gesamtZinsen: number;
+  /** Satz und Gesamtzinsen des besten anderen Angebots zum Zeitpunkt der Anfrage (der Grund, warum es sich fuer die KI lohnt). */
+  andererSatz: number;
+  andereZinsen: number;
+  status: KiKreditAnfrageStatus;
+  erstelltAm: string;
+  beantwortetAm?: string;
+  /** Was am Ende daraus wurde: Kredit beim Menschen, Kredit woanders (`anderswoVon`), Bedarf weggefallen oder nicht moeglich. */
+  ergebnis?: "mensch" | "anderswo" | "bedarf_entfallen" | "nicht_moeglich";
+  loanId?: string;
+  anderswoVon?: string;
+};
+
 export type LoanApplyLogRecord = {
   seasonId: string; // Saison, in der die Rate verbucht wurde
   loanId: string;
@@ -4778,6 +4809,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_KREDIT_ANFRAGE (18.12., lib/resolve/ki-kredit-anfrage.ts): Wechselliste der laufenden Saison. */
+  kiKreditAnfrage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCHUB_DUELL_REGEL (18.12., lib/resolve/schub-duell-regel.ts): Wechselliste der laufenden Saison (Standard alt = aus). */
   schubDuellRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KAMPF_LEICHT (16.12., lib/resolve/kampf-leicht.ts): Wechselliste der laufenden Saison. */
@@ -5120,6 +5153,8 @@ export type SeasonState = {
   loans?: LoanRecord[];
   loanApplyLogs?: LoanApplyLogRecord[]; // Idempotenz-Log analog objectiveRewardApplyLogs
   loanOriginationLogs?: LoanOriginationLogRecord[]; // Ledger für Kredit-Auszahlung (Origination), siehe T-016
+  /** KI-KREDITANFRAGEN an menschliche Teams (18.12., lib/ai/ki-kredit-anfrage.ts); nur mit Stempel `kiKreditAnfrage` „neu“. */
+  kiKreditAnfragen?: KiKreditAnfrageRecord[];
   scoutingWatchlist?: ScoutingWatchlistEntry[];
   scoutIntelByTeamId?: Record<string, PlayerScoutIntelRecord[]>;
   /** SCOUTING-AUFTRÄGE (13.12.): Aufträge, Funde und Gebühren je Team; nur mit Stempel `scoutAuftragRegel` „neu“. */

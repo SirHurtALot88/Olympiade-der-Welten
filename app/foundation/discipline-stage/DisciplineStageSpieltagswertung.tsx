@@ -532,7 +532,7 @@ export default function DisciplineStageSpieltagswertung(props: DisciplineStageSp
   const mitLiga = hatLigaTrennung(alleZeilen);
   const gruppeDa = findeEigeneGruppe(alleZeilen, ownTeamId) != null;
   const hatMenschen = alleZeilen.some((z) => z.mensch != null);
-  const filter = filterWahl ?? startFilter(alleZeilen);
+  const filter = filterWahl ?? startFilter(alleZeilen, ownTeamId);
   const zeilen = useMemo(
     () => sortiereWertungsZeilen(filtereWertungsZeilen(alleZeilen, filter, ownTeamId), sortierung, umgekehrt),
     [alleZeilen, filter, ownTeamId, sortierung, umgekehrt],
@@ -670,6 +670,7 @@ export default function DisciplineStageSpieltagswertung(props: DisciplineStageSp
                       <span className="sr t">
                         <i>{z.vorRang != null ? `${z.vorRang}.` : "–"}</i>→
                         {gesperrt ? <Icon name="schloss" /> : <b>{z.nachRang != null ? `${z.nachRang}.` : "–"}</b>}
+                        {gesperrt ? null : <Bewegung wert={z.bewegung} />}
                       </span>
                     </button>
                   ))}

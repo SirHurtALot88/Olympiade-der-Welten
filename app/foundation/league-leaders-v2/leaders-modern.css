@@ -61,8 +61,10 @@
 /* Zeilen-Raster */
 .ld-tl { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
 .ld-th, .ld-tz { display: grid; gap: 0.6em; align-items: center; padding: 0 0.75em; width: 100%; }
-.ld-th { flex: none; position: sticky; top: 0; z-index: 5; height: 2.1em; background: var(--bc-flaeche-2); border-bottom: 1px solid var(--bc-linie); font-size: 0.74em; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bc-stumm); font-weight: 600; }
-.ld-th button { display: inline-flex; align-items: center; gap: 0.25em; letter-spacing: inherit; text-transform: inherit; font-weight: inherit; color: inherit; white-space: nowrap; height: 100%; background: none; border: 0; padding: 0; cursor: pointer; font-family: inherit; font-size: inherit; text-align: inherit; }
+.ld-th { flex: none; position: sticky; top: 0; z-index: 5; height: 1.55em; background: var(--bc-flaeche-2); border-bottom: 1px solid var(--bc-linie); text-transform: uppercase; color: var(--bc-stumm); font-weight: 600; }
+.ld-th button { display: inline-flex; align-items: center; gap: 0.25em; letter-spacing: 0.1em; text-transform: inherit; font-weight: inherit; color: inherit; white-space: nowrap; height: 100%; background: none; border: 0; padding: 0; cursor: pointer; font-family: inherit; font-size: 0.74em; text-align: inherit; }
+/* Die Spaltenbreiten stehen in em: die Kopfzeile darf deshalb keine eigene Schriftgröße haben, sonst ist jede Spalte schmaler als in den Zeilen (Chris, 17.12., POW/SPE/MEN/SOC verschoben). */
+.ld-th > span { font-size: 0.74em; letter-spacing: 0.1em; }
 .ld-th button:hover { color: var(--bc-tinte); }
 .ld-th button.so { color: var(--bc-gold); }
 .ld-th button .pf { font-size: 0.9em; opacity: 0; }
@@ -104,8 +106,8 @@
 
 /* Matrix */
 .ld-mx .ld-th, .ld-mx .ld-tz { grid-template-columns: 2.5em minmax(8.5em, 1.5fr) repeat(5, minmax(2.5em, 1fr)) repeat(20, minmax(1.9em, 1fr)); gap: 0.22em; padding: 0 0.6em; }
-.ld-mx .ld-th { height: 3.5em; align-items: end; padding-bottom: 0.3em; font-size: 0.72em; }
-.ld-mx .ld-th button { flex-direction: column; gap: 0.1em; justify-content: flex-end; width: 100%; height: auto; border-top: 3px solid var(--kc, transparent); padding-top: 0.25em; border-radius: 2px; }
+.ld-mx .ld-th { height: 2.52em; align-items: end; padding-bottom: 0.22em; }
+.ld-mx .ld-th button { font-size: 0.72em; flex-direction: column; gap: 0.1em; justify-content: flex-end; width: 100%; height: auto; border-top: 3px solid var(--kc, transparent); padding-top: 0.25em; border-radius: 2px; }
 .ld-mx .ld-th button img { width: 2em; height: 2em; object-fit: contain; }
 .ld-mx .ld-th button .pf { line-height: 0.6; }
 .ld-mx .ld-th button.tm { flex-direction: row; justify-content: flex-start; border: 0; }

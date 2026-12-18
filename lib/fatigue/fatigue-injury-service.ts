@@ -1369,6 +1369,20 @@ function stelleVerletzungsstatusVorDemSpieltagHer(
 }
 
 /**
+ * Verfuegbarkeits-Sicht fuer einen schon KOMPLETT GEBUCHTEN Spieltag (18.12., Spieltag 9: ein KI-Team mit 10 von 10 spielfaehigen Spielern
+ * galt nach der Buchung als „4 von 5 Hockeyspielern“). Der abschliessende Commit stellt eine Sperre, die bis zu diesem Spieltag lief, auf
+ * "recovering"; ein Rueckblick auf den gebuchten Spieltag (Vorschau, Bereitschaft) zaehlte den Gesperrten deshalb als verfuegbar und
+ * verlangte eine Aufstellung, die es nie geben konnte. Hier: der Stand VOR dem Commit (wie in `ermittleVerletzungsgesperrteAmSpieltag`).
+ * Offener oder nur halb gebuchter Spieltag: der Spielstand bleibt unveraendert.
+ */
+export function mitVerletzungsstandVorGebuchtemSpieltag(gameState: GameState, matchdayId: string | null | undefined): GameState {
+  if (!matchdayId || !gameState.seasonState?.playerAvailabilityState?.length) return gameState;
+  if (!isMatchdayFullyCommitted(gameState, matchdayId)) return gameState;
+  const hergestellt = stelleVerletzungsstatusVorDemSpieltagHer(gameState.seasonState.playerAvailabilityState, matchdayId);
+  return { ...gameState, seasonState: { ...gameState.seasonState, playerAvailabilityState: hergestellt } };
+}
+
+/**
  * `teamId::playerId` aller Spieler, die an `matchdayId` wegen einer Verletzung aus einem VORSPIELTAG
  * gesperrt sind. Wer sich AN diesem Spieltag verletzt, gehoert nicht dazu (er ist gelaufen). Stabil
  * ueber D1-Teil-Commit und Abschluss-Commit (s. `stelleVerletzungsstatusVorDemSpieltagHer`). Liest nur
