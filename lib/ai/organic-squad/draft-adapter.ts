@@ -10,6 +10,7 @@
  * time and are refined in P3 — the P2 goal is the emergent buy/stop/coverage behaviour, not exact cash.
  */
 
+import { kiDraftKleinBudgetFuer } from "@/lib/resolve/ki-draft-klein-budget";
 import { baueStoryKontext, ladeSpielerOptik, storyAktiv, storyDelta } from "@/lib/ai/organic-squad/draft-story";
 import { projectCashFlow } from "@/lib/ai/organic-squad/cash-flow-forecast";
 import { classifyCompositionLane, deriveCompositionCounts } from "@/lib/ai/organic-squad/composition-plan";
@@ -750,6 +751,8 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     kaufGrenze: kaufRahmenFuerPlan.gedeckelt ? kaufRahmenFuerPlan.grenzeFuer : undefined,
     // Feinschliff (19.11.): Notruecklage nur, wenn der Vorstand deckelt (ab Saison 2); der Builder liest sie nur mit Kaderplan.
     notruecklage: vorstand.gedeckelt ? vorstand.kaderpflicht?.notruecklage : undefined,
+    // Stempel `kiDraftKleinBudget`: nur im Draft (Saat gesetzt), sonst undefined => bit-gleich zu vorher.
+    kleinBudgetPlan: input.draftSeed && kiDraftKleinBudgetFuer(input.gameState) === "neu" ? true : undefined,
   });
 
   let optEntscheidung: KaderplanOptEntscheidung | undefined;
