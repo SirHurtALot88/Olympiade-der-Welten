@@ -1432,13 +1432,13 @@ export default function EinsatzlisteModern(props: Props) {
                 type="button"
                 className="elm-slot__tipp"
                 disabled={!kannBedienen}
-                data-bc-tip={bester.fitDetail}
+                data-bc-tip={`Beste Besetzung: ${bester.name} ${f1(bester.projectedScore)}. ${bester.fitDetail}`}
                 onClick={(event) => {
                   event.stopPropagation();
                   onAssignPlayer(slot.key, bester.activePlayerId);
                 }}
               >
-                Beste: <b>{bester.name}</b> {f1(bester.projectedScore)}
+                <span className="elm-slot__tz bc-t">{f1(bester.projectedScore)}</span> <b>{bester.name}</b>
               </button>
             ) : (
               <span className="elm-slot__tipp">Kein Spieler mit Wert</span>
