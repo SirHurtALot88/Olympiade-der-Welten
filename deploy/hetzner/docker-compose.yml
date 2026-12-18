@@ -388,6 +388,8 @@ services:
       BILLBEE_API_KEY: ${BILLBEE_API_KEY:-}
       BILLBEE_USER: ${BILLBEE_USER:-}
       BILLBEE_PASSWORD: ${BILLBEE_PASSWORD:-}
+      # Game Ranking, Koop-Abend (optional): Steam-Web-API-Schluessel (https://steamcommunity.com/dev/apikey), Wert aus .env.
+      STEAM_WEB_API_KEY: ${STEAM_WEB_API_KEY:-}
     volumes:
       - lec-data:/app/data
     expose:
