@@ -62,6 +62,7 @@ import { formkartenRegelFuer } from "@/lib/resolve/formkarten-regel";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { spielerBeziehungenRegelFuer } from "@/lib/resolve/spieler-beziehungen-regel";
 import { juryRegelFuer } from "@/lib/resolve/jury-regel";
+import { schubDuellRegelFuer } from "@/lib/resolve/schub-duell-regel";
 import { formkartenStaerkeFuer } from "@/lib/resolve/formkarten-staerke";
 import { schiriRegelFuer } from "@/lib/resolve/schiri-regel";
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
@@ -235,6 +236,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kiMindestkader", "kiMindestkader", kiMindestkaderFuer(gs, md)),
     z("spielerBeziehungenRegel", "spielerBeziehungenRegel", spielerBeziehungenRegelFuer(gs, md)),
     z("juryRegel", "juryRegel", juryRegelFuer(gs, md)),
+    z("schubDuellRegel", "schubDuellRegel", schubDuellRegelFuer(gs, md)),
     z("formkartenStaerke", "formkartenStaerke", formkartenStaerkeFuer(gs, md)),
     z("schiriRegel", "schiriRegel", schiriRegelFuer(gs, md)),
     z("persoenlichkeitsRegel", "persoenlichkeitsRegel", persoenlichkeitsRegelFuer(gs, md)),
