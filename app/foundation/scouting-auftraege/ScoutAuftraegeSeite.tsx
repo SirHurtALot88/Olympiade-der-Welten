@@ -120,6 +120,8 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
 
   const modell = useMemo(() => (teamId ? baueScoutAuftraegeAnsicht(gameState, teamId) : null), [gameState, teamId]);
 
+  const stufenSchwellen = useMemo(() => ligaStufenSchwellenFuerMarkt(gameState.players, gameState.disciplines.map((d) => d.id)), [gameState.players, gameState.disciplines]);
+
   if (!teamId || !modell) {
     return (
       <section className="bc scm sau" data-testid="scout-auftraege">
@@ -139,7 +141,6 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
   }
 
   const karten = modell.karten;
-  const stufenSchwellen = useMemo(() => ligaStufenSchwellenFuerMarkt(gameState.players, gameState.disciplines.map((d) => d.id)), [gameState.players, gameState.disciplines]);
   const aktuelleKarte: ScoutAuftragKarte | null = karten.find((k) => k.id === gewaehlterAuftrag) ?? karten[0] ?? null;
   const alleFunde = aktuelleKarte ? [...aktuelleKarte.funde, ...aktuelleKarte.knapp, ...modell.kurzberichte] : [];
   const aktuellerFund = alleFunde.find((z) => z.playerId === gewaehlterFund) ?? aktuelleKarte?.funde[0] ?? aktuelleKarte?.knapp[0] ?? null;
