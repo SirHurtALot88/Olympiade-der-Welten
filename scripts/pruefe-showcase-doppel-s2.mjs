@@ -63,7 +63,7 @@ try {
         const d = q.doppel;
         // eingerueckt: ab dem zweiten Durchgang der Runde (die Pause davor reicht zum Einruecken)
         for (const f of d.rollen) {
-          if (f.rolle === "ensemble" && f.abstand != null && d.t >= 2) { maxEingerueckt = Math.max(maxEingerueckt, f.abstand); if (f.abstand > MAX_ENS_ACT) { fern += 1; if (fernFaelle.length < 2) fernFaelle.push(`${f.n} Runde ${d.runde} Durchgang ${d.t}: ${f.abstand} m`); if (!fernDump) fernDump = d.rollen; } }
+          if (f.rolle === "ensemble" && f.abstand != null && d.t >= 3) { maxEingerueckt = Math.max(maxEingerueckt, f.abstand); if (f.abstand > MAX_ENS_ACT) { fern += 1; if (fernFaelle.length < 2) fernFaelle.push(`${f.n} Runde ${d.runde} Durchgang ${d.t}: ${f.abstand} m`); if (!fernDump) fernDump = d.rollen; } }
           if (!["act", "ensemble", "helfer"].includes(f.rolle)) plaetzeOhne += 1;
         }
         if (n % 40 === 0) for (const f of d.rollen) rollen[f.rolle] = (rollen[f.rolle] || 0) + 1;

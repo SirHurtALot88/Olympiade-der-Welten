@@ -17,7 +17,8 @@
   // Warteplaetze in der Gasse (bis zu sechs je Team): zwei Spalten, drei Reihen
   const SC_GASSE=(seite,i)=>({x:seite===0?5.85+(i%2)*1.35:20.15-(i%2)*1.35, y:2.0+Math.floor(i/2)*1.4});
   // Doppelbuehne: Spalten enger und aussen, damit zwischen Helfern und dem Ensemble-Ring (links bis 7,6 m, rechts ab 18,4 m) mindestens ein Meter bleibt
-  const SC_GASSE_D=(seite,i)=>({x:seite===0?5.4+(i%2)*1.1:20.6-(i%2)*1.1, y:1.9+Math.floor(i/2)*1.4});
+  // S3 (PM-Sichtung 18.12.): links standen die Helfer in zwei Spalten genau HINTER dem Act (Bildmitte ueber ihm, Knaeuel mit dem Ensemble); jetzt links eine Reihe entlang der linken Buehnenkante (x 5,4, ab y 3,5 nach vorn gestaffelt: im Bild links vom Act, nicht darueber; die hintere Ecke y<3 liegt im Bild genau ueber dem linken Act)
+  const SC_GASSE_D=(seite,i)=>seite===0?({x:5.4+Math.floor(i/4)*1.1, y:3.5+(i%4)*1.3}):({x:20.6-(i%2)*1.1, y:1.9+Math.floor(i/2)*1.4});
   // Stellen fuer die Requisiten, die in S2 geliefert werden (nur Lage und Zweck, nichts wird gezeichnet): Winde/Sandsack ueber dem Platz, Nebelmaschine, Zauberkiste, Mikroständer an der Rampe
   const SC_ANSCHLUSS=Object.freeze({
     winde:[[6.2,7.9],[19.8,7.9]], sandsack:[[9.2,5.1],[16.8,5.1]], nebelmaschine:[[13,1.9]], zauberkiste:[[11.6,3.4],[14.4,3.4]], mikroStaender:[[9.2,8.1],[16.8,8.1]]
@@ -347,7 +348,7 @@
   // anderen weichen. Das Ensemble im Ring ist von vornherein weit genug auseinander (gleiche Winkelabstaende, Ringradius nach Koerperbreite), die Funktion faengt nur Wege (Einruecken aus der Gasse, Rundenwechsel)
   // und Ausreisser ab. Reine Anzeige: schreibt nur die Bildposition in scSt.pos (WeakMap), kein Feld an Teilnehmern, kein rr().
   function scAbstandHalten(figuren){
-    for(let durchlauf=0;durchlauf<16;durchlauf++){
+    for(let durchlauf=0;durchlauf<40;durchlauf++){
       let bewegt=false;
       for(let i=0;i<figuren.length;i++)for(let j=i+1;j<figuren.length;j++){
         const A=figuren[i], B=figuren[j], aAct=A.z.rolle==="act", bAct=B.z.rolle==="act";
@@ -425,7 +426,7 @@
           ctx.drawImage(im,0,0,iw/2,ih,b[0]-w/2-spalt,b[1]-h*0.92+(erfolg?f*h*0.04:0),w/2,h);
           ctx.drawImage(im,iw/2,0,iw/2,ih,b[0]+spalt,b[1]-h*0.92+(erfolg?f*h*0.04:0),w/2,h);
         }else{
-          ctx.save(); ctx.globalAlpha=1-f*0.7; ctx.translate(b[0],b[1]); ctx.rotate(f*0.5); ctx.drawImage(im,-w/2,-h*0.92+f*h*0.1,w,h); ctx.restore();
+          ctx.save(); ctx.globalAlpha=1-f*0.15; ctx.translate(b[0],b[1]); ctx.rotate(f*0.5);   /* misslungen: der Fels kippt und bleibt deckend liegen (halbdurchsichtig las er sich als zweiter Act) */ ctx.drawImage(im,-w/2,-h*0.92+f*h*0.1,w,h); ctx.restore();
         }
       }});
     }
@@ -591,8 +592,8 @@
       const w=SC_ANSCHLUSS.winde[1-v.seite], sx=w[0]+(v.seite===0?-SC_SAB_B.standM:SC_SAB_B.standM), sy=w[1]-0.25, p=scSt.pos.get(u)||{x:lane.x,y:lane.y};
       const hin=gr.t>=v.t0-SC_SAB.anlaufT&&gr.t<=v.t0+1, rueck=gr.t>v.t0+1&&gr.t<=v.t0+6&&Math.hypot(p.x-lane.x,p.y-lane.y)>0.5;
       if(!hin&&!rueck)continue;
-      const z=hin?{x:sx,y:sy}:{x:lane.x,y:lane.y};
-      if(Math.abs(p.x-z.x)>1.0)return p.y<SC_SAB_KORR-0.3?{x:p.x,y:SC_SAB_KORR}:{x:z.x,y:SC_SAB_KORR,sabotage:true};
+      const z=hin?{x:sx,y:sy}:{x:lane.x,y:lane.y};   // zurueck: erst im Gang am Vorderrand bis in die Spalte der Helfer, dann an der linken Kante nach hinten (nicht quer durch den Ensemble-Ring)
+      if(Math.abs(p.x-z.x)>(hin?1.0:0.3))return p.y<SC_SAB_KORR-0.3?{x:p.x,y:SC_SAB_KORR}:{x:z.x,y:SC_SAB_KORR,sabotage:true};
       return {x:z.x,y:z.y,sabotage:true};
     }
     return null;
@@ -612,16 +613,19 @@
       const faellt=t===v.t0, davor=t<v.t0, danach=t>v.t0;
       const f=davor?0:faellt?scK((ph-SC_SAB_B.fall0)/(SC_SAB_B.fall1-SC_SAB_B.fall0),0,1):1;
       const z=davor?SC_SAB_B.hoehe:SC_SAB_B.hoehe*(1-f*f)*(danach?0:1), sx=pl.x+(danach?0.9:0), sy=pl.y+(danach?0.5:0);
-      const alpha=danach?scK(1-(t-v.t0-1)/(SC_SAB.wirkT-1),0.25,1):1;
+      const alpha=danach?scK(1.6-(t-v.t0-1)/(SC_SAB.wirkT-1)*1.6,0,1):1;   // liegt nach dem Einschlag deckend am Boden und blendet erst im letzten Drittel aus (nie als halbdurchsichtiger Geist neben dem Act)
       liste.push({key:sx+sy+0.03,zeichne:()=>{
         const b=scP(kr,sx,sy,S.ZB+z), w2=T*0.62, h2=w2*(im?im.naturalHeight/im.naturalWidth:1.5);
         ctx.save(); ctx.globalAlpha=alpha;
         // Seil: vom Sandsack hoch zum Hallenbalken und zur Winde; nach dem Einschlag liegt das gekappte Ende daneben
         if(!danach){
-          const top=scP(kr,sx,sy,S.ZB+SC_SAB_B.hoehe+1.0), hand=sp?scP(kr,w[0]+(v.seite===0?-0.2:0.2),w[1]-0.15,S.ZB+1.0):null;
-          ctx.strokeStyle="#8d6a3a"; ctx.lineWidth=Math.max(1.4,T*0.03); ctx.beginPath(); ctx.moveTo(b[0],b[1]-h2*0.95); ctx.lineTo(top[0],top[1]);
-          if(davor&&hand){ ctx.moveTo(top[0],top[1]); ctx.lineTo(hand[0],hand[1]); }
+          const top=scP(kr,sx,sy,S.ZB+SC_SAB_B.hoehe+1.0), hand=sp?scP(kr,w[0]+(v.seite===0?-0.2:0.2),w[1]-0.15,S.ZB+1.0):null, schnitt=faellt&&ph<SC_SAB_B.fall0+0.2;
+          ctx.strokeStyle="#c9a15c"; ctx.lineWidth=Math.max(2,T*0.05); ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(b[0],b[1]-h2*0.95); ctx.lineTo(top[0],top[1]);
+          // das Zugseil laeuft vom Balken ueber dem Act zur Winde in der Hand des Saboteurs und bleibt im Augenblick des Kappens noch kurz stehen (mit hellem Schnitt an der Hand)
+          if((davor||schnitt)&&hand){ ctx.moveTo(top[0],top[1]); ctx.lineTo(hand[0],hand[1]); }
           ctx.stroke();
+          if(schnitt&&hand){ ctx.fillStyle="rgba(255,244,200,.9)"; ctx.beginPath(); ctx.arc(hand[0],hand[1],Math.max(3,T*0.09),0,6.2832); ctx.fill(); }
+          ctx.lineCap="butt";
         }
         if(!danach||true){ const bz=scP(kr,sx,sy,S.ZB); ctx.fillStyle="rgba(0,0,0,"+(0.30*(danach?1:(1-z/SC_SAB_B.hoehe*0.6)))+")"; ctx.beginPath(); ctx.ellipse(bz[0],bz[1],w2*0.38,w2*0.11,0,0,6.2832); ctx.fill(); }
         if(im)ctx.drawImage(im,b[0]-w2/2,b[1]-h2*(danach||faellt&&f>=1?0.9:0.98),w2,h2);
@@ -779,13 +783,17 @@
           const pw=plaetze&&plaetze.get(u), w=pw?hinten+pw.w+sw:0.5+j*6.2832/nE+sw, R=pw?pw.R:Rm;
           ziele.set(u,{x:pl.x+Math.cos(w)*R,y:pl.y+Math.sin(w)*R,rolle:"ensemble",act,idx:j,umlauf:true,tx:-Math.sin(w)*vz,ty:Math.cos(w)*vz,ringR:R,zweite:!!(pw&&pw.zweite)}); });
       }
-      hel.forEach((u,j)=>{ const lane=SC_GASSE_D(side,j), sz=scSabZielFuer(u,pr,gr,lane); ziele.set(u,{...(sz||lane),rolle:"helfer",act:null,idx:j,sabotage:!!sz}); });
+      hel.forEach((u,j)=>{
+        const lane=SC_GASSE_D(side,j), sz=scSabZielFuer(u,pr,gr,lane); let wg=null;
+        // wer vorn an der Buehne steht (zurueck vom Gang oder neu Helfer), geht erst in die Spalte der Helfer und dann an der Kante nach hinten, nicht quer durch den Ring des Ensembles
+        if(!sz&&doppel){ const q=scSt.pos.get(u); if(q&&q.y>6.6&&Math.abs(q.x-lane.x)>0.35)wg={x:lane.x,y:Math.max(q.y,8.0),weg:true}; }
+        ziele.set(u,{...(sz||wg||lane),rolle:"helfer",act:null,idx:j,sabotage:!!sz}); });
     }
     // die Jury schaut auf den Act mit den meisten X der Wand
     const jury=doppel?aktive.reduce((b,u)=>((u.vizXWand||0)>((b&&b.vizXWand)||0)?u:b),aktiver):aktiver;
     const jz=scJuryZustand(jury);
     const figuren=[];
-    for(const side of [0,1])for(const u of TEILNEHMER.filter(x=>x.side===side)){ const z=ziele.get(u); { const hind=(doppel&&!z.sabotage)?aktive.filter(a=>a!==u).map(a=>{ const pl=SC_PLATZ[sv(a)]; return {x:pl.x,y:pl.y,r:scMinAbst(a,u,true)-0.02,ra:SHOWCASE_DOPPEL.ringMax+0.15}; }):null, p=scFigurPos(u,z,dt,hind); figuren.push({u,z,p,nah:Math.hypot(z.x-p.x,z.y-p.y)<0.45}); } }
+    for(const side of [0,1])for(const u of TEILNEHMER.filter(x=>x.side===side)){ const z=ziele.get(u); { const hind=(doppel&&!z.sabotage&&!z.weg)?aktive.filter(a=>a!==u).map(a=>{ const pl=SC_PLATZ[sv(a)]; return {x:pl.x,y:pl.y,r:scMinAbst(a,u,true)-0.02,ra:SHOWCASE_DOPPEL.ringMax+0.15}; }):null, p=scFigurPos(u,z,dt,hind); figuren.push({u,z,p,nah:Math.hypot(z.x-p.x,z.y-p.y)<0.45}); } }
     if(doppel)scAbstandHalten(figuren);
     // Bodenlicht der Plaetze (unter den Figuren)
     for(const s of [0,1]){

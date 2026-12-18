@@ -1265,7 +1265,6 @@
   // (Disziplin ausserhalb der Tabelle) wie bisher "Stand · Einheit".
   function wmBuehneBanner(sieger,stand){
     const art=BB(), m=(art.heben&&SANDSACK_PAR_SZENE)?ghSchichtModus():wertungsModusVon(buehneDisc);
-    if(buehneDisc==="showcase"&&showcaseDoppelModusLabel())return siegerBannerText(sieger,stand.text,showcaseDoppelModusLabel());
     if(!m)return siegerBannerText(sieger,stand.text,buehneEinheitLabel(art));
     if(m==="solo")return siegerBannerText(sieger,stand.text,WM_TEXT.solo);
     const basis=(art.heben&&SANDSACK_PAR_SZENE)?"kg":wmAnders(buehneDisc)?wmBuehneStand().einheit:buehneEinheitBasis(art);
