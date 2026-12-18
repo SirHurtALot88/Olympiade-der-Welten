@@ -144,6 +144,9 @@ export function RegelwerkKarte({ stand }: { stand: RegelwerkStand }) {
         <h3>Regelwerk „Traffic gegen Ersparnis“: Lage</h3>
         <ul className="wo-list">
           <li>
+            <strong>Grundgröße der Einstufung: {stand.grundgroesse === "impressionen" ? "organische Impressions und Verkaufstempo" : "organischer Verkaufsanteil (alte Stufung, Rückweg)"}.</strong>
+          </li>
+          <li>
             {stand.vorschau
               ? `Vorschau: Die erste echte Runde ist am Montag, ${dmy(stand.ab)}; ${stand.heute >= stand.ab ? `die nächste am ${dmy(stand.rundenDatum)}` : "bis dahin wird nichts umgestellt"}.`
               : `Heute ist Rundentag (${dmy(stand.rundenDatum)}). ${stand.schonUebernommen ? "Die Runde ist schon übernommen." : `${stand.aenderungen} Änderungen sind übernahmebereit.`}`}
@@ -152,6 +155,7 @@ export function RegelwerkKarte({ stand }: { stand: RegelwerkStand }) {
             {nf(l.artikel)} aktive Angebote mit Bestand: {nf(l.inSpanne)} in der Zielspanne, {nf(l.ueberSpanne)} darüber (Senken), {nf(l.unterSpanne)} darunter
             {l.schnittSatz !== null ? `; Ø Satz ${nf(l.schnittSatz, 1)} %` : ""}.
             {" "}Nach Stufe: {l.jeStufe.map((s) => `${s.anzahl}× ${s.label}`).join(", ")}.
+            {" "}Davon im Zielband 4–6 %: {nf(l.jeStufe.find((s) => s.stufe === "selbstlaeufer")?.anzahl ?? 0)}, im Zielband 6–8 %: {nf(l.jeStufe.find((s) => s.stufe === "laeufer")?.anzahl ?? 0)}.
           </li>
           <li>
             {stand.bremse.aktiv
@@ -160,7 +164,9 @@ export function RegelwerkKarte({ stand }: { stand: RegelwerkStand }) {
           </li>
         </ul>
         <Erklaerung>
-          Regeln: Zielspanne nach organischem Verkaufsanteil (≥ 50 % → 4–6 %, 25–50 % → 6–8 %, darunter 8–10 %, kaum Verkauf und wenig Impressions 10–13 %, über 180 Tage ohne Verkauf bis 15 %), nie über 35 % des DB II vor Anzeigen, 2 bis 15 %.
+          {stand.grundgroesse === "impressionen"
+            ? "Regeln: Zielspanne nach organischem Anteil der Impressions und Verkaufstempo (Renner mit hohem Tempo oder vielen organischen Impressions 4–6 %, „läuft“ 6–8 %, normal 8–10 %, kaum Verkauf und wenig Impressions 10–13 %, über 180 Tage ohne Verkauf bis 15 %), nie über 35 % des DB II vor Anzeigen, 2 bis 15 %. Achtung: Organische Impressions liegen nur für wenige Angebote vor (Stand 18.12.: 34 von 1.178) und sind die Differenz zweier eBay-Berichte, also unsicher; derzeit entscheidet praktisch das Verkaufstempo."
+            : "Regeln: Zielspanne nach organischem Verkaufsanteil (≥ 50 % → 4–6 %, 25–50 % → 6–8 %, darunter 8–10 %, kaum Verkauf und wenig Impressions 10–13 %, über 180 Tage ohne Verkauf bis 15 %), nie über 35 % des DB II vor Anzeigen, 2 bis 15 %."}
           Nur montags in Runden, höchstens ein Schritt je 14 Tage, 1 bis 2 Punkte. Bewertung nach 2 vollen Wochen gegen die 2 Wochen davor, bereinigt um die unveränderten Artikel derselben Stufe.
         </Erklaerung>
       </section>
@@ -196,7 +202,7 @@ export function RegelwerkKarte({ stand }: { stand: RegelwerkStand }) {
             <thead>
               <tr>
                 {th("name", "Artikel")}
-                {th("anteil", "Organischer Anteil", true)}
+                {th("anteil", stand.grundgroesse === "impressionen" ? "Organ. Impressions" : "Organ. Verkaufsanteil", true)}
                 {th("rate", "Satz jetzt", true)}
                 {th("neu", "Vorschlag", true)}
                 {th("aktion", "Aktion")}

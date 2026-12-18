@@ -311,6 +311,8 @@
       anker:f.anker?{x:f.anker.x,y:f.anker.y}:null,raunen:!!f.raunen,funken:!!f.funken})),
     // STAFFEL: Sonden und Messhebel stehen in 64-03-staffel-schritt-feier (`sondenStaffel()`, Phase 2 Schritt 3, 06.12.).
     ...sondenStaffel(),
+    // STAFFEL „GROSS“ (18.12., Anschluss B1): Sonden des sichtbaren Liga-Rennens stehen in 84-03-staffel-gross-zeichnen (`sondenStaffelGross()`).
+    ...sondenStaffelGross(),
     // ===== SENDUNGSRAHMEN-TAKTUNG (D7 / A4+A3 / Endstand-Nachlauf, 07.10.) =====
     // Ausdrueckliche SONDEN-SCHALTER fuer Skripte -- bewusst NICHT automatisch ueber
     // navigator.webdriver (sonst saehen Agenten-Screenshots etwas anderes als Chris). Ohne

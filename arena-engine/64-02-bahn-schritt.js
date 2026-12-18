@@ -1,5 +1,7 @@
   function stepSpurt(dt){
     if(done)return;
+    // STAFFEL „GROSS“ (18.12., Anschluss B1, 84-03): das sichtbare Liga-Rennen rechnet der Motor 84-02, nicht dieser Rumpf (sonst false, alles bleibt wie vorher).
+    if(sgzAnschlussAktiv()){ sgzAnschlussSchritt(dt); return; }
     if(zfRfTafelHalt())return;   // Zeitfahren-Rundfahrt (61-12, R2): die Etappentafel haelt das naechste Rennen kurz an (sonst false)
     if(zfRfLadeHalt())return;    // LADER (18.12.): danach wartet der Start, bis die Welt der naechsten Etappe steht (hoechstens 20 s, sonst false)
     if(bahnCanyonAktiv){ stepClimbingCanyon(dt); return; }

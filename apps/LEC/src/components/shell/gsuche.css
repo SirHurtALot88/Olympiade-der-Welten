@@ -1,0 +1,36 @@
+/* Suche über die ganze App (Review 18.12.2026) */
+.gsuche { position: relative; flex: 0 1 380px; min-width: 200px; }
+.gsuche-feld { width: 100%; box-sizing: border-box; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel2); color: var(--ink); font: inherit; font-size: 0.9rem; }
+.gsuche-feld:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.gsuche-liste { position: absolute; top: calc(100% + 6px); right: 0; width: min(560px, 92vw); max-height: 70vh; overflow: auto; z-index: 60; background: var(--panel, #1b1a17); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); padding: 6px; }
+.gsuche-gruppe { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: 8px 10px 3px; font-weight: 600; }
+.gsuche-treffer { display: grid; gap: 1px; padding: 7px 10px; border-radius: 8px; color: inherit; text-decoration: none; }
+.gsuche-treffer.aktiv { background: var(--accent-soft); }
+.gsuche-titel { font-weight: 600; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gsuche-zusatz { font-size: 0.78rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gsuche-leer { margin: 0; padding: 10px; font-size: 0.85rem; color: var(--muted); }
+.gsuche-fehler { color: #e0705f; }
+.gsuche-lupe { display: none; }
+@media (max-width: 920px) {
+  .gsuche { flex: 0 0 auto; min-width: 0; margin-left: auto; }
+  .gsuche-lupe { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel2); color: var(--ink); cursor: pointer; }
+  .gsuche-feld { display: none; }
+  .gsuche.auf { flex: 1 1 100%; order: 5; margin-left: 0; }
+  .gsuche.auf .gsuche-lupe { display: none; }
+  .gsuche.auf .gsuche-feld { display: block; }
+  .gsuche-liste { left: 0; right: auto; width: 100%; }
+}
+
+/* Handy kompakt (18.12.2026): weniger Kopfhöhe, Aufgaben als eine scrollbare Zeile, Kennzahlen ohne Erklärtext, 4 Karten in 2 Zeilen */
+@media (max-width: 640px) {
+  .topbar { gap: 8px; margin-bottom: 14px; }
+  .topbar .search { flex: 1 1 100%; }
+  .subtabs { margin-bottom: 12px; }
+  .subtab-gruppe { margin-left: 6px; padding-left: 8px; }
+  .bd-tasks { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-bottom: 8px; padding-bottom: 2px; }
+  .bd-tasks .bd-task { flex: 0 0 auto; white-space: nowrap; }
+  .bd-cards { gap: 8px; margin-bottom: 8px; }
+  .bd-card { padding: 8px 10px; }
+  .bd-card-hint { display: none; }
+  .bd-card-n { font-size: 22px; }
+}

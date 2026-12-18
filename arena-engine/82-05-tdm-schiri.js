@@ -516,3 +516,149 @@
       letzt:(()=>{ const f=tdmSchAnz.fx[tdmSchAnz.fx.length-1]; return f?{sym:f.sym,art:f.art,aktiv:ms>=f.ab&&ms<f.bis}:null; })()};
   }
   // </hash-aus>
+  // <hash-aus> TEXTBLASEN IM GEDRAENGE (T1, 18.12., Sichtung M3/M14: im Gefecht standen bis zu zwoelf Woerter uebereinander): reine Anzeige im Format Respawn, kein rr(), kein Feld an Kaempfer-/Spielerobjekt;
+  // je Schwebetext eine Karte in der WeakMap `tdmTbInfo`, die Texte selbst (`floats`, Zeit, Ort) bleiben unberuehrt. Hebel `window.__arena.tdmTextblasen("alt"|"neu"|null)` ("alt" = die Schwebetexte wie bisher, 70-01).
+  // REGEL: drei Klassen mit Obergrenze gleichzeitig im Bild: AKTION (grosse Woerter, hoechstens 3), STATUS (kleine Hinweise, hoechstens 2), ZAHL (Schaden und Heilung, hoechstens 8, ab 5 klein).
+  // VORRANG innerhalb der Klasse (1 zuerst): Aktion 1 Abgefangen!, Schiri-Meldung (Schubser!, Spawn-Camping!, Von hinten!), 2 Pappwand bricht!, taumelt, letzter Atem, 3 Falle gleich!, Stacheln!;
+  // Status 1 Springt ueber!, 2 Rueckzug, Weicht aus, 3 Neues Ziel, 4 Rempler und sonstige Kurzwoerter, 5 Persoenlichkeitssaetze; Zahlen: Heilung vor Wucht-Treffer vor Schaden. Bei Gleichstand gewinnt der juengste.
+  // Wer ueber der Grenze liegt, wird nicht mehr gezeigt (bleibt weg, kein Flackern). Gleiche Figur: Zahlen gleichen Vorzeichens, die an derselben Stelle entstehen, solange die erste noch frisch steht (Rest-Leben ueber 0,35), werden zu EINER Summe.
+  // ABSTAND: jeder Text steht in einer eigenen Box (echte Breite und Hoehe), ueberlappt keine andere Box, keinen Namen und keine Gesichtsmarke; ist die Stelle belegt, steigt er zeilenweise (Aktion bis 5 Zeilen, Zahl 5, Status 3),
+  // sonst entfaellt er. Eine neue Aktion verdraengt Status-Texte an ihrer Stelle (lieber ein Statustext weniger als ein Aktionswort unlesbar). Bereits gesetzte Texte behalten ihre Zeile (kein Springen).
+  let TDM_TEXTBLASEN_EXPLIZIT=null;
+  const tdmTextblasenAktiv=()=>TDM_TEXTBLASEN_EXPLIZIT!=="alt";
+  const TDM_TB=Object.freeze({max:Object.freeze({aktion:3,status:2,zahl:8}), zahlKleinAb:5, dyMax:Object.freeze({aktion:115,zahl:90,status:50}), oben:6, sicht:0.2, fusionLeben:0.35, fusionX:16, fusionY:24});
+  const TDM_TB_TXT=Object.freeze({
+    "Abgefangen!":["aktion",1], "Schubser!":["aktion",1], "Spawn-Camping!":["aktion",1], "Von hinten!":["aktion",1],
+    "Pappwand bricht!":["aktion",2], "taumelt":["aktion",2], "letzter Atem":["aktion",2],
+    "Falle gleich!":["aktion",3,true], "Stacheln!":["aktion",3,true],
+    "Springt über!":["status",1], "Rückzug":["status",2], "Weicht aus":["status",2], "Rempler":["status",4]
+  });
+  const tdmTbInfo=new WeakMap();   // Schwebetext -> Karte {k,p,nr,weg,dy,txt,schrift,stat,rand,hb,h,fx,fy,...}
+  const tdmTbFuehrer=[];           // juengste Zahlen-Fuehrer fuer das Zusammenfassen
+  let tdmTbNr=0, tdmTbBildNr=0, tdmTbLetzteHind=[];
+  const tdmTbZahl=/^([−+-])(\d+)$/;
+  function tdmTbNeu(f,bild){
+    const I={nr:++tdmTbNr, bild, weg:false, dy:0, platziert:false, stat:false, rand:false, klein:false, fuehrer:null, txt:f.txt, x0:f.x, y0:f.y};
+    const z=tdmTbZahl.exec(f.txt), t=TDM_TB_TXT[f.txt];
+    if(z){ I.k="zahl"; I.p=f.heil?1:f.crit?2:3; I.vorz=z[1]==="+"?"+":"−"; I.n=+z[2]; I.summe=I.n; }
+    else if(t){ I.k=t[0]; I.p=t[1]; I.stat=!!t[2]||t[0]==="status"; }
+    else if(f.ansage||f._schiri){ I.k="aktion"; I.p=1; }
+    else if(/^Neues Ziel/.test(f.txt)){ I.k="status"; I.p=3; I.stat=true; }
+    else if(f.status){ I.k="status"; I.p=5; I.stat=true; }
+    else if(f.crit){ I.k="aktion"; I.p=3; }
+    else { I.k="status"; I.p=4; I.stat=true; }
+    I.rand=I.k==="status"||I.stat;
+    return I;
+  }
+  const tdmTbSchrift=(f,I)=>{
+    if(I.k==="aktion")return f.ansage?"800 22px":I.stat?"600 13px":"700 19px";
+    if(I.k==="status")return "600 12px";
+    return I.klein?(f.crit?"700 14px":"600 12px"):(f.crit?"700 17px":"600 14px");
+  };
+  // Die Planung eines Bildes. `geom(f,I)` liefert {x,fy,hb} (Bildstelle ohne Versatz, halbe Breite samt Sicherheit); `hind` = Rechtecke {x0,x1,y0,y1} (Namen, Gesichtsmarken).
+  function tdmTbPlan(fl,geom,hind){
+    const bild=++tdmTbBildNr;
+    for(let i=tdmTbFuehrer.length-1;i>=0;i--){ const L=tdmTbFuehrer[i]; if(L.f.life<=TDM_TB.fusionLeben||L.I.weg)tdmTbFuehrer.splice(i,1); }
+    for(const f of fl){
+      let I=tdmTbInfo.get(f);
+      if(I){ if(I.k==="zahl"&&I.fuehrer===true)I.txt=I.vorz+I.summe; continue; }
+      I=tdmTbNeu(f,bild); tdmTbInfo.set(f,I);
+      if(I.k!=="zahl")continue;
+      const L=tdmTbFuehrer.find(l=>l.I.vorz===I.vorz&&!!l.f.crit===!!f.crit&&Math.abs(l.I.x0-I.x0)<TDM_TB.fusionX&&Math.abs(l.I.y0-I.y0)<TDM_TB.fusionY);
+      if(L){ L.I.summe+=I.n; L.I.txt=L.I.vorz+L.I.summe; I.weg=true; I.grund="summe"; }   // gleiche Figur: eine Summe statt zwei Zahlen uebereinander
+      else { I.fuehrer=true; tdmTbFuehrer.push({f,I}); }
+    }
+    // Obergrenzen je Klasse: Vorrang, dann der juengste; wer drueber liegt, bleibt weg
+    for(const k of ["aktion","status","zahl"]){
+      const lst=fl.filter(f=>{ const I=tdmTbInfo.get(f); return I&&I.k===k&&!I.weg&&f.life>TDM_TB.sicht; });
+      lst.sort((a,b)=>{ const A=tdmTbInfo.get(a), B=tdmTbInfo.get(b); return A.p-B.p||B.nr-A.nr; });
+      for(let i=TDM_TB.max[k];i<lst.length;i++){ const J=tdmTbInfo.get(lst[i]); J.weg=true; J.grund="grenze"; }
+      if(k==="zahl"){ const klein=Math.min(lst.length,TDM_TB.max.zahl)>=TDM_TB.zahlKleinAb; for(const f of fl){ const I=tdmTbInfo.get(f); if(I&&I.k==="zahl")I.klein=klein; } }
+    }
+    // Aufstellen: schon gesetzte zuerst (behalten ihre Zeile), neue nach Klasse und Vorrang
+    const rang={aktion:0,zahl:1,status:2};
+    const legen=()=>{
+      const es=[];
+      for(const f of fl){ const I=tdmTbInfo.get(f); if(!I||I.weg)continue; I.schrift=tdmTbSchrift(f,I); I.h=parseInt(I.schrift.split(" ")[1],10); const g=geom(f,I); I.fx=g.x; I.fyB=g.fy; I.hb=g.hb; es.push({f,I}); }
+      es.sort((a,b)=>(b.I.platziert-a.I.platziert)||(a.I.platziert&&b.I.platziert?a.I.nr-b.I.nr:(rang[a.I.k]-rang[b.I.k]||a.I.p-b.I.p||a.I.nr-b.I.nr)));
+      const belegt=[];
+      const kasten=(I,dy)=>{ const yc=I.fyB-dy; return {x0:I.fx-I.hb,x1:I.fx+I.hb,y0:yc-I.h*0.85-1,y1:yc+I.h*0.25+1,I}; };
+      const schneidet=(a,b)=>a.x0<b.x1&&b.x0<a.x1&&a.y0<b.y1&&b.y0<a.y1;
+      for(const {f,I} of es){
+        const step=I.h+4, aktion=I.k==="aktion";
+        if(!I.platziert&&I.fyB-I.h*0.85<TDM_TB.oben)I.dy=(I.fyB-I.h*0.85)-TDM_TB.oben;   // beim ersten Setzen nie ueber den oberen Bildrand hinaus (dann nach unten)
+        let dy=I.dy, kb=kasten(I,dy), ok=false;
+        for(;dy<=TDM_TB.dyMax[I.k];dy+=step){
+          kb=kasten(I,dy);
+          if(hind.some(h=>schneidet(kb,h))||belegt.some(b=>schneidet(kb,b)&&!(aktion&&b.I.k==="status")))continue;
+          ok=true; break;
+        }
+        if(!ok){ I.weg=true; I.grund="platz"; continue; }
+        if(aktion)for(let i=belegt.length-1;i>=0;i--){ const b=belegt[i]; if(b.I.k==="status"&&schneidet(kb,b)){ b.I.weg=true; b.I.grund="verdraengt"; belegt.splice(i,1); } }   // eine neue Aktion verdraengt Status-Texte an ihrer Stelle
+        I.dy=dy; I.platziert=true; I.fy=I.fyB-dy; belegt.push(kb);
+      }
+    };
+    // Wo ein Text keinen Platz fand, rueckt der naechste ueber der Grenze nach (damit die Klasse nicht leer bleibt); hoechstens drei Durchgaenge
+    for(let durchgang=0;durchgang<3;durchgang++){
+      legen();
+      let geaendert=false;
+      for(const k of ["aktion","status","zahl"]){
+        const frei=TDM_TB.max[k]-fl.filter(f=>{ const I=tdmTbInfo.get(f); return I&&I.k===k&&!I.weg&&f.life>TDM_TB.sicht; }).length; if(frei<=0)continue;
+        const nach=fl.filter(f=>{ const I=tdmTbInfo.get(f); return I&&I.k===k&&I.weg&&I.grund==="grenze"&&f.life>TDM_TB.sicht; }).sort((a,b)=>{ const A=tdmTbInfo.get(a), B=tdmTbInfo.get(b); return A.p-B.p||B.nr-A.nr; }).slice(0,frei);
+        for(const f of nach){ const I=tdmTbInfo.get(f); I.weg=false; I.grund=null; geaendert=true; }
+      }
+      if(!geaendert)break;
+    }
+  }
+  // Das Bild des Rautenspiels: Bildstelle und Breite je Text aus der Leinwand, Hindernisse = Namen und Gesichtsmarken.
+  function tdmTbBild(kr,cx,namen){
+    const geom=(f,I)=>{ const p=kr?kernFloatPunkt(kr,f):[f.x,f.y]; cx.font=I.schrift+" 'RaniraSeason',Georgia,'Times New Roman',serif"; return {x:p[0],fy:p[1],hb:cx.measureText(I.txt).width/2+7}; };
+    const hind=[];
+    for(const p of namen)hind.push({x0:p.x-p.halbBreite,x1:p.x+p.halbBreite,y0:p.y-12,y1:p.y+5});
+    for(const m of gesichtsMarken)hind.push({x0:m.x-m.r-2,x1:m.x+m.r+2,y0:m.y-m.r-2,y1:m.y+m.r+2});
+    tdmTbLetzteHind=hind;
+    tdmTbPlan(floats,geom,hind);
+  }
+  function tdmTbZeichne(cx,f,I){
+    cx.globalAlpha=Math.max(0,f.life);
+    cx.font=I.schrift+" 'RaniraSeason',Georgia,'Times New Roman',serif";
+    if(I.rand||f.ansage){ cx.lineWidth=f.ansage?4:3; cx.strokeStyle="rgba(8,10,14,.85)"; cx.lineJoin="round"; cx.strokeText(I.txt,I.fx,I.fy); }
+    cx.fillStyle=f.ansage?FOKUS_FARBE:f.skill?css("--home"):f.heil?css("--ok"):f.crit?css("--crit"):I.stat?"#cfe9cf":css("--ink");
+    cx.fillText(I.txt,I.fx,I.fy); cx.globalAlpha=1;
+    if(f.life>0.15)schwebeBoxenAnzeige.push({x:I.fx,y:I.fy,hb:I.hb});
+  }
+  // Lesesonde (nur Anzeige, ohne Leinwand): ordnet erfundene Schwebetexte {x,fy,txt,life,crit,status,heil} und gibt je Text zurueck, ob und wo er steht; `hind` = Rechtecke.
+  function tdmTextblasenProbe(liste,hind){
+    tdmTbFuehrer.length=0;   // jede Probe beginnt ohne Vorgeschichte
+    const fl=liste.map(o=>Object.assign({life:1,y:o.fy},o));
+    tdmTbPlan(fl,(f,I)=>({x:f.x,fy:f.fy,hb:f.txt.length*3.6+7}),hind||[]);
+    return fl.map(f=>{ const I=tdmTbInfo.get(f); return {txt:f.txt,k:I.k,p:I.p,weg:!!I.weg,anzeige:I.txt,x:I.fx,fy:I.weg?null:I.fy,hb:I.hb,h:I.h}; });
+  }
+  // Nur fuer Aufnahmen (gleiche Szene vorher/nachher): stellt ein Gedraenge aus Schwebetexten um die sechs Figuren nahe der Mitte ein, so wie die Sichtung vom 18.12. es zeigte (Worte, Status, Zahlen); gibt die Anzahl zurueck.
+  function tdmTextblasenSzene(){
+    const R=tdmReplay; if(!R||!R.respawn)return 0;
+    const st=U.filter(u=>u&&!u.down&&Number.isFinite(u.x)); if(st.length<3)return 0;
+    const mx=st.reduce((q,u)=>q+u.x,0)/st.length, my=st.reduce((q,u)=>q+u.y,0)/st.length;
+    const nah=st.slice().sort((a,b)=>Math.hypot(a.x-mx,a.y-my)-Math.hypot(b.x-mx,b.y-my)).slice(0,6), ers=(u)=>(u.n||"").split(" ")[0];
+    let n=0; const leg=(o)=>{ floats.push(Object.assign({life:1.4},o)); n++; };
+    nah.forEach((u,i)=>{
+      const v=nah[(i+1)%nah.length];
+      for(let k=0;k<3;k++)leg({x:u.x+(k-1)*3,y:u.y-26,txt:"\u2212"+(1+((i*7+k*5)%13)),crit:k===2&&i%3===0});
+      if(i===0)leg({x:u.x,y:u.y-62,txt:"Abgefangen!",crit:true});
+      if(i===1)leg({x:u.x,y:u.y-62,txt:"Schubser!",crit:true});
+      if(i===2)leg({x:u.x,y:u.y-80,txt:"Pappwand bricht!",crit:true});
+      if(i===3)leg({x:u.x,y:u.y-50,txt:"Falle gleich!",status:true});
+      if(i===4)leg({x:u.x,y:u.y-30,txt:"+9",heil:true});
+      leg({x:u.x,y:u.y-34,txt:"Neues Ziel: "+ers(v)});
+      leg({x:u.x+30,y:u.y-58,txt:i%2?"Weicht aus":"R\u00fcckzug",status:true});
+      if(i<4)leg({x:u.x+30,y:u.y-66,txt:["schleicht heran","h\u00e4lt Abstand","bleibt au\u00dfer Reichweite","st\u00fcrzt sich rein"][i],status:true});
+    });
+    return n;
+  }
+  // Lesestand des laufenden Bildes: `roh` = alle Schwebetexte mit Rest-Leben ueber `ab`, `gezeigt` = davon gezeichnet (nur "neu"), je Klasse; fuer Aufnahme und Messung der Obergrenzen.
+  function tdmTextblasenStand(ab){
+    const lim=typeof ab==="number"?ab:TDM_TB.sicht, r={roh:0,gezeigt:0,aktion:0,status:0,zahl:0,texte:[],weg:[],karten:[],hind:tdmTbLetzteHind.map(h=>[h.x0,h.x1,h.y0,h.y1].map(Math.round))};
+    for(const f of floats){ if(!(f.life>lim))continue; r.roh++; const I=tdmTbInfo.get(f); if(I&&ab==="karten")r.karten.push({txt:I.txt,k:I.k,weg:I.weg,grund:I.grund,dy:Math.round(I.dy),fyB:Math.round(I.fyB),fx:Math.round(I.fx),hb:Math.round(I.hb),h:I.h}); if(I&&I.weg&&I.grund!=="summe")r.weg.push(f.txt+" ("+I.grund+")"); if(!I||I.weg||!tdmTextblasenAktiv())continue; r.gezeigt++; r[I.k]++; r.texte.push(I.txt); }
+    return r;
+  }
+  // </hash-aus>

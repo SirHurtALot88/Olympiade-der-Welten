@@ -28,3 +28,14 @@ describe("Navigation (sechs Bereiche, 13.12.2026)", () => {
     expect(unterTabFuerPfad("/bestellungen")).toBeNull();
   });
 });
+
+import { seitenSuche } from "./navigation";
+
+describe("seitenSuche", () => {
+  it("findet Unterseiten nach Name und Bereich", () => {
+    expect(seitenSuche("steuer").map((s) => s.href)).toContain("/steuer");
+    expect(seitenSuche("ladenhüter").length).toBeGreaterThanOrEqual(2);
+    expect(seitenSuche("anzeigen wochen")[0]?.href).toBe("/anzeigen/wochen");
+    expect(seitenSuche("   ")).toEqual([]);
+  });
+});

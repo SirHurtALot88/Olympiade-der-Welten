@@ -35,6 +35,7 @@ const SONDEN_JE_DISZIPLIN: Record<string, string> = {
   sondenSpurt: "spurt",
   sondenIspy: "i-spy",
   sondenStaffel: "staffel",
+  sondenStaffelGross: "staffel",
   sondenGewichtheben: "gewichtheben",
   sondenMiniDm: "mini-dm",
   sondenTdm: "tdm",

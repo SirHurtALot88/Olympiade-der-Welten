@@ -17,6 +17,7 @@
   // ===================================================================================
   const SGA_CSS=`
 .sga{position:fixed;inset:0;z-index:99999;pointer-events:none;color:#eef2f8;font-family:var(--schrift-zahl,"Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif);-webkit-font-smoothing:antialiased}
+.sga.im-host{position:absolute;inset:auto;z-index:auto;overflow:hidden}
 .sga *{box-sizing:border-box}
 .sga-t{position:absolute;background:rgba(8,11,17,.9);border:1px solid rgba(244,230,196,.30);border-radius:.55em}
 .sga-rang{left:1em;top:1em;width:24em;padding:.55em .7em .6em;pointer-events:auto}
@@ -40,7 +41,7 @@
 .sga-z.fok{outline:1px dashed #f4e6c4;background:rgba(244,230,196,.10)}
 .sga-karte{right:1em;top:1em;width:15em;padding:.45em .55em .35em}
 .sga-karte h3{font-size:.9em;margin:0 0 .2em}
-.sga-karte canvas{width:100%;height:8.4em;display:block}
+.sga .sga-karte canvas{width:100%;height:8.4em!important;aspect-ratio:auto!important;display:block;background:transparent!important}
 .sga-regie{left:50%;top:1em;transform:translateX(-50%);display:flex;align-items:center;gap:.7em;padding:.28em .9em;font-size:.98em;color:#9aa7ba;white-space:nowrap;pointer-events:auto}
 .sga-regie b{color:#f4e6c4;font-weight:600}
 .sga-regie button{font:inherit;color:#1a1206;background:#f0c35a;border:0;border-radius:.3em;padding:.05em .7em;font-weight:700;cursor:pointer}
@@ -49,22 +50,37 @@
 .sga-fenster span{color:#9aa7ba;margin-right:.5em;text-transform:uppercase;letter-spacing:.08em;font-size:.85em}
 `;
   const sga={R:null,S:null,root:null,rang:null,kopf:null,zeilen:[],karteBox:null,karte:null,karteTitel:null,regieChip:null,regieText:null,regieKnopf:null,ansage:null,fenster:null,
-    zs:1,eigen:null,letztDom:-1e9,letztKarte:-1e9,kp:null,tagLast:0,aktiv:false,tipp:null,fensterZiel:null,em:16,links:0,u:1};
+    zs:1,eigen:null,letztDom:-1e9,letztKarte:-1e9,kp:null,tagLast:0,aktiv:false,tipp:null,fensterZiel:null,em:16,links:0,u:1,dpr:1,masseT:0};
 
-  const sgaKomma1=(v)=>(Math.round(v*10)/10).toFixed(1).replace(".",",");
+  // Punkte wie formatPunkte: deutsches Komma, ganze Zahlen ohne ",0" (4,5 / 4 / 3,5)
+  const sgaKomma1=(v)=>{ const r=Math.round(v*10)/10; return Number.isInteger(r)?String(r):String(r).replace(".",","); };
   const sgaText=(el,t)=>{ if(el._t!==t){ el._t=t; el.textContent=t; } };
   const sgaTitel=(el,t)=>{ if(el._ti!==t){ el._ti=t; el.title=t; } };
   const sgaKlasse=(el,k)=>{ if(el._k!==k){ el._k=k; el.className=k; } };
 
-  function sgaMasse(){
+  function sgaMasse(erzwingen){
     // u: Skalierung der Anzeige (Entwurfsmass 1920 x 1080); em: Bildpunkte der Leinwand je em
-    const dpr=sgz.dpr||1, u=Math.max(0.5,Math.min(window.innerWidth/1920,window.innerHeight/1080));
-    sga.u=u; sga.em=16*u*dpr; sga.links=(1+24+0.6)*16*u*dpr;
+    // Im Arena-Modus (sgz.engine, Anschluss B1) ist die Leinwand #cv (1240 x 470 logisch) und die Anzeige haengt als Schicht genau darueber:
+    // u aus der Groesse der Leinwand auf dem Schirm (Entwurfsmass 1920 x 700), em in Leinwandeinheiten (k = logische Bildpunkte je CSS-Pixel).
+    let u, k=1, bw=window.innerWidth, bh=window.innerHeight, dpr=sgz.dpr||1;
+    if(sgz.engine){
+      const jetzt=performance.now();
+      if(!erzwingen&&sga.masseT&&jetzt-sga.masseT<200&&sga.em>0)return;
+      sga.masseT=jetzt; bw=sgz.cw; bh=sgz.ch;
+      const cvE=document.getElementById("cv");
+      if(cvE){
+        const r=cvE.getBoundingClientRect(); if(r.width>50&&r.height>30){ bw=r.width; bh=r.height; }
+        if(sga.root){ const st=sga.root.style, w=cvE.offsetWidth||bw, h=cvE.offsetHeight||bh; st.left=cvE.offsetLeft+"px"; st.top=cvE.offsetTop+"px"; st.width=w+"px"; st.height=h+"px"; }
+      }
+      k=sgz.cw/bw; dpr=Math.min(2,window.devicePixelRatio||1);
+      u=Math.max(0.5,Math.min(bw/1920,bh/700));
+    } else u=Math.max(0.5,Math.min(window.innerWidth/1920,window.innerHeight/1080));
+    sga.u=u; sga.dpr=dpr; sga.em=16*u*(sgz.engine?k:dpr); sga.links=(1+24+0.6)*sga.em;
     if(sga.root){
       sga.root.style.fontSize=(16*u)+"px";
       // Rangturm-Zeilen skalieren mit der Teamzahl: 20 Zeilen muessen ohne Scrollen in 80 % der Fensterhoehe passen (Kopf und Rand etwa 3,8 em, Zeile etwa 1,52 em);
       // nie groesser als 1,0 (die Tafel ist 24 em breit, groessere Schrift kuerzte die Namen)
-      const N=sga.S?sga.S.N:16, hEm=window.innerHeight/(16*u);
+      const N=sga.S?sga.S.N:16, hEm=bh/(16*u);
       sga.zs=Math.max(0.5,Math.min(1,(0.8*hEm-3.8)/(1.52*N)));
       sga.root.style.setProperty("--zs",sga.zs.toFixed(3));
     }
@@ -74,7 +90,9 @@
 
   function sgaBauen(S,o){
     if(!document.getElementById("staffelGrossAnStil")){ const st=document.createElement("style"); st.id="staffelGrossAnStil"; st.textContent=SGA_CSS; document.head.appendChild(st); }
-    const root=document.createElement("div"); root.id="staffelGrossAn"; root.className="sga"; document.body.appendChild(root); sga.root=root;
+    const root=document.createElement("div"); root.id="staffelGrossAn"; root.className="sga"; sga.root=root;
+    // Arena-Modus: direkt hinter der Leinwand (im DOM VOR Score-Bug, Einlauf und Endstand: die liegen darueber); sonst vollflaechig im body
+    { const cvE=sgz.engine?document.getElementById("cv"):null; if(cvE&&cvE.parentNode){ root.className="sga im-host"; cvE.parentNode.insertBefore(root,cvE.nextSibling); } else document.body.appendChild(root); }
     const N=S.N;
     const rang=document.createElement("div"); rang.className="sga-t sga-rang";
     const kopf=document.createElement("h3"); kopf.textContent="Rangturm · Runde 1 von "+SG.runden; rang.appendChild(kopf);
@@ -135,7 +153,7 @@
 
   // ---- Karte ----------------------------------------------------------------------------------------------------------------
   function sgaKarteZeichnen(){
-    const kc=sga.karte, S=sga.S, kp=sga.kp, dpr=sgz.dpr||1; if(!kc||!kp)return;
+    const kc=sga.karte, S=sga.S, kp=sga.kp, dpr=sga.dpr||sgz.dpr||1; if(!kc||!kp)return;
     const r=kc.getBoundingClientRect(), w=Math.max(40,Math.round(r.width*dpr)), hh=Math.max(20,Math.round(r.height*dpr));
     if(kc.width!==w||kc.height!==hh){ kc.width=w; kc.height=hh; }
     const g=kc.getContext("2d"), rand=Math.round(16*dpr*sga.u), sk=Math.min((w-2*rand)/(kp.x1-kp.x0),(hh-2*rand)/(kp.y1-kp.y0)), ox=(w-(kp.x1-kp.x0)*sk)/2, oy=(hh-(kp.y1-kp.y0)*sk)/2;
@@ -223,10 +241,25 @@
         if(jetzt-sga.letztKarte>=100){ sga.letztKarte=jetzt; sgaKarteZeichnen(); }
       },
       // Felder, die das Messbild der SichtSpur ueberschreiben (Format von lib/battle/feld-kamera-waechter.ts)
-      messInfo(){
-        const i=R.info; return {einstellung:i.einstellung,stufe:i.naehe==="weit"?"gruppe":i.naehe,kamId:i.fokus,fokus:i.fokus,ansage:!!i.ansage,halt:i.einstellung==="Kontakt",frei:!!i.frei};
-      },
+      messInfo(){ return sgaMessInfo(R); },
       regie:R
+    };
+  }
+  function sgaMessInfo(R){ const i=R.info; return {einstellung:i.einstellung,stufe:i.naehe==="weit"?"gruppe":i.naehe,kamId:i.fokus,fokus:i.fokus,ansage:!!i.ansage,halt:i.einstellung==="Kontakt",frei:!!i.frei}; }
+  // Regie-Kamera OHNE DOM und ohne Leinwand (Sicht-Waechter, Node-Motor): dieselbe Regie wie sgaStart, die Breite des Rangturms links wie in der Arena
+  // (`links` in Leinwandeinheiten fuer eine Leinwand von `bw` x `bh` Bildschirmpunkten, wie sgaMasse im Arena-Modus).
+  function sgaKopflos(S,cw,ch,bw,bh){
+    const u=Math.max(0.5,Math.min(bw/1920,bh/700)), links=(1+24+0.6)*16*u*(cw/bw);
+    const R=sgrNeu(sgrAnsicht(cw,ch,links),{namen:sgz.meta.map(m=>m.name||null),kuerzel:sgz.meta.map(m=>m.kz||null)});
+    return {
+      kamera(dt,karte){
+        const s=sgz.S; if(!s)return null;
+        R.ansicht=sgrAnsicht(sgz.cw,sgz.ch,links); if(!sgz.kam.init)R.kam.init=false;
+        const k=sgrSchritt(R,s,dt);
+        if(karte){ R.kam.init=false; return null; }
+        return k;
+      },
+      zeichnen(){}, messInfo(){ return sgaMessInfo(R); }, regie:R
     };
   }
   function sgaStop(){

@@ -11,6 +11,7 @@ import {
   type HistorieSaison,
   type HistorieTeamSaison,
 } from "@/lib/foundation/historie-modern";
+import { LEAGUE_SIZE, RELEGATION_COUNT } from "@/lib/season/league-split";
 import { leseSaisonHistorie } from "@/lib/persistence/foundation-season-history-projection";
 import { saisonNummer } from "@/lib/foundation/transfer-window-zuordnung";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
@@ -192,13 +193,13 @@ function LigaKarte({
             </span>
             <span>
               <i className="z" style={{ background: "var(--warn)" }} />
-              Platz 14 bis 16 steigen ab
+              Platz {LEAGUE_SIZE - RELEGATION_COUNT + 1} bis {LEAGUE_SIZE} steigen ab
             </span>
           </>
         ) : ligaNr === 2 ? (
           <span>
             <i className="z" style={{ background: "var(--gut)" }} />
-            Platz 1 bis 3 steigen auf
+            Platz 1 bis {RELEGATION_COUNT} steigen auf
           </span>
         ) : null}
         <span className="sp" />

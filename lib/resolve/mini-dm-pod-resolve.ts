@@ -40,17 +40,18 @@ import {
   resolveMargeReferenz,
   resolveNiveauReferenz,
 } from "@/lib/resolve/battle-mode-pps-duell";
+import { MINI_DM_POD_TEAM_PUNKTE, podPunkteTabelle, podTeamPunkte } from "@/lib/standings/pod-punkte";
 import type { MiniDmPod } from "@/lib/season/mini-dm-pod-schedule";
 import miniDmFfaReferenzJson from "@/data/generated/mini-dm-ffa-referenz.json";
 import battlefieldPodReferenzJson from "@/data/generated/battlefield-pod-referenz.json";
 
-/** Chris' Sonderregel fuer Mini-DM (14.09.): 2-1-0-0 nach Platzierung im Pod, Summe 3 je Pod. */
-export const MINI_DM_POD_TEAM_PUNKTE: readonly [number, number, number, number] = [2, 1, 0, 0];
+/** Punkte je Platz im Pod: Quelle `lib/standings/pod-punkte.ts` (Vierergruppe 2-1-0-0, Staffel „gross“ mit 16 Teams Chris' Leiter). */
+export { MINI_DM_POD_TEAM_PUNKTE, podPunkteTabelle, podTeamPunkte };
 
 export type MiniDmPodOverride = {
   teamId: string;
   /** 1 = bester Platz im Pod, 4 = schlechtester. */
-  platz: 1 | 2 | 3 | 4;
+  platz: number;
   teamPoints: number;
   /** Der rohe PPS-Score, nach dem der Platz vergeben wurde. */
   score: number;
@@ -62,7 +63,7 @@ export type MiniDmPodOverride = {
   /** 0..10, Ordnungsgarantie: platz 1 >= platz 2 >= platz 3 >= platz 4 (s. `berechneErgebnisNormiertNTeam`). */
   wert: number;
   podId: string;
-  teamIds: readonly [string, string, string, string];
+  teamIds: readonly string[];
   warnings: string[];
   /**
    * PR 4 (Opus-Plan 21.10., Mini-DM-6-Rollen-Umbau): zusaetzlich, optional -- `undefined` fuer
@@ -189,28 +190,39 @@ export function berechneErgebnisNormiertNTeam(input: {
   // wird die jeweils groesste Luecke (> 1) um 1 verkleinert -- terminiert immer, weil n - 1 <= 10
   // Mindestluecken hineinpassen (ein Mini-DM-Pod hat n = 4). Exakt gleiche Scores behalten
   // Luecke 0 (gleicher Wert, wie ein Remis beim 2-Team-Duell).
-  const skalierungsfaktor = spanneRoh > 10 ? 10 / spanneRoh : 1;
-  const ganzzahligeLuecken = luecken.map((luecke) =>
-    luecke <= 0 ? 0 : Math.max(1, Math.round(luecke * skalierungsfaktor)),
-  );
-  let lueckenSumme = ganzzahligeLuecken.reduce((summe, luecke) => summe + luecke, 0);
-  while (lueckenSumme > 10) {
-    let groessterIndex = -1;
-    for (let i = 0; i < ganzzahligeLuecken.length; i += 1) {
-      if (ganzzahligeLuecken[i]! > 1 && (groessterIndex < 0 || ganzzahligeLuecken[i]! > ganzzahligeLuecken[groessterIndex]!)) {
-        groessterIndex = i;
-      }
-    }
-    if (groessterIndex < 0) break; // nur bei n - 1 > 10 Mindestluecken erreichbar (nie bei Mini-DM)
-    ganzzahligeLuecken[groessterIndex] = ganzzahligeLuecken[groessterIndex]! - 1;
-    lueckenSumme -= 1;
-  }
-
-  // Kumulative Leiter von UNTEN (letzter Platz = 0) nach OBEN -- nicht-steigend von Index 0
-  // (Platz 1), ganzzahlig, streng fallend ueberall dort, wo der Score streng faellt.
+  // GROSSE PODS (18.12., Staffel mit 16 Teams): ab elf Luecken passt nicht mehr jede mit Mindestabstand 1 in 0..10. Dann gilt dieselbe Leiter,
+  // nur proportional zur Rohluecke und kumulativ gerundet (monoton, gleiche Scores bleiben gleich, die Spanne ist 0 oder 10). Fuer n <= 11
+  // (jede Vierergruppe) bleibt der Zweig unten Zeichen fuer Zeichen derselbe.
   const leiterVonUnten = new Array<number>(n).fill(0);
-  for (let i = n - 2; i >= 0; i -= 1) {
-    leiterVonUnten[i] = leiterVonUnten[i + 1]! + ganzzahligeLuecken[i]!;
+  if (n - 1 > 10) {
+    let kumuliert = 0;
+    for (let i = n - 2; i >= 0; i -= 1) {
+      kumuliert += luecken[i]!;
+      leiterVonUnten[i] = spanneRoh > 0 ? Math.round((10 * kumuliert) / spanneRoh) : 0;
+    }
+  } else {
+    const skalierungsfaktor = spanneRoh > 10 ? 10 / spanneRoh : 1;
+    const ganzzahligeLuecken = luecken.map((luecke) =>
+      luecke <= 0 ? 0 : Math.max(1, Math.round(luecke * skalierungsfaktor)),
+    );
+    let lueckenSumme = ganzzahligeLuecken.reduce((summe, luecke) => summe + luecke, 0);
+    while (lueckenSumme > 10) {
+      let groessterIndex = -1;
+      for (let i = 0; i < ganzzahligeLuecken.length; i += 1) {
+        if (ganzzahligeLuecken[i]! > 1 && (groessterIndex < 0 || ganzzahligeLuecken[i]! > ganzzahligeLuecken[groessterIndex]!)) {
+          groessterIndex = i;
+        }
+      }
+      if (groessterIndex < 0) break; // nur bei n - 1 > 10 Mindestluecken erreichbar (nie bei Mini-DM)
+      ganzzahligeLuecken[groessterIndex] = ganzzahligeLuecken[groessterIndex]! - 1;
+      lueckenSumme -= 1;
+    }
+
+    // Kumulative Leiter von UNTEN (letzter Platz = 0) nach OBEN -- nicht-steigend von Index 0
+    // (Platz 1), ganzzahlig, streng fallend ueberall dort, wo der Score streng faellt.
+    for (let i = n - 2; i >= 0; i -= 1) {
+      leiterVonUnten[i] = leiterVonUnten[i + 1]! + ganzzahligeLuecken[i]!;
+    }
   }
   const skalierteSpanne = Math.min(10, leiterVonUnten[0]!); // ganzzahlig, 0..10
 
@@ -252,18 +264,18 @@ export function berechneMiniDmPodOverride(input: {
   // EINE Seite rundet"): die ersten drei Abweichungen vom Pod-Mittel werden normal gerundet, die
   // VIERTE wird aus der negativen Summe der anderen drei abgeleitet -- erzwingt eine EXAKTE Summe 0
   // je Pod (und damit ligaweit ueber alle Pods), unabhaengig von Rundungsfehlern.
-  const abweichungenGerundet = werte.slice(0, 3).map((wert) => Math.round(wert - mittelwert));
+  const abweichungenGerundet = werte.slice(0, Math.max(0, werte.length - 1)).map((wert) => Math.round(wert - mittelwert));
   const letzteAbweichung = -abweichungenGerundet.reduce((summe, wert) => summe + wert, 0);
   const verhaeltnisse = [...abweichungenGerundet, letzteAbweichung];
 
   const overrides = new Map<string, MiniDmPodOverride>();
   sortiert.forEach((team, index) => {
-    const platz = (index + 1) as 1 | 2 | 3 | 4;
+    const platz = index + 1;
     const vorheriger = sortiert[index - 1];
     overrides.set(team.teamId, {
       teamId: team.teamId,
       platz,
-      teamPoints: MINI_DM_POD_TEAM_PUNKTE[index] ?? 0,
+      teamPoints: podTeamPunkte(input.pod.teamIds.length, index),
       score: team.score,
       margeZumNaechstbesserenPlatz: vorheriger ? Math.round(Math.max(0, vorheriger.score - team.score) * 1000) / 1000 : 0,
       verhaeltnis: verhaeltnisse[index] ?? 0,
@@ -443,7 +455,7 @@ export type MiniDmFfaRundeRohdaten = {
 /** Die vollen FFA-Rohdaten EINES Pods -- k Runden, eine je Rolle 1..k. */
 export type MiniDmFfaPodRohdaten = {
   podId: string;
-  teamIds: readonly [string, string, string, string];
+  teamIds: readonly string[];
   /** k = `playerCount` des Spielplan-Slots, 2..6 seit PR 1. */
   playerCount: number;
   runden: readonly MiniDmFfaRundeRohdaten[];
@@ -696,8 +708,8 @@ export function berechneMiniDmFfaPodOverride(input: {
   // verschieden sind -- erzwingt `wert(i) > wert(i+1)` auch bei exakt gleichem v_t.
   const sortiert = sortiertRoh.map((team, index) => {
     const naechsterPlatz = sortiertRoh[index + 1];
-    const eigenePunkte = MINI_DM_POD_TEAM_PUNKTE[index] ?? 0;
-    const naechstePunkte = naechsterPlatz ? MINI_DM_POD_TEAM_PUNKTE[index + 1] ?? 0 : eigenePunkte;
+    const eigenePunkte = podTeamPunkte(input.pod.teamIds.length, index);
+    const naechstePunkte = naechsterPlatz ? podTeamPunkte(input.pod.teamIds.length, index + 1) : eigenePunkte;
     return {
       teamId: team.teamId,
       score: team.r / k + team.b / (k * 1_000_000),
@@ -729,7 +741,7 @@ export function berechneMiniDmFfaPodOverride(input: {
     overrides.set(team.teamId, {
       teamId: team.teamId,
       platz,
-      teamPoints: MINI_DM_POD_TEAM_PUNKTE[index] ?? 0,
+      teamPoints: podTeamPunkte(input.pod.teamIds.length, index),
       // Primaerer Vergleichswert dieses Pfads: R_t (Rundenpunkte-Summe), NICHT der PPS-Score (der
       // nur noch als Tiebreak/Niveau wirkt) -- s. `rundenPunkteSumme` unten fuer denselben Wert
       // unter seinem eigenen, FFA-spezifischen Namen.
@@ -785,7 +797,7 @@ export type BattlefieldPodRohFormat = "orte3" | "domination5" | "domination5frei
 /** Das volle gebuchte Gefecht EINES Battlefield-Pods. */
 export type BattlefieldPodRohdaten = {
   podId: string;
-  teamIds: readonly [string, string, string, string];
+  teamIds: readonly string[];
   /** k = Kadergroesse des Spielplan-Slots, 2..6. */
   playerCount: number;
   /**
@@ -895,8 +907,8 @@ export function berechneBattlefieldPodOverride(input: {
   const margeReferenz = resolveBattlefieldPodMargeReferenz(k, input.rohdaten.format ?? "orte3");
   const sortiert = sortiertRoh.map((team, index) => {
     const naechster = sortiertRoh[index + 1];
-    const eigenePunkte = MINI_DM_POD_TEAM_PUNKTE[index] ?? 0;
-    const naechstePunkte = naechster ? MINI_DM_POD_TEAM_PUNKTE[index + 1] ?? 0 : eigenePunkte;
+    const eigenePunkte = podTeamPunkte(input.pod.teamIds.length, index);
+    const naechstePunkte = naechster ? podTeamPunkte(input.pod.teamIds.length, index + 1) : eigenePunkte;
     return {
       teamId: team.teamId,
       // Marge aus den Kontrollpunkt-Punkten; ein besser platziertes Team mit WENIGER Punkten (das
@@ -920,8 +932,8 @@ export function berechneBattlefieldPodOverride(input: {
     if (team.eventPlatz !== index + 1) warnings.push("battlefield_pod_motor_gleichstand_aufgeloest");
     overrides.set(team.teamId, {
       teamId: team.teamId,
-      platz: (index + 1) as 1 | 2 | 3 | 4,
-      teamPoints: MINI_DM_POD_TEAM_PUNKTE[index] ?? 0,
+      platz: index + 1,
+      teamPoints: podTeamPunkte(input.pod.teamIds.length, index),
       score: team.punkte,
       margeZumNaechstbesserenPlatz: vorheriger ? Math.round(Math.max(0, vorheriger.punkte - team.punkte) * 1000) / 1000 : 0,
       verhaeltnis: verhaeltnisse[index] ?? 0,
