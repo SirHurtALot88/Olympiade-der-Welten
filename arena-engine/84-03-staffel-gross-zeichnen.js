@@ -47,6 +47,8 @@
     HALB:24, PPT:20, NX:98, NY:78, versatz:Object.freeze([6,8]), saat:53, dichte:440, hMax:20, bodenK:640,
     // Figur: G (Massstab der Engine-Figur, Koerper 52 Punkte hoch bei G=1) je Zoom; Gang: Meter je Zyklus (17 Bilder; Mockup 5,6 Bilder je Meter)
     figG:1.06, schritt:3.04,
+    // Start/Ziel-Tor: Anteil der Gassenbreite (0,6 = Pfeiler innerhalb der Gasse, Wartende am Rand bleiben frei; PM-Sichtung 18.12.: volle Breite war zu wuchtig)
+    torMass:0.6,
     // Kamera (Zoom in Bildpunkten je Iso-Einheit, bei 1080 Zeilen Hoehe; skaliert mit der Hoehe)
     zMin:0.95, zMax:2.1, gruppeM:18, tauPos:0.5, tauZoomEin:1.2, tauZoomAus:0.55, kamDt:1/30,
     // Kontakt-Fokus: schneller, weicher Schwenk zu einem Kontakt ausserhalb des Bildes, danach zurueck zur Spitzengruppe
@@ -185,9 +187,9 @@
     const lS=kurs.linieS, gV=kurs.gasse.von, gB=kurs.gasse.bis;
     const fest=(k,s,d,sk)=>{ if(!sgzB("r_"+k))return; const p=anRoute(s,d); props.push({k:"r_"+k,x:p.x,y:p.y,sk}); };
     // Start/Ziel-Linie: das breite Tor des Zeitfahrens (r_tor8: zwei Pfeiler, Balken, Fahne, im Stil des Gebiets) quer ueber die ganze Gasse. Das Bild ist fuer einen Weg entlang der y-Achse
-    // gemalt, laeuft der Kurs entlang x, wird es gespiegelt (wie im Zeitfahren). Massstab: Pfeilerabstand (rund 0,74 der Bildbreite) = Gasse plus je 1 m. Fehlt das Bild, stehen die zwei Steinpfosten wie bisher.
+    // gemalt, laeuft der Kurs entlang x, wird es gespiegelt (wie im Zeitfahren). Massstab: Pfeilerabstand (rund 0,74 der Bildbreite) = SGZ.torMass x (Gasse plus je 1 m). Fehlt das Bild, stehen die zwei Steinpfosten wie bisher.
     { const tor=sgzB("tor8"), G=sgz.gebiet;
-      if(tor&&G&&G.fuss[G.torBreit]){ const p=anRoute(lS,0), r=rp(lS); props.push({k:"tor8",x:p.x,y:p.y,sk:(2*(hw(lS)+1)*HALB)/(0.74*tor.naturalWidth),fuss:G.fuss[G.torBreit],spiegel:Math.abs(r.tx)>=Math.abs(r.ty)}); }
+      if(tor&&G&&G.fuss[G.torBreit]){ const p=anRoute(lS,0), r=rp(lS); props.push({k:"tor8",x:p.x,y:p.y,sk:SGZ.torMass*(2*(hw(lS)+1)*HALB)/(0.74*tor.naturalWidth),fuss:G.fuss[G.torBreit],spiegel:Math.abs(r.tx)>=Math.abs(r.ty)}); }
       else { fest("bergwertung",lS,-(hw(lS)+1.9)); fest("bergwertung",lS,hw(lS)+1.9); } }
     // Anfang und Ende der Wechselgasse auf der Aussenseite, zwei Wegmarken
     fest("bergwertung",gV,-(hw(gV)+1.9)); fest("bergwertung",gB,-(hw(gB)+1.9));
