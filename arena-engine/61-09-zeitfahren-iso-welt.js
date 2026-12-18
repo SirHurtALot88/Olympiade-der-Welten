@@ -488,7 +488,16 @@
     zfIsoSicht=[]; zfIsoMarken=[];
   }
   // Die Reste der Szene (alles hinter dem letzten Laeufer) nach der Laeuferschleife
-  function zfIsoSzeneRest(){ if(zfIsoF){ zfIsoSzeneBis(1e9); if(zfIsoF.welt.gemalt)zfHEffekte(zfIsoF.welt); zfIsoMarkenZeichnen(); } }
+  function zfIsoSzeneRest(){ if(zfIsoF){ zfIsoSzeneBis(1e9); if(zfIsoF.welt.gemalt)zfHEffekte(zfIsoF.welt); zfIsoMarkenZeichnen(); if(zfIsoF.welt.gemalt)zfHLadeHinweis(zfIsoF.welt); } }
+  // LADER (18.12.): steht der Atlas der Welt noch nicht (Platzhalter-Boden), sagt die Ansicht es, statt still eine leere Welt zu zeigen. Oben in der Mitte, ueber Szene und Requisiten; nur Anzeige.
+  function zfHLadeHinweis(w){
+    if(w.atlas||w.atlasFehler)return;
+    const Z=zfHZ(w.welt), p=zfLadeProzent!=null?zfLadeProzent:Z.gesamt?Math.min(99,Math.floor(100*Z.fertig/Z.gesamt)):0, txt="Strecke wird geladen … "+p+" %";
+    ctx.save();
+    ctx.font="800 "+Math.max(16,Math.round(H*0.034))+"px "+ZF_SCHRIFT; ctx.textAlign="center"; ctx.lineWidth=5; ctx.lineJoin="round";
+    ctx.strokeStyle="rgba(8,10,14,.92)"; ctx.fillStyle="#f2f4f8"; ctx.strokeText(txt,W/2,H*0.27); ctx.fillText(txt,W/2,H*0.27);
+    ctx.restore();
+  }
 
   // ---- Z2: Regie-Kamera -----------------------------------------------------------------------------------------------------
   function zfIsoLaeuferZiel(u){
@@ -837,6 +846,7 @@
   function zfIsoReset(){
     Object.assign(zfIsoK,{x:0,y:0,id:null,stufe:"mittel",stufeSeit:-99,cutBis:null,cutId:null,cutSeit:-99,ansage:"",grund:"",einstellung:"Totale",frei:null,welt:false});
     zfIsoF=null; zfIsoSicht=[]; zfIsoKarteHit=null;
+    zfLadeProzent=null;   // LADER: neues Rennen/neue Etappe = Ladestand neu
     zfIsoStreckeSetzen();   // neue Begegnung = neuer Seed (die Welt wird in zfHVorladen neu gebaut, falls sich der Schluessel aendert)
     zfHVorladen();
   }
@@ -953,9 +963,20 @@
     wid=wid||zfHWid; const Z=zfHZ(wid), liste=Object.assign({},zfHGb(wid).bilder,zfHGb(wid).req?{}:zfRfBergBilder(wid));   // 61-12: Berg-Requisiten je Gebiet
     if(Z.gestartet)return; Z.gestartet=true;
     for(const name of Object.keys(liste)){
-      const im=engineBild("../sprites/"+liste[name]); Z.map[name]=im; Z.gesamt++;
+      const im=engineBild("../sprites/"+liste[name]), rel="../sprites/"+liste[name]; Z.map[name]=im; Z.gesamt++;
       const fertig=()=>{ Z.fertig++; zfHBackenPlanen(wid); };
-      im.addEventListener("load",fertig); im.addEventListener("error",fertig);
+      // LADER (18.12.): ein gescheitertes Bild wird EINMAL nachgeladen (kurze Pause, Cache umgangen), bevor der Atlas ohne es gebacken wird.
+      // Gezaehlt als fertig wird erst das Ergebnis des zweiten Versuchs. Nur Anzeige.
+      const nochmal=()=>{
+        try{
+          if(engineBildProbe!==2||typeof Image==="undefined")return fertig();
+          const im2=new Image();
+          im2.addEventListener("load",()=>{ Z.map[name]=im2; fertig(); });
+          im2.addEventListener("error",fertig);
+          setTimeout(()=>{ try{ im2.src=ENGINE_BILD_BASIS+rel+(rel.indexOf("?")<0?"?":"&")+"wh=1"; }catch(e){ fertig(); } },350);
+        }catch(e){ fertig(); }
+      };
+      im.addEventListener("load",fertig); im.addEventListener("error",nochmal);
     }
   }
   const zfHBild=(name,wid)=>{ const im=zfHZ(wid||zfHWid).map[name]; return im&&im.complete&&im.naturalWidth>0?im:null; };
@@ -967,6 +988,32 @@
       const w=zfIsoWeltSpeicher&&zfIsoWeltSpeicher.welt;
       if(w&&w.gemalt&&w.welt===wid&&!w.atlas&&!w.atlasFehler){ zfHAtlasPruefen(w); try{ if(!running)draw(); }catch{} }
     },0);
+  }
+  // LADER (18.12.): "bereit" fuer den Anpfiff des Zeitfahrens (spielLaeuft, 80-02) und fuer den Etappenwechsel der Rundfahrt (zfRfLadeHalt, 61-12).
+  // Welt: der Atlas ist gebacken (oder endgueltig fehlgeschlagen = Platzhalter). Figuren: alle Blaetter der Starter sind da (pixelFigurGeladen, nicht nur die Grundpose).
+  // Liefert null, wo nichts zu warten ist (andere Disziplin, Node-Motor, Seitenansicht, nicht gemalte Welt), sonst {bereit, prozent, welt, figuren}.
+  // Reine Anzeige und Wanduhr: liest nur Bilder und die Welt, schreibt nichts in Laeufer oder Rechnung.
+  let zfLadeMax=0, zfLadeProzent=null;   // zfLadeProzent: der zuletzt gemeldete Stand, die Platzhalter-Welt zeigt dieselbe Zahl wie der Knopf
+  function zfLadeStand(neu,nurWelt){
+    try{
+      if(disc!=="time-trial"||!zfIso())return null;
+      const w=zfIsoWelt(); if(!w||!w.gemalt)return null;
+      if(neu){ zfLadeMax=0; zfLadeProzent=null; }
+      zfHWid=w.welt; zfHBilderStart(w.welt);
+      const Z=zfHZ(w.welt);
+      const welt=zfHAtlasPruefen(w)||!!w.atlasFehler;
+      let figOk=true, figN=0, figFertig=0;
+      if(!nurWelt&&PIXEL_FIGUR_AKTIV){
+        const namen=[]; for(const u of LAEUFER||[]){ if(u&&u.n&&!namen.includes(u.n))namen.push(u.n); }
+        figN=namen.length; for(const n of namen){ if(pixelFigurGeladen(n))figFertig++; }
+        figOk=figFertig>=figN;
+      }
+      const offen=nurWelt?0:engineBilderOffen+engineBildWarte.length; if(offen>zfLadeMax)zfLadeMax=offen;
+      const teile=Z.gesamt+figN+zfLadeMax+1, fertig=Z.fertig+figFertig+(zfLadeMax-offen)+(welt?1:0);
+      const bereit=welt&&figOk&&(nurWelt||offen===0);
+      const prozent=bereit?100:Math.max(0,Math.min(99,Math.floor(100*fertig/Math.max(1,teile)))); zfLadeProzent=prozent;
+      return {bereit, welt, figuren:figOk, prozent};
+    }catch(e){ return null; }
   }
   // true, wenn der Atlas steht (backt ihn, sobald alle Bilder da sind); sonst Platzhalter
   function zfHAtlasPruefen(w){
@@ -1646,6 +1693,7 @@
     zfHHimmel();
     const T=zfIsoF.T;
     if(zfHAtlasPruefen(w)){
+      if(running)zfRfVorladenRest();   // LADER (18.12.): steht die Welt der ersten Etappe und laeuft das Rennen, laden die Gebiete der uebrigen Etappen im Hintergrund (61-12)
       const im=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=T<48;
       zfHAtlasZeichnen(w,w.atlas.atl);
       if(w.atlas.GA){

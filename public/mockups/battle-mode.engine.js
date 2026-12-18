@@ -59363,7 +59363,16 @@
     zfIsoSicht=[]; zfIsoMarken=[];
   }
   // Die Reste der Szene (alles hinter dem letzten Laeufer) nach der Laeuferschleife
-  function zfIsoSzeneRest(){ if(zfIsoF){ zfIsoSzeneBis(1e9); if(zfIsoF.welt.gemalt)zfHEffekte(zfIsoF.welt); zfIsoMarkenZeichnen(); } }
+  function zfIsoSzeneRest(){ if(zfIsoF){ zfIsoSzeneBis(1e9); if(zfIsoF.welt.gemalt)zfHEffekte(zfIsoF.welt); zfIsoMarkenZeichnen(); if(zfIsoF.welt.gemalt)zfHLadeHinweis(zfIsoF.welt); } }
+  // LADER (18.12.): steht der Atlas der Welt noch nicht (Platzhalter-Boden), sagt die Ansicht es, statt still eine leere Welt zu zeigen. Oben in der Mitte, ueber Szene und Requisiten; nur Anzeige.
+  function zfHLadeHinweis(w){
+    if(w.atlas||w.atlasFehler)return;
+    const Z=zfHZ(w.welt), p=zfLadeProzent!=null?zfLadeProzent:Z.gesamt?Math.min(99,Math.floor(100*Z.fertig/Z.gesamt)):0, txt="Strecke wird geladen … "+p+" %";
+    ctx.save();
+    ctx.font="800 "+Math.max(16,Math.round(H*0.034))+"px "+ZF_SCHRIFT; ctx.textAlign="center"; ctx.lineWidth=5; ctx.lineJoin="round";
+    ctx.strokeStyle="rgba(8,10,14,.92)"; ctx.fillStyle="#f2f4f8"; ctx.strokeText(txt,W/2,H*0.27); ctx.fillText(txt,W/2,H*0.27);
+    ctx.restore();
+  }
 
   // ---- Z2: Regie-Kamera -----------------------------------------------------------------------------------------------------
   function zfIsoLaeuferZiel(u){
@@ -59712,6 +59721,7 @@
   function zfIsoReset(){
     Object.assign(zfIsoK,{x:0,y:0,id:null,stufe:"mittel",stufeSeit:-99,cutBis:null,cutId:null,cutSeit:-99,ansage:"",grund:"",einstellung:"Totale",frei:null,welt:false});
     zfIsoF=null; zfIsoSicht=[]; zfIsoKarteHit=null;
+    zfLadeProzent=null;   // LADER: neues Rennen/neue Etappe = Ladestand neu
     zfIsoStreckeSetzen();   // neue Begegnung = neuer Seed (die Welt wird in zfHVorladen neu gebaut, falls sich der Schluessel aendert)
     zfHVorladen();
   }
@@ -59828,9 +59838,20 @@
     wid=wid||zfHWid; const Z=zfHZ(wid), liste=Object.assign({},zfHGb(wid).bilder,zfHGb(wid).req?{}:zfRfBergBilder(wid));   // 61-12: Berg-Requisiten je Gebiet
     if(Z.gestartet)return; Z.gestartet=true;
     for(const name of Object.keys(liste)){
-      const im=engineBild("../sprites/"+liste[name]); Z.map[name]=im; Z.gesamt++;
+      const im=engineBild("../sprites/"+liste[name]), rel="../sprites/"+liste[name]; Z.map[name]=im; Z.gesamt++;
       const fertig=()=>{ Z.fertig++; zfHBackenPlanen(wid); };
-      im.addEventListener("load",fertig); im.addEventListener("error",fertig);
+      // LADER (18.12.): ein gescheitertes Bild wird EINMAL nachgeladen (kurze Pause, Cache umgangen), bevor der Atlas ohne es gebacken wird.
+      // Gezaehlt als fertig wird erst das Ergebnis des zweiten Versuchs. Nur Anzeige.
+      const nochmal=()=>{
+        try{
+          if(engineBildProbe!==2||typeof Image==="undefined")return fertig();
+          const im2=new Image();
+          im2.addEventListener("load",()=>{ Z.map[name]=im2; fertig(); });
+          im2.addEventListener("error",fertig);
+          setTimeout(()=>{ try{ im2.src=ENGINE_BILD_BASIS+rel+(rel.indexOf("?")<0?"?":"&")+"wh=1"; }catch(e){ fertig(); } },350);
+        }catch(e){ fertig(); }
+      };
+      im.addEventListener("load",fertig); im.addEventListener("error",nochmal);
     }
   }
   const zfHBild=(name,wid)=>{ const im=zfHZ(wid||zfHWid).map[name]; return im&&im.complete&&im.naturalWidth>0?im:null; };
@@ -59842,6 +59863,32 @@
       const w=zfIsoWeltSpeicher&&zfIsoWeltSpeicher.welt;
       if(w&&w.gemalt&&w.welt===wid&&!w.atlas&&!w.atlasFehler){ zfHAtlasPruefen(w); try{ if(!running)draw(); }catch{} }
     },0);
+  }
+  // LADER (18.12.): "bereit" fuer den Anpfiff des Zeitfahrens (spielLaeuft, 80-02) und fuer den Etappenwechsel der Rundfahrt (zfRfLadeHalt, 61-12).
+  // Welt: der Atlas ist gebacken (oder endgueltig fehlgeschlagen = Platzhalter). Figuren: alle Blaetter der Starter sind da (pixelFigurGeladen, nicht nur die Grundpose).
+  // Liefert null, wo nichts zu warten ist (andere Disziplin, Node-Motor, Seitenansicht, nicht gemalte Welt), sonst {bereit, prozent, welt, figuren}.
+  // Reine Anzeige und Wanduhr: liest nur Bilder und die Welt, schreibt nichts in Laeufer oder Rechnung.
+  let zfLadeMax=0, zfLadeProzent=null;   // zfLadeProzent: der zuletzt gemeldete Stand, die Platzhalter-Welt zeigt dieselbe Zahl wie der Knopf
+  function zfLadeStand(neu,nurWelt){
+    try{
+      if(disc!=="time-trial"||!zfIso())return null;
+      const w=zfIsoWelt(); if(!w||!w.gemalt)return null;
+      if(neu){ zfLadeMax=0; zfLadeProzent=null; }
+      zfHWid=w.welt; zfHBilderStart(w.welt);
+      const Z=zfHZ(w.welt);
+      const welt=zfHAtlasPruefen(w)||!!w.atlasFehler;
+      let figOk=true, figN=0, figFertig=0;
+      if(!nurWelt&&PIXEL_FIGUR_AKTIV){
+        const namen=[]; for(const u of LAEUFER||[]){ if(u&&u.n&&!namen.includes(u.n))namen.push(u.n); }
+        figN=namen.length; for(const n of namen){ if(pixelFigurGeladen(n))figFertig++; }
+        figOk=figFertig>=figN;
+      }
+      const offen=nurWelt?0:engineBilderOffen+engineBildWarte.length; if(offen>zfLadeMax)zfLadeMax=offen;
+      const teile=Z.gesamt+figN+zfLadeMax+1, fertig=Z.fertig+figFertig+(zfLadeMax-offen)+(welt?1:0);
+      const bereit=welt&&figOk&&(nurWelt||offen===0);
+      const prozent=bereit?100:Math.max(0,Math.min(99,Math.floor(100*fertig/Math.max(1,teile)))); zfLadeProzent=prozent;
+      return {bereit, welt, figuren:figOk, prozent};
+    }catch(e){ return null; }
   }
   // true, wenn der Atlas steht (backt ihn, sobald alle Bilder da sind); sonst Platzhalter
   function zfHAtlasPruefen(w){
@@ -60521,6 +60568,7 @@
     zfHHimmel();
     const T=zfIsoF.T;
     if(zfHAtlasPruefen(w)){
+      if(running)zfRfVorladenRest();   // LADER (18.12.): steht die Welt der ersten Etappe und laeuft das Rennen, laden die Gebiete der uebrigen Etappen im Hintergrund (61-12)
       const im=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=T<48;
       zfHAtlasZeichnen(w,w.atlas.atl);
       if(w.atlas.GA){
@@ -60922,6 +60970,7 @@
   const zfRfVorher=new Map();              // Schluessel -> Summe der Zeiten aller abgeschlossenen Etappen (Sim-s)
   const zfRfDauer=[];                      // R3: je abgeschlossener Etappe die Rennuhr (Sim-s) beim Zieleinlauf des Letzten -- nur Messung und Sonde, nie zurueck in die Rechnung
   const zfRfEtappenZeit=[];                // je abgeschlossener Etappe: Map Schluessel -> Zeit dieser Etappe (Sim-s), fuer die Anzeige (R2)
+  let zfRfLadePruefen=false, zfRfLadeSeit=null, zfRfVorgeladen=null;   // LADER (18.12.): wartet der Etappenwechsel auf die Welt der naechsten Etappe (nur Anzeige und Wanduhr)
   let zfRfTafel=null;                      // R2: Etappentafel zwischen zwei Etappen {bis:Wanduhr-s, daten} -- nur Anzeige im Live-Rennen, nie in Mess- oder Endstand-Laeufen (stumm)
   const zfRfSchluessel=(u)=>u.seite+"|"+u.n;
   const ZF_RF_TYPEN=Object.freeze({klassisch:1,flach:1,bergig:1,kopfstein:1,dirt:1});
@@ -60946,11 +60995,11 @@
   // Aufruf in bauSpurt() fuer das Zeitfahren, VOR der Wahl des Streckentyps. Ein Uebergang (zfRfEtappenEnde) behaelt den Stand, jeder andere Bau startet neu.
   function zfRfBeiBau(saat){
     if(zfRfUebergang){ zfRfUebergang=false; return; }
-    zfRfSatz=zfRfSatzLesen(); zfRfIdx=0; zfRfSaat0=normalisiereSaat(saat); zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null;
+    zfRfSatz=zfRfSatzLesen(); zfRfIdx=0; zfRfSaat0=normalisiereSaat(saat); zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null;
     zfAbFlag=ZF_AB_QA!=null?!!ZF_AB_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.streckenAbschnitte==="abschnitte");
   }
   // Aufruf in bauSpurt() fuer jede andere Bahn: kein Rundfahrt-Zustand ausserhalb des Zeitfahrens.
-  function zfRfAus(){ zfAbsListe=null; zfRfSatz=null; zfAbFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; }
+  function zfRfAus(){ zfAbsListe=null; zfRfSatz=null; zfAbFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null; zfRfVorgeladen=null; }
   // Streckentyp der laufenden Etappe (zfTypWaehlen in 61-11 fragt zuerst hier).
   // S1 STRECKEN-ABSCHNITTE (Stempel streckenAbschnitte, Konzept docs/design/strecken-abschnitte-14-12.md): NUR in einer Rundfahrt UND mit Umschlag-Feld. Ohne beides liefert zfAbAn() falsch und jede Stelle,
   // die danach fragt, bleibt bit-gleich (Fingerabdruck). Wirkung: Karte 104 x 72 (61-09), Weg als Spuren (Start/Ziel 6, danach 3), Massenstart 6 x 2 nach Slots (hier), Einzelstart des Zeitfahrens von Slot 6 bis Slot 1.
@@ -60972,7 +61021,7 @@
     const tafel=stumm?null:zfRfTafelDaten(z,zfRfIdx);   // R2: Daten der gelaufenen Etappe, solange LAEUFER noch das alte Rennen ist
     zfRfIdx++; zfRfUebergang=true;
     bauSpurt(zfRfSaatEtappe(zfRfIdx));
-    if(tafel){ tafel.naechste=zfRfEtappenInfo(zfRfIdx); zfRfTafel={bis:zfRfJetzt()+ZF_RF_TAFEL_S,daten:tafel}; }
+    if(tafel){ tafel.naechste=zfRfEtappenInfo(zfRfIdx); zfRfTafel={bis:zfRfJetzt()+ZF_RF_TAFEL_S,daten:tafel}; zfRfLadePruefen=true; zfRfLadeSeit=null; }   // LADER: nach der Tafel haelt der Start, bis die Welt der naechsten Etappe steht (zfRfLadeHalt)
     return true;
   }
   // ECHTE BERGE (14.12., Chris: "dass die Berge richtig krasse Berge sind, dass man unterscheiden kann, wo ein Berg ist und wo ein Huegel; ein Berg darf auch mal
@@ -61019,7 +61068,7 @@
   // Stufe einer Steigung fuer Anzeige (Profil-Beschriftung): ab 5 m Berg, darunter Huegel (die festen 4 m der Klassik bleiben Huegel). Reine Anzeige, liest nur die Zone.
   const zfRfBergStufe=(z)=>z&&z.art==="steigung"?((z.h??50)*0.08>=5?"berg":"huegel"):null;
   // Sichern/Zurueck fuer MOTOREN["time-trial"] (83-02): ein Mess- oder Endstand-Lauf mitten in einem Live-Rennen darf dessen Stand nicht zerstoeren.
-  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),solo:new Map(zfRfSoloPunkte),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,ab:zfAbFlag,abQa:ZF_AB_QA,abs:zfAbsSichern()}; }
+  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),solo:new Map(zfRfSoloPunkte),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,lade:zfRfLadePruefen,ab:zfAbFlag,abQa:ZF_AB_QA,abs:zfAbsSichern()}; }
   function zfRfZurueck(a){
     if(!a){ zfRfAus(); return; }
     zfAbsZurueck(a.abs);
@@ -61028,7 +61077,7 @@
     zfRfSoloPunkte.clear(); for(const [k,v] of (a.solo||[]))zfRfSoloPunkte.set(k,v);
     zfRfEtappenZeit.length=0; for(const m of a.zeit)zfRfEtappenZeit.push(m);
     zfRfDauer.length=0; for(const d of (a.dauer||[]))zfRfDauer.push(d);
-    zfRfTafel=a.tafel||null;
+    zfRfTafel=a.tafel||null; zfRfLadePruefen=!!a.lade; zfRfLadeSeit=null;
   }
   // Stand fuer Anzeige und Sonde: laufende Etappe (1 bis 3), der Satz und die Etappenzeiten je Laeufer. Reiner Lesezugriff.
   function zfRfStand(){
@@ -61119,6 +61168,24 @@
   function zfRfTafelHalt(){
     if(!zfRfTafel)return false;
     if(zfRfJetzt()>=zfRfTafel.bis){ zfRfTafel=null; return false; }
+    return true;
+  }
+  // LADER (18.12.): die Gebiete ALLER Etappen des Satzes laden im Hintergrund vor, sobald die Welt der ersten Etappe steht und das Rennen laeuft (Aufruf aus zfHBoden, 61-09);
+  // so sind sie beim Etappenwechsel da. Einmal je Satz (zfHBilderStart merkt sich je Welt, dass es gestartet ist). Nur Bilder, keine Rechnung.
+  function zfRfVorladenRest(){
+    if(!zfRfAn()||zfRfVorgeladen===zfRfSatz)return;
+    zfRfVorgeladen=zfRfSatz;
+    try{ for(const e of zfRfSatz){ const g=e&&e.gebiet; if(g&&ZFH_GEBIET[g])zfHBilderStart(g); } }catch(err){ try{ console.warn("Rundfahrt Vorladen: "+(err&&err.message||err)); }catch{} }
+  }
+  // LADER (18.12.): nach der Etappentafel wartet der Start der naechsten Etappe (rennT steht), bis deren Atlas gebacken oder endgueltig fehlgeschlagen ist, hoechstens
+  // ZF_RF_LADE_S Wanduhr-Sekunden; die Ansicht zeigt dazu "Strecke wird geladen" (zfHBoden). Nur im Live-Rennen (nur dort gibt es eine Tafel), nie in Mess- oder Endstand-Laeufen.
+  const ZF_RF_LADE_S=20;
+  function zfRfLadeHalt(){
+    if(!zfRfLadePruefen)return false;
+    const s=zfLadeStand(false,true), j=zfRfJetzt();
+    if(!s||s.bereit){ zfRfLadePruefen=false; zfRfLadeSeit=null; return false; }
+    if(zfRfLadeSeit==null)zfRfLadeSeit=j;
+    if(j-zfRfLadeSeit>=ZF_RF_LADE_S){ zfRfLadePruefen=false; zfRfLadeSeit=null; return false; }
     return true;
   }
   // Weiter-Knopf der Tafel (HUD) und Messhebel.
@@ -69800,6 +69867,7 @@
   function stepSpurt(dt){
     if(done)return;
     if(zfRfTafelHalt())return;   // Zeitfahren-Rundfahrt (61-12, R2): die Etappentafel haelt das naechste Rennen kurz an (sonst false)
+    if(zfRfLadeHalt())return;    // LADER (18.12.): danach wartet der Start, bis die Welt der naechsten Etappe steht (hoechstens 20 s, sonst false)
     if(bahnCanyonAktiv){ stepClimbingCanyon(dt); return; }
     if(bahnHatzAktiv){ stepSpurtHatz(dt); return; }
     if(bahnHyroxAktiv){ stepSpurtHyrox(dt); return; }
@@ -82973,6 +83041,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Wanduhr-Verzoegerung VOR dem ersten Tick: die Simulation tickt danach unveraendert, Quick-Sim
   // (schnellDurch) und Sonden laufen nicht durch spielLaeuft und warten nie.
   const FIGUREN_WARTE_MS=4000;
+  // ZEITFAHREN (Lader, 18.12.): dort zaehlt "bereit" zusaetzlich die gebackene Welt der ersten Etappe (zfLadeStand, 61-09) und ALLE Blaetter der Starter, nicht nur die Grundpose;
+  // die Wartezeit ist laenger (langsame Verbindung, Kaltstart), danach startet das Rennen trotzdem (nie haengen bleiben). Der Knopf zeigt den Fortschritt.
+  const ZF_LADE_WARTE_MS=45000;
   // SONDEN-SCHALTER (Opus-Review-Fund, 03.11.): sendungsrahmenAus() in scripts/lib/
   // arena-anpfiff.mjs versprach bisher "das alte, sofortige Verhalten", kannte dieses vierte
   // Wandzeit-Element aber nicht -- ein Skript, das nach sendungsrahmenAus() fest statt per
@@ -82983,16 +83054,21 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   let figurenWartenAn=true;
   function spielLaeuft(an,ohneFigurenWarten){
     // Seit Task #165 auch die ausgelagerten Engine-Bilder (SPRITES/B_SPRITES, s. engineBild()).
-    const bereit=()=>pixelFigurenAlleGeladen()&&kulisseGeladen()&&engineBilderGeladen();
+    const zfOk=()=>{ const l=zfLadeStand(false); return !l||l.bereit; };
+    const bereit=()=>pixelFigurenAlleGeladen()&&kulisseGeladen()&&engineBilderGeladen()&&zfOk();
     if(an&&figurenWartenAn&&!ohneFigurenWarten&&!running&&!anpfiffErfolgt&&!bereit()){
       if(figurenWarten)return;
       const start=wandMs(), meinDisc=disc;
-      const pb=document.getElementById("play"); if(pb)pb.textContent="Lade Figuren …";
+      const zfLade=zfLadeStand(true), maxMs=zfLade?ZF_LADE_WARTE_MS:FIGUREN_WARTE_MS;
+      const knopfText=()=>{ const l=zfLade?zfLadeStand(false):null; return l?"Lade Strecke und Figuren … "+l.prozent+" %":"Lade Figuren …"; };
+      let letzterText=knopfText();
+      const pb=document.getElementById("play"); if(pb)pb.textContent=letzterText;
       figurenWarten=setInterval(()=>{
         // Abbruch: Instanz abgeloest, Disziplin gewechselt, oder jemand anderes (Quick-Sim,
         // Sofort-Start) hat das Spiel inzwischen selbst angepfiffen.
         if(!document.getElementById("cv")||cv.isConnected===false||disc!==meinDisc||running||anpfiffErfolgt){ clearInterval(figurenWarten); figurenWarten=null; return; }
-        if(bereit()||wandMs()-start>=FIGUREN_WARTE_MS){ clearInterval(figurenWarten); figurenWarten=null; spielLaeuft(true,true); }
+        if(bereit()||wandMs()-start>=maxMs){ clearInterval(figurenWarten); figurenWarten=null; spielLaeuft(true,true); return; }
+        if(zfLade){ const t=knopfText(); if(t!==letzterText){ letzterText=t; const k=document.getElementById("play"); if(k)k.textContent=t; } }
       },60);
       return;
     }
@@ -83041,6 +83117,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // A4: Countdown nur beim ERSTEN Start dieses Spiels (nicht beim Fortsetzen nach Pause),
     // nur bei Tempo 1× (>=2× komplett uebersprungen) und nur, solange keine Sonde ihn
     // ausdruecklich abgeschaltet hat.
+    if(figurenWarten)return;   // LADER: waehrend "Lade ..." (bis 45 s beim Zeitfahren) startet ein zweiter Klick keinen weiteren Countdown
     const ritual=(!running&&!anpfiffErfolgt&&anpfiffCountdownAn&&speed<2)?anpfiffRitualVon(disc):null;
     if(ritual){ anpfiffCountdownStarten(ritual); return; }
     spielLaeuft(!running);
@@ -91667,7 +91744,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // PixelLab-Bilder noch fehlen; `laeuft` = der erste Tick ist freigegeben. Reine Anzeige-Sonde.
     figurenStand:()=>({aktiv:PIXEL_FIGUR_AKTIV, kulisse:kulisseGeladen(), engineBilder:engineBilderGeladen(), engineBilderOffen:engineBilderOffen+engineBildWarte.length, engineBildProbe, n:pixelFigurenImSpiel.length, alle:pixelFigurenAlleGeladen(),
       ohneGrundpose:pixelFigurenFuerAnpfiff().filter(n=>!pixelGrundGeladen(n)),
-      ohneAlleBilder:pixelFigurenFuerAnpfiff().filter(n=>!pixelFigurGeladen(n)), wartet:!!figurenWarten, laeuft:running}),
+      ohneAlleBilder:pixelFigurenFuerAnpfiff().filter(n=>!pixelFigurGeladen(n)), wartet:!!figurenWarten, laeuft:running, zf:zfLadeStand(false)}),
     // BATTLEFIELD: Sonden und Messhebel stehen in 81-01-battlefield-pod (`sondenBattlefield()`, Phase 2 Schritt 3, 06.12.).
     ...sondenBattlefield(),
     kulisseProbe:(saat)=>{ kulisseWaehlen(saat); try{draw();}catch(e){} return kulisseAktiv?{...kulisseAktiv}:null; },

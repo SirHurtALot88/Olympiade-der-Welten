@@ -101,7 +101,7 @@
     // PixelLab-Bilder noch fehlen; `laeuft` = der erste Tick ist freigegeben. Reine Anzeige-Sonde.
     figurenStand:()=>({aktiv:PIXEL_FIGUR_AKTIV, kulisse:kulisseGeladen(), engineBilder:engineBilderGeladen(), engineBilderOffen:engineBilderOffen+engineBildWarte.length, engineBildProbe, n:pixelFigurenImSpiel.length, alle:pixelFigurenAlleGeladen(),
       ohneGrundpose:pixelFigurenFuerAnpfiff().filter(n=>!pixelGrundGeladen(n)),
-      ohneAlleBilder:pixelFigurenFuerAnpfiff().filter(n=>!pixelFigurGeladen(n)), wartet:!!figurenWarten, laeuft:running}),
+      ohneAlleBilder:pixelFigurenFuerAnpfiff().filter(n=>!pixelFigurGeladen(n)), wartet:!!figurenWarten, laeuft:running, zf:zfLadeStand(false)}),
     // BATTLEFIELD: Sonden und Messhebel stehen in 81-01-battlefield-pod (`sondenBattlefield()`, Phase 2 Schritt 3, 06.12.).
     ...sondenBattlefield(),
     kulisseProbe:(saat)=>{ kulisseWaehlen(saat); try{draw();}catch(e){} return kulisseAktiv?{...kulisseAktiv}:null; },
