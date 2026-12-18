@@ -79,6 +79,8 @@ export function baueLigaZeilen(input: {
       kasseExakt: kasse?.exakt ? kasse.wert : null,
       kasseSpanne: kasse && !kasse.exakt ? kasse.spanne : null,
       kasseSort: sicht?.kasseRang ?? 99,
+      kaderMw: typeof stand?.marketValueTotal === "number" && Number.isFinite(stand.marketValueTotal) ? stand.marketValueTotal : null,
+      gehaltSort: gehalt ? gehalt.sortWert : null,
       gehalt10: gehalt ? (gehalt.exakt ? de(gehalt.wert as number) : (gehalt.spanneText as string)) : null,
       fans: arena ? Math.round(arena.fanbasis) : null,
       stimmung: arena ? Math.round(arena.stimmung) : null,
@@ -107,7 +109,10 @@ export default function TeamLiga({
   teamLogo,
   onOpenTeam,
   ligaName,
+  startSort,
 }: {
+  /** Sprung von einer Kopfkachel: Kaderwert (hoechster zuerst) oder Gehaelter (hoechster zuerst). */
+  startSort?: { key: LigaSortSchluessel; richtung: "auf" | "ab" } | null;
   gameState: GameState;
   zeilen: LigaZeile[];
   teamLogo: (teamId: string) => { src: string | null; initials: string };
@@ -115,7 +120,7 @@ export default function TeamLiga({
   ligaName: (liga: string | null) => string;
 }) {
   const [umfang, setUmfang] = useState<Umfang>("beide");
-  const [sort, setSort] = useState<{ key: LigaSortSchluessel; richtung: "auf" | "ab" }>({ key: "platz", richtung: "auf" });
+  const [sort, setSort] = useState<{ key: LigaSortSchluessel; richtung: "auf" | "ab" }>(startSort ?? { key: "platz", richtung: "auf" });
   const geteilt = isLeagueSplitActive(gameState);
   const ligen = useMemo(() => {
     if (!geteilt) return [{ id: "alle", name: "Alle Teams", zeilen }];
@@ -124,7 +129,7 @@ export default function TeamLiga({
   }, [geteilt, zeilen, ligaName]);
   const sichtbar = umfang === "beide" ? ligen : ligen.filter((l) => l.id === (umfang === "liga1" ? "liga1" : "liga2"));
   const klick = (key: LigaSortSchluessel) =>
-    setSort((s) => (s.key === key ? { key, richtung: s.richtung === "auf" ? "ab" : "auf" } : { key, richtung: key === "name" || key === "platz" || key === "kader" || key === "kasse" ? "auf" : "ab" }));
+    setSort((s) => (s.key === key ? { key, richtung: s.richtung === "auf" ? "ab" : "auf" } : { key, richtung: key === "name" || key === "platz" || key === "kader" || key === "kasse" || key === "gehalt" ? "auf" : "ab" }));
   const kopf = (l: LigaSortSchluessel, text: string, titel: string, links?: boolean) => (
     <Spalte key={l} id={l} text={text} titel={titel} aktiv={sort.key === l} richtung={sort.richtung} onKlick={klick} links={links} />
   );
@@ -164,8 +169,9 @@ export default function TeamLiga({
                   {kopf("name", "Team · Manager", "Name", true)}
                   {kopf("punkte", "Pkt", "Punkte der Saison")}
                   {kopf("kader", "Kaderstärke", "Rang der Kaderstärke (Mittel der besten 6 je Disziplin) in der eigenen Liga, klein gegen alle Teams")}
+                  {kopf("kaderwert", "Kaderwert", "Summe der Marktwerte des Kaders (Marktwert ist immer exakt sichtbar), höchster zuerst")}
                   {kopf("kasse", "Kasse", "Eigenes Team exakt, fremde Teams als Spanne")}
-                  <span className="tsl-th" title="Summe der Jahresgehälter: fremde Teams in 10er-Schritten">Gehälter</span>
+                  {kopf("gehalt", "Gehälter", "Summe der Jahresgehälter: fremde Teams in 10er-Schritten, sortiert nach der sichtbaren Stufe")}
                   {kopf("fans", "Fans", "Fanbasis, klein die Stimmung 0 bis 100")}
                   {kopf("arena", "Arena", "Plätze gesamt, klein die Auslastung der letzten Heimspiele")}
                   <span className="tsl-th l">Sponsor</span>
@@ -199,6 +205,9 @@ export default function TeamLiga({
                         <span className="tsl-ks bc-t" title={`Kaderstärke: Rang ${z.kaderRangLiga ?? "—"} in der Liga, ${z.kaderRangAlle ?? "—"} von ${zeilen.length} insgesamt`}>
                           <b>{z.kaderRangLiga != null ? `${z.kaderRangLiga}.` : "—"}</b>
                           <small>{z.kaderRangAlle != null ? `${z.kaderRangAlle}/${zeilen.length}` : ""}</small>
+                        </span>
+                        <span className="tsl-ka bc-t" title="Kaderwert: Summe der Marktwerte">
+                          <b>{z.kaderMw != null ? de(z.kaderMw) : "—"}</b>
                         </span>
                         <span className="tsl-ka bc-t">
                           {z.kasseExakt != null ? (

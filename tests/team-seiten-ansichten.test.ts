@@ -179,6 +179,7 @@ describe("Liga-Übersicht: Sortierung, Rang 1 ist der beste", () => {
     kasseExakt: null,
     kasseSpanne: null,
     kasseSort: 99,
+    kaderMw: null,
     gehalt10: null,
     fans: null,
     stimmung: null,
@@ -202,6 +203,12 @@ describe("Liga-Übersicht: Sortierung, Rang 1 ist der beste", () => {
     expect(sortiereLiga(zeilen, "fans", "ab").map((x) => x.teamId)).toEqual(["A", "C", "B"]);
     expect(sortiereLiga(zeilen, "fans", "auf").map((x) => x.teamId)).toEqual(["C", "A", "B"]);
     expect(sortiereLiga([z("Y", {}), z("X", {})], "punkte", "auf").map((x) => x.teamId)).toEqual(["X", "Y"]);
+  });
+
+  it("Kaderwert und Gehälter (Sprung von den Kopfkacheln): Kaderwert höchster zuerst, Gehalt günstigster zuerst, fehlende hinten", () => {
+    const w = [z("A", { kaderMw: 200, gehaltSort: 55 }), z("B", { kaderMw: 300, gehaltSort: 35 }), z("C", { kaderMw: null, gehaltSort: null })];
+    expect(sortiereLiga(w, "kaderwert", "ab").map((x) => x.teamId)).toEqual(["B", "A", "C"]);
+    expect(sortiereLiga(w, "gehalt", "auf").map((x) => x.teamId)).toEqual(["B", "A", "C"]);
   });
 
   it("Rang absteigend: der höchste Wert ist Rang 1", () => {

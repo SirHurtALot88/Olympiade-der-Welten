@@ -10,3 +10,4 @@ export { BcSheet } from "./BcSheet";
 export { BcMarke, BcChip, BcLast, BcSeg } from "./BcBits";
 export { BcMoralGesicht, BcFormPfeil } from "./BcMoralGesicht";
 export { Delta, formatDelta, deltaTon, deltaKlasse, DELTA_SCHWELLE, type DeltaTon } from "./Delta";
+export { HoverKarte, type HoverKarteAusloeser } from "./HoverKarte";

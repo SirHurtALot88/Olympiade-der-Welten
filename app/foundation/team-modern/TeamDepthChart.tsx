@@ -4,6 +4,9 @@ import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { useMemo, useState, type CSSProperties } from "react";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
+import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
+import { stufenKlasse } from "@/lib/foundation/stufen-farbe";
+import { baueTeamPpEinsaetze, type SpielerPpEinsaetze } from "@/lib/foundation/team-pp-einsaetze";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import {
   baueDepthChart,
@@ -11,6 +14,7 @@ import {
   DEPTH_PLAETZE,
   MUEDE_AB,
   sortiereReihen,
+  TEAM_ACHSEN,
   type DepthReihe,
   type NebelStufe,
   type ReihenSortierung,
@@ -70,6 +74,77 @@ function Por({ portrait, name }: { portrait: Portrait; name: string }) {
   );
 }
 
+const ACHSE_KLASSE: Record<string, string> = { pow: "a-pow", spe: "a-spe", men: "a-men", soc: "a-soc" };
+const zahl1 = (x: number) => de(x, 1);
+
+/** PP mit Hover: Aufteilung auf die vier Bereiche, Balken in der Bereichsfarbe (Chris 18.12.). */
+function PpZelle({ pp, name }: { pp: SpielerPpEinsaetze | null; name: string }) {
+  const hat = pp != null && pp.einsaetze > 0;
+  const max = pp ? Math.max(0, ...TEAM_ACHSEN.map((a) => pp.achsen[a.key])) : 0;
+  const karte = hat ? (
+    <>
+      <div className="bc-hk__kopf">
+        <b>{name}</b>
+        <span>PP nach Bereich</span>
+        <span className="bc-t">{zahl1(pp.pp)}</span>
+      </div>
+      {TEAM_ACHSEN.map((a) => (
+        <div key={a.key} className={`bc-hk__zeile breit ${ACHSE_KLASSE[a.key]}`}>
+          <span className="bc-t">{a.kuerzel}</span>
+          <span>{a.name}</span>
+          <span className="bc-hk__balken">
+            <i style={{ width: `${max > 0 ? Math.max(pp.achsen[a.key] > 0 ? 3 : 0, (pp.achsen[a.key] / max) * 100) : 0}%` }} />
+          </span>
+          <span className="bc-t">{zahl1(pp.achsen[a.key])}</span>
+        </div>
+      ))}
+    </>
+  ) : null;
+  return (
+    <HoverKarte<HTMLSpanElement> inhalt={karte}>
+      {(p) => (
+        <b className={`bc-t tsm-pz${pp?.ppFarbe ? ` ${stufenKlasse(pp.ppFarbe)}` : ""}`} {...p} data-testid="depth-pp">
+          {hat ? zahl1(pp.pp) : "–"}
+        </b>
+      )}
+    </HoverKarte>
+  );
+}
+
+/** Einsätze mit Hover: PP je Disziplin, die Disziplinen in ihrer Bereichsfarbe (Chris 18.12.). */
+function EinsaetzeZelle({ pp, name }: { pp: SpielerPpEinsaetze | null; name: string }) {
+  const hat = pp != null && pp.einsaetze > 0;
+  const max = pp ? Math.max(0, ...pp.jeDisziplin.map((d) => d.pp)) : 0;
+  const karte = hat ? (
+    <>
+      <div className="bc-hk__kopf">
+        <b>{name}</b>
+        <span>{pp.einsaetze} Einsätze</span>
+        <span className="bc-t">{zahl1(pp.pp)} PP</span>
+      </div>
+      {pp.jeDisziplin.map((d) => (
+        <div key={d.disziplinId} className={`bc-hk__zeile ${ACHSE_KLASSE[d.achse]}`}>
+          <span className="bc-t">{d.einsaetze}×</span>
+          <span>{d.name}</span>
+          <span className="bc-hk__balken">
+            <i style={{ width: `${max > 0 ? Math.max(3, (Math.max(0, d.pp) / max) * 100) : 0}%` }} />
+          </span>
+          <span className="bc-t">{zahl1(d.pp)}</span>
+        </div>
+      ))}
+    </>
+  ) : null;
+  return (
+    <HoverKarte<HTMLSpanElement> inhalt={karte}>
+      {(p) => (
+        <b className={`bc-t tsm-pz${pp?.einsatzFarbe ? ` ${stufenKlasse(pp.einsatzFarbe)}` : ""}`} {...p} data-testid="depth-einsaetze">
+          {pp ? pp.einsaetze : "–"}
+        </b>
+      )}
+    </HoverKarte>
+  );
+}
+
 export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaName, rangLiga, rangAlle, stufeVon, portraitVon, onOpenSpieler }: Props) {
   const [fokus, setFokus] = useState<string | null>(null);
   const [reihenArt, setReihenArt] = useState<ReihenSortierung>("achse");
@@ -80,14 +155,19 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
     return baueDepthChart({ gameState, teamId, plaetze, schwellen, rangLiga, rangAlle, stufeVon });
   }, [gameState, teamId, rangLiga, rangAlle, stufeVon]);
 
+  // Einsätze und PP der laufenden Saison aus dem Punkte-Ledger (gezeigt = gebucht), Stufenfarbe nach Liga-Regel.
+  const ppVon = useMemo(() => baueTeamPpEinsaetze(gameState, teamId), [gameState, teamId]);
+
   const fokusSpieler = fokus ? modell.tragende.find((t) => t.playerId === fokus) ?? null : null;
   const engAnzahl = modell.engstellen.length;
   const ligaText = ligaName ?? "Liga";
 
   function zelle(r: DepthReihe, i: number) {
     const z = r.zellen[i];
-    const einsatz = i < r.plaetze;
-    const grenze = i === r.plaetze - 1 && r.plaetze < DEPTH_PLAETZE ? " grenze" : "";
+    // Verletzte stehen an ihrer Stelle, belegen aber keinen Einsatzplatz: die Linie folgt dem letzten echten Einsatzplatz.
+    const einsatz = z ? z.einsatzplatz : i < r.plaetze;
+    const letzterEinsatz = r.zellen.reduce((m, c, k) => (c?.einsatzplatz ? k : m), r.plaetze - 1);
+    const grenze = i === letzterEinsatz && r.plaetze < DEPTH_PLAETZE ? " grenze" : "";
     if (!z) {
       return (
         <span key={i} className={`tsm-dz leer${einsatz ? " start" : ""}${grenze}`}>
@@ -100,10 +180,10 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
       <button
         key={i}
         type="button"
-        className={`tsm-dz ${klasse}${einsatz ? "" : " bank"}${grenze}${fokus === z.playerId ? " fokus" : ""}`}
+        className={`tsm-dz ${klasse}${einsatz || z.verletzt ? "" : " bank"}${z.verletzt ? " verl" : ""}${grenze}${fokus === z.playerId ? " fokus" : ""}`}
         data-testid="depth-zelle"
         data-player-id={z.playerId}
-        title={`${z.name} · ${r.name} ${z.text}${z.ligaRang != null ? ` · Liga-Rang #${z.ligaRang} von ${z.ligaGroesse}` : ""} · ${einsatz ? `Einsatzplatz ${i + 1}` : "Bank"}${z.muede ? ` · müde (Belastung ${Math.round(z.belastung ?? 0)})` : ""}`}
+        title={`${z.name} · ${r.name} ${z.text}${z.ligaRang != null ? ` · Liga-Rang #${z.ligaRang} von ${z.ligaGroesse}` : ""} · ${z.verletzt ? "verletzt, nicht einsetzbar (die Bank rückt nach)" : einsatz ? `Einsatzplatz ${i + 1}` : "Bank"}${z.muede ? ` · müde (Belastung ${Math.round(z.belastung ?? 0)})` : ""}`}
         onClick={() => setFokus((alt) => (alt === z.playerId ? null : z.playerId))}
         onDoubleClick={() => onOpenSpieler(z.playerId)}
       >
@@ -112,7 +192,7 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
           <b className="bc-t">{z.text}</b>
           <span>{z.name}</span>
         </span>
-        {z.muede ? <u title="müde" /> : null}
+        {z.verletzt ? <em className="verl-tag" title="verletzt">verl.</em> : z.muede ? <u title="müde" /> : null}
       </button>
     );
   }
@@ -172,7 +252,6 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
                       </span>
                       {r.duenn ? <em>{r.faehig} / {r.plaetze} fähig</em> : `${r.faehig} / ${r.plaetze}`} · <b className="bc-t">{r.rangLiga ?? "—"}.</b> Liga
                     </small>
-                    {r.fehlt.length > 0 ? <small className="bc-minus">ohne {r.fehlt[0]!.name} (verl.)</small> : null}
                   </div>
                   {Array.from({ length: DEPTH_PLAETZE }, (_, i) => zelle(r, i))}
                 </div>
@@ -245,8 +324,14 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
               <span className="r" title="Disziplinen unter den besten 6">
                 Top 6
               </span>
+              <span className="r" title="Gebuchte Einsätze dieser Saison (ein Spieler in einer Disziplin an einem Spieltag); Hover zeigt die PP je Disziplin">
+                Eins.
+              </span>
+              <span className="r" title="Player Points dieser Saison; Hover zeigt die Aufteilung auf POW, SPE, MEN und SOC">
+                PP
+              </span>
               <span className="r" title={`Belastung (ab ${MUEDE_AB} müde)`}>
-                Belast.
+                Bel.
               </span>
             </div>
             {modell.tragende.map((t) => {
@@ -256,10 +341,12 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
                   <Por portrait={portraitVon(t.playerId)} name={t.name} />
                   <span>
                     {t.name}
-                    {t.verletzt ? <small className="bc-minus"> verl.</small> : null}
+                    {t.verletzt ? <small className="bc-minus"> verletzt</small> : null}
                   </span>
                   <b className="bc-t st">{t.start}</b>
                   <b className="bc-t">{t.top6}</b>
+                  <EinsaetzeZelle pp={ppVon.get(t.playerId) ?? null} name={t.name} />
+                  <PpZelle pp={ppVon.get(t.playerId) ?? null} name={t.name} />
                   <span className={`bel bc-t${t.muede ? " h" : ""}`}>{sichtbar && t.belastung != null ? Math.round(t.belastung) : "?"}</span>
                 </button>
               );

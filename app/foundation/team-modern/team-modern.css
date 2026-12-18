@@ -106,7 +106,10 @@
   gap: calc(0.5 * var(--tsu));
   align-items: stretch;
 }
-.tsm-kpis > div {
+.tsm-kpis > :is(div, .tsm-kpi) {
+  font: inherit;
+  color: inherit;
+  text-align: left;
   min-width: calc(9.2 * var(--tsu));
   padding: calc(0.38 * var(--tsu)) calc(1.05 * var(--tsu)) calc(0.42 * var(--tsu)) calc(1.1 * var(--tsu));
   background: rgba(14, 19, 29, 0.82);
@@ -130,12 +133,22 @@
   line-height: 1.1;
   color: var(--bc-creme);
 }
-.tsm-kpis div > span {
+.tsm-kpis :is(div, .tsm-kpi) > span {
   font-size: calc(0.8 * var(--tsu));
   color: var(--bc-leise);
 }
-.tsm-kpis div > span b {
+.tsm-kpis :is(div, .tsm-kpi) > span b {
   font-weight: 700;
+}
+
+button.tsm-kpi {
+  cursor: pointer;
+}
+button.tsm-kpi:hover,
+button.tsm-kpi:focus-visible {
+  background: rgba(26, 34, 49, 0.95);
+  border-top-color: var(--bc-creme);
+  outline: none;
 }
 
 /* ---------- Koerper, Tafeln, Marken, Chips ---------- */
@@ -893,7 +906,7 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) calc(23 * var(--tsu));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) calc(25 * var(--tsu));
   grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
   gap: calc(0.72 * var(--tsu));
 }
@@ -1302,8 +1315,8 @@
 }
 .tsm-trg {
   display: grid;
-  grid-template-columns: calc(2 * var(--tsu)) minmax(0, 1fr) calc(2.1 * var(--tsu)) calc(2.1 * var(--tsu)) calc(3.4 * var(--tsu));
-  gap: calc(0.45 * var(--tsu));
+  grid-template-columns: calc(2 * var(--tsu)) minmax(0, 1fr) calc(2 * var(--tsu)) calc(2 * var(--tsu)) calc(2.7 * var(--tsu)) calc(3 * var(--tsu)) calc(2.8 * var(--tsu));
+  gap: calc(0.35 * var(--tsu));
   align-items: center;
   flex: 1;
   min-height: 0;
@@ -1350,6 +1363,9 @@
 }
 .tsm-trg.kopf span.r {
   text-align: right;
+  overflow: visible;
+  text-overflow: clip;
+  letter-spacing: 0.04em;
 }
 .tsm-trg .bel {
   text-align: right;
@@ -1357,6 +1373,41 @@
 }
 .tsm-trg .bel.h {
   color: var(--bc-acht);
+}
+.tsm-trg b.tsm-pz {
+  color: var(--sf-farbe, var(--bc-tinte));
+  cursor: help;
+}
+.tsm-trg b.tsm-pz:focus-visible {
+  outline: 1px solid var(--bc-gold);
+  outline-offset: 2px;
+}
+/* Disziplin- und Bereichszeilen der Hover-Karte in der Bereichsfarbe: Name und Balken (POW rot, SPE grün, MEN blau, SOC gold). */
+.bc-hk__zeile.a-pow { --sf-farbe: var(--bereich-pow); }
+.bc-hk__zeile.a-spe { --sf-farbe: var(--bereich-spe); }
+.bc-hk__zeile.a-men { --sf-farbe: var(--bereich-men); }
+.bc-hk__zeile.a-soc { --sf-farbe: var(--bereich-soc); }
+.bc-hk__zeile.a-pow > :nth-child(2), .bc-hk__zeile.a-spe > :nth-child(2), .bc-hk__zeile.a-men > :nth-child(2), .bc-hk__zeile.a-soc > :nth-child(2) {
+  color: var(--sf-farbe);
+}
+.tsm-dz.verl {
+  background: rgba(255, 96, 88, 0.07);
+  border-color: rgba(255, 96, 88, 0.5);
+}
+.tsm-dz.verl .w b,
+.tsm-dz.verl .w span {
+  opacity: 0.7;
+}
+.tsm-dz .verl-tag {
+  position: absolute;
+  right: calc(0.25 * var(--tsu));
+  top: calc(0.15 * var(--tsu));
+  font-style: normal;
+  font-size: calc(0.6 * var(--tsu));
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--stufe-rot);
 }
 .tsm-chips.tsm-reihen {
   margin-bottom: calc(0.1 * var(--tsu));

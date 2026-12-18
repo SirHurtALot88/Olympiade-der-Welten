@@ -37,7 +37,7 @@
 .tsm-kopf .tsm-kpis {
   align-self: center;
 }
-.tsm-kopf .tsm-kpis > div {
+.tsm-kopf .tsm-kpis > :is(div, .tsm-kpi) {
   padding-top: calc(0.2 * var(--tsu));
   padding-bottom: calc(0.2 * var(--tsu));
 }
@@ -477,7 +477,7 @@
 }
 .tsl-z {
   display: grid;
-  grid-template-columns: calc(2 * var(--tsu)) minmax(0, 1.9fr) calc(2.6 * var(--tsu)) calc(4.6 * var(--tsu)) calc(5.4 * var(--tsu)) calc(4.8 * var(--tsu)) calc(4.6 * var(--tsu)) calc(5 * var(--tsu)) minmax(0, 1fr);
+  grid-template-columns: calc(2 * var(--tsu)) minmax(0, 1.9fr) calc(2.6 * var(--tsu)) calc(5.4 * var(--tsu)) calc(5.8 * var(--tsu)) calc(5.4 * var(--tsu)) calc(4.8 * var(--tsu)) calc(4.6 * var(--tsu)) calc(5 * var(--tsu)) minmax(0, 1fr);
   align-items: center;
   column-gap: calc(0.55 * var(--tsu));
   padding: 0 calc(0.8 * var(--tsu));
