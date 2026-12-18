@@ -72262,7 +72262,7 @@
     gabel:Object.freeze({
       fork:Object.freeze([58,70]), wegweiser:Object.freeze([53.2,69.4]),
       bruecke:Object.freeze({gx:43,gy0:55.5,laenge:2.45,sc:0.95,module:3}), teich:Object.freeze({cx:43,cy:55.5,rx:7.2,ry:4.5}),
-      tueren:Object.freeze({gy:57,x:Object.freeze([53.4,58,62.6]),sc:1.45,echt:1,pappe:0,wand:2}), schlamm:Object.freeze({gx:72,gy0:49,gy1:63,halb:2.7})
+      tueren:Object.freeze({gy:57,x:Object.freeze([53.4,58,62.6]),sc:1.45,echt:1,pappe:0,wand:2}), schlamm:Object.freeze({gx:72,gy0:50,gy1:62,halb:2.5})
     }),
     gabelEnde:Object.freeze([58,41]),
     kanone:Object.freeze({pos:Object.freeze([76,48.8]),sc:0.9,reihe:40,x0:64,x1:88}),
@@ -72276,7 +72276,7 @@
     schlamm:["../sprites/arena/takeshi-iso/schlamm.png",95,60],
     baum_1:["../sprites/arena/baum_1.png",18,60], baum_2:["../sprites/arena/baum_2.png",16,58], baum_3:["../sprites/arena/baum_3.png",15,57], baum_4:["../sprites/arena/baum_4.png",15,40],
     kirsch:["../sprites/arena/takeshi_kirschbaum.png",20,56], tribuene:["../sprites/arena/takeshi_tribuene.png",36,44], torii:["../sprites/arena/takeshi_torii.png",42,62],
-    holz:["../sprites/arena/deko_holz.png",32,60], pub_s0:["../sprites/arena/tdm/publikum_sitz_a.png",32,38], pub_s1:["../sprites/arena/tdm/publikum_sitz_b.png",32,38],
+    holz:["../sprites/arena/deko_holz.png",32,60], pub_s0:["../sprites/arena/tdm/publikum_sitz_a.png",32,38], pub_s1:["../sprites/arena/takeshi-iso/publikum_sitz_b.png",32,38],
     pub_j0:["../sprites/arena/tdm/publikum_jubel_a.png",32,38], pub_j1:["../sprites/arena/tdm/publikum_jubel_b.png",32,40],
     busch:["../sprites/welten/zf-requisiten/moorwald/busch.png",25,50], pflanze:["../sprites/welten/zf-requisiten/moorwald/pflanze.png",27,48],
     fels:["../sprites/welten/zf-requisiten/moorwald/fels_gross.png",45,90], fels_klein:["../sprites/welten/zf-requisiten/moorwald/fels_klein.png",29,50]
@@ -72287,6 +72287,10 @@
     if(!e){ const d=TKI_BILDER[name]; e=tkiBildSpeicher[name]={im:engineBild(d[0]),fx:d[1],fy:d[2]}; }
     return e;
   }
+  // Geraetefaktor: Zeichenpuffer-Pixel je logischem Pixel (leinwandScharf legt den Puffer auf die echte Anzeigegroesse). Zuschauer und Tribuenen werden auf GANZE Geraetepixel je Bildpixel
+  // gerundet und auf das Geraetepixelraster gesetzt (sonst werden die Pixel ungleich gross und die Reihen wirken grobkoernig).
+  let tkiKx=1;
+  function tkiGeraeteFaktorLesen(){ try{ const m=CanvasRenderingContext2D.prototype.getTransform.call(ctx); const a=Math.hypot(m.a,m.b); tkiKx=a>0.2&&a<8?a:1; }catch(e){ tkiKx=1; } }
   const tkiBildDa=(e)=>!!e.im&&e.im.complete&&e.im.naturalWidth>0;
   let tkiBodenSpeicher=null;                        // {saat, cv, rw, rh}
   let tkiStatischSpeicher=null;                     // {saat, liste}
@@ -72353,8 +72357,11 @@
   function tkiSchlammWert(gx,gy,saat){
     const S=TKI_KURS.gabel.schlamm; if(Math.abs(gx-S.gx)>S.halb*1.6||gy<S.gy0-3||gy>S.gy1+3)return 9;
     const mx=(S.gy0+S.gy1)/2, hy=(S.gy1-S.gy0)/2;
-    return Math.pow(Math.pow(Math.abs(gx-S.gx)/S.halb,2.6)+Math.pow(Math.abs(gy-mx)/hy,2.6),1/2.6)+(tkiRausch(gx*0.4,gy*0.4,saat+43)-0.5)*0.4;
+    // langer Streifen mit leicht gerundeten Enden (hoher Exponent), Rand mit Rauschen: der Weg selbst, 12 m lang
+    return Math.pow(Math.pow(Math.abs(gx-S.gx)/S.halb,3.4)+Math.pow(Math.abs(gy-mx)/hy,7),1/3.4)+(tkiRausch(gx*0.4,gy*0.4,saat+43)-0.5)*0.34;
   }
+  // steht ein Punkt im Schlammstreifen (Rechteck mit etwas Rand; fuer das Einsinken der Figuren)
+  function tkiImSchlamm(gx,gy){ const S=TKI_KURS.gabel.schlamm; return Math.abs(gx-S.gx)<S.halb+0.1&&gy>S.gy0-0.4&&gy<S.gy1+0.4; }
 
   // ---- Boden: gemalt, einmal in eine Zwischenflaeche (Pixelstil; Sand/Kies auf Gras, Randsteine, Wasser, Schlamm, Raender mit Rauschen) -------------------
   function tkiBodenBauen(saat){
@@ -72443,7 +72450,7 @@
   function tkiBildPunkt(gx,gy,h){ return [tkiF.ox+tkiF.T*(tkiIsoU(gx,gy)-tkiF.cx), tkiF.oy+tkiF.T*(tkiIsoV(gx,gy)-tkiF.cy)-(h||0)*TKI_HM*tkiF.T]; }
   // Voreinstellungen: [gx, gy, T, Fokushoehe in m]
   const TKI_KAMERA_ORTE=Object.freeze({
-    start:[11.5,88,48,0.8], fegearm:[40,88.4,54,1.2], gabelung:[56,56.5,34,0.8], bruecke:[43.6,56,62,1.0], tueren:[58,57.5,58,1.6], seil:[44.4,52.2,84,1.0], kanone:[76,43.5,44,0.8],
+    start:[11.5,88,48,0.8], fegearm:[38.4,87.2,52,1.2], gabelung:[59.6,58.5,36,0.3], bruecke:[43.6,56,62,1.0], tueren:[58,57.5,58,1.6], seil:[44.4,52.2,84,1.0], kanone:[76,43.5,44,0.8],
     mauer:[96,25,48,1], ziel:[113,12,48,0.8], totale:[49,75,30,0], totale2:[67,50,28,0], totale3:[84,36,28,0], regie:null,
     nah:[96,24.5,66,1.3], kontakt:[95.4,24.4,84,2.9]
   });
@@ -72550,16 +72557,22 @@
   function tkiPropZeichnen(p,t,plan){
     if(p.fn)return tkiStationProp(p,t,plan);
     const e=tkiBild(p.name); if(!tkiBildDa(e))return false;
-    const T=tkiF.T, k=T/48*p.sc, w=e.im.naturalWidth*k, h=e.im.naturalHeight*k;
+    const T=tkiF.T, ganz=!!(p.fan||p.name==="tribuene");
+    let k=T/48*p.sc; if(ganz)k=Math.max(1,Math.round(k*tkiKx))/tkiKx;
+    const w=e.im.naturalWidth*k, h=e.im.naturalHeight*k;
     const q=tkiBildPunkt(p.gx,p.gy,0);
+    if(ganz){ q[0]=Math.round(q[0]*tkiKx)/tkiKx; q[1]=Math.round(q[1]*tkiKx)/tkiKx; }
     if(q[0]<-w||q[0]>W+w||q[1]<-60||q[1]>H+h)return true;
+    if(p.fan){ // Rasenfleck unter den Fuessen: auch am Weltrand steht die Reihe auf Gras, nicht auf dem dunklen Untergrund
+      ctx.save(); ctx.fillStyle="#3b7a3a"; ctx.globalAlpha=0.9; ctx.beginPath(); ctx.ellipse(q[0],q[1]-h*0.03,w*0.46,w*0.1,0,0,6.283); ctx.fill(); ctx.globalAlpha=0.5; ctx.fillStyle="#58a04a"; ctx.beginPath(); ctx.ellipse(q[0]-w*0.04,q[1]-h*0.05,w*0.32,w*0.06,0,0,6.283); ctx.fill(); ctx.restore();
+    }
     if(p.schatten){
       ctx.save(); ctx.globalAlpha=0.26*p.schatten; ctx.fillStyle="#0a1208";
       ctx.beginPath(); ctx.ellipse(q[0],q[1]+h*0.02,w*0.32,w*0.11,0,0,6.283); ctx.fill(); ctx.restore();
     }
     if(p.mauer){ tkiMauerZeichnen(e,k,q); return true; }
     ctx.save(); ctx.imageSmoothingEnabled=false;
-    ctx.translate(Math.round(q[0]),Math.round(q[1]));
+    if(ganz)ctx.translate(q[0],q[1]); else ctx.translate(Math.round(q[0]),Math.round(q[1]));
     if(p.flip)ctx.scale(-1,1);
     const fx=p.flip?(e.im.naturalWidth-e.fx):e.fx;
     if(p.band&&t>=plan.tReiss){
@@ -72643,7 +72656,7 @@
     const T=tkiF.T, sk=T*0.0308, fuss=tkiBildPunkt(z.gx,z.gy,0), pos=tkiBildPunkt(z.gx,z.gy,z.z);
     const sx=0.5*(z.dx-z.dy), sy=0.25*(z.dx+z.dy);
     const k8=((Math.round(Math.atan2(sy,sx)/(Math.PI/4))%8)+8)%8;
-    const bewegt=(z.m==="l"||z.m==="k"), gebueckt=z.m==="b", sturz=z.m==="f", wasser=z.z<-0.05;
+    const bewegt=(z.m==="l"||z.m==="k"), gebueckt=z.m==="b", sturz=z.m==="f", imSchl=z.z<-0.03&&tkiImSchlamm(z.gx,z.gy), wasser=z.z<-0.05&&!imSchl;
     const farbe=bahnSeitenFarbe(lf.seite);
     // Boden: Schatten und Ring bleiben unten, auch wenn die Figur auf der Mauer steht
     ctx.save();
@@ -72662,10 +72675,19 @@
     ctx.imageSmoothingEnabled=false;
     // im Wasser: bis zur Huefte versunken (Figur tiefer gezeichnet, unten abgeschnitten)
     if(wasser){ ctx.beginPath(); ctx.rect(0,0,W,fuss[1]-T*0.21+(z.z<-0.25?0:T*0.1)); ctx.clip(); }
+    else if(imSchl){ ctx.beginPath(); ctx.rect(0,0,W,fuss[1]+T*0.02); ctx.clip(); }         // Schlamm: die Beine verschwinden unter der Oberflaeche (Figur ist um z abgesenkt)
     const x=pos[0], y=pos[1]-16;
     ctx.translate(x,y+16); ctx.scale(sk,sk*(gebueckt?0.78:1)); if(gebueckt)ctx.rotate(0.14*(sx>=0?1:-1)); ctx.translate(-x,-(y+16));
     zeichneSprite(ctx,u,x,y);
     ctx.restore();
+    if(imSchl){
+      // Schlammkante um die Beine: dunkler Wulst mit hellem Rand oben, ein Klumpen daneben
+      const wr=T*(0.27+Math.min(0.12,-z.z*0.3)); ctx.save();
+      ctx.fillStyle="rgba(46,30,20,.94)"; ctx.beginPath(); ctx.ellipse(fuss[0],fuss[1]+T*0.01,wr,wr*0.4,0,0,6.283); ctx.fill();
+      ctx.strokeStyle="rgba(150,118,88,.9)"; ctx.lineWidth=Math.max(1.4,T*0.03); ctx.beginPath(); ctx.ellipse(fuss[0],fuss[1]+T*0.01,wr,wr*0.4,0,Math.PI*1.05,Math.PI*1.95); ctx.stroke();
+      ctx.fillStyle="rgba(74,52,36,.95)"; ctx.beginPath(); ctx.ellipse(fuss[0]+wr*0.7,fuss[1]-T*0.01,wr*0.22,wr*0.1,0,0,6.283); ctx.fill();
+      ctx.restore();
+    }
     if(wasser){
       // Wellenringe am Wasserspiegel um die Beine
       const r0=T*0.30; ctx.save(); ctx.strokeStyle="rgba(214,236,232,.8)"; ctx.lineWidth=1.4;
@@ -72676,11 +72698,42 @@
       ctx.save(); ctx.fillStyle="#f3d9a4"; ctx.strokeStyle="#4a3418"; ctx.lineWidth=1.2; ctx.beginPath(); ctx.ellipse(pos[0]+T*0.02,pos[1]-T*0.38,T*0.1,T*0.05,0,0,6.283); ctx.fill(); ctx.stroke(); ctx.restore();
     }
   }
-  function tkiKuerzelZeichnen(lf,z){
-    const T=tkiF.T, q=tkiBildPunkt(z.gx,z.gy,0), px=Math.max(8,Math.round(T*0.17));
-    ctx.save(); ctx.font="800 "+px+"px "+ZF_SCHRIFT; ctx.textAlign="center"; ctx.lineWidth=2.6; ctx.strokeStyle="rgba(8,10,14,.9)";
-    const tx=kernKuerzel({n:lf.n}), y=q[1]+T*0.15+px+4;
-    ctx.strokeText(tx,q[0],y); ctx.fillStyle=bahnSeitenFarbe(lf.seite); ctx.fillText(tx,q[0],y);
+  // Kuerzel ueber dem Kopf, nie unter den Fuessen. Voll (Schrift gross, deckend) nur fuer Fokus-Laeufer und Beteiligte der laufenden Aktion, alle anderen leise (kleiner, durchscheinend);
+  // zwei Kuerzel liegen nie uebereinander: wer kollidiert, rutscht in Zeilenschritten nach oben, ein leises Kuerzel, das mehr als zwei Zeilen hochmuesste, entfaellt.
+  // Reine Rechnung (kein ctx), damit der Waechter dieselben Rechtecke prueft, die gezeichnet werden. L = [{x,y,prio,txt}] (Fusspunkt im Bild, y schon mit Hoehe), T = Pixel je Rautenbreite.
+  function tkiKuerzelLegen(L,T,Wd,Hd){
+    const pxV=Math.max(12,Math.round(T*0.27)), pxL=Math.max(9,Math.round(pxV*0.78)), kopf=T*1.62, gelegt=[], out=[];
+    const ord=L.map((a,i)=>i).sort((a,b)=>(L[b].prio-L[a].prio)||(a-b));
+    for(const i of ord){
+      const a=L[i], voll=a.prio>0, px=voll?pxV:pxL, w=Math.round(a.txt.length*px*0.7+6), h=px+4, x0=a.x-w/2;
+      let y1=a.y-kopf-3, n=0, ok=false;
+      for(;n<=(voll?6:2);n++){
+        const y0=y1-n*(h+1)-h;
+        if(!gelegt.some(r=>x0<r.x+r.w+2&&x0+w+2>r.x&&y0<r.y+r.h+1&&y0+h+1>r.y)){ const r={i,x:x0,y:y0,w,h,px,voll,txt:a.txt,stufe:n}; gelegt.push(r); out.push(r); ok=true; break; }
+      }
+    }
+    return out;
+  }
+  // Fokus: Laeufer der Ereignisse, die jetzt laufen und der Kamera am naechsten sind (wer und ziel); im Start alle acht; sonst der Laeufer, der der Bildmitte am naechsten steht
+  function tkiFokusSatz(t,plan,kam,laeufer){
+    const S=new Set(), cx=tkiIsoU(kam[0],kam[1]), cy=tkiIsoV(kam[0],kam[1])-(kam[3]||0)*TKI_HM;
+    if(t<2.6){ for(let i=0;i<laeufer;i++)S.add(i); return S; }
+    let best=null, bd=1e9;
+    for(const e of plan.ereignisse){ if(!(t>=e.t0&&t<=e.t1)||e.gx==null)continue; const d=Math.hypot(tkiIsoU(e.gx,e.gy)-cx,tkiIsoV(e.gx,e.gy)-cy); if(d<bd){ bd=d; best=e; } }
+    if(best){ if(best.wer!=null)S.add(best.wer); if(best.ziel!=null)S.add(best.ziel); if(best.id==="fegSchub")S.add(3); }
+    if(!S.size){ let nb=-1, nd=1e9; plan.spuren.forEach((sp,i)=>{ const z=tkiLaeuferBei(sp,t), d=Math.hypot(tkiIsoU(z.gx,z.gy)-cx,tkiIsoV(z.gx,z.gy)-cy); if(d<nd){ nd=d; nb=i; } }); if(nb>=0)S.add(nb); }
+    return S;
+  }
+  let tkiKuerzelLetzte=[];
+  function tkiKuerzelZeichnen(marken,t,plan,kam){
+    const T=tkiF.T, fok=tkiFokusSatz(t,plan,[kam.gx,kam.gy,T,kam.h],8);
+    const L=marken.map(([lf,z,i])=>{ const q=tkiBildPunkt(z.gx,z.gy,z.z); return {x:q[0],y:q[1],prio:fok.has(i)?1:0,txt:kernKuerzel({n:lf.n})}; });
+    const R=tkiKuerzelLegen(L,T,W,H); tkiKuerzelLetzte=R.map(r=>({x:Math.round(r.x),y:Math.round(r.y),w:r.w,h:r.h,txt:r.txt,voll:r.voll}));
+    ctx.save(); ctx.textAlign="center"; ctx.textBaseline="alphabetic";
+    for(const r of R){
+      const [lf]=marken[r.i]; ctx.font="800 "+r.px+"px "+ZF_SCHRIFT; ctx.globalAlpha=r.voll?1:0.62; ctx.lineWidth=r.voll?2.6:2; ctx.strokeStyle="rgba(8,10,14,.9)";
+      ctx.strokeText(r.txt,r.x+r.w/2,r.y+r.h-3); ctx.fillStyle=bahnSeitenFarbe(lf.seite); ctx.fillText(r.txt,r.x+r.w/2,r.y+r.h-3);
+    }
     ctx.restore();
   }
   // Einblender (gestellt, wie der Einblender im Spiel nur als Anzeige in der Vorschau): links oben in der Ecke, schmal, damit Tor, Mauerkrone und Figuren frei bleiben;
@@ -72706,7 +72759,7 @@
     const T=tkiK(kam.T,20,120);
     tkiF={cx:tkiIsoU(kam.gx,kam.gy),cy:tkiIsoV(kam.gx,kam.gy)-(kam.h||0)*TKI_HM,T,ox:W*0.5,oy:H*0.58};
     ctx.clearRect(0,0,W,H);
-    ctx.save();
+    ctx.save(); tkiGeraeteFaktorLesen();
     ctx.fillStyle="#1d3c22"; ctx.fillRect(0,0,W,H);
     // gemalter Boden: Pixelstil, scharf skaliert
     ctx.imageSmoothingEnabled=false;
@@ -72740,9 +72793,9 @@
     for(const it of items){
       if(it.p){ tkiPropZeichnen(it.p,t,plan); continue; }
       tkiFigurZeichnen(it.lf,it.z,null);
-      marken.push([it.lf,it.z]);
+      marken.push([it.lf,it.z,it.i]);
     }
-    for(const [lf,z] of marken)tkiKuerzelZeichnen(lf,z);
+    tkiKuerzelZeichnen(marken,t,plan,kam);
     // Vordergrund der Stationen: Raeuberleiter-Haende, Helferpunkt, Spritzer, Funken, Einschlag, Schriftzuege
     tkiVordergrund(t,plan,laeufer);
     ctx.restore();
@@ -72752,7 +72805,7 @@
     const bereit=laeufer.every(lf=>pixelFigurGeladen(lf.n))&&Object.keys(TKI_BILDER).every(n=>tkiBildDa(tkiBild(n)))&&tkiAnimGeladen();
     return {ok:true,bereit,t,kamera:{name:kam.name,gx:+kam.gx.toFixed(2),gy:+kam.gy.toFixed(2),T:+T.toFixed(1),h:+(kam.h||0).toFixed(2)},schleife:TL,tReiss:plan.tReiss,ereignis:eb?eb.id:null,
       laeufer:laeufer.map((lf,i)=>{ const z=tkiLaeuferBei(plan.spuren[i],t); return {n:lf.n,seite:lf.seite,gx:+z.gx.toFixed(2),gy:+z.gy.toFixed(2),z:+z.z.toFixed(2),m:z.m}; }),
-      leinwand:[W,H]};
+      leinwand:[W,H],kuerzel:tkiKuerzelLetzte};
   }
 
   // ===================================================================================
@@ -72777,7 +72830,7 @@
   // Der Fegearm ist aus der ZEIT gerechnet (Umlauf 3,6 s, Bild = Wertung: die Enden stehen so, wie sie gezeichnet werden): wer hinein rennt, wird gefegt; wer wartet,
   // geht im sicheren Fenster hindurch (Suche in 0,04-s-Schritten). Alles deterministisch, ohne Zufall.
   const TKI_FEG=Object.freeze({
-    nabe:Object.freeze([40,88]), sc:0.9, umlauf:3.6, sx:33.2, ex:47.4, bahn:3.6, reich:0.78, rand:1.05,
+    nabe:Object.freeze([40,88]), sc:0.9, umlauf:3.6, sx:33.2, ex:47.4, bahn:3.6, reich:0.78, rand:1.05, treffX0:-2.1, treffX1:3.2, treffSpitze:0.75, keilRueck:0.3, keilR:4.4,
     // je Bild (16 je Umlauf): Ende A (gx,gy), Ende B (gx,gy) in Metern bei Massstab 1, aus den Pixeln der Bildfolge vermessen (Holz, Drehpunkt = Saeulenachse in 1,2 m Hoehe)
     enden:Object.freeze([[-1.0,3.7,-1.7,-4.4],[-1.2,3.7,-1.6,-4.4],[-1.5,3.6,-1.2,-4.4],[-1.8,3.5,-0.7,-4.3],[-2.5,2.7,0.0,-4.1],[-2.9,2.4,0.5,-3.6],[1.5,-2.6,-4.3,1.0],[2.4,-1.6,-4.9,0.1],
       [3.3,-0.3,-5.0,-0.9],[3.6,1.1,-4.8,-1.7],[3.5,2.0,-4.6,-2.4],[3.4,2.7,-4.4,-2.9],[2.5,3.6,-3.8,-3.6],[1.7,4.0,-3.3,-4.0],[0.6,3.9,-2.8,-4.2],[-0.2,3.9,-2.2,-4.3]])
@@ -72792,6 +72845,34 @@
   function tkiFegAbstand(px,py,t){
     const F=TKI_FEG, f=F.enden[tkiFegBild(t)], h=F.nabe, s=F.sc;
     return Math.min(tkiSegAbstand(px,py,h[0],h[1],h[0]+f[0]*s,h[1]+f[1]*s),tkiSegAbstand(px,py,h[0],h[1],h[0]+f[2]*s,h[1]+f[3]*s));
+  }
+  // Abstand eines Punktes zur naeheren Spitze des Armes (Bodenpunkt unter dem Balkenende) und die Spitze selbst; Bild = Wertung: die Spitze steht dort, wo das Bild das Balkenende zeigt
+  function tkiFegSpitze(px,py,t){
+    const F=TKI_FEG, f=F.enden[tkiFegBild(t)], h=F.nabe, s=F.sc; let b=null;
+    for(const k of [0,1]){ const sx=h[0]+f[k*2]*s, sy=h[1]+f[k*2+1]*s, d=Math.hypot(px-sx,py-sy); if(!b||d<b.d)b={d,gx:sx,gy:sy,k}; }
+    return b;
+  }
+  function tkiFegWinkel(f,start,n){                                                // Winkel (Welt) eines Endes ueber die naechsten n Bilder; die Enden vertauschen im Datensatz
+    const E=TKI_FEG.enden, out=[]; let w=Math.atan2(E[f][start*2+1],E[f][start*2]); out.push(w);
+    for(let j=1;j<=n;j++){
+      const e=E[(f+j)%16]; let best=null, bd=9;
+      for(const s of [0,1]){ const a=Math.atan2(e[s*2+1],e[s*2]); let d=a-w; while(d>3.1416)d-=6.2832; while(d<-3.1416)d+=6.2832; if(Math.abs(d)<bd){ bd=Math.abs(d); best=w+d; } }
+      w=best; out.push(w);
+    }
+    return out;
+  }
+  // Roter Keil (Vorwarnung) je Ende: ein Stueck HINTER dem Balken (keilRueck, seine eigene Breite samt Reichweite) bis zu dem Winkel, den er in den naechsten drei Vierteln einer Sekunde erreicht;
+  // Radius keilR. Dieselbe Funktion zeichnet den Keil (61-17) und prueft im Waechter, ob der Getroffene darin steht (gezeigt = gerechnet).
+  function tkiFegKeile(t){
+    const F=TKI_FEG, f=tkiFegBild(t), out=[];
+    for(const s of [0,1]){ const W=tkiFegWinkel(f,s,6), dir=W[6]>=W[0]?1:-1; out.push({s,w:W,dir,a0:W[0]-dir*F.keilRueck,a1:W[6]}); }
+    return out;
+  }
+  function tkiFegImKeil(px,py,t){
+    const F=TKI_FEG, h=F.nabe, r=Math.hypot(px-h[0],py-h[1]); if(r>F.keilR)return false;
+    const th=Math.atan2(py-h[1],px-h[0]);
+    for(const k of tkiFegKeile(t)){ const lo=Math.min(k.a0,k.a1), hi=Math.max(k.a0,k.a1); let d=th-lo; while(d<0)d+=6.2832; while(d>=6.2832)d-=6.2832; if(d<=hi-lo)return true; }
+    return false;
   }
   // Weg mit Bogenlaenge: pos(s) = Punkt nach s Metern
   function tkiPfad(pts){
@@ -72813,7 +72894,8 @@
         if(d<F.reich){ frei=false; if(!treffer)treffer={t,p:[p[0],p[1]],s}; } else if(d<F.rand)frei=false;
       }
       if(art==="frei"&&frei)return {tin,P,dauer:P.L/v};
-      if(art==="treffer"&&treffer&&treffer.p[0]>F.nabe[0]-4.4&&treffer.p[0]<F.nabe[0]+3.2)return {tin,P,dauer:P.L/v,treffer};
+      // Treffer nur an der Spitze, und nur dort, wo die Spitze neben der Saeule im Bild steht (Bildabstand zur Saeulenachse mindestens 0,6 Rautenbreiten): sonst verdeckt die Saeule den Balken
+      if(art==="treffer"&&treffer&&treffer.p[0]>F.nabe[0]+F.treffX0&&treffer.p[0]<F.nabe[0]+F.treffX1){ const sp=tkiFegSpitze(treffer.p[0],treffer.p[1],treffer.t); if(sp.d<=F.treffSpitze)return {tin,P,dauer:P.L/v,treffer};}
     }
     return null;
   }
@@ -72852,6 +72934,8 @@
     // ---- Fegearm: 0 rennt hinein (Treffer), 1 wartet (Takt), 3 zoegert und wird von 2 hineingeschubst, 4 bis 7 gehen im sicheren Fenster ----
     // Zwei Bahnen (N, S) vor der Einlasslinie x = sx; wer warten muss, steht in der Warteschlange (Platz 0, 1, 2 ... je 1,3 m weiter hinten); Einlaesse einer Bahn halten
     // 0,9 s Abstand und ueberholen sich nicht. Fenster = Zeit, in der der Arm (Bild = Wertung) den Weg nicht beruehrt (Suche in 0,04-s-Schritten).
+    // Rueckwurf: vom Arm weg (aus der Mitte heraus, dazu ein Stueck zurueck gegen die Laufrichtung), kurz, damit der Getroffene neben dem Arm im Bild bleibt
+    const wurfZiel=(p,aussen,zurueck)=>{ const h0=F.nabe, dx=p[0]-h0[0], dy=p[1]-h0[1], l=Math.hypot(dx,dy)||1; return [p[0]+dx/l*aussen-zurueck, p[1]+dy/l*aussen]; };
     const QA=2.0;                                                      // Abstand in der Warteschlange (m)
     const hub=F.nabe, yN=hub[1]-F.bahn, yS=hub[1]+F.bahn, sx=F.sx, ex=F.ex, vF=5.6;
     const bahnY=(b)=>b==="N"?yN:yS, dirOf=(b)=>b==="N"?-1:1;
@@ -72900,7 +72984,7 @@
         B.lauf(r.treffer.p[0],r.treffer.p[1],5.9);
         const tH=B.l().t, p=r.treffer.p, dy=p[1]>=hub[1]?1:-1;
         extra.feg1={t:tH,wer:0,gx:p[0],gy:p[1]};
-        B.sturz(0.5,p[0]-0.7,hub[1]+dy*5.4,1.1,0.8);
+        { const w=wurfZiel(p,1.7,0.5); B.sturz(0.5,w[0],w[1],1.1,0.8); }
         ev({id:"fegTreffer",t0:tH-1.6,t1:tH+2.6,wer:0,gx:p[0],gy:p[1],tH});
         B.steh(0.5,0,-dy); zweiterDurchgang(0,dy);
       }else if(i===2||i===3){
@@ -72919,7 +73003,7 @@
         Z.lauf(r.treffer.p[0],r.treffer.p[1],v);
         const tH=Z.l().t, p=r.treffer.p, dy=p[1]>=hub[1]?1:-1;
         extra.feg2={t:tH,wer:3,schubser:2,gx:p[0],gy:p[1],tPush:r.tin};
-        Z.sturz(0.5,p[0]-1.6,hub[1]+dy*6.5,1.2,0.8);
+        { const w=wurfZiel(p,1.5,2.3); Z.sturz(0.5,w[0],w[1],1.2,0.8); }
         ev({id:"fegSchub",t0:r.tin-1.4,t1:tH+2.6,wer:2,ziel:3,gx:sx-0.6,gy:yZ,tPush:r.tin,tH});
         Z.steh(0.5,0,-dy); zweiterDurchgang(3,dy);
         P.steh(0.9,1,0);
@@ -72997,14 +73081,28 @@
       ev({id:"tuerPappe",t0:tP-0.9,t1:tP+2.7,wer:2,gx:tu.x[0],gy:tu.gy+1.4,tP:tP+0.3});
       durchTuer(P5,tu.x[0],4.0); aufEnde(P5,tu.x[0]);
     }
-    // Schlammpfad: 6 und 7, langsam
+    // Schlammpfad (12 m, der Weg selbst): 6 geht links, sinkt in der Mitte bis zu den Knien ein und zieht sich langsam heraus; 7 nimmt die rechte, schon vorgetretene Spur und kommt schneller durch
+    // (nur Anzeige: "in der Spur spart Zeit" ist hier nur ein Tempo der gestellten Probe, keine Wertung). Z ist die Tiefe des Einsinkens in m.
+    const yMid=(mud.gy0+mud.gy1)/2, PAUSE=2.6, WARTE=1.2;
     for(const i of [6,7]){
-      const B=R[i], sx0=mud.gx+(i===6?-0.9:0.9);
-      B.weg([[fork[0]+O[i]*0.3+4,fork[1]-1.0],[sx0,mud.gy1+1.0]],5.2);
-      const tm0=B.l().t; B.weg([[sx0,mud.gy0-0.8]],3.0);
-      if(i===6)extra.schlamm={wer:6,t0:tm0,t1:B.l().t,gx:mud.gx,gy:(mud.gy0+mud.gy1)/2};
-      B.weg([[K.gabelEnde[0]+8,K.gabelEnde[1]+1.0],[K.gabelEnde[0]+1.6,K.gabelEnde[1]+0.5]],5.2);
+      const B=R[i], ln=mud.gx+(i===6?-0.9:0.9);
+      B.weg([[fork[0]+O[i]*0.3+4,fork[1]-1.0],[ln,mud.gy1+1.0]],5.2);
+      const tm0=B.l().t;
+      if(i===6){
+        B.weg([[ln,mud.gy1-1.0]],2.7,"l",-0.1); B.weg([[ln,yMid+0.9]],2.4,"l",-0.16);
+        const a=B.l(); a.m="s"; a.bx=0; a.by=-1; const tS0=a.t;                                   // bleibt stehen und sinkt ein
+        B.l().m="s"; B.K.push({t:a.t+0.7,gx:a.gx,gy:a.gy,z:-0.34,m:"s",bx:0,by:-1});
+        B.K.push({t:a.t+PAUSE,gx:a.gx,gy:a.gy,z:-0.34,m:"s",bx:0,by:-1});                          // steckt fest
+        const tF=B.l().t;
+        B.weg([[ln,yMid-0.2]],1.0,"l",-0.2); B.weg([[ln,mud.gy0-0.8]],2.5,"l",0); if(WARTE>0)B.steh(WARTE,0,-1);
+        extra.schlamm={wer:6,folger:7,t0:tm0,tSinkt:tS0,tFest:tF,t1:B.l().t,gx:mud.gx,gy:yMid,gyStopp:yMid+0.9,gx6:ln};
+      }else{
+        B.weg([[ln,mud.gy1-1.0]],3.2,"l",-0.08); B.weg([[ln,mud.gy0-0.8]],3.5,"l",0);
+        extra.schlamm.t7={t0:tm0,t1:B.l().t,gx7:ln};
+      }
+      B.weg([[K.gabelEnde[0]+8,K.gabelEnde[1]+(i===6?2.6:1.0)],[K.gabelEnde[0]+1.6,K.gabelEnde[1]+0.5]],5.2);
     }
+    ev({id:"schlamm",t0:extra.schlamm.t7.t0-0.6,t1:extra.schlamm.t1+0.9,wer:7,ziel:6,gx:mud.gx,gy:yMid});
     extra.gabelEnde=R.map(b=>b.l().t);
 
     // ---- Kanone: der Zielring wandert auf den Fuehrenden und rastet nach 1,5 s ein; ein Schuss trifft, einer wird umgangen (nie zweimal dieselbe Figur) ----
@@ -73084,8 +73182,9 @@
       extra.mauerSeil={B1:B1.run,A1:A1.run,tB:[a+0.45,a+2.85],tA:[b+0.6,b+2.8]};
     }
     // nach der Mauer: weiter ins Ziel
+    const PAAR=[[1,2],[3,5],[6,7],[4,0]], paarV=(r)=>{ const q=PAAR.find(x=>x.includes(r)); return q?Math.min(vk(S[q[0]].run),vk(S[q[1]].run)):vk(S[r].run); };   // Paare laufen nach der Mauer im gleichen Tempo (der Schnellere holt den Langsameren sonst auf der Bahn ein)
     for(let r=0;r<8;r++){
-      const sp=S[r], i=sp.run, a=last(sp), rz=K.zielTor.gy+O[i], lx=sp.def.lx, v=vk(i)*1.02;
+      const sp=S[r], i=sp.run, a=last(sp), rz=K.zielTor.gy+O[i], lx=sp.def.lx, v=paarV(r)*1.02;
       sp.B.weg([[lx,wallN-1.4],[lx,rz+e],[lx+e*0.35,rz+e*0.35*0.3+0.4],[lx+e,rz],[K.zielLinie+2,rz],[K.zielLinie+9,rz]],v);
     }
     // Ereignisse der Raeuberleitern (Namen ueber die Laeufer-Nummern)
@@ -73127,12 +73226,12 @@
     // Szenen: {t0,t1,p:[gx,gy],T,h,weit:[gx,gy,T,h]}; werden der Reihe nach gelegt, Luecken fuellt die weite Einstellung
     const S=[];
     const add=(t0,t1,p,T,h,weit,tk)=>S.push({t0,t1,p,T,h,weit,tk:tk==null?(t0+t1)/2:tk});
-    const wFeg=[38.5,88.2,46,1.0], wGab=[56,57,34,0.6], wKan=[75,43,40,0.8], wMau=[96,26.5,46,0.9], wZie=[110,12.5,40,0.8];
+    const wFeg=[38.5,88.2,46,1.0], wGab=[59.6,58.5,36,0.3], wKan=[75,43,40,0.8], wMau=[96,26.5,46,0.9], wZie=[110,12.5,40,0.8];
     const E=ev;
     add(0,3.0,[11.5,88,0],44,0.8,[12.5,88,44,0.8],3);
-    add(E.fegSchub.t0,E.fegSchub.t1,mitte(pos(3,E.fegSchub.tH),pos(2,E.fegSchub.tPush),0.5).map((v,k)=>v+(k?-0.4:2.4)),70,1.2,wFeg,E.fegSchub.tH);
+    add(E.fegSchub.t0,E.fegSchub.t1,mitte(pos(3,E.fegSchub.tPush),Fe.nabe,0.5),62,1.2,wFeg,E.fegSchub.tH);
     add(E.fegTreffer.t0,E.fegTreffer.t1,mitte(pos(0,E.fegTreffer.tH),Fe.nabe,0.35),68,1.2,wFeg,E.fegTreffer.tH);
-    add(E.gabelWahl.t0,E.gabelWahl.t1,[56,57,0],34,0.6,wGab,E.gabelWahl.t0+2.0);
+    add(E.gabelWahl.t0,E.gabelWahl.t1,[59.6,58.5,0],36,0.3,wGab,E.gabelWahl.t0+2.0);
     add(E.tuerPappe.t0,E.tuerPappe.t1,[K.gabel.tueren.x[0],58.2],72,1.4,wGab,E.tuerPappe.tP);
     add(E.tuerLesen.t0,E.tuerLesen.t1,[58,58.2],58,1.6,wGab,E.tuerLesen.tOffen);
     add(E.brueckeFall.t0,E.brueckeFall.t1,[43.6,56.2],62,1.0,wGab,E.brueckeFall.tF+0.4);
@@ -73141,6 +73240,7 @@
     add(E.vonVorn.t0,E.vonVorn.t1,[44.2,59.6],64,1.0,wGab,E.vonVorn.t0+1.7);
     add(E.kanone2.t0,E.kanone2.t1,mitte([E.kanone2.gx,E.kanone2.gy],K.kanone.pos,0.3),58,0.9,wKan,E.kanone2.t+0.6);
     add(E.seil.t0,E.seil.t1,[44.4,52.6],84,1.0,wGab,E.seil.tK);
+    add(E.schlamm.t0,E.schlamm.t1,[K.gabel.schlamm.gx,(K.gabel.schlamm.gy0+K.gabel.schlamm.gy1)/2+0.5],56,0.6,wGab,EX.schlamm.tFest);
     add(E.raeuberA.t0-0.8,Math.min(E.raeuberA.t1+0.6,E.raeuberA.tKrone+3.4),[K.mauer.gx-2.2,K.mauer.gy-0.6],56,1.2,wMau,E.raeuberA.tKrone);
     add(E.raeuberC.t0-0.6,Math.min(E.raeuberC.t1+0.6,E.raeuberC.tKrone+3.4),[K.mauer.gx+0.8,K.mauer.gy-0.6],56,1.2,wMau,E.raeuberC.tKrone);
     add(E.raeuberB.t0-0.6,Math.min(E.raeuberB.t1+0.6,E.raeuberB.tKrone+3.4),[K.mauer.gx+2.8,K.mauer.gy-0.6],56,1.2,wMau,E.raeuberB.tKrone);
@@ -73184,10 +73284,38 @@
     plan.spuren.forEach((sp,i)=>{ for(let j=0;j<sp.K.length-1;j++){ const a=sp.K[j], b=sp.K[j+1], dt=b.t-a.t, d=Math.hypot(b.gx-a.gx,b.gy-a.gy); if(a.m==="l"&&dt>0.02&&d/dt>7.2)tempo.push({i,t:+a.t.toFixed(1),v:+(d/dt).toFixed(1)}); } });
     return {kontakte,tempo,minD};
   }
+  // Bild = Wertung am Fegearm (Politur Scheibe 2): fuer beide Treffer und den Schubs die Zahlen, die der Waechter prueft. Leinwand Wd x Hd (logisch 1240 x 470).
+  //   spitze  = Abstand Laeufer-Fuss zum Armende (Bodenpunkt unter der Balkenspitze) im Trefferbild, m          (verlangt <= 0,8)
+  //   imKeil  = steht der Getroffene im Treffer-Moment im roten Keil                                           (verlangt true)
+  //   saeule  = Bildabstand der Balkenspitze zur Saeulenachse in Rautenbreiten (Spitze nicht von der Saeule verdeckt) (verlangt >= 0,45)
+  //   weg     = Abstand zum Balken 0,5 s nach dem Treffer, m (Rueckwurf geht vom Arm weg)                       (verlangt >= 1,2 und groesser als im Treffer)
+  //   drin    = Laeufer, Spitze und Saeule liegen mit Rand im Bild: fuer die Regie-Kamera und die feste Kamera "fegearm"
+  function tkiAufLeinwand(kam,gx,gy,h,Wd,Hd){ const T=kam[2], cx=tkiIsoU(kam[0],kam[1]), cy=tkiIsoV(kam[0],kam[1])-(kam[3]||0)*TKI_HM; return [Wd*0.5+T*(tkiIsoU(gx,gy)-cx), Hd*0.58+T*(tkiIsoV(gx,gy)-cy)-(h||0)*TKI_HM*T]; }
+  function tkiFegPruefen(plan,Wd,Hd){
+    const F=TKI_FEG, X=plan.extra, out={};
+    const drin=(kam,pts)=>pts.every(q=>{ const b=tkiAufLeinwand(kam,q[0],q[1],q[2],Wd,Hd); return b[0]>70&&b[0]<Wd-70&&b[1]>95&&b[1]<Hd-30; });
+    const kameras=(t)=>({regie:tkiKameraBei(t,plan),fegearm:TKI_KAMERA_ORTE.fegearm});
+    for(const k of ["feg1","feg2"]){
+      const e=X[k]; if(!e)continue; const sp=plan.spuren[e.wer], z=tkiLaeuferBei(sp,e.t), sz=tkiFegSpitze(z.gx,z.gy,e.t), z5=tkiLaeuferBei(sp,e.t+0.5);
+      const bs=tkiAufLeinwand([F.nabe[0],F.nabe[1],48,0],sz.gx,sz.gy,1.2,Wd,Hd), bn=tkiAufLeinwand([F.nabe[0],F.nabe[1],48,0],F.nabe[0],F.nabe[1],1.2,Wd,Hd);
+      const pts=[[z.gx,z.gy,0],[z.gx,z.gy,1.8],[sz.gx,sz.gy,1.2],[F.nabe[0],F.nabe[1],0],[F.nabe[0],F.nabe[1],2.4]];
+      const ka=kameras(e.t), r={spitze:+sz.d.toFixed(2),imKeil:tkiFegImKeil(z.gx,z.gy,e.t),saeule:+(Math.abs(bs[0]-bn[0])/48).toFixed(2),
+        weg:+tkiFegAbstand(z5.gx,z5.gy,e.t+0.5).toFixed(2),wegImTreffer:+tkiFegAbstand(z.gx,z.gy,e.t).toFixed(2),
+        raus:+(Math.hypot(z5.gx-F.nabe[0],z5.gy-F.nabe[1])-Math.hypot(z.gx-F.nabe[0],z.gy-F.nabe[1])).toFixed(2),
+        drin:{regie:drin(ka.regie,pts),fegearm:drin(ka.fegearm,pts)}};
+      if(k==="feg2"){
+        const tp=e.tPush, zz=tkiLaeuferBei(plan.spuren[e.wer],tp), pp=tkiLaeuferBei(plan.spuren[e.schubser],tp), kp=kameras(tp), E1=F.enden[tkiFegBild(tp)];
+        const pp2=[[zz.gx,zz.gy,0],[zz.gx,zz.gy,1.8],[pp.gx,pp.gy,0],[pp.gx,pp.gy,1.8],[F.nabe[0],F.nabe[1],0],[F.nabe[0],F.nabe[1],2.4],[F.nabe[0]+E1[0]*F.sc,F.nabe[1]+E1[1]*F.sc,1.2],[F.nabe[0]+E1[2]*F.sc,F.nabe[1]+E1[3]*F.sc,1.2]];
+        r.schubs={paarAbstand:+Math.hypot(zz.gx-pp.gx,zz.gy-pp.gy).toFixed(2),drin:{regie:drin(kp.regie,pp2),fegearm:drin(kp.fegearm,pp2)}};
+      }
+      out[k]=r;
+    }
+    return out;
+  }
   function tkiPlanAuszug(){
     const plan=tkiZeitplan(), p=tkiPlanPruefen(plan,0.1);
-    return {schleife:plan.L,tReiss:plan.tReiss,reisser:plan.reisser,ereignisse:plan.ereignisse.map(e=>({id:e.id,t0:+e.t0.toFixed(2),t1:+e.t1.toFixed(2),wer:e.wer,ziel:e.ziel})),
-      kontakte:p.kontakte.slice(0,60),tempo:p.tempo.slice(0,30),extra:JSON.parse(JSON.stringify(plan.extra)),kamera:plan.kamera.map(a=>a.map(v=>+v.toFixed(1))),
+    return {schleife:plan.L,tReiss:plan.tReiss,reisser:plan.reisser,ereignisse:plan.ereignisse.map(e=>({id:e.id,t0:+e.t0.toFixed(2),t1:+e.t1.toFixed(2),wer:e.wer,ziel:e.ziel,tK:e.tK!=null?+e.tK.toFixed(2):undefined,tKrone:e.tKrone!=null?+e.tKrone.toFixed(2):undefined})),
+      kontakte:p.kontakte.slice(0,60),tempo:p.tempo.slice(0,30),feg:tkiFegPruefen(plan,1240,470),extra:JSON.parse(JSON.stringify(plan.extra)),kamera:plan.kamera.map(a=>a.map(v=>+v.toFixed(1))),
       enden:plan.spuren.map(sp=>+sp.K[sp.K.length-1].t.toFixed(1))};
   }
   // </hash-aus>
@@ -73195,7 +73323,7 @@
   // ==================== TAKESHI: STATIONEN GEZEICHNET (Fegearm, Bruecke, Tueren, Schlamm, Kanone) ====================
   // Plan: docs/design/takeshi-iso-bau-18-12.md (Scheibe 2). Welt und Figuren: 61-15, Zeitplan: 61-16. Alles aus der Schleifenzeit t gerechnet (kein Zustand).
   const TKI_ANIM=Object.freeze({
-    fegearm:Object.freeze({n:16,fx:126,fy:142}), kanone:Object.freeze({n:11,fx:67,fy:128,fps:12}), bruecke:Object.freeze({n:9,fx:56,fy:62,fps:10}), tuer:Object.freeze({n:8,fx:40,fy:100,fps:11})
+    fegearm:Object.freeze({n:16,fx:126,fy:142}), kanone:Object.freeze({n:11,fx:67,fy:128,fps:12}), bruecke:Object.freeze({n:9,fx:56,fy:62,fps:10}), tuer:Object.freeze({n:8,fx:40,fy:100,fps:11}), schlamm:Object.freeze({n:8,fx:96,fy:56,fps:6})
   });
   let tkiAnimSpeicher=null, tkiTuerMaske=null, tkiPappeBild=null, tkiStSaat=7, tkiBrueckeBelegt=false;
   function tkiAnimLaden(){
@@ -73205,6 +73333,23 @@
     return tkiAnimSpeicher;
   }
   function tkiAnimGeladen(){ const A=tkiAnimLaden(); for(const nm of Object.keys(A))for(const im of A[nm])if(!(im&&im.complete&&im.naturalWidth>0))return false; return true; }
+  // Schlamm-Folge (Grube mit Blasen und Wellenringen): nur das, was sich gegenueber Bild 0 aendert (Blasen, Ringe), als Overlay je Bild; die Grube selbst bleibt dem gemalten Streifen
+  let tkiSchlammOver=null;
+  function tkiSchlammOverlay(){
+    if(tkiSchlammOver)return tkiSchlammOver;
+    const A=tkiAnimLaden().schlamm; if(!A||!A.length||!A[0]||!A[0].complete||!A[0].naturalWidth||A.some(im=>!(im&&im.complete&&im.naturalWidth)))return null;
+    try{
+      const w=A[0].naturalWidth, h=A[0].naturalHeight, c0=document.createElement("canvas"); c0.width=w; c0.height=h; const x0=c0.getContext("2d"); x0.drawImage(A[0],0,0); const d0=x0.getImageData(0,0,w,h).data, out=[null];
+      for(let f=1;f<A.length;f++){
+        const c=document.createElement("canvas"); c.width=w; c.height=h; const x=c.getContext("2d"); x.drawImage(A[f],0,0);
+        const id=x.getImageData(0,0,w,h), d=id.data; let n=0;
+        for(let i=0;i<w*h;i++){ const j=i*4; if(d[j+3]>200&&Math.abs(d[j]-d0[j])+Math.abs(d[j+1]-d0[j+1])+Math.abs(d[j+2]-d0[j+2])>60){ n++; if(d[j]>180&&d[j+1]>150&&d[j+2]<140){ d[j]=190; d[j+1]=158; d[j+2]=118; } } else d[j+3]=0; }   // gelbe Ringe zu blassem Sand (sonst wie das Ziel der Kanone)
+        x.putImageData(id,0,0); out.push(n?c:null);
+      }
+      tkiSchlammOver=out;
+    }catch(e){ tkiSchlammOver=[]; }
+    return tkiSchlammOver;
+  }
   // Ein Bild der Folge am Boden-Punkt (gx,gy); nach: Rueckruf im selben Koordinatensystem (Ursprung = Fusspunkt, Einheit k)
   function tkiAnimZeichnen(nm,fr,gx,gy,sc,opt){
     const d=TKI_ANIM[nm], im=tkiAnimLaden()[nm][Math.max(0,Math.min(d.n-1,fr|0))];
@@ -73363,15 +73508,37 @@
   }
 
   // ---- Boden-Effekte (unter den Figuren) ------------------------------------------------------------------------------------------------------
-  function tkiFegWinkel(f,start,n){                                                // Winkel (Welt) eines Endes ueber die naechsten n Bilder; die Enden vertauschen im Datensatz
-    const E=TKI_FEG.enden, out=[]; let w=Math.atan2(E[f][start*2+1],E[f][start*2]); out.push(w);
-    for(let j=1;j<=n;j++){
-      const e=E[(f+j)%16]; let best=null, bd=9;
-      for(const s of [0,1]){ const a=Math.atan2(e[s*2+1],e[s*2]); let d=a-w; while(d>3.1416)d-=6.2832; while(d<-3.1416)d+=6.2832; if(Math.abs(d)<bd){ bd=Math.abs(d); best=w+d; } }
-      w=best; out.push(w);
+  // Dellen der Vorlaeufer: zwei Spuren (links 6, rechts 7); Grundtiefe von frueheren Wellen, je Durchgang eines Laeufers tiefer (Anzeige, keine Wertung)
+  function tkiSchlammTiefe(sp,y,t){ if(!sp)return 0; const z=tkiLaeuferBei(sp,t); return (z.gy<y-0.15&&z.gx>0)?1:0; }
+  function tkiSchlammZeichnen(t,plan,S){
+    const T=tkiF.T, X=plan.extra.schlamm, mx=(S.gy0+S.gy1)/2;
+    ctx.save();
+    const lanes=[[X.gx6,6,0.35],[X.t7.gx7,7,0.55]];                      // Spur links (6) schwach, Spur rechts (7) schon tiefer vorgetreten (spart Zeit)
+    for(const [ln,wer,base] of lanes){
+      const sp=plan.spuren[wer];
+      for(let k=0,y=S.gy1-0.3;y>S.gy0+0.2;y-=0.85,k++){
+        const px=ln+((k%2)?0.24:-0.24), d=Math.min(1,base+0.4*tkiSchlammTiefe(sp,y,t)), q=tkiBildPunkt(px,y,0), rx=T*0.14, ry=T*0.07;
+        ctx.fillStyle="rgba(26,16,10,"+(0.30+0.5*d).toFixed(2)+")"; ctx.beginPath(); ctx.ellipse(q[0],q[1]+ry*0.15,rx,ry,0,0,6.2832); ctx.fill();
+        ctx.strokeStyle="rgba(186,150,112,"+(0.25+0.45*d).toFixed(2)+")"; ctx.lineWidth=Math.max(1.2,T*0.026); ctx.beginPath(); ctx.ellipse(q[0],q[1],rx*1.12,ry*1.12,0,Math.PI*1.1,Math.PI*1.9); ctx.stroke();
+      }
     }
-    return out;
+    // das Loch, in dem Laeufer 6 steckt: waechst mit dem Einsinken, bleibt danach
+    if(t>=X.tSinkt){ const u=tkiGl(X.tSinkt,X.tSinkt+0.8,t), q=tkiBildPunkt(X.gx6,X.gyStopp,0);
+      ctx.fillStyle="rgba(22,13,8,.62)"; ctx.beginPath(); ctx.ellipse(q[0],q[1]+T*0.01,T*(0.18+0.26*u),T*(0.09+0.13*u),0,0,6.2832); ctx.fill();
+      ctx.strokeStyle="rgba(170,136,102,.55)"; ctx.lineWidth=Math.max(1.4,T*0.03); ctx.beginPath(); ctx.ellipse(q[0],q[1],T*(0.2+0.3*u),T*(0.1+0.15*u),0,Math.PI*1.08,Math.PI*1.92); ctx.stroke(); }
+    // Blasen und Ringe (Bildfolge schlamm): drei Stellen entlang des Streifens, versetzt im Takt
+    const OV=tkiSchlammOverlay(), d=TKI_ANIM.schlamm;
+    if(OV&&OV.length){
+      const k=tkiGanzK(T/48*1.0);
+      for(let j=0;j<3;j++){
+        const fr=1+(Math.floor(t*d.fps+j*2.3)%7), im=OV[fr]; if(!im)continue;
+        const gy=S.gy0+2.0+j*4.0, gx=S.gx+(j===1?0.5:-0.4), q=tkiBildPunkt(gx,gy,0), x0=Math.round(q[0]*tkiKx)/tkiKx, y0=Math.round(q[1]*tkiKx)/tkiKx;
+        ctx.save(); ctx.imageSmoothingEnabled=false; ctx.globalAlpha=0.9; ctx.drawImage(im,x0-d.fx*k,y0-d.fy*k,im.width*k,im.height*k); ctx.restore();
+      }
+    }
+    ctx.restore();
   }
+  function tkiGanzK(k){ return Math.max(1,Math.round(k*tkiKx))/tkiKx; }
   function tkiBodenEffekte(t,plan){
     const X=plan.extra, T=tkiF.T, F=TKI_FEG, h=F.nabe, f=tkiFegBild(t), e=F.enden[f];
     tkiBrueckeBelegt=false;
@@ -73384,7 +73551,7 @@
       for(const s of [0,1]){ const ex=e[s*2]*F.sc, ey=e[s*2+1]*F.sc, nx=-ey, ny=ex, nl=Math.hypot(nx,ny)||1, bw=0.28; tkiPoly([[h[0]+0.5,h[1]+0.5],[h[0]+ex+0.5+nx/nl*bw,h[1]+ey+0.5+ny/nl*bw],[h[0]+ex+0.5-nx/nl*bw,h[1]+ey+0.5-ny/nl*bw]],0); ctx.fill(); }
       ctx.restore();
       // Zifferblatt: Ring und 16 Striche, der Strich unter dem Balken leuchtet
-      const R=F.bahn+0.55;
+      const R=F.keilR+0.1;
       ctx.save(); tkiBodenRing(h[0],h[1],R,"rgba(236,222,170,.07)","rgba(236,222,170,.5)",Math.max(1.4,T*0.03));
       const aA=Math.atan2(e[1],e[0]), nA=Math.round((((aA%6.2832)+6.2832)%6.2832)/(6.2832/16))%16;
       for(let k=0;k<16;k++){
@@ -73393,14 +73560,14 @@
         ctx.strokeStyle=an?"rgba(255,226,140,.95)":"rgba(236,222,170,.55)"; ctx.lineWidth=an?Math.max(2.2,T*0.05):Math.max(1.4,T*0.028); ctx.beginPath(); ctx.moveTo(p0[0],p0[1]); ctx.lineTo(p1[0],p1[1]); ctx.stroke();
       }
       ctx.restore();
-      // roter Keil: der Bereich, den der Balken in den naechsten drei Vierteln einer Sekunde ueberstreicht (Vorwarnung)
+      // roter Keil: ab dem Balken (ein Stueck dahinter) bis dorthin, wo er in den naechsten drei Vierteln einer Sekunde ist (Vorwarnung); Geometrie aus tkiFegKeile (61-16)
       ctx.save();
-      for(const s of [0,1]){
-        const W8=tkiFegWinkel(f,s,6), r=F.bahn+0.4;
-        for(let j=0;j<6;j++){
-          const a0=W8[j], a1=W8[j+1]; if(Math.abs(a1-a0)>1.0)continue;
+      for(const k of tkiFegKeile(t)){
+        const r=F.keilR, n=7, aw=(k.a1-k.a0);
+        for(let j=0;j<n;j++){
+          const a0=k.a0+aw*j/n, a1=k.a0+aw*(j+1)/n; if(Math.abs(aw)>2.2)continue;
           tkiPoly([[h[0],h[1]],[h[0]+Math.cos(a0)*r,h[1]+Math.sin(a0)*r],[h[0]+Math.cos((a0+a1)/2)*r*1.01,h[1]+Math.sin((a0+a1)/2)*r*1.01],[h[0]+Math.cos(a1)*r,h[1]+Math.sin(a1)*r]],0);
-          ctx.fillStyle="rgba(226,52,40,"+(0.40*(1-j/6.5)).toFixed(3)+")"; ctx.fill();
+          ctx.fillStyle="rgba(226,52,40,"+(0.42*(1-0.55*j/(n-1))).toFixed(3)+")"; ctx.fill();
         }
       }
       ctx.restore();
@@ -73417,17 +73584,9 @@
       }
       ctx.restore();
     }
-    // Schlamm: aufsteigende Blasen
+    // Schlamm: Spuren der Vorlaeufer (Dellen, mit jedem Durchgang tiefer) und die Blasen und Ringe der Bildfolge entlang des Streifens
     const S=TKI_KURS.gabel.schlamm, qs=tkiBildPunkt(S.gx,(S.gy0+S.gy1)/2,0);
-    if(qs[0]>-T*8&&qs[0]<W+T*8&&qs[1]>-T*10&&qs[1]<H+T*10){
-      ctx.save(); ctx.lineWidth=Math.max(1.2,T*0.025);
-      for(let i=0;i<14;i++){
-        const per=2.2+kernHash(i,3,6), ph=((t/per+kernHash(i,4,6))%1), gx=S.gx+(kernHash(i,1,6)-0.5)*S.halb*1.5, gy=S.gy0+0.8+kernHash(i,2,6)*(S.gy1-S.gy0-1.6);
-        const q=tkiBildPunkt(gx,gy,0), r=T*(0.05+0.16*ph);
-        ctx.globalAlpha=ph<0.8?0.7*(1-ph):0; ctx.strokeStyle="#d3b48c"; ctx.beginPath(); ctx.ellipse(q[0],q[1],r,r*0.5,0,0,6.2832); ctx.stroke();
-      }
-      ctx.restore();
-    }
+    if(qs[0]>-T*9&&qs[0]<W+T*9&&qs[1]>-T*9&&qs[1]<H+T*9)tkiSchlammZeichnen(t,plan,S);
     // Kanone: Zielring und Krater
     const KA=TKI_KURS.kanone;
     for(const s of X.kanone.schuesse){
@@ -73456,7 +73615,7 @@
     for(const k of ["feg1","feg2"]){ const e=X[k]; if(!e)continue;
       tkiTrefferStern(e.gx,e.gy,1.0,e.t,t); tkiStaubGross(e.gx-0.5,e.gy,e.t+0.1,t,1.5); tkiPopText("−12 Nerven",e.gx-0.5,e.gy,2.0,e.t,t,"#ff7a68",1.9);
     }
-    if(X.feg2){ const e=X.feg2; tkiPopText("Schubs!",e.gx-1.3,e.gy,2.1,e.tPush-0.05,t,"#ffd25a",1.4,0.9); tkiTrefferStern(e.gx-0.7,e.gy,1.0,e.tPush,t,"#ffe9a8"); }
+    if(X.feg2){ const e=X.feg2, zz=pos(e.wer,e.tPush), pp=pos(e.schubser,e.tPush), mx=(zz.gx+pp.gx)/2, my=(zz.gy+pp.gy)/2; tkiPopText("Schubs!",mx-0.2,my-0.3,2.3,e.tPush-0.05,t,"#ffd25a",1.4,0.9); tkiTrefferStern(mx+0.1,my,1.0,e.tPush,t,"#ffe9a8"); }
     for(const e of plan.ereignisse){
       if(e.id==="fegTreffer"||e.id==="fegSchub"){
         const wer=e.id==="fegTreffer"?e.wer:e.ziel, sp=plan.spuren[wer], l=sp.K; const z=pos(wer,e.tH+1.2);
@@ -73498,7 +73657,24 @@
       tkiStaubGross(e.x,tu.gy+0.4,e.t,t,1.4); tkiPopText("Durch die Pappe",e.x,tu.gy+0.3,2.5,e.t,t,"#ffd9a0",1.8);
     }
     if(X.tuerWand){ const e=X.tuerWand; tkiTrefferStern(e.x,tu.gy+1.1,1.1,e.t,t,"#fff3c4"); tkiStaubGross(e.x,tu.gy+1.2,e.t+0.05,t,1.4); tkiPopText("Wand!",e.x,tu.gy+1.1,2.3,e.t,t,"#ff7a68",1.7); }
-    // Schlamm: Name fehlt nicht; Spritzer-Klumpen am Eintritt
+    // Schlamm: Spritzer an den Fuessen der Gehenden, Blubb beim Einsinken
+    if(X.schlamm){
+      const Sc=X.schlamm; ctx.save();
+      for(const wer of [6,7]){
+        const sp=plan.spuren[wer];
+        for(let k=0;k<5;k++){
+          const te=Math.floor(t/0.26)*0.26-k*0.26, a=t-te; if(a<0||a>0.62)continue;
+          const z0=pos(wer,te); if(z0.m!=="l"||!tkiImSchlamm(z0.gx,z0.gy))continue;
+          for(let j=0;j<4;j++){
+            const h1=kernHash(Math.round(te*100)+j,wer,31), h2=kernHash(Math.round(te*100)+j,wer,32), vx=(h1-0.5)*2.2, vy=(h2-0.35)*1.4, hh=Math.max(0,1.5*a*(0.62-a)*(0.6+h1));
+            const q=tkiBildPunkt(z0.gx+vx*a,z0.gy+vy*a,hh+0.12); ctx.globalAlpha=Math.max(0,1-a/0.62); ctx.fillStyle=(j%2)?"#4a3422":"#7b5c3e"; const r=Math.max(2,T*(0.04+0.02*h2)); ctx.fillRect(q[0]-r,q[1]-r*0.8,r*2,r*1.6);
+          }
+        }
+      }
+      ctx.restore();
+      if(t>=Sc.tSinkt&&t<Sc.tFest+1.2){ const z=pos(6,t); for(let k=0;k<3;k++){ const per=0.9, ph=((t/per+k/3)%1), q=tkiBildPunkt(z.gx+(k-1)*0.28,z.gy+0.1,0.1+ph*0.25), r=T*(0.03+0.07*ph); ctx.save(); ctx.globalAlpha=0.8*(1-ph); ctx.strokeStyle="#d3b48c"; ctx.lineWidth=Math.max(1.2,T*0.022); ctx.beginPath(); ctx.ellipse(q[0],q[1],r,r*0.55,0,0,6.2832); ctx.stroke(); ctx.restore(); } }
+      tkiPopText("Steckt fest!",Sc.gx6,Sc.gyStopp-0.4,2.4,Sc.tSinkt+0.5,t,"#e0c08a",1.7);
+    }
     // Kanone: Kugel, Einschlag
     const KA=K.kanone;
     for(const s of X.kanone.schuesse){
@@ -73559,6 +73735,7 @@
     if(id==="vonVorn")return mk("Gabelung · Brücke","Von vorn, kein Wechsel: "+nm(e.wer)+" beginnt neu","O03","#58b2d8","kein Ausscheiden");
     if(id==="seil")return mk("Gabelung · Halteseil",t<e.tK?nm(e.wer)+" kappt das Seil hinter "+nm(e.ziel):nm(e.ziel)+" fällt und beginnt von vorn","O03");
     if(id==="tuerLesen")return mk("Gabelung · Türenwand",nm(e.wer)+" liest die Türen (3 s)","O03");
+    if(id==="schlamm"){ const Sc=X.schlamm; return mk("Gabelung · Schlammpfad",t<Sc.t7.t1+0.3?nm(7)+" läuft in der vorgetretenen Spur und spart Zeit":(t<Sc.tSinkt?nm(6)+" betritt den Schlammpfad: langsam, aber ohne Risiko":(t<Sc.tFest+1.2?nm(6)+" sinkt bis zu den Knien ein":nm(6)+" zieht sich heraus")),"O03"); }
     if(id==="tuerWand")return mk("Gabelung · Türenwand",nm(e.wer)+" rennt in die Wand","O03");
     if(id==="tuerPappe")return mk("Gabelung · Türenwand",nm(e.wer)+" bricht durch die Pappe","O03");
     if(id==="kanone1"||id==="kanone2"){

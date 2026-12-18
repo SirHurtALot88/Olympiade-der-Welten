@@ -1,6 +1,7 @@
 // AUFNAHME TAKESHI-ISO (Scheibe 1 und 2, 18.12.): Bilder der gestellten Iso-Probe aus der Motor-Seite, ohne Dev-Server, ohne Spiel.
 //   flock /tmp/oly-aufnahme.lock node scripts/aufnahme-takeshi-iso.mjs [--ausgabe=<ordner>] [--viewport=1920x1080] [--skala=1] [--saat=7] [--nur=<name,name>] [--t=<s> --kamera=<name>]
 // Ruft window.__arena.setDisc("takeshis-castle") und window.__arena.tkIsoVorschau({t, kamera, saat}) (arena-engine/61-15) und speichert je Szene ein PNG der Leinwand #cv.
+// --ts=<s,s,s> --kamera=<name> --name=<praefix>: mehrere Einzelbilder (Datei <praefix>-<t>.png).
 // Standard-Ausgabe: /mnt/project-files/disziplin-bau/takeshi/s2/. Die Zeiten der Standard-Szenen kommen aus dem Zeitplan (window.__arena.tkIsoPlan()), nicht aus festen Zahlen; --t=<s> --kamera=<name> fuer ein einzelnes Bild, --plan druckt den Zeitplan. Die Vorschau wartet, bis Bilder und Figuren geladen sind (Rueckgabe `bereit`).
 // Leinwand: das Spiel skaliert die logische Leinwand (1240 x 470) nur per CSS; leinwandScharf (51-01) legt den Zeichenpuffer auf die echte Anzeigegroesse.
 // Mit --skala=2 (deviceScaleFactor) wird das Bild auf hochaufloesenden Schirmen geprueft. Reine Anzeige: keine Wertung, kein Spielstand.
@@ -22,8 +23,27 @@ const NUR = flag("nur", "") ? flag("nur", "").split(",") : null;
 
 // Standard-Szenen: Name, Zeit in Sekunden (aus dem Zeitplan P = tkIsoPlan()), Kamera (weggelassen = Regie-Spur)
 const EINZEL = flag("t", "") !== "";
+// --kamera=gx,gy,T,h = freie Kamera (Weltmitte in m, Pixel je Rautenbreite, Fokushoehe), sonst der Name einer Voreinstellung
+const kameraWert = (k) => (k && k.includes(",") ? (([gx, gy, T, h]) => ({ gx, gy, T, h }))(k.split(",").map(Number)) : k || undefined);
+const LISTE = flag("liste", "s2");
 const szenenListe = (P) => {
   const X = P.extra, ev = (id) => P.ereignisse.find((e) => e.id === id), k = X.kanone.schuesse;
+  if (LISTE === "s2b") {
+    const sc = X.schlamm, kn = (k) => k;
+    return [
+      { name: "01-fegearm-vor-dem-treffer", t: X.feg1.t - 0.45, kamera: "fegearm" },
+      { name: "02-fegearm-im-treffer-1", t: X.feg1.t + 0.04, kamera: "fegearm" },
+      { name: "03-fegearm-im-treffer-2", t: X.feg2.t + 0.04, kamera: "fegearm" },
+      { name: "04-fegearm-nach-dem-rueckwurf", t: X.feg1.t + 0.6, kamera: "fegearm" },
+      { name: "05-fegearm-schubs", t: X.feg2.tPush + 0.02, kamera: "fegearm" },
+      { name: "06-gabelung-totale-schlammpfad", t: ev("gabelWahl").t0 + 2.2, kamera: "gabelung" },
+      { name: "07-schlammpfad-nah-einsinken", t: sc.tSinkt + 1.3, kamera: kn({ gx: 72, gy: 56, T: 72, h: 0.6 }) },
+      { name: "08-schlammpfad-spuren-vorlaeufer", t: sc.t7.t0 + 1.6, kamera: kn({ gx: 72, gy: 56, T: 72, h: 0.6 }) },
+      { name: "09-wellenboxen-start", t: 0.6, kamera: "start" },
+      { name: "10-mauerfuss-kuerzel", t: ev("raeuberC").tK + 0.9 },
+      { name: "11-zuschauerrand-nah", t: 0.6, kamera: { gx: 4, gy: 81, T: 96, h: 0.8 } },
+    ];
+  }
   return [
     { name: "01-start", t: 0.6, kamera: "start" },
     { name: "02-fegearm-vor-dem-treffer", t: X.feg1.t - 0.9, kamera: "fegearm" },
@@ -92,7 +112,7 @@ try {
   await seite.waitForTimeout(200);
   const PLAN = await seite.evaluate(() => window.__arena.tkIsoPlan());
   if (args.includes("--plan")) console.log(JSON.stringify(PLAN, null, 1));
-  const SZENEN = EINZEL ? [{ name: flag("name", "frei"), t: Number(flag("t", "0")), kamera: flag("kamera", "") || undefined }] : szenenListe(PLAN);
+  const SZENEN = flag("ts", "") ? flag("ts", "").split(",").map((x) => ({ name: flag("name", "frei") + "-" + x, t: Number(x), kamera: kameraWert(flag("kamera", "")) })) : EINZEL ? [{ name: flag("name", "frei"), t: Number(flag("t", "0")), kamera: kameraWert(flag("kamera", "")) }] : szenenListe(PLAN);
   for (const s of SZENEN) {
     if (NUR && !NUR.includes(s.name)) continue;
     let r = null;
@@ -108,8 +128,12 @@ try {
     const datei = path.join(AUSGABE, s.name + ".png");
     writeFileSync(datei, Buffer.from(url.split(",")[1], "base64"));
     const box = await (await seite.$("#cv")).boundingBox();
-    bericht.push({ name: s.name, t: s.t, kamera: r.kamera, bereit: r.bereit, ereignis: r.ereignis, leinwand: r.leinwand, anzeige: box ? [Math.round(box.width), Math.round(box.height)] : null, datei });
-    console.log(s.name, "t=" + s.t, "kamera=" + r.kamera.name + " T=" + r.kamera.T, "bereit=" + r.bereit, "ereignis=" + r.ereignis, "anzeige=" + (box ? Math.round(box.width) + "x" + Math.round(box.height) : "?"));
+    // gezeichnete Kuerzel-Rechtecke (Antwort `kuerzel`): keine zwei duerfen sich schneiden
+    const kz = r.kuerzel || [];
+    let kuerzelUeberlappungen = 0;
+    for (let a = 0; a < kz.length; a++) for (let b = a + 1; b < kz.length; b++) if (kz[a].x < kz[b].x + kz[b].w && kz[a].x + kz[a].w > kz[b].x && kz[a].y < kz[b].y + kz[b].h && kz[a].y + kz[a].h > kz[b].y) kuerzelUeberlappungen++;
+    bericht.push({ name: s.name, t: s.t, kamera: r.kamera, bereit: r.bereit, ereignis: r.ereignis, kuerzel: kz.length, kuerzelUeberlappungen, leinwand: r.leinwand, anzeige: box ? [Math.round(box.width), Math.round(box.height)] : null, datei });
+    console.log(s.name, "t=" + s.t, "kamera=" + r.kamera.name + " T=" + r.kamera.T, "bereit=" + r.bereit, "ereignis=" + r.ereignis, "anzeige=" + (box ? Math.round(box.width) + "x" + Math.round(box.height) : "?"), "kuerzel=" + kz.length + " ueberlappend=" + kuerzelUeberlappungen);
   }
   writeFileSync(path.join(AUSGABE, "bericht.json"), JSON.stringify({ schleife: PLAN.schleife, kontakte: PLAN.kontakte.length, viewport: [VB, VH], skala: SKALA, saat: SAAT, szenen: bericht, seitenfehler: fehler }, null, 2));
   console.log("Seitenfehler: " + (fehler.length ? fehler.join(" | ") : "keine"));

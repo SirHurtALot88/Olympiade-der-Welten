@@ -164,5 +164,15 @@
   "fps": 11,
   "ordner": "anim/tuer",
   "quelle": "anim-assets/tuer/ (Welle 1 bis 3, 16.12.): Holztuer im Steinbogen schwingt auf, dunkler Eingang"
+ },
+ "anim_schlamm": {
+  "frames": 8,
+  "w": 192,
+  "h": 112,
+  "fussX": 96,
+  "fussY": 56,
+  "fps": 6,
+  "ordner": "anim/schlamm",
+  "quelle": "anim-assets/schlamm/ (Welle 1 bis 3, 16.12.): Schlammgrube: Blasen steigen, Wellenringe (Politur Scheibe 2: nur die Blasen und Ringe werden als Overlay entlang des Pfades benutzt)"
  }
 }

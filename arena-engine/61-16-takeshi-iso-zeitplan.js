@@ -9,7 +9,7 @@
   // Der Fegearm ist aus der ZEIT gerechnet (Umlauf 3,6 s, Bild = Wertung: die Enden stehen so, wie sie gezeichnet werden): wer hinein rennt, wird gefegt; wer wartet,
   // geht im sicheren Fenster hindurch (Suche in 0,04-s-Schritten). Alles deterministisch, ohne Zufall.
   const TKI_FEG=Object.freeze({
-    nabe:Object.freeze([40,88]), sc:0.9, umlauf:3.6, sx:33.2, ex:47.4, bahn:3.6, reich:0.78, rand:1.05,
+    nabe:Object.freeze([40,88]), sc:0.9, umlauf:3.6, sx:33.2, ex:47.4, bahn:3.6, reich:0.78, rand:1.05, treffX0:-2.1, treffX1:3.2, treffSpitze:0.75, keilRueck:0.3, keilR:4.4,
     // je Bild (16 je Umlauf): Ende A (gx,gy), Ende B (gx,gy) in Metern bei Massstab 1, aus den Pixeln der Bildfolge vermessen (Holz, Drehpunkt = Saeulenachse in 1,2 m Hoehe)
     enden:Object.freeze([[-1.0,3.7,-1.7,-4.4],[-1.2,3.7,-1.6,-4.4],[-1.5,3.6,-1.2,-4.4],[-1.8,3.5,-0.7,-4.3],[-2.5,2.7,0.0,-4.1],[-2.9,2.4,0.5,-3.6],[1.5,-2.6,-4.3,1.0],[2.4,-1.6,-4.9,0.1],
       [3.3,-0.3,-5.0,-0.9],[3.6,1.1,-4.8,-1.7],[3.5,2.0,-4.6,-2.4],[3.4,2.7,-4.4,-2.9],[2.5,3.6,-3.8,-3.6],[1.7,4.0,-3.3,-4.0],[0.6,3.9,-2.8,-4.2],[-0.2,3.9,-2.2,-4.3]])
@@ -24,6 +24,34 @@
   function tkiFegAbstand(px,py,t){
     const F=TKI_FEG, f=F.enden[tkiFegBild(t)], h=F.nabe, s=F.sc;
     return Math.min(tkiSegAbstand(px,py,h[0],h[1],h[0]+f[0]*s,h[1]+f[1]*s),tkiSegAbstand(px,py,h[0],h[1],h[0]+f[2]*s,h[1]+f[3]*s));
+  }
+  // Abstand eines Punktes zur naeheren Spitze des Armes (Bodenpunkt unter dem Balkenende) und die Spitze selbst; Bild = Wertung: die Spitze steht dort, wo das Bild das Balkenende zeigt
+  function tkiFegSpitze(px,py,t){
+    const F=TKI_FEG, f=F.enden[tkiFegBild(t)], h=F.nabe, s=F.sc; let b=null;
+    for(const k of [0,1]){ const sx=h[0]+f[k*2]*s, sy=h[1]+f[k*2+1]*s, d=Math.hypot(px-sx,py-sy); if(!b||d<b.d)b={d,gx:sx,gy:sy,k}; }
+    return b;
+  }
+  function tkiFegWinkel(f,start,n){                                                // Winkel (Welt) eines Endes ueber die naechsten n Bilder; die Enden vertauschen im Datensatz
+    const E=TKI_FEG.enden, out=[]; let w=Math.atan2(E[f][start*2+1],E[f][start*2]); out.push(w);
+    for(let j=1;j<=n;j++){
+      const e=E[(f+j)%16]; let best=null, bd=9;
+      for(const s of [0,1]){ const a=Math.atan2(e[s*2+1],e[s*2]); let d=a-w; while(d>3.1416)d-=6.2832; while(d<-3.1416)d+=6.2832; if(Math.abs(d)<bd){ bd=Math.abs(d); best=w+d; } }
+      w=best; out.push(w);
+    }
+    return out;
+  }
+  // Roter Keil (Vorwarnung) je Ende: ein Stueck HINTER dem Balken (keilRueck, seine eigene Breite samt Reichweite) bis zu dem Winkel, den er in den naechsten drei Vierteln einer Sekunde erreicht;
+  // Radius keilR. Dieselbe Funktion zeichnet den Keil (61-17) und prueft im Waechter, ob der Getroffene darin steht (gezeigt = gerechnet).
+  function tkiFegKeile(t){
+    const F=TKI_FEG, f=tkiFegBild(t), out=[];
+    for(const s of [0,1]){ const W=tkiFegWinkel(f,s,6), dir=W[6]>=W[0]?1:-1; out.push({s,w:W,dir,a0:W[0]-dir*F.keilRueck,a1:W[6]}); }
+    return out;
+  }
+  function tkiFegImKeil(px,py,t){
+    const F=TKI_FEG, h=F.nabe, r=Math.hypot(px-h[0],py-h[1]); if(r>F.keilR)return false;
+    const th=Math.atan2(py-h[1],px-h[0]);
+    for(const k of tkiFegKeile(t)){ const lo=Math.min(k.a0,k.a1), hi=Math.max(k.a0,k.a1); let d=th-lo; while(d<0)d+=6.2832; while(d>=6.2832)d-=6.2832; if(d<=hi-lo)return true; }
+    return false;
   }
   // Weg mit Bogenlaenge: pos(s) = Punkt nach s Metern
   function tkiPfad(pts){
@@ -45,7 +73,8 @@
         if(d<F.reich){ frei=false; if(!treffer)treffer={t,p:[p[0],p[1]],s}; } else if(d<F.rand)frei=false;
       }
       if(art==="frei"&&frei)return {tin,P,dauer:P.L/v};
-      if(art==="treffer"&&treffer&&treffer.p[0]>F.nabe[0]-4.4&&treffer.p[0]<F.nabe[0]+3.2)return {tin,P,dauer:P.L/v,treffer};
+      // Treffer nur an der Spitze, und nur dort, wo die Spitze neben der Saeule im Bild steht (Bildabstand zur Saeulenachse mindestens 0,6 Rautenbreiten): sonst verdeckt die Saeule den Balken
+      if(art==="treffer"&&treffer&&treffer.p[0]>F.nabe[0]+F.treffX0&&treffer.p[0]<F.nabe[0]+F.treffX1){ const sp=tkiFegSpitze(treffer.p[0],treffer.p[1],treffer.t); if(sp.d<=F.treffSpitze)return {tin,P,dauer:P.L/v,treffer};}
     }
     return null;
   }
@@ -84,6 +113,8 @@
     // ---- Fegearm: 0 rennt hinein (Treffer), 1 wartet (Takt), 3 zoegert und wird von 2 hineingeschubst, 4 bis 7 gehen im sicheren Fenster ----
     // Zwei Bahnen (N, S) vor der Einlasslinie x = sx; wer warten muss, steht in der Warteschlange (Platz 0, 1, 2 ... je 1,3 m weiter hinten); Einlaesse einer Bahn halten
     // 0,9 s Abstand und ueberholen sich nicht. Fenster = Zeit, in der der Arm (Bild = Wertung) den Weg nicht beruehrt (Suche in 0,04-s-Schritten).
+    // Rueckwurf: vom Arm weg (aus der Mitte heraus, dazu ein Stueck zurueck gegen die Laufrichtung), kurz, damit der Getroffene neben dem Arm im Bild bleibt
+    const wurfZiel=(p,aussen,zurueck)=>{ const h0=F.nabe, dx=p[0]-h0[0], dy=p[1]-h0[1], l=Math.hypot(dx,dy)||1; return [p[0]+dx/l*aussen-zurueck, p[1]+dy/l*aussen]; };
     const QA=2.0;                                                      // Abstand in der Warteschlange (m)
     const hub=F.nabe, yN=hub[1]-F.bahn, yS=hub[1]+F.bahn, sx=F.sx, ex=F.ex, vF=5.6;
     const bahnY=(b)=>b==="N"?yN:yS, dirOf=(b)=>b==="N"?-1:1;
@@ -132,7 +163,7 @@
         B.lauf(r.treffer.p[0],r.treffer.p[1],5.9);
         const tH=B.l().t, p=r.treffer.p, dy=p[1]>=hub[1]?1:-1;
         extra.feg1={t:tH,wer:0,gx:p[0],gy:p[1]};
-        B.sturz(0.5,p[0]-0.7,hub[1]+dy*5.4,1.1,0.8);
+        { const w=wurfZiel(p,1.7,0.5); B.sturz(0.5,w[0],w[1],1.1,0.8); }
         ev({id:"fegTreffer",t0:tH-1.6,t1:tH+2.6,wer:0,gx:p[0],gy:p[1],tH});
         B.steh(0.5,0,-dy); zweiterDurchgang(0,dy);
       }else if(i===2||i===3){
@@ -151,7 +182,7 @@
         Z.lauf(r.treffer.p[0],r.treffer.p[1],v);
         const tH=Z.l().t, p=r.treffer.p, dy=p[1]>=hub[1]?1:-1;
         extra.feg2={t:tH,wer:3,schubser:2,gx:p[0],gy:p[1],tPush:r.tin};
-        Z.sturz(0.5,p[0]-1.6,hub[1]+dy*6.5,1.2,0.8);
+        { const w=wurfZiel(p,1.5,2.3); Z.sturz(0.5,w[0],w[1],1.2,0.8); }
         ev({id:"fegSchub",t0:r.tin-1.4,t1:tH+2.6,wer:2,ziel:3,gx:sx-0.6,gy:yZ,tPush:r.tin,tH});
         Z.steh(0.5,0,-dy); zweiterDurchgang(3,dy);
         P.steh(0.9,1,0);
@@ -229,14 +260,28 @@
       ev({id:"tuerPappe",t0:tP-0.9,t1:tP+2.7,wer:2,gx:tu.x[0],gy:tu.gy+1.4,tP:tP+0.3});
       durchTuer(P5,tu.x[0],4.0); aufEnde(P5,tu.x[0]);
     }
-    // Schlammpfad: 6 und 7, langsam
+    // Schlammpfad (12 m, der Weg selbst): 6 geht links, sinkt in der Mitte bis zu den Knien ein und zieht sich langsam heraus; 7 nimmt die rechte, schon vorgetretene Spur und kommt schneller durch
+    // (nur Anzeige: "in der Spur spart Zeit" ist hier nur ein Tempo der gestellten Probe, keine Wertung). Z ist die Tiefe des Einsinkens in m.
+    const yMid=(mud.gy0+mud.gy1)/2, PAUSE=2.6, WARTE=1.2;
     for(const i of [6,7]){
-      const B=R[i], sx0=mud.gx+(i===6?-0.9:0.9);
-      B.weg([[fork[0]+O[i]*0.3+4,fork[1]-1.0],[sx0,mud.gy1+1.0]],5.2);
-      const tm0=B.l().t; B.weg([[sx0,mud.gy0-0.8]],3.0);
-      if(i===6)extra.schlamm={wer:6,t0:tm0,t1:B.l().t,gx:mud.gx,gy:(mud.gy0+mud.gy1)/2};
-      B.weg([[K.gabelEnde[0]+8,K.gabelEnde[1]+1.0],[K.gabelEnde[0]+1.6,K.gabelEnde[1]+0.5]],5.2);
+      const B=R[i], ln=mud.gx+(i===6?-0.9:0.9);
+      B.weg([[fork[0]+O[i]*0.3+4,fork[1]-1.0],[ln,mud.gy1+1.0]],5.2);
+      const tm0=B.l().t;
+      if(i===6){
+        B.weg([[ln,mud.gy1-1.0]],2.7,"l",-0.1); B.weg([[ln,yMid+0.9]],2.4,"l",-0.16);
+        const a=B.l(); a.m="s"; a.bx=0; a.by=-1; const tS0=a.t;                                   // bleibt stehen und sinkt ein
+        B.l().m="s"; B.K.push({t:a.t+0.7,gx:a.gx,gy:a.gy,z:-0.34,m:"s",bx:0,by:-1});
+        B.K.push({t:a.t+PAUSE,gx:a.gx,gy:a.gy,z:-0.34,m:"s",bx:0,by:-1});                          // steckt fest
+        const tF=B.l().t;
+        B.weg([[ln,yMid-0.2]],1.0,"l",-0.2); B.weg([[ln,mud.gy0-0.8]],2.5,"l",0); if(WARTE>0)B.steh(WARTE,0,-1);
+        extra.schlamm={wer:6,folger:7,t0:tm0,tSinkt:tS0,tFest:tF,t1:B.l().t,gx:mud.gx,gy:yMid,gyStopp:yMid+0.9,gx6:ln};
+      }else{
+        B.weg([[ln,mud.gy1-1.0]],3.2,"l",-0.08); B.weg([[ln,mud.gy0-0.8]],3.5,"l",0);
+        extra.schlamm.t7={t0:tm0,t1:B.l().t,gx7:ln};
+      }
+      B.weg([[K.gabelEnde[0]+8,K.gabelEnde[1]+(i===6?2.6:1.0)],[K.gabelEnde[0]+1.6,K.gabelEnde[1]+0.5]],5.2);
     }
+    ev({id:"schlamm",t0:extra.schlamm.t7.t0-0.6,t1:extra.schlamm.t1+0.9,wer:7,ziel:6,gx:mud.gx,gy:yMid});
     extra.gabelEnde=R.map(b=>b.l().t);
 
     // ---- Kanone: der Zielring wandert auf den Fuehrenden und rastet nach 1,5 s ein; ein Schuss trifft, einer wird umgangen (nie zweimal dieselbe Figur) ----
@@ -316,8 +361,9 @@
       extra.mauerSeil={B1:B1.run,A1:A1.run,tB:[a+0.45,a+2.85],tA:[b+0.6,b+2.8]};
     }
     // nach der Mauer: weiter ins Ziel
+    const PAAR=[[1,2],[3,5],[6,7],[4,0]], paarV=(r)=>{ const q=PAAR.find(x=>x.includes(r)); return q?Math.min(vk(S[q[0]].run),vk(S[q[1]].run)):vk(S[r].run); };   // Paare laufen nach der Mauer im gleichen Tempo (der Schnellere holt den Langsameren sonst auf der Bahn ein)
     for(let r=0;r<8;r++){
-      const sp=S[r], i=sp.run, a=last(sp), rz=K.zielTor.gy+O[i], lx=sp.def.lx, v=vk(i)*1.02;
+      const sp=S[r], i=sp.run, a=last(sp), rz=K.zielTor.gy+O[i], lx=sp.def.lx, v=paarV(r)*1.02;
       sp.B.weg([[lx,wallN-1.4],[lx,rz+e],[lx+e*0.35,rz+e*0.35*0.3+0.4],[lx+e,rz],[K.zielLinie+2,rz],[K.zielLinie+9,rz]],v);
     }
     // Ereignisse der Raeuberleitern (Namen ueber die Laeufer-Nummern)
@@ -359,12 +405,12 @@
     // Szenen: {t0,t1,p:[gx,gy],T,h,weit:[gx,gy,T,h]}; werden der Reihe nach gelegt, Luecken fuellt die weite Einstellung
     const S=[];
     const add=(t0,t1,p,T,h,weit,tk)=>S.push({t0,t1,p,T,h,weit,tk:tk==null?(t0+t1)/2:tk});
-    const wFeg=[38.5,88.2,46,1.0], wGab=[56,57,34,0.6], wKan=[75,43,40,0.8], wMau=[96,26.5,46,0.9], wZie=[110,12.5,40,0.8];
+    const wFeg=[38.5,88.2,46,1.0], wGab=[59.6,58.5,36,0.3], wKan=[75,43,40,0.8], wMau=[96,26.5,46,0.9], wZie=[110,12.5,40,0.8];
     const E=ev;
     add(0,3.0,[11.5,88,0],44,0.8,[12.5,88,44,0.8],3);
-    add(E.fegSchub.t0,E.fegSchub.t1,mitte(pos(3,E.fegSchub.tH),pos(2,E.fegSchub.tPush),0.5).map((v,k)=>v+(k?-0.4:2.4)),70,1.2,wFeg,E.fegSchub.tH);
+    add(E.fegSchub.t0,E.fegSchub.t1,mitte(pos(3,E.fegSchub.tPush),Fe.nabe,0.5),62,1.2,wFeg,E.fegSchub.tH);
     add(E.fegTreffer.t0,E.fegTreffer.t1,mitte(pos(0,E.fegTreffer.tH),Fe.nabe,0.35),68,1.2,wFeg,E.fegTreffer.tH);
-    add(E.gabelWahl.t0,E.gabelWahl.t1,[56,57,0],34,0.6,wGab,E.gabelWahl.t0+2.0);
+    add(E.gabelWahl.t0,E.gabelWahl.t1,[59.6,58.5,0],36,0.3,wGab,E.gabelWahl.t0+2.0);
     add(E.tuerPappe.t0,E.tuerPappe.t1,[K.gabel.tueren.x[0],58.2],72,1.4,wGab,E.tuerPappe.tP);
     add(E.tuerLesen.t0,E.tuerLesen.t1,[58,58.2],58,1.6,wGab,E.tuerLesen.tOffen);
     add(E.brueckeFall.t0,E.brueckeFall.t1,[43.6,56.2],62,1.0,wGab,E.brueckeFall.tF+0.4);
@@ -373,6 +419,7 @@
     add(E.vonVorn.t0,E.vonVorn.t1,[44.2,59.6],64,1.0,wGab,E.vonVorn.t0+1.7);
     add(E.kanone2.t0,E.kanone2.t1,mitte([E.kanone2.gx,E.kanone2.gy],K.kanone.pos,0.3),58,0.9,wKan,E.kanone2.t+0.6);
     add(E.seil.t0,E.seil.t1,[44.4,52.6],84,1.0,wGab,E.seil.tK);
+    add(E.schlamm.t0,E.schlamm.t1,[K.gabel.schlamm.gx,(K.gabel.schlamm.gy0+K.gabel.schlamm.gy1)/2+0.5],56,0.6,wGab,EX.schlamm.tFest);
     add(E.raeuberA.t0-0.8,Math.min(E.raeuberA.t1+0.6,E.raeuberA.tKrone+3.4),[K.mauer.gx-2.2,K.mauer.gy-0.6],56,1.2,wMau,E.raeuberA.tKrone);
     add(E.raeuberC.t0-0.6,Math.min(E.raeuberC.t1+0.6,E.raeuberC.tKrone+3.4),[K.mauer.gx+0.8,K.mauer.gy-0.6],56,1.2,wMau,E.raeuberC.tKrone);
     add(E.raeuberB.t0-0.6,Math.min(E.raeuberB.t1+0.6,E.raeuberB.tKrone+3.4),[K.mauer.gx+2.8,K.mauer.gy-0.6],56,1.2,wMau,E.raeuberB.tKrone);
@@ -416,10 +463,38 @@
     plan.spuren.forEach((sp,i)=>{ for(let j=0;j<sp.K.length-1;j++){ const a=sp.K[j], b=sp.K[j+1], dt=b.t-a.t, d=Math.hypot(b.gx-a.gx,b.gy-a.gy); if(a.m==="l"&&dt>0.02&&d/dt>7.2)tempo.push({i,t:+a.t.toFixed(1),v:+(d/dt).toFixed(1)}); } });
     return {kontakte,tempo,minD};
   }
+  // Bild = Wertung am Fegearm (Politur Scheibe 2): fuer beide Treffer und den Schubs die Zahlen, die der Waechter prueft. Leinwand Wd x Hd (logisch 1240 x 470).
+  //   spitze  = Abstand Laeufer-Fuss zum Armende (Bodenpunkt unter der Balkenspitze) im Trefferbild, m          (verlangt <= 0,8)
+  //   imKeil  = steht der Getroffene im Treffer-Moment im roten Keil                                           (verlangt true)
+  //   saeule  = Bildabstand der Balkenspitze zur Saeulenachse in Rautenbreiten (Spitze nicht von der Saeule verdeckt) (verlangt >= 0,45)
+  //   weg     = Abstand zum Balken 0,5 s nach dem Treffer, m (Rueckwurf geht vom Arm weg)                       (verlangt >= 1,2 und groesser als im Treffer)
+  //   drin    = Laeufer, Spitze und Saeule liegen mit Rand im Bild: fuer die Regie-Kamera und die feste Kamera "fegearm"
+  function tkiAufLeinwand(kam,gx,gy,h,Wd,Hd){ const T=kam[2], cx=tkiIsoU(kam[0],kam[1]), cy=tkiIsoV(kam[0],kam[1])-(kam[3]||0)*TKI_HM; return [Wd*0.5+T*(tkiIsoU(gx,gy)-cx), Hd*0.58+T*(tkiIsoV(gx,gy)-cy)-(h||0)*TKI_HM*T]; }
+  function tkiFegPruefen(plan,Wd,Hd){
+    const F=TKI_FEG, X=plan.extra, out={};
+    const drin=(kam,pts)=>pts.every(q=>{ const b=tkiAufLeinwand(kam,q[0],q[1],q[2],Wd,Hd); return b[0]>70&&b[0]<Wd-70&&b[1]>95&&b[1]<Hd-30; });
+    const kameras=(t)=>({regie:tkiKameraBei(t,plan),fegearm:TKI_KAMERA_ORTE.fegearm});
+    for(const k of ["feg1","feg2"]){
+      const e=X[k]; if(!e)continue; const sp=plan.spuren[e.wer], z=tkiLaeuferBei(sp,e.t), sz=tkiFegSpitze(z.gx,z.gy,e.t), z5=tkiLaeuferBei(sp,e.t+0.5);
+      const bs=tkiAufLeinwand([F.nabe[0],F.nabe[1],48,0],sz.gx,sz.gy,1.2,Wd,Hd), bn=tkiAufLeinwand([F.nabe[0],F.nabe[1],48,0],F.nabe[0],F.nabe[1],1.2,Wd,Hd);
+      const pts=[[z.gx,z.gy,0],[z.gx,z.gy,1.8],[sz.gx,sz.gy,1.2],[F.nabe[0],F.nabe[1],0],[F.nabe[0],F.nabe[1],2.4]];
+      const ka=kameras(e.t), r={spitze:+sz.d.toFixed(2),imKeil:tkiFegImKeil(z.gx,z.gy,e.t),saeule:+(Math.abs(bs[0]-bn[0])/48).toFixed(2),
+        weg:+tkiFegAbstand(z5.gx,z5.gy,e.t+0.5).toFixed(2),wegImTreffer:+tkiFegAbstand(z.gx,z.gy,e.t).toFixed(2),
+        raus:+(Math.hypot(z5.gx-F.nabe[0],z5.gy-F.nabe[1])-Math.hypot(z.gx-F.nabe[0],z.gy-F.nabe[1])).toFixed(2),
+        drin:{regie:drin(ka.regie,pts),fegearm:drin(ka.fegearm,pts)}};
+      if(k==="feg2"){
+        const tp=e.tPush, zz=tkiLaeuferBei(plan.spuren[e.wer],tp), pp=tkiLaeuferBei(plan.spuren[e.schubser],tp), kp=kameras(tp), E1=F.enden[tkiFegBild(tp)];
+        const pp2=[[zz.gx,zz.gy,0],[zz.gx,zz.gy,1.8],[pp.gx,pp.gy,0],[pp.gx,pp.gy,1.8],[F.nabe[0],F.nabe[1],0],[F.nabe[0],F.nabe[1],2.4],[F.nabe[0]+E1[0]*F.sc,F.nabe[1]+E1[1]*F.sc,1.2],[F.nabe[0]+E1[2]*F.sc,F.nabe[1]+E1[3]*F.sc,1.2]];
+        r.schubs={paarAbstand:+Math.hypot(zz.gx-pp.gx,zz.gy-pp.gy).toFixed(2),drin:{regie:drin(kp.regie,pp2),fegearm:drin(kp.fegearm,pp2)}};
+      }
+      out[k]=r;
+    }
+    return out;
+  }
   function tkiPlanAuszug(){
     const plan=tkiZeitplan(), p=tkiPlanPruefen(plan,0.1);
-    return {schleife:plan.L,tReiss:plan.tReiss,reisser:plan.reisser,ereignisse:plan.ereignisse.map(e=>({id:e.id,t0:+e.t0.toFixed(2),t1:+e.t1.toFixed(2),wer:e.wer,ziel:e.ziel})),
-      kontakte:p.kontakte.slice(0,60),tempo:p.tempo.slice(0,30),extra:JSON.parse(JSON.stringify(plan.extra)),kamera:plan.kamera.map(a=>a.map(v=>+v.toFixed(1))),
+    return {schleife:plan.L,tReiss:plan.tReiss,reisser:plan.reisser,ereignisse:plan.ereignisse.map(e=>({id:e.id,t0:+e.t0.toFixed(2),t1:+e.t1.toFixed(2),wer:e.wer,ziel:e.ziel,tK:e.tK!=null?+e.tK.toFixed(2):undefined,tKrone:e.tKrone!=null?+e.tKrone.toFixed(2):undefined})),
+      kontakte:p.kontakte.slice(0,60),tempo:p.tempo.slice(0,30),feg:tkiFegPruefen(plan,1240,470),extra:JSON.parse(JSON.stringify(plan.extra)),kamera:plan.kamera.map(a=>a.map(v=>+v.toFixed(1))),
       enden:plan.spuren.map(sp=>+sp.K[sp.K.length-1].t.toFixed(1))};
   }
   // </hash-aus>

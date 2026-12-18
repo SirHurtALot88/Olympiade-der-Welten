@@ -32,7 +32,7 @@
     gabel:Object.freeze({
       fork:Object.freeze([58,70]), wegweiser:Object.freeze([53.2,69.4]),
       bruecke:Object.freeze({gx:43,gy0:55.5,laenge:2.45,sc:0.95,module:3}), teich:Object.freeze({cx:43,cy:55.5,rx:7.2,ry:4.5}),
-      tueren:Object.freeze({gy:57,x:Object.freeze([53.4,58,62.6]),sc:1.45,echt:1,pappe:0,wand:2}), schlamm:Object.freeze({gx:72,gy0:49,gy1:63,halb:2.7})
+      tueren:Object.freeze({gy:57,x:Object.freeze([53.4,58,62.6]),sc:1.45,echt:1,pappe:0,wand:2}), schlamm:Object.freeze({gx:72,gy0:50,gy1:62,halb:2.5})
     }),
     gabelEnde:Object.freeze([58,41]),
     kanone:Object.freeze({pos:Object.freeze([76,48.8]),sc:0.9,reihe:40,x0:64,x1:88}),
@@ -46,7 +46,7 @@
     schlamm:["../sprites/arena/takeshi-iso/schlamm.png",95,60],
     baum_1:["../sprites/arena/baum_1.png",18,60], baum_2:["../sprites/arena/baum_2.png",16,58], baum_3:["../sprites/arena/baum_3.png",15,57], baum_4:["../sprites/arena/baum_4.png",15,40],
     kirsch:["../sprites/arena/takeshi_kirschbaum.png",20,56], tribuene:["../sprites/arena/takeshi_tribuene.png",36,44], torii:["../sprites/arena/takeshi_torii.png",42,62],
-    holz:["../sprites/arena/deko_holz.png",32,60], pub_s0:["../sprites/arena/tdm/publikum_sitz_a.png",32,38], pub_s1:["../sprites/arena/tdm/publikum_sitz_b.png",32,38],
+    holz:["../sprites/arena/deko_holz.png",32,60], pub_s0:["../sprites/arena/tdm/publikum_sitz_a.png",32,38], pub_s1:["../sprites/arena/takeshi-iso/publikum_sitz_b.png",32,38],
     pub_j0:["../sprites/arena/tdm/publikum_jubel_a.png",32,38], pub_j1:["../sprites/arena/tdm/publikum_jubel_b.png",32,40],
     busch:["../sprites/welten/zf-requisiten/moorwald/busch.png",25,50], pflanze:["../sprites/welten/zf-requisiten/moorwald/pflanze.png",27,48],
     fels:["../sprites/welten/zf-requisiten/moorwald/fels_gross.png",45,90], fels_klein:["../sprites/welten/zf-requisiten/moorwald/fels_klein.png",29,50]
@@ -57,6 +57,10 @@
     if(!e){ const d=TKI_BILDER[name]; e=tkiBildSpeicher[name]={im:engineBild(d[0]),fx:d[1],fy:d[2]}; }
     return e;
   }
+  // Geraetefaktor: Zeichenpuffer-Pixel je logischem Pixel (leinwandScharf legt den Puffer auf die echte Anzeigegroesse). Zuschauer und Tribuenen werden auf GANZE Geraetepixel je Bildpixel
+  // gerundet und auf das Geraetepixelraster gesetzt (sonst werden die Pixel ungleich gross und die Reihen wirken grobkoernig).
+  let tkiKx=1;
+  function tkiGeraeteFaktorLesen(){ try{ const m=CanvasRenderingContext2D.prototype.getTransform.call(ctx); const a=Math.hypot(m.a,m.b); tkiKx=a>0.2&&a<8?a:1; }catch(e){ tkiKx=1; } }
   const tkiBildDa=(e)=>!!e.im&&e.im.complete&&e.im.naturalWidth>0;
   let tkiBodenSpeicher=null;                        // {saat, cv, rw, rh}
   let tkiStatischSpeicher=null;                     // {saat, liste}
@@ -123,8 +127,11 @@
   function tkiSchlammWert(gx,gy,saat){
     const S=TKI_KURS.gabel.schlamm; if(Math.abs(gx-S.gx)>S.halb*1.6||gy<S.gy0-3||gy>S.gy1+3)return 9;
     const mx=(S.gy0+S.gy1)/2, hy=(S.gy1-S.gy0)/2;
-    return Math.pow(Math.pow(Math.abs(gx-S.gx)/S.halb,2.6)+Math.pow(Math.abs(gy-mx)/hy,2.6),1/2.6)+(tkiRausch(gx*0.4,gy*0.4,saat+43)-0.5)*0.4;
+    // langer Streifen mit leicht gerundeten Enden (hoher Exponent), Rand mit Rauschen: der Weg selbst, 12 m lang
+    return Math.pow(Math.pow(Math.abs(gx-S.gx)/S.halb,3.4)+Math.pow(Math.abs(gy-mx)/hy,7),1/3.4)+(tkiRausch(gx*0.4,gy*0.4,saat+43)-0.5)*0.34;
   }
+  // steht ein Punkt im Schlammstreifen (Rechteck mit etwas Rand; fuer das Einsinken der Figuren)
+  function tkiImSchlamm(gx,gy){ const S=TKI_KURS.gabel.schlamm; return Math.abs(gx-S.gx)<S.halb+0.1&&gy>S.gy0-0.4&&gy<S.gy1+0.4; }
 
   // ---- Boden: gemalt, einmal in eine Zwischenflaeche (Pixelstil; Sand/Kies auf Gras, Randsteine, Wasser, Schlamm, Raender mit Rauschen) -------------------
   function tkiBodenBauen(saat){
@@ -213,7 +220,7 @@
   function tkiBildPunkt(gx,gy,h){ return [tkiF.ox+tkiF.T*(tkiIsoU(gx,gy)-tkiF.cx), tkiF.oy+tkiF.T*(tkiIsoV(gx,gy)-tkiF.cy)-(h||0)*TKI_HM*tkiF.T]; }
   // Voreinstellungen: [gx, gy, T, Fokushoehe in m]
   const TKI_KAMERA_ORTE=Object.freeze({
-    start:[11.5,88,48,0.8], fegearm:[40,88.4,54,1.2], gabelung:[56,56.5,34,0.8], bruecke:[43.6,56,62,1.0], tueren:[58,57.5,58,1.6], seil:[44.4,52.2,84,1.0], kanone:[76,43.5,44,0.8],
+    start:[11.5,88,48,0.8], fegearm:[38.4,87.2,52,1.2], gabelung:[59.6,58.5,36,0.3], bruecke:[43.6,56,62,1.0], tueren:[58,57.5,58,1.6], seil:[44.4,52.2,84,1.0], kanone:[76,43.5,44,0.8],
     mauer:[96,25,48,1], ziel:[113,12,48,0.8], totale:[49,75,30,0], totale2:[67,50,28,0], totale3:[84,36,28,0], regie:null,
     nah:[96,24.5,66,1.3], kontakt:[95.4,24.4,84,2.9]
   });
@@ -320,16 +327,22 @@
   function tkiPropZeichnen(p,t,plan){
     if(p.fn)return tkiStationProp(p,t,plan);
     const e=tkiBild(p.name); if(!tkiBildDa(e))return false;
-    const T=tkiF.T, k=T/48*p.sc, w=e.im.naturalWidth*k, h=e.im.naturalHeight*k;
+    const T=tkiF.T, ganz=!!(p.fan||p.name==="tribuene");
+    let k=T/48*p.sc; if(ganz)k=Math.max(1,Math.round(k*tkiKx))/tkiKx;
+    const w=e.im.naturalWidth*k, h=e.im.naturalHeight*k;
     const q=tkiBildPunkt(p.gx,p.gy,0);
+    if(ganz){ q[0]=Math.round(q[0]*tkiKx)/tkiKx; q[1]=Math.round(q[1]*tkiKx)/tkiKx; }
     if(q[0]<-w||q[0]>W+w||q[1]<-60||q[1]>H+h)return true;
+    if(p.fan){ // Rasenfleck unter den Fuessen: auch am Weltrand steht die Reihe auf Gras, nicht auf dem dunklen Untergrund
+      ctx.save(); ctx.fillStyle="#3b7a3a"; ctx.globalAlpha=0.9; ctx.beginPath(); ctx.ellipse(q[0],q[1]-h*0.03,w*0.46,w*0.1,0,0,6.283); ctx.fill(); ctx.globalAlpha=0.5; ctx.fillStyle="#58a04a"; ctx.beginPath(); ctx.ellipse(q[0]-w*0.04,q[1]-h*0.05,w*0.32,w*0.06,0,0,6.283); ctx.fill(); ctx.restore();
+    }
     if(p.schatten){
       ctx.save(); ctx.globalAlpha=0.26*p.schatten; ctx.fillStyle="#0a1208";
       ctx.beginPath(); ctx.ellipse(q[0],q[1]+h*0.02,w*0.32,w*0.11,0,0,6.283); ctx.fill(); ctx.restore();
     }
     if(p.mauer){ tkiMauerZeichnen(e,k,q); return true; }
     ctx.save(); ctx.imageSmoothingEnabled=false;
-    ctx.translate(Math.round(q[0]),Math.round(q[1]));
+    if(ganz)ctx.translate(q[0],q[1]); else ctx.translate(Math.round(q[0]),Math.round(q[1]));
     if(p.flip)ctx.scale(-1,1);
     const fx=p.flip?(e.im.naturalWidth-e.fx):e.fx;
     if(p.band&&t>=plan.tReiss){
@@ -413,7 +426,7 @@
     const T=tkiF.T, sk=T*0.0308, fuss=tkiBildPunkt(z.gx,z.gy,0), pos=tkiBildPunkt(z.gx,z.gy,z.z);
     const sx=0.5*(z.dx-z.dy), sy=0.25*(z.dx+z.dy);
     const k8=((Math.round(Math.atan2(sy,sx)/(Math.PI/4))%8)+8)%8;
-    const bewegt=(z.m==="l"||z.m==="k"), gebueckt=z.m==="b", sturz=z.m==="f", wasser=z.z<-0.05;
+    const bewegt=(z.m==="l"||z.m==="k"), gebueckt=z.m==="b", sturz=z.m==="f", imSchl=z.z<-0.03&&tkiImSchlamm(z.gx,z.gy), wasser=z.z<-0.05&&!imSchl;
     const farbe=bahnSeitenFarbe(lf.seite);
     // Boden: Schatten und Ring bleiben unten, auch wenn die Figur auf der Mauer steht
     ctx.save();
@@ -432,10 +445,19 @@
     ctx.imageSmoothingEnabled=false;
     // im Wasser: bis zur Huefte versunken (Figur tiefer gezeichnet, unten abgeschnitten)
     if(wasser){ ctx.beginPath(); ctx.rect(0,0,W,fuss[1]-T*0.21+(z.z<-0.25?0:T*0.1)); ctx.clip(); }
+    else if(imSchl){ ctx.beginPath(); ctx.rect(0,0,W,fuss[1]+T*0.02); ctx.clip(); }         // Schlamm: die Beine verschwinden unter der Oberflaeche (Figur ist um z abgesenkt)
     const x=pos[0], y=pos[1]-16;
     ctx.translate(x,y+16); ctx.scale(sk,sk*(gebueckt?0.78:1)); if(gebueckt)ctx.rotate(0.14*(sx>=0?1:-1)); ctx.translate(-x,-(y+16));
     zeichneSprite(ctx,u,x,y);
     ctx.restore();
+    if(imSchl){
+      // Schlammkante um die Beine: dunkler Wulst mit hellem Rand oben, ein Klumpen daneben
+      const wr=T*(0.27+Math.min(0.12,-z.z*0.3)); ctx.save();
+      ctx.fillStyle="rgba(46,30,20,.94)"; ctx.beginPath(); ctx.ellipse(fuss[0],fuss[1]+T*0.01,wr,wr*0.4,0,0,6.283); ctx.fill();
+      ctx.strokeStyle="rgba(150,118,88,.9)"; ctx.lineWidth=Math.max(1.4,T*0.03); ctx.beginPath(); ctx.ellipse(fuss[0],fuss[1]+T*0.01,wr,wr*0.4,0,Math.PI*1.05,Math.PI*1.95); ctx.stroke();
+      ctx.fillStyle="rgba(74,52,36,.95)"; ctx.beginPath(); ctx.ellipse(fuss[0]+wr*0.7,fuss[1]-T*0.01,wr*0.22,wr*0.1,0,0,6.283); ctx.fill();
+      ctx.restore();
+    }
     if(wasser){
       // Wellenringe am Wasserspiegel um die Beine
       const r0=T*0.30; ctx.save(); ctx.strokeStyle="rgba(214,236,232,.8)"; ctx.lineWidth=1.4;
@@ -446,11 +468,42 @@
       ctx.save(); ctx.fillStyle="#f3d9a4"; ctx.strokeStyle="#4a3418"; ctx.lineWidth=1.2; ctx.beginPath(); ctx.ellipse(pos[0]+T*0.02,pos[1]-T*0.38,T*0.1,T*0.05,0,0,6.283); ctx.fill(); ctx.stroke(); ctx.restore();
     }
   }
-  function tkiKuerzelZeichnen(lf,z){
-    const T=tkiF.T, q=tkiBildPunkt(z.gx,z.gy,0), px=Math.max(8,Math.round(T*0.17));
-    ctx.save(); ctx.font="800 "+px+"px "+ZF_SCHRIFT; ctx.textAlign="center"; ctx.lineWidth=2.6; ctx.strokeStyle="rgba(8,10,14,.9)";
-    const tx=kernKuerzel({n:lf.n}), y=q[1]+T*0.15+px+4;
-    ctx.strokeText(tx,q[0],y); ctx.fillStyle=bahnSeitenFarbe(lf.seite); ctx.fillText(tx,q[0],y);
+  // Kuerzel ueber dem Kopf, nie unter den Fuessen. Voll (Schrift gross, deckend) nur fuer Fokus-Laeufer und Beteiligte der laufenden Aktion, alle anderen leise (kleiner, durchscheinend);
+  // zwei Kuerzel liegen nie uebereinander: wer kollidiert, rutscht in Zeilenschritten nach oben, ein leises Kuerzel, das mehr als zwei Zeilen hochmuesste, entfaellt.
+  // Reine Rechnung (kein ctx), damit der Waechter dieselben Rechtecke prueft, die gezeichnet werden. L = [{x,y,prio,txt}] (Fusspunkt im Bild, y schon mit Hoehe), T = Pixel je Rautenbreite.
+  function tkiKuerzelLegen(L,T,Wd,Hd){
+    const pxV=Math.max(12,Math.round(T*0.27)), pxL=Math.max(9,Math.round(pxV*0.78)), kopf=T*1.62, gelegt=[], out=[];
+    const ord=L.map((a,i)=>i).sort((a,b)=>(L[b].prio-L[a].prio)||(a-b));
+    for(const i of ord){
+      const a=L[i], voll=a.prio>0, px=voll?pxV:pxL, w=Math.round(a.txt.length*px*0.7+6), h=px+4, x0=a.x-w/2;
+      let y1=a.y-kopf-3, n=0, ok=false;
+      for(;n<=(voll?6:2);n++){
+        const y0=y1-n*(h+1)-h;
+        if(!gelegt.some(r=>x0<r.x+r.w+2&&x0+w+2>r.x&&y0<r.y+r.h+1&&y0+h+1>r.y)){ const r={i,x:x0,y:y0,w,h,px,voll,txt:a.txt,stufe:n}; gelegt.push(r); out.push(r); ok=true; break; }
+      }
+    }
+    return out;
+  }
+  // Fokus: Laeufer der Ereignisse, die jetzt laufen und der Kamera am naechsten sind (wer und ziel); im Start alle acht; sonst der Laeufer, der der Bildmitte am naechsten steht
+  function tkiFokusSatz(t,plan,kam,laeufer){
+    const S=new Set(), cx=tkiIsoU(kam[0],kam[1]), cy=tkiIsoV(kam[0],kam[1])-(kam[3]||0)*TKI_HM;
+    if(t<2.6){ for(let i=0;i<laeufer;i++)S.add(i); return S; }
+    let best=null, bd=1e9;
+    for(const e of plan.ereignisse){ if(!(t>=e.t0&&t<=e.t1)||e.gx==null)continue; const d=Math.hypot(tkiIsoU(e.gx,e.gy)-cx,tkiIsoV(e.gx,e.gy)-cy); if(d<bd){ bd=d; best=e; } }
+    if(best){ if(best.wer!=null)S.add(best.wer); if(best.ziel!=null)S.add(best.ziel); if(best.id==="fegSchub")S.add(3); }
+    if(!S.size){ let nb=-1, nd=1e9; plan.spuren.forEach((sp,i)=>{ const z=tkiLaeuferBei(sp,t), d=Math.hypot(tkiIsoU(z.gx,z.gy)-cx,tkiIsoV(z.gx,z.gy)-cy); if(d<nd){ nd=d; nb=i; } }); if(nb>=0)S.add(nb); }
+    return S;
+  }
+  let tkiKuerzelLetzte=[];
+  function tkiKuerzelZeichnen(marken,t,plan,kam){
+    const T=tkiF.T, fok=tkiFokusSatz(t,plan,[kam.gx,kam.gy,T,kam.h],8);
+    const L=marken.map(([lf,z,i])=>{ const q=tkiBildPunkt(z.gx,z.gy,z.z); return {x:q[0],y:q[1],prio:fok.has(i)?1:0,txt:kernKuerzel({n:lf.n})}; });
+    const R=tkiKuerzelLegen(L,T,W,H); tkiKuerzelLetzte=R.map(r=>({x:Math.round(r.x),y:Math.round(r.y),w:r.w,h:r.h,txt:r.txt,voll:r.voll}));
+    ctx.save(); ctx.textAlign="center"; ctx.textBaseline="alphabetic";
+    for(const r of R){
+      const [lf]=marken[r.i]; ctx.font="800 "+r.px+"px "+ZF_SCHRIFT; ctx.globalAlpha=r.voll?1:0.62; ctx.lineWidth=r.voll?2.6:2; ctx.strokeStyle="rgba(8,10,14,.9)";
+      ctx.strokeText(r.txt,r.x+r.w/2,r.y+r.h-3); ctx.fillStyle=bahnSeitenFarbe(lf.seite); ctx.fillText(r.txt,r.x+r.w/2,r.y+r.h-3);
+    }
     ctx.restore();
   }
   // Einblender (gestellt, wie der Einblender im Spiel nur als Anzeige in der Vorschau): links oben in der Ecke, schmal, damit Tor, Mauerkrone und Figuren frei bleiben;
@@ -476,7 +529,7 @@
     const T=tkiK(kam.T,20,120);
     tkiF={cx:tkiIsoU(kam.gx,kam.gy),cy:tkiIsoV(kam.gx,kam.gy)-(kam.h||0)*TKI_HM,T,ox:W*0.5,oy:H*0.58};
     ctx.clearRect(0,0,W,H);
-    ctx.save();
+    ctx.save(); tkiGeraeteFaktorLesen();
     ctx.fillStyle="#1d3c22"; ctx.fillRect(0,0,W,H);
     // gemalter Boden: Pixelstil, scharf skaliert
     ctx.imageSmoothingEnabled=false;
@@ -510,9 +563,9 @@
     for(const it of items){
       if(it.p){ tkiPropZeichnen(it.p,t,plan); continue; }
       tkiFigurZeichnen(it.lf,it.z,null);
-      marken.push([it.lf,it.z]);
+      marken.push([it.lf,it.z,it.i]);
     }
-    for(const [lf,z] of marken)tkiKuerzelZeichnen(lf,z);
+    tkiKuerzelZeichnen(marken,t,plan,kam);
     // Vordergrund der Stationen: Raeuberleiter-Haende, Helferpunkt, Spritzer, Funken, Einschlag, Schriftzuege
     tkiVordergrund(t,plan,laeufer);
     ctx.restore();
@@ -522,7 +575,7 @@
     const bereit=laeufer.every(lf=>pixelFigurGeladen(lf.n))&&Object.keys(TKI_BILDER).every(n=>tkiBildDa(tkiBild(n)))&&tkiAnimGeladen();
     return {ok:true,bereit,t,kamera:{name:kam.name,gx:+kam.gx.toFixed(2),gy:+kam.gy.toFixed(2),T:+T.toFixed(1),h:+(kam.h||0).toFixed(2)},schleife:TL,tReiss:plan.tReiss,ereignis:eb?eb.id:null,
       laeufer:laeufer.map((lf,i)=>{ const z=tkiLaeuferBei(plan.spuren[i],t); return {n:lf.n,seite:lf.seite,gx:+z.gx.toFixed(2),gy:+z.gy.toFixed(2),z:+z.z.toFixed(2),m:z.m}; }),
-      leinwand:[W,H]};
+      leinwand:[W,H],kuerzel:tkiKuerzelLetzte};
   }
 
   // ===================================================================================
