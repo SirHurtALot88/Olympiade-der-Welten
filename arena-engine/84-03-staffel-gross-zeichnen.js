@@ -4,7 +4,7 @@
   // public/mockups/staffel-varianten-15-12.html (Reiter D, ?v=D, &karte=1 zeigt die ganze Welt), Motor: 84-02.
   //
   // NUR ANZEIGE. Dieses Modul liest den Zustand des Motors aus 84-02 (S.teams, S.laeufer, S.kurs, S.ereignisse) und zeichnet ihn als
-  // 2D-ISOMETRISCHE Arena: 2 bis 20 Teams (heute 16) auf dem Rundkurs im Wuestenpfad, gemalter Boden mit Hoehen, gemalter Weg als Band, Wechselgasse
+  // 2D-ISOMETRISCHE Arena: 2 bis 20 Teams (heute 16) auf dem Rundkurs in einem Gebiet des Zeitfahr-Baukastens (je Spiel aus der Saat, s. sgzGebietWaehlen), gemalter Boden mit Hoehen, gemalter Weg als Band, Wechselgasse
   // (Flaeche, Pfeile, Querlinien), Start/Ziel-Linie als Schachbrett mit Toren, Zuschauer, Requisiten, Schatten, Stab, Schilder nur fuer
   // Stabtraeger, "n Runde(n) zurueck" an Ueberrundeten, wartende Laeufer in der Gasse ohne Schild. Weder Wertung noch Rechnung: kein rr(),
   // kein Zufall des Spiels (die Kulisse nutzt einen festen Hash), kein neues Feld an Laeufer-/Spielerobjekten (die Anzeige-Erinnerung
@@ -47,6 +47,8 @@
     HALB:24, PPT:20, NX:98, NY:78, versatz:Object.freeze([6,8]), saat:53, dichte:440, hMax:20, bodenK:640,
     // Figur: G (Massstab der Engine-Figur, Koerper 52 Punkte hoch bei G=1) je Zoom; Gang: Meter je Zyklus (17 Bilder; Mockup 5,6 Bilder je Meter)
     figG:1.06, schritt:3.04,
+    // Start/Ziel-Tor: Anteil der Gassenbreite (0,6 = Pfeiler innerhalb der Gasse, Wartende am Rand bleiben frei; PM-Sichtung 18.12.: volle Breite war zu wuchtig)
+    torMass:0.6,
     // Kamera (Zoom in Bildpunkten je Iso-Einheit, bei 1080 Zeilen Hoehe; skaliert mit der Hoehe)
     zMin:0.95, zMax:2.1, gruppeM:18, tauPos:0.5, tauZoomEin:1.2, tauZoomAus:0.55, kamDt:1/30,
     // Kontakt-Fokus: schneller, weicher Schwenk zu einem Kontakt ausserhalb des Bildes, danach zurueck zur Spitzengruppe
@@ -79,17 +81,35 @@
   // ---- Bilder ------------------------------------------------------------------------------------------------------------------
   const sgzBilder=Object.create(null);
   let sgzOffen=0;
-  function sgzLade(key,pfad){
+  // Die Bilder liegen je Gebiet unter "<gebiet>:<name>" (ein Spiel im Frostpass, das naechste im Wuestenpfad: kein Mischen der Zwischenspeicher).
+  const sgzKey=(k)=>(sgz.gebiet?sgz.gebiet.id:"")+":"+k;
+  function sgzLade(key0,pfad){
+    const key=sgzKey(key0);
     if(sgzBilder[key])return;
     const im=new Image(); sgzOffen++;
     im.onload=()=>{ sgzOffen--; };
     im.onerror=()=>{ sgzOffen--; im.fehlt=true; };
     im.src=SGZ_BASIS+pfad; sgzBilder[key]=im;
   }
-  const sgzB=(k)=>{ const im=sgzBilder[k]; return im&&im.naturalWidth?im:null; };
-  function sgzBilderStart(){
-    sgzLade("boden","welten/zf-wuestenpfad/boden.png"); sgzLade("weg","welten/zf-wuestenpfad/weg.png");
-    for(const n of SGZ_REQ){ sgzLade("r_"+n,"welten/zf-requisiten/wuestenpfad/"+n+".png"); sgzLade("r_"+n+"_schatten","welten/zf-requisiten/wuestenpfad/"+n+"_schatten.png"); }
+  const sgzB=(k)=>{ const im=sgzBilder[sgzKey(k)]; return im&&im.naturalWidth?im:null; };
+  // GEBIET JE SPIEL (18.12.): das Gebiet wird aus der Saat des Rennens gewaehlt, aus dem Baukasten des Zeitfahrens (ZFH_GEBIET, 61-09). Zur Wahl stehen alle Gebiete mit
+  // fertig zugeschnittenem Boden und Wegstreifen (boden, c_v1, streifenZ0 = 0; der Hoellenschlund liest seinen Weg aus einem groesseren Bild und bleibt der Zeitfahr-Welt vorbehalten).
+  // Ein neues Gebiet im Baukasten laeuft damit ohne Aenderung hier mit. Nur Anzeige: kein rr(), nichts am Motor, nichts an der Wertung.
+  function sgzGebietListe(){
+    const aus=[]; if(typeof ZFH_GEBIET==="undefined")return aus;
+    for(const id of Object.keys(ZFH_GEBIET)){ const g=ZFH_GEBIET[id], b=g&&g.bilder; if(b&&b.boden&&b.c_v1&&!g.streifenZ0)aus.push(id); }
+    return aus;
+  }
+  function sgzGebietWaehlen(saat){
+    const liste=sgzGebietListe(); if(!liste.length)return null;
+    const id=liste[Math.min(liste.length-1,Math.floor(sgzHash2(normalisiereSaat(saat==null?1:saat)|0,11,5)*liste.length))], g=ZFH_GEBIET[id];
+    return {id,b:g.bilder,fuss:g.fuss||{},torBreit:g.torBreit||null};
+  }
+  function sgzBilderStart(saat){
+    sgz.gebiet=sgzGebietWaehlen(saat); const G=sgz.gebiet; if(!G)return;
+    sgzLade("boden",G.b.boden); sgzLade("weg",G.b.c_v1);
+    for(const n of SGZ_REQ){ if(!G.b["r_"+n])continue; sgzLade("r_"+n,G.b["r_"+n]); if(G.b["r_"+n+"_s"])sgzLade("r_"+n+"_schatten",G.b["r_"+n+"_s"]); }
+    if(G.torBreit&&G.b[G.torBreit])sgzLade("tor8",G.b[G.torBreit]);
   }
 
   // Texturdreieck (wie im Mockup und der Rundfahrt): bildet ein Dreieck der Textur affin auf ein Dreieck im Bild ab, `exp` Punkte Rand gegen Fugen.
@@ -107,8 +127,8 @@
   // Kopie des Mockup-Aufbaus (baueWelt, Variante D): gemalter Boden (gespiegelte Kacheln, Flecken), dunkler Saum am Weg, gemalter Weg als Band,
   // Markierungen (Wechselgasse, Start/Ziel), Licht und Schatten aus der Hoehe, schraege Draufsicht mit Hoehen als Dreiecksnetz, Requisiten.
   // Welt = Motorkoordinaten + versatz (das Mockup legt den Kurs um (6|8) in die Welt).
-  function sgzWeltBauen(kurs){
-    const NX=SGZ.NX,NY=SGZ.NY,PPT=SGZ.PPT,HALB=SGZ.HALB,TW=NX*PPT,TH=NY*PPT,rnd=sgzMul(SGZ.saat),OFF=SGZ.versatz,len=kurs.laenge;
+  function sgzWeltBauen(kurs,saat){
+    const NX=SGZ.NX,NY=SGZ.NY,PPT=SGZ.PPT,HALB=SGZ.HALB,TW=NX*PPT,TH=NY*PPT,rnd=sgzMul((SGZ.saat+Math.imul((saat==null?0:normalisiereSaat(saat))|0,-1640531535))|0),OFF=SGZ.versatz,len=kurs.laenge;   // Saat des Rennens: Streuung von Boden, Flecken und Requisiten je Spiel (Anzeige, kein rr())
     const rp=(s)=>{ const p=kurs.punktBei(s); return {x:p.x+OFF[0],y:p.y+OFF[1],tx:p.tx,ty:p.ty}; };
     const hw=(s)=>kurs.breiteBei(s);
     const T=sgzLw(TW,TH), g=T.getContext("2d"); g.imageSmoothingEnabled=false;
@@ -159,25 +179,30 @@
     const anRoute=(s,d)=>{ const r=rp(s); return {x:r.x-r.ty*d,y:r.y+r.tx*d}; };
     const nah=(x,y,ab)=>{ for(let s=0;s<len;s+=1){ const r=rp(s); if(Math.hypot(r.x-x,r.y-y)<hw(s)+ab)return true; } return false; };
     const props=[];
-    for(let i=0;i<SGZ.dichte;i++){
-      const x=3+rnd()*(NX-6),y=3+rnd()*(NY-6); let q=rnd(),nm=SGZ_PROPS[0][0]; for(const [n,w] of SGZ_PROPS){ if(q<w){ nm=n; break; } q-=w; }
+    const verf=SGZ_PROPS.filter(([n])=>sgzB("r_"+n)), wSum=verf.reduce((a,[,w])=>a+w,0)||1;   // nur Requisiten, die das Gebiet hat (Gewichte neu auf 1 gerechnet)
+    for(let i=0;i<SGZ.dichte&&verf.length;i++){
+      const x=3+rnd()*(NX-6),y=3+rnd()*(NY-6); let q=rnd()*wSum,nm=verf[0][0]; for(const [n,w] of verf){ if(q<w){ nm=n; break; } q-=w; }
       if(nah(x,y,nm.startsWith("gruppe")?4.2:2.4))continue; props.push({k:"r_"+nm,x,y});
     }
     const lS=kurs.linieS, gV=kurs.gasse.von, gB=kurs.gasse.bis;
-    const fest=(k,s,d,sk)=>{ const p=anRoute(s,d); props.push({k:"r_"+k,x:p.x,y:p.y,sk}); };
-    // Tore: je ein Steintor mit Banner links und rechts der Start/Ziel-Linie, dazu Anfang und Ende der Wechselgasse auf der Aussenseite, zwei Wegmarken
-    fest("bergwertung",lS,-(hw(lS)+1.9)); fest("bergwertung",lS,hw(lS)+1.9);
+    const fest=(k,s,d,sk)=>{ if(!sgzB("r_"+k))return; const p=anRoute(s,d); props.push({k:"r_"+k,x:p.x,y:p.y,sk}); };
+    // Start/Ziel-Linie: das breite Tor des Zeitfahrens (r_tor8: zwei Pfeiler, Balken, Fahne, im Stil des Gebiets) quer ueber die ganze Gasse. Das Bild ist fuer einen Weg entlang der y-Achse
+    // gemalt, laeuft der Kurs entlang x, wird es gespiegelt (wie im Zeitfahren). Massstab: Pfeilerabstand (rund 0,74 der Bildbreite) = SGZ.torMass x (Gasse plus je 1 m). Fehlt das Bild, stehen die zwei Steinpfosten wie bisher.
+    { const tor=sgzB("tor8"), G=sgz.gebiet;
+      if(tor&&G&&G.fuss[G.torBreit]){ const p=anRoute(lS,0), r=rp(lS); props.push({k:"tor8",x:p.x,y:p.y,sk:SGZ.torMass*(2*(hw(lS)+1)*HALB)/(0.74*tor.naturalWidth),fuss:G.fuss[G.torBreit],spiegel:Math.abs(r.tx)>=Math.abs(r.ty)}); }
+      else { fest("bergwertung",lS,-(hw(lS)+1.9)); fest("bergwertung",lS,hw(lS)+1.9); } }
+    // Anfang und Ende der Wechselgasse auf der Aussenseite, zwei Wegmarken
     fest("bergwertung",gV,-(hw(gV)+1.9)); fest("bergwertung",gB,-(hw(gB)+1.9));
     fest("gipfel",lS-30,-(hw(lS-30)+1.4)); fest("gipfel",lS+42,-(hw(lS+42)+1.4));
     const crowd=(s0,s1,seite)=>{ for(let s=s0;s<=s1;s+=1.7){ const jit=sgzHash2(Math.round(s*10),7,3),p=anRoute(s,seite*(hw(s)+2.5+jit*1.6)); props.push({k:"r_zuschauer",x:p.x,y:p.y}); } };
-    crowd(lS-17,lS+27,-1); crowd(lS-17,lS+27,1); crowd(lS-44,lS-19,1); crowd(lS+30,lS+48,1);
+    if(sgzB("r_zuschauer")){ crowd(lS-17,lS+27,-1); crowd(lS-17,lS+27,1); crowd(lS-44,lS-19,1); crowd(lS+30,lS+48,1); }   // Gebiete ohne Zuschauerbild (Moorwald) bleiben leer
     for(const p of props){ p.z=sgzH(p.x,p.y); p.t=p.x+p.y; }
     props.sort((a,b)=>a.t-b.t);
     return {W:Wc,AX0,AY0,AW,AH,props,kurs};
   }
 
   // ---- ZUSTAND DES ZEICHNERS ------------------------------------------------------------------------------------------------------
-  const sgz={S:null,cv:null,c:null,cw:0,ch:0,dpr:1,welt:null,kam:{x:0,y:0,z:1,init:false},karte:false,engine:false,ohneZeichnen:false,zk:1,uText:0,raf:0,auto:false,tempo:1,letzteMs:0,kamAcc:0,
+  const sgz={gebiet:null,S:null,cv:null,c:null,cw:0,ch:0,dpr:1,welt:null,kam:{x:0,y:0,z:1,init:false},karte:false,engine:false,ohneZeichnen:false,zk:1,uText:0,raf:0,auto:false,tempo:1,letzteMs:0,kamAcc:0,
     figuren:new Map(),meta:[],rec:null,nextRec:0,zurueck:null,stempel:true,fps:{n:0,summeMs:0,maxMs:0,abstand:[],t0:0,ab:{}},evPos:0,evAktiv:[],
     fontJetzt:"",schildLage:new Map(),breiten:new Map(),vignette:null,schattenBild:null,fehlerGemeldet:false,fokus:null,kamEv:0,tFrame:0,spurDt:SGZ.spurDt,laeufer:new Map(),teamNr:new Map(),anzeige:null};
 
@@ -408,6 +433,12 @@
     for(const o of L){
       if(o.p){
         const im=sgzB(o.p.k); if(!im)continue; const z=Zm*(o.p.sk||1), sc=sgzB(o.p.k+"_schatten");
+        if(o.p.fuss){   // Tor: Fusspunkt aus dem Baukasten (Mitte zwischen den Pfeilern), ggf. gespiegelt
+          const fw=Math.round(im.naturalWidth*z), fh=Math.round(im.naturalHeight*z), fy=Math.round(o.y-o.p.fuss[1]*z);
+          if(o.p.spiegel){ c.save(); c.translate(Math.round(o.x),0); c.scale(-1,1); c.drawImage(im,-Math.round(o.p.fuss[0]*z),fy,fw,fh); c.restore(); }
+          else c.drawImage(im,Math.round(o.x-o.p.fuss[0]*z),fy,fw,fh);
+          continue;
+        }
         if(sc){ c.globalAlpha=.55; c.drawImage(sc,Math.round(o.x-sc.naturalWidth/2*z),Math.round(o.y-sc.naturalHeight/2*z),Math.round(sc.naturalWidth*z),Math.round(sc.naturalHeight*z)); c.globalAlpha=1; }
         c.drawImage(im,Math.round(o.x-im.naturalWidth/2*z),Math.round(o.y-(im.naturalHeight-3)*z),Math.round(im.naturalWidth*z),Math.round(im.naturalHeight*z));
         continue;
@@ -570,14 +601,14 @@
     document.body.appendChild(cv); s.cv=cv; sgzGroesse();
     s.fenster=()=>{ sgzGroesse(); if(!s.auto||s.pause)sgzBildZeichnen(); }; window.addEventListener("resize",s.fenster);
     // Bilder laden und warten: Boden, Weg, Requisiten, alle Figuren dieses Rennens
-    sgzBilderStart();
+    sgzBilderStart(S.saat);
     const namen=[...new Set(S.laeufer.map(u=>u.n))];
     if(typeof pixelFigurLaden==="function")for(const n of namen)pixelFigurLaden(n);
     const frist=Date.now()+(o.warteMs||40000);
     await new Promise((fertig)=>{ const pruef=()=>{ const figurenDa=typeof pixelFigurGeladen!=="function"||namen.every(n=>pixelFigurGeladen(n)); if((sgzOffen<=0&&figurenDa)||Date.now()>frist||!s.S)fertig(); else setTimeout(pruef,50); }; pruef(); });
     if(!s.S)return null;
     if(!sgzB("boden")||!sgzB("weg"))throw new Error("staffelGross.zeigen: Boden-/Wegbild nicht geladen.");
-    s.welt=sgzWeltBauen(S.kurs);
+    s.welt=sgzWeltBauen(S.kurs,S.saat);
     // Scheibe 3: Anzeige (Rangturm, Karte, Chips) und Regie-Kamera; `anzeige:false` schaltet sie ab (Scheibe-2-Kamera)
     s.anzeige=(o.anzeige!==false&&typeof sgaStart==="function")?sgaStart(o,S):null;
     sgzKameraSchritt(SGZ.kamDt);
@@ -624,7 +655,7 @@
       if(art!=="uebergabe"){ ev.kameraAbS=+(SGR.meldeVerzugS+0.35).toFixed(2); ev.dauerAnzS=+(SGR.meldeVerzugS+2.0).toFixed(2); }
       ereignisse.push(ev);
     }
-    return {saat:rec.saat,kontakt:"ellbogen",iso:true,welt:"wuestenpfad",gemalt:true,ds:1,blickStufen:8,blickGemischt:true,bildB:s.cw,bildH:s.ch,ereignisse,bilder};
+    return {saat:rec.saat,kontakt:"ellbogen",iso:true,welt:(sgz.gebiet&&sgz.gebiet.id)||"wuestenpfad",gemalt:true,ds:1,blickStufen:8,blickGemischt:true,bildB:s.cw,bildH:s.ch,ereignisse,bilder};
   }
 
   // ---- ANSCHLUSS B1 (18.12.): das Liga-Rennen in der NORMALEN Arena -------------------------------------------------------------------------------
@@ -656,7 +687,7 @@
     const eigen=Number.isInteger(pod.eigeneSeite)&&pod.eigeneSeite>=0&&pod.eigeneSeite<N?pod.eigeneSeite:null;
     const namen=[...new Set(S.laeufer.map(u=>u.n))];
     sgzAn={kader,pod,S,eigen,namen,ohneWelt:false,t0:Date.now(),hudT:0,feedPos:0,kaderTeams:[eigen==null?0:eigen,1],leiste:null,bildT:0};
-    sgzBilderStart();
+    sgzBilderStart(S.saat);
     if(typeof pixelFigurLaden==="function")for(const n of namen)pixelFigurLaden(n);
     { const bh=document.getElementById("bahnHud"); if(bh)bh.hidden=true; }   // das Zwei-Team-Panel der Vier-Team-Staffel passt hier nicht
     s.anzeige=(typeof sgaStart==="function")?sgaStart({eigenesTeam:eigen},S):null;
@@ -679,7 +710,7 @@
     const figurenDa=typeof pixelGrundGeladen!=="function"||a.namen.every(n=>pixelGrundGeladen(n));   // die Grundpose genuegt zum Start (wie der Anpfiff-Gate), Streifen kommen nach
     if((sgzOffen>0||!figurenDa)&&Date.now()-a.t0<40000)return false;
     if(!sgzB("boden")||!sgzB("weg")){ a.ohneWelt=true; return true; }
-    try{ s.welt=sgzWeltBauen(a.S.kurs); }catch(e){ a.ohneWelt=true; try{ console.warn("Staffel Welt: "+(e&&e.stack||e)); }catch(x){} }
+    try{ s.welt=sgzWeltBauen(a.S.kurs,a.S.saat); }catch(e){ a.ohneWelt=true; try{ console.warn("Staffel Welt: "+(e&&e.stack||e)); }catch(x){} }
     return true;
   }
   function sgzAnschlussZeichnen(){
@@ -853,7 +884,7 @@
     staffelGrossAnzeigeStand:()=>{
       if(!sgzAnschlussAktiv())return null;
       const a=sgzAn, S=a.S, h=staffelGrossHudDaten(S,{namen:sgz.meta.map(m=>m.name),farben:sgz.meta.map(m=>m.farbe)});
-      return {t:+S.t.toFixed(3),fertig:!!S.fertig,done:!!done,N:S.N,laeufer:S.laeufer.length,eigeneSeite:a.eigen,welt:!!sgz.welt,ohneWelt:!!a.ohneWelt,
+      return {t:+S.t.toFixed(3),fertig:!!S.fertig,done:!!done,N:S.N,laeufer:S.laeufer.length,eigeneSeite:a.eigen,welt:!!sgz.welt,gebiet:(sgz.gebiet&&sgz.gebiet.id)||null,ohneWelt:!!a.ohneWelt,
         kaderTeams:a.kaderTeams.slice(),rangturm:sga.aktiv?sga.zeilen.length:0,zoomFaktor:sgz.zk,
         teams:h.pod.teams.map(t=>({seite:t.seite,name:t.name,platz:t.platz,anzeige:t.anzeige,ligaVorschau:t.ligaVorschau,bilanz:t.bilanz,liga:t.liga}))};
     },

@@ -8,7 +8,7 @@
  */
 import { LEAGUE_SIZE, RELEGATION_COUNT, type LeagueTier } from "@/lib/season/league-split";
 import type { SpieltagsUebersicht } from "@/lib/foundation/season-matchday-fixtures-overview";
-import { addierePunkte, bilanzNachVierteln, formatPunkte, leiterPunkte, STAFFEL_TEAMS } from "@/lib/standings/punkte-format";
+import { addierePunkte, bilanzNachVierteln, formatPunkte, leiterPunkte, istStaffelGrossGroesse } from "@/lib/standings/punkte-format";
 
 /** Titel (Liga 1, Platz 1), Aufstieg (Liga 2, Plätze 1–3), Abstieg (Liga 1, Plätze 14–16). */
 export type SaisonstandZone = "titel" | "aufstieg" | "abstieg";
@@ -345,7 +345,7 @@ export function duellPunkteJeDisziplin(
     for (const pod of u.miniDmPods ?? []) {
       for (const m of pod.mitglieder) {
         if (m.teamPoints == null) continue;
-        const teams = pod.mitglieder.length === STAFFEL_TEAMS ? STAFFEL_TEAMS : 4;
+        const teams = istStaffelGrossGroesse(pod.mitglieder.length) ? pod.mitglieder.length : 4;
         buche(m.teamId, pod.disciplineId, m.teamPoints, {
           spieltag, gegner: pod.mitglieder.filter((x) => x.teamId !== m.teamId).map((x) => x.teamId), eigene: null, gegnerZahl: null, platz: m.platz, teams,
         }, moeglichGruppe(teams), ausgangGruppe(m.teamPoints, m.platz, teams));

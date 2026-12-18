@@ -160,7 +160,7 @@ function hudMaengel(host: HTMLElement): number {
 
 export type ArenaHudKaderSpieler = { n: string; id: string };
 
-type Fenster = { __arena?: { zeitfahrenRundfahrtWeiter?: () => boolean; hudErlebnis?: () => HudMotorStand; hudKampf?: () => HudKampfStand | null; seitenRand?: (l?: number, r?: number, ul?: number, ur?: number) => number[] } };
+type Fenster = { __arena?: { zeitfahrenRundfahrtWeiter?: () => boolean; zfProfil?: (modus?: "klein" | "zu") => string; hudErlebnis?: () => HudMotorStand; hudKampf?: () => HudKampfStand | null; seitenRand?: (l?: number, r?: number, ul?: number, ur?: number) => number[] } };
 
 type SpielerModell = {
   key: string;
@@ -235,6 +235,8 @@ export const ARENA_TASTEN: ReadonlyArray<readonly [string, string]> = [
   ["Esc", "Blatt oder Hilfe schließen (im Vollbild verlässt Esc das Vollbild)"],
 ];
 export const SPIELERKARTEN_SPEICHER = "oly.arena-hud.spielerkarten";
+/** Gleicher Speicherplatz wie in der Engine (arena-engine/61-10): "zu" = Hoehenprofil eingeklappt, sonst klein. */
+const ZF_PROFIL_SPEICHER = "oly.arena.zf-profil";
 export function liesSpielerkartenSichtbar(): boolean {
   try {
     return window.localStorage.getItem(SPIELERKARTEN_SPEICHER) !== "aus";
@@ -392,6 +394,7 @@ function Symbole() {
         </symbol>
         <symbol id="ohe-tag" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></symbol>
         <symbol id="ohe-tab" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10" /></symbol>
+        <symbol id="ohe-prof" viewBox="0 0 24 24"><path d="M2 19l6.5-10 4 6 3-4L22 19zM2 21.5h20" /></symbol>
         <symbol id="ohe-lei" viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-7M22 20H2" /></symbol>
         <symbol id="ohe-spl" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6M16 5.5a3 3 0 0 1 0 5.6M18 14.4c1.9.8 3 2.8 3 5.6" /></symbol>
         <symbol id="ohe-hud" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M8 9v11" /></symbol>
@@ -749,6 +752,58 @@ export default function ArenaHudErlebnis({
     ziele?.wurzel.toggleAttribute("data-hud-einb", !!einblender);
     ziele?.wurzel.toggleAttribute("data-hud-zf", !!stand?.zf);
   }, [ziele, einblender, stand?.zf]);
+
+  // ZEITFAHREN, HUD-RUNDE 1 (18.12., Punkt 6): Einblender liegen nie uebereinander. Die Meldung der Engine (#bbugcallout: Abprall, Zieleinlauf, Support ...) hat Vorrang;
+  // ihre Unterkante wird gemessen und als --zf-spur-unten ans HUD gegeben, darunter rutschen die Regie-Karte und die Tabelle (CSS), die Marke "On Fire" steht in ihrer
+  // eigenen Spur links. Nur Anzeige, 7 Messungen je Sekunde und nur im Zeitfahren.
+  const zfLaeuft = !!stand?.zf;
+  useEffect(() => {
+    if (!ziele || !zfLaeuft) return;
+    const wurzel = ziele.wurzel;
+    const merke = (hud: HTMLElement | null, wert: string) => {
+      if (!hud) return;
+      if (wert) hud.style.setProperty("--zf-spur-unten", wert);
+      else hud.style.removeProperty("--zf-spur-unten");
+      hud.toggleAttribute("data-zf-meldung", !!wert);
+    };
+    const takt = window.setInterval(() => {
+      const hud = ziele.overlay.querySelector<HTMLElement>(".oly-hud-erlebnis");
+      const c = wurzel.querySelector<HTMLElement>("#bbugcallout");
+      if (!hud) return;
+      const rc = c && !c.hidden && c.classList.contains("zu") ? c.getBoundingClientRect() : null;
+      if (!rc || rc.height < 4) return merke(hud, "");
+      const rh = hud.getBoundingClientRect();
+      merke(hud, `${Math.max(0, Math.round(rc.bottom - rh.top))}px`);
+    }, 140);
+    // Das Rangband (mit Gruppenleiste) ragt unten ueber die Oberkante der Leinwand hinaus: die Meldung der Engine sitzt darunter, nie halb dahinter.
+    const takt2 = window.setInterval(() => {
+      const c = wurzel.querySelector<HTMLElement>("#bbugcallout");
+      const sb = ziele.overlay.querySelector<HTMLElement>(".hud.sb");
+      const eltern = c?.offsetParent as HTMLElement | null | undefined;
+      if (!sb || !eltern) return;
+      const ueber = Math.max(0, Math.round(sb.getBoundingClientRect().bottom - eltern.getBoundingClientRect().top));
+      wurzel.style.setProperty("--zf-ueberhang", `${ueber}px`);
+    }, 300);
+    return () => {
+      window.clearInterval(takt);
+      window.clearInterval(takt2);
+      wurzel.style.removeProperty("--zf-ueberhang");
+      merke(ziele.overlay.querySelector<HTMLElement>(".oly-hud-erlebnis"), "");
+    };
+  }, [ziele, zfLaeuft]);
+
+  // Hoehenprofil unten (Engine 61-10): klein oder eingeklappt, gemerkt im Browser; die Engine liest denselben Speicherplatz beim Start.
+  const [zfProfilZu, setZfProfilZu] = useState(() => {
+    try {
+      return typeof window !== "undefined" && window.localStorage.getItem(ZF_PROFIL_SPEICHER) === "zu";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    if (!zfLaeuft) return;
+    (window as unknown as Fenster).__arena?.zfProfil?.(zfProfilZu ? "zu" : "klein");
+  }, [zfLaeuft, zfProfilZu]);
 
   // ---------- feste Daten je Spiel: Spieler, Eignung, Nebel, Erwartung ----------
   const disc = stand?.disc ?? disciplineId;
@@ -1786,7 +1841,7 @@ export default function ArenaHudErlebnis({
 
       {!istPod
         ? ([0, 1] as const).map((t) => (
-            <div key={t} className={`hud kol ${t ? "r" : "l"} ${istDuellBild ? "dl" : ""}`}>
+            <div key={t} className={`hud kol ${t ? "r" : "l"} ${istDuellBild ? "dl" : ""} ${stand.zf && fokusKey[t] ? "zfeng" : ""}`} title={stand.zf && fokusKey[t] ? "Die übrigen Karten dieses Teams erscheinen, solange der Mauszeiger auf der Spalte steht. Die ganze Rangfolge steht im Rangband oben." : undefined}>
               <div className="sph">
                 <b>{team(t)?.name}</b>
                 <span className="x" />
@@ -1866,8 +1921,8 @@ export default function ArenaHudErlebnis({
         </div>
       ) : null}
 
-      {/* Im Kampf (TDM, Mini-DM) stehen dieselben Zahlen schon in den Spielerkarten links und rechts: die untere Leiste entfaellt dort. */}
-      {!istPod && !kampfAn && alle.length ? (
+      {/* Im Kampf (TDM, Mini-DM) stehen dieselben Zahlen schon in den Spielerkarten links und rechts, im Zeitfahren im Rangband: die untere Leiste entfaellt dort. */}
+      {!istPod && !kampfAn && alle.length && !stand.zf ? (
         <div className="hud rating glas" data-testid="arena-hud-rating" aria-label="Impact-Rating beider Teams">
           {ratingGruppen.map((g) => (
             <div key={g.seite} className={`rg ${g.seite ? "g" : ""} ${g.eigen ? "eigen" : ""}`} data-testid={g.eigen ? "arena-hud-rating-eigen" : "arena-hud-rating-gegner"}>
@@ -2008,6 +2063,18 @@ export default function ArenaHudErlebnis({
       {knopf("tabelle", "tab", "Tabelle", "2", blatt === "tabelle", "Live-Tabelle der Liga (Taste 2)", () => setBlatt((b) => (b === "tabelle" ? null : "tabelle")))}
       {knopf("leistung", "lei", "Leistung", "3", blatt === "leistung", "Leistung aller Spieler dieses Spiels (Taste 3)", () => setBlatt((b) => (b === "leistung" ? null : "leistung")))}
       <i className="ohe-tr" />
+      {stand.zf
+        ? knopf("zfprofil", "prof", "Profil", "", !zfProfilZu, zfProfilZu ? "Höhenprofil unten einblenden" : "Höhenprofil unten einklappen", () =>
+            setZfProfilZu((v) => {
+              try {
+                window.localStorage.setItem(ZF_PROFIL_SPEICHER, v ? "klein" : "zu");
+              } catch {
+                /* nur diese Ansicht */
+              }
+              return !v;
+            }),
+          )
+        : null}
       {!istPod && spieler.length > 0
         ? knopf("spieler", "spl", "Spieler", "S", karten, karten ? "Spielerkarten ausblenden (Taste S)" : "Spielerkarten über dem Bild einblenden (Taste S)", kartenUmschalten)
         : null}
@@ -2068,6 +2135,8 @@ export default function ArenaHudErlebnis({
     </>
   ) : null;
 
+  // Zeitfahren: wie viele Starter je Seite wirklich im Rennen sind (Slots des Spieltags), nicht die Zahl aus der Disziplin-Definition (HUD-Runde 1, Punkt 8: sonst steht "4 gegen 4" bei 6 gegen 6).
+  const zfStarter: [number, number] | null = stand.zf ? [stand.zf.reihe.filter((r) => !r.seite).length, stand.zf.reihe.filter((r) => !!r.seite).length] : null;
   // „N gegen N“ im Endbild: im Spieltag zaehlt der Platz der Disziplin (`playerCount`); in der Testansicht (ohne Spieltag) steht dort der
   // Standardwert der Disziplin (TDM: 3), gespielt wird aber mit dem vollen Kader -- also die Zahl der Figuren, die wirklich auf dem Feld standen.
   const anzahlGespielt = (() => {
@@ -2093,9 +2162,13 @@ export default function ArenaHudErlebnis({
       zahlText={[zahlA, zahlB]}
       discName={disziplinName || disc}
       disc={disc}
-      formatText={[formatAnzeige?.kurzName ?? null, istPod ? (stand.staffelGross ? "Große Staffel" : "Vierergruppe") : anzahlGespielt ? `${anzahlGespielt} gegen ${anzahlGespielt}` : null].filter(Boolean).join(" · ") || null}
+      formatText={[
+        formatAnzeige?.kurzName ?? null,
+        stand.zf?.rundfahrt ? `Rundfahrt · ${stand.zf.rundfahrt.von} Etappen` : null,
+        istPod ? (stand.staffelGross ? "Große Staffel" : "Vierergruppe") : zfStarter ? `${zfStarter[0]} gegen ${zfStarter[1]}` : anzahlGespielt ? `${anzahlGespielt} gegen ${anzahlGespielt}` : null,
+      ].filter(Boolean).join(" · ") || null}
       massMarke={{ zeichen: mass.zeichen, marke: mass.marke }}
-      dauer={kampfStand?.format?.gespieltSek ? `${Math.floor(kampfStand.format.gespieltSek / 60)}:${String(kampfStand.format.gespieltSek % 60).padStart(2, "0")}` : /^\d+:\d{2}/.test(stand.uhr ?? "") ? stand.uhr.split(" ")[0]! : null}
+      dauer={stand.zf?.rundfahrt ? null : kampfStand?.format?.gespieltSek ? `${Math.floor(kampfStand.format.gespieltSek / 60)}:${String(kampfStand.format.gespieltSek % 60).padStart(2, "0")}` : /^\d+:\d{2}/.test(stand.uhr ?? "") ? stand.uhr.split(" ")[0]! : null}
       spieler={spieler}
       duelle={stand.duelle}
       liveSpieltag={liveSpieltag}

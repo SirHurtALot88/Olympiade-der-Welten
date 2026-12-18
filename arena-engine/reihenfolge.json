@@ -776,7 +776,7 @@
       "datei": "61-09-zeitfahren-iso-welt.js",
       "anker": "  // ==================== ZEITFAHREN IN DER ISO-SICHT (Z1 bis Z3, 12.12.): WELT",
       "davor": 0,
-      "disziplinen": ["time-trial"],
+      "disziplinen": ["time-trial", "staffel"],
       "inhalt": "Zeitfahren Iso (Z1-Z3): Welt mit Hoehenstufen aus den Zonen, Klippen, Schlucht mit Bruecke, Szenen-Reihenfolge, Regie-Kamera, Mini-Karte, Regie-Feld, Klicks"
     },
     {
