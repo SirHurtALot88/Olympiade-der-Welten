@@ -871,6 +871,7 @@ a.mover .meta, a.mover .meta span { color: var(--muted); }
   .proto-laeufe .p-dauer { grid-area: dauer; text-align: right; }
   .proto-laeufe .p-start { grid-area: start; font-size: 11px; color: var(--muted); }
   .proto-laeufe .p-erg { grid-area: erg; }
+}
 
 /* Handy kompakt (18.12.2026): weniger Kopfhöhe, Aufgaben als eine scrollbare Zeile, Kennzahlen ohne Erklärtext, 4 Karten in 2 Zeilen */
 @media (max-width: 640px) {
