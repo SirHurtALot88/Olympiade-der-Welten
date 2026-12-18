@@ -1044,3 +1044,111 @@
   color: #fff;
   box-shadow: inset 0 -3px 0 var(--bc-gold);
 }
+
+/* ---------- Aufräumen 18.12.: kleine Formkarten, lesbare Disziplin-Kacheln, feste Platzkarten (Chris 17.12.) ---------- */
+/* Formkarten: eine flache Kachel (Farbstreifen, Wert, Name) statt der hohen Karte; die Erklärung steht nur noch im Hover. */
+.elm .elm-hand {
+  padding-bottom: clamp(6px, 0.5vw, 12px);
+}
+.elm .elm-hand__kopf {
+  padding-top: clamp(5px, 0.4vw, 10px);
+  margin-bottom: 2px;
+  flex-wrap: nowrap;
+  align-items: baseline;
+}
+.elm .elm-hand__karten {
+  gap: clamp(4px, 0.3vw, 8px);
+  padding: 3px 2px 2px;
+}
+.elm .elm-hand .elm-hka {
+  width: clamp(58px, 3.3vw, 88px);
+  height: clamp(44px, 2.5vw, 64px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  border-radius: 6px;
+}
+.elm .elm-hand .elm-hka__fa {
+  font-size: clamp(9px, 0.5vw, 12px);
+  line-height: 1.25;
+  letter-spacing: 0.08em;
+}
+.elm .elm-hand .elm-hka__pa {
+  display: none;
+}
+.elm .elm-hand .elm-hka.is-passt .elm-hka__fa::after {
+  content: " ✓";
+}
+.elm .elm-hand .elm-hka strong {
+  font-size: clamp(18px, 1.15vw, 30px);
+}
+.elm .elm-hand .elm-hka__vo {
+  min-height: 0;
+  padding: 1px 2px;
+  font-size: clamp(9.5px, 0.55vw, 13px);
+  line-height: 1.1;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  border-top: 0;
+  background: none;
+}
+.elm .elm-hand .elm-hka__nr {
+  top: 18px;
+  right: 2px;
+  width: 14px;
+  height: 14px;
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
+}
+
+/* Disziplin-Kacheln: dunklerer Grund, helle Schrift, größeres Zeichen; Kacheln teilen sich die Breite. */
+.elm .bc-reiter.has-dk {
+  max-width: none;
+  color: #f4f7fb;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--dk) 48%, #0c111a), color-mix(in srgb, var(--dk) 26%, #0c111a) 90%);
+}
+.elm .bc-reiter.has-dk:hover {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--dk) 58%, #0c111a), color-mix(in srgb, var(--dk) 34%, #0c111a) 90%);
+}
+.elm .bc-reiter.has-dk.is-an {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--dk) 66%, #0c111a), color-mix(in srgb, var(--dk) 38%, #0c111a) 90%);
+}
+.elm .bc-reiter.has-dk .bc-reiter__ey,
+.elm .bc-reiter.has-dk .elm-rang__za small,
+.elm .bc-reiter.has-dk .elm-rang__geg,
+.elm .bc-reiter.has-dk .elm-rang__geg small,
+.elm .bc-reiter.has-dk .elm-rang__geg em,
+.elm .bc-reiter.has-dk .bc-reiter__wert span {
+  color: #e6ecf4;
+}
+.elm .bc-reiter.has-dk .elm-rang__za b {
+  color: #ffe08a;
+}
+.elm .bc-reiter.has-dk .elm-rang__za span,
+.elm .bc-reiter.has-dk .elm-rang__geg b {
+  color: #fff;
+}
+.elm .bc-reiter.has-dk .elm-rang__geg b {
+  margin-right: 3px;
+}
+.elm .bc-reiter.has-dk .bc-reiter__ic {
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+  background: rgba(6, 9, 14, 0.7);
+  border-color: color-mix(in srgb, var(--dk) 80%, #fff);
+}
+.elm .bc-reiter.has-dk .bc-reiter__ic img {
+  width: 44px;
+  height: 44px;
+}
+
+/* Platzkarten: offen und besetzt gleich hoch, damit beim Einsetzen nichts verrutscht; bei „Beste“ steht die Zahl vorn. */
+.elm .elm-slot {
+  min-height: clamp(108px, 13cqw, 230px);
+}
+.elm .elm-slot__tz {
+  font-size: 1.3em;
+  font-weight: 700;
+  color: var(--bc-gold);
+  margin-right: 4px;
+}
