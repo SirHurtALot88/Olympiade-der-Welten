@@ -1011,6 +1011,7 @@
   function zfLadeStand(neu,nurWelt){
     try{
       if(disc!=="time-trial"||!zfIso())return null;
+      if(engineBildProbe===3)return null;   // Bilder aus file:// nicht lesbar (Tests, Headless): sie laden nie, also nichts abwarten (alter 4-s-Weg)
       const w=zfIsoWelt(); if(!w||!w.gemalt)return null;
       if(neu){ zfLadeMax=0; zfLadeProzent=null; }
       zfHWid=w.welt; zfHBilderStart(w.welt);
