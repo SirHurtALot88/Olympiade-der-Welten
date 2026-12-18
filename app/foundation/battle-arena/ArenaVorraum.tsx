@@ -775,7 +775,7 @@ function SpielerZelle({ zelle, team, seite }: { zelle: VorstellungZelle | null; 
           <div className="chips">
             {zelle.verletzt ? <VerletztChip /> : null}
             {zelle.captain ? (
-              <span className="cap" title={zelle.captainZuschlag != null ? `Captain: +${zelle.captainZuschlag.toLocaleString("de-DE")} Eignung in dieser Disziplin (Beitrag etwa 1,5-fach)` : "Captain"}>
+              <span className="cap" title={zelle.captainZuschlag != null ? `Captain: +${zelle.captainZuschlag.toLocaleString("de-DE")} Eignung in dieser Disziplin` : "Captain"}>
                 C{zelle.captainZuschlag != null ? ` +${zelle.captainZuschlag.toLocaleString("de-DE")}` : ""}
               </span>
             ) : null}

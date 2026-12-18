@@ -4,7 +4,7 @@ import { baueVorraumTeams, type VorraumTeam } from "@/lib/foundation/battle-aren
 import { getManualControlTeamIds, getTeamControlSettings, resolveOwnerDisplayLabel } from "@/lib/foundation/team-control-settings";
 import { ermittleVerletzungsgesperrteAmSpieltag, type ArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
 import { baueArenaWertJeSpieler, heuteVerletztSichtbar } from "@/lib/foundation/battle-arena/arena-wert-aufschluesselung";
-import { kapitaenArenaZuschlagFuer, type ArenaWertAufschluesselung } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
+import { kapitaenArenaAnzeigeFuer, type ArenaWertAufschluesselung } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 import { duellStand, type DuellStand } from "@/lib/lineups/einsatzliste-gegner-vergleich";
 import { formationFuerSeite, type FeldArt, type Verbindlichkeit } from "@/lib/lineups/formation";
 import { baueFormMoralAnzeige } from "@/lib/lineups/form-moral-anzeige";
@@ -515,7 +515,7 @@ export function baueVorstellungsTafel(input: {
         eignung: wert.eignung,
         captain: eigen && Boolean(eintrag.isCaptain),
         captainZuschlag: eigen
-          ? kapitaenArenaZuschlagFuer({
+          ? kapitaenArenaAnzeigeFuer({
               gameState,
               isCaptain: eintrag.isCaptain,
               eignung: spieler.disciplineRatings?.[disciplineId],
