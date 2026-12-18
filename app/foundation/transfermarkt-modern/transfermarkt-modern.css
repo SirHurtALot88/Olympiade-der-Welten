@@ -331,7 +331,7 @@
 .tmk .folge{display:grid;grid-template-columns:calc(13 * var(--u)) minmax(0,1fr) auto;gap:calc(1 * var(--u));align-items:center;padding:calc(.5 * var(--u)) calc(.9 * var(--u));background:var(--flaeche-1);border:1px solid var(--linie);border-radius:var(--r)}
 .tmk .folge .rd b{display:block;font:400 calc(1.45 * var(--u))/1 var(--haus);color:#fff}
 .tmk .folge .rd small{font-size:calc(.82 * var(--u));color:var(--leise)}
-.tmk .kette{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:calc(.22 * var(--u));align-items:end}
+.tmk .kette{display:grid;grid-template-columns:repeat(var(--kette-n,32),minmax(0,1fr));gap:calc(.22 * var(--u));align-items:end}
 .tmk .kette :is(a,button){position:relative;display:block;aspect-ratio:1;border-radius:calc(.3 * var(--u));overflow:hidden;border:2px solid transparent;opacity:.9}
 .tmk .kette :is(a,button) img{width:100%;height:100%;object-fit:cover}
 .tmk .kette :is(a,button).durch{opacity:.28;filter:grayscale(1)}
