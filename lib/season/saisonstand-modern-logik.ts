@@ -301,7 +301,8 @@ function moeglichGruppe(teams: number): number {
 
 /** Eine Tooltip-Zeile je Einsatz: „2 Pkt · Sieg 8–4 gegen Royal Court (Spieltag 3)". */
 export function einsatzZeile(e: DuellEinsatz, name: (teamId: string) => string): string {
-  const wer = e.gegner.map(name).join(", ");
+  // Staffel „gross“ (16 Teams): „gegen die ganze Liga“ statt 15 Namen.
+  const wer = e.teams != null && e.teams > 4 && e.gegner.length === e.teams - 1 ? "die ganze Liga" : e.gegner.map(name).join(", ");
   if (e.platz != null) return `${formatPunkte(e.punkte)} Pkt · Platz ${e.platz} von ${e.teams ?? 4} · gegen ${wer} (Spieltag ${e.spieltag})`;
   const wort = e.ausgang === "sieg" ? "Sieg" : e.ausgang === "remis" ? "Unentschieden" : "Niederlage";
   const zahlen = e.eigene != null && e.gegnerZahl != null ? ` ${e.eigene}–${e.gegnerZahl}` : "";

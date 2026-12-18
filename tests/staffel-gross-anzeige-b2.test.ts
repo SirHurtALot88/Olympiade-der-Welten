@@ -32,7 +32,7 @@ describe("Saisonstand-Matrix mit Staffel „gross“", () => {
 
   it("Tooltip: Komma, Platz von 16", () => {
     const e = m.get("T1")!.get("staffel")!.einsaetze[0]!;
-    expect(einsatzZeile(e, (id) => id)).toContain("4,5 Pkt · Platz 1 von 16");
+    expect(einsatzZeile(e, (id) => id)).toContain("4,5 Pkt · Platz 1 von 16 · gegen die ganze Liga (Spieltag 1)");
   });
 
   it("Summe über zwei Rennen bleibt auf dem Halbpunkt-Raster", () => {
