@@ -2,7 +2,7 @@
 
 /**
  * Office, Reiter „Vorstand und Ziele" (Mockup public/mockups/office-vorstand-21-11.html, Ansicht „vorstand").
- * Drei Spalten: Vertrauen (Bogen, Stufen, Was am Saisonende zaehlt, Raenge), Vorstandsziele (Widerspruchspruefung, Zielkarten,
+ * Drei Spalten: Vertrauen (Bogen, Stufen, Raenge), Vorstandsziele (Widerspruchspruefung, Zielkarten,
  * Vertragslaufzeiten, Lieblingsspieler), Freigabe und Budgets (Quote, Kassenbalken, Toepfe, Sonderwege, Knopf zum Gespraech).
  * Alle Zahlen kommen aus `buildOfficeModell`; nichts wird hier neu gerechnet.
  */
@@ -24,6 +24,14 @@ const STATUS_TEXT: Record<OfficeZiel["status"], string> = {
   open: "Auf Kurs",
 };
 const BEREICH_TEXT: Record<OfficeZiel["bereich"], string> = { sport: "Sport", finanzen: "Finanzen", kader: "Kader", kabine: "Kabine" };
+
+/** So prüft der Vorstand seine Ziele (früher vier offene Kästchen, 18.12. als Hover an der Widerspruchs-Prüfung). */
+const VERGABE_SCHRITTE =
+  "1 Erwartung: aus der Kaderstärke (beste 6), nie aus den Einsatzplätzen. 2 Ein Rang-Ziel: nur eines ist verbindlich, weitere Rang-Ziele sind Zusatzziele. 3 Paarprüfung: verlangt eines, was ein anderes verbietet, fliegt es raus. 4 Laufzeit: jedes Ziel sagt, bis wann es gilt und wann abgerechnet wird.";
+
+/** Welche Ausgabe gegen welchen Topf zählt (früher eine offene Liste im rechten Block, 18.12. als Hover). */
+const TOPF_ZUORDNUNG =
+  "Ablöse, Gebäude (Bau, Ausbau): Transfertopf. Neues Gehalt, Gehaltserhöhung: Gehaltstopf. Prämien: Gehaltstopf. Verkaufserlös: zu 100 % frei. Gehalt eines verkauften Spielers: zu 100 % zurück.";
 
 /** Halbkreis 0 bis 10 mit den fünf Stufen als Segmente und einer Nadel. */
 function Bogen({ wert }: { wert: number | null }) {
@@ -85,12 +93,7 @@ function Zielkarte({ z, m }: { z: OfficeZiel; m: OfficeModell }) {
         </span>
       </div>
       <h3 className="off-ziel__titel">{z.label}</h3>
-      {z.detail ? <p className="off-ziel__text">{z.detail}</p> : null}
-      {z.hinweis ? (
-        <p className="off-hinweis">
-          <b>Hinweis des Vorstands:</b> {z.hinweis}
-        </p>
-      ) : null}
+      {z.detail ? <p className="off-ziel__text" tabIndex={0} data-bc-tip={z.detail}>{z.detail}</p> : null}
       {laufzeit ? (
         <div className="off-balken" aria-label="Verträge nach Endsaison">
           {laufzeit.balken.map((b) => (
@@ -141,6 +144,11 @@ function Zielkarte({ z, m }: { z: OfficeZiel; m: OfficeModell }) {
         <span>Verfehlt</span>
         <i className="is-minus">{vz(-z.minus)} Vertrauen</i>
         <small>kein Geldabzug</small>
+        {z.hinweis ? (
+          <span className="off-hinweis bc-tip-oben bc-tip-links" tabIndex={0} data-bc-tip={`Hinweis des Vorstands: ${z.hinweis}`}>
+            <BcIcon name="info" /> Hinweis
+          </span>
+        ) : null}
       </div>
     </article>
   );
@@ -228,20 +236,6 @@ export function OfficeVorstandTab({
             })}
           </tbody>
         </table>
-        <div className="off-gk">Was am Saisonende zählt</div>
-        <ul className="off-liste">
-          {sichtbar.length === 0 ? <li className="off-leer">Noch keine Ziele vergeben.</li> : null}
-          {sichtbar.slice(0, 7).map((z) => {
-            const delta = z.anzeigeStatus === "failed" ? -z.minus : z.anzeigeStatus === "completed" ? z.plus : 0;
-            return (
-              <li key={z.id}>
-                <span className="off-liste__s" title={z.kursGrund}>{STATUS_TEXT[z.anzeigeStatus]}</span>
-                <span className="off-liste__t">{z.label}</span>
-                <b className={`bc-t ${vzKlasse(delta)}`}>{z.anzeigeStatus === "open" || z.anzeigeStatus === "at_risk" ? "offen" : vz(delta)}</b>
-              </li>
-            );
-          })}
-        </ul>
         <div className="off-gk">In der Liga</div>
         <ul className="off-liste off-liste--rang">
           {m.raenge.vertrauen ? (
@@ -273,26 +267,36 @@ export function OfficeVorstandTab({
         className="off-pan"
         bodyClassName="off-pan__k"
       >
-        <div className={`off-pruefung${m.widerspruch.ok ? "" : " is-konflikt"}`} data-testid="office-widerspruch">
+        <div className={`off-pruefung${m.widerspruch.ok ? "" : " is-konflikt"}`} data-testid="office-widerspruch" data-bc-tip={`${VERGABE_SCHRITTE}${paare.size > 0 ? ` Geprüfte Bereichspaare: ${[...paare].join(", ")}.` : ""}`}>
           <BcIcon name={m.widerspruch.ok ? "check" : "info"} />
           <div>
             <b>{m.widerspruch.ok ? "Widerspruchs-Prüfung bestanden." : "Widerspruch gefunden."}</b>{" "}
             {m.widerspruch.ok
               ? `Kein Ziel verlangt, was ein anderes verbietet (${m.widerspruch.paare} Paare geprüft).`
               : m.widerspruch.konflikte.map((k) => k.weil).join(" ")}
-            {paare.size > 0 ? (
-              <span className="off-chips">
-                {[...paare].map((p) => (
-                  <i key={p}>{p}</i>
-                ))}
-              </span>
-            ) : null}
           </div>
         </div>
         <div className="off-zielraster">
           {sichtbar.slice(0, 6).map((z) => (
             <Zielkarte key={z.id} z={z} m={m} />
           ))}
+          <div className="off-abrechnung">
+            <div>
+              <small>Abrechnung am Saisonende</small>
+              <strong className={`bc-t ${vzKlasse(m.hochrechnung.vertrauen)}`}>{vz(m.hochrechnung.vertrauen)}</strong>
+              <span>Vertrauen, Stand heute hochgerechnet</span>
+            </div>
+            <div>
+              <small>Zielprämien</small>
+              <strong className="bc-t">{C(m.hochrechnung.zielGeld, 1)}</strong>
+              <span>Geld nur bei erfüllten Zielen, nie ein Abzug</span>
+            </div>
+            <div>
+              <small>Freigabe nächste Saison</small>
+              <strong className="bc-t">{naechsteStufe ? prozent(naechsteStufe.anteil) : "—"}</strong>
+              <span>wenn es so bleibt</span>
+            </div>
+          </div>
         </div>
         {sichtbar.length > 6 ? (
           <ul className="off-liste">
@@ -304,24 +308,6 @@ export function OfficeVorstandTab({
             ))}
           </ul>
         ) : null}
-        <div className="off-schritte">
-          <div>
-            <b>1 Erwartung</b>
-            <span>aus der Kaderstärke (beste 6), nie aus den Einsatzplätzen.</span>
-          </div>
-          <div>
-            <b>2 Ein Rang-Ziel</b>
-            <span>nur eines ist verbindlich, weitere Rang-Ziele sind Zusatzziele.</span>
-          </div>
-          <div>
-            <b>3 Paarprüfung</b>
-            <span>verlangt eines, was ein anderes verbietet, fliegt es raus.</span>
-          </div>
-          <div>
-            <b>4 Laufzeit</b>
-            <span>jedes Ziel sagt, bis wann es gilt und wann abgerechnet wird.</span>
-          </div>
-        </div>
         {m.verworfen.length > 0 ? (
           <div className="off-verworfen" data-testid="office-verworfen">
             <BcIcon name="info" />
@@ -334,32 +320,14 @@ export function OfficeVorstandTab({
             </div>
           </div>
         ) : null}
-        <div className="off-abrechnung">
-          <div>
-            <small>Abrechnung am Saisonende</small>
-            <strong className={`bc-t ${vzKlasse(m.hochrechnung.vertrauen)}`}>{vz(m.hochrechnung.vertrauen)}</strong>
-            <span>Vertrauen, Stand heute hochgerechnet</span>
-          </div>
-          <div>
-            <small>Zielprämien</small>
-            <strong className="bc-t">{C(m.hochrechnung.zielGeld, 1)}</strong>
-            <span>Geld nur bei erfüllten Zielen, nie ein Abzug</span>
-          </div>
-          <div>
-            <small>Freigabe nächste Saison</small>
-            <strong className="bc-t">{naechsteStufe ? prozent(naechsteStufe.anteil) : "—"}</strong>
-            <span>wenn es so bleibt</span>
-          </div>
-        </div>
       </BcPanel>
 
       {/* ---------------------------------------------------------------- Budgets */}
       <BcPanel titel="Freigabe und Budgets" className="off-pan" bodyClassName="off-pan__k">
         <div className="off-quote">
           <strong className="bc-t">{prozent(s.wirksamerAnteil)}</strong>
-          <p>
-            <b>Der Vorstand nimmt nichts weg.</b> Das Geld bleibt auf dem Konto; nur dieser Anteil darf für Ablösen, Gebäude und Gehälter
-            ausgegeben werden. Die Sperre ist hart, für Mensch und KI gleich.
+          <p tabIndex={0} data-bc-tip="Das Geld bleibt auf dem Konto; nur dieser Anteil darf für Ablösen, Gebäude und Gehälter ausgegeben werden. Die Sperre ist hart, für Mensch und KI gleich.">
+            <b>Der Vorstand nimmt nichts weg.</b> Nur dieser Anteil der Kasse darf ausgegeben werden.
           </p>
         </div>
         <div className="off-gk">Kasse {C(m.kasse, 1)} · wie sie aufgeteilt ist</div>
@@ -393,10 +361,10 @@ export function OfficeVorstandTab({
         <div className="off-weg">
           <div>
             <b>Notrücklage anzapfen</b>
-            <small>
+            <small data-bc-tip={s.ruecklageAnzapfen.bereitsAngezapft > 0.004 ? undefined : "Kostet 0,25 Vertrauen je Viertel, wirksam bei der nächsten Festlegung."}>
               {s.ruecklageAnzapfen.bereitsAngezapft > 0.004
                 ? `${C(s.ruecklageAnzapfen.bereitsAngezapft, 1)} angezapft, Vertrauen −${zahl(s.ruecklageAnzapfen.vertrauenskosten)}.`
-                : `Bis ${C(s.herleitung.ruecklageZiel * 0.5, 1)} (die Hälfte des Ziels). Kostet 0,25 Vertrauen je Viertel, wirksam bei der nächsten Festlegung.`}
+                : `Bis ${C(s.herleitung.ruecklageZiel * 0.5, 1)} (die Hälfte des Ziels), kostet Vertrauen.`}
             </small>
           </div>
           <button type="button" className="off-btn" onClick={() => onFrage("anzapf")} disabled={!kannSchreiben || !s.gedeckelt}>
@@ -406,10 +374,10 @@ export function OfficeVorstandTab({
         <div className="off-weg">
           <div>
             <b>Alles auf eine Karte</b>
-            <small>
+            <small data-bc-tip={s.alleAufEineKarte.aktiv ? undefined : `100 % in beiden Töpfen, Rücklage frei, ${Math.round(ALLES_PUFFER_ANTEIL * 100)} % Puffer. Ziel zwei Plätze besser: erreicht +0,75, verfehlt −1,0 Vertrauen.`}>
               {s.alleAufEineKarte.aktiv
                 ? `Aktiv: Ziel Platz ${s.alleAufEineKarte.zustand?.zielRang} oder besser.`
-                : `100 % in beiden Töpfen, Rücklage frei, ${Math.round(ALLES_PUFFER_ANTEIL * 100)} % Puffer. Ziel zwei Plätze besser: erreicht +0,75, verfehlt −1,0 Vertrauen.`}
+                : "Alles freigeben, Ziel zwei Plätze besser."}
             </small>
           </div>
           {s.alleAufEineKarte.aktiv ? (
@@ -424,14 +392,9 @@ export function OfficeVorstandTab({
             </button>
           )}
         </div>
-        <div className="off-gk">Was gegen welchen Topf zählt</div>
-        <ul className="off-liste off-liste--topf">
-          <li><span className="off-liste__t">Ablöse, Gebäude (Bau, Ausbau)</span><b>Transfertopf</b></li>
-          <li><span className="off-liste__t">Neues Gehalt, Gehaltserhöhung</span><b>Gehaltstopf</b></li>
-          <li><span className="off-liste__t">Prämien</span><b>Gehaltstopf</b></li>
-          <li><span className="off-liste__t">Verkaufserlös</span><b>zu 100 % frei</b></li>
-          <li><span className="off-liste__t">Gehalt eines verkauften Spielers</span><b>zu 100 % zurück</b></li>
-        </ul>
+        <div className="off-gk off-gk--tip bc-tip-oben" tabIndex={0} data-bc-tip={TOPF_ZUORDNUNG}>
+          Was gegen welchen Topf zählt <BcIcon name="info" />
+        </div>
         <button type="button" className="off-haupt" onClick={onSprechen} disabled={!kannSchreiben || !s.gedeckelt} data-testid="office-zum-gespraech">
           <BcIcon name="liste" /> Mit dem Vorstand sprechen
         </button>

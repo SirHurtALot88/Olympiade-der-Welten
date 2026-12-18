@@ -2313,7 +2313,7 @@ export default function EinsatzlisteModern(props: Props) {
                   const lo = waage.gMax != null ? (wir / (wir + waage.gMax)) * 100 : anteil;
                   const hi = waage.gMin != null ? (wir / (wir + waage.gMin)) * 100 : anteil;
                   return (
-                    <div className="elm-waage__bar" role="img" aria-label={`Wir ${f0(wir)} gegen Gegner ${f0(g)}`}>
+                    <div className="elm-waage__bar" role="img" aria-label={`Wir ${f0(wir)} gegen Gegner ${f0(g)}`} data-bc-tip="Schraffierte Fläche = Schwankungsbreite der Schätzung">
                       <i style={{ width: `${anteil}%` }} />
                       <u style={{ left: `${lo}%`, width: `${Math.max(0, hi - lo)}%` }} />
                     </div>
@@ -2324,7 +2324,7 @@ export default function EinsatzlisteModern(props: Props) {
                     {gegner.status === "geschaetzt" ? <>gegen <b>{podGegnerNamen.length > 1 ? podGegnerNamen.join(" · ") : gegner.gegnerName}</b></> : <span data-bc-tip={gegner.grund}>Gegner noch unbekannt</span>}
                   </span>
                   <span>
-                    {waage.vorschau != null && hoverZeile ? <span className="elm-vor">Vorschau: {hoverZeile.karte.name} auf {kuerzelJeSlot.get(fokusSlot?.key ?? "")}</span> : "Schraffierte Fläche = Schwankungsbreite der Schätzung"}
+                    {waage.vorschau != null && hoverZeile ? <span className="elm-vor">Vorschau: {hoverZeile.karte.name} auf {kuerzelJeSlot.get(fokusSlot?.key ?? "")}</span> : null}
                   </span>
                 </div>
               </div>
@@ -2504,7 +2504,7 @@ export default function EinsatzlisteModern(props: Props) {
                 <img className="elm-feld__bild" src={flaecheUrl} alt="" decoding="async" onError={() => setFlaechenFehler((alt) => (flaecheId && !alt.includes(flaecheId) ? [...alt, flaecheId] : alt))} />
               ) : null}
               <FeldHintergrund art={form.definition.feld} spuren={slotsJeSeite[seite].length} etiketten={form.etiketten} disziplinId={flaecheId} />
-              <div className="elm-hinw">{form.definition.kopfzeile}{kulisse ? ` · Platz: ${kulisse.label}` : ""}</div>
+              <div className="elm-hinw bc-tip-oben" tabIndex={0} aria-label="Spielregel dieser Disziplin" data-bc-tip={`${form.definition.kopfzeile}${kulisse ? ` · Platz: ${kulisse.label}` : ""}`}><BcIcon name="info" /></div>
               {form.definition.gegner !== "keiner" && form.definition.gegner !== "schatten"
                 ? slotsJeSeite[seite].map((slot) => {
                     const platz = form.plaetze.find((p) => p.slotIndex === slot.slotIndex);
@@ -2546,12 +2546,12 @@ export default function EinsatzlisteModern(props: Props) {
           <div className="elm-ktabs" role="tablist">
             <button type="button" role="tab" aria-selected={kontextTab === "rolle"} className={kontextTab === "rolle" ? "is-an" : ""} onClick={() => setKontextTab("rolle")}>Rolle</button>
             <button type="button" role="tab" aria-selected={kontextTab === "gegner"} className={kontextTab === "gegner" ? "is-an" : ""} onClick={() => setKontextTab("gegner")}>Gegner</button>
-            <button type="button" role="tab" aria-selected={kontextTab === "karten"} className={kontextTab === "karten" ? "is-an" : ""} onClick={() => setKontextTab("karten")} data-testid="elm-tab-karten">Karten-Wirkung</button>
+            <button type="button" role="tab" aria-selected={kontextTab === "karten"} className={kontextTab === "karten" ? "is-an" : ""} onClick={() => setKontextTab("karten")} data-testid="elm-tab-karten" title="Karten-Wirkung">Karten</button>
             <button type="button" role="tab" aria-selected={kontextTab === "ausruestung"} className={kontextTab === "ausruestung" ? "is-an" : ""} onClick={() => setKontextTab("ausruestung")} data-testid="elm-tab-ausruestung">Ausrüstung</button>
-            <button type="button" role="tab" aria-selected={kontextTab === "formmoral"} className={kontextTab === "formmoral" ? "is-an" : ""} onClick={() => setKontextTab("formmoral")} data-testid="elm-tab-formmoral">Form &amp; Moral</button>
+            <button type="button" role="tab" aria-selected={kontextTab === "formmoral"} className={kontextTab === "formmoral" ? "is-an" : ""} onClick={() => setKontextTab("formmoral")} data-testid="elm-tab-formmoral" title="Form und Moral">Form</button>
             {zusammenhalt ? (
-              <button type="button" role="tab" aria-selected={kontextTab === "zusammenhalt"} className={kontextTab === "zusammenhalt" ? "is-an" : ""} onClick={() => setKontextTab("zusammenhalt")} data-testid="elm-tab-zusammenhalt">
-                Zusammenhalt
+              <button type="button" role="tab" aria-selected={kontextTab === "zusammenhalt"} className={kontextTab === "zusammenhalt" ? "is-an" : ""} onClick={() => setKontextTab("zusammenhalt")} data-testid="elm-tab-zusammenhalt" title="Zusammenhalt" aria-label="Zusammenhalt">
+                <BcIcon name="team" />
                 {zusammenhalt.paare.length > 0 ? <span className="pkt zh-pkt">{zusammenhalt.paare.length}</span> : null}
               </button>
             ) : null}

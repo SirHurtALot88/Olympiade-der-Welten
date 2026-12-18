@@ -619,7 +619,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
               )}
               <div className="mfuss" data-testid="tm-bedarf-hinweis">
                 <span><b>{disziplinNamen[disziplin]}</b>: {spielplanLang(bedarf[disziplin], slotsGesamt)} · Rang {fokusWirkungen.find((x) => x.disziplinId === disziplin)?.vorher ?? "–"}. {fokusBedarf.text}</span>
-                <span className="stumm" data-testid="tm-slots-legende">{staerkeAnsicht === "liga" ? "Streifen = alle Teams, stärkstes links, gold = ich · Rang 1 = stärkstes Team" : "Spieltag = wann sie drankommt · Slots = Einsatzplätze je Auftritt · grün = 5 oder 6 Slots, Sieg bringt 3 Punkte"}</span>
+                <span className="stumm" data-testid="tm-slots-legende" tabIndex={0} title={staerkeAnsicht === "liga" ? "Streifen = alle Teams, stärkstes links, gold = ich · Rang 1 = stärkstes Team" : "Spieltag = wann sie drankommt · Slots = Einsatzplätze je Auftritt · grün = 5 oder 6 Slots, Sieg bringt 3 Punkte"} style={{ cursor: "help" }}>Legende ⓘ</span>
               </div>
             </section>
           </div>

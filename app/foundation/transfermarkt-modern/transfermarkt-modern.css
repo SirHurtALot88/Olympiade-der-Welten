@@ -93,6 +93,7 @@
 .tmk .vorst{padding:calc(.5 * var(--u)) calc(.65 * var(--u));border:1px solid rgba(243,181,74,.45);border-left:calc(.22 * var(--u)) solid var(--acht);border-radius:calc(.35 * var(--u));background:rgba(243,181,74,.07);font-size:calc(.86 * var(--u));line-height:1.25;color:var(--tinte)}
 .tmk .vorst b{color:var(--acht)}
 .tmk .vorst small{display:block;color:var(--leise);font-size:calc(.8 * var(--u))}
+.tmk .vorst .vorst-kurz{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;cursor:help}
 .tmk .vorst.ok{border-color:rgba(98,211,148,.4);border-left-color:var(--gut);background:rgba(98,211,148,.06)}
 .tmk .vorst.ok b{color:var(--gut)}
 .tmk .vorst.rot{border-color:rgba(255,96,88,.5);border-left-color:var(--warn);background:rgba(255,96,88,.08)}
