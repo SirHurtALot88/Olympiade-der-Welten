@@ -72250,7 +72250,7 @@
   // ANSCHLUSS WEITERER STATIONEN (O05 bis O12): ein Eintrag in TK_STATION_REGELN[id] = {id, pos, gruppe(ctx, recs)}; `recs` sind die Laeufer der Welle in
   //   Ankunftsreihenfolge, die Funktion setzt ueber `ctx.buche(rec, id, {...})` Zeit, Nerven, Weg, Versuche; Hilfsmittel stehen in `ctx`
   //   (E, basis, strom, lageHinten, nervenMalus, ereignis, beziehung, zustand). Die Station kommt in den Kurs (`kurs`-Parameter oder TK_KURS_STANDARD).
-  const TK_POOL_FASSUNG="3a";
+  const TK_POOL_FASSUNG="3c";
   const TK_POOL_WERTE=Object.freeze(["will","determination","charisma","intelligence","awareness","torment","stamina","dexterity","health","speed"]);
   const TK_NORM=Object.freeze({unten:5,oben:90,min:0.25,max:0.90});
   const TK_WEG=Object.freeze({minS:32,spanneS:3,meter:170,werte:Object.freeze({speed:60,stamina:30,dexterity:10})});
@@ -72260,13 +72260,26 @@
   const TK_O02=Object.freeze({lockS:1.5,pauseS:3.0,treffS:7,treffNerven:15,deckungM:2,laufMS:6,deckungS:0.8,streifS:3,streifNerven:5,
     reaktion:Object.freeze({basis:0.6,spanne:1.6,jitter:0.3,nerven:0.3}),werte:Object.freeze({awareness:50,speed:25,dexterity:25}),flugS:0.4,deckungMinE:0.35});
   const TK_O03=Object.freeze({bruecke:Object.freeze({werte:Object.freeze({dexterity:50,will:50}),minS:4,spanneS:10,fehlS:4,fehlNerven:8,pBasis:0.45,pE:0.5,laengeM:7.35,kappenM:2.0,kappenSchwelle:0.5}),
-    tueren:Object.freeze({werte:Object.freeze({intelligence:55,awareness:45}),lesenS:3,lesenWissenS:1,gehenS:1,spanneS:7,pappeS:1.5,pappeNerven:3,wandS:3,wandNerven:8,pBasis:0.25,pE:0.7}),
+    tueren:Object.freeze({werte:Object.freeze({intelligence:55,awareness:45}),lesenS:3,lesenWissenS:1,gehenS:1,spanneS:7,pappeS:1.5,pappeNerven:3,wandS:3,wandNerven:8,pBasis:0.25,pE:0.7,tuerLueckeS:1.3}),
     schlamm:Object.freeze({werte:Object.freeze({determination:45,stamina:30,health:25}),minS:5,spanneS:9})});
   const TK_O04=Object.freeze({alleinMin:3,alleinSpanne:12,leiterMin:2,leiterSpanne:2,seilMin:2.5,seilSpanne:3,fensterS:1.2,hochziehS:2,umstossS:3,umstossNerven:8,
     umstossSchwelle:0.5,anlaeufe:3,leiterM:1.0});
   // Der Kurs: Reihenfolge und Lage (Streckenanteil 0..1) der Stationen; Wege sind die fuenf Stuecke dazwischen (Anteile an der Weg-Zeit).
   const TK_KURS_STANDARD=Object.freeze([Object.freeze({id:"O01",pos:0.17}),Object.freeze({id:"O03",pos:0.45}),Object.freeze({id:"O02",pos:0.65}),Object.freeze({id:"O04",pos:0.84})]);
-  const TK_WEG_ANTEILE=Object.freeze([0.22,0.24,0.22,0.20,0.12]);
+  // Anteile der fuenf Wegstuecke an der Weg-Zeit: nach den Laengen der Wegstuecke der Iso-Welt (Start bis Fegearm, Fegearm bis Gabelung, Gabelung bis Kanone, Kanone bis Mauer, Mauer bis Ziel),
+  // damit das Tempo auf allen Stuecken etwa gleich ist (Scheibe 3c; vorher 0,22 0,24 0,22 0,20 0,12 ohne Bezug zur Strecke).
+  const TK_WEG_ANTEILE=Object.freeze([0.18,0.28,0.18,0.17,0.19]);
+  // GEOMETRIE, die Bild und Rechnung teilen (Scheibe 3c): Maße in Metern auf der Iso-Welt (TKI_KURS 61-15, TKI_FEG 61-16). Die Rechnung kennt Ort und Zeit der Ereignisse, das Bild (61-18) spielt sie ab.
+  const TK_GEO=Object.freeze({
+    feg:Object.freeze({queueM:2.0,lueckeS:0.9,laufMS:5.0,querMin:2.9,querMax:4.3,querF:0.7,erholS:2.1,v2:5.2,wurfAussen:1.7,wurfZurueck:0.5,exitDx:3.5,exitDy:2.2,schubsM:1.2,schubsVorS:0.6,schubsNachS:0.15}),
+    bruecke:Object.freeze({wegM:9.6,spaltenAbstand:0.9,zufallLaufS:1.8,zufallFallM:3.0,kappenMin:0.7,kappenMax:1.35,kappenVorS:0.15,wadeMS:2.8,tauchS:0.8}),
+    kanone:Object.freeze({x0:73,x1:79,reihe:40,abstandY:1.0,deckungMinDx:0.2,deckungMaxDx:1.4,deckungMaxM:1.55}),
+    mauer:Object.freeze({bahnen:3,nachlaufS:0.4})
+  });
+  // Bahn des Fegearms: Einlass x = sx, Ausgang hinter dem Arm; N liegt bei y = Nabe - 3,6, S bei Nabe + 3,6
+  function tkPoolFegBahn(b){ const F=TKI_FEG, G=TK_GEO.feg, dir=b==="N"?-1:1, y=F.nabe[1]+dir*F.bahn, pts=[[F.sx,y],[F.ex,y],[F.ex+G.exitDx,F.nabe[1]+dir*G.exitDy]], P=tkiPfad(pts); return {b,y,dir,pts,L:P.L,P}; }
+  // Rueckwurf nach dem Treffer: aus der Mitte heraus (vom Arm weg), ein Stueck gegen die Laufrichtung
+  function tkPoolFegWurf(p){ const h=TKI_FEG.nabe, G=TK_GEO.feg, dx=p[0]-h[0], dy=p[1]-h[1], l=Math.hypot(dx,dy)||1; return [p[0]+dx/l*G.wurfAussen-G.wurfZurueck,p[1]+dy/l*G.wurfAussen]; }
 
   // ---------- Zufall und kleine Hilfen (nur aus der Saat, kein globales rr()) ----------
   function tkPoolHash(text){ let h=2166136261>>>0; const s=String(text);
@@ -72305,102 +72318,142 @@
   // Jede Station: gruppe(ctx, recs) bearbeitet ALLE Laeufer der Welle an dieser Station (recs in Ankunftsreihenfolge, rec.t = Ankunft)
   // und ruft je Laeufer ctx.buche(rec, id, {basis, strafe, wartet, hilfe, versuche, nerven, weg}); danach steht rec.t auf dem Austritt.
   const TK_STATION_REGELN={
-    // ---- O01 Fegearm: Takt 3,6 s; rennen (gefegt, wenn der Arm gefaehrlich steht) oder den Takt lesen und warten ----
+    // ---- O01 Fegearm: eine Wahrheit fuer Bild und Rechnung (Scheibe 3c). Zwei Bahnen vor dem Balken; der Durchgang wird mit tkiFegDurchgang (61-16, Tabelle TKI_FEG nach Zeit)
+    //      gerechnet: wer auf dem Weg den Balken beruehrt, ist gefegt (erste Beruehrung = Ort und Zeit des Treffers), wer im freien Fenster geht, kommt durch. Rennen oder Lesen entscheidet die Neigung.
+    //      Eine Bahn laesst die Laeufer nacheinander ein (Mindestluecke 0,9 s am Einlass und am Ausgang, keine Ueberholung). Station = Aufstellung in der Schlange bis zum Ausgang hinter dem Arm.
     O01:{id:"O01",
       gruppe(ctx,recs){
-        const C=TK_O01, P=C.takt, D=C.gefahr*P, n=recs.length;
-        const ph=(t)=>((t%P)+P)%P;
-        const frei=(t)=>{ const f=ph(t); return f>=D?t:t+(D-f); };
-        const plan=recs.map((r,i)=>{
-          const E=ctx.E(r,"O01"), z=ctx.strom(r,"O01"), nm=ctx.nervenMalus(r), nz=r.l.pers, lh=ctx.lageHinten(i,n);
+        const C=TK_O01, G=TK_GEO.feg, n=recs.length, F=TKI_FEG;
+        const bahn={N:tkPoolFegBahn("N"),S:tkPoolFegBahn("S")}, plan=[];
+        const inBahn=(b)=>plan.filter(q=>q.lane===b);
+        const slotVon=(b,t)=>inBahn(b).filter(q=>q.tin>t).length;
+        const letzterEinlass=(b,ohne)=>inBahn(b).filter(q=>q!==ohne).reduce((m,q)=>Math.max(m,q.tin+G.lueckeS),0);
+        const ausgangOk=(b,tout,ohne)=>inBahn(b).filter(q=>q!==ohne).every(q=>Math.abs(tout-q.tout)>=G.lueckeS-1e-9&&(q.tout2==null||Math.abs(tout-q.tout2)>=G.lueckeS-1e-9));
+        // fruehester Einlass ab tMin: freie Bahn (nur wenn frei) und Mindestluecke am Ausgang
+        const einlass=(b,tMin,vC,tQ,frei,ohne)=>{ let t=Math.max(tMin,letzterEinlass(b,ohne));
+          for(let k=0;k<1000;k++,t+=0.04){ if(!ausgangOk(b,t+tQ,ohne))continue; if(frei&&!tkiFegDurchgang(bahn[b].pts,vC,t,bahn[b].P).frei)continue; return t; }
+          return t; };
+        // Durchgang gerechnet: Treffer? dann Rueckwurf, Erholung und zweiter Durchgang im freien Fenster
+        const durchfuehren=(p)=>{
+          const P=bahn[p.lane], d=tkiFegDurchgang(P.pts,p.vC,p.tin,P.P);
+          p.tout=p.tin+p.tQ; p.treffer=null; p.tin2=null; p.tout2=null; p.hitStrafe=0; p.wurf=null; p.pts2=null; p.bis=p.tout;
+          if(!d.treffer)return;
+          const h=d.treffer, pt=tkPoolFegWurf(h.p), pts2=[pt,[pt[0]+0.6,P.y],[F.ex,P.y],P.pts[2]], P2=tkiPfad(pts2), dur2=P2.L/G.v2;
+          let t2=h.t+G.erholS;
+          for(let k=0;k<1000;k++,t2+=0.04){ if(!ausgangOk(p.lane,t2+dur2,p))continue; if(!tkiFegDurchgang(pts2,G.v2,t2,P2).frei)continue; break; }
+          p.treffer={t:h.t,p:h.p,d:h.d,s:h.s}; p.wurf=pt; p.pts2=pts2; p.tin2=t2; p.tout2=t2+dur2; p.bis=t2+dur2; p.hitStrafe=p.bis-p.tout;
+        };
+        for(let i=0;i<n;i++){
+          const r=recs[i], E=ctx.E(r,"O01"), z=ctx.strom(r,"O01"), nm=ctx.nervenMalus(r), nz=r.l.pers, lh=ctx.lageHinten(i,n);
+          const basis=ctx.basis("O01",E), tQ=Math.min(basis,Math.max(G.querMin,Math.min(G.querMax,G.querF*basis))), pre=basis-tQ;
           const nutzen=0.55*nz.mut+0.35*lh+0.25*(1-nz.geduld)-0.6-0.4*(E-0.5)+(z()-0.5)*0.3;
-          const p={r,i,E,rennt:nutzen>0,basis:ctx.basis("O01",E),z,lh,wartet:0,strafe:0,nerven:0,versuche:1,weg:"",ev:[],gepusht:false,pusher:false,fenster:r.t};
-          if(p.rennt){
-            p.weg="rennen";
-            if(ph(r.t)<D)ctx.gefegt(p,r.t);
-          }else{
-            p.weg="warten"; p.fenster=frei(r.t);
-            if(p.fenster>r.t){
-              const falschGelesen=z()<C.fehlLesen*(1-E)+nm*0.5;
-              if(falschGelesen){ p.wartet=Math.max(0,p.fenster-C.vorlaufS-r.t); ctx.gefegt(p,r.t+p.wartet); p.weg="warten, falsch gelesen"; }
-              else p.wartet=p.fenster-r.t;
-            }
-          }
-          return p;
-        });
-        // Schubsen: wer dicht hinter einem Zoegerer ankommt, solange der Arm noch gefaehrlich steht, und dazu neigt
-        for(const Z of plan){
-          if(Z.rennt||Z.strafe>0||Z.wartet<=0||Z.gepusht)continue;
-          for(let j=Z.i+1;j<plan.length;j++){
-            const S=plan[j], dt=S.r.t-Z.r.t;
-            if(dt>C.fensterS)break;
-            if(S.pusher||S.r.t>=Z.fenster)continue;
-            const nz=S.r.l.pers, zz=ctx.strom(S.r,"O01-schubs");
-            const wille=nz.aggression*(1-nz.fairness)+0.25*S.lh+(zz()-0.5)*0.2;
+          const p={r,i,E,basis,tQ,pre,rennt:nutzen>0,von:r.t,lane:null,slot:0,vC:0,tin:0,tout:0,wartet:0,sBonus:0,weg:"",gepusht:false,pusher:null,falsch:false,
+            treffer:null,wurf:null,pts2:null,tin2:null,tout2:null,hitStrafe:0,bis:0,tPush:null,gelb:false};
+          // Schubsen: ein Zoegerer steht an der Linie, ich komme dicht dahinter an, der Arm ist noch gefaehrlich fuer ihn und ich neige dazu
+          let ziel=null;
+          for(const Z of plan){
+            if(Z.rennt||Z.gepusht||Z.pusher||Z.treffer||Z.slot!==0||Z.wartet<=0)continue;
+            const dt=r.t-Z.von; if(dt<0||dt>C.fensterS)continue;
+            if(Z.tin!==Math.max(...inBahn(Z.lane).map(q=>q.tin)))continue;
+            const zz=ctx.strom(r,"O01-schubs"), wille=nz.aggression*(1-nz.fairness)+0.25*lh+(zz()-0.5)*0.2;
             if(wille<=C.schubsSchwelle)continue;
-            S.pusher=true; Z.gepusht=true;
-            const abstand=Math.min(1.4,C.schubsAbstandM[0]+C.schubsAbstandM[1]*dt);
-            Z.wartet=S.r.t-Z.r.t; Z.weg="geschubst";
-            S.strafe+=C.schubsS;
-            ctx.ereignis({t:S.r.t,station:"O01",art:"schubs",akteur:S.r.l.id,ziel:Z.r.l.id,abstand_m:tkPoolRunde(abstand,2)});
-            ctx.gefegt(Z,S.r.t+C.wirkungS+0.1);
-            if(zz()<0.3+0.5*(1-nz.fairness)){ ctx.ereignis({t:S.r.t+0.1,station:"O01",art:"gelb",akteur:S.r.l.id,ziel:Z.r.l.id,abstand_m:tkPoolRunde(abstand,2)}); S.r.gelb++; }
-            break;
+            const tPush=r.t+G.schubsVorS, tinN=tPush+G.schubsNachS;
+            if(tinN>=Z.tin||tinN<Z.von+Z.pre||tinN<letzterEinlass(Z.lane,Z))continue;
+            const PZ=bahn[Z.lane], alt=Z.tin; Z.tin=tinN;
+            if(!ausgangOk(Z.lane,tinN+Z.tQ,Z)||!tkiFegDurchgang(PZ.pts,Z.vC,tinN,PZ.P).treffer){ Z.tin=alt; continue; }
+            ziel={Z,tPush,tinN,zz}; break;
           }
+          if(ziel){
+            const Z=ziel.Z; Z.gepusht=true; Z.weg="geschubst"; Z.wartet=Z.tin-Z.von-Z.pre; Z.tPush=ziel.tPush; durchfuehren(Z);
+            p.pusher=Z; p.lane=Z.lane; p.tPush=ziel.tPush; p.sBonus=C.schubsS; p.opferId=Z.r.l.id; Z.schubserId=r.l.id;
+            ctx.ereignis({t:ziel.tPush,station:"O01",art:"schubs",akteur:r.l.id,ziel:Z.r.l.id,abstand_m:G.schubsM});
+            if(ziel.zz()<0.3+0.5*(1-nz.fairness)){ p.gelb=true; ctx.ereignis({t:ziel.tPush+0.1,station:"O01",art:"gelb",akteur:r.l.id,ziel:Z.r.l.id,abstand_m:G.schubsM}); r.gelb++; }
+          }
+          // Bahn und Einlass
+          const kandidat=(b)=>{ const P=bahn[b], vC=P.L/tQ, slot=slotVon(b,r.t), runup=slot*G.queueM/G.laufMS;
+            const tMin=Math.max(r.t+pre+p.sBonus,r.t+runup+p.sBonus);
+            let tin, weg="rennen", falsch=false;
+            if(p.rennt){ tin=einlass(b,tMin,vC,tQ,false); }
+            else{
+              const tw=einlass(b,tMin,vC,tQ,true);
+              if(tw>tMin+1e-6&&z()<C.fehlLesen*(1-E)+nm*0.5){ falsch=true; tin=einlass(b,Math.max(tMin,tw-C.vorlaufS),vC,tQ,false); weg="warten, falsch gelesen"; }
+              else{ tin=tw; weg=tin>tMin+1e-6?"warten":"rennen"; }
+            }
+            return {b,P,vC,slot,tin,weg,falsch}; };
+          let k=null;
+          if(p.pusher){ k=kandidat(p.lane); } else { const kn=kandidat("N"), ks=kandidat("S"); k=ks.tin<kn.tin-1e-9?ks:kn; }
+          p.lane=k.b; p.slot=k.slot; p.vC=k.vC; p.tin=k.tin; p.falsch=k.falsch; p.weg=p.pusher&&k.weg==="rennen"?"rennen":k.weg;
+          p.wartet=p.tin-p.von-p.pre-p.sBonus;
+          durchfuehren(p); plan.push(p);
+          if(p.treffer){ p.nerven=-C.treffNerven; p.versuche=2; r.gefegt=(r.gefegt||0)+1; ctx.ereignis({t:p.treffer.t,station:"O01",art:"gefegt",akteur:"O01",ziel:r.l.id}); }
         }
-        for(const p of plan)ctx.buche(p.r,"O01",{basis:p.basis,strafe:p.strafe,wartet:p.wartet,versuche:p.versuche,nerven:p.nerven,weg:p.weg});
+        // Zoegerer, der gepusht wurde, hat sein Ereignis erst nach dem Schubs: die Rechnung traegt es in durchfuehren() ein; hier nur Treffer der Gepushten nachtragen
+        for(const p of plan){
+          if(p.gepusht&&p.treffer&&!p.nerven){ p.nerven=-C.treffNerven; p.versuche=2; p.r.gefegt=(p.r.gefegt||0)+1; ctx.ereignis({t:p.treffer.t,station:"O01",art:"gefegt",akteur:"O01",ziel:p.r.l.id}); }
+        }
+        for(const p of plan){
+          const P=bahn[p.lane];
+          ctx.buche(p.r,"O01",{basis:p.basis,strafe:p.hitStrafe+p.sBonus,wartet:p.wartet,versuche:p.versuche,nerven:p.nerven,weg:p.weg,
+            info:{lane:p.lane,slot:p.slot,tin:p.tin,tQ:p.tQ,vC:p.vC,pre:p.pre,pts:P.pts,laneY:P.y,treffer:p.treffer,wurf:p.wurf,pts2:p.pts2,tin2:p.tin2,v2:G.v2,tout:p.tout,bis:p.bis,
+              gepusht:p.gepusht,tPush:p.tPush,schubser:p.schubserId||null,opfer:p.opferId||null,sBonus:p.sBonus}});
+        }
       }},
 
-    // ---- O02 Kanone: nur zweite Streckenhaelfte; zielt auf den Fuehrenden der Welle, nie zweimal dieselbe Figur in Folge ----
+    // ---- O02 Kanone: Zone x0..x1 (10 m) mit einer Reihe je Laeufer (Ankunftsfolge, Abstand 1 m); jeder geht gleichmaessig in seiner Basiszeit durch. Der Ring rastet nach 1,5 s auf den Fuehrenden ein,
+    //      der Einschlag liegt dort, wo dieser Laeufer zur Zeit des Einschlags steht (Treffer) oder er ist ausgewichen (seitlich aus dem Ring). Hintermaenner dicht dahinter: Deckung oder Streifschuss.
     O02:{id:"O02",
       gruppe(ctx,recs){
-        const C=TK_O02;
-        const P=recs.map(r=>{ const E=ctx.E(r,"O02"), Ea=tkPoolEignung(r.werte,C.werte); const basis=ctx.basis("O02",E);
-          return {r,E,Ea,basis,aus:r.t+basis,strafe:0,nerven:0,weg:"frei",versuche:1,gedeckt:false}; });
-        let tr=P[0].r.t, letzter=null;
+        const C=TK_O02, G=TK_GEO.kanone, Lz=G.x1-G.x0, n=recs.length;
+        const P=recs.map((r,k)=>{ const E=ctx.E(r,"O02"), Ea=tkPoolEignung(r.werte,C.werte), basis=ctx.basis("O02",E);
+          return {r,k,E,Ea,basis,von:r.t,aus:r.t+basis,row:tkPoolRunde(G.reihe+(k-(n-1)/2)*G.abstandY,3),strafe:0,nerven:0,weg:"frei",versuche:1,gezielt:false,gedeckt:false,pausen:[],aufschlag:null,tE:null}; });
+        const xAt=(p,t)=>t<=p.von?G.x0:(t>=p.von+p.basis?G.x1:G.x0+Lz*(t-p.von)/p.basis);
+        let tr=P[0].von;
         for(let wache=0;wache<40;wache++){
-          const tl=tr+C.lockS;
-          const kand=P.filter(p=>p.r.t<=tl&&p.aus>tl&&p!==letzter);
+          const tl=tr+C.lockS, tE=tl+C.flugS;
+          const kand=P.filter(p=>!p.gezielt&&!p.pausen.length&&p.von<=tl&&p.aus>tE+0.2);
           if(!kand.length){
-            const naechste=P.find(p=>p.r.t>tl);
-            if(!naechste)break;
-            tr=naechste.r.t; continue;
+            const nx=P.find(p=>!p.gezielt&&p.von>tl);
+            if(!nx)break;
+            tr=nx.von; continue;
           }
-          const ziel=kand[0];
-          const z=ctx.strom(ziel.r,"O02-schuss"+wache);
+          const ziel=kand[0], xi=xAt(ziel,tE), z=ctx.strom(ziel.r,"O02-schuss"+wache);
           const reakt=C.reaktion.basis+C.reaktion.spanne*(1-ziel.Ea)+C.reaktion.nerven*(1-ziel.r.nerven/TK_ABLAUF.nervenStart)+(z()-0.5)*2*C.reaktion.jitter;
-          const tE=tl+C.flugS;
-          if(reakt<C.lockS){ ziel.weg="ausgewichen"; ctx.ereignis({t:tE,station:"O02",art:"ausgewichen",akteur:"O02",ziel:ziel.r.l.id}); }
+          const treffer=reakt>=C.lockS;
+          ziel.gezielt=true; ziel.tE=tE; ziel.aufschlag=[tkPoolRunde(xi,3),ziel.row]; ziel.tLock=tl; ziel.tRing0=tr;
+          if(!treffer){ ziel.weg="ausgewichen"; ctx.ereignis({t:tE,station:"O02",art:"ausgewichen",akteur:"O02",ziel:ziel.r.l.id}); }
           else{
-            ziel.strafe+=C.treffS; ziel.nerven-=C.treffNerven; ziel.versuche=2; ziel.weg="getroffen";
+            ziel.strafe+=C.treffS; ziel.aus+=C.treffS; ziel.nerven-=C.treffNerven; ziel.versuche=2; ziel.weg="getroffen"; ziel.pausen.push({t:tE,dur:C.treffS,art:"treffer"});
             ctx.ereignis({t:tE,station:"O02",art:"einschlag",akteur:"O02",ziel:ziel.r.l.id});
             ziel.r.getroffen++;
           }
-          // Hintermaenner dicht hinter dem Ziel (hoechstens 2 m, Ankunftsabstand mal Lauftempo): Deckung nehmen oder Streifschuss
+          // Hintermaenner dicht hinter dem Ziel (Abstand zum Einschlag hoechstens 1,95 m, wie die Figuren in den Reihen stehen): Deckung oder Streifschuss, je einmal
           for(const q of P){
-            if(q===ziel||q.gedeckt||q.aus<=tl)continue;
-            const dt=q.r.t-ziel.r.t, dm=dt*C.laufMS;
-            if(dt<=0||dm>C.deckungM)continue;
+            if(q===ziel||q.gedeckt||q.pausen.length||!(q.von<=tE&&q.aus>tE+0.2))continue;
+            const dx=xi-xAt(q,tE), dy=Math.abs(q.row-ziel.row), dm=Math.hypot(dx,dy);
+            if(dx<G.deckungMinDx||dx>G.deckungMaxDx||dm>G.deckungMaxM)continue;
             q.gedeckt=true;
-            if(q.Ea>=C.deckungMinE){ q.strafe+=C.deckungS; if(q.weg==="frei")q.weg="gedeckt"; ctx.ereignis({t:tE,station:"O02",art:"deckung",akteur:q.r.l.id,ziel:ziel.r.l.id,abstand_m:tkPoolRunde(dm,2)}); }
-            else{ q.strafe+=C.streifS; q.nerven-=C.streifNerven; if(q.weg==="frei")q.weg="gestreift"; ctx.ereignis({t:tE,station:"O02",art:"streifschuss",akteur:"O02",ziel:q.r.l.id,abstand_m:tkPoolRunde(dm,2)}); }
+            if(q.Ea>=C.deckungMinE){ q.strafe+=C.deckungS; q.aus+=C.deckungS; q.pausen.push({t:tE-0.1,dur:C.deckungS,art:"deckung"}); if(q.weg==="frei")q.weg="gedeckt"; ctx.ereignis({t:tE,station:"O02",art:"deckung",akteur:q.r.l.id,ziel:treffer?ziel.r.l.id:"O02",abstand_m:tkPoolRunde(dm,2)}); }
+            else{ q.strafe+=C.streifS; q.aus+=C.streifS; q.nerven-=C.streifNerven; q.pausen.push({t:tE,dur:C.streifS,art:"streifschuss"}); if(q.weg==="frei")q.weg="gestreift"; ctx.ereignis({t:tE,station:"O02",art:"streifschuss",akteur:"O02",ziel:q.r.l.id,abstand_m:tkPoolRunde(dm,2)}); }
           }
-          ctx.zustand("O02",()=>({schuesse:[]})).schuesse.push({t:tE,ziel:ziel.r.l.id,treffer:reakt>=C.lockS});
-          letzter=ziel; tr=tl+C.pauseS;
+          ctx.zustand("O02",()=>({schuesse:[]})).schuesse.push({t:tE,tLock:tl,tRing0:tr,ziel:ziel.r.l.id,treffer,aufschlag:ziel.aufschlag});
+          tr=tl+C.pauseS;
         }
-        for(const p of P)ctx.buche(p.r,"O02",{basis:p.basis,strafe:p.strafe,wartet:0,versuche:p.versuche,nerven:p.nerven,weg:p.weg});
+        for(const p of P)ctx.buche(p.r,"O02",{basis:p.basis,strafe:p.strafe,wartet:0,versuche:p.versuche,nerven:p.nerven,weg:p.weg,
+          info:{row:p.row,x0:G.x0,x1:G.x1,pausen:p.pausen,aufschlag:p.aufschlag,tE:p.tE,gezielt:p.gezielt,ausweichen:p.gezielt&&p.weg==="ausgewichen",tLock:p.tLock,tRing0:p.tRing0}});
       }},
 
     // ---- O03 Gabelung: Bruecke (Dexterity, Will), Tuerenwand (Intelligence, Awareness), Schlammpfad (Determination, Stamina, Health) ----
+    //      Bruecke: zwei Spalten (je eine Figur), wer keine freie Spalte hat, wartet am Ufer; Fehlversuch = Sturz an einer Stelle der Bruecke zu einer Zeit, Wasser, zurueck ans Anfangsufer, von vorn;
+    //      das Halteseil kappt nur, wer die Bruecke am Nordende verlaesst, und nur, wenn der Verfolger in der anderen Spalte 0,7 bis 1,35 m vor dem Ende ist (hoechstens ein Mal je Welle).
+    //      Tueren: Lesen 3 s (1 s mit Wissen) vor der ersten Tuer, danach je Versuch ein Kontakt an einer Tuer (Wand 3 s, Pappe 1,5 s, echt frei).
     O03:{id:"O03",
       gruppe(ctx,recs){
-        const C=TK_O03, n=recs.length;
-        const z=ctx.zustand("O03",()=>({tueren:tkPoolMischen(["echt","pappe","wand"],ctx.strom(null,"O03-tueren")),bekannt:[],bruecke:[],gewaehlt:[]}));
+        const C=TK_O03, B=C.bruecke, GB=TK_GEO.bruecke, n=recs.length;
+        const z=ctx.zustand("O03",()=>({tueren:tkPoolMischen(["echt","pappe","wand"],ctx.strom(null,"O03-tueren")),bekannt:[],bruecke:[],spalten:[0,0],gewaehlt:[],seilGekappt:false,kontakte:[[],[],[]]}));
         for(let i=0;i<n;i++){
           const r=recs[i], nz=r.l.pers, lh=ctx.lageHinten(i,n), nm=ctx.nervenMalus(r), zj=ctx.strom(r,"O03-wahl");
-          const Eb=tkPoolEignung(r.werte,C.bruecke.werte), Et=tkPoolEignung(r.werte,C.tueren.werte), Es=tkPoolEignung(r.werte,C.schlamm.werte);
+          const Eb=tkPoolEignung(r.werte,B.werte), Et=tkPoolEignung(r.werte,C.tueren.werte), Es=tkPoolEignung(r.werte,C.schlamm.werte);
           const wissen=z.bekannt.filter(b=>b.t<=r.t), echtBekannt=wissen.some(b=>b.art==="echt");
-          // Weg-Wahl: Nutzen = Lage x Neigung + Beziehung - Risiko, dazu die Passung der Werte (jede Figur liegt einem Weg mehr)
           const nutzen={
             bruecke:1.2*Eb+0.6*nz.mut*(0.5+lh)-0.55*(1-Eb)+0.1,
             tueren:1.2*Et+0.3*nz.geduld+(wissen.length?0.3+0.15*wissen.length:0)+(echtBekannt?0.4:0)-0.3*(1-Et)-(wissen.length?0:0.1),
@@ -72409,103 +72462,131 @@
           let weg="schlamm", best=-1e9;
           for(const w of ["bruecke","tueren","schlamm"]){ const v=nutzen[w]+ctx.beziehung(r.l,null)+(zj()-0.5)*0.2; if(v>best){ best=v; weg=w; } }
           z.gewaehlt.push({id:r.l.id,weg,t:r.t});
-          let basis=0, strafe=0, nerven=0, versuche=1, wegText=weg;
+          let basis=0, strafe=0, wartet=0, nerven=0, versuche=1, wegText=weg, info={weg};
           if(weg==="schlamm"){ basis=C.schlamm.minS+C.schlamm.spanneS*(1-Es); }
           else if(weg==="bruecke"){
-            const B=C.bruecke, zb=ctx.strom(r,"O03-bruecke"); basis=B.minS+B.spanneS*(1-Eb);
-            // Halteseil kappen: wer die Bruecke gerade verlaesst, schickt einen Verfolger in den letzten 2 m ins Wasser (nur im ersten Versuch)
-            let gekappt=false;
-            for(const s of z.bruecke){
-              if(s.gekappt)continue;
-              const ab=B.laengeM*(1-(s.ende-r.t)/basis);
-              if(s.ende<r.t||s.ende>r.t+basis||ab>B.kappenM)continue;
+            const zb=ctx.strom(r,"O03-bruecke"); basis=B.minS+B.spanneS*(1-Eb);
+            const spalte=Math.max(r.t,z.spalten[1])<Math.max(r.t,z.spalten[0])-1e-9?1:0, start=Math.max(r.t,z.spalten[spalte]); wartet=start-r.t;
+            const platz=z.bruecke.filter(s=>s.start>r.t).length;
+            const v0=GB.wegM/basis;                                   // Gehtempo auf der Bruecke (m/s), gleichmaessig vom Anfangs- zum Endufer
+            // Halteseil: ein Laeufer in der anderen Spalte verlaesst die Bruecke gerade, ich bin kurz vor dem Ende
+            let schnitt=null;
+            if(!z.seilGekappt)for(const s of z.bruecke){
+              if(s.spalte===spalte)continue;
+              const tK=s.ende-GB.kappenVorS; if(tK<=start+0.2||tK>=start+basis)continue;
+              const rest=GB.wegM*(1-(tK-start)/basis); if(rest<GB.kappenMin||rest>GB.kappenMax)continue;
               const sz=ctx.strom(s.rec,"O03-kappen-"+r.l.id), sn=s.rec.l.pers;
               if(sn.aggression*(1-sn.fairness)+(sz()-0.5)*0.2<=B.kappenSchwelle)continue;
-              s.gekappt=true; gekappt=true;
-              ctx.ereignis({t:s.ende,station:"O03",art:"seil_gekappt",akteur:s.rec.l.id,ziel:r.l.id,abstand_m:tkPoolRunde(Math.max(0,ab),2)});
-              if(sz()<0.3+0.5*(1-sn.fairness)){ ctx.ereignis({t:s.ende+0.1,station:"O03",art:"gelb",akteur:s.rec.l.id,ziel:r.l.id,abstand_m:tkPoolRunde(Math.max(0,ab),2)}); s.rec.gelb++; }
-              break;
+              schnitt={s,tK,rest,sz}; break;
             }
-            let tv=r.t;
+            let tv=start; const att=[];
             for(let v=1;v<=TK_ABLAUF.versucheMax;v++){
               versuche=v;
+              if(v===1&&schnitt){
+                const wade=GB.tauchS+(GB.wegM-schnitt.rest)/GB.wadeMS+0.4, dur=(schnitt.tK-tv)+wade;
+                att.push({t0:tv,tFall:schnitt.tK,rest:schnitt.rest,art:"seil",wade,dur,v:v0});
+                strafe+=dur; nerven-=B.fehlNerven; z.seilGekappt=true; schnitt.s.gekappt=true;
+                const ab=tkPoolRunde(Math.hypot(GB.spaltenAbstand,schnitt.rest),2), sa=schnitt.s.rec.l.id;
+                ctx.ereignis({t:schnitt.tK,station:"O03",art:"seil_gekappt",akteur:sa,ziel:r.l.id,abstand_m:ab});
+                if(schnitt.sz()<0.3+0.5*(1-schnitt.s.rec.l.pers.fairness)){ ctx.ereignis({t:schnitt.tK+0.1,station:"O03",art:"gelb",akteur:sa,ziel:r.l.id,abstand_m:ab}); schnitt.s.rec.gelb++; }
+                ctx.ereignis({t:schnitt.tK+0.05,station:"O03",art:"bruecke_sturz",akteur:"seil",ziel:r.l.id});
+                tv+=dur; continue;
+              }
               const p=Math.min(0.98,tkPoolKlemme(B.pBasis+B.pE*Eb-0.1*(1-r.nerven/TK_ABLAUF.nervenStart),0.2,0.95)+TK_ABLAUF.lernen*(v-1));
-              const faellt=(v===1&&gekappt)||(v<TK_ABLAUF.versucheMax&&zb()>=p);
-              if(!faellt)break;
+              const faellt=v<TK_ABLAUF.versucheMax&&zb()>=p;
+              if(!faellt){ att.push({t0:tv,tFall:null,v:v0}); break; }
               strafe+=B.fehlS; nerven-=B.fehlNerven;
-              ctx.ereignis({t:tv+basis*0.5,station:"O03",art:"bruecke_sturz",akteur:(v===1&&gekappt)?"seil":"bruecke",ziel:r.l.id});
+              att.push({t0:tv,tFall:tv+GB.zufallLaufS,rest:GB.wegM-GB.zufallFallM,art:"zufall",wade:B.fehlS-GB.zufallLaufS,dur:B.fehlS,v:v0});
+              ctx.ereignis({t:tv+GB.zufallLaufS,station:"O03",art:"bruecke_sturz",akteur:"bruecke",ziel:r.l.id});
               tv+=B.fehlS;
             }
-            z.bruecke.push({rec:r,ende:r.t+basis+strafe,gekappt:false});
+            const ende=tv+basis; z.spalten[spalte]=ende; z.bruecke.push({rec:r,ende,spalte,start});
             if(versuche>1)wegText="bruecke, von vorn";
+            info={weg:"bruecke",spalte,platz,start,ende,basis,v:v0,versuche:att};
           }else{
             const T=C.tueren, zt=ctx.strom(r,"O03-tueren");
-            const lesen=echtBekannt?T.lesenWissenS:T.lesenS; basis=lesen+T.gehenS+T.spanneS*(1-Et);
-            const tSel=r.t+lesen; let kand=[0,1,2].filter(d=>!z.bekannt.some(b=>b.tuer===d&&b.t<=tSel&&b.art==="wand"));
-            const pL=tkPoolKlemme(T.pBasis+T.pE*Et-nm,0.2,0.95); let tv=tSel;
+            const lesen=echtBekannt?T.lesenWissenS:T.lesenS, frei=T.gehenS+T.spanneS*(1-Et); basis=lesen+frei;
+            const w1=Math.min(0.45*frei,1.4), tSel=r.t+lesen;
+            let kand=[0,1,2].filter(d=>!z.bekannt.some(b=>b.tuer===d&&b.t<=tSel&&b.art==="wand"));
+            const pL=tkPoolKlemme(T.pBasis+T.pE*Et-nm,0.2,0.95); let tD=tSel+w1; const vers=[];
+            // eine Tuer lasse nur einen zugleich durch: zwei Kontakte an derselben Tuer liegen mindestens tuerLueckeS auseinander (der Spaetere wartet davor)
+            const tuerFrei=(d,t0)=>{ let tt=t0; for(let k=0;k<60;k++){ const o=z.kontakte[d].find(x=>Math.abs(tt-x)<T.tuerLueckeS-1e-9); if(o==null)break; tt=Math.max(tt,o+T.tuerLueckeS); } return tt; };
             for(let v=1;v<=TK_ABLAUF.versucheMax;v++){
               versuche=v;
-              const echtD=z.tueren.indexOf("echt");
-              const bekEcht=z.bekannt.some(b=>b.art==="echt"&&b.t<=tSel);
+              const echtD=z.tueren.indexOf("echt"), bekEcht=z.bekannt.some(b=>b.art==="echt"&&b.t<=tSel);
               let d;
               if(bekEcht||echtD>=0&&kand.includes(echtD)&&zt()<pL)d=echtD; else d=kand.length?kand[Math.floor(zt()*kand.length)]:echtD;
               const art=z.tueren[d];
-              if(art==="echt"){ z.bekannt.push({tuer:d,art:"echt",t:tv+0.5}); break; }
-              if(art==="pappe"){ strafe+=T.pappeS; nerven-=T.pappeNerven; z.bekannt.push({tuer:d,art:"pappe",t:tv+0.5});
-                ctx.ereignis({t:tv+0.5,station:"O03",art:"tuer_pappe",akteur:"tuerenwand",ziel:r.l.id}); tv+=T.pappeS; break; }
-              strafe+=T.wandS; nerven-=T.wandNerven; z.bekannt.push({tuer:d,art:"wand",t:tv+0.5});
-              ctx.ereignis({t:tv+0.5,station:"O03",art:"tuer_wand",akteur:"tuerenwand",ziel:r.l.id}); tv+=T.wandS;
+              { const tf=tuerFrei(d,tD); if(tf>tD+1e-9){ wartet+=tf-tD; tD=tf; } z.kontakte[d].push(tD); }
+              vers.push({tuer:d,art,t:tkPoolRunde(tD,3)});
+              if(art==="echt"){ z.bekannt.push({tuer:d,art:"echt",t:tD+0.5}); ctx.ereignis({t:tD,station:"O03",art:"tuer_echt",akteur:"tuerenwand",ziel:r.l.id}); break; }
+              if(art==="pappe"){ strafe+=T.pappeS; nerven-=T.pappeNerven; z.bekannt.push({tuer:d,art:"pappe",t:tD+0.5});
+                ctx.ereignis({t:tD,station:"O03",art:"tuer_pappe",akteur:"tuerenwand",ziel:r.l.id}); break; }
+              strafe+=T.wandS; nerven-=T.wandNerven; z.bekannt.push({tuer:d,art:"wand",t:tD+0.5});
+              ctx.ereignis({t:tD,station:"O03",art:"tuer_wand",akteur:"tuerenwand",ziel:r.l.id}); tD+=T.wandS;
               kand=kand.filter(x=>x!==d);
             }
             if(echtBekannt)wegText="tueren, Wissen";
+            info={weg:"tueren",lesen,w1,frei,tSel,versuche:vers,rollen:z.tueren.slice()};
           }
-          ctx.buche(r,"O03",{basis,strafe,wartet:0,versuche,nerven,weg:wegText});
+          ctx.buche(r,"O03",{basis,strafe,wartet,versuche,nerven,weg:wegText,info});
         }
       }},
 
-    // ---- O04 Mauer: Raeuberleiter (3 s, Helfer zur selben Zeit am Fuss), Seil (4 s, nur einer), allein (9 s) ----
+    // ---- O04 Mauer: Raeuberleiter (Helfer am Fuss, Kletterer ueber ihn; beide verlassen die Zone zusammen), Seil (immer nur einer, Belegt-bis-Zeit), allein (drei Anlaeufe).
+    //      Drei Leiterbahnen plus die Seilbahn: eine Leiter oder ein Allein-Anlauf belegt eine Bahn; ist keine frei, wartet der Kletterer (Zeit in `wartet`). Wer die Leiter umstoesst, steht in der Naehe (Gelb).
     O04:{id:"O04",
       gruppe(ctx,recs){
-        const C=TK_O04, z=ctx.zustand("O04",()=>({seilBelegtBis:0,seilNutzung:[]}));
+        const C=TK_O04, GM=TK_GEO.mauer, z=ctx.zustand("O04",()=>({seilBelegtBis:0,seilNutzung:[],bahnen:Array.from({length:GM.bahnen},()=>0),seilWartende:[]}));
         const rang=new Map(recs.map((r,i)=>[r,i])), offen=recs.slice(), n=recs.length;
+        const eff=(r)=>Math.max(r.t,r.frueh||0);
         const chN=(r)=>(tkPoolNorm(r.werte.charisma)-TK_NORM.min)/(TK_NORM.max-TK_NORM.min);
         const zeiten=(r)=>{ const E=ctx.E(r,"O04"); return {E,allein:C.alleinMin+C.alleinSpanne*(1-E),leiter:C.leiterMin+C.leiterSpanne*(1-E),seil:C.seilMin+C.seilSpanne*(1-E)}; };
+        const freieBahn=(ab)=>{ let b=0; for(let c=1;c<z.bahnen.length;c++)if(Math.max(ab,z.bahnen[c])<Math.max(ab,z.bahnen[b])-1e-9)b=c; return b; };
         while(offen.length){
-          const R=offen.shift(), zr=zeiten(R);
-          // Helfer in der Naehe: wer innerhalb des Fensters am Fuss ankommt und will (Hilfsbereitschaft, Charisma des Bittenden, Lage, Beziehung)
+          const R=offen.shift(), zr=zeiten(R), tR=eff(R);
           let H=null, bestN=0;
           for(const c of offen){
-            if(c.t-R.t>C.fensterS)break;
+            if(eff(c)-tR>C.fensterS)continue;
             const zj=ctx.strom(c,"O04-hilfe-"+R.l.id);
             const nutzen=0.7*c.l.pers.hilfe+0.25*chN(R)+0.2*ctx.lageHinten(rang.get(c),n)-0.5+ctx.beziehung(c.l,R.l)+(zj()-0.5)*0.2;
             if(nutzen>bestN){ bestN=nutzen; H=c; }
           }
           if(H){
             offen.splice(offen.indexOf(H),1);
-            const bereit=Math.max(R.t,H.t); let strafeR=0, nervenR=0, versucheR=1, wegR="leiter";
-            // Leiter umstossen (Gelb): ein Dritter im Fenster, der dazu neigt
+            const b=freieBahn(Math.max(tR,eff(H))), bereit=Math.max(tR,eff(H),z.bahnen[b]);
+            let strafeR=0, nervenR=0, versucheR=1, wegR="leiter", kicker=null;
             for(const y of offen){
-              if(Math.abs(y.t-bereit)>C.fensterS)continue;
+              const ty=eff(y); if(ty>bereit-0.2||ty<bereit-C.fensterS)continue;
               const yz=ctx.strom(y,"O04-umstoss"), yn=y.l.pers;
               if(yn.aggression*(1-yn.fairness)+(yz()-0.5)*0.2<=C.umstossSchwelle)continue;
-              strafeR=C.umstossS; nervenR=-C.umstossNerven; versucheR=2; wegR="leiter, umgestossen";
-              ctx.ereignis({t:bereit+0.8,station:"O04",art:"leiter_umgestossen",akteur:y.l.id,ziel:R.l.id,abstand_m:C.leiterM});
-              ctx.ereignis({t:bereit+0.9,station:"O04",art:"gelb",akteur:y.l.id,ziel:R.l.id,abstand_m:C.leiterM}); y.gelb++;
+              strafeR=C.umstossS; nervenR=-C.umstossNerven; versucheR=2; wegR="leiter, umgestossen"; kicker=y;
+              const tU=bereit+0.8; y.frueh=Math.max(y.frueh||0,tU+1.6); y.kick={bahn:b,t:tU};
+              ctx.ereignis({t:tU,station:"O04",art:"leiter_umgestossen",akteur:y.l.id,ziel:R.l.id,abstand_m:C.leiterM});
+              ctx.ereignis({t:tU+0.1,station:"O04",art:"gelb",akteur:y.l.id,ziel:R.l.id,abstand_m:C.leiterM}); y.gelb++;
               break;
             }
             ctx.ereignis({t:bereit+0.3,station:"O04",art:"raeuberleiter",akteur:H.l.id,ziel:R.l.id,abstand_m:C.leiterM});
-            H.helfer++; z.leitern=(z.leitern||0)+1;
-            ctx.buche(R,"O04",{basis:zr.leiter,strafe:strafeR,wartet:bereit-R.t,versuche:versucheR,nerven:nervenR,weg:wegR});
-            ctx.buche(H,"O04",{basis:C.hochziehS,strafe:0,wartet:bereit-H.t,hilfe:zr.leiter,versuche:1,nerven:0,weg:"helfer"});
+            H.helfer++; z.bahnen[b]=bereit+zr.leiter+strafeR+GM.nachlaufS;
+            const dauer=zr.leiter+strafeR;
+            ctx.buche(R,"O04",{basis:zr.leiter,strafe:strafeR,wartet:bereit-R.t,versuche:versucheR,nerven:nervenR,weg:wegR,
+              info:{art:"leiter",rolle:"kletterer",bahn:b,partner:H.l.id,bereit,dauer,umgestossen:!!kicker,kicker:kicker?kicker.l.id:null,tKick:kicker?bereit+0.8:null,kick:R.kick||null}});
+            ctx.buche(H,"O04",{basis:0,strafe:0,wartet:bereit-H.t,hilfe:dauer,versuche:1,nerven:0,weg:"helfer",
+              info:{art:"leiter",rolle:"helfer",bahn:b,partner:R.l.id,bereit,dauer,umgestossen:!!kicker,tKick:kicker?bereit+0.8:null,kick:H.kick||null}});
             continue;
           }
-          // kein Helfer: Seil (immer nur einer, Belegt-bis-Zeit) oder allein, je nach Geduld
-          const start=Math.max(R.t,z.seilBelegtBis), wartSeil=start-R.t;
-          if(wartSeil+zr.seil<=zr.allein+(R.l.pers.geduld-0.5)*4){
-            z.seilBelegtBis=start+zr.seil; z.seilNutzung.push({id:R.l.id,von:start,bis:start+zr.seil});
-            ctx.ereignis({t:start,station:"O04",art:"seil",akteur:R.l.id,ziel:"seil"});
-            ctx.buche(R,"O04",{basis:zr.seil,strafe:0,wartet:wartSeil,versuche:1,nerven:0,weg:"seil"});
-          }else ctx.buche(R,"O04",{basis:zr.allein,strafe:0,wartet:0,versuche:C.anlaeufe,nerven:0,weg:"allein"});
+          // kein Helfer: Seil (immer nur einer) oder allein, je nach Geduld
+          const startS=Math.max(tR,z.seilBelegtBis), wartSeil=startS-R.t;
+          const bA=freieBahn(tR), startA=Math.max(tR,z.bahnen[bA]), wartA=startA-R.t;
+          if(wartSeil+zr.seil<=wartA+zr.allein+(R.l.pers.geduld-0.5)*4){
+            const platz=z.seilWartende.filter(s=>s.start>R.t).length;
+            z.seilBelegtBis=startS+zr.seil; z.seilNutzung.push({id:R.l.id,von:startS,bis:startS+zr.seil}); z.seilWartende.push({id:R.l.id,start:startS});
+            ctx.ereignis({t:startS,station:"O04",art:"seil",akteur:R.l.id,ziel:"seil"});
+            ctx.buche(R,"O04",{basis:zr.seil,strafe:0,wartet:wartSeil,versuche:1,nerven:0,weg:"seil",info:{art:"seil",bahn:-1,start:startS,platz,dauer:zr.seil,kick:R.kick||null}});
+          }else{
+            z.bahnen[bA]=startA+zr.allein+GM.nachlaufS;
+            ctx.buche(R,"O04",{basis:zr.allein,strafe:0,wartet:wartA,versuche:C.anlaeufe,nerven:0,weg:"allein",info:{art:"allein",bahn:bA,start:startA,dauer:zr.allein,anlaeufe:C.anlaeufe,kick:R.kick||null}});
+          }
         }
       }}
   };
@@ -72525,11 +72606,9 @@
       beziehung:(a,b)=>opt.beziehung?opt.beziehung(a,b):0,
       zustand:(id,neu)=>zustaende[id]||(zustaende[id]=neu()),
       ereignis:(e)=>{ e.t=tkPoolRunde(e.t,3); e.welle=w.id; ereignisse.push(e); },
-      gefegt:(p,t)=>{ p.strafe+=TK_O01.treffS; p.nerven-=TK_O01.treffNerven; p.versuche=2; p.r.gefegt=(p.r.gefegt||0)+1;
-        ctx.ereignis({t:t+TK_O01.wirkungS,station:"O01",art:"gefegt",akteur:"O01",ziel:p.r.l.id}); },
       buche:(r,id,b)=>{
         const basis=b.basis||0, strafe=b.strafe||0, wartet=b.wartet||0, hilfe=b.hilfe||0, von=r.t, bis=von+basis+strafe+wartet+hilfe;
-        r.stationen.push({id,von,bis,basis,strafe,wartet,hilfe,versuche:b.versuche||1,nerven:b.nerven||0,weg:b.weg||"",ereignisse:[]});
+        r.stationen.push({id,von,bis,basis,strafe,wartet,hilfe,versuche:b.versuche||1,nerven:b.nerven||0,weg:b.weg||"",ereignisse:[],info:b.info||null});
         r.nerven=Math.max(TK_ABLAUF.nervenMin,r.nerven+(b.nerven||0)); r.t=bis;
       }
     };
@@ -72585,7 +72664,7 @@
       }
       ausW.push({id:w.id,gruppe:w.gruppe,nr:w.nr,teams:w.teams,laeufer:w.laeufer.map(l=>l.id),start:tkPoolRunde(start),dauer:tkPoolRunde(dauer),ende:tkPoolRunde(start+dauer),
         platzFolge:reihe.map(r=>r.l.id),fotofinish:foto,
-        kanone:(e.zustaende.O02?e.zustaende.O02.schuesse:[]),ereignisse:null});
+        kanone:(e.zustaende.O02?e.zustaende.O02.schuesse:[]),tueren:(e.zustaende.O03?e.zustaende.O03.tueren:null),ereignisse:null});
       alleE.push(...e.ereignisse);
     }
     ausW.forEach((w,i)=>{ w.ereignisse=alleE.filter(x=>x.welle===w.id); });
@@ -72912,6 +72991,17 @@
     if(!tkiZeitplanSpeicher||tkiZeitplanSpeicher.schluessel!==schl)tkiZeitplanSpeicher={schluessel:schl,plan:tkiPlanBauen()};
     return tkiZeitplanSpeicher.plan;
   }
+  // Plan der Vorschau (Scheibe 3c): standardmaessig die RECHNUNG abspielen (61-18, tkPoolRennen aus 63-11), mit {gestellt:true} bzw. {rechnung:false} die feste Szene (61-16, Rueckfall).
+  // Je Saat ein Plan, hoechstens sechs gemerkt; die Antwort der Sonde nennt quelle.
+  const tkiAnzeigePlaene=new Map();
+  function tkiAnzeigePlan(opt){
+    const o=opt||{}, gest=(o.gestellt===true)||(o.rechnung===false);
+    if(gest)return tkiZeitplan();
+    const saat=Number.isFinite(o.saat)?(o.saat|0):7, schl="rechnung-"+saat;
+    let p=tkiAnzeigePlaene.get(schl);
+    if(!p){ p=tkiRechnungPlanBauen({saat}); if(tkiAnzeigePlaene.size>=6)tkiAnzeigePlaene.delete(tkiAnzeigePlaene.keys().next().value); tkiAnzeigePlaene.set(schl,p); }
+    return p;
+  }
   // {gx,gy,z,m,dx,dy,s,lunge,sturzP}; vor dem ersten Punkt steht er in seiner Wellenbox, nach dem letzten im Auslauf
   function tkiLaeuferBei(sp,t){
     const P=sp.K;
@@ -73143,7 +73233,7 @@
     const S=new Set(), cx=tkiIsoU(kam[0],kam[1]), cy=tkiIsoV(kam[0],kam[1])-(kam[3]||0)*TKI_HM;
     if(t<2.6){ for(let i=0;i<laeufer;i++)S.add(i); return S; }
     let best=null, bd=1e9;
-    for(const e of plan.ereignisse){ if(!(t>=e.t0&&t<=e.t1)||e.gx==null)continue; const d=Math.hypot(tkiIsoU(e.gx,e.gy)-cx,tkiIsoV(e.gx,e.gy)-cy); if(d<bd){ bd=d; best=e; } }
+    for(const e of plan.ereignisse){ if(!(t>=e.t0&&t<=e.t1)||e.gx==null||e.zeigen===false)continue; const d=Math.hypot(tkiIsoU(e.gx,e.gy)-cx,tkiIsoV(e.gx,e.gy)-cy); if(d<bd){ bd=d; best=e; } }
     if(best){ if(best.wer!=null)S.add(best.wer); if(best.ziel!=null)S.add(best.ziel); if(best.id==="fegSchub")S.add(3); }
     if(!S.size){ let nb=-1, nd=1e9; plan.spuren.forEach((sp,i)=>{ const z=tkiLaeuferBei(sp,t), d=Math.hypot(tkiIsoU(z.gx,z.gy)-cx,tkiIsoV(z.gx,z.gy)-cy); if(d<nd){ nd=d; nb=i; } }); if(nb>=0)S.add(nb); }
     return S;
@@ -73176,7 +73266,7 @@
 
   function tkiVorschauZeichnen(opt){
     const saat=Number.isFinite(opt.saat)?(opt.saat|0):7;
-    const plan=tkiZeitplan(); const TL=plan.L;
+    const plan=tkiAnzeigePlan(opt); const TL=plan.L;
     let t=Number.isFinite(opt.t)?opt.t:0; t=((t%TL)+TL)%TL;
     try{ cvScharf.pruefe(); }catch(e){}
     const kam=tkiKameraWaehlen(opt,t,plan), laeufer=tkiLaeuferListe(), boden=tkiBoden(saat), stat=tkiStatisch(saat);
@@ -73227,20 +73317,21 @@
     const eb=(opt.einblender!==false)?tkiEinblenderWahl(t,plan,laeufer):null;
     if(eb)tkiEinblender(eb.titel,eb.zeile,eb.farbe,eb.etikett);
     const bereit=laeufer.every(lf=>pixelFigurGeladen(lf.n))&&Object.keys(TKI_BILDER).every(n=>tkiBildDa(tkiBild(n)))&&tkiAnimGeladen();
-    return {ok:true,bereit,t,kamera:{name:kam.name,gx:+kam.gx.toFixed(2),gy:+kam.gy.toFixed(2),T:+T.toFixed(1),h:+(kam.h||0).toFixed(2)},schleife:TL,tReiss:plan.tReiss,ereignis:eb?eb.id:null,
+    return {ok:true,bereit,t,quelle:plan.quelle||"gestellt",saat:plan.quelle==="rechnung"?plan.saat:null,ergebnis:plan.quelle==="rechnung"?{zielzeiten:plan.rechnung.zielzeiten.map(v=>+v.toFixed(2)),plaetze:plan.rechnung.plaetze}:null,kamera:{name:kam.name,gx:+kam.gx.toFixed(2),gy:+kam.gy.toFixed(2),T:+T.toFixed(1),h:+(kam.h||0).toFixed(2)},schleife:TL,tReiss:plan.tReiss,ereignis:eb?eb.id:null,
       laeufer:laeufer.map((lf,i)=>{ const z=tkiLaeuferBei(plan.spuren[i],t); return {n:lf.n,seite:lf.seite,gx:+z.gx.toFixed(2),gy:+z.gy.toFixed(2),z:+z.z.toFixed(2),m:z.m}; }),
       leinwand:[W,H],kuerzel:tkiKuerzelLetzte};
   }
 
   // ===================================================================================
-  // SONDE: window.__arena.tkIsoVorschau({t, kamera, saat, einblender}) -- zeichnet die gestellte Szene auf die Arena-Leinwand #cv (kein Spiel noetig).
+  // SONDE: window.__arena.tkIsoVorschau({t, kamera, saat, einblender, rechnung, gestellt}) -- zeichnet die RECHNUNG (tkPoolRennen, Standard; saat = Saat der Rechnung und der Kulisse) bzw. mit gestellt:true die feste Szene (Rueckfall) auf die Arena-Leinwand #cv (kein Spiel noetig).
+  // tkIsoPlan({saat, gestellt}) = Pruefauszug des Plans (quelle, Zielzeiten, Plaetze, Ereignisse, Kontakte, Nähe, Treffer, Regie).
   // t = Sekunden (Schleife plan.L, steht in der Antwort), kamera = "start"|"fegearm"|"gabelung"|"bruecke"|"tueren"|"seil"|"kanone"|"mauer"|"ziel"|"totale"|"totale2"|"totale3"|"nah"|"kontakt"
   // |{gx,gy,T,h} oder weggelassen (Regie-Spur), saat = Saat der Kulisse (Standard 7). Liefert {bereit, kamera, laeufer, ereignis ...}; bereit=false solange Bilder oder Figuren
   // noch laden (erneut aufrufen). tkIsoPlan() liefert den Zeitplan zur Pruefung (Abstaende, Ereignisse). Aufgerufen wird sondenTkIso nur an EINER Stelle: 90-03 mischt ihr
   // Objekt mit `...sondenTkIso()` in das window.__arena-Literal (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenTkIso(){ return {
     tkIsoVorschau:(opt)=>tkiVorschauZeichnen(opt||{}),
-    tkIsoPlan:()=>tkiPlanAuszug(),
+    tkIsoPlan:(opt)=>{ const o=opt||{}; if(o.gestellt===true||o.rechnung===false)return tkiPlanAuszug(); return tkrPlanAuszug(tkiAnzeigePlan(o)); },
     ...sondenTkPool(),
   }; }
   // </hash-aus>
@@ -73309,15 +73400,23 @@
       const g=seg[i], q=g.d>0?(s-g.s0)/g.d:0; return [g.a[0]+(g.b[0]-g.a[0])*q,g.a[1]+(g.b[1]-g.a[1])*q];
     }};
   }
+  // EINE Wahrheit fuer Bild und Rechnung (Scheibe 3c): ein Durchgang auf dem Weg pts mit Tempo v, Einlass zur Zeit tin. Liefert {frei, treffer, minD, dauer, P}:
+  //   treffer = erste Beruehrung mit dem Balken (Abstand < reich, an der Stelle und zu der Zeit, die das Bild zeigt: Tabelle TKI_FEG.enden, Bild nach Zeit) oder null,
+  //   frei    = nirgends naeher als `rand` (sicherer Durchgang). Die Rechnung (63-11, O01) und der Zeitplan (61-16, 61-18) fragen diese Funktion; der Keil (tkiFegKeile) zeigt dasselbe Gebiet.
+  function tkiFegDurchgang(pts,v,tin,P0){
+    const F=TKI_FEG, P=P0||tkiPfad(pts); let treffer=null, frei=true, minD=99;
+    for(let s=0;s<=P.L;s+=0.2){
+      const t=tin+s/v, p=P.pos(s), d=tkiFegAbstand(p[0],p[1],t);
+      if(d<minD)minD=d;
+      if(d<F.reich){ frei=false; if(!treffer)treffer={t:Math.floor(t*1000)/1000,p:[p[0],p[1]],s,d}; } else if(d<F.rand)frei=false;
+    }
+    return {frei,treffer,minD,dauer:P.L/v,P};
+  }
   // Suche den fruehesten Start tin >= tMin: art "frei" = Durchgang ohne Beruehrung (Abstand >= rand), art "treffer" = der Arm erwischt den Laeufer in der Zone
   function tkiFegSuche(pts,v,tMin,art){
     const F=TKI_FEG, P=tkiPfad(pts);
     for(let tin=tMin;tin<tMin+30;tin+=0.04){
-      let treffer=null, frei=true;
-      for(let s=0;s<=P.L;s+=0.2){
-        const t=tin+s/v, p=P.pos(s), d=tkiFegAbstand(p[0],p[1],t);
-        if(d<F.reich){ frei=false; if(!treffer)treffer={t,p:[p[0],p[1]],s}; } else if(d<F.rand)frei=false;
-      }
+      const q=tkiFegDurchgang(pts,v,tin,P), treffer=q.treffer, frei=q.frei;
       if(art==="frei"&&frei)return {tin,P,dauer:P.L/v};
       // Treffer nur an der Spitze, und nur dort, wo die Spitze neben der Saeule im Bild steht (Bildabstand zur Saeulenachse mindestens 0,6 Rautenbreiten): sonst verdeckt die Saeule den Balken
       if(art==="treffer"&&treffer&&treffer.p[0]>F.nabe[0]+F.treffX0&&treffer.p[0]<F.nabe[0]+F.treffX1){ const sp=tkiFegSpitze(treffer.p[0],treffer.p[1],treffer.t); if(sp.d<=F.treffSpitze)return {tin,P,dauer:P.L/v,treffer};}
@@ -73844,7 +73943,7 @@
     add("wegweiser",G.wegweiser[0],G.wegweiser[1],1.35,{schatten:0.7});
     for(let j=0;j<bk.module;j++)add("bruecke",bk.gx,bk.gy0+(j-(bk.module-1)/2)*bk.laenge,bk.sc,{fn:"bruecke",j,key:bk.gx+bk.gy0+(j-(bk.module-1)/2)*bk.laenge+0.02,schatten:0});
     add("holz",G.bruecke.gx+1.5,bk.gy0-bk.laenge*1.5-0.1,1.0,{schatten:0.5});
-    for(let i=0;i<3;i++)add("tuer",tu.x[i],tu.gy,tu.sc,{fn:"tuer",v:i===tu.pappe?"pappe":(i===tu.echt?"echt":"wand"),key:tu.x[i]+tu.gy+0.02,schatten:0});
+    for(let i=0;i<3;i++)add("tuer",tu.x[i],tu.gy,tu.sc,{fn:"tuer",ti:i,v:i===tu.pappe?"pappe":(i===tu.echt?"echt":"wand"),key:tu.x[i]+tu.gy+0.02,schatten:0});
     // Schilf und Buesche um den Teich (nicht an den Brueckenenden)
     for(let i=0;i<30;i++){
       const w=i*0.2094+kernHash(i,1,saat+60)*0.12, r=1.22+0.3*kernHash(i,2,saat+60), gx=P.cx+Math.cos(w)*P.rx*r, gy=P.cy+Math.sin(w)*P.ry*r;
@@ -73888,24 +73987,53 @@
     x.putImageData(im,0,0); tkiPappeBild=c; return c;
   }
 
+  // ---- Szene: was die Stationen zeigen, als Listen (Scheibe 3c) ---------------------------------------------------------------------------------
+  // Der Rechnungsplan (61-18) bringt plan.szene mit; der gestellte Plan (61-16, Rueckfall) bekommt dieselben Listen aus plan.extra und plan.roll.
+  // Alle Zeichenfunktionen unten lesen nur noch die Listen: feg[{t,wer,gx,gy}], schubs[{t,wer,ziel,gx,gy}], faelle[{t,wer,gx,gy}], seil{pfosten,gx,gy,tKappt,D,E},
+  // tueren{echt,pappe,wand:[{t,wer,x}]}, rollen[3] (Rolle je Tuer), kanone{schuesse}, schlamm{lanen[{x,wer,t0,t1}],steckt[{wer,tSinkt,tFest,gx,gy}]},
+  // leitern[{h,k,lx,t1,t2,t3,...}], landungen[{gx,gy,t}], seilMauer[{gx,gy,t}]
+  const tkiSzeneSpeicher=new WeakMap();
+  function tkiSzene(plan){
+    if(plan.szene)return plan.szene;
+    let S=tkiSzeneSpeicher.get(plan); if(!S){ S=tkiSzeneAusGestellt(plan); tkiSzeneSpeicher.set(plan,S); }
+    return S;
+  }
+  function tkiSzeneAusGestellt(plan){
+    const X=plan.extra, K=TKI_KURS, tu=K.gabel.tueren, M=K.mauer, pos=(i,t)=>tkiLaeuferBei(plan.spuren[i],t);
+    const S={feg:[],schubs:[],faelle:[],seil:{pfosten:[0,0],gx:0,gy:0,tKappt:null,D:null,E:null},tueren:{echt:[],pappe:[],wand:[]},rollen:[0,1,2].map(i=>i===tu.pappe?"pappe":(i===tu.echt?"echt":"wand")),
+      kanone:X.kanone,schlamm:{lanen:[],steckt:[]},leitern:[plan.roll.A,plan.roll.C,plan.roll.B],landungen:[],seilMauer:[]};
+    for(const k of ["feg1","feg2"])if(X[k])S.feg.push({t:X[k].t,wer:X[k].wer,gx:X[k].gx,gy:X[k].gy});
+    if(X.feg2){ const e=X.feg2, zz=pos(e.wer,e.tPush), pp=pos(e.schubser,e.tPush); S.schubs.push({t:e.tPush,wer:e.schubser,ziel:e.wer,gx:(zz.gx+pp.gx)/2,gy:(zz.gy+pp.gy)/2}); }
+    if(X.fallA)S.faelle.push({t:X.fallA.t,wer:X.fallA.wer,gx:X.fallA.gx,gy:X.fallA.gy});
+    if(X.seil)S.seil={pfosten:X.seil.pfosten,gx:X.seil.gx,gy:X.seil.gy,tKappt:X.seil.tKappt,D:X.seil.D,E:X.seil.E};
+    if(X.tuerEcht)S.tueren.echt.push(X.tuerEcht); if(X.tuerPappe)S.tueren.pappe.push(X.tuerPappe); if(X.tuerWand)S.tueren.wand.push(X.tuerWand);
+    if(X.schlamm){ const Sc=X.schlamm;
+      S.schlamm.lanen.push({x:Sc.gx6,wer:6,t0:Sc.t0,t1:Sc.t1,basis:0.35},{x:Sc.t7.gx7,wer:7,t0:Sc.t7.t0,t1:Sc.t7.t1,basis:0.55});
+      S.schlamm.steckt.push({wer:6,tSinkt:Sc.tSinkt,tFest:Sc.tFest,gx:Sc.gx6,gy:Sc.gyStopp}); }
+    for(const ev of S.leitern){ S.landungen.push({gx:ev.lx,gy:M.gy-1.9,t:ev.tAbK+0.8},{gx:ev.lx,gy:M.gy-1.9,t:ev.tAbH+0.9}); }
+    if(X.mauerSeil){ for(const tt of [X.mauerSeil.tB[1],X.mauerSeil.tA[1]])S.landungen.push({gx:K.bahnen.seil,gy:M.gy-1.9,t:tt+0.9}); }
+    return S;
+  }
+
   // ---- Stationen zeichnen (Aufruf aus tkiPropZeichnen) -------------------------------------------------------------------------------------
   function tkiStationProp(p,t,plan){
-    const X=plan.extra;
+    const X=tkiSzene(plan);
     if(p.fn==="feg"){ tkiAnimZeichnen("fegearm",tkiFegBild(t),p.gx,p.gy,p.sc); return true; }
     if(p.fn==="bruecke"){
-      const cut=X.seil&&t>=X.seil.tKappt, d=TKI_ANIM.bruecke;
+      const cut=X.seil.tKappt!=null&&t>=X.seil.tKappt, d=TKI_ANIM.bruecke;
       const fr=tkiBrueckeBelegt?Math.floor(t*d.fps*0.8+p.j*3)%d.n:0;
       const sag=cut?tkiGl(X.seil.tKappt,X.seil.tKappt+0.5,t):0;
       tkiAnimZeichnen("bruecke",fr,p.gx,p.gy,p.sc,{dy:sag*0.09,rot:sag*0.05*(p.j-1)});
       return true;
     }
     if(p.fn==="tuer"){
-      const M=tkiTuerMaskeHolen(), tE=X.tuerEcht, tP=X.tuerPappe, tW=X.tuerWand;
-      let fr=0, pappe=false, schein=0;
-      if(p.v==="echt"){ fr=tkiK(Math.floor((t-tE.t)*TKI_ANIM.tuer.fps),0,7); if(t<tE.t)fr=0; schein=(t>tE.t-3.2&&t<tE.t)?(0.5+0.5*Math.sin(t*5.3)):0; }
-      else if(p.v==="pappe"){ pappe=t<tP.t; fr=7; }
+      const M=tkiTuerMaskeHolen(), rolle=(p.ti!=null&&X.rollen[p.ti])||p.v, xT=TKI_KURS.gabel.tueren.x[p.ti!=null?p.ti:0];
+      const meine=(l)=>l.filter(e=>Math.abs(e.x-xT)<0.01).sort((a,b)=>a.t-b.t), tE=meine(X.tueren.echt)[0], tP=meine(X.tueren.pappe)[0], tWs=meine(X.tueren.wand);
+      let fr=0, pappe=false, schein=0, wackel=0;
+      if(rolle==="echt"){ if(tE){ fr=tkiK(Math.floor((t-tE.t)*TKI_ANIM.tuer.fps),0,7); if(t<tE.t)fr=0; schein=(t>tE.t-3.2&&t<tE.t)?(0.5+0.5*Math.sin(t*5.3)):0; } }
+      else if(rolle==="pappe"){ pappe=!tP||t<tP.t; fr=7; }
       else fr=0;
-      const wackel=(p.v==="wand"&&t>=tW.t&&t<tW.t+0.5)?Math.sin((t-tW.t)*40)*(1-(t-tW.t)/0.5)*0.012:0;
+      for(const w of tWs)if(rolle==="wand"&&t>=w.t&&t<w.t+0.5)wackel=Math.sin((t-w.t)*40)*(1-(t-w.t)/0.5)*0.012;
       tkiAnimZeichnen("tuer",fr,p.gx,p.gy,p.sc,{rot:wackel,nach:(k,d)=>{
         if(!M||!M.n)return;
         if(pappe){ const pc=tkiPappeHolen(); if(pc){ ctx.drawImage(pc,-d.fx*k,-d.fy*k,M.w*k,M.h*k); } }
@@ -73936,11 +74064,11 @@
   // Dellen der Vorlaeufer: zwei Spuren (links 6, rechts 7); Grundtiefe von frueheren Wellen, je Durchgang eines Laeufers tiefer (Anzeige, keine Wertung)
   function tkiSchlammTiefe(sp,y,t){ if(!sp)return 0; const z=tkiLaeuferBei(sp,t); return (z.gy<y-0.15&&z.gx>0)?1:0; }
   function tkiSchlammZeichnen(t,plan,S){
-    const T=tkiF.T, X=plan.extra.schlamm, mx=(S.gy0+S.gy1)/2;
+    const T=tkiF.T, X=tkiSzene(plan).schlamm, mx=(S.gy0+S.gy1)/2;
     ctx.save();
-    const lanes=[[X.gx6,6,0.35],[X.t7.gx7,7,0.55]];                      // Spur links (6) schwach, Spur rechts (7) schon tiefer vorgetreten (spart Zeit)
-    for(const [ln,wer,base] of lanes){
-      const sp=plan.spuren[wer];
+    // je Spur, auf der jemand durch den Schlamm geht: Grundtiefe, mit jedem Durchgang tiefer (gestellt: links schwach, rechts schon tiefer vorgetreten)
+    for(const L of X.lanen){
+      const ln=L.x, wer=L.wer, base=L.basis!=null?L.basis:0.4, sp=plan.spuren[wer];
       for(let k=0,y=S.gy1-0.3;y>S.gy0+0.2;y-=0.85,k++){
         const px=ln+((k%2)?0.24:-0.24), d=Math.min(1,base+0.4*tkiSchlammTiefe(sp,y,t)), q=tkiBildPunkt(px,y,0), rx=T*0.14, ry=T*0.07;
         ctx.fillStyle="rgba(26,16,10,"+(0.30+0.5*d).toFixed(2)+")"; ctx.beginPath(); ctx.ellipse(q[0],q[1]+ry*0.15,rx,ry,0,0,6.2832); ctx.fill();
@@ -73948,7 +74076,7 @@
       }
     }
     // das Loch, in dem Laeufer 6 steckt: waechst mit dem Einsinken, bleibt danach
-    if(t>=X.tSinkt){ const u=tkiGl(X.tSinkt,X.tSinkt+0.8,t), q=tkiBildPunkt(X.gx6,X.gyStopp,0);
+    for(const st of X.steckt)if(t>=st.tSinkt){ const u=tkiGl(st.tSinkt,st.tSinkt+0.8,t), q=tkiBildPunkt(st.gx,st.gy,0);
       ctx.fillStyle="rgba(22,13,8,.62)"; ctx.beginPath(); ctx.ellipse(q[0],q[1]+T*0.01,T*(0.18+0.26*u),T*(0.09+0.13*u),0,0,6.2832); ctx.fill();
       ctx.strokeStyle="rgba(170,136,102,.55)"; ctx.lineWidth=Math.max(1.4,T*0.03); ctx.beginPath(); ctx.ellipse(q[0],q[1],T*(0.2+0.3*u),T*(0.1+0.15*u),0,Math.PI*1.08,Math.PI*1.92); ctx.stroke(); }
     // Blasen und Ringe (Bildfolge schlamm): drei Stellen entlang des Streifens, versetzt im Takt
@@ -73965,7 +74093,7 @@
   }
   function tkiGanzK(k){ return Math.max(1,Math.round(k*tkiKx))/tkiKx; }
   function tkiBodenEffekte(t,plan){
-    const X=plan.extra, T=tkiF.T, F=TKI_FEG, h=F.nabe, f=tkiFegBild(t), e=F.enden[f];
+    const X=tkiSzene(plan), T=tkiF.T, F=TKI_FEG, h=F.nabe, f=tkiFegBild(t), e=F.enden[f];
     tkiBrueckeBelegt=false;
     const bk=TKI_KURS.gabel.bruecke;
     for(const sp of plan.spuren){ const z=tkiLaeuferBei(sp,t); if(Math.abs(z.gx-bk.gx)<1.2&&Math.abs(z.gy-bk.gy0)<4)tkiBrueckeBelegt=true; }
@@ -74034,25 +74162,18 @@
 
   // ---- Vordergrund (ueber den Figuren) --------------------------------------------------------------------------------------------------------
   function tkiVordergrund(t,plan,laeufer){
-    const X=plan.extra, T=tkiF.T, K=TKI_KURS, M=K.mauer, bk=K.gabel.bruecke, pos=(i,tt)=>tkiLaeuferBei(plan.spuren[i],tt);
-    const hand=(a,b)=>{};
-    // Fegearm: Aufprall, Staub, Schrift
-    for(const k of ["feg1","feg2"]){ const e=X[k]; if(!e)continue;
+    const X=tkiSzene(plan), T=tkiF.T, K=TKI_KURS, M=K.mauer, bk=K.gabel.bruecke, tu=K.gabel.tueren, pos=(i,tt)=>tkiLaeuferBei(plan.spuren[i],tt);
+    // Fegearm: Aufprall, Staub, Schrift (je Treffer der Liste), Schubs (zwei Figuren, eine stoesst die andere in den Arm)
+    for(const e of X.feg){
       tkiTrefferStern(e.gx,e.gy,1.0,e.t,t); tkiStaubGross(e.gx-0.5,e.gy,e.t+0.1,t,1.5); tkiPopText("−12 Nerven",e.gx-0.5,e.gy,2.0,e.t,t,"#ff7a68",1.9);
+      const z=pos(e.wer,e.t+1.2); tkiStaub(z.gx,z.gy,0.05,e.t+0.5,t,1.2);
     }
-    if(X.feg2){ const e=X.feg2, zz=pos(e.wer,e.tPush), pp=pos(e.schubser,e.tPush), mx=(zz.gx+pp.gx)/2, my=(zz.gy+pp.gy)/2; tkiPopText("Schubs!",mx-0.2,my-0.3,2.3,e.tPush-0.05,t,"#ffd25a",1.4,0.9); tkiTrefferStern(mx+0.1,my,1.0,e.tPush,t,"#ffe9a8"); }
-    for(const e of plan.ereignisse){
-      if(e.id==="fegTreffer"||e.id==="fegSchub"){
-        const wer=e.id==="fegTreffer"?e.wer:e.ziel, sp=plan.spuren[wer], l=sp.K; const z=pos(wer,e.tH+1.2);
-        tkiStaub(z.gx,z.gy,0.05,e.tH+0.5,t,1.2);
-      }
-    }
+    for(const e of X.schubs){ tkiPopText("Schubs!",e.gx-0.2,e.gy-0.3,2.3,e.t-0.05,t,"#ffd25a",1.4,0.9); tkiTrefferStern(e.gx+0.1,e.gy,1.0,e.t,t,"#ffe9a8"); }
     // Bruecke: Sturz, Spritzer, Halteseil
-    if(X.fallA){ tkiSpritzer(X.fallA.gx,X.fallA.gy,X.fallA.t+0.25,t); tkiPopText("Platsch!",X.fallA.gx+0.8,X.fallA.gy,2.0,X.fallA.t+0.3,t,"#bfeeff",1.5); }
+    for(const f of X.faelle){ tkiSpritzer(f.gx,f.gy,f.t+0.25,t); tkiPopText("Platsch!",f.gx+0.8,f.gy,2.0,f.t+0.3,t,"#bfeeff",1.5); }
     const sl=X.seil;
-    if(sl){
-      const post=[sl.pfosten[0],sl.pfosten[1]], a=[bk.gx+0.95,sl.gy-0.9];
-      const D=pos(sl.D,t), cut=t>=sl.tKappt;
+    {
+      const post=[sl.pfosten[0],sl.pfosten[1]], a=[bk.gx+0.95,sl.gy-0.9], cut=sl.tKappt!=null&&t>=sl.tKappt;
       ctx.save(); ctx.lineCap="round"; ctx.lineJoin="round";
       const seil=(p,q,h0,h1,hang,farbe)=>{ const A=tkiBildPunkt(p[0],p[1],h0), B=tkiBildPunkt(q[0],q[1],h1); ctx.strokeStyle="#2b1a0e"; ctx.lineWidth=Math.max(4,T*0.1); ctx.beginPath(); ctx.moveTo(A[0],A[1]); ctx.quadraticCurveTo((A[0]+B[0])/2,(A[1]+B[1])/2+hang*T,B[0],B[1]); ctx.stroke(); ctx.strokeStyle=farbe||"#d8ae6c"; ctx.lineWidth=Math.max(2,T*0.055); ctx.stroke(); };
       if(!cut){ seil(post,a,1.05,1.05,0.28); }
@@ -74066,27 +74187,26 @@
       }
       ctx.restore();
     }
-    // Tueren: Staub, Pappe, Wand
-    const tu=K.gabel.tueren;
-    if(X.tuerEcht&&t>X.tuerEcht.t-3.2&&t<X.tuerEcht.t){
-      const a=X.tuerEcht.t-t; ctx.save(); ctx.fillStyle="#d9c79c";
-      for(let i=0;i<7;i++){ const ph=((t*0.9+kernHash(i,1,3))%1), q=tkiBildPunkt(X.tuerEcht.x+(kernHash(i,2,3)-0.5)*0.7,tu.gy,2.5-ph*1.6); ctx.globalAlpha=0.5*(1-ph)*(a>2.9?(3.2-a)/0.3:1); ctx.beginPath(); ctx.ellipse(q[0],q[1],T*0.04,T*0.05,0,0,6.2832); ctx.fill(); }
+    // Tueren: Staub (vor der ersten echten Tuer), Pappe, Wand; je Ereignis der Liste
+    const tE=X.tueren.echt.slice().sort((a,b)=>a.t-b.t)[0];
+    if(tE&&t>tE.t-3.2&&t<tE.t){
+      const a=tE.t-t; ctx.save(); ctx.fillStyle="#d9c79c";
+      for(let i=0;i<7;i++){ const ph=((t*0.9+kernHash(i,1,3))%1), q=tkiBildPunkt(tE.x+(kernHash(i,2,3)-0.5)*0.7,tu.gy,2.5-ph*1.6); ctx.globalAlpha=0.5*(1-ph)*(a>2.9?(3.2-a)/0.3:1); ctx.beginPath(); ctx.ellipse(q[0],q[1],T*0.04,T*0.05,0,0,6.2832); ctx.fill(); }
       ctx.restore();
     }
-    if(X.tuerEcht)tkiPopText("echt",X.tuerEcht.x,tu.gy+0.2,2.7,X.tuerEcht.t,t,"#9be07a",1.2,0.8);
-    if(X.tuerPappe){ const e=X.tuerPappe, a=t-e.t;
+    for(const e of X.tueren.echt)tkiPopText("echt",e.x,tu.gy+0.2,2.7,e.t,t,"#9be07a",1.2,0.8);
+    for(const e of X.tueren.pappe){ const a=t-e.t;
       if(a>=0&&a<1.0){ ctx.save();
         for(let i=0;i<12;i++){ const w=-1.1+kernHash(i,1,4)*2.2, v=1.5+2.2*kernHash(i,2,4), hh=1.0+1.7*a-3.6*a*a*0.9; const q=tkiBildPunkt(e.x+Math.sin(w)*v*a*0.8,tu.gy+1.0-Math.cos(w)*v*a*0.5+a*1.2,Math.max(0,hh*kernHash(i,3,4)+0.1));
           ctx.save(); ctx.translate(q[0],q[1]); ctx.rotate(a*(4+kernHash(i,5,4)*6)); ctx.globalAlpha=1-a; ctx.fillStyle=i%2?"#c69a62":"#e1bb82"; ctx.fillRect(-T*0.06,-T*0.04,T*0.12*(0.6+kernHash(i,6,4)),T*0.08); ctx.restore(); }
         ctx.restore(); }
       tkiStaubGross(e.x,tu.gy+0.4,e.t,t,1.4); tkiPopText("Durch die Pappe",e.x,tu.gy+0.3,2.5,e.t,t,"#ffd9a0",1.8);
     }
-    if(X.tuerWand){ const e=X.tuerWand; tkiTrefferStern(e.x,tu.gy+1.1,1.1,e.t,t,"#fff3c4"); tkiStaubGross(e.x,tu.gy+1.2,e.t+0.05,t,1.4); tkiPopText("Wand!",e.x,tu.gy+1.1,2.3,e.t,t,"#ff7a68",1.7); }
+    for(const e of X.tueren.wand){ tkiTrefferStern(e.x,tu.gy+1.1,1.1,e.t,t,"#fff3c4"); tkiStaubGross(e.x,tu.gy+1.2,e.t+0.05,t,1.4); tkiPopText("Wand!",e.x,tu.gy+1.1,2.3,e.t,t,"#ff7a68",1.7); }
     // Schlamm: Spritzer an den Fuessen der Gehenden, Blubb beim Einsinken
-    if(X.schlamm){
-      const Sc=X.schlamm; ctx.save();
-      for(const wer of [6,7]){
-        const sp=plan.spuren[wer];
+    if(X.schlamm.lanen.length){
+      ctx.save();
+      for(const L of X.schlamm.lanen){ const wer=L.wer;
         for(let k=0;k<5;k++){
           const te=Math.floor(t/0.26)*0.26-k*0.26, a=t-te; if(a<0||a>0.62)continue;
           const z0=pos(wer,te); if(z0.m!=="l"||!tkiImSchlamm(z0.gx,z0.gy))continue;
@@ -74097,8 +74217,10 @@
         }
       }
       ctx.restore();
-      if(t>=Sc.tSinkt&&t<Sc.tFest+1.2){ const z=pos(6,t); for(let k=0;k<3;k++){ const per=0.9, ph=((t/per+k/3)%1), q=tkiBildPunkt(z.gx+(k-1)*0.28,z.gy+0.1,0.1+ph*0.25), r=T*(0.03+0.07*ph); ctx.save(); ctx.globalAlpha=0.8*(1-ph); ctx.strokeStyle="#d3b48c"; ctx.lineWidth=Math.max(1.2,T*0.022); ctx.beginPath(); ctx.ellipse(q[0],q[1],r,r*0.55,0,0,6.2832); ctx.stroke(); ctx.restore(); } }
-      tkiPopText("Steckt fest!",Sc.gx6,Sc.gyStopp-0.4,2.4,Sc.tSinkt+0.5,t,"#e0c08a",1.7);
+    }
+    for(const Sc of X.schlamm.steckt){
+      if(t>=Sc.tSinkt&&t<Sc.tFest+1.2){ const z=pos(Sc.wer,t); for(let k=0;k<3;k++){ const per=0.9, ph=((t/per+k/3)%1), q=tkiBildPunkt(z.gx+(k-1)*0.28,z.gy+0.1,0.1+ph*0.25), r=T*(0.03+0.07*ph); ctx.save(); ctx.globalAlpha=0.8*(1-ph); ctx.strokeStyle="#d3b48c"; ctx.lineWidth=Math.max(1.2,T*0.022); ctx.beginPath(); ctx.ellipse(q[0],q[1],r,r*0.55,0,0,6.2832); ctx.stroke(); ctx.restore(); } }
+      tkiPopText("Steckt fest!",Sc.gx,Sc.gy-0.4,2.4,Sc.tSinkt+0.5,t,"#e0c08a",1.7);
     }
     // Kanone: Kugel, Einschlag
     const KA=K.kanone;
@@ -74127,13 +74249,12 @@
         if(s.typ==="treffer")tkiPopText("−15 Nerven",s.aufschlag[0],s.aufschlag[1],2.1,s.tImpact,t,"#ff7a68",1.9);
         else tkiPopText("Ausgewichen!",s.aufschlag[0],s.aufschlag[1]+1.4,2.1,s.tImpact,t,"#9be07a",1.7); }
     }
-    // Mauer: Haende der Raeuberleiter, Landestaub, Helferpunkt (wie Scheibe 1)
-    for(const ev of [plan.roll.A,plan.roll.C,plan.roll.B]){
+    // Mauer: Haende der Raeuberleiter, Helferpunkt, Landestaub (Liste der Leitern und der Landungen)
+    for(const ev of X.leitern){
       if(t>=ev.t1&&t<=ev.t2+0.4){ const z=pos(ev.h,t), q=tkiBildPunkt(z.gx,z.gy+0.2,0.85); ctx.save(); ctx.fillStyle="#f3d9a4"; ctx.strokeStyle="#4a3418"; ctx.lineWidth=1.2; ctx.beginPath(); ctx.ellipse(q[0],q[1],T*0.1,T*0.05,0,0,6.2832); ctx.fill(); ctx.stroke(); ctx.restore(); }
-      tkiStaub(ev.lx,M.gy-1.9,0,ev.tAbK+0.8,t,1.2); tkiStaub(ev.lx,M.gy-1.9,0,ev.tAbH+0.9,t,1.2);
       if(t>=ev.t3&&t<=ev.t3+1.5){ const z=pos(ev.h,t); tkiPopText("Helfer +1",z.gx,z.gy,1.9,ev.t3,t,"#ffd25a",1.5,0.9); }
     }
-    if(X.mauerSeil){ for(const [i,tt] of [[X.mauerSeil.B1,X.mauerSeil.tB[1]],[X.mauerSeil.A1,X.mauerSeil.tA[1]]]){ tkiStaub(K.bahnen.seil,M.gy-1.9,0,tt+0.9,t,1.2); } }
+    for(const l of X.landungen)tkiStaub(l.gx,l.gy,0,l.t,t,1.2);
     // Ziel: Bandfetzen sind im Prop, hier nur Jubel-Schrift
     if(t>=plan.tReiss&&t<plan.tReiss+2.2)tkiPopText("Ziel!",K.zielLinie,K.zielTor.gy,2.6,plan.tReiss,t,"#ffffff",2.0,1.3);
   }
@@ -74146,11 +74267,16 @@
     // das Ereignis, das der Kamera am naechsten liegt (zwei Stationen koennen gleichzeitig laufen)
     let best=null, bd=1e9;
     for(const e of plan.ereignisse){
-      if(!(t>=e.t0&&t<=e.t1)||e.gx==null)continue;
+      if(!(t>=e.t0&&t<=e.t1)||e.gx==null||e.zeigen===false)continue;
       const d=Math.hypot(0.5*(e.gx-e.gy)-tkiF.cx,0.25*(e.gx+e.gy)-tkiF.cy)*tkiF.T;
       if(d<bd){ bd=d; best=e; }
     }
     if(!best||bd>Math.max(W,H)*0.62)return null;
+    // Rechnungsplan: Text aus der Ereignisart (61-18), Familien-Etikett aus dem Karteiblatt
+    if(plan.quelle==="rechnung"){
+      const tx=tkrEinblenderText(best,t,nm); if(!tx)return null; const h=tx.hid?hin(tx.hid):null;
+      return {id:best.id,titel:tx.titel,zeile:tx.zeile,farbe:tx.farbe||(h?fam(h).farbe:"#e0a13a"),etikett:h?etik(tx.hid,tx.ex):(tx.ex||"")};
+    }
     const e=best, id=e.id, X=plan.extra;
     const mk=(titel,zeile,hid,farbe,ex)=>({id,titel,zeile,farbe:farbe||fam(hin(hid)).farbe,etikett:hid?etik(hid,ex):(ex||"")});
     if(id==="fegTreffer")return mk("Fegearm",t<e.tH?nm(e.wer)+" rennt in den Takt":nm(e.wer)+" wird gefegt: −12 Nerven","O01");
@@ -74172,6 +74298,574 @@
     if(id==="seilMauer")return mk("Mauer · Seil",nm(e.wer)+" klettert, "+nm(e.ziel)+" wartet dahinter","O04");
     if(id==="ziel")return {id,titel:"Zielband gerissen",zeile:nm(e.wer)+" ist als Erster im Ziel",farbe:"#f2f2ee",etikett:"Fotofinish"};
     if(id.startsWith("raeuber")){ const hoch=t>=e.tKrone+0.1; return mk("Räuberleiter",hoch?nm(e.ziel)+" zieht "+nm(e.wer)+" hoch":nm(e.wer)+" hebt "+nm(e.ziel),"O04",null,"Helferpunkt"); }
+    return null;
+  }
+  // </hash-aus>
+  // <hash-aus> TAKESHI ISO-PLANER AUS DER RECHNUNG (Iso-Bau Scheibe 3c, 18.12.): spielt das Ergebnis von tkPoolRennen (63-11) als Spuren der acht Laeufer ab; reine Rechnung, kein rr(), nichts an Spieler- oder Laeuferobjekten, nichts beim Laden; zaehlt nicht zum Motor-Hash.
+  // ==================== TAKESHI: ZEITPLAN AUS DEN ENTSCHEIDUNGEN DER RECHNUNG (Gezeigt = gebucht) ====================
+  // Plan: docs/design/takeshi-iso-bau-18-12.md (Scheibe 3c). Eingabe ist EIN Rennen (eine Welle: vier Teams zu je zwei Laeufern) aus tkPoolRennen. Wer rennt, wartet, faellt, hilft, gefegt wird, kommt aus der
+  // Rechnung; die Fenster von/bis jeder Station und jedes Wegstuecks sind die gerechneten (die Spur trifft sie auf 0,05 s). Innerhalb des Fensters spielt die Station ihre Choreografie. Der Fegearm-Treffer kommt
+  // aus derselben Funktion tkiFegDurchgang (61-16) wie der rote Keil und das Armende im Bild; Einschlag, Sturz und Seil-Schnitt stehen mit Ort und Zeit in den `info`-Feldern der Rechnung.
+  // Ausgabe wie tkiPlanBauen (spuren, ereignisse, tReiss, reisser, L, kamera) plus plan.szene (Listen fuer die Zeichnung in 61-17) und plan.rechnung (Zielzeiten, Plaetze, Fenster, Fehler).
+  const TKR=Object.freeze({
+    vMax:7.0,
+    bruecke:Object.freeze({spalten:Object.freeze([42.55,43.45]),yEin:61.0,yAus:51.4,queueM:1.1}),
+    tueren:Object.freeze({yLese:60.4,yFront:58.6,yDurch:56.2,yAus:54.4,versatz:Object.freeze([0,1.3,-1.3,2.6,-2.6,3.9,-3.9,5.2])}),
+    schlamm:Object.freeze({lanen:Object.freeze([70.2,71.3,72.4,73.5,69.1,74.6,68.0,75.7]),yEin:63.2,yAus:48.8,tief:-0.12}),
+    mauer:Object.freeze({lx:Object.freeze([93.0,96.8,98.7]),seil:94.9,yFuss:27.3,yHinten:28.9,yNord:24.2,queueM:1.6,yAllein:27.9,ySeil:28.3}),
+    ziel:Object.freeze({auslaufM:9,auslaufS:3.2})
+  });
+  const TKR_STATIONEN=Object.freeze(["O01","O03","O02","O04"]);
+  const tkrL=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  // Weg (Folge von Punkten) so ablaufen, dass die Figur bei tEnde am letzten Punkt ist (gleichmaessig nach Weglaenge); zu knapp oder zu schnell wird in B.fehler gemerkt
+  function tkrWeg(B,pts,tEnde,m,z){
+    const K=B.K, a=B.l(); let L=0, px=a.gx, py=a.gy; const d=[];
+    for(const p of pts){ const l=Math.hypot(p[0]-px,p[1]-py); d.push(l); L+=l; px=p[0]; py=p[1]; }
+    const T=tEnde-a.t;
+    if(L<0.03){ const q=pts[pts.length-1]; if(q&&q[2]!=null)a.z=q[2]; return tkrSteh(B,tEnde); }
+    if(T<0.02)B.fehler.push({was:"zu knapp",L:+L.toFixed(2),T:+T.toFixed(3),t:+a.t.toFixed(2)}); else if(L/T>TKR.vMax)B.fehler.push({was:"zu schnell",v:+(L/T).toFixed(2),t:+a.t.toFixed(2)});
+    const TT=Math.max(0.02,T); let cum=0;
+    for(let j=0;j<pts.length;j++){ cum+=d[j]; const p=pts[j]; K[K.length-1].m=m||"l";
+      K.push({t:j===pts.length-1?Math.max(a.t+0.02,tEnde):a.t+TT*cum/L,gx:p[0],gy:p[1],z:p[2]!=null?p[2]:(z!=null?z:K[K.length-1].z),m:"s"}); }
+    return B;
+  }
+  // bis zur Zeit t stehen (Blick bx,by)
+  function tkrSteh(B,t,bx,by){ const a=B.l(); if(bx!=null){ a.bx=bx; a.by=by; } if(t>a.t+1e-3){ a.m="s"; B.K.push({t,gx:a.gx,gy:a.gy,z:a.z,m:"s"}); } return B; }
+  // die Spur steht bei der Marke (Fenster von/bis der Rechnung) auf 0,05 s genau: sonst merken
+  function tkrAnkunft(B,t,was){ const d=B.l().t-t; if(Math.abs(d)>0.05)B.fehler.push({was:"Marke "+was,soll:+t.toFixed(3),ist:+B.l().t.toFixed(3)}); }
+  // erster freier Platz (0,1,2 ...) in einer Liste belegter Zeitraeume
+  function tkrPlatz(liste,von,bis,max,ab){ for(let q=ab||0;q<(max||40);q++){ if(!liste.some(o=>o.q===q&&o.von<bis-1e-9&&o.bis>von+1e-9)){ liste.push({von,bis,q}); return q; } } return 0; }
+  // Schlange (Bruecke, Mauer): wer vor mir steht, rueckt auf, wenn er die Schlange verlaesst; je Schritt {t, du} (du = Plaetze); Abstand je Platz = spacing, Basis yBase
+  function tkrRuecken(B,x0,yBase,u0,steps,spacing){
+    let u=u0; for(const s of steps){ tkrSteh(B,s.t); u-=s.du; const y=yBase+spacing*u, a=B.l(), d=Math.abs(y-a.gy); tkrWeg(B,[[x0,y]],Math.max(s.t+d/3.0,a.t+d/6.5)); }
+  }
+  // Weg-Stueck von der Bogenlaenge 0 bis s (ohne den Startpunkt)
+  function tkrTeil(pts,s){ const P=tkiPfad(pts), out=[]; let acc=0; for(let i=1;i<pts.length;i++){ acc+=tkrL(pts[i-1],pts[i]); if(acc<s-1e-6)out.push(pts[i]); } out.push(P.pos(s)); return out; }
+
+  // ---- O01 Fegearm: Aufstellung in der Schlange, Warten, Durchgang (Treffer an der gerechneten Stelle zur gerechneten Zeit), Rueckwurf, zweiter Durchgang; Schubs ----
+  // Wer in der Schlange steht: die frueher Angekommenen derselben Bahn, die noch nicht eingelassen sind (tin > meine Ankunft); jeder rueckt auf, wenn ein Vordermann die Linie quert.
+  function tkrO01Vor(ctx,X){ const I=X.st.O01.info, lane=ctx.O01[I.lane], me=lane.indexOf(X); return lane.slice(0,me).filter(q=>q.st.O01.info.tin>X.st.O01.von); }
+  function tkrO01Eintritt(ctx,X){ const I=X.st.O01.info; return [TKI_FEG.sx-TK_GEO.feg.queueM*tkrO01Vor(ctx,X).length,I.laneY]; }
+  function tkrO01Bauen(ctx,X){
+    const B=X.B, S=X.st.O01, I=S.info, F=TKI_FEG, G=TK_GEO.feg, y=I.laneY, dir=y<F.nabe[1]?-1:1, sx=F.sx;
+    const vor=tkrO01Vor(ctx,X), schritte=vor.map(q=>q.st.O01.info.tin).sort((a,b)=>a-b);
+    let n=schritte.length, xs=sx-G.queueM*n;
+    // Schubser: tritt bis auf 1,2 m an den Zoegerer heran (Angriff-Bild), der Zoegerer wird in den Takt gestossen
+    let pushDone=false;
+    const hochruecken=(tUntil)=>{ while(schritte.length&&schritte[0]<=tUntil+1e-9){ const te=schritte.shift(); n--; const xn=sx-G.queueM*n; tkrSteh(B,te); tkrWeg(B,[[xn,y]],te+Math.abs(xn-B.l().gx)/G.laufMS); xs=xn; } };
+    if(I.opfer!=null&&I.tPush!=null){
+      const tA=I.tPush-0.45; hochruecken(tA-1);
+      const xp=sx-G.schubsM, dt=Math.abs(xp-B.l().gx)/3.5;
+      tkrSteh(B,tA-dt-0.01,1,0); tkrWeg(B,[[xp,y]],tA-0.01); B.angriff(0.46,1,0); pushDone=true;
+    }
+    hochruecken(I.tin-0.4+1e-9);
+    // an die Linie
+    const aus=B.l(); if(aus.gx<sx-1e-3&&schritte.length===0){ const tl=I.tin-(sx-aus.gx)/G.laufMS; tkrSteh(B,Math.max(aus.t,tl),1,0); tkrWeg(B,[[sx,y]],I.tin); }
+    tkrSteh(B,I.tin,1,0); tkrAnkunft(B,I.tin,X.id+" O01 Einlass");
+    if(!I.treffer){ tkrWeg(B,I.pts.slice(1),I.bis); return; }
+    const h=I.treffer, pt=I.wurf;
+    tkrWeg(B,tkrTeil(I.pts,h.s),h.t); tkrAnkunft(B,h.t,X.id+" O01 Treffer");
+    B.sturz(0.5,pt[0],pt[1],1.1,0.8); B.steh(0.5,0,-dir); tkrSteh(B,I.tin2,0,-dir);
+    tkrAnkunft(B,I.tin2,X.id+" O01 zweiter Durchgang"); tkrWeg(B,I.pts2.slice(1),S.bis);
+  }
+
+  // ---- O03 Gabelung: Bruecke, Tuerenwand, Schlammpfad ----
+  const tkrBrPfad=(I)=>{ const Br=TKR.bruecke, cx=Br.spalten[I.spalte]; return [[cx,Br.yEin],[cx,Br.yAus]]; };
+  const tkrBrPos=(I,s)=>{ const Br=TKR.bruecke; return [Br.spalten[I.spalte],Br.yEin-Math.min(s,Br.yEin-Br.yAus)]; };
+  function tkrO03Eintritt(ctx,X){
+    const S=X.st.O03, I=S.info, tu=TKI_KURS.gabel.tueren, Br=TKR.bruecke;
+    if(I.weg==="bruecke")return [Br.spalten[I.spalte],Br.yEin+Br.queueM*X.sch3.k0];
+    if(I.weg==="tueren")return [tu.x[I.versuche[0].tuer]+TKR.tueren.versatz[X.q3],TKR.tueren.yLese];
+    return [TKR.schlamm.lanen[X.q3],TKR.schlamm.yEin];
+  }
+  function tkrBrueckeBauen(ctx,X){
+    const B=X.B, S=X.st.O03, I=S.info, Br=TKR.bruecke, cx=Br.spalten[I.spalte], seite=I.spalte?1:-1, ein=[cx,Br.yEin];
+    if(X.sch3.k0>0){ tkrRuecken(B,cx,Br.yEin,X.sch3.k0,X.sch3.steps.map(t=>({t,du:1})),Br.queueM); tkrSteh(B,I.start-Br.queueM/3.0,0,-1); tkrWeg(B,[ein],I.start); } else tkrSteh(B,I.start,0,-1);
+    tkrAnkunft(B,I.start,X.id+" Bruecke Start");
+    for(const a of I.versuche){
+      if(a.tFall==null){
+        const k=I.kappt;
+        if(k){ const tA=S.bis-0.45, p=tkrBrPos(I,I.v*(tA-a.t0)); tkrWeg(B,[p],tA); B.angriff(0.45,k.dx,0); }
+        else tkrWeg(B,[[cx,Br.yAus]],S.bis);
+        break;
+      }
+      // Fehlversuch: bis zur Sturzstelle gehen, ins Wasser (zur Aussenseite), zurueck ans Anfangsufer, aufstehen; die Dauer ist die gerechnete (a.dur)
+      const p=tkrBrPos(I,I.v*(a.tFall-a.t0)), tEnde=a.t0+a.dur;
+      tkrWeg(B,[p],a.tFall);
+      B.sturz(0.5,cx+seite*1.2,p[1],0,0.6,-0.3);
+      tkrWeg(B,[[cx+seite*1.4,60.2,-0.3]],tEnde-0.45,"l");
+      tkrWeg(B,[[ein[0],ein[1],0]],tEnde,"l");
+      tkrAnkunft(B,tEnde,X.id+" Bruecke Versuch");
+      tkrSteh(B,B.l().t,0,-1);
+    }
+  }
+  function tkrTuerBauen(ctx,X){
+    const B=X.B, S=X.st.O03, I=S.info, T=TKR.tueren, tu=TKI_KURS.gabel.tueren;
+    tkrSteh(B,I.tSel,0,-1);                                       // liest die Tueren (3 s, mit Wissen 1 s), Blick zur Wand
+    I.versuche.forEach((v,j)=>{
+      const xd=tu.x[v.tuer], letzte=j===I.versuche.length-1, naechste=letzte?null:I.versuche[j+1];
+      { const a=B.l(), dd=tkrL([a.gx,a.gy],[xd,T.yFront]); tkrSteh(B,Math.max(a.t,v.t-Math.max(0.6,dd/3.5))); }
+      tkrWeg(B,[[xd,T.yFront]],v.t); tkrAnkunft(B,v.t,X.id+" Tuer "+j);
+      const o=(X.tuerOff&&X.tuerOff[j])||0;
+      if(v.art==="echt"){ tkrWeg(B,[[xd+o,T.yDurch],[xd+o,T.yAus]],S.bis); }
+      else if(v.art==="pappe"){ B.angriff(0.5,0,-1); tkrWeg(B,[[xd+o,T.yDurch]],v.t+1.5); tkrWeg(B,[[xd+o,T.yAus]],S.bis); }
+      else{ B.sturz(0.5,xd+0.25,T.yFront+1.4,0.5,0.5); }
+    });
+  }
+  function tkrSchlammBauen(ctx,X){
+    const B=X.B, S=X.st.O03, M=TKR.schlamm, x=M.lanen[X.q3], T=M.tief;
+    tkrWeg(B,[[x,M.yEin-1.0,T],[x,50.4,T],[x,49.4,0],[x,M.yAus,0]],S.bis);
+  }
+
+  // ---- O02 Kanone: gleichmaessig durch die Zone, Pausen (Treffer, Deckung, Streifschuss), Ausweichen nach vorn aus dem Ring ----
+  function tkrKanoneEintritt(ctx,X){ const I=X.st.O02.info; return [I.x0,I.row]; }
+  function tkrKanoneX(I,S,t){ let ds=0; for(const p of I.pausen){ if(t>=p.t+p.dur)ds+=p.dur; else if(t>p.t)ds+=t-p.t; } return I.x0+(I.x1-I.x0)*(t-S.von-ds)/S.basis; }
+  function tkrKanoneBauen(ctx,X){
+    const B=X.B, S=X.st.O02, I=S.info, y=I.row, HOP=1.5;
+    tkrSteh(B,S.von,1,0);
+    // Zeitpunkte, an denen die Bahn abknickt: Pausen und das Ausweichen; dazwischen gleichmaessig
+    const stuetz=[]; let tAus0=null, tAus1=null;
+    if(I.ausweichen&&I.tE!=null){ tAus0=Math.max(S.von,I.tE-0.9); tAus1=I.tE+0.9; }
+    const pausen=I.pausen.slice().sort((a,b)=>a.t-b.t);
+    const pos=(t)=>{ let x=tkrKanoneX(I,S,t), dx=0; if(tAus0!=null&&t>tAus0&&t<tAus1){ const u=t<=I.tE?(t-tAus0)/(I.tE-tAus0):1-(t-I.tE)/(tAus1-I.tE); dx=HOP*tkiGl(0,1,Math.max(0,Math.min(1,u))); } return [x+dx,y]; };
+    let t=S.von;
+    const bis=(tz)=>{ while(t<tz-1e-6){ let tn=Math.min(tz,t+0.14); if(tz-tn<0.06)tn=tz; tkrWeg(B,[pos(tn)],tn); t=tn; } };
+    for(const p of pausen){
+      bis(p.t);
+      const xp=B.l().gx;
+      if(p.art==="treffer"){ B.sturz(0.55,xp-1.0,y,3.0,0.9); tkrSteh(B,p.t+p.dur-0.6,1,0); tkrWeg(B,[[xp,y]],p.t+p.dur,"l"); }
+      else if(p.art==="deckung"){ B.l().m="b"; B.l().bx=1; B.l().by=0; B.K.push({t:p.t+p.dur,gx:xp,gy:y,z:B.l().z,m:"s"}); }
+      else{ B.sturz(0.4,xp-0.5,y,1.3,0.5); tkrSteh(B,p.t+p.dur-0.4,1,0); tkrWeg(B,[[xp,y]],p.t+p.dur,"l"); }
+      t=p.t+p.dur;
+    }
+    bis(S.bis);
+    tkrAnkunft(B,S.bis,X.id+" Kanone Ende");
+  }
+
+  // ---- O04 Mauer: Raeuberleiter (Helfer am Fuss, Kletterer ueber ihn), Seil, allein (drei Anlaeufe), Leiter umstossen ----
+  function tkrMauerPlatzZeit(X){ const S=X.st.O04, I=S.info; if(I.art==="leiter")return I.bereit+0.75*I.dauer; return I.start+0.5; }
+  function tkrMauerEintritt(ctx,X){
+    const I=X.st.O04.info, M=TKR.mauer;
+    if(I.kick)return [M.lx[I.kick.bahn]+1.5,29.6];
+    const q=(X.sch4?X.sch4.u0:0)*M.queueM;
+    if(I.art==="seil")return [M.seil,M.ySeil+q];
+    const lx=M.lx[I.bahn];
+    if(I.art==="leiter")return I.rolle==="helfer"?[lx,M.yFuss+q]:[lx,M.yHinten+q];
+    return [lx,M.yAllein+q];
+  }
+  // Zeiten der Leiter: t1 = Beginn des (erfolgreichen) Aufstiegs, Dc = seine Dauer; umgestossen: erster Aufstieg bis tKick, Sturz, Neubeginn
+  function tkrLeiterZeiten(I){
+    const t0=I.bereit, D=I.dauer;
+    if(!I.umgestossen)return {t0,t1:t0,Dc:D,tU:null};
+    const tU=I.tKick, t1n=tU+1.7;
+    return {t0,t1:t1n,Dc:Math.max(1.5,t0+D-t1n),tU};
+  }
+  function tkrMauerBauen(ctx,X){
+    const B=X.B, S=X.st.O04, I=S.info, M=TKR.mauer, MA=TKI_KURS.mauer, kr=MA.krone, gy=MA.gy;
+    // Kicker (Leiter umstossen): vor dem eigenen Auftritt zur Leiter, Angriff, zurueck
+    if(I.kick){
+      const lx=M.lx[I.kick.bahn], tU=I.kick.t, dist=tkrL([B.l().gx,B.l().gy],[lx+0.95,28.0]);
+      tkrSteh(B,tU-0.46-dist/3.2,-1,0); tkrWeg(B,[[lx+0.95,28.0]],tU-0.46); B.angriff(0.46,-1,-0.4);
+    }
+    const sch=X.sch4;
+    if(sch&&!I.kick&&sch.steps.length){ const x0=I.art==="seil"?M.seil:M.lx[I.bahn], yb=I.art==="seil"?M.ySeil:(I.art==="leiter"?(I.rolle==="helfer"?M.yFuss:M.yHinten):M.yAllein); tkrRuecken(B,x0,yb,sch.u0,sch.steps,M.queueM); }
+    const hin=(p,tAn0,bx,by)=>{ const a=B.l(), dist=tkrL([a.gx,a.gy],p), tAn=Math.max(tAn0,a.t+dist/6.5); tkrSteh(B,Math.max(a.t,tAn-dist/3.2),bx,by); if(dist>0.03)tkrWeg(B,[p],tAn); tkrSteh(B,tAn,bx,by); };
+    if(I.art==="leiter"){
+      const lx=M.lx[I.bahn], Z=tkrLeiterZeiten(I), t1=Z.t1, Dc=Z.Dc;
+      if(I.rolle!=="helfer"){
+        hin([lx,M.yHinten],Z.t0,0,-1);
+        if(Z.tU!=null){                                               // erster Aufstieg, die Leiter wird umgestossen, Sturz, Aufstehen
+          B.l().m="k"; B.K.push({t:Z.tU,gx:lx,gy:M.yFuss+0.15,z:1.0,m:"s",bx:0,by:-1});
+          B.sturz(0.5,lx,M.yHinten+0.5,0.9,0.5); tkrSteh(B,t1,0,-1);
+        }
+        B.l().m="k"; B.K.push({t:t1+0.18*Dc,gx:lx,gy:M.yFuss+0.1,z:1.55,m:"k"});
+        B.K.push({t:t1+0.40*Dc,gx:lx,gy:gy+0.9,z:kr,m:"s",bx:0,by:-1}); B.K[B.K.length-2].m="k";
+        B.l().bx=0; B.l().by=-1; B.K.push({t:t1+0.65*Dc,gx:lx,gy:gy+0.9,z:kr,m:"k"});
+        B.K.push({t:t1+Dc,gx:lx-0.5,gy:M.yNord,z:0,m:"s"});
+      }else{
+        hin([lx,M.yFuss],Z.t0-0.3,0,-1);
+        if(Z.tU!=null)tkrSteh(B,t1-0.3,0,-1);
+        B.l().m="b"; B.K.push({t:t1+0.3*Dc,gx:lx,gy:M.yFuss,z:0.5,m:"b",bx:0,by:-1});
+        B.K.push({t:t1+0.6*Dc,gx:lx,gy:gy+0.55,z:kr,m:"s",bx:0,by:-1});
+        B.l().m="k"; B.K.push({t:t1+0.7*Dc,gx:lx,gy:gy+0.55,z:kr,m:"k"});
+        B.K.push({t:t1+Dc,gx:lx+0.6,gy:M.yNord,z:0,m:"s"});
+      }
+      B.K[B.K.length-1].tErwartet=S.bis; tkrAnkunft(B,S.bis,X.id+" Mauer Leiter"); return;
+    }
+    if(I.art==="seil"){
+      const lx=M.seil, a=I.start, D=I.dauer, f=D/3.65, vorn=MA.vorn;
+      hin([lx,28.3],a,0,-1);
+      B.l().m="l"; B.K.push({t:a+0.45*f,gx:lx,gy:vorn+0.9,z:0,m:"k",bx:0,by:-1});
+      B.K.push({t:a+2.35*f,gx:lx,gy:vorn+0.78,z:kr,m:"k"});
+      B.K.push({t:a+2.85*f,gx:lx,gy:gy+0.45,z:kr,m:"k"});
+      B.K.push({t:a+D,gx:lx,gy:M.yNord,z:0,m:"s"});
+      tkrAnkunft(B,S.bis,X.id+" Mauer Seil"); return;
+    }
+    // allein: drei Anlaeufe, die ersten beiden rutschen zurueck, der dritte gelingt
+    const lx=M.lx[I.bahn], a=I.start, D=I.dauer, n=I.anlaeufe, d=D/n, fuss=[lx,M.yAllein];
+    hin(fuss,a,0,-1);
+    for(let k=0;k<n;k++){
+      const t0=a+k*d;
+      if(k<n-1){
+        B.l().m="k"; B.K.push({t:t0+0.5*d,gx:lx,gy:M.yFuss+0.1,z:1.2+0.1*k,m:"s",bx:0,by:-1});
+        B.sturz(0.4,lx,M.yAllein+0.4,0.15*d,0.5); tkrSteh(B,t0+d,0,-1);
+      }else{
+        B.l().m="k"; B.K.push({t:t0+0.25*d,gx:lx,gy:M.yFuss+0.1,z:1.55,m:"k",bx:0,by:-1});
+        B.K.push({t:t0+0.5*d,gx:lx,gy:gy+0.9,z:kr,m:"s",bx:0,by:-1}); B.K[B.K.length-2].m="k";
+        B.l().bx=0; B.l().by=-1; B.K.push({t:t0+0.75*d,gx:lx,gy:gy+0.9,z:kr,m:"k"});
+        B.K.push({t:t0+d,gx:lx,gy:M.yNord,z:0,m:"s"});
+      }
+    }
+    tkrAnkunft(B,S.bis,X.id+" Mauer allein");
+  }
+
+  const TKR_EINTRITT={O01:tkrO01Eintritt,O03:tkrO03Eintritt,O02:tkrKanoneEintritt,O04:tkrMauerEintritt};
+  function tkrStationBauen(ctx,X,id){
+    if(id==="O01")return tkrO01Bauen(ctx,X);
+    if(id==="O02")return tkrKanoneBauen(ctx,X);
+    if(id==="O03"){ const w=X.st.O03.info.weg; return w==="bruecke"?tkrBrueckeBauen(ctx,X):(w==="tueren"?tkrTuerBauen(ctx,X):tkrSchlammBauen(ctx,X)); }
+    return tkrMauerBauen(ctx,X);
+  }
+
+  // ---- Wege zwischen den Stationen: Stuetzpunkte je Wegstueck, Versatz nach Rang, Ankunft genau zur gerechneten Zeit ----
+  // Rang je Wegstueck: wer am weitesten westlich (kleineres x) bzw. noerdlich eintritt, geht auch weiter dort (die Wege kreuzen sich nicht)
+  function tkrWegZu(ctx,X,s,E,rang,Eall){
+    const K=TKI_KURS, B=X.B, a=B.l(), rec=X.rec, w=rec.wege[s], von=w.von, bis=s<4?X.st[TKR_STATIONEN[s]].von:rec.zielzeit, o=(rang-3.5)*0.9;
+    tkrSteh(B,Math.max(a.t,von));
+    let pts;
+    if(s===0){
+      // zwei Bahnen: wer vorn in der Schlange steht, laeuft weiter aussen (vom Arm weg) und biegt erst kurz vor seinem Platz ein, wer hinten steht, bleibt auf der Bahn
+      const dir=E[1]<88?-1:1, grp=ctx.X.filter(q=>(Eall[q.i][1]<88?-1:1)===dir), front=grp.map(q=>Eall[q.i][0]).sort((a,b)=>b-a), k=front.indexOf(E[0]), yc=E[1]+dir*0.85*(grp.length-1-k);
+      pts=[[K.startTor.gx+0.6,yc],[E[0]-2.4,yc],E];
+    }
+    else if(s===1){ pts=[[57+o*0.8,79],[(E[0]*0.5+57*0.5)+o*0.3,Math.min(E[1]+7,74)],[E[0],E[1]+3.4],E]; }
+    else if(s===2){ pts=[[Math.max(a.gx+0.5,60+o*0.3),Math.min(a.gy,47)-1.5],[E[0]-5,E[1]],E]; }
+    else if(s===3){ pts=[[93.5+o*0.4,E[1]<30?36.5:35],[E[0],Math.max(E[1]+5,33)],E]; }
+    else{ const rz=K.zielTor.gy+(rang-3.5)*0.85; pts=[[Math.min(106,a.gx+2.5),19+o*0.3],[K.zielLinie-6,rz],[K.zielLinie,rz]]; }
+    (X.wegBer=X.wegBer||[]).push([B.l().t,bis]);
+    tkrWeg(B,pts,bis);
+  }
+  // ---- Abstand halten auf den Wegen: wo zwei Laeufer einander naeher als 0,7 m kommen (ausser echte Hilfe), weicht EINER auf seinem Wegstueck seitlich aus (glatter Bogen um die Zeit des Zusammentreffens).
+  // Es wird gesucht: Seite, Breite und Bogenform werden gegen die Spuren ALLER anderen geprueft (Abstand mindestens 0,85 m, Tempo hoechstens 6,6 m/s); gewaehlt wird die erste Moeglichkeit, die passt.
+  function tkrTrennen(X,erlaubt){
+    const n=X.length, DT=0.05, bericht={behoben:0,offen:[]}, spuren=X.map(x=>({K:x.B.K})), Tmax=Math.max(...X.map(x=>x.B.l().t)), NT=Math.ceil(Tmax/DT)+2;
+    const reihe=(i)=>{ const a=new Array(NT), sp=spuren[i]; for(let k=0;k<NT;k++){ const z=tkiLaeuferBei(sp,k*DT); a[k]=[z.gx,z.gy,z.wartet?1:0]; } return a; };
+    const pos=spuren.map((s,i)=>reihe(i));
+    const abst=(i,j,k)=>Math.hypot(pos[i][k][0]-pos[j][k][0],pos[i][k][1]-pos[j][k][1]);
+    const egal=(i,j,k)=>(pos[i][k][2]&&pos[j][k][2])||erlaubt(i,j,k*DT);
+    const aufgegeben=new Set();
+    const erstes=()=>{ let best=null;
+      for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+        let k=0; while(k<NT){ if(abst(i,j,k)<0.7&&!egal(i,j,k)){ let k1=k, dm=abst(i,j,k); while(k1+1<NT&&(abst(i,j,k1+1)<0.7&&!egal(i,j,k1+1)||(k1+1<NT-1&&k1+7<NT&&Array.from({length:6},(_,q)=>abst(i,j,k1+2+q)<0.7&&!egal(i,j,k1+2+q)).some(Boolean))))k1++, dm=Math.min(dm,abst(i,j,k1));
+          const key=i+"-"+j+"@"+Math.round(k*DT*2); if(!aufgegeben.has(key)&&(!best||k<best.k0))best={i,j,k0:k,k1,dm,key}; k=k1+1; } else k++; }
+      }
+      return best; };
+    for(let it=0;it<400;it++){
+      const c=erstes(); if(!c)break;
+      const ts=c.k0*DT, te=c.k1*DT, tc=(ts+te)/2;
+      let sieger=null;
+      for(const cand of [c.j,c.i]){
+        const r=(X[cand].wegBer||[]).find(q=>q[0]-1e-6<=tc&&tc<=q[1]+1e-6); if(!r)continue;
+        const o=cand===c.i?c.j:c.i, ka=Math.max(0,Math.round(tc/DT)-1), kb=Math.min(NT-1,Math.round(tc/DT)+1);
+        const pa=pos[cand][ka], pb=pos[cand][kb], po=pos[o][Math.round(tc/DT)], pc=pos[cand][Math.round(tc/DT)];
+        let nx=-(pb[1]-pa[1]), ny=(pb[0]-pa[0]); if(Math.hypot(nx,ny)<1e-6){ nx=-(pc[1]-po[1]); ny=pc[0]-po[0]; } const nn=Math.hypot(nx,ny)||1; nx/=nn; ny/=nn;
+        const sg0=((pc[0]-po[0])*nx+(pc[1]-po[1])*ny)>=0?1:-1;
+        for(const sig of [0.9,1.4,2.0,0.6,0.45])for(const amp of [0.9,1.5,2.1,3.0,3.8])for(const sg of [sg0,-sg0]){
+          const u0=Math.max(r[0],tc-3*sig), u1=Math.min(r[1],tc+3*sig); if(u1-u0<0.4)continue;
+          const k0=Math.ceil(u0/DT), k1=Math.floor(u1/DT); let ok=true, clear=9, vmax=0, last=null; const neu=[];
+          for(let k=k0;k<=k1;k++){ const t=k*DT, e=Math.exp(-Math.pow((t-tc)/sig,2))*tkiGl(u0,u0+0.5,t)*tkiGl(u1,u1-0.5,t), q=[pos[cand][k][0]+sg*nx*amp*e,pos[cand][k][1]+sg*ny*amp*e];
+            if(last){ vmax=Math.max(vmax,Math.hypot(q[0]-last[0],q[1]-last[1])/DT); } last=q; neu.push(q);
+            for(let j=0;j<n;j++){ if(j===cand||egal(cand,j,k))continue; const d=Math.hypot(q[0]-pos[j][k][0],q[1]-pos[j][k][1]); if(d<clear)clear=d; } }
+          const vorher=[]; for(let k=k0+1;k<=k1;k++)vorher.push(Math.hypot(pos[cand][k][0]-pos[cand][k-1][0],pos[cand][k][1]-pos[cand][k-1][1])/DT);
+          if(vmax>Math.max(6.6,Math.max(...vorher)+0.3))ok=false;
+          if(!ok)continue;
+          if(!sieger||clear>sieger.clear+1e-9){ sieger={cand,u0,u1,k0,k1,neu,clear,z:null}; if(clear>=0.95)break; }
+        }
+        if(sieger&&sieger.clear>=0.85)break;
+      }
+      if(!sieger||sieger.clear<c.dm+0.02){ aufgegeben.add(c.key); bericht.offen.push({a:c.i,b:c.j,ts:+ts.toFixed(2),te:+te.toFixed(2),d:+c.dm.toFixed(2)}); continue; }
+      const sp=spuren[sieger.cand], K=sp.K, vorn=K.filter(q=>q.t<=sieger.k0*DT-1e-9), hinten=K.filter(q=>q.t>=sieger.k1*DT+1e-9), neu=[];
+      for(let k=sieger.k0;k<=sieger.k1;k+=2){ const q=sieger.neu[k-sieger.k0], z=tkiLaeuferBei(sp,k*DT); neu.push({t:k*DT,gx:q[0],gy:q[1],z:z.z,m:"l"}); }
+      if(vorn.length)vorn[vorn.length-1].m="l";
+      K.length=0; for(const q of vorn.concat(neu,hinten))K.push(q);
+      pos[sieger.cand]=reihe(sieger.cand); bericht.behoben++;
+    }
+    return bericht;
+  }
+
+  function tkrRechnungAuslaufen(B,tZiel,rz){
+    tkrWeg(B,[[TKI_KURS.zielLinie+TKR.ziel.auslaufM,rz]],tZiel+TKR.ziel.auslaufS,"l");
+  }
+
+  // ---- Der ganze Plan ----
+  function tkrEingabe(opt){
+    if(opt&&opt.laeufer)return opt.laeufer;
+    const liste=tkiLaeuferListe(), out=[];
+    liste.forEach((lf,i)=>{ const p=tkPoolSpielerVon({n:lf.n}); out.push(tkPoolLaeufer(p,{id:"L"+i,team:"T"+(i>>1),slot:(i&1)+1})); });
+    return out;
+  }
+  function tkiRechnungPlanBauen(opt){
+    opt=opt||{};
+    const K=TKI_KURS, saat=Number.isFinite(opt.saat)?(opt.saat|0):7;
+    const erg=opt.erg||tkPoolRennen({laeufer:tkrEingabe(opt),teams:["T0","T1","T2","T3"],k:2,saat});
+    if(!erg.ok)throw new Error("Takeshi-Rechnung: "+(erg.probleme||[]).join("; "));
+    const PEN=[0,0,1,1,2,2,3,3], PB=[-0.8,0.8,-0.8,0.8,-0.8,0.8,-0.8,0.8];
+    const X=[];
+    for(let i=0;i<8;i++){
+      const id="L"+i, rec=erg.laeufer[id], st={}; rec.stationen.forEach(s=>{ st[s.id]=s; });
+      const p=K.pens[PEN[i]], B=tkiBahnNeu(p[0]+PB[i],p[1]+PB[i],0); B.fehler=[]; B.marken={};
+      X.push({i,id,rec,st,B,q3:0,sch3:null,sch4:null});
+    }
+    const ctx={erg,X,O01:{N:[],S:[]},ids:erg.kurs};
+    // Tueren: wer nacheinander durch dieselbe Tuer geht, geht versetzt (links, Mitte, rechts), damit sich Schnelle und Langsame im Durchgang nicht ueberlagern
+    for(let d=0;d<3;d++){ const L=[]; for(const x of X){ const I=x.st.O03.info; if(I.weg==="tueren")I.versuche.forEach((v,j)=>{ if(v.tuer===d&&v.art!=="wand")L.push({x,j,t:v.t}); }); }
+      L.sort((a,b)=>a.t-b.t).forEach((o,k)=>{ (o.x.tuerOff=o.x.tuerOff||{})[o.j]=[0,0.8,-0.8][k%3]; }); }
+    // ---- Vorrechnung: was nur aus dem Zusammenspiel der Laeufer folgt ----
+    for(const x of X.slice().sort((a,b)=>a.st.O01.von-b.st.O01.von||a.i-b.i))ctx.O01[x.st.O01.info.lane].push(x);
+    const byId=Object.fromEntries(X.map(x=>[x.id,x]));
+    // Bruecke: Seil kappen (Akteur steht am Nordende, Opfer in der anderen Spalte)
+    for(const e of erg.ereignisse)if(e.art==="seil_gekappt"){ const c=byId[e.akteur], v=byId[e.ziel]; if(c&&v)c.st.O03.info.kappt={tK:e.t,dx:v.st.O03.info.spalte>c.st.O03.info.spalte?1:-1}; }
+    // Plaetze in Schlangen (je Zeitraum frei): Bruecke, Tueren (Leseplatz), Schlamm (Bahn), Mauer (je Bahn)
+    const belegt={tueren:[],schlamm:[]};
+    for(const x of X.slice().sort((a,b)=>a.st.O03.von-b.st.O03.von||a.i-b.i)){
+      const S=x.st.O03, I=S.info;
+      if(I.weg==="tueren")x.q3=tkrPlatz(belegt.tueren,S.von,I.versuche[0].t,8);
+      else if(I.weg==="schlamm")x.q3=tkrPlatz(belegt.schlamm,S.von,S.bis,8);
+    }
+    // Schlangen: Bruecke je Spalte (Basis 1: ein Platz hinter dem Einstieg), Mauer je Bahn (Paare belegen zwei Plaetze); jeder zaehlt, wer vor ihm kam und noch nicht gestartet ist
+    {
+      const bl=[[],[]];
+      for(const x of X.slice().sort((a,b)=>a.st.O03.von-b.st.O03.von||a.i-b.i)){
+        const S=x.st.O03, I=S.info; if(I.weg!=="bruecke")continue; const l=bl[I.spalte], vor=l.filter(q=>q.start>S.von+1e-9);
+        if(I.start-S.von>=1.0){
+          // rueckt die Schlange gerade erst auf (jemand ist kurz vor meiner Ankunft gestartet), halte ich einen Platz mehr Abstand und rueck eine halbe Sekunde spaeter nach
+          const eng=l.some(q=>q.start>S.von-0.8&&q.start<=S.von+1e-9), st=vor.map(q=>q.start);
+          if(eng)st.push(S.von+0.6);
+          x.sch3={k0:1+st.length,steps:st.sort((a,b)=>a-b)};
+        } else x.sch3={k0:0,steps:[]};
+        l.push({x,start:I.start});
+      }
+      const ml={}, items=[];
+      for(const x of X){ const S=x.st.O04, I=S.info; if(I.kick)continue;
+        if(I.art==="leiter"){ if(I.rolle==="helfer")continue; const h=byId[I.partner], key="b"+I.bahn; items.push({key,xs:[x,h],von:Math.min(S.von,h.st.O04.von),rel:tkrMauerPlatzZeit(x),units:2}); }
+        else items.push({key:I.art==="seil"?"seil":"b"+I.bahn,xs:[x],von:S.von,rel:tkrMauerPlatzZeit(x),units:1}); }
+      items.sort((a,b)=>a.von-b.von);
+      for(const it of items){ const l=ml[it.key]||(ml[it.key]=[]);
+        for(const x of it.xs){ const von=x.st.O04.von, vor=l.filter(q=>q.rel>von+1e-9);
+          x.sch4={u0:vor.reduce((m,q)=>m+q.units,0),steps:vor.slice().sort((a,b)=>a.rel-b.rel).map(q=>({t:q.rel,du:q.units}))}; }
+        l.push(it); }
+    }
+    // ---- Spuren: Start, Wege und Stationen der Reihe nach ----
+    const spurAnfang=(x)=>{ tkrSteh(x.B,x.rec.wege[0].von,1,0); };
+    X.forEach(spurAnfang);
+    for(let s=0;s<TKR_STATIONEN.length;s++){
+      const id=TKR_STATIONEN[s];
+      const E=X.map(x=>TKR_EINTRITT[id](ctx,x));
+      // Rang fuer den Versatz auf dem Weg: nach Eintrittskoordinate (West/Nord zuerst)
+      const key=(x)=>s===0?E[x.i][1]*1000+E[x.i][0]:E[x.i][0]*1000+E[x.i][1];
+      const rang=X.slice().sort((a,b)=>key(a)-key(b)).map(x=>x.i);
+      for(const x of X){
+        tkrWegZu(ctx,x,s,E[x.i],rang.indexOf(x.i),E);
+        const B=x.B; B.marken[id+".von"]={t:B.l().t,gx:B.l().gx,gy:B.l().gy}; tkrAnkunft(B,x.st[id].von,x.id+" "+id+" von");
+        tkrStationBauen(ctx,x,id);
+        B.marken[id+".bis"]={t:B.l().t,gx:B.l().gx,gy:B.l().gy}; tkrAnkunft(B,x.st[id].bis,x.id+" "+id+" bis");
+      }
+    }
+    // ---- letzter Weg: ins Ziel (Kreuzung der Linie zur gerechneten Zielzeit), danach Auslauf ----
+    {
+      const E=X.map(()=>null), rang=X.slice().sort((a,b)=>a.B.l().gy*1000+a.B.l().gx-(b.B.l().gy*1000+b.B.l().gx)).map(x=>x.i);
+      for(const x of X){
+        tkrWegZu(ctx,x,4,E[x.i],rang.indexOf(x.i));
+        x.B.marken.ziel={t:x.B.l().t,gx:x.B.l().gx,gy:x.B.l().gy}; tkrAnkunft(x.B,x.rec.zielzeit,x.id+" Ziel");
+        tkrRechnungAuslaufen(x.B,x.rec.zielzeit,x.B.l().gy);
+      }
+    }
+    return tkrPlanAbschluss(ctx,X,erg,saat,opt);
+  }
+
+  // ---- Abschluss: Spuren fertigstellen, Ereignisse, Szene (Listen fuer die Zeichnung), Regie ----
+  function tkrPlanAbschluss(ctx,X,erg,saat,opt){
+    const K=TKI_KURS, erlaubtVon=tkrErlaubt(X);
+    const trennung=opt&&opt.ohneTrennen?{durchlaeufe:0,behoben:0,offen:[]}:tkrTrennen(X,(i,j,t)=>erlaubtVon.some(q=>((q[0]===i&&q[1]===j)||(q[0]===j&&q[1]===i))&&t>=q[2]&&t<=q[3]));
+    const spuren=X.map(x=>({K:x.B.K}));
+    for(const sp of spuren){                                       // kumulierter Weg (Schrittphase) und Blickrichtung je Strecke (wie tkiPlanBauen)
+      let s=0, dx=1, dy=0; const P=sp.K;
+      for(let i=0;i<P.length;i++){
+        P[i].s=s;
+        if(i<P.length-1){
+          const a=P[i], b=P[i+1], ex=b.gx-a.gx, ey=b.gy-a.gy, l=Math.hypot(ex,ey);
+          if(a.bx!=null&&(a.m==="s"||a.m==="b"||a.m==="w"||a.m==="k"||a.m==="a"||a.m==="f")){ dx=a.bx; dy=a.by; }
+          else if((a.m==="l"||a.m==="k")&&l>0.05){ dx=ex/l; dy=ey/l; }
+          a.dx=dx; a.dy=dy;
+          if(a.m==="l"||a.m==="k")s+=Math.hypot(l,(b.z-a.z)*0.6);
+        }else{ P[i].dx=dx; P[i].dy=dy; }
+      }
+    }
+    const zeiten=X.map(x=>x.rec.zielzeit), tReiss=Math.min(...zeiten), reisser=zeiten.indexOf(tReiss);
+    const L=Math.ceil(Math.max(...zeiten)+TKR.ziel.auslaufS+1.5);
+    const plan={quelle:"rechnung",saat,erg,spuren,extra:{erlaubt:[]},tReiss,reisser,L,roll:null,who:null,ereignisse:[],szene:null,kamera:null};
+    plan.ereignisse=tkrEreignisse(plan,X);
+    plan.szene=tkrSzene(plan,X);
+    plan.extra.erlaubt=erlaubtVon; plan.trennung=trennung;
+    plan.kamera=tkrKameraBauen(plan);
+    const fenster=X.map(x=>{ const o={}; for(const id of TKR_STATIONEN){ const s=x.st[id], mv=x.B.marken[id+".von"], mb=x.B.marken[id+".bis"]; o[id]={von:s.von,bis:s.bis,spurVon:mv.t,spurBis:mb.t,ort:{von:[mv.gx,mv.gy],bis:[mb.gx,mb.gy]}}; } return o; });
+    plan.rechnung={fassung:erg.fassung,saat,zielzeiten:zeiten.slice(),plaetze:X.map(x=>x.rec.platz),fenster,fehler:[].concat(...X.map(x=>x.B.fehler.map(f=>Object.assign({i:x.i},f)))),
+      ziel:X.map(x=>x.B.marken.ziel.t),nichtGezeigt:plan.ereignisse.filter(e=>!e.zeigen).map(e=>e.id)};
+    return plan;
+  }
+  // echte Hilfe (Raeuberleiter): Helfer und Kletterer duerfen einander nahe sein, von der Bereitschaft bis zur Landung
+  function tkrErlaubt(X){
+    const out=[]; for(const x of X){ const S=x.st.O04, I=S.info; if(I.art==="leiter"&&I.rolle==="kletterer"){ const h=X.findIndex(y=>y.id===I.partner); out.push([h,x.i,I.bereit-0.8,S.bis+1.0]); } }
+    return out;
+  }
+  // Ereignisse der Rechnung als Zeilen fuer Regie, Einblender und Waechter: wer = Akteur (Laeufer-Index oder null), ziel = Betroffener; Rahmenpunkte [gx,gy,h], die mit ins Bild muessen
+  const TKR_ARTEN=Object.freeze({gefegt:"O01",schubs:"O01",tuer_echt:"O03",tuer_pappe:"O03",tuer_wand:"O03",bruecke_sturz:"O03",seil_gekappt:"O03",einschlag:"O02",ausgewichen:"O02",deckung:"O02",streifschuss:"O02",leiter_umgestossen:"O04",raeuberleiter:"O04",seil:"O04"});
+  function tkrEreignisse(plan,X){
+    const erg=plan.erg, K=TKI_KURS, idx=(id)=>{ const k=X.findIndex(x=>x.id===id); return k>=0?k:null; }, pos=(i,t)=>tkiLaeuferBei(plan.spuren[i],t), out=[];
+    const schuesse=[].concat(...erg.wellen.map(w=>w.kanone||[]));
+    let n=0;
+    for(const e of erg.ereignisse){
+      if(!TKR_ARTEN[e.art])continue;
+      if(e.art==="bruecke_sturz"&&e.akteur==="seil")continue;      // dasselbe Ereignis wie seil_gekappt
+      const a=idx(e.akteur), z=idx(e.ziel), t=e.t, rahmen=[];
+      if(e.art==="seil"&&z==null){ /* Akteur klettert am Seil: einzeln */ }
+      const wer=(e.art==="seil")?a:a, ziel=(e.art==="seil")?null:z;
+      const ref=ziel!=null?ziel:wer;
+      if(ref==null)continue;
+      const zr=pos(ref,t);
+      if(e.art==="gefegt"){ const sp=tkiFegSpitze(zr.gx,zr.gy,t); rahmen.push([sp.gx,sp.gy,1.2],[TKI_FEG.nabe[0],TKI_FEG.nabe[1],2.4]); }
+      if(e.art==="einschlag"||e.art==="ausgewichen"||e.art==="streifschuss"||e.art==="deckung"){
+        const s=schuesse.find(q=>Math.abs(q.t-t)<0.002||(e.art==="deckung"&&Math.abs(q.t-t)<0.2)); if(s)rahmen.push([s.aufschlag[0],s.aufschlag[1],0.2]);
+      }
+      if(e.art==="tuer_echt"||e.art==="tuer_pappe"||e.art==="tuer_wand"){
+        const I=X[ziel].st.O03.info, v=I.versuche.find(q=>Math.abs(q.t-t)<0.002); if(v)rahmen.push([K.gabel.tueren.x[v.tuer],K.gabel.tueren.gy,1.6]);
+      }
+      if(e.art==="seil_gekappt")rahmen.push([44.5,51.7,1.0]);
+      out.push({id:"e"+(n++),art:e.art,station:TKR_ARTEN[e.art],t:t,tK:t,t0:t-1.0,t1:t+1.4,wer,ziel,akteur:e.akteur,abstand_m:e.abstand_m!=null?e.abstand_m:null,gx:zr.gx,gy:zr.gy,rahmen,zeigen:false});
+    }
+    const r=plan.reisser, zr=pos(r,plan.tReiss);
+    out.push({id:"e"+(n++),art:"ziel",station:null,t:plan.tReiss,tK:plan.tReiss,t0:plan.tReiss-1.0,t1:plan.tReiss+1.8,wer:r,ziel:null,akteur:"L"+r,abstand_m:null,gx:K.zielLinie,gy:zr.gy,rahmen:[[K.zielLinie,K.zielTor.gy,1.8]],zeigen:false});
+    out.sort((a,b)=>a.tK-b.tK);
+    out.forEach((e,i)=>{ e.id="e"+i; });
+    return out;
+  }
+  function tkrSzene(plan,X){
+    const erg=plan.erg, K=TKI_KURS, G=K.gabel, idx=(id)=>{ const k=X.findIndex(x=>x.id===id); return k>=0?k:null; }, pos=(i,t)=>tkiLaeuferBei(plan.spuren[i],t);
+    const S={feg:[],schubs:[],faelle:[],seil:{pfosten:[44.5,51.7],gx:43,gy:52.3,tKappt:null,D:null,E:null},tueren:{echt:[],pappe:[],wand:[]},rollen:null,kanone:{schuesse:[],plattform:K.kanone.pos},schlamm:{lanen:[],steckt:[]},leitern:[],landungen:[],seilMauer:[]};
+    for(const e of plan.ereignisse){
+      if(e.art==="gefegt")S.feg.push({t:e.tK,wer:e.ziel,gx:e.gx,gy:e.gy});
+      else if(e.art==="schubs"){ const a=pos(e.wer,e.tK), b=pos(e.ziel,e.tK); S.schubs.push({t:e.tK,wer:e.wer,ziel:e.ziel,gx:(a.gx+b.gx)/2,gy:(a.gy+b.gy)/2}); }
+      else if(e.art==="seil_gekappt"){ const v=pos(e.ziel,e.tK); S.seil.tKappt=e.tK; S.seil.D=e.wer; S.seil.E=e.ziel; S.seil.gy=v.gy; }
+      else if(e.art==="tuer_echt"||e.art==="tuer_pappe"||e.art==="tuer_wand"){
+        const I=X[e.ziel].st.O03.info, v=I.versuche.find(q=>Math.abs(q.t-e.tK)<0.002), k=e.art.slice(5);
+        if(v)S.tueren[k].push({t:e.tK,wer:e.ziel,x:G.tueren.x[v.tuer]});
+      }
+    }
+    for(const x of X){
+      const I=x.st.O03.info;
+      if(I.weg==="bruecke")for(const a of I.versuche)if(a.tFall!=null){ const p=tkrBrPos(I,I.v*(a.tFall-a.t0)); S.faelle.push({t:a.tFall,wer:x.i,gx:TKR.bruecke.spalten[I.spalte],gy:p[1],art:a.art}); }
+      if(I.weg==="schlamm")S.schlamm.lanen.push({x:TKR.schlamm.lanen[x.q3],wer:x.i,t0:x.st.O03.von,t1:x.st.O03.bis});
+    }
+    S.rollen=erg.wellen[0].tueren?erg.wellen[0].tueren.slice():null;
+    for(const s of (erg.wellen[0].kanone||[]))S.kanone.schuesse.push({ziel:idx(s.ziel),tImpact:s.t,tFeuer:s.tLock,tRast:s.tLock,tRing0:s.tRing0,aufschlag:s.aufschlag,typ:s.treffer?"treffer":"ausweichen"});
+    // Leitern: ein Eintrag je Paar (Kletterer R, Helfer H); Landungen (Staub) aller, die die Mauer verlassen
+    for(const x of X){
+      const S4=x.st.O04, I=S4.info, M=TKR.mauer;
+      if(I.art==="leiter"&&I.rolle==="kletterer"){
+        const Z=tkrLeiterZeiten(I), h=idx(I.partner), lx=M.lx[I.bahn];
+        S.leitern.push({h,k:x.i,lx,t1:Z.t1+0.18*Z.Dc-0.1,t2:Z.t1+0.4*Z.Dc-0.4,t3:Z.t1+0.4*Z.Dc,tAbK:S4.bis-0.8,tAbH:S4.bis-0.8,umgestossen:!!I.umgestossen,tKick:I.tKick});
+      }
+      const lx=I.art==="seil"?M.seil:M.lx[I.bahn];
+      S.landungen.push({gx:lx,gy:TKI_KURS.mauer.gy-1.9,t:S4.bis});
+    }
+    return S;
+  }
+
+  // ---- Regie: Szenen aus den Ereignissen (jede gerechnete Aktion mit Akteur und Ziel zusammen im Bild, mindestens 2 s) ----
+  const TKR_T_LISTE=Object.freeze([64,56,48,44,40,36,32,28,24,20]);
+  function tkrRahmen(P,Tmax,Wd,Hd){
+    const U=P.map(q=>tkiIsoU(q[0],q[1])), V=P.map(q=>tkiIsoV(q[0],q[1])-(q[2]||0)*TKI_HM);
+    const u0=Math.min(...U), u1=Math.max(...U), v0=Math.min(...V), v1=Math.max(...V);
+    for(const T of TKR_T_LISTE){
+      if(T>Tmax)continue;
+      if((u1-u0)*T>Wd-170||(v1-v0)*T>Hd-150)continue;
+      const cu=(u0+u1)/2, cv=(v0+v1)/2-((Hd+65)/2-0.58*Hd)/T;
+      return [cu+2*cv,2*cv-cu,T,0];
+    }
+    return null;
+  }
+  function tkrKameraBauen(plan){
+    const K=TKI_KURS, Wd=1240, Hd=470, pos=(i,t)=>tkiLaeuferBei(plan.spuren[i],t);
+    const punkte=(e)=>{ const P=[]; for(const i of [e.wer,e.ziel])if(i!=null){ const z=pos(i,e.tK); P.push([z.gx,z.gy,Math.max(0,z.z)],[z.gx,z.gy,Math.max(0,z.z)+1.9]); } for(const q of e.rahmen)P.push(q); return P; };
+    const szenen=[];
+    for(const e of plan.ereignisse){
+      const P=punkte(e), v=szenen[szenen.length-1], s0=e.tK-1.0, s1=e.tK+(e.art==="ziel"?1.8:1.4);
+      if(v&&s0<v.t1+0.6){
+        // zusammen im Bild, solange es gross genug bleibt (Massstab mindestens 36); sonst schneidet die Regie zum naechsten Ereignis, wenn das vorige seine zwei Sekunden hatte
+        const Q=v.P.concat(P), f=tkrRahmen(Q,56,Wd,Hd), spaetestes=Math.max(...v.evs.map(q=>q.tK));
+        if(f&&(f[2]>=36||s0<spaetestes+1.0)){ v.P=Q; v.t1=Math.max(v.t1,s1); v.cam=f; v.evs.push(e); e.zeigen=true; for(const q of v.evs)q.zeigen=true; continue; }
+        if(s0>=spaetestes+1.0){ v.t1=Math.min(v.t1,s0); }
+        else continue;
+      }
+      const f=tkrRahmen(P,64,Wd,Hd);
+      if(!f)continue;
+      szenen.push({t0:s0,t1:s1,P,cam:f,evs:[e]}); e.zeigen=true;
+    }
+    const weit={feg:[38.5,88.2,46,1.0],gab:[59.6,58.5,36,0.3],kan:[75,43,40,0.8],mau:[96,26.5,46,0.9],zie:[110,12.5,40,0.8]};
+    const weitBei=(t)=>{ let cx=0, cy=0; for(let i=0;i<8;i++){ const z=pos(i,t); cx+=z.gx/8; cy+=z.gy/8; }
+      let b=null, bd=1e9; for(const k in weit){ const w=weit[k], d=Math.hypot(w[0]-cx,w[1]-cy); if(d<bd){ bd=d; b=w; } } return b; };
+    const k=[[0,11.5,88,44,0.8]], push=(t,c)=>{ if(t<=k[k.length-1][0]+0.05)t=k[k.length-1][0]+0.05; k.push([t,c[0],c[1],c[2],c[3]]); };
+    push(3.0,[12.5,88,44,0.8]);
+    for(const s of szenen){
+      const prev=k[k.length-1][0], gap=s.t0-prev;
+      if(gap>2.6){ const w=weitBei(prev+gap*(gap>5.2?0.33:0.5)); push(prev+gap*(gap>5.2?0.33:0.5),w); if(gap>5.2){ const w2=weitBei(prev+gap*0.67); push(prev+gap*0.67,w2); } }
+      push(s.t0,s.cam); push(s.t1,s.cam);
+    }
+    push(plan.L,[111.5,K.zielTor.gy,52,0.8]);
+    return k;
+  }
+
+  // ---- Pruefung (fuer den Waechter und die Sonde): Fenster, Naehe, Tempo, Regie ----
+  function tkrPlanPruefen(plan){
+    const Wd=1240, Hd=470, pos=(i,t)=>tkiLaeuferBei(plan.spuren[i],t), out={fenster:[],naehe:[],regie:[],treffer:[]};
+    plan.rechnung.fenster.forEach((F,i)=>{ for(const id in F){ const f=F[id], zv=pos(i,f.von), zb=pos(i,f.bis); out.fenster.push({i,id,dVon:+Math.abs(f.spurVon-f.von).toFixed(3),dBis:+Math.abs(f.spurBis-f.bis).toFixed(3),ortVon:+Math.hypot(zv.gx-f.ort.von[0],zv.gy-f.ort.von[1]).toFixed(2),ortBis:+Math.hypot(zb.gx-f.ort.bis[0],zb.gy-f.ort.bis[1]).toFixed(2)}); } });
+    for(const e of plan.ereignisse){
+      if(e.wer!=null&&e.ziel!=null){ const a=pos(e.wer,e.tK), b=pos(e.ziel,e.tK), d=Math.hypot(a.gx-b.gx,a.gy-b.gy), eng=e.art==="schubs"||e.art==="leiter_umgestossen"||e.art==="raeuberleiter"; out.naehe.push({id:e.id,art:e.art,t:e.tK,d:+d.toFixed(2),max:eng?1.4:2.0,ok:d<=(eng?1.4:2.0)+1e-9}); }
+      if(e.art==="gefegt"){ const z=pos(e.ziel,e.tK), ar=tkiFegAbstand(z.gx,z.gy,e.tK), sp=tkiFegSpitze(z.gx,z.gy,e.tK); out.treffer.push({id:e.id,art:e.art,arm:+ar.toFixed(2),spitze:+sp.d.toFixed(2),max:TKI_FEG.reich+0.05,ok:ar<=TKI_FEG.reich+0.05}); }
+      if(e.art==="einschlag"){ const z=pos(e.ziel,e.tK), s=plan.szene.kanone.schuesse.find(q=>Math.abs(q.tImpact-e.tK)<0.002), d=s?Math.hypot(z.gx-s.aufschlag[0],z.gy-s.aufschlag[1]):99; out.treffer.push({id:e.id,art:e.art,d:+d.toFixed(2),max:1.2,ok:d<=1.2}); }
+      if(e.art==="ausgewichen"){ const z=pos(e.ziel,e.tK), s=plan.szene.kanone.schuesse.find(q=>Math.abs(q.tImpact-e.tK)<0.002), d=s?Math.hypot(z.gx-s.aufschlag[0],z.gy-s.aufschlag[1]):0; out.treffer.push({id:e.id,art:e.art,d:+d.toFixed(2),min:1.2,ok:d>=1.2}); }
+      const kam=tkiKameraBei(e.tK,plan), ok=[e.wer,e.ziel].every(i=>{ if(i==null)return true; const z=pos(i,e.tK); return [[z.gx,z.gy,Math.max(0,z.z)],[z.gx,z.gy,Math.max(0,z.z)+1.9]].every(q=>{ const b=tkiAufLeinwand(kam,q[0],q[1],q[2],Wd,Hd); return b[0]>=70&&b[0]<=Wd-70&&b[1]>=95&&b[1]<=Hd-30; }); });
+      out.regie.push({id:e.id,art:e.art,t:e.tK,zeigen:e.zeigen,imBild:ok});
+    }
+    return out;
+  }
+  function tkrPlanAuszug(plan){
+    const p=tkiPlanPruefen(plan,0.1), q=tkrPlanPruefen(plan), R=plan.rechnung;
+    return {quelle:"rechnung",saat:plan.saat,schleife:plan.L,tReiss:plan.tReiss,reisser:plan.reisser,zielzeiten:R.zielzeiten.map(v=>+v.toFixed(2)),plaetze:R.plaetze,fehler:R.fehler.slice(0,20),nichtGezeigt:R.nichtGezeigt,
+      ereignisse:plan.ereignisse.map(e=>({id:e.id,art:e.art,t:+e.tK.toFixed(2),wer:e.wer,ziel:e.ziel,zeigen:e.zeigen})),kontakte:p.kontakte.slice(0,40),tempo:p.tempo.slice(0,30),
+      naehe:q.naehe.filter(x=>!x.ok),treffer:q.treffer,regie:q.regie.filter(x=>x.zeigen&&!x.imBild),kamera:plan.kamera.map(a=>a.map(v=>+v.toFixed(1))),enden:plan.spuren.map(sp=>+sp.K[sp.K.length-1].t.toFixed(1)),
+      gabel:plan.spuren.map((sp,i)=>{ const S=plan.erg.laeufer["L"+i].stationen.find(q=>q.id==="O03"); return {i,von:+S.von.toFixed(2),bis:+S.bis.toFixed(2),weg:S.weg}; })};
+  }
+  // Einblender-Text je Ereignis (Titel, Zeile je nach Zeit, Hindernis fuer das Familien-Etikett)
+  function tkrEinblenderText(e,t,nm){
+    const A=e.wer!=null?nm(e.wer):"", Z=e.ziel!=null?nm(e.ziel):"", vor=t<e.tK;
+    switch(e.art){
+      case "gefegt": return {titel:"Fegearm",zeile:vor?Z+" rennt in den Takt":Z+" wird gefegt: −12 Nerven",hid:"O01"};
+      case "schubs": return {titel:"Fegearm",zeile:vor?A+" schubst "+Z+" in den Takt":Z+" wird in den Arm gestoßen",hid:"O01"};
+      case "tuer_echt": return {titel:"Gabelung · Türenwand",zeile:Z+" nimmt die echte Tür",hid:"O03"};
+      case "tuer_pappe": return {titel:"Gabelung · Türenwand",zeile:Z+" bricht durch die Pappe",hid:"O03"};
+      case "tuer_wand": return {titel:"Gabelung · Türenwand",zeile:Z+" rennt in die Wand",hid:"O03"};
+      case "bruecke_sturz": return {titel:"Gabelung · Brücke",zeile:Z+" fällt ins Wasser und beginnt von vorn",hid:"O03",ex:"kein Ausscheiden"};
+      case "seil_gekappt": return {titel:"Gabelung · Halteseil",zeile:vor?A+" kappt das Seil hinter "+Z:Z+" fällt und beginnt von vorn",hid:"O03"};
+      case "einschlag": return {titel:"Kanone",zeile:vor?"Der Ring rastet auf "+Z+" ein":"Einschlag bei "+Z+": −15 Nerven",hid:"O02"};
+      case "ausgewichen": return {titel:"Kanone",zeile:vor?"Der Ring rastet auf "+Z+" ein":Z+" weicht aus",hid:"O02"};
+      case "streifschuss": return {titel:"Kanone",zeile:Z+" wird gestreift: −5 Nerven",hid:"O02"};
+      case "deckung": return {titel:"Kanone",zeile:A+" duckt sich hinter "+Z,hid:"O02"};
+      case "leiter_umgestossen": return {titel:"Mauer · Leiter",zeile:A+" stößt die Leiter von "+Z+" um (Gelb)",hid:"O04"};
+      case "raeuberleiter": return {titel:"Räuberleiter",zeile:vor?A+" hebt "+Z+" hoch":Z+" klettert über "+A,hid:"O04",ex:"Helferpunkt"};
+      case "seil": return {titel:"Mauer · Seil",zeile:A+" klettert am Seil",hid:"O04"};
+      case "ziel": return {titel:"Zielband gerissen",zeile:A+" ist als Erster im Ziel",hid:null,farbe:"#f2f2ee",ex:"Fotofinish"};
+    }
     return null;
   }
   // </hash-aus>

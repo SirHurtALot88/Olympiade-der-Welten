@@ -1,5 +1,7 @@
-// AUFNAHME TAKESHI-ISO (Scheibe 1 und 2, 18.12.): Bilder der gestellten Iso-Probe aus der Motor-Seite, ohne Dev-Server, ohne Spiel.
-//   flock /tmp/oly-aufnahme.lock node scripts/aufnahme-takeshi-iso.mjs [--ausgabe=<ordner>] [--viewport=1920x1080] [--skala=1] [--saat=7] [--nur=<name,name>] [--t=<s> --kamera=<name>]
+// AUFNAHME TAKESHI-ISO (Scheibe 1 bis 3c, 18.12.): Bilder der Iso-Probe aus der Motor-Seite, ohne Dev-Server, ohne Spiel.
+//   flock /tmp/oly-aufnahme.lock node scripts/aufnahme-takeshi-iso.mjs [--ausgabe=<ordner>] [--viewport=1920x1080] [--skala=1] [--saat=7] [--nur=<name,name>] [--t=<s> --kamera=<name>] [--gestellt --liste=s2|s2b]
+// Seit Scheibe 3c (Standard, --liste=s3c): die Vorschau spielt die RECHNUNG ab (tkPoolRennen); die Zeitpunkte je Szene kommen aus dem Ereignis-Zeitplan dieser Saat (--saat=<n>), die Ausgabe heisst s3c/<saat>-<szene>.png.
+// Mit --gestellt die feste Szene aus Scheibe 1/2 (Rueckfall; Listen s2 und s2b).
 // Ruft window.__arena.setDisc("takeshis-castle") und window.__arena.tkIsoVorschau({t, kamera, saat}) (arena-engine/61-15) und speichert je Szene ein PNG der Leinwand #cv.
 // --ts=<s,s,s> --kamera=<name> --name=<praefix>: mehrere Einzelbilder (Datei <praefix>-<t>.png).
 // Standard-Ausgabe: /mnt/project-files/disziplin-bau/takeshi/s2/. Die Zeiten der Standard-Szenen kommen aus dem Zeitplan (window.__arena.tkIsoPlan()), nicht aus festen Zahlen; --t=<s> --kamera=<name> fuer ein einzelnes Bild, --plan druckt den Zeitplan. Die Vorschau wartet, bis Bilder und Figuren geladen sind (Rueckgabe `bereit`).
@@ -15,7 +17,8 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLIC = path.join(WURZEL, "public");
 const args = process.argv.slice(2);
 const flag = (n, d) => { const a = args.find((x) => x.startsWith("--" + n + "=")); return a ? a.slice(n.length + 3) : d; };
-const AUSGABE = path.resolve(flag("ausgabe", "/mnt/project-files/disziplin-bau/takeshi/s2"));
+const GESTELLT = args.includes("--gestellt");
+const AUSGABE = path.resolve(flag("ausgabe", GESTELLT ? "/mnt/project-files/disziplin-bau/takeshi/s2" : "/mnt/project-files/disziplin-bau/takeshi/s3c"));
 const [VB, VH] = flag("viewport", "1920x1080").split("x").map(Number);
 const SKALA = Number(flag("skala", "1"));
 const SAAT = Number(flag("saat", "7"));
@@ -25,8 +28,35 @@ const NUR = flag("nur", "") ? flag("nur", "").split(",") : null;
 const EINZEL = flag("t", "") !== "";
 // --kamera=gx,gy,T,h = freie Kamera (Weltmitte in m, Pixel je Rautenbreite, Fokushoehe), sonst der Name einer Voreinstellung
 const kameraWert = (k) => (k && k.includes(",") ? (([gx, gy, T, h]) => ({ gx, gy, T, h }))(k.split(",").map(Number)) : k || undefined);
-const LISTE = flag("liste", "s2");
+const LISTE = flag("liste", GESTELLT ? "s2" : "s3c");
+// Szenen aus der Rechnung: jede Zeit aus den Ereignissen (art, t) des Plans dieser Saat; fehlt ein Ereignis in der Saat, entfaellt die Szene (steht im Bericht)
+const rechnungsListe = (P) => {
+  const ev = (art, n = 0) => P.ereignisse.filter((e) => e.art === art)[n];
+  const out = [];
+  const mit = (name, e, dt, kamera) => { if (e) out.push({ name, t: Math.max(0, e.t + dt), kamera }); else out.push({ name, fehlt: true }); };
+  out.push({ name: "01-start", t: 0.6, kamera: "start" });
+  const g1 = ev("gefegt");
+  mit("02-fegearm-wartender", g1, -3.2, "fegearm");
+  mit("03-fegearm-vor-dem-treffer", g1, -0.5, "fegearm");
+  mit("04-fegearm-treffer", g1, 0.1, "fegearm");
+  // Gabelung: der Zeitpunkt, an dem die meisten verschiedenen Wege gleichzeitig laufen
+  let best = null;
+  for (let t = 0; t < P.schleife; t += 0.5) { const w = new Set(P.gabel.filter((q) => t >= q.von && t <= q.bis).map((q) => q.weg)); if (!best || w.size > best.n) best = { n: w.size, t }; }
+  out.push({ name: "05-gabelung-mehrere-wege", t: best.t, kamera: "gabelung" });
+  mit("06-bruecke-sturz", ev("bruecke_sturz"), 0.4, "bruecke");
+  const tu = ev("tuer_echt") || ev("tuer_pappe") || ev("tuer_wand");
+  mit("07-tueren-lesen", tu, -1.6, "tueren");
+  mit("08-kanone-ring", ev("einschlag") || ev("ausgewichen"), -1.3, "kanone");
+  mit("09-kanone-einschlag", ev("einschlag"), 0.3, "kanone");
+  mit("10-mauer-raeuberleiter", ev("raeuberleiter"), 0.2, undefined);
+  mit("11-mauer-seil", ev("seil"), 0.4, undefined);
+  mit("12-seil-kappen", ev("seil_gekappt"), 0.4, "seil");
+  out.push({ name: "13-ziel", t: P.tReiss + 0.4, kamera: "ziel" });
+  out.push({ name: "14-totale", t: P.schleife * 0.45, kamera: "totale2" });
+  return out;
+};
 const szenenListe = (P) => {
+  if (LISTE === "s3c") return rechnungsListe(P);
   const X = P.extra, ev = (id) => P.ereignisse.find((e) => e.id === id), k = X.kanone.schuesse;
   if (LISTE === "s2b") {
     const sc = X.schlamm, kn = (k) => k;
@@ -110,22 +140,33 @@ try {
   await seite.waitForTimeout(500);
   await seite.evaluate(() => { window.__rafStopp = true; });
   await seite.waitForTimeout(200);
-  const PLAN = await seite.evaluate(() => window.__arena.tkIsoPlan());
+  if (args.some((x) => x.startsWith("--suche"))) {
+    // welche Saat zeigt welche Ereignisarten (Standardlaeufer der Vorschau)? --suche=1-60
+    const [a, b] = flag("suche", "1-40").split("-").map(Number);
+    for (let sa = a; sa <= b; sa++) {
+      const P = await seite.evaluate((o) => window.__arena.tkIsoPlan(o), { saat: sa });
+      const z = {}; for (const e of P.ereignisse) z[e.art] = (z[e.art] || 0) + 1;
+      console.log("saat " + sa, JSON.stringify(z), "kontakte=" + P.kontakte.length, "schleife=" + P.schleife);
+    }
+    process.exit(0);
+  }
+  const PLAN = await seite.evaluate((o) => window.__arena.tkIsoPlan(o), { saat: SAAT, gestellt: GESTELLT });
   if (args.includes("--plan")) console.log(JSON.stringify(PLAN, null, 1));
   const SZENEN = flag("ts", "") ? flag("ts", "").split(",").map((x) => ({ name: flag("name", "frei") + "-" + x, t: Number(x), kamera: kameraWert(flag("kamera", "")) })) : EINZEL ? [{ name: flag("name", "frei"), t: Number(flag("t", "0")), kamera: kameraWert(flag("kamera", "")) }] : szenenListe(PLAN);
   for (const s of SZENEN) {
     if (NUR && !NUR.includes(s.name)) continue;
+    if (s.fehlt) { console.log(s.name, "entfaellt: kein passendes Ereignis in Saat " + SAAT); bericht.push({ name: s.name, fehlt: true }); continue; }
     let r = null;
     for (let i = 0; i < 80; i++) {
-      r = await seite.evaluate((o) => window.__arena.tkIsoVorschau(o), { t: s.t, kamera: s.kamera, saat: SAAT });
+      r = await seite.evaluate((o) => window.__arena.tkIsoVorschau(o), { t: s.t, kamera: s.kamera, saat: SAAT, gestellt: GESTELLT });
       if (r && r.bereit) break;
       await seite.waitForTimeout(250);
     }
     await seite.waitForTimeout(150);
-    r = await seite.evaluate((o) => window.__arena.tkIsoVorschau(o), { t: s.t, kamera: s.kamera, saat: SAAT });
+    r = await seite.evaluate((o) => window.__arena.tkIsoVorschau(o), { t: s.t, kamera: s.kamera, saat: SAAT, gestellt: GESTELLT });
     // Leinwand pur (ohne die HTML-Overlays des Seitenrahmens): der Zeichenpuffer selbst, scharf in der Anzeigegroesse mal Skala
     const url = await seite.evaluate(() => document.getElementById("cv").toDataURL("image/png"));
-    const datei = path.join(AUSGABE, s.name + ".png");
+    const datei = path.join(AUSGABE, (LISTE === "s3c" ? "saat" + SAAT + "-" : "") + s.name + ".png");
     writeFileSync(datei, Buffer.from(url.split(",")[1], "base64"));
     const box = await (await seite.$("#cv")).boundingBox();
     // gezeichnete Kuerzel-Rechtecke (Antwort `kuerzel`): keine zwei duerfen sich schneiden
@@ -135,7 +176,7 @@ try {
     bericht.push({ name: s.name, t: s.t, kamera: r.kamera, bereit: r.bereit, ereignis: r.ereignis, kuerzel: kz.length, kuerzelUeberlappungen, leinwand: r.leinwand, anzeige: box ? [Math.round(box.width), Math.round(box.height)] : null, datei });
     console.log(s.name, "t=" + s.t, "kamera=" + r.kamera.name + " T=" + r.kamera.T, "bereit=" + r.bereit, "ereignis=" + r.ereignis, "anzeige=" + (box ? Math.round(box.width) + "x" + Math.round(box.height) : "?"), "kuerzel=" + kz.length + " ueberlappend=" + kuerzelUeberlappungen);
   }
-  writeFileSync(path.join(AUSGABE, "bericht.json"), JSON.stringify({ schleife: PLAN.schleife, kontakte: PLAN.kontakte.length, viewport: [VB, VH], skala: SKALA, saat: SAAT, szenen: bericht, seitenfehler: fehler }, null, 2));
+  writeFileSync(path.join(AUSGABE, LISTE === "s3c" ? "bericht-saat" + SAAT + ".json" : "bericht.json"), JSON.stringify({ quelle: PLAN.quelle || "gestellt", zielzeiten: PLAN.zielzeiten, schleife: PLAN.schleife, kontakte: PLAN.kontakte.length, viewport: [VB, VH], skala: SKALA, saat: SAAT, szenen: bericht, seitenfehler: fehler }, null, 2));
   console.log("Seitenfehler: " + (fehler.length ? fehler.join(" | ") : "keine"));
 } finally {
   if (browser) await browser.close();

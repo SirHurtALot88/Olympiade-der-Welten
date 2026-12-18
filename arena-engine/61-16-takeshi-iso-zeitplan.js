@@ -63,15 +63,23 @@
       const g=seg[i], q=g.d>0?(s-g.s0)/g.d:0; return [g.a[0]+(g.b[0]-g.a[0])*q,g.a[1]+(g.b[1]-g.a[1])*q];
     }};
   }
+  // EINE Wahrheit fuer Bild und Rechnung (Scheibe 3c): ein Durchgang auf dem Weg pts mit Tempo v, Einlass zur Zeit tin. Liefert {frei, treffer, minD, dauer, P}:
+  //   treffer = erste Beruehrung mit dem Balken (Abstand < reich, an der Stelle und zu der Zeit, die das Bild zeigt: Tabelle TKI_FEG.enden, Bild nach Zeit) oder null,
+  //   frei    = nirgends naeher als `rand` (sicherer Durchgang). Die Rechnung (63-11, O01) und der Zeitplan (61-16, 61-18) fragen diese Funktion; der Keil (tkiFegKeile) zeigt dasselbe Gebiet.
+  function tkiFegDurchgang(pts,v,tin,P0){
+    const F=TKI_FEG, P=P0||tkiPfad(pts); let treffer=null, frei=true, minD=99;
+    for(let s=0;s<=P.L;s+=0.2){
+      const t=tin+s/v, p=P.pos(s), d=tkiFegAbstand(p[0],p[1],t);
+      if(d<minD)minD=d;
+      if(d<F.reich){ frei=false; if(!treffer)treffer={t:Math.floor(t*1000)/1000,p:[p[0],p[1]],s,d}; } else if(d<F.rand)frei=false;
+    }
+    return {frei,treffer,minD,dauer:P.L/v,P};
+  }
   // Suche den fruehesten Start tin >= tMin: art "frei" = Durchgang ohne Beruehrung (Abstand >= rand), art "treffer" = der Arm erwischt den Laeufer in der Zone
   function tkiFegSuche(pts,v,tMin,art){
     const F=TKI_FEG, P=tkiPfad(pts);
     for(let tin=tMin;tin<tMin+30;tin+=0.04){
-      let treffer=null, frei=true;
-      for(let s=0;s<=P.L;s+=0.2){
-        const t=tin+s/v, p=P.pos(s), d=tkiFegAbstand(p[0],p[1],t);
-        if(d<F.reich){ frei=false; if(!treffer)treffer={t,p:[p[0],p[1]],s}; } else if(d<F.rand)frei=false;
-      }
+      const q=tkiFegDurchgang(pts,v,tin,P), treffer=q.treffer, frei=q.frei;
       if(art==="frei"&&frei)return {tin,P,dauer:P.L/v};
       // Treffer nur an der Spitze, und nur dort, wo die Spitze neben der Saeule im Bild steht (Bildabstand zur Saeulenachse mindestens 0,6 Rautenbreiten): sonst verdeckt die Saeule den Balken
       if(art==="treffer"&&treffer&&treffer.p[0]>F.nabe[0]+F.treffX0&&treffer.p[0]<F.nabe[0]+F.treffX1){ const sp=tkiFegSpitze(treffer.p[0],treffer.p[1],treffer.t); if(sp.d<=F.treffSpitze)return {tin,P,dauer:P.L/v,treffer};}

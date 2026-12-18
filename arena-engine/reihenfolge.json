@@ -1004,6 +1004,13 @@
       "inhalt": "Takeshi Iso-Stationen (hash-aus, Scheibe 2): Bildfolgen Fegearm/Bruecke/Tuer/Kanone, Boden-Effekte (Keil, Zifferblatt, Zielring, Krater), Vordergrund, Einblender je Station"
     },
     {
+      "datei": "61-18-takeshi-iso-rechnung.js",
+      "anker": "  // <hash-aus> TAKESHI ISO-PLANER AUS DER RECHNUNG (Iso-Bau Scheibe 3c, 18.12.): spielt das Ergebnis von tkPoolRennen (63-11) als Spuren der acht Laeufer ab; reine Rechnung, kein rr(), nichts an Spieler- oder Laeuferobjekten, nichts beim Laden; zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi Iso-Planer aus der Rechnung (hash-aus, Scheibe 3c): tkiRechnungPlanBauen (Spuren, Fenster, Ereignisse, Szene, Regie aus tkPoolRennen), tkrPlanPruefen/tkrPlanAuszug, tkrEinblenderText"
+    },
+    {
       "datei": "64-06-zeitfahren-schritt.js",
       "anker": "  // ============ ZEITFAHREN: DER SCHRITT KOM",
       "davor": 0,

@@ -258,6 +258,17 @@
     if(!tkiZeitplanSpeicher||tkiZeitplanSpeicher.schluessel!==schl)tkiZeitplanSpeicher={schluessel:schl,plan:tkiPlanBauen()};
     return tkiZeitplanSpeicher.plan;
   }
+  // Plan der Vorschau (Scheibe 3c): standardmaessig die RECHNUNG abspielen (61-18, tkPoolRennen aus 63-11), mit {gestellt:true} bzw. {rechnung:false} die feste Szene (61-16, Rueckfall).
+  // Je Saat ein Plan, hoechstens sechs gemerkt; die Antwort der Sonde nennt quelle.
+  const tkiAnzeigePlaene=new Map();
+  function tkiAnzeigePlan(opt){
+    const o=opt||{}, gest=(o.gestellt===true)||(o.rechnung===false);
+    if(gest)return tkiZeitplan();
+    const saat=Number.isFinite(o.saat)?(o.saat|0):7, schl="rechnung-"+saat;
+    let p=tkiAnzeigePlaene.get(schl);
+    if(!p){ p=tkiRechnungPlanBauen({saat}); if(tkiAnzeigePlaene.size>=6)tkiAnzeigePlaene.delete(tkiAnzeigePlaene.keys().next().value); tkiAnzeigePlaene.set(schl,p); }
+    return p;
+  }
   // {gx,gy,z,m,dx,dy,s,lunge,sturzP}; vor dem ersten Punkt steht er in seiner Wellenbox, nach dem letzten im Auslauf
   function tkiLaeuferBei(sp,t){
     const P=sp.K;
@@ -489,7 +500,7 @@
     const S=new Set(), cx=tkiIsoU(kam[0],kam[1]), cy=tkiIsoV(kam[0],kam[1])-(kam[3]||0)*TKI_HM;
     if(t<2.6){ for(let i=0;i<laeufer;i++)S.add(i); return S; }
     let best=null, bd=1e9;
-    for(const e of plan.ereignisse){ if(!(t>=e.t0&&t<=e.t1)||e.gx==null)continue; const d=Math.hypot(tkiIsoU(e.gx,e.gy)-cx,tkiIsoV(e.gx,e.gy)-cy); if(d<bd){ bd=d; best=e; } }
+    for(const e of plan.ereignisse){ if(!(t>=e.t0&&t<=e.t1)||e.gx==null||e.zeigen===false)continue; const d=Math.hypot(tkiIsoU(e.gx,e.gy)-cx,tkiIsoV(e.gx,e.gy)-cy); if(d<bd){ bd=d; best=e; } }
     if(best){ if(best.wer!=null)S.add(best.wer); if(best.ziel!=null)S.add(best.ziel); if(best.id==="fegSchub")S.add(3); }
     if(!S.size){ let nb=-1, nd=1e9; plan.spuren.forEach((sp,i)=>{ const z=tkiLaeuferBei(sp,t), d=Math.hypot(tkiIsoU(z.gx,z.gy)-cx,tkiIsoV(z.gx,z.gy)-cy); if(d<nd){ nd=d; nb=i; } }); if(nb>=0)S.add(nb); }
     return S;
@@ -522,7 +533,7 @@
 
   function tkiVorschauZeichnen(opt){
     const saat=Number.isFinite(opt.saat)?(opt.saat|0):7;
-    const plan=tkiZeitplan(); const TL=plan.L;
+    const plan=tkiAnzeigePlan(opt); const TL=plan.L;
     let t=Number.isFinite(opt.t)?opt.t:0; t=((t%TL)+TL)%TL;
     try{ cvScharf.pruefe(); }catch(e){}
     const kam=tkiKameraWaehlen(opt,t,plan), laeufer=tkiLaeuferListe(), boden=tkiBoden(saat), stat=tkiStatisch(saat);
@@ -573,20 +584,21 @@
     const eb=(opt.einblender!==false)?tkiEinblenderWahl(t,plan,laeufer):null;
     if(eb)tkiEinblender(eb.titel,eb.zeile,eb.farbe,eb.etikett);
     const bereit=laeufer.every(lf=>pixelFigurGeladen(lf.n))&&Object.keys(TKI_BILDER).every(n=>tkiBildDa(tkiBild(n)))&&tkiAnimGeladen();
-    return {ok:true,bereit,t,kamera:{name:kam.name,gx:+kam.gx.toFixed(2),gy:+kam.gy.toFixed(2),T:+T.toFixed(1),h:+(kam.h||0).toFixed(2)},schleife:TL,tReiss:plan.tReiss,ereignis:eb?eb.id:null,
+    return {ok:true,bereit,t,quelle:plan.quelle||"gestellt",saat:plan.quelle==="rechnung"?plan.saat:null,ergebnis:plan.quelle==="rechnung"?{zielzeiten:plan.rechnung.zielzeiten.map(v=>+v.toFixed(2)),plaetze:plan.rechnung.plaetze}:null,kamera:{name:kam.name,gx:+kam.gx.toFixed(2),gy:+kam.gy.toFixed(2),T:+T.toFixed(1),h:+(kam.h||0).toFixed(2)},schleife:TL,tReiss:plan.tReiss,ereignis:eb?eb.id:null,
       laeufer:laeufer.map((lf,i)=>{ const z=tkiLaeuferBei(plan.spuren[i],t); return {n:lf.n,seite:lf.seite,gx:+z.gx.toFixed(2),gy:+z.gy.toFixed(2),z:+z.z.toFixed(2),m:z.m}; }),
       leinwand:[W,H],kuerzel:tkiKuerzelLetzte};
   }
 
   // ===================================================================================
-  // SONDE: window.__arena.tkIsoVorschau({t, kamera, saat, einblender}) -- zeichnet die gestellte Szene auf die Arena-Leinwand #cv (kein Spiel noetig).
+  // SONDE: window.__arena.tkIsoVorschau({t, kamera, saat, einblender, rechnung, gestellt}) -- zeichnet die RECHNUNG (tkPoolRennen, Standard; saat = Saat der Rechnung und der Kulisse) bzw. mit gestellt:true die feste Szene (Rueckfall) auf die Arena-Leinwand #cv (kein Spiel noetig).
+  // tkIsoPlan({saat, gestellt}) = Pruefauszug des Plans (quelle, Zielzeiten, Plaetze, Ereignisse, Kontakte, Nähe, Treffer, Regie).
   // t = Sekunden (Schleife plan.L, steht in der Antwort), kamera = "start"|"fegearm"|"gabelung"|"bruecke"|"tueren"|"seil"|"kanone"|"mauer"|"ziel"|"totale"|"totale2"|"totale3"|"nah"|"kontakt"
   // |{gx,gy,T,h} oder weggelassen (Regie-Spur), saat = Saat der Kulisse (Standard 7). Liefert {bereit, kamera, laeufer, ereignis ...}; bereit=false solange Bilder oder Figuren
   // noch laden (erneut aufrufen). tkIsoPlan() liefert den Zeitplan zur Pruefung (Abstaende, Ereignisse). Aufgerufen wird sondenTkIso nur an EINER Stelle: 90-03 mischt ihr
   // Objekt mit `...sondenTkIso()` in das window.__arena-Literal (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenTkIso(){ return {
     tkIsoVorschau:(opt)=>tkiVorschauZeichnen(opt||{}),
-    tkIsoPlan:()=>tkiPlanAuszug(),
+    tkIsoPlan:(opt)=>{ const o=opt||{}; if(o.gestellt===true||o.rechnung===false)return tkiPlanAuszug(); return tkrPlanAuszug(tkiAnzeigePlan(o)); },
     ...sondenTkPool(),
   }; }
   // </hash-aus>

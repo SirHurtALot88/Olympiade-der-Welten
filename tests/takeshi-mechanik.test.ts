@@ -21,6 +21,16 @@ const WURZEL = path.resolve(__dirname, "..");
 const lies = (n: string) => readFileSync(path.join(WURZEL, "arena-engine", n), "utf8");
 const KARTEI = lies("63-10-takeshi-karteiblatt.js");
 const MECHANIK = lies("63-11-takeshi-mechanik.js");
+// seit Scheibe 3c rechnet O01 mit der Geometrie des Fegearms (TKI_FEG, tkiFegDurchgang, tkiPfad aus 61-15/61-16): ein Kern, eine Geometrie fuer Bild und Rechnung
+const WELT = lies("61-15-takeshi-iso-welt.js");
+const ZEIT = lies("61-16-takeshi-iso-zeitplan.js");
+
+const kernHash = (a: number, b: number, c: number) => {
+  let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 2147483647)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+};
 
 type Pers = { key?: string; mut: number; geduld: number; hilfe: number; fairness: number; aggression: number };
 type Werte = Record<string, number>;
@@ -34,8 +44,9 @@ type Erg = {
   laeufer: Record<string, LaeuferErg>; ereignisse: Ereignis[];
 };
 const m = new Function(
-  `${KARTEI}\n${MECHANIK}\nreturn { TK_HINDERNISSE, TK_NORM, TK_ABLAUF, TK_STATION_REGELN, TK_KURS_STANDARD, tkPoolRennen, tkPoolPruefen, tkPoolKarte, tkPoolNorm, tkPoolEignung, tkPoolStationE, tkPoolBasisZeit, tkPoolZufall, tkPoolKursPruefen };`,
-)() as {
+  "kernHash",
+  `${KARTEI}\n${MECHANIK}\n${WELT}\n${ZEIT}\nreturn { TK_HINDERNISSE, TK_NORM, TK_ABLAUF, TK_STATION_REGELN, TK_KURS_STANDARD, tkPoolRennen, tkPoolPruefen, tkPoolKarte, tkPoolNorm, tkPoolEignung, tkPoolStationE, tkPoolBasisZeit, tkPoolZufall, tkPoolKursPruefen };`,
+)(kernHash) as {
   TK_HINDERNISSE: { id: string; werte: Werte; spanneMin: number; spanneMax: number }[];
   TK_NORM: { unten: number; oben: number; min: number; max: number };
   TK_ABLAUF: { versucheMax: number };
@@ -275,7 +286,12 @@ describe("Takeshi-Mechanik: Stationsregeln", () => {
 
   it("Fegearm und Ereignisse: Akteur und Ziel stehen in jedem Ereignis, Schubs nur in Nähe, Gelb nur mit Akteur", () => {
     let schubs = 0;
-    for (const e of lauf()) {
+    // seit Scheibe 3c (Geometrie des Fegearms: der Schubser steht 1,2 m hinter dem Zögerer und der Schubs muss ihn in den Arm treffen) ist das Schubsen selten
+    // (etwa jede zehnte Welle mit 24 Läufern, kaum je bei 8); darum über mehr Saaten gesucht
+    const viele = [1, 2, 3, 4, 5, 6];
+    for (let s = 7; s <= 60; s++) viele.push(s);
+    for (const saat of viele) {
+      const e = rennen(teamNamen(4), 6, saat);
       for (const x of e.ereignisse) {
         expect(x.akteur, x.art).toBeTruthy();
         expect(x.ziel, x.art).toBeTruthy();
