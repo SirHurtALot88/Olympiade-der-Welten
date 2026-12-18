@@ -629,6 +629,13 @@
       "inhalt": "Showcase: Talentshow-Geruest und die sechs Act-Zeichenfunktionen, Enthuellung (showcaseEnthuellungMelden), Bau (showcaseBuehneBauen); Sonden window.__arena (sondenShowcase)"
     },
     {
+      "datei": "46-07-showcase-iso-buehne.js",
+      "anker": "  // <hash-aus> SHOWCASE ISO-BUEHNE (Scheibe S1",
+      "davor": 0,
+      "disziplinen": ["showcase"],
+      "inhalt": "Showcase: isometrische Buehne (Raute des Kerns, gebackene Halle, Jurypult mit fuenf Plaetzen, Publikum, Regie-Kamera); nur Anzeige, hash-aus"
+    },
+    {
       "datei": "46-02-eiskunstlauf-duett-buehne.js",
       "anker": "  // ================== EISKUNSTLAUF: DUETT-B",
       "davor": 0,
