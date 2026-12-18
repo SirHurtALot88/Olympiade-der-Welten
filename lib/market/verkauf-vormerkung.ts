@@ -3,8 +3,9 @@
  *
  * Chris: Spieler soll man zu JEDER Zeit verkaufen koennen — dann muss aber eine Warnung kommen, dass sie erst zum naechsten Fenster
  * (Saisonmitte oder Saisonende) gehen, und zu dem Wert, den sie DANN haben. So verhindert das Spiel, dass man einen Spieler
- * rauswirft, nachdem eine Disziplin gerade super lief (Meta-Gaming); wer ihn wirklich los werden will, merkt ihn vor. Die Alternative ist
- * der Sofort-Verkauf mit 15 % Abschlag (`sofort` in `transfermarkt-sell-service.ts`).
+ * rauswirft, nachdem eine Disziplin gerade super lief (Meta-Gaming); wer ihn wirklich los werden will, merkt ihn vor. Einen Sofort-Verkauf
+ * (mit Abschlag) gibt es nicht (Chris 18.12. 22:04): sonst koennte man verletzte Spieler abgeben, wann es passt. Der „Abschlag“ ist die
+ * Restlaufzeit, die der Verkaeufer bis zum Fenster weiterzahlt. Kaeufe: `kauf-vormerkung.ts`.
  *
  * Eine Vormerkung ist reine Absicht: der Spieler bleibt im Kader, spielt weiter, wird weiter bezahlt. Erst wenn das Fenster offen ist
  * (`fuehreVerkaufsVormerkungenAus`, gerufen nach dem Spieltagsabschluss), laeuft der normale Verkaufsweg zum Preis dieses Zeitpunkts.

@@ -1,6 +1,5 @@
 export const dynamic = "force-dynamic";
 
-import { sofortVerkaufMoeglich } from "@/lib/market/transfer-mitte-fenster";
 import { NextResponse } from "next/server";
 
 import { executeLocalTransfermarktSell, previewLocalTransfermarktSell } from "@/lib/market/transfermarkt-local-service";
@@ -19,8 +18,6 @@ type SellRequestBody = {
   /** Optionaler Idempotenz-Schlüssel: verhindert Doppelbuchung bei Doppelklick/Retry. */
   idempotencyKey?: string;
   dryRun?: boolean;
-  /** Sofort-Verkauf ausserhalb eines Fensters mit 15 % Abschlag (Stempel `transferMitte`, `lib/market/transfer-mitte-fenster.ts`). */
-  sofort?: boolean;
   source?: "sqlite" | "prisma";
   roomCode?: string | null;
   participantId?: string | null;
@@ -99,9 +96,7 @@ export async function POST(request: Request) {
      * Sperre — zwei unabhaengige Riegel, nicht einer.
      */
     const phaseGate = evaluateGamePhaseAction(save.gameState, "sell_players");
-    // SOFORT-VERKAUF (Stempel `transferMitte`): ausserhalb des Fensters offen, aber nur mit Abschlag; der Dienst rechnet ihn.
-    const sofort = body.sofort === true && sofortVerkaufMoeglich(save.gameState);
-    if (!phaseGate.allowed && !dryRun && !sofort) {
+    if (!phaseGate.allowed && !dryRun) {
       return NextResponse.json(
         {
           success: false,
@@ -152,7 +147,6 @@ export async function POST(request: Request) {
       teamId,
       activePlayerId,
       idempotencyKey: typeof body.idempotencyKey === "string" ? body.idempotencyKey : undefined,
-      sofort,
     };
     const summary = dryRun ? previewLocalTransfermarktSell(params) : executeLocalTransfermarktSell(params);
     notifyRoomGameplayWrite(writeAuth, {

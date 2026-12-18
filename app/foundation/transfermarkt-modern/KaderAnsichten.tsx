@@ -119,9 +119,8 @@ export default function KaderAnsichten(props: Props) {
   const [bestaetigen, setBestaetigen] = useState(false);
   const [busy, setBusy] = useState(false);
   const schluessel = useRef<string>("");
-  // VERKAUF VORMERKEN (Stempel `transferMitte`): ausserhalb des Fensters geht ein Spieler erst zum naechsten Fenster (zum Wert dann) oder sofort mit 15 % Abschlag.
+  // VERKAUF VORMERKEN (Stempel `transferMitte`): ausserhalb des Fensters geht ein Spieler erst zum naechsten Fenster (zum Wert dann).
   const [vormerk, setVormerk] = useState<VormerkAntwort | null>(null);
-  const [sofortModus, setSofortModus] = useState(false);
 
   // Spaltenköpfe sortieren (Designregel 21.11.): erster Klick Standardrichtung, zweiter dreht. Start: Marktwert absteigend.
   const { sortiert, kopf } = useTabellenSortierung(
@@ -143,7 +142,6 @@ export default function KaderAnsichten(props: Props) {
 
   useEffect(() => {
     setBestaetigen(false);
-    setSofortModus(false);
   }, [gewaehlt?.playerId, modus]);
 
   async function ladeVormerkung(aktion: "lesen" | "vormerken" | "zuruecknehmen", activePlayerId?: string) {
@@ -181,7 +179,7 @@ export default function KaderAnsichten(props: Props) {
         const { daten } = await postJson<SellAntwort>(
           "/api/transfermarkt/sell",
           schreibKontext(
-            { saveId: props.saveId, seasonId: props.seasonId, teamId, activePlayerId: gewaehlt.activePlayerId, dryRun: true, source: props.source, sofort: sofortModus || undefined },
+            { saveId: props.saveId, seasonId: props.seasonId, teamId, activePlayerId: gewaehlt.activePlayerId, dryRun: true, source: props.source },
             { teamId, controlMode: props.controlMode, roomContext: props.roomContext },
           ),
           abbruch.signal,
@@ -196,7 +194,7 @@ export default function KaderAnsichten(props: Props) {
       }
     })();
     return () => abbruch.abort();
-  }, [modus, gewaehlt?.activePlayerId, props.saveId, props.seasonId, props.source, teamId, sofortModus]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [modus, gewaehlt?.activePlayerId, props.saveId, props.seasonId, props.source, teamId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const wirkungen = useMemo(() => {
     if (!gewaehlt) return [];
@@ -218,7 +216,7 @@ export default function KaderAnsichten(props: Props) {
       const { ok, daten } = await postJson<SellAntwort>(
         "/api/transfermarkt/sell",
         schreibKontext(
-          { saveId: props.saveId, seasonId: props.seasonId, teamId, activePlayerId: gewaehlt.activePlayerId, idempotencyKey: (schluessel.current ||= `verkauf-${gewaehlt.activePlayerId}-${Date.now().toString(36)}`), dryRun: false, source: props.source, sofort: sofortModus || undefined },
+          { saveId: props.saveId, seasonId: props.seasonId, teamId, activePlayerId: gewaehlt.activePlayerId, idempotencyKey: (schluessel.current ||= `verkauf-${gewaehlt.activePlayerId}-${Date.now().toString(36)}`), dryRun: false, source: props.source },
           { teamId, controlMode: props.controlMode, roomContext: props.roomContext },
         ),
       );
@@ -348,25 +346,18 @@ export default function KaderAnsichten(props: Props) {
                     <small>{vorschau.blockingReasons.map((b) => translateSellBlockingReason(b)).join(" · ")} Preise und Erlös erscheinen, sobald das Fenster offen ist.</small>
                   </div>
                 )}
-                {vormerk?.regelAktiv && !vormerk.fensterZurMitteOffen && vorschau && (!vorschau.canSell || sofortModus) && (() => {
+                {vormerk?.regelAktiv && !vormerk.fensterZurMitteOffen && vorschau && !vorschau.canSell && (() => {
                   const vorgemerkt = (vormerk.vormerkungen ?? []).some((v) => v.activePlayerId === gewaehlt.activePlayerId);
                   return (
                     <div className="vorst" data-testid="tm-verkauf-vormerken">
-                      <b>{sofortModus ? "Sofort verkaufen: 15 % Abschlag." : vorgemerkt ? `${gewaehlt.name} ist zum Verkauf vorgemerkt.` : "Gerade ist kein Transferfenster offen."}</b>
+                      <b>{vorgemerkt ? `${gewaehlt.name} ist zum Verkauf vorgemerkt.` : "Gerade ist kein Transferfenster offen."}</b>
                       <small>
-                        {sofortModus
-                          ? "Der Spieler geht jetzt; der Erlös unten enthält bereits den Abschlag."
-                          : `Vormerken: ${gewaehlt.name} bleibt im Kader und spielt weiter. Er geht erst zum nächsten Fenster (Saisonmitte${vormerk.mittelSpieltag ? ` nach Spieltag ${vormerk.mittelSpieltag}` : ""} oder Saisonende) und zu dem Wert, den er DANN hat, nicht zum heutigen. Bis dahin lässt sich das zurücknehmen.`}
+                        {`Vormerken: ${gewaehlt.name} bleibt im Kader und spielt weiter. Er geht erst zum nächsten Fenster (Saisonmitte${vormerk.mittelSpieltag ? ` nach Spieltag ${vormerk.mittelSpieltag}` : ""} oder Saisonende) und zu dem Wert, den er DANN hat, nicht zum heutigen. Der Rest seines Vertrags läuft bis dahin weiter. Bis dahin lässt sich das zurücknehmen.`}
                       </small>
                       <div className="akt">
-                        {!sofortModus && (
-                          vorgemerkt
-                            ? <button type="button" className="knopf" onClick={() => void ladeVormerkung("zuruecknehmen", gewaehlt.activePlayerId)} data-testid="tm-vormerken-zurueck">Vormerkung zurücknehmen</button>
-                            : <button type="button" className="knopf haupt" disabled={!props.darfVerwalten} onClick={() => void ladeVormerkung("vormerken", gewaehlt.activePlayerId)} data-testid="tm-vormerken">Zum nächsten Fenster vormerken</button>
-                        )}
-                        {!vorgemerkt && (
-                          <button type="button" className="knopf" disabled={!props.darfVerwalten} onClick={() => setSofortModus((alt) => !alt)} data-testid="tm-sofort-umschalten">{sofortModus ? "Doch lieber vormerken" : "Sofort verkaufen (−15 %)"}</button>
-                        )}
+                        {vorgemerkt
+                          ? <button type="button" className="knopf" onClick={() => void ladeVormerkung("zuruecknehmen", gewaehlt.activePlayerId)} data-testid="tm-vormerken-zurueck">Vormerkung zurücknehmen</button>
+                          : <button type="button" className="knopf haupt" disabled={!props.darfVerwalten} onClick={() => void ladeVormerkung("vormerken", gewaehlt.activePlayerId)} data-testid="tm-vormerken">Zum nächsten Fenster vormerken</button>}
                       </div>
                     </div>
                   );
@@ -404,7 +395,7 @@ export default function KaderAnsichten(props: Props) {
                 {vorschauFehler && <div className="hin w">{vorschauFehler}</div>}
                 <div className="akt">
                   {!bestaetigen ? (
-                    <button type="button" className={`knopf rot${(props.kannVerkaufen || (sofortModus && props.darfVerwalten)) && vorschau?.canSell ? "" : " zu"}`} disabled={!(props.kannVerkaufen || (sofortModus && props.darfVerwalten)) || !vorschau?.canSell} onClick={() => setBestaetigen(true)} data-testid="tm-verkaufen">Verkaufen</button>
+                    <button type="button" className={`knopf rot${props.kannVerkaufen && vorschau?.canSell ? "" : " zu"}`} disabled={!props.kannVerkaufen || !vorschau?.canSell} onClick={() => setBestaetigen(true)} data-testid="tm-verkaufen">Verkaufen</button>
                   ) : (
                     <>
                       <button type="button" className="knopf rot" disabled={busy} onClick={() => void verkaufen()} data-testid="tm-verkauf-bestaetigen">Ja, {gewaehlt.name} verkaufen</button>

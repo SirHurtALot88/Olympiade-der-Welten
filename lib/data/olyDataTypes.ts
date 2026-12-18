@@ -4837,6 +4837,20 @@ export type SeasonState = {
     /** Marktwert zum Zeitpunkt des Vormerkens, nur fuer die Anzeige „Wert damals“. */
     marktwertDamals: number | null;
   }>;
+  /**
+   * KAUF VORMERKEN (18.12., lib/market/kauf-vormerkung.ts, Stempel `transferMitte`): freie Spieler, die ein Team im Fenster zur Saisonmitte
+   * holen will. Der Kauf laeuft erst, wenn dieses Fenster offen ist, zum Preis DIESES Zeitpunkts mit den Standard-Konditionen; geht er dann
+   * nicht (Spieler weg, Kasse, Kader voll), faellt die Vormerkung mit einer Zeile im Verlauf weg. Je Team getrennt, zuruecknehmbar.
+   */
+  kaufVormerkungen?: Array<{
+    id: string;
+    teamId: string;
+    playerId: string;
+    seasonId: string;
+    vorgemerktAm: string | null;
+    /** Marktwert beim Vormerken, nur fuer die Anzeige „Wert damals“. */
+    marktwertDamals: number | null;
+  }>;
   /** KI_DRAFT_KLEIN_BUDGET (18.12., lib/resolve/ki-draft-klein-budget.ts): Wechselliste der laufenden Saison. */
   kiDraftKleinBudget?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**

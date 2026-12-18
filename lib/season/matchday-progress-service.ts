@@ -1,3 +1,4 @@
+import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
 import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
 import { advancePlayerFormState, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
 import type { Fixture, GameLogEntry, GameState, LineupDraft, MatchdayAdvanceLogRecord, PlayerMoraleState } from "@/lib/data/olyDataTypes";
@@ -509,6 +510,12 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     fuehreVerkaufsVormerkungenAus({ saveId: save.saveId, persistence });
   } catch {
     // Wie oben: der Spieltagswechsel steht bereits.
+  }
+  // VORGEMERKTE KAEUFE (18.12., lib/market/kauf-vormerkung.ts): im Fenster zur Saisonmitte, nach den Verkaeufen (Kasse) und vor der KI.
+  try {
+    fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence });
+  } catch {
+    // Wie oben.
   }
   // FENSTER ZUR SAISONMITTE, KI-SEITE: Kaufen und Verkaufen der KI-Teams laeuft im Hintergrund an, sobald das Fenster offen ist.
   try {

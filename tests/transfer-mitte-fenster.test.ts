@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 
-import { istMittelFensterOffen, mittelSpieltagNummer, sofortVerkaufMoeglich } from "@/lib/market/transfer-mitte-fenster";
+import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { getTransferWindowStatus, isTransferBuyPhaseOpen, isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { merkeVerkaufVor, nimmVormerkungZurueck, vormerkungenFuer } from "@/lib/market/verkauf-vormerkung";
 
@@ -63,22 +63,16 @@ describe("Fenster zur Saisonmitte", () => {
     expect(isTransferBuyPhaseOpen(spielstand({ aktuell: 5 }))).toBe(false);
   });
 
-  it("Rueckweg: Stempel alt schliesst das Fenster und den Sofort-Verkauf", () => {
+  it("Rueckweg: Stempel alt schliesst das Fenster", () => {
     const alt = spielstand({ aktuell: 11, stempel: "alt" });
     expect(istMittelFensterOffen(alt)).toBe(false);
     expect(isTransferSellPhaseOpen(alt)).toBe(false);
-    expect(sofortVerkaufMoeglich(alt)).toBe(false);
   });
 
   it("gebuchter Spielstand behaelt seine Regel auch bei umgestelltem Schalter", () => {
     const stand = spielstand({ aktuell: 11 });
     process.env.OLY_TRANSFER_MITTE = "alt";
     expect(istMittelFensterOffen(stand)).toBe(true);
-  });
-
-  it("Sofort-Verkauf nur in der laufenden Saison", () => {
-    expect(sofortVerkaufMoeglich(spielstand({ aktuell: 5 }))).toBe(true);
-    expect(sofortVerkaufMoeglich(spielstand({ aktuell: 5, phase: "season_completed" }))).toBe(false);
   });
 });
 

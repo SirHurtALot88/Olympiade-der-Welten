@@ -134,7 +134,7 @@ export function translateSellBlockingReason(reason: string): string {
     case "sell_only_at_season_end":
       return "Verkauft wird erst im Verkaufsfenster am Season-End (nach MD10) — bis dahin nur Vorschau.";
     case "sell_only_in_transfer_window":
-      return "Verkauft wird im Transferfenster: nach dem letzten Spieltag (Saisonende bis Saisonstart), vor Spieltag 1 und zur Saisonmitte. Dazwischen lässt sich ein Spieler zum nächsten Fenster vormerken oder sofort mit 15 % Abschlag verkaufen.";
+      return "Verkauft wird im Transferfenster: nach dem letzten Spieltag (Saisonende bis Saisonstart), vor Spieltag 1 und zur Saisonmitte. Dazwischen lässt sich ein Spieler zum nächsten Fenster vormerken.";
     case "sell_blocked_season_transition_running":
       return "Der Saisonwechsel wird gerade gebucht — Verkaufen geht wieder, sobald die Buchung durch ist (wenige Sekunden).";
     case "team_not_found":
@@ -172,8 +172,6 @@ export function translateSellWarning(warning: string): string {
     return "Aufstellungs-Check unvollständig — die Prognose kann ungenau sein.";
   }
   switch (warning) {
-    case "sofort_verkauf_abschlag_15":
-      return "Sofort-Verkauf außerhalb des Transferfensters: 15 % Abschlag auf den Verkaufswert.";
     case "team_would_fall_under_7":
       return "Der Kader würde unter 7 Spieler fallen — eine Aufstellung wäre nicht mehr möglich.";
     case "team_would_fall_under_player_min":

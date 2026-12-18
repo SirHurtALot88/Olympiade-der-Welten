@@ -62,7 +62,7 @@ import GeldFreigabeTafel, { type GeldZiel } from "./GeldFreigabeTafel";
 import type { AngleichPlan, KaufPruefung } from "@/lib/market/transfermarkt-geld-freigabe";
 import VergleichDialog from "./VergleichDialog";
 import VerhandlungsTisch from "./VerhandlungsTisch";
-import { useMarktFeed } from "./tm-daten";
+import { postJson, schreibKontext, useMarktFeed } from "./tm-daten";
 import { betragC, begrenze, de, jeSpieltag, rangText } from "./tm-format";
 import type { TransfermarktModernProps } from "./tm-typen";
 import "./transfermarkt-modern.css";
@@ -165,6 +165,23 @@ function RangAnzeige({ w }: { w: RangWirkung }) {
   );
 }
 
+type KaufVormerkAntwort = {
+  success?: boolean;
+  error?: string;
+  regelAktiv?: boolean;
+  fensterZurMitteOffen?: boolean;
+  mittelFensterLiegtVoraus?: boolean;
+  vormerkungen?: Array<{ playerId: string }>;
+};
+
+const KAUF_VORMERK_GRUND: Record<string, string> = {
+  regel_aus: "Vormerken ist in diesem Spielstand nicht eingeschaltet.",
+  fenster_offen_direkt_kaufen: "Das Fenster ist offen: Du kannst direkt verhandeln.",
+  kein_kauffenster_mehr_in_dieser_saison: "In dieser Saison kommt kein Kauffenster mehr. Gekauft wird wieder zum Saisonstart.",
+  spieler_nicht_frei: "Der Spieler ist nicht mehr frei.",
+  schon_vorgemerkt: "Der Spieler ist schon vorgemerkt.",
+};
+
 export default function TransfermarktModern(props: TransfermarktModernProps) {
   const {
     defaultSaveId,
@@ -179,6 +196,30 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const team = teams.find((t) => t.teamId === teamId) ?? null;
   const darfVerwalten = Boolean(teamId && manageableTeamIds.includes(teamId));
   const controlMode = props.teamControlModesByTeamId?.[teamId] ?? null;
+
+  // KAUF VORMERKEN (Chris 18.12., Stempel transferMitte): Ist kein Kauffenster offen, merkt man einen freien Spieler fuer die Saisonmitte vor.
+  // Kein Sofort-Kauf: bezahlt wird erst im Fenster, zum Preis dieses Zeitpunkts mit den Standard-Konditionen.
+  const [kaufVormerk, setKaufVormerk] = useState<KaufVormerkAntwort | null>(null);
+  const [kaufVormerkFehler, setKaufVormerkFehler] = useState<string | null>(null);
+  async function ladeKaufVormerkung(aktion: "lesen" | "vormerken" | "zuruecknehmen", playerId?: string) {
+    try {
+      const { daten } = await postJson<KaufVormerkAntwort>(
+        "/api/transfermarkt/buy-vormerken",
+        schreibKontext(
+          { saveId: defaultSaveId, teamId, playerId, aktion, source },
+          { teamId, controlMode, roomContext: props.roomContext },
+        ),
+      );
+      setKaufVormerk(daten);
+      setKaufVormerkFehler(aktion !== "lesen" && daten.success === false ? (KAUF_VORMERK_GRUND[daten.error ?? ""] ?? "Vormerken hat nicht geklappt.") : null);
+    } catch {
+      setKaufVormerkFehler("Vormerken hat nicht geklappt.");
+    }
+  }
+  useEffect(() => {
+    if (source !== "sqlite" || !defaultSaveId || defaultSaveId === "loading-save" || !teamId) return;
+    void ladeKaufVormerkung("lesen");
+  }, [defaultSaveId, teamId, source, transferWindow?.canBuy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nebelAus = props.nebelAus === true;
   // Die Seite füllt den Rest des Fensters: Höhe = Fensterhöhe minus Abstand von oben minus Rand (der Rahmen kann
@@ -402,12 +443,13 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const slotsGesamt = Object.values(bedarf).reduce((m, e) => Math.max(m, ...e.auftritte.map((a) => a.nr)), 0);
   const fokusAblöse = fokus?.item.marketValue ?? null;
   const kannKaufen = Boolean(darfVerwalten && (transferWindow?.canBuy ?? true) && source === "sqlite");
+  const kaufVormerkenMoeglich = Boolean(darfVerwalten && source === "sqlite" && !props.ligaDraftLaeuft && !(transferWindow?.canBuy ?? true) && kaufVormerk?.regelAktiv && kaufVormerk.mittelFensterLiegtVoraus);
   const kaufSperre = !darfVerwalten
     ? "Dieses Team ist nur zum Ansehen freigegeben."
     : props.ligaDraftLaeuft
       ? "Der Liga-Draft läuft: gepickt wird auf der Draft-Seite — fester Vertrag über 1 Saison, ohne Verhandlung."
     : !(transferWindow?.canBuy ?? true)
-      ? `Transferfenster: ${transferWindow?.phaseLabel ?? "geschlossen"}. Gekauft wird im Kauffenster.`
+      ? `Transferfenster: ${transferWindow?.phaseLabel ?? "geschlossen"}. Gekauft wird im Kauffenster.${kaufVormerkenMoeglich ? " Du kannst den Spieler für die Saisonmitte vormerken." : ""}`
       : source !== "sqlite"
         ? "Referenzmodus: kein Kauf möglich."
         : null;
@@ -780,6 +822,11 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 nebelAus={nebelAus}
                 kaufSperre={kaufSperre}
                 kannKaufen={kannKaufen}
+                vormerkenMoeglich={kaufVormerkenMoeglich}
+                vorgemerkt={Boolean(kaufVormerk?.vormerkungen?.some((v) => v.playerId === fokus.item.playerId))}
+                vormerkFehler={kaufVormerkFehler}
+                onVormerken={() => void ladeKaufVormerkung("vormerken", fokus.item.playerId)}
+                onVormerkZurueck={() => void ladeKaufVormerkung("zuruecknehmen", fokus.item.playerId)}
                 gemerkt={merkliste.has(fokus.item.playerId)}
                 angeheftet={pins.includes(fokus.item.playerId)}
                 onDisziplin={(d) => { setDisziplin(d); setBlatt(0); }}
@@ -986,6 +1033,11 @@ function FokusSpieler(props: {
   nebelAus: boolean;
   kaufSperre: string | null;
   kannKaufen: boolean;
+  vormerkenMoeglich: boolean;
+  vorgemerkt: boolean;
+  vormerkFehler: string | null;
+  onVormerken: () => void;
+  onVormerkZurueck: () => void;
   gemerkt: boolean;
   angeheftet: boolean;
   onDisziplin: (d: string) => void;
@@ -1047,10 +1099,19 @@ function FokusSpieler(props: {
         ) : props.ueberKasse ? <div className="hin w"><b>Über deiner Kasse:</b> es fehlen {betragC((it.marketValue ?? 0) - (props.cash ?? 0))}.</div> : <div className="hin">{props.freigabeAktiv ? "Passt: Ablöse aus dem Transfertopf, Gehalt aus dem Gehaltstopf." : "Passt in die Kasse."}</div>}
         <div className="akt">
           <button type="button" className={`knopf haupt${props.kannKaufen ? "" : " zu"}`} disabled={!props.kannKaufen} onClick={props.onVerhandeln} data-testid="tm-verhandeln-oeffnen">Verhandeln</button>
+          {props.vormerkenMoeglich ? (
+            props.vorgemerkt ? (
+              <button type="button" className="knopf" onClick={props.onVormerkZurueck} title="Nimmt den Spieler wieder von der Liste für die Saisonmitte." data-testid="tm-kauf-vormerken-zurueck">Vormerkung zurücknehmen</button>
+            ) : (
+              <button type="button" className="knopf haupt" onClick={props.onVormerken} title="Gekauft wird erst im Fenster zur Saisonmitte, zum Preis und Gehalt von dann, mit Standard-Konditionen. Bis dahin kann ihn die KI holen." data-testid="tm-kauf-vormerken">Zur Saisonmitte vormerken</button>
+            )
+          ) : null}
           {props.ueberKasse && <button type="button" className="knopf" onClick={props.onErstVerkaufen}>Erst verkaufen</button>}
           <button type="button" className="knopf" onClick={props.onVergleichen}>{props.angeheftet ? "Angeheftet" : "Vergleichen"}</button>
           <button type="button" className="knopf" onClick={props.onMerken}>{props.gemerkt ? "★ Gescoutet" : "★ Scouten"}</button>
         </div>
+        {props.vorgemerkt ? <div className="hin" title="Der Kauf läuft im Fenster zur Saisonmitte, zum Preis von dann. Bis dahin wird nichts bezahlt; holt die KI den Spieler vorher, entfällt die Vormerkung." data-testid="tm-kauf-vormerk-hinweis">Vorgemerkt für die Saisonmitte</div> : null}
+        {props.vormerkFehler ? <div className="hin w">{props.vormerkFehler}</div> : null}
         <WirkungAufKader wirkungen={props.wirkungen} namen={disziplinNamen} />
         <MeinKaderListe
           disziplinName={disziplinNamen[disziplin] ?? disziplin}

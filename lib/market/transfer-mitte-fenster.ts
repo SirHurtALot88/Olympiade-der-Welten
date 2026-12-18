@@ -11,11 +11,6 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { transferMitteFuer } from "@/lib/resolve/transfer-mitte";
 
-/** Abschlag auf den Verkaufswert, wenn ein Spieler ausserhalb eines Fensters SOFORT verkauft wird (Chris-Startwert 18.12.). */
-export const SOFORT_VERKAUF_ABSCHLAG = 0.15;
-/** Aufschlag beim SOFORT-Kauf ausserhalb eines Fensters (spiegelbildlich; der Kauf-Weg ist eine Folge, siehe docs/regeln/transfer-mitte.md). */
-export const SOFORT_KAUF_AUFSCHLAG = 0.15;
-
 /** Die Regel gilt fuer diesen Spielstand (Stempel „neu“). */
 export function transferMitteAktiv(gameState: GameState): boolean {
   return transferMitteFuer(gameState) === "neu";
@@ -43,13 +38,4 @@ export function istMittelFensterOffen(gameState: GameState): boolean {
   if ((gameState.season.currentMatchday ?? 1) !== mitte + 1) return false;
   if (gameState.matchdayState.status === "resolved") return false;
   return !hatErgebnisFuerAktuellenSpieltag(gameState);
-}
-
-/**
- * Darf ein Spieler gerade SOFORT (mit Abschlag) verkauft werden, obwohl kein Fenster offen ist? Nur in der laufenden Saison
- * (`season_active`) mit dem Stempel; in den Saisonende-Stationen ist ohnehin offen, vor Spieltag 1 und zur Mitte auch.
- */
-export function sofortVerkaufMoeglich(gameState: GameState): boolean {
-  if (!transferMitteAktiv(gameState)) return false;
-  return (gameState.gamePhase ?? "season_active") === "season_active";
 }
