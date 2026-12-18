@@ -17,7 +17,7 @@
  */
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 
-import { BcHero, BcIcon, BcMarke, BcPanel, BcSeg, BcSheet, BcTable, type BcTableColumn } from "@/components/foundation/broadcast";
+import { BcHero, BcIcon, BcMarke, BcPanel, BcReiter, BcSeg, BcSheet, BcTable, type BcTableColumn } from "@/components/foundation/broadcast";
 import { formatNlMoney } from "@/components/foundation/new-look";
 import { Delta } from "@/components/foundation/broadcast/Delta";
 import type { SeasonStandingsV2ClientProps, SeasonV2StandingsRow } from "@/app/foundation/season-v2/SeasonStandingsV2Client";
@@ -935,38 +935,25 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       titel={eigene?.teamName ?? "Saisonstand"}
       untertitel={<>{lage ? <b>{lage}</b> : null}{titelKampf ? <> · {titelKampf}</> : null}</>}
       mitte={
-        hatLiga ? (
-          (() => {
-            // Eine Auswahl statt drei Kacheln. Teams werden nur innerhalb ihrer Liga verglichen (Chris, 16.12.).
-            const gewaehlt = ligaReiter.find((r) => r.id === aktiveLiga) ?? ligaReiter[0];
-            const fuehrer = gewaehlt?.zeilen[0];
-            const mein = eigene?.teamId && gewaehlt ? gewaehlt.zeilen.find((z) => z.teamId === eigene.teamId) : null;
-            const info = mein
-              ? `Dein Rang ${mein.rank ?? "–"} · ${zahl(mein.points)} Punkte`
-              : fuehrer
-                ? `Führt: ${fuehrer.teamCode ?? fuehrer.teamName} · ${zahl(fuehrer.points)} Punkte`
-                : null;
-            return (
-              <label className="ssm-liga-wahl">
-                <span className="ssm-liga-wahl__kopf bc-gk">Liga</span>
-                <select
-                  className="ssm-liga-wahl__auswahl"
-                  value={aktiveLiga}
-                  onChange={(e) => setLiga(e.target.value as LigaAnsicht)}
-                  title="Liga 1: Spitze. Liga 2: Aufstieg in Liga 1 bei den Plätzen 1 bis 3. Teams werden nur innerhalb ihrer Liga verglichen."
-                  aria-label="Liga wählen"
-                >
-                  {ligaReiter.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.titel}
-                    </option>
-                  ))}
-                </select>
-                {info ? <span className="ssm-liga-wahl__info">{info}</span> : null}
-              </label>
-            );
-          })()
-        ) : null
+        // Liga-Reiter wie auf der Marketing-Seite (Chris, 17.12.): jeder Reiter ist eine eigene Ansicht der ganzen Seite.
+        // Teams werden nur innerhalb ihrer Liga verglichen, darum kein „Gesamt“-Reiter. Erklärungen nur per Hover.
+        ligaReiter.map((r) => {
+          const fuehrer = r.zeilen[0];
+          const mein = eigene?.teamId ? r.zeilen.find((z) => z.teamId === eigene.teamId) : null;
+          return (
+            <BcReiter
+              key={r.id}
+              aktiv={aktiveLiga === r.id}
+              onClick={() => setLiga(r.id)}
+              eyebrow={mein ? `${r.eyebrow} · Dein Rang ${mein.rank ?? "–"}` : r.eyebrow}
+              titel={<HausZahl text={r.titel} />}
+              symbol={r.id === "liga1" ? "L1" : "L2"}
+              wert={fuehrer ? zahl(fuehrer.points) : null}
+              wertNote={fuehrer ? fuehrer.teamCode : null}
+              titelAttr={`${r.titel}: ${r.id === "liga1" ? "Spitze" : "Aufstieg in Liga 1 bei den Plätzen 1 bis 3"}. ${fuehrer ? `${fuehrer.teamName} führt mit ${zahl(fuehrer.points)} Punkten. ` : ""}Teams werden nur innerhalb ihrer Liga verglichen.`}
+            />
+          );
+        })
       }
       rechts={
         <>

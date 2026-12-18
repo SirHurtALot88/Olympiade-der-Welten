@@ -166,6 +166,8 @@ describe("Spieltagswertung neu: Filter und Worte", () => {
     expect(filtereWertungsZeilen(zeilen, "mensch", "a").map((z) => z.teamId)).toEqual(["a"]);
     expect(filtereWertungsZeilen(zeilen, "beide", "a")).toHaveLength(3);
     expect(startFilter(zeilen)).toBe("beide");
+    expect(startFilter(zeilen, "a")).toBe("liga2");
+    expect(startFilter(zeilen, "e")).toBe("liga1");
   });
 
   it("startet ohne Ligatrennung mit allen Teams", () => {
