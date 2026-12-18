@@ -134,3 +134,23 @@ describe("bilanzNachVierteln (Staffel, 16 Teams)", () => {
     expect(Math.max(...(n as number[]))).toBe(1);
   });
 });
+
+describe("Staffel mit 20 Teams (Chris, 18.12.)", () => {
+  it("Leiter 5 / 4,5 / 4 / 4 / ... / 0,5 / 0,5 / 0 / 0, Schnitt wie bei 16 Teams", () => {
+    const soll = [5, 4.5, 4, 4, 3.5, 3.5, 3, 3, 2.5, 2.5, 2, 2, 1.5, 1.5, 1, 1, 0.5, 0.5, 0, 0];
+    soll.forEach((p, i) => expect(leiterPunkte(i + 1, 20)).toBe(p));
+    expect(Math.abs(summierePunkte(soll) / 20 - summierePunkte(STAFFEL_LEITER_16) / 16)).toBeLessThan(0.01); // 2,275 gegen 2,281: beide „2,28“
+    expect(leiterPunkte(21, 20)).toBeNull();
+    expect(leiterPunkte(1, 18)).toBeNull();
+  });
+  it("Bilanz: 1-8 = 3P, 9-12 = 2P, 13-16 = U, 17-20 = N", () => {
+    expect(bilanzNachVierteln(8, 20)).toBe("3P");
+    expect(bilanzNachVierteln(9, 20)).toBe("2P");
+    expect(bilanzNachVierteln(12, 20)).toBe("2P");
+    expect(bilanzNachVierteln(13, 20)).toBe("U");
+    expect(bilanzNachVierteln(16, 20)).toBe("U");
+    expect(bilanzNachVierteln(17, 20)).toBe("N");
+    expect(bilanzNachVierteln(21, 20)).toBeNull();
+    expect(bilanzNachVierteln(1, 18)).toBeNull();
+  });
+});

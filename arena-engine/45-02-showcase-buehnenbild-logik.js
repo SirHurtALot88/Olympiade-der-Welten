@@ -130,8 +130,7 @@
   // Teilnehmer (nicht nur fertige), weil u.summe ohnehin nur bereits enthuellte Durchgaenge
   // traegt. null, solange noch niemand einen Punkt enthuellt hat.
   function showcaseFuehrung(){
-    const heim=TEILNEHMER.filter(u=>u.side===0).reduce((s,u)=>s+(u.summe||0),0);
-    const gast=TEILNEHMER.filter(u=>u.side===1).reduce((s,u)=>s+(u.summe||0),0);
+    const heim=showcaseSeitenSumme(0), gast=showcaseSeitenSumme(1);
     if(heim===0&&gast===0)return null;
     return heim>=gast?0:1;
   }

@@ -28,6 +28,7 @@ import {
 } from "@/lib/foundation/startseite-modern";
 import { inboxEintragIstDoppelt } from "@/lib/foundation/startseite-modern-zustand";
 import { formatNlCoins } from "@/components/foundation/new-look/nl-format";
+import { formatPunkte } from "@/lib/standings/punkte-format";
 import { LEAGUE_SIZE, RELEGATION_COUNT } from "@/lib/season/league-split";
 import "./home-modern.css";
 import { PassendText } from "@/components/foundation/PassendText";
@@ -92,7 +93,7 @@ function BandKacheln({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | nu
         </div>
         <div className="hm-bk">
           <span className="hm-gk">Punkte</span>
-          <strong className="hm-t">{hatWertung ? eigene?.punkte ?? p.points ?? 0 : 0}</strong>
+          <strong className="hm-t">{hatWertung ? formatPunkte(eigene?.punkte ?? p.points ?? 0) : 0}</strong>
           <small className="hm-t" data-bc-tip="3P-2P-U-N zählt Disziplin-Duelle: Siege mit 3 Punkten (Disziplin mit 5 oder 6 Slots), Siege mit 2 Punkten, Unentschieden, Niederlagen">
             {eigene?.bilanz ? (
               <>
@@ -260,7 +261,7 @@ function SpieltagKarte({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten })
               <strong className="hm-t">{b.rang != null ? `${b.rang}.` : "–"}</strong>
               <span>{b.wort ?? sd.ligaName}</span>
               <small className="hm-t">
-                {b.punkte} Pkt{b.bilanz ? ` · ${sunText(b.bilanz)} · ${duelleText(b.bilanz)}` : ""}
+                {formatPunkte(b.punkte)} Pkt{b.bilanz ? ` · ${sunText(b.bilanz)} · ${duelleText(b.bilanz)}` : ""}
                 {b.verhaeltnis != null ? ` · Verh. ${vz(b.verhaeltnis)}` : ""}
               </small>
             </div>
@@ -280,8 +281,8 @@ function SpieltagKarte({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten })
   const n = sd.naechster;
   const g = n?.gegner ?? null;
   const eigen = sd.eigene;
-  const unterEigen = eigen && eigen.rang != null && sd.hatWertung ? `${eigen.rang}. · ${eigen.punkte} Pkt${eigen.bilanz ? ` · ${sunText(eigen.bilanz)}` : ""}` : `${sd.ligaName} · Saisonstart`;
-  const unterGegner = g ? (g.rang != null && g.punkte != null ? `${g.rang}. · ${g.punkte} Pkt${g.bilanz ? ` · ${sunText(g.bilanz)}` : ""}` : `${sd.ligaName} · Saisonstart`) : "";
+  const unterEigen = eigen && eigen.rang != null && sd.hatWertung ? `${eigen.rang}. · ${formatPunkte(eigen.punkte)} Pkt${eigen.bilanz ? ` · ${sunText(eigen.bilanz)}` : ""}` : `${sd.ligaName} · Saisonstart`;
+  const unterGegner = g ? (g.rang != null && g.punkte != null ? `${g.rang}. · ${formatPunkte(g.punkte)} Pkt${g.bilanz ? ` · ${sunText(g.bilanz)}` : ""}` : `${sd.ligaName} · Saisonstart`) : "";
   const verbleibend = sd.gesamtSpieltage - sd.gespielteSpieltage;
   return (
     <section className="hm-pan hm-p-tag" data-testid="hm-spieltag">
@@ -349,7 +350,7 @@ function TabellenZeile({ z, index, onOpen }: { z: LigaZeile; index: number; onOp
       <span data-bc-tip="Siege mit 3 Punkten – Siege mit 2 Punkten – Unentschieden – Niederlagen in Disziplin-Duellen">{z.bilanz ? sunText(z.bilanz) : "0-0-0-0"}</span>
       <span className={ton(z.verhaeltnis)}>{z.rang != null && z.verhaeltnis != null ? vz(z.verhaeltnis) : "–"}</span>
       <span><FormKaestchen form={z.form} /></span>
-      <strong>{z.punkte}</strong>
+      <strong>{formatPunkte(z.punkte)}</strong>
     </button>
   );
 }
@@ -569,7 +570,7 @@ function Kachel({ d }: { d: DisziplinKachel }) {
         {d.name}
       </small>
       <strong className="hm-t">{d.rang ? `${d.rang}.` : "–"}</strong>
-      <em className="hm-t">{d.moeglich > 0 ? `${d.punkte} / ${d.moeglich} Pkt` : "noch offen"}</em>
+      <em className="hm-t">{d.moeglich > 0 ? `${formatPunkte(d.punkte)} / ${formatPunkte(d.moeglich)} Pkt` : "noch offen"}</em>
     </div>
   );
 }
@@ -608,7 +609,7 @@ function Band({ sd }: { sd: StartseiteDaten }) {
       teile.push(
         <span key={m.id}>
           <b>{m.disziplin}</b> {m.text}
-          {m.ergebnis ? ` ${m.ergebnis}` : ""} · <b className={m.ton === "plus" ? "hm-plus" : m.ton === "acht" ? "hm-acht" : "hm-null"}>{m.punkte >= 1 ? `+${m.punkte}` : "0"}</b>
+          {m.ergebnis ? ` ${m.ergebnis}` : ""} · <b className={m.ton === "plus" ? "hm-plus" : m.ton === "acht" ? "hm-acht" : "hm-null"}>{m.punkte > 0 ? `+${formatPunkte(m.punkte)}` : "0"}</b>
         </span>,
       );
     }
@@ -634,9 +635,9 @@ function Band({ sd }: { sd: StartseiteDaten }) {
   if (sd.tabellenfuehrer && sd.eigene) {
     teile.push(
       sd.tabellenfuehrer.name !== sd.eigene.name ? (
-        <span key="fuehrer">{sd.tabellenfuehrer.name} führt mit <b>{sd.tabellenfuehrer.punkte} Pkt</b></span>
+        <span key="fuehrer">{sd.tabellenfuehrer.name} führt mit <b>{formatPunkte(sd.tabellenfuehrer.punkte)} Pkt</b></span>
       ) : (
-        <span key="fuehrer">Du führst mit <b>{sd.tabellenfuehrer.punkte} Pkt</b></span>
+        <span key="fuehrer">Du führst mit <b>{formatPunkte(sd.tabellenfuehrer.punkte)} Pkt</b></span>
       ),
     );
   }
@@ -645,7 +646,7 @@ function Band({ sd }: { sd: StartseiteDaten }) {
   }
   return (
     <div className="hm-ticker" data-testid="hm-band">
-      <b className="hm-gk">{l ? `Spieltag ${l.nummer} · ${l.punkte} von ${l.moeglich} Pkt` : "Saisonauftakt"}</b>
+      <b className="hm-gk">{l ? `Spieltag ${l.nummer} · ${formatPunkte(l.punkte)} von ${formatPunkte(l.moeglich)} Pkt` : "Saisonauftakt"}</b>
       {teile}
     </div>
   );

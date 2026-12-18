@@ -23,6 +23,7 @@ import {
   type SpieltagsDisziplin,
 } from "@/lib/lineups/nach-dem-spieltag";
 import { deltaKlasse, formatDelta } from "@/components/foundation/broadcast/Delta";
+import { formatPunkte } from "@/lib/standings/punkte-format";
 import Tageswertung from "./Tageswertung";
 import TransferBilanzKarte from "./TransferBilanzKarte";
 import "./nach-dem-spieltag.css";
@@ -185,7 +186,7 @@ export default function NachDemSpieltag(props: NachDemSpieltagProps) {
               <span className="nds-tag nds-tag--klein bc-t" data-testid="nds-tagessieger" title="Bestes Team an diesem Spieltag">
                 <small>Tagessieger</small>
                 <strong>{tagessieger.teamShortCode}</strong>
-                <span>{tagessieger.matchdayPoints != null ? `${ZAHL.format(tagessieger.matchdayPoints)} Pkt.` : tagessieger.teamName}</span>
+                <span>{tagessieger.matchdayPoints != null ? `${formatPunkte(tagessieger.matchdayPoints)} Pkt.` : tagessieger.teamName}</span>
               </span>
             ) : null}
             {mvp ? (

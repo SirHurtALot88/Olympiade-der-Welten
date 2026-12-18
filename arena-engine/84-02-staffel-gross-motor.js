@@ -165,16 +165,19 @@
   // ---- REINE ZAHLEN: PUNKTE-LEITER UND BILANZ -------------------------------------------------------------------
   // Chris 15.12. (16 Teams): 4,5 / 4 / 3,5 / 3,5 / 3 / 3 / 2,5 / 2,5 / 2 / 2 / 1,5 / 1,5 / 1 / 1 / 0,5 / 0,5 (Summe 36,5), Bilanz nach Vierteln.
   // NUR TABELLE JE TEAMZAHL: fuer jede andere Teamzahl gibt es keine festgelegte Leiter und es wird KEINE erfunden (null; die Anzeige schreibt "-").
-  // Vorschlaege fuer 20 Teams (Entscheidung Chris): docs/design/staffel-gross-bau-18-12.md, Abschnitt "Vorschlag Leiter fuer 20 Teams".
-  const STAFFEL_LEITER_JE_TEAMZAHL=Object.freeze({16:Object.freeze([4.5,4,3.5,3.5,3,3,2.5,2.5,2,2,1.5,1.5,1,1,0.5,0.5])});
+  // 20 Teams (Chris 18.12.): 5 / 4,5 / 4 / 4 / 3,5 / 3,5 / 3 / 3 / 2,5 / 2,5 / 2 / 2 / 1,5 / 1,5 / 1 / 1 / 0,5 / 0,5 / 0 / 0 (Summe 45,5, gleicher Schnitt 2,28).
+  const STAFFEL_LEITER_JE_TEAMZAHL=Object.freeze({
+    16:Object.freeze([4.5,4,3.5,3.5,3,3,2.5,2.5,2,2,1.5,1.5,1,1,0.5,0.5]),
+    20:Object.freeze([5,4.5,4,4,3.5,3.5,3,3,2.5,2.5,2,2,1.5,1.5,1,1,0.5,0.5,0,0])});
   function staffelGrossPunkte(platz,n){
     const l=STAFFEL_LEITER_JE_TEAMZAHL[n];
     if(!l||!Number.isInteger(platz)||platz<1||platz>n)return null;
     return l[platz-1]??null;
   }
-  // Bilanz-Eintrag nach Vierteln: bei 16 Teams Platz 1-4 "3P", 5-8 "2P", 9-12 "U", 13-16 "N"; ohne festgelegte Leiter fuer diese Teamzahl null.
+  // Bilanz-Eintrag: bei 16 Teams nach Vierteln Platz 1-4 "3P", 5-8 "2P", 9-12 "U", 13-16 "N"; bei 20 Teams (Chris 18.12.) 1-8 "3P", 9-12 "2P", 13-16 "U", 17-20 "N"; ohne festgelegte Leiter fuer diese Teamzahl null.
   function staffelGrossBilanz(platz,n){
     if(!STAFFEL_LEITER_JE_TEAMZAHL[n]||!Number.isInteger(platz)||platz<1||platz>n)return null;
+    if(n===20)return platz<=8?"3P":platz<=12?"2P":platz<=16?"U":"N";
     return ["3P","2P","U","N"][Math.min(4,Math.max(1,Math.ceil(platz*4/n)))-1];
   }
 
@@ -695,7 +698,7 @@
   // Kader, Aufstellungen und Formkarten (formSaat = Saat).
   //  - zielzeit/wert: Sim-Sekunden im Sinne der Buchung (gezeigte Zeit / 14,65, `STAFFEL_ZEIT_DEHNUNG` in lib/foundation/ergebnis-anzeige.ts):
   //    die Anzeige der gebuchten Zielzeit stimmt damit mit dem Motor-HUD (echte Sekunden) ueberein. null ohne Zieleinlauf.
-  //  - eventPlatz: Platz 1 bis N (Runden vor Zeit, staffelGrossErgebnis); ligaPunkte nur bei 16 Teams (Leiter), sonst 0 (gebucht wird in der Liga).
+  //  - eventPlatz: Platz 1 bis N (Runden vor Zeit, staffelGrossErgebnis); ligaPunkte nur bei 16 und 20 Teams (Leiter), sonst 0 (gebucht wird in der Liga).
   //  - Boxscore-wert: Rangpunkte unter ALLEN Laeufern des Rennens (16k Laeufer), auf die Skala eines Vierer-Pods (4k Laeufer) abgebildet
   //    (Quantil), weil die Spieler-PP-Referenz (`bahn-pod-referenz.json`) aus Vierer-Rennen stammt. Eigene Referenz fuer „gross“ ist noch nicht gezogen.
   function spieleStaffelGross(teams,saat,platzJeTeam,optionen){

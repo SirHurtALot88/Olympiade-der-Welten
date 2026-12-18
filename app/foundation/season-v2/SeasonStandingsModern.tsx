@@ -30,6 +30,7 @@ import {
 } from "@/lib/season/season-discipline-area-groups";
 import { LEAGUE_SIZE, RELEGATION_COUNT } from "@/lib/season/league-split";
 import { BILANZ_KOPF, beschreibeBilanz, formatiereBilanz } from "@/lib/standings/standings-bilanz";
+import { formatPunkte } from "@/lib/standings/punkte-format";
 import {
   abstandZumFuehrer,
   baueVerlaufsLinien,
@@ -237,6 +238,13 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       duellMatrix?.get(teamId)?.get(SEASON_DISCIPLINE_KEY_TO_CATALOG_ID[key]) ?? null,
     [duellMatrix],
   );
+  /** Gibt es in der Matrix schon ein Staffel-Rennen mit der ganzen Liga (16 Teams, halbe Punkte)? Dann nennt die Legende die Leiter. */
+  const staffelInMatrix = useMemo(() => {
+    for (const jeDisziplin of duellMatrix?.values() ?? []) {
+      for (const zelle of jeDisziplin.values()) if (zelle.einsaetze.some((e) => (e.teams ?? 0) > 4)) return true;
+    }
+    return false;
+  }, [duellMatrix]);
   /** Der Zahlenwert einer Matrix-Zelle: Duellpunkte (ganzzahlig) oder, im Alt-Save, PPs. */
   const disziplinWert = useCallback(
     (z: Zeile, key: SeasonDisciplineKey): number | null =>
@@ -459,7 +467,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
 
   const abstandZelle = (z: Zeile) => {
     const a = abstandZumFuehrer(z, ligaDerZeile(z));
-    return <span className={`bc-t ssm-abst bc-delta ${a != null && a > 0 ? "bc-minus" : "bc-null"}`} data-bc-tip={a == null ? undefined : `${a} Pkt hinter dem Tabellenführer`}>{z.points == null ? "–" : a == null ? "–" : `−${ZAHL.format(a)}`}</span>;
+    return <span className={`bc-t ssm-abst bc-delta ${a != null && a > 0 ? "bc-minus" : "bc-null"}`} data-bc-tip={a == null ? undefined : `${formatPunkte(a)} Pkt hinter dem Tabellenführer`}>{z.points == null ? "–" : a == null ? "–" : `−${ZAHL.format(a)}`}</span>;
   };
 
   const bilanzZelle = (z: Zeile) => {
@@ -691,7 +699,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       <div className="ssm-matrix-legende" aria-hidden>
         {duellMatrix && matrixModus === "punkte" ? (
           <>
-            <span>Duellpunkte · Sieg 2 · Remis 1 · Niederlage 0 — Anteil der möglichen</span>
+            <span>Duellpunkte · Sieg 2 · Remis 1 · Niederlage 0{staffelInMatrix ? " · Staffel mit der ganzen Liga 4,5 bis 0,5 nach Platz" : ""} — Anteil der möglichen</span>
             <i className="ssm-stufe-4">alle</i><i className="ssm-stufe-3">mehr als die Hälfte</i><i className="ssm-stufe-2">Hälfte</i><i className="ssm-stufe-1">weniger</i><i className="ssm-stufe-0">keine</i>
           </>
         ) : (
@@ -759,8 +767,8 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
                         const zelle = duellZelle(z.teamId, key);
                         const stufe = anteilStufe(zelle);
                         return (
-                          <td key={key} className={`bc-t ssm-zelle${stufe == null ? "" : ` ssm-stufe-${stufe}`}`} data-bc-tip={zelle ? [`${SEASON_DISCIPLINE_LABELS[key]}: ${zelle.punkte} von ${zelle.moeglich} möglichen Punkten · Platz ${matrixRaenge[key]?.get(z.teamId) ?? "–"} in der Liga`, ...zelle.einsaetze.map((e) => einsatzZeile(e, teamNameVon))].join("\n") : `${SEASON_DISCIPLINE_LABELS[key]}: noch nicht gespielt`}>
-                            {zelle ? <>{zelle.punkte}<sup className="ssm-zelle__rang" data-testid="ssm-zelle-rang">{matrixRaenge[key]?.get(z.teamId) ?? ""}</sup></> : "·"}
+                          <td key={key} className={`bc-t ssm-zelle${stufe == null ? "" : ` ssm-stufe-${stufe}`}`} data-bc-tip={zelle ? [`${SEASON_DISCIPLINE_LABELS[key]}: ${formatPunkte(zelle.punkte)} von ${formatPunkte(zelle.moeglich)} möglichen Punkten · Platz ${matrixRaenge[key]?.get(z.teamId) ?? "–"} in der Liga`, ...zelle.einsaetze.map((e) => einsatzZeile(e, teamNameVon))].join("\n") : `${SEASON_DISCIPLINE_LABELS[key]}: noch nicht gespielt`}>
+                            {zelle ? <>{formatPunkte(zelle.punkte)}<sup className="ssm-zelle__rang" data-testid="ssm-zelle-rang">{matrixRaenge[key]?.get(z.teamId) ?? ""}</sup></> : "·"}
                           </td>
                         );
                       }

@@ -29,8 +29,24 @@ export const STAFFEL_LEITER_16: readonly number[] = [
   0.5, 0.5, // 15 bis 16
 ];
 
-/** Teamzahl, fuer die Leiter und Viertel-Bilanz festgelegt sind (Staffel, 16er-Gruppe einer Liga). */
+/**
+ * Punkte je Platz der Staffel-Leiter bei 20 Teams (Chris, 18.12.): 5 / 4,5 / 4 / 4 / 3,5 / 3,5 / 3 / 3 / 2,5 / 2,5 / 2 / 2 / 1,5 / 1,5 / 1 / 1 / 0,5 / 0,5 / 0 / 0.
+ * Summe 45,5, Schnitt 2,28 wie bei 16 Teams (die Staffel wird mit mehr Teams nicht wichtiger).
+ */
+export const STAFFEL_LEITER_20: readonly number[] = [5, 4.5, 4, 4, 3.5, 3.5, 3, 3, 2.5, 2.5, 2, 2, 1.5, 1.5, 1, 1, 0.5, 0.5, 0, 0];
+
+/** Teamzahl der urspruenglich entschiedenen Leiter (Staffel, 16er-Liga). */
 export const STAFFEL_TEAMS = 16;
+
+/** Ligagroessen, fuer die Leiter und Bilanz festgelegt sind (16: Chris 15.12.; 20: Chris 18.12.). Jede andere Groesse bleibt bei Vierergruppen. */
+export const STAFFEL_GROSS_GROESSEN: readonly number[] = [16, 20];
+
+/** Gibt es fuer eine Liga dieser Groesse eine festgelegte Staffel-Leiter (Rennen mit der ganzen Liga)? */
+export function istStaffelGrossGroesse(teams: number): boolean {
+  return STAFFEL_GROSS_GROESSEN.includes(teams);
+}
+
+const LEITER_JE_TEAMZAHL: Readonly<Record<number, readonly number[]>> = { 16: STAFFEL_LEITER_16, 20: STAFFEL_LEITER_20 };
 
 /** Eintrag der Bilanzspalte 3P-2P-U-N. */
 export type BilanzEintrag = "3P" | "2P" | "U" | "N";
@@ -110,18 +126,24 @@ export function vergleichePunkte(a: number | null | undefined, b: number | null 
  * andere Feldgroessen gibt es keine festgelegte Leiter, sie wird nicht erfunden.
  */
 export function leiterPunkte(platz: number, teams: number): number | null {
-  if (teams !== STAFFEL_TEAMS) return null;
+  const leiter = LEITER_JE_TEAMZAHL[teams];
+  if (!leiter) return null;
   if (!Number.isInteger(platz) || platz < 1 || platz > teams) return null;
-  return STAFFEL_LEITER_16[platz - 1] ?? null;
+  return leiter[platz - 1] ?? null;
 }
 
 /**
- * Eintrag der Bilanzspalte nach Vierteln (Chris, 15.12.): Platz 1 bis 4 = 3P, 5 bis 8 = 2P, 9 bis 12 = U, 13 bis 16 = N.
- * `null` bei anderer Teamzahl als 16 oder Platz ausserhalb 1 bis 16.
+ * Eintrag der Bilanzspalte (Name aus der ersten Fassung): 16 Teams nach Vierteln (Chris, 15.12.): Platz 1 bis 4 = 3P, 5 bis 8 = 2P, 9 bis 12 = U,
+ * 13 bis 16 = N. 20 Teams (Chris, 18.12.): 1 bis 8 = 3P, 9 bis 12 = 2P, 13 bis 16 = U, 17 bis 20 = N.
+ * `null` bei anderer Teamzahl als 16 oder 20 oder Platz ausserhalb 1 bis `teams`.
  */
 export function bilanzNachVierteln(platz: number, teams: number): BilanzEintrag | null {
-  if (teams !== STAFFEL_TEAMS) return null;
+  if (!istStaffelGrossGroesse(teams)) return null;
   if (!Number.isInteger(platz) || platz < 1 || platz > teams) return null;
+  if (teams === 20) {
+    // Chris 18.12.: Platz 1-8 = 3P, 9-12 = 2P, 13-16 = U (Unentschieden), 17-20 = N.
+    return platz <= 8 ? "3P" : platz <= 12 ? "2P" : platz <= 16 ? "U" : "N";
+  }
   const viertel = Math.floor((platz - 1) / (teams / 4));
   return (["3P", "2P", "U", "N"] as const)[viertel] ?? null;
 }
