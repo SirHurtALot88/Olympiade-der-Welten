@@ -39,8 +39,6 @@
  */
 
 import { toepfeAbSaison1, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
-import { istSpitzenbudgetTeam, spitzenbudgetAktivFuer } from "@/lib/resolve/spitzenbudget";
-import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 import { budgetHebelNotbremse } from "@/lib/resolve/budget-hebel";
 import { GEHALTSRAHMEN_ANTEIL, QUOTEN_LEITER, ruecklageAnteilVoll, VORGRIFF_QUOTE } from "@/lib/finance/budget-hebel-tabellen";
 import { KADER_BASIS, kaderFuelltBisOpt, kaderPlusFuer } from "@/lib/resolve/kader-regel";
@@ -120,19 +118,9 @@ export const S1_QUOTE_UNTERGRENZE = 0.8;
 
 /** Wie viel Budget der Vorstand diesem Team fuer Transfers freigibt. Fuer KI und Mensch dieselbe Funktion. */
 export function resolveVorstandFreigabe(gameState: GameState, teamId: string): VorstandFreigabe {
-  let f = resolveVorstandFreigabeRoh(gameState, teamId);
+  const f = resolveVorstandFreigabeRoh(gameState, teamId);
   if ((saisonNummer(gameState) ?? 1) <= 1 && f.grund === "vertrauen" && f.anteil < S1_QUOTE_UNTERGRENZE - 1e-9) {
-    f = { ...f, anteil: S1_QUOTE_UNTERGRENZE, stufe: "niedrig" };
-  }
-  // SPITZENBUDGET (18.12., lib/resolve/spitzenbudget.ts): in Saison 1 gibt der Vorstand dem Team mit dem groessten Startbudget je Liga alles frei.
-  if (
-    (saisonNummer(gameState) ?? 1) <= 1 &&
-    f.grund === "vertrauen" &&
-    f.anteil < 1 - 1e-9 &&
-    spitzenbudgetAktivFuer(gameState) &&
-    istSpitzenbudgetTeam(gameState.teams, teamId, (id) => (isLeagueSplitActive(gameState) ? getLeagueOf(gameState, id) : null))
-  ) {
-    return { ...f, anteil: 1, stufe: "hoch" };
+    return { ...f, anteil: S1_QUOTE_UNTERGRENZE, stufe: "niedrig" };
   }
   return f;
 }
