@@ -152,6 +152,8 @@ export type ScenarioMeta = {
   scoutingNebelAus?: boolean;
   newGamePresetId?: "solo_1" | "solo_2" | "solo_4" | "online_1v1" | "online_2v2" | "online_4v4" | "custom";
   humanControlledTeamCount?: number;
+  /** Teams im Spielstand beim Anlegen (32 im bisherigen Spiel, 40 im Liga-Format 40, `lib/season/liga-format.ts`); fehlt bei alten Staenden. */
+  teamCount?: number;
   createdAt: string;
   sourceSaveId?: string;
   isStableTestPoint?: boolean;
@@ -4815,12 +4817,21 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /**
+   * KI_DRAFT_CLAUDE-Hinweis (18.12., lib/draft/claude-draft.ts): der Monatsdeckel der Claude-Draftwahl ist erreicht; die KI-Teams draften
+   * bis zum naechsten Monat mit der Code-KI. Das Postfach der Menschen zeigt es einmal je Monat (`inbox-ki-draft-claude.ts`).
+   */
+  kiDraftClaudeHinweis?: { art: "deckel"; monat: string; ausgegebenUsd: number; deckelUsd: number; gesetztAm: string } | null;
+  /** KI_DRAFT_CLAUDE (18.12., lib/resolve/ki-draft-claude.ts): Wechselliste der laufenden Saison; Standard alt (aus). */
+  kiDraftClaude?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** START_VERTRAUEN (18.12., lib/resolve/start-vertrauen.ts): Wechselliste der laufenden Saison. */
   startVertrauen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SHOWCASE_REGEL (18.12., lib/resolve/showcase-regel.ts): Wechselliste der laufenden Saison. */
   showcaseRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** STAFFEL_FORMAT (18.12., lib/resolve/staffel-format.ts): Wechselliste der laufenden Saison; "gross" = ein Rennen je Liga mit 16 Teams, Standard "alt". */
   staffelFormat?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "gross" }> } | null;
+  /** KI_DRAFT_STORY (18.12., lib/resolve/ki-draft-story.ts): Wechselliste der laufenden Saison. */
+  kiDraftStory?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** PUSTE_REGEL (18.12., lib/resolve/puste-regel.ts): Wechselliste der laufenden Saison; Standard alt (aus), Schalter OLY_PUSTE. */
   pusteRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_MINDESTKADER (18.12., lib/resolve/ki-mindestkader.ts): Wechselliste der laufenden Saison. */

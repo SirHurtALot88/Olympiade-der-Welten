@@ -22,7 +22,7 @@
  * unuebersichtlich geworden ist.
  */
 import type { GameState, SponsorLeihgabeRecord } from "@/lib/data/olyDataTypes";
-import { LEAGUE_SIZE, TEAM_COUNT_TOTAL, isLeagueSplitActive } from "@/lib/season/league-split";
+import { LEAGUE_SIZE, TEAM_COUNT_TOTAL, isLeagueSplitActive, ligaGroesseAusAnzahl } from "@/lib/season/league-split";
 
 /**
  * Wie viele Sprossen die Leiter unter „Meister" hat. Die Schrittweite ist `leagueSize / 8`:
@@ -61,7 +61,10 @@ export function sponsorRangBloecke(leagueSize: number = LEAGUE_SIZE): number[] {
  */
 export function sponsorRangraumFuer(gameState: Pick<GameState, "seasonState"> | null | undefined): number {
   if (!gameState?.seasonState) return LEAGUE_SIZE;
-  return isLeagueSplitActive(gameState as GameState) ? LEAGUE_SIZE : TEAM_COUNT_TOTAL;
+  if (!isLeagueSplitActive(gameState as GameState)) return TEAM_COUNT_TOTAL;
+  // Liga-Format 40: die Liga hat 20 Teams. Gezaehlt wird aus der Zuordnung des Spielstands (Liga 1), nie aus einer festen Zahl.
+  const liga1 = Object.values(gameState.seasonState.leagueByTeamId ?? {}).filter((tier) => tier === "liga1").length;
+  return ligaGroesseAusAnzahl(liga1);
 }
 
 /**

@@ -193,7 +193,7 @@ function LigaKarte({
             </span>
             <span>
               <i className="z" style={{ background: "var(--warn)" }} />
-              Platz {LEAGUE_SIZE - RELEGATION_COUNT + 1} bis {LEAGUE_SIZE} steigen ab
+              Platz {(liga.zeilen[0]?.ligaGroesse ?? LEAGUE_SIZE) - RELEGATION_COUNT + 1} bis {liga.zeilen[0]?.ligaGroesse ?? LEAGUE_SIZE} steigen ab
             </span>
           </>
         ) : ligaNr === 2 ? (

@@ -792,7 +792,7 @@ function LigaVergleich({ k }: { k: NonNullable<ReturnType<typeof baueKreditSeite
           <div className="fin-kf">
             <span>Rang 1 = geringste Schulden</span>
             <span className="fin-sp" />
-            <span>{ansicht === "liga" && meineLiga ? "klein: Rang unter allen 32" : `alle ${k.liga.length} Teams`}</span>
+            <span>{ansicht === "liga" && meineLiga ? `klein: Rang unter allen ${k.liga.length}` : `alle ${k.liga.length} Teams`}</span>
           </div>
         </>
       )}

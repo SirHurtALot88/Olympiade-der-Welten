@@ -10,6 +10,7 @@
  * time and are refined in P3 — the P2 goal is the emergent buy/stop/coverage behaviour, not exact cash.
  */
 
+import { baueStoryKontext, ladeSpielerOptik, storyAktiv, storyDelta } from "@/lib/ai/organic-squad/draft-story";
 import { projectCashFlow } from "@/lib/ai/organic-squad/cash-flow-forecast";
 import { classifyCompositionLane, deriveCompositionCounts } from "@/lib/ai/organic-squad/composition-plan";
 import { computeDisciplineNeeds, deriveNeedAxisWeights } from "@/lib/ai/organic-squad/discipline-need";
@@ -646,11 +647,20 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
   const startingSquad = input.startingSquad.map((player) => toOrganicPlayerView(player, undefined, undefined, undefined, input.gameState));
   // KI-Nebel (21.11.): Kandidaten bewertet die KI nach ihrem Wissensstand (Scouting), eigene Spieler exakt.
   const kiSicht = baueKiSichtKontext(input.gameState, input.team.teamId);
+  // DRAFT-GESCHICHTE (18.12., Stempel kiDraftStory): weiche Gern-/Meiden-Hinweise aus Eigenschaften, Groesse, Bildbeschreibung
+  // und Fuellern, nur im Draft (Saat gesetzt). Aus = themeFit wie bisher, bit-gleich.
+  const story = storyAktiv(input.gameState, input.draftSeed) ? { kontext: baueStoryKontext(input.gameState, input.team.teamId), optik: ladeSpielerOptik() } : null;
+  const themeFitMitStory = (player: Player): number | undefined => {
+    const basis = computeThemeFit(input.gameState, input.team, player, ctx.themeRuntimeContext);
+    if (!story) return basis;
+    const zusatz = storyDelta(story.kontext, player, story.optik);
+    return zusatz === 0 ? basis : Math.min(6, Math.max(-4, (basis ?? 0) + zusatz));
+  };
   const candidates = input.candidates
     .map((player) =>
       toOrganicPlayerView(
         player,
-        computeThemeFit(input.gameState, input.team, player, ctx.themeRuntimeContext),
+        themeFitMitStory(player),
         undefined,
         undefined,
         input.gameState,

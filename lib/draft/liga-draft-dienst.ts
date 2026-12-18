@@ -57,6 +57,14 @@ import {
   wartetAufStartWahl,
 } from "@/lib/draft/liga-draft-modell";
 import { bewerteKiPick, freieSpieler, superstarLizenzZuDraftBeginn, type LigaDraftKiBewertung } from "@/lib/draft/liga-draft-ki";
+import {
+  bereiteClaudeImHintergrundVor,
+  bereiteClaudeVor,
+  braucheNeuFrage,
+  claudeDraftStatus,
+  neuerClaudeDraftHinweis,
+  waehleClaudePick,
+} from "@/lib/draft/claude-draft";
 
 /**
  * DRAFT-VERTRAG: genau 1 Saison (Chris 19.11.: „im DRAFT also NUR im draft mode, werden alle spieler 1 jahres verträge bekommen
@@ -460,11 +468,16 @@ function fuehreAutomatischenZugAus(ctx: RunContext, saveId: string): LigaDraftZu
   // KADERPLAN (Standard im Saison-1-Draft, docs/design/ki-pick-analyse-18-11.md): kein Notweg „billigster Spieler".
   // Scheitert ein Kauf, geht es in der Rangliste der KI weiter — bis ueber den ganzen Pool —, nie nach Preis sortiert.
   const kaderplan = istKaderplanAktiv(gameState);
-  const wahlIndex = waehleKiPlatz(
-    bewertung.top.map((eintrag) => eintrag.nutzen),
-    `${draft.seed}:${saveId}:ki-wahl:${draft.verlauf.length}:${zug.teamId}`,
-  );
-  const gewaehlt = wahlIndex > 0 ? bewertung.top[wahlIndex]?.playerId ?? null : null;
+  // CLAUDE-DRAFT (Stempel kiDraftClaude, Standard aus): liegt fuer dieses Team eine Antwort im Zwischenspeicher, waehlt Claudes
+  // Rangliste (sonst der beste freie der Code-Favoriten). Kein Eintrag, Zeitlimit, Fehler, Deckel: die heutige gewichtete Wahl.
+  const claudePick = waehleClaudePick({ gameState, saveId, draft, teamId: zug.teamId });
+  const wahlIndex = claudePick
+    ? -1
+    : waehleKiPlatz(
+        bewertung.top.map((eintrag) => eintrag.nutzen),
+        `${draft.seed}:${saveId}:ki-wahl:${draft.verlauf.length}:${zug.teamId}`,
+      );
+  const gewaehlt = claudePick ? claudePick.playerId : wahlIndex > 0 ? bewertung.top[wahlIndex]?.playerId ?? null : null;
   const kauf = kaufeMitNachruecken({
     topNStufen: kaderplan ? [...LIGA_DRAFT_KI_TOPN_STUFEN, Number.MAX_SAFE_INTEGER] : undefined,
     rangliste: (topN) => {
@@ -513,7 +526,9 @@ function fuehreAutomatischenZugAus(ctx: RunContext, saveId: string): LigaDraftZu
       transferId: kauf.ergebnis.transferId!,
       top3,
       grund:
-        kauf.playerId === bewertung.bestPlayerId
+        claudePick && kauf.playerId === claudePick.playerId && !(kauf.playerId === bewertung.bestPlayerId && bewertung.notweg)
+          ? `claude_${claudePick.quelle === "claude" ? "platz" : "favorit"}_${claudePick.platz}`
+          : kauf.playerId === bewertung.bestPlayerId
           ? bewertung.notweg
             ? `notweg:${bewertung.notweg}`
             : null
@@ -566,11 +581,24 @@ export function laufeKiZuege(input: {
    * Event-Loop nie laenger als etwa einen Pick blockiert — s. `laufeKiImHintergrund`.
    */
   zeitBudgetMs?: number;
+  /**
+   * CLAUDE-DRAFT: nur Zuege dieser Runde (die Antworten liegen nur fuer sie im Zwischenspeicher); in der naechsten Runde endet der Happen
+   * mit `max_picks`, und der Aufrufer rechnet die neue Runde vor.
+   */
+  nurRunde?: number;
+  /** CLAUDE-DRAFT: endet den Happen vor dem Zug eines Teams, fuer das erst neu gefragt werden muss (`braucheNeuFrage`). */
+  vorZugUnterbrechen?: (gameState: GameState, draft: LigaDraftZustand, teamId: string) => boolean;
 }): LigaDraftKiSchrittErgebnis {
   const maxPicks = Math.max(1, Math.floor(input.maxPicks ?? 1));
   const frist = input.zeitBudgetMs != null ? Date.now() + Math.max(0, input.zeitBudgetMs) : null;
   return mitFrischemStand(input.persistence, input.saveId, (ctx) => {
     pruefeStand(draftAusKontext(ctx), input.erwarteteNr);
+    // CLAUDE-DRAFT: ist der Monatsdeckel erreicht, traegt der Spielstand den Hinweis (Postfach-Meldung fuer die Menschen).
+    const hinweis = neuerClaudeDraftHinweis(ctx.save.gameState);
+    if (hinweis) {
+      ctx.save = { ...ctx.save, gameState: { ...ctx.save.gameState, seasonState: { ...ctx.save.gameState.seasonState, kiDraftClaudeHinweis: hinweis } } };
+      ctx.deferredWrites += 1;
+    }
     const eintraege: LigaDraftZustand["verlauf"] = [];
     // Startwahl offen: der Draft steht bei Pick 1, bis jeder Mensch gewaehlt hat (19.11.).
     if (wartetAufStartWahl(draftAusKontext(ctx))) return { eintraege, draft: draftAusKontext(ctx), halt: "wartet_auf_start" as const };
@@ -586,6 +614,8 @@ export function laufeKiZuege(input: {
         halt = "mensch_am_zug";
         break;
       }
+      if (input.nurRunde != null && draft.runde !== input.nurRunde) break;
+      if (input.vorZugUnterbrechen?.(ctx.save.gameState, draft, zug.teamId)) break;
       const eintrag = fuehreAutomatischenZugAus(ctx, input.saveId);
       if (!eintrag) break;
       eintraege.push(eintrag);
@@ -598,6 +628,27 @@ export function laufeKiZuege(input: {
     }
     return { eintraege, draft: ende, halt };
   });
+}
+
+/**
+ * KI-Zuege MIT dem Claude-Draft (Stempel `kiDraftClaude`): rechnet vor jedem Happen die laufende Runde vor (alle KI-Teams gleichzeitig,
+ * hoechstens so lange wie ein Zeitlimit), faehrt dann Zuege nur bis zum Ende dieser Runde (oder bis ein Team neu gefragt werden muss)
+ * und rechnet, sobald ein Mensch dran ist, die restliche Runde im Hintergrund vor, waehrend er ueberlegt. Ist der Claude-Draft aus,
+ * ohne Schluessel oder der Deckel erreicht, ist das genau `laufeKiZuege` (kein Warten, kein Netz).
+ */
+export async function laufeKiZuegeMitClaude(input: Parameters<typeof laufeKiZuege>[0]): Promise<LigaDraftKiSchrittErgebnis> {
+  // Ohne Schluessel in der Server-Umgebung ist alles beim Alten: kein Laden, kein Warten (Standard der Cloud und der Tests).
+  if (!(process.env.ANTHROPIC_API_KEY ?? "").trim()) return laufeKiZuege(input);
+  const vorher = ladeSave(input.persistence, input.saveId).gameState;
+  if (claudeDraftStatus(vorher) !== "an" || !vorher.seasonState.ligaDraft) return laufeKiZuege(input);
+  const vorrechnen = await bereiteClaudeVor({ persistence: input.persistence, saveId: input.saveId, gameState: vorher });
+  const ergebnis = laufeKiZuege({
+    ...input,
+    nurRunde: vorrechnen.status === "an" ? vorher.seasonState.ligaDraft.runde : undefined,
+    vorZugUnterbrechen: (gameState, draft, teamId) => braucheNeuFrage({ gameState, saveId: input.saveId, draft, teamId }),
+  });
+  if (ergebnis.halt === "mensch_am_zug") bereiteClaudeImHintergrundVor({ persistence: input.persistence, saveId: input.saveId });
+  return ergebnis;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -993,7 +1044,7 @@ export async function laufeKiImHintergrund(input: {
       for (;;) {
         await new Promise<void>((resolve) => setImmediate(resolve));
         if (hintergrundAbbruch.has(input.saveId) || input.sollAbbrechen?.()) return { halt: "abgebrochen" as const, picks };
-        const ergebnis = laufeKiZuege({
+        const ergebnis = await laufeKiZuegeMitClaude({
           persistence: input.persistence,
           saveId: input.saveId,
           maxPicks: input.jeHappen ?? 8,

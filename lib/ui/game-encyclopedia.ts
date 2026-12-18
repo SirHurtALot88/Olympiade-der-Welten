@@ -484,10 +484,10 @@ export const GAME_ENCYCLOPEDIA_ENTRIES: GameEncyclopediaEntry[] = [
     term: "Rang",
     aliases: ["rang", "rank", "platz", "tabellenplatz", "feld rang", "feld-rennen-rang", "platzierung", "position"],
     category: "Spieltag",
-    short: "Tabellenplatz in der eigenen Liga (1 bis 16); Rang 1 ist immer der beste.",
+    short: "Tabellenplatz in der eigenen Liga (1 bis 20, in älteren Spielständen 1 bis 16); Rang 1 ist immer der beste.",
     meaning:
       "Der Rang ergibt sich aus den Duellpunkten in der eigenen Liga. Rang 1 ist immer der beste: bei Kosten (Gehalt, Ablöse) ist das günstigste Team Erster, bei Kasse, Stärke und Punkten das höchste.",
-    factors: ["Position in der eigenen Liga (Liga 1 oder Liga 2, je 16 Teams)", "Sortierung nach Duellpunkten, dann Punkteverhältnis", "bestimmt Aufstieg und Abstieg am Saisonende", "fließt in Sponsor-Rangprämie, Beliebtheit und Kommerz-Rating ein"],
+    factors: ["Position in der eigenen Liga (Liga 1 oder Liga 2, je 20 Teams; ältere Spielstände je 16)", "Sortierung nach Duellpunkten, dann Punkteverhältnis", "bestimmt Aufstieg und Abstieg am Saisonende", "fließt in Sponsor-Rangprämie, Beliebtheit und Kommerz-Rating ein"],
     usage: "Nutze den Rang als Zielmarke: die Linien zum Aufstieg und Abstieg zeigen, wie viele Punkte dir zum nächsten Platz fehlen.",
   },
   {
@@ -506,10 +506,10 @@ export const GAME_ENCYCLOPEDIA_ENTRIES: GameEncyclopediaEntry[] = [
     term: "Auf- und Abstieg",
     aliases: ["aufstieg", "abstieg", "liga 1", "liga 2", "zwei ligen", "liga-split", "ligen", "aufsteiger", "absteiger"],
     category: "System",
-    short: "Zwei Ligen mit je 16 Teams; drei steigen auf, drei ab.",
+    short: "Zwei Ligen mit je 20 Teams; drei steigen auf, drei ab.",
     meaning:
-      "Es gibt Liga 1 und Liga 2 mit je 16 Teams. Beide spielen parallel dieselben Disziplinen, jede Liga hat ihre eigene Tabelle. Am Saisonende steigen die drei Besten der Liga 2 auf und die drei Letzten der Liga 1 ab.",
-    factors: ["2 × 16 Teams, eigene Tabelle je Liga", "20 Spieltage, je Spieltag zwei Disziplinen", "drei Auf- und drei Absteiger", "Titel (Liga 1), Aufstieg (Liga 2) und Abstieg (Liga 1) sind die drei Rennen der Saison"],
+      "Es gibt Liga 1 und Liga 2 mit je 20 Teams (ältere Spielstände: je 16). Beide spielen parallel dieselben Disziplinen, jede Liga hat ihre eigene Tabelle. Am Saisonende steigen die drei Besten der Liga 2 auf und die drei Letzten der Liga 1 ab.",
+    factors: ["2 × 20 Teams (ältere Spielstände 2 × 16), eigene Tabelle je Liga", "20 Spieltage, je Spieltag zwei Disziplinen", "drei Auf- und drei Absteiger", "Titel (Liga 1), Aufstieg (Liga 2) und Abstieg (Liga 1) sind die drei Rennen der Saison"],
     usage: "Rechne in der zweiten Saisonhälfte mit den Linien: wer bei höchstens 4 Punkten je Spieltag rechnerisch nicht mehr herankommt, ist raus.",
   },
   {
