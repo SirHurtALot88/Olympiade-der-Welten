@@ -1044,7 +1044,7 @@
   //   (in S4 kommt die Jury-Schlusswertung dazu); im Wertungsmodus "Solo-Duelle" zaehlt je Runde der Sieger der Rundengunst.
   // ROLLEN sind eine Tendenz nach Attributen, nie eine Quote: wer nicht auftritt, ist je Runde Ensemble oder Helfer; die Neigung (Spirit und etwas Charisma zum Ensemble, Intelligenz,
   // Geschick und Torment zur Buehnentechnik) ist die Wahrscheinlichkeit einer Hash-Entscheidung je Spieler und Runde (cypherHash, kein rr()).
-  // BILD = WERTUNG: das Ensemble steht ab Rundenbeginn im Ring von `SHOWCASE_DOPPEL.ringR` (1,35 m, hoechstens 1,6 m) um seinen Act (die Zeichnung in 46-07 liest dieselbe Konstante), nur
+  // BILD = WERTUNG: das Ensemble steht ab Rundenbeginn im Ring von `SHOWCASE_DOPPEL.ringR` (2,2 m, zweite Reihe +0,8 m, hoechstens 3,4 m) um seinen Act (die Zeichnung in 46-07 liest dieselbe Konstante), nur
   // dann gilt der Zuschlag; die Balken- und Rundenzahlen im Bild lesen showcaseGunstStand(), dieselbe Funktion wie Kopf, Zwischenstand, Endstand und Buchung.
   // Messhebel window.__arena.showcaseRegel("alt"|"neu"|null); "alt" rechnet Zeichen fuer Zeichen die alte Talentshow (Schutzsumme SHOWCASE-ALT im Fingerabdruck).
   let SHOWCASE_REGEL_EXPLIZIT=null;
@@ -1056,12 +1056,14 @@
   const SHOWCASE_DOPPEL=Object.freeze({
     tickFaktor:2,            // ein Durchgangs-Paar dauert doppelt so lang wie ein Einzel-Durchgang (rundenDauer): 20 Paare = 40 s je Runde
     ensSkala:0.30, ensGrenze:0.08,
-    ringR:1.35, ringMax:1.6, // Ensemble-Ring um den Act (Meter) und die Abstandsgrenze der Nahe-Regel
+    ringR:2.2, ringMax:3.4, // Ensemble-Ring um den Act (Meter; S3: weiter, Chris 18.12.) und die Abstandsgrenze (Zuschlag gilt im Ring, zweite Reihe +0,8 m)
     schwellePkt:6, schwelleAnteil:0.03   // ab diesem Vorsprung der Rundengunst gilt ein Fuehrungswechsel
   });
   let showcaseDoppel=null;
   function showcaseDoppelPlan(){ return (buehneDisc==="showcase"&&showcaseDoppel)?showcaseDoppel:null; }
   function showcaseDoppelAktiv(){ return !!showcaseDoppelPlan(); }
+  // S3 (Chris 18.12.): Doppelbuehne zeigt unter der Uhr und im Banner nicht "Solo-Duelle" (Platz gegen Platz), sondern was wirklich zaehlt; null = alte Talentshow (Text bleibt wie er war). Reine Anzeige.
+  function showcaseDoppelModusLabel(){ return showcaseDoppelPlan()?(wertungsModusVon("showcase")==="solo"?"Runden · Publikum-Gunst":"Publikum-Gunst"):null; }
   // Dauer eines Ticks: das Paar zweier Acts (bzw. der Einzelact einer ungleichen Runde) dauert zwei Einzel-Durchgaenge.
   function showcaseTickFaktor(){ return showcaseDoppelPlan()?SHOWCASE_DOPPEL.tickFaktor:1; }
   // Wie viele Warteschlangen-Eintraege der naechste Tick enthuellt (1 oder 2).
@@ -1094,6 +1096,7 @@
     const R=Math.max(seiten[0].length,seiten[1].length), N=art.rundenN;
     buehneQueue=[];
     const runden=[], gruppen=[], gruppeVonIdx=[], grenzen=new Map();
+    const schiriCtx=showcaseSabotageSchiri();   // S3: null ohne Schiri-Schalter (Modul 46-08)
     for(let r=0;r<R;r++){
       const akt=[seiten[0][r]||null,seiten[1][r]||null];
       // wer nicht auftritt: Ensemble oder Helfer (ohne eigenen Act im Team gibt es nichts zu verstaerken)
@@ -1101,17 +1104,18 @@
       const ens=[0,1].map(s=>{ const rest=Math.max(1,seiten[s].length-1);
         return rollen[s].filter(x=>x.rolle==="ensemble").reduce((a,x)=>a+(showcaseEnsembleStaerke(x.u)-0.5),0)/rest; });
       const tilt=(akt[0]&&akt[1])?Math.max(-D.ensGrenze,Math.min(D.ensGrenze,D.ensSkala*(ens[0]-ens[1]))):0;
+      const sab=showcaseSabotagePlan(r,akt,rollen,N,schiriCtx);   // S3: Sabotage, Publikum wirft, Schiri-Urteil (46-08); Faktoren je Durchgang, kein rr()
       const cumH=[], cumA=[], fuehrer=[], wechsel=[]; let h=0, a=0, f=null;
       for(let t=0;t<N;t++){
         const rh=akt[0]&&akt[0].runden[t], ra=akt[1]&&akt[1].runden[t];
-        h+=(rh?rh.punkte:0)*(1+tilt); a+=(ra?ra.punkte:0)*(1-tilt);
+        h+=(rh?rh.punkte:0)*(1+tilt)*sab.fak[0][t]; a+=(ra?ra.punkte:0)*(1-tilt)*sab.fak[1][t];
         cumH.push(h); cumA.push(a);
         const d=h-a, sw=Math.max(D.schwellePkt,D.schwelleAnteil*(h+a));
         const neu=d>sw?0:d<-sw?1:f;
         if(neu!==f&&f!=null)wechsel.push(t);
         f=neu; fuehrer.push(f);
       }
-      runden.push({r,akt,rollen,ens,tilt,cumH,cumA,fuehrer,wechsel});
+      runden.push({r,akt,rollen,ens,tilt,cumH,cumA,fuehrer,wechsel,sab});
       const us=akt.filter(Boolean);
       if(r>0)grenzen.set(buehneQueue.length,{block:r,doppel:true});
       for(let t=0;t<N;t++){
@@ -1121,7 +1125,7 @@
       }
     }
     buehneBlockGrenzen=grenzen.size?grenzen:null;
-    showcaseDoppel={runden,gruppen,gruppeVonIdx,grenzen,R,N,queueLaenge:buehneQueue.length,gemeldet:-1};
+    showcaseDoppel={runden,gruppen,gruppeVonIdx,grenzen,R,N,queueLaenge:buehneQueue.length,gemeldet:-1,schiri:schiriCtx?schiriCtx.schiri:null};
   }
   // DER GUNSTSTAND, gezeigt = gebucht: nur bereits enthuellte Durchgaenge zaehlen (Spoiler-Regel), nach `done` alle.
   function showcaseGunstStand(){
@@ -1180,6 +1184,14 @@
         feed(f,"Die Gunst kippt zu "+VEREIN[f].name+" (Runde "+(g.runde+1)+").",true,undefined,"gunstwechsel");
         sfx("showcase","applaus");
       }
+      // S3: Sabotage, Schiri-Urteil und Wuerfe des Publikums als Ticker (die Bilder dazu zeichnet 46-07); jede gerechnete Aktion steht hier UND im Bild
+      for(const v of pr.sab.versuche){
+        if(!v)continue;
+        if(v.t0===g.t){ feed(v.seite,v.saboteur.n+" kappt das Seil: der Sandsack fällt auf "+v.opfer.n+" ("+VEREIN[1-v.seite].name+" verliert Gunst).",true,undefined,"sabotage"); sfx("showcase","buzzer"); }
+        if(v.t0+1===g.t&&v.gesehen&&v.text)feed(v.seite,v.text,true,"Schiedsrichter · "+v.schiri.name,"schiri");
+        else if(v.t0+1===g.t&&v.schiri&&!v.gesehen&&v.entscheidung==="nicht-gesehen")feed(v.seite,v.schiri.name+" hat nichts gesehen: "+v.saboteur.n+" kommt davon.",false,"Schiedsrichter · "+v.schiri.name,"schiri");
+      }
+      for(const w of pr.sab.wuerfe)if(w.t===g.t)feed(1-w.seite,"Das Publikum wirft "+(w.art==="tomate"?"eine Tomate":"eine Unterhose")+" auf "+w.ziel.n+".",false,undefined,"wurf");
       if(g.t===DP.N-1){
         const h=Math.round(pr.cumH[g.t]), a=Math.round(pr.cumA[g.t]), w=h>a?0:h<a?1:null;
         feed(w==null?0:w,"Runde "+(g.runde+1)+(w==null?" bleibt unentschieden":" geht an "+VEREIN[w].name)+" ("+h+" : "+a+" Gunst).",false,undefined,"gunst");
@@ -1203,6 +1215,7 @@
     // docs/design/showcase-s0-geruest-17-09.md) -- innerhalb eines echten Spiels traegt
     // stepShowcase() das echte u.id ein, s. dort.
     // DOPPELBUEHNE (S2): Messhebel der Regel ("alt" = die alte Talentshow, "neu" = Doppelbuehne, null = Umschlag/Standard) und Leseprobe des Plans.
+    showcaseSchiri:(a)=>{ const vor=SC_SCHIRI_QA; SC_SCHIRI_QA=(a===true||a===false)?a:null; return vor; },
     showcaseRegel:(r)=>{ const vor=SHOWCASE_REGEL_EXPLIZIT; SHOWCASE_REGEL_EXPLIZIT=(r==="alt"||r==="neu")?r:null; return vor; },
     showcaseDoppelProbe:()=>{
       const DP=showcaseDoppelPlan(); if(!DP)return null;

@@ -1,6 +1,6 @@
 // PRUEFUNG SHOWCASE DOPPELBUEHNE (S2, 18.12.): spielt je Kadergroesse k ein ganzes Spiel in der Motor-Seite (Chromium, 4x) und liest dabei den Lesestand window.__showcaseIsoQa():
 //   * Runden und Dauer (Buehnenuhr bis Spielende; Ziel bei k=6 etwa 4 Minuten, 3 bis 5 erlaubt),
-//   * Abstand Ensemble-Figur zu ihrem Act im eingerueckten Zustand (hoechstens 1,6 m: Bild = Wertung, Kontakt nur bei echter Naehe),
+//   * Abstand Ensemble-Figur zu ihrem Act im eingerueckten Zustand (hoechstens 3,4 m seit S3, Chris 18.12.),
 //   * jeder Platz hat eine sichtbare Aufgabe (Act, Ensemble oder Helfer), kein Fehler in der Konsole,
 //   * Nachbesserung S2 (18.12.): MINDESTABSTAND der Fusspunkte ueber ALLE gezeichneten Bilder (Engine fuehrt Buch, `abstandGesamt`): Ensemble untereinander und Helfer mindestens 1,0 m, Ensemble zum Act mindestens 0,9 m
 //     (bei grossen Figuren mehr: Koerperbreite, `reserve` >= 0), eingerueckt hoechstens 1,6 m; dazu der Lesestand des HUD-Kopfbands (`hudErlebnis().showcase`: eine Kachel je Runde, Stand wie der Seitenstand).
@@ -22,7 +22,7 @@ const KS = flag("k", "2,3,4,5,6").split(",").map(Number);
 // der Motor der Testseite hat ohne echten Kader nur die eine Spielsaat 1337.
 const SAATEN = flag("saaten", "0,1,2").split(",").map(Number);
 const dreh = (l, n) => l.slice(n % l.length).concat(l.slice(0, n % l.length));
-const MIN_ENS = 1.0, MIN_ACT = 0.9, MAX_ENS_ACT = 1.6, TOL = 0.002;
+const MIN_ENS = 1.0, MIN_ACT = 0.9, MAX_ENS_ACT = 3.4, TOL = 0.002;
 const fest = ["/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"].find(existsSync);
 const server = await new Promise((res) => { const s = createServer((req, rs) => { const u = new URL(req.url, "http://x"); let p = path.join(PUBLIC, decodeURIComponent(u.pathname)); try { if (statSync(p).isDirectory()) p = path.join(p, "index.html"); rs.writeHead(200, { "Content-Type": MIME[path.extname(p)] || "application/octet-stream" }); createReadStream(p).pipe(rs); } catch { rs.writeHead(404); rs.end(); } }).listen(0, "127.0.0.1", () => res(s)); });
 const browser = await chromium.launch({ ...(fest ? { executablePath: fest } : {}), args: ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"] });
@@ -63,7 +63,7 @@ try {
         const d = q.doppel;
         // eingerueckt: ab dem zweiten Durchgang der Runde (die Pause davor reicht zum Einruecken)
         for (const f of d.rollen) {
-          if (f.rolle === "ensemble" && f.abstand != null && d.t >= 2) { maxEingerueckt = Math.max(maxEingerueckt, f.abstand); if (f.abstand > 1.6) { fern += 1; if (fernFaelle.length < 2) fernFaelle.push(`${f.n} Runde ${d.runde} Durchgang ${d.t}: ${f.abstand} m`); if (!fernDump) fernDump = d.rollen; } }
+          if (f.rolle === "ensemble" && f.abstand != null && d.t >= 2) { maxEingerueckt = Math.max(maxEingerueckt, f.abstand); if (f.abstand > MAX_ENS_ACT) { fern += 1; if (fernFaelle.length < 2) fernFaelle.push(`${f.n} Runde ${d.runde} Durchgang ${d.t}: ${f.abstand} m`); if (!fernDump) fernDump = d.rollen; } }
           if (!["act", "ensemble", "helfer"].includes(f.rolle)) plaetzeOhne += 1;
         }
         if (n % 40 === 0) for (const f of d.rollen) rollen[f.rolle] = (rollen[f.rolle] || 0) + 1;

@@ -23,7 +23,7 @@
     winde:[[6.2,7.9],[19.8,7.9]], sandsack:[[9.2,5.1],[16.8,5.1]], nebelmaschine:[[13,1.9]], zauberkiste:[[11.6,3.4],[14.4,3.4]], mikroStaender:[[9.2,8.1],[16.8,8.1]]
   });
   // DOPPELBUEHNE (S2): Pendeln des Ensembles hinter dem Act, Lage der Gunst-Plakette an der Rueckwand (Meter in x, Hoehe in Kacheln, y = Abstand zur Wand)
-  const SC_DOPPEL=Object.freeze({pendel:0.3,takt:0.45});   // Nachbesserung S2: das Ensemble pendelt um +-0,3 rad im hinteren Bogen (Takt rad/s) statt zu kreisen
+  const SC_DOPPEL=Object.freeze({pendel:0.3,takt:0.45,seiteStart:0.96,seiteMax:2.45,reihe:0.8,luft:0.35});   // Nachbesserung S2: das Ensemble pendelt um +-0,3 rad im hinteren Bogen (Takt rad/s) statt zu kreisen
   // NACHBESSERUNG S2 (18.12., Sichtung): MINDESTABSTAND DER FUSSPUNKTE. Zwei Figuren stehen nie naeher als `ens` (Meter, Ensemble/Helfer untereinander) bzw. `act` (zum Act), bei grossen Figuren mehr:
   // Summe der beiden halben Koerperbreiten plus `puffer`. Die halbe Koerperbreite kommt aus dem gezeichneten Bild (Breite der Frontpose mal Massstab, wie zeichnePixelFigur), nie ueber `rMax`.
   // Die Obergrenze zum Act bleibt SHOWCASE_DOPPEL.ringMax (1,6 m, Kontakt nur bei echter Naehe): das Ensemble stellt sich im Ring genau so weit weg, wie es der Koerper des Acts verlangt, hoechstens 1,6 m.
@@ -44,14 +44,39 @@
   // zum Act nie mehr als die Naehe-Grenze (1,6 m, Kontakt nur bei echter Naehe) abzueglich 2 cm: bei zwei sehr breiten Figuren hat die Naehe-Regel Vorrang vor der Koerperbreite
   const scMinAbst=(a,b,mitAct)=>{ const m=Math.max(mitAct?SC_ABST.act:SC_ABST.ens,scRadius(a)+scRadius(b)+SC_ABST.puffer); return mitAct?Math.min(m,SHOWCASE_DOPPEL.ringMax-0.02):m; };
   // Ringradius eines Ensemble-Mitglieds um seinen Act: der Grundring, bei grossen Figuren weiter weg, nie ueber die Naehe-Grenze
-  const scRingR=(act,u)=>Math.max(SHOWCASE_DOPPEL.ringR,Math.min(SHOWCASE_DOPPEL.ringMax,scMinAbst(act,u,true)+0.05));
+  // S3 (Chris 18.12., "man sieht die Spieler schlecht, wenn die so nah beieinander sind"): Ring weiter (Grundring 2,2 m, zweite Reihe +0,8 m), bei breiten Figuren weiter weg, nie ueber ringMax (3,4 m)
+  const scRingR=(act,u)=>Math.max(SHOWCASE_DOPPEL.ringR,Math.min(SHOWCASE_DOPPEL.ringMax-SC_DOPPEL.reihe,scMinAbst(act,u,true)+SC_DOPPEL.luft));
+  // Plaetze des Ensembles NEBEN dem Act (Bildschirm links und rechts, nicht davor und nicht genau dahinter, wo eine Figur den Act verdeckt): je Seite von hinten nach aussen, jeder Platz so weit vom
+  // Vorgaenger, wie beide gezeichneten Koerperbreiten verlangen (scRadius, Bildbreite), jede zweite Figur in der zweiten Reihe (+reihe). Die aeussere Gruppe ist die groessere und liegt vom Gegner weg.
+  // Rueckgabe je Figur {w (Winkel zu `hinten`), R} oder null, wenn die Plaetze nicht in den Halbring passen (dann gleichmaessiger Vollring).
+  function scEnsemblePlaetze(pl,act,ens,side,hinten){
+    const nE=ens.length, nAussen=Math.ceil(nE/2), vz=side===0?-1:1, aussen=vz<0?ens.slice(0,nAussen).reverse():ens.slice(nE-nAussen).reverse(), innen=vz<0?ens.slice(nAussen):ens.slice(0,nE-nAussen), erg=new Map();
+    let ok=true;
+    const gruppe=(liste,v)=>{
+      let prev=null;
+      liste.forEach((u,i)=>{
+        const R=(act?scRingR(act,u):SHOWCASE_DOPPEL.ringR)+(i%2?SC_DOPPEL.reihe:0);
+        let w=SC_DOPPEL.seiteStart;
+        if(prev){
+          const sep=Math.max(SC_ABST.ens,scRadius(prev.u)+scRadius(u)+SC_ABST.puffer+SC_DOPPEL.luft*0.5), px=pl.x+Math.cos(hinten+v*prev.w)*prev.R, py=pl.y+Math.sin(hinten+v*prev.w)*prev.R;
+          w=prev.w;
+          for(let g=0;g<400&&w<SC_DOPPEL.seiteMax+0.5;g++){ if(Math.hypot(pl.x+Math.cos(hinten+v*w)*R-px,pl.y+Math.sin(hinten+v*w)*R-py)>=sep)break; w+=0.02; }
+        }
+        if(w>SC_DOPPEL.seiteMax)ok=false;
+        prev={u,w,R}; erg.set(u,{w:v*w,R,zweite:!!(i%2)});
+      });
+    };
+    gruppe(aussen,vz); gruppe(innen,-vz);
+    return ok?erg:null;
+  }
   const SC_GUNST=Object.freeze({x0:7.4,x1:18.6,y:0.55,z0:0.85,z1:1.92});
   const scDoppel=()=>typeof showcaseDoppelAktiv==="function"&&showcaseDoppelAktiv();
   const SC_DATEIEN=Object.freeze({
     boden:"../sprites/arena/boden_pflaster.png", stein:"../sprites/arena/boden_stein.png",
     pub_sa:"../sprites/arena/tdm/publikum_sitz_a.png", pub_sb:"../sprites/arena/tdm/publikum_sitz_b.png", pub_ja:"../sprites/arena/tdm/publikum_jubel_a.png", pub_jb:"../sprites/arena/tdm/publikum_jubel_b.png",
     fans:"../sprites/welten/zf-requisiten/wuestenpfad/zuschauer.png", zus_a:"../sprites/welten/hoelle/zuschauer_a.png", zus_b:"../sprites/welten/hoelle/zuschauer_b.png",
-    fackel:"../sprites/arena/fackel.png", ziel:"../sprites/arena/showcase/showcase-zielscheibe.png", fels:"../sprites/arena/showcase/showcase-felsbrocken.png"});
+    fackel:"../sprites/arena/fackel.png", ziel:"../sprites/arena/showcase/showcase-zielscheibe.png", fels:"../sprites/arena/showcase/showcase-felsbrocken.png",
+    sandsack:"../sprites/arena/showcase/showcase-sandsack.png", tomate:"../sprites/arena/showcase/showcase-tomate.png", unterhose:"../sprites/arena/showcase/showcase-unterhose.png"});
   const scSt={map:Object.create(null),gesamt:0,fertig:0,gestartet:false,bake:null,bakeSchluessel:null,basis:null,basisSchluessel:null,dunkel:Object.create(null),fuss:Object.create(null),juror:Object.create(null),
     pos:new WeakMap(),letzteT:null,applausBis:-1,applausStaerke:0,ringSeit:-1,aktuellMerk:new WeakMap(),qa:null};
   let scAnsichtQa=null;   // "flach" = die alte Buehne (nur Sichtpruefung)
@@ -554,6 +579,104 @@
     }
     ctx.restore();
   }
+  // ---------------- S3: Sabotage, Publikum wirft, Schiri (nur Anzeige, liest `pr.sab` aus 46-08) ----------------
+  // Wer den Plan ausfuehrt: der Saboteur (ein Helfer) geht in den Durchgaengen vor dem Einschlag zur Winde auf der Seite des Opfers, steht dort hoechstens 0,8 m neben dem Anschluss und bleibt bis nach dem Urteil.
+  // Der Sandsack haengt ab Beginn des Gangs ueber dem Opfer, faellt im Durchgang t0 und trifft am Act (0 m); die Wuerfe des Publikums fliegen vom vorderen Hallenrand zum Act, Treffer = Wirkung.
+  const SC_SAB_B=Object.freeze({hoehe:3.3,fall0:0.12,fall1:0.5,wurfDauer:0.55,standM:0.55});
+  const SC_SAB_KORR=9.0;   // Laufweg des Saboteurs ueber den Vorderrand der Buehne (ausserhalb der Ringe der Acts)
+  function scSabZielFuer(u,pr,gr,lane){
+    if(!pr||!pr.sab||!gr)return null;
+    for(const v of pr.sab.versuche){
+      if(!v||v.saboteur!==u)continue;
+      const w=SC_ANSCHLUSS.winde[1-v.seite], sx=w[0]+(v.seite===0?-SC_SAB_B.standM:SC_SAB_B.standM), sy=w[1]-0.25, p=scSt.pos.get(u)||{x:lane.x,y:lane.y};
+      const hin=gr.t>=v.t0-SC_SAB.anlaufT&&gr.t<=v.t0+1, rueck=gr.t>v.t0+1&&gr.t<=v.t0+6&&Math.hypot(p.x-lane.x,p.y-lane.y)>0.5;
+      if(!hin&&!rueck)continue;
+      const z=hin?{x:sx,y:sy}:{x:lane.x,y:lane.y};
+      if(Math.abs(p.x-z.x)>1.0)return p.y<SC_SAB_KORR-0.3?{x:p.x,y:SC_SAB_KORR}:{x:z.x,y:SC_SAB_KORR,sabotage:true};
+      return {x:z.x,y:z.y,sabotage:true};
+    }
+    return null;
+  }
+  // Fortschritt im aktuellen Durchgang (0..1): die Uhr zaehlt ab dem Moment, an dem die Gruppe wechselt
+  function scSabPhase(art,gi){
+    if(scSt.sabGi!==gi){ scSt.sabGi=gi; scSt.sabGt=buehneT; }
+    scSt.sabPh=scK((buehneT-scSt.sabGt)/Math.max(0.5,(art.rundenDauer||1)*SHOWCASE_DOPPEL.tickFaktor),0,1); return scSt.sabPh;
+  }
+  function scSabotageListe(kr,liste,pr,gr,art,gi,figuren){
+    if(!pr||!pr.sab||!gr)return;
+    const T=kr.T, S=SC_W, ph=scSabPhase(art,gi), t=gr.t, pos=(u)=>{ const q=scSt.pos.get(u); return q||null; };
+    // 1. Sandsack und Seil
+    for(const v of pr.sab.versuche){
+      if(!v||t<v.t0-SC_SAB.anlaufT||t>v.t0+SC_SAB.wirkT)continue;
+      const pl=SC_PLATZ[1-v.seite], w=SC_ANSCHLUSS.winde[1-v.seite], sp=pos(v.saboteur), im=scBild("sandsack");
+      const faellt=t===v.t0, davor=t<v.t0, danach=t>v.t0;
+      const f=davor?0:faellt?scK((ph-SC_SAB_B.fall0)/(SC_SAB_B.fall1-SC_SAB_B.fall0),0,1):1;
+      const z=davor?SC_SAB_B.hoehe:SC_SAB_B.hoehe*(1-f*f)*(danach?0:1), sx=pl.x+(danach?0.9:0), sy=pl.y+(danach?0.5:0);
+      const alpha=danach?scK(1-(t-v.t0-1)/(SC_SAB.wirkT-1),0.25,1):1;
+      liste.push({key:sx+sy+0.03,zeichne:()=>{
+        const b=scP(kr,sx,sy,S.ZB+z), w2=T*0.62, h2=w2*(im?im.naturalHeight/im.naturalWidth:1.5);
+        ctx.save(); ctx.globalAlpha=alpha;
+        // Seil: vom Sandsack hoch zum Hallenbalken und zur Winde; nach dem Einschlag liegt das gekappte Ende daneben
+        if(!danach){
+          const top=scP(kr,sx,sy,S.ZB+SC_SAB_B.hoehe+1.0), hand=sp?scP(kr,w[0]+(v.seite===0?-0.2:0.2),w[1]-0.15,S.ZB+1.0):null;
+          ctx.strokeStyle="#8d6a3a"; ctx.lineWidth=Math.max(1.4,T*0.03); ctx.beginPath(); ctx.moveTo(b[0],b[1]-h2*0.95); ctx.lineTo(top[0],top[1]);
+          if(davor&&hand){ ctx.moveTo(top[0],top[1]); ctx.lineTo(hand[0],hand[1]); }
+          ctx.stroke();
+        }
+        if(!danach||true){ const bz=scP(kr,sx,sy,S.ZB); ctx.fillStyle="rgba(0,0,0,"+(0.30*(danach?1:(1-z/SC_SAB_B.hoehe*0.6)))+")"; ctx.beginPath(); ctx.ellipse(bz[0],bz[1],w2*0.38,w2*0.11,0,0,6.2832); ctx.fill(); }
+        if(im)ctx.drawImage(im,b[0]-w2/2,b[1]-h2*(danach||faellt&&f>=1?0.9:0.98),w2,h2);
+        ctx.restore();
+        // Einschlag: Staubring und Stoss am Boden (nur im Durchgang des Einschlags, kurz)
+        if(faellt&&ph>SC_SAB_B.fall1){ const k=scK((ph-SC_SAB_B.fall1)/0.35,0,1), bz=scP(kr,pl.x,pl.y,S.ZB);
+          ctx.save(); ctx.strokeStyle="rgba(230,215,180,"+(0.8*(1-k))+")"; ctx.lineWidth=Math.max(2,T*0.05*(1-k)); ctx.beginPath(); ctx.ellipse(bz[0],bz[1],kr.ringRx*(1.2+k*2.4),kr.ringRy*(1.2+k*2.4),0,0,6.2832); ctx.stroke(); ctx.restore(); }
+      }});
+      // Etikett am Opfer: "GESTOERT" mit dem Abzug, solange die Wirkung laeuft (Erklaerung im HUD-Hover)
+      if(t>=v.t0&&t<v.t0+v.wirkT&&pos(v.opfer)){
+        liste.push({key:99,zeichne:()=>{ const q=pos(v.opfer), b=scP(kr,q.x,q.y,S.ZB), y=b[1]-kr.fig*118; scText("GESTÖRT −"+Math.round(SC_SAB.malus*100)+" %",b[0],y,"#ff9a6a",8.5,"700"); }});
+      }
+      // Karte ueber dem Saboteur (gelb/zeit/rot) nach dem Urteil, solange die Wirkung des Abzugs laeuft
+      if(v.gesehen&&t>=v.t0+1&&t<v.t0+1+SC_SAB.wirkT&&sp){
+        liste.push({key:99.1,zeichne:()=>{ const q=pos(v.saboteur), b=scP(kr,q.x,q.y,S.ZB), x=b[0]+kr.fig*22, y=b[1]-kr.fig*34, col=v.symbol==="rot"?"#e5322d":v.symbol==="zeit"?"#ffb21f":"#ffd21f";
+          ctx.save(); ctx.fillStyle=col; ctx.strokeStyle="rgba(0,0,0,.7)"; ctx.lineWidth=1.2; ctx.fillRect(x-4,y-6,8,11); ctx.strokeRect(x-4,y-6,8,11); ctx.restore();
+          scText("−"+Math.round(v.strafe*100)+" %",x+15,y,"#ffd9a0",8.5,"700"); }});
+      }
+    }
+    // 2. Wuerfe des Publikums: in den ersten ~0,55 Sekunden des Durchgangs fliegt das Wurfstueck vom vorderen Rand zum Act, danach bleibt es kurz kleben (Unterhose) oder ist zerplatzt (Tomate)
+    for(const wf of pr.sab.wuerfe){
+      if(wf.t!==t)continue;
+      const pl=SC_PLATZ[wf.seite], im=scBild(wf.art), k=scK(ph/(SC_SAB_B.wurfDauer/((art.rundenDauer||1)*SHOWCASE_DOPPEL.tickFaktor)),0,1);
+      const x0=pl.x+wf.von*3.2, y0=10.6, x1=pl.x, y1=pl.y+0.15;
+      liste.push({key:99.2,zeichne:()=>{
+        const x=x0+(x1-x0)*k, y=y0+(y1-y0)*k, zz=0.4+Math.sin(k*Math.PI)*2.4+(1-k)*0.6+k*1.0, b=scP(kr,x,y,S.ZB+zz), w2=T*(wf.art==="tomate"?0.3:0.38);
+        if(k<1&&im){ ctx.save(); ctx.translate(b[0],b[1]); ctx.rotate(k*9); ctx.drawImage(im,-w2/2,-w2/2,w2,w2*im.naturalHeight/im.naturalWidth); ctx.restore(); }
+        else if(k>=1){ const a=scK(1-(ph-SC_SAB_B.wurfDauer/((art.rundenDauer||1)*SHOWCASE_DOPPEL.tickFaktor))/0.4,0,1), bb=scP(kr,x1,y1,S.ZB+1.55);
+          if(a>0){ ctx.save(); ctx.globalAlpha=a;
+            if(wf.art==="tomate"){ ctx.fillStyle="rgba(190,30,30,.85)"; for(let i=0;i<7;i++){ const an=i*0.9+wf.t; ctx.beginPath(); ctx.arc(bb[0]+Math.cos(an)*T*0.16,bb[1]+Math.sin(an)*T*0.1,Math.max(1.5,T*0.035),0,6.2832); ctx.fill(); } ctx.beginPath(); ctx.arc(bb[0],bb[1],T*0.07,0,6.2832); ctx.fill(); }
+            else if(im){ const w3=T*0.42; ctx.drawImage(im,bb[0]-w3/2,bb[1]-w3*0.3,w3,w3*im.naturalHeight/im.naturalWidth); }
+            ctx.restore(); } }
+      }});
+    }
+    // 3. Schiri (nur mit Schalter): steht vorn in der Mitte der Buehne und blickt je Durchgang zu einer Seite; mit Pfiff und Arm hoch im Durchgang nach dem Einschlag
+    const SD=showcaseDoppelPlan();
+    if(SD&&SD.schiri&&typeof zeichnePixelFigur==="function"&&typeof pixelFigurBereit==="function"){
+      const sch=SD.schiri, zz=pixelFigurBereit(sch.figur);
+      if(zz){
+        const seite=scSabBlick(sch,gr.runde,t), pf=pr.sab.versuche.find(v=>v&&v.gesehen&&v.t0+1===t), akt=pr.sab.versuche.find(v=>v&&t>=v.t0-1&&t<=v.t0+2);
+        // er geht an den Rand der Szene, solange ein Versuch laeuft (Akteur, Ziel und Schiri sind zusammen im Bild), sonst steht er vorn in der Mitte
+        let tx=SC_SAB.schiriPos.x, ty=SC_SAB.schiriPos.y;
+        if(akt){ const w=SC_ANSCHLUSS.winde[1-akt.seite], pl=SC_PLATZ[1-akt.seite]; tx=(w[0]+pl.x)/2+((1-akt.seite)===0?1.5:-1.5); ty=8.7; }
+        const dtS=scSt.schiriT==null?0:scK(buehneT-scSt.schiriT,0,0.25); scSt.schiriT=buehneT;
+        let sp=scSt.schiriP; if(!sp)sp=scSt.schiriP={x:tx,y:ty};
+        const ddx=tx-sp.x, ddy=ty-sp.y, dd=Math.hypot(ddx,ddy); if(dd>0.02){ const vv=Math.min(dd,3.6*dtS); sp.x+=ddx/dd*vv; sp.y+=ddy/dd*vv; }
+        liste.push({key:sp.x+sp.y,zeichne:()=>{
+          const b=scP(kr,sp.x,sp.y,S.ZB), blick=akt?((1-akt.seite)===0?1:3):(seite===0?1:3);
+          const st={n:sch.figur,id:-3,hp:1,vx:0,vy:0,lunge:0,vizArt:pf&&ph<0.6?"pfiff":null,vizArtProg:pf?scK(ph/0.6,0,1):0};
+          ctx.save(); ctx.fillStyle="rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(b[0],b[1],kr.ringRx*0.9,kr.ringRy*0.9,0,0,6.2832); ctx.fill(); ctx.imageSmoothingEnabled=false;
+          zeichnePixelFigur(ctx,st,b[0],b[1]-PIXEL_FUSS*kr.fig,kr.fig,zz,blick); ctx.restore();
+          scText("SCHIRI",b[0],b[1]+kr.ringRy*2.3,"#d8d2c0",8,"700"); }});
+      }else try{ pixelFigurLaden(sch.figur); }catch(err){}
+    }
+  }
   // Regie der Doppelbuehne: Rundenbeginn (mittel, beide Acts im Bild), Ensemble-Einsatz (nah am Act), Fuehrungswechsel, Rundenende, staerkster Durchgang, Buzzer. Zeiten aus den Gruppen des Plans.
   function scRegieDoppel(art){
     const DP=showcaseDoppelPlan(); if(!DP)return [];
@@ -572,6 +695,13 @@
         if(anz[0]+anz[1]>0){ const s=anz[1]>anz[0]?1:0, pl=SC_PLATZ[s];
           ev.push({id:"en"+g.runde,zeit,ort:{gx:pl.x,gy:pl.y+0.3,figuren:null},wichtigkeit:7,etiketten:["entscheidung"],text:"Das Ensemble von "+VEREIN[s].name+" tritt zu "+nm(s)+" an",grund:"das Ensemble schiebt die Gunst an",ortName:"Bühne"}); }
       }
+      for(const v of pr.sab.versuche){
+        if(!v)continue;
+        const w=SC_ANSCHLUSS.winde[1-v.seite], pl=SC_PLATZ[1-v.seite], mid={gx:(w[0]+pl.x)/2,gy:(w[1]+pl.y)/2,figuren:null};
+        if(g.t===v.t0)ev.push({id:"sab"+gi,zeit,ort:mid,wichtigkeit:9,etiketten:["foul"],text:v.saboteur.n+" kappt das Seil über "+v.opfer.n,grund:"der Sandsack fällt auf den Act des Gegners",ortName:"Bühne"});
+        else if(g.t===v.t0+1&&v.gesehen)ev.push({id:"pf"+gi,zeit,ort:mid,wichtigkeit:8,etiketten:["foul"],text:v.schiri.name+" zeigt "+(v.symbol==="rot"?"Rot":"Gelb")+" gegen "+v.saboteur.n,grund:"der Schiedsrichter hat die Sabotage gesehen",ortName:"Bühne"});
+      }
+      for(const wf of pr.sab.wuerfe)if(wf.t===g.t){ const pl=SC_PLATZ[wf.seite]; ev.push({id:"wf"+gi+wf.seite,zeit,ort:{gx:pl.x,gy:pl.y+0.3,figuren:null},wichtigkeit:7,etiketten:["foul"],text:"Das Publikum wirft "+(wf.art==="tomate"?"eine Tomate":"eine Unterhose")+" auf "+wf.ziel.n,grund:"der Durchgang ist eingebrochen",ortName:"Bühne"}); }
       if(pr.wechsel.includes(g.t)){ const f=pr.fuehrer[g.t]; ev.push({id:"w"+gi,zeit,ort:mitte,wichtigkeit:6,etiketten:["fuehrung"],text:"Die Gunst kippt zu "+VEREIN[f].name,grund:"das Publikum wechselt die Seite",ortName:"Bühne"}); }
       if(g.t===DP.N-1){ const h=Math.round(pr.cumH[g.t]), a=Math.round(pr.cumA[g.t]);
         ev.push({id:"re"+g.runde,zeit:zeit+0.4,ort:mitte,wichtigkeit:6,etiketten:["entscheidung"],text:"Runde "+(g.runde+1)+(h===a?" bleibt unentschieden":" geht an "+VEREIN[h>a?0:1].name)+" ("+h+" : "+a+")",grund:"die Runde ist gespielt",ortName:"Bühne"}); }
@@ -641,20 +771,21 @@
       }
       const nE=ens.length;
       if(nE){
-        const Rm=ens.reduce((m,u)=>Math.max(m,act?scRingR(act,u):SHOWCASE_DOPPEL.ringR),0);
-        let mn=SC_ABST.ens; for(let a=0;a<nE;a++)for(let b=a+1;b<nE;b++)mn=Math.max(mn,scMinAbst(ens[a],ens[b],false));
-        const schritt=Math.max(0.9,2*Math.asin(Math.min(1,(mn+0.06)/(2*Rm)))), voll=(nE-1)*schritt>Math.PI*1.7;
         const hinten=Math.atan2(kr.ans.d,kr.ans.b)+Math.PI, sw=SC_DOPPEL.pendel*Math.sin(buehneT*SC_DOPPEL.takt+side*1.7), dsw=SC_DOPPEL.pendel*SC_DOPPEL.takt*Math.cos(buehneT*SC_DOPPEL.takt+side*1.7), vz=dsw<0?-1:1;
-        ens.forEach((u,j)=>{ const w=voll?0.5+j*6.2832/nE+sw:hinten+sw+(j-(nE-1)/2)*schritt, R=act?scRingR(act,u):SHOWCASE_DOPPEL.ringR;
-          ziele.set(u,{x:pl.x+Math.cos(w)*R,y:pl.y+Math.sin(w)*R,rolle:"ensemble",act,idx:j,umlauf:true,tx:-Math.sin(w)*vz,ty:Math.cos(w)*vz,ringR:R}); });
+        const plaetze=scEnsemblePlaetze(pl,act,ens,side,hinten);
+        // passt nichts in den Halbring (viele sehr breite Figuren): gleichmaessiger Vollring auf dem weitesten Radius
+        const Rm=ens.reduce((m,u)=>Math.max(m,act?scRingR(act,u):SHOWCASE_DOPPEL.ringR),0);
+        ens.forEach((u,j)=>{
+          const pw=plaetze&&plaetze.get(u), w=pw?hinten+pw.w+sw:0.5+j*6.2832/nE+sw, R=pw?pw.R:Rm;
+          ziele.set(u,{x:pl.x+Math.cos(w)*R,y:pl.y+Math.sin(w)*R,rolle:"ensemble",act,idx:j,umlauf:true,tx:-Math.sin(w)*vz,ty:Math.cos(w)*vz,ringR:R,zweite:!!(pw&&pw.zweite)}); });
       }
-      hel.forEach((u,j)=>ziele.set(u,{...SC_GASSE_D(side,j),rolle:"helfer",act:null,idx:j}));
+      hel.forEach((u,j)=>{ const lane=SC_GASSE_D(side,j), sz=scSabZielFuer(u,pr,gr,lane); ziele.set(u,{...(sz||lane),rolle:"helfer",act:null,idx:j,sabotage:!!sz}); });
     }
     // die Jury schaut auf den Act mit den meisten X der Wand
     const jury=doppel?aktive.reduce((b,u)=>((u.vizXWand||0)>((b&&b.vizXWand)||0)?u:b),aktiver):aktiver;
     const jz=scJuryZustand(jury);
     const figuren=[];
-    for(const side of [0,1])for(const u of TEILNEHMER.filter(x=>x.side===side)){ const z=ziele.get(u); { const hind=doppel?aktive.filter(a=>a!==u).map(a=>{ const pl=SC_PLATZ[sv(a)]; return {x:pl.x,y:pl.y,r:scMinAbst(a,u,true)-0.02,ra:SHOWCASE_DOPPEL.ringMax+0.7}; }):null, p=scFigurPos(u,z,dt,hind); figuren.push({u,z,p,nah:Math.hypot(z.x-p.x,z.y-p.y)<0.45}); } }
+    for(const side of [0,1])for(const u of TEILNEHMER.filter(x=>x.side===side)){ const z=ziele.get(u); { const hind=(doppel&&!z.sabotage)?aktive.filter(a=>a!==u).map(a=>{ const pl=SC_PLATZ[sv(a)]; return {x:pl.x,y:pl.y,r:scMinAbst(a,u,true)-0.02,ra:SHOWCASE_DOPPEL.ringMax+0.15}; }):null, p=scFigurPos(u,z,dt,hind); figuren.push({u,z,p,nah:Math.hypot(z.x-p.x,z.y-p.y)<0.45}); } }
     if(doppel)scAbstandHalten(figuren);
     // Bodenlicht der Plaetze (unter den Figuren)
     for(const s of [0,1]){
@@ -668,7 +799,7 @@
     if(doppel)for(const s of [0,1]){
       const act=aktive.find(u=>sv(u)===s); if(!act)continue;
       if(![...ziele.values()].some(z=>z.rolle==="ensemble"&&z.act===act))continue;
-      const pl=SC_PLATZ[s], R=[...ziele.values()].reduce((m,z)=>(z.rolle==="ensemble"&&z.act===act)?Math.max(m,z.ringR||0):m,SHOWCASE_DOPPEL.ringR);
+      const pl=SC_PLATZ[s], R=[...ziele.values()].reduce((m,z)=>(z.rolle==="ensemble"&&z.act===act)?Math.max(m,(z.ringR||0)-(z.zweite?SC_DOPPEL.reihe:0)):m,SHOWCASE_DOPPEL.ringR);
       ctx.save(); ctx.strokeStyle=scRgba(farben[s],0.6); ctx.lineWidth=Math.max(1.5,kr.T*0.045); ctx.setLineDash([kr.T*0.2,kr.T*0.14]); ctx.lineDashOffset=-buehneT*kr.T*0.35*(s?-1:1);
       ctx.beginPath(); for(let k=0;k<=48;k++){ const w=k/48*6.2832, q=scP(kr,pl.x+Math.cos(w)*R,pl.y+Math.sin(w)*R,S.ZB); k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]); } ctx.stroke(); ctx.restore();
     }
@@ -685,6 +816,7 @@
     scJuryListe(kr,jz,liste);
     scPublikumListe(kr,liste,doppel?jubelS:jubel,doppel?scSt.jubelSt:scSt.applausStaerke);
     for(const a of aktive)scRequisitenListe(kr,a,liste);
+    if(doppel)scSabotageListe(kr,liste,pr,gr,art,showcaseDoppelGruppeIdx(),figuren);
     if(gunst)liste.push({key:0.5,zeichne:()=>scGunstZeichnen(kr,gunst,farben,kurz)});
     const beschriftung=[];
     for(const {u,z,p} of figuren){
@@ -802,11 +934,12 @@
     scSt.qa={t:buehneT,zoom:kr.zoom||1,T:kr.T,regie:scRegie.z?scRegie.z.aktuell.text:null,aktiv:aktiver?aktiver.n:null,figuren:figuren.length,jubel};
     // Lesestand der Doppelbuehne (Pruefung und HUD "Spielerlebnis", S6): Gunst, Runde, Rollen mit Abstand des Ensembles zum Act, Acts
     if(doppel&&gunst){
+      const DP0=showcaseDoppelPlan();
       const abst=[]; let maxAbst=0, alleNah=true;
       for(const {u,z,p} of figuren){
         let d=null;
         if(z.rolle==="ensemble"&&z.act){ const q=scSt.pos.get(z.act); if(q){ d=Math.hypot(p.x-q.x,p.y-q.y); maxAbst=Math.max(maxAbst,d); if(d>SHOWCASE_DOPPEL.ringMax)alleNah=false; } }
-        abst.push({n:u.n,seite:u.side===1?1:0,rolle:z.rolle,abstand:d==null?null:Math.round(d*100)/100,pos:[Math.round(p.x*100)/100,Math.round(p.y*100)/100],ziel:[Math.round(z.x*100)/100,Math.round(z.y*100)/100],r:Math.round(scRadius(u)*100)/100});
+        abst.push({n:u.n,sabotage:!!z.sabotage,windeAbstand:z.sabotage?Math.round(Math.min(...SC_ANSCHLUSS.winde.map(w=>Math.hypot(p.x-w[0],p.y-w[1])))*100)/100:null,seite:u.side===1?1:0,rolle:z.rolle,abstand:d==null?null:Math.round(d*100)/100,pos:[Math.round(p.x*100)/100,Math.round(p.y*100)/100],ziel:[Math.round(z.x*100)/100,Math.round(z.y*100)/100],r:Math.round(scRadius(u)*100)/100});
       }
       // Nachbesserung S2: kleinster Abstand je Art von Paar (Meter, Fusspunkte) und die kleinste Reserve zum geforderten Mindestabstand (negativ = unterschritten)
       const mA={ensEns:null,actEns:null,helfer:null}; let reserve=null;
@@ -830,7 +963,11 @@
         acts:aktive.map(u=>({n:u.n,seite:u.side===1?1:0})),rollen:abst,ensembleMaxAbstand:Math.round(maxAbst*100)/100,ensembleNah:alleNah,
         abstandMin:{ensEns:r2(mA.ensEns),actEns:r2(mA.actEns),helfer:r2(mA.helfer),reserve:r2(reserve)},
         abstandGesamt:{ensEns:r2(AG.ensEns),actEns:r2(AG.actEns),helfer:r2(AG.helfer),reserve:r2(AG.reserve),maxEingerueckt:r2(AG.maxEingerueckt),bilder:AG.bilder},
-        tilt:pr?pr.tilt:null,wechselVor:Math.round((buehneT-scSt.wechselSeit)*10)/10};
+        tilt:pr?pr.tilt:null,wechselVor:Math.round((buehneT-scSt.wechselSeit)*10)/10,
+        // S3: Plan aller Sabotage-Versuche und Wuerfe (Lesestand fuer Pruefskript und HUD), Phase im Durchgang, Schiri
+        phase:Math.round((scSt.sabPh||0)*100)/100,schiri:DP0&&DP0.schiri?DP0.schiri.name:null,
+        sab:DP0?DP0.runden.flatMap(q=>q.sab.versuche.filter(Boolean).map(v=>({runde:q.r,seite:v.seite,t0:v.t0,saboteur:v.saboteur.n,opfer:v.opfer.n,entscheidung:v.entscheidung,gesehen:v.gesehen,sicht:Math.round(v.sicht*100)/100,strafe:Math.round(v.strafe*1000)/1000,symbol:v.symbol||null}))):[],
+        wuerfe:DP0?DP0.runden.flatMap(q=>q.sab.wuerfe.map(w=>({runde:q.r,seite:w.seite,t:w.t,art:w.art,ziel:w.ziel.n}))):[]};
     }
   }
   if(typeof window!=="undefined"){
@@ -849,7 +986,12 @@
       const status=q.fertig?"fertig":q.n>0?"live":"offen";
       return {r:i+1,status,heim:pr.akt[0]?pr.akt[0].n:null,gast:pr.akt[1]?pr.akt[1].n:null,
         gunst:status==="offen"?null:[Math.round(q.h),Math.round(q.a)],sieger:q.fertig?(q.h>q.a?0:q.h<q.a?1:null):null,
-        ensemble:[0,1].map(s=>pr.akt[s]?pr.rollen[s].filter(x=>x.rolle==="ensemble").length:0)};
+        ensemble:[0,1].map(s=>pr.akt[s]?pr.rollen[s].filter(x=>x.rolle==="ensemble").length:0),
+        // S3: nur bereits gezeigte Ereignisse (Durchgang t < n), als Hover-Text der Kachel: Sabotage, Schiri-Urteil, Wuerfe des Publikums mit ihrem Gunst-Abzug
+        ereignisse:[
+          ...pr.sab.versuche.filter(v=>v&&v.t0<q.n).map(v=>v.saboteur.n+" sabotiert "+v.opfer.n+" mit dem Sandsack (−"+Math.round(SC_SAB.malus*100)+" % Gunst in "+v.wirkT+" Durchgängen)"
+            +(v.t0+1<q.n&&v.gesehen?"; "+v.schiri.name+" zeigt "+(v.symbol==="rot"?"Rot":"Gelb")+" (−"+Math.round(v.strafe*100)+" % für "+VEREIN[v.seite].name+")":v.t0+1<q.n&&v.schiri?"; "+v.schiri.name+" hat nichts gesehen":"")),
+          ...pr.sab.wuerfe.filter(w=>w.t<q.n).map(w=>"Das Publikum wirft "+(w.art==="tomate"?"eine Tomate":"eine Unterhose")+" auf "+w.ziel.n+" (−"+Math.round(SC_SAB.wurfMalus*100)+" % im Durchgang)")]};
     });
     return {runde:g.runde+1,rundenZahl:DP.R,runden,gunst:[g.seiten[0],g.seiten[1]],rundenSiege:[solo.a,solo.b]};
   }
