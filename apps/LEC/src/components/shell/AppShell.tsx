@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { GlobalSuche } from "./GlobalSuche";
 import { BereichTabs, BottomNav, Sidebar } from "@/components/dashboard/Sidebar";
 
 interface Props {
@@ -28,6 +29,7 @@ export function AppShell({ title, subtitle, topbarRight, footer, children }: Pro
             {subtitle && <div className="sub">{subtitle}</div>}
           </div>
           <div className="spacer" />
+          <GlobalSuche />
           {topbarRight}
         </div>
         <BereichTabs />
