@@ -76,3 +76,36 @@ Ziel war 330 bis 390 s: die **Siegerzeit** liegt bei allen neun Läufen darin (3
 4. Spielplan: eine 16er-Gruppe statt Duellen; alle Abnehmer von Staffel-Ergebnissen (Boxscore, Tabelle, Halbe Punkte) müssen den Zweig kennen (Wertung nur über `calculateFormModifierForSide`, Karten eingeschlossen).
 5. Punkte und Bilanz: `staffelGrossPunkte`/`staffelGrossBilanz` an Tabelle, Bilanzspalte (3P-2P-U-N) und PP-Skala anbinden; Dauerausnahme der Spieldauer (6 Minuten statt 3 bis 5) eintragen.
 6. Abnahme (rho, Pp-Abweichung, Fingerabdruck-Soll) erst nach Chris' Ja.
+
+## Scheibe 2: Zeichnung (18.12.)
+
+**Dateien.** `arena-engine/84-03-staffel-gross-zeichnen.js` (Etikett `staffel`, Präfix `sgz`, Eintrag in `reihenfolge.json` nach 84-02), erzeugte Gesamtdatei `public/mockups/battle-mode.engine.js`, Aufnahme `scripts/aufnahme-staffel-gross.mjs`. Sonst nichts angefasst; Motor 84-02, Zeitfahren, Chassis, `stepSpurt`, Stempel, Spielplan und HUD unberührt, Fingerabdruck gleich Soll.
+
+**Haken.** Der Zeichner hängt am schon vorhandenen, nicht aufzählbaren `window.__arena.staffelGross` (das Modul wickelt den einmaligen Setter ein und ersetzt das Objekt durch ein erweitertes, eingefrorenes). Neu: `zeigen(opt)`, `anhalten()`, `vor(sek)`, `bild()`, `kamera({karte, folge, sofort, zoom, lesen})`, `sichtSpur()`, `fps()`, `zustand()`, `pause()`.
+- `zeigen`-Optionen: `teams, k, saat, formSaat, platzJeTeam, namen, farben, kuerzel, karte, auto (Standard true), tempo, spur, stempel, messen, warteMs, startFolge, maxT`.
+- Eigene Überlagerungs-Leinwand `#staffelGrossLw` (`position:fixed`, z-index 99998), eigene requestAnimationFrame-Schleife, Motor in festen Schritten 1/60, Kamera in festen 1/30; Abspieltempo natürlich (`tempo` nur für Aufnahmen). `anhalten()` stellt den Engine-Zustand (MOTOREN.staffel, place, persOf, FORMKARTE, stumm, bahnPod*) wieder her.
+
+**Bild = Wertung.** Gezeichnet wird die Motorposition (`x,y,d`), Blickrichtung aus `richtungIndex` über `blickAusWinkel8`. Neue Anzeigefelder liegen in Map/Objekten des Moduls (`sgz.figuren`), nie an Läufer-Objekten. Schilder nur für Stabträger (Teamkürzel, Teamfarbe); Wartende ohne Schild; Überrundete „n Runde(n) zurück“. Kontakt-Stern nur bei Ellbogen/Verhaken/Foul/Abprall.
+
+**Kamera (einfach, Regie folgt in Scheibe 3).** Gruppe = Führender plus Teams bis 18 m dahinter plus Wartende der Wechselteams; weicher Exponentialfilter, Zoom 0,95 bis 2,1 nach Streuung, Vorausblick. Kontakt-Fokus 2,6 s nach Ellbogen/Verhaken/Foul/Abprall (sonst läge der Kontakt außerhalb der Spitzengruppe). Kartenmodus zeigt den ganzen Kurs (Zoom 0,86 bei 1920×1080) mit Streckenmetern.
+
+**Welt.** Wüstenpfad-Ausschnitt im Mockup-Aufbau (HALB 24, PPT 20, 98×78 m), einmal in einen Atlas gemalt: gespiegelte Boden-Kacheln, Weg als Textur-Band, Wechselgasse mit Zone, Pfeilen und Querlinien, Start/Ziel als Schachbrettlinie mit `bergwertung`-Toren, 440 Requisiten, Zuschauer-Reihen, Licht/Schatten, Höhennetz (2-m-Maschen). Je Bild nur Atlas-Ausschnitt, Figuren, Schilder, Vignette (vier Randstreifen).
+
+**SichtSpur.** `staffelGrossSichtSpur()` (auch `sichtSpur()` am Haken) liefert Messbilder alle 0,05 s und Ereignisse (ellbogen, verhaken, foul, abprall; Wechsel als `uebergabe`) im Format von `lib/battle/sicht-waechter.ts`. Der Eintrag in `tests/arena-sicht-waechter.test.ts` ist NICHT gemacht (Anschluss-Scheibe).
+
+**Aufnahme-Rezept.**
+`flock -w 3600 /tmp/oly-aufnahme.lock node scripts/aufnahme-staffel-gross.mjs /mnt/project-files/disziplin-bau/staffel/`
+Der Skript startet einen statischen Server auf `public/` (Figuren laden nur über http), nimmt Chromium aus `OLY_CHROME` oder `/opt/pw-browsers/chromium-1243/chrome-linux64/chrome` (`--no-sandbox`) und fährt je k (6 und 2) das Rennen mit `vor(sek)` (kein Echtzeit-Warten). Erst ein Durchgang zum Finden der Ereigniszeiten (dichtester Wechsel, erste Überrundung, erster Kontakt, Sieger), dann derselbe Lauf mit Fotos. Umgebung: `BILDRATE=1` (15 s Echtzeit), `MESSEN=1` (Abschnittsmessung), `NUR=<szene>`, `K=`. Kader aus `data/generated/kaderfamilie-arena-erweitert.json`.
+
+**Fallen.**
+- `draw()` der Seite überschreibt die Engine-Leinwand weiter; darum eigene Überlagerung.
+- `filter="blur()"` auf 163 Strichen kostete 9 s im Atlas-Bau; der Saum besteht jetzt aus vier weichen Ring-Füllungen. Vollbild-Radial-Vignette kostet 3,5 ms je Bild; deshalb Randstreifen.
+- Bank-Läufer (`st:"bank"`) werden nicht gezeichnet (der Motor stapelt sie am Rand).
+- Platzhalter-Figur für fehlende Bilder ist ungetestet (alle 32 Kaderteams haben volle Figuren).
+- Browser-Start ohne Optionen schlägt hier fehl (Headless-Shell 1259 fehlt), daher der feste Pfad.
+
+**Befund am Motor 84-02 (nicht geändert).** Die Stab-Übergabe löst bei großem Seitenabstand aus (`dl<-0.9`) und setzt B danach nach vorn (`sAbs=max(...)`): Abstand A zu B bei Übergabe bei k=6 im Mittel 2,5 m, p90 5,7 m, max 7,5 m (82 von 173 über 1,4 m); bei k=2 ähnlich. Das verletzt die Nähe-Schranke der Wächterliste für `uebergabe` (Rechnung 2,0 m, Boden 2,5 m) und zeigt sich in der SichtSpur als große `bildPx`. Folgearbeit am Motor: Übergabe nur bei echter Nähe auslösen (Wartender läuft an, Träger kommt zu ihm), kein Vorspringen.
+
+**Bildrate (Cloud-Chromium, Software-Raster, 1920×1080, 15 s Echtzeit, k=6).** Zeichnen im Mittel 4,2 ms (mit erzwungenem Fertigmalen etwa 13 ms: Boden 3 bis 4, Figuren 6 bis 7, Rest 2 bis 3). RAF-Abstand Median 33,3 ms, p95 33,4 ms, Mittel 26,7 ms, also etwa 37 fps im Mittel (Seite allein: 60 Hz). Ziel 60 fps in der Software-Umgebung nicht erreicht; die darunter weiterlaufende Seiten-Schleife und die Software-Rasterung teilen sich das Bild. Auf echter GPU nicht gemessen.
+
+**Was fehlt.** Anschluss an `draw()`/`step()`, Rangturm, Mini-Karte, Einblendungen und HUD des Mockups (Scheibe 3), Regie-Kamera, Zielfeier, Bank-Läufer, Eintrag im Sicht-Wächter-Test, Stempel, Spielplan, Abnahme.
