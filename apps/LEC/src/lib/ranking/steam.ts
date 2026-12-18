@@ -6,6 +6,13 @@ const UA = { "User-Agent": "Mozilla/5.0 (LEC Game Ranking)", Cookie: "birthtime=
 
 export type SteamTreffer = { appid: number; name: string; bild: string | null; preis: string | null };
 
+export type DeckStatus = "verifiziert" | "spielbar" | "nicht" | "unbekannt";
+
+/** resolved_category der Deck-Prüfung (0 unbekannt, 1 nicht unterstützt, 2 spielbar, 3 verifiziert). */
+export function deckAusKategorie(k: unknown): DeckStatus {
+  return k === 3 ? "verifiziert" : k === 2 ? "spielbar" : k === 1 ? "nicht" : "unbekannt";
+}
+
 export type SteamDaten = {
   appid: number;
   name: string | null;
@@ -20,6 +27,10 @@ export type SteamDaten = {
   besitzer: null;
   metacritic: { wert: number; quelle: string } | null;
   steamTags: string[];
+  /** Läuft nativ auf dem Mac (Store-Angabe). */
+  mac: boolean;
+  /** Steam-Deck-Prüfung: Verifiziert, Spielbar, Nicht unterstützt oder noch ungeprüft. */
+  deck: DeckStatus;
   /** Kopfbild aus dem Store (neuere Spiele haben einen Hash im Pfad, darum nicht selbst zusammenbauen). */
   bild: string | null;
   stand: string;
@@ -108,6 +119,14 @@ export async function steamDaten(appid: number): Promise<SteamDaten> {
   } catch {
     /* ohne Tags weiter */
   }
+  let deck: DeckStatus = "unbekannt";
+  try {
+    const d = (await json(`https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=${appid}`)) as { results?: { resolved_category?: number } };
+    deck = deckAusKategorie(d.results?.resolved_category);
+  } catch {
+    /* ohne Deck-Angabe weiter */
+  }
+  const plattformen = x.platforms as { mac?: boolean } | undefined;
   return {
     appid,
     name: typeof x.name === "string" ? x.name : null,
@@ -122,6 +141,8 @@ export async function steamDaten(appid: number): Promise<SteamDaten> {
     besitzer: null,
     metacritic: typeof mc?.score === "number" ? { wert: mc.score, quelle: "Steam-Store" } : null,
     steamTags,
+    mac: plattformen?.mac === true,
+    deck,
     bild: typeof x.header_image === "string" && x.header_image.startsWith("https://") ? x.header_image : null,
     stand: heute(),
   };

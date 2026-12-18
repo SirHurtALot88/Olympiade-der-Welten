@@ -21,7 +21,31 @@ export function steamZusammen(alt: unknown, neu: SteamDaten): JsonObject {
   for (const k of ["spielerJetzt", "besitzer"] as const) if (out[k] == null && a[k] != null) out[k] = a[k];
   if (!neu.bild && a.bild) out.bild = a.bild;
   if (!neu.steamTags.length && Array.isArray(a.steamTags)) out.steamTags = a.steamTags;
+  if (neu.deck === "unbekannt" && typeof a.deck === "string") out.deck = a.deck;
   return out;
+}
+
+export type PreisPunkt = [string, number];
+export const PREIS_MAX = 150;
+
+/** „47,99€“ oder „1.299,00 €“ in Cent; kostenlos = 0; unlesbar = null. */
+export function preisInCent(text: unknown): number | null {
+  if (typeof text !== "string") return null;
+  if (/kostenlos|free/i.test(text)) return 0;
+  const m = text.replace(/\./g, "").match(/(\d+)(?:,(\d{1,2}))?/);
+  return m ? Number(m[1]) * 100 + Number((m[2] ?? "0").padEnd(2, "0")) : null;
+}
+
+/** Hängt den heutigen Preis an den Verlauf (ein Punkt je Tag, höchstens PREIS_MAX, ältester fällt weg). */
+export function preisVerlaufNeu(alt: unknown, preis: unknown, jetzt = new Date()): PreisPunkt[] {
+  const liste: PreisPunkt[] = Array.isArray(alt) ? (alt as unknown[]).filter((x): x is PreisPunkt => Array.isArray(x) && typeof x[0] === "string" && typeof x[1] === "number") : [];
+  const cent = preisInCent(preis);
+  const tag = jetzt.toISOString().slice(0, 10);
+  if (cent === null) return liste;
+  const letzter = liste[liste.length - 1];
+  if (letzter && letzter[0] === tag) liste[liste.length - 1] = [tag, cent];
+  else liste.push([tag, cent]);
+  return liste.slice(-PREIS_MAX);
 }
 
 let laeuft = false;
@@ -37,7 +61,7 @@ export async function steamListeAktualisieren(prisma: PrismaClient, warte = (ms:
     gesamt++;
     try {
       const neu = await steamDaten(appid);
-      const patch: JsonObject = { steam: steamZusammen(st, neu), steamOffen: false };
+      const patch: JsonObject = { steam: steamZusammen(st, neu), steamOffen: false, preisverlauf: preisVerlaufNeu(d.data.preisverlauf, neu.preis) as unknown as JsonObject[] };
       if ((!Array.isArray(d.data.tags) || !d.data.tags.length) && neu.steamTags.length) patch.tags = neu.steamTags.slice(0, 6);
       await updateDoc(prisma, `spiele/${d.id}`, patch);
       ok++;

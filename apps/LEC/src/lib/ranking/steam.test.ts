@@ -11,3 +11,10 @@ describe("Steam-Daten fürs Game Ranking", () => {
     expect(reviewsAusStoreSeite("<html></html>")).toBeNull();
   });
 });
+
+import { deckAusKategorie } from "./steam";
+describe("deckAusKategorie", () => {
+  it("übersetzt die Steam-Kategorien", () => {
+    expect([3, 2, 1, 0, undefined].map(deckAusKategorie)).toEqual(["verifiziert", "spielbar", "nicht", "unbekannt", "unbekannt"]);
+  });
+});
