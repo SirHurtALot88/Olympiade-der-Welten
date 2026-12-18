@@ -131,8 +131,14 @@ Siehe `zusammenfassung.md` dort. Kurz: Das ablösefreie Vertragsende verschiebt 
 - Kader der Alt-Variante schrumpft auf etwa 12 (Näherung der Kaufregel, siehe Abschnitt 8); die neue KI hält 13.
 - Keine Schatten-Ligen, keine Verhandlungsrunden, kein Scouting-Nebel, keine echte Trainingsrechnung, keine Gebäude.
 
+## Entscheidung 18.12. (Chris lässt den Koordinator balancieren)
+
+- **Ablösefrei gilt nur für ausgelaufene Verträge**, freie Spieler im Pool kosten weiter Marktwert (Modell-Standard `--pool-preis mw`; `frei` bleibt nur als Gegenprobe).
+- **Topf-Aufschlag und Rückfederung bei schlechtem Faktor** sind **nur Szenario-Schalter im Modell** (`--hebel-topf`, Rückfederung noch zu bauen), **keine Spielregel**.
+
 ## Nächste Schritte (nach Chris' OK)
 
+0. **Rückfederung bei schlechtem Faktor** als Szenario-Schalter im Modell ergänzen (Topf-Boden oder zinsfreier Notkredit im ersten Jahr) und neben `--hebel-topf` messen; Fortsetzung in frischem Thread.
 1. Hebel wählen (siehe Zusammenfassung) und im Modell nachmessen, danach **ein** echter Lauf auf einer Kopie als Gegenprobe.
 2. Angebotsmarkt belebbar machen: Er braucht Geld und Kaderluft. Erst die Geldmenge klären, dann Nachfrage und Eifer feinstellen.
 3. **Eigener Abschnitt „Entwicklung und Training“:** die echte Rechnung (`prognose-entwicklung`, Korridor neu5) ans Modell hängen, Talente mit Potenzial und Scouting-Spanne, Trainingsziel je Spieler, Top-Zuwächse über Saisons, Tracking von Stats je Spieler.
