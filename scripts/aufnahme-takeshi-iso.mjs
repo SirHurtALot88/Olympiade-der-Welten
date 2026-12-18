@@ -18,7 +18,7 @@ const PUBLIC = path.join(WURZEL, "public");
 const args = process.argv.slice(2);
 const flag = (n, d) => { const a = args.find((x) => x.startsWith("--" + n + "=")); return a ? a.slice(n.length + 3) : d; };
 const GESTELLT = args.includes("--gestellt");
-const AUSGABE = path.resolve(flag("ausgabe", GESTELLT ? "/mnt/project-files/disziplin-bau/takeshi/s2" : "/mnt/project-files/disziplin-bau/takeshi/s3c"));
+const AUSGABE = path.resolve(flag("ausgabe", GESTELLT ? "/mnt/project-files/disziplin-bau/takeshi/s2" : flag("kurs", "kurz") === "lang" ? "/mnt/project-files/disziplin-bau/takeshi/s4" : "/mnt/project-files/disziplin-bau/takeshi/s3c"));
 const [VB, VH] = flag("viewport", "1920x1080").split("x").map(Number);
 const SKALA = Number(flag("skala", "1"));
 const SAAT = Number(flag("saat", "7"));
@@ -28,7 +28,8 @@ const NUR = flag("nur", "") ? flag("nur", "").split(",") : null;
 const EINZEL = flag("t", "") !== "";
 // --kamera=gx,gy,T,h = freie Kamera (Weltmitte in m, Pixel je Rautenbreite, Fokushoehe), sonst der Name einer Voreinstellung
 const kameraWert = (k) => (k && k.includes(",") ? (([gx, gy, T, h]) => ({ gx, gy, T, h }))(k.split(",").map(Number)) : k || undefined);
-const LISTE = flag("liste", GESTELLT ? "s2" : "s3c");
+const KURS = flag("kurs", "kurz");   // "lang" = Scheibe 4 (Dornenhecke, Leuchtpfad, Gegenlauf-Band)
+const LISTE = flag("liste", GESTELLT ? "s2" : KURS === "lang" ? "s4" : "s3c");
 // Szenen aus der Rechnung: jede Zeit aus den Ereignissen (art, t) des Plans dieser Saat; fehlt ein Ereignis in der Saat, entfaellt die Szene (steht im Bericht)
 const rechnungsListe = (P) => {
   const ev = (art, n = 0) => P.ereignisse.filter((e) => e.art === art)[n];
@@ -55,8 +56,23 @@ const rechnungsListe = (P) => {
   out.push({ name: "14-totale", t: P.schleife * 0.45, kamera: "totale2" });
   return out;
 };
+// Scheibe 4: je Station vor und im Moment der Aktion (Zeiten aus den Ereignissen der Rechnung)
+const s4Liste = (P) => {
+  const ev = (art, n = 0) => P.ereignisse.filter((e) => e.art === art)[n];
+  const out = [];
+  const mit = (name, e, dt, kamera) => { if (e) out.push({ name, t: Math.max(0, e.t + dt), kamera }); else out.push({ name, fehlt: true }); };
+  mit("01-dornen-vor-dem-durchbruch", ev("dornen_durch"), -1.6, "dornen");
+  mit("02-dornen-durchbruch", ev("dornen_durch"), 0.3, "dornen");
+  mit("03-leuchtpfad-vor-dem-fehltritt", ev("platte_falsch"), -0.6, "leucht");
+  mit("04-leuchtpfad-fehltritt", ev("platte_falsch"), 0.3, "leucht");
+  mit("05-band-vor-dem-rutschen", ev("band_zurueck"), -0.8, "band");
+  mit("06-band-rutscht-zurueck", ev("band_zurueck"), 0.4, "band");
+  out.push({ name: "07-ziel", t: P.tReiss + 0.4, kamera: "ziel" });
+  return out;
+};
 const szenenListe = (P) => {
   if (LISTE === "s3c") return rechnungsListe(P);
+  if (LISTE === "s4") return s4Liste(P);
   const X = P.extra, ev = (id) => P.ereignisse.find((e) => e.id === id), k = X.kanone.schuesse;
   if (LISTE === "s2b") {
     const sc = X.schlamm, kn = (k) => k;
@@ -144,13 +160,13 @@ try {
     // welche Saat zeigt welche Ereignisarten (Standardlaeufer der Vorschau)? --suche=1-60
     const [a, b] = flag("suche", "1-40").split("-").map(Number);
     for (let sa = a; sa <= b; sa++) {
-      const P = await seite.evaluate((o) => window.__arena.tkIsoPlan(o), { saat: sa });
+      const P = await seite.evaluate((o) => window.__arena.tkIsoPlan(o), { saat: sa, kurs: KURS });
       const z = {}; for (const e of P.ereignisse) z[e.art] = (z[e.art] || 0) + 1;
       console.log("saat " + sa, JSON.stringify(z), "kontakte=" + P.kontakte.length, "schleife=" + P.schleife);
     }
     process.exit(0);
   }
-  const PLAN = await seite.evaluate((o) => window.__arena.tkIsoPlan(o), { saat: SAAT, gestellt: GESTELLT });
+  const PLAN = await seite.evaluate((o) => window.__arena.tkIsoPlan(o), { saat: SAAT, gestellt: GESTELLT, kurs: KURS });
   if (args.includes("--plan")) console.log(JSON.stringify(PLAN, null, 1));
   const SZENEN = flag("ts", "") ? flag("ts", "").split(",").map((x) => ({ name: flag("name", "frei") + "-" + x, t: Number(x), kamera: kameraWert(flag("kamera", "")) })) : EINZEL ? [{ name: flag("name", "frei"), t: Number(flag("t", "0")), kamera: kameraWert(flag("kamera", "")) }] : szenenListe(PLAN);
   for (const s of SZENEN) {
@@ -158,15 +174,15 @@ try {
     if (s.fehlt) { console.log(s.name, "entfaellt: kein passendes Ereignis in Saat " + SAAT); bericht.push({ name: s.name, fehlt: true }); continue; }
     let r = null;
     for (let i = 0; i < 80; i++) {
-      r = await seite.evaluate((o) => window.__arena.tkIsoVorschau(o), { t: s.t, kamera: s.kamera, saat: SAAT, gestellt: GESTELLT });
+      r = await seite.evaluate((o) => window.__arena.tkIsoVorschau(o), { t: s.t, kamera: s.kamera, saat: SAAT, gestellt: GESTELLT, kurs: KURS });
       if (r && r.bereit) break;
       await seite.waitForTimeout(250);
     }
     await seite.waitForTimeout(150);
-    r = await seite.evaluate((o) => window.__arena.tkIsoVorschau(o), { t: s.t, kamera: s.kamera, saat: SAAT, gestellt: GESTELLT });
+    r = await seite.evaluate((o) => window.__arena.tkIsoVorschau(o), { t: s.t, kamera: s.kamera, saat: SAAT, gestellt: GESTELLT, kurs: KURS });
     // Leinwand pur (ohne die HTML-Overlays des Seitenrahmens): der Zeichenpuffer selbst, scharf in der Anzeigegroesse mal Skala
     const url = await seite.evaluate(() => document.getElementById("cv").toDataURL("image/png"));
-    const datei = path.join(AUSGABE, (LISTE === "s3c" ? "saat" + SAAT + "-" : "") + s.name + ".png");
+    const datei = path.join(AUSGABE, (LISTE === "s3c" || LISTE === "s4" ? "saat" + SAAT + "-" : "") + s.name + ".png");
     writeFileSync(datei, Buffer.from(url.split(",")[1], "base64"));
     const box = await (await seite.$("#cv")).boundingBox();
     // gezeichnete Kuerzel-Rechtecke (Antwort `kuerzel`): keine zwei duerfen sich schneiden
@@ -176,7 +192,7 @@ try {
     bericht.push({ name: s.name, t: s.t, kamera: r.kamera, bereit: r.bereit, ereignis: r.ereignis, kuerzel: kz.length, kuerzelUeberlappungen, leinwand: r.leinwand, anzeige: box ? [Math.round(box.width), Math.round(box.height)] : null, datei });
     console.log(s.name, "t=" + s.t, "kamera=" + r.kamera.name + " T=" + r.kamera.T, "bereit=" + r.bereit, "ereignis=" + r.ereignis, "anzeige=" + (box ? Math.round(box.width) + "x" + Math.round(box.height) : "?"), "kuerzel=" + kz.length + " ueberlappend=" + kuerzelUeberlappungen);
   }
-  writeFileSync(path.join(AUSGABE, LISTE === "s3c" ? "bericht-saat" + SAAT + ".json" : "bericht.json"), JSON.stringify({ quelle: PLAN.quelle || "gestellt", zielzeiten: PLAN.zielzeiten, schleife: PLAN.schleife, kontakte: PLAN.kontakte.length, viewport: [VB, VH], skala: SKALA, saat: SAAT, szenen: bericht, seitenfehler: fehler }, null, 2));
+  writeFileSync(path.join(AUSGABE, LISTE === "s3c" || LISTE === "s4" ? "bericht-saat" + SAAT + ".json" : "bericht.json"), JSON.stringify({ quelle: PLAN.quelle || "gestellt", zielzeiten: PLAN.zielzeiten, schleife: PLAN.schleife, kontakte: PLAN.kontakte.length, viewport: [VB, VH], skala: SKALA, saat: SAAT, szenen: bericht, seitenfehler: fehler }, null, 2));
   console.log("Seitenfehler: " + (fehler.length ? fehler.join(" | ") : "keine"));
 } finally {
   if (browser) await browser.close();

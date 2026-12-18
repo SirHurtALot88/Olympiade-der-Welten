@@ -34,17 +34,34 @@
     schlamm:Object.freeze({werte:Object.freeze({determination:45,stamina:30,health:25}),minS:5,spanneS:9})});
   const TK_O04=Object.freeze({alleinMin:3,alleinSpanne:12,leiterMin:2,leiterSpanne:2,seilMin:2.5,seilSpanne:3,fensterS:1.2,hochziehS:2,umstossS:3,umstossNerven:8,
     umstossSchwelle:0.5,anlaeufe:3,leiterM:1.0});
+  // ---- Scheibe 4: O09 Dornenhecke, O08 Leuchtpfad, O11 Gegenlauf-Band (alle Zahlen Entwurf; Zeiten aus dem Karteiblatt 63-10, hier nur Strafen und Ablauf) ----
+  // Gemeinsam: jede der drei Stationen ist ein Rohr mit EINER Reihe: wer eintritt, haelt zum Vordermann am Eingang UND am Ausgang mindestens `luecke` Sekunden Abstand (der Spaetere wartet am Eingang), damit sich nie zwei Figuren im Bild uebereinanderschieben.
+  const TK_O09=Object.freeze({umwegWerte:Object.freeze({stamina:50,speed:50}),umwegMin:8,umwegSpanne:4,lueckeWerte:Object.freeze({speed:60,dexterity:40}),lueckeMin:2.0,lueckeSpanne:1.6,
+    nerven:10,anlaufS:1.0,ausS:1.4,wartMaxMin:1.5,wartMaxGeduld:3.0,lueckeS:0.9,schmerzAnteil:0.3});
+  const TK_O08=Object.freeze({reihen:3,spalten:3,pBasis:0.34,pE:0.6,pNerven:0.5,pMax:0.92,pMin:0.2,pWeiss:0.97,fehlS:5,fehlNerven:10,lueckeS:0.9,teilung:4});
+  const TK_O11=Object.freeze({werteMuede:Object.freeze({stamina:60,determination:40}),muedeMax:3,muedeSchwelle:0.62,muedeEreignisS:0.8,rueckM:2.5,rueckS:0.5,slipAnteil:0.5,lueckeS:0.9,bahnen:2,bahnAbstand:1.8});
   // Der Kurs: Reihenfolge und Lage (Streckenanteil 0..1) der Stationen; Wege sind die fuenf Stuecke dazwischen (Anteile an der Weg-Zeit).
   const TK_KURS_STANDARD=Object.freeze([Object.freeze({id:"O01",pos:0.17}),Object.freeze({id:"O03",pos:0.45}),Object.freeze({id:"O02",pos:0.65}),Object.freeze({id:"O04",pos:0.84})]);
   // Anteile der fuenf Wegstuecke an der Weg-Zeit: nach den Laengen der Wegstuecke der Iso-Welt (Start bis Fegearm, Fegearm bis Gabelung, Gabelung bis Kanone, Kanone bis Mauer, Mauer bis Ziel),
   // damit das Tempo auf allen Stuecken etwa gleich ist (Scheibe 3c; vorher 0,22 0,24 0,22 0,20 0,12 ohne Bezug zur Strecke).
   const TK_WEG_ANTEILE=Object.freeze([0.18,0.28,0.18,0.17,0.19]);
+  // Der lange Kurs (Scheibe 4): hinter der Mauer Dornenhecke, Leuchtpfad, Gegenlauf-Band, danach das Ziel. Wegstuecke in Metern (Iso-Welt 61-15, TKI_KURS_LANG): 30,6 / 47,6 / 30,6 / 28,9 wie vorher,
+  // dann Mauer bis Dornen 30, Dornen bis Pfad 12, Pfad bis Band 12, Band bis Ziel 12,5 = 204,2 m gegen 170 m beim kurzen Kurs; die Weg-Zeit waechst mit (Faktor `wegFaktor`), das Tempo auf dem Weg bleibt gleich.
+  const TK_KURS_LANG=Object.freeze([Object.freeze({id:"O01",pos:0.15}),Object.freeze({id:"O03",pos:0.38}),Object.freeze({id:"O02",pos:0.55}),Object.freeze({id:"O04",pos:0.70}),
+    Object.freeze({id:"O09",pos:0.80}),Object.freeze({id:"O08",pos:0.88}),Object.freeze({id:"O11",pos:0.95})]);
+  const TK_WEG_METER_LANG=Object.freeze([30.6,47.6,30.6,28.9,30,12,12,12.5]);
+  const TK_WEG_ANTEILE_LANG=Object.freeze(TK_WEG_METER_LANG.map(m=>m/TK_WEG_METER_LANG.reduce((a,b)=>a+b,0)));
   // GEOMETRIE, die Bild und Rechnung teilen (Scheibe 3c): Maße in Metern auf der Iso-Welt (TKI_KURS 61-15, TKI_FEG 61-16). Die Rechnung kennt Ort und Zeit der Ereignisse, das Bild (61-18) spielt sie ab.
   const TK_GEO=Object.freeze({
     feg:Object.freeze({queueM:2.0,lueckeS:0.9,laufMS:5.0,querMin:2.9,querMax:4.3,querF:0.7,erholS:2.1,v2:5.2,wurfAussen:1.7,wurfZurueck:0.5,exitDx:3.5,exitDy:2.2,schubsM:1.2,schubsVorS:0.6,schubsNachS:0.15}),
     bruecke:Object.freeze({wegM:9.6,spaltenAbstand:0.9,zufallLaufS:1.8,zufallFallM:3.0,kappenMin:0.7,kappenMax:1.35,kappenVorS:0.15,wadeMS:2.8,tauchS:0.8}),
     kanone:Object.freeze({x0:73,x1:79,reihe:40,abstandY:1.0,deckungMinDx:0.2,deckungMaxDx:1.4,deckungMaxM:1.55}),
-    mauer:Object.freeze({bahnen:3,nachlaufS:0.4})
+    mauer:Object.freeze({bahnen:3,nachlaufS:0.4}),
+    // Scheibe 4 (alle drei liegen auf der Wegmitte gy = 12 hinter der Mauer, Iso-Welt TKI_KURS_LANG): Hecke aus drei Modulen quer zum Weg (das mittlere ist die Bruchstelle), Umweg im Sueden;
+    // Leuchtpfad 3 x 3 Platten (Reihen entlang gx, Spalten entlang gy); Band 6 m lang gegen die Laufrichtung (Gehen nach +gx, das Band zieht nach -gx)
+    dornen:Object.freeze({cx:116,gy:12,ein:112.5,aus:119.5,modulL:4.6,umwegGy:22.2,umwegPts:Object.freeze([[111.8,16],[113.2,21.5],[116,22.3],[118.8,21.5],[120.2,16]])}),
+    leucht:Object.freeze({cx:136,gy:12,ein:131.5,aus:140.5,abstand:1.47}),
+    band:Object.freeze({gy:12,x0:153,x1:159,ein:152.5,aus:159.5,bandV:2.2})
   });
   // Bahn des Fegearms: Einlass x = sx, Ausgang hinter dem Arm; N liegt bei y = Nabe - 3,6, S bei Nabe + 3,6
   function tkPoolFegBahn(b){ const F=TKI_FEG, G=TK_GEO.feg, dir=b==="N"?-1:1, y=F.nabe[1]+dir*F.bahn, pts=[[F.sx,y],[F.ex,y],[F.ex+G.exitDx,F.nabe[1]+dir*G.exitDy]], P=tkiPfad(pts); return {b,y,dir,pts,L:P.L,P}; }
@@ -66,14 +83,16 @@
   const tkPoolHind=(id)=>TK_HINDERNISSE.find(h=>h.id===id);
   function tkPoolStationE(werte,id){ const h=tkPoolHind(id); return h?tkPoolEignung(werte,h.werte):TK_NORM.min; }
   function tkPoolBasisZeit(id,E){ const h=tkPoolHind(id); return h.spanneMin+(h.spanneMax-h.spanneMin)*(1-E); }
-  function tkPoolWegGesamt(werte){ return TK_WEG.minS+TK_WEG.spanneS*(1-tkPoolEignung(werte,TK_WEG.werte)); }
+  function tkPoolWegGesamt(werte,faktor){ return (TK_WEG.minS+TK_WEG.spanneS*(1-tkPoolEignung(werte,TK_WEG.werte)))*(faktor||1); }
   function tkPoolMischen(feld,z){ const a=feld.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(z()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
 
   // ---------- Kurs pruefen (Streckenregeln des Pools, Abschnitt 5, soweit sie O01 bis O04 betreffen) ----------
   function tkPoolKursNormal(kurs){
-    const liste=(kurs&&kurs.length?kurs:TK_KURS_STANDARD).map((e,i,a)=>typeof e==="string"?{id:e,pos:(i+0.5)/a.length}:{id:e.id,pos:e.pos!=null?e.pos:(i+0.5)/a.length});
-    const std=liste.length===TK_KURS_STANDARD.length;
-    return {folge:liste,wegAnteile:std?TK_WEG_ANTEILE:liste.concat([0]).map(()=>1/(liste.length+1))};
+    const lang=kurs==="lang", quelle=lang?TK_KURS_LANG:(kurs&&kurs.length?kurs:TK_KURS_STANDARD);
+    const liste=quelle.map((e,i,a)=>typeof e==="string"?{id:e,pos:(i+0.5)/a.length}:{id:e.id,pos:e.pos!=null?e.pos:(i+0.5)/a.length});
+    const std=!lang&&liste.length===TK_KURS_STANDARD.length;
+    const anteile=lang?TK_WEG_ANTEILE_LANG:(std?TK_WEG_ANTEILE:liste.concat([0]).map(()=>1/(liste.length+1)));
+    return {folge:liste,wegAnteile:anteile,wegFaktor:lang?TK_WEG_METER_LANG.reduce((a,b)=>a+b,0)/TK_WEG.meter:1,lang};
   }
   function tkPoolKursPruefen(kurs){
     const probleme=[], k=tkPoolKursNormal(kurs), ids=k.folge.map(e=>e.id);
@@ -358,6 +377,96 @@
             ctx.buche(R,"O04",{basis:zr.allein,strafe:0,wartet:wartA,versuche:C.anlaeufe,nerven:0,weg:"allein",info:{art:"allein",bahn:bA,start:startA,dauer:zr.allein,anlaeufe:C.anlaeufe,kick:R.kick||null}});
           }
         }
+      }},
+
+    // ---- O09 Dornenhecke (Scheibe 4): eine Hecke quer zum Weg. Wer als Erster kommt, bricht durch (Dauer aus dem Karteiblatt, -10 Nerven, es tut weh) und laesst eine Luecke fuer alle Folgenden
+    //      (Luecke: kurz und ohne Schmerz); die Luecke ist da, sobald der Brecher durchtritt (`tOpen` = Ende der Hackzeit); wer den Schmerz scheut, geht im Bogen um die Hecke (Seitenpfad, ca. 25 m, 8 bis 12 s). Die Luecke ist da, sobald der Brecher durch ist (`tOpen`);
+    //      wer vorher ankommt, wartet hoechstens `wartMax` Sekunden darauf, sonst nimmt er den Umweg. Immer nur einer an der Hecke.
+    O09:{id:"O09",
+      gruppe(ctx,recs){
+        const C=TK_O09, z=ctx.zustand("O09",()=>({lastIn:-1e9,lastOut:-1e9,tOpen:null,brecher:null,umweg:{lastIn:-1e9,lastOut:-1e9}}));
+        for(let i=0;i<recs.length;i++){
+          const r=recs[i], nz=r.l.pers, Ed=ctx.E(r,"O09"), zj=ctx.strom(r,"O09-wahl"), Eu=tkPoolEignung(r.werte,C.umwegWerte), Eg=tkPoolEignung(r.werte,C.lueckeWerte);
+          const basisD=ctx.basis("O09",Ed), umweg=C.umwegMin+C.umwegSpanne*(1-Eu), luecke=C.lueckeMin+C.lueckeSpanne*(1-Eg);
+          let art, wegText;
+          if(z.tOpen!=null){
+            const warte=Math.max(0,z.tOpen-(r.t+C.anlaufS));
+            art=warte<=C.wartMaxMin+C.wartMaxGeduld*nz.geduld?"luecke":"umweg";
+          }else{
+            const nutzD=1.3*Ed+0.5*nz.mut-0.25+(zj()-0.5)*0.25, nutzU=0.15+0.4*nz.geduld;
+            art=nutzD>nutzU?"durch":"umweg";
+          }
+          const dauer=art==="durch"?basisD:(art==="luecke"?luecke:umweg);
+          // Hecke/Luecke und Umweg haben je eine eigene Schlange (der Umweg liegt im Sueden, am Ein- und Ausgang stehen die beiden Pfade 1,6 m auseinander)
+          const q=art==="umweg"?z.umweg:z;
+          let s=Math.max(r.t,q.lastIn+C.lueckeS);
+          if(art==="luecke")s=Math.max(s,z.tOpen-C.anlaufS);
+          s=Math.max(s,q.lastOut+C.lueckeS-dauer);
+          q.lastIn=s; q.lastOut=s+dauer;
+          const info={art,start:s,dauer,tHedge:s+C.anlaufS};
+          let nerven=0, versuche=1;
+          if(art==="durch"){
+            const t0=s+C.anlaufS, t1=s+dauer-C.ausS, tOpen=t1, tSchmerz=t0+C.schmerzAnteil*(t1-t0);
+            z.tOpen=tOpen; z.brecher=r.l.id; nerven=-C.nerven; wegText="Hecke durchbrochen";
+            Object.assign(info,{tBreak0:t0,tBreak1:t1,tOpen,tSchmerz});
+            ctx.ereignis({t:tSchmerz,station:"O09",art:"dornen_durch",akteur:"O09",ziel:r.l.id});
+          }else if(art==="luecke"){ wegText="durch die Luecke"; info.tOpen=z.tOpen; info.brecher=z.brecher; }
+          else wegText="Umweg";
+          ctx.buche(r,"O09",{basis:dauer,strafe:0,wartet:s-r.t,versuche,nerven,weg:wegText,info});
+        }
+      }},
+
+    // ---- O08 Leuchtpfad (Scheibe 4): 3 Reihen x 3 Platten; je Reihe ist EINE Platte sicher (Pfad aus der Saat der Welle). Wer die Reihe nicht kennt, rat: Chance aus Eignung (Awareness, Intelligence, Will), Nerven
+    //      senken sie leicht; wer eine Platte vor sich hat, auf der ein Vorlaeufer sicher stand (oder ausgeschiedene falsche Platten), rat besser. Falsche Platte: Funkenfeuer, +5 s, -10 Nerven, danach sicher.
+    //      Wissen entsteht erst, wenn der Vorlaeufer die Platte betreten hat (Zeitpunkt `t` des Eintrags), gesehen wird es ab dem Moment, in dem der Spaetere wirklich eintritt.
+    O08:{id:"O08",
+      gruppe(ctx,recs){
+        const C=TK_O08, G=TK_GEO.leucht, z=ctx.zustand("O08",()=>{ const zf=ctx.strom(null,"O08-pfad"); return {pfad:Array.from({length:C.reihen},()=>Math.min(C.spalten-1,Math.floor(zf()*C.spalten))),bekannt:[],lastIn:-1e9,lastOut:-1e9,reihFrei:[-1e9,-1e9,-1e9,-1e9]}; });
+        for(let i=0;i<recs.length;i++){
+          const r=recs[i], E=ctx.E(r,"O08"), nm=ctx.nervenMalus(r), zs=ctx.strom(r,"O08-rate"), b=ctx.basis("O08",E);
+          const s0=Math.max(r.t,z.lastIn+C.lueckeS);
+          const fails=[]; let strafe=0, nerven=0;
+          for(let k=0;k<C.reihen;k++){
+            const kn=z.bekannt.filter(q=>q.reihe===k&&q.t<=s0), weiss=kn.some(q=>q.ok), weg=new Set(kn.filter(q=>!q.ok).map(q=>q.col));
+            let p; const pk=tkPoolKlemme(C.pBasis+C.pE*E-C.pNerven*nm,C.pMin,C.pMax);
+            if(weiss)p=C.pWeiss; else if(weg.size>=C.spalten-1)p=1; else p=pk+(1-pk)*(weg.size/(C.spalten-weg.size));
+            if(zs()>=p){ const kand=[]; for(let c=0;c<C.spalten;c++)if(c!==z.pfad[k]&&!weg.has(c))kand.push(c); const col=kand[Math.floor(zs()*kand.length)%kand.length]; fails.push({reihe:k,col}); strafe+=C.fehlS; nerven-=C.fehlNerven; }
+          }
+          const dauer=b+strafe;
+          let s=Math.max(s0,z.lastOut+C.lueckeS-dauer);
+          // eine Reihe ist einzeln besetzt: wer nachkommt, betritt Reihe k erst, wenn der Vorlaeufer sie verlassen hat (er steht dort sonst im Weg, auch beim Fehltritt)
+          { let acc0=0; for(let k=0;k<C.reihen;k++){ const f0=fails.find(q=>q.reihe===k); s=Math.max(s,z.reihFrei[k]+C.lueckeS-(b*(k+1)/C.teilung+acc0)); if(f0)acc0+=C.fehlS; } }
+          z.lastIn=s; z.lastOut=s+dauer;
+          const reihen=[]; let acc=0;
+          for(let k=0;k<C.reihen;k++){
+            const tK=s+b*(k+1)/C.teilung+acc, f=fails.find(q=>q.reihe===k);
+            z.reihFrei[k]=tK+(f?C.fehlS:0)+(k+1<C.reihen?b/C.teilung:0);   // Reihe k ist frei, wenn der Fuss auf Reihe k+1 steht (grob: Schrittzeit)
+            if(f){ reihen.push({reihe:k,sicher:z.pfad[k],fehl:{col:f.col,t:tK},ok:{col:z.pfad[k],t:tK+C.fehlS}}); acc+=C.fehlS;
+              z.bekannt.push({reihe:k,col:f.col,ok:false,t:tK},{reihe:k,col:z.pfad[k],ok:true,t:tK+C.fehlS});
+              ctx.ereignis({t:tK,station:"O08",art:"platte_falsch",akteur:"O08",ziel:r.l.id}); }
+            else{ reihen.push({reihe:k,sicher:z.pfad[k],fehl:null,ok:{col:z.pfad[k],t:tK}}); z.bekannt.push({reihe:k,col:z.pfad[k],ok:true,t:tK}); }
+          }
+          ctx.buche(r,"O08",{basis:b,strafe,wartet:s-r.t,versuche:1+fails.length,nerven,weg:fails.length?"Pfad, "+fails.length+" falsch":"Pfad sicher",
+            info:{start:s,dauer,reihen,pfad:z.pfad.slice(),gx:G.cx}});
+        }
+      }},
+
+    // ---- O11 Gegenlauf-Band (Scheibe 4): 6 m Band gegen die Laufrichtung. Zeit aus dem Karteiblatt; wer wenig Ausdauer hat, ermuedet: rutscht in der Mitte 2,5 m zurueck und verliert `muede` Sekunden (bis 3 s).
+    O11:{id:"O11",
+      gruppe(ctx,recs){
+        const C=TK_O11, z=ctx.zustand("O11",()=>({bahn:Array.from({length:C.bahnen},()=>({lastIn:-1e9,lastOut:-1e9}))}));
+        for(let i=0;i<recs.length;i++){
+          const r=recs[i], E=ctx.E(r,"O11"), Es=tkPoolEignung(r.werte,C.werteMuede), b=ctx.basis("O11",E);
+          let muede=tkPoolKlemme(C.muedeMax*(C.muedeSchwelle-Es)/(C.muedeSchwelle-TK_NORM.min),0,C.muedeMax); if(muede<C.muedeEreignisS)muede=0;
+          const dauer=b+muede;
+          // zwei Laeufer nebeneinander (Bahnen 1,4 m auseinander): die Bahn, auf der der Laeufer zuerst starten darf
+          const frueh=(q)=>Math.max(Math.max(r.t,q.lastIn+C.lueckeS),q.lastOut+C.lueckeS-dauer);
+          let bn=0; for(let c=1;c<z.bahn.length;c++)if(frueh(z.bahn[c])<frueh(z.bahn[bn])-1e-9)bn=c;
+          const q=z.bahn[bn], s=frueh(q); q.lastIn=s+(muede>0?C.slipAnteil*b+C.rueckS+muede:0); q.lastOut=s+dauer;   // wer zurueckrutscht, haelt die Bahn bis er wieder dort steht (sonst laeuft der Naechste durch ihn)
+          const tSlip=s+C.slipAnteil*b;
+          if(muede>0)ctx.ereignis({t:tSlip,station:"O11",art:"band_zurueck",akteur:"O11",ziel:r.l.id});
+          ctx.buche(r,"O11",{basis:b,strafe:muede,wartet:s-r.t,versuche:1,nerven:0,weg:muede>0?"Band, ermuedet":"Band",info:{bahn:bn,start:s,dauer,muede,tSlip:muede>0?tSlip:null,rueckM:C.rueckM,rueckS:C.rueckS,bandBasis:b}});
+        }
       }}
   };
 
@@ -383,7 +492,7 @@
       }
     };
     // Startverzug (Reaktion am Startschuss) je Laeufer aus der Saat, dann die Wegstuecke und Stationen der Reihe nach
-    for(const r of recs){ r.startVerzug=ctx.strom(r,"start")()*TK_ABLAUF.startReaktionS; r.t=r.startVerzug; r.wegGesamt=tkPoolWegGesamt(r.werte); }
+    for(const r of recs){ r.startVerzug=ctx.strom(r,"start")()*TK_ABLAUF.startReaktionS; r.t=r.startVerzug; r.wegGesamt=tkPoolWegGesamt(r.werte,K.wegFaktor); }
     for(let s=0;s<=K.folge.length;s++){
       for(const r of recs){ const dt=r.wegGesamt*K.wegAnteile[s]; r.wege.push({von:r.t,bis:r.t+dt}); r.t+=dt; }
       if(s===K.folge.length)break;
