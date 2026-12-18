@@ -1720,8 +1720,8 @@ function preisBlock(g){const v=Array.isArray(g.preisverlauf)?g.preisverlauf:[];i
   const tiefText=jetzt<=tief[1]&&v.length>1?'<b style="color:var(--green)">aktuell am Tiefpreis</b>':`Tief ${euro(tief[1])} am ${dat(tief[0])}.`;
   let svg='';if(v.length>=2){const W=120,H=28,mx=Math.max(...v.map(x=>x[1])),mn=Math.min(...v.map(x=>x[1])),sp=mx-mn||1;
     const pts=v.map((x,i)=>`${(i/(v.length-1)*(W-4)+2).toFixed(1)},${(H-3-(x[1]-mn)/sp*(H-6)).toFixed(1)}`).join(' ');
-    svg=` <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Preisverlauf" style="vertical-align:middle"><polyline points="${pts}" fill="none" stroke="var(--gold)" stroke-width="1.6"/></svg>`;}
-  return `${euro(jetzt)} · ${tiefText}${svg} <span class="small">(${v.length} Tag${v.length===1?'':'e'} beobachtet)</span>`;}
+    svg=` <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Preisverlauf" style="display:block;margin-left:auto;width:120px;height:28px"><polyline points="${pts}" fill="none" stroke="var(--gold)" stroke-width="1.6"/></svg>`;}
+  return `<div>${euro(jetzt)} · ${tiefText}</div><div>${svg}</div><div class="small">${v.length} Tag${v.length===1?'':'e'} beobachtet</div>`;}
 /* ============================ ALS NÄCHSTES ============================ */
 /* Chris 18.12.: „Was spiele ich jetzt?“ Drei Karten aus der eigenen, noch nicht gespielten Liste, nach Zweck gefiltert.
    „Andere zeigen“ geht durch die besten acht. Rein lesend, keine Wertung berührt. */
