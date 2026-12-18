@@ -1145,7 +1145,7 @@ export async function runArenaFixtures(
  */
 export type MiniDmFfaPodFixtureInput = {
   podId: string;
-  teamIds: readonly [string, string, string, string];
+  teamIds: readonly string[];
   /** Deterministischer Seed, s. `seedZuZahl()`-Kommentar oben — derselbe FNV-1a-Weg wie bei
    *  `runArenaFixtures()`, damit ein String-Seed nicht auf 0 kollabiert. */
   seed: string | number;
@@ -1177,7 +1177,7 @@ export type MiniDmFfaPodTeamResult = {
 
 export type MiniDmFfaPodFixtureResult = {
   podId: string;
-  teamIds: readonly [string, string, string, string];
+  teamIds: readonly string[];
   teams: MiniDmFfaPodTeamResult[];
   boxscore: MiniDmFfaPodBoxscoreEintrag[];
   /**
@@ -1514,7 +1514,7 @@ export async function runMiniDmFfaPodFixtures(
 
 export type BahnPodFixtureInput = {
   podId: string;
-  teamIds: readonly [string, string, string, string];
+  teamIds: readonly string[];
   /** Deterministischer Seed, s. `buildBahnPodMatchSeed()` (arena-seed.ts). */
   seed: string | number;
 };
@@ -1523,7 +1523,7 @@ export type BahnPodBoxscoreEintrag = {
   name: string;
   playerId: string | null;
   teamId: string | null;
-  /** Pod-lokaler Team-Index 0..3 (Reihenfolge von `teamIds`). */
+  /** Pod-lokaler Team-Index 0..3, Staffel „gross“ 0..15 (Reihenfolge von `teamIds`). */
   podSide: number;
   /** Derselbe Wert je Laeufer wie `spieleBahn()` im Duell: Burgpunkte bzw. Rangpunkte der Etappe. */
   wert: number;
@@ -1532,7 +1532,7 @@ export type BahnPodBoxscoreEintrag = {
 export type BahnPodTeamResult = {
   teamId: string;
   podSide: number;
-  /** Platz 1..4 im Rennen (Gleichstand teilt den besten Platz, s. verteilePlatzierungspunkte). */
+  /** Platz 1..4 im Rennen, Staffel „gross“ 1..16 (Gleichstand teilt den besten Platz, s. verteilePlatzierungspunkte). */
   eventPlatz: number;
   /** 2-1-0-0 laut Motor (bei Gleichstand geteilt) — informativ, gebucht wird ueber bahn-pod-resolve.ts. */
   ligaPunkte: number;
@@ -1544,7 +1544,7 @@ export type BahnPodTeamResult = {
 export type BahnPodFixtureResult = {
   podId: string;
   disciplineId: string;
-  teamIds: readonly [string, string, string, string];
+  teamIds: readonly string[];
   teams: BahnPodTeamResult[];
   boxscore: BahnPodBoxscoreEintrag[];
 };
@@ -1767,7 +1767,7 @@ export async function runBahnPodFixtures(
  */
 export type BattlefieldPodFixtureInput = {
   podId: string;
-  teamIds: readonly [string, string, string, string];
+  teamIds: readonly string[];
   seed: string | number;
 };
 
@@ -1800,7 +1800,7 @@ export type BattlefieldPodTeamResult = {
 
 export type BattlefieldPodFixtureResult = {
   podId: string;
-  teamIds: readonly [string, string, string, string];
+  teamIds: readonly string[];
   ende: string | null;
   teams: BattlefieldPodTeamResult[];
   boxscore: BattlefieldPodBoxscoreEintrag[];

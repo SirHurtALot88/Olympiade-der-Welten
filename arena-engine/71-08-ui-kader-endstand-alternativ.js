@@ -120,7 +120,7 @@
       // nichts verloren geht, was die Leiste vorher trug (Bahn: Streckenanteil; Feldspiel:
       // der Punktestand). Reine Anzeige — renderKader wird aus dem Zeichen-Takt gerufen und
       // schreibt in keinen Simulationszustand.
-      for(const u of (istBahn(disc)?LAEUFER.filter(x=>bahnPodAnzeigeAktiv()?x.seite%2===seite:x.seite===seite)
+      for(const u of (istBahn(disc)?LAEUFER.filter(x=>bahnPodAnzeigeAktiv()?(sgzAnschlussAktiv()?sgzKaderSeite(x.seite,seite):x.seite%2===seite):x.seite===seite)
           // id/fertig/plan mitgegeben: die Kachel ist die zweite Auswahlflaeche fuer die
           // Rennplan-Ansage (s. verdrahteRennplanAnsage) und braucht dafuer dieselbe
           // Identitaet wie die Figur auf der Bahn.
@@ -440,6 +440,9 @@
         // Sieg ohnehin nie etwas entschieden (s. `spieleBuehneGauntlet()`).
         : BB().gauntlet
         ? buehneStand().text
+        // SHOWCASE DOPPELBUEHNE (S2): die Publikum-Gunst statt der Summe der Acts.
+        : BB().showcase&&showcaseDoppelAktiv()
+        ? (showcaseSeitenSumme(0)+" : "+showcaseSeitenSumme(1))
         : (Math.round(TEILNEHMER.filter(x=>x.side===0).reduce((a,x)=>a+x.summe,0))+" : "+
            Math.round(TEILNEHMER.filter(x=>x.side===1).reduce((a,x)=>a+x.summe,0))))
       : istFeldspiel(disc)
@@ -1070,6 +1073,7 @@
 
   function renderEndstandBahn(){
     endstandPodAus();
+    if(sgzAnschlussAktiv()){ sgzAnschlussEndstand(); return; }   // STAFFEL „GROSS“ (84-03): alle Teams der Liga als Ergebnistafel
     const rang=bahnRangliste(), stand=bahnTeamstand();
     const [pL,pR]=stand.seiten;
     // SIEGER-BANNER (Punkt 17): nur EIN gemeinsamer Bauplan (s. siegerBannerText()), wenn
@@ -1239,7 +1243,8 @@
       const alive=(s)=>gauntletLebendeFrueher(s,false)+TEILNEHMER.filter(u=>u.side===s&&!gauntletRausJetzt(u)).length;
       const a=alive(0),b=alive(1); return {a,b,text:a+" : "+b};
     }
-    const summe=(s)=>TEILNEHMER.filter(u=>u.side===s).reduce((acc,u)=>acc+u.summe,0);
+    // SHOWCASE DOPPELBUEHNE (S2): das Endergebnis ist die Publikum-Gunst (showcaseSeitenSumme), sonst wie bisher die Summe der Acts.
+    const summe=(s)=>art.showcase?showcaseSeitenSumme(s):TEILNEHMER.filter(u=>u.side===s).reduce((acc,u)=>acc+u.summe,0);
     const a=summe(0),b=summe(1);
     // WETTESSEN (Uebersichts-Paket 03.11., PR 1): der Sieger-Banner nennt den Stand in der Einheit
     // des Tages (Text), entschieden wird weiter ueber die rohen Punktsummen a/b.
@@ -1269,6 +1274,7 @@
     if(art.heben)return "Duelle";
     if(art.duell)return art.tennis?"Plätze":art.fechten?"Bahnen":"Bretter";
     if(art.gauntlet)return "Verbliebene";
+    if(art.showcase&&showcaseDoppelAktiv())return "Gunst";
     if(art.wettessen)return wettessenMenuWahl.n;
     return "Punkte";
   }

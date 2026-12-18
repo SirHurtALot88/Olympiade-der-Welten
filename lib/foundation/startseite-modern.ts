@@ -30,6 +30,7 @@ import {
   type StehtAufDemSpiel,
 } from "@/lib/season/saisonstand-modern-logik";
 import { grosseDisziplinenDerSaison, moeglichePunkteJeEinsatz, slotsJeEinsatz } from "@/lib/foundation/siegpunkte-je-einsatz";
+import { bilanzNachVierteln, leiterPunkte, STAFFEL_TEAMS } from "@/lib/standings/punkte-format";
 import { formatiereBilanz, summiereSaisonBilanz, type SaisonBilanz } from "@/lib/standings/standings-bilanz";
 import {
   baueAbgeleiteteEntscheidungen,
@@ -239,7 +240,8 @@ export function duellPunkteEigen(gameState: Pick<GameState, "seasonState" | "sea
     if (!(quelle === "arena" || quelle === "pps_duell" || quelle === "mini_dm_pod") || typeof row.teamPoints !== "number") continue;
     const zelle = aus.get(row.disciplineId) ?? { punkte: 0, moeglich: 0 };
     zelle.punkte += row.teamPoints;
-    zelle.moeglich += moeglichePunkteJeEinsatz(gameState as GameState, spieltagVon.get(row.matchdayResultId), row.disciplineId);
+    // Staffel „gross“ (16 Teams): mögliche Punkte sind der Platz 1 der Leiter (4,5), nicht 2 oder 3.
+    zelle.moeglich += leiterPunkte(1, row.miniDmPod?.teamIds.length ?? 0) ?? moeglichePunkteJeEinsatz(gameState as GameState, spieltagVon.get(row.matchdayResultId), row.disciplineId);
     aus.set(row.disciplineId, zelle);
   }
   return aus;
@@ -464,15 +466,18 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
           const pod = (uebersicht?.miniDmPods ?? []).find((p) => p.podId === podId);
           const m = pod?.mitglieder.find((x) => x.teamId === teamId);
           if (m && m.teamPoints != null) {
+            // Staffel „gross“ (18.12.): 16 Teams, Leiter 4,5 … 0,5; Ton aus dem Viertel (wie die Buchung), „möglich“ 4,5.
+            const podTeams = pod?.mitglieder.length === STAFFEL_TEAMS ? STAFFEL_TEAMS : 4;
+            const viertel = m.platz ? bilanzNachVierteln(m.platz, podTeams) : null;
             summe += m.teamPoints;
-            moeglich += moeglichePunkteJeEinsatz(gameState, letzteId, d.disciplineId);
+            moeglich += leiterPunkte(1, podTeams) ?? moeglichePunkteJeEinsatz(gameState, letzteId, d.disciplineId);
             meldungen.push({
               id: `${d.disciplineId}-pod`,
               disziplin: d.disciplineName,
-              text: m.platz ? `Platz ${m.platz} in der Vierergruppe` : "Vierergruppe",
+              text: m.platz ? (podTeams === 4 ? `Platz ${m.platz} in der Vierergruppe` : `Platz ${m.platz} von ${podTeams}`) : podTeams === 4 ? "Vierergruppe" : `Rennen mit ${podTeams} Teams`,
               ergebnis: null,
               punkte: m.teamPoints,
-              ton: m.teamPoints >= 2 ? "plus" : m.teamPoints >= 1 ? "acht" : "null",
+              ton: viertel ? (viertel === "3P" || viertel === "2P" ? "plus" : viertel === "U" ? "acht" : "null") : m.teamPoints >= 2 ? "plus" : m.teamPoints >= 1 ? "acht" : "null",
             });
           }
           continue;

@@ -64,9 +64,10 @@ describe("Zeitfahren Iso · Laufrichtung der Figuren", () => {
 
   it("nur das Iso-Zeitfahren setzt vizBlick8; alle anderen Zeichenwege bleiben bei ihrer Richtung", () => {
     const treffer = MOTOR.match(/[ ,{]vizBlick8:/g) || [];
-    // drei Stellen: zwei im Iso-Zeitfahren (die Laeufer, zfBlick, und die Geist-Figur der Zeitfahr-Anzeige, 61-09, Blickfeld bl.k, #2251)
-    // und der eigene Figurenzustand der Grossen Staffel (84-03, `f.st`, #2501); jeder andere Zeichenweg setzt vizBlick8 nicht.
+    // drei erlaubte Stellen: die Laeufer (zfBlick) und die Geist-Figur der Zeitfahr-Anzeige (61-09, Blickfeld bl.k, #2251),
+    // dazu die Grosse Staffel (84-03, eigene Figurenzeichnung mit eigenem Blickfeld, #2501); Takeshi (61-15) weist `u.vizBlick8=` zu und zaehlt hier nicht
     expect(treffer.length).toBe(3);
+    expect(MOTOR).toContain("vizAniPhase:null,vizBlick8:-1,vizArt:null,vizArtProg:0");
     expect(MOTOR).toContain("vizBlick8:zfBlick?zfBlick.k:undefined");
     expect(MOTOR).toContain("vizBlick:bl.r4,vizBlick8:bl.k,vizAniPhase:fok.vizSchritt");
     expect(MOTOR).toContain("const zfBlick=zfIsoAn?zfIsoBlick(u,platz):null;");

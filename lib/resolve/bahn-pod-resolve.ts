@@ -27,7 +27,7 @@
  * `mindestLuecke` 1 ueberall dort, wo sich die Liga-Punkte zweier Nachbarplaetze unterscheiden.
  */
 import { ppAusSpielerScore, resolveNiveauReferenz } from "@/lib/resolve/battle-mode-pps-duell";
-import { berechneErgebnisNormiertNTeam, MINI_DM_POD_TEAM_PUNKTE, type MiniDmPodOverride } from "@/lib/resolve/mini-dm-pod-resolve";
+import { berechneErgebnisNormiertNTeam, podTeamPunkte, type MiniDmPodOverride } from "@/lib/resolve/mini-dm-pod-resolve";
 import type { MiniDmPod } from "@/lib/season/mini-dm-pod-schedule";
 import bahnPodReferenzJson from "@/data/generated/bahn-pod-referenz.json";
 
@@ -41,7 +41,7 @@ export function istBahnPodDisziplin(disciplineId: string | null | undefined): bo
 /** Ergebnis EINES Teams in EINEM Pod-Rennen, so wie der Motor es liefert. */
 export type BahnPodTeamRohdaten = {
   teamId: string;
-  /** Platz 1..4 aus dem Motor (`eventPlatz`, bei exaktem Gleichstand geteilt). */
+  /** Platz 1..4 (Staffel „gross“: 1..16) aus dem Motor (`eventPlatz`, bei exaktem Gleichstand geteilt). */
   eventPlatz: number;
   /** Takeshi: Burgpunkte-Summe. Staffel: Zielzeit in Sim-Sekunden, `null` ohne Zieleinlauf. */
   teamWert: number | null;
@@ -51,7 +51,8 @@ export type BahnPodTeamRohdaten = {
 export type BahnPodRohdaten = {
   podId: string;
   disciplineId: string;
-  teamIds: readonly [string, string, string, string];
+  /** Die vier Teams der Gruppe, bei der Staffel im Format „gross“ alle 16 Teams der Liga (s. `getPodsForMatchday`). */
+  teamIds: readonly string[];
   /** k des Spielplan-Slots (2..6) oder `null`, wenn nicht ermittelbar. */
   playerCount: number | null;
   teams: readonly BahnPodTeamRohdaten[];
@@ -127,9 +128,11 @@ export function ppAusBahnPodWert(wert: number | null | undefined, referenz: { p5
 
 function pruefeBahnPodRohdaten(pod: Pick<MiniDmPod, "teamIds">, rohdaten: BahnPodRohdaten): boolean {
   const podTeamIds = new Set(pod.teamIds);
-  if (podTeamIds.size !== 4 || rohdaten.teams.length !== 4) return false;
+  const podGroesse = podTeamIds.size;
+  // Vierergruppe wie bisher; die Staffel im Format „gross“ bucht EIN Rennen mit allen Teams der Liga (nur 16, s. `staffel-format.ts`).
+  if (podGroesse !== pod.teamIds.length || (podGroesse !== 4 && podGroesse !== 16) || rohdaten.teams.length !== podGroesse) return false;
   const rohTeamIds = new Set(rohdaten.teams.map((team) => team.teamId));
-  if (rohTeamIds.size !== 4) return false;
+  if (rohTeamIds.size !== podGroesse) return false;
   for (const teamId of rohTeamIds) {
     if (!podTeamIds.has(teamId)) return false;
   }
@@ -137,7 +140,7 @@ function pruefeBahnPodRohdaten(pod: Pick<MiniDmPod, "teamIds">, rohdaten: BahnPo
     (team) =>
       Number.isInteger(team.eventPlatz) &&
       team.eventPlatz >= 1 &&
-      team.eventPlatz <= 4 &&
+      team.eventPlatz <= podGroesse &&
       (team.teamWert === null || Number.isFinite(team.teamWert)),
   );
 }
@@ -185,8 +188,8 @@ export function berechneBahnPodOverride(input: {
 
   const sortiert = sortiertRoh.map((team, index) => {
     const naechster = sortiertRoh[index + 1];
-    const eigenePunkte = MINI_DM_POD_TEAM_PUNKTE[index] ?? 0;
-    const naechstePunkte = naechster ? MINI_DM_POD_TEAM_PUNKTE[index + 1] ?? 0 : eigenePunkte;
+    const eigenePunkte = podTeamPunkte(input.pod.teamIds.length, index);
+    const naechstePunkte = naechster ? podTeamPunkte(input.pod.teamIds.length, index + 1) : eigenePunkte;
     return {
       teamId: team.teamId,
       // Monoton zur Platzierung: der Teamwert des Rennens kann der Platzierung nach eventPlatz nicht
@@ -201,7 +204,7 @@ export function berechneBahnPodOverride(input: {
   // Luecke negativ -- `berechneErgebnisNormiertNTeam` behandelt sie als 0, die Ordnungsgarantie bleibt.
   const werte = berechneErgebnisNormiertNTeam({ sortiert, m90: margeReferenz?.m90 ?? null, niveauReferenz });
   const mittelwert = werte.reduce((summe, wert) => summe + wert, 0) / werte.length;
-  const abweichungenGerundet = werte.slice(0, 3).map((wert) => Math.round(wert - mittelwert));
+  const abweichungenGerundet = werte.slice(0, Math.max(0, werte.length - 1)).map((wert) => Math.round(wert - mittelwert));
   const letzteAbweichung = -abweichungenGerundet.reduce((summe, wert) => summe + wert, 0);
   const verhaeltnisse = [...abweichungenGerundet, letzteAbweichung];
 
@@ -213,8 +216,8 @@ export function berechneBahnPodOverride(input: {
     if (zeit && team.roh.teamWert == null) warnings.push("bahn_pod_ohne_zieleinlauf");
     overrides.set(team.teamId, {
       teamId: team.teamId,
-      platz: (index + 1) as 1 | 2 | 3 | 4,
-      teamPoints: MINI_DM_POD_TEAM_PUNKTE[index] ?? 0,
+      platz: index + 1,
+      teamPoints: podTeamPunkte(input.pod.teamIds.length, index),
       score: team.score,
       margeZumNaechstbesserenPlatz: vorheriger ? Math.round(Math.max(0, vorheriger.score - team.score) * 1000) / 1000 : 0,
       verhaeltnis: verhaeltnisse[index] ?? 0,
