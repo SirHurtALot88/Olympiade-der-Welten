@@ -230,3 +230,7 @@ Chefscout, KI und Gerüchte (PR 3 und 4, 13.12.): `lib/scouting/scout-chefscout.
 ## Kredite in der Saison (Chris, 16.12.)
 
 - Kredit **aufnehmen** (`credit_take`) und **vorzeitig zurückzahlen** (`credit_early_payoff`) gehen auch zwischen den Spieltagen (Phase `season_active`), nicht in der Saisonabrechnung. `credit_borrow` bleibt das reine Management-Fenster: Vorstandsgespräch, Budget-Bitten und Ziel-Tausch fragen es und bleiben im Fenster. Kein Stempel, reine Erlaubnis; die Raten je Spieltag laufen wie beim Notkredit. Code `lib/foundation/game-phase-action-policy.ts`.
+
+## KI-Mindestkader (Chris-Befund 18.12., PR #2478)
+
+KI-Teams mit nur 11 Spielern hatten an 6+5-Spieltagen keinen Ersatz. In der Vorsaison kauft die KI nach (Modul `lib/ai/ai-mindestkader-service.ts`, nach dem Verletzungs-Topup): Ziel = Spitzenbedarf (höchste Summe der Spieltagsplätze, `resolveSpitzenbedarf`) + 2, höchstens das Kadermaximum, höchstens 4 Zukäufe je Team und Lauf. Nur über den normalen Kaufweg (Marktpreis, Vorstands-Freigabe, Kassenprüfung), nur Free Agents bis 15 C, höchstens die Hälfte der Kasse je Kauf; arme Teams bleiben dünn. Kein Verkauf, keine Kadergrößen-Bremse. Stempel `kiMindestkader` (`kiMindestkaderFuer`), laufender Spielstand ab nächstem Saisonwechsel, Rückweg `OLY_KI_MINDESTKADER=alt`. Keine Wertungsänderung, Fingerabdruck unberührt.

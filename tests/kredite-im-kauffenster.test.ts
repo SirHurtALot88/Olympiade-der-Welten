@@ -38,6 +38,7 @@ const applyInsolvencyBackstop = vi.fn();
 vi.mock("@/lib/ai/ai-market-plan-apply-service", () => ({ applyAiMarketPlanLocally }));
 vi.mock("@/lib/ai/ai-manager-apply-service", () => ({ applyAiManagerPlan }));
 vi.mock("@/lib/ai/ai-injury-depth-topup-service", () => ({ applyAiInjuryDepthTopup }));
+vi.mock("@/lib/ai/ai-mindestkader-service", () => ({ applyAiMindestkader: () => ({ teams: [], playersBoughtTotal: 0, totalSpend: 0, warnings: [] }) }));
 vi.mock("@/lib/ai/ai-picks-run-service", () => ({ runAiPicksExecutePreview }));
 vi.mock("@/lib/ai/auto-roster-fill-service", () => ({ runAutoRosterFillForMatchdaySetup }));
 vi.mock("@/lib/ai/ai-loan-decision-service", () => ({ resolveAiLoanDecision }));

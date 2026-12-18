@@ -21,6 +21,7 @@ vi.mock("@/lib/ai/auto-roster-fill-service", () => ({ runAutoRosterFillForMatchd
 vi.mock("@/lib/ai/ai-manager-apply-service", () => ({ applyAiManagerPlan }));
 vi.mock("@/lib/ai/ai-market-plan-apply-service", () => ({ applyAiMarketPlanLocally: vi.fn() }));
 vi.mock("@/lib/ai/ai-injury-depth-topup-service", () => ({ applyAiInjuryDepthTopup: vi.fn() }));
+vi.mock("@/lib/ai/ai-mindestkader-service", () => ({ applyAiMindestkader: () => ({ teams: [], playersBoughtTotal: 0, totalSpend: 0, warnings: [] }) }));
 vi.mock("@/lib/ai/ai-loan-decision-service", () => ({ resolveAiLoanDecision: vi.fn() }));
 vi.mock("@/lib/finance/loan-service", () => ({ buildLoanOffers: () => [], originateLoan: vi.fn(), applyInsolvencyBackstop: vi.fn() }));
 vi.mock("@/lib/season/season-snapshot-service", () => ({ patchCompletedSeasonSnapshotAfterPreseasonBuy: vi.fn() }));
