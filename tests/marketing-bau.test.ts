@@ -96,8 +96,8 @@ function mitEnv<T>(wert: string | undefined, f: () => T): T {
 }
 
 describe("Stammdaten: nur echte Rassen, Klassen und Traits", () => {
-  it("32 Fanprofile, jeder Trait der Listen steht in der Trait-Tabelle, kein Trait auf beiden Seiten", () => {
-    expect(Object.keys(FANPROFILE)).toHaveLength(32);
+  it("40 Fanprofile (32 Bestand + 8 neue Teams), jeder Trait der Listen steht in der Trait-Tabelle, kein Trait auf beiden Seiten", () => {
+    expect(Object.keys(FANPROFILE)).toHaveLength(40);
     const echteTeams = new Set((teamsRoh as Array<{ teamId: string }>).map((t) => t.teamId));
     for (const [id, p] of Object.entries(FANPROFILE)) {
       expect(echteTeams.has(id), id).toBe(true);

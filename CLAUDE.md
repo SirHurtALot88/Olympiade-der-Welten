@@ -11,8 +11,8 @@
 ## Server und Spielstände (Details: `docs/regeln/server-betrieb.md`)
 
 Die Olympiade läuft **ausschließlich** auf dem Hetzner-Server `OlympiadeServer` (IPv4 `135.181.102.2`, IPv6 `2a01:4f9:c012:9009::`, Benutzer `root`). Nichts wird lokal gespielt oder gespeichert; „der Spielstand“ ist der auf dem Server.
-App `https://olympiade.duckdns.org/foundation`, Healthcheck `https://olympiade.duckdns.org/api/health`, Repo dort `/root/Olympiade-der-Welten`, Spielstand `/app/data/persistence/oly-app.sqlite` (Volume `oly-data`), `deploy/hetzner/docker-compose.yml`, Dienst `oly-app`. Zugang (Schlüssel/Passwort) und `deploy/hetzner/.env` hat Chris, nie im Repo.
-- **Per SSH kommen Agenten nicht an den Server, per HTTPS schon** (nachgemessen 14.10.). Vor jeder Aussage „komme nicht ran“ neu messen. Die App steht hinter `/login`; Testbenutzer **Franky** (Passwort bei Chris, nie ins Repo). Live-Tests legen echte Spielstände an: eigene Kartenschmiede-Testabende danach löschen (`DELETE /api/kartenschmiede/spielstaende/<id>`, nur `gespeichertVon: "Franky"`).
+App `https://olympiade.duckdns.org/foundation`, Healthcheck `https://olympiade.duckdns.org/api/health`, Repo dort `/root/Olympiade-der-Welten`, Spielstand `/app/data/persistence/oly-app.sqlite` (Volume `oly-data`), `deploy/hetzner/docker-compose.yml`, Dienst `oly-app`. Zugang und `deploy/hetzner/.env` hat Chris, nie im Repo.
+- **Per SSH kommen Agenten nicht an den Server, per HTTPS schon**. Vor jeder Aussage „komme nicht ran“ neu messen. Die App steht hinter `/login`; Testbenutzer **Franky** (Passwort bei Chris, nie ins Repo). Live-Tests legen echte Spielstände an: eigene Kartenschmiede-Testabende danach löschen (`DELETE /api/kartenschmiede/spielstaende/<id>`, nur `gespeichertVon: "Franky"`).
 - **Befehle für Chris immer ohne nachgestellte `#`-Kommentare** (seine Shell ist zsh); Erklärungen in den Fließtext.
 - **Spielstände holen:** `git fetch origin live-save`, dann `git show origin/live-save:data/online-saves/hetzner-live.sqlite.gz > /tmp/abbild.gz`, `gunzip -c /tmp/abbild.gz > /tmp/abbild.sqlite`, Werkzeuge mit `OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite` auf die **Kopie** richten. Der SessionStart-Hook macht das; ein Store mit Spielständen wird nie überschrieben.
 - **Chris' In-Game-Meldungen** (Flagge im Spiel) liegen auf dem Branch `bug-reports`: `git fetch origin bug-reports`, `git ls-tree -r --name-only origin/bug-reports`, `git show origin/bug-reports:data/bug-reports/<datei>.json`. Vor jeder Runde einmal lesen (`docs/BUGFIXING_AGENT.md`).
@@ -147,8 +147,9 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Modelle, Mehrspieler, PR/Merge, CI-Weiche | `docs/regeln/arbeitsweise.md` | Mehrspieler-Bezug, Mergen, neuer CI-Job |
 | ESLint-Regeln aus dieser Datei (Altlastliste, Job `oly-lint`) | `docs/regeln/lint-regeln.md` | wenn `oly/*` meldet oder eine Altlast abgebaut wird |
 | Vorlage für neue Regel-Stempel | `docs/regeln/regel-stempel-vorlage.md` | jede neue Spielregel |
-| Bereichs-Steckbriefe (Ziel, Leitplanken, Verbote je Bereich); Auftrag bauen: `node scripts/agent-auftrag.mjs <bereich> "<aufgabe>"`, Grundregeln `docs/regeln/agent-grundregeln.md` | `docs/bereiche/README.md` | vor jedem Agentenauftrag; Agenten lesen nur ihren Steckbrief |
-| Sicherungskopie in der Dropbox (täglich, Mirror, Spielstand, Konfig, Wiederherstellen) | `docs/regeln/backup.md` | Backup-Skript, Wiederherstellung, Dropbox-Platz |
+| Bereichs-Steckbriefe (Ziel, Leitplanken, Verbote je Bereich); Auftrag: `node scripts/agent-auftrag.mjs <bereich> "<aufgabe>"` | `docs/bereiche/README.md` | vor jedem Agentenauftrag; Agenten lesen nur ihren Steckbrief |
+| Sicherungskopie in der Dropbox | `docs/regeln/backup.md` | Backup-Skript, Wiederherstellung, Dropbox-Platz |
+| 40 Teams, 2 × 20, Startkasse, `OLY_LIGA_FORMAT` (Stempel = Teamzahl im Spielstand) | `docs/regeln/liga-format-40.md` | Teamzahl, Ligagröße, neues Spiel, Draft |
 | Verlauf, Überholtes, Herleitungen (nie automatisch geladen) | `docs/CLAUDE-ALT.md` | nur zum Nachschlagen |
 
 Unterordner-`CLAUDE.md` (automatisch geladen, sobald dort gelesen wird) verweisen auf dieselben Dateien: `public/mockups/`, `lib/foundation/battle-arena/`, `app/foundation/discipline-stage/`, `app/foundation/`, `lib/resolve/`, `lib/finance/`, `lib/ai/`, `lib/contracts/`, `lib/sponsors/`, `deploy/hetzner/`, `scripts/`.

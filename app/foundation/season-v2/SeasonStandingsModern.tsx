@@ -28,13 +28,14 @@ import {
   type SeasonDisciplineAreaId,
   type SeasonDisciplineKey,
 } from "@/lib/season/season-discipline-area-groups";
-import { LEAGUE_SIZE, RELEGATION_COUNT } from "@/lib/season/league-split";
+import { RELEGATION_COUNT } from "@/lib/season/league-split";
 import { BILANZ_KOPF, beschreibeBilanz, formatiereBilanz } from "@/lib/standings/standings-bilanz";
 import { formatPunkte } from "@/lib/standings/punkte-format";
 import {
   abstandZumFuehrer,
   baueVerlaufsLinien,
   bestimmeZone,
+  ligaGroesseAusZeilen,
   bewegungText,
   formAusVerlauf,
   formPlaetze,
@@ -166,6 +167,8 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   const phone = usePhone();
   // Liga-Rang statt Gesamtrang (siehe `mitLigaRang`); der Rest der Ansicht rechnet mit Platz 1–16 je Liga.
   const standingsRows = useMemo(() => mitLigaRang(standingsRowsRoh), [standingsRowsRoh]);
+  // Teams je Liga (16 im bisherigen Spiel, 20 im Liga-Format 40) aus den Zeilen, nie als feste Zahl.
+  const ligaGroesse = useMemo(() => ligaGroesseAusZeilen(standingsRows), [standingsRows]);
   const eigene = useMemo(() => standingsRows.find((z) => z.isSelected) ?? null, [standingsRows]);
   const hatLiga = useMemo(() => standingsRows.some((z) => z.leagueTier != null), [standingsRows]);
   const hatWertung = useMemo(() => standingsRows.some((z) => z.points != null && Number.isFinite(z.points)), [standingsRows]);
@@ -361,7 +364,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   const hatSparkline = useMemo(() => [...linienJeTeam.values()].some((r) => r.filter((x) => x != null).length >= 2), [linienJeTeam]);
   const hatGegner = gegnerVon.size > 0;
   const hatVerletzungen = useMemo(() => standingsRows.some((z) => z.injuries != null && Number.isFinite(z.injuries)), [standingsRows]);
-  const gesamtPlatz = (z: Zeile) => (z.rank == null ? null : z.leagueTier === "liga2" ? z.rank + LEAGUE_SIZE : z.rank);
+  const gesamtPlatz = (z: Zeile) => (z.rank == null ? null : z.leagueTier === "liga2" ? z.rank + ligaGroesse : z.rank);
 
   const waehleTeam = (teamId: string) => {
     setKartenTeamId(teamId);
@@ -379,14 +382,14 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       {!z.isSelected && z.isFrankyTeam ? <BcMarke farbe="var(--bc-gast)" titel="Von einem Mitspieler gesteuert">FRANKY</BcMarke> : null}
       {rivalTeamIds?.has(z.teamId) ? <BcMarke ton="leer" titel="Rivale deines Teams">RIVALE</BcMarke> : null}
       {isSeasonEnded && !isArchived && z.leagueTier ? (() => {
-        const zone = bestimmeZone(z.leagueTier, z.rank);
+        const zone = bestimmeZone(z.leagueTier, z.rank, ligaGroesse);
         return zone ? <BcMarke ton={zone === "abstieg" ? "rot" : undefined} farbe={zone === "aufstieg" ? "var(--bc-gut)" : undefined}>{ZONEN_MARKE_ENDE[zone]}</BcMarke> : null;
       })() : null}
     </span>
   );
 
   const rangZelle = (z: Zeile) => {
-    const zone = hatWertung || isSeasonEnded ? bestimmeZone(z.leagueTier, z.rank) : bestimmeZone(z.leagueTier, z.rank);
+    const zone = hatWertung || isSeasonEnded ? bestimmeZone(z.leagueTier, z.rank, ligaGroesse) : bestimmeZone(z.leagueTier, z.rank, ligaGroesse);
     return (
       <span className={`ssm-rang${zone ? ` is-${zone}` : ""}`} data-bc-tip={zone ? ZONEN_TEXT[zone] : undefined}>
         {aktiveLiga === "gesamt" && hatLiga ? gesamtPlatz(z) ?? "–" : z.rank ?? "–"}
@@ -537,8 +540,8 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   const zeilenKlasse = (z: Zeile) =>
     [
       z.isSelected ? "is-eigene" : z.teamId === kartenTeam?.teamId ? "is-karte" : "",
-      bestimmeZone(z.leagueTier, z.rank) ? `ssm-zone ssm-zone--${bestimmeZone(z.leagueTier, z.rank)}` : "",
-      sort.key === "rank" && sort.dir === "asc" && z.leagueTier === "liga1" && z.rank === LEAGUE_SIZE - 3 ? "ssm-grenze" : "",
+      bestimmeZone(z.leagueTier, z.rank, ligaGroesse) ? `ssm-zone ssm-zone--${bestimmeZone(z.leagueTier, z.rank, ligaGroesse)}` : "",
+      sort.key === "rank" && sort.dir === "asc" && z.leagueTier === "liga1" && z.rank === ligaGroesse - 3 ? "ssm-grenze" : "",
       sort.key === "rank" && sort.dir === "asc" && z.leagueTier === "liga2" && z.rank === 3 ? "ssm-grenze" : "",
       z.teamId === ersteZeileLiga2 ? "ssm-ligawechsel" : "",
     ].filter(Boolean).join(" ");
@@ -548,7 +551,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   const tabelle = (
     <BcPanel
       className="ssm-tafel"
-      titel={<HausZahl text={aktiveLiga === "gesamt" && hatLiga ? `Gesamt · Platz 1 bis ${LEAGUE_SIZE * 2}` : aktiveLiga === "liga2" ? "Liga 2 · Tabelle" : hatLiga ? "Liga 1 · Tabelle" : "Tabelle"} />}
+      titel={<HausZahl text={aktiveLiga === "gesamt" && hatLiga ? `Gesamt · Platz 1 bis ${ligaGroesse * 2}` : aktiveLiga === "liga2" ? "Liga 2 · Tabelle" : hatLiga ? "Liga 1 · Tabelle" : "Tabelle"} />}
       kopfInhalt={<span className="ssm-pan-sub">{selectedSeasonLabel}</span>}
       aktionen={
         <BcSeg
@@ -583,7 +586,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
           <>
             <span><i className="ssm-leg ssm-leg--titel" /> Titel</span>
             <span><i className="ssm-leg ssm-leg--aufstieg" /> Aufstieg (Liga 2, Plätze 1–{RELEGATION_COUNT})</span>
-            <span><i className="ssm-leg ssm-leg--abstieg" /> Abstieg (Liga 1, Plätze {LEAGUE_SIZE - RELEGATION_COUNT + 1}–{LEAGUE_SIZE})</span>
+            <span><i className="ssm-leg ssm-leg--abstieg" /> Abstieg (Liga 1, Plätze {ligaGroesse - RELEGATION_COUNT + 1}–{ligaGroesse})</span>
           </>
         ) : null}
         <span><BcMarke ton="gelb">DU</BcMarke> dein Team</span>

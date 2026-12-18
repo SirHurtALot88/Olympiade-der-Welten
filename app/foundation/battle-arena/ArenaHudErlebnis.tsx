@@ -420,7 +420,7 @@ const FARBE: Record<HudZustand, string> = { fire: "#ff8a3c", kalt: "#7fb4e6", gu
 
 /** Große Staffel (Anschluss B1): Punkte wie formatPunkte, deutsches Komma, ganze Zahlen ohne „,0“ (4,5 / 4 / 3,5). */
 const grossPunkte = (v: number | null | undefined): string => (v == null ? "–" : Number.isInteger(v) ? String(v) : String(Math.round(v * 10) / 10).replace(".", ","));
-/** Große Staffel: der HUD-Streifen zeigt die ersten drei und das eigene Team (alle 16 stehen im Rangturm der Leinwand, voll im Blatt „Tabelle“). */
+/** Große Staffel: der HUD-Streifen zeigt die ersten drei und das eigene Team (alle Teams der Liga stehen im Rangturm der Leinwand, voll im Blatt „Tabelle“). */
 const GROSS_STREIFEN_TOP = 3;
 
 export default function ArenaHudErlebnis({
@@ -1839,7 +1839,7 @@ export default function ArenaHudErlebnis({
 
       {istPod ? (
         <div className="hud rating pod glas" data-testid="arena-hud-rating-pod" data-gross={stand.staffelGross ? "1" : undefined} aria-label={stand.staffelGross ? "Große Staffel live" : "Vierergruppe live"}>
-          <span className="rt" title={stand.staffelGross ? "In der Großen Staffel zählt der Platz in der ganzen Liga (16 Teams im Rangturm der Leinwand und im Blatt Tabelle); Impact je Spieler gibt es hier nicht" : "In der Vierergruppe zählt die Platzierung des Teams; Impact je Spieler gibt es hier nicht"}>
+          <span className="rt" title={stand.staffelGross ? `In der Großen Staffel zählt der Platz in der ganzen Liga (alle ${stand.staffelGross.teams} Teams im Rangturm der Leinwand und im Blatt Tabelle); Impact je Spieler gibt es hier nicht` : "In der Vierergruppe zählt die Platzierung des Teams; Impact je Spieler gibt es hier nicht"}>
             <b>{stand.staffelGross ? "Große Staffel" : "Vierergruppe"}</b>
             <small>{stand.done ? "Endstand" : stand.staffelGross ? `Runde ${stand.staffelGross.runde} von ${stand.staffelGross.runden}` : "live"}</small>
           </span>

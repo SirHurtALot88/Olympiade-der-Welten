@@ -8,7 +8,6 @@
  * Reine Leseseite. Die Mehrsaison-Inhalte (Rekorde, Legenden, All-Time, Erfolge) liegen unverändert in
  * `LeagueLeadersNewLook` und sind über „Rekorde & Legenden“ im Kopf erreichbar.
  */
-import { LEAGUE_SIZE } from "@/lib/season/league-split";
 import { BILANZ_KOPF } from "@/lib/standings/standings-bilanz";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
@@ -499,7 +498,7 @@ export default function LeadersModern(props: LeadersModernProps) {
                 <div key={id} className="ld-karte" style={kartenStil(d.achse)}>
                   {kartenKopf(id, `${l.length} Teams`)}
                   <div className="lz">
-                    {l.slice(0, LEAGUE_SIZE).map((e, k) => (
+                    {l.map((e, k) => (
                       <div key={e.teamId} className={`z5${e.teamId === ownTeamId ? " wir" : ""}`} style={{ gridTemplateColumns: "1.6em minmax(0,1fr) 3.6em minmax(0,.8fr) 2em" }}>
                         <span className="rg t">{k + 1}</span>
                         <TeamZ team={teamVon.get(e.teamId)} />
