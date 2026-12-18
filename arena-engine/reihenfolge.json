@@ -629,6 +629,13 @@
       "inhalt": "Showcase: Talentshow-Geruest und die sechs Act-Zeichenfunktionen, Enthuellung (showcaseEnthuellungMelden), Bau (showcaseBuehneBauen); Sonden window.__arena (sondenShowcase)"
     },
     {
+      "datei": "46-07-showcase-iso-buehne.js",
+      "anker": "  // <hash-aus> SHOWCASE ISO-BUEHNE (Scheibe S1",
+      "davor": 0,
+      "disziplinen": ["showcase"],
+      "inhalt": "Showcase: isometrische Buehne (Raute des Kerns, gebackene Halle, Jurypult mit fuenf Plaetzen, Publikum, Regie-Kamera); nur Anzeige, hash-aus"
+    },
+    {
       "datei": "46-02-eiskunstlauf-duett-buehne.js",
       "anker": "  // ================== EISKUNSTLAUF: DUETT-B",
       "davor": 0,
@@ -960,6 +967,20 @@
       "davor": 0,
       "disziplinen": ["takeshis-castle"],
       "inhalt": "Takeshi: stepParcours; aus stepSpurt: takeshiGedraenge, takeshiAusscheiden; Sonden window.__arena (sondenTakeshi)"
+    },
+    {
+      "datei": "63-10-takeshi-karteiblatt.js",
+      "anker": "  // <hash-aus> TAKESHI-KARTEIBLATT (Iso-Bau Scheibe 1",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi-Karteiblatt (hash-aus, reine Daten): TK_FAMILIEN, TK_HINDERNISSE O01 bis O12 (Familie, Werte in Prozent, Spanne, Rueckfall allein)"
+    },
+    {
+      "datei": "61-15-takeshi-iso-welt.js",
+      "anker": "  // <hash-aus> TAKESHI ISO-WELT (Iso-Bau Scheibe 1",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi Iso-Welt (hash-aus, Scheibe 1): gemalter Kurs (Start, Weg, Mauerfeld, Ziel), gestellte Probe mit acht Laeufern aus der Zeit, Regie-Spur, Vorschau-Sonde sondenTkIso (window.__arena.tkIsoVorschau)"
     },
     {
       "datei": "64-06-zeitfahren-schritt.js",

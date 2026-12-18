@@ -60,6 +60,22 @@ Ein Baustein wird einmal gebaut, mit eigenem Stempel und Rückweg, und von allen
 
 Aus den Konzepten ergibt sich zusätzlich ein **Hallen-Kern**: Eishalle, Schachsaal, Festhalle, Kerker teilen Wände, Zuschauer, Jurypult, Strafbank. Er ist als Mockup-Kern aus dem Showcase kopiert worden; im Spiel gehört er in einen gemeinsamen Hüllen-Baustein (zu B5), damit nicht jede Halle neu gezeichnet wird.
 
+
+### B7 Gebaut (Stand 18.12.)
+
+Reine Hilfe, keine Wertung, kein Stempel, Fingerabdruck unberührt. Modul `lib/lineups/besetzung-rollen.ts`, Test `tests/besetzung-rollen.test.ts`. Das Vorhandene (`matchday-slot-roles.ts`, `hockey-rollen-anzeige.ts`) wird nicht ersetzt; `bestandsRollen` liest die produktiven Slot-Rollen nur in dieselbe Form.
+
+| Funktion | Zweck |
+|---|---|
+| `rollenTabelle(disziplinId, teamGroesse 2..6, variante?)` | Liste `{slot (0-basiert), rolle, titel, aufgabeText, neigungAttribute[]}`, genau ein Eintrag je Slot; außerhalb 2..6 `RangeError` |
+| `weiseRollenZu(spieler[], tabelle)` / `besetzeDisziplin(id, spieler[], variante?)` | deterministische Zuordnung nach Neigung (Mittel der Neigungs-Attribute minus eigener Durchschnitt, beste Gesamtsumme über alle Zuordnungen, bei Gleichstand früherer Spieler in früheren Slot); jeder Slot besetzt, kein Zufall |
+| `wellenPlan(teamGroesse, slotsProWelle)`, `wellenPlanFuer(disziplinId, k, variante?)`, `reihumPlan(k, runden)` | Wellen (Takeshi 2 je Team und Welle, Schach C) und Reihen (Staffel-Runden, Rundlauf) |
+| `rollenAnzeigeZeilen(tabelle)`, `hatEigeneBesetzung`, `bestandsRollen` | Textliste je Slot, Abfrage „eigene Tabelle?“, Lesebrücke zu den vorhandenen Rollen |
+
+**Tabellen:** allgemeine Grundtabelle (Anführer, Stütze, Taktiker, Tempomacher, Störer, Schlussmann; jede Größe nimmt eine Rolle dazu). Eigene Tabellen nur, wo ein Doc sie belegt: **Schach** (A `lebendschach` Standard, B `beratung`, C `brettduelle`, aus `schach-varianten-15-12.md`, Draft-PR #2303) und **I-Spy** (`ispy-raetsel-pool-15-12.md`). Wellengrößen belegt für Takeshi (2) und Schach C (2). Alle anderen Disziplinen fallen auf die Grundtabelle zurück. Neigungs-Attribute stehen dort, wo das Doc sie nennt; Ablenker, Kapitän (Schach) und Träger (I-Spy) sind Vorschläge und im Quelltext so gekennzeichnet.
+
+**Andocken einer Disziplin:** neuen Eintrag in `EIGENE_TABELLEN` (und ggf. `WELLEN_GROESSE`) mit den Rollen je Teamgröße aus dem Konzeptdoc, Test dazu. Die Disziplin-Engine liest die Rollen nur für Anzeige und Zielwahl-Neigung; was jemand rechnet, bleibt in der Disziplin selbst. Noch nicht angeschlossen: keine Anzeige, keine Disziplin ruft das Modul auf.
+
 ---
 
 ## 3. Bau-Reihenfolge in kleinen Scheiben
@@ -179,6 +195,41 @@ Nach Wirkung auf den Bau geordnet; Chris antwortet in den jeweiligen Threads, de
 4. **Basketball, Hockey, Football, Fechten B/C, Tennis C, Climbing (Seil kappen), I-Spy (Tragen, Bluff, Pool-Fragen), Wettessen (Bandrichtung, Mauer):** je die in Abschnitt 1 genannten Fragen.
 5. **Dauer:** Gewichtheben bis 6 Minuten und die Staffel 6 Minuten liegen über der Regel 3 bis 5 Minuten (Staffel hat Chris freigegeben).
 6. **Messung:** Jede Disziplin braucht am Ende rho und Pp-Abweichung; teure Läufe nur nach Chris' Ja. Besonders knapp laut Docs: Climbing (rho 0,801), I-Spy (rho 0,84, bei zwei Spielern 0,73), Showcase (0,90, darf nicht sinken).
+
+---
+
+## B12 Gebaut/Befund (Stand 18.12.)
+
+**Gebaut (Scheibe 1, reines Modul, nirgends verdrahtet):** `lib/standings/punkte-format.ts` mit `formatPunkte` (Komma, ganze Zahlen ohne ",0", halbe "4,5", sonst eine Stelle wie die Tabellen heute), `parsePunkte`, `addierePunkte` und `summierePunkte` (0,5-Raster über ganze Halbpunkte, kein Fließkomma-Rauschen), `vergleichePunkte` (absteigend sortieren: `vergleichePunkte(b, a)`, `null` zuletzt), `leiterPunkte(platz, teams)` (Staffel-Leiter, nur 16 Teams: 4,5 / 4 / 3,5 / 3,5 / 3 / 3 / 2,5 / 2,5 / 2 / 2 / 1,5 / 1,5 / 1 / 1 / 0,5 / 0,5, Summe 36,5, Schnitt 2,28 wie im Staffel-Doc) und `bilanzNachVierteln(platz, teams)` (Platz 1-4 = 3P, 5-8 = 2P, 9-12 = U, 13-16 = N). Für andere Teamzahlen als 16 geben beide `null`: dafür ist nichts entschieden, es wird nichts erfunden. Test: `tests/punkte-format.test.ts`. **Bewusst nicht gebaut:** Wertung, Stempel (`staffelFormat` kommt mit der Staffel-Scheibe, Phase B), Umbau bestehender Anzeigen, Änderung am Speicherformat. Fingerabdruck und Spielstand bewegen sich nicht.
+
+**Befund: es gibt keine Ganzzahl-Spalte.** Punkte liegen als JSON (`payload_json` in SQLite, `seasonState.standings[team].points`, `disciplineResults[].teamPoints`), die Prisma-Werte sind `Float`. Die Tabelle trägt schon heute eine Nachkommastelle (Mutator-Aufschlag, Punkteverhältnis, z. B. 42,2). Die Summen sind deshalb schon auf EINE Stelle gerundet und tragen halbe Punkte unverändert.
+
+**Stellen, die halbe Punkte schon richtig behandeln (nichts zu tun):**
+- `lib/standings/standings-apply-service.ts:307` (`toFixed(1)`), `lib/standings/saisonstand-punkte-nachbuchung.ts:154` und `:214` (`Math.round(x * 10) / 10`), `lib/standings/standings-preview-engine.ts:279` (`roundValue`, 1 Stelle), `lib/foundation/season-points-ledger.ts` (`roundValue`).
+- Sortieren und Gleichstand: `lib/standings/standings-tiebreaker-policy.ts` und die Rangberechnung im Preview-Engine vergleichen mit `===` bzw. Differenz; Halbe sind in Binärdarstellung exakt, es gibt keine Fehlsortierung.
+- Anzeige der Saisontabelle: `app/foundation/season-v2/SeasonStandingsModern.tsx:71-72` (`Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 })`) zeigt 23,5 und 23.
+
+**Stellen, die Ganzzahl (oder 2/1/0) annehmen, mit Vorschlag "so umbauen":** 12 echte Fundstellen, keine ist in diesem PR repariert.
+
+*Fehler, sobald die Staffel mit Halbpunkten bucht (zuerst anfassen):*
+1. `lib/standings/standings-bilanz.ts:62-66`: Bilanz aus Schwellen `teamPoints >= 3 / >= 2 / >= 1`. Mit der Leiter würde Platz 15 (0,5) als N, Platz 13 (1) als U, Platz 9 (2) als Sieg zählen. Umbauen: Staffel-Zeilen tragen ihren Bilanz-Eintrag (`bilanzNachVierteln`) mit der gebuchten Zeile und die Bilanz liest ihn, statt aus den Punkten zu raten. Dazu `:35` und `:39`: `podPlaetze` ist ein Tupel für Platz 1 bis 4, bei 16 Teams braucht die Staffel eine eigene Zählung.
+2. `lib/resolve/drei-punkte.ts:95` mit Aufruf `lib/resolve/legacy-matchday-resolve-engine.ts:1025-1028` (`dreiPunkteBuchung`): hebt jede gebuchte `2` im Pod auf 3, wenn die Disziplin 5 oder 6 Slots hat. Ein Staffel-Platz 9 oder 10 (Leiter 2) würde so ungewollt zu 3. Umbauen: die Staffel (Leiter) von der Drei-Punkte-Anhebung ausnehmen, bevor sie bucht.
+3. `lib/resolve/mini-dm-pod-resolve.ts:48` (`MINI_DM_POD_TEAM_PUNKTE = [2, 1, 0, 0]`, Tupel mit vier Plätzen) und die Leser `:266`, `:699-700`, `:732`, `:898` sowie `lib/resolve/bahn-pod-resolve.ts:188-189`, `:217`: Punkte je Platz fest für vier Teams. Umbauen: Punktetabelle je Pod-Größe (Staffel: `leiterPunkte`), Zugriff über eine Funktion statt über das Tupel; `eigenePunkte`/`naechstePunkte` (Abstand zum Nachbarplatz) müssen mit gleichen Punkten bei Paaren (3-4, 5-6 ...) umgehen.
+4. `lib/season/saisonstand-modern-logik.ts:282` (`ausgangVon`: `>= 2` Sieg, `=== 1` Remis): Ausgang aus den Punkten. Staffel braucht den Ausgang aus dem Viertel-Eintrag. Mit Halben fällt 1,5 durch (weder Sieg noch Remis noch ... = "niederlage").
+5. `lib/season/saisonstand-modern-logik.ts:308` (`zelle.moeglich += 2`): "mögliche Punkte" fest 2, ohne Drei-Punkte-Regel (dort liest `lib/foundation/siegpunkte-je-einsatz.ts` richtig 3) und ohne Staffel (4,5). Umbauen: `moeglichePunkteJeEinsatz` benutzen, für die Staffel 4,5.
+6. `lib/season/saisonstand-modern-logik.ts:287`: Text "Platz X von 4" fest. Umbauen: Teamzahl der Gruppe einsetzen.
+7. `lib/season/saisonstand-matchwinner.ts:35` (`teamPoints >= 2` zählt als gewonnen): in der Staffel hätten 2 bis 4,5 Punkte (Plätze 1-10) "gewonnen". Umbauen: Sieg-Merkmal an der Zeile, nicht an einer Punktschwelle.
+8. `lib/foundation/startseite-modern.ts:475` (`ton: teamPoints >= 2 ? "plus" : >= 1 ? "acht" : "null"`) und `:468` (`moeglichePunkteJeEinsatz` mit Vierergruppe): Ton und "möglich" in der Meldung des letzten Spieltags. Umbauen: Ton aus dem Viertel-Eintrag, "möglich" 4,5.
+9. `lib/foundation/spielplan-prognose.ts:24` und `:39` (`POD_PUNKTE = [2, 1, 0, 0]`): Prognose der Gruppenpunkte für vier Plätze. Umbauen: dieselbe Punktetabelle je Pod-Größe wie bei 3.
+
+*Nur Anzeige, wird mit halben Punkten falsch oder uneinheitlich:*
+10. `app/foundation/season-v2/SeasonStandingsModern.tsx:762-763` (`{zelle.punkte}`, `${zelle.punkte} von ${zelle.moeglich}`) und `:462` (`${a} Pkt hinter ...`): rohe Zahl, JavaScript schreibt "4.5" mit Punkt statt "4,5". Umbauen: `formatPunkte`. Dazu `:694` und `:240` (Text "Sieg 2 · Remis 1 · Niederlage 0", Kommentar "ganzzahlig"): Legende kennt die Staffel nicht; ebenso `lib/season/saisonstand-modern-logik.ts:287`, `:290` (`einsatzZeile`, `${e.punkte} Pkt`). Hinweis: der Kopfkommentar von `duellPunkteJeDisziplin` (`:295-299`) hält fest, dass die Duellmatrix ganzzahlig bleiben soll (Chris, 18.11.: keine Nachkommastellen der Spieler-PP); halbe Duellpunkte der Staffel (Chris, 15.12.) sind davon getrennt und bewusst entschieden.
+11. `app/foundation/nach-dem-spieltag/NachDemSpieltag.tsx:32`, `Tageswertung.tsx:18-19`, `app/foundation/home-v2/HomeModern.tsx:36`, `app/foundation/legacy-lineup-lab/FormMoralBausteine.tsx:18`: `Intl.NumberFormat` mit festen 1 Stelle, zeigt ganze Punkte als "4,0" statt "4". Kein Fehler, aber uneinheitlich zur Saisontabelle; umbauen auf `formatPunkte`, wenn die Seite ohnehin angefasst wird.
+12. `app/foundation/battle-arena/ArenaHudErlebnis.tsx:331` (`Math.round(r.rfPunkte ?? 0)`, Rundfahrt-Punkte) und `app/foundation/battle-arena/ArenaVorraum.tsx:149` (eigene Komma-Ersetzung): Ersteres ist ein anderes Punktesystem (Rundfahrt, nicht die Tabelle) und bleibt ganzzahlig; Letzteres ist richtig, nur ohne `formatPunkte`.
+
+**Nicht betroffen:** `lib/market/contract-negotiation-preview.ts:1856` (`Math.round(entry.points)`) sind Verhandlungs-Bewertungen, keine Tabellenpunkte; Spieler-PP (`season-points-ledger.ts`, `spielerprofil-modell.ts`) laufen auf eigener Skala mit Dezimalstellen.
+
+**Reihenfolge für den Umbau (Vorschlag):** (a) 1-3 und 9 gemeinsam mit der Staffel-Buchung (Scheibe "Spielplan und Buchung", Stempel `staffelFormat`), weil sie die Zeile um den Viertel-Eintrag erweitert; (b) 4-8 danach als Leser der erweiterten Zeile; (c) 10-12 bei der ersten Seite, die Staffel-Punkte zeigt, mit `formatPunkte`. Jede Wertungsänderung darunter: Fingerabdruck-Soll neu und geänderte Zeilen im PR nennen.
 
 ---
 

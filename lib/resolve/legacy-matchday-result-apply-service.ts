@@ -21,9 +21,11 @@ import { stempleDreiPunkte } from "@/lib/resolve/drei-punkte";
 import { stempleRundfahrtUndAbschnitte } from "@/lib/resolve/strecken-abschnitte";
 import { stempleSaisonZuwachsDeckel } from "@/lib/resolve/saison-zuwachs-deckel";
 import { stempleScoutAuftragRegel } from "@/lib/resolve/scout-auftrag-regel";
+import { stempleKiMindestkader } from "@/lib/resolve/ki-mindestkader";
 import { stempleBauzeitRegel } from "@/lib/resolve/bauzeit-regel";
 import { stempleVorstandGespraechRegel } from "@/lib/resolve/vorstand-gespraech-regel";
 import { stempleVorstandVerhandlung } from "@/lib/resolve/vorstand-verhandlung";
+import { stempleKiKreditAnfrage } from "@/lib/resolve/ki-kredit-anfrage";
 import { stempleVorstandBaufreigabe } from "@/lib/resolve/vorstand-baufreigabe";
 import { stempleBudgetHebel } from "@/lib/resolve/budget-hebel";
 import { schliesseBauzeitAb } from "@/lib/facilities/facility-bauzeit";
@@ -959,7 +961,7 @@ export class LegacyMatchdayResultApplyService {
     // wurde, beim ersten Neuladen "schon gebucht, kein Stempel -> altes Format" angenommen (Rueckfall der Lade-Migration)
     // und die im neuen Format gebuchten Spieltage rueckwirkend auf das alte Format gesetzt. Rein und idempotent.
     // TRANSFER-BILANZ (07.12.): Neuzugaenge ohne eingefrorene Erwartung bekommen sie hier, VOR dem Buchen dieses Spieltags.
-    const gameStateMitLinien = stempleFormkartenStaerke(stemplePersoenlichkeitsRegel(stempleSchiriRegel(stempleVorstandBaufreigabe(friereTransferErwartungenEin(stempleRundfahrtUndAbschnitte(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleTrainingsWunsch(stempleSpielzeitRegel(stempleDauerRegel(stempleKaderRegel(stempleSpeedSchachFormat(stempleWettessenFormat(stempleShowcaseFormat(stempleClimbingRoute(stempleTakeshiKurs(stempleZeitfahrenStrecke(stempleKampfRegel(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleKampfLeicht(stempleTdmFormat(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleAusruestungRegel(stempleWertungsModi(stempleWertungEinMass(stempleHockeyModus(stempleFormatVarianten(stempleHockeyRollen(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleClimbingFormat(stempleBattlefieldFormat(sichereSponsorTopf(stempleJuryRegel(stempleSpielerBeziehungen(ensureSeasonApronLinesFrozen(save.gameState))))))))))))))))))))))))))))))))))))))))))), params.matchdayId)))));
+    const gameStateMitLinien = stempleFormkartenStaerke(stemplePersoenlichkeitsRegel(stempleSchiriRegel(stempleKiKreditAnfrage(stempleVorstandBaufreigabe(friereTransferErwartungenEin(stempleRundfahrtUndAbschnitte(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleTrainingsWunsch(stempleKiMindestkader(stempleSpielzeitRegel(stempleDauerRegel(stempleKaderRegel(stempleSpeedSchachFormat(stempleWettessenFormat(stempleShowcaseFormat(stempleClimbingRoute(stempleTakeshiKurs(stempleZeitfahrenStrecke(stempleKampfRegel(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleKampfLeicht(stempleTdmFormat(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleAusruestungRegel(stempleWertungsModi(stempleWertungEinMass(stempleHockeyModus(stempleFormatVarianten(stempleHockeyRollen(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleClimbingFormat(stempleBattlefieldFormat(sichereSponsorTopf(stempleJuryRegel(stempleSpielerBeziehungen(ensureSeasonApronLinesFrozen(save.gameState)))))))))))))))))))))))))))))))))))))))))))), params.matchdayId))))));
     const seasonState = gameStateMitLinien.seasonState;
     const nextGameStateOhnePraemien = {
       ...gameStateMitLinien,

@@ -1374,14 +1374,28 @@ export default function FoundationBattleArenaHost({
       disciplineId: disziplin,
     });
     const kaderFehlt = keinHeimKader || keinGastKader;
+    // KEIN EIGENER LADEBILDSCHIRM MEHR (18.12., Chris: „der Screen ist überflüssig“): die Duell-Aufstellung steht sofort da, die
+    // Arena baut sich im Hintergrund auf; „Zur Arena“ wird mit einem kleinen Fortschrittsbalken erst klickbar, wenn alles bereit ist.
+    // Der Ladebildschirm bleibt nur als Rückfall, wenn die Vorstellung schon bestätigt war und die Arena danach neu aufgebaut wird.
+    // Die Vorstellung rechnet mit den Attribut-Boegen beider Teams (Gegner-Zahlen); sie erscheint erst, wenn die da sind
+    // (`gerenderterKader` wird erst nach dem Nachladen gesetzt) -- sonst stuenden kurz falsche Gegnerwerte im Bild.
+    const arenaGeladen = !ladeKader && motorBereit;
     const vorraumPhase: "laden" | "vorstellung" | null = kaderFehlt
       ? null
-      : ladeKader || !motorBereit
-        ? "laden"
-        : !vorstellungErledigt && endeInfo == null
-          ? "vorstellung"
+      : !vorstellungErledigt && endeInfo == null && !ladeKader && gerenderterKader != null
+        ? "vorstellung"
+        : !arenaGeladen
+          ? "laden"
           : null;
+    const ladeSchritte = baueLadeSchritte({
+      kaderGeladen: !ladeKader,
+      aufstellungDa: gerenderterKader != null,
+      motorBereit,
+    });
+    const ladeAnteil = ladeSchritte.reduce((summe, schritt) => summe + (schritt.status === "fertig" ? 1 : schritt.status === "laeuft" ? 0.4 : 0), 0) / ladeSchritte.length;
+    const ladeText = ladeSchritte.find((schritt) => schritt.status === "laeuft")?.label ?? null;
     const quickSimMitStart = () => {
+      if (!arenaGeladen) return;
       setVorstellungErledigt(true);
       starteQuickSim();
     };
@@ -1451,11 +1465,7 @@ export default function FoundationBattleArenaHost({
               disziplinAnzahl={spieltag.disziplinAnzahl ?? 1}
               art={vorraumArt}
               teams={vorraumTeams}
-              schritte={baueLadeSchritte({
-                kaderGeladen: !ladeKader,
-                aufstellungDa: gerenderterKader != null,
-                motorBereit,
-              })}
+              schritte={ladeSchritte}
               ausblick={spieltag.ausblick ?? null}
             />
           ) : vorraumPhase === "vorstellung" ? (
@@ -1478,9 +1488,14 @@ export default function FoundationBattleArenaHost({
                   ? "Deine Vierergruppe dieses Spieltags · gezeigt = gebucht"
                   : "Das ist das gewertete Spiel deines Teams · gezeigt = gebucht"
               }
-              onStart={() => setVorstellungErledigt(true)}
+              onStart={() => {
+                if (arenaGeladen) setVorstellungErledigt(true);
+              }}
               onQuickSim={quickSimMitStart}
               quickSimGesperrt={spultVor}
+              bereit={arenaGeladen}
+              ladeAnteil={ladeAnteil}
+              ladeText={ladeText}
             />
           ) : null}
           {/* Waehrend Laden/Vorstellung bleibt der Motor-Container im Layout (Groessenmessung des Motors), ist aber unsichtbar:

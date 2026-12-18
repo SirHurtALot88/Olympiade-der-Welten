@@ -22,6 +22,12 @@ import { hatKiMerkliste, KI_MERKLISTE_STUFE_WORT, kiInteresseAnSpieler, kiMerkli
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
 import { VORSTAND_STUFEN, resolveVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { kassensturzText } from "@/lib/finance/vorstand-baufreigabe-kassensturz";
+import {
+  KI_KREDIT_ANFRAGE_QUELLE,
+  kiKreditAnfrageHoverDaten,
+  kiKreditAnfrageTexte,
+  kiKreditAnfragenFuerGeber,
+} from "@/lib/finance/ki-kredit-anfrage-lesen";
 import { klemmeMoral, moralStufe } from "@/lib/morale/moral-anzeige";
 import { scoutAuftraegeAktivFuer, scoutAuftragStand } from "@/lib/scouting/scout-auftraege";
 import { scoutGeruchtText } from "@/lib/scouting/scout-geruechte-text";
@@ -157,6 +163,39 @@ export function buildKassensturzMeldungen(input: NeueMeldungenInput): GameInboxI
   });
 }
 
+/**
+ * KI-Kreditanfragen (18.12.): ein KI-Team bittet dieses menschliche Team um einen Kredit (`seasonState.kiKreditAnfragen`, Regel
+ * `lib/resolve/ki-kredit-anfrage.ts`). Offen = Handeln-Meldung mit Annehmen/Ablehnen, haelt nie einen Spieltag auf (Info-Schwere);
+ * beantwortet oder verfallen liegt sie in „Erledigt“. Die Bedingungen stehen in `targetParams`, das Postfach zeigt sie als Kacheln.
+ */
+export function buildKiKreditAnfrageMeldungen(input: NeueMeldungenInput): GameInboxItem[] {
+  return kiKreditAnfragenFuerGeber(input.gameState, input.team.teamId).map((anfrage) => {
+    const { titel, text } = kiKreditAnfrageTexte(input.gameState, anfrage);
+    const offen = anfrage.status === "offen";
+    return {
+      ...basis(input),
+      status: offen ? ("open" as const) : ("done" as const),
+      itemId: `${KI_KREDIT_ANFRAGE_QUELLE}:${input.saveId}:${anfrage.anfrageId}`,
+      category: "finance" as const,
+      severity: "info" as const,
+      title: titel,
+      description: text,
+      ctaLabel: "Zu den Krediten",
+      targetView: "finances",
+      targetParams: {
+        team: input.team.teamId,
+        anfrageId: anfrage.anfrageId,
+        kreditnehmerId: anfrage.borrowerTeamId,
+        ...kiKreditAnfrageHoverDaten(input.gameState, anfrage),
+        laufzeit: anfrage.termSeasons,
+        rate: anfrage.rateJeSpieltag ?? null,
+        anfrageStatus: anfrage.status,
+      },
+      source: KI_KREDIT_ANFRAGE_QUELLE,
+    };
+  });
+}
+
 /** Höchstzahl Interesse-Meldungen je Team, damit ein begehrter Kader das Postfach nicht flutet. */
 const KI_INTERESSE_MELDUNGEN_MAX = 5;
 
@@ -268,6 +307,7 @@ export function buildNeueMeldungenFuerTeam(input: NeueMeldungenInput): GameInbox
     ...buildMoralGekippt(input),
     ...buildVorstandFreigabeMeldung(input),
     ...buildKassensturzMeldungen(input),
+    ...buildKiKreditAnfrageMeldungen(input),
     ...buildKiInteresseMeldungen(input),
     ...buildScoutFundeMeldung(input),
     ...buildScoutGeruechtMeldungen(input),
