@@ -45,6 +45,7 @@ import { stemplePusteRegel } from "@/lib/resolve/puste-regel";
 import { stempleSchiriRegel } from "@/lib/resolve/schiri-regel";
 import { stemplePersoenlichkeitsRegel } from "@/lib/resolve/persoenlichkeits-regel";
 import { stempleFormkartenStaerke } from "@/lib/resolve/formkarten-staerke";
+import { stempleArenaStart } from "@/lib/resolve/arena-start";
 import { stempleStartVertrauen } from "@/lib/resolve/start-vertrauen";
 import { stempleFormkartenRegelNachLaden } from "@/lib/resolve/formkarten-regel";
 import { stempleSponsorRegelNachLaden } from "@/lib/resolve/sponsor-regel";
@@ -85,7 +86,6 @@ import { stempleDreiPunkte } from "@/lib/resolve/drei-punkte";
 import { stempleRundfahrtUndAbschnitte } from "@/lib/resolve/strecken-abschnitte";
 import { stempleSaisonZuwachsDeckel } from "@/lib/resolve/saison-zuwachs-deckel";
 import { stempleScoutAuftragRegel } from "@/lib/resolve/scout-auftrag-regel";
-import { stempleScoutTempo } from "@/lib/resolve/scout-tempo";
 import { stempleKiMindestkader } from "@/lib/resolve/ki-mindestkader";
 import { stempleKiDraftKleinBudget } from "@/lib/resolve/ki-draft-klein-budget";
 import { stempleTransferMitte } from "@/lib/resolve/transfer-mitte";
@@ -1558,7 +1558,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   // SPONSOR-NAMEN (22.11.): gespeicherte Angebots-/Vertrags-/Ereignis-Namen auf die Parodienamen setzen (nur Anzeige, id bleibt).
   mark("legacy normalization done");
   // ROLLEN-ETIKETT (Chris 25.11., lib/contracts/rollen-etikett-entfernen.ts): alter Kadereintrag-Wert wird beim Laden entfernt.
-  const baselineResult = ensurePlayerBaselines(stempleFeierNachLaden(entferneRollenEtikettNachLaden(stempleTrainingsWunsch(aktualisiereKapitaensDatensaetze(korrigiereTraitTippfehler(stempleScoutAuftragRegel(stempleKiDraftKleinBudget(stempleKiDraftStory(stempleKiMindestkader(stempleTransferMitte(stempleScoutTempo(stempleSaisonZuwachsDeckel(gameStateWithoutBaseline)))))))))))), {
+  const baselineResult = ensurePlayerBaselines(stempleFeierNachLaden(entferneRollenEtikettNachLaden(stempleTrainingsWunsch(aktualisiereKapitaensDatensaetze(korrigiereTraitTippfehler(stempleScoutAuftragRegel(stempleKiDraftKleinBudget(stempleKiDraftStory(stempleKiMindestkader(stempleTransferMitte(stempleSaisonZuwachsDeckel(stempleArenaStart(gameStateWithoutBaseline)))))))))))), {
     sourcePlayers: loadBaselineSourcePlayers(),
     createdAt: row.created_at,
   });

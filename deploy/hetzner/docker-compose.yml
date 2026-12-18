@@ -364,6 +364,8 @@ services:
       OLY_KI_DRAFT_KLEIN_BUDGET: ${OLY_KI_DRAFT_KLEIN_BUDGET:-}
       # scout-tempo (lib/resolve/scout-tempo.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SCOUT_TEMPO: ${OLY_SCOUT_TEMPO:-}
+      # arena-start (lib/resolve/arena-start.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ARENA_START: ${OLY_ARENA_START:-}
       # transfer-mitte (lib/resolve/transfer-mitte.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_TRANSFER_MITTE: ${OLY_TRANSFER_MITTE:-}
     volumes:

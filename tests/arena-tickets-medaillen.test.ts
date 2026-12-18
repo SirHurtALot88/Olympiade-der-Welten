@@ -215,14 +215,16 @@ describe("Arena: Ausbau und Dauerkarten ueber den Server-Weg", () => {
     const gs0 = neuesSpiel();
     const teamId = gs0.teams[0]!.teamId;
     const gs = { ...gs0, teams: gs0.teams.map((t) => (t.teamId === teamId ? { ...t, cash: 500 } : t)) };
+    // Start-Plaetze aus Formel oder Tabelle (arenaStart, 18.12.): der Ausbau zaehlt von dort weiter.
+    const start = holeArenaStand(gs, teamId).plaetze;
     const r = bauArenaAus(gs, teamId, { steh: 2, sitz: 1 });
     expect(r.ok).toBe(true);
     expect(r.kosten).toBeCloseTo(0.9 * 2 + 2.0, 5);
     const stand = holeArenaStand(r.gameState, teamId);
-    expect(stand.plaetze).toEqual({ steh: 5000, sitz: 2000, loge: 0 });
+    expect(stand.plaetze).toEqual({ steh: start.steh + 2000, sitz: start.sitz + 1000, loge: start.loge });
     expect(r.gameState.seasonState.facilityEvents?.[0]?.cost).toBeCloseTo(r.kosten, 5);
     expect(r.gameState.teams.find((t) => t.teamId === teamId)!.cash).toBeCloseTo(500 - r.kosten, 1);
-    const zuViel = bauArenaAus(r.gameState, teamId, { steh: 11 });
+    const zuViel = bauArenaAus(r.gameState, teamId, { steh: 14 });
     expect(zuViel.ok).toBe(false);
     expect(zuViel.reason).toBe("obergrenze");
   });
