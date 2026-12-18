@@ -19,13 +19,25 @@ const BREITE = Number(process.env.LEC_RAUCH_BREITE || 1920);
 const HOEHE = Number(process.env.LEC_RAUCH_HOEHE || 1080);
 const MOBIL = process.env.LEC_RAUCH_MOBIL === "1";
 
-const SEITEN = [
-  "/", "/heute", "/cockpit", "/tests", "/forecast",
-  "/sortiment", "/sortiment/verkaufsquote", "/sortiment/ladenhueter", "/sortiment/ladenhueter/druck",
-  "/sortiment/ladenhueter-werbung", "/sortiment/abverkauf", "/sortiment/ebay-abgleich", "/sortiment/spannen", "/sortiment/preisrunde",
-  "/bestellungen", "/einkauf", "/einkauf/gefragt", "/anzeigen", "/anzeigen/wochen", "/steuer",
-  "/einstellungen", "/einstellungen/zugaenge", "/einstellungen/porto", "/einstellungen/meldungen", "/einstellungen/daten",
-];
+// Seitenliste aus dem Dateisystem (src/app/**/page.tsx), damit neue Seiten automatisch mitgeprueft werden.
+// Dynamische Routen: [teil] aus lib/einstellungsTeile.ts, [id] aus der Bestellliste (siehe unten).
+const WURZEL = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../src/app");
+function seitenListe(dir = WURZEL, praefix = "") {
+  const aus = [];
+  for (const eintrag of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (eintrag.isDirectory()) {
+      if (eintrag.name === "api" || eintrag.name === "login") continue;
+      aus.push(...seitenListe(path.join(dir, eintrag.name), `${praefix}/${eintrag.name}`));
+    } else if (eintrag.name === "page.tsx") aus.push(praefix || "/");
+  }
+  return aus;
+}
+const teile = [...fs.readFileSync(path.resolve(WURZEL, "../lib/einstellungsTeile.ts"), "utf8").matchAll(/^\s{2}(\w+):\s*\{\s*label:/gm)].map((m) => m[1]).filter((t) => t !== "kosten");
+const SEITEN = seitenListe().flatMap((r) => (r === "/einstellungen/[teil]" ? teile.map((t) => `/einstellungen/${t}`) : r.includes("[") ? [] : [r])).sort();
+if (SEITEN.length < 20) {
+  console.error(`Nur ${SEITEN.length} Seiten gefunden, Seitenliste kaputt?`);
+  process.exit(1);
+}
 const FEHLERTEXTE = ["Application error", "This page could not be found", "Internal Server Error", "Unhandled Runtime Error"];
 
 const browser = await chromium.launch(process.env.LEC_RAUCH_CHROMIUM ? { executablePath: process.env.LEC_RAUCH_CHROMIUM, args: ["--no-sandbox"] } : { args: ["--no-sandbox"] });
