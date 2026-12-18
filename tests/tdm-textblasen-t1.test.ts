@@ -1,0 +1,104 @@
+import path from "node:path";
+
+import { beforeAll, describe, expect, it } from "vitest";
+
+import { baueMotorKontext, ladeMotorSkripte } from "@/lib/battle/arena-node-motor.mjs";
+
+/**
+ * TDM TEXTBLASEN T1 (18.12., Sichtung M3/M14): im Gefecht stehen hoechstens drei Aktionswoerter, zwei Statustexte und acht Zahlen gleichzeitig im Bild, keine Box liegt auf einer anderen,
+ * wertungsrelevante Aktionen gehen den Statustexten vor, Zahlen derselben Figur werden zu einer Summe. Reine Anzeige (hash-aus in 82-05); Lesesonde `tdmTextblasenProbe`.
+ */
+type Antwort = { txt: string; k: "aktion" | "status" | "zahl"; p: number; weg: boolean; anzeige: string; x: number; fy: number | null; hb: number; h: number };
+type Eintrag = { x: number; fy: number; txt: string; crit?: boolean; status?: boolean; heil?: boolean };
+type Arena = { tdmTextblasenProbe: (l: Eintrag[], h?: Array<{ x0: number; x1: number; y0: number; y1: number }>) => Antwort[]; tdmTextblasen: (v: unknown) => unknown };
+
+let A: Arena;
+beforeAll(async () => {
+  const skripte = ladeMotorSkripte(path.resolve(process.cwd(), "public", "mockups"));
+  const kontext = baueMotorKontext();
+  skripte.rezepte.runInContext(kontext.fenster);
+  skripte.engine.runInContext(kontext.fenster);
+  for (let i = 0; i < 200 && !kontext.fenster.__arena; i += 1) await new Promise((r) => setImmediate(r));
+  A = kontext.fenster.__arena as Arena;
+});
+
+const sichtbar = (r: Antwort[]) => r.filter((x) => !x.weg);
+const kasten = (x: Antwort) => ({ x0: x.x - x.hb, x1: x.x + x.hb, y0: x.fy! - x.h * 0.85, y1: x.fy! + x.h * 0.25 });
+const ueberlappt = (a: ReturnType<typeof kasten>, b: ReturnType<typeof kasten>) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+function keinOverlap(r: Antwort[]) {
+  const s = sichtbar(r);
+  for (let i = 0; i < s.length; i += 1) for (let j = i + 1; j < s.length; j += 1) expect(ueberlappt(kasten(s[i]!), kasten(s[j]!)), `${s[i]!.txt} / ${s[j]!.txt}`).toBe(false);
+}
+/** Ein dichtes Gedraenge: Texte an wenigen, nahen Stellen. */
+function gedraenge(): Eintrag[] {
+  const l: Eintrag[] = [];
+  const stelle = (i: number) => ({ x: 600 + (i % 4) * 22, fy: 420 + (i % 3) * 6 });
+  const aktion = ["Abgefangen!", "Schubser!", "Pappwand bricht!", "taumelt", "Falle gleich!", "letzter Atem"];
+  aktion.forEach((t, i) => l.push({ ...stelle(i), txt: t, crit: true, status: t === "Falle gleich!" }));
+  ["Neues Ziel: Runo", "Weicht aus", "schleicht heran", "hält Abstand", "bleibt außer Reichweite", "Rückzug"].forEach((t, i) => l.push({ ...stelle(i + 2), txt: t, status: true }));
+  for (let i = 0; i < 16; i += 1) l.push({ x: 560 + i * 17, fy: 430 + (i % 5) * 3, txt: "−" + (i + 1) });
+  l.push({ x: 620, fy: 430, txt: "+12", heil: true });
+  return l;
+}
+
+describe("TDM Textblasen T1", () => {
+  it("Obergrenzen: hoechstens 3 Aktionswoerter, 2 Statustexte, 8 Zahlen", () => {
+    const s = sichtbar(A.tdmTextblasenProbe(gedraenge()));
+    expect(s.filter((x) => x.k === "aktion").length).toBeLessThanOrEqual(3);
+    expect(s.filter((x) => x.k === "status").length).toBeLessThanOrEqual(2);
+    expect(s.filter((x) => x.k === "zahl").length).toBeLessThanOrEqual(8);
+    expect(s.filter((x) => x.k !== "zahl").length).toBeLessThanOrEqual(5);
+  });
+
+  it("Mindestabstand: keine zwei gezeigten Texte liegen uebereinander", () => {
+    keinOverlap(A.tdmTextblasenProbe(gedraenge()));
+    // auch mit Namen als Hindernis: kein gezeigter Text auf dem Rechteck
+    const hind = [{ x0: 560, x1: 700, y0: 405, y1: 425 }];
+    const r = A.tdmTextblasenProbe(gedraenge(), hind);
+    keinOverlap(r);
+    for (const x of sichtbar(r)) expect(ueberlappt(kasten(x), hind[0]!), x.txt).toBe(false);
+  });
+
+  it("Vorrang: Abgefangen und Schiri-Meldung bleiben, Statustexte weichen", () => {
+    const l: Eintrag[] = [
+      { x: 600, fy: 420, txt: "Neues Ziel: Runo", status: true }, { x: 610, fy: 420, txt: "Weicht aus", status: true },
+      { x: 600, fy: 420, txt: "Falle gleich!", crit: true, status: true }, { x: 605, fy: 420, txt: "taumelt", crit: true },
+      { x: 600, fy: 420, txt: "Abgefangen!", crit: true }, { x: 600, fy: 420, txt: "Schubser!", crit: true },
+    ];
+    const s = sichtbar(A.tdmTextblasenProbe(l)).map((x) => x.txt);
+    expect(s).toContain("Abgefangen!");
+    expect(s).toContain("Schubser!");
+    expect(s).not.toContain("Falle gleich!");   // die dritte Stelle gehoert Vorrang 2 (taumelt), Vorrang 3 bleibt weg
+    expect(s).toContain("taumelt");
+    expect(s).not.toContain("Neues Ziel: Runo");   // Status weicht der Aktion an seiner Stelle
+    expect(s).not.toContain("Weicht aus");
+  });
+
+  it("Statustext steht, wenn Platz ist; Persoenlichkeitssatz weicht dem Neuen Ziel", () => {
+    const l: Eintrag[] = [
+      { x: 200, fy: 300, txt: "stürzt sich rein", status: true }, { x: 500, fy: 300, txt: "Neues Ziel: Lys", status: true }, { x: 800, fy: 300, txt: "Weicht aus", status: true },
+    ];
+    const s = sichtbar(A.tdmTextblasenProbe(l)).map((x) => x.txt);
+    expect(s).toHaveLength(2);
+    expect(s).toContain("Neues Ziel: Lys");
+    expect(s).toContain("Weicht aus");
+  });
+
+  it("gleiche Figur: Zahlen an einer Stelle werden zu einer Summe", () => {
+    const r = A.tdmTextblasenProbe([{ x: 400, fy: 300, txt: "−3" }, { x: 404, fy: 296, txt: "−4" }, { x: 402, fy: 300, txt: "+5", heil: true }, { x: 900, fy: 300, txt: "−2" }]);
+    const s = sichtbar(r).map((x) => x.anzeige).sort();
+    expect(s).toEqual(["+5", "−2", "−7"]);
+  });
+
+  it("ab fuenf Zahlen werden sie klein, ein Einzeltreffer bleibt gross", () => {
+    const wenig = sichtbar(A.tdmTextblasenProbe([{ x: 100, fy: 300, txt: "−3" }, { x: 400, fy: 300, txt: "−4" }]));
+    expect(wenig.every((x) => x.h === 14)).toBe(true);
+    const viel = sichtbar(A.tdmTextblasenProbe(Array.from({ length: 6 }, (_, i) => ({ x: 100 + i * 150, fy: 300, txt: "−" + (i + 1) }))));
+    expect(viel.every((x) => x.h === 12)).toBe(true);
+  });
+
+  it("Hebel tdmTextblasen gibt den Stand davor zurueck", () => {
+    expect(A.tdmTextblasen("alt")).toBeNull();
+    expect(A.tdmTextblasen(null)).toBe("alt");
+  });
+});

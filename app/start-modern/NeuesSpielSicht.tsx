@@ -2,7 +2,7 @@
 
 import { formatCockpitReason } from "@/lib/foundation/tabs/cockpit-ui-helpers";
 import { DELEGATION_STUFE_LABEL } from "@/lib/foundation/team-delegation";
-import { LEAGUE_SIZE } from "@/lib/season/league-split";
+import { LEAGUE_SIZE, TEAM_COUNT_TOTAL } from "@/lib/season/league-split";
 
 import { KlubRaster, Pinsel, type KlubKachel } from "./KlubRaster";
 import { RegelstandListe } from "./RegelstandListe";
@@ -21,13 +21,13 @@ const MODI: Array<{ id: "manager" | "battle"; name: string; tag: string; text: s
   {
     id: "manager",
     name: "Manager Mode",
-    tag: "32 Klubs",
-    text: "Alle 32 Klubs in einem Rangraum: eine Tabelle, jede Disziplin über die Punkteformel.",
+    tag: `${TEAM_COUNT_TOTAL} Klubs`,
+    text: `Alle ${TEAM_COUNT_TOTAL} Klubs in einem Rangraum: eine Tabelle, jede Disziplin über die Punkteformel.`,
   },
   {
     id: "battle",
     name: "Battle Mode",
-    tag: "2 × 16",
+    tag: `2 × ${LEAGUE_SIZE}`,
     text: "Zwei getrennte Ligen: eigene Tabelle, eigener Spielplan, Duelle in der Arena, Kosten liga-intern.",
   },
 ];
@@ -207,7 +207,7 @@ export function NeuesSpielSicht({ z, gesperrt }: { z: NeuesSpielZustand; gesperr
         <div className="sm-in sm-klubin">
           {klubs.length === 0 ? (
             <p className="sm-leise sm-pad" data-testid="neues-spiel-klubs-laden">
-              {z.fehler ?? "Die 32 Klubs werden geladen …"}
+              {z.fehler ?? `Die ${TEAM_COUNT_TOTAL} Klubs werden geladen …`}
             </p>
           ) : (
             <KlubRaster klubs={klubs} besitz={z.besitz} liga={liga} gesperrt={sperre} onKlick={z.klick} onLiga={z.ligaWechseln} />

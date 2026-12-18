@@ -1274,7 +1274,7 @@ export default function SpielerModern(props: SpielerModernProps) {
               </section>
               <section>
                 <h4>Team <small>oben Liga 1, unten Liga 2</small></h4>
-                <div className="tli">
+                <div className="tli" style={{ ["--tli-spalten" as string]: Math.max(1, Math.ceil(teamListe.length / 2)) }}>
                   {teamListe.map((t) => {
                     const l = getTeamLogoModel(t, { variant: "thumb" });
                     return (

@@ -26,16 +26,30 @@
     const r = await fetch(API, { credentials: "same-origin" });
     gruppen = r.ok ? (await r.json()).gruppen : [];
   }
+  const stand = {}; // Zeitstempel je Gruppe, wie dieser Browser sie zuletzt sah (Überschreibschutz)
   async function lade(id) {
     if (!KS.SERVER) return lokal().find(g => g.id === id) || null;
     const r = await fetch(`${API}/${encodeURIComponent(id)}`, { credentials: "same-origin" });
-    return r.ok ? (await r.json()).inhalt : null;
+    if (!r.ok) return null;
+    const j = await r.json();
+    if (j.updatedAt) stand[id] = j.updatedAt;
+    return j.inhalt;
   }
-  async function speichere() {
+  async function speichere(erzwingen = false) {
     if (!aktiv) return;
     if (!KS.SERVER) { lokalSchreiben(lokal().filter(g => g.id !== aktiv.id).concat(aktiv)); melde("Gespeichert in diesem Browser."); await liste(); zeigeListe(); return; }
     const r = await fetch(`${API}/${encodeURIComponent(aktiv.id)}`, { method: "PUT", credentials: "same-origin",
-      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ inhalt: aktiv }) });
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ inhalt: aktiv, basis: erzwingen ? null : stand[aktiv.id] || null }) });
+    if (r.status === 409) {
+      const k = await r.json().catch(() => ({}));
+      const m = $("gMsg");
+      if (m) {
+        m.innerHTML = `${k.von ? esc(k.von) : "Jemand"} hat diese Gruppe inzwischen geändert. Deine Änderung ist nicht gespeichert. <button type="button" class="btn sm" data-g-erzwingen>Meine Fassung behalten</button>`;
+        m.querySelector("[data-g-erzwingen]").onclick = () => speichere(true);
+      }
+      return;
+    }
+    if (r.ok) { const j = await r.json().catch(() => ({})); if (j.updatedAt) stand[aktiv.id] = j.updatedAt; }
     melde(r.ok ? "Gespeichert." : "Speichern fehlgeschlagen. Bist du noch eingeloggt?");
     await liste(); zeigeListe();
   }

@@ -657,6 +657,7 @@
   // Text nur schreiben, wenn er sich aendert (16.12., Bildrate): ein gleicher Wert loest sonst trotzdem Stil-/Layout-Arbeit und die Beobachter der Buehne aus.
   function textWenn(e,t){ if(e&&e.textContent!==t)e.textContent=t; }
   function updateHudBahn(){
+    if(sgzAnschlussAktiv()){ sgzAnschlussHud(); return; }   // STAFFEL „GROSS“ (18.12., 84-03): Kopfzeile, Ende und Endstand des Liga-Rennens
     // Anzeige in ECHTEN Sekunden, nicht in Simulationssekunden: rennT selbst bleibt die
     // unangetastete physikalische Zeitbasis (Cooldowns, Ermuedung ...); was hier steht,
     // ist rennT * Zeitdehnung — also genau das, was der Zuschauer gerade erlebt.

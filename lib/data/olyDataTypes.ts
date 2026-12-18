@@ -3553,10 +3553,16 @@ export type DisciplineResultRecord = {
    */
   miniDmPod?: {
     podId: string;
-    /** 1 = bester Platz im Pod, 4 = schlechtester -- s. `MiniDmPodOverride.platz`. */
-    platz: 1 | 2 | 3 | 4;
-    teamIds: readonly [string, string, string, string];
+    /** 1 = bester Platz im Pod, 4 (Staffel „gross“: 16) = schlechtester -- s. `MiniDmPodOverride.platz`. */
+    platz: number;
+    /** Die vier Teams der Gruppe; bei der Staffel im Format „gross“ (18.12., `staffelFormat`) alle 16 Teams der Liga. */
+    teamIds: readonly string[];
     wert: number;
+    /**
+     * STAFFEL „GROSS“ (18.12., B12-Fundstelle 1): der Eintrag der Bilanzspalte 3P-2P-U-N dieser Zeile nach Vierteln (`bilanzNachVierteln`, Platz 1-4 = 3P,
+     * 5-8 = 2P, 9-12 = U, 13-16 = N). Die Bilanz liest ihn statt aus den Punkten (4,5 / 4 / ... / 0,5) zu raten. Nur an Pods mit 16 Teams, sonst fehlend.
+     */
+    bilanz?: "3P" | "2P" | "U" | "N";
     /**
      * PR 4 (Opus-Plan 21.10., Mini-DM-6-Rollen-Umbau): additiv und optional -- `undefined`/fehlend
      * fuer JEDE heute existierende Zeile (der PPS-Pod-Pfad setzt diese drei Felder nicht, s.
@@ -4809,6 +4815,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** STAFFEL_FORMAT (18.12., lib/resolve/staffel-format.ts): Wechselliste der laufenden Saison; "gross" = ein Rennen je Liga mit 16 Teams, Standard "alt". */
+  staffelFormat?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "gross" }> } | null;
+  /** PUSTE_REGEL (18.12., lib/resolve/puste-regel.ts): Wechselliste der laufenden Saison; Standard alt (aus), Schalter OLY_PUSTE. */
+  pusteRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_MINDESTKADER (18.12., lib/resolve/ki-mindestkader.ts): Wechselliste der laufenden Saison. */
   kiMindestkader?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_KREDIT_ANFRAGE (18.12., lib/resolve/ki-kredit-anfrage.ts): Wechselliste der laufenden Saison. */

@@ -1,10 +1,11 @@
 import { adCap, BASE_AD_TEMPO, BRAKE_SHARE, daysBetween, MIN_DAYS_BETWEEN_CHANGES, RATE_MAX, RATE_MIN, SWEET_LOCK_DAYS, SWEET_REASON } from "./step";
 import { dayKey } from "../orders/days";
+import { abverkaufMindestsatz } from "./abverkaufMindestsatz";
 import type { RateEntry } from "./rates";
 
 /**
  * Regelwerk „Traffic gegen Ersparnis“ (Chris, 12.12.2026, docs/enterich-cards/ANZEIGENSATZ_JE_ARTIKEL_KONZEPT_12_12.md, Abschnitt 3a).
- * Der Anzeigensatz je Artikel hängt vom Traffic ab, den er sowieso schon bekommt (organischer Anteil der Verkäufe), und von der Beobachtung,
+ * Der Anzeigensatz je Artikel hängt vom Traffic ab, den er sowieso schon bekommt (seit 18.12.2026 organischer Anteil der Impressions und Verkaufstempo, Rückweg: organischer Anteil der Verkäufe), und von der Beobachtung,
  * wie stark der Verkauf sinkt gegen das gesparte Geld. Reine Funktionen ohne Datenbank (Laden in `regelwerkLoad.ts`).
  *
  * Takt: nur montags in Runden, je Artikel höchstens ein Schritt je 14 Tage, Schritt 1 bis 2 Punkte; Bewertung nach 2 vollen Wochen gegen die 2 Wochen davor,
@@ -64,6 +65,44 @@ export interface StufeInfo {
   spanne: { min: number; max: number };
 }
 
+/**
+ * Grundgröße der Einstufung (Chris, 18.12.2026, Karte „Auf Impressions und Tempo umbauen“):
+ *  - `impressionen` (Vorgabe): organischer Anteil der Impressions (organisch / (organisch + Anzeige), 90 Tage) plus Verkaufstempo (Stück je 30 Tage, organisch und Anzeige zusammen).
+ *  - `verkaeufe` (Rückweg): die alte Stufung nach dem organischen Anteil der VERKÄUFE.
+ * Grund des Umbaus: eBay rechnet jeden Verkauf bis 30 Tage nach einem Anzeigenklick der Anzeige zu; gemessen 09.11.–13.12.2026 sind 90,8 % aller
+ * Verkäufe „Anzeige“ (20 % davon in Wochen ohne Anzeigenklick auf den Artikel), der organische Verkaufsanteil war daher kaum aussagefähig.
+ */
+export type Grundgroesse = "impressionen" | "verkaeufe";
+export const GRUNDGROESSE_VORGABE: Grundgroesse = "impressionen";
+/** Schlüssel in `AppSetting`; fehlt er oder steht dort etwas anderes als „verkaeufe“, gilt die Vorgabe. */
+export const GRUNDGROESSE_KEY = "ads.regelwerk.grundgroesse";
+export const grundgroesseAus = (wert: string | null | undefined): Grundgroesse => (wert === "verkaeufe" ? "verkaeufe" : GRUNDGROESSE_VORGABE);
+
+/**
+ * Schwellen der neuen Stufung, aus der echten Verteilung vom 18.12.2026 abgeleitet (1.178 aktive Angebote mit Bestand, Traffic-Bericht 19.09.–17.12.):
+ *  - Verkaufstempo der 39 regelmäßigen Verkäufer (mindestens 1 Stück je 30 Tage): Median 1,33, oberes Viertel ab 1,67 Stück je 30 Tage.
+ *    TEMPO_HOCH = 1,67 (5 Stück in 90 Tagen, oberes Viertel), TEMPO_MITTEL = 1,33 (4 Stück in 90 Tagen, Median).
+ *  - Organischer Impression-Anteil: nur bei 34 von 1.178 Angeboten überhaupt größer als 0 (eBay meldet fast keine organischen Impressions); bei diesen
+ *    unteres Viertel 0,16, Median 0,32, oberes Viertel 0,54. IMPRESSION_HOCH = 0,50 (oberes Viertel, gerundet), IMPRESSION_MITTEL = 0,16 (unteres Viertel).
+ * Punkte: Tempo hoch 2, mittel 1; Impression-Anteil hoch 2, mittel 1. Ab 2 Punkten „selbstlaeufer“, ab 1 Punkt „laeufer“, sonst „normal“.
+ * Nur Artikel mit regelmäßigem Verkauf (REGEL_LAEUFT_JE_30) werden so eingestuft, wie bisher.
+ */
+export const TEMPO_HOCH = 5 / 3;
+export const TEMPO_MITTEL = 4 / 3;
+export const IMPRESSION_HOCH = 0.5;
+export const IMPRESSION_MITTEL = 0.16;
+export const PUNKTE_SELBSTLAEUFER = 2;
+export const PUNKTE_LAEUFER = 1;
+
+export const STUFEN_NEU: Record<Stufe, string> = {
+  selbstlaeufer: "Renner: hohes Tempo oder viel organische Impressions",
+  laeufer: "läuft: Tempo über dem Median oder organische Impressions",
+  normal: "überwiegend über Anzeigen / normale Sichtbarkeit",
+  schwach: "verkauft kaum, Impressions im unteren Viertel",
+  ladenhueter: "über 180 Tage ohne Verkauf",
+};
+export const stufenLabel = (stufe: Stufe, grund: Grundgroesse): string => (grund === "verkaeufe" ? STUFEN[stufe].label : STUFEN_NEU[stufe]);
+
 export const STUFEN: Record<Stufe, StufeInfo> = {
   selbstlaeufer: { stufe: "selbstlaeufer", label: "verkauft sich überwiegend von selbst (organisch ≥ 50 %)", spanne: { min: 4, max: 6 } },
   laeufer: { stufe: "laeufer", label: "organisch 25 bis 50 %", spanne: { min: 6, max: 8 } },
@@ -101,7 +140,9 @@ export interface RegelArtikel {
 export interface Zielspanne {
   stufe: Stufe;
   label: string;
-  /** Organischer Anteil der Verkäufe (0 bis 1); null, wenn nicht aussagekräftig (weniger als 1 Verkauf je 30 Tage). */
+  /** Grundgröße, nach der eingestuft wurde. */
+  grundgroesse: Grundgroesse;
+  /** Organischer Anteil (0 bis 1): bei `verkaeufe` der Verkäufe, bei `impressionen` der Impressions; null, wenn nicht aussagekräftig. */
   organischerAnteil: number | null;
   verkaufJe30: number | null;
   /** Spanne laut Tabelle. */
@@ -139,13 +180,13 @@ function verkaufJe30(a: RegelArtikel): number | null {
 }
 
 /**
- * Zielspanne eines Artikels aus Traffic und Verkaufsanteil (Tabelle Abschnitt 3a):
+ * Zielspanne eines Artikels aus Traffic und Verkaufstempo (Tabelle Abschnitt 3a; Stufung je nach `Grundgroesse`, Schwellen oben):
  *  - Ladenhüter (über 180 Tage ohne Verkauf, auch nie verkauft bei Alter ab 180 Tagen), Marge trägt es: 13–15 % („bis 15“)
- *  - verkauft mindestens 1× je 30 Tage: organischer Anteil ≥ 50 % → 4–6, 25–50 % → 6–8, darunter → 8–10
+ *  - verkauft mindestens 1× je 30 Tage: Stufe selbstlaeufer → 4–6, laeufer → 6–8, normal → 8–10 (alt: organischer Verkaufsanteil ≥ 50 % / 25–50 % / darunter)
  *  - verkauft kaum: Impressions im unteren Viertel der Preisklasse → 10–13, sonst 8–10
  * Danach wird die Spanne an die Obergrenze (35 % des DB II vor Anzeigen, höchstens 15 %, mindestens 2 %) gedrückt.
  */
-export function zielspanne(a: RegelArtikel): Zielspanne {
+export function zielspanne(a: RegelArtikel, grund: Grundgroesse = GRUNDGROESSE_VORGABE): Zielspanne {
   const je30 = verkaufJe30(a);
   const days = Math.max(1, a.trafficDays ?? 90);
   const ohneZahlen = je30 === null;
@@ -157,8 +198,15 @@ export function zielspanne(a: RegelArtikel): Zielspanne {
   let anteil: number | null = null;
   const regelmaessig = je30 !== null && je30 >= REGEL_LAEUFT_JE_30 - 1e-9;
   if (regelmaessig) {
-    anteil = totalSold > 0 ? (a.organicSold ?? 0) / totalSold : null;
-    stufe = anteil !== null && anteil >= 0.5 ? "selbstlaeufer" : anteil !== null && anteil >= 0.25 ? "laeufer" : "normal";
+    if (grund === "verkaeufe") {
+      anteil = totalSold > 0 ? (a.organicSold ?? 0) / totalSold : null;
+      stufe = anteil !== null && anteil >= 0.5 ? "selbstlaeufer" : anteil !== null && anteil >= 0.25 ? "laeufer" : "normal";
+    } else {
+      const impGesamt = (a.organicImpressions ?? 0) + (a.adImpressions ?? 0);
+      anteil = impGesamt > 0 ? (a.organicImpressions ?? 0) / impGesamt : null;
+      const punkte = (je30 >= TEMPO_HOCH - 1e-9 ? 2 : je30 >= TEMPO_MITTEL - 1e-9 ? 1 : 0) + (anteil !== null && anteil >= IMPRESSION_HOCH - 1e-9 ? 2 : anteil !== null && anteil >= IMPRESSION_MITTEL - 1e-9 ? 1 : 0);
+      stufe = punkte >= PUNKTE_SELBSTLAEUFER ? "selbstlaeufer" : punkte >= PUNKTE_LAEUFER ? "laeufer" : "normal";
+    }
   } else if (daysNoSale !== null && daysNoSale > REGEL_LADENHUETER_TAGE) {
     stufe = "ladenhueter";
   } else if (totalSold === 0 && a.lowQuartileImpressions !== null && impPerDay <= a.lowQuartileImpressions + 1e-12) {
@@ -175,7 +223,7 @@ export function zielspanne(a: RegelArtikel): Zielspanne {
   const margeTraegt = stufe === "ladenhueter" || (dbBekannt && obergrenze >= info.spanne.min - 1e-9);
   const max = Math.max(REGEL_MIN, Math.min(info.spanne.max, obergrenze));
   const min = Math.max(REGEL_MIN, Math.min(info.spanne.min, max));
-  return { stufe, label: info.label, organischerAnteil: anteil, verkaufJe30: je30 === null ? null : round2(je30), tabelle: info.spanne, obergrenze, min, max, margeTraegt, ohneZahlen };
+  return { stufe, label: stufenLabel(stufe, grund), grundgroesse: grund, organischerAnteil: anteil, verkaufJe30: je30 === null ? null : round2(je30), tabelle: info.spanne, obergrenze, min, max, margeTraegt, ohneZahlen };
 }
 
 // ---------- Gesamtbremse ----------
@@ -342,6 +390,21 @@ export interface RundenKontext {
   bremse?: Bremse;
   /** Bewertung der letzten Runden-Änderung je Artikel (nur für Artikel, deren letzter Eintrag eine Runden-Änderung ist). */
   bewertungen?: Map<string, Bewertung>;
+  /** Grundgröße der Einstufung (Vorgabe: Impressions und Tempo). */
+  grundgroesse?: Grundgroesse;
+}
+
+/**
+ * Testballon (Chris, 18.12.2026): Artikel, die er zum Abverkauf auf 3,99 € gesetzt hat, teils mit von Hand auf 15 bis 20 % gestelltem Anzeigensatz,
+ * darf das Regelwerk nicht verändern (weder senken noch anheben). Erkannt an: Artikel der Ladenhüter-Werbung (bis zu deren Ende), Angebotspreis 3,99 €
+ * oder ein von Hand gesetzter Satz ab 15 %.
+ */
+export const TESTBALLON_PREIS = 3.99;
+export const TESTBALLON_HANDSATZ_AB = 15;
+export function istTestballon(a: Pick<RegelArtikel, "articleId" | "price">, letzter: RateEntry | null, heute: string): boolean {
+  if (abverkaufMindestsatz(a.articleId, heute) !== null) return true;
+  if (a.price !== null && Math.abs(a.price - TESTBALLON_PREIS) < 0.005) return true;
+  return !!letzter && letzter.source === "hand" && letzter.rate >= TESTBALLON_HANDSATZ_AB - 1e-9;
 }
 
 export const chargeFuer = (rundenDatum: string): string => `${RUNDE_PREFIX}${rundenDatum}`;
@@ -382,11 +445,11 @@ export function planeRunde(heute: string, artikel: RegelArtikel[], verlauf: Map<
   const out: Vorschlag[] = [];
 
   for (const a of artikel) {
-    const z = zielspanne(a);
+    const z = zielspanne(a, ctx.grundgroesse);
     const st = verlaufStand(verlauf.get(a.articleId));
     const rate = st.rate;
     const zielTxt = `${nf(z.min)}–${nf(z.max)} %`;
-    const anteilTxt = z.organischerAnteil === null ? null : `organisch ${nf(z.organischerAnteil * 100)} %`;
+    const anteilTxt = z.organischerAnteil === null ? null : z.grundgroesse === "verkaeufe" ? `organisch ${nf(z.organischerAnteil * 100)} %` : `organische Impressions ${nf(z.organischerAnteil * 100)} %, ${nf(z.verkaufJe30 ?? 0, 1)} Stück/30 T.`;
     const mk = (aktion: RundenAktion, neu: number, grund: string): Vorschlag => ({
       articleId: a.articleId,
       name: a.name,
@@ -405,6 +468,7 @@ export function planeRunde(heute: string, artikel: RegelArtikel[], verlauf: Map<
     const warten = (grund: string) => mk("warten", rate, grund);
 
     if (a.inTest) { out.push(halten("Test läuft, Satz bleibt")); continue; }
+    if (istTestballon(a, st.letzter, heute)) { out.push(halten("Testballon (Abverkauf 3,99 € / Handsatz ab 15 %): Satz bleibt, das Regelwerk fasst ihn nicht an")); continue; }
     if (!a.active || !(a.stock !== null && a.stock > 0)) { out.push(halten(!a.active ? "Angebot nicht aktiv" : "kein Bestand")); continue; }
 
     // 2. Obergrenze: Gebühr frisst zu viel DB.
