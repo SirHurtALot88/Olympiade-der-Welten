@@ -241,10 +241,27 @@ function ladeOptik(pfad: string = OPTIK_PFAD): Map<string, string> | null {
   try {
     const roh = JSON.parse(fs.readFileSync(pfad, "utf8")) as unknown;
     const karte = new Map<string, string>();
+    const liste = (v: unknown): string => (Array.isArray(v) ? v.filter((x) => typeof x === "string").join("/") : "");
+    // Eintrag aus data/generated/spieler-optik.json (Felder wesenFrei, ruestung, waffen, ...) knapp zusammenfassen: der volle Eintrag hat ~3,5 KB je Spieler,
+    // zehn Kandidaten je Pick wuerden Token und Kosten vervielfachen.
+    const kompakt = (o: Record<string, unknown>): string => {
+      const teile: string[] = [];
+      const str = (x: unknown): string => (typeof x === "string" ? x.trim() : "");
+      if (str(o.wesenFrei)) teile.push(str(o.wesenFrei));
+      const r = o.ruestung as Record<string, unknown> | undefined;
+      if (r && typeof r === "object" && (str(r.art) || str(r.gewicht))) teile.push(`Rüstung ${[str(r.gewicht), str(r.art)].filter(Boolean).join(" ")}`);
+      const w = Array.isArray(o.waffen) ? (o.waffen as Array<Record<string, unknown>>).map((x) => str(x?.art)).filter(Boolean) : [];
+      teile.push(w.length ? `Waffen ${w.join("/")}` : "unbewaffnet");
+      if (str(o.mimik)) teile.push(`Mimik ${str(o.mimik)}`);
+      if (liste(o.wirkung)) teile.push(`wirkt ${liste(o.wirkung)}`);
+      if (str(o.wiedererkennung)) teile.push(str(o.wiedererkennung));
+      return teile.join("; ");
+    };
     const text = (v: unknown): string => {
       if (typeof v === "string") return v;
       if (v && typeof v === "object") {
         const o = v as Record<string, unknown>;
+        if (typeof o.wesenFrei === "string") return kompakt(o);
         for (const k of ["beschreibung", "optik", "text", "description", "kurz", "zusammenfassung"]) if (typeof o[k] === "string") return o[k] as string;
         return Object.values(o).filter((x) => typeof x === "string").join(" ");
       }
@@ -564,7 +581,7 @@ function kandidatZeile(gs: GS, m: Module, g: Geschichte, optik: Map<string, stri
   return (
     `#${rang} [${s.id}] ${s.name} | ${s.className}${sub ? ` (${sub})` : ""} | ${s.race} | ${s.gender} | ${s.alignment} | MW ${r1(k.marketValue)} | Gehalt ${r2(k.salary)}` +
     `${typeof s.ovr === "number" ? ` | OVR ${r1(s.ovr)}` : ""} | Stärken: ${staerkenText(gs, s, 5)}${eig ? ` | Eigenschaften: ${eig}` : ""} | ${fit}` +
-    `${u.text ? ` | Story: ${u.text}` : ""} | Code-Nutzen ${k.nutzen} (${grundText})${o ? ` | Optik: ${o.slice(0, 260)}` : ""}`
+    `${u.text ? ` | Story: ${u.text}` : ""} | Code-Nutzen ${k.nutzen} (${grundText})${o ? ` | Optik: ${o.slice(0, 300)}` : ""}`
   );
 }
 
