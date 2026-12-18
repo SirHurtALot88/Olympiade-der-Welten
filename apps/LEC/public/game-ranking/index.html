@@ -64,6 +64,7 @@ h3{font:700 16px/1.1 var(--disp);letter-spacing:.5px;text-transform:uppercase;ma
 .chip{background:var(--panel2);border:1px solid var(--line2);border-radius:999px;padding:4px 12px;cursor:pointer;font-size:13px;color:var(--mut)}
 .chip:hover{color:var(--ink)}
 .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#0a0d13;font-weight:650}
+.dd{position:relative}.dd>summary{list-style:none;cursor:pointer;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:5px 12px;font-size:13px;color:var(--mut);display:inline-flex;gap:8px;align-items:center}.dd>summary::-webkit-details-marker{display:none}.dd>summary::after{content:'▾';font-size:11px}.dd[open]>summary{color:var(--ink);border-color:var(--ink)}.dd>summary b{color:var(--gold);font-weight:650}.dd .ddbody{margin-top:6px;padding:10px;border:1px solid var(--line2);border-radius:8px;background:var(--panel2);max-height:260px;overflow:auto}.ddzeile{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}
 .filter{display:grid;gap:8px}.filter .chips .small{opacity:.65;margin-left:2px}.chip[aria-pressed="true"] .small{color:#0a0d13}
 select,input[type=search],textarea{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 10px}
 textarea{width:100%;min-height:70px;resize:vertical}
@@ -1130,6 +1131,9 @@ function sortiere(list,F){const key={tipp:o=>-tipp(o),hype:o=>-hypeVon(o),fit:o=
   return list.sort((a,b)=>{const x=key(a),y=key(b);return (typeof x==='string'?x.localeCompare(y,'de'):x-y)||fit(b).v-fit(a).v;});}
 
 const fchip=(ns,typ,k,v,t,on,tip)=>`<button class="chip" aria-pressed="${!!on}" data-act="${typ}" data-ns="${ns}" data-k="${k}" data-v="${esc(v)}"${tip?tipAttr(tip):''}>${t}</button>`;
+const ddOffen=new Set();
+document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('dd')){if(d.open)ddOffen.add(d.dataset.dd);else ddOffen.delete(d.dataset.dd);}},true);
+const dd=(key,label,tip,n,inner)=>`<details class="dd" data-dd="${key}"${ddOffen.has(key)?' open':''}><summary${tip?tipAttr(tip):''}>${label}${n?` <b>${n}</b>`:''}</summary><div class="ddbody"><div class="chips">${inner}</div></div></details>`;
 function filterLeiste(ns,basis){const F=state[ns],P=D.profil;
   const gl=basis.filter(o=>F.genre==='all'||o.genre===F.genre);
   const zaehl={};for(const o of gl)for(const t of tagsVon(o))zaehl[t]=(zaehl[t]||0)+1;
@@ -1141,9 +1145,11 @@ function filterLeiste(ns,basis){const F=state[ns],P=D.profil;
   return `<div class="filter">
     <div class="chips"><span class="l">Genre</span>${fchip(ns,'fset','genre','all','Alle',F.genre==='all')}${Object.entries(CFG.genres).map(([k,v])=>fchip(ns,'fset','genre',k,esc(v.name),F.genre===k)).join('')}</div>
     ${subs.length>1?`<div class="chips"><span class="l">Untergenre</span>${fchip(ns,'fset','sub','all','Alle',F.sub==='all')}${subs.map(k=>fchip(ns,'fset','sub',k,esc(SUBS[k].name),F.sub===k)).join('')}</div>`:''}
-    <div class="chips"><span class="l"${tipAttr('Nur Spiele mit diesem Merkmal. Merkmale kommen aus Steam-Tags und Claude-Einschätzungen.')}>Muss haben</span>${P.vorlieben.map(x=>fchip(ns,'ftog','mk',x.k,esc(x.name),F.mk.includes(x.k),`+${x.gewicht} bei „Passt zu Chris“`)).join('')}</div>
-    <div class="chips"><span class="l"${tipAttr('Spiele mit diesem Dealbreaker ausblenden.')}>Ohne</span>${P.dealbreaker.map(x=>fchip(ns,'ftog','ex',x.k,esc(x.name),F.ex.includes(x.k),`−${x.gewicht} bei „Passt zu Chris“`)).join('')}</div>
-    <div class="chips"><span class="l"${tipAttr('Steam-Tags, die in dieser Auswahl am häufigsten vorkommen. Mehrere wählen grenzt weiter ein.')}>Steam-Tags</span>${tags.map(t=>fchip(ns,'ftog','tags',t,esc(t)+(zaehl[t]?` <span class="small">${zaehl[t]}</span>`:''),F.tags.includes(t))).join('')}</div>
+    <div class="ddzeile">
+    ${dd(ns+'mk','Muss haben','Nur Spiele mit diesem Merkmal. Merkmale kommen aus Steam-Tags und Claude-Einschätzungen.',F.mk.length,P.vorlieben.map(x=>fchip(ns,'ftog','mk',x.k,esc(x.name),F.mk.includes(x.k),`+${x.gewicht} bei „Passt zu Chris“`)).join(''))}
+    ${dd(ns+'ex','Ohne','Spiele mit diesem Dealbreaker ausblenden.',F.ex.length,P.dealbreaker.map(x=>fchip(ns,'ftog','ex',x.k,esc(x.name),F.ex.includes(x.k),`−${x.gewicht} bei „Passt zu Chris“`)).join(''))}
+    ${dd(ns+'tags','Steam-Tags','Steam-Tags, die in dieser Auswahl am häufigsten vorkommen. Mehrere wählen grenzt weiter ein.',F.tags.length,tags.map(t=>fchip(ns,'ftog','tags',t,esc(t)+(zaehl[t]?` <span class="small">${zaehl[t]}</span>`:''),F.tags.includes(t))).join(''))}
+    </div>
     ${F.mk.length+F.tags.length>1?`<div class="chips"><span class="l">Auswahl</span>${fchip(ns,'fset','modus','alle','alle müssen passen',F.modus==='alle')}${fchip(ns,'fset','modus','eins','mindestens eins',F.modus==='eins')}</div>`:''}
     ${F.mk.length+F.ex.length+F.tags.length||F.genre!=='all'?`<div class="chips"><button class="btn sm" data-act="freset" data-ns="${ns}">Filter zurücksetzen</button></div>`:''}
   </div>`;}
@@ -1464,8 +1470,11 @@ async function koopZurueck(appid){state.koopEnt&&state.koopEnt.delete(appid);sta
 function koopObjAus(appid,e,g){const st=(g&&g.steam)||{};
   return fcObj({appid,name:g?gname(g):(e.name||('App '+appid)),tags:g?(st.steamTags||g.tags||[]):(e.tags||[]),positiv:st.positiv??e.positiv??0,negativ:st.negativ??e.negativ??0,bild:st.bild||e.bild||null,
     quellen:[g?'ranking':'manuell'],koop:'online',kommend:false,earlyAccess:false,controller:null,release:0,genauigkeit:'tag',eigenes:true});}
+/* Koop-Liste nur bei Spielen, die online im Koop spielbar sind (Chris 18.12.): eigene Koop-Angabe, Forecast-Daten oder Steam-Tags; wer schon auf der Liste steht, behält den Knopf zum Runternehmen. */
+function koopFaehig(g){const k=g.koop&&g.koop.modus;if(k==='online')return true;if(k==='lokal')return false;if(g.fc&&g.fc.koop==='online')return true;
+  return tagsVon(g).some(t=>/^(online )?co-op$/i.test(t));}
 function koopListeKnopf(g){const a=g.steam&&Number(g.steam.appid);if(!a)return '';if(DB&&!state.koopEnt)koopEntLaden();
-  const e=(state.koopEnt||new Map()).get(a),drin=!!e&&e.status==='vorgemerkt';
+  const e=(state.koopEnt||new Map()).get(a),drin=!!e&&e.status==='vorgemerkt';if(!drin&&!koopFaehig(g))return '';
   return `<button class="btn sm ${drin?'gold':''}" data-act="koopausranking" data-id="${esc(g.id)}"${tipAttr(drin?'Steht auf der Koop-Liste mit '+CFG.meta.koopPartner+'. Nochmal klicken nimmt es wieder runter.':'Auf die Koop-Liste für den nächsten Abend mit '+CFG.meta.koopPartner)}>${drin?'✓ Auf der Koop-Liste':'👥 Zur Koop-Liste'}</button>`;}
 function koopAusRanking(id){const g=game(id),a=g&&g.steam&&Number(g.steam.appid);if(!a)return;const e=(state.koopEnt||new Map()).get(a);
   if(e&&e.status==='vorgemerkt'){koopZurueck(a);toast(`<b>${esc(gname(g))}</b> von der Koop-Liste genommen.`);return;}
