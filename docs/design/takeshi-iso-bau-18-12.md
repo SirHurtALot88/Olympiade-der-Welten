@@ -30,3 +30,27 @@ Pool-Prinzip (jedes Hindernis verlangt andere Werte), drei Stationen zuerst (Mau
 | 5 | Anschluss: Stempel, Haken im Chassis, Wellen, HUD, Wertung, Abnahme-Skript, Fingerabdruck | Chassis (einzeilig), `lib/`, Tests |
 
 Jede Scheibe endet mit zwei bis vier Aufnahmen (1920 × 1080), Dateiliste und Abgleich gegen die Kontaktregeln der Spiel-Bibel.
+
+## Scheibe 1: gebaut (18.12.)
+
+**Gebaut (nur Anzeige, keine Wertung, kein Chassis-Eingriff):**
+- `arena-engine/63-10-takeshi-karteiblatt.js` (55 Zeilen): `TK_FAMILIEN` und `TK_HINDERNISSE` (O01 bis O12 genau nach Pool-Dokument Abschnitt 4: Familie, Werte in %, Spanne min/max, Rückfall allein, Text). Reine Daten. Wächter `tests/takeshi-karteiblatt.test.ts` (zwölf Einträge, Summe 100, nur Matrix-Attribute ohne Power/Spirit, Namen/Werte/Spannen gegen das Pool-Dokument).
+- `arena-engine/61-15-takeshi-iso-welt.js` (584 Zeilen): gemalter Boden (pro Pixel in kleiner Auflösung, hochskaliert ohne Glättung: Weg, Stationsfelder, Kantensteine, Wald-Auslauf), Start mit vier Wellenboxen und Tor „START“, Weg, Mauerfeld mit Mauer, Seil, Podesten, Zuschauerrand, Ziel mit Tor „ZIEL“, Zielband (reißt), Ziellinie, Waldkulisse, Regie-Kamera, acht echte Läufer aus SQUAD/OPP (je vier), 8 Richtungen, Ring und Kürzel, Einblender (Text mit Familie aus dem Karteiblatt), Staub. Beide Module in `hash-aus`; kein `rr()`, nichts am Läuferobjekt (nur Modulvariablen).
+- Hebel `window.__arena.tkIsoVorschau({t, kamera, saat})` in `sondenTkIso()` (Modul 61-15), in `90-03` mit genau einer Zeile `...sondenTkIso(),` eingemischt; Eintrag in `tests/fixtures/arena-sonden-schluessel.json` (375) und `SONDEN_JE_DISZIPLIN`.
+- `scripts/aufnahme-takeshi-iso.mjs`: statischer Server, Chromium, `flock /tmp/oly-aufnahme.lock`.
+
+**Aufruf:** `tkIsoVorschau({t:7.2, kamera:"regie", saat:1})`. `t` in Sekunden der Schleife (20 s), `kamera` = `"regie"` (Standard, folgt den Ereignissen), `"start"`, `"mauer"`, `"ziel"`, `"totale"`, `"nah"`, `"kontakt"` oder `{gx,gy,T,h}` (Weltmitte in m, Pixel je Rautenbreite, Fokushöhe). Antwort `{ok,bereit,t,kamera,schleife,tReiss,ereignis,laeufer[],leinwand}`. **`bereit` ist anfangs false** (Bilder und Figuren laden nach): so lange erneut aufrufen. Gezeichnet wird deterministisch aus `t` auf `#cv`.
+
+**Aufnahmerezept:** `flock /tmp/oly-aufnahme.lock node scripts/aufnahme-takeshi-iso.mjs --skala=2` (Optionen `--nur=<name> --t= --kamera= --saat= --viewport= --ausgabe=`). Ausgabe `/mnt/project-files/disziplin-bau/takeshi/s1/` (01 Start, 02 Wegstrecke, 03 Totale, 04 Mauer-Räuberleiter, 05 Mauer-Seil, 06 Mauer nah, 07 Ziel, `bericht.json`).
+
+**Fallen:**
+- Die Spielschleife (`loop()` → `draw()`) übermalt `#cv` jedes Bild. Für Standbilder `requestAnimationFrame` von außen anhalten (Init-Skript, Flag `__rafStopp`, erst nach `setDisc("takeshis-castle")` und Klick auf `#t2` setzen) und das Bild über `cv.toDataURL` holen, sonst liegen HTML-Rahmen im Bild. Elementaufnahme von `#cv` scheitert ohne den Klick („not visible“).
+- Leinwand in `battle-mode.html` bei 1920×1080 nur 938×356 CSS-Pixel: `--skala=2` für scharfe Bilder; sie ist logisch 1240×470.
+- `sondenTkIso` muss im Code genau zweimal vorkommen (Deklaration mit Kopfzeile `  function sondenTkIso(){ return {` und 90-03); Kommentarzeilen mit `//` zählen nicht.
+- **Mauerachse:** `mauer.png` läuft entlang gx (links oben nach rechts unten), nicht „links unten nach rechts oben“. Torbögen (`bogen`, `zielband`) spannen über gy, die Läufer queren entlang +gx, daher keine Spiegelung. Die Mauer ist aus Scheiben zusammengesetzt (Turm links, Mittelstück zweimal, Turm rechts, 15,9 m), weil das Einzelbild nur etwa 4 m Mittelstück hat. Zinnentakt 13 px.
+- Schleife ist 20 s (nicht 14 s): kürzer drängt drei Räuberleiter-Paare und das Seil auf 6 m Mauer. Nicht alle acht Läufer erreichen das Ziel innerhalb der Schleife.
+- Figurenhöhe aus dem Standardkader schwankt (Golem, Echse); `groesse` wird nicht gesetzt.
+- `/favicon.ico` liefert 404 (alt, nicht von dieser Scheibe).
+- `node scripts/engine-zerlegen.mjs` nie aufrufen; Engine nur über Module und `engine-zusammensetzen.mjs`.
+
+**Offen:** Tribünenbilder wirken grobkörnig; Namenskürzel überlappen in Gruppen (Wellenboxen, Mauerfuß); Gabelung und Takt (Scheibe 2); keine Mechanik, keine Zeit/Wertung (Scheibe 3); kein Chassis-Haken, keine Verbindung zur Regie des Kerns, kein echtes „Bild = Wertung“ (Scheibe 5). Aufnahmen bei 2560×1440 noch nicht gemacht.
