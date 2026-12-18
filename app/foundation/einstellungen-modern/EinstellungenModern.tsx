@@ -30,7 +30,7 @@ import { withRoomContextBody } from "@/lib/room/foundation-room-context-client";
 import { formatRoomWriteErrorCode } from "@/lib/room/parse-room-write-context";
 
 import { AgentenZugangKarte } from "./AgentenZugangKarte";
-import { LEAGUE_SIZE } from "@/lib/season/league-split";
+import { ligaGroesseFuer } from "@/lib/season/league-split";
 import "./einstellungen-modern.css";
 
 /** Die Seite liest ihre Daten und Handler aus dem Render-Scope der Shell (lose typisiert, wie alle Seiten im Router-Body). */
@@ -336,7 +336,7 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
           </div>
           {[
             ["Spielmodus", "Beim Anlegen gewählt, danach fest.", formatFoundationSaveModeLabel(meta?.saveMode ?? resolveFoundationSaveMode(activeSaveSummary ?? { saveId: activeSaveId }))],
-            ["Liga-Aufteilung", `Zwei Ligen zu je ${LEAGUE_SIZE} Teams, Auf- und Abstieg am Saisonende.`, `2 × ${LEAGUE_SIZE}`],
+            ["Liga-Aufteilung", `Zwei Ligen zu je ${ligaGroesseFuer(gs)} Teams, Auf- und Abstieg am Saisonende.`, `2 × ${ligaGroesseFuer(gs)}`],
             ["Sitze am Tisch", "Beim Anlegen festgelegt, Delegation jederzeit änderbar.", `${menschTeams.size} ${menschTeams.size === 1 ? "Mensch" : "Menschen"}`],
             ["Sandbox / Testsave", "Markiert den Spielstand als Test; er liegt unter „Tests und Sandbox“.", String(meta?.scenarioType ?? "").startsWith("sandbox") ? "ja" : "nein"],
             ["Test-Schreibzugriffe", "Diagnose-Werkzeuge dürfen in diesen Spielstand schreiben. Nur für Testsaves.", meta?.allowTestWrites ? "erlaubt" : "gesperrt"],

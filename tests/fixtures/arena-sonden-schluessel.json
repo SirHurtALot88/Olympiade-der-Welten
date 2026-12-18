@@ -1,6 +1,6 @@
 {
   "_hinweis": "Schluessel von window.__arena (Arena-Engine), alphabetisch. Stand vor dem Umzug der Sonden in die Disziplin-Module (Phase 2 Schritt 3, 06.12.). Waechter: tests/arena-sonden-schluessel.test.ts. Wer absichtlich eine Sonde hinzufuegt oder entfernt, traegt sie hier nach. Ergaenzt 18.12. (Anschluss B1 der Grossen Staffel): staffelGrossAnzeigeStand, staffelGrossAnzeigeErgebnis (sondenStaffelGross in 84-03).",
-  "anzahl": 384,
+  "anzahl": 386,
   "schluessel": [
     "anpfiffCountdown",
     "anpfiffRitual",
@@ -310,6 +310,7 @@
     "tdmGefechtSonde",
     "tdmHindernis",
     "tdmHindernisStand",
+    "tdmKnaeuel",
     "tdmKoerper",
     "tdmKoerperFriere",
     "tdmKoerperStand",
@@ -376,6 +377,7 @@
     "zfIsoProbe",
     "zfIsoWelt",
     "zfProbe",
+    "zfProfil",
     "zfRelief",
     "zfSchiri",
     "zfSeite",

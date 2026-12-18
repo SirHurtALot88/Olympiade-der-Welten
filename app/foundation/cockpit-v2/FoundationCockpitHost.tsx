@@ -356,7 +356,7 @@ export default function FoundationCockpitHost(props: FoundationCockpitHostProps)
         message: "Prisma/Supabase ist hier nur Referenz. Apply-Aktionen bleiben gesperrt.",
       };
     }
-    if (gameState.teams.length === 32) {
+    if (gameState.teams.length === 32 || gameState.teams.length === 40) {
       return {
         status: "ready" as const,
         message: "Lokaler Testspielstand ist aktiv und vollständig geladen.",
@@ -364,7 +364,7 @@ export default function FoundationCockpitHost(props: FoundationCockpitHostProps)
     }
     return {
       status: "warning" as const,
-      message: "Der lokale Save ist geladen, aber die Teamanzahl weicht vom 32-Team-Contract ab.",
+      message: "Der lokale Save ist geladen, aber die Teamanzahl weicht vom 32- bzw. 40-Team-Contract ab.",
     };
   }, [gameState.teams.length, readMeta.source]);
 
@@ -385,7 +385,7 @@ export default function FoundationCockpitHost(props: FoundationCockpitHostProps)
     }
 
     if (
-      totalTeams === 32 &&
+      (totalTeams === 32 || totalTeams === 40) &&
       zeroPointTeams === totalTeams &&
       budgetAlignedTeams === totalTeams &&
       !hasTransfers &&

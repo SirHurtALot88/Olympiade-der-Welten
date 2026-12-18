@@ -28,7 +28,7 @@ import {
 import { feierBesitzerFuerTeam, hatFeierGesehen } from "@/lib/feier/feier-gesehen";
 import type { ErinnerungsFoto } from "@/lib/feier/feier-typen";
 import { resolveOwnerDisplayLabel } from "@/lib/foundation/team-control-settings";
-import { LEAGUE_SIZE, RELEGATION_COUNT } from "@/lib/season/league-split";
+import { RELEGATION_COUNT, ligaGroesseFuer } from "@/lib/season/league-split";
 import { sortiereZeilen, type SortRichtung, type SortWert } from "@/lib/ui/tabellen-sortierung";
 
 import "./saisonende-feier.css";
@@ -488,7 +488,7 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
         <Tafel cols={cols} rows={rows} sort={zs} onSort={onSort} klasse={(t) => `${t.teamId === viewerTeamId ? "sfe-ich" : ""}`} />
         <div className="sfe-tfuss">
           <span><b className="sfe-g0">★</b> Meister</span>
-          {l === 2 ? <span><b className="sfe-plus">▲</b> Platz 1 bis {RELEGATION_COUNT} steigen auf</span> : <span><b className="sfe-minus">▼</b> Platz {LEAGUE_SIZE - RELEGATION_COUNT + 1} bis {LEAGUE_SIZE} steigen ab</span>}
+          {l === 2 ? <span><b className="sfe-plus">▲</b> Platz 1 bis {RELEGATION_COUNT} steigen auf</span> : <span><b className="sfe-minus">▼</b> Platz {ligaGroesseFuer(gameState) - RELEGATION_COUNT + 1} bis {ligaGroesseFuer(gameState)} steigen ab</span>}
           <span className="sfe-sp" />
           <span>± = Plätze gegen den Start</span>
         </div>
@@ -522,7 +522,7 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
     { k: "s", t: "Silber", w: "calc(2.9 * var(--spu))", r: true, wert: (x) => x.m[1], html: (x) => <b className="sfe-t sfe-g1" style={{ opacity: x.m[1] ? 1 : 0.28 }}>{x.m[1]}</b> },
     { k: "b", t: "Bronze", w: "calc(2.9 * var(--spu))", r: true, wert: (x) => x.m[2], html: (x) => <b className="sfe-t sfe-g2" style={{ opacity: x.m[2] ? 1 : 0.28 }}>{x.m[2]}</b> },
   ];
-  const medBegrenzt = medRows.slice().sort((a, b) => (a.t.rank ?? 99) - (b.t.rank ?? 99)).slice(0, LEAGUE_SIZE);
+  const medBegrenzt = medRows.slice().sort((a, b) => (a.t.rank ?? 99) - (b.t.rank ?? 99)).slice(0, ligaGroesseFuer(gameState));
 
   const neueSaison = gameState.season.id !== feier.seasonId;
   const fazit = mein
@@ -557,7 +557,7 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
               {feier.auszeichnungen.map(awardZeile)}
             </div>
             <div className="sfe-pan">
-              <div className="sfe-pk"><h2>Auf- und Absteiger</h2><span className="sfe-sp" /><small className="sfe-u">Liga-Format 2 × 16</small></div>
+              <div className="sfe-pk"><h2>Auf- und Absteiger</h2><span className="sfe-sp" /><small className="sfe-u">Liga-Format 2 × {ligaGroesseFuer(gameState)}</small></div>
               <div className="sfe-aa">
                 {([["auf", "▲ Steigen auf in Liga 1", "sfe-plus", feier.aufsteiger], ["ab", "▼ Steigen ab in Liga 2", "sfe-minus", feier.absteiger]] as const).map(([k, titel, farbe, ids]) => (
                   <div key={k}>

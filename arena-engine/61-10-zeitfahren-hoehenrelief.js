@@ -21,7 +21,19 @@
   const ZFR_LINIE=ZFR_PXM;                            // Abstand der Hoehenlinien (Bildpunkte)
   const ZFR_TIEFE_F=64;                          // Tiefenbild: gx+gy mal 64 (Int16)
   const ZFR_SOCKEL=-170;                         // Unterkante der Felswand am Weltrand (fest: der Sockel der Insel ist eben)
-  const ZFR_PROFIL_EXTRA=80;                     // so viel hoeher als bisher ist der Profilstreifen in der Iso-Sicht (Karte und Kopf ruecken mit)
+  // HUD-Runde 1 (18.12., Punkt 5): das Hoehenprofil nahm fast ein Fuenftel der Flaeche (EXTRA 80) und verdeckte Figuren. Standard jetzt „klein“ (EXTRA 12), per HUD-Knopf „zu“
+  // (nur ein duenner Streifen mit den Laeufern, EXTRA -6); der Zustand wird gemerkt. Karte und Kopf ruecken mit (61-09 liest ZFR_PROFIL_EXTRA bei jedem Bild). Nur Anzeige.
+  const ZFR_PROFIL_SPEICHER="oly.arena.zf-profil";
+  let zfProfilModus="klein";
+  try{ if(typeof localStorage!=="undefined"&&localStorage.getItem(ZFR_PROFIL_SPEICHER)==="zu")zfProfilModus="zu"; }catch(e){}
+  let ZFR_PROFIL_EXTRA=zfProfilModus==="zu"?-6:12;
+  function zfProfilSetzen(m){
+    if(m==="klein"||m==="zu"){
+      zfProfilModus=m; ZFR_PROFIL_EXTRA=m==="zu"?-6:12;
+      try{ if(typeof localStorage!=="undefined")localStorage.setItem(ZFR_PROFIL_SPEICHER,m); }catch(e){}
+    }
+    return zfProfilModus;
+  }
   const ZFR_RAND=0.9;                            // so viel (in gx+gy) darf Gelaende naeher liegen, ohne zu verdecken
   const ZFR_TON={hoellenschlund:[214,168,150],frostpass:[238,246,255],wuestenpfad:[244,222,170],moorwald:[168,190,150]};   // Farbe der Gipfel je Gebiet (Mischung nach Hoehe)
   const ZFR_TAL={hoellenschlund:[26,8,10],frostpass:[8,18,34],wuestenpfad:[44,20,10],moorwald:[8,20,12]};   // Farbe der Taeler

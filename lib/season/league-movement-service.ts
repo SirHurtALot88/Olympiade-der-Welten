@@ -28,7 +28,7 @@
  */
 import type { GameState, LeagueMovementLogRecord, Team } from "@/lib/data/olyDataTypes";
 import { randomUUID } from "@/lib/utils/random-id";
-import { LEAGUE_SIZE, RELEGATION_COUNT, getLeagueTeamIds, isLeagueSplitActive, type LeagueTier } from "@/lib/season/league-split";
+import { RELEGATION_COUNT, getLeagueTeamIds, isLeagueSplitActive, ligaGroesseFuerTeamAnzahl, teamAnzahlFuer, type LeagueTier } from "@/lib/season/league-split";
 import { resolveProjectedRankWithTiePolicy, type StandingsTieBreakItem } from "@/lib/standings/standings-tiebreaker-policy";
 
 export type LeagueMovementTeamChange = {
@@ -104,8 +104,9 @@ export function computeLeagueMovement(gameState: GameState): LeagueMovementResul
   const liga1 = buildTierRankedTeams(gameState, "liga1");
   const liga2 = buildTierRankedTeams(gameState, "liga2");
 
-  if (liga1.length !== LEAGUE_SIZE) warnings.push(`liga1_team_count_unerwartet:${liga1.length}`);
-  if (liga2.length !== LEAGUE_SIZE) warnings.push(`liga2_team_count_unerwartet:${liga2.length}`);
+  const erwarteteLigaGroesse = ligaGroesseFuerTeamAnzahl(teamAnzahlFuer(gameState));
+  if (liga1.length !== erwarteteLigaGroesse) warnings.push(`liga1_team_count_unerwartet:${liga1.length}`);
+  if (liga2.length !== erwarteteLigaGroesse) warnings.push(`liga2_team_count_unerwartet:${liga2.length}`);
 
   // Geklemmt auf die tatsächliche Ligagröße — eine (im Spiel heute nicht vorgesehene) verkleinerte
   // Liga bekäme sonst mehr Auf-/Absteiger als sie Plätze hat.
