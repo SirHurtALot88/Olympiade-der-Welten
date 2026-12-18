@@ -4815,6 +4815,13 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /**
+   * KI_DRAFT_CLAUDE-Hinweis (18.12., lib/draft/claude-draft.ts): der Monatsdeckel der Claude-Draftwahl ist erreicht; die KI-Teams draften
+   * bis zum naechsten Monat mit der Code-KI. Das Postfach der Menschen zeigt es einmal je Monat (`inbox-ki-draft-claude.ts`).
+   */
+  kiDraftClaudeHinweis?: { art: "deckel"; monat: string; ausgegebenUsd: number; deckelUsd: number; gesetztAm: string } | null;
+  /** KI_DRAFT_CLAUDE (18.12., lib/resolve/ki-draft-claude.ts): Wechselliste der laufenden Saison; Standard alt (aus). */
+  kiDraftClaude?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** STAFFEL_FORMAT (18.12., lib/resolve/staffel-format.ts): Wechselliste der laufenden Saison; "gross" = ein Rennen je Liga mit 16 Teams, Standard "alt". */
   staffelFormat?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "gross" }> } | null;
   /** PUSTE_REGEL (18.12., lib/resolve/puste-regel.ts): Wechselliste der laufenden Saison; Standard alt (aus), Schalter OLY_PUSTE. */
