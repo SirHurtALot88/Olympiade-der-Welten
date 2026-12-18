@@ -46,7 +46,7 @@ import { SPIELTAGS_TOPSPIELER_LIMIT } from "@/lib/foundation/discipline-stage/di
 import DisciplineStageTopPlayers, { type DisciplineStageTopPlayer } from "@/app/foundation/discipline-stage/DisciplineStageTopPlayers";
 import { getRankToPointsValue, resolveDisciplinePlayerCount } from "@/lib/resolve/rank-to-points";
 import { getLeagueOf } from "@/lib/season/league-split";
-import { istDuellWertung } from "@/lib/resolve/battle-mode-pps-duell";
+import { baueFixtureIndex, findeSpieltagsFixtures, istDuellWertung } from "@/lib/resolve/battle-mode-pps-duell";
 import { ermittleSpielerHoehe } from "@/lib/player-generator/provisional-height";
 import DisciplineStageNativeArena, { type StagePrimitive, type StageMotif, type StageEnv, type StageLiveResultsByTeam } from "@/app/foundation/discipline-stage/arena/DisciplineStageNativeArena";
 import type { DisciplineStageDrawerTarget } from "@/app/foundation/discipline-stage/DisciplineStageDrawer";
@@ -140,6 +140,7 @@ import ArenaWechsel from "@/app/foundation/battle-arena/ArenaWechsel";
 import ArenaVollflaecheBuehne from "@/app/foundation/battle-arena/ArenaVollflaecheBuehne";
 import ArenaRegieleiste from "@/app/foundation/battle-arena/ArenaRegieleiste";
 import ArenaBrueckeAnsicht from "@/app/foundation/battle-arena/ArenaBrueckeAnsicht";
+import { ArenaVorlaufVorstellung } from "@/app/foundation/battle-arena/ArenaVorlaufVorstellung";
 import { SpielendeWeiterKnopf } from "@/app/foundation/battle-arena/ArenaSpielende";
 import { isBattleModeSave } from "@/lib/season/game-mode";
 import { mutatorTexte } from "@/lib/battle/mutator-texte";
@@ -1562,6 +1563,19 @@ export default function DisciplineStageArena({
     const sekunden = Math.max(0, Math.round(f.laufendSeitMs / 1000));
     return `Arena wird vorbereitet … ${name} ${nummer}/${f.geplant.length} (${sekunden} s)`;
   }, [arenaVorlaufFortschritt, disciplines]);
+  // Für die Duell-Aufstellung, die statt des Hinweiskastens steht (18.12.): Anteil der fertigen Disziplinen und ein kurzer Knopf-Text.
+  const arenaVorlaufAnteil = useMemo(() => {
+    const f = arenaVorlaufFortschritt;
+    if (!f || f.geplant.length === 0) return null;
+    return Math.min(1, f.fertig.length / f.geplant.length);
+  }, [arenaVorlaufFortschritt]);
+  const arenaVorlaufKurzText = useMemo(() => {
+    const f = arenaVorlaufFortschritt;
+    if (!f || f.geplant.length === 0) return null;
+    const aktuell = f.geplant.find((d) => !f.fertig.includes(d)) ?? f.geplant[f.geplant.length - 1];
+    const name = disciplines.find((d) => d.id === aktuell)?.name ?? aktuell;
+    return `${name} ${Math.min(f.geplant.length, f.fertig.length + 1)}/${f.geplant.length}`;
+  }, [arenaVorlaufFortschritt, disciplines]);
 
   // Die 2 aktiven Mutatoren dieser Disziplin (disziplin-weit gleich) — für die
   // Anzeige „welche beiden es sind". Aus den mutatorSlots eines beliebigen Teams.
@@ -2202,12 +2216,17 @@ export default function DisciplineStageArena({
    * Ausgang „Einsatzliste öffnen", was genügte, solange sie nur bei Blockaden erschien.
    */
   const preMatchdayReady = !arenaStartBlockedByLineups;
+  // „VOR DEM ANPFIFF“ ENTFÄLLT (Chris 18.12.: „der Screen ist überflüssig“): ist die ganze Liga bereit, geht es nach der Abgabe
+  // direkt in die Arena (dort steht sofort die Duell-Aufstellung, die Arena lädt dahinter). Die Tafel bleibt nur, wo sie etwas
+  // aufhält oder warnt: solange Teams noch nicht bereit sind (Warten auf die Liga) und vor dem Spieltag, der die Kaufphase schließt.
+  const preMatchdayNoetig = arenaStartBlockedByLineups || kaufphaseSchliesstMitDiesemSpieltag != null;
   const showPreMatchday =
     mode === "real" &&
     !devMode &&
     !preMatchdayDismissed &&
     !matchdayHasBookedResult &&
-    endedDisciplineIds.size === 0;
+    endedDisciplineIds.size === 0 &&
+    preMatchdayNoetig;
 
   // Fehler O5 (13.12.): die Vorspiel-Tafel meldet ihren Weg nach vorn als Aktion des Taktgebers („Weiter: Arena starten“),
   // sonst zielte der Knopf auf die Arena-Seite, auf der man schon steht, und tat nichts. Nur wenn die Tafel offen und der
@@ -2968,6 +2987,14 @@ export default function DisciplineStageArena({
     : null;
   const istSpieltagsDisziplin =
     matchdaySides.d1?.disciplineId === disciplineId || matchdaySides.d2?.disciplineId === disciplineId;
+  // Duell-Gegner aus dem Spielplan, solange der Vorlauf rechnet (nur Duelle; Vierergruppen bleiben beim Hinweiskasten).
+  const vorlaufDuellGegnerId = useMemo(() => {
+    if (battleOhneMotorGrund !== "vorlauf" || !istSpieltagsDisziplin || !ownTeamId || !matchdayId) return null;
+    if (battleWertungsZeilen?.art !== "duell") return null;
+    const fixture = baueFixtureIndex(findeSpieltagsFixtures(gameState, matchdayId)).get(ownTeamId) ?? null;
+    if (!fixture) return null;
+    return fixture.homeTeamId === ownTeamId ? fixture.awayTeamId : fixture.homeTeamId;
+  }, [battleOhneMotorGrund, istSpieltagsDisziplin, ownTeamId, matchdayId, battleWertungsZeilen, gameState]);
   const brueckenZeilen = useMemo(
     () => preview?.disciplinePreviews.find((eintrag) => eintrag.disciplineId === disciplineId)?.teamResults ?? null,
     [preview, disciplineId],
@@ -3629,6 +3656,30 @@ export default function DisciplineStageArena({
               ) : null}
             </div>
           ) : null}
+        </div>
+      ) : battleModusArena && battleOhneMotorGrund === "vorlauf" && vorlaufDuellGegnerId && ownTeamId ? (
+        /* DUELL-AUFSTELLUNG STATT HINWEISKASTEN (18.12., Chris: „der Screen ist überflüssig“): während der Vorlauf rechnet, steht
+           schon die Aufstellung Slot gegen Slot; „Zur Arena“ ist ein Fortschrittsbalken, bis der Vorlauf durch ist. */
+        <div data-testid="arena-vorlauf-vorstellung" data-grund="vorlauf" style={{ marginBottom: 14 }}>
+          <ArenaVollflaecheBuehne
+            ohneMotor
+            istSpieltag={istSpieltagsDisziplin}
+            spielKennung={`${matchdayId ?? ""}|${disciplineId}`}
+            titel={arenaRegie ? <ArenaRegieleiste regie={arenaRegie} aktuellerTitel={model.disciplineName} /> : <>Battle Arena · {model.disciplineName}</>}
+            paarung={`${ownTeam?.name ?? ownTeamId} gegen ${gameState?.teams?.find((team) => team.teamId === vorlaufDuellGegnerId)?.name ?? vorlaufDuellGegnerId}`}
+          >
+            <ArenaVorlaufVorstellung
+              gameState={gameState}
+              saveId={saveId}
+              ownTeamId={ownTeamId}
+              disciplineId={disciplineId}
+              disziplinName={model.disciplineName}
+              disziplinNr={matchdaySides.d1?.disciplineId === disciplineId ? 1 : matchdaySides.d2?.disciplineId === disciplineId ? 2 : 1}
+              disziplinAnzahl={matchdayDisciplineOptions.length || 1}
+              ladeAnteil={arenaVorlaufAnteil}
+              ladeText={arenaVorlaufKurzText}
+            />
+          </ArenaVollflaecheBuehne>
         </div>
       ) : battleModusArena && battleOhneMotorGrund === "bruecke" && ownTeamId && brueckenZeilen ? (
         /* OHNE MOTOR-SPIEL IM NEUEN HUD-RAHMEN (16.12.): dieselbe Vollflaeche, Regieleiste und Anzeigetafel wie bei den Spielen mit
