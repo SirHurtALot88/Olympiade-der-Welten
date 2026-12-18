@@ -68293,94 +68293,29 @@ button.foundation-team-portrait-card {
 }
 
 /* --- Changelog-Reiter (unterster Reiter, Nur-Lese-Ansicht) ------------------
-   Ruhig und lesbar: eine Karte pro Tag, ein Eintrag pro Aenderung. Die Seite
-   steht als Kicker ueber dem Satz, die PR-Nummer als dezenter Beleg rechts —
-   mehr Entwickler-Verweis bekommt die Oberflaeche absichtlich nicht.
-
-   Die Eintraege eines Tages stehen NEBENEINANDER statt untereinander: ein Tag
-   bringt schnell ein halbes Dutzend Zeilen, und als eine schmale Spalte liess
-   das den halben Bildschirm leer. Das Raster fuellt die Breite, deckelt die
-   Spalte aber bei ~460px — laengere Zeilen liest niemand mehr angenehm. */
+   Neuer Stil (Chris, 18.12.): kompakte Kacheln, hoechstens zwei Ebenen (Abschnitt
+   nach Gewichtung, dann Kachel). Die Version ist ein Filter in der Kopfzeile.
+   Eine Kachel zeigt Seite, Tag, Titel und zwei Zeilen Text; der ganze Satz kommt
+   per Klick (is-offen) und als Hover-Hinweis. Die PR-Nummer sitzt klein unten. */
 .is-new-look .nl-changelog {
   display: flex;
   flex-direction: column;
-  gap: var(--nl-s4);
-  /* Bewusst OHNE eigenen max-width: die Breite kommt vom Shell (Standard/Breit/
-     Cinema, siehe data-view-width weiter unten). Ein fester Deckel hier haette
-     genau den Fehler wiederholt, den die Cinema-Regeln aufraeumen mussten —
-     die Ansicht bliebe schmal, egal wie breit der Nutzer den Shell stellt. */
+  gap: var(--nl-s3);
+  /* Bewusst OHNE eigenen max-width: die Breite kommt vom Shell. */
 }
 
 .is-new-look .nl-changelog-kopf {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--nl-s4);
 }
 
-/* Aeussere Gliederung nach Version, sobald Eintraege eine Versionsangabe tragen. Eintraege ohne
-   Version bekommen dieselbe Struktur unter einer neutralen Sammelueberschrift — sie verschwinden
-   nicht, sie werden nur ehrlich als "nicht zugeordnet" markiert. */
-.is-new-look .nl-changelog-version {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s3);
-}
-
-.is-new-look .nl-changelog-version-heading {
-  margin: 0;
-  font-size: var(--nl-fs-sm);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--nl-mut-2);
-}
-
-/* W6 (Befund 2): nur die neueste Version steht offen, aeltere liegen hinter "Anzeigen" —
-   Kopfzeile aus Ueberschrift + Schalter statt einer reinen Textzeile. */
-.is-new-look .nl-changelog-version-kopf {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--nl-s3);
-}
-
-.is-new-look .nl-changelog-version-toggle {
-  font: inherit;
-  font-size: var(--nl-fs-xs);
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: var(--nl-r-pill, 999px);
-  border: 1px solid var(--nl-line-2, var(--nl-line));
-  background: var(--nl-panel-2);
-  color: var(--nl-mut);
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.is-new-look .nl-changelog-version-toggle:hover {
-  color: var(--nl-ink);
-  border: 1px solid var(--nl-accent);
-}
-
-.is-new-look .nl-changelog-version.is-eingeklappt {
-  gap: 0;
-}
-
-.is-new-look .nl-changelog-version-collapsed-hint {
-  margin: 0;
-  font-size: var(--nl-fs-xs);
-  color: var(--nl-mut);
-}
-
-/* Sprungleiste im Kopf: springt zu einer Version UND klappt sie dabei auf — die offene
-   Version ist als Chip erkennbar hervorgehoben (Akzent-Fuellung, KEIN roher Akzent-Text). */
 .is-new-look .nl-changelog-sprungleiste {
   display: flex;
   flex-wrap: wrap;
   gap: var(--nl-s2);
-  width: 100%;
 }
 
 .is-new-look .nl-changelog-sprung-chip {
@@ -68417,14 +68352,6 @@ button.foundation-team-portrait-card {
   background: color-mix(in srgb, currentColor 18%, transparent);
 }
 
-.is-new-look .nl-changelog-intro {
-  margin: 0;
-  color: var(--nl-mut);
-  line-height: 1.5;
-  /* Der Fliesstext bleibt schmal, auch wenn die Karte breit ist. */
-  max-width: 62ch;
-}
-
 .is-new-look .nl-changelog-kennzahlen {
   display: flex;
   margin: 0;
@@ -68448,98 +68375,39 @@ button.foundation-team-portrait-card {
 .is-new-look .nl-changelog-kennzahl dd {
   margin: 0;
   font-family: var(--nl-display);
-  font-size: var(--nl-fs-xl);
+  font-size: var(--nl-fs-lg, var(--nl-fs-xl));
   color: var(--nl-ink);
   white-space: nowrap;
 }
 
-.is-new-look .nl-changelog-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  /* auto-FIT, nicht auto-fill: seit der Gliederung nach Gewicht und Version enthalten viele
-     Tageskarten nur noch einen einzigen Eintrag. `auto-fill` haette daneben zwei leere Spalten
-     stehen lassen — also genau die leere Flaeche, gegen die dieses Raster gebaut wurde. `auto-fit`
-     klappt ungenutzte Spuren zusammen, der einzelne Eintrag nimmt die Breite ein. */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
-  gap: var(--nl-s3);
-}
-
-/* Als Kachel statt als Zeile mit Trennstrich: im Raster haetten Unterkanten
-   quer durch die Spalten gezogen, ohne etwas zu trennen. */
-.is-new-look .nl-changelog-item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s2);
-  padding: var(--nl-s3);
-  border: 1px solid var(--nl-line);
-  border-radius: var(--nl-r-sm);
-  background: var(--nl-panel-2);
-}
-
-.is-new-look .nl-changelog-item-head {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--nl-s2);
-}
-
-.is-new-look .nl-changelog-seite {
-  font-size: var(--nl-fs-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--nl-mut-2);
-}
-
-.is-new-look .nl-changelog-pr {
-  margin-left: auto;
-  font-size: var(--nl-fs-xs);
-  color: var(--nl-mut-2);
-  white-space: nowrap;
-}
-
-.is-new-look .nl-changelog-text {
-  margin: 0;
-  color: var(--nl-ink);
-  line-height: 1.55;
-  /* Greift nur, wenn die Kachel breit ist (einzelner Eintrag eines Tages, Cinema): in einer
-     360px-Spalte ist die Spalte ohnehin schmaler. Verhindert Zeilen ueber die volle Shell-Breite,
-     die niemand mehr angenehm liest. */
-  max-width: 90ch;
-}
-
-/* Die Gewichtungs-Abschnitte: das Grosse zuerst, deutlich abgesetzt. Jede Stufe traegt eine
-   eigene Kantenfarbe, damit man beim Scrollen SIEHT, in welcher Liga man sich bewegt —
-   Semantik-Tokens statt Accent, wie bei den uebrigen Statusfarben. */
+/* Abschnitt = Gewichtung. Kopf als Kante in der Stufenfarbe, Erklaerung nur im Hover. */
 .is-new-look .nl-changelog-abschnitt {
   display: flex;
   flex-direction: column;
-  gap: var(--nl-s3);
+  gap: var(--nl-s2);
 }
 
 .is-new-look .nl-changelog-abschnitt-kopf {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: baseline;
+  gap: var(--nl-s2);
   padding-left: var(--nl-s3);
   border-left: 3px solid var(--nl-gewicht-farbe, var(--nl-mut-2));
-  margin-top: var(--nl-s2);
+  cursor: help;
 }
 
 .is-new-look .nl-changelog-abschnitt-titel {
   margin: 0;
-  font-size: var(--nl-fs-md, 1rem);
+  font-size: var(--nl-fs-xl);
   font-weight: 800;
   letter-spacing: 0.02em;
   color: var(--nl-ink);
 }
 
-.is-new-look .nl-changelog-abschnitt-erklaerung {
-  margin: 0;
+.is-new-look .nl-changelog-abschnitt-anzahl {
   font-size: var(--nl-fs-xs);
-  color: var(--nl-mut);
+  font-weight: 700;
+  color: var(--nl-mut-2);
 }
 
 .is-new-look .nl-changelog-abschnitt[data-gewicht="grundlegend"] {
@@ -68556,6 +68424,123 @@ button.foundation-team-portrait-card {
 
 .is-new-look .nl-changelog-abschnitt[data-gewicht="feinschliff"] {
   --nl-gewicht-farbe: var(--nl-mut-2);
+}
+
+.is-new-look .nl-changelog-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: var(--nl-s2);
+  align-items: start;
+}
+
+.is-new-look .nl-changelog-kachel {
+  position: relative;
+  border: 1px solid var(--nl-line);
+  border-top: 2px solid var(--nl-gewicht-farbe, var(--nl-line));
+  border-radius: var(--nl-r-sm);
+  background: var(--nl-panel-2);
+}
+
+.is-new-look .nl-changelog-kachel:hover,
+.is-new-look .nl-changelog-kachel.is-offen {
+  border-color: var(--nl-gewicht-farbe, var(--nl-accent));
+}
+
+.is-new-look .nl-changelog-kachel-knopf {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: var(--nl-s3) var(--nl-s3) 26px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.is-new-look .nl-changelog-kachel-kopf {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--nl-s2);
+}
+
+.is-new-look .nl-changelog-seite {
+  font-size: var(--nl-fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--nl-mut-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.is-new-look .nl-changelog-datum {
+  flex: none;
+  font-size: var(--nl-fs-xs);
+  color: var(--nl-mut-2);
+}
+
+.is-new-look .nl-changelog-kachel-titel {
+  font-family: var(--nl-display);
+  font-size: var(--nl-fs-xl);
+  line-height: 1.25;
+  color: var(--nl-ink);
+}
+
+.is-new-look .nl-changelog-text {
+  font-size: var(--nl-fs-lg);
+  color: var(--nl-mut);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Ohne eigenen Titel (aeltere Eintraege) ist der Satz selbst die Kachel: drei Zeilen, in Tintenfarbe. */
+.is-new-look .nl-changelog-kachel.is-ohne-titel .nl-changelog-text {
+  -webkit-line-clamp: 3;
+  color: var(--nl-ink);
+}
+
+.is-new-look .nl-changelog-kachel.is-offen .nl-changelog-text {
+  -webkit-line-clamp: unset;
+  color: var(--nl-ink);
+}
+
+.is-new-look .nl-changelog-pr {
+  position: absolute;
+  right: var(--nl-s3);
+  bottom: 6px;
+  font-size: var(--nl-fs-xs);
+  color: var(--nl-mut-2);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.is-new-look .nl-changelog-mehr {
+  align-self: flex-start;
+  font: inherit;
+  font-size: var(--nl-fs-xs);
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: var(--nl-r-pill, 999px);
+  border: 1px solid var(--nl-line-2, var(--nl-line));
+  background: none;
+  color: var(--nl-mut);
+  cursor: pointer;
+}
+
+.is-new-look .nl-changelog-mehr:hover {
+  color: var(--nl-ink);
+  border-color: var(--nl-accent);
 }
 
 /* =======================================================================
