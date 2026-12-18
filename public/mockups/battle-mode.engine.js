@@ -53557,7 +53557,7 @@
       for(const [i,id] of [[0,"tnameL"],[1,"tnameR"]]){
         const tn=document.getElementById(id);
         const name=tn&&tn.firstChild&&tn.firstChild.nodeType===3?String(tn.firstChild.nodeValue||"").trim():"";
-        const soll=name||(i===0?"Eigenes Team":"Gegner");
+        const soll=sgzAnschlussAktiv()?sgzKaderName(i):(name||(i===0?"Eigenes Team":"Gegner"));   // Staffel „Gross“: links das eigene Team, rechts der Fuehrende
         if(wlabels[i].textContent!==soll)wlabels[i].textContent=soll;
       }
     }
@@ -53565,7 +53565,7 @@
       const tb=document.createDocumentFragment();   // neu aufbauen, dann mit dem Bestehenden abgleichen (domAbgleichen)
       // POD (sichtbares Vier-Team-Rennen der Bahn): links Team 0/2, rechts Team 1/3, Name in Teamfarbe.
       const podBahn=istBahn(disc)&&bahnPodAnzeigeAktiv();
-      for(const z of zeilen.filter(z=>podBahn?z.side%2===seite:z.side===seite).sort(w.sortierung)){
+      for(const z of zeilen.filter(z=>podBahn?(sgzAnschlussAktiv()?sgzKaderSeite(z.side,seite):z.side%2===seite):z.side===seite).sort(w.sortierung)){
         const tr=el("tr",(seite===0?"eigen":"gegner")+(z.raus?" raus":""));
         const nameTd=el("td",null,z.n.length>10?z.n.slice(0,9)+"…":z.n);
         if(podBahn)nameTd.style.color=bahnSeitenFarbe(z.side);
@@ -54324,6 +54324,7 @@
   // Text nur schreiben, wenn er sich aendert (16.12., Bildrate): ein gleicher Wert loest sonst trotzdem Stil-/Layout-Arbeit und die Beobachter der Buehne aus.
   function textWenn(e,t){ if(e&&e.textContent!==t)e.textContent=t; }
   function updateHudBahn(){
+    if(sgzAnschlussAktiv()){ sgzAnschlussHud(); return; }   // STAFFEL „GROSS“ (18.12., 84-03): Kopfzeile, Ende und Endstand des Liga-Rennens
     // Anzeige in ECHTEN Sekunden, nicht in Simulationssekunden: rennT selbst bleibt die
     // unangetastete physikalische Zeitbasis (Cooldowns, Ermuedung ...); was hier steht,
     // ist rennT * Zeitdehnung — also genau das, was der Zuschauer gerade erlebt.
@@ -65758,7 +65759,7 @@
   // Teamfarbe je Bahnseite: 0/1 exakt die bisherigen Literale der Bahn-Zeichnung, 2/3 nur im Pod
   // (dieselben zwei Farben wie im Battlefield-Pod, BF_POD_FARBEN).
   const BAHN_SEITEN_FARBEN=["#f2a03d","#45b0c9","#7BC86C","#C77DDB"];
-  const bahnSeitenFarbe=(s)=>BAHN_SEITEN_FARBEN[s]||"#ddd";
+  const bahnSeitenFarbe=(s)=>sgzSeitenFarbe(s)||BAHN_SEITEN_FARBEN[s]||"#ddd";   // Staffel „Gross“ (84-03): Teamfarben der ganzen Liga, sonst null
   const bahnSeitenN=()=>bahnPodKader?bahnPodKader.length:2;
   const BAHNEN_N=()=>BA().bahnenFest?BA().bahnenFest*bahnSeitenN()/2:BA().jeSeite*bahnSeitenN();
   const HUERDEN_N=()=>BA().hindernisse;
@@ -70358,6 +70359,8 @@
 
   function stepSpurt(dt){
     if(done)return;
+    // STAFFEL „GROSS“ (18.12., Anschluss B1, 84-03): das sichtbare Liga-Rennen rechnet der Motor 84-02, nicht dieser Rumpf (sonst false, alles bleibt wie vorher).
+    if(sgzAnschlussAktiv()){ sgzAnschlussSchritt(dt); return; }
     if(zfRfTafelHalt())return;   // Zeitfahren-Rundfahrt (61-12, R2): die Etappentafel haelt das naechste Rennen kurz an (sonst false)
     if(bahnCanyonAktiv){ stepClimbingCanyon(dt); return; }
     if(bahnHatzAktiv){ stepSpurtHatz(dt); return; }
@@ -77602,7 +77605,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(istFeldspiel(disc)&&GF&&feldspielDisc==="football"){mitTeamFeierWackeln(zeichneGoalline);return;} // FOOTBALL-GOAL-LINE-STAND (30.11.)
     if(istFeldspiel(disc)){mitTeamFeierWackeln(zeichneFeldspielMitKamera);return;} // KAMERA-MODUL (ohne kamera-Block: Totale)
     if(istBuehne(disc)){mitTeamFeierWackeln(zeichneBuehne); zeichneBuehneZwischenstand(); return;}
-    if(istBahn(disc)){mitTeamFeierWackeln(bahnCanyonAktiv?zeichneCanyon:zeichneSpurt);return;}
+    if(istBahn(disc)){ if(sgzAnschlussAktiv()){ sgzAnschlussZeichnen(); return; }   // STAFFEL „GROSS“ (84-03): Iso-Welt, Rangturm, Regie
+      mitTeamFeierWackeln(bahnCanyonAktiv?zeichneCanyon:zeichneSpurt);return;}
     // KERN-BUEHNE (B1, 12.12.): TDM zeichnet in der Raute (61-00). `kr` ist die Kamera oder null (alte Draufsicht); `PK` legt einen
     // Koerperpunkt der Simulation ins Bild, ohne Kamera ist es die Identitaet (dieselben Zahlen wie vorher).
     kernAktuell=null;
@@ -78885,7 +78889,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // bleiben im Takt, der Endstand ist der gebuchte. Reine Anzeige, das Duell behaelt ZEIT_DEHNUNG.battlefield.
   const BF_POD_ZEIT_DEHNUNG=2.4;
   // HOCKEY-SHOOTOUT (29.11.): 20 s je Schuetze werden 20 s Zuschauzeit (die Dehnung 2 des Feldspiels gilt nicht).
-  const zeitFaktor=()=>((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:(SANDSACK_PAR_SZENE&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:((disc==="tdm"&&tdmReplay&&tdmReplay.serie)?TDM_SERIE.dehnung:((disc==="tdm"&&tdmReplay&&tdmReplay.respawn)?TDM_RESP.dehnung:(ZEIT_DEHNUNG[disc]||1)))));
+  // STAFFEL „GROSS“ (18.12.): der Motor 84-02 rechnet in echten Sekunden, keine Dehnung (kein Zeitlupen-Faktor, Abspieltempo natuerlich).
+  const zeitFaktor=()=>sgzAnschlussAktiv()?1:((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:(SANDSACK_PAR_SZENE&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:((disc==="tdm"&&tdmReplay&&tdmReplay.serie)?TDM_SERIE.dehnung:((disc==="tdm"&&tdmReplay&&tdmReplay.respawn)?TDM_RESP.dehnung:(ZEIT_DEHNUNG[disc]||1)))));
 
   // SCHWEBETEXTE FORTSCHREIBEN — ausgelagert (A0.2), damit der Sonden-Modus (s.
   // window.__arena.sondenLauf() weiter unten) dieselbe Formel je TICK anwenden kann statt
@@ -79992,7 +79997,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const KOM_FADE_MS=140;           // so schnell blendet ein unterbrochener Satz aus
   const KOM_MAX_WARTEND=5;
   const KOM_RING_MAX=60;           // gemerkte zuletzt gesprochene Saetze ueber Spiele hinweg (nur Browser)
-  const KOM_DISZIPLINEN=Object.freeze(["time-trial","tdm"]);   // Disziplinen mit angeschlossenen Ereignissen (tdm seit 16.12.)
+  const KOM_DISZIPLINEN=Object.freeze(["time-trial","tdm","staffel"]);   // Disziplinen mit angeschlossenen Ereignissen (tdm seit 16.12., staffel seit 18.12.: nur die Grosse Staffel, kommentarStaffelBeobachten)
   // prio: 1 = entscheidend (unterbricht Stufe 2/3 sofort), 2 = wartet kurz, 3 = verfaellt schnell (Konzept 5.2).
   // wartS: so lange darf die Meldung in der Warteschlange stehen (wirkliche Sekunden), danach verfaellt sie.
   // kuehlS: Mindestabstand zwischen zwei Meldungen derselben Art. nur: erlaubte Satz-Ids (sonst alle Varianten).
@@ -80029,7 +80034,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     tdm_frei:{art:"allg_aufreger",nur:["allg_aufreger__gorrak_5","allg_aufreger__vex_1"],prio:3,wartS:3,kuehlS:30},
     tdm_verlaengerung:{art:"allg_wow",nur:["allg_wow__gorrak_4","allg_wow__vex_3","allg_wow__vex_5"],prio:2,wartS:6,kuehlS:0},
     tdm_ende:{art:"allg_ergebnis",nur:["allg_ergebnis__gorrak_1","allg_ergebnis__vex_2"],prio:1,wartS:14,kuehlS:0},
-    tdm_ende_knapp:{art:"allg_ergebnis",nur:["allg_ergebnis__gorrak_3","allg_ergebnis__vex_4"],prio:1,wartS:14,kuehlS:0}
+    tdm_ende_knapp:{art:"allg_ergebnis",nur:["allg_ergebnis__gorrak_3","allg_ergebnis__vex_4"],prio:1,wartS:14,kuehlS:0},
+    // ---- GROSSE STAFFEL (18.12., Anschluss B1; Daten aus staffelGrossKommentarEreignisse, 84-05): ernst, trocken, nur Saetze der allgemeinen Arten, die zur Lage stimmen.
+    sg_ansage:{art:"allg_vor_start",prio:2,wartS:8,kuehlS:0},
+    sg_verhaken:{art:"allg_aufreger",nur:["allg_aufreger__gorrak_4","allg_aufreger__vex_1","allg_aufreger__vex_3","allg_aufreger__vex_4"],prio:2,wartS:3,kuehlS:20,rolle:"Laeufer"},
+    sg_stab:{art:"allg_aufreger",nur:["allg_aufreger__gorrak_4","allg_aufreger__vex_1","allg_aufreger__vex_3","allg_aufreger__vex_4"],prio:2,wartS:3,kuehlS:20,rolle:"Traeger"},
+    sg_fuehrung:{art:"allg_comeback",prio:2,wartS:5,kuehlS:0,rolle:"Neuer Fuehrender"},
+    sg_wechselgasse:{art:"allg_wow",nur:["allg_wow__gorrak_2","allg_wow__gorrak_3","allg_wow__vex_1","allg_wow__vex_2"],prio:3,wartS:3,kuehlS:40}
   });
   // ---- Fueller und Hallensprecher (13.12.) ---------------------------------------------------------------
   // Fueller (prio 4) sprechen NUR in Luecken: nichts gesprochen, nichts gemeldet, nichts wartend, mit Mindestabstaenden; eine
@@ -80067,6 +80078,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   let komGesprochen=new Set(), komLetzterSprecher=null, komLetzteMeldung=new Map(), komLog=[];
   let komSeed=1, komSpielKennung=null;
   let komZf=null;                               // Beobachter-Zustand Zeitfahren (nur dieses Spiel)
+  let komSg=null, komSgKennung=null;             // Beobachter-Zustand Grosse Staffel (nur dieses Rennen): Zeiger auf bereits gemeldete Ereignisse
   let komTdm=null, komTdmKennung=null;          // Beobachter-Zustand TDM (nur dieses Spiel): Stand je Seite, erste Ausschaltung, Comeback, Verlaengerung
   let komLetzteCtx=new Map(), komLetzteAny=0, komRedeEnde=0, komSpielStartMs=0, komRuheAb=0;
   let komFuellerEnde=0, komFuellerAnzahl=0, komHalleEnde=0, komHalleAnzahl=0, komArtLetzt=new Map();
@@ -80364,7 +80376,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // neues Spiel: Gedaechtnis des Spiels leeren (der Ringspeicher im Browser bleibt)
   function kommentarZuruecksetzen(){
     kommentarStopp();
-    komGesprochen=new Set(); komLetzterSprecher=null; komLetzteMeldung=new Map(); komLog=[]; komZf=null; komSpielKennung=null; komTdm=null; komTdmKennung=null;
+    komGesprochen=new Set(); komLetzterSprecher=null; komLetzteMeldung=new Map(); komLog=[]; komZf=null; komSpielKennung=null; komTdm=null; komTdmKennung=null; komSg=null; komSgKennung=null;
     komFuellerZuruecksetzen();
   }
   function komFuellerZuruecksetzen(){
@@ -80380,6 +80392,31 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     komSchalter=!!an; try{ localStorage.setItem("kommentarAn",an?"1":"0"); }catch(e){}
     if(!an)kommentarStopp();
     return komSchalter;
+  }
+
+  // ---- Grosse Staffel (18.12.): die Motor-Ereignisse als Kommentar --------------------------------------
+  // Aufruf aus dem Schritt des sichtbaren Liga-Rennens (84-03, sgzAnschlussSchritt). Liest nur: staffelGrossKommentarEreignisse(S) (84-05) liefert
+  // {t,key,ctx} nach Zeit; jede Meldung geht genau einmal an kommentarEreignis. Ohne Ton (stumm, Schnelldurchlauf) tut die Funktion nichts.
+  function kommentarStaffelBeobachten(){
+    if(disc!=="staffel"||!kommentarAn())return;
+    const S=(typeof sgz!=="undefined")?sgz.S:null; if(!S)return;
+    if(!komSg||komSgKennung!==S){
+      kommentarStopp();
+      komGesprochen=new Set(); komLetzterSprecher=null; komLetzteMeldung=new Map(); komLog=[];
+      komFuellerZuruecksetzen(); komSpielStartMs=wandMs();
+      komSeed=komSaatAus("sg|"+S.saat+"|"+S.teams.map(t=>t.name).join("|"));
+      komSg={gemeldet:new Set(),laenge:-1,fertig:false}; komSgKennung=S; komSpielKennung=null; komZf=null;
+      komLaden();
+    }
+    const G=komSg, n=S.ereignisse.length;
+    if(n===G.laenge&&S.fertig===G.fertig)return;
+    G.laenge=n; G.fertig=S.fertig;
+    for(const e of staffelGrossKommentarEreignisse(S)){
+      const k=e.key+"|"+e.t.toFixed(3);
+      if(G.gemeldet.has(k))continue;
+      G.gemeldet.add(k);
+      kommentarEreignis(e.key,e.ctx);
+    }
   }
 
   // ---- Zeitfahren: aus dem Rennen abgelesene Ereignisse ----------------------------------------------
@@ -81345,6 +81382,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const paarungen=Array.from(document.querySelectorAll("#mdffaPaarungen .mdffa-paarung")).map(b=>({titel:((b.querySelector("b")||{}).textContent||"").trim(),
         text:Array.from(b.childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join("").trim()}));
       basis.pod={art:"mini-dm",teams:teams.length?teams:null,paarungen:paarungen.length?paarungen:null}; return basis;
+    }
+    // STAFFEL „GROSS“ (18.12., 84-05 staffelGrossHudDaten ueber sgzAnschlussHudDaten): alle Teams der Liga mit Platz, Abstand, Punkte-Vorschau und Bilanz
+    if(istBahn(disc)&&sgzAnschlussAktiv()){
+      const g=sgzAnschlussHudDaten();
+      if(g){ Object.assign(basis,{pod:g.pod,fortschritt:g.fortschritt}); if(g.stand)basis.stand=g.stand; if(g.uhr)basis.uhr=g.uhr;
+        basis.staffelGross={runde:g.runde,runden:g.runden,punkteLeiter:g.punkteLeiter,bilanzSpalte:g.bilanzSpalte,teams:g.teams,eigeneSeite:g.eigeneSeite};
+        return basis; }
     }
     if(istBahn(disc)&&bahnPodAnzeigeAktiv()){
       const st=bahnPodLiveStand();
@@ -82759,7 +82803,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // nichts verloren geht, was die Leiste vorher trug (Bahn: Streckenanteil; Feldspiel:
       // der Punktestand). Reine Anzeige — renderKader wird aus dem Zeichen-Takt gerufen und
       // schreibt in keinen Simulationszustand.
-      for(const u of (istBahn(disc)?LAEUFER.filter(x=>bahnPodAnzeigeAktiv()?x.seite%2===seite:x.seite===seite)
+      for(const u of (istBahn(disc)?LAEUFER.filter(x=>bahnPodAnzeigeAktiv()?(sgzAnschlussAktiv()?sgzKaderSeite(x.seite,seite):x.seite%2===seite):x.seite===seite)
           // id/fertig/plan mitgegeben: die Kachel ist die zweite Auswahlflaeche fuer die
           // Rennplan-Ansage (s. verdrahteRennplanAnsage) und braucht dafuer dieselbe
           // Identitaet wie die Figur auf der Bahn.
@@ -83709,6 +83753,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
 
   function renderEndstandBahn(){
     endstandPodAus();
+    if(sgzAnschlussAktiv()){ sgzAnschlussEndstand(); return; }   // STAFFEL „GROSS“ (84-03): alle Teams der Liga als Ergebnistafel
     const rang=bahnRangliste(), stand=bahnTeamstand();
     const [pL,pR]=stand.seiten;
     // SIEGER-BANNER (Punkt 17): nur EIN gemeinsamer Bauplan (s. siegerBannerText()), wenn
@@ -84949,7 +84994,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   let figurenWartenAn=true;
   function spielLaeuft(an,ohneFigurenWarten){
     // Seit Task #165 auch die ausgelagerten Engine-Bilder (SPRITES/B_SPRITES, s. engineBild()).
-    const bereit=()=>pixelFigurenAlleGeladen()&&kulisseGeladen()&&engineBilderGeladen();
+    const bereit=()=>pixelFigurenAlleGeladen()&&kulisseGeladen()&&engineBilderGeladen()&&sgzAnschlussBereit();   // Staffel „Gross“: auch Boden und Requisiten der Welt (84-03), sonst immer true
     if(an&&figurenWartenAn&&!ohneFigurenWarten&&!running&&!anpfiffErfolgt&&!bereit()){
       if(figurenWarten)return;
       const start=wandMs(), meinDisc=disc;
@@ -92489,6 +92534,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // `boxscore` = je Laeufer {name, side, wert} mit DEMSELBEN `wert` wie spieleBahn() im Duell
   // (Burgpunkte bzw. Rangpunkte der Etappe ueber alle Laeufer des Rennens).
   function spieleBahnPod(bd,teams,saat,platzJeTeam,optionen){
+    // STAFFEL „GROSS“ (18.12., 84-02): mehr als vier Kader = ein Rennen mit der ganzen Liga im Rundkurs; bis vier Kader unveraendert dieser Pfad.
+    if(bd==="staffel"&&Array.isArray(teams)&&teams.length>4&&typeof spieleStaffelGross==="function")return spieleStaffelGross(teams,saat,platzJeTeam,optionen);
     const opt=optionen||{};
     const formVorher=FORMKARTE;
     try{
@@ -92525,7 +92572,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const karte=echterKader&&echterKader.bahnPodByDisciplineId;
     const roh=(bahnPodAnzeigeVorgabe&&bahnPodAnzeigeVorgabe[disc])
       ||(karte&&typeof karte==="object"?karte[disc]:null)||null;
-    if(!roh||!Array.isArray(roh.teams)||roh.teams.length<3||roh.teams.length>4)return null;
+    // STAFFEL „GROSS“ (18.12., Anschluss B1): an einem Liga-Termin mit dem Stempel `staffelFormat=gross` steht ein Pod mit allen Teams der Liga (5 bis 20) unter
+    // `bahnPodByDisciplineId.staffel` (und gleich unter `echterKader.staffelGross`); alle anderen Disziplinen und Staffel-Pods bleiben bei drei bis vier Teams.
+    const maxTeams=disc==="staffel"?20:4;
+    if(!roh||!Array.isArray(roh.teams)||roh.teams.length<3||roh.teams.length>maxTeams)return null;
     if(roh.teams.some(tm=>!bfPodKaderVon(tm).length))return null;
     return roh;
   }
@@ -92555,7 +92605,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(pod.saat!=null)mdffaFormkartenFuer(kader,normalisiereSaat(pod.saat));
       bahnPodJeTeam=Number.isInteger(pod.k)&&pod.k>=1?pod.k:null;
       bahnPodKader=kader;
-      build(pod.saat);
+      // STAFFEL „GROSS“ (84-03, sgzAnschlussBauen): ein Rennen der ganzen Liga im Rundkurs statt Vierer-Pod; sonst der bisherige Aufbau.
+      if(disc==="staffel"&&pod.teams.length>4&&typeof sgzAnschlussBauen==="function")sgzAnschlussBauen(pod,kader);
+      else build(pod.saat);
     } finally {
       for(const k in place)delete place[k];
       Object.assign(place,placeVorher);
@@ -92565,6 +92617,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
   }
   function bahnPodAnzeigeAbbauen(){
+    if(typeof sgzAnschlussAbbau==="function")sgzAnschlussAbbau();   // Staffel „Gross“: Zeichner, Rangturm und Vereinsnamen 4 bis 19 zurueck (84-03)
     bahnPodLeisteAus();
     const a=bahnPodAnzeige;
     if(!a)return;
@@ -93501,6 +93554,30 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
   }
 
+  // ---- PRODUKTIONS-EINSTIEG (Anschluss A, 18.12.) ---------------------------------------------------------------------
+  // `spieleBahnPod("staffel", teams, ...)` (84-01) ruft diese Funktion, sobald MEHR ALS VIER Kader kommen: das ist die Staffel im Format
+  // „gross“ (lib/resolve/staffel-format.ts, ein Rennen je Liga mit allen 16 Teams). Mit vier Kadern bleibt alles das alte Vier-Team-Rennen,
+  // Zeichen fuer Zeichen. Gleiche Form wie spieleBahnPod: `teams[s]` = {side, wert, zielzeit, eventPlatz, ligaPunkte}, `boxscore` = je Laeufer
+  // {name, side, wert}. Gezeigt = gebucht: dieselbe Funktion (staffelGrossLauf) wie der Entwickler-Haken der Zeichnung, dieselbe Saat, dieselben
+  // Kader, Aufstellungen und Formkarten (formSaat = Saat).
+  //  - zielzeit/wert: Sim-Sekunden im Sinne der Buchung (gezeigte Zeit / 14,65, `STAFFEL_ZEIT_DEHNUNG` in lib/foundation/ergebnis-anzeige.ts):
+  //    die Anzeige der gebuchten Zielzeit stimmt damit mit dem Motor-HUD (echte Sekunden) ueberein. null ohne Zieleinlauf.
+  //  - eventPlatz: Platz 1 bis N (Runden vor Zeit, staffelGrossErgebnis); ligaPunkte nur bei 16 Teams (Leiter), sonst 0 (gebucht wird in der Liga).
+  //  - Boxscore-wert: Rangpunkte unter ALLEN Laeufern des Rennens (16k Laeufer), auf die Skala eines Vierer-Pods (4k Laeufer) abgebildet
+  //    (Quantil), weil die Spieler-PP-Referenz (`bahn-pod-referenz.json`) aus Vierer-Rennen stammt. Eigene Referenz fuer „gross“ ist noch nicht gezogen.
+  function spieleStaffelGross(teams,saat,platzJeTeam,optionen){
+    const opt=optionen||{};
+    const r=staffelGrossLauf(teams,saat,{platzJeTeam:platzJeTeam||[], formSaat:opt.formSaat, k:opt.k});
+    const N=r.teams.length, M=r.laeufer.length;
+    const mPod=Math.max(2,Math.round(M*4/Math.max(1,N)));
+    const aufPod=(p)=>M>1?+(1+(p-1)*(mPod-1)/(M-1)).toFixed(3):p;
+    const dehnung=14.65;
+    return {disziplin:"staffel", saat:r.saat,
+      teams:r.teams.map(t=>{ const z=t.zielzeit==null?null:+(t.zielzeit/dehnung).toFixed(3);
+        return {side:t.side, wert:z, zielzeit:z, eventPlatz:t.platz, ligaPunkte:t.ligaPunkte==null?0:t.ligaPunkte}; }),
+      boxscore:r.laeufer.map(u=>({name:u.n, side:u.side, wert:aufPod(u.punkte)}))};
+  }
+
   // ---- ENTWICKLER-HAKEN (s. Kopfkommentar) ----------------------------------------------------------------------------
   (function staffelGrossHaken(){
     try{
@@ -93542,6 +93619,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   //   bild()         zeichnet ein Bild jetzt
   //   kamera         {karte(an), zoom(z), folge(), sofort()}: Kartenmodus (ganzer Kurs) oder Spitzengruppe; keine Spruenge, ausser sofort()
   //   sichtSpur()    Daten fuer SichtSpur (lib/battle/sicht-waechter.ts), s. staffelGrossSichtSpur()
+  //   sichtLauf(opt) ein ganzes Rennen ohne Leinwand mit der Regie-Kamera der Arena und liefert die Spur (Sicht-Waechter, Node-Motor), s. sgzSichtLauf
   //   fps()          Messwerte der Bildzeit (Zeit je Bild im Zeichner, Abstand der Bilder)
   //   zustand()      der Motorzustand S (nur Lesen)
   // erweitert. Die Eigenschaft bleibt NICHT aufzaehlbar (Object.keys(window.__arena) und die Schluessel-Fixture bleiben gleich).
@@ -93693,7 +93771,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
 
   // ---- ZUSTAND DES ZEICHNERS ------------------------------------------------------------------------------------------------------
-  const sgz={S:null,cv:null,c:null,cw:0,ch:0,dpr:1,welt:null,kam:{x:0,y:0,z:1,init:false},karte:false,raf:0,auto:false,tempo:1,letzteMs:0,kamAcc:0,
+  const sgz={S:null,cv:null,c:null,cw:0,ch:0,dpr:1,welt:null,kam:{x:0,y:0,z:1,init:false},karte:false,engine:false,ohneZeichnen:false,zk:1,uText:0,raf:0,auto:false,tempo:1,letzteMs:0,kamAcc:0,
     figuren:new Map(),meta:[],rec:null,nextRec:0,zurueck:null,stempel:true,fps:{n:0,summeMs:0,maxMs:0,abstand:[],t0:0,ab:{}},evPos:0,evAktiv:[],
     fontJetzt:"",schildLage:new Map(),breiten:new Map(),vignette:null,schattenBild:null,fehlerGemeldet:false,fokus:null,kamEv:0,tFrame:0,spurDt:SGZ.spurDt,laeufer:new Map(),teamNr:new Map(),anzeige:null};
 
@@ -93760,7 +93838,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     return {x:(x0+x1)/2-links/(2*z),y:(y0+y1)/2,z};
   }
   function sgzKameraZiel(){
-    const S=sgz.S, U=sgz.ch/1080;
+    const S=sgz.S, U=sgz.ch/1080*(sgz.zk||1);
     if(sgz.karte)return sgzKartenZiel(S);
     const fo=sgz.fokus;
     if(fo&&S.t<fo.bis){
@@ -93858,9 +93936,40 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
   }
 
+  // Anzeige-Zustand EINES Laeufers fuer das naechste Bild: Bewegung seit dem letzten Bild (Gangphase, Blick der Gehenden), Blick, Ausblenden an der Bank, Stellvertreter fuer zeichnePixelFigur.
+  // Reine Anzeige (nur `sgz.figuren`); getrennt vom Zeichnen, damit die Sicht-Spur ohne Leinwand dieselbe Blickrichtung misst (sgzFigurenFortschreiben).
+  function sgzFigurAnzeige(u,S,dtAnz){
+    const kurs=S.kurs, g=u.sg, st=g.st;
+    const lg=sgzLage(u,S), f=sgzFigurVon(u);
+    // Bewegung seit dem letzten Bild (Anzeige: Gangphase, Blick der Gehenden)
+    let vm=lg.v;
+    if(f.x!=null&&dtAnz>0){ const dd=Math.hypot(lg.x-f.x,lg.y-f.y); const vd=dd/dtAnz; if(st==="warte"||st==="bank")vm=vd; else if(st==="anlauf")vm=Math.max(vd,lg.v); else vm=Math.max(lg.v,0); f.vm=f.vm*0.7+vm*0.3; } else f.vm=vm;
+    const geht=f.vm>0.7;
+    if(geht)f.zyk+=f.vm*dtAnz/SGZ.schritt;
+    // Blick: Bewegende laufen in Kursrichtung (Tangente) bzw. in ihre Gehrichtung; Stehende: Gasse-Wartende dem Ankommenden entgegen
+    const p=kurs.punktBei(g.sAbs); let dx=p.tx-p.ty, dy=(p.tx+p.ty)/2;
+    // Wer sich auf dem Boden merklich bewegt (auch seitlich beim Spurwechsel oder im Startgedraenge), schaut in seine tatsaechliche Bewegungsrichtung (Geschwindigkeit ueber etwa 0,25 s geglaettet,
+    // damit kleine Seitenversaetze der Spur nicht flackern); sonst Kursrichtung (Wartende: dem Ankommenden entgegen)
+    if(f.x!=null&&dtAnz>0){ const k=1-Math.exp(-dtAnz/0.25); f.mvx=(f.mvx||0)+((lg.x-f.x)/dtAnz-(f.mvx||0))*k; f.mvy=(f.mvy||0)+((lg.y-f.y)/dtAnz-(f.mvy||0))*k; }
+    if(Math.hypot(f.mvx||0,f.mvy||0)>1.0){ dx=f.mvx-f.mvy; dy=(f.mvx+f.mvy)/2; }
+    else if(st==="warte"||st==="bank"){ dx=-dx; dy=-dy; }
+    f.blick=blickAusWinkel8(f.st,dx,dy);
+    f.x=lg.x; f.y=lg.y;
+    // Bank: ausblenden, sobald der Laeufer den Wegrand verlassen hat; Ziel/Warte/Lauf: voll
+    let al=1; if(st==="bank")al=sgKl((kurs.breiteBei(g.sAbs)+1.0-Math.abs(g.d))/1.0,0,1);
+    f.alpha=al;
+    if(al>0.01){ f.st.vizAniPhase=geht?((f.zyk%1)+1)%1:null; f.st.vizBlick8=f.blick.k; f.st.vx=0; f.st.vy=0; }
+    return {lg,f,geht,al};
+  }
+  // Ohne Zeichnen (Sicht-Spur im Node-Motor): alle Laeufer auf den Stand der Zeit S.t bringen, wie es ein gezeichnetes Bild taete
+  function sgzFigurenFortschreiben(S){
+    const dtAnz=(sgz.tFrame>0&&S.t>=sgz.tFrame)?(S.t-sgz.tFrame):0; sgz.tFrame=S.t;
+    for(const u of S.laeufer)sgzFigurAnzeige(u,S,dtAnz);
+  }
+
   function sgzBildZeichnen(){
     const s=sgz, S=s.S, w=s.welt; if(!S||!w||!s.c)return;
-    const t0=performance.now(), c=s.c, CW=s.cw, CH=s.ch, K=s.kam, Zm=K.z, U=CH/1080, HALB=SGZ.HALB, kurs=S.kurs;
+    const t0=performance.now(), c=s.c, CW=s.cw, CH=s.ch, K=s.kam, Zm=K.z, U=s.uText||CH/1080, HALB=SGZ.HALB, kurs=S.kurs;
     const SX=(ix)=>(ix-K.x)*Zm+CW/2, SY=(iy)=>(iy-K.y)*Zm+CH*.5;
     s.fontJetzt="";
     // Messmodus: Zeit je Abschnitt (mit Fertigmalen dazwischen), s. fps().abschnitte
@@ -93883,24 +93992,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const labels=[], ringe=[];
     const dtAnz=(s.tFrame>0&&S.t>=s.tFrame)?(S.t-s.tFrame):0; s.tFrame=S.t;
     for(const u of S.laeufer){
-      const g=u.sg, st=g.st; if(st==="bank"){ /* Bank: nur beim Verlassen der Strecke noch sichtbar (blendet aus) */ }
-      const lg=sgzLage(u,S), f=sgzFigurVon(u);
-      // Bewegung seit dem letzten Bild (Anzeige: Gangphase, Blick der Gehenden)
-      let vm=lg.v;
-      if(f.x!=null&&dtAnz>0){ const dd=Math.hypot(lg.x-f.x,lg.y-f.y); const vd=dd/dtAnz; if(st==="warte"||st==="bank")vm=vd; else vm=Math.max(lg.v,0); f.vm=f.vm*0.7+vm*0.3; } else f.vm=vm;
-      const geht=f.vm>0.7;
-      if(geht)f.zyk+=f.vm*dtAnz/SGZ.schritt;
-      // Blick: Bewegende laufen in Kursrichtung (Tangente) bzw. in ihre Gehrichtung; Stehende: Gasse-Wartende dem Ankommenden entgegen
-      const p=kurs.punktBei(g.sAbs); let dx=p.tx-p.ty, dy=(p.tx+p.ty)/2;
-      if(st==="warte"||st==="bank"){ if(geht&&f.x!=null){ const mx=lg.x-f.x, my=lg.y-f.y; dx=mx-my; dy=(mx+my)/2; } else { dx=-dx; dy=-dy; } }
-      f.blick=blickAusWinkel8(f.st,dx,dy);
-      f.x=lg.x; f.y=lg.y;
-      // Bank: ausblenden, sobald der Laeufer den Wegrand verlassen hat; Ziel/Warte/Lauf: voll
-      let al=1; if(st==="bank")al=sgKl((kurs.breiteBei(g.sAbs)+1.0-Math.abs(g.d))/1.0,0,1);
-      f.alpha=al; if(al<=0.01)continue;
-      f.st.vizAniPhase=geht?((f.zyk%1)+1)%1:null; f.st.vizBlick8=f.blick.k; f.st.vx=0; f.st.vy=0;
-      const sx=SX(lg.ix), sy=SY(lg.iy); if(sx<-140||sx>CW+140||sy<-60||sy>CH+220)continue;
-      L.push({t:lg.x+lg.y,u,f,lg,x:sx,y:sy,geht});
+      const q=sgzFigurAnzeige(u,S,dtAnz); if(q.al<=0.01)continue;
+      const lg=q.lg, sx=SX(lg.ix), sy=SY(lg.iy); if(sx<-140||sx>CW+140||sy<-60||sy>CH+220)continue;
+      L.push({t:lg.x+lg.y,u,f:q.f,lg,x:sx,y:sy,geht:q.geht});
     }
     L.sort((a,b)=>a.t-b.t);
     ab('liste');
@@ -93991,7 +94085,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(const u of S.laeufer){
       const g=u.sg, st=g.st; if(st==="bank"&&Math.abs(g.d)>kurs.breiteBei(g.sAbs)+1)continue;
       const lg=sgzLage(u,S), f=sgzFigurVon(u), st2=(st==="warte"||st==="bank")?"warte":(st==="ziel"?"ziel":"lauf");
-      laeufer.push({id:u.id,x:+((lg.ix-K.x)*K.z+CW/2).toFixed(2),y:+((lg.iy-K.y)*K.z+CH*.5).toFixed(2),wx:+lg.ix.toFixed(3),wy:+lg.iy.toFixed(3),st:st2,sperre:null,
+      // Wartende, die von der Bank zur Wartestelle gehen (oder zurueck), und Abgeloeste auf dem Weg zur Bank ("aus") und die Anlaufenden in der Wechselgasse ("anlauf": Seitenschritte, dann Stand, Blick dreht erst beim Stehen) gehen frei: Sperre "gang" (Weg- und Blickpruefung lassen sie aus)
+      laeufer.push({id:u.id,x:+((lg.ix-K.x)*K.z+CW/2).toFixed(2),y:+((lg.iy-K.y)*K.z+CH*.5).toFixed(2),wx:+lg.ix.toFixed(3),wy:+lg.iy.toFixed(3),st:st2,stRoh:st,sperre:(st==="aus"||st==="anlauf"||(st2==="warte"&&(f.vm>0.7||Math.abs(u.sg.sAbs-u.sg.ziel.s)>0.3||Math.abs(u.sg.d-u.sg.ziel.d)>0.3)))?"gang":null,
         blick:figurHatDiagonale(f.st)?10+f.blick.k:f.blick.r4,dd:+(Math.abs(g.d)-kurs.breiteBei(g.sAbs)).toFixed(3),pos:+(g.sAbs/(S.L*SG.runden)).toFixed(5)});
     }
     rec.bilder.push({t:+S.t.toFixed(3),fig:+(52*K.z*SGZ.figG).toFixed(2),kamera:[+K.x.toFixed(2),+K.y.toFixed(2)],einstellung:s.karte?"karte":"folge",stufe:"gruppe",laeufer,...(s.anzeige&&!s.karte?s.anzeige.messInfo():{})});
@@ -94002,11 +94097,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     let rest=dt;
     while(rest>1e-9&&!S.fertig){
       const d=Math.min(rest,SGZ.kamDt);
-      staffelGrossSchritt(d); rest-=d;
+      sgzMotor(S,d); rest-=d;
       // Kontakt: ausserhalb des Bildes schwenkt die Kamera kurz hin (nur Anzeige); innerhalb bleibt sie bei der Gruppe
       while(s.kamEv<S.ereignisse.length){ const e=S.ereignisse[s.kamEv++]; if(!s.karte&&!s.anzeige&&(e.art==="ellbogen"||e.art==="verhaken"||e.art==="foul"||e.art==="abprall"))s.fokus={a:e.akteur,z:e.ziel,bis:e.t+SGZ.fokusS}; }
       s.kamAcc+=d; if(s.kamAcc>=SGZ.kamDt-1e-9){ s.kamAcc=0; sgzKameraSchritt(SGZ.kamDt); }
-      if(s.rec&&S.t>=s.nextRec){ s.nextRec=S.t+s.spurDt; sgzRecMessbild(); }
+      if(s.rec&&S.t>=s.nextRec){ s.nextRec=S.t+s.spurDt; if(s.ohneZeichnen)sgzFigurenFortschreiben(S); sgzRecMessbild(); }
     }
   }
   function sgzSchleife(ms){
@@ -94027,13 +94122,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     s.cv=null; s.c=null;
     if(s.anzeige){ s.anzeige=null; if(typeof sgaStop==="function")sgaStop(); }
     if(s.zurueck){ const z=s.zurueck; s.zurueck=null; try{ z(); }catch(e){} }
-    s.S=null; s.fokus=null; s.kamEv=0; s.figuren.clear(); s.schildLage.clear(); s.evPos=0; s.evAktiv=[]; s.rec=null; s.kam.init=false; s.vignette=null; s.tFrame=0; s.karte=false;
+    s.S=null; s.fokus=null; s.kamEv=0; s.figuren.clear(); s.schildLage.clear(); s.evPos=0; s.evAktiv=[]; s.rec=null; s.kam.init=false; s.vignette=null; s.tFrame=0; s.karte=false; s.engine=false; s.zk=1; s.uText=0;
     if(s.fenster){ window.removeEventListener("resize",s.fenster); s.fenster=null; }
   }
   // opt: {teams:[Kader je Team], k, saat, formSaat, platzJeTeam, namen:[...], farben:[...], karte, auto (Standard true), tempo, spur (Messbilder aufnehmen), stempel, maxT, startFolge}
   async function sgzZeigen(opt){
     const o=opt||{};
-    sgzAnhalten();
+    sgzAnschlussAbbau(); sgzAnhalten();
     if(!Array.isArray(o.teams)||o.teams.length<2)throw new Error("staffelGross.zeigen: braucht teams (mindestens 2 Kader).");
     const s=sgz, M=MOTOREN.staffel;
     // Zustand sichern wie staffelGrossLauf (und in anhalten() wieder herstellen)
@@ -94118,17 +94213,254 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(!art)continue;
       const b=naechst(e.t); let bildPx=0;
       if(b){ const la=b.laeufer.find(q=>q.id===a), lz=b.laeufer.find(q=>q.id===z); if(la&&lz)bildPx=Math.hypot(la.x-lz.x,la.y-lz.y); }
-      ereignisse.push({t:e.t,art,akteur:a,ziel:z,rechnungM:rm,bodenM:bm,bildPx:+bildPx.toFixed(2),dauerAnzS:art==="uebergabe"?0.7:0.5});
+      const ev={t:e.t,art,akteur:a,ziel:z,rechnungM:rm,bodenM:bm,bildPx:+bildPx.toFixed(2),dauerAnzS:art==="uebergabe"?0.7:0.5};
+      // Gemeldete Kontakte filmt die Regie erst nach Meldeverzug und Schnitt (84-05: SGR.meldeVerzugS), mindestens 2 s lang: dann sind beide im Bild gefordert
+      if(art!=="uebergabe"){ ev.kameraAbS=+(SGR.meldeVerzugS+0.35).toFixed(2); ev.dauerAnzS=+(SGR.meldeVerzugS+2.0).toFixed(2); }
+      ereignisse.push(ev);
     }
-    return {saat:rec.saat,kontakt:"ellbogen",iso:true,welt:"wuestenpfad",gemalt:true,ds:1,blickStufen:8,bildB:s.cw,bildH:s.ch,ereignisse,bilder};
+    return {saat:rec.saat,kontakt:"ellbogen",iso:true,welt:"wuestenpfad",gemalt:true,ds:1,blickStufen:8,blickGemischt:true,bildB:s.cw,bildH:s.ch,ereignisse,bilder};
   }
+
+  // ---- ANSCHLUSS B1 (18.12.): das Liga-Rennen in der NORMALEN Arena -------------------------------------------------------------------------------
+  // Mit dem Stempel staffelFormat=gross liefert der Host mehr als vier Teams (echterKader.bahnPodByDisciplineId.staffel, 16 Kader samt Saat, Aufstellung,
+  // Formkarten). bahnPodAnzeigeKontext/-Bauen (84-01) rufen dann sgzAnschlussBauen statt build(): derselbe Motor (84-02) mit derselben Saat wie die Buchung
+  // (staffelGrossLauf), aber im normalen Arena-Pfad: reset -> Bauen, loop -> stepSpurt (feste 1/60-Takte, Abspieltempo natuerlich: zeitFaktor() = 1),
+  // draw() -> sgzBildZeichnen auf der Leinwand der Arena (#cv, 1240 x 470 logisch), schnellDurch/Tempo/Pause wie bei jeder Bahn, Ende ueber `done`
+  // und renderEndstandBahn (Ergebnistafel mit allen Teams). Ohne den Stempel (vier Teams) wird nichts davon erreicht: sgzAnschlussAktiv() ist dann false
+  // und jeder Haken in den gemeinsamen Modulen geht an der alten Stelle weiter. Der Zeichner mit eigener Leinwand (zeigen()) bleibt fuer Aufnahmen.
+  //   Anzeige: Rangturm, Karte, Chips als DOM-Schicht ueber der Leinwand (84-04, Modus `im-host`), Schrift und Linien in Leinwandeinheiten
+  //   (sgz.uText = Bildpunkte je 1/16 em), Zoom der Kamera mit sgz.zk (die Leinwand ist flacher als ein Vollbild).
+  //   Mehrspieler: jeder Mensch sieht dasselbe Rennen (die Daten sind die der ganzen Liga); `eigeneSeite` kommt aus dem aktiven Team des jeweiligen Menschen (Host).
+  var sgzAn=null;
+  function sgzAnschlussAktiv(){ return !!sgzAn&&disc==="staffel"&&bahnPodAnzeigeAktiv()&&bahnPodAnzeige.kader===sgzAn.kader; }
+  const sgzMotor=(S,d)=>{ S.acc+=d; let guard=0; while(S.acc>=SG.dt-1e-9&&!S.fertig&&guard++<600){ S.acc-=SG.dt; sgTick(S); } };
+
+  function sgzAnschlussBauen(pod,kader){
+    sgzAnschlussAbbau();
+    bahnAktuelleSaat=pod.saat;
+    const S=staffelGrossBauen(kader,pod.saat,{});
+    const s=sgz, N=pod.teams.length;
+    const nam=pod.teams.map((t,i)=>String((t&&t.name)||("Team "+(i+1)))), farben=pod.teams.map((t,i)=>(t&&t.farbe)||SGZ_FARBEN[i%SGZ_FARBEN.length]);
+    const mk=sgzMerkmale(farben), kz=sgzKuerzelListe(nam,pod.teams.map(t=>t&&t.kurz));
+    s.meta=nam.map((n,i)=>({name:n,farbe:farben[i],kz:kz[i],merkmal:mk[i]}));
+    s.S=S; s.engine=true; s.zk=1.5; s.uText=0; s.karte=false; s.auto=false; s.stempel=false; s.messen=false; s.pause=false; s.tempo=1;
+    s.kamAcc=0; s.letzteMs=0; s.evPos=0; s.evAktiv=[]; s.tFrame=0; s.fokus=null; s.kamEv=0; s.rec=null; s.nextRec=0; s.kam.init=false; s.vignette=null; s.welt=null;
+    s.schildLage=new Map(); s.figuren.clear(); s.fehlerGemeldet=false; s.fps={n:0,summeMs:0,maxMs:0,abstand:[],t0:0,ab:{}};
+    s.c=ctx; s.cw=W; s.ch=H; s.dpr=1;
+    const eigen=Number.isInteger(pod.eigeneSeite)&&pod.eigeneSeite>=0&&pod.eigeneSeite<N?pod.eigeneSeite:null;
+    const namen=[...new Set(S.laeufer.map(u=>u.n))];
+    sgzAn={kader,pod,S,eigen,namen,ohneWelt:false,t0:Date.now(),hudT:0,feedPos:0,kaderTeams:[eigen==null?0:eigen,1],leiste:null,bildT:0};
+    sgzBilderStart();
+    if(typeof pixelFigurLaden==="function")for(const n of namen)pixelFigurLaden(n);
+    { const bh=document.getElementById("bahnHud"); if(bh)bh.hidden=true; }   // das Zwei-Team-Panel der Vier-Team-Staffel passt hier nicht
+    s.anzeige=(typeof sgaStart==="function")?sgaStart({eigenesTeam:eigen},S):null;
+    sgzKameraSchritt(SGZ.kamDt);
+  }
+  function sgzAnschlussAbbau(){
+    const s=sgz;
+    if(s.aktiv)sgzAnhalten();
+    if(!sgzAn&&!s.engine)return;
+    if(s.anzeige){ s.anzeige=null; if(typeof sgaStop==="function")sgaStop(); }
+    if(sgzAn){ for(let i=4;i<SG.maxTeams;i++)delete VEREIN[i]; if(staffelGrossZustand===sgzAn.S)staffelGrossZustand=null; }
+    s.engine=false; s.zk=1; s.uText=0; s.S=null; s.welt=null; s.c=null; s.fokus=null; s.kamEv=0; s.figuren.clear(); s.schildLage.clear(); s.evPos=0; s.evAktiv=[]; s.rec=null; s.kam.init=false; s.vignette=null; s.tFrame=0; s.karte=false;
+    sgzAn=null;
+  }
+  // Start erst, wenn Boden, Weg, Requisiten und Figuren da sind (spielLaeuft wartet darauf, hoechstens FIGUREN_WARTE_MS); danach wird die Welt einmal gebaut.
+  function sgzAnschlussBereit(){
+    if(!sgzAnschlussAktiv())return true;
+    const s=sgz, a=sgzAn;
+    if(s.welt||a.ohneWelt)return true;
+    const figurenDa=typeof pixelGrundGeladen!=="function"||a.namen.every(n=>pixelGrundGeladen(n));   // die Grundpose genuegt zum Start (wie der Anpfiff-Gate), Streifen kommen nach
+    if((sgzOffen>0||!figurenDa)&&Date.now()-a.t0<40000)return false;
+    if(!sgzB("boden")||!sgzB("weg")){ a.ohneWelt=true; return true; }
+    try{ s.welt=sgzWeltBauen(a.S.kurs); }catch(e){ a.ohneWelt=true; try{ console.warn("Staffel Welt: "+(e&&e.stack||e)); }catch(x){} }
+    return true;
+  }
+  function sgzAnschlussZeichnen(){
+    const s=sgz, a=sgzAn; if(!a)return;
+    s.c=ctx; s.cw=W; s.ch=H; s.dpr=1;
+    try{
+      if(!sgzAnschlussBereit()||!s.welt){
+        ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha=1; ctx.fillStyle="#0d0605"; ctx.fillRect(0,0,W,H);
+        ctx.fillStyle="#f4e6c4"; ctx.font="700 "+Math.round(H*.06)+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+        ctx.fillText(a.ohneWelt?"Die Strecke der Großen Staffel konnte nicht geladen werden":"Große Staffel · die Strecke wird aufgebaut …",W/2,H/2);
+        return;
+      }
+      if(s.anzeige){ sgaMasse(); s.uText=sga.em/16; }
+      sgzBildZeichnen();
+    }catch(e){ if(!s.fehlerGemeldet){ s.fehlerGemeldet=true; try{ console.warn("Staffel Zeichnen: "+(e&&e.stack||e)); }catch(x){} } }
+  }
+  // Ein Tick der Arena (1/60 s): Motor, Kamera (30 Hz), Kommentar; am Ende `done` (die Schleife meldet Ende und Endstand ueber updateHudBahn).
+  function sgzAnschlussSchritt(dt){
+    const a=sgzAn, S=a.S; if(!S)return;
+    if(!S.fertig){ sgzFortschritt(dt); kommentarStaffelBeobachten(); }
+    if(S.fertig&&!done){ done=true; if(typeof sga!=="undefined"){ sga.letztDom=-1e9; sga.letztKarte=-1e9; } }
+  }
+  // Kader- und Wertungskacheln der Arena (zwei Kaesten): links das eigene Team, rechts der Fuehrende (ist das eigene Team vorn, der Zweite).
+  function sgzKaderSeite(teamIndex,boxSeite){ const a=sgzAn; return !!a&&a.kaderTeams[boxSeite]===teamIndex; }
+  function sgzKaderName(boxSeite){ const a=sgzAn, i=a?a.kaderTeams[boxSeite]:null, m=i!=null?sgz.meta[i]:null; return (m&&m.name)||(boxSeite===0?"Eigenes Team":"Gegner"); }
+  function sgzSeitenFarbe(s){ const m=sgzAn?sgz.meta[s]:null; return m?m.farbe:null; }
+  function sgzAnschlussHudDaten(){
+    const a=sgzAn; if(!a||!a.S)return null;
+    const g=staffelGrossHudDaten(a.S,{namen:sgz.meta.map(m=>m.name),farben:sgz.meta.map(m=>m.farbe)});
+    if(g)g.eigeneSeite=a.eigen;
+    return g;
+  }
+  const sgzZeitText=(sek)=>{ const m=Math.floor(sek/60), r=sek-m*60; return m+":"+(r<10?"0":"")+r.toFixed(1).replace(".",","); };
+  // Punkte wie formatPunkte (lib/…): deutsches Komma, ganze Zahlen ohne ",0"
+  const sgzPunkteText=(v)=>{ if(v==null)return "–"; const r=Math.round(v*10)/10; return Number.isInteger(r)?String(r):String(r).replace(".",","); };
+
+  // Kopfzeile, Uhr, Ticker, Ende und Endstand (aus updateHudBahn); im Schnelldurchlauf erst am Ende (die Kopfzeile faellt dort nicht auf).
+  function sgzAnschlussHud(){
+    const a=sgzAn, S=a&&a.S; if(!S)return;
+    const jetzt=performance.now(), ende=!!S.fertig&&!!done;
+    if(schnelldurchAktiv&&!ende)return;
+    if(!ende&&jetzt-a.hudT<180)return;
+    a.hudT=jetzt;
+    const g=sgzAnschlussHudDaten(); if(!g)return;
+    { const bh=document.getElementById("bahnHud"); if(bh&&!bh.hidden)bh.hidden=true; }
+    textWenn(document.getElementById("clock"),Math.floor(S.t/60)+":"+String(Math.floor(S.t%60)).padStart(2,"0"));
+    textWenn(document.getElementById("phase"),done?"beendet":(running?("läuft"+anzeigeBremseWort()):"bereit"));
+    if(done)textWenn(document.getElementById("play"),"Vorbei");
+    textWenn(document.getElementById("klsuffix"),"Große Staffel · "+S.N+" Teams · Runde "+g.runde+" von "+g.runden+(done?"":" · vorläufig"));
+    const vorn=g.pod.teams[0], eig=g.pod.teams.find(t=>t.seite===a.eigen)||null;
+    const scoreEl=document.getElementById("score");
+    if(scoreEl&&vorn){ textWenn(scoreEl,(done?"Sieger: ":"Vorn: ")+vorn.name+(done?" ("+sgzZeitText(S.teams[vorn.seite].zielzeit||S.t)+")":" ("+vorn.anzeige+")")); scoreEl.style.color=vorn.farbe; }
+    // Kacheln: links das eigene Team, rechts der Fuehrende
+    a.kaderTeams=[a.eigen!=null?a.eigen:(vorn?vorn.seite:0), (vorn&&vorn.seite!==a.eigen)?vorn.seite:(g.pod.teams[1]?g.pod.teams[1].seite:0)];
+    // Kopfleiste: Rennen, Fuehrender, eigenes Team
+    sgzLeisteZeigen([
+      {farbe:"#f4e6c4",name:"Runde "+g.runde+" von "+g.runden,stand:g.uhr,pct:Math.round(g.fortschritt*100),zusatz:done?"Ziel":""},
+      vorn?{farbe:vorn.farbe,name:"1. "+vorn.name,stand:vorn.anzeige,pct:vorn.pct,zusatz:done&&vorn.liga!=null?"+"+sgzPunkteText(vorn.liga)+" Pkt":""}:null,
+      eig?{farbe:eig.farbe,name:eig.platz+". "+eig.name+" (dein Team)",stand:eig.anzeige,pct:eig.pct,zusatz:done&&eig.liga!=null?"+"+sgzPunkteText(eig.liga)+" Pkt":""}:null
+    ].filter(Boolean));
+    // Ticker: Fuehrungswechsel, Stab faellt, Zieleinlauf
+    while(a.feedPos<S.ereignisse.length){
+      const e=S.ereignisse[a.feedPos++], tn=(i)=>(sgz.meta[i]&&sgz.meta[i].name)||("Team "+(i+1)), seite=e.team===a.eigen?0:1;
+      if(e.art==="fuehrungswechsel"&&e.vorher!=null)feed(seite,tn(e.team)+" übernimmt die Spitze (Runde "+((e.runde||0)+1)+").",true,undefined,"fuehrungswechsel");
+      else if(e.art==="stab_faellt")feed(seite,e.laeufer+" lässt den Stab fallen ("+tn(e.team)+").",false);
+      else if(e.art==="ziel"&&e.platz<=3)feed(seite,tn(e.team)+" erreicht das Ziel als "+e.platz+".",e.platz===1);
+    }
+    if(done&&!bahnEndeGemeldet){
+      bahnEndeGemeldet=true;
+      feed(eig&&eig.seite===a.eigen?0:1,(vorn?vorn.name+" gewinnt die Große Staffel":"Rennen beendet")+(eig?" — "+a.pod.teams[eig.seite].name+" auf Platz "+eig.platz:"")+".",true,undefined,"endstand");
+      endstandVormerken(renderEndstandBahn,null);
+    }
+    endstandNachlaufPruefen();
+    renderWertungTabelle();
+    renderKader();
+  }
+  // Kopfleiste (wie die Vier-Team-Leiste, 84-01): bahnPodLeisteAus() raeumt sie beim Abbau weg
+  function sgzLeisteZeigen(boxen){
+    const sl=document.querySelector(".scoreline"); if(!sl||!sl.parentNode)return;
+    let leiste=document.getElementById("bahnPodLeiste");
+    if(!leiste){
+      leiste=document.createElement("div"); leiste.id="bahnPodLeiste"; leiste.className="bahnpod-leiste"; sl.parentNode.insertBefore(leiste,sl.nextSibling);
+      for(const id of BAHN_POD_LEISTE_VERSTECKT){ const e=document.getElementById(id); if(e)e.style.display="none"; }
+      const hp=document.querySelector(".hpbars"); if(hp)hp.style.display="none";
+      sl.style.gridTemplateColumns="1fr";
+    }
+    leiste.style.gridTemplateColumns="repeat("+boxen.length+",minmax(0,1fr))";
+    const key=JSON.stringify(boxen); if(leiste.dataset.letzt===key)return; leiste.dataset.letzt=key; leiste.textContent="";
+    for(const b of boxen){
+      const box=document.createElement("div"); box.className="bahnpod-team"; box.style.setProperty("--bp-c",b.farbe);
+      const mk=(klasse,text)=>{ const d=document.createElement("div"); d.className=klasse; d.textContent=text; box.appendChild(d); return d; };
+      mk("bp-name",b.name); mk("bp-stand",b.stand); const z=mk("bp-ziel",b.pct+" % der Strecke"); if(b.zusatz){ const l=document.createElement("span"); l.className="bp-liga"; l.textContent=b.zusatz; z.appendChild(l); }
+      const bal=document.createElement("div"); bal.className="bp-balken"; const f=document.createElement("s"); f.style.width=Math.max(0,Math.min(100,b.pct))+"%"; bal.appendChild(f); box.appendChild(bal);
+      leiste.appendChild(box);
+    }
+  }
+  // Endstand: alle Teams der Liga in zwei Tafeln (Plaetze 1 bis N/2 links, der Rest rechts), das eigene Team golden
+  function sgzAnschlussEndstand(){
+    const a=sgzAn, S=a.S, erg=staffelGrossErgebnis(S), N=erg.teams.length;
+    const reihe=erg.teams.slice().sort((x,y)=>x.platz-y.platz||x.side-y.side), sieger=reihe[0];
+    const tn=(i)=>(sgz.meta[i]&&sgz.meta[i].name)||erg.teams[i].name;
+    const banner=document.getElementById("esieger");
+    banner.textContent=(sieger?tn(sieger.side).toUpperCase()+" SIEGER — ":"")+"Große Staffel · "+N+" Teams"+(sieger&&sieger.zielzeit!=null?" · "+sgzZeitText(sieger.zielzeit):"");
+    setzeEsiegerKlasse(null);
+    const haelfte=Math.ceil(N/2), teile=[reihe.slice(0,haelfte),reihe.slice(haelfte)];
+    const vorne=reihe[0]&&reihe[0].zielzeit!=null?reihe[0].zielzeit:null;
+    [["etafelL",teile[0]],["etafelR",teile[1]]].forEach(([id,liste])=>{
+      const box=document.getElementById(id); box.textContent=""; box.hidden=!liste.length; if(!liste.length)return;
+      const t=el("table","sg-tafel"), kopf=el("tr"); for(const lab of ["Platz","Team","Zeit","Punkte","Bilanz"]){ const h=el("th",null,lab); if(lab==="Team")h.style.textAlign="left"; kopf.appendChild(h); }
+      const th=el("thead"); th.appendChild(kopf); t.appendChild(th);
+      const tb=el("tbody");
+      for(const r of liste){
+        const tr=el("tr",r.side===a.eigen?"sg-eigen":null);
+        const zeit=r.ueberrundet?("+"+(SG.runden-r.runden)+(SG.runden-r.runden>1?" Runden":" Runde")):(r.zielzeit==null?"—":(r===reihe[0]||vorne==null?sgzZeitText(r.zielzeit):"+"+(r.zielzeit-vorne).toFixed(1).replace(".",",")+" s"));
+        const namenZelle=el("td",null,tn(r.side)); namenZelle.style.color=sgz.meta[r.side]?sgz.meta[r.side].farbe:""; namenZelle.style.textAlign="left";
+        tr.appendChild(el("td",null,String(r.platz))); tr.appendChild(namenZelle); tr.appendChild(el("td",null,zeit));
+        tr.appendChild(el("td",null,sgzPunkteText(r.ligaPunkte))); tr.appendChild(el("td",null,r.bilanz==null?"–":r.bilanz));
+        if(r.side===a.eigen){ tr.style.background="rgba(240,195,90,.18)"; tr.style.outline="1px solid #f0c35a"; }
+        tb.appendChild(tr);
+      }
+      t.appendChild(tb); box.appendChild(t);
+    });
+    calloutAus();
+    document.getElementById("endstand").hidden=false;
+  }
+
+  // ---- SICHT-SPUR OHNE LEINWAND (Sicht-Waechter, Node-Motor): ein ganzes Liga-Rennen, Schritt fuer Schritt, mit der Regie-Kamera der Arena ---------------------------------
+  // Gleiche Geometrie wie die sichtbare Arena (Leinwand 1240 x 470, Zoomfaktor 1,5, Rangturm links wie bei einer Leinwand von 1700 x 644 Bildschirmpunkten), aber ohne
+  // DOM, Bilder und Zeichnen: nur Motor (sgzFortschritt), Regie (84-05) und Messbilder (sgzRecMessbild). Stellt place/persOf/Formkarten danach wieder her.
+  // opt: {teams, k, saat, formSaat, platzJeTeam, spurDt (Sekunden zwischen Messbildern, Standard 0,1), maxT}
+  function sgzSichtLauf(opt){
+    const o=opt||{};
+    if(!Array.isArray(o.teams)||o.teams.length<2)throw new Error("staffelGross.sichtLauf: braucht teams (mindestens 2 Kader).");
+    sgzAnschlussAbbau(); sgzAnhalten();
+    const s=sgz, M=MOTOREN.staffel, g=M.sichern(); M.vorher();
+    const placeVorher={...place}, persVorher={...persOf}, stummVorher=stumm, formVorher=FORMKARTE, zustandVorher=staffelGrossZustand, jeTeamVorher=bahnPodJeTeam;
+    try{
+      const kader=o.teams.map(k=>mitKit(k));
+      for(const k in place)delete place[k];
+      for(const pl of (o.platzJeTeam||[]))if(pl)for(const name in pl)place[name]=pl[name];
+      for(const k of kader)for(const p of k)persOf[p.n]=leitePers(p).key;
+      FORMKARTE={...FORMKARTE};
+      if(o.formSaat!=null)mdffaFormkartenFuer(kader,normalisiereSaat(o.formSaat));
+      if(Number.isInteger(o.k)&&o.k>=1)bahnPodJeTeam=o.k;
+      bahnPodKader=kader; stumm=true;
+      const S=staffelGrossBauen(kader,o.saat==null?1:o.saat,o);
+      const nam=o.teams.map((_,i)=>(o.namen&&o.namen[i])||("Team "+(i+1))), farben=o.teams.map((_,i)=>SGZ_FARBEN[i%SGZ_FARBEN.length]), mk=sgzMerkmale(farben), kz=sgzKuerzelListe(nam,null);
+      s.S=S; s.meta=nam.map((n,i)=>({name:n,farbe:farben[i],kz:kz[i],merkmal:mk[i]})); s.schildLage=new Map(); s.figuren.clear();
+      s.engine=false; s.zk=1.5; s.uText=0; s.karte=false; s.auto=false; s.stempel=false; s.messen=false; s.pause=false; s.kamAcc=0; s.evPos=0; s.evAktiv=[]; s.tFrame=0; s.fokus=null; s.kamEv=0;
+      s.spurDt=o.spurDt||0.1; s.cw=1240; s.ch=470; s.dpr=1; s.kam.init=false; s.welt=null;
+      s.rec={saat:S.saat,bilder:[]}; s.nextRec=0; s.ohneZeichnen=true;
+      s.anzeige=sgaKopflos(S,1240,470,1700,644);
+      sgzKameraSchritt(SGZ.kamDt); sgzFigurenFortschreiben(S); sgzRecMessbild();
+      const maxT=o.maxT||S.maxT; let n=0;
+      while(!S.fertig&&S.t<maxT&&n++<4e6)sgzFortschritt(SGZ.kamDt);
+      return staffelGrossSichtSpur();
+    } finally {
+      s.ohneZeichnen=false; s.rec=null; s.anzeige=null; s.S=null; s.zk=1; s.spurDt=SGZ.spurDt; s.kam.init=false; s.figuren.clear(); s.schildLage.clear(); s.evPos=0; s.evAktiv=[]; s.fokus=null; s.kamEv=0; s.tFrame=0;
+      stumm=stummVorher; bahnPodKader=null; bahnPodJeTeam=jeTeamVorher; FORMKARTE=formVorher; staffelGrossZustand=zustandVorher;
+      for(const k in place)delete place[k]; Object.assign(place,placeVorher);
+      for(const k in persOf)delete persOf[k]; Object.assign(persOf,persVorher);
+      M.zurueck(g);
+    }
+  }
+
+  // ---- SONDEN der sichtbaren Grossen Staffel (Anschluss B1): nur Lesen, kein rr(), kein Eingriff in Motor oder Wertung ---------------------------------
+  // Aufgerufen wird die Funktion an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenStaffelGross()` in das window.__arena-Literal (Waechter
+  // tests/arena-sonden-schluessel.test.ts). Der Entwickler-Haken `window.__arena.staffelGross` (zeigen/vor/bild ... fuer Aufnahmen) bleibt eine nicht aufzaehlbare Eigenschaft.
+  function sondenStaffelGross(){ return {
+    // Stand des SICHTBAREN Liga-Rennens in der Arena (null, wenn gerade keins laeuft): Zeit, Fertig, eigenes Team, Plaetze und Anzeige-Zustand
+    staffelGrossAnzeigeStand:()=>{
+      if(!sgzAnschlussAktiv())return null;
+      const a=sgzAn, S=a.S, h=staffelGrossHudDaten(S,{namen:sgz.meta.map(m=>m.name),farben:sgz.meta.map(m=>m.farbe)});
+      return {t:+S.t.toFixed(3),fertig:!!S.fertig,done:!!done,N:S.N,laeufer:S.laeufer.length,eigeneSeite:a.eigen,welt:!!sgz.welt,ohneWelt:!!a.ohneWelt,
+        kaderTeams:a.kaderTeams.slice(),rangturm:sga.aktiv?sga.zeilen.length:0,zoomFaktor:sgz.zk,
+        teams:h.pod.teams.map(t=>({seite:t.seite,name:t.name,platz:t.platz,anzeige:t.anzeige,ligaVorschau:t.ligaVorschau,bilanz:t.bilanz,liga:t.liga}))};
+    },
+    // Ergebnis des sichtbaren Rennens wie die Buchung es liest (staffelGrossErgebnis); null ohne sichtbares Rennen. Nach `done` ist es dasselbe Rennen wie spieleStaffelGross.
+    staffelGrossAnzeigeErgebnis:()=>sgzAnschlussAktiv()?staffelGrossErgebnis(sgzAn.S):null
+  }; }
 
   // ---- ENTWICKLER-HAKEN erweitern (s. Kopfkommentar; der Haken aus 84-02 bleibt, es kommen Eintraege dazu) -----------------------------------------
   (function staffelGrossZeichnerHaken(){
     try{
       if(typeof window==="undefined")return;
       const zusatz={zeigen:sgzZeigen,anhalten:sgzAnhalten,vor:sgzVor,bild:()=>{ sgzGroesse(); sgzBildZeichnen(); return true; },kamera:sgzKameraSteuerung,
-        sichtSpur:staffelGrossSichtSpur,fps:sgzFps,zustand:()=>sgz.S,pause:(an)=>{ sgz.pause=an!==false; return sgz.pause; },
+        sichtSpur:staffelGrossSichtSpur,sichtLauf:sgzSichtLauf,fps:sgzFps,zustand:()=>sgz.S,pause:(an)=>{ sgz.pause=an!==false; return sgz.pause; },
         stand:undefined};
       delete zusatz.stand;
       const erweitern=(v)=>{
@@ -94161,6 +94493,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // ===================================================================================
   const SGA_CSS=`
 .sga{position:fixed;inset:0;z-index:99999;pointer-events:none;color:#eef2f8;font-family:var(--schrift-zahl,"Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif);-webkit-font-smoothing:antialiased}
+.sga.im-host{position:absolute;inset:auto;z-index:auto;overflow:hidden}
 .sga *{box-sizing:border-box}
 .sga-t{position:absolute;background:rgba(8,11,17,.9);border:1px solid rgba(244,230,196,.30);border-radius:.55em}
 .sga-rang{left:1em;top:1em;width:24em;padding:.55em .7em .6em;pointer-events:auto}
@@ -94184,7 +94517,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
 .sga-z.fok{outline:1px dashed #f4e6c4;background:rgba(244,230,196,.10)}
 .sga-karte{right:1em;top:1em;width:15em;padding:.45em .55em .35em}
 .sga-karte h3{font-size:.9em;margin:0 0 .2em}
-.sga-karte canvas{width:100%;height:8.4em;display:block}
+.sga .sga-karte canvas{width:100%;height:8.4em!important;aspect-ratio:auto!important;display:block;background:transparent!important}
 .sga-regie{left:50%;top:1em;transform:translateX(-50%);display:flex;align-items:center;gap:.7em;padding:.28em .9em;font-size:.98em;color:#9aa7ba;white-space:nowrap;pointer-events:auto}
 .sga-regie b{color:#f4e6c4;font-weight:600}
 .sga-regie button{font:inherit;color:#1a1206;background:#f0c35a;border:0;border-radius:.3em;padding:.05em .7em;font-weight:700;cursor:pointer}
@@ -94193,22 +94526,37 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
 .sga-fenster span{color:#9aa7ba;margin-right:.5em;text-transform:uppercase;letter-spacing:.08em;font-size:.85em}
 `;
   const sga={R:null,S:null,root:null,rang:null,kopf:null,zeilen:[],karteBox:null,karte:null,karteTitel:null,regieChip:null,regieText:null,regieKnopf:null,ansage:null,fenster:null,
-    zs:1,eigen:null,letztDom:-1e9,letztKarte:-1e9,kp:null,tagLast:0,aktiv:false,tipp:null,fensterZiel:null,em:16,links:0,u:1};
+    zs:1,eigen:null,letztDom:-1e9,letztKarte:-1e9,kp:null,tagLast:0,aktiv:false,tipp:null,fensterZiel:null,em:16,links:0,u:1,dpr:1,masseT:0};
 
-  const sgaKomma1=(v)=>(Math.round(v*10)/10).toFixed(1).replace(".",",");
+  // Punkte wie formatPunkte: deutsches Komma, ganze Zahlen ohne ",0" (4,5 / 4 / 3,5)
+  const sgaKomma1=(v)=>{ const r=Math.round(v*10)/10; return Number.isInteger(r)?String(r):String(r).replace(".",","); };
   const sgaText=(el,t)=>{ if(el._t!==t){ el._t=t; el.textContent=t; } };
   const sgaTitel=(el,t)=>{ if(el._ti!==t){ el._ti=t; el.title=t; } };
   const sgaKlasse=(el,k)=>{ if(el._k!==k){ el._k=k; el.className=k; } };
 
-  function sgaMasse(){
+  function sgaMasse(erzwingen){
     // u: Skalierung der Anzeige (Entwurfsmass 1920 x 1080); em: Bildpunkte der Leinwand je em
-    const dpr=sgz.dpr||1, u=Math.max(0.5,Math.min(window.innerWidth/1920,window.innerHeight/1080));
-    sga.u=u; sga.em=16*u*dpr; sga.links=(1+24+0.6)*16*u*dpr;
+    // Im Arena-Modus (sgz.engine, Anschluss B1) ist die Leinwand #cv (1240 x 470 logisch) und die Anzeige haengt als Schicht genau darueber:
+    // u aus der Groesse der Leinwand auf dem Schirm (Entwurfsmass 1920 x 700), em in Leinwandeinheiten (k = logische Bildpunkte je CSS-Pixel).
+    let u, k=1, bw=window.innerWidth, bh=window.innerHeight, dpr=sgz.dpr||1;
+    if(sgz.engine){
+      const jetzt=performance.now();
+      if(!erzwingen&&sga.masseT&&jetzt-sga.masseT<200&&sga.em>0)return;
+      sga.masseT=jetzt; bw=sgz.cw; bh=sgz.ch;
+      const cvE=document.getElementById("cv");
+      if(cvE){
+        const r=cvE.getBoundingClientRect(); if(r.width>50&&r.height>30){ bw=r.width; bh=r.height; }
+        if(sga.root){ const st=sga.root.style, w=cvE.offsetWidth||bw, h=cvE.offsetHeight||bh; st.left=cvE.offsetLeft+"px"; st.top=cvE.offsetTop+"px"; st.width=w+"px"; st.height=h+"px"; }
+      }
+      k=sgz.cw/bw; dpr=Math.min(2,window.devicePixelRatio||1);
+      u=Math.max(0.5,Math.min(bw/1920,bh/700));
+    } else u=Math.max(0.5,Math.min(window.innerWidth/1920,window.innerHeight/1080));
+    sga.u=u; sga.dpr=dpr; sga.em=16*u*(sgz.engine?k:dpr); sga.links=(1+24+0.6)*sga.em;
     if(sga.root){
       sga.root.style.fontSize=(16*u)+"px";
       // Rangturm-Zeilen skalieren mit der Teamzahl: 20 Zeilen muessen ohne Scrollen in 80 % der Fensterhoehe passen (Kopf und Rand etwa 3,8 em, Zeile etwa 1,52 em);
       // nie groesser als 1,0 (die Tafel ist 24 em breit, groessere Schrift kuerzte die Namen)
-      const N=sga.S?sga.S.N:16, hEm=window.innerHeight/(16*u);
+      const N=sga.S?sga.S.N:16, hEm=bh/(16*u);
       sga.zs=Math.max(0.5,Math.min(1,(0.8*hEm-3.8)/(1.52*N)));
       sga.root.style.setProperty("--zs",sga.zs.toFixed(3));
     }
@@ -94218,7 +94566,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
 
   function sgaBauen(S,o){
     if(!document.getElementById("staffelGrossAnStil")){ const st=document.createElement("style"); st.id="staffelGrossAnStil"; st.textContent=SGA_CSS; document.head.appendChild(st); }
-    const root=document.createElement("div"); root.id="staffelGrossAn"; root.className="sga"; document.body.appendChild(root); sga.root=root;
+    const root=document.createElement("div"); root.id="staffelGrossAn"; root.className="sga"; sga.root=root;
+    // Arena-Modus: direkt hinter der Leinwand (im DOM VOR Score-Bug, Einlauf und Endstand: die liegen darueber); sonst vollflaechig im body
+    { const cvE=sgz.engine?document.getElementById("cv"):null; if(cvE&&cvE.parentNode){ root.className="sga im-host"; cvE.parentNode.insertBefore(root,cvE.nextSibling); } else document.body.appendChild(root); }
     const N=S.N;
     const rang=document.createElement("div"); rang.className="sga-t sga-rang";
     const kopf=document.createElement("h3"); kopf.textContent="Rangturm · Runde 1 von "+SG.runden; rang.appendChild(kopf);
@@ -94279,7 +94629,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
 
   // ---- Karte ----------------------------------------------------------------------------------------------------------------
   function sgaKarteZeichnen(){
-    const kc=sga.karte, S=sga.S, kp=sga.kp, dpr=sgz.dpr||1; if(!kc||!kp)return;
+    const kc=sga.karte, S=sga.S, kp=sga.kp, dpr=sga.dpr||sgz.dpr||1; if(!kc||!kp)return;
     const r=kc.getBoundingClientRect(), w=Math.max(40,Math.round(r.width*dpr)), hh=Math.max(20,Math.round(r.height*dpr));
     if(kc.width!==w||kc.height!==hh){ kc.width=w; kc.height=hh; }
     const g=kc.getContext("2d"), rand=Math.round(16*dpr*sga.u), sk=Math.min((w-2*rand)/(kp.x1-kp.x0),(hh-2*rand)/(kp.y1-kp.y0)), ox=(w-(kp.x1-kp.x0)*sk)/2, oy=(hh-(kp.y1-kp.y0)*sk)/2;
@@ -94367,10 +94717,25 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(jetzt-sga.letztKarte>=100){ sga.letztKarte=jetzt; sgaKarteZeichnen(); }
       },
       // Felder, die das Messbild der SichtSpur ueberschreiben (Format von lib/battle/feld-kamera-waechter.ts)
-      messInfo(){
-        const i=R.info; return {einstellung:i.einstellung,stufe:i.naehe==="weit"?"gruppe":i.naehe,kamId:i.fokus,fokus:i.fokus,ansage:!!i.ansage,halt:i.einstellung==="Kontakt",frei:!!i.frei};
-      },
+      messInfo(){ return sgaMessInfo(R); },
       regie:R
+    };
+  }
+  function sgaMessInfo(R){ const i=R.info; return {einstellung:i.einstellung,stufe:i.naehe==="weit"?"gruppe":i.naehe,kamId:i.fokus,fokus:i.fokus,ansage:!!i.ansage,halt:i.einstellung==="Kontakt",frei:!!i.frei}; }
+  // Regie-Kamera OHNE DOM und ohne Leinwand (Sicht-Waechter, Node-Motor): dieselbe Regie wie sgaStart, die Breite des Rangturms links wie in der Arena
+  // (`links` in Leinwandeinheiten fuer eine Leinwand von `bw` x `bh` Bildschirmpunkten, wie sgaMasse im Arena-Modus).
+  function sgaKopflos(S,cw,ch,bw,bh){
+    const u=Math.max(0.5,Math.min(bw/1920,bh/700)), links=(1+24+0.6)*16*u*(cw/bw);
+    const R=sgrNeu(sgrAnsicht(cw,ch,links),{namen:sgz.meta.map(m=>m.name||null),kuerzel:sgz.meta.map(m=>m.kz||null)});
+    return {
+      kamera(dt,karte){
+        const s=sgz.S; if(!s)return null;
+        R.ansicht=sgrAnsicht(sgz.cw,sgz.ch,links); if(!sgz.kam.init)R.kam.init=false;
+        const k=sgrSchritt(R,s,dt);
+        if(karte){ R.kam.init=false; return null; }
+        return k;
+      },
+      zeichnen(){}, messInfo(){ return sgaMessInfo(R); }, regie:R
     };
   }
   function sgaStop(){
@@ -94441,7 +94806,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const sgrGrenze=(v,a,b)=>v<a?a:(v>b?b:v);
   // Sichtbares Bild aus Leinwandgroesse und der rechten Kante des Rangturms (Pixel): `links`
   function sgrAnsicht(cw,ch,links){
-    const U=ch/1080, l=links==null?(24+1.5)*16*U:links;
+    const U=ch/1080*(sgz.zk||1), l=links==null?(24+1.5)*16*(ch/1080):links;
     return {cw,ch,U,links:l,mitteX:(l+cw)/2,visW:cw-l-cw*0.03,oben:1.1,unten:0.9,rechts:0.97};
   }
   function sgrNeu(ansicht,opt){
@@ -96006,6 +96371,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       anker:f.anker?{x:f.anker.x,y:f.anker.y}:null,raunen:!!f.raunen,funken:!!f.funken})),
     // STAFFEL: Sonden und Messhebel stehen in 64-03-staffel-schritt-feier (`sondenStaffel()`, Phase 2 Schritt 3, 06.12.).
     ...sondenStaffel(),
+    // STAFFEL „GROSS“ (18.12., Anschluss B1): Sonden des sichtbaren Liga-Rennens stehen in 84-03-staffel-gross-zeichnen (`sondenStaffelGross()`).
+    ...sondenStaffelGross(),
     // ===== SENDUNGSRAHMEN-TAKTUNG (D7 / A4+A3 / Endstand-Nachlauf, 07.10.) =====
     // Ausdrueckliche SONDEN-SCHALTER fuer Skripte -- bewusst NICHT automatisch ueber
     // navigator.webdriver (sonst saehen Agenten-Screenshots etwas anderes als Chris). Ohne
