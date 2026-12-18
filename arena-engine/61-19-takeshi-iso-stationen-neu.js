@@ -6,8 +6,10 @@
   // Bilder (PixelLab, Bestand `takeshi-iso/`): dornen.png (Hecke, in der Datei laeuft die lange Seite nach +gx, deshalb gespiegelt quer zum Weg), band.png (Band, lange Seite +gx), platten.png (3 x 3 Platten).
   // Alle drei stehen gleich gross (Massstab 1,25 bis 1,6, wie die Mauer 1,6): Hecke 4,6 x 2,3 m je Modul, Band 6 x 2,9 m, Platten je 1,47 m.
   const TKN_Q=1.3;                                  // Abstand in der Schlange vor dem Eingang (m)
-  const TKN_BILD=Object.freeze({dornen:Object.freeze({sc:1.25,fx:66,fy:50}),band:Object.freeze({sc:1.22,fx:88,fy:70}),platten:Object.freeze({sc:1.6,fx:68,fy:52})});
+  const TKN_BILD=Object.freeze({dornen:Object.freeze({sc:1.25,fx:66,fy:50}),band:Object.freeze({sc:1.22,fx:88,fy:70}),platten:Object.freeze({sc:1.6*1.15/1.47,fx:68,fy:52})});
   const TKN_Z=Object.freeze({platte:0.5,band:0.45});          // Standhoehe der Figuren auf den Platten und auf dem Band
+  // Plattenfelder: mehrere nebeneinander quer zum Weg (gy), jedes mit eigener Mitte
+  const tknFeldGy=(f)=>{ const G=TK_GEO.leucht; return G.gy+(f-(G.felder-1)/2)*G.feldAbstand; };
   const tknY=(bahn)=>TK_GEO.band.gy+(bahn?1:-1)*TK_O11.bahnAbstand/2;
 
   // ---- Schlangen: wer vor mir angekommen ist und noch nicht gestartet ist, steht vor mir (Platz 0 = am Eingang) ----
@@ -31,7 +33,7 @@
 
   // ---- Eintritt (Ankunftspunkt des Weges davor): Platz in der Schlange ----
   function tknDornenEintritt(ctx,X){ const I=X.st.O09.info, e=tknDornenEin(I), u=X.sch&&X.sch.O09?X.sch.O09.u0:0; return [e[0]-TKN_Q*u,e[1]]; }
-  function tknPfadEintritt(ctx,X){ const G=TK_GEO.leucht, u=X.sch&&X.sch.O08?X.sch.O08.u0:0; return [G.ein-TKN_Q*u,G.gy]; }
+  function tknPfadEintritt(ctx,X){ const G=TK_GEO.leucht, u=X.sch&&X.sch.O08?X.sch.O08.u0:0; return [G.ein-TKN_Q*u,tknFeldGy(X.st.O08.info.feld)]; }
   function tknBandEintritt(ctx,X){ const G=TK_GEO.band, I=X.st.O11.info, u=X.sch&&X.sch.O11?X.sch.O11.u0:0; return [G.ein-TKN_Q*u,tknY(I.bahn)]; }
 
   // ---- O09 Dornenhecke ----
@@ -51,22 +53,22 @@
 
   // ---- O08 Leuchtpfad ----
   const tknPfadGx=(k)=>{ const G=TK_GEO.leucht; return G.cx+G.abstand*(k-1); };
-  const tknPfadGy=(c)=>{ const G=TK_GEO.leucht; return G.gy+G.abstand*(c-1); };
+  const tknPfadGy=(c,f)=>{ const G=TK_GEO.leucht; return tknFeldGy(f)+G.abstand*(c-1); };
   function tknPfadBauen(ctx,X){
-    const B=X.B, S=X.st.O08, I=S.info, G=TK_GEO.leucht, Z=TKN_Z.platte;
-    tknSchlangeAbarbeiten(B,X.sch.O08,G.ein,G.gy);
+    const B=X.B, S=X.st.O08, I=S.info, G=TK_GEO.leucht, Z=TKN_Z.platte, F=I.feld, yF=tknFeldGy(F);
+    tknSchlangeAbarbeiten(B,X.sch.O08,G.ein,yF);
     tkrSteh(B,I.start,1,0);
     for(const r of I.reihen){
       const k=r.reihe;
       if(r.fehl){
-        const gx=tknPfadGx(k), gy=tknPfadGy(r.fehl.col);
+        const gx=tknPfadGx(k), gy=tknPfadGy(r.fehl.col,F);
         tkrWeg(B,[[gx,gy,Z]],r.fehl.t); tkrAnkunft(B,r.fehl.t,X.id+" O08 falsche Platte");
         B.sturz(0.5,gx-0.12,gy,Math.max(0.05,r.ok.t-r.fehl.t-0.5-0.9),0.4,Z);
         tkrSteh(B,r.ok.t-0.8,1,0);
       }
-      tkrWeg(B,[[tknPfadGx(k),tknPfadGy(r.ok.col),Z]],r.ok.t); tkrAnkunft(B,r.ok.t,X.id+" O08 Platte "+k);
+      tkrWeg(B,[[tknPfadGx(k),tknPfadGy(r.ok.col,F),Z]],r.ok.t); tkrAnkunft(B,r.ok.t,X.id+" O08 Platte "+k);
     }
-    tkrWeg(B,[[G.aus,G.gy,0]],S.bis);
+    tkrWeg(B,[[G.aus,yF,0]],S.bis);
   }
 
   // ---- O11 Gegenlauf-Band ----
@@ -90,20 +92,20 @@
   // ---- Vorrechnung der Schlangen (aus 61-18 aufgerufen, nur im langen Kurs) ----
   function tknVorrechnen(ctx,X){
     tknSchlangen(X,"O09",(x)=>x.st.O09.info.art==="umweg"?"u":"h");
-    tknSchlangen(X,"O08",()=>"p");
+    tknSchlangen(X,"O08",(x)=>"p"+x.st.O08.info.feld);
     tknSchlangen(X,"O11",(x)=>"b"+x.st.O11.info.bahn);
   }
 
   // ---- Szene: Listen der Aktionen fuer die Zeichnung ----
   function tkrSzeneNeu(plan,X){
-    const N={dornen:{tOpen:null,schmerz:[],luecke:[],umweg:[]},pfad:{pfad:null,zeige:[],fehl:[],ok:[]},band:{rutsch:[],auf:[]}};
+    const N={dornen:{tOpen:null,schmerz:[],luecke:[],umweg:[]},pfad:{pfade:[],zeige:[],fehl:[],ok:[]},band:{rutsch:[],auf:[]}};
     for(const x of X){
       const D=x.st.O09.info, P=x.st.O08.info, Bn=x.st.O11.info;
       if(D.art==="durch"){ N.dornen.tOpen=D.tOpen; N.dornen.tBreak0=D.tBreak0; N.dornen.tBreak1=D.tBreak1; N.dornen.schmerz.push({t:D.tSchmerz,wer:x.i}); }
       else if(D.art==="luecke")N.dornen.luecke.push({t:D.tHedge,wer:x.i});
       else N.dornen.umweg.push({t0:x.st.O09.von,t1:x.st.O09.bis,wer:x.i});
-      N.pfad.pfad=P.pfad.slice(); N.pfad.zeige.push({t:P.start,wer:x.i});
-      for(const r of P.reihen){ if(r.fehl)N.pfad.fehl.push({t:r.fehl.t,tOk:r.ok.t,wer:x.i,reihe:r.reihe,col:r.fehl.col}); N.pfad.ok.push({t:r.ok.t,wer:x.i,reihe:r.reihe,col:r.ok.col}); }
+      N.pfad.pfade[P.feld]=P.pfad.slice(); N.pfad.zeige.push({t:P.start,wer:x.i,feld:P.feld});
+      for(const r of P.reihen){ if(r.fehl)N.pfad.fehl.push({t:r.fehl.t,tOk:r.ok.t,wer:x.i,reihe:r.reihe,col:r.fehl.col,feld:P.feld}); N.pfad.ok.push({t:r.ok.t,wer:x.i,reihe:r.reihe,col:r.ok.col,feld:P.feld}); }
       if(Bn.tSlip!=null)N.band.rutsch.push({t:Bn.tSlip,wer:x.i,bahn:Bn.bahn,muede:Bn.muede});
       N.band.auf.push({t0:Bn.start,t1:x.st.O11.bis});
     }
@@ -133,7 +135,7 @@
     // Hecke: drei Module quer zum Weg (das mittlere ist die Bruchstelle), Buesche und Felsen an den Enden, Zuschauer dahinter
     for(let j=0;j<D.module;j++)add("dornen",D.cx,D.gy+(j-1)*D.modulL,TKN_BILD.dornen.sc,{fn:"n_dornen",j,flip:true,key:D.cx+D.gy+(j-1)*D.modulL+0.02,schatten:0});
     // Platten: flach am Boden, vor allen Figuren gezeichnet
-    add("platten",P.cx,P.gy,TKN_BILD.platten.sc,{fn:"n_pfad",key:P.cx+P.gy-5.5,schatten:0});
+    for(let f=0;f<TK_GEO.leucht.felder;f++)add("platten",P.cx,tknFeldGy(f),TKN_BILD.platten.sc,{fn:"n_pfad",f,key:P.cx+tknFeldGy(f)-5.5,schatten:0});
     add("band",(Bn.x0+Bn.x1)/2,Bn.gy,TKN_BILD.band.sc,{fn:"n_band",key:(Bn.x0+Bn.x1)/2+Bn.gy-5.0,schatten:0});
     fans(6,108,3.6,2.6,0,0,1.45); fans(5,131,3.6,2.6,0,1,1.45); fans(5,151,3.6,2.6,0,0,1.45);
     add("tribuene",123,6.2,2.0,{schatten:0.5,flip:true}); add("tribuene",146,6.2,2.0,{schatten:0.5}); add("tribuene",164,6.4,2.0,{schatten:0.5,flip:true});
@@ -169,7 +171,7 @@
       const T=tkiF.T, k=T/48*p.sc, w=e.im.naturalWidth*k, h=e.im.naturalHeight*k, q=tkiBildPunkt(p.gx,p.gy,0);
       if(q[0]<-w||q[0]>W+w||q[1]<-60||q[1]>H+h)return true;
       ctx.save(); ctx.imageSmoothingEnabled=false; ctx.translate(Math.round(q[0]),Math.round(q[1])); ctx.drawImage(e.im,-TKN_BILD.platten.fx*k,-TKN_BILD.platten.fy*k,w,h); ctx.restore();
-      tknPfadGlow(t,N.pfad);
+      tknPfadGlow(t,N.pfad,p.f);
       return true;
     }
     if(p.fn==="n_band"){
@@ -183,24 +185,26 @@
     return false;
   }
   // Plattenfeld: leuchtender Pfad im Takt jedes Eintretenden (Reihe fuer Reihe, 0,4 s je Reihe), betretene Platten gruen, falsche rot mit Funken (Vordergrund)
-  function tknPlatte(k,c,farbe,a,Z,schrumpf){
-    const A=TK_GEO.leucht.abstand*(schrumpf||0.42), gx=tknPfadGx(k), gy=tknPfadGy(c);
+  function tknPlatte(k,c,farbe,a,Z,schrumpf,f){
+    const A=TK_GEO.leucht.abstand*(schrumpf||0.42), gx=tknPfadGx(k), gy=tknPfadGy(c,f);
     tkiPoly([[gx-A,gy-A],[gx+A,gy-A],[gx+A,gy+A],[gx-A,gy+A]],Z);
     ctx.globalAlpha=a; ctx.fillStyle=farbe; ctx.fill();
   }
-  function tknPfadGlow(t,P){
-    if(!P||!P.pfad)return;
+  function tknPfadGlow(t,P,fd){
+    if(!P||!P.pfade[fd])return;
     ctx.save();
     for(const z of P.zeige){
+      if(z.feld!==fd)continue;
       const a=t-z.t; if(a<0||a>2.4)continue;
-      for(let k=0;k<3;k++){ const u=a-0.4*k; if(u<0||u>0.7)continue; tknPlatte(k,P.pfad[k],"#8fe2ff",0.55*Math.sin(Math.PI*u/0.7)+0.05,TKN_Z.platte+0.02); }
+      for(let k=0;k<3;k++){ const u=a-0.4*k; if(u<0||u>0.7)continue; tknPlatte(k,P.pfade[fd][k],"#8fe2ff",0.55*Math.sin(Math.PI*u/0.7)+0.05,TKN_Z.platte+0.02,0,fd); }
     }
-    for(const o of P.ok){ const a=t-o.t; if(a<0||a>0.9)continue; tknPlatte(o.reihe,o.col,"#8fe08a",0.5*(1-a/0.9),TKN_Z.platte+0.02); }
+    for(const o of P.ok){ if(o.feld!==fd)continue; const a=t-o.t; if(a<0||a>0.9)continue; tknPlatte(o.reihe,o.col,"#8fe08a",0.5*(1-a/0.9),TKN_Z.platte+0.02,0,fd); }
     for(const f of P.fehl){
+      if(f.feld!==fd)continue;
       const a=t-f.t, rest=f.tOk-t; if(a<0||rest<-0.4)continue;
       // die falsche Platte brennt, solange der Laeufer darauf steht (5 s), dann kurzes Abklingen
       const al=(rest<0?0.7*(1+rest/0.4):0.7)*(0.8+0.2*Math.sin(t*14));
-      tknPlatte(f.reihe,f.col,Math.sin(t*18)>0?"#ff6a2c":"#ffb040",al,TKN_Z.platte+0.02,0.48);
+      tknPlatte(f.reihe,f.col,Math.sin(t*18)>0?"#ff6a2c":"#ffb040",al,TKN_Z.platte+0.02,0.48,fd);
     }
     ctx.restore();
   }
@@ -258,7 +262,7 @@
     if(N.dornen.tBreak0!=null){ for(let n=0;N.dornen.tBreak0+0.25+n*0.76<N.dornen.tBreak1;n++)tkiSplitter(G.dornen.cx-0.6,G.dornen.gy,N.dornen.tBreak0+0.25+n*0.76,t,"#4a5a30"); }
     if(N.dornen.tOpen!=null){ tkiSplitter(G.dornen.cx,G.dornen.gy,N.dornen.tOpen,t,"#4a5a30"); tkiPopText("Lücke!",G.dornen.cx,G.dornen.gy,3.0,N.dornen.tOpen,t,"#ffd25a",1.6); }
     for(const f of N.pfad.fehl){
-      const gx=tknPfadGx(f.reihe), gy=tknPfadGy(f.col);
+      const gx=tknPfadGx(f.reihe), gy=tknPfadGy(f.col,f.feld);
       for(let n=0;f.t+n*0.7<f.tOk-0.5;n++)tkiFunken(gx,gy,TKN_Z.platte,f.t+n*0.7,t);      // Funkenregen, solange er darauf steht
       if(t>=f.t&&t<f.tOk-0.4)tknFlammen(gx,gy,TKN_Z.platte,t);
       tkiTrefferStern(gx,gy,TKN_Z.platte+0.8,f.t,t,"#ffd9a0");
