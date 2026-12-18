@@ -4813,6 +4813,8 @@ export type SeasonState = {
   kiMindestkader?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_KREDIT_ANFRAGE (18.12., lib/resolve/ki-kredit-anfrage.ts): Wechselliste der laufenden Saison. */
   kiKreditAnfrage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SCHUB_DUELL_REGEL (18.12., lib/resolve/schub-duell-regel.ts): Wechselliste der laufenden Saison (Standard alt = aus). */
+  schubDuellRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KAMPF_LEICHT (16.12., lib/resolve/kampf-leicht.ts): Wechselliste der laufenden Saison. */
   kampfLeicht?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** FORMKARTEN_STAERKE (16.12., lib/resolve/formkarten-staerke.ts): Wechselliste der laufenden Saison. */
