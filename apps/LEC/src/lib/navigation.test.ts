@@ -23,7 +23,19 @@ describe("Navigation (sechs Bereiche, 13.12.2026)", () => {
     expect(unterTabFuerPfad("/einkauf/gefragt")?.label).toBe("Gefragt und fehlt");
     expect(unterTabFuerPfad("/einstellungen")?.label).toBe("Kostensätze");
     expect(unterTabFuerPfad("/einstellungen/daten")?.label).toBe("Datenstand");
+    expect(unterTabFuerPfad("/einstellungen/protokoll")?.label).toBe("Protokoll");
     expect(unterTabFuerPfad("/tests")?.label).toBe("Werkzeuge");
     expect(unterTabFuerPfad("/bestellungen")).toBeNull();
+  });
+});
+
+import { seitenSuche } from "./navigation";
+
+describe("seitenSuche", () => {
+  it("findet Unterseiten nach Name und Bereich", () => {
+    expect(seitenSuche("steuer").map((s) => s.href)).toContain("/steuer");
+    expect(seitenSuche("ladenhüter").length).toBeGreaterThanOrEqual(2);
+    expect(seitenSuche("anzeigen wochen")[0]?.href).toBe("/anzeigen/wochen");
+    expect(seitenSuche("   ")).toEqual([]);
   });
 });

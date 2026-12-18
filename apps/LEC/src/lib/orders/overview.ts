@@ -171,3 +171,33 @@ export function bestellKennzahlen(orders: OrderView[], today: string): { woche: 
   });
   return { woche: kennzahlVon(woche), vorher: kennzahlVon(vorher) };
 }
+
+/** Eine Woche (7 Tage) in Umsatz, Bestellungen, Anzeigenkosten und ROAS. */
+export interface WochenZahlen {
+  orders: number;
+  revenue: number;
+  /** Anzeigenkosten (brutto) laut Bestellrechnung (Satz zum Verkaufszeitpunkt). */
+  adFees: number;
+  /** Umsatz ÷ Anzeigenkosten; null ohne Anzeigenkosten. */
+  roas: number | null;
+}
+
+/** Letzte 7 Tage (mit heute) gegen die 7 Tage davor, für die Wochenzeile auf „Heute“ (Review 18.12.2026). */
+export function wochenVergleich(orders: OrderView[], today: string): { woche: WochenZahlen; vorwoche: WochenZahlen } {
+  const ab = shiftDay(today, -6);
+  const vorAb = shiftDay(today, -13);
+  const summe = (von: string, bis: string): WochenZahlen => {
+    let n = 0;
+    let revenue = 0;
+    let adFees = 0;
+    for (const o of orders) {
+      const k = dayKey(o.placedAt);
+      if (k < von || k > bis) continue;
+      n += 1;
+      revenue += o.rating.revenue;
+      adFees += o.rating.adFee;
+    }
+    return { orders: n, revenue, adFees, roas: adFees > 0 ? revenue / adFees : null };
+  };
+  return { woche: summe(ab, today), vorwoche: summe(vorAb, shiftDay(today, -7)) };
+}

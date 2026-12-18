@@ -75,6 +75,32 @@ Aus den Konzepten ergibt sich zusätzlich ein **Hallen-Kern**: Eishalle, Schachs
 **So docken Disziplinen an:** Die Disziplin legt ihre Requisiten mit `requisitNeu` an (ein Feld oder eine Liste neben ihrem Zustand, nicht am Läufer), ruft `requisitSchalte` an der Stelle, an der das Ereignis ohnehin gebucht wird (Hebel gezogen, Wand getroffen), und fragt im Zeichnen je Bild `requisitPhase` und `requisitEffektLauf`. Die Wertung bleibt, wo sie ist: das Modul entscheidet nie, ob ein Tor offen ist, es zeigt nur, was die Rechnung schon entschieden hat (Bild = Wertung). Neue Arten oder Übergänge: eine Zeile in `REQUISIT_ARTEN`.
 
 **Was fehlt:** echte Assets je Requisit. Vorhanden sind nur die Pappwand (drei Zustände, drei Segmente), `arena/burg_tor` und `arena/falle_fass` (je nur der Zustand `zu`) und die Effekt-Blätter Funken, Bodenstaub, Eisstaub, Konfetti. Für Hebel, Fallgitter, Kurbel, Wippe, Tor offen/kaputt und Pechfass offen/kaputt gibt `bildName` `null`; sie kommen mit den Bildfolgen aus `docs/design/animierte-assets-ispy-takeshi-16-12.md`. Ebenso fehlen die Zeichner (Iso-Einhängepunkt über `kernPunkt`, Schatten, Tiefensortierung), Laermring und Flamme als Effektbild, und die Verdrahtung in Takeshi, Mini-DM, Battlefield, I-Spy.
+### B3 Gebaut (Stand 18.12.)
+
+Scheibe A5, **nur der Kern, keine Arena-Anbindung**: Standard aus, Wertung und Fingerabdruck bewegen sich nicht. Basketball, Hockey, TDM und Zeitfahren rechnen ihre eigene Puste weiter und sind nicht angefasst; vom Bestand sind nur Begriffe und Skala uebernommen (Vorrat = basis + AUSDAUER x jeAusdauer, 20 + 1,42 x AUSDAUER; Erholung 0,34 je Sekunde; Netto-Modell).
+
+| Datei | Inhalt |
+|---|---|
+| `lib/resolve/puste-kern.ts` | reiner Rechenkern, kein Zufall, keine Prozessvariable, kein Arena-Import |
+| `lib/resolve/puste-regel.ts` | Stempel `seasonState.pusteRegel`, Schalter `OLY_PUSTE` (Standard `alt` = aus, `an` = Kern aktiv), `pusteRegelFuer(gameState, matchdayId)`, `pusteKernAktivFuer(gameState, matchdayId)`; neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel |
+| `tests/puste-kern.test.ts`, `tests/puste-regel-stempel.test.ts` | Kern und Stempel |
+| Handstellen | `lib/data/olyDataTypes.ts`, `lib/game/neues-spiel-regelstand.ts`, `lib/persistence/save-repository.ts`, `lib/resolve/legacy-matchday-result-apply-service.ts`, `scripts/pruefe-saisonwechsel-stempel.ts`, `deploy/hetzner/docker-compose.yml`, `.env.example` |
+
+Schnittstelle (`PusteZustand = { vorrat, max, pause }`, Zustaende werden nie veraendert, jede Funktion gibt einen neuen oder denselben zurueck):
+
+- `erzeugePuste(ausdauer, p?)` gibt einen vollen Zustand; `pusteMaxVon(ausdauer, p?)` und `pusteErholungJeSek(ausdauer, p?)` rechnen Vorrat und Erholung.
+- `kosteAktion(zustand, kosten)`: zieht ab; reicht der Vorrat nicht, geht er auf 0 und `pause` wird true; in der Pause geschieht nichts. `darfAktion(zustand)` fragt vorher.
+- `erholeSchritt(zustand, dtSek, ausdauer, p?)`: Erholung je Zeitschritt (in der Pause mal 1,5); die Pause endet bei 25 % des Maximums (Mindesterholung).
+- `pusteAnzeige(zustand, p?)` gibt `{ anteil, prozent, stufe, farbe, text }` fuer den Balken (Stufen pause, leer, knapp unter 30 %, mittel, voll ab 75 %; Farben grau, rot, gelb, gruen).
+- Spielerwerte: `ausdauerAusWerten({ stamina })`, heute allein `stamina` (Attributname aus `PlayerGeneratorAttributes`). „Regeneration“ ist kein Attribut, es heisst nur die Bank-Erholung in `lib/fatigue`; die Erholung haengt deshalb ebenfalls an der AUSDAUER. Bringt eine Disziplin einen eigenen AUSDAUER-Sub-Skill mit, reicht sie dessen Wert direkt als `ausdauer` herein.
+- Alle Zahlen stehen in `PUSTE_PARAMETER_STANDARD` und sind Startwerte; je Disziplin kann ein eigenes `PusteParameter`-Rezept hereingereicht werden.
+
+**Andocken (jeweils spaeter, nach Chris' Ja und mit Abnahme):**
+
+- **Wettessen:** je Spieler ein `PusteZustand` aus `stamina`; Zugriff, Biss und Klauen rufen `darfAktion` und dann `kosteAktion` (Brocken mehr als Wurm); `erholeSchritt` in jedem Takt; in der Pause laesst die Figur Gerichte vorbeifahren (Teller zaehlen weiter, kein Ausscheiden, kein Abzug). Die Magenfuellung bleibt bei Health. Balken ueber `pusteAnzeige`.
+- **Climbing:** jeder Zug und jedes Seilhelfen kostet; leer heisst Rasten am Griff (Pause), Seil reissen ist eine eigene Regel und kein Puste-Ausgang. Der Canyon-Motor hat schon eine Reserve `K.res` (`arena-engine/65-01-climbing-canyon-zeichnen-hud.js`); der Anschluss ersetzt sie nur unter dem Stempel.
+- **Hockey-Wechsel und Spurt:** Wechsel nach Pause-Anteil, Spurt-Abschnitte kosten je Abschnitt; der Hockey-Feldspiel-Vorrat bleibt unberuehrt, der Kern liefert hier nur die Wechsel- und Abschnittsentscheidung.
+- Beim Andocken immer: Pp-Abweichung und rho messen, Stempel per `pusteKernAktivFuer(gameState, matchdayId)` abfragen, nie die Prozessvariable, Fingerabdruck als eigene Zeilen ausserhalb GESAMT.
 ### B4 Gebaut (Stand 18.12.)
 
 - **Datei:** `lib/resolve/pool-zusammensteller.ts`, Test `tests/pool-zusammensteller.test.ts`. Rein und deterministisch (kein `Math.random`, kein `process.env`, kein Stempel); nirgends angeschlossen, die bestehenden Zusammensteller (`strecken-abschnitte`, `takeshi-kurs`, `climbing-route`) bleiben unangetastet. Der Fingerabdruck der Wertung bewegt sich nicht.
@@ -130,6 +156,14 @@ Reine Hilfe, keine Wertung, kein Stempel, Fingerabdruck unberührt. Modul `lib/l
 | **A8** | B9 Schub-Duell und B8 Support-Punkte | `schubDuell`, `supportPunkte` | Gewichtheben, Takeshi, Battlefield C |
 
 A1 bis A4 sind klein und lassen sich neben Zeitfahren und TDM fahren. A5 bis A8 erst, wenn die zugehörige erste Disziplin ansteht. B10 (Regie/Anzeige) und B11 (Rüstung) laufen schon im TDM-Pfad mit und werden dort mitgenutzt.
+
+#### B9 Schub- und Zug-Duell: Gebaut (Stand 18.12.)
+
+- **Dateien:** `lib/resolve/schub-duell.ts` (reine Rechnung), `lib/resolve/schub-duell-regel.ts` (nur Stempel `seasonState.schubDuellRegel`, Schalter `OLY_SCHUB_DUELL`, **Standard aus**, Rückweg `aus`, laufender Spielstand erst ab dem nächsten Saisonwechsel; Abfrage `schubDuellRegelFuer` / `schubDuellAktivFuer`), Tests `tests/schub-duell.test.ts`, `tests/schub-duell-regel-stempel.test.ts`. Stempel-Ketten (neues Spiel, Laden, Saisonwechsel) und `scripts/pruefe-saisonwechsel-stempel.ts` sind eingehängt. **Kein Motor ruft das Modul auf**, Wertung und Fingerabdruck bewegen sich nicht.
+- **Schnittstelle:** `neuesSchubDuell({griffeA, griffeB, lage, totzone, tempo, rueckrollTempo})` liefert den Zustand `{lage -1..1, griffeA, griffeB, totzone, tempo, rueckrollTempo, zuletzt}`; `schubSchritt(zustand, {figuren:[{id, beitrag, pusteFaktor?}]}, seiteB, dt)` liefert `{zustand, anzeige:{lage, fuehrt:'A'|'B'|null, text, kraftA, kraftB, ohneGriffA, ohneGriffB}, ereignisse[]}`; `schubSieger(zustand, schwelle = 1)` liefert `'A' | 'B' | null`. Rein, deterministisch, ohne Zufall und Umgebungsvariable.
+- **Rechnung:** Lage +1 heißt, A hat B über die Linie gedrängt. Kraft je Seite = Summe der wirksamen Beiträge (`beitrag × pusteFaktor`, 0 bis 1) der **stärksten** Figuren, nur so viele wie Griffe, mit abnehmendem Faktor `SCHUB_FAKTOREN` = 1, 0,8, 0,65, 0,55, 0,47, 0,4. Die Lage bewegt sich nur mit dem Kraftunterschied **über der Totzone** (Standard 0,15); darunter Stillstand. Ohne Schieber auf beiden Seiten rollt die Lage nur zur Mitte zurück, wenn `rueckrollTempo > 0` (Wagen). Ereignisse: `schub`, `stillstand`, `fuehrungswechsel`, `rueckrollen`, `ueber-die-linie`.
+- **Andocken:** *Gewichtheben A (Seil):* ein Duell je Zug, Beitrag aus Power (Will und Ausdauer über `pusteFaktor`, Charisma als Takt-Zuschlag im Beitrag), Sieg bei `schubSieger(z, 1)`; Griffe = Platz am Seil. *Football B (Schub):* ein Duell je Linie, Beitrag aus der Körper-Stärke. *Battlefield C (Wagen):* ein Duell je Gleisarm bzw. Richtung, **Griffe = Plätze am Wagen**, `rueckrollTempo > 0` für das Zurückrollen ohne Schieber, mehrere Teams = pro Richtung ein Duell, das stärkste zählt. *Takeshi (Mauer):* Räuberleiter als Beitrag des Untermanns, Griffe = 2. Ausboxen (Basketball) wie Football. Der Aufrufer reicht Ermüdung über `pusteFaktor` ein (B3), baut Nähe und Bild selbst (Bild = Wertung: nur wer in Rechnung UND Bild am Seil, Wagen oder Mauer steht, zählt als Figur) und stempelt vorher die Wertung, wenn Punkte hängen.
+- **Bewusst nicht gebaut:** Einbindung in eine Arena, Zahlenwerte je Disziplin (Beitrags-Skala, Tempo, Totzone werden je Disziplin bei der Abnahme gesetzt, Messung nur nach Chris' Ja), Richtungswahl der Teams beim Wagen, Anzeige und Bild, Requisiten (B5).
 
 ### Phase B: Disziplinen in Wellen
 
