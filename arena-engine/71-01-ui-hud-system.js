@@ -838,6 +838,13 @@
         text:Array.from(b.childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join("").trim()}));
       basis.pod={art:"mini-dm",teams:teams.length?teams:null,paarungen:paarungen.length?paarungen:null}; return basis;
     }
+    // STAFFEL „GROSS“ (18.12., 84-05 staffelGrossHudDaten ueber sgzAnschlussHudDaten): alle Teams der Liga mit Platz, Abstand, Punkte-Vorschau und Bilanz
+    if(istBahn(disc)&&sgzAnschlussAktiv()){
+      const g=sgzAnschlussHudDaten();
+      if(g){ Object.assign(basis,{pod:g.pod,fortschritt:g.fortschritt}); if(g.stand)basis.stand=g.stand; if(g.uhr)basis.uhr=g.uhr;
+        basis.staffelGross={runde:g.runde,runden:g.runden,punkteLeiter:g.punkteLeiter,bilanzSpalte:g.bilanzSpalte,teams:g.teams,eigeneSeite:g.eigeneSeite};
+        return basis; }
+    }
     if(istBahn(disc)&&bahnPodAnzeigeAktiv()){
       const st=bahnPodLiveStand();
       // Ziel, Streckenanteil, Teamfarbe und Ligapunkte fuer die EINE Teamzeile des HUD (29.11.: dieselben Teams standen dreimal im Bild).

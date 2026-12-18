@@ -418,6 +418,11 @@ function Spark({ werte, erwartung, farbe }: { werte: number[]; erwartung: number
 
 const FARBE: Record<HudZustand, string> = { fire: "#ff8a3c", kalt: "#7fb4e6", gut: "#62d394", schw: "#ff6058", norm: "#f4e6c4", wartet: "#66738a" };
 
+/** Große Staffel (Anschluss B1): Punkte wie formatPunkte, deutsches Komma, ganze Zahlen ohne „,0“ (4,5 / 4 / 3,5). */
+const grossPunkte = (v: number | null | undefined): string => (v == null ? "–" : Number.isInteger(v) ? String(v) : String(Math.round(v * 10) / 10).replace(".", ","));
+/** Große Staffel: der HUD-Streifen zeigt die ersten drei und das eigene Team (alle 16 stehen im Rangturm der Leinwand, voll im Blatt „Tabelle“). */
+const GROSS_STREIFEN_TOP = 3;
+
 export default function ArenaHudErlebnis({
   container,
   gameState,
@@ -1281,6 +1286,7 @@ export default function ArenaHudErlebnis({
             ? stand.pod.teams.map((t) => ({ teamId: gameState.teams.find((x) => x.name === t.name)?.teamId ?? "", platz: t.platz, anzeige: t.anzeige || null })).filter((t) => t.teamId)
             : null,
           gebuchtZeigen: wiedergabe !== "heute",
+          punkteLeiter: stand.staffelGross?.punkteLeiter ?? null,
         },
       })
     : null;
@@ -1299,9 +1305,13 @@ export default function ArenaHudErlebnis({
   if (istPod) {
     const teams = stand.pod?.art === "mini-dm" ? null : stand.pod?.teams ?? null;
     const eigenerPodName = teamsById.get(ownTeamId ?? heimTeamId)?.name;
+    const grossStreifen = stand.staffelGross ?? null;
+    const podSortiert = teams
+      ? [...teams].sort((a, b) => (a.platz ?? 9) - (b.platz ?? 9)).filter((t, i) => !grossStreifen || i < GROSS_STREIFEN_TOP || (!!eigenerPodName && t.name === eigenerPodName))
+      : [];
     viz = teams ? (
-      <div className="pods">
-        {[...teams].sort((a, b) => (a.platz ?? 9) - (b.platz ?? 9)).map((t) => (
+      <div className={`pods ${grossStreifen ? "gross" : ""}`} data-gross={grossStreifen ? "1" : undefined} title={grossStreifen ? `Große Staffel · ${grossStreifen.teams} Teams, Runde ${grossStreifen.runde} von ${grossStreifen.runden}` : undefined}>
+        {podSortiert.map((t) => (
           <div key={t.seite} className={`podt ${t.platz === 1 ? "vorn" : ""} ${eigenerPodName && t.name === eigenerPodName ? "eigen" : ""} ${t.pct != null || t.info != null ? "mitbalken" : ""} ${t.raus ? "raus" : ""}`} style={t.farbe ? ({ ["--pod-farbe" as string]: t.farbe } as CSSProperties) : undefined}>
             <i className="t">{t.platz ?? "–"}.</i>
             <b>{t.name}</b>
@@ -1309,7 +1319,11 @@ export default function ArenaHudErlebnis({
             <span className="t">{t.raus ? "raus" : t.anzeige}</span>
             {t.pct != null ? (
               <>
-                <small className="pz">{t.ziel ?? 0} im Ziel{t.liga != null ? <em>+{t.liga} Pkt</em> : null}</small>
+                {grossStreifen ? (
+                  <small className="pz">{t.ueberrundet ? "überrundet" : t.ziel ? "im Ziel" : `Runde ${grossStreifen.runde}`}{t.liga != null ? <em>+{grossPunkte(t.liga)} Pkt</em> : t.ligaVorschau != null ? <em>{grossPunkte(t.ligaVorschau)} Pkt</em> : null}</small>
+                ) : (
+                  <small className="pz">{t.ziel ?? 0} im Ziel{t.liga != null ? <em>+{t.liga} Pkt</em> : null}</small>
+                )}
                 <u className="pb"><s style={{ width: `${t.pct}%` }} /></u>
               </>
             ) : null}
@@ -1671,7 +1685,7 @@ export default function ArenaHudErlebnis({
               <Wappen teamId={ownTeamId ?? heimTeamId} kurz={teamsById.get(ownTeamId ?? heimTeamId)?.shortCode ?? ""} />
               <div>
                 <b>{teamsById.get(ownTeamId ?? heimTeamId)?.name}</b>
-                <small>Vierergruppe</small>
+                <small>{stand.staffelGross ? `Große Staffel · ${stand.staffelGross.teams} Teams` : "Vierergruppe"}</small>
               </div>
             </div>
             <div className="pt">{(() => { const eigen = teamsById.get(ownTeamId ?? heimTeamId)?.name; const t = stand.pod?.teams?.find((x) => x.name === eigen) ?? (eigen ? null : stand.pod?.teams?.find((x) => x.seite === 0)); return t?.platz ? `${t.platz}.` : ""; })()}</div>
@@ -1679,8 +1693,8 @@ export default function ArenaHudErlebnis({
             <div className="pt g">{stand.done ? "Ende" : stand.laeuft ? "live" : ""}</div>
             <div className="tm g">
               <div>
-                <b>Platz in der Gruppe</b>
-                <small>2 · 1 · 0 · 0 Ligapunkte</small>
+                <b>{stand.staffelGross ? "Platz in der Liga" : "Platz in der Gruppe"}</b>
+                <small>{stand.staffelGross ? (stand.staffelGross.punkteLeiter.length ? `${grossPunkte(stand.staffelGross.punkteLeiter[0])} bis ${grossPunkte(stand.staffelGross.punkteLeiter[stand.staffelGross.punkteLeiter.length - 1])} Ligapunkte` : "Runde " + stand.staffelGross.runde + " von " + stand.staffelGross.runden) : "2 · 1 · 0 · 0 Ligapunkte"}</small>
               </div>
             </div>
           </div>
@@ -1824,13 +1838,13 @@ export default function ArenaHudErlebnis({
       ) : null}
 
       {istPod ? (
-        <div className="hud rating pod glas" data-testid="arena-hud-rating-pod" aria-label="Vierergruppe live">
-          <span className="rt" title="In der Vierergruppe zählt die Platzierung des Teams; Impact je Spieler gibt es hier nicht">
-            <b>Vierergruppe</b>
-            <small>{stand.done ? "Endstand" : "live"}</small>
+        <div className="hud rating pod glas" data-testid="arena-hud-rating-pod" data-gross={stand.staffelGross ? "1" : undefined} aria-label={stand.staffelGross ? "Große Staffel live" : "Vierergruppe live"}>
+          <span className="rt" title={stand.staffelGross ? "In der Großen Staffel zählt der Platz in der ganzen Liga (16 Teams im Rangturm der Leinwand und im Blatt Tabelle); Impact je Spieler gibt es hier nicht" : "In der Vierergruppe zählt die Platzierung des Teams; Impact je Spieler gibt es hier nicht"}>
+            <b>{stand.staffelGross ? "Große Staffel" : "Vierergruppe"}</b>
+            <small>{stand.done ? "Endstand" : stand.staffelGross ? `Runde ${stand.staffelGross.runde} von ${stand.staffelGross.runden}` : "live"}</small>
           </span>
           {podZeile.length ? (
-            podZeile.map((t) => (
+            podZeile.filter((t, i) => !stand.staffelGross || i < GROSS_STREIFEN_TOP || t.eigen).map((t) => (
               <a
                 key={t.seite}
                 className={`rc pz ${t.eigen ? "eigen" : ""}`}
@@ -1841,7 +1855,7 @@ export default function ArenaHudErlebnis({
                 <i>{t.platz ?? "–"}</i>
                 <span>
                   <b>{t.name}</b>
-                  {t.liga != null ? <em className="t">{t.liga} Ligapunkte</em> : t.info ? <em>{t.info}</em> : null}
+                  {stand.staffelGross && t.liga == null && t.ligaVorschau != null ? <em className="t">{grossPunkte(t.ligaVorschau)} Ligapunkte{t.bilanz ? ` · ${t.bilanz}` : ""}</em> : t.liga != null ? <em className="t">{stand.staffelGross ? grossPunkte(t.liga) : t.liga} Ligapunkte</em> : t.info ? <em>{t.info}</em> : null}
                 </span>
                 <strong className="t">{t.anzeige}</strong>
               </a>
@@ -2079,7 +2093,7 @@ export default function ArenaHudErlebnis({
       zahlText={[zahlA, zahlB]}
       discName={disziplinName || disc}
       disc={disc}
-      formatText={[formatAnzeige?.kurzName ?? null, istPod ? "Vierergruppe" : anzahlGespielt ? `${anzahlGespielt} gegen ${anzahlGespielt}` : null].filter(Boolean).join(" · ") || null}
+      formatText={[formatAnzeige?.kurzName ?? null, istPod ? (stand.staffelGross ? "Große Staffel" : "Vierergruppe") : anzahlGespielt ? `${anzahlGespielt} gegen ${anzahlGespielt}` : null].filter(Boolean).join(" · ") || null}
       massMarke={{ zeichen: mass.zeichen, marke: mass.marke }}
       dauer={kampfStand?.format?.gespieltSek ? `${Math.floor(kampfStand.format.gespieltSek / 60)}:${String(kampfStand.format.gespieltSek % 60).padStart(2, "0")}` : /^\d+:\d{2}/.test(stand.uhr ?? "") ? stand.uhr.split(" ")[0]! : null}
       spieler={spieler}

@@ -120,7 +120,7 @@
       // nichts verloren geht, was die Leiste vorher trug (Bahn: Streckenanteil; Feldspiel:
       // der Punktestand). Reine Anzeige — renderKader wird aus dem Zeichen-Takt gerufen und
       // schreibt in keinen Simulationszustand.
-      for(const u of (istBahn(disc)?LAEUFER.filter(x=>bahnPodAnzeigeAktiv()?x.seite%2===seite:x.seite===seite)
+      for(const u of (istBahn(disc)?LAEUFER.filter(x=>bahnPodAnzeigeAktiv()?(sgzAnschlussAktiv()?sgzKaderSeite(x.seite,seite):x.seite%2===seite):x.seite===seite)
           // id/fertig/plan mitgegeben: die Kachel ist die zweite Auswahlflaeche fuer die
           // Rennplan-Ansage (s. verdrahteRennplanAnsage) und braucht dafuer dieselbe
           // Identitaet wie die Figur auf der Bahn.
@@ -1073,6 +1073,7 @@
 
   function renderEndstandBahn(){
     endstandPodAus();
+    if(sgzAnschlussAktiv()){ sgzAnschlussEndstand(); return; }   // STAFFEL „GROSS“ (84-03): alle Teams der Liga als Ergebnistafel
     const rang=bahnRangliste(), stand=bahnTeamstand();
     const [pL,pR]=stand.seiten;
     // SIEGER-BANNER (Punkt 17): nur EIN gemeinsamer Bauplan (s. siegerBannerText()), wenn

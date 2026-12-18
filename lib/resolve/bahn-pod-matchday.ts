@@ -59,18 +59,20 @@ export type RunBahnPodMatchdayErgebnis = {
 };
 
 /**
- * Prueft ein Motor-Ergebnis gegen seinen Pod: genau die vier Teams, je Team ein gueltiger Platz und
+ * Prueft ein Motor-Ergebnis gegen seinen Pod: genau die vier Teams (Staffel „gross“: alle 16), je Team ein gueltiger Platz und
  * mindestens ein Laeufer im Boxscore, keine fremden Teams. Liefert eine Fehlermeldung oder `null`.
  */
 export function pruefeBahnPodErgebnis(pod: Pick<MiniDmPod, "id" | "teamIds">, ergebnis: BahnPodFixtureResult): string | null {
   const erwartet = new Set(pod.teamIds);
-  if (ergebnis.teams.length !== 4) return `bahn_pod_teamzahl:${pod.id}:${ergebnis.teams.length}`;
+  // Vierergruppe; die Staffel im Format „gross“ bucht ein Rennen mit der ganzen Liga (Pod-Groesse = Zahl der Teams, 16).
+  const teamzahl = pod.teamIds.length;
+  if (ergebnis.teams.length !== teamzahl || (teamzahl !== 4 && teamzahl !== 16)) return `bahn_pod_teamzahl:${pod.id}:${ergebnis.teams.length}`;
   const gesehen = new Set<string>();
   for (const team of ergebnis.teams) {
     if (!erwartet.has(team.teamId)) return `bahn_pod_fremdes_team:${pod.id}:${team.teamId}`;
     if (gesehen.has(team.teamId)) return `bahn_pod_doppeltes_team:${pod.id}:${team.teamId}`;
     gesehen.add(team.teamId);
-    if (!Number.isInteger(team.eventPlatz) || team.eventPlatz < 1 || team.eventPlatz > 4) {
+    if (!Number.isInteger(team.eventPlatz) || team.eventPlatz < 1 || team.eventPlatz > teamzahl) {
       return `bahn_pod_platz_ungueltig:${pod.id}:${team.teamId}`;
     }
   }
