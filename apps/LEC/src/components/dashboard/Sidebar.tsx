@@ -114,10 +114,13 @@ export function BereichTabs() {
   if (!bereich.tabs || bereich.tabs.length < 2) return null;
   return (
     <nav className="subtabs" aria-label={`${bereich.label}: Unterseiten`}>
-      {bereich.tabs.map((t) => (
-        <a key={t.href} href={t.href} className={t === aktiv ? "active" : undefined} aria-current={t === aktiv ? "page" : undefined}>
-          {t.label}
-        </a>
+      {bereich.tabs.map((t, i) => (
+        <span key={t.href} className="subtab-eintrag">
+          {t.gruppe && t.gruppe !== bereich.tabs?.[i - 1]?.gruppe && <span className="subtab-gruppe">{t.gruppe}</span>}
+          <a href={t.href} className={t === aktiv ? "active" : undefined} aria-current={t === aktiv ? "page" : undefined}>
+            {t.label}
+          </a>
+        </span>
       ))}
     </nav>
   );

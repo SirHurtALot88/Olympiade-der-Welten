@@ -514,7 +514,7 @@ function LigaRang({ gameState, b }: { gameState: GameState; b: TransferBilanzRec
   if (gleiche.length === 0) return <p className="txt">Noch ist in der Liga kein Rang vergeben: er entsteht, sobald Neuzugänge 3 Einsätze haben.</p>;
   return (
     <>
-      <div className="ligarang" data-testid="tb-ligarang">
+      <div className="ligarang" data-testid="tb-ligarang" style={{ ["--lr-spalten" as string]: Math.max(1, Math.ceil(gleiche.length / 2)) }}>
         {gleiche.map((x) => (
           <span key={x.teamId} className={x.teamId === b.teamId ? "ich" : ""} title={x.teamId === b.teamId ? "Dein Team" : "Rang der Transferphase"}>
             <em className="t">{x.rang.liga}</em>

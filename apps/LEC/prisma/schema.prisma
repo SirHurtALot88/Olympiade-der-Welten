@@ -717,3 +717,18 @@ model GefragtKarte {
 
   @@index([views])
 }
+
+/// Protokoll der Hintergrundläufe (Chris 18.12.2026): jeder Lauf mit Name, Start, Dauer, Ergebnis und Fehler. Seite Einstellungen > Protokoll.
+/// Nach 30 Tagen werden alte Zeilen aufgeräumt; es werden keine fachlichen Daten gelöscht.
+model Hintergrundlauf {
+  id        String   @id @default(cuid())
+  name      String
+  startedAt DateTime
+  dauerMs   Int
+  ok        Boolean
+  ergebnis  String?
+  fehler    String?
+
+  @@index([name, startedAt])
+  @@index([startedAt])
+}

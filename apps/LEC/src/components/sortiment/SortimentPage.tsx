@@ -142,6 +142,7 @@ const SORTABLE_COLS: ColId[] = [
 
 const STORAGE_KEY = "lec.sortimentPage.colWidths.v3";
 const PAGE_SIZE = 100;
+const PAGE_SIZE_PHONE = 25;
 
 interface Props {
   /** Nur nicht ausgeblendete Zeilen; die ausgeblendeten holt die Seite bei Bedarf über /api/sortiment-hidden nach (U2). */
@@ -397,7 +398,18 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
   const [showNoStock, setShowNoStock] = useState(initialFlags.has("ohnebestand"));
   const stockKnown = serverCounts.stockKnown;
   const stockFilter = !showNoStock && stockKnown;
+  // Handy (bis 760 px): 25 statt 100 Zeilen je Seite, sonst wird die Seite fast 50.000 px lang.
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 760px)");
+    const f = () => setPhone(mq.matches);
+    f();
+    mq.addEventListener("change", f);
+    return () => mq.removeEventListener("change", f);
+  }, []);
+  const pageSize = phone ? PAGE_SIZE_PHONE : PAGE_SIZE;
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  useEffect(() => setVisibleCount(pageSize), [pageSize]);
   const [sort, setSort] = useState<{ colId: ColId; dir: "asc" | "desc" }>({ colId: "verkaeufe", dir: "desc" });
 
   const columnWidths = useColumnWidths(COLS, STORAGE_KEY);
@@ -444,7 +456,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
       else next.add(cls);
       return next;
     });
-    setVisibleCount(PAGE_SIZE);
+    setVisibleCount(pageSize);
   }
 
   function toggleStatus(status: RowPriceStatus) {
@@ -454,7 +466,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
       else next.add(status);
       return next;
     });
-    setVisibleCount(PAGE_SIZE);
+    setVisibleCount(pageSize);
   }
 
   function toggleMarket(f: MarketFilter) {
@@ -464,13 +476,13 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
       else next.add(f);
       return next;
     });
-    setVisibleCount(PAGE_SIZE);
+    setVisibleCount(pageSize);
   }
 
   function pickClass(p: ClassPick) {
     setValueRange({ lo: p.lo, hi: p.hi, label: p.label });
     setMarketFilter(new Set([p.verdict]));
-    setVisibleCount(PAGE_SIZE);
+    setVisibleCount(pageSize);
   }
 
   function handleSort(colId: ColId) {
@@ -602,7 +614,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
-                setVisibleCount(PAGE_SIZE);
+                setVisibleCount(pageSize);
               }}
               placeholder="Name oder Set-Code …"
             />
@@ -628,6 +640,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
       }
       footer={<span>Alle Zahlen serverseitig berechnet · Filter/Sortierung laufen clientseitig.</span>}
     >
+      <div className="bd-kopf">
       <div className="bd-tasks" role="tablist" aria-label="Aufgaben">
         {TASKS.map((t) => (
           <button
@@ -639,7 +652,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
             title={t.hint}
             onClick={() => {
               setTask(t.key);
-              setVisibleCount(PAGE_SIZE);
+              setVisibleCount(pageSize);
             }}
           >
             {t.label}
@@ -675,6 +688,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
             <span className="bd-card-hint">{hint}</span>
           </button>
         ))}
+      </div>
       </div>
       {activeChips.length > 0 && (
         <div className="bd-active" role="group" aria-label="Aktive Filter">
@@ -716,7 +730,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
         <span className="flabel" title="Deine Ordner: 1 Starlight/Platinum/Ultimate/Collector's, 2 Secret-Monster, 3 farbige Monster, 4 Monster Ultra bis Common, 5 Zauber/Fallen">
           Ordner
         </span>
-        <select value={ordnerFilter} onChange={(e) => { setOrdnerFilter(e.target.value); setVisibleCount(PAGE_SIZE); }} aria-label="Ordner">
+        <select value={ordnerFilter} onChange={(e) => { setOrdnerFilter(e.target.value); setVisibleCount(pageSize); }} aria-label="Ordner">
           <option value="">alle Ordner</option>
           {Object.values(ORDNER).map((o) => (
             <option key={o} value={o}>
@@ -727,7 +741,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
         <span className="flabel" title="Kartenart laut YGOPRODeck: Synchro (weiß), Xyz (schwarz), Fusion (lila), Link (blau), Ritual (hellblau), Pendel, Normal, Effekt, Zauber, Falle">
           Kartenart
         </span>
-        <select value={artFilter} onChange={(e) => { setArtFilter(e.target.value); setVisibleCount(PAGE_SIZE); }} aria-label="Kartenart">
+        <select value={artFilter} onChange={(e) => { setArtFilter(e.target.value); setVisibleCount(pageSize); }} aria-label="Kartenart">
           <option value="">alle Kartenarten</option>
           {(["Synchro", "Xyz", "Fusion", "Link", "Ritual", "Pendel", "Normal", "Effekt", "Zauber", "Falle"] as Kartenart[]).map((a) => (
             <option key={a} value={a}>
@@ -775,7 +789,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
             className={`chip${stockBand === b ? " on" : ""}`}
             onClick={() => {
               setStockBand((cur) => (cur === b ? null : b));
-              setVisibleCount(PAGE_SIZE);
+              setVisibleCount(pageSize);
             }}
             title={`Nur Artikel mit ${b === "10+" ? "10 oder mehr" : b === "1" ? "genau 1" : b.replace("-", " bis ")} Stück im Lager`}
           >
@@ -789,7 +803,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
             className={`chip${onlyNoShop ? " on" : ""}`}
             onClick={() => {
               setOnlyNoShop((v) => !v);
-              setVisibleCount(PAGE_SIZE);
+              setVisibleCount(pageSize);
             }}
             title={
               campaignSynced
@@ -806,7 +820,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
             className={`chip${onlyMarked ? " on" : ""}`}
             onClick={() => {
               setOnlyMarked((v) => !v);
-              setVisibleCount(PAGE_SIZE);
+              setVisibleCount(pageSize);
             }}
             title="Karten, die du im Drawer zum Auslisten markiert hast. Kombiniere mit Ordner und Kartenart, um sie im Ordner schnell zu finden."
           >
@@ -819,7 +833,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
             className={`chip${onlyLife ? " on" : ""}`}
             onClick={() => {
               setOnlyLife((v) => !v);
-              setVisibleCount(PAGE_SIZE);
+              setVisibleCount(pageSize);
             }}
             title="Seit über 180 Tagen kein Verkauf, Bestand da: Preis senken (über 6 €), Auslaufen lassen (Mindestpreis) oder Auslisten (Mindestpreis und über ein Jahr)"
           >
@@ -832,7 +846,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
             className={`chip${onlyEnded ? " on" : ""}`}
             onClick={() => {
               setOnlyEnded((v) => !v);
-              setVisibleCount(PAGE_SIZE);
+              setVisibleCount(pageSize);
             }}
             title="Bei eBay nicht mehr im Shop, in Billbee aber noch als aktiver Artikel geführt: dort deaktivieren. Diese Artikel sind im Sortiment automatisch ausgeblendet und tauchen nur hier auf."
           >
@@ -845,7 +859,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
             className={`chip${onlyDup ? " on" : ""}`}
             onClick={() => {
               setOnlyDup((v) => !v);
-              setVisibleCount(PAGE_SIZE);
+              setVisibleCount(pageSize);
             }}
             title="Gleicher Set-Code, gleiche Seltenheit und Auflage, aber verschiedene Namen: meist derselbe Artikel doppelt angelegt. Bestand, eBay-Nummer und letzter Verkauf stehen nebeneinander."
           >
@@ -858,7 +872,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
             className={`chip${onlyWindowsFixed ? " on" : ""}`}
             onClick={() => {
               setOnlyWindowsFixed((v) => !v);
-              setVisibleCount(PAGE_SIZE);
+              setVisibleCount(pageSize);
             }}
             title="Ein längeres Verkaufsfenster (z. B. 365 Tage) zählte weniger als ein kürzeres (z. B. 30 Tage) und wurde durch das kürzere ersetzt. Meist wurden Verkäufe unter einem anderen Artikelnamen gezählt. Ø-VK und EK je Stück stammen dann nur aus dem kürzeren Fenster."
           >
@@ -870,7 +884,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
           className={`chip${onlySoldOut ? " on" : ""}`}
           onClick={() => {
             setOnlySoldOut((v) => !v);
-            setVisibleCount(PAGE_SIZE);
+            setVisibleCount(pageSize);
           }}
           title="Bestand 0, aber in den letzten 90 Tagen verkauft: Nachkauf prüfen"
         >
@@ -881,7 +895,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
           className={`chip${onlyMarketFalling ? " on" : ""}`}
           onClick={() => {
             setOnlyMarketFalling((v) => !v);
-            setVisibleCount(PAGE_SIZE);
+            setVisibleCount(pageSize);
           }}
           title="Marktpreis (Ø 7 Tage) mehr als 5 % unter Ø 30 Tage, Bestand liegt: Preis prüfen, nicht nachkaufen"
         >
@@ -892,7 +906,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
           className={`chip${onlyNameCheck ? " on" : ""}`}
           onClick={() => {
             setOnlyNameCheck((v) => !v);
-            setVisibleCount(PAGE_SIZE);
+            setVisibleCount(pageSize);
           }}
           title="Artikel, bei denen Name und Set-Code im Titel nicht zusammenpassen (eines von beiden ist falsch)"
         >
@@ -904,7 +918,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
             className={`chip${showNoStock ? " on" : ""}`}
             onClick={() => {
               setShowNoStock((v) => !v);
-              setVisibleCount(PAGE_SIZE);
+              setVisibleCount(pageSize);
             }}
             title="Standard: Artikel mit Bestand plus aktive Artikel ohne Bestand, die nachbestellt werden sollen oder sich im letzten Jahr verkauft haben. Einschalten, um wirklich alle ohne Bestand zu sehen."
           >
@@ -916,7 +930,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
           className={`chip${showDiscontinued ? " on" : ""}`}
           onClick={() => {
             setShowDiscontinued((v) => !v);
-            setVisibleCount(PAGE_SIZE);
+            setVisibleCount(pageSize);
           }}
           title="Artikel zeigen, die nur in der Verkaufshistorie stehen (nicht im aktuellen Billbee-Artikelstamm)"
         >
@@ -927,7 +941,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
           className={`chip${showHidden ? " on" : ""}`}
           onClick={() => {
             setShowHidden((v) => !v);
-            setVisibleCount(PAGE_SIZE);
+            setVisibleCount(pageSize);
           }}
           title="Manuell ausgeblendete Artikel zeigen – im Detailfenster lassen sie sich wieder einblenden"
         >
@@ -980,8 +994,8 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
           <PreisBoard dupGroups={onlyDup ? dupGroups : undefined} rows={boardRows} sortKey={boardSort} reversed={boardReverse} onSort={(k) => { if (k === boardSort) setBoardReverse((r) => !r); else { setBoardSort(k); setBoardReverse(false); } }} imageVersions={imageVersions} imageSrc={imageSrc} onPreview={setPreview} onOpen={setDetailId} task={task} selected={selected} onToggleSelect={toggleSelect} onToggleAll={toggleAll} marked={markedLocal} onMark={(id, on) => void markMany([id], on)} busyMark={markBusy} />
           {filtered.length > boardRows.length && (
             <div className="bd-more-rows">
-              <button type="button" className="chip" onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}>
-                Weitere {Math.min(PAGE_SIZE, filtered.length - boardRows.length)} anzeigen · {(filtered.length - boardRows.length).toLocaleString("de-DE")} übrig
+              <button type="button" className="chip" onClick={() => setVisibleCount((c) => c + pageSize)}>
+                Weitere {Math.min(pageSize, filtered.length - boardRows.length)} anzeigen · {(filtered.length - boardRows.length).toLocaleString("de-DE")} übrig
               </button>
             </div>
           )}
@@ -1169,7 +1183,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
         </div>
         {visibleCount < sorted.length && (
           <div className="loadmore">
-            <button type="button" className="chip" onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}>
+            <button type="button" className="chip" onClick={() => setVisibleCount((c) => c + pageSize)}>
               Mehr laden ({sorted.length - visibleCount} weitere)
             </button>
           </div>

@@ -969,6 +969,34 @@
       "inhalt": "Takeshi: stepParcours; aus stepSpurt: takeshiGedraenge, takeshiAusscheiden; Sonden window.__arena (sondenTakeshi)"
     },
     {
+      "datei": "63-10-takeshi-karteiblatt.js",
+      "anker": "  // <hash-aus> TAKESHI-KARTEIBLATT (Iso-Bau Scheibe 1",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi-Karteiblatt (hash-aus, reine Daten): TK_FAMILIEN, TK_HINDERNISSE O01 bis O12 (Familie, Werte in Prozent, Spanne, Rueckfall allein)"
+    },
+    {
+      "datei": "61-15-takeshi-iso-welt.js",
+      "anker": "  // <hash-aus> TAKESHI ISO-WELT (Iso-Bau Scheibe 1",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi Iso-Welt (hash-aus, Scheibe 1/2): gemalter Kurs (Start, Wege, Stationsfelder, Ziel), Kamera, Figuren, Vorschau-Sonde sondenTkIso (window.__arena.tkIsoVorschau, tkIsoPlan)"
+    },
+    {
+      "datei": "61-16-takeshi-iso-zeitplan.js",
+      "anker": "  // <hash-aus> TAKESHI ISO-ZEITPLAN (Iso-Bau Scheibe 2",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi Iso-Zeitplan (hash-aus, Scheibe 2): Fegearm-Takt, Spuren der acht Laeufer durch Fegearm, Gabelung, Kanone, Mauer, Ziel, Regie-Spur, Plan-Pruefung"
+    },
+    {
+      "datei": "61-17-takeshi-iso-stationen.js",
+      "anker": "  // <hash-aus> TAKESHI ISO-STATIONEN (Iso-Bau Scheibe 2",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi Iso-Stationen (hash-aus, Scheibe 2): Bildfolgen Fegearm/Bruecke/Tuer/Kanone, Boden-Effekte (Keil, Zifferblatt, Zielring, Krater), Vordergrund, Einblender je Station"
+    },
+    {
       "datei": "64-06-zeitfahren-schritt.js",
       "anker": "  // ============ ZEITFAHREN: DER SCHRITT KOM",
       "davor": 0,
@@ -1142,6 +1170,40 @@
       "davor": 1,
       "disziplinen": ["bahn"],
       "inhalt": "Bahn im Pod-Format (N Teams auf einer Strecke), sichtbares Vier-Team-Rennen"
+    },
+    {
+      "datei": "84-02-staffel-gross-motor.js",
+      "anker": "  // DIE GROSSE STAFFEL (Variante D), SCHEIBE 1: DER",
+      "davor": 1,
+      "disziplinen": ["staffel"],
+      "inhalt": "Grosse Staffel (16 Teams, ein Rundkurs), Scheibe 1: Motor (Kurs, Tempo, Wechselgasse, Kontakt, Ergebnis), staffelGrossLauf/-Schritt; nicht angeschlossen, nur Entwickler-Haken window.__arena.staffelGross"
+    },
+    {
+      "datei": "84-03-staffel-gross-zeichnen.js",
+      "anker": "  // DIE GROSSE STAFFEL (Variante D), SCHEIBE 2: DIE ZE",
+      "davor": 1,
+      "disziplinen": [
+        "staffel"
+      ],
+      "inhalt": "Grosse Staffel, Scheibe 2: Zeichnung (Iso-Welt, Atlas, Requisiten, Figuren, Kamera, Schilder), Entwickler-Haken zeigen/anhalten/vor/kamera/sichtSpur; nicht angeschlossen"
+    },
+    {
+      "datei": "84-04-staffel-gross-anzeige.js",
+      "anker": "  // DIE GROSSE STAFFEL (Variante D), SCHEIBE 3: DIE AN",
+      "davor": 1,
+      "disziplinen": [
+        "staffel"
+      ],
+      "inhalt": "Grosse Staffel, Scheibe 3: Anzeige (Rangturm mit Punkten und Bilanz, Mini-Karte mit Sichtfenster, Regie-Chips, Einblendungen), haengt als sgz.anzeige an 84-03; nicht angeschlossen"
+    },
+    {
+      "datei": "84-05-staffel-gross-regie.js",
+      "anker": "  // DIE GROSSE STAFFEL (Variante D), SCHEIBE 3: REGIE, E",
+      "davor": 1,
+      "disziplinen": [
+        "staffel"
+      ],
+      "inhalt": "Grosse Staffel, Scheibe 3: Regie-Kamera ueber die Kern-Regie (61-10), Einblendungs-Daten, staffelGrossKommentarEreignisse, staffelGrossHudDaten (reine Funktionen); nicht angeschlossen"
     },
     {
       "datei": "90-01-sonden-einfluss.js",

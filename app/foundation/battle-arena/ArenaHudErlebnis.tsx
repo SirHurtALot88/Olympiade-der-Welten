@@ -1715,14 +1715,14 @@ export default function ArenaHudErlebnis({
               </span>
             </span>
           ) : (
-            <span className="mk">
+            <span className="mk" title={kampfAn ? `${mass.satz} ${mass.folge}`.trim() : undefined}>
               <i>{mass.zeichen}</i>
               {mass.marke}
             </span>
           )}
           {stand.zf?.rundfahrt ? (
             <ZfEtappenLeiste rf={stand.zf.rundfahrt} />
-          ) : (
+          ) : kampfAn ? null : (
             <span className="satz" title={mass.erklaerung ?? `${mass.satz} ${mass.folge}`.trim()}>
               {stand.zf && stand.einMass ? zfSatz(stand.zf, stand.done) : mass.satz}
               {mass.folge ? <b className="folge" data-testid="arena-hud-folge"> {mass.folge}</b> : null}
@@ -1852,7 +1852,8 @@ export default function ArenaHudErlebnis({
         </div>
       ) : null}
 
-      {!istPod && alle.length ? (
+      {/* Im Kampf (TDM, Mini-DM) stehen dieselben Zahlen schon in den Spielerkarten links und rechts: die untere Leiste entfaellt dort. */}
+      {!istPod && !kampfAn && alle.length ? (
         <div className="hud rating glas" data-testid="arena-hud-rating" aria-label="Impact-Rating beider Teams">
           {ratingGruppen.map((g) => (
             <div key={g.seite} className={`rg ${g.seite ? "g" : ""} ${g.eigen ? "eigen" : ""}`} data-testid={g.eigen ? "arena-hud-rating-eigen" : "arena-hud-rating-gegner"}>
@@ -2053,6 +2054,15 @@ export default function ArenaHudErlebnis({
     </>
   ) : null;
 
+  // „N gegen N“ im Endbild: im Spieltag zaehlt der Platz der Disziplin (`playerCount`); in der Testansicht (ohne Spieltag) steht dort der
+  // Standardwert der Disziplin (TDM: 3), gespielt wird aber mit dem vollen Kader -- also die Zahl der Figuren, die wirklich auf dem Feld standen.
+  const anzahlGespielt = (() => {
+    if (matchdayId != null) return playerCount;
+    const n0 = spieler.filter((x) => x.seite === 0).length;
+    const n1 = spieler.filter((x) => x.seite === 1).length;
+    return n0 > 0 && n0 === n1 ? n0 : playerCount;
+  })();
+
   const spielende = stand.done ? (
     <ArenaSpielende
       tafeln={!tafelnAus}
@@ -2069,7 +2079,7 @@ export default function ArenaHudErlebnis({
       zahlText={[zahlA, zahlB]}
       discName={disziplinName || disc}
       disc={disc}
-      formatText={[formatAnzeige?.kurzName ?? null, istPod ? "Vierergruppe" : playerCount ? `${playerCount} gegen ${playerCount}` : null].filter(Boolean).join(" · ") || null}
+      formatText={[formatAnzeige?.kurzName ?? null, istPod ? "Vierergruppe" : anzahlGespielt ? `${anzahlGespielt} gegen ${anzahlGespielt}` : null].filter(Boolean).join(" · ") || null}
       massMarke={{ zeichen: mass.zeichen, marke: mass.marke }}
       dauer={kampfStand?.format?.gespieltSek ? `${Math.floor(kampfStand.format.gespieltSek / 60)}:${String(kampfStand.format.gespieltSek % 60).padStart(2, "0")}` : /^\d+:\d{2}/.test(stand.uhr ?? "") ? stand.uhr.split(" ")[0]! : null}
       spieler={spieler}
