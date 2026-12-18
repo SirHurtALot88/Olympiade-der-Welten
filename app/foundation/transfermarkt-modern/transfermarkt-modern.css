@@ -669,3 +669,30 @@
 .tmk .kg { font-size: calc(.78 * var(--u)); }
 .tmk .kg b { text-transform: uppercase; }
 .tmk #g-stark .pk h2 { white-space: nowrap; }
+
+/* Mehr Leistungsdaten der Verkaufs-Einschätzung (18.12.): PP je Bereich, PP je Spieltag, Verletzungs-Historie; Hover zeigt die Details dahinter. */
+.tmk .dsp.ld{flex:0 0 auto;border-top:1px solid var(--linie)}
+.tmk .ld-tip{position:absolute;z-index:6;display:none;flex-direction:column;gap:calc(.15 * var(--u));min-width:calc(11 * var(--u));max-width:calc(24 * var(--u));padding:calc(.45 * var(--u)) calc(.7 * var(--u));background:#0b1119;border:1px solid var(--linie);border-radius:calc(.3 * var(--u));box-shadow:0 calc(.4 * var(--u)) calc(1.2 * var(--u)) rgba(0,0,0,.55);font-size:calc(.85 * var(--u));line-height:1.25;color:var(--tinte);text-transform:none;letter-spacing:0;font-weight:400;pointer-events:none}
+.tmk .ld-tip>span{display:flex;justify-content:space-between;gap:calc(.8 * var(--u))}
+.tmk .ld-tip b{color:var(--creme)}
+.tmk .ld-bereiche{display:flex;flex-direction:column;gap:calc(.35 * var(--u))}
+.tmk .ld-b{position:relative;display:grid;grid-template-columns:calc(2.6 * var(--u)) minmax(0,1fr) calc(3.2 * var(--u)) calc(2.6 * var(--u));gap:calc(.5 * var(--u));align-items:center;font-size:calc(.9 * var(--u));outline:none}
+.tmk .ld-b .ld-name{font-weight:700;letter-spacing:.08em;font-size:calc(.78 * var(--u));color:var(--ld-f)}
+.tmk .ld-b .ld-bahn{display:block;height:calc(.7 * var(--u));background:rgba(244,230,196,.07);border-radius:calc(.2 * var(--u));overflow:hidden}
+.tmk .ld-b .ld-bahn i{display:block;height:100%;background:var(--ld-f);border-radius:calc(.2 * var(--u))}
+.tmk .ld-b b{text-align:right;color:var(--creme)}
+.tmk .ld-b small{text-align:right;color:var(--stumm);font-size:calc(.75 * var(--u))}
+.tmk .ld-pow{--ld-f:var(--bereich-pow)} .tmk .ld-spe{--ld-f:var(--bereich-spe)} .tmk .ld-men{--ld-f:var(--bereich-men)} .tmk .ld-soc{--ld-f:var(--bereich-soc)}
+.tmk .ld-b .ld-tip{left:calc(2.6 * var(--u));top:calc(100% + .2 * var(--u));border-left:calc(.25 * var(--u)) solid var(--ld-f)}
+.tmk .ld-b:hover .ld-tip,.tmk .ld-b:focus-visible .ld-tip,.tmk .ld-s:hover .ld-tip,.tmk .ld-s:focus-visible .ld-tip,.tmk .ve-fenster-hinweis:hover .ld-tip,.tmk .ve-fenster-hinweis:focus-visible .ld-tip{display:flex}
+.tmk .ld-verlauf{display:flex;align-items:flex-end;gap:calc(.25 * var(--u));height:calc(4.2 * var(--u))}
+.tmk .ld-s{position:relative;flex:1 1 0;max-width:calc(1.6 * var(--u));height:100%;display:flex;align-items:flex-end;outline:none}
+.tmk .ld-s i{display:block;width:100%;background:var(--gold);opacity:.75;border-radius:calc(.15 * var(--u)) calc(.15 * var(--u)) 0 0}
+.tmk .ld-s:hover i,.tmk .ld-s:focus-visible i{opacity:1}
+.tmk .ld-s .ld-tip{bottom:calc(100% + .3 * var(--u));left:50%;transform:translateX(-50%);min-width:calc(7 * var(--u));flex-direction:row;justify-content:space-between;gap:calc(.8 * var(--u));white-space:nowrap}
+.tmk .ld-verl{display:flex;flex-direction:column;gap:calc(.2 * var(--u))}
+.tmk .ld-verl>div{display:flex;justify-content:space-between;gap:calc(.8 * var(--u));font-size:calc(.88 * var(--u));color:var(--leise)}
+.tmk .ld-verl b{color:var(--warn);font-weight:600}
+.tmk .ve-fenster-hinweis{position:relative;display:inline-flex;align-items:center;gap:calc(.5 * var(--u));align-self:flex-start;padding:calc(.2 * var(--u)) calc(.6 * var(--u));border:1px solid var(--linie);border-radius:calc(.3 * var(--u));font-size:calc(.82 * var(--u));color:var(--leise);outline:none}
+.tmk .ve-fenster-hinweis i{display:inline-grid;place-items:center;width:calc(1.1 * var(--u));height:calc(1.1 * var(--u));border:1px solid var(--stumm);border-radius:50%;font-style:normal;font-size:calc(.7 * var(--u));color:var(--stumm)}
+.tmk .ve-fenster-hinweis .ld-tip{left:0;top:calc(100% + .3 * var(--u));max-width:calc(26 * var(--u))}

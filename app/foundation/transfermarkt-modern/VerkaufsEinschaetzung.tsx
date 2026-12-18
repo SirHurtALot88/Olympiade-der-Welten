@@ -22,6 +22,7 @@ import type {
 } from "@/lib/foundation/tabs/use-market-sell-derivations";
 import { SAISON_MW_ERKLAERUNG } from "@/lib/market/transfermarkt-sale-factor";
 
+import LeistungsDetails from "./LeistungsDetails";
 import LeistungsSpalte from "./LeistungsSpalte";
 import { betragC, de } from "./tm-format";
 import { boardBilanzZahlen, KaderraengeWennErGeht, useVerkaufsKontext, VerkaufsSpielerSpalte } from "./verkaufs-kontext";
@@ -100,6 +101,7 @@ export function VerkaufsEinschaetzungFenster({
   const coaching = preview?.coaching ?? null;
   const sperrGrund =
     preview && !preview.canSell && preview.blockingReasons?.length ? translateSellBlockingReason(preview.blockingReasons[0]) : null;
+  const fensterSperre = preview?.blockingReasons?.[0] === "sell_only_at_season_end" || preview?.blockingReasons?.[0] === "sell_only_in_transfer_window";
   const restgehalt = preview?.buyoutCost ?? null;
   const netto = preview?.netProceeds ?? null;
   // Wie im Verkaufsfenster: verglichen wird der BRUTTOPREIS mit dem Saison-Marktwert, nicht der Netto-Erlös. Der Buyout hängt am Vertrag
@@ -122,7 +124,10 @@ export function VerkaufsEinschaetzungFenster({
           </div>
           <div className="dg">
             <VerkaufsSpielerSpalte subject={subject} besteDisziplin={besteDisziplin} bild={bild} gehalt={gehalt} laufzeit={laufzeit} mw={mw} mwAktuell={info?.marktwert ?? null} preis={preis} />
-            <LeistungsSpalte info={info} modus="verl" laedt={false} />
+            <div>
+              <LeistungsSpalte info={info} modus="verl" laedt={false} />
+              <LeistungsDetails info={info} />
+            </div>
             {/* Verkauf jetzt */}
             <div>
               <div className="dsp">
@@ -132,7 +137,15 @@ export function VerkaufsEinschaetzungFenster({
                 {!busy && !error && preview ? (
                   <>
                     {/* Kein stummer Ausfall: ist der Verkauf gesperrt, steht der Grund hier. */}
-                    {!preview.canSell && sperrGrund ? <div className="hin w" data-testid="roster-sell-peek-sperre">{sperrGrund}</div> : null}
+                    {/* Zeitfenster-Sperre (mitten in der Saison nur Vorschau): kompakter Hinweis, der volle Satz steht im Hover. Andere Sperrgründe bleiben voll sichtbar. */}
+                    {!preview.canSell && sperrGrund && fensterSperre ? (
+                      <div className="ve-fenster-hinweis" tabIndex={0} data-testid="roster-sell-peek-sperre">
+                        <span>Nur Vorschau · Verkauf im nächsten Fenster</span>
+                        <i aria-hidden="true">i</i>
+                        <span className="ld-tip" role="tooltip">{sperrGrund}</span>
+                      </div>
+                    ) : null}
+                    {!preview.canSell && sperrGrund && !fensterSperre ? <div className="hin w" data-testid="roster-sell-peek-sperre">{sperrGrund}</div> : null}
                     <div className="regler">
                       <div className="o">
                         <strong className="t">{preis != null ? de(preis, 1) : "—"}</strong>

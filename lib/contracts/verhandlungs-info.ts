@@ -43,6 +43,8 @@ export type VerhandlungsInfoSaison = {
   besteDisziplinen: Array<{ disziplinId: string; name: string; pp: number }>;
   /** OVR am Saisonende (aktuelle Saison: heute), im Nebel als Stufe. */
   ovr: string | null;
+  /** ALLE Disziplinen mit PP (Anzeige „PP je Bereich“ der Verkaufs-Einschätzung; nur gelesen, nie gerechnet). */
+  ppJeDisziplin?: Array<{ disziplinId: string; name: string; pp: number }>;
 };
 
 export type VerhandlungsInfo = {
@@ -68,8 +70,13 @@ export type VerhandlungsInfo = {
     hypothetisch: boolean;
   } | null;
   marktwert: number | null;
+  /** PP je Spieltag der laufenden Saison (Anzeige-Verlauf), älteste zuerst. */
+  ppVerlauf?: Array<{ matchdayId: string; label: string; pp: number }>;
+  /** Alle bisherigen Verletzungen, neueste zuerst (Anzeige-Historie). */
+  verletzungsListe?: Array<{ eventId: string; saison: string; spieltag: string; verpasst: number }>;
 };
 
+const spieltagNummer = (id: string) => Number(/(\d+)\s*$/.exec(id)?.[1] ?? 0);
 const r1 = (x: number) => Math.round(x * 10) / 10;
 
 function saisonLabel(seasonId: string, name?: string | null): string {
@@ -89,16 +96,20 @@ function ligaIdsFuer(gameState: GameState, teamId: string | null): Set<string> |
   return new Set(gameState.teams.filter((t) => getLeagueOf(gameState, t.teamId) === liga).map((t) => t.teamId));
 }
 
-function aktuelleSaison(gameState: GameState, player: Player, teamId: string | null, stufe: NebelStufe, ovrHeute: number | null): VerhandlungsInfoSaison {
+function aktuelleSaison(gameState: GameState, player: Player, teamId: string | null, stufe: NebelStufe, ovrHeute: number | null): { saison: VerhandlungsInfoSaison; jeSpieltag: Map<string, number> } {
   const ledger = buildSeasonPointsLedger(gameState);
   const ppJeSpieler = new Map<string, number>();
   const spieltage = new Set<string>();
   const jeDisziplin = new Map<string, number>();
+  const jeSpieltag = new Map<string, number>();
   for (const e of ledger.pointEntries) {
     if (!Number.isFinite(e.points)) continue;
     ppJeSpieler.set(e.playerId, (ppJeSpieler.get(e.playerId) ?? 0) + e.points);
     if (e.playerId === player.id) {
-      if (e.matchdayId) spieltage.add(e.matchdayId);
+      if (e.matchdayId) {
+        spieltage.add(e.matchdayId);
+        jeSpieltag.set(e.matchdayId, (jeSpieltag.get(e.matchdayId) ?? 0) + e.points);
+      }
       jeDisziplin.set(e.disciplineId, (jeDisziplin.get(e.disciplineId) ?? 0) + e.points);
     }
   }
@@ -111,7 +122,7 @@ function aktuelleSaison(gameState: GameState, player: Player, teamId: string | n
   const kaderRaenge = buildSharedRankMap(kaderSpieler.map((id) => ({ playerId: id, value: pp(id) })));
   const gesamt = pp(player.id);
   const namen = new Map(gameState.disciplines.map((d) => [d.id, d.name] as const));
-  return {
+  const saison: VerhandlungsInfoSaison = {
     seasonId: gameState.season.id,
     label: saisonLabel(gameState.season.id, gameState.season.name),
     aktuell: true,
@@ -128,7 +139,9 @@ function aktuelleSaison(gameState: GameState, player: Player, teamId: string | n
       .slice(0, 3)
       .map(([id, punkte]) => ({ disziplinId: id, name: namen.get(id) ?? id, pp: r1(punkte) })),
     ovr: ovrText(ovrHeute, stufe),
+    ppJeDisziplin: [...jeDisziplin.entries()].sort((a, b) => b[1] - a[1]).map(([id, punkte]) => ({ disziplinId: id, name: namen.get(id) ?? id, pp: r1(punkte) })),
   };
+  return { saison, jeSpieltag };
 }
 
 function vorsaisons(gameState: GameState, player: Player, stufe: NebelStufe): VerhandlungsInfoSaison[] {
@@ -167,6 +180,10 @@ function vorsaisons(gameState: GameState, player: Player, stufe: NebelStufe): Ve
         .slice(0, 3)
         .map((d) => ({ disziplinId: d.disciplineId, name: d.disciplineName, pp: r1(d.totalContribution ?? 0) })),
       ovr: ovrText(zeile.ovr ?? null, stufe),
+      ppJeDisziplin: [...(zeile.disciplineBreakdown ?? [])]
+        .filter((d) => d.totalContribution != null)
+        .sort((a, b) => (b.totalContribution ?? 0) - (a.totalContribution ?? 0))
+        .map((d) => ({ disziplinId: d.disciplineId, name: d.disciplineName, pp: r1(d.totalContribution ?? 0) })),
     });
     if (aus.length >= 3) break;
   }
@@ -186,7 +203,7 @@ export function baueVerhandlungsInfo(input: {
   // OVR auf DERSELBEN Skala wie die Saison-Schnappschuesse (`ovrNormalized` der Bewertung, wie Spielerprofil und Bestenliste).
   const bewertung = buildPlayerRatingContractMap(gameState, undefined, { outputOnlyPlayerIds: [player.id] }).get(player.id) ?? null;
   const ovrHeute = typeof bewertung?.ovrNormalized === "number" ? bewertung.ovrNormalized : null;
-  const aktuell = aktuelleSaison(gameState, player, teamId, stufe, ovrHeute);
+  const { saison: aktuell, jeSpieltag } = aktuelleSaison(gameState, player, teamId, stufe, ovrHeute);
   const frueher = vorsaisons(gameState, player, stufe);
   const saisons = [aktuell, ...frueher];
 
@@ -263,5 +280,16 @@ export function baueVerhandlungsInfo(input: {
     verletzung,
     kader,
     marktwert: typeof mw === "number" && Number.isFinite(mw) ? Math.round(mw * 100) / 100 : null,
+    ppVerlauf: [...jeSpieltag.entries()]
+      .map(([matchdayId, pp]) => ({ matchdayId, label: matchdayId.replace(/^matchday-/, "ST "), pp: r1(pp) }))
+      .sort((a, b) => spieltagNummer(a.matchdayId) - spieltagNummer(b.matchdayId)),
+    verletzungsListe: [...historie]
+      .reverse()
+      .map((h) => ({
+        eventId: h.eventId,
+        saison: saisonLabel(h.seasonId, h.seasonName),
+        spieltag: h.matchdayLabel ?? h.matchdayId.replace(/^matchday-/, "Spieltag "),
+        verpasst: h.matchdaysMissed,
+      })),
   };
 }
