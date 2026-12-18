@@ -155,6 +155,7 @@ export function RegelwerkKarte({ stand }: { stand: RegelwerkStand }) {
             {nf(l.artikel)} aktive Angebote mit Bestand: {nf(l.inSpanne)} in der Zielspanne, {nf(l.ueberSpanne)} darüber (Senken), {nf(l.unterSpanne)} darunter
             {l.schnittSatz !== null ? `; Ø Satz ${nf(l.schnittSatz, 1)} %` : ""}.
             {" "}Nach Stufe: {l.jeStufe.map((s) => `${s.anzahl}× ${s.label}`).join(", ")}.
+            {" "}Davon im Zielband 4–6 %: {nf(l.jeStufe.find((s) => s.stufe === "selbstlaeufer")?.anzahl ?? 0)}, im Zielband 6–8 %: {nf(l.jeStufe.find((s) => s.stufe === "laeufer")?.anzahl ?? 0)}.
           </li>
           <li>
             {stand.bremse.aktiv
@@ -164,7 +165,7 @@ export function RegelwerkKarte({ stand }: { stand: RegelwerkStand }) {
         </ul>
         <Erklaerung>
           {stand.grundgroesse === "impressionen"
-            ? "Regeln: Zielspanne nach organischem Anteil der Impressions und Verkaufstempo (Renner mit hohem Tempo oder vielen organischen Impressions 4–6 %, „läuft“ 6–8 %, normal 8–10 %, kaum Verkauf und wenig Impressions 10–13 %, über 180 Tage ohne Verkauf bis 15 %), nie über 35 % des DB II vor Anzeigen, 2 bis 15 %."
+            ? "Regeln: Zielspanne nach organischem Anteil der Impressions und Verkaufstempo (Renner mit hohem Tempo oder vielen organischen Impressions 4–6 %, „läuft“ 6–8 %, normal 8–10 %, kaum Verkauf und wenig Impressions 10–13 %, über 180 Tage ohne Verkauf bis 15 %), nie über 35 % des DB II vor Anzeigen, 2 bis 15 %. Achtung: Organische Impressions liegen nur für wenige Angebote vor (Stand 18.12.: 34 von 1.178) und sind die Differenz zweier eBay-Berichte, also unsicher; derzeit entscheidet praktisch das Verkaufstempo."
             : "Regeln: Zielspanne nach organischem Verkaufsanteil (≥ 50 % → 4–6 %, 25–50 % → 6–8 %, darunter 8–10 %, kaum Verkauf und wenig Impressions 10–13 %, über 180 Tage ohne Verkauf bis 15 %), nie über 35 % des DB II vor Anzeigen, 2 bis 15 %."}
           Nur montags in Runden, höchstens ein Schritt je 14 Tage, 1 bis 2 Punkte. Bewertung nach 2 vollen Wochen gegen die 2 Wochen davor, bereinigt um die unveränderten Artikel derselben Stufe.
         </Erklaerung>

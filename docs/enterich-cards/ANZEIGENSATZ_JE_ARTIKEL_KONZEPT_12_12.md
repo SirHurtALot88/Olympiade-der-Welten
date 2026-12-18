@@ -206,7 +206,7 @@ Umsetzung:
 
 Ab 2 Punkten Stufe „Renner“ (4–6 %), ab 1 Punkt „läuft“ (6–8 %), sonst normal (8–10 %).
 
-**Vorsicht bei der Datenlage.** eBay meldet fast keine organischen Impressions (97 % der Angebote haben 0); der Impression-Anteil wirkt deshalb nur bei wenigen Artikeln, die meiste Wirkung kommt vom Tempo. Es gibt nur 39 regelmäßige Verkäufer, mehr als etwa 25 Artikel werden also nicht in die niedrigen Stufen kommen.
+**Vorsicht bei der Datenlage.** Organische Impressions liegen nur für 34 von 1.178 Angeboten vor (bei 97 % steht 0). Die Zahl ist die Differenz aus Traffic-Bericht und Anzeigenbericht, auf 0 gekappt (`campaignFromApi.ts`), also vermutlich zum Teil ein Messartefakt und unsicher, nicht ein echtes „eBay meldet keine“. Deshalb entscheidet derzeit praktisch das Verkaufstempo; der Impression-Anteil wirkt nur bei wenigen Artikeln. Es gibt nur 39 regelmäßige Verkäufer, mehr als etwa 25 Artikel werden also nicht in die niedrigen Stufen kommen.
 
 **Gegenüberstellung am echten Bestand (18.12.2026):** Renner/„läuft“ alt 4 (1 + 3) gegen neu 22 (12 + 10); normal 384 → 366, schwach 71 und Ladenhüter 719 unverändert. 20 Artikel wechseln auf ein niedrigeres Ziel, 2 auf ein höheres. Die Zielmitte, gewichtet nach dem Anzeigenumsatz der letzten 90 Tage, sinkt von 8,2 % auf 7,5 %; der Anzeigenumsatz in den niedrigen Stufen steigt von 1,6 % auf 29 %.
 
