@@ -15,6 +15,13 @@ import { abonnierePostfachFokus, getPostfachFokus, nimmPostfachFokus } from "@/l
 import { gelesenIdsFuer, inboxBesitzerFuerTeam } from "@/lib/foundation/inbox-gelesen";
 import { getInboxQuickActions } from "@/lib/foundation/inbox-quick-action-service";
 import {
+  KI_KREDIT_ANFRAGE_QUELLE,
+  kiKreditAnfrageHover,
+  kiKreditProzent,
+  kiKreditZahl,
+  type KiKreditAnfrageHoverDaten,
+} from "@/lib/finance/ki-kredit-anfrage-lesen";
+import {
   POSTFACH_ABSENDER,
   baueChecklisteFuerTeam,
   baueModell,
@@ -51,6 +58,8 @@ export type PostfachModernProps = {
   /** Trainingsintensität setzen: derselbe Weg wie auf der Entwicklungsseite. */
   onTrainingModus: (playerId: string, modus: PlayerTrainingMode) => void;
   onStatus: (item: GameInboxItem, status: GameInboxItem["status"]) => void;
+  /** Kreditanfrage eines KI-Teams beantworten (18.12.); der Schreibweg läuft über `/api/finance/ki-kredit-anfrage`. */
+  onKreditAntwort?: (anfrageId: string, antwort: "annehmen" | "ablehnen") => void;
   onOeffne: (item: GameInboxItem) => void;
   /** Nur ansehen (fremdes Team, Spielstand schreibgeschützt): keine Aktion schreibt. */
   schreibgeschuetzt?: boolean;
@@ -156,8 +165,25 @@ type Aktion = {
   folgen?: FolgeMarke[];
   empfohlen?: boolean;
   gilt: string;
-  art: "wunsch-erfuellen" | "wunsch-ablehnen" | "training-leicht" | "oeffne";
+  /** Erklärung nur beim Darüberfahren. */
+  hover?: string;
+  art: "wunsch-erfuellen" | "wunsch-ablehnen" | "training-leicht" | "kredit-annehmen" | "kredit-ablehnen" | "oeffne";
 };
+
+function kreditDaten(item: GameInboxItem): (KiKreditAnfrageHoverDaten & { anfrageId: string; laufzeit: number }) | null {
+  if (item.source !== KI_KREDIT_ANFRAGE_QUELLE) return null;
+  const p = item.targetParams;
+  const zahl = (wert: unknown) => (typeof wert === "number" && Number.isFinite(wert) ? wert : null);
+  const betrag = zahl(p.betrag);
+  const zins = zahl(p.zins);
+  const zinsen = zahl(p.zinsen);
+  const andererZins = zahl(p.andererZins);
+  const andereZinsen = zahl(p.andereZinsen);
+  const laufzeit = zahl(p.laufzeit);
+  if (typeof p.anfrageId !== "string" || typeof p.kreditnehmer !== "string") return null;
+  if (betrag == null || zins == null || zinsen == null || andererZins == null || andereZinsen == null || laufzeit == null) return null;
+  return { anfrageId: p.anfrageId, kreditnehmer: p.kreditnehmer, betrag, zins, zinsen, andererZins, andereZinsen, laufzeit };
+}
 
 function zahlText(wert: number, einheit = "", nachkomma = 0) {
   const gerundet = Number(wert.toFixed(nachkomma));
@@ -208,6 +234,31 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
       art: "wunsch-ablehnen",
     });
   }
+  const kredit = kreditDaten(item);
+  if (kredit) {
+    const hover = kiKreditAnfrageHover(kredit);
+    aktionen.push({
+      id: "kredit-annehmen",
+      label: `${kiKreditZahl(kredit.betrag)} C verleihen`,
+      detail: `${kiKreditProzent(kredit.zins)} Zins, ${kiKreditZahl(kredit.zinsen)} C Zinsen für dich.`,
+      folgen: [
+        { text: `Zinsen +${kiKreditZahl(kredit.zinsen)} C`, ton: "p" },
+        { text: `Kasse −${kiKreditZahl(kredit.betrag)} C`, ton: "n" },
+      ],
+      gilt: "Gilt sofort",
+      hover: hover.annehmen,
+      art: "kredit-annehmen",
+    });
+    aktionen.push({
+      id: "kredit-ablehnen",
+      label: "Ablehnen",
+      detail: `${kredit.kreditnehmer} leiht woanders.`,
+      folgen: [{ text: "Bei dir keine Folgen", ton: "n" }],
+      gilt: "Gilt sofort",
+      hover: hover.ablehnen,
+      art: "kredit-ablehnen",
+    });
+  }
   for (const quick of getInboxQuickActions(item)) {
     if (quick.id === "open-lineup" || quick.id === "open-target") {
       aktionen.push({
@@ -233,11 +284,20 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
 }
 
 /* ------------------------------------------------------------------ Kacheln im Brief */
-type Kachel = { titel: string; wert: ReactNode; unter: string };
+type Kachel = { titel: string; wert: ReactNode; unter: string; hover?: string };
 
 function kachelnFuer(eintrag: PostfachEintrag, gameState: GameState, spieler: Player | null): Kachel[] {
   const { item } = eintrag;
   const moral = spieler ? gameState.playerMoraleState?.find((m) => m.playerId === spieler.id) : null;
+  const kredit = kreditDaten(item);
+  if (kredit) {
+    const hover = kiKreditAnfrageHover(kredit);
+    return [
+      { titel: "Betrag", wert: `${kiKreditZahl(kredit.betrag)} C`, unter: `${kredit.laufzeit} ${kredit.laufzeit === 1 ? "Saison" : "Saisons"}`, hover: hover.annehmen },
+      { titel: "Zins bei dir", wert: kiKreditProzent(kredit.zins), unter: `sonst ${kiKreditProzent(kredit.andererZins)}`, hover: hover.anfrage },
+      { titel: "Zinsen für dich", wert: `${kiKreditZahl(kredit.zinsen)} C`, unter: `sonst ${kiKreditZahl(kredit.andereZinsen)} C beim Geber`, hover: hover.anfrage },
+    ];
+  }
   if (item.source === "player_training_wish" && spieler) {
     const daten = wunschDaten(item);
     return [
@@ -297,6 +357,7 @@ export default function PostfachModern({
   onGelesen,
   onTrainingModus,
   onStatus,
+  onKreditAntwort,
   onOeffne,
   schreibgeschuetzt = false,
 }: PostfachModernProps) {
@@ -372,6 +433,11 @@ export default function PostfachModern({
     }
     if (aktion.art === "wunsch-ablehnen") {
       onStatus(item, "done");
+      return;
+    }
+    if (aktion.art === "kredit-annehmen" || aktion.art === "kredit-ablehnen") {
+      const kredit = kreditDaten(item);
+      if (kredit) onKreditAntwort?.(kredit.anfrageId, aktion.art === "kredit-annehmen" ? "annehmen" : "ablehnen");
       return;
     }
     if (aktion.art === "training-leicht" && item.playerId) {
@@ -844,7 +910,7 @@ function Brief({
         {kacheln.length > 0 ? (
           <div className="ibx-kas3" data-testid="postfach-brief-kacheln">
             {kacheln.map((kachel) => (
-              <div key={kachel.titel} className="ibx-fk">
+              <div key={kachel.titel} className="ibx-fk" title={kachel.hover}>
                 <span>{kachel.titel}</span>
                 <strong className="ibx-t">{kachel.wert}</strong>
                 <small>{kachel.unter}</small>
@@ -865,6 +931,7 @@ function Brief({
                 className={`ibx-wahl${aktion.empfohlen ? " ibx-emp" : ""}`}
                 onClick={() => onAktion(aktion)}
                 disabled={schreibgeschuetzt && aktion.art !== "oeffne"}
+                title={aktion.hover}
                 data-testid={`postfach-option-${aktion.id}`}
               >
                 <b>

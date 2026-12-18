@@ -209,6 +209,8 @@ const AUTO_RESOLVING_INBOX_ITEM_PREFIXES = new Set<string>([
   "flow",
   "board_objective_at_risk",
   "board_objective_failed",
+  // KI-Kreditanfrage (18.12.): offen, bis der Mensch antwortet oder der Spieltag schliesst; der Stand steht im Spielstand.
+  "ki_kredit_anfrage",
 ]);
 
 function getInboxItemIdPrefix(itemId: string): string {
