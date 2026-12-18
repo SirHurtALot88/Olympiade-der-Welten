@@ -60,6 +60,22 @@ Ein Baustein wird einmal gebaut, mit eigenem Stempel und Rückweg, und von allen
 
 Aus den Konzepten ergibt sich zusätzlich ein **Hallen-Kern**: Eishalle, Schachsaal, Festhalle, Kerker teilen Wände, Zuschauer, Jurypult, Strafbank. Er ist als Mockup-Kern aus dem Showcase kopiert worden; im Spiel gehört er in einen gemeinsamen Hüllen-Baustein (zu B5), damit nicht jede Halle neu gezeichnet wird.
 
+### B5 Bewegte Requisiten: Gebaut (Stand 18.12.)
+
+**Modul:** `arena-engine/11-04-requisit-zustand.js` (Etikett `kern`, in der Engine zwischen `// <hash-aus>` und `// </hash-aus>`, zählt also nicht zum Motor-Hash und lässt laufende Vorläufe gültig). Reine Anzeige: kein `rr()`, kein Spiel-RNG, keine Uhr im Modul, kein Zugriff auf Spieler- oder Läuferobjekte; das Requisit ist ein eigenes Objekt, das die Disziplin selbst hält. Streuwerte (Funkenflug, Splitter, Konfetti) kommen aus einer eigenen Ableitung aus Requisit-Id und Übergangsbeginn. Test: `tests/requisit-zustand.test.ts`.
+
+**Schnittstelle** (Zeit immer in ms der Uhr, die der Aufrufer übergibt):
+
+- `requisitNeu({id, art, zustand?, x, y, variante?})`: Art `hebel`, `tor`, `fallgitter`, `kurbel`, `wippe`, `pechfass`, `pappwand`; Zustand `zu`, `offen`, `kaputt`.
+- `requisitSchalte(req, ziel, jetzt)`: startet einen Übergang mit Dauer und Kurve aus der Tabelle `REQUISIT_ARTEN`; `false` bei unbekanntem, doppeltem oder gleichzeitigem Übergang; nur `kaputt` unterbricht einen laufenden Übergang.
+- `requisitPhase(req, jetzt)` liefert `{zustand, ziel, uebergang, phase, stellung, bildName, effekt}`: `phase` ist der Fortschritt des Übergangs 0..1 (in Ruhe 1), `stellung` der Stellwert 0..1 fürs Bild (Hebelwinkel, Torhub, Gitterhöhe), `bildName` der Dateiname ohne Endung unter `public/sprites/` oder `null`, wenn es noch kein Asset gibt. Ändert das Requisit nicht und darf in der Zeit auch rückwärts gefragt werden.
+- `requisitEffekt(art, uebergang, {boden?, fest?})`: reine Auswahl Laermring, Funken, Flamme, Staub, Eissplitter, Konfetti (`boden: "eis"` macht Staub zu Eissplittern, `fest: false` streicht Funken). `requisitEffektLauf(req, jetzt)` gibt dem Zeichner Effektname, Bild (`arena/fx_funken`, `fx_bodenstaub`, `fx_eisstaub`, `fx_konfetti`; Laermring und Flamme male der Zeichner selbst), Lebensdauer `t` 0..1 und die Teilchen.
+- Probe: `requisitProbeMauer()` lässt eine Pappwand (Segment 1) zu, dann kaputt gehen: heil, 380 ms Riss mit Konfetti, danach Trümmer (Bilder aus PR #2331 unter `arena/tdm/hindernis/pappwand_<0..2>_<heil|riss|truemmer>`). In keiner Disziplin verdrahtet.
+
+**So docken Disziplinen an:** Die Disziplin legt ihre Requisiten mit `requisitNeu` an (ein Feld oder eine Liste neben ihrem Zustand, nicht am Läufer), ruft `requisitSchalte` an der Stelle, an der das Ereignis ohnehin gebucht wird (Hebel gezogen, Wand getroffen), und fragt im Zeichnen je Bild `requisitPhase` und `requisitEffektLauf`. Die Wertung bleibt, wo sie ist: das Modul entscheidet nie, ob ein Tor offen ist, es zeigt nur, was die Rechnung schon entschieden hat (Bild = Wertung). Neue Arten oder Übergänge: eine Zeile in `REQUISIT_ARTEN`.
+
+**Was fehlt:** echte Assets je Requisit. Vorhanden sind nur die Pappwand (drei Zustände, drei Segmente), `arena/burg_tor` und `arena/falle_fass` (je nur der Zustand `zu`) und die Effekt-Blätter Funken, Bodenstaub, Eisstaub, Konfetti. Für Hebel, Fallgitter, Kurbel, Wippe, Tor offen/kaputt und Pechfass offen/kaputt gibt `bildName` `null`; sie kommen mit den Bildfolgen aus `docs/design/animierte-assets-ispy-takeshi-16-12.md`. Ebenso fehlen die Zeichner (Iso-Einhängepunkt über `kernPunkt`, Schatten, Tiefensortierung), Laermring und Flamme als Effektbild, und die Verdrahtung in Takeshi, Mini-DM, Battlefield, I-Spy.
+
 ---
 
 ## 3. Bau-Reihenfolge in kleinen Scheiben
