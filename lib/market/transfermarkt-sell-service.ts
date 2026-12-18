@@ -47,6 +47,11 @@ export type TransfermarktSellParams = {
    * ausgelassen — die Vorschau davor hat sie schon gezeigt, und sie kostet mehrere Dutzend ms je Aufruf.
    */
   ohneAufstellungsProjektion?: boolean;
+  /**
+   * SOFORT-VERKAUF ausserhalb eines Transferfensters (Chris 18.12., Stempel `transferMitte`): der Spieler geht jetzt, zum Verkaufswert
+   * MINUS 15 %. Ohne das Flag gilt die Fensterregel; der Weg „zum naechsten Fenster“ ist `verkauf-vormerkung.ts`.
+   */
+  sofort?: boolean;
 };
 
 export type TransfermarktSellPreview = {

@@ -63,8 +63,8 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `https://olympiade.d
 
 ## Wirtschaft: harte Vorgaben (Details `docs/regeln/wirtschaft.md`)
 
-- **Verkaufen ist immer erlaubt, keine Kadergrößen-Bremse** (Chris, 24.11., „für immer“); Verkauf unter Marktwert erlaubt, Entscheidung ist Kosten-Nutzen. Vertragsende ist ein Verkauf zum aktuellen Verkaufswert (VK = MW × Faktor; Chris, 07.12.).
-- **Kein harter Gehaltsdeckel** (`OLY_SALARY_CEILING_V2` bleibt aus). **Der Vorstand verhängt keine Geldstrafen**, er gibt nur weniger Budget frei (Stufen nach Vertrauen); die Sperre ist hart, für Mensch und KI gleich; Rücklage nach Finanzwert ist weich.
+- **Verkaufen ist immer erlaubt, keine Kadergrößen-Bremse** (Chris, 24.11., „für immer“); **Fenster zur Saisonmitte, Verkauf vormerken oder sofort mit 15 % Abschlag** (Chris, 18.12.; Stempel `transferMitte`, Rückweg `OLY_TRANSFER_MITTE=alt`; `docs/regeln/transfer-mitte.md`); Verkauf unter Marktwert erlaubt, Entscheidung ist Kosten-Nutzen. Vertragsende ist ein Verkauf zum aktuellen Verkaufswert (VK = MW × Faktor; Chris, 07.12.).
+- **Kein harter Gehaltsdeckel** (`OLY_SALARY_CEILING_V2` aus). **Der Vorstand verhängt keine Geldstrafen**, er gibt nur weniger Budget frei (Stufen nach Vertrauen); die Sperre ist hart, für Mensch und KI gleich; Rücklage nach Finanzwert ist weich.
 - **Transfer-Bilanz des Vorstands (Chris, 07.12.):** wirkt klein aufs Vertrauen (höchstens ±0,30 je Saison, Halbzeit höchstens ±0,15), nie Geldstrafe oder Verkaufssperre; Stempel `transferBilanzRegel`, Rückweg `OLY_TRANSFER_BILANZ=aus`/`aus-sofort`; Details `docs/regeln/wirtschaft.md`.
 - **Gebäude haben Bauzeit (Chris, 07.12.):** Stufe 1 bis 5 = 1/2/3/5/7 gebuchte Spieltage, bezahlt beim Baubeginn, Wirkung erst bei Fertigstellung, je Gebäude ein Bau; Stempel `bauzeitRegel`, Rückweg `OLY_BAUZEIT=aus`/`aus-sofort`; Arena-Ausbauten ohne Bauzeit; Details `docs/regeln/wirtschaft.md`.
 - **Kisten: nur für Ruhm oder als Belohnung, nie für Geld** (`docs/design/zwischen-den-spieltagen-22-11.md`; Neufassung `docs/design/ruhm-truhen-rework-konzept-02-12.md`).
@@ -74,10 +74,10 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `https://olympiade.d
 - **Scouting-Nebel:** nie „~Zahl“ um den wahren Wert, Sortieren und Filtern verraten nichts Verdecktes; Marktwert immer exakt sichtbar.
 - **Scouting-Aufträge (Chris, 13.12.):** erster Auftrag gratis auch ohne Office, jeder weitere kostet je Spieltag ein bisschen, günstiger mit höherer Office-Stufe; Stempel `scoutAuftragRegel`, Rückweg `OLY_SCOUT_AUFTRAEGE=aus`; Zahlen nur in `lib/scouting/scout-auftrag-tabelle.ts` (Details `docs/regeln/wirtschaft.md`).
 - Test- und Messläufe: 32 KI-Teams von Anfang an, kein Preset mit nachträglich auf KI umgestelltem Menschenteam.
-- **Liga-Faktor wirkt auf alle Einnahmen, kein Kader-Ersatz** (Chris 07.12., nur neue Spiele; Sponsor voll, Marketing 0,8, Arena 0,6, Medaillen konstant; GuV ≈ 0 bei Faktor 1; Rückweg `OLY_LIGA_FAKTOR=alt`).
-- **KI-Teams fragen beim Spieler Kredite an (Chris, 17.12.):** nur wenn es sich für das KI-Team lohnt und der Spieler das Cash hat; Ablehnen oder Verfall schickt es zum nächstbesten Angebot, nie wartet ein Spieltag; Stempel `kiKreditAnfrage`, Rückweg `OLY_KI_KREDIT_ANFRAGE=alt`; `docs/regeln/wirtschaft.md`.
-- **Vorstandsgespräch neu (Chris, 13.12.):** Stempel `vorstandGespraechRegel`, Rückweg `OLY_VORSTAND_GESPRAECH=alt`/`alt-sofort`; immer drei Ersatzangebote beim Ziel-Tausch, Einfrieren weich (−0,3 Vertrauen); `docs/design/vorstand-gespraech-bau-13-12.md`.
-- **Vorstandsgespräch Balance (Chris, 13.12.):** Vertrauen zählt ×1,25 statt ×2, jede Bitte hat je Vorstands-Typ (Antreiber, Kaufmann, Kassenwart) einen eigenen Preis, der Vorstand macht Gegenvorschläge (Zusage nach Typ-Geschmack, kleinerer Betrag); Stempel `vorstandVerhandlung` (nur zusammen mit `vorstandGespraechRegel` „neu“), Rückweg `OLY_VORSTAND_VERHANDLUNG=alt`/`alt-sofort`; `docs/design/vorstand-verhandlung-13-12.md`.
+- **Liga-Faktor wirkt auf alle Einnahmen, kein Kader-Ersatz** (Chris 07.12., nur neue Spiele; Rückweg `OLY_LIGA_FAKTOR=alt`).
+- **KI-Teams fragen beim Spieler Kredite an (Chris, 17.12.):** Ablehnen oder Verfall schickt es zum nächstbesten Angebot, nie wartet ein Spieltag; Stempel `kiKreditAnfrage`, Rückweg `OLY_KI_KREDIT_ANFRAGE=alt`; `docs/regeln/wirtschaft.md`.
+- **Vorstandsgespräch neu (Chris, 13.12.):** Stempel `vorstandGespraechRegel`, Rückweg `OLY_VORSTAND_GESPRAECH=alt`/`alt-sofort`; `docs/design/vorstand-gespraech-bau-13-12.md`.
+- **Vorstandsgespräch Balance (Chris, 13.12.):** Vertrauen zählt ×1,25 statt ×2, jede Bitte hat je Vorstands-Typ (Antreiber, Kaufmann, Kassenwart) einen eigenen Preis, der Vorstand macht Gegenvorschläge; Stempel `vorstandVerhandlung` (nur zusammen mit `vorstandGespraechRegel` „neu“), Rückweg `OLY_VORSTAND_VERHANDLUNG=alt`/`alt-sofort`; `docs/design/vorstand-verhandlung-13-12.md`.
 - Sponsor-Topf (seit 07.12. mit Sternen, Version `sterne`, Rückweg `OLY_SPONSOR_STERNE=alt`), Marketing, Arena-Einnahmen, Medaillen, Saisonende-Feier: je ein Stempel (`sponsorRegel`, `marketingRegel`, `arenaRegel`/`medaillenRegel`, `feierRegel`), Rückweg `OLY_SPONSOR_REGEL`, `OLY_MARKETING`, `OLY_ARENA`, `OLY_MEDAILLEN`, `OLY_FEIER` jeweils `=aus`.
 
 ## Stil und Bau (Details `docs/regeln/ui-stil.md`)
@@ -150,6 +150,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Bereichs-Steckbriefe (Ziel, Leitplanken, Verbote je Bereich); Auftrag: `node scripts/agent-auftrag.mjs <bereich> "<aufgabe>"` | `docs/bereiche/README.md` | vor jedem Agentenauftrag; Agenten lesen nur ihren Steckbrief |
 | Sicherungskopie in der Dropbox | `docs/regeln/backup.md` | Backup-Skript, Wiederherstellung, Dropbox-Platz |
 | 40 Teams, 2 × 20, Startkasse, `OLY_LIGA_FORMAT` (Stempel = Teamzahl im Spielstand) | `docs/regeln/liga-format-40.md` | Teamzahl, Ligagröße, neues Spiel, Draft |
+| Fenster zur Saisonmitte, Verkauf vormerken, Sofort-Verkauf | `docs/regeln/transfer-mitte.md` | Verkäufe |
 | Verlauf, Überholtes, Herleitungen (nie automatisch geladen) | `docs/CLAUDE-ALT.md` | nur zum Nachschlagen |
 
 Unterordner-`CLAUDE.md` (automatisch geladen, sobald dort gelesen wird) verweisen auf dieselben Dateien: `public/mockups/`, `lib/foundation/battle-arena/`, `app/foundation/discipline-stage/`, `app/foundation/`, `lib/resolve/`, `lib/finance/`, `lib/ai/`, `lib/contracts/`, `lib/sponsors/`, `deploy/hetzner/`, `scripts/`.

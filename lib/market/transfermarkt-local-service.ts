@@ -73,6 +73,7 @@ import {
 import { getCanonicalSeasonLabel, getCanonicalSeasonLabelAtOffset } from "@/lib/season/season-label";
 import { planBeschriftungsBasis } from "@/lib/contracts/vertragslaufzeit";
 import { ermittleFensterSaisonId, ermittleLetzteSpieltageJeSaison } from "@/lib/foundation/transfer-window-zuordnung";
+import { SOFORT_VERKAUF_ABSCHLAG, sofortVerkaufMoeglich } from "@/lib/market/transfer-mitte-fenster";
 import { istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemeinsam";
 import { resolveSeasonOneMarketBuyBlocker, isSeasonOneDraftBuySource } from "@/lib/season/transfer-season-policy";
 import { recordFreeAgentFeed } from "@/lib/ai/transfer-window-profiler";
@@ -120,6 +121,8 @@ function roundValue(value: number, digits = 2) {
 
 const LOCAL_SYSTEM_SELL_SOURCES = new Set([
   "ai_preseason_market_sell",
+  // Vorgemerkter Verkauf (Stempel `transferMitte`): laeuft, sobald das Fenster offen ist, fuer das Team des Menschen.
+  "verkauf_vormerkung",
   // Organic-squad-builder season-end sell cycle (flag OLY_ORGANIC_SQUAD_BUILDER). Like the other
   // AI-driven batch sell sources it runs inside the season_end transfer-window session, so it must
   // bypass the interactive sell-window gate — otherwise every organic sell is blocked with
@@ -3505,7 +3508,14 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
     rosterAfter: rosterAfterPreview,
   });
   const saleFactorBreakdown = priced.breakdown;
-  const salePrice = saleFactorBreakdown.salePrice ?? saleEconomy.marketValue;
+  // SOFORT-VERKAUF ausserhalb des Fensters (Stempel `transferMitte`): 15 % Abschlag auf den Verkaufswert; im Fenster gilt er nicht.
+  const sofortAbschlagGilt =
+    params.sofort === true && sofortVerkaufMoeglich(gameState) && !isLocalTransferSellWindowOpen(gameState);
+  const salePriceOhneAbschlag = saleFactorBreakdown.salePrice ?? saleEconomy.marketValue;
+  const salePrice =
+    sofortAbschlagGilt && salePriceOhneAbschlag != null
+      ? roundValue(salePriceOhneAbschlag * (1 - SOFORT_VERKAUF_ABSCHLAG), 2)
+      : salePriceOhneAbschlag;
   const normalizedPurchasePrice = normalizeVisibleRosterMoney(
     activePlayer?.purchasePrice,
     saleEconomy.purchasePrice,
@@ -3536,7 +3546,7 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
   if (!activePlayer) blockingReasons.push("active_player_not_found");
   if (activePlayer && activePlayer.teamId !== params.teamId) blockingReasons.push("active_player_not_in_team");
   if (!player) blockingReasons.push("player_not_found");
-  if (!isLocalTransferSellWindowOpen(gameState) && !isSystemTransferSellSource(params.transferSource)) {
+  if (!isLocalTransferSellWindowOpen(gameState) && !isSystemTransferSellSource(params.transferSource) && !sofortAbschlagGilt) {
     blockingReasons.push(
       isSeasonTransitionBookingRunning(gameState)
         ? "sell_blocked_season_transition_running"
@@ -3562,6 +3572,9 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
         })
       : null;
 
+  if (sofortAbschlagGilt) {
+    warnings.push("sofort_verkauf_abschlag_15");
+  }
   if (netProceeds != null && netProceeds <= 0 && activePlayer && activePlayer.contractLength >= 2) {
     warnings.push("Netto-Verkaufserloes deckt den offenen Vertrags-Buyout nicht — Verkauf lohnt sich nicht.");
   }
