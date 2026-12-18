@@ -18,6 +18,12 @@ const vz = (x: number, nk = 0) => {
   return `${x > 0.0001 ? "+" : x < -0.0001 ? "−" : "±"}${t}`;
 };
 
+/** Kurzer Name für die kleine Kachel (Seiten-Wächter 18.12.: lange Namen wurden dort gekappt): bis 12 Zeichen ganz, sonst das erste Wort; der volle Name steht im Hover (`title`). */
+const kachelName = (name: string) => {
+  const n = name.trim();
+  return n.length <= 12 ? n : n.split(/\s+/)[0];
+};
+
 export type KartenHandProps = {
   w: KartenWirkung;
   colorLabel: string | null;
@@ -86,7 +92,7 @@ export function EinsatzlisteKartenHand({ w, colorLabel, primaryId, secondaryId, 
                 <span className="elm-hka__fa">{FARB_NAME[k.farbe] ?? k.farbe}</span>
                 <span className="elm-hka__pa" aria-hidden="true">{k.passt ? "passt" : "andere Farbe ½"}</span>
                 <strong className="bc-t">{vz(k.wert)}</strong>
-                <span className="elm-hka__vo">{k.spielerName}</span>
+                <span className="elm-hka__vo">{kachelName(k.spielerName)}</span>
                 {nr ? <i className="elm-hka__nr">{nr}</i> : null}
               </button>
             );

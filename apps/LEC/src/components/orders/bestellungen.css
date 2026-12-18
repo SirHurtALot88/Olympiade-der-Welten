@@ -213,3 +213,4 @@ a.bst-btn { display: inline-block; text-decoration: none; }
 .bst-monthrow small { color: var(--muted); }
 a.bst-monthrow:hover, a.bst-monthrow:focus-visible { background: var(--panel2); outline: none; }
 .bst-monthhead { border-top: 0; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; }
+.bst.bst-voll, .bst.ads.bst-voll, .bst.tax.bst-voll { max-width: none; }
