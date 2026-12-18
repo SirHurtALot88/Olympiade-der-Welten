@@ -69,6 +69,7 @@ import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel"
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { arenaKernFuer } from "@/lib/resolve/arena-kern";
 import { tdmFormatFuer } from "@/lib/resolve/tdm-format";
+import { staffelFormatFuer } from "@/lib/resolve/staffel-format";
 import { fechtenPlankeFuer } from "@/lib/resolve/fechten-planke";
 import { kampfLeichtFuer } from "@/lib/resolve/kampf-leicht";
 import { gastRueckfallFuer } from "@/lib/resolve/gast-rueckfall";
@@ -231,6 +232,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("gastRueckfall", "gastRueckfall", gastRueckfallFuer(gs, md)),
     z("arenaKern", "arenaKern", arenaKernFuer(gs, md)),
     z("tdmFormat", "tdmFormat", tdmFormatFuer(gs, md)),
+    z("staffelFormat", "staffelFormat", staffelFormatFuer(gs, md)),
     z("fechtenPlanke", "fechtenPlanke", fechtenPlankeFuer(gs, md)),
     z("kampfLeicht", "kampfLeicht", kampfLeichtFuer(gs, md)),
     z("kiMindestkader", "kiMindestkader", kiMindestkaderFuer(gs, md)),

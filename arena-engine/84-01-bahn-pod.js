@@ -102,6 +102,8 @@
   // `boxscore` = je Laeufer {name, side, wert} mit DEMSELBEN `wert` wie spieleBahn() im Duell
   // (Burgpunkte bzw. Rangpunkte der Etappe ueber alle Laeufer des Rennens).
   function spieleBahnPod(bd,teams,saat,platzJeTeam,optionen){
+    // STAFFEL „GROSS“ (18.12., 84-02): mehr als vier Kader = ein Rennen mit der ganzen Liga im Rundkurs; bis vier Kader unveraendert dieser Pfad.
+    if(bd==="staffel"&&Array.isArray(teams)&&teams.length>4&&typeof spieleStaffelGross==="function")return spieleStaffelGross(teams,saat,platzJeTeam,optionen);
     const opt=optionen||{};
     const formVorher=FORMKARTE;
     try{

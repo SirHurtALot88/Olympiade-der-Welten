@@ -92332,6 +92332,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // `boxscore` = je Laeufer {name, side, wert} mit DEMSELBEN `wert` wie spieleBahn() im Duell
   // (Burgpunkte bzw. Rangpunkte der Etappe ueber alle Laeufer des Rennens).
   function spieleBahnPod(bd,teams,saat,platzJeTeam,optionen){
+    // STAFFEL „GROSS“ (18.12., 84-02): mehr als vier Kader = ein Rennen mit der ganzen Liga im Rundkurs; bis vier Kader unveraendert dieser Pfad.
+    if(bd==="staffel"&&Array.isArray(teams)&&teams.length>4&&typeof spieleStaffelGross==="function")return spieleStaffelGross(teams,saat,platzJeTeam,optionen);
     const opt=optionen||{};
     const formVorher=FORMKARTE;
     try{
@@ -93342,6 +93344,30 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       Object.assign(persOf,persVorher);
       M.zurueck(g);
     }
+  }
+
+  // ---- PRODUKTIONS-EINSTIEG (Anschluss A, 18.12.) ---------------------------------------------------------------------
+  // `spieleBahnPod("staffel", teams, ...)` (84-01) ruft diese Funktion, sobald MEHR ALS VIER Kader kommen: das ist die Staffel im Format
+  // „gross“ (lib/resolve/staffel-format.ts, ein Rennen je Liga mit allen 16 Teams). Mit vier Kadern bleibt alles das alte Vier-Team-Rennen,
+  // Zeichen fuer Zeichen. Gleiche Form wie spieleBahnPod: `teams[s]` = {side, wert, zielzeit, eventPlatz, ligaPunkte}, `boxscore` = je Laeufer
+  // {name, side, wert}. Gezeigt = gebucht: dieselbe Funktion (staffelGrossLauf) wie der Entwickler-Haken der Zeichnung, dieselbe Saat, dieselben
+  // Kader, Aufstellungen und Formkarten (formSaat = Saat).
+  //  - zielzeit/wert: Sim-Sekunden im Sinne der Buchung (gezeigte Zeit / 14,65, `STAFFEL_ZEIT_DEHNUNG` in lib/foundation/ergebnis-anzeige.ts):
+  //    die Anzeige der gebuchten Zielzeit stimmt damit mit dem Motor-HUD (echte Sekunden) ueberein. null ohne Zieleinlauf.
+  //  - eventPlatz: Platz 1 bis N (Runden vor Zeit, staffelGrossErgebnis); ligaPunkte nur bei 16 Teams (Leiter), sonst 0 (gebucht wird in der Liga).
+  //  - Boxscore-wert: Rangpunkte unter ALLEN Laeufern des Rennens (16k Laeufer), auf die Skala eines Vierer-Pods (4k Laeufer) abgebildet
+  //    (Quantil), weil die Spieler-PP-Referenz (`bahn-pod-referenz.json`) aus Vierer-Rennen stammt. Eigene Referenz fuer „gross“ ist noch nicht gezogen.
+  function spieleStaffelGross(teams,saat,platzJeTeam,optionen){
+    const opt=optionen||{};
+    const r=staffelGrossLauf(teams,saat,{platzJeTeam:platzJeTeam||[], formSaat:opt.formSaat, k:opt.k});
+    const N=r.teams.length, M=r.laeufer.length;
+    const mPod=Math.max(2,Math.round(M*4/Math.max(1,N)));
+    const aufPod=(p)=>M>1?+(1+(p-1)*(mPod-1)/(M-1)).toFixed(3):p;
+    const dehnung=14.65;
+    return {disziplin:"staffel", saat:r.saat,
+      teams:r.teams.map(t=>{ const z=t.zielzeit==null?null:+(t.zielzeit/dehnung).toFixed(3);
+        return {side:t.side, wert:z, zielzeit:z, eventPlatz:t.platz, ligaPunkte:t.ligaPunkte==null?0:t.ligaPunkte}; }),
+      boxscore:r.laeufer.map(u=>({name:u.n, side:u.side, wert:aufPod(u.punkte)}))};
   }
 
   // ---- ENTWICKLER-HAKEN (s. Kopfkommentar) ----------------------------------------------------------------------------

@@ -1118,6 +1118,12 @@ export default function FoundationBattleArenaHost({
         // BAHN-POD (s. `bahnPodNutzlast` oben): nur fuer Takeshi's Castle/Staffel gelesen, `null`
         // ohne Pod an diesem Spieltag (dann Duell wie bisher).
         bahnPodByDisciplineId: teile.bahnPodByDisciplineId,
+        // STAFFEL „GROSS“ (18.12., Anschluss A, `lib/resolve/staffel-format.ts`): steht an diesem Termin ein Rennen mit der ganzen Liga
+        // (Pod mit mehr als vier Teams, Stempel `staffelFormat`), dieselbe Nutzlast (Kader, k, Saat, Aufstellung je Team) auch unter diesem
+        // Schluessel: genau das gebuchte Rennen (`runBahnPodMatchday`, gleiche Saat, gleiche Kader, gleiche Aufstellung, Formkarten = Saat).
+        // Der Motor zeigt es noch nicht (Anschluss B haengt die Zeichnung 84-03 bis 84-05 an); bis dahin ignoriert er das Feld.
+        // `null` ohne Gross-Rennen (jeder bestehende Spieltag).
+        staffelGross: (teile.bahnPodByDisciplineId?.staffel?.teams?.length ?? 0) > 4 ? teile.bahnPodByDisciplineId!.staffel : null,
         // DIE AUFSTELLUNG, die der Manager gesetzt hat — bis hierher reichte der
         // Umschlag nur Kader durch. Der Motor fragt sie in `slotFuer` (bauFeldspiel)
         // laengst ab und fiel mangels Daten immer auf Reihum zurueck; Chris' Zuweisung
@@ -1738,10 +1744,11 @@ export default function FoundationBattleArenaHost({
                 <span
                   className="oly-arena-tip"
                   tabIndex={0}
-                  data-bc-tip="Gezeigt wird die gebuchte Vierergruppe (2-1-0-0 nach Platz)."
+                  data-bc-tip={pod.teams.length > 4 ? "Gezeigt wird das gebuchte Rennen mit der ganzen Liga (Punkte nach der Leiter 4,5 bis 0,5)." : "Gezeigt wird die gebuchte Vierergruppe (2-1-0-0 nach Platz)."}
                 >
-                  {disciplineId === "staffel" ? "Staffel" : "Takeshi's Castle"} als 4-Team-Rennen, gebuchte
-                  Vierergruppe
+                  {disciplineId === "staffel" && pod.teams.length > 4
+                    ? `Staffel als Liga-Rennen mit allen ${pod.teams.length} Teams der Liga`
+                    : `${disciplineId === "staffel" ? "Staffel" : "Takeshi's Castle"} als 4-Team-Rennen, gebuchte Vierergruppe`}
                   {pod.vorschau
                     ? ` von Spieltag ${pod.vorschau.spieltagNummer} (${
                         pod.vorschau.art === "vorschau" ? "Vorschau" : "Rückblick"

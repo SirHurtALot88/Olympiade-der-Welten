@@ -41,6 +41,7 @@ import { kaderPlusFuer, kaderRegelFuer, stempleKaderRegel } from "@/lib/resolve/
 import { stempleRuhmRegel } from "@/lib/resolve/ruhm-regel";
 import { stempleArenaKern } from "@/lib/resolve/arena-kern";
 import { stempleTdmFormat } from "@/lib/resolve/tdm-format";
+import { stempleStaffelFormat } from "@/lib/resolve/staffel-format";
 import { stempleFechtenPlanke } from "@/lib/resolve/fechten-planke";
 import { stempleKampfLeicht } from "@/lib/resolve/kampf-leicht";
 import { stempleSpielerBeziehungen } from "@/lib/beziehungen/spieler-beziehungen";
@@ -108,7 +109,7 @@ function mitLadeStempeln(gameState: GameState): GameState {
                                 stempleBreakingFormat(
                                   stempleBasketballRegel(
                                     stempleBasketballPuste(
-                                      stempleKiKreditAnfrage(stempleVorstandBaufreigabe(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleKampfLeicht(stempleTdmFormat(stempleJuryRegel(stempleSchubDuellRegel(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleRundfahrtUndAbschnitte(stempleSpielerBeziehungen(stemplePersoenlichkeitsRegel(stempleSchiriRegel(stempleFormkartenStaerke(stempleKiMindestkader(stempleTrainingsWunsch(gameState))))))))))))))))))))))))))))),
+                                      stempleKiKreditAnfrage(stempleVorstandBaufreigabe(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleKampfLeicht(stempleStaffelFormat(stempleTdmFormat(stempleJuryRegel(stempleSchubDuellRegel(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleRundfahrtUndAbschnitte(stempleSpielerBeziehungen(stemplePersoenlichkeitsRegel(stempleSchiriRegel(stempleFormkartenStaerke(stempleKiMindestkader(stempleTrainingsWunsch(gameState)))))))))))))))))))))))))))))),
                                     ),
                                   ),
                                 ),
