@@ -12,6 +12,7 @@ const ordner = join(__dirname, "../../../public/game-ranking");
 const html = readFileSync(join(ordner, "index.html"), "utf8");
 const daten = readFileSync(join(ordner, "daten.json"), "utf8");
 
+/* Fenster bleiben offen: nach window.close() laufen Seiten-Timer weiter und werfen ungefangene Fehler ins Vitest. */
 async function starte() {
   const fehler: string[] = [];
   const vc = new VirtualConsole();
@@ -47,7 +48,6 @@ describe("Game-Ranking-Seite im DOM", () => {
       expect(text, `Reiter ${k} meldet einen Fehler`).not.toContain("konnte nicht angezeigt werden");
     }
     expect(fehler).toEqual([]);
-    dom.window.close();
   }, 30000);
 
   it("untere Handy-Leiste führt zu den Hauptreitern und öffnet Mehr", async () => {
@@ -57,6 +57,5 @@ describe("Game-Ranking-Seite im DOM", () => {
     expect(haupt.length).toBe(5);
     doc.querySelector<HTMLButtonElement>('#bnav [data-act="mehr"]')!.click();
     expect(doc.querySelectorAll("#bnav .bmehr button").length).toBeGreaterThan(2);
-    dom.window.close();
   }, 30000);
 });
