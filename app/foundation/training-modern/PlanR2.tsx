@@ -84,6 +84,8 @@ import {
   type NebelStufe,
 } from "@/lib/training/trainings-vorlieben-sicht";
 import { leiteTrainingsVorliebenAb } from "@/lib/training/trainings-vorlieben";
+import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
+import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 
 import "./training-r2.css";
@@ -528,6 +530,35 @@ function zellenTipp(
   );
 }
 
+/** Eignung als kleines Farbkästchen (FM-Art, Chris 19.12.): Farbe und Füllung sagen, wie gut die Eignung unter allen Spielern ist. */
+function EignungKaestchen({
+  wert,
+  stufe,
+  bind,
+}: {
+  wert: number | null;
+  stufe: HeatmapZeile["eignungStufe"];
+  bind: ReturnType<typeof useTip>["bind"];
+}) {
+  if (!stufe) return <b className="t">{zahl(wert, 1)}</b>;
+  return (
+    <b
+      className={`t ek ek-${stufe.art} sf-${stufe.farbe}`}
+      data-testid="training-eignung-kaestchen"
+      data-stufe={stufe.stufe}
+      {...bind(
+        <>
+          <b>Eignung {zahl(wert, 1)}</b> · {stufe.name}
+          <br />
+          Verglichen mit allen Spielern im Spiel (Skala „Absolut“).
+        </>,
+      )}
+    >
+      {zahl(wert, 1)}
+    </b>
+  );
+}
+
 function HeatmapTafel({
   heatmap,
   mass,
@@ -640,13 +671,13 @@ function HeatmapTafel({
       {kopf}
       <div className="hm">
         {BEREICHE.map((b) => {
+          // Standardreihenfolge der Disziplinen (Chris, 19.12.): beim Umschalten des Maßes wandert keine Zeile.
           const zeilen = heatmap.zeilen
             .filter((z) => z.bereich === b.id)
             .sort(
               (x, y) =>
-                Math.max(...y.zellen.map((c) => zellenWert(c, mass))) -
-                  Math.max(...x.zellen.map((c) => zellenWert(c, mass))) ||
-                x.label.localeCompare(y.label, "de"),
+                DISZIPLINEN_GEORDNET.indexOf(x.disziplinId as never) -
+                DISZIPLINEN_GEORDNET.indexOf(y.disziplinId as never),
             );
           let bestWert = -Infinity;
           let bestName = "";
@@ -712,6 +743,7 @@ function HeatmapTafel({
                     >
                       <span
                         className="dn"
+                        data-testid="training-disz-zeile"
                         {...(art !== 0
                           ? bind(
                               art > 0 ? (
@@ -732,6 +764,14 @@ function HeatmapTafel({
                             )
                           : {})}
                       >
+                        <span className="dik" data-testid="training-disz-icon">
+                          <DisziplinIkon
+                            disciplineId={z.disziplinId}
+                            label={z.label}
+                            size="calc(var(--u)*3)"
+                            rand="0"
+                          />
+                        </span>
                         <b>
                           {art !== 0 ? (
                             <em className={`vb ${art > 0 ? "l" : "u"}`}>
@@ -746,7 +786,11 @@ function HeatmapTafel({
                           ) : null}
                         </b>
                         <span>
-                          <b className="t">{zahl(z.eignungHeute, 1)}</b>
+                          <EignungKaestchen
+                            wert={z.eignungHeute}
+                            stufe={z.eignungStufe}
+                            bind={bind}
+                          />
                           {z.rangLiga != null ? (
                             <>
                               {" "}

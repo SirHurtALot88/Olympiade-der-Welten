@@ -33,6 +33,7 @@ import type {
   ScoutAuftragBereich,
   ScoutAuftragFilter,
   ScoutAuftragQuelle,
+  ScoutAuftragSuche,
   ScoutAuftragStaerke,
   ScoutAuftragTeamStand,
   ScoutAttributName,
@@ -49,10 +50,10 @@ import {
   SCOUT_KNAPP_MAX,
   SCOUT_KURZBERICHT_MAX,
   SCOUT_KURZBERICHT_MAX_NEU,
-  SCOUT_SICHTUNG_SICHERHEIT,
   SCOUT_STAERKEN_MAX,
   SCOUT_STAERKE_SCHWELLE,
   scoutAuftragStufe,
+  type ScoutTempoModus,
 } from "@/lib/scouting/scout-auftrag-tabelle";
 import { getPlayerRevealConfidence, getScoutingOfficeLevel } from "@/lib/scouting/scouting-reveal-state";
 import { scoutEhemaligenStufe, scoutSichtStempel, scoutWissenSicherheit } from "@/lib/scouting/scout-wissen";
@@ -75,8 +76,13 @@ export function scoutAuftraegeAktivFuer(gameState: GameState, matchdayId?: strin
 
 /** Das neue Tempo gilt nur mit dem Stempel `scoutTempo` im Spielstand UND „neu“ für den Spieltag (Rückweg `OLY_SCOUT_TEMPO=alt`). */
 export function scoutTempoNeuFuer(gameState: GameState, matchdayId?: string | null): boolean {
-  if (!gameState.seasonState?.scoutTempo) return false;
-  return scoutTempoFuer(gameState, matchdayId) === "neu";
+  return scoutTempoModusFuer(gameState, matchdayId) !== "alt";
+}
+
+/** Welche Tempo-Fassung für den Spieltag gilt: „alt“ ohne Stempel, sonst „neu“ (18.12.) oder „schnell“ (19.12.). */
+export function scoutTempoModusFuer(gameState: GameState, matchdayId?: string | null): ScoutTempoModus {
+  if (!gameState.seasonState?.scoutTempo) return "alt";
+  return scoutTempoFuer(gameState, matchdayId);
 }
 
 export function leererScoutAuftragStand(): ScoutAuftragTeamStand {
@@ -175,7 +181,17 @@ function staerkeOk(staerke: ScoutAuftragStaerke): boolean {
   }
 }
 
+function sucheOk(suche: ScoutAuftragSuche | undefined): boolean {
+  if (!suche) return true;
+  const texte = (liste: unknown): boolean => liste == null || (Array.isArray(liste) && liste.length <= 40 && liste.every((x) => typeof x === "string" && x.length > 0));
+  if (!texte(suche.klassen) || !texte(suche.rassen)) return false;
+  if (suche.achsen != null && !(Array.isArray(suche.achsen) && suche.achsen.length <= ACHSEN.length && suche.achsen.every((a) => ACHSEN.includes(a.achse) && zahlOk(a.ab, 0, 100)))) return false;
+  if (suche.disziplinen != null && !(texte(suche.disziplinen.ids) && suche.disziplinen.stufe in SCOUT_STAERKE_SCHWELLE)) return false;
+  return true;
+}
+
 function filterOk(filter: ScoutAuftragFilter): boolean {
+  if (!sucheOk(filter.suche)) return false;
   const { marktwertVon: von, marktwertBis: bis, gehaltBis } = filter;
   if (von != null && !zahlOk(von, 0, Number.MAX_SAFE_INTEGER)) return false;
   if (bis != null && !zahlOk(bis, 0, Number.MAX_SAFE_INTEGER)) return false;
@@ -315,11 +331,15 @@ export function setzeScoutAutoWunschliste(gameState: GameState, teamId: string, 
 // ---------------------------------------------------------------------------------------------------------------------------------
 
 /** Ein verdecktes Ziel: Wert des Spielers, der im Nebel liegt, und die Schwelle. */
-type VerdecktesZiel = { art: "disziplin" | "attribut"; schluessel: string; schwelle: number };
+type VerdecktesZiel = { art: "disziplin" | "attribut"; schluessel: string; schwelle: number; /** Ziele einer Gruppe gelten als „eines davon“ (ODER), alle anderen müssen erreicht werden. */ gruppe?: string };
 
-function verdeckteZiele(bereich: ScoutAuftragBereich, staerken: readonly ScoutAuftragStaerke[]): VerdecktesZiel[] {
+function verdeckteZiele(bereich: ScoutAuftragBereich, staerken: readonly ScoutAuftragStaerke[], filter?: ScoutAuftragFilter): VerdecktesZiel[] {
   const ziele: VerdecktesZiel[] = [];
   if (bereich.art === "disziplin") ziele.push({ art: "disziplin", schluessel: bereich.disziplinId, schwelle: SCOUT_STAERKE_SCHWELLE[bereich.stufe] });
+  const gewaehlt = filter?.suche?.disziplinen;
+  if (gewaehlt && gewaehlt.ids.length > 0) {
+    for (const id of gewaehlt.ids) ziele.push({ art: "disziplin", schluessel: id, schwelle: SCOUT_STAERKE_SCHWELLE[gewaehlt.stufe], ...(gewaehlt.ids.length > 1 ? { gruppe: "suche-disziplinen" } : {}) });
+  }
   for (const staerke of staerken) {
     if (staerke.art === "disziplin") ziele.push({ art: "disziplin", schluessel: staerke.disziplinId, schwelle: SCOUT_STAERKE_SCHWELLE[staerke.stufe] });
     else if (staerke.art === "attribut") ziele.push({ art: "attribut", schluessel: staerke.attribut, schwelle: SCOUT_STAERKE_SCHWELLE[staerke.stufe] });
@@ -362,6 +382,12 @@ function erfuelltOeffentliches(player: Player, bereich: ScoutAuftragBereich, sta
   if (bereich.art === "klasse" && player.className !== bereich.className) return false;
   if (bereich.art === "rasse" && player.race !== bereich.race) return false;
   if (bereich.art === "rolle" && !spielerHatScoutRolle(player, bereich.rolle)) return false;
+  const suche = filter.suche;
+  if (suche) {
+    if (suche.klassen && suche.klassen.length > 0 && !suche.klassen.includes(player.className)) return false;
+    if (suche.rassen && suche.rassen.length > 0 && !suche.rassen.includes(player.race)) return false;
+    for (const achse of suche.achsen ?? []) if ((player.coreStats?.[achse.achse] ?? 0) < achse.ab) return false;
+  }
   for (const staerke of staerken) {
     if (staerke.art === "achse" && (player.coreStats?.[staerke.achse] ?? 0) < staerke.ab) return false;
   }
@@ -419,10 +445,10 @@ export type ScoutZielAnzeige = {
   bereich: SichtbarerBereich;
 };
 
-export function scoutZielAnzeigen(gameState: GameState, teamId: string, auftrag: Pick<ScoutAuftrag, "bereich" | "staerken">, player: Player): ScoutZielAnzeige[] {
+export function scoutZielAnzeigen(gameState: GameState, teamId: string, auftrag: Pick<ScoutAuftrag, "bereich" | "staerken"> & Partial<Pick<ScoutAuftrag, "filter">>, player: Player): ScoutZielAnzeige[] {
   const stufe = scoutFundWissensStufe(gameState, teamId, player.id);
   const nebelAus = isScoutingNebelAus(gameState);
-  return verdeckteZiele(auftrag.bereich, auftrag.staerken).map((ziel) => ({
+  return verdeckteZiele(auftrag.bereich, auftrag.staerken, auftrag.filter).map((ziel) => ({
     art: ziel.art,
     schluessel: ziel.schluessel,
     schwelle: ziel.schwelle,
@@ -433,8 +459,17 @@ export function scoutZielAnzeigen(gameState: GameState, teamId: string, auftrag:
 type Bewertung = { art: "fund" | "knapp" | "nein"; note: number; grund?: string };
 
 /** Entscheidet nach dem GEZEIGTEN Bereich: obere Grenze auf oder über der Schwelle = Fund, höchstens 10 darunter = knapp daneben. */
-function bewerte(player: Player, ziele: readonly VerdecktesZiel[], stufe: number, nebelAus: boolean): Bewertung {
-  if (ziele.length === 0) return { art: "fund", note: 0 };
+function bewerte(player: Player, alleZiele: readonly VerdecktesZiel[], stufe: number, nebelAus: boolean): Bewertung {
+  if (alleZiele.length === 0) return { art: "fund", note: 0 };
+  // Eine Gruppe (mehrere gewählte Disziplinen) zählt als EIN Ziel: das mit dem höchsten gezeigten Bereich entscheidet („eine davon“).
+  const ziele: VerdecktesZiel[] = [];
+  const besteJeGruppe = new Map<string, VerdecktesZiel>();
+  for (const ziel of alleZiele) {
+    if (!ziel.gruppe) { ziele.push(ziel); continue; }
+    const bisher = besteJeGruppe.get(ziel.gruppe);
+    if (!bisher || sichtbarerBereich(wahrerWert(player, ziel), stufe, nebelAus).bis > sichtbarerBereich(wahrerWert(player, bisher), stufe, nebelAus).bis) besteJeGruppe.set(ziel.gruppe, ziel);
+  }
+  ziele.push(...besteJeGruppe.values());
   let knapp = false;
   let summeVon = 0;
   for (const ziel of ziele) {
@@ -482,12 +517,14 @@ function suchzielWert(player: Player, bereich: ScoutAuftragBereich, ziele: reado
   const sicht = sichtKontext ? kiSichtAufSpieler(sichtKontext, player, null).disciplineRatings : player.disciplineRatings ?? {};
   if (ziele.length > 0) {
     const breite = sichtKontext ? kiNebelBreite(kiWissensStufe(sichtKontext, player.id)) : 1;
-    let summe = 0;
-    for (const ziel of ziele) {
-      if (ziel.art === "disziplin") summe += sicht[ziel.schluessel] ?? 0;
-      else summe += Math.floor(wahrerWert(player, ziel) / breite) * breite;
-    }
-    return summe / ziele.length;
+    // Eine Gruppe zählt mit ihrem besten Mitglied (eines davon genügt).
+    const werte = new Map<string, number>();
+    ziele.forEach((ziel, i) => {
+      const wert = ziel.art === "disziplin" ? sicht[ziel.schluessel] ?? 0 : Math.floor(wahrerWert(player, ziel) / breite) * breite;
+      const schluessel = ziel.gruppe ?? `einzel-${i}`;
+      werte.set(schluessel, Math.max(werte.get(schluessel) ?? -1, wert));
+    });
+    return [...werte.values()].reduce((a, b) => a + b, 0) / werte.size;
   }
   if (bereich.art === "achse") return player.coreStats?.[bereich.achse] ?? 0;
   const beste = Object.values(sicht).filter((w): w is number => typeof w === "number").sort((a, b) => b - a).slice(0, 3);
@@ -552,16 +589,16 @@ export function fuehreScoutAuftraegeAus(gameState: GameState, optionen: ScoutAuf
   const nebelAus = isScoutingNebelAus(gameState);
   const spielerNach = new Map<string, Player>(gameState.players.map((p) => [p.id, p] as const));
   let next = gameState;
-  const tempoNeu = scoutTempoNeuFuer(gameState, optionen.matchdayId);
-  for (const teamId of teamIds) next = laufeTeam(next, teamId, schluessel, jetzt, nebelAus, spielerNach, tempoNeu);
+  const tempoModus = scoutTempoModusFuer(gameState, optionen.matchdayId);
+  for (const teamId of teamIds) next = laufeTeam(next, teamId, schluessel, jetzt, nebelAus, spielerNach, tempoModus);
   return next;
 }
 
-function laufeTeam(gameState: GameState, teamId: string, schluessel: string, jetzt: string, nebelAus: boolean, spielerNach: ReadonlyMap<string, Player>, tempoNeu: boolean): GameState {
+function laufeTeam(gameState: GameState, teamId: string, schluessel: string, jetzt: string, nebelAus: boolean, spielerNach: ReadonlyMap<string, Player>, tempoModus: ScoutTempoModus): GameState {
   const stand = scoutAuftragStand(gameState, teamId);
   const saisonId = gameState.season.id;
   const buero = getScoutingOfficeLevel(gameState, teamId);
-  const stufe = scoutAuftragStufe(buero, tempoNeu);
+  const stufe = scoutAuftragStufe(buero, tempoModus);
 
   // Neue Saison (Chris, 14.12.): kein Neustart. Das Wissen bleibt und verblasst nur langsam, Funde und „Passt nicht“ bleiben; wer ganz vergessen
   // ist, wird unten wieder aus `gesichtet` genommen und kann neu gesichtet werden.
@@ -606,7 +643,7 @@ function laufeTeam(gameState: GameState, teamId: string, schluessel: string, jet
       records = records.map((r) => (r.source === "auftrag" && r.auftragId === auftragRoh.id && alte.has(r.playerId) ? { ...r, parked: true } : r));
       auftrag = { ...auftragRoh, funde: [], knappDaneben: [], gesichtet: [] };
     }
-    const ziele = bereich ? verdeckteZiele(bereich, auftrag.staerken) : [];
+    const ziele = bereich ? verdeckteZiele(bereich, auftrag.staerken, auftrag.filter) : [];
     const stufeVon = (playerId: string) => {
       const record = records.find((r) => r.playerId === playerId);
       return wissensStufeNach(gameState, teamId, playerId, record ? scoutWissenSicherheit(gameState, record) : 0, buero);
@@ -662,13 +699,13 @@ function laufeTeam(gameState: GameState, teamId: string, schluessel: string, jet
       // er zählt für alle Aufträge, auch wenn er hier nicht passt (dann mit Grund). Nur Funde reifen weiter, der Scout geht zügig zum nächsten.
       const alt = records.find((r) => r.playerId === player.id);
       const bisher = alt ? scoutWissenSicherheit(gameState, alt) : 0;
-      const neueSicherheit = Math.max(bisher, SCOUT_SICHTUNG_SICHERHEIT);
+      const neueSicherheit = Math.max(bisher, stufe.sichtSicherheit);
       const urteil = bewerte(player, ziele, wissensStufeNach(gameState, teamId, player.id, neueSicherheit, buero), nebelAus);
       records = upsertRecord(
         records,
         {
           playerId: player.id, teamId, seasonId: saisonId, source: "auftrag", auftragId: auftrag.id,
-          certainty: SCOUT_SICHTUNG_SICHERHEIT, startedAt: jetzt, lastTickAt: jetzt, ticksCompleted: 0, ...stempel,
+          certainty: stufe.sichtSicherheit, startedAt: jetzt, lastTickAt: jetzt, ticksCompleted: 0, ...stempel,
           ...(urteil.art === "nein" && urteil.grund ? { grund: urteil.grund } : {}),
         },
         bisher,
