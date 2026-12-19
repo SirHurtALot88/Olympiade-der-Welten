@@ -374,6 +374,8 @@ services:
       OLY_ABLOESE_MODELL: ${OLY_ABLOESE_MODELL:-}
       # kaeufer-gebot (lib/resolve/kaeufer-gebot.ts, KB1a, KI-Gebote auf Spieler fremder Teams): leer = alt (Standard); "neu" wirkt nur zusammen mit OLY_VERHANDLUNG=neu.
       OLY_KAEUFER_GEBOT: ${OLY_KAEUFER_GEBOT:-}
+      # kaeufer-verfuegbarkeit (lib/resolve/kaeufer-verfuegbarkeit.ts, KB1b, Verfuegbarkeit/Ersatz-Deckel/Gelegenheitskauf/Abgabedruck der KI-Gebote): leer = alt (Standard); "neu" wirkt nur zusammen mit OLY_KAEUFER_GEBOT=neu und OLY_VERHANDLUNG=neu.
+      OLY_KAEUFER_VERFUEGBARKEIT: ${OLY_KAEUFER_VERFUEGBARKEIT:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

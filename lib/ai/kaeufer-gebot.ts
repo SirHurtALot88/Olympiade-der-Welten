@@ -33,7 +33,20 @@ import {
 } from "@/lib/ai/kaeufer-gebot-kern";
 import type { GameState, KiGebot, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { abloeseFuerMitStufe } from "@/lib/market/abloese-modell";
+import {
+  KV_MAX_ALTERNATIVEN,
+  KV_N_OBERGRENZE_MW,
+  kvErsatzGrenze,
+  kvGelegenheitSchwelle,
+  kvIstGelegenheitsPreis,
+  kvVerfuegbarkeitPreis,
+  type KvAlternative,
+} from "@/lib/ai/kaeufer-verfuegbarkeit-kern";
+import { kvSichtFuer, neuerKvCache, type KvCache, type KvSicht } from "@/lib/ai/kaeufer-verfuegbarkeit";
+import { rosterMaxFuer } from "@/lib/ai/organic-squad/types";
+import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { kaeuferGebotFuer } from "@/lib/resolve/kaeufer-gebot";
+import { kaeuferVerfuegbarkeitFuer } from "@/lib/resolve/kaeufer-verfuegbarkeit";
 import { verhandlungNeuFuer } from "@/lib/resolve/verhandlung-regel";
 
 /** Gilt die Käufer-Bewertung für diesen Spieltag? Oberschalter `verhandlungNeuFuer` UND eigener Stempel müssen „neu“ sein. */
@@ -41,11 +54,27 @@ export function kaeuferGebotAktiv(gameState: GameState, matchdayId?: string | nu
   return verhandlungNeuFuer(gameState, matchdayId) && kaeuferGebotFuer(gameState, matchdayId) === "neu";
 }
 
+/** Gilt KB1b (Verfügbarkeit, Ersatz-Deckel, Gelegenheitskauf, Abgabedruck)? Käufer-Bewertung UND eigener Stempel `kaeuferVerfuegbarkeit` müssen „neu“ sein. */
+export function kaeuferVerfuegbarkeitAktiv(gameState: GameState, matchdayId?: string | null): boolean {
+  return kaeuferGebotAktiv(gameState, matchdayId) && kaeuferVerfuegbarkeitFuer(gameState, matchdayId) === "neu";
+}
+
+/** KB1b-Zustand eines Abschlusses: Sicht auf die Verkäufer (gemerkt) und die Teams, die ihren Gelegenheitskauf dieser Saison schon hatten. */
+type KvLauf = { cache: KvCache; gelegenheitSchonGenutzt: ReadonlySet<string> };
+
 type Ziel = {
   playerId: string;
   besitzerTeamId: string;
   marktwert: number;
+  /** Der Richtpreis, ab dem der Verkäufer zuhört (mit KB1b nach Verfügbarkeit: Abschlag oder Aufpreis). */
   richtpreis: number;
+  /** Der Richtpreis ohne Verfügbarkeit (P1a). */
+  richtpreisNormal: number;
+  /** Schwelle „lieber nichts tun“ für dieses Ziel (bei einem Gelegenheitskauf gesenkt). */
+  stoppZiel: number;
+  /** KB1b: nur durch die gesenkte Schwelle ein Ziel. */
+  gelegenheit: boolean;
+  sicht: KvSicht | null;
   stufe: number | null;
   vorsprung: number;
   deckelPreis: number;
@@ -68,6 +97,11 @@ export type KaeuferGeboteErgebnis = {
   verloren: number;
   /** Je Team: wie viele Ziele die Rechnung geprüft hat (Messung). */
   geprueft: number;
+  /** KB1b: Teams, die in dieser Saison ihren Gelegenheitskauf (Gebot) hatten, einschließlich früherer Fenster. */
+  gelegenheitTeams: string[];
+  /** KB1b (Messung): wie oft der Ersatz-Deckel die Zahlungsbereitschaft gesenkt hat, wie oft ein Gebot ein Gelegenheitskauf war. */
+  ersatzGriff: number;
+  nichtZuHaben: number;
 };
 
 function besteDisziplin(zustand: TeamRechnung["zustand"], view: OrganicPlayerView): string | null {
@@ -86,7 +120,13 @@ function besteDisziplin(zustand: TeamRechnung["zustand"], view: OrganicPlayerVie
 }
 
 /** Bereitet ein KI-Team vor: Nutzen-Zustand, Kaufbudget, geordnete Ziele (nach Vorsprung). Rein, schreibt nichts. */
-function bereiteTeamVor(gameState: GameState, teamId: string, fremde: ReadonlyArray<{ spieler: Player; eintrag: RosterEntry }>, saveId: string | null): TeamRechnung | null {
+function bereiteTeamVor(
+  gameState: GameState,
+  teamId: string,
+  fremde: ReadonlyArray<{ spieler: Player; eintrag: RosterEntry }>,
+  saveId: string | null,
+  kv: KvLauf | null,
+): TeamRechnung | null {
   const team = gameState.teams.find((eintrag) => eintrag.teamId === teamId);
   if (!team) return null;
   const eigene = new Set(gameState.rosters.filter((eintrag) => eintrag.teamId === teamId).map((eintrag) => eintrag.playerId));
@@ -109,6 +149,9 @@ function bereiteTeamVor(gameState: GameState, teamId: string, fremde: ReadonlyAr
   const ziele: Ziel[] = [];
   const kaderGroesse = new Map<string, number>();
   for (const eintrag of gameState.rosters) kaderGroesse.set(eintrag.teamId, (kaderGroesse.get(eintrag.teamId) ?? 0) + 1);
+  // KB1b: der eine Gelegenheitskauf je Team und Saison, nur mit freiem Kaderplatz (Konzept 8c).
+  const gelegenheitFrei = kv != null && !kv.gelegenheitSchonGenutzt.has(teamId) && (kaderGroesse.get(teamId) ?? 0) < rosterMaxFuer(kaderPlusFuer(gameState));
+  const stoppGelegenheit = gelegenheitFrei ? kvGelegenheitSchwelle(stopp) : stopp;
   for (const view of plan.candidates) {
     const zeile = eintragJeSpieler.get(view.playerId);
     if (!zeile) continue;
@@ -116,19 +159,45 @@ function bereiteTeamVor(gameState: GameState, teamId: string, fremde: ReadonlyAr
     if ((kaderGroesse.get(zeile.eintrag.teamId) ?? 0) <= rosterMin) continue;
     if (gehaltFrei != null && view.salary > gehaltFrei) continue;
     // Billige Vorprüfung: schon beim kleinstmöglichen Richtpreis (0,1 × MW) verliert „kaufen“ gegen „nichts tun“? Dann weiter.
-    if (!(buyUtility({ ...view, preisAbloese: 0.1 * view.marketValue }, zustand) > stopp)) continue;
+    if (!(buyUtility({ ...view, preisAbloese: 0.1 * view.marketValue }, zustand) > stoppGelegenheit)) continue;
     const richtpreisErgebnis = abloeseFuerMitStufe(gameState, zeile.spieler, zeile.eintrag, { ohneStempel: true, saveId });
     if (!richtpreisErgebnis || richtpreisErgebnis.ergebnis.abloesefrei) continue;
-    const richtpreis = richtpreisErgebnis.ergebnis.richtpreis;
+    const richtpreisNormal = richtpreisErgebnis.ergebnis.richtpreis;
+    let richtpreis = richtpreisNormal;
+    let sicht: KvSicht | null = null;
+    if (kv) {
+      // KB1b: Verfügbarkeit des Verkäufers. „Nicht zu haben“ gibt kein Gebot; gelistet (oder Abgabedruck) senkt, nicht gelistet hebt den Richtpreis.
+      sicht = kvSichtFuer(gameState, kv.cache, zeile.eintrag.teamId, view.playerId);
+      if (!sicht || sicht.status === "nicht-zu-haben") continue;
+      richtpreis = kvVerfuegbarkeitPreis({
+        richtpreis: richtpreisNormal,
+        marktwert: richtpreisErgebnis.ergebnis.marktwert,
+        zuHaben: sicht.zuHaben,
+        abgabedruck: sicht.abgabedruck,
+        bedeutung: sicht.bedeutung,
+      }).preis;
+    }
     if (!(richtpreis > 0) || richtpreis > budget.frei) continue;
-    const vorsprung = buyUtility({ ...view, preisAbloese: richtpreis }, zustand) - stopp;
-    if (!(vorsprung > 0)) continue;
+    const nutzen = buyUtility({ ...view, preisAbloese: richtpreis }, zustand);
+    let stoppZiel = stopp;
+    let gelegenheit = false;
+    if (!(nutzen - stopp > 0)) {
+      // Gelegenheitskauf: ein gelisteter Spieler unter 80 % seines normalen Richtpreises darf die Schwelle um 15 % senken.
+      if (!(kv && gelegenheitFrei && sicht?.zuHaben && kvIstGelegenheitsPreis(richtpreis, richtpreisNormal) && nutzen - stoppGelegenheit > 0)) continue;
+      stoppZiel = stoppGelegenheit;
+      gelegenheit = true;
+    }
+    const vorsprung = nutzen - stoppZiel;
     const stufe = richtpreisErgebnis.stufe;
     ziele.push({
       playerId: view.playerId,
       besitzerTeamId: zeile.eintrag.teamId,
       marktwert: richtpreisErgebnis.ergebnis.marktwert,
       richtpreis,
+      richtpreisNormal,
+      stoppZiel,
+      gelegenheit,
+      sicht,
       stufe,
       vorsprung,
       deckelPreis: richtpreisErgebnis.ergebnis.marktwert * kbDeckelFaktor(stufe),
@@ -152,7 +221,16 @@ function bereiteTeamVor(gameState: GameState, teamId: string, fremde: ReadonlyAr
  * (allein gerechnet) in sein Kaufbudget passen, mit Reservierung; (2) je Spieler laufen alle Gebote im Wettstreit zusammen, der Sieger
  * zahlt sein Gebot. Teams in aufsteigender Kennung, Gleichstände nach Kennung: dieselbe Eingabe, dasselbe Ergebnis.
  */
-export function berechneKaeuferGebote(gameState: GameState, optionen?: { teamIds?: readonly string[]; saveId?: string | null; wissensgradMin?: number }): KaeuferGeboteErgebnis {
+export function berechneKaeuferGebote(
+  gameState: GameState,
+  optionen?: {
+    teamIds?: readonly string[];
+    saveId?: string | null;
+    wissensgradMin?: number;
+    /** KB1b erzwingen (Probe, Tests); ohne Angabe entscheidet der Stempel `kaeuferVerfuegbarkeit`. */
+    verfuegbarkeit?: boolean;
+  },
+): KaeuferGeboteErgebnis {
   const spielerJeId = new Map<string, Player>(gameState.players.map((spieler) => [spieler.id, spieler]));
   const fremde: Array<{ spieler: Player; eintrag: RosterEntry }> = [];
   for (const eintrag of gameState.rosters) {
@@ -166,25 +244,61 @@ export function berechneKaeuferGebote(gameState: GameState, optionen?: { teamIds
   const matchdayId = gameState.matchdayState?.matchdayId ?? null;
   const saveId = optionen?.saveId ?? null;
   let geprueft = 0;
+  let ersatzGriff = 0;
+  const kvAn = optionen?.verfuegbarkeit ?? kaeuferVerfuegbarkeitAktiv(gameState);
+  // Teams, die ihren Gelegenheitskauf in dieser Saison schon hatten (frühere Fenster; die Gebote stehen in `kiGebote` derselben Saison).
+  const frueher = gameState.seasonState.kiGebote;
+  const schonGenutzt = new Set<string>(frueher && frueher.seasonId === gameState.season.id ? (frueher.gelegenheitTeams ?? []) : []);
+  const kv: KvLauf | null = kvAn ? { cache: neuerKvCache(gameState), gelegenheitSchonGenutzt: schonGenutzt } : null;
+  const gelegenheitTeams = new Set<string>(schonGenutzt);
 
-  type Nennung = { team: TeamRechnung; ziel: Ziel; zb: number; wissensgrad: number };
+  type Nennung = { team: TeamRechnung; ziel: Ziel; zb: number; wissensgrad: number; ersatzGrenze: number | null };
   const nennungenJeSpieler = new Map<string, Nennung[]>();
   for (const teamId of kiTeamIds) {
-    const team = bereiteTeamVor(gameState, teamId, fremde, saveId);
+    const team = bereiteTeamVor(gameState, teamId, fremde, saveId, kv);
     if (!team) continue;
     let genannt = 0;
+    let gelegenheitGenommen = false;
+    // KB1b: freier Nutzenwert N je Ziel (der Preis, bei dem der Kauf gerade noch lohnt, ohne Budget und Deckel), gemerkt.
+    const nutzenBei = (ziel: Ziel) => (preis: number) => buyUtility({ ...ziel.view, preisAbloese: preis }, team.zustand);
+    const nGemerkt = new Map<string, number | null>();
+    const freiN = (ziel: Ziel): number | null => {
+      if (!nGemerkt.has(ziel.playerId)) {
+        nGemerkt.set(ziel.playerId, kbZahlungsbereitschaft(nutzenBei(ziel), ziel.stoppZiel, ziel.richtpreis, Math.max(ziel.richtpreis, KV_N_OBERGRENZE_MW * ziel.marktwert)));
+      }
+      return nGemerkt.get(ziel.playerId) ?? null;
+    };
     for (const ziel of team.ziele.slice(0, KB_MAX_ZIELE_PRUEFEN)) {
       if (genannt >= KB_MAX_GEBOTE_JE_TEAM) break;
+      if (ziel.gelegenheit && gelegenheitGenommen) continue;
       geprueft += 1;
-      const obergrenze = Math.min(Math.max(ziel.deckelPreis, ziel.richtpreis), team.budget.rest);
-      const zb = kbZahlungsbereitschaft((preis) => buyUtility({ ...ziel.view, preisAbloese: preis }, team.zustand), team.stopp, ziel.richtpreis, obergrenze);
+      let grenze = Number.POSITIVE_INFINITY;
+      let ersatzGrenze: number | null = null;
+      if (kv) {
+        // ERSATZ-DECKEL (Konzept 8c): die beste Alternative mit mindestens 80 % des Nutzens, die zu haben ist, deckelt die Zahlungsbereitschaft.
+        const n = freiN(ziel);
+        if (n == null) continue;
+        const alternativen: KvAlternative[] = [];
+        for (const alt of team.ziele.slice(0, KV_MAX_ALTERNATIVEN)) {
+          if (alt.playerId === ziel.playerId) continue;
+          const nAlt = freiN(alt);
+          if (nAlt != null) alternativen.push({ n: nAlt, preis: alt.richtpreis });
+        }
+        const ersatz = kvErsatzGrenze(n, alternativen);
+        grenze = ersatz.grenze;
+        if (ersatz.ersatz) ersatzGrenze = ersatz.grenze;
+      }
+      const obergrenze = Math.min(Math.max(ziel.deckelPreis, ziel.richtpreis), team.budget.rest, grenze);
+      const zb = kbZahlungsbereitschaft(nutzenBei(ziel), ziel.stoppZiel, ziel.richtpreis, obergrenze);
       if (zb == null) continue;
       const wissensgrad = Math.max(optionen?.wissensgradMin ?? 0, team.wissen(ziel.playerId));
       // Reservierung: was im Gebot steckt, ist ausgegeben (gerechnet mit dem Allein-Gebot; im Wettstreit hebt es nur bis zur ZB, die selbst im Rest liegt).
       if (!team.budget.reserviere(kbGebot(ziel.richtpreis, zb, KB_EIFER_ALLEIN, wissensgrad))) continue;
       genannt += 1;
+      if (ziel.gelegenheit) gelegenheitGenommen = true;
+      if (ersatzGrenze != null && zb >= ersatzGrenze - 0.005) ersatzGriff += 1;
       const liste = nennungenJeSpieler.get(ziel.playerId) ?? [];
-      liste.push({ team, ziel, zb, wissensgrad });
+      liste.push({ team, ziel, zb, wissensgrad, ersatzGrenze });
       nennungenJeSpieler.set(ziel.playerId, liste);
     }
   }
@@ -213,10 +327,23 @@ export function berechneKaeuferGebote(gameState: GameState, optionen?: { teamIds
       stufe: ziel.stufe,
       disziplinId: sieger.ziel.disziplinId,
       stand: matchdayId,
+      ...(kv
+        ? {
+            verfuegbarkeit: ziel.sicht?.status ?? null,
+            gelistet: ziel.sicht?.gelistet ?? false,
+            listeAuto: ziel.sicht?.listeAuto ?? false,
+            abgabedruck: ziel.sicht?.abgabedruck ?? 0,
+            verfuegbarkeitGrund: ziel.sicht?.grund ?? null,
+            richtpreisNormal: ziel.richtpreisNormal,
+            gelegenheit: sieger.ziel.gelegenheit,
+            ersatzGrenze: sieger.ersatzGrenze,
+          }
+        : {}),
     });
+    if (sieger.ziel.gelegenheit) gelegenheitTeams.add(sieger.team.teamId);
   }
   gebote.sort((a, b) => (a.teamId < b.teamId ? -1 : a.teamId > b.teamId ? 1 : b.betrag - a.betrag));
-  return { gebote, verloren, geprueft };
+  return { gebote, verloren, geprueft, gelegenheitTeams: [...gelegenheitTeams].sort(), ersatzGriff, nichtZuHaben: kv ? [...kv.cache.sichten.values()].filter((sicht) => sicht.status === "nicht-zu-haben").length : 0 };
 }
 
 /**
@@ -230,7 +357,13 @@ export function aktualisiereKaeuferGebote(gameState: GameState, saveId: string |
     ...gameState,
     seasonState: {
       ...gameState.seasonState,
-      kiGebote: { seasonId: gameState.season.id, matchdayId: gameState.matchdayState?.matchdayId ?? null, gebote: ergebnis.gebote, verloren: ergebnis.verloren },
+      kiGebote: {
+        seasonId: gameState.season.id,
+        matchdayId: gameState.matchdayState?.matchdayId ?? null,
+        gebote: ergebnis.gebote,
+        verloren: ergebnis.verloren,
+        ...(kaeuferVerfuegbarkeitAktiv(gameState) ? { gelegenheitTeams: ergebnis.gelegenheitTeams } : {}),
+      },
     },
   };
 }
