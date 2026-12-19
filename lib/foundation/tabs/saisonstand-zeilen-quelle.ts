@@ -32,6 +32,8 @@ import {
   type TeamManagementSnapshotRow,
 } from "@/lib/foundation/team-management-overview";
 import { hydrateTeamOverviewSliceRows, type TeamOverviewSliceRow } from "@/lib/foundation/team-overview-slice";
+import { vergleicheTabellenKennzahlen } from "@/lib/standings/standings-tiebreaker-policy";
+import { tabellenKennzahlenVon } from "@/lib/standings/tabellen-kennzahlen";
 import { ligaVonAusSpielstand, rangJeLiga } from "@/lib/season/liga-raenge";
 
 export type SeasonStandingsFeedItem = {
@@ -162,11 +164,14 @@ export function mergeSaisonstandStandings(input: {
         // Punktgleichheit — sonst ordnete die leichte Zeile Gleichstände nach Kasse, anders als die Buchung.
         gebuchterRang: typeof gespeichert?.rank === "number" && Number.isFinite(gespeichert.rank) ? gespeichert.rank : null,
         cash: team.cash,
+        kennzahlen: tabellenKennzahlenVon(gameState, team.teamId),
       };
     })
     .sort((left, right) => {
-      if (right.points !== left.points) {
-        return right.points - left.points;
+      // Punkte, Diff, erzielte Punkte: die eine Kette; erst danach der gebuchte Rang und die Kasse.
+      const kette = vergleicheTabellenKennzahlen(left.kennzahlen, right.kennzahlen);
+      if (kette !== 0) {
+        return kette;
       }
       if (left.gebuchterRang != null && right.gebuchterRang != null && left.gebuchterRang !== right.gebuchterRang) {
         return left.gebuchterRang - right.gebuchterRang;
