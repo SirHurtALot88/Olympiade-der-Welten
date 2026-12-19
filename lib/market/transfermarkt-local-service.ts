@@ -3545,7 +3545,11 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
     rosterAfter: rosterAfterPreview,
   });
   const saleFactorBreakdown = priced.breakdown;
-  const salePrice = saleFactorBreakdown.salePrice ?? saleEconomy.marketValue;
+  // SPIELERVERMITTLER (19.12.): der zugesagte Preis gilt statt des normalen Verkaufspreises (nur der Ausfuehrungsweg der Vormerkung setzt ihn).
+  const salePrice =
+    params.vermittlerPreis != null && Number.isFinite(params.vermittlerPreis) && params.vermittlerPreis >= 0
+      ? params.vermittlerPreis
+      : saleFactorBreakdown.salePrice ?? saleEconomy.marketValue;
   const normalizedPurchasePrice = normalizeVisibleRosterMoney(
     activePlayer?.purchasePrice,
     saleEconomy.purchasePrice,

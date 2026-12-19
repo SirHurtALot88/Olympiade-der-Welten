@@ -4868,6 +4868,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SPIELERVERMITTLER (19.12., lib/resolve/spielervermittler.ts): Wechselliste der laufenden Saison. */
+  spielervermittler?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** Letzter Fehler im Scouting-Lauf des Spieltagsabschlusses (19.12.): `null`/fehlt = der letzte Lauf war in Ordnung. Nur Anzeige, keine Wertung. */
   scoutLetzterFehler?: { matchdayId: string; meldung: string; zeit: string } | null;
   /** AUFSTIEG_PLAYOFF (19.12., lib/resolve/aufstieg-playoff.ts): Wechselliste der laufenden Saison. */
@@ -4909,6 +4911,12 @@ export type SeasonState = {
     vorgemerktAm: string | null;
     /** Marktwert zum Zeitpunkt des Vormerkens, nur fuer die Anzeige „Wert damals“. */
     marktwertDamals: number | null;
+    /**
+     * SPIELERVERMITTLER (19.12., lib/market/spielervermittler.ts, Stempel `spielervermittler`): gesetzt = der Vermittler sucht im naechsten Fenster
+     * ein ECHTES KI-Team, das den Spieler nimmt (Bedarf und Geld). Kein garantierter Verkauf: findet sich keins, bleibt der Spieler.
+     * Die Felder sind die Spanne zum Zeitpunkt des Beauftragens (Anzeige); gerechnet wird im Fenster mit dem dann gueltigen Marktwert.
+     */
+    vermittler?: { mwFix: number; faktorMin: number; faktorMax: number; preisMin: number; preisMax: number; quelle: "mensch" | "ki" } | null;
   }>;
   /**
    * TRANSFERLISTE (19.12., lib/market/transferliste.ts, Stempel `transferlisteRegel`, Konzept 8b): Spieler, die ein Team abgeben will. NUR ein
