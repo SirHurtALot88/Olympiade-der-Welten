@@ -1,0 +1,368 @@
+/**
+ * TRANSFERCHRONIK UND MINI-GuV (19.12., Scheibe CH1, Mockup `public/mockups/transferchronik-guv-19-12.html`): die reinen Rechenstellen
+ * hinter dem Reiter Transfers der Team-Seite, ohne React. Reine Anzeige, kein Stempel.
+ *
+ * EINE RECHENSTELLE (gezeigt = gebucht):
+ *  - Zu- und Abgaenge je Saison: `transferZeilen` (Ledger `transferHistory`), Farbskala `transferFarbSkala` je Saison.
+ *  - Mini-GuV je Saison: `buildKontoauszuege` (`lib/finance/kontoauszug.ts`), dieselben Ledger wie Finanzseite und GuV; die Zeilen werden nur zu
+ *    Gruppen zusammengefasst, es wird nichts neu gerechnet oder gebucht.
+ *  - Kasse = `team.cash`. Die Kasse frueherer Saisonenden ist `team.cash` minus die Salden der spaeteren Saisons (rueckwaerts), damit die letzte
+ *    Zahl immer die Kasse des Spielstands ist.
+ *
+ * KEINE ERFINDUNG: Handgeld, Ausbildungsanteil und Reputationsanteil gibt es im Spielstand (noch) nicht und stehen hier nicht. Fremde Teams
+ * zeigen nur oeffentliche Zahlen (Ablösen), nie Kasse oder Betriebsergebnis (Nebel). Schatten-Klubs und Kontinent-Filter kommen spaeter;
+ * `Herkunft` ist dafuer die Stelle (heute `oly` = Team unserer Olympiade, `ohne` = freier Markt oder Draft).
+ */
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { buildKontoauszuege, type KontoauszugArt } from "@/lib/finance/kontoauszug";
+import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
+import {
+  transferFarbSkala,
+  transferZeilen,
+  type TransferFarbSkala,
+  type TransferZeile,
+} from "@/lib/foundation/team-seiten-ansichten";
+
+/* ------------------------------------------------------------------------------------------------ Gruppen der Mini-GuV */
+
+export type GuvGruppeId =
+  | "sponsoren"
+  | "arena"
+  | "preisgeld"
+  | "abloeseVerkauf"
+  | "kredite"
+  | "sonstiges"
+  | "gehaelter"
+  | "abloeseKauf"
+  | "kaderaufbau"
+  | "gebaeude"
+  | "scouting";
+
+export type GuvBlock = "ein" | "aus";
+
+export const GUV_GRUPPEN: Record<GuvGruppeId, { label: string; block: GuvBlock; hover: string }> = {
+  sponsoren: { label: "Sponsoren und Rang", block: "ein", hover: "Sponsor-Basis, Rangprämie, Sponsor-Ereignisse und die Sponsor-Abrechnung zum Saisonende." },
+  arena: { label: "Arena, Marketing, Gebäude", block: "ein", hover: "Tickets, Dauerkarten, Marketing und die Einnahmen der Gebäude." },
+  preisgeld: { label: "Preisgeld und Prämien", block: "ein", hover: "Medaillen, Farb-Meister, Vorstandsziele, Siegprämien und der Apron-Ausgleich." },
+  abloeseVerkauf: { label: "Ablösen (Verkauf)", block: "ein", hover: "Summe der Erlöse aus der Tafel Abgänge, inklusive Vertragsende." },
+  kredite: { label: "Kredite, Notfall-Kasse", block: "ein", hover: "Aufnahme und Rückzahlung von Krediten und die Notfall-Kasse der KI, netto." },
+  sonstiges: { label: "Sonstiges", block: "ein", hover: "Alles, was keiner anderen Zeile zugeordnet ist." },
+  gehaelter: { label: "Gehälter", block: "aus", hover: "Gehälter des Kaders über die Saison. Niedrig ist gut." },
+  abloeseKauf: { label: "Ablösen (Kauf)", block: "aus", hover: "Summe der Ablösen aus der Tafel Zugänge." },
+  kaderaufbau: { label: "Kaderaufbau", block: "aus", hover: "Startkader der ersten Saison, bezahlt aus dem Startbudget. Kein Transfer im engeren Sinn und nicht im Ergebnis: die Kasse zum Saisonstart ist danach gerechnet." },
+  gebaeude: { label: "Gebäude und Ausbau", block: "aus", hover: "Bau, Wartung und Unterhalt der Gebäude und der Arena-Ausbau." },
+  scouting: { label: "Scouting-Aufträge", block: "aus", hover: "Gebühren für bezahlte Scouting-Aufträge." },
+};
+
+export const GUV_REIHENFOLGE: readonly GuvGruppeId[] = [
+  "sponsoren", "arena", "preisgeld", "abloeseVerkauf", "kredite", "sonstiges",
+  "gehaelter", "abloeseKauf", "kaderaufbau", "gebaeude", "scouting",
+];
+
+/** Jede Kontoauszug-Art genau einer Gruppe; neue Arten brechen hier den Typ-Check und werden so nicht verschluckt. */
+const GRUPPE_VON_ART: Record<KontoauszugArt, GuvGruppeId> = {
+  startkasse: "sonstiges",
+  kaderaufbau: "kaderaufbau",
+  transfer_kauf: "abloeseKauf",
+  transfer_verkauf: "abloeseVerkauf",
+  vertragsende_abloese: "abloeseVerkauf",
+  sponsor: "sponsoren",
+  gehalt_und_sponsor_saisonende: "sponsoren",
+  gehalt_spieltag: "gehaelter",
+  sponsor_basis_spieltag: "sponsoren",
+  rang_abschlag_spieltag: "sponsoren",
+  rang_schlussausgleich: "sponsoren",
+  gebaeude_einnahme_spieltag: "arena",
+  gebaeude_unterhalt_spieltag: "gebaeude",
+  marketing_spieltag: "arena",
+  scouting_auftrag_spieltag: "scouting",
+  tickets_spieltag: "arena",
+  dauerkarten: "arena",
+  arena_ausbau: "gebaeude",
+  medaillen: "preisgeld",
+  farb_meister: "preisgeld",
+  kredit_zins_spieltag: "kredite",
+  kredit_tilgung_spieltag: "kredite",
+  kredit_eingang_spieltag: "kredite",
+  kredit_aufnahme: "kredite",
+  kredit_vergabe: "kredite",
+  kredit_rate_saisonende: "kredite",
+  kredit_abloesung: "kredite",
+  gebaeude_bau: "gebaeude",
+  gebaeude_rueckbau: "gebaeude",
+  gebaeude_wartung: "gebaeude",
+  gebaeude_unterhalt_saisonende: "gebaeude",
+  gebaeude_einnahme_saisonende: "arena",
+  sponsor_ereignis: "sponsoren",
+  apron: "preisgeld",
+  vorstandsziele: "preisgeld",
+  vorstand_praemien: "preisgeld",
+  notfall_kasse: "kredite",
+};
+
+type GruppenSumme = Record<GuvGruppeId, number>;
+
+const leereSumme = (): GruppenSumme =>
+  Object.fromEntries(GUV_REIHENFOLGE.map((id) => [id, 0])) as GruppenSumme;
+
+const r2 = (x: number) => Math.round(x * 100) / 100;
+
+/* ------------------------------------------------------------------------------------------------ Typen */
+
+export type ChronikGuvZeile = {
+  id: GuvGruppeId;
+  label: string;
+  hover: string;
+  block: GuvBlock;
+  /** In der Ausgaben-Hälfte als positive Zahl (Ausgabe), in der Einnahmen-Hälfte mit Vorzeichen. */
+  wert: number;
+  /** Vergleichswerte aller Teams derselben Saison (nur eigenes Team, sonst leer); Grundlage der Stufenfarbe. */
+  pool: number[];
+};
+
+export type ChronikGuv = {
+  ein: ChronikGuvZeile[];
+  aus: ChronikGuvZeile[];
+  einSumme: number;
+  ausSumme: number;
+  ergebnis: number;
+  /** Kaderaufbau aus dem Startbudget (nur Saison 1), steht neben dem Ergebnis, nicht darin. */
+  kaderaufbau: number;
+  /** Vergleichswerte aller Teams der Saison für Ergebnis und Kasse. */
+  poolErgebnis: number[];
+  poolKasse: number[];
+};
+
+export type ChronikSaison = {
+  /** `null` = Summe aller Saisons. */
+  seasonId: string | null;
+  nr: number;
+  laufend: boolean;
+  /** „ST 9“ bei der laufenden Saison. */
+  spieltagText: string | null;
+  zeilen: TransferZeile[];
+  skala: TransferFarbSkala;
+  /** Nur beim eigenen Team: Kasse und Betriebsergebnis. Fremde Teams zeigen nur die öffentlichen Ablösen. */
+  guv: ChronikGuv;
+  kasseEnde: number | null;
+  kasseStart: number | null;
+  zugaenge: number;
+  abgaenge: number;
+  /** Ablöse-Saldo (Erlöse minus Ablösen), für fremde Teams die einzige Ergebniszahl. */
+  transferSaldo: number;
+};
+
+export type Herkunft = "alle" | "oly" | "ohne";
+
+/* ------------------------------------------------------------------------------------------------ Hilfen */
+
+export function saisonNr(seasonId: string | null | undefined): number {
+  const n = /(\d+)$/.exec(seasonId ?? "");
+  return n ? Number(n[1]) : 0;
+}
+
+/** Art des Wechsels in Worten wie im Mockup (Draft, Kauf, Ablösefrei, Verkauf, Vertragsende). */
+export function chronikArt(z: Pick<TransferZeile, "art" | "weg" | "vonAn" | "abloese">): "Draft" | "Kauf" | "Ablösefrei" | "Verkauf" | "Vertragsende" {
+  if (z.art === "vertragsende") return "Vertragsende";
+  if (z.art === "abgang") return "Verkauf";
+  if (z.weg === "Draft") return "Draft";
+  if (z.abloese <= 0 && !z.vonAn.teamId) return "Ablösefrei";
+  return "Kauf";
+}
+
+export const ART_HOVER: Record<ReturnType<typeof chronikArt>, string> = {
+  Draft: "Draft-Vertrag: ein Jahr mit Vorrecht, keine Ablöse.",
+  Kauf: "Kauf mit Ablöse an den abgebenden Verein.",
+  "Ablösefrei": "Spieler ohne Vertrag: keine Ablöse.",
+  Verkauf: "Verkauf an einen anderen Verein oder den Markt.",
+  Vertragsende: "Der Vertrag ist ausgelaufen: ablösefrei weg, ohne Erlös.",
+};
+
+/** Wann gebucht: Vor (Saisonbeginn), Mitte (Fenster nach der Hälfte), Nach (Saisonende), sonst der Spieltag. */
+export function chronikFenster(
+  z: Pick<TransferZeile, "spieltag" | "phaseText" | "weg" | "art">,
+  mitteSpieltag: number | null,
+): string {
+  const p = z.phaseText.toLowerCase();
+  if (z.weg === "Draft" || p.includes("draft")) return "Vor";
+  if (z.art === "vertragsende" || p.includes("season_end") || p.includes("sell_phase")) return "Nach";
+  if (z.spieltag == null || z.spieltag <= 1) return "Vor";
+  if (mitteSpieltag != null && (z.spieltag === mitteSpieltag || z.spieltag === mitteSpieltag + 1)) return `Mitte · ST ${mitteSpieltag}`;
+  return `ST ${z.spieltag}`;
+}
+
+/** Sortierwert für „Fenster“ innerhalb einer Saison (Vor < Spieltage < Nach), mit der Saison vorn. */
+export function chronikFensterSortierwert(z: Pick<TransferZeile, "saisonId" | "spieltag" | "art" | "phaseText" | "weg">): number {
+  const p = z.phaseText.toLowerCase();
+  const nach = z.art === "vertragsende" || p.includes("season_end") || p.includes("sell_phase");
+  const vor = z.weg === "Draft" || p.includes("draft") || z.spieltag == null || z.spieltag <= 1;
+  const innen = nach ? 99 : vor ? 0 : (z.spieltag ?? 0);
+  return saisonNr(z.saisonId) * 100 + innen;
+}
+
+/* ------------------------------------------------------------------------------------------------ Kontoauszug je Team und Saison */
+
+type KontoJeSaison = Map<string /* teamId */, Map<string /* seasonId */, GruppenSumme>>;
+
+const kontoCache = new WeakMap<GameState, KontoJeSaison>();
+
+function kontoJeSaison(gameState: GameState): KontoJeSaison {
+  const hit = kontoCache.get(gameState);
+  if (hit) return hit;
+  const auszuege = buildKontoauszuege(gameState);
+  const out: KontoJeSaison = new Map();
+  for (const [teamId, a] of auszuege) {
+    const jeSaison = new Map<string, GruppenSumme>();
+    for (const z of a.zeilen) {
+      if (z.art === "startkasse") continue;
+      const summe = jeSaison.get(z.seasonId) ?? jeSaison.set(z.seasonId, leereSumme()).get(z.seasonId)!;
+      summe[GRUPPE_VON_ART[z.art]] += z.betrag;
+    }
+    out.set(teamId, jeSaison);
+  }
+  kontoCache.set(gameState, out);
+  return out;
+}
+
+/** Alle Buchungen der Saison, auch der Kaderaufbau (so bewegt sich die Kasse). */
+const saldoVon = (s: GruppenSumme) => GUV_REIHENFOLGE.reduce((a, id) => a + s[id], 0);
+/** Das Ergebnis der Saison: ohne Kaderaufbau (Startkader aus dem Startbudget, Chris 18.11.: kein Transfer). */
+const ergebnisVon = (s: GruppenSumme) => saldoVon(s) - s.kaderaufbau;
+
+/** Alle Saisons, die in Transfers oder Ledgern vorkommen, plus die laufende; aufsteigend. */
+function saisonIds(gameState: GameState, konto: KontoJeSaison): string[] {
+  const ids = new Set<string>();
+  if (gameState.season?.id) ids.add(gameState.season.id);
+  for (const t of gameState.transferHistory ?? []) if (t.seasonId) ids.add(t.seasonId);
+  for (const jeSaison of konto.values()) for (const id of jeSaison.keys()) ids.add(id);
+  return [...ids].sort((a, b) => saisonNr(a) - saisonNr(b));
+}
+
+/* ------------------------------------------------------------------------------------------------ Aufbau */
+
+function baueGuv(
+  summe: GruppenSumme,
+  pools: Map<GuvGruppeId, number[]>,
+  poolErgebnis: number[],
+  poolKasse: number[],
+  eigen: boolean,
+  nurTransfer: { kauf: number; verkauf: number },
+): ChronikGuv {
+  const ein: ChronikGuvZeile[] = [];
+  const aus: ChronikGuvZeile[] = [];
+  for (const id of GUV_REIHENFOLGE) {
+    if (id === "kaderaufbau") continue;
+    const g = GUV_GRUPPEN[id];
+    // Fremde Teams: nur die öffentlichen Ablösen (aus den Transferzeilen, nicht aus dem Kontoauszug).
+    const roh = eigen ? summe[id] : id === "abloeseVerkauf" ? nurTransfer.verkauf : id === "abloeseKauf" ? -nurTransfer.kauf : 0;
+    const wert = r2(g.block === "aus" ? -roh : roh);
+    if (wert === 0) continue;
+    const zeile: ChronikGuvZeile = {
+      id, label: g.label, hover: g.hover, block: g.block, wert,
+      pool: eigen ? (pools.get(id) ?? []) : [],
+    };
+    (g.block === "ein" ? ein : aus).push(zeile);
+  }
+  const einSumme = r2(ein.reduce((a, z) => a + z.wert, 0));
+  const ausSumme = r2(aus.reduce((a, z) => a + z.wert, 0));
+  return { ein, aus, einSumme, ausSumme, ergebnis: r2(einSumme - ausSumme), kaderaufbau: eigen ? r2(-summe.kaderaufbau) : 0, poolErgebnis: eigen ? poolErgebnis : [], poolKasse: eigen ? poolKasse : [] };
+}
+
+/**
+ * Die Chronik eines Teams: eine Saison je Eintrag (aufsteigend) und als letzter Eintrag die Summe aller Saisons (`seasonId: null`).
+ * `eigen` = Kasse und Betriebsergebnis sichtbar (eigenes Team); sonst nur öffentliche Ablösen.
+ */
+export function baueTransferChronik(gameState: GameState, teamId: string, eigen: boolean): ChronikSaison[] {
+  const konto = kontoJeSaison(gameState);
+  const ids = saisonIds(gameState, konto);
+  const aktuell = gameState.season?.id ?? null;
+
+  // Kasse am Ende jeder Saison, rückwärts von `team.cash` (alle Teams, für die Vergleichsfarbe).
+  const kasseEnde = new Map<string /* teamId */, Map<string /* seasonId */, number>>();
+  for (const team of gameState.teams) {
+    const m = new Map<string, number>();
+    let stand = team.cash ?? 0;
+    for (let i = ids.length - 1; i >= 0; i -= 1) {
+      m.set(ids[i]!, r2(stand));
+      const s = konto.get(team.teamId)?.get(ids[i]!);
+      stand -= s ? saldoVon(s) : 0;
+    }
+    kasseEnde.set(team.teamId, m);
+  }
+
+  const jeSaison: ChronikSaison[] = ids.map((seasonId) => {
+    const zeilen = transferZeilen(gameState, teamId, seasonId);
+    const skala = transferFarbSkala(gameState, seasonId);
+    const summe = konto.get(teamId)?.get(seasonId) ?? leereSumme();
+    const pools = new Map<GuvGruppeId, number[]>();
+    const poolErgebnis: number[] = [];
+    const poolKasse: number[] = [];
+    if (eigen) {
+      for (const team of gameState.teams) {
+        const s = konto.get(team.teamId)?.get(seasonId) ?? leereSumme();
+        poolErgebnis.push(r2(ergebnisVon(s)));
+        poolKasse.push(kasseEnde.get(team.teamId)?.get(seasonId) ?? 0);
+        for (const id of GUV_REIHENFOLGE) {
+          const roh = GUV_GRUPPEN[id].block === "aus" ? -s[id] : s[id];
+          if (id === "kaderaufbau") continue;
+          (pools.get(id) ?? pools.set(id, []).get(id)!).push(r2(roh));
+        }
+      }
+    }
+    const kauf = zeilen.filter((z) => z.art === "zugang").reduce((a, z) => a + z.abloese, 0);
+    const verkauf = zeilen.filter((z) => z.art !== "zugang").reduce((a, z) => a + (z.netto ?? z.abloese), 0);
+    const guv = baueGuv(summe, pools, poolErgebnis, poolKasse, eigen, { kauf, verkauf });
+    const ende = kasseEnde.get(teamId)?.get(seasonId) ?? null;
+    return {
+      seasonId,
+      nr: saisonNr(seasonId),
+      laufend: seasonId === aktuell && !gameState.season?.isCompleted,
+      spieltagText: seasonId === aktuell && gameState.season?.currentMatchday ? `ST ${gameState.season.currentMatchday}` : null,
+      zeilen,
+      skala,
+      guv,
+      kasseEnde: eigen ? ende : null,
+      kasseStart: eigen && ende != null ? r2(ende - ergebnisVon(summe)) : null,
+      zugaenge: zeilen.filter((z) => z.art === "zugang").length,
+      abgaenge: zeilen.filter((z) => z.art !== "zugang").length,
+      transferSaldo: r2(verkauf - kauf),
+    };
+  });
+
+  // Summe aller Saisons
+  const gesamt = leereSumme();
+  for (const seasonId of ids) {
+    const s = konto.get(teamId)?.get(seasonId);
+    if (s) for (const id of GUV_REIHENFOLGE) gesamt[id] += s[id];
+  }
+  const alleZeilen = jeSaison.flatMap((s) => s.zeilen);
+  const kauf = alleZeilen.filter((z) => z.art === "zugang").reduce((a, z) => a + z.abloese, 0);
+  const verkauf = alleZeilen.filter((z) => z.art !== "zugang").reduce((a, z) => a + (z.netto ?? z.abloese), 0);
+  const erste = jeSaison[0];
+  const letzte = jeSaison[jeSaison.length - 1];
+  const summeEintrag: ChronikSaison = {
+    seasonId: null,
+    nr: 0,
+    laufend: false,
+    spieltagText: null,
+    zeilen: alleZeilen,
+    skala: transferFarbSkala(gameState, aktuell),
+    guv: baueGuv(gesamt, new Map(), [], [], eigen, { kauf, verkauf }),
+    kasseEnde: eigen ? (letzte?.kasseEnde ?? null) : null,
+    kasseStart: eigen ? (erste?.kasseStart ?? null) : null,
+    zugaenge: alleZeilen.filter((z) => z.art === "zugang").length,
+    abgaenge: alleZeilen.filter((z) => z.art !== "zugang").length,
+    transferSaldo: r2(verkauf - kauf),
+  };
+  return [...jeSaison, summeEintrag];
+}
+
+/** Mitte-Spieltag fürs Fenster-Etikett, einmal je Spielstand lesbar. */
+export function chronikMitteSpieltag(gameState: GameState): number | null {
+  return mittelSpieltagNummer(gameState);
+}
+
+/** Herkunft eines Wechsels: Team unserer Olympiade oder ohne Verein (freier Markt, Draft). */
+export function herkunftVon(z: Pick<TransferZeile, "vonAn">, teamIds: ReadonlySet<string>): Exclude<Herkunft, "alle"> {
+  return z.vonAn.teamId && teamIds.has(z.vonAn.teamId) ? "oly" : "ohne";
+}

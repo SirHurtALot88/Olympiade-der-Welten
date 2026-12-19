@@ -76,10 +76,17 @@ describe("Verträge", () => {
 });
 
 describe("Transfers", () => {
-  it("nur die laufende Saison (Entscheidung 4), Quelle ist die Transferhistorie", () => {
+  it("je Saison eine Kachel (Transferchronik 19.12., löst Entscheidung 4 „nur laufende Saison“ ab), Quelle ist die Transferhistorie", () => {
     expect(dateien.modell).toContain("t.seasonId !== saisonId");
-    expect(dateien.transfers).toContain("transferZeilen");
-    expect(dateien.transfers).toContain("transferBilanz");
+    expect(dateien.transfers).toContain("baueTransferChronik");
+    expect(lies("lib/foundation/transfer-chronik.ts")).toContain("transferZeilen(gameState, teamId, seasonId)");
+  });
+
+  it("Kasse und Betriebsergebnis nur beim eigenen Team, die Kasse ist team.cash", () => {
+    const chronik = lies("lib/foundation/transfer-chronik.ts");
+    expect(chronik).toContain("team.cash");
+    expect(chronik).toContain("kasseEnde: eigen ?");
+    expect(dateien.transfers).toContain("eigenesTeam");
   });
 });
 
