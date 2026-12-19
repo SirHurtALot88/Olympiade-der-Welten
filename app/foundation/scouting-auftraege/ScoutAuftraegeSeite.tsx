@@ -49,6 +49,8 @@ import { canAddManualScoutingWatchEntry, getScoutingWishlistSlotMessage } from "
 import ScoutAuftragFormular from "./ScoutAuftragFormular";
 import "@/app/foundation/scouting-modern/scouting-modern.css";
 import "./scouting-auftraege.css";
+import { AlterWorteChips } from "@/app/foundation/spielerprofil/AlterWorte";
+import { alterHinweis } from "@/lib/alter/alter-anzeige";
 
 export type ScoutAuftraegeSeiteProps = {
   gameState: GameState;
@@ -405,7 +407,8 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
         <Portrait id={z.playerId} name={z.name} />
         <span className="sau-nm" title={z.name}>
           <b>{z.name}{z.neu ? <u className="sau-neu-marke">NEU</u> : null}</b>
-          <small><KlassenFarbTag className={z.className} mitAchse={false} /> · {z.race}{z.vergeben ? " · im Kader eines Teams" : ""}</small>
+          <small><KlassenFarbTag className={z.className} mitAchse={false} /> · {z.alter != null ? <span title={alterHinweis(z.alter, z.alterWorte)} data-testid="sau-fund-alter">{z.alter} J. · </span> : null}{z.race}{z.vergeben ? " · im Kader eines Teams" : ""}</small>
+          <AlterWorteChips worte={z.alterWorte} praefix="sau-fund" />
         </span>
       </span>
       <span className="bc-t" title={`Gefunden am Spieltag ${z.seitAnzeige.replace(/^ST\s*/, "")}`}>{z.seitAnzeige}</span>

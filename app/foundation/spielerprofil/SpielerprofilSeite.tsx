@@ -12,6 +12,8 @@ import { TabEntwicklung, type TrainingSteuerung } from "./TabEntwicklung";
 import { TabKarriere } from "./TabKarriere";
 import { TabBeziehungen } from "./TabBeziehungen";
 import { CharakterSchild, TabCharakter } from "./TabCharakter";
+import { AlterWorteChips } from "./AlterWorte";
+import { alterHinweis } from "@/lib/alter/alter-anzeige";
 import { beziehungenAnzeigeFuer } from "@/lib/beziehungen/beziehungen-anzeige";
 import { TabAchievements } from "./TabAchievements";
 import { TabLeistung } from "./TabLeistung";
@@ -121,7 +123,8 @@ export default function SpielerprofilSeite({
                 <b>{data.teamName ?? "Vertragslos"}</b>
               )}
               {liga ? ` · ${liga}` : ""}
-              {modell.alter != null ? <span data-testid="spielerprofil-alter" title="Alter in Jahren"> · {modell.alter} J.</span> : null} · {[data.className, data.race].filter(Boolean).join(" · ")}
+              {modell.alter != null ? <span data-testid="spielerprofil-alter" title={alterHinweis(modell.alter, modell.alterWorte)}> · {modell.alter} J.</span> : null} · {[data.className, data.race].filter(Boolean).join(" · ")}
+              <AlterWorteChips worte={modell.alterWorte} />
             </div>
           </div>
           <span className="spr-sp" style={{ flex: 1 }} />

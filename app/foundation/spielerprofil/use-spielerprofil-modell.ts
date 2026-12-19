@@ -25,7 +25,7 @@ import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild
 import type { PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
 import { charakterAnzeigeFuer, type CharakterAnzeige } from "@/lib/persoenlichkeit/persoenlichkeit-anzeige";
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
-import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { alterAnzeigeFuerSpieler, type AlterWorte, KEINE_ALTER_WORTE } from "@/lib/alter/alter-anzeige";
 
 export type SpielerprofilModell = {
   gameState: GameState | null;
@@ -53,6 +53,8 @@ export type SpielerprofilModell = {
   charakter: CharakterAnzeige | null;
   /** Alter in Jahren (Regel `alterRegel`); `null`, solange es keins gibt (Regel aus, Spielstand ohne Lebenslauf, kein Spielstand-Kontext). */
   alter: number | null;
+  /** Verlaufs- und Risiko-Wort zum Alter; nur bei voller Aufdeckung oder eigenem Spieler gefuellt (`lib/alter/alter-anzeige.ts`). */
+  alterWorte: AlterWorte;
 };
 
 /**
@@ -85,7 +87,7 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
     const spieler = regelAn ? gameState?.players.find((eintrag) => eintrag.id === data.playerId) ?? null : null;
     const eigen = Boolean(data.teamId && betrachterTeamId && data.teamId === betrachterTeamId);
     const charakter = spieler ? charakterAnzeigeFuer(spieler, eigen, data.revealConfidencePct) : null;
-    const alter = gameState ? alterVonSpieler(gameState, data.playerId) : null;
+    const { alter, worte: alterWorte } = gameState ? alterAnzeigeFuerSpieler(gameState, data.playerId, eigen, data.revealConfidencePct) : { alter: null, worte: KEINE_ALTER_WORTE };
     return {
       gameState,
       nebel,
@@ -104,6 +106,7 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
       kaderIds,
       charakter,
       alter,
+      alterWorte,
     };
   }, [data, gameState, betrachterTeamId]);
 }

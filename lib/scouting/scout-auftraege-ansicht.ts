@@ -7,6 +7,7 @@
  * Klasse, Rasse, Marktwert und Gehalt sind für jeden sichtbar. Sortiert wird nach dem GEZEIGTEN Wert (Untergrenze des Bereichs).
  * MEHRSPIELER: alles für genau das übergebene Team (aktives Team des Aufrufers), nie ein festes.
  */
+import { alterAnzeigeFuerSpieler, type AlterWorte } from "@/lib/alter/alter-anzeige";
 import type { GameState, Player, ScoutAuftrag, ScoutAuftragAchse, ScoutAuftragBereich, ScoutAuftragStaerke, ScoutAuftragSuche, ScoutFund, ScoutStaerkeStufe } from "@/lib/data/olyDataTypes";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import {
@@ -57,6 +58,10 @@ export type ScoutFundZeile = {
   seitAnzeige: string;
   neu: boolean;
   knapp: boolean;
+  /** Alter in Jahren (immer sichtbar, Regel `alterRegel`); `null` ohne Lebenslauf. */
+  alter: number | null;
+  /** Verlaufs- und Risiko-Wort zum Alter: nur bei voller Aufdeckung (100 %) oder eigenem Spieler gefuellt, nie eine Zahl aus dem verdeckten Lebenslauf. */
+  alterWorte: AlterWorte;
   /** Wissensstufe 0 bis 5 und die Sicherheit des Records in % (0 bis 100). */
   wissensStufe: number;
   wissenProzent: number;
@@ -306,6 +311,7 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
   const wissensStufe = scoutFundWissensStufe(gameState, teamId, player.id);
   const eigen = (gameState.rosters ?? []).some((r) => r.teamId === teamId && r.playerId === player.id);
   const achsen = achsenWerte(gameState, player, wissensStufe, eigen);
+  const alterAnzeige = alterAnzeigeFuerSpieler(gameState, player.id, eigen, wissenProzent);
   return {
     auftragId: auftrag.id,
     playerId: player.id,
@@ -316,6 +322,8 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
     seitAnzeige: seitAnzeige(fund.seit),
     neu: Boolean(auftrag.letzterLauf && !auftrag.letzterLauf.ruhte && fund.seit === auftrag.letzterLauf.schluessel),
     knapp,
+    alter: alterAnzeige.alter,
+    alterWorte: alterAnzeige.worte,
     wissensStufe,
     wissenProzent,
     achsen,
