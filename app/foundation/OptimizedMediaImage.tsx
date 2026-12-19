@@ -12,6 +12,8 @@ type OptimizedMediaImageProps = {
   style?: CSSProperties;
   /** Optionaler Tooltip (z. B. Star-Tier-Label). Ohne Wert kein `title`-Attribut. */
   title?: string;
+  /** Hover-Text für das App-eigene Tooltip-System (`data-tip`), z. B. Teamname an einem Wappen. */
+  dataTip?: string;
   loading?: "eager" | "lazy";
   fetchPriority?: "high" | "low" | "auto";
   fallback?: ReactNode;
@@ -63,6 +65,7 @@ export default function OptimizedMediaImage({
   height,
   style,
   title,
+  dataTip,
   loading = "lazy",
   fetchPriority = "low",
   fallback = null,
@@ -119,6 +122,7 @@ export default function OptimizedMediaImage({
         className={`${onErrorClassName ?? className} optimized-media-image-fallback`}
         style={style}
         title={title}
+        data-tip={dataTip}
         aria-label={alt.trim() ? alt : undefined}
       >
         {initials}
@@ -180,6 +184,7 @@ export default function OptimizedMediaImage({
       height={height}
       style={style}
       title={title}
+      data-tip={dataTip}
       loading={loading}
       decoding="async"
       fetchPriority={fetchPriority}

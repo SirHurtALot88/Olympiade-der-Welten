@@ -10,6 +10,7 @@
  * Nicht uebernommen aus dem Mockup: Trend der letzten fuenf Spieltage (keine gepruefte Quelle je Team), S-U-N-Breitansicht,
  * Moral/Vorstand je Team (fremd verdeckt). Stand siehe docs/design/teams-seite-bau-29-11.md.
  */
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { gmTitelDeutsch } from "@/lib/foundation/anzeige-labels";
 import { useMemo, useState } from "react";
 
@@ -180,10 +181,7 @@ export default function TeamLiga({
                         <span className={`tsl-pl bc-t ${ton}`}>{z.platz ?? "—"}</span>
                         <span className="tsl-tm">
                           <span className="tsl-w">
-                            {logo.src ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img src={logo.src} alt="" onError={(e) => ((e.currentTarget as HTMLImageElement).style.visibility = "hidden")} />
-                            ) : null}
+                            {logo.src ? <OptimizedMediaImage src={logo.src} alt="" className="" loading="eager" fallback={<></>} /> : null}
                             <i>{logo.initials}</i>
                           </span>
                           <span className="tsl-nm">

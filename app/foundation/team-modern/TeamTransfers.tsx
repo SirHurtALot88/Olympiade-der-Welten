@@ -11,6 +11,7 @@
  * Handgeld, Ausbildungsanteil, Schatten-Klubs und der Kontinent-Filter fehlen bewusst: es gibt dafür noch keine Daten; die Kachel
  * „Herkunft und Ziel“ ist die Stelle dafür.
  */
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { useMemo, useState } from "react";
 
 import KlassenFarbTag, { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
@@ -80,10 +81,7 @@ function Partner({ z, teams }: { z: TransferZeile; teams: Map<string, Team> }) {
     <span className="tch-pn" title={`${team.name} · Team unserer Olympiade`}>
       <span className="tch-wp">
         <i>{logo.initials}</i>
-        {logo.src ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={logo.src} alt="" loading="lazy" onError={(e) => ((e.currentTarget as HTMLImageElement).style.visibility = "hidden")} />
-        ) : null}
+        {logo.src ? <OptimizedMediaImage src={logo.src} alt="" className="" loading="eager" fallback={<></>} /> : null}
       </span>
       <span className="tch-nn">{team.name}</span>
       <span className="tch-kz">OLY</span>
