@@ -89591,16 +89591,16 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Der Stoss-Strich vom Angreifer gehoert nur dazu, wenn beide wirklich nebeneinander stehen (Nahkampf); ein Fernschuss zeigt sich durch sein Geschoss, nicht durch einen Strich ueber das Feld.
   const TDM_TAUMEL_NAEHE=120;   // Spielfeldpunkte; Nahkampf-Schlagabstand liegt bei 66 bis 72 (P8a)
   const TDM_RUESTUNG_NAME=["ohne Rüstung","leichte Rüstung","mittlere Rüstung","schwere Rüstung"];
-  const TDM_TAUMEL_BIS=new WeakMap();   // Figur (Anzeigeobjekt) -> Ende des Wankens in Spielzeit t
+  const TDM_TAUMEL_BIS=new WeakMap();   // Figur (Anzeigeobjekt) -> {ab, bis (Spielzeit t), dx, dy (Einheitsrichtung weg vom Angreifer), ruck (Dauer des Rueck-Rucks in t)}
   function tdmKoerperTaumeln(e,still){
     if(still)return;
     const A=U[e.wer], Z=U[e.ziel]; if(!A||!Z||Z.down)return;
     const R=tdmReplay, D=R?tdmTaktSek(R):1.7, stufe=Object.prototype.hasOwnProperty.call(KAMPFRUESTUNG,Z.n)?KAMPFRUESTUNG[Z.n]:0;
-    TDM_TAUMEL_BIS.set(Z,t+1.35*D);
+    { const dx=Z.x-A.x, dy=Z.y-A.y, l=Math.hypot(dx,dy)||1; TDM_TAUMEL_BIS.set(Z,{ab:t, bis:t+1.35*D, dx:dx/l, dy:dy/l, ruck:0.45*D}); }
     const nah=Math.hypot(A.x-Z.x,A.y-Z.y)<=TDM_TAUMEL_NAEHE;
     if(nah)tdmKoerperFxLegen({typ:"rempler", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:560, farbe:"#f6e08a"});
-    tdmKoerperFxLegen({typ:"taumel", ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:2300, farbe:"#f6e08a", stufe});
-    schwebe({x:Z.x,y:Z.y-52,txt:"taumelt",life:1.3,crit:true});
+    tdmKoerperFxLegen({typ:"taumel", ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:3200, farbe:"#f6e08a", stufe, fig:Z});   // folgt der wankenden Figur
+    schwebe({x:Z.x,y:Z.y-52,txt:"taumelt",life:1.4,crit:true,randHell:true,gross:true});   // dunkler Rand und grosse Schrift: auf dem blauen Boden sonst kaum zu lesen
     feedEreignis(Z.side,Z.n+" taumelt unter dem Schlag von "+A.n+" ("+TDM_RUESTUNG_NAME[stufe]+") und verliert den nächsten Zug.");
   }
   function tdmKoerperRempler(e,still){
@@ -89795,15 +89795,16 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         }
       }else if(f.typ==="taumel"){
         // K4: drei Sterne kreisen am Kopf des Wankenden (Iso-Ellipse), links daneben ein Schild; die Fuellung zeigt die Ruestungsstufe (0 leer, 1 Bronze, 2 Stahl, 3 Gold), die Querstriche zaehlen sie.
-        const pk=kr?kernPunkt(kr,f.zx,f.zy):[p1[0],p1[1]], fg=kr?Math.max(1.3,kr.fig/2.2):1.3, kx=pk[0], ky=pk[1]-(kr?kr.koerperHoch+38*kr.fig:50), w=a*14, aus=a<0.75?1:Math.max(0,1-(a-0.75)/0.25);
-        ctx.globalAlpha=aus; ctx.fillStyle=f.farbe; ctx.strokeStyle="#6b5a1c"; ctx.lineWidth=1;
+        const pk=kr?kernPunkt(kr,f.fig?f.fig.x:f.zx,f.fig?f.fig.y:f.zy):[p1[0],p1[1]], fg=kr?Math.max(1.9,kr.fig/1.5):1.9, kx=pk[0], ky=pk[1]-(kr?kr.koerperHoch+38*kr.fig:50), w=a*14, aus=a<0.8?1:Math.max(0,1-(a-0.8)/0.2);
+        ctx.globalAlpha=aus; ctx.fillStyle="#ffe27a"; ctx.strokeStyle="#3a2c05"; ctx.lineWidth=2; ctx.shadowColor="#ffd25a"; ctx.shadowBlur=8;
         for(let q=0;q<3;q++){ const ph=w+q*2.0944, sx=kx+Math.cos(ph)*22*fg, sy=ky+Math.sin(ph)*8*fg; ctx.beginPath(); for(let z=0;z<10;z++){ const rr=(z%2?2.6:6)*fg, an=-Math.PI/2+z*Math.PI/5; ctx.lineTo(sx+Math.cos(an)*rr,sy+Math.sin(an)*rr); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
+        ctx.shadowBlur=0;
         const st=f.stufe|0, sx=kx-40*fg, sy=ky-4*fg, farben=["#2b2f38","#b07a45","#aeb8c4","#e8c14a"];
         ctx.save(); ctx.translate(sx,sy); ctx.scale(1.4*fg,1.4*fg); ctx.translate(-sx,-sy);
-        ctx.fillStyle="rgba(10,12,18,0.72)"; ctx.beginPath(); ctx.arc(sx,sy+1,11,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle="rgba(10,12,18,0.85)"; ctx.beginPath(); ctx.arc(sx,sy+1,12,0,Math.PI*2); ctx.fill();
         ctx.beginPath(); ctx.moveTo(sx-7,sy-7); ctx.lineTo(sx+7,sy-7); ctx.lineTo(sx+7,sy+1); ctx.quadraticCurveTo(sx+7,sy+8,sx,sy+11); ctx.quadraticCurveTo(sx-7,sy+8,sx-7,sy+1); ctx.closePath();
-        ctx.fillStyle=farben[Math.max(0,Math.min(3,st))]; ctx.fill(); ctx.strokeStyle=st?"#fff6d8":"#8a93a3"; ctx.lineWidth=1.6; ctx.stroke();
-        ctx.strokeStyle="rgba(20,20,28,0.85)"; ctx.lineWidth=1.4; for(let q=0;q<st;q++){ ctx.beginPath(); ctx.moveTo(sx-4.5,sy-3+q*4); ctx.lineTo(sx+4.5,sy-3+q*4); ctx.stroke(); }
+        ctx.fillStyle=farben[Math.max(0,Math.min(3,st))]; ctx.fill(); ctx.strokeStyle=st?"#fff6d8":"#c7ceda"; ctx.lineWidth=2.4; ctx.stroke();
+        ctx.strokeStyle="rgba(15,15,22,0.95)"; ctx.lineWidth=2; for(let q=0;q<st;q++){ ctx.beginPath(); ctx.moveTo(sx-4.5,sy-3+q*4); ctx.lineTo(sx+4.5,sy-3+q*4); ctx.stroke(); }
         ctx.restore();
       }else if(f.typ==="rempler"){
         // Stossring zwischen den beiden und zwei Staubstriche auseinander.
@@ -90016,8 +90017,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // Beinarbeit, solange er steht (Phase je Figur fest, langsam).
       const bein=laeuft?0:KZW_ANZEIGE.bein, w=t*KZW_ANZEIGE.beinTempo+i*1.37;
       // K4 (19.12.): wer taumelt, wankt breit hin und her (Anzeige; die Rechnung haelt ihn auf der Stelle)
-      const wank=(!u.down&&(TDM_TAUMEL_BIS.get(u)||0)>t)?Math.sin(t*9+i)*9:0;
-      const nx=ort.x+Math.sin(w)*bein+wank, ny=ort.y+Math.cos(w*0.8)*bein*0.5+Math.abs(wank)*0.12;
+      // und wird zuerst vom Schlag weg zurueckgeworfen (Rueck-Ruck: hin und zurueck in 0,45 Takten, 22 Punkte)
+      const tm=!u.down?TDM_TAUMEL_BIS.get(u):null, tmAn=!!tm&&tm.bis>t;
+      const wank=tmAn?Math.sin(t*9+i)*9:0, pr=tmAn?Math.min(1,Math.max(0,(t-tm.ab)/tm.ruck)):1, ruck=tmAn&&pr<1?Math.sin(Math.PI*pr)*22:0;
+      const nx=ort.x+Math.sin(w)*bein+wank+(tmAn?tm.dx*ruck:0), ny=ort.y+Math.cos(w*0.8)*bein*0.5+Math.abs(wank)*0.12+(tmAn?tm.dy*ruck:0);
       const vx=(nx-u.x)/Math.max(1e-3,dt), vy=(ny-u.y)/Math.max(1e-3,dt);
       u.x=nx; u.y=ny;
       if(ziel&&!ziel.down)u.tgt=ziel;
@@ -91279,11 +91282,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     else if(f.status){ I.k="status"; I.p=5; I.stat=true; }
     else if(f.crit){ I.k="aktion"; I.p=3; }
     else { I.k="status"; I.p=4; I.stat=true; }
-    I.rand=I.k==="status"||I.stat;
+    I.rand=I.k==="status"||I.stat||f.randHell===true;   // K4 (19.12.): "taumelt" mit dunklem Rand, sonst auf dem Boden kaum lesbar
     return I;
   }
   const tdmTbSchrift=(f,I)=>{
-    if(I.k==="aktion")return f.ansage?"800 22px":I.stat?"600 13px":"700 19px";
+    if(I.k==="aktion")return f.ansage?"800 22px":f.gross?"800 23px":I.stat?"600 13px":"700 19px";
     if(I.k==="status")return "600 12px";
     return I.klein?(f.crit?"700 14px":"600 12px"):(f.crit?"700 17px":"600 14px");
   };

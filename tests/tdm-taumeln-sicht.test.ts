@@ -106,6 +106,7 @@ describe("TDM Taumeln sichtbar (K4, Anzeige)", () => {
     expect(q).toContain('typ:"taumel"');
     expect(q).toContain("if(nah)tdmKoerperFxLegen({typ:\"rempler\"");
     expect(q).toContain("TDM_TAUMEL_BIS.get(u)");
+    expect(q).toContain("Rueck-Ruck");
     expect(q).toContain("TDM_RUESTUNG_NAME");
   });
 });

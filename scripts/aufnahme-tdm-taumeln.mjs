@@ -1,7 +1,7 @@
 // SICHTPRUEFUNG TDM TAUMELN (K4, 19.12.): Wanken, Sterne, Ruestungs-Schild, Stoss-Strich nur bei Naehe, Kamera haelt ueber die Regie. Statische Seite public/mockups/battle-mode.html
 // (kein Next-Build), Stempel per Hebel: tdmFormat("respawn"), kampfLeicht("an"), Regie-Kamera an, Disziplin tdm. Aufruf:
 //   flock -w 3600 /tmp/oly-aufnahme.lock node scripts/aufnahme-tdm-taumeln.mjs <ordner> [--je=3] [--vps=1920x1080,2560x1440] [--tempo=4]
-// Bilder je Fund: `taumeln-<n>-<phase>-<breite>.png`, Phasen treffer (FX eingefroren kurz nach dem Schlag), wanken (+1,2 s), halt (+2,6 s, Kamera noch drauf?). Protokoll `taumeln.json`:
+// Bilder je Fund: `taumeln-<n>-<phase>-<breite>.png`, Phasen treffer (sofort nach dem Fund), wanken (+0,4 s), halt (+1,0 s), alles ohne Einfrieren. Protokoll `taumeln.json`:
 // Abstand (Spielfeldpunkte) Angreifer-Ziel aus dem Stoss-Strich, Ruestungsstufe, Kamera-Einstellung (regieStand) je Bild.
 import { createRequire } from "node:module";
 import http from "node:http";
@@ -54,12 +54,12 @@ try {
       regie: r ? { einstellung: r.einstellung, text: r.text, wichtigkeit: r.wichtigkeit, seit: r.seit, uhr: r.uhr, ansage: r.ansage } : null, uhr: document.getElementById("clock")?.textContent }; });
   const foto = async (name, extra) => {
     for (const [w, h] of VPS) {
-      await seite.setViewportSize({ width: w, height: h }); await seite.waitForTimeout(700); await seite.mouse.move(2, 2);
+      if (VPS.length > 1) { await seite.setViewportSize({ width: w, height: h }); await seite.waitForTimeout(700); }
       const datei = `taumeln-${name}-${w}.png`;
       await seite.locator("#cv").screenshot({ path: path.join(OUT, datei) });
       protokoll.bilder.push({ datei, lese: await lese(), extra: extra || null });
     }
-    await seite.setViewportSize({ width: VPS[0][0], height: VPS[0][1] });
+    if (VPS.length > 1) await seite.setViewportSize({ width: VPS[0][0], height: VPS[0][1] });
   };
   await tempoSetzen(TEMPO); await play(true);
   const FUND = "(()=>{const s=A.tdmKoerperStand();return !!(s&&s.fx.some(f=>f.typ==='taumel'&&f.alter>0.04&&f.alter<0.3));})()";
@@ -68,13 +68,11 @@ try {
     const ok = await haltWenn(FUND, 420000);
     protokoll.konsole.push("fund " + n + ": " + ok);
     if (!ok) break;
-    await seite.evaluate(() => window.__arena.tdmKoerperFriere(true));
-    await foto(n + "-treffer");
-    await tempoSetzen(1); await play(true); await seite.waitForTimeout(1200); await seite.evaluate(() => window.__arena.tdmKoerperFriere(true)); await play(false);
-    await foto(n + "-wanken");
-    await play(true); await seite.waitForTimeout(1500); await seite.evaluate(() => window.__arena.tdmKoerperFriere(true)); await play(false);
-    await foto(n + "-halt");
-    await seite.evaluate(() => window.__arena.tdmKoerperFriere(false));
+    await foto(n + "-treffer");   // sofort, die Effekte laufen in Wanduhr-Zeit weiter (kein Einfrieren: das Altern der Effekte spraengt sonst beim Auftauen)
+    await tempoSetzen(1); await play(true);
+    await foto(n + "-wanken");    // laeuft weiter, ohne Pause
+    await seite.waitForTimeout(500);
+    await foto(n + "-halt"); await play(false);
     await tempoSetzen(TEMPO);
   }
   fs.writeFileSync(path.join(OUT, "taumeln.json"), JSON.stringify(protokoll, null, 1) + "\n");
