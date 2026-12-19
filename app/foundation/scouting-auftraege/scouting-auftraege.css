@@ -40,7 +40,7 @@
 
 /* Fundliste (Mitte) */
 .sau-tab { padding: 0.4em 0.6em 0.7em; gap: 0.3em; }
-.sau-z { display: grid; grid-template-columns: minmax(11em, 4fr) 3em 4.4em repeat(4, 2.3em) 3.3em minmax(5.5em, 1.3fr) 5.9em 4.4em 3.8em 1em; gap: 0.4em; align-items: center; padding: 0 0.6em; min-height: 3.6em; border: 1px solid transparent; border-radius: 0.45em; background: var(--bc-flaeche-2); font-weight: 600; font-size: 1.02em; text-align: right; cursor: pointer; font-variant-numeric: tabular-nums; flex: none; }
+.sau-z { display: grid; grid-template-columns: minmax(11em, 4fr) 3em 4.4em repeat(4, 2.3em) 5.4em 3.3em minmax(5.5em, 1.3fr) 5.9em 4.4em 3.8em 1em; gap: 0.4em; align-items: center; padding: 0 0.6em; min-height: 3.6em; border: 1px solid transparent; border-radius: 0.45em; background: var(--bc-flaeche-2); font-weight: 600; font-size: 1.02em; text-align: right; cursor: pointer; font-variant-numeric: tabular-nums; flex: none; }
 .sau-z > span:first-child { text-align: left; }
 .sau-z:hover { background: var(--bc-flaeche-3); }
 .sau-z.an { border-color: var(--bc-gold); background: linear-gradient(180deg, rgba(240, 195, 90, 0.14), rgba(18, 24, 36, 0.95)); }
@@ -128,3 +128,15 @@
 .sau-vg.er { color: #fff; }
 .sau-vg.er .sau-bn i { background: var(--scm-pow); }
 .sau-vg b { text-align: right; color: var(--bc-tinte); }
+
+.sau-pot { white-space: nowrap; }
+.sau-pot.talent { color: var(--bc-gut); }
+.sau-potbox { display: grid; gap: 0.3em; }
+.sau-potbahn { position: relative; display: block; height: 0.8em; border-radius: 0.4em; background: var(--bc-flaeche-3); overflow: hidden; }
+.sau-potbahn i { position: absolute; top: 0; bottom: 0; border-radius: 0.4em; background: linear-gradient(90deg, rgba(240, 195, 90, 0.55), rgba(240, 195, 90, 0.9)); }
+.sau-potbahn u { position: absolute; top: -0.1em; bottom: -0.1em; width: 0.18em; background: #fff; text-decoration: none; transform: translateX(-50%); }
+.sau-schnell { display: flex; flex-direction: column; gap: 0.3em; padding: 0.55em 0.7em; border: 1px solid var(--bc-linie); border-radius: 0.45em; flex: none; }
+.sau-schnell > b { color: var(--bc-creme); font-size: 1.05em; }
+.sau-schnell > small { color: var(--bc-leise); font-size: 0.86em; }
+.sau-schnell .sau-w { flex: 1 1 0; justify-content: center; }
+.sau-schnell .sau-w:disabled { opacity: 0.45; cursor: default; }
