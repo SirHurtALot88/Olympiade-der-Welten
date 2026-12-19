@@ -1,33 +1,44 @@
 "use client";
 
 /**
- * REITER TRANSFERS (29.11., Mockup teams-modern-24-11.html, Bild 16): alle Zu- und Abgaenge der LAUFENDEN Saison (Entscheidung 4,
- * aeltere Saisons stehen in der Markt-Historie). Ablösen und Wechsel sind oeffentlich. Quelle ist `gameState.transferHistory`,
- * die Bilanz summiert genau diese Zeilen (gezeigt = gebucht). Rechts Bilanz, Top-Kauf, Top-Verkauf und der Transferbedarf
- * (schwaechste Disziplinen nach Liga-Rang aus der Rangmaschine der Kaderstaerke).
- * 18.12. (Chris): getrennt wie im Football Manager, oben die Zugaenge, darunter die Abgaenge (mit Vertragsende), je eine sortierbare
- * Tafel. Ablöse und Gehalt tragen die Stufenfarbe (10/20/40/20/10) im Vergleich zu allen Wechseln der Saison in der Liga:
- * Zugang teuer = rot, Abgang hoher Erlös = blau, Gehalt niedrig = gut (`transferFarbSkala`).
+ * REITER TRANSFERS = TRANSFERCHRONIK (19.12., Scheibe CH1, Mockup `public/mockups/transferchronik-guv-19-12.html`).
+ * Zwei Ebenen: 1. Saison-Kachel wählen (oder „Alle Saisons“), 2. Zugänge und Abgänge dieser Saison links, Mini-GuV rechts.
+ * Erklärungen stehen nur im Hover (`title`), nicht als Textblock.
+ *
+ * Rechenstelle: `lib/foundation/transfer-chronik.ts` (Transfers aus `transferHistory`, Geld aus dem Kontoauszug, Kasse = `team.cash`).
+ * Alle Wechsel sind öffentlich; Kasse und Betriebsergebnis zeigt nur das eigene Team, bei fremden Teams steht der Ablöse-Saldo.
+ * Ablösen und Gehalt tragen die Stufenfarbe 10/20/40/20/10 im Vergleich zu allen Wechseln derselben Saison in der Liga (`transferFarbSkala`).
+ * Handgeld, Ausbildungsanteil, Schatten-Klubs und der Kontinent-Filter fehlen bewusst: es gibt dafür noch keine Daten; die Kachel
+ * „Herkunft und Ziel“ ist die Stelle dafür.
  */
-import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
+import KlassenFarbTag, { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
-import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
-import { BcPanel } from "@/components/foundation/broadcast";
 import type { GameState, Team } from "@/lib/data/olyDataTypes";
+import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
-import type { TeamDisciplineRankRowCore } from "@/lib/foundation/team-discipline-rank-engine";
-import { stufenFarbe, stufenKlasse, type StufenFarbe, type StufenSchwellenSpalte } from "@/lib/foundation/stufen-farbe";
-import { saisonText, transferBilanz, transferFarbSkala, transferZeilen, zeitText, type TransferFarbSkala, type TransferZeile } from "@/lib/foundation/team-seiten-ansichten";
+import { stufenFarbe, stufenKlasse, stufenSchwellenAusPool, type StufenFarbe, type StufenSchwellenSpalte } from "@/lib/foundation/stufen-farbe";
+import type { TransferFarbSkala, TransferZeile } from "@/lib/foundation/team-seiten-ansichten";
+import {
+  ART_HOVER,
+  GUV_GRUPPEN,
+  baueTransferChronik,
+  chronikArt,
+  chronikFenster,
+  chronikFensterSortierwert,
+  chronikMitteSpieltag,
+  herkunftVon,
+  type ChronikGuvZeile,
+  type ChronikSaison,
+  type Herkunft,
+} from "@/lib/foundation/transfer-chronik";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
-import { Delta } from "@/components/foundation/broadcast/Delta";
+import { Delta, formatDelta } from "@/components/foundation/broadcast/Delta";
 import { de } from "../transfermarkt-modern/tm-format";
 
-type Bewertung = { marktwert: number | null; pps: number | null; klasse: string | null };
-
-type Daten = TransferZeile & { mwHeute: number | null; aenderung: number | null; pps: number | null; klasse: string | null };
+type Daten = TransferZeile & { mwHeute: number | null; aenderung: number | null; klasse: string | null; sortFenster: number; fenster: string; artText: ReturnType<typeof chronikArt> };
 
 const STUFEN_TEXT: Record<StufenFarbe, string> = {
   blau: "bestes Zehntel",
@@ -38,87 +49,141 @@ const STUFEN_TEXT: Record<StufenFarbe, string> = {
 };
 
 /** Farbklasse plus Hover-Satz; ohne Wert oder ohne Vergleichsfeld nichts. `vorzeichen` -1 dreht Kosten (niedrig = gut). */
-function stufe(wert: number | null, vorzeichen: 1 | -1, skala: StufenSchwellenSpalte | null, was: string): { klasse?: string; title?: string } {
+function stufe(wert: number | null, vorzeichen: 1 | -1, skala: StufenSchwellenSpalte | null, was: string, vergleich: string): { klasse?: string; title?: string } {
   if (wert == null || wert <= 0) return {};
   const f = stufenFarbe(wert * vorzeichen, skala);
   if (!f) return {};
-  return { klasse: stufenKlasse(f), title: `${was} im Vergleich zu allen Wechseln der Saison in der Liga: ${STUFEN_TEXT[f]}` };
+  return { klasse: stufenKlasse(f), title: `${was} im Vergleich zu ${vergleich}: ${STUFEN_TEXT[f]}` };
+}
+
+/** Stufenfarbe eines Werts im Pool aller Teams der Saison (hoch = gut, bei Kosten gedreht). */
+function poolStufe(wert: number, pool: readonly number[], vorzeichen: 1 | -1): StufenFarbe | null {
+  const skala = stufenSchwellenAusPool(pool.map((w) => w * vorzeichen));
+  return stufenFarbe(wert * vorzeichen, skala);
+}
+
+const fv = (x: number) => formatDelta(x, 1);
+const f1 = (x: number) => (x < 0 ? "−" : "") + de(Math.abs(x));
+
+function Partner({ z, teams }: { z: TransferZeile; teams: Map<string, Team> }) {
+  const team = z.vonAn.teamId ? teams.get(z.vonAn.teamId) : undefined;
+  if (!team) {
+    const text = z.weg === "Draft" ? "Draft" : z.vonAn.text;
+    return (
+      <span className="tch-pn tch-neutral">
+        <span className="tch-nn">{text}</span>
+      </span>
+    );
+  }
+  const logo = getTeamLogoModel(team);
+  return (
+    <span className="tch-pn" title={`${team.name} · Team unserer Olympiade`}>
+      <span className="tch-wp">
+        <i>{logo.initials}</i>
+        {logo.src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={logo.src} alt="" loading="lazy" onError={(e) => ((e.currentTarget as HTMLImageElement).style.visibility = "hidden")} />
+        ) : null}
+      </span>
+      <span className="tch-nn">{team.name}</span>
+      <span className="tch-kz">OLY</span>
+    </span>
+  );
 }
 
 function TransferTafel({
   art,
   daten,
   skala,
+  alle,
+  teams,
   onOpenSpieler,
 }: {
   art: "zugang" | "abgang";
   daten: Daten[];
   skala: TransferFarbSkala;
+  alle: boolean;
+  teams: Map<string, Team>;
   onOpenSpieler: (playerId: string) => void;
 }) {
   type Z = Daten;
   const spalten = {
-    tag: { wert: (z: Z) => z.happenedAt, standard: "ab" as const },
+    tag: { wert: (z: Z) => z.sortFenster, standard: "ab" as const },
     name: { wert: (z: Z) => z.name, standard: "auf" as const },
-    abl: { wert: (z: Z) => z.abloese },
+    art: { wert: (z: Z) => z.artText, standard: "auf" as const },
+    partner: { wert: (z: Z) => z.vonAn.text, standard: "auf" as const },
+    abl: { wert: (z: Z) => (art === "zugang" ? z.abloese : (z.netto ?? z.abloese)) },
     geh: { wert: (z: Z) => z.gehalt, standard: "ab" as const },
-    mw: { wert: (z: Z) => z.mwHeute },
     wert: { wert: (z: Z) => z.aenderung },
-    pp: { wert: (z: Z) => z.pps },
+    lz: { wert: (z: Z) => z.laufzeit },
   };
   const { sortiert, kopf } = useTabellenSortierung(daten, spalten, { key: "tag", richtung: "ab" });
-  const th = (key: keyof typeof spalten, text: string, titel: string, links = false) => {
+  const th = (key: keyof typeof spalten, text: string, titel: string, links = false, skalaPunkte = false) => {
     const k = kopf(key);
     return (
       <th key={key} aria-sort={k.ariaSort} title={titel} className={links ? "l" : undefined}>
         <button type="button" onClick={k.onKlick}>
           {text}
+          {skalaPunkte ? (
+            <span className="tch-skala" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+          ) : null}
           {k.pfeil}
         </button>
       </th>
     );
   };
   const zugang = art === "zugang";
+  const vergleich = "allen Wechseln der Saison in der Liga";
   return (
-    <div className="tsm-liste" data-testid={`team-transfers-tabelle-${art}`}>
+    <div className="tsm-liste tch-liste" data-testid={`team-transfers-tabelle-${art}`}>
       <table>
+        <colgroup>
+          <col style={{ width: "9%" }} />
+          <col style={{ width: "22%" }} />
+          <col style={{ width: "10%" }} />
+          <col style={{ width: "19%" }} />
+          <col style={{ width: "9%" }} />
+          <col style={{ width: "12%" }} />
+          <col style={{ width: "10%" }} />
+          <col style={{ width: "9%" }} />
+        </colgroup>
         <thead>
           <tr>
-            {th("tag", "Spieltag", "Zeitpunkt der Buchung (neueste zuerst)", true)}
-            {zugang ? null : <th className="l">Art</th>}
-            {th("name", "Spieler", "Name", true)}
-            <th className="l">{zugang ? "Von" : "An"}</th>
-            {th("abl", "Ablöse", zugang ? "Ablösesumme in C (teuer = rot)" : "Erlös in C (hoch = blau)")}
-            {th("geh", "Gehalt / Saison", "Gehalt bei Wechsel je Saison, klein je Spieltag (niedrig = gut)")}
-            <th>Laufzeit</th>
-            {th("mw", "MW heute", "Marktwert heute")}
-            {th("wert", "Wertänderung", "Marktwert heute minus Marktwert beim Wechsel")}
-            {th("pp", "PP Saison", "Player Points der Saison")}
-            <th className="l">Weg</th>
+            {th("tag", "Fenster", "Wann gebucht: vor der Saison, zur Saisonmitte oder nach der Saison. Neueste zuerst.", true)}
+            {th("name", "Spieler", "Name und Klasse", true)}
+            {th("art", "Art", "Wie der Wechsel zustande kam", true)}
+            {th("partner", zugang ? "Von" : "An", zugang ? "Abgebender Verein" : "Aufnehmender Verein", true)}
+            {th("abl", zugang ? "Ablöse" : "Erlös", zugang ? "Ablösesumme in C. Teuer färbt rot." : "Erlös in C nach Abzug des Restgehalts. Hoch färbt blau.", false, true)}
+            {th("geh", "Gehalt / Saison", "Gehalt bei Wechsel je Saison, klein je Spieltag. Niedrig ist gut.", false, true)}
+            {th("wert", "Wert seit Wechsel", "Marktwert heute minus Marktwert beim Wechsel, in C")}
+            {th("lz", zugang ? "Laufzeit" : "Restlaufzeit", zugang ? "Vertragslaufzeit in Saisons" : "Verbleibende Vertragsdauer beim Wechsel, in Saisons")}
           </tr>
         </thead>
         <tbody>
           {sortiert.map((z) => {
             const farbe = klassenKartenfarbe(z.klasse ?? "");
             const ik = z.klasse ? getClassIconSrc(z.klasse) : null;
+            const wertAbl = zugang ? z.abloese : (z.netto ?? z.abloese);
             const abl = zugang
-              ? stufe(z.abloese, -1, skala.abloeseTief, "Ablöse")
-              : z.art === "abgang"
-                ? stufe(z.netto ?? z.abloese, 1, skala.abloeseHoch, "Erlös")
-                : {};
-            const geh = stufe(z.gehalt, -1, skala.gehaltTief, "Gehalt");
+              ? stufe(z.abloese, -1, skala.abloeseTief, "Ablöse", vergleich)
+              : stufe(wertAbl, 1, skala.abloeseHoch, "Erlös", vergleich);
+            const geh = stufe(z.gehalt, -1, skala.gehaltTief, "Gehalt", vergleich);
             return (
-              <tr key={z.id} onClick={() => onOpenSpieler(z.playerId)} data-testid="team-transfer-zeile">
-                <td className="l bc-t">{zeitText(z)}</td>
-                {zugang ? null : (
-                  <td className="l">
-                    <span className={`tsm-tag ${z.art === "abgang" ? "w" : "a"}`}>{z.art === "abgang" ? "Abgang" : "Vertragsende"}</span>
-                  </td>
-                )}
+              <tr key={z.id} onClick={() => onOpenSpieler(z.playerId)} data-testid="team-transfer-zeile" title={`${z.name} · ${ART_HOVER[z.artText]}`}>
+                <td className="l tch-fe bc-t">
+                  {alle ? <small>S{z.saisonId.replace(/\D+/g, "")}</small> : null}
+                  {z.fenster}
+                </td>
                 <td className="l">
-                  <b>{z.name}</b>
-                  {z.klasse ? (
-                    <span className="tsm-sm">
+                  <span className="tch-nm">
+                    <b>{z.name}</b>
+                    {z.klasse ? (
                       <span className="tsm-kt" style={farbe ? ({ "--kf": farbe.farbe } as React.CSSProperties) : undefined}>
                         {ik ? (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -126,14 +191,19 @@ function TransferTafel({
                         ) : null}
                         <KlassenFarbTag className={z.klasse} mitAchse={false} />
                       </span>
-                    </span>
-                  ) : null}
+                    ) : null}
+                  </span>
                 </td>
                 <td className="l">
-                  <span className="tsm-tag">{z.vonAn.text}</span>
+                  <span className={`tch-art tch-art-${z.artText.toLowerCase().replace("ö", "oe")}`} title={ART_HOVER[z.artText]}>
+                    {z.artText}
+                  </span>
                 </td>
-                <td className={`bc-t tsv-zahl ${abl.klasse ?? ""}`} title={abl.title}>
-                  {de(z.abloese)}
+                <td className="l">
+                  <Partner z={z} teams={teams} />
+                </td>
+                <td className={`bc-t tch-zahl ${wertAbl > 0 ? (abl.klasse ?? "") : "tch-nul"}`} title={abl.title}>
+                  {wertAbl > 0 ? de(wertAbl) : "—"}
                 </td>
                 <td className={`bc-t ${geh.klasse ?? ""}`} title={geh.title}>
                   <span className="tsv-geh">
@@ -141,11 +211,10 @@ function TransferTafel({
                     <small>{de(gehaltJeSpieltag(z.gehalt) ?? 0, 2)} je ST</small>
                   </span>
                 </td>
+                <td className="bc-t" title={z.mwHeute != null ? `Marktwert heute ${de(z.mwHeute)} C, beim Wechsel ${de(z.mwDamals)} C` : undefined}>
+                  {z.aenderung != null ? <Delta wert={z.aenderung} /> : "—"}
+                </td>
                 <td className="bc-t">{z.laufzeit} S</td>
-                <td className="bc-t">{z.mwHeute != null ? de(z.mwHeute) : "—"}</td>
-                <td className="bc-t">{z.aenderung != null ? <Delta wert={z.aenderung} /> : "—"}</td>
-                <td className="bc-t">{z.pps != null ? de(z.pps) : "—"}</td>
-                <td className="l">{z.weg}</td>
               </tr>
             );
           })}
@@ -155,160 +224,266 @@ function TransferTafel({
   );
 }
 
+function GuvZeile({ z, saison, vergleich }: { z: ChronikGuvZeile; saison: ChronikSaison; vergleich: string }) {
+  const kosten = z.block === "aus";
+  const f = saison.seasonId && z.pool.length >= 5 ? poolStufe(z.wert, z.pool, kosten ? -1 : 1) : null;
+  const titel = `${z.hover}${f ? `\n${f1(z.wert)} C im Vergleich zu ${vergleich}: ${STUFEN_TEXT[f]}` : ""}`;
+  return (
+    <div className={`tch-zl ${kosten ? "tch-aus" : "tch-ein"}`} title={titel} data-testid="team-chronik-guv-zeile">
+      <span>{z.label}</span>
+      <span className="tch-bar">
+        <i style={{ width: `${Math.max(2, Math.min(100, (Math.abs(z.wert) / Math.max(saison.guv.einSumme, saison.guv.ausSumme, 1)) * 100))}%` }} />
+      </span>
+      <b className={`bc-t ${f ? stufenKlasse(f) : ""}`}>{f1(z.wert)}</b>
+    </div>
+  );
+}
 
 export default function TeamTransfers({
   gameState,
   team,
-  rangLiga,
-  ligaGroesse,
-  bewertung,
+  marktwertVon,
   onOpenSpieler,
   onOpenMarkt,
   eigenesTeam,
 }: {
   gameState: GameState;
   team: Team;
-  rangLiga: TeamDisciplineRankRowCore | null;
-  ligaGroesse: number;
-  bewertung: (playerId: string) => Bewertung;
+  /** Marktwert heute (eine Rechenstelle der Seite), `null` ohne Wert. */
+  marktwertVon: (playerId: string) => number | null;
   onOpenSpieler: (playerId: string) => void;
   onOpenMarkt?: () => void;
   eigenesTeam: boolean;
 }) {
-  const zeilen = useMemo(() => transferZeilen(gameState, team.teamId), [gameState, team.teamId]);
-  const bilanz = useMemo(() => transferBilanz(zeilen), [zeilen]);
-  const skala = useMemo(() => transferFarbSkala(gameState), [gameState]);
-  const saisonLabel = saisonText(gameState.season?.id, gameState.season?.name);
+  const chronik = useMemo(() => baueTransferChronik(gameState, team.teamId, eigenesTeam), [gameState, team.teamId, eigenesTeam]);
+  const teams = useMemo(() => new Map(gameState.teams.map((t) => [t.teamId, t] as const)), [gameState.teams]);
+  const teamIds = useMemo(() => new Set(gameState.teams.map((t) => t.teamId)), [gameState.teams]);
+  const mitte = chronikMitteSpieltag(gameState);
+  const klasseVon = useMemo(() => new Map(gameState.players.map((p) => [p.id, p.className ?? null] as const)), [gameState.players]);
 
-  const daten = useMemo<Daten[]>(
-    () =>
-      zeilen.map((z) => {
-        const b = bewertung(z.playerId);
-        return { ...z, mwHeute: b.marktwert, aenderung: b.marktwert != null ? b.marktwert - z.mwDamals : null, pps: b.pps, klasse: b.klasse };
-      }),
-    [zeilen, bewertung],
-  );
-  const zugaenge = useMemo(() => daten.filter((z) => z.art === "zugang"), [daten]);
-  const abgaenge = useMemo(() => daten.filter((z) => z.art !== "zugang"), [daten]);
+  const saisons = chronik.filter((s) => s.seasonId != null);
+  const gesamt = chronik.find((s) => s.seasonId == null)!;
+  const laufende = saisons.find((s) => s.laufend) ?? saisons[saisons.length - 1];
+  const [wahl, setWahl] = useState<string | null | undefined>(undefined);
+  const aktiv = wahl === undefined ? (laufende?.seasonId ?? null) : wahl;
+  const S = aktiv === null ? gesamt : (saisons.find((s) => s.seasonId === aktiv) ?? laufende ?? gesamt);
+  const alle = S.seasonId == null;
+  const [herkunft, setHerkunft] = useState<Herkunft>("alle");
 
-  const bedarf = useMemo(() => {
-    if (!rangLiga) return [] as Array<{ id: string; text: string; rang: number }>;
-    const namen = new Map(gameState.disciplines.map((d) => [d.id, d.name ?? d.id] as const));
-    return Object.entries(rangLiga.disciplineRanks)
-      .map(([id, rang]) => ({ id, text: namen.get(id) ?? id, rang }))
-      .sort((a, b) => b.rang - a.rang || a.text.localeCompare(b.text, "de"))
-      .slice(0, 5);
-  }, [rangLiga, gameState.disciplines]);
+  const daten: Daten[] = S.zeilen
+    .filter((z) => herkunft === "alle" || herkunftVon(z, teamIds) === herkunft)
+    .map((z) => ({ ...z, mwHeute: marktwertVon(z.playerId), aenderung: marktwertVon(z.playerId) != null ? marktwertVon(z.playerId)! - z.mwDamals : null, klasse: klasseVon.get(z.playerId) ?? null, sortFenster: chronikFensterSortierwert(z), fenster: chronikFenster(z, mitte), artText: chronikArt(z) }));
+  const zugaenge = daten.filter((z) => z.art === "zugang");
+  const abgaenge = daten.filter((z) => z.art !== "zugang");
+  const ablSumme = zugaenge.reduce((a, z) => a + z.abloese, 0);
+  const erlSumme = abgaenge.reduce((a, z) => a + (z.netto ?? z.abloese), 0);
+
+  const gruppe = `den ${gameState.teams.length} Teams der Olympiade`;
 
   const teil = (art: "zugang" | "abgang", titel: string, liste: Daten[], summe: string, leer: string) => (
-    <section className={`tsv-teil ${art}`} data-testid={`team-transfers-${art}`}>
-      <header className="tsv-teil-kopf">
+    <section className={`tch-teil ${art}${liste.length === 0 ? " leer" : ""}`} data-testid={`team-transfers-${art}`}>
+      <header className="tch-kopf">
         <h3>{titel}</h3>
-        <span className="tsm-tag">{liste.length}</span>
-        <span className="tsv-teil-summe bc-t">{summe}</span>
+        <span className="tch-anz bc-t">{liste.length}</span>
+        <span className="tch-summe bc-t">{summe}</span>
       </header>
       {liste.length === 0 ? (
         <p className="tsv-leer">{leer}</p>
       ) : (
-        <TransferTafel art={art} daten={liste} skala={skala} onOpenSpieler={onOpenSpieler} />
+        <TransferTafel art={art} daten={liste} skala={S.skala} alle={alle} teams={teams} onOpenSpieler={onOpenSpieler} />
       )}
     </section>
   );
 
-  return (
-    <div className="tsv" data-testid="team-transfers">
-      <BcPanel
-        className="tsv-haupt"
-        titel="Transfers"
-        kopfInhalt={
-          <>
-            <span className="tsm-tag">{saisonLabel}</span>
-            <span className="tsm-tag g">{bilanz.zugaenge} Zugänge</span>
-            <span className="tsm-tag w">{bilanz.abgaenge} Abgänge</span>
-            <span className="tsv-hinweis">Ablösen und Wechsel sind öffentlich · Klick öffnet das Spielerprofil</span>
-          </>
-        }
+  const kachel = (s: ChronikSaison) => {
+    const istAlle = s.seasonId == null;
+    const an = (aktiv === null) === istAlle && (istAlle || aktiv === s.seasonId);
+    const fE = eigenesTeam && !istAlle ? poolStufe(s.guv.ergebnis, s.guv.poolErgebnis, 1) : null;
+    const fK = eigenesTeam && !istAlle && s.kasseEnde != null ? poolStufe(s.kasseEnde, s.guv.poolKasse, 1) : null;
+    const zahl = eigenesTeam ? s.guv.ergebnis : s.transferSaldo;
+    const titel = istAlle
+      ? "Alle Saisons zusammen: Chronik von früh bis spät, GuV als Summe."
+      : s.laufend
+        ? `Saison ${s.nr} läuft${s.spieltagText ? ` (${s.spieltagText})` : ""}: Zwischenstand, die Zahlen wachsen mit jedem Spieltag.`
+        : `Saison ${s.nr} ist abgeschlossen.`;
+    return (
+      <button
+        key={s.seasonId ?? "alle"}
+        type="button"
+        className={`tch-sk${an ? " an" : ""}${s.laufend ? " laeuft" : ""}`}
+        onClick={() => setWahl(s.seasonId)}
+        title={titel}
+        data-testid="team-chronik-kachel"
       >
-        {daten.length === 0 ? (
-          <p className="tsv-leer" data-testid="team-transfers-leer">
-            In dieser Saison hat {team.name} noch keinen Zu- oder Abgang gebucht.
-          </p>
-        ) : (
-          <div className="tsv-teile" data-testid="team-transfers-tabelle">
-            {teil("zugang", "Zugänge", zugaenge, `${de(bilanz.ausgaben)} C Ablöse`, "Noch kein Zugang in dieser Saison.")}
-            {teil("abgang", "Abgänge", abgaenge, `${de(bilanz.einnahmen)} C netto`, "Noch kein Abgang in dieser Saison.")}
+        <span className="tch-k1">
+          <h3>{istAlle ? "Alle Saisons" : `Saison ${s.nr}`}</h3>
+          <span className="tch-zu">{istAlle ? `${saisons.length} Saison${saisons.length === 1 ? "" : "s"}` : s.laufend ? `läuft${s.spieltagText ? ` · ${s.spieltagText}` : ""}` : "abgeschlossen"}</span>
+        </span>
+        <span
+          className={`tch-gz bc-t ${fE ? stufenKlasse(fE) : ""}`}
+          title={eigenesTeam ? (fE ? `Ergebnis ${fv(zahl)} C im Vergleich zu ${gruppe}: ${STUFEN_TEXT[fE]}` : undefined) : "Erlöse minus Ablösen dieser Saison. Kasse und Betriebsergebnis fremder Teams sind nicht einsehbar."}
+        >
+          {fv(zahl)}
+        </span>
+        <span className="tch-gl">{eigenesTeam ? "Ergebnis in C" : "Ablöse-Saldo in C"}</span>
+        <span className="tch-fuss bc-t">
+          {eigenesTeam && s.kasseEnde != null ? (
+            <span className={fK ? stufenKlasse(fK) : ""} title={fK ? `Kasse ${f1(s.kasseEnde)} C im Vergleich zu ${gruppe}: ${STUFEN_TEXT[fK]}` : undefined}>
+              Kasse <b>{f1(s.kasseEnde)}</b>
+            </span>
+          ) : (
+            <span />
+          )}
+          <span>
+            {s.zugaenge} Z · {s.abgaenge} A
+          </span>
+        </span>
+      </button>
+    );
+  };
+
+  const chip = (id: Herkunft, text: string, titel: string) => (
+    <button key={id} type="button" className={`tch-chip${herkunft === id ? " an" : ""}`} onClick={() => setHerkunft(id)} title={titel}>
+      {text}
+    </button>
+  );
+
+  const G = S.guv;
+  const vorzeichenTitel = alle ? "Summe über alle Saisons: kein Vergleich mit der Liga." : undefined;
+
+  return (
+    <div className="tch" data-testid="team-transfers">
+      <section className="tch-saisons" data-testid="team-chronik-saisons">
+        {kachel(gesamt)}
+        <div className="tch-sk-reihe">{saisons.map(kachel)}</div>
+        <div className="tch-filt" data-testid="team-chronik-herkunft">
+          <span className="tch-gk">Herkunft und Ziel</span>
+          <div className="tch-chips">
+            {chip("alle", "Alle", "Alle Wechsel dieser Auswahl")}
+            {chip("oly", "OLY", "Nur Wechsel mit Teams unserer Olympiade")}
+            {chip("ohne", "Ohne Verein", "Nur Wechsel mit freiem Markt oder Draft")}
           </div>
-        )}
-        <footer className="tsv-fuss">
-          Nur die laufende Saison · ältere Saisons stehen in der Transfer-Historie des Transfermarkts
           {onOpenMarkt ? (
-            <button type="button" className="tsm-link" onClick={onOpenMarkt}>
+            <button type="button" className="tsm-link" onClick={onOpenMarkt} title="Zum Transfermarkt">
               Zum Transfermarkt ›
             </button>
           ) : null}
-        </footer>
-      </BcPanel>
+        </div>
+      </section>
 
-      <aside className="tsv-seite">
-        <BcPanel titel="Bilanz der Saison">
-          <div className="tsv-bil" data-testid="team-transfer-bilanz">
-            <div>
-              <small>Ausgaben</small>
-              <strong className="bc-t">{de(bilanz.ausgaben)}</strong>
-              <span>C Ablöse</span>
-            </div>
-            <div>
-              <small>Einnahmen</small>
-              <strong className="bc-t">{de(bilanz.einnahmen)}</strong>
-              <span>C netto</span>
-            </div>
-            <div>
-              <small>Saldo</small>
-              <Delta wert={bilanz.saldo} tag="strong" className="bc-t" />
-              <span>C</span>
-            </div>
-          </div>
-          <h4 className="tsv-ueb">Top-Kauf</h4>
-          {bilanz.topKauf ? (
-            <button type="button" className="tsv-top" onClick={() => onOpenSpieler(bilanz.topKauf!.playerId)}>
-              <b>{bilanz.topKauf.name}</b>
-              <span className="bc-t">{de(bilanz.topKauf.abloese)} C</span>
-            </button>
-          ) : (
-            <p className="tsv-satz">Kein Zugang gebucht.</p>
-          )}
-          <h4 className="tsv-ueb">Top-Verkauf</h4>
-          {bilanz.topVerkauf ? (
-            <button type="button" className="tsv-top" onClick={() => onOpenSpieler(bilanz.topVerkauf!.playerId)}>
-              <b>{bilanz.topVerkauf.name}</b>
-              <span className="bc-t">{de(bilanz.topVerkauf.netto ?? bilanz.topVerkauf.abloese)} C</span>
-            </button>
-          ) : (
-            <p className="tsv-satz">Kein Abgang gebucht.</p>
-          )}
-        </BcPanel>
-        <BcPanel titel="Transferbedarf" aktionen={<span className="tsm-u">Baustellen nach Liga-Rang</span>}>
-          {bedarf.length === 0 ? (
-            <p className="tsv-satz">Noch keine Rangdaten.</p>
-          ) : (
-            <ul className="tsv-bedarf" data-testid="team-transferbedarf">
-              {bedarf.map((b) => (
-                <li key={b.id}>
-                  <span>{b.text}</span>
-                  <b className="bc-t">
-                    {b.rang}. von {ligaGroesse}
-                  </b>
-                </li>
-              ))}
-            </ul>
-          )}
-          {eigenesTeam && onOpenMarkt ? (
-            <button type="button" className="tsm-knopf haupt tsv-gross" onClick={onOpenMarkt}>
-              Passende Spieler suchen
-            </button>
+      <section className="tch-detail">
+        <div className="tch-pan tch-chronik" data-testid="team-transfers-tabelle">
+          {daten.length === 0 ? (
+            <p className="tsv-leer" data-testid="team-transfers-leer">
+              {herkunft === "alle" ? `In dieser Auswahl hat ${team.name} keinen Zu- oder Abgang gebucht.` : "Kein Wechsel mit dieser Herkunft."}
+            </p>
           ) : null}
-        </BcPanel>
-      </aside>
+          {teil("zugang", "Zugänge", zugaenge, `Ablöse gesamt ${de(ablSumme)} C`, "Kein Zugang in dieser Auswahl.")}
+          {teil("abgang", "Abgänge", abgaenge, `Erlös gesamt ${de(erlSumme)} C`, "Kein Abgang in dieser Auswahl.")}
+        </div>
+
+        <aside className="tch-pan tch-guv" data-testid="team-chronik-guv">
+          <header className="tch-kopf">
+            <h2>
+              {eigenesTeam ? "Mini-GuV" : "Transferbilanz"} · {alle ? `Saisons 1–${saisons[saisons.length - 1]?.nr ?? 1}` : `Saison ${S.nr}`}
+            </h2>
+            <span className="tch-summe">{alle ? "Summe" : S.laufend ? `Zwischenstand${S.spieltagText ? ` ${S.spieltagText}` : ""}` : "abgeschlossen"}</span>
+          </header>
+          <div className="tch-in">
+            <div className="tch-dr">
+              <div className="tch-gt" title={eigenesTeam ? "Alle Einnahmen der Saison" : "Erlöse aus Verkäufen, öffentlich"}>
+                <small>{eigenesTeam ? "Einnahmen" : "Erlöse"}</small>
+                <b className="bc-t">{de(G.einSumme)}</b>
+              </div>
+              <div className="tch-gt" title={eigenesTeam ? "Alle Ausgaben der Saison" : "Ablösen für Zugänge, öffentlich"}>
+                <small>{eigenesTeam ? "Ausgaben" : "Ablösen"}</small>
+                <b className="bc-t">{de(G.ausSumme)}</b>
+              </div>
+              <div className="tch-gt erg" title={`${eigenesTeam ? "Einnahmen minus Ausgaben." : "Erlöse minus Ablösen."} ${vorzeichenTitel ?? ""}`.trim()}>
+                <small>{eigenesTeam ? "Ergebnis" : "Saldo"}</small>
+                <b className="bc-t">{fv(G.ergebnis)}</b>
+              </div>
+            </div>
+            {G.ein.length === 0 && G.aus.length === 0 ? (
+              <p className="tsv-leer">Für diese Saison sind noch keine Buchungen vorhanden.</p>
+            ) : (
+              <>
+                <div className="tch-blk">
+                  <div className="tch-bk">
+                    <h4>{eigenesTeam ? "Einnahmen" : "Erlöse"}</h4>
+                    <span className="bc-t">{de(G.einSumme)}</span>
+                  </div>
+                  {G.ein.map((z) => (
+                    <GuvZeile key={z.id} z={z} saison={S} vergleich={gruppe} />
+                  ))}
+                </div>
+                <div className="tch-blk">
+                  <div className="tch-bk">
+                    <h4>{eigenesTeam ? "Ausgaben" : "Ablösen"}</h4>
+                    <span className="bc-t">{de(G.ausSumme)}</span>
+                  </div>
+                  {G.aus.map((z) => (
+                    <GuvZeile key={z.id} z={z} saison={S} vergleich={gruppe} />
+                  ))}
+                </div>
+                {G.kaderaufbau > 0 ? (
+                  <div className="tch-zl tch-info" title={GUV_GRUPPEN.kaderaufbau.hover} data-testid="team-chronik-kaderaufbau">
+                    <span>{GUV_GRUPPEN.kaderaufbau.label}</span>
+                    <span />
+                    <b className="bc-t">{f1(G.kaderaufbau)}</b>
+                  </div>
+                ) : null}
+              </>
+            )}
+            {eigenesTeam && S.kasseEnde != null ? (
+              <div className="tch-kasse" title="Kasse = der Kontostand des Teams. Frühere Saisonenden sind aus den Buchungen zurückgerechnet.">
+                <div>
+                  <small>{alle ? "Kasse jetzt" : S.laufend ? "Kasse jetzt" : "Kasse am Saisonende"}</small>
+                  <b className="bc-t">{f1(S.kasseEnde)}</b>
+                </div>
+                {S.kasseStart != null ? (
+                  <div className="tch-dd bc-t">
+                    <small>{alle ? "Start der Chronik" : "Saisonstart"}</small>
+                    <b>{f1(S.kasseStart)}</b>
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <p className="tch-hinweis" title="Kasse und Betriebsergebnis fremder Teams sind nicht einsehbar. Ablösen und Wechsel sind öffentlich.">
+                Nur öffentliche Zahlen
+              </p>
+            )}
+            {eigenesTeam && saisons.length > 1 ? (
+              <div className="tch-verl" title={`Kasse am Ende jeder Saison. Farbe = Vergleich mit ${gruppe}.`}>
+                <span className="tch-gk">Kasse über die Saisons</span>
+                <div className="tch-vb">
+                  {saisons.map((s) => {
+                    const ende = s.kasseEnde ?? 0;
+                    const hoch = Math.max(...saisons.map((x) => x.kasseEnde ?? 0), 1);
+                    const tief = Math.min(...saisons.map((x) => x.kasseEnde ?? 0)) * 0.85;
+                    const f = poolStufe(ende, s.guv.poolKasse, 1);
+                    return (
+                      <button
+                        type="button"
+                        key={s.seasonId}
+                        className={`tch-v${!alle && s.seasonId === S.seasonId ? " an" : ""}`}
+                        onClick={() => setWahl(s.seasonId)}
+                        title={`Saison ${s.nr}${s.laufend ? " (Zwischenstand)" : ""}: Kasse ${f1(ende)} C, Ergebnis ${fv(s.guv.ergebnis)} C`}
+                      >
+                        <b className={`bc-t ${f ? stufenKlasse(f) : ""}`}>{f1(ende)}</b>
+                        <span className="tch-st">
+                          <i className={f ? stufenKlasse(f) : ""} style={{ height: `${Math.max(8, hoch === tief ? 50 : ((ende - tief) / (hoch - tief)) * 100)}%` }} />
+                        </span>
+                        <em>S{s.nr}{s.laufend ? " ·" : ""}</em>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </aside>
+      </section>
     </div>
   );
 }

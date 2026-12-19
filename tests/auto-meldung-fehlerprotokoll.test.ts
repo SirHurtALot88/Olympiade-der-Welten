@@ -61,6 +61,25 @@ describe("Fehlerwert beschreiben", () => {
       'Browser-Event "error" auf <img src="https://x/bild.png"> wurde ohne Error-Objekt abgelehnt/geworfen.',
     );
   });
+  it("liest href statt src bei einem <link> (`zp76u4`, Meldung ohne jede Ressourcen-Angabe)", () => {
+    // GEMELDET (`zp76u4`, „Spieltag · Taktik"): die Meldung lautete nur `Browser-Event "error" auf
+    // <link> ...` -- ein <link> traegt seine Ressource ueber `href`, nicht `src`, und die erste
+    // Fassung kannte nur `src`/`currentSrc`.
+    const rohesEvent = { isTrusted: true, type: "error", target: { tagName: "LINK", href: "https://x/schrift.css" } };
+    expect(nurFuerTests.beschreibeFehlerwert(rohesEvent)).toBe(
+      'Browser-Event "error" auf <link href="https://x/schrift.css"> wurde ohne Error-Objekt abgelehnt/geworfen.',
+    );
+  });
+  it("bevorzugt src vor href, wenn beides vorhanden ist", () => {
+    const rohesEvent = {
+      isTrusted: true,
+      type: "error",
+      target: { tagName: "IMG", src: "https://x/bild.png", href: "https://x/irrelevant" },
+    };
+    expect(nurFuerTests.beschreibeFehlerwert(rohesEvent)).toBe(
+      'Browser-Event "error" auf <img src="https://x/bild.png"> wurde ohne Error-Objekt abgelehnt/geworfen.',
+    );
+  });
   it("faellt bei einem Event ohne erkennbares Ziel auf den Typ allein zurueck", () => {
     expect(nurFuerTests.beschreibeFehlerwert({ isTrusted: true, type: "error" })).toBe(
       'Browser-Event "error" wurde ohne Error-Objekt abgelehnt/geworfen.',

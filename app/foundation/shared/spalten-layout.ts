@@ -168,18 +168,22 @@ export function useSpaltenLayout(liste: string, defs: SpaltenDef[], portraitId =
   }, [defs, schreibe]);
 
   return useMemo(
-    () => ({
-      breiten,
-      vorlage: gridVorlage(defs, breiten),
-      minBreite: mindestBreiteU(defs, breiten),
-      zeilenMin: zeilenMinU(portraitId, defs, breiten),
-      angepasst: defs.some((d) => breiten[d.id] !== d.standard),
+    () => {
+      // Wechselt die Spaltenliste (eine Spalte kommt dazu), fehlt dem alten Stand kurz die neue Breite: Standard einsetzen, nie NaN.
+      const b = { ...standardBreiten(defs), ...breiten };
+      return {
+      breiten: b,
+      vorlage: gridVorlage(defs, b),
+      minBreite: mindestBreiteU(defs, b),
+      zeilenMin: zeilenMinU(portraitId, defs, b),
+      angepasst: defs.some((d) => b[d.id] !== d.standard),
       setBreite,
       setzeStandard,
       zuruecksetzen,
       ziehend,
       setZiehend,
-    }),
+      };
+    },
     [breiten, defs, portraitId, setBreite, setzeStandard, zuruecksetzen, ziehend],
   );
 }

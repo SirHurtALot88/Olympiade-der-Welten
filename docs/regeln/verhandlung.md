@@ -1,0 +1,25 @@
+# Transfer-Neubau und Verhandlungen (Stempel-Gerüst V0, 18.12.2026)
+
+Anlass (Chris 18.12.): Verhandlungen und Transfers sollen ein großer Teil der Olympiade werden (Football-Manager-Vorbild). Der Projektmanager hat den Neubau übernommen und baut in **kleinen Scheiben, je Scheibe ein PR mit eigenem Stempel und Rückweg**. Konzept (eine gültige Fassung): `/mnt/project-files/transferwelt/gesamtkonzept.md`, Bau-Reihenfolge Abschnitt 18.
+
+## Was V0 ist
+
+Nur Gerüst, **keine Spielwirkung**; nichts im Spiel ändert sich.
+
+- **Oberschalter** `OLY_VERHANDLUNG` (Server, compose + `deploy/hetzner/.env`), Stempel `seasonState.verhandlungRegel`, Modul `lib/resolve/verhandlung-regel.ts` auf dem Kern `regel-stempel-kern.ts`.
+  - leer, `alt`, `aus`: alt (**Standard**). `neu`/`an`: neu (wirkt erst, wenn Folge-Scheiben die Frage `verhandlungNeuFuer(gameState, matchdayId)` stellen).
+  - `alt-sofort`: Notbremse, sofort und für jeden Spielstand alt (`verhandlungNotbremse()`).
+  - Stempel in den drei Ketten (neues Spiel, Laden, Saisonwechsel) und in `scripts/pruefe-saisonwechsel-stempel.ts`.
+- **Anbieterart** (`lib/market/angebot-anbieterart.ts`): `mensch`, `ki-team`, `schatten-klub`; Alt-Daten lesen sich als `ki-team`. Das Angebot als Vorgang gibt es erst mit V1, dort wird das Feld gesetzt.
+- Tests: `tests/verhandlung-regel-stempel.test.ts`, `tests/angebot-anbieterart.test.ts`.
+
+## Regeln für alle Folge-Scheiben
+
+- Jede Scheibe hat **einen eigenen Unterstempel** (Namen und Rückweg-Variablen: Konzept Abschnitt 13, z. B. `angebotVorgang` / `OLY_ANGEBOT_VORGANG=alt`, `abloeseModell` / `OLY_ABLOESE_MODELL=alt`) und gilt nur, wenn `verhandlungNeuFuer` wahr ist **und** der eigene Stempel auf neu steht. Unterstempel werden mit `node scripts/neue-regel.mjs <name> --env OLY_…` angelegt, nicht vorab auf Vorrat.
+- Wertungs- und Wirtschaftsänderungen starten erst nach der Modell-Rechnung W0 und zuerst als reine Anzeige; Messläufe nur nach Chris' Ja.
+- Fingerabdruck der Wertung muss unverändert bleiben.
+
+## Scheiben
+
+- **P1a Ablöse-Modell als Anzeige** (19.12.): `docs/regeln/abloese-modell.md`, Unterstempel `abloeseModell`, Rückweg `OLY_ABLOESE_MODELL=alt`.
+- **TL1 Transferliste und Spalte Schnäppchen** (19.12.): `docs/regeln/transferliste.md`, Unterstempel `transferlisteRegel`, Rückweg `OLY_TRANSFERLISTE=alt`.
