@@ -8,6 +8,7 @@
  * Nebel über die sichtbare Stufe); diese Datei liest nur `sichtWert`, `baueSpielerListe`, `baueSpielerProfil`,
  * nie ein verdecktes Rohfeld. Reine Leseseite, kein Schreibweg.
  */
+import { leseRanksEinsprung } from "@/lib/foundation/ranks-einsprung";
 import { useMemo, useState, type ReactNode } from "react";
 
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
@@ -174,7 +175,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
   const eigenesTeam = modell.teams.find((t) => t.teamId === ownTeamId) ?? null;
   const eigeneLiga = eigenesTeam?.liga ?? null;
 
-  const [sicht, setSicht] = useState<"teams" | "spieler">("teams");
+  const [sicht, setSicht] = useState<"teams" | "spieler">(() => leseRanksEinsprung()?.sicht ?? "teams");
   const [mass, setMass] = useState<RanksMass>("staerke");
   const [zeige, setZeige] = useState<"rang" | "wert">("rang");
   const [liga, setLiga] = useState<RanksLiga>(eigeneLiga ? "eigene" : "alle");

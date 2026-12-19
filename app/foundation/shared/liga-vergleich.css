@@ -10,10 +10,14 @@
 .tmk .lgv-z .n { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .tmk .lgv-z .w { text-align: right; color: var(--creme); font-weight: 700; font-size: calc(1.08 * var(--u)); }
 .tmk .lgv-z .r { text-align: right; font-weight: 700; color: var(--leise); font-size: calc(1.08 * var(--u)); }
-.tmk .lgv-z.top .r { color: var(--gut); }
-.tmk .lgv-z.tief .r { color: var(--warn); }
 .tmk .lgv-z .streifen { display: grid; gap: 1px; height: calc(.85 * var(--u)); align-items: stretch; }
 .tmk .lgv-z .streifen i { display: block; background: var(--creme); border-radius: 1px; }
 .tmk .lgv-z .streifen i.ich { background: var(--gold); opacity: 1; box-shadow: 0 0 0 1px #fff inset; }
 .tmk .lgv-z .ab { text-align: right; color: var(--leise); font-weight: 600; }
 .tmk .lgv-z .ab.spitze { color: var(--gut); }
+
+/* Achsenfarbe je Disziplin und Rang in der Stufenfarbe (Chris 19.12.; vorher grün ab Rang 5, rot ab zwei Dritteln) */
+.tmk .lgv-z:not(.kopf) { border-left-color: var(--achse, transparent); }
+.tmk .lgv-z:not(.kopf) .r { color: var(--sf-farbe, var(--stufe-gelb)); }
+.tmk .lgv-z:not(.kopf) .n { color: color-mix(in srgb, var(--achse, var(--tinte)) 35%, var(--tinte)); }
+.tmk .lgv-z.an { border-left-color: var(--gold); }
