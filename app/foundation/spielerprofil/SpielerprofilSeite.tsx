@@ -120,8 +120,8 @@ export default function SpielerprofilSeite({
               ) : (
                 <b>{data.teamName ?? "Vertragslos"}</b>
               )}
-              {liga ? ` · ${liga}` : ""} · {[data.className, data.race].filter(Boolean).join(" · ")}
-              {modell.alter != null ? <span data-testid="spielerprofil-alter"> · {modell.alter} Jahre</span> : null}
+              {liga ? ` · ${liga}` : ""}
+              {modell.alter != null ? <span data-testid="spielerprofil-alter" title="Alter in Jahren"> · {modell.alter} J.</span> : null} · {[data.className, data.race].filter(Boolean).join(" · ")}
             </div>
           </div>
           <span className="spr-sp" style={{ flex: 1 }} />
