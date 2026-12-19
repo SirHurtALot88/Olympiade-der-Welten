@@ -444,6 +444,8 @@
 .drf .kfl-c strong { font-size: calc(1.2 * var(--u)); color: var(--creme); }
 .drf .kfl-c em { font-style: normal; font-size: calc(.78 * var(--u)); font-weight: 700; color: var(--gold); }
 .drf .kfl-c.leer { opacity: .45; }
+.drf .kfl-w { display: flex; flex-direction: column; align-items: stretch; gap: calc(.1 * var(--u)); min-width: 0; }
+.drf .kfl-s { text-align: center; font-size: calc(.68 * var(--u)); color: var(--leise); white-space: nowrap; }
 .drf .kasse-block.gehalt-block { margin-top: calc(.4 * var(--u)); }
 
 /* Liga-Reiter (Chris 19.12.): Meine Ränge in zwei Spalten (links POW/SPE, rechts MEN/SOC), Achse als Farbstreifen, Stufenfarbe nach Rang */
