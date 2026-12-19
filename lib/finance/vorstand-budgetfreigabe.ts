@@ -370,6 +370,13 @@ export type KaderpflichtStand = {
   /** Rahmen ohne Kaderpflicht (nach Quote und Toepfen). */
   basisFreiAbloese: number;
   basisFreiGehalt: number;
+  /**
+   * Wirkung der Umschichtung auf diese Basis (C, + = mehr frei, - = weniger): `basisFrei…` steht auf dem Stand VOR dem Umschichten, damit der
+   * Kaderpflicht-Zuschlag die Umschichtung nicht auffrisst. Die Grenze fuer den naechsten Kauf (`kaufRahmen().grenzeFuer`) muss sie
+   * trotzdem mitnehmen: sonst saenke eine Verschiebung Transfer -> Gehalt den Transfer-Rahmen nie unter den Stand vor dem Regler (Chris 19.12.).
+   */
+  umschichtWirkungAbloese: number;
+  umschichtWirkungGehalt: number;
   /** Notruecklage: das Ruecklage-Ziel; darueber wirkt die Annaeherung an Opt. */
   notruecklage: number;
   /** Alte Regel (Stempel `quote: alt`): Zuschlag bis Opt ohne Quote. Neu: nur der Pflichtkader 8 ist quotenfrei. */
@@ -685,6 +692,8 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // Boden auf dem Stand VOR dem Umschichten: die Umschichtung kommt oben drauf bzw. geht ab (1 C Transfer = 1 C Jahresgehalt).
   const basisFreiAbloese = transferFreiVorUmschicht;
   const basisFreiGehalt = gehaltFreiVorUmschicht;
+  const umschichtWirkungAbloese = transferFrei - transferFreiVorUmschicht;
+  const umschichtWirkungGehalt = gehaltFrei - gehaltFreiVorUmschicht;
   const kpAbloese = Math.max(0, zuschlag.abloese - basisFreiAbloese);
   const kpGehalt = Math.max(0, zuschlag.gehalt - basisFreiGehalt);
   if (kpAbloese > 0.004) {
@@ -742,6 +751,8 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       zuschlagGehalt: r2(kpGehalt),
       basisFreiAbloese: r2(basisFreiAbloese),
       basisFreiGehalt: r2(basisFreiGehalt),
+      umschichtWirkungAbloese: r2(umschichtWirkungAbloese),
+      umschichtWirkungGehalt: r2(umschichtWirkungGehalt),
       notruecklage: r2(ruecklageErg.ruecklage),
       bisOpt,
       text: kaderpflichtText,
@@ -881,8 +892,9 @@ export function kaufRahmen(gameState: GameState, teamId: string): KaufRahmen {
         bisOpt: kp.bisOpt,
       });
       return {
-        fee: Math.max(kp.basisFreiAbloese - (stand.hebel?.gebundenOffen ?? 0) - spentFee, z.abloese),
-        salary: Math.max(kp.basisFreiGehalt - spentSalary, z.gehalt),
+        // Die Umschichtung geht in Basis UND Kaderpflicht-Boden ein (wie im Stand: Zuschlag = Boden minus Basis vor dem Regler).
+        fee: Math.max(kp.basisFreiAbloese + kp.umschichtWirkungAbloese - (stand.hebel?.gebundenOffen ?? 0) - spentFee, z.abloese + kp.umschichtWirkungAbloese),
+        salary: Math.max(kp.basisFreiGehalt + kp.umschichtWirkungGehalt - spentSalary, z.gehalt + kp.umschichtWirkungGehalt),
       };
     },
     stand,

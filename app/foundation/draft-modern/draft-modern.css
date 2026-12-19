@@ -464,3 +464,16 @@
 .drf .drl-skala { display: inline-flex; align-items: center; gap: calc(.25 * var(--u)); font-size: calc(.7 * var(--u)); color: var(--leise); text-transform: uppercase; letter-spacing: .08em; }
 .drf .drl-skala i { width: calc(1.2 * var(--u)); height: calc(.5 * var(--u)); border-radius: 2px; background: var(--sf-farbe); }
 .drf .drl-skala b { font-weight: 600; }
+
+/* Regler „Transfer ↔ Gehalt“ im Mein-Draft-Panel (Chris 19.12.): Stil wie der Regler im Transfermarkt (`gf-regler`) */
+.drf .bdg-regl { display: flex; flex-direction: column; gap: calc(.15 * var(--u)); margin-top: calc(.2 * var(--u)); }
+.drf .bdg-regler { -webkit-appearance: none; appearance: none; width: 100%; height: calc(1.5 * var(--u)); background: none; margin: 0; cursor: pointer; }
+.drf .bdg-regler:disabled { cursor: not-allowed; opacity: .45; }
+.drf .bdg-regler::-webkit-slider-runnable-track { height: calc(.5 * var(--u)); border-radius: 2px; background: linear-gradient(90deg, #4f86c6, #3c4658 50%, var(--gold)); transform: skewX(-14deg); }
+.drf .bdg-regler::-moz-range-track { height: calc(.5 * var(--u)); border-radius: 2px; background: linear-gradient(90deg, #4f86c6, #3c4658 50%, var(--gold)); }
+.drf .bdg-regler::-webkit-slider-thumb { -webkit-appearance: none; width: calc(.9 * var(--u)); height: calc(1.4 * var(--u)); margin-top: calc(-.45 * var(--u)); border-radius: 3px; background: var(--gold); border: 2px solid var(--grund, #0b1018); }
+.drf .bdg-regler::-moz-range-thumb { width: calc(.8 * var(--u)); height: calc(1.3 * var(--u)); border-radius: 3px; background: var(--gold); border: 2px solid var(--grund, #0b1018); }
+.drf .bdg-skl { display: flex; justify-content: space-between; font-size: calc(.72 * var(--u)); color: var(--stumm); letter-spacing: .06em; text-transform: uppercase; }
+.drf .bdg-regl .hin { font-size: calc(.78 * var(--u)); color: var(--leise); line-height: 1.2; }
+.drf .bdg-regl .hin.g { color: var(--gut); }
+.drf .bdg-regl .hin.a { color: var(--warn); }
