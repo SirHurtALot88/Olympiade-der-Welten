@@ -1,0 +1,36 @@
+{
+  "note": "[auto-server] database disk image is malformed",
+  "view": null,
+  "path": "/foundation",
+  "tab": null,
+  "pageTitle": null,
+  "url": null,
+  "userAgent": null,
+  "viewport": null,
+  "clientTime": null,
+  "reporter": {
+    "username": null,
+    "displayName": null,
+    "ownerId": null,
+    "source": "auth_disabled"
+  },
+  "quelle": "auto-server",
+  "fehler": {
+    "art": "api-route",
+    "name": "SqliteError",
+    "message": "database disk image is malformed",
+    "stack": "SqliteError: database disk image is malformed\n    at a1 (/home/user/Olympiade-der-Welten/.next/server/chunks/5245.js:187:199)\n    at /home/user/Olympiade-der-Welten/.next/server/chunks/5245.js:237:2850\n    at /home/user/Olympiade-der-Welten/.next/server/chunks/5245.js:237:3319\n    at Array.map (<anonymous>)\n    at Object.listSaves (/home/user/Olympiade-der-Welten/.next/server/chunks/5245.js:237:2676)\n    at Object.listSaves (/home/user/Olympiade-der-Welten/.next/server/chunks/5245.js:1:61249)\n    at t.saveId (/home/user/Olympiade-der-Welten/.next/server/app/foundation/page.js:2:10913)\n    at r (/home/user/Olympiade-der-Welten/.next/server/app/foundation/page.js:2:11424)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)",
+    "schluessel": "database disk image is malformed|at a# (/home/user/olympiade-der-welten/.next/server/chunks/#.js:#:#)",
+    "methode": "GET",
+    "route": "/foundation"
+  },
+  "reportId": "bug-2026-12-13T10-28-47-180Z-nzti3s",
+  "createdAt": "2026-12-13T10:28:47.180Z",
+  "page": {
+    "path": "/foundation",
+    "view": null,
+    "tab": null,
+    "label": null
+  },
+  "game": null
+}

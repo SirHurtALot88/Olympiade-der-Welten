@@ -1,0 +1,39 @@
+{
+  "note": "[auto-browser] An error occurred in the Server Components render. The specific message is omitted in production builds to avoid leaking sensitive details. A digest property is included on this error instance which may provide additional details about the nature of the error.",
+  "view": "matchday-arena",
+  "path": "/foundation",
+  "tab": null,
+  "pageTitle": "Olympiade der Welten",
+  "url": "http://localhost:3390/foundation?view=matchday-arena&team=D-P&saveId=new-game-1796654869247-gnyyyw",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "clientTime": "2026-12-13T10:28:51.388Z",
+  "reporter": {
+    "username": null,
+    "displayName": null,
+    "ownerId": null,
+    "source": "auth_disabled"
+  },
+  "quelle": "auto-browser",
+  "fehler": {
+    "art": "react-boundary",
+    "name": "Error",
+    "message": "An error occurred in the Server Components render. The specific message is omitted in production builds to avoid leaking sensitive details. A digest property is included on this error instance which may provide additional details about the nature of the error.",
+    "stack": "Error: An error occurred in the Server Components render. The specific message is omitted in production builds to avoid leaking sensitive details. A digest property is included on this error instance which may provide additional details about the nature of the error.",
+    "schluessel": "an error occurred in the server components render. the specific message is omitted in production builds to avoid leaking sensitive details. a digest property is included on this error instance which may provide additional details about the nature of the error.|",
+    "methode": null,
+    "route": null
+  },
+  "reportId": "bug-2026-12-13T10-28-51-401Z-po3dwy",
+  "createdAt": "2026-12-13T10:28:51.401Z",
+  "page": {
+    "path": "/foundation",
+    "view": "matchday-arena",
+    "tab": null,
+    "label": "Spieltag · Arena"
+  },
+  "game": null
+}

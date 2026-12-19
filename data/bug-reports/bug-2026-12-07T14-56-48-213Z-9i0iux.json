@@ -1,0 +1,48 @@
+{
+  "note": "[auto-server] Cannot read properties of undefined (reading 'map')",
+  "view": null,
+  "path": "/api/singleplayer-state",
+  "tab": null,
+  "pageTitle": null,
+  "url": null,
+  "userAgent": null,
+  "viewport": null,
+  "clientTime": null,
+  "reporter": {
+    "username": null,
+    "displayName": null,
+    "ownerId": null,
+    "source": "not_logged_in"
+  },
+  "quelle": "auto-server",
+  "fehler": {
+    "art": "api-route",
+    "name": "TypeError",
+    "message": "Cannot read properties of undefined (reading 'map')",
+    "stack": "TypeError: Cannot read properties of undefined (reading 'map')\n    at q (/home/user/oly-stabilitaet/.next/server/chunks/4272.js:1:5043)\n    at ag (/home/user/oly-stabilitaet/.next/server/app/api/singleplayer-state/route.js:1:10899)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async rW.do (/home/user/Olympiade-der-Welten/node_modules/next/dist/compiled/next-server/app-route.runtime.prod.js:5:20926)\n    at async rW.handle (/home/user/Olympiade-der-Welten/node_modules/next/dist/compiled/next-server/app-route.runtime.prod.js:5:25781)\n    at async j (/home/user/oly-stabilitaet/.next/server/app/api/singleplayer-state/route.js:1:23542)\n    at async rW.handleResponse (/home/user/Olympiade-der-Welten/node_modules/next/dist/compiled/next-server/app-route.runtime.prod.js:1:119665)\n    at async h (/home/user/oly-stabilitaet/.next/server/app/api/singleplayer-state/route.js:1:24555)\n    at async Module.ao (/home/user/oly-stabilitaet/.next/server/app/api/singleplayer-state/route.js:1:25652)\n    at async NextNodeServer.renderToResponseWithComponentsImpl (/home/user/Olympiade-der-Welten/node_modules/next/dist/server/base-server.js:1462:9)",
+    "schluessel": "cannot read properties of undefined (reading 'map')|at q (/home/user/oly-stabilitaet/.next/server/chunks/#.js:#:#)",
+    "methode": "PUT",
+    "route": "/api/singleplayer-state"
+  },
+  "reportId": "bug-2026-12-07T14-56-48-213Z-9i0iux",
+  "createdAt": "2026-12-07T14:56:48.213Z",
+  "page": {
+    "path": "/api/singleplayer-state",
+    "view": null,
+    "tab": null,
+    "label": null
+  },
+  "game": {
+    "saveId": "new-game-1795114260527-nzr0z9",
+    "saveName": "Oly New Game Custom 19.11.2026, 19:51:00",
+    "saveSource": "active",
+    "seasonId": "season-2",
+    "seasonYear": 2,
+    "currentMatchday": 2,
+    "matchdayId": "season-2-matchday-2",
+    "matchdayStatus": "planning",
+    "activeTeamIds": [
+      "D-P"
+    ]
+  }
+}
