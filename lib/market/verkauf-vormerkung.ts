@@ -72,6 +72,8 @@ export function merkeVerkaufVor(
 /** Nimmt eine Vormerkung zurueck. Rein; dieselbe Referenz, wenn nichts vorgemerkt war. */
 export function nimmVormerkungZurueck(gameState: GameState, teamId: string, activePlayerId: string): GameState {
   if (!istVorgemerkt(gameState, teamId, activePlayerId)) return gameState;
+  // SPIELERVERMITTLER: eine Zusage ist verbindlich und laesst sich nicht zuruecknehmen.
+  if (vormerkungenFuer(gameState, teamId).some((v) => v.activePlayerId === activePlayerId && v.vermittler)) return gameState;
   return {
     ...gameState,
     seasonState: {
@@ -116,6 +118,8 @@ export function fuehreVerkaufsVormerkungenAus(input: {
       teamId: vormerkung.teamId,
       activePlayerId: vormerkung.activePlayerId,
       transferSource: "verkauf_vormerkung",
+      // SPIELERVERMITTLER: eine Zusage gilt immer, auch wenn der Stempel inzwischen auf "alt" steht (garantiert ist garantiert).
+      vermittlerPreis: vormerkung.vermittler?.preis,
       idempotencyKey: `vormerkung:${vormerkung.id}:${aktuell.gameState.season.id}:${aktuell.gameState.season.currentMatchday}`,
     });
     ergebnisse.push({
@@ -141,7 +145,7 @@ export function fuehreVerkaufsVormerkungenAus(input: {
       return {
         id: `vormerkung-log-${e.teamId}-${e.activePlayerId}-${Date.now()}`,
         type: "transfer" as const,
-        message: `Vorgemerkter Verkauf ausgefuehrt: ${spieler?.name ?? "Spieler"} verlaesst ${team?.name ?? e.teamId}${
+        message: `${vormerkung?.vermittler ? "Vermittler-Verkauf ausgefuehrt (zugesagt)" : "Vorgemerkter Verkauf ausgefuehrt"}: ${spieler?.name ?? "Spieler"} verlaesst ${team?.name ?? e.teamId}${
           e.erloes != null ? ` (Erloes ${e.erloes.toFixed(1)} C)` : ""
         }.`,
         createdAt: new Date().toISOString(),

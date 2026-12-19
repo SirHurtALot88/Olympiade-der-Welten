@@ -21,6 +21,7 @@ import { betragC, de, jeSpieltag, rangText } from "./tm-format";
 import { postJson, schreibKontext } from "./tm-daten";
 import type { TransfermarktV2RosterRow } from "./tm-typen";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+import VermittlerKasten, { VERMITTLER_GRUND, type VermittlerAngebotAnzeige, type VermittlerZusageAnzeige } from "./VermittlerKasten";
 
 /**
  * VERKAUF und VERTRÄGE im selben Fenster wie der Markt (Mockup 18.11.). Beide Ansichten zeigen die Saison-Leistung
@@ -67,7 +68,17 @@ type VormerkAntwort = {
   regelAktiv?: boolean;
   fensterZurMitteOffen?: boolean;
   mittelSpieltag?: number | null;
-  vormerkungen?: Array<{ activePlayerId: string }>;
+  vormerkungen?: Array<{ activePlayerId: string; vermittler?: unknown }>;
+};
+
+/** Antwort von `/api/transfermarkt/sell-vermittler` (Stempel `spielervermittler`, Chris 19.12.). */
+type VermittlerAntwort = {
+  success?: boolean;
+  error?: string;
+  regelAktiv?: boolean;
+  max?: number;
+  zusagen?: VermittlerZusageAnzeige[];
+  angebot?: VermittlerAngebotAnzeige | null;
 };
 
 /** Antwort von `/api/transfermarkt/transferliste` (Stempel `transferlisteRegel`, TL1). */
@@ -139,6 +150,9 @@ export default function KaderAnsichten(props: Props) {
   const [vormerk, setVormerk] = useState<VormerkAntwort | null>(null);
   // TRANSFERLISTE (TL1): eigene Liste des Teams, hoechstens 3, nur ein Signal; jederzeit setz- und entfernbar.
   const [liste, setListe] = useState<ListeAntwort | null>(null);
+  // SPIELERVERMITTLER (19.12.): Preisspanne des gewaehlten Spielers und die Zusagen des Teams.
+  const [vermittler, setVermittler] = useState<VermittlerAntwort | null>(null);
+  const [vermittlerBusy, setVermittlerBusy] = useState(false);
 
   // Spaltenköpfe sortieren (Designregel 21.11.): erster Klick Standardrichtung, zweiter dreht. Start: Marktwert absteigend.
   const { sortiert, kopf } = useTabellenSortierung(
@@ -157,6 +171,14 @@ export default function KaderAnsichten(props: Props) {
   const gewaehlt = sortiert.find((r) => r.playerId === wahl) ?? sortiert[0] ?? null;
   /** Bei geschlossenem Fenster gilt der Preis erst im Fenster; die Zahlen sind eine Schätzung von heute. */
   const heuteGeschaetzt = Boolean(vormerk?.regelAktiv && !vormerk.fensterZurMitteOffen && vorschau && !vorschau.canSell);
+  // SPIELERVERMITTLER: bei einer Zusage steht der Preis fest; die Vorschau rechnet nur den Normalpreis, also hier umstellen (Vertragsrest bleibt wie er ist).
+  const zusageGewaehlt = gewaehlt ? (vermittler?.zusagen ?? []).find((z) => z.activePlayerId === gewaehlt.activePlayerId) ?? null : null;
+  const zusagePreis = zusageGewaehlt?.preis ?? null;
+  const preisDelta = zusagePreis != null && vorschau?.salePrice != null ? zusagePreis - vorschau.salePrice : 0;
+  const anzeigePreis = zusagePreis ?? vorschau?.salePrice ?? null;
+  const anzeigeNetto = vorschau?.netProceeds != null ? vorschau.netProceeds + preisDelta : zusagePreis ?? vorschau?.salePrice ?? null;
+  const anzeigeGewinn = vorschau?.profit != null ? vorschau.profit + preisDelta : null;
+  const anzeigeFaktor = zusageGewaehlt?.faktor ?? vorschau?.saleFactor ?? null;
   const sortiertIds = useMemo(() => sortiert.map((r) => r.playerId), [sortiert]);
   useListenTasten({ ids: sortiertIds, gewaehlt: gewaehlt?.playerId ?? null, waehle: setWahl, profil: props.onProfil, aktiv: true });
 
@@ -177,6 +199,28 @@ export default function KaderAnsichten(props: Props) {
       if (aktion !== "lesen" && daten.success === false) setVorschauFehler(marktGrundText(daten.error) ?? "Vormerken hat nicht geklappt.");
     } catch {
       setVorschauFehler("Vormerken hat nicht geklappt.");
+    }
+  }
+
+  async function ladeVermittler(aktion: "lesen" | "buchen", activePlayerId?: string) {
+    try {
+      if (aktion === "buchen") setVermittlerBusy(true);
+      const { daten } = await postJson<VermittlerAntwort>(
+        "/api/transfermarkt/sell-vermittler",
+        schreibKontext(
+          { saveId: props.saveId, teamId, activePlayerId, aktion, source: props.source },
+          { teamId, controlMode: props.controlMode, roomContext: props.roomContext },
+        ),
+      );
+      setVermittler(daten);
+      if (aktion === "buchen") {
+        if (daten.success === false) setVorschauFehler(VERMITTLER_GRUND[daten.error ?? ""] ?? marktGrundText(daten.error) ?? "Der Spielervermittler hat nicht geklappt.");
+        else await ladeVormerkung("lesen");
+      }
+    } catch {
+      setVorschauFehler("Der Spielervermittler hat nicht geklappt.");
+    } finally {
+      setVermittlerBusy(false);
     }
   }
 
@@ -201,6 +245,12 @@ export default function KaderAnsichten(props: Props) {
     void ladeVormerkung("lesen");
     void ladeListe("lesen");
   }, [modus, props.saveId, teamId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Preisspanne des Vermittlers fuer den gewaehlten Spieler (nur Lesen).
+  useEffect(() => {
+    if (modus !== "verkauf" || props.source !== "sqlite" || !gewaehlt) return;
+    void ladeVermittler("lesen", gewaehlt.activePlayerId);
+  }, [modus, props.saveId, teamId, gewaehlt?.activePlayerId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Verkaufs-Vorschau (Trockenlauf) für den gewählten Spieler.
   useEffect(() => {
@@ -397,7 +447,7 @@ export default function KaderAnsichten(props: Props) {
                     <small>{vorschau.blockingReasons.map((b) => translateSellBlockingReason(b)).join(" · ")} Preise und Erlös erscheinen, sobald das Fenster offen ist.</small>
                   </div>
                 )}
-                {vormerk?.regelAktiv && !vormerk.fensterZurMitteOffen && vorschau && !vorschau.canSell && (() => {
+                {vormerk?.regelAktiv && !vormerk.fensterZurMitteOffen && vorschau && !vorschau.canSell && !zusageGewaehlt && (() => {
                   const vorgemerkt = (vormerk.vormerkungen ?? []).some((v) => v.activePlayerId === gewaehlt.activePlayerId);
                   return (
                     <div className="vorst" data-testid="tm-verkauf-vormerken" title={`${gewaehlt.name} bleibt im Kader und spielt weiter. Er geht erst zum nächsten Fenster (Saisonmitte${vormerk.mittelSpieltag ? ` nach Spieltag ${vormerk.mittelSpieltag}` : ""} oder Saisonende) und zu dem Wert, den er DANN hat, nicht zum heutigen. Der Rest seines Vertrags läuft bis dahin weiter. Bis dahin lässt sich das zurücknehmen.`}>
@@ -410,13 +460,26 @@ export default function KaderAnsichten(props: Props) {
                     </div>
                   );
                 })()}
+                {vermittler?.regelAktiv && vormerk?.regelAktiv && !vormerk.fensterZurMitteOffen && vorschau && !vorschau.canSell && (
+                  <VermittlerKasten
+                    name={gewaehlt.name}
+                    angebot={vermittler.angebot ?? null}
+                    zusage={(vermittler.zusagen ?? []).find((z) => z.activePlayerId === gewaehlt.activePlayerId) ?? null}
+                    anzahl={(vermittler.zusagen ?? []).length}
+                    max={vermittler.max ?? 3}
+                    verletzt={props.verletzt.has(gewaehlt.playerId)}
+                    darfVerwalten={props.darfVerwalten}
+                    busy={vermittlerBusy}
+                    onZusagen={() => void ladeVermittler("buchen", gewaehlt.activePlayerId)}
+                  />
+                )}
                 <div className="fw" data-testid="tm-verkauf-erloes">
                   <div className="z"><span>Marktwert</span><b className="t">{betragC(vorschau?.marketValueReference ?? gewaehlt.marketValue)}</b></div>
-                  <div className="z"><span>Verkaufsfaktor</span><b className="t">{vorschau?.saleFactor != null ? de(vorschau.saleFactor, 2) : "—"}</b></div>
-                  <div className="z"><span>{heuteGeschaetzt ? "Verkaufspreis · heute geschätzt" : "Verkaufspreis"}</span><b className="t">{betragC(vorschau?.salePrice ?? null)}</b></div>
+                  <div className="z"><span>Verkaufsfaktor</span><b className="t">{anzeigeFaktor != null ? de(anzeigeFaktor, 2) : "—"}</b></div>
+                  <div className="z"><span>{zusagePreis != null ? "Verkaufspreis · zugesagt" : heuteGeschaetzt ? "Verkaufspreis · heute geschätzt" : "Verkaufspreis"}</span><b className="t">{betragC(anzeigePreis)}</b></div>
                   {vorschau?.buyoutCost != null && vorschau.buyoutCost > 0 && <div className="z"><span title="Offener Vertrag, den der Verkäufer beim Verkauf auslöst">Ausstiegsklausel</span><b className="t minus">−{betragC(vorschau.buyoutCost).replace("−", "")}</b></div>}
-                  <div className="z sum"><span>{heuteGeschaetzt ? "Erlös · heute geschätzt" : "Erlös"}</span><b className="t">{betragC(vorschau?.netProceeds ?? vorschau?.salePrice ?? null)}</b></div>
-                  <div className="z"><span>gegen Kaufpreis</span><b className={`t ${(vorschau?.profit ?? 0) < 0 ? "minus" : "plus"}`}>{vorschau?.profit != null ? `${vorschau.profit >= 0 ? "+" : "−"}${de(Math.abs(vorschau.profit), 1)} C` : "—"}</b></div>
+                  <div className="z sum"><span>{zusagePreis != null ? "Erlös · zugesagt" : heuteGeschaetzt ? "Erlös · heute geschätzt" : "Erlös"}</span><b className="t">{betragC(anzeigeNetto)}</b></div>
+                  <div className="z"><span>gegen Kaufpreis</span><b className={`t ${(anzeigeGewinn ?? 0) < 0 ? "minus" : "plus"}`}>{anzeigeGewinn != null ? `${anzeigeGewinn >= 0 ? "+" : "−"}${de(Math.abs(anzeigeGewinn), 1)} C` : "—"}</b></div>
                   {vorschau?.abloese ? (
                     <div className="z richtpreis" title={vorschau.abloese.hover} data-testid="tm-verkauf-richtpreis">
                       <span>Richtpreis Ablöse<small>Anzeige</small></span>

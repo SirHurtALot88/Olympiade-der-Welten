@@ -18,6 +18,9 @@ Stempel `seasonState.transferMitte` (`lib/resolve/transfer-mitte.ts`, `transferM
 ## Oberfläche
 `app/foundation/transfermarkt-modern/KaderAnsichten.tsx` (Verkauf-Ansicht): ist kein Fenster offen, zeigt das Panel „Zum nächsten Fenster vormerken / Vormerkung zurücknehmen“ mit Warntext. Route `app/api/transfermarkt/sell-vormerken` (Aktionen `lesen`, `vormerken`, `zuruecknehmen`). Kauf: `TransfermarktModern.tsx`, Knopf „Zur Saisonmitte vormerken“ neben „Verhandeln“ (nur bei geschlossenem Fenster, Regel an, Mitte noch voraus), Route `app/api/transfermarkt/buy-vormerken`. Die Verkaufs-Einschätzung (Leistung, Einpassung über mehrere Saisons) baut ein eigener Thread.
 
+## Spielervermittler (19.12.)
+Garantierter Verkauf zu einem festen Preis am unteren Ende des Marktwerts, ausgeführt im nächsten Fenster: `docs/regeln/spielervermittler.md` (Stempel `spielervermittler`, Rückweg `OLY_SPIELERVERMITTLER=alt`).
+
 ## Noch nicht gebaut (Folgen)
 - Kauf vormerken für das Saisonstart-Fenster der Folgesaison (heute führt nur die Saisonmitte aus; Vormerkungen aus Vorsaisonen fallen still weg). Kauf-Vormerkung mit eigenen Konditionen (Laufzeit, Gehalt) statt Standard.
 - Angebote an andere Teams, KI-Teams werben Spieler ab, Gerüchte über das Jahr verteilt (Chris-Wünsche aus derselben Nachricht): eigene Themen.
