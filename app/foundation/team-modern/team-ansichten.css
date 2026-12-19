@@ -1103,3 +1103,48 @@
   font: 600 calc(1.12 * var(--tsu)) var(--bc-zahl);
   font-style: normal;
 }
+
+/* ---------- Transfers: Zugänge oben, Abgänge unten (Chris, 18.12.) ---------- */
+.tsv-teile {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tsv-teil {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tsv-teil + .tsv-teil {
+  border-top: 2px solid var(--bc-linie);
+}
+.tsv-teil-kopf {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(0.6 * var(--tsu));
+  padding: calc(0.4 * var(--tsu)) calc(0.9 * var(--tsu));
+  background: var(--bc-flaeche-2);
+}
+.tsv-teil-kopf h3 {
+  margin: 0;
+  font: 400 calc(1.1 * var(--tsu)) var(--schrift-haus);
+  letter-spacing: 0.06em;
+  color: var(--bc-creme);
+}
+.tsv-teil.zugang .tsv-teil-kopf h3 {
+  color: var(--bc-gut);
+}
+.tsv-teil.abgang .tsv-teil-kopf h3 {
+  color: var(--bc-warn);
+}
+.tsv-teil-summe {
+  margin-left: auto;
+  font-size: calc(0.85 * var(--tsu));
+  color: var(--bc-leise);
+}
+.tsv-teil > .tsv-leer {
+  margin: calc(0.8 * var(--tsu)) calc(0.9 * var(--tsu));
+}
