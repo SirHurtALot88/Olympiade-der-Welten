@@ -4854,6 +4854,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_VORMERKEN (19.12., lib/resolve/ki-vormerken.ts): Wechselliste der laufenden Saison. */
+  kiVormerken?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TRANSFER_IMMER (19.12., lib/resolve/transfer-immer.ts): Wechselliste der laufenden Saison. */
   transferImmer?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUFSTIEG_PLAYOFF (19.12., lib/resolve/aufstieg-playoff.ts): Wechselliste der laufenden Saison. */
@@ -4925,6 +4927,8 @@ export type SeasonState = {
     marktwertDamals: number | null;
     /** TRANSFER_IMMER (19.12.): im Budget reservierter Betrag (Preisschaetzung beim Vormerken, C); gebucht wird erst bei der Ausfuehrung. */
     reserviert?: number | null;
+    /** KI_VORMERKEN (19.12.): `"ki"` = vom KI-Team im Spieltagsabschluss vorgemerkt (lib/ai/ki-vormerken.ts); fehlt = Mensch. */
+    quelle?: "ki";
   }>;
   /**
    * VERLAENGERUNG VORMERKEN (19.12., lib/contracts/verlaengerung-vormerkung.ts, Stempel `transferImmer`): ein Vertrag, den ein Team verlaengern will, solange

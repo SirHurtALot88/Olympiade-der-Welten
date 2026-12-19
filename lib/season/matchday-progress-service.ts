@@ -1,3 +1,4 @@
+import { fuehreKiVormerkenAus } from "@/lib/ai/ki-vormerken";
 import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
 import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
 import { fuehreKiTransferlisteAus } from "@/lib/market/transferliste-ki-service";
@@ -538,6 +539,13 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // VORGEMERKTE KAEUFE (18.12., lib/market/kauf-vormerkung.ts): im Fenster zur Saisonmitte, nach den Verkaeufen (Kasse) und vor der KI.
   try {
     fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence });
+  } catch {
+    // Wie oben.
+  }
+  // KI VORMERKT (19.12., lib/ai/ki-vormerken.ts, Stempel `kiVormerken`): ist KEIN Kauffenster offen, merken die KI-Teams freie Wunschziele ihrer Merkliste
+  // in derselben Liste vor wie der Mensch (gedrosselt, nie beim Klick). Ausgefuehrt wird im naechsten Fenster. Ohne Regel ein No-Op.
+  try {
+    fuehreKiVormerkenAus({ saveId: save.saveId, persistence });
   } catch {
     // Wie oben.
   }
