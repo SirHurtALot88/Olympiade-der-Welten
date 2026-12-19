@@ -224,7 +224,7 @@ export default function OfficeModern({ gameState, teamId, onVorstandAktion, kann
                 <BcIcon name="x" /> Schließen
               </button>
             </header>
-            <div className="off-schublade__inhalt">
+            <div className={`off-schublade__inhalt${reiter === "gespraech" && vorstandGespraechNeuFuer(gameState) ? " off-schublade__inhalt--gespraech" : ""}`}>
               {reiter === "gespraech" ? (
                 vorstandGespraechNeuFuer(gameState) ? (
                   <VorstandGespraech m={m} gameState={gameState} onAktion={onVorstandAktion} kannSchreiben={schreiben} startBitte={startBitte} />

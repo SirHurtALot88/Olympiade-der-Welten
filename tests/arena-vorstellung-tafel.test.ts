@@ -205,6 +205,19 @@ describe("Gegner: exakt, roh + Slot-Bonus, ohne Tagesmodifikatoren; Formkarte ve
     expect(gegner.eigenInfo).toBeNull();
   });
 
+  it("Gegner-Karten (Chris 19.12.): erst sichtbar, wenn seine Einsatzliste steht; vorher verdeckt", () => {
+    // Fixture: alle Listen gesperrt -> der Gegner zeigt seinen Kartenblock (hier ohne gelegte Karte), Form/Moral bleiben verdeckt.
+    expect(tafel.teams[1]!.gegnerKarten).toEqual({ karten: [], kartenGebucht: expect.any(Boolean) });
+    expect(tafel.teams[0]!.gegnerKarten).toBeNull();
+    // Liste des Gegners noch offen -> nichts von seinen Karten.
+    const offen = structuredClone(gs);
+    const liste = offen.seasonState!.lineupDrafts!.find((d) => d.teamId === "b")!;
+    (liste as { status: string }).status = "draft";
+    const verdeckt = baueVorstellungsTafel({ gameState: offen, teamIds: ["a", "b"], ownTeamId: "a", disciplineId: "hockey", matchdayId: MD, art: "duell" });
+    expect(verdeckt.teams[1]!.gegnerKarten).toBeNull();
+    expect(verdeckt.teams[1]!.zellen.every((z) => z?.karte == null)).toBe(true);
+  });
+
   it("das eigene Team zeigt Form und Moral zusaetzlich, die Eignungszahl bleibt dieselbe Formel", () => {
     const eigen = tafel.teams[0]!.zellen[0]!;
     expect(eigen.form).not.toBeNull();
