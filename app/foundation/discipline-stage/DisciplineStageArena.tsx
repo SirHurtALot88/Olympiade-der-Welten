@@ -1053,11 +1053,14 @@ export default function DisciplineStageArena({
   // VORLADEN WAEHREND DES WARTENS (18.11., s. lib/foundation/battle-arena/arena-vorladen.ts): solange
   // der Vorlauf rechnet, holt der Browser schon das Host-Modul und die Arena-Dateien (Huelle, CSS, ~5 MB
   // Motor) -- vorher begann das Laden erst, wenn der Vorlauf fertig war.
+  // Seit 19.12. schon beim Betreten der Arena (echte Werte), nicht erst wenn der Spielstand das gebuchte Spiel kennt: Messung mit
+  // 3 MB/s: das Host-Modul und `battle-mode.engine.js` (2,5 MB) begannen erst, als die Aufstellung schon stand (10 s), und
+  // „Zur Arena“ wurde erst nach weiteren 4 s klickbar. Jetzt laufen sie parallel zu Spielstand und Aufstellung.
   useEffect(() => {
-    if (arenaVorlaufStatus !== "in_progress") return;
+    if (arenaVorlaufStatus !== "in_progress" && !(mode === "real" && !devMode)) return;
     void ladeBattleArenaHost().catch(() => undefined);
     vorladeArenaDateien();
-  }, [arenaVorlaufStatus]);
+  }, [arenaVorlaufStatus, mode, devMode]);
 
   const engineDiscipline = useMemo(
     () => preview?.disciplinePreviews.find((d) => d.disciplineId === disciplineId) ?? null,
@@ -2218,8 +2221,10 @@ export default function DisciplineStageArena({
   const preMatchdayReady = !arenaStartBlockedByLineups;
   // „VOR DEM ANPFIFF“ ENTFÄLLT (Chris 18.12.: „der Screen ist überflüssig“): ist die ganze Liga bereit, geht es nach der Abgabe
   // direkt in die Arena (dort steht sofort die Duell-Aufstellung, die Arena lädt dahinter). Die Tafel bleibt nur, wo sie etwas
-  // aufhält oder warnt: solange Teams noch nicht bereit sind (Warten auf die Liga) und vor dem Spieltag, der die Kaufphase schließt.
-  const preMatchdayNoetig = arenaStartBlockedByLineups || kaufphaseSchliesstMitDiesemSpieltag != null;
+  // aufhält: solange Teams noch nicht bereit sind (Warten auf die Liga). Die Ansage vor dem Spieltag, der die Kaufphase schließt, steht
+  // seit 19.12. als Marke in der Duell-Aufstellung (`kaufphasenAnsage`), nicht mehr auf einer eigenen Zwischenseite, die einen
+  // zweiten Klick brauchte (Chris: „musste teilweise zweimal auf den Arena-Button drücken“).
+  const preMatchdayNoetig = arenaStartBlockedByLineups;
   const showPreMatchday =
     mode === "real" &&
     !devMode &&
@@ -2616,30 +2621,6 @@ export default function DisciplineStageArena({
     [payload, teamRelationshipMap],
   );
 
-  // Bug bug-2026-08-04T15-59-37-826Z-2tlf67: "Bilder in Hovers/Team-Karte sollen
-  // schon geladen sein, waehrend die Diszi laeuft, damit der Drawer beim Oeffnen
-  // nicht nachlaedt". nativeTeams traegt exakt die Portraits/Logos der Teams, die
-  // in DIESER Disziplin antreten (≤32 Teams × Disziplin-Slotzahl) — dieselben URLs,
-  // die Drawer/Hover ohnehin ueber getPlayerPortraitBrowserUrl/getTeamLogoBrowserUrl
-  // anfordern wuerden. Kein zusaetzliches Datenvolumen, nur ein frueherer Zeitpunkt
-  // (Idle-Slot statt Klick-Zeitpunkt) — siehe prefetchDisciplineStageMedia.
-  useEffect(() => {
-    if (!saveId || !seasonId || !matchdayId || nativeTeams.length === 0) {
-      return;
-    }
-    const urls: (string | null | undefined)[] = [];
-    for (const team of nativeTeams) {
-      urls.push(team.logoUrl);
-      for (const player of team.players) {
-        urls.push(player?.portraitUrl);
-      }
-    }
-    prefetchDisciplineStageMedia({
-      sessionKey: `${saveId}:${matchdayId}:${disciplineId}`,
-      urls,
-    });
-  }, [saveId, seasonId, matchdayId, disciplineId, nativeTeams]);
-
   // Gefeldete Spieler je Team (aus dem Arena-Payload) — treibt im Drawer die
   // Team-Sektion „In dieser Disziplin", auch im Test/Vorschau-Modus, wo keine
   // lineupDrafts existieren. teamId kann null sein → überspringen.
@@ -2978,6 +2959,34 @@ export default function DisciplineStageArena({
   });
   // true = die alte Buehne (samt Pixel-Arena-Kasten) wird NICHT gezeigt.
   const battleModusArena = arenaFlaeche !== "buehne";
+
+  // Bug bug-2026-08-04T15-59-37-826Z-2tlf67: "Bilder in Hovers/Team-Karte sollen
+  // schon geladen sein, waehrend die Diszi laeuft, damit der Drawer beim Oeffnen
+  // nicht nachlaedt". nativeTeams traegt exakt die Portraits/Logos der Teams, die
+  // in DIESER Disziplin antreten (≤32 Teams × Disziplin-Slotzahl) — dieselben URLs,
+  // die Drawer/Hover ohnehin ueber getPlayerPortraitBrowserUrl/getTeamLogoBrowserUrl
+  // anfordern wuerden. Kein zusaetzliches Datenvolumen, nur ein frueherer Zeitpunkt
+  // (Idle-Slot statt Klick-Zeitpunkt) — siehe prefetchDisciplineStageMedia.
+  useEffect(() => {
+    // ARENA-START (19.12., Chris: „vor der Disziplin hängt es“): in der Battle Arena rendert die alte Bühne gar nicht
+    // (`DisciplineStageNativeArena` nur ohne `battleModusArena`); die Aufstellung zeigt nur die zwei Teams des Spiels. Der
+    // Vorab-Download aller Teams (bei 40 Teams ~190 Porträts + 40 Logos, ~7 MB) lief trotzdem gleichzeitig mit den
+    // Arena-Dateien und verlängerte das Laden (Messung mit 3 MB/s: Aufstellung 10,3 s statt ~5 s). Dort entfällt er.
+    if (battleModusArena || !saveId || !seasonId || !matchdayId || nativeTeams.length === 0) {
+      return;
+    }
+    const urls: (string | null | undefined)[] = [];
+    for (const team of nativeTeams) {
+      urls.push(team.logoUrl);
+      for (const player of team.players) {
+        urls.push(player?.portraitUrl);
+      }
+    }
+    prefetchDisciplineStageMedia({
+      sessionKey: `${saveId}:${matchdayId}:${disciplineId}`,
+      urls,
+    });
+  }, [saveId, seasonId, matchdayId, disciplineId, nativeTeams, battleModusArena]);
   const battleWertungsZeilen = useMemo(
     () => (battleModusArena && !battleArenaSpieltag ? findeEigeneWertungsZeilen({ preview, disciplineId, ownTeamId }) : null),
     [battleModusArena, battleArenaSpieltag, preview, disciplineId, ownTeamId],
