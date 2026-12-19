@@ -123,6 +123,7 @@ import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
 import { abloeseModellFuer } from "@/lib/resolve/abloese-modell";
 import { transferlisteRegelFuer } from "@/lib/resolve/transferliste-regel";
 import { kaeuferGebotFuer } from "@/lib/resolve/kaeufer-gebot";
+import { kaeuferVerfuegbarkeitFuer } from "@/lib/resolve/kaeufer-verfuegbarkeit";
 import { gehaltskurveFuer } from "@/lib/resolve/gehaltskurve";
 import { forderungAufschlagFuer } from "@/lib/resolve/forderung-aufschlag";
 import { verlaengerungLeistungFuer } from "@/lib/resolve/verlaengerung-leistung";
@@ -261,6 +262,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("abloeseModell", "abloeseModell", abloeseModellFuer(gs, md)),
     z("transferlisteRegel", "transferlisteRegel", transferlisteRegelFuer(gs, md)),
     z("kaeuferGebot", "kaeuferGebot", kaeuferGebotFuer(gs, md)),
+    z("kaeuferVerfuegbarkeit", "kaeuferVerfuegbarkeit", kaeuferVerfuegbarkeitFuer(gs, md)),
     z("gehaltskurve", "gehaltskurve", gehaltskurveFuer(gs, md)),
     z("forderungAufschlag", "forderungAufschlag", forderungAufschlagFuer(gs, md)),
     z("verlaengerungLeistung", "verlaengerungLeistung", verlaengerungLeistungFuer(gs, md)),
