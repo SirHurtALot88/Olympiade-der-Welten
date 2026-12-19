@@ -321,15 +321,20 @@ export async function syncArticleImages(prisma: PrismaClient, options: SyncOptio
     }
     matchedBy[job.matchedBy]++;
 
-    await prisma.article.update({
-      where: { id: job.articleId },
-      data: {
-        imageGuid: job.guid,
-        imageFile: fileName,
-        imageMatchedBy: job.matchedBy,
-        ...(upToDate ? {} : { imageFetchedAt: new Date() }),
-      },
-    });
+    // Nichts zu schreiben, wenn Bild und Eintrag schon stimmen: tausende unnötige Schreibzugriffe liefen sonst in die Sperre anderer Läufe
+    // (Socket timeout, Protokoll 19.12.2026: „Kartenbilder“ 2 Fehler in Folge).
+    if (upToDate && art.imageMatchedBy === job.matchedBy) return;
+    await mitWiederholung(() =>
+      prisma.article.update({
+        where: { id: job.articleId },
+        data: {
+          imageGuid: job.guid,
+          imageFile: fileName,
+          imageMatchedBy: job.matchedBy,
+          ...(upToDate ? {} : { imageFetchedAt: new Date() }),
+        },
+      })
+    );
   });
 
   const articlesWithImage = await prisma.article.count({ where: { imageFile: { not: null } } });
@@ -381,4 +386,17 @@ async function exists(p: string): Promise<boolean> {
 
 function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
+}
+
+/** Ein Schreibzugriff, der an einer Datenbanksperre scheitert (Socket timeout), wird nach kurzer Pause wiederholt. */
+async function mitWiederholung<T>(fn: () => Promise<T>, versuche = 4): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (i >= versuche || !/timeout|locked|busy/i.test(msg)) throw e;
+      await sleep(2000 * i);
+    }
+  }
 }

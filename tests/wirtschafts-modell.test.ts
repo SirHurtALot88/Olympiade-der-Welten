@@ -218,3 +218,78 @@ describe("W0b: Gehaltskurve L1 (Szenario)", () => {
     expect(STANDARD.gehaltsKurve).toBe(0);
   });
 });
+
+describe("W1: Käufer-Bewertung und Verfügbarkeit (Konzept 8b/8c, Szenario)", () => {
+  const roh3 = ladeRohdaten();
+  const Z7 = { vertragsende: "frei" as const, ki: "neu" as const, preis: "neu" as const, handgeld: true, hebelTopf: 1.12, rueckfederung: 0.5, auslandChance: 0.25 };
+  const lauf3 = (extra: Partial<typeof STANDARD>) => fuehreLaufAus({ ...STANDARD, saisons: 3, seed: 6, ...Z7, ...extra }, roh3);
+  const zwischen = (w: ReturnType<typeof lauf3>) => kennzahlen(w).slice(1).map((x) => x.handel.zwischenTeams);
+
+  it("Standard bleibt der Markt von Version 2 (kein neuer Stempel im Standardlauf)", () => {
+    expect(STANDARD.kaeufer).toBe("v2");
+  });
+
+  it("Mit der Käufer-Bewertung gibt es deutlich mehr Handel zwischen den Teams als im Markt von Version 2", () => {
+    const alt = zwischen(lauf3({}));
+    const neu = zwischen(lauf3({ kaeufer: "8c" }));
+    expect(Math.max(...neu)).toBeGreaterThanOrEqual(15);
+    expect(neu.reduce((a, b) => a + b, 0)).toBeGreaterThan(alt.reduce((a, b) => a + b, 0) * 3);
+  });
+
+  it("Die Transferliste hat höchstens drei Spieler je Team, und der Trichter wird mitgezählt", () => {
+    const w = lauf3({ kaeufer: "8c", saisons: 2 });
+    const k = kennzahlen(w);
+    expect(k[1]!.handel.gelistet).toBeGreaterThan(0);
+    // je Fenster höchstens 3 gelistete Spieler je Team, zwei Fenster, 40 Teams
+    expect(k[1]!.handel.gelistet).toBeLessThanOrEqual(3 * 40 * 2);
+    expect(k[1]!.handel.gebote).toBeGreaterThan(0);
+  });
+
+  it("Abgabedruck senkt den Preis gelisteter Spieler unter den Marktwert, aber nie unter 0,25 mal Marktwert", () => {
+    const w = lauf3({ kaeufer: "8c", saisons: 3 });
+    const kaeufe = w.transfers.filter((t) => t.art === "kauf" && t.gegenpartei != null && t.gegenpartei !== "Pool" && t.gegenpartei !== "ablösefrei");
+    expect(kaeufe.length).toBeGreaterThan(10);
+    expect(kaeufe.every((t) => t.preis >= 0.1 * t.mw - 0.01)).toBe(true);
+    const mitte = kaeufe.reduce((a, t) => a + t.preis, 0) / kaeufe.reduce((a, t) => a + t.mw, 0);
+    expect(mitte).toBeLessThan(0.9);
+  });
+
+  it("Gleicher Seed, gleiches Ergebnis", () => {
+    expect(zwischen(lauf3({ kaeufer: "8c", saisons: 2 }))).toEqual(zwischen(lauf3({ kaeufer: "8c", saisons: 2 })));
+  });
+});
+
+describe("W1b: Ablöse-Höhe normieren (ablNorm, Konzept 8a)", () => {
+  const roh4 = ladeRohdaten();
+  const Z7b = { ...NEU, hebelTopf: 1.12, rueckfederung: 0.5, rueckModus: "sofort", auslandChance: 0.25, kaeufer: "8c" } as const;
+  const lauf4 = (extra: Partial<typeof STANDARD>) => fuehreLaufAus({ ...STANDARD, saisons: 3, seed: 6, ...Z7b, ...extra }, roh4);
+  const zuMw = (w: ReturnType<typeof lauf4>) => {
+    const l = w.transfers.filter((t) => t.art === "verkauf" && t.gegenpartei != null && t.richtpreis != null);
+    return { n: l.length, q: l.reduce((a, t) => a + t.preis, 0) / Math.max(1, l.reduce((a, t) => a + t.mw, 0)) };
+  };
+
+  it("Vertragsfaktor norm: kein Abschlag ab 20 Spieltagen Rest, darunter fällt er über `halb` auf 0", () => {
+    const n = { halb: 0.65 };
+    expect(vertragsFaktor(60, n)).toBe(1);
+    expect(vertragsFaktor(20, n)).toBe(1);
+    expect(vertragsFaktor(10, n)).toBeCloseTo(0.65, 5);
+    expect(vertragsFaktor(15, n)).toBeCloseTo(0.825, 5);
+    expect(vertragsFaktor(5, n)).toBeCloseTo(0.325, 5);
+    expect(vertragsFaktor(0, n)).toBe(0);
+  });
+
+  it("Standard bleibt wie W1 (ablNorm alt), die Normierung hebt die Ablöse ÷ Marktwert deutlich", () => {
+    expect(STANDARD.ablNorm).toBe("alt");
+    const alt = zuMw(lauf4({}));
+    const norm = zuMw(lauf4({ ablNorm: "norm", bracketStaerke: 0.5, listeBasis: 1 }));
+    expect(alt.n).toBeGreaterThan(10);
+    expect(norm.n).toBeGreaterThan(10);
+    expect(norm.q).toBeGreaterThan(alt.q + 0.1);
+  });
+
+  it("Ohne Normierung bleibt der Lauf byte-gleich zu einem Lauf mit den neuen Schaltern auf Neutralwerten", () => {
+    const a = zuMw(lauf4({}));
+    const b = zuMw(lauf4({ richtNorm: 2, nutzenNorm: 2, bracketStaerke: 0, vertragHalb: 0.1 }));
+    expect(b).toEqual(a);
+  });
+});

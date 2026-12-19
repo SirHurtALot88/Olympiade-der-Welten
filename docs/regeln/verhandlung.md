@@ -22,5 +22,6 @@ Nur Gerüst, **keine Spielwirkung**; nichts im Spiel ändert sich.
 ## Scheiben
 
 - **P1a Ablöse-Modell als Anzeige** (19.12.): `docs/regeln/abloese-modell.md`, Unterstempel `abloeseModell`, Rückweg `OLY_ABLOESE_MODELL=alt`.
+- **TL1 Transferliste und Spalte Schnäppchen** (19.12.): `docs/regeln/transferliste.md`, Unterstempel `transferlisteRegel`, Rückweg `OLY_TRANSFERLISTE=alt`.
 - **KB1a Käufer-Bewertung der KI-Teams** (19.12.): `docs/regeln/kaeufer-gebot.md`, Unterstempel `kaeuferGebot` (Standard alt), Rückweg `OLY_KAEUFER_GEBOT=alt`.
 - **KB1b Verfügbarkeit, Ersatz-Deckel, Gelegenheitskauf, Abgabedruck** (19.12.): `docs/regeln/kaeufer-gebot.md` (Teil KB1b), Unterstempel `kaeuferVerfuegbarkeit` (Standard alt), Rückweg `OLY_KAEUFER_VERFUEGBARKEIT=alt`.
