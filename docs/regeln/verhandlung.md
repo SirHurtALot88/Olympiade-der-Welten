@@ -25,3 +25,4 @@ Nur Gerüst, **keine Spielwirkung**; nichts im Spiel ändert sich.
 - **TL1 Transferliste und Spalte Schnäppchen** (19.12.): `docs/regeln/transferliste.md`, Unterstempel `transferlisteRegel`, Rückweg `OLY_TRANSFERLISTE=alt`.
 - **KB1a Käufer-Bewertung der KI-Teams** (19.12.): `docs/regeln/kaeufer-gebot.md`, Unterstempel `kaeuferGebot` (Standard alt), Rückweg `OLY_KAEUFER_GEBOT=alt`.
 - **R1a Vereinsruf und Spieler-Anspruch** (nur Anzeige, Unterstempel `reputationRegel`, `OLY_REPUTATION`): `docs/regeln/reputation.md`.
+- **V4 Forderungs-Aufschläge und L2 Leistung bei Verlängerung** (19.12.): `docs/regeln/forderung-aufschlag.md`, Unterstempel `forderungAufschlag` (`OLY_FORDERUNG_AUFSCHLAG`) und `verlaengerungLeistung` (`OLY_VERLAENGERUNG_LEISTUNG`), Standard alt.
