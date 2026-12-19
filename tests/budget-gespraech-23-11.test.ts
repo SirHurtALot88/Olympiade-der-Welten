@@ -75,8 +75,9 @@ describe("Toepfe und Quote ab Saison 1", () => {
     expect(resolveVorstandFreigabe(fixture({ stempel: "alt" }), "H-2").anteil).toBe(1);
   });
 
-  it("Startvertrauen = Identitaet: 7,4 -> 90 %, 2,4 -> 70 % (in Saison 1 mindestens 80 %), 9 -> 100 %", () => {
+  it("Startvertrauen = Identitaet (Rueckweg START_VERTRAUEN=alt): 7,4 -> 90 %, 2,4 -> 70 % (in Saison 1 mindestens 80 %), 9 -> 100 %", () => {
     const gs = fixture();
+    gs.seasonState.startVertrauen = { seasonId: "season-1", wechsel: [{ ab: null, format: "alt" }] };
     expect(startVertrauenAusIdentitaet(gs, "H-1")).toBe(7.4);
     expect(resolveVorstandFreigabe(gs, "H-1").anteil).toBe(0.9);
     // Saison 1: Untergrenze 80 % (Messlauf A riss das Abbruchkriterium); ab Saison 2 gilt die 70 %-Stufe.

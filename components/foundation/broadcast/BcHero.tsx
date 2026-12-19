@@ -43,7 +43,7 @@ export function BcHero({
           {untertitel ? <div className="bc-hero__sub">{untertitel}</div> : null}
         </div>
       </div>
-      <div className="bc-hero__mitte" role="tablist">
+      <div className="bc-hero__mitte" role={mitte ? "tablist" : undefined}>
         {mitte}
       </div>
       <div className="bc-hero__rechts">{rechts}</div>

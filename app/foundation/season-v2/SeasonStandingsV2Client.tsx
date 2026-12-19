@@ -101,6 +101,12 @@ export type SeasonV2StandingsRow = {
    * erscheint dann in der Daten-Tabelle gar nicht erst.
    */
   verhaeltnis?: number | null;
+  /**
+   * SEITENSTAND DER SAISON (19.12.): Summe der eigenen und der gegnerischen Ergebnisse aller gebuchten Disziplinen
+   * („11:10“), `erzielt - kassiert = verhaeltnis`. `null`, wenn ein Spieltag ohne gespeicherte Seitenstaende dabei ist.
+   */
+  erzielt?: number | null;
+  kassiert?: number | null;
   pps: number | null;
   pow: number | null;
   spe: number | null;
@@ -276,6 +282,8 @@ export type SeasonStandingsV2ClientProps = {
    * deshalb in den Zweig „Saison läuft" (Befund B5).
    */
   isSeasonEnded?: boolean;
+  /** Regel `aufstiegPlayoff` = "neu": der Saisonstand markiert die Playoff-Plätze (2 fest, 2 Playoff je Liga). */
+  aufstiegPlayoff?: boolean;
   seasonOptions: SeasonV2Option[];
   selectedTeamSummary: SeasonV2TeamSummary | null;
   leaderTeam: SeasonV2StandingsRow | null;

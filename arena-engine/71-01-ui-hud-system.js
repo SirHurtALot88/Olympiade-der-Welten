@@ -973,6 +973,9 @@
       const p=done?1:(buehneQueue.length?kl01(buehneZeiger/buehneQueue.length):0);
       basis.fortschritt=p;
       { const bs=buehneStand(); basis.seiten=bs&&Number.isFinite(bs.a)&&Number.isFinite(bs.b)?[bs.a,bs.b]:null; }
+      // <hash-aus> Nachbesserung S2 (18.12.): Lesestand der Doppelbuehne fuer das Kopfband (46-07 showcaseHudBlock, dieselbe Quelle wie Kopf und Buchung); reine Anzeige
+      if(art.showcase&&typeof showcaseHudBlock==="function"){ const sh=showcaseHudBlock(); if(sh)basis.showcase=sh; }
+      // </hash-aus>
       // DIE SCHICHT (29.11.): Fortschritt = Schichtzeit, Wertungsmodus und Duelle (Slot gegen Slot) im Mass der Buchung (ghSchichtStand).
       // Die Tragenote (`u.summe`) steht erst am Ende: bis dahin Fortschritt 0 und Art "stand" (das HUD zeigt die Erwartung), kein Spoiler.
       const schicht=!!(art.heben&&SANDSACK_PAR_SZENE);

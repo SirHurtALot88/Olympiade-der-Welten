@@ -3,6 +3,7 @@ import { isFiniteNumber } from "@/lib/foundation/foundation-number-utils";
 import { leseSaisonSchnappschuesse } from "@/lib/persistence/foundation-season-history-projection";
 import { tabellenRegel } from "@/lib/foundation/historie-modern";
 import { buildHistoricalLeagueTierLookup, getLeagueLevel, toLeagueSpanningPosition } from "@/lib/season/league-history";
+import { ligaGroesseFuer } from "@/lib/season/league-split";
 import { buildAllTimeTableFromSnapshots, resolveSeasonSnapshotTeamRecords } from "@/lib/season/season-snapshot-helpers";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
 
@@ -327,7 +328,7 @@ export function buildAllTimeTableModel(input: BuildAllTimeTableModelInput): AllT
     // Plaetze ueber BEIDE Ligen (Liga 2 ab 17; ohne bekannte Liga der liga-lokale Rang). Daraus kommen die Medaillen
     // UND Ø/Bester Platz: Platz 1 der Liga 2 ist „Meister Liga 2" und zaehlt als Aufstieg, nicht als Titel (Chris 18.11.).
     const positionen = seasons
-      .map((season) => toLeagueSpanningPosition(season.rank, season.leagueTier ?? null))
+      .map((season) => toLeagueSpanningPosition(season.rank, season.leagueTier ?? null, ligaGroesseFuer(gameState)))
       .filter(isFiniteNumber);
     const medals: AllTimeTableMedals = {
       gold: positionen.filter((wert) => wert === 1).length,
@@ -356,7 +357,7 @@ export function buildAllTimeTableModel(input: BuildAllTimeTableModelInput): AllT
         if (folge > liga) relegations += 1;
         return;
       }
-      const regel = tabellenRegel(liga, season.rank);
+      const regel = tabellenRegel(liga, season.rank, ligaGroesseFuer(gameState));
       if (regel.aufstieg) promotions += 1;
       if (regel.abstieg) relegations += 1;
     });

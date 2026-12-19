@@ -1,0 +1,101 @@
+{
+ "s_sandsack": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a heavy stage counterweight sandbag, a fat burlap sack stuffed with sand, tied shut at the top with a thick rope knot and a short piece of hanging rope above it, stained patched grey brown cloth, seen diagonally from a corner, hanging in the air, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 18701,
+  "zweck": "Showcase S3 Sandsack: grosser Buehnen-Sandsack an einem Seil, haengt ueber dem Act, ca. 1 m hoch",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-18T17:32:13Z",
+  "gen_vorher": 1283.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1282.032,
+  "dateien": [
+   "s_sandsack.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "s_tomate": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one single overripe squashed rotten red tomato with a few dark spots and a green stem, small, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 18702,
+  "zweck": "Showcase S3 Wurfbild: faule Tomate, ca. 0,3 m",
+  "gen": [
+   32,
+   32
+  ],
+  "datum": "2026-12-18T17:32:42Z",
+  "gen_vorher": 1282.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1281.032,
+  "dateien": [
+   "s_tomate.png"
+  ],
+  "groesse": [
+   32,
+   32
+  ]
+ },
+ "s_unterhose": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one single crumpled pair of old grey underpants with a frayed waistband, thrown through the air, small, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 18703,
+  "zweck": "Showcase S3 Wurfbild: geworfene Unterhose, ca. 0,4 m",
+  "gen": [
+   48,
+   32
+  ],
+  "datum": "2026-12-18T17:32:56Z",
+  "gen_vorher": 1281.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1280.032,
+  "dateien": [
+   "s_unterhose.png"
+  ],
+  "groesse": [
+   48,
+   32
+  ]
+ }
+}

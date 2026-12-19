@@ -279,8 +279,8 @@
       for(let m=2;m*50/4<=hMax+0.01;m+=2){ const y=yB-(m/ZF_ISO_HM)/hMax*hPx; if(y<yT)break;
         ctx.strokeStyle="rgba(240,235,220,.22)"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(bx0,y); ctx.lineTo(bx1,y); ctx.stroke();
         if(m+2>hMax*ZF_ISO_HM)ctx.fillStyle="#97a1b3",ctx.fillText("+"+m+" m",bx0-17,y+3); }
-      ctx.setLineDash([]); ctx.fillStyle="#cfd6e4"; ctx.font="800 9px "+ZF_SCHRIFT; ctx.fillText("HÖHENPROFIL · alle Läufer",bx0+6,yT-1);
-      zfRProfilBeschriftung(bandX,profY,yT);
+      ctx.setLineDash([]); ctx.fillStyle="#cfd6e4"; ctx.font="800 9px "+ZF_SCHRIFT; ctx.fillText(zfProfilModus==="zu"?"HÖHENPROFIL · eingeklappt":"HÖHENPROFIL · alle Läufer",bx0+6,yT-1);
+      if(zfProfilModus!=="zu")zfRProfilBeschriftung(bandX,profY,yT);
     }
     // Belag (61-11, Streckentyp Kopfstein/Dirt): farbiges Band am Fuss des Streifens, damit die gerechnete Wirkung auch im Profil steht
     for(const bz of (A.belag||[])){

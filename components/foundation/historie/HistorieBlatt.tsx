@@ -100,6 +100,7 @@ export default function HistorieBlatt({
               breite={580}
               hoehe={210}
               saisonLabels={labels}
+              ligaGroesse={verlauf.saisons.at(-1)?.ligaGroesse}
             />
           </div>
           <div className="ab">

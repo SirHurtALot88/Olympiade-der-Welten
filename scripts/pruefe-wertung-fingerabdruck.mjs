@@ -272,6 +272,9 @@ try {
     // Jede geschuetzte Gruppe einer AELTEREN Regel (Torwart-alt, Puste-alt, Defense-alt, Rollen-alt, Ein-Mass-alt, Wertungsmodus-anders)
     // stammt aus der Zeit vor dem 30.11. und rechnet deshalb mit der alten Spielzeit -- so treffen ihre Zeilen weiter die frueheren Werte.
     const sz = (f) => { try { if (A.spielzeit) A.spielzeit("alt"); return f(); } finally { if (A.spielzeit) A.spielzeit(null); } };
+    // SHOWCASE DOPPELBUEHNE (S2, 18.12., lib/resolve/showcase-regel.ts): GESAMT rechnet Showcase in der Doppelbuehne (Motor-Vorgabe). Jede geschuetzte Gruppe einer AELTEREN Regel (BUEHNE-INHALT-ALT, DAUER-ALT,
+    // WERTUNGSMODUS-ANDERS/-HEUTE) stammt aus der Zeit vor dem 18.12. und rechnet ihre Showcase-Zeilen deshalb mit der alten Talentshow (Messhebel showcaseRegel("alt")): diese Gruppen bleiben bit-gleich.
+    const scAlt = (f) => { try { if (A.showcaseRegel) A.showcaseRegel("alt"); return f(); } finally { if (A.showcaseRegel) A.showcaseRegel(null); } };
     for (const d of DISZIPLINEN) for (const s of SAATEN) probe(`spiele ${d} ${s}`, () => A.spiele(d, s));
     for (const d of ["tdm", "mini-dm", "battlefield"]) probe(`disziplinProbe ${d}`, () => A.disziplinProbe(d, { n: 6 }));
     for (const s of SAATEN) probe(`spieleArenaDomination ${s}`, () => A.spieleArenaDomination("battlefield", s, { jeSeite: 4 }));
@@ -445,12 +448,12 @@ try {
     const wmAnders = [], wmHeute = [];
     if (A.wertungsModus) {
       for (const d of WM_BEIDE) for (const s of SAATEN) {
-        try { A.wertungsModus("anders"); A.dauerBloecke("alt"); wmAnders.push([`${d}/modus-anders ${s}`, sz(() => wmEinstieg(d)(d, s))]); }
+        try { A.wertungsModus("anders"); A.dauerBloecke("alt"); wmAnders.push([`${d}/modus-anders ${s}`, sz(() => (d === "showcase" ? scAlt : (g) => g())(() => wmEinstieg(d)(d, s)))]); }
         catch (e) { wmAnders.push([`${d}/modus-anders ${s}`, "FEHLER " + String(e)]); }
         finally { A.wertungsModus(null); A.dauerBloecke(DAUER_FEST); }
       }
       for (const d of ["showcase", "eiskunstlauf", "wettessen", "i-spy", "spurt", "climbing"]) for (const s of SAATEN) {
-        try { A.dauerBloecke("alt"); wmHeute.push([`${d}/modus-heute ${s}`, wmEinstieg(d)(d, s)]); }
+        try { A.dauerBloecke("alt"); wmHeute.push([`${d}/modus-heute ${s}`, (d === "showcase" ? scAlt : (g) => g())(() => wmEinstieg(d)(d, s))]); }
         catch (e) { wmHeute.push([`${d}/modus-heute ${s}`, "FEHLER " + String(e)]); }
         finally { A.dauerBloecke(DAUER_FEST); }
       }
@@ -603,7 +606,7 @@ try {
         ...["showcase", "wettessen"].map((d) => [`${d}/modus-heute`, (s) => A.spieleBuehneAuftritt(d, s)]),
       ];
       for (const [name, f] of zeilen) for (const s of SAATEN) {
-        try { A.buehneInhalt("alt"); inhaltAlt.push([`${name}/inhalt-alt ${s}`, f(s)]); }
+        try { A.buehneInhalt("alt"); inhaltAlt.push([`${name}/inhalt-alt ${s}`, name.includes("showcase") ? scAlt(() => f(s)) : f(s)]); }
         catch (e) { inhaltAlt.push([`${name}/inhalt-alt ${s}`, "FEHLER " + String(e)]); }
         finally { A.buehneInhalt(null); }
       }
@@ -637,7 +640,7 @@ try {
         ...["showcase", "eiskunstlauf"].map((d) => [`spieleBuehneAuftritt ${d}`, (s) => A.spieleBuehneAuftritt(d, s)]),
       ];
       for (const [name, f] of zeilen) for (const s of SAATEN) {
-        try { A.dauerBloecke("alt"); dauerAlt.push([`${name}/dauer-alt ${s}`, f(s)]); }
+        try { A.dauerBloecke("alt"); dauerAlt.push([`${name}/dauer-alt ${s}`, name.includes("showcase") ? scAlt(() => f(s)) : f(s)]); }
         catch (e) { dauerAlt.push([`${name}/dauer-alt ${s}`, "FEHLER " + String(e)]); }
         finally { A.dauerBloecke(DAUER_FEST); }
       }
@@ -709,6 +712,25 @@ try {
       catch (e) { tdmSerieAlt.push(["disziplinProbe tdm/serie-alt", "FEHLER " + String(e)]); }
       finally { A.tdmFormat(null); }
     }
+    // SHOWCASE DOPPELBUEHNE (S2, 18.12.): die neue Regel (Motor-Vorgabe, `spiele showcase` steht in GESAMT) mit dem gebuchten Seitenstand der Publikum-Gunst und im Wertungsmodus "Solo-Duelle" (gewonnene Runden)
+    // als `SHOWCASE-DOPPEL`; die alte Talentshow (Rueckweg OLY_SHOWCASE=alt, Messhebel showcaseRegel("alt")) als `SHOWCASE-ALT`, beide AUSSERHALB von GESAMT. Jede `spiele showcase/alt`-Zeile muss den Wert
+    // treffen, den `spiele showcase` in GESAMT vor S2 hatte (bit-gleich zum Motor von vorher).
+    const showcaseDoppel = [], showcaseAlt = [];
+    if (A.showcaseRegel) {
+      for (const s of SAATEN) {
+        try { showcaseDoppel.push([`spieleBuehneAuftritt showcase/doppel ${s}`, A.spieleBuehneAuftritt("showcase", s)]); }
+        catch (e) { showcaseDoppel.push([`spieleBuehneAuftritt showcase/doppel ${s}`, "FEHLER " + String(e)]); }
+        try { A.wertungsModus("anders"); showcaseDoppel.push([`showcase/doppel/modus-anders ${s}`, A.spieleBuehneAuftritt("showcase", s)]); }
+        catch (e) { showcaseDoppel.push([`showcase/doppel/modus-anders ${s}`, "FEHLER " + String(e)]); }
+        finally { A.wertungsModus(null); }
+      }
+      for (const s of SAATEN) {
+        try { showcaseAlt.push([`spiele showcase/alt ${s}`, scAlt(() => A.spiele("showcase", s))]); }
+        catch (e) { showcaseAlt.push([`spiele showcase/alt ${s}`, "FEHLER " + String(e)]); }
+        try { showcaseAlt.push([`spieleBuehneAuftritt showcase/alt ${s}`, scAlt(() => A.spieleBuehneAuftritt("showcase", s))]); }
+        catch (e) { showcaseAlt.push([`spieleBuehneAuftritt showcase/alt ${s}`, "FEHLER " + String(e)]); }
+      }
+    }
     // GAST-RUECKFALL SYMMETRISCH (07.12., lib/resolve/gast-rueckfall.ts, Rueckweg OLY_GAST_RUECKFALL=alt): ohne Aufstellung nimmt die
     // Gastseite jetzt ihre besten n wie die Heimseite. GESAMT rechnet mit der neuen Regel (Motor-Vorgabe); die alte Regel (Gast = erste n
     // im Array) steht hier als `GAST-RUECKFALL-ALT` AUSSERHALB von GESAMT. Jede Zeile muss den Wert treffen, den dieselbe Zeile ohne
@@ -727,7 +749,7 @@ try {
       });
       if (A.spieleTdmGefecht) for (const s of SAATEN) ga(`spieleTdmGefecht ${s}`, () => A.spieleTdmGefecht("tdm", s), true);
     }
-    return { gastAlt, dauerNeu, gauntletNeu2, tdmEinzel, tdmSerieMax5, tdmSerieAlt, spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, miniDmFfaEinzel, torwartAlt, pusteAlt, defenseAlt, rangAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, streckeDicht, kontaktNeu, zeitfahrenTyp, rundfahrt, kursAlt, kursLang, inhaltAlt, routeKurz };
+    return { showcaseDoppel, showcaseAlt, gastAlt, dauerNeu, gauntletNeu2, tdmEinzel, tdmSerieMax5, tdmSerieAlt, spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, miniDmFfaEinzel, torwartAlt, pusteAlt, defenseAlt, rangAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, streckeDicht, kontaktNeu, zeitfahrenTyp, rundfahrt, kursAlt, kursLang, inhaltAlt, routeKurz };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG, DAUER_FEST });
 
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
@@ -772,6 +794,10 @@ try {
   if (ergebnis.tdmEinzel?.length) console.log(`TDM-EINZEL ${h(ergebnis.tdmEinzel)} (${ergebnis.tdmEinzel.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.tdmSerieMax5 || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.tdmSerieMax5?.length) console.log(`TDM-SERIE-MAX5 ${h(ergebnis.tdmSerieMax5)} (${ergebnis.tdmSerieMax5.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.showcaseDoppel || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.showcaseDoppel?.length) console.log(`SHOWCASE-DOPPEL ${h(ergebnis.showcaseDoppel)} (${ergebnis.showcaseDoppel.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.showcaseAlt || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.showcaseAlt?.length) console.log(`SHOWCASE-ALT ${h(ergebnis.showcaseAlt)} (${ergebnis.showcaseAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.tdmSerieAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.tdmSerieAlt?.length) console.log(`TDM-SERIE-ALT ${h(ergebnis.tdmSerieAlt)} (${ergebnis.tdmSerieAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.tdmGefechtAlt || []) console.log(`${h(wert)}  ${name}`);

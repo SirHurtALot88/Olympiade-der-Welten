@@ -40,6 +40,57 @@ export function summiereSaisonVerhaeltnis(
   return gefunden ? summe : null;
 }
 
+/**
+ * SEITENSTAND DER SAISON (19.12., Chris: „das 9:7 taucht gar nicht auf“): die Summe der Ergebnisse, die in den
+ * Disziplinen gezeigt wurden, je Team `fuer:gegen`. Dieselben gebuchten Zeilen wie `summiereSaisonVerhaeltnis`, also
+ * gilt fuer jede vollstaendige Zeile `fuer - gegen = verhaeltnis` und die Diff im Saisonstand IST die Differenz dieser
+ * beiden Zahlen. Quelle je Zeile:
+ *   - Duell: `ergebnisNormiert` = [eigen, gegner] (Skala E1; dort ist `eigen - gegner = verhaeltnis` garantiert),
+ *   - Vierergruppe: `miniDmPod.wert` fuer das Team, dagegen der Gruppenmittelwert (`wert - verhaeltnis`).
+ * Eine Zeile mit `verhaeltnis`, aber ohne eines von beiden (sehr alter Spielstand), macht das Team `vollstaendig: false`;
+ * die Anzeige zeigt dann nur die Diff, nie eine erfundene Summe.
+ * `null` unter denselben Bedingungen wie `summiereSaisonVerhaeltnis`.
+ */
+export type SaisonSeitenstand = { fuer: number; gegen: number; vollstaendig: boolean };
+
+export function summiereSaisonSeitenstand(
+  gameState: Pick<GameState, "seasonState">,
+  seasonId: string,
+  options: { zusaetzlicheMatchdayResultId?: string | null } = {},
+): Map<string, SaisonSeitenstand> | null {
+  const gewerteteIds = new Set(
+    (gameState.seasonState.matchdayResults ?? [])
+      .filter(
+        (result) =>
+          result.seasonId === seasonId &&
+          (result.status === "preview_applied" || result.id === options.zusaetzlicheMatchdayResultId),
+      )
+      .map((result) => result.id),
+  );
+  if (gewerteteIds.size === 0) return null;
+  const summe = new Map<string, SaisonSeitenstand>();
+  let gefunden = false;
+  for (const row of gameState.seasonState.disciplineResults ?? []) {
+    if (!gewerteteIds.has(row.matchdayResultId)) continue;
+    if (typeof row.verhaeltnis !== "number" || !Number.isFinite(row.verhaeltnis)) continue;
+    gefunden = true;
+    const bisher = summe.get(row.teamId) ?? { fuer: 0, gegen: 0, vollstaendig: true };
+    const norm = row.ergebnisNormiert;
+    const podWert = row.miniDmPod?.wert;
+    if (Array.isArray(norm) && Number.isFinite(norm[0]) && Number.isFinite(norm[1])) {
+      bisher.fuer += norm[0];
+      bisher.gegen += norm[1];
+    } else if (typeof podWert === "number" && Number.isFinite(podWert)) {
+      bisher.fuer += podWert;
+      bisher.gegen += podWert - row.verhaeltnis;
+    } else {
+      bisher.vollstaendig = false;
+    }
+    summe.set(row.teamId, bisher);
+  }
+  return gefunden ? summe : null;
+}
+
 /** disciplineId → Bereich (POW/SPE/MEN/SOC), einmal aus `SEASON_DISCIPLINE_AREA_GROUPS` gebaut. */
 const AREA_BY_DISCIPLINE_ID = new Map<string, SeasonDisciplineAreaId>(
   SEASON_DISCIPLINE_AREA_GROUPS.flatMap((group) => group.keys.map((key) => [key, group.id] as const)),

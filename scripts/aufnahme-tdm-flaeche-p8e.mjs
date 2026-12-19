@@ -12,7 +12,7 @@ const args = process.argv.slice(2);
 const flag = (n, d) => { const a = args.find((x) => x.startsWith("--" + n + "=")); return a ? a.slice(n.length + 3) : d; };
 const [OUT, PRAEFIX] = args.filter((a) => !a.startsWith("--"));
 if (!OUT || !PRAEFIX) throw new Error("Ordner und Praefix noetig");
-const PORT = process.env.AV_HTTP_PORT || "8777", FAM = process.env.AV_FAMILIE, ALT = process.env.AV_FLAECHE === "alt", TB_ALT = process.env.AV_TEXTBLASEN === "alt", SCHWEBE = Number(process.env.AV_SCHWEBE || 0);   // AV_TEXTBLASEN=alt: Schwebetexte wie vor T1; AV_SCHWEBE=n: erst ab n gleichzeitigen Schwebetexten aufnehmen (Gedraenge-Moment)
+const PORT = process.env.AV_HTTP_PORT || "8777", FAM = process.env.AV_FAMILIE, ALT = process.env.AV_FLAECHE === "alt", TB_ALT = process.env.AV_TEXTBLASEN === "alt", SCHWEBE = Number(process.env.AV_SCHWEBE || 0), KNAEUEL_ALT = process.env.AV_KNAEUEL === "alt";   // AV_KNAEUEL=alt rechnet den Stand von P8e (ohne Rollen-Abstaende, P8f);   // AV_TEXTBLASEN=alt: Schwebetexte wie vor T1; AV_SCHWEBE=n: erst ab n gleichzeitigen Schwebetexten aufnehmen (Gedraenge-Moment)
 const TAKTE = flag("takte", "12,30").split(",").map(Number), REGIE = flag("regie", ""), BREITE = Number(flag("breite", "1920"));   // --regie=20,45: an diesen Takten die Regie-Nahaufnahme statt der Totale
 mkdirSync(OUT, { recursive: true });
 const fest = ["/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell", "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome"].find(existsSync);
@@ -24,7 +24,7 @@ try {
   await page.goto(`http://localhost:${PORT}/mockups/battle-mode.html#t2`, { waitUntil: "load" });
   await page.waitForFunction(() => window.__arena && window.__arena.setDisc && window.__arena.tdmFlaeche, null, { timeout: 60000 });
   const fam = FAM != null ? JSON.parse(readFileSync("data/generated/kaderfamilie-live-save.json", "utf8")).varianten[Number(FAM)] : null;
-  await page.evaluate(({ fam, alt, tbAlt }) => { const a = window.__arena; a.setDisc("tdm"); a.arenaKern("neu"); a.tdmFormat("respawn"); if (alt) a.tdmFlaeche("alt"); if (tbAlt) a.tdmTextblasen("alt"); if (fam) a.kaderSetzen({ heim: fam.heim.slice(0, 6), gast: fam.gast.slice(0, 6) }); }, { fam, alt: ALT, tbAlt: TB_ALT });
+  await page.evaluate(({ fam, alt, tbAlt, knAlt }) => { const a = window.__arena; a.setDisc("tdm"); a.arenaKern("neu"); a.tdmFormat("respawn"); if (alt) a.tdmFlaeche("alt"); if (tbAlt) a.tdmTextblasen("alt"); if (knAlt && a.tdmKnaeuel) a.tdmKnaeuel("alt"); if (fam) a.kaderSetzen({ heim: fam.heim.slice(0, 6), gast: fam.gast.slice(0, 6) }); }, { fam, alt: ALT, tbAlt: TB_ALT, knAlt: KNAEUEL_ALT });
   await page.waitForTimeout(1200);
   await page.getByText(/^Arena$/).first().click();
   await page.waitForTimeout(2500);

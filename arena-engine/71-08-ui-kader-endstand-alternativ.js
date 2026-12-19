@@ -440,6 +440,9 @@
         // Sieg ohnehin nie etwas entschieden (s. `spieleBuehneGauntlet()`).
         : BB().gauntlet
         ? buehneStand().text
+        // SHOWCASE DOPPELBUEHNE (S2): die Publikum-Gunst statt der Summe der Acts.
+        : BB().showcase&&showcaseDoppelAktiv()
+        ? (showcaseSeitenSumme(0)+" : "+showcaseSeitenSumme(1))
         : (Math.round(TEILNEHMER.filter(x=>x.side===0).reduce((a,x)=>a+x.summe,0))+" : "+
            Math.round(TEILNEHMER.filter(x=>x.side===1).reduce((a,x)=>a+x.summe,0))))
       : istFeldspiel(disc)
@@ -961,6 +964,9 @@
     // Sichtbares Vier-Team-Rennen: bahnLauf() rechnet Zweitlaeufe als Duell — fuer einen Pod gaebe
     // das keine ehrliche Zahl (und 24 Laeufer x Saaten x Plaene waeren sekundenlang). Lieber nichts.
     if(bahnPodAnzeigeAktiv())return [];
+    // RUNDFAHRT (19.12.): jeder Zweitlauf waere eine KOMPLETTE Rundfahrt (drei Etappen, jede baut ihre Welt neu); bei sechs Heim-Laeufern x zwei Plaenen sind das zwoelf davon
+    // auf dem Hauptfaden, der Endstand fror gegen Ende der dritten Etappe ein (Quick-Sim hing mehrere Sekunden bis Minuten). Lieber nichts als eine eingefrorene Anzeige.
+    if(bd==="time-trial"&&typeof zfRfAn==="function"&&zfRfAn())return [];
     const heim=bahnRangliste().reihe.filter(u=>
       u.seite===0&&u.fertig!=null&&!u.raus&&plaene.includes(u.plan));
     if(!heim.length)return [];
@@ -1240,7 +1246,8 @@
       const alive=(s)=>gauntletLebendeFrueher(s,false)+TEILNEHMER.filter(u=>u.side===s&&!gauntletRausJetzt(u)).length;
       const a=alive(0),b=alive(1); return {a,b,text:a+" : "+b};
     }
-    const summe=(s)=>TEILNEHMER.filter(u=>u.side===s).reduce((acc,u)=>acc+u.summe,0);
+    // SHOWCASE DOPPELBUEHNE (S2): das Endergebnis ist die Publikum-Gunst (showcaseSeitenSumme), sonst wie bisher die Summe der Acts.
+    const summe=(s)=>art.showcase?showcaseSeitenSumme(s):TEILNEHMER.filter(u=>u.side===s).reduce((acc,u)=>acc+u.summe,0);
     const a=summe(0),b=summe(1);
     // WETTESSEN (Uebersichts-Paket 03.11., PR 1): der Sieger-Banner nennt den Stand in der Einheit
     // des Tages (Text), entschieden wird weiter ueber die rohen Punktsummen a/b.
@@ -1270,6 +1277,7 @@
     if(art.heben)return "Duelle";
     if(art.duell)return art.tennis?"Plätze":art.fechten?"Bahnen":"Bretter";
     if(art.gauntlet)return "Verbliebene";
+    if(art.showcase&&showcaseDoppelAktiv())return "Gunst";
     if(art.wettessen)return wettessenMenuWahl.n;
     return "Punkte";
   }

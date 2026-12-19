@@ -6,11 +6,13 @@
  * Zeitreihe aus dem Feld-Rennen-Ledger. Neu gerechnet wird nur Anzeige: Zonen, Lagesatz, Abstände,
  * Form-Kästchen, Ranglinien je Liga, Heatmap-Anteile. React-frei, damit alles ohne Rendering prüfbar ist.
  */
-import { LEAGUE_SIZE, RELEGATION_COUNT, type LeagueTier } from "@/lib/season/league-split";
+import { LEAGUE_SIZE, ligaGroesseAusAnzahl, RELEGATION_COUNT, type LeagueTier } from "@/lib/season/league-split";
+import { playoffZone } from "@/lib/season/aufstieg-playoff";
 import type { SpieltagsUebersicht } from "@/lib/foundation/season-matchday-fixtures-overview";
+import { addierePunkte, bilanzNachVierteln, formatPunkte, leiterPunkte, istStaffelGrossGroesse } from "@/lib/standings/punkte-format";
 
 /** Titel (Liga 1, Platz 1), Aufstieg (Liga 2, Plätze 1–3), Abstieg (Liga 1, Plätze 14–16). */
-export type SaisonstandZone = "titel" | "aufstieg" | "abstieg";
+export type SaisonstandZone = "titel" | "aufstieg" | "abstieg" | "playoff";
 
 /** Das Minimum, das die Logik an einer Tabellenzeile liest. */
 export type SaisonstandZeile = {
@@ -22,11 +24,22 @@ export type SaisonstandZeile = {
   isSelected?: boolean;
 };
 
-export function bestimmeZone(tier: LeagueTier | null | undefined, rank: number | null | undefined): SaisonstandZone | null {
+export function bestimmeZone(
+  tier: LeagueTier | null | undefined,
+  rank: number | null | undefined,
+  /** Teams in der Liga (16 im bisherigen Spiel, 20 im Liga-Format 40); ohne Angabe die bisherigen 16. */
+  ligaGroesse: number = LEAGUE_SIZE,
+  /** Regel `aufstiegPlayoff` = "neu" (`lib/resolve/aufstieg-playoff.ts`): 2 feste Auf-/Absteiger, dazu zwei Playoff-Plätze je Liga. */
+  mitPlayoff = false,
+): SaisonstandZone | null {
   if (!tier || rank == null || !Number.isFinite(rank)) return null;
+  if (mitPlayoff) {
+    if (tier === "liga1" && rank === 1) return "titel";
+    return playoffZone(tier, rank, ligaGroesse);
+  }
   if (tier === "liga1") {
     if (rank === 1) return "titel";
-    if (rank > LEAGUE_SIZE - RELEGATION_COUNT) return "abstieg";
+    if (rank > ligaGroesse - RELEGATION_COUNT) return "abstieg";
     return null;
   }
   return rank <= RELEGATION_COUNT ? "aufstieg" : null;
@@ -36,6 +49,7 @@ export const ZONEN_TEXT: Record<SaisonstandZone, string> = {
   titel: "Meisterschaft",
   aufstieg: "Aufstieg in Liga 1",
   abstieg: "Abstieg in Liga 2",
+  playoff: "Auf-/Abstiegs-Playoff (Best of 3 gegen das Team der anderen Liga)",
 };
 
 /** Saisonende: aus den Zonen werden die Marken „Meister", „Aufstieg", „Abstieg". */
@@ -43,7 +57,14 @@ export const ZONEN_MARKE_ENDE: Record<SaisonstandZone, string> = {
   titel: "Meister",
   aufstieg: "Aufstieg",
   abstieg: "Abstieg",
+  playoff: "Playoff",
 };
+
+/** Teams je Liga aus den Tabellenzeilen: die Liga-1-Zeilen, sonst die bisherigen 16. */
+export function ligaGroesseAusZeilen(zeilen: ReadonlyArray<{ leagueTier?: LeagueTier | null }>): number {
+  const liga1 = zeilen.filter((z) => z.leagueTier === "liga1").length;
+  return ligaGroesseAusAnzahl(liga1);
+}
 
 export type LigaAnsicht = "liga1" | "liga2" | "gesamt";
 
@@ -80,7 +101,8 @@ export function lagesatz(zeile: SaisonstandZeile, liga: readonly SaisonstandZeil
     const erster = beiRang(RELEGATION_COUNT + 1);
     return erster != null ? `${pktText(eigene - erster)} vor Platz ${RELEGATION_COUNT + 1}` : "Auf einem Aufstiegsplatz";
   }
-  const rettung = LEAGUE_SIZE - RELEGATION_COUNT;
+  const ligaGroesse = liga.length > 0 ? Math.max(liga.length, ...liga.map((z) => z.rank ?? 0)) : LEAGUE_SIZE;
+  const rettung = ligaGroesse - RELEGATION_COUNT;
   if (rang > rettung) {
     const grenze = beiRang(rettung);
     return grenze != null ? `${pktText(grenze - eigene)} hinter Rettungsplatz ${rettung}` : "In der Abstiegszone";
@@ -114,9 +136,10 @@ export function stehtAufDemSpiel(
   if (tier === "liga1") {
     const erster = beiRang(1);
     if (erster != null && rang !== 1) aus.push({ id: "titel", label: "Zum Titel", wert: `${vorzeichen(eigene - erster)} Pkt`, ton: "leise" });
-    const rettung = beiRang(LEAGUE_SIZE - RELEGATION_COUNT);
-    const ersterAbsteiger = beiRang(LEAGUE_SIZE - RELEGATION_COUNT + 1);
-    if (rang > LEAGUE_SIZE - RELEGATION_COUNT && rettung != null) aus.push({ id: "rettung", label: "Zur Rettung", wert: `${vorzeichen(eigene - rettung)} Pkt`, ton: "warn" });
+    const ligaGroesse = liga.length > 0 ? Math.max(liga.length, ...liga.map((z) => z.rank ?? 0)) : LEAGUE_SIZE;
+    const rettung = beiRang(ligaGroesse - RELEGATION_COUNT);
+    const ersterAbsteiger = beiRang(ligaGroesse - RELEGATION_COUNT + 1);
+    if (rang > ligaGroesse - RELEGATION_COUNT && rettung != null) aus.push({ id: "rettung", label: "Zur Rettung", wert: `${vorzeichen(eigene - rettung)} Pkt`, ton: "warn" });
     else if (ersterAbsteiger != null) aus.push({ id: "abstieg", label: "Zur Abstiegszone", wert: `${vorzeichen(eigene - ersterAbsteiger)} Pkt`, ton: "gut" });
   } else {
     const grenze = beiRang(RELEGATION_COUNT);
@@ -272,8 +295,10 @@ export type DuellEinsatz = {
   gegnerZahl: number | null;
   punkte: number;
   ausgang: "sieg" | "remis" | "niederlage";
-  /** Nur Vierergruppe: Platz 1–4. */
+  /** Nur Gruppe (Vierergruppe, Staffel „gross“): Platz 1–4 (Staffel: 1–16). */
   platz: number | null;
+  /** Nur Gruppe: Teams der Gruppe (4, Staffel „gross“: 16); fehlt beim Duell. */
+  teams?: number;
 };
 
 /** Duellpunkte eines Teams in einer Disziplin: geholt und möglich (2 je gespieltem Einsatz), dazu die Einzeleinsätze. */
@@ -281,13 +306,29 @@ export type DuellZelle = { punkte: number; moeglich: number; einsaetze: DuellEin
 
 const ausgangVon = (p: number): DuellEinsatz["ausgang"] => (p >= 2 ? "sieg" : p === 1 ? "remis" : "niederlage");
 
+/**
+ * Ausgang einer GRUPPE mit 16 Teams (Staffel „gross“, 18.12.): aus dem Viertel (`bilanzNachVierteln`, dieselbe Funktion wie die Buchung), nicht aus der
+ * Punktzahl. Die Leiter 4,5 … 0,5 sagt nichts darüber, ob Sieg (3P/2P), Remis (U) oder Niederlage (N); Platz 9 mit 2 Punkten ist ein Remis, kein Sieg.
+ */
+function ausgangGruppe(punkte: number, platz: number | null, teams: number): DuellEinsatz["ausgang"] {
+  const viertel = platz != null ? bilanzNachVierteln(platz, teams) : null;
+  if (!viertel) return ausgangVon(punkte);
+  return viertel === "3P" || viertel === "2P" ? "sieg" : viertel === "U" ? "remis" : "niederlage";
+}
+
+/** Mögliche Punkte eines Einsatzes in einer Gruppe: Staffel „gross“ (16 Teams) 4,5 (Platz 1 der Leiter), sonst 2 wie bisher. */
+function moeglichGruppe(teams: number): number {
+  return leiterPunkte(1, teams) ?? 2;
+}
+
 /** Eine Tooltip-Zeile je Einsatz: „2 Pkt · Sieg 8–4 gegen Royal Court (Spieltag 3)". */
 export function einsatzZeile(e: DuellEinsatz, name: (teamId: string) => string): string {
-  const wer = e.gegner.map(name).join(", ");
-  if (e.platz != null) return `${e.punkte} Pkt · Platz ${e.platz} von 4 · gegen ${wer} (Spieltag ${e.spieltag})`;
+  // Staffel „gross“ (16 Teams): „gegen die ganze Liga“ statt 15 Namen.
+  const wer = e.teams != null && e.teams > 4 && e.gegner.length === e.teams - 1 ? "die ganze Liga" : e.gegner.map(name).join(", ");
+  if (e.platz != null) return `${formatPunkte(e.punkte)} Pkt · Platz ${e.platz} von ${e.teams ?? 4} · gegen ${wer} (Spieltag ${e.spieltag})`;
   const wort = e.ausgang === "sieg" ? "Sieg" : e.ausgang === "remis" ? "Unentschieden" : "Niederlage";
   const zahlen = e.eigene != null && e.gegnerZahl != null ? ` ${e.eigene}–${e.gegnerZahl}` : "";
-  return `${e.punkte} Pkt · ${wort}${zahlen} gegen ${wer} (Spieltag ${e.spieltag})`;
+  return `${formatPunkte(e.punkte)} Pkt · ${wort}${zahlen} gegen ${wer} (Spieltag ${e.spieltag})`;
 }
 
 /**
@@ -300,13 +341,13 @@ export function duellPunkteJeDisziplin(
   uebersichten: ReadonlyArray<Pick<SpieltagsUebersicht, "paarungen" | "miniDmPods"> & { matchdayIndex?: number } | null | undefined>,
 ): Map<string, Map<string, DuellZelle>> {
   const ergebnis = new Map<string, Map<string, DuellZelle>>();
-  const buche = (teamId: string, disciplineId: string, punkte: number, einsatz: Omit<DuellEinsatz, "punkte" | "ausgang">) => {
+  const buche = (teamId: string, disciplineId: string, punkte: number, einsatz: Omit<DuellEinsatz, "punkte" | "ausgang">, moeglich = 2, ausgang: DuellEinsatz["ausgang"] = ausgangVon(punkte)) => {
     let jeDisziplin = ergebnis.get(teamId);
     if (!jeDisziplin) ergebnis.set(teamId, (jeDisziplin = new Map()));
     const zelle = jeDisziplin.get(disciplineId) ?? { punkte: 0, moeglich: 0, einsaetze: [] };
-    zelle.punkte += punkte;
-    zelle.moeglich += 2;
-    zelle.einsaetze.push({ ...einsatz, punkte, ausgang: ausgangVon(punkte) });
+    zelle.punkte = addierePunkte(zelle.punkte, punkte);
+    zelle.moeglich = addierePunkte(zelle.moeglich, moeglich);
+    zelle.einsaetze.push({ ...einsatz, punkte, ausgang });
     jeDisziplin.set(disciplineId, zelle);
   };
   uebersichten.forEach((u, position) => {
@@ -326,9 +367,10 @@ export function duellPunkteJeDisziplin(
     for (const pod of u.miniDmPods ?? []) {
       for (const m of pod.mitglieder) {
         if (m.teamPoints == null) continue;
+        const teams = istStaffelGrossGroesse(pod.mitglieder.length) ? pod.mitglieder.length : 4;
         buche(m.teamId, pod.disciplineId, m.teamPoints, {
-          spieltag, gegner: pod.mitglieder.filter((x) => x.teamId !== m.teamId).map((x) => x.teamId), eigene: null, gegnerZahl: null, platz: m.platz,
-        });
+          spieltag, gegner: pod.mitglieder.filter((x) => x.teamId !== m.teamId).map((x) => x.teamId), eigene: null, gegnerZahl: null, platz: m.platz, teams,
+        }, moeglichGruppe(teams), ausgangGruppe(m.teamPoints, m.platz, teams));
       }
     }
   });

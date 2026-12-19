@@ -129,6 +129,7 @@ export function buildScenarioMeta(input: {
      */
     ...(input.gameState.scenarioMeta?.newGamePresetId ? { newGamePresetId: input.gameState.scenarioMeta.newGamePresetId } : {}),
     ...(typeof input.gameState.scenarioMeta?.humanControlledTeamCount === "number" ? { humanControlledTeamCount: input.gameState.scenarioMeta.humanControlledTeamCount } : {}),
+    ...(typeof input.gameState.scenarioMeta?.teamCount === "number" ? { teamCount: input.gameState.scenarioMeta.teamCount } : {}),
     ...(input.gameState.scenarioMeta?.roomId ? { roomId: input.gameState.scenarioMeta.roomId } : {}),
     ...(input.gameState.scenarioMeta?.roomCode ? { roomCode: input.gameState.scenarioMeta.roomCode } : {}),
     ...(input.gameState.scenarioMeta?.roomParticipants ? { roomParticipants: input.gameState.scenarioMeta.roomParticipants } : {}),

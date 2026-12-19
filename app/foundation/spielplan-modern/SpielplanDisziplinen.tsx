@@ -42,6 +42,7 @@ function wertungVon(z: SpDiszZeile): WertungsModus | null {
 
 export default function SpielplanDisziplinen({ ctx, achse, setAchse }: { ctx: SpKontext; achse: SpAchse | null; setAchse: (a: SpAchse | null) => void }) {
   const { modell } = ctx;
+  const ligaGroesse = modell.teams.filter((t) => t.liga === 1).length || LEAGUE_SIZE;
   const teamId = ctx.ownTeamId && modell.teamVon.has(ctx.ownTeamId) ? ctx.ownTeamId : ctx.blickId;
   const team = modell.teamVon.get(teamId);
   const alle = useMemo(() => baueDiszZeilen(modell, teamId), [modell, teamId]);
@@ -164,7 +165,7 @@ export default function SpielplanDisziplinen({ ctx, achse, setAchse }: { ctx: Sp
       case "m2":
         return mutZelle(z, 1);
       case "rang":
-        return z.rang != null ? <b className={`bc-t ${z.rang <= 4 ? "plus" : z.rang > LEAGUE_SIZE - 4 ? "minus" : ""}`}>{z.rang}.</b> : <span className="zu">–</span>;
+        return z.rang != null ? <b className={`bc-t ${z.rang <= 4 ? "plus" : z.rang > ligaGroesse - 4 ? "minus" : ""}`}>{z.rang}.</b> : <span className="zu">–</span>;
       case "punkte":
         return (
           <span className="bz2">

@@ -286,5 +286,77 @@
     "budget": 1590000,
     "rosterLimit": 10,
     "humanControlled": false
+  },
+  {
+    "teamId": "H-T",
+    "shortCode": "H-T",
+    "name": "Hostile Takeover",
+    "cash": 468000,
+    "budget": 330000,
+    "rosterLimit": 10,
+    "humanControlled": false
+  },
+  {
+    "teamId": "L-D",
+    "shortCode": "L-D",
+    "name": "Loaded Dice",
+    "cash": 424000,
+    "budget": 300000,
+    "rosterLimit": 10,
+    "humanControlled": false
+  },
+  {
+    "teamId": "W-D",
+    "shortCode": "W-D",
+    "name": "Well Done",
+    "cash": 359000,
+    "budget": 255000,
+    "rosterLimit": 10,
+    "humanControlled": false
+  },
+  {
+    "teamId": "C-D",
+    "shortCode": "C-D",
+    "name": "Catch of the Day",
+    "cash": 329000,
+    "budget": 235000,
+    "rosterLimit": 10,
+    "humanControlled": false
+  },
+  {
+    "teamId": "S-E",
+    "shortCode": "S-E",
+    "name": "Side Effects",
+    "cash": 278000,
+    "budget": 200000,
+    "rosterLimit": 10,
+    "humanControlled": false
+  },
+  {
+    "teamId": "L-B",
+    "shortCode": "L-B",
+    "name": "Late Bloomers",
+    "cash": 264000,
+    "budget": 190000,
+    "rosterLimit": 10,
+    "humanControlled": false
+  },
+  {
+    "teamId": "C-K",
+    "shortCode": "C-K",
+    "name": "Crownless Kings",
+    "cash": 234000,
+    "budget": 170000,
+    "rosterLimit": 10,
+    "humanControlled": false
+  },
+  {
+    "teamId": "P-I",
+    "shortCode": "P-I",
+    "name": "Pitch Invaders",
+    "cash": 225000,
+    "budget": 165000,
+    "rosterLimit": 10,
+    "humanControlled": false
   }
 ]

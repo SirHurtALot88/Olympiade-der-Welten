@@ -302,6 +302,9 @@
   const FIGUREN_WARTE_MS=4000;
   // TDM (Lader, 18.12.): dort zaehlen zusaetzlich die gemalte Buehne samt Atlas; die Wartezeit ist laenger (langsame Verbindung, Kaltstart), danach startet das Spiel trotzdem (nie haengen bleiben). Der Knopf zeigt den Fortschritt.
   const TDM_LADE_WARTE_MS=45000;
+  // ZEITFAHREN (Lader, 18.12.): dort zaehlt "bereit" zusaetzlich die gebackene Welt der ersten Etappe (zfLadeStand, 61-09) und ALLE Blaetter der Starter, nicht nur die Grundpose;
+  // die Wartezeit ist laenger (langsame Verbindung, Kaltstart), danach startet das Rennen trotzdem (nie haengen bleiben). Der Knopf zeigt den Fortschritt.
+  const ZF_LADE_WARTE_MS=45000;
   // SONDEN-SCHALTER (Opus-Review-Fund, 03.11.): sendungsrahmenAus() in scripts/lib/
   // arena-anpfiff.mjs versprach bisher "das alte, sofortige Verhalten", kannte dieses vierte
   // Wandzeit-Element aber nicht -- ein Skript, das nach sendungsrahmenAus() fest statt per
@@ -316,13 +319,15 @@
     // (jede Disziplin ausser TDM, oder ein Kaempfer ohne PixelLab-Satz): dann alle ohne Grenze laden und darauf warten wie bisher. Sonst startet das TDM nur mit seiner Buehne und den Figuren.
     const baukastenNoetig=()=>disc!=="tdm"||pixelFigurenFuerAnpfiff().some(n=>!PIXEL_FIGUR_AKTIV||!pixelFigurLaden(n));
     const tdmOk=()=>{ const l=tdmLadeStand(); return !l||l.bereit; };
-    const bereit=()=>{ if(baukastenNoetig())engineBilderHochstufen(); return pixelFigurenAlleGeladen()&&kulisseGeladen()&&engineBilderGeladen(true)&&sgzAnschlussBereit()&&tdmOk(); };   // Staffel „Gross“: auch Boden und Requisiten der Welt (84-03), sonst immer true
+    const zfOk=()=>{ const l=zfLadeStand(false); return !l||l.bereit; };   // ZEITFAHREN (Lader): gebackene Welt und alle Blaetter der Starter
+    const bereit=()=>{ if(baukastenNoetig())engineBilderHochstufen(); return pixelFigurenAlleGeladen()&&kulisseGeladen()&&engineBilderGeladen(true)&&sgzAnschlussBereit()&&tdmOk()&&zfOk(); };   // Staffel „Gross“: auch Boden und Requisiten der Welt (84-03), sonst immer true
     if(an&&figurenWartenAn&&!ohneFigurenWarten&&!running&&!anpfiffErfolgt&&!bereit()){
       if(figurenWarten)return;
       const start=wandMs(), meinDisc=disc;
       // Fortschritt (nur TDM): geladene Buehnenbilder und Figuren-Grundposen in Prozent
-      const tdmLade=disc==="tdm"&&!!tdmLadeStand(), maxMs=tdmLade?TDM_LADE_WARTE_MS:FIGUREN_WARTE_MS;
+      const tdmLade=disc==="tdm"&&!!tdmLadeStand(), zfLade=zfLadeStand(true), maxMs=tdmLade?TDM_LADE_WARTE_MS:zfLade?ZF_LADE_WARTE_MS:FIGUREN_WARTE_MS;
       const knopfText=()=>{
+        if(zfLade){ const z=zfLadeStand(false); return z?"Lade Strecke und Figuren … "+z.prozent+" %":"Lade Figuren …"; }
         if(!tdmLade)return "Lade Figuren …";
         const l=tdmLadeStand(); let g=l?l.gesamt:0, f=l?l.fertig:0;
         if(PIXEL_FIGUR_AKTIV)for(const n of pixelFigurenFuerAnpfiff()){ g++; if(pixelGrundGeladen(n))f++; }
@@ -335,7 +340,7 @@
         // Sofort-Start) hat das Spiel inzwischen selbst angepfiffen.
         if(!document.getElementById("cv")||cv.isConnected===false||disc!==meinDisc||running||anpfiffErfolgt){ clearInterval(figurenWarten); figurenWarten=null; return; }
         if(bereit()||wandMs()-start>=maxMs){ clearInterval(figurenWarten); figurenWarten=null; spielLaeuft(true,true); return; }
-        if(tdmLade){ const t=knopfText(); if(t!==letzterText){ letzterText=t; const k=document.getElementById("play"); if(k)k.textContent=t; } }
+        if(tdmLade||zfLade){ const t=knopfText(); if(t!==letzterText){ letzterText=t; const k=document.getElementById("play"); if(k)k.textContent=t; } }
       },60);
       return;
     }
@@ -384,7 +389,7 @@
     // A4: Countdown nur beim ERSTEN Start dieses Spiels (nicht beim Fortsetzen nach Pause),
     // nur bei Tempo 1× (>=2× komplett uebersprungen) und nur, solange keine Sonde ihn
     // ausdruecklich abgeschaltet hat.
-    if(figurenWarten)return;   // LADER: waehrend "Lade ..." (bis 45 s beim TDM) startet ein zweiter Klick keinen weiteren Countdown
+    if(figurenWarten)return;   // LADER: waehrend "Lade ..." (bis 45 s beim TDM und Zeitfahren) startet ein zweiter Klick keinen weiteren Countdown
     const ritual=(!running&&!anpfiffErfolgt&&anpfiffCountdownAn&&speed<2)?anpfiffRitualVon(disc):null;
     if(ritual){ anpfiffCountdownStarten(ritual); return; }
     spielLaeuft(!running);

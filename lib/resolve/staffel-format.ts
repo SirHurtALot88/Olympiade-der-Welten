@@ -3,7 +3,7 @@
  *
  * Chris (15.12., Variante D der Staffel-Varianten): an einem Staffel-Termin laeuft EIN Rennen je Liga mit ALLEN Teams der Liga statt vier
  * Vierergruppen. Punkte nach Chris' Leiter (4,5 / 4 / 3,5 / 3,5 / ... / 0,5 / 0,5, `lib/standings/punkte-format.ts`), Bilanzspalte 3P-2P-U-N
- * nach Vierteln. Die Leiter gilt NUR fuer genau 16 Teams (`STAFFEL_TEAMS`); hat eine Liga eine andere Teamzahl (die 20er-Leiter entscheidet Chris),
+ * nach Vierteln. Die Leiter gilt NUR fuer Ligen mit 16 oder 20 Teams (`STAFFEL_GROSS_GROESSEN`, 20er-Leiter Chris 18.12.); hat eine Liga eine andere Teamzahl,
  * gilt fuer SIE unveraendert das alte Vierergruppen-Verfahren, auch bei eingeschaltetem Stempel (`staffelGrossFuerPool`).
  *
  * STANDARD AUS: ohne Umgebungsvariable bleibt alles Bestehende bit-identisch. Eingeschaltet wird mit `OLY_STAFFEL_FORMAT=gross` (Server).
@@ -23,7 +23,7 @@
  *   "alt-sofort" | "aus-sofort"                     wie "alt" (Notbremsen-Wort; der Stempel regiert ab dem naechsten gewerteten Spieltag, gebuchte bleiben)
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { STAFFEL_TEAMS } from "@/lib/standings/punkte-format";
+import { istStaffelGrossGroesse } from "@/lib/standings/punkte-format";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
 export type StaffelFormat = "alt" | "gross";
@@ -76,5 +76,5 @@ export function staffelGrossAktivFuer(gameState: RegelStempelQuelle, matchdayId?
  * Jede andere Teamzahl bleibt beim alten Vierergruppen-Verfahren (die 20er-Leiter entscheidet Chris, nichts wird erfunden).
  */
 export function staffelGrossFuerPool(gameState: RegelStempelQuelle, matchdayId: string | null | undefined, teamAnzahl: number): boolean {
-  return teamAnzahl === STAFFEL_TEAMS && staffelGrossAktivFuer(gameState, matchdayId);
+  return istStaffelGrossGroesse(teamAnzahl) && staffelGrossAktivFuer(gameState, matchdayId);
 }

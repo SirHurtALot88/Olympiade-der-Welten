@@ -2,7 +2,7 @@
 
 import { formatCockpitReason } from "@/lib/foundation/tabs/cockpit-ui-helpers";
 import { DELEGATION_STUFE_LABEL } from "@/lib/foundation/team-delegation";
-import { LEAGUE_SIZE, TEAM_COUNT_TOTAL } from "@/lib/season/league-split";
+import { TEAM_COUNT_TOTAL, ligaGroesseFuerTeamAnzahl } from "@/lib/season/league-split";
 
 import { KlubRaster, Pinsel, type KlubKachel } from "./KlubRaster";
 import { RegelstandListe } from "./RegelstandListe";
@@ -17,17 +17,17 @@ import {
 } from "./start-modern-model";
 import type { NeuesSpielZustand } from "./use-neues-spiel";
 
-const MODI: Array<{ id: "manager" | "battle"; name: string; tag: string; text: string }> = [
+const modiFuer = (klubs: number): Array<{ id: "manager" | "battle"; name: string; tag: string; text: string }> => [
   {
     id: "manager",
     name: "Manager Mode",
-    tag: `${TEAM_COUNT_TOTAL} Klubs`,
-    text: `Alle ${TEAM_COUNT_TOTAL} Klubs in einem Rangraum: eine Tabelle, jede Disziplin über die Punkteformel.`,
+    tag: `${klubs} Klubs`,
+    text: `Alle ${klubs} Klubs in einem Rangraum: eine Tabelle, jede Disziplin über die Punkteformel.`,
   },
   {
     id: "battle",
     name: "Battle Mode",
-    tag: `2 × ${LEAGUE_SIZE}`,
+    tag: `2 × ${ligaGroesseFuerTeamAnzahl(klubs)}`,
     text: "Zwei getrennte Ligen: eigene Tabelle, eigener Spielplan, Duelle in der Arena, Kosten liga-intern.",
   },
 ];
@@ -47,7 +47,8 @@ export function NeuesSpielSicht({ z, gesperrt }: { z: NeuesSpielZustand; gesperr
   }));
   const liga = battle ? (z.ligaOverride ?? vorschau?.ligaByTeamId ?? null) : null;
   const liga1 = liga ? Object.values(liga).filter((l) => l === "liga1").length : 0;
-  const schief = battle && liga != null && liga1 !== LEAGUE_SIZE;
+  const ligaGroesse = ligaGroesseFuerTeamAnzahl(vorschau?.teams.length || TEAM_COUNT_TOTAL);
+  const schief = battle && liga != null && liga1 !== ligaGroesse;
   const keinKlub = z.zahlen.chris === 0;
   const sperre = gesperrt || z.busy;
 
@@ -66,7 +67,7 @@ export function NeuesSpielSicht({ z, gesperrt }: { z: NeuesSpielZustand; gesperr
             <small>gilt dauerhaft für diesen Spielstand</small>
           </header>
           <div className="sm-in sm-modus" data-testid="new-game-mode-picker" role="radiogroup" aria-label="Spielmodus">
-            {MODI.map((m) => (
+            {modiFuer(vorschau?.teams.length || TEAM_COUNT_TOTAL).map((m) => (
               <button
                 key={m.id}
                 type="button"
@@ -207,7 +208,7 @@ export function NeuesSpielSicht({ z, gesperrt }: { z: NeuesSpielZustand; gesperr
         <div className="sm-in sm-klubin">
           {klubs.length === 0 ? (
             <p className="sm-leise sm-pad" data-testid="neues-spiel-klubs-laden">
-              {z.fehler ?? `Die ${TEAM_COUNT_TOTAL} Klubs werden geladen …`}
+              {z.fehler ?? `Die Klubs werden geladen …`}
             </p>
           ) : (
             <KlubRaster klubs={klubs} besitz={z.besitz} liga={liga} gesperrt={sperre} onKlick={z.klick} onLiga={z.ligaWechseln} />
@@ -336,7 +337,7 @@ export function NeuesSpielSicht({ z, gesperrt }: { z: NeuesSpielZustand; gesperr
             ))}
             {schief ? (
               <p className="sm-meld sm-a">
-                Liga 1 hat {liga1}/{LEAGUE_SIZE}, Liga 2 {(liga ? Object.keys(liga).length : 0) - liga1}/{LEAGUE_SIZE}. Jede Liga braucht genau {LEAGUE_SIZE}, sonst greift beim
+                Liga 1 hat {liga1}/{ligaGroesse}, Liga 2 {(liga ? Object.keys(liga).length : 0) - liga1}/{ligaGroesse}. Jede Liga braucht genau {ligaGroesse}, sonst greift beim
                 Anlegen wieder die Zuteilung nach Startbudget.
               </p>
             ) : null}

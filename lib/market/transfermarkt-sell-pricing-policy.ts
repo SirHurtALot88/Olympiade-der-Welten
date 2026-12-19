@@ -125,6 +125,10 @@ function getTimingMultiplier(gameState: GameState) {
   if (phase === "transfer_sell_phase") {
     return 1;
   }
+  // FENSTER ZUR SAISONMITTE (Chris 18.12.): ein echtes Fenster, voller Faktor wie am Saisonstart (kein Abschlag fuer „zu spaet“).
+  if (getTransferWindowStatus(gameState).isMitteFenster) {
+    return 1;
+  }
   if (getTransferWindowStatus(gameState).isSeasonStartSetup) {
     // EIN GEMEINSAMES FENSTER (Chris 18.11.): der Saisonstart ist jetzt DAS Verkaufsfenster, kein
     // verspaeteter Nachzuegler mehr. Der Abschlag fuer „zu spaet verkauft" (0.95) entfaellt; es gilt der

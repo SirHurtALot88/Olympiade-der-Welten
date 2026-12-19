@@ -5,20 +5,27 @@
  * zweiten Titel und ohne zweites Wappen (Vorbild: Spieler-Seite `.spm-kopf`, Spielplan `.spl-kopf`). Der Teamname steht in der
  * Dachzeile, das Wappen traegt die Shell. Wird von der Team-Seite UND vom eigenstaendigen Profil (Sprung aus Saisonstand, Spielerliste)
  * benutzt, damit beide denselben Kopf haben.
+ * 18.12.: die Reiter sind Kacheln wie im Office (`.off-kachel`-Stil, Klassen `.tsm-kachel`): Symbol, Titel, ein Kurzwert. Sie sitzen in einer
+ * eigenen Zeile unter der Kopfzeile; die Kopfzeile behaelt Dachzeile und Kennzahlen.
  */
 import type { ReactNode } from "react";
+import { BcIcon } from "@/components/foundation/broadcast";
+import type { BcIconName } from "@/components/foundation/broadcast/BcIcon";
 
 export type TeamReiterId = "roster" | "depth" | "contracts" | "transfer" | "profile" | "kapitaen" | "liga";
 
-export const TEAM_REITER: ReadonlyArray<{ id: TeamReiterId; text: string }> = [
-  { id: "roster", text: "Kader" },
-  { id: "depth", text: "Depth Chart" },
-  { id: "contracts", text: "Verträge" },
-  { id: "transfer", text: "Transfers" },
-  { id: "profile", text: "Profil" },
-  { id: "kapitaen", text: "Kapitän" },
-  { id: "liga", text: "Alle Teams" },
+export const TEAM_REITER: ReadonlyArray<{ id: TeamReiterId; text: string; symbol: BcIconName }> = [
+  { id: "roster", text: "Kader", symbol: "team" },
+  { id: "depth", text: "Depth Chart", symbol: "liste" },
+  { id: "contracts", text: "Verträge", symbol: "bank" },
+  { id: "transfer", text: "Transfers", symbol: "blitz" },
+  { id: "profile", text: "Profil", symbol: "info" },
+  { id: "kapitaen", text: "Kapitän", symbol: "krone" },
+  { id: "liga", text: "Alle Teams", symbol: "arena" },
 ];
+
+/** Kurzwert einer Kachel: grosse Zahl oder Wort plus eine kleine Zeile darunter. */
+export type TeamKachelKurz = { wert: ReactNode; note?: ReactNode };
 
 export default function TeamKopf({
   dach,
@@ -26,6 +33,7 @@ export default function TeamKopf({
   onReiter,
   kennzahlen,
   merken,
+  kurz,
 }: {
   dach: ReactNode;
   aktiv: TeamReiterId;
@@ -33,8 +41,11 @@ export default function TeamKopf({
   kennzahlen?: ReactNode;
   /** Stern der Merkliste; fehlt der Schreibweg, entfaellt er. */
   merken?: { gemerkt: boolean; name: string; onToggle: () => void } | null;
+  /** Kurzwerte je Kachel; fehlt ein Eintrag, zeigt die Kachel nur Symbol und Titel. */
+  kurz?: Partial<Record<TeamReiterId, TeamKachelKurz>>;
 }) {
   return (
+    <>
     <header className="tsm-kopf" data-testid="team-kopf">
       <span className="tsm-dach" data-testid="team-dachzeile">
         {dach}
@@ -52,14 +63,35 @@ export default function TeamKopf({
           {merken.gemerkt ? "★" : "☆"}
         </button>
       ) : null}
-      <nav className="tsm-reiter" aria-label="Team-Bereiche">
-        {TEAM_REITER.map((r) => (
-          <button key={r.id} type="button" role="tab" aria-selected={aktiv === r.id} className={aktiv === r.id ? "is-an" : undefined} onClick={() => onReiter(r.id)} data-testid={`team-reiter-${r.id}`}>
-            {r.text}
-          </button>
-        ))}
-      </nav>
       {kennzahlen}
     </header>
+    <nav className="tsm-reiter" aria-label="Team-Bereiche" data-testid="team-kacheln">
+      {TEAM_REITER.map((r) => {
+        const k = kurz?.[r.id];
+        return (
+          <button
+            key={r.id}
+            type="button"
+            role="tab"
+            aria-selected={aktiv === r.id}
+            className={`tsm-kachel${aktiv === r.id ? " is-an" : ""}`}
+            onClick={() => onReiter(r.id)}
+            data-testid={`team-reiter-${r.id}`}
+          >
+            <span className="tsm-kachel__ic">
+              <BcIcon name={r.symbol} />
+            </span>
+            <span className="tsm-kachel__ti">{r.text}</span>
+            {k ? (
+              <span className="tsm-kachel__wert">
+                <strong className="bc-t">{k.wert}</strong>
+                {k.note ? <span>{k.note}</span> : null}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+    </nav>
+    </>
   );
 }

@@ -228,6 +228,9 @@ describe("Buehne mehr Inhalt im Motor", () => {
   });
 
   it("Rueckweg ueber den Messhebel bit-identisch zum Einzelblock", () => {
+    // Showcase rechnet hier die alte Talentshow (Doppelbuehne S2, 18.12.: Rueckweg OLY_SHOWCASE=alt, Messhebel showcaseRegel("alt")); die Einzelblock-Werte stammen aus der Zeit davor.
+    const scRegel = (A as unknown as { showcaseRegel: (r: unknown) => void }).showcaseRegel;
+    scRegel("alt");
     A.buehneInhalt("alt");
     try {
       SAATEN.forEach((s, i) => {
@@ -237,11 +240,14 @@ describe("Buehne mehr Inhalt im Motor", () => {
       });
     } finally {
       A.buehneInhalt(null);
+      scRegel(null);
     }
   }, 120_000);
 
   it("drei Bloecke: jede Runde wird gezeigt, Summe = Seitenstand (Team-Score), zwei Zwischenstand-Pausen", () => {
     (A as unknown as { dauerBloecke: (r: unknown) => void }).dauerBloecke("alt");
+    // Showcase: alte Talentshow (Acts nacheinander), die Doppelbuehne hat eigene Pruefungen (showcase-doppelbuehne-s2.test.ts)
+    (A as unknown as { showcaseRegel: (r: unknown) => void }).showcaseRegel("alt");
     for (const d of ["showcase", "wettessen"]) {
       const s = A.buehneInhaltSonde(d, 7);
       expect(s.done).toBe(true);
@@ -257,6 +263,7 @@ describe("Buehne mehr Inhalt im Motor", () => {
       expect(s.simT).toBeGreaterThan(180);
       expect(s.simT).toBeLessThan(360);
     }
+    (A as unknown as { showcaseRegel: (r: unknown) => void }).showcaseRegel(null);
   }, 120_000);
 
   it("Wettessen: jeder Gang hat seine eigene Mauer (Fuellstand beginnt je Gang bei null)", () => {

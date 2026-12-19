@@ -27,6 +27,7 @@
  * `mindestLuecke` 1 ueberall dort, wo sich die Liga-Punkte zweier Nachbarplaetze unterscheiden.
  */
 import { ppAusSpielerScore, resolveNiveauReferenz } from "@/lib/resolve/battle-mode-pps-duell";
+import { istStaffelGrossGroesse } from "@/lib/standings/punkte-format";
 import { berechneErgebnisNormiertNTeam, podTeamPunkte, type MiniDmPodOverride } from "@/lib/resolve/mini-dm-pod-resolve";
 import type { MiniDmPod } from "@/lib/season/mini-dm-pod-schedule";
 import bahnPodReferenzJson from "@/data/generated/bahn-pod-referenz.json";
@@ -129,8 +130,8 @@ export function ppAusBahnPodWert(wert: number | null | undefined, referenz: { p5
 function pruefeBahnPodRohdaten(pod: Pick<MiniDmPod, "teamIds">, rohdaten: BahnPodRohdaten): boolean {
   const podTeamIds = new Set(pod.teamIds);
   const podGroesse = podTeamIds.size;
-  // Vierergruppe wie bisher; die Staffel im Format „gross“ bucht EIN Rennen mit allen Teams der Liga (nur 16, s. `staffel-format.ts`).
-  if (podGroesse !== pod.teamIds.length || (podGroesse !== 4 && podGroesse !== 16) || rohdaten.teams.length !== podGroesse) return false;
+  // Vierergruppe wie bisher; die Staffel im Format „gross“ bucht EIN Rennen mit allen Teams der Liga (16 oder 20, s. `staffel-format.ts`).
+  if (podGroesse !== pod.teamIds.length || (podGroesse !== 4 && !istStaffelGrossGroesse(podGroesse)) || rohdaten.teams.length !== podGroesse) return false;
   const rohTeamIds = new Set(rohdaten.teams.map((team) => team.teamId));
   if (rohTeamIds.size !== podGroesse) return false;
   for (const teamId of rohTeamIds) {

@@ -47,6 +47,14 @@ export const TEAM_COLOR: Record<string, TeamColor> = {
   "W-L": { primary: "hsl(210 12% 58%)", secondary: "hsl(84 26% 48%)" }, // stahlgrau + olivgrün
   "W-W": { primary: "hsl(218 70% 55%)", secondary: "hsl(120 65% 55%)" }, // blaue Magier, grünes Auge
   "Z-H": { primary: "hsl(276 60% 58%)", secondary: "hsl(260 10% 14%)" }, // lila + schwarz
+  "L-D": { primary: "hsl(329 71% 49%)", secondary: "hsl(44 57% 87%)" }, // Neon-Leuchtreklame des Casinos; Elfenbein sind die Würfel. M
+  "C-K": { primary: "hsl(340 64% 29%)", secondary: "hsl(25 63% 46%)" }, // Gegenhof zum goldenen Royal Court: dunkler Purpur-Wein statt
+  "C-D": { primary: "hsl(6 86% 69%)", secondary: "hsl(189 75% 19%)" }, // Frischer Fang auf dunklem Wasser. Bewusst andersherum als de
+  "L-B": { primary: "hsl(17 59% 45%)", secondary: "hsl(74 39% 40%)" }, // Blumentopf und Gartenerde mit Moos. Braun/Terrakotta hat bis
+  "H-T": { primary: "hsl(185 75% 48%)", secondary: "hsl(253 59% 45%)" }, // Kalter Konzern-Look (Fintech-Cyan über dunklem Indigo), steh
+  "P-I": { primary: "hsl(25 100% 55%)", secondary: "hsl(228 51% 24%)" }, // Bengalo und Ordnerweste in der Kurve, nachts im Stadion. Ora
+  "W-D": { primary: "hsl(295 44% 31%)", secondary: "hsl(45 35% 93%)" }, // Gegenpol zur Küche des Gegners, Chefschürze und Kochjacke. L
+  "S-E": { primary: "hsl(75 81% 54%)", secondary: "hsl(265 50% 18%)" }, // Leuchtende Chemikalie im Dunkeln. Gelbgrün ist von Neongrün 
 };
 
 // Deterministischer Fallback für Codes ohne kuratierte Farbe (neue/unbekannte

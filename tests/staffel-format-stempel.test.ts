@@ -89,11 +89,12 @@ describe("staffel-format: Stempel und Rueckweg (Standard AUS)", () => {
     }
   });
 
-  it("nur genau 16 Teams laufen als ein Rennen: jede andere Teamzahl faellt sauber auf Vierergruppen zurueck", () => {
+  it("nur Ligen mit 16 oder 20 Teams laufen als ein Rennen: jede andere Teamzahl faellt sauber auf Vierergruppen zurueck", () => {
     process.env.OLY_STAFFEL_FORMAT = "gross";
     const gs = stempleStaffelFormat(spielstand());
     expect(staffelGrossFuerPool(gs, "md-1", 16)).toBe(true);
-    for (const n of [4, 8, 12, 15, 17, 20, 32]) expect(staffelGrossFuerPool(gs, "md-1", n)).toBe(false);
+    expect(staffelGrossFuerPool(gs, "md-1", 20)).toBe(true);
+    for (const n of [4, 8, 12, 15, 17, 18, 32]) expect(staffelGrossFuerPool(gs, "md-1", n)).toBe(false);
   });
 
   it("Nicht-Battle-Spielstaende werden gestempelt (O8), ohne etwas zu aendern: gross gilt nur im Pod-Pfad", () => {

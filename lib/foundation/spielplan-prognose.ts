@@ -12,6 +12,7 @@
  * gerechnet (die Spanne kann dadurch etwas weiter sein als moeglich, nie enger).
  */
 import { podPunkteTabelle, podTeamPunkte } from "@/lib/standings/pod-punkte";
+import { bilanzNachVierteln, istStaffelGrossGroesse } from "@/lib/standings/punkte-format";
 import type { SpielplanModell, SpPaarung, SpTag, SpTeam } from "@/lib/foundation/spielplan-modell";
 
 /** Hoechstens so viele Raenge auseinander = knapp, die Prognose rechnet ein Unentschieden (Vorschlag Chris 16.12.). */
@@ -41,7 +42,9 @@ export function erwartungPod(rangEigen: number | undefined, raengeAndere: Array<
 
 /** Urteil einer Gruppenplatzierung: Vierergruppe wie bisher nach Punkten (2 = Sieg, 1 = knapp), Staffel „gross“ (16) nach Vierteln (Platz 1-4 = Sieg, 13-16 = Niederlage). */
 export function podUrteil(podGroesse: number, platz: number, punkte: number): SpErwUrteil {
-  if (podGroesse === 16) return platz <= podGroesse / 4 ? "sieg" : platz > (podGroesse * 3) / 4 ? "nieder" : "knapp";
+  // Staffel „gross“: Urteil aus dem Bilanz-Eintrag (16: Platz 1-4 Sieg, 5-12 knapp, 13-16 Niederlage; 20: 1-8 Sieg, 9-16 knapp, 17-20 Niederlage), dieselbe Funktion wie die Buchung.
+  const bilanz = bilanzNachVierteln(platz, podGroesse);
+  if (bilanz) return bilanz === "3P" ? "sieg" : bilanz === "N" ? "nieder" : "knapp";
   return punkte >= 2 ? "sieg" : punkte === 1 ? "knapp" : "nieder";
 }
 
@@ -114,7 +117,7 @@ function ausgaenge(tag: SpTag): Ausgang[] {
   let liste: Ausgang[] = [[0, 0]];
   for (const s of tag.slots) {
     // Moegliche Punkte je Team in der Gruppe: Vierergruppe 0 bis 2; Staffel „gross“ (16 Teams) jede Stufe der Leiter (0,5 bis 4,5).
-    const podWerte = s.pod && (tag.pods.find((pd) => pd.slot === s.slot)?.mitglieder.length ?? 0) === 16 ? [...new Set(podPunkteTabelle(16))] : [0, 1, 2];
+    const podWerte = s.pod && istStaffelGrossGroesse(tag.pods.find((pd) => pd.slot === s.slot)?.mitglieder.length ?? 0) ? [...new Set(podPunkteTabelle(tag.pods.find((pd) => pd.slot === s.slot)!.mitglieder.length))] : [0, 1, 2];
     const opt: Ausgang[] = s.pod
       ? podWerte.flatMap((a) => podWerte.map((b): Ausgang => [a, b]))
       : [

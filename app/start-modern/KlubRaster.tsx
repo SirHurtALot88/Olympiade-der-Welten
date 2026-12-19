@@ -1,7 +1,7 @@
 "use client";
 
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
-import { LEAGUE_SIZE } from "@/lib/season/league-split";
+import { ligaGroesseFuerTeamAnzahl } from "@/lib/season/league-split";
 import type { LeagueTier } from "@/lib/season/league-split";
 
 import { WER_INFO, type KlubBesitz, type Wer } from "./start-modern-model";
@@ -107,17 +107,19 @@ export function KlubRaster(p: KlubRasterProps) {
     );
   }
   const liga = p.liga;
+  // Jede Liga halb so gross wie die Klubliste (16 im bisherigen Spiel, 20 im Liga-Format 40).
+  const ligaGroesse = ligaGroesseFuerTeamAnzahl(sortiert.length);
   return (
     <div className="sm-ligen sm-zwei-l" data-testid="new-game-ownership-picker">
       {(["liga1", "liga2"] as const).map((l, i) => {
         const liste = sortiert.filter((k) => (liga[k.teamId] ?? "liga1") === l);
-        const schief = liste.length !== LEAGUE_SIZE;
+        const schief = liste.length !== ligaGroesse;
         return (
           <div key={l} className="sm-liga">
             <h3>
               Liga {i + 1}{" "}
               <span className={`sm-t${schief ? " sm-schief" : ""}`}>
-                {liste.length} / {LEAGUE_SIZE}
+                {liste.length} / {ligaGroesse}
               </span>
             </h3>
             <div className="sm-klubs" style={{ ["--sm-zeilen" as string]: Math.max(1, Math.ceil(liste.length / 2)) }}>

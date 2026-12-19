@@ -39,6 +39,7 @@
  */
 
 import { toepfeAbSaison1, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
+import { startVertrauenNeutralFuer } from "@/lib/resolve/start-vertrauen";
 import { budgetHebelNotbremse } from "@/lib/resolve/budget-hebel";
 import { GEHALTSRAHMEN_ANTEIL, QUOTEN_LEITER, ruecklageAnteilVoll, VORGRIFF_QUOTE } from "@/lib/finance/budget-hebel-tabellen";
 import { KADER_BASIS, kaderFuelltBisOpt, kaderPlusFuer } from "@/lib/resolve/kader-regel";
@@ -95,6 +96,8 @@ function saisonNummer(gameState: GameState): number | null {
 
 /** Startvertrauen in Saison 1 (23.11.): `TeamIdentity.boardConfidence`, normiert auf 1 bis 10 wie `normalizeBoardConfidence`. */
 export function startVertrauenAusIdentitaet(gameState: GameState, teamId: string): number | null {
+  // START_VERTRAUEN (18.12.): „alle starten mit 5“.
+  if (startVertrauenNeutralFuer(gameState)) return 5;
   const roh = gameState.teamIdentities?.find((i) => i.teamId === teamId)?.boardConfidence;
   if (typeof roh !== "number" || !Number.isFinite(roh)) return null;
   if (roh < 1) return 5;

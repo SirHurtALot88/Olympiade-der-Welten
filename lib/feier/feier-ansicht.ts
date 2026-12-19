@@ -22,7 +22,7 @@ import { leseSaisonHistorie, type FoundationSeasonHistoryEntry } from "@/lib/per
 import { isSeasonComplete } from "@/lib/season/season-completion-state";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
 import { getLeagueLevel } from "@/lib/season/league-history";
-import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
+import { getLeagueOf, isLeagueSplitActive, ligaGroesseFuer } from "@/lib/season/league-split";
 
 export type RueckblickZeile = {
   teamId: string;
@@ -182,7 +182,7 @@ function zeilenLive(gameState: GameState, seasonId: string): { zeilen: Rueckblic
     const standing = gameState.seasonState.standings?.[team.teamId] ?? null;
     const liga = getLeagueLevel(getLeagueOf(gameState, team.teamId)) ?? 1;
     const rank = standing?.rank ?? null;
-    const regel = geteilt ? tabellenRegel(liga, rank) : { aufstieg: false, abstieg: false };
+    const regel = geteilt ? tabellenRegel(liga, rank, ligaGroesseFuer(gameState)) : { aufstieg: false, abstieg: false };
     const bereich = ledger.teamSummariesByTeamId.get(team.teamId)?.pointsByArea ?? null;
     const kader = gameState.rosters.filter((r) => r.teamId === team.teamId);
     return {
