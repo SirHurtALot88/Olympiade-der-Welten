@@ -33,9 +33,9 @@ describe("Engine-Bilder ausgelagert", () => {
     expect(quelltext).not.toContain("data:image/png;base64,");
   });
 
-  it("die Engine laedt beide Tabellen ueber engineBild() (relativ zur eigenen Skript-URL)", () => {
-    expect(quelltext).toContain("for(const k in SPRITES)sprBild[k]=engineBild(SPRITES[k]);");
-    expect(quelltext).toContain("for(const k in B_SPRITES)bBild[k]=engineBild(B_SPRITES[k]);");
+  it("die Engine laedt beide Tabellen ueber engineBild() als Hintergrund-Bilder (relativ zur eigenen Skript-URL)", () => {
+    expect(quelltext).toContain("for(const k in SPRITES)sprBild[k]=engineBild(SPRITES[k],true);");
+    expect(quelltext).toContain("for(const k in B_SPRITES)bBild[k]=engineBild(B_SPRITES[k],true);");
     expect(quelltext).toMatch(/new URL\("\.\/",PIXEL_FIGUR_SKRIPT_SRC\)/);
   });
 });

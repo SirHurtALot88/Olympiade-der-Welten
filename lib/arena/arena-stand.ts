@@ -18,6 +18,8 @@ import { findeSpieltagsFixtures } from "@/lib/resolve/battle-mode-pps-duell";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { vergleicheTabellenKennzahlen } from "@/lib/standings/standings-tiebreaker-policy";
+import { tabellenKennzahlenVon } from "@/lib/standings/tabellen-kennzahlen";
 import { arenaAusAltemGebaeude, arenaAktiv, gueltigerArenaStempel } from "@/lib/arena/arena-regel";
 import { arenaStartAusTabelle } from "@/lib/arena/arena-start-tabelle";
 import { arenaStartTabelleFuer } from "@/lib/resolve/arena-start";
@@ -125,9 +127,8 @@ export function ligaRaenge(gameState: GameState): Map<string, { rang: number; n:
   const standings = gameState.seasonState?.standings ?? {};
   for (const ids of ligaTeams(gameState).values()) {
     const reihe = [...ids].sort((a, b) => {
-      const sa = standings[a];
-      const sb = standings[b];
-      return (sb?.points ?? 0) - (sa?.points ?? 0) || (sb?.verhaeltnis ?? 0) - (sa?.verhaeltnis ?? 0) || a.localeCompare(b);
+      // Punkte, Diff, erzielte Punkte: die eine Kette (`vergleicheTabellenKennzahlen`), dann Teamkennung.
+      return vergleicheTabellenKennzahlen(tabellenKennzahlenVon(gameState, a), tabellenKennzahlenVon(gameState, b)) || a.localeCompare(b);
     });
     reihe.forEach((id, i) => aus.set(id, { rang: i + 1, n: reihe.length }));
   }
