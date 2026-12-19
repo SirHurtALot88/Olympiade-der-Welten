@@ -15,6 +15,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildKontoauszuege, type KontoauszugArt } from "@/lib/finance/kontoauszug";
+import { baueBuchungsKontext, bucheTransferEintrag } from "@/lib/season/transferbilanz-buchung";
 import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import {
   transferFarbSkala,
@@ -171,7 +172,7 @@ export function chronikArt(z: Pick<TransferZeile, "art" | "weg" | "vonAn" | "abl
 }
 
 export const ART_HOVER: Record<ReturnType<typeof chronikArt>, string> = {
-  Draft: "Draft-Vertrag: ein Jahr mit Vorrecht, keine Ablöse.",
+  Draft: "Draft oder Startkader: der Startkader der ersten Saison wird aus dem Startbudget zusammengestellt, Draft-Verträge laufen ein Jahr mit Vorrecht.",
   Kauf: "Kauf mit Ablöse an den abgebenden Verein.",
   "Ablösefrei": "Spieler ohne Vertrag: keine Ablöse.",
   Verkauf: "Verkauf an einen anderen Verein oder den Markt.",
@@ -238,6 +239,17 @@ function saisonIds(gameState: GameState, konto: KontoJeSaison): string[] {
   return [...ids].sort((a, b) => saisonNr(a) - saisonNr(b));
 }
 
+/** Ids der Käufe und Verkäufe, die Kaderaufbau sind (Fenster vor Saison 1, Startbudget): die Chronik nennt sie „Draft“. */
+function kaderaufbauIds(gameState: GameState): Set<string> {
+  const historie = gameState.transferHistory ?? [];
+  const kontext = baueBuchungsKontext(historie, gameState.season?.matchdayIds?.length ?? null);
+  const ids = new Set<string>();
+  for (const e of historie) {
+    if ((e.transferType === "buy" || e.transferType === "sell") && bucheTransferEintrag(e, kontext).art === "kaderaufbau") ids.add(e.id);
+  }
+  return ids;
+}
+
 /* ------------------------------------------------------------------------------------------------ Aufbau */
 
 function baueGuv(
@@ -290,8 +302,9 @@ export function baueTransferChronik(gameState: GameState, teamId: string, eigen:
     kasseEnde.set(team.teamId, m);
   }
 
+  const aufbau = kaderaufbauIds(gameState);
   const jeSaison: ChronikSaison[] = ids.map((seasonId) => {
-    const zeilen = transferZeilen(gameState, teamId, seasonId);
+    const zeilen = transferZeilen(gameState, teamId, seasonId).map((z) => (aufbau.has(z.id) && z.art === "zugang" ? { ...z, weg: "Draft" } : z));
     const skala = transferFarbSkala(gameState, seasonId);
     const summe = konto.get(teamId)?.get(seasonId) ?? leereSumme();
     const pools = new Map<GuvGruppeId, number[]>();

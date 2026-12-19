@@ -71,6 +71,13 @@ describe("Transferchronik: Saisons und Kasse", () => {
     expect(s2.ergebnis).toBe(32);
   });
 
+  it("Käufe des Startkaders vor Saison 1 heißen Draft, spätere Käufe bleiben Kauf", () => {
+    const c = baueTransferChronik(spielstand(), "t1", true);
+    expect(chronikArt(c[0]!.zeilen[0]!)).toBe("Draft");
+    expect(chronikFenster(c[0]!.zeilen[0]!, 10)).toBe("Vor");
+    expect(chronikArt(c[1]!.zeilen.find((z) => z.art === "zugang")!)).toBe("Kauf");
+  });
+
   it("die Summe aller Saisons ist die Summe der Saisons", () => {
     const c = baueTransferChronik(spielstand(), "t1", true);
     const summe = c[3]!;
