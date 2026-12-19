@@ -114,9 +114,15 @@ import { streckenAbschnitteFuer } from "@/lib/resolve/strecken-abschnitte";
 import { trainingsWunschFuer } from "@/lib/resolve/trainings-wunsch";
 import { saisonZuwachsDeckelFuer } from "@/lib/resolve/saison-zuwachs-deckel";
 import { scoutAuftragRegelFuer } from "@/lib/resolve/scout-auftrag-regel";
+import { scoutTempoFuer } from "@/lib/resolve/scout-tempo";
 import { kiMindestkaderFuer } from "@/lib/resolve/ki-mindestkader";
 import { kiDraftKleinBudgetFuer } from "@/lib/resolve/ki-draft-klein-budget";
 import { transferMitteFuer } from "@/lib/resolve/transfer-mitte";
+import { verhandlungRegelFuer } from "@/lib/resolve/verhandlung-regel";
+import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
+import { abloeseModellFuer } from "@/lib/resolve/abloese-modell";
+import { transferlisteRegelFuer } from "@/lib/resolve/transferliste-regel";
+import { kaeuferGebotFuer } from "@/lib/resolve/kaeufer-gebot";
 import { kiDraftStoryFuer } from "@/lib/resolve/ki-draft-story";
 
 const t0 = Date.now();
@@ -247,6 +253,11 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kampfLeicht", "kampfLeicht", kampfLeichtFuer(gs, md)),
     z("kiDraftClaude", "kiDraftClaude", kiDraftClaudeFuer(gs, md)),
     z("transferMitte", "transferMitte", transferMitteFuer(gs, md)),
+    z("verhandlungRegel", "verhandlungRegel", verhandlungRegelFuer(gs, md)),
+    z("aufstiegPlayoff", "aufstiegPlayoff", aufstiegPlayoffFuer(gs, md)),
+    z("abloeseModell", "abloeseModell", abloeseModellFuer(gs, md)),
+    z("transferlisteRegel", "transferlisteRegel", transferlisteRegelFuer(gs, md)),
+    z("kaeuferGebot", "kaeuferGebot", kaeuferGebotFuer(gs, md)),
     z("startVertrauen", "startVertrauen", startVertrauenFuer(gs, md)),
     z("kiMindestkader", "kiMindestkader", kiMindestkaderFuer(gs, md)),
     z("kiDraftStory", "kiDraftStory", kiDraftStoryFuer(gs, md)),
@@ -264,6 +275,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("trainingsWunsch", "trainingsWunsch", trainingsWunschFuer(gs, md)),
     z("saisonZuwachsDeckel", "saisonZuwachsDeckel", saisonZuwachsDeckelFuer(gs, md)),
     z("scoutAuftragRegel", "scoutAuftragRegel", scoutAuftragRegelFuer(gs, md)),
+    z("scoutTempo", "scoutTempo", scoutTempoFuer(gs, md)),
     z("budgetHebel", "budgetHebel", budgetHebelFuer(gs, md)),
     z("dreiPunkte", "dreiPunkte", dreiPunkteFuer(gs, md)),
     z("zeitfahrenRundfahrt", "zeitfahrenRundfahrt", zeitfahrenRundfahrtFuer(gs, md)),

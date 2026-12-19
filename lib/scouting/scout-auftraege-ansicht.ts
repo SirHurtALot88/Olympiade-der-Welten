@@ -15,10 +15,12 @@ import {
   scoutAuftragStand,
   scoutFundWissensStufe,
   scoutSuchfeldGroesse,
+  scoutTempoNeuFuer,
   scoutZielAnzeigen,
   type ScoutZielAnzeige,
 } from "@/lib/scouting/scout-auftraege";
 import { SCOUT_AUFTRAG_STUFEN, scoutAuftragStufe } from "@/lib/scouting/scout-auftrag-tabelle";
+import { scoutPotenzialFuer, type ScoutPotenzial } from "@/lib/scouting/scout-potenzial";
 import { scoutWissenSicherheit } from "@/lib/scouting/scout-wissen";
 import { getScoutingOfficeLevel } from "@/lib/scouting/scouting-reveal-state";
 import { getScoutingWatchlistForTeam } from "@/lib/scouting/scouting-watchlist-service";
@@ -49,6 +51,8 @@ export type ScoutFundZeile = {
   wissensStufe: number;
   wissenProzent: number;
   achsen: { pow: number; spe: number; men: number; soc: number };
+  /** Potenzial als Spanne, so breit wie die Wissensstufe es erlaubt (bis 25 % Wissen etwa 30 Punkte, ab 95 % genau); `null` ohne Potenzialwert im Spielstand. */
+  potenzial: ScoutPotenzial | null;
   ziele: ScoutZielZeile[];
   marktwert: number | null;
   gehalt: number | null;
@@ -104,6 +108,8 @@ export type ScoutAuftraegeAnsicht = {
   buero: number;
   plaetze: number;
   tempo: number;
+  /** Tempo (Spieler je Spieltag) für Büro-Stufe 0 bis 5, mit dem Stempel `scoutTempo`. */
+  tempoJeStufe: number[];
   gebuehrJeSpieltag: number;
   /** Was ein weiterer (bezahlter) Auftrag je Saison kostet, bei 20 Spieltagen. */
   gebuehrJeSaison: number;
@@ -239,6 +245,7 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
   if (!player) return null;
   const record = gameState.seasonState.scoutIntelByTeamId?.[teamId]?.find((r) => r.playerId === fund.playerId);
   const kern = player.coreStats;
+  const wissenProzent = Math.max(0, Math.min(100, record ? scoutWissenSicherheit(gameState, record) : 0));
   return {
     auftragId: auftrag.id,
     playerId: player.id,
@@ -250,8 +257,9 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
     neu: Boolean(auftrag.letzterLauf && !auftrag.letzterLauf.ruhte && fund.seit === auftrag.letzterLauf.schluessel),
     knapp,
     wissensStufe: scoutFundWissensStufe(gameState, teamId, player.id),
-    wissenProzent: Math.max(0, Math.min(100, record ? scoutWissenSicherheit(gameState, record) : 0)),
+    wissenProzent,
     achsen: { pow: kern?.pow ?? 0, spe: kern?.spe ?? 0, men: kern?.men ?? 0, soc: kern?.soc ?? 0 },
+    potenzial: scoutPotenzialFuer(gameState, teamId, player, wissenProzent),
     ziele: scoutZielAnzeigen(gameState, teamId, auftrag, player).map((ziel) => zielZeile(gameState, ziel)),
     marktwert: player.marketValue ?? null,
     gehalt: player.salaryDemand ?? null,
@@ -276,7 +284,8 @@ export function scoutAuftragFundIds(gameState: GameState, teamId: string | null 
 export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string): ScoutAuftraegeAnsicht {
   const aktiv = scoutAuftraegeAktivFuer(gameState);
   const buero = getScoutingOfficeLevel(gameState, teamId);
-  const stufe = scoutAuftragStufe(buero);
+  const tempoNeu = scoutTempoNeuFuer(gameState);
+  const stufe = scoutAuftragStufe(buero, tempoNeu);
   const stand = scoutAuftragStand(gameState, teamId);
   const team = gameState.teams.find((t) => t.teamId === teamId);
   const spieler = new Map<string, Player>(gameState.players.map((p) => [p.id, p] as const));
@@ -330,12 +339,13 @@ export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string):
     buero,
     plaetze,
     tempo: stufe.tempo,
+    tempoJeStufe: SCOUT_AUFTRAG_STUFEN.map((_, i) => scoutAuftragStufe(i, tempoNeu).tempo),
     gebuehrJeSpieltag: stufe.gebuehrJeSpieltag,
     gebuehrJeSaison: Math.round(stufe.gebuehrJeSpieltag * 20 * 10) / 10,
     gebuehrHeute: Math.round(stufe.gebuehrJeSpieltag * bezahlte * 100) / 100,
     gebuehrenBisher: Math.round(gebuehrenBisher * 10) / 10,
     kasse: team?.cash ?? 0,
-    naechsteStufe: naechste ? { stufe: buero + 1, plaetze: naechste.plaetze, tempo: naechste.tempo, gebuehrJeSpieltag: naechste.gebuehrJeSpieltag } : null,
+    naechsteStufe: naechste ? { stufe: buero + 1, plaetze: naechste.plaetze, tempo: scoutAuftragStufe(buero + 1, tempoNeu).tempo, gebuehrJeSpieltag: naechste.gebuehrJeSpieltag } : null,
     nebelAus: isScoutingNebelAus(gameState),
     kaderSchnitt: { pow: top6Schnitt(kader.nachAchse.pow), spe: top6Schnitt(kader.nachAchse.spe), men: top6Schnitt(kader.nachAchse.men), soc: top6Schnitt(kader.nachAchse.soc) },
     karten,
