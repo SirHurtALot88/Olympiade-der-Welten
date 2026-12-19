@@ -7,6 +7,7 @@ import {
   type SeasonEndProgressionTeamApply,
 } from "@/lib/progression/season-end-xp-apply-service";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
+import { entwickleNichtGefuehrteSpieler, schattenSaisonende, schattenSaisonwechselAktiv } from "@/lib/schatten/schatten-spielstand";
 
 export type SeasonEndProgressionBatchResult = {
   save: PersistedSaveGame;
@@ -213,12 +214,24 @@ export function runSeasonEndProgressionBatch(input: {
       `[season-end-xp] ${completedSeasonId}: league discipline + market value recalc once (${batchedGameState.players.length} players)…`,
     );
     const leagueRecalcStartedAt = Date.now();
+    // SCHATTEN-WELT (T1, 19.12.): Spieler ohne Kader (Ausland und freier Pool) entwickeln sich mit, BEVOR die Marktwerte der ganzen Liga neu gerangt werden.
+    let progressionState = mutations.gameState;
+    let progressedIds: string[] = mutations.progressedPlayerIds;
+    const baselinesBefore = mutations.disciplineBaselinesBefore;
+    if (schattenSaisonwechselAktiv(progressionState)) {
+      const schattenEntwicklung = entwickleNichtGefuehrteSpieler(progressionState);
+      progressionState = schattenEntwicklung.gameState;
+      progressedIds = [...progressedIds, ...schattenEntwicklung.ids];
+      for (const [id, vorher] of schattenEntwicklung.vorher) baselinesBefore.set(id, vorher);
+    }
     batchedGameState = finalizeSeasonEndProgressionLeagueEconomy({
-      gameState: mutations.gameState,
+      gameState: progressionState,
       seasonId: completedSeasonId,
-      progressedPlayerIds: mutations.progressedPlayerIds,
-      disciplineBaselinesBefore: mutations.disciplineBaselinesBefore,
+      progressedPlayerIds: progressedIds,
+      disciplineBaselinesBefore: baselinesBefore,
     });
+    // Welt anlegen, Jahresabschluss oder (Rueckweg) aufloesen: mit den frischen Marktwerten.
+    batchedGameState = schattenSaisonende(batchedGameState);
     console.error(
       `[season-end-xp] ${completedSeasonId}: league recalc done in ${Date.now() - leagueRecalcStartedAt}ms`,
     );

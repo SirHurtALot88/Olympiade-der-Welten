@@ -4881,6 +4881,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SCHATTEN_WELT (19.12., lib/resolve/schatten-welt.ts): Wechselliste der laufenden Saison. */
+  schattenWelt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCOUT_TRUPP (19.12., lib/resolve/scout-trupp.ts): Wechselliste der laufenden Saison. */
   scoutTrupp?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** HANDGELD_REGEL (19.12., lib/resolve/handgeld-regel.ts): Wechselliste der laufenden Saison. */
@@ -5640,6 +5642,11 @@ export type GameState = {
    * `MerklisteEintrag` und lib/merkliste/merkliste-service.ts.
    */
   merkliste?: MerklisteEintrag[];
+  /**
+   * SCHATTEN-WELT (T1, 19.12., lib/schatten/*, Stempel `seasonState.schattenWelt`): vier Auslands-Kontinente mit 160 Klubs, nur Zahlen. BEWUSST
+   * AUF DER OBERSTEN EBENE (ueberlebt den Saisonwechsel). Fehlt ohne Regel oder vor dem ersten Saisonwechsel mit Regel.
+   */
+  schattenWelt?: import("@/lib/schatten/schatten-typen").SchattenWeltDaten;
   season: Season;
   seasonState: SeasonState;
   matchdayState: MatchdayState;

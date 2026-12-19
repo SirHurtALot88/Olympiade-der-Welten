@@ -90,7 +90,7 @@ Die Stufe richtet sich immer nach „gut für mich“, nie nach „große Zahl�
 
 ## 8. Die eine Stelle
 
-Alle Seiten fragen `lib/foundation/stufen-farbe.ts`. Dort steht heute schon die Regel 10 / 20 / 40 / 20 / 10 und die feste Attribut-Skala. Dazu kommt (noch nicht gebaut):
+Alle Seiten fragen `lib/foundation/stufen-farbe.ts`. Dort steht heute schon die Regel 10 / 20 / 40 / 20 / 10 und die feste Attribut-Skala. Dazu kam mit Schritt 1 (19.12., gebaut):
 
 - **Eine Funktion** `stufeFuer({ wert, skala, feld, wenigerIstBesser })` mit `skala: "absolut" | "liga" | "fest"`. Sie liefert Stufe 1 bis 7, Farbe und Kästchen-Art. Die Kästchen-Art (A, B, C) steht nur dort.
 - **Ein Baustein** `WertKaestchen` (Zahl, Nebel, Hover) und ein Baustein `WertBalken`. Keine Seite baut ein Kästchen selbst.
@@ -122,7 +122,7 @@ Schon regelgerecht: `lib/foundation/quartile-tone.ts`, `lib/foundation/ranks-mod
 
 ## 10. Bau (kleine PRs, nur Anzeige, kein Stempel)
 
-1. Kern: Halbstufen, `stufeFuer`, `WertKaestchen`, `WertBalken`, neue Farbtöne, Wächter. Noch keine Seite.
+1. **Kern (gebaut 19.12.):** Halbstufen, `stufeFuer` mit den drei Skalen (`absolut`, `liga`, `fest`; Hilfen `stufe7GrenzenAusFeld`, `ligaFeldAusKadern`), `WertKaestchen`, `WertBalken`, `SkalaSchild` (`components/foundation/broadcast/WertKaestchen.tsx`), neue Farbtöne und `--richtung-*` in `globals.css`, Wächter `tests/farbkonzept-eine-stelle.test.ts`. Noch keine Seite umgestellt; die alten 5er-Funktionen bleiben bis zum letzten Seiten-PR. Offen: `Delta` und `HoverKarte` (Hover ist bis dahin `title`). Aufnahme der Bausteine: `scripts/aufnahme-farbkonzept-kern.tsx`.
 2. Draft (Nr. 1 bis 3), weil Chris das gemeldet hat.
 3. Team-Seite, Depth Chart, Aufstellung mit Schild „Liga“.
 4. Spielerprofil, Spielerkarte, Spielerliste mit Umschalter.

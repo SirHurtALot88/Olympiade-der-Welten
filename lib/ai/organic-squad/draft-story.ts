@@ -54,6 +54,8 @@ const W = {
   meidenUnterMax: -0.8,
   meidenEigen: -0.5,
   meidenEigenMax: -1.0,
+  gernGesinnung: 0.3,
+  meidenGesinnung: -0.5,
   hoeheGern: 0.3,
   hoeheMeiden: -0.6,
   spitze: -0.8,
@@ -61,6 +63,11 @@ const W = {
   optikMeiden: -0.5,
   optikMax: 0.6,
 } as const;
+
+/** Gewichte einer Regel: die Standardwerte `W`, einzeln je Team in `TEAM_STORY.gewichte` überschreibbar (Daten statt Faktor, Chris 19.12.). */
+export type StoryGewichte = { -readonly [K in keyof typeof W]: number };
+/** Wert eines Ausschluss-Postens: so tief, dass `themeFit` (Grenze -4) am Boden landet; der Spieler kommt nur noch zum Zug, wenn sonst niemand übrig ist. */
+export const AUSSCHLUSS_WERT = -9;
 
 export type StoryRegel = {
   gernRassen?: string[];
@@ -71,6 +78,26 @@ export type StoryRegel = {
   meidenUnter?: string[];
   gernEigen?: string[];
   meidenEigen?: string[];
+  /**
+   * Gesinnung des Spielers (`alignment`, z. B. `C-B` = chaotisch-böse, `R-G` = rechtschaffen-gut). Ein Eintrag ist ein Code wie `C-B`
+   * oder ein Platzhalter-Muster: `*-B` (jede Ordnung, böse), `R-*` (rechtschaffen, jede Moral). Ohne Moral-Teil (`N`, `Neutral`) gilt `N-N`.
+   */
+  gernGesinnung?: string[];
+  meidenGesinnung?: string[];
+  /**
+   * Eigene Gewichte dieses Teams (überschreiben die Standardwerte `W`), z. B. stärkere Meiden-Abzüge. Death Peaches und Project Suicide
+   * (Chris 19.12.): Werte direkt in den Daten, kein Faktor.
+   */
+  gewichte?: Partial<StoryGewichte>;
+  /** Eigene Summen-Grenzen (Standard `DECKEL_MIN`/`DECKEL_MAX`). */
+  deckelMin?: number;
+  deckelMax?: number;
+  /**
+   * HARTER AUSSCHLUSS für klare Fehlgriffe: wer hier trifft, bekommt `AUSSCHLUSS_WERT` (kein Gern kann ihn mehr heben); im Draft landet er am
+   * `themeFit`-Boden und im Auftrag an Claude fällt er aus der Favoritenliste. Eigenschaften zählen wie sonst nur bei voll gescouteten Spielern
+   * (Nebel liegt bei der Aufrufstelle). Gesinnung wie bei `gernGesinnung`.
+   */
+  ausschluss?: { unter?: string[]; eigen?: string[]; rassen?: string[]; klassen?: string[]; gesinnung?: string[] };
   /** Größe 1 bis 10 (`ermittleSpielerHoehe`): gernAb = groß gern, meidenBis = klein ungern, meidenAb = groß ungern. */
   hoehe?: { gernAb?: number; meidenAb?: number; meidenBis?: number };
   /** Elite-Teams: beste Disziplin unter diesem Wert ist ein Meiden-Signal („flache Tiefe“). */
@@ -89,13 +116,27 @@ export type StoryRegel = {
 export const TEAM_STORY: Record<string, StoryRegel> = {
   // --- Teams ohne Rassenliste: Regeln aus Eigenschaften und Unterklassen ---------------------------------------------------
   "P-S": {
-    grund: "Angeschlagen, melancholisch, gibt nie auf: düstere und verbissene Typen, keine Strahlemänner, keine Angsthasen.",
-    gernEigen: ["Obsessive", "Paranoid", "Disciplined", "Fearless", "Vindictive"],
-    meidenEigen: ["Timid", "FaintHearted", "Lazy", "FanFavorite", "Relaxed", "Sexy", "Healthy"],
-    gernUnter: ["Isolated", "Maniac", "Wraith", "Apparition"],
-    meidenUnter: ["Angel", "God", "Royalty", "Ambassador", "Knight", "Cleric"],
+    grund: "Angeschlagen, melancholisch, gibt nie auf: verbissene, vernarbte Außenseiter; keine Strahlemänner, kein Adel, keine Aufgeber.",
+    // Chris 19.12.: Gewichte direkt in den Daten. Meiden deutlich schwerer als im Standard, Gern etwas höher, Summe weiter nach unten offen.
+    gewichte: {
+      gernRasse: 0.4, gernUnter: 0.35, gernUnterMax: 0.7, gernEigen: 0.35, gernEigenMax: 0.7, gernGesinnung: 0.4, optikGern: 0.4, optikMax: 0.9,
+      meidenRasse: -1.2, meidenKlasse: -0.8, meidenUnter: -0.9, meidenUnterMax: -1.5, meidenEigen: -0.9, meidenEigenMax: -1.6, meidenGesinnung: -1.0, optikMeiden: -0.8,
+    },
+    deckelMax: 1.8,
+    deckelMin: -4,
+    ausschluss: {
+      unter: ["Royalty", "Lord", "Angel", "Knight", "Cleric", "Healer"],
+      eigen: ["FanFavorite"],
+      gesinnung: ["r-g"],
+    },
+    gernEigen: ["Obsessive", "Paranoid", "Disciplined", "Fearless", "Vindictive", "ColdBlooded"],
+    meidenEigen: ["Timid", "FaintHearted", "Lazy", "Relaxed", "Sexy", "Healthy", "Diva", "Egomaniac"],
+    gernUnter: ["Isolated", "Maniac", "Wraith", "Apparition", "Undead", "Destroyer", "Executioner"],
+    meidenUnter: ["God", "Ambassador"],
+    gernGesinnung: ["c-b", "n-b"],
+    meidenGesinnung: ["c-g", "n-g"],
     optikGern: ["düster", "traurig", "narben", "verletzt", "bandage", "verbunden", "melanchol", "gebrochen", "müde", "kaputt"],
-    optikMeiden: ["strahlend", "golden", "fröhlich", "lachend", "sonnig", "freundlich", "niedlich", "zuckerwatte"],
+    optikMeiden: ["strahlend", "golden", "fröhlich", "lachend", "sonnig", "freundlich", "niedlich", "zuckerwatte", "krone"],
   },
   "T-T": {
     grund: "Lehrer und Anführer als Kern; Meuterer und Skandalnudeln sind verboten.",
@@ -216,13 +257,27 @@ export const TEAM_STORY: Record<string, StoryRegel> = {
     optikMeiden: ["finster", "friedhof", "blut", "dämon", "zerstört", "traurig"],
   },
   "D-P": {
-    grund: "Sukkubi: elegant, gefährlich, manipulativ; Frömmler und plumpe Rassen passen nicht.",
-    meidenRassen: ["Orc", "Goblin", "Gnom", "Dwarf", "Tauren"],
-    gernUnter: ["Succubus", "Whore", "Vampire", "Ambassador"],
-    gernEigen: ["Sexy", "Manipulative", "Devious", "Eloquent"],
-    meidenUnter: ["Angel", "Cleric", "Monk", "God"],
-    optikGern: ["sukkub", "dämonin", "hörner", "verführ", "sexy", "elegant"],
-    optikMeiden: ["strohhut", "orkin", "bauer", "moos"],
+    grund: "Death Peaches sind Bad Bitches: verführerisch, elegant, manipulativ, gefährlich; Heilerinnen, Fürsorgliche und gute Gesinnungen passen nicht.",
+    // Chris 19.12.: Gewichte direkt in den Daten (kein Faktor), klare Fehlgriffe sind ausgeschlossen.
+    gewichte: {
+      gernRasse: 0.4, gernUnter: 0.35, gernUnterMax: 0.7, gernEigen: 0.35, gernEigenMax: 0.7, gernGesinnung: 0.4, optikGern: 0.4, optikMax: 0.9,
+      meidenRasse: -1.2, meidenKlasse: -0.8, meidenUnter: -0.9, meidenUnterMax: -1.5, meidenEigen: -0.9, meidenEigenMax: -1.6, meidenGesinnung: -1.0, optikMeiden: -0.8,
+    },
+    deckelMax: 1.8,
+    deckelMin: -4,
+    ausschluss: {
+      unter: ["Healer", "Cleric", "Angel", "Monk"],
+      eigen: ["Caring", "Altruistic"],
+    },
+    meidenRassen: ["Orc", "Goblin", "Gnom", "Dwarf", "Tauren", "Construct", "Divine"],
+    gernUnter: ["Succubus", "Whore", "Vampire", "Fallen Angel", "Prime Evil", "Assassin", "Warlock", "Trickster", "Ninja", "Drainer", "Ambassador"],
+    gernEigen: ["Sexy", "Manipulative", "Devious", "Vindictive", "Cruel", "Diva"],
+    meidenUnter: ["God", "Knight", "Guardian"],
+    meidenEigen: ["Fair", "Timid", "FaintHearted", "Relaxed"],
+    gernGesinnung: ["*-b"],
+    meidenGesinnung: ["*-g"],
+    optikGern: ["sukkub", "dämonin", "hörner", "verführ", "sexy", "elegant", "vamp", "leder", "dolch", "peitsche", "schwarz"],
+    optikMeiden: ["strohhut", "orkin", "bauer", "moos", "heilig", "priester", "sanft", "niedlich", "freundlich"],
   },
   "H-R": {
     grund: "Dämonen aus der Hölle: brutal, stark, schnell; heilige Maskottchen passen nicht.",
@@ -424,9 +479,25 @@ type Merkmale = {
   klasse: string;
   unter: string[];
   eigen: string[];
+  /** Gesinnung als `ordnung-moral` in Kleinbuchstaben (`c-b`); ohne Angabe `n-n`. */
+  gesinnung: string;
   hoehe: number;
   spitze: number;
 };
+
+/** `C-B` -> `c-b`, `N`/`Neutral`/leer -> `n-n`. */
+export function gesinnungsCode(alignment: unknown): string {
+  const t = lc(alignment);
+  const m = /^([rnc])-([gnb])$/.exec(t);
+  return m ? `${m[1]}-${m[2]}` : "n-n";
+}
+
+/** Passt ein Gesinnungs-Code auf ein Muster (`c-b`, `*-b`, `r-*`)? */
+export function gesinnungPasst(code: string, muster: ReadonlySet<string>): boolean {
+  if (muster.size === 0) return false;
+  const [o, m] = code.split("-");
+  return muster.has(code) || muster.has(`*-${m}`) || muster.has(`${o}-*`);
+}
 
 const MERKMALE_CACHE = new WeakMap<Player, Merkmale>();
 function merkmale(spieler: Player): Merkmale {
@@ -438,6 +509,7 @@ function merkmale(spieler: Player): Merkmale {
     klasse: lc(spieler.className),
     unter: liste(spieler.subclasses),
     eigen: [...liste(spieler.traitsPositive), ...liste(spieler.traitsNegative)],
+    gesinnung: gesinnungsCode(spieler.alignment),
     hoehe: ermittleSpielerHoehe(spieler.attributeSheetStats?.height, spieler.race, spieler.subclasses ?? []),
     spitze: werte.length ? Math.max(...werte) : 0,
   };
@@ -456,6 +528,12 @@ export type StoryKontext = {
   meidenUnter: Set<string>;
   gernEigen: Set<string>;
   meidenEigen: Set<string>;
+  gernGesinnung: Set<string>;
+  meidenGesinnung: Set<string>;
+  w: StoryGewichte;
+  deckelMin: number;
+  deckelMax: number;
+  ausschluss: { unter: Set<string>; eigen: Set<string>; rassen: Set<string>; klassen: Set<string>; gesinnung: Set<string> };
   hoehe: NonNullable<StoryRegel["hoehe"]>;
   spitzeMin: number;
   optikGern: string[];
@@ -498,6 +576,18 @@ export function baueStoryKontext(gameState: GameState, teamId: string): StoryKon
     meidenUnter: new Set([...menge(regel.meidenUnter), ...profilMeiden]),
     gernEigen: new Set([...menge(regel.gernEigen), ...profilGern]),
     meidenEigen: new Set([...menge(regel.meidenEigen), ...profilMeiden]),
+    gernGesinnung: menge(regel.gernGesinnung),
+    meidenGesinnung: menge(regel.meidenGesinnung),
+    w: { ...W, ...(regel.gewichte ?? {}) },
+    deckelMin: regel.deckelMin ?? DECKEL_MIN,
+    deckelMax: regel.deckelMax ?? DECKEL_MAX,
+    ausschluss: {
+      unter: menge(regel.ausschluss?.unter),
+      eigen: menge(regel.ausschluss?.eigen),
+      rassen: menge(regel.ausschluss?.rassen),
+      klassen: menge(regel.ausschluss?.klassen),
+      gesinnung: menge(regel.ausschluss?.gesinnung),
+    },
     hoehe: regel.hoehe ?? {},
     spitzeMin: regel.spitzeMin ?? 0,
     optikGern: (regel.optikGern ?? []).map(lc),
@@ -560,43 +650,55 @@ export function leereOptikCache(): void {
 // Bewertung
 // ------------------------------------------------------------------------------------------------------------------
 
-export type StoryPosten = { art: "gern" | "meiden" | "fueller"; quelle: string; wert: number };
+export type StoryPosten = { art: "gern" | "meiden" | "ausschluss" | "fueller"; quelle: string; wert: number };
 
 function sammle(kontext: StoryKontext, spieler: Player, optik: Map<string, string> | null): StoryPosten[] {
   const m = merkmale(spieler);
   const posten: StoryPosten[] = [];
   const treffer = (liste_: string[], menge_: Set<string>) => liste_.filter((x) => menge_.has(x));
 
-  if (kontext.gernRassen.has(m.rasse)) posten.push({ art: "gern", quelle: `Rasse ${m.rasse}`, wert: W.gernRasse });
-  if (kontext.gernKlassen.has(m.klasse)) posten.push({ art: "gern", quelle: `Klasse ${m.klasse}`, wert: W.gernKlasse });
+  if (kontext.gernRassen.has(m.rasse)) posten.push({ art: "gern", quelle: `Rasse ${m.rasse}`, wert: kontext.w.gernRasse });
+  if (kontext.gernKlassen.has(m.klasse)) posten.push({ art: "gern", quelle: `Klasse ${m.klasse}`, wert: kontext.w.gernKlasse });
   const gu = treffer(m.unter, kontext.gernUnter);
-  if (gu.length) posten.push({ art: "gern", quelle: `Unterklasse ${gu.join("/")}`, wert: Math.min(W.gernUnterMax, W.gernUnter * gu.length) });
+  if (gu.length) posten.push({ art: "gern", quelle: `Unterklasse ${gu.join("/")}`, wert: Math.min(kontext.w.gernUnterMax, kontext.w.gernUnter * gu.length) });
   const ge = treffer(m.eigen, kontext.gernEigen);
-  if (ge.length) posten.push({ art: "gern", quelle: `Eigenschaft ${ge.join("/")}`, wert: Math.min(W.gernEigenMax, W.gernEigen * ge.length) });
+  if (ge.length) posten.push({ art: "gern", quelle: `Eigenschaft ${ge.join("/")}`, wert: Math.min(kontext.w.gernEigenMax, kontext.w.gernEigen * ge.length) });
 
-  if (kontext.meidenRassen.has(m.rasse)) posten.push({ art: "meiden", quelle: `Rasse ${m.rasse}`, wert: W.meidenRasse });
-  if (kontext.meidenKlassen.has(m.klasse)) posten.push({ art: "meiden", quelle: `Klasse ${m.klasse}`, wert: W.meidenKlasse });
+  if (kontext.meidenRassen.has(m.rasse)) posten.push({ art: "meiden", quelle: `Rasse ${m.rasse}`, wert: kontext.w.meidenRasse });
+  if (kontext.meidenKlassen.has(m.klasse)) posten.push({ art: "meiden", quelle: `Klasse ${m.klasse}`, wert: kontext.w.meidenKlasse });
   const mu = treffer(m.unter, kontext.meidenUnter);
-  if (mu.length) posten.push({ art: "meiden", quelle: `Unterklasse ${mu.join("/")}`, wert: Math.max(W.meidenUnterMax, W.meidenUnter * mu.length) });
+  if (mu.length) posten.push({ art: "meiden", quelle: `Unterklasse ${mu.join("/")}`, wert: Math.max(kontext.w.meidenUnterMax, kontext.w.meidenUnter * mu.length) });
   const me = treffer(m.eigen, kontext.meidenEigen);
-  if (me.length) posten.push({ art: "meiden", quelle: `Eigenschaft ${me.join("/")}`, wert: Math.max(W.meidenEigenMax, W.meidenEigen * me.length) });
+  if (me.length) posten.push({ art: "meiden", quelle: `Eigenschaft ${me.join("/")}`, wert: Math.max(kontext.w.meidenEigenMax, kontext.w.meidenEigen * me.length) });
+
+  if (gesinnungPasst(m.gesinnung, kontext.gernGesinnung)) posten.push({ art: "gern", quelle: `Gesinnung ${m.gesinnung}`, wert: kontext.w.gernGesinnung });
+  if (gesinnungPasst(m.gesinnung, kontext.meidenGesinnung)) posten.push({ art: "meiden", quelle: `Gesinnung ${m.gesinnung}`, wert: kontext.w.meidenGesinnung });
+
+  const aus = kontext.ausschluss;
+  const au = treffer(m.unter, aus.unter);
+  if (au.length) posten.push({ art: "ausschluss", quelle: `Unterklasse ${au.join("/")}`, wert: AUSSCHLUSS_WERT });
+  const ae = treffer(m.eigen, aus.eigen);
+  if (ae.length) posten.push({ art: "ausschluss", quelle: `Eigenschaft ${ae.join("/")}`, wert: AUSSCHLUSS_WERT });
+  if (aus.rassen.has(m.rasse)) posten.push({ art: "ausschluss", quelle: `Rasse ${m.rasse}`, wert: AUSSCHLUSS_WERT });
+  if (aus.klassen.has(m.klasse)) posten.push({ art: "ausschluss", quelle: `Klasse ${m.klasse}`, wert: AUSSCHLUSS_WERT });
+  if (gesinnungPasst(m.gesinnung, aus.gesinnung)) posten.push({ art: "ausschluss", quelle: `Gesinnung ${m.gesinnung}`, wert: AUSSCHLUSS_WERT });
 
   const h = kontext.hoehe;
-  if (h.gernAb != null && m.hoehe >= h.gernAb) posten.push({ art: "gern", quelle: `Größe ${m.hoehe}`, wert: W.hoeheGern });
-  if (h.meidenBis != null && m.hoehe <= h.meidenBis) posten.push({ art: "meiden", quelle: `Größe ${m.hoehe}`, wert: W.hoeheMeiden });
-  if (h.meidenAb != null && m.hoehe >= h.meidenAb) posten.push({ art: "meiden", quelle: `Größe ${m.hoehe}`, wert: W.hoeheMeiden });
+  if (h.gernAb != null && m.hoehe >= h.gernAb) posten.push({ art: "gern", quelle: `Größe ${m.hoehe}`, wert: kontext.w.hoeheGern });
+  if (h.meidenBis != null && m.hoehe <= h.meidenBis) posten.push({ art: "meiden", quelle: `Größe ${m.hoehe}`, wert: kontext.w.hoeheMeiden });
+  if (h.meidenAb != null && m.hoehe >= h.meidenAb) posten.push({ art: "meiden", quelle: `Größe ${m.hoehe}`, wert: kontext.w.hoeheMeiden });
 
   if (kontext.spitzeMin > 0 && m.spitze < kontext.spitzeMin) {
     const anteil = Math.min(1, (kontext.spitzeMin - m.spitze) / 15);
-    posten.push({ art: "meiden", quelle: `flache Spitze ${Math.round(m.spitze)}`, wert: W.spitze * anteil });
+    posten.push({ art: "meiden", quelle: `flache Spitze ${Math.round(m.spitze)}`, wert: kontext.w.spitze * anteil });
   }
 
   const text = optik?.get(spieler.id);
   if (text) {
     const og = kontext.optikGern.filter((k) => text.includes(k));
     const om = kontext.optikMeiden.filter((k) => text.includes(k));
-    if (og.length) posten.push({ art: "gern", quelle: `Bild ${og.slice(0, 2).join("/")}`, wert: Math.min(W.optikMax, W.optikGern * og.length) });
-    if (om.length) posten.push({ art: "meiden", quelle: `Bild ${om.slice(0, 2).join("/")}`, wert: Math.max(-W.optikMax, W.optikMeiden * om.length) });
+    if (og.length) posten.push({ art: "gern", quelle: `Bild ${og.slice(0, 2).join("/")}`, wert: Math.min(kontext.w.optikMax, kontext.w.optikGern * og.length) });
+    if (om.length) posten.push({ art: "meiden", quelle: `Bild ${om.slice(0, 2).join("/")}`, wert: Math.max(-kontext.w.optikMax, kontext.w.optikMeiden * om.length) });
   }
   return posten;
 }
@@ -614,8 +716,9 @@ export function storyPosten(kontext: StoryKontext, spieler: Player, optik: Map<s
   const posten = sammle(kontext, spieler, optik);
   const fueller = fuellerMalus(spieler);
   if (fueller < 0) posten.push({ art: "fueller", quelle: "in keiner Disziplin einsetzbar", wert: fueller });
+  if (posten.some((p) => p.art === "ausschluss")) return { posten, summe: AUSSCHLUSS_WERT };
   const roh = posten.reduce((s, p) => s + p.wert, 0);
-  return { posten, summe: Math.round(Math.min(DECKEL_MAX, Math.max(DECKEL_MIN, roh)) * 100) / 100 };
+  return { posten, summe: Math.round(Math.min(kontext.deckelMax, Math.max(kontext.deckelMin, roh)) * 100) / 100 };
 }
 
 /** Der Zusatz zu `themeFit` für diesen Spieler bei diesem Team (0 = kein Hinweis). */
@@ -625,7 +728,7 @@ export function storyDelta(kontext: StoryKontext, spieler: Player, optik: Map<st
 
 /** Strenge Prüfung „Nicht gepickt“: gibt es mindestens einen Meiden-Posten (Eigenschaft, Unterklasse, Rasse, Klasse, Größe, Bild)? */
 export function storyVerstoss(kontext: StoryKontext, spieler: Player, optik: Map<string, string> | null = null): { verstoss: boolean; gruende: string[] } {
-  const gruende = storyPosten(kontext, spieler, optik).posten.filter((p) => p.art === "meiden").map((p) => p.quelle);
+  const gruende = storyPosten(kontext, spieler, optik).posten.filter((p) => p.art === "meiden" || p.art === "ausschluss").map((p) => p.quelle);
   return { verstoss: gruende.length > 0, gruende };
 }
 
