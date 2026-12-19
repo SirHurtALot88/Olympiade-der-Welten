@@ -3036,6 +3036,12 @@ export type RosterEntry = {
    * (`withNegotiatedSalaryBenchmark`) fuellen es aus dem Schedule-Durchschnitt nach.
    */
   negotiatedAnnualSalary?: number | null;
+  /**
+   * HANDGELD (H1, 19.12., `lib/contracts/handgeld.ts`, Stempel `handgeldRegel`): bei Unterschrift einmalig aus der Kasse gezahlt.
+   * `proJahr` (Betrag ÷ Laufzeit bei Unterschrift) zaehlt zur Apron-Basis, solange der Vertrag laeuft (Frage 20). Fehlt ohne Regel;
+   * eine neue Unterschrift (Verlaengerung) ersetzt den Vertrag und damit den Eintrag.
+   */
+  handgeld?: { betrag: number; proJahr: number; laufzeit: number } | null;
   upkeep: number;
   purchasePrice?: number | null;
   currentValue?: number | null;
@@ -3325,6 +3331,8 @@ export type TransferHistoryEntry = {
   /** Tatsächlicher Cash-Zufluss/-Abfluss (fee − buyoutCost). Bei "buy"/"contract_exit" i.d.R. gleich fee. */
   netCashImpact?: number | null;
   salary: number;
+  /** HANDGELD (H1): bei diesem Kauf zusaetzlich zur Ablöse aus der Kasse gezahlt (nie Teil der Ablöse). */
+  handgeld?: number | null;
   marketValue: number;
   remainingContractLength: number;
   happenedAt: string;
@@ -4819,6 +4827,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** HANDGELD_REGEL (19.12., lib/resolve/handgeld-regel.ts): Wechselliste der laufenden Saison. */
+  handgeldRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TRANSFERLISTE_REGEL (19.12., lib/resolve/transferliste-regel.ts): Wechselliste der laufenden Saison. */
   transferlisteRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERHANDLUNG_REGEL (18.12., lib/resolve/verhandlung-regel.ts): Wechselliste der laufenden Saison. */

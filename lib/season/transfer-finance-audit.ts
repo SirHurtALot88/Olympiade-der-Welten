@@ -349,7 +349,8 @@ export function buildTransferFinanceAudit(gameState: GameState): TransferFinance
       const draftBuys = buys.filter((entry) => !isMarketBuyTransferEntry(entry));
       const sells = transfers.filter((entry) => entry.transferType === "sell" && entry.fromTeamId === teamId);
       const contractExits = transfers.filter((entry) => entry.transferType === "contract_exit" && entry.fromTeamId === teamId);
-      const buyFeesPaid = round(buys.reduce((sum, entry) => sum + (entry.fee ?? 0), 0));
+      // Handgeld (H1) fliesst zusaetzlich zur Ablöse aus der Kasse.
+      const buyFeesPaid = round(buys.reduce((sum, entry) => sum + (entry.fee ?? 0) + (entry.handgeld ?? 0), 0));
       // Sells: use the real net cash impact (fee − buyout), not the gross fee, so this
       // reconciles against the actual team.cash delta caused by the sale.
       const sellProceeds = round(

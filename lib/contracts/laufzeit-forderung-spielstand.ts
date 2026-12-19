@@ -13,6 +13,9 @@ import { buildPlayerContractPreference } from "@/lib/market/contract-negotiation
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
 import { wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
+import { wunschlaufzeitNachStaerke } from "@/lib/contracts/handgeld";
+import { marktwertPerzentilListe } from "@/lib/contracts/handgeld-spielstand";
+import { handgeldAktivFuer } from "@/lib/resolve/handgeld-regel";
 
 /** Gilt die Laufzeit-Forderung in der laufenden Saison? Nur ueber den Stempel. */
 export function laufzeitForderungAktiv(gameState: Parameters<typeof wirtschaftsRegel>[0]): boolean {
@@ -89,5 +92,7 @@ export function laufzeitFensterFuer(
   if (!player || !laufzeitForderungAktiv(gameState)) return null;
   const pref = buildPlayerContractPreference(player, input.profil ?? null);
   if (!pref) return null;
-  return laufzeitFenster(pref, laufzeitFestigkeitFuer(gameState, player, input.rosterEntry ?? null, input.leistungsFaktor ?? null));
+  // WUNSCHLAUFZEIT JE STAERKE (H1, Stempel `handgeldRegel`): Stars wollen lang, Rotationsspieler kurz; nur mit Regel, sonst das Profil wie bisher.
+  const profil = handgeldAktivFuer(gameState) ? wunschlaufzeitNachStaerke(pref, marktwertPerzentilListe(gameState, player)) : pref;
+  return laufzeitFenster(profil, laufzeitFestigkeitFuer(gameState, player, input.rosterEntry ?? null, input.leistungsFaktor ?? null));
 }

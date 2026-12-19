@@ -509,7 +509,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   let verkaeufe = 0;
   for (const e of gameState.transferHistory ?? []) {
     if (e.seasonId !== seasonId) continue;
-    if (e.transferType === "buy" && e.toTeamId === teamId) kaeufe += e.fee;
+    if (e.transferType === "buy" && e.toTeamId === teamId) kaeufe += e.fee + (e.handgeld ?? 0);
     else if (e.transferType === "sell" && e.fromTeamId === teamId) verkaeufe += e.netCashImpact ?? e.fee;
   }
   let gebaeude = 0;

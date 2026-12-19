@@ -9,7 +9,7 @@
  *  - Kasse = `team.cash`. Die Kasse frueherer Saisonenden ist `team.cash` minus die Salden der spaeteren Saisons (rueckwaerts), damit die letzte
  *    Zahl immer die Kasse des Spielstands ist.
  *
- * KEINE ERFINDUNG: Handgeld, Ausbildungsanteil und Reputationsanteil gibt es im Spielstand (noch) nicht und stehen hier nicht. Fremde Teams
+ * KEINE ERFINDUNG: Handgeld steht seit H1 als eigene Zeile (nur mit Stempel `handgeldRegel`); Ausbildungsanteil und Reputationsanteil gibt es im Spielstand (noch) nicht und stehen hier nicht. Fremde Teams
  * zeigen nur oeffentliche Zahlen (Ablösen), nie Kasse oder Betriebsergebnis (Nebel). Schatten-Klubs und Kontinent-Filter kommen spaeter;
  * `Herkunft` ist dafuer die Stelle (heute `oly` = Team unserer Olympiade, `ohne` = freier Markt oder Draft).
  */
@@ -35,6 +35,7 @@ export type GuvGruppeId =
   | "sonstiges"
   | "gehaelter"
   | "abloeseKauf"
+  | "handgeld"
   | "kaderaufbau"
   | "gebaeude"
   | "scouting";
@@ -50,6 +51,7 @@ export const GUV_GRUPPEN: Record<GuvGruppeId, { label: string; block: GuvBlock; 
   sonstiges: { label: "Sonstiges", block: "ein", hover: "Alles, was keiner anderen Zeile zugeordnet ist." },
   gehaelter: { label: "Gehälter", block: "aus", hover: "Gehälter des Kaders über die Saison. Niedrig ist gut." },
   abloeseKauf: { label: "Ablösen (Kauf)", block: "aus", hover: "Summe der Ablösen aus der Tafel Zugänge." },
+  handgeld: { label: "Handgeld", block: "aus", hover: "Einmalige Zahlung bei der Unterschrift, zusätzlich zur Ablöse. Es kommt nicht zurück und zählt über die Vertragslaufzeit verteilt zur Luxussteuer-Basis." },
   kaderaufbau: { label: "Kaderaufbau", block: "aus", hover: "Startkader der ersten Saison, bezahlt aus dem Startbudget. Kein Transfer im engeren Sinn und nicht im Ergebnis: die Kasse zum Saisonstart ist danach gerechnet." },
   gebaeude: { label: "Gebäude und Ausbau", block: "aus", hover: "Bau, Wartung und Unterhalt der Gebäude und der Arena-Ausbau." },
   scouting: { label: "Scouting-Aufträge", block: "aus", hover: "Gebühren für bezahlte Scouting-Aufträge." },
@@ -57,7 +59,7 @@ export const GUV_GRUPPEN: Record<GuvGruppeId, { label: string; block: GuvBlock; 
 
 export const GUV_REIHENFOLGE: readonly GuvGruppeId[] = [
   "sponsoren", "arena", "preisgeld", "abloeseVerkauf", "kredite", "sonstiges",
-  "gehaelter", "abloeseKauf", "kaderaufbau", "gebaeude", "scouting",
+  "gehaelter", "abloeseKauf", "handgeld", "kaderaufbau", "gebaeude", "scouting",
 ];
 
 /** Jede Kontoauszug-Art genau einer Gruppe; neue Arten brechen hier den Typ-Check und werden so nicht verschluckt. */
@@ -65,6 +67,7 @@ const GRUPPE_VON_ART: Record<KontoauszugArt, GuvGruppeId> = {
   startkasse: "sonstiges",
   kaderaufbau: "kaderaufbau",
   transfer_kauf: "abloeseKauf",
+  handgeld: "handgeld",
   transfer_verkauf: "abloeseVerkauf",
   vertragsende_abloese: "abloeseVerkauf",
   sponsor: "sponsoren",

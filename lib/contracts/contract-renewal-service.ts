@@ -1842,6 +1842,8 @@ export function computeSeasonEndContractTick(
           // des neuen Vertrags, nicht dessen erste Rate — `newSalary` ist genau die Zahl, aus der
           // `buildContractSalarySchedule` die Raten formt.
           negotiatedAnnualSalary: newSalary,
+          // HANDGELD (H1): eine neue Unterschrift ersetzt den Vertrag; das alte Handgeld zaehlt nicht mehr zur Apron-Basis.
+          handgeld: null,
           contractLength: renewLength,
           // Dieselbe Wahrheit wie beim Menschen — die Alterung laeuft im Saisonende-Fenster, eine
           // Unterschrift hier deckt also ab der kommenden Saison.
@@ -1886,6 +1888,8 @@ export function computeSeasonEndContractTick(
           upkeep: bridgeSalary,
           // UNTERSCHRIFTSPFAD: Brueckenverlaengerung ueber ein Jahr. Auch sie ist eine Unterschrift.
           negotiatedAnnualSalary: bridgeSalary,
+          // HANDGELD (H1): eine neue Unterschrift ersetzt den Vertrag; das alte Handgeld zaehlt nicht mehr zur Apron-Basis.
+          handgeld: null,
           contractLength: 1,
           contractEndSeasonNumber: endSaisonFuerNeuenVertrag(sourceState, 1) ?? entry.contractEndSeasonNumber,
           contractStatus: "expiring",
@@ -2132,6 +2136,8 @@ function baueErneuertenEintrag(
         upkeep: gehaltAusJahresplan(schedule, newSalary ?? entry.upkeep),
         // UNTERSCHRIFTSPFAD: Verlaengerung ueber die Vertragsaktion (Mensch wie KI).
         negotiatedAnnualSalary: newSalary ?? entry.negotiatedAnnualSalary ?? entry.salary,
+        // HANDGELD (H1): eine neue Unterschrift ersetzt den Vertrag; das alte Handgeld zaehlt nicht mehr zur Apron-Basis.
+        handgeld: null,
         contractLength: nextLength,
         /**
          * DIE ENDSAISON — ab hier die Wahrheit ueber die Laufzeit.

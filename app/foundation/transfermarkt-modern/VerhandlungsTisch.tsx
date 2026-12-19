@@ -25,6 +25,7 @@ import LeistungsSpalte from "./LeistungsSpalte";
 import type { VertragswertAnzeige } from "@/lib/contracts/vertragswert-spielstand";
 import type { VerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
 import { APRON_ZONE_TEXT } from "@/lib/market/apron-anzeige";
+import { handgeldHoverText } from "@/lib/contracts/handgeld";
 import { bewerteLaufzeit, laufzeitForderungSatz, type LaufzeitBewertung } from "@/lib/contracts/laufzeit-forderung";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { pronomen } from "@/lib/text/pronomen";
@@ -165,6 +166,7 @@ function sichtbareHinweise(codes: readonly string[] | null | undefined, max: num
 
 const BLOCK_TEXT: Record<string, string> = {
   insufficient_cash: "Die Kasse reicht nicht für diese Ablöse.",
+  insufficient_cash_handgeld: "Die Kasse reicht nicht für Ablöse und Handgeld zusammen.",
   roster_full: "Der Kader ist voll.",
 };
 
@@ -813,6 +815,12 @@ export default function VerhandlungsTisch(props: TischProps) {
                 <div className="fw">
                   <div className="z"><span>Kasse heute</span><b className="t">{betragC(props.cash)}</b></div>
                   <div className="z"><span>Ablöse</span><b className="t minus">−{betragC(stand?.purchasePrice ?? null).replace("−", "")}</b></div>
+                  {stand?.neg.handgeld && stand.neg.handgeld.betrag > 0 ? (
+                    <div className="z" data-testid="tisch-handgeld" title={handgeldHoverText(stand.neg.handgeld)}>
+                      <span>Handgeld bei Unterschrift</span>
+                      <b className="t minus">−{betragC(stand.neg.handgeld.betrag).replace("−", "")}</b>
+                    </div>
+                  ) : null}
                   <div className={`z sum ${(stand?.cashAfter ?? 0) < 0 ? "neg" : ""}`}><span>Kasse danach</span><b className="t">{betragC(stand?.cashAfter ?? null)}</b></div>
                 </div>
               ) : (
