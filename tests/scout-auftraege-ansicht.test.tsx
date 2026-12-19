@@ -332,3 +332,15 @@ describe("Scouting-Aufträge: Seite", () => {
     expect(html).toContain("Noch keine Aufträge");
   });
 });
+
+describe("Scouting-Aufträge: Fehler im Spieltagslauf sichtbar (19.12.)", () => {
+  it("zeigt den vermerkten Fehler auf der Seite und sonst nichts", () => {
+    const gs = mitDisziplinen(spielstand());
+    const rendere = (g: GameState) => renderToStaticMarkup(<ScoutAuftraegeSeite gameState={g} teamId={TEAM} teamName="Mayhem" kannSchreiben onAendern={() => undefined} onOpenMarket={() => undefined} />);
+    expect(rendere(gs)).not.toContain("sau-lauf-fehler");
+    const mitFehler = { ...gs, seasonState: { ...gs.seasonState, scoutLetzterFehler: { matchdayId: "md-2", meldung: "kaputt", zeit: "2026-12-19T00:00:00.000Z" } } } as GameState;
+    const html = rendere(mitFehler);
+    expect(html).toContain("sau-lauf-fehler");
+    expect(html).toContain("kaputt");
+  });
+});

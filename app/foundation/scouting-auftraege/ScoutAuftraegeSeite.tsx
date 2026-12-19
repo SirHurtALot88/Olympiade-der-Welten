@@ -280,6 +280,9 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
         <span className="scm-mk g">{karten.length} von {modell.plaetze} Plätzen</span>
       </div>
       <div className="scm-pb">
+        {gameState.seasonState.scoutLetzterFehler ? (
+          <div className="sau-hinw warn" data-testid="sau-lauf-fehler">Scouting ist nach einem Spieltag nicht gelaufen ({gameState.seasonState.scoutLetzterFehler.matchdayId}): {gameState.seasonState.scoutLetzterFehler.meldung}</div>
+        ) : null}
         {karten.length === 0 ? (
           <p className="scm-hinw">Noch kein Auftrag. Der erste ist immer gratis, auch ohne Scouting Office.</p>
         ) : null}

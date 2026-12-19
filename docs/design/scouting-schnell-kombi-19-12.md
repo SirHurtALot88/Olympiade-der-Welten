@@ -5,7 +5,7 @@ Auftrag von Chris (19.12.): „Filter müssen wirklich besser werden, kann nicht
 ## 1. „Nach Spieltag 1 hat sich nichts geändert“ (Befund, kein Codefehler)
 
 Der Screenshot zeigt Saison 1, **Spieltag 1 von 20**: der Spieltag war noch nicht abgeschlossen, der Scouting-Lauf (`advanceScoutIntelTick`, Aufträge über `fuehreScoutAuftraegeMitChefscout`) läuft erst beim Abschluss. Gegengeprüft am Live-Abbild vom 19.12. (Spielstand „CF new“, Team W-D, Spieltag 4): Sprocket steht nach 3 Abschlüssen bei 60 % (`ticksCompleted` 3, +20 je Fokus-Tick), die zwei Aufträge von Hand haben je 9 Spieler gesichtet, das ist 3 je Spieltag. Der Tick ist mit einem Test am reinen Dienst bestätigt: Office Stufe 1 gibt +20, **Stufe 0 gibt nie etwas** (gewollt, „kein Office, kein Intel-Tick“; die Aufträge laufen auch ohne Office).
-Offen bleibt der Hinweis aus `fehlerklassen-19-12.md`: Fehler im Scouting-Lauf werden nur per `console.warn` geschluckt (`matchday-progress-service.ts`, `scoutAuftraegeNachSpieltag`). Das wäre ein eigener, kleiner Fix (letzter Fehler im Spielstand).
+Fehler im Scouting-Lauf (Hinweis aus `fehlerklassen-19-12.md`) werden nicht mehr still geschluckt: `scoutAuftraegeNachSpieltag` schreibt den letzten Fehler nach `seasonState.scoutLetzterFehler` (Spieltag, Meldung, Zeit; nur Anzeige, keine Wertung), ein gelungener Lauf löscht ihn wieder. Die Aufträge-Seite zeigt ihn als Hinweis (`sau-lauf-fehler`), `console.warn` bleibt zusätzlich.
 
 ## 2. Tempo: Stempel `scoutTempo`, dritte Fassung „schnell“
 
