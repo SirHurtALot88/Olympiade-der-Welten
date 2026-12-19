@@ -203,7 +203,7 @@ Die Nummer vorn ist die Reihenfolge der Meldungen. Eine Meldung kann in mehrere 
 2. **Regel „Blocker“:** Alles, was den Spieltag blockiert, steht in **einer** Liste (`blocker` im Spielfluss), und die Leertaste führt zum ersten offenen Blocker. Fixierte Entscheidungen (Chris, 30) bekommen eine Laufzeit im Spielstand (Stempel mit Spieltag bis wann).
 3. **Regel „Bestand schützen“:** Eine neue Zuordnungstabelle darf bestehende Zuordnungen nicht überschreiben. Sie ergänzt nur fehlende. Test: Für ein Spiel mit 32 Teams, das auf 40 erweitert wird, bleibt jede alte Liga gleich.
 4. Jeder neue Spielstart-Schritt wird in einer **Ablaufliste** mit Reihenfolge geführt (Tabelle in `docs/regeln/`), und ein Test spielt den Ablauf eines neuen Spiels bis Spieltag 1 durch.
-5. **Entscheidung für Chris:** Liga-Tabelle: Bestandsteams behalten ihre Liga laut deiner Liste, die Tabelle gilt nur für die 8 neuen Teams. Das ist die offensichtliche Lösung; die Alternative (Tabelle behalten) widerspricht deiner Liste.
+5. **Entschieden (Chris, 19.12.):** Die 32 Bestandsteams behalten ihre Liga, die Tabelle gilt nur für die 8 neuen Teams.
 
 ### Klasse 9: Fehlende Information, Erklärung, Hover
 
@@ -295,7 +295,7 @@ Für Arena-Disziplinen kommen die Fragen aus der Bibel (Kontakt-Check, 9 Fragen)
 1. **Der Spielerwert ist eine Formel über die gezählten Spielwerte.** `arena-engine/31-05-basketball-puste-defense.js`, Funktion `feldspielWertBasketball(u)`: Feldkorb-Punkte (zur Hälfte als Erwartungswert), Freiwürfe, Assists ×1,0, Rebounds ×1,2, Steals und Blocks ×1,5, Ballverluste ×−0,8, dazu die Defense-Regel (verhinderte Punkte). Aufgerufen aus `feldspielWert()` in `33-01-feldspiel-wert-torwart-bully.js:98`. Es steht keine Eignung in der Formel.
 2. **Impact ist die Hochrechnung dieses Rohwerts auf die Punkteskala der Saison.** `lib/foundation/battle-arena/arena-hud-erlebnis.ts` (Kopfkommentar): „IMPACT = Live-Hochrechnung der PP dieses Spielers … über DIESELBE Rechenstelle wie die Buchung (`ppFuerArenaBoxscoreEintrag`) … Am Ende ist die Hochrechnung der Rohwert selbst.“ Die gezeigte Zahl ist also gleich der gebuchten.
 3. **Die Eignung ist nur die Erwartung zum Vergleich.** Im selben Kopfkommentar: „ERWARTUNG = der Impact, den die reine Eignung im Mittel bringt“. Die Klammer „−0,3“ in Chris' Beispiel ist der Abstand zu dieser Erwartung, nicht ein Teil des Impacts.
-4. **Rebounds hängen an der Zweitchance, nicht an der Körpergröße.** `34-03-feldspiel-live-bewegung-schritt.js` (ca. 950–1000): Wer den Ball holt, wird gelost mit dem Gewicht `losGewicht(ZWEITCHANCE)` (Exponent 5 in der Regel „rang“), mal ein Vorteil für die Verteidigung (Ausboxen, ca. 74:26 wie in der NBA), mal Wettlauf-Term, mal Puste. Die Zweitchance setzt sich laut `public/mockups/battle-mode.rezepte.js` (Basketball, ca. Z. 310) aus **torment 20, intelligence 24, spirit 23, speed 9, awareness 22, stamina 2** zusammen. **Es gibt keine Größe und keine Kraft.** Ein kleiner, kluger, wacher Spieler kann also viele Rebounds holen. Das ist eine Eigenschaft des Rezepts (es wurde absichtlich für die Genauigkeit der Rangtreue und der Pp-Abweichung kalibriert, Notizen 25.10.), aber sie fühlt sich für Basketball-Kenner komisch an. Ob das so bleiben soll, ist **Chris' Entscheidung** (es ist die Matrix-Sperre berührt: die Gewichte der Eignungsmatrix bleiben, nur das Rezept darunter dürfte sich ändern).
+4. **Rebounds hängen an der Zweitchance, nicht an der Körpergröße.** `34-03-feldspiel-live-bewegung-schritt.js` (ca. 950–1000): Wer den Ball holt, wird gelost mit dem Gewicht `losGewicht(ZWEITCHANCE)` (Exponent 5 in der Regel „rang“), mal ein Vorteil für die Verteidigung (Ausboxen, ca. 74:26 wie in der NBA), mal Wettlauf-Term, mal Puste. Die Zweitchance setzt sich laut `public/mockups/battle-mode.rezepte.js` (Basketball, ca. Z. 310) aus **torment 20, intelligence 24, spirit 23, speed 9, awareness 22, stamina 2** zusammen. **Es gibt keine Größe und keine Kraft.** Ein kleiner, kluger, wacher Spieler kann also viele Rebounds holen. Das ist eine Eigenschaft des Rezepts (es wurde absichtlich für die Genauigkeit der Rangtreue und der Pp-Abweichung kalibriert, Notizen 25.10.), aber sie fühlt sich für Basketball-Kenner komisch an. Chris hat am 19.12. entschieden, dass die Zweitchance künftig auch von Kraft (Power, Health) abhängen soll (PR F16, Stempel, ohne Messlauf). Die Gewichte der Eignungsmatrix bleiben dabei gesperrt, es ändert sich nur das Rezept darunter.
 5. **Ein einzelnes Spiel streut.** Der Motor ist ein echter Live-Ablauf mit Zufall. Chris' Beispiel (Medic 14 Rebounds, Golok 18 Punkte bei Rating 1,4) kann ein Ausreißer sein oder ein Rezeptproblem. **Das lässt sich aus dem Code nicht entscheiden**, dafür braucht es eine Messung über viele Spiele (Rohwert, Impact und Eignung je Spieler). Die Sonden dafür gibt es (`scripts/miss-feldspiel-rangtreue.mjs`, `scripts/miss-rangtreue-nach-rolle.mjs`), sie sind aber teure Läufe und brauchen Chris' Ja.
 
 **Zu „ist das die neueste Version?“:** Der Motor ist aktuell. Die Regel „rang“ (Defense plus Rangtreue-Paket) ist seit 07.12. Standard (`basketball-regel.ts`, `BASKETBALL_REGEL_VORGABE = "rang"`). Ein **neues** Spiel bekommt sie ab Saison 1, ein **laufender** Spielstand behält die ältere Regel bis zum nächsten Saisonwechsel. Welchen Stempel Chris' Spielstand hat, ist nicht geprüft. **Die Bühne ist dagegen noch die flache alte Ansicht.** Die isometrische Basketball-Ansicht ist bisher nur als Varianten-Mockup (PR #2315, drei Varianten, Entwurf) vorhanden und nicht gebaut, die Arbeit lief zuletzt bei TDM und Zeitfahren. Das ist eine reine Anzeigefrage und ändert die Wertung nicht.
@@ -307,10 +307,10 @@ Jeder PR ist klein, hat einen Wächter-Test, und nimmt die **ganze Klasse** mit,
 | Rang | PR | Inhalt | Art | Braucht Chris? |
 |---|---|---|---|---|
 | 1 | **F1 Quicksim-Hänger** | Etappenende beendet den Schnelldurchlauf, `try/catch/finally`, Wanduhr-Wartezeiten im Schnelldurchlauf überspringen, Quicksim-Wächter V3 | Engine (Modul ändern, `engine-zusammensetzen`) | nein |
-| 2 | **F2 Draft-Hänger** | Giants-Zug nachstellen, verwaiste Sperre aufräumen, Zustand nach „zu meinem Pick“ immer neu aufbauen; Draft-API für Spieler, nicht für Gastgeber-Franky | Server und Anzeige | Regel für Draft-API: ja, kurz |
-| 3 | **F3 Ligazuordnung** | Bestand behalten, Tabelle nur für neue Teams, Test V8 | Regel | Ja zur Lösung (Klasse 8, Punkt 5) |
+| 2 | **F2 Draft-Hänger** | Giants-Zug nachstellen, verwaiste Sperre aufräumen, Zustand nach „zu meinem Pick“ immer neu aufbauen; Draft-API für jeden Draft, den Chris als Spieler macht, nicht für Spiele, die Franky hostet oder erstellt | Server und Anzeige | entschieden |
+| 3 | **F3 Ligazuordnung** | Bestand behalten, Tabelle nur für neue Teams, Test V8 | Regel | entschieden |
 | 4 | **F4 Zeitfahren-Kamera** | Kamera im Bildtakt mischen, Mausrad-/Strg-Zoom, Knopf „Geführte Kamera“, Zoom-Standard weiter weg, Minimap an die Strecke, Ruck-Wächter | Anzeige, Fingerabdruck unberührt | nein |
-| 5 | **F5 Saisonstand-Zahlen** | Rang mit Gleichstand an einer Stelle (alle sechs Sortierer umstellen), Diff und Seitenstände (9:7), Geld aus Finanzmodell, Konsistenz-Test V4 | Anzeige und Rechenstelle, Wertung unberührt | Frage: weitere Stufe im Gleichstand? |
+| 5 | **F5 Saisonstand-Zahlen** | Rang mit Gleichstand an einer Stelle (alle sechs Sortierer umstellen): Punkte, dann Diff, dann mehr erzielte Punkte, erst dann geteilter Platz; Diff und Seitenstände (9:7), Geld aus Finanzmodell, Konsistenz-Test V4 | Anzeige und Rechenstelle, Wertung unberührt | entschieden |
 | 6 | **F6 Finanzen-Prognose** | Heimspiel-Faktor, Endwert Ende minus Start, Kasse nur einmal, GuV-Hover überall | Anzeige | nein |
 | 7 | **F7 Bilder und Logos** | Ersatzbild-Baustein überall, Profil mit 1024er, Bilder-Test V6, Wächter `img-ohne-ersatz` | Anzeige | nein |
 | 8 | **F8 Stapel und Überlagerung** | Skala V2, Aufschlüsselung vorn, zwei Overlaps nach Zuordnung | Anzeige | nein |
@@ -321,19 +321,23 @@ Jeder PR ist klein, hat einen Wächter-Test, und nimmt die **ganze Klasse** mit,
 | 13 | **F13 Training Runde 2** | Doppelklick-Drawer, Einsatzzähler, Fortschritt „on top“, Hover Training gegen Spiel, Forecast mit Belastung und Lineup, Vorlieben-Wechsel prüfen | Anzeige und Regel | teilweise |
 | 14 | **F14 Spielstart und Saison 1** | Reihenfolge Saison-Info, Draft, Tutorial; geführter Durchlauf; Ladescreen ohne Ausloggen; Teaminfos im Setup | Ablauf | Ja: Ablaufskizze |
 | 15 | **F15 Budget schieben** | Transfer/Gehalt in der Saison, Regler für Gebäude, Vorstand-Preise ausgleichen | Wirtschaft, Stempel, Messung | Ja: Zahlentabelle zuerst |
+| 16 | **F16 Basketball-Rebounds mit Kraft** | Rezept der Zweitchance um Power und Health ergänzen (`public/mockups/battle-mode.rezepte.js`), Stempel mit Rückweg, Fingerabdruck-Soll neu schreiben und Zeilen im PR nennen | Wertung | entschieden |
 
 Eigene Fable-Aufträge (Konzept und Mockup, noch kein Bau): **Fremdteam-Ansicht**, **Eignungs-Kästchen im FM-Stil**, **Vorstand-Paket im Civ-Stil** (Chris, 12).
 
-Wertungsrelevant und deshalb mit Stempel, Rückweg und Messung (nur nach Chris' Ja): Moral gegen Eignung (1), Etappen unterscheiden (F12), Budget und Vorstand-Preise (F15), Basketball-Rebounds (falls Chris das Rezept ändern will).
+Wertungsrelevant und deshalb mit Stempel und Rückweg: Moral gegen Eignung (1), Etappen unterscheiden (F12), Budget und Vorstand-Preise (F15) und **Basketball-Rebounds (F16, entschieden: die Zweitchance hängt künftig auch von Kraft ab, Power und Health, Stempel, ohne Messlauf)**. Messläufe nur nach Chris' Ja.
 
-## 8. Offene Fragen an Chris
+## 8. Entscheidungen und offene Fragen
 
-1. **Ligazuordnung:** Sollen die 32 Bestandsteams ihre alte Liga behalten (deine Liste) und die Tabelle nur für die 8 neuen Teams gelten? (Empfehlung: ja.)
-2. **Gleichstand im Saisonstand:** Sollen bei gleichen Punkten und gleichem Diff weitere Stufen entscheiden (z. B. mehr erzielte Punkte, direkter Vergleich), oder darf der Platz geteilt bleiben?
-3. **Farbumkehr (20):** Auf welcher Seite war es? (Der Screenshot ist nicht zuordenbar.)
-4. **Basketball-Rebounds:** Soll die Zweitchance künftig auch von Kraft abhängen? Das ist eine Rezeptänderung mit Messung, keine Änderung der Matrix.
-5. **Draft per API:** Gilt es für jeden Draft, den du als Spieler startest, auch wenn Franky mitspielt?
-6. **Messungen:** Darf ich für F12 (Etappen) und den Basketball-Rebound-Fall je einen Messlauf starten?
+**Entschieden von Chris am 19.12.:**
+1. Ligazuordnung: Die 32 Bestandsteams behalten ihre Liga, die Tabelle gilt nur für die 8 neuen Teams (F3).
+2. Gleichstand im Saisonstand: bei gleichen Punkten entscheidet die Diff, danach die mehr erzielten Punkte („+4 und 9 bei W-D“), erst dann wird der Platz geteilt (F5).
+3. Basketball-Rebounds: Die Zweitchance soll auch von Kraft (Power, Health) abhängen. Wertungswirksam mit Stempel und Rückweg, ohne Messlauf (neuer PR F16). Die Matrix bleibt gesperrt, geändert wird nur das Rezept darunter.
+4. Draft per API: für jeden Draft, den Chris als Spieler macht; nicht für Spiele, die Franky hostet oder erstellt (F2).
+
+**Noch offen:**
+- Farbumkehr (Meldung 20): auf welcher Seite war es? Der Screenshot ist nicht zuordenbar. Die Koordination fragt Chris.
+- Messläufe für F12 (Etappen) nur nach Chris' Ja.
 
 ## 9. Verbrauch
 
