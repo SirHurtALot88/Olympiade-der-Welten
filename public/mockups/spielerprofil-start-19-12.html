@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spielerprofil: Startseite und Kurzprofil-Fenster (Konzept 19.12.)</title>
+<!--
+  KONZEPT, kein Spielcode. Doku: docs/design/spielerprofil-start-19-12.md
+  ?ansicht=profil|fenster   Startseite des Profils oder das Kurzprofil-Fenster über der Kaderliste
+  ?spieler=amber            Spieler (Slug oder Nummer im Kader, 1 bis 13)
+  ?skala=abs|liga           Absolut (alle Spieler) oder Liga 1 (beste sechs je Kader)
+  ?hover=dis|pp|moral|vertrag  eine Hover-Karte fest zeigen (für Aufnahmen)
+  ?karriere=beispiel        Karriere-Tafel mit Beispielzahlen einer dritten Saison (als Beispiel markiert)
+  Farben und Kästchen: docs/regeln/farbkonzept.md (Entwurf, PR #2578), Kästchen-Art C.
+  Echte Zahlen aus dem Live-Stand vom 19.12. (Zeile "const D=").
+-->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a; --dunkel:#0a0e15;
+  --stufe-blau:#5cd0ff; --stufe-gruen:#62d394; --stufe-gelb:#f0dc50; --stufe-orange:#f79a3e; --stufe-rot:#ee4540;
+  --bereich-pow:#e8695c; --bereich-spe:#5fcf8f; --bereich-men:#62a6ec; --bereich-soc:#f0c35a;
+  --richtung-gut:var(--stufe-gruen); --richtung-schlecht:var(--stufe-rot);
+  --haus:"RaniraSeason",Georgia,serif; --zahl:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+}
+html{font-size:clamp(12.5px,min(0.9375vw,1.6667vh),40px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#020305;color:var(--tinte);font-family:var(--zahl);font-weight:500;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+b,strong{font-weight:700}
+p,h1,h2,h3{margin:0}
+.t{font-variant-numeric:tabular-nums}
+
+/* Rahmen der App: Schiene links, eine Reiterzeile oben */
+.app{height:100vh;display:grid;grid-template-columns:3.4rem minmax(0,1fr);background:radial-gradient(120% 90% at 50% 0%,#0e1420 0%,var(--grund) 60%)}
+.schiene{border-right:1px solid var(--linie);display:flex;flex-direction:column;align-items:center;gap:.72rem;padding:.7rem 0}
+.schiene .logo{width:2.3rem;height:2.3rem;border-radius:.5rem;border:1px solid var(--linie-2);display:grid;place-items:center;font-family:var(--haus);color:var(--gold);font-size:.95rem;margin-bottom:.5rem}
+.schiene i{width:1.15rem;height:1.15rem;border-radius:.28rem;border:.1rem solid #3a465a}
+.schiene i.an{border-color:var(--gold);box-shadow:0 0 0 .22rem rgba(240,195,90,.12)}
+.schiene .frei{flex:1}
+.schiene .mk{writing-mode:vertical-rl;transform:rotate(180deg);font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--stumm);font-weight:700}
+.haupt{min-width:0;display:grid;grid-template-rows:4.2rem minmax(0,1fr);gap:.7rem;padding:.55rem .9rem .8rem .9rem}
+.leiste{display:flex;align-items:flex-end;gap:1.6rem;border-bottom:1px solid var(--linie);padding-bottom:.5rem;min-width:0}
+.leiste .titel small{display:block;color:var(--gold);letter-spacing:.2em;text-transform:uppercase;font-size:.66rem;font-weight:700}
+.leiste h1{font-family:var(--haus);font-size:2.1rem;line-height:1;color:#fff}
+.tabs{display:flex;gap:1.35rem;margin-bottom:.05rem}
+.tabs button{font-size:.92rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--stumm);padding:.2rem 0 .28rem;border-bottom:.18rem solid transparent;white-space:nowrap}
+.tabs button.an{color:var(--gold);border-color:var(--gold)}
+.rechts{margin-left:auto;display:flex;align-items:center;gap:.8rem}
+.lab{font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--stumm);font-weight:700}
+.seg{display:flex;border:1px solid var(--linie-2);border-radius:.4rem;overflow:hidden}
+.seg button{padding:.3rem .7rem;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--leise);white-space:nowrap}
+.seg button + button{border-left:1px solid var(--linie)}
+.seg button.an{background:var(--gold);color:#17120a}
+.blaettern{display:flex;align-items:center;gap:.45rem;color:var(--leise);font-size:.92rem;white-space:nowrap}
+.pf{width:1.9rem;height:1.9rem;border:1px solid var(--linie-2);border-radius:.35rem;display:grid;place-items:center;color:var(--creme);font-size:1.05rem;font-weight:700}
+.pf:hover{border-color:var(--gold);color:var(--gold)}
+.kachel-o{border:1px solid var(--linie);border-radius:.4rem;padding:.22rem .7rem .28rem;background:var(--flaeche-1);line-height:1.1;white-space:nowrap}
+.kachel-o small{display:block;font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--stumm);font-weight:700}
+.kachel-o b{font-size:1.12rem;color:var(--tinte)}
+.weiter{background:var(--gold);color:#17120a;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.9rem;padding:.62rem 1.3rem;clip-path:polygon(.6rem 0,100% 0,calc(100% - .6rem) 100%,0 100%);white-space:nowrap}
+
+/* Tafeln */
+.tafel{background:var(--flaeche-1);border:1px solid var(--linie);border-radius:.6rem;display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.tafel > header{display:flex;align-items:baseline;gap:.7rem;padding:.5rem .85rem .42rem;border-bottom:1px solid var(--linie);flex:none}
+.tafel h2{font-family:var(--haus);font-size:1.22rem;color:var(--creme);line-height:1.1;white-space:nowrap}
+.tafel header p{color:var(--leise);font-size:.88rem;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tafel .in{padding:.55rem .85rem .65rem;min-height:0;flex:1;display:flex;flex-direction:column;gap:.5rem}
+.schild{margin-left:auto;flex:none;font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;padding:.12rem .45rem;border-radius:.25rem;border:1px solid var(--linie-2);color:var(--creme);white-space:nowrap}
+.schild.liga{border-color:color-mix(in srgb,var(--gold) 60%,transparent);color:var(--gold)}
+.schild + .mehr{margin-left:.2rem}
+.mehr{margin-left:auto;flex:none;color:var(--gold);font-size:.84rem;font-weight:700;letter-spacing:.06em;white-space:nowrap}
+.mehr:hover{text-decoration:underline}
+h3{font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;color:var(--stumm);font-weight:700;display:flex;align-items:baseline;gap:.6rem}
+h3 span{letter-spacing:.04em;text-transform:none;font-weight:500;font-size:.82rem;color:var(--stumm)}
+
+/* Das Kästchen (Farbkonzept, Art C) */
+.k{display:inline-flex;align-items:center;justify-content:center;min-width:2.15rem;height:1.42rem;padding:0 .3rem;border-radius:.24rem;font-weight:700;font-size:1.05rem;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:default}
+.f-blau{--f:var(--stufe-blau)} .f-gruen{--f:var(--stufe-gruen)} .f-gelb{--f:var(--stufe-gelb)} .f-orange{--f:var(--stufe-orange)} .f-rot{--f:var(--stufe-rot)} .f-ohne{--f:var(--leise)}
+.g-voll{background:var(--f);color:var(--dunkel)}
+.g-rahmen{color:var(--f);background:color-mix(in srgb,var(--f) 13%,transparent);box-shadow:inset 0 0 0 .1rem var(--f)}
+.g-zahl{color:var(--f)}
+.k.gross{min-width:3.3rem;height:2.1rem;font-size:1.6rem;border-radius:.3rem}
+.k.klein{min-width:1.9rem;height:1.25rem;font-size:.95rem}
+.bk{flex:1;height:.55rem;border-radius:.28rem;background:rgba(255,255,255,.07);overflow:hidden;min-width:2rem}
+.bk i{display:block;height:100%;border-radius:.28rem;background:var(--f)}
+.ach{--a:var(--leise);display:inline-flex;align-items:center;gap:.35rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.76rem;color:var(--a);white-space:nowrap}
+.ach::before{content:"";width:.24rem;height:.95rem;border-radius:.1rem;background:var(--a)}
+.a-pow{--a:var(--bereich-pow)} .a-spe{--a:var(--bereich-spe)} .a-men{--a:var(--bereich-men)} .a-soc{--a:var(--bereich-soc)}
+.ik{width:1.3rem;height:1.3rem;object-fit:contain;flex:none}
+.ik.d{filter:brightness(1.4) saturate(1.1)}
+.d{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.d.gut{color:var(--richtung-gut)} .d.schlecht{color:var(--richtung-schlecht)} .d.null{color:var(--stumm)}
+.leise{color:var(--leise)} .stumm{color:var(--stumm)}
+[data-h]{cursor:help}
+
+/* ---------- PROFIL: Startseite ---------- */
+.profil{min-height:0;display:grid;grid-template-rows:9.3rem minmax(0,1fr);gap:.7rem}
+.kopf{height:9.3rem;overflow:hidden;display:grid;grid-template-columns:auto minmax(0,1fr) 15.6rem auto auto;grid-template-rows:minmax(0,1fr);gap:1.1rem;align-items:stretch;padding:.65rem .85rem;background:linear-gradient(100deg,#131b2a 0%,var(--flaeche-1) 55%);border:1px solid var(--linie);border-radius:.6rem;min-width:0}
+.bild{display:flex;gap:.6rem;align-items:stretch}
+.portrait{position:relative;height:7.9rem;width:7.9rem;border-radius:.45rem;overflow:hidden;border:.12rem solid var(--linie-2);background:#000;flex:none}
+.portrait img{width:100%;height:100%;object-fit:cover;display:block}
+.portrait .nr{position:absolute;left:0;top:0;background:var(--gold);color:#17120a;font-weight:700;font-size:.74rem;letter-spacing:.06em;padding:.08rem .4rem .1rem;border-bottom-right-radius:.35rem}
+.figur{height:7.9rem;width:5.6rem;border-radius:.45rem;border:1px solid var(--linie);background:radial-gradient(90% 60% at 50% 88%,#2a3550 0%,#101622 70%);display:grid;place-items:end center;overflow:hidden;flex:none}
+.figur img{width:150%;image-rendering:pixelated;margin-bottom:-12%}
+.wer{display:flex;flex-direction:column;justify-content:center;gap:.32rem;min-width:0;overflow:hidden}
+.wer .name{font-family:var(--haus);font-size:2.5rem;line-height:1;color:#fff;white-space:nowrap}
+.wer .zeile{display:flex;align-items:center;gap:.55rem;color:var(--leise);font-size:1rem;white-space:nowrap}
+.wer .name.m{font-size:2.05rem}
+.wer .name.l{font-size:1.62rem}
+.fk .wer .name.m,.fk .wer .name.l{font-size:2.2rem}
+.klasse{display:inline-flex;align-items:center;gap:.3rem;color:var(--a);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.92rem}
+.begriff{font-family:var(--haus);font-size:1.02rem;color:var(--creme);border:1px solid color-mix(in srgb,var(--creme) 40%,transparent);border-radius:.3rem;padding:.06rem .5rem .12rem;white-space:nowrap}
+.begriff span{font-family:var(--zahl);font-size:.9rem;color:var(--leise);margin-left:.25rem}
+.marke{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--creme);border:1px solid var(--linie-2);border-radius:.25rem;padding:.08rem .42rem;white-space:nowrap}
+.kz{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(7.7rem,auto);gap:.45rem;min-height:0}
+.kz > div,.zu > div{border:1px solid var(--linie);border-radius:.45rem;background:rgba(0,0,0,.22);padding:.45rem .7rem .4rem;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.kz small,.zu small{font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--stumm);font-weight:700;white-space:nowrap}
+.kz .w{font-size:1.9rem;font-weight:700;line-height:1;color:var(--tinte);white-space:nowrap;display:flex;align-items:center;gap:.4rem}
+.kz .w em{font-style:normal;font-size:1.05rem;color:var(--leise);font-weight:600}
+.kz .u{font-size:.86rem;color:var(--leise);line-height:1.15;white-space:nowrap}
+.kz .u b{color:var(--tinte)}
+.zu{display:grid;grid-template-columns:repeat(2,minmax(6.4rem,auto));grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:.4rem;min-height:0}
+.zu > div{padding:.3rem .6rem;flex-direction:row;align-items:center;gap:.5rem;justify-content:flex-start}
+.zu .zw{display:flex;align-items:center;gap:.35rem;margin-left:auto;font-weight:700;font-size:1.08rem}
+.zu .ok{color:var(--stufe-gruen);font-weight:700;letter-spacing:.06em;margin-left:auto;font-size:.95rem;white-space:nowrap}
+.pfeil{font-size:.8rem;letter-spacing:-.12em}
+.spalten{min-height:0;display:grid;grid-template-columns:23.5fr 29fr 27fr 21.5fr;gap:.7rem}
+.sp{min-height:0;min-width:0;display:flex;flex-direction:column;gap:.7rem}
+.sp > .wachs{flex:1}
+
+.stk{display:flex;flex-direction:column;justify-content:center;gap:.1rem;border-left:1px solid var(--linie);padding-left:1rem}
+.stk h3{margin-bottom:.2rem}
+.stk .zl{gap:.45rem;height:1.85rem;justify-content:flex-start}
+.stk .zl .n{flex:1;color:var(--tinte);font-weight:600;font-size:1.06rem}
+.stk .zl .stumm{font-size:.84rem}
+/* Attribute */
+.vier{display:grid;grid-template-columns:1fr 1fr;gap:.55rem 1.1rem}
+.grp > .gh{display:flex;align-items:center;justify-content:space-between;height:1.75rem;border-bottom:1px solid var(--linie-2)}
+.az{display:flex;align-items:center;gap:.4rem;height:1.72rem;border-bottom:1px solid var(--linie);font-size:1.04rem;color:var(--tinte);white-space:nowrap}
+.az .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.az .d{font-size:.84rem}
+/* Entwicklung */
+.luft{position:relative;height:1.1rem;border-radius:.3rem;background:rgba(255,255,255,.06);margin:.15rem 0 .2rem}
+.luft i{position:absolute;left:0;top:0;bottom:0;border-radius:.3rem;background:var(--f)}
+.luft u{position:absolute;top:0;bottom:0;border-radius:0 .3rem .3rem 0;background:repeating-linear-gradient(45deg,rgba(244,230,196,.26) 0 .22rem,transparent .22rem .44rem);border-right:.12rem solid var(--creme)}
+.luft span{position:absolute;top:1.2rem;font-size:.78rem;color:var(--leise);transform:translateX(-50%);white-space:nowrap}
+.zl{display:flex;align-items:center;justify-content:space-between;gap:.6rem;height:1.62rem;border-bottom:1px solid var(--linie);font-size:1rem;white-space:nowrap}
+.zl:last-child{border-bottom:0}
+.zl > span:first-child{color:var(--leise)}
+.zl b{color:var(--tinte);display:inline-flex;align-items:center;gap:.35rem}
+
+/* Disziplinen */
+.best{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.best > div{border:1px solid var(--linie);border-radius:.45rem;background:var(--flaeche-2);padding:.35rem .55rem .4rem;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:.45rem;row-gap:.15rem}
+.best .ik{width:1.5rem;height:1.5rem}
+.best b{font-size:1.04rem;white-space:nowrap}
+.best small{color:var(--leise);font-size:.84rem;white-space:nowrap}
+.dgrid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:.5rem 1.1rem}
+.dgrp{display:flex;flex-direction:column;min-height:0}
+.dgrp .gh{display:flex;align-items:center;gap:.5rem;height:1.7rem;border-bottom:1px solid var(--linie-2);flex:none}
+.dgrp .gh .kk{margin-left:auto;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--stumm);font-weight:700;width:2rem;text-align:right}
+.dz{flex:1;display:flex;align-items:center;gap:.4rem;border-bottom:1px solid var(--linie);font-size:1.04rem;min-height:1.6rem;white-space:nowrap}
+.dz:last-child{border-bottom:0}
+.dz .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dz .rk{width:2rem;text-align:right;color:var(--stumm);font-size:.9rem;font-weight:600}
+.dz .rk.vorn{color:var(--creme);font-weight:700}
+.ring{width:.62rem;height:.62rem;border-radius:50%;border:.13rem solid var(--creme);flex:none}
+.ring.leer{border-color:transparent}
+.komm{display:grid;grid-template-columns:1fr 1fr;gap:.3rem 1.1rem}
+.komm > div{min-width:0;display:flex;align-items:center;gap:.4rem;height:1.7rem;border-bottom:1px solid var(--linie);white-space:nowrap;font-size:1.02rem}
+.komm small{font-size:.64rem;letter-spacing:.08em;text-transform:uppercase;color:var(--stumm);font-weight:700;width:3.7rem;flex:none}
+.komm b{font-weight:500;flex:1}
+.komm .rk{width:2rem;text-align:right;color:var(--stumm);font-size:.9rem;font-weight:600}
+.leg{display:flex;gap:1.1rem;color:var(--stumm);font-size:.8rem;align-items:center;white-space:nowrap}
+.leg span{display:inline-flex;align-items:center;gap:.35rem}
+
+/* Leistung */
+.ppk{display:flex;align-items:flex-end;gap:.9rem}
+.ppk .gr{font-size:3rem;font-weight:700;line-height:.9;color:#fff}
+.ppk .gr em{font-style:normal;font-size:1.1rem;color:var(--leise);font-weight:600;margin-left:.2rem}
+.ppk .neb{display:flex;flex-direction:column;gap:.2rem;font-size:.95rem;color:var(--leise);white-space:nowrap}
+.ppk .neb b{color:var(--tinte)}
+.sechs{display:grid;grid-template-columns:1fr 1fr 1.75fr 1fr 1fr 1fr;gap:.35rem}
+.sechs > div{border:1px solid var(--linie);border-radius:.4rem;padding:.25rem .45rem .3rem;background:rgba(0,0,0,.2)}
+.sechs small{display:block;font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--stumm);font-weight:700;white-space:nowrap}
+.sechs b{font-size:1.25rem;line-height:1.1;display:flex;align-items:center;gap:.22rem;white-space:nowrap}
+.sechs b .md{margin-left:.25rem}
+.sechs b .md:first-child{margin-left:0}
+.md{width:.72rem;height:.72rem;border-radius:50%;display:inline-block;flex:none}
+.md.g{background:#f0c35a} .md.s{background:#c9d2de} .md.b{background:#c98a55}
+.bz{display:grid;grid-template-columns:4.6rem minmax(0,1fr) 3rem 6.4rem;align-items:center;gap:.6rem;height:1.72rem;font-size:1rem;white-space:nowrap}
+.bz .bk{height:.7rem}
+.bz .pw{text-align:right;font-weight:700}
+.bz .rg{color:var(--leise);font-size:.88rem;text-align:right}
+.verlauf{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:.14rem;height:8.4rem;align-items:end;border-bottom:1px solid var(--linie-2);position:relative}
+.vs{height:100%;display:flex;align-items:flex-end;justify-content:center;gap:.1rem;position:relative}
+.vs b{display:block;width:44%;max-width:.72rem;border-radius:.14rem .14rem 0 0;background:var(--f);position:relative;min-height:.14rem}
+.vs b span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:.7rem;color:var(--tinte);padding-bottom:.08rem;font-weight:600}
+.vs.offen::after{content:"";position:absolute;left:18%;right:18%;bottom:0;height:.9rem;border:1px dashed rgba(244,230,196,.2);border-bottom:0;border-radius:.14rem .14rem 0 0}
+.vs.heute{background:rgba(240,195,90,.08)}
+.vachse{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:.14rem;font-size:.7rem;color:var(--stumm);text-align:center;font-weight:600}
+.vachse .heute{color:var(--gold)}
+.eins{width:100%;border-collapse:collapse;font-size:1rem}
+.eins th{font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--stumm);font-weight:700;text-align:right;padding:0 0 .15rem .4rem;white-space:nowrap}
+.eins th:nth-child(-n+2){text-align:left;padding-left:0}
+.eins th:first-child,.eins td:first-child{padding-right:.6rem}
+.eins td{height:1.72rem;border-top:1px solid var(--linie);text-align:right;padding-left:.4rem;white-space:nowrap}
+.eins td:nth-child(-n+2){text-align:left;padding-left:0}
+.eins td:nth-child(2){width:99%}
+.eins .dn{display:inline-flex;align-items:center;gap:.35rem}
+.leerz{color:var(--stumm);font-size:.92rem;padding:.3rem 0}
+
+/* Karriere */
+.kar{width:100%;border-collapse:collapse;font-size:.98rem}
+.kar th{font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--stumm);font-weight:700;text-align:right;padding:0 0 .15rem .35rem;white-space:nowrap}
+.kar th:nth-child(-n+2){text-align:left;padding-left:0}
+.kar td{height:1.72rem;border-top:1px solid var(--linie);text-align:right;padding-left:.35rem;white-space:nowrap}
+.kar td:nth-child(-n+2){text-align:left;padding-left:0}
+.kar .lf{color:var(--gold);font-size:.74rem;font-weight:700;letter-spacing:.06em;margin-left:.25rem}
+.station{display:flex;gap:.55rem;align-items:baseline;font-size:.96rem;height:1.6rem;border-bottom:1px solid var(--linie);white-space:nowrap}
+.station:last-child{border-bottom:0}
+.station small{color:var(--stumm);font-size:.82rem;width:4.1rem;flex:none}
+.station b{margin-left:auto}
+.station .art{font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;border:1px solid var(--linie-2);border-radius:.2rem;padding:0 .3rem;color:var(--creme)}
+.station .art.verl{border-color:var(--stufe-rot);color:var(--stufe-rot)}
+.bsp{font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:#17120a;background:var(--stufe-orange);border-radius:.2rem;padding:.05rem .35rem;white-space:nowrap}
+.kschalter{margin-left:auto;font-size:.74rem;color:var(--stumm);border:1px dashed var(--linie-2);border-radius:.25rem;padding:.05rem .4rem;white-space:nowrap}
+.kschalter:hover{color:var(--gold);border-color:var(--gold)}
+.zwanzig{display:grid;grid-template-columns:1fr 1fr;gap:.45rem .7rem}
+.zg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.12rem;border-top:.16rem solid var(--a);padding-top:.3rem}
+.zg span{display:grid;place-items:center;height:1.75rem;border-radius:.2rem;opacity:.3}
+.zg span .ik{width:1.3rem;height:1.3rem}
+.zg span.st{opacity:1;background:rgba(255,255,255,.1)}
+.zg span.eins{box-shadow:inset 0 0 0 .08rem var(--creme)}
+.lk{width:.8rem;height:.8rem;border-radius:.15rem;background:rgba(255,255,255,.05)}
+.lk.st{background:rgba(255,255,255,.22)}
+.lk.eins{background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 .08rem var(--creme)}
+/* Charakter */
+.traits{display:flex;flex-wrap:wrap;gap:.3rem}
+.trait{font-size:.86rem;font-weight:600;border-radius:.25rem;padding:.02rem .42rem .06rem;border:1px solid;white-space:nowrap}
+.trait.p{color:var(--richtung-gut);border-color:color-mix(in srgb,var(--richtung-gut) 55%,transparent)}
+.trait.m{color:var(--richtung-schlecht);border-color:color-mix(in srgb,var(--richtung-schlecht) 55%,transparent)}
+.neun{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:.2rem;text-align:center}
+.neun small{display:block;font-size:.6rem;letter-spacing:.06em;color:var(--stumm);font-weight:700}
+.neun .auf small{color:var(--gold)}
+.neun .sk{position:relative;height:2.1rem;width:.3rem;margin:.12rem auto;border-radius:.15rem;background:rgba(255,255,255,.09)}
+.neun .sk::before{content:"";position:absolute;left:-.22rem;right:-.22rem;top:50%;height:1px;background:var(--stumm)}
+.neun .sk i{position:absolute;left:-.16rem;right:-.16rem;height:.3rem;border-radius:.1rem;background:var(--leise);transform:translateY(50%)}
+.neun .auf .sk i{background:var(--gold)}
+.neun b{font-size:.92rem}
+.neun .auf b{color:var(--gold)}
+
+/* ---------- KADER-LISTE (Hintergrund des Fensters) ---------- */
+.liste{min-height:0}
+.liste table{width:100%;border-collapse:collapse;font-size:1.05rem}
+.liste th{font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--stumm);font-weight:700;text-align:right;padding:.1rem .7rem .3rem;white-space:nowrap}
+.liste th:nth-child(-n+3),.liste td:nth-child(-n+3){text-align:left}
+.liste td{height:2.9rem;border-top:1px solid var(--linie);text-align:right;padding:0 .7rem;white-space:nowrap}
+.liste tr{cursor:pointer}
+.liste tbody tr:hover td{background:rgba(255,255,255,.03)}
+.liste tr.an td{background:rgba(240,195,90,.1)}
+.liste tr.an td:first-child{box-shadow:inset .22rem 0 0 var(--gold)}
+.liste .wer2{display:flex;align-items:center;gap:.6rem}
+.liste .wer2 img.p{width:2.2rem;height:2.2rem;border-radius:.3rem;object-fit:cover;border:1px solid var(--linie-2)}
+.liste .wer2 b{font-family:var(--haus);font-size:1.12rem;color:#fff;font-weight:400}
+.gedimmt .liste,.gedimmt .leiste{opacity:.5;transition:opacity .15s}
+
+/* ---------- KURZPROFIL-FENSTER ---------- */
+.fenster{position:fixed;right:1.2rem;top:5.3rem;width:63rem;height:53.7rem;background:#0b0f16;border:1px solid var(--linie-2);border-radius:.8rem;box-shadow:0 1.5rem 5rem rgba(0,0,0,.75),0 0 0 1px rgba(0,0,0,.6);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden;z-index:20}
+.fenster::before{content:"";position:absolute;left:0;right:0;top:0;height:.2rem;background:linear-gradient(90deg,var(--gold),transparent 70%)}
+.fk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.9rem;padding:.9rem 1rem .7rem;align-items:stretch;height:8.3rem;background:linear-gradient(100deg,#141c2c 0%,transparent 60%)}
+.fk .wer .name{font-size:2.2rem}
+.fk .portrait{height:6.7rem;width:6.7rem}
+.fk .figur{height:6.7rem;width:4.8rem}
+.fk .steuer{display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between}
+.fk .steuer .oben{display:flex;gap:.4rem;align-items:center}
+.fkz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,2.15fr);gap:.45rem;padding:0 1rem .7rem}
+.fkz .kz{display:contents}
+.fkz .kz > div{height:4.7rem}
+.fkz .kz .w{font-size:1.65rem}
+.fkz .zu{grid-template-columns:1fr 1fr}
+.fkz .zu > div{padding:.2rem .55rem;min-width:0}
+.fb{min-height:0;display:grid;grid-template-columns:23.5rem minmax(0,1fr);gap:.6rem;padding:0 1rem}
+.fb .sp{gap:.6rem}
+.fb .tafel{background:var(--flaeche-2);border-radius:.5rem}
+.fb .tafel > header{padding:.38rem .7rem .32rem}
+.fb .tafel h2{font-size:1.08rem}
+.fb .tafel .in{padding:.45rem .7rem .5rem;gap:.4rem}
+.fb .az{height:1.55rem;font-size:.98rem}
+.fb .grp > .gh{height:1.6rem}
+.fb .vier{gap:.35rem .9rem}
+.fb .bz{height:1.5rem}
+.fb .eins td{height:1.5rem}
+.fb .ppk .neb{font-size:.9rem}
+.saeulen{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.9rem}
+.sg{display:flex;flex-direction:column;min-height:0}
+.sg .col{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.22rem;align-items:end;border-bottom:1px solid var(--linie-2);position:relative}
+.sa{height:100%;position:relative}
+.sa i{position:absolute;left:0;right:0;bottom:0;border-radius:.16rem .16rem 0 0;background:var(--f)}
+.sa.s4 i{background:color-mix(in srgb,var(--f) 16%,#2b3344)}
+.sa.s3 i,.sa.s5 i{background:color-mix(in srgb,var(--f) 20%,#141a26);box-shadow:inset 0 0 0 .09rem var(--f)}
+.sa span{position:absolute;left:50%;transform:translateX(-50%);font-size:.86rem;font-weight:700;color:var(--f);line-height:1.25}
+.sa u{position:absolute;left:-.08rem;right:-.08rem;height:.1rem;background:var(--creme);opacity:.75}
+.sa .ring{position:absolute;bottom:.18rem;left:50%;transform:translateX(-50%);border-color:var(--dunkel);background:var(--creme);width:.5rem;height:.5rem;border-width:.09rem}
+.sg .fuss{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.22rem;padding-top:.2rem}
+.sg .fuss b{text-align:center;font-size:.95rem;color:var(--f);font-variant-numeric:tabular-nums}
+.sg .fuss img{width:1.25rem;height:1.25rem;margin:0 auto;display:block}
+.sg .ach{margin-top:.2rem;justify-content:space-between;width:100%}
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;min-height:0}
+.ff{display:flex;align-items:center;gap:.5rem;padding:.6rem 1rem .7rem;border-top:1px solid var(--linie);margin-top:.6rem}
+.kn{border:1px solid var(--linie-2);border-radius:.35rem;padding:.42rem .95rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.86rem;color:var(--creme);white-space:nowrap}
+.kn:hover{border-color:var(--gold);color:var(--gold)}
+.kn.gold{background:var(--gold);color:#17120a;border-color:var(--gold)}
+.ff .hin{margin-left:auto;color:var(--stumm);font-size:.82rem;display:flex;gap:.9rem;align-items:center;white-space:nowrap}
+kbd{font:inherit;font-size:.74rem;font-weight:700;border:1px solid var(--linie-2);border-radius:.2rem;padding:0 .3rem;color:var(--creme);margin-right:.25rem}
+
+/* ---------- HOVER-KARTE (ein Muster für alle Zahlen) ---------- */
+.hk{position:fixed;z-index:50;width:21rem;background:#0a0d13;border:1px solid var(--linie-2);border-radius:.5rem;box-shadow:0 .8rem 2.4rem rgba(0,0,0,.7);padding:.6rem .75rem .65rem;display:none;pointer-events:none}
+.hk.an{display:block}
+.hk .ht{display:flex;align-items:center;gap:.5rem;font-family:var(--haus);font-size:1.08rem;color:var(--creme)}
+.hk .ht .k{margin-left:auto;font-family:var(--zahl)}
+.hk .hu{color:var(--leise);font-size:.86rem;margin-top:.1rem}
+.hk .skala{position:relative;height:.5rem;border-radius:.25rem;margin:.75rem 0 1.05rem;display:flex;overflow:visible}
+.hk .skala i{display:block;height:100%}
+.hk .skala i:first-child{border-radius:.25rem 0 0 .25rem} .hk .skala i:last-of-type{border-radius:0 .25rem .25rem 0}
+.hk .skala b{position:absolute;top:-.28rem;width:.16rem;height:1.06rem;background:#fff;border-radius:.08rem;box-shadow:0 0 0 .1rem #0a0d13}
+.hk .skala span{position:absolute;top:.62rem;font-size:.68rem;color:var(--stumm);transform:translateX(-50%)}
+.hk .hz{display:flex;justify-content:space-between;gap:.8rem;font-size:.94rem;min-height:1.45rem;padding:.12rem 0;line-height:1.15;align-items:center;border-top:1px solid var(--linie)}
+.hk .hz span{color:var(--leise)}
+.hk .hz b{white-space:nowrap}
+.hk .hz.sum{border-top:1px solid var(--linie-2);font-weight:700}
+.hk .hz.sum span{color:var(--tinte)}
+.hk .hh{color:var(--stumm);font-size:.8rem;margin-top:.35rem;line-height:1.2}
+.kon{position:fixed;left:4.1rem;bottom:.18rem;z-index:5;display:flex;gap:.6rem;align-items:center;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--stumm);font-weight:700}
+.kon button{letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--stumm);border-bottom:1px dashed var(--stumm)}
+.kon button.an{color:var(--gold);border-color:var(--gold)}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="schiene"><div class="logo">O</div><i></i><i></i><i></i><i></i><i></i><i class="an"></i><i></i><i></i><i></i><i></i><i></i><div class="frei"></div><span class="mk">Konzept 19.12.</span></aside>
+  <div class="haupt">
+    <header class="leiste" id="leiste"></header>
+    <main id="inhalt" style="min-height:0;min-width:0;display:grid"></main>
+  </div>
+</div>
+<div id="fenster"></div>
+<div class="hk" id="hk"></div>
+<div class="kon">Ansicht <button id="k-profil">Profil-Startseite</button><button id="k-fenster">Kurzprofil-Fenster</button></div>
+<script>
+const D=/*DATEN*/{"stand":{"spielstand":"CF new","saison":1,"spieltag":4,"spieltage":20,"team":"Well Done","kuerzel":"W-D","liga":"Liga 1","ligaTeams":20,"alle":2984,"kasse":55.3},"plan":[[1,"spurt","i-spy"],[2,"battlefield","staffel"],[3,"eiskunstlauf","basketball"],[4,"time-trial","speed-schach"],[5,"climbing","showcase"],[6,"fechten","tdm"],[7,"wettessen","breaking"],[8,"gewichtheben","tennis"],[9,"football","mini-dm"],[10,"takeshis-castle","hockey"],[11,"showcase","basketball"],[12,"climbing","tennis"],[13,"tdm","staffel"],[14,"i-spy","fechten"],[15,"mini-dm","football"],[16,"eiskunstlauf","gewichtheben"],[17,"spurt","breaking"],[18,"battlefield","takeshis-castle"],[19,"speed-schach","time-trial"],[20,"hockey","wettessen"]],"slots":{"spurt":6,"i-spy":3,"battlefield":6,"staffel":2,"eiskunstlauf":2,"basketball":3,"time-trial":4,"speed-schach":2,"climbing":3,"showcase":5,"fechten":5,"tdm":6,"wettessen":4,"breaking":4,"gewichtheben":2,"tennis":6,"football":4,"mini-dm":5,"takeshis-castle":5,"hockey":3},"gespielt":["1|spurt","1|i-spy","2|battlefield","2|staffel","3|eiskunstlauf","3|basketball","4|time-trial"],"dis":[["mini-dm","MDM","Mini DM","pow","MiniDM"],["gewichtheben","GEW","Gewichtheben","pow","Gewichtheben"],["hockey","HOC","Hockey","pow","Hockey"],["breaking","BRK","Breaking","pow","Breaking Point"],["tdm","TDM","Team Deathmatch","pow","TDM"],["fechten","FEC","Fechten","spe","Fechten"],["time-trial","ZEIT","Zeitfahren","spe","Time Trial"],["staffel","STA","Staffel","spe","Staffel"],["climbing","CLI","Climbing","spe","Climbing"],["spurt","SPU","Spurt","spe","Spurt"],["speed-schach","SCH","Schach","men","Schach"],["i-spy","SPY","I Spy","men","I Spy"],["takeshis-castle","TAK","Takeshi","men","Takeshi"],["wettessen","ESS","Wettessen","men","Wettessen"],["tennis","TEN","Tennis","men","Tennis"],["basketball","BAS","Basketball","soc","Basketball"],["eiskunstlauf","EIS","Eiskunstlauf","soc","Eiskunst"],["showcase","SHO","Showcase","soc","Showcase"],["battlefield","BF","Battlefield","soc","Battlefield"],["football","FOO","Football","soc","Football"]],"attr":[["power","Power","pow"],["health","Health","pow"],["determination","Determination","pow"],["stamina","Stamina","spe"],["speed","Speed","spe"],["dexterity","Dexterity","spe"],["awareness","Awareness","men"],["intelligence","Intelligence","men"],["will","Will","men"],["charisma","Charisma","soc"],["spirit","Spirit","soc"],["torment","Torment","soc"]],"schwellen":{"abs":{"d:mini-dm":[65.2,56.1,48.1,33.7,26.3,20.6],"d:gewichtheben":[65.2,56.1,48.1,33.7,26.3,20.6],"d:hockey":[65.4,56.1,48.1,33.7,26.3,20.6],"d:breaking":[65.2,56.1,48.1,33.7,26.3,20.6],"d:tdm":[65.2,56.1,48.1,33.7,26.3,20.6],"d:fechten":[65.2,56.1,48.1,33.7,26.3,20.6],"d:time-trial":[65.2,56.1,48.1,33.7,26.3,20.6],"d:staffel":[65.2,56.1,48.1,33.7,26.4,20.6],"d:climbing":[65.2,56.1,48.1,33.7,26.3,20.6],"d:spurt":[65.2,56.1,48.1,33.7,26.3,20.6],"d:speed-schach":[65.2,56.1,48.1,33.7,26.3,20.6],"d:i-spy":[65.2,56.1,48.1,33.7,26.3,20.6],"d:takeshis-castle":[65.2,56.1,48.1,33.7,26.3,20.6],"d:wettessen":[65.3,56.1,48.1,33.7,26.3,20.6],"d:tennis":[65.2,56.1,48.1,33.7,26.3,20.6],"d:basketball":[65.2,56.1,48.1,33.7,26.3,20.6],"d:eiskunstlauf":[65.2,56.1,48.1,33.7,26.3,20.6],"d:showcase":[65.3,56.1,48.1,33.7,26.4,20.6],"d:battlefield":[65.2,56.1,48.1,33.7,26.3,20.6],"d:football":[65.2,56.1,48.1,33.7,26.3,20.6],"b:pow":[63.3,55.4,50,34.3,28.6,21.9],"b:spe":[61.1,54.3,49.7,34.7,30.4,24.3],"b:men":[60.2,53.5,49,35.3,30.7,24.8],"b:soc":[62.6,54.4,49.4,34.8,29.5,23.8],"ovr":[59.9,53.2,48.2,33.7,29.4,24.4]},"liga":{"d:mini-dm":[68.8,60.9,58,42.9,40.3,33],"d:gewichtheben":[68.8,57.4,52.4,41.7,38.2,34.1],"d:hockey":[70,59.7,52.9,43.6,41.6,38],"d:breaking":[73.1,62.8,58.7,44.1,40.7,34.3],"d:tdm":[71.5,63.8,58.9,42.7,40.6,35.1],"d:fechten":[73.8,68.9,60.9,43.2,40.4,34.9],"d:time-trial":[74.7,65.7,61.7,45.3,42.3,39.5],"d:staffel":[68.5,63.2,60.2,46.8,42.9,40.5],"d:climbing":[70.1,61.8,53.4,44.2,42.8,37.6],"d:spurt":[71.3,62.4,51.3,42.9,41.8,36.7],"d:speed-schach":[73.3,67.6,62.7,44.2,41.8,36.3],"d:i-spy":[69.6,62.3,55.1,43.2,40.4,34.6],"d:takeshis-castle":[66.3,59,55,44.2,41.3,34.4],"d:wettessen":[73.4,65.5,59.6,44,41.5,38],"d:tennis":[68.9,62.9,60.4,46.4,43.7,38.5],"d:basketball":[66.9,61.1,58.7,44.9,43,39],"d:eiskunstlauf":[67.7,62.4,56.6,44,41.2,36.5],"d:showcase":[65.9,59.1,52.6,43.7,41.6,36.9],"d:battlefield":[62.8,58.2,50.4,44.3,42.4,34.6],"d:football":[68.6,60.2,55.8,44.3,42.8,38.4],"b:pow":[69.5,58.8,55.1,42.1,38.4,34.9],"b:spe":[67.6,56.4,53.4,44.2,41.8,38.9],"b:men":[61.9,56.6,54.2,43.7,41.3,36],"b:soc":[60.7,55.4,51.6,44.7,41.7,36.4],"ovr":[58.3,53.2,49.7,39.3,37,34.2],"pp":[9.1,7.5,6.1,2.2,1.2,0.6],"pp1":[4.2,3,2.2,0.6,0.4,0.2],"ppSchnittWert":4.41,"pp:pow":[null,null,null,null,null,null],"pp:spe":[7.4,6,4.6,1.3,0.8,0.3],"pp:men":[3.2,2.3,2,0.8,0.6,0.4],"pp:soc":[4.6,3.4,2,0.5,0.4,0.2]},"pool":{"d:mini-dm":[100,97.1,87.2,86.8,83.1,79.5,77.8,75.8,74.9,74.7,74,71.1,68.8,68.5,68.1,67.1,66.6,66.5,65.5,65,63.4,62.1,61.2,61.1,60.9,60.5,60.3,60.2,60.1,59.7,59.2,59.1,58.8,58.7,58.3,58,58,57,56.4,56.2,55.6,55.5,55.3,55.1,55,54.8,54.4,54.4,53.8,53.5,53.1,52.7,52.1,49.8,48.9,48.2,48,47.8,47.6,46.9,46.7,46.5,45.9,45.9,45.8,45.7,45.7,45.6,45.5,45.3,45.2,44.8,44.8,44.3,44.1,43.9,43.8,43.6,43.6,43.5,43.3,43.3,43.1,42.9,42.9,42.3,42.3,42.2,42.1,41.9,41.7,41,40.9,40.8,40.3,40.3,40.2,40.2,38.4,37.8,37.5,37.1,36.1,34.5,34,33.9,33.8,33,33,32.5,32.3,32,32,31.1,30.6,30.2,28.3,28.3,28.1,25.1],"d:gewichtheben":[90.5,89.8,81.8,79.3,77.9,77.6,75.7,73.4,71.8,71.6,70.5,70,68.8,67.2,66.6,66.3,64.1,63.6,62,61.9,61.5,59.8,58.8,57.7,57.4,57.3,57,55.3,54.6,54.2,54,53.9,53.3,53.3,53,52.5,52.4,51,50.9,49.6,49.1,49,48.8,48.5,48.4,48.4,48.3,48.3,47.9,47.9,47.8,47.8,47.7,47.5,47.5,47.4,47.3,47.3,47.2,47.1,46.8,46.2,45.7,45.6,45.6,44.5,44.4,44.4,44.3,44.1,44,44,43.8,43.6,43.6,43,42.9,42.5,42.4,42.4,42.2,42.2,41.9,41.7,41.3,41.3,41.1,40.9,40.8,40.7,40.5,40.5,40.4,40.3,38.8,38.2,37.6,37.5,37.2,36.6,36.5,35.6,35.2,34.9,34.4,34.2,34.1,34.1,33.3,33,32.9,32.4,31.4,27.5,27.1,26.7,25.9,25.8,25.8,25.4],"d:hockey":[100,96.7,93.4,92.3,87.6,84.2,83.1,81.6,80.4,77.2,75.8,71.3,70,69.7,69.5,66.7,66.5,65.1,64.9,64.7,63.8,62.5,60.5,60.1,59.7,58.5,57.6,57.6,57,56.3,55.8,55.1,54.9,53.4,53.4,53.1,52.9,52.7,51.8,51.5,51.5,50.9,50.1,50,49.4,49.2,48.4,48.2,48,48,47.9,47.8,47.8,47.7,47.7,47.6,47.6,47.6,47.5,47.5,47.5,47.3,47.3,46.6,46.5,46.4,45.8,45.7,45.6,45.6,45.5,45.4,45.3,45.1,45.1,45,44.9,44.8,44.6,44.5,44.1,44,43.9,43.6,43.5,43.4,43.3,42.9,42.7,42.6,42.4,42.1,42,42,42,41.6,41.4,41.1,40.9,40.7,40.6,40.5,40.5,40.4,40,38.7,38.6,38,38,37,36.5,34.9,33.7,33.5,33.2,32.8,32.4,32.3,28.8,27.9],"d:breaking":[100,99.6,97.8,89.8,85.7,80.2,79.5,77.2,76.1,75.8,75.3,73.4,73.1,70.3,68.7,68.1,67.6,66.9,65.8,64.4,64.1,63.9,63.4,62.9,62.8,61.7,61.5,61.3,60.9,60.3,60,59.5,59.4,58.9,58.9,58.7,58.7,58.6,58.5,57.8,57.4,56.9,56.4,56.1,53.9,53.2,53.2,53.1,52.4,51.8,51.7,50.7,49.7,49.7,49.5,47.8,47.8,47.7,47.7,47.6,47.6,47.6,47.5,47,47,47,46.5,46.3,46.1,45.9,45.8,45.7,45.5,45.3,45.2,45.1,45.1,44.8,44.8,44.4,44.4,44.3,44.3,44.1,43.8,43.7,43.5,43.1,42.7,42.3,42.1,42.1,41.4,41,41,40.7,40.6,40.2,40.2,39.1,38.7,38.1,36.6,36.5,36.3,35.2,34.6,34.3,33.9,33.4,32.9,32.6,32.3,29.4,29.1,28.6,27.3,27.1,26.8,24.9],"d:tdm":[98.2,90.1,89.8,86.8,75.9,75.8,75.3,73.5,73.4,72.9,72.5,71.6,71.5,71.2,70.2,70,69.7,69,67.8,66.7,65.7,65.6,65.4,64.7,63.8,62.3,62,61.9,61.8,61.2,60.4,60.3,60.1,60,59.9,59.1,58.9,58.8,57.5,56.9,56.9,56.3,56.1,55.5,55,54.4,53.9,52.3,52.3,51.1,50,49.6,49.5,49.1,48.8,47.7,47.7,47.6,47.4,47.2,47,46.7,46.6,46.5,46.2,46.1,45.2,44.8,44.7,44.7,44.5,44.3,44.3,44.2,44.1,44.1,44,43.9,43.7,43.6,43.5,43.2,43.1,42.7,42.5,42.4,42.3,42.1,42,42,41.8,41.4,41.3,41,40.9,40.6,40.6,40.4,39.1,38.9,38.4,38.2,37.9,37.7,37.1,36.8,36,35.1,34.9,34.5,34.2,34.1,33.8,33.7,33.6,33.4,32.3,26.6,25.8,25.2],"d:fechten":[98.2,97.8,95.2,91.6,89.8,89.4,87.6,86.8,81,80.8,80.4,77.5,73.8,73.4,72.8,72.8,71.8,70.9,70.8,70.5,70.2,69.5,69.2,69,68.9,68.7,65.8,65.4,65,64.7,63.8,63.5,63.3,62.3,62,60.9,60.9,60.4,59.9,58.3,57.7,57.2,56.8,56.3,55.2,54.7,52.2,50.8,50.7,50.1,50,49.8,49.2,48.6,48,48,47.9,47.9,47.9,47.8,47.2,47.2,47,46.7,46.6,46.4,46.4,46.1,45.7,45.4,45.1,45.1,44.9,44.7,44.3,44.2,44.1,44.1,44,43.6,43.6,43.5,43.4,43.2,42.9,42.9,42.9,42.8,42.2,42.1,42,41,40.8,40.7,40.4,40.4,40.3,39.9,39.5,39.1,38.7,38,37.2,37,36.5,36.5,35,34.9,34.9,34.9,34.5,33.2,33.1,33,32.6,32.5,32.3,32,28.8,28],"d:time-trial":[94.9,94.1,93.4,87.6,86.8,83.5,81,78.7,78.1,75.6,75.3,74.8,74.7,74.6,74.3,74.1,74,73.8,73.4,71.2,69.4,69,69,69,65.7,65.3,64.7,64.6,64.3,64.2,63.6,63.5,62.8,62.6,62.6,62.4,61.7,61.5,61.3,60.6,60.5,60.3,60.1,60,60,59.7,58.6,58.1,58,57.7,57.6,56.9,56.4,56.2,55.8,55,54.9,54.3,53.8,53.2,52.9,52.6,52.1,51.3,51.2,51.1,49.6,49.5,49.2,49.1,49,48.6,47.7,47.5,47.2,47,46.9,46.6,46.2,46.1,46,45.7,45.4,45.3,45.2,45,45,44.8,44.3,44.1,43.9,43.9,43.6,43.4,42.5,42.3,42.1,41.9,41.8,41.2,41.2,40.9,40.8,40.4,40.3,40.1,39.7,39.5,37.8,36.8,36.5,34.8,34.6,34.3,34,33.9,32.9,32.8,27.1,23.7],"d:staffel":[82.4,78.4,75.4,74.1,73.7,73.6,72.8,72.3,72.2,71.3,70.7,69.8,68.5,68.2,67.8,66.2,66.1,65.7,65.5,65.3,64.8,63.6,63.3,63.2,63.2,63.1,62.6,62.4,61.8,61.5,61.4,61.2,61,61,60.4,60.2,60.2,59.6,59.4,58.5,58.3,58.1,57.9,57.6,57.3,57.2,55.9,55.6,55.3,55.1,54.3,53.8,53.2,53.1,52.9,52.8,52.7,52.5,52.5,52.1,51.6,50,49.8,49.7,49.6,49.1,48.8,48.6,48.4,48.1,48,48,48,47.9,47.9,47.9,47.8,47.7,47.7,47.3,47.3,47.1,47,46.8,46.7,46.6,46.5,46.3,45.4,45.2,44.3,44.3,44.1,43.2,43,42.9,42.7,42.7,42.4,42.1,41.9,41.9,41.6,41.2,40.9,40.8,40.6,40.5,40.4,38.3,38.1,35.5,35.1,35,34.2,33.8,33.7,30.2,22.7,21.8],"d:climbing":[100,97.8,90.8,87.9,87.2,82,80.6,77.2,74.9,74.3,74.1,72,70.1,69.8,68.9,68.3,68.3,67.2,66.5,64.1,63.8,63.8,62.7,62.1,61.8,61.6,60.9,60.6,57.5,56,54.9,54.7,54.5,54.4,53.8,53.7,53.4,52.7,52.2,51.8,50,49.8,49.6,49.3,49.2,49.1,48.9,48.7,48.4,48.3,48,47.9,47.9,47.8,47.8,47.8,47.7,47.7,47.7,47.6,47.5,47.4,47.1,47.1,47,46.9,46.5,46.1,46.1,46,45.9,45.9,45.8,45.7,45.4,45.2,44.9,44.9,44.7,44.7,44.5,44.4,44.3,44.2,44.2,44.1,44,44,44,43.9,43.9,43.9,43.8,43.7,42.9,42.8,42.6,41.7,41.1,41,40.9,40.3,39.9,39.2,38.2,38,37.8,37.6,37.5,37.4,37.2,36,35.3,34.8,34.8,34.7,29.6,27.9,27.8,27.7],"d:spurt":[100,97.8,92.3,88.7,87.6,86.1,80.2,79.8,77.8,76.3,72.8,71.6,71.3,70.5,69.9,68.5,67.3,67.1,66.5,66.2,63.7,63.3,63,62.7,62.4,61.9,61.1,60.9,60.8,60.2,57.7,57.5,56.7,55,54.1,51.8,51.3,51.2,48.9,48.9,48.5,48.3,48.2,48,47.9,47.9,47.7,47.7,47.6,47.6,47.4,47.1,47,46.9,46.7,46.4,46.3,46.2,46.1,45.7,45.6,45.6,45.4,45.4,45.4,45.3,45,45,44.9,44.8,44.6,44.2,44.1,44.1,44.1,44.1,43.9,43.9,43.9,43.5,43.2,43.1,42.9,42.9,42.8,42.8,42.8,42.5,42.4,42.4,42.3,42.2,42,41.9,41.9,41.8,41.7,41.6,41.2,41,40.9,40.8,40.7,40.6,39.9,38.6,36.8,36.7,36.4,36,35.3,34.6,34.5,34.3,33.2,33.1,32.5,32.1,26.9,25.9],"d:speed-schach":[92.7,90.8,90.1,79.9,78.9,77.6,77.3,77,76.9,75.5,74.2,73.4,73.3,72.8,72.7,71.7,70.7,70.7,70.6,70,69.8,69.7,68.7,67.8,67.6,67.2,66.4,66.1,65.5,65.4,64.7,64.4,64.3,64.2,63.7,63.6,62.7,62.5,62.3,62.2,59.7,59.2,59.1,59.1,58.2,58.2,58.1,57.7,55.9,55.6,55.5,55.1,54.1,54,54,53.6,53.5,53.3,52.9,52.6,52.5,49.8,47.8,47.8,47.8,47.4,47.3,47.1,46.9,46.5,46.5,46.2,46.1,45.9,45.8,45.2,45.1,44.9,44.7,44.7,44.6,44.5,44.3,44.2,43.9,43.9,43.7,43.6,43.3,42.9,42.7,42.3,42.2,42.1,41.9,41.8,41.8,41.7,41.5,40.4,40.1,39.7,38.1,38,37.8,37.5,37.1,36.3,35,34.3,33,32.8,32.5,32.1,30.3,29.4,26.4,26.2,26,25.6],"d:i-spy":[82,81.8,81.4,78.4,76.5,76,73.2,72.6,72,71.7,71.6,71.3,69.6,68.4,67.2,66.2,65.2,65.1,64.7,64.3,63.7,63.4,62.8,62.6,62.3,62.1,62,61.9,61.7,61.6,61.4,58.8,58.7,58.3,58,55.2,55.1,54.6,54.4,54.3,54,53.4,53.3,53.3,52.4,52.3,52.2,52.2,50.8,49.3,48.9,48.2,48,47.9,47.9,47.9,47.7,47.2,47.1,47,46.8,46.7,46.7,46.5,46.2,45.7,45.6,45.3,45.3,45.3,45,45,44.9,44.7,44.5,44.3,44.2,44.2,43.4,43.3,43.3,43.2,43.2,43.2,43.1,42.9,42.7,42.7,42.3,42.1,42,41.3,41.1,41,40.5,40.4,38.6,38.5,37.9,37.8,37.7,37,36.9,36.7,36.5,35.6,35.2,34.6,34.5,33.6,32.9,32,29.8,29,27.9,27.5,25.8,25.1,24.9,24.5],"d:takeshis-castle":[93,87.9,85.7,73.5,72.8,71.6,70.8,70.2,69.6,68.4,67,66.9,66.3,66.2,66.1,64.2,63.7,62.8,62.7,62.5,61.4,61.3,61,60.9,59,58.8,58.3,58.3,58,57.6,57.4,57.4,57,56.3,55.4,55.4,55,54.9,54.6,54,53.9,53.9,53.1,52.4,51,50.9,50.3,50.1,49.5,49.3,48.1,47.9,47.9,47.9,47.8,47.7,47.7,47.6,47.6,47.1,47,47,46.8,46.5,46.4,46.3,46.1,45.8,45.8,45.4,45.3,45.2,45.1,45.1,45,44.8,44.8,44.8,44.7,44.5,44.4,44.4,44.4,44.2,43.9,43.4,42.7,42.7,42.6,42.4,42.1,42,42,41.6,41.4,41.3,41.2,41.2,41,40.7,40.6,40.6,40.1,40,37.3,37.1,35.8,34.4,34.4,33.7,32.7,32.4,32.3,31.1,29.6,28.4,27.6,26.9,20.1,19.8],"d:wettessen":[100,99.3,95.2,89.8,89,82.4,80.6,79.2,78.5,78.4,77.3,75.9,73.4,73.3,70.6,70.1,70,69.7,69.5,69.3,69.2,67.5,67.4,65.8,65.5,64.9,64.6,62.8,62.1,61.8,61.7,61.4,61.2,61,60.1,59.6,59.6,59.3,58.9,58.7,58,58,57.6,56.7,56.5,55.2,54.9,53.4,52.8,52.4,52.3,51.8,50.1,49.3,49.1,48.4,48.4,48.1,48,47.9,47.9,47.7,47.7,47.6,47.5,47.4,47.3,47,47,47,46.9,46.8,46.3,46,46,45.4,45.3,45.2,45.2,45,44.8,44.7,44.3,44,43.8,43.7,43.5,43.4,43.3,43.2,42.7,42.6,42.2,41.8,41.5,41.5,41.5,41.3,41.3,41.2,40.9,40.8,40.5,40.1,39.5,38.4,38.2,38,37.2,36.5,35.8,34.9,34.8,34.3,34.1,32.5,28.9,27.8,23.5,20.9],"d:tennis":[94.5,85,78.9,77,74.7,74.4,73.6,71.7,70.7,70.4,69.7,69.5,68.9,68.8,68.7,68,66.5,66.1,65.7,65,64.7,64.3,64.1,63.1,62.9,62.6,62.2,62.1,61.9,61.7,61.5,61.4,61,61,60.8,60.6,60.4,60.4,60.1,59.7,59.6,59.5,59.1,59.1,58.3,58,57.9,57.7,57.4,57.3,56.3,56,55.9,55.2,54.2,53.8,53,52.7,52.6,51.7,51.7,51.2,50.3,49.9,49.9,49.5,49.3,49,48.9,48.7,48.7,48.5,47.7,47.7,47.6,47.6,47.6,47.5,47.5,47.4,47.4,47.3,47,46.4,45.4,45,45,44.9,44.6,44.6,44.5,44.4,44.2,43.9,43.8,43.7,43.5,43.1,42.6,42.5,42.4,42.1,41.8,40.7,40.6,40.1,39.6,38.5,37.9,37.8,36.4,34,32.7,32.5,31.6,29.9,27.9,26.5,26,24.5],"d:basketball":[76.2,74,73.7,72.9,72.5,70.4,70.4,69.5,68.7,68.1,67.7,67,66.9,66.3,65.8,65.3,64.8,64.1,62.1,62,61.7,61.5,61.3,61.2,61.1,61,60.9,60.9,60.7,60.5,60.3,60,59.8,59.3,58.8,58.7,58.7,58.5,58,57.3,57.2,56,55.4,55.2,54.3,54.1,53.9,53.9,53.7,53.6,53.5,53.1,53.1,52.6,52.5,52.1,51.6,50.9,50,49.7,49.2,49.2,49.1,48.1,47.9,47.9,47.9,47.9,47.7,47.6,47.6,47.6,47.4,47.1,46.6,46.6,46.4,46.2,46.1,45.7,45.5,45,45,44.9,44.4,44.2,44.1,43.9,43.8,43.7,43.6,43.6,43.4,43.3,43,43,43,42.9,42.8,42.7,42.7,42.5,40.7,40.5,40.4,40.4,39.5,39,38.6,36.6,36.5,36.3,35.2,33,30.7,30.5,30.1,29.9,27.2,27],"d:eiskunstlauf":[92.3,79.4,78,76,75.6,75.5,73.1,72.8,72.3,72.1,68.4,68.2,67.7,67.3,67.2,65.8,64.8,64.5,64.3,64.3,64,63.9,63.6,62.5,62.4,61.9,61.4,61.3,60.1,59.6,59.5,58.3,57.8,57.5,56.9,56.9,56.6,56.6,56.5,56.2,55.8,55.7,55.6,54.8,54.6,54.4,54.3,54.3,53.8,53.6,53.3,53,52.9,52.7,51.7,51.6,51.4,50.2,49.2,47.8,47.6,47.6,47.5,47.4,47.3,47.1,46.9,46.9,46.9,46.7,46.5,46.5,46.3,45.8,45.2,45.1,44.9,44.8,44.6,44.4,44.3,44.2,44,44,43.8,43.7,43.6,43.3,43.1,42.8,42.7,42.6,42.5,42.3,42,41.2,41,40.9,40.7,40.7,40.2,40.1,40,38.4,37.5,37.3,36.6,36.5,36.1,34.7,34.6,34.3,33.9,33.3,33,30.7,30.4,25.9,25.7,25],"d:showcase":[78.7,73.9,72.9,72.3,72.2,71.8,70.9,70.7,69.5,69.3,67.5,66.3,65.9,65.7,65.1,63.6,63.3,63.3,62.2,62,61.6,60.4,59.5,59.3,59.1,57.9,57.6,57.5,56,55.1,54.6,53.9,53.8,53.5,53.3,53.1,52.6,52.2,51.6,51.6,50.7,50,49.6,49.5,49.3,49.2,49.1,48.8,48.4,48.3,48,47.9,47.9,47.8,47.7,47.7,47.7,47.5,47.5,47.4,47.3,47,46.7,46.6,46.6,46.5,46.4,46.4,46.4,46.2,45.9,45.8,45.6,45.6,45.3,45.2,44.8,44.2,44.1,44,43.9,43.9,43.7,43.7,43.6,43.3,43.2,43.1,43,42.8,42.8,42.7,42.6,42.5,42.2,41.6,41.4,40.8,40.8,40.7,40.5,39.8,39.1,38.9,38.1,37.5,37.4,36.9,35.5,34.7,34.2,33.9,32.4,32.4,30.7,30.7,27.8,24.7,24.4,24.1],"d:battlefield":[75.6,72.8,72,71.3,70.4,68,67,66.4,63.9,63.6,63.2,63,62.8,61.5,61.1,61,60.7,60.6,60.4,60,59.9,59.5,59.4,58.7,58.2,57.1,56.6,56.4,55.6,54.3,53.6,53.3,53.2,52.8,52.2,52,50.4,50.4,50.3,49.7,49.6,49.2,49.1,48.7,48.6,48.4,48.4,47.9,47.8,47.8,47.7,47.6,47.4,47.3,47.1,47.1,47,46.6,46.5,46.3,46.3,46.2,46.1,46,45.8,45.7,45.5,45.3,45.2,45.1,45.1,45,45,44.8,44.7,44.7,44.6,44.5,44.5,44.5,44.4,44.3,44.3,44.3,43.9,43.9,43.9,43.7,43.6,43.6,43.4,43.4,43.1,42.8,42.7,42.4,42.2,41.8,41.5,41.4,41,40.9,40.8,40.1,40.1,38.7,36.1,34.6,34.3,33.6,33.5,33,31.6,29.5,27.2,26.4,25.6,24.1,23.8,20.6],"d:football":[89.8,80.4,79.2,76.2,75.3,72.6,72.6,71.9,71.3,71.2,70.5,69.3,68.6,67.9,67.2,66.4,64.1,63.4,62,62,61.3,60.7,60.6,60.4,60.2,59.9,59.5,59.5,59.1,58.9,58.5,58.4,58.3,57.6,56.8,56.5,55.8,55,54.7,54.4,53.8,53.7,53,52.8,52.7,52.7,52.7,52.4,52.4,52.3,52.3,51.7,50.9,50.7,50,49.5,49.3,48.5,48.3,48.1,47.8,47.8,47.5,47.5,47.4,47.2,47,46.6,46.6,46.5,46.4,45.4,45.2,45.1,44.9,44.9,44.9,44.9,44.7,44.6,44.4,44.4,44.3,44.3,44.2,44.1,44.1,44,43.8,43.8,43.7,43.7,43.2,43.1,42.8,42.8,42.7,42.4,42.1,41.4,41,40.9,40.9,40.8,40.7,40.5,39.5,38.4,37.8,34.7,33.7,33,32.2,30.5,30.1,29.1,28.2,28.1,28,26.5],"b:pow":[89.7,81,76.1,74.8,74.1,74.1,73.3,73,73,72.8,71.8,71.6,69.5,67.6,67.5,66.5,65.5,65.3,65.2,63.9,63.5,62,60.2,59.3,58.8,58,57.3,57.1,56.6,56.3,55.5,55.4,55.3,55.3,55.2,55.1,55.1,54.6,54.4,54.1,54,53.4,52.1,51.6,51.5,51.2,50.9,50.8,50.8,50.4,50.4,50.1,50,49.8,49.7,48.9,48.8,48.1,47.8,47.5,47.5,47.4,47.3,47.3,47.2,47.1,46.9,46.8,46.7,46.6,46.6,46.6,46.6,45.5,44.3,44,42.7,42.7,42.5,42.5,42.2,42.2,42.2,42.1,42.1,42,42,41.5,41.5,41.1,40.3,39.6,39.5,39.4,39,38.4,37.9,37.9,37.7,36.7,36.7,36.5,36,35.9,35.7,35.6,35.3,34.9,34.4,34.1,33.9,32.9,32.9,31.6,31.5,30.7,30.7,30.5,28.2,25.6],"b:spe":[89.4,87.7,82,78,73.8,72.3,71.7,70.5,70.1,70,69.8,67.7,67.6,66.2,64.5,63.9,62.3,62,61.4,58.8,58,57.5,57.1,56.8,56.4,56.2,56.2,55.8,55.4,54.3,54.3,53.9,53.9,53.8,53.5,53.4,53.4,53,53,52.9,52.8,52.5,52.1,52.1,51.8,51.8,51.6,51.5,51.5,51.2,50.7,50.4,50.3,50.1,49.7,49.6,49.3,49.2,49.1,48.8,48.7,48.7,48.4,48.2,48.1,47.9,47.8,47.6,47.2,46.8,46.5,46.5,46.5,46.1,45.9,45.8,45.7,45.3,45.2,44.8,44.7,44.6,44.5,44.2,44,43.9,43.8,43.7,43.7,43.7,43.6,43.5,43.3,42.8,42.4,41.8,41.6,41.6,41.6,41.4,40.8,39.7,39.5,39.4,39.4,39.3,39.2,38.9,38.7,38.6,37.6,37.2,37.2,36.4,36.4,35.4,31.4,31.3,31.2,29.4],"b:men":[75.7,74.9,71.7,70.4,69.4,68.2,68.2,66.8,64.4,63.5,63,62.7,61.9,61.7,60,59.5,59.4,59.2,59,58.4,57.3,57.3,56.7,56.7,56.6,56.5,56,56,55.7,55.7,55.5,55.3,55,55,54.9,54.4,54.2,54.1,53.3,53.2,52.9,52.8,51.8,51.7,51.6,51.6,51.6,51.4,51.1,51,50.9,50.4,50.1,49.8,49.4,49.3,49,48.8,48.4,48.4,47.9,47.9,47.9,47.7,47.7,47.3,47.3,47.2,47.2,46.8,46.8,46.8,46.6,46.1,46.1,45.9,45.8,45.3,45.1,45,44.1,44.1,44.1,43.7,43.5,43.4,43.2,43.1,43.1,42.7,42.6,42.3,42.2,42.1,41.6,41.3,40.8,40.4,40,39.7,39.6,39.1,38.9,38.6,38,37.4,36.9,36,35.9,34.9,34.8,34,33.8,33,32.8,31.9,31.6,31.3,29,28.2],"b:soc":[69.9,68,66.5,65.4,64.6,64.4,64.1,63.8,63.6,63.3,63.2,63,60.7,59.8,59,58.5,57.6,57.1,56.9,56.3,56,56,55.7,55.5,55.4,55.1,54.6,54.3,54.3,54.3,54,53.5,53.3,53.1,52.6,52.3,51.6,50.9,50.9,50.8,50.8,50.8,50.7,49.8,49.8,49.7,49.6,49.6,49.6,49.5,49.4,49.4,49.2,48.7,48.7,48.6,48.5,48.4,48.3,48.3,48.2,48.1,48.1,48,48,48,47.9,47.9,47.6,47.3,47.1,46.8,46.8,46.6,46.3,46.3,46.1,46,45.9,45.8,45.7,45.7,45.2,44.7,44.6,44.3,44.2,44.1,43.8,43.4,43.4,43,42.9,42.7,42.4,41.7,41.4,41.2,40.6,40.5,39.6,39.4,38.9,38.4,38.1,37.9,36.6,36.4,35.8,35.1,34.3,33.6,32.8,31.9,31.4,30.5,30.5,30.4,29.9,25],"ovr":[82,73.5,63.4,62,61.4,60,59.8,59.3,59,58.9,58.8,58.6,58.3,57.5,56.9,56.8,56.5,55.8,55.7,55.3,54.8,54.7,54.5,54.2,53.2,53.2,53.2,53.1,53,52.9,52.8,52.7,52.4,52,50.1,49.8,49.7,49.6,49.6,49.1,49,48.8,48.5,48.4,48.3,48.3,48.2,48.2,48.1,47.8,47.6,47.4,46.6,46.5,46.2,46.2,45.9,45.7,45.6,45.1,45.1,45.1,45.1,45,45,44.5,44.4,44.3,44.1,44,43.8,43.5,43.5,43.2,42.8,41.9,41.7,41.7,41.4,41.3,41.1,40.1,39.6,39.3,39.3,39.2,38.7,38.7,38.6,38.5,38.5,38,37.8,37.8,37.5,37,36.7,36.2,36.2,35.6,35.3,35.1,34.9,34.9,34.5,34.3,34.3,34.2,34.1,33.7,33,31.3,31.2,31,30.2,29.4,29.1,29.1,28.4,28.4],"pp":[15.1,13.7,12.8,12.6,12,11.7,11.4,11.3,10.8,10.7,10.3,10.1,10.1,10,10,10,9.9,9.9,9.5,9.4,9.3,9.2,9.1,9,9,8.9,8.8,8.5,8.5,8.5,8.4,8.3,8.2,8.2,8.2,8,7.9,7.8,7.8,7.8,7.6,7.5,7.5,7.5,7.5,7.4,7.2,7.2,7.2,7.1,7,7,7,6.8,6.8,6.8,6.8,6.7,6.6,6.4,6.3,6.3,6.2,6.2,6.1,6.1,6.1,6.1,6.1,6.1,6,5.9,5.8,5.7,5.6,5.6,5.6,5.5,5.5,5.3,5.1,5,5,4.8,4.8,4.8,4.8,4.7,4.7,4.7,4.7,4.6,4.6,4.6,4.5,4.5,4.4,4.3,4.3,4.3,4.2,4.2,4.1,4.1,4,4,4,4,3.9,3.9,3.9,3.8,3.6,3.6,3.6,3.5,3.5,3.5,3.4,3.3,3.2,3.2,3.2,3.2,3.2,3.1,3.1,3.1,3.1,3.1,3.1,3,3,3,2.9,2.9,2.8,2.8,2.8,2.7,2.7,2.7,2.7,2.6,2.6,2.6,2.5,2.4,2.4,2.4,2.3,2.3,2.3,2.2,2.2,2.2,2.1,2,2,1.9,1.9,1.9,1.8,1.7,1.7,1.7,1.7,1.6,1.6,1.6,1.6,1.4,1.4,1.3,1.3,1.3,1.2,1.2,1.1,1.1,1.1,1.1,1,1,1,0.9,0.8,0.8,0.8,0.8,0.8,0.7,0.7,0.7,0.7,0.7,0.6,0.6,0.6,0.6,0.6,0.5,0.5,0.5,0.5,0.5,0.4,0.4,0.4,0.4,0.3,0.3,0.3,0.3,0.3,0.2,0.2,0.2,0.2,0.1,0,0],"pp:pow":[],"pp:spe":[11.1,9.6,9.3,8.6,8.5,8.3,8.2,8,7.9,7.8,7.7,7.6,7.5,7.5,7.4,7.2,7.2,6.9,6.9,6.9,6.6,6.6,6.5,6.5,6.4,6.3,6.2,6.2,6.1,6,5.9,5.9,5.4,5.4,5.3,5.1,4.9,4.8,4.8,4.8,4.8,4.8,4.6,4.6,4.6,4.6,4.5,4.5,4.4,4.4,4.4,4.3,4.3,4.1,4,3.9,3.7,3.7,3.5,3.5,3.4,3.3,3.3,3.2,3.1,3.1,3.1,3.1,3,3,3,3,2.9,2.9,2.9,2.9,2.8,2.8,2.7,2.7,2.7,2.7,2.6,2.5,2.4,2.3,2.2,2.1,2,1.9,1.8,1.8,1.7,1.6,1.6,1.5,1.5,1.5,1.5,1.4,1.3,1.3,1.3,1.3,1.2,1.2,1.1,1.1,1.1,1.1,1.1,1.1,1.1,0.9,0.8,0.8,0.8,0.8,0.7,0.5,0.5,0.5,0.4,0.4,0.4,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.2,0.2,0.2,0.1,0.1,0,0,0,0,0,0,0],"pp:men":[4.8,4.8,4.6,4.4,4.3,4,3.9,3.9,3.4,3.4,3.2,2.7,2.6,2.5,2.5,2.5,2.5,2.4,2.4,2.4,2.3,2.3,2.2,2.2,2.2,2.2,2.1,2.1,2.1,2,2,2,1.9,1.9,1.9,1.8,1.8,1.8,1.8,1.7,1.7,1.7,1.7,1.7,1.7,1.6,1.6,1.6,1.5,1.5,1.5,1.4,1.4,1.3,1.3,1.3,1.3,1.3,1.2,1.2,1.2,1.1,1.1,1,1,1,1,0.9,0.9,0.8,0.8,0.8,0.8,0.7,0.7,0.7,0.7,0.7,0.6,0.6,0.6,0.6,0.6,0.6,0.5,0.5,0.5,0.4,0.4,0.4,0.4,0.4,0.3,0.3,0.2,0.2,0.2,0.2,0.2,0.1],"pp:soc":[7.1,7,6.2,6,5.8,5.6,5.5,5.5,5.5,5.1,5.1,5,5,4.9,4.8,4.8,4.8,4.7,4.7,4.6,4.6,4.5,4.4,4.4,4.1,4,4,3.9,3.8,3.8,3.7,3.7,3.6,3.6,3.5,3.5,3.4,3.4,3.4,3.2,3.2,3.1,2.8,2.8,2.8,2.8,2.8,2.8,2.7,2.7,2.7,2.7,2.6,2.6,2.6,2.5,2.3,2,2,2,2,2,1.9,1.8,1.8,1.8,1.7,1.7,1.7,1.7,1.6,1.6,1.5,1.5,1.5,1.5,1.5,1.4,1.4,1.4,1.4,1.3,1.3,1.3,1.3,1.3,1.3,1.3,1.2,1.2,1.2,1.2,1.1,1.1,1.1,1.1,1.1,1.1,1,1,1,0.9,0.9,0.9,0.9,0.9,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.4,0.4,0.4,0.4,0.4,0.4,0.4,0.4,0.4,0.4,0.4,0.4,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0,0]},"attr":[80,70,60,45,38,30]},"spieler":[{"id":"player-2268-dorga","slug":"dorga","name":"Dorga","klasse":"Templar","kb":"men","rasse":"Dwarf","unterklassen":["Warrior","Isolated"],"gesinnung":"N","portrait":"/portraits/dorga.jpg","figur":null,"plus":["Diligent","Ambitious","Fearless"],"minus":["Diva"],"kaderRang":1,"kapitaen":null,"ovr":52.8,"ovrLigaRang":31,"ovrLigaVon":261,"pot":55.8,"bereiche":{"pow":67.6,"spe":43.5,"men":45.9,"soc":38.6},"attr":{"power":{"w":91,"d":0},"health":{"w":84,"d":0},"determination":{"w":81,"d":0},"stamina":{"w":77,"d":0},"speed":{"w":25,"d":0},"dexterity":{"w":41,"d":0},"awareness":{"w":29,"d":0},"intelligence":{"w":33,"d":0},"will":{"w":86,"d":0},"charisma":{"w":59,"d":0},"spirit":{"w":29,"d":0},"torment":{"w":25,"d":0}},"dis":{"mini-dm":{"w":58.8,"d":0,"rl":33,"rk":3},"gewichtheben":{"w":79.3,"d":0,"rl":4,"rk":1},"hockey":{"w":55.8,"d":0,"rl":31,"rk":2},"breaking":{"w":68.1,"d":0,"rl":16,"rk":2},"tdm":{"w":75.8,"d":0,"rl":6,"rk":1},"fechten":{"w":29.5,"d":0,"rl":119,"rk":7},"time-trial":{"w":31.2,"d":0,"rl":119,"rk":7},"staffel":{"w":38.1,"d":0,"rl":111,"rk":6},"climbing":{"w":70.1,"d":0,"rl":13,"rk":1},"spurt":{"w":48.5,"d":0,"rl":41,"rk":1},"speed-schach":{"w":37,"d":0,"rl":108,"rk":7},"i-spy":{"w":30.9,"d":0,"rl":113,"rk":9},"takeshis-castle":{"w":56.3,"d":0,"rl":34,"rk":2},"wettessen":{"w":78.5,"d":0,"rl":9,"rk":1},"tennis":{"w":26.7,"d":0,"rl":118,"rk":12},"basketball":{"w":25.7,"d":0,"rl":121,"rk":12},"eiskunstlauf":{"w":32.4,"d":0,"rl":116,"rk":10},"showcase":{"w":45.3,"d":0,"rl":75,"rk":6},"battlefield":{"w":42.1,"d":0,"rl":98,"rk":9},"football":{"w":47.4,"d":0,"rl":65,"rk":5}},"mw":37.6,"gehalt":12,"gehaltMarkt":11.92,"laufzeit":1,"vertragsform":"front_loaded","kaufpreis":37.8,"draft":{"runde":1,"pick":24,"abloese":37.8},"form":{"w":45,"verlauf":[43,44,45]},"moral":{"w":69,"vorher":68,"gruende":[["Werbeverträge",9],["Stabile positive Traits",4],["Ambition passt zum Teamanspruch",4],["Forderung unter Druck: 1/8 Einsätze (Saisonziel) · Soll bis Spieltag 3: 1",-4],["Rückhalt (Kapitän Grolok Stonewhisper)",4],["Volatile negative Traits",-2],["Team-Stimmung: 11 von 11 Trainingswünschen erfüllt",2],["Aufrichten nach der Niederlage (Kapitän Grolok Stonewhisper)",1.6]],"absicht":"willing_to_extend"},"belastung":0,"status":"healthy","training":{"modus":"hart","ziel":"hockey","weg":2},"pers":{"begriff":"Unbeugsamer","beiwort":"eigensinnig","werte":{"AGG":51,"PRO":73,"EHR":78,"NER":78,"FAI":58,"LOY":40,"TEA":29,"RAM":60,"FUE":51}},"bez":[],"karten":null,"pp":{"summe":1.28,"n":1,"b":{"pow":0,"spe":1.28,"men":0,"soc":0},"ligaRang":176,"ligaVon":222,"kaderRang":9},"eins":[{"st":1,"d":"spurt","eignung":48.3,"wertung":41.8,"form":-6,"pp":1.28,"rang":50,"feld":80,"rangTeam":1,"top10":false,"mvp":false}]},{"id":"player-0389-greybeard","slug":"greybeard","name":"Greybeard","klasse":"Tank","kb":"pow","rasse":"Human","unterklassen":["Behemoth","Shaman","Viking"],"gesinnung":"N","portrait":"/portraits/greybeard.jpg","figur":{"url":"/sprites/figuren/greybeard/south.png","canvas":80},"plus":["Caring","Fair","Loyal"],"minus":["Lazy"],"kaderRang":2,"kapitaen":null,"ovr":48.5,"ovrLigaRang":43,"ovrLigaVon":261,"pot":52.2,"bereiche":{"pow":55.3,"spe":42.8,"men":43.4,"soc":42.5},"attr":{"power":{"w":79,"d":0},"health":{"w":85,"d":0},"determination":{"w":68,"d":0},"stamina":{"w":75,"d":0},"speed":{"w":34,"d":0},"dexterity":{"w":39,"d":0},"awareness":{"w":55,"d":0},"intelligence":{"w":54,"d":0},"will":{"w":52,"d":0},"charisma":{"w":61,"d":0},"spirit":{"w":34,"d":0},"torment":{"w":6,"d":0}},"dis":{"mini-dm":{"w":44.3,"d":0,"rl":74,"rk":5},"gewichtheben":{"w":67.2,"d":0,"rl":14,"rk":2},"hockey":{"w":49.4,"d":0,"rl":45,"rk":4},"breaking":{"w":44.3,"d":0,"rl":82,"rk":5},"tdm":{"w":71.2,"d":0,"rl":14,"rk":3},"fechten":{"w":27.8,"d":0,"rl":121,"rk":8},"time-trial":{"w":41.2,"d":0,"rl":100,"rk":4},"staffel":{"w":42.1,"d":0,"rl":100,"rk":4},"climbing":{"w":62.1,"d":0,"rl":24,"rk":2},"spurt":{"w":41,"d":0,"rl":100,"rk":5},"speed-schach":{"w":43.3,"d":0,"rl":89,"rk":6},"i-spy":{"w":27,"d":0,"rl":117,"rk":11},"takeshis-castle":{"w":45,"d":0,"rl":75,"rk":4},"wettessen":{"w":59.6,"d":0,"rl":36,"rk":4},"tennis":{"w":42.1,"d":0,"rl":102,"rk":6},"basketball":{"w":37.9,"d":0,"rl":110,"rk":7},"eiskunstlauf":{"w":40.9,"d":0,"rl":98,"rk":8},"showcase":{"w":45.9,"d":0,"rl":71,"rk":5},"battlefield":{"w":45.3,"d":0,"rl":68,"rk":5},"football":{"w":42.7,"d":0,"rl":97,"rk":10}},"mw":28.4,"gehalt":6.79,"gehaltMarkt":6.56,"laufzeit":1,"vertragsform":"front_loaded","kaufpreis":29.6,"draft":{"runde":6,"pick":224,"abloese":29.6},"form":{"w":33,"verlauf":[43,32,33]},"moral":{"w":60,"vorher":64,"gruende":[["Forderung erfuellt: Leichteres Training",7],["Schwache eigene Season",-5],["Leichtere Trainingslast",2],["Volatile negative Traits",-2],["Team-Stimmung: 11 von 11 Trainingswünschen erfüllt",2],["Aufrichten nach der Niederlage (Kapitän Grolok Stonewhisper)",1.6]],"absicht":"willing_to_extend"},"belastung":33.1,"status":"healthy","training":{"modus":"leicht","ziel":"tennis","weg":1},"pers":{"begriff":"Mannschaftsspieler","beiwort":"treu","werte":{"AGG":40,"PRO":36,"EHR":42,"NER":59,"FAI":84,"LOY":70,"TEA":72,"RAM":51,"FUE":52}},"bez":[{"name":"Adam Tricky","team":"W-D","wert":4}],"karten":null,"pp":{"summe":1.63,"n":4,"b":{"pow":0,"spe":1.26,"men":0,"soc":0.37},"ligaRang":168,"ligaVon":222,"kaderRang":8},"eins":[{"st":1,"d":"spurt","eignung":41.8,"wertung":28.9,"form":-6,"pp":0.3,"rang":72,"feld":80,"rangTeam":2,"top10":false,"mvp":false},{"st":2,"d":"staffel","eignung":42.5,"wertung":49,"form":11.8,"pp":0.19,"rang":106,"feld":160,"rangTeam":4,"top10":false,"mvp":false},{"st":3,"d":"eiskunstlauf","eignung":40.9,"wertung":41.6,"form":-0.5,"pp":0.37,"rang":128,"feld":200,"rangTeam":5,"top10":false,"mvp":false},{"st":4,"d":"time-trial","eignung":41.2,"wertung":58.9,"form":15.6,"pp":0.77,"rang":108,"feld":240,"rangTeam":3,"top10":false,"mvp":false}]},{"id":"player-0366-orinex","slug":"orinex","name":"Orinex","klasse":"Warlord","kb":"pow","rasse":"Construct","unterklassen":["Alchemist","Mage","Trickster"],"gesinnung":"N-G","portrait":"/portraits/orinex.jpg","figur":null,"plus":["Ambitious","Caring","Loyal"],"minus":["FaintHearted"],"kaderRang":3,"kapitaen":null,"ovr":48.3,"ovrLigaRang":46,"ovrLigaVon":261,"pot":52,"bereiche":{"pow":66.5,"spe":36.8,"men":40.9,"soc":41.1},"attr":{"power":{"w":88,"d":0},"health":{"w":85,"d":0},"determination":{"w":62,"d":0},"stamina":{"w":71,"d":0},"speed":{"w":12,"d":0},"dexterity":{"w":23,"d":0},"awareness":{"w":47,"d":0},"intelligence":{"w":37,"d":0},"will":{"w":66,"d":0},"charisma":{"w":46,"d":0},"spirit":{"w":39,"d":0},"torment":{"w":64,"d":0}},"dis":{"mini-dm":{"w":68.8,"d":0,"rl":13,"rk":1},"gewichtheben":{"w":61.5,"d":0,"rl":21,"rk":3},"hockey":{"w":60.5,"d":0,"rl":23,"rk":1},"breaking":{"w":68.7,"d":0,"rl":15,"rk":1},"tdm":{"w":72.9,"d":0,"rl":10,"rk":2},"fechten":{"w":39.9,"d":0,"rl":98,"rk":4},"time-trial":{"w":24.9,"d":0,"rl":120,"rk":9},"staffel":{"w":26.7,"d":0,"rl":119,"rk":10},"climbing":{"w":48.3,"d":0,"rl":50,"rk":3},"spurt":{"w":44.1,"d":0,"rl":73,"rk":2},"speed-schach":{"w":31.8,"d":0,"rl":115,"rk":10},"i-spy":{"w":34.7,"d":0,"rl":108,"rk":7},"takeshis-castle":{"w":44.5,"d":0,"rl":80,"rk":5},"wettessen":{"w":65.5,"d":0,"rl":25,"rk":2},"tennis":{"w":28,"d":0,"rl":117,"rk":11},"basketball":{"w":30.3,"d":0,"rl":117,"rk":10},"eiskunstlauf":{"w":25.8,"d":0,"rl":119,"rk":11},"showcase":{"w":40,"d":0,"rl":102,"rk":10},"battlefield":{"w":47.4,"d":0,"rl":53,"rk":4},"football":{"w":62,"d":0,"rl":19,"rk":1}},"mw":32,"gehalt":7.98,"gehaltMarkt":7.97,"laufzeit":1,"vertragsform":"front_loaded","kaufpreis":32,"draft":{"runde":7,"pick":268,"abloese":32},"form":{"w":61,"verlauf":[50,63,61]},"moral":{"w":67,"vorher":66,"gruende":[["Forderung erfuellt: Leichteres Training",7],["Ambition passt zum Teamanspruch",4],["Trainiert seine Lieblingsdisziplin",3],["Leichtere Trainingslast",-2],["Stabile positive Traits",2],["Volatile negative Traits",-2],["Team-Stimmung: 11 von 11 Trainingswünschen erfüllt",2],["Aufrichten nach der Niederlage (Kapitän Grolok Stonewhisper)",1.6]],"absicht":"willing_to_extend"},"belastung":0,"status":"healthy","training":{"modus":"leicht","ziel":"football","weg":1},"pers":{"begriff":"Mannschaftsspieler","beiwort":"ehrgeizig","werte":{"AGG":41,"PRO":59,"EHR":65,"NER":36,"FAI":56,"LOY":63,"TEA":71,"RAM":51,"FUE":52}},"bez":[],"karten":null,"pp":{"summe":1.14,"n":1,"b":{"pow":0,"spe":0,"men":0,"soc":1.14},"ligaRang":179,"ligaVon":222,"kaderRang":10},"eins":[{"st":2,"d":"battlefield","eignung":47.5,"wertung":54.7,"form":-3,"pp":1.14,"rang":38,"feld":120,"rangTeam":3,"top10":false,"mvp":false}]},{"id":"player-1795-grolok-stonewhisper","slug":"grolok-stonewhisper","name":"Grolok Stonewhisper","klasse":"Tactician","kb":"soc","rasse":"Orc","unterklassen":["Shaman","Alchemist","Lord"],"gesinnung":"N-G","portrait":"/portraits/grolok-stonewhisper.jpg","figur":null,"plus":["Altruistic","Eloquent"],"minus":[],"kaderRang":4,"kapitaen":"Kapitän","ovr":46.2,"ovrLigaRang":56,"ovrLigaVon":261,"pot":50.2,"bereiche":{"pow":42.5,"spe":39.5,"men":53.2,"soc":54.3},"attr":{"power":{"w":39,"d":0},"health":{"w":55,"d":0},"determination":{"w":63,"d":0},"stamina":{"w":50,"d":0},"speed":{"w":35,"d":0},"dexterity":{"w":42,"d":0},"awareness":{"w":57,"d":0},"intelligence":{"w":80,"d":0},"will":{"w":63,"d":0},"charisma":{"w":55,"d":0},"spirit":{"w":83,"d":0},"torment":{"w":27,"d":0}},"dis":{"mini-dm":{"w":40.9,"d":0,"rl":93,"rk":6},"gewichtheben":{"w":42.4,"d":0,"rl":79,"rk":5},"hockey":{"w":41.7,"d":0,"rl":96,"rk":7},"breaking":{"w":42.1,"d":0,"rl":91,"rk":6},"tdm":{"w":45.2,"d":0,"rl":67,"rk":6},"fechten":{"w":32,"d":0,"rl":118,"rk":6},"time-trial":{"w":41.9,"d":0,"rl":98,"rk":3},"staffel":{"w":46.5,"d":0,"rl":87,"rk":3},"climbing":{"w":41.8,"d":0,"rl":98,"rk":8},"spurt":{"w":35.5,"d":0,"rl":111,"rk":8},"speed-schach":{"w":54,"d":0,"rl":54,"rk":2},"i-spy":{"w":54.4,"d":0,"rl":39,"rk":2},"takeshis-castle":{"w":47.9,"d":0,"rl":52,"rk":3},"wettessen":{"w":47.4,"d":0,"rl":66,"rk":6},"tennis":{"w":62.1,"d":0,"rl":28,"rk":1},"basketball":{"w":58.5,"d":0,"rl":38,"rk":1},"eiskunstlauf":{"w":47.6,"d":0,"rl":61,"rk":4},"showcase":{"w":51.6,"d":0,"rl":39,"rk":1},"battlefield":{"w":57.1,"d":0,"rl":26,"rk":2},"football":{"w":56.8,"d":0,"rl":35,"rk":2}},"mw":30.2,"gehalt":7.29,"gehaltMarkt":7.24,"laufzeit":1,"vertragsform":"front_loaded","kaufpreis":30.4,"draft":{"runde":5,"pick":181,"abloese":30.4},"form":{"w":50,"verlauf":[49,55,50]},"moral":{"w":63,"vorher":67,"gruende":[["Traegt die Kapitaensbinde",6],["Schwache eigene Season",-5],["Trainiert seine Lieblingsdisziplin",3],["Team-Stimmung: 11 von 11 Trainingswünschen erfüllt",2],["Aufrichten nach der Niederlage (Kapitän Grolok Stonewhisper)",1.6]],"absicht":"willing_to_extend"},"belastung":34,"status":"healthy","training":{"modus":"mittel","ziel":"battlefield","weg":0},"pers":{"begriff":"Mannschaftsspieler","beiwort":"führungsstark","werte":{"AGG":43,"PRO":58,"EHR":53,"NER":55,"FAI":65,"LOY":55,"TEA":77,"RAM":60,"FUE":73}},"bez":[],"karten":null,"pp":{"summe":4.17,"n":3,"b":{"pow":0,"spe":0.78,"men":2,"soc":1.39},"ligaRang":102,"ligaVon":222,"kaderRang":5},"eins":[{"st":1,"d":"i-spy","eignung":54.7,"wertung":71.3,"form":12,"pp":2,"rang":35,"feld":200,"rangTeam":2,"top10":false,"mvp":false},{"st":2,"d":"staffel","eignung":46.8,"wertung":63.1,"form":10.5,"pp":0.78,"rang":55,"feld":160,"rangTeam":3,"top10":false,"mvp":false},{"st":3,"d":"basketball","eignung":58.5,"wertung":48.8,"form":-5.8,"pp":1.39,"rang":48,"feld":160,"rangTeam":1,"top10":false,"mvp":false}]},{"id":"player-0780-amber","slug":"amber","name":"Amber","klasse":"Rogue","kb":"spe","rasse":"Human","unterklassen":["Pirate","Swashbuckler","Amazoness"],"gesinnung":"C-N","portrait":"/portraits/amber.jpg","figur":{"url":"/sprites/figuren/amber/south.png","canvas":80},"plus":["Flexible"],"minus":["Renegade"],"kaderRang":5,"kapitaen":null,"ovr":41.4,"ovrLigaRang":85,"ovrLigaVon":261,"pot":46.2,"bereiche":{"pow":35.4,"spe":48.7,"men":43.1,"soc":42.9},"attr":{"power":{"w":40,"d":0},"health":{"w":31,"d":0},"determination":{"w":44,"d":0},"stamina":{"w":53,"d":0},"speed":{"w":63,"d":0},"dexterity":{"w":79,"d":0},"awareness":{"w":57,"d":0},"intelligence":{"w":57,"d":0},"will":{"w":50,"d":0},"charisma":{"w":20,"d":0},"spirit":{"w":75,"d":0},"torment":{"w":42,"d":0}},"dis":{"mini-dm":{"w":40.4,"d":0,"rl":95,"rk":7},"gewichtheben":{"w":26,"d":0,"rl":117,"rk":12},"hockey":{"w":42.1,"d":0,"rl":92,"rk":6},"breaking":{"w":34.4,"d":0,"rl":108,"rk":8},"tdm":{"w":34,"d":0,"rl":113,"rk":9},"fechten":{"w":46.6,"d":0,"rl":65,"rk":1},"time-trial":{"w":56.4,"d":0,"rl":53,"rk":1},"staffel":{"w":52.7,"d":0,"rl":57,"rk":2},"climbing":{"w":43.8,"d":0,"rl":93,"rk":5},"spurt":{"w":43.9,"d":0,"rl":77,"rk":3},"speed-schach":{"w":43.7,"d":0,"rl":87,"rk":5},"i-spy":{"w":45.3,"d":0,"rl":68,"rk":3},"takeshis-castle":{"w":35.6,"d":0,"rl":108,"rk":8},"wettessen":{"w":34.9,"d":0,"rl":112,"rk":9},"tennis":{"w":55.9,"d":0,"rl":53,"rk":3},"basketball":{"w":50.9,"d":0,"rl":58,"rk":3},"eiskunstlauf":{"w":43.7,"d":0,"rl":86,"rk":5},"showcase":{"w":40,"d":0,"rl":102,"rk":10},"battlefield":{"w":36.4,"d":0,"rl":107,"rk":10},"football":{"w":43.7,"d":0,"rl":91,"rk":8}},"mw":23.4,"gehalt":5.95,"gehaltMarkt":5.97,"laufzeit":1,"vertragsform":"balanced","kaufpreis":23.3,"draft":{"runde":4,"pick":138,"abloese":23.3},"form":{"w":30,"verlauf":[51,43,30]},"moral":{"w":72,"vorher":76,"gruende":[["Forderung erfuellt: Leichteres Training",7],["Schwache eigene Season",-5],["Spielerstaerke passt zur Teamachse",4],["Trainiert ihre Lieblingsdisziplin",3],["Leichtere Trainingslast",2],["Stabile positive Traits",2],["Volatile negative Traits",-2],["Team-Stimmung: 11 von 11 Trainingswünschen erfüllt",2]],"absicht":"willing_to_extend"},"belastung":44.4,"status":"healthy","training":{"modus":"leicht","ziel":"climbing","weg":2},"pers":{"begriff":"Söldner","beiwort":"dreckig","werte":{"AGG":56,"PRO":42,"EHR":52,"NER":49,"FAI":34,"LOY":33,"TEA":61,"RAM":59,"FUE":45}},"bez":[{"name":"Gronkslime","team":"W-D","wert":2}],"karten":null,"pp":{"summe":10.25,"n":4,"b":{"pow":0,"spe":7.88,"men":2.14,"soc":0.23},"ligaRang":11,"ligaVon":222,"kaderRang":1},"eins":[{"st":1,"d":"i-spy","eignung":45.4,"wertung":61.7,"form":12,"pp":2.14,"rang":55,"feld":200,"rangTeam":3,"top10":false,"mvp":false},{"st":2,"d":"staffel","eignung":52.5,"wertung":65.8,"form":15,"pp":3.1,"rang":43,"feld":160,"rangTeam":2,"top10":false,"mvp":false},{"st":3,"d":"basketball","eignung":51.6,"wertung":34.2,"form":-12.2,"pp":0.23,"rang":128,"feld":160,"rangTeam":2,"top10":false,"mvp":false},{"st":4,"d":"time-trial","eignung":56.4,"wertung":101.4,"form":19.3,"pp":4.78,"rang":23,"feld":240,"rangTeam":1,"top10":false,"mvp":false}]},{"id":"player-0428-geargrinder","slug":"geargrinder","name":"Geargrinder","klasse":"Tank","kb":"pow","rasse":"Construct","unterklassen":["Bot","Trickster"],"gesinnung":"N","portrait":"/portraits/geargrinder.jpg","figur":null,"plus":["Flexible"],"minus":["Feisty","Mercenary","Obsessive"],"kaderRang":6,"kapitaen":null,"ovr":39.2,"ovrLigaRang":96,"ovrLigaVon":261,"pot":44.4,"bereiche":{"pow":47.5,"spe":36.9,"men":38,"soc":38.4},"attr":{"power":{"w":56,"d":0},"health":{"w":78,"d":0},"determination":{"w":76,"d":0},"stamina":{"w":54,"d":0},"speed":{"w":39,"d":0},"dexterity":{"w":41,"d":0},"awareness":{"w":4,"d":0},"intelligence":{"w":67,"d":0},"will":{"w":33,"d":0},"charisma":{"w":19,"d":0},"spirit":{"w":64,"d":0},"torment":{"w":66,"d":0}},"dis":{"mini-dm":{"w":52.1,"d":0,"rl":53,"rk":4},"gewichtheben":{"w":42.4,"d":0,"rl":79,"rk":5},"hockey":{"w":46.5,"d":0,"rl":65,"rk":5},"breaking":{"w":47.6,"d":0,"rl":60,"rk":4},"tdm":{"w":49.1,"d":0,"rl":54,"rk":5},"fechten":{"w":40.3,"d":0,"rl":97,"rk":3},"time-trial":{"w":33.9,"d":0,"rl":116,"rk":6},"staffel":{"w":25.7,"d":0,"rl":119,"rk":11},"climbing":{"w":42.5,"d":0,"rl":98,"rk":7},"spurt":{"w":41.9,"d":0,"rl":94,"rk":4},"speed-schach":{"w":29.6,"d":0,"rl":116,"rk":11},"i-spy":{"w":43.4,"d":0,"rl":79,"rk":4},"takeshis-castle":{"w":34.3,"d":0,"rl":110,"rk":9},"wettessen":{"w":48.4,"d":0,"rl":56,"rk":5},"tennis":{"w":34.2,"d":0,"rl":112,"rk":9},"basketball":{"w":34,"d":0,"rl":114,"rk":9},"eiskunstlauf":{"w":25.6,"d":0,"rl":120,"rk":12},"showcase":{"w":41.9,"d":0,"rl":96,"rk":8},"battlefield":{"w":42.4,"d":0,"rl":96,"rk":8},"football":{"w":48.3,"d":0,"rl":59,"rk":4}},"mw":21.6,"gehalt":4.67,"gehaltMarkt":4.73,"laufzeit":1,"vertragsform":"front_loaded","kaufpreis":21.3,"draft":{"runde":9,"pick":351,"abloese":21.3},"form":{"w":49,"verlauf":[55,54,49]},"moral":{"w":60,"vorher":60,"gruende":[["Forderung erfuellt: Härteres Training",8],["Harte Trainingslast",-4],["Volatile negative Traits",-4],["Trainiert seine Lieblingsdisziplin",3],["Stabile positive Traits",2],["Team-Stimmung: 11 von 11 Trainingswünschen erfüllt",2],["Aufrichten nach der Niederlage (Kapitän Grolok Stonewhisper)",1.6]],"absicht":"willing_to_extend"},"belastung":16.9,"status":"healthy","training":{"modus":"hart","ziel":"fechten","weg":1},"pers":{"begriff":"Perfektionist","beiwort":"wechselwillig","werte":{"AGG":65,"PRO":81,"EHR":68,"NER":44,"FAI":38,"LOY":37,"TEA":55,"RAM":48,"FUE":42}},"bez":[],"karten":null,"pp":{"summe":2.31,"n":3,"b":{"pow":0,"spe":0.28,"men":1.86,"soc":0.17},"ligaRang":152,"ligaVon":222,"kaderRang":7},"eins":[{"st":1,"d":"i-spy","eignung":43.5,"wertung":59.9,"form":10.5,"pp":1.86,"rang":61,"feld":200,"rangTeam":4,"top10":false,"mvp":false},{"st":3,"d":"basketball","eignung":34.2,"wertung":27.7,"form":-7.9,"pp":0.17,"rang":143,"feld":160,"rangTeam":4,"top10":false,"mvp":false},{"st":4,"d":"time-trial","eignung":33.9,"wertung":58.3,"form":16,"pp":0.28,"rang":110,"feld":240,"rangTeam":4,"top10":false,"mvp":false}]},{"id":"player-1040-elythra","slug":"elythra","name":"Elythra","klasse":"Mage","kb":"men","rasse":"Construct","unterklassen":["Shaman","Alchemist","Guardian"],"gesinnung":"N","portrait":"/portraits/elythra.jpg","figur":null,"plus":["Caring","Relaxed"],"minus":["Lazy","FaintHearted"],"kaderRang":7,"kapitaen":"Vize","ovr":37.6,"ovrLigaRang":108,"ovrLigaVon":261,"pot":43,"bereiche":{"pow":26.2,"spe":25,"men":59.2,"soc":56},"attr":{"power":{"w":2,"d":0},"health":{"w":35,"d":0},"determination":{"w":67,"d":0},"stamina":{"w":3,"d":0},"speed":{"w":22,"d":0},"dexterity":{"w":16,"d":0},"awareness":{"w":76,"d":0},"intelligence":{"w":91,"d":0},"will":{"w":77,"d":0},"charisma":{"w":76,"d":0},"spirit":{"w":85,"d":0},"torment":{"w":33,"d":0}},"dis":{"mini-dm":{"w":23.2,"d":0,"rl":121,"rk":11},"gewichtheben":{"w":26.8,"d":0,"rl":116,"rk":11},"hockey":{"w":20.6,"d":0,"rl":121,"rk":11},"breaking":{"w":34.9,"d":0,"rl":107,"rk":7},"tdm":{"w":25.3,"d":0,"rl":120,"rk":12},"fechten":{"w":23.8,"d":0,"rl":121,"rk":10},"time-trial":{"w":24.2,"d":0,"rl":120,"rk":10},"staffel":{"w":37.1,"d":0,"rl":112,"rk":7},"climbing":{"w":15.6,"d":0,"rl":121,"rk":12},"spurt":{"w":24.4,"d":0,"rl":121,"rk":10},"speed-schach":{"w":71.7,"d":0,"rl":16,"rk":1},"i-spy":{"w":67.2,"d":0,"rl":15,"rk":1},"takeshis-castle":{"w":58.8,"d":0,"rl":26,"rk":1},"wettessen":{"w":40.5,"d":0,"rl":103,"rk":7},"tennis":{"w":58,"d":0,"rl":46,"rk":2},"basketball":{"w":55.2,"d":0,"rl":44,"rk":2},"eiskunstlauf":{"w":56.5,"d":0,"rl":39,"rk":1},"showcase":{"w":51.6,"d":0,"rl":39,"rk":1},"battlefield":{"w":62.8,"d":0,"rl":13,"rk":1},"football":{"w":53.7,"d":0,"rl":42,"rk":3}},"mw":27.9,"gehalt":5.45,"gehaltMarkt":5.54,"laufzeit":1,"vertragsform":"front_loaded","kaufpreis":27.4,"draft":{"runde":2,"pick":63,"abloese":27.4},"form":{"w":51,"verlauf":[56,51,51]},"moral":{"w":61,"vorher":62,"gruende":[["Forderung erfuellt: Leichteres Training",7],["Volatile negative Traits",-4],["Core-Spieler passt schwach zur Teamachse",-3],["Trainiert seine Lieblingsdisziplin",3],["Leichtere Trainingslast",2],["Team-Stimmung: 11 von 11 Trainingswünschen erfüllt",2],["Aufrichten nach der Niederlage (Kapitän Grolok Stonewhisper)",1.6]],"absicht":"willing_to_extend"},"belastung":0,"status":"healthy","training":{"modus":"leicht","ziel":"i-spy","weg":1},"pers":{"begriff":"Mannschaftsspieler","beiwort":"sanft","werte":{"AGG":16,"PRO":29,"EHR":32,"NER":44,"FAI":60,"LOY":53,"TEA":76,"RAM":53,"FUE":57}},"bez":[],"karten":null,"pp":{"summe":7.52,"n":2,"b":{"pow":0,"spe":0,"men":4.75,"soc":2.77},"ligaRang":42,"ligaVon":222,"kaderRang":2},"eins":[{"st":1,"d":"i-spy","eignung":66.1,"wertung":127.6,"form":15,"pp":4.75,"rang":7,"feld":200,"rangTeam":1,"top10":true,"mvp":false},{"st":2,"d":"battlefield","eignung":62.6,"wertung":59.1,"form":-1.3,"pp":2.77,"rang":22,"feld":120,"rangTeam":1,"top10":false,"mvp":false}]},{"id":"player-2299-lamayan","slug":"lamayan","name":"Lamayan","klasse":"Tactician","kb":"soc","rasse":"Human","unterklassen":["Scout","Hunter","Ambassador"],"gesinnung":"N-G","portrait":"/portraits/lamayan.jpg","figur":null,"plus":["Altruistic","Caring","Flexible"],"minus":["FaintHearted","Mercenary"],"kaderRang":8,"kapitaen":null,"ovr":37.3,"ovrLigaRang":111,"ovrLigaVon":261,"pot":42.7,"bereiche":{"pow":34.6,"spe":37.2,"men":38.7,"soc":48.7},"attr":{"power":{"w":29,"d":0},"health":{"w":46,"d":0},"determination":{"w":57,"d":0},"stamina":{"w":65,"d":0},"speed":{"w":49,"d":0},"dexterity":{"w":39,"d":0},"awareness":{"w":56,"d":0},"intelligence":{"w":33,"d":0},"will":{"w":41,"d":0},"charisma":{"w":74,"d":0},"spirit":{"w":89,"d":0},"torment":{"w":8,"d":0}},"dis":{"mini-dm":{"w":25.6,"d":0,"rl":120,"rk":10},"gewichtheben":{"w":41.6,"d":0,"rl":85,"rk":7},"hockey":{"w":38,"d":0,"rl":108,"rk":8},"breaking":{"w":25.1,"d":0,"rl":120,"rk":10},"tdm":{"w":42.9,"d":0,"rl":84,"rk":7},"fechten":{"w":22.7,"d":0,"rl":121,"rk":11},"time-trial":{"w":34.6,"d":0,"rl":113,"rk":5},"staffel":{"w":60.2,"d":0,"rl":36,"rk":1},"climbing":{"w":42.8,"d":0,"rl":96,"rk":6},"spurt":{"w":25.7,"d":0,"rl":121,"rk":9},"speed-schach":{"w":35.4,"d":0,"rl":109,"rk":8},"i-spy":{"w":33.6,"d":0,"rl":110,"rk":8},"takeshis-castle":{"w":38.4,"d":0,"rl":105,"rk":7},"wettessen":{"w":39.1,"d":0,"rl":106,"rk":8},"tennis":{"w":47,"d":0,"rl":83,"rk":5},"basketball":{"w":47.6,"d":0,"rl":70,"rk":5},"eiskunstlauf":{"w":53.3,"d":0,"rl":51,"rk":3},"showcase":{"w":50.7,"d":0,"rl":41,"rk":3},"battlefield":{"w":44.7,"d":0,"rl":75,"rk":7},"football":{"w":47.2,"d":0,"rl":66,"rk":6}},"mw":21.5,"gehalt":4.58,"gehaltMarkt":4.67,"laufzeit":1,"vertragsform":"front_loaded","kaufpreis":21,"draft":{"runde":10,"pick":391,"abloese":21},"form":{"w":46,"verlauf":[50,50,46]},"moral":{"w":71,"vorher":67,"gruende":[["Guter Teamfit/Teamchemie",8],["Forderung erfuellt: Leichteres Training",7],["Volatile negative Traits",-4],["Trainiert seine Lieblingsdisziplin",3],["Leichtere Trainingslast",2],["Stabile positive Traits",2],["Team-Stimmung: 11 von 11 Trainingswünschen erfüllt",2],["Aufrichten nach der Niederlage (Kapitän Grolok Stonewhisper)",1.6]],"absicht":"willing_to_extend"},"belastung":39.6,"status":"healthy","training":{"modus":"leicht","ziel":"tennis","weg":1},"pers":{"begriff":"Mannschaftsspieler","beiwort":"sanft","werte":{"AGG":27,"PRO":66,"EHR":53,"NER":34,"FAI":82,"LOY":40,"TEA":91,"RAM":51,"FUE":60}},"bez":[{"name":"Venosk","team":"C-K","wert":-4}],"karten":null,"pp":{"summe":4.67,"n":3,"b":{"pow":0,"spe":4.31,"men":0,"soc":0.36},"ligaRang":91,"ligaVon":222,"kaderRang":3},"eins":[{"st":2,"d":"staffel","eignung":59.3,"wertung":74,"form":10.5,"pp":4.19,"rang":25,"feld":160,"rangTeam":1,"top10":false,"mvp":false},{"st":3,"d":"eiskunstlauf","eignung":53.4,"wertung":52.6,"form":0,"pp":0.36,"rang":81,"feld":200,"rangTeam":2,"top10":false,"mvp":false},{"st":4,"d":"time-trial","eignung":34.6,"wertung":47.8,"form":13.9,"pp":0.12,"rang":142,"feld":240,"rangTeam":6,"top10":false,"mvp":false}]},{"id":"player-2246-gronkslime","slug":"gronkslime","name":"Gronkslime","klasse":"Tank","kb":"pow","rasse":"Construct","unterklassen":["Behemoth","Alchemist"],"gesinnung":"C-N","portrait":"/portraits/gronkslime.jpg","figur":{"url":"/sprites/figuren/gronkslime/south.png","canvas":80},"plus":["Flexible"],"minus":["FaintHearted","Mercenary"],"kaderRang":9,"kapitaen":null,"ovr":33.5,"ovrLigaRang":143,"ovrLigaVon":261,"pot":39.5,"bereiche":{"pow":56.6,"spe":31.3,"men":28,"soc":20.7},"attr":{"power":{"w":88,"d":0},"health":{"w":87,"d":0},"determination":{"w":59,"d":0},"stamina":{"w":87,"d":0},"speed":{"w":19,"d":0},"dexterity":{"w":14,"d":0},"awareness":{"w":12,"d":0},"intelligence":{"w":28,"d":0},"will":{"w":46,"d":0},"charisma":{"w":2,"d":0},"spirit":{"w":12,"d":0},"torment":{"w":72,"d":0}},"dis":{"mini-dm":{"w":65.5,"d":0,"rl":19,"rk":2},"gewichtheben":{"w":44.3,"d":0,"rl":69,"rk":4},"hockey":{"w":50.1,"d":0,"rl":43,"rk":3},"breaking":{"w":63.4,"d":0,"rl":23,"rk":3},"tdm":{"w":59.9,"d":0,"rl":35,"rk":4},"fechten":{"w":32.3,"d":0,"rl":117,"rk":5},"time-trial":{"w":21.4,"d":0,"rl":121,"rk":12},"staffel":{"w":14.5,"d":0,"rl":121,"rk":13},"climbing":{"w":47.7,"d":0,"rl":57,"rk":4},"spurt":{"w":40.8,"d":0,"rl":102,"rk":6},"speed-schach":{"w":18.1,"d":0,"rl":121,"rk":13},"i-spy":{"w":18,"d":0,"rl":121,"rk":13},"takeshis-castle":{"w":25.4,"d":0,"rl":119,"rk":11},"wettessen":{"w":62.8,"d":0,"rl":28,"rk":3},"tennis":{"w":15.7,"d":0,"rl":121,"rk":13},"basketball":{"w":13.1,"d":0,"rl":121,"rk":13},"eiskunstlauf":{"w":9.4,"d":0,"rl":121,"rk":13},"showcase":{"w":17.3,"d":0,"rl":121,"rk":13},"battlefield":{"w":23.4,"d":0,"rl":120,"rk":12},"football":{"w":40.3,"d":0,"rl":107,"rk":11}},"mw":20.5,"gehalt":5.27,"gehaltMarkt":5.21,"laufzeit":1,"vertragsform":"front_loaded","kaufpreis":20.9,"draft":{"runde":8,"pick":311,"abloese":20.9},"form":{"w":50,"verlauf":[50,50,50]},"moral":{"w":59,"vorher":59,"gruende":[["Rückhalt (Kapitän Grolok Stonewhisper)",4.8],["Volatile negative Traits",-4],["Forderung unter Druck: 0/3 Einsätze (Saisonziel) · Soll bis Spieltag 3: 0",-2.8],["Trainiert seine Lieblingsdisziplin",3],["Depth-Spieler ohne Einsatzzeit",-2],["Leichtere Trainingslast",2],["Stabile positive Traits",2],["Team-Stimmung: 11 von 11 Trainingswünschen erfüllt",2]],"absicht":"demands_raise"},"belastung":12.9,"status":"healthy","training":{"modus":"leicht","ziel":null,"weg":null},"pers":{"begriff":"Söldner","beiwort":"nervös","werte":{"AGG":50,"PRO":60,"EHR":53,"NER":36,"FAI":44,"LOY":34,"TEA":49,"RAM":45,"FUE":42}},"bez":[{"name":"Amber","team":"W-D","wert":4},{"name":"Ciacia","team":"C-K","wert":-4},{"name":"Ivera","team":"C-K","wert":-4}],"karten":null,"pp":{"summe":0.02,"n":1,"b":{"pow":0,"spe":0.02,"men":0,"soc":0},"ligaRang":221,"ligaVon":222,"kaderRang":13},"eins":[{"st":4,"d":"time-trial","eignung":21.4,"wertung":50.5,"form":16,"pp":0.02,"rang":130,"feld":240,"rangTeam":5,"top10":false,"mvp":false}]},{"id":"player-1865-sgt-attin","slug":"sgt-attin","name":"Sgt Attin","klasse":"Tactician","kb":"soc","rasse":"Human","unterklassen":["Warrior","Spec Ops"],"gesinnung":"C-G","portrait":"/portraits/sgt-attin.jpg","figur":null,"plus":["Loyal","Motivated"],"minus":["Mercenary"],"kaderRang":10,"kapitaen":null,"ovr":30.7,"ovrLigaRang":164,"ovrLigaVon":261,"pot":37.1,"bereiche":{"pow":33.8,"spe":26.5,"men":30.1,"soc":43.4},"attr":{"power":{"w":38,"d":0},"health":{"w":61,"d":0},"determination":{"w":44,"d":0},"stamina":{"w":39,"d":0},"speed":{"w":35,"d":0},"dexterity":{"w":28,"d":0},"awareness":{"w":58,"d":0},"intelligence":{"w":44,"d":0},"will":{"w":20,"d":0},"charisma":{"w":59,"d":0},"spirit":{"w":73,"d":0},"torment":{"w":38,"d":0}},"dis":{"mini-dm":{"w":28.6,"d":0,"rl":117,"rk":8},"gewichtheben":{"w":36.1,"d":0,"rl":102,"rk":8},"hockey":{"w":36.7,"d":0,"rl":111,"rk":9},"breaking":{"w":25.5,"d":0,"rl":120,"rk":9},"tdm":{"w":42.2,"d":0,"rl":88,"rk":8},"fechten":{"w":26.7,"d":0,"rl":121,"rk":9},"time-trial":{"w":25.4,"d":0,"rl":120,"rk":8},"staffel":{"w":34.5,"d":0,"rl":115,"rk":8},"climbing":{"w":24.6,"d":0,"rl":121,"rk":10},"spurt":{"w":21.2,"d":0,"rl":121,"rk":11},"speed-schach":{"w":28.7,"d":0,"rl":117,"rk":12},"i-spy":{"w":30,"d":0,"rl":113,"rk":10},"takeshis-castle":{"w":25.4,"d":0,"rl":119,"rk":11},"wettessen":{"w":26,"d":0,"rl":119,"rk":11},"tennis":{"w":40.4,"d":0,"rl":106,"rk":7},"basketball":{"w":42.5,"d":0,"rl":102,"rk":6},"eiskunstlauf":{"w":42.3,"d":0,"rl":94,"rk":6},"showcase":{"w":42.7,"d":0,"rl":92,"rk":7},"battlefield":{"w":45.2,"d":0,"rl":69,"rk":6},"football":{"w":44.5,"d":0,"rl":81,"rk":7}},"mw":14.4,"gehalt":3.9,"gehaltMarkt":3.95,"laufzeit":1,"vertragsform":"balanced","kaufpreis":14.4,"draft":{"runde":12,"pick":463,"abloese":14.4},"form":{"w":40,"verlauf":[50,50,40]},"moral":{"w":59,"vorher":54,"gruende":[["Forderung erfuellt: Härteres Training",8],["Harte Trainingslast",-4],["Rolle passt zur relativen Teamposition",3],["Trainiert seine Lieblingsdisziplin",3],["Stabile positive Traits",2],["Volatile negative Traits",-2],["Team-Stimmung: 11 von 11 Trainingswünschen erfüllt",2],["Aufrichten nach der Niederlage (Kapitän Grolok Stonewhisper)",1.6]],"absicht":"demands_raise"},"belastung":0,"status":"healthy","training":{"modus":"hart","ziel":null,"weg":null},"pers":{"begriff":"Ehrgeizling","beiwort":"fleißig","werte":{"AGG":51,"PRO":66,"EHR":68,"NER":50,"FAI":55,"LOY":45,"TEA":59,"RAM":52,"FUE":62}},"bez":[],"karten":null,"pp":{"summe":0.45,"n":1,"b":{"pow":0,"spe":0,"men":0,"soc":0.45},"ligaRang":205,"ligaVon":222,"kaderRang":12},"eins":[{"st":3,"d":"basketball","eignung":42.5,"wertung":33.8,"form":-6,"pp":0.45,"rang":129,"feld":160,"rangTeam":3,"top10":false,"mvp":false}]},{"id":"player-2369-runenhuhn","slug":"runenhuhn","name":"Runenhuhn","klasse":"Tactician","kb":"soc","rasse":"Animal","unterklassen":["Alchemist","Shaman","Servant"],"gesinnung":"N-G","portrait":"/portraits/runenhuhn.jpg","figur":null,"plus":["Caring","Altruistic","Relaxed"],"minus":["Timid","Mercenary"],"kaderRang":11,"kapitaen":null,"ovr":29.8,"ovrLigaRang":171,"ovrLigaVon":261,"pot":36.4,"bereiche":{"pow":24,"spe":19.5,"men":42.7,"soc":49.6},"attr":{"power":{"w":8,"d":0},"health":{"w":41,"d":0},"determination":{"w":44,"d":0},"stamina":{"w":27,"d":0},"speed":{"w":12,"d":0},"dexterity":{"w":23,"d":0},"awareness":{"w":67,"d":0},"intelligence":{"w":73,"d":0},"will":{"w":59,"d":0},"charisma":{"w":86,"d":0},"spirit":{"w":91,"d":0},"torment":{"w":1,"d":0}},"dis":{"mini-dm":{"w":18.4,"d":0,"rl":121,"rk":12},"gewichtheben":{"w":28.8,"d":0,"rl":114,"rk":9},"hockey":{"w":19,"d":0,"rl":121,"rk":12},"breaking":{"w":21.8,"d":0,"rl":121,"rk":12},"tdm":{"w":32.1,"d":0,"rl":118,"rk":10},"fechten":{"w":10.4,"d":0,"rl":121,"rk":12},"time-trial":{"w":21.8,"d":0,"rl":121,"rk":11},"staffel":{"w":38.3,"d":0,"rl":110,"rk":5},"climbing":{"w":16.9,"d":0,"rl":121,"rk":11},"spurt":{"w":10.1,"d":0,"rl":121,"rk":12},"speed-schach":{"w":46.1,"d":0,"rl":73,"rk":3},"i-spy":{"w":42.3,"d":0,"rl":89,"rk":5},"takeshis-castle":{"w":42.4,"d":0,"rl":90,"rk":6},"wettessen":{"w":32.3,"d":0,"rl":117,"rk":10},"tennis":{"w":50.3,"d":0,"rl":63,"rk":4},"basketball":{"w":47.9,"d":0,"rl":65,"rk":4},"eiskunstlauf":{"w":55.6,"d":0,"rl":43,"rk":2},"showcase":{"w":47.9,"d":0,"rl":52,"rk":4},"battlefield":{"w":52.8,"d":0,"rl":34,"rk":3},"football":{"w":43.7,"d":0,"rl":91,"rk":8}},"mw":18.4,"gehalt":3.99,"gehaltMarkt":4.02,"laufzeit":1,"vertragsform":"balanced","kaufpreis":18.3,"draft":{"runde":3,"pick":101,"abloese":18.3},"form":{"w":48,"verlauf":[35,40,48]},"moral":{"w":56,"vorher":56,"gruende":[["Forderung erfuellt: Leichteres Training",7],["Schwache eigene Season",-5],["Core-Spieler passt schwach zur Teamachse",-3],["Trainiert ihre Lieblingsdisziplin",3],["Leichtere Trainingslast",2],["Volatile negative Traits",-2],["Team-Stimmung: 11 von 11 Trainingswünschen erfüllt",2],["Aufrichten nach der Niederlage (Kapitän Grolok Stonewhisper)",1.6]],"absicht":"demands_raise"},"belastung":1.3,"status":"healthy","training":{"modus":"leicht","ziel":null,"weg":null},"pers":{"begriff":"Mannschaftsspieler","beiwort":"sanft","werte":{"AGG":11,"PRO":48,"EHR":53,"NER":38,"FAI":77,"LOY":40,"TEA":90,"RAM":40,"FUE":46}},"bez":[],"karten":null,"pp":{"summe":4.63,"n":3,"b":{"pow":0,"spe":0,"men":1.28,"soc":3.35},"ligaRang":92,"ligaVon":222,"kaderRang":4},"eins":[{"st":1,"d":"i-spy","eignung":42.3,"wertung":48.8,"form":12,"pp":1.28,"rang":97,"feld":200,"rangTeam":5,"top10":false,"mvp":false},{"st":2,"d":"battlefield","eignung":52.5,"wertung":57.6,"form":1,"pp":2.52,"rang":24,"feld":120,"rangTeam":2,"top10":false,"mvp":false},{"st":3,"d":"eiskunstlauf","eignung":55.6,"wertung":59.5,"form":-0.4,"pp":0.83,"rang":62,"feld":200,"rangTeam":1,"top10":false,"mvp":false}]},{"id":"player-1881-adam-tricky","slug":"adam-tricky","name":"Adam Tricky","klasse":"Rogue","kb":"spe","rasse":"Human","unterklassen":["Ninja","Swashbuckler","Assassin"],"gesinnung":"N-B","portrait":"/portraits/adam-tricky.jpg","figur":null,"plus":[],"minus":["Timid","Renegade"],"kaderRang":12,"kapitaen":null,"ovr":25.7,"ovrLigaRang":229,"ovrLigaVon":261,"pot":33,"bereiche":{"pow":27.4,"spe":39.4,"men":25.7,"soc":24.4},"attr":{"power":{"w":50,"d":0},"health":{"w":43,"d":0},"determination":{"w":40,"d":0},"stamina":{"w":30,"d":0},"speed":{"w":68,"d":0},"dexterity":{"w":73,"d":0},"awareness":{"w":60,"d":0},"intelligence":{"w":34,"d":0},"will":{"w":23,"d":0},"charisma":{"w":15,"d":0},"spirit":{"w":31,"d":0},"torment":{"w":35,"d":0}},"dis":{"mini-dm":{"w":25.9,"d":0,"rl":120,"rk":9},"gewichtheben":{"w":27,"d":0,"rl":116,"rk":10},"hockey":{"w":34,"d":0,"rl":113,"rk":10},"breaking":{"w":24.3,"d":0,"rl":121,"rk":11},"tdm":{"w":25.7,"d":0,"rl":120,"rk":11},"fechten":{"w":45.1,"d":0,"rl":71,"rk":2},"time-trial":{"w":45.2,"d":0,"rl":85,"rk":2},"staffel":{"w":33.1,"d":0,"rl":118,"rk":9},"climbing":{"w":33.8,"d":0,"rl":117,"rk":9},"spurt":{"w":39.7,"d":0,"rl":106,"rk":7},"speed-schach":{"w":32.1,"d":0,"rl":114,"rk":9},"i-spy":{"w":23.1,"d":0,"rl":121,"rk":12},"takeshis-castle":{"w":21.1,"d":0,"rl":119,"rk":13},"wettessen":{"w":19.5,"d":0,"rl":121,"rk":12},"tennis":{"w":32.6,"d":0,"rl":114,"rk":10},"basketball":{"w":28,"d":0,"rl":119,"rk":11},"eiskunstlauf":{"w":32.5,"d":0,"rl":116,"rk":9},"showcase":{"w":24.8,"d":0,"rl":118,"rk":12},"battlefield":{"w":18.4,"d":0,"rl":121,"rk":13},"football":{"w":18.5,"d":0,"rl":121,"rk":12}},"mw":11.5,"gehalt":3.29,"gehaltMarkt":3.25,"laufzeit":1,"vertragsform":"back_loaded","kaufpreis":11.6,"draft":{"runde":11,"pick":430,"abloese":11.6},"form":{"w":57,"verlauf":[50,50,57]},"moral":{"w":68,"vorher":66,"gruende":[["Forderung erfuellt: Leichteres Training",7],["Rolle passt zur relativen Teamposition",3],["Trainiert seine Lieblingsdisziplin",3],["Leichtere Trainingslast",2],["Volatile negative Traits",-2],["Team-Stimmung: 11 von 11 Trainingswünschen erfüllt",2],["Aufrichten nach der Niederlage (Kapitän Grolok Stonewhisper)",1.6]],"absicht":"willing_to_extend"},"belastung":30.5,"status":"healthy","training":{"modus":"leicht","ziel":"climbing","weg":0},"pers":{"begriff":"Einzelgänger","beiwort":"dreckig","werte":{"AGG":53,"PRO":42,"EHR":52,"NER":34,"FAI":31,"LOY":35,"TEA":49,"RAM":40,"FUE":35}},"bez":[{"name":"Greybeard","team":"W-D","wert":2}],"karten":null,"pp":{"summe":3.11,"n":2,"b":{"pow":0,"spe":2.69,"men":0,"soc":0.42},"ligaRang":128,"ligaVon":222,"kaderRang":6},"eins":[{"st":3,"d":"eiskunstlauf","eignung":32.6,"wertung":41.9,"form":0,"pp":0.42,"rang":125,"feld":200,"rangTeam":4,"top10":false,"mvp":false},{"st":4,"d":"time-trial","eignung":45.2,"wertung":64.7,"form":20.2,"pp":2.69,"rang":86,"feld":240,"rangTeam":2,"top10":false,"mvp":false}]},{"id":"player-1102-sage","slug":"sage","name":"Sage","klasse":"Mage","kb":"men","rasse":"Human","unterklassen":["Alchemist"],"gesinnung":"N","portrait":"/portraits/sage.jpg","figur":null,"plus":["Altruistic"],"minus":["Gambler"],"kaderRang":13,"kapitaen":null,"ovr":18.4,"ovrLigaRang":259,"ovrLigaVon":261,"pot":26.8,"bereiche":{"pow":11.2,"spe":12.6,"men":34.4,"soc":33.5},"attr":{"power":{"w":1,"d":0},"health":{"w":1,"d":0},"determination":{"w":46,"d":0},"stamina":{"w":1,"d":0},"speed":{"w":31,"d":0},"dexterity":{"w":5,"d":0},"awareness":{"w":40,"d":0},"intelligence":{"w":87,"d":0},"will":{"w":61,"d":0},"charisma":{"w":68,"d":0},"spirit":{"w":70,"d":0},"torment":{"w":6,"d":0}},"dis":{"mini-dm":{"w":7.9,"d":0,"rl":121,"rk":13},"gewichtheben":{"w":15.5,"d":0,"rl":121,"rk":13},"hockey":{"w":7.5,"d":0,"rl":121,"rk":13},"breaking":{"w":14.2,"d":0,"rl":121,"rk":13},"tdm":{"w":10.7,"d":0,"rl":121,"rk":13},"fechten":{"w":7.9,"d":0,"rl":121,"rk":13},"time-trial":{"w":16.5,"d":0,"rl":121,"rk":13},"staffel":{"w":22.5,"d":0,"rl":120,"rk":12},"climbing":{"w":7.6,"d":0,"rl":121,"rk":13},"spurt":{"w":8.6,"d":0,"rl":121,"rk":13},"speed-schach":{"w":44.6,"d":0,"rl":81,"rk":4},"i-spy":{"w":37.8,"d":0,"rl":100,"rk":6},"takeshis-castle":{"w":34,"d":0,"rl":110,"rk":10},"wettessen":{"w":18.2,"d":0,"rl":121,"rk":13},"tennis":{"w":37.4,"d":0,"rl":111,"rk":8},"basketball":{"w":35,"d":0,"rl":114,"rk":8},"eiskunstlauf":{"w":41.3,"d":0,"rl":96,"rk":7},"showcase":{"w":40.4,"d":0,"rl":102,"rk":9},"battlefield":{"w":34.8,"d":0,"rl":108,"rk":11},"football":{"w":16.1,"d":0,"rl":121,"rk":13}},"mw":8.9,"gehalt":2.51,"gehaltMarkt":2.51,"laufzeit":1,"vertragsform":"front_loaded","kaufpreis":8.9,"draft":{"runde":13,"pick":492,"abloese":8.9},"form":{"w":52,"verlauf":[50,50,52]},"moral":{"w":59,"vorher":58,"gruende":[["Rolle passt zur relativen Teamposition",3],["Trainiert seine Lieblingsdisziplin",3],["Leichtere Trainingslast",2],["Volatile negative Traits",-2],["Team-Stimmung: 11 von 11 Trainingswünschen erfüllt",2],["Aufrichten nach der Niederlage (Kapitän Grolok Stonewhisper)",1.6]],"absicht":"willing_to_extend"},"belastung":0,"status":"healthy","training":{"modus":"leicht","ziel":"tennis","weg":1},"pers":{"begriff":"Mannschaftsspieler","beiwort":null,"werte":{"AGG":45,"PRO":45,"EHR":55,"NER":60,"FAI":54,"LOY":55,"TEA":72,"RAM":54,"FUE":58}},"bez":[],"karten":null,"pp":{"summe":0.55,"n":1,"b":{"pow":0,"spe":0,"men":0,"soc":0.55},"ligaRang":199,"ligaVon":222,"kaderRang":11},"eins":[{"st":3,"d":"eiskunstlauf","eignung":41.3,"wertung":47.7,"form":0,"pp":0.55,"rang":106,"feld":200,"rangTeam":3,"top10":false,"mvp":false}]}]}/*ENDE*/;
+const Q=new URLSearchParams(location.search);
+const Z={ansicht:Q.get("ansicht")==="fenster"?"fenster":"profil",skala:Q.get("skala")==="liga"?"liga":"abs",karriere:Q.get("karriere")==="beispiel",offen:true,i:0};
+{const s=Q.get("spieler")||"amber";const n=D.spieler.findIndex(x=>x.slug===s);Z.i=n>=0?n:Math.max(0,Math.min(D.spieler.length-1,(parseInt(s,10)||1)-1));}
+
+/* ---------- Helfer ---------- */
+const de=(x,n=1)=>x==null?"–":x.toLocaleString("de-DE",{minimumFractionDigits:n,maximumFractionDigits:n});
+const vz=(x,n=1)=>(x>0?"+":x<0?"−":"±")+de(Math.abs(x),n);
+const STUFE=[null,["blau","voll","Spitze"],["gruen","voll","Sehr stark"],["gruen","rahmen","Stark"],["gelb","zahl","Mittelfeld"],["orange","rahmen","Schwächer"],["orange","voll","Schwach"],["rot","voll","Sehr schwach"]];
+const stufe=(w,s)=>{if(w==null||!s)return 0;for(let i=0;i<6;i++)if(w>=s[i])return i+1;return 7;};
+const kl=st=>st?`f-${STUFE[st][0]} g-${STUFE[st][1]}`:"f-ohne g-zahl";
+const DIS=Object.fromEntries(D.dis.map(d=>[d[0],{id:d[0],kz:d[1],name:d[2],b:d[3],icon:`../discipline-icons/${d[4]}.png`}]));
+const BER={pow:"Power",spe:"Speed",men:"Mental",soc:"Social"};
+const BKZ={pow:"POW",spe:"SPE",men:"MEN",soc:"SOC"};
+const skalaName=()=>Z.skala==="liga"?D.stand.liga:"Absolut";
+const schw=key=>D.schwellen[Z.skala][key];
+const schild=(fest)=>fest?`<span class="schild">${fest}</span>`:`<span class="schild${Z.skala==="liga"?" liga":""}">${skalaName()}</span>`;
+const dIcon=id=>`<img class="ik d" src="${DIS[id].icon}" alt="">`;
+const bIcon=b=>`<img class="ik" src="../discipline-icons/${BKZ[b]}.png" alt="">`;
+const kIcon=k=>`<img class="ik" src="../class-icons/${k}.png" alt="">`;
+const delta=(x,n=1,klasse="")=>Math.abs(x)<0.05?"":`<span class="d ${x>0?"gut":"schlecht"} ${klasse}">${x>0?"▲":"▼"} ${vz(x,n)}</span>`;
+
+/* Hover-Karten: Inhalt wird beim Zeichnen abgelegt, das Element trägt nur die Nummer */
+let H=[];
+const h=(obj,key)=>{H.push(obj);return ` data-h="${H.length-1}"${key?` data-hk="${key}"`:""}`;};
+function skalaLeiste(w,s,max=100){
+  const g=[...s].reverse(); // aufsteigend: rot | orange voll | orange | gelb | gruen | gruen voll | blau
+  const farben=["rot","orange","orange","gelb","gruen","gruen","blau"],deck=[1,1,.45,.8,.45,1,1];
+  let aus="",von=0;
+  [...g,max].forEach((bis,i)=>{const b=Math.max(0,Math.min(max,bis)-von);aus+=`<i style="width:${b/max*100}%;background:var(--stufe-${farben[i]});opacity:${deck[i]}"></i>`;von=Math.min(max,bis);});
+  return `<div class="skala">${aus}<b style="left:calc(${Math.min(100,w/max*100)}% - .08rem)"></b><span style="left:${g[3]/max*100}%">${de(g[3],0)}</span><span style="left:${g[5]/max*100}%">${de(g[5],0)}</span><span style="left:0;transform:none">0</span><span style="left:100%;transform:translateX(-100%)">${max}</span></div>`;
+}
+function hkHtml(o){
+  return `<div class="ht">${o.icon||""}<span>${o.titel}</span>${o.kasten||""}</div>${o.unter?`<div class="hu">${o.unter}</div>`:""}${o.skala||""}`+
+    (o.zeilen||[]).map(z=>`<div class="hz${z[2]==="sum"?" sum":""}"><span>${z[0]}</span><b class="${z[2]&&z[2]!=="sum"?"d "+z[2]:""}">${z[1]}</b></div>`).join("")+(o.hinweis?`<div class="hh">${o.hinweis}</div>`:"");
+}
+const hk=document.getElementById("hk");
+function zeigeHk(el){
+  const o=H[+el.dataset.h];if(!o)return;hk.innerHTML=hkHtml(o);hk.classList.add("an");
+  const r=el.getBoundingClientRect(),b=hk.getBoundingClientRect(),rem=parseFloat(getComputedStyle(document.documentElement).fontSize);
+  let x=r.right+.5*rem,y=r.top-.6*rem;
+  if(x+b.width>innerWidth-.5*rem)x=r.left-b.width-.5*rem;
+  if(y+b.height>innerHeight-.5*rem)y=innerHeight-b.height-.5*rem;
+  hk.style.left=Math.max(.5*rem,x)+"px";hk.style.top=Math.max(.5*rem,y)+"px";
+}
+document.addEventListener("mouseover",e=>{const el=e.target.closest("[data-h]");if(el)zeigeHk(el);else if(!Q.get("hover"))hk.classList.remove("an");});
+
+/* ---------- Bausteine ---------- */
+function kasten(w,st,opt={}){return `<span class="k ${kl(st)} ${opt.kl||""}"${opt.h||""}>${opt.text??de(w,opt.n??0)}</span>`;}
+function disKasten(p,id,opt={}){
+  const x=p.dis[id],st=stufe(x.w,schw("d:"+id)),sa=D.schwellen.abs["d:"+id],sl=D.schwellen.liga["d:"+id];
+  const sta=stufe(x.w,sa),stl=stufe(x.w,sl),e=p.eins.filter(q=>q.d===id),pp=e.reduce((a,q)=>a+q.pp,0);
+  const hv=h({icon:dIcon(id),titel:DIS[id].name,kasten:kasten(x.w,st,{n:1}),unter:`${STUFE[st][2]} · Skala ${skalaName()}`,skala:skalaLeiste(x.w,schw("d:"+id)),zeilen:[
+    [`In ${D.stand.liga}`,`${STUFE[stl][2]} · Platz ${x.rl} von ${D.schwellen.pool["d:"+id].length}`],
+    [`Unter allen Spielern`,`${STUFE[sta][2]} · blau ab ${de(sa[0])}`],
+    ["Im eigenen Kader",`Nr. ${x.rk} von ${D.spieler.length}`],
+    ["Seit Saisonstart",Math.abs(x.d)<0.05?"± 0":vz(x.d),x.d>0.05?"gut":x.d<-0.05?"schlecht":"null"],
+    ["Punkte hier in dieser Saison",e.length?`${de(pp,2)} PP · ${e.length} ${e.length===1?"Einsatz":"Einsätze"}`:"noch kein Einsatz"]],
+    hinweis:`Absolut vergleicht mit allen ${de(D.stand.alle,0)} Spielern, ${D.stand.liga} mit den besten sechs je Kader der eigenen Liga. Der Schalter oben wechselt die Farbe.`},opt.hk);
+  return kasten(x.w,st,{h:hv,n:opt.n??0,kl:opt.kl});
+}
+function attrKasten(p,k,name){
+  const a=p.attr[k],st=stufe(a.w,D.schwellen.attr);
+  return kasten(a.w,st,{h:h({titel:name,kasten:kasten(a.w,st),unter:`${STUFE[st][2]} · feste Skala 0 bis 100`,skala:skalaLeiste(a.w,D.schwellen.attr),zeilen:[["Zu Saisonbeginn",de(a.w-a.d,0)],["Seit Saisonstart",Math.abs(a.d)<0.05?"± 0":vz(a.d),a.d>0.05?"gut":a.d<-0.05?"schlecht":"null"]],hinweis:"Attribute haben feste Grenzen: blau ab 80, grün ab 60, gelb ab 45, orange ab 30."})});
+}
+function gesicht(w){
+  const st=stufe(w,D.schwellen.attr),f=`var(--stufe-${STUFE[st][0]})`,m=w>=60?"M7 13.5 Q11 17.5 15 13.5":w>=45?"M7.5 14.5 L14.5 14.5":"M7 15.5 Q11 11.8 15 15.5";
+  return `<svg viewBox="0 0 22 22" style="width:1.35rem;height:1.35rem;flex:none"><circle cx="11" cy="11" r="9.2" fill="none" stroke="${f}" stroke-width="1.8"/><circle cx="7.8" cy="8.8" r="1.3" fill="${f}"/><circle cx="14.2" cy="8.8" r="1.3" fill="${f}"/><path d="${m}" fill="none" stroke="${f}" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+}
+function formPfeil(w){
+  if(w>=70)return `<span class="pfeil d gut">▲▲</span>`;if(w>=56)return `<span class="pfeil d gut">▲</span>`;
+  if(w>=45)return `<span class="pfeil d null">●</span>`;if(w>=30)return `<span class="pfeil d schlecht">▼</span>`;return `<span class="pfeil d schlecht">▼▼</span>`;
+}
+const formWort=w=>w>=70?"heiß":w>=56?"gut":w>=45?"normal":w>=30?"kalt":"eiskalt";
+const moralWort=w=>w>=70?"zufrieden":w>=55?"in Ordnung":w>=40?"unzufrieden":"sauer";
+
+function bildBlock(p){
+  return `<div class="bild"><div class="portrait"><img src="..${p.portrait}" alt=""><span class="nr">Nr. ${p.kaderRang} im Kader</span></div>${p.figur?`<div class="figur"><img src="..${p.figur.url}" alt=""></div>`:""}</div>`;
+}
+function werBlock(p){
+  return `<div class="wer"><div class="name${p.name.length>14?" l":p.name.length>9?" m":""}">${p.name}</div>
+    <div class="zeile"><span class="klasse a-${p.kb}"${h({titel:p.klasse,unter:"Klasse im Bereich "+BER[p.kb],zeilen:[["Rasse",p.rasse],["Unterklassen",p.unterklassen.join(", ")||"keine"],["Gesinnung",p.gesinnung]]})}>${kIcon(p.klasse)}${p.klasse}</span><span>${p.rasse}</span><span class="stumm">·</span><span>${D.stand.team}</span></div>
+    <div class="zeile"><span class="begriff"${h({titel:"Charakter",unter:`${p.pers.begriff}${p.pers.beiwort?", "+p.pers.beiwort:""}`,zeilen:Object.entries(p.pers.werte).map(([k,v])=>[PERS[k],de(v,0)]),hinweis:"Neun Werte von 1 bis 100, die Mitte ist 50. Der Begriff fasst die auffälligsten zusammen."})}>${p.pers.begriff}${p.pers.beiwort?`<span>${p.pers.beiwort}</span>`:""}</span>${p.kapitaen?`<span class="marke" style="color:var(--gold);border-color:var(--gold)">${p.kapitaen}</span>`:""}</div></div>`;
+}
+const PERS={AGG:"Aggressivität",PRO:"Professionalität",EHR:"Ehrgeiz",NER:"Nervenstärke",FAI:"Fairness",LOY:"Loyalität",TEA:"Teamgeist",RAM:"Rampenlicht",FUE:"Führung"};
+function staerkste(p){
+  const sort=Object.keys(p.dis).sort((a,b)=>p.dis[b].w-p.dis[a].w).slice(0,3);
+  return `<div class="stk"><h3>Am stärksten in</h3>${sort.map(id=>`<div class="zl">${dIcon(id)}<span class="n">${DIS[id].name}</span><span class="stumm">Nr. ${p.dis[id].rk} im Kader</span>${disKasten(p,id,{n:1})}</div>`).join("")}</div>`;
+}
+function kennzahlen(p){
+  const st=stufe(p.ovr,schw("ovr")),luft=p.pot-p.ovr,jeSt=p.gehalt/D.stand.spieltage;
+  const absicht={willing_to_extend:"verlängerungsbereit",open:"offen",unwilling:"will weg"}[p.moral?.absicht]||"offen";
+  return `<div class="kz">
+    <div${h({titel:"Stärke",kasten:kasten(p.ovr,st,{n:1}),unter:`${STUFE[st][2]} · Skala ${skalaName()}`,skala:skalaLeiste(p.ovr,schw("ovr")),zeilen:[[`${D.stand.liga}, alle Kaderspieler`,`Platz ${p.ovrLigaRang} von ${p.ovrLigaVon}`],["Im eigenen Kader",`Nr. ${p.kaderRang} von ${D.spieler.length}`],["Potenzial",de(p.pot)],["Luft nach oben",vz(luft),"gut"]]},"staerke")}><small>Stärke · Potenzial</small><div class="w">${kasten(p.ovr,st,{n:1,kl:"gross"})}<em>bis ${de(p.pot)}</em></div><div class="u">${D.stand.liga}: <b>Platz ${p.ovrLigaRang}</b> von ${p.ovrLigaVon}</div></div>
+    <div${h({titel:"Marktwert",unter:"immer exakt sichtbar",zeilen:[["Marktwert heute",de(p.mw)+" C"],["Gekauft für",de(p.kaufpreis)+" C"],["Seit dem Kauf",vz(p.mw-p.kaufpreis)+" C",p.mw-p.kaufpreis>0.05?"gut":p.mw-p.kaufpreis<-0.05?"schlecht":"null"]]})}><small>Marktwert</small><div class="w">${de(p.mw)}<em>C</em></div><div class="u">gekauft für <b>${de(p.kaufpreis)} C</b></div></div>
+    <div${h({titel:"Gehalt",unter:"groß je Saison, klein je Spieltag",zeilen:[["Gehalt je Saison",de(p.gehalt,2)+" C"],["Je Spieltag",de(jeSt,2)+" C"],["Marktüblich",de(p.gehaltMarkt,2)+" C"],["Abstand zum Markt",vz(p.gehalt-p.gehaltMarkt,2)+" C",p.gehalt<=p.gehaltMarkt?"gut":"schlecht"]],hinweis:"Weniger Gehalt als marktüblich ist gut für die Kasse und deshalb grün."},"vertrag")}><small>Gehalt je Saison</small><div class="w">${de(p.gehalt,2)}<em>C</em></div><div class="u">${de(jeSt,2)} C je Spieltag</div></div>
+    <div${h({titel:"Vertrag",zeilen:[["Restlaufzeit",p.laufzeit===1?"1 Saison":p.laufzeit+" Saisons"],["Endet nach",`Saison ${D.stand.saison+p.laufzeit-1}`],["Stimmung zum Vertrag",absicht],["Vertragsform",{front_loaded:"vorn hoch",balanced:"gleichmäßig",back_loaded:"hinten hoch"}[p.vertragsform]||p.vertragsform]]})}><small>Vertrag</small><div class="w">${p.laufzeit}<em>${p.laufzeit===1?"Saison":"Saisons"}</em></div><div class="u">${absicht}</div></div>
+  </div>`;
+}
+function zustand(p){
+  const f=p.form?.w??50,m=p.moral?.w??50,md=p.moral?.vorher!=null?m-p.moral.vorher:0,bel=p.belastung;
+  const mh=h({titel:"Moral",kasten:kasten(m,stufe(m,D.schwellen.attr)),unter:`${moralWort(m)} · seit dem letzten Spieltag ${md?vz(md,0):"± 0"}`,zeilen:[...(p.moral?.gruende||[]).slice(0,8).map(g=>[g[0].replace("erfuellt","erfüllt").replace("Season","Saison").replace("Spielerstaerke","Spielerstärke").replace("Traegt","Trägt").replace("Kapitaens","Kapitäns").replace("staerk","stärk").replace("Einsaetze","Einsätze"),vz(g[1]),g[1]>0?"gut":"schlecht"])],hinweis:"Jede Zeile ist ein Grund mit seinem Plus oder Minus."},"moral");
+  const fh=h({titel:"Form",kasten:kasten(f,stufe(f,D.schwellen.attr)),unter:`${formWort(f)} · Mitte ist 50`,zeilen:(p.form?.verlauf||[]).map((v,i)=>[`Nach Spieltag ${i+1}`,de(v,0)]),hinweis:"Form wirkt am Spieltag auf die Eignung."});
+  const bst=bel<=15?2:bel<=30?3:bel<=50?4:bel<=70?5:bel<=85?6:7;
+  return `<div class="zu">
+    <div><small>Status</small><span class="ok">${p.status==="healthy"?"einsatzbereit":"verletzt"}</span></div>
+    <div${fh}><small>Form</small><span class="zw">${formPfeil(f)}${kasten(f,stufe(f,D.schwellen.attr),{kl:"klein"})}</span></div>
+    <div${mh}><small>Moral</small><span class="zw">${gesicht(m)}${kasten(m,stufe(m,D.schwellen.attr),{kl:"klein"})}${md?delta(md,0):""}</span></div>
+    <div${h({titel:"Belastung",kasten:kasten(bel,bst,{text:de(bel,0)+" %"}),unter:"weniger ist besser",zeilen:[["Training",{leicht:"leicht",mittel:"mittel",hart:"hart"}[p.training.modus]||p.training.modus],["Einsätze diese Saison",p.pp.n]],hinweis:"Hohe Belastung erhöht das Verletzungsrisiko."})}><small>Belastung</small><span class="zw">${kasten(bel,bst,{kl:"klein",text:de(bel,0)+" %"})}</span></div>
+  </div>`;
+}
+function tafelAttribute(p,kurz){
+  const grp=b=>`<div class="grp"><div class="gh"><span class="ach a-${b}">${bIcon(b)}${BER[b]}</span>${kasten(p.bereiche[b],stufe(p.bereiche[b],schw("b:"+b)),{kl:"klein",h:h({icon:bIcon(b),titel:BER[b],kasten:kasten(p.bereiche[b],stufe(p.bereiche[b],schw("b:"+b)),{n:1}),unter:`Bereichswert · Skala ${skalaName()}`,skala:skalaLeiste(p.bereiche[b],schw("b:"+b))})})}</div>`+
+    D.attr.filter(a=>a[2]===b).map(a=>`<div class="az"><span class="n">${a[1]}</span>${delta(p.attr[a[0]].d)}${attrKasten(p,a[0],a[1])}</div>`).join("")+`</div>`;
+  return `<section class="tafel"><header><h2>Attribute</h2>${kurz?"":"<p>zwölf Werte, vier Bereiche</p>"}${schild("Fest 0 bis 100")}</header><div class="in"><div class="vier">${grp("pow")}${grp("men")}${grp("spe")}${grp("soc")}</div></div></section>`;
+}
+function tafelEntwicklung(p){
+  const st=stufe(p.ovr,schw("ovr")),max=Math.max(70,p.pot+6),beweger=Object.entries(p.attr).filter(([,a])=>Math.abs(a.d)>=0.05).sort((a,b)=>Math.abs(b[1].d)-Math.abs(a[1].d)).slice(0,3);
+  const name=k=>D.attr.find(a=>a[0]===k)[1];
+  return `<section class="tafel"><header><h2>Entwicklung</h2><p>diese Saison</p><button class="mehr">Entwicklung ›</button></header><div class="in" style="gap:.3rem">
+    <div class="luft f-${STUFE[st][0]}"><i style="width:${p.ovr/max*100}%"></i><u style="left:${p.ovr/max*100}%;width:${(p.pot-p.ovr)/max*100}%"></u></div>
+    <div class="zl"><span>Luft bis zum Potenzial</span><b><span class="d gut">${vz(p.pot-p.ovr)}</span></b></div>
+    <div class="zl"><span>Training</span><b>${{leicht:"leicht",mittel:"mittel",hart:"hart"}[p.training.modus]||p.training.modus}</b></div>
+    <div class="zl"><span>Trainingsziel</span><b>${p.training.ziel?`${dIcon(p.training.ziel)}${DIS[p.training.ziel].name} <span class="stumm" style="font-weight:500">${p.training.weg===2?"Nebenweg":"Primärweg"}</span>`:"keines"}</b></div>
+    <div class="zl"><span>Seit Saisonstart</span><b>${beweger.length?beweger.map(([k,a])=>`${name(k)} ${delta(a.d)}`).join(" "):`<span class="stumm" style="font-weight:500">noch keine Veränderung</span>`}</b></div>
+  </div></section>`;
+}
+function tafelDisziplinen(p){
+  const sort=Object.keys(p.dis).sort((a,b)=>p.dis[b].w-p.dis[a].w),punkte=new Set(p.eins.map(e=>e.d));
+  const grp=b=>`<div class="dgrp"><div class="gh"><span class="ach a-${b}">${bIcon(b)}${BER[b]}</span><span class="kk">Kader</span></div>`+
+    D.dis.filter(d=>d[3]===b).map(d=>`<div class="dz">${dIcon(d[0])}<span class="n">${d[2]}</span><i class="ring${punkte.has(d[0])?"":" leer"}"></i>${disKasten(p,d[0],{hk:d[0]===sort[0]?"dis":null})}<span class="rk${p.dis[d[0]].rk<=3?" vorn":""}">#${p.dis[d[0]].rk}</span></div>`).join("")+`</div>`;
+  const offen=[];D.plan.forEach(([st,a,b])=>[a,b].forEach(d=>{if(st>=D.stand.spieltag&&!D.gespielt.includes(st+"|"+d)&&offen.length<4)offen.push([st,d]);}));
+  return `<section class="tafel wachs"><header><h2>Disziplinen</h2><p>20 Werte in vier Bereichen</p>${schild()}<button class="mehr">Disziplinen ›</button></header><div class="in">
+    <div class="dgrid">${grp("pow")}${grp("men")}${grp("spe")}${grp("soc")}</div>
+    <h3>Als Nächstes <span>die kommenden vier Disziplinen</span></h3>
+    <div class="komm">${offen.map(([st,d])=>`<div><small>${st===D.stand.spieltag?"Heute":"Spieltag "+st}</small>${dIcon(d)}<b>${DIS[d].name}</b>${disKasten(p,d)}</div>`).join("")}</div>
+    <div class="leg"><span><i class="ring"></i>hier schon Punkte geholt</span><span><b class="stumm">#</b>Platz im eigenen Kader</span></div>
+  </div></section>`;
+}
+const topN=(p,n)=>p.eins.filter(e=>e.rang<=n).length;
+function ppBereiche(p){
+  const max=Math.max(1,...Object.values(p.pp.b));
+  return ["pow","spe","men","soc"].map(b=>{
+    const w=p.pp.b[b],pool=D.schwellen.pool["pp:"+b],st=w>0?stufe(w,D.schwellen.liga["pp:"+b]):0,rang=pool.filter(x=>x>w+1e-9).length+1,e=p.eins.filter(q=>DIS[q.d].b===b);
+    return `<div class="bz"${h({icon:bIcon(b),titel:"Punkte "+BER[b],kasten:kasten(w,st,{n:1}),unter:w>0?`${STUFE[st][2]} in ${D.stand.liga} · Platz ${rang} von ${pool.length}`:"noch kein Einsatz in diesem Bereich",zeilen:[...e.map(q=>[`Spieltag ${q.st} · ${DIS[q.d].name}`,de(q.pp,2)+" PP"]),...(e.length?[["Summe",de(w,2)+" PP","sum"]]:[])],hinweis:"Balkenlänge ist die Punktzahl, die Farbe sagt, wie gut sie in der Liga ist."},b==="spe"?"pp":null)}><span class="ach a-${b}">${bIcon(b)}${BKZ[b]}</span><span class="bk f-${st?STUFE[st][0]:"ohne"}"><i style="width:${w/max*100}%"></i></span><span class="pw t">${de(w,1)}</span><span class="rg">${w>0?`Platz ${rang} von ${pool.length}`:"kein Einsatz"}</span></div>`;
+  }).join("");
+}
+function ppVerlauf(p){
+  const max=Math.max(5,...p.eins.map(e=>e.pp))*1.25;
+  return `<div class="verlauf">${D.plan.map(([st])=>{
+    const e=p.eins.filter(q=>q.st===st),vorbei=st<D.stand.spieltag,heute=st===D.stand.spieltag;
+    return `<div class="vs${heute?" heute":""}${!vorbei&&!e.length?" offen":""}">${e.map(q=>`<b class="f-${STUFE[stufe(q.pp,D.schwellen.liga.pp1)][0]}" style="height:${Math.max(2,q.pp/max*100)}%"${h({icon:dIcon(q.d),titel:`Spieltag ${q.st} · ${DIS[q.d].name}`,kasten:kasten(q.pp,stufe(q.pp,D.schwellen.liga.pp1),{n:1}),unter:`Platz ${q.rang} von ${q.feld} in der Disziplin`,zeilen:[["Eignung",de(q.eignung)],["Form und Karten",vz(q.form),q.form>0?"gut":q.form<0?"schlecht":"null"],["Wertung im Spiel",de(q.wertung)],["Punkte",de(q.pp,2)+" PP","sum"]]})}><span>${de(q.pp,1)}</span></b>`).join("")}</div>`;
+  }).join("")}</div><div class="vachse">${D.plan.map(([st])=>`<span class="${st===D.stand.spieltag?"heute":""}">${st}</span>`).join("")}</div>`;
+}
+function einsTabelle(p,n){
+  const z=[...p.eins].reverse().slice(0,n);
+  if(!z.length)return `<div class="leerz">Noch kein Einsatz in dieser Saison.</div>`;
+  return `<table class="eins"><tr><th>ST</th><th>Disziplin</th><th>Eignung</th><th>Wertung</th><th>PP</th><th>Platz</th></tr>${z.map(q=>`<tr><td class="t stumm">${q.st}</td><td><span class="dn">${dIcon(q.d)}${DIS[q.d].name}</span></td><td class="t leise">${de(q.eignung)}</td><td class="t">${de(q.wertung)} ${delta(q.wertung-q.eignung)}</td><td>${kasten(q.pp,stufe(q.pp,D.schwellen.liga.pp1),{n:1,kl:"klein"})}</td><td class="t">${q.rang<=3?`<i class="md ${"gsb"[q.rang-1]}"></i> `:""}<b>${q.rang}</b> <span class="stumm">/ ${q.feld}</span></td></tr>`).join("")}</table>`;
+}
+function tafelLeistung(p){
+  const st=p.pp.n?stufe(p.pp.summe,D.schwellen.liga.pp):0;
+  return `<section class="tafel wachs"><header><h2>Leistung</h2><p>Saison ${D.stand.saison}, Spieltag ${D.stand.spieltag} von ${D.stand.spieltage}</p><span class="schild liga">${D.stand.liga}</span><button class="mehr">Leistung ›</button></header><div class="in">
+    <div class="ppk"><div class="gr"${h({titel:"Player Points der Saison",kasten:kasten(p.pp.summe,st,{n:1}),unter:p.pp.n?`${STUFE[st][2]} in ${D.stand.liga}`:"noch kein Einsatz",skala:p.pp.n?skalaLeiste(p.pp.summe,D.schwellen.liga.pp,Math.max(12,D.schwellen.pool.pp[0])):"",zeilen:[["Platz in der Liga",p.pp.n?`${p.pp.ligaRang} von ${p.pp.ligaVon}`:"–"],["Platz im Kader",`Nr. ${p.pp.kaderRang}`],["Schnitt je Einsatz",p.pp.n?de(p.pp.summe/p.pp.n,2)+" PP":"–"]],hinweis:"Ein Top-Spieler holt etwa 5 Punkte je Disziplin."})}>${de(p.pp.summe,1)}<em>PP</em></div>
+      <div class="neb"><span>${D.stand.liga}: <b>Platz ${p.pp.ligaRang??"–"}</b> von ${p.pp.ligaVon}</span><span>im Kader <b>Nr. ${p.pp.kaderRang}</b></span></div>${p.pp.n?kasten(p.pp.summe,st,{text:STUFE[st][2]}):""}</div>
+    <div class="sechs"><div><small>Einsätze</small><b>${p.pp.n}</b></div><div><small>Schnitt</small><b>${p.pp.n?de(p.pp.summe/p.pp.n,1):"–"}</b></div><div><small>Medaillen</small><b><i class="md g"></i>${topN(p,1)} <i class="md s"></i>${topN(p,2)-topN(p,1)} <i class="md b"></i>${topN(p,3)-topN(p,2)}</b></div><div><small>Top 10</small><b>${topN(p,10)}</b></div><div><small>Top 25</small><b>${topN(p,25)}</b></div><div><small>MVP</small><b>${p.eins.filter(e=>e.mvp).length}</b></div></div>
+    <h3>Punkte je Bereich</h3><div>${ppBereiche(p)}</div>
+    <h3>Punkte je Spieltag <span>eine Säule je Einsatz</span></h3><div>${ppVerlauf(p)}</div>
+    <h3>Letzte Einsätze <span>▲▼ Wertung gegen Eignung</span></h3>${einsTabelle(p,5)}
+  </div></section>`;
+}
+function tafelRolle(p){
+  const ids=D.dis.map(d=>d[0]),stamm=ids.filter(id=>p.dis[id].rk<=D.slots[id]),eins=ids.filter(id=>p.dis[id].rk===1);
+  const gesp=D.gespielt.length,dabei=p.eins.length;
+  return `<section class="tafel"><header><h2>Rolle im Kader</h2><button class="mehr">Depth Chart ›</button></header><div class="in">
+    <div class="ppk"><div class="gr" style="font-size:2.4rem">${stamm.length}<em>von 20</em></div><div class="neb"><span>Disziplinen mit <b>Stammplatz</b></span><span>Nr. 1 im Kader in <b>${eins.length}</b></span></div></div>
+    <div class="zwanzig">${["pow","men","spe","soc"].map(b=>`<div class="zg a-${b}">${D.dis.filter(d=>d[3]===b).map(d=>{const x=p.dis[d[0]],s=x.rk<=D.slots[d[0]];return `<span class="${s?"st":""}${x.rk===1?" eins":""}"${h({icon:dIcon(d[0]),titel:d[2],unter:s?"Stammplatz":"Ersatz",zeilen:[["Platz im Kader","Nr. "+x.rk],["Plätze in der Disziplin",D.slots[d[0]]]]})}>${dIcon(d[0])}</span>`;}).join("")}</div>`).join("")}</div>
+    <div class="leg"><span><i class="lk st"></i>Stammplatz</span><span><i class="lk eins"></i>Nr. 1 im Kader</span><span><i class="lk"></i>Ersatz</span></div>
+    <div class="zl"><span>Eingesetzt</span><b>${dabei} von ${gesp} gespielten Disziplinen</b></div>
+  </div></section>`;
+}
+function tafelKarriere(p){
+  const echt=`<tr><td>${D.stand.saison}<span class="lf">läuft</span></td><td>${D.stand.team}</td><td class="t">${p.pp.n}</td><td class="t"><b>${de(p.pp.summe,1)}</b></td><td class="t">${p.pp.ligaRang??"–"}</td><td class="t">${de(p.mw)} C</td></tr>`;
+  const bsp=`<tr><td>3<span class="lf">läuft</span></td><td>${D.stand.team}</td><td class="t">9</td><td class="t"><b>24,6</b></td><td class="t">18</td><td class="t">31,2 C</td></tr><tr><td>2</td><td>${D.stand.team}</td><td class="t">27</td><td class="t"><b>61,3</b></td><td class="t">34</td><td class="t">27,9 C</td></tr><tr><td>1</td><td>${D.stand.team}</td><td class="t">24</td><td class="t"><b>48,7</b></td><td class="t">57</td><td class="t">23,4 C</td></tr>`;
+  const stEcht=(p.draft?`<div class="station"><small>Saison 1</small><span class="art">Draft</span><span>Runde ${p.draft.runde}, Pick ${p.draft.pick}</span><b>${de(p.draft.abloese)} C</b></div>`:"")+(p.kapitaen?`<div class="station"><small>Saison 1</small><span class="art">Amt</span><span>${p.kapitaen}</span></div>`:"");
+  const stBsp=`<div class="station"><small>Saison 3</small><span class="art">Vertrag</span><span>verlängert, 2 Saisons</span><b>7,4 C</b></div><div class="station"><small>S2 · ST 7–9</small><span class="art verl">Verletzt</span><span>Zerrung, Staffel</span><b>3 Spieltage</b></div><div class="station"><small>S2 · ST 14</small><span class="art">Medaille</span><span><i class="md s"></i> Silber im Zeitfahren</span></div>`+stEcht;
+  const k=p.karten?.karriere;
+  return `<section class="tafel wachs"><header><h2>Karriere</h2>${Z.karriere?`<span class="bsp">Beispielzahlen</span>`:""}<button class="kschalter" id="kschalter">${Z.karriere?"echter Stand":"Beispiel Saison 3"}</button>${Z.karriere?"":`<button class="mehr" style="margin-left:.2rem">Karriere ›</button>`}</header><div class="in">
+    <table class="kar"><tr><th>Saison</th><th>Team</th><th>Eins.</th><th>PP</th><th>Platz</th><th>Marktwert</th></tr>${Z.karriere?bsp:echt}</table>
+    <h3>Stationen <span>Wechsel, Verträge, Verletzungen, Medaillen</span></h3><div>${Z.karriere?stBsp:stEcht||`<div class="leerz">Noch keine Station.</div>`}</div>
+    <div style="flex:1"></div>
+    <h3>Laufbahn gesamt</h3>
+    <div class="sechs" style="grid-template-columns:1fr 1fr 1.6fr 1fr"><div><small>Einsätze</small><b>${Z.karriere?60:p.pp.n}</b></div><div><small>PP</small><b>${Z.karriere?"134,6":de(p.pp.summe,1)}</b></div><div><small>Medaillen</small><b><i class="md g"></i>${Z.karriere?0:topN(p,1)} <i class="md s"></i>${Z.karriere?1:topN(p,2)-topN(p,1)} <i class="md b"></i>${Z.karriere?2:topN(p,3)-topN(p,2)}</b></div><div><small>Top 10</small><b>${Z.karriere?7:topN(p,10)}</b></div>
+      <div><small>Verletzungen</small><b>${Z.karriere?1:0}</b></div><div><small>Gelb</small><b>${Z.karriere?4:k?.gelb??0}</b></div><div><small>Zeitstrafe</small><b>${Z.karriere?1:k?.zeit??0}</b></div><div><small>Rot</small><b>${Z.karriere?0:k?.rot??0}</b></div></div>
+  </div></section>`;
+}
+function tafelCharakter(p,kurz){
+  const w=p.pers.werte,auf=Object.keys(w).sort((a,b)=>Math.abs(w[b]-50)-Math.abs(w[a]-50)).slice(0,2);
+  const bez=p.bez.length?p.bez.map(b=>`<div class="zl"><span>${b.wert>=0?"Freund":"Rivale"} · ${b.team===D.stand.kuerzel?"im eigenen Kader":b.team}</span><b>${b.name} <span class="d ${b.wert>=0?"gut":"schlecht"}">${vz(b.wert,0)}</span></b></div>`).join(""):`<div class="zl"><span>Freunde und Rivalen</span><b class="stumm" style="font-weight:500">noch keine</b></div>`;
+  return `<section class="tafel"><header><h2>Charakter und Umfeld</h2><button class="mehr">Charakter ›</button></header><div class="in">
+    <div class="neun">${Object.keys(w).map(k=>`<div class="${auf.includes(k)?"auf":""}"${h({titel:PERS[k],unter:"Mitte ist 50",zeilen:[["Wert",de(w[k],0)]]})}><small>${k}</small><div class="sk"><i style="bottom:${w[k]}%"></i></div><b>${w[k]}</b></div>`).join("")}</div>
+    <div class="traits">${p.plus.map(t=>`<span class="trait p">+ ${t}</span>`).join("")}${p.minus.map(t=>`<span class="trait m">− ${t}</span>`).join("")}</div>
+    <div>${bez}</div>
+  </div></section>`;
+}
+
+/* ---------- Ansichten ---------- */
+function leisteProfil(p){
+  const vor=D.spieler[(Z.i+D.spieler.length-1)%D.spieler.length],nach=D.spieler[(Z.i+1)%D.spieler.length];
+  return `<div class="titel"><small>Team</small><h1>Spieler</h1></div>
+    <nav class="tabs">${["Überblick","Disziplinen","Leistung","Entwicklung","Vertrag","Karriere","Awards","Charakter"].map((t,i)=>`<button class="${i?"":"an"}" title="${i?"nicht Teil dieses Entwurfs":""}">${t}</button>`).join("")}</nav>
+    <div class="rechts"><div class="blaettern"><button class="pf" data-b="-1" title="${vor.name}">‹</button><span><b style="color:var(--tinte)">${Z.i+1}</b> von ${D.spieler.length} im Kader</span><button class="pf" data-b="1" title="${nach.name}">›</button></div>
+    <span class="lab">Skala</span><div class="seg"><button data-s="abs" class="${Z.skala==="abs"?"an":""}">Absolut</button><button data-s="liga" class="${Z.skala==="liga"?"an":""}">${D.stand.liga}</button></div>
+    <div class="kachel-o"><small>Saison ${D.stand.saison}</small><b>Spieltag ${D.stand.spieltag} / ${D.stand.spieltage}</b></div><div class="kachel-o"><small>Kasse</small><b>${de(D.stand.kasse)} C</b></div><button class="weiter">Weiter</button></div>`;
+}
+function profil(p){
+  return `<div class="profil"><div class="kopf">${bildBlock(p)}${werBlock(p)}${staerkste(p)}${kennzahlen(p)}${zustand(p)}</div>
+    <div class="spalten"><div class="sp">${tafelAttribute(p)}${tafelEntwicklung(p)}<div class="wachs" style="display:flex;flex-direction:column;min-height:0">${tafelCharakter(p).replace('class="tafel"','class="tafel" style="flex:1"')}</div></div>
+    <div class="sp">${tafelDisziplinen(p)}</div><div class="sp">${tafelLeistung(p)}</div><div class="sp">${tafelRolle(p)}${tafelKarriere(p)}</div></div></div>`;
+}
+function leisteKader(){
+  return `<div class="titel"><small>Team · ${D.stand.team}</small><h1>Teams</h1></div>
+    <nav class="tabs">${["Kader","Depth Chart","Verträge","Transfers","Profil","Kapitän","Alle Teams"].map((t,i)=>`<button class="${i?"":"an"}">${t}</button>`).join("")}</nav>
+    <div class="rechts"><div class="kachel-o"><small>Saison ${D.stand.saison}</small><b>Spieltag ${D.stand.spieltag} / ${D.stand.spieltage}</b></div><div class="kachel-o"><small>Kasse</small><b>${de(D.stand.kasse)} C</b></div><button class="weiter">Weiter</button></div>`;
+}
+function kaderListe(){
+  const sv=Z.skala;Z.skala="liga";
+  const z=D.spieler.map((p,i)=>{
+    const beste=Object.keys(p.dis).sort((a,b)=>p.dis[b].w-p.dis[a].w)[0];
+    return `<tr data-i="${i}" class="${Z.offen&&i===Z.i?"an":""}"><td class="t stumm">${i+1}</td><td><div class="wer2"><img class="p" src="..${p.portrait}" alt=""><b>${p.name}</b></div></td><td><span class="klasse a-${p.kb}">${kIcon(p.klasse)}${p.klasse}</span></td><td>${kasten(p.ovr,stufe(p.ovr,D.schwellen.liga.ovr),{n:1})}</td><td class="t leise">${de(p.pot)}</td><td>${p.pp.n?kasten(p.pp.summe,stufe(p.pp.summe,D.schwellen.liga.pp),{n:1}):`<span class="stumm">–</span>`}</td><td class="t">${p.pp.n}</td><td class="t">${de(p.mw)} C</td><td class="t">${de(p.gehalt,2)} C</td><td class="t">${p.laufzeit}</td><td><span class="dn" style="display:inline-flex;align-items:center;gap:.35rem">${dIcon(beste)}${DIS[beste].name} ${kasten(p.dis[beste].w,stufe(p.dis[beste].w,D.schwellen.liga["d:"+beste]))}</span></td></tr>`;
+  }).join("");
+  Z.skala=sv;
+  return `<section class="tafel liste"><header><h2>Kader</h2><p>${D.spieler.length} Spieler · Klick auf eine Zeile öffnet das Kurzprofil</p><span class="schild liga">${D.stand.liga}</span></header><div class="in"><table><thead><tr><th>#</th><th>Spieler</th><th>Klasse</th><th>Stärke</th><th>Potenzial</th><th>PP</th><th>Einsätze</th><th>Marktwert</th><th>Gehalt je Saison</th><th>Laufzeit</th><th>Beste Disziplin</th></tr></thead><tbody>${z}</tbody></table></div></section>`;
+}
+function saeulen(p){
+  const punkte=new Set(p.eins.map(e=>e.d));
+  return `<div class="saeulen">${["pow","spe","men","soc"].map(b=>{
+    const ds=D.dis.filter(d=>d[3]===b);
+    return `<div class="sg"><div class="col">${ds.map(d=>{const x=p.dis[d[0]],st=stufe(x.w,schw("d:"+d[0])),pool=D.schwellen.pool["d:"+d[0]],mitte=pool[Math.floor(pool.length/2)];
+      const tmp=disKasten(p,d[0],{hk:null}),att=tmp.match(/ data-h="\d+"/)[0];
+      return `<div class="sa s${st} f-${STUFE[st][0]}"${att}><i style="height:${Math.min(100,Math.max(4,x.w/90*100))}%">${punkte.has(d[0])?`<b class="ring"></b>`:""}</i><u style="bottom:${Math.min(100,mitte/90*100)}%"></u></div>`;}).join("")}</div>
+      <div class="fuss">${ds.map(d=>`<b class="f-${STUFE[stufe(p.dis[d[0]].w,schw("d:"+d[0]))][0]}">${de(p.dis[d[0]].w,0)}</b>`).join("")}</div><div class="fuss">${ds.map(d=>`<img class="ik d" src="${DIS[d[0]].icon}" title="${d[2]}" alt="">`).join("")}</div><span class="ach a-${b}">${BER[b]}${kasten(p.bereiche[b],stufe(p.bereiche[b],schw("b:"+b)),{kl:"klein",n:0})}</span></div>`;
+  }).join("")}</div>`;
+}
+function fenster(p){
+  const st=p.pp.n?stufe(p.pp.summe,D.schwellen.liga.pp):0,vor=D.spieler[(Z.i+D.spieler.length-1)%D.spieler.length],nach=D.spieler[(Z.i+1)%D.spieler.length];
+  return `<section class="fenster" role="dialog" aria-label="Kurzprofil ${p.name}">
+    <div class="fk">${bildBlock(p)}${werBlock(p)}<div class="steuer"><div class="oben"><div class="seg"><button data-s="abs" class="${Z.skala==="abs"?"an":""}">Absolut</button><button data-s="liga" class="${Z.skala==="liga"?"an":""}">${D.stand.liga}</button></div><button class="pf" id="zu" title="Schließen">✕</button></div>
+      <div class="blaettern"><button class="pf" data-b="-1" title="${vor.name}">‹</button><span><b style="color:var(--tinte)">${Z.i+1}</b> von ${D.spieler.length} in der Liste</span><button class="pf" data-b="1" title="${nach.name}">›</button></div></div></div>
+    <div class="fkz">${kennzahlen(p)}${zustand(p)}</div>
+    <div class="fb"><div class="sp">${tafelAttribute(p,true)}
+        <section class="tafel wachs"><header><h2>Saison ${D.stand.saison}</h2><span class="schild liga">${D.stand.liga}</span></header><div class="in">
+          <div class="ppk"><div class="gr" style="font-size:2.3rem">${de(p.pp.summe,1)}<em>PP</em></div><div class="neb"><span>Liga <b>Platz ${p.pp.ligaRang??"–"}</b> von ${p.pp.ligaVon}</span><span><b>${p.pp.n}</b> ${p.pp.n===1?"Einsatz":"Einsätze"} · Top 10: <b>${topN(p,10)}</b> · Top 25: <b>${topN(p,25)}</b></span></div></div>
+          <div>${ppBereiche(p)}</div>
+          <h3>Letzte Einsätze</h3>${einsTabelle(p,3)}
+        </div></section></div>
+      <div class="sp"><section class="tafel wachs"><header><h2>Disziplinen</h2><p>alle 20, Strich = Mitte der Liga, Punkt = dort schon gepunktet</p>${schild()}</header><div class="in">${saeulen(p)}</div></section>
+        <div class="zwei">${tafelCharakter(p,true)}
+          <section class="tafel"><header><h2>Karriere</h2></header><div class="in" style="gap:0">
+            <div class="zl"><span>Saison ${D.stand.saison} · ${D.stand.team}</span><b>${p.pp.n} Eins. · ${de(p.pp.summe,1)} PP</b></div>
+            <div class="zl"><span>Geholt</span><b>${p.draft?`Draft, Runde ${p.draft.runde} · ${de(p.draft.abloese)} C`:"–"}</b></div>
+            <div class="zl"><span>Medaillen</span><b><i class="md g"></i>${topN(p,1)} <i class="md s"></i>${topN(p,2)-topN(p,1)} <i class="md b"></i>${topN(p,3)-topN(p,2)}</b></div>
+            <div class="zl"><span>Verletzungen · Karten</span><b>0 · ${(p.karten?.karriere?.gelb??0)+(p.karten?.karriere?.rot??0)}</b></div>
+            <div class="zl"><span>Training</span><b>${{leicht:"leicht",mittel:"mittel",hart:"hart"}[p.training.modus]||p.training.modus}${p.training.ziel?` · ${DIS[p.training.ziel].name}`:""}</b></div>
+          </div></section></div></div></div>
+    <div class="ff"><button class="kn gold" id="ganz">Ganzes Profil öffnen</button><button class="kn">Verlängern</button><button class="kn">Verkaufen</button>
+      <div class="hin"><span><kbd>←</kbd><kbd>→</kbd>blättern</span><span><kbd>↵</kbd>ganzes Profil</span><span><kbd>Esc</kbd>schließen</span></div></div>
+  </section>`;
+}
+
+function zeichne(){
+  H=[];const p=D.spieler[Z.i],app=document.getElementById("app");
+  document.getElementById("k-profil").className=Z.ansicht==="profil"?"an":"";document.getElementById("k-fenster").className=Z.ansicht==="fenster"?"an":"";
+  if(Z.ansicht==="profil"){
+    document.getElementById("leiste").innerHTML=leisteProfil(p);document.getElementById("inhalt").innerHTML=profil(p);document.getElementById("fenster").innerHTML="";app.classList.remove("gedimmt");
+  }else{
+    document.getElementById("leiste").innerHTML=leisteKader();document.getElementById("inhalt").innerHTML=kaderListe();
+    document.getElementById("fenster").innerHTML=Z.offen?fenster(p):"";app.classList.toggle("gedimmt",false);
+  }
+  hk.classList.remove("an");
+  const fest=Q.get("hover");if(fest){const el=document.querySelector(`[data-hk="${fest}"]`);if(el)zeigeHk(el);}
+}
+function blaettern(n){Z.i=(Z.i+n+D.spieler.length)%D.spieler.length;zeichne();}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button,tr[data-i]");if(!t)return;
+  if(t.dataset.b)return blaettern(+t.dataset.b);
+  if(t.dataset.s){Z.skala=t.dataset.s;return zeichne();}
+  if(t.dataset.i){Z.i=+t.dataset.i;Z.offen=true;return zeichne();}
+  if(t.id==="zu"){Z.offen=false;return zeichne();}
+  if(t.id==="ganz"||t.id==="k-profil"){Z.ansicht="profil";return zeichne();}
+  if(t.id==="k-fenster"){Z.ansicht="fenster";Z.offen=true;return zeichne();}
+  if(t.id==="kschalter"){Z.karriere=!Z.karriere;return zeichne();}
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="ArrowLeft")blaettern(-1);else if(e.key==="ArrowRight")blaettern(1);
+  else if(e.key==="Escape"&&Z.ansicht==="fenster"){Z.offen=false;zeichne();}
+  else if(e.key==="Enter"&&Z.ansicht==="fenster"&&Z.offen){Z.ansicht="profil";zeichne();}
+});
+zeichne();
+</script>
+</body>
+</html>
