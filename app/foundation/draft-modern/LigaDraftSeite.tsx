@@ -273,6 +273,14 @@ export default function LigaDraftSeite({
         kartenfarbenLage,
         vorbereitung,
         profil: (id) => setProfilId(id),
+        // Regler „Transfer ↔ Gehalt“: derselbe Schreibweg wie die Finanzseite; danach Sicht (Töpfe, Freigabe) und Spielstand neu laden.
+        umschichten: hostProps.onVorstandAktion
+          ? async (betrag) => {
+              const r = await hostProps.onVorstandAktion!({ aktion: "umschichten", betrag });
+              if (r.ok) await draft.lade();
+              return { ok: r.ok, meldung: r.meldung };
+            }
+          : undefined,
         spielerName: (id) => zeilenById.get(id)?.item.name ?? ansicht.spieler[id]?.name ?? spielerById.get(id)?.name ?? "—",
         wunsch,
         // Schmal über `/api/draft` statt über den Auto-Save des ganzen Client-Stands: der Server überholt diesen Stand mit jedem
