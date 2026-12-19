@@ -547,11 +547,11 @@
     else if(f.status){ I.k="status"; I.p=5; I.stat=true; }
     else if(f.crit){ I.k="aktion"; I.p=3; }
     else { I.k="status"; I.p=4; I.stat=true; }
-    I.rand=I.k==="status"||I.stat;
+    I.rand=I.k==="status"||I.stat||f.randHell===true;   // K4 (19.12.): "taumelt" mit dunklem Rand, sonst auf dem Boden kaum lesbar
     return I;
   }
   const tdmTbSchrift=(f,I)=>{
-    if(I.k==="aktion")return f.ansage?"800 22px":I.stat?"600 13px":"700 19px";
+    if(I.k==="aktion")return f.ansage?"800 22px":f.gross?"800 23px":I.stat?"600 13px":"700 19px";
     if(I.k==="status")return "600 12px";
     return I.klein?(f.crit?"700 14px":"600 12px"):(f.crit?"700 17px":"600 14px");
   };

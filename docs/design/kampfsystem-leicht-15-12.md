@@ -389,3 +389,13 @@ Offen ist damit nichts mehr. Nächster Schritt ist der Bau in der Reihenfolge vo
 - Neue Felder an Kämpfer- und Läuferobjekten, die nur der Anzeige dienen, in eine WeakMap. Engine nur über die Module ändern, dann `node scripts/engine-zusammensetzen.mjs`.
 - Jede Wertungs-Scheibe: Fingerabdruck-Soll neu schreiben und die geänderten Zeilen im PR nennen, Sicht-Wächter (Nähe, Blick, Kamera, Weg) erweitern, Mehrspieler und Delegation beachten.
 - Tags erzeugen über `scripts/generiere-kampfrollen.mjs` (`--pruefen` schützt die Mischrollen-Regel).
+
+## 18. K4-Anzeige: Taumeln sichtbar (19.12.)
+
+Nur Anzeige und Regie, Wertung und Fingerabdruck unverändert (GESAMT e66607abe917), Stempel `kampfLeicht` bleibt aus. Code: `tdmKoerperTaumeln` und FX-Typ `taumel` in `82-02`, Zeitpunkt in `tdmRespZeitpunkt` (82-02) und `tdmRegieZeitpunkt` (82-04), Satz in `tdmRegieTexte` (82-04).
+- **Rück-Ruck und Wanken:** das Ziel wird zuerst 22 Punkte vom Angreifer weggeworfen (und zurück, 0,45 Takte), dann schwingt es für 1,35 Takte breit hin und her (Beinarbeit in `tdmReplayLaufen`, WeakMap `TDM_TAUMEL_BIS`); die Rechnung hält es auf der Stelle.
+- **Sterne und Schild am Kopf:** drei Sterne (3,2 s sichtbar, folgen der Figur) kreisen, links daneben ein großes Schild mit der Rüstungsstufe des Ziels (0 leer, 1 Bronze, 2 Stahl, 3 Gold, Querstriche zählen die Stufe). Größe nach `kr.fig`, Lage über `kernPunkt` minus Körperhöhe (nicht über die Iso-Diagonale: dort lag es neben dem Kopf).
+- **Stoß-Strich nur bei Nähe** (höchstens 120 Punkte); Fernschüsse (nur die Kanone hat D3) zeigen ihr Geschoss, keinen Strich über das Feld.
+- **Regie:** „taumelt“ mit dunklem Rand und großer Schrift (`randHell`, `gross` an der Schwebe-Karte, 82-05), Wichtigkeit 4 → 5, eigener Satz „X taumelt unter dem Schlag von Y“, Zeitpunkt unmittelbar nach dem auslösenden Schlag (vorher 0,9 des Taktes). Bei gleichzeitigem K.o. (8) an anderer Stelle gewinnt der K.o.; das Taumeln läuft dann im Regie-Fenster bzw. am Bildrand weiter.
+- **Wächter:** `tests/tdm-taumeln-sicht.test.ts` (Nähe in der Rechnung: Nahkampf höchstens 100 Punkte, Fern nur mit eigenem Treffer im selben Takt; Regie-Satz und Zeitpunkt; Kamera hält mindestens 2 s). Aufnahme: `scripts/aufnahme-tdm-taumeln.mjs`.
+- **Rollen-Positionen** (Fernkämpfer Abstand, Heiler hinten, Nahkämpfer vorn) sind seit P8a/P8c gebaut und wurden hier nicht angefasst.
