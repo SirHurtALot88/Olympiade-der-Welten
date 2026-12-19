@@ -1,6 +1,6 @@
 # Farbkonzept (Entwurf 19.12., wartet auf Chris' Freigabe)
 
-**Stand:** Entwurf. Gebaut ist nur das Mockup `public/mockups/farbkonzept-19-12.html` (`?tab=skala|modus|kenn|draft`, `?k=zahl|voll|fm`), keine Seite wurde umgestellt. Bis Chris freigibt, gilt weiter `docs/regeln/ui-stil.md`, Abschnitt „Stufenfarbe“. Nach der Freigabe ersetzt diese Datei jenen Abschnitt.
+**Stand:** Entwurf. Entschieden ist die Kästchen-Art (C · FM-Art, Chris 19.12.); Farbtöne und die Tabelle „Wann gilt was“ warten noch auf sein Ja. Gebaut ist nur das Mockup `public/mockups/farbkonzept-19-12.html` (`?tab=skala|modus|kenn|draft`, `?k=zahl|voll|fm`), keine Seite wurde umgestellt. Bis Chris freigibt, gilt weiter `docs/regeln/ui-stil.md`, Abschnitt „Stufenfarbe“. Nach der Freigabe ersetzt diese Datei jenen Abschnitt.
 
 **Chris, 19.12. (wörtlich):** „… mit der Farbgebung von Blau zu Grün zu Gelb, Orange und Rot, dass wir da ein für alle Mal was Sinnvolles festlegen … was wir standardmäßig nutzen können, damit wir, wenn wir da was dran ändern, das für alle Seiten gleich ändern … Und da muss sowas drin sein wie was Absolutes von 0 bis 100 und dann zum Beispiel relativ von 0 bis 100 … auf der Teamseite, wenn ich mich vergleichen möchte mit der Liga, dann bringt es mir ja nichts, wenn ich mich mit den besten Spielern der Welt vergleiche, sondern dann will ich mich ja nur mit denen in meiner Liga vergleichen.“
 
@@ -35,10 +35,10 @@ Blau ist immer das Beste, Rot immer das Schwächste. Grün und Orange haben je z
 
 Die fünf Farben behalten die Anteile 10 / 20 / 40 / 20 / 10 (Chris, 16.12.) und die Attribut-Grenzen 80 / 60 / 45 / 30 (Chris, 16.12.). Neu sind nur die Halbstufen bei 70 und 38.
 
-**Drei Kästchen-Arten stehen zur Wahl** (im Mockup oben rechts umschaltbar):
+**Kästchen-Art: C · FM-Art (Chris, 19.12., entschieden per Karte).** Sie gilt künftig auf allen Seiten. Die drei Arten zum Vergleich (im Mockup oben rechts umschaltbar):
 - **A · Zahl farbig:** Stand heute, nur die Zahl trägt die Farbe.
 - **B · Alles gefüllt:** jedes Kästchen ist gefüllt. In großen Tabellen sehr bunt.
-- **C · FM-Art (Empfehlung):** je weiter ein Wert von der Mitte weg ist, desto kräftiger das Kästchen. Die Mitte bleibt ruhig, Stärken und Schwächen springen ins Auge.
+- **C · FM-Art (gewählt):** je weiter ein Wert von der Mitte weg ist, desto kräftiger das Kästchen. Die Mitte bleibt ruhig, Stärken und Schwächen springen ins Auge.
 
 **Farbtöne (Vorschlag):** `--stufe-blau #5cd0ff` (Eisblau, heute #4da3ff), `--stufe-gruen #62d394` (unverändert), `--stufe-gelb #f0dc50` (heute #f2d544), `--stufe-orange #f79a3e` (heute #f2a03d), `--stufe-rot #ee4540` (heute #ff6058). Gründe: Das heutige Blau ist kaum von Mental-Blau (#62a6ec) zu unterscheiden, und Chris' FM-Vorbild nutzt Hellblau. Orange und Rot rücken auseinander. Geprüft am 19.12. auf dunklem Grund (#0c1017): Nachbarfarben bleiben bei Rot-Grün-Schwäche unterscheidbar (kleinster Abstand 10,6), bei normaler Sicht mindestens 15,5; dunkle Schrift auf allen fünf Füllungen ist gut lesbar (Kontrast mindestens 5,1 zu 1). Die Zahl steht immer dabei, Farbe ist nie die einzige Auskunft.
 
