@@ -11,6 +11,7 @@ import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { Tafel, geld, zahl } from "./bausteine";
 import { VerkaufswertMitVeraenderung } from "./VerkaufswertMitVeraenderung";
 import { AnspruchZeile } from "@/app/foundation/shared/AnspruchMarke";
+import { RichtpreisAbloese } from "./RichtpreisAbloese";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 
 export type VertragsAktionen = {
@@ -151,6 +152,7 @@ export function TabVertrag({
             <VerkaufswertMitVeraenderung verkaufswert={data.transferContext.expectedSellValue} marktwert={data.marketValue} />
           </strong>
         </div>
+        <RichtpreisAbloese abloese={data.transferContext.abloese} />
         {kader ? (
           <div className="spr-zeile" data-testid="spielerprofil-gehalt-kader">
             <span>

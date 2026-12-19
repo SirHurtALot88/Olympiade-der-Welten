@@ -1,0 +1,192 @@
+/**
+ * TRANSFERLISTE (Scheibe TL1, 19.12., Konzept `gesamtkonzept.md` Abschnitt 8b, Regel `docs/regeln/transferliste.md`).
+ *
+ * Jedes Team (Mensch und KI) kann JEDERZEIT bis zu 3 eigene Spieler auf die Transferliste setzen und wieder herunternehmen, kostenlos.
+ * Die Liste ist NUR EIN OEFFENTLICHES SIGNAL („zu haben“): kein Sofort-Verkauf, kein Preis. Verkauft wird weiter nach der festen Regel
+ * (vormerken, Ausfuehrung im Fenster; Chris 18.12.).
+ *
+ * Die Regel gilt nur, wenn der Oberschalter `verhandlungNeuFuer` UND der eigene Stempel `transferlisteRegel` „neu“ sind (Unterstempel-Regel V0).
+ * Standard heute: Oberschalter alt, also nirgends sichtbar.
+ *
+ * Mehrspieler: die Liste ist je Team getrennt (`teamId`); der Schreibweg (Route `transferliste`) geht ueber `authorizeServerRoomWrite`.
+ * Die KI-Seite (`kiTransferlisteAbschluss`) fasst nur Teams an, die die KI steuert: ein Menschen-Team, auch mit delegiertem Bereich,
+ * pflegt seine Liste selbst.
+ */
+import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
+import { resolvePlannerRosterTargets } from "@/lib/foundation/roster-limits";
+import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
+import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { restSaisonenMitBruchteil } from "@/lib/market/abloese-modell";
+import { transferlisteRegelFuer } from "@/lib/resolve/transferliste-regel";
+import { verhandlungNeuFuer } from "@/lib/resolve/verhandlung-regel";
+
+export type TransferlisteEintrag = NonNullable<SeasonState["transferliste"]>[number];
+export type TransferlisteQuelle = TransferlisteEintrag["quelle"];
+export type TransferlisteGrund = NonNullable<TransferlisteEintrag["grund"]>;
+
+/** Hoechstens so viele Spieler je Team (sonst ist der Filter wertlos und man testet den Markt). */
+export const TRANSFERLISTE_MAX = 3;
+/** Die besten so vielen Spieler (nach Marktwert) zaehlen zum Kern und werden von der KI nie gelistet (Kaderstaerke zaehlt die besten 6). */
+export const TRANSFERLISTE_KERN = 6;
+/** Startwert: so viele Plaetze je Team darf der Grund „letztes Vertragsjahr“ belegen; der dritte bleibt fuer Ueberzaehlige frei. */
+export const TRANSFERLISTE_MAX_LETZTES_JAHR = 2;
+
+/** Gilt die Transferliste fuer diesen Spieltag? Oberschalter UND eigener Stempel. */
+export function transferlisteAktiv(gameState: GameState, matchdayId?: string | null): boolean {
+  return verhandlungNeuFuer(gameState, matchdayId) && transferlisteRegelFuer(gameState, matchdayId) === "neu";
+}
+
+/** Eintrag gilt nur, solange der Spieler noch auf diesem Kaderplatz dieses Teams steht (Verkauf oder Wechsel macht ihn still ungueltig). */
+function istGueltig(gameState: GameState, eintrag: TransferlisteEintrag): boolean {
+  return gameState.rosters.some((r) => r.id === eintrag.activePlayerId && r.teamId === eintrag.teamId && r.playerId === eintrag.playerId);
+}
+
+/** Alle gueltigen Eintraege aller Teams. */
+export function alleTransferlisten(gameState: GameState): TransferlisteEintrag[] {
+  return (gameState.seasonState.transferliste ?? []).filter((e) => istGueltig(gameState, e));
+}
+
+/** Die Liste eines Teams (nur gueltige Eintraege, hoechstens `TRANSFERLISTE_MAX`). */
+export function transferlisteFuer(gameState: GameState, teamId: string): TransferlisteEintrag[] {
+  return alleTransferlisten(gameState).filter((e) => e.teamId === teamId).slice(0, TRANSFERLISTE_MAX);
+}
+
+export function istGelistet(gameState: GameState, teamId: string, activePlayerId: string): boolean {
+  return transferlisteFuer(gameState, teamId).some((e) => e.activePlayerId === activePlayerId);
+}
+
+export type ListeSetzenAblehnung = "regel_aus" | "spieler_nicht_im_team" | "schon_gelistet" | "liste_voll";
+
+export type ListeSetzenErgebnis =
+  | { ok: true; gameState: GameState; eintrag: TransferlisteEintrag }
+  | { ok: false; grund: ListeSetzenAblehnung };
+
+function mitListe(gameState: GameState, liste: TransferlisteEintrag[]): GameState {
+  return { ...gameState, seasonState: { ...gameState.seasonState, transferliste: liste } };
+}
+
+/** Setzt einen eigenen Spieler auf die Liste. Rein; nichts passiert beim Klick ausser dieser einen Zeile im Spielstand. */
+export function setzeAufTransferliste(
+  gameState: GameState,
+  input: { teamId: string; activePlayerId: string; quelle: TransferlisteQuelle; grund?: TransferlisteGrund | null },
+): ListeSetzenErgebnis {
+  if (!transferlisteAktiv(gameState)) return { ok: false, grund: "regel_aus" };
+  const kader = gameState.rosters.find((r) => r.id === input.activePlayerId);
+  if (!kader || kader.teamId !== input.teamId) return { ok: false, grund: "spieler_nicht_im_team" };
+  if (istGelistet(gameState, input.teamId, input.activePlayerId)) return { ok: false, grund: "schon_gelistet" };
+  if (transferlisteFuer(gameState, input.teamId).length >= TRANSFERLISTE_MAX) return { ok: false, grund: "liste_voll" };
+  const eintrag: TransferlisteEintrag = {
+    id: `transferliste-${input.teamId}-${input.activePlayerId}`,
+    teamId: input.teamId,
+    activePlayerId: input.activePlayerId,
+    playerId: kader.playerId,
+    seasonId: gameState.season.id,
+    seit: gameState.matchdayState.matchdayId ?? null,
+    quelle: input.quelle,
+    grund: input.quelle === "ki" ? (input.grund ?? null) : null,
+  };
+  return { ok: true, eintrag, gameState: mitListe(gameState, [...alleTransferlisten(gameState), eintrag]) };
+}
+
+/** Nimmt einen Spieler von der Liste. Rein; dieselbe Referenz, wenn er nicht draufstand. */
+export function nimmVonTransferliste(gameState: GameState, teamId: string, activePlayerId: string): GameState {
+  if (!istGelistet(gameState, teamId, activePlayerId)) return gameState;
+  return mitListe(
+    gameState,
+    alleTransferlisten(gameState).filter((e) => !(e.teamId === teamId && e.activePlayerId === activePlayerId)),
+  );
+}
+
+// ------------------------------------------------------------------------------------------------------------------------------
+// KI-Seite: „Ueberzaehlige“ eintragen (Spieltagsabschluss, nie beim Klick)
+// ------------------------------------------------------------------------------------------------------------------------------
+
+/** Steuert die KI dieses Team? Menschen-Teams (auch mit delegiertem Bereich) pflegen ihre Liste selbst. */
+export function steuertKiTeam(gameState: GameState, teamId: string): boolean {
+  const team = gameState.teams.find((t) => t.teamId === teamId);
+  if (!team) return false;
+  const einstellung = getTeamControlSettings(gameState, teamId);
+  return (einstellung?.controlMode ?? (team.humanControlled ? "manual" : "ai")) === "ai";
+}
+
+export type KiListenKandidat = { activePlayerId: string; playerId: string; grund: TransferlisteGrund };
+
+/**
+ * Wen die KI dieses Teams auf die Liste setzen will, hoechstens 3. Gerechnet, nie gewuerfelt (Konzept 8b Punkt 5, Abschnitt 11):
+ *   1. Ueberzaehlige ueber dem Wunschkader (`playerOpt`): die schwaechsten (niedrigster Marktwert) ausserhalb des Kerns (beste 6 nach Marktwert).
+ *   2. Spieler mit nur noch einer Saison Vertrag ausserhalb des Kerns, die wertvollsten zuerst, hoechstens `TRANSFERLISTE_MAX_LETZTES_JAHR`.
+ * Im Abbild (Spieltag 9) steht fast jedes KI-Team genau auf dem Wunschkader; deshalb traegt in der Praxis Grund 2 die Liste.
+ * Nie so viele, dass der Kader unter den Mindestkader (`playerMin`) fiele. Offen (spaetere Scheiben): knappe Kasse, Wechselwunsch.
+ */
+export function kiListenKandidaten(gameState: GameState, teamId: string): KiListenKandidat[] {
+  const kader = gameState.rosters.filter((r) => r.teamId === teamId);
+  const ziele = resolvePlannerRosterTargets(gameState, teamId);
+  const spielerNachId = new Map(gameState.players.map((p) => [p.id, p] as const));
+  const zeilen = kader
+    .map((eintrag) => {
+      const spieler = spielerNachId.get(eintrag.playerId);
+      if (!spieler) return null;
+      const wirtschaft = resolvePlayerEconomyContract({ player: spieler, rosterEntry: eintrag });
+      return { eintrag, mw: wirtschaft.marketValue ?? 0, rest: restSaisonenMitBruchteil(gameState, eintrag) };
+    })
+    .filter((z): z is NonNullable<typeof z> => z != null);
+  const nachMwAbsteigend = [...zeilen].sort((a, b) => b.mw - a.mw || a.eintrag.id.localeCompare(b.eintrag.id));
+  const kern = new Set(nachMwAbsteigend.slice(0, TRANSFERLISTE_KERN).map((z) => z.eintrag.id));
+  const ausserhalb = nachMwAbsteigend.filter((z) => !kern.has(z.eintrag.id));
+
+  const maxAbgabe = Math.max(0, Math.min(TRANSFERLISTE_MAX, zeilen.length - ziele.playerMin));
+  const ergebnis: KiListenKandidat[] = [];
+  const nimm = (z: (typeof zeilen)[number], grund: TransferlisteGrund) => {
+    if (ergebnis.length >= maxAbgabe || ergebnis.some((e) => e.activePlayerId === z.eintrag.id)) return;
+    ergebnis.push({ activePlayerId: z.eintrag.id, playerId: z.eintrag.playerId, grund });
+  };
+  const ueberzaehlig = Math.max(0, zeilen.length - ziele.playerOpt);
+  [...ausserhalb].reverse().slice(0, ueberzaehlig).forEach((z) => nimm(z, "ueberzaehlig"));
+  let letzteJahre = 0;
+  for (const z of ausserhalb.filter((x) => x.rest != null && x.rest <= 1)) {
+    if (letzteJahre >= TRANSFERLISTE_MAX_LETZTES_JAHR) break;
+    const vorher = ergebnis.length;
+    nimm(z, "letztes-jahr");
+    if (ergebnis.length > vorher) letzteJahre += 1;
+  }
+  return ergebnis;
+}
+
+/**
+ * SPIELTAGSABSCHLUSS der KI-Seite. Rein. Fuer jedes KI-Team ersetzt die gerechnete Wunschliste die alten KI-Eintraege (wer schon draufstand,
+ * behaelt sein Datum); Eintraege von Menschen bleiben unberuehrt; ungueltige Eintraege fallen weg. Ohne aktive Regel dieselbe Referenz.
+ */
+export function kiTransferlisteAbschluss(gameState: GameState, matchdayId?: string | null): GameState {
+  if (!transferlisteAktiv(gameState, matchdayId)) return gameState;
+  const bisher = alleTransferlisten(gameState);
+  const seit = gameState.matchdayState.matchdayId ?? null;
+  const behalten = bisher.filter((e) => e.quelle === "mensch" || !steuertKiTeam(gameState, e.teamId));
+  const neu: TransferlisteEintrag[] = [];
+  for (const team of gameState.teams) {
+    if (!steuertKiTeam(gameState, team.teamId)) continue;
+    for (const kandidat of kiListenKandidaten(gameState, team.teamId)) {
+      const alt = bisher.find((e) => e.teamId === team.teamId && e.activePlayerId === kandidat.activePlayerId);
+      neu.push({
+        id: `transferliste-${team.teamId}-${kandidat.activePlayerId}`,
+        teamId: team.teamId,
+        activePlayerId: kandidat.activePlayerId,
+        playerId: kandidat.playerId,
+        seasonId: gameState.season.id,
+        seit: alt?.seit ?? seit,
+        quelle: "ki",
+        grund: kandidat.grund,
+      });
+    }
+  }
+  const alle = [...behalten, ...neu];
+  const gleich =
+    alle.length === bisher.length &&
+    alle.every((e) => bisher.some((b) => b.id === e.id && b.quelle === e.quelle && b.grund === e.grund)) &&
+    (gameState.seasonState.transferliste?.length ?? 0) === bisher.length;
+  return gleich ? gameState : mitListe(gameState, alle);
+}
+
+export const TRANSFERLISTE_GRUND_TEXT: Record<TransferlisteGrund, string> = {
+  ueberzaehlig: "Kader über dem Wunschkader, er gehört nicht zum Kern.",
+  "letztes-jahr": "Nur noch eine Saison Vertrag, er gehört nicht zum Kern.",
+};

@@ -19,6 +19,9 @@ Nur Gerüst, **keine Spielwirkung**; nichts im Spiel ändert sich.
 - Wertungs- und Wirtschaftsänderungen starten erst nach der Modell-Rechnung W0 und zuerst als reine Anzeige; Messläufe nur nach Chris' Ja.
 - Fingerabdruck der Wertung muss unverändert bleiben.
 
-## Scheiben, die schon stehen
+## Scheiben
 
+- **P1a Ablöse-Modell als Anzeige** (19.12.): `docs/regeln/abloese-modell.md`, Unterstempel `abloeseModell`, Rückweg `OLY_ABLOESE_MODELL=alt`.
+- **TL1 Transferliste und Spalte Schnäppchen** (19.12.): `docs/regeln/transferliste.md`, Unterstempel `transferlisteRegel`, Rückweg `OLY_TRANSFERLISTE=alt`.
+- **KB1a Käufer-Bewertung der KI-Teams** (19.12.): `docs/regeln/kaeufer-gebot.md`, Unterstempel `kaeuferGebot` (Standard alt), Rückweg `OLY_KAEUFER_GEBOT=alt`.
 - **R1a Vereinsruf und Spieler-Anspruch** (nur Anzeige, Unterstempel `reputationRegel`, `OLY_REPUTATION`): `docs/regeln/reputation.md`.
