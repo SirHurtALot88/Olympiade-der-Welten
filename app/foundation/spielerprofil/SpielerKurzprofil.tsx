@@ -102,6 +102,7 @@ export default function SpielerKurzprofil({ data, onClose, onOpenFull, aktionen,
             <h2>{data.name}</h2>
             <small>
               {data.teamName ?? "Vertragslos"} · <KlasseUndRasse klasse={data.className} rasse={data.race} />
+              {modell.alter != null ? <span data-testid="spielerkurzprofil-alter"> · {modell.alter} Jahre</span> : null}
             </small>
           </div>
           <button type="button" className="spr-dr-zu" onClick={onClose} aria-label="Schließen" data-testid="spielerkurzprofil-zu">

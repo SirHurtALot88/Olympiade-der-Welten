@@ -19,7 +19,7 @@
  *                                                    `trainingMode`/`trainingClass`/Akkumulator, Form-Felder, Verletzung)
  *     transferListings                              (sellerTeamId)
  *     playerFormState, playerMoraleState, playerRelationshipEvents, playerDemands, teamCaptains, playerProgressionEvents (teamId)
- *     playerPotential                               (Spieler auf einem fremden Kader)
+ *     playerPotential, playerLifecycle              (Spieler auf einem fremden Kader)
  *     gameInboxItems                                (teamId)
  *     merkliste                                     (ownerId: Eintraege anderer Besitzer)
  *   seasonState, Listen mit teamId
@@ -240,6 +240,14 @@ export function uebernehmeFremdeTeamsVomServer<T extends GameState>(
     ergebnis.playerPotential = ersetzeZeilen(
       oben.playerPotential,
       obenServer.playerPotential,
+      (zeile) => typeof zeile.playerId === "string" && fremdeSpielerIds.has(zeile.playerId),
+    );
+  }
+
+  if (oben.playerLifecycle || obenServer.playerLifecycle) {
+    ergebnis.playerLifecycle = ersetzeZeilen(
+      oben.playerLifecycle,
+      obenServer.playerLifecycle,
       (zeile) => typeof zeile.playerId === "string" && fremdeSpielerIds.has(zeile.playerId),
     );
   }

@@ -608,6 +608,12 @@
 .tsm-rs {
   color: var(--bc-leise);
 }
+/* ALTER (19.12.): Alter auf der Kaderkarte, schlicht neben Klasse und Rasse. */
+.tsm-al {
+  white-space: nowrap;
+  font-weight: 700;
+  color: var(--bc-leise);
+}
 .tsm-sm img {
   width: 1.25em;
   height: 1.25em;
