@@ -66,11 +66,11 @@ const karte = (id: string, name: string, rest: number, gehalt: number) => ({
 
 const data = { teamId: "t2", teamName: "Zwei", marketValueTotal: 300, players: [karte("a", "Alpha", 3, 6), karte("b", "Beta", 1, 5)] } as unknown as TeamDetailDrawerData;
 const kader = [
-  { playerId: "a", name: "Alpha", ovrKlasse: "sf-gruen", restSaisons: 3, gehaltText: "4–8", laeuftAus: false },
-  { playerId: "b", name: "Beta", ovrKlasse: "", restSaisons: 1, gehaltText: "4–8", laeuftAus: true },
+  { playerId: "a", name: "Alpha", restSaisons: 3, gehaltText: "4–8", laeuftAus: false },
+  { playerId: "b", name: "Beta", restSaisons: 1, gehaltText: "4–8", laeuftAus: true },
 ] as unknown as UeberblickKaderZeile[];
 
-const eingabe = () => ({ gameState: spielstand(), data, standRows: [zeile("t1", 1, 18, 100), zeile("t2", 2, 12, 80)], viewerOwnerId: null, disziplinen, kader });
+const eingabe = () => ({ gameState: spielstand(), data, standRows: [zeile("t1", 1, 18, 100), zeile("t2", 2, 12, 80)], viewerOwnerId: null, disziplinen, kader, ovrFeld: [50, 60], ligaName: "Liga 1" });
 
 describe("Teamprofil F2: Saisonverlauf", () => {
   it("abgeschlossene Saisons exakt, laufende Saison mit Hochrechnung und Kasse nur als Bereich", () => {

@@ -135,6 +135,9 @@ export type TeamReiterEingabe = {
   disziplinen: readonly Discipline[];
   /** Kader aus dem Überblick (schon im Nebel des Betrachters). */
   kader: readonly UeberblickKaderZeile[];
+  /** Vergleichsfeld „Liga“ der OVR und sein Name (aus dem Überblick). */
+  ovrFeld: readonly number[];
+  ligaName: string | null;
 };
 
 export function baueTeamVerlauf(
@@ -263,7 +266,6 @@ export type KdZeile = {
   portraitUrl: string | null;
   portraitInitials: string;
   ovr: number | null;
-  ovrKlasse: string;
   /** PP je Disziplin-Id; fehlt = nicht eingesetzt. */
   pp: Record<string, number>;
   summe: number;
@@ -289,6 +291,9 @@ export type KdGehaltslast = {
 };
 
 export type TeamKaderDisziplinen = {
+  /** Vergleichsfeld „Liga“ der OVR (WertKaestchen) und dessen Name für den Hover. */
+  ovrFeld: readonly number[];
+  feldName: string;
   spalten: KdSpalte[];
   zeilen: KdZeile[];
   teamSumme: number;
@@ -375,8 +380,6 @@ export function baueKaderDisziplinen(
       portraitUrl: p.portraitUrl,
       portraitInitials: p.portraitInitials,
       ovr: p.ovr,
-      ovrKlasse:
-        e.kader.find((k) => k.playerId === p.playerId)?.ovrKlasse ?? "",
       pp,
       summe: r1(Object.values(pp).reduce((a, b) => a + b, 0)),
       fuehrt: [],
@@ -448,6 +451,8 @@ export function baueKaderDisziplinen(
   });
 
   return {
+    ovrFeld: e.ovrFeld,
+    feldName: e.ligaName ?? "Liga",
     spalten,
     zeilen,
     teamSumme: r1(spalten.reduce((a, s) => a + s.teamPp, 0)),

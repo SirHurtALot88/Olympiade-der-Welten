@@ -1424,7 +1424,7 @@ span.tue-th {
 .tue-fzeile2 {
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr);
   gap: calc(0.7 * var(--tsu));
 }
 .tue-fzeile1 > *,
@@ -1606,7 +1606,7 @@ span.tue-th {
 }
 .tue-ch__zeile {
   display: grid;
-  grid-template-columns: calc(3.2 * var(--tsu)) calc(2 * var(--tsu)) minmax(0, 1.3fr) minmax(0, 1.2fr) calc(4.2 * var(--tsu)) calc(5.4 * var(--tsu));
+  grid-template-columns: calc(3.2 * var(--tsu)) minmax(0, 1.4fr) minmax(0, 1.1fr) calc(3.8 * var(--tsu)) calc(4.8 * var(--tsu));
   gap: calc(0.5 * var(--tsu));
   align-items: center;
   flex: none;
@@ -1619,8 +1619,8 @@ span.tue-th {
   min-height: calc(1.7 * var(--tsu));
   border-top: 0;
 }
-.tue-ch__kopf .tue-th:nth-child(5),
-.tue-ch__kopf .tue-th:nth-child(6) {
+.tue-ch__kopf .tue-th:nth-child(4),
+.tue-ch__kopf .tue-th:nth-child(5) {
   text-align: right;
 }
 .tue-ch__liste {

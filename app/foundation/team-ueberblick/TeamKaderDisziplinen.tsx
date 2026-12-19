@@ -10,6 +10,7 @@ import type { CSSProperties } from "react";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { de } from "@/app/foundation/transfermarkt-modern/tm-format";
 import { BcPanel } from "@/components/foundation/broadcast";
+import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import type { TeamAchse } from "@/lib/foundation/team-seite-modell";
 import type { TeamKaderDisziplinen } from "@/lib/foundation/team-reiter-modell";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
@@ -168,9 +169,13 @@ export default function TeamKaderDisziplinen({
                     klasse={z.className}
                   />
                   <b>{z.name}</b>
-                  <small className={`bc-t ${z.ovrKlasse}`}>
-                    {z.ovr != null ? de(z.ovr, 0) : "—"}
-                  </small>
+                  <WertKaestchen
+                    wert={z.ovr}
+                    skala="liga"
+                    feld={kd.ovrFeld}
+                    feldName={kd.feldName}
+                    text={z.ovr != null ? de(z.ovr, 0) : "—"}
+                  />
                 </span>
                 {kd.spalten.map((s) => {
                   const w = z.pp[s.id];

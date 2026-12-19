@@ -93,7 +93,7 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerR
   const reiterEingabe = useMemo(
     () =>
       gs && ueberblick
-        ? { gameState: gs, data, standRows: standRows ?? [], viewerOwnerId, disziplinen: buildOrderedFoundationDisciplines(gs.disciplines), kader: ueberblick.kader }
+        ? { gameState: gs, data, standRows: standRows ?? [], viewerOwnerId, disziplinen: buildOrderedFoundationDisciplines(gs.disciplines), kader: ueberblick.kader, ovrFeld: ueberblick.ovrFeld, ligaName: ueberblick.ligaName }
         : null,
     [gs, ueberblick, data, standRows, viewerOwnerId],
   );

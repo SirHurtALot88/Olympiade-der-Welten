@@ -115,16 +115,19 @@ function QuellenZeilen({
   );
 }
 
-export default function TeamFinanzenTransfers({
-  fin,
-  verlauf,
+type ChronikZeile = TeamFinanzen["transfers"][number];
+
+/** Eine Hälfte der Transferchronik: nur Zugänge oder nur Abgänge, je mit eigener Sortierung und Summe. */
+function ChronikTabelle({
+  zugang,
+  zeilen,
   onOpenPlayer,
   onOpenTeam,
   logoVon,
   portraitVon,
 }: {
-  fin: TeamFinanzen;
-  verlauf: TeamVerlauf;
+  zugang: boolean;
+  zeilen: ChronikZeile[];
   onOpenPlayer: (playerId: string, activePlayerId: string) => void;
   onOpenTeam?: (teamId: string) => void;
   logoVon: (teamId: string) => { src: string | null; initials: string };
@@ -132,14 +135,13 @@ export default function TeamFinanzenTransfers({
     playerId: string,
   ) => { src: string | null; initials: string } | null;
 }) {
-  type Zeile = TeamFinanzen["transfers"][number];
   const spalten = {
-    saison: { wert: (z: Zeile) => z.saisonNr, standard: "ab" as const },
-    name: { wert: (z: Zeile) => z.name, standard: "auf" as const },
-    mw: { wert: (z: Zeile) => z.mwDamals },
-    betrag: { wert: (z: Zeile) => z.betrag },
+    saison: { wert: (z: ChronikZeile) => z.saisonNr, standard: "ab" as const },
+    name: { wert: (z: ChronikZeile) => z.name, standard: "auf" as const },
+    mw: { wert: (z: ChronikZeile) => z.mwDamals },
+    betrag: { wert: (z: ChronikZeile) => z.betrag },
   };
-  const { sortiert, kopf } = useTabellenSortierung(fin.transfers, spalten, {
+  const { sortiert, kopf } = useTabellenSortierung(zeilen, spalten, {
     key: "saison",
     richtung: "ab",
   });
@@ -162,6 +164,129 @@ export default function TeamFinanzenTransfers({
       </button>
     );
   };
+  const echte = zeilen.filter((t) => t.art !== "Draft");
+  const summe = echte.reduce((a, t) => a + t.betrag, 0);
+  return (
+    <BcPanel
+      className="tue-fp tue-chronik"
+      titel={zugang ? "Zugänge" : "Abgänge"}
+      kopfInhalt={
+        <>
+          <span className="tue-hinweis">
+            {echte.length} {zugang ? "Zugänge" : "Abgänge"}, Draft und
+            Startkader nicht gezählt
+          </span>
+          <span className="tue-hinweis">Zahlen in C</span>
+        </>
+      }
+      data-testid={zugang ? "tue-chronik-zugaenge" : "tue-chronik-abgaenge"}
+    >
+      <div className="tue-ch">
+        <div className="tue-ch__zeile tue-ch__kopf">
+          {th("saison", "Saison", "Saison des Wechsels", true)}
+          {th("name", "Spieler", "Name", true)}
+          <span className="tue-th l">{zugang ? "Von" : "An"}</span>
+          {th("mw", "MW", "Marktwert zum Zeitpunkt des Wechsels")}
+          {th(
+            "betrag",
+            zugang ? "Ablöse" : "Erlös",
+            zugang
+              ? "Gezahlte Ablöse (negativ)"
+              : "Erhaltene Ablöse (positiv)",
+          )}
+        </div>
+        <div className="tue-ch__liste">
+          {sortiert.length === 0 ? (
+            <p className="tue-leer">
+              {zugang ? "Noch keine Zugänge." : "Noch keine Abgänge."}
+            </p>
+          ) : null}
+          {sortiert.map((t) => {
+            const p = portraitVon(t.playerId);
+            const lg = t.gegenueberId ? logoVon(t.gegenueberId) : null;
+            return (
+              <div
+                key={t.id}
+                className="tue-ch__zeile"
+                data-testid="tue-chronikzeile"
+              >
+                <b className="bc-t">S{t.saisonNr}</b>
+                <button
+                  type="button"
+                  className="tue-ch__sp"
+                  onClick={() => onOpenPlayer(t.playerId, t.playerId)}
+                  title={`${t.art} in Saison ${t.saisonNr}`}
+                >
+                  <Portrait
+                    src={p?.src ?? null}
+                    initials={p?.initials ?? t.name.slice(0, 2)}
+                    name={t.name}
+                  />
+                  <b>{t.name}</b>
+                  <small>{t.art}</small>
+                </button>
+                <button
+                  type="button"
+                  className="tue-ch__vr"
+                  disabled={!t.gegenueberId || !onOpenTeam}
+                  onClick={() => t.gegenueberId && onOpenTeam?.(t.gegenueberId)}
+                >
+                  {lg ? (
+                    <OptimizedMediaImage
+                      src={lg.src}
+                      alt=""
+                      className="tue-nr__logo"
+                      width={28}
+                      height={28}
+                      loading="lazy"
+                      fallbackLabel={lg.initials}
+                    />
+                  ) : (
+                    <span className="tue-nr__logo" />
+                  )}
+                  <span>{t.gegenueber}</span>
+                </button>
+                <span className="bc-t r">{f1(t.mwDamals)}</span>
+                <span className={`bc-t r ${t.betrag >= 0 ? "plus" : "minus"}`}>
+                  {t.betrag === 0 ? "0,0" : mitVorzeichen(t.betrag)}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <div
+        className="tue-fuss"
+        title={
+          zugang
+            ? "Summe der gezahlten Ablösen aller Zugänge ohne Draft und Startkader"
+            : "Summe der erhaltenen Ablösen aller Abgänge ohne Draft und Startkader"
+        }
+      >
+        {zugang ? "Summe Ablösen" : "Summe Erlöse"}{" "}
+        <b className="bc-t">{`${mitVorzeichen(summe)} C`}</b>
+      </div>
+    </BcPanel>
+  );
+}
+
+export default function TeamFinanzenTransfers({
+  fin,
+  verlauf,
+  onOpenPlayer,
+  onOpenTeam,
+  logoVon,
+  portraitVon,
+}: {
+  fin: TeamFinanzen;
+  verlauf: TeamVerlauf;
+  onOpenPlayer: (playerId: string, activePlayerId: string) => void;
+  onOpenTeam?: (teamId: string) => void;
+  logoVon: (teamId: string) => { src: string | null; initials: string };
+  portraitVon: (
+    playerId: string,
+  ) => { src: string | null; initials: string } | null;
+}) {
   const maxQ = Math.max(
     1,
     ...[...fin.quellenEin, ...fin.quellenAus].map((q) => Math.abs(q.wert)),
@@ -279,121 +404,37 @@ export default function TeamFinanzenTransfers({
       </div>
 
       <div className="tue-fzeile2">
-        <BcPanel
-          className="tue-fp tue-chronik"
-          titel="Transferchronik"
-          kopfInhalt={
-            <>
-              <span className="tue-hinweis">
-                {fin.zugaenge} Zugänge · {fin.abgaenge} Abgänge, Draft und
-                Startkader nicht gezählt
-              </span>
-              <span className="tue-hinweis">Zahlen in C</span>
-            </>
-          }
-          data-testid="tue-chronik"
-        >
-          <div className="tue-ch">
-            <div className="tue-ch__zeile tue-ch__kopf">
-              {th("saison", "Saison", "Saison des Wechsels", true)}
-              <span />
-              {th("name", "Spieler", "Name", true)}
-              <span className="tue-th l">Verein</span>
-              {th("mw", "MW", "Marktwert zum Zeitpunkt des Wechsels")}
-              {th(
-                "betrag",
-                "Ablöse",
-                "Ablöse aus Sicht des Teams: Zugang negativ, Abgang positiv",
-              )}
-            </div>
-            <div className="tue-ch__liste">
-              {sortiert.length === 0 ? (
-                <p className="tue-leer">Noch keine Transfers.</p>
-              ) : null}
-              {sortiert.map((t) => {
-                const p = portraitVon(t.playerId);
-                const lg = t.gegenueberId ? logoVon(t.gegenueberId) : null;
-                return (
-                  <div
-                    key={t.id}
-                    className="tue-ch__zeile"
-                    data-testid="tue-chronikzeile"
-                  >
-                    <b className="bc-t">S{t.saisonNr}</b>
-                    <i className={`tue-tz__ri ${t.zugang ? "zu" : "ab"}`}>
-                      {t.zugang ? "ZU" : "AB"}
-                    </i>
-                    <button
-                      type="button"
-                      className="tue-ch__sp"
-                      onClick={() => onOpenPlayer(t.playerId, t.playerId)}
-                      title={`${t.art} in Saison ${t.saisonNr}`}
-                    >
-                      <Portrait
-                        src={p?.src ?? null}
-                        initials={p?.initials ?? t.name.slice(0, 2)}
-                        name={t.name}
-                      />
-                      <b>{t.name}</b>
-                      <small>{t.art}</small>
-                    </button>
-                    <button
-                      type="button"
-                      className="tue-ch__vr"
-                      disabled={!t.gegenueberId || !onOpenTeam}
-                      onClick={() =>
-                        t.gegenueberId && onOpenTeam?.(t.gegenueberId)
-                      }
-                    >
-                      {lg ? (
-                        <OptimizedMediaImage
-                          src={lg.src}
-                          alt=""
-                          className="tue-nr__logo"
-                          width={28}
-                          height={28}
-                          loading="lazy"
-                          fallbackLabel={lg.initials}
-                        />
-                      ) : (
-                        <span className="tue-nr__logo" />
-                      )}
-                      <span>
-                        {t.zugang ? "von" : "an"} {t.gegenueber}
-                      </span>
-                    </button>
-                    <span className="bc-t r">{f1(t.mwDamals)}</span>
-                    <span
-                      className={`bc-t r ${t.betrag >= 0 ? "plus" : "minus"}`}
-                    >
-                      {t.betrag === 0 ? "0,0" : mitVorzeichen(t.betrag)}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-          <div
-            className="tue-fuss"
-            title="Erlöse minus Ablösen aller Wechsel dieses Teams ohne Draft und Startkader"
-          >
-            Transfersaldo
-            {ersteEchte != null ? ` seit Saison ${ersteEchte}` : ""}{" "}
-            <b className="bc-t">
-              {fin.saldoGesamt != null
-                ? `${mitVorzeichen(fin.saldoGesamt)} C`
-                : "—"}
-            </b>
-          </div>
-        </BcPanel>
+        <ChronikTabelle
+          zugang
+          zeilen={fin.transfers.filter((t) => t.zugang)}
+          onOpenPlayer={onOpenPlayer}
+          onOpenTeam={onOpenTeam}
+          logoVon={logoVon}
+          portraitVon={portraitVon}
+        />
+        <ChronikTabelle
+          zugang={false}
+          zeilen={fin.transfers.filter((t) => !t.zugang)}
+          onOpenPlayer={onOpenPlayer}
+          onOpenTeam={onOpenTeam}
+          logoVon={logoVon}
+          portraitVon={portraitVon}
+        />
 
         <div className="tue-fz2r">
           <BcPanel
             className="tue-fp tue-saldo"
             titel="Transfersaldo"
             kopfInhalt={
-              <span className="tue-hinweis">
-                Erlöse minus Ausgaben je Saison
+              <span
+                className="tue-hinweis"
+                title="Erlöse minus Ablösen aller Wechsel dieses Teams ohne Draft und Startkader"
+              >
+                Erlöse minus Ausgaben
+                {ersteEchte != null ? ` seit Saison ${ersteEchte}` : ""}
+                {fin.saldoGesamt != null
+                  ? `: ${mitVorzeichen(fin.saldoGesamt)} C`
+                  : ""}
               </span>
             }
             data-testid="tue-saldo"
