@@ -611,7 +611,8 @@
     if(istFeldspiel(disc)&&GF&&feldspielDisc==="football"){mitTeamFeierWackeln(zeichneGoalline);return;} // FOOTBALL-GOAL-LINE-STAND (30.11.)
     if(istFeldspiel(disc)){mitTeamFeierWackeln(zeichneFeldspielMitKamera);return;} // KAMERA-MODUL (ohne kamera-Block: Totale)
     if(istBuehne(disc)){mitTeamFeierWackeln(zeichneBuehne); zeichneBuehneZwischenstand(); return;}
-    if(istBahn(disc)){mitTeamFeierWackeln(bahnCanyonAktiv?zeichneCanyon:zeichneSpurt);return;}
+    if(istBahn(disc)){ if(sgzAnschlussAktiv()){ sgzAnschlussZeichnen(); return; }   // STAFFEL „GROSS“ (84-03): Iso-Welt, Rangturm, Regie
+      mitTeamFeierWackeln(bahnCanyonAktiv?zeichneCanyon:zeichneSpurt);return;}
     // KERN-BUEHNE (B1, 12.12.): TDM zeichnet in der Raute (61-00). `kr` ist die Kamera oder null (alte Draufsicht); `PK` legt einen
     // Koerperpunkt der Simulation ins Bild, ohne Kamera ist es die Identitaet (dieselben Zahlen wie vorher).
     kernAktuell=null;
@@ -1894,7 +1895,8 @@
   // bleiben im Takt, der Endstand ist der gebuchte. Reine Anzeige, das Duell behaelt ZEIT_DEHNUNG.battlefield.
   const BF_POD_ZEIT_DEHNUNG=2.4;
   // HOCKEY-SHOOTOUT (29.11.): 20 s je Schuetze werden 20 s Zuschauzeit (die Dehnung 2 des Feldspiels gilt nicht).
-  const zeitFaktor=()=>((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:(SANDSACK_PAR_SZENE&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:((disc==="tdm"&&tdmReplay&&tdmReplay.serie)?TDM_SERIE.dehnung:((disc==="tdm"&&tdmReplay&&tdmReplay.respawn)?TDM_RESP.dehnung:(ZEIT_DEHNUNG[disc]||1)))));
+  // STAFFEL „GROSS“ (18.12.): der Motor 84-02 rechnet in echten Sekunden, keine Dehnung (kein Zeitlupen-Faktor, Abspieltempo natuerlich).
+  const zeitFaktor=()=>sgzAnschlussAktiv()?1:((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:(SANDSACK_PAR_SZENE&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:((disc==="tdm"&&tdmReplay&&tdmReplay.serie)?TDM_SERIE.dehnung:((disc==="tdm"&&tdmReplay&&tdmReplay.respawn)?TDM_RESP.dehnung:(ZEIT_DEHNUNG[disc]||1)))));
 
   // SCHWEBETEXTE FORTSCHREIBEN — ausgelagert (A0.2), damit der Sonden-Modus (s.
   // window.__arena.sondenLauf() weiter unten) dieselbe Formel je TICK anwenden kann statt

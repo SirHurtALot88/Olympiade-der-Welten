@@ -72,9 +72,9 @@ export function ZfGegenDieUhr({ n, abstand, fahrer, zeit }: { n: string; abstand
         <i className={vor ? "vor" : "nach"} style={{ left: vor ? `${breite}%` : "50%", width: `${Math.abs(breite - 50)}%` }} />
         <u />
       </span>
-      <span className="zfu-t">
+      <span className="zfu-t" title="Der Geist der Bestzeit läuft mit.">
         {fahrer ? <b>{fahrer}</b> : null}
-        {abstand == null ? " liegt noch ohne Hochrechnung" : <> liegt <b className={`t ${vor ? "zf-vor" : "zf-nach"}`}>{de1(Math.abs(abstand))} s {vor ? "vor" : "hinter"}</b></>} der Bestzeit von <b>{n}</b> ({zfZeitText(zeit)}). Der Geist läuft mit.
+        {abstand == null ? " liegt noch ohne Hochrechnung" : <> liegt <b className={`t ${vor ? "zf-vor" : "zf-nach"}`}>{de1(Math.abs(abstand))} s {vor ? "vor" : "hinter"}</b></>} der Bestzeit von <b>{n}</b> ({zfZeitText(zeit)})
       </span>
     </div>
   );
@@ -170,12 +170,18 @@ export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende
       </div>
     );
   };
+  // Erklaersatz nur noch als Hover (HUD-Runde 1, Punkt 5): kein Dauertext im Bild.
+  const erklText = `${
+    rf
+      ? `So wird gerechnet: Es zählt die Gesamtzeit aller drei Etappen, ohne Bonussekunden. Ihr Platz bringt die Punkte (Platz 1 = ${zf.reihe.length}, letzter Platz = 1), ein Fünftel davon hängt am Zeitabstand. Ein Etappensieg ist nur eine Ehrung und bringt keine Punkte.${rf.offen ? " Noch ist nichts gelaufen: die Gesamtwertung ist offen." : ""}`
+      : `So wird gerechnet: Der Platz bringt die Punkte (Platz 1 = ${zf.reihe.length}, letzter Platz = 1). Ein Fünftel davon hängt am Zeitabstand: wer dicht am Vordermann bleibt, verliert weniger als einen ganzen Punkt, wer weit zurückliegt, mehr. Der Punkt in der Zeile ist die beste Zeit an diesem Messpunkt.`
+  }${ende ? " Der Sieg in einer Disziplin mit sechs Plätzen bringt 3 Liga-Punkte." : " Solange jemand fährt, ist der Team-Score ein Zwischenstand."}`;
   return (
     <div className={`zftab-i ${ende ? "ende" : ""}`} data-testid="arena-zf-tabelle" style={{ ["--zfs" as string]: spalten } as CSSProperties}>
       <div className="zt-k">
         <h3>{titel ?? "Gesamttabelle"}</h3>
-        <small>
-          {imZiel} von {zf.reihe.length} im Ziel{ende ? "" : " · kursiv = Hochrechnung"}
+        <small title={ende ? undefined : "Kursiv = Hochrechnung"}>
+          {imZiel} von {zf.reihe.length} im Ziel
         </small>
         <span className="x" />
         {tab ? <kbd>Tab</kbd> : null}
@@ -204,15 +210,8 @@ export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende
           </div>
         ))}
       </div>
-      <p className="zt-erkl">
-        {rf ? (
-          <>
-            So wird gerechnet: Es zählt die <b>Gesamtzeit</b> aller drei Etappen, ohne Bonussekunden. Ihr Platz bringt die Punkte (Platz 1 = {zf.reihe.length}, letzter Platz = 1), ein Fünftel davon hängt am Zeitabstand. Ein Etappensieg ist nur eine Ehrung und bringt keine Punkte.{rf.offen ? " Noch ist nichts gelaufen: die Gesamtwertung ist offen." : ""}
-          </>
-        ) : (
-          <>So wird gerechnet: Der Platz bringt die Punkte (Platz 1 = {zf.reihe.length}, letzter Platz = 1). Ein Fünftel davon hängt am Zeitabstand: wer dicht am Vordermann bleibt, verliert weniger als einen ganzen Punkt, wer weit zurückliegt, mehr. Der Punkt <i className="pkt" /> = beste Zeit an diesem Messpunkt.</>
-        )}
-        {ende ? " Der Sieg in einer Disziplin mit sechs Plätzen bringt 3 Liga-Punkte." : " Solange jemand fährt, ist der Team-Score ein Zwischenstand."}
+      <p className="zt-erkl" title={erklText} tabIndex={0}>
+        <i>i</i> So wird gerechnet
       </p>
     </div>
   );

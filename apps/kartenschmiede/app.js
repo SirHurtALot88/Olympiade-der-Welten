@@ -669,14 +669,34 @@
       speichereWirklich();
     };
   }
-  async function speichereWirklich() {
+  // Zeitstempel je Karte, wie der Browser sie zuletzt gesehen hat: Speichern prüft damit, ob inzwischen jemand anders gespeichert hat
+  const kartenStand = {};
+  async function speichereWirklich(erzwingen = false) {
     const msg = $("saveMsg");
     msg.textContent = "Speichert …";
     try {
       const vs = await vorschau(state.art === "upload" ? state.upload : IMG[state.art]);
+      const basis = erzwingen ? null : (kartenStand[state.id] || ((serverKarten || []).find(k => k.id === state.id) || {}).updatedAt || null);
       const r = await fetch(`${API}/${encodeURIComponent(state.id)}`, { method: "PUT", credentials: "same-origin",
-        headers: { "Content-Type": "application/json" }, body: JSON.stringify({ karte: state, vorschau: vs }) });
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status);
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify({ karte: state, vorschau: vs, basis }) });
+      const antwort = await r.json().catch(() => ({}));
+      if (r.status === 409) {
+        const wer = antwort.von ? esc(antwort.von) : "Jemand";
+        msg.innerHTML = `${wer} hat „${esc(state.name)}“ inzwischen geändert (${new Date(antwort.um).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })}). Nicht gespeichert.
+          <span class="save-wahl"><button type="button" class="btn sm" data-konflikt="ueber">Trotzdem überschreiben</button>
+          <button type="button" class="btn ghost sm" data-konflikt="neu">Als neue Karte</button>
+          <button type="button" class="btn ghost sm" data-konflikt="nein">Abbrechen</button></span>`;
+        msg.onclick = e => {
+          const b = e.target.closest("[data-konflikt]"); if (!b) return;
+          msg.onclick = null;
+          if (b.dataset.konflikt === "nein") { msg.textContent = "Nicht gespeichert."; return; }
+          if (b.dataset.konflikt === "neu") { state.id = neueId(); state.name = `${state.name} (2)`; insFormular(); return speichereWirklich(true); }
+          speichereWirklich(true);
+        };
+        return;
+      }
+      if (!r.ok) throw new Error(antwort.error || r.status);
+      if (antwort.updatedAt) kartenStand[state.id] = antwort.updatedAt;
       msg.textContent = `Gespeichert: ${state.name}.`;
       merke(); meineKarten();
     } catch (e) {
@@ -687,7 +707,8 @@
   async function ladeKarte(id) {
     const r = await fetch(`${API}/${encodeURIComponent(id)}`, { credentials: "same-origin" });
     if (!r.ok) { $("saveMsg").textContent = "Die Karte ließ sich nicht laden."; return; }
-    const { karte } = await r.json();
+    const { karte, updatedAt } = await r.json();
+    if (updatedAt) kartenStand[id] = updatedAt;
     state = Object.assign({ orient: formatFuer(karte.role) }, karte);
     bModell = null; insFormular(); alles();
     reiter("karten"); $("h-shop").closest("section").scrollIntoView({ behavior: "smooth" });
@@ -1079,7 +1100,11 @@
   }
 
   // Reiter
+  // Die anderen Reiter tragen ihre Einleitung selbst; die Kopfzeile erklärt nur das Erstellen
+  const KOPF_TEXT = { karten: "Artwork hochladen, Werte eintragen, fertig ist die Karte. Die Stufe folgt den Punkten, die Punkte folgen den Werten." };
+  if ($("kopfLede")) $("kopfLede").textContent = KOPF_TEXT.karten;
   const reiter = name => {
+    if ($("kopfLede")) $("kopfLede").textContent = KOPF_TEXT[name] || "";
     document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
     $("tabKarten").hidden = name !== "karten"; $("tabGruppe").hidden = name !== "gruppe"; $("tabDb").hidden = name !== "db"; $("tabRegeln").hidden = name !== "regeln";
     $("tabSzenarien").hidden = name !== "szenarien";

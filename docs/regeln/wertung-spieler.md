@@ -161,6 +161,15 @@ Wörtlich: „spieltage mit 5 oder 6 spielern [können] dann 3 punkte bringen �
 - **Anzeige:** Bilanzspalte heißt überall **3P-2P-U-N** (`BILANZ_KOPF`, `formatiereBilanz`): Saisonstand, Startseite, Bestenliste. 5- und 6-Slot-Disziplinen sind überall grün markiert (Kaderstärke „Slots“, Spielplan-Marken und Kopf, Arena-Vorstellung).
 - **Messung:** `scripts/miss-drei-punkte-saison.ts` (32 KI-Teams, eine Saison, gleicher Draft-Stand, nur der Stempel unterscheidet alt und neu). Ergebnis im PR.
 
+## Große Staffel: Punkte-Leiter und Viertel-Bilanz (Chris, 15.12.; Anschluss A 18.12.)
+
+Wörtlich (15.12.): bei der Staffel sind „einfach immer ALLE Teams der Liga beteiligt“. Ein Rennen je Liga mit 16 Teams: Punkte **4,5 / 4 / 3,5 / 3,5 / 3 / 3 / 2,5 / 2,5 / 2 / 2 / 1,5 / 1,5 / 1 / 1 / 0,5 / 0,5** (Summe 36,5), Bilanzspalte **3P-2P-U-N nach Vierteln** (Platz 1 bis 4 = 3P, 5 bis 8 = 2P, 9 bis 12 = U, 13 bis 16 = N), Spieler-PP aus dem Rennen.
+
+- **Die Leiter gilt nur für genau 16 Teams** (`leiterPunkte`, `bilanzNachVierteln` in `lib/standings/punkte-format.ts`). Jede andere Teamzahl (heute 16 je Liga, später 20) läuft unverändert als Vierergruppen mit 2/1/0/0, auch bei eingeschaltetem Stempel; die 20er-Leiter entscheidet Chris (Vorschläge `docs/design/staffel-gross-bau-18-12.md`), nichts erfinden.
+- **Stempel** `seasonState.staffelFormat` (`alt` | `gross`, **Standard AUS**; `lib/resolve/staffel-format.ts`, Abfrage `staffelFormatFuer`, `staffelGrossFuerPool`). Einschalten `OLY_STAFFEL_FORMAT=gross` (nur Server), Rückweg `=alt` / `alt-sofort`. Neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel, gebuchte Spieltage behalten ihre Regel.
+- **Punkte je Pod-Größe:** nur `podTeamPunkte(n, platzIndex)` (`lib/standings/pod-punkte.ts`), nie ein festes `[2, 1, 0, 0]`. Staffel mit Leiter wird **nie** auf Drei Punkte angehoben (`teamPunkteMitDreiPunkte(…, podGroesse)`). Die Bilanz liest den Viertel-Eintrag der gebuchten Zeile (`miniDmPod.bilanz`), nicht die Punkte.
+- **Dauer:** Ausnahme bis 6 Minuten (`docs/regeln/abnahme-arena.md`). Bau, Dateien, Lücken: `docs/design/staffel-gross-bau-18-12.md`, Abschnitt „Anschluss A“.
+
 ## Erwartung im Arena-HUD und auf dem Spielende-Bildschirm (13.12., nur Anzeige)
 
 - **Erwartung** = Rang der Eignung unter allen Eingesetzten dieser Disziplin an diesem Spieltag (beide Ligen, `kontext.eingesetzteIds`) → übliche PP dieses Rangs aus der gemessenen Verteilung (`erwartungAusEignung`, Rangtreue je Disziplin), mindestens 0,5.

@@ -120,19 +120,27 @@ describe("Grosse Staffel, Regie (Scheibe 3)", () => {
     expect(r.hud.pod.teams[0].anzeige).toMatch(/^\d:\d\d,\d$/);
   }, 120_000);
 
-  it("HUD-Daten bei 20 Teams: keine erfundene Leiter (Punkte und Bilanz null), 20 Zeilen", async () => {
+  it("HUD-Daten bei 20 Teams: Leiter 20 (Chris 18.12.) und Bilanz 3P-2P-U-N, 20 Zeilen", async () => {
     const r = (await seite.evaluate(([teams]: [unknown[][]]) => {
       const H = (window as unknown as { __arena: { staffelGross: any } }).__arena.staffelGross;
       let hud: any = null;
       H.lauf(teams.map((t) => t.slice(0, 6)), 11, { k: 6, formSaat: 11, maxT: 60, beiSchritt: (S: { t: number }) => { if (!hud && S.t > 40) hud = H.hudDaten(); } });
       return hud;
     }, [T.slice(0, 20)] as never)) as any;
+    // Leiter 20 aus dem Motor (arena-engine/84-02, Chris 18.12.): 5 / 4,5 / 4 / 4 / 3,5 / 3,5 / 3 / 3 / 2,5 / 2,5 / 2 / 2 / 1,5 / 1,5 / 1 / 1 / 0,5 / 0,5 / 0 / 0.
+    const leiter20 = [5, 4.5, 4, 4, 3.5, 3.5, 3, 3, 2.5, 2.5, 2, 2, 1.5, 1.5, 1, 1, 0.5, 0.5, 0, 0];
     expect(r.pod.teams).toHaveLength(20);
     expect(r.teams).toBe(20);
-    expect(r.punkteVorhanden).toBe(false);
-    expect(r.punkteLeiter).toEqual([]);
-    expect(r.bilanzSpalte).toEqual([]);
-    for (const t of r.pod.teams) { expect(t.ligaVorschau).toBeNull(); expect(t.liga).toBeNull(); expect(t.bilanz).toBeNull(); }
+    expect(r.punkteVorhanden).toBe(true);
+    expect(r.punkteLeiter).toEqual(leiter20);
+    expect(r.bilanzSpalte).toEqual(["3P", "2P", "U", "N"]);
+    // Jeder Rangplatz zeigt den Leiter-Wert seines Platzes (Vorschau) und den Bilanz-Eintrag (8 x 3P, 4 x 2P, 4 x U, 4 x N).
+    const vorschau = r.pod.teams.map((t: { ligaVorschau: number | null }) => t.ligaVorschau).sort((a: number, b: number) => b - a);
+    expect(vorschau).toEqual([...leiter20].sort((a, b) => b - a));
+    const bilanz = r.pod.teams.map((t: { bilanz: string | null }) => t.bilanz);
+    const erwartetBilanz: Record<string, number> = { "3P": 8, "2P": 4, U: 4, N: 4 };
+    for (const e of Object.keys(erwartetBilanz)) expect(bilanz.filter((b: string | null) => b === e)).toHaveLength(erwartetBilanz[e]!);
+    for (const t of r.pod.teams) expect(t.ligaVorschau).not.toBeNull();
     expect(new Set(r.pod.teams.map((t: { seite: number }) => t.seite)).size).toBe(20);
   }, 120_000);
 });

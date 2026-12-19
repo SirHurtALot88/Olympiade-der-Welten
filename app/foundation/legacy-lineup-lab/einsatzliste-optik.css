@@ -283,15 +283,21 @@
 }
 
 /* ---------- Reiter-Leiste des Kontexts: sechs Reiter (Ausruestung, 06.12.), bei Bedarf in zwei Zeilen ---------- */
+/* Eine Reiterzeile (18.12., Chris: hoechstens zwei Ebenen): kein Umbruch in eine zweite Zeile, Kurzwoerter, Zusammenhalt nur als Zeichen. */
 .elm .elm-ktabs {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 .elm .elm-ktabs button {
   flex: 1 1 auto;
-  font-size: clamp(12.5px, 0.68vw, 15.5px);
-  letter-spacing: 0.04em;
-  padding: 0 6px;
+  min-width: 0;
+  font-size: clamp(11.5px, 0.64vw, 15px);
+  letter-spacing: 0.02em;
+  padding: 0 4px;
   white-space: nowrap;
+}
+.elm .elm-ktabs button svg {
+  width: 1.2em;
+  height: 1.2em;
 }
 
 /* ---------- Reiter „Gegner“ ---------- */

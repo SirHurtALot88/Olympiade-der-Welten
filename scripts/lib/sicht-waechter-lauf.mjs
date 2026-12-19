@@ -31,6 +31,22 @@ export async function oeffneSichtSeite(mockupVerzeichnis) {
       const roh = A.zfSichtLauf(opt.saat ?? 1337, { kontakt: opt.kontakt === undefined ? "neu" : opt.kontakt, welt: opt.welt ?? "hoellenschlund", schritt: opt.schritt ?? 3 });
       return JSON.parse(JSON.stringify(roh));
     },
+    /**
+     * Eine Spur der GROSSEN STAFFEL (Anschluss B1, 18.12.): ein ganzes Liga-Rennen ohne Leinwand, mit der Regie-Kamera der Arena (arena-engine/84-03 sgzSichtLauf).
+     * @param {{ teams: unknown[][], saat?: number, k?: number, spurDt?: number }} opt  teams = ein Kader je Team (Reihenfolge = Startplatz)
+     */
+    staffelSpur(opt) {
+      const A = kontext.fenster.__arena;
+      A.setDisc("staffel");
+      const saat = opt.saat ?? 11;
+      kontext.fenster.__olyNodeUebergabe = JSON.stringify(opt.teams);
+      const roh = vm.runInContext(
+        `(() => { const t = JSON.parse(window.__olyNodeUebergabe); delete window.__olyNodeUebergabe;
+                  return window.__arena.staffelGross.sichtLauf({ teams: t, saat: ${JSON.stringify(saat)}, formSaat: ${JSON.stringify(saat)}, k: ${JSON.stringify(opt.k ?? 6)}, spurDt: ${JSON.stringify(opt.spurDt ?? 0.1)} }); })()`,
+        kontext.fenster,
+      );
+      return JSON.parse(JSON.stringify(roh));
+    },
     /** window.__arena (fuer Aufrufer, die zusaetzlich spieleBahn() u. a. fahren wollen). */
     arena() { return kontext.fenster.__arena; },
     schliessen() { kontext.aufraeumen(); },

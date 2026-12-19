@@ -498,7 +498,7 @@ export default function LeadersModern(props: LeadersModernProps) {
                 <div key={id} className="ld-karte" style={kartenStil(d.achse)}>
                   {kartenKopf(id, `${l.length} Teams`)}
                   <div className="lz">
-                    {l.slice(0, 16).map((e, k) => (
+                    {l.map((e, k) => (
                       <div key={e.teamId} className={`z5${e.teamId === ownTeamId ? " wir" : ""}`} style={{ gridTemplateColumns: "1.6em minmax(0,1fr) 3.6em minmax(0,.8fr) 2em" }}>
                         <span className="rg t">{k + 1}</span>
                         <TeamZ team={teamVon.get(e.teamId)} />

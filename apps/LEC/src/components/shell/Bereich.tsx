@@ -1,6 +1,7 @@
 "use client";
 
 import { Component, type ReactNode } from "react";
+import "./bereich.css";
 
 /**
  * Fehlerrand je Bereich einer Seite (Review 18.12.2026): fällt eine Berechnung aus, zeigt nur dieser Block eine Meldung mit

@@ -152,6 +152,8 @@ export type ScenarioMeta = {
   scoutingNebelAus?: boolean;
   newGamePresetId?: "solo_1" | "solo_2" | "solo_4" | "online_1v1" | "online_2v2" | "online_4v4" | "custom";
   humanControlledTeamCount?: number;
+  /** Teams im Spielstand beim Anlegen (32 im bisherigen Spiel, 40 im Liga-Format 40, `lib/season/liga-format.ts`); fehlt bei alten Staenden. */
+  teamCount?: number;
   createdAt: string;
   sourceSaveId?: string;
   isStableTestPoint?: boolean;
@@ -220,6 +222,28 @@ export type KiMerklisteEintrag = {
   stand: string | null;
 };
 
+/** KB1a (19.12.): ein Gebot eines KI-Teams auf einen Spieler eines fremden Teams, gerechnet im Fenster-/Spieltagsabschluss. Noch keine Buchung. */
+export type KiGebot = {
+  teamId: string;
+  playerId: string;
+  besitzerTeamId: string;
+  /** Was der Käufer zahlen würde (C). */
+  betrag: number;
+  richtpreis: number;
+  marktwert: number;
+  /** Zahlungsbereitschaft des Käufers (C), `betrag` liegt darunter oder gleich. */
+  zahlungsbereitschaft: number;
+  /** 0 bis 1, Wissensstufe / 5; 1 ohne Nebel. */
+  wissensgrad: number;
+  /** Höchstes Gebot der Mitbieter, `null` allein. */
+  zweitesGebot: number | null;
+  mitbieter: number;
+  stufe: number | null;
+  /** Disziplin mit dem größten Nutzen für den Käufer. */
+  disziplinId: string | null;
+  stand: string | null;
+};
+
 export type GameInboxItem = {
   itemId: string;
   saveId: string;
@@ -261,6 +285,8 @@ export type AiPreseasonAutomationRunRecord = {
    * ohne dieses Feld rendern weiterhin (das UI leitet dann einen Fallback ab).
    */
   actionBreakdown?: { category: string; applied: number; blocked: number }[];
+  /** Lauf des Fensters zur Saisonmitte (Stempel `transferMitte`); gespeichert unter `<seasonId>@mitte`. Ohne Feld: Saisonstart-Lauf. */
+  fenster?: "mitte";
 };
 
 export type PlayerMoraleVisibleMood = "angry" | "unhappy" | "neutral" | "happy" | "excellent";
@@ -2344,6 +2370,19 @@ export type LeagueMovementLogRecord = {
   createdAt: string;
   promotedTeamIds: string[];
   relegatedTeamIds: string[];
+  /** AUFSTIEG_PLAYOFF (19.12., `lib/season/aufstieg-playoff.ts`): die zwei Duelle dieser Saison; fehlt bei der alten Regel. */
+  playoff?: LeagueMovementPlayoffRecord[];
+};
+
+/** Ein Playoff-Duell im Protokoll: nur IDs und Ränge, Namen kommen beim Anzeigen aus den Teams. */
+export type LeagueMovementPlayoffRecord = {
+  nr: number;
+  liga1TeamId: string;
+  liga1Rang: number;
+  liga2TeamId: string;
+  liga2Rang: number;
+  spiele: Array<{ disziplinId: string; siegerTeamId: string }>;
+  siegerTeamId: string;
 };
 
 export type LoanLenderType = "bank" | "team"; // "team" erst Phase 3
@@ -3553,10 +3592,16 @@ export type DisciplineResultRecord = {
    */
   miniDmPod?: {
     podId: string;
-    /** 1 = bester Platz im Pod, 4 = schlechtester -- s. `MiniDmPodOverride.platz`. */
-    platz: 1 | 2 | 3 | 4;
-    teamIds: readonly [string, string, string, string];
+    /** 1 = bester Platz im Pod, 4 (Staffel „gross“: 16) = schlechtester -- s. `MiniDmPodOverride.platz`. */
+    platz: number;
+    /** Die vier Teams der Gruppe; bei der Staffel im Format „gross“ (18.12., `staffelFormat`) alle 16 Teams der Liga. */
+    teamIds: readonly string[];
     wert: number;
+    /**
+     * STAFFEL „GROSS“ (18.12., B12-Fundstelle 1): der Eintrag der Bilanzspalte 3P-2P-U-N dieser Zeile nach Vierteln (`bilanzNachVierteln`, Platz 1-4 = 3P,
+     * 5-8 = 2P, 9-12 = U, 13-16 = N). Die Bilanz liest ihn statt aus den Punkten (4,5 / 4 / ... / 0,5) zu raten. Nur an Pods mit 16 Teams, sonst fehlend.
+     */
+    bilanz?: "3P" | "2P" | "U" | "N";
     /**
      * PR 4 (Opus-Plan 21.10., Mini-DM-6-Rollen-Umbau): additiv und optional -- `undefined`/fehlend
      * fuer JEDE heute existierende Zeile (der PPS-Pod-Pfad setzt diese drei Felder nicht, s.
@@ -4809,6 +4854,91 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** AUFSTIEG_PLAYOFF (19.12., lib/resolve/aufstieg-playoff.ts): Wechselliste der laufenden Saison. */
+  aufstiegPlayoff?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** TRANSFERLISTE_REGEL (19.12., lib/resolve/transferliste-regel.ts): Wechselliste der laufenden Saison. */
+  transferlisteRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** GEHALTSKURVE (19.12., lib/resolve/gehaltskurve.ts): Wechselliste der laufenden Saison. */
+  gehaltskurve?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VERHANDLUNG_REGEL (18.12., lib/resolve/verhandlung-regel.ts): Wechselliste der laufenden Saison. */
+  /** ABLOESE_MODELL (19.12., lib/resolve/abloese-modell.ts): Wechselliste der laufenden Saison. */
+  abloeseModell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KAEUFER_GEBOT (19.12., lib/resolve/kaeufer-gebot.ts): Wechselliste der laufenden Saison (Standard alt, wirkt nur mit verhandlungRegel neu). */
+  kaeuferGebot?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KB1a (19.12., lib/ai/kaeufer-gebot.ts): die Gebote der KI-Teams des letzten Fenster-/Spieltagsabschlusses (nur mit Stempel kaeuferGebot neu). */
+  kiGebote?: { seasonId: string; matchdayId: string | null; gebote: KiGebot[]; verloren: number } | null;
+  verhandlungRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SCOUT_TEMPO (18.12., lib/resolve/scout-tempo.ts): Wechselliste der laufenden Saison. */
+  scoutTempo?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ARENA_START (18.12., lib/resolve/arena-start.ts): Wechselliste der laufenden Saison. */
+  arenaStart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** TRANSFER_MITTE (18.12., lib/resolve/transfer-mitte.ts): Wechselliste der laufenden Saison. */
+  transferMitte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /**
+   * VERKAUF VORMERKEN (18.12., lib/market/verkauf-vormerkung.ts, Stempel `transferMitte`): Spieler, die ein Team ausserhalb eines
+   * Transferfensters abgeben will. Sie bleiben im Kader (und spielen), bis das naechste Fenster (Saisonmitte oder Saisonende) offen ist;
+   * dann wird zum Wert DIESES Zeitpunkts verkauft. Zuruecknehmbar. Je Team getrennt.
+   */
+  verkaufVormerkungen?: Array<{
+    id: string;
+    teamId: string;
+    /** Kader-Eintrag (`rosters[].id`), nicht die Spieler-ID. */
+    activePlayerId: string;
+    playerId: string;
+    seasonId: string;
+    vorgemerktAm: string | null;
+    /** Marktwert zum Zeitpunkt des Vormerkens, nur fuer die Anzeige „Wert damals“. */
+    marktwertDamals: number | null;
+  }>;
+  /**
+   * TRANSFERLISTE (19.12., lib/market/transferliste.ts, Stempel `transferlisteRegel`, Konzept 8b): Spieler, die ein Team abgeben will. NUR ein
+   * oeffentliches Signal (kein Verkauf, kein Preis); verkauft wird weiter im Fenster. Hoechstens 3 je Team, je Team getrennt, jederzeit setz- und
+   * entfernbar. Die KI traegt im Spieltagsabschluss ein (nie beim Klick). Eintraege ohne passenden Kaderplatz zaehlen nicht (werden still verworfen).
+   */
+  transferliste?: Array<{
+    id: string;
+    teamId: string;
+    /** Kader-Eintrag (`rosters[].id`), nicht die Spieler-ID. */
+    activePlayerId: string;
+    playerId: string;
+    seasonId: string;
+    /** Spieltag, an dem der Eintrag gesetzt wurde (Datum der Liste). */
+    seit: string | null;
+    quelle: "mensch" | "ki";
+    /** Nur bei KI-Eintraegen: warum (fuer den Hover). */
+    grund?: "ueberzaehlig" | "letztes-jahr" | null;
+  }> | null;
+  /**
+   * KAUF VORMERKEN (18.12., lib/market/kauf-vormerkung.ts, Stempel `transferMitte`): freie Spieler, die ein Team im Fenster zur Saisonmitte
+   * holen will. Der Kauf laeuft erst, wenn dieses Fenster offen ist, zum Preis DIESES Zeitpunkts mit den Standard-Konditionen; geht er dann
+   * nicht (Spieler weg, Kasse, Kader voll), faellt die Vormerkung mit einer Zeile im Verlauf weg. Je Team getrennt, zuruecknehmbar.
+   */
+  kaufVormerkungen?: Array<{
+    id: string;
+    teamId: string;
+    playerId: string;
+    seasonId: string;
+    vorgemerktAm: string | null;
+    /** Marktwert beim Vormerken, nur fuer die Anzeige „Wert damals“. */
+    marktwertDamals: number | null;
+  }>;
+  /** KI_DRAFT_KLEIN_BUDGET (18.12., lib/resolve/ki-draft-klein-budget.ts): Wechselliste der laufenden Saison. */
+  kiDraftKleinBudget?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /**
+   * KI_DRAFT_CLAUDE-Hinweis (18.12., lib/draft/claude-draft.ts): der Monatsdeckel der Claude-Draftwahl ist erreicht; die KI-Teams draften
+   * bis zum naechsten Monat mit der Code-KI. Das Postfach der Menschen zeigt es einmal je Monat (`inbox-ki-draft-claude.ts`).
+   */
+  kiDraftClaudeHinweis?: { art: "deckel"; monat: string; ausgegebenUsd: number; deckelUsd: number; gesetztAm: string } | null;
+  /** KI_DRAFT_CLAUDE (18.12., lib/resolve/ki-draft-claude.ts): Wechselliste der laufenden Saison; Standard alt (aus). */
+  kiDraftClaude?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** START_VERTRAUEN (18.12., lib/resolve/start-vertrauen.ts): Wechselliste der laufenden Saison. */
+  startVertrauen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SHOWCASE_REGEL (18.12., lib/resolve/showcase-regel.ts): Wechselliste der laufenden Saison. */
+  showcaseRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** STAFFEL_FORMAT (18.12., lib/resolve/staffel-format.ts): Wechselliste der laufenden Saison; "gross" = ein Rennen je Liga mit 16 Teams, Standard "alt". */
+  staffelFormat?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "gross" }> } | null;
+  /** KI_DRAFT_STORY (18.12., lib/resolve/ki-draft-story.ts): Wechselliste der laufenden Saison. */
+  kiDraftStory?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** PUSTE_REGEL (18.12., lib/resolve/puste-regel.ts): Wechselliste der laufenden Saison; Standard alt (aus), Schalter OLY_PUSTE. */
   pusteRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TAKESHI_POOL (18.12., lib/resolve/takeshi-pool.ts): Wechselliste der laufenden Saison; "alt" = heutiges Takeshi (Standard), "pool" = Pool-Disziplin. */

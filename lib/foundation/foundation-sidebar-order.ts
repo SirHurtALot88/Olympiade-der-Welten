@@ -5,7 +5,8 @@ import {
 import type { FoundationViewId } from "@/lib/foundation/foundation-view-routing";
 import { reorderGlobalTableColumns } from "@/lib/ui/global-table-layout";
 
-export const FOUNDATION_SIDEBAR_ORDER_STORAGE_KEY = "foundation-sidebar-order-v1";
+export const FOUNDATION_SIDEBAR_ORDER_STORAGE_KEY = "foundation-sidebar-order-v2";
+// v2 (18.12.): neue Gruppen und neue Reihenfolge; eine alte gespeicherte Ordnung würde sie überdecken.
 
 export type FoundationSidebarOrderState = Partial<Record<FoundationNavGroup["id"], FoundationViewId[]>>;
 

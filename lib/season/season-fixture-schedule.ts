@@ -28,7 +28,7 @@
  */
 import type { Fixture, GameState } from "@/lib/data/olyDataTypes";
 import type { LeagueTier } from "@/lib/season/league-split";
-import { LEAGUE_SIZE } from "@/lib/season/league-split";
+import { ligaGroesseAusAnzahl } from "@/lib/season/league-split";
 
 const LEAGUE_TIERS: readonly LeagueTier[] = ["liga1", "liga2"];
 
@@ -120,7 +120,7 @@ export type BuildSeasonFixtureScheduleInput = {
   saveId: string;
   seasonId: string;
   matchdayIds: string[];
-  /** Team-IDs je Liga — je LEAGUE_SIZE (16) Eintraege erwartet, siehe getLeagueTeamIds(). */
+  /** Team-IDs je Liga — je gleich viele Eintraege erwartet (16 bzw. 20), siehe getLeagueTeamIds(). */
   leagueTeamIds: Record<LeagueTier, string[]>;
 };
 
@@ -137,9 +137,11 @@ export function buildSeasonFixtureSchedule(input: BuildSeasonFixtureScheduleInpu
   const warnings: string[] = [];
   const fixtures: Fixture[] = [];
 
+  const erwarteteLigaGroesse = ligaGroesseAusAnzahl(Math.max(...LEAGUE_TIERS.map((t) => input.leagueTeamIds[t]?.length ?? 0)));
   for (const tier of LEAGUE_TIERS) {
     const teamIds = input.leagueTeamIds[tier] ?? [];
-    if (teamIds.length !== LEAGUE_SIZE) {
+    // Beide Ligen gleich gross (16 + 16 im bisherigen Spiel, 20 + 20 im Liga-Format 40).
+    if (teamIds.length !== erwarteteLigaGroesse) {
       warnings.push(`fixture_schedule_league_size_mismatch:${tier}:${teamIds.length}`);
     }
     if (teamIds.length < 2) {

@@ -7,6 +7,7 @@
  * Neue Disziplin: einen Eintrag in DISZIPLINEN, dessen Motor dieselbe Spur schreibt (docs/regeln/sicht-waechter.md).
  */
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -93,6 +94,13 @@ describe("Sicht-Waechter, Selbsttest: gute Spur gruen, kaputte Spur rot", () => 
       const s60v = winkel(60); s60v.blickStufen = 4; expect(pruefeBlick(s60v)).toEqual([]);
       const s75v = winkel(75); s75v.blickStufen = 4; expect(pruefeBlick(s75v).length).toBeGreaterThan(0);
     });
+    it("gemischte Spuren: eine Vier-Richtungs-Figur darf bis blickVierRichtungenGrad daneben liegen, eine Acht-Richtungs-Figur nicht", () => {
+      const winkel = (grad: number, blick: number, gemischt: boolean) => { const s = kopie(gute()); s.blickStufen = 8; s.blickGemischt = gemischt; const r = (grad * Math.PI) / 180; s.bilder.forEach((b, i) => b.laeufer.forEach((l) => { if (l.id === 1) { l.wx = 0.1 * i * Math.cos(r); l.wy = 0.1 * i * Math.sin(r); l.blick = blick; } })); return s; };
+      expect(pruefeBlick(winkel(70, 3, true))).toEqual([]);
+      expect(pruefeBlick(winkel(70, 3, false)).length).toBeGreaterThan(0);
+      expect(pruefeBlick(winkel(70, 10, true)).length).toBeGreaterThan(0);
+      expect(pruefeBlick(winkel(95, 3, true)).length).toBeGreaterThan(0);
+    });
     it("wer steht, wer gesperrt ist oder nicht gezeichnet wird, wird nicht beurteilt", () => {
       const s = kopie(gute()); alleLaeufer(s, 0, 99, (l) => { if (l.id === 1) l.blick = 0; });
       const stehend = kopie(s); stehend.bilder.forEach((b) => b.laeufer.forEach((l) => { l.wx = 0; l.wy = 0; })); expect(pruefeBlick(stehend)).toEqual([]);
@@ -113,6 +121,12 @@ describe("Sicht-Waechter, Selbsttest: gute Spur gruen, kaputte Spur rot", () => 
       const s = kopie(gute()); alleLaeufer(s, 0.9, 99, (l) => { if (l.id === 1) l.y = 40; });
       expect(pruefeKamera(s)).toHaveLength(1);
     });
+    it("kameraAbS verschiebt den Beginn der Pflicht (Regie meldet verzoegert): davor darf es fehlen, danach nicht", () => {
+      const s = kopie(gute()); s.ereignisse[0].kameraAbS = 0.2; alleLaeufer(s, 1.0, 1.0 + 0.15, (l) => { if (l.id === 2) l.x = 3000; });
+      expect(pruefeKamera(s)).toEqual([]);
+      const spaet = kopie(gute()); spaet.ereignisse[0].kameraAbS = 0.2; alleLaeufer(spaet, 1.2, 99, (l) => { if (l.id === 2) l.x = 3000; });
+      expect(pruefeKamera(spaet)).toHaveLength(1);
+    });
     it("nach dem Ereignis darf die Kamera weg sein, und ein Sprung in der Schonfrist ist erlaubt", () => {
       const s = kopie(gute()); alleLaeufer(s, 3.0, 99, (l) => { l.x = 3000; });
       expect(pruefeKamera(s)).toEqual([]);
@@ -132,6 +146,10 @@ describe("Sicht-Waechter, Selbsttest: gute Spur gruen, kaputte Spur rot", () => 
       for (const art of ["raus", "sturz"]) { const s = kopie(gute()); alleLaeufer(s, 0.5, 1.5, (l) => { if (l.id === 1) { l.dd = 1.0; l.sperre = art; } }); expect(pruefeWeg(s), art).toEqual([]); }
       const s = kopie(gute()); alleLaeufer(s, 0.5, 1.5, (l) => { if (l.id === 1) { l.dd = 1.0; l.sperre = "platz"; } });
       expect(pruefeWeg(s)).toHaveLength(1);
+    });
+    it("Sperre gang (Wartende und Anlaufende gehen frei, Abgeloeste gehen zur Bank) ist erlaubt", () => {
+      const s = kopie(gute()); alleLaeufer(s, 0.5, 1.5, (l) => { if (l.id === 1) { l.dd = 1.0; l.sperre = "gang"; } });
+      expect(pruefeWeg(s)).toEqual([]);
     });
     it("eine Welt ohne gezeichneten Weg wird nicht beurteilt, und ein Laeufer am Ende der Spur wird noch gemeldet", () => {
       const s = kopie(gute()); s.gemalt = false; alleLaeufer(s, 0, 99, (l) => { l.dd = 5; }); expect(pruefeWeg(s)).toEqual([]);
@@ -161,6 +179,33 @@ DISZIPLINEN.push({
     { id: "neu", titel: "Spielregel (bahnKontakt neu), 8 Saaten", spuren: zfSpuren("neu", SAATEN), pruefungen: ["naehe", "blick", "kamera", "weg"], mindestEreignisse: 8 },
     { id: "qa", titel: "Aufnahme-Hebel (bahnKontakt qa), 2 Saaten", spuren: zfSpuren("qa", SAATEN_QA), pruefungen: ["naehe"] },
   ],
+});
+
+// GROSSE STAFFEL (Anschluss B1, 18.12.): ein ganzes Liga-Rennen (16 Teams, k=6) im Node-Motor mit der Regie-Kamera der Arena-Leinwand (1240 x 470, Zoomfaktor 1,5,
+// Rangturm links; arena-engine/84-03 sgzSichtLauf). Geprueft: Uebergabe-Naehe (hoechstens 1,4 m), Kontakt-Naehe (Ellbogen, Verhaken, Abprall), Blickrichtung in Laufrichtung,
+// gefilmte Figuren im Bild, Fuesse auf dem Weg. Die Kader sind die der Kaderfamilie des Live-Stands (wie tests/staffel-gross-regie.test.ts).
+const STAFFEL_SAATEN = [11, 12, 13];
+const SG_SPUREN = new Map<number, SichtSpur>();
+function staffelTeams16(): unknown[][] {
+  const familie = JSON.parse(readFileSync(path.resolve(process.cwd(), "data/generated/kaderfamilie-live-save.json"), "utf8"));
+  const m = new Map<string, unknown[]>();
+  for (const v of familie.varianten) { if (!m.has(v.heimName)) m.set(v.heimName, v.heim); if (!m.has(v.gastName)) m.set(v.gastName, v.gast); }
+  const basis = [...m.values()] as Array<Array<Record<string, unknown>>>;
+  const aus: unknown[][] = [];
+  for (let i = 0; i < 16; i++) {
+    const b = basis[i % basis.length]!;
+    const suf = i >= basis.length ? " " + "I".repeat(Math.floor(i / basis.length)) : "";
+    aus.push(b.map((p) => ({ ...p, n: `${p.n}${suf}`, id: `${p.id}${suf}` })).slice(0, 6));
+  }
+  return aus;
+}
+const sgSpuren = (saaten: number[]) => () => saaten.map((saat) => {
+  if (!SG_SPUREN.has(saat)) SG_SPUREN.set(saat, ZF.seite!.staffelSpur({ teams: staffelTeams16(), saat, k: 6, spurDt: 0.05 }));
+  return SG_SPUREN.get(saat)!;
+});
+DISZIPLINEN.push({
+  id: "staffel-gross", titel: "Grosse Staffel (16 Teams, Kamera der Arena)",
+  laeufe: [{ id: "liga", titel: "Liga-Rennen, 3 Saaten", spuren: sgSpuren(STAFFEL_SAATEN), pruefungen: ["naehe", "blick", "kamera", "weg"], mindestEreignisse: 100 }],
 });
 
 function bewerte(schluessel: string, befunde: Befund[]) {

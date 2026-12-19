@@ -68,16 +68,16 @@ describe("Grosse Staffel, Motor (Scheibe 1)", () => {
     expect(r.len).toBeGreaterThan(100);
   }, 60_000);
 
-  it("Leiter nur als Tabelle je Teamzahl: fuer jede andere Teamzahl als 16 null, nichts erfunden", async () => {
+  it("Leiter nur als Tabelle je Teamzahl: fuer jede andere Teamzahl als 16 und 20 null, nichts erfunden", async () => {
     const r = (await seite.evaluate(() => {
       const A = (window as unknown as { __arena: { staffelGross: Haken } }).__arena.staffelGross;
       const aus: Record<string, unknown> = {};
-      for (const n of [2, 4, 8, 15, 17, 20]) aus[n] = { p: Array.from({ length: n }, (_, i) => A.punkte(i + 1, n)), b: Array.from({ length: n }, (_, i) => A.bilanz(i + 1, n)) };
+      for (const n of [2, 4, 8, 15, 17]) aus[n] = { p: Array.from({ length: n }, (_, i) => A.punkte(i + 1, n)), b: Array.from({ length: n }, (_, i) => A.bilanz(i + 1, n)) };
       aus.ohneN = A.punkte(1);
       aus.ausserhalb = [A.punkte(0, 16), A.punkte(17, 16), A.bilanz(17, 16)];
       return aus;
     })) as Record<string, { p: unknown[]; b: unknown[] } | unknown[] | null>;
-    for (const n of [2, 4, 8, 15, 17, 20]) {
+    for (const n of [2, 4, 8, 15, 17]) {
       const e = r[n] as { p: unknown[]; b: unknown[] };
       expect(e.p.every((x) => x === null)).toBe(true);
       expect(e.b.every((x) => x === null)).toBe(true);
@@ -151,7 +151,7 @@ describe("Grosse Staffel, Motor (Scheibe 1)", () => {
 
   // Teamzahl frei: jede Zahl von 2 bis 20 laeuft, alle kommen ins Ziel, Plaetze lueckenlos, gleiche Saat gleiches Ergebnis; Punkte nur bei 16
   for (const n of [2, 4, 8, 16, 20]) {
-    it(`N=${n}: alle kommen ins Ziel, Plaetze 1 bis ${n} lueckenlos, Siegerzeit plausibel, ${n === 16 ? "Punkte 36,5" : "Punkte und Bilanz null"}, gleiche Saat gleiches Ergebnis`, async () => {
+    it(`N=${n}: alle kommen ins Ziel, Plaetze 1 bis ${n} lueckenlos, Siegerzeit plausibel, ${n === 16 ? "Punkte 36,5" : n === 20 ? "Punkte 45,5, Bilanz 3P-2P-U-N" : "Punkte und Bilanz null"}, gleiche Saat gleiches Ergebnis`, async () => {
       const r = await lauf(6, 11, n);
       expect(r.teams).toHaveLength(n);
       expect(r.teams.map((t) => t.platz).sort((x, y) => x - y)).toEqual(Array.from({ length: n }, (_, i) => i + 1));
@@ -162,6 +162,15 @@ describe("Grosse Staffel, Motor (Scheibe 1)", () => {
       if (n === 16) {
         expect(r.teams.reduce((a, t) => a + (t.ligaPunkte ?? 0), 0)).toBeCloseTo(36.5, 6);
         expect(r.teams.every((t) => t.bilanz !== null)).toBe(true);
+      } else if (n === 20) {
+        // Leiter 20 (Chris 18.12., arena-engine/84-02): Summe 45,5; Bilanz 8 x 3P, 4 x 2P, 4 x U, 4 x N.
+        expect(r.teams.reduce((a, t) => a + (t.ligaPunkte ?? 0), 0)).toBeCloseTo(45.5, 6);
+        expect(r.teams.every((t) => t.bilanz !== null)).toBe(true);
+        const bilanz = r.teams.map((t) => t.bilanz);
+        expect(bilanz.filter((b) => b === "3P")).toHaveLength(8);
+        expect(bilanz.filter((b) => b === "2P")).toHaveLength(4);
+        expect(bilanz.filter((b) => b === "U")).toHaveLength(4);
+        expect(bilanz.filter((b) => b === "N")).toHaveLength(4);
       } else {
         expect(r.teams.every((t) => t.ligaPunkte === null && t.bilanz === null)).toBe(true);
       }

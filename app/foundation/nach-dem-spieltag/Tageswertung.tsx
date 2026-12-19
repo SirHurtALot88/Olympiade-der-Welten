@@ -12,6 +12,7 @@ import { BcMarke, BcPanel, BcTable, type BcTableColumn } from "@/components/foun
 import { deltaKlasse, formatDelta } from "@/components/foundation/broadcast/Delta";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { MatchdaySummary, MatchdaySummaryTeamRow } from "@/lib/foundation/matchday-summary";
+import { formatPunkte } from "@/lib/standings/punkte-format";
 
 type SortKey = "rang" | "team" | "punkte" | "d1" | "d2" | "saisonrang" | "kumuliert" | "verletzt";
 
@@ -81,7 +82,7 @@ export default function Tageswertung({ summary, eigenesTeamId }: { summary: Matc
         );
       },
     },
-    { key: "punkte", kopf: `Punkte${pfeil("punkte")}`, breite: "clamp(76px, 4.6vw, 120px)", rechts: true, ...kopf("punkte"), render: (z) => <b className="bc-t">{zahl(z.matchdayPoints)}</b> },
+    { key: "punkte", kopf: `Punkte${pfeil("punkte")}`, breite: "clamp(76px, 4.6vw, 120px)", rechts: true, ...kopf("punkte"), render: (z) => <b className="bc-t">{formatPunkte(z.matchdayPoints)}</b> },
     { key: "d1", kopf: `${d1}${pfeil("d1")}`, breite: "clamp(84px, 5.4vw, 140px)", rechts: true, ...kopf("d1"), render: (z) => <span className="bc-t">{zahl(z.d1Score)}</span> },
     { key: "d2", kopf: `${d2}${pfeil("d2")}`, breite: "clamp(84px, 5.4vw, 140px)", rechts: true, ...kopf("d2"), render: (z) => <span className="bc-t">{zahl(z.d2Score)}</span> },
     {
@@ -100,7 +101,7 @@ export default function Tageswertung({ summary, eigenesTeamId }: { summary: Matc
           </span>
         ),
     },
-    { key: "kumuliert", kopf: `Saison-Pkt.${pfeil("kumuliert")}`, breite: "clamp(86px, 5.4vw, 140px)", rechts: true, ...kopf("kumuliert"), render: (z) => <span className="bc-t">{zahl(z.cumulativePoints)}</span> },
+    { key: "kumuliert", kopf: `Saison-Pkt.${pfeil("kumuliert")}`, breite: "clamp(86px, 5.4vw, 140px)", rechts: true, ...kopf("kumuliert"), render: (z) => <span className="bc-t">{formatPunkte(z.cumulativePoints)}</span> },
     {
       key: "verletzt",
       kopf: `Verletzt${pfeil("verletzt")}`,

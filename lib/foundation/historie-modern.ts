@@ -13,7 +13,7 @@
  */
 import type { FoundationSeasonHistoryEntry, FoundationSeasonHistoryTeamEntry } from "@/lib/persistence/foundation-season-history-projection";
 import { getLeagueLevel, toLeagueSpanningPosition } from "@/lib/season/league-history";
-import { LEAGUE_SIZE, RELEGATION_COUNT } from "@/lib/season/league-split";
+import { LEAGUE_SIZE, ligaGroesseAusAnzahl, RELEGATION_COUNT } from "@/lib/season/league-split";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
 import { saisonNummer } from "@/lib/foundation/transfer-window-zuordnung";
 
@@ -45,8 +45,10 @@ export type HistorieTeamSaison = {
   meisterLiga2: boolean;
   aufstieg: boolean;
   abstieg: boolean;
-  /** Platz ueber beide Ligen (Liga 2 ab 17). */
+  /** Platz ueber beide Ligen (Liga 2 ab Ligagroesse + 1). */
   position: number | null;
+  /** Teams je Liga in DIESER Saison (16 im bisherigen Spiel, 20 im Liga-Format 40). */
+  ligaGroesse: number;
 };
 
 export type HistorieLiga = { liga: number | null; zeilen: HistorieTeamSaison[] };
@@ -83,9 +85,9 @@ function gehaltAusEintrag(team: FoundationSeasonHistoryTeamEntry): number | null
 }
 
 /** Ist Platz `rank` in `liga` ein Aufstiegs-/Abstiegsplatz nach der Tabellenregel? */
-export function tabellenRegel(liga: number | null, rank: number | null): { aufstieg: boolean; abstieg: boolean } {
+export function tabellenRegel(liga: number | null, rank: number | null, ligaGroesse: number = LEAGUE_SIZE): { aufstieg: boolean; abstieg: boolean } {
   if (liga == null || rank == null) return { aufstieg: false, abstieg: false };
-  if (liga === 1) return { aufstieg: false, abstieg: rank > LEAGUE_SIZE - RELEGATION_COUNT };
+  if (liga === 1) return { aufstieg: false, abstieg: rank > ligaGroesse - RELEGATION_COUNT };
   return { aufstieg: rank <= RELEGATION_COUNT, abstieg: false };
 }
 
@@ -99,11 +101,13 @@ export function baueHistorieSaisons(historie: readonly FoundationSeasonHistoryEn
   }
 
   return sortiert.map((eintrag, index) => {
+    // Teams je Liga dieser Saison aus den Eintraegen (Liga-Format 40: 20), nie als feste Zahl.
+    const ligaGroesse = ligaGroesseAusAnzahl(eintrag.teams.filter((team) => getLeagueLevel(team.leagueTier) === 1).length);
     const folge = sortiert[index + 1] ?? null;
     const zeilen: HistorieTeamSaison[] = eintrag.teams.map((team) => {
       const liga = getLeagueLevel(team.leagueTier);
       const rank = zahl(team.rank);
-      const regel = tabellenRegel(liga, rank);
+      const regel = tabellenRegel(liga, rank, ligaGroesse);
       const ligaFolge = folge ? (ligaNachSaisonUndTeam.get(`${folge.seasonId}|${team.teamId}`) ?? null) : null;
       let aufstieg = regel.aufstieg;
       let abstieg = regel.abstieg;
@@ -137,7 +141,8 @@ export function baueHistorieSaisons(historie: readonly FoundationSeasonHistoryEn
         meisterLiga2: rank === 1 && liga === 2,
         aufstieg,
         abstieg,
-        position: toLeagueSpanningPosition(rank, team.leagueTier ?? null),
+        position: toLeagueSpanningPosition(rank, team.leagueTier ?? null, ligaGroesse),
+        ligaGroesse,
       };
     });
 

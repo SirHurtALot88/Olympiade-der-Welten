@@ -20,7 +20,16 @@ import { cardmarketDirektPfad } from "../market/cardmarketDirekt";
 import { rarityFromTitle } from "../market/rarity";
 
 /** Was die Zeilen aus dem Sortiment brauchen. */
-export type HeuteRow = Pick<SortimentRow, "articleId" | "nameRaw" | "codeName" | "setCode" | "rarity" | "active" | "hidden" | "stock" | "listingVk" | "currentEk" | "ek" | "perMonth" | "stockMonthsCover" | "lifecycle" | "market" | "cmPfad" | "sortiment" | "lastSoldAt" | "windows" | "listedDays">;
+export type HeuteRow = Pick<SortimentRow, "articleId" | "nameRaw" | "codeName" | "setCode" | "rarity" | "active" | "hidden" | "ebayEndedAt" | "delistMarkedAt" | "ebayActive" | "stock" | "listingVk" | "currentEk" | "ek" | "perMonth" | "stockMonthsCover" | "lifecycle" | "market" | "cmPfad" | "sortiment" | "lastSoldAt" | "windows" | "listedDays">;
+
+/**
+ * Gehört der Artikel in die Liste „Marktwert bewegt“? Nicht, wenn er ausgeblendet, zum Auslisten vorgemerkt oder bei eBay beendet bzw. nicht mehr aktiv ist
+ * (Chris 19.12.2026). Nur ausgefiltert, nichts gelöscht; unbekannte Artikel (nicht im Sortiment) und „eBay-Status unbekannt“ bleiben drin.
+ */
+export function inHeuteListe(row: Pick<HeuteRow, "hidden" | "ebayEndedAt" | "delistMarkedAt" | "ebayActive"> | undefined): boolean {
+  if (!row) return true;
+  return !row.hidden && !row.ebayEndedAt && !row.delistMarkedAt && row.ebayActive !== false;
+}
 
 export interface ZeilenKontext {
   rows: ReadonlyMap<string, HeuteRow>;
@@ -146,7 +155,13 @@ export async function loadHeuteMarkt(prisma: PrismaClient, now: Date, done?: Don
   // Derselbe Marktwert wie im Sortiment/Drawer: letzter EK, Ø EK (doppelt) und Zustandsfaktor gehen mit ein.
   // Abgehakt bzw. VK gesetzt = gecheckt: ab diesem Tag zählt die Änderung neu (Chris 09.12.: „dismissen, damit sie nicht ewig stehen bleiben“).
   const gecheckt = new Map(Object.entries(done ?? {}).filter(([k, d]) => k.startsWith("markt:") && d.kind === "markt").map(([k, d]) => [k.slice("markt:".length), d.day] as const));
-  const { tage: verlauf, kurven, gesammelt } = await loadMwVerlaufDaten(prisma, now, MW_SAMMEL_TAGE, ekAngaben(sortiment.rows), gecheckt);
+  const { tage: verlaufAlle, kurven, gesammelt: gesammeltAlle } = await loadMwVerlaufDaten(prisma, now, MW_SAMMEL_TAGE, ekAngaben(sortiment.rows), gecheckt);
+  const sichtbar = (a: { articleId: string }) => inHeuteListe(rows.get(a.articleId));
+  const gesammelt = gesammeltAlle.filter(sichtbar);
+  const verlauf = verlaufAlle.map((t) => {
+    const l = t.aenderungen.filter(sichtbar);
+    return { ...t, aenderungen: l, hoch: l.filter((x) => x.pct > 0).length, runter: l.filter((x) => x.pct < 0).length };
+  });
   const renner = rennerFuerSeite(rennerAlle, now.getTime());
   // Jüngster Einkauf je Artikel der Liste (Chris 09.12.: „sehe keinen letzten EK“, wenn der Billbee-EK fehlt).
   const ids = [...new Set([...gesammelt.map((g) => g.articleId), ...verlauf.flatMap((t) => t.aenderungen.map((x) => x.articleId))])];

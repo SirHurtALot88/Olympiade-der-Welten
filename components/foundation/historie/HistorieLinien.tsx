@@ -21,6 +21,7 @@ export default function HistorieLinien({
   hoehe = 600,
   saisonLabels,
   laeuftLetzte = false,
+  ligaGroesse = LEAGUE_SIZE,
 }: {
   serien: readonly HistorieLinienSerie[];
   platz?: boolean;
@@ -28,6 +29,8 @@ export default function HistorieLinien({
   hoehe?: number;
   saisonLabels: readonly string[];
   laeuftLetzte?: boolean;
+  /** Teams je Liga (16 im bisherigen Spiel, 20 im Liga-Format 40). */
+  ligaGroesse?: number;
 }) {
   const n = saisonLabels.length;
   if (n === 0 || serien.length === 0) return null;
@@ -46,7 +49,7 @@ export default function HistorieLinien({
     }
   }
   if (!Number.isFinite(mn)) return null;
-  const gesamt = LEAGUE_SIZE * 2;
+  const gesamt = ligaGroesse * 2;
   if (platz) {
     mn = 1;
     mx = gesamt;
@@ -61,12 +64,12 @@ export default function HistorieLinien({
     if (!platz) anteil = 1 - anteil;
     return oben + anteil * (hoehe - oben - unten);
   };
-  const trenner = (Y(LEAGUE_SIZE) + Y(LEAGUE_SIZE + 1)) / 2;
+  const trenner = (Y(ligaGroesse) + Y(ligaGroesse + 1)) / 2;
   const achse: Array<[number, string, string]> = [
     [1, "Liga 1 · 1.", "#f0c35a"],
-    [LEAGUE_SIZE, `${LEAGUE_SIZE}.`, ""],
-    [LEAGUE_SIZE + 1, "Liga 2 · 1.", "#45B0C9"],
-    [gesamt, `${LEAGUE_SIZE}.`, ""],
+    [ligaGroesse, `${ligaGroesse}.`, ""],
+    [ligaGroesse + 1, "Liga 2 · 1.", "#45B0C9"],
+    [gesamt, `${ligaGroesse}.`, ""],
   ];
   return (
     <svg viewBox={`0 0 ${breite} ${hoehe}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label="Verlauf über die Saisons">
@@ -79,7 +82,7 @@ export default function HistorieLinien({
             <text
               key={wert}
               x={links - 6}
-              y={Y(wert) + (wert === LEAGUE_SIZE ? 1 : wert === LEAGUE_SIZE + 1 ? 9 : 4)}
+              y={Y(wert) + (wert === ligaGroesse ? 1 : wert === ligaGroesse + 1 ? 9 : 4)}
               textAnchor="end"
               style={farbe ? { fill: farbe, fontWeight: 700 } : undefined}
             >
@@ -136,7 +139,7 @@ export default function HistorieLinien({
                   />
                   {serie.dick ? (
                     <text x={X(i)} y={Y(wert) - 9} textAnchor="middle" style={{ fill: "#fff", fontWeight: 700, fontSize: 13 }}>
-                      {platz ? `${wert > LEAGUE_SIZE ? wert - LEAGUE_SIZE : wert}.` : Math.round(wert).toLocaleString("de-DE")}
+                      {platz ? `${wert > ligaGroesse ? wert - ligaGroesse : wert}.` : Math.round(wert).toLocaleString("de-DE")}
                     </text>
                   ) : null}
                 </g>

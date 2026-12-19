@@ -26,3 +26,10 @@ Läuft in der App unter **`/kartenschmiede`** (hinter demselben Login wie das Sp
 in `kartenschmiede/` neben der SQLite, auf Hetzner also im Volume `oly-data`.
 
 Eigenständige Datei ohne Server: `npx tsx scripts/kartenschmiede-eigenstaendig.ts kartenschmiede.html`
+
+## Server-Technik (Stand 18.12.)
+
+- **Maps** kommen im Server-Betrieb nicht mehr in der Seite, sondern erst beim Öffnen des Reiters „Spielen“ über `GET /api/kartenschmiede/maps` (ETag). Die eigenständige Datei bettet sie weiter ein.
+- **Seite und Maps** antworten mit ETag, ohne Änderung kommt 304.
+- **Überschreibschutz:** `PUT` auf Karten, Gruppen, Szenarien und Spielstände nimmt optional `basis` (den Zeitstempel vom Laden). Weicht er ab, antwortet der Server 409 mit `von` und `um`, nichts wird überschrieben. Karten und Gruppen zeigen dazu eine Wahl im Browser.
+- **Papierkorb:** Löschen verschiebt nach `<art>/_papierkorb/<id>.<zeit>.json`; Wiederherstellen = Datei zurückkopieren.

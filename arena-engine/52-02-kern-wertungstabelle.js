@@ -201,7 +201,7 @@
       for(const [i,id] of [[0,"tnameL"],[1,"tnameR"]]){
         const tn=document.getElementById(id);
         const name=tn&&tn.firstChild&&tn.firstChild.nodeType===3?String(tn.firstChild.nodeValue||"").trim():"";
-        const soll=name||(i===0?"Eigenes Team":"Gegner");
+        const soll=sgzAnschlussAktiv()?sgzKaderName(i):(name||(i===0?"Eigenes Team":"Gegner"));   // Staffel „Gross“: links das eigene Team, rechts der Fuehrende
         if(wlabels[i].textContent!==soll)wlabels[i].textContent=soll;
       }
     }
@@ -209,7 +209,7 @@
       const tb=document.createDocumentFragment();   // neu aufbauen, dann mit dem Bestehenden abgleichen (domAbgleichen)
       // POD (sichtbares Vier-Team-Rennen der Bahn): links Team 0/2, rechts Team 1/3, Name in Teamfarbe.
       const podBahn=istBahn(disc)&&bahnPodAnzeigeAktiv();
-      for(const z of zeilen.filter(z=>podBahn?z.side%2===seite:z.side===seite).sort(w.sortierung)){
+      for(const z of zeilen.filter(z=>podBahn?(sgzAnschlussAktiv()?sgzKaderSeite(z.side,seite):z.side%2===seite):z.side===seite).sort(w.sortierung)){
         const tr=el("tr",(seite===0?"eigen":"gegner")+(z.raus?" raus":""));
         const nameTd=el("td",null,z.n.length>10?z.n.slice(0,9)+"…":z.n);
         if(podBahn)nameTd.style.color=bahnSeitenFarbe(z.side);

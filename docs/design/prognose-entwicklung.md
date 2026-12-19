@@ -28,6 +28,8 @@ Je Spieler sind Training, positive Leistung und Abbau aus der Messung fest (glei
 - **Abbild-Modus ist grob.** Hochrechnung aus wenigen Spieltagen; liefen sie teils unter einer anderen Regel (Umstempeln mitten in der Saison), stimmt die Eichung nicht. Chris' Abbild mit menschlichem, hart trainiertem Team liegt außerdem über der KI-Liga.
 - **Eingabedatei fehlt im Repo.** Messdateien liegen nicht im Repo; wer rechnen will, braucht einen Lauf von `miss-entwicklung.ts` (einmal, ca. 12 Minuten, nur nach Chris' Ja) und kann danach beliebig viele Regeln rechnen.
 
-## Wirtschaft (nur vorgemerkt)
+## Wirtschaft
+
+**Gebaut am 19.12.:** das schnelle Wirtschafts-Modell `scripts/wirtschafts-modell/` (Plan und Stand: `docs/design/wirtschafts-modell-19-12.md`). Der folgende Absatz ist der ursprüngliche Vermerk.
 
 Dieselbe Idee passt auf Einnahmen und Ausgaben je Team: Ein Messlauf liefert je Team und Saison die Posten (Sponsor, Marketing, Arena, Medaillen, Gehälter, Bauten), das Modell tauscht eine Regel (z. B. Ligafaktor, Arena 0,6, Marketing 0,8) und rechnet GuV je Team neu. Noch nicht gebaut, weil (1) noch kein Messlauf mit Posten je Team im Format vorliegt (`scripts/miss-*` für Wirtschaft sichten) und (2) der Ligafaktor von den anderen Posten zurückwirkt (Zielwert GuV ≈ 0 bei Faktor 1). Nächster Schritt wäre ein eigener kleiner Auftrag `scripts/prognose-wirtschaft.ts` nach demselben Zuschnitt (Modell-Datei, CLI, Test, Doku-Abschnitt).

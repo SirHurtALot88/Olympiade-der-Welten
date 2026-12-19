@@ -268,9 +268,11 @@ export type DisciplineTeamResolvePreview = {
    */
   miniDmPod?: {
     podId: string;
-    platz: 1 | 2 | 3 | 4;
-    teamIds: readonly [string, string, string, string];
+    platz: number;
+    teamIds: readonly string[];
     wert: number;
+    /** STAFFEL „GROSS“ (18.12.): Eintrag der Bilanzspalte nach Vierteln, s. `DisciplineResultRecord.miniDmPod.bilanz`. Nur an Pods mit 16 Teams. */
+    bilanz?: "3P" | "2P" | "U" | "N";
     quelle?: "pps" | "ffa" | "bahn";
     rundenPunkteSumme?: number;
     teilnahme?: readonly boolean[];

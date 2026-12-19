@@ -216,7 +216,7 @@ function VertragAnsicht({
               <p>
                 {v.vertragsartLabel} · Laufzeit {v.laufzeit} {v.laufzeit === 1 ? "Saison" : "Saisons"} · Jahr {v.jahr}
                 <br />
-                Erwartungsrang <b className="bc-t">{erwText}</b> von 16 · {v.passung.text}
+                Erwartungsrang <b className="bc-t">{erwText}</b> von {u.liga_vergleich.length || 16} · {v.passung.text}
               </p>
             </div>
           </div>
@@ -626,7 +626,7 @@ function AngeboteAnsicht({
             ))}
           </div>
           <p className="leise" style={{ margin: 0, fontSize: "0.9em" }}>
-            Kaderrang = Stärke deines Kaders in dieser Farbe unter allen 32 Teams (danach wählt auch die KI). Geld gibt es nur in den zwei unterschriebenen Farben, verteilt nach den Farb-Punkten der Saison unter allen Teams mit dieser Farbe.
+            Kaderrang = Stärke deines Kaders in dieser Farbe unter allen Teams (danach wählt auch die KI). Geld gibt es nur in den zwei unterschriebenen Farben, verteilt nach den Farb-Punkten der Saison unter allen Teams mit dieser Farbe.
           </p>
           <div className="so-kopfzeile">Ziel gegen die eigene Ausgangslage</div>
           <p style={{ margin: 0, fontSize: "0.95em", color: "var(--bc-creme)" }}>

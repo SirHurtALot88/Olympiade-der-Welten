@@ -5,8 +5,10 @@ import { createRequire } from "node:module";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { baueKartenschmiedeSeite } from "@/lib/kartenschmiede/seite";
+import { baueKartenschmiedeSeite, ladeSpielmodusMaps } from "@/lib/kartenschmiede/seite";
 import {
+  KonfliktFehler,
+  eintragStand,
   istGueltigeKartenId,
   ladeEintrag,
   ladeFaehigkeiten,
@@ -397,6 +399,42 @@ describe("Kartenschmiede – Seite und Kartenspeicher", () => {
     expect(listeGruppen("gemeinsam")).toMatchObject([{ id: "gruppe-1234abcd", name: "Die Vier", mitglieder: 2, gespeichertVon: "Franky" }]);
     expect(listeKarten("gemeinsam")).toEqual([]);
     expect(ladeEintrag("gemeinsam", "gruppen", "gruppe-1234abcd")).toMatchObject({ name: "Die Vier" });
+  });
+
+  it("verweigert das Überschreiben, wenn jemand anders dazwischen gespeichert hat", () => {
+    const id = "gruppe-konflikt1";
+    const v1 = speichereEintrag("gemeinsam", "gruppen", id, { name: "Die Vier", mitglieder: [] }, null, "Chris");
+    expect(eintragStand("gemeinsam", "gruppen", id)).toBe(v1);
+    // Franky speichert auf Basis von v1 und gewinnt
+    const v2 = speichereEintrag("gemeinsam", "gruppen", id, { name: "Die Fünf", mitglieder: [] }, null, "Franky", v1);
+    expect(v2).not.toBe("");
+    // Chris hat noch v1 und wird abgewiesen, ohne dass etwas überschrieben wird
+    let fehler: unknown = null;
+    try { speichereEintrag("gemeinsam", "gruppen", id, { name: "Chris' Fassung", mitglieder: [] }, null, "Chris", v1); } catch (e) { fehler = e; }
+    expect(fehler).toBeInstanceOf(KonfliktFehler);
+    expect((fehler as KonfliktFehler).von).toBe("Franky");
+    expect(ladeEintrag("gemeinsam", "gruppen", id)).toMatchObject({ name: "Die Fünf" });
+    // ohne Basis (neue Einträge, alte Clients) wird wie bisher geschrieben
+    speichereEintrag("gemeinsam", "gruppen", id, { name: "Erzwungen", mitglieder: [] }, null, "Chris");
+    expect(ladeEintrag("gemeinsam", "gruppen", id)).toMatchObject({ name: "Erzwungen" });
+  });
+
+  it("legt Gelöschtes in den Papierkorb statt es zu vernichten", () => {
+    const id = "karte-papier01";
+    speichereKarte("gemeinsam", id, { name: "Versehen", points: 10, tier: 1, role: "enemy" }, null, "Chris");
+    expect(loescheKarte("gemeinsam", id)).toBe(true);
+    expect(listeKarten("gemeinsam")).toEqual([]);
+    const korb = path.join(process.env.KARTENSCHMIEDE_DIR as string, "gemeinsam", "_papierkorb");
+    expect(fs.readdirSync(korb).filter(n => n.startsWith(`${id}.`))).toHaveLength(1);
+  });
+
+  it("liefert die Spielmodus-Maps nur über die API, nicht in der Server-Seite (die eigenständige Datei bettet sie ein)", () => {
+    const server = baueKartenschmiedeSeite("server");
+    expect(server.kopf + server.rumpf).toContain("window.SPIELMODUS_MAPS=[];window.SPIELMODUS_MAPS_API=true");
+    expect((server.kopf + server.rumpf).length).toBeLessThan(2_800_000);
+    const eigen = baueKartenschmiedeSeite("eigenstaendig");
+    expect(eigen.rumpf).toContain("window.SPIELMODUS_MAPS_API=false");
+    expect(ladeSpielmodusMaps()).toHaveLength(5);
   });
 
   it("prüft eigene Fähigkeiten beim Speichern und stört die Kartenliste nicht", () => {

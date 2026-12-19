@@ -370,20 +370,6 @@ export default function TeamModern(props: TeamModernProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reiterTab, spieler, sellMap, gameState.rosters]);
 
-  const ligaGroesse = useMemo(() => {
-    const liga = getLeagueOf(gameState, selectedTeam.teamId);
-    return ligaAktiv ? gameState.teams.filter((t) => getLeagueOf(gameState, t.teamId) === liga).length : gameState.teams.length;
-  }, [gameState, selectedTeam.teamId, ligaAktiv]);
-
-  const bewertungVon = useMemo(
-    () => (playerId: string) => ({
-      marktwert: props.playerRatingsById?.get(playerId)?.marketValue ?? null,
-      pps: props.playerRatingsById?.get(playerId)?.ppsSeason ?? null,
-      klasse: gameState.players.find((p) => p.id === playerId)?.className ?? null,
-    }),
-    [props.playerRatingsById, gameState.players],
-  );
-
   const ligaZeilen = useMemo(() => {
     if (reiterTab !== "liga") return [];
     // Der Sponsor-NAME ist oeffentlich (Entscheidung 6); Betraege nicht, sie stehen hier nirgends.
@@ -649,10 +635,19 @@ export default function TeamModern(props: TeamModernProps) {
         }
         aktiv={reiterTab}
         onReiter={(id) => props.onTab(id)}
+        kurz={{
+          roster: { wert: spieler.length, note: `Soll ${soll}` },
+          depth: { wert: kaderLage.verletzt, note: "verletzt" },
+          contracts: { wert: kaderLage.laufenAus, note: "laufen aus" },
+          transfer: { wert: "→", note: "Chronik" },
+          profile: { wert: meinLiga ? `${meinLiga.totalRank}.` : "—", note: ligaName ?? "Liga" },
+          kapitaen: eigenesTeam ? { wert: aktuellerKapitaen ? aktuellerKapitaen.playerName : "—", note: aktuellerKapitaen ? "gewählt" : "offen" } : { wert: "→", note: "ansehen" },
+          liga: { wert: meinAlle ? `${meinAlle.totalRank}.` : "—", note: `von ${rangAlle.size}` },
+        }}
         merken={props.onToggleTeamMerken ? { gemerkt: Boolean(props.teamGemerkt), name: selectedTeam.name, onToggle: props.onToggleTeamMerken } : null}
         kennzahlen={
           <div className="tsm-kpis" data-testid="team-kennzahlen">
-            <div title="Kaderstärke = Mittel der besten 6 je Disziplin, Rang in der eigenen Liga, klein gegen alle 32 Teams (Rang 1 ist der beste)">
+            <div title="Kaderstärke = Mittel der besten 6 je Disziplin, Rang in der eigenen Liga, klein gegen alle Teams (Rang 1 ist der beste)">
               <small>Kaderstärke</small>
               <strong className="bc-t">{meinLiga ? `${meinLiga.totalRank}.` : "—"}</strong>
               <span className="bc-t">
@@ -868,9 +863,7 @@ export default function TeamModern(props: TeamModernProps) {
           <TeamTransfers
             gameState={gameState}
             team={selectedTeam}
-            rangLiga={meinLiga}
-            ligaGroesse={ligaGroesse}
-            bewertung={bewertungVon}
+            marktwertVon={(id) => props.playerRatingsById?.get(id)?.marketValue ?? null}
             onOpenSpieler={(id) => void props.openPlayerDrawerById(id)}
             onOpenMarkt={props.onOpenMarkt}
             eigenesTeam={darfVerwalten}

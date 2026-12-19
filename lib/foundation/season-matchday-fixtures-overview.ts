@@ -141,7 +141,7 @@ export type SpieltagsDuellDisziplin = {
 export type SpieltagsMiniDmPodMitglied = {
   teamId: string;
   /** `null`, solange der Pod noch nicht gewertet ist. */
-  platz: 1 | 2 | 3 | 4 | null;
+  platz: number | null;
   /** 2-1-0-0 nach Platz (Chris 14.09.) -- `null`, solange ungewertet. */
   teamPoints: number | null;
   /** 0..10, N-Team-Normierung mit Ordnungsgarantie (`berechneErgebnisNormiertNTeam()`). */

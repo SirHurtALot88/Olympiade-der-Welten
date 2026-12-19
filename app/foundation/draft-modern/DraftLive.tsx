@@ -153,7 +153,7 @@ export function Kopfleiste({
         <b>{vorbei ? "Draft beendet" : rest ? "KI-Draft läuft aus" : `Runde ${a.runde} von ${a.regeln.maxRunden}`}</b>
         <small>{vorbei ? `${a.picks} Picks` : `Pick ${naechsterPickText(a)} · schwächstes Team zuerst`}</small>
       </div>
-      <div className="kette" data-testid="draft-kette">
+      <div className="kette" data-testid="draft-kette" style={{ ["--kette-n" as string]: Math.max(1, a.kette.length) }}>
         {a.kette.map((c) => {
           const t = teamZeile.get(c.teamId);
           const mensch = t?.art === "mensch";

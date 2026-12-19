@@ -108,11 +108,11 @@ describe("Marketing-Seite", () => {
 });
 
 describe("Marketing ist als Ansicht erreichbar", () => {
-  it("steht in der Ansichts-Liste, hat einen Navigationspunkt unter Team und wird vom Router mit dem aktiven Team gerendert", () => {
+  it("steht in der Ansichts-Liste, hat einen Navigationspunkt unter Verein und wird vom Router mit dem aktiven Team gerendert", () => {
     expect(FOUNDATION_VIEW_IDS).toContain("marketing");
     expect(normalizeFoundationViewParam("marketing")).toBe("marketing");
-    const team = FOUNDATION_NAV_GROUPS.find((g) => g.id === "team")!;
-    expect(team.items.some((i) => i.id === "marketing" && i.label === "Marketing")).toBe(true);
+    const verein = FOUNDATION_NAV_GROUPS.find((g) => g.id === "club")!;
+    expect(verein.items.some((i) => i.id === "marketing" && i.label === "Marketing")).toBe(true);
     const router = readFileSync("app/foundation/FoundationShellRouterBody.tsx", "utf8");
     expect(router).toContain('activeView === "marketing"');
     expect(router).toContain("<FoundationMarketingHost gameState={gameState} teamId={activeManagerTeamId} onAktion={marketingAktion} kannSchreiben={kannVerwaltenAktivesTeam} />");

@@ -1,4 +1,5 @@
 import { teamPunkteMitDreiPunkte } from "@/lib/resolve/drei-punkte";
+import { bilanzNachVierteln, istStaffelGrossGroesse } from "@/lib/standings/punkte-format";
 import { farbregelAusRegeln } from "@/lib/morale/form-moral-regeln";
 import { buildFormWirkungMap } from "@/lib/morale/form-moral-modifikator";
 import { hasResolveReadyModifierSources } from "@/lib/lineups/legacy-modifier-source-contract";
@@ -1022,8 +1023,9 @@ export function buildLegacyMatchdayResolvePreview(
     const niveauAusPps = niveauIstKonstantsumme || resolveNiveauReferenz("arena", disciplineId, legacyScorePlayerCountForThisDiscipline) == null;
     // DREI PUNKTE (13.12., lib/resolve/drei-punkte.ts): ein Sieg (bzw. Platz 1 im Pod) in einer Disziplin mit 5 oder 6 Slots bucht 3
     // statt 2; Remis, Niederlage und kleinere Disziplinen bleiben. Dieselbe Funktion `siegPunkteFuer` liest die Anzeige.
-    const dreiPunkteBuchung = (punkte: number) =>
-      teamPunkteMitDreiPunkte(base.gameState, base.matchdayId, legacyScorePlayerCountForThisDiscipline, punkte) ?? punkte;
+    // `podGroesse`: Staffel mit Leiter (Pod aus 16 Teams, 18.12.) wird NIE angehoben (`teamPunkteMitDreiPunkte`).
+    const dreiPunkteBuchung = (punkte: number, podGroesse?: number | null) =>
+      teamPunkteMitDreiPunkte(base.gameState, base.matchdayId, legacyScorePlayerCountForThisDiscipline, punkte, podGroesse) ?? punkte;
     const teamResultsRanked = rankWithinLeagueScope(
       teamResultsAfterPowers,
       (result) => result.score,
@@ -1123,7 +1125,7 @@ export function buildLegacyMatchdayResolvePreview(
         teamPoints: arenaOverride
           ? dreiPunkteBuchung(arenaOverride.teamPoints)
           : miniDmPod
-          ? dreiPunkteBuchung(miniDmPod.teamPoints)
+          ? dreiPunkteBuchung(miniDmPod.teamPoints, miniDmPod.teamIds.length)
           : ppsDuell
           ? dreiPunkteBuchung(ppsDuell.teamPoints)
           : battleOhneDuell
@@ -1203,6 +1205,8 @@ export function buildLegacyMatchdayResolvePreview(
                 platz: miniDmPod.platz,
                 teamIds: miniDmPod.teamIds,
                 wert: miniDmPod.wert,
+                // STAFFEL „GROSS“ (18.12.): Viertel-Eintrag der Bilanzspalte mitbuchen (nur Pod mit 16 oder 20 Teams; jeder andere Pod bleibt Zeichen fuer Zeichen gleich).
+                ...(istStaffelGrossGroesse(miniDmPod.teamIds.length) ? { bilanz: bilanzNachVierteln(miniDmPod.platz, miniDmPod.teamIds.length) ?? undefined } : {}),
                 // PR 4 (21.10.): nur gesetzt, wenn `berechneMiniDmFfaPodOverride()` sie wirklich
                 // befuellt hat (`quelle: "ffa"`) -- der bisherige PPS-Pod-Pfad laesst `miniDmPod.quelle`
                 // `undefined`, dieser Zweig bleibt dadurch inert (kein neuer Schluessel im Objekt,

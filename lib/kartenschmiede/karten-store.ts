@@ -165,23 +165,51 @@ export function ladeEintrag(sammlung: string, art: Art, id: string): Record<stri
   return daten.inhalt ?? daten.karte ?? null;
 }
 
-export function speichereEintrag(sammlung: string, art: Art, id: string, inhalt: unknown, vorschau: unknown, wer: string | null = null) {
+export class KonfliktFehler extends Error {
+  constructor(public readonly von: string | null, public readonly um: string) { super("konflikt"); }
+}
+
+/**
+ * `basis` = der Zeitstempel, den der Browser beim Laden bekam. Weicht er von der Datei ab, hat zwischendurch jemand anders
+ * gespeichert: dann wird nichts überschrieben (KonfliktFehler). Ohne `basis` (alte Clients, neue Einträge) wird wie bisher geschrieben.
+ */
+export function speichereEintrag(sammlung: string, art: Art, id: string, inhalt: unknown, vorschau: unknown, wer: string | null = null, basis: string | null = null): string {
   if (!inhalt || typeof inhalt !== "object" || Array.isArray(inhalt)) throw new Error("inhalt_fehlt");
   const pfad = dateiVon(sammlung, art, id);
+  if (basis && fs.existsSync(pfad)) {
+    try {
+      const alt = JSON.parse(fs.readFileSync(pfad, "utf8")) as Gespeichert;
+      if (alt.updatedAt && alt.updatedAt !== basis) throw new KonfliktFehler(alt.gespeichertVon ?? null, alt.updatedAt);
+    } catch (e) { if (e instanceof KonfliktFehler) throw e; }
+  }
+  // Streng aufsteigend, auch wenn zwei Speicherungen in dieselbe Millisekunde fallen (sonst erkennt der Konflikt-Check sie nicht)
+  let updatedAt = new Date().toISOString();
+  const vorher = eintragStand(sammlung, art, id);
+  if (vorher && updatedAt <= vorher) updatedAt = new Date(new Date(vorher).getTime() + 1).toISOString();
   const json = JSON.stringify({
     inhalt: { ...(inhalt as Record<string, unknown>), id },
     vorschau: vorschauOk(vorschau),
-    updatedAt: new Date().toISOString(),
+    updatedAt,
     gespeichertVon: wer,
   } satisfies Gespeichert);
   if (Buffer.byteLength(json) > (art === "gruppen" ? MAX_GRUPPE_BYTES : MAX_EINTRAG_BYTES)) throw new Error("zu_gross");
   schreibeAtomar(pfad, json);
+  return updatedAt;
+}
+
+export function eintragStand(sammlung: string, art: Art, id: string): string | null {
+  const pfad = dateiVon(sammlung, art, id);
+  if (!fs.existsSync(pfad)) return null;
+  try { return (JSON.parse(fs.readFileSync(pfad, "utf8")) as Gespeichert).updatedAt ?? null; } catch { return null; }
 }
 
 export function loescheEintrag(sammlung: string, art: Art, id: string): boolean {
   const pfad = dateiVon(sammlung, art, id);
   if (!fs.existsSync(pfad)) return false;
-  fs.unlinkSync(pfad);
+  // Papierkorb statt unlink: `_papierkorb/` neben den Einträgen (liesAlle überspringt es), Wiederherstellen = Datei zurückkopieren
+  const korb = path.join(path.dirname(pfad), "_papierkorb");
+  fs.mkdirSync(korb, { recursive: true });
+  fs.renameSync(pfad, path.join(korb, `${id}.${new Date().toISOString().replace(/[:.]/g, "-")}.json`));
   return true;
 }
 

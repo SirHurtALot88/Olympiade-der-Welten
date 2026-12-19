@@ -547,6 +547,12 @@ Nur Nahkämpfer (Familie 1): Pulk 43,5 → 18,2 %, Streuung quer 61 → 103, dre
 
 **Fingerabdruck der Wertung** (neu geschrieben, `--soll-schreiben`): GESAMT `67609b699a86` (P8d) → `d5d6c35f414f`, TDM-GEFECHT `d5b96f56d024` → `811d2437dab9`; geändert sind genau dieselben neun TDM-Respawn-Zeilen (`spiele tdm 1|7|42`, `disziplinProbe tdm`, `spieleTdmGefecht 1|7|42`) und die Summe `TDM-GEFECHT`; alle Schutzsummen (auch `TDM-GEFECHT-ALT`) und alle anderen Disziplinen bleiben gleich.
 
+## P8f: Rollen-Abstände in allen Phasen, kein Knäuel in der Mitte (Stand 18.12., Benchmark-Runde 1, Befund M10)
+
+Befund: Sichtung 18.12. zeigt in der Spätphase ein Knäuel auf der Platte in der Bühnenmitte, Heiler mittendrin. Nachgemessen (Node, 15 Spiele): kein Kippen mit der Zeit, sondern von Anfang an ein Haufen (ab 4 andere Figuren unter 100 Punkten) von 14 bis 17 % der Figuren-Takte, 11 bis 13 % der Heiler stehen im Pulk, 35 % aller Figuren stehen im Umkreis von 130 Punkten um die Mitte. Ursachen: Zielwahl nimmt Ziele mitten im Pulk gleich gern wie freie, Verbündete halten nur 72 Punkte Abstand, alle Zweikämpfe liegen auf einer schmalen Linie um die Feldmitte (Revier-Versatz 130), zwei Heiler stehen 76 Punkte auseinander, Heiler weichen erst ab 110 Punkten aus, Heiler hinter der gegnerischen Front kosten als Ziel nur 3,2.
+
+Bau (nur Respawn mit Fläche, Hebel `tdmKnaeuel("alt")` rechnet P8e Zeichen für Zeichen, `KZW_KNAEUEL` in `82-01`): Gedränge-Abzug in der Zielwahl (1,2 je weitere Figur ab zwei unter 100 Punkten um das Ziel), Verbündete halten 100 Punkte Abstand, Heiler 140 Punkte untereinander und Ausweichen ab 180, Revier-Versatz 150 statt 130, `hinterFront` 7 statt 3,2 (sonst wären Heiler im Pulk-Abzug das freie Ziel). Test `tests/tdm-knaeuel-p8f.test.ts`; Sonde `scripts/messe-tdm-front-p8c.mjs --knaeuel alt|neu`, Bilder `scripts/aufnahme-tdm-flaeche-p8e.mjs` mit `AV_KNAEUEL=alt`.
+
 ## P9: Hindernisse und Fallen, erste Scheibe (Stand 15.12.)
 
 Chris-Wunsch vom 14.12.: benutzbare Hindernisse und Fallen (durch eine Pappwand brechen, Falle trifft alle). Erste Scheibe nur im **Format Respawn** (Körper-Modus mit Front und Kampffläche, `tdmFlaecheAktiv`), gebaut auf P8e. **Kein Auto-Merge, Halt zur PM-Sichtung.**

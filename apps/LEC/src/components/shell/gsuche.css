@@ -10,7 +10,16 @@
 .gsuche-zusatz { font-size: 0.78rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gsuche-leer { margin: 0; padding: 10px; font-size: 0.85rem; color: var(--muted); }
 .gsuche-fehler { color: #e0705f; }
-@media (max-width: 920px) { .gsuche { flex: 1 1 100%; order: 5; } .gsuche-liste { left: 0; right: auto; width: 100%; } }
+.gsuche-lupe { display: none; }
+@media (max-width: 920px) {
+  .gsuche { flex: 0 0 auto; min-width: 0; margin-left: auto; }
+  .gsuche-lupe { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel2); color: var(--ink); cursor: pointer; }
+  .gsuche-feld { display: none; }
+  .gsuche.auf { flex: 1 1 100%; order: 5; margin-left: 0; }
+  .gsuche.auf .gsuche-lupe { display: none; }
+  .gsuche.auf .gsuche-feld { display: block; }
+  .gsuche-liste { left: 0; right: auto; width: 100%; }
+}
 
 /* Handy kompakt (18.12.2026): weniger Kopfhöhe, Aufgaben als eine scrollbare Zeile, Kennzahlen ohne Erklärtext, 4 Karten in 2 Zeilen */
 @media (max-width: 640px) {

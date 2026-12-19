@@ -163,7 +163,7 @@ export default function TeamLiga({
                   {kopf("platz", "#", "Tabellenplatz in der Liga (Rang 1 ist der beste)", true)}
                   {kopf("name", "Team · Manager", "Name", true)}
                   {kopf("punkte", "Pkt", "Punkte der Saison")}
-                  {kopf("kader", "Kaderstärke", "Rang der Kaderstärke (Mittel der besten 6 je Disziplin) in der eigenen Liga, klein gegen alle 32")}
+                  {kopf("kader", "Kaderstärke", "Rang der Kaderstärke (Mittel der besten 6 je Disziplin) in der eigenen Liga, klein gegen alle Teams")}
                   {kopf("kasse", "Kasse", "Eigenes Team exakt, fremde Teams als Spanne")}
                   <span className="tsl-th" title="Summe der Jahresgehälter: fremde Teams in 10er-Schritten">Gehälter</span>
                   {kopf("fans", "Fans", "Fanbasis, klein die Stimmung 0 bis 100")}

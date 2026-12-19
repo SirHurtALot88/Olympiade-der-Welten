@@ -75,7 +75,7 @@ describe("Regelwerk: Runde übernehmen und bewerten", () => {
     expect(res).toEqual({ ok: true, batch: "runde-2026-12-14", count: 2 });
     const h = await loadRateHistory(db.prisma);
     for (const x of [a, b]) {
-      expect(h.get(x.id)).toMatchObject([{ rate: 7, prevRate: 9, source: "regel", batch: "runde-2026-12-14", reason: "Runde 14.12.: organisch 60 % → Ziel 4–6 %, −2 Punkte" }]);
+      expect(h.get(x.id)).toMatchObject([{ rate: 7, prevRate: 9, source: "regel", batch: "runde-2026-12-14", reason: "Runde 14.12.: organische Impressions 33 %, 3,3 Stück/30 T. → Ziel 4–6 %, −2 Punkte" }]);
     }
     for (const g of gruppe) expect(h.get(g.id)).toHaveLength(1);
     const nochmal = await uebernehmeRunde(db.prisma, MONTAG_1);
@@ -135,5 +135,20 @@ describe("Regelwerk: Runde übernehmen und bewerten", () => {
     const stand = await loadRegelwerk(db.prisma, new Date("2026-12-21T09:00:00Z"));
     expect(stand.bremse.aktiv).toBe(true);
     expect(stand.vorschlaege.find((v) => v.articleId === a.id)?.aktion).toBe("halten");
+  });
+});
+
+describe("Regelwerk: Schalter Grundgröße (AppSetting)", () => {
+  it("Vorgabe Impressions und Tempo; „verkaeufe“ schaltet auf die alte Stufung nach Verkaufsanteil zurück", async () => {
+    await seed();
+    const neu = await loadRegelwerk(db.prisma, MONTAG_1);
+    expect(neu.grundgroesse).toBe("impressionen");
+    expect(neu.vorschlaege[0].grund).toContain("organische Impressions");
+    expect(neu.lage.jeStufe.find((s) => s.stufe === "selbstlaeufer")?.label).toContain("Renner");
+    await db.prisma.appSetting.create({ data: { key: "ads.regelwerk.grundgroesse", value: "verkaeufe" } });
+    const alt = await loadRegelwerk(db.prisma, MONTAG_1);
+    expect(alt.grundgroesse).toBe("verkaeufe");
+    expect(alt.vorschlaege.find((v) => v.aktion === "senken")?.grund).toContain("organisch 60 %");
+    expect(alt.lage.jeStufe.find((s) => s.stufe === "selbstlaeufer")?.label).toContain("organisch ≥ 50 %");
   });
 });

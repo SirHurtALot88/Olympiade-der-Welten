@@ -33,6 +33,11 @@ export type SaisonBilanz = {
   niederlagen: number;
   /** Anzahl Platz 1, 2, 3, 4 in Vierer-Pods. */
   podPlaetze: [number, number, number, number];
+  /**
+   * STAFFEL „GROSS“ (18.12., B12-Fundstelle 1): Anzahl Platz 1 bis 16 in Rennen mit der ganzen Liga (16 Teams). Fehlt, solange kein
+   * solches Rennen gewertet ist (jeder bestehende Spielstand und jede Tabelle ohne Gross-Staffel bleibt unveraendert).
+   */
+  podPlaetzeGross?: number[];
 };
 
 function leereBilanz(): SaisonBilanz {
@@ -59,6 +64,25 @@ export function summiereSaisonBilanz(
     if (!istGewertet || typeof row.teamPoints !== "number") continue;
 
     const eintrag = bilanz.get(row.teamId) ?? leereBilanz();
+    // STAFFEL „GROSS“ (18.12.): die Zeile traegt ihren Viertel-Eintrag (3P/2P/U/N) selbst; Punkte (4,5 ... 0,5) sagen darueber nichts.
+    const viertel = row.resolutionSource === "mini_dm_pod" ? row.miniDmPod?.bilanz : undefined;
+    if (viertel) {
+      if (viertel === "3P") {
+        eintrag.siege += 1;
+        eintrag.siege3 = (eintrag.siege3 ?? 0) + 1;
+      } else if (viertel === "2P") eintrag.siege += 1;
+      else if (viertel === "U") eintrag.unentschieden += 1;
+      else eintrag.niederlagen += 1;
+      const platzGross = row.miniDmPod?.platz;
+      if (typeof platzGross === "number" && platzGross >= 1) {
+        const plaetze = (eintrag.podPlaetzeGross ??= new Array<number>(row.miniDmPod?.teamIds.length ?? 16).fill(0));
+        while (plaetze.length < platzGross) plaetze.push(0);
+        plaetze[platzGross - 1]! += 1;
+      }
+      bilanz.set(row.teamId, eintrag);
+      gefunden = true;
+      continue;
+    }
     if (row.teamPoints >= 2) {
       eintrag.siege += 1;
       if (row.teamPoints >= 3) eintrag.siege3 = (eintrag.siege3 ?? 0) + 1;
@@ -101,6 +125,10 @@ export function beschreibeBilanz(bilanz: SaisonBilanz): string {
   const teile = [
     `${dreiP} Siege mit 3 Punkten (Disziplin mit 5 oder 6 Slots) · ${zweiP} Siege mit 2 Punkten · ${bilanz.unentschieden} Unentschieden · ${bilanz.niederlagen} Niederlagen in ${einsaetze} Einsätzen`,
   ];
+  const gross = bilanz.podPlaetzeGross?.reduce((summe, anzahl) => summe + anzahl, 0) ?? 0;
+  if (gross > 0) {
+    teile.push(`davon ${gross} Staffel-Rennen mit der ganzen Liga (Viertel-Bilanz): ` + bilanz.podPlaetzeGross!.map((anzahl, index) => (anzahl > 0 ? `${anzahl}× Platz ${index + 1}` : null)).filter(Boolean).join(", "));
+  }
   const pods = bilanz.podPlaetze.reduce((summe, anzahl) => summe + anzahl, 0);
   if (pods > 0) {
     teile.push(

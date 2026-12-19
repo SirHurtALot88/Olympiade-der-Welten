@@ -16,6 +16,7 @@
  * (Liga 1: unveraendert, Liga 2: Rang minus LEAGUE_SIZE), ohne ein zweites Mal zu sortieren.
  */
 import type { GameState, Team } from "@/lib/data/olyDataTypes";
+import { liga40Zuordnung } from "@/lib/season/liga-format";
 
 /**
  * Groesse EINER Liga nach dem Split. Der Rangraum, in dem Sponsor/Scoring/Standings kuenftig laufen.
@@ -30,6 +31,9 @@ import type { GameState, Team } from "@/lib/data/olyDataTypes";
  * baut auf genau dieser Zahl auf; wer sie je aendert, muss `mini-dm-pod-schedule.ts` erneut pruefen.
  */
 export const LEAGUE_SIZE = 16;
+// LIGA-FORMAT 40 (18.12., lib/season/liga-format.ts): `LEAGUE_SIZE` und `TEAM_COUNT_TOTAL` sind die Werte des BISHERIGEN Spiels (2 x 16) und
+// Rueckfall, wenn kein Spielstand zur Hand ist. Wer einen Spielstand hat, fragt `ligaGroesseFuer(gameState)` bzw. `teamAnzahlFuer(gameState)`:
+// ein neues Spiel mit 40 Teams hat 2 x 20, ein laufendes 32er-Spiel bleibt bei 2 x 16.
 
 /**
  * Teams IM SAVE insgesamt — bleibt 32, Split oder nicht (Plan-Abschnitt 0, Fund 7).
@@ -59,6 +63,44 @@ export function isLeagueSplitActive(gameState: GameState): boolean {
   return Object.keys(byTeamId ?? {}).length > 0;
 }
 
+/** Teams IM SPIELSTAND insgesamt (32 im bisherigen Spiel, 40 im Liga-Format 40). Ohne Teams der Rueckfall `TEAM_COUNT_TOTAL`. */
+export function teamAnzahlFuer(gameState: Pick<GameState, "teams">): number {
+  const anzahl = gameState?.teams?.length ?? 0;
+  return anzahl > 0 ? anzahl : TEAM_COUNT_TOTAL;
+}
+
+/**
+ * Eine Liga hat in diesem Spiel nie weniger als `LEAGUE_SIZE` Teams (2 x 16 bisher, 2 x 20 im Liga-Format 40). Zaehlt jemand weniger
+ * (Teilmenge, Kurztabelle, Test-Fixture), gilt der Rueckfall `LEAGUE_SIZE` statt der kleinen Zahl.
+ */
+export function ligaGroesseAusAnzahl(anzahl: number): number {
+  return anzahl >= LEAGUE_SIZE ? anzahl : LEAGUE_SIZE;
+}
+
+/**
+ * Groesse EINER Liga in DIESEM Spielstand. Mit Liga-Split die Zahl der Liga-1-Teams (die Ligen sind gleich gross); ohne Split die Haelfte der Teams
+ * (die Legacy-Tabelle ist ein Rangraum, `rangraumFuer`). Ohne Spielstand-Daten der Rueckfall `LEAGUE_SIZE`.
+ */
+export function ligaGroesseFuer(gameState: Pick<GameState, "teams" | "seasonState">): number {
+  const byTeamId = gameState?.seasonState?.leagueByTeamId;
+  if (byTeamId) {
+    const liga1 = Object.values(byTeamId).filter((tier) => tier === "liga1").length;
+    if (liga1 > 0) return ligaGroesseAusAnzahl(liga1);
+  }
+  const anzahl = gameState?.teams?.length ?? 0;
+  return ligaGroesseAusAnzahl(anzahl >= 2 ? Math.floor(anzahl / 2) : 0);
+}
+
+/** Ligagroesse fuer eine Teamzahl ohne Spielstand (zwei gleich grosse Ligen). */
+export function ligaGroesseFuerTeamAnzahl(teamAnzahl: number): number {
+  return ligaGroesseAusAnzahl(teamAnzahl >= 2 ? Math.floor(teamAnzahl / 2) : 0);
+}
+
+/** Der Rangraum, in dem Tabellen und Raenge laufen: die Liga mit Split, sonst alle Teams. */
+export function rangraumFuer(gameState: Pick<GameState, "teams" | "seasonState">): number {
+  return isLeagueSplitActive(gameState as GameState) ? ligaGroesseFuer(gameState) : teamAnzahlFuer(gameState);
+}
+
 /**
  * Liga-Zugehoerigkeit eines Teams in DIESEM Spielstand — `null`, wenn keine Zuordnung existiert
  * (heute immer, siehe `isLeagueSplitActive`).
@@ -86,12 +128,16 @@ export function getLeagueTeamIds(gameState: GameState, tier: LeagueTier): string
  * Datei-Kommentar), nur getestet.
  */
 export function buildInitialLeagueAssignment(teams: readonly Team[]): Record<string, LeagueTier> {
+  // LIGA-FORMAT 40: genau die 40 Teams der Tabelle -> feste Zuordnung aus der Tabelle (nicht nach Budget-Rang).
+  const fest = liga40Zuordnung(teams.map((team) => team.teamId));
+  if (fest) return fest;
+  const ligaGroesse = ligaGroesseFuerTeamAnzahl(teams.length);
   const sorted = [...teams].sort(
     (a, b) => (b.budget ?? 0) - (a.budget ?? 0) || a.teamId.localeCompare(b.teamId),
   );
   const assignment: Record<string, LeagueTier> = {};
   sorted.forEach((team, index) => {
-    assignment[team.teamId] = index < LEAGUE_SIZE ? "liga1" : "liga2";
+    assignment[team.teamId] = index < ligaGroesse ? "liga1" : "liga2";
   });
   return assignment;
 }
@@ -123,5 +169,6 @@ export function isValidLeagueAssignment(
     else liga2 += 1;
   }
   if (Object.keys(assignment).length !== teamIds.length) return false;
-  return liga1 === LEAGUE_SIZE && liga2 === LEAGUE_SIZE;
+  const ligaGroesse = ligaGroesseFuerTeamAnzahl(teamIds.length);
+  return liga1 === ligaGroesse && liga2 === ligaGroesse;
 }

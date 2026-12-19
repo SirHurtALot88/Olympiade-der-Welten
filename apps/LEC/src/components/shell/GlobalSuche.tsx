@@ -34,6 +34,8 @@ export function GlobalSuche() {
   const [artikel, setArtikel] = useState<ArtikelTreffer[]>([]);
   const [bestellungen, setBestellungen] = useState<BestellTreffer[]>([]);
   const [aktiv, setAktiv] = useState(0);
+  // Am Handy steht nur eine Lupe in der Kopfzeile (die Zeile bleibt so hoch wie vorher); sie klappt das Feld auf.
+  const [lupeAuf, setLupeAuf] = useState(false);
   const feld = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
 
@@ -46,6 +48,7 @@ export function GlobalSuche() {
       const tippt = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
       if (e.key === "/" && !tippt && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
+        setLupeAuf(true);
         feld.current?.focus();
       }
     };
@@ -133,7 +136,22 @@ export function GlobalSuche() {
 
   let vorher = "";
   return (
-    <div className="gsuche" ref={box} role="search">
+    <div className={lupeAuf ? "gsuche auf" : "gsuche"} ref={box} role="search">
+      <button
+        type="button"
+        className="gsuche-lupe"
+        aria-label="Suche öffnen"
+        onClick={() => {
+          setLupeAuf(true);
+          setOffen(true);
+          setTimeout(() => feld.current?.focus(), 0);
+        }}
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="6.5" />
+          <path d="M15.5 15.5 21 21" />
+        </svg>
+      </button>
       <input
         ref={feld}
         type="search"
@@ -147,6 +165,7 @@ export function GlobalSuche() {
           setOffen(true);
         }}
         onFocus={() => setOffen(true)}
+        onBlur={() => !q && setTimeout(() => setLupeAuf(false), 150)}
         onKeyDown={taste}
       />
       {offen && zu.length > 0 && (

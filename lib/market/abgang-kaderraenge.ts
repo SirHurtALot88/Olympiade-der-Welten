@@ -11,7 +11,13 @@ import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { baueLigaStaerken, wirkungOhneSpieler, type RangWirkung, type StaerkeSpieler } from "@/lib/market/transfermarkt-kaderstaerke";
 import { getLeagueOf, getLeagueTeamIds } from "@/lib/season/league-split";
 
-export function kaderraengeWennErGeht(gameState: GameState, teamId: string, playerId: string): RangWirkung[] {
+export function kaderraengeWennErGeht(
+  gameState: GameState,
+  teamId: string,
+  playerId: string,
+  /** true: der Spieler selbst zählt auch dann mit, wenn er gerade verletzt ist (Verkaufs-Einschätzung: „was ist er dem Team wert?“). Standard aus. */
+  optionen: { eigeneVerletzungIgnorieren?: boolean } = {},
+): RangWirkung[] {
   if (!teamId || !playerId) return [];
   const spielerNachId = new Map(gameState.players.map((p) => [p.id, p] as const));
   const spieler: StaerkeSpieler[] = gameState.rosters.map((r) => ({
@@ -25,6 +31,7 @@ export function kaderraengeWennErGeht(gameState: GameState, teamId: string, play
   const verletzt = new Set(
     (gameState.seasonState.playerAvailabilityState ?? []).filter((e) => isPlayerAvailabilityInjured(e)).map((e) => e.playerId),
   );
+  if (optionen.eigeneVerletzungIgnorieren) verletzt.delete(playerId);
   const disziplinIds = [...DISZIPLINEN_GEORDNET] as string[];
   const staerken = baueLigaStaerken({ spieler, teamIds: [...teamIds], disziplinIds, ausgeschlossen: verletzt });
   return disziplinIds.map((disziplinId) => wirkungOhneSpieler({ spieler, staerken, teamId, disziplinId, playerId, ausgeschlossen: verletzt }));

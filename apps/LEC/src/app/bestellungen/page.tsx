@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import Link from "next/link";
+import { BereichFehlerRand, BereichLaden } from "@/components/shell/Bereich";
 import { neueMessung } from "@/lib/messung";
 import { AppShell } from "@/components/shell/AppShell";
 import { OrdersSyncButton } from "@/components/orders/OrdersSyncButton";
@@ -168,48 +170,31 @@ function Legend({ fixedPerDay, promo }: { fixedPerDay: number; promo: { rate: nu
   );
 }
 
-export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const sp = await searchParams;
-  const tage = parseWindowDays(sp.tage);
-  const m = neueMessung("bestellungen");
-  const { orders: all, ctx, older, since } = await m.mess("Bestellungen", loadOrderList(prisma, tage));
-  const promo = ctx.promo;
-  const now = new Date();
-  const sums = periodSums(all, now);
-  const [plan, db2Target, radar, monthRows, monthPurchase, basketYears] = await Promise.all([
-    m.mess("Monatsplan", loadMonthPlan(prisma, now).catch(() => null)),
-    loadDb2Target(prisma),
-    m.mess("Radar", loadRadar(prisma, now).catch(() => null)),
-    m.mess("Monate", older > 0 ? loadMonthRows(prisma, ctx, since, now) : Promise.resolve([])),
-    m.mess("Einkauf", loadMonthPurchase(prisma, now).catch(() => null)),
-    m.mess("Warenkorb", loadBasketYears(prisma, now).catch(() => null)),
-  ]);
-  const today = dayKey(now.toISOString());
+async function SummenBereich({ orders, sums, cs, promo, today, now, planP, db2P, purchaseP }: {
+  orders: Awaited<ReturnType<typeof loadOrderList>>["orders"];
+  sums: ReturnType<typeof periodSums>;
+  cs: Awaited<ReturnType<typeof loadOrderList>>["ctx"]["settings"];
+  promo: Awaited<ReturnType<typeof loadOrderList>>["ctx"]["promo"];
+  today: string;
+  now: Date;
+  planP: Promise<Awaited<ReturnType<typeof loadMonthPlan>> | null>;
+  db2P: ReturnType<typeof loadDb2Target>;
+  purchaseP: Promise<Awaited<ReturnType<typeof loadMonthPurchase>> | null>;
+}) {
+  const [plan, db2Target, monthPurchase] = await Promise.all([planP, db2P, purchaseP]);
   const src = plan ? (plan.source === "budget" ? "festgeschriebenes Budget" : "gespeicherter Forecast") : "";
-  const weekPlan = plan ? await m.mess("Wochenplan", planRevenueForDays(prisma, daysFromTo(last7StartKey(today), today), now).catch(() => null)) : null;
-  const monthVs: VsPlan | null = plan
-    ? { revenuePlan: plan.revenue * plan.share, db2Target, source: src }
-    : null;
+  const weekPlan = plan ? await planRevenueForDays(prisma, daysFromTo(last7StartKey(today), today), now).catch(() => null) : null;
+  const monthVs: VsPlan | null = plan ? { revenuePlan: plan.revenue * plan.share, db2Target, source: src } : null;
   const weekVs: VsPlan | null = plan ? { revenuePlan: weekPlan, db2Target, source: src } : null;
-  const cs = ctx.settings;
   const fixedPerDay = fixedCostForDay(today, cs);
   const fixedWeek = fixedCostForRange(sums.week.from, today, cs);
   const fixedMonth = fixedCostForRange(sums.month.from, today, cs);
   const monthEk = plan && monthPurchase ? einkaufGegenPlan(sums.month, fixedMonth, monthPurchase.spent, monthPurchase.fromSheet, plan) : null;
-  const orders = all;
-  const days = groupByDay(orders);
-  // Desktop-Blöcke (ab 1280 px sichtbar): Monatsverlauf, offene Aufgaben, Meistverkauft.
-  const series = monthSeries(days, today, (k) => fixedCostForDay(k, cs));
+  // Desktop-Blöcke (ab 1280 px sichtbar): Monatsverlauf.
+  const series = monthSeries(groupByDay(orders), today, (k) => fixedCostForDay(k, cs));
   const planPerDay = plan ? plan.revenue / plan.daysInMonth : null;
-  const todos = todoEntries(orders, today, radar ? radar.jetzt.length + radar.bald.length : 0);
-  const basket = basketStats(orders);
-  const top = topSellersThisWeek(orders, today);
   return (
-    <AppShell title="Bestellungen" subtitle="Rohertrag, Deckungsbeitrag und Gewinn je Bestellung" topbarRight={<OrdersSyncButton />}>
-      <div className="bst bst-orders">
-        <TaxDueBanner />
-        {all.length > 0 && (
-          <>
+    <>
             <Collapsible storageKey="lec.bestellungen.summen" title={<>Letzte 7 Tage und Monat <span className="bst-daycount">· kalk. Gewinn im Monat {sums.month.profit !== null ? eur(sums.month.profit - fixedMonth) : "offen"}</span></>}>
               <div className="bst-sums">
                 <SumCard title="Letzte 7 Tage" s={sums.week} fixed={fixedWeek} vs={weekVs} />
@@ -226,7 +211,103 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               </div>
             <Legend fixedPerDay={fixedPerDay} promo={promo} />
             </Collapsible>
-          </>
+    </>
+  );
+}
+
+async function TodoKarte({ orders, today, radarP }: { orders: Awaited<ReturnType<typeof loadOrderList>>["orders"]; today: string; radarP: Promise<Awaited<ReturnType<typeof loadRadar>> | null> }) {
+  const radar = await radarP;
+  const todos = todoEntries(orders, today, radar ? radar.jetzt.length + radar.bald.length : 0);
+  return (
+            <div className="bst-card">
+              <h3>Zu tun aus den Bestellungen</h3>
+              {todos.length === 0 ? <p className="bst-sub">Nichts offen.</p> : (
+                <>
+                  {todos.slice(0, 10).map((t) => (
+                    <Link key={`${t.kind}-${t.href}-${t.label}`} href={t.href} className={`bst-li ${t.kind}`} title={`${t.label}: ${t.note}`}><span>{t.label}</span><em>{t.note}</em></Link>
+                  ))}
+                  {todos.length > 10 && <p className="bst-sub">und {todos.length - 10} weitere in der Liste</p>}
+                </>
+              )}
+            </div>
+  );
+}
+
+async function WarenkorbKarte({ basket, yearsP }: { basket: BasketStats; yearsP: Promise<Awaited<ReturnType<typeof loadBasketYears>> | null> }) {
+  const basketYears = await yearsP;
+  return (
+    <div className="bst-card">
+                <h3>Warenkorb <span className="bst-daycount">· {basket.orders} Bestellungen im Fenster</span></h3>
+                <div className="bst-li"><span>Ø Warenwert</span><em>{eur(basket.avgBasket)}{jahre(basketYears, (b) => eur(b.avgBasket))}</em></div>
+                <div className="bst-li"><span>Ø Artikel je Bestellung</span><em>{basket.avgItems.toFixed(2).replace(".", ",")}{jahre(basketYears, (b) => b.avgItems.toFixed(2).replace(".", ","))}</em></div>
+                <div className="bst-li" title="Bei unter 5 € Warenwert frisst das Porto den Gewinn."><span>Unter 5 € Warenwert</span><em>{pct(basket.shareUnder5)}{jahre(basketYears, (b) => pct(b.shareUnder5))}</em></div>
+                {basketYears && <p className="bst-sub" style={{ marginTop: 4 }}>{basketYears.year} bis heute ({basketYears.current?.orders ?? 0} Bestellungen) · {basketYears.year - 1} ganzes Jahr ({basketYears.previous?.orders ?? 0})</p>}
+              </div>
+  );
+}
+
+async function AelterMonate({ rowsP, older, since, now }: { rowsP: ReturnType<typeof loadMonthRows>; older: number; since: Date; now: Date }) {
+  const monthRows = await rowsP;
+  if (monthRows.length === 0) return null;
+  return (
+<div className="bst-card bst-months">
+            <h3>Ältere Monate <span className="bst-daycount">· {older} Bestellungen vor dem {dayKey(since.toISOString()).split("-").reverse().join(".")}</span></h3>
+            <div className="bst-monthrow bst-monthhead" aria-hidden="true"><span>Monat</span><span>Bestellungen</span><span className="r">Umsatz</span><span className="r">DB II</span><span className="r">Gewinn</span></div>
+            {monthRows.map((m) => {
+              const { ca, q, gewinn } = figures(m, m.fixed);
+              const tageBis = Math.ceil((now.getTime() - startOfBerlinDay(m.from).getTime()) / 86_400_000) + 1;
+              return (
+                <Link key={m.month} href={href(Math.min(tageBis, ORDER_WINDOW_MAX))} className="bst-monthrow" title={`${m.from} bis ${m.to}: Tage einzeln ansehen`}>
+                  <span>{m.month.slice(5, 7)}/{m.month.slice(0, 4)}</span>
+                  <span>{m.count}</span>
+                  <span className="r">{eur(m.revenue)}</span>
+                  <span className="r">{m.profit !== null ? `${ca}${eur(m.profit)}` : "offen"} {q(m.profit) && <small>{q(m.profit)}</small>}</span>
+                  <span className={`r${gewinn !== null && gewinn < 0 ? " neg" : ""}`}>{gewinn !== null ? `${ca}${eur(gewinn)}` : "offen"}</span>
+                </Link>
+              );
+            })}
+          </div>
+  );
+}
+
+/** Ladezeiten je Teil, sobald die nachladenden Karten fertig sind. */
+async function Fusszeile({ m, teile }: { m: ReturnType<typeof neueMessung>; teile: Promise<unknown>[] }) {
+  await Promise.allSettled(teile);
+  return <p className="bst-foot" style={{ textAlign: "right", opacity: 0.6 }}>{m.text()}</p>;
+}
+
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const tage = parseWindowDays(sp.tage);
+  const m = neueMessung("bestellungen");
+  const { orders: all, ctx, older, since } = await m.mess("Bestellungen", loadOrderList(prisma, tage));
+  const promo = ctx.promo;
+  const now = new Date();
+  const sums = periodSums(all, now);
+  const today = dayKey(now.toISOString());
+  // Schwere Teile (Monatsplan, Monate, Radar, Einkauf, Warenkorb) laden einzeln nach (Review 18.12.2026): sie starten sofort, halten aber die Liste nicht auf.
+  const planP = m.mess("Monatsplan", loadMonthPlan(prisma, now).catch(() => null));
+  const db2P = loadDb2Target(prisma);
+  const radarP = m.mess("Radar", loadRadar(prisma, now).catch(() => null));
+  const monthRowsP = m.mess("Monate", older > 0 ? loadMonthRows(prisma, ctx, since, now) : Promise.resolve([]));
+  const purchaseP = m.mess("Einkauf", loadMonthPurchase(prisma, now).catch(() => null));
+  const basketP = m.mess("Warenkorb", loadBasketYears(prisma, now).catch(() => null));
+  for (const p of [planP, db2P, radarP, monthRowsP, purchaseP, basketP]) p.catch(() => {});
+  const cs = ctx.settings;
+  const orders = all;
+  const days = groupByDay(orders);
+  const basket = basketStats(orders);
+  const top = topSellersThisWeek(orders, today);
+  return (
+    <AppShell title="Bestellungen" subtitle="Rohertrag, Deckungsbeitrag und Gewinn je Bestellung" topbarRight={<OrdersSyncButton />}>
+      <div className="bst bst-orders">
+        <TaxDueBanner />
+        {all.length > 0 && (
+          <BereichFehlerRand titel="Letzte 7 Tage und Monat">
+            <Suspense fallback={<BereichLaden titel="Letzte 7 Tage und Monat" zeilen={3} />}>
+              <SummenBereich orders={all} sums={sums} cs={cs} promo={promo} today={today} now={now} planP={planP} db2P={db2P} purchaseP={purchaseP} />
+            </Suspense>
+          </BereichFehlerRand>
         )}
         {all.length === 0 && older === 0 ? (
           <p className="bst-empty">Noch keine Bestellungen gespeichert. Der nächste Billbee-Abruf legt sie an („Jetzt prüfen“ oder in den Einstellungen).</p>
@@ -300,17 +381,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             ))}
           </div>
           <aside className="bst-side bst-desk" aria-label="Überblick">
-            <div className="bst-card">
-              <h3>Zu tun aus den Bestellungen</h3>
-              {todos.length === 0 ? <p className="bst-sub">Nichts offen.</p> : (
-                <>
-                  {todos.slice(0, 10).map((t) => (
-                    <Link key={`${t.kind}-${t.href}-${t.label}`} href={t.href} className={`bst-li ${t.kind}`} title={`${t.label}: ${t.note}`}><span>{t.label}</span><em>{t.note}</em></Link>
-                  ))}
-                  {todos.length > 10 && <p className="bst-sub">und {todos.length - 10} weitere in der Liste</p>}
-                </>
-              )}
-            </div>
+            <BereichFehlerRand titel="Zu tun aus den Bestellungen">
+              <Suspense fallback={<BereichLaden titel="Zu tun aus den Bestellungen" zeilen={2} />}>
+                <TodoKarte orders={orders} today={today} radarP={radarP} />
+              </Suspense>
+            </BereichFehlerRand>
             <div className="bst-card">
               <h3>Meistverkauft letzte 7 Tage</h3>
               {top.length === 0 ? <p className="bst-sub">In den letzten 7 Tagen noch nichts verkauft.</p> : top.map((t) => (
@@ -318,38 +393,26 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               ))}
             </div>
             {basket && (
-              <div className="bst-card">
-                <h3>Warenkorb <span className="bst-daycount">· {basket.orders} Bestellungen im Fenster</span></h3>
-                <div className="bst-li"><span>Ø Warenwert</span><em>{eur(basket.avgBasket)}{jahre(basketYears, (b) => eur(b.avgBasket))}</em></div>
-                <div className="bst-li"><span>Ø Artikel je Bestellung</span><em>{basket.avgItems.toFixed(2).replace(".", ",")}{jahre(basketYears, (b) => b.avgItems.toFixed(2).replace(".", ","))}</em></div>
-                <div className="bst-li" title="Bei unter 5 € Warenwert frisst das Porto den Gewinn."><span>Unter 5 € Warenwert</span><em>{pct(basket.shareUnder5)}{jahre(basketYears, (b) => pct(b.shareUnder5))}</em></div>
-                {basketYears && <p className="bst-sub" style={{ marginTop: 4 }}>{basketYears.year} bis heute ({basketYears.current?.orders ?? 0} Bestellungen) · {basketYears.year - 1} ganzes Jahr ({basketYears.previous?.orders ?? 0})</p>}
-              </div>
+              <BereichFehlerRand titel="Warenkorb">
+                <Suspense fallback={<BereichLaden titel="Warenkorb" zeilen={3} />}>
+                  <WarenkorbKarte basket={basket} yearsP={basketP} />
+                </Suspense>
+              </BereichFehlerRand>
             )}
           </aside>
           </div>
         )}
-        {monthRows.length > 0 && (
-          <div className="bst-card bst-months">
-            <h3>Ältere Monate <span className="bst-daycount">· {older} Bestellungen vor dem {dayKey(since.toISOString()).split("-").reverse().join(".")}</span></h3>
-            <div className="bst-monthrow bst-monthhead" aria-hidden="true"><span>Monat</span><span>Bestellungen</span><span className="r">Umsatz</span><span className="r">DB II</span><span className="r">Gewinn</span></div>
-            {monthRows.map((m) => {
-              const { ca, q, gewinn } = figures(m, m.fixed);
-              const tageBis = Math.ceil((now.getTime() - startOfBerlinDay(m.from).getTime()) / 86_400_000) + 1;
-              return (
-                <Link key={m.month} href={href(Math.min(tageBis, ORDER_WINDOW_MAX))} className="bst-monthrow" title={`${m.from} bis ${m.to}: Tage einzeln ansehen`}>
-                  <span>{m.month.slice(5, 7)}/{m.month.slice(0, 4)}</span>
-                  <span>{m.count}</span>
-                  <span className="r">{eur(m.revenue)}</span>
-                  <span className="r">{m.profit !== null ? `${ca}${eur(m.profit)}` : "offen"} {q(m.profit) && <small>{q(m.profit)}</small>}</span>
-                  <span className={`r${gewinn !== null && gewinn < 0 ? " neg" : ""}`}>{gewinn !== null ? `${ca}${eur(gewinn)}` : "offen"}</span>
-                </Link>
-              );
-            })}
-          </div>
+        {older > 0 && (
+          <BereichFehlerRand titel="Ältere Monate">
+            <Suspense fallback={<BereichLaden titel="Ältere Monate" zeilen={3} />}>
+              <AelterMonate rowsP={monthRowsP} older={older} since={since} now={now} />
+            </Suspense>
+          </BereichFehlerRand>
         )}
       </div>
-      <p className="bst-foot" style={{ textAlign: "right", opacity: 0.6 }}>{m.text()}</p>
+      <Suspense fallback={null}>
+        <Fusszeile m={m} teile={[planP, radarP, monthRowsP, purchaseP, basketP]} />
+      </Suspense>
     </AppShell>
   );
 }

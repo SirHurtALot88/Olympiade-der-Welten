@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KI-Texte im Spiel: fünf Stellen – Mockup 18.12.</title>
+<!--
+KI-TEXTE IM SPIEL (Sonnet, 18.12., Auftrag Chris: „zeig mir Beispiele Mockup-Style von 1 bis 5“). Nur ein Mockup, kein App-Code, 0 PixelLab-Generationen.
+  Grundsatz: Der CODE rechnet und entscheidet. Claude bekommt nur die fertigen Fakten (Zahlen, Ergebnis, Team-Story, Charakter) und formuliert 1 bis 2 Sätze.
+  Jede Zahl im Text muss in den Fakten stehen, sonst gilt der Rückfall. Ohne API, bei leerem Guthaben oder erreichtem Monatsdeckel: heutige Texte.
+  1 Vorstandsgespräch   Seite: app/foundation/office/VorstandGespraech.tsx (Antwort-Zitat), Rückfall = die zwei Sätze dort (Gegenvorschlag / Ablehnung).
+  2 Inbox               Seite: app/foundation/inbox-v2/PostfachModern.tsx, Bahn „Berichte & Momente“; Rückfall = Titel + Zahlenkacheln wie heute.
+  3 Saisonrückblick     Seite: Historie / Rekordbuch; Rückfall = die Karten aus lib/foundation/season-recap-service.ts (Zeugnis, Kletterer & Absturz …).
+  4 Vertragsgespräch    Seite: Verhandlungsfenster (ContractOfferClient); Persönlichkeit aus lib/persoenlichkeit (Begriff + Beiwort); Rückfall = nur Zahlen.
+  5 Warum gewonnen      Seite: Ergebnis der Arena (ArenaSpielende); Rückfall = die Gründe-Chips aus lib/foundation/battle-arena/arena-spielende-gruende.ts.
+  Die Beispiele nehmen echte Teams, Spieler und Zahlen aus dem Repo (data/generated, Mockup arena-spielende-modern-07-12, Vorstand-Mockup 13.12.);
+  die Sätze sind Muster, wie Claude sie formulieren würde. Sätze nur mit „Beispiel“ markierte Zahlen sind erfunden.
+  URL: #1 bis #5 und #6 (Betrieb), ?b=1|2|3 (Beispiel), ?still=1 (ohne Mockup-Leiste). UI-Regeln: höchstens 2 Ebenen (Abschnitt, Beispiel), wenig Fließtext, Erklärung per Hover.
+-->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --heim:#F2A03D; --gast:#45B0C9; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a;
+  --k-rot:#ff7a6e; --k-gruen:#5fd68a; --k-blau:#6fb0ff; --k-gelb:#f3cf5a; --neu:#c9a7ff;
+  --schrift-haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --schrift-zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --haus:var(--schrift-haus); --zahl:var(--schrift-zahl);
+  --r:.625rem;
+}
+html{font-size:clamp(12.5px,min(0.8333vw,1.4815vh),34px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#020305;color:var(--tinte);font-family:var(--zahl);-webkit-font-smoothing:antialiased}
+body{font-size:1rem;overflow:hidden}
+button,a{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;text-decoration:none}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
+img{display:block}
+.t{font-variant-numeric:tabular-nums}
+.gk{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.plus{color:var(--gut)} .minus{color:var(--warn)} .gold{color:var(--gold)}
+
+/* Mockup-Leiste: Ebene 1 = Abschnitt */
+.demo{height:2.6rem;display:flex;align-items:center;gap:.5rem;padding:0 .9rem;background:#0d1016;border-bottom:1px solid #222a38;font-size:.9rem;color:var(--leise);white-space:nowrap;overflow:hidden}
+.demo b{color:var(--creme);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:.75rem;margin-right:.4rem}
+.demo a{color:var(--leise);padding:.12rem .7rem;border:1px solid var(--linie);border-radius:1rem;font-weight:600}
+.demo a.an{color:#17120a;background:var(--gold);border-color:var(--gold);font-weight:700}
+.demo a.neu{border-color:rgba(201,167,255,.5);color:var(--neu)} .demo a.neu.an{background:var(--neu);color:#140d22;border-color:var(--neu)}
+.demo .fr{flex:1}
+body.still .demo{display:none}
+.app{--kopf:2.6rem;height:calc(100vh - var(--kopf));display:grid;grid-template-rows:4.6rem minmax(0,1fr);background:var(--grund)}
+body.still .app{--kopf:0rem}
+
+/* Regieband */
+.band{display:flex;align-items:center;gap:1rem;padding:0 1.4rem;border-bottom:1px solid var(--linie);background:linear-gradient(90deg,rgba(6,8,12,.97),rgba(18,24,36,.9) 60%,rgba(6,8,12,.97))}
+.ort{display:flex;flex-direction:column;gap:.25rem}.ort em{display:block;font-style:normal;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--gold)}
+.ort em span{color:var(--stumm)}
+.ort h1{margin:0;font:400 1.85rem/1.15 var(--haus);color:#fff}
+.band .fr{flex:1}
+.beisp{display:flex;align-items:center;gap:.4rem}
+.beisp .gk{margin-right:.25rem}
+.beisp button{height:2.3rem;padding:0 .9rem;border-radius:.5rem;background:rgba(14,19,29,.82);border:1px solid var(--linie);font-size:.95rem;font-weight:600;letter-spacing:.04em;color:var(--leise);display:flex;align-items:center;gap:.5rem}
+.beisp button img{width:1.5rem;height:1.5rem;border-radius:.25rem;object-fit:cover}
+.beisp button.an{color:var(--creme);border-color:var(--gold);background:rgba(240,195,90,.14)}
+
+/* Bühne */
+main{display:grid;grid-template-columns:minmax(0,1fr) 26rem;gap:.8rem;padding:.8rem 1.1rem;min-width:0;min-height:0}
+.sp{display:flex;flex-direction:column;gap:.8rem;min-width:0;min-height:0}
+.pan{display:flex;flex-direction:column;background:var(--flaeche-1);border:1px solid var(--linie);border-radius:var(--r);overflow:hidden;min-width:0;min-height:0}
+.pan.fl{flex:1}
+.pk{display:flex;align-items:center;gap:.6rem;padding:0 .95rem;border-bottom:1px solid var(--linie);height:2.7rem;flex:none}
+.pk h2{margin:0;font:400 1.2rem/1 var(--haus);color:var(--creme);white-space:nowrap}
+.pk .fr{flex:1} .pk small{font-size:.85rem;color:var(--leise);white-space:nowrap}
+.pb{padding:.85rem 1rem;flex:1;min-height:0;display:flex;flex-direction:column;gap:.7rem}
+.pan.still-aus{opacity:.92}
+
+/* KI-Marke und Hover */
+.ki{display:inline-flex;align-items:center;gap:.25rem;font-size:.68rem;font-weight:700;letter-spacing:.12em;color:var(--neu);border:1px solid rgba(201,167,255,.55);border-radius:.25rem;padding:.02rem .35rem;vertical-align:.15em;background:rgba(201,167,255,.08);white-space:nowrap}
+.ki.gross{font-size:.78rem;padding:.08rem .5rem}
+[data-tip]{position:relative}
+[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + .4rem);z-index:50;width:max-content;max-width:21rem;white-space:normal;padding:.5rem .7rem;border-radius:.45rem;background:#161d2b;border:1px solid var(--linie-2);box-shadow:0 .5rem 1.4rem rgba(0,0,0,.6);color:var(--tinte);font:500 .92rem/1.25 var(--zahl);letter-spacing:0;text-transform:none;font-style:normal}
+.rechts [data-tip]:hover::after{left:auto;right:0}
+.i-i{display:inline-grid;place-items:center;width:1.25rem;height:1.25rem;border-radius:50%;border:1px solid var(--linie-2);color:var(--leise);font-size:.85rem;flex:none;cursor:help}
+.i-i:hover{color:var(--gold);border-color:var(--gold)}
+
+/* Zitat-Block (gemeinsam) */
+.zitat{display:grid;grid-template-columns:5.8rem minmax(0,1fr);gap:1rem;align-items:center;padding:.9rem 1rem;background:linear-gradient(90deg,rgba(201,167,255,.09),rgba(18,24,36,.4) 55%);border:1px solid rgba(201,167,255,.3);border-radius:.6rem}
+.zitat .bild{border-radius:.6rem;overflow:hidden;border:2px solid var(--k-rot);background:#141a25;height:6.6rem}
+.zitat .bild img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;image-rendering:pixelated}
+.zitat .bild.s img{image-rendering:auto;object-position:50% 25%}
+.zitat p{margin:.3rem 0 0;font:400 1.75rem/1.2 var(--haus);color:#fff}
+.zitat p.klein{font-size:1.3rem}
+.zitat .wer{display:flex;align-items:center;gap:.6rem}
+.zitat .wer b{font-size:1.05rem;font-weight:600;color:var(--creme);letter-spacing:.04em}
+
+/* Karten allgemein */
+.karte{background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.5rem;padding:.6rem .8rem}
+.karte h3{margin:0 0 .2rem;font:400 1.1rem/1.1 var(--haus);color:var(--creme)}
+.karte .mini{font-size:.9rem;color:var(--leise);line-height:1.2}
+.reihe{display:grid;gap:.6rem}
+.chips{display:flex;flex-wrap:wrap;gap:.35rem}
+.chip{display:inline-flex;align-items:baseline;gap:.35rem;padding:.2rem .6rem;border-radius:.35rem;background:var(--flaeche-3);border:1px solid var(--linie);font-size:.95rem;font-weight:600;color:var(--tinte);white-space:nowrap}
+.chip small{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.chip.minus{color:var(--warn);border-color:rgba(255,96,88,.4)} .chip.plus{color:var(--gut);border-color:rgba(98,211,148,.4)}
+.btn{height:2.3rem;padding:0 1rem;border-radius:.5rem;border:1px solid var(--linie-2);font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:.85rem;display:inline-flex;align-items:center;color:var(--creme)}
+.btn.haupt{background:var(--gold);border-color:var(--gold);color:#17120a}
+.btn.aus{opacity:.55}
+
+/* Rechte Spalte: Code liefert / Rückfall */
+.rechts .pan .pb{gap:.55rem}
+.fakt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.15rem .6rem;font-size:1rem;line-height:1.25}
+.fakt span{color:var(--leise);white-space:nowrap} .fakt b{color:var(--creme);font-weight:600;text-align:right}
+.rueck{border:1px dashed var(--linie-2);border-radius:.5rem;padding:.65rem .8rem;background:rgba(244,230,196,.03);color:var(--leise);font-size:1.05rem;line-height:1.28}
+.rueck .gk{display:block;margin-bottom:.25rem;font-size:.66rem}
+.rueck p{margin:0;color:#c8d0de}
+.rueck ul{margin:0;padding:0;list-style:none;display:grid;gap:.25rem} .rueck li{color:#c8d0de}
+.hinweis{margin-top:auto;font-size:.88rem;color:var(--stumm);line-height:1.2}
+
+/* 2 Inbox */
+.inbox{display:grid;grid-template-columns:19rem minmax(0,1fr);gap:.8rem;flex:1;min-height:0}
+.liste{display:flex;flex-direction:column;gap:.35rem}
+.ze{display:grid;grid-template-columns:2.2rem minmax(0,1fr);gap:.55rem;align-items:center;padding:.45rem .55rem;border-radius:.45rem;border:1px solid var(--linie);background:var(--flaeche-2)}
+.ze.an{border-color:rgba(201,167,255,.6);background:rgba(201,167,255,.08);box-shadow:inset .19rem 0 0 var(--neu)}
+.ze img{width:2.2rem;height:2.2rem;border-radius:.35rem;object-fit:cover}
+.ze b{display:block;font-size:1rem;font-weight:600;color:var(--tinte);line-height:1.12}
+.ze span{display:block;font-size:.82rem;color:var(--stumm)}
+.ze.still b{color:var(--leise);font-weight:500}
+.brief{display:flex;flex-direction:column;gap:.7rem;min-width:0}
+.brief h3{margin:0;font:400 1.9rem/1.1 var(--haus);color:#fff}
+.brief .kopf{display:flex;align-items:center;gap:.6rem}
+.brief .kacheln{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.kachel{padding:.4rem .6rem;background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.4rem}
+.kachel strong{display:block;font-size:1.5rem;line-height:1.05;color:var(--creme)} .kachel strong small{font-size:.85rem;color:var(--leise);font-weight:500}
+
+/* 3 Rückblick */
+.chronik{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;flex:1;min-height:0}.chronik .karte{display:flex;flex-direction:column;justify-content:center}.chronik .karte h3{font-size:1.4rem}
+.chro{display:flex;flex-direction:column;gap:.5rem;padding:.8rem .9rem;border:1px solid var(--linie);border-radius:.55rem;background:var(--flaeche-2);min-height:0}
+.chro .kop{display:flex;align-items:center;gap:.6rem}
+.chro .kop img{width:3rem;height:3rem;border-radius:.45rem;object-fit:cover;border:1px solid var(--linie-2)}
+.chro.held{border-top:.19rem solid var(--gut)} .chro.pleite{border-top:.19rem solid var(--warn)} .chro.rivale{border-top:.19rem solid var(--k-blau)}
+.chro h3{margin:0;font:400 1.3rem/1.05 var(--haus);color:#fff}
+.chro p{margin:0;font-size:1.2rem;line-height:1.25;color:var(--tinte)}
+.chro .zahl{display:flex;gap:.4rem;flex-wrap:wrap}
+.fazit{padding:.8rem 1rem;border:1px solid rgba(201,167,255,.3);border-radius:.55rem;background:linear-gradient(90deg,rgba(201,167,255,.09),transparent 70%);display:flex;gap:.8rem;align-items:center}
+.fazit img{width:3.4rem;height:3.4rem;border-radius:.45rem;object-fit:cover}
+.fazit p{flex:1;margin:0;font:400 1.5rem/1.2 var(--haus);color:#fff}
+
+/* 4 Vertrag */
+.vertrag{display:grid;grid-template-columns:11rem minmax(0,1fr);gap:.9rem;flex:1;min-height:0}
+.spieler{display:flex;flex-direction:column;gap:.5rem}
+.spieler .foto{height:8.8rem;border-radius:.55rem;overflow:hidden;border:2px solid var(--k-blau);background:#141a25}
+.spieler .foto img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.spieler h3{margin:0;font:400 1.5rem/1.05 var(--haus);color:#fff}
+.verhandlung{display:flex;flex-direction:column;gap:.7rem;min-width:0}
+.balken{position:relative;height:3.2rem;border-radius:.5rem;background:var(--flaeche-2);border:1px solid var(--linie);overflow:hidden}
+.balken i{position:absolute;top:0;bottom:0;width:.25rem;transform:translateX(-50%)}
+.balken i.ford{background:var(--gold)} .balken i.ang{background:var(--k-blau)} .balken i.neu{background:var(--neu)}
+.balken em{position:absolute;top:.2rem;font-style:normal;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;transform:translateX(-50%);white-space:nowrap}
+.balken em.u{top:auto;bottom:.2rem}
+.vwert{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+.antwort{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem}
+.bubble{position:relative;padding:.9rem 1.1rem;border:1px solid rgba(201,167,255,.4);border-radius:.6rem;background:linear-gradient(90deg,rgba(201,167,255,.1),rgba(18,24,36,.5))}
+.bubble p{margin:.25rem 0 0;font:400 1.6rem/1.2 var(--haus);color:#fff}
+.bubble .entsch{display:flex;gap:.5rem;align-items:center;margin-top:.5rem}
+
+/* 5 Warum */
+.warum{display:flex;flex-direction:column;gap:.7rem;flex:1;min-height:0}
+.kopfergebnis{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:1rem;padding:.55rem .9rem;border:1px solid var(--linie);border-radius:.5rem;background:var(--flaeche-2)}
+.kopfergebnis .tm{display:flex;align-items:center;gap:.7rem;font:400 1.35rem/1 var(--haus);color:#fff}
+.kopfergebnis .tm.r{justify-content:flex-end}
+.kopfergebnis .tm img{width:2.6rem;height:2.6rem;border-radius:.4rem;object-fit:cover;border:1px solid var(--linie-2)}
+.kopfergebnis .st{font-size:1.9rem;font-weight:700;color:var(--creme);letter-spacing:.04em}
+.satz{display:flex;gap:.8rem;align-items:flex-start;padding:.8rem 1rem;border:1px solid rgba(201,167,255,.4);border-radius:.55rem;background:linear-gradient(90deg,rgba(201,167,255,.11),rgba(18,24,36,.4) 70%)}
+.satz p{margin:0;font:400 1.55rem/1.2 var(--haus);color:#fff}
+.zeilen{display:grid;gap:.35rem}
+.zl{display:grid;grid-template-columns:2.2rem 11rem 1fr;gap:.7rem;align-items:center;padding:.25rem .6rem;border:1px solid var(--linie);border-radius:.45rem;background:var(--flaeche-2)}
+.zl img{width:2.2rem;height:2.2rem;border-radius:.35rem;object-fit:cover}
+.zl b{font-size:1.2rem;font-weight:600;color:var(--creme)} .zl small{display:block;font-size:.8rem;color:var(--stumm);letter-spacing:.1em;text-transform:uppercase}
+
+/* 6 Betrieb */
+.betrieb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.9rem}
+.schritt{position:relative;display:flex;flex-direction:column;gap:.4rem;padding:.8rem 1rem;background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.6rem}
+.schritt .nr{font:400 2.6rem/1 var(--haus);color:var(--gold)}
+.schritt h3{margin:0;font:400 1.35rem/1.1 var(--haus);color:var(--creme)}
+.schritt p{margin:0;font-size:1.2rem;line-height:1.25;color:var(--leise)}
+.schritt p b{color:var(--tinte);font-weight:600}
+.schritt:not(:last-child)::after{content:"›";position:absolute;right:-.85rem;top:50%;transform:translateY(-50%);font-size:2rem;color:var(--stumm);z-index:2}
+.unten{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:.9rem;flex:1;min-height:0}
+.zaehler{display:flex;flex-direction:column;gap:.5rem}
+.meter{height:1.1rem;border-radius:.3rem;background:var(--flaeche-3);border:1px solid var(--linie);overflow:hidden;position:relative}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--k-blau),var(--neu))}
+.meter u{position:absolute;top:-1px;bottom:-1px;width:2px;background:var(--warn)}
+.mail{display:grid;grid-template-columns:2.4rem minmax(0,1fr);gap:.7rem;padding:.8rem .9rem;border:1px solid rgba(255,96,88,.45);border-left:.25rem solid var(--warn);border-radius:.5rem;background:rgba(255,96,88,.06)}
+.mail .sym{width:2.4rem;height:2.4rem;border-radius:50%;display:grid;place-items:center;background:rgba(255,96,88,.2);color:var(--warn);font:700 1.4rem var(--zahl)}
+.mail b{display:block;font:400 1.35rem/1.1 var(--haus);color:#fff}
+.mail p{margin:.25rem 0 0;font-size:1.15rem;line-height:1.25;color:var(--leise)}
+.kosten{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.ansicht{display:none;min-height:0;min-width:0}
+.ansicht.an{display:contents}
+
+/* neu: Paar-Ansicht, Prüfung, Alt-Rahmen */
+.pan.alt{border-style:dashed;border-color:var(--linie-2);background:#0a0e14}
+.alt-m{font-size:.78rem;font-weight:700;letter-spacing:.12em;color:var(--leise);border:1px solid var(--linie-2);border-radius:.25rem;padding:.08rem .5rem}
+.pan.alt .zitat{background:rgba(244,230,196,.03);border-color:var(--linie)} .pan.alt .zitat p{font-family:var(--zahl);font-size:1.5rem;font-weight:500;color:#c8d0de}
+.plain{margin:.2rem 0 0;font-size:1.25rem;line-height:1.25;color:#c8d0de}
+.bubble.plainb{background:rgba(244,230,196,.03);border-color:var(--linie)}
+.pan.alt .satz{display:none}
+.pruef{margin:0;padding:0;list-style:none;display:grid;gap:.6rem}
+.pruef li{display:grid;grid-template-columns:1.4rem minmax(0,1fr);gap:.5rem;font-size:1.1rem;line-height:1.2;color:var(--tinte)}
+.pruef .ok{color:var(--gut);font-weight:700}
+.tabelle{flex:1;display:flex;flex-direction:column;gap:.35rem}
+.tz{display:grid;grid-template-columns:11rem minmax(0,1fr) 7rem;gap:.7rem;align-items:baseline;padding:.3rem 0;border-top:1px solid rgba(244,230,196,.08);font-size:1.1rem}
+.tz b{color:var(--creme);font-weight:600} .tz span{color:var(--leise)} .tz em{font-style:normal;color:var(--gold);text-align:right;font-weight:600}
+.sp:not(.rechts) .pb{zoom:1.3}
+.rechts .pb{zoom:1.3}
+.rechts .fakt{gap:.45rem .6rem}
+.chro .kop{gap:.7rem}.chro .kop>div{display:flex;flex-direction:column;gap:.2rem}.chro .kop .gk{display:block;line-height:1.2}.chro h3{line-height:1.15}
+.unten{zoom:1.2}
+.gmzeile{display:flex;align-items:center;gap:.5rem;margin-top:.5rem;font-size:.95rem;flex-wrap:wrap}
+.gmzeile b{color:var(--creme);font-weight:600}.gmzeile .gmart{color:var(--leise)}
+.chip.ton{border-color:rgba(201,167,255,.5);color:var(--neu);font-size:.82rem;padding:.05rem .5rem}
+.adm{display:inline-flex;font-size:.7rem;font-weight:700;letter-spacing:.12em;color:#17120a;background:var(--acht);border-radius:.25rem;padding:.05rem .45rem;margin-left:.4rem;vertical-align:.1em}
+</style>
+</head>
+<body>
+<div class="demo" id="demo">
+  <b>Mockup 18.12. · KI-Texte</b>
+  <a href="#1" data-s="1">1 Vorstand</a><a href="#2" data-s="2">2 Inbox</a><a href="#3" data-s="3">3 Rückblick</a><a href="#4" data-s="4">4 Vertrag</a><a href="#5" data-s="5">5 Warum</a><a href="#6" data-s="6" class="neu">Betrieb &amp; Kosten · nur Admin</a>
+  <span class="fr"></span>
+  <span style="font-size:.8rem">Sätze sind Muster, Zahlen aus dem Code</span>
+</div>
+<div class="app">
+  <header class="band">
+    <div class="ort"><em id="b-ort"></em><h1 id="b-titel"></h1></div>
+    <span class="fr"></span>
+    <div class="beisp" id="beisp"></div>
+  </header>
+  <main id="buehne"></main>
+</div>
+
+<script>
+/* ------------------------------------------------------------------ Daten (Beispiele) */
+var KI = function(tip){ return '<span class="ki" data-tip="'+tip+'">KI</span>'; };
+var KITIP = "Von Claude formuliert. Alle Zahlen kommen aus dem Spielcode und stehen in den Fakten rechts.";
+
+var S = {
+ 1:{ort:"Büro · Vorstand",titel:"Vorstandsgespräch: Antwort in eigenen Worten",
+  bsp:[
+   {k:"Gegenvorschlag",logo:"D-P",bild:"antreiber-orc.png",char:"Der Antreiber",team:"Death Peaches",
+    typ:"Gegenvorschlag",
+    gm:["Ssaryn Gleamback","Star Chaser",4,10,4],ton:["fordernd","knapp"],satz:"„Ein bequemeres Ziel? Wir jagen Titel, keine Mittelmäßigkeit. Es fehlen 1,5 Punkte: Nehmt das Zusatzziel dazu, dann reden wir.“",
+    fakten:[["Charakter","Der Antreiber"],["Bitte","Ziel tauschen"],["Preis/Gewicht","6,0 / 4,5"],["Es fehlen","1,5 Punkte"],["Sein Vorschlag","Zusatzziel übernehmen"],["Team-Story","Rang 2, Staffel stark"],["GM (Beispiel)","Ssaryn Gleamback, Star Chaser"],["Ton des GM","Manieren 4, Ambition 10"]],
+    rueck:"„Fast. Es fehlen 1,5 Punkte. Gib mir dazu: Zusatzziel übernehmen, dann haben wir einen Deal.“",
+    knopf:"Vorschlag annehmen", gew:"Gewicht 4,5 + 1,5 gegen Preis 6,0"},
+   {k:"Ablehnung",logo:"M-M",bild:"kassenwart-construct.png",char:"Der Kassenwart",team:"Mayhem Mavericks",
+    typ:"Ablehnung",
+    gm:["Odile Marwick","Bargain Hunter",7,4,6],ton:["höflich","sparsam"],satz:"„Mit Verlaub: Die Rücklage bleibt zu. Ihr habt 97 % eures Topfs ausgegeben, und totes Geld liegt hier nicht herum. Zeigt uns eine saubere Bilanz, dann sprechen wir wieder.“",
+    fakten:[["Charakter","Der Kassenwart"],["Bitte","Rücklage anzapfen"],["Preis/Gewicht","14,0 / 4,0"],["Vertrauen","5,0 · Freigabe 90 %"],["Topf ausgegeben","97 %"],["Ergebnis","abgelehnt"],["GM (Beispiel)","Odile Marwick, Bargain Hunter"],["Ton des GM","Manieren 7, Finanzen 10"]],
+    rueck:"„Das ist mir zu viel auf einmal. Darüber reden wir so nicht.“",
+    knopf:"Anderes Angebot", gew:"Gewicht 4,0 gegen Preis 14,0"},
+   {k:"Zusage",logo:"D-L",bild:"kaufmann-dwarf.png",char:"Der Kaufmann",team:"Dire Legion",
+    typ:"Zusage",
+    gm:["Hazel Hearthbottom","Culture Keeper",9,5,10],ton:["herzlich","ruhig"],satz:"„Abgemacht, und danke für euer Vertrauen. Das Gehaltsbudget bleibt bei 70,2 Credits, dafür geben wir die Freigabe eine Stufe höher. Das tut der Mannschaft gut.“",
+    fakten:[["Charakter","Der Kaufmann"],["Bitte","Freigabe höher"],["Gegenleistung","Gehaltsbudget einfrieren"],["Gehaltsbudget","70,2 C (Beispiel)"],["Preis/Gewicht","5,0 / 5,5"],["Ergebnis","angenommen"],["GM (Beispiel)","Hazel Hearthbottom, Culture Keeper"],["Ton des GM","Manieren 9, Harmonie 10"]],
+    rueck:"„Abgemacht. Das Gehaltsbudget wird eingefroren, die Freigabe steigt eine Stufe.“",
+    knopf:"Zum Ergebnis", gew:"Gewicht 5,5 gegen Preis 5,0"}
+  ]},
+ 2:{ort:"Inbox · Berichte & Momente",titel:"Inbox: Schlagzeilen und Zitate nach dem Spieltag",
+  bsp:[
+   {k:"Patzer in der Staffel",logo:"D-P",bild:"camille.jpg",
+    kat:"Bericht · Spieltag 1",kopf:"Stab fällt: Death Peaches geben die Staffel um 0,7 s her",
+    zit:"„Ich hatte ihn. Dann hatte ich ihn nicht mehr. Runo, das war meine Schuld.“",von:"Camille, Rogue · Diva",
+    kachel:[["Platz","2.","von 4"],["Zeit","2:39,1","Sieger 2:38,4"],["Übergabe","0,8 s","verloren"]],
+    fakten:[["Disziplin","Staffel"],["Platz / Zeit","2. · 2:39,1"],["Sieger","The Giants 2:38,4"],["Moment","Übergabe Camille → Runo, 0,8 s"],["Persönlichkeit","Camille: Diva, laut"]],
+    rueck:["Staffel: Platz 2 (2:39,1)","The Giants gewinnen mit 0,7 s Vorsprung."],
+    liste:["Spieltag 1: Staffel, Platz 2","Runo verletzt · 2 Spieltage","Sponsor-Bonus freigeschaltet"]},
+   {k:"Verletzung",logo:"D-P",bild:"runo.jpg",
+    kat:"Gesundheit · Spieltag 1",kopf:"Runo humpelt vom Feld und will trotzdem bleiben",
+    zit:"„Es tut weh. Aber holt meinetwegen niemand Neuen. Zwei Spieltage, dann bin ich wieder da.“",von:"Runo, Hero · treu, scheu",
+    kachel:[["Fällt aus","2","Spieltage"],["Ursache","Zerrung","Teamarzt"],["Wieder da","Spieltag 3","einsatzbereit"]],
+    fakten:[["Spieler","Runo, Hero, OVR 44,5"],["Ausfall","2 Spieltage"],["Ursache","Zerrung (Teamarzt)"],["Persönlichkeit","treu, scheu"]],
+    rueck:["Runo ist verletzt.","Fällt 2 Spieltage aus, nicht einsetzbar."],
+    liste:["Runo verletzt · 2 Spieltage","Spieltag 1: Staffel, Platz 2","Kader: 5 von 6 einsetzbar"]},
+   {k:"Derby",logo:"D-L",bild:"rahel.jpg",
+    kat:"Moment · Spieltag 3",kopf:"Rahel entscheidet das Derby gegen Dire Legion",
+    zit:"„Ich bin nur gelaufen. Dass ich Dire Legion dabei überholt habe, ist ihr Pech.“",von:"Rahel, Sprinter · laut, wechselwillig",
+    kachel:[["Kapitän","+3,0","Punkte"],["Derby","Sieg","+2 Punkte"],["Rivale","Dire Legion","Rang 1"]],
+    fakten:[["Spieler","Rahel, Sprinter (Kapitänin)"],["Gegner","Dire Legion (Rivale)"],["Kapitän-Beitrag","+3,0 Punkte"],["Ergebnis","Sieg, +2 Punkte"],["Persönlichkeit","laut, wechselwillig"]],
+    rueck:["Death Peaches gewinnen gegen Dire Legion.","Kapitän Rahel: +3,0 Punkte."],
+    liste:["Derby gewonnen · Dire Legion","Rahel: Kapitän +3,0","Tabelle: Rang 1"]}
+  ]},
+ 3:{ort:"Historie · Rekordbuch",titel:"Saisonrückblick: Chronik je Team",
+  bsp:[
+   {k:"Death Peaches",logo:"D-P",
+    kopf:"Saison 1 · Death Peaches · Platz 2",
+    held:{bild:"../portraits/runo.jpg",t:"Runo trug das Team",p:"Bester Mann der Saison: Runo, OVR 44,5, in vier Disziplinen vorn.",z:["PP +18,2","4 Siege"]},
+    pleite:{bild:"../portraits/camille.jpg",t:"Die Übergabe",p:"Spieltag 1, Staffel: Camilles Patzer kostete den Sieg um 0,7 s.",z:["Staffel Rang 2","−0,7 s"]},
+    rivale:{bild:"../team-logos/D-L.jpg",t:"Dire Legion",p:"Zweimal knapp unterlegen, einmal im Derby vorn: Rivale Nummer eins.",z:["1 : 2","Derby Spieltag 3"]},
+    fazit:"„Eine Saison mit einem Helden, einem Patzer und einem Rivalen, der nicht aufgibt. Nächstes Jahr wollen wir die Staffel.“",
+    fakten:[["Platz","2 von 16"],["Bester Spieler","Runo, +18,2 PP"],["Größter Moment","Staffel-Patzer, −0,7 s"],["Rivale","Dire Legion, 1 : 2"],["Vorstand","Antreiber, Vertrauen 6,2"]],
+    rueck:["Dein Saison-Zeugnis: Platz 2","Kletterer & Absturz","Kräfteverschiebung"]},
+   {k:"Mayhem Mavericks",logo:"M-M",
+    kopf:"Saison 1 · Mayhem Mavericks · Platz 14",
+    held:{bild:"../portraits/umbros.jpg",t:"Umbros hielt durch",p:"Berserker Umbros blieb der einzige konstante Punktelieferant.",z:["OVR 65,3","Bester PP"]},
+    pleite:{bild:"../team-logos/M-M.jpg",t:"Die leere Kasse",p:"97 % des Topfs früh ausgegeben, später fehlte der Spielraum für Verstärkung.",z:["Topf 97 %","Rücklage gesperrt"]},
+    rivale:{bild:"../team-logos/D-P.jpg",t:"Death Peaches",p:"Beide Duelle verloren, doch jedes knapp: Das war der Maßstab.",z:["0 : 2","je ≤ 3 Punkte"]},
+    fazit:"„Viel Talent, wenig Haushalt. Wer die Kasse schlau einteilt, schreibt die nächste Seite besser.“",
+    fakten:[["Platz","14 von 16"],["Bester Spieler","Umbros, OVR 65,3"],["Größter Moment","Topf zu 97 % verbraucht"],["Rivale","Death Peaches, 0 : 2"],["Vorstand","Kassenwart, Vertrauen 5,0"]],
+    rueck:["Dein Saison-Zeugnis: Platz 14","Kletterer & Absturz","Kräfteverschiebung"]},
+   {k:"The Giants",logo:"T-G",
+    kopf:"Saison 1 · The Giants · Platz 1",
+    held:{bild:"../team-logos/T-G.jpg",t:"Die Staffel",p:"Mit 2:38,4 schlugen die Giants die Death Peaches um 0,7 s und holten den Tagessieg.",z:["2:38,4","+0,7 s"]},
+    pleite:{bild:"../team-logos/T-G.jpg",t:"Ein einziger Ausrutscher",p:"Nur eine Disziplin ging verloren, der Titel blieb nie in Gefahr.",z:["1 Niederlage","19 Spieltage vorn"]},
+    rivale:{bild:"../team-logos/D-P.jpg",t:"Death Peaches",p:"Die einzigen, die den Giants in der Staffel gefährlich wurden.",z:["2 : 1","Staffel knapp"]},
+    fazit:"„Kein Wunder, ein Plan: Die Giants haben den Titel verwaltet und nie hergegeben.“",
+    fakten:[["Platz","1 von 16"],["Größter Moment","Staffelsieg 2:38,4"],["Niederlagen","1"],["Rivale","Death Peaches, 2 : 1"],["Vorstand","Kaufmann, Vertrauen 7,5"]],
+    rueck:["Dein Saison-Zeugnis: Platz 1","Kletterer & Absturz","Kräfteverschiebung"]}
+  ]},
+ 4:{ort:"Verträge · Verhandlung",titel:"Vertragsgespräch: Der Spieler antwortet mit Charakter",
+  bsp:[
+   {k:"Rahel · gierig",logo:"D-P",bild:"rahel.jpg",name:"Rahel",klasse:"Sprinter",rasse:"Demon",
+    pers:["wechselwillig","laut"],ford:7.4,ang:6.0,ford_alt:6.37,
+    text:"„6,0 Credits? Für das, was ich auf der Bahn zeige? Ich bleibe nur, wenn ihr mir nahe an 7,4 Credits kommt. Sonst höre ich mich um.“",
+    ent:"Gegenangebot: 6,9 C · Laufzeit 2",
+    fakten:[["Forderung","7,4 C"],["Dein Angebot","6,0 C"],["Persönlichkeit","wechselwillig, laut"],["Entscheidung","Gegenangebot 6,9 C"],["Laufzeit","2 Saisons"]],
+    rueck:["Forderung 7,4 C · Angebot 6,0 C","Gegenangebot: 6,9 C"],
+    kennzahl:[["Forderung","7,4 C"],["Angebot","6,0 C"],["MW","22,5 C"],["Moral","gut"]]},
+   {k:"Runo · treu",logo:"D-P",bild:"runo.jpg",name:"Runo",klasse:"Hero",rasse:"Human",
+    pers:["treu","scheu"],ford:7.17,ang:7.0,ford_alt:7.17,
+    text:"„Es ist ein bisschen weniger, als ich wollte. Aber ich bin gern hier. Schlagt ein, ich unterschreibe.“",
+    ent:"Angenommen: 7,0 C · Laufzeit 3",
+    fakten:[["Forderung","7,2 C"],["Dein Angebot","7,0 C"],["Persönlichkeit","treu, scheu"],["Entscheidung","angenommen"],["Laufzeit","3 Saisons"]],
+    rueck:["Forderung 7,2 C · Angebot 7,0 C","Angenommen."],
+    kennzahl:[["Forderung","7,2 C"],["Angebot","7,0 C"],["MW","27,8 C"],["Moral","gut"]]},
+   {k:"Camille · Diva",logo:"D-P",bild:"camille.jpg",name:"Camille",klasse:"Rogue",rasse:"Elf",
+    pers:["eigensinnig","laut"],ford:6.5,ang:6.5,ford_alt:6.5,
+    text:"„Das Geld stimmt. Aber drei Jahre? Ich will nach einer Saison wieder verhandeln, bei meinem Namen auf jedem Plakat.“",
+    ent:"Abgelehnt: Laufzeit 3 zu lang · Vorschlag 1 Saison",
+    fakten:[["Forderung","6,5 C"],["Dein Angebot","6,5 C"],["Persönlichkeit","eigensinnig, laut"],["Grund","Laufzeit (3 Saisons)"],["Vorschlag","1 Saison"]],
+    rueck:["Forderung 6,5 C · Angebot 6,5 C","Laufzeit abgelehnt."],
+    kennzahl:[["Forderung","6,5 C"],["Angebot","6,5 C"],["MW","25,2 C"],["Laufzeit","3 → 1"]]}
+  ]},
+ 5:{ort:"Arena · Ergebnis",titel:"Warum gewonnen oder verloren: zwei Sätze",
+  bsp:[
+   {k:"Staffel verloren",logo:"D-P",heim:["D-P","Death Peaches"],gast:["T-G","The Giants"],stand:"2:39,1 · 2:38,4",
+    satz:"Verloren, weil Camille die Übergabe verpatzte und Runo mit Form −6 % den Rückstand nicht mehr aufholte. Die Giants waren auf der Schlussstrecke stärker.",
+    zeilen:[["camille.jpg","Camille","Rogue",[["Form −2 %","minus"],["Gegner stärker","minus"]]],["runo.jpg","Runo","Hero",[["Form −6 %","minus"],["Rolle +4 %","plus"]]],["rahel.jpg","Rahel","Sprinter",[["Kapitän +3,0","plus"]]]],
+    fakten:[["Ergebnis","verloren, −0,7 s"],["Camille","Übergabe verpatzt, Form −2 %"],["Runo","Form −6 %, Rolle +4 %"],["Gegner","stärker auf der Schlussstrecke"]],
+    rueck:["Camille: Form −2 %, Gegner stärker","Runo: Form −6 %, Rolle +4 %","Rahel: Kapitän +3,0"]},
+   {k:"Duell gewonnen",logo:"D-P",heim:["D-P","Death Peaches"],gast:["D-L","Dire Legion"],stand:"8 : 5",
+    satz:"Gewonnen, weil Rahel als Kapitänin +3,0 Punkte brachte und ihre Gegnerin schwächer war. Ithuriel hielt trotz Form −3 % mit.",
+    zeilen:[["rahel.jpg","Rahel","Sprinter",[["Kapitän +3,0","plus"],["Gegner schwächer","plus"]]],["sarah.jpg","Sarah","Overseer",[["Rolle +5 %","plus"]]],["camille.jpg","Camille","Rogue",[["Form −3 %","minus"]]]],
+    fakten:[["Ergebnis","Sieg 8 : 5"],["Rahel","Kapitän +3,0, Gegner schwächer"],["Sarah","Rolle +5 %"],["Camille","Form −3 %"]],
+    rueck:["Rahel: Kapitän +3,0, Gegner schwächer","Sarah: Rolle +5 %","Camille: Form −3 %"]},
+   {k:"Verletzung",logo:"D-P",heim:["D-P","Death Peaches"],gast:["M-M","Mayhem Mavericks"],stand:"4 : 7",
+    satz:"Verloren, weil Sarah verletzt nur die Hälfte brachte. In zwei Duellen war außerdem der Gegner stärker.",
+    zeilen:[["sarah.jpg","Sarah","Overseer",[["Verletzt −50 %","minus"]]],["camille.jpg","Camille","Rogue",[["Gegner stärker","minus"]]],["runo.jpg","Runo","Hero",[["Gegner stärker","minus"],["Form +2 %","plus"]]]],
+    fakten:[["Ergebnis","verloren 4 : 7"],["Sarah","verletzt, 50 % der Leistung"],["Camille, Runo","Gegner stärker"],["Runo","Form +2 %"]],
+    rueck:["Sarah: Verletzt −50 %","Camille: Gegner stärker","Runo: Gegner stärker, Form +2 %"]}
+  ]}
+};
+
+/* ------------------------------------------------------------------ Hilfen */
+var q = new URLSearchParams(location.search);
+if(q.get("still")==="1") document.body.classList.add("still");
+var $ = function(id){return document.getElementById(id)};
+function de(n){return String(n).replace(".",",")}
+
+/* ------------------------------------------------------------------ Gemeinsame Bausteine */
+var PRUEF = {
+ 1:["Ergebnis (angenommen, abgelehnt, Gegenvorschlag) kommt vom Code, nie vom Satz","Jede Zahl im Satz steht in den Fakten","Keine Geldstrafe, keine neue Regel versprochen","Antwort in 8 Sekunden, sonst Rückfall"],
+ 2:["Nur Ereignisse, die wirklich passiert sind","Zitat passt zur Persönlichkeit des Spielers","Jede Zahl im Satz steht in den Fakten","Antwort in 8 Sekunden, sonst Rückfall"],
+ 3:["Nur Helden, Pleiten und Rivalen aus den Daten der Saison","Einmal je Saison und Team, dann gespeichert","Jede Zahl im Satz steht in den Fakten","Fehlt eine Quelle, entfällt der Block"],
+ 4:["Zusage, Absage und Betrag entscheidet der Code","Persönlichkeit färbt nur den Ton","Jede Zahl im Satz steht in den Fakten","Antwort in 8 Sekunden, sonst Rückfall"],
+ 5:["Gründe sind genau die Chips unten, nicht mehr","Höchstens zwei Sätze, keine Schuldzuweisung ohne Beleg","Jede Zahl im Satz steht in den Fakten","Antwort in 8 Sekunden, sonst Rückfall"]
+};
+function rechts(n, fakten){
+  var f = fakten.map(function(r){return '<span>'+r[0]+'</span><b class="t">'+r[1]+'</b>'}).join("");
+  var p = PRUEF[n].map(function(t){return '<li><span class="ok">✓</span><span>'+t+'</span></li>'}).join("");
+  return '<div class="sp rechts">'+
+   '<section class="pan fl"><div class="pk"><h2>Das liefert der Code</h2><span class="fr"></span><span class="i-i" data-tip="Der Code rechnet und entscheidet. Claude bekommt nur diese Fakten und darf keine neue Zahl erfinden.">i</span></div>'+
+   '<div class="pb"><div class="fakt">'+f+'</div></div></section>'+
+   '<section class="pan fl"><div class="pk"><h2>Prüfung vor dem Anzeigen</h2><span class="fr"></span><span class="i-i" data-tip="Besteht der Text eine Prüfung nicht, wird er verworfen und der heutige Text steht da. Niemand wartet.">i</span></div>'+
+   '<div class="pb"><ul class="pruef">'+p+'</ul></div></section>'+
+   '</div>';
+}
+/* Zwei Felder übereinander: oben mit Claude, unten ohne API (heute). Die Seite ist in beiden gleich, nur der Text wechselt. */
+function paar(titel, ki, alt, rueckTitel){
+  return '<div class="sp">'+
+   '<section class="pan" style="flex:1.25"><div class="pk"><h2>'+titel+'</h2><span class="ki gross">MIT CLAUDE</span><span class="fr"></span><small>so soll es aussehen</small></div><div class="pb">'+ki+'</div></section>'+
+   '<section class="pan alt" style="flex:1"><div class="pk"><h2>'+titel+'</h2><span class="alt-m">OHNE API · HEUTE</span><span class="fr"></span><small>'+(rueckTitel||"Rückfall")+'</small></div><div class="pb">'+alt+'</div></section>'+
+   '</div>';
+}
+
+/* ------------------------------------------------------------------ Abschnitte */
+function zitatBlock(b, text, ki){
+  var gm = ki ? '<div class="gmzeile"><span class="gk">GM</span><b>'+b.gm[0]+'</b><span class="gmart">'+b.gm[1]+'</span>'+b.ton.map(function(t){return '<span class="chip ton">'+t+'</span>'}).join("")+'<span class="i-i" data-tip="Der Vorstand-Typ ('+b.char+') bestimmt, was er will. Der General Manager des Teams ('+b.gm[0]+', '+b.gm[1]+'; Manieren '+b.gm[2]+', Ambition '+b.gm[3]+', Harmonie '+b.gm[4]+') bestimmt, wie es klingt: höflich oder barsch, herzlich oder knapp. Die Werte kommen aus dem GM-Profil im Spiel.">i</span></div>' : '';
+  return '<div class="zitat"><div class="bild"><img src="../portraits/vorstand/'+b.bild+'" alt=""></div><div>'+
+     '<div class="wer"><span class="gk">'+b.char+' · '+b.typ+'</span>'+(ki?KI(KITIP):"")+'</div><p>'+text+'</p>'+gm+'</div></div>';
+}
+function s1(b){
+  var waage = '<div class="reihe" style="grid-template-columns:repeat(2,minmax(0,1fr))">'+
+     '<div class="karte"><span class="gk">Sein Vorschlag</span><h3>'+(b.typ==="Ablehnung"?"Kein Angebot möglich":b.typ==="Zusage"?"Zusage ist gebucht":"Nimm „Zusatzziel übernehmen“ dazu")+'</h3><div class="mini">'+b.gew+'</div></div>'+
+     '<div class="karte"><span class="gk">Was sich ändert</span><h3>'+(b.typ==="Zusage"?"Freigabe +1 Stufe":b.typ==="Ablehnung"?"Nichts ändert sich":"Ziel bleibt offen")+'</h3><div class="mini">Gleiche Karten, gleiche Zahlen, anderer Satz.</div></div></div>';
+  var knoepfe = '<div style="display:flex;gap:.6rem;margin-top:auto"><span class="btn haupt">'+b.knopf+'</span><span class="btn aus">Zurück</span></div>';
+  return paar("Vorstandsgespräch · "+b.team, zitatBlock(b,b.satz,true)+waage+knoepfe, zitatBlock(b,b.rueck,false)+waage, "Rückfall: fester Satz")+rechts(1,b.fakten);
+}
+function s2(b){
+  function liste(){return b.liste.map(function(t,i){
+    return '<div class="ze'+(i===0?" an":" still")+'"><img src="../portraits/'+(i===0?b.bild:"runo.jpg")+'" alt=""><div><b>'+t+'</b><span>'+(i===0?"neu · Berichte & Momente":"Bericht")+'</span></div></div>';
+  }).join("");}
+  var kach = '<div class="kacheln">'+b.kachel.map(function(k){return '<div class="kachel"><span class="gk">'+k[0]+'</span><strong class="t">'+k[1]+' <small>'+k[2]+'</small></strong></div>'}).join("")+'</div>';
+  var ki = '<div class="inbox"><div class="liste">'+liste()+'</div><div class="brief"><div class="kopf"><span class="gk">'+b.kat+'</span>'+KI(KITIP)+'</div><h3>'+b.kopf+'</h3>'+
+   '<div class="zitat" style="grid-template-columns:5.2rem minmax(0,1fr)"><div class="bild s" style="height:5.6rem;border-color:var(--k-blau)"><img src="../portraits/'+b.bild+'" alt=""></div><div><div class="wer"><b>'+b.von+'</b></div><p class="klein">'+b.zit+'</p></div></div>'+kach+'</div></div>';
+  var alt = '<div class="inbox"><div class="liste">'+liste()+'</div><div class="brief"><div class="kopf"><span class="gk">'+b.kat+'</span></div><h3 style="font-size:1.7rem">'+b.rueck[0]+'</h3>'+
+   '<p class="plain">'+b.rueck[1]+'</p>'+kach+'</div></div>';
+  return paar("Berichte & Momente", ki, alt, "Rückfall: Titel + Kacheln")+rechts(2,b.fakten);
+}
+function s3(b){
+  function spalte(kl,ti,d){return '<div class="chro '+kl+'"><div class="kop"><img src="'+d.bild+'" alt=""><div><span class="gk">'+ti+'</span><h3>'+d.t+'</h3></div></div><p>'+d.p+'</p><div class="zahl">'+d.z.map(function(z){return '<span class="chip">'+z+'</span>'}).join("")+'</div></div>';}
+  var ki = '<div class="chronik">'+spalte("held","Der Held",b.held)+spalte("pleite","Die Pleite",b.pleite)+spalte("rivale","Der Rivale",b.rivale)+'</div>'+
+   '<div class="fazit"><img src="../team-logos/'+b.logo+'.jpg" alt=""><p>'+b.fazit+'</p>'+KI(KITIP)+'</div>';
+  var alt = '<div class="chronik">'+b.rueck.map(function(t,i){return '<div class="karte"><span class="gk">Karte '+(i+1)+' von 3</span><h3>'+t+'</h3><div class="mini">Nur Zahlen und Rangtabellen, kein Erzähltext.</div></div>'}).join("")+'</div>';
+  return paar("Chronik · "+b.kopf, ki, alt, "Rückfall: die heutigen Karten")+rechts(3,b.fakten);
+}
+function s4(b){
+  var pers = b.pers.map(function(p){return '<span class="chip">'+p+'</span>'}).join("");
+  var max = 9, pf = Math.min(96,b.ford/max*100), pa = Math.min(96,b.ang/max*100);
+  var links = '<div class="spieler"><div class="foto"><img src="../portraits/'+b.bild+'" alt=""></div><h3>'+b.name+'</h3><div class="chips">'+pers+'</div></div>';
+  function mitte(mitText){
+    return '<div class="verhandlung"><div class="vwert">'+b.kennzahl.map(function(k){return '<div class="kachel"><span class="gk">'+k[0]+'</span><strong class="t">'+k[1]+'</strong></div>'}).join("")+'</div>'+
+    '<div class="balken"><i class="ang" style="left:'+pa+'%"></i><i class="ford" style="left:'+pf+'%"></i><em style="left:'+pa+'%;color:var(--k-blau);transform:translateX(calc(-100% - .5rem))">Dein Angebot</em><em class="u" style="left:'+pf+'%;color:var(--gold);transform:translateX(.5rem)">Forderung</em></div>'+mitText+'</div>';
+  }
+  var ki = '<div class="vertrag">'+links+mitte('<div class="bubble"><div style="display:flex;gap:.6rem;align-items:center"><span class="gk">'+b.name+' antwortet</span>'+KI(KITIP)+'</div><p>'+b.text+'</p><div class="entsch"><span class="chip"><small>Entscheidung</small>'+b.ent+'</span></div></div>')+'</div>';
+  var alt = '<div class="vertrag">'+links+mitte('<div class="bubble plainb"><span class="gk">Ergebnis</span><p class="plain" style="font-size:1.35rem;margin-top:.3rem">'+b.rueck[0]+'</p><p class="plain" style="margin-top:.2rem">'+b.rueck[1]+'</p></div>')+'</div>';
+  return paar("Verhandeln · "+b.name, ki, alt, "Rückfall: nur Zahlen")+rechts(4,b.fakten);
+}
+function s5(b){
+  var zl = b.zeilen.map(function(z){
+    return '<div class="zl"><img src="../portraits/'+z[0]+'" alt=""><div><b>'+z[1]+'</b><small>'+z[2]+'</small></div><div class="chips">'+z[3].map(function(c){return '<span class="chip '+c[1]+'">'+c[0]+'</span>'}).join("")+'</div></div>';
+  }).join("");
+  var kopf = '<div class="kopfergebnis"><div class="tm"><img src="../team-logos/'+b.heim[0]+'.jpg" alt="">'+b.heim[1]+'</div><div class="st t">'+b.stand+'</div><div class="tm r">'+b.gast[1]+'<img src="../team-logos/'+b.gast[0]+'.jpg" alt=""></div></div>';
+  var ki = '<div class="warum">'+kopf+'<div class="satz"><div style="padding-top:.2rem">'+KI(KITIP)+'</div><p>'+b.satz+'</p></div><div class="zeilen">'+zl+'</div></div>';
+  var alt = '<div class="warum">'+kopf+'<div class="zeilen">'+zl+'</div></div>';
+  return paar("Ergebnis · Warum?", ki, alt, "Rückfall: nur die Gründe-Chips")+rechts(5,b.fakten);
+}
+function s6(){
+  var zeilen = [["Vorstandsgespräch","bei jeder Antwort des Vorstands","selten"],["Inbox: Schlagzeilen","2 bis 3 je Spieltag","jeden Spieltag"],["Saisonrückblick","einmal je Menschen-Team und Saison","1× im Jahr"],["Vertragsgespräch","bei jedem Angebot an einen Spieler","selten"],["Warum gewonnen","je Ergebnis, zwei Sätze","jeden Spieltag"]];
+  return '<section class="pan fl" style="grid-column:1/-1"><div class="pk"><h2>So läuft es im Hintergrund</h2><small>Gilt für alle fünf Stellen, nur für Teams von Menschen</small><span class="adm" data-tip="Zähler, Kosten und die Umschalt-Meldungen sehen nur Admins (Chris). Franky und Ramona merken nichts: Sie bekommen entweder den Claude-Text oder den festen Text, ohne Hinweis und ohne Zähler.">NUR ADMIN</span><span class="fr"></span><small>Schätzung, noch nicht gemessen</small></div><div class="pb" style="gap:.9rem">'+
+   '<div class="betrieb">'+
+    '<div class="schritt"><span class="nr">1</span><h3>Der Code rechnet</h3><p>Ergebnis, Zahlen, Gründe und Charakter stehen <b>fest</b>, bevor Claude etwas sieht. Nichts wird nachträglich geändert.</p></div>'+
+    '<div class="schritt"><span class="nr">2</span><h3>Claude formuliert</h3><p><b>Sonnet über die API</b>, 1 bis 2 Sätze je Stelle, <b>nur für Teams von Menschen</b> (KI-Teams lesen nichts und behalten die festen Texte). Passt eine Zahl im Text nicht zu den Fakten, wird der Text verworfen.</p></div>'+
+    '<div class="schritt"><span class="nr">3</span><h3>Zähler und Deckel</h3><p>Jeder Aufruf wird gezählt. <b>Monatsdeckel 100 $</b>. Ist er erreicht oder das Guthaben leer, wird nichts mehr bestellt.</p></div>'+
+    '<div class="schritt"><span class="nr">4</span><h3>Rückfall</h3><p>Bei Fehler, Zeitüberschreitung, leerem Guthaben oder Deckel: <b>sofort die heutigen Texte und die normale Code-KI</b>. Das Spiel wartet nie.</p></div>'+
+   '</div>'+
+   '<div class="unten">'+
+    '<div style="display:flex;flex-direction:column;gap:.8rem;min-height:0">'+
+     '<div class="karte zaehler"><div style="display:flex;align-items:center;gap:.6rem"><h3 style="margin:0">Zähler im Büro (Beispiel)</h3><span class="fr" style="flex:1"></span><span class="i-i" data-tip="Der Zähler läuft auf dem Server und gilt für alle Teams und Mitspieler zusammen. Zum Monatswechsel beginnt er bei null.">i</span></div>'+
+      '<div class="meter"><i style="width:34%"></i><u style="left:100%"></u></div>'+
+      '<div class="kosten">'+
+       '<div class="kachel"><span class="gk">Diesen Monat</span><strong class="t">34 $ <small>von 100 $</small></strong></div>'+
+       '<div class="kachel"><span class="gk">Je Spieltag</span><strong class="t">3 bis 9 ct</strong></div>'+
+       '<div class="kachel"><span class="gk">Je Saison, alle fünf</span><strong class="t">3 bis 6 $</strong></div>'+
+      '</div><div class="mini" style="font-size:1rem;color:var(--leise);line-height:1.25">Schätzung mit Sonnet für alle Teams gerechnet, mit nur Menschen-Teams also deutlich weniger. Sonnet ist etwa dreimal so teuer wie Haiku. Gut 15 Saisons im Monat bleiben unter 100 $; der Deckel sichert das zusätzlich ab.</div></div>'+
+     '<div class="karte tabelle"><span class="gk">Wann läuft es? Nur für Teams von Menschen</span>'+zeilen.map(function(z){return '<div class="tz"><b>'+z[0]+'</b><span>'+z[1]+'</span><em>'+z[2]+'</em></div>'}).join("")+'</div>'+
+    '</div>'+
+    '<div style="display:flex;flex-direction:column;gap:.6rem"><span class="gk">Meldung in der Admin-Inbox, wenn umgeschaltet wird <span class="adm">NUR ADMIN</span></span>'+
+     '<div class="mail"><div class="sym">!</div><div><b>Claude pausiert bis zum Monatsende</b><p>Der Monatsdeckel von 100 $ ist erreicht. Schlagzeilen, Vorstand und „Warum“ laufen mit den festen Texten weiter. Im nächsten Monat ist Claude wieder dabei.</p></div></div>'+
+     '<div class="mail" style="border-color:rgba(243,181,74,.5);border-left-color:var(--acht);background:rgba(243,181,74,.06)"><div class="sym" style="background:rgba(243,181,74,.2);color:var(--acht)">!</div><div><b>Claude antwortet gerade nicht</b><p>Der Schlüssel antwortet nicht oder das Guthaben ist leer. Alles läuft mit den heutigen Texten weiter, beim nächsten Spieltag wird es erneut versucht.</p></div></div>'+
+     '<div class="mail" style="border-color:rgba(98,211,148,.45);border-left-color:var(--gut);background:rgba(98,211,148,.05)"><div class="sym" style="background:rgba(98,211,148,.18);color:var(--gut)">✓</div><div><b>Claude ist wieder dabei</b><p>Neuer Monat, neues Guthaben: Die Texte kommen wieder von Claude.</p></div></div>'+
+    '</div>'+
+   '</div>'+
+  '</div></section>';
+}
+
+/* ------------------------------------------------------------------ Steuerung */
+var aktS = 1, aktB = 0;
+function zeige(){
+  var d = S[aktS];
+  document.querySelectorAll(".demo a[data-s]").forEach(function(a){a.classList.toggle("an", +a.dataset.s===aktS)});
+  var betrieb = aktS===6;
+  if(betrieb){
+    $("b-ort").innerHTML = 'Betrieb <span>· Kosten und Rückfall · nur für den Admin sichtbar</span>';
+    $("b-titel").textContent = "Claude im Hintergrund: Zähler, Deckel, Rückfall";
+    $("beisp").innerHTML = "";
+    $("buehne").innerHTML = s6(); $("buehne").style.gridTemplateColumns="minmax(0,1fr)";
+    return;
+  }
+  $("buehne").style.gridTemplateColumns="minmax(0,1fr) 26rem";
+  $("b-ort").innerHTML = aktS+' von 5 <span>· '+d.ort+'</span>';
+  $("b-titel").textContent = d.titel;
+  var b = d.bsp[aktB];
+  $("beisp").innerHTML = '<span class="gk">Beispiel</span>' + d.bsp.map(function(x,i){return '<button type="button" data-b="'+i+'" class="'+(i===aktB?"an":"")+'"><img src="../team-logos/'+x.logo+'.jpg" alt="">'+x.k+'</button>'}).join("");
+  $("buehne").innerHTML = ({1:s1,2:s2,3:s3,4:s4,5:s5})[aktS](b);
+}
+function ausHash(){
+  var h = parseInt((location.hash||"#1").slice(1),10);
+  aktS = (h>=1&&h<=6)?h:1;
+  var bb = parseInt(q.get("b")||"1",10)-1; aktB = (bb>=0&&bb<3)?bb:0;
+  zeige();
+}
+window.addEventListener("hashchange", function(){ aktB = 0; var h=parseInt((location.hash||"#1").slice(1),10); aktS=(h>=1&&h<=6)?h:1; zeige(); });
+$("beisp").addEventListener("click", function(e){ var bt = e.target.closest("button[data-b]"); if(!bt) return; aktB = +bt.dataset.b; zeige(); });
+ausHash();
+</script>
+</body>
+</html>

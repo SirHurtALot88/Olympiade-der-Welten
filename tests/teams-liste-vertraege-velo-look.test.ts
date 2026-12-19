@@ -56,7 +56,7 @@ describe("Portraits bleiben Standard, die Tabelle wird Liste-und-Verträge", () 
   it("der Verträge-Reiter ist seit 29.11. neu gebaut und trägt Verlängern und Verkaufen (alter Reiter raus)", () => {
     const body = quelle("app/foundation/FoundationShellRouterBody.tsx");
     // Team-Seite (28.11.): die Reiter stehen im Kopf von TeamModern, nicht mehr in der Shell-Unterleiste.
-    expect(quelle("app/foundation/team-modern/TeamKopf.tsx")).toContain('{ id: "contracts", text: "Verträge" }');
+    expect(quelle("app/foundation/team-modern/TeamKopf.tsx")).toMatch(/\{ id: "contracts", text: "Verträge"/);
     expect(quelle("app/foundation/team-modern/TeamModern.tsx")).toContain("<TeamVertraege");
     // Das Verlängern-Fenster (Verhandlungstisch, 28.11.) bleibt auf Body-Ebene gemountet und aus beiden Wegen erreichbar.
     expect(body).toContain("<VerlaengerungsTischHost");

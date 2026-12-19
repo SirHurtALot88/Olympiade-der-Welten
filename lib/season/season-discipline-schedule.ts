@@ -233,6 +233,8 @@ export const TDM_DISCIPLINE_ID = "tdm";
 /** Takeshi's Castle und Staffel -- s. `VIERER_POD_DISCIPLINE_IDS` (Bahn-Pod, 02.11.). */
 export const TAKESHIS_CASTLE_DISCIPLINE_ID = "takeshis-castle";
 export const STAFFEL_DISCIPLINE_ID = "staffel";
+// GROSSE STAFFEL (18.12., `lib/resolve/staffel-format.ts`): bleibt hier eine Pod-Disziplin. Bei Stempel `staffelFormat` = "gross" ist der Pod einer Liga
+// mit genau 16 Teams die ganze Liga (`getPodsForMatchday`, `lib/season/mini-dm-pod-schedule.ts`); jede andere Liga bleibt bei Vierergruppen.
 
 export const VIERER_POD_DISCIPLINE_IDS: ReadonlySet<string> = new Set([
   MINI_DM_DISCIPLINE_ID,

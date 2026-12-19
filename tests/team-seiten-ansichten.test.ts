@@ -17,6 +17,7 @@ import {
   saisonText,
   sortiereLiga,
   transferBilanz,
+  transferFarbSkala,
   transferZeilen,
   vertrauenGrob,
   wegText,
@@ -146,6 +147,29 @@ describe("Transfers: nur die laufende Saison (Entscheidung 4)", () => {
     expect(wegText("manual_transfermarkt_sell", "matchday")).toBe("Transfermarkt");
     expect(wegText("ai_lifecycle_season_review", null)).toBe("KI-Kauflauf");
     expect(wegText(null, "draft")).toBe("Draft");
+  });
+});
+
+describe("Transfers: Farbskala im Liga-Vergleich (18.12.)", () => {
+  const eintrag = (i: number, fee: number, salary: number, seasonId = "season-1") => ({
+    id: `x${i}`, playerId: `p${i}`, seasonId, transferType: "buy", fromTeamId: null, toTeamId: "A", fee, salary,
+  });
+  it("braucht mindestens fünf Wechsel der laufenden Saison, sonst keine Farbe", () => {
+    const wenig = { season: { id: "season-1" }, transferHistory: [1, 2, 3].map((i) => eintrag(i, i * 10, 5)) } as unknown as GameState;
+    const k = transferFarbSkala(wenig);
+    expect(k.abloeseHoch).toBeNull();
+    expect(k.abloeseTief).toBeNull();
+  });
+  it("Kosten sind gedreht: niedrigste Ablöse und niedrigstes Gehalt liegen in der besten Stufe", () => {
+    const eintraege = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => eintrag(i, i * 10, i)).concat([eintrag(99, 999, 99, "season-0")]);
+    const k = transferFarbSkala({ season: { id: "season-1" }, transferHistory: eintraege } as unknown as GameState);
+    expect(k.abloeseHoch).not.toBeNull();
+    // Alte Saison zählt nicht ins Vergleichsfeld.
+    expect(Math.max(...k.abloeseHoch!)).toBeLessThanOrEqual(100);
+    // gedrehter Pool: die Grenzen sind negativ, die teuerste Ablöse (-100) liegt unter der untersten Grenze.
+    expect(k.abloeseTief![0]).toBeLessThan(0);
+    expect(-100).toBeLessThan(k.abloeseTief![0]);
+    expect(k.gehaltTief![3]).toBeLessThan(0);
   });
 });
 

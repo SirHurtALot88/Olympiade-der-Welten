@@ -241,6 +241,13 @@
     waehleMap(s.map);
     stand = motor.migriere(Object.assign(s, { undo: b && b.id === id && Array.isArray(b.undo) ? b.undo : [] }));
     standId = id;
+    // Beschädigter Stand (Schritt unbekannt): nicht öffnen, sonst stürzt der Schirm ab; die Datei bleibt unverändert
+    if (!motor.schritt(stand)) {
+      stand = null; standId = null; merkeOffen(null);
+      melde("Dieser Spielstand ist beschädigt und lässt sich nicht öffnen. Er bleibt unverändert gespeichert; starte einen neuen Abend.", true);
+      zeige();
+      return;
+    }
     merkeOffen(id); wachHalten(true);
     gespeichert = s.gespeichertUm ? { ok: true, zeit: new Date(s.gespeichertUm) } : null;
     if (ausSicherung) { melde("Der Stand aus dem Browser war neuer als der auf dem Server und ist übernommen."); speichere(); }
@@ -989,15 +996,19 @@
     if (!main) return;
     if (!stand) {
       document.body.classList.remove("sp-laeuft");
-      main.innerHTML = `<div class="sp-start"><p class="lede">Wähle einen Spielstand oder starte einen neuen Abend.</p>
+      const letzter = staende.filter(x => !x.fertig)[0] || staende[0];
+      const fmt = iso => { try { return new Date(iso).toLocaleString("de-DE", { weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }); } catch { return ""; } };
+      main.innerHTML = `<div class="sp-start">
+        ${letzter ? `<button type="button" class="sp-weiter" data-stand="${esc(letzter.id)}"><small>Letzter Abend</small><b>${esc(letzter.name)}</b><small>${esc(letzter.kampagne)}${letzter.map ? ` · Map ${esc(letzter.map)}` : ""}${letzter.fertig ? " · abgeschlossen" : ""}${letzter.updatedAt ? ` · zuletzt ${esc(fmt(letzter.updatedAt))}` : ""}${letzter.gespeichertVon ? ` von ${esc(letzter.gespeichertVon)}` : ""}</small><span class="btn">Weiterspielen</span></button>` : `<p class="lede">Noch kein Abend gespeichert. Starte unten den ersten.</p>`}
+        <h4>Neuer Abend</h4>
         <div class="row4"><label class="f">Map <select id="spMapWahl">${MAPS.map(m => `<option value="${m.map}">${esc(m.kampagne)} · Map ${m.map}: ${esc(m.titel)}</option>`).join("")}</select></label>
-        <label class="f">Schwierigkeit <select id="spStufe">${Object.entries(SM.SCHWIERIGKEITEN).map(([id, st]) => `<option value="${id}" ${id === letzteStufe() ? "selected" : ""}>${st.stufe} · ${esc(st.name)} (OPR ${esc(st.opr)}, ${Math.round(st.anteil * 100)} %)</option>`).join("")}</select></label>
         <label class="f">Gruppe <select id="spGruppe"><option value="">Ohne Gruppe (Vorlagen-Helden)</option>${(window.__spGruppen || []).map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("")}</select></label></div>
-        <div class="sp-stufen"><p>Wie in OPR: Jeder Kampf bekommt Gegnerpunkte nach den Heldenpunkten der Gruppe (Gefährten zählen mit) mal dem Anteil der Stufe. Die Gegnerwerte bleiben gleich, es kommen mehr oder weniger Gegner. Die Maps sind für ${SM.REFERENZ.heldenpunkte} Heldenpunkte auf Normal geplant (OPR Fortgeschritten): damit fangt ihr an.</p>
-          ${Object.values(SM.SCHWIERIGKEITEN).map(st => `<p><b>${st.stufe} · ${esc(st.name)}</b> <small>(OPR ${esc(st.opr)})</small> Gegnerwelle ${Math.round(st.anteil * 100)} % der Heldenpunkte. ${esc(st.text)}</p>`).join("")}</div>
+        <input type="hidden" id="spStufe" value="${letzteStufe()}">
+        <div class="sp-stufenkacheln" role="group" aria-label="Schwierigkeit">${Object.entries(SM.SCHWIERIGKEITEN).map(([id, st]) => `<button type="button" data-stufe="${id}" aria-pressed="${id === letzteStufe()}"><b>${st.stufe} · ${esc(st.name)}</b><small>OPR ${esc(st.opr)} · ${Math.round(st.anteil * 100)} % Gegner</small><span>${esc(st.text)}</span></button>`).join("")}</div>
+        <p class="hint">Wie in OPR: Jeder Kampf bekommt Gegnerpunkte nach den Heldenpunkten der Gruppe (Gefährten zählen mit) mal dem Anteil der Stufe. Die Maps sind für ${SM.REFERENZ.heldenpunkte} Heldenpunkte auf Normal geplant, damit fangt ihr an.</p>
         <div class="copyrow"><button type="button" class="btn" data-sp="neu">Neuen Abend starten</button></div>
+        ${staende.length > 1 ? `<h4>Alle gespeicherten Abende</h4><div class="sp-staende">${staende.map(x => `<button type="button" class="g-item" data-stand="${esc(x.id)}"><b>${esc(x.name)}</b><small>${esc(x.kampagne)}${x.map ? ` · Map ${esc(x.map)}` : ""}${x.fertig ? " · fertig" : ""}</small></button>`).join("")}</div>` : ""}
         <p class="hint">Tipp: Im Spiel auf „Vollbild“ (am Mac Ctrl + Cmd + F). Die Seite ist für einen 15-Zoll-Laptop gebaut.</p>
-        ${staende.length ? `<h4>Gespeicherte Abende</h4><div class="sp-staende">${staende.map(x => `<button type="button" class="g-item" data-stand="${esc(x.id)}"><b>${esc(x.name)}</b><small>${esc(x.kampagne)}</small></button>`).join("")}</div>` : ""}
         <p class="hint" id="spMsg" role="status">${esc(meldung)}</p></div>`;
       return;
     }
@@ -1101,6 +1112,11 @@
       if (marker) { oeffnePopup(marker.dataset.tok, marker.closest("svg"), e); return; }
       const t = e.target.closest("button, [data-gegner]");
       if (!t) return;
+      if (t.dataset.stufe) {
+        $("spStufe").value = t.dataset.stufe;
+        t.parentElement.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === t)));
+        return;
+      }
       const g = t.closest("[data-gegner]");
       if (t.dataset.akt) { motor.aktiviere(stand, t.dataset.akt); spaeter(); zeige(); return; }
       if (t.dataset.verh) { verhWurf[t.dataset.verh] = motor.verhaltenWurf(stand); motor.aktiviere(stand, `g:${t.dataset.verh}`, true); spaeter(); zeige(); return; }
@@ -1235,6 +1251,14 @@
     async zeigen() {
       if (!geladen) {
         geladen = true; verdrahten();
+        // Server: Maps erst jetzt holen (nicht in jeder Seite eingebettet)
+        if (window.SPIELMODUS_MAPS_API && !MAPS.length) {
+          try {
+            const r = await fetch("/api/kartenschmiede/maps", { credentials: "same-origin" });
+            if (r.ok) MAPS.push(...((await r.json()).maps || []));
+            else melde("Die Maps ließen sich nicht laden. Bist du noch eingeloggt?", true);
+          } catch { melde("Die Maps ließen sich nicht laden. Ist der Server erreichbar?", true); }
+        }
         try { await ladeListe(); } catch { staende = []; }
         try { await ladeAudio(); } catch { audio = {}; }
         try { window.__spGruppen = window.KartenschmiedeGruppe ? await window.KartenschmiedeGruppe.gruppen() : []; } catch { window.__spGruppen = []; }

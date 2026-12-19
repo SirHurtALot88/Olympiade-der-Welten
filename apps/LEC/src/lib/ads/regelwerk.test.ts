@@ -3,11 +3,14 @@ import {
   bewerte,
   bilanz,
   gesamtbremse,
+  grundgroesseAus,
+  GRUNDGROESSE_KEY,
   istMontag,
   naechsteRunde,
   planeRunde,
   REGELWERK_AB,
   zielspanne,
+  zielspanne as zielspanneNeu,
   type Aenderung,
   type RegelArtikel,
   type Bewertung,
@@ -49,7 +52,8 @@ const verlaufOf = (...e: RateEntry[]) => new Map([["a1", e]]);
 const wo = (o: Partial<WocheZahlen> = {}): WocheZahlen => ({ adImpressions: 0, adSold: 0, organicSold: 0, adRevenue: 0, adFees: 0, ...o });
 
 describe("Zielspanne", () => {
-  it("organischer Anteil der Verkäufe bestimmt die Spanne", () => {
+  it("alte Stufung (Rückweg „verkaeufe“): organischer Anteil der Verkäufe bestimmt die Spanne", () => {
+    const zielspanne = (a: RegelArtikel) => zielspanneNeu(a, "verkaeufe");
     expect(zielspanne(art({ organicSold: 6, adSold: 4 }))).toMatchObject({ stufe: "selbstlaeufer", min: 4, max: 6, organischerAnteil: 0.6 });
     expect(zielspanne(art({ organicSold: 3, adSold: 7 }))).toMatchObject({ stufe: "laeufer", min: 6, max: 8 });
     expect(zielspanne(art({ organicSold: 1, adSold: 9 }))).toMatchObject({ stufe: "normal", min: 8, max: 10 });
@@ -111,12 +115,12 @@ describe("Runde: Montag, Vorschau, Start", () => {
 describe("Runde: Schritte", () => {
   it("weit über der Spanne: 2 Punkte, danach 1; nie unter die Spanne; Grund mit Anteil und Ziel", () => {
     // Selbstläufer (60 % organisch) → Ziel 4–6, Startsatz 9: 3 Punkte darüber → −2
-    const r1 = planeRunde("2026-12-14", [art()], new Map()).vorschlaege[0];
+    const r1 = planeRunde("2026-12-14", [art()], new Map(), { grundgroesse: "verkaeufe" }).vorschlaege[0];
     expect(r1).toMatchObject({ aktion: "senken", rate: 9, neuerSatz: 7, schritt: -2 });
     expect(r1.grund).toBe("Runde 14.12.: organisch 60 % → Ziel 4–6 %, −2 Punkte");
     // 7 → 1 Punkt auf 6 (vorher 14 Tage Ruhe)
     const h = verlaufOf(entry({ rate: 7, prevRate: 9, since: "2026-11-30", batch: "runde-2026-11-30" }));
-    const r2 = planeRunde("2026-12-14", [art()], h, { bewertungen: new Map([["a1", { entscheidung: "weiter" } as Bewertung]]) }).vorschlaege[0];
+    const r2 = planeRunde("2026-12-14", [art()], h, { grundgroesse: "verkaeufe", bewertungen: new Map([["a1", { entscheidung: "weiter" } as Bewertung]]) }).vorschlaege[0];
     expect(r2).toMatchObject({ aktion: "senken", neuerSatz: 6, schritt: -1 });
     // 5,5 liegt in der Spanne: halten
     const r3 = planeRunde("2026-12-14", [art()], verlaufOf(entry({ rate: 5.5, since: "2026-11-01" }))).vorschlaege[0];
@@ -292,5 +296,76 @@ describe("Bilanz", () => {
     expect(r).toMatchObject({ bewertet: 2, gehalten: 1, zurueck: 1, ersparnisWoche: 3, verlustWoche: 1, nettoWoche: 2 });
     // a: 2 € × 4 Wochen = 8, b: −1 € × 2 Testwochen = −2
     expect(r.aufgelaufen).toBe(6);
+  });
+});
+
+describe("Neue Stufung: organische Impressions und Verkaufstempo (Chris, 18.12.2026)", () => {
+  // 90 Tage: Stück je 30 Tage = Stück gesamt / 3
+  const z = (o: Partial<RegelArtikel>) => zielspanne(art(o));
+  it("Vorgabe ist Impressions und Tempo; nur der Schalter „verkaeufe“ schaltet zurück", () => {
+    expect(grundgroesseAus(undefined)).toBe("impressionen");
+    expect(grundgroesseAus(null)).toBe("impressionen");
+    expect(grundgroesseAus("quatsch")).toBe("impressionen");
+    expect(grundgroesseAus("verkaeufe")).toBe("verkaeufe");
+    expect(GRUNDGROESSE_KEY).toBe("ads.regelwerk.grundgroesse");
+  });
+  it("hohes Tempo allein (5 Stück in 90 Tagen, oberes Viertel) macht einen Renner: 4–6 %", () => {
+    expect(z({ organicSold: 0, adSold: 5, organicImpressions: 0, adImpressions: 9000 })).toMatchObject({ stufe: "selbstlaeufer", min: 4, max: 6, grundgroesse: "impressionen" });
+  });
+  it("mittleres Tempo (4 Stück) ohne organische Impressions: „läuft“ 6–8 %; 3 Stück (gerade regelmäßig): normal 8–10 %", () => {
+    expect(z({ organicSold: 0, adSold: 4, organicImpressions: 0, adImpressions: 9000 })).toMatchObject({ stufe: "laeufer", min: 6, max: 8 });
+    expect(z({ organicSold: 0, adSold: 3, organicImpressions: 0, adImpressions: 9000 })).toMatchObject({ stufe: "normal", min: 8, max: 10 });
+  });
+  it("organischer Impression-Anteil hebt die Stufe: ≥ 16 % + 1 Punkt, ≥ 50 % + 2 Punkte", () => {
+    // 3 Stück (0 Punkte Tempo) + 20 % organisch (1 Punkt) → läuft
+    expect(z({ organicSold: 0, adSold: 3, organicImpressions: 2000, adImpressions: 8000 }).stufe).toBe("laeufer");
+    // 3 Stück + 60 % organisch (2 Punkte) → Renner
+    expect(z({ organicSold: 0, adSold: 3, organicImpressions: 6000, adImpressions: 4000 }).stufe).toBe("selbstlaeufer");
+    // unter 16 % bleibt es bei normal
+    expect(z({ organicSold: 0, adSold: 3, organicImpressions: 1000, adImpressions: 9000 }).stufe).toBe("normal");
+    expect(z({ organicSold: 0, adSold: 3, organicImpressions: 2000, adImpressions: 8000 }).organischerAnteil).toBeCloseTo(0.2);
+  });
+  it("viele organische Impressions ohne regelmäßigen Verkauf machen keinen Renner (Gate bleibt)", () => {
+    expect(z({ organicSold: 0, adSold: 1, organicImpressions: 9000, adImpressions: 1000, daysSinceSale: 20 }).stufe).toBe("normal");
+  });
+  it("Ladenhüter, schwach und Preisdeckel gelten unverändert", () => {
+    expect(z({ organicSold: 0, adSold: 0, daysSinceSale: 200 })).toMatchObject({ stufe: "ladenhueter", min: 13, max: 15 });
+    expect(z({ organicSold: 0, adSold: 0, daysSinceSale: 120, organicImpressions: 100, adImpressions: 200, lowQuartileImpressions: 20 }).stufe).toBe("schwach");
+    expect(z({ price: 4.99, dbBeforeAds: 0.5, organicSold: 0, adSold: 6 })).toMatchObject({ stufe: "selbstlaeufer", max: 3.5 });
+  });
+  it("Renner kommen in der Runde in die niedrigen Stufen; Grund nennt Impressions und Tempo", () => {
+    const renner = art({ organicSold: 0, adSold: 6, organicImpressions: 0, adImpressions: 9000 });
+    const v = planeRunde("2026-12-14", [renner], new Map()).vorschlaege[0];
+    expect(v).toMatchObject({ aktion: "senken", stufe: "selbstlaeufer", neuerSatz: 7 });
+    expect(v.grund).toBe("Runde 14.12.: organische Impressions 0 %, 2,0 Stück/30 T. → Ziel 4–6 %, −2 Punkte");
+  });
+  it("Artikel in laufenden Tests (Sichtbarkeits-, Spar-, Ladenhüter-Test) werden nicht angefasst", () => {
+    const imTest = art({ organicSold: 0, adSold: 6, organicImpressions: 0, adImpressions: 9000, inTest: true });
+    for (const g of ["impressionen", "verkaeufe"] as const) {
+      const v = planeRunde("2026-12-14", [imTest], new Map(), { grundgroesse: g }).vorschlaege[0];
+      expect(v).toMatchObject({ aktion: "halten", neuerSatz: 9, rate: 9, grund: "Test läuft, Satz bleibt" });
+    }
+  });
+});
+
+describe("Testballon: Abverkauf 3,99 € und Handsätze ab 15 % bleiben unberührt (Chris, 18.12.2026)", () => {
+  const renner = { organicSold: 0, adSold: 6, organicImpressions: 0, adImpressions: 9000 };
+  const grund = "Testballon (Abverkauf 3,99 € / Handsatz ab 15 %): Satz bleibt, das Regelwerk fasst ihn nicht an";
+  it("Angebotspreis 3,99 €: halten, auch wenn der Satz weit über der Spanne liegt", () => {
+    const h = verlaufOf(entry({ rate: 20, since: "2026-12-10", source: "hand" }));
+    for (const g of ["impressionen", "verkaeufe"] as const) {
+      const v = planeRunde("2026-12-14", [art({ ...renner, price: 3.99, dbBeforeAds: 2 })], h, { grundgroesse: g }).vorschlaege[0];
+      expect(v).toMatchObject({ aktion: "halten", rate: 20, neuerSatz: 20, grund });
+    }
+  });
+  it("von Hand gesetzter Satz ab 15 %: halten, auch bei anderem Preis", () => {
+    const h = verlaufOf(entry({ rate: 15, since: "2026-12-10", source: "hand" }));
+    expect(planeRunde("2026-12-14", [art({ ...renner })], h).vorschlaege[0]).toMatchObject({ aktion: "halten", neuerSatz: 15, grund });
+  });
+  it("Ladenhüter-Werbung (ABVERKAUF_ARTIKEL) und Ladenhüter mit Satz < 15 %: Artikel der Liste bleiben, andere nicht betroffen", () => {
+    const id = "cms2ttwds00267dqa1g3b9na4";
+    expect(planeRunde("2026-12-14", [art({ ...renner, articleId: id })], new Map()).vorschlaege[0]).toMatchObject({ aktion: "halten", grund });
+    // ein normaler Renner mit Regel-Satz 9 % wird weiter behandelt
+    expect(planeRunde("2026-12-14", [art({ ...renner })], new Map()).vorschlaege[0].aktion).toBe("senken");
   });
 });

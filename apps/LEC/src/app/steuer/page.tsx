@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Erklaerung } from "@/components/shell/Erklaerung";
+import { BereichFehlerRand, BereichLaden } from "@/components/shell/Bereich";
 import { neueMessung } from "@/lib/messung";
 import { AppShell } from "@/components/shell/AppShell";
 import { AbschlussHaken, DeleteVoucher, FiledButton, SteuerartSchalter, TopfBestaetigen, UstRegelForm, VoucherForm } from "@/components/tax/TaxActions";
@@ -30,6 +32,68 @@ const dmy = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`
 const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 const kindLabel = (k: string) => VOUCHER_KINDS.find((v) => v.kind === k)?.label ?? k;
 
+type SteuerId = ReturnType<typeof currentQuarter>;
+
+async function DifferenzKarte({ promise, id }: { promise: Promise<Awaited<ReturnType<typeof loadDifferenzJahr>>>; id: SteuerId }) {
+  const diff = await promise;
+  return (
+        <section className="bst-card">
+          <h3>Vergleich: volle 19 % gegen Differenzbesteuerung (Schätzung, nicht gebucht) {id.year}</h3>
+          {diff.mitDaten === 0 ? <p className="bst-sub">Für {id.year} liegen noch keine Umsätze oder Wareneinkäufe vor.</p> : (
+            <div className="tax-scroll"><table className="tax-table">
+              <thead><tr><th>Quartal</th><th className="num">Zahllast mit 19 % auf alles{id.year < 2027 ? " (Probelauf)" : ""}</th><th className="num">Mit Differenzbesteuerung (Schätzung)</th><th className="num">Unterschied</th><th className="num">Belegquote</th></tr></thead>
+              <tbody>
+                {diff.quartale.filter((d) => d.hatDaten).map((d) => (
+                  <tr key={quarterKey(d.id)}>
+                    <td>{quarterLabel(d.id)}{d.faktor !== 1 ? " (hochgerechnet)" : ""}</td>
+                    <td className="num">{eur(d.echtHoch)}</td>
+                    <td className="num">{eur(d.schattenHoch)}</td>
+                    <td className={`num${d.schattenHoch - d.echtHoch < 0 ? " neg" : ""}`}>{d.schattenHoch - d.echtHoch > 0 ? "+" : ""}{eur(Math.round((d.schattenHoch - d.echtHoch) * 100) / 100)}</td>
+                    <td className="num" title={d.qQuelle === "belege" ? "Händler- und Display-Belege gegen den Wareneinkauf der EÜR" : "Annahme der App (Belegquote 50 %), es liegen noch keine Wareneinkäufe der EÜR vor"}>{Math.round(d.schatten.q * 100)} %{d.qQuelle === "annahme" ? " (Annahme)" : ""}</td>
+                  </tr>
+                ))}
+                <tr>
+                  <td><b>Summe {id.year}</b></td>
+                  <td className="num"><b>{eur(diff.echtSumme)}</b></td>
+                  <td className="num"><b>{eur(diff.schattenSumme)}</b></td>
+                  <td className={`num${diff.unterschied < 0 ? " neg" : ""}`}><b>{diff.unterschied > 0 ? "+" : ""}{eur(diff.unterschied)}</b></td>
+                  <td />
+                </tr>
+              </tbody>
+            </table></div>
+          )}
+          <Erklaerung>
+            Schätzung: Was die Zahllast mit Differenzbesteuerung (§ 25a UStG, Gesamtdifferenz) gewesen wäre. Minus beim Unterschied heißt: günstiger als die Regelbesteuerung. Ab 2027 gilt die Differenzbesteuerung mit zwei Töpfen (Entscheidung 08.12.2026); die echte Rechnung aus den Töpfen ersetzt diese Schätzung.
+            Annahmen: Ware mit USt-Rechnung (Belegquote) bleibt regulär besteuert, der Rest des Einkaufs (Privat, Kleinunternehmer) wird als Gesamtdifferenz besteuert; die Verkäufe verteilen sich wie der Einkauf; Gebühren und übrige Vorsteuer wie in der echten Rechnung. Fehlen EÜR-Werte, gelten der Wareneinkauf des Forecasts und die Belegquote-Annahme der App.
+            Die Quartalszeilen sind je Quartal gerechnet (negative Differenz = 0); die Summe verrechnet die Quartale im Jahr, so wie § 25a Abs. 4 UStG die Gesamtdifferenz für das Kalenderjahr ermittelt{diff.jahresVerrechnung !== 0 ? <> (Verrechnung in der Summe: {eur(diff.jahresVerrechnung)})</> : null}. Mit dem Steuerberater bestätigen. Keine Steuerberatung. Laut Finanzamt (26.11.2026) fallen Yu-Gi-Oh-Karten, die ohne ausgewiesene Umsatzsteuer eingekauft wurden, grundsätzlich unter § 25a.
+          </Erklaerung>
+        </section>
+  );
+}
+
+async function AuslandKarte({ promise, id, t }: { promise: Promise<[number, number]>; id: SteuerId; t: Awaited<ReturnType<typeof loadQuarterTax>> }) {
+  const [euYear, euPrev] = await promise;
+  const eu = euSchwelle(euYear, euPrev, id.year);
+  return (
+        <section className="bst-card">
+          <h3>Ausland</h3>
+          <div className="bst-kv"><span>EU-Privatkunden {id.year} bis heute, netto (Lieferschwelle {EU_THRESHOLD.toLocaleString("de-DE")} € netto)</span><b className={`bst-num${eu.ueber ? " neg" : ""}`}>{eur(eu.netto)}</b></div>
+          <div className="bst-kv"><span>EU-Privatkunden {id.year - 1}, netto (die Schwelle gilt für das Vorjahr und das laufende Jahr)</span><b className={`bst-num${eu.vorjahrUeber ? " neg" : ""}`}>{eur(eu.nettoVorjahr)}</b></div>
+          <div className="bst-kv"><span>EU in diesem Quartal</span><b className="bst-num">{t.eu.orders} · {eur(t.eu.gross)}</b></div>
+          <div className="bst-kv"><span>Außerhalb der EU (z. B. Schweiz) in diesem Quartal</span><b className="bst-num">{t.drittland.orders} · {eur(t.drittland.gross)}</b></div>
+          <Erklaerung>
+            Unter der Schwelle von 10.000 € netto im Vorjahr und im laufenden Jahr gilt für EU-Privatkunden die deutsche Umsatzsteuer, darüber die des Ziellands (OSS). Lieferungen außerhalb der EU sind nur mit Ausfuhrnachweis steuerfrei; LEC rechnet sie sicherheitshalber mit 19 %. Beides mit dem Steuerberater klären.
+          </Erklaerung>
+        </section>
+  );
+}
+
+/** Ladezeiten je Teil, sobald die nachladenden Karten fertig sind. */
+async function Fusszeile({ m, teile }: { m: ReturnType<typeof neueMessung>; teile: Promise<unknown>[] }) {
+  await Promise.allSettled(teile);
+  return <p className="bst-foot" style={{ textAlign: "right", opacity: 0.6 }}>{m.text()}</p>;
+}
+
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const now = new Date();
@@ -48,12 +112,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     m.mess("Monatsabschluss", loadAbschluesse(prisma, today)),
     m.mess("Abgleich Wareneinkauf", loadEinkaufAbgleich(prisma, id.year)),
   ]);
-  const [t, filed, vouchers, euYear, euPrev, quote, zp, wechsel] = await Promise.all([
+  // Schwere Teile (EU-Schwelle, Differenzbesteuerung) laden einzeln nach (Review 18.12.2026): sie starten sofort, blockieren aber den Rest der Seite nicht.
+  const euP = m.mess("EU-Schwelle", Promise.all([euYearGross(prisma, id.year), euYearGross(prisma, id.year - 1)]));
+  const [t, filed, vouchers, quote, zp, wechsel] = await Promise.all([
     m.mess("Quartal", loadQuarterTax(prisma, id, today)),
     loadFiled(prisma),
     prisma.taxVoucher.findMany({ where: { day: { gte: from, lte: to } }, orderBy: [{ day: "desc" }, { createdAt: "desc" }] }),
-    m.mess("EU-Schwelle", euYearGross(prisma, id.year)),
-    euYearGross(prisma, id.year - 1),
     m.mess("Belegquote", loadBelegquote(prisma, id.year)),
     // Zahlplan: dieselbe Funktion wie im Morgenbericht (echte Zahllast für vorbei, Hochrechnung fürs laufende Quartal, sonst Forecast).
     m.mess("Zahlplan", loadZahlplan(prisma, now, { heute: today })),
@@ -74,11 +138,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const monthU = monatsMuster(rowsOfYear, id);
   // Schattenrechnung Differenzbesteuerung (nur Anzeige): Wareneinkauf aus dem Forecast ersetzt Monate ohne EÜR-Eintrag.
   const forecastWare = rowsOfYear ? rowsOfYear.map((r) => r.WE) : [];
-  const diff = await m.mess("Differenzbesteuerung", loadDifferenzJahr(prisma, id.year, forecastWare, (qt) => {
+  const diffP = m.mess("Differenzbesteuerung", loadDifferenzJahr(prisma, id.year, forecastWare, (qt) => {
     const mu = monatsMuster(rowsOfYear, qt.id);
     return hochrechnungFuer(qt, today, mu)?.factor ?? 1;
   }, today));
-  const eu = euSchwelle(euYear, euPrev, id.year);
+  diffP.catch(() => {});
+  euP.catch(() => {});
   const filings = quarterFilings(id, regel);
   const due = filings[filings.length - 1].due;
   const proj = hochrechnungFuer(t, today, monthU);
@@ -399,50 +464,21 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           </Erklaerung>
         </section>
 
-        <section className="bst-card">
-          <h3>Vergleich: volle 19 % gegen Differenzbesteuerung (Schätzung, nicht gebucht) {id.year}</h3>
-          {diff.mitDaten === 0 ? <p className="bst-sub">Für {id.year} liegen noch keine Umsätze oder Wareneinkäufe vor.</p> : (
-            <div className="tax-scroll"><table className="tax-table">
-              <thead><tr><th>Quartal</th><th className="num">Zahllast mit 19 % auf alles{id.year < 2027 ? " (Probelauf)" : ""}</th><th className="num">Mit Differenzbesteuerung (Schätzung)</th><th className="num">Unterschied</th><th className="num">Belegquote</th></tr></thead>
-              <tbody>
-                {diff.quartale.filter((d) => d.hatDaten).map((d) => (
-                  <tr key={quarterKey(d.id)}>
-                    <td>{quarterLabel(d.id)}{d.faktor !== 1 ? " (hochgerechnet)" : ""}</td>
-                    <td className="num">{eur(d.echtHoch)}</td>
-                    <td className="num">{eur(d.schattenHoch)}</td>
-                    <td className={`num${d.schattenHoch - d.echtHoch < 0 ? " neg" : ""}`}>{d.schattenHoch - d.echtHoch > 0 ? "+" : ""}{eur(Math.round((d.schattenHoch - d.echtHoch) * 100) / 100)}</td>
-                    <td className="num" title={d.qQuelle === "belege" ? "Händler- und Display-Belege gegen den Wareneinkauf der EÜR" : "Annahme der App (Belegquote 50 %), es liegen noch keine Wareneinkäufe der EÜR vor"}>{Math.round(d.schatten.q * 100)} %{d.qQuelle === "annahme" ? " (Annahme)" : ""}</td>
-                  </tr>
-                ))}
-                <tr>
-                  <td><b>Summe {id.year}</b></td>
-                  <td className="num"><b>{eur(diff.echtSumme)}</b></td>
-                  <td className="num"><b>{eur(diff.schattenSumme)}</b></td>
-                  <td className={`num${diff.unterschied < 0 ? " neg" : ""}`}><b>{diff.unterschied > 0 ? "+" : ""}{eur(diff.unterschied)}</b></td>
-                  <td />
-                </tr>
-              </tbody>
-            </table></div>
-          )}
-          <Erklaerung>
-            Schätzung: Was die Zahllast mit Differenzbesteuerung (§ 25a UStG, Gesamtdifferenz) gewesen wäre. Minus beim Unterschied heißt: günstiger als die Regelbesteuerung. Ab 2027 gilt die Differenzbesteuerung mit zwei Töpfen (Entscheidung 08.12.2026); die echte Rechnung aus den Töpfen ersetzt diese Schätzung.
-            Annahmen: Ware mit USt-Rechnung (Belegquote) bleibt regulär besteuert, der Rest des Einkaufs (Privat, Kleinunternehmer) wird als Gesamtdifferenz besteuert; die Verkäufe verteilen sich wie der Einkauf; Gebühren und übrige Vorsteuer wie in der echten Rechnung. Fehlen EÜR-Werte, gelten der Wareneinkauf des Forecasts und die Belegquote-Annahme der App.
-            Die Quartalszeilen sind je Quartal gerechnet (negative Differenz = 0); die Summe verrechnet die Quartale im Jahr, so wie § 25a Abs. 4 UStG die Gesamtdifferenz für das Kalenderjahr ermittelt{diff.jahresVerrechnung !== 0 ? <> (Verrechnung in der Summe: {eur(diff.jahresVerrechnung)})</> : null}. Mit dem Steuerberater bestätigen. Keine Steuerberatung. Laut Finanzamt (26.11.2026) fallen Yu-Gi-Oh-Karten, die ohne ausgewiesene Umsatzsteuer eingekauft wurden, grundsätzlich unter § 25a.
-          </Erklaerung>
-        </section>
+        <BereichFehlerRand titel={`Vergleich 19 % gegen Differenzbesteuerung ${id.year}`}>
+          <Suspense fallback={<BereichLaden titel={`Vergleich 19 % gegen Differenzbesteuerung ${id.year}`} zeilen={4} />}>
+            <DifferenzKarte promise={diffP} id={id} />
+          </Suspense>
+        </BereichFehlerRand>
 
-        <section className="bst-card">
-          <h3>Ausland</h3>
-          <div className="bst-kv"><span>EU-Privatkunden {id.year} bis heute, netto (Lieferschwelle {EU_THRESHOLD.toLocaleString("de-DE")} € netto)</span><b className={`bst-num${eu.ueber ? " neg" : ""}`}>{eur(eu.netto)}</b></div>
-          <div className="bst-kv"><span>EU-Privatkunden {id.year - 1}, netto (die Schwelle gilt für das Vorjahr und das laufende Jahr)</span><b className={`bst-num${eu.vorjahrUeber ? " neg" : ""}`}>{eur(eu.nettoVorjahr)}</b></div>
-          <div className="bst-kv"><span>EU in diesem Quartal</span><b className="bst-num">{t.eu.orders} · {eur(t.eu.gross)}</b></div>
-          <div className="bst-kv"><span>Außerhalb der EU (z. B. Schweiz) in diesem Quartal</span><b className="bst-num">{t.drittland.orders} · {eur(t.drittland.gross)}</b></div>
-          <Erklaerung>
-            Unter der Schwelle von 10.000 € netto im Vorjahr und im laufenden Jahr gilt für EU-Privatkunden die deutsche Umsatzsteuer, darüber die des Ziellands (OSS). Lieferungen außerhalb der EU sind nur mit Ausfuhrnachweis steuerfrei; LEC rechnet sie sicherheitshalber mit 19 %. Beides mit dem Steuerberater klären.
-          </Erklaerung>
-        </section>
+        <BereichFehlerRand titel="Ausland">
+          <Suspense fallback={<BereichLaden titel="Ausland" zeilen={3} />}>
+            <AuslandKarte promise={euP} id={id} t={t} />
+          </Suspense>
+        </BereichFehlerRand>
       </div>
-      <p className="bst-foot" style={{ textAlign: "right", opacity: 0.6 }}>{m.text()}</p>
+      <Suspense fallback={null}>
+        <Fusszeile m={m} teile={[diffP, euP]} />
+      </Suspense>
     </AppShell>
   );
 }

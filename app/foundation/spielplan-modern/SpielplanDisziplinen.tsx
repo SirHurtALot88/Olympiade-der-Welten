@@ -5,6 +5,7 @@
  * Format, Wertung (Team-Score / Solo-Duelle), 1. und 2. Durchgang mit Termin und Plaetzen, Mutator 1 und 2, dazu der Kaderstaerke-Rang des eigenen Teams,
  * seine Punkte und der Medaillen-Kurs. Rechts Kennzahlen, Plaetze je Disziplin und die technischen Angaben.
  */
+import { LEAGUE_SIZE } from "@/lib/season/league-split";
 import { useMemo } from "react";
 
 import { baueDiszZeilen, SP_ACHSE_KURZ, SP_ACHSE_NAME, SP_ACHSEN, type SpAchse, type SpDiszZeile } from "@/lib/foundation/spielplan-modell";
@@ -41,6 +42,7 @@ function wertungVon(z: SpDiszZeile): WertungsModus | null {
 
 export default function SpielplanDisziplinen({ ctx, achse, setAchse }: { ctx: SpKontext; achse: SpAchse | null; setAchse: (a: SpAchse | null) => void }) {
   const { modell } = ctx;
+  const ligaGroesse = modell.teams.filter((t) => t.liga === 1).length || LEAGUE_SIZE;
   const teamId = ctx.ownTeamId && modell.teamVon.has(ctx.ownTeamId) ? ctx.ownTeamId : ctx.blickId;
   const team = modell.teamVon.get(teamId);
   const alle = useMemo(() => baueDiszZeilen(modell, teamId), [modell, teamId]);
@@ -163,7 +165,7 @@ export default function SpielplanDisziplinen({ ctx, achse, setAchse }: { ctx: Sp
       case "m2":
         return mutZelle(z, 1);
       case "rang":
-        return z.rang != null ? <b className={`bc-t ${z.rang <= 4 ? "plus" : z.rang >= 13 ? "minus" : ""}`}>{z.rang}.</b> : <span className="zu">–</span>;
+        return z.rang != null ? <b className={`bc-t ${z.rang <= 4 ? "plus" : z.rang > ligaGroesse - 4 ? "minus" : ""}`}>{z.rang}.</b> : <span className="zu">–</span>;
       case "punkte":
         return (
           <span className="bz2">
