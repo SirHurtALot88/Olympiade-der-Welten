@@ -31,6 +31,9 @@ const ENTW_EMPFEHLUNG: Partial<ModellParameter> = { entwicklung: "frei", spreizu
 const NEU_B: Szenario = { name: "neu+Entwicklung", text: "Basis der Regel-Sätze: neu mit der empfohlenen freien Entwicklung (Top-10 etwa +15, Netto ÷ 7)", p: { ...NEU.p, ...ENTW_EMPFEHLUNG } };
 const neuMit = (name: string, text: string, p: Partial<ModellParameter>): Szenario => ({ name, text, p: { ...NEU_B.p, ...p } });
 
+/** Paket Z7 (PM-Entscheidung 19.12.): Topf +12 %, Rückfederung sofort 50 %, Ausland 0,25, Spreizung 1,4. Basis des Satzes `handel`. */
+const Z7: Partial<ModellParameter> = { hebelTopf: 1.12, rueckfederung: 0.5, rueckModus: "sofort", auslandChance: 0.25, spreizung: 1.4 };
+
 const SAETZE: Record<string, { szenarien: Szenario[]; faktoren: number[]; folgen?: number[][] }> = {
   entwicklung: {
     szenarien: [
@@ -82,6 +85,21 @@ const SAETZE: Record<string, { szenarien: Szenario[]; faktoren: number[]; folgen
     ],
     faktoren: [1.0, 0.82, 1.24],
   },
+  handel: {
+    szenarien: [
+      neuMit("H0 Z7 (V2-Markt)", "Paket Z7 mit dem Markt von Version 2 (Richtpreis, 2 Gebote je Team), Basis zum Vergleich", { ...Z7 }),
+      neuMit("H1 Käufer-Bewertung 8c", "Z7 plus Transferliste (3), Abgabedruck, Kader-Bedarf, Gelegenheitskauf, Eifer 0,35/0,80, Nebel, 3 Gebotsrunden", { ...Z7, kaeufer: "8c", marktRunden: 3 }),
+      neuMit("H2 8c, tiefster Abschlag", "H1, aber Abgabedruck und Vertragsfaktor werden nicht multipliziert, nur der tiefere zählt", { ...Z7, kaeufer: "8c", marktRunden: 3, abgabeStapel: "tief" }),
+      neuMit("H3 8c + Tausch-Budget 1,0", "H1, der erwartete Erlös der eigenen Liste zählt voll als Kaufbudget", { ...Z7, kaeufer: "8c", marktRunden: 3, tauschBudget: 1 }),
+      neuMit("H4 8c, 5 Runden (Empfehlung)", "H1 mit fünf Gebotsrunden je Fenster; Standard von `kaeufer=8c`", { ...Z7, kaeufer: "8c", marktRunden: 5 }),
+      neuMit("H5 8c + Top-6 gegen Aufpreis", "H1, Rang 3 bis 6 im Kader sind gegen Aufpreis zu haben", { ...Z7, kaeufer: "8c", marktRunden: 3, topSechsHandel: true }),
+      neuMit("H6 8c ohne Ausland", "H1 ohne Auslandsverkäufe (zeigt, ob das Ausland dem Handel Spieler wegnimmt)", { ...Z7, kaeufer: "8c", marktRunden: 3, auslandChance: 0 }),
+      neuMit("H7 8c + 5 Runden + Tausch 1,0", "H4 und H3 zusammen", { ...Z7, kaeufer: "8c", marktRunden: 5, tauschBudget: 1 }),
+      neuMit("H8 H7 + tiefster Abschlag", "H7 mit nur dem tieferen Abschlag (Ablöse÷MW näher an 1)", { ...Z7, kaeufer: "8c", marktRunden: 5, tauschBudget: 1, abgabeStapel: "tief" }),
+      neuMit("H9 8c + 8 Runden", "H1 mit acht Gebotsrunden", { ...Z7, kaeufer: "8c", marktRunden: 8 }),
+    ],
+    faktoren: [1.0, 0.82, 1.24],
+  },
   gehaltskurve: {
     szenarien: [
       neuMit("K0 ohne Kurve", "Basis neu+Entwicklung, Gehalt wie heute (flach: Spitze ÷ MW etwa 0,26, unten 0,33)", {}),
@@ -130,7 +148,7 @@ const SAETZE: Record<string, { szenarien: Szenario[]; faktoren: number[]; folgen
 
 const satz = SAETZE[arg("--satz") ?? "probe"];
 if (!satz) throw new Error("Satz unbekannt");
-const saisons = Number(arg("--saisons") ?? (["lang", "entwicklung", "topf", "ausland", "regel", "vertrag", "ziel", "gehaltskurve"].includes(arg("--satz") ?? "") ? 5 : 3));
+const saisons = Number(arg("--saisons") ?? (["lang", "entwicklung", "topf", "ausland", "regel", "vertrag", "ziel", "gehaltskurve", "handel"].includes(arg("--satz") ?? "") ? 5 : 3));
 const laeufe = Number(arg("--laeufe") ?? 10);
 const ausgabe = path.resolve(arg("--out") ?? "outputs/wirtschafts-modell/szenarien");
 const roh = ladeRohdaten();

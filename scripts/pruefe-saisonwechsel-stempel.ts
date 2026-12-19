@@ -120,6 +120,7 @@ import { kiDraftKleinBudgetFuer } from "@/lib/resolve/ki-draft-klein-budget";
 import { transferMitteFuer } from "@/lib/resolve/transfer-mitte";
 import { verhandlungRegelFuer } from "@/lib/resolve/verhandlung-regel";
 import { abloeseModellFuer } from "@/lib/resolve/abloese-modell";
+import { transferlisteRegelFuer } from "@/lib/resolve/transferliste-regel";
 import { kaeuferGebotFuer } from "@/lib/resolve/kaeufer-gebot";
 import { kiDraftStoryFuer } from "@/lib/resolve/ki-draft-story";
 
@@ -253,6 +254,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("transferMitte", "transferMitte", transferMitteFuer(gs, md)),
     z("verhandlungRegel", "verhandlungRegel", verhandlungRegelFuer(gs, md)),
     z("abloeseModell", "abloeseModell", abloeseModellFuer(gs, md)),
+    z("transferlisteRegel", "transferlisteRegel", transferlisteRegelFuer(gs, md)),
     z("kaeuferGebot", "kaeuferGebot", kaeuferGebotFuer(gs, md)),
     z("startVertrauen", "startVertrauen", startVertrauenFuer(gs, md)),
     z("kiMindestkader", "kiMindestkader", kiMindestkaderFuer(gs, md)),

@@ -372,6 +372,8 @@ services:
       OLY_VERHANDLUNG: ${OLY_VERHANDLUNG:-}
       # abloese-modell (lib/resolve/abloese-modell.ts, Richtpreis-Anzeige P1a, ohne Spielwirkung): leer = neu; sichtbar nur zusammen mit OLY_VERHANDLUNG=neu; "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ABLOESE_MODELL: ${OLY_ABLOESE_MODELL:-}
+      # transferliste-regel (lib/resolve/transferliste-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_TRANSFERLISTE: ${OLY_TRANSFERLISTE:-}
       # kaeufer-gebot (lib/resolve/kaeufer-gebot.ts, KB1a, KI-Gebote auf Spieler fremder Teams): leer = alt (Standard); "neu" wirkt nur zusammen mit OLY_VERHANDLUNG=neu.
       OLY_KAEUFER_GEBOT: ${OLY_KAEUFER_GEBOT:-}
     volumes:
