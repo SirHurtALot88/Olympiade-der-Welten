@@ -231,9 +231,67 @@
     return {gemalt:true,erzeugt:G.erzeugt||null,laenge:+(w.len).toFixed(1),zonen,nahMin:+nah.toFixed(2),randMin:+rand.toFixed(2),
       bruecke:{bruchteil:+fb.toFixed(3),zone:zb?zb.art:null,mitte:[+S.x.toFixed(1),+S.y.toFixed(1)]},schluchtImWeg,vulkan:G.vulkan,sv:G.sv||0,start:[+w.rx[0].toFixed(1),+w.ry[0].toFixed(1)],ziel:[+w.rx[n-1].toFixed(1),+w.ry[n-1].toFixed(1)]};
   }
+  // PULK ENTZERREN (19.12., nur ANZEIGE; Benchmark-Runde 1: "im Pulk beim Massenstart verdecken sich die Figuren"). Im Massenstart der Feld-Etappe (zfRfGridAn) stehen zwoelf Laeufer auf wenigen Metern Weg, die Strasse wird
+  // nach dem Start zu drei Spuren schmal: die Fuesse liegen weniger als eine Figurenbreite auseinander, Koerper, Namen und Etiketten decken sich. zfIsoFuss (Wertung: Windschatten, Kontakt-Naehe) bleibt UNVERAENDERT; nur das, was
+  // GEZEICHNET und nach Tiefe sortiert wird (zfIsoXY, zfIsoSchluessel), nimmt zfIsoFussAnz: je Paar, das im BILD naeher als eine Figur steht (Ellipse 34 x 30 Bildpunkte je Figurengroesse), schieben beide sich in der Weltebene
+  // weich auseinander (Strecke wie Bild, kein Sprung: der Schub waechst stetig von 0 bei genau einer Figurenbreite). Grenzen: hoechstens 1,8 m laengs, quer nie weiter als Wegrand plus Randstein (0,8 m), hoechstens 3,2 m
+  // insgesamt; wer gerade ein Kontakt-Versatz hat (Rausschub, Sturz) wird nicht verschoben. Zustand nur modulweit (nie am Laeufer, Fingerabdruck), Ergebnis je Bild einmal gerechnet.
+  const ZF_ENTZ_BREIT=34, ZF_ENTZ_HOCH=30, ZF_ENTZ_LAENGS=1.8, ZF_ENTZ_RAND_PLUS=0.8, ZF_ENTZ_MAX=3.2, ZF_ENTZ_RUNDEN=10;
+  let zfEntzSchl="", zfEntzKarte=null, zfEntzAus=false;
+  function zfIsoEntzerrung(){
+    if(zfEntzAus||!zfRfGridAn())return null;
+    const w=zfIsoWelt(); if(!w.gemalt||!w.stelle||!LAEUFER||LAEUFER.length<2)return null;
+    const T=zfIsoStufe();
+    let schl=LAEUFER.length+"|"+rennT+"|"+T.toFixed(2); for(const u of LAEUFER)schl+="|"+Math.round((u.pos||0)*1e5)+(u.fertig!=null?"f":"");
+    if(schl===zfEntzSchl)return zfEntzKarte;
+    zfEntzSchl=schl; zfEntzKarte=null;
+    const a=KERN_ANSICHTEN.raute, sk=zfIsoFigur(), bx=ZF_ENTZ_BREIT*sk/T, hy=ZF_ENTZ_HOCH*sk/T, L=[];
+    for(const u of LAEUFER){
+      if(u.fertig!=null||rennFertig.indexOf(u)>=0)continue;
+      if(zfKontaktVersatz(u,1))continue;
+      const f=zfIsoFuss(u,-1), s0=Math.max(0,Math.min(w.EXT*2+w.L,w.EXT+(u.pos||0)*w.L)), r=w.stelle(s0,0), nx=-r.ty, ny=r.tx;
+      L.push({u,f,s0,r,nx,ny,x:f.gx,y:f.gy,dq:(f.gx-r.gx)*nx+(f.gy-r.gy)*ny,ds:(f.gx-r.gx)*r.tx+(f.gy-r.gy)*r.ty});
+    }
+    if(L.length<2)return null;
+    let bewegt=false;
+    for(let it=0;it<ZF_ENTZ_RUNDEN;it++){
+      const px=L.map(()=>0), py=L.map(()=>0);
+      for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){
+        const A=L[i], B=L[j], gx=A.x-B.x, gy=A.y-B.y;
+        let ux=a.a*gx+a.c*gy, uy=a.b*gx+a.d*gy, e=Math.hypot(ux/bx,uy/hy);
+        if(e>=1)continue;
+        if(e<1e-3){ ux=(((A.u.id||0)<(B.u.id||0))?1:-1)*bx*1e-3; uy=0; e=1e-3; }   // deckungsgleich: seitlich auseinander, Richtung nach Laeufer-Nummer (kommt praktisch nie vor)
+        const k=0.5*(1-e)/e, sx=ux*k, sy=uy*k;                          // beide je die halbe Luecke bis genau eine Figurenbreite (Bildverschiebung ohne Zoom fuer A, minus fuer B)
+        const det=a.a*a.d-a.b*a.c; if(Math.abs(det)<1e-9)continue;
+        const dgx=(a.d*sx-a.c*sy)/det, dgy=(-a.b*sx+a.a*sy)/det;      // Umkehr der Raute-Abbildung
+        px[i]+=dgx; py[i]+=dgy; px[j]-=dgx; py[j]-=dgy; bewegt=true;
+      }
+      for(let i=0;i<L.length;i++){
+        const P=L[i]; P.x+=px[i]*0.8; P.y+=py[i]*0.8;
+        // zurueck in (Weg, quer): Laengsschub und Wegrand begrenzen, insgesamt nicht weiter als ZF_ENTZ_MAX vom echten Fuss
+        let ds=(P.x-P.r.gx)*P.r.tx+(P.y-P.r.gy)*P.r.ty, dq=(P.x-P.r.gx)*P.nx+(P.y-P.r.gy)*P.ny;
+        ds=Math.max(P.ds-ZF_ENTZ_LAENGS,Math.min(P.ds+ZF_ENTZ_LAENGS,ds));
+        const m=Math.max(0.3,zfHHalbBreite(P.s0+ds)-0.7)+ZF_ENTZ_RAND_PLUS, qA=Math.max(-m,Math.min(m,P.dq)), qMin=Math.min(P.dq,-m), qMax=Math.max(P.dq,m);   // wer schon ausserhalb steht (Rausschub-Rest), bleibt dort, wird aber nicht weiter hinaus geschoben
+        dq=Math.max(qMin,Math.min(qMax,dq));
+        let x=P.r.gx+P.r.tx*ds+P.nx*dq, y=P.r.gy+P.r.ty*ds+P.ny*dq;
+        const d=Math.hypot(x-P.f.gx,y-P.f.gy); if(d>ZF_ENTZ_MAX){ x=P.f.gx+(x-P.f.gx)*ZF_ENTZ_MAX/d; y=P.f.gy+(y-P.f.gy)*ZF_ENTZ_MAX/d; }
+        P.x=x; P.y=y;
+      }
+    }
+    if(!bewegt)return null;
+    const karte=new Map(); for(const P of L)karte.set(P.u,{gx:P.x,gy:P.y,h:P.f.h});
+    zfEntzKarte=karte; return karte;
+  }
+  // Fuss FUER DIE ANZEIGE (Zeichnen, Tiefensortierung, Bildposition); die Wertung liest weiter zfIsoFuss
+  function zfIsoFussAnz(u,platz){
+    const f=zfIsoFuss(u,platz);
+    if(platz>=0)return f;
+    const k=zfIsoEntzerrung(), v=k&&k.get(u);
+    return v?{gx:v.gx,gy:v.gy,h:v.h}:f;
+  }
   // laeuferXY-Zweig: Bildposition, y so, dass die Fuesse bei y+16 stehen (wie zfSeitenXY)
   function zfIsoXY(u,platz){
-    const f=zfIsoFuss(u,platz), p=zfIsoBild(f.gx,f.gy,f.h);
+    const f=zfIsoFussAnz(u,platz), p=zfIsoBild(f.gx,f.gy,f.h);
     return {x:p[0], y:p[1]-16};
   }
   const zfIsoFigur=()=>Math.max(0.55,zfIsoStufe()*0.0285);
@@ -462,7 +520,7 @@
       if(e.k==="t")zfIsoKachelZeichnen(w,pal,e.i,e.j,true); else zfIsoRequisitZeichnen(w,pal,e);
     }
   }
-  const zfIsoSchluessel=(u,platz)=>{ const f=zfIsoFuss(u,platz); zfRLaeuferMerken(u,platz,f); return f.gx+f.gy; };
+  const zfIsoSchluessel=(u,platz)=>{ const f=zfIsoFussAnz(u,platz); zfRLaeuferMerken(u,platz,f); return f.gx+f.gy; };
 
   // Der Boden einmal: Himmel, Sockel, alle Kacheln (nur sichtbare), danach beginnt die Szene
   function zfIsoBoden(){
