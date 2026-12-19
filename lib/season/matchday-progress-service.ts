@@ -22,6 +22,7 @@ import { verfalleKiKreditAnfragen } from "@/lib/ai/ki-kredit-anfrage";
 import { beantworteTermineDerKi, erzeugeTermine } from "@/lib/sponsors/sponsor-topf-termine";
 import { zeichneZielVerlauf } from "@/lib/sponsors/sponsor-sterne-verlauf";
 import { aktualisiereKiMerkliste } from "@/lib/ai/ki-merkliste";
+import { aktualisiereKaeuferGebote, kaeuferGeboteFensterNach } from "@/lib/ai/kaeufer-gebot";
 import { buildFrozenValuationSnapshot } from "@/lib/season/frozen-valuation-snapshot";
 import { isMatchdayResultFullyCommitted } from "@/lib/season/season-discipline-schedule";
 
@@ -96,6 +97,21 @@ function berechneKiMerklisteBeimAbschluss(gameState: GameState, saveId: string):
     return aktualisiereKiMerkliste(gameState, saveId);
   } catch (error) {
     console.warn("[ki-merkliste] Neuberechnung beim Spieltagsabschluss uebersprungen:", error);
+    return gameState;
+  }
+}
+
+/**
+ * KÄUFER-BEWERTUNG (KB1a, 19.12.): die Gebote der KI-Teams für die Fenster nach dem mittleren und dem letzten Spieltag. Nur mit Stempel
+ * `kaeuferGebot` neu UND `OLY_VERHANDLUNG=neu` (Standard aus: dieselbe Referenz); schreibt nur `seasonState.kiGebote`, bucht nichts.
+ * Eine Störung hält den Abschluss nie auf.
+ */
+function berechneKaeuferGeboteBeimAbschluss(gameState: GameState, saveId: string, spieltagNr: number): GameState {
+  try {
+    if (!kaeuferGeboteFensterNach(spieltagNr, gameState.season.matchdayIds?.length ?? 0)) return gameState;
+    return aktualisiereKaeuferGebote(gameState, saveId);
+  } catch (error) {
+    console.warn("[kaeufer-gebot] Gebote beim Abschluss uebersprungen:", error);
     return gameState;
   }
 }
@@ -416,7 +432,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // season_completed-State berechnet (noch OHNE frozenValuationSnapshot → Gates rechnen live) und
   // sorgt dafür, dass spätere Verkäufe/Roster-Änderungen die Werte der übrigen Spieler nicht mehr
   // verschieben.
-  const gameStateMitMerkliste = berechneKiMerklisteBeimAbschluss(nextGameState, prepared.saveId);
+  const gameStateMitMerkliste = berechneKaeuferGeboteBeimAbschluss(berechneKiMerklisteBeimAbschluss(nextGameState, prepared.saveId), prepared.saveId, spieltagNr);
   const finalGameState: GameState = prepared.nextMatchdayId
     ? gameStateMitMerkliste
     : {

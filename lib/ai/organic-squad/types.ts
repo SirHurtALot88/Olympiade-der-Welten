@@ -61,6 +61,12 @@ export type OrganicPlayerView = {
   disciplineRatings: Record<string, number>;
   /** Transfer PRICE only — never used as a quality signal. */
   marketValue: number;
+  /**
+   * KB1a (19.12., Stempel kaeuferGebot): der Preis, zu dem der Kauf gerechnet wird, wenn er NICHT der Marktwert ist (Ablöse eines Spielers
+   * fremder Teams). Nur `buyUtility` liest ihn (Kostenterm); Tier, Bedarf und alles andere bleiben am Marktwert. Fehlt er, gilt `marketValue`
+   * (bit-gleich zu vorher).
+   */
+  preisAbloese?: number;
   /** Per-season salary. */
   salary: number;
   /**
