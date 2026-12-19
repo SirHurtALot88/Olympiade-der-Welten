@@ -346,9 +346,12 @@ services:
       OLY_SCHUB_DUELL: ${OLY_SCHUB_DUELL:-}
       # staffel-format (lib/resolve/staffel-format.ts): leer = AUS (Vierergruppen wie bisher), "gross" = ein Rennen je Liga mit 16 Teams (laufender Spielstand ab dem naechsten Saisonwechsel), "alt"/"alt-sofort" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_STAFFEL_FORMAT: ${OLY_STAFFEL_FORMAT:-}
-      # ki-draft-claude (lib/resolve/ki-draft-claude.ts, Doku docs/regeln/ki-draft-claude.md): leer = AUS (Code-KI wie bisher),
-      # "an" = die KI-Teams lassen Claude ihre Top 3 waehlen (Neues Spiel; laufender Spielstand ab dem naechsten Saisonwechsel), "alt" = Rueckweg.
-      OLY_KI_DRAFT_CLAUDE: ${OLY_KI_DRAFT_CLAUDE:-}
+      # ki-draft-claude (lib/resolve/ki-draft-claude.ts, Doku docs/regeln/ki-draft-claude.md): Standard AN seit 19.12. (Chris: Drafts mit der API,
+      # wenn er sie spielt), "alt" = Rueckweg. Die KI-Teams lassen Claude ihre Top 3 waehlen (Neues Spiel; laufender Spielstand ab dem naechsten
+      # Saisonwechsel). Ohne ANTHROPIC_API_KEY pickt immer die Code-KI. Spielstaende, die Franky erstellt hat, sind gesperrt (OLY_KI_DRAFT_CLAUDE_NICHT_FUER).
+      OLY_KI_DRAFT_CLAUDE: ${OLY_KI_DRAFT_CLAUDE:-an}
+      # Besitzer-Anfaenge (Kommaliste, Kleinschreibung), deren Spielstaende NIE Claude fragen; leer = "franky", "-" = keine Sperre.
+      OLY_KI_DRAFT_CLAUDE_NICHT_FUER: ${OLY_KI_DRAFT_CLAUDE_NICHT_FUER:-}
       # Schluessel NUR aus deploy/hetzner/.env, nie im Repo. Ohne Schluessel waehlt immer die Code-KI.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       # Monatsdeckel in Dollar (Standard 100), Zeitlimit je Anfrage in ms (Standard 4000), Modell (Standard claude-sonnet-5-5).
@@ -362,7 +365,7 @@ services:
       OLY_KI_DRAFT_STORY: ${OLY_KI_DRAFT_STORY:-}
       # ki-draft-klein-budget (lib/resolve/ki-draft-klein-budget.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KI_DRAFT_KLEIN_BUDGET: ${OLY_KI_DRAFT_KLEIN_BUDGET:-}
-      # scout-tempo (lib/resolve/scout-tempo.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      # scout-tempo (lib/resolve/scout-tempo.ts): leer = neue Regel "schnell" (19.12., Tempo 4 bis 9), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag (Tempo 1 bis 3).
       OLY_SCOUT_TEMPO: ${OLY_SCOUT_TEMPO:-}
       # arena-start (lib/resolve/arena-start.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ARENA_START: ${OLY_ARENA_START:-}
@@ -382,6 +385,10 @@ services:
       OLY_HANDGELD: ${OLY_HANDGELD:-}
       # kaeufer-gebot (lib/resolve/kaeufer-gebot.ts, KB1a, KI-Gebote auf Spieler fremder Teams): leer = alt (Standard); "neu" wirkt nur zusammen mit OLY_VERHANDLUNG=neu.
       OLY_KAEUFER_GEBOT: ${OLY_KAEUFER_GEBOT:-}
+      # forderung-aufschlag (lib/resolve/forderung-aufschlag.ts): leer/"alt" = heutige Forderung (Standard), "neu" = Aufschlaege (nur mit OLY_VERHANDLUNG=neu).
+      OLY_FORDERUNG_AUFSCHLAG: ${OLY_FORDERUNG_AUFSCHLAG:-}
+      # verlaengerung-leistung (lib/resolve/verlaengerung-leistung.ts): leer/"alt" = heutige Forderung (Standard), "neu" = Aufschlaege (nur mit OLY_VERHANDLUNG=neu).
+      OLY_VERLAENGERUNG_LEISTUNG: ${OLY_VERLAENGERUNG_LEISTUNG:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach
