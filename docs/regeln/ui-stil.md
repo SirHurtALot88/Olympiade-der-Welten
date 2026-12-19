@@ -178,6 +178,8 @@ Was Chris an einer einzelnen Disziplin bemängelt, gilt ab sofort als Regel für
 
 ## Stufenfarbe für Werte und Nebel-Bereiche (Chris, 07.12.)
 
+**Entwurf Farbkonzept (19.12., wartet auf Chris’ Freigabe):** `docs/regeln/farbkonzept.md` mit Mockup `public/mockups/farbkonzept-19-12.html` (Kästchen-Arten, Absolut und Relativ, Plus/Minus, Kennfarben, Liste der Abweichungen). Bis zur Freigabe gilt dieser Abschnitt.
+
 Wörtlich: „kannst du auch hier bei der vorschau das farblich markieren … top farbe ist blau -> dann grün -> gelb -> orange -> rot grob gesagt“.
 **Eine Farbfunktion für alle Stellen** (Spielerliste, Transfermarkt, Draft, Vergleich): `lib/foundation/stufen-farbe.ts` (`stufenFarbe`, `stufenKlasseFuer`, Klassen `sf-blau` bis `sf-rot` in `app/globals.css`).
 Maßgeblich ist die **Untergrenze des sichtbaren Bereichs** bzw. der exakte Wert, nie der wahre Wert hinter dem Nebel; die gestrichelte Kante verdeckter Werte bleibt (`sf-kante`). Skala je Spalte (OVR, POW/SPE/MEN/SOC, 20 Disziplinen, 12 Attribute) nach der **einen App-Regel 10/20/40/20/10 (Chris, 16.12.)** (oberste 10 % blau, 20 % grün, 40 % gelb, 20 % orange, unterste 10 % rot) aus der Verteilung des ganzen Spielerpools aller Ligen, für alle Teams gleich; Depth Chart und Team-Ansichten vergleichen mit der eigenen Liga (dieselben Anteile). Attribute behalten die feste Skala 0 bis 100. Neue Stellen mit Zahl oder Bereich nutzen dieselbe Funktion, keine eigene Farbskala.

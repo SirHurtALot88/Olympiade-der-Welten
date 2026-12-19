@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Farbkonzept (Mockup 19.12.)</title>
+<!--
+  FARBKONZEPT (19.12.). Regel: docs/regeln/farbkonzept.md
+  Ein Blatt mit vier Reitern: Skala und Kaestchen, Absolut gegen Relativ, Plus/Minus und Kennfarben, Heute gegen Neu (Draft-Tafeln).
+  ECHT (Live-Stand 19.12., Spielstand "CF new", Saison 1, Spieltag 4): Kader von Well Done mit Attributen, Bereichen und allen 20
+        Disziplinwerten; die 20 Teams der Liga 1 mit Kader-Marktwert, Gehaeltern und Kasse; das Vergleichsfeld je Disziplin (die besten
+        sechs je Kader der Liga 1); die Welt-Grenzen je Disziplin aus allen 2.984 Spielern.
+  BEISPIEL: die Zeilen im Reiter "Plus/Minus" (Veraenderungen) und die Nebel-Kaestchen.
+  Kein App-Code, keine externen Skripte, Schriften lokal, 0 PixelLab-Generationen.
+  URL: ?tab=skala|modus|kenn|draft   ?k=zahl|voll|fm (Kaestchen-Variante)
+-->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a; --dunkel:#0a0e15;
+  /* STUFE: wie gut? (Vorschlag 19.12.; Blau wird Eisblau, Orange und Rot ruecken auseinander) */
+  --stufe-blau:#5cd0ff; --stufe-gruen:#62d394; --stufe-gelb:#f0dc50; --stufe-orange:#f79a3e; --stufe-rot:#ee4540;
+  /* KENNFARBE: was ist das? (unveraendert, Chris 16.12.) */
+  --bereich-pow:#e8695c; --bereich-spe:#5fcf8f; --bereich-men:#62a6ec; --bereich-soc:#f0c35a;
+  /* RICHTUNG: besser oder schlechter fuer mich */
+  --richtung-gut:var(--stufe-gruen); --richtung-schlecht:var(--stufe-rot);
+  --haus:"RaniraSeason",Georgia,serif; --zahl:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+}
+html{font-size:clamp(12.5px,min(0.9375vw,1.6667vh),40px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#020305;color:var(--tinte);font-family:var(--zahl);font-weight:500;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+b,strong{font-weight:700}
+.t{font-variant-numeric:tabular-nums}
+.seite{height:100vh;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:.7rem;padding:.9rem 1.4rem 1.1rem;background:radial-gradient(120% 90% at 50% 0%,#0e1420 0%,var(--grund) 60%)}
+
+/* Kopf */
+.kopf{display:flex;align-items:flex-end;gap:2rem;border-bottom:1px solid var(--linie);padding-bottom:.55rem}
+.kopf small{display:block;color:var(--gold);letter-spacing:.2em;text-transform:uppercase;font-size:.72rem;font-weight:700}
+.kopf h1{margin:0;font-family:var(--haus);font-size:2.3rem;line-height:1;color:#fff}
+.tabs{display:flex;gap:1.6rem;margin-bottom:.1rem}
+.tabs button{font-size:1.02rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--stumm);padding:.2rem 0 .3rem;border-bottom:.2rem solid transparent}
+.tabs button.an{color:var(--gold);border-color:var(--gold)}
+.schalter{margin-left:auto;display:flex;align-items:center;gap:.7rem;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:700}
+.seg{display:flex;border:1px solid var(--linie-2);border-radius:.4rem;overflow:hidden}
+.seg button{padding:.32rem .8rem;font-size:.84rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--leise)}
+.seg button + button{border-left:1px solid var(--linie)}
+.seg button.an{background:var(--gold);color:#17120a}
+.stand{display:flex;gap:1.2rem;align-items:center;color:var(--leise);font-size:.92rem}
+.stand b{color:var(--creme)}
+.stand .echt{color:var(--stufe-gruen);font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:.74rem}
+
+/* Tafeln */
+main{min-height:0;display:grid;gap:.8rem}
+.tafel{background:var(--flaeche-1);border:1px solid var(--linie);border-radius:.6rem;display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.tafel > header{display:flex;align-items:baseline;gap:.8rem;padding:.6rem .95rem .5rem;border-bottom:1px solid var(--linie)}
+.tafel h2{margin:0;font-family:var(--haus);font-size:1.3rem;color:var(--creme);line-height:1.1;white-space:nowrap}
+.tafel header p{margin:0;color:var(--leise);font-size:.92rem;line-height:1.15}
+.tafel .in{padding:.65rem .95rem .75rem;min-height:0;flex:1;display:flex;flex-direction:column;gap:.55rem}
+.schild{margin-left:auto;flex:none;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;padding:.14rem .5rem;border-radius:.25rem;border:1px solid var(--linie-2);color:var(--creme);white-space:nowrap}
+.schild.liga{border-color:color-mix(in srgb,var(--gold) 60%,transparent);color:var(--gold)}
+h3{margin:0;font-size:.74rem;letter-spacing:.18em;text-transform:uppercase;color:var(--stumm);font-weight:700}
+p{margin:0}
+.text{color:var(--leise);font-size:.98rem;line-height:1.28}
+.text b{color:var(--tinte)}
+
+/* DAS KAESTCHEN: eine Form fuer jede Zahl mit Wertung */
+.k{display:inline-flex;align-items:center;justify-content:center;min-width:2.15rem;height:1.42rem;padding:0 .3rem;border-radius:.24rem;font-weight:700;font-size:1.05rem;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.f-blau{--f:var(--stufe-blau)} .f-gruen{--f:var(--stufe-gruen)} .f-gelb{--f:var(--stufe-gelb)} .f-orange{--f:var(--stufe-orange)} .f-rot{--f:var(--stufe-rot)}
+.g-voll{background:var(--f);color:var(--dunkel)}
+.g-rahmen{color:var(--f);background:color-mix(in srgb,var(--f) 13%,transparent);box-shadow:inset 0 0 0 .1rem var(--f)}
+.g-zahl{color:var(--f)}
+.k.nebel{background:none;color:var(--f);box-shadow:none;border:.09rem dashed color-mix(in srgb,var(--f) 70%,transparent)}
+.k.leer{color:var(--stumm);font-weight:500}
+.k.gross{min-width:2.7rem;height:1.8rem;font-size:1.35rem}
+
+/* Balken: Laenge = Wert, Farbe = Stufe */
+.bk{flex:1;height:.5rem;border-radius:.25rem;background:rgba(255,255,255,.07);overflow:hidden;min-width:2rem}
+.bk i{display:block;height:100%;border-radius:.25rem;background:var(--f)}
+
+/* Kennfarbe: nur Streifen und Schrift des Etiketts */
+.ach{--a:var(--leise);display:inline-flex;align-items:center;gap:.4rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.78rem;color:var(--a)}
+.ach::before{content:"";width:.24rem;height:.95rem;border-radius:.1rem;background:var(--a)}
+.a-pow{--a:var(--bereich-pow)} .a-spe{--a:var(--bereich-spe)} .a-men{--a:var(--bereich-men)} .a-soc{--a:var(--bereich-soc)}
+
+/* Richtung */
+.d{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.d.gut{color:var(--richtung-gut)} .d.schlecht{color:var(--richtung-schlecht)} .d.null{color:var(--stumm)} .d.neutral{color:var(--creme)}
+
+/* Reiter 1 */
+.r-skala{grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr) minmax(0,.95fr);grid-template-rows:auto minmax(0,1fr)}
+.r-skala .breit{grid-column:1 / 3}
+.voll{width:100%;border-collapse:collapse;font-size:.98rem;height:100%}
+.voll th{font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--stumm);font-weight:700;padding:0 0 .15rem;text-align:center}
+.voll th.gk{text-align:left;padding-left:.75rem}
+.voll tr.kz th:nth-child(-n+2){text-align:left}
+.voll td{padding:.06rem .1rem;text-align:center;border-top:1px solid var(--linie)}
+.voll td:nth-child(-n+2){text-align:left;white-space:nowrap;color:var(--tinte);padding-right:.5rem}
+.voll .neu{padding-left:.75rem}
+.voll .k{min-width:0;width:100%;height:1.3rem;font-size:.98rem}
+.voll .ach{font-size:.7rem}
+.stz{display:grid;grid-template-columns:1.25fr .7fr .7fr .7fr 1.15fr .95fr;align-items:center;gap:.4rem;padding:.3rem .2rem;border-bottom:1px solid var(--linie);font-size:1rem}
+.stz.kopfz{font-size:.7rem;letter-spacing:.13em;text-transform:uppercase;color:var(--stumm);font-weight:700;padding-top:0}
+.stz .v{text-align:center}
+.stz.kopfz .v.an{color:var(--gold)}
+.stz .v.an{background:rgba(240,195,90,.07);margin:-.3rem 0;padding:.3rem 0}
+.stz .nm{color:var(--creme);font-weight:600;display:flex;align-items:center;gap:.5rem}
+.stz .nm i{width:.7rem;height:.7rem;border-radius:.15rem;background:var(--f);flex:none}
+.stz .gr{color:var(--leise)}
+.toene{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem}
+.ton{border-radius:.35rem;background:var(--f);color:var(--dunkel);padding:.3rem .5rem;font-weight:700;line-height:1.1}
+.ton small{display:block;font-weight:600;font-size:.76rem;opacity:.8}
+.vgl{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;color:var(--leise);font-size:.94rem}
+.fl{display:inline-block;width:2.6rem;height:1.1rem;border-radius:.2rem;vertical-align:middle}
+.attr{display:grid;grid-template-columns:1fr 1fr;column-gap:1.4rem}
+.az{display:flex;align-items:center;justify-content:space-between;height:1.86rem;border-bottom:1px solid var(--linie);font-size:1.08rem;color:var(--tinte)}
+.spk{display:flex;align-items:baseline;gap:.7rem}
+.spk .name{font-family:var(--haus);font-size:1.5rem;color:#fff}
+.vier{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}
+.vier > div{background:var(--flaeche-2);border-radius:.4rem;padding:.4rem .55rem;display:flex;align-items:center;justify-content:space-between}
+.dz{display:flex;align-items:center;gap:.6rem;height:1.62rem;font-size:1.02rem}
+.dz .n{width:7.2rem;display:flex;align-items:center;gap:.45rem;color:var(--tinte);white-space:nowrap}
+.dz .n::before{content:"";width:.22rem;height:.9rem;border-radius:.1rem;background:var(--a,var(--stumm))}
+.regel{background:var(--flaeche-2);border-radius:.45rem;padding:.5rem .7rem;border-left:.22rem solid var(--gold)}
+.regel b{display:block;color:var(--creme);font-size:1.06rem;margin-bottom:.1rem}
+.regel span{color:var(--leise);font-size:.94rem;line-height:1.25;display:block}
+.sf{display:grid;grid-template-columns:auto 1fr;gap:.4rem .7rem;align-items:center;color:var(--leise);font-size:.94rem;line-height:1.2}
+.hk{background:#151c2a;border:1px solid var(--linie-2);border-radius:.45rem;padding:.5rem .7rem;box-shadow:0 .6rem 1.6rem rgba(0,0,0,.5);font-size:.94rem;color:var(--leise);line-height:1.3}
+.hk b{color:var(--creme)}
+.hk .hz{display:flex;justify-content:space-between;gap:1rem}
+
+/* Reiter 2 */
+.r-modus{grid-template-columns:minmax(0,1.02fr) minmax(0,1fr)}
+.r-modus .links{display:grid;grid-template-rows:1fr 1fr;gap:.8rem;min-height:0}
+.r-modus .rechts{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.8rem;min-height:0}
+.dg{display:grid;grid-template-columns:1fr 1fr;column-gap:2rem;flex:1;min-height:0}
+.dg > div{display:flex;flex-direction:column;gap:.3rem;min-height:0}
+.dg .grp{display:flex;flex-direction:column;justify-content:space-between;flex:1;min-height:0}
+.dgz{display:grid;grid-template-columns:6.4rem repeat(6,minmax(0,1fr));gap:.3rem;align-items:center;font-size:1rem;color:var(--tinte)}
+.dgz .k{min-width:0;width:100%}
+.vb{display:flex;height:1.5rem;gap:2px;border-radius:.3rem;overflow:hidden}
+.vb span{background:var(--f);color:var(--dunkel);font-weight:700;font-size:.9rem;display:flex;align-items:center;justify-content:center;min-width:0;overflow:hidden}
+.vz{display:grid;grid-template-columns:11.5rem 1fr;gap:.7rem;align-items:center;font-size:.96rem;color:var(--leise)}
+.vz b{color:var(--creme)}
+.wann{width:100%;border-collapse:collapse;font-size:1.02rem}
+.wann th{text-align:left;font-size:.7rem;letter-spacing:.13em;text-transform:uppercase;color:var(--stumm);font-weight:700;padding:0 .5rem .3rem 0;border-bottom:1px solid var(--linie-2)}
+.wann td{padding:.42rem .5rem .42rem 0;border-bottom:1px solid var(--linie);vertical-align:top;color:var(--leise);line-height:1.22}
+.wann td b{color:var(--creme)}
+.bsp{display:grid;grid-template-columns:1fr auto auto;gap:.3rem .8rem;align-items:center;font-size:.98rem;color:var(--tinte)}
+.bsp small{color:var(--stumm);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;text-align:center}
+
+/* Reiter 3 */
+.r-kenn{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.05fr)}
+.pm{display:grid;grid-template-columns:1.1fr auto 1.5fr;gap:.34rem .9rem;align-items:center;font-size:1rem}
+.pm .w{color:var(--tinte)} .pm .g{color:var(--leise);font-size:.92rem;line-height:1.15}
+.pm .kz{grid-column:1/-1;border-bottom:1px solid var(--linie)}
+.zst{display:grid;grid-template-columns:5.5rem repeat(7,1fr);gap:.3rem;align-items:center;font-size:1rem;color:var(--tinte)}
+.zst .k{min-width:0;width:100%}
+.rs{display:grid;grid-template-columns:repeat(20,1fr);gap:.16rem}
+.rs .k{min-width:0;width:100%;font-size:.9rem;height:1.5rem;padding:0}
+.grp4{display:grid;grid-template-columns:1fr 1fr;gap:.5rem .9rem}
+.grp4 .box{background:var(--flaeche-2);border-radius:.4rem;padding:.4rem .6rem;border-left:.22rem solid var(--a)}
+.grp4 .box p{color:var(--tinte);font-size:.95rem;line-height:1.25;margin-top:.15rem}
+.kl{display:flex;flex-wrap:wrap;gap:.3rem .9rem;font-size:1rem}
+.kl span{font-weight:700;color:var(--a)}
+.jn{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.jn > div{background:var(--flaeche-2);border-radius:.4rem;padding:.45rem .6rem}
+.jn h3{margin-bottom:.3rem}
+.jn .nein h3{color:var(--stufe-rot)} .jn .ja h3{color:var(--stufe-gruen)}
+.jn .z{display:flex;align-items:center;gap:.5rem;height:1.6rem;font-size:1rem}
+
+/* Reiter 4 */
+.r-draft{grid-template-columns:minmax(0,1.25fr) minmax(0,.8fr) minmax(0,1fr)}
+.ks{display:grid;grid-template-columns:1fr 1fr;column-gap:1.6rem;flex:1;min-height:0}
+.ks .grp{display:flex;flex-direction:column;justify-content:space-between;flex:1}
+.ks .grp + .grp,.dg .grp + .grp{margin-top:.55rem}
+.ksz{display:grid;grid-template-columns:6.4rem 1fr 2.6rem 2.4rem;gap:.55rem;align-items:center;height:1.56rem;font-size:1.02rem}
+.ksz .w{text-align:right;color:var(--creme);font-weight:700}
+.heute{border:1px dashed var(--linie-2);border-radius:.45rem;padding:.45rem .65rem;display:flex;flex-direction:column;gap:.25rem}
+.heute h3{color:var(--stufe-orange)}
+.b6{display:grid;grid-template-columns:1.3rem 1fr 6.5rem 2.4rem;gap:.6rem;align-items:center;height:1.7rem;font-size:1.04rem}
+.b6 .p{color:var(--stumm);font-weight:700}
+.b6 .nm{white-space:nowrap;overflow:hidden;text-overflow:clip}
+.b6 .roh{font-weight:700;color:var(--creme);text-align:right;font-size:1.1rem}
+.bk.alt i{background:var(--alt)}
+.tl{width:100%;border-collapse:collapse;font-size:1rem}
+.tl th{font-size:.7rem;letter-spacing:.13em;text-transform:uppercase;color:var(--stumm);font-weight:700;text-align:right;padding:0 .3rem .25rem}
+.tl th:first-child{text-align:left}
+.tl th small{display:block;letter-spacing:.06em;text-transform:none;font-weight:600;color:var(--stumm);font-size:.72rem}
+.tl td{padding:.07rem .3rem;border-top:1px solid var(--linie);text-align:right;height:max(1.52rem,calc((100vh - 13.5rem) / 22.5))}
+.tl td:first-child{text-align:left;color:var(--tinte);white-space:nowrap}
+.tl tr.ich td{background:rgba(240,195,90,.09)}
+.tl tr.ich td:first-child{color:var(--gold);font-weight:700;box-shadow:inset .2rem 0 0 var(--gold);padding-left:.5rem}
+.tl .k{min-width:3.6rem}
+
+#tip{position:fixed;z-index:9;pointer-events:none;display:none;max-width:22rem}
+</style>
+</head>
+<body>
+<div class="seite">
+  <div class="kopf">
+    <div><small>Konzept · 19.12.</small><h1>Farbkonzept</h1></div>
+    <nav class="tabs" id="tabs"></nav>
+    <div class="schalter"><span>Kästchen</span><div class="seg" id="var"></div></div>
+  </div>
+  <div class="stand" id="stand"></div>
+  <main id="inhalt"></main>
+</div>
+<div id="tip" class="hk"></div>
+<script>
+const D=/*DATEN*/{"stand":{"save":"CF new","saison":1,"spieltag":4,"liga":"liga1","team":"Well Done","teamId":"W-D","geholt":"2026-12-19T15:14:57.217Z"},"dis":[{"id":"mini-dm","name":"Mini DM","achse":"pow","slots":2},{"id":"fechten","name":"Fechten","achse":"spe","slots":5},{"id":"speed-schach","name":"Schach","achse":"men","slots":2},{"id":"i-spy","name":"I Spy","achse":"men","slots":6},{"id":"basketball","name":"Basketball","achse":"soc","slots":6},{"id":"time-trial","name":"Time Trial","achse":"spe","slots":4},{"id":"gewichtheben","name":"Gewichtheben","achse":"pow","slots":6},{"id":"eiskunstlauf","name":"Eiskunst","achse":"soc","slots":3},{"id":"showcase","name":"Showcase","achse":"soc","slots":5},{"id":"hockey","name":"Hockey","achse":"pow","slots":5},{"id":"takeshis-castle","name":"Takeshi","achse":"men","slots":4},{"id":"breaking","name":"Breaking","achse":"pow","slots":4},{"id":"wettessen","name":"Wettessen","achse":"men","slots":5},{"id":"staffel","name":"Staffel","achse":"spe","slots":3},{"id":"battlefield","name":"Battlefield","achse":"soc","slots":2},{"id":"tennis","name":"Tennis","achse":"men","slots":3},{"id":"tdm","name":"TDM","achse":"pow","slots":3},{"id":"climbing","name":"Climbing","achse":"spe","slots":6},{"id":"football","name":"Football","achse":"soc","slots":4},{"id":"spurt","name":"Spurt","achse":"spe","slots":2}],"teams":[{"id":"B-B","name":"Blazing Beasts","ich":false,"n":14,"mw":226.8,"gehalt":69.3,"kasse":30},{"id":"B-P","name":"Black Panthers","ich":false,"n":11,"mw":320.1,"gehalt":95.2,"kasse":72.5},{"id":"C-D","name":"Catch of the Day","ich":false,"n":16,"mw":275,"gehalt":73.3,"kasse":50},{"id":"C-K","name":"Crownless Kings","ich":false,"n":10,"mw":208.8,"gehalt":66,"kasse":20},{"id":"C-S","name":"Cold Steel","ich":false,"n":13,"mw":335,"gehalt":83.5,"kasse":95},{"id":"G-G","name":"Golden Gladiators","ich":false,"n":15,"mw":324,"gehalt":77.5,"kasse":127.5},{"id":"H-R","name":"Hell Raisers","ich":false,"n":11,"mw":353.3,"gehalt":100.6,"kasse":50},{"id":"L-D","name":"Loaded Dice","ich":false,"n":14,"mw":307.7,"gehalt":75,"kasse":95},{"id":"L-R","name":"Last Ride","ich":false,"n":14,"mw":367.6,"gehalt":96.6,"kasse":75},{"id":"M-M","name":"Mayhem Mavericks","ich":false,"n":13,"mw":369.4,"gehalt":98.4,"kasse":80},{"id":"N-N","name":"Nunchuck Ninjas","ich":false,"n":13,"mw":338.4,"gehalt":92,"kasse":45},{"id":"N-W","name":"Natures Wrath","ich":false,"n":16,"mw":327.6,"gehalt":81.2,"kasse":37.5},{"id":"P-S","name":"Project Suicide","ich":false,"n":11,"mw":338.6,"gehalt":87.8,"kasse":90},{"id":"R-C","name":"Royal Court","ich":false,"n":14,"mw":250.1,"gehalt":64.5,"kasse":50},{"id":"R-L","name":"Raging Lunatics","ich":false,"n":10,"mw":360.9,"gehalt":101.2,"kasse":50},{"id":"S-C","name":"Stronghold Crusaders","ich":false,"n":12,"mw":242.4,"gehalt":71.9,"kasse":50},{"id":"S-S","name":"Silver Soldiers","ich":false,"n":14,"mw":281.1,"gehalt":72.9,"kasse":105},{"id":"W-D","name":"Well Done","ich":true,"n":13,"mw":296.9,"gehalt":73.7,"kasse":55.3},{"id":"W-W","name":"Wicked Wizards","ich":false,"n":14,"mw":288,"gehalt":79.9,"kasse":72.5},{"id":"Z-H","name":"Zero Heroes","ich":false,"n":13,"mw":381.3,"gehalt":101.2,"kasse":57.5}],"kader":[{"name":"Dorga","klasse":"Templar","ovr":52.8,"core":{"pow":68,"spe":43,"men":46,"soc":39},"attr":[91,84,77,33,29,81,25,41,59,86,29,25],"dis":[59,30,37,31,26,31,79,32,45,56,56,68,79,38,42,27,76,70,47,49],"mw":37.8,"gehalt":12},{"name":"Greybeard","klasse":"Tank","ovr":48.5,"core":{"pow":55,"spe":43,"men":43,"soc":43},"attr":[79,85,75,54,55,68,34,39,61,52,34,6],"dis":[44,28,43,27,38,41,67,41,46,49,45,44,60,42,45,42,71,62,43,41],"mw":29.6,"gehalt":6.8},{"name":"Orinex","klasse":"Warlord","ovr":48.3,"core":{"pow":66,"spe":37,"men":41,"soc":41},"attr":[88,85,71,37,47,62,12,23,46,66,39,64],"dis":[69,40,32,35,30,25,62,26,40,61,45,69,66,27,47,28,73,48,62,44],"mw":32,"gehalt":8},{"name":"Grolok Stonewhisper","klasse":"Tactician","ovr":46.2,"core":{"pow":42,"spe":40,"men":53,"soc":54},"attr":[39,55,50,80,57,63,35,42,55,63,83,27],"dis":[41,32,54,54,59,42,42,48,52,42,48,42,47,47,57,62,45,42,57,36],"mw":30.4,"gehalt":7.3},{"name":"Amber","klasse":"Rogue","ovr":41.4,"core":{"pow":35,"spe":49,"men":43,"soc":43},"attr":[40,31,53,57,57,44,63,79,20,50,75,42],"dis":[40,47,44,45,51,56,26,44,40,42,36,34,35,53,36,56,34,44,44,44],"mw":23.3,"gehalt":6},{"name":"Geargrinder","klasse":"Tank","ovr":39.2,"core":{"pow":48,"spe":37,"men":38,"soc":38},"attr":[56,78,54,67,4,76,39,41,19,33,64,66],"dis":[52,40,30,43,34,34,42,26,42,47,34,48,48,26,42,34,49,43,48,42],"mw":21.3,"gehalt":4.7},{"name":"Elythra","klasse":"Mage","ovr":37.6,"core":{"pow":26,"spe":25,"men":59,"soc":56},"attr":[2,35,3,91,76,67,22,16,76,77,85,33],"dis":[23,24,72,67,55,24,27,57,52,21,59,35,41,37,63,58,25,16,54,24],"mw":27.4,"gehalt":5.5},{"name":"Lamayan","klasse":"Tactician","ovr":37.3,"core":{"pow":35,"spe":37,"men":39,"soc":49},"attr":[29,46,65,33,56,57,49,39,74,41,89,8],"dis":[26,23,35,34,48,35,42,53,51,38,38,25,39,60,45,47,43,43,47,26],"mw":21,"gehalt":4.6},{"name":"Gronkslime","klasse":"Tank","ovr":33.5,"core":{"pow":57,"spe":31,"men":28,"soc":21},"attr":[88,87,87,28,12,59,19,14,2,46,12,72],"dis":[66,32,18,18,13,21,44,9,17,50,25,63,63,15,23,16,60,48,40,41],"mw":20.9,"gehalt":5.3},{"name":"Sgt Attin","klasse":"Tactician","ovr":30.7,"core":{"pow":34,"spe":26,"men":30,"soc":43},"attr":[38,61,39,44,58,44,35,28,59,20,73,38],"dis":[29,27,29,30,43,25,36,42,43,37,25,26,26,35,45,40,42,25,45,21],"mw":14.4,"gehalt":3.9},{"name":"Runenhuhn","klasse":"Tactician","ovr":29.8,"core":{"pow":24,"spe":20,"men":43,"soc":50},"attr":[8,41,27,73,67,44,12,23,86,59,91,1],"dis":[18,10,46,42,48,22,29,56,48,19,42,22,32,38,53,50,32,17,44,10],"mw":18.3,"gehalt":4},{"name":"Adam Tricky","klasse":"Rogue","ovr":25.7,"core":{"pow":27,"spe":39,"men":26,"soc":24},"attr":[50,43,30,34,60,40,68,73,15,23,31,35],"dis":[26,45,32,23,28,45,27,33,25,34,21,24,20,33,18,33,26,34,19,40],"mw":11.6,"gehalt":3.3},{"name":"Sage","klasse":"Mage","ovr":18.4,"core":{"pow":11,"spe":13,"men":34,"soc":34},"attr":[1,1,1,87,40,46,31,5,68,61,70,6],"dis":[8,8,45,38,35,17,16,41,40,8,34,14,18,23,35,37,11,8,16,9],"mw":8.9,"gehalt":2.5}],"staerke":{"mini-dm":{"B-B":45.8,"B-P":53.1,"C-D":44.4,"C-K":51.9,"C-S":50.5,"G-G":49.1,"H-R":67.2,"L-D":35,"L-R":54.9,"M-M":67.7,"N-N":42.3,"N-W":38.3,"P-S":59.9,"R-C":37.2,"R-L":61.3,"S-C":56.5,"S-S":57.6,"W-D":55.1,"W-W":37.4,"Z-H":55.1},"fechten":{"B-B":59.2,"B-P":64.8,"C-D":52.7,"C-K":54.8,"C-S":50.8,"G-G":37.2,"H-R":62.8,"L-D":45.9,"L-R":56.2,"M-M":63.9,"N-N":68.3,"N-W":51.5,"P-S":56.5,"R-C":41.7,"R-L":74.9,"S-C":44.5,"S-S":39.2,"W-D":39.4,"W-W":39.5,"Z-H":59.2},"speed-schach":{"B-B":32.6,"B-P":57.5,"C-D":47.8,"C-K":41.7,"C-S":48.8,"G-G":47.6,"H-R":58.6,"L-D":55,"L-R":65.5,"M-M":52.8,"N-N":67.7,"N-W":60.5,"P-S":70.3,"R-C":58.4,"R-L":53.2,"S-C":38.9,"S-S":39.7,"W-D":50.6,"W-W":71.2,"Z-H":52.8},"i-spy":{"B-B":33.2,"B-P":54.2,"C-D":36.1,"C-K":39.8,"C-S":53.1,"G-G":45.9,"H-R":60.9,"L-D":52.2,"L-R":65.1,"M-M":54.7,"N-N":55.1,"N-W":55.1,"P-S":59.4,"R-C":46.7,"R-L":53.8,"S-C":37.3,"S-S":35.8,"W-D":48.4,"W-W":58.9,"Z-H":54.7},"basketball":{"B-B":38.4,"B-P":51.6,"C-D":47.3,"C-K":40.8,"C-S":63,"G-G":50.7,"H-R":53.7,"L-D":59.6,"L-R":56.1,"M-M":52.2,"N-N":58.5,"N-W":55.2,"P-S":52.9,"R-C":56.2,"R-L":58.4,"S-C":34.6,"S-S":38.1,"W-D":50.4,"W-W":52.9,"Z-H":59.1},"time-trial":{"B-B":55.9,"B-P":60.7,"C-D":59.6,"C-K":55.6,"C-S":57.2,"G-G":42.9,"H-R":53,"L-D":57.5,"L-R":49.3,"M-M":62.9,"N-N":74.4,"N-W":58.7,"P-S":50.7,"R-C":54.5,"R-L":68.8,"S-C":34.7,"S-S":51,"W-D":42.2,"W-W":44.7,"Z-H":67.6},"gewichtheben":{"B-B":40,"B-P":55.6,"C-D":39.8,"C-K":45.3,"C-S":55.1,"G-G":54.2,"H-R":53.3,"L-D":33.3,"L-R":48.8,"M-M":54.6,"N-N":42.5,"N-W":38.7,"P-S":56.1,"R-C":35.8,"R-L":53.8,"S-C":58.3,"S-S":51.5,"W-D":56.2,"W-W":40.3,"Z-H":56.6},"eiskunstlauf":{"B-B":35.8,"B-P":50.4,"C-D":51,"C-K":45.4,"C-S":60.3,"G-G":57.3,"H-R":55.8,"L-D":60.3,"L-R":49.8,"M-M":46.4,"N-N":58.3,"N-W":56.6,"P-S":54.1,"R-C":54.3,"R-L":59.3,"S-C":33.6,"S-S":38,"W-D":49.8,"W-W":52.7,"Z-H":55.5},"showcase":{"B-B":29.7,"B-P":50.9,"C-D":41.6,"C-K":42.6,"C-S":59.5,"G-G":57.4,"H-R":52.2,"L-D":52.1,"L-R":52.1,"M-M":48.5,"N-N":50.9,"N-W":51.5,"P-S":53.6,"R-C":47.6,"R-L":57.4,"S-C":41.9,"S-S":40.7,"W-D":48.8,"W-W":49.3,"Z-H":54.1},"hockey":{"B-B":50.9,"B-P":54.8,"C-D":48.3,"C-K":49.7,"C-S":49.9,"G-G":47.9,"H-R":58.8,"L-D":40.9,"L-R":54.2,"M-M":63.6,"N-N":46.6,"N-W":40.8,"P-S":56.9,"R-C":40.8,"R-L":70.2,"S-C":51.5,"S-S":52.5,"W-D":50.7,"W-W":33.1,"Z-H":61.8},"takeshis-castle":{"B-B":28.9,"B-P":56.2,"C-D":35.9,"C-K":42.1,"C-S":50.7,"G-G":47,"H-R":65.6,"L-D":47.3,"L-R":60.3,"M-M":50.4,"N-N":49.5,"N-W":53.9,"P-S":60.4,"R-C":43.9,"R-L":52.4,"S-C":48.6,"S-S":41.4,"W-D":49.2,"W-W":60.4,"Z-H":51.7},"breaking":{"B-B":42.2,"B-P":54.5,"C-D":37.3,"C-K":46.5,"C-S":53.5,"G-G":57,"H-R":70.1,"L-D":34.7,"L-R":57.5,"M-M":60.1,"N-N":40.4,"N-W":42.4,"P-S":62.9,"R-C":41.5,"R-L":52.6,"S-C":67.4,"S-S":60.1,"W-D":55.7,"W-W":46.7,"Z-H":52.7},"wettessen":{"B-B":40.2,"B-P":56.3,"C-D":37.9,"C-K":43.6,"C-S":55.9,"G-G":64.2,"H-R":66.5,"L-D":46.9,"L-R":56.9,"M-M":53.8,"N-N":44.6,"N-W":43.7,"P-S":64.5,"R-C":45.2,"R-L":49.2,"S-C":63.8,"S-S":67.9,"W-D":60.4,"W-W":45.9,"Z-H":55.8},"staffel":{"B-B":51.2,"B-P":52,"C-D":63.7,"C-K":43.7,"C-S":58,"G-G":52.1,"H-R":52.6,"L-D":62.9,"L-R":53,"M-M":54.8,"N-N":60,"N-W":53.5,"P-S":46.4,"R-C":55.6,"R-L":67.9,"S-C":33.2,"S-S":45.5,"W-D":46.3,"W-W":45.8,"Z-H":59.8},"battlefield":{"B-B":30.2,"B-P":47.8,"C-D":35.5,"C-K":42.4,"C-S":55.7,"G-G":48.1,"H-R":55.4,"L-D":47.3,"L-R":54.7,"M-M":48.9,"N-N":45.6,"N-W":54.4,"P-S":55.7,"R-C":46.9,"R-L":49.5,"S-C":43.4,"S-S":42.4,"W-D":51.8,"W-W":50.6,"Z-H":57.2},"tennis":{"B-B":36.6,"B-P":52.3,"C-D":57.5,"C-K":41.4,"C-S":56.4,"G-G":50.9,"H-R":52.2,"L-D":66,"L-R":56,"M-M":52.9,"N-N":63,"N-W":61.2,"P-S":58.2,"R-C":59.3,"R-L":55.5,"S-C":32.6,"S-S":41.5,"W-D":52.6,"W-W":58.3,"Z-H":59.6},"tdm":{"B-B":47.6,"B-P":54.4,"C-D":44,"C-K":44.9,"C-S":54.9,"G-G":60.2,"H-R":52.1,"L-D":37.3,"L-R":50.5,"M-M":59.9,"N-N":41.2,"N-W":44.3,"P-S":58,"R-C":42.5,"R-L":55.6,"S-C":59.4,"S-S":61.1,"W-D":62.4,"W-W":36.7,"Z-H":62.7},"climbing":{"B-B":51,"B-P":58.5,"C-D":45.8,"C-K":49.6,"C-S":51.1,"G-G":50.9,"H-R":61.4,"L-D":48.2,"L-R":50.3,"M-M":54.6,"N-N":56.1,"N-W":45.2,"P-S":50.5,"R-C":36.6,"R-L":67.7,"S-C":47.6,"S-S":52.3,"W-D":52.5,"W-W":34.8,"Z-H":62.1},"football":{"B-B":41.1,"B-P":46.9,"C-D":33.2,"C-K":43.3,"C-S":57.9,"G-G":53.4,"H-R":56.2,"L-D":52,"L-R":57.8,"M-M":60.5,"N-N":44.2,"N-W":49.8,"P-S":63.4,"R-C":46.3,"R-L":51.9,"S-C":49.8,"S-S":52.3,"W-D":52.6,"W-W":44.7,"Z-H":59.8},"spurt":{"B-B":47.9,"B-P":59.9,"C-D":44.4,"C-K":46.4,"C-S":52.4,"G-G":43.5,"H-R":66.6,"L-D":41.4,"L-R":60.4,"M-M":59.2,"N-N":58.4,"N-W":45.2,"P-S":55.3,"R-C":34.1,"R-L":68.8,"S-C":48.2,"S-S":42.9,"W-D":43.4,"W-W":40.2,"Z-H":58.7}},"feld":{"mini-dm":[100,97,87,87,83,80,78,76,75,75,74,71,69,69,68,67,67,67,66,65,63,62,61,61,61,61,60,60,60,60,59,59,59,59,58,58,58,57,56,56,56,56,55,55,55,55,54,54,54,54,53,53,52,50,49,48,48,48,48,47,47,47,46,46,46,46,46,46,46,45,45,45,45,44,44,44,44,44,44,44,43,43,43,43,43,42,42,42,42,42,42,41,41,41,40,40,40,40,38,38,38,37,36,35,34,34,34,33,33,33,32,32,32,31,31,30,28,28,28,25],"fechten":[98,98,95,92,90,89,88,87,81,81,80,78,74,73,73,73,72,71,71,71,70,70,69,69,69,69,66,65,65,65,64,64,63,62,62,61,61,60,60,58,58,57,57,56,55,55,52,51,51,50,50,50,49,49,48,48,48,48,48,48,47,47,47,47,47,46,46,46,46,45,45,45,45,45,44,44,44,44,44,44,44,44,43,43,43,43,43,43,42,42,42,41,41,41,40,40,40,40,40,39,39,38,37,37,37,37,35,35,35,35,35,33,33,33,33,33,32,32,29,28],"speed-schach":[93,91,90,80,79,78,77,77,77,76,74,73,73,73,73,72,71,71,71,70,70,70,69,68,68,67,66,66,66,65,65,64,64,64,64,64,63,63,62,62,60,59,59,59,58,58,58,58,56,56,56,55,54,54,54,54,54,53,53,53,53,50,48,48,48,47,47,47,47,47,47,46,46,46,46,45,45,45,45,45,45,45,44,44,44,44,44,44,43,43,43,42,42,42,42,42,42,42,42,40,40,40,38,38,38,38,37,36,35,34,33,33,33,32,30,29,26,26,26,26],"i-spy":[82,82,81,78,77,76,73,73,72,72,72,71,70,68,67,66,65,65,65,64,64,63,63,63,62,62,62,62,62,62,61,59,59,58,58,55,55,55,54,54,54,53,53,53,52,52,52,52,51,49,49,48,48,48,48,48,48,47,47,47,47,47,47,47,46,46,46,45,45,45,45,45,45,45,45,44,44,44,43,43,43,43,43,43,43,43,43,43,42,42,42,41,41,41,41,40,39,39,38,38,38,37,37,37,37,36,35,35,35,34,33,32,30,29,28,28,26,25,25,25],"basketball":[76,74,74,73,73,70,70,70,69,68,68,67,67,66,66,65,65,64,62,62,62,62,61,61,61,61,61,61,61,61,60,60,60,59,59,59,59,59,58,57,57,56,55,55,54,54,54,54,54,54,54,53,53,53,53,52,52,51,50,50,49,49,49,48,48,48,48,48,48,48,48,48,47,47,47,47,46,46,46,46,46,45,45,45,44,44,44,44,44,44,44,44,43,43,43,43,43,43,43,43,43,43,41,41,40,40,40,39,39,37,37,36,35,33,31,31,30,30,27,27],"time-trial":[95,94,93,88,87,84,81,79,78,76,75,75,75,75,74,74,74,74,73,71,69,69,69,69,66,65,65,65,64,64,64,64,63,63,63,62,62,62,61,61,61,60,60,60,60,60,59,58,58,58,58,57,56,56,56,55,55,54,54,53,53,53,52,51,51,51,50,50,49,49,49,49,48,48,47,47,47,47,46,46,46,46,45,45,45,45,45,45,44,44,44,44,44,43,43,42,42,42,42,41,41,41,41,40,40,40,40,40,38,37,37,35,35,34,34,34,33,33,27,24],"gewichtheben":[91,90,82,79,78,78,76,73,72,72,71,70,69,67,67,66,64,64,62,62,62,60,59,58,57,57,57,55,55,54,54,54,53,53,53,53,52,51,51,50,49,49,49,49,48,48,48,48,48,48,48,48,48,48,48,47,47,47,47,47,47,46,46,46,46,45,44,44,44,44,44,44,44,44,44,43,43,43,42,42,42,42,42,42,41,41,41,41,41,41,41,41,40,40,39,38,38,38,37,37,37,36,35,35,34,34,34,34,33,33,33,32,31,28,27,27,26,26,26,25],"eiskunstlauf":[92,79,78,76,76,76,73,73,72,72,68,68,68,67,67,66,65,65,64,64,64,64,64,63,62,62,61,61,60,60,60,58,58,58,57,57,57,57,57,56,56,56,56,55,55,54,54,54,54,54,53,53,53,53,52,52,51,50,49,48,48,48,48,47,47,47,47,47,47,47,47,47,46,46,45,45,45,45,45,44,44,44,44,44,44,44,44,43,43,43,43,43,43,42,42,41,41,41,41,41,40,40,40,38,38,37,37,37,36,35,35,34,34,33,33,31,30,26,26,25],"showcase":[79,74,73,72,72,72,71,71,70,69,68,66,66,66,65,64,63,63,62,62,62,60,60,59,59,58,58,58,56,55,55,54,54,54,53,53,53,52,52,52,51,50,50,50,49,49,49,49,48,48,48,48,48,48,48,48,48,48,48,47,47,47,47,47,47,47,46,46,46,46,46,46,46,46,45,45,45,44,44,44,44,44,44,44,44,43,43,43,43,43,43,43,43,43,42,42,41,41,41,41,41,40,39,39,38,38,37,37,36,35,34,34,32,32,31,31,28,25,24,24],"hockey":[100,97,93,92,88,84,83,82,80,77,76,71,70,70,70,67,67,65,65,65,64,63,61,60,60,59,58,58,57,56,56,55,55,53,53,53,53,53,52,52,52,51,50,50,49,49,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,47,47,47,47,46,46,46,46,46,46,45,45,45,45,45,45,45,45,45,44,44,44,44,44,43,43,43,43,43,42,42,42,42,42,42,41,41,41,41,41,41,41,40,40,39,39,38,38,37,37,35,34,34,33,33,32,32,29,28],"takeshis-castle":[93,88,86,74,73,72,71,70,70,68,67,67,66,66,66,64,64,63,63,63,61,61,61,61,59,59,58,58,58,58,57,57,57,56,55,55,55,55,55,54,54,54,53,52,51,51,50,50,50,49,48,48,48,48,48,48,48,48,48,47,47,47,47,47,46,46,46,46,46,45,45,45,45,45,45,45,45,45,45,45,44,44,44,44,44,43,43,43,43,42,42,42,42,42,41,41,41,41,41,41,41,41,40,40,37,37,36,34,34,34,33,32,32,31,30,28,28,27,20,20],"breaking":[100,100,98,90,86,80,80,77,76,76,75,73,73,70,69,68,68,67,66,64,64,64,63,63,63,62,62,61,61,60,60,60,59,59,59,59,59,59,59,58,57,57,56,56,54,53,53,53,52,52,52,51,50,50,50,48,48,48,48,48,48,48,48,47,47,47,47,46,46,46,46,46,46,45,45,45,45,45,45,44,44,44,44,44,44,44,44,43,43,42,42,42,41,41,41,41,41,40,40,39,39,38,37,37,36,35,35,34,34,33,33,33,32,29,29,29,27,27,27,25],"wettessen":[100,99,95,90,89,82,81,79,79,78,77,76,73,73,71,70,70,70,70,69,69,68,67,66,66,65,65,63,62,62,62,61,61,61,60,60,60,59,59,59,58,58,58,57,57,55,55,53,53,52,52,52,50,49,49,48,48,48,48,48,48,48,48,48,48,47,47,47,47,47,47,47,46,46,46,45,45,45,45,45,45,45,44,44,44,44,44,43,43,43,43,43,42,42,42,42,42,41,41,41,41,41,41,40,40,38,38,38,37,37,36,35,35,34,34,33,29,28,24,21],"staffel":[82,78,75,74,74,74,73,72,72,71,71,70,69,68,68,66,66,66,66,65,65,64,63,63,63,63,63,62,62,62,61,61,61,61,60,60,60,60,59,59,58,58,58,58,57,57,56,56,55,55,54,54,53,53,53,53,53,53,53,52,52,50,50,50,50,49,49,49,48,48,48,48,48,48,48,48,48,48,48,47,47,47,47,47,47,47,47,46,45,45,44,44,44,43,43,43,43,43,42,42,42,42,42,41,41,41,41,41,40,38,38,36,35,35,34,34,34,30,23,22],"battlefield":[76,73,72,71,70,68,67,66,64,64,63,63,63,62,61,61,61,61,60,60,60,60,59,59,58,57,57,56,56,54,54,53,53,53,52,52,50,50,50,50,50,49,49,49,49,48,48,48,48,48,48,48,47,47,47,47,47,47,47,46,46,46,46,46,46,46,46,45,45,45,45,45,45,45,45,45,45,45,45,45,44,44,44,44,44,44,44,44,44,44,43,43,43,43,43,42,42,42,42,41,41,41,41,40,40,39,36,35,34,34,34,33,32,30,27,26,26,24,24,21],"tennis":[95,85,79,77,75,74,74,72,71,70,70,70,69,69,69,68,67,66,66,65,65,64,64,63,63,63,62,62,62,62,62,61,61,61,61,61,60,60,60,60,60,60,59,59,58,58,58,58,57,57,56,56,56,55,54,54,53,53,53,52,52,51,50,50,50,50,49,49,49,49,49,49,48,48,48,48,48,48,48,47,47,47,47,46,45,45,45,45,45,45,45,44,44,44,44,44,44,43,43,43,42,42,42,41,41,40,40,39,38,38,36,34,33,33,32,30,28,27,26,25],"tdm":[98,90,90,87,76,76,75,74,73,73,73,72,72,71,70,70,70,69,68,67,66,66,65,65,64,62,62,62,62,61,60,60,60,60,60,59,59,59,58,57,57,56,56,56,55,54,54,52,52,51,50,50,50,49,49,48,48,48,47,47,47,47,47,47,46,46,45,45,45,45,45,44,44,44,44,44,44,44,44,44,44,43,43,43,43,42,42,42,42,42,42,41,41,41,41,41,41,40,39,39,38,38,38,38,37,37,36,35,35,35,34,34,34,34,34,33,32,27,26,25],"climbing":[100,98,91,88,87,82,81,77,75,74,74,72,70,70,69,68,68,67,67,64,64,64,63,62,62,62,61,61,58,56,55,55,55,54,54,54,53,53,52,52,50,50,50,49,49,49,49,49,48,48,48,48,48,48,48,48,48,48,48,48,48,47,47,47,47,47,47,46,46,46,46,46,46,46,45,45,45,45,45,45,45,44,44,44,44,44,44,44,44,44,44,44,44,44,43,43,43,42,41,41,41,40,40,39,38,38,38,38,38,37,37,36,35,35,35,35,30,28,28,28],"football":[90,80,79,76,75,73,73,72,71,71,71,69,69,68,67,66,64,63,62,62,61,61,61,60,60,60,60,60,59,59,59,58,58,58,57,57,56,55,55,54,54,54,53,53,53,53,53,52,52,52,52,52,51,51,50,50,49,49,48,48,48,48,48,48,47,47,47,47,47,47,46,45,45,45,45,45,45,45,45,45,44,44,44,44,44,44,44,44,44,44,44,44,43,43,43,43,43,42,42,41,41,41,41,41,41,41,40,38,38,35,34,33,32,31,30,29,28,28,28,27],"spurt":[100,98,92,89,88,86,80,80,78,76,73,72,71,71,70,69,67,67,67,66,64,63,63,63,62,62,61,61,61,60,58,58,57,55,54,52,51,51,49,49,49,48,48,48,48,48,48,48,48,48,47,47,47,47,47,46,46,46,46,46,46,46,45,45,45,45,45,45,45,45,45,44,44,44,44,44,44,44,44,44,43,43,43,43,43,43,43,43,42,42,42,42,42,42,42,42,42,42,41,41,41,41,41,41,40,39,37,37,36,36,35,35,35,34,33,33,33,32,27,26]},"welt":{"spieler":2984,"imKader":536,"ligaSpieler":261,"attr":{"q":[14,37,53,66,81],"abs":[12,28,20,17,23]},"dis":{"q":[21,34,43,48,65],"abs":[2,14,25,35,24]},"ligaAttr":{"q":[9,30,48,66,84],"abs":[14,24,16,17,30]},"ligaDis":{"q":[18,27,40,45,62],"abs":[2,10,20,35,33]},"feldTop6":{"q":[36,44,48,58,70],"abs":[3,22,38,33,4]},"feldAufWelt":[15.7,16.1,14.1,47.6,5,1.5,0.1]},"weltDis":{"mini-dm":[65.2,56.1,48.1,33.7,26.3,20.6],"fechten":[65.2,56.1,48.1,33.7,26.3,20.6],"speed-schach":[65.2,56.1,48.1,33.7,26.3,20.6],"i-spy":[65.2,56.1,48.1,33.7,26.3,20.6],"basketball":[65.2,56.2,48.1,33.7,26.3,20.6],"time-trial":[65.2,56.1,48.1,33.7,26.3,20.6],"gewichtheben":[65.2,56.1,48.1,33.7,26.3,20.6],"eiskunstlauf":[65.2,56.1,48.1,33.7,26.3,20.6],"showcase":[65.3,56.1,48.1,33.7,26.3,20.6],"hockey":[65.4,56.1,48.1,33.7,26.3,20.6],"takeshis-castle":[65.2,56.1,48.1,33.7,26.3,20.6],"breaking":[65.2,56.1,48.1,33.7,26.3,20.6],"wettessen":[65.3,56.1,48.1,33.7,26.3,20.6],"staffel":[65.2,56.1,48.1,33.7,26.3,20.6],"battlefield":[65.2,56.1,48.1,33.7,26.3,20.6],"tennis":[65.2,56.1,48.1,33.7,26.3,20.6],"tdm":[65.2,56.2,48.1,33.7,26.3,20.6],"climbing":[65.2,56.1,48.1,33.7,26.3,20.6],"football":[65.2,56.1,48.1,33.7,26.3,20.6],"spurt":[65.2,56.1,48.1,33.7,26.3,20.6]},"weltCore":{"pow":[63.3,55.4,50,34.2,28.6,21.9],"spe":[61.1,54.3,49.7,34.7,30.4,24.3],"men":[60.2,53.5,49,35.3,30.6,24.8],"soc":[62.6,54.4,49.4,34.7,29.5,23.8]},"weltOvr":[59.9,53.2,48.2,33.7,29.4,24.4]};
+const P=new URLSearchParams(location.search);
+let variante=["zahl","voll","fm"].includes(P.get("k"))?P.get("k"):"fm";
+let tab=["skala","modus","kenn","draft"].includes(P.get("tab"))?P.get("tab"):"skala";
+
+/* ---- Die eine Regel (so soll es die zentrale Funktion der App rechnen) ---- */
+const FARBE=["blau","gruen","gruen","gelb","orange","orange","rot"];
+const NAME=["Spitze","Sehr stark","Stark","Mittelfeld","Schwächer","Schwach","Sehr schwach"];
+const GEWICHT={zahl:Array(7).fill("zahl"),voll:Array(7).fill("voll"),fm:["voll","voll","rahmen","zahl","rahmen","voll","voll"]};
+const FEST=[80,70,60,45,38,30];              // Attribute 0 bis 100: Untergrenzen der Stufen 1 bis 6
+const ANTEIL=[.10,.20,.30,.70,.80,.90];      // Anteil der Besseren: darunter Stufe 1 bis 6
+const stufeAusGrenzen=(w,gr)=>{for(let i=0;i<6;i++)if(w>=gr[i])return i+1;return 7};
+const stufeAusAnteil=a=>{for(let i=0;i<6;i++)if(a<ANTEIL[i])return i+1;return 7};
+function stufeRelativ(w,feld,niedrigIstGut){const besser=feld.filter(x=>niedrigIstGut?x<w:x>w).length;return{s:stufeAusAnteil(besser/feld.length),rang:besser+1,n:feld.length}}
+const esc=s=>String(s).replace(/"/g,"&quot;");
+function k(text,s,tip,extra,v){const g=GEWICHT[v||variante][s-1];return `<span class="k t f-${FARBE[s-1]} g-${g} ${extra||""}"${tip?` data-tip="${esc(tip)}"`:""}>${text}</span>`}
+const z1=x=>x.toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1});
+const ACHSE={pow:"POW",spe:"SPE",men:"MEN",soc:"SOC"};
+const ACHSE_LANG={pow:"Power",spe:"Speed",men:"Mental",soc:"Social"};
+const KLASSE_ACHSE={Berserker:"pow",Warlord:"pow",Tank:"pow",Sprinter:"spe",Rogue:"spe",Charger:"spe",Mage:"men",Overseer:"men",Templar:"men",Bard:"soc",Hero:"soc",Badass:"soc",Tactician:"soc"};
+const ATTR=["Power","Health","Stamina","Intelligence","Awareness","Determination","Speed","Dexterity","Charisma","Will","Spirit","Torment"];
+const disNach=a=>D.dis.filter(d=>d.achse===a);
+const disIdx=id=>D.dis.findIndex(d=>d.id===id);
+const beste6=id=>D.kader.map(p=>({name:p.name,klasse:p.klasse,w:p.dis[disIdx(id)]})).sort((a,b)=>b.w-a.w).slice(0,6);
+const absDis=(id,w)=>stufeAusGrenzen(w,D.weltDis[id]);
+const tipAbs=(was,w,s)=>`<b>${was} ${w}</b>|${NAME[s-1]}|Absolut: gleiche Zahl, gleiche Farbe, auf jeder Seite`;
+const tipRel=(was,w,r)=>`<b>${was} ${w}</b>|${NAME[r.s-1]} in Liga 1|Platz ${r.rang} von ${r.n} im Vergleichsfeld`;
+
+/* ---- Reiter 1: Skala ---- */
+const KURZ={"mini-dm":"MDM",gewichtheben:"GEW",hockey:"HOC",breaking:"BRK",tdm:"TDM",fechten:"FEC","time-trial":"ZEIT",staffel:"STA",climbing:"CLI",spurt:"SPU","speed-schach":"SCH","i-spy":"SPY","takeshis-castle":"TAK",wettessen:"ESS",tennis:"TEN",basketball:"BAS",eiskunstlauf:"EIS",showcase:"SHO",battlefield:"BF",football:"FOO"};
+function skala(){
+  const bsp=[86,74,63,52,41,33,18];
+  const rel=["beste 10 %","nächste 10 %","nächste 10 %","mittlere 40 %","nächste 10 %","nächste 10 %","unterste 10 %"];
+  const fest=["ab 80","70 bis 79","60 bis 69","45 bis 59","38 bis 44","30 bis 37","unter 30"];
+  const an=v=>v===variante?" an":"";
+  const zeilen=bsp.map((w,i)=>`<div class="stz f-${FARBE[i]}"><span class="nm"><i></i>${NAME[i]}</span><span class="v${an("zahl")}">${k(w,i+1,"","","zahl")}</span><span class="v${an("voll")}">${k(w,i+1,"","","voll")}</span><span class="v${an("fm")}">${k(w,i+1,"","","fm")}</span><span class="gr">${rel[i]}</span><span class="gr t">${fest[i]}</span></div>`).join("");
+  const sp=D.kader[0];
+  const attr=ATTR.map((n,i)=>{const w=sp.attr[i],s=stufeAusGrenzen(w,FEST);return `<div class="az"><span>${n}</span>${k(w,s,tipAbs(n,w,s))}</div>`}).join("");
+  const vier=Object.keys(ACHSE).map(a=>{const w=sp.core[a],s=stufeAusGrenzen(w,D.weltCore[a]);return `<div><span class="ach a-${a}">${ACHSE[a]}</span>${k(w,s,tipAbs(ACHSE_LANG[a],w,s))}</div>`}).join("");
+  const ka=KLASSE_ACHSE[sp.klasse];
+  const achsen=["pow","spe","men","soc"], spalten=achsen.flatMap(a=>disNach(a));
+  const kopf1=`<tr><th></th><th></th>${achsen.map(a=>`<th colspan="5" class="gk"><span class="ach a-${a}">${ACHSE_LANG[a]}</span></th>`).join("")}</tr>`;
+  const kopf2=`<tr class="kz"><th>Spieler</th><th>Klasse</th>${spalten.map((d,i)=>`<th class="${i%5===0?"neu":""}" data-tip="${d.name}">${KURZ[d.id]}</th>`).join("")}</tr>`;
+  const voll=D.kader.map(p=>`<tr><td>${p.name}</td><td><span class="ach a-${KLASSE_ACHSE[p.klasse]}">${p.klasse}</span></td>${spalten.map((d,i)=>{const w=p.dis[disIdx(d.id)],s=absDis(d.id,w);return `<td class="${i%5===0?"neu":""}">${k(w,s,tipAbs(p.name+" · "+d.name,w,s))}</td>`}).join("")}</tr>`).join("");
+  return `<div class="tafel"><header><h2>Die Stufen</h2><p>Fünf Farben. Blau ist immer das Beste, Rot immer das Schwächste.</p></header><div class="in">
+    <div><div class="stz kopfz"><span>Stufe</span><span class="v${an("zahl")}">A · Zahl farbig</span><span class="v${an("voll")}">B · Alles gefüllt</span><span class="v${an("fm")}">C · FM-Art</span><span>Im Vergleich (relativ)</span><span>Attribute fest</span></div>${zeilen}</div>
+    <p class="text"><b>A</b> ist der Stand heute. <b>B</b> färbt jedes Kästchen, das wird in großen Tabellen schnell bunt. <b>C</b> ist dein FM-Vorbild in unseren Farben: je weiter ein Wert von der Mitte weg ist, desto kräftiger das Kästchen. Grün und Orange haben dafür je zwei Halbstufen (gefüllt und Rahmen).</p>
+  </div></div>
+  <div class="tafel"><header><h2>Am Spieler</h2><p>${sp.name}, bester Spieler von ${D.stand.team}</p><span class="schild">Absolut</span></header><div class="in" style="justify-content:space-between">
+    <div class="spk"><span class="name">${sp.name}</span><span class="ach a-${ka}">${sp.klasse}</span><span style="margin-left:auto;color:var(--leise)">Stärke</span>${k(z1(sp.ovr),stufeAusGrenzen(sp.ovr,D.weltOvr),tipAbs("Stärke",z1(sp.ovr),stufeAusGrenzen(sp.ovr,D.weltOvr)),"gross")}</div>
+    <div><h3>Attribute</h3><div class="attr">${attr}</div></div>
+    <div><h3 style="margin-bottom:.3rem">Bereiche</h3><div class="vier">${vier}</div></div>
+  </div></div>
+  <div class="tafel"><header><h2>Vier Grundregeln</h2></header><div class="in" style="justify-content:space-between">
+    <div class="regel"><b>1. Blau ist immer das Beste.</b><span>Auch bei Rang, Kosten und Gehalt: Rang 1 und das günstigste Team sind blau. Die Farbe heißt „gut für mich“, nie „große Zahl“.</span></div>
+    <div class="regel"><b>2. Die Farbe sagt, wie gut. Nie, was es ist.</b><span>Power-Rot, Speed-Grün, Mental-Blau und Social-Gold stehen nur als Streifen oder Etikett. Zahlen und Balken tragen immer die Stufenfarbe.</span></div>
+    <div class="regel"><b>3. Jede Tafel sagt, womit sie vergleicht.</b><span>Ein kleines Schild oben rechts: „Absolut“ oder „Liga 1“. So weiß man immer, was Blau gerade bedeutet.</span></div>
+    <div class="regel"><b>4. Eine Stelle rechnet, alle Seiten fragen sie.</b><span>Keine Seite legt eigene Grenzen oder eigene Farbtöne fest.</span></div>
+  </div></div>
+  <div class="tafel breit"><header><h2>In einer vollen Tabelle</h2><p>Kader von ${D.stand.team}, alle 20 Disziplinen. Oben rechts A, B und C umschalten.</p><span class="schild">Absolut</span></header><div class="in">
+    <table class="voll">${kopf1}${kopf2}${voll}</table>
+  </div></div>
+  <div class="tafel"><header><h2>Farbtöne und Sonderfälle</h2></header><div class="in" style="justify-content:space-between">
+    <div class="toene">${["blau","gruen","gelb","orange","rot"].map((f,i)=>`<div class="ton f-${f}">${["Blau","Grün","Gelb","Orange","Rot"][i]}<small>${["#5cd0ff","#62d394","#f0dc50","#f79a3e","#ee4540"][i]}</small></div>`).join("")}</div>
+    <div class="vgl"><span>Blau heute</span><i class="fl" style="background:#4da3ff"></i><span>neben Mental</span><i class="fl" style="background:var(--bereich-men)"></i><span>ist fast gleich. Neu: Eisblau</span><i class="fl" style="background:var(--stufe-blau)"></i><span>wie dein Hellblau im FM.</span></div>
+    <p class="text">Orange und Rot rücken etwas auseinander. Geprüft: Nachbarfarben bleiben auch bei Rot-Grün-Schwäche unterscheidbar, und die Zahl steht immer dabei.</p>
+    <div class="sf">
+      <span class="k t f-gruen nebel">60–70</span><span><b style="color:var(--tinte)">Nebel:</b> gestrichelt. Es zählt die Untergrenze, die Farbe verrät nichts Verdecktes.</span>
+      <span class="k leer">–</span><span><b style="color:var(--tinte)">Kein Wert</b> oder weniger als 5 Vergleichswerte: keine Farbe.</span>
+    </div>
+    <div class="hk"><div class="hz"><b>Hover: TDM 76</b>${k(76,1)}</div>Spitze in Liga 1, Platz 3 von 120 im Vergleichsfeld<br>Absolut: Spitze (Welt ab 65)</div>
+  </div></div>`;
+}
+
+/* ---- Reiter 2: Absolut gegen Relativ ---- */
+function gitter(modus){
+  const grp=a=>`<div class="grp"><span class="ach a-${a}">${ACHSE_LANG[a]}</span>${disNach(a).map(d=>`<div class="dgz"><span>${d.name}</span>${beste6(d.id).map(p=>{if(modus==="abs"){const s=absDis(d.id,p.w);return k(p.w,s,tipAbs(p.name+" · "+d.name,p.w,s))}const r=stufeRelativ(p.w,D.feld[d.id]);return k(p.w,r.s,tipRel(p.name+" · "+d.name,p.w,r))}).join("")}</div>`).join("")}</div>`;
+  return `<div class="dg"><div>${grp("pow")}${grp("spe")}</div><div>${grp("men")}${grp("soc")}</div></div>`;
+}
+function vbalken(anteile){ // 7 Stufen zu 5 Farben
+  const a=[anteile[0],anteile[1]+anteile[2],anteile[3],anteile[4]+anteile[5],anteile[6]];
+  return `<div class="vb">${a.map((x,i)=>`<span class="f-${["blau","gruen","gelb","orange","rot"][i]}" style="flex:${Math.max(x,.6)}">${x>=4?Math.round(x)+" %":""}</span>`).join("")}</div>`;
+}
+function modus(){
+  const alle=D.dis.flatMap(d=>beste6(d.id).map(p=>({d,p,a:absDis(d.id,p.w),r:stufeRelativ(p.w,D.feld[d.id]).s})));
+  const gleich=alle.filter(x=>x.a===1&&x.r===1).sort((x,y)=>y.p.w-x.p.w)[0];
+  const diff=[...alle].sort((x,y)=>(y.r-y.a)-(x.r-x.a)||y.p.w-x.p.w);
+  const bspZ=[gleich,diff.find(x=>x.a===1),diff.find(x=>x.a>=2&&x.a<=3),diff.find(x=>x.a===4)].filter(Boolean).map(x=>`<span>${x.p.name}, ${x.d.name}</span>${k(x.p.w,x.a)}${k(x.p.w,x.r)}`).join("");
+  return `<div class="links">
+    <div class="tafel"><header><h2>Absolut</h2><p>Meine besten sechs je Disziplin, gemessen an allen Spielern der Welt</p><span class="schild">Absolut</span></header><div class="in">${gitter("abs")}</div></div>
+    <div class="tafel"><header><h2>Relativ</h2><p>Dieselben Zahlen, gemessen an den Startern meiner Liga</p><span class="schild liga">Liga 1</span></header><div class="in">${gitter("rel")}</div></div>
+  </div>
+  <div class="rechts">
+    <div class="tafel"><header><h2>Was der Unterschied zeigt</h2></header><div class="in">
+      <div class="vz"><span><b>Absolut:</b> Starter der Liga 1 auf der Welt-Skala</span>${vbalken(D.welt.feldAufWelt)}</div>
+      <div class="vz"><span><b>Relativ:</b> dieselben Starter gegeneinander</span>${vbalken([10,10,10,40,10,10,10])}</div>
+      <p class="text">Liga 1 ist stärker als der Rest der Welt. Absolut sieht deshalb fast jeder Starter gut aus, nur 7 % sind orange oder rot. Für die Frage „Wo stehe ich gegen meine Gegner?“ hilft das nicht. Relativ sind es immer dieselben Anteile (10 / 20 / 40 / 20 / 10), egal ob Liga 1 oder Liga 2.</p>
+      <div class="bsp"><small style="text-align:left">Beispiel aus deinem Kader</small><small>Absolut</small><small>Liga 1</small>
+        ${bspZ}
+      </div>
+    </div></div>
+    <div class="tafel"><header><h2>Wann gilt was?</h2><p>Die Frage der Seite entscheidet</p></header><div class="in" style="justify-content:space-between">
+      <table class="wann"><tr><th style="width:27%">Die Seite fragt</th><th style="width:15%">Skala</th><th style="width:25%">Verglichen wird mit</th><th>Seiten</th></tr>
+        <tr><td><b>Wie gut ist dieser Spieler?</b></td><td><span class="schild">Absolut</span></td><td>allen Spielern der Welt. Attribute: feste Grenzen 0 bis 100 (blau ab 80)</td><td>Spielerprofil, Spielerkarte, Markt, Draft-Liste, Scouting, Spielerliste, Training (Eignung)</td></tr>
+        <tr><td><b>Wo stehe ich in meiner Liga?</b></td><td><span class="schild liga">Liga</span></td><td>den besten sechs je Kader der eigenen Liga (Spieler) bzw. den Teams der eigenen Liga</td><td>Team-Seite, Depth Chart, Aufstellung, Kaderstärke, Liga-Tabellen, „Meine Ränge“, Teams der Liga, Finanz-Ränge</td></tr>
+        <tr><td><b>Wie ist der Zustand?</b></td><td><span class="schild">Fest</span></td><td>niemandem. Feste Grenzen je Wert, dieselben fünf Farben</td><td>Moral, Belastung, Vertrauen des Vorstands, Wissen beim Scouting</td></tr>
+      </table>
+      <p class="text"><b>Umschalter:</b> Im Spielerprofil und in der Spielerliste kann man zwischen „Absolut“ und „Liga“ wechseln (wie im FM). Standard ist die Skala aus der Tabelle. <b>Rang und Kosten:</b> immer Liga, Rang 1 und das günstigste Team sind blau.</p>
+    </div></div>
+  </div>`;
+}
+
+/* ---- Reiter 3: Plus/Minus und Kennfarben ---- */
+function kenn(){
+  const pm=[["Stärke","gut","▲ +2,4","Mehr ist besser: grün"],["Moral","schlecht","▼ −6","Weniger ist schlechter: rot"],["Gehälter","gut","▼ −3,0 C","Weniger Kosten sind gut: grün, obwohl Minus"],["Gehälter","schlecht","▲ +4,5 C","Mehr Kosten: rot, obwohl Plus"],["Tabellenplatz","gut","▲ 3 Plätze","Von 8 auf 5: besser, also grün"],["Kasse","schlecht","▼ −12,0 C","Geld weg: rot"],["Form","null","± 0","Keine Änderung: grau"],["Abstand zur Spitze","neutral","−14,7","Kein Verlauf, nur ein Abstand: ohne Farbe"]];
+  const n=20, raenge=Array.from({length:n},(_,i)=>k(i+1,stufeAusAnteil(i/n),`<b>Rang ${i+1} von ${n}</b>|${NAME[stufeAusAnteil(i/n)-1]}`)).join("");
+  const geh=[...D.teams].sort((a,b)=>a.gehalt-b.gehalt), gf=D.teams.map(t=>t.gehalt);
+  const gz=[geh[0],geh[1],geh[9],geh[18],geh[19]].map(t=>{const r=stufeRelativ(t.gehalt,gf,true);return `<div class="dz"><span class="n" style="width:11rem">${t.name}</span><span style="flex:1;color:var(--stumm);font-size:.9rem">Rang ${r.rang}</span>${k(z1(t.gehalt)+" C",r.s,tipRel("Gehälter",z1(t.gehalt)+" C",r),"")}</div>`}).join("");
+  const grp=a=>`<div class="box a-${a}"><span class="ach a-${a}">${ACHSE_LANG[a]}</span><p>${disNach(a).map(d=>d.name).join(" · ")}</p></div>`;
+  const kl=Object.entries(KLASSE_ACHSE).map(([n,a])=>`<span class="a-${a}">${n}</span>`).join("");
+  return `<div class="tafel"><header><h2>Veränderung: Plus und Minus</h2><span class="schild">Richtung</span></header><div class="in" style="justify-content:space-between">
+    <p class="text">Eine Veränderung hat nur zwei Farben: <b style="color:var(--richtung-gut)">Grün heißt besser für mich</b>, <b style="color:var(--richtung-schlecht)">Rot heißt schlechter für mich</b>. Das Vorzeichen und der Pfeil zeigen die Richtung der Zahl. Nie Blau, Gelb oder Orange für eine Veränderung, und nie ein Kästchen.</p>
+    <div class="pm">${pm.map(([w,c,t,g])=>`<span class="w">${w}</span><span class="d ${c}">${t}</span><span class="g">${g}</span><span class="kz"></span>`).join("")}</div>
+    <p class="text">Heute gibt es dafür über zehn verschiedene Schreibweisen im Code und zwei Bausteine nebeneinander. Künftig: ein Baustein, der weiß, ob „weniger“ gut ist.</p>
+    <h3>Zustand: feste Grenzen, dieselben Farben <span style="color:var(--stufe-orange)">(Beispielwerte)</span></h3>
+    <div class="zst"><span>Moral</span>${[88,72,63,51,41,33,19].map((w,i)=>k(w,i+1)).join("")}</div>
+    <div class="zst"><span>Belastung</span>${["8 %","18 %","27 %","45 %","62 %","74 %","91 %"].map((w,i)=>k(w,i+1)).join("")}</div>
+    <p class="text">Moral, Belastung, Vertrauen und Wissen vergleichen mit niemandem. Sie haben feste Grenzen je Wert und nutzen dieselben Kästchen. Bei Belastung ist weniger besser.</p>
+  </div></div>
+  <div class="tafel"><header><h2>Weniger ist besser</h2><span class="schild liga">Liga 1</span></header><div class="in" style="justify-content:space-between">
+    <h3>Rang 1 bis 20: Rang 1 ist blau</h3><div class="rs">${raenge}</div>
+    <p class="text">Bei 20 Teams: Rang 1 und 2 blau, 3 bis 6 grün, 7 bis 14 gelb, 15 bis 18 orange, 19 und 20 rot. Dieselben Anteile wie überall.</p>
+    <h3>Gehälter der Liga: das günstigste Team ist blau</h3><div>${gz}</div>
+    <p class="text">Das folgt deiner Rangregel: Rang 1 ist immer der Beste, bei Kosten das günstigste Team. Die Stelle, die rechnet, bekommt nur gesagt „hier ist weniger besser“.</p>
+    <h3>Vier Aufgaben, vier Formen</h3>
+    <table class="wann"><tr><th style="width:30%">Die Farbe sagt</th><th style="width:34%">Farben</th><th>Form</th></tr>
+      <tr><td><b>Wie gut?</b> (Stufe)</td><td>${k(86,1)} ${k(63,3)} ${k(52,4)} ${k(18,7)}</td><td>Kästchen, Balken</td></tr>
+      <tr><td><b>Besser oder schlechter?</b> (Richtung)</td><td><span class="d gut">▲ +2,4</span> &nbsp; <span class="d schlecht">▼ −6</span></td><td>Pfeil und Vorzeichen, nie ein Kästchen</td></tr>
+      <tr><td><b>Was ist das?</b> (Kennfarbe)</td><td><span class="ach a-pow">POW</span> &nbsp; <span class="ach a-men">MEN</span></td><td>Streifen und Etikett, nie auf der Zahl</td></tr>
+      <tr><td><b>Wo bin ich?</b> (Bedienung)</td><td><b style="color:var(--gold)">Gold</b></td><td>aktiver Reiter, gewählte Zeile, mein Team. Eine Zahl wird nie gold, auch nicht Rang 1</td></tr>
+    </table>
+  </div></div>
+  <div class="tafel"><header><h2>Kennfarben: was ist das?</h2><span class="schild">Etikett</span></header><div class="in" style="justify-content:space-between">
+    <p class="text">Die vier Bereichsfarben bleiben, wie du sie am 16.12. festgelegt hast. Jede Disziplin und jede Klasse trägt die Farbe ihres Bereichs. Reihenfolge überall: POW, SPE, MEN, SOC.</p>
+    <div class="grp4">${grp("pow")}${grp("spe")}${grp("men")}${grp("soc")}</div>
+    <h3>Klassen in der Farbe ihres Bereichs</h3><div class="kl">${kl}</div>
+    <p class="text">Weil Rot, Grün, Blau und Gold auch Stufenfarben sind, entscheidet die <b>Form</b>: Ein Streifen oder ein Etikett ist immer eine Kennfarbe, ein Kästchen oder Balken immer eine Wertung.</p>
+    <div class="jn">
+      <div class="nein"><h3>So nicht</h3>
+        <div class="z"><span style="width:4.6rem">Hockey</span><span class="bk" style="--f:var(--bereich-pow)"><i style="width:62%"></i></span><b style="color:var(--bereich-pow)">62</b></div>
+        <div class="z"><span style="width:4.6rem">Schach</span><span class="bk" style="--f:var(--bereich-men)"><i style="width:31%"></i></span><b style="color:var(--bereich-men)">31</b></div>
+        <p class="text" style="font-size:.88rem">Rot sieht hier schlecht aus, Blau sieht top aus. Beides stimmt nicht.</p></div>
+      <div class="ja"><h3>So ja</h3>
+        <div class="z"><span class="n" style="width:4.6rem;display:flex;gap:.4rem;align-items:center"><i style="width:.22rem;height:.9rem;background:var(--bereich-pow);border-radius:.1rem"></i>Hockey</span><span class="bk f-gruen"><i style="width:62%"></i></span>${k(62,2)}</div>
+        <div class="z"><span class="n" style="width:4.6rem;display:flex;gap:.4rem;align-items:center"><i style="width:.22rem;height:.9rem;background:var(--bereich-men);border-radius:.1rem"></i>Schach</span><span class="bk f-orange"><i style="width:31%"></i></span>${k(31,6)}</div>
+        <p class="text" style="font-size:.88rem">Streifen sagt den Bereich, Balken und Kästchen sagen, wie gut.</p></div>
+    </div>
+  </div></div>`;
+}
+
+/* ---- Reiter 4: Heute gegen Neu (Draft) ---- */
+function draft(){
+  const ich=D.stand.teamId;
+  const zeile=d=>{const feld=Object.values(D.staerke[d.id]).filter(x=>x!=null), w=D.staerke[d.id][ich], r=stufeRelativ(w,feld);return `<div class="ksz"><span>${d.name}</span><span class="bk f-${FARBE[r.s-1]}"><i style="width:${w}%"></i></span><span class="w t">${z1(w)}</span>${k(r.rang+".",r.s,tipRel("Kaderstärke "+d.name,z1(w),r))}</div>`};
+  const grp=a=>`<div class="grp"><span class="ach a-${a}">${ACHSE_LANG[a]}</span>${disNach(a).map(zeile).join("")}</div>`;
+  const altZ=(name,w,rang)=>{const n=20,c=rang<=5?"#62d394":rang>n*.66?"#ff6058":"#7fb0ff";return `<div class="ksz"><span>${name}</span><span class="bk alt" style="--alt:${c}"><i style="width:${(n-rang+1)/n*100}%"></i></span><span class="w t" style="color:var(--leise);font-weight:500">${z1(w)}</span><b style="color:${rang<=5?"#62d394":"var(--creme)"};text-align:right">${rang}.</b></div>`};
+  const rangVon=id=>stufeRelativ(D.staerke[id][ich],Object.values(D.staerke[id])).rang;
+  const b6=beste6("tdm");
+  const alt=b6.map((p,i)=>`<div class="b6"><span class="p">${i+1}.</span><span class="nm">${p.name}</span><span class="bk alt" style="--alt:${p.w>=65?"#62d394":p.w<45?"#66738a":"#7fb0ff"}"><i style="width:${p.w}%"></i></span><span class="roh t">${p.w}</span></div>`).join("");
+  const neu=b6.map((p,i)=>{const r=stufeRelativ(p.w,D.feld.tdm);return `<div class="b6"><span class="p">${i+1}.</span><span class="nm">${p.name} <span class="ach a-${KLASSE_ACHSE[p.klasse]}" style="font-size:.7rem">${p.klasse}</span></span><span class="bk f-${FARBE[r.s-1]}"><i style="width:${p.w}%"></i></span>${k(p.w,r.s,tipRel(p.name+" · TDM",p.w,r))}</div>`}).join("");
+  const f=key=>D.teams.map(t=>t[key]);
+  const teams=[...D.teams].sort((a,b)=>b.mw-a.mw).map(t=>{const a=stufeRelativ(t.mw,f("mw")),g=stufeRelativ(t.gehalt,f("gehalt"),true),c=stufeRelativ(t.kasse,f("kasse"));return `<tr class="${t.ich?"ich":""}"><td>${t.name}</td><td>${k(z1(t.mw),a.s,tipRel("Kader-MW "+t.name,z1(t.mw)+" C",a))}</td><td>${k(z1(t.gehalt),g.s,tipRel("Gehälter "+t.name,z1(t.gehalt)+" C",g))}</td><td>${k(z1(t.kasse),c.s,tipRel("Kasse "+t.name,z1(t.kasse)+" C",c))}</td></tr>`}).join("");
+  return `<div class="tafel"><header><h2>Meine Kaderstärke in der Liga</h2><p>Rang unter 20 Teams</p><span class="schild liga">Liga 1</span></header><div class="in">
+    <div class="ks"><div style="display:flex;flex-direction:column;justify-content:space-between;gap:.35rem">${grp("pow")}${grp("spe")}</div><div style="display:flex;flex-direction:column;justify-content:space-between;gap:.35rem">${grp("men")}${grp("soc")}</div></div>
+    <div class="heute"><h3>Heute auf dieser Tafel</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;column-gap:1.6rem">${altZ("TDM",D.staerke.tdm[ich],rangVon("tdm"))}${altZ("Tennis",D.staerke.tennis[ich],rangVon("tennis"))}${altZ("Climbing",D.staerke.climbing[ich],rangVon("climbing"))}${altZ("Spurt",D.staerke.spurt[ich],rangVon("spurt"))}</div>
+      <p class="text" style="font-size:.9rem">Grün ist heute das Beste, Blau die Mitte, Rot unten, Gelb und Orange fehlen. Der Balken zeigt den Rang, nicht die Stärke. Neu: Länge ist die Stärke, Farbe und Kästchen sind die Stufe in der Liga, sortiert nach POW und SPE links, MEN und SOC rechts.</p>
+    </div>
+  </div></div>
+  <div class="tafel"><header><h2>Meine besten 6 in TDM</h2><span class="schild liga">Liga 1</span></header><div class="in">
+    <div class="heute"><h3>Heute: Farblogik umgekehrt</h3>${alt}<p class="text" style="font-size:.9rem">Grün ab 65, Blau darunter, Grau unter 45. Blau ist hier das Mittelmaß.</p></div>
+    <h3 style="margin-top:.3rem">Neu</h3>
+    <div>${neu}</div>
+    <p class="text">Farbe und Kästchen sagen dasselbe wie überall: Platz unter den TDM-Startern der Liga 1. Die Klasse steht als Etikett in ihrer Bereichsfarbe.</p>
+  </div></div>
+  <div class="tafel"><header><h2>Teams der Liga</h2><span class="schild liga">Liga 1</span></header><div class="in">
+    <table class="tl"><tr><th>Team</th><th>Kader-MW<small>mehr ist besser</small></th><th>Gehälter<small>weniger ist besser</small></th><th>Kasse<small>mehr ist besser</small></th></tr>${teams}</table>
+  </div></div>`;
+}
+
+/* ---- Rahmen ---- */
+const TABS=[["skala","1 · Skala und Kästchen"],["modus","2 · Absolut und Relativ"],["kenn","3 · Plus/Minus und Kennfarben"],["draft","4 · Heute gegen Neu"]];
+const VAR=[["zahl","A · Zahl"],["voll","B · Gefüllt"],["fm","C · FM-Art"]];
+function zeichne(){
+  document.getElementById("tabs").innerHTML=TABS.map(([id,n])=>`<button class="${id===tab?"an":""}" data-tab="${id}">${n}</button>`).join("");
+  document.getElementById("var").innerHTML=VAR.map(([id,n])=>`<button class="${id===variante?"an":""}" data-var="${id}">${n}</button>`).join("");
+  document.getElementById("stand").innerHTML=`<span class="echt">Echte Zahlen</span><span>Spielstand <b>${D.stand.save}</b></span><span>Saison ${D.stand.saison}, Spieltag ${D.stand.spieltag}</span><span>Team <b>${D.stand.team}</b>, Liga 1 mit 20 Teams</span><span>Welt: ${D.welt.spieler.toLocaleString("de-DE")} Spieler</span><span style="margin-left:auto">Die drei Knöpfe oben rechts schalten die Kästchen-Art auf allen vier Reitern um.</span>`;
+  const m=document.getElementById("inhalt");
+  m.className="r-"+tab;
+  m.innerHTML={skala,modus,kenn,draft}[tab]();
+}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.tab){tab=b.dataset.tab}else if(b.dataset.var){variante=b.dataset.var}else return;try{history.replaceState(null,"",`?tab=${tab}&k=${variante}`)}catch{}zeichne()});
+const tip=document.getElementById("tip");
+document.addEventListener("mousemove",e=>{const el=e.target.closest("[data-tip]");if(!el){tip.style.display="none";return}tip.innerHTML=el.dataset.tip.split("|").join("<br>");tip.style.display="block";const r=tip.getBoundingClientRect();tip.style.left=Math.min(e.clientX+14,innerWidth-r.width-8)+"px";tip.style.top=Math.min(e.clientY+16,innerHeight-r.height-8)+"px"});
+zeichne();
+</script>
+</body>
+</html>
