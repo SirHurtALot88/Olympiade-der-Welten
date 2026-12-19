@@ -4876,6 +4876,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** AUSLANDSANGEBOTE an unsere Teams (T5 bis T7, 19.12., lib/schatten/auslands-angebote.ts); nur mit Stempel `auslandsAngebote` „neu“. */
+  auslandsAngebotListe?: import("@/lib/schatten/schatten-typen").AuslandsAngebotRecord[];
+  /** AUSLANDS_ANGEBOTE (19.12., lib/resolve/auslands-angebote.ts): Wechselliste der laufenden Saison. */
+  auslandsAngebote?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCHATTEN_WELT (19.12., lib/resolve/schatten-welt.ts): Wechselliste der laufenden Saison. */
   schattenWelt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** HANDGELD_REGEL (19.12., lib/resolve/handgeld-regel.ts): Wechselliste der laufenden Saison. */

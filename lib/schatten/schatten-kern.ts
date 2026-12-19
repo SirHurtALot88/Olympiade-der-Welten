@@ -78,11 +78,11 @@ export function kappeVon(stamm: TeamStammKurz, unserBestes6: number): number {
   return TOP6_KAPPE[stamm.kontinent] * unserBestes6 * (stamm.ligaStufe === 1 ? 1 : KAPPE_LIGA2) * (0.7 + (0.3 * stamm.ruf) / 100);
 }
 
-function summeBesteSechs(mws: number[]): number {
+export function summeBesteSechs(mws: number[]): number {
   return [...mws].sort((a, b) => b - a).slice(0, 6).reduce((a, b) => a + b, 0);
 }
 
-function laufzeitZiehen(rng: () => number): number {
+export function laufzeitZiehen(rng: () => number): number {
   const r = rng();
   let acc = 0;
   for (const [laufzeit, gewicht] of LAUFZEIT_GEWICHTE) {
@@ -92,7 +92,7 @@ function laufzeitZiehen(rng: () => number): number {
   return LAUFZEIT_GEWICHTE[LAUFZEIT_GEWICHTE.length - 1]![0];
 }
 
-function runde(wert: number): number {
+export function runde(wert: number): number {
   return Math.round(wert * 100) / 100;
 }
 
