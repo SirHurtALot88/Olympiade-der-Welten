@@ -224,6 +224,7 @@ export function FigurBuehne({
       <h3>{data.name}</h3>
       <p>
         <KlasseUndRasse klasse={data.className} rasse={data.race} />
+        {modell.alter != null ? <span data-testid="spielerprofil-bild-alter"> · {modell.alter} Jahre</span> : null}
         {data.subclasses.length > 0 ? ` · ${data.subclasses.slice(0, 2).join(", ")}` : ""}
       </p>
       <div className="spr-fb__tr">

@@ -44,6 +44,8 @@ import { stempleSchubDuellRegel } from "@/lib/resolve/schub-duell-regel";
 import { stemplePusteRegel } from "@/lib/resolve/puste-regel";
 import { stempleSchiriRegel } from "@/lib/resolve/schiri-regel";
 import { stemplePersoenlichkeitsRegel } from "@/lib/resolve/persoenlichkeits-regel";
+import { stempleAlterRegel } from "@/lib/resolve/alter-regel";
+import { ergaenzeLebenslaeufe } from "@/lib/alter/lebenslauf";
 import { stempleFormkartenStaerke } from "@/lib/resolve/formkarten-staerke";
 import { stempleArenaStart } from "@/lib/resolve/arena-start";
 import { stempleStartVertrauen } from "@/lib/resolve/start-vertrauen";
@@ -234,6 +236,8 @@ type GameMetadata = {
   baselineWriteGuardEvents?: PlayerBaselineWriteGuardEvent[];
   playerProgressionEvents?: GameState["playerProgressionEvents"];
   playerPotential?: GameState["playerPotential"];
+  // ALTER (19.12., lib/alter/lebenslauf.ts): Alter und verdeckter Lebenslauf je Spieler; wie `playerPotential` ligaweit, ueberlebt den Saisonwechsel.
+  playerLifecycle?: GameState["playerLifecycle"];
   playerMoraleState?: GameState["playerMoraleState"];
   playerFormState?: GameState["playerFormState"];
   playerRelationshipEvents?: GameState["playerRelationshipEvents"];
@@ -1475,6 +1479,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
       ? { playerProgressionEvents: gameMetadata.playerProgressionEvents }
       : {}),
     ...(gameMetadata?.playerPotential ? { playerPotential: gameMetadata.playerPotential } : {}),
+    ...(gameMetadata?.playerLifecycle ? { playerLifecycle: gameMetadata.playerLifecycle } : {}),
     ...(gameMetadata?.playerMoraleState
       ? { playerMoraleState: gameMetadata.playerMoraleState }
       : {}),
@@ -1584,7 +1589,9 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   const gameStateWithPotential = ensurePlayerPotentialForGameState(saveId, withInjuryHistory);
   mark("ensurePlayerPotentialForGameState done");
   // Sonderregel: Nula gehört immer zu Project Suicide (idempotenter Backfill für bestehende Saves).
-  const gameStateWithNula = ensureNulaOnProjectSuicide(gameStateWithPotential);
+  // ALTER (19.12., lib/alter/lebenslauf.ts): Stempel setzen, dann jedem Spieler ohne Lebenslauf einen geben (nur bei geltender Regel).
+  const gameStateMitAlter = ergaenzeLebenslaeufe(saveId, stempleAlterRegel(gameStateWithPotential));
+  const gameStateWithNula = ensureNulaOnProjectSuicide(gameStateMitAlter);
   mark("ensureNulaOnProjectSuicide done");
   /**
    * TRAININGSMODUS NACHZIEHEN — der dritte Anlauf auf „der Flow hängt bei Training prüfen".
@@ -1965,6 +1972,7 @@ function createPersistedSaveRecord(input: {
       baselineWriteGuardEvents: guardedGameState.baselineWriteGuardEvents,
       playerProgressionEvents: guardedGameState.playerProgressionEvents,
       playerPotential: guardedGameState.playerPotential,
+      playerLifecycle: guardedGameState.playerLifecycle,
       playerMoraleState: guardedGameState.playerMoraleState,
       playerFormState: guardedGameState.playerFormState,
       playerRelationshipEvents: guardedGameState.playerRelationshipEvents,
