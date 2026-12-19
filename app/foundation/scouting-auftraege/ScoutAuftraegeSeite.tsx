@@ -36,6 +36,7 @@ import {
   type ScoutFundZeile,
 } from "@/lib/scouting/scout-auftraege-ansicht";
 import { SCOUT_AUFTRAG_STUFEN } from "@/lib/scouting/scout-auftrag-tabelle";
+import { potenzialText } from "@/lib/scouting/scout-potenzial";
 import { addScoutingWatchlistEntry } from "@/lib/scouting/scouting-watchlist-service";
 import { canAddManualScoutingWatchEntry, getScoutingWishlistSlotMessage } from "@/lib/scouting/scouting-wishlist-slots";
 
@@ -56,7 +57,7 @@ export type ScoutAuftraegeSeiteProps = {
   onOpenFacilities?: () => void;
 };
 
-type SortKey = "name" | "seit" | "wissen" | "pow" | "spe" | "men" | "soc" | "top6" | "ziel" | "mw" | "gehalt" | "note";
+type SortKey = "name" | "seit" | "wissen" | "pow" | "spe" | "men" | "soc" | "pot" | "top6" | "ziel" | "mw" | "gehalt" | "note";
 
 const FEHLER_TEXT: Record<ScoutAuftragFehler, string> = {
   regel_aus: "Scouting-Aufträge gelten in diesem Spielstand noch nicht.",
@@ -77,6 +78,7 @@ function sortWert(z: ScoutFundZeile, key: SortKey): number | string {
     case "seit": return z.seit;
     case "wissen": return z.wissenProzent;
     case "pow": case "spe": case "men": case "soc": return Math.round(z.achsen[key]);
+    case "pot": return z.potenzial ? z.potenzial.von + z.potenzial.bis : -1;
     case "top6": return z.vergleich?.top6Plus ?? -1;
     case "ziel": return z.ziele[0]?.untergrenze ?? -1;
     case "mw": return z.marktwert ?? -1;
@@ -176,6 +178,24 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
     setGewaehlterFund(null);
     setMeldung(null);
     zurueck();
+  };
+
+  /** Ein Klick: Suche in einer Achse ab 60, ohne Filter. Wer mehr will, nimmt „Neuer Auftrag“ oder ändert ihn danach. */
+  const schnellAuftrag = (achse: "pow" | "spe" | "men" | "soc") => {
+    const eingabe = { bereich: { art: "achse" as const, achse, ab: 60 }, staerken: [], filter: {} };
+    const probe = legeScoutAuftragAn(gameState, teamId, eingabe);
+    if (!probe.ok) {
+      zeigeFehler(probe.fehler);
+      return;
+    }
+    onAendern((aktuell) => {
+      const r = legeScoutAuftragAn(aktuell, teamId, eingabe);
+      return r.ok ? r.gameState : aktuell;
+    });
+    setGewaehlterAuftrag(probe.auftragId);
+    setGewaehlterFund(null);
+    setMeldung(null);
+    setAnsicht("funde");
   };
 
   const pause = (karte: ScoutAuftragKarte) => {
@@ -303,20 +323,36 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
           <article className="sau-auf zu" data-testid="sau-gesperrt">
             <span className="sau-auf-name"><b>Weiterer Auftrag</b><small>ab Scouting Office Stufe {naechsterPlatz}</small></span>
             <p>
-              Stufe {naechsterPlatz}: <b className="bc-t">{SCOUT_AUFTRAG_STUFEN[naechsterPlatz]!.plaetze} Plätze</b>, Tempo {SCOUT_AUFTRAG_STUFEN[naechsterPlatz]!.tempo}, jeder weitere Auftrag{" "}
+              Stufe {naechsterPlatz}: <b className="bc-t">{SCOUT_AUFTRAG_STUFEN[naechsterPlatz]!.plaetze} Plätze</b>, Tempo {modell.tempoJeStufe[naechsterPlatz]}, jeder weitere Auftrag{" "}
               {kleinGeld(SCOUT_AUFTRAG_STUFEN[naechsterPlatz]!.gebuehrJeSpieltag)} je Spieltag.
             </p>
             {onOpenFacilities ? <button type="button" className="scm-lk" onClick={onOpenFacilities}>Scouting Office ausbauen ›</button> : null}
           </article>
         ) : null}
-        <div className="sau-preis" data-testid="sau-preis">
+        <div
+          className="sau-preis"
+          data-testid="sau-preis"
+          title={
+            modell.plaetze > 1
+              ? `${modell.gebuehrenBisher > 0 ? `Diese Saison bisher bezahlt: ${geld(modell.gebuehrenBisher)}. ` : ""}Der erste laufende Auftrag ist gratis. Jeder weitere kostet ${kleinGeld(modell.gebuehrJeSpieltag)} je Spieltag (etwa ${modell.gebuehrJeSaison.toLocaleString("de-DE", { minimumFractionDigits: 1 })} C je Saison), je höher das Office, desto weniger.`
+              : "Dein erster Auftrag ist gratis, auch ohne Scouting Office. Ein Ausbau bringt weitere Plätze; jeder weitere Auftrag kostet dann eine kleine Gebühr je Spieltag, je höher das Office, desto weniger."
+          }
+        >
           <b>Was Aufträge kosten</b>
-{modell.plaetze > 1 ? (
-            <span>Der erste laufende Auftrag ist gratis. Jeder weitere kostet <b className="bc-t">{kleinGeld(modell.gebuehrJeSpieltag)}</b> je Spieltag (etwa {modell.gebuehrJeSaison.toLocaleString("de-DE", { minimumFractionDigits: 1 })} C je Saison), je höher das Office, desto weniger.</span>
-          ) : (
-            <span>Dein erster Auftrag ist gratis, auch ohne Scouting Office. Ein Ausbau bringt weitere Plätze; jeder weitere Auftrag kostet dann eine kleine Gebühr je Spieltag, je höher das Office, desto weniger.</span>
-          )}
-          {modell.gebuehrenBisher > 0 ? <span>Diese Saison bisher bezahlt: <b className="bc-t">{geld(modell.gebuehrenBisher)}</b></span> : null}
+          <span>
+            {modell.plaetze > 1 ? <>Erster gratis, weitere <b className="bc-t">{kleinGeld(modell.gebuehrJeSpieltag)}</b> je Spieltag</> : "Erster Auftrag gratis"}
+          </span>
+        </div>
+        <div className="sau-schnell" data-testid="sau-schnell">
+          <b>Schnell starten</b>
+          <small>Ein Klick, der Scout sucht ab 60 in dieser Achse</small>
+          <div className="sau-wahl">
+            {(["pow", "spe", "men", "soc"] as const).map((a) => (
+              <button key={a} type="button" className={`sau-w ${a}`} disabled={sperre || frei + karten.filter((k) => k.quelle !== "mensch").length === 0} onClick={() => schnellAuftrag(a)} data-testid={`sau-schnell-${a}`}>
+                {SCOUT_ACHSEN_NAME[a]}
+              </button>
+            ))}
+          </div>
         </div>
         <button type="button" className={`scm-kn${ansicht === "formular" ? "" : " gold"} sau-neu`} disabled={sperre || frei + karten.filter((k) => k.quelle !== "mensch").length === 0} onClick={startNeu} data-testid="sau-neu">
           + Neuer Auftrag
@@ -348,6 +384,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
       <span className="bc-t a-spe">{Math.round(z.achsen.spe)}</span>
       <span className="bc-t a-men">{Math.round(z.achsen.men)}</span>
       <span className="bc-t a-soc">{Math.round(z.achsen.soc)}</span>
+      <span className={`bc-t sau-pot${z.potenzial?.talent ? " talent" : ""}`} title={z.potenzial ? `Potenzial${z.potenzial.exakt ? "" : " (Spanne, je mehr der Scout weiß, desto enger)"}${z.potenzial.talent ? ": sicher Luft nach oben" : ""}` : "Kein Potenzialwert bekannt"}>{z.potenzial ? potenzialText(z.potenzial) : "—"}</span>
       <span className={`bc-t${z.vergleich && z.vergleich.top6Plus > 0 ? " plus" : " null"}`} title={z.vergleich ? `Veränderung im ${SCOUT_ACHSEN_NAME[z.vergleich.achse]}-Schnitt deiner besten sechs` : "Der Auftrag hat keine Achse"}>{z.vergleich ? `+${z.vergleich.top6Plus.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}` : "—"}</span>
       <span className="sau-ziele">{z.ziele.length === 0 ? <em className="null">offen</em> : z.ziele.map((ziel, i) => <Wert key={i} z={ziel} />)}</span>
       <span className="bc-t">{geld(z.marktwert)}</span>
@@ -365,6 +402,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
       {kopf("spe", "SPE")}
       {kopf("men", "MEN")}
       {kopf("soc", "SOC")}
+      {kopf("pot", "Potenzial")}
       {kopf("top6", "Top 6")}
       {kopf("ziel", "Gesucht")}
       {kopf("mw", "Marktwert")}
@@ -451,6 +489,15 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
               <div className="ka"><small>Gehalt je Saison</small><strong className="bc-t">{geld(aktuellerFund.gehalt)}</strong></div>
               <div className="ka"><small>Wissen</small><strong className="bc-t">{aktuellerFund.wissenProzent} %</strong></div>
             </div>
+            {aktuellerFund.potenzial ? (
+              <div className="sau-potbox" data-testid="sau-potenzial" title={`Potenzial laut Scout${aktuellerFund.potenzial.exakt ? ", genau bekannt" : `, Spanne von ${aktuellerFund.potenzial.bis - aktuellerFund.potenzial.von + 1} Punkten; je mehr der Scout über ihn weiß, desto enger wird sie`}. Helle Fläche = Potenzial, Strich = Stärke heute.${aktuellerFund.potenzial.talent ? " Talent: schon die Untergrenze liegt klar über der Stärke heute." : ""}`}>
+                <div className="scm-ab"><b>Potenzial</b><span>heute <b className="bc-t">{aktuellerFund.potenzial.heute}</b> · Potenzial <b className="bc-t">{potenzialText(aktuellerFund.potenzial)}</b>{aktuellerFund.potenzial.talent ? <> · <b className="plus">Talent</b></> : null}</span></div>
+                <span className="sau-potbahn">
+                  <i style={{ left: `${aktuellerFund.potenzial.von}%`, width: `${Math.max(1.5, aktuellerFund.potenzial.bis - aktuellerFund.potenzial.von + 1)}%` }} />
+                  <u style={{ left: `${Math.min(100, aktuellerFund.potenzial.heute)}%` }} />
+                </span>
+              </div>
+            ) : null}
             <div className="scm-ab"><b>Was der Scout gesehen hat</b><span>Stufe {aktuellerFund.wissensStufe} von 5</span></div>
             {aktuellerFund.ziele.length === 0 ? (
               <p className="sau-text">Dieser Auftrag sucht nur nach öffentlichen Kriterien: alles Gesuchte ist schon sichtbar.</p>

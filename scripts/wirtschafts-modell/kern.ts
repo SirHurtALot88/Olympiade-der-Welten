@@ -52,7 +52,26 @@ export type ModellParameter = {
   draftRuecklage: number;
   /** Wahrscheinlichkeit je Team und Fenster, ein gutes Angebot (Faktor ab 1,10) fuer einen Nicht-Top-6-Spieler anzunehmen. */
   kiVerkaufFreude: number;
+  /** KI-Verhalten: `alt` = wie in Version 1, `neu` = frueh verlaengern oder listen, Spieler im letzten Jahr verkaufen, Kader 13 bis 15 (Konzept 8, 10). */
+  ki: KiVerhalten;
+  /** Angebotspreis: `alt` = Verkauf an den Markt zu MW mal Bracket-Faktor, `neu` = Richtpreis und Kaeufer-Gebot zwischen den Teams (Konzept 8, 8a, 8c). */
+  preis: PreisModell;
+  /** Handgeld (Konzept 6) bei jeder Verpflichtung von aussen. */
+  handgeld: boolean;
+  /** Preis freier Spieler ohne Vertragsende-Herkunft: `mw` = heute (Marktwert mal Aufschlag), `frei` = ablösefrei (Konzept 8a: Freie Spieler sind ablösefrei). */
+  poolPreis: "mw" | "frei";
+  /** Normierung der Nachfrage (Konzept 8a: Ziel Durchschnitt der Abloesen etwa 0,97 mal Marktwert). */
+  nachfrageNorm: number;
+  /** Eifer des Kaeufers ohne Konkurrenz (Konzept 8c: 0,35). */
+  eifer: number;
+  /** Ausgleichs-Hebel (Standard 1 = aus): Sponsor-Topf, Ticket- und Marketing-Grundwert, Gehaltsforderung. */
+  hebelTopf: number;
+  hebelEinnahmen: number;
+  hebelGehalt: number;
 };
+
+export type KiVerhalten = "alt" | "neu";
+export type PreisModell = "alt" | "neu";
 
 export const STANDARD: ModellParameter = {
   seed: 1,
@@ -66,6 +85,15 @@ export const STANDARD: ModellParameter = {
   draftLaufzeit: 1,
   draftRuecklage: 0.18,
   kiVerkaufFreude: 0.3,
+  ki: "alt",
+  preis: "alt",
+  handgeld: false,
+  poolPreis: "mw",
+  nachfrageNorm: 1,
+  eifer: 0.35,
+  hebelTopf: 1,
+  hebelEinnahmen: 1,
+  hebelGehalt: 1,
 };
 
 /** Spieltage je Saison und Fenster der Saisonmitte. */
@@ -137,8 +165,20 @@ export type Spieler = {
   kaufPreis: number;
   mvs: number;
   mvsVorjahr: number;
-  /** Team-Indizes, die den Spieler in diesem Fenster abgegeben haben (kein sofortiger Rueckkauf). */
+  /** Team-Index, das den Spieler zuletzt abgegeben hat (kein sofortiger Rueckkauf). */
   abgegebenVon: number;
+  /** Erster Vertrag aus dem Draft (Konzept 7: Vorrecht, sonst Verkaufswert statt ablösefrei). */
+  ersterVertrag: boolean;
+  /** Vertrag ohne Verlaengerung ausgelaufen: am Markt ablösefrei (nur im Modus `frei`). */
+  abloesefrei: boolean;
+  /** Im letzten Vertragsjahr schon entschieden (verlaengert oder gelistet). */
+  entschieden: boolean;
+  /** Vom Team zum Verkauf gelistet (Konzept 8c: zu haben). */
+  gelistet: boolean;
+  /** Oeffentlicher Wechselwunsch (Konzept 8: Preis mal 0,75). */
+  wechselwunsch: boolean;
+  /** Nach der Verlaengerung am Saisonende: Gehalt nach der Entwicklung auf den neuen Marktwert setzen. */
+  lohnNeu: boolean;
 };
 
 export type Team = {
@@ -161,13 +201,15 @@ export type Team = {
   buchungen: Record<string, number>;
   kassenMin: number;
   notkredite: number;
+  /** Betriebssaldo der letzten Saison (Einnahmen minus Gehalt, Zinsen, Unterhalt): Grundlage des Sparzwangs der KI (Konzept 10, Cash/Gehalt-Ziel). */
+  saldoLetzt: number;
 };
 
 export type TransferZeile = {
   saison: number;
   fenster: "start" | "mitte" | "ende";
   team: string;
-  art: "kauf" | "verkauf" | "notverkauf" | "vertragsende" | "vertragsende-frei" | "verlaengerung";
+  art: "kauf" | "verkauf" | "notverkauf" | "vertragsende" | "vertragsende-frei" | "verlaengerung" | "verlaengerung-frueh" | "gelistet" | "ablösefrei-kauf";
   spieler: string;
   stufe: number;
   rangInStufe: number | null;
@@ -177,6 +219,13 @@ export type TransferZeile = {
   preis: number;
   /** Nur Verkaeufe: Einschaetzung des Angebots (gut ab Faktor 1,10, schlecht bis 0,85). */
   angebot: "gut" | "mittel" | "schlecht" | "";
+  /** Nur Modell `preis=neu`: Gegenpartei, Richtpreis, Zahl der Bieter, Nachfrage, Handgeld, Restvertrag in Spieltagen. */
+  gegenpartei?: string;
+  richtpreis?: number;
+  bieter?: number;
+  nachfrage?: number;
+  handgeld?: number;
+  restSpieltage?: number;
 };
 
 export type TeamSaison = {
@@ -206,6 +255,7 @@ export type TeamSaison = {
   kaeufe: number;
   verkaeufe: number;
   vertragsende: number;
+  handgeld: number;
   /** Summe aller Buchungen der Saison (Pruefwert: Kasse Ende = Kasse Start + Buchungssaldo). */
   buchungssaldo: number;
   notkredite: number;
@@ -224,6 +274,13 @@ export type Welt = {
   faktorVerlauf: number[];
   /** Pruefwerte je Saison: Summe Sponsor-Topf gegen F x Summe(Kosten minus Plan). */
   topfProbe: Array<{ saison: number; topf: number; soll: number }>;
+  /** Entwicklung je Saison und Spieler im Kader (Netto-Summe der zwoelf Attribute, Rating davor und danach, Marktwert davor und danach). */
+  entwicklung: EntwicklungZeile[];
+};
+
+export type EntwicklungZeile = {
+  saison: number; spieler: string; name: string; team: string; klasse: string;
+  ratingVor: number; ratingNach: number; netto: number; mwVor: number; mwNach: number; mvs: number; laufzeit: number;
 };
 
 // ── Marktwert aus Rating ──────────────────────────────────────────────────────────────────────────
@@ -323,6 +380,7 @@ export function ladeRohdaten(wurzel = process.cwd()) {
 }
 
 export function erzeugeWelt(parameter: ModellParameter, roh = ladeRohdaten()): Welt {
+  aktuellerHebelGehalt = parameter.hebelGehalt;
   const zufall = erzeugeZufall(parameter.seed);
   const kurve = baueMwKurve(roh.spieler.map((s) => ({ rating: s.rating, mw: s.marketValue })));
   const spieler: Spieler[] = roh.spieler.map((s) => ({
@@ -341,6 +399,12 @@ export function erzeugeWelt(parameter: ModellParameter, roh = ladeRohdaten()): W
     mvs: 0,
     mvsVorjahr: 0,
     abgegebenVon: -1,
+    ersterVertrag: false,
+    abloesefrei: false,
+    entschieden: false,
+    gelistet: false,
+    wechselwunsch: false,
+    lohnNeu: false,
   }));
   kurvenCache.set(spieler, kurve);
   const idMitName = new Map(roh.identitaeten.map((i) => [i.teamId, i] as const));
@@ -366,19 +430,26 @@ export function erzeugeWelt(parameter: ModellParameter, roh = ladeRohdaten()): W
       buchungen: {},
       kassenMin: z.startkasse,
       notkredite: 0,
+      saldoLetzt: 0,
     };
   });
-  const w: Welt = { parameter, zufall, spieler, teams, saison: 0, saisonZeilen: [], transfers: [], faktorVerlauf: [], topfProbe: [] };
+  const w: Welt = { parameter, zufall, spieler, teams, saison: 0, saisonZeilen: [], transfers: [], faktorVerlauf: [], topfProbe: [], entwicklung: [] };
   fuehreDraftAus(w);
   return w;
 }
 
 function neuerVertrag(w: Welt, s: Spieler, t: Team, preis: number, laufzeit: number) {
   s.team = t.idx;
-  s.lohn = runde2(s.lohnQuote * LOHN_FAKTOR * s.mw);
+  s.lohn = runde2(s.lohnQuote * LOHN_FAKTOR * s.mw * w.parameter.hebelGehalt);
   s.laufzeit = laufzeit;
   s.kaufPreis = preis;
   s.mvs = 0;
+  s.ersterVertrag = false;
+  s.abloesefrei = false;
+  s.entschieden = false;
+  s.gelistet = false;
+  s.wechselwunsch = false;
+  s.lohnNeu = false;
 }
 
 function zieheLaufzeit(w: Welt): number {
@@ -410,6 +481,7 @@ function fuehreDraftAus(w: Welt) {
       if (!beste) continue;
       buche(t, "draft-kauf", -beste.mw);
       neuerVertrag(w, beste, t, beste.mw, w.parameter.draftLaufzeit);
+      beste.ersterVertrag = true;
     }
   }
   for (const t of w.teams) t.kassenMin = t.kasse;
@@ -458,79 +530,419 @@ function verkaufe(w: Welt, t: Team, s: Spieler, fenster: TransferZeile["fenster"
   s.team = -1;
   s.lohn = 0;
   s.laufzeit = 0;
+  s.gelistet = false;
+  s.wechselwunsch = false;
+  s.entschieden = false;
 }
 
-// ── KI-Fenster: Notverkauf, Nachkaufen ────────────────────────────────────────────────────────────
+// ── KI-Fenster: Notverkauf, Verlaengern, Listen, Nachkaufen, Gebote ───────────────────────────────
+
+const KADER_MIN_NEU = 13;
+const KADER_MAX_NEU = 15;
+
+function kaderGrenzen(w: Welt, t: Team): { min: number; max: number; opt: number } {
+  if (w.parameter.ki === "neu") return { min: KADER_MIN_NEU, max: KADER_MAX_NEU, opt: Math.min(KADER_MAX_NEU, Math.max(KADER_MIN_NEU, t.opt)) };
+  return { min: KADER_MIN, max: KADER_MAX, opt: t.opt };
+}
+
+/** Restvertrag in Spieltagen (Konzept 8): laufzeit zaehlt die Saisons inklusive der laufenden. */
+function restSpieltage(s: Spieler, fenster: "start" | "mitte" | "ende"): number {
+  const laufende = fenster === "start" ? SPIELTAGE : fenster === "mitte" ? SPIELTAGE - MITTE_NACH : 0;
+  return Math.max(0, (s.laufzeit - 1) * SPIELTAGE + laufende);
+}
+
+/** Vertragsfaktor des Richtpreises: 0 / 10 / 20 / 40 / 60 Spieltage Rest gleich 0 / 0,35 / 0,55 / 0,85 / 1,00, dazwischen gleichmaessig. */
+export function vertragsFaktor(rest: number): number {
+  const p: Array<[number, number]> = [[0, 0], [10, 0.35], [20, 0.55], [40, 0.85], [60, 1]];
+  if (rest >= 60) return 1;
+  for (let i = 1; i < p.length; i += 1) {
+    if (rest <= p[i]![0]) return p[i - 1]![1] + ((rest - p[i - 1]![0]) / (p[i]![0] - p[i - 1]![0])) * (p[i]![1] - p[i - 1]![1]);
+  }
+  return 1;
+}
+
+/** Handgeld nach Marktklasse (Konzept 6): Reserve bis Depth 0 %, Core 20 %, Star 40 %, Superstar 60 % des Jahresgehalts; Klasse hier aus den Marktwert-Stufen genaehert. */
+export function handgeldFuer(s: Spieler, lohn: number): number {
+  const stufe = getTransfermarktBracket(s.mw);
+  const q = stufe >= 8 ? 0.6 : stufe >= 6 ? 0.4 : stufe >= 4 ? 0.2 : 0;
+  return runde2(q * lohn);
+}
+
+let aktuellerHebelGehalt = 1;
+function neuerLohn(s: Spieler): number {
+  return runde2(s.lohnQuote * LOHN_FAKTOR * s.mw * aktuellerHebelGehalt);
+}
+
+/** Verlaengern oder listen, sobald das letzte Vertragsjahr beginnt (KI neu, Konzept 7.6 und 10). */
+function fruehEntscheidung(w: Welt, t: Team) {
+  const k = kader(w, t).sort((a, b) => b.rating - a.rating);
+  const g = kaderGrenzen(w, t);
+  k.forEach((s, i) => {
+    if (s.laufzeit !== 1 || s.entschieden) return;
+    s.entschieden = true;
+    const kern = i < 8;
+    const spar = sparzwang(w, t);
+    const p = kern ? (spar && s.lohn > 1.3 * (k[7]?.lohn ?? 0) ? 0.6 : 0.95) : spar ? 0.02 : k.length <= g.opt - 1 ? 0.35 : 0.08;
+    if (w.zufall.next() < p) {
+      s.laufzeit = 1 + zieheLaufzeit(w);
+      s.lohn = neuerLohn(s);
+      s.ersterVertrag = false;
+      w.transfers.push({
+        saison: w.saison, fenster: "mitte", team: t.id, art: "verlaengerung-frueh", spieler: s.id, stufe: getTransfermarktBracket(s.mw), rangInStufe: null, poolGroesse: 0,
+        mw: s.mw, faktor: 1, preis: 0, angebot: "",
+      });
+    } else {
+      s.gelistet = true;
+      s.wechselwunsch = w.zufall.next() < 0.5;
+    }
+  });
+}
+
+/** KI neu: Sparzwang, wenn die letzte Saison Verlust brachte oder noch Schulden stehen. */
+function sparzwang(w: Welt, t: Team): boolean {
+  return w.parameter.ki === "neu" && (t.saldoLetzt < -2 || t.schuld > 1);
+}
+
+function eroeffneFenster(w: Welt, fenster: "start" | "mitte") {
+  if (fenster === "start") for (const s of w.spieler) if (s.team < 0) s.abgegebenVon = -1;
+  if (w.parameter.ki === "neu") for (const t of w.teams) fruehEntscheidung(w, t);
+}
 
 function fensterKI(w: Welt, fenster: "start" | "mitte") {
+  const neuKi = w.parameter.ki === "neu";
+  eroeffneFenster(w, fenster);
   const faktoren = berechneFaktoren(w, fenster === "start" ? "vorjahr" : "laufend");
   const reihenfolge = w.zufall.mische([...w.teams]);
-  for (const s of w.spieler) if (s.team < 0 && fenster === "start") s.abgegebenVon = -1;
   // 1. Notverkauf bei Geldnot (Kasse unter 30 % der Ruecklage): teuerster Nicht-Top-6, nie unter das Minimum
   for (const t of reihenfolge) {
     let schutz = 0;
+    const g = kaderGrenzen(w, t);
     while (t.kasse < ruecklage(w, t) * 0.3 && schutz < 4) {
       schutz += 1;
       const k = kader(w, t);
-      if (k.length <= KADER_MIN) break;
+      if (k.length <= g.min) break;
       const top6 = new Set([...k].sort((a, b) => b.rating - a.rating).slice(0, 6));
       const kandidat = k.filter((s) => !top6.has(s)).sort((a, b) => b.lohn - a.lohn)[0];
       if (!kandidat) break;
       verkaufe(w, t, kandidat, fenster, "notverkauf", faktoren.get(kandidat), null);
     }
   }
-  // 1b. Gutes Angebot nutzen: ein Nicht-Top-6-Spieler mit Faktor ab 1,10 geht mit der Wahrscheinlichkeit `kiVerkaufFreude` (Verkauf und Nachkauf sind ein Plan);
-  //     bei knapper Kasse (unter 80 % der Ruecklage) geht stattdessen der teuerste Nicht-Top-6.
-  for (const t of reihenfolge) {
-    const k = kader(w, t);
-    if (k.length <= KADER_MIN + 1) continue;
-    const top6 = new Set([...k].sort((a, b) => b.rating - a.rating).slice(0, 6));
-    const knapp = t.kasse < ruecklage(w, t) * 0.8;
-    const kandidaten = k.filter((s) => !top6.has(s));
-    if (knapp && w.zufall.next() < 0.5) {
-      const teuer = [...kandidaten].sort((a, b) => b.lohn - a.lohn)[0];
-      if (teuer) verkaufe(w, t, teuer, fenster, "verkauf", faktoren.get(teuer), null);
-      continue;
+  // 1a0. KI neu im Sparzwang: der teuerste Nicht-Top-6 geht auf die Liste (Kader darf dafuer bis 2 unter das Ziel sinken)
+  if (neuKi) {
+    for (const t of reihenfolge) {
+      if (!sparzwang(w, t)) continue;
+      const k = kader(w, t).sort((a, b) => b.rating - a.rating);
+      const teuer = k.slice(6).sort((a, b) => b.lohn - a.lohn)[0];
+      if (teuer && teuer.lohn > 0.8 * (k[7]?.lohn ?? 0)) teuer.gelistet = true;
     }
-    if (w.zufall.next() >= w.parameter.kiVerkaufFreude) continue;
-    const gut = kandidaten.filter((s) => (faktoren.get(s)?.faktor ?? 1) >= 1.1).sort((a, b) => faktoren.get(b)!.faktor - faktoren.get(a)!.faktor)[0];
-    if (gut) verkaufe(w, t, gut, fenster, "verkauf", faktoren.get(gut), null);
   }
-  // 2. Nachkaufen: erst die, die unter dem Minimum liegen, dann bis zum Opt aus dem Geld ueber der Ruecklage
+  // 1a. KI neu: ueber 15 Spieler gehen die schwaechsten Nicht-Top-6 auf die Liste
+  if (neuKi) {
+    for (const t of reihenfolge) {
+      const k = kader(w, t).sort((a, b) => b.rating - a.rating);
+      for (const s of k.slice(KADER_MAX_NEU)) s.gelistet = true;
+    }
+  }
+  if (w.parameter.preis === "alt") {
+    // 1b. KI neu: gelistete Spieler (letztes Vertragsjahr, nicht verlaengert) gehen an den Markt, solange der Kader gross genug bleibt
+    if (neuKi) {
+      for (const t of reihenfolge) {
+        const g = kaderGrenzen(w, t);
+        for (const s of kader(w, t).filter((x) => x.gelistet).sort((a, b) => b.mw - a.mw)) {
+          if (kader(w, t).length - 1 < g.min - (sparzwang(w, t) ? 1 : 0)) break;
+          verkaufe(w, t, s, fenster, "verkauf", faktoren.get(s), null);
+        }
+      }
+    }
+    // 1c. Gutes Angebot nutzen: ein Nicht-Top-6-Spieler mit Faktor ab 1,10 geht mit der Wahrscheinlichkeit `kiVerkaufFreude`;
+    //     bei knapper Kasse (unter 80 % der Ruecklage) geht stattdessen der teuerste Nicht-Top-6.
+    for (const t of reihenfolge) {
+      const k = kader(w, t);
+      const g = kaderGrenzen(w, t);
+      if (k.length <= g.min + 1) continue;
+      const top6 = new Set([...k].sort((a, b) => b.rating - a.rating).slice(0, 6));
+      const knapp = t.kasse < ruecklage(w, t) * 0.8;
+      const kandidaten = k.filter((s) => !top6.has(s));
+      if (knapp && w.zufall.next() < 0.5) {
+        const teuer = [...kandidaten].sort((a, b) => b.lohn - a.lohn)[0];
+        if (teuer) verkaufe(w, t, teuer, fenster, "verkauf", faktoren.get(teuer), null);
+        continue;
+      }
+      if (w.zufall.next() >= w.parameter.kiVerkaufFreude) continue;
+      const gut = kandidaten.filter((s) => (faktoren.get(s)?.faktor ?? 1) >= 1.1).sort((a, b) => faktoren.get(b)!.faktor - faktoren.get(a)!.faktor)[0];
+      if (gut) verkaufe(w, t, gut, fenster, "verkauf", faktoren.get(gut), null);
+    }
+  } else {
+    marktGebote(w, fenster, faktoren, reihenfolge);
+  }
+  nachkaufen(w, fenster, reihenfolge, w.parameter.preis === "neu");
+}
+
+/** Nachkaufen aus dem Markt (Pool zu Marktwert, Ablösefreie fuer Handgeld). Bei `nurPflicht` nur bis zum Mindestkader. */
+function nachkaufen(w: Welt, fenster: "start" | "mitte", reihenfolge: Team[], nurPflicht: boolean) {
   const mitteGrenze = fenster === "mitte" ? 0.35 : 1;
   for (let runde = 0; runde < KADER_MAX; runde += 1) {
     let gekauft = false;
     for (const t of reihenfolge) {
-      if (fenster === "mitte" && w.zufall.next() > mitteGrenze * 1.0 + (runde === 0 ? 0 : 0.65)) continue;
+      if (!nurPflicht && fenster === "mitte" && w.zufall.next() > mitteGrenze * 1.0 + (runde === 0 ? 0 : 0.65)) continue;
       const k = kader(w, t);
       const n = k.length;
-      const pflicht = n < KADER_MIN;
-      if (n >= t.opt || n >= KADER_MAX) continue;
+      const g = kaderGrenzen(w, t);
+      const pflicht = n < g.min;
+      if (nurPflicht && !pflicht) continue;
+      if (n >= g.opt || n >= g.max) continue;
       const frei = (t.kasse - ruecklage(w, t)) * vorstandQuote(t.vertrauen);
-      const platzNoetig = Math.max(1, t.opt - n);
-      const deckel = pflicht ? Math.max(4, t.kasse * 0.5) : (frei / platzNoetig) * (0.7 + 0.8 * w.zufall.next()) * (0.9 + 0.03 * t.ehrgeiz);
+      const platzNoetig = Math.max(1, g.opt - n);
+      const sparsam = pflicht && w.parameter.ki === "neu";
+      // KI neu: auch beim Auffuellen auf das Mindestkader nur so viel ausgeben, dass die halbe Ruecklage bleibt, und auf Preis je Rating achten
+      const deckel = sparsam
+        ? Math.max(2, (t.kasse - 0.5 * ruecklage(w, t)) / Math.max(1, g.min - n))
+        : pflicht ? Math.max(4, t.kasse * 0.5) : (frei / platzNoetig) * (0.7 + 0.8 * w.zufall.next()) * (0.9 + 0.03 * t.ehrgeiz);
       if (!pflicht && frei < 6) continue;
       let beste: Spieler | null = null;
       let bestWert = -1e9;
       for (const s of w.spieler) {
         if (s.team >= 0 || s.abgegebenVon === t.idx) continue;
-        const preis = s.mw * w.parameter.kaufAufschlag;
-        if (preis > deckel || preis > t.kasse) continue;
-        const wert = s.rating + 3 * w.zufall.normal() - (pflicht ? 0.15 * preis : 0.05 * s.lohnQuote * 100);
+        const preis = marktPreis(w, s);
+        const hg = w.parameter.handgeld ? handgeldFuer(s, neuerLohn(s)) : 0;
+        if (preis + hg > deckel || preis + hg > t.kasse) continue;
+        const wert = s.rating + 3 * w.zufall.normal() - (sparsam ? 0.6 * (preis + hg) + (sparzwang(w, t) ? 1.0 * neuerLohn(s) : 0) : pflicht ? 0.15 * (preis + hg) : 0.05 * s.lohnQuote * 100);
         if (wert > bestWert) { bestWert = wert; beste = s; }
       }
       if (!beste) continue;
-      const preis = runde2(beste.mw * w.parameter.kaufAufschlag);
-      buche(t, "kauf", -preis);
-      const laufzeit = zieheLaufzeit(w);
-      neuerVertrag(w, beste, t, preis, laufzeit);
-      w.transfers.push({
-        saison: w.saison, fenster, team: t.id, art: "kauf", spieler: beste.id, stufe: getTransfermarktBracket(beste.mw), rangInStufe: null, poolGroesse: 0,
-        mw: beste.mw, faktor: runde2(w.parameter.kaufAufschlag), preis, angebot: "",
-      });
+      verpflichteVomMarkt(w, t, beste, fenster);
       gekauft = true;
     }
     if (!gekauft) break;
+  }
+}
+
+/** Preis eines Spielers ohne Verein: Ablösefreie kosten nur Handgeld, der uebrige Pool Marktwert mal Aufschlag. */
+function marktPreis(w: Welt, s: Spieler): number {
+  return s.abloesefrei || w.parameter.poolPreis === "frei" ? 0 : s.mw * w.parameter.kaufAufschlag;
+}
+
+function verpflichteVomMarkt(w: Welt, t: Team, s: Spieler, fenster: TransferZeile["fenster"]) {
+  const preis = runde2(marktPreis(w, s));
+  const frei = preis === 0;
+  const laufzeit = zieheLaufzeit(w);
+  neuerVertrag(w, s, t, preis, laufzeit);
+  const hg = w.parameter.handgeld ? handgeldFuer(s, s.lohn) : 0;
+  if (preis > 0) buche(t, "kauf", -preis);
+  if (hg > 0) buche(t, "handgeld", -hg);
+  w.transfers.push({
+    saison: w.saison, fenster, team: t.id, art: frei ? "ablösefrei-kauf" : "kauf", spieler: s.id, stufe: getTransfermarktBracket(s.mw), rangInStufe: null, poolGroesse: 0,
+    mw: s.mw, faktor: runde2(preis / Math.max(0.01, s.mw)), preis, angebot: "", handgeld: hg, gegenpartei: frei ? "ablösefrei" : "Pool",
+  });
+}
+
+// ── Angebotspreis neu (Konzept 8, 8a, 8c): Richtpreis, Nachfrage, Gebot des Kaeufers ──────────────
+
+type Angebot = {
+  s: Spieler;
+  /** Verkaeufer-Team oder -1 (Pool, ablösefrei). */
+  von: number;
+  /** Richtpreis ohne Nachfrage. */
+  richt0: number;
+  verfuegbar: "gelistet" | "aufpreis" | "frei" | "pool";
+  faktor: Faktorzeile | undefined;
+  rest: number;
+};
+
+type Gebot = { kaeufer: Team; a: Angebot; zb: number; nutzen: number };
+
+const FIT_ZEILE = (t: Team, s: Spieler) => {
+  const a = [t.farbenProfil.pow, t.farbenProfil.spe, t.farbenProfil.men, t.farbenProfil.soc];
+  const b = [s.farben.pow, s.farben.spe, s.farben.men, s.farben.soc];
+  const dot = a.reduce((x, v, i) => x + v * b[i]!, 0);
+  const na = Math.sqrt(a.reduce((x, v) => x + v * v, 0)) || 1;
+  const nb = Math.sqrt(b.reduce((x, v) => x + v * v, 0)) || 1;
+  return dot / (na * nb);
+};
+
+/** Deckel auf das Vielfache des Marktwerts je Stufe (Konzept 8c: Spitze 2,5, Mitte 1,8, unten 1,5). */
+function stufenDeckel(stufe: number): number {
+  return stufe >= 7 ? 2.5 : stufe >= 3 ? 1.8 : 1.5;
+}
+
+function richtpreisOhneNachfrage(w: Welt, s: Spieler, f: Faktorzeile | undefined, rest: number, verf: Angebot["verfuegbar"], bedeutung: number): number {
+  const bracket = f?.faktor ?? 1;
+  const vertrag = vertragsFaktor(rest);
+  const wunsch = s.wechselwunsch ? 0.75 : 1;
+  const verfuegbar = verf === "gelistet" ? 0.95 : verf === "aufpreis" ? 1.2 + 0.2 * bedeutung : 1;
+  let p = s.mw * bracket * vertrag * wunsch * verfuegbar;
+  const lang = rest >= 2 * SPIELTAGE;
+  const untergrenze = lang ? 0.5 * s.mw : 0.1 * s.mw;
+  p = Math.max(p, untergrenze);
+  // Untergrenze 35 % der Restgehaelter, gedeckelt bei 2,0 mal Marktwert (Konzept 8)
+  p = Math.max(p, Math.min(2 * s.mw, 0.35 * s.lohn * (rest / SPIELTAGE)));
+  return Math.min(2 * s.mw, p);
+}
+
+/** Nutzen des Spielers fuer einen Kaeufer in Credits (vereinfachte `buyUtility`): Luecke zum 8. Spieler, Fit, Ehrgeiz. */
+function nutzenFuer(w: Welt, t: Team, s: Spieler, r8: number): number {
+  const luecke = Math.max(-0.5, Math.min(1.4, (s.rating - r8) / 10));
+  const bedarf = luecke <= 0 ? 0.75 : 0.85 + 0.4 * luecke;
+  const fit = 0.94 + 0.12 * Math.max(0, FIT_ZEILE(t, s));
+  const ehr = 0.92 + 0.02 * t.ehrgeiz;
+  return s.mw * bedarf * fit * ehr;
+}
+
+function nachfrageFaktor(w: Welt, bieter: number): number {
+  const roh = bieter <= 0 ? 0.9 : Math.min(1.4, 0.9 + 0.1 * bieter);
+  return roh * w.parameter.nachfrageNorm;
+}
+
+function marktGebote(w: Welt, fenster: "start" | "mitte", faktoren: Map<Spieler, Faktorzeile>, reihenfolge: Team[]) {
+  const p = w.parameter;
+  const kaderVon = new Map(w.teams.map((t) => [t.idx, kader(w, t).sort((a, b) => b.rating - a.rating)] as const));
+  // --- Angebotsseite
+  const angebote: Angebot[] = [];
+  const neuKi = p.ki === "neu";
+  for (const t of w.teams) {
+    const k = kaderVon.get(t.idx)!;
+    const g = kaderGrenzen(w, t);
+    const notlage = t.kasse < ruecklage(w, t) * 0.8;
+    k.forEach((s, i) => {
+      const rest = restSpieltage(s, fenster);
+      let verf: Angebot["verfuegbar"] | null = null;
+      if (s.gelistet) verf = "gelistet";
+      else if (!neuKi && notlage && i >= 6 && w.zufall.next() < 0.5 && s.lohn >= (k[6]?.lohn ?? 0)) verf = "gelistet";
+      else if (i >= 6 && k.length > g.min) verf = "aufpreis";
+      if (!verf) return;
+      const bedeutung = Math.max(0, Math.min(1, 1 - (i + 1 - 6) / 8));
+      const f = faktoren.get(s);
+      angebote.push({ s, von: t.idx, richt0: richtpreisOhneNachfrage(w, s, f, rest, verf, bedeutung), verfuegbar: verf, faktor: f, rest });
+    });
+  }
+  for (const s of w.spieler) {
+    if (s.team >= 0) continue;
+    const preis0 = marktPreis(w, s);
+    angebote.push({ s, von: -1, richt0: preis0, verfuegbar: preis0 === 0 ? "frei" : "pool", faktor: undefined, rest: 0 });
+  }
+  // --- Kaeuferseite: bis zu zwei Gebote je Team
+  const gebote: Gebot[] = [];
+  const budgets = new Map<number, number>();
+  for (const t of reihenfolge) {
+    const k = kaderVon.get(t.idx)!;
+    const g = kaderGrenzen(w, t);
+    const n = k.length;
+    const plaetze = g.opt - n;
+    if (plaetze <= 0) continue;
+    const pflicht = n < g.min;
+    const budgetFrei = pflicht ? Math.max(4, t.kasse * 0.5) : (t.kasse - ruecklage(w, t)) * vorstandQuote(t.vertrauen);
+    if (!pflicht && budgetFrei < 6) continue;
+    budgets.set(t.idx, budgetFrei);
+    const r8 = k[7]?.rating ?? (k[k.length - 1]?.rating ?? 30) - 5;
+    const kand: Array<{ a: Angebot; nutzen: number; kosten: number }> = [];
+    for (const a of angebote) {
+      if (a.von === t.idx || a.s.abgegebenVon === t.idx) continue;
+      const hg = p.handgeld ? handgeldFuer(a.s, neuerLohn(a.s)) : 0;
+      const kosten = a.richt0 + hg;
+      if (kosten > budgetFrei || kosten > t.kasse) continue;
+      const nutzen = nutzenFuer(w, t, a.s, r8);
+      if (nutzen + (pflicht ? 0.15 * a.s.mw : 0) < kosten) continue;
+      kand.push({ a, nutzen, kosten });
+    }
+    if (!kand.length) continue;
+    kand.sort((x, y) => y.nutzen - y.kosten - (x.nutzen - x.kosten));
+    const zahl = Math.min(2, plaetze);
+    let vergeben = 0;
+    let reserviert = 0;
+    for (const c of kand.slice(0, 6)) {
+      if (vergeben >= zahl) break;
+      if (c.kosten > budgetFrei - reserviert) continue;
+      // Ersatz-Deckel: bester billiger Ersatz mit mindestens 80 % des Nutzens
+      let ersatz: { preis: number; nutzen: number } | null = null;
+      for (const o of kand) {
+        if (o.a.s === c.a.s || o.nutzen < 0.8 * c.nutzen) continue;
+        if (!ersatz || o.kosten < ersatz.preis) ersatz = { preis: o.kosten, nutzen: o.nutzen };
+      }
+      let zb = c.nutzen;
+      if (ersatz) zb = Math.min(zb, ersatz.preis + 0.5 * Math.max(0, c.nutzen - ersatz.nutzen));
+      const hgC = p.handgeld ? handgeldFuer(c.a.s, neuerLohn(c.a.s)) : 0;
+      zb = Math.min(zb, stufenDeckel(getTransfermarktBracket(c.a.s.mw)) * c.a.s.mw, budgetFrei - reserviert - hgC);
+      if (zb < c.a.richt0 && !(pflicht && c.a.von < 0)) continue;
+      gebote.push({ kaeufer: t, a: c.a, zb: Math.max(zb, c.a.richt0), nutzen: c.nutzen });
+      reserviert += c.kosten;
+      vergeben += 1;
+    }
+  }
+  // --- Abschluss: je Spieler hoechstes Gebot, der Spieler und das Budget des Kaeufers haben das letzte Wort
+  const nachSpieler = new Map<Spieler, Gebot[]>();
+  for (const b of gebote) {
+    const l = nachSpieler.get(b.a.s) ?? [];
+    l.push(b);
+    nachSpieler.set(b.a.s, l);
+  }
+  const reihe = w.zufall.mische([...nachSpieler.entries()]);
+  const plaetzeRest = new Map(w.teams.map((t) => [t.idx, kaderGrenzen(w, t).opt - kader(w, t).length] as const));
+  for (const [s, liste] of reihe) {
+    const a = liste[0]!.a;
+    if (a.von >= 0 && s.team !== a.von) continue; // schon weg
+    if (a.von < 0 && s.team >= 0) continue;
+    const bieter = liste.length;
+    liste.sort((x, y) => y.zb - x.zb || x.kaeufer.idx - y.kaeufer.idx);
+    const nachfrage = a.von >= 0 ? nachfrageFaktor(w, bieter) : 1;
+    const richtMax = a.von >= 0 ? Math.max(Math.min(2 * s.mw, a.richt0 * nachfrage), a.rest >= 2 * SPIELTAGE ? 0.5 * s.mw : 0.1 * s.mw) : a.richt0;
+    for (let i = 0; i < liste.length; i += 1) {
+      const gb = liste[i]!;
+      const t = gb.kaeufer;
+      if ((plaetzeRest.get(t.idx) ?? 0) <= 0) continue;
+      // Nachfrage hebt die Forderung des Verkaeufers, aber nie ueber die Zahlungsbereitschaft des Kaeufers; darunter (Richtpreis ohne Nachfrage) gibt es kein Geschaeft
+      const richt = Math.min(richtMax, gb.zb);
+      if (gb.zb < a.richt0) break;
+      let preis: number;
+      if (a.von < 0) preis = a.richt0;
+      else {
+        const zweit = liste[i + 1]?.zb;
+        const allein = richt + p.eifer * (gb.zb - richt);
+        preis = zweit != null ? Math.min(gb.zb, Math.max(allein, zweit + 0.05 * s.mw)) : allein;
+        preis = Math.min(preis, stufenDeckel(getTransfermarktBracket(s.mw)) * s.mw);
+      }
+      preis = runde2(preis);
+      const hg = p.handgeld ? handgeldFuer(s, a.von >= 0 ? s.lohn : neuerLohn(s)) : 0;
+      if (preis + hg > Math.min(t.kasse, budgets.get(t.idx) ?? 0)) continue;
+      if (a.von >= 0) {
+        const v0 = w.teams[a.von]!;
+        // gelistete Spieler duerfen auch bei Mindestkader gehen (der Verkaeufer fuellt danach auf), nicht gelistete nur darueber
+        if (kader(w, v0).length - 1 < kaderGrenzen(w, v0).min - (a.verfuegbar === "gelistet" || sparzwang(w, v0) ? 1 : 0)) continue;
+      }
+      budgets.set(t.idx, (budgets.get(t.idx) ?? 0) - preis - hg);
+      // Buchung
+      if (a.von >= 0) {
+        const v = w.teams[a.von]!;
+        buche(v, "verkauf", preis);
+        buche(t, "kauf", -preis);
+        if (hg > 0) buche(t, "handgeld", -hg);
+        const f = a.faktor;
+        w.transfers.push({
+          saison: w.saison, fenster, team: v.id, art: "verkauf", spieler: s.id, stufe: f?.stufe ?? getTransfermarktBracket(s.mw), rangInStufe: f?.rang ?? null, poolGroesse: f?.pool ?? 0,
+          mw: s.mw, faktor: runde2(preis / s.mw), preis, angebot: angebotsGruppe(preis / s.mw), gegenpartei: t.id, richtpreis: runde2(richt), bieter, nachfrage: runde2(nachfrage), restSpieltage: a.rest,
+        });
+        w.transfers.push({
+          saison: w.saison, fenster, team: t.id, art: "kauf", spieler: s.id, stufe: f?.stufe ?? getTransfermarktBracket(s.mw), rangInStufe: null, poolGroesse: 0,
+          mw: s.mw, faktor: runde2(preis / s.mw), preis, angebot: "", gegenpartei: v.id, richtpreis: runde2(richt), bieter, nachfrage: runde2(nachfrage), handgeld: hg, restSpieltage: a.rest,
+        });
+        s.abgegebenVon = v.idx;
+        s.team = t.idx;
+        s.gelistet = false;
+        s.wechselwunsch = false;
+        // der Vertrag laeuft beim neuen Verein weiter (Laufzeit und Gehalt bleiben)
+      } else {
+        const frei = preis === 0;
+        const laufzeit = zieheLaufzeit(w);
+        neuerVertrag(w, s, t, preis, laufzeit);
+        if (preis > 0) buche(t, "kauf", -preis);
+        if (hg > 0) buche(t, "handgeld", -hg);
+        w.transfers.push({
+          saison: w.saison, fenster, team: t.id, art: frei ? "ablösefrei-kauf" : "kauf", spieler: s.id, stufe: getTransfermarktBracket(s.mw), rangInStufe: null, poolGroesse: 0,
+          mw: s.mw, faktor: runde2(preis / Math.max(0.01, s.mw)), preis, angebot: "", handgeld: hg, bieter, gegenpartei: frei ? "ablösefrei" : "Pool",
+        });
+      }
+      plaetzeRest.set(t.idx, (plaetzeRest.get(t.idx) ?? 0) - 1);
+      break;
+    }
   }
 }
 
@@ -542,8 +954,8 @@ function planPosten(w: Welt, t: Team, mittelBeliebtheit: Record<number, number>,
   const liga = t.liga;
   const fan = 0.6 + 0.4 * (t.beliebtheit / mittelBeliebtheit[liga]!);
   const stimmung = 0.7 + 0.6 * t.stimmung;
-  const ticketsOhneF = TICKETS_GRUND[liga] * fan * stimmung;
-  const marketingOhneF = MARKETING_GRUND[liga] * (0.7 + 0.3 * (t.beliebtheit / mittelBeliebtheit[liga]!));
+  const ticketsOhneF = TICKETS_GRUND[liga] * fan * stimmung * w.parameter.hebelEinnahmen;
+  const marketingOhneF = MARKETING_GRUND[liga] * (0.7 + 0.3 * (t.beliebtheit / mittelBeliebtheit[liga]!)) * w.parameter.hebelEinnahmen;
   const tickets = ticketsOhneF * Math.pow(faktor, ELASTIZITAET_TICKETS);
   const marketing = marketingOhneF * Math.pow(faktor, ELASTIZITAET_MARKETING);
   return { ticketsOhneF, marketingOhneF, tickets, marketing };
@@ -596,10 +1008,11 @@ export function spieleSaison(w: Welt): void {
       kaderwert: kaderMw(kader(w, t)),
     };
   });
-  const topf = berechneTopf({ teams: topfTeams, faktor, saison1: saison === 1, kaderErsatz: 0, betriebsteilVorjahr: null, uebertrag: 0, ohneBremse: true, ohneMarkt: true });
-  w.topfProbe.push({ saison, topf: topf.topf, soll: faktor * topfTeams.reduce((a, x) => a + x.kosten - x.planEinnahmen, 0) });
+  const fTopf = faktor * p.hebelTopf;
+  const topf = berechneTopf({ teams: topfTeams, faktor: fTopf, saison1: saison === 1, kaderErsatz: 0, betriebsteilVorjahr: null, uebertrag: 0, ohneBremse: true, ohneMarkt: true });
+  w.topfProbe.push({ saison, topf: topf.topf, soll: fTopf * topfTeams.reduce((a, x) => a + x.kosten - x.planEinnahmen, 0) });
 
-  const lohnSumme = new Map(w.teams.map((t) => [t.idx, jahresGehalt(w, t)] as const));
+  const lohnSumme = new Map<number, number>(w.teams.map((t) => [t.idx, 0]));
   const erloes = new Map<number, { sponsor: number; tickets: number; marketing: number; sonst: number; zins: number }>(
     w.teams.map((t) => [t.idx, { sponsor: 0, tickets: 0, marketing: 0, sonst: 0, zins: 0 }]),
   );
@@ -629,7 +1042,9 @@ export function spieleSaison(w: Welt): void {
       const pl = plan.get(t.idx)!;
       const e = erloes.get(t.idx)!;
       const grund = topf.teams[t.id]?.grundbetrag ?? 0;
-      buche(t, "gehalt", -lohnSumme.get(t.idx)! / SPIELTAGE);
+      const gehaltTag = jahresGehalt(w, t) / SPIELTAGE;
+      lohnSumme.set(t.idx, lohnSumme.get(t.idx)! + gehaltTag);
+      buche(t, "gehalt", -gehaltTag);
       buche(t, "unterhalt", -UNTERHALT / SPIELTAGE);
       buche(t, "sponsor", grund / SPIELTAGE); e.sponsor += grund / SPIELTAGE;
       buche(t, "tickets", pl.tickets / SPIELTAGE); e.tickets += pl.tickets / SPIELTAGE;
@@ -652,7 +1067,7 @@ export function spieleSaison(w: Welt): void {
   }
   const leist = berechneLeistungsteile(
     w.teams.map((t) => ({ teamId: t.id, liga: t.liga, erwartungsrang: erw[t.id] ?? 10, rang: rang.get(t.idx)!, hebel: 1 })),
-    faktor,
+    fTopf,
     saison === 1 ? SPONSOR_TOPF.sigmaSaison1 : 1,
   );
   const farbBeute: Record<string, number> = {};
@@ -694,29 +1109,37 @@ export function spieleSaison(w: Welt): void {
   // Verkaufsfaktoren am Saisonende (Saison-MW eingefroren, Rang nach MVS der ganzen Saison)
   const endFaktoren = berechneFaktoren(w, "laufend");
   const kaderVorEnde = new Map(w.teams.map((t) => [t.idx, { n: kader(w, t).length, mw: kaderMw(kader(w, t)) }] as const));
-  // Vertragsende: verlaengern oder gehen lassen
+  // Vertragsende: verlaengern oder gehen lassen. Zuerst die Laufenden um ein Jahr kuerzen, damit verlaengerte Vertraege nicht ein Jahr zu kurz laufen
+  // (Korrektur gegenueber Version 1).
+  const ablaufend = new Set(w.spieler.filter((s) => s.team >= 0 && s.laufzeit <= 1));
+  for (const s of w.spieler) if (s.team >= 0 && s.laufzeit > 1) s.laufzeit -= 1;
   for (const t of w.teams) {
     const k = kader(w, t).sort((a, b) => b.rating - a.rating);
     k.forEach((s, i) => {
-      if (s.laufzeit > 1) return;
-      const p2 = i < 8 ? p.verlaengerTop : p.verlaengerRest;
+      if (!ablaufend.has(s)) return;
+      const bereitsGegen = s.entschieden && s.gelistet;
+      const p2 = bereitsGegen ? 0 : i < 8 ? p.verlaengerTop : p.verlaengerRest;
       if (rnd.next() < p2) {
         s.laufzeit = zieheLaufzeit(w);
+        s.lohnNeu = true;
+        s.ersterVertrag = false;
+        s.gelistet = false;
         w.transfers.push({ saison, fenster: "ende", team: t.id, art: "verlaengerung", spieler: s.id, stufe: getTransfermarktBracket(s.mw), rangInStufe: null, poolGroesse: 0, mw: s.mw, faktor: 1, preis: 0, angebot: "" });
         return;
       }
-      if (p.vertragsende === "vk") {
+      // Draft-Vorrecht (Konzept 7.1): wer den ersten Vertrag nicht verlaengert, bringt den Verkaufswert; spaetere Vertraege enden ablösefrei
+      if (p.vertragsende === "vk" || s.ersterVertrag) {
         verkaufe(w, t, s, "ende", "vertragsende", endFaktoren.get(s), null);
       } else {
         w.transfers.push({ saison, fenster: "ende", team: t.id, art: "vertragsende-frei", spieler: s.id, stufe: getTransfermarktBracket(s.mw), rangInStufe: null, poolGroesse: 0, mw: s.mw, faktor: 0, preis: 0, angebot: "" });
-        s.abgegebenVon = t.idx; s.team = -1; s.lohn = 0; s.laufzeit = 0;
+        s.abgegebenVon = t.idx; s.team = -1; s.lohn = 0; s.laufzeit = 0; s.abloesefrei = true; s.gelistet = false; s.wechselwunsch = false; s.entschieden = false;
       }
     });
   }
-  for (const s of w.spieler) if (s.team >= 0 && s.laufzeit > 1) s.laufzeit -= 1;
-  // Verlaengerte Vertraege: Laufzeit nicht doppelt abziehen (neu gezogene stehen schon fuer die naechste Saison)
-  // Entwicklung nur fuer Spieler in Kadern, MW ueber die Kurve; Lohn bei Verlaengerung/Neuvertrag zieht den neuen MW nach
+  for (const s of w.spieler) { s.entschieden = false; if (s.team >= 0) s.ersterVertrag = false; }
+  // Entwicklung nur fuer Spieler in Kadern, MW ueber die Kurve; das Gehalt neu verlaengerter Spieler zieht den neuen MW nach
   entwickle(w);
+  for (const s of w.spieler) if (s.lohnNeu && s.team >= 0) { s.lohn = neuerLohn(s); s.lohnNeu = false; }
   for (const s of w.spieler) s.mvsVorjahr = s.mvs;
 
   // Protokoll je Team
@@ -731,9 +1154,14 @@ export function spieleSaison(w: Welt): void {
       kaderN: kaderVorEnde.get(t.idx)!.n, kaderNDanach: k.length, kaderMw: runde1(kaderVorEnde.get(t.idx)!.mw), vermoegen: runde1(t.kasse - t.schuld + kaderMw(k)),
       gehalt: runde1(lohnSumme.get(t.idx)!), sponsor: runde1(e.sponsor), tickets: runde1(e.tickets), marketing: runde1(e.marketing), sonstiges: runde1(e.sonst), zinsen: runde1(e.zins),
       kaeufe: runde1(summe(["kauf"])), verkaeufe: runde1(summe(["verkauf", "notverkauf"])), vertragsende: runde1(summe(["vertragsende"])), notkredite: t.notkredite,
+      handgeld: runde1(-(t.buchungen["handgeld"] ?? 0)),
       buchungssaldo: runde2(Object.values(t.buchungen).reduce((a, b) => a + b, 0)),
       stimmung: runde2(t.stimmung), vertrauen: runde2(t.vertrauen),
     });
+  }
+  for (const z of w.saisonZeilen.filter((x) => x.saison === saison)) {
+    const t = w.teams.find((x) => x.id === z.team)!;
+    t.saldoLetzt = z.sponsor + z.tickets + z.marketing + z.sonstiges - z.gehalt - z.zinsen - UNTERHALT;
   }
   t0Ende(w);
 }
@@ -761,8 +1189,14 @@ function entwickle(w: Welt) {
     const q = (i + 0.5) / n;
     const [mu, sigma] = q < 0.1 ? [9, 3] : q < 0.3 ? [4, 2] : q < 0.7 ? [0, 1.5] : q < 0.9 ? [-4, 2] : [-9, 3];
     const netto = Math.max(-18, Math.min(20, mu + sigma * w.zufall.normal()));
+    const ratingVor = s.rating;
+    const mwVor = s.mw;
     s.rating = Math.max(5, Math.min(99, s.rating + netto / 12));
     s.mw = runde2(Math.max(1, mwAusRating(kurve, s.rating) * s.rest));
+    w.entwicklung.push({
+      saison: w.saison, spieler: s.id, name: s.name, team: w.teams[s.team]?.id ?? "", klasse: s.klasse,
+      ratingVor: runde2(ratingVor), ratingNach: runde2(s.rating), netto: runde1(netto), mwVor, mwNach: s.mw, mvs: runde1(s.mvs), laufzeit: s.laufzeit,
+    });
   });
 }
 
@@ -795,6 +1229,18 @@ export type Kennzahlen = {
   vkZuMw: number | null;
   angebote: Record<"start" | "mitte" | "ende", { n: number; gut: number; schlecht: number; vkZuMw: number | null }>;
   topfAbweichung: number;
+  /** Kader am Saisonende vor den Vertragsenden: Mittel, kleinster, groesster, Teams ausserhalb 13 bis 15. */
+  kaderMittel: number;
+  kaderMin: number;
+  kaderMax: number;
+  teamsKaderAusserhalb13bis15: number;
+  handgeldSumme: number;
+  abloesefreiKaeufe: number;
+  verlaengerungenFrueh: number;
+  /** Abloesen zwischen Teams (Konzept 8c, Zielband): Zahl, Ø Abloese durch Marktwert, Ø Abloese durch Richtpreis, Anteil im Mittelfeld (Stufen 3 bis 6) zwischen 0,6 und 1,5 mal MW, Anzahl ueber 2,0 mal MW ausserhalb der Stufen 7 bis 9. */
+  /** Entwicklung (nur Spieler im Kader): Ø Netto, Streuung, 90. Perzentil, Spitze, Zahl ueber +15 und unter -15, Ø Rating-Aenderung. */
+  entwicklung: { n: number; nettoMittel: number; nettoSd: number; p90: number; max: number; min: number; ueber15: number; unter15: number; top10Mittel: number };
+  abloesen: { n: number; zuMw: number | null; zuRichtpreis: number | null; mittelfeldImBand: number | null; ueber2AusserhalbSpitze: number; mitBieterstreit: number };
 };
 
 function gini(werte: number[]): number {
@@ -803,6 +1249,33 @@ function gini(werte: number[]): number {
   const s = v.reduce((a, b) => a + b, 0);
   if (!(s > 0)) return 0;
   return v.reduce((a, x, i) => a + (2 * (i + 1) - n - 1) * x, 0) / (n * s);
+}
+
+function entwicklungKennzahlen(l: EntwicklungZeile[]): Kennzahlen["entwicklung"] {
+  if (!l.length) return { n: 0, nettoMittel: 0, nettoSd: 0, p90: 0, max: 0, min: 0, ueber15: 0, unter15: 0, top10Mittel: 0 };
+  const v = l.map((x) => x.netto).sort((a, b) => a - b);
+  const m = v.reduce((a, b) => a + b, 0) / v.length;
+  const sd = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length);
+  return {
+    n: v.length, nettoMittel: runde2(m), nettoSd: runde2(sd), p90: v[Math.floor(v.length * 0.9)]!, max: v[v.length - 1]!, min: v[0]!,
+    ueber15: v.filter((x) => x > 15).length, unter15: v.filter((x) => x < -15).length, top10Mittel: runde2(v.slice(-10).reduce((a, b) => a + b, 0) / 10),
+  };
+}
+
+function abloeseKennzahlen(tr: TransferZeile[]): Kennzahlen["abloesen"] {
+  const l = tr.filter((x) => x.art === "verkauf" && x.gegenpartei != null && x.richtpreis != null);
+  if (!l.length) return { n: 0, zuMw: null, zuRichtpreis: null, mittelfeldImBand: null, ueber2AusserhalbSpitze: 0, mitBieterstreit: 0 };
+  const mw = l.reduce((a, x) => a + x.mw, 0);
+  const rp = l.reduce((a, x) => a + (x.richtpreis ?? 0), 0);
+  const mitte = l.filter((x) => x.stufe >= 3 && x.stufe <= 6);
+  return {
+    n: l.length,
+    zuMw: runde2(l.reduce((a, x) => a + x.preis, 0) / mw),
+    zuRichtpreis: rp > 0 ? runde2(l.reduce((a, x) => a + x.preis, 0) / rp) : null,
+    mittelfeldImBand: mitte.length ? runde2(mitte.filter((x) => x.preis / x.mw >= 0.6 && x.preis / x.mw <= 1.5).length / mitte.length) : null,
+    ueber2AusserhalbSpitze: l.filter((x) => x.preis / x.mw > 2 && x.stufe < 7).length,
+    mitBieterstreit: l.filter((x) => (x.bieter ?? 0) >= 2).length,
+  };
 }
 
 export function kennzahlen(w: Welt): Kennzahlen[] {
@@ -849,6 +1322,15 @@ export function kennzahlen(w: Welt): Kennzahlen[] {
       vkZuMw: mwSumme > 0 ? runde2(verk.reduce((a, x) => a + x.preis, 0) / mwSumme) : null,
       angebote: { start: gruppe("start"), mitte: gruppe("mitte"), ende: gruppe("ende") },
       topfAbweichung: probe ? runde2(probe.topf - probe.soll) : 0,
+      kaderMittel: runde2(z.reduce((a, x) => a + x.kaderN, 0) / z.length),
+      kaderMin: Math.min(...z.map((x) => x.kaderN)),
+      kaderMax: Math.max(...z.map((x) => x.kaderN)),
+      teamsKaderAusserhalb13bis15: z.filter((x) => x.kaderN < 13 || x.kaderN > 15).length,
+      handgeldSumme: runde1(z.reduce((a, x) => a + x.handgeld, 0)),
+      abloesefreiKaeufe: tr.filter((x) => x.art === "ablösefrei-kauf").length,
+      verlaengerungenFrueh: tr.filter((x) => x.art === "verlaengerung-frueh").length,
+      abloesen: abloeseKennzahlen(tr),
+      entwicklung: entwicklungKennzahlen(w.entwicklung.filter((x) => x.saison === saison)),
     });
     vorher = ligaV;
   }
