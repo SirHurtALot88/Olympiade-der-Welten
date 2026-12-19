@@ -1,3 +1,4 @@
+import { gelisteteMarktSpieler } from "@/lib/market/transferliste-markt";
 import { vertragsPlanAktiv, vertragswertAnzeige, vertragswertKaufKontext } from "@/lib/contracts/vertragswert-spielstand";
 import { raeumeAusruestungAuf } from "@/lib/ausruestung/ausruestung-ausruesten";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
@@ -2495,6 +2496,23 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
 
   if (!baseItems) {
     throw new Error("Transfermarkt free-agent base cache miss.");
+  }
+
+  // TRANSFERLISTE (TL1, 19.12., Stempel `transferlisteRegel`): die gelisteten Spieler FREMDER Teams stehen als zusaetzliche Zeilen in der Marktsuche,
+  // mit Schnaeppchen-Zahl. Nur in der kompakten Liste mit Team, nie in den KI-Vorschauen (die Basis-Zeilen im Cache bleiben unberuehrt).
+  if (input.mitTransferliste === true && compactListMode && !aiPreviewMode && selectedTeam) {
+    const gelistet = gelisteteMarktSpieler(gameState, selectedTeam.teamId);
+    if (gelistet.length > 0) {
+      const potenzialNachSpieler = new Map((gameState.playerPotential ?? []).map((entry) => [entry.playerId, entry] as const));
+      baseItems = [
+        ...baseItems,
+        ...gelistet.map(({ player, info }) => ({
+          ...buildCompactFreeAgentItem({ gameState, player, playerPotentialById: potenzialNachSpieler }),
+          marketValue: info.marktwert,
+          transferliste: info,
+        })),
+      ];
+    }
   }
 
   const useFullPool = input.fullPool === true;
