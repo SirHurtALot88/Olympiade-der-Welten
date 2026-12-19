@@ -121,6 +121,22 @@ export type ModellParameter = {
   listeUnterMin: number;
   /** Wie Abgabedruck und Vertragsfaktor zusammenwirken: `mult` = beide Abschläge multipliziert (Wortlaut des Konzepts, Restvertrag 20 Spieltage 0,55 mal Abschlag bis 0,50), `tief` = nur der tiefere der beiden zählt. Nur `8c`. */
   abgabeStapel: "mult" | "tief";
+  /** W1b (19.12.): Normierung der Ablöse-Höhe (Konzept 8a). `alt` = Vertragsfaktor und Abgabedruck wie W1 (0 / 0,35 / 0,55 / 0,85 / 1,00 bei 0 / 10 / 20 / 40 / 60 Spieltagen Rest, Abgabedruck aus allen Gründen). `norm` = kein starrer Laufzeit-Abschlag: ab einer Saison Rest (20 Spieltage) gilt 1,0, darunter fällt der Faktor über `vertragHalb` (bei 10 Spieltagen) auf 0 (bei 0); der Abgabedruck gilt nur für Überzählige. Nur `8c`. */
+  ablNorm: "alt" | "norm";
+  /** Vertragsfaktor bei 10 Spieltagen Rest (ein halbes Jahr), nur `ablNorm=norm`. */
+  vertragHalb: number;
+  /** Faktor auf den ganzen Richtpreis (Kalibrierung: Ø Ablöse etwa 0,97 × MW), nur `ablNorm=norm`. */
+  richtNorm: number;
+  /** Abgabedruck im Preis nur für Überzählige (Standard unter `ablNorm=norm`); `false` = Abgabedruck aus allen Gründen wie W1. */
+  druckNurUeberzaehlige: boolean;
+  /** Faktor auf den Nutzen N der Käufer (Zahlungsbereitschaft), damit Preisniveau und Zahlungsbereitschaft gemeinsam geeicht werden: hebt man nur den Richtpreis, bricht der Handel ein (ZB liegt dann darunter). Nur `ablNorm=norm`. */
+  nutzenNorm: number;
+  /** Stärke des Bracket-Faktors in der Ablöse: 1 = unverändert (0,65 bis 1,65), 0,5 = halbe Abweichung von 1, 0 = ohne. Nur `ablNorm=norm`. Grund: Wer verkauft wird, steht meist unten in seiner Stufe (Ø Bracket der Verkäufe 0,72 statt 0,96 der Liga). */
+  bracketStaerke: number;
+  /** Grundabschlag für gelistete Spieler ohne Abgabedruck (Konzept 8b: bis −10 %, hier 0,95). Nur `ablNorm=norm`. */
+  listeBasis: number;
+  /** Stärke des Wechselwunsch-Abschlags (Konzept 8: 0,75). Nur `ablNorm=norm`; 1 = Wechselwunsch wirkt gar nicht. */
+  wunschFaktor: number;
   /** Zahl der Gebotsrunden je Fenster (Konzept 8c: wer leer ausgeht, bietet nach; 5 = Empfehlung W1). Nur `8c`. */
   marktRunden: number;
   /** Anteil des erwarteten Erlöses der eigenen gelisteten Spieler, der schon im selben Fenster als Kaufbudget zählt (Tausch: erst abgeben, dann holen). 0 = aus. Nur `8c`. */
@@ -181,6 +197,14 @@ export const STANDARD: ModellParameter = {
   tauschBudget: 0.6,
   marktRunden: 5,
   abgabeStapel: "mult",
+  ablNorm: "alt",
+  vertragHalb: 0.65,
+  richtNorm: 1,
+  wunschFaktor: 0.75,
+  druckNurUeberzaehlige: true,
+  nutzenNorm: 1,
+  bracketStaerke: 1,
+  listeBasis: 0.95,
   listeUnterMin: 2,
 };
 
@@ -316,6 +340,11 @@ export type TransferZeile = {
   nachfrage?: number;
   handgeld?: number;
   restSpieltage?: number;
+  /** W1b: Verfügbarkeit (gelistet / aufpreis), Abgabedruck A und Bracket-Faktor des Verkäufers für die Zerlegung der Ablöse-Höhe. */
+  verf?: string;
+  druck?: number;
+  bracket?: number;
+  wunsch?: boolean;
 };
 
 export type TeamSaison = {
@@ -697,7 +726,9 @@ function restSpieltage(s: Spieler, fenster: "start" | "mitte" | "ende"): number 
 }
 
 /** Vertragsfaktor des Richtpreises: 0 / 10 / 20 / 40 / 60 Spieltage Rest gleich 0 / 0,35 / 0,55 / 0,85 / 1,00, dazwischen gleichmaessig. */
-export function vertragsFaktor(rest: number): number {
+export function vertragsFaktor(rest: number, norm?: { halb: number }): number {
+  // W1b: kein starrer Laufzeit-Abschlag, erst unter einer Saison Rest wirkt der Vertrag (0 bei 0, `halb` bei 10, 1,0 ab 20 Spieltagen)
+  if (norm) return rest >= 20 ? 1 : rest <= 0 ? 0 : rest <= 10 ? (rest / 10) * norm.halb : norm.halb + ((rest - 10) / 10) * (1 - norm.halb);
   const p: Array<[number, number]> = [[0, 0], [10, 0.35], [20, 0.55], [40, 0.85], [60, 1]];
   if (rest >= 60) return 1;
   for (let i = 1; i < p.length; i += 1) {
@@ -864,7 +895,7 @@ function auslandVerkauf(w: Welt, fenster: "start" | "mitte", faktoren: Map<Spiel
       const rest = restSpieltage(s, fenster);
       const f = faktoren.get(s);
       const kontinentFaktor = w.zufall.next() < 0.5 ? p.auslandStark : p.auslandSchwach;
-      const preis = runde2(richtpreisOhneNachfrage(w, s, f, rest, "gelistet", 0) * kontinentFaktor);
+      const preis = runde2(richtpreisOhneNachfrage(w, s, f, rest, "gelistet", 0, 0, true) * kontinentFaktor); // W1b: das Ausland zahlt nach der W1-Formel weiter (Geldfluss in allen Szenarien gleich, die Normierung gilt zwischen den Teams)
       buche(t, "verkauf", preis);
       w.transfers.push({
         saison: w.saison, fenster, team: t.id, art: "verkauf-ausland", spieler: s.id, stufe: f?.stufe ?? getTransfermarktBracket(s.mw), rangInStufe: f?.rang ?? null,
@@ -965,15 +996,17 @@ function stufenDeckel(stufe: number): number {
   return stufe >= 7 ? 2.5 : stufe >= 3 ? 1.8 : 1.5;
 }
 
-function richtpreisOhneNachfrage(w: Welt, s: Spieler, f: Faktorzeile | undefined, rest: number, verf: Angebot["verfuegbar"], bedeutung: number, druck = 0): number {
-  const bracket = f?.faktor ?? 1;
-  const vertrag = vertragsFaktor(rest);
-  const wunsch = s.wechselwunsch ? 0.75 : 1;
+function richtpreisOhneNachfrage(w: Welt, s: Spieler, f: Faktorzeile | undefined, rest: number, verf: Angebot["verfuegbar"], bedeutung: number, druck = 0, ausland = false): number {
+  const nm = !ausland && w.parameter.kaeufer === "8c" && w.parameter.ablNorm === "norm";
+  const nm0 = nm;
+  const bracket = nm ? 1 + w.parameter.bracketStaerke * ((f?.faktor ?? 1) - 1) : (f?.faktor ?? 1);
+  const vertrag = vertragsFaktor(rest, nm ? { halb: w.parameter.vertragHalb } : undefined);
+  const wunsch = s.wechselwunsch ? (nm ? w.parameter.wunschFaktor : 0.75) : 1;
   // Abgabedruck (Konzept 8c, 1a): Abschlag −10 % − 40 % × A, nur fuer gelistete Spieler; der Boden faellt auf 0,25 × MW
-  const abschlag = druck > 0 && verf === "gelistet" ? 0.9 - 0.4 * druck * w.parameter.abgabeDruck : 0.95;
+  const abschlag = druck > 0 && verf === "gelistet" ? 0.9 - 0.4 * druck * w.parameter.abgabeDruck : (nm0 ? w.parameter.listeBasis : 0.95);
   const verfuegbar = verf === "gelistet" ? abschlag : verf === "aufpreis" ? 1.2 + 0.2 * bedeutung : 1;
   const tief = w.parameter.kaeufer === "8c" && w.parameter.abgabeStapel === "tief" && verf === "gelistet" && druck > 0;
-  let p = s.mw * bracket * wunsch * (tief ? Math.min(vertrag, verfuegbar) : vertrag * verfuegbar);
+  let p = s.mw * bracket * wunsch * (tief ? Math.min(vertrag, verfuegbar) : vertrag * verfuegbar) * (nm ? w.parameter.richtNorm : 1);
   const lang = rest >= 2 * SPIELTAGE;
   const untergrenze = druck > 0 && verf === "gelistet" && w.parameter.abgabeDruck > 0 ? 0.25 * s.mw : lang ? 0.5 * s.mw : 0.1 * s.mw;
   p = Math.max(p, untergrenze);
@@ -996,7 +1029,7 @@ function nutzenFuer(w: Welt, t: Team, s: Spieler, r8: number, r6 = r8, n = 0, mi
   }
   const fit = 0.94 + 0.12 * Math.max(0, FIT_ZEILE(t, s));
   const ehr = 0.92 + 0.02 * t.ehrgeiz;
-  return s.mw * bedarf * fit * ehr;
+  return s.mw * bedarf * fit * ehr * (w.parameter.kaeufer === "8c" && w.parameter.ablNorm === "norm" ? w.parameter.nutzenNorm : 1);
 }
 
 function zaehleTrichter(w: Welt, schluessel: string, menge = 1) {
@@ -1030,6 +1063,11 @@ function abgabeDruckVon(w: Welt, t: Team, k: Spieler[], g: { min: number; max: n
   });
 }
 
+/** W1b (`ablNorm=norm`): Abgabedruck für den Preis nur für Überzählige (Konzept 8c, 1a, Chris 19.12.): ab dem Wunschkader (`opt`) steigend, über dem Maximum voll. Alle anderen Gründe (letztes Vertragsjahr, Wechselwunsch, knappe Kasse) lassen den Spieler auf die Liste, drücken aber den Preis nicht. */
+function abgabeDruckUeberzaehlig(k: Spieler[], g: { min: number; max: number; opt: number }): number[] {
+  return k.map((_, i) => (i >= 6 && i >= g.opt && k.length > g.opt ? (i >= g.max ? 1 : Math.min(1, 0.4 + 0.3 * (i - g.opt + 1))) : 0));
+}
+
 function nachfrageFaktor(w: Welt, bieter: number): number {
   const roh = bieter <= 0 ? 0.9 : Math.min(1.4, 0.9 + 0.1 * bieter);
   return roh * w.parameter.nachfrageNorm;
@@ -1049,6 +1087,7 @@ function marktGebote(w: Welt, fenster: "start" | "mitte", faktoren: Map<Spieler,
     if (k8) {
       // Transferliste (Konzept 8b): hoechstens `listeMax` Spieler, nach Abgabedruck; Vertrags-Gelistete zaehlen mit; KI listet ab A ueber 0,5
       const druck = abgabeDruckVon(w, t, k, g, fenster);
+      const druckPreis = p.ablNorm === "norm" && p.druckNurUeberzaehlige ? abgabeDruckUeberzaehlig(k, g) : druck;
       const kandidatenListe = k.map((s, i) => ({ s, i, a: druck[i]! })).filter((x) => x.s.gelistet || x.a > 0.5).sort((x, y) => y.a - x.a || y.s.lohn - x.s.lohn);
       const gelistet = new Set(kandidatenListe.slice(0, p.listeMax).map((x) => x.s));
       zaehleTrichter(w, "gelistet", gelistet.size);
@@ -1057,7 +1096,7 @@ function marktGebote(w: Welt, fenster: "start" | "mitte", faktoren: Map<Spieler,
         const f = faktoren.get(s);
         if (gelistet.has(s)) {
           s.gelistet = true;
-          const a = druck[i]!;
+          const a = druckPreis[i]!;
           const normal = richtpreisOhneNachfrage(w, s, f, rest, "gelistet", 0, 0);
           angebote.push({ s, von: t.idx, richt0: richtpreisOhneNachfrage(w, s, f, rest, "gelistet", 0, a), verfuegbar: "gelistet", faktor: f, rest, druck: a, richtNormal: normal });
           return;
@@ -1212,6 +1251,7 @@ function marktGebote(w: Welt, fenster: "start" | "mitte", faktoren: Map<Spieler,
           w.transfers.push({
             saison: w.saison, fenster, team: v.id, art: "verkauf", spieler: s.id, stufe: f?.stufe ?? getTransfermarktBracket(s.mw), rangInStufe: f?.rang ?? null, poolGroesse: f?.pool ?? 0,
             mw: s.mw, faktor: runde2(preis / s.mw), preis, angebot: angebotsGruppe(preis / s.mw), gegenpartei: t.id, richtpreis: runde2(richt), bieter, nachfrage: runde2(nachfrage), restSpieltage: a.rest,
+            verf: a.verfuegbar, druck: a.druck ?? 0, bracket: a.faktor?.faktor ?? 1, wunsch: s.wechselwunsch,
           });
           w.transfers.push({
             saison: w.saison, fenster, team: t.id, art: "kauf", spieler: s.id, stufe: f?.stufe ?? getTransfermarktBracket(s.mw), rangInStufe: null, poolGroesse: 0,

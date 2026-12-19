@@ -258,3 +258,38 @@ describe("W1: Käufer-Bewertung und Verfügbarkeit (Konzept 8b/8c, Szenario)", (
     expect(zwischen(lauf3({ kaeufer: "8c", saisons: 2 }))).toEqual(zwischen(lauf3({ kaeufer: "8c", saisons: 2 })));
   });
 });
+
+describe("W1b: Ablöse-Höhe normieren (ablNorm, Konzept 8a)", () => {
+  const roh4 = ladeRohdaten();
+  const Z7b = { ...NEU, hebelTopf: 1.12, rueckfederung: 0.5, rueckModus: "sofort", auslandChance: 0.25, kaeufer: "8c" } as const;
+  const lauf4 = (extra: Partial<typeof STANDARD>) => fuehreLaufAus({ ...STANDARD, saisons: 3, seed: 6, ...Z7b, ...extra }, roh4);
+  const zuMw = (w: ReturnType<typeof lauf4>) => {
+    const l = w.transfers.filter((t) => t.art === "verkauf" && t.gegenpartei != null && t.richtpreis != null);
+    return { n: l.length, q: l.reduce((a, t) => a + t.preis, 0) / Math.max(1, l.reduce((a, t) => a + t.mw, 0)) };
+  };
+
+  it("Vertragsfaktor norm: kein Abschlag ab 20 Spieltagen Rest, darunter fällt er über `halb` auf 0", () => {
+    const n = { halb: 0.65 };
+    expect(vertragsFaktor(60, n)).toBe(1);
+    expect(vertragsFaktor(20, n)).toBe(1);
+    expect(vertragsFaktor(10, n)).toBeCloseTo(0.65, 5);
+    expect(vertragsFaktor(15, n)).toBeCloseTo(0.825, 5);
+    expect(vertragsFaktor(5, n)).toBeCloseTo(0.325, 5);
+    expect(vertragsFaktor(0, n)).toBe(0);
+  });
+
+  it("Standard bleibt wie W1 (ablNorm alt), die Normierung hebt die Ablöse ÷ Marktwert deutlich", () => {
+    expect(STANDARD.ablNorm).toBe("alt");
+    const alt = zuMw(lauf4({}));
+    const norm = zuMw(lauf4({ ablNorm: "norm", bracketStaerke: 0.5, listeBasis: 1 }));
+    expect(alt.n).toBeGreaterThan(10);
+    expect(norm.n).toBeGreaterThan(10);
+    expect(norm.q).toBeGreaterThan(alt.q + 0.1);
+  });
+
+  it("Ohne Normierung bleibt der Lauf byte-gleich zu einem Lauf mit den neuen Schaltern auf Neutralwerten", () => {
+    const a = zuMw(lauf4({}));
+    const b = zuMw(lauf4({ richtNorm: 2, nutzenNorm: 2, bracketStaerke: 0, vertragHalb: 0.1 }));
+    expect(b).toEqual(a);
+  });
+});
