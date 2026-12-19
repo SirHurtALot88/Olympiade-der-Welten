@@ -46,6 +46,7 @@
 .oly-vst .marke{display:inline-flex;align-items:center;gap:calc(.4*var(--u));height:calc(1.9*var(--u));padding:0 calc(.7*var(--u));border-radius:calc(1*var(--u));border:1px solid var(--linie-2);background:var(--glas);font-size:calc(.88*var(--u));color:var(--creme);white-space:nowrap}
 .oly-vst .marke.gold{border-color:var(--gold);color:var(--gold);background:rgba(240,195,90,.1);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .oly-vst .marke.zu{color:var(--leise)}
+.oly-vst .marke.warn{border-color:var(--gold);color:var(--gold);background:rgba(240,195,90,.1);font-weight:700;cursor:help}
 
 /* TAFEL: eine Zeile = ein Slot */
 .oly-vst .tafel{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(.5*var(--u));padding:0 calc(1.2*var(--u));min-height:0}

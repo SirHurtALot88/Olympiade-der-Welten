@@ -14,6 +14,7 @@ import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import type { ArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
 import type { ArenaWertAufschluesselung } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 import { baueVorstellungsTafel, kulisseFuerVorstellung } from "@/lib/foundation/battle-arena/arena-vorstellung-tafel";
+import { kaufphasenAnsage } from "@/lib/foundation/discipline-stage/kaufphasen-warnung";
 import type {
   VorstellungFeldplan,
   VorstellungGegnerAufschluesselung,
@@ -168,6 +169,11 @@ function Teamkarte({ team, disziplinName }: { team: VorraumTeam; disziplinName: 
     </article>
   );
 }
+
+/** Vorgemerkter Start („Zur Arena“ während des Ladens), über Komponentenwechsel hinweg; `null` = nichts vorgemerkt. */
+const vormerkStand: { schluessel: string | null; bis: number } = { schluessel: null, bis: 0 };
+/** Ein Merker gilt höchstens so lange (ms), damit ein altes Vormerken beim späteren Zurückkommen nicht von allein startet. */
+const VORMERK_DAUER_MS = 90_000;
 
 export function ArenaLadebild({
   disziplinName,
@@ -864,6 +870,7 @@ export function ArenaVorstellung({
   bereit = true,
   ladeAnteil = null,
   ladeText = null,
+  warnung = null,
 }: {
   disziplinName: string;
   disziplinNr: number;
@@ -886,6 +893,11 @@ export function ArenaVorstellung({
   ladeAnteil?: number | null;
   /** Kurzer Ladehinweis im Knopf, z. B. „Arena wird aufgebaut“. */
   ladeText?: string | null;
+  /**
+   * Ansage vor einer unumkehrbaren Handlung (z. B. „Dieser Spieltag schließt die Kaufphase“). Steht als Marke im Kopf der
+   * Aufstellung statt auf einer eigenen Zwischenseite (19.12., Chris: der Zwischenschirm ist überflüssig).
+   */
+  warnung?: { kurz: string; lang: string } | null;
 }) {
   const art = tafel.art;
   const [gewaehlt, setGewaehlt] = useState<number | null>(null);
@@ -893,6 +905,22 @@ export function ArenaVorstellung({
   // Auf Knoepfen und Zeilen loest Enter deren eigene Aktion aus; Wiederholung durch gehaltene Taste zaehlt nicht.
   const startRef = useRef({ bereit, onStart, gewaehlt });
   startRef.current = { bereit, onStart, gewaehlt };
+  // KEIN TOTER KLICK WÄHREND DES LADENS (19.12., Chris: „musste teilweise zweimal auf den Arena-Button drücken“): ein Klick (oder
+  // Enter) auf „Zur Arena“, solange die Arena noch lädt, wird vorgemerkt und startet sofort, wenn sie bereit ist.
+  // Der Merker überlebt den Wechsel von der Vorlauf-Aufstellung zur Aufstellung des Hosts (neue Komponente, gleiche Paarung).
+  const vormerkSchluessel = `${tafel.disciplineId}|${tafel.teams.map((team) => team.teamId).join(",")}`;
+  const [vorgemerkt, setVorgemerktZustand] = useState(() => vormerkStand.schluessel === vormerkSchluessel && Date.now() < vormerkStand.bis);
+  const setVorgemerkt = (wert: boolean) => {
+    vormerkStand.schluessel = wert ? vormerkSchluessel : null;
+    vormerkStand.bis = wert ? Date.now() + VORMERK_DAUER_MS : 0;
+    setVorgemerktZustand(wert);
+  };
+  useEffect(() => {
+    if (!bereit || !vorgemerkt) return;
+    vormerkStand.schluessel = null;
+    setVorgemerktZustand(false);
+    startRef.current.onStart();
+  }, [bereit, vorgemerkt]);
   useEffect(() => {
     const beiTaste = (event: KeyboardEvent) => {
       if (event.repeat) return;
@@ -905,9 +933,12 @@ export function ArenaVorstellung({
         }
       } else if (event.key === "Enter") {
         if (ziel?.closest("button, a, input, textarea, select, [role='button']")) return;
-        if (!startRef.current.bereit) return;
         event.preventDefault();
         event.stopPropagation();
+        if (!startRef.current.bereit) {
+          setVorgemerkt(true);
+          return;
+        }
         startRef.current.onStart();
       }
     };
@@ -1002,6 +1033,11 @@ export function ArenaVorstellung({
                 Taktiken gesperrt
               </span>
             ) : null}
+            {warnung ? (
+              <span className="marke warn" data-testid="arena-vorstellung-kaufwarnung" title={warnung.lang}>
+                {warnung.kurz}
+              </span>
+            ) : null}
           </div>
         </div>
         {art === "pod" ? (
@@ -1076,8 +1112,8 @@ export function ArenaVorstellung({
             className={`btn haupt${bereit ? "" : " laedt"}`}
             data-testid="arena-vorstellung-start"
             data-bereit={bereit ? "1" : "0"}
-            onClick={onStart}
-            disabled={!bereit}
+            onClick={() => (bereit ? onStart() : setVorgemerkt(true))}
+            aria-busy={!bereit}
             title={bereit ? "Enter" : (ladeText ?? "Die Arena wird im Hintergrund aufgebaut")}
           >
             {bereit ? (
@@ -1096,7 +1132,7 @@ export function ArenaVorstellung({
                   style={{ ["--anteil" as string]: `${Math.round(Math.min(1, Math.max(0.04, ladeAnteil ?? 0.04)) * 100)}%` }}
                   aria-hidden
                 />
-                <span className="lt">Arena lädt{ladeText ? ` · ${ladeText}` : ""}</span>
+                <span className="lt">{vorgemerkt ? "Startet, sobald die Arena geladen ist" : `Arena lädt${ladeText ? ` · ${ladeText}` : ""}`}</span>
               </>
             )}
           </button>
@@ -1196,5 +1232,6 @@ export function ArenaVorstellungAusSpielstand({
     [gameState, teamSchluessel, ownTeamId, disciplineId, matchdayId, art, attributeSheets, verletzungsstand, mutatoren],
   );
   const kulisse = kulisseFuerVorstellung(disciplineId, kulisseVarianteId);
-  return <ArenaVorstellung {...rest} tafel={tafel} kulisse={kulisse} listenGesperrt={tafel.listenGesperrt} />;
+  const kaufWarnung = useMemo(() => kaufphasenAnsage(gameState), [gameState]);
+  return <ArenaVorstellung {...rest} tafel={tafel} kulisse={kulisse} listenGesperrt={tafel.listenGesperrt} warnung={kaufWarnung} />;
 }
