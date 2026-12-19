@@ -40,13 +40,15 @@
 
 /* Fundliste (Mitte) */
 .sau-tab { padding: 0.4em 0.6em 0.7em; gap: 0.3em; }
-.sau-z { display: grid; grid-template-columns: minmax(11em, 4fr) 3em 4.4em repeat(4, 2.3em) 5.4em 3.3em minmax(5.5em, 1.3fr) 5.9em 4.4em 3.8em 1em; gap: 0.4em; align-items: center; padding: 0 0.6em; min-height: 3.6em; border: 1px solid transparent; border-radius: 0.45em; background: var(--bc-flaeche-2); font-weight: 600; font-size: 1.02em; text-align: right; cursor: pointer; font-variant-numeric: tabular-nums; flex: none; }
+.sau-z { display: grid; grid-template-columns: minmax(9.5em, 4fr) 4em 3.8em repeat(4, 2.5em) 3.4em 4.8em 3.6em minmax(4.5em, 1.3fr) 5.2em 3.8em 3.2em 1em; gap: 0.4em; align-items: center; padding: 0 0.6em; min-height: 3.6em; border: 1px solid transparent; border-radius: 0.45em; background: var(--bc-flaeche-2); font-weight: 600; font-size: 1.02em; text-align: right; cursor: pointer; font-variant-numeric: tabular-nums; flex: none; }
 .sau-z > span:first-child { text-align: left; }
 .sau-z:hover { background: var(--bc-flaeche-3); }
 .sau-z.an { border-color: var(--bc-gold); background: linear-gradient(180deg, rgba(240, 195, 90, 0.14), rgba(18, 24, 36, 0.95)); }
 .sau-z.knapp { background: rgba(18, 24, 36, 0.5); color: var(--bc-leise); min-height: 3em; }
-.sau-z.kopf { min-height: 2em; background: none; cursor: default; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bc-stumm); font-size: 0.72em; border: 0; }
-.sau-z.kopf button { color: inherit; letter-spacing: inherit; text-transform: inherit; font-weight: inherit; text-align: right; white-space: nowrap; }
+.sau-z.kopf { min-height: 2.4em; background: none; cursor: default; border: 0; color: var(--bc-stumm); }
+.sau-z.kopf button { font-size: 0.72em; line-height: 1.15; letter-spacing: 0.1em; text-transform: uppercase; }
+.sau-z.kopf button.zwei { white-space: normal; }
+.sau-z.kopf button { color: inherit; font-weight: 700; text-align: right; white-space: nowrap; }
 .sau-z.kopf button.l { text-align: left; }
 .sau-z.kopf button:hover { color: var(--bc-creme); }
 .sau-z.kopf button.is-an { color: var(--bc-gold); }
@@ -140,3 +142,8 @@
 .sau-schnell > small { color: var(--bc-leise); font-size: 0.86em; }
 .sau-schnell .sau-w { flex: 1 1 0; justify-content: center; }
 .sau-schnell .sau-w:disabled { opacity: 0.45; cursor: default; }
+
+/* Achsen-Kästchen im App-Farbschema (Stufenfarbe wie im Transfermarkt: .sf-blau bis .sf-rot, Rahmen über .sf-kante) */
+.sau-ak { display: flex; justify-content: center; }
+.sau-kasten { display: inline-block; min-width: 2.1em; padding: 0.12em 0.2em; text-align: center; border: 1px solid var(--bc-linie-2); border-radius: 0.3em; background: rgba(255, 255, 255, 0.04); font-weight: 700; }
+.sau-heute { color: #fff; }
