@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 
+import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import {
   getContractShapeTeamContext,
@@ -1085,6 +1086,8 @@ function buildNegotiationPreviewForRoster(input: {
   return buildContractNegotiationPreview({
     // LAUFZEIT-FORDERUNG (28.11.): dasselbe Fenster fuer Mensch und KI (`laufzeitFensterFuer`), `null` ohne Stempel.
     laufzeitFenster: laufzeitFensterFuer(gameState, input.player, { profil: teamStrategyProfile, rosterEntry: input.rosterEntry }),
+    // GEHALTSKURVE (L1): eine Verlaengerung ist ein neuer Vertrag und fragt dieselbe Rechenstelle; 1 solange der Stempel alt ist.
+    gehaltskurveFaktor: gehaltskurveFaktorFuer(gameState, input.player),
     saveId: input.save.saveId,
     seasonId: gameState.season.id,
     teamId: input.rosterEntry.teamId,
@@ -1189,7 +1192,7 @@ function buildPreviewRow(input: {
       spieler: vertragswertKontext.spieler,
       gehaltFuer: angebotsGehaltFuer({
         player,
-        basisGehalt: Math.max(0, player.salaryDemand ?? player.displaySalary ?? entry.salary ?? 0),
+        basisGehalt: Math.max(0, player.salaryDemand ?? player.displaySalary ?? entry.salary ?? 0) * gehaltskurveFaktorFuer(save.gameState, player),
         profil: teamStrategyProfile,
         laufzeitFenster,
       }),

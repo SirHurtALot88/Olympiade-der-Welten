@@ -7,6 +7,7 @@
  * EINE RECHENSTELLE: KI-Kauf, KI-Verlaengerung, Verkaufsplaner, Vertragsaufloesung und die Verhandlungsansicht des Menschen lesen
  * diese Funktionen (gezeigt = gebucht). Regel-Stempel `seasonState.wirtschaftsRegeln.vertragsPlan` (`vertragsPlanAktiv`).
  */
+import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
 import type { ContractShape, GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { computeDisciplineNeeds, deriveNeedAxisWeights } from "@/lib/ai/organic-squad/discipline-need";
 import { computePlayerQuality } from "@/lib/ai/organic-squad/quality";
@@ -350,7 +351,9 @@ export function laufenderVertragswert(input: {
   if (plan.length > 0) {
     return { wert: halteWert(vertragswert(kontext.spieler, plan)), kontext, plan, verlaengerung: null };
   }
-  const basis = Math.max(0, input.player.salaryDemand ?? input.player.displaySalary ?? 0) || VERTRAGSWERT.MARKTGEHALT_ANTEIL * kontext.spieler.marktwert;
+  const basis =
+    (Math.max(0, input.player.salaryDemand ?? input.player.displaySalary ?? 0) || VERTRAGSWERT.MARKTGEHALT_ANTEIL * kontext.spieler.marktwert) *
+    gehaltskurveFaktorFuer(input.gameState, input.player);
   const profil = getTeamStrategyProfile(input.gameState, input.teamId);
   const laufzeitFenster = laufzeitFensterFuer(input.gameState, input.player, { profil, rosterEntry: input.rosterEntry, leistungsFaktor: input.leistungsFaktor });
   const erlaubt = [1, 2, 3, 4, 5].filter((l) => l <= maxLaufzeit);

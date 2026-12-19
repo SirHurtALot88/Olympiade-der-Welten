@@ -298,17 +298,17 @@ services:
       OLY_BUDGET_HEBEL: ${OLY_BUDGET_HEBEL:-}
       # vorstand-verhandlung (lib/resolve/vorstand-verhandlung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten Saisonwechsel, "alt-sofort" = Notbremse.
       OLY_VORSTAND_VERHANDLUNG: ${OLY_VORSTAND_VERHANDLUNG:-}
-      # arena-kern (lib/resolve/arena-kern.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      # arena-kern (lib/resolve/arena-kern.ts): leer/"alt" = heutiges Gehalt, "neu" = Gehaltskurve fuer neue Vertraege (Stars teurer, Ersatz guenstiger), "alt-sofort" = Notbremse.
       OLY_ARENA_KERN: ${OLY_ARENA_KERN:-}
       # bahn-kontakt (lib/resolve/bahn-kontakt.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "aus-sofort" (oder "alt-sofort") = Notbremse sofort, auch in der Anzeige (NEXT_PUBLIC_-Build-Argument unten; Anzeige erst nach neuem Image).
       OLY_BAHN_KONTAKT: ${OLY_BAHN_KONTAKT:-}
-      # drei-punkte (lib/resolve/drei-punkte.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      # drei-punkte (lib/resolve/drei-punkte.ts): leer/"alt" = heutiges Gehalt, "neu" = Gehaltskurve fuer neue Vertraege (Stars teurer, Ersatz guenstiger), "alt-sofort" = Notbremse.
       OLY_DREI_PUNKTE: ${OLY_DREI_PUNKTE:-}
       # liga-format (lib/season/liga-format.ts): Standard 40 = NEUE Spiele starten mit 40 Teams (2 x 20), "alt" = Rueckweg auf 32 Teams. Laufende Spielstaende bleiben unberuehrt (die Teamzahl steht im Spielstand).
       OLY_LIGA_FORMAT: ${OLY_LIGA_FORMAT:-40}
-      # saison-zuwachs-deckel (lib/resolve/saison-zuwachs-deckel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      # saison-zuwachs-deckel (lib/resolve/saison-zuwachs-deckel.ts): leer/"alt" = heutiges Gehalt, "neu" = Gehaltskurve fuer neue Vertraege (Stars teurer, Ersatz guenstiger), "alt-sofort" = Notbremse.
       OLY_SAISON_ZUWACHS_DECKEL: ${OLY_SAISON_ZUWACHS_DECKEL:-}
-      # scout-auftrag-regel (lib/resolve/scout-auftrag-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      # scout-auftrag-regel (lib/resolve/scout-auftrag-regel.ts): leer/"alt" = heutiges Gehalt, "neu" = Gehaltskurve fuer neue Vertraege (Stars teurer, Ersatz guenstiger), "alt-sofort" = Notbremse.
       OLY_SCOUT_AUFTRAEGE: ${OLY_SCOUT_AUFTRAEGE:-}
       # zeitfahren-rundfahrt (lib/resolve/zeitfahren-rundfahrt.ts): leer/"aus" = einzelnes Zeitfahren, "rundfahrt" = drei Etappen fuer neue Saisons, "aus-sofort" = Notbremse. SERVER-STANDARD seit 15.12. (Chris: einschalten): "rundfahrt"; Rueckweg OLY_ZEITFAHREN_RUNDFAHRT=aus in deploy/hetzner/.env.
       OLY_ZEITFAHREN_RUNDFAHRT: ${OLY_ZEITFAHREN_RUNDFAHRT:-rundfahrt}
@@ -320,7 +320,7 @@ services:
       OLY_JURY: ${OLY_JURY:-}
       # persoenlichkeits-regel (lib/resolve/persoenlichkeits-regel.ts, Persoenlichkeitswerte): leer = neu (Fuehrung und Teamgeist zaehlen in der Kapitaenswahl; neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel), "alt" = Rueckweg (Wahl wie bisher).
       OLY_PERSOENLICHKEIT: ${OLY_PERSOENLICHKEIT:-}
-      # formkarten-staerke (lib/resolve/formkarten-staerke.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      # formkarten-staerke (lib/resolve/formkarten-staerke.ts): leer/"alt" = heutiges Gehalt, "neu" = Gehaltskurve fuer neue Vertraege (Stars teurer, Ersatz guenstiger), "alt-sofort" = Notbremse.
       OLY_FORMKARTEN_STAERKE: ${OLY_FORMKARTEN_STAERKE:-}
       # kampf-leicht (lib/resolve/kampf-leicht.ts): leer = alt (Standard bis zur Schlussabnahme); "neu" = Ruestung/Durchdringung/Taumeln/Selbstheilung im TDM, ab Saisonwechsel; "aus-sofort" = Notbremse.
       OLY_KAMPF_LEICHT: ${OLY_KAMPF_LEICHT:-}
@@ -332,13 +332,13 @@ services:
       OLY_TDM_FORMAT: ${OLY_TDM_FORMAT:-neu}
       # vorstand-baufreigabe (lib/resolve/vorstand-baufreigabe.ts): leer = Kassensturz und Bauen in der Saison, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "aus-sofort" = Notbremse.
       OLY_VORSTAND_BAUFREIGABE: ${OLY_VORSTAND_BAUFREIGABE:-}
-      # start-vertrauen (lib/resolve/start-vertrauen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      # start-vertrauen (lib/resolve/start-vertrauen.ts): leer/"alt" = heutiges Gehalt, "neu" = Gehaltskurve fuer neue Vertraege (Stars teurer, Ersatz guenstiger), "alt-sofort" = Notbremse.
       OLY_START_VERTRAUEN: ${OLY_START_VERTRAUEN:-}
       # puste-regel (lib/resolve/puste-regel.ts, Puste-Kern B3 fuer Nicht-Kampf-Disziplinen): leer/"alt" = aus (Standard bis zur Abnahme), "an" = Puste-Kern (neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel). Rueckweg: wieder leer oder "alt".
       OLY_PUSTE: ${OLY_PUSTE:-}
-      # ki-mindestkader (lib/resolve/ki-mindestkader.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      # ki-mindestkader (lib/resolve/ki-mindestkader.ts): leer/"alt" = heutiges Gehalt, "neu" = Gehaltskurve fuer neue Vertraege (Stars teurer, Ersatz guenstiger), "alt-sofort" = Notbremse.
       OLY_KI_MINDESTKADER: ${OLY_KI_MINDESTKADER:-}
-      # ki-kredit-anfrage (lib/resolve/ki-kredit-anfrage.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      # ki-kredit-anfrage (lib/resolve/ki-kredit-anfrage.ts): leer/"alt" = heutiges Gehalt, "neu" = Gehaltskurve fuer neue Vertraege (Stars teurer, Ersatz guenstiger), "alt-sofort" = Notbremse.
       OLY_KI_KREDIT_ANFRAGE: ${OLY_KI_KREDIT_ANFRAGE:-}
       # showcase-regel (lib/resolve/showcase-regel.ts, Doppelbuehne S2): im Code ist leer = neue Regel (zwei Acts gleichzeitig, Publikum-Gunst, Ensemble), auf dem SERVER steht der Standard bis zur Freischaltung nach Chris' Messung (rho, Pp, Dauer) auf "alt" (die alte Talentshow, Acts nacheinander; wie OLY_TDM_FORMAT/OLY_FECHTEN_PLANKE). Freischalten: OLY_SHOWCASE=neu in deploy/hetzner/.env. Wirkt fuer neue Spiele ab Saison 1 und fuer laufende ab dem naechsten Saisonwechsel; Notbremse "alt-sofort"/"aus-sofort".
       OLY_SHOWCASE: ${OLY_SHOWCASE:-alt}
@@ -358,18 +358,20 @@ services:
       # Team-Auswahl: leer/"alle" = alle KI-Teams fragen Claude, "schwach" = nur Teams mit schwacher Code-Passung unter der Schwelle (Standard 70 Prozent).
       OLY_KI_DRAFT_CLAUDE_TEAMS: ${OLY_KI_DRAFT_CLAUDE_TEAMS:-}
       OLY_KI_DRAFT_CLAUDE_SCHWELLE: ${OLY_KI_DRAFT_CLAUDE_SCHWELLE:-}
-      # ki-draft-story (lib/resolve/ki-draft-story.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      # ki-draft-story (lib/resolve/ki-draft-story.ts): leer/"alt" = heutiges Gehalt, "neu" = Gehaltskurve fuer neue Vertraege (Stars teurer, Ersatz guenstiger), "alt-sofort" = Notbremse.
       OLY_KI_DRAFT_STORY: ${OLY_KI_DRAFT_STORY:-}
-      # ki-draft-klein-budget (lib/resolve/ki-draft-klein-budget.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      # ki-draft-klein-budget (lib/resolve/ki-draft-klein-budget.ts): leer/"alt" = heutiges Gehalt, "neu" = Gehaltskurve fuer neue Vertraege (Stars teurer, Ersatz guenstiger), "alt-sofort" = Notbremse.
       OLY_KI_DRAFT_KLEIN_BUDGET: ${OLY_KI_DRAFT_KLEIN_BUDGET:-}
-      # scout-tempo (lib/resolve/scout-tempo.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      # scout-tempo (lib/resolve/scout-tempo.ts): leer/"alt" = heutiges Gehalt, "neu" = Gehaltskurve fuer neue Vertraege (Stars teurer, Ersatz guenstiger), "alt-sofort" = Notbremse.
       OLY_SCOUT_TEMPO: ${OLY_SCOUT_TEMPO:-}
-      # arena-start (lib/resolve/arena-start.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      # arena-start (lib/resolve/arena-start.ts): leer/"alt" = heutiges Gehalt, "neu" = Gehaltskurve fuer neue Vertraege (Stars teurer, Ersatz guenstiger), "alt-sofort" = Notbremse.
       OLY_ARENA_START: ${OLY_ARENA_START:-}
-      # transfer-mitte (lib/resolve/transfer-mitte.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      # transfer-mitte (lib/resolve/transfer-mitte.ts): leer/"alt" = heutiges Gehalt, "neu" = Gehaltskurve fuer neue Vertraege (Stars teurer, Ersatz guenstiger), "alt-sofort" = Notbremse.
       OLY_TRANSFER_MITTE: ${OLY_TRANSFER_MITTE:-}
       # verhandlung-regel (lib/resolve/verhandlung-regel.ts, Oberschalter Transfer-Neubau, V0 ohne Wirkung): leer/"alt" = heutiges Verhalten, "neu" = Neubau, "alt-sofort" = Notbremse.
       OLY_VERHANDLUNG: ${OLY_VERHANDLUNG:-}
+      # gehaltskurve (lib/resolve/gehaltskurve.ts): leer/"alt" = heutiges Gehalt, "neu" = Gehaltskurve fuer neue Vertraege (Stars teurer, Ersatz guenstiger), "alt-sofort" = Notbremse.
+      OLY_GEHALTSKURVE: ${OLY_GEHALTSKURVE:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach
