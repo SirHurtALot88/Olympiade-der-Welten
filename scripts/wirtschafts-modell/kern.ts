@@ -19,6 +19,8 @@ import path from "node:path";
 import { verkaufsfaktorFuerRang } from "@/lib/market/verkaufsfaktor-kern";
 import { getTransfermarktBracket } from "@/lib/market/transfermarkt-fit";
 import { LIGA_40_TABELLE } from "@/lib/season/liga-format";
+import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
+import { potentialScoreToStars } from "@/lib/progression/player-potential-service";
 import {
   berechneLeistungsteile,
   berechneTopf,
@@ -68,6 +70,37 @@ export type ModellParameter = {
   hebelTopf: number;
   hebelEinnahmen: number;
   hebelGehalt: number;
+  /** W0b (19.12.): Entwicklung am Saisonende. `alt` = Verteilung 10/20/40/20/10 mit Grenzen −18/+20 (Version 1 und 2), `frei` = ohne diese Grenzen (nur noch Sicherung ±80), mit Spreizung und Potenzial. */
+  entwicklung: "alt" | "frei";
+  /** Nur `frei`: Maßstab für Mittelwert und Streuung der fünf Gruppen (1 = Werte von heute; etwa 1,0 → Top-10 +15, 1,65 → +25, 2,3 → +35). */
+  spreizung: number;
+  /** Nur `frei`: zusätzlicher Faktor auf die Abstürze (Gruppen mit negativem Mittelwert). 1 = gleich wie die Aufstiege. */
+  absturz: number;
+  /** Nur `frei`: 0 = Potenzial spielt keine Rolle, 1 = Wachstum schrumpft zur Decke hin und Spieler mit viel Luft steigen eher auf. */
+  potenzialBindung: number;
+  /** Nur `frei`: Zielwert für den Liga-Schnitt der Netto-Entwicklung (der Ligafaktor im Spiel zieht ihn dorthin); `null` = nicht nachziehen. */
+  schnittZiel: number | null;
+  /** Marktwert nach der Entwicklung: `kurve` = aus dem Rating über eine feste Kurve (Version 1 und 2), `rang` = nach Rang in der ganzen Liga (wie im Spiel: Marktwert-Summe der Liga bleibt gleich, Spieler ohne Team entwickeln sich nicht). */
+  mwModus: "kurve" | "rang";
+  /** Topf bei schlechtem Faktor (F < 1): Anteil des Fehlbetrags (1 − F), der zurückfließt. 0 = aus. */
+  rueckfederung: number;
+  /** `sofort` = im selben Jahr (F wirksam = F + r × (1 − F)), `folgejahr` = als Zuschlag auf den Topf der nächsten Saison. */
+  rueckModus: "sofort" | "folgejahr";
+  /** Fester Aufschlag auf den Topf nur in Jahren mit F < 1 (z. B. 0,06 = +6 %). */
+  topfAufschlagSchlecht: number;
+  /** W0b: Wie viele Netto-Punkte (Summe der zwölf Attribute) ein Rating-Punkt sind. 12 = Version 1 und 2 (Rating = Mittel der Attribute). Der Benchmark mit der echten Rang-Rechnung (`benchmark-spieler.ts`) zeigt, dass der Marktwert etwa doppelt so stark reagiert wie die Kurve bei 12: geeicht etwa 7. */
+  nettoProRating: number;
+  /** W0b (Chris 19.12.): Gehaltsrabatt für lange Verträge. 1 = heutige mittlere Faktoren (1 Jahr 1,00 / 2: 0,945 / 3: 0,873 / 4: 0,798 / 5: 0,721), 0 = kein Rabatt (Gehalt hängt nur am Marktwert, wie im Football Manager die Laufzeit nicht pauschal billiger macht). */
+  laufzeitRabatt: number;
+  /** W0b (Gehaltskurve L1, `/mnt/project-files/transferwelt/gehalt-fm-vergleich.md`): Stärke der Kurve nach Marktwert-Perzentil (unterste 25 % ×0,92 … oberste 2 % ×1,30, stetig, auf die Summe der Verträge normiert). 0 = aus, 1 = Tabelle des Vorschlags. */
+  gehaltsKurve: number;
+  /** W0b: Käufer dürfen bis zum Kadermaximum (15) bieten statt nur bis zum Wunschkader (Kaderluft für Handel zwischen Teams). 0 = wie Version 2. */
+  kaderLuft: number;
+  /** W0b: Auslands-Geldfluss (die vier Schatten-Kontinente) als Näherung: gelistete Spieler, die kein Team der 40 kauft, gehen mit dieser Wahrscheinlichkeit je Fenster ins Ausland. 0 = aus. Nur `preis=neu`. */
+  auslandChance: number;
+  /** Preisfaktor auf den Richtpreis: zwei starke Kontinente zahlen mehr, zwei schwache weniger (gleich wahrscheinlich gewählt). */
+  auslandStark: number;
+  auslandSchwach: number;
 };
 
 export type KiVerhalten = "alt" | "neu";
@@ -94,6 +127,22 @@ export const STANDARD: ModellParameter = {
   hebelTopf: 1,
   hebelEinnahmen: 1,
   hebelGehalt: 1,
+  entwicklung: "alt",
+  spreizung: 1,
+  absturz: 1,
+  potenzialBindung: 0,
+  schnittZiel: null,
+  mwModus: "kurve",
+  rueckfederung: 0,
+  rueckModus: "sofort",
+  topfAufschlagSchlecht: 0,
+  nettoProRating: 12,
+  laufzeitRabatt: 0,
+  gehaltsKurve: 0,
+  kaderLuft: 0,
+  auslandChance: 0,
+  auslandStark: 1.15,
+  auslandSchwach: 0.8,
 };
 
 /** Spieltage je Saison und Fenster der Saisonmitte. */
@@ -179,6 +228,8 @@ export type Spieler = {
   wechselwunsch: boolean;
   /** Nach der Verlaengerung am Saisonende: Gehalt nach der Entwicklung auf den neuen Marktwert setzen. */
   lohnNeu: boolean;
+  /** Potenzial als Rating (verdeckt; aus der Spiel-Formel für Potenzial, Zug je Spieler fest aus der Spieler-Id). Nur für `entwicklung=frei`. */
+  pot: number;
 };
 
 export type Team = {
@@ -209,7 +260,7 @@ export type TransferZeile = {
   saison: number;
   fenster: "start" | "mitte" | "ende";
   team: string;
-  art: "kauf" | "verkauf" | "notverkauf" | "vertragsende" | "vertragsende-frei" | "verlaengerung" | "verlaengerung-frueh" | "gelistet" | "ablösefrei-kauf";
+  art: "kauf" | "verkauf" | "notverkauf" | "vertragsende" | "vertragsende-frei" | "verlaengerung" | "verlaengerung-frueh" | "gelistet" | "ablösefrei-kauf" | "verkauf-ausland";
   spieler: string;
   stufe: number;
   rangInStufe: number | null;
@@ -276,11 +327,19 @@ export type Welt = {
   topfProbe: Array<{ saison: number; topf: number; soll: number }>;
   /** Entwicklung je Saison und Spieler im Kader (Netto-Summe der zwoelf Attribute, Rating davor und danach, Marktwert davor und danach). */
   entwicklung: EntwicklungZeile[];
+  /** W0b: Marktwerte nach Rang (absteigend), Grundlage für `mwModus=rang`. */
+  rangBasis: number[];
+  /** W0b: Rückfederung `folgejahr`: Betrag, der in der nächsten Saison zusätzlich in den Topf geht. */
+  rueckBonus: number;
+  /** W0b: Gehalt durch Marktwert je Saison fuer die Spitze (oberste 5 % Marktwert unter den Vertragsspielern), das untere Viertel und alle (Pruefwert fuer die Gehaltskurve). */
+  gehaltProbe: Array<{ saison: number; spitze: number; unten: number; alle: number }>;
 };
 
 export type EntwicklungZeile = {
   saison: number; spieler: string; name: string; team: string; klasse: string;
   ratingVor: number; ratingNach: number; netto: number; mwVor: number; mwNach: number; mvs: number; laufzeit: number;
+  /** W0b: Marktwert-Stufe davor und danach, Potenzial als Rating (Luft = pot − ratingVor). */
+  stufeVor: number; stufeNach: number; pot: number;
 };
 
 // ── Marktwert aus Rating ──────────────────────────────────────────────────────────────────────────
@@ -310,6 +369,36 @@ function mwAusRating(kurve: MwKurve, rating: number): number {
 }
 
 const kurvenCache = new WeakMap<Spieler[], MwKurve>();
+
+/** Marktwert, den das Modell (Kurve mal Spieler-Rest) einem Spieler bei diesem Rating geben würde. Für den Vergleich mit der echten Rang-Rechnung (`benchmark-spieler.ts`). */
+export function modellMwFuer(w: Welt, s: Spieler, rating: number): number {
+  return runde2(Math.max(1, mwAusRating(kurvenCache.get(w.spieler)!, rating) * s.rest));
+}
+
+// ── Potenzial (W0b): dieselbe Formel wie im Spiel (`deriveHiddenPotentialScore`: Zug zwischen Ist-Sternen und 5 Sternen) ──────────────
+// Ohne Spielstand gibt es das verdeckte Potenzial nicht; das Modell zieht es je Spieler fest aus der Spieler-Id (gleicher Spieler = gleicher Zug, in jedem Lauf).
+// Der Talent-Trait-Bonus des Spiels fehlt. Der Abstand in Punkten der Spiel-Skala wird 1:1 als Rating-Abstand genommen (Steigung Rating je Punkt: 0,98, gemessen).
+const POTENZIAL_ANKER: ReadonlyArray<readonly [number, number]> = [[22, 0.5], [30, 1.0], [47, 2.5], [58, 3.5], [70, 4.5], [78, 5.0]];
+function sterneZuPunkten(sterne: number): number {
+  if (sterne <= POTENZIAL_ANKER[0]![1]) return POTENZIAL_ANKER[0]![0];
+  for (let i = 1; i < POTENZIAL_ANKER.length; i += 1) {
+    const [hiP, hiS] = POTENZIAL_ANKER[i]!;
+    if (sterne <= hiS) { const [loP, loS] = POTENZIAL_ANKER[i - 1]!; return loP + ((sterne - loS) / (hiS - loS)) * (hiP - loP); }
+  }
+  return POTENZIAL_ANKER[POTENZIAL_ANKER.length - 1]![0];
+}
+function zugAusId(id: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i += 1) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return erzeugeZufall(h >>> 0).next();
+}
+export function potenzialRating(id: string, rating: number, kern: { pow: number; spe: number; men: number; soc: number }): number {
+  const ca = computeCurrentAbilityScore(kern) ?? 35;
+  const caSterne = Math.min(5, Math.max(0.5, potentialScoreToStars(ca)));
+  const ziel = caSterne + zugAusId(id) * (5 - caSterne);
+  const punkte = Math.min(99, Math.max(ca, sterneZuPunkten(ziel)));
+  return Math.min(99, rating + 0.98 * Math.max(0, punkte - ca));
+}
 
 // ── Hilfen ────────────────────────────────────────────────────────────────────────────────────────
 
@@ -381,6 +470,8 @@ export function ladeRohdaten(wurzel = process.cwd()) {
 
 export function erzeugeWelt(parameter: ModellParameter, roh = ladeRohdaten()): Welt {
   aktuellerHebelGehalt = parameter.hebelGehalt;
+  aktuellerLaufzeitRabatt = parameter.laufzeitRabatt;
+  aktuelleKurve = { staerke: 0, sortiert: [], norm: 1 };
   const zufall = erzeugeZufall(parameter.seed);
   const kurve = baueMwKurve(roh.spieler.map((s) => ({ rating: s.rating, mw: s.marketValue })));
   const spieler: Spieler[] = roh.spieler.map((s) => ({
@@ -405,6 +496,7 @@ export function erzeugeWelt(parameter: ModellParameter, roh = ladeRohdaten()): W
     gelistet: false,
     wechselwunsch: false,
     lohnNeu: false,
+    pot: potenzialRating(s.id, s.rating, s.coreStats),
   }));
   kurvenCache.set(spieler, kurve);
   const idMitName = new Map(roh.identitaeten.map((i) => [i.teamId, i] as const));
@@ -433,14 +525,24 @@ export function erzeugeWelt(parameter: ModellParameter, roh = ladeRohdaten()): W
       saldoLetzt: 0,
     };
   });
-  const w: Welt = { parameter, zufall, spieler, teams, saison: 0, saisonZeilen: [], transfers: [], faktorVerlauf: [], topfProbe: [], entwicklung: [] };
+  const w: Welt = { parameter, zufall, spieler, teams, saison: 0, saisonZeilen: [], transfers: [], faktorVerlauf: [], topfProbe: [], entwicklung: [], rangBasis: spieler.map((x) => mwAusRating(kurve, x.rating)).sort((a, b) => b - a), rueckBonus: 0, gehaltProbe: [] };
+  if (parameter.gehaltsKurve > 0) aktuelleKurve = { staerke: parameter.gehaltsKurve, sortiert: spieler.map((x) => x.mw).sort((a, b) => a - b), norm: 1 };
   fuehreDraftAus(w);
+  if (parameter.gehaltsKurve > 0) {
+    // Normierung auf die Summe der Vertraege: Faktoren mal Gehalt ohne Kurve = Gehalt mit Kurve (nach dem Draft, danach fest)
+    const vertr = spieler.filter((x) => x.team >= 0);
+    const ohne = vertr.reduce((a, x) => a + x.lohn / kurveFuer(x.mw), 0);
+    const mit = vertr.reduce((a, x) => a + x.lohn, 0);
+    aktuelleKurve.norm = ohne / Math.max(1e-9, mit);
+    const skala = aktuelleKurve.norm;
+    for (const x of vertr) x.lohn = runde2(x.lohn * skala);
+  }
   return w;
 }
 
 function neuerVertrag(w: Welt, s: Spieler, t: Team, preis: number, laufzeit: number) {
   s.team = t.idx;
-  s.lohn = runde2(s.lohnQuote * LOHN_FAKTOR * s.mw * w.parameter.hebelGehalt);
+  s.lohn = runde2(s.lohnQuote * LOHN_FAKTOR * s.mw * w.parameter.hebelGehalt * laufzeitFaktor(laufzeit) * kurveFuer(s.mw));
   s.laufzeit = laufzeit;
   s.kaufPreis = preis;
   s.mvs = 0;
@@ -569,8 +671,36 @@ export function handgeldFuer(s: Spieler, lohn: number): number {
 }
 
 let aktuellerHebelGehalt = 1;
+let aktuellerLaufzeitRabatt = 0;
+let aktuelleKurve: { staerke: number; sortiert: number[]; norm: number } = { staerke: 0, sortiert: [], norm: 1 };
+
+/** Gehaltskurve L1: Faktor nach Marktwert-Perzentil (stetig zwischen den Mitten der Stufen des Vorschlags; Perzentil 0 = schwächster Spieler). */
+const KURVE_PUNKTE: Array<[number, number]> = [[0, 0.92], [0.125, 0.92], [0.5, 1], [0.825, 1.08], [0.94, 1.18], [0.99, 1.3], [1, 1.3]];
+export function kurvenFaktor(perzentil: number): number {
+  const p = Math.max(0, Math.min(1, perzentil));
+  for (let i = 1; i < KURVE_PUNKTE.length; i += 1) {
+    if (p <= KURVE_PUNKTE[i]![0]) {
+      const [x0, y0] = KURVE_PUNKTE[i - 1]!; const [x1, y1] = KURVE_PUNKTE[i]!;
+      return y0 + ((p - x0) / (x1 - x0 || 1)) * (y1 - y0);
+    }
+  }
+  return 1.3;
+}
+function kurveFuer(mw: number): number {
+  if (aktuelleKurve.staerke <= 0 || aktuelleKurve.sortiert.length === 0) return 1;
+  const l = aktuelleKurve.sortiert;
+  let lo = 0; let hi = l.length;
+  while (lo < hi) { const m = (lo + hi) >>> 1; if (l[m]! < mw) lo = m + 1; else hi = m; }
+  const f = kurvenFaktor(lo / l.length);
+  return 1 + aktuelleKurve.staerke * (f * aktuelleKurve.norm - 1);
+}
+/** Heutige mittlere Gehaltsfaktoren nach Laufzeit (`MITTLERE_LAENGEN_FAKTOREN` in `lib/contracts/vertragswert.ts`). */
+const LAUFZEIT_FAKTOREN = [1, 1, 0.945, 0.873, 0.798, 0.721];
+function laufzeitFaktor(laufzeit: number): number {
+  return 1 - aktuellerLaufzeitRabatt * (1 - (LAUFZEIT_FAKTOREN[Math.max(0, Math.min(5, Math.round(laufzeit)))] ?? 1));
+}
 function neuerLohn(s: Spieler): number {
-  return runde2(s.lohnQuote * LOHN_FAKTOR * s.mw * aktuellerHebelGehalt);
+  return runde2(s.lohnQuote * LOHN_FAKTOR * s.mw * aktuellerHebelGehalt * laufzeitFaktor(s.laufzeit) * kurveFuer(s.mw));
 }
 
 /** Verlaengern oder listen, sobald das letzte Vertragsjahr beginnt (KI neu, Konzept 7.6 und 10). */
@@ -674,8 +804,32 @@ function fensterKI(w: Welt, fenster: "start" | "mitte") {
     }
   } else {
     marktGebote(w, fenster, faktoren, reihenfolge);
+    if (w.parameter.auslandChance > 0) auslandVerkauf(w, fenster, faktoren, reihenfolge);
   }
   nachkaufen(w, fenster, reihenfolge, w.parameter.preis === "neu");
+}
+
+/** W0b: Auslands-Klubs (Näherung der Schatten-Kontinente): Ein gelisteter Spieler, den kein Team der 40 genommen hat, geht mit Wahrscheinlichkeit `auslandChance` ins Ausland.
+ *  Der Preis ist der Richtpreis mal Kontinentfaktor (stark 1,15 / schwach 0,80, je Fall gleich wahrscheinlich); der Spieler landet danach im Pool. Geldzufluss für den Verkäufer. */
+function auslandVerkauf(w: Welt, fenster: "start" | "mitte", faktoren: Map<Spieler, Faktorzeile>, reihenfolge: Team[]) {
+  const p = w.parameter;
+  for (const t of reihenfolge) {
+    const g = kaderGrenzen(w, t);
+    for (const s of kader(w, t).filter((x) => x.gelistet).sort((a, b) => b.mw - a.mw)) {
+      if (kader(w, t).length - 1 < g.min - 1) break;
+      if (w.zufall.next() >= p.auslandChance) continue;
+      const rest = restSpieltage(s, fenster);
+      const f = faktoren.get(s);
+      const kontinentFaktor = w.zufall.next() < 0.5 ? p.auslandStark : p.auslandSchwach;
+      const preis = runde2(richtpreisOhneNachfrage(w, s, f, rest, "gelistet", 0) * kontinentFaktor);
+      buche(t, "verkauf", preis);
+      w.transfers.push({
+        saison: w.saison, fenster, team: t.id, art: "verkauf-ausland", spieler: s.id, stufe: f?.stufe ?? getTransfermarktBracket(s.mw), rangInStufe: f?.rang ?? null,
+        poolGroesse: f?.pool ?? 0, mw: s.mw, faktor: runde2(preis / s.mw), preis, angebot: angebotsGruppe(preis / s.mw), gegenpartei: kontinentFaktor > 1 ? "Ausland stark" : "Ausland schwach", restSpieltage: rest,
+      });
+      s.abgegebenVon = t.idx; s.team = -1; s.lohn = 0; s.laufzeit = 0; s.gelistet = false; s.wechselwunsch = false; s.entschieden = false;
+    }
+  }
 }
 
 /** Nachkaufen aus dem Markt (Pool zu Marktwert, Ablösefreie fuer Handgeld). Bei `nurPflicht` nur bis zum Mindestkader. */
@@ -827,7 +981,7 @@ function marktGebote(w: Welt, fenster: "start" | "mitte", faktoren: Map<Spieler,
     const k = kaderVon.get(t.idx)!;
     const g = kaderGrenzen(w, t);
     const n = k.length;
-    const plaetze = g.opt - n;
+    const plaetze = (p.kaderLuft > 0 ? g.max : g.opt) - n;
     if (plaetze <= 0) continue;
     const pflicht = n < g.min;
     const budgetFrei = pflicht ? Math.max(4, t.kasse * 0.5) : (t.kasse - ruecklage(w, t)) * vorstandQuote(t.vertrauen);
@@ -876,7 +1030,7 @@ function marktGebote(w: Welt, fenster: "start" | "mitte", faktoren: Map<Spieler,
     nachSpieler.set(b.a.s, l);
   }
   const reihe = w.zufall.mische([...nachSpieler.entries()]);
-  const plaetzeRest = new Map(w.teams.map((t) => [t.idx, kaderGrenzen(w, t).opt - kader(w, t).length] as const));
+  const plaetzeRest = new Map(w.teams.map((t) => [t.idx, (p.kaderLuft > 0 ? kaderGrenzen(w, t).max : kaderGrenzen(w, t).opt) - kader(w, t).length] as const));
   for (const [s, liste] of reihe) {
     const a = liste[0]!.a;
     if (a.von >= 0 && s.team !== a.von) continue; // schon weg
@@ -1008,7 +1162,16 @@ export function spieleSaison(w: Welt): void {
       kaderwert: kaderMw(kader(w, t)),
     };
   });
-  const fTopf = faktor * p.hebelTopf;
+  // Topf-Szenarien (W0b, nur Modell): Rueckfederung und Aufschlag in Jahren mit schlechtem Faktor
+  const kostenMinusPlan = topfTeams.reduce((a, x) => a + x.kosten - x.planEinnahmen, 0);
+  let fWirk = faktor;
+  if (faktor < 1) {
+    if (p.rueckModus === "sofort") fWirk = faktor + p.rueckfederung * (1 - faktor);
+    fWirk *= 1 + p.topfAufschlagSchlecht;
+  }
+  if (p.rueckModus === "folgejahr" && w.rueckBonus > 0 && kostenMinusPlan > 0) fWirk += w.rueckBonus / kostenMinusPlan;
+  const fTopf = fWirk * p.hebelTopf;
+  w.rueckBonus = p.rueckModus === "folgejahr" && faktor < 1 ? p.rueckfederung * (1 - faktor) * Math.max(0, kostenMinusPlan) : 0;
   const topf = berechneTopf({ teams: topfTeams, faktor: fTopf, saison1: saison === 1, kaderErsatz: 0, betriebsteilVorjahr: null, uebertrag: 0, ohneBremse: true, ohneMarkt: true });
   w.topfProbe.push({ saison, topf: topf.topf, soll: fTopf * topfTeams.reduce((a, x) => a + x.kosten - x.planEinnahmen, 0) });
 
@@ -1108,6 +1271,12 @@ export function spieleSaison(w: Welt): void {
 
   // Verkaufsfaktoren am Saisonende (Saison-MW eingefroren, Rang nach MVS der ganzen Saison)
   const endFaktoren = berechneFaktoren(w, "laufend");
+  {
+    const vertragsspieler = w.spieler.filter((x) => x.team >= 0 && x.lohn > 0).sort((a, b) => b.mw - a.mw);
+    const jeMw = (l: Spieler[]) => (l.length ? l.reduce((a, x) => a + x.lohn, 0) / Math.max(1e-9, l.reduce((a, x) => a + x.mw, 0)) : 0);
+    const n5 = Math.max(1, Math.floor(vertragsspieler.length * 0.05));
+    w.gehaltProbe.push({ saison, spitze: runde2(jeMw(vertragsspieler.slice(0, n5))), unten: runde2(jeMw(vertragsspieler.slice(-Math.floor(vertragsspieler.length * 0.25)))), alle: runde2(jeMw(vertragsspieler)) });
+  }
   const kaderVorEnde = new Map(w.teams.map((t) => [t.idx, { n: kader(w, t).length, mw: kaderMw(kader(w, t)) }] as const));
   // Vertragsende: verlaengern oder gehen lassen. Zuerst die Laufenden um ein Jahr kuerzen, damit verlaengerte Vertraege nicht ein Jahr zu kurz laufen
   // (Korrektur gegenueber Version 1).
@@ -1170,9 +1339,12 @@ function t0Ende(w: Welt) {
   for (const t of w.teams) t.letzterRang = w.saisonZeilen.filter((z) => z.team === t.id).slice(-1)[0]?.rang ?? null;
 }
 
-/** Entwicklung am Saisonende: Netto-Summe der zwoelf Attribute nach Verteilung 10/20/40/20/10 mit Bezug zur Leistung, Rating = Netto / 12. */
+/** Entwicklung am Saisonende: Netto-Summe der zwoelf Attribute nach Verteilung 10/20/40/20/10 mit Bezug zur Leistung, Rating = Netto / 12.
+ *  `entwicklung=alt`: Grenzen −18/+20 wie in Version 1 und 2 (gleiche Zufallszuege, gleiche Zahlen). `frei` (W0b): keine Grenzen, Spreizung, Potenzial, Ligafaktor-Nachziehen. */
 function entwickle(w: Welt) {
   const kurve = kurvenCache.get(w.spieler)!;
+  const p = w.parameter;
+  const frei = p.entwicklung === "frei";
   const imKader = w.spieler.filter((s) => s.team >= 0);
   // Leistungsrest: MVS gegen den Erwartungswert nach Rating (beides auf z-Werte), je Spieler im Kader
   const z = (werte: number[]) => {
@@ -1183,21 +1355,56 @@ function entwickle(w: Welt) {
   const zMvs = z(imKader.map((s) => s.mvs));
   const zRating = z(imKader.map((s) => s.rating));
   const zLeist = new Map(imKader.map((s, i) => [s, zMvs[i]! - zRating[i]!] as const));
-  const bewertet = imKader.map((s) => ({ s, wert: 0.5 * zLeist.get(s)! + 0.87 * w.zufall.normal() })).sort((a, b) => b.wert - a.wert);
+  const zLuft = new Map(z(imKader.map((s) => s.pot - s.rating)).map((x, i) => [imKader[i]!, x] as const));
+  const bonusLuft = frei ? 0.5 * p.potenzialBindung : 0;
+  const bewertet = imKader.map((s) => ({ s, wert: 0.5 * zLeist.get(s)! + 0.87 * w.zufall.normal() + bonusLuft * zLuft.get(s)! })).sort((a, b) => b.wert - a.wert);
   const n = bewertet.length;
+  const nettos = new Map<Spieler, number>();
   bewertet.forEach(({ s }, i) => {
     const q = (i + 0.5) / n;
     const [mu, sigma] = q < 0.1 ? [9, 3] : q < 0.3 ? [4, 2] : q < 0.7 ? [0, 1.5] : q < 0.9 ? [-4, 2] : [-9, 3];
-    const netto = Math.max(-18, Math.min(20, mu + sigma * w.zufall.normal()));
+    let netto: number;
+    if (!frei) {
+      netto = Math.max(-18, Math.min(20, mu + sigma * w.zufall.normal()));
+    } else {
+      const k = p.spreizung * (mu < 0 ? p.absturz : 1);
+      netto = Math.max(-80, Math.min(80, k * (mu + sigma * w.zufall.normal())));
+      if (netto > 0 && p.potenzialBindung > 0) {
+        // Wachstum schrumpft zur Decke: bei weniger als 5 Rating Luft (60 Netto) anteilig, ueber der Decke gar nicht
+        const luft = Math.max(0, s.pot - s.rating) * p.nettoProRating;
+        netto *= 1 - p.potenzialBindung * (1 - Math.min(1, luft / 60));
+      }
+    }
+    nettos.set(s, netto);
+  });
+  if (frei && p.schnittZiel != null && n > 0) {
+    const m = [...nettos.values()].reduce((a, b) => a + b, 0) / n;
+    for (const [s, x] of nettos) nettos.set(s, x - (m - p.schnittZiel));
+  }
+  const zeilen: EntwicklungZeile[] = [];
+  for (const { s } of bewertet) {
+    const netto = nettos.get(s)!;
     const ratingVor = s.rating;
     const mwVor = s.mw;
-    s.rating = Math.max(5, Math.min(99, s.rating + netto / 12));
-    s.mw = runde2(Math.max(1, mwAusRating(kurve, s.rating) * s.rest));
-    w.entwicklung.push({
+    s.rating = Math.max(5, Math.min(99, s.rating + netto / p.nettoProRating));
+    if (p.mwModus === "kurve") s.mw = runde2(Math.max(1, mwAusRating(kurve, s.rating) * s.rest));
+    zeilen.push({
       saison: w.saison, spieler: s.id, name: s.name, team: w.teams[s.team]?.id ?? "", klasse: s.klasse,
       ratingVor: runde2(ratingVor), ratingNach: runde2(s.rating), netto: runde1(netto), mwVor, mwNach: s.mw, mvs: runde1(s.mvs), laufzeit: s.laufzeit,
+      stufeVor: getTransfermarktBracket(mwVor), stufeNach: 0, pot: runde1(s.pot),
     });
-  });
+  }
+  if (p.mwModus === "rang") {
+    // Marktwert nach Rang in der ganzen Liga (wie `applyRankTableMarketValuesToGameState`): wer im Kader steigt, schiebt andere nach unten; die Summe bleibt.
+    const nachRating = [...w.spieler].sort((a, b) => b.rating - a.rating);
+    nachRating.forEach((s, i) => { s.mw = runde2(Math.max(1, (w.rangBasis[i] ?? 1) * s.rest)); });
+  }
+  const mwJe = new Map(w.spieler.map((s) => [s.id, s.mw] as const));
+  for (const zl of zeilen) {
+    zl.mwNach = mwJe.get(zl.spieler) ?? zl.mwNach;
+    zl.stufeNach = getTransfermarktBracket(zl.mwNach);
+  }
+  w.entwicklung.push(...zeilen);
 }
 
 // ── Kennzahlen ────────────────────────────────────────────────────────────────────────────────────
@@ -1239,7 +1446,15 @@ export type Kennzahlen = {
   verlaengerungenFrueh: number;
   /** Abloesen zwischen Teams (Konzept 8c, Zielband): Zahl, Ø Abloese durch Marktwert, Ø Abloese durch Richtpreis, Anteil im Mittelfeld (Stufen 3 bis 6) zwischen 0,6 und 1,5 mal MW, Anzahl ueber 2,0 mal MW ausserhalb der Stufen 7 bis 9. */
   /** Entwicklung (nur Spieler im Kader): Ø Netto, Streuung, 90. Perzentil, Spitze, Zahl ueber +15 und unter -15, Ø Rating-Aenderung. */
-  entwicklung: { n: number; nettoMittel: number; nettoSd: number; p90: number; max: number; min: number; ueber15: number; unter15: number; top10Mittel: number };
+  entwicklung: {
+    n: number; nettoMittel: number; nettoSd: number; p90: number; max: number; min: number; ueber15: number; unter15: number; top10Mittel: number;
+    /** W0b: Spitze und Absturz (Mittel der 10 besten bzw. schlechtesten), Zahl ueber +20 / unter −20, 1. und 99. Perzentil, Anteil in Prozent mit Stufenwechsel, mit 2 oder mehr Stufen auf bzw. ab, Marktwert-Aenderung der Kader-Spieler in Prozent, Ø Luft zum Potenzial in Rating. */
+    flop10Mittel: number; ueber20: number; unter20: number; p01: number; p99: number; stufenwechsel: number; stufeHoch2: number; stufeRunter2: number; mwAenderungProzent: number; luftMittel: number;
+  };
+  /** W0b: Handel je Saison. `wechsel` = alle Spielerwechsel zwischen Vereinen (Käufe zwischen Teams, vom Pool, ablösefrei, Auslandsverkäufe), `zwischenTeams` nur Käufe zwischen den 40, `ausland` Verkäufe ins Ausland und deren Summe, `poolKaeufe` inkl. ablösefrei. */
+  /** W0b (Gehaltskurve L1): Gehalt durch Marktwert für die Spitze (oberste 5 % MW), das untere Viertel und alle Vertragsspieler; Verteilung der Teamgehälter (größtes, kleinstes, Gini) und Luxussteuer-Näherung (Linien 1,2 und 1,4 mal Median je Liga, Sätze 0,8 und 1,6 auf den Überschuss; Teams in Zone 1 und 2, Abgabe Σ). */
+  gehalt: { spitzeJeMw: number; untenJeMw: number; alleJeMw: number; teamMax: number; teamMin: number; teamGini: number; apronLinie1: number; teamsZone1: number; teamsZone2: number; abgabeSumme: number };
+  handel: { wechsel: number; zwischenTeams: number; ausland: number; auslandSumme: number; poolKaeufe: number; abloesefreiKaeufe: number; markt: number; wechselJeTeam: number };
   abloesen: { n: number; zuMw: number | null; zuRichtpreis: number | null; mittelfeldImBand: number | null; ueber2AusserhalbSpitze: number; mitBieterstreit: number };
 };
 
@@ -1252,13 +1467,56 @@ function gini(werte: number[]): number {
 }
 
 function entwicklungKennzahlen(l: EntwicklungZeile[]): Kennzahlen["entwicklung"] {
-  if (!l.length) return { n: 0, nettoMittel: 0, nettoSd: 0, p90: 0, max: 0, min: 0, ueber15: 0, unter15: 0, top10Mittel: 0 };
+  if (!l.length) {
+    return { n: 0, nettoMittel: 0, nettoSd: 0, p90: 0, max: 0, min: 0, ueber15: 0, unter15: 0, top10Mittel: 0, flop10Mittel: 0, ueber20: 0, unter20: 0, p01: 0, p99: 0, stufenwechsel: 0, stufeHoch2: 0, stufeRunter2: 0, mwAenderungProzent: 0, luftMittel: 0 };
+  }
   const v = l.map((x) => x.netto).sort((a, b) => a - b);
   const m = v.reduce((a, b) => a + b, 0) / v.length;
   const sd = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length);
+  const mwV = l.reduce((a, x) => a + x.mwVor, 0);
+  const mwN = l.reduce((a, x) => a + x.mwNach, 0);
   return {
     n: v.length, nettoMittel: runde2(m), nettoSd: runde2(sd), p90: v[Math.floor(v.length * 0.9)]!, max: v[v.length - 1]!, min: v[0]!,
     ueber15: v.filter((x) => x > 15).length, unter15: v.filter((x) => x < -15).length, top10Mittel: runde2(v.slice(-10).reduce((a, b) => a + b, 0) / 10),
+    flop10Mittel: runde2(v.slice(0, 10).reduce((a, b) => a + b, 0) / 10), ueber20: v.filter((x) => x > 20).length, unter20: v.filter((x) => x < -20).length,
+    p01: v[Math.floor(v.length * 0.01)]!, p99: v[Math.min(v.length - 1, Math.floor(v.length * 0.99))]!,
+    stufenwechsel: runde1((100 * l.filter((x) => x.stufeNach !== x.stufeVor).length) / l.length),
+    stufeHoch2: runde1((100 * l.filter((x) => x.stufeNach - x.stufeVor >= 2).length) / l.length), stufeRunter2: runde1((100 * l.filter((x) => x.stufeVor - x.stufeNach >= 2).length) / l.length),
+    mwAenderungProzent: mwV > 0 ? runde2(((mwN - mwV) / mwV) * 100) : 0, luftMittel: runde2(l.reduce((a, x) => a + (x.pot - x.ratingVor), 0) / l.length),
+  };
+}
+
+function handelKennzahlen(tr: TransferZeile[], teams: number): Kennzahlen["handel"] {
+  const kauf = tr.filter((x) => x.art === "kauf");
+  const zwischen = kauf.filter((x) => x.gegenpartei != null && x.gegenpartei !== "Pool" && x.gegenpartei !== "ablösefrei").length;
+  const ausland = tr.filter((x) => x.art === "verkauf-ausland");
+  const pool = kauf.filter((x) => x.gegenpartei === "Pool" || x.gegenpartei == null).length;
+  const frei = tr.filter((x) => x.art === "ablösefrei-kauf").length;
+  // Version-1-Modus (preis=alt): Verkaeufe an einen nicht benannten Markt (Verkauf, Notverkauf, Vertragsende mit Verkaufswert)
+  const markt = tr.filter((x) => (x.art === "verkauf" || x.art === "notverkauf" || x.art === "vertragsende") && x.gegenpartei == null).length;
+  const wechsel = zwischen + ausland.length + pool + frei + markt;
+  return { wechsel, markt, zwischenTeams: zwischen, ausland: ausland.length, auslandSumme: runde1(ausland.reduce((a, x) => a + x.preis, 0)), poolKaeufe: pool + frei, abloesefreiKaeufe: frei, wechselJeTeam: runde2(wechsel / Math.max(1, teams)) };
+}
+
+function gehaltKennzahlen(z: TeamSaison[], probe: Welt["gehaltProbe"][number] | undefined): Kennzahlen["gehalt"] {
+  const gehalte = z.map((x) => x.gehalt);
+  let zone1 = 0; let zone2 = 0; let abgabe = 0; let linie1 = 0;
+  for (const liga of [1, 2]) {
+    const g = z.filter((x) => x.liga === liga).map((x) => x.gehalt).sort((a, b) => a - b);
+    if (!g.length) continue;
+    const median = g.length % 2 ? g[(g.length - 1) / 2]! : (g[g.length / 2 - 1]! + g[g.length / 2]!) / 2;
+    const l1 = 1.2 * median; const l2 = 1.4 * median;
+    linie1 += l1 / 2;
+    for (const x of g) {
+      if (x > l1) zone1 += 1;
+      if (x > l2) zone2 += 1;
+      abgabe += 0.8 * (Math.min(x, l2) - l1 > 0 ? Math.min(x, l2) - l1 : 0) + 1.6 * Math.max(0, x - l2);
+    }
+  }
+  return {
+    spitzeJeMw: probe?.spitze ?? 0, untenJeMw: probe?.unten ?? 0, alleJeMw: probe?.alle ?? 0,
+    teamMax: runde1(Math.max(...gehalte)), teamMin: runde1(Math.min(...gehalte)), teamGini: runde2(gini(gehalte)), apronLinie1: runde1(linie1),
+    teamsZone1: zone1, teamsZone2: zone2, abgabeSumme: runde1(abgabe),
   };
 }
 
@@ -1330,6 +1588,8 @@ export function kennzahlen(w: Welt): Kennzahlen[] {
       abloesefreiKaeufe: tr.filter((x) => x.art === "ablösefrei-kauf").length,
       verlaengerungenFrueh: tr.filter((x) => x.art === "verlaengerung-frueh").length,
       abloesen: abloeseKennzahlen(tr),
+      handel: handelKennzahlen(tr, z.length),
+      gehalt: gehaltKennzahlen(z, w.gehaltProbe.find((x) => x.saison === saison)),
       entwicklung: entwicklungKennzahlen(w.entwicklung.filter((x) => x.saison === saison)),
     });
     vorher = ligaV;

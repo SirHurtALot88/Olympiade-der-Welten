@@ -138,8 +138,15 @@ Siehe `zusammenfassung.md` dort. Kurz: Das ablösefreie Vertragsende verschiebt 
 
 ## Nächste Schritte (nach Chris' OK)
 
-0. **Rückfederung bei schlechtem Faktor** als Szenario-Schalter im Modell ergänzen (Topf-Boden oder zinsfreier Notkredit im ersten Jahr) und neben `--hebel-topf` messen; Fortsetzung in frischem Thread.
+0. ~~Rückfederung bei schlechtem Faktor~~ ist seit W0b als Schalter gebaut und gerechnet, siehe `docs/design/wirtschafts-modell-w0b-19-12.md` (Entwicklung ohne Grenzen, Rückfederung, Ausland, Gehaltskurve L1, Benchmark-Spieler). Offen bleibt vor allem der Handel zwischen Teams.
 1. Hebel wählen (siehe Zusammenfassung) und im Modell nachmessen, danach **ein** echter Lauf auf einer Kopie als Gegenprobe.
 2. Angebotsmarkt belebbar machen: Er braucht Geld und Kaderluft. Erst die Geldmenge klären, dann Nachfrage und Eifer feinstellen.
 3. **Eigener Abschnitt „Entwicklung und Training“:** die echte Rechnung (`prognose-entwicklung`, Korridor neu5) ans Modell hängen, Talente mit Potenzial und Scouting-Spanne, Trainingsziel je Spieler, Top-Zuwächse über Saisons, Tracking von Stats je Spieler.
 4. Schatten-Ligen und internationale Angebote als schlanke Bilanz je Kontinent (Konzept 11a).
+
+
+---
+
+# W0b (19.12.)
+
+Freie Entwicklung, Topf-Rückfederung, Auslandsverkäufe, Gehaltskurve L1 und Benchmark-Spieler: `docs/design/wirtschafts-modell-w0b-19-12.md`. Nur Modell, keine Spielwirkung.
