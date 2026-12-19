@@ -61,6 +61,8 @@ import { advanceScoutIntelTick } from "@/lib/scouting/facility-scout-pipeline-se
 import { advanceSponsorContractsForNewSeason } from "@/lib/sponsor/sponsor-contract-lifecycle";
 import { sponsorRegelFuerSpielmodus } from "@/lib/resolve/sponsor-regel";
 import { stempleVorlaeufig } from "@/lib/sponsors/sponsor-topf-stichtag";
+import { stempleAlterRegel } from "@/lib/resolve/alter-regel";
+import { ergaenzeLebenslaeufe } from "@/lib/alter/lebenslauf";
 import { uebertragFuerSaisonwechsel } from "@/lib/sponsors/sponsor-topf-uebertrag";
 import { ueberfuehreAltvertraege } from "@/lib/sponsors/sponsor-topf-wahl";
 
@@ -981,7 +983,12 @@ function buildNextSeasonGameState(
 
   // SPONSOR-TOPF (24.11.): die Vorab-Zusage wird NACH der Sponsorwahl gerechnet (die Passung kennt die unterschriebenen Vertraege).
   // KADER-REGEL (29.11.): einmalig +40 C je Team in die Kasse, wenn die Regel in dieser Saison zum ersten Mal gilt; gespeicherte Strategieziele ruecken mit.
-  const nextGameState = bucheKaderRegelZumSaisonwechsel(save.gameState, stempleVorlaeufig(nextGameStateOhneVorab));
+  // ALTER (19.12., lib/alter/lebenslauf.ts): Stempel der neuen Saison; Spieler ohne Lebenslauf (Spielstand von vor der Regel, neue Spieler) bekommen
+  // hier einen. Das Alter selbst steigt von selbst (Basis + Saisonen), hier muss nichts fortgeschrieben werden.
+  const nextGameState = ergaenzeLebenslaeufe(
+    save.saveId,
+    stempleAlterRegel(bucheKaderRegelZumSaisonwechsel(save.gameState, stempleVorlaeufig(nextGameStateOhneVorab))),
+  );
 
   // Apron-Linien werden hier BEWUSST NICHT MEHR eingefroren. Ein frueherer Stand tat es und
   // begruendete das mit "das Transferfenster ist zu diesem Zeitpunkt bereits durchlaufen" — das war

@@ -1412,6 +1412,32 @@ export type PlayerPotentialRecord = {
   modelVersion?: number;
 };
 
+/**
+ * LEBENSLAUF EINES SPIELERS (ALTER_REGEL, 19.12., Konzept alter/konzept.md, Scheibe A0): sichtbares Alter plus verdeckter Verlauf.
+ * Das Alter steht NICHT als Zahl im Spielstand, sondern als Basis (`alterBasis` in der Saison `basisSaison`); es steigt von selbst
+ * mit jeder neuen Saison (`lebenslaufAlter`, lib/alter/lebenslauf.ts). So kann kein Saisonwechsel es doppelt oder gar nicht zaehlen.
+ * Entwicklungs- und Verlaufstyp, Abbaustart, Tempo und Karriereende sind verdeckt (A0 liest nur das Alter; die Werte brauchen A2 bis A4).
+ */
+export type PlayerLifecycleRecord = {
+  playerId: string;
+  /** Alter in der Saison `basisSaison`. */
+  alterBasis: number;
+  /** Laufende Nummer der Saison ("season-3" = 3), in der `alterBasis` gilt. */
+  basisSaison: number;
+  /** Wie schnell das Potenzial aufgeholt wird (Verteilung 3/7/20/40/20/10 %). */
+  entwicklung: "wunder" | "blitz" | "schnell" | "normal" | "langsam" | "stockend";
+  /** Regel (70 %) oder Ausnahme: Fruehbluether, Fruehabbau, Spaetzuender, Dauerlaeufer. */
+  verlauf: "regel" | "fruehbluether" | "fruehabbau" | "spaetzuender" | "dauerlaeufer";
+  /** Alter, ab dem der Abbau beginnt (26 bis 38). */
+  abbauStart: number;
+  /** Anteil des Gesamtwerts, der je Abbau-Saison verloren geht (steigt spaeter je Abbaujahr). */
+  abbauTempo: number;
+  /** Alter des Karriereendes (hoechstens 40). */
+  karriereEnde: number;
+  /** Wievieltes Leben (1 = erstes; Wiedergeburt kommt mit A4). */
+  leben: number;
+};
+
 export type Team = {
   teamId: string;
   shortCode: string;
@@ -4883,6 +4909,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** GEHALTS_MODELL (19.12., lib/resolve/gehalts-modell.ts): Wechselliste der laufenden Saison. */
   gehaltsModell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "lage" }> } | null;
+  /** ALTER_REGEL (19.12., lib/resolve/alter-regel.ts, Konzept alter/konzept.md): Wechselliste der laufenden Saison. */
+  alterRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCHATTEN_WELT (19.12., lib/resolve/schatten-welt.ts): Wechselliste der laufenden Saison. */
   schattenWelt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCOUT_TRUPP (19.12., lib/resolve/scout-trupp.ts): Wechselliste der laufenden Saison. */
@@ -5668,6 +5696,8 @@ export type GameState = {
    */
   seasonEconomyFactorGuardEvents?: SeasonEconomyFactorGuardEvent[];
   playerPotential?: PlayerPotentialRecord[];
+  /** Alter und verdeckter Lebenslauf je Spieler (ALTER_REGEL, `lib/alter/lebenslauf.ts`). Fehlt, solange die Regel nicht gilt. */
+  playerLifecycle?: PlayerLifecycleRecord[];
   playerMoraleState?: PlayerMoraleState[];
   /** Spieler-Form, nur mit `OLY_FORM_MORAL=1` gepflegt (s. `PlayerFormState`). */
   playerFormState?: PlayerFormState[];

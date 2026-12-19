@@ -27,6 +27,7 @@ import { charakterAnzeigeFuer, type CharakterAnzeige } from "@/lib/persoenlichke
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
 import { gehaltsLageFuer, type GehaltsLageErgebnis } from "@/lib/contracts/gehalts-lage-spielstand";
 import { bracketLeistungsFaktor } from "@/lib/contracts/vertragswert-spielstand";
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 
 export type SpielerprofilModell = {
   gameState: GameState | null;
@@ -57,6 +58,8 @@ export type SpielerprofilModell = {
    * `gehaltsModell` nicht „lage“ ist (oder der Oberschalter fehlt) und für fremde Spieler (deren Forderung ist nicht bekannt, Scheibe N1).
    */
   gehaltsLage: GehaltsLageErgebnis | null;
+  /** Alter in Jahren (Regel `alterRegel`); `null`, solange es keins gibt (Regel aus, Spielstand ohne Lebenslauf, kein Spielstand-Kontext). */
+  alter: number | null;
 };
 
 /**
@@ -95,6 +98,7 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
       gameState && gehaltsSpieler && gehaltsEintrag && betrachterTeamId
         ? gehaltsLageFuer(gameState, gehaltsSpieler, betrachterTeamId, { leistungsFaktor: bracketLeistungsFaktor(gameState, gehaltsSpieler, gehaltsEintrag) }, gehaltsEintrag)
         : null;
+    const alter = gameState ? alterVonSpieler(gameState, data.playerId) : null;
     return {
       gameState,
       nebel,
@@ -113,6 +117,7 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
       kaderIds,
       charakter,
       gehaltsLage,
+      alter,
     };
   }, [data, gameState, betrachterTeamId]);
 }
