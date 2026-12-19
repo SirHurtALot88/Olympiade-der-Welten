@@ -374,7 +374,7 @@ export default function KaderAnsichten(props: Props) {
             const name = (
               <span className="nm">
                 <b><u className="tmk-pl" role="link" title="Name: wählt aus und öffnet das Profil" onClick={(e) => { e.stopPropagation(); nameKlickAuswahlUndProfil(r.playerId, true, setWahl, props.onProfil); }} data-testid="tm-kader-profil-link">{r.name}</u></b>
-                <small><KlassenFarbTag className={r.className} mitAchse={false} /> · {r.race ?? ""}{verletzt && <span className="tag w">verletzt</span>}{(liste?.eintraege ?? []).some((e) => e.activePlayerId === r.activePlayerId) && <span className="tag go" title="Steht auf deiner Transferliste: andere Teams sehen, dass du ihn abgeben willst." data-testid="tm-kader-gelistet">Liste</span>}</small>
+                <small><KlassenFarbTag className={r.className} mitAchse={false} /><span className="rs" title={r.race ?? ""}>· {r.race ?? ""}</span>{verletzt && <span className="tag w">verletzt</span>}{(liste?.eintraege ?? []).some((e) => e.activePlayerId === r.activePlayerId) && <span className="tag go" title="Steht auf deiner Transferliste: andere Teams sehen, dass du ihn abgeben willst." data-testid="tm-kader-gelistet">Liste</span>}</small>
               </span>
             );
             const pp = (
