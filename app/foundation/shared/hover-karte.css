@@ -1,0 +1,62 @@
+/* Hover-Karte (Portal am Dokument): eigene Farben und Masse, damit sie in Team-Seite (--tsu), Markt (--u) und Profil gleich aussieht. */
+.hk {
+  position: fixed;
+  z-index: 9000;
+  width: 340px;
+  max-width: calc(100vw - 16px);
+  padding: 10px 12px 11px;
+  background: #0b1119;
+  border: 1px solid rgba(244, 230, 196, 0.3);
+  border-radius: 5px;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.6);
+  font: 500 14px/1.25 var(--schrift-zahl, "Barlow Condensed", "Arial Narrow", sans-serif);
+  color: #eef2f8;
+  pointer-events: none;
+}
+.hk-kopf {
+  font: 400 16px/1.15 var(--schrift-haus, "RaniraSeason", Georgia, serif);
+  color: #f4e6c4;
+  padding-bottom: 6px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid rgba(244, 230, 196, 0.13);
+}
+.hk-kopf.gut { color: #62d394; }
+.hk-kopf.warn { color: #ff8a82; }
+.hk-zeile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 10px;
+  align-items: baseline;
+  padding: 3px 0;
+}
+.hk-n { color: #9aa7ba; }
+.hk-w { font-weight: 700; color: #f4e6c4; font-variant-numeric: tabular-nums; }
+.hk-w.gut { color: #62d394; }
+.hk-w.warn { color: #ff8a82; }
+.hk-w.leise { color: #7a869c; }
+.hk-balken {
+  grid-column: 1 / -1;
+  height: 4px;
+  margin-top: 2px;
+  background: rgba(244, 230, 196, 0.1);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.hk-balken > i { display: block; height: 100%; background: #f0c35a; }
+.hk-g { grid-column: 1 / -1; color: #7a869c; font-size: 12px; font-weight: 400; }
+.hk-fuss { margin-top: 5px; padding-top: 5px; border-top: 1px solid rgba(244, 230, 196, 0.13); color: #7a869c; font-size: 12px; font-weight: 400; }
+
+/* Anspruchs-Punkt in engen Zeilen (Transfermarkt): gruen = Ruf passt, rot = zu klein, grau = bekannt ohne Urteil */
+.ap-punkt {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-left: 7px;
+  border-radius: 50%;
+  vertical-align: middle;
+  background: #7a869c;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35);
+  cursor: help;
+}
+.ap-punkt.g { background: #62d394; }
+.ap-punkt.w { background: #ff6b5f; }

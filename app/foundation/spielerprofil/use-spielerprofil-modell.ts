@@ -23,7 +23,9 @@ import { marketabilityFuerSpieler, type MarktMarketabilitySicht } from "@/lib/ma
 import { baueFormMoralAnzeige, moralUrsachen, type FormMoralAnzeige } from "@/lib/lineups/form-moral-anzeige";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import type { PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
-import { charakterAnzeigeFuer, type CharakterAnzeige } from "@/lib/persoenlichkeit/persoenlichkeit-anzeige";
+import { charakterAnzeigeFuer, charakterStufe, type CharakterAnzeige } from "@/lib/persoenlichkeit/persoenlichkeit-anzeige";
+import { anspruchAnzeigeFuer, fitZuTeam, type AnspruchAnzeige } from "@/lib/market/vereinsruf";
+import { reputationAnzeigeAktiv } from "@/lib/resolve/reputation-regel";
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
 
 export type SpielerprofilModell = {
@@ -50,6 +52,11 @@ export type SpielerprofilModell = {
    * (dann sieht das Profil aus wie bisher). Zahlen nur bei Spielern des Teams des aktiven Managers, fremde je nach Aufdeckung nur Begriff und Beiwort.
    */
   charakter: CharakterAnzeige | null;
+  /**
+   * Anspruch des Spielers an einen Verein samt Passung zum Ruf des Betrachter-Teams (Scheibe R1a, nur Anzeige): `null`, solange Oberschalter
+   * `OLY_VERHANDLUNG` und Stempel `reputationRegel` nicht beide „neu“ sind. Fremde Spieler zeigen nur mit Scouting-Wissen etwas (nie eine Zahl).
+   */
+  anspruch: AnspruchAnzeige | null;
 };
 
 /**
@@ -82,6 +89,16 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
     const spieler = regelAn ? gameState?.players.find((eintrag) => eintrag.id === data.playerId) ?? null : null;
     const eigen = Boolean(data.teamId && betrachterTeamId && data.teamId === betrachterTeamId);
     const charakter = spieler ? charakterAnzeigeFuer(spieler, eigen, data.revealConfidencePct) : null;
+    // ANSPRUCH (R1a): Wissen wie beim Charakter (Aufdeckung), Zahl nur beim eigenen Spieler.
+    const anspruchSpieler = gameState && reputationAnzeigeAktiv(gameState) ? gameState.players.find((eintrag) => eintrag.id === data.playerId) ?? null : null;
+    const anspruch =
+      gameState && anspruchSpieler
+        ? anspruchAnzeigeFuer(gameState, anspruchSpieler, {
+            wissen: charakterStufe(eigen, data.revealConfidencePct),
+            betrachterTeamId,
+            fit: fitZuTeam(gameState, anspruchSpieler, betrachterTeamId),
+          })
+        : null;
     return {
       gameState,
       nebel,
@@ -99,6 +116,7 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
       disziplinLabel: (id: string) => namen.get(id) ?? id,
       kaderIds,
       charakter,
+      anspruch,
     };
   }, [data, gameState, betrachterTeamId]);
 }

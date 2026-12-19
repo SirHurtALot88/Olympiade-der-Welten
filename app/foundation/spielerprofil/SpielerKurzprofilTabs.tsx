@@ -27,6 +27,7 @@ import { offeneForderungenVon } from "@/lib/morale/forderungs-anzeige";
 import type { VertragsAktionen } from "./TabVertrag";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { VerkaufswertMitVeraenderung } from "./VerkaufswertMitVeraenderung";
+import { AnspruchZeile } from "@/app/foundation/shared/AnspruchMarke";
 import { RichtpreisAbloese } from "./RichtpreisAbloese";
 
 export type KurzReiterId = "ueberblick" | "disziplinen" | "entwicklung" | "leistung" | "vertrag" | "karriere";
@@ -586,6 +587,7 @@ export function ReiterVertrag({ data, modell, onOpenFull, aktionen }: { data: Pl
             <strong className="spr-t">{modell.marketability.text}</strong>
           </div>
         ) : null}
+        <AnspruchZeile anzeige={modell.anspruch} />
         <div className="spr-zeile">
           <span>Kaufpreis</span>
           <strong className="spr-t">{geld(data.purchasePrice, 1)}</strong>

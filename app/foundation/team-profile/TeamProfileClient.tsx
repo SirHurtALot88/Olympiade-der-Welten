@@ -24,6 +24,9 @@ import { formatLeagueTierLabel } from "@/lib/season/league-history";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 
 import { de } from "../transfermarkt-modern/tm-format";
+import RufKachel from "@/app/foundation/shared/RufKachel";
+import { vereinsRufFuer } from "@/lib/market/vereinsruf";
+import { reputationAnzeigeAktiv } from "@/lib/resolve/reputation-regel";
 
 export type TeamProfileClientProps = {
   data: TeamDetailDrawerData;
@@ -54,6 +57,8 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, gameSta
     const alle = new Map(buildTeamDisciplineRankRowsFromGameState(gs, geordnet, "combined").map((z) => [z.teamId, z] as const));
     return { liga, alle };
   }, [gs]);
+  // VEREINSRUF (R1a, nur Anzeige): nur bei Oberschalter und Stempel; je Stand einmal gerechnet (lib/market/vereinsruf.ts).
+  const vereinsRuf = useMemo(() => (gs && reputationAnzeigeAktiv(gs) ? vereinsRufFuer(gs, data.teamId) : null), [gs, data.teamId]);
 
   if (!gs || !team) {
     return (
@@ -109,6 +114,7 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, gameSta
               <strong className="bc-t">{gehalt != null ? (darfVerwalten ? de(gehalt) : formatSpanne(gehaltsSpanne10(gehalt))) : "—"}</strong>
               <span className="bc-t">{gehalt != null && darfVerwalten ? `${de(gehaltJeSpieltag(gehalt) ?? 0, 2)} je ST` : "in 10er-Schritten"}</span>
             </div>
+            {vereinsRuf ? <RufKachel ruf={vereinsRuf} /> : null}
           </div>
         }
       />
