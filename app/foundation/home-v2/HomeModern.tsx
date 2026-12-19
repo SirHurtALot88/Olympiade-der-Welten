@@ -11,6 +11,7 @@
  * Disziplin, Spieler des Tages), wird weggelassen oder klar leer gezeigt — nichts erfunden.
  * 3P-2P-U-N zählt Disziplin-Duelle, nie „Spiele".
  */
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
@@ -44,15 +45,13 @@ const coins = formatNlCoins;
 
 function Wappen({ url, initials, alt = "" }: { url: string | null; initials: string; alt?: string }) {
   // Wappen sind Bilder mit Initialen-Rückfall: ohne URL oder bei einem Ladefehler ein neutraler Kasten.
-  const [fehler, setFehler] = useState(false);
-  return url && !fehler ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={url} alt={alt} decoding="async" onError={() => setFehler(true)} />
-  ) : (
+  // Zentraler Bild-Baustein (Ladefehler wird je Quelle neu bewertet, nicht für immer gemerkt).
+  const leer = (
     <span aria-hidden="true" className="hm-wappen-leer">
       {initials}
     </span>
   );
+  return url ? <OptimizedMediaImage src={url} alt={alt} className="" loading="eager" fallback={leer} /> : leer;
 }
 
 function FormKaestchen({ form, anzahl = 5 }: { form: readonly string[]; anzahl?: number }) {

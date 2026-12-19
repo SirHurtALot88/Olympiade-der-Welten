@@ -55,6 +55,14 @@
   let engineBildProbe=ENGINE_BILD_DIREKT?2:0;  // 0 offen, 1 laeuft, 2 lesbar, 3 gesperrt
   const engineBildWarte=[];                    // [Bild, URL] bis die Probe entschieden hat
   let engineBilderOffen=0;                     // gestartet, aber weder geladen noch gescheitert
+  // LADER (18.12., TDM Runde 2): Hintergrund-Bilder (Prio 2: die Baukasten-Blaetter SPRITES/B_SPRITES fuer ALLE Disziplinen, ueber 500 Dateien) laufen
+  // mit hoechstens ENGINE_HINTERGRUND_PARALLEL gleichzeitigen Abrufen, damit die Bilder des aktuellen Spiels (Prio 0/1: Buehne, Requisiten, Figuren)
+  // nicht hinter ihnen im Netz stehen. Wer sie braucht (Figur ohne PixelLab-Satz, andere Disziplin), stuft sie mit engineBilderHochstufen() hoch.
+  // Reine Anzeige (Bildabruf), nichts in Rechnung oder Spielstand.
+  const ENGINE_HINTERGRUND_PARALLEL=3;
+  const engineBildSchlange=[];                 // [Bild, URL] der noch nicht gestarteten Prio-2-Bilder
+  let engineHintergrundFrei=false;             // true = Hintergrund laeuft ohne Grenze (hochgestuft)
+  let engineHintergrundLaeuft=0;               // gestartete, noch offene Prio-2-Bilder
   // Alle gestarteten Bilder da (oder gescheitert): Messwerte, die aus Bildpixeln abgeleitet und
   // je Name zwischengespeichert werden, verwerfen — vor dem Laden gemessen waeren sie die
   // Rueckfallwerte (Figur transparent) und blieben es sonst fuer die ganze Sitzung. Danach ein
@@ -73,13 +81,27 @@
     try{ renderAll(); renderProfile(); }catch{}
     try{ if(!running)draw(); }catch{}
   }
-  function engineBildStarten(im,url){
+  function engineBildStarten(im,url,hintergrund){
     engineBilderOffen++;
+    if(hintergrund)engineHintergrundLaeuft++;
     let offen=true;
-    const fertig=()=>{ if(!offen)return; offen=false; if(--engineBilderOffen===0)engineBilderAngekommen(); };
+    const fertig=()=>{ if(!offen)return; offen=false; if(hintergrund)engineHintergrundLaeuft--; if(--engineBilderOffen===0&&!engineBildSchlange.length)engineBilderAngekommen(); if(hintergrund)engineBildPumpe(); };
     im.addEventListener("load",fertig);
     im.addEventListener("error",fertig);
     im.src=url;
+  }
+  // Startet Wartende der Hintergrund-Schlange, solange die Grenze es erlaubt (hochgestuft: alle).
+  function engineBildPumpe(){
+    while(engineBildSchlange.length&&(engineHintergrundFrei||engineHintergrundLaeuft<ENGINE_HINTERGRUND_PARALLEL)){
+      const [im,u]=engineBildSchlange.shift(); engineBildStarten(im,u,!engineHintergrundFrei);
+    }
+  }
+  // Hintergrund-Bilder gelten ab jetzt als gebraucht (Figur ohne PixelLab-Satz, Disziplin ausser TDM): alle ohne Grenze laden.
+  function engineBilderHochstufen(){ if(engineHintergrundFrei)return; engineHintergrundFrei=true; engineBildPumpe(); }
+  // Bild eines Hintergrund-Abrufs: mit Grenze in die Schlange (nach dem Hochstufen sofort).
+  function engineBildHintergrundStarten(im,url){
+    if(engineHintergrundFrei){ engineBildStarten(im,url,false); return; }
+    engineBildSchlange.push([im,url]); engineBildPumpe();
   }
   function engineBildProbeStarten(url){
     if(engineBildProbe!==0)return;
@@ -87,7 +109,7 @@
     const entscheide=(lesbar)=>{
       engineBildProbe=lesbar?2:3;
       const warte=engineBildWarte.splice(0);
-      if(lesbar){ for(const [im,u] of warte)engineBildStarten(im,u); }
+      if(lesbar){ for(const [im,u,hg] of warte){ if(hg)engineBildHintergrundStarten(im,u); else engineBildStarten(im,u); } }
       else { try{ console.warn("battle-mode.engine: Engine-Bilder unter "+((window.location&&window.location.protocol)||"?")+
         " nicht pixellesbar -- Figuren-Blaetter bleiben aus (Chromium: --allow-file-access-from-files)."); }catch{} }
     };
@@ -105,17 +127,20 @@
       p.src=url;
     }catch{ engineBildProbe=3; engineBildWarte.length=0; }
   }
-  function engineBild(wert){
+  function engineBild(wert,hintergrund){
     const im=new Image();
     if(typeof wert!=="string"||!wert)return im;
     if(wert.startsWith("data:")){ im.src=wert; return im; }
     const url=ENGINE_BILD_BASIS+wert;
-    if(engineBildProbe===2)engineBildStarten(im,url);
-    else if(engineBildProbe!==3){ engineBildWarte.push([im,url]); engineBildProbeStarten(url); }
+    if(engineBildProbe===2){ if(hintergrund)engineBildHintergrundStarten(im,url); else engineBildStarten(im,url); }
+    else if(engineBildProbe!==3){ engineBildWarte.push([im,url,!!hintergrund]); engineBildProbeStarten(url); }
     return im;
   }
   // Fuer den Anpfiff (spielLaeuft wartet wie auf die PixelLab-Figuren) und die Sonde figurenStand.
-  const engineBilderGeladen=()=>engineBilderOffen===0&&engineBildWarte.length===0;
+  // nurVordergrund: der Anpfiff wartet nicht auf Hintergrund-Bilder (laufende und wartende), solange sie nicht hochgestuft sind.
+  const engineBilderGeladen=(nurVordergrund)=>nurVordergrund&&!engineHintergrundFrei
+    ?(engineBilderOffen-engineHintergrundLaeuft===0&&!engineBildWarte.some(w=>!w[2]))
+    :(engineBilderOffen===0&&engineBildWarte.length===0&&engineBildSchlange.length===0);
   // ===================================================================================
   // SPRITES.
   //
@@ -147,7 +172,7 @@
     "schwarz": ["#000000", "#0a0a0a", "#141414", "#1f1f1f", "#2b2b2b", "#3a3a3a"]};
   const RAMPE=HAUT.light.map(h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);
   const sprBild={}, sprGefaerbt={};
-  for(const k in SPRITES)sprBild[k]=engineBild(SPRITES[k]);
+  for(const k in SPRITES)sprBild[k]=engineBild(SPRITES[k],true);
 
   // ===================================================================================
   // DER SPRITE-BAUKASTEN — die reichere Fassung aus dem eigenen Entwurf.
@@ -198,7 +223,7 @@
   const B_STOFF={"brown": ["#1d131e", "#411E05", "#4B2B13", "#62351C", "#744B30", "#996B4A"], "leather": ["#2b1c1d", "#311210", "#4B2B13", "#704325", "#75502D", "#9A6F37"], "walnut": ["#1d0f0e", "#3e2613", "#62351c", "#744b30", "#996b4a", "#a17c50"], "yellow": ["#301723", "#5F2F25", "#BA5B23", "#D99431", "#F3C03F", "#FFE360"], "tan": ["#3e2613", "#684415", "#986A20", "#B78C41", "#B7996A", "#CFC587"], "orange": ["#301723", "#5F1D1B", "#9C3F23", "#D75B1A", "#EF7E19", "#FFA749"], "rose": ["#1d131e", "#301723", "#562323", "#77372B", "#8A3D28", "#B05F3C"], "maroon": ["#1d131e", "#400B1F", "#551C22", "#682121", "#832121", "#AE424A"], "red": ["#1d131e", "#400B1F", "#651117", "#82171C", "#AB1E1E", "#CD2429"], "pink": ["#1d131e", "#54242E", "#6C3536", "#AE424A", "#C36072", "#E08080"], "lavender": ["#13112d", "#2B225A", "#402E82", "#7141B2", "#A966DD", "#D085ED"], "purple": ["#180716", "#13112D", "#261044", "#411357", "#621E78", "#813089"], "blue": ["#180716", "#281E41", "#322D6A", "#3C49AD", "#466AC9", "#61A0EF"], "navy": ["#180716", "#20102B", "#281E41", "#322D6A", "#3C49AD", "#466AC9"], "teal": ["#180716", "#1B2B47", "#0E4E72", "#156C99", "#0098B2", "#00CFDF"], "bluegray": ["#11150b", "#0B2B28", "#2E403A", "#315B49", "#557E85", "#79979D"], "forest": ["#09131d", "#07391D", "#0B1F25", "#0B2B28", "#134507", "#1B5502"], "green": ["#101820", "#192832", "#0B5C2F", "#214437", "#2F8136", "#64A42C"], "white": ["#281820", "#4D4A5D", "#958080", "#C4B59F", "#E5E6C7", "#FFFFFF"], "sky": ["#1a0d18", "#313148", "#586B90", "#9FBBCB", "#C6EEFD", "#FFFFFF"], "slate": ["#1d131e", "#31313E", "#4A5057", "#818B8B", "#B3AFA1", "#E5E6C7"], "gray": ["#0e0e18", "#201E2B", "#373340", "#585561", "#797580", "#A2A0A4"], "black": ["#000000", "#101414", "#1C2222", "#22282A", "#2A3034", "#4A5057"], "charcoal": ["#000000", "#130D14", "#1C2222", "#2A3034", "#4A5057", "#6E7675"]};
 
   const bBild={};
-  for(const k in B_SPRITES)bBild[k]=engineBild(B_SPRITES[k]);
+  for(const k in B_SPRITES)bBild[k]=engineBild(B_SPRITES[k],true);
 
   // Jede Kategorie hat ihre EIGENE Basisrampe: der Koerper liegt im Ton "light", das Haar
   // aber im Ton "orange", Metall in "steel", Stoff in seinem ersten Ton. Wer ueberall die

@@ -262,7 +262,7 @@ export function transferBilanz(zeilen: readonly TransferZeile[]): TransferBilanz
 
 /* ------------------------------------------------------------------------------------------------ Liga-Uebersicht */
 
-export type LigaSortSchluessel = "platz" | "punkte" | "kader" | "kasse" | "fans" | "arena" | "name";
+export type LigaSortSchluessel = "platz" | "punkte" | "kader" | "kasse" | "apron" | "fans" | "arena" | "name";
 
 export type LigaZeile = {
   teamId: string;
@@ -288,6 +288,28 @@ export type LigaZeile = {
   manager: string;
   mensch: boolean;
   eigen: boolean;
+  /**
+   * Apron-Hochrechnung (19.12.): was die Luxussteuer-Linien das Team kosten oder bringen. Reine Anzeige,
+   * jede Zahl aus `buildApronProjection` (dieselbe Funktion wie die Saisonend-Buchung), nichts neu gerechnet.
+   * `null` = nicht berechenbar (kein Kader, keine Liga-Gehaelter).
+   */
+  apron?: LigaApron | null;
+};
+
+export type LigaApron = {
+  /** Verhandelte, geglaettete Gehaltssumme: die Bemessungsgrundlage gegen die Linien. */
+  gehaltsbasis: number;
+  line1: number;
+  line2: number;
+  /** Gehaltsbasis minus Linie (positiv = drueber). */
+  abstandLinie1: number;
+  abstandLinie2: number;
+  abgabe: number;
+  ausgleich: number;
+  /** Ausgleich minus Abgabe: das, was am Saisonende aufs Cash ginge. */
+  netto: number;
+  empfaenger: boolean;
+  gedeckelt: boolean;
 };
 
 export function sortiereLiga(zeilen: readonly LigaZeile[], schluessel: LigaSortSchluessel, richtung: "auf" | "ab"): LigaZeile[] {
@@ -301,6 +323,8 @@ export function sortiereLiga(zeilen: readonly LigaZeile[], schluessel: LigaSortS
         return z.kaderRangLiga;
       case "kasse":
         return z.kasseSort;
+      case "apron":
+        return z.apron ? z.apron.netto : null;
       case "fans":
         return z.fans;
       case "arena":

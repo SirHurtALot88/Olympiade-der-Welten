@@ -1,4 +1,5 @@
 "use client";
+import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import { pronomen } from "@/lib/text/pronomen";
 import { fordereOfficeReiterAn } from "@/lib/foundation/office-reiter-anfrage";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
@@ -911,20 +912,9 @@ function normalizeMarketTier(value: string | null | undefined): TransfermarktTie
     : null;
 }
 
-function getTeamLogoModel(team: Pick<Team, "teamId" | "name" | "logoPath">) {
-  const src =
-    [team.logoPath].find((value) => typeof value === "string" && value.length > 0 && !value.startsWith("/Users/")) ??
-    (team.logoPath?.startsWith("/Users/") ? `/api/media/team-logo/${encodeURIComponent(team.teamId)}` : null);
-
-  const initials = team.name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("") || "?";
-
-  return { src, initials };
-}
+// Hier stand eine zweite Kopie von `getTeamLogoModel`, die nur `team.logoPath` kannte und den statischen Index
+// (`public/team-logos/`) ignorierte: die 8 neuen Teams (logoPath null) hatten deshalb auf Home, Saisonstand und
+// Preisgeld nur Kürzel statt Wappen (Chris, 19.12.). Es gibt genau eine Logo-Rechenstelle: `lib/data/mediaAssets.ts`.
 
 const SEASON_TOP_PLAYER_TEAM_TAG_COLORS: Record<string, { bg: string; border: string; text: string; glow: string }> = {
   "A-A": { bg: "rgba(125, 44, 48, 0.74)", border: "rgba(236, 92, 89, 0.82)", text: "#ffe0dc", glow: "rgba(236, 92, 89, 0.28)" },

@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createSingleplayerGameState } from "@/lib/game-state/singleplayer-state";
-import { abloeseAnzeige, abloeseAnzeigeAktiv, abloeseFuer } from "@/lib/market/abloese-modell";
+import { abgabedruckImKader, abloeseAnzeige, abloeseAnzeigeAktiv, abloeseFuer } from "@/lib/market/abloese-modell";
 import { buildExpectedSellValueForRosterEntry } from "@/lib/market/transfermarkt-expected-sell-value";
 import { stempleAbloeseModell } from "@/lib/resolve/abloese-modell";
 import { stempleVerhandlungRegel } from "@/lib/resolve/verhandlung-regel";
@@ -73,5 +73,36 @@ describe("Richtpreis Ablöse: Anzeige-Schalter und Rechnung am Spielstand", () =
     const eintrag = gs.rosters[0];
     const spieler = gs.players.find((p) => p.id === eintrag.playerId)!;
     expect(abloeseFuer(gs, spieler, eintrag, { ohneStempel: true })).not.toBeNull();
+  });
+
+  it("P1b: Abgabedruck nur fuer Ueberzaehlige des eigenen Kaders, die besten 6 nie", () => {
+    process.env.OLY_VERHANDLUNG = "neu";
+    const gs = spielstand();
+    const teamId = gs.rosters[0].teamId;
+    const kader = gs.rosters.filter((e) => e.teamId === teamId);
+    const nachStaerke = [...kader].sort((a, b) => {
+      const pa = gs.players.find((p) => p.id === a.playerId)!;
+      const pb = gs.players.find((p) => p.id === b.playerId)!;
+      return pb.rating - pa.rating || pb.marketValue - pa.marketValue || a.playerId.localeCompare(b.playerId);
+    });
+    const druck = nachStaerke.map((e) => abgabedruckImKader(gs, gs.players.find((p) => p.id === e.playerId)!, e));
+    for (let i = 0; i < Math.min(6, druck.length); i += 1) expect(druck[i]).toBe(0);
+    for (let i = 1; i < druck.length; i += 1) expect(druck[i]).toBeGreaterThanOrEqual(druck[i - 1]);
+    // ein Kader ueber dem Wunschkader bekommt Druck am unteren Ende
+    const gross = structuredClone(gs);
+    const ident = gross.teamIdentities.find((i) => i.teamId === teamId);
+    if (ident) ident.playerOpt = 7;
+    const letzter = nachStaerke[nachStaerke.length - 1]!;
+    if (kader.length > 7) expect(abgabedruckImKader(gross, gross.players.find((p) => p.id === letzter.playerId)!, letzter)).toBeGreaterThan(0);
+  });
+
+  it("P1b: der Richtpreis zeigt Bracket und Abgabedruck im Hover", () => {
+    process.env.OLY_VERHANDLUNG = "neu";
+    const gs = spielstand();
+    const eintrag = gs.rosters[0];
+    const spieler = gs.players.find((p) => p.id === eintrag.playerId)!;
+    const a = abloeseAnzeige(abloeseFuer(gs, spieler, eintrag));
+    expect(a?.hover).toContain("Abgabedruck");
+    expect(a?.faktoren.abgabedruck).toBeLessThanOrEqual(1);
   });
 });

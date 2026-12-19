@@ -1,5 +1,5 @@
 import { vertragswertKaufKontext } from "@/lib/contracts/vertragswert-spielstand";
-import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
+import { kaufForderungsFaktorFuer } from "@/lib/contracts/forderung-aufschlag";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import fs from "node:fs";
@@ -4341,7 +4341,7 @@ export function runChunkedRedraftTopup(params: ChunkedRedraftTopupParams) {
             teamCash: latestTeam.cash,
             marketValue: candidate.marketValue,
             teamFit: fitByPlayerId.get(candidate.player.id)?.teamFit ?? null,
-            gehaltskurveFaktor: gehaltskurveFaktorFuer(runContext.save.gameState, candidate.player),
+            gehaltskurveFaktor: kaufForderungsFaktorFuer(runContext.save.gameState, candidate.player, team.teamId),
             currentTeamSalary: teamRosterPlayers.reduce((sum, player) => sum + (getCalculatedPlayerSalary(player) ?? 0), 0),
             dealRole: desiredDraftRole,
             rosterCountBefore: rosterCount,
@@ -5096,7 +5096,7 @@ export function runChunkedRedraftTopup(params: ChunkedRedraftTopupParams) {
           teamCash: latestTeam.cash,
           marketValue: candidate.marketValue,
           teamFit: fitByPlayerId.get(candidate.player.id)?.teamFit ?? null,
-          gehaltskurveFaktor: gehaltskurveFaktorFuer(runContext.save.gameState, candidate.player),
+          gehaltskurveFaktor: kaufForderungsFaktorFuer(runContext.save.gameState, candidate.player, team.teamId),
           currentTeamSalary: teamRosterPlayers.reduce((sum, player) => sum + (getCalculatedPlayerSalary(player) ?? 0), 0),
           dealRole: desiredDraftRole,
           rosterCountBefore: rosterCount,

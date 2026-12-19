@@ -28,9 +28,10 @@ import {
   type VorliebeArt,
 } from "@/lib/training/trainings-vorlieben";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
+import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
+import { eignungsStufeFuer, type EignungsStufe } from "@/lib/training/eignung-kaestchen";
 import {
   officialDisciplineWeightLabels,
-  officialDisciplineWeightOrder,
   officialDisciplineWeightTable,
 } from "@/lib/player-generator/official-discipline-weights";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
@@ -111,6 +112,8 @@ export type HeatmapZeile = {
   bereich: Bereich | null;
   /** Eignung des Spielers in dieser Disziplin (Engine-Wert), `null` ohne Wert. */
   eignungHeute: number | null;
+  /** Stufe der Eignung unter allen Spielern (Farbkästchen, nur Anzeige); `null` ohne Wert. */
+  eignungStufe: EignungsStufe | null;
   /** Rang in der eigenen Liga in dieser Disziplin (1 = bester) und Zahl der Spieler der Liga; `null` ohne Wert oder Liga. */
   rangLiga: number | null;
   ligaGroesse: number | null;
@@ -310,7 +313,8 @@ export function baueZielHeatmap(input: {
   const vorlieben = trainingsVorliebenAktivFuer(gameState);
   const zeilen: HeatmapZeile[] = [];
   const liga = ligaMitspieler(gameState, player.id);
-  for (const disziplinId of officialDisciplineWeightOrder) {
+  // Standardreihenfolge der Disziplinen (Chris, 19.12.): immer dieselbe, nie nach Wert sortiert.
+  for (const disziplinId of DISZIPLINEN_GEORDNET) {
     const zellen: HeatmapZelle[] = [];
     for (const option of wegeFuerDisziplin(disziplinId)) {
       const zelle = projiziereZelle({
@@ -332,6 +336,7 @@ export function baueZielHeatmap(input: {
         typeof eignung === "number" && Number.isFinite(eignung)
           ? eignung
           : null,
+      eignungStufe: eignungsStufeFuer(gameState.players, disziplinId, typeof eignung === "number" ? eignung : null),
       ...ligaRang(liga, player.id, disziplinId, eignung),
       vorliebe: art,
       vorliebeFaktor: vorliebeFaktor(art),
