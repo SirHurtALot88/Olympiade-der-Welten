@@ -36,6 +36,8 @@ export type DraftKontext = {
   toggleWunsch: (item: DraftZeile["item"]) => void;
   /** Öffnet das Spielerprofil (Kurzprofil-Drawer) über der Draft-Seite — verlässt den Draft nicht. */
   profil: (playerId: string) => void;
+  /** Budget verschieben (Regler „Transfer ↔ Gehalt“): schreibt über den Finanz-Schreibweg und lädt die Sicht neu. `undefined`: nur Ansicht. */
+  umschichten?: (betrag: number) => Promise<{ ok: boolean; meldung: string }>;
   spielerName: (playerId: string) => string;
   /** Kaderstärke je Disziplin mit Liga-Rang des eigenen Teams (live, `draft-liga.ts`); `null` ohne eigenes Team. */
   raenge: DraftKaderZeile[] | null;

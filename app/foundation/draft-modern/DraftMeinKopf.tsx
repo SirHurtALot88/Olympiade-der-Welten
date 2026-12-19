@@ -7,7 +7,10 @@
  *  - `GehaltsBudgetBlock`: das Gehaltsbudget neben der Kasse (Gehälter der Picks je Saison, frei laut Vorstand; ohne Deckel nur die
  *    Summe). Reine Anzeige, die Zahlen kommen aus `/api/draft` (`mein.freigabeGehalt`, `teams[].gehaltSumme`).
  */
+import { useState } from "react";
+
 import { FARBE, klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
+import type { LigaDraftBudgetAnsicht } from "@/lib/draft/liga-draft-budget";
 import { betragC, de } from "./draft-format";
 
 const FARBEN = ["red", "green", "blue", "yellow"] as const;
@@ -44,16 +47,95 @@ export function KartenfarbenLeiste({ klassen, kandidatKlasse }: { klassen: Reado
   );
 }
 
-export function GehaltsBudgetBlock({ gehaltPicks, freiVorstand }: { gehaltPicks: number; freiVorstand: number | null }) {
+export type BudgetUmschichtFn = (betrag: number) => Promise<{ ok: boolean; meldung: string }>;
+
+/**
+ * Das Gehaltsbudget neben der Kasse und der Regler „Transfer ↔ Gehalt“ (Chris 19.12.). Mit Vorstandsdeckel (`budget`): beide Töpfe mit
+ * dem, was noch frei ist, und der Regler, der Geld zwischen ihnen verschiebt (1 C Transfer = 1 C Jahresgehalt, die Summe bleibt). Ohne
+ * Deckel (Saison 1 ohne Stempel): nur Picks und Hinweis, es gibt nichts zu verschieben. Reine Anzeige; geschrieben wird über `onUmschichten`
+ * (`POST /api/finance/vorstand`), Grenzen und Rechnung kommen vom Server (`mein.budget`).
+ */
+export function GehaltsBudgetBlock({
+  gehaltPicks,
+  freiVorstand,
+  budget,
+  onUmschichten,
+  darfVerwalten = true,
+}: {
+  gehaltPicks: number;
+  freiVorstand: number | null;
+  budget?: LigaDraftBudgetAnsicht | null;
+  onUmschichten?: BudgetUmschichtFn | null;
+  darfVerwalten?: boolean;
+}) {
+  const [entwurf, setEntwurf] = useState<number | null>(null);
+  const [bitte, setBitte] = useState(false);
+  const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
+  if (!budget) {
+    return (
+      <div className="kasse-block gehalt-block" data-testid="draft-gehaltsbudget" title="Gehaltsbudget je Saison: Summe der Gehälter deiner Picks und, was der Vorstand dafür noch freigibt. In Saison 1 gilt noch kein Vorstandsdeckel (Finanzseite · Budgets).">
+        <h4>Gehaltsbudget <span>je Saison</span></h4>
+        <div className="gz2"><span>Gehälter deiner Picks</span><b className="t">{betragC(gehaltPicks)}<span className="stumm"> · {de(gehaltPicks / 20, 2)} je Spieltag</span></b></div>
+        {freiVorstand != null ? (
+          <div className="gz2"><span>frei laut Vorstand</span><b className={`t ${freiVorstand > 0 ? "plus" : "minus"}`}>{betragC(Math.max(0, freiVorstand))}</b></div>
+        ) : (
+          <div className="gz2"><span>Vorstandsdeckel</span><b className="t">noch keiner (ab Saison 2)</b></div>
+        )}
+      </div>
+    );
+  }
+  const um = budget.umschichtung;
+  const rmax = Math.max(0.5, Math.floor(um.bis * 2) / 2);
+  const rmin = Math.min(-0.5, Math.ceil(um.von * 2) / 2);
+  const spielraum = um.bis - um.von > 0.01;
+  const kannRegeln = Boolean(onUmschichten) && darfVerwalten && spielraum && !bitte;
+  const wert = entwurf ?? um.aktuell;
+  const klemme = (v: number) => Math.max(um.von, Math.min(um.bis, v));
+  const verschiebText =
+    Math.abs(um.aktuell) < 0.04 ? "Aufteilung wie vom Vorstand vorgegeben" : `${de(Math.abs(um.aktuell), 1)} C ${um.aktuell > 0 ? "vom Transfer ins Gehalt" : "vom Gehalt in den Transfer"} verschoben`;
+  async function schreibe(betrag: number) {
+    if (!onUmschichten) return;
+    setBitte(true);
+    try {
+      const r = await onUmschichten(betrag);
+      setMeldung({ ok: r.ok, text: r.meldung || (r.ok ? "Budget verschoben." : "Das hat nicht geklappt.") });
+    } finally {
+      setBitte(false);
+      setEntwurf(null);
+    }
+  }
+  const fertig = () => {
+    if (entwurf != null) void schreibe(klemme(entwurf));
+  };
   return (
-    <div className="kasse-block gehalt-block" data-testid="draft-gehaltsbudget" title="Gehaltsbudget je Saison: Summe der Gehälter deiner Picks und, was der Vorstand dafür noch freigibt. In Saison 1 gilt noch kein Vorstandsdeckel (Finanzseite · Budgets).">
-      <h4>Gehaltsbudget <span>je Saison</span></h4>
+    <div className="kasse-block gehalt-block" data-testid="draft-gehaltsbudget" title="Die zwei Töpfe des Vorstands: Transfer (Ablöse) und Gehalt (Jahresgehälter). Der Regler verschiebt Geld zwischen ihnen, die Summe bleibt gleich.">
+      <h4>Budget <span>Transfer ↔ Gehalt</span></h4>
+      <div className="gz2" data-testid="draft-transfer-frei"><span>Transfer noch frei</span><b className={`t ${budget.transfer.frei > 0 ? "plus" : "minus"}`}>{betragC(budget.transfer.frei)}<span className="stumm"> von {de(budget.transfer.gesamt, 1)}</span></b></div>
+      <div className="gz2" data-testid="draft-gehalt-frei"><span>Gehalt noch frei <span className="stumm">je Saison</span></span><b className={`t ${budget.gehalt.frei > 0 ? "plus" : "minus"}`}>{betragC(budget.gehalt.frei)}<span className="stumm"> von {de(budget.gehalt.gesamt, 1)} · {de(budget.gehalt.frei / 20, 2)} je Spieltag</span></b></div>
       <div className="gz2"><span>Gehälter deiner Picks</span><b className="t">{betragC(gehaltPicks)}<span className="stumm"> · {de(gehaltPicks / 20, 2)} je Spieltag</span></b></div>
-      {freiVorstand != null ? (
-        <div className="gz2"><span>frei laut Vorstand</span><b className={`t ${freiVorstand > 0 ? "plus" : "minus"}`}>{betragC(Math.max(0, freiVorstand))}</b></div>
-      ) : (
-        <div className="gz2"><span>Vorstandsdeckel</span><b className="t">noch keiner (ab Saison 2)</b></div>
-      )}
+      <div className="bdg-regl" data-testid="draft-umschichten">
+        <div className="gz2"><span title={verschiebText}>Verschieben</span><b className="t">{wert > 0.04 ? "+" : ""}{de(wert, 1)} C</b></div>
+        <input
+          type="range"
+          className="bdg-regler"
+          min={rmin}
+          max={rmax}
+          step={0.5}
+          value={Math.max(rmin, Math.min(rmax, wert))}
+          disabled={!kannRegeln}
+          aria-label="Budget zwischen Transfertopf und Gehaltstopf verschieben"
+          data-testid="draft-regler"
+          onChange={(e) => setEntwurf(Number(e.target.value))}
+          onPointerUp={fertig}
+          onKeyUp={fertig}
+        />
+        <div className="bdg-skl"><span>← mehr Transfer</span><span>mehr Gehalt →</span></div>
+        <small className="hin" data-testid="draft-regler-hinweis">
+          {spielraum ? `${verschiebText}. Erlaubt: ${de(Math.abs(Math.min(um.von, 0)), 1)} C Richtung Transfer, ${de(Math.max(um.bis, 0), 1)} C Richtung Gehalt.` : "Der Vorstand erlaubt gerade kein Verschieben."}
+          {!darfVerwalten ? " Dieses Team ist nur zum Ansehen freigegeben." : ""}
+        </small>
+        {meldung ? <small className={`hin ${meldung.ok ? "g" : "a"}`} role="status" data-testid="draft-regler-meldung">{meldung.text}</small> : null}
+      </div>
     </div>
   );
 }
