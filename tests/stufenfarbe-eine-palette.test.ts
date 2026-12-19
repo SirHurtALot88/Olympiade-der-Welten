@@ -10,7 +10,7 @@ const DEPTH = lies("app/foundation/team-modern/TeamDepthChart.tsx");
 
 describe("Stufenfarben: eine Palette", () => {
   it("globals.css legt die fünf Tokens fest, die sf-Klassen lesen sie", () => {
-    expect(GLOBAL).toMatch(/--stufe-blau:\s*#4da3ff/);
+    expect(GLOBAL).toMatch(/--stufe-blau:\s*#5cd0ff/);
     for (const k of ["blau", "gruen", "gelb", "orange", "rot"]) {
       expect(GLOBAL).toContain(`.sf-${k} { --sf-farbe: var(--stufe-${k}); }`);
     }
