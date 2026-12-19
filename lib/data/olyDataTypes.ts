@@ -4819,6 +4819,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VERLAENGERUNG_LEISTUNG (19.12., lib/resolve/verlaengerung-leistung.ts): Wechselliste der laufenden Saison. */
+  verlaengerungLeistung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** FORDERUNG_AUFSCHLAG (19.12., lib/resolve/forderung-aufschlag.ts): Wechselliste der laufenden Saison. */
+  forderungAufschlag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** GEHALTSKURVE (19.12., lib/resolve/gehaltskurve.ts): Wechselliste der laufenden Saison. */
   gehaltskurve?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERHANDLUNG_REGEL (18.12., lib/resolve/verhandlung-regel.ts): Wechselliste der laufenden Saison. */

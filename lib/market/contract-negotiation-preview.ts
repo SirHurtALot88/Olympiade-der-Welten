@@ -1,3 +1,4 @@
+import { forderungAufschlagAnzeige, wendeForderungAufschlagAn, type ForderungAufschlagAnzeige, type ForderungAufschlagEingabe } from "@/lib/contracts/forderung-aufschlag";
 import { buildShapeWeights } from "@/lib/market/contract-shape-weights";
 import { wendeLiquiditaetUndMixAn } from "@/lib/market/contract-shape-context";
 import {
@@ -72,6 +73,11 @@ type NegotiationPreviewInput = {
    * Vertrags; `null`/1 solange der Stempel `gehaltskurve` alt ist. Steht ausserhalb der Klammer 0,5 bis 1,45 der Forderung.
    */
   gehaltskurveFaktor?: number | null;
+  /**
+   * FORDERUNGS-AUFSCHLAEGE (V4 Ego/Potenzial/Interessenten, L2 Leistung bei Verlaengerung; `lib/contracts/forderung-aufschlag.ts`):
+   * `null` solange die Unterstempel alt sind. Steht wie die Laufzeit-Forderung AUSSERHALB der Klammer 0,5 bis 1,45.
+   */
+  forderungAufschlag?: ForderungAufschlagEingabe | null;
   scoutingLevel?: number | null;
   priorBadExperience?: boolean;
   /**
@@ -381,6 +387,8 @@ export type ContractNegotiationPreview = {
   concededFromLastCounter?: boolean;
   /** Laufzeit-Forderung (28.11.): Fenster, Aufschlag und Absage fuer die angebotene Laufzeit; `null` ohne Regel. */
   laufzeitForderung?: LaufzeitBewertung | null;
+  /** Aufschlaege auf die Forderung (V4/L2) fuer den Hover der Verhandlung; `null` ohne Aufschlag. */
+  forderungAufschlaege?: ForderungAufschlagAnzeige | null;
   contractPreference?: PlayerContractPreference | null;
   demandBreakdown: NegotiationDemandBreakdownEntry[];
   scoreBreakdown: NegotiationScoreBreakdownEntry[];
@@ -1938,6 +1946,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
   const baseExpectedSalary =
     economy?.expectedSalary != null ? roundMoney(economy.expectedSalary * gehaltskurveFaktor, 2) : null;
   let expectedSalary = baseExpectedSalary;
+  let forderungAufschlaegeAnzeige: ForderungAufschlagAnzeige | null = null;
   let offeredSalary =
     typeof input.offeredSalary === "number" && Number.isFinite(input.offeredSalary) && input.offeredSalary > 0
       ? roundMoney(input.offeredSalary, 2)
@@ -2069,6 +2078,26 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       });
       demandMultiplier = demandMultiplier * (1 + laufzeitBewertung.aufschlagPct);
       expectedSalary = roundMoney(baseExpectedSalary * demandMultiplier, 2);
+    }
+    // FORDERUNGS-AUFSCHLAEGE (V4/L2): Ego, Potenzial, Interessenten (zusammen hoechstens +40 % ohne Gegenangebot) und bei Verlaengerung
+    // die Leistung; auch AUSSERHALB der Klammer. Das Potenzial steht nie als Zahl im Aufschluessel (nur als Wort im Hover).
+    if (input.forderungAufschlag && expectedSalary != null) {
+      const aufschlag = wendeForderungAufschlagAn(expectedSalary, input.forderungAufschlag);
+      if (aufschlag.zeilen.length > 0) {
+        for (const zeile of aufschlag.zeilen) {
+          if (zeile.verdeckt) continue;
+          pushDemandBreakdown(demandBreakdown, {
+            key: `aufschlag_${zeile.key}`,
+            label: zeile.label,
+            category: "personality",
+            multiplier: roundMoney(1 + zeile.pct, 4) ?? 1,
+            reason: zeile.grund,
+          });
+        }
+        forderungAufschlaegeAnzeige = forderungAufschlagAnzeige(aufschlag);
+        demandMultiplier = demandMultiplier * aufschlag.faktor;
+        expectedSalary = roundMoney(baseExpectedSalary * demandMultiplier, 2);
+      }
     }
 
     if (demandMultiplier > 1.06) {
@@ -2688,6 +2717,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     pendingDefianceSurchargePct,
     concededFromLastCounter,
     laufzeitForderung: laufzeitBewertung,
+    forderungAufschlaege: forderungAufschlaegeAnzeige,
     contractPreference,
     demandBreakdown,
     scoreBreakdown,

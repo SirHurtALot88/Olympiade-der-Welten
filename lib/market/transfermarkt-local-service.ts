@@ -3,6 +3,7 @@ import { raeumeAusruestungAuf } from "@/lib/ausruestung/ausruestung-ausruesten";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import { laufzeitForderungsFaktor } from "@/lib/contracts/laufzeit-forderung";
 import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
+import { forderungAufschlagCacheSchluessel, forderungAufschlagEingabeFuer } from "@/lib/contracts/forderung-aufschlag";
 import { baueVerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
 import { baueMarktMarketability } from "@/lib/marketing/marketing-markt";
 import { marketingAktiv } from "@/lib/marketing/marketing-regel";
@@ -1164,6 +1165,8 @@ function buildLocalTransfermarktBuyPreviewFromContext(
     params.draftFestkonditionen === true ? null : laufzeitFensterFuer(gameState, player, { profil: teamStrategyProfile });
   // GEHALTSKURVE (L1): Draft-Festkonditionen tragen sie schon im Grundgehalt der Kaufkontext-Rechnung, die Verhandlung hier in der Forderung.
   const gehaltskurveFaktorKauf = params.draftFestkonditionen === true ? 1 : gehaltskurveFaktorFuer(gameState, player);
+  // FORDERUNGS-AUFSCHLAEGE (V4): Ego, Potenzial, Interessenten; Draft-Festkonditionen sind ausgenommen. `null` solange die Unterstempel alt sind.
+  const forderungAufschlagKauf = params.draftFestkonditionen === true ? null : forderungAufschlagEingabeFuer(gameState, player, { teamId: params.teamId });
   const negotiationCacheKey = [
     marketContext.cacheKey,
     params.teamId,
@@ -1187,6 +1190,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
     lastNegotiatedSalary ?? "-",
     laufzeitFensterKauf ? `lzf${laufzeitFensterKauf.mindest}-${laufzeitFensterKauf.hoechst}-${laufzeitFensterKauf.festigkeit}` : "-",
     gehaltskurveFaktorKauf === 1 ? "-" : `gk${gehaltskurveFaktorKauf.toFixed(4)}`,
+    forderungAufschlagCacheSchluessel(forderungAufschlagKauf),
     params.saveId ?? marketContext.save.saveId,
   ].join(":");
   let negotiationPreview = localNegotiationPreviewCache.get(negotiationCacheKey)?.value;
@@ -1211,6 +1215,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
       lastNegotiatedSalary,
       laufzeitFenster: laufzeitFensterKauf,
       gehaltskurveFaktor: gehaltskurveFaktorKauf,
+      forderungAufschlag: forderungAufschlagKauf,
       ...planBeschriftungsBasis(gameState),
     });
     const approxBytes = estimateLocalNegotiationPreviewApproxBytes(negotiationCacheKey);
@@ -1300,6 +1305,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
     verhandlungsInfo:
       player && team && isHumanInitiatedTransferSource(params.transferSource) ? baueVerhandlungsInfo({ gameState, viewerTeamId: params.teamId, player }) : null,
     laufzeitForderung: negotiationPreview.laufzeitForderung ?? null,
+    forderungAufschlaege: negotiationPreview.forderungAufschlaege ?? null,
     klausel: klauselVorschau,
     offerRatio: negotiationPreview.offerRatio,
     yearlySalarySchedule: festSchedule ?? klauselSchedule ?? negotiationPreview.yearlySalarySchedule,

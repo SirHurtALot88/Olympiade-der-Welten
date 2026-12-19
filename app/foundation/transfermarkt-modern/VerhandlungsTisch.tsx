@@ -651,6 +651,23 @@ export default function VerhandlungsTisch(props: TischProps) {
               ) : (
                 <div className="gz"><span>Heutiges Gehalt</span><b className="t">{betragC(props.aktuellesGehalt ?? null)}<small>{betragC(jeSpieltag(props.aktuellesGehalt ?? null), 2)} je Spieltag</small></b></div>
               )}
+              {/* AUFSCHLAEGE (V4/L2): jede Zeile mit Grund im Hover; das Talent nur als Wort, nie als Zahl. Nur sichtbar, wenn die Unterstempel gelten. */}
+              {(neg.forderungAufschlaege?.zeilen ?? []).map((z) => (
+                <div className="gz" key={z.key} data-testid={`tisch-aufschlag-${z.key}`} title={z.grund}>
+                  <span>{z.label}</span>
+                  <b className="t">{z.prozent == null ? "hoch" : `${z.prozent > 0 ? "+" : "−"}${Math.abs(z.prozent)} %`}</b>
+                </div>
+              ))}
+              {neg.forderungAufschlaege?.gedeckelt ? (
+                <div className="gz" data-testid="tisch-aufschlag-deckel" title="Ohne echtes Gegenangebot fordert er höchstens 40 % Aufschlag auf seine Grundforderung.">
+                  <span>Aufschläge begrenzt</span><b className="t">max. +40 %</b>
+                </div>
+              ) : null}
+              {neg.forderungAufschlaege?.gegenangebot != null ? (
+                <div className="gz" data-testid="tisch-aufschlag-gegenangebot" title="Ein anderer Verein bietet ihm schon so viel; mehr als dieses Gehalt fordert er nicht.">
+                  <span>Gegenangebot</span><b className="t">{betragC(neg.forderungAufschlaege.gegenangebot)}</b>
+                </div>
+              ) : null}
               {warumZeilen.length > 0 || !stand ? <h4>Warum er so reagiert</h4> : null}
               {warumZeilen.length > 0 || !stand ? <div className="mag">
                 {warumGruende

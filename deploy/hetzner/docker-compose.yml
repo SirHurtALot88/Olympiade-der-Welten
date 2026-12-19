@@ -372,6 +372,10 @@ services:
       OLY_VERHANDLUNG: ${OLY_VERHANDLUNG:-}
       # gehaltskurve (lib/resolve/gehaltskurve.ts): leer/"alt" = heutiges Gehalt, "neu" = Gehaltskurve fuer neue Vertraege (Stars teurer, Ersatz guenstiger), "alt-sofort" = Notbremse.
       OLY_GEHALTSKURVE: ${OLY_GEHALTSKURVE:-}
+      # forderung-aufschlag (lib/resolve/forderung-aufschlag.ts): leer/"alt" = heutige Forderung (Standard), "neu" = Aufschlaege (nur mit OLY_VERHANDLUNG=neu).
+      OLY_FORDERUNG_AUFSCHLAG: ${OLY_FORDERUNG_AUFSCHLAG:-}
+      # verlaengerung-leistung (lib/resolve/verlaengerung-leistung.ts): leer/"alt" = heutige Forderung (Standard), "neu" = Aufschlaege (nur mit OLY_VERHANDLUNG=neu).
+      OLY_VERLAENGERUNG_LEISTUNG: ${OLY_VERLAENGERUNG_LEISTUNG:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach
