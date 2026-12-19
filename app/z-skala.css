@@ -1,0 +1,23 @@
+/*
+ * STAPELSKALA (19.12., Chris: Fenster und Aufschlüsselungen überlappen sich; docs/design/fehlerklassen-19-12.md, Klasse 6).
+ * EINE Reihenfolge für alles, was sich überdecken kann. Neue Fenster, Aufschlüsselungen und Hinweise nehmen einen dieser Werte
+ * (z-index: var(--z-hover)), nie eine eigene Zahl über 10. Zahlen bis 10 bleiben erlaubt, wenn sie nur INNERHALB einer Kachel ordnen.
+ * Wächter: tests/z-index-skala-waechter.test.ts (neue nackte Werte über 10 machen die CI rot, Altlasten stehen in scripts/z-index-altlasten.json).
+ *
+ *   --z-basis    Seitenfläche, Hintergründe
+ *   --z-karte    Karten, Zeilen, Kacheln; auch eine Zeile mit offenem Hover
+ *   --z-hover    Hover-Aufschlüsselungen, Popover, Tooltips der Seite: immer über allen Karten
+ *   --z-drawer   Seitenschubladen (Spielerprofil, Disziplin)
+ *   --z-dialog   Dialoge und Overlays mit Schleier
+ *   --z-toast    Hinweise, Toasts, Tutorial: ganz oben
+ *
+ * Ein Hover INNERHALB einer Schublade ordnet sich im Stapel der Schublade ein (eigener Stapelkontext) und liegt dort ebenfalls über allen Karten.
+ */
+:root {
+  --z-basis: 0;
+  --z-karte: 10;
+  --z-hover: 100;
+  --z-drawer: 900;
+  --z-dialog: 1200;
+  --z-toast: 2000;
+}

@@ -176,6 +176,7 @@ export function useFoundationCrossTabMarketFilters(input: {
               player,
               saveId: input.activeSaveId,
               scoutingLevel,
+              wissenProzent: draft.scoutCertainty ?? null,
             })
           : null;
       return {

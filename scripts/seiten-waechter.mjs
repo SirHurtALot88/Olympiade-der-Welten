@@ -556,7 +556,9 @@ function pruefeAltlasten() {
   const behoben = [...bekannt].filter((k) => !schluessel.includes(k));
   const pruefFehler = alleFunde.filter((f) => f.selektor === "Waechter");
   for (const f of pruefFehler) console.log(`::warning::Seiten-Waechter konnte ${f.ansicht} nicht pruefen: ${f.text}`);
-  if (behoben.length) console.log(`${behoben.length} Altlasten nicht mehr gefunden (aus ${datei} streichen, die Liste darf nur schrumpfen):\n  ${behoben.join("\n  ")}`);
+  // Teillauf ohne Reiter (Pull Requests): Funde, die nur in Reitern entstehen (Verkaufen-Knopf, Arena-Buehne), fehlen dort immer;
+  // der Hinweis "nicht mehr gefunden" waere falsch und verleitet zum Streichen (dann wird main rot, 18.12.). Nur der volle Lauf meldet es.
+  if (behoben.length && MIT_REITER) console.log(`${behoben.length} Altlasten nicht mehr gefunden (aus ${datei} streichen, die Liste darf nur schrumpfen):\n  ${behoben.join("\n  ")}`);
   if (neu.length) {
     console.error(`\nSEITEN-WAECHTER ROT: ${neu.length} neue Funde, nicht in ${datei}:\n  ${neu.join("\n  ")}`);
     process.exit(3);
