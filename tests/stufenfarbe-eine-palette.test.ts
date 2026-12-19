@@ -16,11 +16,12 @@ describe("Stufenfarben: eine Palette", () => {
     }
   });
 
-  it("Depth-Chart-Zellen färben mit den Tokens, auch das Mittelfeld (gelb)", () => {
-    for (const [klasse, token] of [["e", "blau"], ["g", "gruen"], ["m", "gelb"], ["s", "orange"], ["r", "rot"]] as const) {
-      expect(TEAM_CSS, klasse).toMatch(new RegExp(`\\.tsm-dz\\.${klasse} \\.w b \\{\\s*color: var\\(--stufe-${token}\\);`));
-    }
-    expect(DEPTH).toContain('z.farbe === "mittel" ? "m"');
+  it("Depth-Chart-Zellen färben über WertKaestchen und stufeFuer, nicht über eigene Klassen (Farbkonzept 19.12.)", () => {
+    expect(DEPTH).toContain("<WertKaestchen");
+    expect(DEPTH).toContain('skala="liga"');
+    expect(DEPTH).toContain("<SkalaSchild");
+    expect(DEPTH).not.toMatch(/z\.farbe|"mittel" \? "m"/);
+    expect(TEAM_CSS).not.toMatch(/\.tsm-dz\.(g|m|s|r) \.w b/);
   });
 
   it("Legende und Elite-Ton nutzen die Tokens, keine eigenen Hex-Werte", () => {

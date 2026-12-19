@@ -12,6 +12,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { stufeFuer } from "@/lib/foundation/stufen-farbe";
 import { formatAchsenWert, formatMvsKarte, formatPpKarte, kartenRaster, verkaufenStatus, verlaengernStatus } from "@/lib/foundation/team-seite-karten";
 import {
   FAEHIG_ANTEIL,
@@ -19,8 +20,6 @@ import {
   SCHWELLE_MIN,
   baueDepthChart,
   berechneEngstellenSchwellen,
-  eignungsFarbe,
-  ligaFarbe,
   ligaFeldJeKader,
   ligaFelder,
   ligaRangVon,
@@ -163,34 +162,32 @@ describe("Depth Chart", () => {
     expect(nachRang).toEqual([...nachRang].sort((a, b) => (a ?? 999) - (b ?? 999)));
     expect(sortiereReihen(reihen, "achse").map((r) => r.disziplinId)).toEqual(reihen.map((r) => r.disziplinId));
   });
-
-  it("Zahlenfarben bleiben absolut: ab 80 elite, ab 60 gut, ab 45 mittel, darunter schwach", () => {
-    expect([80, 79.9, 60, 59, 45, 44].map(eignungsFarbe)).toEqual(["elite", "gut", "gut", "mittel", "mittel", "schwach"]);
-  });
 });
 
 describe("Zahlenfarben relativ zur eigenen Liga (16.12.)", () => {
   // Feld 1..100: Rang 1 = 100, 100 Werte.
   const feld = Array.from({ length: 100 }, (_, i) => i + 1);
 
-  it("Perzentil-Stufen: Top 10 % elite, bis 30 % gut, Mittelfeld, untere 30 % schwach, untere 10 % sehrSchwach", () => {
-    expect([100, 91, 90].map((w) => ligaFarbe(w, feld))).toEqual(["elite", "elite", "gut"]);
-    expect([71, 70].map((w) => ligaFarbe(w, feld))).toEqual(["gut", "mittel"]);
-    expect([31, 30].map((w) => ligaFarbe(w, feld))).toEqual(["mittel", "schwach"]);
-    expect([11, 10, 1].map((w) => ligaFarbe(w, feld))).toEqual(["schwach", "sehrSchwach", "sehrSchwach"]);
+  const stufe = (w: number, f: readonly number[] | undefined) => stufeFuer({ wert: w, skala: "liga", feld: f })?.stufe ?? null;
+
+  it("Sieben Stufen nach Anteil strikt Besserer: 10/20/30/70/80/90 %", () => {
+    expect([100, 91, 90].map((w) => stufe(w, feld))).toEqual([1, 1, 2]);
+    expect([81, 80, 71, 70].map((w) => stufe(w, feld))).toEqual([2, 3, 3, 4]);
+    expect([31, 30, 21, 20].map((w) => stufe(w, feld))).toEqual([4, 5, 5, 6]);
+    expect([11, 10, 1].map((w) => stufe(w, feld))).toEqual([6, 7, 7]);
   });
 
-  it("gleicher Zahlenwert, andere Liga: andere Farbe (42 im schwachen Feld ist nicht rot)", () => {
+  it("gleicher Zahlenwert, andere Liga: andere Stufe (42 im schwachen Feld ist nicht rot)", () => {
     const schwach = Array.from({ length: 100 }, (_, i) => 20 + i * 0.4);
     const stark = Array.from({ length: 100 }, (_, i) => 40 + i * 0.6);
-    expect(ligaFarbe(42, schwach)).toBe("mittel");
-    expect(ligaFarbe(42, stark)).toBe("sehrSchwach");
+    expect(stufe(42, schwach)).toBe(4);
+    expect(stufe(42, stark)).toBe(7);
   });
 
-  it("Rang zaehlt strikt bessere; Gleichstand teilt den Rang; ohne Feld Rueckfall auf die feste Skala", () => {
+  it("Rang zaehlt strikt bessere; Gleichstand teilt den Rang; ohne Feld keine Farbe", () => {
     expect(ligaRangVon(50, [60, 50, 50, 40])).toBe(2);
-    expect(ligaFarbe(85, undefined)).toBe("elite");
-    expect(ligaFarbe(50, [50])).toBe("mittel");
+    expect(stufe(85, undefined)).toBeNull();
+    expect(stufe(50, [50])).toBeNull();
   });
 
   it("Feld = nur Kader der eigenen Liga", () => {
@@ -211,8 +208,8 @@ describe("Zahlenfarben relativ zur eigenen Liga (16.12.)", () => {
     const feld = ligaFelder(z, "A").get("hockey")!;
     expect(feld).toHaveLength(12);
     expect(Math.min(...feld)).toBe(55);
-    expect(ligaFarbe(55, feld)).toBe("schwach");
-    expect(ligaFarbe(60, feld)).toBe("elite");
+    expect(stufe(55, feld)).toBeGreaterThanOrEqual(5);
+    expect(stufe(60, feld)).toBe(1);
   });
 
   it("Depth Chart: Zelle traegt Liga-Rang nur bei exaktem Wert", () => {
