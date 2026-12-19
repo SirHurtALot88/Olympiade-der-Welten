@@ -2,6 +2,16 @@
 
 Scheibe W0b aus `gesamtkonzept.md` Abschnitt 18, aufgesetzt auf PR #2551 (Version 2 des Modells). **Modellzahlen, keine Messung am Spiel.** 10 Läufe je Zeile, 5 Saisons, 40 Teams; wo „Mittel Saison 3 bis 5“ steht, ist die Übergangs-Saison 2 (alle Draft-Verträge laufen zugleich aus) bewusst weggelassen. Keine Claude-API, keine Arena, keine echten Saisonläufe. Aufruf und Rezepte: Abschnitt 11.
 
+## 0. PM-Entscheidung (19.12., Koordinator, Chris hat das Balancieren übertragen)
+
+Zielrichtung für den Transfer-Neubau (Modellzahlen, vor dem Einbau Gegenprobe auf einer Kopie):
+- **Paket Z7:** Topf-Aufschlag +12 %, Rückfederung sofort 50 %, Ausland 0,25.
+- **Entwicklung „neu6“:** Spreizung **1,4** als Mittelweg (Chris will schnelleres Steigen und Fallen als +/−16; k 1,15 gibt Top ≈ +15, k 1,9 gibt Top ≈ +25).
+- **Ablösefrei nur bei ausgelaufenem Vertrag** bleibt. **Laufzeit-Abschlag entfällt.**
+- **Handel zwischen Teams** ist offen und kommt in einem eigenen Schritt (Abschnitt 8).
+
+---
+
 ## 1. Kurzfassung
 
 1. **Freie Entwicklung ist für die Wirtschaft neutral** (Vermögen, Notkredit, Kassen und Gehälter bleiben innerhalb der Streuung), solange der Liga-Schnitt der Netto-Entwicklung auf 0 gezogen wird und der Marktwert nach Rang in der ganzen Liga rechnet (so macht es das Spiel). Was sich ändert, ist die **Dramatik**: Stufenwechsel je Saison 5,5 % (heute) → 10,5 % (Top +15) → 17 % (Top +25) → 23 % (Top +35); Spieler mit mehr als ±20 je Saison: 0 → 0 → 14 → 33. **Empfehlung an den Alter-Thread:** `entwicklungsRegel` „neu6“ mit Spreizung 1,15 (Top-10 etwa +15, größter Wert +18, Schnitt 0, Potenzial-gebunden) als erste Stufe; 1,9 (Top +25) nur wenn Chris ausdrücklich dramatischere Karrieren will; +35 nicht.
