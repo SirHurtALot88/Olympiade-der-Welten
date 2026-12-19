@@ -17,6 +17,7 @@ import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { de } from "@/app/foundation/transfermarkt-modern/tm-format";
 import { BcPanel } from "@/components/foundation/broadcast";
 import { Delta } from "@/components/foundation/broadcast/Delta";
+import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type { Team } from "@/lib/data/olyDataTypes";
 import { formatMvsKarte, formatPpKarte } from "@/lib/foundation/team-seite-karten";
@@ -129,6 +130,9 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
   const gehaltText = modell.gehalt.exakt ? (modell.gehalt.wert != null ? de(modell.gehalt.wert) : "—") : (modell.gehalt.text ?? "—");
   const vorsaisonDiff =
     modell.platz != null && modell.vorsaison?.platz != null && !modell.vorsaison.ligaName ? modell.vorsaison.platz - modell.platz : null;
+  const feldName = modell.ligaName ?? "Liga";
+  // Raenge sind Liga-Werte (Rang 1 ist der beste): das Vergleichsfeld sind die Plaetze 1 bis Ligagroesse, kleiner ist besser.
+  const rangFeld = Array.from({ length: modell.ligaGroesse }, (_, i) => i + 1);
   const staerkeJeAchse = ACHSEN.map((a) => ({ ...a, zeilen: modell.staerken.filter((s) => s.achse === a.id) })).filter((a) => a.zeilen.length > 0);
 
   return (
@@ -225,6 +229,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
           titel="Kader"
           kopfInhalt={
             <>
+              <SkalaSchild skala="liga" name={feldName} />
               <span className="tsm-tag">{modell.spielerZahl} Spieler</span>
               <span className="tue-hinweis">Klick auf einen Spieler öffnet sein Profil</span>
             </>
@@ -261,7 +266,9 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
                   <KlasseIcon klasse={z.className} />
                   <small>{[z.className, z.race].filter(Boolean).join(" · ")}</small>
                 </span>
-                <span className={`tue-zahl ${z.ovrKlasse}`}>{z.ovr != null ? de(z.ovr, 0) : "—"}</span>
+                <span className="tue-zahl">
+                  <WertKaestchen wert={z.ovr} skala="liga" feld={modell.ovrFeld} feldName={feldName} text={z.ovr != null ? de(z.ovr, 0) : "—"} />
+                </span>
                 <span className="tue-zahl tue-pp">{formatPpKarte(z.pps)}</span>
                 <span className="tue-zahl">{formatMvsKarte(z.mvs)}</span>
                 <span className="tue-dzb">
@@ -321,9 +328,9 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
                           ) : null,
                         )}
                       </span>
-                      <span className={`tue-gk__ovr ${z.ovrKlasse}`}>
+                      <span className="tue-gk__ovr">
                         <small>OVR</small>
-                        {z.ovr != null ? de(z.ovr, 0) : "—"}
+                        <WertKaestchen wert={z.ovr} skala="liga" feld={modell.ovrFeld} feldName={feldName} text={z.ovr != null ? de(z.ovr, 0) : "—"} />
                       </span>
                     </span>
                     <span className="tue-gk__tx">
@@ -399,6 +406,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
       <section className="tue-dzl" aria-label="Stärken nach Disziplin" data-testid="team-ueberblick-staerken">
         <div className="tue-dzl__tt">
           <h2>Stärken nach Disziplin</h2>
+          <SkalaSchild skala="liga" name={feldName} />
           <small title="Rang des Kaders in der eigenen Liga (Rang 1 ist der beste), darunter der beste Spieler der Disziplin; im Scouting-Nebel zählt nur der sichtbare Bereich">Rang in der Liga, bester Spieler</small>
         </div>
         {staerkeJeAchse.map((a) => (
@@ -413,7 +421,15 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={getDisciplineIconSrc(s.id, s.name) as string} alt="" width={22} height={22} loading="lazy" />
                   ) : null}
-                  <b className={`bc-t ${s.rangKlasse}`}>{s.rang ?? "—"}.</b>
+                  <WertKaestchen
+                    wert={s.rang}
+                    skala="liga"
+                    feld={rangFeld}
+                    wenigerIstBesser
+                    feldName={feldName}
+                    text={`${s.rang ?? "—"}.`}
+                    tip={`Rang ${s.rang ?? "—"} von ${modell.ligaGroesse} Teams im Kader dieser Disziplin`}
+                  />
                 </span>
                 <span className="z3">
                   {s.besterSpieler ? <small>{s.besterSpieler.name}</small> : <small>—</small>}

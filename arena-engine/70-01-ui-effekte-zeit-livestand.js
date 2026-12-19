@@ -2225,11 +2225,12 @@
   // 0,25 s Abstand), Laeufer die im Schritt ins Ziel kamen (Zielpferch-Versatz) oder deren pos um mehr
   // als 0,06 sprang (Teleport nach Sturz/Sicherung).
   const viVorher=new Map();
-  let viRennT=null, viZoom=1, viCx=0, viRx=0, viRy=0;
+  let viRennT=null, viZoom=1, viCx=0, viRx=0, viRy=0, viZk=null;   // viZk: Iso-Kamera des Zeitfahrens [x,y,Massstab] (19.12.)
   function viSchnappschuss(){
     viVorher.clear();
     if(!istBahn(disc)){ viRennT=null; return; }
     viRennT=rennT; viZoom=cam.zoom; viCx=cam.cx; viRx=camR.x; viRy=camR.y;
+    viZk=zfIso()?[zfIsoK.x,zfIsoK.y,zfIsoK.T]:null;
     for(const u of LAEUFER)viVorher.set(u,{pos:u.pos,z:u.bahnZ,fertig:u.fertig!=null});
   }
   // ===================================================================================
@@ -2350,16 +2351,24 @@
     if(f<=0||Math.abs(f-1)<1e-9)return null;
     if(!(rennT>=viRennT)||rennT-viRennT>0.25)return null;
     const cr=camR, c=cam;
-    const gesichert={rennT, zoom:c.zoom, cx:c.cx, rx:cr.x, ry:cr.y, l:[]};
+    const gesichert={rennT, zoom:c.zoom, cx:c.cx, rx:cr.x, ry:cr.y, l:[], zk:null};
     const mix=(a,b)=>a+(b-a)*f;
     const rueck=()=>{
       rennT=gesichert.rennT; c.zoom=gesichert.zoom; c.cx=gesichert.cx; cr.x=gesichert.rx; cr.y=gesichert.ry;
+      if(gesichert.zk){ zfIsoK.x=gesichert.zk[0]; zfIsoK.y=gesichert.zk[1]; zfIsoK.T=gesichert.zk[2]; }
       for(const [u,p,z] of gesichert.l){u.pos=p;u.bahnZ=z;}
     };
     // Wirft das Mischen selbst (Opus-Review #1503: z. B. ein null in LAEUFER), wird der halb
     // umgeschriebene Stand sofort zurueckgesetzt, statt gemischt stehen zu bleiben.
     try{
       rennT=mix(viRennT,rennT); c.zoom=mix(viZoom,c.zoom); c.cx=mix(viCx,c.cx); cr.x=mix(viRx,cr.x); cr.y=mix(viRy,cr.y);
+      // 19.12. (Chris: "die Figuren ruckeln"): die Iso-Kamera des Zeitfahrens rechnet nur im Sim-Takt (zf-tel Sechzigstel), die Figuren wurden hier schon gemischt, die Kamera nicht:
+      // Figur und Boden liefen im Takt auseinander (Saegezahn, bei Tempo 1 etwa 15 Mal je Sekunde). Jetzt wird auch die Kamera gemischt; nicht bei freier Kamera (Maus gesetzt)
+      // und nicht bei einem Schnitt (Sprung ueber 2,5 Einheiten, dann bleibt der Schnitt hart).
+      if(viZk&&zfIso()&&!zfIsoK.frei&&zfIsoK.T!=null&&viZk[2]!=null&&Math.hypot(zfIsoK.x-viZk[0],zfIsoK.y-viZk[1])<2.5){
+        gesichert.zk=[zfIsoK.x,zfIsoK.y,zfIsoK.T];
+        zfIsoK.x=mix(viZk[0],zfIsoK.x); zfIsoK.y=mix(viZk[1],zfIsoK.y); zfIsoK.T=mix(viZk[2],zfIsoK.T);
+      }
       for(const u of LAEUFER){
         const v=viVorher.get(u); if(!v)continue;
         if(v.fertig!==(u.fertig!=null))continue;

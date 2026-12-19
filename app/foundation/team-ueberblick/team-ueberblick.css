@@ -1756,3 +1756,20 @@ span.tue-th {
 .tue-qz.erg > i {
   visibility: hidden;
 }
+/* FARBKONZEPT Schritt 2 (19.12.): Zahlen mit Wertung stehen im WertKaestchen (Liga), das Schild nennt die Skala. */
+.tue-zahl .wk {
+  font-size: 1em;
+}
+.tue-gk__ovr {
+  color: var(--bc-creme);
+}
+.tue-gk__ovr .wk {
+  font-size: 1em;
+}
+.tue-dzc .z2 .wk {
+  font-size: calc(1.15 * var(--tsu));
+}
+.tue-dzl__tt .wk-schild {
+  align-self: flex-start;
+  font-size: calc(0.62 * var(--tsu));
+}

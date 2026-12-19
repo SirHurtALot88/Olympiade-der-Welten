@@ -88,3 +88,35 @@ export function scoutAuftragGebuehr(buerostufe: number, bezahlteAuftraege: numbe
   const stufe = scoutAuftragStufe(buerostufe);
   return Math.round(stufe.gebuehrJeSpieltag * Math.max(0, bezahlteAuftraege) * 100) / 100;
 }
+
+/**
+ * SCOUT-TRUPP (Chris, 18.12.: Scouts als Größe, die man auf Aufträge verteilt; höchstens 5 Aufträge; Stempel `scoutTrupp`, Plan
+ * `/mnt/project-files/scouting-check/fix3/plan-scouts-verteilen.md`, PM-Entscheide 19.12.): das Office gibt keine Auftrags-Plätze und kein Tempo mehr,
+ * sondern einen Trupp. Er hat 5 Scouts und 2 mehr je Office-Stufe (5/7/9/11/13/15). Jeder Scout sichtet je Spieltag `SCOUT_SICHTUNGEN_JE_SCOUT`
+ * Spieler in dem Auftrag, dem er zugeteilt ist. Bis zu `SCOUT_AUFTRAEGE_MAX` Aufträge laufen gleichzeitig, egal welche Stufe.
+ * GEBÜHR (PM-Entscheid 19.12.): bis `SCOUT_TRUPP_GRATIS` Scouts kostet der Trupp nichts, jeder Scout darüber kostet `SCOUT_TRUPP_GEBUEHR_JE_SCOUT` C je
+ * Spieltag (bei Stufe 5 also 10 Scouts über der Grenze, 0,2 C je Spieltag; die alte Gebühr je Auftrag entfällt). Reicht die Kasse nicht, arbeiten an
+ * dem Spieltag nur die gratis Scouts. Alle Zahlen stehen NUR hier.
+ */
+export const SCOUT_TRUPP_BASIS = 5;
+export const SCOUT_TRUPP_JE_STUFE = 2;
+export const SCOUT_SICHTUNGEN_JE_SCOUT = 2;
+export const SCOUT_AUFTRAEGE_MAX = 5;
+export const SCOUT_TRUPP_GRATIS = 5;
+export const SCOUT_TRUPP_GEBUEHR_JE_SCOUT = 0.02;
+
+/** Scouts im Trupp bei dieser Office-Stufe (0 bis 5): 5/7/9/11/13/15. */
+export function scoutTruppGroesse(buerostufe: number): number {
+  const stufe = Math.min(SCOUT_AUFTRAG_STUFEN.length - 1, Math.max(0, Math.floor(Number.isFinite(buerostufe) ? buerostufe : 0)));
+  return SCOUT_TRUPP_BASIS + SCOUT_TRUPP_JE_STUFE * stufe;
+}
+
+/** Scouts über der gratis Grenze: nur sie kosten etwas. */
+export function scoutTruppBezahlte(scouts: number): number {
+  return Math.max(0, Math.floor(scouts) - SCOUT_TRUPP_GRATIS);
+}
+
+/** Gebühr je Spieltag für einen Trupp dieser Größe, auf 0,001 C gerundet (Rundungsrest trägt `scout-auftraege.ts`). */
+export function scoutTruppGebuehr(scouts: number): number {
+  return Math.round(scoutTruppBezahlte(scouts) * SCOUT_TRUPP_GEBUEHR_JE_SCOUT * 1000) / 1000;
+}
