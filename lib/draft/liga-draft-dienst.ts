@@ -62,6 +62,7 @@ import {
   bereiteClaudeVor,
   braucheNeuFrage,
   claudeDraftStatus,
+  claudeDraftErstellerGesperrt,
   neuerClaudeDraftHinweis,
   waehleClaudePick,
 } from "@/lib/draft/claude-draft";
@@ -640,7 +641,7 @@ export async function laufeKiZuegeMitClaude(input: Parameters<typeof laufeKiZueg
   // Ohne Schluessel in der Server-Umgebung ist alles beim Alten: kein Laden, kein Warten (Standard der Cloud und der Tests).
   if (!(process.env.ANTHROPIC_API_KEY ?? "").trim()) return laufeKiZuege(input);
   const vorher = ladeSave(input.persistence, input.saveId).gameState;
-  if (claudeDraftStatus(vorher) !== "an" || !vorher.seasonState.ligaDraft) return laufeKiZuege(input);
+  if (claudeDraftStatus(vorher) !== "an" || !vorher.seasonState.ligaDraft || claudeDraftErstellerGesperrt(input.persistence, input.saveId)) return laufeKiZuege(input);
   const vorrechnen = await bereiteClaudeVor({ persistence: input.persistence, saveId: input.saveId, gameState: vorher });
   const ergebnis = laufeKiZuege({
     ...input,
