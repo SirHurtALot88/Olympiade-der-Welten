@@ -8,6 +8,7 @@
  * Knoepfe Kapitaen / Vize / Abbrechen. Alle Zahlen aus `lib/morale/kapitaens-ansicht.ts` (eine Rechenstelle, gezeigt = gebucht);
  * Texte geschlechtsrichtig. Klassen in Klassenfarbe mit Icon.
  */
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { getClassColorToken, getClassIconSrc } from "@/app/foundation/classVisuals";
@@ -76,12 +77,8 @@ export function TraitChips({ player }: { player: Pick<Player, "traitsPositive" |
 }
 
 export function PortraitBild({ portrait, className }: { portrait: Portrait; className: string }) {
-  return portrait.src ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img className={`kpt-portrait ${className}`} src={portrait.src} alt="" loading="lazy" />
-  ) : (
-    <span className={`kpt-portrait kpt-initialen ${className}`}>{portrait.initials}</span>
-  );
+  const ersatz = <span className={`kpt-portrait kpt-initialen ${className}`}>{portrait.initials}</span>;
+  return portrait.src ? <OptimizedMediaImage className={`kpt-portrait ${className}`} src={portrait.src} alt="" loading="eager" fallback={ersatz} /> : ersatz;
 }
 
 export default function KapitaenWahl({

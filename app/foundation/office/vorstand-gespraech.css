@@ -4,8 +4,10 @@
  * Schrift: Tokens der App (`--schrift-haus`, `--schrift-zahl`).
  */
 .vgs{
-  --vg-h:max(660px,calc(100dvh - 190px - max(0px,(100vw - 1700px) * 0.04)));
-  --vgu:clamp(8px,min(0.74vw,calc((var(--vg-h) - 120px) / 56)),30px);
+  /* Groesse nach der ECHTEN Hoehe der Schublade (19.12., Chris: links ueberlappten die Zeilen von „Was ihm wichtig ist“). Frueher schaetzte die Formel die Hoehe
+     aus dem Fenster und ignorierte Kopf, Kachelleiste und Schubladenkopf; auf hohen, breiten Schirmen wurde u zu gross und die Spalte zu klein. 100cqh = Hoehe
+     des Containers `.off-schublade__inhalt` (office-modern.css, container-type:size). */
+  --vgu:clamp(8px,min(0.74vw,calc((100cqh - 120px) / 56)),30px);
   --haus:var(--schrift-haus); --zahl:var(--schrift-zahl);
   --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
   --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
@@ -50,7 +52,7 @@
 .vgs .dreier strong{display:block;font-size:calc(1.4 * var(--vgu));line-height:1.05;color:var(--creme)}
 .vgs .dreier strong small{font-size:calc(.8 * var(--vgu));font-weight:500;color:var(--leise)}
 .vgs .wl{display:flex;flex-direction:column;flex:1;min-height:0}
-.vgs .wz{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) calc(2.6 * var(--vgu));gap:calc(.5 * var(--vgu));align-items:center;border-top:1px solid rgba(244,230,196,.07);padding:0 calc(.1 * var(--vgu))}
+.vgs .wz{flex:1;min-height:calc(2.2 * var(--vgu));display:grid;grid-template-columns:minmax(0,1fr) calc(2.6 * var(--vgu));gap:calc(.5 * var(--vgu));align-items:center;border-top:1px solid rgba(244,230,196,.07);padding:0 calc(.1 * var(--vgu))}
 .vgs .wz:first-child{border-top:0}
 .vgs .wz b{display:block;font-size:calc(1.05 * var(--vgu));font-weight:600;color:var(--tinte);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vgs .wz span{display:block;font-size:calc(.84 * var(--vgu));color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}

@@ -1,0 +1,323 @@
+/**
+ * TEAMPROFIL „ÜBERBLICK“ FÜR FREMDE TEAMS (19.12., Scheibe 1; Mockup `public/mockups/schatten-ligen-teamprofil-19-12.html`).
+ *
+ * Reine Anzeige-Rechnung, bucht nichts und berührt die Wertung nicht. KEINE neue Rechenstelle für Zahlen: alles kommt aus den
+ * vorhandenen Funktionen (Saisonstand-Zeile, Bilanz, Finanz-Vergleich mit Nebel, Transferchronik, Rangmaschine, Stufenfarbe).
+ * - Platz, Punkte, Verhältnis (Differenz), Kaderwert, Gehälter: `TeamManagementSnapshotRow` (dieselbe Zeile wie der Saisonstand).
+ * - Bilanz: `summiereSaisonBilanz` (3P-2P-U-N).
+ * - Kasse und Gehaltssumme fremder Teams: `baueFinanzVergleich` (Nebel-Spanne, nie der wahre Wert).
+ * - Stärkste Disziplin je Spieler und beste Spieler je Disziplin: Eignungswerte nur in der Nebel-Sichtbarkeit des Betrachters
+ *   (`nebelStufeFuer`, `sichtbarerWert`): Sortierung nach dem unteren Rand der Stufe, nie nach dem wahren Wert.
+ * - Gehalt je Spieler: exakt nur bei Stufe 2, sonst die 4er-Stufe (`gehaltsStufe4`).
+ * Mehrspieler: „fremd“ heißt „der Betrachter darf das Team nicht steuern“; der Betrachter-Besitzer kommt vom Aufrufer.
+ */
+import type { Discipline, GameState } from "@/lib/data/olyDataTypes";
+import { baueFinanzVergleich } from "@/lib/finance/finanz-vergleich";
+import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-types";
+import type { TeamDisciplineRankRowCore } from "@/lib/foundation/team-discipline-rank-engine";
+import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
+import { achseDerDisziplin, sichtbarerWert, type NebelStufe, type TeamAchse } from "@/lib/foundation/team-seite-modell";
+import { formatSpanne, gehaltsStufe4 } from "@/lib/foundation/team-seiten-ansichten";
+import { baueTransferChronik, chronikArt, saisonNr } from "@/lib/foundation/transfer-chronik";
+import { stufeAusAnteil, stufenFarbe, stufenKlasse, stufenSchwellenAusPool } from "@/lib/foundation/stufen-farbe";
+import { nebelStufeFuer } from "@/lib/training/trainings-vorlieben-sicht";
+import { formatLeagueTierLabel } from "@/lib/season/league-history";
+import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
+import { beschreibeBilanz, formatiereBilanz, summiereSaisonBilanz, type SaisonBilanz } from "@/lib/standings/standings-bilanz";
+
+export const UEBERBLICK_GEFAEHRLICH = 3;
+export const UEBERBLICK_TRANSFERS = 4;
+/** Zeilen der „Tabelle um das Team“: zwei davor, zwei danach. */
+export const UEBERBLICK_TABELLE_RADIUS = 2;
+
+export type UeberblickDisziplin = { id: string; name: string; text: string; sortWert: number };
+
+export type UeberblickKaderZeile = {
+  playerId: string;
+  activePlayerId: string;
+  name: string;
+  className: string | null;
+  race: string | null;
+  portraitUrl: string | null;
+  portraitInitials: string;
+  ovr: number | null;
+  /** CSS-Klasse der Stufenfarbe (`sf-…`) im Vergleich zu allen Spielern der Liga; leer ohne Skala. */
+  ovrKlasse: string;
+  pps: number | null;
+  mvs: number | null;
+  staerkste: UeberblickDisziplin | null;
+  zweitStaerkste: UeberblickDisziplin | null;
+  marktwert: number | null;
+  /** Gehalt je Saison als Text: exakt bei Stufe 2, sonst die 4er-Stufe („4–8“). */
+  gehaltText: string | null;
+  restSaisons: number | null;
+  /** Nummer der letzten Saison des Vertrags („bis S5“); `null` ohne Laufzeit. */
+  vertragBisSaison: number | null;
+  laeuftAus: boolean;
+  /** Gehört zu den sechs Besten des Kaders nach OVR (zählt für die Kaderstärke). */
+  beste6: boolean;
+};
+
+export type UeberblickTabellenZeile = {
+  teamId: string;
+  name: string;
+  rang: number | null;
+  punkte: number | null;
+  diff: number | null;
+  ist: boolean;
+};
+
+export type UeberblickTransfer = {
+  id: string;
+  art: "Draft" | "Kauf" | "Ablösefrei" | "Verkauf" | "Vertragsende";
+  zugang: boolean;
+  playerId: string;
+  name: string;
+  saisonNr: number;
+  gegenueber: string;
+  abloese: number;
+  mwDamals: number;
+};
+
+export type UeberblickDisziplinStaerke = {
+  id: string;
+  name: string;
+  achse: TeamAchse;
+  /** Rang des Kaders in der eigenen Liga (1 = bester); `null` ohne Rangzeile. */
+  rang: number | null;
+  rangKlasse: string;
+  besterSpieler: { playerId: string; name: string; portraitUrl: string | null; portraitInitials: string } | null;
+};
+
+export type TeamUeberblickModell = {
+  teamId: string;
+  teamName: string;
+  ligaName: string | null;
+  platz: number | null;
+  punkte: number | null;
+  vorsaison: { platz: number | null; ligaName: string | null } | null;
+  bilanz: { text: string; hover: string } | null;
+  /** Summe der Duell-Differenzen (heutige Quelle des Punkteverhältnisses). */
+  verhaeltnis: number | null;
+  kasse: { exakt: boolean; text: string | null; wert: number | null; rang: number | null };
+  kaderwert: number | null;
+  kaderwertRang: number | null;
+  ligaTeams: number;
+  gehalt: { exakt: boolean; text: string | null; wert: number | null };
+  spielerZahl: number;
+  kader: UeberblickKaderZeile[];
+  gefaehrlichste: UeberblickKaderZeile[];
+  tabelle: UeberblickTabellenZeile[];
+  transfers: UeberblickTransfer[];
+  transferSaldo: number | null;
+  /** Anzahl aller Wechsel (alle Saisons), auf die sich `transferSaldo` bezieht; die Liste zeigt nur die letzten. */
+  transferAnzahl: number;
+  staerken: UeberblickDisziplinStaerke[];
+};
+
+export type TeamUeberblickEingabe = {
+  gameState: GameState;
+  data: TeamDetailDrawerData;
+  standRows: readonly TeamManagementSnapshotRow[];
+  /** Das Team des Betrachters (`activeManagerTeamId`): bestimmt den Scouting-Nebel. */
+  meinTeamId: string | null;
+  /** Der angemeldete Besitzer (`effectiveActiveOwnerId`): bestimmt, welche Kassen exakt stehen. */
+  viewerOwnerId: string | null;
+  /** Vergleichspool der OVR aller Spieler der Liga (`LeaguePlayerHeatPools.ovr`). */
+  ovrPool: readonly number[];
+  /** Rangzeilen der eigenen Liga je Team (`buildTeamDisciplineRankRowsFromGameState(…, "scoped")`). */
+  rangLiga: ReadonlyMap<string, TeamDisciplineRankRowCore>;
+  /** Disziplinen in Saisonstand-Reihenfolge. */
+  disziplinen: readonly Discipline[];
+};
+
+const endlich = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
+
+/** Besser = größer; Gleichstand nach Name, damit die Reihenfolge nichts Verdecktes verrät. */
+function vergleicheDisziplin(a: UeberblickDisziplin, b: UeberblickDisziplin): number {
+  return b.sortWert - a.sortWert || a.name.localeCompare(b.name, "de");
+}
+
+export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberblickModell {
+  const { gameState, data, standRows, meinTeamId, viewerOwnerId } = eingabe;
+  const teamId = data.teamId;
+  const stand = standRows.find((r) => r.teamId === teamId) ?? null;
+  const split = isLeagueSplitActive(gameState);
+  const liga = split ? getLeagueOf(gameState, teamId) : null;
+  const ligaName = liga ? formatLeagueTierLabel(liga) : null;
+  const ligaZeilen = split ? standRows.filter((r) => getLeagueOf(gameState, r.teamId) === liga) : [...standRows];
+
+  /* ---- Kopf ---- */
+  const bilanzen: Map<string, SaisonBilanz> | null = summiereSaisonBilanz(gameState, gameState.season.id);
+  const bilanz = bilanzen?.get(teamId) ?? null;
+
+  const standVon = new Map(standRows.map((r) => [r.teamId, r] as const));
+  const vergleich = baueFinanzVergleich(gameState, viewerOwnerId, {
+    kasse: (id) => standVon.get(id)?.cash,
+    gehalt: (id) => standVon.get(id)?.salaryTotal,
+  });
+  const sicht = vergleich.byTeamId.get(teamId);
+  const kasse = sicht?.kasse ?? null;
+  const gehalt = sicht?.gehalt ?? null;
+
+  const kaderwert = stand?.marketValueTotal ?? data.marketValueTotal ?? null;
+  const kaderwertRang = endlich(kaderwert)
+    ? 1 + ligaZeilen.filter((r) => endlich(r.marketValueTotal) && r.marketValueTotal > kaderwert).length
+    : null;
+
+  const letzte = stand && stand.historicalLastSeasonRank != null ? stand.historicalPointsBySeason.at(-1) ?? null : null;
+  const vorsaison = stand && stand.historicalLastSeasonRank != null
+    ? { platz: stand.historicalLastSeasonRank, ligaName: letzte?.leagueTier ? formatLeagueTierLabel(letzte.leagueTier) : null }
+    : null;
+
+  /* ---- Kader ---- */
+  const stufeVon = (playerId: string): NebelStufe => (meinTeamId ? nebelStufeFuer(gameState, meinTeamId, playerId) : 0);
+  const ovrSkala = stufenSchwellenAusPool(eingabe.ovrPool);
+  const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
+  const disziplinName = new Map(eingabe.disziplinen.map((d) => [d.id, d.name] as const));
+
+  const disziplinenVon = (playerId: string): UeberblickDisziplin[] => {
+    const spieler = spielerVon.get(playerId);
+    if (!spieler) return [];
+    const stufe = stufeVon(playerId);
+    const liste: UeberblickDisziplin[] = [];
+    for (const [id, wert] of Object.entries(spieler.disciplineRatings ?? {})) {
+      if (!endlich(wert)) continue;
+      const sicht = sichtbarerWert(wert, stufe);
+      liste.push({ id, name: disziplinName.get(id) ?? id, text: sicht.text, sortWert: sicht.sortWert });
+    }
+    return liste.sort(vergleicheDisziplin);
+  };
+
+  const jetzt = saisonNr(gameState.season?.id);
+  const nachOvr = [...data.players].sort((a, b) => (b.ovr ?? -1) - (a.ovr ?? -1) || a.name.localeCompare(b.name, "de"));
+  const beste6 = new Set(nachOvr.slice(0, 6).map((p) => p.playerId));
+
+  const kader: UeberblickKaderZeile[] = nachOvr.map((p) => {
+    const dz = disziplinenVon(p.playerId);
+    const stufe = stufeVon(p.playerId);
+    const roh = p.salary;
+    return {
+      playerId: p.playerId,
+      activePlayerId: p.activePlayerId,
+      name: p.name,
+      className: p.className,
+      race: p.race,
+      portraitUrl: p.portraitUrl,
+      portraitInitials: p.portraitInitials,
+      ovr: p.ovr,
+      ovrKlasse: stufenKlasse(stufenFarbe(p.ovr, ovrSkala)),
+      pps: p.pps,
+      mvs: p.mvs,
+      staerkste: dz[0] ?? null,
+      zweitStaerkste: dz[1] ?? null,
+      marktwert: p.marketValue,
+      gehaltText: endlich(roh) ? (stufe >= 2 ? String(Math.round(roh * 10) / 10).replace(".", ",") : formatSpanne(gehaltsStufe4(roh))) : null,
+      restSaisons: p.contractLength,
+      vertragBisSaison: endlich(p.contractLength) && jetzt > 0 ? jetzt + Math.max(1, Math.round(p.contractLength)) - 1 : null,
+      laeuftAus: (p.contractLength ?? 99) <= 1,
+      beste6: beste6.has(p.playerId),
+    };
+  });
+
+  /* Am gefährlichsten: meiste PP der Saison; zu Saisonbeginn (alle 0) entscheidet der OVR. */
+  const gefaehrlichste = [...kader]
+    .sort((a, b) => (b.pps ?? -1) - (a.pps ?? -1) || (b.ovr ?? -1) - (a.ovr ?? -1) || a.name.localeCompare(b.name, "de"))
+    .slice(0, UEBERBLICK_GEFAEHRLICH);
+
+  /* ---- Tabelle um das Team ---- */
+  const sortiert = ligaZeilen
+    .filter((r) => r.rank != null)
+    .sort((a, b) => (a.rank as number) - (b.rank as number) || a.teamName.localeCompare(b.teamName, "de"));
+  const idx = sortiert.findIndex((r) => r.teamId === teamId);
+  const von = Math.max(0, Math.min(idx - UEBERBLICK_TABELLE_RADIUS, sortiert.length - (2 * UEBERBLICK_TABELLE_RADIUS + 1)));
+  const tabelle: UeberblickTabellenZeile[] =
+    idx < 0
+      ? []
+      : sortiert.slice(von, von + 2 * UEBERBLICK_TABELLE_RADIUS + 1).map((r) => ({
+          teamId: r.teamId,
+          name: r.teamName,
+          rang: r.rank,
+          punkte: r.points,
+          diff: r.verhaeltnis,
+          ist: r.teamId === teamId,
+        }));
+
+  /* ---- Letzte Transfers (öffentliche Ablösen; Kasse und GuV bleiben beim eigenen Team) ---- */
+  const chronik = baueTransferChronik(gameState, teamId, false);
+  const jeSaison = chronik.filter((s) => s.seasonId !== null);
+  const transfers: UeberblickTransfer[] = jeSaison
+    .flatMap((s) => s.zeilen.map((z) => ({ z, nr: s.nr })))
+    .sort((a, b) => (a.z.happenedAt < b.z.happenedAt ? 1 : a.z.happenedAt > b.z.happenedAt ? -1 : 0))
+    .slice(0, UEBERBLICK_TRANSFERS)
+    .map(({ z, nr }) => ({
+      id: z.id,
+      art: chronikArt(z),
+      zugang: z.art === "zugang",
+      playerId: z.playerId,
+      name: z.name,
+      saisonNr: nr,
+      gegenueber: z.vonAn.text,
+      abloese: z.abloese,
+      mwDamals: z.mwDamals,
+    }));
+  const summe = chronik.find((s) => s.seasonId === null) ?? null;
+  const hatTransfers = (summe?.zeilen.length ?? 0) > 0;
+
+  /* ---- Stärken nach Disziplin (Rang des Kaders in der eigenen Liga, bester Spieler) ---- */
+  const rangZeile = eingabe.rangLiga.get(teamId) ?? null;
+  const ligaGroesse = [...eingabe.rangLiga.values()].filter((z) => (split ? z.league === liga : true)).length || 1;
+  const staerken: UeberblickDisziplinStaerke[] = eingabe.disziplinen.map((d) => {
+    const rang = rangZeile?.disciplineRanks?.[d.id] ?? null;
+    let bester: { playerId: string; name: string; sortWert: number } | null = null;
+    for (const p of data.players) {
+      const eintrag = disziplinenVon(p.playerId).find((x) => x.id === d.id);
+      if (!eintrag) continue;
+      if (!bester || eintrag.sortWert > bester.sortWert || (eintrag.sortWert === bester.sortWert && p.name.localeCompare(bester.name, "de") < 0)) {
+        bester = { playerId: p.playerId, name: p.name, sortWert: eintrag.sortWert };
+      }
+    }
+    const spielerKarte = bester ? data.players.find((p) => p.playerId === bester!.playerId) ?? null : null;
+    return {
+      id: d.id,
+      name: d.name,
+      achse: achseDerDisziplin(d),
+      rang,
+      rangKlasse: rang != null ? stufenKlasse(stufeAusAnteil((rang - 1) / ligaGroesse)) : "",
+      besterSpieler: spielerKarte ? { playerId: spielerKarte.playerId, name: spielerKarte.name, portraitUrl: spielerKarte.portraitUrl, portraitInitials: spielerKarte.portraitInitials } : null,
+    };
+  });
+
+  return {
+    teamId,
+    teamName: data.teamName,
+    ligaName,
+    platz: stand?.rank ?? null,
+    punkte: stand?.points ?? null,
+    vorsaison,
+    bilanz: bilanz ? { text: formatiereBilanz(bilanz), hover: beschreibeBilanz(bilanz) } : null,
+    verhaeltnis: stand?.verhaeltnis ?? null,
+    kasse: {
+      exakt: Boolean(kasse?.exakt),
+      text: kasse ? (kasse.exakt ? null : kasse.spanneText) : null,
+      wert: kasse?.exakt ? kasse.wert : null,
+      rang: sicht?.kasseRang ?? null,
+    },
+    kaderwert: endlich(kaderwert) ? kaderwert : null,
+    kaderwertRang,
+    ligaTeams: ligaZeilen.length,
+    gehalt: {
+      exakt: Boolean(gehalt?.exakt),
+      text: gehalt ? (gehalt.exakt ? null : gehalt.spanneText) : null,
+      wert: gehalt?.exakt ? gehalt.wert : null,
+    },
+    spielerZahl: data.players.length,
+    kader,
+    gefaehrlichste,
+    tabelle,
+    transfers,
+    transferSaldo: hatTransfers ? (summe?.transferSaldo ?? null) : null,
+    transferAnzahl: summe?.zeilen.length ?? 0,
+    staerken,
+  };
+}
