@@ -90,6 +90,8 @@ export type TransfermarktSellPreview = {
   projectedReadinessAfterSell: LegacyMatchdayReadinessStatus | "unknown" | null;
   coaching?: import("@/lib/market/transfermarkt-sell-coaching-service").TransfermarktSellCoachingView | null;
   pricingPolicyMultiplier?: number | null;
+  /** Richtpreis der Ablöse (Scheibe P1a, nur Anzeige; `null`/fehlt bei ausgeschaltetem Neubau). Verkauf und Erlös lesen ihn nicht. */
+  abloese?: import("@/lib/market/abloese-modell").AbloeseAnzeige | null;
 };
 
 export type TransfermarktSellExecuteResult = TransfermarktSellPreview & {

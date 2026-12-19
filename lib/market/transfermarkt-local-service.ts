@@ -1,3 +1,4 @@
+import { gelisteteMarktSpieler } from "@/lib/market/transferliste-markt";
 import { vertragsPlanAktiv, vertragswertAnzeige, vertragswertKaufKontext } from "@/lib/contracts/vertragswert-spielstand";
 import { raeumeAusruestungAuf } from "@/lib/ausruestung/ausruestung-ausruesten";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
@@ -47,6 +48,7 @@ import {
 } from "@/lib/market/anti-rebuy-guard";
 import { assessFreeAgentDispositionTowardTeam } from "@/lib/morale/player-morale-service";
 import { buildTransfermarktSaleFactorBreakdown, normalizeVisibleRosterMoney } from "@/lib/market/transfermarkt-sale-factor";
+import { abloeseAnzeige, abloeseFuer } from "@/lib/market/abloese-modell";
 import { buildTransfermarktSellCoachingView } from "@/lib/market/transfermarkt-sell-coaching-service";
 import { applySellBoardReactionToGameState } from "@/lib/market/transfermarkt-sell-board-reaction";
 import { applySellPricingPolicyToBreakdown } from "@/lib/market/transfermarkt-sell-pricing-policy";
@@ -2505,6 +2507,23 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
     throw new Error("Transfermarkt free-agent base cache miss.");
   }
 
+  // TRANSFERLISTE (TL1, 19.12., Stempel `transferlisteRegel`): die gelisteten Spieler FREMDER Teams stehen als zusaetzliche Zeilen in der Marktsuche,
+  // mit Schnaeppchen-Zahl. Nur in der kompakten Liste mit Team, nie in den KI-Vorschauen (die Basis-Zeilen im Cache bleiben unberuehrt).
+  if (input.mitTransferliste === true && compactListMode && !aiPreviewMode && selectedTeam) {
+    const gelistet = gelisteteMarktSpieler(gameState, selectedTeam.teamId);
+    if (gelistet.length > 0) {
+      const potenzialNachSpieler = new Map((gameState.playerPotential ?? []).map((entry) => [entry.playerId, entry] as const));
+      baseItems = [
+        ...baseItems,
+        ...gelistet.map(({ player, info }) => ({
+          ...buildCompactFreeAgentItem({ gameState, player, playerPotentialById: potenzialNachSpieler }),
+          marketValue: info.marktwert,
+          transferliste: info,
+        })),
+      ];
+    }
+  }
+
   const useFullPool = input.fullPool === true;
   const hasMwBandFilter = input.minMarketValue != null || input.maxMarketValue != null;
   const filtered = baseItems.filter((item) => matchesFreeAgentFilters(item));
@@ -3661,6 +3680,11 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
     projectedReadinessAfterSell: readinessPreview.projectedReadinessAfterSell,
     coaching,
     pricingPolicyMultiplier: priced.policy.combinedMultiplier,
+    // Richtpreis der Ablöse (P1a): nur Anzeige, nur beim eigenen Team und nur bei eingeschaltetem Neubau.
+    abloese:
+      player && activePlayer && activePlayer.teamId === params.teamId
+        ? abloeseAnzeige(abloeseFuer(gameState, player, activePlayer))
+        : null,
   };
 }
 

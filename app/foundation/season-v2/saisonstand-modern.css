@@ -52,10 +52,12 @@
 .ssm-rang.is-titel { color: var(--bc-gold); }
 .ssm-rang.is-aufstieg { color: var(--bc-gut); }
 .ssm-rang.is-abstieg { color: var(--bc-warn); }
+.ssm-rang.is-playoff { color: var(--bc-p5); }
 .ssm-zone::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; }
 .ssm-zone--titel::before { background: var(--bc-gold); }
 .ssm-zone--aufstieg::before { background: var(--bc-gut); }
 .ssm-zone--abstieg::before { background: var(--bc-warn); }
+.ssm-zone--playoff::before { background: var(--bc-p5); }
 .ssm-grenze { border-bottom: 1px dashed var(--bc-linie-2) !important; }
 .ssm-ligawechsel { border-top: 2px solid var(--bc-linie-2); }
 .ssm-bew { font-size: 13px; font-weight: 600; }
@@ -113,6 +115,7 @@
 .ssm-leg--titel { background: var(--bc-gold); }
 .ssm-leg--aufstieg { background: var(--bc-gut); }
 .ssm-leg--abstieg { background: var(--bc-warn); }
+.ssm-leg--playoff { background: var(--bc-p5); }
 
 /* Teamkarte */
 .ssm-karte { padding: 12px; display: flex; flex-direction: column; gap: 12px; }

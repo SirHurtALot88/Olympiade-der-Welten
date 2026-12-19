@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { ArtikelDetail } from "@/components/sortiment/ArtikelDetail";
 import type { SortimentRow } from "@/lib/dashboard/viewModel";
 
@@ -20,7 +20,26 @@ export function HeuteArtikelDrawer({ children }: { children: ReactNode }) {
   const [daten, setDaten] = useState<Daten | null>(null);
   const aktuell = useRef<string | null>(null);
 
+  // Der Drawer bekommt einen eigenen Verlaufseintrag (Chris 19.12.2026): Zurück (Android oder App) schließt ihn und lässt die vorgefilterte Liste samt Scrollposition stehen,
+  // statt die Seite zu verlassen. Die Filter liegen im Zustand der Seite, die ohne Wechsel bestehen bleibt.
+  const eintrag = useRef(false);
+  useEffect(() => {
+    const zurueck = () => {
+      if (!eintrag.current) return;
+      eintrag.current = false;
+      aktuell.current = null;
+      setId(null);
+      setDaten(null);
+    };
+    window.addEventListener("popstate", zurueck);
+    return () => window.removeEventListener("popstate", zurueck);
+  }, []);
+
   const oeffnen = useCallback((neu: string) => {
+    if (!eintrag.current) {
+      window.history.pushState({ ...(window.history.state ?? {}), heuteArtikel: neu }, "");
+      eintrag.current = true;
+    }
     aktuell.current = neu;
     setId(neu);
     fetch(`/api/sortiment-row/${encodeURIComponent(neu)}`)
@@ -35,6 +54,11 @@ export function HeuteArtikelDrawer({ children }: { children: ReactNode }) {
   }, []);
 
   const schliessen = useCallback(() => {
+    // Eigenen Verlaufseintrag abbauen: history.back() löst popstate aus, der den Drawer schließt.
+    if (eintrag.current) {
+      window.history.back();
+      return;
+    }
     aktuell.current = null;
     setId(null);
     setDaten(null);
