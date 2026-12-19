@@ -4819,6 +4819,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** REPUTATION_REGEL (19.12., lib/resolve/reputation-regel.ts): Wechselliste der laufenden Saison. */
+  reputationRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERHANDLUNG_REGEL (18.12., lib/resolve/verhandlung-regel.ts): Wechselliste der laufenden Saison. */
   verhandlungRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCOUT_TEMPO (18.12., lib/resolve/scout-tempo.ts): Wechselliste der laufenden Saison. */

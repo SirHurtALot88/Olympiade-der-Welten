@@ -370,6 +370,8 @@ services:
       OLY_TRANSFER_MITTE: ${OLY_TRANSFER_MITTE:-}
       # verhandlung-regel (lib/resolve/verhandlung-regel.ts, Oberschalter Transfer-Neubau, V0 ohne Wirkung): leer/"alt" = heutiges Verhalten, "neu" = Neubau, "alt-sofort" = Notbremse.
       OLY_VERHANDLUNG: ${OLY_VERHANDLUNG:-}
+      # reputation-regel (lib/resolve/reputation-regel.ts, Scheibe R1a, nur Anzeige): leer = Ruf und Anspruch werden gezeigt (nur mit OLY_VERHANDLUNG=neu), "alt"/"aus" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_REPUTATION: ${OLY_REPUTATION:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

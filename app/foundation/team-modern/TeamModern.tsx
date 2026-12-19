@@ -59,6 +59,9 @@ import TeamVertraege, { type VertragsZeile } from "./TeamVertraege";
 import { ForderungsMarke } from "@/app/foundation/shared/ForderungsMarke";
 import { buildTeamPlayerDemandMap } from "@/lib/morale/player-demands-service";
 import { offeneForderungenVon, type ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
+import RufKachel from "@/app/foundation/shared/RufKachel";
+import { vereinsRufFuer } from "@/lib/market/vereinsruf";
+import { reputationAnzeigeAktiv } from "@/lib/resolve/reputation-regel";
 import "./team-modern.css";
 import "./team-ansichten.css";
 
@@ -228,6 +231,8 @@ export default function TeamModern(props: TeamModernProps) {
 
   /* Rangmaschine einmal fuer Liga und alle 32 (Kaderstaerke = Mittel der besten 6, dieselbe Quelle wie Ranks). */
   const geordneteDisziplinen = useMemo(() => buildOrderedFoundationDisciplines(gameState.disciplines), [gameState.disciplines]);
+  // VEREINSRUF (R1a, nur Anzeige): nur bei Oberschalter und Stempel; je Stand einmal gerechnet (lib/market/vereinsruf.ts).
+  const vereinsRuf = useMemo(() => (reputationAnzeigeAktiv(gameState) ? vereinsRufFuer(gameState, selectedTeam.teamId) : null), [gameState, selectedTeam.teamId]);
   const rangLiga = useMemo(
     () => new Map(buildTeamDisciplineRankRowsFromGameState(gameState, geordneteDisziplinen, "scoped").map((z) => [z.teamId, z] as const)),
     [gameState, geordneteDisziplinen],
@@ -686,6 +691,7 @@ export default function TeamModern(props: TeamModernProps) {
               <strong className="bc-t">{gehaltSumme != null ? de(gehaltSumme) : gehaltSummeRoh > 0 ? formatSpanne(gehaltsSpanne10(gehaltSummeRoh)) : "—"}</strong>
               <span className="bc-t">{gehaltSumme != null ? `${de(gehaltJeSpieltag(gehaltSumme) ?? 0, 2)} je ST` : "in 10er-Schritten"}</span>
             </div>
+            {vereinsRuf ? <RufKachel ruf={vereinsRuf} /> : null}
           </div>
         }
       />

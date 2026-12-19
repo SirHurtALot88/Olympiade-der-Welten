@@ -57,6 +57,10 @@ import { GrossesProfil } from "@/app/foundation/shared/GrossesProfil";
 import { LigaVergleichTafel } from "@/app/foundation/shared/LigaVergleichTafel";
 import { baueLigaVergleich } from "@/lib/market/liga-vergleich";
 import { FitZelle } from "@/app/foundation/shared/FitMarke";
+import { AnspruchMarke } from "@/app/foundation/shared/AnspruchMarke";
+import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
+import { anspruchAnzeigeFuer, type AnspruchWissen } from "@/lib/market/vereinsruf";
+import { reputationAnzeigeAktiv } from "@/lib/resolve/reputation-regel";
 import KaderAnsichten from "./KaderAnsichten";
 import GeldFreigabeTafel, { type GeldZiel } from "./GeldFreigabeTafel";
 import type { AngleichPlan, KaufPruefung } from "@/lib/market/transfermarkt-geld-freigabe";
@@ -264,6 +268,16 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const [weitereOffen, setWeitereOffen] = useState(false);
   const spalten = useSpaltenLayout("transfermarkt", TM_SPALTEN);
   const vorschau = usePortraetVorschau();
+  // ANSPRUCH (R1a, nur Anzeige): Marke in der Namenszeile, nur bei Oberschalter und Stempel; fremde Spieler nur mit Scouting-Wissen.
+  const anspruchSpielstand = useFoundationStateOptional()?.gameState ?? null;
+  const anspruchAn = anspruchSpielstand != null && reputationAnzeigeAktiv(anspruchSpielstand);
+  const spielerNachId = useMemo(() => (anspruchAn && anspruchSpielstand ? new Map(anspruchSpielstand.players.map((p) => [p.id, p] as const)) : null), [anspruchAn, anspruchSpielstand]);
+  const anspruchFuer = (playerId: string, fit: number | null | undefined, stufe: number) => {
+    const spieler = spielerNachId?.get(playerId);
+    if (!anspruchSpielstand || !spieler) return null;
+    const wissen: AnspruchWissen = stufe >= 5 ? 2 : stufe >= 1 ? 1 : 0;
+    return anspruchAnzeigeFuer(anspruchSpielstand, spieler, { wissen, betrachterTeamId: teamId, fit });
+  };
   const griff = (id: string) => <SpaltenGriff layout={spalten} def={TM_DEF[id]} />;
   const [sortierung, setSortierung] = useGemerkterFilter<SortKey>(fk("sortierung"), "eignung");
   // Chris 19.11.: Spaltenköpfe sortieren wieder; ein zweiter Klick auf dieselbe Spalte dreht die Richtung um.
@@ -753,7 +767,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     <Stern an={merkliste.has(it.playerId)} titel="Merkliste" onClick={() => props.onToggleWishlist?.(it)} />
                     {bild ? <img className="por" src={bild} alt="" loading="lazy" data-testid="tm-portrait" onMouseEnter={(e) => vorschau.zeige(e.currentTarget, vorschauDaten(it, z.sicht, bild))} onMouseLeave={vorschau.verstecke} /> : <span className="por" />}
                     <span className="nm">
-                      <b><u className="tmk-pl" role="link" title="Name: wählt aus und öffnet das Profil" onClick={(e) => { e.stopPropagation(); nameKlickAuswahlUndProfil(it.playerId, true, () => waehle(it.playerId, it.name), profilOeffnen); }} data-testid="tm-profil-link">{it.name}</u></b>
+                      <b><u className="tmk-pl" role="link" title="Name: wählt aus und öffnet das Profil" onClick={(e) => { e.stopPropagation(); nameKlickAuswahlUndProfil(it.playerId, true, () => waehle(it.playerId, it.name), profilOeffnen); }} data-testid="tm-profil-link">{it.name}</u>{anspruchAn ? <> <AnspruchMarke kurz anzeige={anspruchFuer(it.playerId, it.fit, z.sicht.stufe)} /></> : null}</b>
                       <small><KlassenFarbTag className={it.className} mitAchse={false} /> · {it.race} <span className={`tag ${wege.urteil.art === "primaer" ? "g" : wege.urteil.art === "neben" ? "go" : wege.urteil.art === "kein" ? "w" : ""}`} title={wege.urteil.text}>{wege.urteil.titel}</span>{auftragsFunde.has(it.playerId) ? <span className="tag g" title="Fund aus einem Scouting-Auftrag deines Teams" data-testid="tm-auftrag-fund">Fund</span> : null}</small>
                     </span>
                     <span className="eg" title={wert ? (wert.exakt ? "Eignung (gescoutet)" : `Eignung als Stufe ${wert.text} (Scouting-Stufe ${z.sicht.stufe}); Scouten schärft das Bild`) : "unbekannt"}>

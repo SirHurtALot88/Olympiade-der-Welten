@@ -18,3 +18,7 @@ Nur Gerüst, **keine Spielwirkung**; nichts im Spiel ändert sich.
 - Jede Scheibe hat **einen eigenen Unterstempel** (Namen und Rückweg-Variablen: Konzept Abschnitt 13, z. B. `angebotVorgang` / `OLY_ANGEBOT_VORGANG=alt`, `abloeseModell` / `OLY_ABLOESE_MODELL=alt`) und gilt nur, wenn `verhandlungNeuFuer` wahr ist **und** der eigene Stempel auf neu steht. Unterstempel werden mit `node scripts/neue-regel.mjs <name> --env OLY_…` angelegt, nicht vorab auf Vorrat.
 - Wertungs- und Wirtschaftsänderungen starten erst nach der Modell-Rechnung W0 und zuerst als reine Anzeige; Messläufe nur nach Chris' Ja.
 - Fingerabdruck der Wertung muss unverändert bleiben.
+
+## Scheiben, die schon stehen
+
+- **R1a Vereinsruf und Spieler-Anspruch** (nur Anzeige, Unterstempel `reputationRegel`, `OLY_REPUTATION`): `docs/regeln/reputation.md`.

@@ -10,6 +10,7 @@ import { istOffeneForderung, offeneForderungenVon } from "@/lib/morale/forderung
 import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { Tafel, geld, zahl } from "./bausteine";
 import { VerkaufswertMitVeraenderung } from "./VerkaufswertMitVeraenderung";
+import { AnspruchZeile } from "@/app/foundation/shared/AnspruchMarke";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 
 export type VertragsAktionen = {
@@ -139,6 +140,7 @@ export function TabVertrag({
             <strong className="spr-t">{modell.marketability.text}</strong>
           </div>
         ) : null}
+        <AnspruchZeile anzeige={modell.anspruch} />
         <div className="spr-zeile">
           <span>Kaufpreis</span>
           <strong className="spr-t">{geld(data.purchasePrice, 1)}</strong>
