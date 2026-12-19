@@ -22,6 +22,7 @@ import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type { Team } from "@/lib/data/olyDataTypes";
 import { formatMvsKarte, formatPpKarte } from "@/lib/foundation/team-seite-karten";
 import type { TeamAchse } from "@/lib/foundation/team-seite-modell";
+import type { TeamFinanzen, TeamKaderDisziplinen as KaderDisziplinenModell, TeamVerlauf } from "@/lib/foundation/team-reiter-modell";
 import {
   UEBERBLICK_GEFAEHRLICH,
   type TeamUeberblickModell,
@@ -29,6 +30,11 @@ import {
 } from "@/lib/foundation/team-ueberblick-modell";
 import { BILANZ_KOPF } from "@/lib/standings/standings-bilanz";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
+
+import TeamFinanzenTransfers from "./TeamFinanzenTransfers";
+import TeamKaderDisziplinen from "./TeamKaderDisziplinen";
+import TeamVerlaufPanels from "./TeamVerlauf";
+import { f1, Portrait } from "./tue-bausteine";
 
 import "@/app/foundation/team-modern/team-modern.css";
 import "@/app/foundation/team-modern/team-ansichten.css";
@@ -40,17 +46,6 @@ const ACHSEN: ReadonlyArray<{ id: TeamAchse; kuerzel: string; name: string }> = 
   { id: "men", kuerzel: "MEN", name: "Mental" },
   { id: "soc", kuerzel: "SOC", name: "Social" },
 ];
-
-const f1 = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "—" : de(Math.round(x * 10) / 10, 1));
-
-function Portrait({ src, initials, name, klasse }: { src: string | null; initials: string; name: string; klasse?: string | null }) {
-  const farbe = klassenKartenfarbe(klasse ?? null)?.farbe;
-  return (
-    <span className="tue-por" style={farbe ? ({ "--kf": farbe } as CSSProperties) : undefined}>
-      <OptimizedMediaImage src={src} alt={name} className="tue-por__bild" width={64} height={64} loading="lazy" fallbackLabel={initials} />
-    </span>
-  );
-}
 
 function KlasseIcon({ klasse }: { klasse: string | null }) {
   const ik = getClassIconSrc(klasse);
@@ -84,8 +79,23 @@ function Kachel({ titel, wert, note, hover, extra, testid }: { titel: string; we
   );
 }
 
+export type TeamProfilReiterId = "ueberblick" | "kader" | "finanzen";
+
+const REITER: ReadonlyArray<{ id: TeamProfilReiterId; text: string; hover: string }> = [
+  { id: "ueberblick", text: "Überblick", hover: "Kopf, Saisonverlauf, Kader, Tabelle, letzte Transfers und Stärken" },
+  { id: "kader", text: "Kader und Disziplinen", hover: "Wer holt wo die Punkte, Verträge und Gehaltslast" },
+  { id: "finanzen", text: "Finanzen und Transfers", hover: "Vermögen, Einnahmen und Ausgaben, Transferchronik, Arena und Sponsor (fremde Kassen im Nebel)" },
+];
+
 export type TeamUeberblickProps = {
   modell: TeamUeberblickModell;
+  reiter: TeamProfilReiterId;
+  onReiter: (id: TeamProfilReiterId) => void;
+  /** Saisonverlauf, Kader-Matrix und Finanzen werden nur gebaut, solange der jeweilige Reiter offen ist. */
+  verlauf: TeamVerlauf | null;
+  kd: KaderDisziplinenModell | null;
+  fin: TeamFinanzen | null;
+  saisonNr: number;
   team: Team;
   onClose: () => void;
   onOpenPlayer: (playerId: string, activePlayerId: string) => void;
@@ -94,7 +104,7 @@ export type TeamUeberblickProps = {
   logoVon: (teamId: string) => { src: string | null; initials: string };
 };
 
-export default function TeamUeberblick({ modell, team, onClose, onOpenPlayer, onOpenTeam, portraitVon, logoVon }: TeamUeberblickProps) {
+export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, fin, saisonNr, team, onClose, onOpenPlayer, onOpenTeam, portraitVon, logoVon }: TeamUeberblickProps) {
   const logo = getTeamLogoModel(team, { variant: "thumb" });
   const spalten = {
     name: { wert: (z: UeberblickKaderZeile) => z.name, standard: "auf" as const },
@@ -199,12 +209,21 @@ export default function TeamUeberblick({ modell, team, onClose, onOpenPlayer, on
       </header>
 
       <nav className="tue-reiter" aria-label="Teamprofil" data-testid="team-ueberblick-reiter">
-        <button type="button" aria-current="page" className="tue-reiter__an">
-          Überblick
-        </button>
+        {REITER.map((r) => (
+          <button key={r.id} type="button" title={r.hover} aria-current={reiter === r.id ? "page" : undefined} className={reiter === r.id ? "tue-reiter__an" : undefined} onClick={() => onReiter(r.id)} data-testid={`tue-reiter-${r.id}`}>
+            {r.text}
+          </button>
+        ))}
       </nav>
 
-      <div className="tue-koerper">
+      {reiter === "kader" && kd ? <TeamKaderDisziplinen kd={kd} saisonNr={saisonNr} onOpenPlayer={onOpenPlayer} /> : null}
+      {reiter === "finanzen" && fin && verlauf ? (
+        <TeamFinanzenTransfers fin={fin} verlauf={verlauf} onOpenPlayer={onOpenPlayer} onOpenTeam={onOpenTeam} logoVon={logoVon} portraitVon={portraitVon} />
+      ) : null}
+      {reiter === "ueberblick" ? (
+      <>
+      <div className={`tue-koerper${verlauf ? " tue-koerper--drei" : ""}`}>
+        {verlauf ? <TeamVerlaufPanels verlauf={verlauf} /> : null}
         <BcPanel
           className="tue-kader"
           titel="Kader"
@@ -420,6 +439,8 @@ export default function TeamUeberblick({ modell, team, onClose, onOpenPlayer, on
           </div>
         ))}
       </section>
+      </>
+      ) : null}
     </div>
   );
 }
