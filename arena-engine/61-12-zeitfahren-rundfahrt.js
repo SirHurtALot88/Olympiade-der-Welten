@@ -215,8 +215,11 @@
   const ZF_RF_TAFEL_S=6;                    // Zuschauersekunden (Uhr der Wand, nicht das Spieltempo), die die Tafel steht (Konzept Abschnitt 3.2: zwei Tafeln a 6 s)
   // Schritt der Tafel (Aufruf am Anfang von stepSpurt): true, solange das Rennen angehalten ist. Die Tafel laeuft nach der Wanduhr, damit sie auch bei 4x oder 8x lesbar bleibt.
   const zfRfJetzt=()=>(typeof performance!=="undefined"&&performance.now?performance.now():Date.now())/1000;
+  // QUICK-SIM (19.12.): schnellDurch() spult ohne Wanduhr; eine Tafel, die nach der Wanduhr haelt, verbrannte dort tausende leere Ticks (der Notzaehler lief ab, das Vorspulen endete mitten im Rennen).
+  const zfRfOhneWarten=()=>typeof schnelldurchAktiv!=="undefined"&&schnelldurchAktiv;
   function zfRfTafelHalt(){
     if(!zfRfTafel)return false;
+    if(zfRfOhneWarten()){ zfRfTafel=null; return false; }
     if(zfRfJetzt()>=zfRfTafel.bis){ zfRfTafel=null; return false; }
     return true;
   }
@@ -232,6 +235,7 @@
   const ZF_RF_LADE_S=20;
   function zfRfLadeHalt(){
     if(!zfRfLadePruefen)return false;
+    if(zfRfOhneWarten()){ zfRfLadePruefen=false; zfRfLadeSeit=null; return false; }   // Quick-Sim wartet nie auf Bilder (nur Anzeige)
     const s=zfLadeStand(false,true), j=zfRfJetzt();
     if(!s||s.bereit){ zfRfLadePruefen=false; zfRfLadeSeit=null; return false; }
     if(zfRfLadeSeit==null)zfRfLadeSeit=j;

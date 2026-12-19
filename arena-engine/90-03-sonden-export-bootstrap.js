@@ -45,7 +45,13 @@
     if(playBtn){ playBtn.disabled=true; playBtn.textContent="Spult vor …"; }
     const zf=zeitFaktor();
     const GRENZE=600000; // Notbremse (~2,8 h Sendezeit) -- kein echtes Spiel kommt in die Naehe
+    // HAENGER-SCHUTZ (19.12.): zusaetzlich ein Wanduhr-Deckel je Aufruf; ein Vorspulen, das laenger als 3 Minuten rechnet, endet mit abgebrochen:true statt fuer immer zu laufen.
+    const WAND_DECKEL_MS=180000, wandStart=wandMs();
     let ticks=0;
+    // ZEITFAHREN-RUNDFAHRT (19.12., Chris): ein Quick-Sim rechnet NUR die laufende Etappe. Wechselt zfRfIdx (zfRfEtappenEnde baut das naechste Rennen, `done` bleibt falsch),
+    // halten wir an: die naechste Etappe steht mit ihrer Tafel bereit, "Weiter" oder ein neuer Quick-Sim fahren sie. Ohne Rundfahrt ist etappe0 -1 und nichts aendert sich.
+    const etappe0=(typeof zfRfAn==="function"&&zfRfAn())?zfRfIdx:-1;
+    const etappeNeu=()=>etappe0>=0&&zfRfAn()&&zfRfIdx!==etappe0;
     schnelldurchVersprechen=new Promise((resolve)=>{
       const ende=(ergebnis)=>{
         schnelldurchAktiv=false; schnelldurchVersprechen=null;
@@ -57,19 +63,22 @@
         { const vpEl=document.getElementById("viertelpause"); if(vpEl)vpEl.hidden=true; }
         try{ renderKader(); renderWertungTabelle(); }catch(e){}
         if(playBtn){ playBtn.disabled=false; if(!done)playBtn.textContent="Weiter"; }
-        draw();
+        try{ draw(); }catch(e){}
         resolve(ergebnis);
       };
       const schritt=()=>{
+       // FEHLERWEG (19.12.): wirft ein Tick (Anzeige, Rundfahrt-Wechsel), loest das Versprechen trotzdem auf und gibt den Knopf frei -- vorher blieb er fuer immer auf "Spult vor ...".
+       try{
         // Disziplinwechsel/Reset mitten im Vorspulen: der neue Aufbau gehoert nicht mehr dazu.
         if(disc!==startDisc){ ende({disc:startDisc,done:false,ticks,abgebrochen:true}); return; }
+        if(wandMs()-wandStart>WAND_DECKEL_MS){ ende({disc,done,ticks,abgebrochen:true,grund:"zeit"}); return; }
         const bis=wandMs()+120;
         // ANZEIGE-TREUE-FIX A1: ueber `anzeigeSechzigstel()` statt direktem stepSim()-Aufruf
         // (s. Kommentar dort, vor loop()) -- fuer die Bahn feuert die Physik dadurch mit dem
         // FESTEN 1/60-Takt der Buchung, nicht mit (1/60)/zf; Quick-Sim bleibt sonst derselbe
         // vorgespulte Echtzeit-Lauf wie vorher, nur jetzt mit derselben Zufallsfolge wie die
         // Buchung fuer jede Bahn-Disziplin.
-        while(!done&&ticks<GRENZE&&wandMs()<bis){
+        while(!done&&ticks<GRENZE&&!etappeNeu()&&wandMs()<bis){
           anzeigeSechzigstel(zf);
           stepFloats();
           ticks++;
@@ -77,12 +86,17 @@
           else if(istBuehne(disc))updateHudBuehne();
           else if(istBahn(disc))updateHudBahn();
         }
+        if(!done&&etappeNeu()){ ende({disc,done:false,ticks,etappe:zfRfIdx+1}); return; }   // Etappe fertig, naechste steht bereit (s. etappe0)
         if(done||ticks>=GRENZE){
           // Quick-Sim springt auch ueber den Endstand-Nachlauf (3,5 s Feierpause) direkt ans Ende.
           const n=endstandNachlauf; if(n){ endstandNachlauf=null; n.render(); }
           ende({disc,done,ticks}); return;
         }
         setTimeout(schritt,0);
+       }catch(err){
+        try{ console.error("Quick-Sim: Fehler im Vorspulen, abgebrochen: "+(err&&err.message||err)); }catch(e2){}
+        ende({disc,done,ticks,abgebrochen:true,grund:"fehler",fehler:String(err&&err.message||err)});
+       }
       };
       setTimeout(schritt,0);
     });
