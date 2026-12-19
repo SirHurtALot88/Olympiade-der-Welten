@@ -229,6 +229,12 @@ export function useLigaDraft(input: {
     return () => window.clearTimeout(id);
   }, [taktet, busy, stand, vor, tempo, naechsterIndex, sende, meldung]);
 
+  // Sicherung (Fix 19.12.): Läuft der Hintergrund oder ist der Draft vorbei, gehört keine Aufdeckung mehr auf den Schirm. Die
+  // Aufdeckung des Takts räumt sich nur nach `halt` selbst ab und blieb sonst auf dem alten KI-Pick stehen.
+  useEffect(() => {
+    if (zeig && (hintergrund || ansicht?.status === "fertig")) setZeig(null);
+  }, [zeig, hintergrund, ansicht?.status]);
+
   // Der Hintergrundlauf (Überspringen A, reine KI-Liga) kündigt sein Ende nur über GET an.
   useEffect(() => {
     if (!hintergrund) return undefined;
@@ -296,8 +302,12 @@ export function useLigaDraft(input: {
       },
       kiHintergrund: async (leise = false) => {
         const lauf = await sendeStandfest("ki_hintergrund", { schnell: true });
-        if (lauf.success) setHintergrund(true);
-        else if (!leise && !istStandKonflikt(lauf.error)) meldung("w", "KI-Lauf", fehlerText(lauf.error));
+        if (lauf.success) {
+          // Fix 19.12. (Chris): „Vor zu meinem Pick“ liess den zuletzt aufgedeckten KI-Pick (Giants) stehen, „Am Zug“ zeigte ihn
+          // weiter und die drei Vorschläge für den eigenen Pick kamen nie. Der Hintergrundlauf überholt jede Aufdeckung.
+          setZeig(null);
+          setHintergrund(true);
+        } else if (!leise && !istStandKonflikt(lauf.error)) meldung("w", "KI-Lauf", fehlerText(lauf.error));
         return Boolean(lauf.success);
       },
       /** Nur Gastgeber (die Route prüft es): Draft → fertig, offene Teams „abgebrochen“. Danach zurück ins Spiel. */

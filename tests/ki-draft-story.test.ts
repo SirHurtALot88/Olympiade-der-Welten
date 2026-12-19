@@ -13,6 +13,9 @@ import {
   storyDelta,
   storyPosten,
   storyVerstoss,
+  AUSSCHLUSS_WERT,
+  gesinnungPasst,
+  gesinnungsCode,
   TEAM_STORY,
 } from "@/lib/ai/organic-squad/draft-story";
 
@@ -154,5 +157,58 @@ describe("ki-draft-story: Stempel gilt nur im Draft", () => {
     expect(storyAktiv(stand, "save:V-V")).toBe(true);
     expect(storyAktiv(stand, null)).toBe(false);
     expect(storyAktiv(standAlt, "save:V-V")).toBe(false);
+  });
+});
+
+describe("ki-draft-story: Death Peaches und Project Suicide (19.12.)", () => {
+  it("Gesinnungs-Code und Muster", () => {
+    expect(gesinnungsCode("C-B")).toBe("c-b");
+    expect(gesinnungsCode("Neutral")).toBe("n-n");
+    expect(gesinnungsCode(undefined)).toBe("n-n");
+    expect(gesinnungPasst("c-b", new Set(["*-b"]))).toBe(true);
+    expect(gesinnungPasst("r-g", new Set(["*-b", "r-*"]))).toBe(true);
+    expect(gesinnungPasst("n-g", new Set(["*-b", "r-*"]))).toBe(false);
+    expect(gesinnungPasst("n-g", new Set())).toBe(false);
+  });
+
+  it("Peaches: Heilerin und Fürsorgliche sind ausgeschlossen, Sukkubus mit böser Gesinnung vorn", () => {
+    const k = baueStoryKontext(gs(10), "D-P");
+    const heilerin = spieler({ race: "Elf", className: "Mage", subclasses: ["Mage", "Healer"], traitsPositive: ["Sexy"], alignment: "C-B" });
+    const fuersorge = spieler({ race: "Demon", className: "Rogue", subclasses: ["Assassin"], traitsPositive: ["Caring"], alignment: "C-B" });
+    const gutmensch = spieler({ race: "Elf", className: "Mage", subclasses: ["Mage"], traitsNegative: ["FaintHearted"], alignment: "N-G" });
+    const bitch = spieler({ race: "Demon", className: "Rogue", subclasses: ["Succubus"], traitsPositive: ["Sexy"], traitsNegative: ["Manipulative"], alignment: "C-B" });
+    expect(storyVerstoss(k, heilerin).gruende.join(" ")).toContain("healer");
+    expect(storyDelta(k, heilerin)).toBe(AUSSCHLUSS_WERT);
+    expect(storyDelta(k, fuersorge)).toBe(AUSSCHLUSS_WERT);
+    // gute Gesinnung allein schliesst nicht aus, kostet aber viel
+    expect(storyDelta(k, gutmensch)).toBeLessThan(-1.5);
+    expect(storyDelta(k, gutmensch)).toBeGreaterThan(AUSSCHLUSS_WERT);
+    expect(storyDelta(k, bitch)).toBeGreaterThan(1.2);
+    expect(storyDelta(k, bitch)).toBeLessThanOrEqual(1.8);
+  });
+
+  it("Suicide: Königin mit rechtschaffen guter Gesinnung ist ausgeschlossen, verbissener Untoter vorn", () => {
+    const k = baueStoryKontext(gs(11), "P-S");
+    const koenigin = spieler({ className: "Bard", subclasses: ["Wayfarer", "Lord"], traitsPositive: ["Eloquent"], alignment: "R-G" });
+    const liebling = spieler({ className: "Tank", subclasses: ["Guardian"], traitsPositive: ["FanFavorite"], alignment: "N-N" });
+    const grinder = spieler({ className: "Tank", subclasses: ["Undead", "Destroyer"], traitsNegative: ["Obsessive", "Paranoid"], alignment: "N-B" });
+    expect(storyDelta(k, koenigin)).toBe(AUSSCHLUSS_WERT);
+    expect(storyDelta(k, liebling)).toBe(AUSSCHLUSS_WERT);
+    expect(storyDelta(k, grinder)).toBeGreaterThan(1);
+  });
+
+  it("Gewichte stehen in den Daten: Peaches und Suicide haben schwerere Meiden-Abzüge als der Standard, kein Faktor", () => {
+    for (const id of ["D-P", "P-S"]) {
+      const r = TEAM_STORY[id]!;
+      expect(r.gewichte?.meidenUnter).toBeLessThan(-0.5);
+      expect(r.gewichte?.meidenEigen).toBeLessThan(-0.5);
+      expect(r.deckelMax).toBe(1.8);
+      expect((r as Record<string, unknown>).staerke).toBeUndefined();
+    }
+    const voll = spieler({ race: "Demon", subclasses: ["Succubus", "Vampire", "Assassin"], traitsPositive: ["Sexy"], traitsNegative: ["Manipulative", "Devious"], alignment: "C-B" });
+    expect(storyDelta(baueStoryKontext(gs(12), "D-P"), voll)).toBe(1.8);
+    const v = baueStoryKontext(gs(13), "V-V");
+    expect(v.deckelMax).toBe(1.2);
+    expect(v.w.meidenUnter).toBe(-0.5);
   });
 });

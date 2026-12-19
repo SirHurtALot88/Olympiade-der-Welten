@@ -7,6 +7,7 @@
  * Spieltag aus `seasonState.kapitaensBilanz`), rechts das Postfach der Kabine und der Preis eines Wechsels. Jede Zahl aus
  * `lib/morale/kapitaens-ansicht.ts` (gezeigt = gebucht). Fremde Teams sehen dieselbe Kachel im Lesemodus.
  */
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { useMemo, useState } from "react";
 
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
@@ -248,10 +249,7 @@ export default function TeamKapitaen({
                     <td className="z kpt-t">{z.nr}</td>
                     <td>
                       <div className="geg">
-                        {l?.src ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={l.src} alt="" />
-                        ) : null}
+                        {l?.src ? <OptimizedMediaImage src={l.src} alt="" className="" loading="eager" fallback={<></>} /> : null}
                         <div>
                           {gegnerName(gameState, z.gegnerTeamId)}
                           {z.rivale ? <small>Rivale</small> : null}

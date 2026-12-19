@@ -10,8 +10,8 @@
  * Die Mechanik liegt auf dem gemeinsamen Kern (lib/resolve/regel-stempel-kern.ts).
  *
  * SCHALTER `OLY_GEHALTSKURVE` (Server):
- *   nicht gesetzt | "alt" | "aus" | "0"  alt (Standard, heutiges Verhalten)
- *   "neu" | "an"                         neue Kurve ab dem naechsten gewerteten Spieltag (neues Spiel: ab Saison 1)
+ *   nicht gesetzt | "neu" | "an"         neue Kurve (Standard seit 19.12.) ab dem naechsten gewerteten Spieltag (neues Spiel: ab Saison 1)
+ *   "alt" | "aus" | "0"                  alt (Rueckweg, heutiges Verhalten)
  *   "alt-sofort"                         NOTBREMSE: sofort und fuer jeden Spielstand alt, ohne den Stempel zu fragen
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -23,7 +23,7 @@ export type GehaltskurveWechsel = RegelWechsel<Gehaltskurve>;
 
 export type GehaltskurveStempel = RegelStempel<Gehaltskurve>;
 
-export const GEHALTSKURVE_VORGABE: Gehaltskurve = "alt";
+export const GEHALTSKURVE_VORGABE: Gehaltskurve = "neu";
 
 const kern = definiereRegelStempel<Gehaltskurve>({
   feld: "gehaltskurve",
