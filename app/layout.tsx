@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 
 import "./globals.css";
+import "./z-skala.css";
 import { AuthStatusBadge } from "@/components/auth/AuthStatusBadge";
 import { FehlerFaenger } from "@/components/feedback/FehlerFaenger";
 import { BugReportFlag } from "@/components/feedback/BugReportFlag";
