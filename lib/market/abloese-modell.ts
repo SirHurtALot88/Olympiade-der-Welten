@@ -1,41 +1,52 @@
 /**
- * ABLÖSE-MODELL (Scheibe P1a, 19.12., Anzeige): der Richtpreis eines Spielers bei einem Wechsel.
+ * ABLÖSE-MODELL (Scheibe P1a, 19.12., Anzeige; P1b, 19.12., Normierung N12 des Schnellmodells): der Richtpreis eines Spielers bei einem Wechsel.
  * Konzept `gesamtkonzept.md` Abschnitt 8 und 8a, Regel `docs/regeln/abloese-modell.md`, Stempel `lib/resolve/abloese-modell.ts`.
  *
- *   Richtpreis = Marktwert × Nachfrage × Vertrag × Bracket-Faktor × Wechselwunsch
+ *   Richtpreis = Marktwert × Nachfrage × Vertrag × Bracket-Faktor (halbe Spreizung) × Abgabedruck × Wechselwunsch
  *
  * - MARKTWERT bleibt EINE Rechenstelle (`getPlayerDisplayMarketValue`), er schwankt nie. Die Dynamik steckt im Preis.
- * - BRACKET-FAKTOR ist der heutige Verkaufsfaktor (`buildTransfermarktSaleFactorBreakdown`, Stufe plus Leistungsrang), unverändert.
- *   Der Verkaufswert des ersten Draft-Vertrags bleibt MW × Bracket-Faktor und wird NICHT dynamisch.
- * - VERTRAG ist stetig in der Restlaufzeit (Chris 19.12.: nicht starr pauschal, eher wie im Football Manager): 3 Saisons und mehr 1,00,
- *   2 Saisons 0,85, 1 Saison 0,55, ein halbes Jahr 0,35, nichts mehr 0. Dazwischen gerade Linien; gerechnet in Spieltagen.
+ * - BRACKET-FAKTOR: der heutige Verkaufsfaktor (`buildTransfermarktSaleFactorBreakdown`, Stufe plus Leistungsrang), in der Ablöse mit HALBER
+ *   Spreizung: `1 + 0,5 × (Faktor − 1)` (PM-Beschluss N12, 19.12.: verkauft werden meist die Schwächeren ihrer Stufe, mit vollem Bracket
+ *   läge das Mittelfeld nicht im Band). Der Verkaufswert (VK) für Vertragsende und Draft-Vorrecht bleibt MW × voller Bracket-Faktor und wird
+ *   NICHT dynamisch; Marktwert und Verkaufswert-Anzeige bleiben unverändert.
+ * - VERTRAG wirkt erst unter einer Saison Rest (N12, Chris 19.12.): ab 1 Saison 1,00, ein halbes Jahr 0,80, nichts mehr 0, dazwischen
+ *   gerade Linien. Kein Abschlag für Laufzeit darüber.
+ * - ABGABEDRUCK gilt nur für ÜBERZÄHLIGE (Kader über dem Wunschkader und nicht unter den besten 6): Abschlag −10 % − 40 % × A. Letztes
+ *   Vertragsjahr, Wechselwunsch und knappe Kasse drücken den Preis nicht. Die Transferliste hat keinen Grundabschlag (Faktor 1,00).
  * - NACHFRAGE (0,90 bis 1,40) und WECHSELWUNSCH (0,75) sind als Eingänge da, aber im Spiel gibt es noch keine Interessenten und
  *   keinen öffentlichen Wechselwunsch. Bis dahin gelten die neutralen Werte 1,00; die Anzeige sagt das offen.
  * - GEHALT: Untergrenze 35 % der Restgehälter (ein teurer langer Vertrag ist nie billig zu lösen).
  * - DECKEL: 0,5 bis 2,0 × Marktwert bei zwei und mehr Saisons Rest; darunter fällt die Untergrenze auf 0,10 × Marktwert.
- * - NORMIERUNG (8a): Die Nachfrage-Spanne wird später so eingestellt, dass die Ablöse im Liga-Schnitt bei etwa 0,97 × Marktwert bleibt.
- *   Mit neutraler Nachfrage und langem Vertrag ist der Richtpreis gleich dem heutigen Verkaufswert; das Gleichgewicht ist also erhalten.
+ * - NORMIERUNG (8a, W1b): Formel-Ebene etwa 0,96 × Marktwert bei mindestens einer Saison Rest ohne Druck und Wechselwunsch; tatsächlich Verkaufte
+ *   (meist die Schwächeren ihrer Stufe, oft mit halbem Jahr Rest) liegen im Schnellmodell bei 0,7 bis 0,9 × Marktwert (N12: 0,76).
  *
  * REINER KERN ohne GameState und IO (Schnellmodell und Tests rechnen dieselben Zahlen); `abloeseFuer` unten liest den Spielstand.
- * NUR ANZEIGE: kein Kauf, Verkauf, Vertragsende und keine KI liest diese Zahl (P1b macht sie scharf, nach der Modell-Rechnung W0).
+ * NUR ANZEIGE: kein Kauf, Verkauf, Vertragsende und keine KI liest diese Zahl (der Stempelwert „scharf“ ist eine spätere Scheibe).
+ * Gerechnet und gezeigt wird weiter nur unter dem Oberschalter `verhandlungNeuFuer` (alt = kein Effekt).
  */
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
 import { endSaisonNummer } from "@/lib/contracts/vertragslaufzeit";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
 import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
 import { abloeseModellFuer } from "@/lib/resolve/abloese-modell";
 import { verhandlungNeuFuer } from "@/lib/resolve/verhandlung-regel";
 
-/** Stützpunkte des Vertrags-Faktors: Restlaufzeit in Saisons gegen Faktor (gerade Linien dazwischen, ab 3 Saisons 1,00). */
+/** Stützpunkte des Vertrags-Faktors (N12): Restlaufzeit in Saisons gegen Faktor, gerade Linien dazwischen, ab 1 Saison 1,00. */
 export const ABLOESE_VERTRAG_STUETZEN: ReadonlyArray<readonly [number, number]> = [
   [0, 0],
-  [0.5, 0.35],
-  [1, 0.55],
-  [2, 0.85],
-  [3, 1],
+  [0.5, 0.8],
+  [1, 1],
 ];
+/** Stärke des Bracket-Faktors in der Ablöse: 1 = unverändert, 0,5 = halbe Abweichung von 1 (N12). */
+export const ABLOESE_BRACKET_STAERKE = 0.5;
+/** Abgabedruck-Abschlag: Faktor `0,90 − 0,40 × A` für Überzählige (A von 0 bis 1). */
+export const ABLOESE_ABGABE_GRUND = 0.9;
+export const ABLOESE_ABGABE_SPANNE = 0.4;
+/** Mit Abgabedruck fällt die Untergrenze auf 0,25 × Marktwert. */
+export const ABLOESE_UNTERGRENZE_DRUCK = 0.25;
 export const ABLOESE_NACHFRAGE_MIN = 0.9;
 export const ABLOESE_NACHFRAGE_MAX = 1.4;
 export const ABLOESE_NACHFRAGE_NEUTRAL = 1;
@@ -79,7 +90,19 @@ export type AbloeseEingabe = {
   nachfrage?: number;
   /** Öffentlicher Wechselwunsch (gibt es im Spiel noch nicht). */
   wechselwunsch?: boolean;
+  /** Abgabedruck A von 0 bis 1 (nur Überzählige, siehe `abgabedruckUeberzaehlig`); 0 oder fehlend = kein Druck. */
+  abgabedruck?: number;
 };
+
+/**
+ * Abgabedruck nur für Überzählige (Konzept 8c, 1a, N12): ab dem Wunschkader steigend, über dem Maximum voll. Die besten 6 und alle Spieler
+ * innerhalb des Wunschkaders haben keinen Druck. `rang` zählt ab 0 (0 = bester des Kaders).
+ */
+export function abgabedruckUeberzaehlig(rang: number, kaderGroesse: number, opt: number, max: number): number {
+  if (rang < 6 || rang < opt || !(kaderGroesse > opt)) return 0;
+  if (rang >= max) return 1;
+  return Math.min(1, 0.4 + 0.3 * (rang - opt + 1));
+}
 
 export type AbloeseBegrenzung = "deckel" | "untergrenze" | "restgehalt" | null;
 
@@ -87,7 +110,9 @@ export type AbloeseErgebnis = {
   /** Der Richtpreis in C (auf 2 Stellen), 0 bei ablösefrei. */
   richtpreis: number;
   marktwert: number;
-  faktoren: { nachfrage: number; vertrag: number; bracket: number; wechselwunsch: number };
+  faktoren: { nachfrage: number; vertrag: number; bracket: number; wechselwunsch: number; abgabedruck: number };
+  /** Der Faktor des Heute-Verkaufswerts (volle Spreizung), zur Anzeige im Hover. */
+  bracketVoll: number;
   restSaisons: number;
   untergrenze: number;
   deckel: number;
@@ -103,18 +128,22 @@ export function abloeseKern(eingabe: AbloeseEingabe): AbloeseErgebnis {
   const marktwert = Math.max(0, eingabe.marktwert);
   const nachfrage = Math.min(ABLOESE_NACHFRAGE_MAX, Math.max(ABLOESE_NACHFRAGE_MIN, eingabe.nachfrage ?? ABLOESE_NACHFRAGE_NEUTRAL));
   const vertrag = abloeseVertragFaktor(eingabe.restSaisons);
-  const bracket = eingabe.bracketFaktor > 0 ? eingabe.bracketFaktor : 1;
+  const bracketVoll = eingabe.bracketFaktor > 0 ? eingabe.bracketFaktor : 1;
+  const bracket = 1 + ABLOESE_BRACKET_STAERKE * (bracketVoll - 1);
   const wechselwunsch = eingabe.wechselwunsch ? ABLOESE_WECHSELWUNSCH_FAKTOR : 1;
+  const druck = Math.min(1, Math.max(0, eingabe.abgabedruck ?? 0));
+  const abgabedruck = druck > 0 ? ABLOESE_ABGABE_GRUND - ABLOESE_ABGABE_SPANNE * druck : 1;
   const rest = Math.max(0, eingabe.restSaisons);
-  const rohpreis = marktwert * nachfrage * vertrag * bracket * wechselwunsch;
+  const rohpreis = marktwert * nachfrage * vertrag * bracket * abgabedruck * wechselwunsch;
   const lang = rest >= ABLOESE_LANG_AB_SAISONS;
-  const mwUntergrenze = marktwert * (lang ? ABLOESE_UNTERGRENZE_LANG : ABLOESE_UNTERGRENZE_KURZ);
+  const mwUntergrenze = marktwert * (druck > 0 ? ABLOESE_UNTERGRENZE_DRUCK : lang ? ABLOESE_UNTERGRENZE_LANG : ABLOESE_UNTERGRENZE_KURZ);
   const gehaltUntergrenze = eingabe.jahresgehalt != null && eingabe.jahresgehalt > 0 ? ABLOESE_RESTGEHALT_ANTEIL * eingabe.jahresgehalt * rest : 0;
   const deckel = marktwert * ABLOESE_DECKEL_OBEN;
-  const faktoren = { nachfrage: runde(nachfrage, 2), vertrag: runde(vertrag, 3), bracket: runde(bracket, 3), wechselwunsch };
+  const faktoren = { nachfrage: runde(nachfrage, 2), vertrag: runde(vertrag, 3), bracket: runde(bracket, 3), wechselwunsch, abgabedruck: runde(abgabedruck, 3) };
+  const bracketVollRund = runde(bracketVoll, 3);
   if (!(rest > 0)) {
     // Vertrag zu Ende: ablösefrei, nichts kommt zurück (Konzept 7).
-    return { richtpreis: 0, marktwert, faktoren, restSaisons: 0, untergrenze: 0, deckel, begrenztDurch: null, abloesefrei: true, rohpreis: 0 };
+    return { richtpreis: 0, marktwert, faktoren, bracketVoll: bracketVollRund, restSaisons: 0, untergrenze: 0, deckel, begrenztDurch: null, abloesefrei: true, rohpreis: 0 };
   }
   const untergrenze = Math.min(deckel, Math.max(mwUntergrenze, gehaltUntergrenze));
   let preis = rohpreis;
@@ -130,6 +159,7 @@ export function abloeseKern(eingabe: AbloeseEingabe): AbloeseErgebnis {
     richtpreis: runde(preis, 2),
     marktwert,
     faktoren,
+    bracketVoll: bracketVollRund,
     restSaisons: runde(rest, 2),
     untergrenze: runde(untergrenze, 2),
     deckel: runde(deckel, 2),
@@ -177,7 +207,7 @@ export function abloeseFuer(
   gameState: GameState,
   player: Player,
   rosterEntry: RosterEntry,
-  options?: { saveId?: string | null; nachfrage?: number; wechselwunsch?: boolean; ohneStempel?: boolean },
+  options?: { saveId?: string | null; nachfrage?: number; wechselwunsch?: boolean; ohneStempel?: boolean; abgabedruck?: number },
 ): AbloeseErgebnis | null {
   if (!options?.ohneStempel && !abloeseAnzeigeAktiv(gameState)) return null;
   const economy = resolvePlayerEconomyContract({ player, rosterEntry });
@@ -193,7 +223,29 @@ export function abloeseFuer(
     jahresgehalt: economy.annualSalary ?? economy.salary,
     nachfrage: options?.nachfrage,
     wechselwunsch: options?.wechselwunsch,
+    abgabedruck: options?.abgabedruck ?? abgabedruckImKader(gameState, player, rosterEntry),
   });
+}
+
+/**
+ * Abgabedruck eines Kaderspielers aus dem Spielstand: Rang nach Stärke (`rating`, dann Marktwert) im Kader seines Teams gegen Wunschkader
+ * (`playerOpt`) und Maximum aus `deriveRosterTargets`. 0 für die besten 6 und alle innerhalb des Wunschkaders; gerechnet aus dem Kader, nie gewürfelt.
+ */
+export function abgabedruckImKader(gameState: GameState, player: Player, rosterEntry: RosterEntry): number {
+  const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === rosterEntry.teamId);
+  if (kader.length === 0) return 0;
+  const spielerNachId = new Map(gameState.players.map((p) => [p.id, p] as const));
+  const zeilen = kader.map((eintrag) => {
+    const p = spielerNachId.get(eintrag.playerId);
+    return { id: eintrag.playerId, staerke: p?.rating ?? 0, mw: p?.marketValue ?? 0 };
+  });
+  zeilen.sort((a, b) => b.staerke - a.staerke || b.mw - a.mw || a.id.localeCompare(b.id));
+  const rang = zeilen.findIndex((z) => z.id === player.id);
+  if (rang < 0) return 0;
+  const team = gameState.teams.find((t) => t.teamId === rosterEntry.teamId);
+  const identitaet = gameState.teamIdentities?.find((i) => i.teamId === rosterEntry.teamId);
+  const { playerOpt, playerMax } = deriveRosterTargets(team, identitaet);
+  return abgabedruckUeberzaehlig(rang, zeilen.length, playerOpt, playerMax);
 }
 
 const GRUND_TEXT: Record<Exclude<AbloeseBegrenzung, null>, string> = {
@@ -208,7 +260,8 @@ export function abloeseHoverText(e: AbloeseErgebnis): string {
   if (e.abloesefrei) return `Der Vertrag läuft aus: ablösefrei, es kommt nichts zurück. Marktwert ${z(e.marktwert, 1)} C.`;
   const rest = e.restSaisons >= 1 ? `${z(e.restSaisons, 1)} Saisons` : `${z(e.restSaisons, 1)} Saison`;
   return [
-    `Richtpreis ${z(e.richtpreis, 1)} C = Marktwert ${z(e.marktwert, 1)} C × Bracket ${z(e.faktoren.bracket)} × Vertrag ${z(e.faktoren.vertrag)} (${rest} Rest) × Nachfrage ${z(e.faktoren.nachfrage)} × Wechselwunsch ${z(e.faktoren.wechselwunsch)}.`,
+    `Richtpreis ${z(e.richtpreis, 1)} C = Marktwert ${z(e.marktwert, 1)} C × Bracket ${z(e.faktoren.bracket)} (halbe Spreizung des Faktors ${z(e.bracketVoll)}) × Vertrag ${z(e.faktoren.vertrag)} (${rest} Rest) × Abgabedruck ${z(e.faktoren.abgabedruck)} × Nachfrage ${z(e.faktoren.nachfrage)} × Wechselwunsch ${z(e.faktoren.wechselwunsch)}.`,
+    "Der Vertrag wirkt erst unter einer Saison Rest; Abgabedruck gibt es nur für Überzählige im Kader.",
     "Nachfrage und Wechselwunsch stehen auf neutral, solange es dafür noch keine Daten im Spiel gibt.",
     e.begrenztDurch ? GRUND_TEXT[e.begrenztDurch] : "",
     "Nur eine Orientierung: gekauft und verkauft wird weiter zum bisherigen Preis.",
