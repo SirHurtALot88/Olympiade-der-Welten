@@ -892,8 +892,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
-    name: persistenz-suiten (Shard ${{ matrix.shard }}/4)
+        # Auf PRs ohne erzwungene Volle (19.12., CI-Wartezeit) laeuft nur die Auswahl (betroffene + Waechter unter den
+        # Persistenz-Dateien, scripts/ci-pr-testauswahl.ts --persistenz) in zwei Shards; main, Dispatch, Label volle-ci und
+        # Aenderungen an Paketen/Testgeruest/CI fahren wie immer alle 256 in vier.
+        shard: ${{ fromJSON(needs.weiche.outputs.volle_suite == 'true' && '[1,2,3,4]' || '[1,2]') }}
+    name: persistenz-suiten (Shard ${{ matrix.shard }}/${{ needs.weiche.outputs.volle_suite == 'true' && 4 || 2 }})
     steps:
       - uses: actions/checkout@v7
         with:
@@ -916,7 +919,18 @@ jobs:
         run: echo "OLY_APP_SQLITE_PATH=${RUNNER_TEMP}/ci-oly-persistenz.sqlite" >> "$GITHUB_ENV"
       - uses: ./.github/actions/npm-install
       - run: npm run ci:import-exists
-      - run: npm run ci:persistenz-suiten -- --shard=${{ matrix.shard }}/4
+      - name: Persistenz-Suiten, alle (main, workflow_dispatch, Label volle-ci, Infrastruktur beruehrt)
+        if: ${{ needs.weiche.outputs.volle_suite == 'true' }}
+        run: npm run ci:persistenz-suiten -- --shard=${{ matrix.shard }}/4
+      - name: Persistenz-Suiten, PR-Auswahl (betroffen plus Waechter)
+        if: ${{ needs.weiche.outputs.volle_suite != 'true' }}
+        env:
+          BASIS: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASIS"
+          npx tsx scripts/ci-pr-testauswahl.ts "$BASIS" --persistenz > "$RUNNER_TEMP/p-auswahl.txt"
+          wc -l "$RUNNER_TEMP/p-auswahl.txt"
+          npm run ci:persistenz-suiten -- --shard=${{ matrix.shard }}/2 --auswahl="$RUNNER_TEMP/p-auswahl.txt"
 
   # PPS-REFERENZ-FRISCHE (Auftrag von Chris, 06.09.): jede der fuenf
   # `data/generated/<disziplin>-pps-referenz.json` traegt einen `motorSha1` vom Zeitpunkt ihrer

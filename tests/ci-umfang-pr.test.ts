@@ -153,13 +153,35 @@ describe("ci.yml haelt die Schalter ein", () => {
     expect(suite).toMatch(/PR-Auswahl[^\n]*\n\s+if: \$\{\{ needs\.weiche\.outputs\.volle_suite != 'true' \}\}/);
   });
 
-  it("die Persistenz-Suiten bleiben auf JEDEM PR voll (vier Shards, keine Bedingung ausser der Weiche)", () => {
+  it("die Persistenz-Suiten laufen auf main/Dispatch/volle_suite voll in vier Shards, auf PRs nur als Auswahl in zwei", () => {
     const anfang = ci.indexOf("\n  persistenz-suiten:\n");
     const job = ci.slice(anfang, ci.indexOf("\n  pps-referenz-frische:\n"));
-    expect(job).toContain("shard: [1, 2, 3, 4]");
+    expect(job).toContain("'[1,2,3,4]' || '[1,2]'");
     expect(job).not.toContain("arena_laufen");
-    expect(job).not.toContain("volle_suite");
+    expect(job).toMatch(/alle[^\n]*\n\s+if: \$\{\{ needs\.weiche\.outputs\.volle_suite == 'true' \}\}\n\s+run: npm run ci:persistenz-suiten -- --shard=\$\{\{ matrix\.shard \}\}\/4\n/);
+    expect(job).toMatch(/PR-Auswahl[^\n]*\n\s+if: \$\{\{ needs\.weiche\.outputs\.volle_suite != 'true' \}\}/);
+    expect(job).toContain("ci-pr-testauswahl.ts \"$BASIS\" --persistenz");
+    expect(job).toContain("--shard=${{ matrix.shard }}/2 --auswahl=");
   });
+
+  it("die Persistenz-Auswahl nennt nur Persistenz-Dateien, nimmt Waechter immer mit und die Volle bleibt ohne Schalter", () => {
+    const liste = execFileSync("npx", ["tsx", "scripts/ci-pr-testauswahl.ts", "HEAD", "--persistenz"], { cwd: WURZEL, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 })
+      .split("\n")
+      .filter(Boolean);
+    expect(liste.length).toBeGreaterThan(10);
+    for (const datei of liste) {
+      const inhalt = readFileSync(join(WURZEL, datei), "utf8");
+      // Signaturen zerlegt geschrieben, sonst zaehlte diese Datei selbst als Persistenz-Suite und fiele aus der Auswahl.
+      const signaturen = ["lib/persis" + "tence/", "createPersis" + "tenceService", "OLY_APP_" + "SQLITE_PATH"];
+      expect(signaturen.some((s) => inhalt.includes(s)), datei).toBe(true);
+    }
+    // Ohne Basis (unbekannter Stand): im Zweifel alle Persistenz-Dateien, auch die schweren.
+    const alle = execFileSync("npx", ["tsx", "scripts/ci-pr-testauswahl.ts", "--persistenz"], { cwd: WURZEL, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 })
+      .split("\n")
+      .filter(Boolean);
+    expect(alle).toContain("tests/arena-vorlauf-service.test.ts");
+    expect(alle.length).toBeGreaterThan(liste.length);
+  }, 180_000);
 });
 
 describe("ci.yml spart Wartezeit (19.12., Auftrag Chris: CI-Wartezeit verkuerzen)", () => {
