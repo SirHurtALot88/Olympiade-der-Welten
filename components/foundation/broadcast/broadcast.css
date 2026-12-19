@@ -176,7 +176,7 @@
 /* ---------- Hover-Karte mit Inhalt (HoverKarte.tsx): Liste, Balken, Stufenfarbe; hängt fixed an der Seitenwurzel ---------- */
 .bc-hk {
   position: fixed;
-  z-index: 140;
+  z-index: var(--z-hover);
   min-width: 220px;
   max-width: min(440px, calc(100vw - 16px));
   padding: 8px 10px 9px;
