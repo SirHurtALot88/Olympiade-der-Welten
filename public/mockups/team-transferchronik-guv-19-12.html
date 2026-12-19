@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Team Transfers: Chronik und Mini-GuV (Mockup 19.12.)</title>
+<!--
+  SCHEIBE CH1 (Transfer-Gesamtkonzept /mnt/project-files/transferwelt/gesamtkonzept.md, Abschnitte 0, 11d, 18). NUR MOCKUP, kein Spielcode.
+  Zeigt den Reiter "Transfers" der Team-Seite UEBER MEHRERE SAISONS: Zugaenge oben, Abgaenge unten (wie Football Manager), rechts die
+  Mini-GuV je Saison und der Geldfluss mit dem Ausland. Gilt fuer unsere Teams UND die Schatten-Klubs der anderen Kontinente
+  (Demo-Leiste oben: Team ansehen). Vorbild: Reiter Transfers (app/foundation/team-modern/TeamTransfers.tsx, PR #2550) und das Schema
+  der Mockups vom 28.11. (modern-24-11/rahmen.css).
+  ALLE ZAHLEN UND NAMEN SIND BEISPIEL (aus festem Zufallsstamm gerechnet), nichts davon ist Spielstand. Schatten-Klubs aus schatten-teams.json.
+  GEZEIGT = GEBUCHT: Ablösen, Handgeld und Erloese in den Tafeln sind genau die Summen der Mini-GuV und des Geldflusses.
+  FARBEN (eine Funktion, wie lib/foundation/stufen-farbe.ts): 10/20/40/20/10 % = blau/gruen/gelb/orange/rot, je Spalte mit Richtung:
+  Zugang Ablöse, Handgeld, Gehalt: niedrig = gut (hohe Werte rot); Erloes: hoch = blau; Einnahmen, Ergebnis, Kasse: hoch = blau;
+  Ausgaben: niedrig = gut. Der Pfeil in der Spaltenkopf zeigt die Farbe der HOHEN Werte. Erklaerungen nur per Hover.
+  URL: ?team=dp|gh|sm|mm|ss  ?saison=0|1|2|3|4  ?kont=ALL|OLY|AUR|SOL|BRU|VES  ?sortz=zeit|name|abl|hand|geh|lz  ?still=1
+-->
+<link rel="stylesheet" href="modern-24-11/rahmen.css">
+<style>
+:root{--stufe-blau:#4da3ff;--stufe-gruen:#62d394;--stufe-gelb:#f2d544;--stufe-orange:#f2a03d;--stufe-rot:#ff6058;
+  --OLY:#F2A03D;--AUR:#e3b341;--SOL:#e5533d;--BRU:#8e7cc3;--VES:#45b0c9;--pow:#e8695c;--spe:#5fcf8f;--men:#62a6ec;--soc:#f0c35a}
+.sf-blau{--sf:var(--stufe-blau)} .sf-gruen{--sf:var(--stufe-gruen)} .sf-gelb{--sf:var(--stufe-gelb)} .sf-orange{--sf:var(--stufe-orange)} .sf-rot{--sf:var(--stufe-rot)}
+.sf-blau,.sf-gruen,.sf-gelb,.sf-orange,.sf-rot{color:var(--sf);background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--sf) 13%,transparent) 45%,transparent)}
+.th .ri.sf-blau,.th .ri.sf-rot{background:none}
+.t{font-variant-numeric:tabular-nums}
+body.still .demo{display:none}
+.demo{gap:.5rem}
+.demo a{height:1.55rem;display:inline-flex;align-items:center}
+.demo i.tr{width:1px;height:1.1rem;background:#2a3344;flex:none}
+
+.app{grid-template-rows:minmax(0,1fr)}
+.rail{width:4rem}
+.rail .logo{display:flex;align-items:center;justify-content:center;font:400 1.05rem/1 var(--haus);color:var(--creme);background:#1a1308}
+.rail .ik{height:2.75rem;border-radius:.55rem;display:flex;align-items:center;justify-content:center;color:var(--stumm);flex:none}
+.rail .ik svg{width:1.3rem;height:1.3rem}
+.rail .ik.an{background:linear-gradient(180deg,rgba(240,195,90,.2),rgba(240,195,90,.06));color:var(--gold);position:relative}
+.rail .ik.an::before{content:"";position:absolute;left:-.6rem;top:.55rem;bottom:.55rem;width:.19rem;border-radius:2px;background:var(--gold)}
+
+main{display:grid;grid-template-rows:4.5rem auto minmax(0,1fr);min-width:0;min-height:0}
+/* ---------- Band: Ort, Reiter, Kennzahlen ---------- */
+.band{height:4.5rem;display:flex;align-items:center;gap:1.2rem;padding:0 1rem 0 1.25rem;border-bottom:1px solid var(--linie);position:relative;background:linear-gradient(90deg,rgba(240,195,90,.07),transparent 60%)}
+.band::before{display:none}
+.band .wap{width:2.7rem;height:2.7rem;border-radius:.45rem;display:flex;align-items:center;justify-content:center;font:400 1.1rem/1 var(--haus);color:#fff;border:1px solid var(--linie-2);flex:none}
+.ort em{display:block;font-style:normal;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--gold);height:1rem}
+.ort em span{color:var(--stumm)}
+.ort h1{margin:.1rem 0 0;font:400 1.95rem/1.05 var(--haus);color:#fff;display:flex;align-items:center;gap:.7rem}
+.ort h1 .schat{font:700 .7rem/1 var(--zahl);letter-spacing:.12em;text-transform:uppercase;padding:.2rem .5rem;border-radius:.25rem;border:1px solid var(--k);color:var(--k);background:color-mix(in srgb,var(--k) 12%,transparent)}
+.reiter{display:flex;align-self:stretch;gap:.1rem;margin-left:.6rem}
+.reiter a{position:relative;display:flex;align-items:flex-end;padding:0 .62rem .85rem;font-size:.9rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--leise)}
+.reiter a.an{color:var(--creme)}
+.reiter a.an::after{content:"";position:absolute;left:.5rem;right:.5rem;bottom:-1px;height:.19rem;background:var(--gold);transform:skewX(-14deg)}
+.kpis{margin-left:auto;display:flex;gap:.5rem}
+.kp{padding:.38rem 1.05rem .42rem 1.1rem;border:1px solid var(--linie);border-radius:.5rem;background:rgba(18,24,36,.7);min-width:8.6rem}
+.kp .gk{display:block;font-size:.64rem}
+.kp strong{display:block;font:700 1.5rem/1.5rem var(--zahl);color:var(--tinte)}
+.kp strong small{font-weight:500;font-size:.8rem;color:var(--leise)}
+
+/* ---------- Kachelleiste: Saison und Kontinent ---------- */
+.leiste{display:flex;align-items:stretch;gap:.45rem;padding:.6rem 1rem .1rem;white-space:nowrap}
+.leiste .grp{display:flex;gap:.4rem}
+.leiste .sep{width:1px;background:var(--linie-2);margin:.2rem .55rem}
+.leiste .lab{align-self:center;font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--stumm);font-weight:700;margin-right:.1rem}
+.kachel{--k:var(--gold);position:relative;min-width:6.4rem;padding:.3rem .8rem .34rem;border-radius:.5rem;border:1px solid var(--linie);background:var(--flaeche-1);display:flex;flex-direction:column;justify-content:center;cursor:pointer;line-height:1.1;transition:border-color .12s,background .12s}
+.kachel:hover{border-color:var(--linie-2);background:var(--flaeche-2)}
+.kachel b{font:400 1.12rem/1.1 var(--haus);color:var(--creme)}
+.kachel small{font-size:.76rem;color:var(--leise);font-weight:600}
+.kachel small i{font-style:normal}
+.kachel.an{border-color:var(--k);background:linear-gradient(180deg,color-mix(in srgb,var(--k) 20%,transparent),color-mix(in srgb,var(--k) 5%,transparent))}
+.kachel.an b{color:#fff}
+.kachel.kont::before{content:"";position:absolute;left:0;top:.4rem;bottom:.4rem;width:.2rem;border-radius:2px;background:var(--k)}
+.kachel.kont{padding-left:.95rem}
+
+/* ---------- Seite ---------- */
+.seite{display:grid;grid-template-columns:minmax(0,1fr) 28rem;gap:.72rem;padding:.55rem 1rem .8rem;min-height:0}
+.links{display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:.72rem;min-height:0}
+.rechts{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:.72rem;min-height:0}
+.pan{display:flex;flex-direction:column;background:var(--flaeche-1);border:1px solid var(--linie);border-radius:var(--r);overflow:hidden;min-width:0;min-height:0}
+.pk{display:flex;align-items:center;gap:.6rem;padding:0 .9rem;border-bottom:1px solid var(--linie);height:2.7rem;flex:none}
+.pk h2{margin:0;font:400 1.19rem/1 var(--haus);color:var(--creme);white-space:nowrap}
+.pk .sp{flex:1}
+.pk .sum{font-size:.95rem;color:var(--leise);font-weight:600;white-space:nowrap}
+.pk .sum b{color:var(--tinte)}
+.tag{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;padding:.1rem .45rem;border-radius:.2rem;border:1px solid var(--linie-2);color:var(--leise);white-space:nowrap;line-height:1.3}
+.bsp{border-style:dashed;color:var(--stumm)}
+
+/* ---------- Tafeln ---------- */
+.tafel{flex:1;min-height:0;display:flex;flex-direction:column}
+.th,.tz{display:grid;grid-template-columns:var(--sp);gap:.5rem;align-items:center;padding:0 .9rem 0 .8rem;white-space:nowrap}
+.th{height:1.75rem;flex:none;border-bottom:1px solid var(--linie);font-size:.64rem;letter-spacing:.11em;text-transform:uppercase;font-weight:700;color:var(--stumm)}
+.th>*{min-width:0}
+.th .r,.tz .r{text-align:right;justify-self:end}
+.th button{display:inline-flex;align-items:center;gap:.28rem;letter-spacing:inherit;text-transform:inherit;font-weight:inherit;color:inherit;cursor:pointer}
+.th button:hover{color:var(--tinte)}
+.th button.so{color:var(--gold)}
+.th .ri{font-size:.8rem;letter-spacing:0;line-height:1;color:var(--sf);font-weight:700}
+.rows{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2a3344 transparent}
+.tz{height:1.8rem;border-top:1px solid rgba(244,230,196,.06);font-size:.98rem;color:var(--tinte);cursor:pointer}
+.tz:first-child{border-top:0}
+.tz:hover{background:var(--flaeche-2)}
+.tz>*{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tz .zt{color:var(--leise);font-size:.88rem}
+.tz .zt b{color:var(--creme);font-weight:700}
+.nm{display:flex;align-items:center;gap:.5rem;overflow:visible!important}
+.nm b{font:400 1.06rem/1 var(--haus);color:#fff;white-space:nowrap}
+.nm .ax{font-size:.68rem;font-weight:700;letter-spacing:.08em;color:var(--c);border-bottom:.13rem solid var(--c);line-height:1.1}
+.nm small{font-size:.76rem;color:var(--stumm);font-weight:600}
+.art{display:inline-block;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700;padding:.08rem .42rem;border-radius:.2rem;border:1px solid var(--linie-2);color:var(--leise);line-height:1.3}
+.art.kauf{color:var(--creme);border-color:rgba(244,230,196,.4)} .art.frei{color:var(--gut);border-color:rgba(98,211,148,.5)}
+.art.draft{color:var(--men);border-color:rgba(98,166,236,.55)} .art.verk{color:var(--gold);border-color:rgba(240,195,90,.55)}
+.art.ende{color:var(--leise);border-style:dashed} .art.karr{color:#b9a4e6;border-color:rgba(185,164,230,.5);border-style:dashed}
+.kl{display:flex;align-items:center;gap:.4rem;color:var(--tinte);font-size:.94rem}
+.kl i{font-style:normal;font-size:.62rem;font-weight:700;letter-spacing:.08em;padding:.02rem .3rem;border-radius:.18rem;color:#10131a;background:var(--k);line-height:1.35;flex:none}
+.kl span{overflow:hidden;text-overflow:ellipsis}
+.kl.leer{color:var(--stumm)}
+.tz .z{display:block;padding:.18rem .5rem;border-radius:.25rem;font-weight:700;font-size:1.02rem}
+.tz .z small{font-weight:500;font-size:.74rem;color:var(--leise)}
+.tz .z.n{color:var(--stumm);font-weight:500}
+.sz{height:1.3rem;display:flex;align-items:center;gap:.7rem;padding:0 .9rem 0 .8rem;font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--stumm);background:rgba(255,255,255,.025);border-top:1px solid rgba(244,230,196,.06);position:sticky;top:0;z-index:2}
+.sz b{color:var(--gold)} .sz span{letter-spacing:.04em;text-transform:none;font-size:.78rem;color:var(--leise);font-weight:600}
+.sz .sp{flex:1}
+.nix{padding:1.4rem;color:var(--stumm);font-size:.95rem}
+.fuss{display:flex;align-items:center;gap:1rem;padding:0 .9rem;height:2rem;border-top:1px solid var(--linie);font-size:.78rem;color:var(--stumm);flex:none;white-space:nowrap}
+.fuss .sp{flex:1}
+.stl{display:inline-flex;gap:.18rem;align-items:center;margin-left:.3rem} .stl i{width:.7rem;height:.7rem;border-radius:.15rem;background:var(--sf)}
+
+/* ---------- Mini-GuV ---------- */
+.gl{flex:1;min-height:0;display:flex;flex-direction:column;gap:.5rem;padding:.6rem .6rem .7rem}
+.gt{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;padding:.45rem .7rem .5rem;border-radius:.5rem;border:1px solid var(--linie);background:var(--flaeche-2);cursor:pointer;transition:border-color .12s}
+.gt:hover{border-color:var(--linie-2)}
+.gt.an{border-color:var(--gold);box-shadow:inset 0 0 0 1px rgba(240,195,90,.35)}
+.g1{display:flex;align-items:baseline;gap:.55rem;white-space:nowrap}
+.g1 b{font:400 1.14rem/1 var(--haus);color:var(--creme)}
+.g1 .lauf{font-size:.72rem;color:var(--acht);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.g1 .sp{flex:1}
+.g1 .erg{font:700 1.5rem/1 var(--zahl);padding:.1rem .45rem;border-radius:.25rem}
+.g1 .erg small{font-size:.76rem;font-weight:500;color:var(--leise)}
+.g1 .erg i{font-style:normal;font-size:.8rem;margin-right:.2rem}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
+.g3>div{display:flex;flex-direction:column;line-height:1.1;padding:.12rem .45rem .14rem;border-radius:.3rem}
+.g3 small{font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--stumm)}
+.g3 b{font:700 1.2rem/1.15 var(--zahl)}
+.bar{height:.5rem;border-radius:.15rem;background:rgba(255,255,255,.05);display:flex;overflow:hidden}
+.bar i{display:block;height:100%;border-right:1px solid #0c1017}
+.bar.e i:nth-child(1){background:#c9a24a} .bar.e i:nth-child(2){background:#e3c56f} .bar.e i:nth-child(3){background:#f6e2a4}
+.bar.a i:nth-child(1){background:#6c7a94} .bar.a i:nth-child(2){background:#8c9ab3} .bar.a i:nth-child(3){background:#aab7cd} .bar.a i:nth-child(4){background:#c8d2e2}
+.bars{display:grid;gap:.18rem}
+.bars .lg{display:flex;gap:.8rem;font-size:.66rem;color:var(--stumm);letter-spacing:.04em}
+
+/* ---------- Geldfluss ---------- */
+.gf{padding:.55rem .9rem .7rem;display:grid;gap:.34rem}
+.gfz{display:grid;grid-template-columns:3.1rem minmax(0,1fr) 4.6rem;gap:.55rem;align-items:center;height:1.75rem;cursor:default}
+.gfz .k{display:flex;align-items:center;gap:.35rem;font-size:.86rem;font-weight:700;color:var(--k);letter-spacing:.06em}
+.gfz .k::before{content:"";width:.2rem;height:1.1rem;border-radius:2px;background:var(--k)}
+.gfz .ba{position:relative;height:1rem;display:flex;align-items:center}
+.gfz .ba::before{content:"";position:absolute;left:50%;top:-.1rem;bottom:-.1rem;width:1px;background:var(--linie-2)}
+.gfz .ba i{position:absolute;top:.18rem;bottom:.18rem;border-radius:.12rem}
+.gfz .ba i.aus{right:50%;background:#7b8aa6} .gfz .ba i.ein{left:50%;background:#e3c56f}
+.gfz .n{font:700 1.05rem/1 var(--zahl);text-align:right}
+.gfk{display:grid;grid-template-columns:3.1rem minmax(0,1fr) 4.6rem;gap:.55rem;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--stumm)}
+.gfk span:nth-child(2){display:flex;justify-content:space-between}
+.plus{color:var(--gut)} .minus{color:var(--warn)} .null{color:var(--stumm)}
+
+/* ---------- Hover ---------- */
+#tip{position:fixed;z-index:300;max-width:26rem;padding:.5rem .7rem;border-radius:.45rem;background:#0a0d13;border:1px solid var(--linie-2);box-shadow:0 .8rem 2rem rgba(0,0,0,.7);font-size:.9rem;line-height:1.3;color:var(--tinte);pointer-events:none;opacity:0;transition:opacity .08s}
+#tip.auf{opacity:1}
+#tip b{color:var(--creme)} #tip .ln{display:flex;justify-content:space-between;gap:1.4rem} #tip .ln span:last-child{font-weight:700;font-variant-numeric:tabular-nums}
+#tip .mut{color:var(--leise);font-size:.82rem}
+</style>
+</head>
+<body>
+<div class="demo" id="demo"></div>
+<div class="app">
+  <div class="railplatz"><nav class="rail" aria-label="Seiten">
+    <div class="logo" id="logo">DP</div>
+    <div class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v10H3z"/></svg></div>
+    <div class="ik an"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-4 3.2-6 6.5-6s5.9 2 6.5 6M16 5a3.2 3.2 0 010 6M18 14c2 .6 3.2 2.6 3.5 6"/></svg></div>
+    <div class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg></div>
+    <div class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18V6M10 18V10M16 18V4M22 18v-6"/></svg></div>
+    <div class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+  </nav></div>
+  <main>
+    <header class="band" id="band"></header>
+    <div class="leiste" id="leiste"></div>
+    <div class="seite" id="seite"></div>
+  </main>
+</div>
+<div id="tip"></div>
+<script>
+"use strict";
+/* ============================== BEISPIELDATEN (fester Zufallsstamm) ============================== */
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+var KONT={
+  OLY:{n:"Unsere Welt",c:"OLY",f:"#F2A03D",gk:1.0,liga:"Liga 1 und 2"},
+  AUR:{n:"Aurelien",c:"AUR",f:"#e3b341",gk:1.9,liga:"Kronenliga"},
+  SOL:{n:"Solmara",c:"SOL",f:"#e5533d",gk:1.6,liga:"Sonnenliga"},
+  BRU:{n:"Brumeval",c:"BRU",f:"#8e7cc3",gk:0.8,liga:"Nebelliga"},
+  VES:{n:"Vesperia",c:"VES",f:"#45b0c9",gk:0.65,liga:"Hafenliga"}
+};
+var KORDER=["OLY","AUR","SOL","BRU","VES"];
+var KLUBS={
+  OLY:["Mavericks","Zero Heroes","Aliens","Black Panthers","Armageddon","Terrible Teachers","Dusty Dragons"],
+  AUR:["Gilded Hounds","Brass Barons","Velvet Vultures","Marble Monarchs"],
+  SOL:["Scarlet Matadors","Sunburnt Bulls","Fervent Flamencos"],
+  BRU:["Misty Maestros","Silken Falcons","Pensive Poets"],
+  VES:["Salty Skippers","Windswept Wanderers","Weathered Whalers"]
+};
+var TEAMS={
+  dp:{id:"dp",n:"Death Peaches",ini:"DP",k:"OLY",eigen:true,sub:"Liga 1",gk:1.0,seed:11,
+      gew:{OLY:5,AUR:1,SOL:1,BRU:3,VES:3},verk:{OLY:3,AUR:4,SOL:3,BRU:1,VES:1}},
+  gh:{id:"gh",n:"Gilded Hounds",ini:"GH",k:"AUR",sub:"Kronenliga · Ruf 96",gk:1.9,seed:23,
+      gew:{OLY:3,AUR:2,SOL:2,BRU:4,VES:4},verk:{OLY:1,AUR:3,SOL:2,BRU:1,VES:1}},
+  sm:{id:"sm",n:"Scarlet Matadors",ini:"SM",k:"SOL",sub:"Sonnenliga · Ruf 92",gk:1.6,seed:37,
+      gew:{OLY:3,AUR:1,SOL:3,BRU:3,VES:3},verk:{OLY:2,AUR:3,SOL:3,BRU:1,VES:1}},
+  mm:{id:"mm",n:"Misty Maestros",ini:"MM",k:"BRU",sub:"Nebelliga · Ruf 80",gk:0.8,seed:41,
+      gew:{OLY:2,AUR:1,SOL:1,BRU:3,VES:5},verk:{OLY:3,AUR:4,SOL:3,BRU:2,VES:1}},
+  ss:{id:"ss",n:"Salty Skippers",ini:"SS",k:"VES",sub:"Hafenliga · Ruf 74",gk:0.65,seed:53,
+      gew:{OLY:1,AUR:1,SOL:1,BRU:2,VES:4},verk:{OLY:3,AUR:5,SOL:4,BRU:3,VES:1}}
+};
+var VORN=["Aldric","Brunhild","Corvin","Dalia","Eskil","Fenna","Garrik","Helka","Ivo","Jorun","Kasimir","Lysa","Mordan","Nerith","Orlan","Pelle","Quill","Rhona","Sven","Tamsin","Ulrik","Vesna","Wolke","Yara","Zeno","Ansgar","Britta","Cato","Dunja","Emeric"];
+var NACH=["Eisenfels","Morgenrot","Aschegrund","Weidenbach","Nebelhorn","Rauchfang","Silberfurt","Sturmwacht","Dornbusch","Kupferhain","Moorbrand","Tannengrau","Salzwind","Funkenflug","Hohlweg"];
+function pick(r,a){return a[Math.floor(r()*a.length)]}
+function wahl(r,gew){var s=0,k;for(k in gew)s+=gew[k];var x=r()*s;for(k in gew){x-=gew[k];if(x<0)return k}return"OLY"}
+var FEN=["Vor","Mitte","Nach"];
+/* Saison 4 laeuft (bis Spieltag 7): nur das Fenster "Vor" ist offen */
+var SAISONEN=[1,2,3,4],AKTUELL=4,BIS_ST=7;
+function genTeam(t,zahl){
+  var r=rng(t.seed),rows=[],ang=zahl||{zug:[2,3,2,2],abg:[2,2,2,1]},used={};
+  function name(){var n;do{n=pick(r,VORN)+" "+pick(r,NACH)}while(used[n]);used[n]=1;return n}
+  function klub(k,fremd){var l=KLUBS[k].filter(function(x){return x!==t.n});return l[Math.floor(r()*l.length)]}
+  function fenster(s,art){
+    if(art==="draft")return 0;
+    if(art==="ende"||art==="karr")return 3;
+    if(s===AKTUELL)return 0;
+    return Math.floor(r()*3);
+  }
+  [1,2,3,4].forEach(function(s,si){
+    for(var i=0;i<ang.zug[si];i++){
+      var q=r(),art=q<.58?"kauf":q<.84?"frei":"draft";if(i===0&&si>0&&s<AKTUELL)art="kauf";
+      if(art==="draft"&&(rows.some(function(x){return x.dir==="z"&&x.s===s&&x.art==="draft"})))art="kauf";
+      var gh=(4+r()*20)*t.gk,gehalt=Math.round(gh*10)/10;
+      var k=art==="kauf"?wahl(r,t.gew):"OLY",partner=art==="kauf"?klub(k):art==="frei"?"Freier Markt":"Draft";
+      var abl=art==="kauf"?Math.round((5+r()*r()*45)*Math.sqrt(t.gk)*10)/10:0;
+      var hp=[0,.2,.4,.6][Math.floor(r()*4)];
+      rows.push({dir:"z",s:s,f:fenster(s,art),art:art,name:name(),ax:Math.floor(r()*4),ovr:52+Math.floor(r()*30),partner:partner,k:k,abl:abl,hand:Math.round(gehalt*hp*10)/10,geh:gehalt,lz:art==="draft"?1:1+Math.floor(r()*5)});
+    }
+    for(i=0;i<ang.abg[si];i++){
+      q=r();art=q<.52?"verk":q<.84?"ende":"karr";if(i===0)art="verk";
+      if(s===AKTUELL)art="verk";
+      var gh2=(4+r()*20)*t.gk,gehalt2=Math.round(gh2*10)/10;
+      var k2=art==="verk"?wahl(r,t.verk):"OLY",partner2=art==="verk"?klub(k2):art==="ende"?"Freier Markt":"Karriereende";
+      if(art==="karr")k2=null;
+      var erl=art==="verk"?Math.round((4+r()*r()*50)*Math.sqrt(t.gk)*10)/10:0;
+      rows.push({dir:"a",s:s,f:fenster(s,art),art:art,name:name(),ax:Math.floor(r()*4),ovr:50+Math.floor(r()*32),partner:partner2,k:k2,abl:erl,hand:0,geh:gehalt2,lz:art==="verk"?1+Math.floor(r()*4):0});
+    }
+  });
+  rows.forEach(function(x,i){x.id=i;x.sort=x.s*10+x.f});
+  return rows;
+}
+/* Mini-GuV je Saison: Ablösen aus der Chronik (gezeigt = gebucht), Rest aus festem Stamm */
+function genGuv(t,rows){
+  var r=rng(t.seed*7+3),kasse=Math.round((55+r()*30)*t.gk*10)/10,out=[];
+  SAISONEN.forEach(function(s){
+    var teil=s===AKTUELL?BIS_ST/14:1,g=Math.round((150+r()*40)*t.gk*teil*10)/10,rep=Math.round((18+r()*22)*t.gk*teil*10)/10;
+    var ve=0,ka=0,hg=0;
+    rows.forEach(function(x){if(x.s!==s)return;if(x.dir==="a"&&x.art==="verk")ve+=x.abl;if(x.dir==="z"){ka+=x.abl;hg+=x.hand}});
+    var gehaelter=Math.round((152+r()*34)*t.gk*teil*10)/10,ausb=Math.round(r()*r()*9*t.gk*10)/10;
+    var einn=g+rep+ve,ausg=gehaelter+ka+hg+ausb,erg=einn-ausg;
+    kasse=Math.round((kasse+erg)*10)/10;
+    out.push({s:s,grund:g,rep:rep,verk:Math.round(ve*10)/10,geh:gehaelter,kauf:Math.round(ka*10)/10,hand:Math.round(hg*10)/10,ausb:ausb,einn:Math.round(einn*10)/10,ausg:Math.round(ausg*10)/10,erg:Math.round(erg*10)/10,kasse:kasse,lauf:s===AKTUELL});
+  });
+  return out;
+}
+/* Vergleichsgruppe (Liga bzw. Welt): viele Teams, daraus die Stufen je Spalte */
+var POOL={za:[],zh:[],zg:[],ae:[],ag:[],ge:[],ga:[],gr:[],gk:[]};
+(function(){
+  for(var i=0;i<46;i++){
+    var kk=KORDER[i%5],tt={n:"x",seed:100+i*7,gk:KONT[kk].gk*(0.85+((i*37)%30)/100),gew:{OLY:3,AUR:2,SOL:2,BRU:2,VES:2},verk:{OLY:3,AUR:2,SOL:2,BRU:2,VES:2}};
+    var rr=genTeam(tt,{zug:[3,3,3,3],abg:[3,3,3,2]});
+    rr.forEach(function(x){
+      if(x.dir==="z"){if(x.abl>0)POOL.za.push(x.abl);if(x.hand>0)POOL.zh.push(x.hand);POOL.zg.push(x.geh)}
+      else{if(x.abl>0)POOL.ae.push(x.abl);POOL.ag.push(x.geh)}
+    });
+    genGuv(tt,rr).forEach(function(g){if(g.lauf)return;POOL.ge.push(g.einn);POOL.ga.push(g.ausg);POOL.gr.push(g.erg);POOL.gk.push(g.kasse)});
+  }
+  for(var k in POOL)POOL[k].sort(function(a,b){return a-b});
+})();
+/* eine Farbfunktion: Anteil der Vergleichswerte, die STRIKT besser sind (vz = +1 hoch gut, -1 niedrig gut) */
+function stufe(v,spalte,vz){
+  var p=POOL[spalte];if(v==null||!p||p.length<5)return"";
+  var b=0;for(var i=0;i<p.length;i++)if(vz>0?p[i]>v:p[i]<v)b++;
+  var a=b/p.length;
+  return a<.1?"sf-blau":a<.3?"sf-gruen":a<.7?"sf-gelb":a<.9?"sf-orange":"sf-rot";
+}
+var STUFENTEXT={"sf-blau":"bestes Zehntel","sf-gruen":"gut (nächste 20 %)","sf-gelb":"Mittelfeld (40 %)","sf-orange":"schwach (20 %)","sf-rot":"schlechtestes Zehntel"};
+
+/* ============================== ZUSTAND ============================== */
+var q=new URLSearchParams(location.search);
+var Z={team:TEAMS[q.get("team")]?q.get("team"):"dp",saison:+q.get("saison")||0,kont:KONT[q.get("kont")]?q.get("kont"):"ALL",
+  sz:{k:q.get("sortz")||"zeit",d:q.get("sortzr")==="auf"?1:-1},sa:{k:q.get("sorta")||"zeit",d:q.get("sortar")==="auf"?1:-1}};
+if(q.get("still")==="1")document.body.classList.add("still");
+var CACHE={};
+function daten(id){if(!CACHE[id]){var t=TEAMS[id],rows=genTeam(t);CACHE[id]={rows:rows,guv:genGuv(t,rows)}}return CACHE[id]}
+function de(x,n){n=n==null?1:n;return(Math.round(x*Math.pow(10,n))/Math.pow(10,n)).toLocaleString("de-DE",{minimumFractionDigits:n,maximumFractionDigits:n})}
+function vz(x){return(x>0?"+":x<0?"−":"")+de(Math.abs(x))}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+var AXN=["POW","SPE","MEN","SOC"],AXC=["var(--pow)","var(--spe)","var(--men)","var(--soc)"];
+var ARTT={kauf:"Kauf",frei:"Ablösefrei",draft:"Draft",verk:"Verkauf",ende:"Vertragsende",karr:"Karriereende"};
+var ARTH={kauf:"Spieler von einem anderen Klub gekauft: Ablöse plus Handgeld.",frei:"Spieler ohne Verein am freien Markt verpflichtet: keine Ablöse, Handgeld möglich.",
+  draft:"Draft-Vertrag mit einem Jahr und Vorrecht: keine Ablöse.",verk:"Verkauf an einen anderen Klub: Erlös geht in die Kasse.",
+  ende:"Vertrag ausgelaufen, der Spieler ging ablösefrei zum Markt.",karr:"Karriereende: Vertrag endet ohne Ablöse, die Akte bleibt erhalten."};
+function zeit(x){return"S"+x.s+" · "+(x.f===3?"Nach":x.f===0&&x.art==="draft"?"Draft":FEN[x.f])}
+function T(){return TEAMS[Z.team]}
+function sicht(){
+  var d=daten(Z.team),rows=d.rows.filter(function(x){
+    if(Z.saison&&x.s!==Z.saison)return false;
+    if(Z.kont!=="ALL"&&x.k!==Z.kont)return false;
+    return true});
+  return{d:d,z:rows.filter(function(x){return x.dir==="z"}),a:rows.filter(function(x){return x.dir==="a"})};
+}
+
+/* ============================== KOPF, LEISTE ============================== */
+function kopf(){
+  var t=T(),k=KONT[t.k],v=sicht(),aus=0,ein=0;
+  v.z.forEach(function(x){aus+=x.abl+x.hand});v.a.forEach(function(x){ein+=x.abl});
+  var saldo=ein-aus;
+  document.getElementById("logo").textContent=t.ini;
+  document.getElementById("band").innerHTML=
+    '<div class="wap" style="background:'+(t.eigen?"#3a2008":"#14181f")+';border-color:'+k.f+'">'+t.ini+'</div>'+
+    '<div class="ort"><em>Team <span>›</span> '+(t.eigen?"Liga 1":k.n+" <span>›</span> "+k.liga)+' <span>›</span> Transfers</em><h1>'+esc(t.n)+
+      (t.eigen?"":'<span class="schat" style="--k:'+k.f+'" data-tip="<b>Schatten-Klub</b><br><span class=mut>Gehört zur Schatten-Welt von '+k.n+' (Geldkraft '+de(k.gk,2)+'). Gleiche Chronik und gleiche Mini-GuV wie unsere Teams.</span>">Schatten-Klub · '+k.c+'</span>')+'</h1></div>'+
+    '<nav class="reiter"><a>Kader</a><a>Depth Chart</a><a>Verträge</a><a class="an">Transfers</a><a>Profil</a></nav>'+
+    '<div class="kpis">'+
+      '<div class="kp"><span class="gk">Zugänge</span><strong class="t">'+v.z.length+' <small>'+(Z.saison?"S"+Z.saison:"alle Saisons")+'</small></strong></div>'+
+      '<div class="kp"><span class="gk">Abgänge</span><strong class="t">'+v.a.length+' <small>'+(Z.saison?"S"+Z.saison:"alle Saisons")+'</small></strong></div>'+
+      '<div class="kp" data-tip="<b>Ablöse-Saldo</b><br><span class=mut>Erlöse aus Verkäufen minus Ablöse und Handgeld der Zugänge in der Auswahl.</span>"><span class="gk">Ablöse-Saldo</span><strong class="t '+(saldo>0?"plus":saldo<0?"minus":"null")+'">'+vz(saldo)+' <small>C</small></strong></div>'+
+    '</div>';
+}
+function leiste(){
+  var d=daten(Z.team),h='<span class="lab">Saison</span><div class="grp">';
+  function sk(s,titel,sub){return'<div class="kachel'+(Z.saison===s?" an":"")+'" data-saison="'+s+'"><b>'+titel+'</b><small>'+sub+'</small></div>'}
+  var alle=d.rows.length;
+  h+=sk(0,"Alle",alle+" Wechsel");
+  SAISONEN.slice().reverse().forEach(function(s){
+    var z=d.rows.filter(function(x){return x.s===s&&x.dir==="z"}).length,a=d.rows.filter(function(x){return x.s===s&&x.dir==="a"}).length;
+    h+=sk(s,"Saison "+s+(s===AKTUELL?" · läuft":""),'<i class="plus">+'+z+'</i> · <i class="minus">−'+a+'</i>');
+  });
+  h+='</div><div class="sep"></div><span class="lab">Partner</span><div class="grp">';
+  h+='<div class="kachel'+(Z.kont==="ALL"?" an":"")+'" data-kont="ALL"><b>Alle Welten</b><small>'+d.rows.length+' Wechsel</small></div>';
+  KORDER.forEach(function(k){
+    var n=d.rows.filter(function(x){return x.k===k&&(!Z.saison||x.s===Z.saison)}).length;
+    h+='<div class="kachel kont'+(Z.kont===k?" an":"")+'" style="--k:'+KONT[k].f+'" data-kont="'+k+'" data-tip="<b>'+KONT[k].n+'</b><br><span class=mut>'+(k==="OLY"?"Unsere Teams, Freier Markt und Draft":"Schatten-Klubs, Geldkraft "+de(KONT[k].gk,2))+'</span>"><b>'+KONT[k].n+'</b><small>'+n+' Wechsel</small></div>';
+  });
+  h+='</div>';
+  document.getElementById("leiste").innerHTML=h;
+}
+
+/* ============================== TAFELN ============================== */
+var SP_Z="7.2rem minmax(13rem,1fr) 6.6rem 14.6rem 6.6rem 5.6rem 7.2rem 4.6rem";
+var SP_A="7.2rem minmax(13rem,1fr) 7.4rem 14.6rem 6.6rem 7.2rem 4.8rem";
+function pfeil(farbe,tip){return'<span class="ri sf-'+farbe+'" data-tip="'+tip+'">↑</span>'}
+function th(zustand,k,text,cls,ri){
+  var so=zustand.k===k;
+  return'<span class="'+(cls||"")+'"><button type="button" class="'+(so?"so":"")+'" data-so="'+k+'">'+text+(so?(zustand.d<0?" ▼":" ▲"):"")+'</button>'+(ri||"")+'</span>';
+}
+var RI_KOSTEN='<br><span class=mut>Der Pfeil zeigt die Farbe der hohen Werte: hoch = rot, niedrig = blau. Stufen nach Anteil aller Wechsel der Vergleichsgruppe: 10 / 20 / 40 / 20 / 10 %.</span>';
+var RI_ERLOES='<br><span class=mut>Der Pfeil zeigt die Farbe der hohen Werte: hoch = blau, niedrig = rot. Stufen nach Anteil aller Wechsel der Vergleichsgruppe: 10 / 20 / 40 / 20 / 10 %.</span>';
+function klubZelle(x,zug){
+  if(x.art==="karr")return'<span class="kl leer">—</span>';
+  var k=x.k,f=KONT[k].f,frei=x.partner==="Freier Markt"||x.partner==="Draft";
+  var tip='<b>'+esc(x.partner)+'</b><br><span class=mut>'+(frei?(x.partner==="Draft"?"Draft-Vorrecht, kein Klub":"Kein Klub, freier Markt unserer Welt"):KONT[k].n+" · "+(k==="OLY"?"Liga 1 oder 2":KONT[k].liga)+(k==="OLY"?"":" · Schatten-Klub, Geldkraft "+de(KONT[k].gk,2)))+'</span>';
+  return'<span class="kl'+(frei?" leer":"")+'" style="--k:'+f+'" data-tip="'+tip.replace(/"/g,"&quot;")+'">'+(frei?"":'<i>'+k+'</i>')+'<span>'+esc(x.partner)+'</span></span>';
+}
+function zahl(v,spalte,vzz,klein,tip){
+  if(!v)return'<span class="z n">—</span>';
+  var s=spalte?stufe(v,spalte,vzz):"";
+  var t=s?tip+"<br><span class=mut>Im Vergleich zu allen Wechseln der Vergleichsgruppe: "+STUFENTEXT[s]+"</span>":tip;
+  return'<span class="z t '+s+'" data-tip="'+t.replace(/"/g,"&quot;")+'">'+de(v)+(klein||"")+'</span>';
+}
+function sortieren(liste,st,get){
+  var l=liste.slice(),g=get[st.k]||get.zeit;
+  l.sort(function(a,b){var x=g(a),y=g(b);if(typeof x==="string")return st.d*(x<y?-1:x>y?1:0)*-1;return(x-y)*st.d*-1||b.id-a.id});
+  return l;
+}
+function zeilen(liste,st,sp,rowFn,dir){
+  var h="",lauf=-1;
+  var mitTrenner=st.k==="zeit";
+  liste.forEach(function(x){
+    if(mitTrenner&&x.s!==lauf){
+      lauf=x.s;
+      var gr=liste.filter(function(y){return y.s===x.s}),summe=0;
+      gr.forEach(function(y){summe+=dir==="z"?y.abl+y.hand:y.abl});
+      h+='<div class="sz"><b>Saison '+x.s+'</b>'+(x.s===AKTUELL?'<span style="color:var(--acht)">läuft, bis Spieltag '+BIS_ST+'</span>':"")+'<span>'+gr.length+(dir==="z"?" Zugänge":" Abgänge")+'</span><i class="sp"></i><span>'+(dir==="z"?"Ablöse + Handgeld ":"Erlöse ")+'<b class="t" style="color:var(--tinte)">'+de(summe)+' C</b></span></div>';
+    }
+    h+=rowFn(x);
+  });
+  return h;
+}
+var GET_Z={zeit:function(x){return x.sort},name:function(x){return x.name},abl:function(x){return x.abl},hand:function(x){return x.hand},geh:function(x){return x.geh},lz:function(x){return x.lz},art:function(x){return x.art}};
+function zugaenge(v){
+  var l=sortieren(v.z,Z.sz,GET_Z),summe=0;v.z.forEach(function(x){summe+=x.abl+x.hand});
+  var kopfz='<div class="th" style="--sp:'+SP_Z+'">'+th(Z.sz,"zeit","Zeitpunkt")+th(Z.sz,"name","Spieler")+th(Z.sz,"art","Art")+'<span>Von</span>'+
+    th(Z.sz,"abl","Ablöse","r",pfeil("rot",'<b>Ablöse (niedrig = gut)</b>'+RI_KOSTEN))+th(Z.sz,"hand","Handgeld","r",pfeil("rot",'<b>Handgeld (niedrig = gut)</b>'+RI_KOSTEN))+
+    th(Z.sz,"geh","Gehalt / Saison","r",pfeil("rot",'<b>Gehalt (niedrig = gut)</b>'+RI_KOSTEN))+th(Z.sz,"lz","Laufzeit","r")+'</div>';
+  var rows=l.length?zeilen(l,Z.sz,SP_Z,function(x){
+    return'<div class="tz" style="--sp:'+SP_Z+'" data-tip="'+("<b>"+esc(x.name)+"</b><br><span class=mut>Klick öffnet das Spielerprofil · OVR "+x.ovr+"</span>")+'">'+
+      '<span class="zt"><b>'+zeit(x).split(" · ")[0]+'</b> · '+zeit(x).split(" · ")[1]+'</span>'+
+      '<span class="nm"><b>'+esc(x.name)+'</b><span class="ax" style="--c:'+AXC[x.ax]+'">'+AXN[x.ax]+'</span><small>OVR '+x.ovr+'</small></span>'+
+      '<span><span class="art '+x.art+'" data-tip="'+ARTH[x.art]+'">'+ARTT[x.art]+'</span></span>'+klubZelle(x,true)+
+      '<span class="r">'+zahl(x.abl,"za",-1,"",'<b>Ablöse</b>')+'</span><span class="r">'+zahl(x.hand,"zh",-1,"",'<b>Handgeld</b> bei Unterschrift')+'</span>'+
+      '<span class="r">'+zahl(x.geh,"zg",-1,' <small>'+de(x.geh/14,2)+'/ST</small>','<b>Gehalt je Saison</b>')+'</span><span class="r t">'+x.lz+' S</span></div>';
+  },"z"):'<p class="nix">Keine Zugänge in dieser Auswahl.</p>';
+  return'<section class="pan"><div class="pk"><h2>Zugänge</h2><span class="tag">'+v.z.length+'</span><i class="sp"></i><span class="sum">Ablöse und Handgeld <b class="t">'+de(summe)+' C</b></span></div>'+
+    '<div class="tafel">'+kopfz+'<div class="rows">'+rows+'</div></div></section>';
+}
+function abgaenge(v){
+  var l=sortieren(v.a,Z.sa,GET_Z),summe=0;v.a.forEach(function(x){summe+=x.abl});
+  var kopfz='<div class="th" style="--sp:'+SP_A+'">'+th(Z.sa,"zeit","Zeitpunkt")+th(Z.sa,"name","Spieler")+th(Z.sa,"art","Art")+'<span>Nach</span>'+
+    th(Z.sa,"abl","Erlös","r",pfeil("blau",'<b>Erlös (hoch = gut)</b>'+RI_ERLOES))+
+    th(Z.sa,"geh","Gehalt / Saison","r",pfeil("rot",'<b>Gehalt (niedrig = gut)</b>'+RI_KOSTEN))+th(Z.sa,"lz","Restlaufzeit","r")+'</div>';
+  var rows=l.length?zeilen(l,Z.sa,SP_A,function(x){
+    return'<div class="tz" style="--sp:'+SP_A+'" data-tip="'+("<b>"+esc(x.name)+"</b><br><span class=mut>Klick öffnet die Spielerakte · OVR "+x.ovr+"</span>")+'">'+
+      '<span class="zt"><b>'+zeit(x).split(" · ")[0]+'</b> · '+zeit(x).split(" · ")[1]+'</span>'+
+      '<span class="nm"><b>'+esc(x.name)+'</b><span class="ax" style="--c:'+AXC[x.ax]+'">'+AXN[x.ax]+'</span><small>OVR '+x.ovr+'</small></span>'+
+      '<span><span class="art '+x.art+'" data-tip="'+ARTH[x.art]+'">'+ARTT[x.art]+'</span></span>'+klubZelle(x,false)+
+      '<span class="r">'+zahl(x.abl,"ae",1,"",'<b>Erlös</b> in die Kasse')+'</span>'+
+      '<span class="r">'+zahl(x.geh,"ag",-1,' <small>'+de(x.geh/14,2)+'/ST</small>','<b>Gehalt je Saison</b> bei Abgang')+'</span><span class="r t">'+(x.lz?x.lz+" S":"—")+'</span></div>';
+  },"a"):'<p class="nix">Keine Abgänge in dieser Auswahl.</p>';
+  return'<section class="pan"><div class="pk"><h2>Abgänge</h2><span class="tag">'+v.a.length+'</span><i class="sp"></i><span class="sum">Erlöse <b class="t">'+de(summe)+' C</b></span></div>'+
+    '<div class="tafel">'+kopfz+'<div class="rows">'+rows+'</div>'+
+    '<div class="fuss"><span>Inklusive Vertragsende und Karriereende</span><i class="sp"></i><span>Farben: bestes Zehntel <span class="stl"><i class="sf-blau"></i><i class="sf-gruen"></i><i class="sf-gelb"></i><i class="sf-orange"></i><i class="sf-rot"></i></span> schlechtestes Zehntel</span></div></div></section>';
+}
+
+/* ============================== MINI-GUV UND GELDFLUSS ============================== */
+function guvTip(g){
+  function l(a,b){return'<div class=ln><span>'+a+'</span><span>'+b+'</span></div>'}
+  return'<b>Saison '+g.s+(g.lauf?" (läuft)":"")+'</b><br>'+
+    '<span class=mut>Einnahmen</span>'+l("Grundeinnahme",de(g.grund)+" C")+l("Reputationsanteil",de(g.rep)+" C")+l("Ablösen als Verkäufer",de(g.verk)+" C")+
+    '<span class=mut>Ausgaben</span>'+l("Gehälter",de(g.geh)+" C")+l("Ablösen als Käufer",de(g.kauf)+" C")+l("Handgeld",de(g.hand)+" C")+l("Ausbildungsanteil",de(g.ausb)+" C");
+}
+function guv(){
+  var d=daten(Z.team),h='<section class="pan"><div class="pk"><h2>Mini-GuV</h2><span class="tag bsp">Beispiel</span><i class="sp"></i><span class="sum">in C · Klick wählt die Saison</span></div><div class="gl">';
+  var mx=0;d.guv.forEach(function(g){mx=Math.max(mx,g.einn,g.ausg)});
+  d.guv.slice().reverse().forEach(function(g){
+    var tip=guvTip(g).replace(/"/g,"&quot;");
+    function seg(w){return'<i style="width:'+(w/mx*100).toFixed(1)+'%"></i>'}
+    function cz(lab,val,sp,vzz,extra){var s=stufe(val,sp,vzz);return'<div class="'+s+'" data-tip="'+(tip+'<br><span class=mut>'+lab+' im Vergleich zu allen Teams der Vergleichsgruppe: '+(g.lauf?"Saison läuft noch, keine Stufe":STUFENTEXT[s]||"")+'</span>').replace(/"/g,"&quot;")+'"><small>'+lab+'</small><b class="t">'+de(val)+(extra||"")+'</b></div>'}
+    var sg=g.lauf?"":stufe(g.erg,"gr",1);
+    function czl(lab,val,sp,vzz){return g.lauf?'<div data-tip="'+tip+'"><small>'+lab+'</small><b class="t" style="color:var(--tinte)">'+de(val)+'</b></div>':cz(lab,val,sp,vzz)}
+    h+='<div class="gt'+(Z.saison===g.s?" an":"")+'" data-saison="'+g.s+'">'+
+      '<div class="g1"><b>Saison '+g.s+'</b>'+(g.lauf?'<span class="lauf">läuft · bis Spieltag '+BIS_ST+'</span>':"")+'<i class="sp"></i>'+
+        '<span class="erg t '+sg+'" data-tip="'+tip+'"><i>'+(g.erg>=0?"▲":"▼")+'</i>'+vz(g.erg)+' <small>C Ergebnis</small></span></div>'+
+      '<div class="g3">'+czl("Einnahmen",g.einn,"ge",1)+czl("Ausgaben",g.ausg,"ga",-1)+czl("Kasse am Ende",g.kasse,"gk",1)+'</div>'+
+      '<div class="bars"><div class="bar e" data-tip="'+tip+'">'+seg(g.grund)+seg(g.rep)+seg(g.verk)+'</div><div class="bar a" data-tip="'+tip+'">'+seg(g.geh)+seg(g.kauf)+seg(g.hand)+seg(g.ausb)+'</div></div></div>';
+  });
+  h+='</div></section>';
+  return h;
+}
+function fluss(){
+  var t=T(),v=sicht(),own=t.k,gruppen=KORDER.filter(function(k){return k!==own}),m={};
+  gruppen.forEach(function(k){m[k]={aus:0,ein:0}});
+  v.z.forEach(function(x){if(x.art==="kauf"&&m[x.k])m[x.k].aus+=x.abl});
+  v.a.forEach(function(x){if(x.art==="verk"&&m[x.k])m[x.k].ein+=x.abl});
+  var mx=1;gruppen.forEach(function(k){mx=Math.max(mx,m[k].aus,m[k].ein)});
+  var h='<section class="pan"><div class="pk"><h2>Geldfluss mit dem Ausland</h2><i class="sp"></i><span class="sum">'+(Z.saison?"Saison "+Z.saison:"alle Saisons")+'</span></div><div class="gf"><div class="gfk"><span></span><span><span>gezahlt</span><span>erhalten</span></span><span></span></div>';
+  gruppen.forEach(function(k){
+    var a=m[k].aus,e=m[k].ein,n=e-a;
+    var tip='<b>'+KONT[k].n+'</b><div class=ln><span>Ablösen gezahlt</span><span>'+de(a)+' C</span></div><div class=ln><span>Erlöse erhalten</span><span>'+de(e)+' C</span></div><span class=mut>Nur Käufe und Verkäufe, gleiche Zeilen wie in den Tafeln.</span>';
+    h+='<div class="gfz" style="--k:'+KONT[k].f+'" data-tip="'+tip.replace(/"/g,"&quot;")+'"><span class="k">'+k+'</span><span class="ba"><i class="aus" style="width:'+(a/mx*50).toFixed(1)+'%"></i><i class="ein" style="width:'+(e/mx*50).toFixed(1)+'%"></i></span><span class="n t '+(n>0?"plus":n<0?"minus":"null")+'">'+(a||e?vz(n):"—")+'</span></div>';
+  });
+  return h+'</div></section>';
+}
+
+/* ============================== ZEICHNEN ============================== */
+function zeichne(){
+  kopf();leiste();
+  var v=sicht();
+  document.getElementById("seite").innerHTML='<div class="links">'+zugaenge(v)+abgaenge(v)+'</div><div class="rechts">'+guv()+fluss()+'</div>';
+}
+function demoLeiste(){
+  var h='<b>Mockup 19.12. · Team ansehen</b>';
+  Object.keys(TEAMS).forEach(function(id){h+='<a class="'+(Z.team===id?"an":"")+'" data-team="'+id+'">'+TEAMS[id].n+(TEAMS[id].eigen?" (unser Team)":" · "+TEAMS[id].k)+'</a>'});
+  h+='<i class="tr"></i><span>Zahlen und Namen sind Beispiele, Schatten-Klubs aus schatten-teams.json</span>';
+  document.getElementById("demo").innerHTML=h;
+}
+document.addEventListener("click",function(e){
+  var el=e.target.closest("[data-team],[data-saison],[data-kont],[data-so]");if(!el)return;
+  if(el.dataset.team){Z.team=el.dataset.team;Z.saison=0;Z.kont="ALL"}
+  else if(el.dataset.saison!=null){var s=+el.dataset.saison;Z.saison=(Z.saison===s&&s!==0)?0:s}
+  else if(el.dataset.kont){Z.kont=el.dataset.kont}
+  else if(el.dataset.so){
+    var tafel=el.closest(".pan"),zug=tafel&&tafel.querySelector("h2").textContent==="Zugänge",st=zug?Z.sz:Z.sa,k=el.dataset.so;
+    if(st.k===k)st.d=-st.d;else{st.k=k;st.d=(k==="name"||k==="art")?1:-1}
+  }
+  demoLeiste();zeichne();
+});
+/* Hover: Erklaerungen nur hier */
+var tip=document.getElementById("tip");
+document.addEventListener("mouseover",function(e){
+  var el=e.target.closest("[data-tip]");
+  if(!el){tip.classList.remove("auf");return}
+  tip.innerHTML=el.getAttribute("data-tip");tip.classList.add("auf");
+  var r=el.getBoundingClientRect(),w=tip.offsetWidth,hh=tip.offsetHeight;
+  var x=Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2)),y=r.bottom+6;
+  if(y+hh>innerHeight-8)y=r.top-hh-6;
+  tip.style.left=x+"px";tip.style.top=y+"px";
+});
+demoLeiste();zeichne();
+</script>
+</body>
+</html>
