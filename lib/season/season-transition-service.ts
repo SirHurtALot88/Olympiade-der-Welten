@@ -735,6 +735,18 @@ export async function advanceSeasonTransitionStep(
     }
   }
 
+  // KI-LAUF IM FENSTER ZUM SAISONWECHSEL (Stempel `kiWechselLauf`): wie die Verkaufsrunde des Saisonstarts im Hintergrund, nie beim Klick.
+  // Menschen kaufen im selben Moment (Vormerkungen oben, danach von Hand); die KI zieht nach. Ohne Stempel oder Fenster ein No-Op.
+  if (computed.appliedStep === "season_end_management") {
+    try {
+      void import("@/lib/ai/ai-preseason-background-service")
+        .then((modul) => modul.starteKiWechselFensterLaufImHintergrund({ saveId: save.saveId, persistence, logPrefix: "[season-transition]" }))
+        .catch(() => undefined);
+    } catch {
+      // Wie oben: der Schritt steht bereits.
+    }
+  }
+
   const nachVerkaeufen = await runSeasonEndAiSellsIfDue({
     saveId: save.saveId,
     appliedStep: computed.appliedStep,

@@ -42,6 +42,7 @@ import type { ContractStatus, GameState, Player } from "@/lib/data/olyDataTypes"
 import { isPlayerTransferBuyBlocked } from "@/lib/market/transfer-sold-cooldown";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { getTransferControlSettings } from "@/lib/ai/ki-delegierte-transfers";
+import { istKiWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 import { resolvePlannerRosterTargets } from "@/lib/foundation/roster-limits";
 import type { LocalTransferWindowPhase } from "@/lib/market/transfer-window-policy";
@@ -821,7 +822,7 @@ export async function runTransferWindowSession(input: TransferWindowSessionInput
    */
   const liveGameStateForPhase = readLiveSave()?.gameState ?? null;
   const saveStehtNochInDerAltenSaison = liveGameStateForPhase
-    ? isSeasonEndPhase(liveGameStateForPhase.gamePhase)
+    ? isSeasonEndPhase(liveGameStateForPhase.gamePhase) && !istKiWechselFensterOffen(liveGameStateForPhase)
     : false;
   const isPreseasonBuyPhase = input.phase === "preseason" && !saveStehtNochInDerAltenSaison;
   if (input.phase === "preseason" && saveStehtNochInDerAltenSaison) {

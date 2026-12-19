@@ -48,6 +48,7 @@ import { projectFoundationStateFromPrisma } from "@/lib/db/read/foundation-read-
 import { withNormalizedTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { withNormalizedTeamStrategyProfiles } from "@/lib/foundation/team-strategy-profiles";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { istKiWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 import type { GameState, TeamControlMode } from "@/lib/data/olyDataTypes";
 import type { LocalTransfermarktRunContext } from "@/lib/market/transfermarkt-local-service";
@@ -1270,7 +1271,8 @@ export async function buildAiMarketPlanPreview(params: AiMarketPlanPreviewParams
    * Gekauft wird im Kauffenster der neuen Saison (derselbe Weg wie beim Menschen,
    * `isEarlySeasonTransferSetup`) — dort ist `isSeasonEndPhase` falsch und alles laeuft wie gehabt.
    */
-  const kaeufeAufsKauffensterVerschoben = isSeasonEndPhase(gameState?.gamePhase);
+  // Ausnahme: das Fenster zum Saisonwechsel (Stempel `kiWechselLauf`) ist offen, dann wird auch am Saisonende ein Kaufplan gerechnet.
+  const kaeufeAufsKauffensterVerschoben = isSeasonEndPhase(gameState?.gamePhase) && !(gameState && istKiWechselFensterOffen(gameState));
   const skipBuyScan = params.buyLimit === 0 || kaeufeAufsKauffensterVerschoben;
   const skipSellScan = params.sellLimit === 0;
   const previewContext = {

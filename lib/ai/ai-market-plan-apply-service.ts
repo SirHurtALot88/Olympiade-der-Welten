@@ -7,6 +7,7 @@ import { kaufRahmen, pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreig
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { resolveTeamRosterMarketValue } from "@/lib/ai/planner-cash-buffer-policy";
 import { gameplayHardRosterMin } from "@/lib/foundation/roster-limits";
+import { istKiWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 import {
   buildAiMarketPlanPreview,
@@ -1317,7 +1318,8 @@ export async function applyAiMarketPlanLocally(input: AiMarketPlanApplyParams): 
    * Solange der Spielstand in der alten Saison steht, wird also nur noch verkauft. Bewusst hier
    * und nicht bei den Aufrufern: ein vergessener Aufrufer waere sonst wieder ein offenes Tor.
    */
-  const saisonendeKaufsperre = isSeasonEndPhase(preflightGameState.gamePhase);
+  // Ausnahme: das Fenster zum Saisonwechsel (Stempel `kiWechselLauf`, lib/market/transfer-wechsel-fenster.ts) ist offen, die KI kauft dort wie der Mensch.
+  const saisonendeKaufsperre = isSeasonEndPhase(preflightGameState.gamePhase) && !istKiWechselFensterOffen(preflightGameState);
   if (saisonendeKaufsperre && options.applyBuySteps) {
     options = { ...options, applyBuySteps: false };
     policyWarnings.push(`ai_buys_blocked_at_season_end:${preflightGameState.gamePhase ?? "?"}`);
