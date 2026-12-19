@@ -274,9 +274,9 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
                     <td>{BEREICH_NAME[b]}</td>
                     <td className="bc-t">+{ganz(SCHRITT_GROESSE[b])}</td>
                     <td className="bc-t">{zahl(erste.bau, 1)} · {zahl(letzte.bau, 1)} C</td>
-                    <td className="bc-t">{zahl(erste.unterhalt, 2)} C</td>
-                    <td className="bc-t">{zahl(SCHRITT_GROESSE[b] * preisJePlatz(b, liga1) * heim, 2)} C</td>
-                    <td className="bc-t">{zahl(erste.nettoSchritt, 2)} C</td>
+                    <td className="bc-t">{zahl(erste.unterhalt, 1)} C</td>
+                    <td className="bc-t">{zahl(SCHRITT_GROESSE[b] * preisJePlatz(b, liga1) * heim, 1)} C</td>
+                    <td className="bc-t">{zahl(erste.nettoSchritt, 1)} C</td>
                     <td className="bc-t">{saisons(erste.bezahlt)} · {saisons(zweite.bezahlt)}</td>
                     <td className="bc-t">{ganz(stand.plaetze[b])} · {ganz(OBERGRENZE[b])}</td>
                   </tr>

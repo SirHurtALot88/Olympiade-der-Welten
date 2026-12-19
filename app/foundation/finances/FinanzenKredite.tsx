@@ -48,7 +48,7 @@ function zahlDe(v: number, st = 1): string {
   return (v < 0 && Math.round(Math.abs(v) * 10 ** st) > 0 ? MINUS : "") + betrag;
 }
 const z1 = (v: number) => zahlDe(v, 1);
-const z2 = (v: number) => zahlDe(v, 2);
+const z2 = (v: number) => zahlDe(v, 1);
 const pz = (v: number, st = 1) => `${zahlDe(v * 100, st)} %`;
 const geld = (v: number, st = 1) => `${zahlDe(v, st)} C`;
 
