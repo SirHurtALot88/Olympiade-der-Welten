@@ -13,7 +13,7 @@ Quelle: `transferwelt/gesamtkonzept.md` Abschnitt 6 (Handgeld, Wunschlaufzeit), 
 ## Stempel und Rückweg
 
 - Unterstempel `seasonState.handgeldRegel` (`lib/resolve/handgeld-regel.ts`), Abfrage nur `handgeldAktivFuer(gameState)`: wahr nur, wenn der Oberschalter `verhandlungNeuFuer` wahr ist **und** dieser Stempel auf neu steht.
-- Server-Schalter `OLY_HANDGELD`: leer, `alt`, `aus`, `0` = **alt** (Standard, kein Handgeld); `neu`, `an` = neu. Notbremse: `OLY_VERHANDLUNG=alt-sofort` (Oberschalter).
+- Server-Schalter `OLY_HANDGELD`: `alt`, `aus`, `0` = **alt** (Rückweg, kein Handgeld); leer, `neu`, `an` = **neu (Standard seit 19.12.)**. Notbremse: `OLY_VERHANDLUNG=alt-sofort` (Oberschalter).
 - Neues Spiel: ab Saison 1. Laufender Spielstand: ab dem nächsten gewerteten Spieltag. Gebuchte Verträge behalten ihr Handgeld.
 - Kein Wertungsbezug (Arena unberührt, Fingerabdruck unverändert, keine Messläufe).
 
