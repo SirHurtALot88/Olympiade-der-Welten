@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { altersPhase } from "@/lib/alter/lebenslauf";
 
 import { BcFormPfeil, BcIcon, BcMoralGesicht } from "@/components/foundation/broadcast";
 import { KI_MERKLISTE_STUFE_WORT, kiInteresseAnSpieler } from "@/lib/ai/ki-merkliste-lesen";
@@ -130,6 +131,11 @@ export default function SpielerKurzprofil({ data, onClose, onOpenFull, aktionen,
             </span>
           ) : null}
           {moral != null ? <BcMoralGesicht wert={moral} mitZahl={!nebel} groesse={20} /> : null}
+          {modell.alter != null ? (
+            <span className="spr-marke" data-testid="spielerkurzprofil-alter-marke" title="Regel: 18 bis 23 Wachstum, 24 bis 29 Hochphase, ab 30 Abbau. Einzelne Spieler weichen ab.">
+              {modell.alter} J. · {altersPhase(modell.alter)}
+            </span>
+          ) : null}
         </div>
 
         {kiInteresse.length > 0 ? (

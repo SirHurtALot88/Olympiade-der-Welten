@@ -128,8 +128,8 @@ export default function SpielerprofilSeite({
           <span className="spr-sp" style={{ flex: 1 }} />
           <div className="spr-kopf__zustand" data-testid="spielerprofil-zustand">
             {modell.alter != null ? (
-              <span className="spr-marke" data-testid="spielerprofil-alter-marke" title={`Regel: 18 bis 23 Wachstum, 24 bis 29 Hochphase, ab 30 Abbau. Einzelne Spieler weichen ab.`}>
-                {modell.alter} Jahre · {altersPhase(modell.alter)}
+              <span className="spr-marke spr-marke--band" data-testid="spielerprofil-alter-marke" title={`Regel: 18 bis 23 Wachstum, 24 bis 29 Hochphase, ab 30 Abbau. Einzelne Spieler weichen ab.`}>
+                {modell.alter} J. · {altersPhase(modell.alter)}
               </span>
             ) : null}
             {form?.formVerfuegbar ? (
