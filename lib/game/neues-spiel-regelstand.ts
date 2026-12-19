@@ -60,6 +60,9 @@ import { stempleScoutTempo } from "@/lib/resolve/scout-tempo";
 import { stempleKiMindestkader } from "@/lib/resolve/ki-mindestkader";
 import { stempleKiDraftKleinBudget } from "@/lib/resolve/ki-draft-klein-budget";
 import { stempleTransferMitte } from "@/lib/resolve/transfer-mitte";
+import { stempleVerhandlungRegel } from "@/lib/resolve/verhandlung-regel";
+import { stempleAbloeseModell } from "@/lib/resolve/abloese-modell";
+import { stempleTransferlisteRegel } from "@/lib/resolve/transferliste-regel";
 import { stempleTransferWechsel } from "@/lib/resolve/transfer-wechsel";
 import { stempleKiDraftStory } from "@/lib/resolve/ki-draft-story";
 import { stempleBauzeitRegel } from "@/lib/resolve/bauzeit-regel";
@@ -120,7 +123,7 @@ function mitLadeStempeln(gameState: GameState): GameState {
                                 stempleBreakingFormat(
                                   stempleBasketballRegel(
                                     stempleBasketballPuste(
-                                      stempleArenaStart(stempleKiDraftClaude(stempleKiKreditAnfrage(stempleVorstandBaufreigabe(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleKampfLeicht(stempleStaffelFormat(stempleTdmFormat(stemplePusteRegel(stempleJuryRegel(stempleSchubDuellRegel(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleRundfahrtUndAbschnitte(stempleSpielerBeziehungen(stemplePersoenlichkeitsRegel(stempleSchiriRegel(stempleFormkartenStaerke(stempleKiDraftKleinBudget(stempleKiDraftStory(stempleKiMindestkader(stempleTrainingsWunsch(stempleShowcaseRegel(stempleTransferMitte(stempleScoutTempo(stempleTransferWechsel(stempleStartVertrauen(gameState)))))))))))))))))))))))))))))))))))))))),
+                                      stempleTransferWechsel(stempleArenaStart(stempleKiDraftClaude(stempleKiKreditAnfrage(stempleVorstandBaufreigabe(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleKampfLeicht(stempleStaffelFormat(stempleTdmFormat(stemplePusteRegel(stempleJuryRegel(stempleSchubDuellRegel(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleRundfahrtUndAbschnitte(stempleSpielerBeziehungen(stemplePersoenlichkeitsRegel(stempleSchiriRegel(stempleFormkartenStaerke(stempleKiDraftKleinBudget(stempleKiDraftStory(stempleKiMindestkader(stempleTrainingsWunsch(stempleShowcaseRegel(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleScoutTempo(stempleStartVertrauen(gameState))))))))))))))))))))))))))))))))))))))))))),
                                     ),
                                   ),
                                 ),

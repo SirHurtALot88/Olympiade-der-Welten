@@ -135,6 +135,7 @@ export function anteilAmGehalt(gehalt: number | null, summe: number): number | n
 
 export type TransferZeile = {
   id: string;
+  saisonId: string;
   art: "zugang" | "abgang" | "vertragsende";
   spieltag: number | null;
   phaseText: string;
@@ -158,9 +159,12 @@ export function wegText(source: string | null | undefined, phase: string | null 
   return "Transfermarkt";
 }
 
-/** Zu- und Abgaenge der LAUFENDEN Saison (Entscheidung 4); aeltere Saisons stehen in der Markt-Historie. Neueste zuerst. */
-export function transferZeilen(gameState: GameState, teamId: string): TransferZeile[] {
-  const saisonId = gameState.season?.id;
+/**
+ * Zu- und Abgaenge EINER Saison (Standard: die laufende, Entscheidung 4); die Transferchronik (19.12.) ruft es je Saison auf.
+ * Neueste zuerst.
+ */
+export function transferZeilen(gameState: GameState, teamId: string, seasonId?: string | null): TransferZeile[] {
+  const saisonId = seasonId ?? gameState.season?.id;
   const teamName = (id: string | null) => (id ? (gameState.teams.find((t) => t.teamId === id)?.name ?? id) : "Freier Markt");
   const tagVon = (id: string | null | undefined): number | null => {
     if (!id) return null;
@@ -177,6 +181,7 @@ export function transferZeilen(gameState: GameState, teamId: string): TransferZe
     const gegenueber = zu ? t.fromTeamId : t.toTeamId;
     zeilen.push({
       id: t.id,
+      saisonId: t.seasonId,
       art,
       spieltag: tagVon(t.matchdayId),
       phaseText: t.phase ?? "",
@@ -212,8 +217,8 @@ export function zeitText(z: Pick<TransferZeile, "spieltag" | "phaseText" | "weg"
  */
 export type TransferFarbSkala = { abloeseHoch: StufenSchwellenSpalte | null; abloeseTief: StufenSchwellenSpalte | null; gehaltTief: StufenSchwellenSpalte | null };
 
-export function transferFarbSkala(gameState: GameState): TransferFarbSkala {
-  const saisonId = gameState.season?.id;
+export function transferFarbSkala(gameState: GameState, seasonId?: string | null): TransferFarbSkala {
+  const saisonId = seasonId ?? gameState.season?.id;
   const eintraege = (gameState.transferHistory ?? ([] as TransferHistoryEntry[])).filter((t) => t.seasonId === saisonId);
   const abloesen = eintraege.filter((t) => t.transferType !== "contract_exit" && t.fee > 0).map((t) => t.fee);
   const gehaelter = eintraege.filter((t) => t.salary > 0).map((t) => t.salary);

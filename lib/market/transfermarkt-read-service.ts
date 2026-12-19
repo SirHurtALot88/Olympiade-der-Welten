@@ -1,3 +1,4 @@
+import type { TransferlisteMarktInfo } from "@/lib/market/transferliste-markt";
 import type {
   TransferAffordabilityStatus,
   TransferRosterPressureStatus,
@@ -130,6 +131,8 @@ export type TransfermarktFreeAgentItem = {
    * beobachtet, exakt gescoutet), nie ein genauerer Wert. Fehlt ohne gueltige Marketing-Regel oder ohne Team.
    */
   marketability?: { von: number; bis: number; exakt: boolean; stufe: number; text: string; schluessel: number } | null;
+  /** TRANSFERLISTE (TL1): gesetzt, wenn dieser Spieler zu einem fremden Team gehoert und dort auf der Transferliste steht. */
+  transferliste?: TransferlisteMarktInfo | null;
   currentAbilityTier: PlayerProgressionRatingTier | null;
   potentialTier: PlayerProgressionRatingTier | null;
   potentialBand: PlayerPotentialBand;
@@ -214,6 +217,8 @@ export type TransfermarktReadParams = {
    */
   rankByTeamFit?: boolean | null;
   compactList?: boolean | null;
+  /** TRANSFERLISTE (TL1): die gelisteten Spieler fremder Teams als zusaetzliche Zeilen der Marktsuche (nur kompakte Liste, nur bei aktiver Regel). */
+  mitTransferliste?: boolean | null;
   scoutingLevel?: number | null;
   localRunContext?: unknown;
 };

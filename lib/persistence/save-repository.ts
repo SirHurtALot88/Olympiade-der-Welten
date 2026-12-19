@@ -90,6 +90,9 @@ import { stempleScoutTempo } from "@/lib/resolve/scout-tempo";
 import { stempleKiMindestkader } from "@/lib/resolve/ki-mindestkader";
 import { stempleKiDraftKleinBudget } from "@/lib/resolve/ki-draft-klein-budget";
 import { stempleTransferMitte } from "@/lib/resolve/transfer-mitte";
+import { stempleVerhandlungRegel } from "@/lib/resolve/verhandlung-regel";
+import { stempleAbloeseModell } from "@/lib/resolve/abloese-modell";
+import { stempleTransferlisteRegel } from "@/lib/resolve/transferliste-regel";
 import { stempleTransferWechsel } from "@/lib/resolve/transfer-wechsel";
 import { stempleKiDraftStory } from "@/lib/resolve/ki-draft-story";
 import { stempleBauzeitRegel } from "@/lib/resolve/bauzeit-regel";
@@ -1560,7 +1563,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   // SPONSOR-NAMEN (22.11.): gespeicherte Angebots-/Vertrags-/Ereignis-Namen auf die Parodienamen setzen (nur Anzeige, id bleibt).
   mark("legacy normalization done");
   // ROLLEN-ETIKETT (Chris 25.11., lib/contracts/rollen-etikett-entfernen.ts): alter Kadereintrag-Wert wird beim Laden entfernt.
-  const baselineResult = ensurePlayerBaselines(stempleFeierNachLaden(entferneRollenEtikettNachLaden(stempleTrainingsWunsch(aktualisiereKapitaensDatensaetze(korrigiereTraitTippfehler(stempleScoutAuftragRegel(stempleKiDraftKleinBudget(stempleKiDraftStory(stempleKiMindestkader(stempleTransferMitte(stempleSaisonZuwachsDeckel(stempleTransferWechsel(stempleScoutTempo(stempleArenaStart(gameStateWithoutBaseline)))))))))))))), {
+  const baselineResult = ensurePlayerBaselines(stempleTransferWechsel(stempleFeierNachLaden(entferneRollenEtikettNachLaden(stempleTrainingsWunsch(aktualisiereKapitaensDatensaetze(korrigiereTraitTippfehler(stempleScoutAuftragRegel(stempleKiDraftKleinBudget(stempleKiDraftStory(stempleKiMindestkader(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleSaisonZuwachsDeckel(stempleScoutTempo(stempleArenaStart(gameStateWithoutBaseline))))))))))))))))), {
     sourcePlayers: loadBaselineSourcePlayers(),
     createdAt: row.created_at,
   });

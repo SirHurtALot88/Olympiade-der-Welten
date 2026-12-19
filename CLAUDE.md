@@ -117,7 +117,6 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 
 - **Breaking ist Folter (Schmerz zufügen, aushalten, wechseln bis einer aufgibt), NICHT Breakdance**; nie Breakdance recherchieren.
 - **Kein Force-Push** auf `main` oder fremde Branches; PRs nicht ohne grüne CI mergen.
-- **Kein neuer harter Gehaltsdeckel, keine Geldstrafen durch den Vorstand, keine Kadergrößen-Bremse auf Verkäufe.**
 - **Nie eine Prozess-Variable statt des Spielstand-Stempels abfragen**; nie hart ein Team, einen Benutzer oder `teams[0]` annehmen.
 - **Nie Spielstände von Hand zurückspielen** (nur `pull-repaired-save.sh`); nie die Hauptdatei der SQLite ohne WAL/SHM tauschen.
 - **Nie Passwörter, Schlüssel oder `.env` ins Repo.**
@@ -149,6 +148,8 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Bereichs-Steckbriefe (Ziel, Leitplanken, Verbote je Bereich); Auftrag: `node scripts/agent-auftrag.mjs <bereich> "<aufgabe>"` | `docs/bereiche/README.md` | vor jedem Agentenauftrag; Agenten lesen nur ihren Steckbrief |
 | Sicherungskopie in der Dropbox | `docs/regeln/backup.md` | Backup-Skript, Wiederherstellung, Dropbox-Platz |
 | 40 Teams, 2 × 20, Startkasse, `OLY_LIGA_FORMAT` (Stempel = Teamzahl im Spielstand) | `docs/regeln/liga-format-40.md` | Teamzahl, Ligagröße, neues Spiel, Draft |
+| Fenster zur Saisonmitte, Verkauf und Kauf vormerken | `docs/regeln/transfer-mitte.md` | Verkäufe |
+| Transfer-Neubau, Verhandlungen, Oberschalter `OLY_VERHANDLUNG` (Scheiben V0 bis T) | `docs/regeln/verhandlung.md` | Angebote, Zusagen, Ablöse, Transfer-Stempel |
 | Transferfenster Mitte/Wechsel, Vormerken | `docs/regeln/transfer-mitte.md`, `transfer-wechsel.md` | Verkäufe |
 | Verlauf, Überholtes, Herleitungen (nie automatisch geladen) | `docs/CLAUDE-ALT.md` | nur zum Nachschlagen |
 
