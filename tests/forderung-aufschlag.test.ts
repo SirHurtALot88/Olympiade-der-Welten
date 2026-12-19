@@ -7,6 +7,7 @@ import {
   forderungAufschlagEingabeFuer,
   interessentenAnzahlFuer,
   interessentenAufschlag,
+  kaufForderungsFaktorFuer,
   leistungsAufschlag,
   potenzialAufschlag,
   wendeForderungAufschlagAn,
@@ -73,24 +74,24 @@ describe("Deckel und Gegenangebot", () => {
     expect(e.gedeckelt).toBe(true);
     expect(e.v4Roh).toBeCloseTo(0.45, 6);
   });
-  it("echtes Gegenangebot hebt den Deckel auf, aber nie ueber dessen Gehalt", () => {
+  it("echtes Gegenangebot: er fordert dessen Gehalt, ohne Deckel und ohne Einzelgrenzen", () => {
     const voll = eingabe({ ego: 0.15, potenzial: 0.15, interessenten: 0.15, interessentenAnzahl: 3 });
     const hoch = wendeForderungAufschlagAn(10, { ...voll, gegenangebot: { gehalt: 20, ausland: false } });
-    expect(hoch.forderung).toBeCloseTo(14.5, 6); // Einzelgrenzen bleiben: hoechstens +45 %
+    expect(hoch.forderung).toBeCloseTo(20, 6);
     expect(hoch.gegenangebotWirkt).toBe(true);
     expect(hoch.gedeckelt).toBe(false);
-    const knapp = wendeForderungAufschlagAn(10, { ...voll, gegenangebot: { gehalt: 14.2, ausland: false } });
-    expect(knapp.forderung).toBeCloseTo(14.2, 6);
+    const mittel = wendeForderungAufschlagAn(10, { ...voll, gegenangebot: { gehalt: 14.2, ausland: false } });
+    expect(mittel.forderung).toBeCloseTo(14.2, 6);
   });
   it("ein niedriges Gegenangebot senkt die Forderung nicht unter die mit Deckel", () => {
     const e = wendeForderungAufschlagAn(10, eingabe({ ego: 0.15, potenzial: 0.15, interessenten: 0.1, interessentenAnzahl: 2, gegenangebot: { gehalt: 11, ausland: false } }));
     expect(e.forderung).toBeCloseTo(14, 6);
   });
   it("Ausland: Gegenangebot zaehlt hoechstens das 2,0-Fache (Platzhalter der Schatten-Grenze)", () => {
-    const e = wendeForderungAufschlagAn(10, eingabe({ ego: 0.15, potenzial: 0.15, interessenten: 0.15, gegenangebot: { gehalt: 90, ausland: true } }));
+    const e = wendeForderungAufschlagAn(10, eingabe({ ego: 0.15, gegenangebot: { gehalt: 90, ausland: true } }));
     expect(e.gegenangebotGehalt).toBe(20);
-    expect(e.forderung).toBeCloseTo(14.5, 6);
-    const klein = wendeForderungAufschlagAn(5, eingabe({ ego: 0.15, potenzial: 0.15, interessenten: 0.15, gegenangebot: { gehalt: 90, ausland: true } }));
+    expect(e.forderung).toBeCloseTo(20, 6);
+    const klein = wendeForderungAufschlagAn(5, eingabe({ ego: 0.15, gegenangebot: { gehalt: 90, ausland: true } }));
     expect(klein.gegenangebotGehalt).toBe(10);
   });
   it("Leistung (L2) kommt als eigener Faktor danach, unabhaengig vom Deckel", () => {
@@ -180,6 +181,15 @@ describe("Interessenten und Spielstand-Anschluss", () => {
     process.env.OLY_VERLAENGERUNG_LEISTUNG = "neu";
     const mitL2 = forderungAufschlagEingabeFuer(stempeln(), player, { teamId: "eigen", verlaengerungLeistungsFaktor: 1.4 })!;
     expect(mitL2.leistung).toBeCloseTo(0.1, 6);
+  });
+  it("KI-Kauf: Faktor 1 bei alt, sonst V4-Faktor (Gehaltskurve alt = 1)", () => {
+    expect(kaufForderungsFaktorFuer(stempeln(), player, "eigen")).toBe(1);
+    process.env.OLY_VERHANDLUNG = "neu";
+    process.env.OLY_FORDERUNG_AUFSCHLAG = "neu";
+    const f = kaufForderungsFaktorFuer(stempeln(), player, "eigen");
+    const e = forderungAufschlagEingabeFuer(stempeln(), player, { teamId: "eigen" })!;
+    expect(f).toBeCloseTo(wendeForderungAufschlagAn(1, e).faktor, 8);
+    expect(f).toBeGreaterThan(1.09); // zwei Interessenten (+10 %)
   });
   it("nur L2 an: Eingabe ohne V4-Aufschlaege", () => {
     process.env.OLY_VERHANDLUNG = "neu";

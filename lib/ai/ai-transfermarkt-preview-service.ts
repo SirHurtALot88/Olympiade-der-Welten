@@ -1,5 +1,5 @@
 import { vertragswertKaufKontext } from "@/lib/contracts/vertragswert-spielstand";
-import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
+import { kaufForderungsFaktorFuer } from "@/lib/contracts/forderung-aufschlag";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import { evaluateAiNeeds } from "@/lib/ai/aiNeedsEngine";
 import { MARKET_BRACKET_DEFINITIONS } from "@/lib/ai/market-pick-engine/market-brackets";
@@ -1196,7 +1196,7 @@ function buildCandidatePreview(
       teamCash: cashBefore,
       marketValue: purchasePrice,
       teamFit: item.fit,
-      gehaltskurveFaktor: gehaltskurveFaktorFuer(context.gameState, player),
+      gehaltskurveFaktor: kaufForderungsFaktorFuer(context.gameState, player, team.teamId),
       currentTeamSalary: teamSalary,
       teamIdentity: identity,
       dealRole: item.needMatchLabel ?? null,

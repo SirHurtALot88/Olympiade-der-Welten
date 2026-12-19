@@ -9,16 +9,17 @@
  *  V4 Potenzial      weit ueber heutiger Staerke: bis +15 %; der Mensch sieht nur ein Wort, nie die Zahl.
  *  V4 Interessenten  je weiterer bekannter Interessent +5 %, bis +15 %. Interessent = KI-Team mit dem Spieler im Fund eines
  *                    Chefscout- oder KI-Auftrags dieser Saison (echte offene Angebote kommen mit V1).
- *  V4 Deckel         ohne echtes Gegenangebot zusammen hoechstens +40 %. Mit echtem Gegenangebot fordert er bis zu dessen Gehalt
- *                    (die Einzelgrenzen bleiben, also hoechstens +45 %); ein ausländisches Angebot ist durch die
- *                    Schatten-Gehaltsgrenze (hoechstens das 2,0-Fache seiner Forderung) begrenzt. PLATZHALTER: Schatten-Ligen gibt es noch
- *                    nicht, die Grenze steht schon hier.
+ *  V4 Deckel         ohne echtes Gegenangebot zusammen hoechstens +40 %. Mit echtem Gegenangebot (PM-Korrektur 19.12.) fordert er
+ *                    das Gehalt dieses Angebots, OHNE Deckel; ein auslaendisches Angebot ist durch die Schatten-Gehaltsgrenze
+ *                    (hoechstens das 2,0-Fache seiner Forderung) begrenzt. PLATZHALTER: Schatten-Ligen gibt es noch nicht, die Grenze
+ *                    steht schon hier.
  *  L2 Leistung       bei Verlaengerung (f - 1) x 0,25, f = Leistungsfaktor im Marktwert-Bracket (0,65..1,65), begrenzt -5 % bis +10 %.
  *
  * Alles hier ist rein (Zahlen rein, Zahlen raus); die Spielstand-Anschlussfunktionen unten fragen nur die Stempel und lesen Daten.
  * Die Aufschlaege stehen AUSSERHALB der Klammer 0,5..1,45 der Forderung (wie Laufzeit-Forderung und Gehaltskurve).
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
 import { berechnePersoenlichkeitsWerte } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { forderungAufschlagAktivFuer } from "@/lib/resolve/forderung-aufschlag";
 import { verlaengerungLeistungAktivFuer } from "@/lib/resolve/verlaengerung-leistung";
@@ -119,8 +120,8 @@ const WORT_POTENZIAL = "Hohe Forderung, vermutlich Talent: er traut sich mehr zu
  * Wendet die Aufschlaege auf eine Forderung an (rein). `vorForderung` ist die Forderung VOR den Aufschlaegen (Gehalt je Saison).
  *
  * V4: summe = ego + potenzial + interessenten (jeder bis 15 %). Ohne Gegenangebot hoechstens +40 %. Mit Gegenangebot G (bei
- * Ausland hoechstens SCHATTEN_GRENZE x Forderung): die Forderung steigt bis zur ungedeckelten Summe, aber nie ueber G, und nie unter
- * die Forderung mit Deckel (ein niedriges Gegenangebot senkt nichts). L2 kommt danach als eigener Faktor.
+ * Ausland hoechstens SCHATTEN_GRENZE x Forderung) fordert er G, ohne Deckel, aber nie weniger als die Forderung mit Deckel (ein
+ * niedriges Gegenangebot senkt nichts). L2 kommt danach als eigener Faktor.
  */
 export function wendeForderungAufschlagAn(vorForderung: number, eingabe: ForderungAufschlagEingabe | null | undefined): ForderungAufschlagErgebnis {
   const leer: ForderungAufschlagErgebnis = {
@@ -159,8 +160,8 @@ export function wendeForderungAufschlagAn(vorForderung: number, eingabe: Forderu
       const gekappt = ga.ausland ? Math.min(ga.gehalt, FORDERUNG_AUFSCHLAG.SCHATTEN_GRENZE * vorForderung) : ga.gehalt;
       gegenangebotGehalt = gekappt;
       const mitDeckelBetrag = vorForderung * (1 + mitDeckel);
-      const rohBetrag = vorForderung * (1 + v4Roh);
-      const betrag = Math.max(mitDeckelBetrag, Math.min(rohBetrag, gekappt));
+      // Er fordert, was ihm der andere Verein bietet (ohne den 40-%-Deckel und ohne die Einzelgrenzen); nie weniger als mit Deckel.
+      const betrag = Math.max(mitDeckelBetrag, gekappt);
       v4Wirksam = betrag / vorForderung - 1;
       gegenangebotWirkt = true;
       gedeckelt = false;
@@ -285,4 +286,20 @@ export function forderungAufschlagAnzeige(erg: ForderungAufschlagErgebnis): Ford
     gedeckelt: erg.gedeckelt,
     gegenangebot: erg.gegenangebotWirkt ? erg.gegenangebotGehalt : null,
   };
+}
+
+/**
+ * KI-KAEUFE: der Faktor, den die KI-Planer in `recommendContractOfferForPlayer` (Eingabe `gehaltskurveFaktor`) tragen: Gehaltskurve (L1)
+ * mal V4-Aufschlaege (ohne Gegenangebot und ohne Leistung; beides gibt es beim Kauf nicht). Die Aufschlaege sind multiplikativ ausserhalb
+ * der Klammer, also rechnet die Vorschau mit dem Faktor dasselbe wie mit der `forderungAufschlag`-Eingabe. 1, solange beide Stempel alt sind.
+ */
+export function kaufForderungsFaktorFuer(
+  gameState: (Pick<GameState, "players" | "seasonState" | "season" | "playerPotential"> & Partial<Pick<GameState, "rosters" | "teams">>) | null | undefined,
+  player: Player | null | undefined,
+  teamId: string | null | undefined,
+): number {
+  const kurve = gehaltskurveFaktorFuer(gameState, player);
+  const eingabe = forderungAufschlagEingabeFuer(gameState, player, { teamId });
+  if (!eingabe || !eingabe.v4) return kurve;
+  return kurve * wendeForderungAufschlagAn(1, eingabe).faktor;
 }

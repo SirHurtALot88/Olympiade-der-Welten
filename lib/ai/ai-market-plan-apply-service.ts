@@ -1,5 +1,5 @@
 import { vertragswertKaufKontext } from "@/lib/contracts/vertragswert-spielstand";
-import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
+import { kaufForderungsFaktorFuer } from "@/lib/contracts/forderung-aufschlag";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import { randomUUID } from "node:crypto";
 
@@ -2121,7 +2121,7 @@ export async function applyAiMarketPlanLocally(input: AiMarketPlanApplyParams): 
         teamCash: nextResult.cashAfter ?? nextResult.cashBefore ?? team.currentState.cash,
         marketValue: candidate.price ?? candidate.marketValue,
         teamFit: candidate.teamFit ?? null,
-        gehaltskurveFaktor: gehaltskurveFaktorFuer(preflightGameState, candidatePlayer),
+        gehaltskurveFaktor: kaufForderungsFaktorFuer(preflightGameState, candidatePlayer, team.teamId),
         currentTeamSalary: nextResult.salaryAfter ?? nextResult.salaryBefore ?? team.currentState.salaryTotal,
         dealRole: candidate.reason ?? candidate.needMatchLabel ?? null,
         rosterCountBefore: nextResult.rosterAfter ?? nextResult.rosterBefore ?? team.currentState.rosterCount,
