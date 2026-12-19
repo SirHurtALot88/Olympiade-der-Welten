@@ -48,16 +48,16 @@ Faktor 0,82 und 1,24 für N12: Ablöse ÷ MW 0,70 und 0,77, Mittelfeld 93 % und 
 4. **Ablöse ÷ Richtpreis bleibt bei 1,01 bis 1,05 (Latte 1,05 bis 1,20 verfehlt).** Die Zahlungsbereitschaft liegt im Modell nahe am Richtpreis, der Eifer-Anteil darüber ist klein; Eifer 0,5 gibt nur 1,03. Das ist ein Zeichen, dass die Näherung des Nutzens N und der Richtpreis fast dieselbe Zahl sind. Mehr Spielraum müsste aus der echten `buyUtility` kommen (Konzept 17), nicht aus einem Handwert.
 5. **Mittelfeld im Band 0,6 bis 1,5: ab N12 99 %**, Ablöse über 2,0 × MW außerhalb der Spitze: 0. Beide Bänder aus 8c stehen.
 
-## Empfehlung für P1b (nur Entwurf, nichts bestellt)
+## Beschluss für P1b (PM-Entscheidung 19.12., nichts bestellt)
 
-Als Grundlage **N12**, mit diesen Startwerten für `abloeseFuer` im Spiel:
+**N12 wird übernommen.** Die Empfehlung unten gilt damit als Beschluss. Zusätzlich entschieden: Der Bracket-Faktor wirkt in der Ablöse mit halber Spreizung (Anzeige von Marktwert und Verkaufswert bleibt unverändert). Zielband für tatsächlich Verkaufte: **0,7 bis 0,9 × MW** (verkauft werden meist die Schwächeren ihrer Stufe); auf Formel-Ebene bleibt das Ziel etwa 0,96. Startwerte für `abloeseFuer` im Spiel:
 
 - Vertragsfaktor: 1,0 ab 20 Gesamtspieltagen Rest (eine Saison), 0,8 bei 10 Spieltagen, 0 bei 0, dazwischen linear. Kein Abschlag für Laufzeit darüber (Chris).
-- Bracket-Faktor mit halber Spreizung in der Ablöse: `1 + 0,5 × (Faktor − 1)`, also 0,83 bis 1,33. Der Verkaufswert (VK) für Vertragsende und Draft-Vorrecht bleibt der volle heutige Faktor. Offen für Chris (Konzept 8a sagt „unverändert“): Nur so liegt das Mittelfeld im Band; mit vollem Bracket sind es 75 bis 85 %.
+- Bracket-Faktor mit halber Spreizung in der Ablöse: `1 + 0,5 × (Faktor − 1)`, also 0,83 bis 1,33. Der Verkaufswert (VK) für Vertragsende und Draft-Vorrecht bleibt der volle heutige Faktor. Entschieden (Konzept 8a sagte „unverändert“): Nur so liegt das Mittelfeld im Band; mit vollem Bracket sind es 75 bis 85 %.
 - Liste: kein Grundabschlag allein durch das Listen. **Abgabedruck nur für Überzählige** (Kader über Wunschkader und nicht unter den besten 6), Abschlag −10 % − 40 % × A wie im Konzept. Das ist der wirksamste Teil der Normierung.
 - Wechselwunsch ×0,75 unverändert (×0,85 hebt den Ø nur um 0,03).
 - Gebotsrunden im Spiel: das Modell braucht acht, um 30 und mehr Geschäfte zwischen Teams zu halten; im Spiel entspricht das mehr Nachbiet-Runden im Abschluss (offen, wie viele die Inbox tragen kann).
-- Preisniveau: Faktor 1,0 (N12). Ein Anheben auf ×1,1 (N13) bringt 0,82 und kostet im Modell einen Notkredit-Platz mehr (3,7 gegen 2,2); das entscheidet Chris, wenn er 0,8 lieber als 0,76 will. **Vorschlag: Zielband für die Messung am Spiel auf „Ablöse ÷ MW der Verkäufe 0,7 bis 0,85, Richtpreis eines Durchschnitts-Spielers 0,95 bis 1,0“ umstellen**; 0,97 gilt dann für die Formel, nicht für die Auswahl der Verkauften.
+- Preisniveau: Faktor 1,0 (N12). Ein Anheben auf ×1,1 (N13) bringt 0,82 und kostet im Modell einen Notkredit-Platz mehr (3,7 gegen 2,2); das entscheidet Chris, wenn er 0,8 lieber als 0,76 will. **Beschluss: Zielband für die Messung am Spiel „Ablöse ÷ MW der Verkäufe 0,7 bis 0,9, Richtpreis eines Durchschnitts-Spielers 0,95 bis 1,0“**; 0,97 gilt für die Formel, nicht für die Auswahl der Verkauften.
 - Latte „Ablöse ÷ Richtpreis 1,05 bis 1,20“ erst mit der echten Käufer-Rechnung prüfen.
 
 ## Nicht modelliert und offen
