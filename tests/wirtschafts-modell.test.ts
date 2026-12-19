@@ -125,3 +125,96 @@ describe("Verkaufsfaktor aus der gemeinsamen Rechenstelle", () => {
     expect(schlechtester.saleFactor).toBeCloseTo(0.65, 5);
   });
 });
+
+describe("W0b: freie Entwicklung, Potenzial, Marktwert nach Rang, Topf-Rückfederung, Ausland", () => {
+  const NEU = { vertragsende: "frei", ki: "neu", preis: "neu", handgeld: true } as const;
+  const entw = (extra: Partial<typeof STANDARD> = {}) => kennzahlen(lauf({ seed: 11, saisons: 2, entwicklung: "frei", ...extra }))[0]!.entwicklung;
+
+  it("Standard bleibt Version 2: Entwicklung alt, keine neuen Hebel aktiv", () => {
+    expect(STANDARD.entwicklung).toBe("alt");
+    expect(STANDARD.rueckfederung).toBe(0);
+    expect(STANDARD.auslandChance).toBe(0);
+    expect(STANDARD.laufzeitRabatt).toBe(0);
+    const alt = kennzahlen(lauf({ seed: 11, saisons: 1 }))[0]!.entwicklung;
+    expect(alt.max).toBeLessThanOrEqual(20);
+    expect(alt.min).toBeGreaterThanOrEqual(-18);
+  });
+
+  it("frei: Spreizung hebt Spitze und Absturz über die alten Grenzen, Potenzial-Bindung und Nachziehen halten den Schnitt bei 0", () => {
+    const eins = entw({ spreizung: 1, schnittZiel: 0 });
+    const gross = entw({ spreizung: 2.6, schnittZiel: 0, potenzialBindung: 1 });
+    expect(gross.top10Mittel).toBeGreaterThan(eins.top10Mittel * 1.8);
+    expect(gross.max).toBeGreaterThan(20);
+    expect(gross.min).toBeLessThan(-20);
+    expect(Math.abs(gross.nettoMittel)).toBeLessThan(0.1);
+    // ohne Nachziehen und mit Potenzial-Bindung kippt der Schnitt leicht ins Minus (Wachstum wird an der Decke gekappt)
+    expect(entw({ spreizung: 2.6, schnittZiel: null, potenzialBindung: 1 }).nettoMittel).toBeLessThan(0.05);
+  });
+
+  it("Potenzial: jeder Spieler hat Luft zum Potenzial >= 0, Zug je Spieler fest und unabhängig vom Seed", () => {
+    const a = lauf({ seed: 1, saisons: 1 }).spieler;
+    const b = lauf({ seed: 2, saisons: 1 }).spieler;
+    expect(a.every((s) => s.pot >= 0 && s.pot <= 99)).toBe(true);
+    expect(a.map((s) => s.pot)).toEqual(b.map((s) => s.pot));
+    expect(a.filter((s) => s.pot > s.rating + 5).length).toBeGreaterThan(1000);
+  });
+
+  it("Marktwert nach Rang: die Summe aller Marktwerte bleibt über die Entwicklung fast gleich", () => {
+    const w = lauf({ seed: 6, saisons: 2, entwicklung: "frei", spreizung: 2, mwModus: "rang", nettoProRating: 7 });
+    const start = lauf({ seed: 6, saisons: 0 }).spieler.reduce((a, s) => a + s.mw, 0);
+    const ende = w.spieler.reduce((a, s) => a + s.mw, 0);
+    expect(Math.abs(ende - start) / start).toBeLessThan(0.03);
+  });
+
+  it("Rückfederung sofort hebt den Topf nur bei schlechtem Faktor, Folgejahr zahlt im nächsten Jahr", () => {
+    const topf = (extra: Partial<typeof STANDARD>, faktoren: number[]) => lauf({ seed: 9, saisons: 3, faktoren, ...NEU, ...extra }).topfProbe.map((p) => p.topf);
+    const ohne = topf({}, [0.82]);
+    const sofort = topf({ rueckfederung: 0.5, rueckModus: "sofort" }, [0.82]);
+    expect(sofort[0]!).toBeGreaterThan(ohne[0]! * 1.05);
+    const gut = topf({ rueckfederung: 0.5, rueckModus: "sofort" }, [1.0]);
+    const gutOhne = topf({}, [1.0]);
+    expect(gut[0]!).toBeCloseTo(gutOhne[0]!, 1);
+    const folge = topf({ rueckfederung: 0.5, rueckModus: "folgejahr" }, [0.82, 1.0, 1.0]);
+    const folgeOhne = topf({}, [0.82, 1.0, 1.0]);
+    expect(folge[0]!).toBeCloseTo(folgeOhne[0]!, 1);
+    expect(folge[1]!).toBeGreaterThan(folgeOhne[1]! + 1);
+  });
+
+  it("Topf-Aufschlag nur bei schlechtem Faktor wirkt bei 0,82 und nicht bei 1,0", () => {
+    const topf = (f: number, a: number) => lauf({ seed: 9, saisons: 1, faktoren: [f], topfAufschlagSchlecht: a }).topfProbe[0]!.topf;
+    expect(topf(0.82, 0.08)).toBeGreaterThan(topf(0.82, 0) * 1.05);
+    expect(topf(1.0, 0.08)).toBeCloseTo(topf(1.0, 0), 1);
+  });
+
+  it("Ausland: gelistete Spieler gehen ins Ausland und bringen Geld, Handel wird gezählt", () => {
+    const w = lauf({ seed: 5, saisons: 3, ...NEU, auslandChance: 0.8 });
+    const ausland = w.transfers.filter((t) => t.art === "verkauf-ausland");
+    expect(ausland.length).toBeGreaterThan(0);
+    expect(ausland.every((t) => t.preis > 0 && (t.gegenpartei ?? "").startsWith("Ausland"))).toBe(true);
+    const k = kennzahlen(w);
+    expect(k.some((x) => x.handel.ausland > 0)).toBe(true);
+    expect(k.every((x) => x.handel.wechsel >= x.handel.ausland)).toBe(true);
+    expect(kennzahlen(lauf({ seed: 5, saisons: 3, ...NEU })).every((x) => x.handel.ausland === 0)).toBe(true);
+  });
+
+  it("Laufzeit-Rabatt: ohne Rabatt kein Abschlag für lange Verträge, mit Rabatt sinkt die Gehaltssumme", () => {
+    const gehalt = (r: number) => kennzahlen(lauf({ seed: 3, saisons: 1, laufzeitRabatt: r }))[0]!.gehaltMittel;
+    expect(gehalt(1)).toBeLessThan(gehalt(0));
+  });
+});
+
+describe("W0b: Gehaltskurve L1 (Szenario)", () => {
+  const roh2 = ladeRohdaten();
+  const lauf2 = (extra: Partial<typeof STANDARD>) => fuehreLaufAus({ ...STANDARD, saisons: 2, seed: 4, ...extra }, roh2);
+  it("Kurve macht die Spitze teurer und das untere Viertel billiger, die Summe der Verträge bleibt nach dem Draft gleich", () => {
+    const ohne = lauf2({ gehaltsKurve: 0 });
+    const mit = lauf2({ gehaltsKurve: 1 });
+    expect(mit.gehaltProbe[0]!.spitze).toBeGreaterThan(ohne.gehaltProbe[0]!.spitze * 1.15);
+    expect(mit.gehaltProbe[0]!.unten).toBeLessThan(ohne.gehaltProbe[0]!.unten * 0.97);
+    const kM = kennzahlen(mit)[0]!; const kO = kennzahlen(ohne)[0]!;
+    expect(Math.abs(kM.gehaltMittel - kO.gehaltMittel) / kO.gehaltMittel).toBeLessThan(0.06);
+  });
+  it("Standard bleibt ohne Kurve", () => {
+    expect(STANDARD.gehaltsKurve).toBe(0);
+  });
+});
