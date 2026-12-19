@@ -68,6 +68,16 @@
 .tsv-haupt .tsm-liste {
   padding: 0 calc(0.4 * var(--tsu));
 }
+/* ALTER (19.12.): die Spalte „Alter“ kam zu einer Tabelle, die bei 1920 breit nur 12 px Luft hatte (sonst schiebt sie „Verkaufen“ aus dem Bild).
+   Etwas engerer Seitenrand je Zelle gibt die Breite zurueck; „Alter“ selbst bleibt schmal. */
+.tsv-haupt .tsm-liste th,
+.tsv-haupt .tsm-liste td {
+  padding-inline: calc(0.42 * var(--tsu));
+}
+.tsv-haupt .tsm-liste th.tsv-alter,
+.tsv-haupt .tsm-liste td.tsv-alter {
+  padding-inline: calc(0.3 * var(--tsu));
+}
 .tsv-hinweis {
   margin-left: auto;
   font-size: calc(0.68 * var(--tsu));

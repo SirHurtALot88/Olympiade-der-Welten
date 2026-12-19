@@ -9,8 +9,8 @@
  * gebuchte Spieltage behalten ihren Wert. Neues Spiel und Saisonwechsel stempeln, die Lade-Migration holt Alt-Staende nach.
  *
  * SCHALTER `OLY_VERLAENGERUNG_LEISTUNG` (Server):
- *   nicht gesetzt | "alt" | "aus" | "0"   alt (Standard)
- *   "neu" | "an"                          Leistungs-Aufschlag bei Verlaengerungen (nur zusammen mit `OLY_VERHANDLUNG=neu`)
+ *   nicht gesetzt | "neu" | "an"          Leistungs-Aufschlag bei Verlaengerungen (Standard seit 19.12.; nur zusammen mit `OLY_VERHANDLUNG=neu`)
+ *   "alt" | "aus" | "0"                   heutige Forderung (Rueckweg)
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { verhandlungNeuFuer } from "@/lib/resolve/verhandlung-regel";
@@ -22,7 +22,7 @@ export type VerlaengerungLeistungWechsel = RegelWechsel<VerlaengerungLeistung>;
 
 export type VerlaengerungLeistungStempel = RegelStempel<VerlaengerungLeistung>;
 
-export const VERLAENGERUNG_LEISTUNG_VORGABE: VerlaengerungLeistung = "alt";
+export const VERLAENGERUNG_LEISTUNG_VORGABE: VerlaengerungLeistung = "neu";
 
 const kern = definiereRegelStempel<VerlaengerungLeistung>({
   feld: "verlaengerungLeistung",

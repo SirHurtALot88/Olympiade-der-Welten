@@ -371,12 +371,12 @@ services:
       OLY_ARENA_START: ${OLY_ARENA_START:-}
       # transfer-mitte (lib/resolve/transfer-mitte.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_TRANSFER_MITTE: ${OLY_TRANSFER_MITTE:-}
-      # verhandlung-regel (lib/resolve/verhandlung-regel.ts, Oberschalter Transfer-Neubau, V0 ohne Wirkung): leer/"alt" = heutiges Verhalten, "neu" = Neubau, "alt-sofort" = Notbremse.
-      OLY_VERHANDLUNG: ${OLY_VERHANDLUNG:-}
+      # verhandlung-regel (lib/resolve/verhandlung-regel.ts, Oberschalter Transfer-Neubau, V0 ohne Wirkung): leer = neu (Standard seit 19.12., Chris testet), "alt" = Rueckweg, "alt-sofort" = Notbremse.
+      OLY_VERHANDLUNG: ${OLY_VERHANDLUNG:-neu}
       # aufstieg-playoff (lib/resolve/aufstieg-playoff.ts, docs/regeln/aufstieg-playoff.md): leer/"alt" = einfacher Tausch von 3 Teams, "neu" = 2 feste Auf-/Absteiger plus zwei Playoff-Duelle (Best of 3), im laufenden Spielstand ab dem naechsten Saisonwechsel.
       OLY_AUFSTIEG_PLAYOFF: ${OLY_AUFSTIEG_PLAYOFF:-}
-      # gehaltskurve (lib/resolve/gehaltskurve.ts): leer/"alt" = heutiges Gehalt, "neu" = Gehaltskurve fuer neue Vertraege (Stars teurer, Ersatz guenstiger), "alt-sofort" = Notbremse.
-      OLY_GEHALTSKURVE: ${OLY_GEHALTSKURVE:-}
+      # gehaltskurve (lib/resolve/gehaltskurve.ts): leer = neu (Standard seit 19.12.: Gehaltskurve fuer neue Vertraege, Stars teurer, Ersatz guenstiger), "alt" = Rueckweg, "alt-sofort" = Notbremse.
+      OLY_GEHALTSKURVE: ${OLY_GEHALTSKURVE:-neu}
       # abloese-modell (lib/resolve/abloese-modell.ts, Richtpreis-Anzeige P1a, ohne Spielwirkung): leer = neu; sichtbar nur zusammen mit OLY_VERHANDLUNG=neu; "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ABLOESE_MODELL: ${OLY_ABLOESE_MODELL:-}
       # transferliste-regel (lib/resolve/transferliste-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
@@ -391,8 +391,20 @@ services:
       OLY_FORDERUNG_AUFSCHLAG: ${OLY_FORDERUNG_AUFSCHLAG:-}
       # verlaengerung-leistung (lib/resolve/verlaengerung-leistung.ts): leer/"alt" = heutige Forderung (Standard), "neu" = Aufschlaege (nur mit OLY_VERHANDLUNG=neu).
       OLY_VERLAENGERUNG_LEISTUNG: ${OLY_VERLAENGERUNG_LEISTUNG:-}
+      # kaeufer-gebot (lib/resolve/kaeufer-gebot.ts, KB1a, KI-Gebote auf Spieler fremder Teams): leer = neu (Standard seit 19.12.); "alt" = Rueckweg; wirkt nur zusammen mit OLY_VERHANDLUNG=neu.
+      OLY_KAEUFER_GEBOT: ${OLY_KAEUFER_GEBOT:-neu}
+      # forderung-aufschlag (lib/resolve/forderung-aufschlag.ts): leer = neu (Standard seit 19.12., Aufschlaege, nur mit OLY_VERHANDLUNG=neu), "alt" = Rueckweg.
+      OLY_FORDERUNG_AUFSCHLAG: ${OLY_FORDERUNG_AUFSCHLAG:-neu}
+      # verlaengerung-leistung (lib/resolve/verlaengerung-leistung.ts): leer = neu (Standard seit 19.12., Leistungs-Aufschlag, nur mit OLY_VERHANDLUNG=neu), "alt" = Rueckweg.
+      OLY_VERLAENGERUNG_LEISTUNG: ${OLY_VERLAENGERUNG_LEISTUNG:-neu}
+      # handgeld-regel (lib/resolve/handgeld-regel.ts): leer = neu (Standard seit 19.12., Handgeld und Wunschlaufzeit je Staerke, nur mit OLY_VERHANDLUNG=neu), "alt" = Rueckweg (kein Handgeld).
+      OLY_HANDGELD: ${OLY_HANDGELD:-neu}
       # schatten-welt (lib/resolve/schatten-welt.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SCHATTEN_WELT: ${OLY_SCHATTEN_WELT:-}
+      # scout-trupp (lib/resolve/scout-trupp.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_SCOUT_TRUPP: ${OLY_SCOUT_TRUPP:-}
+      # alter-regel (lib/resolve/alter-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ALTER: ${OLY_ALTER:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach
