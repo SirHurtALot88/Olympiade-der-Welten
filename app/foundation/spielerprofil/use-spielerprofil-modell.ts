@@ -5,8 +5,10 @@ import { useMemo } from "react";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
+import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
 import {
   attributWerteAusDaten,
+  baueLigaFelder,
   baueMatchdayPpReihe,
   berechneSpielerRaenge,
   besteDisziplinId,
@@ -15,6 +17,7 @@ import {
   hatNebel,
   nebelBreite,
   type ExperteIn,
+  type LigaFelder,
   type PpSpieltag,
   type SpielerRaenge,
   type VerletzungsAnzeige,
@@ -33,6 +36,8 @@ export type SpielerprofilModell = {
   nebelBreite: 0 | 5 | 10;
   verletzung: VerletzungsAnzeige;
   raenge: SpielerRaenge | null;
+  /** Vergleichsfelder „Liga“ fuer die Stufenfarben (Farbkonzept); `null` ohne Spielstand. */
+  liga: LigaFelder | null;
   ppReihe: PpSpieltag[];
   form: FormMoralAnzeige | null;
   moralGruende: Array<{ id: string; label: string; delta: number }>;
@@ -66,6 +71,9 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
     const verletzung = bestimmeVerletzung(data, gameState);
     const ids = data.disciplineValues.map((zeile) => zeile.id);
     const raenge = gameState ? berechneSpielerRaenge(gameState, data.playerId, ids, betrachterTeamId) : null;
+    const ligaBezug = data.teamId ?? betrachterTeamId;
+    const ovrKarte = gameState ? getCachedPlayerRatingContractMap(gameState) : null;
+    const liga = gameState ? baueLigaFelder(gameState, ligaBezug, ids, (id) => ovrKarte?.get(id)?.ovrNormalized) : null;
     const ppReihe = gameState ? baueMatchdayPpReihe(gameState, data.playerId) : [];
     const form = gameState ? baueFormMoralAnzeige(gameState, data.playerId) : null;
     const moralGruende = gameState && !nebel ? moralUrsachen(gameState, data.playerId, data.teamId, 4) : [];
@@ -88,6 +96,7 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
       nebelBreite: breite,
       verletzung,
       raenge,
+      liga,
       ppReihe,
       form,
       moralGruende,
