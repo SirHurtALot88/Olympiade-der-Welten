@@ -29,6 +29,8 @@ Umgesetzt in der zweiten Fassung:
 | Säulengrafik auch in der Übersicht, Werte im Farbformat | Die Tafel Disziplinen der Startseite ist jetzt die Säulengrafik. Unter jeder Säule steht der Wert als Kästchen nach Farbkonzept, darunter das Icon. Im Fenster ebenso. |
 | Stationen kompakt mit Icons | Stationen sind Plaketten mit Zeichen: Medaille in Gold, Silber, Bronze, rotes Kreuz für Verletzung, Blatt für Vertrag, Pfeil für Draft, Schild für ein Amt. Karten und Zeitstrafen in „Laufbahn gesamt“ ebenfalls als Zeichen. |
 
+**Nachtrag Chris, 19.12., 23:22 (wörtlich):** „da wo stationen und medaillen sind kommen dann auch season awards rein wenn jemand welche gewinnt“. Umgesetzt: Saison-Awards (`lib/foundation/player-season-awards.ts`, zum Beispiel Spieler der Saison, Sprung der Saison, Neuzugang der Saison) stehen als goldene Plakette mit Pokal bei den Stationen, als Pokal in der Saison-Zeile und als Zähler neben den Medaillen in „Laufbahn gesamt“, im Fenster in der Zeile „Medaillen · Awards“.
+
 ## 2. Befund: so ist es heute
 
 | Stelle | Heute |
@@ -57,7 +59,7 @@ Umgesetzt in der zweiten Fassung:
 | oben rechts | Entwicklung | Veränderung der Attribute seit Saisonstart (Summe), Luft bis zum Potenzial, Aufteilung Training, Leistung in den Spielen, Abbau, die drei am meisten bewegten Attribute | Reiter Entwicklung |
 | oben rechts | Rolle im Kader (neu) | in wie vielen Disziplinen der Spieler einen Stammplatz hat, wo er die Nummer 1 im Kader ist, Einsatzquote, „Als Nächstes“ mit den kommenden drei Disziplinen und seinem Wert | Depth Chart |
 | unten Mitte | Leistung | Player Points der Saison mit Liga- und Kaderplatz. Sechs Zahlen (Einsätze, Schnitt, MVP, Medaillen, Top 10, Top 25). **Punkte je Bereich** als vier Balken. **Punkte je Spieltag** als Säulen über alle 20 Spieltage. **Letzte Einsätze** mit Eignung, PP und Platz | Reiter Leistung |
-| unten rechts | Karriere | eine Zeile je Saison (Team, Einsätze, PP, Platz, Medaillen, Marktwert), Laufbahn gesamt mit Medaillen, Verletzungen und Karten als Zeichen, Stationen als Plaketten (Medaille, Verletzung, Vertrag, Draft, Amt) | Reiter Karriere |
+| unten rechts | Karriere | eine Zeile je Saison (Team, Einsätze, PP, Platz, Medaillen und Awards, Marktwert), Laufbahn gesamt mit Medaillen, Saison-Awards, Verletzungen und Karten als Zeichen, „Stationen und Awards“ als Plaketten (Medaille, Saison-Award mit Pokal, Verletzung, Vertrag, Draft, Amt). Die Startseite zeigt die fünf jüngsten Plaketten, der Rest steht im Reiter Karriere („+3 weitere“). | Reiter Karriere |
 
 Die große Figuren-Bühne (Stand, Lauf, Angriff, Treffer) verschwindet vom Überblick. Vorschlag: Ein Klick auf die kleine Figur im Kopf öffnet sie groß.
 

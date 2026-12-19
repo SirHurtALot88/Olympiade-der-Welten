@@ -236,11 +236,15 @@ h3 span{letter-spacing:.04em;text-transform:none;font-weight:500;font-size:.82re
 .chip span{color:var(--leise)}
 .chip small{color:var(--stumm);font-size:.8rem;font-weight:600}
 .chip.verl{border-color:color-mix(in srgb,var(--stufe-rot) 55%,transparent)}
-.lauf{display:flex;align-items:center;gap:.3rem}
-.lauf > span{flex:1 1 auto;justify-content:center;display:inline-flex;align-items:center;gap:.3rem;height:2.15rem;padding:0 .42rem;border:1px solid var(--linie);border-radius:.4rem;background:rgba(0,0,0,.2);font-size:.88rem;color:var(--leise);white-space:nowrap}
-.lauf b{color:var(--tinte);font-size:1.15rem}
+.chip.award{border-color:color-mix(in srgb,#f0c35a 55%,transparent)}
+.chip.mehrchip{color:var(--gold);font-weight:700;padding:0 .7rem;border-style:dashed}
+.lauf{display:flex;align-items:center;gap:.25rem}
+.lauf .tr{width:1px;height:1.1rem;background:var(--linie-2);margin:0 .1rem}
+.lauf .medr .sym:not(:first-child){margin-left:.2rem}
+.lauf > span{flex:1 1 auto;justify-content:center;display:inline-flex;align-items:center;gap:.24rem;height:2.15rem;padding:0 .34rem;border:1px solid var(--linie);border-radius:.4rem;background:rgba(0,0,0,.2);font-size:.84rem;color:var(--leise);white-space:nowrap}
+.lauf b{color:var(--tinte);font-size:1.06rem}
 .lauf .sym{width:1.1rem;height:1.1rem;vertical-align:0}
-.lauf .sym + b{margin-right:.25rem}
+.lauf .sym + b{margin-right:.16rem}
 .lauf b:last-child{margin-right:0}
 .bsp{font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:#17120a;background:var(--stufe-orange);border-radius:.2rem;padding:.05rem .35rem;white-space:nowrap}
 .kschalter{margin-left:auto;font-size:.74rem;color:var(--stumm);border:1px dashed var(--linie-2);border-radius:.25rem;padding:.05rem .4rem;white-space:nowrap}
@@ -437,6 +441,7 @@ const SYM={
   amt:sv(`<path d="M10 1.8l6.4 2.3v5.4c0 4-2.6 7-6.4 8.7-3.8-1.7-6.4-4.7-6.4-8.7V4.1z" fill="none" stroke="#f0c35a" stroke-width="1.5" stroke-linejoin="round"/><path d="M12.6 8.2a3 3 0 1 0 0 3.8" fill="none" stroke="#f0c35a" stroke-width="1.6" stroke-linecap="round"/>`,"Amt"),
   gelb:sv(`<rect x="5.2" y="2.4" width="9.6" height="15.2" rx="1.6" fill="#f0dc50" transform="rotate(8 10 10)"/>`,"Gelbe Karte"),
   rot:sv(`<rect x="5.2" y="2.4" width="9.6" height="15.2" rx="1.6" fill="#ee4540" transform="rotate(8 10 10)"/>`,"Rote Karte"),
+  award:sv(`<path d="M6 2.4h8v4.4a4 4 0 0 1-8 0z" fill="#f0c35a"/><path d="M6 3.6H3.4v1.1a2.8 2.8 0 0 0 3 2.8M14 3.6h2.6v1.1a2.8 2.8 0 0 1-3 2.8" fill="none" stroke="#f0c35a" stroke-width="1.3"/><path d="M9.1 10.4h1.8v3.3H9.1z" fill="#f0c35a"/><rect x="6" y="13.5" width="8" height="2.8" rx=".7" fill="#f0c35a"/>`,"Saison-Award"),
   zeit:sv(`<circle cx="10" cy="11.2" r="6.4" fill="none" stroke="#f4e6c4" stroke-width="1.5"/><path d="M10 7.4v4l2.5 1.5M8 2.2h4" fill="none" stroke="#f4e6c4" stroke-width="1.5" stroke-linecap="round"/>`,"Zeitstrafe"),
 };
 const grossUrl=p=>".."+p.portrait.replace("/portraits/","/portraits-1024/").replace(/\.\w+$/,".webp");
@@ -553,16 +558,18 @@ function tafelKarriere(p){
   const zeile=(s,lf,eins,pp,platz,med,mw)=>`<tr><td>${s}${lf?`<span class="lf">läuft</span>`:""}</td><td>${team}</td><td class="t">${eins}</td><td class="t"><b>${pp}</b></td><td class="t">${platz}</td><td class="t">${med}</td><td class="t">${mw} C</td></tr>`;
   const g=topN(p,1),si=topN(p,2)-g,br=topN(p,3)-topN(p,2);
   const echt=zeile(D.stand.saison,true,p.pp.n,de(p.pp.summe,1),p.pp.ligaRang??"–",medNur(g,si,br),de(p.mw));
-  const bsp=zeile(3,true,9,"24,6",18,medNur(0,0,1),"31,2")+zeile(2,false,27,"61,3",34,medNur(0,1,0),"27,9")+zeile(1,false,24,"48,7",57,medNur(0,0,1),"23,4");
+  const bsp=zeile(3,true,9,"24,6",18,medNur(0,0,1),"31,2")+zeile(2,false,27,"61,3",34,medNur(0,1,0).replace("</span>",SYM.award+"</span>"),"27,9")+zeile(1,false,24,"48,7",57,medNur(0,0,1),"23,4");
   const chip=(sym,haupt,neben,wann,kl)=>`<span class="chip${kl?" "+kl:""}">${sym}<b>${haupt}</b>${neben?`<span>${neben}</span>`:""}<small>${wann}</small></span>`;
-  const stEcht=(p.kapitaen?chip(SYM.amt,p.kapitaen,"","S1"):"")+(p.draft?chip(SYM.draft,"Draft",`Runde ${p.draft.runde}, Pick ${p.draft.pick} · ${de(p.draft.abloese)} C`,"S1"):"");
-  const stBsp=chip(medaille("b"),"Bronze","Fechten","S3 · ST 2")+chip(SYM.vertrag,"Verlängert","2 Saisons · 7,4 C","S3")+chip(medaille("s"),"Silber","Zeitfahren","S2 · ST 14")+chip(SYM.verletzt,"Zerrung","Staffel · 3 Spieltage","S2 · ST 7–9","verl")+chip(medaille("b"),"Bronze","Tennis","S1 · ST 8")+stEcht;
-  const lauf=B?[60,"134,6",0,1,2,7,1,4,1,0]:[p.pp.n,de(p.pp.summe,1),g,si,br,topN(p,10),0,k?.gelb??0,k?.zeit??0,k?.rot??0];
+  const echtL=[...(p.kapitaen?[chip(SYM.amt,p.kapitaen,"","S1")]:[]),...(p.draft?[chip(SYM.draft,"Draft",`Runde ${p.draft.runde}, Pick ${p.draft.pick} · ${de(p.draft.abloese)} C`,"S1")]:[])];
+  const bspL=[chip(medaille("b"),"Bronze","Fechten","S3 · ST 2"),chip(SYM.vertrag,"Verlängert","2 Saisons · 7,4 C","S3"),chip(SYM.award,"Sprung der Saison","","S2","award"),chip(medaille("s"),"Silber","Zeitfahren","S2 · ST 14"),chip(SYM.verletzt,"Zerrung","Staffel · 3 Spieltage","S2 · ST 7–9","verl"),chip(medaille("b"),"Bronze","Tennis","S1 · ST 8"),...echtL];
+  /* Startseite = Best-of: die fünf jüngsten Stationen, der Rest steht im Reiter Karriere */
+  const alle=B?bspL:echtL,stHtml=alle.slice(0,5).join("")+(alle.length>5?`<button class="chip mehrchip">+${alle.length-5} weitere ›</button>`:"");
+  const lauf=B?[60,"134,6",0,1,2,7,1,4,1,0,1]:[p.pp.n,de(p.pp.summe,1),g,si,br,topN(p,10),0,k?.gelb??0,k?.zeit??0,k?.rot??0,0];
   return `<section class="tafel"><header><h2>Karriere</h2>${B?`<span class="bsp">Beispielzahlen</span>`:""}<button class="kschalter" id="kschalter">${B?"echter Stand":"Beispiel Saison 3"}</button><button class="mehr" style="margin-left:.2rem">Karriere ›</button></header><div class="in">
-    <table class="kar"><tr><th>Saison</th><th>Team</th><th>Eins.</th><th>PP</th><th>Platz</th><th>Medaillen</th><th>Marktwert</th></tr>${B?bsp:echt}</table>
+    <table class="kar"><tr><th>Saison</th><th>Team</th><th>Eins.</th><th>PP</th><th>Platz</th><th>Medaillen · Awards</th><th>Marktwert</th></tr>${B?bsp:echt}</table>
     <h3>Laufbahn gesamt</h3>
-    <div class="lauf"><span><b>${lauf[0]}</b>Eins.</span><span><b>${lauf[1]}</b>PP</span><span${h({titel:"Medaillen",zeilen:[["Gold",lauf[2]],["Silber",lauf[3]],["Bronze",lauf[4]]]})}>${medReihe(lauf[2],lauf[3],lauf[4])}</span><span>Top 10<b>${lauf[5]}</b></span><span${h({titel:"Verletzungen",zeilen:[["In der Laufbahn",lauf[6]]]})}>${SYM.verletzt}<b>${lauf[6]}</b></span><span${h({titel:"Karten",zeilen:[["Gelbe Karten",lauf[7]],["Zeitstrafen",lauf[8]],["Rote Karten",lauf[9]]]})}>${SYM.gelb}<b>${lauf[7]}</b>${SYM.zeit}<b>${lauf[8]}</b>${SYM.rot}<b>${lauf[9]}</b></span></div>
-    <h3>Stationen</h3><div class="chips">${B?stBsp:stEcht||`<div class="leerz">Noch keine Station.</div>`}</div>
+    <div class="lauf"><span><b>${lauf[0]}</b>Eins.</span><span><b>${lauf[1]}</b>PP</span><span${h({titel:"Medaillen und Awards",zeilen:[["Gold",lauf[2]],["Silber",lauf[3]],["Bronze",lauf[4]],["Saison-Awards",lauf[10]]],hinweis:"Saison-Awards sind zum Beispiel Spieler der Saison, Sprung der Saison, Neuzugang der Saison."})}>${medReihe(lauf[2],lauf[3],lauf[4])}<i class="tr"></i>${SYM.award}<b>${lauf[10]}</b></span><span>Top 10<b>${lauf[5]}</b></span><span${h({titel:"Verletzungen",zeilen:[["In der Laufbahn",lauf[6]]]})}>${SYM.verletzt}<b>${lauf[6]}</b></span><span${h({titel:"Karten",zeilen:[["Gelbe Karten",lauf[7]],["Zeitstrafen",lauf[8]],["Rote Karten",lauf[9]]]})}>${SYM.gelb}<b>${lauf[7]}</b>${SYM.zeit}<b>${lauf[8]}</b>${SYM.rot}<b>${lauf[9]}</b></span></div>
+    <h3>Stationen und Awards</h3><div class="chips">${stHtml||`<div class="leerz">Noch keine Station.</div>`}</div>
   </div></section>`;
 }
 
@@ -622,7 +629,7 @@ function fenster(p){
           <section class="tafel"><header><h2>Karriere</h2></header><div class="in" style="gap:0">
             <div class="zl"><span>Saison ${D.stand.saison} · ${D.stand.team}</span><b>${p.pp.n} Eins. · ${de(p.pp.summe,1)} PP</b></div>
             <div class="zl"><span>Geholt</span><b>${p.draft?`${SYM.draft}Runde ${p.draft.runde}, Pick ${p.draft.pick} · ${de(p.draft.abloese)} C`:"–"}</b></div>
-            <div class="zl"><span>Medaillen</span><b>${medReihe(topN(p,1),topN(p,2)-topN(p,1),topN(p,3)-topN(p,2))}</b></div>
+            <div class="zl"><span>Medaillen · Awards</span><b>${medReihe(topN(p,1),topN(p,2)-topN(p,1),topN(p,3)-topN(p,2))}<span class="medr" style="margin-left:.45rem">${SYM.award}0</span></b></div>
             <div class="zl"><span>Verletzungen</span><b>${SYM.verletzt}0</b></div>
             <div class="zl"><span>Karten</span><b>${SYM.gelb}${p.karten?.karriere?.gelb??0}${SYM.rot}${p.karten?.karriere?.rot??0}</b></div>
           </div></section></div></div></div>
