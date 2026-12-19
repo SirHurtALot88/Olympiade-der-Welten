@@ -3,7 +3,7 @@
  *
  * Festgehalten wird, was beim Bau leicht kippt:
  *  - die Engstelle misst gegen den LIGA-SCHNITT der Disziplin (nicht gegen eine feste 60), mit Klemmen;
- *  - Verletzte stehen nie in der Reihe und sind in „fehlt“ benannt (Chris 18.11.: nicht einsetzbar);
+ *  - Verletzte stehen an ihrer normalen Stelle der Reihe, markiert (Chris 18.12.), belegen aber nie einen Einsatzplatz und sind in „fehlt“ benannt (Chris 18.11.: nicht einsetzbar);
  *  - die Linie Einsatz/Bank folgt den Plaetzen der Disziplin, die Zellen sind nach Eignung geordnet;
  *  - „tragende Spieler“ zaehlen Einsatzplaetze und Top-6-Plaetze aus DERSELBEN Rangfolge wie die Reihen;
  *  - im Nebel (fremde Teams) wird nach dem unteren Rand der Stufe sortiert und gezaehlt, nie nach dem wahren Wert;
@@ -96,12 +96,13 @@ describe("Depth Chart", () => {
     stufeVon: () => stufe,
   });
 
-  it("ordnet nach Eignung, setzt die Linie nach den Plaetzen und laesst Verletzte aus der Reihe", () => {
+  it("ordnet nach Eignung, setzt die Linie nach den Plaetzen und zeigt Verletzte markiert an ihrer Stelle", () => {
     const m = baueDepthChart(eingabe());
     const hockey = m.tafeln.flatMap((t) => t.reihen).find((r) => r.disziplinId === "hockey")!;
-    expect(hockey.zellen.slice(0, 3).map((z) => z?.playerId)).toEqual(["a1", "a2", "a3"]);
-    expect(hockey.zellen.map((z) => z?.einsatzplatz)).toEqual([true, true, false, undefined, undefined, undefined]);
-    expect(hockey.zellen.some((z) => z?.playerId === "a4")).toBe(false);
+    // a4 (95) ist verletzt: er steht vorn, belegt aber keinen Einsatzplatz; a1 und a2 sind die ersten zwei Gesunden.
+    expect(hockey.zellen.slice(0, 4).map((z) => z?.playerId)).toEqual(["a4", "a1", "a2", "a3"]);
+    expect(hockey.zellen.map((z) => z?.einsatzplatz)).toEqual([false, true, true, false, undefined, undefined]);
+    expect(hockey.zellen.map((z) => z?.verletzt)).toEqual([true, false, false, false, undefined, undefined]);
     // a4 (95) waere der beste: er fehlt auf einem Einsatzplatz.
     expect(hockey.fehlt.map((f) => f.playerId)).toEqual(["a4"]);
   });
@@ -121,20 +122,24 @@ describe("Depth Chart", () => {
   it("tragende Spieler: Einsatzplaetze und Top-6 aus derselben Rangfolge wie die Reihen", () => {
     const m = baueDepthChart(eingabe());
     const alleReihen = m.tafeln.flatMap((t) => t.reihen);
-    for (const t of m.tragende) {
+    for (const t of m.tragende.filter((x) => !x.verletzt)) {
       const start = alleReihen.filter((r) => r.zellen.some((z) => z?.playerId === t.playerId && z.einsatzplatz)).length;
       const top6 = alleReihen.filter((r) => r.zellen.some((z) => z?.playerId === t.playerId)).length;
       expect(t.start).toBe(start);
       expect(t.top6).toBe(top6);
     }
-    expect(m.tragende.find((t) => t.playerId === "a4")).toMatchObject({ verletzt: true, start: 0, top6: 0 });
+    // Verletzte zaehlen mit der Stelle, die sie ohne Verletzung haetten (Chris 18.12.): a4 (95) ist in Hockey vorn.
+    const a4 = m.tragende.find((t) => t.playerId === "a4")!;
+    expect(a4.verletzt).toBe(true);
+    expect(a4.top6).toBe(alleReihen.filter((r) => r.zellen.some((z) => z?.playerId === "a4")).length);
+    expect(a4.startIn).toContain("hockey");
     // a1 ist in Hockey Platz 1: haelt dort einen Einsatzplatz.
     expect(m.tragende.find((t) => t.playerId === "a1")!.startIn).toContain("hockey");
   });
 
   it("markiert muede Spieler ab der Belastungsgrenze", () => {
     const m = baueDepthChart(eingabe());
-    const z = m.tafeln.flatMap((t) => t.reihen).find((r) => r.disziplinId === "hockey")!.zellen[0]!;
+    const z = m.tafeln.flatMap((t) => t.reihen).find((r) => r.disziplinId === "hockey")!.zellen.find((c) => c?.playerId === "a1")!;
     expect(z.playerId).toBe("a1");
     expect(z.muede).toBe(true);
   });
@@ -142,10 +147,11 @@ describe("Depth Chart", () => {
   it("Nebel: sortiert und zaehlt nach dem unteren Rand der Stufe, zeigt nie die exakte Zahl", () => {
     const m = baueDepthChart(eingabe(0));
     const hockey = m.tafeln.flatMap((t) => t.reihen).find((r) => r.disziplinId === "hockey")!;
-    expect(hockey.zellen[0]).toMatchObject({ wert: 90, text: "90–99" });
-    expect(hockey.zellen[1]).toMatchObject({ wert: 70, text: "70–79" });
+    // Zelle 0 ist der verletzte a4 (95), Zelle 1 a1 (90), Zelle 2 a2 (70).
+    expect(hockey.zellen[1]).toMatchObject({ wert: 90, text: "90–99" });
+    expect(hockey.zellen[2]).toMatchObject({ wert: 70, text: "70–79" });
     const beobachtet = baueDepthChart(eingabe(1));
-    expect(beobachtet.tafeln.flatMap((t) => t.reihen).find((r) => r.disziplinId === "hockey")!.zellen[1]).toMatchObject({ wert: 70, text: "70–74" });
+    expect(beobachtet.tafeln.flatMap((t) => t.reihen).find((r) => r.disziplinId === "hockey")!.zellen[2]).toMatchObject({ wert: 70, text: "70–74" });
     expect(sichtbarerWert(73, 2)).toEqual({ sortWert: 73, text: "73" });
   });
 

@@ -262,7 +262,7 @@ export function transferBilanz(zeilen: readonly TransferZeile[]): TransferBilanz
 
 /* ------------------------------------------------------------------------------------------------ Liga-Uebersicht */
 
-export type LigaSortSchluessel = "platz" | "punkte" | "kader" | "kasse" | "apron" | "fans" | "arena" | "name";
+export type LigaSortSchluessel = "platz" | "punkte" | "kader" | "kaderwert" | "kasse" | "gehalt" | "apron" | "fans" | "arena" | "name";
 
 export type LigaZeile = {
   teamId: string;
@@ -278,8 +278,12 @@ export type LigaZeile = {
   kasseSpanne: GeldSpanne | null;
   /** Rang der Kasse in der Liga (Rang 1 = meiste Kasse), nur sortierend benutzt, bei fremden Teams nicht gezeigt. */
   kasseSort: number;
+  /** Kaderwert: Summe der Marktwerte (Marktwert ist immer exakt sichtbar). */
+  kaderMw: number | null;
   /** Gehaltssumme als Text: exakt beim eigenen Team, sonst in 10er-Schritten. */
   gehalt10: string | null;
+  /** Sortierschluessel der Gehaltssumme: exakt oder Mitte der Nebel-Stufe, nie der wahre Wert fremder Teams. */
+  gehaltSort?: number | null;
   fans: number | null;
   stimmung: number | null;
   plaetze: number | null;
@@ -321,8 +325,12 @@ export function sortiereLiga(zeilen: readonly LigaZeile[], schluessel: LigaSortS
         return z.punkte;
       case "kader":
         return z.kaderRangLiga;
+      case "kaderwert":
+        return z.kaderMw;
       case "kasse":
         return z.kasseSort;
+      case "gehalt":
+        return z.gehaltSort ?? null;
       case "apron":
         return z.apron ? z.apron.netto : null;
       case "fans":
