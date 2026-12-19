@@ -83,7 +83,7 @@ function modell(meinTeamId: string | null = "t1") {
     standRows: [zeile("t1", 1, 20, 200, 100), zeile("t2", 2, 12, 90, 80), zeile("t3", 3, 6, 70, 60)],
     meinTeamId,
     viewerOwnerId: null,
-    ovrPool: [10, 20, 30, 40, 50, 54, 62, 70, 80, 90],
+    ovrFeld: [10, 20, 30, 40, 50, 54, 62, 70, 80, 90],
     rangLiga: new Map([["t2", { teamId: "t2", totalRank: 2, disciplineRanks: { tdm: 1, tennis: 3 }, league: null } as never]]),
     disziplinen,
   });

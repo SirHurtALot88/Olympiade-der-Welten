@@ -145,7 +145,7 @@ describe("Interessenten und Spielstand-Anschluss", () => {
       seasonState: { seasonId: "season-1", matchdayResults: [], scoutAuftraegeByTeamId: { t2: { auftraege: [auftrag("ki", ["p1"])] }, t3: { auftraege: [auftrag("ki", ["p1"])] } } },
       playerPotential: [{ playerId: "p1", potentialBand: "high", hiddenPotentialScore: 95 }],
     }) as never;
-  const ENV = ["OLY_VERHANDLUNG", "OLY_FORDERUNG_AUFSCHLAG", "OLY_VERLAENGERUNG_LEISTUNG"];
+  const ENV = ["OLY_VERHANDLUNG", "OLY_FORDERUNG_AUFSCHLAG", "OLY_VERLAENGERUNG_LEISTUNG", "OLY_GEHALTSKURVE"];
   const gemerkt: Record<string, string | undefined> = {};
   beforeEach(() => {
     for (const n of ENV) {
@@ -161,10 +161,12 @@ describe("Interessenten und Spielstand-Anschluss", () => {
   });
   const stempeln = () => stempleVerhandlungRegel(stempleForderungAufschlag(stempleVerlaengerungLeistung(state())));
 
-  it("Standard alt: keine Eingabe", () => {
+  it("Rueckweg Oberschalter alt: keine Eingabe", () => {
+    process.env.OLY_VERHANDLUNG = "alt";
     expect(forderungAufschlagEingabeFuer(stempeln(), player, { teamId: "eigen", verlaengerungLeistungsFaktor: 1.4 })).toBeNull();
   });
   it("Unterstempel allein ohne Oberschalter: keine Eingabe", () => {
+    process.env.OLY_VERHANDLUNG = "alt";
     process.env.OLY_FORDERUNG_AUFSCHLAG = "neu";
     expect(forderungAufschlagEingabeFuer(stempeln(), player, { teamId: "eigen" })).toBeNull();
   });
@@ -177,12 +179,15 @@ describe("Interessenten und Spielstand-Anschluss", () => {
     expect(e.interessenten).toBeCloseTo(0.1, 6);
     expect(e.leistung).toBeNull();
     // L2 aus: auch mit Verlaengerung keine Leistung
+    process.env.OLY_VERLAENGERUNG_LEISTUNG = "alt";
     expect(forderungAufschlagEingabeFuer(stempeln(), player, { teamId: "eigen", verlaengerungLeistungsFaktor: 1.4 })!.leistung).toBeNull();
     process.env.OLY_VERLAENGERUNG_LEISTUNG = "neu";
     const mitL2 = forderungAufschlagEingabeFuer(stempeln(), player, { teamId: "eigen", verlaengerungLeistungsFaktor: 1.4 })!;
     expect(mitL2.leistung).toBeCloseTo(0.1, 6);
   });
   it("KI-Kauf: Faktor 1 bei alt, sonst V4-Faktor (Gehaltskurve alt = 1)", () => {
+    process.env.OLY_VERHANDLUNG = "alt";
+    process.env.OLY_GEHALTSKURVE = "alt";
     expect(kaufForderungsFaktorFuer(stempeln(), player, "eigen")).toBe(1);
     process.env.OLY_VERHANDLUNG = "neu";
     process.env.OLY_FORDERUNG_AUFSCHLAG = "neu";
@@ -193,6 +198,7 @@ describe("Interessenten und Spielstand-Anschluss", () => {
   });
   it("nur L2 an: Eingabe ohne V4-Aufschlaege", () => {
     process.env.OLY_VERHANDLUNG = "neu";
+    process.env.OLY_FORDERUNG_AUFSCHLAG = "alt";
     process.env.OLY_VERLAENGERUNG_LEISTUNG = "neu";
     const e = forderungAufschlagEingabeFuer(stempeln(), player, { teamId: "eigen", verlaengerungLeistungsFaktor: 0.9 })!;
     expect(e).toMatchObject({ v4: false, ego: 0, potenzial: 0, interessenten: 0 });

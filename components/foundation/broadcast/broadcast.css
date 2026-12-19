@@ -141,10 +141,10 @@
   flex: none;
 }
 .bc-plus {
-  color: var(--bc-gut, #62d394);
+  color: var(--richtung-gut, #62d394);
 }
 .bc-minus {
-  color: var(--bc-warn, #ff6058);
+  color: var(--richtung-schlecht);
 }
 .bc-null {
   color: var(--bc-stumm);
@@ -156,10 +156,10 @@
   white-space: nowrap;
 }
 .bc-delta.bc-plus {
-  color: var(--bc-gut, #62d394);
+  color: var(--richtung-gut, #62d394);
 }
 .bc-delta.bc-minus {
-  color: var(--bc-warn, #ff6058);
+  color: var(--richtung-schlecht);
 }
 .bc-delta.bc-null {
   color: var(--bc-stumm);
@@ -176,7 +176,7 @@
 /* ---------- Hover-Karte mit Inhalt (HoverKarte.tsx): Liste, Balken, Stufenfarbe; hängt fixed an der Seitenwurzel ---------- */
 .bc-hk {
   position: fixed;
-  z-index: 140;
+  z-index: var(--z-hover);
   min-width: 220px;
   max-width: min(440px, calc(100vw - 16px));
   padding: 8px 10px 9px;
@@ -212,6 +212,10 @@
 }
 .bc-hk__kopf span:last-child {
   margin-left: auto;
+}
+.bc-hk__kopf .wk-schild {
+  font-size: 10px;
+  letter-spacing: 0.12em;
 }
 .bc-hk__zeile {
   display: grid;
@@ -1312,6 +1316,6 @@ button.bc-chip:hover {
 .bc-moral svg { display: block; flex: none; }
 .bc-moral__zahl { font-family: var(--schrift-zahl); font-weight: 700; font-size: 1em; font-variant-numeric: tabular-nums; }
 .bc-formpfeil { font-weight: 700; letter-spacing: -1px; font-size: 0.85em; line-height: 1; }
-.bc-formpfeil.is-auf { color: var(--bc-gut, #62d394); }
-.bc-formpfeil.is-ab { color: var(--bc-warn, #ff6058); }
+.bc-formpfeil.is-auf { color: var(--richtung-gut, #62d394); }
+.bc-formpfeil.is-ab { color: var(--richtung-schlecht); }
 .bc-formpfeil.is-mitte { color: var(--bc-leise, #9aa7ba); }

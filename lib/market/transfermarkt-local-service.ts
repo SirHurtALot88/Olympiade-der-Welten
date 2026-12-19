@@ -1,8 +1,10 @@
+import { schattenSpielerIds } from "@/lib/schatten/schatten-spielstand";
 import { gelisteteMarktSpieler } from "@/lib/market/transferliste-markt";
 import { vertragsPlanAktiv, vertragswertAnzeige, vertragswertKaufKontext } from "@/lib/contracts/vertragswert-spielstand";
 import { raeumeAusruestungAuf } from "@/lib/ausruestung/ausruestung-ausruesten";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import { laufzeitForderungsFaktor } from "@/lib/contracts/laufzeit-forderung";
+import { handgeldBuchung, handgeldFuerKauf } from "@/lib/contracts/handgeld-spielstand";
 import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
 import { forderungAufschlagCacheSchluessel, forderungAufschlagEingabeFuer } from "@/lib/contracts/forderung-aufschlag";
 import { baueVerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
@@ -1033,6 +1035,7 @@ function getLocalMarketContextKey(save: ReturnType<typeof resolveLocalSave>["sav
     gameState.transferHistory.length,
     getPlayerPotentialCacheSignature(gameState),
     getPlayerMarketCacheSignature(gameState),
+    gameState.schattenWelt ? `sw${gameState.schattenWelt.letzterAbschluss}` : "",
   ].join(":");
   localMarketContextKeyCache.set(gameState, cacheKey);
   return cacheKey;
@@ -1079,6 +1082,8 @@ function buildLocalMarketContext(
   const teamIdentityById = new Map(gameState.teamIdentities.map((identity) => [identity.teamId, identity] as const));
   const disciplinesById = new Map(gameState.disciplines.map((discipline) => [discipline.id, discipline.name] as const));
   const rosterPlayerIds = new Set(gameState.rosters.map((entry) => entry.playerId));
+  // SCHATTEN-WELT (T1, 19.12.): wer im Ausland unter Vertrag steht, ist hier nicht frei (Markt, KI-Kaeufe, Kaufpruefung).
+  for (const schattenId of schattenSpielerIds(gameState)) rosterPlayerIds.add(schattenId);
   const rostersByTeamId = new Map<string, RosterEntry[]>();
   for (const rosterEntry of gameState.rosters) {
     const roster = rostersByTeamId.get(rosterEntry.teamId);
@@ -1257,6 +1262,32 @@ function buildLocalTransfermarktBuyPreviewFromContext(
    * Verhandlungsvorschau ueberhaupt gebaut war. Ein abgelehntes Angebot konnte damit gar nicht
    * blocken: die Antwort trug `verdict: "reject_lowball"` und `canBuy: true` nebeneinander.
    */
+  // HANDGELD (H1, Stempel `handgeldRegel`): einmalig bei Unterschrift, sofort aus der Kasse, nie ueber die freie Kasse hinaus und durch die
+  // Vorstands-Freigabe wie die Ablöse. Draft-Festkonditionen sind ausgenommen.
+  const handgeld = !festkonditionen && player ? handgeldFuerKauf(gameState, player, { jahresgehalt: contractSalary ?? salary, laufzeit: contractLength }) : null;
+  const handgeldBetrag = handgeld?.betrag ?? 0;
+  const handgeldBlocker: string[] = [];
+  if (team && handgeldBetrag > 0 && purchasePrice != null) {
+    const frei = resolveControlAwareBuyAffordabilityCash({
+      gameState,
+      teamId: params.teamId,
+      teamCash: team.cash,
+      rosterBefore,
+      playerMin: teamIdentity?.playerMin ?? null,
+      seasonId: gameState.season.id,
+      transferSource: params.transferSource,
+    });
+    if (frei >= purchasePrice && frei < purchasePrice + handgeldBetrag) handgeldBlocker.push("insufficient_cash_handgeld");
+    const vorstand = pruefeKaufGegenVorstandFreigabe(gameState, params.teamId, {
+      fee: purchasePrice + handgeldBetrag,
+      salary: contractSalary ?? salary ?? 0,
+      rosterBefore,
+      playerMin: teamIdentity?.playerMin ?? null,
+    });
+    if (!vorstand.ok && vorstand.reason && !blockingReasons.includes(vorstand.reason)) handgeldBlocker.push(vorstand.reason);
+  }
+  // Die Handgeld-Blocker kommen in die Liste, bevor sie mit dem Verdikt zusammengefuehrt wird (die Zeile darunter ist durch `tests/verdikt-riegel.test.ts` festgeschrieben).
+  for (const blocker of handgeldBlocker) if (!blockingReasons.includes(blocker)) blockingReasons.push(blocker);
   const blockingReasonsMitVerdikt = festkonditionen ? [...blockingReasons] : [...blockingReasons, ...verdiktBlocker(negotiationPreview.verdict), ...klauselBlocker];
   const canBuy = blockingReasonsMitVerdikt.length === 0;
 
@@ -1280,7 +1311,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
         }
       : null,
     cashBefore,
-    cashAfter: canBuy && cashBefore != null && purchasePrice != null ? cashBefore - purchasePrice : cashBefore,
+    cashAfter: canBuy && cashBefore != null && purchasePrice != null ? cashBefore - purchasePrice - handgeldBetrag : cashBefore,
     salaryBefore,
     salaryAfter: canBuy && salaryBefore != null && contractSalary != null ? salaryBefore + contractSalary : salaryBefore,
     marketValueBefore,
@@ -1307,6 +1338,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
     verhandlungsInfo:
       player && team && isHumanInitiatedTransferSource(params.transferSource) ? baueVerhandlungsInfo({ gameState, viewerTeamId: params.teamId, player }) : null,
     laufzeitForderung: negotiationPreview.laufzeitForderung ?? null,
+    handgeld,
     forderungAufschlaege: negotiationPreview.forderungAufschlaege ?? null,
     klausel: klauselVorschau,
     offerRatio: negotiationPreview.offerRatio,
@@ -2915,14 +2947,29 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
   ) {
     blockingReasons.push("insufficient_cash");
   }
+  // HANDGELD (H1): auch der KI-Schnellkauf zahlt es (Mensch und KI gleich); Draft-Festkonditionen sind ausgenommen.
+  const handgeldFast = player && salary != null && params.draftFestkonditionen !== true ? handgeldFuerKauf(gameState, player, { jahresgehalt: salary, laufzeit: contractLength }) : null;
+  const handgeldBetragFast = handgeldFast?.betrag ?? 0;
   if (team && purchasePrice != null && salary != null) {
     const vorstand = pruefeKaufGegenVorstandFreigabe(gameState, params.teamId, {
-      fee: purchasePrice,
+      fee: purchasePrice + handgeldBetragFast,
       salary,
       rosterBefore: rosterEntries.length,
       playerMin: teamIdentity?.playerMin ?? null,
     });
     if (!vorstand.ok && vorstand.reason) blockingReasons.push(vorstand.reason);
+  }
+  if (team && purchasePrice != null && handgeldBetragFast > 0) {
+    const frei = resolveControlAwareBuyAffordabilityCash({
+      gameState,
+      teamId: params.teamId,
+      teamCash: team.cash,
+      rosterBefore: rosterEntries.length,
+      playerMin: teamIdentity?.playerMin ?? null,
+      seasonId: gameState.season.id,
+      transferSource: params.transferSource,
+    });
+    if (frei >= purchasePrice && frei < purchasePrice + handgeldBetragFast) blockingReasons.push("insufficient_cash_handgeld");
   }
   if (purchasePriceOverride != null) {
     warnings.push(params.purchasePriceOverrideReason ?? "purchase_price_override_in_effect");
@@ -2963,7 +3010,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
         }
       : null,
     cashBefore: team?.cash ?? null,
-    cashAfter: canBuy && team && purchasePrice != null ? team.cash - purchasePrice : team?.cash ?? null,
+    cashAfter: canBuy && team && purchasePrice != null ? team.cash - purchasePrice - handgeldBetragFast : team?.cash ?? null,
     salaryBefore,
     salaryAfter: canBuy && salary != null ? salaryBefore + salary : salaryBefore,
     marketValueBefore,
@@ -2982,6 +3029,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
     demandMultiplier: 1,
     offeredSalary,
     offerRatio: 1,
+    handgeld: handgeldFast,
     yearlySalarySchedule,
     totalSalary: yearlySalarySchedule.reduce((sum, row) => sum + row.salary, 0),
     roundingAdjustment: 0,
@@ -3025,7 +3073,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
       entry.teamId === params.teamId
         ? {
             ...entry,
-            cash: roundValue(entry.cash - purchasePrice, 2),
+            cash: roundValue(entry.cash - purchasePrice - handgeldBetragFast, 2),
           }
         : entry,
     ),
@@ -3046,6 +3094,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
         // `yearlySalarySchedule`.
         negotiatedAnnualSalary: salary,
         ...(klauselFast != null ? { marketingKlausel: klauselFast } : {}),
+        ...(handgeldBuchung(handgeldFast) ? { handgeld: handgeldBuchung(handgeldFast) } : {}),
         purchasePrice,
         currentValue: marketValueReference,
         promisedRole,
@@ -3069,6 +3118,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
         toTeamId: params.teamId,
         fee: purchasePrice,
         salary,
+        ...(handgeldBetragFast > 0 ? { handgeld: handgeldBetragFast } : {}),
         marketValue: marketValueReference ?? purchasePrice,
         remainingContractLength: contractLength,
         happenedAt: new Date().toISOString(),
@@ -3077,7 +3127,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
     ],
   };
   const nextState = applyDefaultTrainingFieldsToRosteredPlayers(
-    applyTransferBudgetSpend(nextStateBase, params.teamId, purchasePrice),
+    applyTransferBudgetSpend(nextStateBase, params.teamId, purchasePrice + handgeldBetragFast),
   );
 
   runContext.save = {
@@ -3139,13 +3189,16 @@ export function executeLocalTransfermarktBuy(params: TransfermarktBuyParams): Tr
     }
   }
   const marketValueReference = context.marketValueReference ?? preview.currentValue ?? preview.purchasePrice;
+  // HANDGELD (H1): sofort aus der Kasse, zusaetzlich zur Ablöse; steht im Kadereintrag (Apron-Basis) und in der Transferhistorie (GuV).
+  const handgeldBuchungSlow = handgeldBuchung(preview.handgeld ?? null);
+  const handgeldBetragSlow = handgeldBuchungSlow?.betrag ?? 0;
   const nextStateBase: GameState = {
     ...save.gameState,
     teams: save.gameState.teams.map((team) =>
       team.teamId === params.teamId
         ? {
             ...team,
-            cash: team.cash - preview.purchasePrice!,
+            cash: team.cash - preview.purchasePrice! - handgeldBetragSlow,
           }
         : team,
     ),
@@ -3166,6 +3219,7 @@ export function executeLocalTransfermarktBuy(params: TransfermarktBuyParams): Tr
         // `executeLocalTransfermarktBuy`-Aufrufer). Das VERHANDELTE Gehalt ist `offeredSalary` —
         // faellt es weg, ist es das Formel-Gehalt, weil dann nicht verhandelt wurde.
         negotiatedAnnualSalary: preview.gehaltMitKlausel ?? preview.offeredSalary ?? preview.salary,
+        ...(handgeldBuchungSlow ? { handgeld: handgeldBuchungSlow } : {}),
         purchasePrice: preview.purchasePrice,
         currentValue: marketValueReference,
         promisedRole: preview.promisedRole ?? null,
@@ -3189,6 +3243,7 @@ export function executeLocalTransfermarktBuy(params: TransfermarktBuyParams): Tr
         toTeamId: params.teamId,
         fee: preview.purchasePrice,
         salary: preview.gehaltMitKlausel ?? preview.offeredSalary ?? preview.salary,
+        ...(handgeldBetragSlow > 0 ? { handgeld: handgeldBetragSlow } : {}),
         marketValue: marketValueReference,
         remainingContractLength: preview.contractLength,
         happenedAt: new Date().toISOString(),
@@ -3224,7 +3279,7 @@ export function executeLocalTransfermarktBuy(params: TransfermarktBuyParams): Tr
   const nextState = friereKaufErwartungEin(
     applyDefaultTrainingFieldsToRosteredPlayers(
       entferneEntwurfNachUnterschrift(
-        applyTransferBudgetSpend(nextStateBase, params.teamId, preview.purchasePrice!),
+        applyTransferBudgetSpend(nextStateBase, params.teamId, preview.purchasePrice! + handgeldBetragSlow),
         { teamId: params.teamId, playerId: params.playerId },
       ),
     ),

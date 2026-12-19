@@ -18,6 +18,7 @@ import { bewerteKiPick, freieSpieler, type LigaDraftPickGrund } from "@/lib/draf
 import { darfAuslassen, kaderStaerkeFuerReihenfolge, naechsteZuege, wartetAufStartWahl, werIstDran } from "@/lib/draft/liga-draft-modell";
 import { nichtsLeistbar, pflichtReserve } from "@/lib/draft/liga-draft-dienst";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
+import { baueDraftBudgetAnsicht, type LigaDraftBudgetAnsicht } from "@/lib/draft/liga-draft-budget";
 import { NULA_PLAYER_ID, NULA_TEAM_ID } from "@/lib/foundation/ensure-nula-on-project-suicide";
 
 export type LigaDraftSpielerKarte = {
@@ -176,6 +177,13 @@ export type LigaDraftAnsicht = {
     freigabeAbloese: number;
     /** Freies Jahresgehalt laut Vorstands-Freigabe (Infinity-frei: ohne Deckel = null). */
     freigabeGehalt: number | null;
+    /**
+     * Die zwei Toepfe des Vorstands und der Regler „Transfer ↔ Gehalt“ (Chris 19.12.): dieselben Zahlen wie die Finanzseite
+     * (`berechneVorstandBudgetStand`), geschrieben ueber `POST /api/finance/vorstand` (Aktion `umschichten`). `null`: kein Deckel
+     * (Saison 1 ohne Stempel `toepfeS1`) — dann gibt es nichts zu verschieben. Anders als `freigabeGehalt` zeigt es den Topf auch unter
+     * dem Pflichtkader (dort sperrt der Vorstand nie, die Toepfe gibt es trotzdem).
+     */
+    budget: LigaDraftBudgetAnsicht | null;
     /** Gehaltstopf des Vorstands (19.12., Chris: „wie viel Gehalt noch frei ist“): Jahresgehalt gesamt, schon vergeben, frei. Auch in Saison 1 gerechnet (dort sperrt er nicht). */
     gehaltTopf: { gesamt: number; ausgegeben: number; frei: number; gedeckelt: boolean };
     /** Reserve fuer die noch fehlenden Pflichtplaetze (billigste freie Spieler) nach einem Pick. */
@@ -387,6 +395,7 @@ export function baueLigaDraftAnsicht(input: {
       pflichtReserve: Math.round(reserve * 100) / 100,
       freigabeAbloese: Math.round(Math.max(0, Math.min(kasse, vorstandAbloese)) * 100) / 100,
       freigabeGehalt: Number.isFinite(vorstandGehalt) ? Math.round(Math.max(0, vorstandGehalt) * 100) / 100 : null,
+      budget: rahmen.gedeckelt ? baueDraftBudgetAnsicht(rahmen.stand) : null,
       gehaltTopf: {
         gesamt: Math.round(rahmen.stand.gehalt.gesamt * 100) / 100,
         ausgegeben: Math.round(rahmen.stand.gehalt.ausgegeben * 100) / 100,
