@@ -2,10 +2,11 @@
 
 Quelle: Konzept `transferwelt/gehalt-rework/gehalt-rework-19-12.md` (PR #2594). Anlass (Chris 19.12.): Gehaltskurve, Aufschläge und Handgeld drehen nur am Marktwert. Junge Aufsteiger mit Billigvertrag sollen unzufrieden werden und nachverhandeln, Altstars mit sinkenden Werten Abstriche machen (nur begründet, höchstens 20 % zusammen), teure schwache Altstars nicht ewig am Markt hängen. Nicht jede Forderung ist bekannt (Scheibe N1, noch nicht gebaut).
 
-## Stand: nur Rechnung, das Spiel ändert sich nicht
+## Stand: nur Rechnung und Anzeige, die Spielregeln ändern sich nicht
 
 - Stempel `seasonState.gehaltsModell` (`alt` | `lage`), Abfrage nur `gehaltsModellFuer(gameState)` bzw. `gehaltsModellAktivFuer` (`lib/resolve/gehalts-modell.ts`). Server-Schalter `OLY_GEHALTSMODELL`: leer oder `alt` = heute (**Standard**), `lage` = neu, `alt-sofort` = Notbremse. Wirkt nur unter `OLY_VERHANDLUNG=neu`. Neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten gewerteten Spieltag.
-- **Kein Spielcode liest die Rechenstellen.** Kauf, Verlängerung, Moral und Anzeige bleiben bei G3. Gelesen wird nur von `scripts/gehalts-lage-tabelle.ts` und den Tests.
+- **Kein Spielcode außer der Anzeige liest die Rechenstellen.** Kauf, Verlängerung und Moral bleiben bei G3. Gelesen wird von der Anzeige G2 (unten), `scripts/gehalts-lage-tabelle.ts` und den Tests.
+- **Server-Standard seit 19.12. (Chris: „Wirtschaft an“):** `docker-compose.yml` setzt `OLY_GEHALTSMODELL` leer = `lage`; Rückweg `OLY_GEHALTSMODELL=alt`, Notbremse `alt-sofort`. Sichtbar wird die Anzeige nur zusammen mit dem Oberschalter `OLY_VERHANDLUNG=neu` (der steht weiter auf alt).
 - Keine Wertungsänderung (Arena und Fingerabdruck unberührt, keine Messläufe).
 
 ## Rechenstellen
@@ -26,6 +27,10 @@ Quelle: Konzept `transferwelt/gehalt-rework/gehalt-rework-19-12.md` (PR #2594). 
 
 `npx tsx scripts/gehalts-lage-tabelle.ts --abbild /tmp/abbild.sqlite [--team <id>] [--leistung aus] [--md]` (Abbild-Kopie, nur lesen). Zeigt Leiter, Liga-Überblick (Summe, Lücken-Stufen, Teams über den Apron-Linien), den Kader des menschlichen Teams mit Forderung an das eigene, ein Spitzen- und ein kleines Team samt Untergrenze (nach 3 / nach 7 Runden) und zuletzt die Waage: Ø Forderung ÷ Marktgehalt an die 10 stärksten gegen die 10 schwächsten Teams (Abbild vom 19.12.: alle +0,6 %, Stars +0,7 %, „will spielen“ +3,1 %, übrige −0,5 %, Ziel ungefähr gleich, große Teams für Stars eher leicht teurer). Ergebnis vom 19.12. (Spielstand „CF new“, Saison 1, 3 gewertete Spieltage): `/mnt/project-files/transferwelt/gehalt-rework/gehalts-lage-tabelle-19-12.md`.
 
+## G2: Anzeige für eigene Spieler (19.12.)
+
+Spielerprofil, Reiter Vertrag, Tafel „Gehalt“, Block „Gehalt aus der Lage“ (`app/foundation/spielerprofil/GehaltAusLage.tsx`, Modell `gehaltsLage` in `use-spielerprofil-modell.ts`): Marktgehalt, Forderung an das eigene Team, je Grund eine Zeile mit Vorzeichen (teurer rot, billiger grün; Zeilen unter 0,05 % bleiben weg) und die Gehaltslücke als Kästchen in Stufenfarbe (gut bezahlt grün gefüllt, zufrieden ohne Farbe, unterbezahlt orange Rahmen, nachverhandeln orange gefüllt, dringend rot gefüllt; Farbkonzept). Rechnung und Gründe stehen nur im Hover (`title`). Nur eigene Spieler des aktiven Teams (`activeManagerTeamId`); fremde zeigen nichts, bis N1 (Zahl oder Spanne) steht. Ohne Stempel `lage` bzw. Oberschalter bleibt der Block unsichtbar. Test `tests/gehalt-aus-lage-anzeige.test.tsx`, Bilder `/mnt/project-files/abnahme/gehalt-lage-g2-19-12/`.
+
 ## Offen (nächste Scheiben, Konzept Abschnitt 10)
 
-G2 Anzeige für eigene Spieler, N1/N2 Bekanntheit und Anfrage, G3 scharf bei Kauf und Verlängerung (alle Gehalts-Aufrufer auf die eine Funktion, L1/L2/V4-Talent stumm), G4 Standzeit, G5 Lücke als Moral, G6 Nachverhandlung, G7 KI, G8 Alter, G9 Gegenprobe (nur nach Chris' Ja). Die Leiter wird erst in G3 zum Saisonbeginn eingefroren; bis dahin rechnet `gehaltsLeiterFuer` frisch.
+N1/N2 Bekanntheit und Anfrage, G3 scharf bei Kauf und Verlängerung (alle Gehalts-Aufrufer auf die eine Funktion, L1/L2/V4-Talent stumm), G4 Standzeit, G5 Lücke als Moral, G6 Nachverhandlung, G7 KI, G8 Alter, G9 Gegenprobe (nur nach Chris' Ja). Die Leiter wird erst in G3 zum Saisonbeginn eingefroren; bis dahin rechnet `gehaltsLeiterFuer` frisch.
