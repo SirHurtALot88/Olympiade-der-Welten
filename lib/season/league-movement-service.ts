@@ -26,7 +26,9 @@
  * NUR BATTLE-MODE: `isLeagueSplitActive(gameState)` muss `true` sein (`leagueByTeamId` gesetzt und
  * nicht leer) — jeder Manager-Mode-/Legacy-Save liefert `applicable: false` und bleibt unangetastet.
  */
-import type { GameState, LeagueMovementLogRecord, Team } from "@/lib/data/olyDataTypes";
+import type { GameState, LeagueMovementLogRecord, LeagueMovementPlayoffRecord, Team } from "@/lib/data/olyDataTypes";
+import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
+import { PLAYOFF_FEST, PLAYOFF_MIN_LIGA, berechnePlayoffDuelle, playoffFuerProtokoll, type PlayoffDuell } from "@/lib/season/aufstieg-playoff";
 import { randomUUID } from "@/lib/utils/random-id";
 import { RELEGATION_COUNT, getLeagueTeamIds, isLeagueSplitActive, ligaGroesseFuerTeamAnzahl, teamAnzahlFuer, type LeagueTier } from "@/lib/season/league-split";
 import { resolveProjectedRankWithTiePolicy, type StandingsTieBreakItem } from "@/lib/standings/standings-tiebreaker-policy";
@@ -50,6 +52,8 @@ export type LeagueMovementResult = {
   /** Liga 1 → Liga 2, sortiert nach `finalRank` aufsteigend. */
   relegated: LeagueMovementTeamChange[];
   warnings: string[];
+  /** Regel `aufstiegPlayoff` = "neu": die zwei Duelle samt Ergebnis (in `promoted`/`relegated` stehen schon die Sieger bzw. Verlierer). Sonst leer. */
+  playoff?: PlayoffDuell[];
 };
 
 type RankedTeam = { teamId: string; teamName: string; rank: number };
@@ -110,11 +114,28 @@ export function computeLeagueMovement(gameState: GameState): LeagueMovementResul
 
   // Geklemmt auf die tatsächliche Ligagröße — eine (im Spiel heute nicht vorgesehene) verkleinerte
   // Liga bekäme sonst mehr Auf-/Absteiger als sie Plätze hat.
-  const promotionSlots = Math.min(RELEGATION_COUNT, liga2.length);
-  const relegationSlots = Math.min(RELEGATION_COUNT, liga1.length);
-
-  const promotedTeams = liga2.slice(0, promotionSlots);
-  const relegatedTeams = liga1.slice(liga1.length - relegationSlots);
+  // AUFSTIEG_PLAYOFF "neu" (19.12.): 2 feste Auf-/Absteiger plus zwei Playoff-Duelle; sonst der bisherige Tausch von je 3 Teams.
+  const mitPlayoff =
+    aufstiegPlayoffFuer(gameState) === "neu" && liga1.length >= PLAYOFF_MIN_LIGA && liga2.length >= PLAYOFF_MIN_LIGA;
+  let playoff: PlayoffDuell[] = [];
+  let promotedTeams: RankedTeam[];
+  let relegatedTeams: RankedTeam[];
+  if (mitPlayoff) {
+    playoff = berechnePlayoffDuelle(
+      gameState,
+      liga1.map((t) => ({ teamId: t.teamId, teamName: t.teamName, rank: t.rank })),
+      liga2.map((t) => ({ teamId: t.teamId, teamName: t.teamName, rank: t.rank })),
+    );
+    const aufSieger = new Set(playoff.filter((d) => d.siegerTeamId === d.liga2.teamId).map((d) => d.liga2.teamId));
+    const abVerlierer = new Set(playoff.filter((d) => d.siegerTeamId === d.liga2.teamId).map((d) => d.liga1.teamId));
+    promotedTeams = liga2.filter((t, i) => i < PLAYOFF_FEST || aufSieger.has(t.teamId));
+    relegatedTeams = liga1.filter((t, i) => i >= liga1.length - PLAYOFF_FEST || abVerlierer.has(t.teamId));
+  } else {
+    const promotionSlots = Math.min(RELEGATION_COUNT, liga2.length);
+    const relegationSlots = Math.min(RELEGATION_COUNT, liga1.length);
+    promotedTeams = liga2.slice(0, promotionSlots);
+    relegatedTeams = liga1.slice(liga1.length - relegationSlots);
+  }
 
   const promoted: LeagueMovementTeamChange[] = promotedTeams.map((team) => ({
     teamId: team.teamId,
@@ -135,7 +156,7 @@ export function computeLeagueMovement(gameState: GameState): LeagueMovementResul
   for (const team of promoted) leagueByTeamId[team.teamId] = "liga1";
   for (const team of relegated) leagueByTeamId[team.teamId] = "liga2";
 
-  return { applicable: true, leagueByTeamId, promoted, relegated, warnings };
+  return { applicable: true, leagueByTeamId, promoted, relegated, warnings, ...(mitPlayoff ? { playoff } : {}) };
 }
 
 /**
@@ -226,6 +247,7 @@ export function applyLeagueMovementOnce(
     createdAt: input.createdAt ?? new Date().toISOString(),
     promotedTeamIds: result.promoted.map((team) => team.teamId),
     relegatedTeamIds: result.relegated.map((team) => team.teamId),
+    ...(result.playoff && result.playoff.length > 0 ? { playoff: playoffFuerProtokoll(result.playoff) satisfies LeagueMovementPlayoffRecord[] } : {}),
   };
   return {
     gameState: {
