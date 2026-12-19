@@ -1016,6 +1016,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zfWindschatten:()=>zfRfWindschattenStand(),   // R5: Lesesonde, wer gerade im Windschatten laeuft (Vordermann, Abstand in m, Feld ja/nein, Verbrauchsfaktor), schreibt nichts
     streckenAbschnitte:(an)=>{ const vorher=ZF_AB_QA; ZF_AB_QA=an==null?null:!!an; return vorher; },   // S1: Messhebel (null = Umschlag-Feld, true/false erzwingt); wirkt beim naechsten Bau und nur in einer Rundfahrt
     zeitfahrenRundfahrtStrecke:(t)=>{ const vorher=ZF_RF_STRECKE_QA; ZF_RF_STRECKE_QA=t&&typeof t==='object'?t:null; return vorher; },   // R3: Messhebel Faktor/Startabstand je Etappenart, null = Tabelle
+    zfProfil:(m)=>zfProfilSetzen(m),   // HUD-Runde 1 (18.12.): Hoehenprofil unten "klein" oder "zu" (HUD-Knopf), ohne Argument nur lesen; nur Anzeige
     zeitfahrenRundfahrtWeiter:()=>zfRfTafelWeiter(),   // R2: die Etappentafel wegklicken (HUD-Knopf), gibt zurueck, ob eine Tafel stand
     // BAHN-KONTAKT (H4b): Messhebel bahnKontakt("neu"|"alt"|null) (vor dem Umschlag), Stand des zuletzt gebauten Rennens mit Zaehlern und Ereignisliste.
     bahnKontakt:(r)=>{ const vorher=ZF_KO_EXPLIZIT; ZF_KO_EXPLIZIT=(r==='neu'||r==='alt'||r==='qaabprall'||/^qa\d*$/.test(String(r)))?r:null; return vorher; },

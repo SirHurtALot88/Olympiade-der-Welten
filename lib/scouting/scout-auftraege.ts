@@ -40,6 +40,7 @@ import type {
 } from "@/lib/data/olyDataTypes";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { scoutAuftragRegelFuer } from "@/lib/resolve/scout-auftrag-regel";
+import { scoutTempoFuer } from "@/lib/resolve/scout-tempo";
 import { istScoutRolle, spielerHatScoutRolle } from "@/lib/scouting/scout-rollen";
 import {
   SCOUT_FUNDE_MAX,
@@ -47,6 +48,7 @@ import {
   SCOUT_KNAPP_ABSTAND,
   SCOUT_KNAPP_MAX,
   SCOUT_KURZBERICHT_MAX,
+  SCOUT_KURZBERICHT_MAX_NEU,
   SCOUT_SICHTUNG_SICHERHEIT,
   SCOUT_STAERKEN_MAX,
   SCOUT_STAERKE_SCHWELLE,
@@ -69,6 +71,12 @@ const ATTRIBUTE: readonly ScoutAttributName[] = [
 export function scoutAuftraegeAktivFuer(gameState: GameState, matchdayId?: string | null): boolean {
   if (!gameState.seasonState?.scoutAuftragRegel) return false;
   return scoutAuftragRegelFuer(gameState, matchdayId) === "neu";
+}
+
+/** Das neue Tempo gilt nur mit dem Stempel `scoutTempo` im Spielstand UND „neu“ für den Spieltag (Rückweg `OLY_SCOUT_TEMPO=alt`). */
+export function scoutTempoNeuFuer(gameState: GameState, matchdayId?: string | null): boolean {
+  if (!gameState.seasonState?.scoutTempo) return false;
+  return scoutTempoFuer(gameState, matchdayId) === "neu";
 }
 
 export function leererScoutAuftragStand(): ScoutAuftragTeamStand {
@@ -515,7 +523,7 @@ function kuerzeKurzberichte(gameState: GameState, records: PlayerScoutIntelRecor
         const jung = ((b.sichtJahr ?? 0) * 1000 + (b.sichtSpieltag ?? 0)) - ((a.sichtJahr ?? 0) * 1000 + (a.sichtSpieltag ?? 0));
         return jung !== 0 ? jung : a.playerId < b.playerId ? -1 : 1;
       })
-      .slice(0, SCOUT_KURZBERICHT_MAX)
+      .slice(0, scoutTempoNeuFuer(gameState) ? SCOUT_KURZBERICHT_MAX_NEU : SCOUT_KURZBERICHT_MAX)
       .map((r) => r.playerId),
   );
   return angepasst.filter((r) => r.source !== "auftrag" || inListe.has(r.playerId) || behalten.has(r.playerId));
@@ -544,15 +552,16 @@ export function fuehreScoutAuftraegeAus(gameState: GameState, optionen: ScoutAuf
   const nebelAus = isScoutingNebelAus(gameState);
   const spielerNach = new Map<string, Player>(gameState.players.map((p) => [p.id, p] as const));
   let next = gameState;
-  for (const teamId of teamIds) next = laufeTeam(next, teamId, schluessel, jetzt, nebelAus, spielerNach);
+  const tempoNeu = scoutTempoNeuFuer(gameState, optionen.matchdayId);
+  for (const teamId of teamIds) next = laufeTeam(next, teamId, schluessel, jetzt, nebelAus, spielerNach, tempoNeu);
   return next;
 }
 
-function laufeTeam(gameState: GameState, teamId: string, schluessel: string, jetzt: string, nebelAus: boolean, spielerNach: ReadonlyMap<string, Player>): GameState {
+function laufeTeam(gameState: GameState, teamId: string, schluessel: string, jetzt: string, nebelAus: boolean, spielerNach: ReadonlyMap<string, Player>, tempoNeu: boolean): GameState {
   const stand = scoutAuftragStand(gameState, teamId);
   const saisonId = gameState.season.id;
   const buero = getScoutingOfficeLevel(gameState, teamId);
-  const stufe = scoutAuftragStufe(buero);
+  const stufe = scoutAuftragStufe(buero, tempoNeu);
 
   // Neue Saison (Chris, 14.12.): kein Neustart. Das Wissen bleibt und verblasst nur langsam, Funde und „Passt nicht“ bleiben; wer ganz vergessen
   // ist, wird unten wieder aus `gesichtet` genommen und kann neu gesichtet werden.

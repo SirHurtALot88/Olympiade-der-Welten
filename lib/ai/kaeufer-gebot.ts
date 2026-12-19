@@ -1,0 +1,245 @@
+/**
+ * KÄUFER-BEWERTUNG DER KI-TEAMS (Scheibe KB1a, 19.12.): jedes KI-Team bietet für Spieler fremder Teams seinen eigenen Preis.
+ * Konzept `/mnt/project-files/transferwelt/gesamtkonzept.md` Abschnitt 8c, Regel `docs/regeln/kaeufer-gebot.md`, Stempel `lib/resolve/kaeufer-gebot.ts`.
+ *
+ * Der Richtpreis (`abloeseFuer`, P1a) sagt nur, ab wann der Verkäufer zuhört. Das GEBOT ist die Sicht des Käufers:
+ *   ZB    = Preis, bei dem `buyUtility` gerade so groß ist wie `stopUtility` (dieselbe Funktion wie beim heutigen KI-Kauf und bei der Merkliste),
+ *   Gebot = Richtpreis + Eifer × Wissensgrad × (ZB − Richtpreis), Eifer 0,35 allein und 0,80 im Wettstreit (Kern: `kaeufer-gebot-kern.ts`).
+ * Deckel: nach Marktwert-Stufe (2,5 / 1,8 / 1,5 × MW), nie über dem freien Kaufbudget (Kasse − Rücklage, Vorstands-Topf, minus schon
+ * gebotenes Geld), höchstens 2 Gebote je Team und Abschluss. NEBEL: die Kandidaten kommen aus `buildOrganicDraftFrame` mit dem
+ * Wissensstand des Teams (`ki-nebel.ts`), kein Sonderwissen; der Wissensgrad (0,4 + 0,12 × Wissensstufe) begrenzt zusätzlich den Aufschlag über dem Richtpreis.
+ *
+ * WANN: im Fenster-/Spieltagsabschluss (Mitte-Fenster, Saisonende), nie beim Klick. WIRKUNG: nur der Stand `seasonState.kiGebote`;
+ * gebucht wird noch nichts (der Angebotsablauf V1 und der Bieterwettstreit V3 lesen die Gebote später). Ohne den Stempel (Standard alt)
+ * oder ohne `OLY_VERHANDLUNG=neu` kauft die KI wie heute, der Stand bleibt leer.
+ */
+import { buildOrganicDraftFrame } from "@/lib/ai/organic-squad/draft-adapter";
+import { buildStepTeamState, createOrganicPlanStepState } from "@/lib/ai/organic-squad/draft-builder";
+import { SOLIDE_THRESHOLD, type OrganicPlayerView } from "@/lib/ai/organic-squad/types";
+import { buyUtility, stopUtility } from "@/lib/ai/organic-squad/utility";
+import { istKiTeam } from "@/lib/ai/ki-merkliste";
+import { baueKiSichtKontext, kiWissensStufe } from "@/lib/ai/ki-nebel";
+import {
+  KB_MAX_GEBOTE_JE_TEAM,
+  KB_MAX_ZIELE_PRUEFEN,
+  KbBudget,
+  kbDeckelFaktor,
+  kbGebot,
+  kbWissensgrad,
+  kbWettstreit,
+  kbZahlungsbereitschaft,
+  KB_EIFER_ALLEIN,
+  type KbBieter,
+} from "@/lib/ai/kaeufer-gebot-kern";
+import type { GameState, KiGebot, Player, RosterEntry } from "@/lib/data/olyDataTypes";
+import { abloeseFuerMitStufe } from "@/lib/market/abloese-modell";
+import { kaeuferGebotFuer } from "@/lib/resolve/kaeufer-gebot";
+import { verhandlungNeuFuer } from "@/lib/resolve/verhandlung-regel";
+
+/** Gilt die Käufer-Bewertung für diesen Spieltag? Oberschalter `verhandlungNeuFuer` UND eigener Stempel müssen „neu“ sein. */
+export function kaeuferGebotAktiv(gameState: GameState, matchdayId?: string | null): boolean {
+  return verhandlungNeuFuer(gameState, matchdayId) && kaeuferGebotFuer(gameState, matchdayId) === "neu";
+}
+
+type Ziel = {
+  playerId: string;
+  besitzerTeamId: string;
+  marktwert: number;
+  richtpreis: number;
+  stufe: number | null;
+  vorsprung: number;
+  deckelPreis: number;
+  view: OrganicPlayerView;
+  disziplinId: string | null;
+};
+
+type TeamRechnung = {
+  teamId: string;
+  zustand: ReturnType<typeof buildStepTeamState>;
+  stopp: number;
+  budget: KbBudget;
+  ziele: Ziel[];
+  wissen: (playerId: string) => number;
+};
+
+export type KaeuferGeboteErgebnis = {
+  gebote: KiGebot[];
+  /** Gebote, die im Wettstreit unterlegen waren (keine Ersatzrunde in KB1a). */
+  verloren: number;
+  /** Je Team: wie viele Ziele die Rechnung geprüft hat (Messung). */
+  geprueft: number;
+};
+
+function besteDisziplin(zustand: TeamRechnung["zustand"], view: OrganicPlayerView): string | null {
+  let beste: string | null = null;
+  let bester = 0;
+  for (const need of zustand.disciplineNeeds) {
+    const wert = view.disciplineRatings[need.disciplineId] ?? 0;
+    if (wert <= SOLIDE_THRESHOLD) continue;
+    const punkte = need.needWeight * wert;
+    if (punkte > bester) {
+      bester = punkte;
+      beste = need.disciplineId;
+    }
+  }
+  return beste;
+}
+
+/** Bereitet ein KI-Team vor: Nutzen-Zustand, Kaufbudget, geordnete Ziele (nach Vorsprung). Rein, schreibt nichts. */
+function bereiteTeamVor(gameState: GameState, teamId: string, fremde: ReadonlyArray<{ spieler: Player; eintrag: RosterEntry }>, saveId: string | null): TeamRechnung | null {
+  const team = gameState.teams.find((eintrag) => eintrag.teamId === teamId);
+  if (!team) return null;
+  const eigene = new Set(gameState.rosters.filter((eintrag) => eintrag.teamId === teamId).map((eintrag) => eintrag.playerId));
+  const startkader = gameState.players.filter((spieler) => eigene.has(spieler.id));
+  const kandidaten = fremde.filter((zeile) => zeile.eintrag.teamId !== teamId).map((zeile) => zeile.spieler);
+  if (kandidaten.length === 0) return null;
+  const identity = gameState.teamIdentities.find((eintrag) => eintrag.teamId === teamId);
+  const frame = buildOrganicDraftFrame({ gameState, team, identity, startingSquad: startkader, candidates: kandidaten, draftSeed: null });
+  const plan = frame.planInput;
+  const zustand = buildStepTeamState(plan, createOrganicPlanStepState(plan));
+  const stopp = stopUtility(zustand);
+  // KAUFBUDGET aus der Bilanz: Kasse über der Rücklage, begrenzt vom freien Investitionstopf des Vorstands (Konzept 8c, Deckel 1 und 2).
+  const kasse = Math.max(0, plan.economy.cash - (plan.economy.cashBuffer ?? 0));
+  const frei = plan.economy.feeCap != null ? Math.min(kasse, plan.economy.feeCap) : kasse;
+  const budget = new KbBudget(frei);
+  const gehaltFrei = plan.economy.salaryCap;
+  const rosterMin = plan.economy.rosterMin ?? 0;
+  const eintragJeSpieler = new Map(fremde.map((zeile) => [zeile.spieler.id, zeile] as const));
+  const sichtKontext = baueKiSichtKontext(gameState, teamId);
+  const ziele: Ziel[] = [];
+  const kaderGroesse = new Map<string, number>();
+  for (const eintrag of gameState.rosters) kaderGroesse.set(eintrag.teamId, (kaderGroesse.get(eintrag.teamId) ?? 0) + 1);
+  for (const view of plan.candidates) {
+    const zeile = eintragJeSpieler.get(view.playerId);
+    if (!zeile) continue;
+    // Verkäufer unter dem Mindestkader gibt keinen Spieler her (Konzept 8c, „nicht zu haben“; die Feinheiten kommen mit KB1b).
+    if ((kaderGroesse.get(zeile.eintrag.teamId) ?? 0) <= rosterMin) continue;
+    if (gehaltFrei != null && view.salary > gehaltFrei) continue;
+    // Billige Vorprüfung: schon beim kleinstmöglichen Richtpreis (0,1 × MW) verliert „kaufen“ gegen „nichts tun“? Dann weiter.
+    if (!(buyUtility({ ...view, preisAbloese: 0.1 * view.marketValue }, zustand) > stopp)) continue;
+    const richtpreisErgebnis = abloeseFuerMitStufe(gameState, zeile.spieler, zeile.eintrag, { ohneStempel: true, saveId });
+    if (!richtpreisErgebnis || richtpreisErgebnis.ergebnis.abloesefrei) continue;
+    const richtpreis = richtpreisErgebnis.ergebnis.richtpreis;
+    if (!(richtpreis > 0) || richtpreis > budget.frei) continue;
+    const vorsprung = buyUtility({ ...view, preisAbloese: richtpreis }, zustand) - stopp;
+    if (!(vorsprung > 0)) continue;
+    const stufe = richtpreisErgebnis.stufe;
+    ziele.push({
+      playerId: view.playerId,
+      besitzerTeamId: zeile.eintrag.teamId,
+      marktwert: richtpreisErgebnis.ergebnis.marktwert,
+      richtpreis,
+      stufe,
+      vorsprung,
+      deckelPreis: richtpreisErgebnis.ergebnis.marktwert * kbDeckelFaktor(stufe),
+      view,
+      disziplinId: besteDisziplin(zustand, view),
+    });
+  }
+  ziele.sort((a, b) => b.vorsprung - a.vorsprung || (a.playerId < b.playerId ? -1 : 1));
+  return {
+    teamId,
+    zustand,
+    stopp,
+    budget,
+    ziele,
+    wissen: (playerId) => (sichtKontext ? kbWissensgrad(kiWissensStufe(sichtKontext, playerId)) : 1),
+  };
+}
+
+/**
+ * Die Gebote aller KI-Teams, rein (schreibt nichts). Ablauf: (1) jedes Team nennt seine besten Ziele nach Vorsprung, bis zwei Gebote
+ * (allein gerechnet) in sein Kaufbudget passen, mit Reservierung; (2) je Spieler laufen alle Gebote im Wettstreit zusammen, der Sieger
+ * zahlt sein Gebot. Teams in aufsteigender Kennung, Gleichstände nach Kennung: dieselbe Eingabe, dasselbe Ergebnis.
+ */
+export function berechneKaeuferGebote(gameState: GameState, optionen?: { teamIds?: readonly string[]; saveId?: string | null; wissensgradMin?: number }): KaeuferGeboteErgebnis {
+  const spielerJeId = new Map<string, Player>(gameState.players.map((spieler) => [spieler.id, spieler]));
+  const fremde: Array<{ spieler: Player; eintrag: RosterEntry }> = [];
+  for (const eintrag of gameState.rosters) {
+    const spieler = spielerJeId.get(eintrag.playerId);
+    if (spieler) fremde.push({ spieler, eintrag });
+  }
+  const kiTeamIds = gameState.teams
+    .map((team) => team.teamId)
+    .filter((id) => istKiTeam(gameState, id) && (!optionen?.teamIds || optionen.teamIds.includes(id)))
+    .sort();
+  const matchdayId = gameState.matchdayState?.matchdayId ?? null;
+  const saveId = optionen?.saveId ?? null;
+  let geprueft = 0;
+
+  type Nennung = { team: TeamRechnung; ziel: Ziel; zb: number; wissensgrad: number };
+  const nennungenJeSpieler = new Map<string, Nennung[]>();
+  for (const teamId of kiTeamIds) {
+    const team = bereiteTeamVor(gameState, teamId, fremde, saveId);
+    if (!team) continue;
+    let genannt = 0;
+    for (const ziel of team.ziele.slice(0, KB_MAX_ZIELE_PRUEFEN)) {
+      if (genannt >= KB_MAX_GEBOTE_JE_TEAM) break;
+      geprueft += 1;
+      const obergrenze = Math.min(Math.max(ziel.deckelPreis, ziel.richtpreis), team.budget.rest);
+      const zb = kbZahlungsbereitschaft((preis) => buyUtility({ ...ziel.view, preisAbloese: preis }, team.zustand), team.stopp, ziel.richtpreis, obergrenze);
+      if (zb == null) continue;
+      const wissensgrad = Math.max(optionen?.wissensgradMin ?? 0, team.wissen(ziel.playerId));
+      // Reservierung: was im Gebot steckt, ist ausgegeben (gerechnet mit dem Allein-Gebot; im Wettstreit hebt es nur bis zur ZB, die selbst im Rest liegt).
+      if (!team.budget.reserviere(kbGebot(ziel.richtpreis, zb, KB_EIFER_ALLEIN, wissensgrad))) continue;
+      genannt += 1;
+      const liste = nennungenJeSpieler.get(ziel.playerId) ?? [];
+      liste.push({ team, ziel, zb, wissensgrad });
+      nennungenJeSpieler.set(ziel.playerId, liste);
+    }
+  }
+
+  const gebote: KiGebot[] = [];
+  let verloren = 0;
+  for (const playerId of [...nennungenJeSpieler.keys()].sort()) {
+    const nennungen = nennungenJeSpieler.get(playerId)!;
+    const ziel = nennungen[0]!.ziel;
+    const bieter: KbBieter[] = nennungen.map((nennung) => ({ teamId: nennung.team.teamId, zb: nennung.zb, wissensgrad: nennung.wissensgrad }));
+    const ergebnis = kbWettstreit(ziel.richtpreis, ziel.marktwert, bieter);
+    if (!ergebnis) continue;
+    const sieger = nennungen.find((nennung) => nennung.team.teamId === ergebnis.sieger.teamId)!;
+    verloren += nennungen.length - 1;
+    gebote.push({
+      teamId: sieger.team.teamId,
+      playerId,
+      besitzerTeamId: ziel.besitzerTeamId,
+      betrag: ergebnis.gebot,
+      richtpreis: ziel.richtpreis,
+      marktwert: ziel.marktwert,
+      zahlungsbereitschaft: sieger.zb,
+      wissensgrad: Math.round(sieger.wissensgrad * 100) / 100,
+      zweitesGebot: ergebnis.zweitesGebot,
+      mitbieter: ergebnis.mitbieter,
+      stufe: ziel.stufe,
+      disziplinId: sieger.ziel.disziplinId,
+      stand: matchdayId,
+    });
+  }
+  gebote.sort((a, b) => (a.teamId < b.teamId ? -1 : a.teamId > b.teamId ? 1 : b.betrag - a.betrag));
+  return { gebote, verloren, geprueft };
+}
+
+/**
+ * Schreibt die Gebote in `seasonState.kiGebote` (Abschluss-Hook). Ohne aktive Regel bleibt der Spielstand dieselbe Referenz; ein früher
+ * Stand wird dann nicht angefasst. Eine Störung hält den Abschluss nie auf (der Aufrufer fängt sie).
+ */
+export function aktualisiereKaeuferGebote(gameState: GameState, saveId: string | null = null): GameState {
+  if (!kaeuferGebotAktiv(gameState)) return gameState;
+  const ergebnis = berechneKaeuferGebote(gameState, { saveId });
+  return {
+    ...gameState,
+    seasonState: {
+      ...gameState.seasonState,
+      kiGebote: { seasonId: gameState.season.id, matchdayId: gameState.matchdayState?.matchdayId ?? null, gebote: ergebnis.gebote, verloren: ergebnis.verloren },
+    },
+  };
+}
+
+/**
+ * Ist nach diesem Spieltag ein Fenster dran, für das Gebote gerechnet werden? Das Fenster zur Saisonmitte (nach dem mittleren Spieltag)
+ * und das Saisonwechsel-Fenster (nach dem letzten Spieltag). Sonst rechnet der Abschluss nichts (Rechenlast).
+ */
+export function kaeuferGeboteFensterNach(spieltagNr: number, anzahlSpieltage: number): boolean {
+  if (anzahlSpieltage < 4) return spieltagNr === anzahlSpieltage;
+  return spieltagNr === Math.floor(anzahlSpieltage / 2) || spieltagNr === anzahlSpieltage;
+}

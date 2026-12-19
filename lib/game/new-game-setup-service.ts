@@ -36,7 +36,6 @@ import { stempleFormRegelBeimAnlegen } from "@/lib/resolve/form-regel";
 import { stempleBelastungsRegelBeimAnlegen } from "@/lib/fatigue/belastung-regel-stempel";
 import { stempleFinanzenJeSpieltagBeimAnlegen } from "@/lib/finance/finanzen-je-spieltag";
 import {
-  LEAGUE_SIZE,
   buildInitialLeagueAssignment,
   isValidLeagueAssignment,
   type LeagueTier,
@@ -459,10 +458,12 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
   const rankSignature = ["M-M", "R-R"]
     .map((teamId) => `${teamId}:${startRankByTeamId.get(teamId) ?? "missing"}`)
     .join("|");
-  if (startRankByTeamId.get("M-M") !== 1) {
+  // Die Referenzraenge gelten fuer das bisherige 32er-Spiel; im Liga-Format 40 verschieben sich die Plaetze (M-M 4, R-R 39).
+  const referenzRangPruefen = baseGameState.teams.length === 32;
+  if (referenzRangPruefen && startRankByTeamId.get("M-M") !== 1) {
     warnings.push(`start_rank_reference_mismatch:M-M:${startRankByTeamId.get("M-M") ?? "missing"}`);
   }
-  if (startRankByTeamId.get("R-R") !== 32) {
+  if (referenzRangPruefen && startRankByTeamId.get("R-R") !== 32) {
     warnings.push(`start_rank_reference_mismatch:R-R:${startRankByTeamId.get("R-R") ?? "missing"}`);
   }
 
@@ -543,8 +544,14 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
   }
   const leagueLocalRankByTeamId = new Map<string, number>();
   if (isBattleMode) {
-    for (const [teamId, globalRank] of startRankByTeamId) {
-      leagueLocalRankByTeamId.set(teamId, globalRank <= LEAGUE_SIZE ? globalRank : globalRank - LEAGUE_SIZE);
+    // Rang innerhalb der EIGENEN Liga in der Reihenfolge des globalen Startrangs (bei der Budget-Zuteilung gleich "Rang bzw. Rang minus
+    // Ligagroesse"; im Liga-Format 40 mit fester Liga-Tabelle der Platz unter den Teams derselben Liga).
+    const naechsterRang: Record<LeagueTier, number> = { liga1: 0, liga2: 0 };
+    for (const [teamId] of [...startRankByTeamId].sort((a, b) => a[1] - b[1])) {
+      const tier = leagueByTeamId[teamId];
+      if (!tier) continue;
+      naechsterRang[tier] += 1;
+      leagueLocalRankByTeamId.set(teamId, naechsterRang[tier]);
     }
   }
 
@@ -614,6 +621,7 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
       activeMatchday: 1,
       gamePhase: "season_active",
       humanControlledTeamCount: humanTeamIds.size,
+      teamCount: baseGameState.teams.length,
       // FOG OF WAR beim Anlegen (30.11.): nur gesetzt, wenn er aus ist -- der Standard (Nebel an) laesst das Feld weg.
       ...(input.scoutingNebelAus ? { scoutingNebelAus: true } : {}),
       roomId: roomMeta.roomId,

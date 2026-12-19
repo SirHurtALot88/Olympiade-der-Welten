@@ -248,7 +248,7 @@ export type HudMotorStand = {
   showcase?: {
     runde: number;
     rundenZahl: number;
-    runden: Array<{ r: number; status: "offen" | "live" | "fertig"; heim: string | null; gast: string | null; gunst: [number, number] | null; sieger: 0 | 1 | null; ensemble: [number, number] }>;
+    runden: Array<{ r: number; status: "offen" | "live" | "fertig"; heim: string | null; gast: string | null; gunst: [number, number] | null; sieger: 0 | 1 | null; ensemble: [number, number]; ereignisse?: string[] }>;
     /** Gunst-Summe beider Seiten (gerundet, wie der Seitenstand im Modus Team-Score). */
     gunst: [number, number];
     /** Gewonnene Runden (Gleichstand einer Runde = ½), wie der Seitenstand im Modus Solo-Duelle. */

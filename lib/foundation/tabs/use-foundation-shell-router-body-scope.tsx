@@ -358,7 +358,7 @@ import type { FoundationStateContextValue } from "@/lib/foundation/foundation-st
 import { resolveDisciplinePointsLedgerView } from "@/lib/foundation/discipline-points-source";
 import { buildSeasonStandingsTopPlayersByTeam } from "@/lib/foundation/season-standings-top-players";
 import { buildSeasonFormCardBonusByTeamId } from "@/lib/foundation/season-form-card-bonus";
-import { summiereSaisonVerhaeltnisProBereich } from "@/lib/standings/standings-verhaeltnis";
+import { summiereSaisonSeitenstand, summiereSaisonVerhaeltnisProBereich } from "@/lib/standings/standings-verhaeltnis";
 import { summiereSaisonBilanz } from "@/lib/standings/standings-bilanz";
 import { baueMatchwinnerListe } from "@/lib/season/saisonstand-matchwinner";
 import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-discipline-rank-engine";
@@ -11298,10 +11298,16 @@ export function useFoundationShellRouterBodyScope({
     [gameState, effectiveActiveOwnerId, isViewingArchivedSeason, sortedSeasonStandRows],
   );
 
+  // Die Summe der Disziplin-Ergebnisse je Team („11:10“), aus denselben gebuchten Zeilen wie die Diff (Fehlerklasse 7).
+  const seasonV2Seitenstand = useMemo(
+    () => (isViewingArchivedSeason ? null : summiereSaisonSeitenstand(gameState, seasonOverviewSeasonId)),
+    [gameState, isViewingArchivedSeason, seasonOverviewSeasonId],
+  );
   const seasonV2StandingsRows = useMemo(
     () =>
       sortedSeasonStandRows.map((row) => {
         const logo = getTeamLogoModel(row.team);
+        const seitenstand = seasonV2Seitenstand?.get(row.teamId) ?? null;
         const generalManager = getTeamGeneralManager(gameState, row.teamId);
         return {
           teamId: row.teamId,
@@ -11318,6 +11324,8 @@ export function useFoundationShellRouterBodyScope({
           // Task #159: Punkteverhältnis-Spalte — `null` außerhalb von Battle-Saves (dann ist die
           // Spalte in der Daten-Tabelle gar nicht erst zu sehen, s. SeasonStandingsNewLook.tsx).
           verhaeltnis: row.verhaeltnis ?? null,
+          erzielt: seitenstand?.vollstaendig ? seitenstand.fuer : null,
+          kassiert: seitenstand?.vollstaendig ? seitenstand.gegen : null,
           pps: row.ppsTotal ?? null,
           pow: row.ppsPow ?? null,
           spe: row.ppsSpe ?? null,
@@ -11416,7 +11424,7 @@ export function useFoundationShellRouterBodyScope({
           isFrankyTeam: isFrankyOwnedTeamSettings(getTeamControlSettings(gameState, row.teamId)),
         };
       }),
-    [resolveMatchdayRankDelta, gameState, isViewingArchivedSeason, selectedTeam?.teamId, sortedSeasonStandRows, seasonV2FinanzVergleich],
+    [resolveMatchdayRankDelta, gameState, isViewingArchivedSeason, selectedTeam?.teamId, sortedSeasonStandRows, seasonV2FinanzVergleich, seasonV2Seitenstand],
   );
   /**
    * Task #159 Punkt 2 ("Spieltage"-Modus) — NUR bei Battle-Saves mit echtem Fixture-Plan

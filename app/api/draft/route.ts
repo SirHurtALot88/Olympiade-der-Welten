@@ -37,7 +37,7 @@ import {
   bucheMenschUeberspringen,
   istHintergrundLaufAktiv,
   laufeKiImHintergrund,
-  laufeKiZuege,
+  laufeKiZuegeMitClaude,
   LigaDraftFehler,
   LIGA_DRAFT_VOR_HAPPEN_BUDGET_MS,
   LIGA_DRAFT_VOR_JE_HAPPEN,
@@ -242,7 +242,7 @@ export async function POST(request: Request) {
         break;
       case "ki_schritt": {
         const maxPicks = Math.max(1, Math.min(LIGA_DRAFT_MAX_PICKS_JE_SCHRITT, Math.floor(Number(body.maxPicks) || 1)));
-        ergebnis = laufeKiZuege({ persistence, saveId, maxPicks, erwarteteNr });
+        ergebnis = await laufeKiZuegeMitClaude({ persistence, saveId, maxPicks, erwarteteNr });
         break;
       }
       case "ki_hintergrund": {

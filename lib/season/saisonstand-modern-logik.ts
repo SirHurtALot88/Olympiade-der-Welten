@@ -6,12 +6,13 @@
  * Zeitreihe aus dem Feld-Rennen-Ledger. Neu gerechnet wird nur Anzeige: Zonen, Lagesatz, Abstände,
  * Form-Kästchen, Ranglinien je Liga, Heatmap-Anteile. React-frei, damit alles ohne Rendering prüfbar ist.
  */
-import { LEAGUE_SIZE, RELEGATION_COUNT, type LeagueTier } from "@/lib/season/league-split";
+import { LEAGUE_SIZE, ligaGroesseAusAnzahl, RELEGATION_COUNT, type LeagueTier } from "@/lib/season/league-split";
+import { playoffZone } from "@/lib/season/aufstieg-playoff";
 import type { SpieltagsUebersicht } from "@/lib/foundation/season-matchday-fixtures-overview";
 import { addierePunkte, bilanzNachVierteln, formatPunkte, leiterPunkte, istStaffelGrossGroesse } from "@/lib/standings/punkte-format";
 
 /** Titel (Liga 1, Platz 1), Aufstieg (Liga 2, Plätze 1–3), Abstieg (Liga 1, Plätze 14–16). */
-export type SaisonstandZone = "titel" | "aufstieg" | "abstieg";
+export type SaisonstandZone = "titel" | "aufstieg" | "abstieg" | "playoff";
 
 /** Das Minimum, das die Logik an einer Tabellenzeile liest. */
 export type SaisonstandZeile = {
@@ -23,11 +24,22 @@ export type SaisonstandZeile = {
   isSelected?: boolean;
 };
 
-export function bestimmeZone(tier: LeagueTier | null | undefined, rank: number | null | undefined): SaisonstandZone | null {
+export function bestimmeZone(
+  tier: LeagueTier | null | undefined,
+  rank: number | null | undefined,
+  /** Teams in der Liga (16 im bisherigen Spiel, 20 im Liga-Format 40); ohne Angabe die bisherigen 16. */
+  ligaGroesse: number = LEAGUE_SIZE,
+  /** Regel `aufstiegPlayoff` = "neu" (`lib/resolve/aufstieg-playoff.ts`): 2 feste Auf-/Absteiger, dazu zwei Playoff-Plätze je Liga. */
+  mitPlayoff = false,
+): SaisonstandZone | null {
   if (!tier || rank == null || !Number.isFinite(rank)) return null;
+  if (mitPlayoff) {
+    if (tier === "liga1" && rank === 1) return "titel";
+    return playoffZone(tier, rank, ligaGroesse);
+  }
   if (tier === "liga1") {
     if (rank === 1) return "titel";
-    if (rank > LEAGUE_SIZE - RELEGATION_COUNT) return "abstieg";
+    if (rank > ligaGroesse - RELEGATION_COUNT) return "abstieg";
     return null;
   }
   return rank <= RELEGATION_COUNT ? "aufstieg" : null;
@@ -37,6 +49,7 @@ export const ZONEN_TEXT: Record<SaisonstandZone, string> = {
   titel: "Meisterschaft",
   aufstieg: "Aufstieg in Liga 1",
   abstieg: "Abstieg in Liga 2",
+  playoff: "Auf-/Abstiegs-Playoff (Best of 3 gegen das Team der anderen Liga)",
 };
 
 /** Saisonende: aus den Zonen werden die Marken „Meister", „Aufstieg", „Abstieg". */
@@ -44,7 +57,14 @@ export const ZONEN_MARKE_ENDE: Record<SaisonstandZone, string> = {
   titel: "Meister",
   aufstieg: "Aufstieg",
   abstieg: "Abstieg",
+  playoff: "Playoff",
 };
+
+/** Teams je Liga aus den Tabellenzeilen: die Liga-1-Zeilen, sonst die bisherigen 16. */
+export function ligaGroesseAusZeilen(zeilen: ReadonlyArray<{ leagueTier?: LeagueTier | null }>): number {
+  const liga1 = zeilen.filter((z) => z.leagueTier === "liga1").length;
+  return ligaGroesseAusAnzahl(liga1);
+}
 
 export type LigaAnsicht = "liga1" | "liga2" | "gesamt";
 
@@ -81,7 +101,8 @@ export function lagesatz(zeile: SaisonstandZeile, liga: readonly SaisonstandZeil
     const erster = beiRang(RELEGATION_COUNT + 1);
     return erster != null ? `${pktText(eigene - erster)} vor Platz ${RELEGATION_COUNT + 1}` : "Auf einem Aufstiegsplatz";
   }
-  const rettung = LEAGUE_SIZE - RELEGATION_COUNT;
+  const ligaGroesse = liga.length > 0 ? Math.max(liga.length, ...liga.map((z) => z.rank ?? 0)) : LEAGUE_SIZE;
+  const rettung = ligaGroesse - RELEGATION_COUNT;
   if (rang > rettung) {
     const grenze = beiRang(rettung);
     return grenze != null ? `${pktText(grenze - eigene)} hinter Rettungsplatz ${rettung}` : "In der Abstiegszone";
@@ -125,9 +146,10 @@ export function stehtAufDemSpiel(
   if (tier === "liga1") {
     const erster = beiRang(1);
     if (erster != null && rang !== 1) aus.push({ id: "titel", label: "Zum Titel", wert: `${vorzeichen(eigene - erster)} Pkt`, ton: "leise" });
-    const rettung = beiRang(LEAGUE_SIZE - RELEGATION_COUNT);
-    const ersterAbsteiger = beiRang(LEAGUE_SIZE - RELEGATION_COUNT + 1);
-    if (rang > LEAGUE_SIZE - RELEGATION_COUNT && rettung != null) aus.push({ id: "rettung", label: "Zur Rettung", wert: `${vorzeichen(eigene - rettung)} Pkt`, ton: "warn" });
+    const ligaGroesse = liga.length > 0 ? Math.max(liga.length, ...liga.map((z) => z.rank ?? 0)) : LEAGUE_SIZE;
+    const rettung = beiRang(ligaGroesse - RELEGATION_COUNT);
+    const ersterAbsteiger = beiRang(ligaGroesse - RELEGATION_COUNT + 1);
+    if (rang > ligaGroesse - RELEGATION_COUNT && rettung != null) aus.push({ id: "rettung", label: "Zur Rettung", wert: `${vorzeichen(eigene - rettung)} Pkt`, ton: "warn" });
     else if (ersterAbsteiger != null) aus.push({ id: "abstieg", label: "Zur Abstiegszone", wert: `${vorzeichen(eigene - ersterAbsteiger)} Pkt`, ton: "gut" });
   } else {
     const grenze = beiRang(RELEGATION_COUNT);

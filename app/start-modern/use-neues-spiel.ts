@@ -7,7 +7,7 @@ import { DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID } from "@/lib/foundation/team-
 import { defaultDelegationStufeForOwner, RAMONA_OWNER_ID } from "@/lib/foundation/team-delegation";
 import type { NewGamePresetId, NewGameSetupApplyResult, NewGameSetupPreview } from "@/lib/game/new-game-setup-service";
 import { formatRoomWriteErrorCode } from "@/lib/room/parse-room-write-context";
-import type { LeagueTier } from "@/lib/season/league-split";
+import { TEAM_COUNT_TOTAL, type LeagueTier } from "@/lib/season/league-split";
 
 import { klubKlick, teamIdsVon, zaehleBesitz, type KlubBesitz, type MenschWer, type Wer } from "./start-modern-model";
 
@@ -237,7 +237,7 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
     franky: zaehleBesitz(besitz, "franky"),
     ramona: zaehleBesitz(besitz, "ramona"),
   };
-  const gesamt = vorschau?.teams.length ?? 32;
+  const gesamt = vorschau?.teams.length ?? TEAM_COUNT_TOTAL;
   const ki = gesamt - zahlen.chris - zahlen.franky - zahlen.ramona;
   const geprueft = explizitGeprueft && vorschauSchluessel === schluessel && vorschau != null && vorschau.blockers.length === 0;
 

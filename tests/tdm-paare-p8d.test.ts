@@ -14,6 +14,7 @@ type Takt = { t: number; ereignisse: Ereignis[] };
 type Kaempfer = { idx: number; side: number; rolle?: string };
 type Ergebnis = { gefecht: { takte: Takt[]; kaempfer: Kaempfer[] } };
 type Arena = {
+  tdmKnaeuel: (v: unknown) => unknown;
   tdmPaare: (v: unknown) => unknown;
   tdmGefecht: (seiten: unknown[], saat: number, jeSeite?: number) => Ergebnis;
 };
@@ -61,10 +62,14 @@ describe("TDM Zweikaempfe (P8d): weniger Knaeuel durch verteilte Zielwahl", () =
   }, 60_000);
 
   it("Mit Paarungen treffen seltener drei oder mehr Nahkaempfer dasselbe Ziel als im Stand von P8c", () => {
-    const neu = knaeuelAnteil(A);
-    const vorher = A.tdmPaare("alt");
-    let alt;
-    try { alt = knaeuelAnteil(A); } finally { A.tdmPaare(vorher ?? null); }
+    // P8f: der Gedraenge-Abzug (tdmKnaeuel) wuerde beide Arme gleichermassen entzerren; dieser Test misst nur die Paarung von P8d
+    const knVorher = A.tdmKnaeuel("alt");
+    let neu, alt;
+    try {
+      neu = knaeuelAnteil(A);
+      const vorher = A.tdmPaare("alt");
+      try { alt = knaeuelAnteil(A); } finally { A.tdmPaare(vorher ?? null); }
+    } finally { A.tdmKnaeuel(knVorher ?? null); }
     expect(neu.ziele).toBeGreaterThan(200);
     expect(alt.ziele).toBeGreaterThan(200);
     expect(neu.anteil).toBeLessThan(alt.anteil * 0.8);

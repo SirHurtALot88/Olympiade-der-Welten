@@ -636,6 +636,13 @@
       "inhalt": "Showcase: Talentshow-Geruest und die sechs Act-Zeichenfunktionen, Enthuellung (showcaseEnthuellungMelden), Bau (showcaseBuehneBauen); Sonden window.__arena (sondenShowcase)"
     },
     {
+      "datei": "46-08-showcase-sabotage.js",
+      "anker": "  // ==================== SHOWCASE S3: SABOTAGE, PUBLIKUM WIRFT",
+      "davor": 0,
+      "disziplinen": ["showcase"],
+      "inhalt": "Showcase S3: Sabotage-Plan (Sandsack), Publikum wirft, Schiri-Urteil (Port des Kerns zwischen Marken), Gunst-Faktoren je Durchgang"
+    },
+    {
       "datei": "46-07-showcase-iso-buehne.js",
       "anker": "  // <hash-aus> SHOWCASE ISO-BUEHNE (Scheibe S1",
       "davor": 0,
@@ -769,7 +776,7 @@
       "datei": "61-09-zeitfahren-iso-welt.js",
       "anker": "  // ==================== ZEITFAHREN IN DER ISO-SICHT (Z1 bis Z3, 12.12.): WELT",
       "davor": 0,
-      "disziplinen": ["time-trial"],
+      "disziplinen": ["time-trial", "staffel"],
       "inhalt": "Zeitfahren Iso (Z1-Z3): Welt mit Hoehenstufen aus den Zonen, Klippen, Schlucht mit Bruecke, Szenen-Reihenfolge, Regie-Kamera, Mini-Karte, Regie-Feld, Klicks"
     },
     {

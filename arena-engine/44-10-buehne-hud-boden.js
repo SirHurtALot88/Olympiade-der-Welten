@@ -257,7 +257,7 @@
     // Bauchbinde, Bug und Endstand die Einheit des Tages, nicht "Punkte" (die stehen nur noch in
     // der Wertungstabelle, Spalte Pkt).
     // WERTUNGSMODUS (28.11.): die Kopfzeile nennt den Modus wie der Banner (buehneEinheitLabel()).
-    document.getElementById("klsuffix").textContent=parHud?ghWertungWort():wmAnders(buehneDisc)?buehneEinheitLabel(BB())
+    document.getElementById("klsuffix").textContent=parHud?ghWertungWort():(buehneDisc==="showcase"&&showcaseDoppelModusLabel())?showcaseDoppelModusLabel():wmAnders(buehneDisc)?buehneEinheitLabel(BB())
       :wmMarke(buehneDisc,BB().gauntlet?"Verbliebene":BB().wettessen?wettessenMenuWahl.n:BB().duell?buehneEinheitBasis(BB()):"Punkte");
     // GENERALISIERT (22.09.): `u.runden.length` statt der festen `BB().rundenN` -- fuer jede
     // Nicht-Gauntlet-Disziplin ist das bit-identisch (`baueHebenDuelle()`/der generische

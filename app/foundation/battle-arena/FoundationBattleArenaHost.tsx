@@ -38,6 +38,7 @@ import {
 } from "@/lib/season/mini-dm-pod-schedule";
 import { findeArenaPodMitVorschau } from "@/lib/foundation/battle-arena/arena-pod-vorschau";
 import { arenaFormatByDisciplineId } from "@/lib/resolve/climbing-format";
+import { staffelLeiterSpanne } from "@/lib/standings/punkte-format";
 import { mitNeuenFormaten } from "@/lib/resolve/arena-testansicht-formate";
 import { battlefieldFormatFuer } from "@/lib/resolve/battlefield-format";
 import { entscheideMotorNeuaufbau, spielteilSignatur, type ArenaNutzlastSpielteil } from "@/lib/foundation/battle-arena/arena-motor-neuaufbau";
@@ -1745,7 +1746,7 @@ export default function FoundationBattleArenaHost({
                 <span
                   className="oly-arena-tip"
                   tabIndex={0}
-                  data-bc-tip={pod.teams.length > 4 ? "Gezeigt wird das gebuchte Rennen mit der ganzen Liga (Punkte nach der Leiter 4,5 bis 0,5)." : "Gezeigt wird die gebuchte Vierergruppe (2-1-0-0 nach Platz)."}
+                  data-bc-tip={pod.teams.length > 4 ? `Gezeigt wird das gebuchte Rennen mit der ganzen Liga (Punkte nach der Leiter${staffelLeiterSpanne(pod.teams.length) ? ` ${staffelLeiterSpanne(pod.teams.length)}` : ""}).` : "Gezeigt wird die gebuchte Vierergruppe (2-1-0-0 nach Platz)."}
                 >
                   {disciplineId === "staffel" && pod.teams.length > 4
                     ? `Staffel als Liga-Rennen mit allen ${pod.teams.length} Teams der Liga`

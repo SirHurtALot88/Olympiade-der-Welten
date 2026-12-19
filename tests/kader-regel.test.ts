@@ -32,7 +32,11 @@ import {
 } from "@/lib/resolve/kader-regel";
 import { startbudgetStaffelFuerNeuesSpiel } from "@/lib/resolve/startbudget-staffel";
 
-const QUELLE = teamIdentitiesSource as TeamIdentity[];
+// Die Quelle enthaelt seit dem Liga-Format 40 auch die acht neuen Teams; ein Spiel im bisherigen Format
+// (32 Teams) traegt sie nicht. Verglichen wird deshalb nur, was im jeweiligen Spiel wirklich steht.
+const QUELLE_ALLE = teamIdentitiesSource as TeamIdentity[];
+const QUELLE = QUELLE_ALLE;
+const imSpiel = (gs: GameState): TeamIdentity[] => QUELLE.filter((q) => gs.teamIdentities.some((x) => x.teamId === q.teamId));
 
 function neuesSpiel(gameMode: "battle" | "manager" = "battle"): GameState {
   return buildNewGameStateFromBaseline({ presetId: "solo_1", gameMode, sandbox: true }).gameState as GameState;
@@ -50,7 +54,7 @@ describe("Kader-Regel: Stempel", () => {
     expect(kaderPlusFuer(gs)).toBe(2);
     expect(gs.teamIdentities.every((i) => i.kaderPlus === 2)).toBe(true);
     expect(gs.teams.every((t) => t.kaderPlus === 2)).toBe(true);
-    for (const q of QUELLE) {
+    for (const q of imSpiel(gs)) {
       const i = gs.teamIdentities.find((x) => x.teamId === q.teamId)!;
       expect(i.playerOpt).toBe(q.playerOpt + 2);
       expect(i.playerMin).toBe(q.playerMin + 2);
@@ -82,7 +86,7 @@ describe("Kader-Regel: Stempel", () => {
     expect(gs.seasonState.kaderRegel?.version).toBe("alt");
     expect(kaderPlusFuer(gs)).toBe(0);
     expect(gs.seasonState.startbudgetStaffel).not.toHaveProperty("kaderStartkasse");
-    for (const q of QUELLE) expect(gs.teamIdentities.find((x) => x.teamId === q.teamId)!.playerOpt).toBe(q.playerOpt);
+    for (const q of imSpiel(gs)) expect(gs.teamIdentities.find((x) => x.teamId === q.teamId)!.playerOpt).toBe(q.playerOpt);
   });
 
   it("Notbremse aus-sofort: ein gestempeltes plus2 rechnet sofort alt, auch ueber die Identitaeten", () => {
@@ -94,7 +98,7 @@ describe("Kader-Regel: Stempel", () => {
     const normal = withNormalizedTeamIdentityOverrides(gs);
     expect(normal.teamIdentities.some((i) => i.kaderPlus != null)).toBe(false);
     expect(normal.teams.some((t) => t.kaderPlus != null)).toBe(false);
-    for (const q of QUELLE) expect(normal.teamIdentities.find((x) => x.teamId === q.teamId)!.playerOpt).toBe(q.playerOpt);
+    for (const q of imSpiel(normal)) expect(normal.teamIdentities.find((x) => x.teamId === q.teamId)!.playerOpt).toBe(q.playerOpt);
   });
 
   it("Mess-Schalter OLY_MESS_KADER_PLUS geht durch dieselbe Funktion: 0 = alt, 2 = plus2, 4 = plus4 (Pflichtkader 12, Kasse 80 C)", () => {

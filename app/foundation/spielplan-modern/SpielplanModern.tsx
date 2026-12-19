@@ -19,7 +19,7 @@ import SpielplanDisziplinen from "./SpielplanDisziplinen";
 import SpielplanKalender from "./SpielplanKalender";
 import SpielplanSaison from "./SpielplanSaison";
 import { Wappen, type SpAnsicht, type SpKontext } from "./spielplan-teile";
-import { LEAGUE_SIZE } from "@/lib/season/league-split";
+import { ligaGroesseFuer } from "@/lib/season/league-split";
 import "./spielplan-modern.css";
 import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 
@@ -194,7 +194,7 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
 
   const hero = (
     <header className="spl-kopf" data-testid="spielplan-kopf-kennzahlen">
-      <nav className="spl-reiter" role="tablist" aria-label="Ansicht" data-bc-tip={`Spielplan › ${modell.saisonLabel} · ${modell.anzahlTage} Spieltage · 2 × ${LEAGUE_SIZE} Teams`}>
+      <nav className="spl-reiter" role="tablist" aria-label="Ansicht" data-bc-tip={`Spielplan › ${modell.saisonLabel} · ${modell.anzahlTage} Spieltage · 2 × ${ligaGroesseFuer(gameState)} Teams`}>
         {(
           [
             ["saison", "Saison"],

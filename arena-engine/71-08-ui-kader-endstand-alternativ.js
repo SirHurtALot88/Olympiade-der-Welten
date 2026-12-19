@@ -964,6 +964,9 @@
     // Sichtbares Vier-Team-Rennen: bahnLauf() rechnet Zweitlaeufe als Duell — fuer einen Pod gaebe
     // das keine ehrliche Zahl (und 24 Laeufer x Saaten x Plaene waeren sekundenlang). Lieber nichts.
     if(bahnPodAnzeigeAktiv())return [];
+    // RUNDFAHRT (19.12.): jeder Zweitlauf waere eine KOMPLETTE Rundfahrt (drei Etappen, jede baut ihre Welt neu); bei sechs Heim-Laeufern x zwei Plaenen sind das zwoelf davon
+    // auf dem Hauptfaden, der Endstand fror gegen Ende der dritten Etappe ein (Quick-Sim hing mehrere Sekunden bis Minuten). Lieber nichts als eine eingefrorene Anzeige.
+    if(bd==="time-trial"&&typeof zfRfAn==="function"&&zfRfAn())return [];
     const heim=bahnRangliste().reihe.filter(u=>
       u.seite===0&&u.fertig!=null&&!u.raus&&plaene.includes(u.plan));
     if(!heim.length)return [];

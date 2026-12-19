@@ -38,6 +38,8 @@ reproduzierbar bleibt; die Anzeige sortiert am Ende ohnehin nach Datum.
 | `text`    | ja      | Ein Satz: was war kaputt / wie war es, was ist jetzt anders |
 | `gewicht` | ja¹     | `grundlegend`, `spielblockierend`, `behebung` oder `feinschliff` |
 | `seite`   | nein    | Betroffene Seite in den Worten der Navigation |
+| `titel`   | nein    | Kurzüberschrift der Kachel, höchstens etwa 40 Zeichen; ohne sie ist der Satz selbst die Kachel |
+| `rang`    | nein    | Wirkung innerhalb der Gewichtung, 1 = größte; ohne Rang steht der Eintrag hinter den eingestuften |
 | `pr`      | nein    | PR-Nummer als Beleg |
 | `version` | nein    | Zwei Stellen (`0.3`), passend zum `package.json`-Stand zum Merge-Zeitpunkt — nur setzen, wenn wirklich bekannt |
 
@@ -46,6 +48,13 @@ mahnt es an. Sichtbar unvollständig ist besser als still geraten.
 
 Eine Datei darf auch ein Array mehrerer Einträge enthalten — nötig ist das selten, aber es kostet
 nichts und erspart eine Stolperfalle.
+
+## Was hinein gehört (Chris, 18.12.)
+
+Immer die **dicken Änderungen**, möglichst kompakt: `titel` plus ein bis zwei Sätze in einfacher
+Sprache, mit PR-Nummer. Sortiert wird von großer nach mittlerer Wirkung: `gewicht` bestimmt den
+Abschnitt, `rang` die Reihenfolge darin. Kleinkram und Stände, die noch nicht gemergt sind, bleiben
+draußen. Mehrere PRs derselben Sache ergeben **einen** Eintrag (`"pr": "#2501 · #2515"`).
 
 ## Danach
 

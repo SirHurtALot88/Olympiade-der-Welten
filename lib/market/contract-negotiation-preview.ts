@@ -67,6 +67,11 @@ type NegotiationPreviewInput = {
    * `expectedSalary` (und damit das Standardangebot) schon den moralbereinigten Wert, den die Verlaengerung bucht.
    */
   salaryDemandFactor?: number | null;
+  /**
+   * GEHALTSKURVE (Scheibe L1, `lib/contracts/gehaltskurve.ts`): Statusfaktor nach Marktwert-Perzentil auf das Basisgehalt eines NEUEN
+   * Vertrags; `null`/1 solange der Stempel `gehaltskurve` alt ist. Steht ausserhalb der Klammer 0,5 bis 1,45 der Forderung.
+   */
+  gehaltskurveFaktor?: number | null;
   scoutingLevel?: number | null;
   priorBadExperience?: boolean;
   /**
@@ -774,6 +779,8 @@ export function recommendContractOfferForPlayer(input: {
   teamRosterOpt?: number | null;
   isFirstSeason?: boolean | null;
   boardPressure?: number | null;
+  /** GEHALTSKURVE (L1): Faktor auf das Referenzgehalt, damit die KI den echten Preis eines neuen Vertrags sieht; `null`/1 = alt. */
+  gehaltskurveFaktor?: number | null;
   /** GM archetype for direct identity hooks (culture_keeper binds good players longer). */
   gmArchetype?: string | null;
   /** Good/core player signal (e.g. rank <= 40 or high market value) — drives the culture_keeper floor. */
@@ -834,9 +841,13 @@ export function recommendContractOfferForPlayer(input: {
   const isPremiumRole = /\b(superstar|star|impact|leader|premium)\b/.test(roleSignal);
   const isCoreRole = /\b(core|starter|specialist|theme|value|axis|need|minimum|skeleton)\b/.test(roleSignal);
   const isReserveRole = /\b(cheap|fill|backup|reserve|depth|bench)\b/.test(roleSignal);
-  const salaryReference = input.player
+  const salaryReferenceRoh = input.player
     ? resolvePlayerEconomyContract({ player: input.player }).expectedSalary
     : null;
+  const salaryReference =
+    salaryReferenceRoh != null && typeof input.gehaltskurveFaktor === "number" && Number.isFinite(input.gehaltskurveFaktor) && input.gehaltskurveFaktor > 0
+      ? salaryReferenceRoh * input.gehaltskurveFaktor
+      : salaryReferenceRoh;
   const firstSeason = input.isFirstSeason === true;
   const identity = input.teamIdentity ?? null;
   const boardConfidence = identity?.boardConfidence ?? 5;
@@ -1920,7 +1931,12 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     input.player || input.rosterEntry
       ? resolvePlayerEconomyContract({ player: input.player, rosterEntry: input.rosterEntry })
       : null;
-  const baseExpectedSalary = economy?.expectedSalary ?? null;
+  const gehaltskurveFaktor =
+    typeof input.gehaltskurveFaktor === "number" && Number.isFinite(input.gehaltskurveFaktor) && input.gehaltskurveFaktor > 0
+      ? input.gehaltskurveFaktor
+      : 1;
+  const baseExpectedSalary =
+    economy?.expectedSalary != null ? roundMoney(economy.expectedSalary * gehaltskurveFaktor, 2) : null;
   let expectedSalary = baseExpectedSalary;
   let offeredSalary =
     typeof input.offeredSalary === "number" && Number.isFinite(input.offeredSalary) && input.offeredSalary > 0
@@ -1987,6 +2003,13 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       multiplier: 1,
       reason: "Basisgehalt aus MW, Klasse, Traits und Salary-Logik.",
     }));
+    pushDemandBreakdown(demandBreakdown, {
+      key: "gehaltskurve",
+      label: "Gehaltskurve",
+      category: "base",
+      multiplier: gehaltskurveFaktor,
+      reason: gehaltskurveFaktor > 1 ? "Je besser der Spieler im Vergleich zur Liga, desto mehr verlangt er." : "Weniger gefragte Spieler verlangen etwas weniger.",
+    });
     pushDemandBreakdown(demandBreakdown, {
       key: "negative_fit_pressure",
       label: "Teamfit",

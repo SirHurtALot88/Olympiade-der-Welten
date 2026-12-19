@@ -18,7 +18,7 @@ export type FoundationNavItem = {
 };
 
 export type FoundationNavGroup = {
-  id: "matchday" | "team" | "market" | "world" | "admin" | "info";
+  id: "matchday" | "team" | "club" | "market" | "league" | "system";
   label: string;
   items: FoundationNavItem[];
 };
@@ -30,8 +30,6 @@ export const FOUNDATION_NAV_GROUPS: FoundationNavGroup[] = [
     items: [
       { id: "homeV2", label: "Home", tooltip: "Manager-Dashboard mit KPIs, Top-Spielern und Flow.", icon: "⌂" },
       { id: "inboxV2", label: "Inbox", tooltip: "Offene Aufgaben & Warnungen für dein Team.", icon: "✉" },
-      // Saisonstand über dem Spielplan (22.11.): erst die Tabelle, dann was wann läuft.
-      { id: "seasonV2", label: "Saisonstand", tooltip: "Tabelle, Cards und Teamstärken.", icon: "▤" },
       // Spielplan zur Spieltagsfolge (21.11.): erst sehen, was wann läuft, dann aufstellen, spielen, auswerten.
       {
         id: "diszis",
@@ -39,22 +37,10 @@ export const FOUNDATION_NAV_GROUPS: FoundationNavGroup[] = [
         tooltip: "Saison-Spielplan: welche Disziplinen an welchem Spieltag laufen — farbcodiert nach Achse.",
         icon: "≣",
       },
+      // Saisonstand nach dem Spielplan (18.12.): erst was wann läuft, dann wo man steht.
+      { id: "seasonV2", label: "Saisonstand", tooltip: "Tabelle, Cards und Teamstärken.", icon: "▤" },
       { id: "lineup", label: "Taktik", tooltip: "Spieler setzen, Formplan, Form-Bilanz und Team-Taktik — Focus Mode.", icon: "▣" },
       { id: "matchdayArena", label: "Arena", tooltip: "Spieltag live: Disziplinen mit echten Save-Werten (Wert/Fatigue/Form) durchspielen.", icon: "◉" },
-      // Entwurf des Battle Mode. Steht bewusst NEBEN der Arena statt unter "Info":
-      // beurteilen laesst er sich nur da, wo man ihn mit der echten Arena vergleicht.
-      // Er liest und schreibt keinen Spielstand.
-      {
-        id: "battleArena",
-        label: "Battle Arena",
-        // Fable-UI/UX 14.11., Vorschlag 13: neben der echten "Arena" las sich der Eintrag wie ein
-        // zweiter Kampfbildschirm. Er ist ein Testwerkzeug (Formate/Varianten ausprobieren) und
-        // bleibt deshalb drin — nur kenntlich gemacht.
-        badge: "Test",
-        tooltip:
-          "Testwerkzeug, kein Spieltag: Entwurf für den Battle Mode — Aufstellung mit Reihen und Befehlen, dazu ein laufender 6-gegen-6-Kampf. Liest und schreibt keinen Spielstand. Den echten Spieltag spielst du unter „Arena“.",
-        icon: "⚔",
-      },
     ],
   },
   {
@@ -64,10 +50,24 @@ export const FOUNDATION_NAV_GROUPS: FoundationNavGroup[] = [
       { id: "teams", label: "Team", tooltip: "Kader, Depth Chart, Verträge und Teamdetails.", icon: "◈" },
       { id: "players", label: "Spieler", tooltip: "Spieler suchen und Profil öffnen.", icon: "◎" },
       { id: "trainingCompact", label: "Training", tooltip: "Trainingssteuerung pro Spieler.", icon: "↑" },
-      { id: "trainingV2", label: "Gebäude", tooltip: "Facilities, Upgrade und Wirkung.", icon: "▦" },
-      { id: "marketing", label: "Marketing", tooltip: "Wer wirbt, warum, und wie viel davon bleibt beim Team: dein Kader und deine Fans.", icon: "☆" },
       // Ausrüstung (22.11., Phase 1a): Lager, Truhen, Ruhm. Eigene Seite im neuen Stil, Mockup zwischen-den-spieltagen-22-11.html.
       { id: "ausruestung", label: "Ausrüstung", tooltip: "Lager, Truhen und Ruhm: Beute aus Punkten, Gegenstände mit Affixen.", icon: "⚒" },
+    ],
+  },
+  // Verein (18.12.): alles, womit man den Klub als Unternehmen führt. Der Punkt „Office“ ist kein
+  // Nav-Eintrag mit eigener Ansicht (er öffnet den Office-Reiter im Home) und wird von der Sidebar
+  // über `onOpenOffice` als erster Punkt dieser Gruppe gezeichnet.
+  {
+    id: "club",
+    label: "Verein",
+    items: [
+      { id: "trainingV2", label: "Gebäude", tooltip: "Facilities, Upgrade und Wirkung.", icon: "▦" },
+      { id: "marketing", label: "Marketing", tooltip: "Wer wirbt, warum, und wie viel davon bleibt beim Team: dein Kader und deine Fans.", icon: "☆" },
+      { id: "prize", label: "Sponsoren", tooltip: "Sponsor-Vertrag wählen und Saisonfinanzen prüfen.", icon: "$" },
+      { id: "finances", label: "Finanzen", tooltip: "Einnahmen, Ausgaben und GuV deines Teams.", icon: "€" },
+      ...(CREDITS_TAB_ENABLED
+        ? [{ id: "credits", label: "Kredite", tooltip: "Kreditrahmen, laufende Kredite und Angebote.", icon: "₤" } as FoundationNavItem]
+        : []),
     ],
   },
   {
@@ -76,48 +76,47 @@ export const FOUNDATION_NAV_GROUPS: FoundationNavGroup[] = [
     items: [
       { id: "marketV2", label: "Transfermarkt", tooltip: "Kaufen, verkaufen und verhandeln.", icon: "⇄" },
       { id: "scoutingCenterV2", label: "Scouting", tooltip: "Reports, Watchlist und Empfehlungen.", icon: "◐" },
-      ...(CREDITS_TAB_ENABLED
-        ? [{ id: "credits", label: "Kredite", tooltip: "Kreditrahmen, laufende Kredite und Angebote.", icon: "₤" } as FoundationNavItem]
-        : []),
-      { id: "finances", label: "Finanzen", tooltip: "Einnahmen, Ausgaben und GuV deines Teams.", icon: "€" },
     ],
   },
   {
-    id: "world",
-    label: "Welt",
+    id: "league",
+    label: "Liga & Statistik",
     items: [
       { id: "ranks", label: "Ranks", tooltip: "Team- und Disziplinranks.", icon: "▥" },
+      { id: "leagueLeaders", label: "Leaders", tooltip: "Liga-Leaders je Kategorie plus Rekorde, Trophäenschrank und legendäre Spieler.", icon: "★" },
       {
         id: "seasonArchive",
         label: "Historie",
         tooltip: "Gedächtnis der Liga: Saison-Archiv, Transfers und Ewige Tabelle.",
         icon: "↺",
       },
-      { id: "leagueLeaders", label: "Leaders", tooltip: "Liga-Leaders je Kategorie plus Rekorde, Trophäenschrank und legendäre Spieler.", icon: "★" },
-      { id: "prize", label: "Sponsoren", tooltip: "Sponsor-Vertrag wählen und Saisonfinanzen prüfen.", icon: "$" },
+    ],
+  },
+  // Ganz unten (18.12.): Auskunft und Werkzeuge. Das Konzept (docs/BUGFIXING_AGENT.md, "Der Changelog")
+  // verlangt den Changelog als UNTERSTEN Reiter. Die Battle Arena ist ein Testwerkzeug und steht
+  // deshalb hier, nicht mehr neben der echten Arena.
+  {
+    id: "system",
+    label: "Hilfe & System",
+    items: [
       { id: "encyclopedia", label: "Lexikon", tooltip: "Spielbegriffe und Regeln.", icon: "?" },
-    ],
-  },
-  {
-    id: "admin",
-    label: "Verwaltung",
-    items: [
-      { id: "generator", label: "Generator", tooltip: "Spieler generieren.", icon: "+" },
-      { id: "teamSettings", label: "Einstellungen", tooltip: "Team-Konfiguration und Speicherstände.", icon: "⚙" },
-    ],
-  },
-  // Bewusst die letzte Gruppe: das Konzept (docs/BUGFIXING_AGENT.md, "Der Changelog") verlangt den
-  // Changelog als UNTERSTEN Reiter — und er ist weder Spielsteuerung noch Verwaltung, sondern
-  // Auskunft. Eine eigene Gruppe haelt ihn aus dem Weg, ohne ihn zu verstecken.
-  {
-    id: "info",
-    label: "Info",
-    items: [
       {
         id: "changelog",
         label: "Changelog",
         tooltip: "Was zuletzt gefixt oder geändert wurde — mit PR-Nummer als Beleg.",
         icon: "✓",
+      },
+      { id: "generator", label: "Generator", tooltip: "Spieler generieren.", icon: "+" },
+      { id: "teamSettings", label: "Einstellungen", tooltip: "Team-Konfiguration und Speicherstände.", icon: "⚙" },
+      // Entwurf des Battle Mode (Fable-UI/UX 14.11., Vorschlag 13): ein Testwerkzeug (Formate/Varianten
+      // ausprobieren), kenntlich gemacht. Er liest und schreibt keinen Spielstand.
+      {
+        id: "battleArena",
+        label: "Battle Arena",
+        badge: "Test",
+        tooltip:
+          "Testwerkzeug, kein Spieltag: Entwurf für den Battle Mode — Aufstellung mit Reihen und Befehlen, dazu ein laufender 6-gegen-6-Kampf. Liest und schreibt keinen Spielstand. Den echten Spieltag spielst du unter „Arena“.",
+        icon: "⚔",
       },
     ],
   },

@@ -15,6 +15,7 @@ import { buildRoomFlowState } from "@/lib/room/room-flow-controller";
 import { matchesArenaScope, roomMatchdayScopeId } from "@/lib/room/arena-sync-state";
 import { DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID } from "@/lib/foundation/team-control-settings";
 import type { FoundationSaveModePreset } from "@/lib/persistence/foundation-save-mode";
+import { LIGA_40_NEUE_TEAM_IDS, ligaFormatSchalter } from "@/lib/season/liga-format";
 
 export const ONLINE_ROOM_TEAM_IDS = [
   "A-A",
@@ -50,6 +51,14 @@ export const ONLINE_ROOM_TEAM_IDS = [
   "W-W",
   "Z-H",
 ];
+
+/**
+ * Teams eines NEUEN Raum-Spiels (Liga-Format 40, 18.12.): die 32 bisherigen plus die acht neuen am Ende (die Reihenfolge der ersten 32 bleibt, damit
+ * `slice(0, hostCount)` der Voreinstellungen dieselben Teams ergibt). Nur Server (liest den Schalter `OLY_LIGA_FORMAT`); ohne Schalter genau `ONLINE_ROOM_TEAM_IDS`.
+ */
+export function onlineRoomTeamIds(): readonly string[] {
+  return ligaFormatSchalter() === "40" ? [...ONLINE_ROOM_TEAM_IDS, ...LIGA_40_NEUE_TEAM_IDS.filter((id) => !(ONLINE_ROOM_TEAM_IDS as readonly string[]).includes(id))] : ONLINE_ROOM_TEAM_IDS;
+}
 
 const FOUR_PLUS_FOUR_HOST_TEAM_IDS = ["P-S", "D-P", "M-M", "V-W"];
 const FOUR_PLUS_FOUR_FRANKY_TEAM_IDS = ["M-S", "P-C", "C-S", "G-G"];
@@ -465,7 +474,7 @@ export class UnknownRoomOwnershipPresetError extends Error {
 export function buildOwnershipForPreset(
   participants: RoomParticipant[],
   preset: RoomOwnershipPreset,
-  teamIds = ONLINE_ROOM_TEAM_IDS,
+  teamIds: readonly string[] = onlineRoomTeamIds(),
 ): TeamOwnershipRecord[] {
   const host = participants.find((entry) => entry.role === "host") ?? participants[0] ?? null;
   const franky = resolveFrankyParticipant(participants);
@@ -543,7 +552,7 @@ export type ExplicitTeamOwnershipValidationResult =
 export function buildExplicitTeamOwnership(
   participants: RoomParticipant[],
   selection: ExplicitTeamSelectionInput,
-  teamIds = ONLINE_ROOM_TEAM_IDS,
+  teamIds: readonly string[] = onlineRoomTeamIds(),
 ): ExplicitTeamOwnershipValidationResult {
   const host = participants.find((entry) => entry.role === "host") ?? participants[0] ?? null;
   const franky = resolveFrankyParticipant(participants);

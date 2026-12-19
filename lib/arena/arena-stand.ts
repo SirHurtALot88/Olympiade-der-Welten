@@ -18,7 +18,11 @@ import { findeSpieltagsFixtures } from "@/lib/resolve/battle-mode-pps-duell";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { vergleicheTabellenKennzahlen } from "@/lib/standings/standings-tiebreaker-policy";
+import { tabellenKennzahlenVon } from "@/lib/standings/tabellen-kennzahlen";
 import { arenaAusAltemGebaeude, arenaAktiv, gueltigerArenaStempel } from "@/lib/arena/arena-regel";
+import { arenaStartAusTabelle } from "@/lib/arena/arena-start-tabelle";
+import { arenaStartTabelleFuer } from "@/lib/resolve/arena-start";
 import {
   DAUERKARTEN_ANTEIL,
   EINS_PLAETZE,
@@ -123,9 +127,8 @@ export function ligaRaenge(gameState: GameState): Map<string, { rang: number; n:
   const standings = gameState.seasonState?.standings ?? {};
   for (const ids of ligaTeams(gameState).values()) {
     const reihe = [...ids].sort((a, b) => {
-      const sa = standings[a];
-      const sb = standings[b];
-      return (sb?.points ?? 0) - (sa?.points ?? 0) || (sb?.verhaeltnis ?? 0) - (sa?.verhaeltnis ?? 0) || a.localeCompare(b);
+      // Punkte, Diff, erzielte Punkte: die eine Kette (`vergleicheTabellenKennzahlen`), dann Teamkennung.
+      return vergleicheTabellenKennzahlen(tabellenKennzahlenVon(gameState, a), tabellenKennzahlenVon(gameState, b)) || a.localeCompare(b);
     });
     reihe.forEach((id, i) => aus.set(id, { rang: i + 1, n: reihe.length }));
   }
@@ -190,8 +193,12 @@ export function neuerArenaStand(gameState: GameState, teamId: string): ArenaTeam
     if (!umstieg) plaetze = { ...GRUND_PLAETZE };
   }
   const bel = computeTeamBeliebtheitFromGameState(gameState, teamId).value;
+  // START-TABELLE (18.12., Stempel arenaStart): neue Spiele nehmen Stadion UND Start-Fanbasis je Team aus `data/source/team-arena-start.json`
+  // (getrennte Zahlen). Der Umstieg vom alten Gebaeude behaelt seine Rechnung; ein Team ohne Eintrag faellt auf die Formel zurueck.
+  const tabelle = !umstieg && arenaStartTabelleFuer(gameState) ? arenaStartAusTabelle(teamId) : null;
+  if (tabelle) plaetze = tabelle.plaetze;
   // Fanbasis unabhaengig vom Stadion (23.11.). Umstieg: die Arena ist schon da, die Fans sollen sie fuellen koennen (halbes Haus x Beliebtheit).
-  const start = fanbasisStart(bel, matrixBeliebtheit(gameState, teamId));
+  const start = tabelle ? tabelle.fanbasis : fanbasisStart(bel, matrixBeliebtheit(gameState, teamId));
   const fans = umstieg ? Math.max(start, Math.round(0.5 * 1.5 * (plaetze.steh + plaetze.sitz) * bel)) : start;
   return {
     plaetze,
