@@ -321,7 +321,7 @@ Jeder PR ist klein, hat einen Wächter-Test, und nimmt die **ganze Klasse** mit,
 | 13 | **F13 Training Runde 2** | Doppelklick-Drawer, Einsatzzähler, Fortschritt „on top“, Hover Training gegen Spiel, Forecast mit Belastung und Lineup, Vorlieben-Wechsel prüfen | Anzeige und Regel | teilweise |
 | 14 | **F14 Spielstart und Saison 1** | Reihenfolge Saison-Info, Draft, Tutorial; geführter Durchlauf; Ladescreen ohne Ausloggen; Teaminfos im Setup | Ablauf | Ja: Ablaufskizze |
 | 15 | **F15 Budget schieben** | Transfer/Gehalt in der Saison, Regler für Gebäude, Vorstand-Preise ausgleichen | Wirtschaft, Stempel, Messung | Ja: Zahlentabelle zuerst |
-| 16 | **F16 Basketball-Rebounds mit Kraft** | Rezept der Zweitchance um Power und Health ergänzen (`public/mockups/battle-mode.rezepte.js`), Stempel mit Rückweg, Fingerabdruck-Soll neu schreiben und Zeilen im PR nennen | Wertung | entschieden |
+| 16 | **F16 Basketball-Rebounds mit Kraft (gebaut 19.12., `basketball-rebound-kraft-19-12.md`, Größe 10 % dazu)** | Rezept der Zweitchance um Power und Health ergänzen (`public/mockups/battle-mode.rezepte.js`), Stempel mit Rückweg, Fingerabdruck-Soll neu schreiben und Zeilen im PR nennen | Wertung | entschieden |
 
 Eigene Fable-Aufträge (Konzept und Mockup, noch kein Bau): **Fremdteam-Ansicht**, **Eignungs-Kästchen im FM-Stil**, **Vorstand-Paket im Civ-Stil** (Chris, 12).
 

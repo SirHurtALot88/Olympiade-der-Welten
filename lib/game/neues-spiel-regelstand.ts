@@ -47,6 +47,7 @@ import { stempleTdmFormat } from "@/lib/resolve/tdm-format";
 import { stempleShowcaseRegel } from "@/lib/resolve/showcase-regel";
 import { stempleStaffelFormat } from "@/lib/resolve/staffel-format";
 import { stempleFechtenPlanke } from "@/lib/resolve/fechten-planke";
+import { stempleBasketballRebound } from "@/lib/resolve/basketball-rebound";
 import { stempleKampfLeicht } from "@/lib/resolve/kampf-leicht";
 import { stempleSpielerBeziehungen } from "@/lib/beziehungen/spieler-beziehungen";
 import { stempleGastRueckfall } from "@/lib/resolve/gast-rueckfall";
@@ -125,11 +126,11 @@ function mitLadeStempeln(gameState: GameState): GameState {
                             stempleFormatVarianten(
                               stempleHockeyRollen(
                                 stempleBreakingFormat(
-                                  stempleBasketballRegel(
+                                  stempleBasketballRebound(stempleBasketballRegel(
                                     stempleBasketballPuste(
                                       stempleForderungAufschlag(stempleVerlaengerungLeistung(stempleGehaltskurve(stempleKaeuferGebot(stempleArenaStart(stempleKiDraftClaude(stempleKiKreditAnfrage(stempleVorstandBaufreigabe(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleKampfLeicht(stempleStaffelFormat(stempleTdmFormat(stemplePusteRegel(stempleJuryRegel(stempleSchubDuellRegel(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleRundfahrtUndAbschnitte(stempleSpielerBeziehungen(stemplePersoenlichkeitsRegel(stempleSchiriRegel(stempleFormkartenStaerke(stempleKiDraftKleinBudget(stempleKiDraftStory(stempleKiMindestkader(stempleTrainingsWunsch(stempleShowcaseRegel(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleScoutTempo(stempleAufstiegPlayoff(stempleStartVertrauen(gameState))))))))))))))))))))))))))))))))))))))))))))))),
                                     ),
-                                  ),
+                                  )),
                                 ),
                               ),
                             ),
