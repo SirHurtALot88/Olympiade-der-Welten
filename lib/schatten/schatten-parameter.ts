@@ -1,0 +1,70 @@
+/**
+ * Zahlen der Schatten-Welt (T1). Eine Stelle, damit Messung, Doku und Code dieselben Werte lesen.
+ * Herkunft: `/mnt/project-files/analyse-19-12/bericht.md` (Schatten-Schaetzmodell, Szenario "Grundwert 110") und Konzept 11a.
+ */
+import type { KontinentId } from "./schatten-typen";
+
+/** Einnahmen-Grundwert je Klub in C (Konzept 11a nannte 76; das Schaetzmodell zeigte: ab ~110 gehen schwache Kontinente nicht pleite). */
+export const GRUNDWERT_EINNAHMEN = 110;
+/** Gehaltsquote: Jahresgehalt = Quote x Marktwert x Geldkraft des Kontinents (hoechstens x2). */
+export const GEHALT_QUOTE = 0.22;
+export const GEHALT_GELDKRAFT_MAX = 2;
+/** Liga 2 eines Kontinents verdient weniger. */
+export const LIGA2_EINNAHMEN_FAKTOR = 0.85;
+
+/** Geldkraft je Kontinent (gleich `data/source/schatten-teams.json`; hier fest, damit der Kern ohne Datei rechnet). */
+export const GELDKRAFT: Record<KontinentId, number> = { AUR: 1.9, SOL: 1.6, BRU: 0.8, VES: 0.65 };
+
+/**
+ * KAPPE auf die Top-6-Summe (Marktwert der besten sechs) je Klub, als Anteil am BESTEN eigenen Team (Konzept 11a, Leitplanke 4:
+ * starker Kontinent 1,0 bis 1,1, schwacher 0,7 bis 0,8). Wirkt auf jeden Kauf und auf die Erstverteilung; so ist ein Cup gegen die
+ * Starken knapp, aber nie aussichtslos, und unsere Ligen bluten nicht aus.
+ */
+export const TOP6_KAPPE: Record<KontinentId, number> = { AUR: 1.1, SOL: 1.1, BRU: 0.8, VES: 0.8 };
+/** Liga 2 und kleiner Ruf druecken die Kappe (Kappe x Liga-Faktor x (0,7 + 0,3 x Ruf/100)). */
+export const KAPPE_LIGA2 = 0.8;
+/** Ueber diesem Vielfachen der Kappe gibt der Klub seinen teuersten Spieler ab (Rueckfederung, Konzept 11a Leitplanke 4). */
+export const UEBERSTAERKE = 1.1;
+
+/** Kadergroesse je Kontinent: reiche Klubs halten groessere Kader (unsere Teams ~14), arme kleinere. Start = Erstverteilung, Ziel = Nachfuellen, Mindest = Notverkauf-Grenze. */
+export const KADER_START: Record<KontinentId, number> = { AUR: 14, SOL: 14, BRU: 12, VES: 12 };
+export const KADER_ZIEL: Record<KontinentId, number> = { AUR: 14, SOL: 14, BRU: 12, VES: 12 };
+export const KADER_MIN = 12;
+/** Bei Ueberstaerke gibt ein Klub bis zu dieser Kadergroesse Spieler ab (danach fuellt er guenstig wieder auf). */
+export const KADER_MIN_UEBERSTAERKE = 9;
+/** Anteil des freien Pools, der bei der Erstverteilung bewusst frei bleibt (~500 von ~2.400). */
+export const FREI_ANTEIL = 0.05;
+
+/** Rueckenlage: Gehaltssumme darf nie mehr als dieser Anteil der Einnahmen sein. */
+export const GEHALT_ANTEIL_MAX = 0.97;
+/** Kauf nur mit Rest nach Ruecklage (25 % der Gehaltssumme). */
+export const RUECKLAGE_ANTEIL = 0.25;
+/**
+ * Wer aus dem freien Pool kommt, ist vertragslos und kostet keine Ablöse (Chris 18.12.: Vertragsende ist ablösefrei); der Klub zahlt nur ein
+ * Handgeld in Hoehe dieses Anteils am Jahresgehalt (reiche Klubs mehr, arme weniger). Verkauft ein Klub (Notverkauf, Ueberstaerke, Tausch),
+ * bekommt er diesen Anteil am Marktwert (Befund P1a: ein Verkauf bringt im Mittel etwa 0,36 x Marktwert). Die erste Probe mit Ablöse 1,05 / 0,9
+ * (Konzeptwert) trieb 34 von 40 schwachen Klubs in die Schulden.
+ */
+export const HANDGELD_ANTEIL = 0.5;
+export const VERKAUF_ANTEIL = 0.36;
+/** Bei der Erstverteilung und beim Nachfuellen darf die Gehaltssumme diesen Anteil der Einnahmen (Faktor 1) nicht ueberschreiten. */
+export const GEHALT_ANTEIL_START = 0.88;
+/** Startkasse = Ruecklage-Anteil x Gehaltssumme + dieser Anteil x Einnahmen. */
+export const START_KASSE_EINNAHMEN = 0.5;
+/** Notverkauf, wenn die Kasse unter diesen Anteil der Einnahmen faellt. */
+export const NOTVERKAUF_AB = -0.3;
+export const ZINS = 0.1;
+export const VERWALTUNG = 0.02;
+
+/** Wie lange ein Vertrag laeuft (Erstverteilung und Neuverpflichtung): Gewichte fuer 1..4 Saisons. */
+export const LAUFZEIT_GEWICHTE: ReadonlyArray<readonly [number, number]> = [
+  [1, 0.15],
+  [2, 0.3],
+  [3, 0.3],
+  [4, 0.25],
+];
+/** Wer in den besten acht des Klubs steht, wird mit dieser Wahrscheinlichkeit verlaengert; alle anderen gehen ablösefrei. */
+export const VERLAENGERN_KERN = 0.75;
+export const KERN_GROESSE = 8;
+
+export const VERLAUF_SAISONS = 5;
