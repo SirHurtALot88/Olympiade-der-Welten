@@ -1586,3 +1586,22 @@ button.tsm-kpi:focus-visible {
 .tsm-kapitaen .bc-pan__koerper {
   padding: calc(0.8 * var(--tsu)) calc(1 * var(--tsu)) calc(1 * var(--tsu));
 }
+
+/* FARBKONZEPT Schritt 2 (19.12.): Kaderkarten, Liste und Vertraege zeigen Zahlen mit Wertung im WertKaestchen (Skala Liga). */
+.tsm-k3 .wk {
+  font-size: 1.04em;
+  min-width: 1.85em;
+  padding: 0 0.22em;
+  align-self: center;
+}
+.tsm-ax4 .wk {
+  font-size: 1.1em;
+  min-width: 2em;
+}
+.tsm-liste .wk {
+  font-size: 1em;
+}
+.tsm-kader .wk-schild,
+.tsv-haupt .wk-schild {
+  font-size: 0.72em;
+}

@@ -14,10 +14,10 @@ describe("Waechter-Funde 06.12.: Plus/Minus ueber den Delta-Baustein", () => {
   it("Transfers zeigt die Wertaenderung ueber Delta", () => {
     expect(lies("app/foundation/team-modern/TeamTransfers.tsx")).toMatch(/<Delta wert=\{z\.aenderung\}/);
   });
-  it("Delta-Farben haben Rueckfallwerte, auch ausserhalb von .bc", () => {
+  it("Delta-Farben lesen die Richtungs-Tokens (:root in globals.css, auch ausserhalb von .bc), Plus mit Rueckfallwert", () => {
     const css = lies("components/foundation/broadcast/broadcast.css");
-    expect(css).toMatch(/\.bc-delta\.bc-plus \{\s*color: var\(--bc-gut, #62d394\)/);
-    expect(css).toMatch(/\.bc-delta\.bc-minus \{\s*color: var\(--bc-warn, #ff6058\)/);
+    expect(css).toMatch(/\.bc-delta\.bc-plus \{\s*color: var\(--richtung-gut, #62d394\)/);
+    expect(css).toMatch(/\.bc-delta\.bc-minus \{\s*color: var\(--richtung-schlecht\)/);
   });
 });
 

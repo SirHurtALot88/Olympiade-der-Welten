@@ -3,7 +3,7 @@
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { kapitaensStilLabel } from "@/lib/foundation/anzeige-labels";
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
@@ -48,11 +48,12 @@ import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import { buildOrderedFoundationDisciplines } from "@/lib/foundation/tabs/teams-ui-helpers";
 import { de } from "../transfermarkt-modern/tm-format";
 import { Delta } from "@/components/foundation/broadcast/Delta";
+import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import TeamDepthChart from "./TeamDepthChart";
 import TeamKopf, { type TeamReiterId } from "./TeamKopf";
 import { Kennzahl, type KennzahlKarte } from "./TeamKennzahlen";
 import { merkeRanksEinsprung } from "@/lib/foundation/ranks-einsprung";
-import { stufenSchwellenAusPool } from "@/lib/foundation/stufen-farbe";
+import { ligaFeldJeKader } from "@/lib/foundation/team-seite-modell";
 import type { LigaSortSchluessel } from "@/lib/foundation/team-seiten-ansichten";
 import KapitaenWahl from "./KapitaenWahl";
 import TeamKapitaen from "./TeamKapitaen";
@@ -179,11 +180,12 @@ type KartenSpieler = {
   alter: number | null;
 };
 
-function RangChip({ label, text, rang, tier }: { label: string; text: string; rang: number | null; tier: PlayerStarTier | null }) {
+function RangChip({ label, text, rang, tier, wert }: { label: string; text: string; rang: number | null; tier: PlayerStarTier | null; wert?: ReactNode }) {
+  // Mit Wertungs-Kaestchen traegt die HoverKarte des Kaestchens die Auskunft; ein `title` darueber waere ein zweiter Tooltip.
   return (
-    <span className={tier ? `r-${TIER_KLASSE[tier].slice(2)}` : undefined} title={`${label}${rang != null ? ` · Liga-Rang ${rang}` : ""}${tier ? ` · ${getPlayerStarTierShortLabel(tier)}` : ""}`}>
+    <span className={tier ? `r-${TIER_KLASSE[tier].slice(2)}` : undefined} title={wert ? undefined : `${label}${rang != null ? ` · Liga-Rang ${rang}` : ""}${tier ? ` · ${getPlayerStarTierShortLabel(tier)}` : ""}`}>
       <small>{label}</small>
-      <b className="bc-t">{text}</b>
+      {wert ?? <b className="bc-t">{text}</b>}
       {rang != null ? <em className="bc-t">#{rang}</em> : null}
     </span>
   );
@@ -308,6 +310,22 @@ export default function TeamModern(props: TeamModernProps) {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, props.playerRatingsById, props.leaguePlayerHeatPools, sellMap, eigenesTeam, verletzt, stufeVon, gameState]);
+
+  /* Vergleichsfelder „Liga“ (Farbkonzept): die besten sechs je Kader der eigenen Liga, nie ein fest verdrahtetes Team. */
+  const spielerVonId = useMemo(() => new Map(gameState.players.map((p) => [p.id, p] as const)), [gameState.players]);
+  const ligaFeldOvr = useMemo(
+    () => ligaFeldJeKader(gameState, selectedTeam.teamId, (id) => props.playerRatingsById?.get(id)?.ovrNormalized),
+    [gameState, selectedTeam.teamId, props.playerRatingsById],
+  );
+  const ligaFeldMw = useMemo(
+    () => ligaFeldJeKader(gameState, selectedTeam.teamId, (id) => props.playerRatingsById?.get(id)?.marketValue),
+    [gameState, selectedTeam.teamId, props.playerRatingsById],
+  );
+  const ligaFeldAchsen = useMemo(
+    () => (["pow", "spe", "men", "soc"] as const).map((k) => ligaFeldJeKader(gameState, selectedTeam.teamId, (id) => spielerVonId.get(id)?.coreStats?.[k])),
+    [gameState, selectedTeam.teamId, spielerVonId],
+  );
+  const feldName = ligaName ?? "Liga";
 
   const spalten = {
     ovr: { wert: (s: KartenSpieler) => s.ovr },
@@ -521,7 +539,13 @@ export default function TeamModern(props: TeamModernProps) {
             <KlasseTag klasse={player.className} race={player.race} alter={s.alter} />
             <h3>{player.name}</h3>
             <div className="tsm-k3">
-              <RangChip label="OVR" text={s.ovr != null ? de(s.ovr, 0) : "—"} rang={s.ovrRang} tier={getPlayerStarTier(s.ovrRang)} />
+              <RangChip
+                label="OVR"
+                text={s.ovr != null ? de(s.ovr, 0) : "—"}
+                rang={s.ovrRang}
+                tier={getPlayerStarTier(s.ovrRang)}
+                wert={<WertKaestchen wert={s.ovr} skala="liga" feld={ligaFeldOvr} feldName={feldName} text={s.ovr != null ? de(s.ovr, 0) : "—"} />}
+              />
               <RangChip label="PP" text={formatPpKarte(s.pps)} rang={s.pps != null ? s.ppsRang : null} tier={getPlayerStarTier(s.ppsRang)} />
               <RangChip label="MVS" text={formatMvsKarte(s.mvs)} rang={mvsAlsGuete(s.mvs) != null ? s.mvsRang : null} tier={mvsAlsGuete(s.mvs) != null ? getPlayerStarTier(s.mvsRang) : null} />
             </div>
@@ -531,10 +555,16 @@ export default function TeamModern(props: TeamModernProps) {
                   key={k}
                   className={a === hoch ? "hoch" : undefined}
                   style={{ "--c": `var(--tsm-a${a})` } as CSSProperties}
-                  title={`${k} ${formatAchsenWert(werte[a])}${achsPpWerte[a] != null ? ` · Saison-PP dieser Achse ${de(achsPpWerte[a] as number)}` : ""}`}
                 >
                   <small>{k}</small>
-                  <b className="bc-t">{formatAchsenWert(werte[a])}</b>
+                  <WertKaestchen
+                    wert={werte[a]}
+                    skala="liga"
+                    feld={ligaFeldAchsen[a]}
+                    feldName={feldName}
+                    text={formatAchsenWert(werte[a])}
+                    tip={achsPpWerte[a] != null ? `${k} · Saison-PP dieser Achse ${de(achsPpWerte[a] as number)}` : k}
+                  />
                   <em className="bc-t">{achsPpWerte[a] != null ? `${de(achsPpWerte[a] as number)} PP` : "—"}</em>
                 </span>
               ))}
@@ -627,22 +657,19 @@ export default function TeamModern(props: TeamModernProps) {
   }
 
   /* ---- Hover-Karten der Kopfkacheln: Spieler des Teams mit Wert, absteigend (Chris 18.12.). Stufenfarbe nach Liga-Schwellen. ---- */
-  const ovrSchwellen = useMemo(() => stufenSchwellenAusPool(props.leaguePlayerHeatPools.ovr), [props.leaguePlayerHeatPools.ovr]);
-  const mwSchwellen = useMemo(
-    () => stufenSchwellenAusPool(props.playerRatingsById ? [...props.playerRatingsById.values()].map((r) => r.marketValue) : []),
-    [props.playerRatingsById],
-  );
   const kaderstaerkeKarte: KennzahlKarte = {
     titel: "Kaderstärke · Gesamtwert (OVR)",
     summe: meinLiga ? `Rang ${meinLiga.totalRank}.` : undefined,
-    schwellen: ovrSchwellen,
+    feld: ligaFeldOvr,
+    feldName,
     zeilen: spieler.map((s) => ({ id: s.id, name: s.name, wert: s.ovr, text: s.ovr != null ? de(s.ovr, 0) : "?", verletzt: s.verletzt })),
     fuss: "Die Kaderstärke selbst ist das Mittel der besten 6 je Disziplin; hier der Gesamtwert je Spieler.",
   };
   const kaderwertKarte: KennzahlKarte = {
     titel: "Marktwert je Spieler",
     summe: de(mwSumme),
-    schwellen: mwSchwellen,
+    feld: ligaFeldMw,
+    feldName,
     zeilen: spieler.map((s) => ({ id: s.id, name: s.name, wert: s.mw, text: s.mw != null ? de(s.mw) : "?", verletzt: s.verletzt })),
   };
   const gehaltKarte: KennzahlKarte = eigenesTeam
@@ -735,6 +762,7 @@ export default function TeamModern(props: TeamModernProps) {
             titel="Kader"
             kopfInhalt={
               <>
+                <SkalaSchild skala="liga" name={feldName} />
                 <span className="tsm-tag">{spieler.length} Spieler</span>
                 <span className="tsm-tag">
                   Soll {soll} · Pflicht {deriveRosterTargets(selectedTeam).playerMin}
@@ -843,6 +871,8 @@ export default function TeamModern(props: TeamModernProps) {
                 kopf={kopf}
                 eigenesTeam={eigenesTeam}
                 forderungen={forderungen}
+                ligaFeldOvr={ligaFeldOvr}
+                feldName={feldName}
                 onOpen={(s) => void props.openPlayerDrawerById(s.id, s.row.entry.id)}
               />
             )}
@@ -873,6 +903,8 @@ export default function TeamModern(props: TeamModernProps) {
           <TeamVertraege
             gameState={gameState}
             team={selectedTeam}
+            ligaFeldMw={ligaFeldMw}
+            feldName={feldName}
             zeilen={vertragsZeilen}
             eigenesTeam={darfVerwalten}
             kasse={props.seasonStandRows?.find((r) => r.teamId === selectedTeam.teamId)?.cash ?? selectedTeam.cash ?? null}
@@ -1071,9 +1103,13 @@ function ListenAnsicht({
   kopf,
   eigenesTeam,
   forderungen,
+  ligaFeldOvr,
+  feldName,
   onOpen,
 }: {
   forderungen: ReadonlyMap<string, ForderungsAnzeige[]>;
+  ligaFeldOvr: ReadonlyArray<number>;
+  feldName: string;
   spieler: KartenSpieler[];
   kopf: ReturnType<typeof useTabellenSortierung<KartenSpieler, "ovr" | "alter" | "pp" | "mvs" | "mw" | "diff" | "geh" | "lz" | "name">>["kopf"];
   eigenesTeam: boolean;
@@ -1115,7 +1151,9 @@ function ListenAnsicht({
               <td className="l">
                 <b>{s.name}</b> <small><KlassenFarbTag className={s.row.player.className} mitAchse={false} /></small>
               </td>
-              <td className="bc-t">{s.ovr != null ? de(s.ovr, 0) : "—"}</td>
+              <td className="bc-t">
+                <WertKaestchen wert={s.ovr} skala="liga" feld={ligaFeldOvr} feldName={feldName} text={s.ovr != null ? de(s.ovr, 0) : "—"} />
+              </td>
               {mitAlter ? <td className="bc-t" data-testid="team-liste-alter">{s.alter ?? "—"}</td> : null}
               <td className="bc-t">{formatPpKarte(s.pps)}</td>
               <td className="bc-t">{formatMvsKarte(s.mvs)}</td>

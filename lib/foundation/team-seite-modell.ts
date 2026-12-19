@@ -124,6 +124,37 @@ export function ligaFelder(gameState: Pick<GameState, "players" | "rosters" | "d
   return felder;
 }
 
+/**
+ * Vergleichsfeld „Liga“ fuer EINE Spielerzahl (Farbkonzept Abschnitt 3, Chris 19.12.): die besten `k` Werte JEDES Kaders der Liga von
+ * `teamId` (Standard 6, wie `ligaFelder`), alle Kader zusammen. `wertVon` liefert die Zahl je Spieler (OVR, Marktwert, Kernwert).
+ * Ohne Ligatrennung zaehlen alle Kader. Verletzte zaehlen mit (es geht um die Staerke der Liga, nicht um den Spieltag).
+ * Mehrspieler: die Liga haengt nur am uebergebenen Team, nie an einem festen.
+ */
+export function ligaFeldJeKader(
+  gameState: Pick<GameState, "rosters" | "seasonState">,
+  teamId: string,
+  wertVon: (playerId: string) => number | null | undefined,
+  k: number = DEPTH_PLAETZE,
+): number[] {
+  const tier = isLeagueSplitActive(gameState as GameState) ? getLeagueOf(gameState as GameState, teamId) : null;
+  const erlaubt = tier ? new Set(getLeagueTeamIds(gameState as GameState, tier)) : null;
+  const gesehen = new Set<string>();
+  const jeKader = new Map<string, number[]>();
+  for (const eintrag of gameState.rosters) {
+    if (erlaubt && !erlaubt.has(eintrag.teamId)) continue;
+    if (gesehen.has(eintrag.playerId)) continue;
+    gesehen.add(eintrag.playerId);
+    const w = wertVon(eintrag.playerId);
+    if (!endlich(w)) continue;
+    const liste = jeKader.get(eintrag.teamId) ?? [];
+    liste.push(w);
+    jeKader.set(eintrag.teamId, liste);
+  }
+  const feld: number[] = [];
+  for (const werte of jeKader.values()) feld.push(...werte.sort((x, y) => y - x).slice(0, k));
+  return feld;
+}
+
 export function achseDerDisziplin(discipline: Pick<Discipline, "category">): TeamAchse {
   return KATEGORIE_ZU_ACHSE[discipline.category];
 }

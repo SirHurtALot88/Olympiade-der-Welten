@@ -29,8 +29,8 @@ describe("verhandlung-regel: Stempel und Rueckweg", () => {
     }
   });
 
-  it("Schalter: leer = alt (V0 ohne Wirkung), neu/an = neu, alt/aus = alt", () => {
-    expect(verhandlungRegelSchalter()).toBe("alt");
+  it("Schalter: leer = neu (Standard seit 19.12.), neu/an = neu, alt/aus = alt", () => {
+    expect(verhandlungRegelSchalter()).toBe("neu");
     process.env.OLY_VERHANDLUNG = "neu";
     expect(verhandlungRegelSchalter()).toBe("neu");
     process.env.OLY_VERHANDLUNG = "alt";
@@ -39,16 +39,22 @@ describe("verhandlung-regel: Stempel und Rueckweg", () => {
     expect(verhandlungRegelSchalter()).toBe("alt");
   });
 
-  it("neues Spiel: Stempel ab Saisonbeginn auf alt, idempotent", () => {
+  it("neues Spiel: Stempel ab Saisonbeginn auf neu (Standard), idempotent", () => {
+    const gs = stempleVerhandlungRegel(spielstand());
+    expect(gs.seasonState.verhandlungRegel).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] });
+    expect(stempleVerhandlungRegel(gs)).toBe(gs);
+    expect(verhandlungRegelFuer(gs, "md-1")).toBe("neu");
+    expect(verhandlungNeuFuer(gs, "md-1")).toBe(true);
+  });
+
+  it("neues Spiel mit Rueckweg alt: Stempel alt, nichts aktiv", () => {
+    process.env.OLY_VERHANDLUNG = "alt";
     const gs = stempleVerhandlungRegel(spielstand());
     expect(gs.seasonState.verhandlungRegel).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "alt" }] });
-    expect(stempleVerhandlungRegel(gs)).toBe(gs);
-    expect(verhandlungRegelFuer(gs, "md-1")).toBe("alt");
     expect(verhandlungNeuFuer(gs, "md-1")).toBe(false);
   });
 
-  it("laufender Spielstand: gebuchte Spieltage bleiben alt, der naechste wechselt erst bei Schalter neu", () => {
-    process.env.OLY_VERHANDLUNG = "neu";
+  it("laufender Spielstand: gebuchte Spieltage bleiben alt, der naechste wechselt auf neu (Standard)", () => {
     const gs = stempleVerhandlungRegel(spielstand(["md-1"]));
     expect(verhandlungRegelFuer(gs, "md-1")).toBe("alt");
     expect(verhandlungRegelFuer(gs, "md-2")).toBe("neu");
