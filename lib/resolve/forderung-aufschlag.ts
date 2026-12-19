@@ -11,8 +11,8 @@
  * Die Mechanik liegt auf dem gemeinsamen Kern (lib/resolve/regel-stempel-kern.ts).
  *
  * SCHALTER `OLY_FORDERUNG_AUFSCHLAG` (Server):
- *   nicht gesetzt | "alt" | "aus" | "0"   alt (Standard, heutige Forderung)
- *   "neu" | "an"                          Aufschlaege (nur zusammen mit `OLY_VERHANDLUNG=neu`)
+ *   nicht gesetzt | "neu" | "an"          Aufschlaege (Standard seit 19.12.; nur zusammen mit `OLY_VERHANDLUNG=neu`)
+ *   "alt" | "aus" | "0"                   heutige Forderung (Rueckweg)
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { verhandlungNeuFuer } from "@/lib/resolve/verhandlung-regel";
@@ -24,7 +24,7 @@ export type ForderungAufschlagWechsel = RegelWechsel<ForderungAufschlag>;
 
 export type ForderungAufschlagStempel = RegelStempel<ForderungAufschlag>;
 
-export const FORDERUNG_AUFSCHLAG_VORGABE: ForderungAufschlag = "alt";
+export const FORDERUNG_AUFSCHLAG_VORGABE: ForderungAufschlag = "neu";
 
 const kern = definiereRegelStempel<ForderungAufschlag>({
   feld: "forderungAufschlag",

@@ -19,7 +19,6 @@ import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management
 import { achseDerDisziplin, sichtbarerWert, type NebelStufe, type TeamAchse } from "@/lib/foundation/team-seite-modell";
 import { formatSpanne, gehaltsStufe4 } from "@/lib/foundation/team-seiten-ansichten";
 import { baueTransferChronik, chronikArt, saisonNr } from "@/lib/foundation/transfer-chronik";
-import { stufeAusAnteil, stufenFarbe, stufenKlasse, stufenSchwellenAusPool } from "@/lib/foundation/stufen-farbe";
 import { nebelStufeFuer } from "@/lib/training/trainings-vorlieben-sicht";
 import { formatLeagueTierLabel } from "@/lib/season/league-history";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
@@ -41,8 +40,6 @@ export type UeberblickKaderZeile = {
   portraitUrl: string | null;
   portraitInitials: string;
   ovr: number | null;
-  /** CSS-Klasse der Stufenfarbe (`sf-…`) im Vergleich zu allen Spielern der Liga; leer ohne Skala. */
-  ovrKlasse: string;
   pps: number | null;
   mvs: number | null;
   staerkste: UeberblickDisziplin | null;
@@ -85,7 +82,6 @@ export type UeberblickDisziplinStaerke = {
   achse: TeamAchse;
   /** Rang des Kaders in der eigenen Liga (1 = bester); `null` ohne Rangzeile. */
   rang: number | null;
-  rangKlasse: string;
   besterSpieler: { playerId: string; name: string; portraitUrl: string | null; portraitInitials: string } | null;
 };
 
@@ -103,6 +99,10 @@ export type TeamUeberblickModell = {
   kaderwert: number | null;
   kaderwertRang: number | null;
   ligaTeams: number;
+  /** Vergleichsfeld „Liga“ fuer OVR (beste sechs je Kader der eigenen Liga, `ligaFeldJeKader`); leer = keine Farbe. */
+  ovrFeld: readonly number[];
+  /** Zahl der Teams der eigenen Liga: Vergleichsfeld fuer die Raenge der Disziplinen (1 bis `ligaGroesse`). */
+  ligaGroesse: number;
   gehalt: { exakt: boolean; text: string | null; wert: number | null };
   spielerZahl: number;
   kader: UeberblickKaderZeile[];
@@ -123,8 +123,8 @@ export type TeamUeberblickEingabe = {
   meinTeamId: string | null;
   /** Der angemeldete Besitzer (`effectiveActiveOwnerId`): bestimmt, welche Kassen exakt stehen. */
   viewerOwnerId: string | null;
-  /** Vergleichspool der OVR aller Spieler der Liga (`LeaguePlayerHeatPools.ovr`). */
-  ovrPool: readonly number[];
+  /** Vergleichsfeld „Liga“ der OVR: die besten sechs je Kader der eigenen Liga (`ligaFeldJeKader`); leer ohne Bewertungen. */
+  ovrFeld: readonly number[];
   /** Rangzeilen der eigenen Liga je Team (`buildTeamDisciplineRankRowsFromGameState(…, "scoped")`). */
   rangLiga: ReadonlyMap<string, TeamDisciplineRankRowCore>;
   /** Disziplinen in Saisonstand-Reihenfolge. */
@@ -172,7 +172,6 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
 
   /* ---- Kader ---- */
   const stufeVon = (playerId: string): NebelStufe => (meinTeamId ? nebelStufeFuer(gameState, meinTeamId, playerId) : 0);
-  const ovrSkala = stufenSchwellenAusPool(eingabe.ovrPool);
   const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
   const disziplinName = new Map(eingabe.disziplinen.map((d) => [d.id, d.name] as const));
 
@@ -206,7 +205,6 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
       portraitUrl: p.portraitUrl,
       portraitInitials: p.portraitInitials,
       ovr: p.ovr,
-      ovrKlasse: stufenKlasse(stufenFarbe(p.ovr, ovrSkala)),
       pps: p.pps,
       mvs: p.mvs,
       staerkste: dz[0] ?? null,
@@ -283,7 +281,6 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
       name: d.name,
       achse: achseDerDisziplin(d),
       rang,
-      rangKlasse: rang != null ? stufenKlasse(stufeAusAnteil((rang - 1) / ligaGroesse)) : "",
       besterSpieler: spielerKarte ? { playerId: spielerKarte.playerId, name: spielerKarte.name, portraitUrl: spielerKarte.portraitUrl, portraitInitials: spielerKarte.portraitInitials } : null,
     };
   });
@@ -306,6 +303,8 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
     kaderwert: endlich(kaderwert) ? kaderwert : null,
     kaderwertRang,
     ligaTeams: ligaZeilen.length,
+    ovrFeld: eingabe.ovrFeld,
+    ligaGroesse,
     gehalt: {
       exakt: Boolean(gehalt?.exakt),
       text: gehalt ? (gehalt.exakt ? null : gehalt.spanneText) : null,

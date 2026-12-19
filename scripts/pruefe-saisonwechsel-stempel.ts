@@ -115,6 +115,7 @@ import { trainingsWunschFuer } from "@/lib/resolve/trainings-wunsch";
 import { saisonZuwachsDeckelFuer } from "@/lib/resolve/saison-zuwachs-deckel";
 import { scoutAuftragRegelFuer } from "@/lib/resolve/scout-auftrag-regel";
 import { scoutTempoFuer } from "@/lib/resolve/scout-tempo";
+import { scoutTruppFuer } from "@/lib/resolve/scout-trupp";
 import { kiMindestkaderFuer } from "@/lib/resolve/ki-mindestkader";
 import { kiDraftKleinBudgetFuer } from "@/lib/resolve/ki-draft-klein-budget";
 import { transferMitteFuer } from "@/lib/resolve/transfer-mitte";
@@ -288,6 +289,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("saisonZuwachsDeckel", "saisonZuwachsDeckel", saisonZuwachsDeckelFuer(gs, md)),
     z("scoutAuftragRegel", "scoutAuftragRegel", scoutAuftragRegelFuer(gs, md)),
     z("scoutTempo", "scoutTempo", scoutTempoFuer(gs, md)),
+    z("scoutTrupp", "scoutTrupp", scoutTruppFuer(gs, md)),
     z("budgetHebel", "budgetHebel", budgetHebelFuer(gs, md)),
     z("dreiPunkte", "dreiPunkte", dreiPunkteFuer(gs, md)),
     z("zeitfahrenRundfahrt", "zeitfahrenRundfahrt", zeitfahrenRundfahrtFuer(gs, md)),

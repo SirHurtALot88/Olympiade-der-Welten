@@ -48,7 +48,8 @@ describe("Transferliste: Regel, Liste, Mehrspieler", () => {
     }
   });
 
-  it("Standard (Oberschalter alt): nichts geht, nichts ist sichtbar", () => {
+  it("Rueckweg (Oberschalter alt): nichts geht, nichts ist sichtbar", () => {
+    process.env.OLY_VERHANDLUNG = "alt";
     const gs = spielstand();
     const [teamId] = teamsMitKader(gs, 1);
     const kader = gs.rosters.find((r) => r.teamId === teamId)!;

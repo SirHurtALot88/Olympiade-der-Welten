@@ -1172,12 +1172,12 @@ button.tsm-kpi:focus-visible {
 .tsm-dz .w {
   display: contents;
 }
-.tsm-dz .w b {
-  font-size: calc(1.5 * var(--tsu));
-  line-height: 1;
-  color: var(--bc-creme);
+/* Wert der Zelle: WertKaestchen (Farbkonzept 19.12.), die Farbe kommt aus `stufeFuer`, nie aus einer Klasse hier. */
+.tsm-dz .w .wk {
+  font-size: calc(1.25 * var(--tsu));
+  justify-self: start;
 }
-.tsm-dz .w span {
+.tsm-dz .w > span:not(.wk) {
   grid-column: 1 / span 2;
   font-size: calc(0.78 * var(--tsu));
   line-height: 1.05;
@@ -1190,21 +1190,6 @@ button.tsm-kpi:focus-visible {
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
-.tsm-dz.e .w b {
-  color: var(--stufe-blau);
-}
-.tsm-dz.g .w b {
-  color: var(--stufe-gruen);
-}
-.tsm-dz.m .w b {
-  color: var(--stufe-gelb);
-}
-.tsm-dz.s .w b {
-  color: var(--stufe-orange);
-}
-.tsm-dz.r .w b {
-  color: var(--stufe-rot);
-}
 .tsm-dz.e {
   border-color: color-mix(in srgb, var(--stufe-blau) 45%, transparent);
 }
@@ -1212,8 +1197,8 @@ button.tsm-kpi:focus-visible {
   background: transparent;
   border-style: dashed;
 }
-.tsm-dz.bank .w b {
-  font-size: calc(1.25 * var(--tsu));
+.tsm-dz.bank .w .wk {
+  font-size: calc(1.1 * var(--tsu));
   opacity: 0.85;
 }
 .tsm-dz.bank .tsm-por {
@@ -1579,4 +1564,24 @@ button.tsm-kpi:focus-visible {
 .tsm-kapitaen > div:not(.bc-pan__kopf),
 .tsm-kapitaen .bc-pan__koerper {
   padding: calc(0.8 * var(--tsu)) calc(1 * var(--tsu)) calc(1 * var(--tsu));
+}
+
+/* FARBKONZEPT Schritt 2 (19.12.): Kaderkarten, Liste und Vertraege zeigen Zahlen mit Wertung im WertKaestchen (Skala Liga). */
+.tsm-k3 .wk {
+  font-size: 1.04em;
+  min-width: 1.85em;
+  padding: 0 0.22em;
+  align-self: center;
+}
+.tsm-ax4 .wk {
+  font-size: 1.1em;
+  min-width: 2em;
+}
+.tsm-liste .wk {
+  font-size: 1em;
+}
+.tsm-kader .wk-schild,
+.tsm-dc .wk-schild,
+.tsv-haupt .wk-schild {
+  font-size: 0.72em;
 }

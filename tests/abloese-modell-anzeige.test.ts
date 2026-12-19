@@ -30,7 +30,8 @@ describe("Richtpreis Ablöse: Anzeige-Schalter und Rechnung am Spielstand", () =
     }
   });
 
-  it("Standard (Oberschalter alt): nichts sichtbar", () => {
+  it("Rueckweg (Oberschalter alt): nichts sichtbar", () => {
+    process.env.OLY_VERHANDLUNG = "alt";
     const gs = spielstand();
     const eintrag = gs.rosters[0];
     const spieler = gs.players.find((p) => p.id === eintrag.playerId)!;

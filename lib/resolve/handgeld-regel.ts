@@ -11,8 +11,8 @@
  * Die Mechanik liegt auf dem gemeinsamen Kern (lib/resolve/regel-stempel-kern.ts).
  *
  * SCHALTER `OLY_HANDGELD` (Server):
- *   nicht gesetzt | "alt" | "aus" | "0"   alt (Standard, heutiges Verhalten: kein Handgeld)
- *   "neu" | "an"                          Handgeld und Wunschlaufzeit je Staerke (nur zusammen mit `OLY_VERHANDLUNG=neu`)
+ *   nicht gesetzt | "neu" | "an"          Handgeld und Wunschlaufzeit je Staerke (Standard seit 19.12.; nur zusammen mit `OLY_VERHANDLUNG=neu`)
+ *   "alt" | "aus" | "0"                   Rueckweg: kein Handgeld
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { verhandlungNeuFuer } from "@/lib/resolve/verhandlung-regel";
@@ -24,7 +24,7 @@ export type HandgeldRegelWechsel = RegelWechsel<HandgeldRegel>;
 
 export type HandgeldRegelStempel = RegelStempel<HandgeldRegel>;
 
-export const HANDGELD_REGEL_VORGABE: HandgeldRegel = "alt";
+export const HANDGELD_REGEL_VORGABE: HandgeldRegel = "neu";
 
 const kern = definiereRegelStempel<HandgeldRegel>({
   feld: "handgeldRegel",

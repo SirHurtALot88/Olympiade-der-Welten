@@ -71,7 +71,7 @@ const istPersistenz = (datei: string) => PERSISTENZ_SIGNATUREN.some((s) => inhal
 const istWaechter = (datei: string) =>
   WAECHTER_NAME.test(datei) || WAECHTER_SIGNATUREN.some((s) => inhalt.get(datei)!.includes(s));
 
-const basis = process.argv[2] ?? "";
+const basis = process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2] : "";
 
 let betroffen: string[] | null = null;
 if (basis && !/^0+$/.test(basis)) {
@@ -97,9 +97,17 @@ if (betroffen === null) {
   alle.filter(istWaechter).forEach((datei) => gewaehlt.add(datei));
 }
 
-const liste = [...gewaehlt].filter((datei) => !ANDERSWO.has(datei) && !istPersistenz(datei)).sort();
+// `--persistenz` (19.12., CI-Wartezeit): dieselbe Auswahl, aber fuer den Job `persistenz-suiten` -- nur die
+// Persistenz-Dateien (gleiche Signaturen wie scripts/fahre-persistenz-suiten.ts, die schweren eingeschlossen),
+// die betroffen sind oder Waechter sind. Ohne Basis oder bei Fehler der Modulgraph-Abfrage: alle Persistenz-Dateien.
+const nurPersistenz = process.argv.includes("--persistenz");
+const liste = nurPersistenz
+  ? [...gewaehlt].filter(istPersistenz).sort()
+  : [...gewaehlt].filter((datei) => !ANDERSWO.has(datei) && !istPersistenz(datei)).sort();
 
 console.error(
-  `PR-Testauswahl: ${liste.length} von ${alle.length} Dateien (betroffen: ${betroffen?.length ?? "alle"}, Wächter gesamt: ${alle.filter(istWaechter).length}, Persistenz: ${alle.filter(istPersistenz).length} laufen im Persistenz-Job)`,
+  nurPersistenz
+    ? `PR-Persistenzauswahl: ${liste.length} von ${alle.filter(istPersistenz).length} Persistenz-Dateien (betroffen: ${betroffen?.length ?? "alle"})`
+    : `PR-Testauswahl: ${liste.length} von ${alle.length} Dateien (betroffen: ${betroffen?.length ?? "alle"}, Wächter gesamt: ${alle.filter(istWaechter).length}, Persistenz: ${alle.filter(istPersistenz).length} laufen im Persistenz-Job)`,
 );
 for (const datei of liste) console.log(datei);

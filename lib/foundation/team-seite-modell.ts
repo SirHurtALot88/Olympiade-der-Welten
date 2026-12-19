@@ -16,12 +16,11 @@
  * Liga in dieser Disziplin auf dem Einsatzplatz stellt. Gemessen am Live-Abbild 28.11. (Saison 2, 32 Teams): E_d liegt je
  * Disziplin zwischen 41 und 59 (Mittel 50), die Schwelle damit zwischen 35 und 47. Die alte feste 60 machte dort im
  * Median 19 von 20 Disziplinen zu Engstellen (Spanne 15 bis 20) und trennte nichts; die relative Schwelle gibt im Median
- * 8 von 20 (Spanne 1 bis 16): die Reihen zeigen, wo ein Team im Vergleich zur Liga duenn ist. Die Farben der Eignungszahl
- * (ab 80 Hellblau, ab 60 Gruen, 45 bis 59 Creme, darunter Rot) bleiben absolut — sie sagen, wie gut die Zahl ist, nicht,
- * ob das Team eng besetzt ist.
+ * 8 von 20 (Spanne 1 bis 16): die Reihen zeigen, wo ein Team im Vergleich zur Liga duenn ist. Die Farbe der Eignungszahl
+ * (Farbkonzept 19.12.: `WertKaestchen`, Skala Liga) sagt, wie gut die Zahl in der Liga ist, nicht, ob das Team eng besetzt ist.
  */
 import type { Discipline, GameState, Player } from "@/lib/data/olyDataTypes";
-import { STUFEN_QUANTILE } from "@/lib/foundation/stufen-farbe";
+import { stufeFuer, type Stufe7 } from "@/lib/foundation/stufen-farbe";
 import { getLeagueOf, getLeagueTeamIds, isLeagueSplitActive } from "@/lib/season/league-split";
 
 export type TeamAchse = "pow" | "spe" | "men" | "soc";
@@ -41,9 +40,7 @@ const KATEGORIE_ZU_ACHSE: Record<Discipline["category"], TeamAchse> = {
 
 /** Zahl der Plaetze in einer Reihe (die sechs besten) und Obergrenzen der Zahlenfarben. */
 export const DEPTH_PLAETZE = 6;
-export const ELITE_AB = 80;
 export const GUT_AB = 60;
-export const MITTEL_AB = 45;
 /** Belastung ab dieser Zahl gilt als muede (Mockup 28.11.). */
 export const MUEDE_AB = 60;
 
@@ -52,37 +49,11 @@ export const FAEHIG_ANTEIL = 0.8;
 export const SCHWELLE_MIN = 35;
 export const SCHWELLE_MAX = 75;
 
-export type EignungsFarbe = "elite" | "gut" | "mittel" | "schwach" | "sehrSchwach";
-/** Nur noch Rueckfall, wenn die Liga keinen Vergleichswert hat (siehe `ligaFarbe`). */
-export function eignungsFarbe(wert: number): EignungsFarbe {
-  if (wert >= ELITE_AB) return "elite";
-  if (wert >= GUT_AB) return "gut";
-  if (wert >= MITTEL_AB) return "mittel";
-  return "schwach";
-}
-
-/**
- * Zahlenfarbe nach Rang INNERHALB DER EIGENEN LIGA (Chris 16.12.): Anteil der Spieler, die strikt besser sind.
- * Dieselbe Regel wie überall (`STUFEN_QUANTILE` in stufen-farbe.ts): Top 10 % elite (blau), nächste 20 % gut (grün),
- * mittlere 40 % mittel (gelb), nächste 20 % schwach (orange), untere 10 % sehrSchwach (rot).
- */
-export const LIGA_FARB_GRENZEN = { elite: STUFEN_QUANTILE[0], gut: STUFEN_QUANTILE[1], mittel: STUFEN_QUANTILE[2], schwach: STUFEN_QUANTILE[3] } as const;
-
 /** Rang (1 = bester) eines Werts im Vergleichsfeld: 1 + Zahl strikt besserer Werte. Gleiche Werte teilen sich den Rang. */
 export function ligaRangVon(wert: number, feld: readonly number[]): number {
   let besser = 0;
   for (const w of feld) if (w > wert) besser += 1;
   return besser + 1;
-}
-
-export function ligaFarbe(wert: number, feld: readonly number[] | undefined): EignungsFarbe {
-  if (!feld || feld.length < 2) return eignungsFarbe(wert);
-  const anteil = (ligaRangVon(wert, feld) - 1) / feld.length;
-  if (anteil < LIGA_FARB_GRENZEN.elite) return "elite";
-  if (anteil < LIGA_FARB_GRENZEN.gut) return "gut";
-  if (anteil < LIGA_FARB_GRENZEN.mittel) return "mittel";
-  if (anteil < LIGA_FARB_GRENZEN.schwach) return "schwach";
-  return "sehrSchwach";
 }
 
 /**
@@ -122,6 +93,37 @@ export function ligaFelder(gameState: Pick<GameState, "players" | "rosters" | "d
     }
   }
   return felder;
+}
+
+/**
+ * Vergleichsfeld „Liga“ fuer EINE Spielerzahl (Farbkonzept Abschnitt 3, Chris 19.12.): die besten `k` Werte JEDES Kaders der Liga von
+ * `teamId` (Standard 6, wie `ligaFelder`), alle Kader zusammen. `wertVon` liefert die Zahl je Spieler (OVR, Marktwert, Kernwert).
+ * Ohne Ligatrennung zaehlen alle Kader. Verletzte zaehlen mit (es geht um die Staerke der Liga, nicht um den Spieltag).
+ * Mehrspieler: die Liga haengt nur am uebergebenen Team, nie an einem festen.
+ */
+export function ligaFeldJeKader(
+  gameState: Pick<GameState, "rosters" | "seasonState">,
+  teamId: string,
+  wertVon: (playerId: string) => number | null | undefined,
+  k: number = DEPTH_PLAETZE,
+): number[] {
+  const tier = isLeagueSplitActive(gameState as GameState) ? getLeagueOf(gameState as GameState, teamId) : null;
+  const erlaubt = tier ? new Set(getLeagueTeamIds(gameState as GameState, tier)) : null;
+  const gesehen = new Set<string>();
+  const jeKader = new Map<string, number[]>();
+  for (const eintrag of gameState.rosters) {
+    if (erlaubt && !erlaubt.has(eintrag.teamId)) continue;
+    if (gesehen.has(eintrag.playerId)) continue;
+    gesehen.add(eintrag.playerId);
+    const w = wertVon(eintrag.playerId);
+    if (!endlich(w)) continue;
+    const liste = jeKader.get(eintrag.teamId) ?? [];
+    liste.push(w);
+    jeKader.set(eintrag.teamId, liste);
+  }
+  const feld: number[] = [];
+  for (const werte of jeKader.values()) feld.push(...werte.sort((x, y) => y - x).slice(0, k));
+  return feld;
 }
 
 export function achseDerDisziplin(discipline: Pick<Discipline, "category">): TeamAchse {
@@ -224,7 +226,8 @@ export type DepthZelle = {
   /** Exakter Wert nur bei Stufe 2, sonst der untere Rand der Nebelstufe (siehe `sichtbarerWert`). */
   wert: number;
   text: string;
-  farbe: EignungsFarbe;
+  /** Farbkonzept: Stufe 1 (Spitze) bis 7 in der Liga (Vergleichsfeld `DepthReihe.feld`), `null` ohne ausreichendes Feld. Bei Nebel zaehlt die Untergrenze. */
+  stufe: Stufe7 | null;
   /** Rang in der eigenen Liga in dieser Disziplin (1 = bester) und Feldgroesse; Rang nur bei exaktem Wert (Nebel). */
   ligaRang: number | null;
   ligaGroesse: number;
@@ -243,6 +246,8 @@ export type DepthReihe = {
   /** Einsatzplaetze dieser Disziplin (Spielplan, siehe `buildSeasonDisciplinePlayerCountMap`). */
   plaetze: number;
   zellen: Array<DepthZelle | null>;
+  /** Vergleichsfeld „Liga“ dieser Disziplin: die besten sechs je Kader der Liga (`ligaFelder`), fuer `WertKaestchen`. */
+  feld: readonly number[];
   /** Spieler mit Eignung ab Schwelle (alle einsetzbaren, nicht nur die sechs Zellen). */
   faehig: number;
   schwelle: number;
@@ -374,7 +379,7 @@ export function baueDepthChart(eingabe: DepthEingabe): DepthChartModell {
         name: eintrag.p.name,
         wert: eintrag.sicht.sortWert,
         text: eintrag.sicht.text,
-        farbe: ligaFarbe(eintrag.sicht.sortWert, felder.get(disziplin.id)),
+        stufe: stufeFuer({ wert: eintrag.sicht.sortWert, skala: "liga", feld: felder.get(disziplin.id) })?.stufe ?? null,
         ligaRang: eingabe.stufeVon(eintrag.p.id) >= 2 && (felder.get(disziplin.id)?.length ?? 0) >= 2 ? ligaRangVon(eintrag.sicht.sortWert, felder.get(disziplin.id)!) : null,
         ligaGroesse: felder.get(disziplin.id)?.length ?? 0,
         einsatzplatz: einsatz,
@@ -398,6 +403,7 @@ export function baueDepthChart(eingabe: DepthEingabe): DepthChartModell {
       achse: achseDerDisziplin(disziplin),
       plaetze: n,
       zellen,
+      feld: felder.get(disziplin.id) ?? [],
       faehig,
       schwelle,
       duenn: faehig < n,

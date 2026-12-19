@@ -6,7 +6,7 @@
  * Die Mechanik liegt auf dem gemeinsamen Kern (lib/resolve/regel-stempel-kern.ts).
  *
  * SCHALTER `OLY_KAEUFER_GEBOT` (Server):
- *   nicht gesetzt | "neu" | "an"      neue Regel (Standard)
+ *   nicht gesetzt | "neu" | "an"      neue Regel (Standard seit 19.12.; wirkt nur zusammen mit OLY_VERHANDLUNG=neu)
  *   "alt" | "aus" | "0" | "false"     ab dem naechsten gewerteten Spieltag wieder die alte Regel
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -18,7 +18,7 @@ export type KaeuferGebotWechsel = RegelWechsel<KaeuferGebot>;
 
 export type KaeuferGebotStempel = RegelStempel<KaeuferGebot>;
 
-export const KAEUFER_GEBOT_VORGABE: KaeuferGebot = "alt";
+export const KAEUFER_GEBOT_VORGABE: KaeuferGebot = "neu";
 
 const kern = definiereRegelStempel<KaeuferGebot>({
   feld: "kaeuferGebot",
