@@ -1,6 +1,6 @@
-# Farbkonzept (Entwurf 19.12., wartet auf Chris' Freigabe)
+# Farbkonzept (Chris, 19.12., freigegeben)
 
-**Stand:** Entwurf. Entschieden ist die Kästchen-Art (C · FM-Art, Chris 19.12.); Farbtöne und die Tabelle „Wann gilt was“ warten noch auf sein Ja. Gebaut ist nur das Mockup `public/mockups/farbkonzept-19-12.html` (`?tab=skala|modus|kenn|draft`, `?k=zahl|voll|fm`), keine Seite wurde umgestellt. Bis Chris freigibt, gilt weiter `docs/regeln/ui-stil.md`, Abschnitt „Stufenfarbe“. Nach der Freigabe ersetzt diese Datei jenen Abschnitt.
+**Stand:** Von Chris am 19.12. freigegeben („bitte mergen“), Kästchen-Art C · FM-Art per Karte gewählt. Diese Datei gilt für jeden neuen Farb-Bau. Umgestellt ist noch keine Seite: gebaut ist nur das Mockup `public/mockups/farbkonzept-19-12.html` (`?tab=skala|modus|kenn|draft`, `?k=zahl|voll|fm`). Der Umbau folgt in kleinen PRs nach Abschnitt 10; bis dahin beschreibt `docs/regeln/ui-stil.md`, Abschnitt „Stufenfarbe“, den Stand im Code.
 
 **Chris, 19.12. (wörtlich):** „… mit der Farbgebung von Blau zu Grün zu Gelb, Orange und Rot, dass wir da ein für alle Mal was Sinnvolles festlegen … was wir standardmäßig nutzen können, damit wir, wenn wir da was dran ändern, das für alle Seiten gleich ändern … Und da muss sowas drin sein wie was Absolutes von 0 bis 100 und dann zum Beispiel relativ von 0 bis 100 … auf der Teamseite, wenn ich mich vergleichen möchte mit der Liga, dann bringt es mir ja nichts, wenn ich mich mit den besten Spielern der Welt vergleiche, sondern dann will ich mich ja nur mit denen in meiner Liga vergleichen.“
 
@@ -40,7 +40,7 @@ Die fünf Farben behalten die Anteile 10 / 20 / 40 / 20 / 10 (Chris, 16.12.) und
 - **B · Alles gefüllt:** jedes Kästchen ist gefüllt. In großen Tabellen sehr bunt.
 - **C · FM-Art (gewählt):** je weiter ein Wert von der Mitte weg ist, desto kräftiger das Kästchen. Die Mitte bleibt ruhig, Stärken und Schwächen springen ins Auge.
 
-**Farbtöne (Vorschlag):** `--stufe-blau #5cd0ff` (Eisblau, heute #4da3ff), `--stufe-gruen #62d394` (unverändert), `--stufe-gelb #f0dc50` (heute #f2d544), `--stufe-orange #f79a3e` (heute #f2a03d), `--stufe-rot #ee4540` (heute #ff6058). Gründe: Das heutige Blau ist kaum von Mental-Blau (#62a6ec) zu unterscheiden, und Chris' FM-Vorbild nutzt Hellblau. Orange und Rot rücken auseinander. Geprüft am 19.12. auf dunklem Grund (#0c1017): Nachbarfarben bleiben bei Rot-Grün-Schwäche unterscheidbar (kleinster Abstand 10,6), bei normaler Sicht mindestens 15,5; dunkle Schrift auf allen fünf Füllungen ist gut lesbar (Kontrast mindestens 5,1 zu 1). Die Zahl steht immer dabei, Farbe ist nie die einzige Auskunft.
+**Farbtöne (freigegeben 19.12.):** `--stufe-blau #5cd0ff` (Eisblau, heute #4da3ff), `--stufe-gruen #62d394` (unverändert), `--stufe-gelb #f0dc50` (heute #f2d544), `--stufe-orange #f79a3e` (heute #f2a03d), `--stufe-rot #ee4540` (heute #ff6058). Gründe: Das heutige Blau ist kaum von Mental-Blau (#62a6ec) zu unterscheiden, und Chris' FM-Vorbild nutzt Hellblau. Orange und Rot rücken auseinander. Geprüft am 19.12. auf dunklem Grund (#0c1017): Nachbarfarben bleiben bei Rot-Grün-Schwäche unterscheidbar (kleinster Abstand 10,6), bei normaler Sicht mindestens 15,5; dunkle Schrift auf allen fünf Füllungen ist gut lesbar (Kontrast mindestens 5,1 zu 1). Die Zahl steht immer dabei, Farbe ist nie die einzige Auskunft.
 
 **Balken:** Länge ist der Wert, Füllfarbe ist die Stufe. Nie die Bereichsfarbe, nie der Rang als Länge.
 
@@ -90,7 +90,7 @@ Die Stufe richtet sich immer nach „gut für mich“, nie nach „große Zahl�
 
 ## 8. Die eine Stelle
 
-Alle Seiten fragen `lib/foundation/stufen-farbe.ts`. Dort steht heute schon die Regel 10 / 20 / 40 / 20 / 10 und die feste Attribut-Skala. Nach der Freigabe kommt dazu (noch nicht gebaut):
+Alle Seiten fragen `lib/foundation/stufen-farbe.ts`. Dort steht heute schon die Regel 10 / 20 / 40 / 20 / 10 und die feste Attribut-Skala. Dazu kommt (noch nicht gebaut):
 
 - **Eine Funktion** `stufeFuer({ wert, skala, feld, wenigerIstBesser })` mit `skala: "absolut" | "liga" | "fest"`. Sie liefert Stufe 1 bis 7, Farbe und Kästchen-Art. Die Kästchen-Art (A, B, C) steht nur dort.
 - **Ein Baustein** `WertKaestchen` (Zahl, Nebel, Hover) und ein Baustein `WertBalken`. Keine Seite baut ein Kästchen selbst.
@@ -120,7 +120,7 @@ Zeilennummern sind der Stand vom 19.12. und können sich verschieben.
 
 Schon regelgerecht: `lib/foundation/quartile-tone.ts`, `lib/foundation/ranks-modern.ts` (`teamStufenKlasse`, `spielerStufenKlasse`), `ligaFarbe` in `lib/foundation/team-seite-modell.ts`, Spielerliste, Markt und Scouting über `stufen-farbe.ts`.
 
-## 10. Bau nach der Freigabe (kleine PRs, nur Anzeige, kein Stempel)
+## 10. Bau (kleine PRs, nur Anzeige, kein Stempel)
 
 1. Kern: Halbstufen, `stufeFuer`, `WertKaestchen`, `WertBalken`, neue Farbtöne, Wächter. Noch keine Seite.
 2. Draft (Nr. 1 bis 3), weil Chris das gemeldet hat.

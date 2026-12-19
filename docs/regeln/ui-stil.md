@@ -178,7 +178,7 @@ Was Chris an einer einzelnen Disziplin bemängelt, gilt ab sofort als Regel für
 
 ## Stufenfarbe für Werte und Nebel-Bereiche (Chris, 07.12.)
 
-**Entwurf Farbkonzept (19.12., wartet auf Chris’ Freigabe):** `docs/regeln/farbkonzept.md` mit Mockup `public/mockups/farbkonzept-19-12.html` (Kästchen-Arten, Absolut und Relativ, Plus/Minus, Kennfarben, Liste der Abweichungen). Bis zur Freigabe gilt dieser Abschnitt.
+**Farbkonzept (Chris, 19.12., freigegeben):** `docs/regeln/farbkonzept.md` mit Mockup `public/mockups/farbkonzept-19-12.html` (Kästchen-Art FM, Absolut und Relativ, Plus/Minus, Kennfarben mit Icons, Liste der Abweichungen) gilt für jeden neuen Farb-Bau. Dieser Abschnitt beschreibt den Stand im Code, bis die Seiten umgestellt sind.
 
 Wörtlich: „kannst du auch hier bei der vorschau das farblich markieren … top farbe ist blau -> dann grün -> gelb -> orange -> rot grob gesagt“.
 **Eine Farbfunktion für alle Stellen** (Spielerliste, Transfermarkt, Draft, Vergleich): `lib/foundation/stufen-farbe.ts` (`stufenFarbe`, `stufenKlasseFuer`, Klassen `sf-blau` bis `sf-rot` in `app/globals.css`).
