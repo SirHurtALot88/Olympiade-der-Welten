@@ -10,7 +10,7 @@ Jedes KI-Team (nicht die Menschen) bietet für Spieler **fremder Teams** seinen 
 - **Gebot** = Richtpreis + Eifer × Wissensgrad × (ZB − Richtpreis). **Eifer 0,35** allein, **0,80** im Wettstreit; danach heben die nicht Führenden in **Schritten von 5 % des Marktwerts** (mindestens 0,1 C) bis zur eigenen Grenze, höchstens 8 Runden. Der Sieger zahlt sein Gebot.
 - **Deckel nach Marktwert-Stufe:** Stufen 7 bis 9 höchstens 2,5 × MW, 3 bis 6 höchstens 1,8 ×, 1 und 2 höchstens 1,5 ×. Die Stufe kommt aus dem Bracket des Verkaufsfaktors (`abloeseFuerMitStufe`).
 - **Kaufbudget aus der Bilanz mit Reservierung:** Kasse − Rücklage (`economy.cashBuffer`), begrenzt vom freien Investitionstopf des Vorstands (`feeCap`); was in einem Gebot steckt, gilt als ausgegeben (`KbBudget`). **Höchstens 2 Gebote je Team und Abschluss**, nach Vorsprung des Kaufnutzens geordnet.
-- **Nebel = eigener Scouting-Stand:** die Kandidaten kommen aus `buildOrganicDraftFrame` mit dem Wissensstand des Teams (`ki-nebel.ts`), kein Sonderwissen. Der **Wissensgrad** (Wissensstufe ÷ 5; ohne Nebel 1) begrenzt den Aufschlag über dem Richtpreis, auch beim Nachbieten: wer den Spieler nicht kennt, bietet höchstens den Richtpreis.
+- **Nebel = eigener Scouting-Stand:** die Kandidaten kommen aus `buildOrganicDraftFrame` mit dem Wissensstand des Teams (`ki-nebel.ts`), kein Sonderwissen. Der **Wissensgrad** (**0,4 + 0,12 × Wissensstufe**, höchstens 1; ohne Nebel 1; PM-Entscheidung 19.12.: öffentliche Zahlen wie Marktwert, PP, Einsätze und Tabellen zählen als Grundwissen, gleiche Skala wie die Schatten-Klubs 0,4 bis 0,9) begrenzt den Aufschlag über dem Richtpreis, auch beim Nachbieten: wer den Spieler nicht kennt, bietet höchstens den Richtpreis.
 - Der Verkäufer darf nicht unter den Mindestkader fallen (grobe Vorstufe von „nicht zu haben“, die Verfügbarkeit mit Abgabedruck und Ersatz-Deckel ist KB1b).
 
 ## Wann und was es bewirkt
@@ -28,11 +28,11 @@ Jedes KI-Team (nicht die Menschen) bietet für Spieler **fremder Teams** seinen 
 ## Befund der Probe am Live-Abbild (19.12., Spieltag 9 von 20)
 
 - 19 Gebote von 13 Teams in unter einer Sekunde (je Team höchstens 2, 4 Wettstreite, keine Gebote über der Kasse, keine über 2,5 × MW).
-- **Die KI kennt fast nichts:** Wissensstufe 0 bei rund 2.950 von 2.980 Spielern, Büro 0. Deshalb liegt jedes Gebot beim Richtpreis (Wissensgrad 0). Mit dem Näherungswert des Modells (`--wissen-min 0.75`): Gebot ÷ Richtpreis im Median 1,18, Gebot ÷ MW im Median 0,38, höchstens 1,0.
+- **Die KI kennt fast nichts** (Wissensstufe 0 bei rund 2.950 von 2.980 Spielern, Büro 0), daher gilt das Grundwissen 0,4: Gebot ÷ Richtpreis Median **1,12** (Ø 1,29, höchstens 2,68), Gebot ÷ MW Median 0,35, höchstens 0,64; 19 Gebote von 12 Teams. Mit Wissensgrad 1 für alle (Obergrenze) wären es rund 1,5 im Mittel. Vor der Anpassung (Wissensgrad = Stufe ÷ 5 = 0) lag jedes Gebot genau beim Richtpreis.
 - **Der Richtpreis selbst liegt bei etwa 0,3 × MW** (Startverträge laufen 1 Jahr, Vertragsfaktor) und ist damit der Engpass für die Zielbänder (Ablöse ÷ MW, Mittelfeld 0,6 bis 1,5): das ist die Aufgabe von P1b (Normierung, Modell N12: Vertrag flach, Bracket × 0,5, Abgabedruck nur Überzählige), nicht von KB1a. Die Zielbänder werden erst mit P1b zusammen messbar.
 
 ## Offen
 
-- Wissensgrad-Tabelle (Stufe ÷ 5) nach Chris' Blick tunen oder KI-Scouting stärker machen, sonst bieten KI-Teams im jetzigen Spiel nie über dem Richtpreis.
+- Wissensgrad-Skala (0,4 + 0,12 × Stufe) nach Chris' Blick tunen; mehr KI-Scouting hebt die Gebote weiter.
 - KB1b: Verfügbarkeit (zu haben / Aufpreis / nicht zu haben), Ersatz-Deckel, Gelegenheitskauf, Abgabedruck. V1/V3 buchen die Gebote. Schatten-Klubs erst mit T7.
 - Menschliche Verkäufer bekommen noch keine Meldung zum Gebot (kommt mit V1).

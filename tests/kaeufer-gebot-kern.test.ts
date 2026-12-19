@@ -7,6 +7,7 @@ import {
   kbGebot,
   kbSchritt,
   kbWettstreit,
+  kbWissensgrad,
   kbZahlungsbereitschaft,
 } from "@/lib/ai/kaeufer-gebot-kern";
 
@@ -96,6 +97,13 @@ describe("Käufer-Bewertung KB1a, Kern", () => {
     expect(b.reserviere(25)).toBe(false);
     expect(b.reserviere(20)).toBe(true);
     expect(b.rest).toBe(0);
+  });
+});
+
+describe("Wissensgrad", () => {
+  it("Grundwissen 0,4, plus 0,12 je Stufe, höchstens 1", () => {
+    expect([0, 1, 3, 5].map(kbWissensgrad)).toEqual([0.4, 0.52, 0.76, 1]);
+    expect(kbWissensgrad(9)).toBe(1);
   });
 });
 

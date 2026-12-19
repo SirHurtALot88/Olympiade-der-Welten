@@ -7,7 +7,7 @@
  *   Gebot = Richtpreis + Eifer × Wissensgrad × (ZB − Richtpreis), Eifer 0,35 allein und 0,80 im Wettstreit (Kern: `kaeufer-gebot-kern.ts`).
  * Deckel: nach Marktwert-Stufe (2,5 / 1,8 / 1,5 × MW), nie über dem freien Kaufbudget (Kasse − Rücklage, Vorstands-Topf, minus schon
  * gebotenes Geld), höchstens 2 Gebote je Team und Abschluss. NEBEL: die Kandidaten kommen aus `buildOrganicDraftFrame` mit dem
- * Wissensstand des Teams (`ki-nebel.ts`), kein Sonderwissen; der Wissensgrad begrenzt zusätzlich den Aufschlag über dem Richtpreis.
+ * Wissensstand des Teams (`ki-nebel.ts`), kein Sonderwissen; der Wissensgrad (0,4 + 0,12 × Wissensstufe) begrenzt zusätzlich den Aufschlag über dem Richtpreis.
  *
  * WANN: im Fenster-/Spieltagsabschluss (Mitte-Fenster, Saisonende), nie beim Klick. WIRKUNG: nur der Stand `seasonState.kiGebote`;
  * gebucht wird noch nichts (der Angebotsablauf V1 und der Bieterwettstreit V3 lesen die Gebote später). Ohne den Stempel (Standard alt)
@@ -25,6 +25,7 @@ import {
   KbBudget,
   kbDeckelFaktor,
   kbGebot,
+  kbWissensgrad,
   kbWettstreit,
   kbZahlungsbereitschaft,
   KB_EIFER_ALLEIN,
@@ -142,7 +143,7 @@ function bereiteTeamVor(gameState: GameState, teamId: string, fremde: ReadonlyAr
     stopp,
     budget,
     ziele,
-    wissen: (playerId) => (sichtKontext ? Math.min(1, kiWissensStufe(sichtKontext, playerId) / 5) : 1),
+    wissen: (playerId) => (sichtKontext ? kbWissensgrad(kiWissensStufe(sichtKontext, playerId)) : 1),
   };
 }
 

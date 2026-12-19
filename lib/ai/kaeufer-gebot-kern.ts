@@ -29,6 +29,14 @@ export function kbDeckelFaktor(stufe: number | null | undefined): number {
   return 1.5;
 }
 
+/**
+ * Wissensgrad aus der Wissensstufe 0 bis 5 (PM-Entscheidung 19.12.): öffentliche Zahlen (Marktwert, PP, Einsätze, Tabellen) zählen als
+ * Grundwissen, jede Stufe Scouting kommt dazu. 0,4 + 0,12 × Stufe, höchstens 1 (Stufe 5 = 0,98 → 1). Gleiche Skala wie die Schatten-Klubs (0,4 bis 0,9).
+ */
+export function kbWissensgrad(wissensstufe: number): number {
+  return Math.min(1, Math.max(0, 0.4 + 0.12 * Math.max(0, wissensstufe)));
+}
+
 export function kbSchritt(marktwert: number): number {
   return Math.max(KB_SCHRITT_MIN, KB_SCHRITT_ANTEIL * Math.max(0, marktwert));
 }
