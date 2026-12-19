@@ -131,8 +131,6 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
   // Kaderrechnung für „Wirkung auf deinen Kader“: einmal je Spielstand und Team, nicht je Fund.
   const kaderKontext = useMemo(() => (teamId ? baueScoutKaderKontext(gameState, teamId) : null), [gameState, teamId]);
 
-  const stufenSchwellen = useMemo(() => ligaStufenSchwellenFuerMarkt(gameState.players, gameState.disciplines.map((d) => d.id)), [gameState.players, gameState.disciplines]);
-
   if (!teamId || !modell) {
     return (
       <section className="bc scm sau" data-testid="scout-auftraege">
