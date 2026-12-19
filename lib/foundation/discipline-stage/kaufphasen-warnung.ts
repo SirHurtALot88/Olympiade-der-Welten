@@ -55,6 +55,11 @@ export function ermittleKaufphasenWarnung(gameState: GameState): KaufphasenWarnu
   if (gameState?.season == null || gameState.matchdayState == null) {
     return null;
   }
+  // Die Ansage gilt dem Spieltag, der ein Fenster schliesst; die Stationen der Saisonende-Kette (auch das Fenster zum Saisonwechsel, Stempel
+  // `transferWechsel`) haben keinen Spieltag, den man anstossen koennte.
+  if ((gameState.gamePhase ?? "season_active") !== "season_active") {
+    return null;
+  }
   if (!isTransferBuyPhaseOpen(gameState)) {
     return null;
   }

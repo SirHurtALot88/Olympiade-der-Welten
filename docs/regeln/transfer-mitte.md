@@ -19,7 +19,7 @@ Stempel `seasonState.transferMitte` (`lib/resolve/transfer-mitte.ts`, `transferM
 `app/foundation/transfermarkt-modern/KaderAnsichten.tsx` (Verkauf-Ansicht): ist kein Fenster offen, zeigt das Panel „Zum nächsten Fenster vormerken / Vormerkung zurücknehmen“ mit Warntext. Route `app/api/transfermarkt/sell-vormerken` (Aktionen `lesen`, `vormerken`, `zuruecknehmen`). Kauf: `TransfermarktModern.tsx`, Knopf „Zur Saisonmitte vormerken“ neben „Verhandeln“ (nur bei geschlossenem Fenster, Regel an, Mitte noch voraus), Route `app/api/transfermarkt/buy-vormerken`. Die Verkaufs-Einschätzung (Leistung, Einpassung über mehrere Saisons) baut ein eigener Thread.
 
 ## Noch nicht gebaut (Folgen)
-- Kauf vormerken für das Saisonstart-Fenster der Folgesaison (heute führt nur die Saisonmitte aus; Vormerkungen aus Vorsaisonen fallen still weg). Kauf-Vormerkung mit eigenen Konditionen (Laufzeit, Gehalt) statt Standard.
+- Kauf vormerken für das Saisonstart-Fenster der Folgesaison (Vormerkungen aus der zweiten Saisonhälfte führt seit 19.12. das Fenster zum Saisonwechsel aus, siehe `docs/regeln/transfer-wechsel.md`; Vormerkungen aus Vorsaisonen fallen still weg). Kauf-Vormerkung mit eigenen Konditionen (Laufzeit, Gehalt) statt Standard.
 - Angebote an andere Teams, KI-Teams werben Spieler ab, Gerüchte über das Jahr verteilt (Chris-Wünsche aus derselben Nachricht): eigene Themen.
 - Vormerkungen in Kader-Liste und Depth-Chart markieren; Liste im Postfach.
 - Keine Messung der KI-Mittelfenster-Wirkung auf Kaderstärke und Kasse (Messläufe nur nach Chris' Ja).

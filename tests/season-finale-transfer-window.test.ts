@@ -35,13 +35,19 @@ process.env.OLY_TRANSFERFENSTER_GEMEINSAM = "0";
 const read = (relativePath: string) => readFileSync(join(process.cwd(), relativePath), "utf8");
 const panel = () => read("app/foundation/season-v2/FoundationSeasonFinalePanel.tsx");
 
-/** Saisonende nachgestellt: letzter Spieltag gerechnet, Ergebnis liegt vor. */
+/**
+ * Saisonende nachgestellt: letzter Spieltag gerechnet, Ergebnis liegt vor. Mit dem Stempel `transferWechsel` "alt": diese Datei prueft den
+ * ALTEN Ablauf (nie Kauf und Verkauf zugleich); das Fenster zum Saisonwechsel (19.12.) steht in `tests/transfer-wechsel-fenster.test.ts`.
+ */
 const mkState = (phase: GamePhase) =>
   ({
     gamePhase: phase,
     season: { id: "s1", currentMatchday: 10, matchdayIds: Array.from({ length: 10 }, (_, i) => `md-${i + 1}`) },
     matchdayState: { matchdayId: "md-10", status: "resolved" },
-    seasonState: { matchdayResults: [{ seasonId: "s1", matchdayId: "md-10" }] },
+    seasonState: {
+      matchdayResults: [{ seasonId: "s1", matchdayId: "md-10" }],
+      transferWechsel: { seasonId: "s1", wechsel: [{ ab: null, format: "alt" }] },
+    },
   }) as never;
 
 /** Die neue Saison, bevor ihr erster Spieltag gerechnet ist — die Kaufphase. */
