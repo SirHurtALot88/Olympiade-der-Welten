@@ -263,8 +263,8 @@ export type AiPreseasonAutomationRunRecord = {
    * ohne dieses Feld rendern weiterhin (das UI leitet dann einen Fallback ab).
    */
   actionBreakdown?: { category: string; applied: number; blocked: number }[];
-  /** Lauf des Fensters zur Saisonmitte (Stempel `transferMitte`); gespeichert unter `<seasonId>@mitte`. Ohne Feld: Saisonstart-Lauf. */
-  fenster?: "mitte";
+  /** Lauf des Fensters zur Saisonmitte (Stempel `transferMitte`, gespeichert unter `<seasonId>@mitte`) oder zum Saisonwechsel (Stempel `kiWechselLauf`, `<seasonId>@wechsel`). Ohne Feld: Saisonstart-Lauf. */
+  fenster?: "mitte" | "wechsel";
 };
 
 export type PlayerMoraleVisibleMood = "angry" | "unhappy" | "neutral" | "happy" | "excellent";
@@ -4819,6 +4819,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_WECHSEL_LAUF (19.12., lib/resolve/ki-wechsel-lauf.ts): Wechselliste der laufenden Saison. */
+  kiWechselLauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TRANSFER_WECHSEL (19.12., lib/resolve/transfer-wechsel.ts): Wechselliste der laufenden Saison. */
   transferWechsel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCOUT_TEMPO (18.12., lib/resolve/scout-tempo.ts): Wechselliste der laufenden Saison. */

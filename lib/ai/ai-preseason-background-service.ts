@@ -1,4 +1,5 @@
 import { istMittelFensterOffen } from "@/lib/market/transfer-mitte-fenster";
+import { istKiWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
 import { AI_MARKET_APPLY_CONFIRM_TOKEN } from "@/lib/ai/ai-market-plan-apply-contract";
 import { applyAiMarketPlanLocally } from "@/lib/ai/ai-market-plan-apply-service";
 import { applyAiManagerPlan, type AiManagerAction, type AiManagerActionType } from "@/lib/ai/ai-manager-apply-service";
@@ -88,11 +89,20 @@ function claimPreseasonRunKey(runKey: string) {
   return true;
 }
 
+/** Laeuft fuer diesen Spielstand gerade ein Lauf des Fensters zum Saisonwechsel (Schluessel `<save>:<saison>@wechsel`)? */
+function wechselLaufImProzess(saveId: string): boolean {
+  const praefix = `${saveId}:`;
+  for (const key of inFlightRunKeys) {
+    if (key.startsWith(praefix) && key.endsWith("@wechsel")) return true;
+  }
+  return false;
+}
+
 function nowIso() {
   return new Date().toISOString();
 }
 
-function buildRunKey(saveId: string, seasonId: string, fenster?: "mitte") {
+function buildRunKey(saveId: string, seasonId: string, fenster?: "mitte" | "wechsel") {
   return fenster ? `${saveId}:${seasonId}@${fenster}` : `${saveId}:${seasonId}`;
 }
 
@@ -317,13 +327,18 @@ async function executeAiPreseasonBackgroundWork(input: {
     }
 
     // Season-Market-Modus: Kader existieren bereits → alle Manager-Aktionen in einer Runde, dann Markt.
-    const managerResult = applyAiManagerPlan({
-      save: latestBeforeManager,
-      dryRun: false,
-      teamIds: aiTeamIds,
-      actionTypes: ALL_PRESEASON_MANAGER_ACTIONS,
-      persistence,
-    });
+    // FENSTER ZUM SAISONWECHSEL (Stempel `kiWechselLauf`): Budget-Reservierung, Gebaeude und Training gehoeren in den Lauf der NEUEN Saison
+    // (Vorstandsbudget, Kader und Trainingsplan stehen erst dort). Hier laufen nur Verkaufs-, Kauf- und Nachrunde.
+    const managerResult =
+      fenster === "wechsel"
+        ? { actions: [] as AiManagerAction[], warnings: [] as string[], blockers: [] as string[] }
+        : applyAiManagerPlan({
+            save: latestBeforeManager,
+            dryRun: false,
+            teamIds: aiTeamIds,
+            actionTypes: ALL_PRESEASON_MANAGER_ACTIONS,
+            persistence,
+          });
 
     /**
      * KREDITE — der Schritt, den es nie gab.
@@ -582,10 +597,17 @@ async function executeAiPreseasonBackgroundWork(input: {
     // cheap depth players. Runs AFTER the regular market pipeline above (so it only tops up
     // whatever that pipeline already did) and is scoped to the same AI-only `kaufTeamIds` — see
     // lib/ai/ai-injury-depth-topup-service.ts for the injury signal / cheap-price / afford gating.
-    const injuryDepthTopup = applyAiInjuryDepthTopup({ saveId, seasonId, aiTeamIds: kaufTeamIds });
+    // FENSTER ZUM SAISONWECHSEL: Verletzungs-Topup, Mindestkader und Kassensturz schliessen das Fenster ab; das tut der Saisonstart-Lauf der
+    // neuen Saison (er laeuft danach unveraendert, siehe `fuehreKiPreseasonLaufAus`).
+    const wechselLauf = fenster === "wechsel";
+    const injuryDepthTopup = wechselLauf
+      ? { playersBoughtTotal: 0, warnings: [] as string[] }
+      : applyAiInjuryDepthTopup({ saveId, seasonId, aiTeamIds: kaufTeamIds });
     // KI-MINDESTKADER (18.12., Stempel kiMindestkader): Ersatz bis Spitzenbedarf + 2, im Budget, nach dem Verletzungs-Topup,
     // damit dessen Zukaeufe schon mitzaehlen. Siehe lib/ai/ai-mindestkader-service.ts.
-    const mindestkader = applyAiMindestkader({ saveId, seasonId, aiTeamIds: kaufTeamIds });
+    const mindestkader = wechselLauf
+      ? { playersBoughtTotal: 0, warnings: [] as string[] }
+      : applyAiMindestkader({ saveId, seasonId, aiTeamIds: kaufTeamIds });
 
     /**
      * KEIN MINUS MEHR, WENN DAS FENSTER ZU IST.
@@ -608,7 +630,7 @@ async function executeAiPreseasonBackgroundWork(input: {
      */
     const vorAusgleich = gemeinsamesFenster ? null : persistence.getSaveById(saveId);
     let notkredite: Array<{ teamId: string; principal: number }> = [];
-    if (gemeinsamesFenster) {
+    if (gemeinsamesFenster && !wechselLauf) {
       // KASSENSTURZ (gemeinsames Fenster): Ruecklage → Kredit → Notkredit → Notverkauf als letztes Mittel.
       const kassensturz = fuehreKiKassensturzAus({ saveId, seasonId, aiTeamIds, persistence });
       notkredite = kassensturz.notkredite.map((k) => ({ teamId: k.teamId, principal: k.betrag }));
@@ -648,7 +670,7 @@ async function executeAiPreseasonBackgroundWork(input: {
      * Zahlungsausgleich sind durch, der Eintrittsstand steht fest.
      */
     let snapshotPatchNotiz: string[] = [];
-    const vorPatch = fenster === "mitte" ? null : persistence.getSaveById(saveId);
+    const vorPatch = fenster ? null : persistence.getSaveById(saveId);
     if (vorPatch) {
       const patch = patchCompletedSeasonSnapshotAfterPreseasonBuy(vorPatch.gameState, seasonId);
       if (patch.patched) {
@@ -725,8 +747,11 @@ export async function fuehreKiPreseasonLaufAus(input: {
   seasonId: string;
   scope: KiPreseasonLaufScope;
   persistence?: PersistenceService;
-  /** `"mitte"`: der Lauf des Fensters zur Saisonmitte (Stempel `transferMitte`), eigener Datensatz `<seasonId>@mitte`. */
-  fenster?: "mitte";
+  /**
+   * `"mitte"`: der Lauf des Fensters zur Saisonmitte (Stempel `transferMitte`), eigener Datensatz `<seasonId>@mitte`.
+   * `"wechsel"`: der Lauf des Fensters zum Saisonwechsel (Stempel `kiWechselLauf`), Datensatz `<seasonId>@wechsel` mit der ALTEN Saison-ID.
+   */
+  fenster?: "mitte" | "wechsel";
 }): Promise<KiPreseasonLaufAntwort> {
   const { saveId, seasonId, fenster } = input;
   const datensatzKey = fenster ? `${seasonId}@${fenster}` : seasonId;
@@ -772,6 +797,27 @@ export async function fuehreKiPreseasonLaufAus(input: {
       });
     }
 
+    // FENSTER ZUM SAISONWECHSEL: laeuft der Lauf noch (Minuten, im Hintergrund), wartet der Saisonstart-Lauf der neuen Saison, damit zwei Laeufe
+    // nicht dieselben Teams kaufen lassen. Bewusst OHNE Lauf-Datensatz: der Lauf ist nur verschoben, der Ausloeser (Spielstart-Route) kommt wieder.
+    if (!fenster && wechselLaufImProzess(saveId)) {
+      return antwort({
+        ok: true,
+        skipped: true,
+        reason: "ki_wechsel_lauf_laeuft",
+        run: null,
+        saveVersion: currentSaveVersion(persistence, saveId),
+      });
+    }
+    if (fenster === "wechsel" && !istKiWechselFensterOffen(freshSave.gameState)) {
+      return antwort({
+        ok: true,
+        skipped: true,
+        reason: "kein_wechsel_fenster",
+        run: null,
+        saveVersion: currentSaveVersion(persistence, saveId),
+      });
+    }
+
     const existingRun = freshSave.gameState.seasonState.aiPreseasonAutomationRuns?.[datensatzKey] ?? null;
     if (
       existingRun?.status === "completed" ||
@@ -806,11 +852,11 @@ export async function fuehreKiPreseasonLaufAus(input: {
     }).writableTeamIds;
     const aiTeamIds = getAiTeamIds(protectedSave.gameState, callerWritableTeamIds);
     // Befund 10: delegierte Menschenteams (Bereich Transfers = KI) nehmen ab Saison 2 am Kauffenster teil.
-    const delegierteTeamIds = fenster !== "mitte" && shouldRunSetupDraft(protectedSave.gameState, aiTeamIds)
+    const delegierteTeamIds = !fenster && shouldRunSetupDraft(protectedSave.gameState, aiTeamIds)
       ? []
       : ermittleDelegierteTransferTeamIds(protectedSave.gameState);
     const startedAt = nowIso();
-    const setupDraftMode = fenster === "mitte" ? false : shouldRunSetupDraft(protectedSave.gameState, aiTeamIds);
+    const setupDraftMode = fenster ? false : shouldRunSetupDraft(protectedSave.gameState, aiTeamIds);
 
     /**
      * CHRIS' REGEL: „wir verkaufen als separaten schritt zum ende der saison und gekauft wird
@@ -823,7 +869,8 @@ export async function fuehreKiPreseasonLaufAus(input: {
      * geschrieben: der Lauf ist nicht erledigt, sondern verschoben; im Kauffenster der neuen
      * Saison stoesst der Client ihn unter der neuen Saison-ID regulaer an.
      */
-    if (!setupDraftMode && isSeasonEndPhase(protectedSave.gameState.gamePhase)) {
+    // Ausnahme: der Lauf des Fensters zum Saisonwechsel (Stempel `kiWechselLauf`) ist genau fuer diese Stationen da (`istKiWechselFensterOffen`).
+    if (!setupDraftMode && isSeasonEndPhase(protectedSave.gameState.gamePhase) && !(fenster === "wechsel" && istKiWechselFensterOffen(protectedSave.gameState))) {
       return antwort({
         ok: true,
         skipped: true,
@@ -1000,6 +1047,53 @@ export function starteKiMittelFensterLaufImHintergrund(input: {
     })
     .catch((error) => {
       console.error(`${input.logPrefix} KI-Mittelfenster-Lauf ${input.saveId}/${seasonId} fehlgeschlagen:`, error);
+      return null;
+    });
+  return { gestartet: true, grund: "angestossen", promise };
+}
+
+/**
+ * DER AUSLOESER FUER DAS FENSTER ZUM SAISONWECHSEL (19.12., Stempel `kiWechselLauf`, Folge-Scheibe zu `transferWechsel`).
+ *
+ * Gerufen vom Saisonende-Assistenten (`advanceSeasonTransitionStep`), sobald der Schritt `season_end_management` das Fenster geoeffnet hat:
+ * dieselbe Verkaufs-, Kauf- und Nachrunde wie am Saisonstart (`fuehreKiPreseasonLaufAus`), aber unter eigenem Datensatz `<seasonId>@wechsel`
+ * (ALTE Saison-ID), ohne Setup-Draft, ohne Manager-Aktionen, ohne Kassensturz und ohne Nachziehen des Vorsaison-Snapshots; das alles
+ * schliesst der Saisonstart-Lauf der neuen Saison ab. Detached, nie beim Klick, einmal je Saison; ohne offenes Fenster oder Stempel „alt“ ein No-Op.
+ * Menschenteams kaufen im Fenster ueber ihre Vormerkung bzw. von Hand; hier laufen nur KI-Teams und Teams mit Transfers = KI.
+ */
+export function starteKiWechselFensterLaufImHintergrund(input: {
+  saveId: string;
+  logPrefix: string;
+  persistence?: PersistenceService;
+}): { gestartet: boolean; grund: string; promise: Promise<KiPreseasonLaufAntwort | null> | null } {
+  const persistence = input.persistence ?? createPersistenceService();
+  const save = persistence.getSaveById(input.saveId);
+  if (!save) return { gestartet: false, grund: "save_nicht_gefunden", promise: null };
+  const gameState = save.gameState;
+  if (!istKiWechselFensterOffen(gameState)) return { gestartet: false, grund: "kein_wechsel_fenster", promise: null };
+  const seasonId = gameState.season.id;
+  const vorhanden = gameState.seasonState.aiPreseasonAutomationRuns?.[`${seasonId}@wechsel`] ?? null;
+  if (vorhanden?.status === "completed" || (vorhanden?.status === "running" && !isStaleRunningRun(vorhanden))) {
+    return { gestartet: false, grund: `lauf_${vorhanden.status}`, promise: null };
+  }
+  if (inFlightRunKeys.has(buildRunKey(input.saveId, seasonId, "wechsel"))) {
+    return { gestartet: false, grund: "lauf_im_prozess", promise: null };
+  }
+  const promise = fuehreKiPreseasonLaufAus({
+    saveId: input.saveId,
+    seasonId,
+    scope: { room: null, participant: null, activeOwnerId: null },
+    persistence,
+    fenster: "wechsel",
+  })
+    .then((ergebnis) => {
+      console.info(
+        `${input.logPrefix} KI-Wechselfenster-Lauf ${input.saveId}/${seasonId}: ${ergebnis.body.skipped ? `uebersprungen (${ergebnis.body.reason})` : ergebnis.body.run?.status} · Kaeufe ${ergebnis.body.run?.transferBuysApplied ?? 0} · Verkaeufe ${ergebnis.body.run?.transferSellsApplied ?? 0}`,
+      );
+      return ergebnis;
+    })
+    .catch((error) => {
+      console.error(`${input.logPrefix} KI-Wechselfenster-Lauf ${input.saveId}/${seasonId} fehlgeschlagen:`, error);
       return null;
     });
   return { gestartet: true, grund: "angestossen", promise };

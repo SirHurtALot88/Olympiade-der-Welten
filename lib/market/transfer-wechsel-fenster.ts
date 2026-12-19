@@ -14,6 +14,7 @@
  */
 import type { GamePhase, GameState } from "@/lib/data/olyDataTypes";
 import { istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemeinsam";
+import { kiWechselLaufFuer } from "@/lib/resolve/ki-wechsel-lauf";
 import { transferWechselFuer } from "@/lib/resolve/transfer-wechsel";
 
 /** Stationen der Saisonende-Kette, in denen das Fenster offen ist (nach den Vertraegen, vor dem Saisonstart). */
@@ -52,4 +53,17 @@ export function wechselFensterLiegtVoraus(gameState: GameState): boolean {
   if (!transferWechselAktiv(gameState)) return false;
   const phase = gameState.gamePhase ?? "season_active";
   return phase === "season_active" || VOR_DEM_WECHSEL_FENSTER.has(phase);
+}
+
+/**
+ * KI-LAUF IM FENSTER ZUM SAISONWECHSEL (Stempel `kiWechselLauf`, Regel `lib/resolve/ki-wechsel-lauf.ts`): gilt nur zusammen mit dem
+ * Fenster selbst. Eine Quelle fuer den Ausloeser und die vier Sperrstellen der Saisonende-Kette in `lib/ai/`.
+ */
+export function kiWechselLaufAktiv(gameState: GameState): boolean {
+  return transferWechselAktiv(gameState) && kiWechselLaufFuer(gameState) === "neu";
+}
+
+/** Darf die KI jetzt kaufen und verkaufen, obwohl der Spielstand noch in der Saisonende-Kette steht? (Fenster offen UND Stempel „neu“.) */
+export function istKiWechselFensterOffen(gameState: GameState): boolean {
+  return kiWechselLaufAktiv(gameState) && istWechselFensterOffen(gameState);
 }
