@@ -14,13 +14,24 @@ import {
   scoutAuftragPlaetze,
   scoutAuftragStand,
   scoutFundWissensStufe,
+  scoutTruppAktivFuer,
+  scoutTruppVerteilung,
   sichtbarerBereich,
   scoutSuchfeldGroesse,
   scoutTempoModusFuer,
   scoutZielAnzeigen,
   type ScoutZielAnzeige,
 } from "@/lib/scouting/scout-auftraege";
-import { SCOUT_AUFTRAG_STUFEN, SCOUT_VORSCHAU_SPIELTAGE, scoutAuftragStufe } from "@/lib/scouting/scout-auftrag-tabelle";
+import {
+  SCOUT_AUFTRAG_STUFEN,
+  SCOUT_SICHTUNGEN_JE_SCOUT,
+  SCOUT_TRUPP_GEBUEHR_JE_SCOUT,
+  SCOUT_TRUPP_GRATIS,
+  SCOUT_VORSCHAU_SPIELTAGE,
+  scoutAuftragStufe,
+  scoutTruppGebuehr,
+  scoutTruppGroesse,
+} from "@/lib/scouting/scout-auftrag-tabelle";
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
 import { scoutPotenzialFuer, type ScoutPotenzial } from "@/lib/scouting/scout-potenzial";
 import { scoutWissenSicherheit } from "@/lib/scouting/scout-wissen";
@@ -96,8 +107,12 @@ export type ScoutAuftragKarte = {
   pausiert: boolean;
   /** Läuft gerade (Platz frei vorn in der Liste und nicht pausiert). */
   laeuft: boolean;
-  /** Erster laufender Auftrag: gratis. */
+  /** Erster laufender Auftrag: gratis. Mit Trupp (`scoutTrupp`) gibt es keine Gebühr je Auftrag, dann immer `true`. */
   gratis: boolean;
+  /** Scouts des Trupps, die diesem Auftrag zugeteilt sind; `null` ohne Stempel `scoutTrupp`. */
+  scouts: number | null;
+  /** Spieler, die dieser Auftrag je Spieltag sichtet (mit Trupp: Scouts mal Sichtungen je Scout). */
+  tempo: number;
   /** An diesem Spieltag wegen leerer Kasse geruht. */
   ruhte: boolean;
   kriterien: ScoutKriterium[];
@@ -109,7 +124,26 @@ export type ScoutAuftragKarte = {
   knapp: ScoutFundZeile[];
 };
 
+/** Der Scout-Trupp (Stempel `scoutTrupp`): Größe, Verteilung, Gebühr. `aktiv: false` = alte Regel (Plätze und Tempo nach Office-Stufe, Gebühr je Auftrag). */
+export type ScoutTruppAnsicht = {
+  aktiv: boolean;
+  groesse: number;
+  /** Scouts, die Aufträgen zugeteilt sind. */
+  eingesetzt: number;
+  /** Nicht zugeteilt. */
+  frei: number;
+  sichtungenJeScout: number;
+  gratisBis: number;
+  gebuehrJeScout: number;
+  /** Gebühr des ganzen Trupps je Spieltag (Scouts über der gratis Grenze). */
+  gebuehrJeSpieltag: number;
+  /** Nächste Office-Stufe: so groß wäre der Trupp. */
+  naechsteGroesse: number | null;
+};
+
 export type ScoutAuftraegeAnsicht = {
+  /** Scout-Trupp (Scheibe 1 von „Scouts verteilen“). */
+  trupp: ScoutTruppAnsicht;
   /** Die Regel gilt für diesen Spielstand (sonst zeigt die Seite einen Hinweis). */
   aktiv: boolean;
   teamId: string;
@@ -366,9 +400,11 @@ export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string):
   const plaetze = scoutAuftragPlaetze(gameState, teamId);
   const kader = baueKaderWerte(gameState, teamId, spieler);
 
+  const truppAktiv = scoutTruppAktivFuer(gameState);
   const laufende = stand.auftraege.filter((a) => !a.pausiert).slice(0, plaetze);
   const erster = laufende[0]?.id ?? null;
   const laeuft = new Set(laufende.map((a) => a.id));
+  const verteilung = truppAktiv ? scoutTruppVerteilung(gameState, teamId) : null;
 
   const karten: ScoutAuftragKarte[] = stand.auftraege.map((auftrag) => {
     const funde = auftrag.funde.map((f) => fundZeile(gameState, teamId, auftrag, f, false, spieler, vergeben, wunschliste, kader)).filter((z): z is ScoutFundZeile => z != null);
@@ -379,7 +415,9 @@ export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string):
       quelle: auftrag.quelle,
       pausiert: Boolean(auftrag.pausiert),
       laeuft: laeuft.has(auftrag.id),
-      gratis: auftrag.id === erster,
+      gratis: truppAktiv || auftrag.id === erster,
+      scouts: verteilung ? (verteilung.jeAuftrag[auftrag.id] ?? 0) : null,
+      tempo: verteilung ? (verteilung.jeAuftrag[auftrag.id] ?? 0) * SCOUT_SICHTUNGEN_JE_SCOUT : stufe.tempo,
       ruhte: Boolean(auftrag.letzterLauf?.ruhte),
       kriterien: auftragKriterien(gameState, auftrag),
       gesichtet: auftrag.gesichtet.length,
@@ -402,19 +440,34 @@ export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string):
       return zeile ? [zeile] : [];
     });
 
-  const bezahlte = Math.max(0, laufende.length - 1);
+  const bezahlte = truppAktiv ? 0 : Math.max(0, laufende.length - 1);
+  const truppGroesse = scoutTruppGroesse(buero);
+  const truppGebuehr = scoutTruppGebuehr(truppGroesse);
+  // Tempo für einen NEUEN Auftrag (Formular): die Scouts, die ihm bliebe, mal Sichtungen je Scout; ohne Trupp das Tempo der Office-Stufe.
+  const tempoNeu = verteilung ? Math.min(Math.max(1, Math.ceil(scoutAuftragStufe(buero, tempoModus).tempo / SCOUT_SICHTUNGEN_JE_SCOUT)), verteilung.frei) * SCOUT_SICHTUNGEN_JE_SCOUT : stufe.tempo;
   const gebuehrenBisher = stand.gebuehren.filter((g) => g.seasonId === gameState.season.id).reduce((summe, g) => summe + g.betrag, 0);
   const naechste = buero < SCOUT_AUFTRAG_STUFEN.length - 1 ? SCOUT_AUFTRAG_STUFEN[buero + 1]! : null;
   return {
     aktiv,
     teamId,
     buero,
+    trupp: {
+      aktiv: truppAktiv,
+      groesse: truppGroesse,
+      eingesetzt: verteilung?.verteilt ?? 0,
+      frei: verteilung?.frei ?? 0,
+      sichtungenJeScout: SCOUT_SICHTUNGEN_JE_SCOUT,
+      gratisBis: SCOUT_TRUPP_GRATIS,
+      gebuehrJeScout: SCOUT_TRUPP_GEBUEHR_JE_SCOUT,
+      gebuehrJeSpieltag: truppGebuehr,
+      naechsteGroesse: buero < SCOUT_AUFTRAG_STUFEN.length - 1 ? scoutTruppGroesse(buero + 1) : null,
+    },
     plaetze,
-    tempo: stufe.tempo,
+    tempo: tempoNeu,
     tempoJeStufe: SCOUT_AUFTRAG_STUFEN.map((_, i) => scoutAuftragStufe(i, tempoModus).tempo),
-    gebuehrJeSpieltag: stufe.gebuehrJeSpieltag,
-    gebuehrJeSaison: Math.round(stufe.gebuehrJeSpieltag * 20 * 10) / 10,
-    gebuehrHeute: Math.round(stufe.gebuehrJeSpieltag * bezahlte * 100) / 100,
+    gebuehrJeSpieltag: truppAktiv ? truppGebuehr : stufe.gebuehrJeSpieltag,
+    gebuehrJeSaison: Math.round((truppAktiv ? truppGebuehr : stufe.gebuehrJeSpieltag) * 20 * 10) / 10,
+    gebuehrHeute: truppAktiv ? truppGebuehr : Math.round(stufe.gebuehrJeSpieltag * bezahlte * 100) / 100,
     gebuehrenBisher: Math.round(gebuehrenBisher * 10) / 10,
     kasse: team?.cash ?? 0,
     naechsteStufe: naechste ? { stufe: buero + 1, plaetze: naechste.plaetze, tempo: scoutAuftragStufe(buero + 1, tempoModus).tempo, gebuehrJeSpieltag: naechste.gebuehrJeSpieltag } : null,

@@ -42,17 +42,23 @@ import type {
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { scoutAuftragRegelFuer } from "@/lib/resolve/scout-auftrag-regel";
 import { scoutTempoFuer } from "@/lib/resolve/scout-tempo";
+import { scoutTruppFuer } from "@/lib/resolve/scout-trupp";
 import { istScoutRolle, spielerHatScoutRolle } from "@/lib/scouting/scout-rollen";
 import {
+  SCOUT_AUFTRAEGE_MAX,
   SCOUT_FUNDE_MAX,
   SCOUT_FUND_REIFE_MAX,
   SCOUT_KNAPP_ABSTAND,
   SCOUT_KNAPP_MAX,
   SCOUT_KURZBERICHT_MAX,
   SCOUT_KURZBERICHT_MAX_NEU,
+  SCOUT_SICHTUNGEN_JE_SCOUT,
   SCOUT_STAERKEN_MAX,
   SCOUT_STAERKE_SCHWELLE,
+  SCOUT_TRUPP_GRATIS,
   scoutAuftragStufe,
+  scoutTruppGebuehr,
+  scoutTruppGroesse,
   type ScoutTempoModus,
 } from "@/lib/scouting/scout-auftrag-tabelle";
 import { getPlayerRevealConfidence, getScoutingOfficeLevel } from "@/lib/scouting/scouting-reveal-state";
@@ -83,6 +89,15 @@ export function scoutTempoNeuFuer(gameState: GameState, matchdayId?: string | nu
 export function scoutTempoModusFuer(gameState: GameState, matchdayId?: string | null): ScoutTempoModus {
   if (!gameState.seasonState?.scoutTempo) return "alt";
   return scoutTempoFuer(gameState, matchdayId);
+}
+
+/**
+ * Der Trupp gilt nur mit dem Stempel `scoutTrupp` im Spielstand UND „neu“ für den Spieltag (Rückweg `OLY_SCOUT_TRUPP=alt`) und nur zusammen
+ * mit den Aufträgen. Ohne Stempel (roher Stand, Werkzeuge, alte Tests) bleiben Plätze, Tempo und Gebühr je Auftrag wie vorher.
+ */
+export function scoutTruppAktivFuer(gameState: GameState, matchdayId?: string | null): boolean {
+  if (!gameState.seasonState?.scoutTrupp) return false;
+  return scoutAuftraegeAktivFuer(gameState, matchdayId) && scoutTruppFuer(gameState, matchdayId) === "neu";
 }
 
 export function leererScoutAuftragStand(): ScoutAuftragTeamStand {
@@ -121,9 +136,95 @@ function mitStand(gameState: GameState, teamId: string, stand: ScoutAuftragTeamS
   };
 }
 
-/** Wie viele Aufträge dieses Team gleichzeitig haben darf (auch ohne Office einen). */
+/** Wie viele Aufträge dieses Team gleichzeitig haben darf: mit Trupp höchstens 5 (egal welche Stufe), sonst nach Office-Stufe (auch ohne Office einen). */
 export function scoutAuftragPlaetze(gameState: GameState, teamId: string): number {
+  if (scoutTruppAktivFuer(gameState)) return SCOUT_AUFTRAEGE_MAX;
   return scoutAuftragStufe(getScoutingOfficeLevel(gameState, teamId)).plaetze;
+}
+
+/** Scouts im Trupp dieses Teams (5/7/9/11/13/15 nach Office-Stufe); ohne Stempel `scoutTrupp` 0. */
+export function scoutTruppGroesseFuer(gameState: GameState, teamId: string, matchdayId?: string | null): number {
+  return scoutTruppAktivFuer(gameState, matchdayId) ? scoutTruppGroesse(getScoutingOfficeLevel(gameState, teamId)) : 0;
+}
+
+export type ScoutTruppVerteilung = {
+  /** Scouts im Trupp (oder die Zahl, die an dem Spieltag arbeitet). */
+  trupp: number;
+  /** Scouts je laufendem Auftrag (Schlüssel: Auftrags-Id). */
+  jeAuftrag: Record<string, number>;
+  /** Davon verteilt. */
+  verteilt: number;
+  /** Nicht verteilt (Streifzug, kommt mit Scheibe 3). */
+  frei: number;
+};
+
+/**
+ * Wer sichtet wie viel: die laufenden Aufträge (nicht pausiert, Menschen zuerst, höchstens `plaetze`), jeder mit seinen Scouts. Aufträge mit
+ * gesetztem `scouts` bekommen sie zuerst (in der Reihenfolge der Liste, nie mehr als übrig sind), alle ohne Wert teilen sich den Rest nach der
+ * Standardzuteilung: so viele Scouts, wie das alte Tempo der Office-Stufe an Sichtungen brachte (laufende Aufträge „bekommen Scouts nach altem Tempo“).
+ * `trupp` überschreibt die Größe (an einem Spieltag mit leerer Kasse arbeiten nur die gratis Scouts).
+ */
+export function scoutTruppVerteilung(gameState: GameState, teamId: string, trupp?: number): ScoutTruppVerteilung {
+  const buero = getScoutingOfficeLevel(gameState, teamId);
+  const groesse = trupp ?? scoutTruppGroesse(buero);
+  const stand = scoutAuftragStand(gameState, teamId);
+  const laufende = scoutLaufendeAuftraege(gameState, teamId, stand);
+  const standard = scoutStandardZuteilung(gameState, buero);
+  const jeAuftrag: Record<string, number> = {};
+  let rest = groesse;
+  for (const auftrag of laufende) {
+    if (auftrag.scouts == null) continue;
+    const n = Math.min(rest, Math.max(0, Math.floor(auftrag.scouts)));
+    jeAuftrag[auftrag.id] = n;
+    rest -= n;
+  }
+  for (const auftrag of laufende) {
+    if (auftrag.scouts != null) continue;
+    const n = Math.min(rest, standard);
+    jeAuftrag[auftrag.id] = n;
+    rest -= n;
+  }
+  return { trupp: groesse, jeAuftrag, verteilt: groesse - rest, frei: rest };
+}
+
+/** Standardzuteilung eines Auftrags ohne gesetzten Wert: so viele Scouts, wie das alte Tempo der Office-Stufe an Sichtungen brachte (aufgerundet). */
+function scoutStandardZuteilung(gameState: GameState, buero: number): number {
+  return Math.max(1, Math.ceil(scoutAuftragStufe(buero, scoutTempoModusFuer(gameState)).tempo / SCOUT_SICHTUNGEN_JE_SCOUT));
+}
+
+/**
+ * So viele Aufträge füllt der Chefscout (und die KI) höchstens selbst: mit Trupp nur so viele, wie der Trupp mit der Standardzuteilung versorgt
+ * (Stufe 0: 3 statt 5), damit keine Aufträge ohne Scout herumstehen. Die Seite erlaubt dem Menschen bis zu 5.
+ */
+export function scoutChefscoutPlaetze(gameState: GameState, teamId: string): number {
+  const plaetze = scoutAuftragPlaetze(gameState, teamId);
+  if (!scoutTruppAktivFuer(gameState)) return plaetze;
+  const buero = getScoutingOfficeLevel(gameState, teamId);
+  return Math.min(plaetze, Math.ceil(scoutTruppGroesse(buero) / scoutStandardZuteilung(gameState, buero)));
+}
+
+/** Die Aufträge, die laufen dürfen: nicht pausiert, Aufträge des Menschen zuerst (stabil), die ersten `plaetze`. */
+function scoutLaufendeAuftraege(gameState: GameState, teamId: string, stand: ScoutAuftragTeamStand): ScoutAuftrag[] {
+  const plaetze = scoutAuftragPlaetze(gameState, teamId);
+  return [...stand.auftraege.filter((a) => !a.pausiert && a.quelle === "mensch"), ...stand.auftraege.filter((a) => !a.pausiert && a.quelle !== "mensch")].slice(0, plaetze);
+}
+
+/**
+ * Teilt einem Auftrag Scouts zu (Plus/Minus auf der Seite, Scheibe 2). Die Summe aller laufenden Aufträge darf den Trupp nicht übersteigen; sonst
+ * kommt `zu_viele_scouts`. 0 ist erlaubt (der Auftrag ruht). Das Zuteilen übernimmt der Mensch: der Chefscout fasst gesetzte Werte nicht an.
+ */
+export function setzeScoutAuftragScouts(gameState: GameState, teamId: string, auftragId: string, anzahl: number): ScoutAuftragErgebnis {
+  if (!scoutTruppAktivFuer(gameState)) return { ok: false, fehler: "regel_aus" };
+  const stand = scoutAuftragStand(gameState, teamId);
+  if (!stand.auftraege.some((a) => a.id === auftragId)) return { ok: false, fehler: "unbekannter_auftrag" };
+  if (!Number.isInteger(anzahl) || anzahl < 0 || anzahl > scoutTruppGroesse(getScoutingOfficeLevel(gameState, teamId))) return { ok: false, fehler: "zu_viele_scouts" };
+  const probe = mitStand(gameState, teamId, { ...stand, auftraege: stand.auftraege.map((a) => (a.id === auftragId ? { ...a, scouts: anzahl } : a)) });
+  const verteilung = scoutTruppVerteilung(probe, teamId);
+  const laufende = scoutLaufendeAuftraege(probe, teamId, scoutAuftragStand(probe, teamId));
+  // Die Summe der gesetzten Werte (und nur die zählt hier) darf den Trupp nicht übersteigen; die Standardzuteilung der übrigen füllt nur den Rest.
+  const gesetzt = laufende.reduce((summe, a) => summe + (a.scouts != null ? Math.max(0, Math.floor(a.scouts)) : 0), 0);
+  if (gesetzt > verteilung.trupp) return { ok: false, fehler: "zu_viele_scouts" };
+  return { ok: true, gameState: probe, auftragId };
 }
 
 /** Schlüssel des Spieltags (Saison:Spieltag), an dem die Aufträge laufen. */
@@ -149,6 +250,7 @@ export type ScoutAuftragFehler =
   | "ungueltige_staerke"
   | "zu_viele_staerken"
   | "ungueltiger_filter"
+  | "zu_viele_scouts"
   | "unbekannter_auftrag";
 
 export type ScoutAuftragErgebnis =
@@ -590,11 +692,12 @@ export function fuehreScoutAuftraegeAus(gameState: GameState, optionen: ScoutAuf
   const spielerNach = new Map<string, Player>(gameState.players.map((p) => [p.id, p] as const));
   let next = gameState;
   const tempoModus = scoutTempoModusFuer(gameState, optionen.matchdayId);
-  for (const teamId of teamIds) next = laufeTeam(next, teamId, schluessel, jetzt, nebelAus, spielerNach, tempoModus);
+  const truppAktiv = scoutTruppAktivFuer(gameState, optionen.matchdayId);
+  for (const teamId of teamIds) next = laufeTeam(next, teamId, schluessel, jetzt, nebelAus, spielerNach, tempoModus, truppAktiv);
   return next;
 }
 
-function laufeTeam(gameState: GameState, teamId: string, schluessel: string, jetzt: string, nebelAus: boolean, spielerNach: ReadonlyMap<string, Player>, tempoModus: ScoutTempoModus): GameState {
+function laufeTeam(gameState: GameState, teamId: string, schluessel: string, jetzt: string, nebelAus: boolean, spielerNach: ReadonlyMap<string, Player>, tempoModus: ScoutTempoModus, truppAktiv: boolean): GameState {
   const stand = scoutAuftragStand(gameState, teamId);
   const saisonId = gameState.season.id;
   const buero = getScoutingOfficeLevel(gameState, teamId);
@@ -607,24 +710,42 @@ function laufeTeam(gameState: GameState, teamId: string, schluessel: string, jet
 
   // 1. Wer läuft: die ersten `plaetze` nicht pausierten Aufträge; der erste davon ist gratis.
   // Aufträge des Menschen zuerst: der gratis Auftrag gehört ihm, nicht dem Chefscout (stabil, sonst bleibt die Reihenfolge der Liste).
-  const laufende = [...auftraege.filter((a) => !a.pausiert && a.quelle === "mensch"), ...auftraege.filter((a) => !a.pausiert && a.quelle !== "mensch")].slice(0, stufe.plaetze);
-  const bezahlteLaufende = Math.max(0, laufende.length - 1);
+  // Mit Stempel `scoutTrupp`: bis zu 5 Aufträge, keine Gebühr je Auftrag; stattdessen kostet jeder Scout über der gratis Grenze etwas (siehe unten).
+  const laufende = [...auftraege.filter((a) => !a.pausiert && a.quelle === "mensch"), ...auftraege.filter((a) => !a.pausiert && a.quelle !== "mensch")].slice(0, truppAktiv ? SCOUT_AUFTRAEGE_MAX : stufe.plaetze);
+  const bezahlteLaufende = truppAktiv ? 0 : Math.max(0, laufende.length - 1);
   const team = gameState.teams.find((t) => t.teamId === teamId);
   const kasse = team?.cash ?? 0;
   let k = bezahlteLaufende;
   let betrag = 0;
   let rest = stand.gebuehrRest;
-  for (; k >= 0; k -= 1) {
-    const roh = Math.round((k * stufe.gebuehrJeSpieltag + stand.gebuehrRest) * 1000) / 1000;
-    const gebucht = k === 0 ? 0 : runde1(roh);
+  let truppHeute = 0;
+  if (truppAktiv) {
+    // Trupp-Gebühr: reicht die Kasse nicht, arbeiten an dem Spieltag nur die gratis Scouts (die Kasse wird nie negativ gebucht).
+    const gross = scoutTruppGroesse(buero);
+    const roh = Math.round((scoutTruppGebuehr(gross) + stand.gebuehrRest) * 1000) / 1000;
+    const gebucht = runde1(roh);
     if (gebucht <= Math.max(0, kasse) + 1e-9) {
       betrag = gebucht;
-      rest = k === 0 ? stand.gebuehrRest : Math.round((roh - gebucht) * 1000) / 1000;
-      break;
+      rest = Math.round((roh - gebucht) * 1000) / 1000;
+      truppHeute = gross;
+    } else {
+      truppHeute = Math.min(gross, SCOUT_TRUPP_GRATIS);
     }
+    k = Math.max(0, truppHeute - SCOUT_TRUPP_GRATIS);
+  } else {
+    for (; k >= 0; k -= 1) {
+      const roh = Math.round((k * stufe.gebuehrJeSpieltag + stand.gebuehrRest) * 1000) / 1000;
+      const gebucht = k === 0 ? 0 : runde1(roh);
+      if (gebucht <= Math.max(0, kasse) + 1e-9) {
+        betrag = gebucht;
+        rest = k === 0 ? stand.gebuehrRest : Math.round((roh - gebucht) * 1000) / 1000;
+        break;
+      }
+    }
+    if (k < 0) k = 0;
   }
-  if (k < 0) k = 0;
-  const laeuftId = new Set(laufende.slice(0, 1 + k).map((a) => a.id));
+  const laeuftId = new Set((truppAktiv ? laufende : laufende.slice(0, 1 + k)).map((a) => a.id));
+  const verteilung = truppAktiv ? scoutTruppVerteilung(gameState, teamId, truppHeute) : null;
 
   let records = [...(gameState.seasonState.scoutIntelByTeamId?.[teamId] ?? [])];
   const sichtKontext = baueKiSichtKontext(gameState, teamId);
@@ -693,7 +814,8 @@ function laufeTeam(gameState: GameState, teamId: string, schluessel: string, jet
     // Wissen für alle Gesichteten: wer ganz vergessen ist (kein Record mit Sicherheit), kann wieder gesichtet werden.
     const bekannt = new Set(records.filter((r) => scoutWissenSicherheit(gameState, r) > 0).map((r) => r.playerId));
     const gesichtet = auftrag.gesichtet.filter((id) => bekannt.has(id) || auftrag.abgelehnt.includes(id) || inDieserListe.has(id));
-    for (const { player } of kandidaten.slice(0, stufe.tempo)) {
+    const tempoAuftrag = verteilung ? (verteilung.jeAuftrag[auftragRoh.id] ?? 0) * SCOUT_SICHTUNGEN_JE_SCOUT : stufe.tempo;
+    for (const { player } of kandidaten.slice(0, tempoAuftrag)) {
       gesichtet.push(player.id);
       // 6. Fund oder nicht, nach dem Bereich, den der Scout nach dieser Sichtung zeigt. JEDER Gesichtete bekommt den Kurzbericht (Chris, 14.12.):
       // er zählt für alle Aufträge, auch wenn er hier nicht passt (dann mit Grund). Nur Funde reifen weiter, der Scout geht zügig zum nächsten.

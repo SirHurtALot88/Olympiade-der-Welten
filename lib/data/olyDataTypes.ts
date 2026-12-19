@@ -2165,6 +2165,11 @@ export type ScoutAuftrag = {
   staerken: ScoutAuftragStaerke[];
   filter: ScoutAuftragFilter;
   pausiert?: boolean;
+  /**
+   * SCOUT_TRUPP (19.12.): so viele Scouts des Trupps sind diesem Auftrag zugeteilt (0 bis Trupp-Größe). Fehlt der Wert, gilt die Standardzuteilung
+   * (so viele Scouts, wie das alte Tempo der Office-Stufe an Sichtungen brachte); ein Auftrag ohne Scout sichtet nichts. Ohne Stempel ohne Wirkung.
+   */
+  scouts?: number;
   /** Saison, in der `gesichtet`, `funde` und `knappDaneben` gelten (Wissen gilt je Saison; der Auftrag selbst übersteht den Wechsel). */
   saisonId: string;
   gestartetAm: string;
@@ -2188,7 +2193,7 @@ export type ScoutAuftragGebuehr = {
   schluessel: string;
   /** Betrag in C, positiv = abgebucht. */
   betrag: number;
-  /** Wie viele bezahlte Aufträge diesen Spieltag liefen. */
+  /** Wie viele bezahlte Aufträge diesen Spieltag liefen (mit Stempel `scoutTrupp`: wie viele Scouts über der gratis Grenze arbeiteten). */
   auftraege: number;
   zeit: string;
 };
@@ -4878,6 +4883,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCHATTEN_WELT (19.12., lib/resolve/schatten-welt.ts): Wechselliste der laufenden Saison. */
   schattenWelt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SCOUT_TRUPP (19.12., lib/resolve/scout-trupp.ts): Wechselliste der laufenden Saison. */
+  scoutTrupp?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** HANDGELD_REGEL (19.12., lib/resolve/handgeld-regel.ts): Wechselliste der laufenden Saison. */
   handgeldRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** Letzter Fehler im Scouting-Lauf des Spieltagsabschlusses (19.12.): `null`/fehlt = der letzte Lauf war in Ordnung. Nur Anzeige, keine Wertung. */
