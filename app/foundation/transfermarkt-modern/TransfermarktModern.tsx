@@ -303,12 +303,11 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     roomContext: props.roomContext,
   });
 
-  // ALTER (19.12., Regel `alterRegel`): kleine Altersangabe in der Namenszeile, solange der Spielstand eins kennt (sonst nichts).
+  // ALTER (19.12., Regel `alterRegel`): steht VOR der Rasse in der kleinen Zeile (bei Platzmangel faellt die Rasse hinten weg, nicht das Alter); ohne Lebenslauf nichts.
   const alterKontext = useFoundationStateOptional()?.gameState ?? null;
-  const alterText = (playerId: string) => {
-    const a = alterKontext ? alterVonSpieler(alterKontext, playerId) : null;
-    return a != null ? <span className="tmk-alter" title="Alter in Jahren" data-testid="tm-alter"> · {a} J.</span> : null;
-  };
+  const alterVon = (playerId: string) => (alterKontext ? alterVonSpieler(alterKontext, playerId) : null);
+  const alterKurz = (playerId: string) => { const a = alterVon(playerId); return a != null ? `${a} J. · ` : ""; };
+  const alterTitel = (playerId: string) => { const a = alterVon(playerId); return a != null ? `${a} Jahre · ` : ""; };
 
   // TRANSFERLISTE (TL1): gibt es gelistete Spieler anderer Teams, kommen Chip und Spalte „Schnäppchen“ dazu (nur bei aktiver Regel liefert der Feed welche).
   const hatListe = useMemo(() => feed.items.some((i) => i.transferliste != null), [feed.items]);
@@ -778,7 +777,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     {bild ? <img className="por" src={bild} alt="" loading="lazy" data-testid="tm-portrait" onMouseEnter={(e) => vorschau.zeige(e.currentTarget, vorschauDaten(it, z.sicht, bild))} onMouseLeave={vorschau.verstecke} /> : <span className="por" />}
                     <span className="nm">
                       <b><u className="tmk-pl" role="link" title="Name: wählt aus und öffnet das Profil" onClick={(e) => { e.stopPropagation(); nameKlickAuswahlUndProfil(it.playerId, true, () => waehle(it.playerId, it.name), profilOeffnen); }} data-testid="tm-profil-link">{it.name}</u></b>
-                      <small><KlassenFarbTag className={it.className} mitAchse={false} /> · {it.race}{alterText(it.playerId)} <span className={`tag ${wege.urteil.art === "primaer" ? "g" : wege.urteil.art === "neben" ? "go" : wege.urteil.art === "kein" ? "w" : ""}`} title={wege.urteil.text}>{wege.urteil.titel}</span>{auftragsFunde.has(it.playerId) ? <span className="tag g" title="Fund aus einem Scouting-Auftrag deines Teams" data-testid="tm-auftrag-fund">Fund</span> : null}{it.transferliste ? <span className="tag go" title={it.transferliste.hover} data-testid="tm-gelistet-tag">Liste · {it.transferliste.teamKuerzel}</span> : null}</small>
+                      <small><KlassenFarbTag className={it.className} mitAchse={false} /><span className="rs" title={`${alterTitel(it.playerId)}${it.race}`}>· {alterKurz(it.playerId)}{it.race}</span><span className={`tag ${wege.urteil.art === "primaer" ? "g" : wege.urteil.art === "neben" ? "go" : wege.urteil.art === "kein" ? "w" : ""}`} title={wege.urteil.text}>{wege.urteil.titel}</span>{auftragsFunde.has(it.playerId) ? <span className="tag g" title="Fund aus einem Scouting-Auftrag deines Teams" data-testid="tm-auftrag-fund">Fund</span> : null}{it.transferliste ? <span className="tag go" title={it.transferliste.hover} data-testid="tm-gelistet-tag">Liste · {it.transferliste.teamKuerzel}</span> : null}</small>
                     </span>
                     <span className="eg" title={wert ? (wert.exakt ? "Eignung (gescoutet)" : `Eignung als Stufe ${wert.text} (Scouting-Stufe ${z.sicht.stufe}); Scouten schärft das Bild`) : "unbekannt"}>
                       <b className={`t ${stufenKlasseFuerSichtWert(wert, spalteDisziplin(disziplin), props.stufenSchwellen)}${wert && !wert.exakt ? " sf-kante" : ""}`.trim()}>{eignungText(z.sicht, disziplin)}</b>
