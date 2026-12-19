@@ -10,6 +10,7 @@ import path from "node:path";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { stempleScoutTempo } from "@/lib/resolve/scout-tempo";
 import { fuehreScoutAuftraegeAus, legeScoutAuftragAn } from "@/lib/scouting/scout-auftraege";
 
 const ordner = path.resolve(process.argv[2] ?? "/tmp/scout-auftraege");
@@ -18,8 +19,10 @@ mkdirSync(ordner, { recursive: true });
 
 const persistence = createPersistenceService();
 const eintrag = (persistence as unknown as { listSaves: () => Array<{ id?: string; saveId?: string }> }).listSaves()[0]!;
-const saveId = (eintrag.id ?? eintrag.saveId)!;
-const roh = persistence.getSaveById(saveId)!.gameState as GameState;
+// Vierter Parameter: Spielstand-Kennung (sonst der erste der Liste); so lässt sich der Stand von Chris' aktuellem Team wählen.
+const saveId = process.argv[4] ?? (eintrag.id ?? eintrag.saveId)!;
+// Wie beim Laden: der Tempo-Stempel wird nachgezogen (19.12.: „neu“ wird ab dem nächsten Spieltag zu „schnell“).
+const roh = stempleScoutTempo(persistence.getSaveById(saveId)!.gameState as GameState);
 
 function lege(gs: GameState, eingabe: Parameters<typeof legeScoutAuftragAn>[2]): GameState {
   const r = legeScoutAuftragAn(gs, teamId, eingabe);

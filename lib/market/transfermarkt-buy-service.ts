@@ -1,3 +1,4 @@
+import type { ForderungAufschlagAnzeige } from "@/lib/contracts/forderung-aufschlag";
 import type { VertragswertAnzeige } from "@/lib/contracts/vertragswert-spielstand";
 import type { VerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
 import type { LaufzeitBewertung } from "@/lib/contracts/laufzeit-forderung";
@@ -119,6 +120,8 @@ export type TransfermarktBuyPreview = {
   verhandlungsInfo?: VerhandlungsInfo | null;
   /** Laufzeit-Forderung (28.11.): Fenster, Aufschlag und Absage fuer die angebotene Laufzeit; `null` ohne Regel. */
   laufzeitForderung?: LaufzeitBewertung | null;
+  /** Aufschlaege auf die Forderung (V4): Ego, Talent (nur als Wort), Interessenten; `null` ohne Aufschlag. */
+  forderungAufschlaege?: ForderungAufschlagAnzeige | null;
   /** Werbeklausel (23.11.): gewaehlte Stufe und die drei Zeilen der Verhandlung (Gehalt, Team-Anteil, Werbegeld, Saldo); `null` ohne Regel. */
   klausel?: { gewaehlt: Werbeklausel; zeilen: KlauselZeile[]; ablehnung: string | null; loyal: boolean } | null;
   offerRatio?: number | null;
