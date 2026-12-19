@@ -220,7 +220,7 @@ export function abloeseFuerMitStufe(
   gameState: GameState,
   player: Player,
   rosterEntry: RosterEntry,
-  options?: { saveId?: string | null; nachfrage?: number; wechselwunsch?: boolean; ohneStempel?: boolean },
+  options?: { saveId?: string | null; nachfrage?: number; wechselwunsch?: boolean; ohneStempel?: boolean; abgabedruck?: number },
 ): { ergebnis: AbloeseErgebnis; stufe: number | null } | null {
   if (!options?.ohneStempel && !abloeseAnzeigeAktiv(gameState)) return null;
   const economy = resolvePlayerEconomyContract({ player, rosterEntry });

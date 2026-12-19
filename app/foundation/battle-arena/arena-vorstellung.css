@@ -210,8 +210,14 @@
 .oly-vst .wert .aw{margin-top:calc(.2*var(--u));padding:calc(.08*var(--u)) calc(.4*var(--u));border-radius:calc(.3*var(--u));border:1px solid var(--linie);background:rgba(8,11,17,.6);color:var(--creme);font:inherit;font-size:calc(.72*var(--u));font-weight:700;white-space:nowrap;cursor:pointer;font-variant-numeric:tabular-nums}
 .oly-vst .wert .aw.an{border-color:var(--gold);color:var(--gold)}
 .oly-vst .wert .aw.verl{border-color:rgba(255,96,88,.75);color:#ff8b84}
-.oly-vst .aw-pop{position:absolute;z-index:30;top:calc(100% + calc(.2*var(--u)));right:0;min-width:calc(15*var(--u));padding:calc(.5*var(--u)) calc(.7*var(--u));border-radius:calc(.5*var(--u));border:1px solid var(--gold);background:rgba(8,11,17,.97);box-shadow:0 calc(.4*var(--u)) calc(1.4*var(--u)) rgba(0,0,0,.6);text-align:left}
-.oly-vst .tafel.duell .spz.r .aw-pop{right:auto;left:0}
+.oly-vst .aw-pop{position:absolute;z-index:var(--z-hover);top:calc(100% + calc(.2*var(--u)));right:0;min-width:calc(17*var(--u));max-width:calc(26*var(--u));padding:calc(.6*var(--u)) calc(.8*var(--u));border-radius:calc(.5*var(--u));border:1px solid var(--gold);background:#080b11;box-shadow:0 calc(.4*var(--u)) calc(1.4*var(--u)) rgba(0,0,0,.6);text-align:left}
+/* Duell: die Aufschluesselung klappt nach AUSSEN auf, in den freien Platz ueber der eigenen Teamtafel (links) bzw. der des Gegners (rechts), auf Hoehe der
+   Zeile (19.12., Chris: viel Platz da). So verdeckt sie keinen Spieler und keine Nachbarkarte. */
+.oly-vst .tafel.duell .aw-pop{top:50%;bottom:auto;transform:translateY(-50%);width:calc(17.6*var(--u));min-width:0;max-width:calc(17.6*var(--u))}
+.oly-vst .tafel.duell .spz.r .aw-pop{left:calc(100% + .5*var(--u));right:auto}
+.oly-vst .tafel.duell .spz.l .aw-pop{right:calc(100% + .5*var(--u));left:auto}
+/* Vierergruppe (keine Seitenflaeche): letzte Zeilen klappen nach oben auf, damit die Aufschluesselung nicht am Rand der Buehne abgeschnitten wird. */
+.oly-vst .aw-pop.oben{top:auto;bottom:calc(100% + calc(.2*var(--u)))}
 .oly-vst .awt{display:grid;gap:calc(.12*var(--u));font-size:calc(.82*var(--u))}
 .oly-vst .awt-z{display:flex;justify-content:space-between;gap:calc(1*var(--u));color:var(--creme)}
 .oly-vst .awt-z b{font-variant-numeric:tabular-nums;font-weight:700}
@@ -222,9 +228,11 @@
 .oly-vst .awt-z.basis{color:var(--leise)}
 .oly-vst .awt-z.summe{margin-top:calc(.15*var(--u));padding-top:calc(.2*var(--u));border-top:1px solid var(--linie);font-size:calc(.95*var(--u));color:var(--gold)}
 .oly-vst .awt small{display:block;margin-top:calc(.15*var(--u));font-size:calc(.68*var(--u));color:var(--stumm)}
-/* Offene Aufschluesselung: Zelle und Zeile ueber die Nachbarn heben, sonst schneidet overflow:hidden der Zelle sie ab. */
-.oly-vst .spz.pop-an{overflow:visible;z-index:40}
-.oly-vst .zeile:has(.spz.pop-an){z-index:40}
+/* Offene Aufschluesselung (19.12., Chris: lag hinter der Nachbarkarte): Zelle und Zeile kommen auf die Stufe --z-hover der Stapelskala
+   (app/z-skala.css), also ueber alle Karten; overflow:visible, sonst schneidet die Zelle sie ab. Es ist immer nur EINE offen (Kontext in
+   ArenaVorstellung), die Klasse sitzt direkt an der Zeile (kein :has, das kostet in der Arena Bildrate). */
+.oly-vst .spz.pop-an{overflow:visible;z-index:var(--z-hover)}
+.oly-vst .zeile.pop-an{z-index:var(--z-hover)}
 
 /* KAPITAENS-MOMENT (07.12., Mockup kapitaen-07-12.html?ansicht=moment): Bauchbinde als eigene Zeile zwischen Tafel und Fuss, damit nichts
    ueberdeckt wird. Gold = Form in der Wertung, Rot bei negativer Stufe. */

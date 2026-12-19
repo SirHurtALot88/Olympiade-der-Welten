@@ -182,7 +182,9 @@ export function shouldBuildFoundationLeagueHeatPools(input: {
   if (
     input.activeView === "season" ||
     input.activeView === "seasonPreview" ||
-    input.activeView === "ranks"
+    input.activeView === "ranks" ||
+    // Teamprofil fremder Teams (Überblick): OVR-Farbe im Vergleich zu allen Kaderspielern.
+    input.activeView === "teamProfile"
   ) {
     return true;
   }
