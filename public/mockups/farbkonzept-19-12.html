@@ -283,7 +283,7 @@ function skala(){
       <span class="k t f-gruen nebel">60–70</span><span><b style="color:var(--tinte)">Nebel:</b> gestrichelt. Es zählt die Untergrenze, die Farbe verrät nichts Verdecktes.</span>
       <span class="k leer">–</span><span><b style="color:var(--tinte)">Kein Wert</b> oder weniger als 5 Vergleichswerte: keine Farbe.</span>
     </div>
-    <div class="hk"><div class="hz"><b>Hover: TDM 76</b>${k(76,1)}</div>Spitze in Liga 1, Platz 3 von 120 im Vergleichsfeld<br>Absolut: Spitze (Welt ab 65)</div>
+    <div class="hk"><div class="hz"><b>Hover: TDM 76</b>${k(76,1)}</div>Spitze in Liga 1, Platz 3 von 120 im Vergleichsfeld<br>Absolut: Spitze (absolut ab 65)</div>
   </div></div>`;
 }
 
@@ -302,21 +302,21 @@ function modus(){
   const diff=[...alle].sort((x,y)=>(y.r-y.a)-(x.r-x.a)||y.p.w-x.p.w);
   const bspZ=[gleich,diff.find(x=>x.a===1),diff.find(x=>x.a>=2&&x.a<=3),diff.find(x=>x.a===4)].filter(Boolean).map(x=>`<span>${x.p.name}, ${x.d.name}</span>${k(x.p.w,x.a)}${k(x.p.w,x.r)}`).join("");
   return `<div class="links">
-    <div class="tafel"><header><h2>Absolut</h2><p>Meine besten sechs je Disziplin, gemessen an allen Spielern der Welt</p><span class="schild">Absolut</span></header><div class="in">${gitter("abs")}</div></div>
-    <div class="tafel"><header><h2>Relativ</h2><p>Dieselben Zahlen, gemessen an den Startern meiner Liga</p><span class="schild liga">Liga 1</span></header><div class="in">${gitter("rel")}</div></div>
+    <div class="tafel"><header><h2>Absolut</h2><p>Meine besten sechs je Disziplin, gemessen an allen Spielern im Spiel (auch Liga 2, Ersatzbank, ohne Kader)</p><span class="schild">Absolut</span></header><div class="in">${gitter("abs")}</div></div>
+    <div class="tafel"><header><h2>Relativ</h2><p>Dieselben Zahlen, gemessen nur an den besten sechs je Kader meiner Liga</p><span class="schild liga">Liga 1</span></header><div class="in">${gitter("rel")}</div></div>
   </div>
   <div class="rechts">
     <div class="tafel"><header><h2>Was der Unterschied zeigt</h2></header><div class="in">
-      <div class="vz"><span><b>Absolut:</b> Starter der Liga 1 auf der Welt-Skala</span>${vbalken(D.welt.feldAufWelt)}</div>
+      <div class="vz"><span><b>Absolut:</b> Starter der Liga 1 auf der Skala aller Spieler</span>${vbalken(D.welt.feldAufWelt)}</div>
       <div class="vz"><span><b>Relativ:</b> dieselben Starter gegeneinander</span>${vbalken([10,10,10,40,10,10,10])}</div>
-      <p class="text">Liga 1 ist stärker als der Rest der Welt. Absolut sieht deshalb fast jeder Starter gut aus, nur 7 % sind orange oder rot. Für die Frage „Wo stehe ich gegen meine Gegner?“ hilft das nicht. Relativ sind es immer dieselben Anteile (10 / 20 / 40 / 20 / 10), egal ob Liga 1 oder Liga 2.</p>
+      <p class="text">„Absolut“ misst an allen Spielern im Spiel, die meisten davon stehen in keinem Kader. Die Starter der Liga 1 sind die härteste Vergleichsgruppe. Darum ist dieselbe 69 absolut blau und in der Liga nur grün. Absolut sieht fast jeder Starter gut aus, nur 7 % sind orange oder rot. Für die Frage „Wo stehe ich gegen meine Gegner?“ hilft das nicht. Relativ sind es immer dieselben Anteile (10 / 20 / 40 / 20 / 10), egal ob Liga 1 oder Liga 2.</p>
       <div class="bsp"><small style="text-align:left">Beispiel aus deinem Kader</small><small>Absolut</small><small>Liga 1</small>
         ${bspZ}
       </div>
     </div></div>
     <div class="tafel"><header><h2>Wann gilt was?</h2><p>Die Frage der Seite entscheidet</p></header><div class="in" style="justify-content:space-between">
       <table class="wann"><tr><th style="width:27%">Die Seite fragt</th><th style="width:15%">Skala</th><th style="width:25%">Verglichen wird mit</th><th>Seiten</th></tr>
-        <tr><td><b>Wie gut ist dieser Spieler?</b></td><td><span class="schild">Absolut</span></td><td>allen Spielern der Welt. Attribute: feste Grenzen 0 bis 100 (blau ab 80)</td><td>Spielerprofil, Spielerkarte, Markt, Draft-Liste, Scouting, Spielerliste, Training (Eignung)</td></tr>
+        <tr><td><b>Wie gut ist dieser Spieler?</b></td><td><span class="schild">Absolut</span></td><td>allen Spielern im Spiel. Attribute: feste Grenzen 0 bis 100 (blau ab 80)</td><td>Spielerprofil, Spielerkarte, Markt, Draft-Liste, Scouting, Spielerliste, Training (Eignung)</td></tr>
         <tr><td><b>Wo stehe ich in meiner Liga?</b></td><td><span class="schild liga">Liga</span></td><td>den besten sechs je Kader der eigenen Liga (Spieler) bzw. den Teams der eigenen Liga</td><td>Team-Seite, Depth Chart, Aufstellung, Kaderstärke, Liga-Tabellen, „Meine Ränge“, Teams der Liga, Finanz-Ränge</td></tr>
         <tr><td><b>Wie ist der Zustand?</b></td><td><span class="schild">Fest</span></td><td>niemandem. Feste Grenzen je Wert, dieselben fünf Farben</td><td>Moral, Belastung, Vertrauen des Vorstands, Wissen beim Scouting</td></tr>
       </table>
@@ -409,7 +409,7 @@ const VAR=[["zahl","A · Zahl"],["voll","B · Gefüllt"],["fm","C · FM-Art"]];
 function zeichne(){
   document.getElementById("tabs").innerHTML=TABS.map(([id,n])=>`<button class="${id===tab?"an":""}" data-tab="${id}">${n}</button>`).join("");
   document.getElementById("var").innerHTML=VAR.map(([id,n])=>`<button class="${id===variante?"an":""}" data-var="${id}">${n}</button>`).join("");
-  document.getElementById("stand").innerHTML=`<span class="echt">Echte Zahlen</span><span>Spielstand <b>${D.stand.save}</b></span><span>Saison ${D.stand.saison}, Spieltag ${D.stand.spieltag}</span><span>Team <b>${D.stand.team}</b>, Liga 1 mit 20 Teams</span><span>Welt: ${D.welt.spieler.toLocaleString("de-DE")} Spieler</span><span style="margin-left:auto">Die drei Knöpfe oben rechts schalten die Kästchen-Art auf allen vier Reitern um.</span>`;
+  document.getElementById("stand").innerHTML=`<span class="echt">Echte Zahlen</span><span>Spielstand <b>${D.stand.save}</b></span><span>Saison ${D.stand.saison}, Spieltag ${D.stand.spieltag}</span><span>Team <b>${D.stand.team}</b>, Liga 1 mit 20 Teams</span><span>Alle Spieler: ${D.welt.spieler.toLocaleString("de-DE")}</span><span style="margin-left:auto">Die drei Knöpfe oben rechts schalten die Kästchen-Art auf allen vier Reitern um.</span>`;
   const m=document.getElementById("inhalt");
   m.className="r-"+tab;
   m.innerHTML={skala,modus,kenn,draft}[tab]();

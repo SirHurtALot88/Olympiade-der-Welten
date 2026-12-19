@@ -48,7 +48,7 @@ Die fünf Farben behalten die Anteile 10 / 20 / 40 / 20 / 10 (Chris, 16.12.) und
 
 | Die Seite fragt | Skala | Verglichen wird mit | Seiten |
 |---|---|---|---|
-| Wie gut ist dieser Spieler? | **Absolut** | allen Spielern der Welt. Disziplinwerte, Bereiche und Stärke: Grenzen aus der Verteilung aller Spieler (10 / 20 / 30 / 70 / 80 / 90 %). Attribute: feste Grenzen aus Abschnitt 2 | Spielerprofil, Spielerkarte, Markt, Draft-Liste, Scouting, Spielerliste, Training (Eignung) |
+| Wie gut ist dieser Spieler? | **Absolut** | allen Spielern im Spiel (auch Liga 2, Ersatzbank und Spieler ohne Kader). Disziplinwerte, Bereiche und Stärke: Grenzen aus der Verteilung aller Spieler (10 / 20 / 30 / 70 / 80 / 90 %). Attribute: feste Grenzen aus Abschnitt 2 | Spielerprofil, Spielerkarte, Markt, Draft-Liste, Scouting, Spielerliste, Training (Eignung) |
 | Wo stehe ich in meiner Liga? | **Relativ (Liga)** | Spieler: die besten sechs je Kader der eigenen Liga, je Disziplin. Teams: die Teams der eigenen Liga | Team-Seite, Depth Chart, Aufstellung, Kaderstärke, Liga-Tabellen, „Meine Ränge“, „Teams der Liga“, Finanz-Ränge |
 | Wie ist der Zustand? | **Fest** | niemandem. Feste Grenzen je Wert, dieselben Kästchen | Moral, Belastung, Vertrauen des Vorstands, Wissen beim Scouting |
 
@@ -58,7 +58,9 @@ Die fünf Farben behalten die Anteile 10 / 20 / 40 / 20 / 10 (Chris, 16.12.) und
 - **Rang und Kosten** sind immer Liga-Werte.
 - **Mehrspieler:** Die Liga ist die Liga des aktiven Teams (`activeManagerTeamId`), nie ein fest verdrahtetes Team.
 
-**Warum zwei Skalen (gemessen am Live-Stand 19.12., Spielstand „CF new“, 2.984 Spieler, Liga 1):** Die Starter der Liga 1 (beste sechs je Kader, 2.400 Werte) sind auf der Welt-Skala zu 16 % blau, 30 % grün, 48 % gelb, 7 % orange und fast nie rot. Für den Vergleich mit den Gegnern sagt das wenig. Relativ sind es immer 10 / 20 / 40 / 20 / 10. Beispiel: Dorga, Staffel 38, ist absolut Mittelfeld, in Liga 1 aber sehr schwach.
+**Warum zwei Skalen (gemessen am Live-Stand 19.12., Spielstand „CF new“, 2.984 Spieler, Liga 1):** Die Starter der Liga 1 (beste sechs je Kader, 2.400 Werte) sind auf der Skala aller Spieler zu 16 % blau, 30 % grün, 48 % gelb, 7 % orange und fast nie rot. Für den Vergleich mit den Gegnern sagt das wenig. Relativ sind es immer 10 / 20 / 40 / 20 / 10. Beispiel: Dorga, Staffel 38, ist absolut Mittelfeld, in Liga 1 aber sehr schwach.
+
+**„Absolut“ ist nicht „die Besten der Welt“ (Chris’ Rückfrage 19.12., danach „dann passt es für mich“):** Von den 2.984 Spielern stehen nur 536 in einem Kader. Gegen alle gemessen ist die Skala deshalb mild, gegen die Starter der eigenen Liga streng. Beispiel Well Done, Mini DM 69: absolut blau (Grenze 65,2), in Liga 1 grün (Grenze 68,8). In Liga 2 gilt das nur halb: Dort sind absolut weniger Starter blau (8 % statt 10 %), aber auch viel weniger orange oder rot (14 % statt 30 %). Auf Seiten nie „Welt“ schreiben, sondern „Absolut“ bzw. „alle Spieler“.
 
 **Warum Disziplinwerte nicht die feste Attribut-Skala nutzen:** Auf den Grenzen 80 / 60 / 45 / 30 wären nur 2 % aller Disziplinwerte blau und 59 % orange oder rot. Attribute verteilen sich dagegen passend (12 % blau, 28 % grün, 20 % gelb, 17 % orange, 23 % rot).
 
