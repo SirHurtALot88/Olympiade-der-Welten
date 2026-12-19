@@ -1,4 +1,5 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { handgeldProJahrAusEintrag } from "@/lib/contracts/handgeld";
 import { mischeSaisongehalt } from "@/lib/contracts/verlaengerung-in-saison";
 import { istJeSpieltagSaison, saisonGehaltJeSpieltag } from "@/lib/finance/finanzen-je-spieltag";
 import { calculateFacilityUpkeep, getTeamFacilityState } from "@/lib/facilities/facility-effects";
@@ -94,7 +95,8 @@ export function getTeamActualSalaryTotal(gameState: GameState, teamId: string): 
 export function getTeamNegotiatedSalaryTotal(gameState: GameState, teamId: string): number {
   const total = gameState.rosters
     .filter((entry) => entry.teamId === teamId)
-    .reduce((sum, entry) => sum + (resolveNegotiatedAnnualSalary(entry).value ?? 0), 0);
+    // HANDGELD (H1, Frage 20): ueber die Vertragslaufzeit verteilt zur Basis, damit niemand Gehalt in Handgeld verschiebt.
+    .reduce((sum, entry) => sum + (resolveNegotiatedAnnualSalary(entry).value ?? 0) + handgeldProJahrAusEintrag(entry), 0);
   return round1(total);
 }
 

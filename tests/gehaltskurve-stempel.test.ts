@@ -29,8 +29,8 @@ describe("gehaltskurve: Stempel und Rueckweg", () => {
     }
   });
 
-  it("Schalter: leer = alt , neu/an = neu, alt/aus = alt", () => {
-    expect(gehaltskurveSchalter()).toBe("alt");
+  it("Schalter: leer = neu (Standard seit 19.12.), neu/an = neu, alt/aus = alt", () => {
+    expect(gehaltskurveSchalter()).toBe("neu");
     process.env.OLY_GEHALTSKURVE = "neu";
     expect(gehaltskurveSchalter()).toBe("neu");
     process.env.OLY_GEHALTSKURVE = "alt";
@@ -39,16 +39,22 @@ describe("gehaltskurve: Stempel und Rueckweg", () => {
     expect(gehaltskurveSchalter()).toBe("alt");
   });
 
-  it("neues Spiel: Stempel ab Saisonbeginn auf alt, idempotent", () => {
+  it("neues Spiel: Stempel ab Saisonbeginn auf neu (Standard), idempotent", () => {
+    const gs = stempleGehaltskurve(spielstand());
+    expect(gs.seasonState.gehaltskurve).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] });
+    expect(stempleGehaltskurve(gs)).toBe(gs);
+    expect(gehaltskurveFuer(gs, "md-1")).toBe("neu");
+    expect(gehaltskurveAktivFuer(gs, "md-1")).toBe(true);
+  });
+
+  it("neues Spiel mit Rueckweg alt: Stempel alt, nichts aktiv", () => {
+    process.env.OLY_GEHALTSKURVE = "alt";
     const gs = stempleGehaltskurve(spielstand());
     expect(gs.seasonState.gehaltskurve).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "alt" }] });
-    expect(stempleGehaltskurve(gs)).toBe(gs);
-    expect(gehaltskurveFuer(gs, "md-1")).toBe("alt");
     expect(gehaltskurveAktivFuer(gs, "md-1")).toBe(false);
   });
 
-  it("laufender Spielstand: gebuchte Spieltage bleiben alt, der naechste wechselt erst bei Schalter neu", () => {
-    process.env.OLY_GEHALTSKURVE = "neu";
+  it("laufender Spielstand: gebuchte Spieltage bleiben alt, der naechste wechselt auf neu (Standard)", () => {
     const gs = stempleGehaltskurve(spielstand(["md-1"]));
     expect(gehaltskurveFuer(gs, "md-1")).toBe("alt");
     expect(gehaltskurveFuer(gs, "md-2")).toBe("neu");

@@ -19,6 +19,17 @@ export const TEAM_ROLLEN: Readonly<Record<string, string>> = {
     "Terrible Teachers (Training ist das Thema): Achte auf Eigenschaften, die sich positiv aufs Training auswirken (z. B. fleißig, diszipliniert, lernbereit). " +
     "Das Team stellt eine Horde schwächerer, günstiger Spieler mit sehr guten Trainingswerten ein, die über mehrere Jahre ausgebildet werden. " +
     "Dazu ein Lehrer (ein Star oder Superstar) und ein Stellvertreter (Core-Player oder Star), beide am oberen Ende; der Rest bleibt günstig.",
+  "D-P":
+    "Death Peaches (Dark-Fantasy, fast nur Frauen, böse bis chaotische Gesinnung): Das sind keine braven Mädchen, sondern Bad Bitches: verführerisch, elegant, manipulativ und gefährlich. " +
+    "Das Team gewinnt durch Charme, Gift und Intrigen, nicht durch Fürsorge. Bevorzuge Sukkubi, Dämoninnen, Vampirinnen, Assassinen, Hexen und Trickserinnen mit böser oder chaotischer Gesinnung " +
+    "und Eigenschaften wie sexy, manipulativ, hinterlistig, kaltblütig, rachsüchtig, skandalös oder Diva. Meide Heilerinnen, Mönche, Priesterinnen, Engel, Ritter und Wächter, " +
+    "fürsorgliche, faire, selbstlose oder ängstliche Typen und gute Gesinnungen: Sie sind für dieses Team Fehlgriffe, auch wenn sie stark sind. " +
+    "Nur bei klarem Stärkevorteil darf ein solcher Spieler durchrutschen, nie als Kern des Kaders.",
+  "P-S":
+    "Project Suicide (angeschlagen, melancholisch, Außenseiter, gibt nie auf): Das Team besteht aus verbissenen, vernarbten Einzelgängern, die nichts mehr zu verlieren haben und gerade deshalb nie aufgeben. " +
+    "Bevorzuge düstere, zähe Typen (besessen, paranoid, furchtlos, diszipliniert, kaltblütig; Isolierte, Untote, Wraiths, Zerstörer, Henker) mit chaotischer oder böser Gesinnung. " +
+    "Meide Strahlemänner und Glanzfiguren: Adel, Könige und Lords, Götter, Botschafter, Ritter, Kleriker, Heiler, rechtschaffen gute Gesinnung, Publikumslieblinge, entspannte, gesunde oder eitle Typen " +
+    "und Aufgeber (ängstlich, zaghaft, faul). Ein starker Spieler, der nicht in dieses Bild passt, ist ein Fehlgriff.",
 };
 
 export function rollenText(teamId: string): string | null {

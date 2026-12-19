@@ -97,12 +97,12 @@ const SORT_LABEL: Record<SortKey, string> = {
 const SORT_KNOEPFE: SortKey[] = ["eignung", "hebt", "abloese", "gehalt", "potenzial", "value", "fit"];
 const ACHSEN_LABEL: Record<MarktAchse, string> = { pow: "POW", spe: "SPE", men: "MEN", soc: "SOC" };
 const DISZIPLINEN = [...DISZIPLINEN_GEORDNET] as string[];
-/** Sortierung der Kaderstärke-Liste: Wichtigkeit, Reihenfolge im Spielplan (Chris, 19.11.) oder feste Matrix-Reihenfolge. */
+/** Sortierung der Kaderstärke-Liste: Wichtigkeit, Reihenfolge im Spielplan (Chris, 19.11.) oder feste Standardreihenfolge (Standard seit 19.12., Chris). */
 type StaerkeSort = "wichtigkeit" | "spielplan" | "liste";
 const STAERKE_SORTEN: Array<{ id: StaerkeSort; text: string; titel: string }> = [
+  { id: "liste", text: "Standard", titel: "Feste Standardreihenfolge nach Achsen (POW, SPE, MEN, SOC), wie überall in der App" },
   { id: "wichtigkeit", text: "Wichtigkeit", titel: "Wichtigste zuerst (Auftritte × Slots)" },
   { id: "spielplan", text: "Spielplan", titel: "In der Reihenfolge, in der die Disziplinen in dieser Saison drankommen" },
-  { id: "liste", text: "Matrix", titel: "Feste Reihenfolge nach Achsen (POW, SPE, MEN, SOC)" },
 ];
 /** Mehr als 6 Einsatz-Slots je Disziplin gibt es nicht; 6 = Balken voll. */
 
@@ -290,7 +290,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const [neuLaden, setNeuLaden] = useState(0);
   const [hinweis, setHinweis] = useState<string | null>(null);
   const [staerkeAnsicht, setStaerkeAnsicht] = useGemerkterFilter<"kader" | "liga">(fk("staerkeAnsicht"), "kader");
-  const [staerkeSort, setStaerkeSort] = useGemerkterFilter<StaerkeSort>(fk("staerkeSort"), "wichtigkeit");
+  const [staerkeSort, setStaerkeSort] = useGemerkterFilter<StaerkeSort>(fk("staerkeSort"), "liste");
 
   const feed = useMarktFeed({
     saveId: defaultSaveId,
@@ -629,7 +629,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
               ) : (
               <div className="ks" data-testid="tm-kaderstaerke">
                 <div className="kz kopf">
-                  <span title="Disziplin · bei „Matrix“ nach Achse gruppiert">Disziplin</span>
+                  <span title="Disziplin · bei „Standard“ nach Achse gruppiert">Disziplin</span>
                   <span title="An welchen Spieltagen die Disziplin in dieser Saison drankommt">Spieltag</span>
                   <span title="Einsatz-Slots je Auftritt (höchstens 6)">Slots</span>
                   <span title="Kaderstärke: Ø der besten 6 (Skala 20 bis 90), grün = mit dem gewählten Spieler">Stärke Ø6</span>

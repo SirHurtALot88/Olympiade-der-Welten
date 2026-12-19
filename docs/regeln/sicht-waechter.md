@@ -41,6 +41,10 @@ Kamera und Weg sind auf main grün. Die Kamera-Prüfung im Hebel `qa` wird bewus
 3. In `tests/arena-sicht-waechter.test.ts` einen Eintrag in `DISZIPLINEN` (Läufe, Saaten, Prüfungen). Was noch kaputt ist, kommt mit Grund in `ERWARTET_ROT`, nie als übersprungener Test.
 4. Diese Datei und den Abschnitt in `abnahme-arena.md` um die Disziplin ergänzen.
 
+## TDM Taumeln (19.12.)
+
+`tests/tdm-taumeln-sicht.test.ts`: Nähe-Wächter in der Rechnung (Nahkampf-Taumeln höchstens 100 Punkte zwischen Angreifer und Ziel, Fern-Taumeln nur mit eigenem Treffer im selben Takt), Regie-Satz, Zeitpunkt nach dem Schlag, Kamera hält mindestens 2 s. Noch keine volle TDM-Spur wie beim Zeitfahren; Einzelheiten `docs/design/kampfsystem-leicht-15-12.md` Abschnitt 18.
+
 ## Große Staffel (Anschluss B1, 18.12.)
 
 Eintrag `staffel-gross` in `DISZIPLINEN` (drei Saaten 11, 12, 13, 16 Teams aus der Kaderfamilie des Live-Abbilds, k = 6, Läufe `naehe`, `blick`, `kamera`, `weg`). Spur: `__arena.staffelGross.sichtLauf` (84-03, Node ohne Leinwand, Geometrie 1240×470, Zoom 1,5, `sgaKopflos`), Messbild alle `spurDt` = 0,05 s Rechenzeit; Laufseite `staffelSpur` in `scripts/lib/sicht-waechter-lauf.mjs`. Was für dieses Rennen eingeführt wurde, jeweils mit Selbsttest in Teil A:
