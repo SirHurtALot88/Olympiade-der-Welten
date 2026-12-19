@@ -2348,6 +2348,19 @@ export type LeagueMovementLogRecord = {
   createdAt: string;
   promotedTeamIds: string[];
   relegatedTeamIds: string[];
+  /** AUFSTIEG_PLAYOFF (19.12., `lib/season/aufstieg-playoff.ts`): die zwei Duelle dieser Saison; fehlt bei der alten Regel. */
+  playoff?: LeagueMovementPlayoffRecord[];
+};
+
+/** Ein Playoff-Duell im Protokoll: nur IDs und Ränge, Namen kommen beim Anzeigen aus den Teams. */
+export type LeagueMovementPlayoffRecord = {
+  nr: number;
+  liga1TeamId: string;
+  liga1Rang: number;
+  liga2TeamId: string;
+  liga2Rang: number;
+  spiele: Array<{ disziplinId: string; siegerTeamId: string }>;
+  siegerTeamId: string;
 };
 
 export type LoanLenderType = "bank" | "team"; // "team" erst Phase 3
@@ -4829,6 +4842,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** HANDGELD_REGEL (19.12., lib/resolve/handgeld-regel.ts): Wechselliste der laufenden Saison. */
   handgeldRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** AUFSTIEG_PLAYOFF (19.12., lib/resolve/aufstieg-playoff.ts): Wechselliste der laufenden Saison. */
+  aufstiegPlayoff?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TRANSFERLISTE_REGEL (19.12., lib/resolve/transferliste-regel.ts): Wechselliste der laufenden Saison. */
   transferlisteRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERHANDLUNG_REGEL (18.12., lib/resolve/verhandlung-regel.ts): Wechselliste der laufenden Saison. */
