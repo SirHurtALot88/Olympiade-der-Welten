@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
  *  3. Zoom: weicher Massstab (zfIsoK.T) statt Sprung zwischen Stufen, Stufen kleiner als vorher.
  *  4. Strg+Mausrad zoomt; der Knopf stellt Zoom und freie Kamera zurück.
  *  5. Die Karte weicht HUD-Blöcken aus.
+ *  6. Zoom zur Maus: der Boden-Punkt unter dem Zeiger bleibt beim Zoomen an seiner Stelle (Kamera wird dazu frei gesetzt).
  */
 const lies = (datei: string) => readFileSync(join(process.cwd(), "arena-engine", datei), "utf8");
 const iso = lies("61-09-zeitfahren-iso-welt.js");
@@ -56,5 +57,12 @@ describe("Zeitfahr-Kamera (19.12.)", () => {
     expect(iso).toContain(".oly-hud-erlebnis > .hud");
     expect(iso).toContain("if(frei(X0,Y,b,h))return {X:X0,MT:m};");
     expect(iso).toContain("if(frei(W-14-b,Y,b,h))return {X:W-14-b,MT:m};");
+  });
+
+  it("zoomt auf den Punkt unter der Maus (Strg+Mausrad reicht die Zeigerlage durch)", () => {
+    expect(iso).toContain("function zfIsoZoomen(delta,mx,my){");
+    expect(iso).toContain("const f=zfIsoRahmen(), dx=(mx-f.ox)*(1/T0-1/k.T), dy=(my-f.oy)*(1/T0-1/k.T);");
+    expect(iso).toContain("zfIsoFreiSetzen(k.x+dx,k.y+dy,\"Zoom zur Maus\");");
+    expect(iso).toMatch(/ev\.ctrlKey\|\|ev\.metaKey\)\{[^}]*zfIsoZoomen\(-ev\.deltaY\*\(ev\.deltaMode===1\?16:1\),\(ev\.clientX-rz\.left\)\*\(W\/rz\.width\),\(ev\.clientY-rz\.top\)\*\(H\/rz\.height\)\)/);
   });
 });
