@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Zeitfahren Höllenschlund: drei Fassungen (Mockup 13.12.)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"BarlowC";src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-weight:600}
+@font-face{font-family:"BarlowC";src:url("../fonts/barlow-condensed-latin-800-normal.woff2") format("woff2");font-weight:800}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0a0405;overflow:hidden;color:#f4e7dc;font-family:"BarlowC","Barlow Condensed",sans-serif;font-weight:600}
+#wrap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+#bild{display:block;image-rendering:pixelated;background:#12080a}
+#profil{display:block;background:#160a0c;border-top:2px solid #5a2a22}
+.hud{position:absolute;pointer-events:none}
+#knoepfe{left:12px;top:10px;display:flex;gap:8px;pointer-events:auto;flex-wrap:wrap;max-width:62%}
+button{font:inherit;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#f4e7dc;background:rgba(24,10,12,.82);border:2px solid #6a3328;border-radius:6px;padding:6px 14px;cursor:pointer;font-size:19px}
+button:hover{border-color:#ff8a4a}
+button.an{background:#a63a1c;border-color:#ffb066}
+#rang{right:12px;top:10px;width:300px;background:rgba(18,8,10,.82);border:2px solid #5a2a22;border-radius:8px;padding:8px 12px;font-size:20px}
+#rang h3{margin:0 0 4px;font-size:16px;letter-spacing:.14em;color:#ff9d62;font-weight:800}
+#rang .z{display:flex;align-items:center;gap:8px;height:26px;white-space:nowrap}
+#rang .z i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+#rang .z b{width:22px;color:#ffb066;font-weight:800}
+#rang .z span{flex:1;overflow:hidden;text-overflow:ellipsis}
+#rang .z em{font-style:normal;color:#b99d8f;font-size:16px}
+#info{left:12px;bottom:calc(40px * var(--sk) + 10px);font-size:18px;background:rgba(18,8,10,.78);border:2px solid #4a221c;border-radius:8px;padding:6px 12px;max-width:46%}
+#info b{color:#ff9d62}
+#log{left:12px;top:64px;font-size:20px;display:flex;flex-direction:column;gap:3px}
+#log div{background:rgba(18,8,10,.78);border-left:4px solid #ff8a4a;padding:2px 10px;border-radius:3px;transition:opacity .6s}
+#laden{left:50%;top:40%;transform:translate(-50%,-50%);font-size:40px;font-weight:800;letter-spacing:.1em;color:#ffb066;text-shadow:0 2px 0 #000}
+#kosten{left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(14,6,8,.96);border:2px solid #ff8a4a;border-radius:10px;padding:16px 24px;font-size:22px;display:none;pointer-events:auto;max-width:90%}
+#kosten table{border-collapse:collapse}
+#kosten td,#kosten th{padding:4px 12px;border-bottom:1px solid #3a1c18;text-align:left}
+#kosten th{color:#ff9d62}
+#kosten p{max-width:900px;margin:8px 0 0;font-size:19px;color:#d8c2b6}
+#zeit{right:340px;top:8px;font-size:38px;font-weight:800;text-shadow:0 2px 0 #000;letter-spacing:.06em}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="bild"></canvas>
+  <canvas id="profil"></canvas>
+  <div class="hud" id="knoepfe">
+    <button data-v="baukasten" id="b-baukasten">1 Baukasten</button>
+    <button data-v="mittel" id="b-mittel">2 Mittelweg</button>
+    <button data-v="hand" id="b-hand">3 Handgemalt</button>
+    <button id="b-saat" title="Mittelweg: neue Saat, neue Abschnittsfolge">N Neue Saat</button>
+    <button id="b-neu">R Neustart</button>
+    <button id="b-karte">M Karte</button>
+    <button id="b-kosten">K Kosten</button>
+  </div>
+  <div class="hud" id="zeit">0:00.0</div>
+  <div class="hud" id="rang"><h3>ETAPPE HÖLLENSCHLUND</h3><div id="rangliste"></div></div>
+  <div class="hud" id="log"></div>
+  <div class="hud" id="info"></div>
+  <div class="hud" id="laden">LÄDT</div>
+  <div class="hud" id="kosten"></div>
+</div>
+<script src="../sprites/welten/hoelle/illustration/etappe/daten.js"></script>
+<script>
+"use strict";
+/* ===================================================================================================
+   Zeitfahren Höllenschlund in drei Fassungen (Mockup 13.12.), eine Etappe, sechs echte Figuren.
+   Eine Streckendefinition je Fassung (Pfad mit Breite/Höhe, Merkmale: Treppe, Block, Feuerdüse, Steg, Ziel)
+   liefert das Bild, die Läuferbewegung, die Kamera und das Höhenprofil: gezeigt = gebucht.
+   Reine Anzeige-Simulation (feste Zeitschritte, keine Zufallszahlen im Lauf), keine Zeitlupe.
+   =================================================================================================== */
+const D = window.ETAPPE_DATEN;
+const VW = 640, VH = 320;                  // Sichtfeld in Spielpixeln (Faktor 3 = 1920 x 960 plus 120 Profilleiste)
+const BASIS = "../sprites/";
+const FAKTOR = {1:.40,2:.50,3:.65,4:.82,5:1,6:1.16,7:1.32,8:1.48,9:1.64,10:1.8};   // Größenkurve aus welten-und-hindernisse-12-12, 4.7
+const ETAPPE_SEKUNDEN = 21;                 // Richtzeit des Führenden; Grundtempo = Pfadlänge / Richtzeit, damit alle Fassungen gleich lang laufen
+const FARBEN = ["#ff6a4d","#ffd166","#7bd88f","#6ec1ff","#d58bff","#ff9ecb"];
+const bild = document.getElementById("bild"), cx = bild.getContext("2d");
+bild.width = VW; bild.height = VH; cx.imageSmoothingEnabled = false;
+const profil = document.getElementById("profil"), pc = profil.getContext("2d");
+const wrap = document.getElementById("wrap");
+let SK = 3;
+function groesse() {
+  SK = Math.max(1, Math.min(Math.floor(innerWidth / VW), Math.floor(innerHeight / (VH + 40))));
+  bild.style.width = VW * SK + "px"; bild.style.height = VH * SK + "px";
+  profil.width = VW * SK; profil.height = 40 * SK; profil.style.width = VW * SK + "px"; profil.style.height = 40 * SK + "px";
+  wrap.style.width = VW * SK + "px"; wrap.style.height = (VH + 40) * SK + "px";
+  wrap.style.setProperty("--sk", SK);
+  document.getElementById("rang").style.transform = "scale(" + (SK / 3) + ")";
+  document.getElementById("rang").style.transformOrigin = "top right";
+  document.getElementById("knoepfe").style.transform = "scale(" + (SK / 3) + ")";
+  document.getElementById("knoepfe").style.transformOrigin = "top left";
+}
+addEventListener("resize", groesse); groesse();
+
+/* ---------- Hilfen ---------- */
+const cache = {};
+function laden(src) {
+  if (!cache[src]) cache[src] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => { console.error("Bild fehlt: " + src); res(null); }; i.src = src; });
+  return cache[src];
+}
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function leinwand(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.imageSmoothingEnabled = false; return [c, x]; }
+const klemme = (v, a, b) => Math.max(a, Math.min(b, v));
+const mix = (a, b, t) => a + (b - a) * t;
+
+/* ---------- Pfad: Polylinie, geglättet, nach Bogenlänge abtastbar ---------- */
+function bauPfad(punkte, breite) {
+  let p = punkte.map(q => ({ x: q[0], y: q[1] }));
+  for (let it = 0; it < 3; it++) {                       // Chaikin: Ecken runden, Endpunkte behalten
+    const n = [p[0]];
+    for (let i = 0; i < p.length - 1; i++) {
+      const a = p[i], b = p[i + 1];
+      n.push({ x: .75 * a.x + .25 * b.x, y: .75 * a.y + .25 * b.y }, { x: .25 * a.x + .75 * b.x, y: .25 * a.y + .75 * b.y });
+    }
+    n.push(p[p.length - 1]); p = n;
+  }
+  const cum = [0];
+  for (let i = 1; i < p.length; i++) cum.push(cum[i - 1] + Math.hypot(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y));
+  const L = cum[cum.length - 1];
+  const pf = { L, breite, pts: p, cum,
+    at(s) {
+      s = klemme(s, 0, L); let lo = 0, hi = cum.length - 1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= s) lo = m; else hi = m; }
+      const a = p[lo], b = p[hi], d = (cum[hi] - cum[lo]) || 1, t = (s - cum[lo]) / d;
+      let tx = b.x - a.x, ty = b.y - a.y; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
+      return { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), tx, ty };
+    },
+    naechster(x, y) {                                    // Bogenlänge des nächsten Pfadpunkts (für Merkmale und Requisiten)
+      let best = 1e9, bs = 0;
+      for (let i = 0; i < p.length; i++) { const d = (p[i].x - x) ** 2 + (p[i].y - y) ** 2; if (d < best) { best = d; bs = cum[i]; } }
+      return bs;
+    } };
+  return pf;
+}
+
+/* ---------- Welt: gemeinsames Format aller drei Fassungen ----------
+   { name, W, H, hintergrund(canvas), sprites[{im,x,y,ox,oy,k,sk,bis}], pfad, merkmale[], hoehe(s), farbe, notiz } */
+function hoeheAus(merkmale) {
+  const t = merkmale.filter(m => m.typ === "treppe"), bu = merkmale.filter(m => m.typ === "buckel");
+  return function (s) {
+    let h = 0;
+    for (const m of bu) if (s >= m.s0 && s <= m.s1) h = Math.max(h, m.hoehe * Math.sin(Math.PI * (s - m.s0) / (m.s1 - m.s0)));
+    for (const m of t) {
+      const hh = m.hoehe, a = m.s0, b = m.s1, ab = m.abfall || 0;
+      if (s >= a && s < b) h = Math.max(h, hh * klemme((s - a) / Math.max(1, m.anstieg || (b - a) * .35), 0, 1));
+      if (m.plateau && s >= b && s < m.plateau) h = Math.max(h, hh);
+      if (m.plateau && s >= m.plateau && s < m.plateau + ab) h = Math.max(h, hh * (1 - (s - m.plateau) / ab));
+    }
+    return h;
+  };
+}
+
+/* =========================  FASSUNG 1: BAUKASTEN (Kacheln aus PR #2142)  ========================= */
+async function bauBaukasten() {
+  const idx = D.baukastenIndex, byId = {}; idx.forEach(e => byId[e.id] = e);
+  const bilder = {};
+  await Promise.all(idx.map(async e => { bilder[e.id] = await laden(BASIS + "welten/" + e.datei); }));
+  const T = id => ({ im: bilder[id], f: byId[id].fuss });
+  const rng = mulberry(77);
+  const HX = 24, HY = 12;
+  // Weg als Zellfolge: X = +x (nach rechts unten), Y = -y (nach rechts oben)
+  const zuege = "X".repeat(7) + "Y".repeat(10) + "X".repeat(8) + "X".repeat(3) + "Y".repeat(8) + "X".repeat(5) + "Y".repeat(6) + "X".repeat(6);
+  let cx0 = 6, cy0 = 40; const zellen = [[cx0, cy0]];
+  for (const z of zuege) { if (z === "X") cx0++; else cy0--; zellen.push([cx0, cy0]); }
+  const N = zellen.length;
+  const sz = (x, y) => [(x - y) * HX, (x + y) * HY];
+  const SCHR = Math.hypot(HX, HY);
+  const ZRAMPE = 8, PLAT0 = 9, PLAT1 = 13, ZBLOCK = 3, ZDUESE = 21, LAVA0 = 30, LAVA1 = 35, ZFINISH = N - 1, ZSTART = 0;
+  const weg = new Set(zellen.map(c => c.join(",")));
+  const plateau = new Set(); for (let i = PLAT0; i <= PLAT1; i++) plateau.add(zellen[i].join(","));
+  const lava = new Set(); for (let i = LAVA0; i <= LAVA1; i++) lava.add(zellen[i].join(","));
+  // Lava um den Steg: Nachbarn quer zur Laufrichtung
+  const lavaFlaeche = new Set();
+  for (let i = LAVA0; i <= LAVA1; i++) { const [x, y] = zellen[i]; for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const k = (x + dx) + "," + (y + dy); if (!weg.has(k)) lavaFlaeche.add(k); } }
+  // Bodenzellen: Abstand zum Weg <= R
+  const R = 7, boden = [];
+  const minx = Math.min(...zellen.map(c => c[0])) - R, maxx = Math.max(...zellen.map(c => c[0])) + R;
+  const miny = Math.min(...zellen.map(c => c[1])) - R, maxy = Math.max(...zellen.map(c => c[1])) + R;
+  for (let y = miny; y <= maxy; y++) for (let x = minx; x <= maxx; x++) {
+    let dmin = 99; for (let i = 0; i < N; i += 1) { const d = Math.max(Math.abs(zellen[i][0] - x), Math.abs(zellen[i][1] - y)); if (d < dmin) dmin = d; if (dmin <= 1) break; }
+    const rr = R - ((x * 7 + y * 13) % 3);
+    if (dmin <= rr) boden.push([x, y]);
+  }
+  let sxmin = 1e9, sxmax = -1e9, symin = 1e9, symax = -1e9;
+  for (const [x, y] of boden) { const [a, b] = sz(x, y); sxmin = Math.min(sxmin, a); sxmax = Math.max(sxmax, a); symin = Math.min(symin, b); symax = Math.max(symax, b); }
+  const OX = -sxmin + 80, OY = -symin + 140, W = sxmax - sxmin + 160, H = symax - symin + 220;
+  const scr = (x, y) => { const [a, b] = sz(x, y); return [a + OX, b + OY]; };
+  const [bg, bx] = leinwand(W, H);
+  const g = bx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#1d0a0c"); g.addColorStop(1, "#3d140f"); bx.fillStyle = g; bx.fillRect(0, 0, W, H);
+  const mitte = (i, dx, dy) => { const c = zellen[i]; return [c[0] + (dx || 0), c[1] + (dy || 0)]; };
+  const ordnen = []; const sprites = [];
+  function legeBoden(im, f, x, y) { const [sx, sy] = scr(x, y); bx.drawImage(im, Math.round(sx - f[0]), Math.round(sy - f[1])); }
+  // Bodenkacheln (flach): nach Tiefe sortiert
+  boden.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
+  for (const [x, y] of boden) {
+    const k = x + "," + y; let typ;
+    if (lavaFlaeche.has(k)) typ = "lava"; else if (rng() < .1) typ = "basalt"; else typ = "asche";
+    const t = T("hoelle/boden-" + typ + "-" + Math.floor(rng() * 4)); legeBoden(t.im, t.f, x, y);
+  }
+  // Wegkacheln (Autotile-Masken)
+  const maske = (x, y, menge) => { let m = 0; for (const [bit, dx, dy] of [[1, 0, -1], [2, 1, 0], [4, 0, 1], [8, -1, 0]]) if (menge.has((x + dx) + "," + (y + dy))) m |= bit; return m; };
+  const wegteile = {}; idx.filter(e => e.welt === "hoelle" && e.typ === "weg" && e.maske !== null && e.maske !== undefined).forEach(e => (wegteile[e.maske] = wegteile[e.maske] || []).push(e.id));
+  for (let i = 0; i < N; i++) {
+    const [x, y] = zellen[i]; const m = maske(x, y, weg);
+    const ids = wegteile[m] || wegteile[15]; const id = ids[Math.floor(rng() * ids.length)];
+    const t = T(id); const [sx, sy] = scr(x, y);
+    const lift = plateau.has(x + "," + y) ? 24 : 0;
+    if (i >= LAVA0 && i <= LAVA1) continue;           // dort liegt der Steg
+    if (lift) sprites.push({ im: t.im, x: sx, y: sy, ox: t.f[0], oy: t.f[1] + lift, key: sy + .25 });
+    else bx.drawImage(t.im, Math.round(sx - t.f[0]), Math.round(sy - t.f[1]));
+  }
+  // Höhenteile
+  const bl = T("hoelle/block"), rp = T("hoelle/rampe");
+  for (let i = PLAT0; i <= PLAT1; i++) { const [x, y] = zellen[i]; const [sx, sy] = scr(x, y); sprites.push({ im: bl.im, x: sx, y: sy, ox: bl.f[0], oy: bl.f[1], key: sy }); }
+  { const [x, y] = zellen[ZRAMPE]; const [sx, sy] = scr(x, y);
+    // Rampe steigt nach hinten rechts (-y): gespiegelte Fassung
+    const c = document.createElement("canvas"); c.width = rp.im.width; c.height = rp.im.height; const q = c.getContext("2d"); q.translate(c.width, 0); q.scale(-1, 1); q.drawImage(rp.im, 0, 0);
+    sprites.push({ im: c, x: sx, y: sy, ox: c.width - rp.f[0], oy: rp.f[1], key: sy }); }
+  // Hindernisse
+  const hb = T("hoelle/sperrblock"), hd = T("hoelle/flammenduese"), st = T("hoelle/schmalsteg");
+  const blockSp = { im: hb.im, ox: hb.f[0], oy: hb.f[1] };
+  { const [x, y] = zellen[ZBLOCK]; const [sx, sy] = scr(x, y); blockSp.x = sx; blockSp.y = sy; sprites.push({ im: hb.im, x: sx, y: sy, ox: hb.f[0], oy: hb.f[1], key: sy, dyn: "block" }); }
+  const duesenSp = []; { const [x, y] = zellen[ZDUESE]; const [sx, sy] = scr(x + 0, y + 1); duesenSp.push({ x: sx, y: sy }); sprites.push({ im: hd.im, x: sx + 0, y: sy, ox: hd.f[0], oy: hd.f[1], key: sy, dyn: "duese" }); }
+  for (let i = LAVA0; i <= LAVA1; i++) {
+    const [x, y] = zellen[i]; const [sx, sy] = scr(x, y); const nx = zellen[i + 1], vx = nx ? nx[0] - x : 0;
+    const c = document.createElement("canvas"); c.width = st.im.width; c.height = st.im.height; const q = c.getContext("2d");
+    if (vx === 0) { q.translate(c.width, 0); q.scale(-1, 1); } q.drawImage(st.im, 0, 0);
+    bx.drawImage(c, Math.round(sx - (vx === 0 ? c.width - st.f[0] : st.f[0])), Math.round(sy - st.f[1]));
+  }
+  // Deko: feste Saat, nur außerhalb von Weg, Plateau und Lava
+  const deko = ["schaedelpfeiler", "feuerkessel", "knochenhaufen", "daemonenstatue", "kaefig", "ketten", "lavafall", "schwefelquelle", "feuerkessel", "knochenhaufen"];
+  const bel = new Set(); zellen.forEach(c => { for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) bel.add((c[0] + dx) + "," + (c[1] + dy)); });
+  for (const [x, y] of boden) {
+    const k = x + "," + y; if (bel.has(k) || lavaFlaeche.has(k)) continue;
+    if (rng() < .085) { const t = T("hoelle/" + deko[Math.floor(rng() * deko.length)]); const [sx, sy] = scr(x, y); sprites.push({ im: t.im, x: sx, y: sy, ox: t.f[0], oy: t.f[1], key: sy }); }
+  }
+  // Liga-Schicht: Startrampe, Zeitmessbogen
+  const lg = async n => { const e = idx.find(q => q.id === "liga/" + n); return { im: await laden(BASIS + "welten/" + e.datei), f: e.fuss }; };
+  const sr = await lg("startrampe"), zb = await lg("zeitmessbogen");
+  { const [sx, sy] = scr(...zellen[ZSTART]); sprites.push({ im: sr.im, x: sx - 22, y: sy + 8, ox: sr.f[0], oy: sr.f[1], key: sy + 8 }); }
+  { const [sx, sy] = scr(...zellen[ZFINISH]); sprites.push({ im: zb.im, x: sx, y: sy, ox: zb.f[0], oy: zb.f[1], key: sy - 20 }); }
+  // Pfad in Weltkoordinaten
+  const punkte = zellen.map(c => scr(c[0], c[1]));
+  const pf = bauPfad(punkte, 1);
+  const sZ = i => pf.naechster(...punkte[i]);
+  const merkmale = [
+    { typ: "block", s: sZ(ZBLOCK), breite: 18 },
+    { typ: "treppe", s0: sZ(ZRAMPE) - 12, s1: sZ(ZRAMPE) + 12, anstieg: 24, plateau: sZ(PLAT1) + 8, abfall: 26, hoehe: 24, name: "Rampe und Plateau" },
+    { typ: "duese", s: sZ(ZDUESE), name: "Flammendüse" },
+    { typ: "steg", s0: sZ(LAVA0) - 8, s1: sZ(LAVA1) + 8, name: "Schmalsteg über Lava" },
+    { typ: "ziel", s: pf.L - 24 }];
+  return { name: "Baukasten", W, H, bg, sprites, pfad: pf, merkmale, hoehe: hoeheAus(merkmale), blockSp, duesenSp, hSpur: 10,
+    info: "<b>Baukasten</b> wie PR #2142: 48x24-Kacheln, Wegmasken, Blöcke, Rampe, Hindernis-Teile, " + boden.length + " Bodenkacheln. Weg <b>1 Zelle</b> breit, Läufer teilen sich eine Spur." };
+}
+
+/* =========================  FASSUNG 2: MITTELWEG (gemalte Abschnitte, per Saat verkettet)  ========================= */
+async function bauMittel(saat) {
+  const M = D.mittel, rng = mulberry(saat);
+  const segBild = {};
+  await Promise.all(Object.keys(M.segmente).map(async n => segBild[n] = await laden(BASIS + "welten/hoelle/illustration/etappe/" + M.segmente[n].datei)));
+  const boden = await laden(BASIS + "welten/hoelle/illustration/etappe/" + M.boden);
+  const props = await Promise.all(M.props.map(async p => ({ ...p, im: await laden(BASIS + "welten/hoelle/illustration/etappe/" + p.datei) })));
+  const ob = {}; for (const k of Object.keys(D.hindernisse)) ob[k] = { ...D.hindernisse[k], im: await laden(BASIS + "welten/hoelle/illustration/etappe/" + D.hindernisse[k].datei) };
+  const wz = { ...M.wahrzeichen, im: await laden(BASIS + "welten/hoelle/illustration/etappe/" + M.wahrzeichen.datei) };
+  const zb = { ...D.bogen, im: await laden(BASIS + "welten/" + D.bogen.datei) };
+  // Folge: gerade am Start und am Ziel, dazwischen drei gemischte Abschnitte (Steg, Kurve, ...), Variante und Spiegelung nach Saat
+  const mitte = ["steg", "kurve", "treppe", "steg", "kurve"];
+  for (let i = mitte.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [mitte[i], mitte[j]] = [mitte[j], mitte[i]]; }
+  const folge = ["gerade", mitte[0], mitte[1], "gerade"];
+  const namen = Object.keys(M.segmente);
+  const liste = []; let x = M.rand, yAus = null; const UEB = M.ueberlapp; const yc = 128;
+  for (const typ of folge) {
+    const kand = namen.filter(n => M.segmente[n].typ === typ); const n = kand[Math.floor(rng() * kand.length)];
+    const sg = M.segmente[n]; let spiegel = rng() < .5;
+    if (typ === "kurve" && yAus !== null) {                       // die Kurve so legen, dass die Strecke nahe der Mitte bleibt
+      const aufwaerts = yAus + (sg.aus - sg.ein), abwaerts = yAus + ((sg.h - sg.aus) - (sg.h - sg.ein));
+      const mitteY = yc + 60; spiegel = Math.abs(abwaerts - mitteY) < Math.abs(aufwaerts - mitteY);
+    }
+    const ein = spiegel ? sg.h - sg.ein : sg.ein, aus = spiegel ? sg.h - sg.aus : sg.aus;
+    const poly = sg.poly.map(p => [p[0], spiegel ? sg.h - p[1] : p[1]]);
+    const y0 = yAus === null ? 0 : yAus - ein;
+    liste.push({ n, typ, sg, spiegel, x, y0, poly, ein, aus });
+    yAus = y0 + aus; x += sg.w - UEB;
+  }
+  const Wb = x + UEB + 250;
+  const ymin = Math.min(...liste.map(l => l.y0)), ymax = Math.max(...liste.map(l => l.y0 + l.sg.h));
+  const pad = Math.floor(Math.max(0, VH + 40 - (ymax - ymin)) / 2); const Y0 = -ymin + pad;
+  const W = Wb, H = ymax - ymin + 2 * pad;
+  const [bg, bx] = leinwand(W, H);
+  bx.fillStyle = bx.createPattern(boden, "repeat"); bx.fillRect(0, 0, W, H);
+  for (const l of liste) {
+    const im = segBild[l.n]; bx.save(); bx.translate(l.x, l.y0 + Y0);
+    if (l.spiegel) { bx.translate(0, l.sg.h); bx.scale(1, -1); }
+    bx.drawImage(im, 0, 0); bx.restore();
+  }
+  const pts = [];
+  for (const l of liste) for (const p of l.poly) pts.push([l.x + p[0], l.y0 + Y0 + p[1]]);
+  const a = pts[0], z = pts[pts.length - 1];
+  pts.unshift([a[0] - 24, a[1]]); pts.push([z[0] + 34, z[1]]);
+  const pf = bauPfad(pts, 1);
+  const sprites = [], merkmale = [];
+  for (const l of liste) if (l.typ === "steg") {
+    const s0 = pf.naechster(l.x + l.sg.steg[0], l.y0 + Y0 + l.ein), s1 = pf.naechster(l.x + l.sg.steg[1], l.y0 + Y0 + l.ein);
+    merkmale.push({ typ: "steg", s0, s1, name: "Steg über den Lavafluss" }, { typ: "buckel", s0: s0 - 6, s1: s1 + 6, hoehe: 9 });
+  }
+  for (const l of liste) if (l.typ === "treppe") {
+    const t = l.sg.treppe, py = l.y0 + Y0 + l.ein, S = x => pf.naechster(l.x + x, py);
+    merkmale.push({ typ: "treppe", s0: S(t[0]), s1: S(t[1]), anstieg: S(t[1]) - S(t[0]), plateau: S(t[2]), abfall: S(t[3]) - S(t[2]), hoehe: 14, name: "Stufen auf den Hochweg" });
+  }
+  // Hindernisse: Block im ersten Abschnitt, Feuerdüse im letzten
+  const l0 = liste[0], lN = liste[liste.length - 1];
+  const bpt = pf.at(pf.naechster(l0.x + 250, l0.y0 + Y0 + l0.ein)), dpt = pf.at(pf.naechster(lN.x + 130, lN.y0 + Y0 + lN.ein));
+  const blockSp = { im: ob.block.im, ox: ob.block.fx, oy: ob.block.fy, x: bpt.x, y: bpt.y + 4 };
+  const duesenSp = [{ x: dpt.x, y: dpt.y + 4 }];
+  sprites.push({ im: ob.block.im, x: blockSp.x, y: blockSp.y, ox: ob.block.fx, oy: ob.block.fy, sc: ob.block.sc, key: blockSp.y, dyn: "block" });
+  sprites.push({ im: ob.duese.im, x: duesenSp[0].x, y: duesenSp[0].y, ox: ob.duese.fx, oy: ob.duese.fy, sc: ob.duese.sc, key: duesenSp[0].y, dyn: "duese" });
+  merkmale.push({ typ: "block", s: pf.naechster(blockSp.x, blockSp.y), breite: 18 }, { typ: "duese", s: pf.naechster(duesenSp[0].x, duesenSp[0].y), name: "Flammendüse" });
+  { const e = pf.at(pf.L - 30); sprites.push({ im: wz.im, x: e.x + 118, y: e.y + 6, ox: wz.fx, oy: wz.fy, sc: wz.sc, key: e.y - 10 }); sprites.push({ im: zb.im, x: e.x, y: e.y + 12, ox: zb.fuss[0], oy: zb.fuss[1], key: e.y - 60 }); }
+  merkmale.push({ typ: "ziel", s: pf.L - 30 });
+  streuProps(pf, props, rng, sprites, 0);
+  // Requisiten nicht auf Hindernisse legen
+  for (let i = sprites.length - 1; i >= 0; i--) { const q = sprites[i]; if (q.prop && (Math.hypot(q.x - blockSp.x, q.y - blockSp.y) < 40 || Math.hypot(q.x - duesenSp[0].x, q.y - duesenSp[0].y) < 40)) sprites.splice(i, 1); }
+  merkmale.sort((a2, b2) => (a2.s ?? a2.s0) - (b2.s ?? b2.s0));
+  return { name: "Mittelweg", W, H, bg, sprites, pfad: pf, merkmale, hoehe: hoeheAus(merkmale), blockSp, duesenSp,
+    info: "<b>Mittelweg</b>, Saat <b>" + saat + "</b>: " + folge.join(" · ") + ". Abschnitte à " + M.segmente[liste[0].n].w + " px, Naht " + UEB + " px gedithert über nahtlosem Boden, Wege nach Anschlusszeile versetzt." };
+}
+function streuProps(pf, props, rng, sprites, modus) {
+  let s = 70;
+  while (s < pf.L - 60) {
+    const p = pf.at(s), pr = props[Math.floor(rng() * props.length)];
+    const seite = rng() < .5 ? -1 : 1;
+    const klein = pr.klein;
+    const lat = klein ? (10 + rng() * 14) * seite : (46 + rng() * 40) * seite;
+    const x = p.x - p.ty * lat, y = p.y + p.tx * lat;
+    sprites.push({ im: pr.im, x, y, ox: pr.fx, oy: pr.fy, sc: pr.sc, key: y, prop: true });
+    s += (klein ? 55 : 80) + rng() * 70;
+  }
+}
+
+/* =========================  FASSUNG 3: HANDGEMALT (große Bilder aus einem Guss)  ========================= */
+async function bauHand() {
+  const H3 = D.hand, rng = mulberry(31);
+  const teile = await Promise.all(H3.teile.map(async t => ({ ...t, im: await laden(BASIS + "welten/hoelle/illustration/etappe/" + t.datei) })));
+  const props = await Promise.all(D.mittel.props.map(async p => ({ ...p, im: await laden(BASIS + "welten/hoelle/illustration/etappe/" + p.datei) })));
+  const ob = {}; for (const k of Object.keys(D.hindernisse)) ob[k] = { ...D.hindernisse[k], im: await laden(BASIS + "welten/hoelle/illustration/etappe/" + D.hindernisse[k].datei) };
+  const zb = { ...D.bogen, im: await laden(BASIS + "welten/" + D.bogen.datei) };
+  const W = H3.W, H = H3.H;
+  const [bg, bx] = leinwand(W, H);
+  bx.fillStyle = "#14090b"; bx.fillRect(0, 0, W, H);
+  const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  for (const t of teile) {
+    const im = t.im;
+    if (t.fuellen) {                                    // Streifen über/unter dem Stück: Randzeile gestreckt
+      if (t.y > 0) bx.drawImage(im, 0, 0, im.width, 1, t.x, 0, im.width, t.y);
+      if (t.y + im.height < H) bx.drawImage(im, 0, im.height - 1, im.width, 1, t.x, t.y + im.height, im.width, H - t.y - im.height);
+    }
+    if (t.ueberlapp) {                                  // Naht: linker Rand gedithert ausgeblendet
+      const nb = t.ueberlapp, [nc, nq] = leinwand(im.width, im.height); nq.drawImage(im, 0, 0);
+      const dat = nq.getImageData(0, 0, nb, im.height);
+      for (let yy = 0; yy < im.height; yy++) for (let xx = 0; xx < nb; xx++) { const thr = (B4[(yy & 3) * 4 + (xx & 3)] + .5) / 16; if ((xx + .5) / nb < thr) dat.data[(yy * nb + xx) * 4 + 3] = 0; }
+      nq.putImageData(dat, 0, 0); bx.drawImage(nc, t.x, t.y);
+    } else bx.drawImage(im, t.x, t.y);
+  }
+  const pf = bauPfad(H3.pfad, 1);
+  const sprites = [];
+  const byName = {}; props.forEach(p => byName[p.name] = p);
+  for (const p of H3.props) { const pr = byName[p.name]; if (!pr) continue; sprites.push({ im: pr.im, x: p.x, y: p.y, ox: pr.fx, oy: pr.fy, sc: pr.sc, key: p.y, prop: true }); }
+  const bl = H3.block, du = H3.duese;
+  const blockSp = { im: ob.block.im, ox: ob.block.fx, oy: ob.block.fy, x: bl[0], y: bl[1] };
+  const duesenSp = [{ x: du[0], y: du[1] }];
+  sprites.push({ im: ob.block.im, x: bl[0], y: bl[1], ox: ob.block.fx, oy: ob.block.fy, sc: ob.block.sc, key: bl[1], dyn: "block" });
+  sprites.push({ im: ob.duese.im, x: du[0], y: du[1], ox: ob.duese.fx, oy: ob.duese.fy, sc: ob.duese.sc, key: du[1], dyn: "duese" });
+  const e = pf.at(pf.L - 20); sprites.push({ im: zb.im, x: e.x, y: e.y + 10, ox: zb.fuss[0], oy: zb.fuss[1], key: e.y - 60 });
+  const merkmale = [
+    { typ: "block", s: pf.naechster(bl[0], bl[1]), breite: 18 },
+    { typ: "duese", s: pf.naechster(du[0], du[1]), name: "Flammendüse" },
+    { typ: "steg", s0: pf.naechster(...H3.steg[0]), s1: pf.naechster(...H3.steg[1]), name: "Steg über den Lavafluss" },
+    { typ: "buckel", s0: pf.naechster(...H3.steg[0]) - 6, s1: pf.naechster(...H3.steg[1]) + 6, hoehe: 9 },
+    { typ: "ziel", s: pf.L - 20 }].sort((a, b) => (a.s ?? a.s0) - (b.s ?? b.s0));
+  return { name: "Handgemalt", W, H, bg, sprites, pfad: pf, merkmale, hoehe: hoeheAus(merkmale), blockSp, duesenSp,
+    info: "<b>Handgemalt</b>: zwei Bilder aus einem Guss (" + teile.map(t => t.im.width + "x" + t.im.height).join(" + ") + "), nur die Naht (" + teile[1].ueberlapp + " px gedithert) und der Rand ergänzt, dazu Tiefenteile und Hindernisse aus der Bibliothek." };
+}
+
+/* =========================  Läufer  ========================= */
+const LAEUFER = [
+  { slug: "glorpix", tempo: 1.03, ph: 0.4, lane: -13 },
+  { slug: "abu-t", tempo: 1.00, ph: 1.9, lane: 4 },
+  { slug: "hellvoice", tempo: 1.02, ph: 3.1, lane: 12 },
+  { slug: "arabelle-stormtide", tempo: 1.05, ph: 4.4, lane: -5 },
+  { slug: "pandemonium", tempo: .97, ph: 5.2, lane: 9 },
+  { slug: "grieving-colossus", tempo: .93, ph: 2.6, lane: -9 }];
+const figur = {};
+async function ladeFiguren() {
+  for (const l of LAEUFER) {
+    const m = D.figuren.find(f => f.slug === l.slug); l.m = m; l.name = m.name; l.g = m.g; l.k = FAKTOR[m.g];
+    l.blatt = {};
+    for (const r of ["east", "north", "south"]) l.blatt[r] = await laden(BASIS + "figuren/" + l.slug + "/walk-" + r + ".png");
+    l.angriff = await laden(BASIS + "figuren/" + l.slug + "/angriff-east.png");
+  }
+}
+
+let welt = null, laeufer = [], zeit = 0, nachlauf = 0, pause = false, logs = [], teilchen = [], fertigZeit = null;
+let varianteName = "baukasten", saat = 7, karteAn = true, cam = { x: 0, y: 0 };
+const feuerAn = t => ((t + 0.4) % 3.0) < 1.3;
+function neuStart() {
+  zeit = 0; nachlauf = 0; fertigZeit = null; teilchen = []; logs = []; document.getElementById("log").innerHTML = "";
+  welt.blockSp.kaputt = false; welt.blockSp.kaputtT = 0;
+  laeufer = LAEUFER.map((l, i) => ({ l, s: -4 - i * 3, lane: l.lane, laneZiel: l.lane, dist: 0, ev: null, erledigt: {}, fertig: null, wartet: false, dyn: 0, sprung: 0, v: 0 }));
+  const p = welt.pfad.at(0); cam.x = klemme(p.x - VW * .3, 0, Math.max(0, welt.W - VW)); cam.y = klemme(p.y - VH * .55, 0, Math.max(0, welt.H - VH));
+}
+function meldung(txt) {
+  const d = document.createElement("div"); d.textContent = txt; const box = document.getElementById("log"); box.appendChild(d);
+  while (box.children.length > 4) box.removeChild(box.firstChild);
+  setTimeout(() => { d.style.opacity = 0; setTimeout(() => d.remove(), 700); }, 4200);
+}
+function schritt(dt) {
+  const t = zeit, w = welt, pf = w.pfad;
+  for (const r of laeufer) {
+    if (r.fertig !== null) { if (r.s < pf.L + 44) { r.s += 38 * dt; r.dist += 38 * dt; } r.v = 38; continue; }
+    const l = r.l, k = l.k;
+    let v = (pf.L / ETAPPE_SEKUNDEN) * l.tempo * (1 + .06 * Math.sin(t * .8 + l.ph)) * (1 + .03 * Math.sin(t * 2.3 + l.ph * 2));
+    const eta = 74 / Math.max(25, v);
+    let mult = 1, laneZiel = l.lane, sprungH = 0, anim = null;
+    // Ereignis laufend?
+    if (r.ev) {
+      const e = r.ev; e.t += dt; const f = e.t / e.dur;
+      if (e.typ === "hop") { sprungH = Math.sin(Math.PI * klemme(f, 0, 1)) * 30 * Math.sqrt(k); anim = "luft"; }
+      if (e.typ === "smash") { mult = .5; anim = "angriff"; e.frame = Math.floor(klemme(f, 0, .999) * 17); if (!w.blockSp.kaputt && f > .4) { w.blockSp.kaputt = true; w.blockSp.kaputtT = t; bruch(w.blockSp.x, w.blockSp.y); meldung(l.name + " (Größe " + l.g + ") räumt den Block weg"); } }
+      if (e.typ === "umweg") { laneZiel = 34; }
+      if (f >= 1) r.ev = null;
+    }
+    for (let i = 0; i < w.merkmale.length; i++) {
+      const m = w.merkmale[i];
+      if (m.typ === "block") {
+        const trig = l.g >= 8 ? 24 : l.g >= 4 ? 30 : 34;
+        if (!r.erledigt[i] && r.s >= m.s - trig) {
+          r.erledigt[i] = 1;
+          if (w.blockSp.kaputt) { /* weg */ }
+          else if (l.g >= 8) r.ev = { typ: "smash", t: 0, dur: .8 * eta };
+          else if (l.g >= 4) { r.ev = { typ: "hop", t: 0, dur: .62 * eta }; meldung(l.name + " springt über den Block"); }
+          else { r.ev = { typ: "umweg", t: 0, dur: 1.5 * eta }; meldung(l.name + " läuft drumherum"); }
+        }
+      } else if (m.typ === "duese") {
+        if (r.s > m.s - 34 && r.s < m.s - 2) {
+          // wartet, solange Feuer an ist oder gleich angeht
+          const naechsteAus = !feuerAn(t) && !feuerAn(t + .55);
+          if (!naechsteAus) { mult = 0; anim = "steht"; if (!r.wartet) { r.wartet = true; } }
+          else { mult = 1.25; r.wartet = false; }
+        }
+      } else if (m.typ === "treppe") { if (r.s > m.s0 && r.s < m.s1 + 14) mult *= .82; }
+      else if (m.typ === "steg") { if (r.s > m.s0 && r.s < m.s1) { mult *= .9; laneZiel = l.lane * .25; } }
+    }
+    // sanfter Spurwechsel
+    r.lane += (laneZiel - r.lane) * Math.min(1, dt * 5);
+    const vOben = v * mult; r.v = vOben; r.anim = anim; r.sprung = sprungH;
+    r.s += vOben * dt; r.dist += vOben * dt;
+    if (r.s >= pf.L - 24 && r.fertig === null) { r.fertig = t; }
+  }
+  // Teilchen
+  for (const q of teilchen) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 160 * dt; }
+  teilchen = teilchen.filter(q => q.t < .9);
+}
+function bruch(x, y) { for (let i = 0; i < 14; i++) teilchen.push({ x: x + (i % 7 - 3) * 3, y: y - 10 - (i % 3) * 5, vx: (i % 7 - 3) * 22, vy: -70 - (i % 4) * 20, t: 0, g: 2 + (i % 2) }); }
+
+/* ---------- Zeichnen ---------- */
+function laeuferBild(r) {
+  const w = welt, pf = w.pfad, l = r.l, s = klemme(r.s, 0, pf.L), p = pf.at(r.s <= 0 ? 0 : r.s >= pf.L ? pf.L : s);
+  const sc = r.s < 0 ? 0 : 1;
+  let tx = p.tx, ty = p.ty; if (r.s >= pf.L) { tx = 1; ty = 0; }
+  let px = p.x - ty * r.lane, py = p.y + tx * r.lane; if (r.s < 0) { px = p.x + r.s; py = p.y + r.lane; } if (r.s > pf.L) { px = p.x + (r.s - pf.L); py = p.y + r.lane; }
+  const h = w.hoehe(klemme(r.s, 0, pf.L)); const fuss = py;
+  const rich = Math.abs(tx) >= Math.abs(ty) * .8 ? "east" : (ty < 0 ? "north" : "south");
+  const spiegel = rich === "east" && tx < 0;
+  return { px, py: py - h - r.sprung, fuss, h, rich, spiegel };
+}
+function zeichneLaeufer(r, camx, camy) {
+  const l = r.l, b = laeuferBild(r), m = l.m; let blatt, sheet, cell, frame;
+  const k = l.k; let rich = b.rich;
+  if (r.anim === "angriff" && r.ev) { blatt = l.angriff; sheet = m.sheets.angriff; frame = r.ev.frame || 0; rich = "east"; sheet = { ...m.sheets.east, fw: m.sheets.angriff.fw, fh: m.sheets.angriff.fh }; }
+  else {
+    blatt = l.blatt[rich]; sheet = m.sheets[rich];
+    if (r.anim === "steht" || r.fertig !== null && r.s >= welt.pfad.L + 40) frame = 0;
+    else if (r.anim === "luft") frame = 5;
+    else frame = Math.floor(r.dist / (3.2 * Math.sqrt(k))) % sheet.n;
+  }
+  if (!blatt) return;
+  const fw = sheet.fw, fh = sheet.fh;
+  const dw = fw * k, dh = fh * k;
+  const x = b.px - sheet.mx * k, y = b.py - sheet.fuss * k;
+  // Schatten
+  cx.fillStyle = "rgba(0,0,0,.38)"; cx.beginPath(); cx.ellipse(Math.round(b.px - camx), Math.round(b.fuss - camy + 1), 9 * k + 2, 3 * k + 1, 0, 0, 7); cx.fill();
+  if (b.spiegel) { cx.save(); cx.translate(Math.round(b.px - camx), 0); cx.scale(-1, 1); cx.drawImage(blatt, frame * fw, 0, fw, fh, Math.round(-sheet.mx * k + (sheet.mx - (fw - sheet.mx)) * 0), Math.round(b.py - sheet.fuss * k - camy), dw, dh); cx.restore(); }
+  else cx.drawImage(blatt, frame * fw, 0, fw, fh, Math.round(x - camx), Math.round(y - camy), dw, dh);
+}
+function zeichne() {
+  const w = welt; if (!w) return;
+  // Kamera: folgt dem Führenden, ein Stück voraus
+  const fuehrer = laeufer.reduce((a, b) => (b.s > a.s ? b : a), laeufer[0]);
+  const bf = laeuferBild(fuehrer);
+  const tx = bf.px - VW * .42, ty = bf.py - VH * .55;
+  const maxx = Math.max(0, w.W - VW), maxy = Math.max(0, w.H - VH);
+  cam.x += (klemme(tx, 0, maxx) - cam.x) * .08; cam.y += (klemme(ty, 0, maxy) - cam.y) * .06;
+  const camx = Math.round(cam.x), camy = Math.round(cam.y);
+  cx.fillStyle = "#12080a"; cx.fillRect(0, 0, VW, VH);
+  cx.drawImage(w.bg, camx, camy, VW, VH, 0, 0, VW, VH);
+  const liste = [];
+  for (const sp of w.sprites) { const c = sp.sc || 1; if (sp.x - sp.ox * c > camx + VW + 10 || sp.x + (sp.im.width - sp.ox) * c < camx - 10) continue; liste.push({ key: sp.key !== undefined ? sp.key : sp.y, sp }); }
+  for (const r of laeufer) { const b = laeuferBild(r); liste.push({ key: b.fuss + .5, r }); }
+  liste.sort((a, b) => a.key - b.key);
+  for (const e of liste) {
+    if (e.r) { zeichneLaeufer(e.r, camx, camy); continue; }
+    const sp = e.sp, c = sp.sc || 1;
+    if (sp.dyn === "block" && w.blockSp.kaputt) { const f = (zeit - w.blockSp.kaputtT); if (f > .5) continue; cx.globalAlpha = 1 - f / .5; }
+    if (sp.dyn === "duese") {
+      const an = feuerAn(zeit), hh = sp.im.height;
+      const teil = an ? hh : Math.round(hh * .38);
+      const wob = an ? Math.sin(zeit * 30) * .8 : 0;
+      cx.drawImage(sp.im, 0, hh - teil, sp.im.width, teil, Math.round(sp.x - sp.ox * c - camx + wob), Math.round(sp.y - sp.oy * c + (hh - teil) * c - camy), sp.im.width * c, teil * c);
+      if (an) { const g = cx.createRadialGradient(sp.x - camx, sp.y - 24 - camy, 2, sp.x - camx, sp.y - 24 - camy, 44); g.addColorStop(0, "rgba(255,150,40,.35)"); g.addColorStop(1, "rgba(255,80,0,0)"); cx.fillStyle = g; cx.fillRect(sp.x - camx - 50, sp.y - 70 - camy, 100, 100); }
+    } else cx.drawImage(sp.im, Math.round(sp.x - sp.ox * c - camx), Math.round(sp.y - sp.oy * c - camy), sp.im.width * c, sp.im.height * c);
+    cx.globalAlpha = 1;
+  }
+  for (const q of teilchen) { cx.fillStyle = q.g === 2 ? "#8a8a92" : "#5b5b63"; cx.fillRect(Math.round(q.x - camx), Math.round(q.y - camy), q.g, q.g); }
+  // Vignette und Glut
+  const v = cx.createRadialGradient(VW / 2, VH / 2, VH * .45, VW / 2, VH / 2, VW * .65); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(10,2,4,.5)"); cx.fillStyle = v; cx.fillRect(0, 0, VW, VH);
+  // Mini-Karte
+  if (karteAn) {
+    const mw = 150, mh = 40, mx0 = VW - mw - 6, my0 = VH - mh - 6;
+    cx.fillStyle = "rgba(14,6,8,.78)"; cx.fillRect(mx0 - 2, my0 - 2, mw + 4, mh + 4);
+    const sx = (mw - 6) / w.W, sy = (mh - 6) / w.H, q = Math.min(sx, sy);
+    const ox = mx0 + 3 + (mw - 6 - w.W * q) / 2, oy = my0 + 3 + (mh - 6 - w.H * q) / 2;
+    cx.strokeStyle = "#ff9d62"; cx.lineWidth = 1; cx.beginPath();
+    w.pfad.pts.forEach((p, i) => { const X = ox + p.x * q, Y = oy + p.y * q; if (i) cx.lineTo(X, Y); else cx.moveTo(X, Y); }); cx.stroke();
+    for (const r of laeufer) { const b = laeuferBild(r); cx.fillStyle = FARBEN[LAEUFER.indexOf(r.l)]; cx.fillRect(Math.round(ox + b.px * q) - 1, Math.round(oy + b.fuss * q) - 1, 3, 3); }
+    cx.strokeStyle = "#fff"; cx.strokeRect(Math.round(ox + camx * q) + .5, Math.round(oy + camy * q) + .5, Math.round(VW * q), Math.round(VH * q));
+  }
+  zeichneProfil();
+  hud();
+}
+function zeichneProfil() {
+  const w = welt, W = profil.width, Hh = profil.height, P = pc; P.clearRect(0, 0, W, Hh);
+  const L = w.pfad.L, x0 = 16 * SK / 3 * 1, bw = W - 2 * x0 - 0; const top = 8 * SK, bot = Hh - 8 * SK; const hmax = 30;
+  const X = s => x0 + (s / L) * bw, Y = h => bot - (h / hmax) * (bot - top) * .75;
+  P.fillStyle = "#2a1210"; P.beginPath(); P.moveTo(X(0), bot);
+  for (let s = 0; s <= L; s += 4) P.lineTo(X(s), Y(w.hoehe(s)));
+  P.lineTo(X(L), bot); P.closePath(); P.fill();
+  P.strokeStyle = "#ff8a4a"; P.lineWidth = 2; P.beginPath(); for (let s = 0; s <= L; s += 4) { const xx = X(s), yy = Y(w.hoehe(s)); if (s) P.lineTo(xx, yy); else P.moveTo(xx, yy); } P.stroke();
+  P.font = "800 " + (7 * SK) + "px BarlowC, sans-serif"; P.textBaseline = "middle";
+  const sym = { block: "BLOCK", duese: "FEUER", treppe: "TREPPE", steg: "STEG", ziel: "ZIEL" };
+  for (const m of w.merkmale) {
+    const s0 = m.s ?? m.s0; const xx = X(s0);
+    if (m.typ === "treppe" || m.typ === "steg") { P.fillStyle = "rgba(255,150,70,.18)"; P.fillRect(X(m.s0), top, X(m.s1 + (m.plateau ? m.plateau - m.s1 : 0)) - X(m.s0), bot - top); }
+    if (m.typ === "buckel") continue;
+    P.strokeStyle = "#ff6a4d"; P.setLineDash([3, 3]); P.beginPath(); P.moveTo(xx, top + 8 * SK / 3); P.lineTo(xx, bot); P.stroke(); P.setLineDash([]);
+    if (sym[m.typ]) { P.fillStyle = "#ffd9b0"; P.fillText(sym[m.typ], xx + 3, top + 4); }
+  }
+  // Kamerabereich
+  P.strokeStyle = "rgba(255,255,255,.35)"; P.lineWidth = 1;
+  for (const r of laeufer) { const i = LAEUFER.indexOf(r.l); const s = klemme(r.s, 0, L); P.fillStyle = FARBEN[i]; P.beginPath(); P.arc(X(s), Y(w.hoehe(s)) - 4 * SK / 3 - (i % 3) * 2, 4.5 * SK / 3, 0, 7); P.fill(); P.strokeStyle = "#000"; P.stroke(); }
+}
+let rangT = 0;
+function hud() {
+  const t = Math.max(0, zeit);
+  document.getElementById("zeit").textContent = Math.floor(t / 60) + ":" + (t % 60 < 10 ? "0" : "") + (t % 60).toFixed(1);
+  const L = welt.pfad.L;
+  const sort = laeufer.map((r, i) => ({ r, i })).sort((a, b) => (a.r.fertig !== null && b.r.fertig !== null) ? a.r.fertig - b.r.fertig : a.r.fertig !== null ? -1 : b.r.fertig !== null ? 1 : b.r.s - a.r.s);
+  document.getElementById("rangliste").innerHTML = sort.map((e, n) => `<div class="z"><b>${n + 1}</b><i style="background:${FARBEN[e.i]}"></i><span>${e.r.l.name}</span><em>G${e.r.l.g}${e.r.fertig !== null ? " " + e.r.fertig.toFixed(1) + "s" : ""}</em></div>`).join("");
+}
+function infoText() { document.getElementById("info").innerHTML = welt.info + "<br>Pfad <b>" + Math.round(welt.pfad.L) + " px</b>, Welt " + welt.W + "x" + welt.H + " px, Kamera folgt dem Führenden. Läufer: Größe 2 (Faktor 0,5) bis 10 (Faktor 1,8)."; }
+
+/* ---------- Standbild der ganzen Etappe (für Doku und Vergleichsbild), ohne Läufer ---------- */
+window.__panorama = function () {
+  const w = welt, [c, x] = leinwand(w.W, w.H); x.drawImage(w.bg, 0, 0);
+  const l = w.sprites.map(sp => ({ key: sp.key !== undefined ? sp.key : sp.y, sp })).sort((a, b) => a.key - b.key);
+  for (const e of l) { const sp = e.sp, k = sp.sc || 1; x.drawImage(sp.im, Math.round(sp.x - sp.ox * k), Math.round(sp.y - sp.oy * k), sp.im.width * k, sp.im.height * k); }
+  return c.toDataURL("image/png");
+};
+/* ---------- Ablauf ---------- */
+async function waehle(name, neueSaat) {
+  document.getElementById("laden").style.display = "block"; varianteName = name;
+  document.querySelectorAll("#knoepfe button[data-v]").forEach(b => b.classList.toggle("an", b.dataset.v === name));
+  document.getElementById("b-saat").style.display = name === "mittel" ? "" : "none";
+  welt = null;
+  if (!laeufer.length || !LAEUFER[0].blatt) await ladeFiguren();
+  welt = name === "baukasten" ? await bauBaukasten() : name === "mittel" ? await bauMittel(neueSaat !== undefined ? neueSaat : saat) : await bauHand();
+  neuStart(); infoText(); document.getElementById("laden").style.display = "none";
+  window.__zustand = { variante: name, saat, geladen: true };
+}
+document.querySelectorAll("#knoepfe button[data-v]").forEach(b => b.onclick = () => waehle(b.dataset.v));
+document.getElementById("b-saat").onclick = () => { saat = (saat * 7919 + 13) % 100000; waehle("mittel", saat); };
+document.getElementById("b-neu").onclick = () => welt && neuStart();
+document.getElementById("b-karte").onclick = () => karteAn = !karteAn;
+function kostenTafel() {
+  const k = document.getElementById("kosten"); k.style.display = k.style.display === "block" ? "none" : "block";
+  k.innerHTML = D.kostenHtml || "";
+}
+document.getElementById("b-kosten").onclick = kostenTafel;
+addEventListener("keydown", e => {
+  if (e.key === "1") waehle("baukasten"); if (e.key === "2") waehle("mittel"); if (e.key === "3") waehle("hand");
+  if (e.key === "n" || e.key === "N") document.getElementById("b-saat").click();
+  if (e.key === "r" || e.key === "R") neuStart(); if (e.key === "m" || e.key === "M") karteAn = !karteAn; if (e.key === "k" || e.key === "K") kostenTafel();
+  if (e.key === " ") { pause = !pause; e.preventDefault(); }
+});
+let letzte = performance.now(), akk = 0; const DT = 1 / 60;
+function frame(jetzt) {
+  const d = Math.min(.1, (jetzt - letzte) / 1000); letzte = jetzt;
+  if (welt && !pause) {
+    akk += d;
+    while (akk >= DT) {
+      akk -= DT; zeit += DT; schritt(DT);
+      if (laeufer.every(r => r.fertig !== null)) { nachlauf += DT; if (nachlauf > 4.5) neuStart(); }
+    }
+  }
+  zeichne(); requestAnimationFrame(frame);
+}
+const startVar = new URLSearchParams(location.search).get("v") || "baukasten";
+const startSaat = parseInt(new URLSearchParams(location.search).get("saat") || "7", 10); saat = startSaat;
+waehle(startVar).then(() => requestAnimationFrame(frame));
+</script>
+</body>
+</html>

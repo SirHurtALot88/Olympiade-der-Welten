@@ -1,0 +1,10 @@
+{
+  "stand": "2026-12-13",
+  "zweck": "Zeitfahren-Mockup Hoellenschlund, drei Varianten (PR 2145)",
+  "herkunft": {
+    "m2_*.png, v3_start_b.png, v3_ganz_a.png, boden_nahtlos.png, p_*.png, h_*.png, w_schaedeltor.png": "PixelLab /v2/create-image-pixen, je 1 Generation, Rohdateien in data/generated/welten-illustration-roh/, nachbearbeitet (Naht, Reinhard-Farbangleichung, Dithering) durch scripts/baue-hoelle3-etappe.py",
+    "../*.png (Baukasten-Kacheln) und ../../liga/*.png": "uebernommen aus PR 2142 (origin/claude/pilot-welten-12-12), dort PixelLab"
+  },
+  "figuren": "nur vorhandene Figuren aus public/sprites/figuren, keine neu bestellt",
+  "protokoll": "data/generated/welten-illustration-vergleich.json"
+}
