@@ -14,14 +14,28 @@ import {
   scoutAuftragPlaetze,
   scoutAuftragStand,
   scoutFundWissensStufe,
+  scoutTruppAktivFuer,
+  scoutTruppVerteilung,
+  sichtbarerBereich,
   scoutSuchfeldGroesse,
   scoutTempoModusFuer,
   scoutZielAnzeigen,
   type ScoutZielAnzeige,
 } from "@/lib/scouting/scout-auftraege";
-import { SCOUT_AUFTRAG_STUFEN, SCOUT_VORSCHAU_SPIELTAGE, scoutAuftragStufe } from "@/lib/scouting/scout-auftrag-tabelle";
+import {
+  SCOUT_AUFTRAG_STUFEN,
+  SCOUT_SICHTUNGEN_JE_SCOUT,
+  SCOUT_TRUPP_GEBUEHR_JE_SCOUT,
+  SCOUT_TRUPP_GRATIS,
+  SCOUT_VORSCHAU_SPIELTAGE,
+  scoutAuftragStufe,
+  scoutTruppGebuehr,
+  scoutTruppGroesse,
+} from "@/lib/scouting/scout-auftrag-tabelle";
+import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
 import { scoutPotenzialFuer, type ScoutPotenzial } from "@/lib/scouting/scout-potenzial";
 import { scoutWissenSicherheit } from "@/lib/scouting/scout-wissen";
+import { getLeagueOf, getLeagueTeamIds } from "@/lib/season/league-split";
 import { getScoutingOfficeLevel } from "@/lib/scouting/scouting-reveal-state";
 import { getScoutingWatchlistForTeam } from "@/lib/scouting/scouting-watchlist-service";
 
@@ -33,6 +47,13 @@ export const SCOUT_ATTRIBUT_NAME: Record<string, string> = {
 export const SCOUT_STUFE_NAME = { solide: "solide", stark: "stark", spitze: "Spitze" } as const;
 
 export type ScoutKriterium = { art: "bereich" | "staerke" | "marktwert" | "gehalt" | "wer"; titel: string; text: string; achse?: "pow" | "spe" | "men" | "soc" };
+
+/**
+ * Eine Achse (POW/SPE/MEN/SOC) so, wie der Scout sie JETZT sieht (Chris, 18.12.: „wie im Spiel üblich als Bereich, solange nicht voll gescoutet“):
+ * 10er-Bereich bei Wissensstufe 0, 5er-Bereich bei Stufe 1 bis 4, genau ab Stufe 5 (oder eigener Kader, oder Nebel aus). `mitte` ist die Mitte
+ * des Bereichs (für alle Spieler im selben Bereich gleich, verrät also nichts Verdecktes) und dient Farbe, Vergleich und Sortierung.
+ */
+export type ScoutAchsenWert = { von: number; bis: number; exakt: boolean; mitte: number; text: string };
 
 export type ScoutZielZeile = { label: string; text: string; exakt: boolean; untergrenze: number; schwelle: number };
 
@@ -50,7 +71,7 @@ export type ScoutFundZeile = {
   /** Wissensstufe 0 bis 5 und die Sicherheit des Records in % (0 bis 100). */
   wissensStufe: number;
   wissenProzent: number;
-  achsen: { pow: number; spe: number; men: number; soc: number };
+  achsen: Record<"pow" | "spe" | "men" | "soc", ScoutAchsenWert>;
   /** Potenzial als Spanne, so breit wie die Wissensstufe es erlaubt (bis 25 % Wissen etwa 30 Punkte, ab 95 % genau); `null` ohne Potenzialwert im Spielstand. */
   potenzial: ScoutPotenzial | null;
   ziele: ScoutZielZeile[];
@@ -77,8 +98,6 @@ export type ScoutKaderVergleich = {
   besterName: string | null;
   besterWert: number | null;
   sechsterWert: number | null;
-  /** Die drei Besten deines Kaders auf dieser Achse (für den Balkenvergleich). */
-  beste: Array<{ name: string; wert: number }>;
 };
 
 export type ScoutAuftragKarte = {
@@ -88,8 +107,12 @@ export type ScoutAuftragKarte = {
   pausiert: boolean;
   /** Läuft gerade (Platz frei vorn in der Liste und nicht pausiert). */
   laeuft: boolean;
-  /** Erster laufender Auftrag: gratis. */
+  /** Erster laufender Auftrag: gratis. Mit Trupp (`scoutTrupp`) gibt es keine Gebühr je Auftrag, dann immer `true`. */
   gratis: boolean;
+  /** Scouts des Trupps, die diesem Auftrag zugeteilt sind; `null` ohne Stempel `scoutTrupp`. */
+  scouts: number | null;
+  /** Spieler, die dieser Auftrag je Spieltag sichtet (mit Trupp: Scouts mal Sichtungen je Scout). */
+  tempo: number;
   /** An diesem Spieltag wegen leerer Kasse geruht. */
   ruhte: boolean;
   kriterien: ScoutKriterium[];
@@ -101,7 +124,26 @@ export type ScoutAuftragKarte = {
   knapp: ScoutFundZeile[];
 };
 
+/** Der Scout-Trupp (Stempel `scoutTrupp`): Größe, Verteilung, Gebühr. `aktiv: false` = alte Regel (Plätze und Tempo nach Office-Stufe, Gebühr je Auftrag). */
+export type ScoutTruppAnsicht = {
+  aktiv: boolean;
+  groesse: number;
+  /** Scouts, die Aufträgen zugeteilt sind. */
+  eingesetzt: number;
+  /** Nicht zugeteilt. */
+  frei: number;
+  sichtungenJeScout: number;
+  gratisBis: number;
+  gebuehrJeScout: number;
+  /** Gebühr des ganzen Trupps je Spieltag (Scouts über der gratis Grenze). */
+  gebuehrJeSpieltag: number;
+  /** Nächste Office-Stufe: so groß wäre der Trupp. */
+  naechsteGroesse: number | null;
+};
+
 export type ScoutAuftraegeAnsicht = {
+  /** Scout-Trupp (Scheibe 1 von „Scouts verteilen“). */
+  trupp: ScoutTruppAnsicht;
   /** Die Regel gilt für diesen Spielstand (sonst zeigt die Seite einen Hinweis). */
   aktiv: boolean;
   teamId: string;
@@ -269,16 +311,35 @@ function vergleichFuer(kader: KaderWerte, achse: ScoutAchse | null, wert: number
     besterName: liste[0] ? kader.namen.get(liste[0].id) ?? null : null,
     besterWert: liste[0]?.wert ?? null,
     sechsterWert: sechster,
-    beste: liste.slice(0, 3).map((w) => ({ name: kader.namen.get(w.id) ?? w.id, wert: w.wert })),
   };
+}
+
+const ACHSEN_NEBEL: ReadonlyArray<ScoutAchse> = ["pow", "spe", "men", "soc"];
+
+function achsenWerte(gameState: GameState, player: Player, wissensStufe: number, eigen: boolean): ScoutFundZeile["achsen"] {
+  const nebelAus = isScoutingNebelAus(gameState);
+  const aus = {} as ScoutFundZeile["achsen"];
+  for (const achse of ACHSEN_NEBEL) {
+    const bereich = sichtbarerBereich(player.coreStats?.[achse] ?? 0, eigen ? 5 : wissensStufe, nebelAus);
+    aus[achse] = { von: bereich.von, bis: bereich.bis, exakt: bereich.exakt, mitte: (bereich.von + bereich.bis) / 2, text: bereich.exakt ? String(bereich.von) : `${bereich.von}–${bereich.bis}` };
+  }
+  return aus;
+}
+
+/** Stärke heute (CA) als Spanne aus den gezeigten Achsen-Bereichen: Untergrenzen gegen Obergrenzen. */
+function heuteSpanne(achsen: ScoutFundZeile["achsen"]): { von: number; bis: number } {
+  const ca = (feld: "von" | "bis") => Math.round(computeCurrentAbilityScore({ pow: achsen.pow[feld], spe: achsen.spe[feld], men: achsen.men[feld], soc: achsen.soc[feld] }) ?? 0);
+  return { von: ca("von"), bis: ca("bis") };
 }
 
 function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, fund: ScoutFund, knapp: boolean, spieler: ReadonlyMap<string, Player>, vergeben: ReadonlySet<string>, wunschliste: ReadonlySet<string>, kader: KaderWerte): ScoutFundZeile | null {
   const player = spieler.get(fund.playerId);
   if (!player) return null;
   const record = gameState.seasonState.scoutIntelByTeamId?.[teamId]?.find((r) => r.playerId === fund.playerId);
-  const kern = player.coreStats;
   const wissenProzent = Math.max(0, Math.min(100, record ? scoutWissenSicherheit(gameState, record) : 0));
+  const wissensStufe = scoutFundWissensStufe(gameState, teamId, player.id);
+  const eigen = (gameState.rosters ?? []).some((r) => r.teamId === teamId && r.playerId === player.id);
+  const achsen = achsenWerte(gameState, player, wissensStufe, eigen);
   return {
     auftragId: auftrag.id,
     playerId: player.id,
@@ -289,10 +350,10 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
     seitAnzeige: seitAnzeige(fund.seit),
     neu: Boolean(auftrag.letzterLauf && !auftrag.letzterLauf.ruhte && fund.seit === auftrag.letzterLauf.schluessel),
     knapp,
-    wissensStufe: scoutFundWissensStufe(gameState, teamId, player.id),
+    wissensStufe,
     wissenProzent,
-    achsen: { pow: kern?.pow ?? 0, spe: kern?.spe ?? 0, men: kern?.men ?? 0, soc: kern?.soc ?? 0 },
-    potenzial: scoutPotenzialFuer(gameState, teamId, player, wissenProzent),
+    achsen,
+    potenzial: scoutPotenzialFuer(gameState, teamId, player, wissenProzent, heuteSpanne(achsen)),
     ziele: scoutZielAnzeigen(gameState, teamId, auftrag, player).map((ziel) => zielZeile(gameState, ziel)),
     marktwert: player.marketValue ?? null,
     gehalt: player.salaryDemand ?? null,
@@ -301,7 +362,7 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
     aufWunschliste: wunschliste.has(player.id),
     vergleich: (() => {
       const achse = scoutLeitachse(auftrag);
-      return vergleichFuer(kader, achse, achse ? kern?.[achse] ?? 0 : 0);
+      return vergleichFuer(kader, achse, achse ? achsen[achse].mitte : 0);
     })(),
   };
 }
@@ -312,6 +373,18 @@ export function scoutAuftragFundIds(gameState: GameState, teamId: string | null 
   const ids = new Set<string>();
   for (const auftrag of scoutAuftragStand(gameState, teamId).auftraege) for (const fund of auftrag.funde) ids.add(fund.playerId);
   return [...ids];
+}
+
+/**
+ * Die Spieler in den Kadern der EIGENEN Liga von `teamId` (ohne Liga-Split: alle Kader): die Vergleichsgruppe der Stufenfarbe auf der Aufträge-Seite
+ * (Chris, 18.12.: blau = gehört zu den Topstars der Liga, in der ich gerade bin).
+ */
+export function scoutLigaSpieler(gameState: GameState, teamId: string): Player[] {
+  const tier = getLeagueOf(gameState, teamId);
+  const erlaubt = tier ? new Set(getLeagueTeamIds(gameState, tier)) : null;
+  const ids = new Set<string>();
+  for (const eintrag of gameState.rosters ?? []) if (!erlaubt || erlaubt.has(eintrag.teamId)) ids.add(eintrag.playerId);
+  return gameState.players.filter((p) => ids.has(p.id));
 }
 
 export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string): ScoutAuftraegeAnsicht {
@@ -327,9 +400,11 @@ export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string):
   const plaetze = scoutAuftragPlaetze(gameState, teamId);
   const kader = baueKaderWerte(gameState, teamId, spieler);
 
+  const truppAktiv = scoutTruppAktivFuer(gameState);
   const laufende = stand.auftraege.filter((a) => !a.pausiert).slice(0, plaetze);
   const erster = laufende[0]?.id ?? null;
   const laeuft = new Set(laufende.map((a) => a.id));
+  const verteilung = truppAktiv ? scoutTruppVerteilung(gameState, teamId) : null;
 
   const karten: ScoutAuftragKarte[] = stand.auftraege.map((auftrag) => {
     const funde = auftrag.funde.map((f) => fundZeile(gameState, teamId, auftrag, f, false, spieler, vergeben, wunschliste, kader)).filter((z): z is ScoutFundZeile => z != null);
@@ -340,7 +415,9 @@ export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string):
       quelle: auftrag.quelle,
       pausiert: Boolean(auftrag.pausiert),
       laeuft: laeuft.has(auftrag.id),
-      gratis: auftrag.id === erster,
+      gratis: truppAktiv || auftrag.id === erster,
+      scouts: verteilung ? (verteilung.jeAuftrag[auftrag.id] ?? 0) : null,
+      tempo: verteilung ? (verteilung.jeAuftrag[auftrag.id] ?? 0) * SCOUT_SICHTUNGEN_JE_SCOUT : stufe.tempo,
       ruhte: Boolean(auftrag.letzterLauf?.ruhte),
       kriterien: auftragKriterien(gameState, auftrag),
       gesichtet: auftrag.gesichtet.length,
@@ -363,19 +440,34 @@ export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string):
       return zeile ? [zeile] : [];
     });
 
-  const bezahlte = Math.max(0, laufende.length - 1);
+  const bezahlte = truppAktiv ? 0 : Math.max(0, laufende.length - 1);
+  const truppGroesse = scoutTruppGroesse(buero);
+  const truppGebuehr = scoutTruppGebuehr(truppGroesse);
+  // Tempo für einen NEUEN Auftrag (Formular): die Scouts, die ihm bliebe, mal Sichtungen je Scout; ohne Trupp das Tempo der Office-Stufe.
+  const tempoNeu = verteilung ? Math.min(Math.max(1, Math.ceil(scoutAuftragStufe(buero, tempoModus).tempo / SCOUT_SICHTUNGEN_JE_SCOUT)), verteilung.frei) * SCOUT_SICHTUNGEN_JE_SCOUT : stufe.tempo;
   const gebuehrenBisher = stand.gebuehren.filter((g) => g.seasonId === gameState.season.id).reduce((summe, g) => summe + g.betrag, 0);
   const naechste = buero < SCOUT_AUFTRAG_STUFEN.length - 1 ? SCOUT_AUFTRAG_STUFEN[buero + 1]! : null;
   return {
     aktiv,
     teamId,
     buero,
+    trupp: {
+      aktiv: truppAktiv,
+      groesse: truppGroesse,
+      eingesetzt: verteilung?.verteilt ?? 0,
+      frei: verteilung?.frei ?? 0,
+      sichtungenJeScout: SCOUT_SICHTUNGEN_JE_SCOUT,
+      gratisBis: SCOUT_TRUPP_GRATIS,
+      gebuehrJeScout: SCOUT_TRUPP_GEBUEHR_JE_SCOUT,
+      gebuehrJeSpieltag: truppGebuehr,
+      naechsteGroesse: buero < SCOUT_AUFTRAG_STUFEN.length - 1 ? scoutTruppGroesse(buero + 1) : null,
+    },
     plaetze,
-    tempo: stufe.tempo,
+    tempo: tempoNeu,
     tempoJeStufe: SCOUT_AUFTRAG_STUFEN.map((_, i) => scoutAuftragStufe(i, tempoModus).tempo),
-    gebuehrJeSpieltag: stufe.gebuehrJeSpieltag,
-    gebuehrJeSaison: Math.round(stufe.gebuehrJeSpieltag * 20 * 10) / 10,
-    gebuehrHeute: Math.round(stufe.gebuehrJeSpieltag * bezahlte * 100) / 100,
+    gebuehrJeSpieltag: truppAktiv ? truppGebuehr : stufe.gebuehrJeSpieltag,
+    gebuehrJeSaison: Math.round((truppAktiv ? truppGebuehr : stufe.gebuehrJeSpieltag) * 20 * 10) / 10,
+    gebuehrHeute: truppAktiv ? truppGebuehr : Math.round(stufe.gebuehrJeSpieltag * bezahlte * 100) / 100,
     gebuehrenBisher: Math.round(gebuehrenBisher * 10) / 10,
     kasse: team?.cash ?? 0,
     naechsteStufe: naechste ? { stufe: buero + 1, plaetze: naechste.plaetze, tempo: scoutAuftragStufe(buero + 1, tempoModus).tempo, gebuehrJeSpieltag: naechste.gebuehrJeSpieltag } : null,

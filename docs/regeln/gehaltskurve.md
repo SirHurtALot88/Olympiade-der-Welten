@@ -9,7 +9,7 @@ Die Gehaltsforderung eines **neuen** Vertrags (Kauf, Draft, Verlängerung) bekom
 ## Stempel und Rückweg
 
 - Stempel `seasonState.gehaltskurve`, Abfrage nur `gehaltskurveFuer(gameState)` bzw. `gehaltskurveAktivFuer(gameState)` (`lib/resolve/gehaltskurve.ts`).
-- Server-Schalter `OLY_GEHALTSKURVE`: leer oder `alt` = heutiges Gehalt (**Standard alt**), `neu` = Kurve, `alt-sofort` = Notbremse (wirkt sofort für jeden Spielstand).
+- Server-Schalter `OLY_GEHALTSKURVE`: leer oder `neu` = Kurve (**Standard neu seit 19.12.**), `alt` = heutiges Gehalt (Rückweg), `alt-sofort` = Notbremse (wirkt sofort für jeden Spielstand).
 - Neues Spiel: ab Saison 1. Laufender Spielstand: ab dem nächsten gewerteten Spieltag, aber nur für **neue** Verträge und Verlängerungen; bestehende Verträge behalten ihr Gehalt (das gebuchte `rosterEntry.salary` wird nie umgerechnet).
 - Kein Wertungsbezug (Arena unberührt, Fingerabdruck unverändert, keine Messläufe nötig).
 

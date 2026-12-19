@@ -9,6 +9,7 @@
  * Rechte und Phase kommen als fertige Knopf-Stati von der Team-Seite (`verlaengernStatus`, `verkaufenStatus`); hier wird nichts
  * selbst entschieden. Rechte fuer fremde Teams fehlen, die Knoepfe sind dort grau mit Hinweis.
  */
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useMemo, type CSSProperties } from "react";
 
@@ -25,6 +26,7 @@ import { anteilAmGehalt, auslaufStand, formatSpanne, gehaltsSpanne10, gehaltsStu
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
 import { Delta } from "@/components/foundation/broadcast/Delta";
+import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
 import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { de } from "../transfermarkt-modern/tm-format";
@@ -89,7 +91,13 @@ export default function TeamVertraege({
   forderungBusy = false,
   onForderungAnnehmen,
   onForderungAblehnen,
+  ligaFeldMw,
+  feldName,
 }: {
+  /** Vergleichsfeld „Liga“ fuer den Marktwert (beste sechs je Kader der eigenen Liga); ohne Feld bleibt die Zahl neutral. */
+  ligaFeldMw?: ReadonlyArray<number>;
+  /** Name der Liga im Schild, zum Beispiel „Liga 1“. */
+  feldName?: string;
   /** Offene Spielerforderungen je Spieler (nur eigenes Team); leer = Spalte entfaellt. */
   forderungen?: ReadonlyMap<string, ForderungsAnzeige[]>;
   forderungenSchreibbar?: boolean;
@@ -157,6 +165,7 @@ export default function TeamVertraege({
         titel="Verträge"
         kopfInhalt={
           <>
+            {ligaFeldMw ? <SkalaSchild skala="liga" name={feldName} /> : null}
             <span className="tsm-tag">{zeilen.length} Spieler</span>
             {laufenAus > 0 ? <span className="tsm-tag w">{laufenAus} laufen aus</span> : null}
             {!eigenesTeam ? <span className="tsm-tag a" title="Fremdes Team: Laufzeiten und Marktwerte sind öffentlich, Gehälter nicht">Lesemodus</span> : null}
@@ -194,10 +203,7 @@ export default function TeamVertraege({
                     <td className="l">
                       <span className="tsv-sp">
                         <span className="tsv-pt">
-                          {z.portrait.src ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={z.portrait.src} alt="" loading="lazy" onError={(e) => ((e.currentTarget as HTMLImageElement).style.visibility = "hidden")} />
-                          ) : null}
+                          {z.portrait.src ? <OptimizedMediaImage src={z.portrait.src} alt="" className="" loading="eager" fallback={<></>} /> : null}
                           <i>{z.portrait.initials}</i>
                         </span>
                         <span className="tsv-nm">
@@ -249,7 +255,9 @@ export default function TeamVertraege({
                     </td>
                     {eigenesTeam ? <td className="bc-t">{anteil != null ? `${de(anteil, 0)} %` : "—"}</td> : null}
                     <td>{contractShapeLabel(eintrag?.contractShape, "Ausgeglichen")}</td>
-                    <td className="bc-t">{z.mw != null ? de(z.mw) : "—"}</td>
+                    <td className="bc-t">
+                      {z.mw != null && ligaFeldMw ? <WertKaestchen wert={z.mw} skala="liga" feld={ligaFeldMw} feldName={feldName} text={de(z.mw)} /> : z.mw != null ? de(z.mw) : "—"}
+                    </td>
                     {eigenesTeam ? <td className="bc-t">{z.vk != null ? de(z.vk) : "—"}</td> : null}
                     {eigenesTeam ? (
                       <td className="bc-t">

@@ -43,6 +43,7 @@ import {
   loeseScoutBereichAuf,
   scoutAuftraegeAktivFuer,
   scoutAuftragPlaetze,
+  scoutChefscoutPlaetze,
   scoutAuftragStand,
   scoutSpieltagSchluessel,
   setzeScoutAuftragStand,
@@ -162,7 +163,7 @@ function bereiteTeamVor(gameState: GameState, teamId: string, schluessel: string
   const stand = scoutAuftragStand(gameState, teamId);
   if (stand.letzterSpieltag === schluessel) return gameState;
   const auto = chefscoutAktiv(gameState, teamId, stand);
-  const frei = scoutAuftragPlaetze(gameState, teamId) - stand.auftraege.length;
+  const frei = scoutChefscoutPlaetze(gameState, teamId) - stand.auftraege.length;
   const braucht = (auto && frei > 0) || hatBedarfsAuftrag(stand);
   if (!braucht) return gameState;
 

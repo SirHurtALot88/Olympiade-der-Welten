@@ -120,7 +120,11 @@ export default function ArenaHudRegie() {
   return (
     <>
       <div className="hud rg-spalte" data-testid="arena-regie" data-modus={stand.modus} data-naehe={stand.naehe} style={untenStil}>
-        <div className={`rg-feld glas ${ansage ? "ansage" : ""} ${frei ? "frei" : ""}`} data-testid="arena-regie-feld">
+        <div
+          className={`rg-feld glas ${ansage ? "ansage" : ""} ${frei ? "frei" : ""}`}
+          data-testid="arena-regie-feld"
+          title={`${stand.ende?.knapp ? "Knappes Ende: kein Schnitt mehr vor der Entscheidung" : "Nächster Schnitt: sobald etwas Wichtiges kommt"} · Klick auf Figur oder Karte: Kamera folgt · Esc: Regie`}
+        >
           <div className="rg-kopf">
             <span>{regieKopfzeile(stand)}</span>
             {frei ? (
@@ -137,10 +141,12 @@ export default function ArenaHudRegie() {
               ))}
             </div>
           ) : null}
-          <p className={`rg-ansage ${ansage ? "da" : ""}`} data-testid="arena-regie-ansage">
-            {ansage ?? (frei ? `Regie: ${stand.regie.einstellung}${stand.regie.einstellung !== "Totale" ? ` · ${stand.regie.ortName}` : ""}` : (stand.ende?.knapp ? "Knappes Ende: kein Schnitt mehr vor der Entscheidung" : "Nächster Schnitt: sobald etwas Wichtiges kommt"))}
-          </p>
-          <p className="rg-hinweis">Klick auf Figur oder Karte: Kamera folgt · Esc: Regie</p>
+          {/* Runde 2 (18.12.): Dauer-Texte nur als Hover; sichtbar bleibt eine Ansage, wenn eine da ist (oder die freie Kamera) */}
+          {ansage || frei ? (
+            <p className={`rg-ansage ${ansage ? "da" : ""}`} data-testid="arena-regie-ansage">
+              {ansage ?? `Regie: ${stand.regie.einstellung}${stand.regie.einstellung !== "Totale" ? ` · ${stand.regie.ortName}` : ""}`}
+            </p>
+          ) : null}
         </div>
         <div className="rg-fenster" data-testid="arena-regie-fenster" ref={rahmen}>
           <span className="rg-fk">{regieFensterKopf(f)}</span>

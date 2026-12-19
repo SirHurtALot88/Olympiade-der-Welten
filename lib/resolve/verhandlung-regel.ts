@@ -4,7 +4,8 @@
  *
  * Chris 18.12.: Verhandlungen und Transfers sollen ein grosser Teil der Olympiade werden (Football-Manager-Vorbild); der PM
  * baut in kleinen Scheiben. Jede Scheibe bekommt einen eigenen Stempel mit Rueckweg; DIESER Stempel ist die Notbremse ueber alle.
- * V0 hat KEINE Spielwirkung: Vorgabe ist "alt", niemand liest den Stempel ausser dem Test und der Saisonwechsel-Pruefung.
+ * V0 hat KEINE eigene Spielwirkung. Seit 19.12. (Chris: "Wirtschaft an", Testen) ist die Vorgabe "neu": die Unterstempel greifen jetzt,
+ * jeder mit seinem eigenen Rueckweg; Notbremse bleibt `alt-sofort`.
  * Die Unterstempel (`angebotVorgang`, `abloeseModell`, `spielerZusage`, ...) gelten spaeter nur, wenn `verhandlungNeuFuer` wahr ist.
  *
  * Gezeigt = gebucht: die Regel steht IM SPIELSTAND als Wechselliste der laufenden Saison (`seasonState.verhandlungRegel`);
@@ -12,8 +13,8 @@
  * Die Mechanik liegt auf dem gemeinsamen Kern (lib/resolve/regel-stempel-kern.ts).
  *
  * SCHALTER `OLY_VERHANDLUNG` (Server):
- *   nicht gesetzt | "alt" | "aus" | "0"   alt (Standard, heutiges Verhalten)
- *   "neu" | "an"                          neu (erst mit den Folge-Scheiben wirksam)
+ *   nicht gesetzt | "neu" | "an"          neu (Standard seit 19.12.)
+ *   "alt" | "aus" | "0"                   alt (Rueckweg, heutiges Verhalten vor dem Neubau)
  *   "alt-sofort"                          NOTBREMSE: sofort und fuer jeden Spielstand alt, ohne Stempel zu fragen
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -25,7 +26,7 @@ export type VerhandlungRegelWechsel = RegelWechsel<VerhandlungRegel>;
 
 export type VerhandlungRegelStempel = RegelStempel<VerhandlungRegel>;
 
-export const VERHANDLUNG_REGEL_VORGABE: VerhandlungRegel = "alt";
+export const VERHANDLUNG_REGEL_VORGABE: VerhandlungRegel = "neu";
 
 const kern = definiereRegelStempel<VerhandlungRegel>({
   feld: "verhandlungRegel",
