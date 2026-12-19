@@ -21,3 +21,7 @@ Der Draft der KI-Teams bekommt zu `themeFit` einen weichen Zusatz (`storyDelta`,
 - Die Regeltabelle ist Handarbeit nach der Geschichte; wer eine Team-Geschichte ändert, ändert `TEAM_STORY` mit.
 - Liga mit 20 Teams je Liga: keine Zahl hängt an 16 oder 32, die Regeln gelten je Team; Draft-Pool und Kaderplan rechnen weiter wie bisher.
 - Keine Messläufe über einen Lauf A hinaus; ob die Teams dadurch stärker oder schwächer werden, ist nicht gemessen.
+
+## Die acht neuen Teams (18.12., 40-Teams-Format)
+
+`TEAM_STORY` kennt jetzt auch L-D, C-K, C-D, L-B, H-T, P-I, W-D, S-E: Typ-Regeln (Unterklassen) aus den Profilen von Chris (`/mnt/project-files/creator/team-profile-vorschlag.json`, Skala ab +4 gern, ab -4 meiden). Rassen, Klassen und Eigenschaften lesen die Teams schon aus ihrem Strategieprofil. Gleicher Stempel `kiDraftStory`, kein neuer Schalter, Wertung unberührt. Probe (ein Lauf A, 40 Teams, gleiche Saat): Typ-Passung der acht Teams Ø 0,14 → 0,99, Kaderstärke 45,0 → 45,1. Bekannt offen: Pitch Invaders nimmt als allerersten Pick (Gesamtpick 2) mit nur 3 zulässigen Kandidaten den schwächsten Spieler des Pools (Byrnja, OVR 1), in beiden Saaten; das liegt im Kaderplan, nicht in der Story.

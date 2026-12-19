@@ -74,6 +74,8 @@ import { showcaseRegelFuer } from "@/lib/resolve/showcase-regel";
 import { staffelFormatFuer } from "@/lib/resolve/staffel-format";
 import { fechtenPlankeFuer } from "@/lib/resolve/fechten-planke";
 import { kampfLeichtFuer } from "@/lib/resolve/kampf-leicht";
+import { kiDraftClaudeFuer } from "@/lib/resolve/ki-draft-claude";
+import { arenaStartFuer } from "@/lib/resolve/arena-start";
 import { startVertrauenFuer } from "@/lib/resolve/start-vertrauen";
 import { gastRueckfallFuer } from "@/lib/resolve/gast-rueckfall";
 import { kapitaenArenaAktiv, kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
@@ -112,7 +114,15 @@ import { streckenAbschnitteFuer } from "@/lib/resolve/strecken-abschnitte";
 import { trainingsWunschFuer } from "@/lib/resolve/trainings-wunsch";
 import { saisonZuwachsDeckelFuer } from "@/lib/resolve/saison-zuwachs-deckel";
 import { scoutAuftragRegelFuer } from "@/lib/resolve/scout-auftrag-regel";
+import { scoutTempoFuer } from "@/lib/resolve/scout-tempo";
 import { kiMindestkaderFuer } from "@/lib/resolve/ki-mindestkader";
+import { kiDraftKleinBudgetFuer } from "@/lib/resolve/ki-draft-klein-budget";
+import { transferMitteFuer } from "@/lib/resolve/transfer-mitte";
+import { verhandlungRegelFuer } from "@/lib/resolve/verhandlung-regel";
+import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
+import { abloeseModellFuer } from "@/lib/resolve/abloese-modell";
+import { transferlisteRegelFuer } from "@/lib/resolve/transferliste-regel";
+import { kaeuferGebotFuer } from "@/lib/resolve/kaeufer-gebot";
 import { kiDraftStoryFuer } from "@/lib/resolve/ki-draft-story";
 
 const t0 = Date.now();
@@ -235,14 +245,23 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("hockeyTorwart", "hockeyTorwart", hockeyTorwartFuer(gs, md)),
     z("gastRueckfall", "gastRueckfall", gastRueckfallFuer(gs, md)),
     z("arenaKern", "arenaKern", arenaKernFuer(gs, md)),
+    z("arenaStart", "arenaStart", arenaStartFuer(gs, md)),
     z("tdmFormat", "tdmFormat", tdmFormatFuer(gs, md)),
     z("staffelFormat", "staffelFormat", staffelFormatFuer(gs, md)),
     z("fechtenPlanke", "fechtenPlanke", fechtenPlankeFuer(gs, md)),
     z("showcaseRegel", "showcaseRegel", showcaseRegelFuer(gs, md)),
     z("kampfLeicht", "kampfLeicht", kampfLeichtFuer(gs, md)),
+    z("kiDraftClaude", "kiDraftClaude", kiDraftClaudeFuer(gs, md)),
+    z("transferMitte", "transferMitte", transferMitteFuer(gs, md)),
+    z("verhandlungRegel", "verhandlungRegel", verhandlungRegelFuer(gs, md)),
+    z("aufstiegPlayoff", "aufstiegPlayoff", aufstiegPlayoffFuer(gs, md)),
+    z("abloeseModell", "abloeseModell", abloeseModellFuer(gs, md)),
+    z("transferlisteRegel", "transferlisteRegel", transferlisteRegelFuer(gs, md)),
+    z("kaeuferGebot", "kaeuferGebot", kaeuferGebotFuer(gs, md)),
     z("startVertrauen", "startVertrauen", startVertrauenFuer(gs, md)),
     z("kiMindestkader", "kiMindestkader", kiMindestkaderFuer(gs, md)),
     z("kiDraftStory", "kiDraftStory", kiDraftStoryFuer(gs, md)),
+    z("kiDraftKleinBudget", "kiDraftKleinBudget", kiDraftKleinBudgetFuer(gs, md)),
     z("spielerBeziehungenRegel", "spielerBeziehungenRegel", spielerBeziehungenRegelFuer(gs, md)),
     z("juryRegel", "juryRegel", juryRegelFuer(gs, md)),
     z("pusteRegel", "pusteRegel", pusteRegelFuer(gs, md)),
@@ -256,6 +275,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("trainingsWunsch", "trainingsWunsch", trainingsWunschFuer(gs, md)),
     z("saisonZuwachsDeckel", "saisonZuwachsDeckel", saisonZuwachsDeckelFuer(gs, md)),
     z("scoutAuftragRegel", "scoutAuftragRegel", scoutAuftragRegelFuer(gs, md)),
+    z("scoutTempo", "scoutTempo", scoutTempoFuer(gs, md)),
     z("budgetHebel", "budgetHebel", budgetHebelFuer(gs, md)),
     z("dreiPunkte", "dreiPunkte", dreiPunkteFuer(gs, md)),
     z("zeitfahrenRundfahrt", "zeitfahrenRundfahrt", zeitfahrenRundfahrtFuer(gs, md)),

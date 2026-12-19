@@ -110,6 +110,32 @@ describe("ki-draft-story: Signale", () => {
   });
 });
 
+describe("ki-draft-story: die acht neuen Teams (40-Teams-Format)", () => {
+  const NEUE = ["L-D", "C-K", "C-D", "L-B", "H-T", "P-I", "W-D", "S-E"];
+
+  it("jedes neue Team hat Typ-Regeln (gern und meiden) und einen Grund", () => {
+    for (const id of NEUE) {
+      const r = TEAM_STORY[id]!;
+      expect(r, id).toBeDefined();
+      expect(r.grund?.length ?? 0, id).toBeGreaterThan(20);
+      expect(r.gernUnter?.length ?? 0, id).toBeGreaterThan(0);
+      expect(r.meidenUnter?.length ?? 0, id).toBeGreaterThan(0);
+      // Ein Typ ist nie zugleich gern und meiden.
+      const gern = new Set((r.gernUnter ?? []).map((x) => x.toLowerCase()));
+      for (const m of r.meidenUnter ?? []) expect(gern.has(m.toLowerCase()), `${id}: ${m}`).toBe(false);
+    }
+  });
+
+  it("Loaded Dice: Trickser steigt, Ritter fällt; Catch of the Day: Späher steigt, Jäger fällt", () => {
+    const ld = baueStoryKontext(gs(10), "L-D");
+    expect(storyDelta(ld, spieler({ subclasses: ["Trickster"] }))).toBeGreaterThan(storyDelta(ld, spieler({ subclasses: ["Knight"] })));
+    expect(storyDelta(ld, spieler({ subclasses: ["Knight"] }))).toBeLessThan(0);
+    const cd = baueStoryKontext(gs(11), "C-D");
+    expect(storyDelta(cd, spieler({ subclasses: ["Scout"] }))).toBeGreaterThan(0);
+    expect(storyDelta(cd, spieler({ subclasses: ["Hunter"] }))).toBeLessThan(0);
+  });
+});
+
 describe("ki-draft-story: Stempel gilt nur im Draft", () => {
   const ENV = "OLY_KI_DRAFT_STORY";
   let alt: string | undefined;

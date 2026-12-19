@@ -35,7 +35,7 @@ describe("Kopf: eine schmale Zeile, kein zweiter Titel", () => {
     expect(markup).not.toMatch(/<h1|bc-hero|crest|wappen|<img/i);
   });
 
-  it("Dachzeile, Reiter und Kennzahlen liegen in EINER Kopfzeile (.tsm-kopf, eigenes Präfix)", () => {
+  it("Dachzeile und Kennzahlen liegen in EINER Kopfzeile (.tsm-kopf), die Reiter als Kachelleiste darunter (18.12.)", () => {
     expect(dateien.kopf).toContain('className="tsm-kopf"');
     expect(dateien.kopf).toContain("tsm-dach");
     expect(dateien.kopf).toContain("tsm-reiter");
@@ -76,10 +76,17 @@ describe("Verträge", () => {
 });
 
 describe("Transfers", () => {
-  it("nur die laufende Saison (Entscheidung 4), Quelle ist die Transferhistorie", () => {
+  it("je Saison eine Kachel (Transferchronik 19.12., löst Entscheidung 4 „nur laufende Saison“ ab), Quelle ist die Transferhistorie", () => {
     expect(dateien.modell).toContain("t.seasonId !== saisonId");
-    expect(dateien.transfers).toContain("transferZeilen");
-    expect(dateien.transfers).toContain("transferBilanz");
+    expect(dateien.transfers).toContain("baueTransferChronik");
+    expect(lies("lib/foundation/transfer-chronik.ts")).toContain("transferZeilen(gameState, teamId, seasonId)");
+  });
+
+  it("Kasse und Betriebsergebnis nur beim eigenen Team, die Kasse ist team.cash", () => {
+    const chronik = lies("lib/foundation/transfer-chronik.ts");
+    expect(chronik).toContain("team.cash");
+    expect(chronik).toContain("kasseEnde: eigen ?");
+    expect(dateien.transfers).toContain("eigenesTeam");
   });
 });
 

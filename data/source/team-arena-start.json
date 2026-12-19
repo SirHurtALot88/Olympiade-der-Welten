@@ -1,0 +1,362 @@
+[
+  {
+    "teamId": "A-A",
+    "steh": 2450,
+    "sitz": 1500,
+    "loge": 50,
+    "fanbasis": 2500,
+    "liga": 2,
+    "hinweis": ""
+  },
+  {
+    "teamId": "B-B",
+    "steh": 3950,
+    "sitz": 3000,
+    "loge": 50,
+    "fanbasis": 6500,
+    "liga": 1,
+    "hinweis": ""
+  },
+  {
+    "teamId": "B-P",
+    "steh": 6400,
+    "sitz": 4500,
+    "loge": 100,
+    "fanbasis": 10000,
+    "liga": 1,
+    "hinweis": "Elite: Fanbasis +15 % (beliebter als die Matrix sagt), dazu Dynastie-Stadion +1.000."
+  },
+  {
+    "teamId": "C-S",
+    "steh": 5900,
+    "sitz": 4000,
+    "loge": 100,
+    "fanbasis": 9000,
+    "liga": 1,
+    "hinweis": "Dynastie-Team: Stadion +1.000 über der Fanbasis."
+  },
+  {
+    "teamId": "C-C",
+    "steh": 3950,
+    "sitz": 2000,
+    "loge": 50,
+    "fanbasis": 5100,
+    "liga": 2,
+    "hinweis": ""
+  },
+  {
+    "teamId": "D-L",
+    "steh": 2450,
+    "sitz": 1500,
+    "loge": 50,
+    "fanbasis": 2500,
+    "liga": 2,
+    "hinweis": ""
+  },
+  {
+    "teamId": "D-P",
+    "steh": 4450,
+    "sitz": 2000,
+    "loge": 50,
+    "fanbasis": 5700,
+    "liga": 2,
+    "hinweis": ""
+  },
+  {
+    "teamId": "G-G",
+    "steh": 5900,
+    "sitz": 4500,
+    "loge": 100,
+    "fanbasis": 8400,
+    "liga": 1,
+    "hinweis": "Traditionsteam, von Chris genannt: Stadion +2.000 über der Fanbasis (Prestige, bei Topstimmung ausverkauft)."
+  },
+  {
+    "teamId": "H-R",
+    "steh": 3950,
+    "sitz": 3000,
+    "loge": 50,
+    "fanbasis": 6800,
+    "liga": 1,
+    "hinweis": ""
+  },
+  {
+    "teamId": "L-K",
+    "steh": 3950,
+    "sitz": 2000,
+    "loge": 50,
+    "fanbasis": 4900,
+    "liga": 2,
+    "hinweis": ""
+  },
+  {
+    "teamId": "L-R",
+    "steh": 4400,
+    "sitz": 3500,
+    "loge": 100,
+    "fanbasis": 4600,
+    "liga": 1,
+    "hinweis": "Dynastie-Team: Stadion +1.000 über der Fanbasis."
+  },
+  {
+    "teamId": "M-M",
+    "steh": 5400,
+    "sitz": 4000,
+    "loge": 100,
+    "fanbasis": 7400,
+    "liga": 1,
+    "hinweis": "Traditionsteam, von Chris genannt: Stadion +2.000 über der Fanbasis (Prestige, bei Topstimmung ausverkauft)."
+  },
+  {
+    "teamId": "M-S",
+    "steh": 4450,
+    "sitz": 2000,
+    "loge": 50,
+    "fanbasis": 5700,
+    "liga": 2,
+    "hinweis": ""
+  },
+  {
+    "teamId": "N-N",
+    "steh": 4400,
+    "sitz": 3500,
+    "loge": 100,
+    "fanbasis": 4000,
+    "liga": 1,
+    "hinweis": "Dynastie-Team: Stadion +1.000 über der Fanbasis."
+  },
+  {
+    "teamId": "N-W",
+    "steh": 4400,
+    "sitz": 3500,
+    "loge": 100,
+    "fanbasis": 7800,
+    "liga": 1,
+    "hinweis": ""
+  },
+  {
+    "teamId": "P-C",
+    "steh": 4450,
+    "sitz": 2000,
+    "loge": 50,
+    "fanbasis": 5500,
+    "liga": 2,
+    "hinweis": ""
+  },
+  {
+    "teamId": "P-S",
+    "steh": 3950,
+    "sitz": 3000,
+    "loge": 50,
+    "fanbasis": 4600,
+    "liga": 1,
+    "hinweis": "Liga-1-Lizenz: Mindestgröße 7.000, aber wenig Fans (Auslastung 60 %)."
+  },
+  {
+    "teamId": "R-C",
+    "steh": 4600,
+    "sitz": 3000,
+    "loge": 400,
+    "fanbasis": 7800,
+    "liga": 1,
+    "hinweis": "Hof mit Zusatzeinnahmen: Logen 5 % der Plätze (Adelslogen), Marketing-Sockel x1,4 (Hof-Lizenzen)."
+  },
+  {
+    "teamId": "R-L",
+    "steh": 3950,
+    "sitz": 3000,
+    "loge": 50,
+    "fanbasis": 4300,
+    "liga": 1,
+    "hinweis": "Liga-1-Lizenz: Mindestgröße 7.000, aber wenig Fans (Auslastung 56 %)."
+  },
+  {
+    "teamId": "R-R",
+    "steh": 4450,
+    "sitz": 2000,
+    "loge": 50,
+    "fanbasis": 5300,
+    "liga": 2,
+    "hinweis": ""
+  },
+  {
+    "teamId": "S-C",
+    "steh": 3950,
+    "sitz": 3000,
+    "loge": 50,
+    "fanbasis": 6800,
+    "liga": 1,
+    "hinweis": ""
+  },
+  {
+    "teamId": "S-S",
+    "steh": 4900,
+    "sitz": 3500,
+    "loge": 100,
+    "fanbasis": 7400,
+    "liga": 1,
+    "hinweis": "Dynastie-Team: Stadion +1.000 über der Fanbasis."
+  },
+  {
+    "teamId": "T-C",
+    "steh": 3950,
+    "sitz": 2000,
+    "loge": 50,
+    "fanbasis": 5100,
+    "liga": 2,
+    "hinweis": ""
+  },
+  {
+    "teamId": "T-G",
+    "steh": 2450,
+    "sitz": 1500,
+    "loge": 50,
+    "fanbasis": 2500,
+    "liga": 2,
+    "hinweis": ""
+  },
+  {
+    "teamId": "T-T",
+    "steh": 4450,
+    "sitz": 2000,
+    "loge": 50,
+    "fanbasis": 4500,
+    "liga": 2,
+    "hinweis": "Dynastie-Team: Stadion +1.000 über der Fanbasis."
+  },
+  {
+    "teamId": "U-A",
+    "steh": 2450,
+    "sitz": 1500,
+    "loge": 50,
+    "fanbasis": 3100,
+    "liga": 2,
+    "hinweis": ""
+  },
+  {
+    "teamId": "V-D",
+    "steh": 2450,
+    "sitz": 1500,
+    "loge": 50,
+    "fanbasis": 3500,
+    "liga": 2,
+    "hinweis": ""
+  },
+  {
+    "teamId": "V-V",
+    "steh": 2450,
+    "sitz": 1500,
+    "loge": 50,
+    "fanbasis": 2500,
+    "liga": 2,
+    "hinweis": ""
+  },
+  {
+    "teamId": "V-W",
+    "steh": 3950,
+    "sitz": 2000,
+    "loge": 50,
+    "fanbasis": 4900,
+    "liga": 2,
+    "hinweis": ""
+  },
+  {
+    "teamId": "W-L",
+    "steh": 2950,
+    "sitz": 1500,
+    "loge": 50,
+    "fanbasis": 3900,
+    "liga": 2,
+    "hinweis": ""
+  },
+  {
+    "teamId": "W-W",
+    "steh": 4400,
+    "sitz": 3500,
+    "loge": 100,
+    "fanbasis": 4300,
+    "liga": 1,
+    "hinweis": "Dynastie-Team: Stadion +1.000 über der Fanbasis."
+  },
+  {
+    "teamId": "Z-H",
+    "steh": 3950,
+    "sitz": 3000,
+    "loge": 50,
+    "fanbasis": 5000,
+    "liga": 1,
+    "hinweis": "Liga-1-Lizenz: Mindestgröße 7.000, aber wenig Fans (Auslastung 65 %)."
+  },
+  {
+    "teamId": "H-T",
+    "steh": 4450,
+    "sitz": 2500,
+    "loge": 50,
+    "fanbasis": 2500,
+    "liga": 2,
+    "hinweis": "Diskrepanz: Investor-Team, Stadion so groß wie das Liga-1-Minimum, aber nur 2500 Fans (Auslastung 32 %). Muss Fans über Erfolg und Stars mit hohem Marketingwert gewinnen."
+  },
+  {
+    "teamId": "L-D",
+    "steh": 4400,
+    "sitz": 3500,
+    "loge": 100,
+    "fanbasis": 7800,
+    "liga": 1,
+    "hinweis": ""
+  },
+  {
+    "teamId": "W-D",
+    "steh": 3950,
+    "sitz": 3000,
+    "loge": 50,
+    "fanbasis": 6500,
+    "liga": 1,
+    "hinweis": ""
+  },
+  {
+    "teamId": "C-D",
+    "steh": 4900,
+    "sitz": 3500,
+    "loge": 100,
+    "fanbasis": 8700,
+    "liga": 1,
+    "hinweis": ""
+  },
+  {
+    "teamId": "S-E",
+    "steh": 2450,
+    "sitz": 1500,
+    "loge": 50,
+    "fanbasis": 3100,
+    "liga": 2,
+    "hinweis": ""
+  },
+  {
+    "teamId": "L-B",
+    "steh": 3450,
+    "sitz": 2000,
+    "loge": 50,
+    "fanbasis": 4700,
+    "liga": 2,
+    "hinweis": ""
+  },
+  {
+    "teamId": "C-K",
+    "steh": 4400,
+    "sitz": 3500,
+    "loge": 100,
+    "fanbasis": 7800,
+    "liga": 1,
+    "hinweis": ""
+  },
+  {
+    "teamId": "P-I",
+    "steh": 4450,
+    "sitz": 2000,
+    "loge": 50,
+    "fanbasis": 5800,
+    "liga": 2,
+    "hinweis": ""
+  }
+]

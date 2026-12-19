@@ -1,0 +1,357 @@
+{
+  "hinweis": "Von Hand gepflegte, verdichtete Versionsübersicht (Chris, 18.12.): je Version höchstens 8 Kernpunkte, größte Wirkung zuerst, ein Satz je Punkt. Die Einzeländerungen liegen als Rohdaten in eintraege/ und CHANGELOG.json.",
+  "versionen": [
+    {
+      "version": "0.9",
+      "ab": "2026-12-17",
+      "bis": "2026-12-18",
+      "titel": "40 Teams und Große Staffel",
+      "punkte": [
+        {
+          "titel": "40 Teams in zwei Ligen",
+          "text": "Neue Spiele starten mit 2 Ligen zu je 20 Teams, acht neue Teams, Draft für alle 40. Laufende Spiele bleiben bei 32.",
+          "gewicht": "grundlegend",
+          "pr": "#2532 · #2533"
+        },
+        {
+          "titel": "Große Staffel mit 20 Läufern",
+          "text": "Eigene Staffel für bis zu 20 Teams mit halben Punkten und einem anderen Gebiet je Spiel. Noch per Schalter, nicht für alle an.",
+          "gewicht": "grundlegend",
+          "pr": "#2501 · #2515 · #2528"
+        },
+        {
+          "titel": "KI-Draft nach Team-Geschichte",
+          "text": "KI-Teams draften nach Herkunft und Eigenschaften, die zu ihrer Geschichte passen. Auch die neuen Teams, kleines Startgeld wird beachtet. Optional fragt die KI Claude.",
+          "gewicht": "grundlegend",
+          "pr": "#2514 · #2526 · #2534 · #2535"
+        },
+        {
+          "titel": "Takeshi und Showcase isometrisch",
+          "text": "Hindernislauf (Mauer, Fegearm, Kanone, Dornenhecke) und Talentshow (Doppelbühne, Sabotage, Schiri) in der Iso-Welt.",
+          "gewicht": "grundlegend",
+          "pr": "#2493 · #2505 · #2522 · #2489 · #2524 · #2527"
+        },
+        {
+          "titel": "Zeitfahren und TDM überarbeitet",
+          "text": "Zeitfahren lädt erst fertig und zeigt Höhen. Im Teamkampf lösen sich die Knäuel auf, Rollen halten Abstand.",
+          "gewicht": "grundlegend",
+          "pr": "#2507 · #2518"
+        },
+        {
+          "titel": "Office mit Kacheln",
+          "text": "Gespräch, Prämien, Bilanz und Kabine als Kacheln mit Schublade, Erklärungen im Hover.",
+          "gewicht": "grundlegend",
+          "pr": "#2529"
+        },
+        {
+          "titel": "KI-Kredite und Start-Vertrauen 5",
+          "text": "KI-Teams fragen dich nach Krediten. In Saison 1 starten alle mit Vorstandsvertrauen 5.",
+          "gewicht": "grundlegend",
+          "pr": "#2481 · #2487"
+        },
+        {
+          "titel": "Neue Wappen, neuer Spielplan",
+          "text": "Neue Wappen für alle 32 Bestandsteams, Spielplan in vier klaren Blöcken.",
+          "gewicht": "grundlegend",
+          "pr": "#2512 · #2467"
+        }
+      ]
+    },
+    {
+      "version": "0.8",
+      "ab": "2026-12-01",
+      "bis": "2026-12-16",
+      "titel": "Iso-Arena und Benchmark-Disziplinen",
+      "punkte": [
+        {
+          "titel": "Zeitfahren Höllenschlund als Vorbild",
+          "text": "Gemalte Iso-Strecke mit echten Bergen, Gebieten (Frost, Wüste, Moor), Streckentypen, Rundfahrt aus drei Etappen und Rangband mit Zeiten.",
+          "gewicht": "grundlegend",
+          "pr": "#2227 · #2235 · #2256 · #2260"
+        },
+        {
+          "titel": "Teamkampf (TDM) neu gebaut",
+          "text": "Gemalte Bühne mit Regie-Kamera, Heilen, Abfangen und Support, Rollen halten Abstand.",
+          "gewicht": "grundlegend",
+          "pr": "#2228 · #2323"
+        },
+        {
+          "titel": "Drei Punkte für große Disziplinen",
+          "text": "Ein Sieg in Disziplinen mit 5 oder 6 Plätzen bringt 3 Punkte, die Bilanz heißt 3P-2P-U-N.",
+          "gewicht": "grundlegend",
+          "pr": "#2213"
+        },
+        {
+          "titel": "Vorstand und Scouting",
+          "text": "Vorstandsgespräch mit Preisen je Typ und Gegenvorschlägen, Scouting-Aufträge mit Gratis-Auftrag, KI als Chefscout.",
+          "gewicht": "grundlegend",
+          "pr": "#2202 · #2210"
+        },
+        {
+          "titel": "Entwicklung mit Korridor",
+          "text": "Spitzenspieler wachsen etwa +15 je Saison, der Liga-Schnitt bleibt zwischen −1 und +1.",
+          "gewicht": "grundlegend",
+          "pr": "#2221 · #2239"
+        },
+        {
+          "titel": "Ausrüstung und Sponsoren",
+          "text": "Ausrüstung wirkt auf die Leistung. Sponsoren mit Sternen, der Liga-Faktor wirkt auf alle Einnahmen.",
+          "gewicht": "grundlegend",
+          "pr": "#1972 · #2111"
+        },
+        {
+          "titel": "Figuren, Kommentatoren, Tutorial",
+          "text": "Alle Kaderfiguren geprüft und repariert, eigene Kommentatoren-Namen, Tutorial mit Erste-Saison-Tour.",
+          "gewicht": "grundlegend",
+          "pr": "#2026 · #2137 · #2172"
+        },
+        {
+          "titel": "Kampfsystem-Grundlage",
+          "text": "Alle 787 Figuren tragen Rüstung und Element als Grundlage für das neue Kampfsystem.",
+          "gewicht": "grundlegend",
+          "pr": "#2295"
+        }
+      ]
+    },
+    {
+      "version": "0.7",
+      "ab": "2026-11-01",
+      "bis": "2026-11-30",
+      "titel": "Neuer Look und neue Wirtschaft",
+      "punkte": [
+        {
+          "titel": "Form, Moral und Formkarten scharf",
+          "text": "Form und Moral wirken auf die Leistung, Formkarten zählen in allen 20 Disziplinen.",
+          "gewicht": "grundlegend",
+          "pr": "#1571 · #1616"
+        },
+        {
+          "titel": "Transfermarkt neu",
+          "text": "Markt, Verhandlungstisch mit Figur und Verkaufsfenster nach dem neuen Mockup.",
+          "gewicht": "grundlegend",
+          "pr": "#1597 · #1801"
+        },
+        {
+          "titel": "Finanzen V2 und Verträge",
+          "text": "Kasse über 20 Spieltage, Vertragswert nach Jahresplan, Laufzeit 1 bis 5 für jeden Spieler.",
+          "gewicht": "grundlegend",
+          "pr": "#1582 · #1748"
+        },
+        {
+          "titel": "Office, Inbox und Vorstand",
+          "text": "Postfach als Inbox, Office mit Vorstandszielen und Gespräch, Budget-Gespräch mit zwei Töpfen.",
+          "gewicht": "grundlegend",
+          "pr": "#1673 · #1695"
+        },
+        {
+          "titel": "Neue Seiten im neuen Stil",
+          "text": "Aufstellung, Team-Seite und Spielerprofil neu gebaut, Broadcast-HUD für alle Disziplinen.",
+          "gewicht": "grundlegend",
+          "pr": "#1564 · #1790 · #1650"
+        },
+        {
+          "titel": "Training mit Zielen",
+          "text": "Ziel-Heatmap, Vorlieben und Fortschritt der Saison.",
+          "gewicht": "grundlegend",
+          "pr": "#1718"
+        },
+        {
+          "titel": "Hockey, Basketball, Bahn abgenommen",
+          "text": "Rezepte und Messwerte der Disziplinen auf die Abnahme-Schranke gebracht.",
+          "gewicht": "grundlegend",
+          "pr": "#1478 · #1488"
+        }
+      ]
+    },
+    {
+      "version": "0.6",
+      "ab": "2026-09-01",
+      "bis": "2026-10-31",
+      "titel": "Alle 20 Disziplinen im Spiel",
+      "punkte": [
+        {
+          "titel": "Disziplinen werden spielbar und fair",
+          "text": "Jede Disziplin bekam Rezept, Kanäle und Messung gegen die Eignung (Gewichtheben, Football, Hockey, I-Spy, Basketball u. a.).",
+          "gewicht": "grundlegend",
+          "pr": "#763 · #978 · #999"
+        },
+        {
+          "titel": "Neue Formate",
+          "text": "Breaking als Gauntlet-Kette, Mini-DM mit 2 bis 6 Spielern, TDM mit Zielwahl nach Archetyp.",
+          "gewicht": "grundlegend",
+          "pr": "#1015 · #1300 · #912"
+        },
+        {
+          "titel": "Sechs Nachtkonzept-Disziplinen live",
+          "text": "Wettessen, Climbing, Spielen, Moosgrab u. a. gehen ins echte Spiel.",
+          "gewicht": "grundlegend",
+          "pr": "#1154"
+        },
+        {
+          "titel": "Broadcast-Optik",
+          "text": "Bahn, Bühne-Auftritt und Duelle bekamen Regie, Kamera und Bildsprache.",
+          "gewicht": "grundlegend",
+          "pr": "#1058 · #1069 · #1100"
+        },
+        {
+          "titel": "Team-Feier",
+          "text": "Siegerfeier als Baukasten, zuerst Gewichtheben und Breaking.",
+          "gewicht": "grundlegend",
+          "pr": "#1089"
+        },
+        {
+          "titel": "Zeitfahren-Bühne und Climbing-Kontakt",
+          "text": "Höhenprofil-Band und Wertungs-Overlay, Herunterziehen und Wehren beim Climbing.",
+          "gewicht": "grundlegend",
+          "pr": "#1179 · #1218"
+        }
+      ]
+    },
+    {
+      "version": "0.5",
+      "ab": "2026-08-16",
+      "bis": "2026-08-31",
+      "titel": "Mehrspieler trägt",
+      "punkte": [
+        {
+          "titel": "Mehrspieler trägt",
+          "text": "Räume überleben einen Neustart und gehen in die nächste Saison, Aufteilung der Teams ist wählbar.",
+          "gewicht": "grundlegend",
+          "pr": null
+        },
+        {
+          "titel": "Apron-Linien und KI-Finanzen",
+          "text": "Linien bei 1,20 und 1,40 des Median-Gehalts, die KI wählt Vertragsformen nach Kasse und rechnet Kredite mit vollem Gehalt.",
+          "gewicht": "grundlegend",
+          "pr": null
+        },
+        {
+          "titel": "Teams und Spieler merken",
+          "text": "Stern am Teamnamen und an Spielern, Merkliste überall.",
+          "gewicht": "grundlegend",
+          "pr": null
+        },
+        {
+          "titel": "Ewige Tabelle und Training-Rückblick",
+          "text": "Entwicklung von Saison zu Saison, Rückblick beim Saisonstart im Training.",
+          "gewicht": "grundlegend",
+          "pr": null
+        },
+        {
+          "titel": "Saisonstand mit Hovers",
+          "text": "Marktwert, Gehälter und Teamname erklären sich im Hover.",
+          "gewicht": "grundlegend",
+          "pr": null
+        }
+      ]
+    },
+    {
+      "version": "0.4",
+      "ab": "2026-08-04",
+      "bis": "2026-08-15",
+      "titel": "Teamfarben, Gebäude, Apron",
+      "punkte": [
+        {
+          "titel": "Teamfarben überall",
+          "text": "Die ganze Oberfläche trägt die Farben des aktiven Teams.",
+          "gewicht": "grundlegend",
+          "pr": null
+        },
+        {
+          "titel": "Gebäude nutzen sich ab",
+          "text": "Gebäude verschleißen, Sponsoren können Gebäude stellen.",
+          "gewicht": "grundlegend",
+          "pr": null
+        },
+        {
+          "titel": "Apron und Kredite",
+          "text": "Zwei Apron-Linien, Karte Apron & Kredite, KI kennt Luxussteuer und nimmt Kredite.",
+          "gewicht": "grundlegend",
+          "pr": null
+        },
+        {
+          "titel": "Verletzungsrisiko neu",
+          "text": "Bis Fatigue 25 kein Risiko, flachere Kurve, Einsatz kostet mehr Fatigue.",
+          "gewicht": "grundlegend",
+          "pr": null
+        },
+        {
+          "titel": "Training als Tabelle, Home mit Handlungszeile",
+          "text": "Eine Zeile je Spieler, Home sagt, was als Nächstes zu tun ist.",
+          "gewicht": "grundlegend",
+          "pr": null
+        },
+        {
+          "titel": "Saisonende läuft durch",
+          "text": "Kein Hängenbleiben in der Schleife mehr, Vorstandsziele sind erreichbar.",
+          "gewicht": "grundlegend",
+          "pr": null
+        }
+      ]
+    },
+    {
+      "version": "0.3",
+      "ab": "2026-08-02",
+      "bis": "2026-08-03",
+      "titel": "Verhandeln und Inbox",
+      "punkte": [
+        {
+          "titel": "Verhandeln mit Charakter",
+          "text": "Söldner und Divas nehmen Lowball übel, manche Spieler unterschreiben unter Forderung.",
+          "gewicht": "grundlegend",
+          "pr": null
+        },
+        {
+          "titel": "Inbox mit drei Räumen",
+          "text": "Jetzt handeln, Im Blick behalten, Berichte.",
+          "gewicht": "grundlegend",
+          "pr": null
+        },
+        {
+          "titel": "Sponsoren neu kalibriert",
+          "text": "Sockel plus Leistung, Verträge über mehrere Saisons, der Apron wird eingeführt.",
+          "gewicht": "grundlegend",
+          "pr": null
+        },
+        {
+          "titel": "Spielerentwicklung wird gerechnet",
+          "text": "Der Saisonende-Schritt rechnet jetzt wirklich.",
+          "gewicht": "grundlegend",
+          "pr": null
+        },
+        {
+          "titel": "Risiko-Balken in der Einsatzliste",
+          "text": "Jede Slot-Karte zeigt das Verletzungsrisiko in Prozent.",
+          "gewicht": "grundlegend",
+          "pr": null
+        }
+      ]
+    },
+    {
+      "version": "0.2",
+      "ab": "2026-07-30",
+      "bis": "2026-08-01",
+      "titel": "Sponsoren und Changelog",
+      "punkte": [
+        {
+          "titel": "Sponsorsystem umgebaut",
+          "text": "Auszahlung nach Leistung statt fester Kurve.",
+          "gewicht": "grundlegend",
+          "pr": null
+        },
+        {
+          "titel": "Changelog-Reiter",
+          "text": "Dieser Reiter zeigt, was sich im Spiel geändert hat.",
+          "gewicht": "grundlegend",
+          "pr": null
+        },
+        {
+          "titel": "Bestenlisten",
+          "text": "Leaders mit ganzer Rangliste, Most Improved mit Auszeichnung.",
+          "gewicht": "grundlegend",
+          "pr": null
+        }
+      ]
+    }
+  ]
+}

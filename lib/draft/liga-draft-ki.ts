@@ -67,7 +67,15 @@ export type LigaDraftKiBewertung = {
   kind: OrganicBuyStepResult["kind"];
   /** Bester Kandidat (die KI nimmt immer Platz 1). */
   bestPlayerId: string | null;
-  top: Array<{ playerId: string; nutzen: number; marketValue: number; salary: number; grund: LigaDraftPickGrund }>;
+  top: Array<{
+    playerId: string;
+    nutzen: number;
+    marketValue: number;
+    salary: number;
+    grund: LigaDraftPickGrund;
+    /** Disziplinwerte so, wie das Team sie SIEHT (KI-Nebel: verrauscht, im Bereich des wahren Wertes; eigene und voll gescoutete exakt). */
+    sicht: Record<string, number>;
+  }>;
   stopNutzen: number | null;
   /** Die Rücklage, mit der das Team plant (Saison 1: halb), und sein Zielkader. */
   ruecklage: number;
@@ -215,6 +223,7 @@ export function bewerteKiPick(input: {
       marketValue: eintrag.player.marketValue,
       salary: eintrag.player.salary,
       grund: pickGrund(eintrag.player, offeneDisziplinen, brackets),
+      sicht: eintrag.player.disciplineRatings,
     })),
     stopNutzen: ergebnis.stopUtility == null ? null : Math.round(ergebnis.stopUtility * 100) / 100,
     ruecklage: frame.ruecklage,

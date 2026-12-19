@@ -1410,7 +1410,7 @@ export default function ArenaHudErlebnis({
           const pb = r.gast ? spieler.find((x) => x.seite === 1 && x.n === r.gast) : undefined;
           const kl = r.status === "offen" ? "offen" : r.status === "live" ? "live" : r.sieger === 0 ? "h" : r.sieger === 1 ? "g" : "";
           const kopf = r.status === "live" ? `Runde ${r.r} · läuft` : r.status === "offen" ? `Runde ${r.r}` : r.sieger == null ? `Runde ${r.r} · remis` : `Runde ${r.r} · ${kurz(r.sieger)}`;
-          const titel = r.status === "offen" ? `Runde ${r.r}: ${r.heim ?? "–"} gegen ${r.gast ?? "–"} · noch nicht gespielt` : `Runde ${r.r}: ${r.heim ?? "–"} gegen ${r.gast ?? "–"} · Gunst ${r.gunst![0]} : ${r.gunst![1]}${r.status === "live" ? " (bisher gezeigt)" : r.sieger == null ? " · gleich" : ` · ${team(r.sieger)?.name ?? ""} gewinnt die Runde`}${r.ensemble[0] || r.ensemble[1] ? ` · Ensemble ${r.ensemble[0]} : ${r.ensemble[1]}` : ""}`;
+          const titel = r.status === "offen" ? `Runde ${r.r}: ${r.heim ?? "–"} gegen ${r.gast ?? "–"} · noch nicht gespielt` : `Runde ${r.r}: ${r.heim ?? "–"} gegen ${r.gast ?? "–"} · Gunst ${r.gunst![0]} : ${r.gunst![1]}${r.status === "live" ? " (bisher gezeigt)" : r.sieger == null ? " · gleich" : ` · ${team(r.sieger)?.name ?? ""} gewinnt die Runde`}${r.ensemble[0] || r.ensemble[1] ? ` · Ensemble ${r.ensemble[0]} : ${r.ensemble[1]}` : ""}${r.ereignisse?.length ? ` · ${r.ereignisse.join(" · ")}` : ""}`;
           return (
             <div key={r.r} className={`pip ${kl}`} title={titel}>
               <small>{kopf}</small>

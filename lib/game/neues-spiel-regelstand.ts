@@ -36,6 +36,7 @@ import { stemplePusteRegel } from "@/lib/resolve/puste-regel";
 import { stempleSchiriRegel } from "@/lib/resolve/schiri-regel";
 import { stemplePersoenlichkeitsRegel } from "@/lib/resolve/persoenlichkeits-regel";
 import { stempleFormkartenStaerke } from "@/lib/resolve/formkarten-staerke";
+import { stempleArenaStart } from "@/lib/resolve/arena-start";
 import { stempleStartVertrauen } from "@/lib/resolve/start-vertrauen";
 import { stempleBahnKontakt } from "@/lib/resolve/bahn-kontakt";
 import { kampfRegelFuer, stempleKampfRegel } from "@/lib/resolve/kampf-regel";
@@ -55,12 +56,21 @@ import { stempleDreiPunkte } from "@/lib/resolve/drei-punkte";
 import { stempleRundfahrtUndAbschnitte } from "@/lib/resolve/strecken-abschnitte";
 import { stempleSaisonZuwachsDeckel } from "@/lib/resolve/saison-zuwachs-deckel";
 import { stempleScoutAuftragRegel } from "@/lib/resolve/scout-auftrag-regel";
+import { stempleScoutTempo } from "@/lib/resolve/scout-tempo";
 import { stempleKiMindestkader } from "@/lib/resolve/ki-mindestkader";
+import { stempleKiDraftKleinBudget } from "@/lib/resolve/ki-draft-klein-budget";
+import { stempleTransferMitte } from "@/lib/resolve/transfer-mitte";
+import { stempleVerhandlungRegel } from "@/lib/resolve/verhandlung-regel";
+import { stempleAbloeseModell } from "@/lib/resolve/abloese-modell";
+import { stempleTransferlisteRegel } from "@/lib/resolve/transferliste-regel";
+import { stempleAufstiegPlayoff } from "@/lib/resolve/aufstieg-playoff";
+import { stempleKaeuferGebot } from "@/lib/resolve/kaeufer-gebot";
 import { stempleKiDraftStory } from "@/lib/resolve/ki-draft-story";
 import { stempleBauzeitRegel } from "@/lib/resolve/bauzeit-regel";
 import { stempleVorstandGespraechRegel } from "@/lib/resolve/vorstand-gespraech-regel";
 import { stempleVorstandVerhandlung } from "@/lib/resolve/vorstand-verhandlung";
 import { stempleKiKreditAnfrage } from "@/lib/resolve/ki-kredit-anfrage";
+import { stempleKiDraftClaude } from "@/lib/resolve/ki-draft-claude";
 import { stempleVorstandBaufreigabe } from "@/lib/resolve/vorstand-baufreigabe";
 import { stempleBudgetHebel } from "@/lib/resolve/budget-hebel";
 import { ppSkalaModus } from "@/lib/resolve/pp-skala";
@@ -74,6 +84,7 @@ import { wertungEinMassFuer, stempleWertungEinMass } from "@/lib/resolve/wertung
 import { stempleWertungsModi } from "@/lib/resolve/wertungs-modus";
 import { toepfeAbSaison1, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
 import { zeitfahrenStreckeFuer, stempleZeitfahrenStrecke } from "@/lib/resolve/zeitfahren-strecke";
+import { ligaGroesseFuer, teamAnzahlFuer } from "@/lib/season/league-split";
 
 export type RegelstandGruppe = {
   /** Kurzer Gruppenname (Spalte links), z. B. "Wertung". */
@@ -113,7 +124,7 @@ function mitLadeStempeln(gameState: GameState): GameState {
                                 stempleBreakingFormat(
                                   stempleBasketballRegel(
                                     stempleBasketballPuste(
-                                      stempleKiKreditAnfrage(stempleVorstandBaufreigabe(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleKampfLeicht(stempleStaffelFormat(stempleTdmFormat(stemplePusteRegel(stempleJuryRegel(stempleSchubDuellRegel(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleRundfahrtUndAbschnitte(stempleSpielerBeziehungen(stemplePersoenlichkeitsRegel(stempleSchiriRegel(stempleFormkartenStaerke(stempleKiDraftStory(stempleKiMindestkader(stempleTrainingsWunsch(stempleShowcaseRegel(stempleStartVertrauen(gameState)))))))))))))))))))))))))))))))))),
+                                      stempleKaeuferGebot(stempleArenaStart(stempleKiDraftClaude(stempleKiKreditAnfrage(stempleVorstandBaufreigabe(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleKampfLeicht(stempleStaffelFormat(stempleTdmFormat(stemplePusteRegel(stempleJuryRegel(stempleSchubDuellRegel(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleRundfahrtUndAbschnitte(stempleSpielerBeziehungen(stemplePersoenlichkeitsRegel(stempleSchiriRegel(stempleFormkartenStaerke(stempleKiDraftKleinBudget(stempleKiDraftStory(stempleKiMindestkader(stempleTrainingsWunsch(stempleShowcaseRegel(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleScoutTempo(stempleAufstiegPlayoff(stempleStartVertrauen(gameState)))))))))))))))))))))))))))))))))))))))))))),
                                     ),
                                   ),
                                 ),
@@ -237,7 +248,7 @@ export function baueRegelstand(gebaut: GameState): Regelstand {
   const spieltage = g.season?.matchdayIds?.length ?? 0;
   gruppen.push({
     titel: "Liga",
-    punkte: [battle ? "Battle Mode, 2 × 16 Klubs" : "Manager Mode, 32 Klubs in einer Tabelle", `${spieltage} Spieltage`],
+    punkte: [battle ? `Battle Mode, 2 × ${ligaGroesseFuer(g)} Klubs` : `Manager Mode, ${teamAnzahlFuer(g)} Klubs in einer Tabelle`, `${spieltage} Spieltage`],
   });
 
   return { modus: battle ? "battle" : "manager", gruppen };

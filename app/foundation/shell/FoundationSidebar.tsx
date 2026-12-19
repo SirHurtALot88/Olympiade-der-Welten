@@ -62,7 +62,7 @@ type FoundationSidebarProps = {
   /** Wappen und Name des aktiven Teams: Kopf der Schiene (18.11., App-Rahmen modern). */
   teamCrest?: ReactNode;
   teamName?: string | null;
-  /** Office: Punkt unten in der Schiene. */
+  /** Office: erster Punkt der Gruppe „Verein“. */
   onOpenOffice?: () => void;
   /**
    * Icon-Schiene: ohne diese Prop bleibt die breite Seitenleiste. Mit ihr ist die Leiste kompakt
@@ -349,6 +349,28 @@ export default function FoundationSidebar({
         <section key={group.id} className="foundation-sidebar-group">
           <span className="foundation-sidebar-group-label">{group.label}</span>
           <div className="foundation-sidebar-items">
+            {/* Office (18.12.): erster Punkt der Gruppe „Verein“, öffnet den Office-Reiter im Home. */}
+            {group.id === "club" && onOpenOffice ? (
+              <button
+                type="button"
+                className="foundation-sidebar-item foundation-rail-office"
+                data-testid="foundation-rail-office"
+                aria-label="Office öffnen"
+                title="Office öffnen"
+                onClick={onOpenOffice}
+              >
+                <span
+                  className="foundation-sidebar-icon foundation-sidebar-icon-svg foundation-rail-icon"
+                  aria-hidden="true"
+                >
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <rect x="3.5" y="7.5" width="17" height="12" rx="2" />
+                    <path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3.5 12.5h17" />
+                  </svg>
+                </span>
+                <span className="foundation-sidebar-item-label">Office</span>
+              </button>
+            ) : null}
             {group.items.map((item) => {
               const targetView = getDefaultFoundationViewTarget(item.id);
               const isActive = isFoundationNavViewActive(activeView, item.id);
@@ -422,26 +444,7 @@ export default function FoundationSidebar({
             style={marke ? { transform: `translateY(${marke.top}px)`, height: marke.height } : undefined}
             aria-hidden="true"
           />
-          <div className="foundation-rail-unten">
-            {onOpenOffice ? (
-              <button
-                type="button"
-                className="foundation-sidebar-item foundation-rail-office"
-                data-testid="foundation-rail-office"
-                aria-label="Office öffnen"
-                title="Office öffnen"
-                onClick={onOpenOffice}
-              >
-                <span className="foundation-sidebar-icon foundation-sidebar-icon-svg foundation-rail-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" focusable="false">
-                    <rect x="3.5" y="7.5" width="17" height="12" rx="2" />
-                    <path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3.5 12.5h17" />
-                  </svg>
-                </span>
-                <span className="foundation-sidebar-item-label">Office</span>
-              </button>
-            ) : null}
-          </div>
+          <div className="foundation-rail-unten" />
         </>
       ) : null}
     </aside>

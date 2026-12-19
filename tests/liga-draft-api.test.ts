@@ -20,7 +20,7 @@ const dienst = vi.hoisted(() => ({
   bucheMenschFertig: vi.fn(),
   bucheMenschUeberspringen: vi.fn(),
   setzeMenschAutoPick: vi.fn(),
-  laufeKiZuege: vi.fn(),
+  laufeKiZuegeMitClaude: vi.fn(),
   laufeKiImHintergrund: vi.fn(),
   starteLigaDraft: vi.fn(),
   brecheLigaDraftAb: vi.fn(),
@@ -136,13 +136,13 @@ describe("/api/draft", () => {
   });
 
   it("eigener Auto-Pick und KI-Schritt brauchen ein eigenes Team", async () => {
-    dienst.laufeKiZuege.mockReturnValue({ eintraege: [], draft: {}, halt: "mensch_am_zug" });
+    dienst.laufeKiZuegeMitClaude.mockResolvedValue({ eintraege: [], draft: {}, halt: "mensch_am_zug" });
     const ohneTeam = await post({ saveId: "s", aktion: "ki_schritt", erwarteteNr: 7 });
     expect(ohneTeam.status).toBe(400);
     const mitTeam = await post({ saveId: "s", teamId: "M-M", aktion: "ki_schritt", maxPicks: 3, erwarteteNr: 2 });
     expect(mitTeam.status).toBe(200);
     expect(mitTeam.json.halt).toBe("mensch_am_zug");
-    expect(dienst.laufeKiZuege).toHaveBeenCalledWith(expect.objectContaining({ maxPicks: 3, erwarteteNr: 2 }));
+    expect(dienst.laufeKiZuegeMitClaude).toHaveBeenCalledWith(expect.objectContaining({ maxPicks: 3, erwarteteNr: 2 }));
   });
 
   it("unbekannte Aktion: 400", async () => {
@@ -182,17 +182,17 @@ describe("/api/draft", () => {
     stand.gameState = spielstand(null);
     expect((await post({ saveId: "s", teamId: "M-M", aktion: "fertig", erwarteteNr: 0 })).json.error).toBe("draft_laeuft_nicht");
     expect((await post({ saveId: "s", aktion: "abbrechen", erwarteteNr: 0 })).json.error).toBe("liga_draft_fehlt");
-    expect(dienst.laufeKiZuege).not.toHaveBeenCalled();
+    expect(dienst.laufeKiZuegeMitClaude).not.toHaveBeenCalled();
     expect(dienst.bucheMenschFertig).not.toHaveBeenCalled();
     expect(dienst.brecheLigaDraftAb).not.toHaveBeenCalled();
   });
 
   it("A3: `maxPicks` wird auf 8 begrenzt (und mindestens 1)", async () => {
-    dienst.laufeKiZuege.mockReturnValue({ eintraege: [], draft: {}, halt: "max_picks" });
+    dienst.laufeKiZuegeMitClaude.mockResolvedValue({ eintraege: [], draft: {}, halt: "max_picks" });
     await post({ saveId: "s", teamId: "M-M", aktion: "ki_schritt", maxPicks: 5000, erwarteteNr: 7 });
-    expect(dienst.laufeKiZuege).toHaveBeenLastCalledWith(expect.objectContaining({ maxPicks: 8 }));
+    expect(dienst.laufeKiZuegeMitClaude).toHaveBeenLastCalledWith(expect.objectContaining({ maxPicks: 8 }));
     await post({ saveId: "s", teamId: "M-M", aktion: "ki_schritt", maxPicks: -3, erwarteteNr: 7 });
-    expect(dienst.laufeKiZuege).toHaveBeenLastCalledWith(expect.objectContaining({ maxPicks: 1 }));
+    expect(dienst.laufeKiZuegeMitClaude).toHaveBeenLastCalledWith(expect.objectContaining({ maxPicks: 1 }));
   });
 
   it("A6: `erwarteteNr` ist Pflicht fuer jede schreibende Aktion ausser `starten`", async () => {

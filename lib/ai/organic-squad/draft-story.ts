@@ -363,6 +363,49 @@ export const TEAM_STORY: Record<string, StoryRegel> = {
     meidenEigen: ["Lazy", "Relaxed"],
     spitzeMin: 55,
   },
+  // --- Die acht neuen Teams (40-Teams-Format, 18.12.): Rassen, Klassen und Eigenschaften kommen schon aus ihrem Strategieprofil
+  // (`team-strategy-profiles.ts`); hier stehen die TYPEN (Unterklassen) aus den Profilen von Chris (Skala +4 und mehr bzw. -4 und
+  // weniger, `/mnt/project-files/creator/team-profile-vorschlag.json`). Nur weiche Signale, nie ein Verbot.
+  "L-D": {
+    grund: "Das Haus gewinnt: Trickser, Glücksritter und Piraten sitzen am Tisch; Ritter, Mönche und Heiler passen nicht.",
+    gernUnter: ["Trickster", "Swashbuckler", "Pirate"],
+    meidenUnter: ["Knight", "Cleric", "Monk", "Angel", "Druid", "Vigilante", "Beast"],
+  },
+  "C-K": {
+    grund: "Könige ohne Krone: Adel, Lords, Götter und Drachen; Diener, Wächter und Heiler ordnen sich nicht unter.",
+    gernUnter: ["Royalty", "Lord", "Prime Evil", "God", "Vampire", "Dragon"],
+    meidenUnter: ["Servant", "Guardian", "Agent", "Ninja", "Cleric", "Healer", "Bot", "Monk"],
+  },
+  "C-D": {
+    grund: "Die entlaufene Speisekarte: Tiere, Späher und Wegläufer; Jäger, Henker und Untote sind die Küche.",
+    gernUnter: ["Beast", "Jungle", "Wayfarer", "Scout", "Rebel"],
+    meidenUnter: ["Hunter", "Executioner", "Assassin", "Drainer", "Prime Evil", "Undead", "Vampire", "Bot"],
+  },
+  "L-B": {
+    grund: "Spätzünder: ruhige Hüter, Heiler und Naturwesen, die Zeit zum Wachsen bekommen; Kämpfer und Zerstörer passen nicht.",
+    gernUnter: ["Druid", "Healer", "Guardian"],
+    meidenUnter: ["Viking", "Pirate", "Warlock", "Assassin", "Executioner", "Drainer", "Maniac", "Destroyer", "Rebel", "Bot"],
+  },
+  "H-T": {
+    grund: "Feindliche Übernahme: kalte Planer, Zerstörer und Spezialeinheiten; Heiler, Ritter und Mönche passen nicht.",
+    gernUnter: ["Destroyer", "Controller", "Drainer", "Wraith", "Spec Ops", "Augmented", "Strategist"],
+    meidenUnter: ["Monk", "Knight", "Healer", "Druid", "Cleric", "Guardian", "Vigilante", "God", "Angel", "Rebel"],
+  },
+  "P-I": {
+    grund: "Platzstürmer: treue Fans, Wächter und Wikinger von der Straße; Adel, Götter und kalte Taktiker sind fremd.",
+    gernUnter: ["Guardian", "Servant", "Rebel", "Viking"],
+    meidenUnter: ["Lord", "Prime Evil", "Bot", "Agent", "Controller", "Royalty", "God", "Drainer", "Isolated"],
+  },
+  "W-D": {
+    grund: "Gut durch: Jäger, Henker und Alchemisten in der Küche; Heiler, Mönche und Tierfreunde sind die Gegenseite.",
+    gernUnter: ["Hunter", "Executioner", "Alchemist", "Controller"],
+    meidenUnter: ["Healer", "Monk", "Undead", "Jungle", "Druid", "Pet Master", "Beast"],
+  },
+  "S-E": {
+    grund: "Nebenwirkungen: Alchemisten, Ingenieure und Verrückte mit Erfindergeist; Ritter, Engel und Mönche passen nicht.",
+    gernUnter: ["Alchemist", "Augmented", "Engineer", "Maniac"],
+    meidenUnter: ["Knight", "Angel", "Cleric", "Monk", "Druid"],
+  },
 };
 
 // ------------------------------------------------------------------------------------------------------------------
