@@ -1010,9 +1010,9 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
           max={a.regeln.maxPicksJeTeam}
           onProfil={k.profil}
         />
-        <KartenfarbenLeiste klassen={k.meinKader.map((s) => s.className)} kandidatKlasse={z && !k.meinKader.some((s) => s.playerId === z.item.playerId) ? z.item.className : null} />
+        <KartenfarbenLeiste klassen={k.meinKader.map((s) => s.className)} kandidatKlasse={z && !k.meinKader.some((s) => s.playerId === z.item.playerId) ? z.item.className : null} lage={k.kartenfarbenLage} />
         <KasseBlock kasse={kasse} hinweis="Reserve für Pflichtplätze eingerechnet" nachLabel="Pick" titelHinweis="Gehaltsbudget: in Saison 1 ohne Vorstandsdeckel (Finanzseite · Budgets). Der Draft prüft Kasse und Pflichtplätze; der Vorstandsrahmen gilt ab Saison 2." />
-        <GehaltsBudgetBlock gehaltPicks={a.teams.find((t) => t.teamId === mein.teamId)?.gehaltSumme ?? 0} topf={mein.gehaltTopf} />
+        <GehaltsBudgetBlock gehaltPicks={a.teams.find((t) => t.teamId === mein.teamId)?.gehaltSumme ?? 0} topf={mein.gehaltTopf} gehaltKandidat={z && !k.meinKader.some((s) => s.playerId === z.item.playerId) ? (z.item.salary ?? 0) : null} />
         <div className="autopick-zeile">
           <span title="An: bist du dran, pickt dein GM für dich.">Auto-Pick</span>
           <button type="button" className={`schalter${mein.autoPick ? " an" : ""}`} onClick={() => void aktionen.autoPick(!mein.autoPick)} title="An: bist du dran, pickt dein GM für dich." data-testid="draft-autopick">

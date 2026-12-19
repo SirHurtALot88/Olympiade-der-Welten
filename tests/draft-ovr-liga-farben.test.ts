@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { rangStufe, teamSpaltenStufe } from "@/app/foundation/draft-modern/draft-liga";
 import { ovrAusEignungen, ovrAusSicht } from "@/app/foundation/draft-modern/draft-ovr";
-import { zaehleKartenfarben } from "@/app/foundation/draft-modern/DraftMeinKopf";
+import { baueKartenfarbenLage, zaehleKartenfarben } from "@/app/foundation/draft-modern/DraftMeinKopf";
 import { baueSichtWert, type SpielerSicht } from "@/lib/market/transfermarkt-sicht";
 
 const sicht = (stufe: number, werte: Record<string, number | null>): SpielerSicht =>
@@ -49,5 +49,23 @@ describe("Stufenfarbe der Liga-Tafel", () => {
 describe("Kartenfarben im Kader", () => {
   it("zählt die Klassen nach Formkartenfarbe", () => {
     expect(zaehleKartenfarben(["Tank", "Warlord", "Rogue", "Mage", "Bard", "Quatsch", null])).toEqual({ red: 2, green: 1, blue: 1, yellow: 1 });
+  });
+});
+
+describe("Kartenfarben-Lage im Draft", () => {
+  it("Liga-Ø je Team und freie gute Spieler je Farbe", () => {
+    const lage = baueKartenfarbenLage({
+      kader: [
+        { teamId: "A", className: "Warlord" },
+        { teamId: "A", className: "Warlord" },
+        { teamId: "B", className: "Warlord" },
+        { teamId: "B", className: "Sprinter" },
+      ],
+      teamIds: ["A", "B"],
+      freieObereStufe: ["Warlord", "Warlord", "Sprinter"],
+    });
+    const gesamt = Object.values(lage.liga).reduce((a, b) => a + b, 0);
+    expect(gesamt).toBeCloseTo(2, 5);
+    expect(Object.values(lage.frei).reduce((a, b) => a + b, 0)).toBe(3);
   });
 });

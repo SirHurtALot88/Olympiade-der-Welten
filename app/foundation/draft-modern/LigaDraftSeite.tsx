@@ -12,8 +12,9 @@
  * Sie erscheint in der Foundation-Shell an der Stelle des Schildes „Liga wird erstellt …“, sobald ein Draft-Zustand
  * existiert (Standard seit der Abnahme 19.11.; `OLY_LIGA_DRAFT_MODUS=block` ist der Rueckweg auf den alten Hintergrund-Draft).
  */
-import { ligaStufenSchwellenFuerMarkt, stufenSchwellenAusPool } from "@/lib/foundation/stufen-farbe";
-import { OVR_SPALTE, ovrAusEignungen } from "./draft-ovr";
+import { ligaStufenSchwellenFuerMarkt, stufenFarbe, stufenSchwellenAusPool } from "@/lib/foundation/stufen-farbe";
+import { OVR_SPALTE, ovrAusEignungen, ovrAusSicht } from "./draft-ovr";
+import { baueKartenfarbenLage } from "./DraftMeinKopf";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { sichereDraftMarke } from "./draft-tor";
 
@@ -217,6 +218,21 @@ export default function LigaDraftSeite({
     [kaderSicht, ansicht?.mein, spielerById],
   );
 
+  // Kartenfarben-Lage (Chris 19.12.): Liga-Ø je Farbe und freie Spieler der Spitzenstufe (blau, beste 10 % nach OVR) (Nebel-treu: Untergrenze der sichtbaren Stufe).
+  const kartenfarbenLage = useMemo(() => {
+    if (!kaderSicht || !ansicht?.mein) return null;
+    const ovrSchwellen = stufenSchwellen[OVR_SPALTE];
+    return baueKartenfarbenLage({
+      kader: kaderSicht.spieler.map((s) => ({ teamId: s.teamId, className: spielerById.get(s.playerId)?.className })),
+      teamIds: gameState.teams.map((t) => t.teamId),
+      freieObereStufe: zeilen
+        .filter((z) => {
+          return stufenFarbe(ovrAusSicht(z.sicht).von, ovrSchwellen) === "blau";
+        })
+        .map((z) => z.item.className),
+    });
+  }, [kaderSicht, ansicht?.mein, stufenSchwellen, spielerById, gameState.teams, zeilen]);
+
   // „Draft beendet“ (21.11.): die Daten der Ergebnis-Ansicht nur bauen, wenn sie gebraucht wird (Vorstandsrechnung ist nicht billig).
   const ergebnis = useMemo(
     () => (ansicht && ansicht.status === "fertig" && ansicht.mein ? baueDraftErgebnis({ gameState, ansicht, disziplinIds: [...officialDisciplineWeightOrder] }) : null),
@@ -254,6 +270,7 @@ export default function LigaDraftSeite({
         teamKuerzel: (id) => ansicht.teams.find((t) => t.teamId === id)?.kuerzel ?? teamsById.get(id)?.shortCode ?? id,
         raenge,
         meinKader,
+        kartenfarbenLage,
         vorbereitung,
         profil: (id) => setProfilId(id),
         spielerName: (id) => zeilenById.get(id)?.item.name ?? ansicht.spieler[id]?.name ?? spielerById.get(id)?.name ?? "—",
