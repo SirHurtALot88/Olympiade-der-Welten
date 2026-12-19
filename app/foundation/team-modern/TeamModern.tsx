@@ -920,7 +920,8 @@ export default function TeamModern(props: TeamModernProps) {
               const l = t ? getTeamLogoModel(t, { variant: "thumb" }) : null;
               return { src: l?.src ?? null, initials: l?.initials ?? "" };
             }}
-            onOpenTeam={(id) => (props.onSelectTeam ? props.onSelectTeam(id) : props.openTeamProfileById(id))}
+            // Fremdes Team = eigene Ansicht (Überblick) ohne Teamwechsel; nur ein Team des Betrachters wird zum gewählten Team.
+            onOpenTeam={(id) => (props.onSelectTeam && ligaZeilen.find((z) => z.teamId === id)?.eigen ? props.onSelectTeam(id) : props.openTeamProfileById(id))}
             ligaName={(l) => (l ? (formatLeagueTierLabel(l) ?? "Tabelle") : "Tabelle")}
           />
         ) : null}
