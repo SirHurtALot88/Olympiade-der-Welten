@@ -209,6 +209,19 @@ export function abloeseFuer(
   rosterEntry: RosterEntry,
   options?: { saveId?: string | null; nachfrage?: number; wechselwunsch?: boolean; ohneStempel?: boolean; abgabedruck?: number },
 ): AbloeseErgebnis | null {
+  return abloeseFuerMitStufe(gameState, player, rosterEntry, options)?.ergebnis ?? null;
+}
+
+/**
+ * Wie `abloeseFuer`, dazu die Marktwert-Stufe des Spielers (1 bis 9, `null` ohne Rangfeld). KB1a (Käufer-Bewertung) braucht die Stufe für den
+ * Gebotsdeckel (Konzept 8c); die Anzeige liest weiter nur `abloeseFuer`.
+ */
+export function abloeseFuerMitStufe(
+  gameState: GameState,
+  player: Player,
+  rosterEntry: RosterEntry,
+  options?: { saveId?: string | null; nachfrage?: number; wechselwunsch?: boolean; ohneStempel?: boolean },
+): { ergebnis: AbloeseErgebnis; stufe: number | null } | null {
   if (!options?.ohneStempel && !abloeseAnzeigeAktiv(gameState)) return null;
   const economy = resolvePlayerEconomyContract({ player, rosterEntry });
   const marktwert = economy.marketValue;
@@ -216,7 +229,7 @@ export function abloeseFuer(
   const rest = restSaisonenMitBruchteil(gameState, rosterEntry);
   if (rest == null) return null;
   const breakdown = buildTransfermarktSaleFactorBreakdown(gameState, player, rosterEntry, { saveId: options?.saveId ?? null });
-  return abloeseKern({
+  const ergebnis = abloeseKern({
     marktwert,
     bracketFaktor: breakdown.saleFactor ?? 1,
     restSaisons: rest,
@@ -225,6 +238,7 @@ export function abloeseFuer(
     wechselwunsch: options?.wechselwunsch,
     abgabedruck: options?.abgabedruck ?? abgabedruckImKader(gameState, player, rosterEntry),
   });
+  return { ergebnis, stufe: breakdown.bracket ?? null };
 }
 
 /**
