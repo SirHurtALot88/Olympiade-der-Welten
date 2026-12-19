@@ -81,7 +81,11 @@ const SPAETERE_EINZELANHEBUNGEN: Record<string, number> = {
 
 describe("Kader-Zielgroesse im Blatt", () => {
   it("liegt bei jedem Team genau einen Platz ueber dem alten Stand — oder beim Maximum", () => {
-    expect(identitaeten).toHaveLength(32);
+    // Seit dem Liga-Format 40 stehen im Blatt auch die acht neuen Teams (ohne Altstand, `vorher == null`);
+    // geprueft wird weiter jedes der 32 Bestandsteams.
+    const bestand = Object.keys(BLATT_VOR_DER_ANHEBUNG);
+    expect(bestand).toHaveLength(32);
+    for (const teamId of bestand) expect(identitaeten.some((i) => i.teamId === teamId), teamId).toBe(true);
     const abweicher: string[] = [];
     for (const identity of identitaeten) {
       const vorher = BLATT_VOR_DER_ANHEBUNG[identity.teamId];

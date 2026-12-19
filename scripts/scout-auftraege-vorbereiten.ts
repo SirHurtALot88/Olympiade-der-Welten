@@ -46,14 +46,16 @@ function mitBuero(gs: GameState, stufe: number): GameState {
 }
 
 // Echt: ein Auftrag, Office wie im Spielstand.
-let echt = lege(roh, { bereich: { art: "achse", achse: "pow", ab: 55 }, staerken: [{ art: "disziplin", disziplinId: "tdm", stufe: "stark" }], filter: { marktwertBis: 35, gehaltBis: 9 } });
-echt = laufe(echt, 7, 12);
+// (Hat das Team schon einen Auftrag von Hand, wie im Live-Stand vom 18.12., bleibt es dabei; es laufen nur ein paar Spieltage weiter.)
+const hatAuftrag = (gs: GameState) => (gs.seasonState.scoutAuftraegeByTeamId?.[teamId]?.auftraege.length ?? 0) > 0;
+let echt = hatAuftrag(roh) ? roh : lege(roh, { bereich: { art: "achse", achse: "pow", ab: 55 }, staerken: [{ art: "disziplin", disziplinId: "tdm", stufe: "stark" }], filter: { marktwertBis: 35, gehaltBis: 9 } });
+echt = laufe(echt, hatAuftrag(roh) ? 10 : 7, 13);
 writeFileSync(path.join(ordner, "echt.json"), JSON.stringify({ gameState: echt, teamId }));
 
 // Büro 3 (nur Bild): drei Aufträge, zwei Plätze belegt plus der Chefscout verdrängt.
 let b3 = mitBuero(roh, 3);
-b3 = lege(b3, { bereich: { art: "achse", achse: "pow", ab: 55 }, staerken: [{ art: "disziplin", disziplinId: "tdm", stufe: "stark" }], filter: { marktwertBis: 35, gehaltBis: 9 } });
+if (!hatAuftrag(b3)) b3 = lege(b3, { bereich: { art: "achse", achse: "pow", ab: 55 }, staerken: [{ art: "disziplin", disziplinId: "tdm", stufe: "stark" }], filter: { marktwertBis: 35, gehaltBis: 9 } });
 b3 = lege(b3, { quelle: "chefscout", bereich: { art: "disziplin", disziplinId: "wettessen", stufe: "stark" }, filter: { marktwertBis: 25, gehaltBis: 7 } });
-b3 = laufe(b3, 7, 13);
+b3 = laufe(b3, hatAuftrag(roh) ? 10 : 7, 13);
 writeFileSync(path.join(ordner, "buero3.json"), JSON.stringify({ gameState: b3, teamId }));
 console.log("fertig", ordner, saveId, teamId);

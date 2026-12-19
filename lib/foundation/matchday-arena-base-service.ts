@@ -21,6 +21,8 @@ import { requireLocalPersistedSave } from "@/lib/persistence/resolve-local-save"
 import type { PersistedSaveGame } from "@/lib/persistence/types";
 import { buildStandingsPreview } from "@/lib/standings/standings-preview-engine";
 import { readStandingsPreviewCache, writeStandingsPreviewCache } from "@/lib/standings/standings-preview-cache";
+import { vergleicheTabellenKennzahlen } from "@/lib/standings/standings-tiebreaker-policy";
+import { tabellenKennzahlenVon } from "@/lib/standings/tabellen-kennzahlen";
 import { ligaVonAusSpielstand, rangJeLiga } from "@/lib/season/liga-raenge";
 
 export type ArenaBriefingStandings = {
@@ -37,15 +39,16 @@ function buildArenaBriefingStandings(save: PersistedSaveGame): ArenaBriefingStan
   const ranked = save.gameState.teams
     .map((team) => {
       const points = standings[team.teamId]?.points;
-      return { teamId: team.teamId, teamName: team.name, points: typeof points === "number" ? points : null };
+      return {
+        teamId: team.teamId,
+        teamName: team.name,
+        points: typeof points === "number" ? points : null,
+        kennzahlen: tabellenKennzahlenVon(save.gameState, team.teamId),
+      };
     })
     .filter((entry) => entry.points != null)
-    .sort((left, right) => {
-      if ((right.points ?? 0) !== (left.points ?? 0)) {
-        return (right.points ?? 0) - (left.points ?? 0);
-      }
-      return left.teamName.localeCompare(right.teamName, "de");
-    });
+    // Punkte, Diff, erzielte Punkte (die eine Kette), dann der Name.
+    .sort((left, right) => vergleicheTabellenKennzahlen(left.kennzahlen, right.kennzahlen) || left.teamName.localeCompare(right.teamName, "de"));
   // Vor dem ersten Spieltag stehen alle bei 0 Punkten — dann ist ein Rang
   // bedeutungslos. Erst ranken, wenn die Liga ueberhaupt Punkte hat.
   const hasLeaguePoints = ranked.some((entry) => (entry.points ?? 0) > 0);

@@ -60,6 +60,10 @@ export type ChangelogEintrag = {
   pr: string | null;
   /** Der eine Satz: was war kaputt, was ist jetzt anders. */
   text: string;
+  /** Optionale Kurzueberschrift (hoechstens etwa 40 Zeichen) fuer die Kachel; fehlt sie, kuerzt der Reiter den Text. */
+  titel?: string | null;
+  /** Optionale Wirkung innerhalb der Gewichtung: 1 = groesste. Ohne Rang steht der Eintrag nach den eingestuften, neueste zuerst. */
+  rang?: number | null;
   /** Woher der Eintrag stammt — nur fuer Nachvollziehbarkeit, die Oberflaeche zeigt es nicht. */
   quelle: "triage" | "gepflegt";
   /**
@@ -171,8 +175,12 @@ export function parseChangelogEintrag(roh: unknown): ChangelogEintrag | null {
   const datum = normalisiereChangelogDatum(typeof wert.datum === "string" ? wert.datum : null);
   const text = typeof wert.text === "string" ? wert.text.trim() : "";
   if (!datum || !text) return null;
+  const titel = typeof wert.titel === "string" && wert.titel.trim() ? wert.titel.trim() : null;
+  const rang = typeof wert.rang === "number" && Number.isFinite(wert.rang) && wert.rang > 0 ? wert.rang : null;
   return {
     datum,
+    ...(titel ? { titel } : {}),
+    ...(rang ? { rang } : {}),
     seite: typeof wert.seite === "string" && wert.seite.trim() ? wert.seite.trim() : null,
     pr: typeof wert.pr === "string" && wert.pr.trim() ? wert.pr.trim() : null,
     text,
@@ -221,6 +229,26 @@ export function dedupliziereChangelog(eintraege: ChangelogEintrag[]): ChangelogE
  */
 export function sortiereChangelog(eintraege: ChangelogEintrag[]): ChangelogEintrag[] {
   return [...eintraege].sort((links, rechts) => rechts.datum.localeCompare(links.datum));
+}
+
+/**
+ * Ordnung INNERHALB einer Gewichtung: erst nach `rang` (1 = groesste Wirkung), dann neueste zuerst.
+ * Eintraege ohne Rang stehen hinter den eingestuften. Stabil, damit die Quellenreihenfolge bleibt.
+ */
+export function sortiereNachWirkung(eintraege: ChangelogEintrag[]): ChangelogEintrag[] {
+  return [...eintraege].sort(
+    (links, rechts) =>
+      (links.rang ?? 1000) - (rechts.rang ?? 1000) || rechts.datum.localeCompare(links.datum),
+  );
+}
+
+/** Kachel-Titel: der gepflegte `titel`, sonst der erste Satz, auf etwa 56 Zeichen an einer Wortgrenze gekuerzt. */
+export function changelogKachelTitel(eintrag: Pick<ChangelogEintrag, "titel" | "text">): string {
+  if (eintrag.titel) return eintrag.titel;
+  const ersterSatz = eintrag.text.split(/(?<=[.!?])\s/)[0] ?? eintrag.text;
+  if (ersterSatz.length <= 56) return ersterSatz.replace(/[.]$/, "");
+  const abgeschnitten = ersterSatz.slice(0, 56);
+  return `${abgeschnitten.slice(0, Math.max(abgeschnitten.lastIndexOf(" "), 30))}…`;
 }
 
 export type ChangelogTagesgruppe = { datum: string; eintraege: ChangelogEintrag[] };

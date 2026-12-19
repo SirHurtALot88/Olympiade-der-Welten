@@ -1,3 +1,4 @@
+import { istMittelFensterOffen } from "@/lib/market/transfer-mitte-fenster";
 import { AI_MARKET_APPLY_CONFIRM_TOKEN } from "@/lib/ai/ai-market-plan-apply-contract";
 import { applyAiMarketPlanLocally } from "@/lib/ai/ai-market-plan-apply-service";
 import { applyAiManagerPlan, type AiManagerAction, type AiManagerActionType } from "@/lib/ai/ai-manager-apply-service";
@@ -91,8 +92,8 @@ function nowIso() {
   return new Date().toISOString();
 }
 
-function buildRunKey(saveId: string, seasonId: string) {
-  return `${saveId}:${seasonId}`;
+function buildRunKey(saveId: string, seasonId: string, fenster?: "mitte") {
+  return fenster ? `${saveId}:${seasonId}@${fenster}` : `${saveId}:${seasonId}`;
 }
 
 // `saveVersion` mitgeben — siehe Begruendung in `app/api/sponsor/choose/route.ts`. Dieser Lauf
@@ -178,7 +179,7 @@ function writeRunRecord(saveId: string, record: AiPreseasonAutomationRunRecord) 
       ...latest.gameState.seasonState,
       aiPreseasonAutomationRuns: {
         ...(latest.gameState.seasonState.aiPreseasonAutomationRuns ?? {}),
-        [record.seasonId]: record,
+        [record.fenster ? `${record.seasonId}@${record.fenster}` : record.seasonId]: record,
       },
     },
   };
@@ -196,6 +197,7 @@ async function executeAiPreseasonBackgroundWork(input: {
   protectedSave: NonNullable<ReturnType<PersistenceService["getSaveById"]>>;
 }): Promise<AiPreseasonAutomationRunRecord> {
   const { saveId, seasonId, baseRecord, aiTeamIds, setupDraftMode, protectedSave } = input;
+  const fenster = baseRecord.fenster;
   const kaufTeamIds = [...aiTeamIds, ...(input.delegierteTeamIds ?? []).filter((id) => !aiTeamIds.includes(id))];
   const persistence = createPersistenceService();
 
@@ -646,7 +648,7 @@ async function executeAiPreseasonBackgroundWork(input: {
      * Zahlungsausgleich sind durch, der Eintrittsstand steht fest.
      */
     let snapshotPatchNotiz: string[] = [];
-    const vorPatch = persistence.getSaveById(saveId);
+    const vorPatch = fenster === "mitte" ? null : persistence.getSaveById(saveId);
     if (vorPatch) {
       const patch = patchCompletedSeasonSnapshotAfterPreseasonBuy(vorPatch.gameState, seasonId);
       if (patch.patched) {
@@ -692,7 +694,7 @@ async function executeAiPreseasonBackgroundWork(input: {
     console.error("AI preseason background failed.", error);
     return failedRecord;
   } finally {
-    inFlightRunKeys.delete(buildRunKey(saveId, seasonId));
+    inFlightRunKeys.delete(buildRunKey(saveId, seasonId, fenster));
   }
 }
 
@@ -723,8 +725,11 @@ export async function fuehreKiPreseasonLaufAus(input: {
   seasonId: string;
   scope: KiPreseasonLaufScope;
   persistence?: PersistenceService;
+  /** `"mitte"`: der Lauf des Fensters zur Saisonmitte (Stempel `transferMitte`), eigener Datensatz `<seasonId>@mitte`. */
+  fenster?: "mitte";
 }): Promise<KiPreseasonLaufAntwort> {
-  const { saveId, seasonId } = input;
+  const { saveId, seasonId, fenster } = input;
+  const datensatzKey = fenster ? `${seasonId}@${fenster}` : seasonId;
   const persistence = input.persistence ?? createPersistenceService();
   const scopeOwnerId = input.scope.activeOwnerId ?? null;
   const writeAuth = { room: input.scope.room ?? null, participant: input.scope.participant ?? null };
@@ -734,10 +739,10 @@ export async function fuehreKiPreseasonLaufAus(input: {
     body,
   });
 
-  const runKey = buildRunKey(saveId, seasonId);
+  const runKey = buildRunKey(saveId, seasonId, fenster);
   if (!claimPreseasonRunKey(runKey)) {
     const latestSave = persistence.getSaveById(saveId);
-    const latestRun = latestSave?.gameState.seasonState.aiPreseasonAutomationRuns?.[seasonId] ?? null;
+    const latestRun = latestSave?.gameState.seasonState.aiPreseasonAutomationRuns?.[datensatzKey] ?? null;
     return antwort({
       ok: true,
       skipped: true,
@@ -767,7 +772,7 @@ export async function fuehreKiPreseasonLaufAus(input: {
       });
     }
 
-    const existingRun = freshSave.gameState.seasonState.aiPreseasonAutomationRuns?.[seasonId] ?? null;
+    const existingRun = freshSave.gameState.seasonState.aiPreseasonAutomationRuns?.[datensatzKey] ?? null;
     if (
       existingRun?.status === "completed" ||
       (existingRun?.status === "running" && !isStaleRunningRun(existingRun))
@@ -801,11 +806,11 @@ export async function fuehreKiPreseasonLaufAus(input: {
     }).writableTeamIds;
     const aiTeamIds = getAiTeamIds(protectedSave.gameState, callerWritableTeamIds);
     // Befund 10: delegierte Menschenteams (Bereich Transfers = KI) nehmen ab Saison 2 am Kauffenster teil.
-    const delegierteTeamIds = shouldRunSetupDraft(protectedSave.gameState, aiTeamIds)
+    const delegierteTeamIds = fenster !== "mitte" && shouldRunSetupDraft(protectedSave.gameState, aiTeamIds)
       ? []
       : ermittleDelegierteTransferTeamIds(protectedSave.gameState);
     const startedAt = nowIso();
-    const setupDraftMode = shouldRunSetupDraft(protectedSave.gameState, aiTeamIds);
+    const setupDraftMode = fenster === "mitte" ? false : shouldRunSetupDraft(protectedSave.gameState, aiTeamIds);
 
     /**
      * CHRIS' REGEL: „wir verkaufen als separaten schritt zum ende der saison und gekauft wird
@@ -828,8 +833,9 @@ export async function fuehreKiPreseasonLaufAus(input: {
       });
     }
     const baseRecord: AiPreseasonAutomationRunRecord = {
-      runId: `ai-preseason-${saveId}-${seasonId}-${Date.now()}`,
+      runId: `ai-preseason-${saveId}-${seasonId}${fenster ? `-${fenster}` : ""}-${Date.now()}`,
       seasonId,
+      ...(fenster ? { fenster } : {}),
       status: aiTeamIds.length + delegierteTeamIds.length === 0 ? "skipped" : "running",
       mode: aiTeamIds.length + delegierteTeamIds.length === 0 ? "none" : setupDraftMode ? "setup_draft" : "season_market",
       startedAt,
@@ -856,7 +862,7 @@ export async function fuehreKiPreseasonLaufAus(input: {
     }
 
     const latestBeforeStart = persistence.getSaveById(saveId);
-    const runningRecord = latestBeforeStart?.gameState.seasonState.aiPreseasonAutomationRuns?.[seasonId] ?? null;
+    const runningRecord = latestBeforeStart?.gameState.seasonState.aiPreseasonAutomationRuns?.[datensatzKey] ?? null;
     if (runningRecord?.status === "running" && !isStaleRunningRun(runningRecord)) {
       return antwort({
         ok: true,
@@ -949,6 +955,51 @@ export function starteKiSaisonstartKaufLaufImHintergrund(input: {
     })
     .catch((error) => {
       console.error(`${input.logPrefix} KI-Saisonstart-Kauflauf ${input.saveId}/${seasonId} fehlgeschlagen:`, error);
+      return null;
+    });
+  return { gestartet: true, grund: "angestossen", promise };
+}
+
+/**
+ * DER AUSLOESER FUER DAS FENSTER ZUR SAISONMITTE (Chris 18.12., Stempel `transferMitte`).
+ *
+ * Gerufen vom Spieltagsabschluss (`matchday-progress-service`), sobald das Fenster nach der Haelfte der Spieltage offen ist: dieselbe
+ * Verkaufs-, Kauf- und Nachrunde wie am Saisonstart (`fuehreKiPreseasonLaufAus`), aber unter eigenem Datensatz `<seasonId>@mitte`, ohne
+ * Setup-Draft und ohne Nachziehen des Vorsaison-Snapshots. Detached und einmal je Saison; ohne offenes Fenster ein No-Op.
+ */
+export function starteKiMittelFensterLaufImHintergrund(input: {
+  saveId: string;
+  logPrefix: string;
+  persistence?: PersistenceService;
+}): { gestartet: boolean; grund: string; promise: Promise<KiPreseasonLaufAntwort | null> | null } {
+  const persistence = input.persistence ?? createPersistenceService();
+  const save = persistence.getSaveById(input.saveId);
+  if (!save) return { gestartet: false, grund: "save_nicht_gefunden", promise: null };
+  const gameState = save.gameState;
+  if (!istMittelFensterOffen(gameState)) return { gestartet: false, grund: "kein_mittel_fenster", promise: null };
+  const seasonId = gameState.season.id;
+  const vorhanden = gameState.seasonState.aiPreseasonAutomationRuns?.[`${seasonId}@mitte`] ?? null;
+  if (vorhanden?.status === "completed" || (vorhanden?.status === "running" && !isStaleRunningRun(vorhanden))) {
+    return { gestartet: false, grund: `lauf_${vorhanden.status}`, promise: null };
+  }
+  if (inFlightRunKeys.has(buildRunKey(input.saveId, seasonId, "mitte"))) {
+    return { gestartet: false, grund: "lauf_im_prozess", promise: null };
+  }
+  const promise = fuehreKiPreseasonLaufAus({
+    saveId: input.saveId,
+    seasonId,
+    scope: { room: null, participant: null, activeOwnerId: null },
+    persistence,
+    fenster: "mitte",
+  })
+    .then((ergebnis) => {
+      console.info(
+        `${input.logPrefix} KI-Mittelfenster-Lauf ${input.saveId}/${seasonId}: ${ergebnis.body.skipped ? `uebersprungen (${ergebnis.body.reason})` : ergebnis.body.run?.status} · Kaeufe ${ergebnis.body.run?.transferBuysApplied ?? 0} · Verkaeufe ${ergebnis.body.run?.transferSellsApplied ?? 0}`,
+      );
+      return ergebnis;
+    })
+    .catch((error) => {
+      console.error(`${input.logPrefix} KI-Mittelfenster-Lauf ${input.saveId}/${seasonId} fehlgeschlagen:`, error);
       return null;
     });
   return { gestartet: true, grund: "angestossen", promise };

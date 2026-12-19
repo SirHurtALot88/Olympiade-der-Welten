@@ -13,6 +13,8 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { grundRohAusEintrag, type GrundRoh } from "@/lib/foundation/battle-arena/arena-spielende-gruende";
 import { siegPunkteFuer } from "@/lib/resolve/drei-punkte";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
+import { vergleicheTabellenKennzahlen } from "@/lib/standings/standings-tiebreaker-policy";
+import { tabellenKennzahlenVon } from "@/lib/standings/tabellen-kennzahlen";
 import type { LegacyMatchdayResolvePreview } from "@/lib/resolve/legacy-matchday-resolve-types";
 
 export type ArenaHudPaarung = {
@@ -151,8 +153,10 @@ export function baueArenaHudKontext(input: {
       punkte: standings[t.teamId]?.points ?? 0,
       rangVorher: standings[t.teamId]?.rank ?? null,
       verhaeltnis: typeof standings[t.teamId]?.verhaeltnis === "number" ? standings[t.teamId]!.verhaeltnis! : null,
+      kennzahlen: tabellenKennzahlenVon(gameState, t.teamId),
     }))
-    .sort((a, b) => b.punkte - a.punkte || (a.rangVorher ?? 99) - (b.rangVorher ?? 99) || a.name.localeCompare(b.name, "de"))
+    // Punkte, Diff, erzielte Punkte (die eine Kette), dann der gebuchte Rang, dann der Name.
+    .sort((a, b) => vergleicheTabellenKennzahlen(a.kennzahlen, b.kennzahlen) || (a.rangVorher ?? 99) - (b.rangVorher ?? 99) || a.name.localeCompare(b.name, "de"))
     .map((z, i) => ({ teamId: z.teamId, name: z.name, kurz: z.kurz, rang: i + 1, punkte: z.punkte, verhaeltnis: z.verhaeltnis }));
   // VIERERGRUPPEN (07.12.): aus den Pod-Zeilen der Vorschau, nur Gruppen der eigenen Liga.
   const podZeilen = (disziplin?.teamResults ?? []).filter((z) => z.miniDmPod && Array.isArray(z.miniDmPod.teamIds));

@@ -58,11 +58,12 @@ import { LigaVergleichTafel } from "@/app/foundation/shared/LigaVergleichTafel";
 import { baueLigaVergleich } from "@/lib/market/liga-vergleich";
 import { FitZelle } from "@/app/foundation/shared/FitMarke";
 import KaderAnsichten from "./KaderAnsichten";
+import SchnaeppchenZelle from "./SchnaeppchenZelle";
 import GeldFreigabeTafel, { type GeldZiel } from "./GeldFreigabeTafel";
 import type { AngleichPlan, KaufPruefung } from "@/lib/market/transfermarkt-geld-freigabe";
 import VergleichDialog from "./VergleichDialog";
 import VerhandlungsTisch from "./VerhandlungsTisch";
-import { useMarktFeed } from "./tm-daten";
+import { postJson, schreibKontext, useMarktFeed } from "./tm-daten";
 import { betragC, begrenze, de, jeSpieltag, rangText } from "./tm-format";
 import type { TransfermarktModernProps } from "./tm-typen";
 import "./transfermarkt-modern.css";
@@ -72,7 +73,7 @@ import { PassendText } from "@/components/foundation/PassendText";
 export type { TransfermarktModernProps } from "./tm-typen";
 
 type Ansicht = "markt" | "verkauf" | "vertraege" | "draft";
-type SortKey = "eignung" | "hebt" | "abloese" | "gehalt" | "potenzial" | "value" | "pow" | "spe" | "men" | "soc" | "fit" | "marketability" | "name";
+type SortKey = "eignung" | "hebt" | "abloese" | "schnaeppchen" | "gehalt" | "potenzial" | "value" | "pow" | "spe" | "men" | "soc" | "fit" | "marketability" | "name";
 type Zeile = { item: TransfermarktFreeAgentItem; sicht: SpielerSicht };
 
 const SEITE = 15;
@@ -80,6 +81,7 @@ const SORT_LABEL: Record<SortKey, string> = {
   eignung: "Eignung",
   hebt: "Rang-Wirkung",
   abloese: "Ablöse",
+  schnaeppchen: "Schnäppchen",
   gehalt: "Gehalt",
   potenzial: "Potenzial",
   value: "Value",
@@ -118,7 +120,9 @@ export const TM_SPALTEN: SpaltenDef[] = [
   { id: "rang", standard: 5.2, min: 4, max: 10 },
   { id: "ak", standard: 11, min: 8, max: 18 },
 ];
-const TM_DEF = Object.fromEntries(TM_SPALTEN.map((d) => [d.id, d]));
+/** Mit Transferliste (TL1) kommt die Spalte „Schnäppchen“ hinter der Ablöse dazu; ohne aktive Regel bleibt die Tabelle wie sie war. */
+const TM_SPALTEN_MIT_LISTE: SpaltenDef[] = TM_SPALTEN.flatMap((d) => (d.id === "abl" ? [d, { id: "sn", standard: 4.8, min: 3.8, max: 9 }] : [d]));
+const TM_DEF = Object.fromEntries(TM_SPALTEN_MIT_LISTE.map((d) => [d.id, d]));
 
 function rangGegenLigaFuer(staerken: Record<string, Record<string, number>>, teamId: string, disziplinId: string): number {
   return rangGegenLiga(staerken, teamId, disziplinId, staerken[teamId]?.[disziplinId] ?? 20);
@@ -165,6 +169,23 @@ function RangAnzeige({ w }: { w: RangWirkung }) {
   );
 }
 
+type KaufVormerkAntwort = {
+  success?: boolean;
+  error?: string;
+  regelAktiv?: boolean;
+  fensterZurMitteOffen?: boolean;
+  mittelFensterLiegtVoraus?: boolean;
+  vormerkungen?: Array<{ playerId: string }>;
+};
+
+const KAUF_VORMERK_GRUND: Record<string, string> = {
+  regel_aus: "Vormerken ist in diesem Spielstand nicht eingeschaltet.",
+  fenster_offen_direkt_kaufen: "Das Fenster ist offen: Du kannst direkt verhandeln.",
+  kein_kauffenster_mehr_in_dieser_saison: "In dieser Saison kommt kein Kauffenster mehr. Gekauft wird wieder zum Saisonstart.",
+  spieler_nicht_frei: "Der Spieler ist nicht mehr frei.",
+  schon_vorgemerkt: "Der Spieler ist schon vorgemerkt.",
+};
+
 export default function TransfermarktModern(props: TransfermarktModernProps) {
   const {
     defaultSaveId,
@@ -179,6 +200,30 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const team = teams.find((t) => t.teamId === teamId) ?? null;
   const darfVerwalten = Boolean(teamId && manageableTeamIds.includes(teamId));
   const controlMode = props.teamControlModesByTeamId?.[teamId] ?? null;
+
+  // KAUF VORMERKEN (Chris 18.12., Stempel transferMitte): Ist kein Kauffenster offen, merkt man einen freien Spieler fuer die Saisonmitte vor.
+  // Kein Sofort-Kauf: bezahlt wird erst im Fenster, zum Preis dieses Zeitpunkts mit den Standard-Konditionen.
+  const [kaufVormerk, setKaufVormerk] = useState<KaufVormerkAntwort | null>(null);
+  const [kaufVormerkFehler, setKaufVormerkFehler] = useState<string | null>(null);
+  async function ladeKaufVormerkung(aktion: "lesen" | "vormerken" | "zuruecknehmen", playerId?: string) {
+    try {
+      const { daten } = await postJson<KaufVormerkAntwort>(
+        "/api/transfermarkt/buy-vormerken",
+        schreibKontext(
+          { saveId: defaultSaveId, teamId, playerId, aktion, source },
+          { teamId, controlMode, roomContext: props.roomContext },
+        ),
+      );
+      setKaufVormerk(daten);
+      setKaufVormerkFehler(aktion !== "lesen" && daten.success === false ? (KAUF_VORMERK_GRUND[daten.error ?? ""] ?? "Vormerken hat nicht geklappt.") : null);
+    } catch {
+      setKaufVormerkFehler("Vormerken hat nicht geklappt.");
+    }
+  }
+  useEffect(() => {
+    if (source !== "sqlite" || !defaultSaveId || defaultSaveId === "loading-save" || !teamId) return;
+    void ladeKaufVormerkung("lesen");
+  }, [defaultSaveId, teamId, source, transferWindow?.canBuy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nebelAus = props.nebelAus === true;
   // Die Seite füllt den Rest des Fensters: Höhe = Fensterhöhe minus Abstand von oben minus Rand (der Rahmen kann
@@ -215,15 +260,15 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const [nurBezahlbar, setNurBezahlbar] = useGemerkterFilter(fk("bezahlbar"), false);
   const [nurHebt, setNurHebt] = useGemerkterFilter(fk("hebt"), false);
   const [nurMerkliste, setNurMerkliste] = useGemerkterFilter(fk("merkliste"), false);
+  // TRANSFERLISTE (TL1): nur Spieler, die ihr Team abgeben will.
+  const [nurGelistet, setNurGelistet] = useGemerkterFilter(fk("gelistet"), false);
   // Team-Fit (Marktregel wie im alten Markt): negativer Fit ist standardmäßig ausgeblendet, Mercenaries bleiben sichtbar.
   const [fitNegativ, setFitNegativ] = useGemerkterFilter(fk("fitNegativ"), false);
   // Fit-Schwelle „Fit > X“ (Chris 21.11.): kombinierbar mit dem Schalter; `FIT_AUS` (-1) = aus.
   const [fitMin, setFitMin] = useGemerkterFilter<number>(fk("fitMin"), FIT_AUS);
   const [filter, setFilter] = useGemerkterFilter<WeitereFilter>(fk("weitere"), LEERE_FILTER);
   const [weitereOffen, setWeitereOffen] = useState(false);
-  const spalten = useSpaltenLayout("transfermarkt", TM_SPALTEN);
   const vorschau = usePortraetVorschau();
-  const griff = (id: string) => <SpaltenGriff layout={spalten} def={TM_DEF[id]} />;
   const [sortierung, setSortierung] = useGemerkterFilter<SortKey>(fk("sortierung"), "eignung");
   // Chris 19.11.: Spaltenköpfe sortieren wieder; ein zweiter Klick auf dieselbe Spalte dreht die Richtung um.
   const [umgekehrt, setUmgekehrt] = useGemerkterFilter(fk("umgekehrt"), false);
@@ -235,7 +280,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     }
     setBlatt(0);
   };
-  const kopfPfeil = (k: SortKey) => (sortierung === k ? ((sortierung === "abloese" || sortierung === "gehalt" || sortierung === "name") !== umgekehrt ? " ▲" : " ▼") : "");
+  const kopfPfeil = (k: SortKey) => (sortierung === k ? ((sortierung === "abloese" || sortierung === "schnaeppchen" || sortierung === "gehalt" || sortierung === "name") !== umgekehrt ? " ▲" : " ▼") : "");
   const [blatt, setBlatt] = useState(0);
   const [fokusId, setFokusId] = useState<string | null>(props.initialPlayerId ?? null);
   const [pins, setPins] = useState<string[]>([]);
@@ -255,6 +300,11 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     neuLaden,
     roomContext: props.roomContext,
   });
+
+  // TRANSFERLISTE (TL1): gibt es gelistete Spieler anderer Teams, kommen Chip und Spalte „Schnäppchen“ dazu (nur bei aktiver Regel liefert der Feed welche).
+  const hatListe = useMemo(() => feed.items.some((i) => i.transferliste != null), [feed.items]);
+  const spalten = useSpaltenLayout("transfermarkt", hatListe ? TM_SPALTEN_MIT_LISTE : TM_SPALTEN);
+  const griff = (id: string) => <SpaltenGriff layout={spalten} def={TM_DEF[id]} />;
 
   // Von außen geöffnete Deals (Hauptaktion im Kopf, Spieler-Drawer, Scouting): Fokus-Spieler + Angebots-Panel.
   useEffect(() => {
@@ -318,6 +368,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
       return w ? w.nachherBest < w.vorher : false;
     });
     if (nurMerkliste) liste = liste.filter((z) => merkliste.has(z.item.playerId));
+    if (nurGelistet) liste = liste.filter((z) => z.item.transferliste != null);
     if (!fitNegativ) liste = liste.filter((z) => istFitSichtbar(z.item, false));
     if (fitMin >= 0) liste = liste.filter((z) => erfuelltFitSchwelle(z.item, fitMin));
     if (zaehleAktiveFilter(filter) > 0) liste = liste.filter((z) => erfuelltFilter(z.item, z.sicht, filter));
@@ -329,6 +380,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
           return w ? w.staerkeNachherMitte - w.staerkeVorher : null;
         }
         case "abloese": return z.item.marketValue;
+        case "schnaeppchen": return z.item.transferliste?.schnaeppchen ?? null;
         case "gehalt": return z.item.salary;
         case "potenzial": return z.item.potentialRange ? (z.item.potentialRange.min + z.item.potentialRange.max) / 2 : null;
         case "value": return z.item.marketValueSalaryRatio;
@@ -340,13 +392,13 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
       }
     };
     // Kosten: günstig ist besser, der erste Klick auf Ablöse/Gehalt sortiert deshalb aufsteigend (Rang 1 = günstigster). Name: A–Z zuerst.
-    const aufsteigend = (sortierung === "abloese" || sortierung === "gehalt" || sortierung === "name") !== umgekehrt;
+    const aufsteigend = (sortierung === "abloese" || sortierung === "schnaeppchen" || sortierung === "gehalt" || sortierung === "name") !== umgekehrt;
     if (sortierung === "name") {
       const alpha = [...liste].sort((x, y) => x.item.name.localeCompare(y.item.name, "de"));
       return umgekehrt ? alpha.reverse() : alpha;
     }
     return sortiereNachSicht(liste, schluessel, aufsteigend ? 1 : -1);
-  }, [zeilen, nurBezahlbar, nurHebt, nurMerkliste, fitNegativ, fitMin, filter, sortierung, umgekehrt, disziplin, cash, geld, wirkungJeZeile, merkliste]);
+  }, [zeilen, nurBezahlbar, nurHebt, nurMerkliste, nurGelistet, fitNegativ, fitMin, filter, sortierung, umgekehrt, disziplin, cash, geld, wirkungJeZeile, merkliste]);
 
   const fitAusgeblendet = useMemo(() => zaehleFitAusgeblendet(feed.items), [feed.items]);
   const aktiveWeitere = zaehleAktiveFilter(filter);
@@ -402,12 +454,15 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const slotsGesamt = Object.values(bedarf).reduce((m, e) => Math.max(m, ...e.auftritte.map((a) => a.nr)), 0);
   const fokusAblöse = fokus?.item.marketValue ?? null;
   const kannKaufen = Boolean(darfVerwalten && (transferWindow?.canBuy ?? true) && source === "sqlite");
+  const kaufVormerkenMoeglich = Boolean(darfVerwalten && source === "sqlite" && !props.ligaDraftLaeuft && !(transferWindow?.canBuy ?? true) && kaufVormerk?.regelAktiv && kaufVormerk.mittelFensterLiegtVoraus);
   const kaufSperre = !darfVerwalten
     ? "Dieses Team ist nur zum Ansehen freigegeben."
     : props.ligaDraftLaeuft
       ? "Der Liga-Draft läuft: gepickt wird auf der Draft-Seite — fester Vertrag über 1 Saison, ohne Verhandlung."
     : !(transferWindow?.canBuy ?? true)
-      ? `Transferfenster: ${transferWindow?.phaseLabel ?? "geschlossen"}. Gekauft wird im Kauffenster.`
+      ? kaufVormerkenMoeglich
+        ? "Kein Fenster offen: Kauf zur Saisonmitte zum dann gültigen Preis vormerkbar."
+        : `Transferfenster: ${transferWindow?.phaseLabel ?? "geschlossen"}. Gekauft wird im Kauffenster.`
       : source !== "sqlite"
         ? "Referenzmodus: kein Kauf möglich."
         : null;
@@ -631,6 +686,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
               <button type="button" className={`fc${nurBezahlbar ? " an" : ""}`} onClick={() => { setNurBezahlbar((v) => !v); setBlatt(0); }}>bezahlbar</button>
               <button type="button" className={`fc${nurHebt ? " an" : ""}`} onClick={() => { setNurHebt((v) => !v); setBlatt(0); }} title="Könnte den Kaderrang heben (obere Grenze der sichtbaren Spanne)">kann meinen Rang heben</button>
               <button type="button" className={`fc${nurMerkliste ? " an" : ""}`} onClick={() => { setNurMerkliste((v) => !v); setBlatt(0); }}>★ Merkliste</button>
+              {hatListe ? (
+                <button type="button" className={`fc${nurGelistet ? " an" : ""}`} aria-pressed={nurGelistet} onClick={() => { setNurGelistet((v) => !v); setBlatt(0); }} title="Nur Spieler, die ihr Team auf die Transferliste gesetzt hat (zu haben). Die Liste ist ein Signal, kein Verkauf." data-testid="tm-filter-gelistet">Transferliste</button>
+              ) : null}
               <button type="button" className={`fc${fitNegativ ? " an" : ""}`} onClick={() => { setFitNegativ((v) => !v); setBlatt(0); }} aria-pressed={fitNegativ} title="Standard: nur Spieler mit passendem Team-Fit (0 oder besser) und Mercenaries. Der Schalter blendet auch die mit negativem Fit ein." data-testid="tm-fit-negativ">
                 Negativer Fit {fitNegativ ? "eingeblendet" : "ausgeblendet"}{!fitNegativ && fitAusgeblendet > 0 ? ` · ${fitAusgeblendet}` : ""}
               </button>
@@ -676,7 +734,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
               ))}
               <span className="sp" />
               <button type="button" className={`fc${spalten.angepasst ? " an" : ""}`} onClick={spalten.zuruecksetzen} title="Spaltenbreiten und Porträtgröße auf Standard" data-testid="tm-spalten-zuruecksetzen">Spalten ↺</button>
-              <button type="button" className="fc" onClick={() => { setSuche(""); setNurBezahlbar(false); setNurHebt(false); setNurMerkliste(false); setFitNegativ(false); setFitMin(FIT_AUS); setFilter(LEERE_FILTER); setSortierung("eignung"); setUmgekehrt(false); setBlatt(0); }}>Filter zurücksetzen</button>
+              <button type="button" className="fc" onClick={() => { setSuche(""); setNurBezahlbar(false); setNurHebt(false); setNurMerkliste(false); setNurGelistet(false); setFitNegativ(false); setFitMin(FIT_AUS); setFilter(LEERE_FILTER); setSortierung("eignung"); setUmgekehrt(false); setBlatt(0); }}>Filter zurücksetzen</button>
             </div>
             {weitereOffen ? <WeitereFilterPanel filter={filter} ohneGeschlecht onChange={(f) => { setFilter(f); setBlatt(0); }} /> : null}
             <div className={`mt sl${spalten.zeilenMin > 0 ? " pg" : ""}`} style={{ ["--zeilen" as string]: SEITE, ["--spalten" as string]: spalten.vorlage, ["--minbreite" as string]: `calc(${spalten.minBreite} * var(--u))`, ["--zmin" as string]: spalten.zeilenMin > 0 ? `calc(${spalten.zeilenMin} * var(--u))` : "0px", ["--pw" as string]: spalten.breiten.por }} data-testid="tm-tabelle">
@@ -689,6 +747,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 <span className={sortierung === "fit" ? "so" : ""} style={{ cursor: "pointer" }} role="button" title="Team-Fit zu deinem Kader · Klick sortiert, nochmal klicken dreht die Richtung" onClick={() => sortiereNach("fit")} data-testid="tm-kopf-fit">Fit{kopfPfeil("fit")}{griff("fit")}</span>
                 <span className={sortierung === "marketability" ? "so" : ""} style={{ cursor: "pointer" }} role="button" title="Marketability für DEIN Team (Fanprofil) · Stufe nach Scouting: 10er ungescoutet, 5er beobachtet, exakt gescoutet · Klick sortiert, nochmal klicken dreht die Richtung" onClick={() => sortiereNach("marketability")} data-testid="tm-kopf-marketability">Mkt{kopfPfeil("marketability")}{griff("mk")}</span>
                 <span className={`re ${sortierung === "abloese" ? "so" : ""}`} style={{ cursor: "pointer" }} role="button" title="Klick sortiert · nochmal klicken dreht die Richtung" onClick={() => sortiereNach("abloese")} data-testid="tm-kopf-abloese">Ablöse{kopfPfeil("abloese")}{griff("abl")}</span>
+                {hatListe ? <span className={`re ${sortierung === "schnaeppchen" ? "so" : ""}`} style={{ cursor: "pointer" }} role="button" title="Richtpreis ÷ Marktwert der gelisteten Spieler: unter 1,00 ist günstiger als der Marktwert · Klick sortiert, günstigstes zuerst" onClick={() => sortiereNach("schnaeppchen")} data-testid="tm-kopf-schnaeppchen">Schnäppchen{kopfPfeil("schnaeppchen")}{griff("sn")}</span> : null}
                 <span className={`re ${sortierung === "gehalt" ? "so" : ""}`} style={{ cursor: "pointer" }} role="button" title="Klick sortiert · nochmal klicken dreht die Richtung" onClick={() => sortiereNach("gehalt")} data-testid="tm-kopf-gehalt">Gehalt/Saison{kopfPfeil("gehalt")}{griff("geh")}</span>
                 <span className={sortierung === "hebt" ? "so" : ""} style={{ cursor: "pointer" }} role="button" title="Klick sortiert · nochmal klicken dreht die Richtung" onClick={() => sortiereNach("hebt")} data-testid="tm-kopf-kaderrang">Kaderrang{kopfPfeil("hebt")}{griff("rang")}</span>
                 <span>{griff("ak")}</span>
@@ -710,7 +769,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     {bild ? <img className="por" src={bild} alt="" loading="lazy" data-testid="tm-portrait" onMouseEnter={(e) => vorschau.zeige(e.currentTarget, vorschauDaten(it, z.sicht, bild))} onMouseLeave={vorschau.verstecke} /> : <span className="por" />}
                     <span className="nm">
                       <b><u className="tmk-pl" role="link" title="Name: wählt aus und öffnet das Profil" onClick={(e) => { e.stopPropagation(); nameKlickAuswahlUndProfil(it.playerId, true, () => waehle(it.playerId, it.name), profilOeffnen); }} data-testid="tm-profil-link">{it.name}</u></b>
-                      <small><KlassenFarbTag className={it.className} mitAchse={false} /> · {it.race} <span className={`tag ${wege.urteil.art === "primaer" ? "g" : wege.urteil.art === "neben" ? "go" : wege.urteil.art === "kein" ? "w" : ""}`} title={wege.urteil.text}>{wege.urteil.titel}</span>{auftragsFunde.has(it.playerId) ? <span className="tag g" title="Fund aus einem Scouting-Auftrag deines Teams" data-testid="tm-auftrag-fund">Fund</span> : null}</small>
+                      <small><KlassenFarbTag className={it.className} mitAchse={false} /> · {it.race} <span className={`tag ${wege.urteil.art === "primaer" ? "g" : wege.urteil.art === "neben" ? "go" : wege.urteil.art === "kein" ? "w" : ""}`} title={wege.urteil.text}>{wege.urteil.titel}</span>{auftragsFunde.has(it.playerId) ? <span className="tag g" title="Fund aus einem Scouting-Auftrag deines Teams" data-testid="tm-auftrag-fund">Fund</span> : null}{it.transferliste ? <span className="tag go" title={it.transferliste.hover} data-testid="tm-gelistet-tag">Liste · {it.transferliste.teamKuerzel}</span> : null}</small>
                     </span>
                     <span className="eg" title={wert ? (wert.exakt ? "Eignung (gescoutet)" : `Eignung als Stufe ${wert.text} (Scouting-Stufe ${z.sicht.stufe}); Scouten schärft das Bild`) : "unbekannt"}>
                       <b className={`t ${stufenKlasseFuerSichtWert(wert, spalteDisziplin(disziplin), props.stufenSchwellen)}${wert && !wert.exakt ? " sf-kante" : ""}`.trim()}>{eignungText(z.sicht, disziplin)}</b>
@@ -727,6 +786,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     <FitZelle item={it} />
                     <span className="re" title={it.marketability ? (it.marketability.exakt ? "Marketability für dein Team (gescoutet)" : `Marketability für dein Team als Stufe ${it.marketability.text} (Scouting-Stufe ${it.marketability.stufe}); Scouten schärft das Bild`) : "Marketing gilt in dieser Saison noch nicht"} data-testid="tm-marketability"><b className="t">{it.marketability ? it.marketability.text : "—"}</b></span>
                     <span className={`re ${teuer ? "zt" : ""}`} title={teuer ? "über deiner Kasse" : ""}><b className="t">{de(it.marketValue ?? 0, 1)}</b></span>
+                    {hatListe ? <SchnaeppchenZelle info={it.transferliste ?? null} /> : null}
                     <span className="re"><b className="t">{de(it.salary ?? 0, 1)}</b><small style={{ display: "block", color: "var(--stumm)", fontSize: "calc(.7 * var(--u))" }}>{de(jeSpieltag(it.salary) ?? 0, 2)}/Spieltag</small></span>
                     <RangAnzeige w={w} />
                     <span className="ak">
@@ -780,6 +840,11 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 nebelAus={nebelAus}
                 kaufSperre={kaufSperre}
                 kannKaufen={kannKaufen}
+                vormerkenMoeglich={kaufVormerkenMoeglich}
+                vorgemerkt={Boolean(kaufVormerk?.vormerkungen?.some((v) => v.playerId === fokus.item.playerId))}
+                vormerkFehler={kaufVormerkFehler}
+                onVormerken={() => void ladeKaufVormerkung("vormerken", fokus.item.playerId)}
+                onVormerkZurueck={() => void ladeKaufVormerkung("zuruecknehmen", fokus.item.playerId)}
                 gemerkt={merkliste.has(fokus.item.playerId)}
                 angeheftet={pins.includes(fokus.item.playerId)}
                 onDisziplin={(d) => { setDisziplin(d); setBlatt(0); }}
@@ -986,6 +1051,11 @@ function FokusSpieler(props: {
   nebelAus: boolean;
   kaufSperre: string | null;
   kannKaufen: boolean;
+  vormerkenMoeglich: boolean;
+  vorgemerkt: boolean;
+  vormerkFehler: string | null;
+  onVormerken: () => void;
+  onVormerkZurueck: () => void;
   gemerkt: boolean;
   angeheftet: boolean;
   onDisziplin: (d: string) => void;
@@ -1031,7 +1101,7 @@ function FokusSpieler(props: {
           <div><small>Forderung</small><strong className="t">{de(it.salary ?? 0, 1)} C</strong><em>je Saison · {de(jeSpieltag(it.salary) ?? 0, 2)} C je Spieltag</em></div>
           <div><small>≈ PP</small><strong className="t">{pp ? pp.text.replace("≈ ", "") : "—"}</strong><em>je Einsatz in {disziplinNamen[disziplin]} · Näherung</em></div>
         </div>
-        {props.kaufSperre ? <div className="hin w">{props.kaufSperre}</div> : props.freigabeSperre ? (
+        {props.kaufSperre ? <div className="hin w" title={props.vormerkenMoeglich ? "Bezahlt wird erst im Fenster zur Saisonmitte, zum Preis und Gehalt von dann, mit Standard-Konditionen. Bis dahin kann ihn die KI holen." : undefined}>{props.kaufSperre}</div> : props.freigabeSperre ? (
           <div className="hin w" data-testid="tm-fokus-sperre">
             <b>Gesperrt:</b> {props.freigabeSperre}
             {props.angleichPlan ? (
@@ -1047,10 +1117,19 @@ function FokusSpieler(props: {
         ) : props.ueberKasse ? <div className="hin w"><b>Über deiner Kasse:</b> es fehlen {betragC((it.marketValue ?? 0) - (props.cash ?? 0))}.</div> : <div className="hin">{props.freigabeAktiv ? "Passt: Ablöse aus dem Transfertopf, Gehalt aus dem Gehaltstopf." : "Passt in die Kasse."}</div>}
         <div className="akt">
           <button type="button" className={`knopf haupt${props.kannKaufen ? "" : " zu"}`} disabled={!props.kannKaufen} onClick={props.onVerhandeln} data-testid="tm-verhandeln-oeffnen">Verhandeln</button>
+          {props.vormerkenMoeglich ? (
+            props.vorgemerkt ? (
+              <button type="button" className="knopf" onClick={props.onVormerkZurueck} title="Nimmt den Spieler wieder von der Liste für die Saisonmitte." data-testid="tm-kauf-vormerken-zurueck">Vormerkung zurücknehmen</button>
+            ) : (
+              <button type="button" className="knopf haupt" onClick={props.onVormerken} title="Gekauft wird erst im Fenster zur Saisonmitte, zum Preis und Gehalt von dann, mit Standard-Konditionen. Bis dahin kann ihn die KI holen." data-testid="tm-kauf-vormerken">Zur Saisonmitte vormerken</button>
+            )
+          ) : null}
           {props.ueberKasse && <button type="button" className="knopf" onClick={props.onErstVerkaufen}>Erst verkaufen</button>}
           <button type="button" className="knopf" onClick={props.onVergleichen}>{props.angeheftet ? "Angeheftet" : "Vergleichen"}</button>
           <button type="button" className="knopf" onClick={props.onMerken}>{props.gemerkt ? "★ Gescoutet" : "★ Scouten"}</button>
         </div>
+        {props.vorgemerkt ? <div className="hin" title="Der Kauf läuft im Fenster zur Saisonmitte, zum Preis von dann. Bis dahin wird nichts bezahlt; holt die KI den Spieler vorher, entfällt die Vormerkung." data-testid="tm-kauf-vormerk-hinweis">Vorgemerkt für die Saisonmitte</div> : null}
+        {props.vormerkFehler ? <div className="hin w">{props.vormerkFehler}</div> : null}
         <WirkungAufKader wirkungen={props.wirkungen} namen={disziplinNamen} />
         <MeinKaderListe
           disziplinName={disziplinNamen[disziplin] ?? disziplin}

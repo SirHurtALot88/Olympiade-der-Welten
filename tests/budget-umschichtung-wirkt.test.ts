@@ -27,6 +27,8 @@ function fixture(opts: { stempel?: "neu" | "alt" | null; saison?: number } = {})
     season: { id: `season-${saison}`, name: `Season ${saison}`, year: 2026, currentMatchday: 1, matchdayIds: ["md-1", "md-2"] },
     seasonState: {
       seasonId: `season-${saison}`,
+      // Das Fixture braucht das niedrige Identitaets-Vertrauen (H-2: 2,4); seit "alle starten mit 5" (#2487) gilt es nur mit dem Rueckweg.
+      startVertrauen: { seasonId: `season-${saison}`, wechsel: [{ ab: null, format: "alt" }] },
       schedule: [],
       standings: {},
       matchdayResults: [],
