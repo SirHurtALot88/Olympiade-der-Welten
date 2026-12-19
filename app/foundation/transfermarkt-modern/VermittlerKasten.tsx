@@ -16,7 +16,16 @@ export type VermittlerAngebotAnzeige = {
   restSaisons: number;
 };
 
-export type VermittlerAuftragAnzeige = { activePlayerId: string; preisMin?: number; preisMax?: number; faktorMin?: number; faktorMax?: number };
+export type VermittlerAuftragAnzeige = {
+  activePlayerId: string;
+  preisMin?: number;
+  preisMax?: number;
+  faktorMin?: number;
+  faktorMax?: number;
+  /** Echte KI-Teams mit Bedarf und Geld, beste zuerst (innerhalb eines Spieltags nach dem Beauftragen geholt). */
+  angebote?: Array<{ teamId: string; teamName: string; preis: number }>;
+  geprueftAm?: string | null;
+};
 
 export const VERMITTLER_GRUND: Record<string, string> = {
   regel_aus: "Den Spielervermittler gibt es in diesem Spielstand nicht.",
@@ -44,12 +53,19 @@ export default function VermittlerKasten(props: {
   const voll = props.anzahl >= props.max;
   const prozent = (f: number) => Math.round(f * 100);
   if (auftrag) {
+    const liste = auftrag.angebote ?? [];
     return (
       <div className="vorst ok" data-testid="tm-vermittler-beauftragt">
-        <b>Vermittler beauftragt</b>
-        <small>
-          Im nächsten Fenster sucht er ein Team, das {props.name} wirklich nimmt{auftrag.preisMin != null && auftrag.preisMax != null ? `, heute ${betragC(auftrag.preisMin)} bis ${betragC(auftrag.preisMax)}` : ""}. Findet sich keins, bleibt er hier.
-        </small>
+        <b>{liste.length > 0 ? `Vermittler: ${liste.length} ${liste.length === 1 ? "Angebot" : "Angebote"} für ${props.name}` : "Vermittler beauftragt"}</b>
+        {liste.length > 0 ? (
+          <small data-testid="tm-vermittler-angebote">
+            {liste.map((a) => `${a.teamName} ${betragC(a.preis)}`).join(" · ")}. Ausgeführt wird im nächsten Fenster, mit dem Team, das dann am meisten zahlt und kauft.
+          </small>
+        ) : (
+          <small data-testid="tm-vermittler-keine-angebote">
+            {auftrag.geprueftAm ? "Zurzeit hat kein Team Bedarf und Geld für ihn. Der Vermittler fragt bei jedem Spieltag neu." : "Der Vermittler fragt die Teams bis zum nächsten Spieltag."} Findet sich bis zum Fenster keins, bleibt er hier.
+          </small>
+        )}
         <div className="akt">
           <button type="button" className="knopf" disabled={!props.darfVerwalten || props.busy} onClick={props.onZurueck} data-testid="tm-vermittler-zurueck">Auftrag zurücknehmen</button>
         </div>

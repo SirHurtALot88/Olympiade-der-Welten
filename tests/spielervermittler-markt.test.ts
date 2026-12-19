@@ -27,7 +27,7 @@ vi.mock("@/lib/market/spielervermittler", () => ({ vermittlerAngebotFuer: () => 
 vi.mock("@/lib/market/transfer-window-policy", () => ({ isTransferSellPhaseOpen: () => true }));
 vi.mock("@/lib/marketing/marketing-kontext", () => ({ istVerletzt: () => false }));
 
-import { fuehreVermittlerAuftraegeAus } from "@/lib/market/spielervermittler-markt";
+import { fuehreVermittlerAuftraegeAus, sucheVermittlerAngebote } from "@/lib/market/spielervermittler-markt";
 
 const speicher: { stand: any } = { stand: null };
 const persistence = {
@@ -99,5 +99,29 @@ describe("Vermittler im Fenster", () => {
     expect(erg[0]!.ergebnis).toBe("kein_kaeufer");
     expect(speicher.stand.rosters).toEqual([{ id: "r1", playerId: "p1", teamId: "T1" }]);
     expect(speicher.stand.teams.find((t: { teamId: string }) => t.teamId === "T1").cash).toBe(5);
+  });
+});
+
+describe("Vermittler: Angebote sofort statt erst im Fenster (Chris 19.12. 23:17)", () => {
+  it("holt die Angebote beim Beauftragen, auch ohne offenes Fenster, beste zuerst, Preis in der Spanne", () => {
+    speicher.stand.matchdayState = { matchdayId: "matchday-4" };
+    kaeufer.set("p1", [{ teamId: "K1", zb: 30 }, { teamId: "K2", zb: 11.2 }]);
+    const neu = sucheVermittlerAngebote(speicher.stand);
+    const v = neu.seasonState.verkaufVormerkungen[0].vermittler;
+    expect(v.angebote).toEqual([{ teamId: "K1", preis: 12 }, { teamId: "K2", preis: 11.2 }]);
+    expect(v.geprueftAm).toBe("matchday-4");
+    expect(speicher.stand.rosters).toEqual([{ id: "r1", playerId: "p1", teamId: "T1" }]); // nichts ausgefuehrt, kein Sofortverkauf
+  });
+
+  it("ohne Kaeufer: leere Liste, aber geprueft", () => {
+    speicher.stand.matchdayState = { matchdayId: "matchday-4" };
+    const v = sucheVermittlerAngebote(speicher.stand).seasonState.verkaufVormerkungen[0].vermittler;
+    expect(v.angebote).toEqual([]);
+    expect(v.geprueftAm).toBe("matchday-4");
+  });
+
+  it("ohne Auftrag dieselbe Referenz", () => {
+    speicher.stand.seasonState.verkaufVormerkungen = [];
+    expect(sucheVermittlerAngebote(speicher.stand)).toBe(speicher.stand);
   });
 });

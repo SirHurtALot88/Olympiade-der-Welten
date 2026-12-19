@@ -8,7 +8,7 @@
  * Spieler beim Verkaeufer, der Auftrag faellt weg und eine Zeile im Verlauf sagt es. Kein Pool, kein Systemkaeufer, nie ein Menschen-Team als Kaeufer.
  * Preis P = so hoch wie der Kaeufer zahlen will, hoechstens das obere Ende der Spanne, mindestens das untere (Spanne auf dem Marktwert DIESES Zeitpunkts).
  */
-import type { GameLogEntry } from "@/lib/data/olyDataTypes";
+import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
 import { vermittlerKaeufer } from "@/lib/ai/kaeufer-gebot";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { executeLocalTransfermarktBuy, executeLocalTransfermarktSell } from "@/lib/market/transfermarkt-local-service";
@@ -131,4 +131,48 @@ export function fuehreVermittlerAuftraegeAus(input: { saveId: string; persistenc
     { status: stand.status },
   );
   return ergebnisse;
+}
+
+/** So viele Angebote zeigt der Vermittler je Auftrag (die besten). */
+export const VERMITTLER_MAX_ANGEBOTE = 3;
+
+/**
+ * ANGEBOTE HOLEN, WANN IMMER (Chris 19.12. 23:17): wer den Vermittler beauftragt, bekommt die Angebote nicht erst im Fenster, sondern innerhalb eines
+ * Spieltags: direkt beim Beauftragen (Route) und danach bei jedem Spieltagsabschluss neu. Rein (schreibt nichts). Jeder Auftrag bekommt
+ * `angebote` (echte KI-Teams mit Bedarf und Geld, beste zuerst, Preis in der Spanne von heute) und `geprueftAm`. Ausgefuehrt wird weiter erst im
+ * Fenster (kein Sofortverkauf, Regel 18.12.); dort wird mit dem dann besten Kaeufer neu geprueft. Ohne Auftrag dieselbe Referenz.
+ */
+export function sucheVermittlerAngebote(gameState: GameState, saveId: string | null = null): GameState {
+  const liste = gameState.seasonState.verkaufVormerkungen ?? [];
+  if (!liste.some((v) => v.vermittler)) return gameState;
+  const gueltig = liste
+    .filter((v) => v.vermittler)
+    .map((v) => ({ v, angebot: vermittlerAngebotFuer(gameState, v.activePlayerId) }))
+    .filter(({ v, angebot }) => Boolean(angebot) && !istVerletzt(gameState, v.playerId, v.teamId));
+  const kaeufer = vermittlerKaeufer(
+    gameState,
+    gueltig.map(({ v, angebot }) => ({ playerId: v.playerId, preisMin: angebot!.preisMin })),
+    saveId,
+  );
+  const stand = gameState.matchdayState.matchdayId ?? null;
+  const neu = liste.map((v) => {
+    const treffer = gueltig.find((g) => g.v === v);
+    if (!v.vermittler || !treffer) return v;
+    const angebote = (kaeufer.get(v.playerId) ?? []).slice(0, VERMITTLER_MAX_ANGEBOTE).map((k) => ({
+      teamId: k.teamId,
+      preis: Math.round(Math.min(treffer.angebot!.preisMax, Math.max(treffer.angebot!.preisMin, k.zb)) * 100) / 100,
+    }));
+    return { ...v, vermittler: { ...v.vermittler, mwFix: treffer.angebot!.mwFix, preisMin: treffer.angebot!.preisMin, preisMax: treffer.angebot!.preisMax, angebote, geprueftAm: stand } };
+  });
+  return { ...gameState, seasonState: { ...gameState.seasonState, verkaufVormerkungen: neu } };
+}
+
+/** Spieltagsabschluss-Hook: Angebote aller Auftraege auffrischen und speichern. Ohne Auftrag ein No-Op ohne Schreiben. */
+export function fuehreVermittlerSucheAus(input: { saveId: string; persistence: PersistenceService }): boolean {
+  const save = input.persistence.getSaveById(input.saveId);
+  if (!save) return false;
+  const nachher = sucheVermittlerAngebote(save.gameState, input.saveId);
+  if (nachher === save.gameState) return false;
+  input.persistence.saveSingleplayerState(input.saveId, nachher, { status: save.status });
+  return true;
 }

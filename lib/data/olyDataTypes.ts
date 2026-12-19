@@ -4935,7 +4935,18 @@ export type SeasonState = {
      * ein ECHTES KI-Team, das den Spieler nimmt (Bedarf und Geld). Kein garantierter Verkauf: findet sich keins, bleibt der Spieler.
      * Die Felder sind die Spanne zum Zeitpunkt des Beauftragens (Anzeige); gerechnet wird im Fenster mit dem dann gueltigen Marktwert.
      */
-    vermittler?: { mwFix: number; faktorMin: number; faktorMax: number; preisMin: number; preisMax: number; quelle: "mensch" | "ki" } | null;
+    vermittler?: {
+      mwFix: number;
+      faktorMin: number;
+      faktorMax: number;
+      preisMin: number;
+      preisMax: number;
+      quelle: "mensch" | "ki";
+      /** Angebote, die der Vermittler SCHON VOR dem Fenster geholt hat (innerhalb eines Spieltags nach dem Beauftragen, danach je Spieltagsabschluss neu); echte KI-Teams mit Bedarf und Geld, beste zuerst. */
+      angebote?: Array<{ teamId: string; preis: number }>;
+      /** Spieltag der letzten Suche (Anzeige „geprueft am“). */
+      geprueftAm?: string | null;
+    } | null;
   }>;
   /**
    * TRANSFERLISTE (19.12., lib/market/transferliste.ts, Stempel `transferlisteRegel`, Konzept 8b): Spieler, die ein Team abgeben will. NUR ein
