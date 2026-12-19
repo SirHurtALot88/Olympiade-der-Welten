@@ -101,6 +101,12 @@ export type SeasonV2StandingsRow = {
    * erscheint dann in der Daten-Tabelle gar nicht erst.
    */
   verhaeltnis?: number | null;
+  /**
+   * SEITENSTAND DER SAISON (19.12.): Summe der eigenen und der gegnerischen Ergebnisse aller gebuchten Disziplinen
+   * („11:10“), `erzielt - kassiert = verhaeltnis`. `null`, wenn ein Spieltag ohne gespeicherte Seitenstaende dabei ist.
+   */
+  erzielt?: number | null;
+  kassiert?: number | null;
   pps: number | null;
   pow: number | null;
   spe: number | null;

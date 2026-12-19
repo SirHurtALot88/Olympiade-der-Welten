@@ -1,3 +1,4 @@
+import { scoutCaPoZahlen } from "@/lib/scouting/scout-ca-po-zahlen";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import {
   buildPlayerAxisStarProfile,
@@ -107,8 +108,11 @@ export function buildScoutingWatchTargetStarFields(input: {
   player: Player;
   saveId: string;
   scoutingLevel: number;
+  /** Intel des Teams in % (0 bis 100); fehlt sie, gilt „Stufe mal 20“. Bestimmt die Breite der PO-Spanne (wie auf der Aufträge-Seite). */
+  wissenProzent?: number | null;
 }) {
   const snapshot = buildPlayerStarScoutingSnapshot(input);
+  const zahlen = scoutCaPoZahlen({ gameState: input.gameState, player: input.player, scoutingLevel: input.scoutingLevel, wissenProzent: input.wissenProzent });
   const record =
     input.gameState.playerPotential?.find((entry) => entry.playerId === input.player.id) ?? null;
   const potentialRecord = buildPlayerPotentialRecord({
@@ -123,8 +127,9 @@ export function buildScoutingWatchTargetStarFields(input: {
     caSpe: snapshot.currentStars.spe,
     caMen: snapshot.currentStars.men,
     caSoc: snapshot.currentStars.soc,
-    caDisplay: snapshot.revealedCurrentStars.displayLabel,
-    poDisplay: snapshot.revealedPotentialStars.displayLabel,
+    // ZAHLEN STATT STERNE (Chris, 19.12.): CA und PO als Zahl bzw. Spanne, gestuft nach dem Scouting-Stand (`scout-ca-po-zahlen.ts`).
+    caDisplay: zahlen.caText ?? snapshot.revealedCurrentStars.displayLabel,
+    poDisplay: zahlen.poText ?? snapshot.revealedPotentialStars.displayLabel,
     poMin: snapshot.revealedPotentialStars.overallMin,
     poMax: snapshot.revealedPotentialStars.overallMax,
     poPow: snapshot.potentialCeiling.pow,

@@ -1,4 +1,5 @@
 "use client";
+import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import { pronomen } from "@/lib/text/pronomen";
 import { fordereOfficeReiterAn } from "@/lib/foundation/office-reiter-anfrage";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
@@ -359,7 +360,7 @@ import type { FoundationStateContextValue } from "@/lib/foundation/foundation-st
 import { resolveDisciplinePointsLedgerView } from "@/lib/foundation/discipline-points-source";
 import { buildSeasonStandingsTopPlayersByTeam } from "@/lib/foundation/season-standings-top-players";
 import { buildSeasonFormCardBonusByTeamId } from "@/lib/foundation/season-form-card-bonus";
-import { summiereSaisonVerhaeltnisProBereich } from "@/lib/standings/standings-verhaeltnis";
+import { summiereSaisonSeitenstand, summiereSaisonVerhaeltnisProBereich } from "@/lib/standings/standings-verhaeltnis";
 import { summiereSaisonBilanz } from "@/lib/standings/standings-bilanz";
 import { baueMatchwinnerListe } from "@/lib/season/saisonstand-matchwinner";
 import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-discipline-rank-engine";
@@ -912,20 +913,9 @@ function normalizeMarketTier(value: string | null | undefined): TransfermarktTie
     : null;
 }
 
-function getTeamLogoModel(team: Pick<Team, "teamId" | "name" | "logoPath">) {
-  const src =
-    [team.logoPath].find((value) => typeof value === "string" && value.length > 0 && !value.startsWith("/Users/")) ??
-    (team.logoPath?.startsWith("/Users/") ? `/api/media/team-logo/${encodeURIComponent(team.teamId)}` : null);
-
-  const initials = team.name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("") || "?";
-
-  return { src, initials };
-}
+// Hier stand eine zweite Kopie von `getTeamLogoModel`, die nur `team.logoPath` kannte und den statischen Index
+// (`public/team-logos/`) ignorierte: die 8 neuen Teams (logoPath null) hatten deshalb auf Home, Saisonstand und
+// Preisgeld nur Kürzel statt Wappen (Chris, 19.12.). Es gibt genau eine Logo-Rechenstelle: `lib/data/mediaAssets.ts`.
 
 const SEASON_TOP_PLAYER_TEAM_TAG_COLORS: Record<string, { bg: string; border: string; text: string; glow: string }> = {
   "A-A": { bg: "rgba(125, 44, 48, 0.74)", border: "rgba(236, 92, 89, 0.82)", text: "#ffe0dc", glow: "rgba(236, 92, 89, 0.28)" },
@@ -11303,10 +11293,16 @@ export function useFoundationShellRouterBodyScope({
     [gameState, effectiveActiveOwnerId, isViewingArchivedSeason, sortedSeasonStandRows],
   );
 
+  // Die Summe der Disziplin-Ergebnisse je Team („11:10“), aus denselben gebuchten Zeilen wie die Diff (Fehlerklasse 7).
+  const seasonV2Seitenstand = useMemo(
+    () => (isViewingArchivedSeason ? null : summiereSaisonSeitenstand(gameState, seasonOverviewSeasonId)),
+    [gameState, isViewingArchivedSeason, seasonOverviewSeasonId],
+  );
   const seasonV2StandingsRows = useMemo(
     () =>
       sortedSeasonStandRows.map((row) => {
         const logo = getTeamLogoModel(row.team);
+        const seitenstand = seasonV2Seitenstand?.get(row.teamId) ?? null;
         const generalManager = getTeamGeneralManager(gameState, row.teamId);
         return {
           teamId: row.teamId,
@@ -11323,6 +11319,8 @@ export function useFoundationShellRouterBodyScope({
           // Task #159: Punkteverhältnis-Spalte — `null` außerhalb von Battle-Saves (dann ist die
           // Spalte in der Daten-Tabelle gar nicht erst zu sehen, s. SeasonStandingsNewLook.tsx).
           verhaeltnis: row.verhaeltnis ?? null,
+          erzielt: seitenstand?.vollstaendig ? seitenstand.fuer : null,
+          kassiert: seitenstand?.vollstaendig ? seitenstand.gegen : null,
           pps: row.ppsTotal ?? null,
           pow: row.ppsPow ?? null,
           spe: row.ppsSpe ?? null,
@@ -11421,7 +11419,7 @@ export function useFoundationShellRouterBodyScope({
           isFrankyTeam: isFrankyOwnedTeamSettings(getTeamControlSettings(gameState, row.teamId)),
         };
       }),
-    [resolveMatchdayRankDelta, gameState, isViewingArchivedSeason, selectedTeam?.teamId, sortedSeasonStandRows, seasonV2FinanzVergleich],
+    [resolveMatchdayRankDelta, gameState, isViewingArchivedSeason, selectedTeam?.teamId, sortedSeasonStandRows, seasonV2FinanzVergleich, seasonV2Seitenstand],
   );
   /**
    * Task #159 Punkt 2 ("Spieltage"-Modus) — NUR bei Battle-Saves mit echtem Fixture-Plan

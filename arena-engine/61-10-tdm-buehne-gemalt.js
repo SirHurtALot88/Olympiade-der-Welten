@@ -102,6 +102,19 @@
       r2.send();
     }catch(e){}
   }
+  // LADER (18.12., TDM Runde 2): "bereit" fuer den Anpfiff (spielLaeuft, 80-02): alle Buehnenbilder und Hindernisse da und der Boden-Atlas gebacken.
+  // null, wo nichts zu warten ist (andere Disziplin, Buehne nicht gemalt); sonst {bereit, gesamt, fertig}. Reine Anzeige und Wanduhr.
+  function tdmLadeStand(){
+    try{
+      if(disc!=="tdm"||!PIXEL_FIGUR_AKTIV||engineBildProbe!==2||!tdmBGemaltAktiv({disc:"tdm"}))return null;   // nur im Browser mit ladbaren Bildern (Node-Motor und Datei-Protokoll: nie warten)
+      tdmBBilderStart(); tdmHBilderStart();
+      const hn=Object.keys(tdmHSt.map), hf=hn.filter(n=>{ const im=tdmHSt.map[n]; return im&&im.complete; }).length;
+      const bildFertig=tdmBSt.fertig>=tdmBSt.gesamt;
+      const atlas=bildFertig?(tdmBAtlas()||tdmBSt.atlFehler[tdmBThemaId()]):null;
+      const gesamt=tdmBSt.gesamt+hn.length+1, fertig=Math.min(tdmBSt.fertig,tdmBSt.gesamt)+hf+(atlas?1:0);
+      return {bereit:bildFertig&&hf>=hn.length&&!!atlas, gesamt, fertig};
+    }catch(e){ return null; }
+  }
   const tdmBBild=(n)=>{
     const im=tdmBSt.map[n]; if(!(im&&im.complete&&im.naturalWidth>0))return null;
     const tn=tdmBThema().tint[n]; if(!tn)return im;

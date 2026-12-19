@@ -3,6 +3,7 @@
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { useMemo, useState, type CSSProperties } from "react";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import {
@@ -59,13 +60,12 @@ const kurz = (id: string, name: string) => KURZ[id] ?? name.slice(0, 3).toUpperC
 
 function Por({ portrait, name }: { portrait: Portrait; name: string }) {
   const src = portrait?.thumbSrc ?? portrait?.previewSrc ?? portrait?.src ?? null;
+  const buchstabe = <b>{name.slice(0, 1)}</b>;
+  // Chris 19.12.: Bank-Zellen zeigten nur den Buchstaben. Zentraler Bild-Baustein mit Ersatz statt rohem <img>; nicht lazy: es sind
+  // nur wenige verschiedene Porträts, aber über hundert Zellen, und ein verspätet geladenes Bild bleibt sonst leer.
   return (
     <span className="tsm-por" aria-hidden="true">
-      {src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" loading="lazy" onError={(e) => ((e.currentTarget as HTMLImageElement).style.visibility = "hidden")} />
-      ) : null}
-      <b>{name.slice(0, 1)}</b>
+      {src ? <OptimizedMediaImage src={src} alt="" className="" loading="eager" fallback={buchstabe} /> : buchstabe}
     </span>
   );
 }

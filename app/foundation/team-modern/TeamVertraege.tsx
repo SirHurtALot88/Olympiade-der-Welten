@@ -9,6 +9,7 @@
  * Rechte und Phase kommen als fertige Knopf-Stati von der Team-Seite (`verlaengernStatus`, `verkaufenStatus`); hier wird nichts
  * selbst entschieden. Rechte fuer fremde Teams fehlen, die Knoepfe sind dort grau mit Hinweis.
  */
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useMemo, type CSSProperties } from "react";
 
@@ -194,10 +195,7 @@ export default function TeamVertraege({
                     <td className="l">
                       <span className="tsv-sp">
                         <span className="tsv-pt">
-                          {z.portrait.src ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={z.portrait.src} alt="" loading="lazy" onError={(e) => ((e.currentTarget as HTMLImageElement).style.visibility = "hidden")} />
-                          ) : null}
+                          {z.portrait.src ? <OptimizedMediaImage src={z.portrait.src} alt="" className="" loading="eager" fallback={<></>} /> : null}
                           <i>{z.portrait.initials}</i>
                         </span>
                         <span className="tsv-nm">
