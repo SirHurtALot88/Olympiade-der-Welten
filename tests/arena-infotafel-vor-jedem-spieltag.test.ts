@@ -5,8 +5,9 @@
  * (auch bei vollzähliger Liga). Am 18.12. hat Chris sie als überflüssig bezeichnet („der Screen ist überflüssig“): ist die ganze
  * Liga bereit, geht es nach der Abgabe direkt in die Arena, wo sofort die Duell-Aufstellung steht und die Arena dahinter lädt.
  *
- * Die Tafel bleibt (a) solange Teams noch nicht bereit sind (Warten auf die Liga, Taktik öffnen) und (b) vor dem Spieltag,
- * der die Kaufphase schließt (Ansage vor einer unumkehrbaren Handlung, s. kaufphasen-warnung.ts).
+ * Die Tafel bleibt nur, solange Teams noch nicht bereit sind (Warten auf die Liga, Taktik öffnen). Die Ansage vor dem Spieltag,
+ * der die Kaufphase schließt (s. kaufphasen-warnung.ts), steht seit 19.12. als Marke in der Duell-Aufstellung: die Tafel
+ * dafür war der Zwischenschirm „Liga vollzählig bereit“, der den Weg in die Arena um einen Klick verlängerte.
  *
  * Der Test prüft die REGEL, nicht das Markup.
  */
@@ -27,7 +28,6 @@ function zeigeInfotafel(input: {
   spieltagGebucht: boolean;
   disziplinenGelaufen: number;
   ligaNichtBereit: boolean;
-  kaufphaseSchliesst: boolean;
 }): boolean {
   return (
     input.mode === "real" &&
@@ -35,7 +35,7 @@ function zeigeInfotafel(input: {
     !input.weggeklickt &&
     !input.spieltagGebucht &&
     input.disziplinenGelaufen === 0 &&
-    (input.ligaNichtBereit || input.kaufphaseSchliesst)
+    input.ligaNichtBereit
   );
 }
 
@@ -46,7 +46,6 @@ const BASIS = {
   spieltagGebucht: false,
   disziplinenGelaufen: 0,
   ligaNichtBereit: true,
-  kaufphaseSchliesst: false,
 };
 
 describe("Tafel „Vor dem Anpfiff“", () => {
@@ -58,8 +57,8 @@ describe("Tafel „Vor dem Anpfiff“", () => {
     expect(zeigeInfotafel(BASIS)).toBe(true);
   });
 
-  it("bleibt vor dem Spieltag, der die Kaufphase schließt, auch bei bereiter Liga", () => {
-    expect(zeigeInfotafel({ ...BASIS, ligaNichtBereit: false, kaufphaseSchliesst: true })).toBe(true);
+  it("entfällt auch vor dem Spieltag, der die Kaufphase schließt: die Ansage steht in der Aufstellung (Chris 19.12.)", () => {
+    expect(zeigeInfotafel({ ...BASIS, ligaNichtBereit: false })).toBe(false);
   });
 
   it("verschwindet, sobald der Spieltag gebucht ist", () => {
@@ -84,10 +83,24 @@ describe("Quelltext-Wächter: der Produktivcode folgt derselben Regel", () => {
   const arena = readFileSync(join(process.cwd(), "app/foundation/discipline-stage/DisciplineStageArena.tsx"), "utf8");
   const host = readFileSync(join(process.cwd(), "app/foundation/battle-arena/FoundationBattleArenaHost.tsx"), "utf8");
 
-  it("showPreMatchday verlangt eine blockierte Liga oder die Kaufphasen-Ansage", () => {
+  it("showPreMatchday verlangt eine blockierte Liga; die Kaufphasen-Ansage steht in der Aufstellung", () => {
     const block = arena.slice(arena.indexOf("const showPreMatchday ="), arena.indexOf("const showPreMatchday =") + 400);
     expect(block).toContain("preMatchdayNoetig");
-    expect(arena).toContain("const preMatchdayNoetig = arenaStartBlockedByLineups || kaufphaseSchliesstMitDiesemSpieltag != null;");
+    expect(arena).toContain("const preMatchdayNoetig = arenaStartBlockedByLineups;");
+    const vorraum = readFileSync(join(process.cwd(), "app/foundation/battle-arena/ArenaVorraum.tsx"), "utf8");
+    expect(vorraum).toContain("kaufphasenAnsage(gameState)");
+    expect(vorraum).toContain("arena-vorstellung-kaufwarnung");
+  });
+
+  it("die Arena-Dateien (Host-Modul, Motor) laden schon beim Betreten der Arena, nicht erst nach dem Vorlauf", () => {
+    const block = arena.slice(arena.indexOf("ladeBattleArenaHost().catch"), arena.indexOf("ladeBattleArenaHost().catch") + 300);
+    expect(block).toContain("vorladeArenaDateien()");
+    expect(arena).toContain('!(mode === "real" && !devMode)');
+  });
+
+  it("in der Battle Arena lädt kein Vorab-Download aller Teams (Porträts, Logos) neben der Arena", () => {
+    const block = arena.slice(arena.indexOf("if (battleModusArena || !saveId"), arena.indexOf("if (battleModusArena || !saveId") + 200);
+    expect(block).toContain("nativeTeams.length === 0");
   });
 
   it("die Arena zeigt die Aufstellung auch beim Laden: Vorstellung hat Vorrang vor dem Ladebild", () => {
@@ -95,5 +108,14 @@ describe("Quelltext-Wächter: der Produktivcode folgt derselben Regel", () => {
     expect(block.indexOf('"vorstellung"')).toBeLessThan(block.indexOf('"laden"', block.indexOf('? "vorstellung"')));
     expect(host).toContain("bereit={arenaGeladen}");
     expect(host).toContain("if (arenaGeladen) setVorstellungErledigt(true);");
+  });
+
+  it("„Zur Arena“ ist während des Ladens kein toter Klick: Klick und Enter werden vorgemerkt (Chris 19.12.)", () => {
+    const vorraum = readFileSync(join(process.cwd(), "app/foundation/battle-arena/ArenaVorraum.tsx"), "utf8");
+    expect(vorraum).toContain("setVorgemerkt(true)");
+    expect(vorraum).toContain("vormerkStand");
+    // der Knopf ist beim Laden nicht mehr `disabled`
+    const knopf = vorraum.slice(vorraum.indexOf('data-testid="arena-vorstellung-start"'), vorraum.indexOf('data-testid="arena-vorstellung-start"') + 400);
+    expect(knopf).not.toContain("disabled={!bereit}");
   });
 });

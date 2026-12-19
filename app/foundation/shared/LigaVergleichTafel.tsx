@@ -8,6 +8,8 @@
  */
 import { useMemo, useState } from "react";
 
+import { ACHSEN_FARBE_HEX, achseDerDisziplin } from "@/lib/market/disziplin-reihenfolge";
+import { stufeAusAnteil, stufenKlasse } from "@/lib/foundation/stufen-farbe";
 import { sortiereLigaVergleich, type LigaVergleichSortierung, type LigaVergleichZeile } from "@/lib/market/liga-vergleich";
 import "./liga-vergleich.css";
 
@@ -58,7 +60,8 @@ export function LigaVergleichTafel({
           <button
             type="button"
             key={z.disziplinId}
-            className={`lgv-z${aktiveDisziplin === z.disziplinId ? " an" : ""}${z.rang <= 5 ? " top" : z.rang > z.ligaGroesse * 0.66 ? " tief" : ""}`}
+            className={`lgv-z ${stufenKlasse(stufeAusAnteil(Math.max(0, z.rang - 1) / Math.max(1, z.ligaGroesse)))}${aktiveDisziplin === z.disziplinId ? " an" : ""}`}
+            style={achseDerDisziplin(z.disziplinId) ? { ["--achse" as string]: ACHSEN_FARBE_HEX[achseDerDisziplin(z.disziplinId)!] } : undefined}
             onClick={() => onDisziplin?.(z.disziplinId)}
             title={`${disziplinNamen[z.disziplinId] ?? z.disziplinId}: Rang ${z.rang} von ${z.ligaGroesse} · Stärke ${de(z.meine)} · Liga-Ø ${de(z.schnitt)} · Spitze ${de(z.beste)}${z.besteTeamId ? ` (${teamName(z.besteTeamId)})` : ""}`}
             data-testid="liga-vergleich-zeile"
