@@ -378,6 +378,8 @@ services:
       OLY_ABLOESE_MODELL: ${OLY_ABLOESE_MODELL:-}
       # transferliste-regel (lib/resolve/transferliste-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_TRANSFERLISTE: ${OLY_TRANSFERLISTE:-}
+      # handgeld-regel (lib/resolve/handgeld-regel.ts): leer/"alt" = kein Handgeld (Standard), "neu" = Handgeld und Wunschlaufzeit je Staerke (nur mit OLY_VERHANDLUNG=neu).
+      OLY_HANDGELD: ${OLY_HANDGELD:-}
       # kaeufer-gebot (lib/resolve/kaeufer-gebot.ts, KB1a, KI-Gebote auf Spieler fremder Teams): leer = alt (Standard); "neu" wirkt nur zusammen mit OLY_VERHANDLUNG=neu.
       OLY_KAEUFER_GEBOT: ${OLY_KAEUFER_GEBOT:-}
     volumes:
