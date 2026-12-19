@@ -147,8 +147,11 @@
 .tmk .mz .st.an{color:var(--gold)}
 .tmk .mz .por{width:calc(2.3 * var(--u));height:100%;max-height:calc(2.6 * var(--u));min-height:calc(1.4 * var(--u))}
 .tmk .mz .nm{min-width:0;line-height:1.1}
-.tmk .mz .nm b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;font:400 calc(1.06 * var(--u))/1.1 var(--haus);color:#fff;overflow:hidden}
-.tmk .mz .nm small{display:flex;flex-wrap:wrap;gap:0 calc(.35 * var(--u));align-items:center;font-size:calc(.76 * var(--u));color:var(--leise);overflow:hidden}
+.tmk .mz .nm{display:flex;flex-direction:column;justify-content:center;gap:calc(.12 * var(--u));overflow:hidden}
+.tmk .mz .nm b{display:block;font:400 calc(1.06 * var(--u))/1.25 var(--haus);color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tmk .mz .nm small{display:flex;flex-wrap:nowrap;gap:0 calc(.35 * var(--u));align-items:center;font-size:calc(.76 * var(--u));line-height:1.2;color:var(--leise);overflow:hidden;min-width:0}
+.tmk .mz .nm small>*{flex:none}
+.tmk .mz .nm small>.rs{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .tmk .mz .eg{display:grid;grid-template-columns:calc(1.9 * var(--u)) minmax(0,1fr);gap:calc(.35 * var(--u));align-items:center}
 .tmk .mz .eg b{font-size:calc(1.15 * var(--u));color:var(--creme);text-align:right}
 .tmk .mz .eg .bal i{background:var(--gold)}
