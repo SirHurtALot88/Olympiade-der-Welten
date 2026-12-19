@@ -80,6 +80,7 @@ Die Stufe richtet sich immer nach „gut für mich“, nie nach „große Zahl�
 - Bereichsfarben bleiben wie am 16.12. festgelegt (`--bereich-pow/spe/men/soc`).
 - **Jede Disziplin trägt die Farbe ihres Bereichs**, es gibt keine 20 eigenen Disziplinfarben. Reihenfolge überall POW, SPE, MEN, SOC; zweispaltig stehen POW und SPE links, MEN und SOC rechts (Chris, 19.12.). Gruppen werden mit Abstand voneinander abgesetzt.
 - **Jede Klasse trägt die Farbe ihres Bereichs** (`app/foundation/classVisuals.ts`).
+- **Icons gehören dazu (Chris, 19.12.: „fehlen nur die icons der klassen und diszis dabei dann wärs top“):** Jede Disziplin, jede Klasse und jeder Bereich steht mit seinem Icon (`public/discipline-icons/`, `public/class-icons/`, Bausteine `app/foundation/DisciplineIcon.tsx` und `ClassIcon.tsx`). Das Icon ist Teil der Kennfarbe: immer links vom Namen, in engen Tabellenköpfen über dem Kürzel (Name beim Überfahren), in engen Zeilen die Klasse nur als Icon vor dem Spielernamen. Icons werden nie nach Stufe umgefärbt und stehen nie in einem Stufen-Kästchen. Die Disziplin-Icons sind dunkel gemalt; klein sind sie im Mockup leicht aufgehellt (`brightness(1.4)`), beim Bau am echten Bild prüfen.
 
 ## 7. Sonderfälle
 

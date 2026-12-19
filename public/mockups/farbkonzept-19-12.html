@@ -86,6 +86,16 @@ p{margin:0}
 /* Kennfarbe: nur Streifen und Schrift des Etiketts */
 .ach{--a:var(--leise);display:inline-flex;align-items:center;gap:.4rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.78rem;color:var(--a)}
 .ach::before{content:"";width:.24rem;height:.95rem;border-radius:.1rem;background:var(--a)}
+/* Icons: Disziplin, Klasse, Bereich. Immer links vom Namen, nie nach Stufe umgefaerbt */
+.ik{width:1.3em;height:1.3em;object-fit:contain;flex:none;vertical-align:-.28em;margin-right:.35em}
+.ach .ik{width:1.55em;height:1.55em;margin:0}
+.voll th .ik{display:block;width:1.55rem;height:1.55rem;margin:0 auto}
+.voll th.gk .ik{display:inline-block;margin:0}
+.ikz{display:flex;flex-wrap:wrap;gap:.2rem .8rem;margin-top:.25rem;color:var(--tinte);font-size:.95rem}
+.ikz span{display:inline-flex;align-items:center;white-space:nowrap}
+.ikz .ik,.kl .ik{width:1.45rem;height:1.45rem}
+.dgz .ik,.ksz .ik,.b6 .ik,.bsp .ik{width:1.5rem;height:1.5rem;vertical-align:-.4rem;margin-right:.4rem}
+.ik.d{filter:brightness(1.4) saturate(1.1)} /* Disziplin-Icons sind dunkel gemalt, klein etwas aufgehellt */
 .a-pow{--a:var(--bereich-pow)} .a-spe{--a:var(--bereich-spe)} .a-men{--a:var(--bereich-men)} .a-soc{--a:var(--bereich-soc)}
 
 /* Richtung */
@@ -99,10 +109,10 @@ p{margin:0}
 .voll th{font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--stumm);font-weight:700;padding:0 0 .15rem;text-align:center}
 .voll th.gk{text-align:left;padding-left:.75rem}
 .voll tr.kz th:nth-child(-n+2){text-align:left}
-.voll td{padding:.06rem .1rem;text-align:center;border-top:1px solid var(--linie)}
+.voll td{padding:.03rem .1rem;text-align:center;border-top:1px solid var(--linie)}
 .voll td:nth-child(-n+2){text-align:left;white-space:nowrap;color:var(--tinte);padding-right:.5rem}
 .voll .neu{padding-left:.75rem}
-.voll .k{min-width:0;width:100%;height:1.3rem;font-size:.98rem}
+.voll .k{min-width:0;width:100%;height:1.2rem;font-size:.98rem}
 .voll .ach{font-size:.7rem}
 .stz{display:grid;grid-template-columns:1.25fr .7fr .7fr .7fr 1.15fr .95fr;align-items:center;gap:.4rem;padding:.3rem .2rem;border-bottom:1px solid var(--linie);font-size:1rem}
 .stz.kopfz{font-size:.7rem;letter-spacing:.13em;text-transform:uppercase;color:var(--stumm);font-weight:700;padding-top:0}
@@ -121,7 +131,9 @@ p{margin:0}
 .az{display:flex;align-items:center;justify-content:space-between;height:1.86rem;border-bottom:1px solid var(--linie);font-size:1.08rem;color:var(--tinte)}
 .spk{display:flex;align-items:baseline;gap:.7rem}
 .spk .name{font-family:var(--haus);font-size:1.5rem;color:#fff}
-.vier{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}
+.vier{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+.vier .ach{gap:.3rem;letter-spacing:.06em}
+.vier .ach::before{display:none}
 .vier > div{background:var(--flaeche-2);border-radius:.4rem;padding:.4rem .55rem;display:flex;align-items:center;justify-content:space-between}
 .dz{display:flex;align-items:center;gap:.6rem;height:1.62rem;font-size:1.02rem}
 .dz .n{width:7.2rem;display:flex;align-items:center;gap:.45rem;color:var(--tinte);white-space:nowrap}
@@ -141,7 +153,7 @@ p{margin:0}
 .dg{display:grid;grid-template-columns:1fr 1fr;column-gap:2rem;flex:1;min-height:0}
 .dg > div{display:flex;flex-direction:column;gap:.3rem;min-height:0}
 .dg .grp{display:flex;flex-direction:column;justify-content:space-between;flex:1;min-height:0}
-.dgz{display:grid;grid-template-columns:6.4rem repeat(6,minmax(0,1fr));gap:.3rem;align-items:center;font-size:1rem;color:var(--tinte)}
+.dgz{display:grid;grid-template-columns:7.9rem repeat(6,minmax(0,1fr));gap:.3rem;align-items:center;font-size:1rem;color:var(--tinte)}
 .dgz .k{min-width:0;width:100%}
 .vb{display:flex;height:1.5rem;gap:2px;border-radius:.3rem;overflow:hidden}
 .vb span{background:var(--f);color:var(--dunkel);font-weight:700;font-size:.9rem;display:flex;align-items:center;justify-content:center;min-width:0;overflow:hidden}
@@ -167,7 +179,7 @@ p{margin:0}
 .grp4 .box{background:var(--flaeche-2);border-radius:.4rem;padding:.4rem .6rem;border-left:.22rem solid var(--a)}
 .grp4 .box p{color:var(--tinte);font-size:.95rem;line-height:1.25;margin-top:.15rem}
 .kl{display:flex;flex-wrap:wrap;gap:.3rem .9rem;font-size:1rem}
-.kl span{font-weight:700;color:var(--a)}
+.kl span{font-weight:700;color:var(--a);display:inline-flex;align-items:center}
 .jn{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
 .jn > div{background:var(--flaeche-2);border-radius:.4rem;padding:.45rem .6rem}
 .jn h3{margin-bottom:.3rem}
@@ -179,7 +191,7 @@ p{margin:0}
 .ks{display:grid;grid-template-columns:1fr 1fr;column-gap:1.6rem;flex:1;min-height:0}
 .ks .grp{display:flex;flex-direction:column;justify-content:space-between;flex:1}
 .ks .grp + .grp,.dg .grp + .grp{margin-top:.55rem}
-.ksz{display:grid;grid-template-columns:6.4rem 1fr 2.6rem 2.4rem;gap:.55rem;align-items:center;height:1.56rem;font-size:1.02rem}
+.ksz{display:grid;grid-template-columns:7.9rem 1fr 2.6rem 2.4rem;gap:.55rem;align-items:center;height:1.56rem;font-size:1.02rem}
 .ksz .w{text-align:right;color:var(--creme);font-weight:700}
 .heute{border:1px dashed var(--linie-2);border-radius:.45rem;padding:.45rem .65rem;display:flex;flex-direction:column;gap:.25rem}
 .heute h3{color:var(--stufe-orange)}
@@ -233,6 +245,11 @@ const z1=x=>x.toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDig
 const ACHSE={pow:"POW",spe:"SPE",men:"MEN",soc:"SOC"};
 const ACHSE_LANG={pow:"Power",spe:"Speed",men:"Mental",soc:"Social"};
 const KLASSE_ACHSE={Berserker:"pow",Warlord:"pow",Tank:"pow",Sprinter:"spe",Rogue:"spe",Charger:"spe",Mage:"men",Overseer:"men",Templar:"men",Bard:"soc",Hero:"soc",Badass:"soc",Tactician:"soc"};
+const DIKON={"mini-dm":"MiniDM",fechten:"Fechten","speed-schach":"Schach","i-spy":"I Spy",basketball:"Basketball","time-trial":"Time Trial",gewichtheben:"Gewichtheben",eiskunstlauf:"Eiskunst",showcase:"Showcase",hockey:"Hockey","takeshis-castle":"Takeshi",breaking:"Breaking Point",wettessen:"Wettessen",staffel:"Staffel",battlefield:"Battlefield",tennis:"Tennis",tdm:"TDM",climbing:"Climbing",football:"Football",spurt:"Spurt"};
+const IK="../"; // die Icons des Spiels: public/discipline-icons und public/class-icons
+const ikD=id=>`<img class="ik d" src="${IK}discipline-icons/${encodeURI(DIKON[id])}.png" alt="">`;
+const ikK=n=>`<img class="ik" src="${IK}class-icons/${n}.png" alt="">`;
+const ikA=a=>`<img class="ik d" src="${IK}discipline-icons/${a.toUpperCase()}.png" alt="">`;
 const ATTR=["Power","Health","Stamina","Intelligence","Awareness","Determination","Speed","Dexterity","Charisma","Will","Spirit","Torment"];
 const disNach=a=>D.dis.filter(d=>d.achse===a);
 const disIdx=id=>D.dis.findIndex(d=>d.id===id);
@@ -251,24 +268,24 @@ function skala(){
   const zeilen=bsp.map((w,i)=>`<div class="stz f-${FARBE[i]}"><span class="nm"><i></i>${NAME[i]}</span><span class="v${an("zahl")}">${k(w,i+1,"","","zahl")}</span><span class="v${an("voll")}">${k(w,i+1,"","","voll")}</span><span class="v${an("fm")}">${k(w,i+1,"","","fm")}</span><span class="gr">${rel[i]}</span><span class="gr t">${fest[i]}</span></div>`).join("");
   const sp=D.kader[0];
   const attr=ATTR.map((n,i)=>{const w=sp.attr[i],s=stufeAusGrenzen(w,FEST);return `<div class="az"><span>${n}</span>${k(w,s,tipAbs(n,w,s))}</div>`}).join("");
-  const vier=Object.keys(ACHSE).map(a=>{const w=sp.core[a],s=stufeAusGrenzen(w,D.weltCore[a]);return `<div><span class="ach a-${a}">${ACHSE[a]}</span>${k(w,s,tipAbs(ACHSE_LANG[a],w,s))}</div>`}).join("");
+  const vier=Object.keys(ACHSE).map(a=>{const w=sp.core[a],s=stufeAusGrenzen(w,D.weltCore[a]);return `<div><span class="ach a-${a}">${ikA(a)}${ACHSE[a]}</span>${k(w,s,tipAbs(ACHSE_LANG[a],w,s))}</div>`}).join("");
   const ka=KLASSE_ACHSE[sp.klasse];
   const achsen=["pow","spe","men","soc"], spalten=achsen.flatMap(a=>disNach(a));
-  const kopf1=`<tr><th></th><th></th>${achsen.map(a=>`<th colspan="5" class="gk"><span class="ach a-${a}">${ACHSE_LANG[a]}</span></th>`).join("")}</tr>`;
-  const kopf2=`<tr class="kz"><th>Spieler</th><th>Klasse</th>${spalten.map((d,i)=>`<th class="${i%5===0?"neu":""}" data-tip="${d.name}">${KURZ[d.id]}</th>`).join("")}</tr>`;
-  const voll=D.kader.map(p=>`<tr><td>${p.name}</td><td><span class="ach a-${KLASSE_ACHSE[p.klasse]}">${p.klasse}</span></td>${spalten.map((d,i)=>{const w=p.dis[disIdx(d.id)],s=absDis(d.id,w);return `<td class="${i%5===0?"neu":""}">${k(w,s,tipAbs(p.name+" · "+d.name,w,s))}</td>`}).join("")}</tr>`).join("");
+  const kopf1=`<tr><th></th><th></th>${achsen.map(a=>`<th colspan="5" class="gk"><span class="ach a-${a}">${ikA(a)}${ACHSE_LANG[a]}</span></th>`).join("")}</tr>`;
+  const kopf2=`<tr class="kz"><th>Spieler</th><th>Klasse</th>${spalten.map((d,i)=>`<th class="${i%5===0?"neu":""}" data-tip="${d.name}">${ikD(d.id)}${KURZ[d.id]}</th>`).join("")}</tr>`;
+  const voll=D.kader.map(p=>`<tr><td>${p.name}</td><td><span class="ach a-${KLASSE_ACHSE[p.klasse]}">${ikK(p.klasse)}${p.klasse}</span></td>${spalten.map((d,i)=>{const w=p.dis[disIdx(d.id)],s=absDis(d.id,w);return `<td class="${i%5===0?"neu":""}">${k(w,s,tipAbs(p.name+" · "+d.name,w,s))}</td>`}).join("")}</tr>`).join("");
   return `<div class="tafel"><header><h2>Die Stufen</h2><p>Fünf Farben. Blau ist immer das Beste, Rot immer das Schwächste.</p></header><div class="in">
     <div><div class="stz kopfz"><span>Stufe</span><span class="v${an("zahl")}">A · Zahl farbig</span><span class="v${an("voll")}">B · Alles gefüllt</span><span class="v${an("fm")}">C · FM-Art</span><span>Im Vergleich (relativ)</span><span>Attribute fest</span></div>${zeilen}</div>
     <p class="text"><b>A</b> ist der Stand heute. <b>B</b> färbt jedes Kästchen, das wird in großen Tabellen schnell bunt. <b>C</b> ist dein FM-Vorbild in unseren Farben: je weiter ein Wert von der Mitte weg ist, desto kräftiger das Kästchen. Grün und Orange haben dafür je zwei Halbstufen (gefüllt und Rahmen).</p>
   </div></div>
   <div class="tafel"><header><h2>Am Spieler</h2><p>${sp.name}, bester Spieler von ${D.stand.team}</p><span class="schild">Absolut</span></header><div class="in" style="justify-content:space-between">
-    <div class="spk"><span class="name">${sp.name}</span><span class="ach a-${ka}">${sp.klasse}</span><span style="margin-left:auto;color:var(--leise)">Stärke</span>${k(z1(sp.ovr),stufeAusGrenzen(sp.ovr,D.weltOvr),tipAbs("Stärke",z1(sp.ovr),stufeAusGrenzen(sp.ovr,D.weltOvr)),"gross")}</div>
+    <div class="spk"><span class="name">${sp.name}</span><span class="ach a-${ka}">${ikK(sp.klasse)}${sp.klasse}</span><span style="margin-left:auto;color:var(--leise)">Stärke</span>${k(z1(sp.ovr),stufeAusGrenzen(sp.ovr,D.weltOvr),tipAbs("Stärke",z1(sp.ovr),stufeAusGrenzen(sp.ovr,D.weltOvr)),"gross")}</div>
     <div><h3>Attribute</h3><div class="attr">${attr}</div></div>
     <div><h3 style="margin-bottom:.3rem">Bereiche</h3><div class="vier">${vier}</div></div>
   </div></div>
   <div class="tafel"><header><h2>Vier Grundregeln</h2></header><div class="in" style="justify-content:space-between">
     <div class="regel"><b>1. Blau ist immer das Beste.</b><span>Auch bei Rang, Kosten und Gehalt: Rang 1 und das günstigste Team sind blau. Die Farbe heißt „gut für mich“, nie „große Zahl“.</span></div>
-    <div class="regel"><b>2. Die Farbe sagt, wie gut. Nie, was es ist.</b><span>Power-Rot, Speed-Grün, Mental-Blau und Social-Gold stehen nur als Streifen oder Etikett. Zahlen und Balken tragen immer die Stufenfarbe.</span></div>
+    <div class="regel"><b>2. Die Farbe sagt, wie gut. Nie, was es ist.</b><span>Power-Rot, Speed-Grün, Mental-Blau und Social-Gold stehen nur als Icon, Streifen oder Etikett. Zahlen und Balken tragen immer die Stufenfarbe.</span></div>
     <div class="regel"><b>3. Jede Tafel sagt, womit sie vergleicht.</b><span>Ein kleines Schild oben rechts: „Absolut“ oder „Liga 1“. So weiß man immer, was Blau gerade bedeutet.</span></div>
     <div class="regel"><b>4. Eine Stelle rechnet, alle Seiten fragen sie.</b><span>Keine Seite legt eigene Grenzen oder eigene Farbtöne fest.</span></div>
   </div></div>
@@ -289,7 +306,7 @@ function skala(){
 
 /* ---- Reiter 2: Absolut gegen Relativ ---- */
 function gitter(modus){
-  const grp=a=>`<div class="grp"><span class="ach a-${a}">${ACHSE_LANG[a]}</span>${disNach(a).map(d=>`<div class="dgz"><span>${d.name}</span>${beste6(d.id).map(p=>{if(modus==="abs"){const s=absDis(d.id,p.w);return k(p.w,s,tipAbs(p.name+" · "+d.name,p.w,s))}const r=stufeRelativ(p.w,D.feld[d.id]);return k(p.w,r.s,tipRel(p.name+" · "+d.name,p.w,r))}).join("")}</div>`).join("")}</div>`;
+  const grp=a=>`<div class="grp"><span class="ach a-${a}">${ikA(a)}${ACHSE_LANG[a]}</span>${disNach(a).map(d=>`<div class="dgz"><span>${ikD(d.id)}${d.name}</span>${beste6(d.id).map(p=>{if(modus==="abs"){const s=absDis(d.id,p.w);return k(p.w,s,tipAbs(p.name+" · "+d.name,p.w,s))}const r=stufeRelativ(p.w,D.feld[d.id]);return k(p.w,r.s,tipRel(p.name+" · "+d.name,p.w,r))}).join("")}</div>`).join("")}</div>`;
   return `<div class="dg"><div>${grp("pow")}${grp("spe")}</div><div>${grp("men")}${grp("soc")}</div></div>`;
 }
 function vbalken(anteile){ // 7 Stufen zu 5 Farben
@@ -300,7 +317,7 @@ function modus(){
   const alle=D.dis.flatMap(d=>beste6(d.id).map(p=>({d,p,a:absDis(d.id,p.w),r:stufeRelativ(p.w,D.feld[d.id]).s})));
   const gleich=alle.filter(x=>x.a===1&&x.r===1).sort((x,y)=>y.p.w-x.p.w)[0];
   const diff=[...alle].sort((x,y)=>(y.r-y.a)-(x.r-x.a)||y.p.w-x.p.w);
-  const bspZ=[gleich,diff.find(x=>x.a===1),diff.find(x=>x.a>=2&&x.a<=3),diff.find(x=>x.a===4)].filter(Boolean).map(x=>`<span>${x.p.name}, ${x.d.name}</span>${k(x.p.w,x.a)}${k(x.p.w,x.r)}`).join("");
+  const bspZ=[gleich,diff.find(x=>x.a===1),diff.find(x=>x.a>=2&&x.a<=3),diff.find(x=>x.a===4)].filter(Boolean).map(x=>`<span>${ikD(x.d.id)}${x.p.name}, ${x.d.name}</span>${k(x.p.w,x.a)}${k(x.p.w,x.r)}`).join("");
   return `<div class="links">
     <div class="tafel"><header><h2>Absolut</h2><p>Meine besten sechs je Disziplin, gemessen an allen Spielern im Spiel (auch Liga 2, Ersatzbank, ohne Kader)</p><span class="schild">Absolut</span></header><div class="in">${gitter("abs")}</div></div>
     <div class="tafel"><header><h2>Relativ</h2><p>Dieselben Zahlen, gemessen nur an den besten sechs je Kader meiner Liga</p><span class="schild liga">Liga 1</span></header><div class="in">${gitter("rel")}</div></div>
@@ -331,8 +348,8 @@ function kenn(){
   const n=20, raenge=Array.from({length:n},(_,i)=>k(i+1,stufeAusAnteil(i/n),`<b>Rang ${i+1} von ${n}</b>|${NAME[stufeAusAnteil(i/n)-1]}`)).join("");
   const geh=[...D.teams].sort((a,b)=>a.gehalt-b.gehalt), gf=D.teams.map(t=>t.gehalt);
   const gz=[geh[0],geh[1],geh[9],geh[18],geh[19]].map(t=>{const r=stufeRelativ(t.gehalt,gf,true);return `<div class="dz"><span class="n" style="width:11rem">${t.name}</span><span style="flex:1;color:var(--stumm);font-size:.9rem">Rang ${r.rang}</span>${k(z1(t.gehalt)+" C",r.s,tipRel("Gehälter",z1(t.gehalt)+" C",r),"")}</div>`}).join("");
-  const grp=a=>`<div class="box a-${a}"><span class="ach a-${a}">${ACHSE_LANG[a]}</span><p>${disNach(a).map(d=>d.name).join(" · ")}</p></div>`;
-  const kl=Object.entries(KLASSE_ACHSE).map(([n,a])=>`<span class="a-${a}">${n}</span>`).join("");
+  const grp=a=>`<div class="box a-${a}"><span class="ach a-${a}">${ikA(a)}${ACHSE_LANG[a]}</span><div class="ikz">${disNach(a).map(d=>`<span>${ikD(d.id)}${d.name}</span>`).join("")}</div></div>`;
+  const kl=Object.entries(KLASSE_ACHSE).map(([n,a])=>`<span class="a-${a}">${ikK(n)}${n}</span>`).join("");
   return `<div class="tafel"><header><h2>Veränderung: Plus und Minus</h2><span class="schild">Richtung</span></header><div class="in" style="justify-content:space-between">
     <p class="text">Eine Veränderung hat nur zwei Farben: <b style="color:var(--richtung-gut)">Grün heißt besser für mich</b>, <b style="color:var(--richtung-schlecht)">Rot heißt schlechter für mich</b>. Das Vorzeichen und der Pfeil zeigen die Richtung der Zahl. Nie Blau, Gelb oder Orange für eine Veränderung, und nie ein Kästchen.</p>
     <div class="pm">${pm.map(([w,c,t,g])=>`<span class="w">${w}</span><span class="d ${c}">${t}</span><span class="g">${g}</span><span class="kz"></span>`).join("")}</div>
@@ -351,24 +368,24 @@ function kenn(){
     <table class="wann"><tr><th style="width:30%">Die Farbe sagt</th><th style="width:34%">Farben</th><th>Form</th></tr>
       <tr><td><b>Wie gut?</b> (Stufe)</td><td>${k(86,1)} ${k(63,3)} ${k(52,4)} ${k(18,7)}</td><td>Kästchen, Balken</td></tr>
       <tr><td><b>Besser oder schlechter?</b> (Richtung)</td><td><span class="d gut">▲ +2,4</span> &nbsp; <span class="d schlecht">▼ −6</span></td><td>Pfeil und Vorzeichen, nie ein Kästchen</td></tr>
-      <tr><td><b>Was ist das?</b> (Kennfarbe)</td><td><span class="ach a-pow">POW</span> &nbsp; <span class="ach a-men">MEN</span></td><td>Streifen und Etikett, nie auf der Zahl</td></tr>
+      <tr><td><b>Was ist das?</b> (Kennfarbe)</td><td><span class="ach a-pow">${ikA("pow")}POW</span> &nbsp; <span class="ach a-men">${ikA("men")}MEN</span></td><td>Icon, Streifen und Etikett, nie auf der Zahl</td></tr>
       <tr><td><b>Wo bin ich?</b> (Bedienung)</td><td><b style="color:var(--gold)">Gold</b></td><td>aktiver Reiter, gewählte Zeile, mein Team. Eine Zahl wird nie gold, auch nicht Rang 1</td></tr>
     </table>
   </div></div>
-  <div class="tafel"><header><h2>Kennfarben: was ist das?</h2><span class="schild">Etikett</span></header><div class="in" style="justify-content:space-between">
-    <p class="text">Die vier Bereichsfarben bleiben, wie du sie am 16.12. festgelegt hast. Jede Disziplin und jede Klasse trägt die Farbe ihres Bereichs. Reihenfolge überall: POW, SPE, MEN, SOC.</p>
+  <div class="tafel"><header><h2>Kennfarben: was ist das?</h2><span class="schild">Icon und Etikett</span></header><div class="in" style="justify-content:space-between">
+    <p class="text">Die vier Bereichsfarben bleiben, wie du sie am 16.12. festgelegt hast. Jede Disziplin und jede Klasse trägt die Farbe ihres Bereichs und ihr Icon. Das Icon steht immer links vom Namen, in engen Tabellenköpfen über dem Kürzel, und wird nie nach Stufe umgefärbt. Reihenfolge überall: POW, SPE, MEN, SOC.</p>
     <div class="grp4">${grp("pow")}${grp("spe")}${grp("men")}${grp("soc")}</div>
-    <h3>Klassen in der Farbe ihres Bereichs</h3><div class="kl">${kl}</div>
-    <p class="text">Weil Rot, Grün, Blau und Gold auch Stufenfarben sind, entscheidet die <b>Form</b>: Ein Streifen oder ein Etikett ist immer eine Kennfarbe, ein Kästchen oder Balken immer eine Wertung.</p>
+    <h3>Klassen mit Icon in der Farbe ihres Bereichs</h3><div class="kl">${kl}</div>
+    <p class="text">Weil Rot, Grün, Blau und Gold auch Stufenfarben sind, entscheidet die <b>Form</b>: Ein Icon, ein Streifen oder ein Etikett ist immer eine Kennfarbe, ein Kästchen oder Balken immer eine Wertung.</p>
     <div class="jn">
       <div class="nein"><h3>So nicht</h3>
         <div class="z"><span style="width:4.6rem">Hockey</span><span class="bk" style="--f:var(--bereich-pow)"><i style="width:62%"></i></span><b style="color:var(--bereich-pow)">62</b></div>
         <div class="z"><span style="width:4.6rem">Schach</span><span class="bk" style="--f:var(--bereich-men)"><i style="width:31%"></i></span><b style="color:var(--bereich-men)">31</b></div>
         <p class="text" style="font-size:.88rem">Rot sieht hier schlecht aus, Blau sieht top aus. Beides stimmt nicht.</p></div>
       <div class="ja"><h3>So ja</h3>
-        <div class="z"><span class="n" style="width:4.6rem;display:flex;gap:.4rem;align-items:center"><i style="width:.22rem;height:.9rem;background:var(--bereich-pow);border-radius:.1rem"></i>Hockey</span><span class="bk f-gruen"><i style="width:62%"></i></span>${k(62,2)}</div>
-        <div class="z"><span class="n" style="width:4.6rem;display:flex;gap:.4rem;align-items:center"><i style="width:.22rem;height:.9rem;background:var(--bereich-men);border-radius:.1rem"></i>Schach</span><span class="bk f-orange"><i style="width:31%"></i></span>${k(31,6)}</div>
-        <p class="text" style="font-size:.88rem">Streifen sagt den Bereich, Balken und Kästchen sagen, wie gut.</p></div>
+        <div class="z"><span class="n" style="width:6.3rem;display:flex;gap:.3rem;align-items:center"><i style="width:.22rem;height:.9rem;background:var(--bereich-pow);border-radius:.1rem"></i>${ikD("hockey")}Hockey</span><span class="bk f-gruen"><i style="width:62%"></i></span>${k(62,2)}</div>
+        <div class="z"><span class="n" style="width:6.3rem;display:flex;gap:.3rem;align-items:center"><i style="width:.22rem;height:.9rem;background:var(--bereich-men);border-radius:.1rem"></i>${ikD("speed-schach")}Schach</span><span class="bk f-orange"><i style="width:31%"></i></span>${k(31,6)}</div>
+        <p class="text" style="font-size:.88rem">Icon und Streifen sagen, was es ist. Balken und Kästchen sagen, wie gut.</p></div>
     </div>
   </div></div>`;
 }
@@ -376,13 +393,13 @@ function kenn(){
 /* ---- Reiter 4: Heute gegen Neu (Draft) ---- */
 function draft(){
   const ich=D.stand.teamId;
-  const zeile=d=>{const feld=Object.values(D.staerke[d.id]).filter(x=>x!=null), w=D.staerke[d.id][ich], r=stufeRelativ(w,feld);return `<div class="ksz"><span>${d.name}</span><span class="bk f-${FARBE[r.s-1]}"><i style="width:${w}%"></i></span><span class="w t">${z1(w)}</span>${k(r.rang+".",r.s,tipRel("Kaderstärke "+d.name,z1(w),r))}</div>`};
-  const grp=a=>`<div class="grp"><span class="ach a-${a}">${ACHSE_LANG[a]}</span>${disNach(a).map(zeile).join("")}</div>`;
+  const zeile=d=>{const feld=Object.values(D.staerke[d.id]).filter(x=>x!=null), w=D.staerke[d.id][ich], r=stufeRelativ(w,feld);return `<div class="ksz"><span>${ikD(d.id)}${d.name}</span><span class="bk f-${FARBE[r.s-1]}"><i style="width:${w}%"></i></span><span class="w t">${z1(w)}</span>${k(r.rang+".",r.s,tipRel("Kaderstärke "+d.name,z1(w),r))}</div>`};
+  const grp=a=>`<div class="grp"><span class="ach a-${a}">${ikA(a)}${ACHSE_LANG[a]}</span>${disNach(a).map(zeile).join("")}</div>`;
   const altZ=(name,w,rang)=>{const n=20,c=rang<=5?"#62d394":rang>n*.66?"#ff6058":"#7fb0ff";return `<div class="ksz"><span>${name}</span><span class="bk alt" style="--alt:${c}"><i style="width:${(n-rang+1)/n*100}%"></i></span><span class="w t" style="color:var(--leise);font-weight:500">${z1(w)}</span><b style="color:${rang<=5?"#62d394":"var(--creme)"};text-align:right">${rang}.</b></div>`};
   const rangVon=id=>stufeRelativ(D.staerke[id][ich],Object.values(D.staerke[id])).rang;
   const b6=beste6("tdm");
   const alt=b6.map((p,i)=>`<div class="b6"><span class="p">${i+1}.</span><span class="nm">${p.name}</span><span class="bk alt" style="--alt:${p.w>=65?"#62d394":p.w<45?"#66738a":"#7fb0ff"}"><i style="width:${p.w}%"></i></span><span class="roh t">${p.w}</span></div>`).join("");
-  const neu=b6.map((p,i)=>{const r=stufeRelativ(p.w,D.feld.tdm);return `<div class="b6"><span class="p">${i+1}.</span><span class="nm">${p.name} <span class="ach a-${KLASSE_ACHSE[p.klasse]}" style="font-size:.7rem">${p.klasse}</span></span><span class="bk f-${FARBE[r.s-1]}"><i style="width:${p.w}%"></i></span>${k(p.w,r.s,tipRel(p.name+" · TDM",p.w,r))}</div>`}).join("");
+  const neu=b6.map((p,i)=>{const r=stufeRelativ(p.w,D.feld.tdm);return `<div class="b6"><span class="p">${i+1}.</span><span class="nm" data-tip="${p.klasse}">${ikK(p.klasse)}${p.name}</span><span class="bk f-${FARBE[r.s-1]}"><i style="width:${p.w}%"></i></span>${k(p.w,r.s,tipRel(p.name+" · TDM",p.w,r))}</div>`}).join("");
   const f=key=>D.teams.map(t=>t[key]);
   const teams=[...D.teams].sort((a,b)=>b.mw-a.mw).map(t=>{const a=stufeRelativ(t.mw,f("mw")),g=stufeRelativ(t.gehalt,f("gehalt"),true),c=stufeRelativ(t.kasse,f("kasse"));return `<tr class="${t.ich?"ich":""}"><td>${t.name}</td><td>${k(z1(t.mw),a.s,tipRel("Kader-MW "+t.name,z1(t.mw)+" C",a))}</td><td>${k(z1(t.gehalt),g.s,tipRel("Gehälter "+t.name,z1(t.gehalt)+" C",g))}</td><td>${k(z1(t.kasse),c.s,tipRel("Kasse "+t.name,z1(t.kasse)+" C",c))}</td></tr>`}).join("");
   return `<div class="tafel"><header><h2>Meine Kaderstärke in der Liga</h2><p>Rang unter 20 Teams</p><span class="schild liga">Liga 1</span></header><div class="in">
@@ -396,7 +413,7 @@ function draft(){
     <div class="heute"><h3>Heute: Farblogik umgekehrt</h3>${alt}<p class="text" style="font-size:.9rem">Grün ab 65, Blau darunter, Grau unter 45. Blau ist hier das Mittelmaß.</p></div>
     <h3 style="margin-top:.3rem">Neu</h3>
     <div>${neu}</div>
-    <p class="text">Farbe und Kästchen sagen dasselbe wie überall: Platz unter den TDM-Startern der Liga 1. Die Klasse steht als Etikett in ihrer Bereichsfarbe.</p>
+    <p class="text">Farbe und Kästchen sagen dasselbe wie überall: Platz unter den TDM-Startern der Liga 1. Die Klasse steht als Icon vor dem Namen, ihr Name kommt beim Überfahren.</p>
   </div></div>
   <div class="tafel"><header><h2>Teams der Liga</h2><span class="schild liga">Liga 1</span></header><div class="in">
     <table class="tl"><tr><th>Team</th><th>Kader-MW<small>mehr ist besser</small></th><th>Gehälter<small>weniger ist besser</small></th><th>Kasse<small>mehr ist besser</small></th></tr>${teams}</table>
