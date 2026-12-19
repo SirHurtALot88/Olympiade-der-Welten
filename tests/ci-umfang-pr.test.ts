@@ -161,3 +161,44 @@ describe("ci.yml haelt die Schalter ein", () => {
     expect(job).not.toContain("volle_suite");
   });
 });
+
+describe("ci.yml spart Wartezeit (19.12., Auftrag Chris: CI-Wartezeit verkuerzen)", () => {
+  const jobs = [...ci.matchAll(/\n  ([a-z-]+):\n    (?:needs|if|runs-on):/g)].map((treffer) => treffer[1]);
+  const job = (name: string) => {
+    const anfang = ci.indexOf(`\n  ${name}:\n`);
+    expect(anfang, `Job ${name}`).toBeGreaterThan(-1);
+    const naechster = ci.slice(anfang + 1).search(/\n  [a-z-]+:\n/);
+    return ci.slice(anfang, naechster > 0 ? anfang + 1 + naechster : undefined);
+  };
+
+  it("ein geschlossener PR fuehrt keinen Job aus, verdraengt aber ueber die Concurrency-Gruppe seine alten Laeufe", () => {
+    expect(ci).toMatch(/types: \[opened, synchronize, reopened, labeled, closed\]/);
+    expect(ci).toContain("cancel-in-progress: ${{ github.ref != 'refs/heads/main'");
+    expect(jobs.length).toBeGreaterThan(10);
+    for (const name of jobs) {
+      expect(job(name), name).toContain("github.event.action != 'closed'");
+    }
+  });
+
+  it("der schlanke Checkout laesst nur Abnahme-Bilder unter docs/design weg", () => {
+    for (const name of ["weiche", "oly-lint", "test-and-smoke", "build", "seiten-waechter", "browser-smokes", "full-test-suite", "arena-chromium-tests", "persistenz-suiten", "pps-referenz-frische", "lockfile-libc-waechter"]) {
+      const text = job(name);
+      expect(text, name).toContain("filter: blob:none");
+      expect(text, name).toContain("sparse-checkout-cone-mode: false");
+      const muster = text.split("sparse-checkout: |")[1]?.split("\n").map((z) => z.trim()).filter((z) => z.startsWith("/") || z.startsWith("!"));
+      expect(muster?.[0], name).toBe("/*");
+      for (const ausschluss of muster!.slice(1)) {
+        expect(ausschluss, name).toMatch(/^!\/docs\/design\/\*\*\/\*\.(png|jpg|jpeg|webp|gif|mp4)$/);
+      }
+    }
+    // Die Docker-Probe baut ein Worktree von main und bleibt beim vollen Checkout.
+    expect(job("arena-image-chromium-probe")).not.toContain("sparse-checkout");
+  });
+
+  it("die rein informativen bzw. Lockfile-Jobs laufen auf PRs nur bei Bedarf, auf main immer", () => {
+    expect(job("pps-referenz-frische")).toContain("needs.weiche.outputs.arena_laufen == 'true'");
+    expect(job("lockfile-libc-waechter")).toContain("needs.weiche.outputs.volle_suite == 'true'");
+    expect(umfang("package-lock.json").volle_suite).toBe("true");
+    expect(umfang(null, "push").arena_laufen).toBe("true");
+  });
+});
