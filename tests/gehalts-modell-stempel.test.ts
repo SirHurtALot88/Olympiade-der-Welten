@@ -64,6 +64,8 @@ describe("gehalts-modell: Stempel und Rueckweg", () => {
 
   it("aktiv nur mit Stempel lage UND Oberschalter OLY_VERHANDLUNG=neu; Notbremse alt-sofort", () => {
     process.env.OLY_GEHALTSMODELL = "lage";
+    // Der Oberschalter steht seit #2615 standardmäßig auf neu: der Rückweg „alt“ ist hier ausdrücklich gesetzt.
+    process.env.OLY_VERHANDLUNG = "alt";
     const gs = stempleGehaltsModell(stempleVerhandlungRegel(spielstand()));
     expect(gehaltsModellAktivFuer(gs)).toBe(false);
     process.env.OLY_VERHANDLUNG = "neu";

@@ -6,7 +6,7 @@ Quelle: Konzept `transferwelt/gehalt-rework/gehalt-rework-19-12.md` (PR #2594). 
 
 - Stempel `seasonState.gehaltsModell` (`alt` | `lage`), Abfrage nur `gehaltsModellFuer(gameState)` bzw. `gehaltsModellAktivFuer` (`lib/resolve/gehalts-modell.ts`). Server-Schalter `OLY_GEHALTSMODELL`: leer oder `alt` = heute (**Standard**), `lage` = neu, `alt-sofort` = Notbremse. Wirkt nur unter `OLY_VERHANDLUNG=neu`. Neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten gewerteten Spieltag.
 - **Kein Spielcode außer der Anzeige liest die Rechenstellen.** Kauf, Verlängerung und Moral bleiben bei G3. Gelesen wird von der Anzeige G2 (unten), `scripts/gehalts-lage-tabelle.ts` und den Tests.
-- **Server-Standard seit 19.12. (Chris: „Wirtschaft an“):** `docker-compose.yml` setzt `OLY_GEHALTSMODELL` leer = `lage`; Rückweg `OLY_GEHALTSMODELL=alt`, Notbremse `alt-sofort`. Sichtbar wird die Anzeige nur zusammen mit dem Oberschalter `OLY_VERHANDLUNG=neu` (der steht weiter auf alt).
+- **Server-Standard seit 19.12. (Chris: „Wirtschaft an“):** `docker-compose.yml` setzt `OLY_GEHALTSMODELL` leer = `lage`; Rückweg `OLY_GEHALTSMODELL=alt`, Notbremse `alt-sofort`. Sichtbar wird die Anzeige nur zusammen mit dem Oberschalter `OLY_VERHANDLUNG=neu` (seit #2615 Standard).
 - Keine Wertungsänderung (Arena und Fingerabdruck unberührt, keine Messläufe).
 
 ## Rechenstellen
