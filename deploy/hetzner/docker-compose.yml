@@ -389,6 +389,8 @@ services:
       OLY_VERLAENGERUNG_LEISTUNG: ${OLY_VERLAENGERUNG_LEISTUNG:-neu}
       # handgeld-regel (lib/resolve/handgeld-regel.ts): leer = neu (Standard seit 19.12., Handgeld und Wunschlaufzeit je Staerke, nur mit OLY_VERHANDLUNG=neu), "alt" = Rueckweg (kein Handgeld).
       OLY_HANDGELD: ${OLY_HANDGELD:-neu}
+      # schatten-welt (lib/resolve/schatten-welt.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_SCHATTEN_WELT: ${OLY_SCHATTEN_WELT:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach
