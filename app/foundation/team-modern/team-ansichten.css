@@ -1581,8 +1581,8 @@
   border-radius: calc(0.28 * var(--tsu));
   background: var(--tch-bc);
 }
-.tch-zl.ein { --tch-bc: rgba(98, 211, 148, 0.55); }
-.tch-zl.aus { --tch-bc: rgba(255, 96, 88, 0.5); }
+.tch-zl.tch-ein { --tch-bc: rgba(98, 211, 148, 0.55); }
+.tch-zl.tch-aus { --tch-bc: rgba(255, 96, 88, 0.5); }
 .tch-zl b {
   text-align: right;
   font-size: calc(1.12 * var(--tsu));

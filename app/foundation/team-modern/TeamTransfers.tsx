@@ -229,7 +229,7 @@ function GuvZeile({ z, saison, vergleich }: { z: ChronikGuvZeile; saison: Chroni
   const f = saison.seasonId && z.pool.length >= 5 ? poolStufe(z.wert, z.pool, kosten ? -1 : 1) : null;
   const titel = `${z.hover}${f ? `\n${f1(z.wert)} C im Vergleich zu ${vergleich}: ${STUFEN_TEXT[f]}` : ""}`;
   return (
-    <div className={`tch-zl ${kosten ? "aus" : "ein"}`} title={titel} data-testid="team-chronik-guv-zeile">
+    <div className={`tch-zl ${kosten ? "tch-aus" : "tch-ein"}`} title={titel} data-testid="team-chronik-guv-zeile">
       <span>{z.label}</span>
       <span className="tch-bar">
         <i style={{ width: `${Math.max(2, Math.min(100, (Math.abs(z.wert) / Math.max(saison.guv.einSumme, saison.guv.ausSumme, 1)) * 100))}%` }} />
