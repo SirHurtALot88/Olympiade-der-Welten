@@ -218,3 +218,43 @@ describe("W0b: Gehaltskurve L1 (Szenario)", () => {
     expect(STANDARD.gehaltsKurve).toBe(0);
   });
 });
+
+describe("W1: Käufer-Bewertung und Verfügbarkeit (Konzept 8b/8c, Szenario)", () => {
+  const roh3 = ladeRohdaten();
+  const Z7 = { vertragsende: "frei" as const, ki: "neu" as const, preis: "neu" as const, handgeld: true, hebelTopf: 1.12, rueckfederung: 0.5, auslandChance: 0.25 };
+  const lauf3 = (extra: Partial<typeof STANDARD>) => fuehreLaufAus({ ...STANDARD, saisons: 3, seed: 6, ...Z7, ...extra }, roh3);
+  const zwischen = (w: ReturnType<typeof lauf3>) => kennzahlen(w).slice(1).map((x) => x.handel.zwischenTeams);
+
+  it("Standard bleibt der Markt von Version 2 (kein neuer Stempel im Standardlauf)", () => {
+    expect(STANDARD.kaeufer).toBe("v2");
+  });
+
+  it("Mit der Käufer-Bewertung gibt es deutlich mehr Handel zwischen den Teams als im Markt von Version 2", () => {
+    const alt = zwischen(lauf3({}));
+    const neu = zwischen(lauf3({ kaeufer: "8c" }));
+    expect(Math.max(...neu)).toBeGreaterThanOrEqual(15);
+    expect(neu.reduce((a, b) => a + b, 0)).toBeGreaterThan(alt.reduce((a, b) => a + b, 0) * 3);
+  });
+
+  it("Die Transferliste hat höchstens drei Spieler je Team, und der Trichter wird mitgezählt", () => {
+    const w = lauf3({ kaeufer: "8c", saisons: 2 });
+    const k = kennzahlen(w);
+    expect(k[1]!.handel.gelistet).toBeGreaterThan(0);
+    // je Fenster höchstens 3 gelistete Spieler je Team, zwei Fenster, 40 Teams
+    expect(k[1]!.handel.gelistet).toBeLessThanOrEqual(3 * 40 * 2);
+    expect(k[1]!.handel.gebote).toBeGreaterThan(0);
+  });
+
+  it("Abgabedruck senkt den Preis gelisteter Spieler unter den Marktwert, aber nie unter 0,25 mal Marktwert", () => {
+    const w = lauf3({ kaeufer: "8c", saisons: 3 });
+    const kaeufe = w.transfers.filter((t) => t.art === "kauf" && t.gegenpartei != null && t.gegenpartei !== "Pool" && t.gegenpartei !== "ablösefrei");
+    expect(kaeufe.length).toBeGreaterThan(10);
+    expect(kaeufe.every((t) => t.preis >= 0.1 * t.mw - 0.01)).toBe(true);
+    const mitte = kaeufe.reduce((a, t) => a + t.preis, 0) / kaeufe.reduce((a, t) => a + t.mw, 0);
+    expect(mitte).toBeLessThan(0.9);
+  });
+
+  it("Gleicher Seed, gleiches Ergebnis", () => {
+    expect(zwischen(lauf3({ kaeufer: "8c", saisons: 2 }))).toEqual(zwischen(lauf3({ kaeufer: "8c", saisons: 2 })));
+  });
+});

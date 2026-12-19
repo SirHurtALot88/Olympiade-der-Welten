@@ -78,6 +78,7 @@ export function useMarktFeed(input: {
           seasonId,
           source,
           teamId,
+          transferliste: "1",
           ...(suche.trim() ? { search: suche.trim() } : {}),
           ...extra,
         }),

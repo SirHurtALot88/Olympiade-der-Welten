@@ -27,6 +27,7 @@ import { offeneForderungenVon } from "@/lib/morale/forderungs-anzeige";
 import type { VertragsAktionen } from "./TabVertrag";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { VerkaufswertMitVeraenderung } from "./VerkaufswertMitVeraenderung";
+import { RichtpreisAbloese } from "./RichtpreisAbloese";
 
 export type KurzReiterId = "ueberblick" | "disziplinen" | "entwicklung" | "leistung" | "vertrag" | "karriere";
 
@@ -597,6 +598,7 @@ export function ReiterVertrag({ data, modell, onOpenFull, aktionen }: { data: Pl
             <VerkaufswertMitVeraenderung verkaufswert={data.transferContext.expectedSellValue} marktwert={data.marketValue} />
           </strong>
         </div>
+        <RichtpreisAbloese abloese={data.transferContext.abloese} />
       </Abschnitt>
       {forderungen.length > 0 ? (
         <Abschnitt titel="Forderungen" klein="offen" testId="spielerkurzprofil-forderungen">
