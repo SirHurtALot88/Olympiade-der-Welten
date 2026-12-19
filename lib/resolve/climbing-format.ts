@@ -55,7 +55,7 @@ import { spielzeitRegelFuer, spielzeitUmschlag, spielzeitUmschlagAlle, type Spie
 import { arenaKernFuer, arenaKernUmschlag } from "@/lib/resolve/arena-kern";
 import { tdmFormatFuer, tdmFormatUmschlag } from "@/lib/resolve/tdm-format";
 import { kampfLeichtFuer, kampfLeichtUmschlag } from "@/lib/resolve/kampf-leicht";
-import { showcaseRegelFuer, showcaseRegelUmschlag } from "@/lib/resolve/showcase-regel";
+import { showcaseJuryUmschlag, showcaseRegelFuer, showcaseRegelUmschlag } from "@/lib/resolve/showcase-regel";
 import { fechtenPlankeFuer, fechtenPlankeUmschlag } from "@/lib/resolve/fechten-planke";
 import { schiriRegelFuer, schiriUmschlag } from "@/lib/resolve/schiri-regel";
 import { gastRueckfallFuer, gastRueckfallUmschlag } from "@/lib/resolve/gast-rueckfall";
@@ -216,6 +216,8 @@ export type ArenaFormatByDisciplineId = {
   kampfLeicht?: "an";
   /** SHOWCASE DOPPELBUEHNE (18.12., lib/resolve/showcase-regel.ts): nur der Rueckweg "alt" (die alte Talentshow, Acts nacheinander) reist mit, nur Showcase und "alle"; fehlt unter "neu" (der Motor rechnet die Doppelbuehne). */
   showcaseRegel?: "alt";
+  /** SHOWCASE JURY-SCHLUSSWERTUNG (20.12., lib/resolve/showcase-regel.ts `showcaseJuryUmschlag`): fuenf Juroren werten am Ende, nur Showcase und "alle", nur mit Doppelbuehne UND `juryRegel` "neu"; fehlt sonst (Umschlag byte-gleich). */
+  juryRegel?: "neu";
   /** SCHIRI (15.12., lib/resolve/schiri-regel.ts): ein Schiedsrichter pfeift die Kontakte im Zeitfahren ("neu") bzw. die Fouls im TDM-Respawn ("an", Nur TDM und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
   schiri?: "an" | "neu";
   /** ZEITFAHREN-STRECKENTYP (14.12., lib/resolve/format-varianten.ts): der gezogene Typ dieses Spiels; fehlt in der Klassik-Strecke (Umschlag byte-gleich). */
@@ -298,7 +300,10 @@ export function arenaFormatByDisciplineId(
   const mitLeicht = leicht.kampfLeicht ? { ...(mitSchiri ?? {}), ...leicht } : mitSchiri;
   // SHOWCASE DOPPELBUEHNE (18.12., S2): nur fuer Showcase (und "alle"); nur der Rueckweg "alt" reist mit, ohne Feld rechnet der Motor die Doppelbuehne.
   const sc = disziplin === "showcase" || disziplin === "alle" ? showcaseRegelUmschlag(gameState, matchdayId) : {};
-  return sc.showcaseRegel ? { ...(mitLeicht ?? {}), ...sc } : mitLeicht;
+  const mitSc = sc.showcaseRegel ? { ...(mitLeicht ?? {}), ...sc } : mitLeicht;
+  // SHOWCASE JURY (20.12., S4): nur fuer Showcase (und "alle"); nur die neue Regel reist mit, ohne Feld wertet der Motor wie nach S3 (Publikum-Gunst allein).
+  const jury = disziplin === "showcase" || disziplin === "alle" ? showcaseJuryUmschlag(gameState, matchdayId) : {};
+  return jury.juryRegel ? { ...(mitSc ?? {}), ...jury } : mitSc;
 }
 
 const KERN_DISZIPLINEN: ReadonlySet<string> = new Set(["tdm", "mini-dm", "battlefield", "alle"]);

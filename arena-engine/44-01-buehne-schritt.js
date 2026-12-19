@@ -135,7 +135,8 @@
     // Minute zu frueh. Reine Anzeigezeit: jeder runden[]-Eintrag ist laengst gerechnet, kein rr(),
     // Seiten/Boxscore bleiben byte-identisch (spieleBuehneAuftritt-Vergleich, s. PR-Abnahme).
     if(buehneZeiger>=buehneQueue.length&&!(SANDSACK_PAR_SZENE&&!SANDSACK_PAR_SZENE.fertig)
-      &&!(BB().wettessen&&buehneGruppenGroesse>1&&buehneAkt>0))done=true;
+      &&!(BB().wettessen&&buehneGruppenGroesse>1&&buehneAkt>0)
+      &&!(BB().showcase&&showcaseJuryHaelt()))done=true;
   }
 
   // PHASE 2 SCHRITT 2 (06.12.): der Duell-Zweig der Enthuellung aus stepBuehne() (Speed-Schach, Tennis, Fechten).

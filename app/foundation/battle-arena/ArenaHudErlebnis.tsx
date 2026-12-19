@@ -1809,9 +1809,15 @@ export default function ArenaHudErlebnis({
               className="e1 hov rechts"
               tabIndex={0}
               data-testid="arena-hud-showcase-stand"
-              data-hover={`Runden = gewonnene Runden (Gleichstand ½), Gunst = Summe der Publikum-Gunst aller bisher gezeigten Durchgänge. Der Spielstand oben zeigt ${(stand.wertungsModus ?? modus) === "solo" ? "die gewonnenen Runden" : "die Gunst-Summe"}.${stand.done && e1 ? " Das Ergebnis steht auf der Ergebnisskala E1 (0 bis 10 je Seite), wie gebucht." : ""}`}
+              data-hover={`Runden = gewonnene Runden (Gleichstand ½), Gunst = Summe der Publikum-Gunst aller bisher gezeigten Durchgänge. Der Spielstand oben zeigt ${(stand.wertungsModus ?? modus) === "solo" ? "die gewonnenen Runden" : "die Gunst-Summe"}.${stand.done && e1 ? " Das Ergebnis steht auf der Ergebnisskala E1 (0 bis 10 je Seite), wie gebucht." : ""}${stand.showcase.jury ? " Jury = Mittel der drei mittleren Noten von fünf Juroren (beste und schlechteste fallen weg). Sie verschiebt den Endstand um höchstens 6 % der Gunst; nur ein knappes Publikum-Ergebnis kann kippen." : ""}`}
             >
               Runden <b className="t">{stand.showcase.rundenSiege.map((v) => zahlText(v)).join(" : ")}</b> · Gunst <b className="t">{stand.showcase.gunst.join(" : ")}</b>
+              {stand.showcase.jury && (stand.showcase.jury.gezeigt[0] || stand.showcase.jury.gezeigt[1]) ? (
+                <>
+                  {" "}· Jury <b className="t" data-testid="arena-hud-showcase-jury">{stand.showcase.jury.mittel.map((v) => String(v.toFixed(1)).replace(".", ",")).join(" : ")}</b>
+                  {stand.showcase.jury.ergebnis ? ` (${stand.showcase.jury.zuschlag >= 0 ? "+" : "−"}${Math.abs(stand.showcase.jury.zuschlag)} Gunst${stand.showcase.jury.gekippt ? ", kippt" : ""})` : ""}
+                </>
+              ) : null}
               {stand.done && e1 ? <> · Ergebnis <b className="t">{e1[0]} : {e1[1]}</b></> : null}
             </span>
           ) : e1 && (!kampfAn || stand.done) ? (
