@@ -6,7 +6,8 @@ import { useMemo, useState, type CSSProperties } from "react";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
-import { stufenKlasse } from "@/lib/foundation/stufen-farbe";
+import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import { stufe7GrenzenAusFeld, stufenKlasse } from "@/lib/foundation/stufen-farbe";
 import { baueTeamPpEinsaetze, type SpielerPpEinsaetze } from "@/lib/foundation/team-pp-einsaetze";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import {
@@ -158,6 +159,12 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
   // Einsätze und PP der laufenden Saison aus dem Punkte-Ledger (gezeigt = gebucht), Stufenfarbe nach Liga-Regel.
   const ppVon = useMemo(() => baueTeamPpEinsaetze(gameState, teamId), [gameState, teamId]);
 
+  // Nebel (Stufe unter 2): die Zelle zeigt nur die Untergrenze; mit vorgerechneten Grenzen statt Feld nennt der Hover keinen Platz (nichts Verdecktes verraten).
+  const nebelGrenzen = useMemo(
+    () => new Map(modell.tafeln.flatMap((t) => t.reihen).map((r) => [r.disziplinId, stufe7GrenzenAusFeld(r.feld)] as const)),
+    [modell],
+  );
+
   const fokusSpieler = fokus ? modell.tragende.find((t) => t.playerId === fokus) ?? null : null;
   const engAnzahl = modell.engstellen.length;
   const ligaText = ligaName ?? "Liga";
@@ -175,21 +182,29 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
         </span>
       );
     }
-    const klasse = z.farbe === "elite" ? "e" : z.farbe === "gut" ? "g" : z.farbe === "mittel" ? "m" : z.farbe === "schwach" ? "s" : z.farbe === "sehrSchwach" ? "r" : "";
+    const nebel = stufeVon(z.playerId) < 2;
+    const hinweis = `${z.name} · ${r.name} · ${z.verletzt ? "verletzt, nicht einsetzbar (die Bank rückt nach)" : einsatz ? `Einsatzplatz ${i + 1}` : "Bank"}${z.muede ? ` · müde (Belastung ${Math.round(z.belastung ?? 0)})` : ""}`;
     return (
       <button
         key={i}
         type="button"
-        className={`tsm-dz ${klasse}${einsatz || z.verletzt ? "" : " bank"}${z.verletzt ? " verl" : ""}${grenze}${fokus === z.playerId ? " fokus" : ""}`}
+        className={`tsm-dz${z.stufe === 1 ? " e" : ""}${einsatz || z.verletzt ? "" : " bank"}${z.verletzt ? " verl" : ""}${grenze}${fokus === z.playerId ? " fokus" : ""}`}
         data-testid="depth-zelle"
         data-player-id={z.playerId}
-        title={`${z.name} · ${r.name} ${z.text}${z.ligaRang != null ? ` · Liga-Rang #${z.ligaRang} von ${z.ligaGroesse}` : ""} · ${z.verletzt ? "verletzt, nicht einsetzbar (die Bank rückt nach)" : einsatz ? `Einsatzplatz ${i + 1}` : "Bank"}${z.muede ? ` · müde (Belastung ${Math.round(z.belastung ?? 0)})` : ""}`}
         onClick={() => setFokus((alt) => (alt === z.playerId ? null : z.playerId))}
         onDoubleClick={() => onOpenSpieler(z.playerId)}
       >
         <Por portrait={portraitVon(z.playerId)} name={z.name} />
         <span className="w">
-          <b className="bc-t">{z.text}</b>
+          <WertKaestchen
+            wert={z.wert}
+            skala="liga"
+            {...(nebel ? { grenzen: nebelGrenzen.get(r.disziplinId) ?? null } : { feld: r.feld })}
+            feldName={ligaText}
+            nebel={nebel}
+            text={z.text}
+            tip={hinweis}
+          />
           <span>{z.name}</span>
         </span>
         {z.verletzt ? <em className="verl-tag" title="verletzt">verl.</em> : z.muede ? <u title="müde" /> : null}
@@ -209,6 +224,7 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
             </span>
             {t.duennAnzahl > 0 ? <span className="tsm-tag w">{t.duennAnzahl} dünn</span> : <span className="tsm-tag g">tief genug</span>}
             <span className="tsm-spc" />
+            <SkalaSchild skala="liga" name={ligaText} />
             <span className="tsm-kz" title="Mittel der besten 6 je Disziplin, gemittelt über die Achse">
               Ø beste 6 <b className="bc-t">{t.mittel != null ? de(t.mittel) : "—"}</b>
             </span>
@@ -226,7 +242,7 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
             </div>
             {sortiereReihen(t.reihen, reihenArt).map((r) => {
               const pips = Array.from({ length: r.plaetze }, (_, i) => {
-                                return r.zellen[i]?.farbe === "elite" ? "e" : r.zellen[i] && r.zellen[i]!.wert >= r.schwelle ? "f" : "";
+                                return r.zellen[i]?.stufe === 1 ? "e" : r.zellen[i] && r.zellen[i]!.wert >= r.schwelle ? "f" : "";
               });
               const icon = getDisciplineIconSrc(r.disziplinId, r.name);
               return (

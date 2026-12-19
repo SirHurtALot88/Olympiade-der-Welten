@@ -1,3 +1,4 @@
+import { schattenSpielerIds } from "@/lib/schatten/schatten-spielstand";
 import { gelisteteMarktSpieler } from "@/lib/market/transferliste-markt";
 import { vertragsPlanAktiv, vertragswertAnzeige, vertragswertKaufKontext } from "@/lib/contracts/vertragswert-spielstand";
 import { raeumeAusruestungAuf } from "@/lib/ausruestung/ausruestung-ausruesten";
@@ -1034,6 +1035,7 @@ function getLocalMarketContextKey(save: ReturnType<typeof resolveLocalSave>["sav
     gameState.transferHistory.length,
     getPlayerPotentialCacheSignature(gameState),
     getPlayerMarketCacheSignature(gameState),
+    gameState.schattenWelt ? `sw${gameState.schattenWelt.letzterAbschluss}` : "",
   ].join(":");
   localMarketContextKeyCache.set(gameState, cacheKey);
   return cacheKey;
@@ -1080,6 +1082,8 @@ function buildLocalMarketContext(
   const teamIdentityById = new Map(gameState.teamIdentities.map((identity) => [identity.teamId, identity] as const));
   const disciplinesById = new Map(gameState.disciplines.map((discipline) => [discipline.id, discipline.name] as const));
   const rosterPlayerIds = new Set(gameState.rosters.map((entry) => entry.playerId));
+  // SCHATTEN-WELT (T1, 19.12.): wer im Ausland unter Vertrag steht, ist hier nicht frei (Markt, KI-Kaeufe, Kaufpruefung).
+  for (const schattenId of schattenSpielerIds(gameState)) rosterPlayerIds.add(schattenId);
   const rostersByTeamId = new Map<string, RosterEntry[]>();
   for (const rosterEntry of gameState.rosters) {
     const roster = rostersByTeamId.get(rosterEntry.teamId);

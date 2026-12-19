@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { LIGA_FARB_GRENZEN, sichtbarerWert } from "@/lib/foundation/team-seite-modell";
+import { sichtbarerWert } from "@/lib/foundation/team-seite-modell";
 import { getPoolHeatClass } from "@/lib/foundation/player-league-heat";
 import { STUFEN_ANTEILE, STUFEN_QUANTILE, stufeAusAnteil, baueStufenSchwellen, ligaPoolsAusSpielern, stufenFarbe, stufenKlasseFuer, stufenSchwellenAusPool } from "@/lib/foundation/stufen-farbe";
 
@@ -28,10 +28,6 @@ describe("Stufenfarbe", () => {
     const s = stufenSchwellenAusPool(niedrig)!;
     expect(stufenFarbe(48, s)).toBe("blau");
     expect(stufenFarbe(21, s)).toBe("rot");
-  });
-
-  it("die Team-Seite nutzt dieselben Grenzen (eine Regel)", () => {
-    expect(STUFEN_QUANTILE).toEqual([LIGA_FARB_GRENZEN.elite, LIGA_FARB_GRENZEN.gut, LIGA_FARB_GRENZEN.mittel, LIGA_FARB_GRENZEN.schwach]);
   });
 
   it("exakter Wert: blau > gruen > gelb > orange > rot", () => {

@@ -137,3 +137,12 @@ Wörtlich: „wenn du zb assets erstellst etc bitte erst sichtprüfung machen be
 - **Assets und jede sichtbare Änderung gelten erst als fertig, wenn der Agent selbst eine Aufnahme bzw. die Darstellung im Spiel angesehen hat.** Bild bestellt, Datei da oder Test grün genügt nicht.
 - Im Bericht steht, was angesehen wurde (Pfad der Aufnahme) und was dabei auffiel; Mängel werden vor der Fertigmeldung behoben oder offen genannt.
 - Ergänzt die Kontaktbogen-Pflicht (`docs/regeln/ui-stil.md`) und die Sichtprüfung am echten Spielstand; ersetzt sie nicht.
+
+## CI-Laufzeit und Wartezeit (19.12., Auftrag Chris)
+
+- **Engpass ist die Warteschlange, nicht die Testdauer:** GitHub gibt dem Konto 20 gleichzeitige Runner. Ein voller PR-Lauf startet bis zu 20 Jobs (rund 110 Job-Minuten), bei vielen offenen PRs wartet ein Job im Schnitt 19 Minuten (Spitzen über 50) auf einen freien Platz. Messwerte vom 17. bis 19.12.: 300 Läufe, 164 abgebrochen (neuer Push), 43 rote PR-Läufe.
+- **Schlanker Checkout:** jeder Oly-Job in `ci.yml` lässt per Sparse-Checkout nur die Abnahme-Bilder unter `docs/design` weg (2,8 GB von 3,4 GB; kein Code liest sie). Neue Jobs bekommen denselben `with:`-Block (`tests/ci-umfang-pr.test.ts` prüft ihn). Die Docker-Probe bleibt beim vollen Checkout.
+- **Geschlossene PRs räumen ihre Läufe weg:** `closed` ist ein Auslöser, der `concurrency`-Gruppe verdrängt der Lauf den alten und führt selbst keinen Job aus (jeder Job fragt `github.event.action != 'closed'`; neue Jobs ebenfalls).
+- **Nur bei Bedarf auf PRs:** `pps-referenz-frische` (informativ) nur bei berührter Arena/Motor (`arena_laufen`), `lockfile-libc-waechter` nur bei Paket-/CI-Änderung (`volle_suite`). main fährt beides immer.
+- **Persistenz-Suiten auf PRs nur als Auswahl (Koordinator-Freigabe 19.12.):** auf PRs ohne `volle_suite` laufen nur die Persistenz-Dateien, die laut Modulgraph betroffen oder Wächter sind (`scripts/ci-pr-testauswahl.ts --persistenz`, `fahre-persistenz-suiten.ts --auswahl=`), in zwei statt vier Shards. main, Dispatch, Label `volle-ci` und Änderungen an Paketen/Testgerüst/CI fahren weiter alle 256 in vier. Rückweg: Label `volle-ci` am PR.
+- Pflicht-Check im Regelwerk des Repos ist nur `test-and-smoke`; die übrigen Jobs blockieren den Merge nicht technisch, Agenten warten laut Regel trotzdem auf alle.

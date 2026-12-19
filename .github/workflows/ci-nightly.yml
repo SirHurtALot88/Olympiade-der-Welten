@@ -21,6 +21,14 @@ on:
   push:
     branches: [main]
 
+# Jeder Push auf main startete einen eigenen Lauf (weiche + rangtreue-schranke mit npm ci und Chromium, bis 30 Minuten);
+# am 19.12. standen 13 davon gleichzeitig in der Schlange und belegten Runner-Plaetze vor den PR-Laeufen. Mit der Gruppe
+# bleibt hoechstens EIN Lauf wartend (ein neuer verdraengt den wartenden alten); ein schon laufender wird nicht
+# abgebrochen (`cancel-in-progress: false`, sonst stuende main rot da).
+concurrency:
+  group: ci-nightly-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   # Dieselbe Weiche wie in ci.yml: ein Push auf main, der nur Moosgrab/Kartenschmiede ändert,
   # fährt die Rangtreue-Schranke nicht (scripts/ci-nur-kartenschmiede.sh).

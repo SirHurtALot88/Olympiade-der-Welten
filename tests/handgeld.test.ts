@@ -110,7 +110,8 @@ describe("handgeld: am Spielstand", () => {
     }
   });
 
-  it("Standard alt: kein Handgeld, kein Eingriff in die Wunschlaufzeit", () => {
+  it("Rueckweg alt: kein Handgeld, kein Eingriff in die Wunschlaufzeit", () => {
+    process.env.OLY_HANDGELD = "alt";
     const gs = spielstand();
     expect(handgeldFuerKauf(gs, (gs as { players: never[] }).players[99], { jahresgehalt: 20, laufzeit: 3 })).toBeNull();
   });
