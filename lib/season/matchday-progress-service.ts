@@ -124,10 +124,14 @@ function berechneKaeuferGeboteBeimAbschluss(gameState: GameState, saveId: string
  */
 function scoutAuftraegeNachSpieltag(gameState: GameState, matchdayId: string): GameState {
   try {
-    return fuehreScoutAuftraegeMitChefscout(gameState, { matchdayId });
+    const next = fuehreScoutAuftraegeMitChefscout(gameState, { matchdayId });
+    // Ein gelungener Lauf löscht den vermerkten Fehler (nur wenn einer da war, sonst bleibt die Referenz).
+    return next.seasonState.scoutLetzterFehler ? { ...next, seasonState: { ...next.seasonState, scoutLetzterFehler: null } } : next;
   } catch (error) {
     console.warn("[scout-auftraege] Spieltag uebersprungen:", error);
-    return gameState;
+    // Nicht still schlucken (19.12.): der Grund steht im Spielstand, die Aufträge-Seite zeigt „Scouting heute nicht gelaufen“.
+    const meldung = (error instanceof Error ? error.message : String(error)).slice(0, 200);
+    return { ...gameState, seasonState: { ...gameState.seasonState, scoutLetzterFehler: { matchdayId, meldung, zeit: new Date().toISOString() } } };
   }
 }
 
