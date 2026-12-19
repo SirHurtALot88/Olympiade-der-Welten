@@ -83,15 +83,21 @@ export function potenzialSpanne(wahr: number, wissenProzent: number, anteil: num
  * Der eigene Kader sieht es genau.
  */
 export function scoutPotenzialFuer(gameState: GameState, teamId: string, player: Player, wissenProzent: number, heuteSpanne?: ScoutHeuteSpanne): ScoutPotenzial | null {
-  const record = gameState.playerPotential?.find((r) => r.playerId === player.id);
-  const wahr = record?.hiddenPotentialScore;
-  if (typeof wahr !== "number" || !Number.isFinite(wahr) || wahr <= 0) return null;
   const eigen = gameState.rosters.some((r) => r.teamId === teamId && r.playerId === player.id);
   const genau = Math.round(computeCurrentAbilityScore(player.coreStats) ?? 0);
   const heuteVon = eigen || !heuteSpanne ? genau : heuteSpanne.von;
   const heuteBis = eigen || !heuteSpanne ? genau : heuteSpanne.bis;
-  const spanne = potenzialSpanne(wahr, eigen ? 100 : wissenProzent, fnv(`${player.id}|${gameState.season.id}`), isScoutingNebelAus(gameState), heuteBis);
+  const spanne = potenzialSpanneFuerSpieler(gameState, player, eigen ? 100 : wissenProzent, heuteBis);
+  if (!spanne) return null;
   return { ...spanne, heute: Math.round((heuteVon + heuteBis) / 2), heuteVon, heuteBis, talent: spanne.von >= heuteBis + SCOUT_TALENT_ABSTAND };
+}
+
+/** Die Spanne eines Spielers bei `wissenProzent` Wissen, ohne Team (für Anzeigen, die nur die Intel-Zahl kennen); `null` ohne Potenzialwert. Mit `heuteBis` liegt sie nie unter der gezeigten Stärke heute. */
+export function potenzialSpanneFuerSpieler(gameState: GameState, player: Player, wissenProzent: number, heuteBis = 0): { von: number; bis: number; exakt: boolean } | null {
+  const record = gameState.playerPotential?.find((r) => r.playerId === player.id);
+  const wahr = record?.hiddenPotentialScore;
+  if (typeof wahr !== "number" || !Number.isFinite(wahr) || wahr <= 0) return null;
+  return potenzialSpanne(wahr, wissenProzent, fnv(`${player.id}|${gameState.season.id}`), isScoutingNebelAus(gameState), heuteBis);
 }
 
 /** Text der Spanne: „55–84“ bzw. genau „72“. */

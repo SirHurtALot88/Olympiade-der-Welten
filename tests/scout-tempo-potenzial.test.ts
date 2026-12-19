@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { legeScoutAuftragAn, fuehreScoutAuftraegeAus, scoutAuftragStand } from "@/lib/scouting/scout-auftraege";
 import { baueScoutAuftraegeAnsicht } from "@/lib/scouting/scout-auftraege-ansicht";
-import { SCOUT_AUFTRAG_STUFEN, SCOUT_TEMPO_NEU, scoutAuftragStufe } from "@/lib/scouting/scout-auftrag-tabelle";
+import { SCOUT_AUFTRAG_STUFEN, SCOUT_SICHT_SICHERHEIT_SCHNELL, SCOUT_TEMPO_NEU, SCOUT_TEMPO_SCHNELL, SCOUT_VORSCHAU_SPIELTAGE, scoutAuftragStufe } from "@/lib/scouting/scout-auftrag-tabelle";
 import { potenzialBreite, potenzialSpanne, potenzialText, scoutPotenzialFuer } from "@/lib/scouting/scout-potenzial";
 
 const TEAM = "M-M";
@@ -17,7 +17,7 @@ function spieler(nr: number): Player {
   } as unknown as Player;
 }
 
-function spielstand(tempo: "alt" | "neu" | false, buero = 0): GameState {
+function spielstand(tempo: "alt" | "neu" | "schnell" | false, buero = 0): GameState {
   const stempel = (format: string) => ({ seasonId: "season-1", wechsel: [{ ab: null, format }] });
   return {
     scenarioMeta: { gameMode: "battle" },
@@ -58,7 +58,26 @@ describe("Scout-Tempo (Stempel scoutTempo)", () => {
     expect(gesichtet(spielstand("neu"))).toBe(SCOUT_TEMPO_NEU[0]);
     expect(gesichtet(spielstand("neu", 3))).toBe(SCOUT_TEMPO_NEU[3]);
   });
+  it("„schnell“ (19.12.): ohne Office 4 Spieler je Spieltag, je Stufe einer mehr, Sichtung gibt 40 Sicherheit", () => {
+    expect([...SCOUT_TEMPO_SCHNELL]).toEqual([4, 5, 6, 7, 8, 9]);
+    SCOUT_TEMPO_SCHNELL.forEach((t, i) => expect(t).toBeGreaterThan(SCOUT_TEMPO_NEU[i]! - 1));
+    expect(scoutAuftragStufe(0, "schnell").sichtSicherheit).toBe(SCOUT_SICHT_SICHERHEIT_SCHNELL);
+    expect(scoutAuftragStufe(0, "neu").sichtSicherheit).toBe(25);
+    expect(scoutAuftragStufe(0).sichtSicherheit).toBe(25);
+    expect(gesichtet(spielstand("schnell"))).toBe(4);
+    expect(gesichtet(spielstand("schnell", 3))).toBe(7);
+  });
+  it("„schnell“: in 5 Spieltagen sind 20 Spieler gesichtet und jeder hat den 40er-Kurzbericht", () => {
+    const r = legeScoutAuftragAn(spielstand("schnell"), TEAM, { bereich: { art: "offen" } });
+    if (!r.ok) throw new Error(r.fehler);
+    let gs = r.gameState;
+    for (let tag = 1; tag <= SCOUT_VORSCHAU_SPIELTAGE; tag += 1) gs = fuehreScoutAuftraegeAus(gs, { matchdayId: `md-${tag}`, jetzt: `2026-12-18T00:00:0${tag}.000Z` });
+    expect(scoutAuftragStand(gs, TEAM).auftraege[0]!.gesichtet).toHaveLength(4 * SCOUT_VORSCHAU_SPIELTAGE);
+    const records = gs.seasonState.scoutIntelByTeamId?.[TEAM] ?? [];
+    expect(records.filter((x) => x.source === "auftrag").every((x) => x.certainty >= SCOUT_SICHT_SICHERHEIT_SCHNELL)).toBe(true);
+  });
   it("die Seite zeigt dasselbe Tempo, das gebucht wird (gezeigt = gebucht)", () => {
+    expect(baueScoutAuftraegeAnsicht(spielstand("schnell", 2), TEAM).tempo).toBe(SCOUT_TEMPO_SCHNELL[2]);
     expect(baueScoutAuftraegeAnsicht(spielstand("neu", 2), TEAM).tempo).toBe(SCOUT_TEMPO_NEU[2]);
     expect(baueScoutAuftraegeAnsicht(spielstand("alt", 2), TEAM).tempo).toBe(SCOUT_AUFTRAG_STUFEN[2]!.tempo);
   });
