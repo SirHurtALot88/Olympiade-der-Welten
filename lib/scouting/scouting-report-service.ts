@@ -190,6 +190,7 @@ export function buildScoutingReport(input: {
     player,
     saveId: input.saveId,
     scoutingLevel: effectiveScoutingLevel,
+    wissenProzent: certainty,
   });
   const axisProfile = buildPlayerAxisStarProfile({
     gameState: input.gameState,

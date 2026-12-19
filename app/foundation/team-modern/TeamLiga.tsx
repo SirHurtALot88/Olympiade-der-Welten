@@ -22,8 +22,10 @@ import type { TeamDisciplineRankRowCore } from "@/lib/foundation/team-discipline
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
 import { baueFinanzVergleich } from "@/lib/finance/finanz-vergleich";
+import { buildApronProjection } from "@/lib/finance/apron-projection";
+import { apronHoverText, apronKurz } from "@/lib/finance/apron-kostet-bringt";
 import { getTeamControlSettings, getTeamOwner } from "@/lib/foundation/team-control-settings";
-import { formatSpanne, sortiereLiga, zahlTausend, type LigaSortSchluessel, type LigaZeile } from "@/lib/foundation/team-seiten-ansichten";
+import { formatSpanne, sortiereLiga, zahlTausend, type LigaApron, type LigaSortSchluessel, type LigaZeile } from "@/lib/foundation/team-seiten-ansichten";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 
 import { de } from "../transfermarkt-modern/tm-format";
@@ -58,7 +60,31 @@ export function baueLigaZeilen(input: {
     kasse: (id) => standVon.get(id)?.cash,
     gehalt: (id) => standVon.get(id)?.salaryTotal,
   });
+  // Apron (19.12.): dieselbe Hochrechnung wie auf der Finanzen-Seite, ein Aufruf fuer die ganze Liga. Rang aus der Tabelle.
+  const apronProjektion = (() => {
+    try {
+      return buildApronProjection({ gameState, rankByTeamId: new Map(standRows.map((r) => [r.teamId, r.rank ?? null] as const)) });
+    } catch {
+      return null;
+    }
+  })();
   return gameState.teams.map((t) => {
+    const apronZeile = apronProjektion?.byTeamId.get(t.teamId) ?? null;
+    const apron: LigaApron | null =
+      apronProjektion && apronZeile
+        ? {
+            gehaltsbasis: apronZeile.salary,
+            line1: apronProjektion.lines.line1,
+            line2: apronProjektion.lines.line2,
+            abstandLinie1: apronZeile.salary - apronProjektion.lines.line1,
+            abstandLinie2: apronZeile.salary - apronProjektion.lines.line2,
+            abgabe: apronZeile.abgabe,
+            ausgleich: apronZeile.ausgleich,
+            netto: apronZeile.nettoDelta,
+            empfaenger: apronZeile.empfaenger,
+            gedeckelt: apronZeile.gedeckelt,
+          }
+        : null;
     const stand = standRows.find((r) => r.teamId === t.teamId) ?? null;
     const eigen = t.teamId === eigenesTeamId && darfEigenes;
     const arena = arenaAn ? holeArenaStand(gameState, t.teamId) : null;
@@ -90,6 +116,7 @@ export function baueLigaZeilen(input: {
       manager: t.humanControlled ? "Mensch" : (gm ? gmTitelDeutsch(gm.profile) : "KI"),
       mensch: Boolean(t.humanControlled),
       eigen,
+      apron,
     };
   });
 }
@@ -100,6 +127,22 @@ function Spalte({ id, text, titel, aktiv, richtung, onKlick, links }: { id: Liga
       {text}
       {aktiv ? (richtung === "auf" ? " ▲" : " ▼") : ""}
     </button>
+  );
+}
+
+const apronVorzeichen = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${de(Math.abs(n), 1)}`;
+
+function ApronZelle({ z }: { z: LigaZeile }) {
+  const a = z.apron;
+  if (!a) return <span className="tsl-ap bc-t">—</span>;
+  const kurz = apronKurz({ distanceLine1: a.abstandLinie1, distanceLine2: a.abstandLinie2, abgabe: a.abgabe, empfaenger: a.empfaenger });
+  const ton = kurz.rolle === "zahler" ? "bc-delta bc-minus" : kurz.rolle === "empfaenger" && a.netto > 0 ? "bc-delta bc-plus" : undefined;
+  const titel = apronHoverText({ name: z.name, eigen: z.eigen, gehaltsbasis: a.gehaltsbasis, line1: a.line1, line2: a.line2, abgabe: a.abgabe, ausgleich: a.ausgleich, empfaenger: a.empfaenger, gedeckelt: a.gedeckelt });
+  return (
+    <span className="tsl-ap bc-t" title={titel} data-testid="team-liga-apron" data-rolle={kurz.rolle}>
+      <b className={ton}>{a.netto === 0 ? "—" : apronVorzeichen(a.netto)}</b>
+      <small>{kurz.zone}</small>
+    </span>
   );
 }
 
@@ -172,6 +215,7 @@ export default function TeamLiga({
                   {kopf("kaderwert", "Kaderwert", "Summe der Marktwerte des Kaders (Marktwert ist immer exakt sichtbar), höchster zuerst")}
                   {kopf("kasse", "Kasse", "Eigenes Team exakt, fremde Teams als Spanne")}
                   {kopf("gehalt", "Gehälter", "Summe der Jahresgehälter: fremde Teams in 10er-Schritten, sortiert nach der sichtbaren Stufe")}
+                  {kopf("apron", "Apron", "Luxussteuer-Linien, hochgerechnet auf den heutigen Rang: minus = zahlt, plus = bekommt aus dem Topf. Höchster Wert zuerst. Gebucht wird am Saisonende.")}
                   {kopf("fans", "Fans", "Fanbasis, klein die Stimmung 0 bis 100")}
                   {kopf("arena", "Arena", "Plätze gesamt, klein die Auslastung der letzten Heimspiele")}
                   <span className="tsl-th l">Sponsor</span>
@@ -221,6 +265,7 @@ export default function TeamLiga({
                           )}
                         </span>
                         <span className="tsl-ge bc-t">{z.gehalt10 ?? "—"}</span>
+                        <ApronZelle z={z} />
                         <span className="tsl-fn bc-t">
                           <b>{z.fans != null ? zahlTausend(z.fans) : "—"}</b>
                           <small>{z.stimmung != null ? `Stimmung ${z.stimmung}` : ""}</small>

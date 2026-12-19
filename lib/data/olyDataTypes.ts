@@ -2134,6 +2134,20 @@ export type ScoutAuftragFilter = {
   gehaltBis?: number | null;
   /** Standard false = nur freie Spieler; true = auch Spieler anderer Teams. */
   auchAndereTeams?: boolean;
+  /** Kombinierter Suchbereich (19.12.): mehrere Kriterien zugleich. Fehlt = es gilt `bereich`. */
+  suche?: ScoutAuftragSuche;
+};
+
+/**
+ * KOMBINIERTER SUCHBEREICH (Chris, 19.12.: „mehrere Filter setzen können, nicht nur Achse ODER Klasse ODER Rasse“). Zwischen den Arten gilt UND,
+ * innerhalb von Klassen, Rassen und Disziplinen ODER (eine der gewählten), bei Achsen müssen alle gewählten erreicht sein. Leer = „Alle“.
+ * Achsen, Klassen und Rassen sieht jeder (öffentlich); die Disziplinen liegen im Nebel und werden beim Sichten geprüft.
+ */
+export type ScoutAuftragSuche = {
+  achsen?: Array<{ achse: ScoutAuftragAchse; ab: number }>;
+  klassen?: string[];
+  rassen?: string[];
+  disziplinen?: { ids: string[]; stufe: ScoutStaerkeStufe };
 };
 
 export type ScoutFund = {
@@ -4854,10 +4868,14 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** Letzter Fehler im Scouting-Lauf des Spieltagsabschlusses (19.12.): `null`/fehlt = der letzte Lauf war in Ordnung. Nur Anzeige, keine Wertung. */
+  scoutLetzterFehler?: { matchdayId: string; meldung: string; zeit: string } | null;
   /** AUFSTIEG_PLAYOFF (19.12., lib/resolve/aufstieg-playoff.ts): Wechselliste der laufenden Saison. */
   aufstiegPlayoff?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TRANSFERLISTE_REGEL (19.12., lib/resolve/transferliste-regel.ts): Wechselliste der laufenden Saison. */
   transferlisteRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** GEHALTSKURVE (19.12., lib/resolve/gehaltskurve.ts): Wechselliste der laufenden Saison. */
+  gehaltskurve?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERHANDLUNG_REGEL (18.12., lib/resolve/verhandlung-regel.ts): Wechselliste der laufenden Saison. */
   /** ABLOESE_MODELL (19.12., lib/resolve/abloese-modell.ts): Wechselliste der laufenden Saison. */
   abloeseModell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
@@ -4867,7 +4885,7 @@ export type SeasonState = {
   kiGebote?: { seasonId: string; matchdayId: string | null; gebote: KiGebot[]; verloren: number } | null;
   verhandlungRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCOUT_TEMPO (18.12., lib/resolve/scout-tempo.ts): Wechselliste der laufenden Saison. */
-  scoutTempo?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  scoutTempo?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" | "schnell" }> } | null;
   /** ARENA_START (18.12., lib/resolve/arena-start.ts): Wechselliste der laufenden Saison. */
   arenaStart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TRANSFER_MITTE (18.12., lib/resolve/transfer-mitte.ts): Wechselliste der laufenden Saison. */

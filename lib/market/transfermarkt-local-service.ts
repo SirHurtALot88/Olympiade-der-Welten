@@ -3,6 +3,7 @@ import { vertragsPlanAktiv, vertragswertAnzeige, vertragswertKaufKontext } from 
 import { raeumeAusruestungAuf } from "@/lib/ausruestung/ausruestung-ausruesten";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import { laufzeitForderungsFaktor } from "@/lib/contracts/laufzeit-forderung";
+import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
 import { baueVerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
 import { baueMarktMarketability } from "@/lib/marketing/marketing-markt";
 import { marketingAktiv } from "@/lib/marketing/marketing-regel";
@@ -1163,6 +1164,8 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   // LAUFZEIT-FORDERUNG (28.11.): Fenster des Spielers (Stempel `laufzeitForderung`); Draft-Festkonditionen sind ausgenommen (1 Jahr fest).
   const laufzeitFensterKauf =
     params.draftFestkonditionen === true ? null : laufzeitFensterFuer(gameState, player, { profil: teamStrategyProfile });
+  // GEHALTSKURVE (L1): Draft-Festkonditionen tragen sie schon im Grundgehalt der Kaufkontext-Rechnung, die Verhandlung hier in der Forderung.
+  const gehaltskurveFaktorKauf = params.draftFestkonditionen === true ? 1 : gehaltskurveFaktorFuer(gameState, player);
   const negotiationCacheKey = [
     marketContext.cacheKey,
     params.teamId,
@@ -1185,6 +1188,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
     lastCounterSalary ?? "-",
     lastNegotiatedSalary ?? "-",
     laufzeitFensterKauf ? `lzf${laufzeitFensterKauf.mindest}-${laufzeitFensterKauf.hoechst}-${laufzeitFensterKauf.festigkeit}` : "-",
+    gehaltskurveFaktorKauf === 1 ? "-" : `gk${gehaltskurveFaktorKauf.toFixed(4)}`,
     params.saveId ?? marketContext.save.saveId,
   ].join(":");
   let negotiationPreview = localNegotiationPreviewCache.get(negotiationCacheKey)?.value;
@@ -1208,6 +1212,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
       lastCounterSalary,
       lastNegotiatedSalary,
       laufzeitFenster: laufzeitFensterKauf,
+      gehaltskurveFaktor: gehaltskurveFaktorKauf,
       ...planBeschriftungsBasis(gameState),
     });
     const approxBytes = estimateLocalNegotiationPreviewApproxBytes(negotiationCacheKey);
@@ -1437,7 +1442,10 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
       ? Math.max(0, roundValue(params.purchasePriceOverride))
       : null;
   const purchasePrice = purchasePriceOverride ?? marketValueReference;
-  const baseSalary = player ? getPlayerSalary(player) : null;
+  // GEHALTSKURVE (L1): neue Vertraege (Kauf, Draft) tragen den Statusfaktor; 1 solange der Stempel alt ist.
+  const gehaltskurveFaktor = player ? gehaltskurveFaktorFuer(gameState, player) : 1;
+  const salaryOhneKurve = player ? getPlayerSalary(player) : null;
+  const baseSalary = salaryOhneKurve != null && gehaltskurveFaktor !== 1 ? roundValue(salaryOhneKurve * gehaltskurveFaktor, 2) : salaryOhneKurve;
   const formerTeamDisposition =
     player && team && !playerAlreadyOwned
       ? assessFreeAgentDispositionTowardTeam({
@@ -1476,6 +1484,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
     teamCash: cashBefore,
     marketValue: marketValueReference,
     teamFit: recommendedTeamFit,
+    gehaltskurveFaktor,
     currentTeamSalary: salaryBefore,
     dealRole: recommendedDealRole,
     rosterCountBefore: rosterBefore,
@@ -2761,7 +2770,10 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
       ? Math.max(0, roundValue(params.purchasePriceOverride))
       : null;
   const purchasePrice = purchasePriceOverride ?? marketValueReference;
-  const baseSalary = player ? getPlayerSalary(player) : null;
+  // GEHALTSKURVE (L1): neue Vertraege (Kauf, Draft) tragen den Statusfaktor; 1 solange der Stempel alt ist.
+  const gehaltskurveFaktor = player ? gehaltskurveFaktorFuer(gameState, player) : 1;
+  const salaryOhneKurve = player ? getPlayerSalary(player) : null;
+  const baseSalary = salaryOhneKurve != null && gehaltskurveFaktor !== 1 ? roundValue(salaryOhneKurve * gehaltskurveFaktor, 2) : salaryOhneKurve;
   const teamStrategyProfile = team ? getTeamStrategyProfile(gameState, team.teamId) : null;
   const rosterBefore = rosterEntries.length;
   const salaryBeforeFast = roundValue(
@@ -2795,6 +2807,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
           teamCash: team?.cash ?? null,
           marketValue: marketValueReference,
           teamFit: recommendedTeamFit,
+          gehaltskurveFaktor,
           currentTeamSalary: salaryBeforeFast,
           dealRole: recommendedDealRole,
           rosterCountBefore: rosterBefore,

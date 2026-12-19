@@ -27,6 +27,7 @@ import {
 } from "@/lib/scouting/scout-auftraege";
 import {
   auftragZuEntwurf,
+  scoutDauer,
   baueScoutAuftraegeAnsicht,
   entwurfZuEingabe,
   leererScoutEntwurf,
@@ -279,6 +280,9 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
         <span className="scm-mk g">{karten.length} von {modell.plaetze} Plätzen</span>
       </div>
       <div className="scm-pb">
+        {gameState.seasonState.scoutLetzterFehler ? (
+          <div className="sau-hinw warn" data-testid="sau-lauf-fehler">Scouting ist nach einem Spieltag nicht gelaufen ({gameState.seasonState.scoutLetzterFehler.matchdayId}): {gameState.seasonState.scoutLetzterFehler.meldung}</div>
+        ) : null}
         {karten.length === 0 ? (
           <p className="scm-hinw">Noch kein Auftrag. Der erste ist immer gratis, auch ohne Scouting Office.</p>
         ) : null}
@@ -309,7 +313,12 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
               <span><b className="bc-t">{karte.gesichtet} von {karte.suchfeld}</b> Spielern gesichtet</span>
               <span><b className={`bc-t${karte.fundeAnzahl ? " plus" : ""}`}>{karte.fundeAnzahl} {karte.fundeAnzahl === 1 ? "Fund" : "Funde"}</b>{karte.neueFunde ? ` · ${karte.neueFunde} neu` : ""}</span>
               <div className="sau-bn"><i style={{ width: `${karte.suchfeld > 0 ? Math.min(100, Math.round((karte.gesichtet / karte.suchfeld) * 100)) : 0}%` }} /></div>
-              <span>Suchfeld durch in etwa <b className="bc-t">{Math.max(0, Math.ceil((karte.suchfeld - karte.gesichtet) / Math.max(1, modell.tempo)))} Spieltagen</b></span>
+              {(() => {
+                const dauer = scoutDauer(karte.suchfeld - karte.gesichtet, modell.tempo);
+                return dauer.langer
+                  ? <span data-testid="sau-dauer">In 5 Spieltagen etwa <b className="bc-t">{dauer.nachFuenf} weitere</b>, die besten zuerst</span>
+                  : <span data-testid="sau-dauer">Suchfeld durch in etwa <b className="bc-t">{dauer.spieltage} Spieltagen</b></span>;
+              })()}
               <span className="bc-t">{modell.tempo} je Spieltag</span>
             </div>
             <div className="sau-akt">
