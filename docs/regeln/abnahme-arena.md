@@ -323,6 +323,7 @@ Schalter nur auf dem Server (compose + `deploy/hetzner/.env`), Stempel im Spiels
 | BAHN-KONTAKT-NEU (Zeitfahren: Begegnung, Rausschub mit Wiedereinstieg, Lava-Sturz, Support-Impact; H4b, 13.12.; die Motor-Vorgabe ohne Umschlag bleibt „alt“, GESAMT unverändert) | `OLY_BAHN_KONTAKT=aus` (Notbremse `aus-sofort`) | `seasonState.bahnKontakt` |
 | STAFFEL-FORMAT-ALT (Große Staffel 18.12., Anschluss A: ein Rennen je 16er-Liga statt Vierergruppen, Leiter 4,5 bis 0,5, Bilanz nach Vierteln; **Standard AUS**, Einschalten `OLY_STAFFEL_FORMAT=gross`; laufender Spielstand erst ab dem nächsten Saisonwechsel; Fingerabdruck unverändert, weil nur Pods mit mehr als vier Kadern den Gross-Motor nehmen) | `OLY_STAFFEL_FORMAT=alt` (Notbremse `alt-sofort`) | `seasonState.staffelFormat` |
 | TAKESHI-KURS-ALT / TAKESHI-KURS-LANG | `OLY_TAKESHI_KURS=alt` bzw. `=lang` | `seasonState.takeshiKurs` |
+| TAKESHI-POOL (Pool-Disziplin, Scheibe 3b 18.12.: **Standard aus**, nur der Wert `pool` schaltet ein, jeder andere Text = alt; Rechen-Kern `tkPoolRennen` noch nicht ans Rennen angeschlossen, Fingerabdruck und Eingabe-Hash unter „alt“ bitgleich; `docs/design/takeshi-iso-bau-18-12.md`) | `OLY_TAKESHI_POOL=alt` (Notbremse `alt-sofort`) | `seasonState.takeshiPool` |
 | BUEHNE-INHALT-ALT | `OLY_SHOWCASE_FORMAT=alt`, `OLY_WETTESSEN_FORMAT=alt`, `OLY_SPEED_SCHACH_FORMAT=alt` | `seasonState.showcaseFormat` / `wettessenFormat` / `speedSchachFormat` |
 | SPIELZEIT-ALT | `OLY_SPIELZEIT=alt` | `seasonState.spielzeitRegel` |
 
