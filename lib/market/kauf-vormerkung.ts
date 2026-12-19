@@ -15,6 +15,8 @@ import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
 import { istMittelFensterOffen, mittelSpieltagNummer, transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
 import { istWechselFensterOffen, wechselFensterLiegtVoraus } from "@/lib/market/transfer-wechsel-fenster";
 import { executeLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
+import { getSoldPlayerSeasonBan } from "@/lib/market/transfer-sold-cooldown";
+import { transferImmerAktiv, vormerkGrundText } from "@/lib/market/vormerk-regel";
 import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
 import type { PersistenceService } from "@/lib/persistence/types";
 
@@ -28,7 +30,11 @@ export type KaufVormerkenAblehnung =
   | "fenster_offen_direkt_kaufen"
   | "kein_kauffenster_mehr_in_dieser_saison"
   | "spieler_nicht_frei"
-  | "schon_vorgemerkt";
+  | "schon_vorgemerkt"
+  /** Stempel `transferImmer`: der Spieler ist nach seinem Abgang gesperrt, bis das Fenster der naechsten Saison offen ist (Chris 22.11.). */
+  | "player_sold_this_season_unavailable"
+  /** Stempel `transferImmer`: Kasse minus bereits reservierte Betraege reicht fuer die Preisschaetzung nicht. */
+  | "budget_reicht_nicht";
 
 export type KaufVormerkenErgebnis =
   | { ok: true; gameState: GameState; vormerkung: KaufVormerkung }
@@ -36,6 +42,15 @@ export type KaufVormerkenErgebnis =
 
 export function kaufVormerkungenFuer(gameState: GameState, teamId: string): KaufVormerkung[] {
   return (gameState.seasonState.kaufVormerkungen ?? []).filter((eintrag) => eintrag.teamId === teamId);
+}
+
+/**
+ * RESERVIERT (Stempel `transferImmer`): Summe der Preisschaetzungen aller Kauf-Vormerkungen eines Teams. Gebucht wird erst bei der Ausfuehrung,
+ * aber der Betrag zaehlt schon jetzt gegen das Budget: eine weitere Vormerkung muss in Kasse minus Reserviert passen. Ohne den Stempel 0.
+ */
+export function kaufReserviert(gameState: GameState, teamId: string): number {
+  if (!transferImmerAktiv(gameState)) return 0;
+  return kaufVormerkungenFuer(gameState, teamId).reduce((summe, eintrag) => summe + Math.max(0, eintrag.reserviert ?? 0), 0);
 }
 
 export function istKaufVorgemerkt(gameState: GameState, teamId: string, playerId: string): boolean {
@@ -60,7 +75,14 @@ export function naechstesKaufFenster(gameState: GameState): NaechstesKaufFenster
 /** Merkt einen freien Spieler zum Kauf vor. Rein. Im offenen Fenster wird nicht vorgemerkt, sondern direkt gekauft. */
 export function merkeKaufVor(
   gameState: GameState,
-  input: { teamId: string; playerId: string; marktwert?: number | null },
+  input: {
+    teamId: string;
+    playerId: string;
+    marktwert?: number | null;
+    /** Preisschaetzung von heute (Kaufvorschau) und Kasse des Teams: mit dem Stempel `transferImmer` wird der Preis reserviert. */
+    preisSchaetzung?: number | null;
+    kasse?: number | null;
+  },
 ): KaufVormerkenErgebnis {
   if (!transferMitteAktiv(gameState) && !wechselFensterLiegtVoraus(gameState)) return { ok: false, grund: "regel_aus" };
   if (isTransferBuyPhaseOpen(gameState)) return { ok: false, grund: "fenster_offen_direkt_kaufen" };
@@ -69,6 +91,13 @@ export function merkeKaufVor(
   const vergeben = gameState.rosters.some((roster) => roster.playerId === input.playerId);
   if (!spielerBekannt || vergeben) return { ok: false, grund: "spieler_nicht_frei" };
   if (istKaufVorgemerkt(gameState, input.teamId, input.playerId)) return { ok: false, grund: "schon_vorgemerkt" };
+  const immer = transferImmerAktiv(gameState);
+  // Gesperrte nach Abgang (Chris 22.11., global): bis zum Fenster der naechsten Saison ginge der Kauf in jedem Fall schief, also ehrlich vorab.
+  if (immer && Array.isArray(gameState.transferHistory) && getSoldPlayerSeasonBan({ gameState, playerId: input.playerId })) return { ok: false, grund: "player_sold_this_season_unavailable" };
+  const preis = immer && input.preisSchaetzung != null && Number.isFinite(input.preisSchaetzung) ? Math.max(0, input.preisSchaetzung) : null;
+  if (immer && preis != null && input.kasse != null && preis > input.kasse - kaufReserviert(gameState, input.teamId) + 1e-9) {
+    return { ok: false, grund: "budget_reicht_nicht" };
+  }
   const vormerkung: KaufVormerkung = {
     id: `kaufvormerkung-${input.teamId}-${input.playerId}`,
     teamId: input.teamId,
@@ -76,6 +105,7 @@ export function merkeKaufVor(
     seasonId: gameState.season.id,
     vorgemerktAm: gameState.matchdayState.matchdayId ?? null,
     marktwertDamals: input.marktwert ?? null,
+    ...(preis != null ? { reserviert: Math.round(preis * 100) / 100 } : {}),
   };
   return {
     ok: true,
@@ -181,7 +211,9 @@ export function fuehreKaufVormerkungenAus(input: { saveId: string; persistence: 
         message:
           e.ergebnis === "gekauft"
             ? `Vorgemerkter Kauf ausgefuehrt: ${wer}${e.preis != null ? ` (Preis ${e.preis.toFixed(1)} C)` : ""}.`
-            : `Vorgemerkter Kauf nicht moeglich: ${wer} (${e.grund ?? "unbekannt"}).`,
+            : transferImmerAktiv(nachher.gameState)
+              ? `Vorgemerkter Kauf entfallen: ${wer}, ${vormerkGrundText(e.grund)}.`
+              : `Vorgemerkter Kauf nicht moeglich: ${wer} (${e.grund ?? "unbekannt"}).`,
         createdAt: new Date().toISOString(),
       };
     });

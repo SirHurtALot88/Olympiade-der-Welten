@@ -17,6 +17,7 @@ import { formatSpanne, gehaltsSpanne10 } from "@/lib/foundation/team-seiten-ansi
 import type { GameState, Team, TeamControlSettings } from "@/lib/data/olyDataTypes";
 import { istVerlaengernInSaisonOffen } from "@/lib/contracts/verlaengerung-in-saison";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
+import { transferImmerAktiv, vertragsFensterLiegtVoraus } from "@/lib/market/vormerk-regel";
 import { contractShapeLabel } from "@/lib/foundation/contract-shape-label";
 import type { LeaguePlayerHeatPools } from "@/lib/foundation/player-league-heat";
 import type { PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
@@ -331,8 +332,12 @@ export default function TeamModern(props: TeamModernProps) {
   // vor Spieltag 1 sagte der Transfermarkt „Verkauf offen“ und öffnete die Verlängerung, die Team-Seite sperrte beide Knöpfe
   // („öffnet erst am Season-End“). Nur-Ansicht sperrt weiter.
   const schreibenFrei = darfVerwalten && !props.selectedTeamReadOnly;
-  const verkaufFensterOffen = schreibenFrei && evaluateGamePhaseAction(gameState, "sell_players").allowed;
-  const verlaengernFensterOffen = schreibenFrei && evaluateGamePhaseAction(gameState, "renew_contract").allowed;
+  // TRANSFERS IMMER (19.12., Stempel `transferImmer`): kein grauer Knopf. Ist das Fenster zu, steht dort „vormerken“; ausgefuehrt wird im naechsten Fenster.
+  const immer = transferImmerAktiv(gameState);
+  const verkaufVormerken = immer && !evaluateGamePhaseAction(gameState, "sell_players").allowed;
+  const verlaengernVormerken = immer && vertragsFensterLiegtVoraus(gameState);
+  const verkaufFensterOffen = schreibenFrei && (evaluateGamePhaseAction(gameState, "sell_players").allowed || immer);
+  const verlaengernFensterOffen = schreibenFrei && (evaluateGamePhaseAction(gameState, "renew_contract").allowed || (immer && vertragsFensterLiegtVoraus(gameState)));
 
   /* ---- Reiter Vertraege, Transfers, Liga: abgeleitete Daten (nur gebaut, solange der Reiter offen ist) ---- */
   const gehaltSummeRoh = rows.reduce((summe, r) => {
@@ -433,12 +438,14 @@ export default function TeamModern(props: TeamModernProps) {
       inSaisonOffen,
       beschaeftigt: props.contractRenewalBusy != null,
       phasenHinweis: props.selectedTeamRosterActionHint,
+      vormerken: verlaengernVormerken,
     });
     const verk = verkaufenStatus({
       darfVerwalten,
       aktionenFrei: props.selectedTeamRosterActionsAvailable || verkaufFensterOffen,
       beschaeftigt: props.marketSellBusy,
       phasenHinweis: props.selectedTeamRosterActionHint,
+      vormerken: verkaufVormerken,
     });
     const gemerkt = props.gemerkteSpielerIds?.has(player.id) ?? false;
     return (
@@ -832,6 +839,7 @@ export default function TeamModern(props: TeamModernProps) {
                 inSaisonOffen,
                 beschaeftigt: props.contractRenewalBusy != null,
                 phasenHinweis: props.selectedTeamRosterActionHint,
+                vormerken: verlaengernVormerken,
               })
             }
             statusVerkaufen={() =>
@@ -840,6 +848,7 @@ export default function TeamModern(props: TeamModernProps) {
                 aktionenFrei: props.selectedTeamRosterActionsAvailable || verkaufFensterOffen,
                 beschaeftigt: props.marketSellBusy,
                 phasenHinweis: props.selectedTeamRosterActionHint,
+                vormerken: verkaufVormerken,
               })
             }
             onVerlaengern={(z) => void props.openContractRenewalNegotiation({ teamId: selectedTeam.teamId, playerId: z.playerId, playerName: z.name, contractLength: 2 })}

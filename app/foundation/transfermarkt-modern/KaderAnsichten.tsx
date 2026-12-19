@@ -67,6 +67,8 @@ type VormerkAntwort = {
   regelAktiv?: boolean;
   fensterZurMitteOffen?: boolean;
   mittelSpieltag?: number | null;
+  /** Fenster, das eine Vormerkung jetzt ausfuehren wuerde (erste Haelfte "mitte", danach "wechsel"). */
+  naechstesFenster?: "mitte" | "wechsel";
   vormerkungen?: Array<{ activePlayerId: string }>;
 };
 
@@ -400,8 +402,8 @@ export default function KaderAnsichten(props: Props) {
                 {vormerk?.regelAktiv && !vormerk.fensterZurMitteOffen && vorschau && !vorschau.canSell && (() => {
                   const vorgemerkt = (vormerk.vormerkungen ?? []).some((v) => v.activePlayerId === gewaehlt.activePlayerId);
                   return (
-                    <div className="vorst" data-testid="tm-verkauf-vormerken" title={`${gewaehlt.name} bleibt im Kader und spielt weiter. Er geht erst zum nächsten Fenster (Saisonmitte${vormerk.mittelSpieltag ? ` nach Spieltag ${vormerk.mittelSpieltag}` : ""} oder Saisonende) und zu dem Wert, den er DANN hat, nicht zum heutigen. Der Rest seines Vertrags läuft bis dahin weiter. Bis dahin lässt sich das zurücknehmen.`}>
-                      <b>{vorgemerkt ? `Vorgemerkt: Verkauf zur Saisonmitte zum dann gültigen Wert.` : "Kein Fenster offen: Verkauf zur Saisonmitte zum dann gültigen Wert."}</b>
+                    <div className="vorst" data-testid="tm-verkauf-vormerken" title={`${gewaehlt.name} bleibt im Kader und spielt weiter. Er geht erst zum nächsten Fenster (${vormerk.naechstesFenster === "wechsel" ? "Saisonwechsel" : `Saisonmitte${vormerk.mittelSpieltag ? ` nach Spieltag ${vormerk.mittelSpieltag}` : ""}`}) und zu dem Wert, den er DANN hat, nicht zum heutigen. Der Rest seines Vertrags läuft bis dahin weiter. Bis dahin lässt sich das zurücknehmen.`}>
+                      <b>{vorgemerkt ? `Vorgemerkt: Verkauf ${vormerk.naechstesFenster === "wechsel" ? "zum Saisonwechsel" : "zur Saisonmitte"} zum dann gültigen Wert.` : `Kein Fenster offen: Verkauf ${vormerk.naechstesFenster === "wechsel" ? "zum Saisonwechsel" : "zur Saisonmitte"} zum dann gültigen Wert.`}</b>
                       <div className="akt">
                         {vorgemerkt
                           ? <button type="button" className="knopf" onClick={() => void ladeVormerkung("zuruecknehmen", gewaehlt.activePlayerId)} data-testid="tm-vormerken-zurueck">Vormerkung zurücknehmen</button>

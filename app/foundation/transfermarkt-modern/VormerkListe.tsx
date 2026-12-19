@@ -1,0 +1,98 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
+import type { VormerkUebersicht, VormerkZeile } from "@/lib/market/vormerk-liste";
+
+import { postJson, schreibKontext } from "./tm-daten";
+import { betragC } from "./tm-format";
+
+/**
+ * LISTE „VORGEMERKT“ (Chris 19.12., Stempel `transferImmer`, Doku `docs/regeln/transfer-immer.md`): alle Vormerkungen des Teams (Kauf, Verkauf,
+ * Verlaengerung) in einer Liste. Jede Zeile sagt, WANN sie laeuft, und laesst sich stornieren. Oben: Kasse, was fuer vorgemerkte Kaeufe schon
+ * reserviert ist (gebucht wird erst bei der Ausfuehrung) und was frei bleibt. Gelesen und geschrieben ueber `/api/transfermarkt/vormerkungen`.
+ */
+type Antwort = Partial<VormerkUebersicht> & { success?: boolean; error?: string };
+
+const ART_TEXT: Record<VormerkZeile["art"], string> = { kauf: "Kauf", verkauf: "Verkauf", verlaengerung: "Verlängerung" };
+
+export default function VormerkListe(props: {
+  saveId: string;
+  teamId: string;
+  controlMode: string | null;
+  roomContext: FoundationRoomContext | null | undefined;
+  darfVerwalten: boolean;
+  /** Meldet die Zahl der Zeilen nach oben (Plakette am Reiter). */
+  onAnzahl?: (anzahl: number) => void;
+}) {
+  const [daten, setDaten] = useState<Antwort | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const rufe = useCallback(
+    async (body: Record<string, unknown>) => {
+      const { daten: antwort } = await postJson<Antwort>(
+        "/api/transfermarkt/vormerkungen",
+        schreibKontext({ saveId: props.saveId, teamId: props.teamId, source: "sqlite", ...body }, { teamId: props.teamId, controlMode: props.controlMode, roomContext: props.roomContext }),
+      );
+      setDaten(antwort);
+      props.onAnzahl?.(antwort.zeilen?.length ?? 0);
+    },
+    [props],
+  );
+
+  useEffect(() => {
+    if (!props.saveId || props.saveId === "loading-save" || !props.teamId) return;
+    void rufe({ aktion: "lesen" }).catch(() => undefined);
+  }, [props.saveId, props.teamId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function storno(zeile: VormerkZeile) {
+    setBusy(zeile.id);
+    try {
+      await rufe({ aktion: "zuruecknehmen", art: zeile.art, playerId: zeile.playerId, activePlayerId: zeile.activePlayerId });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const zeilen = daten?.zeilen ?? [];
+  const reserviert = daten?.reserviert ?? 0;
+  return (
+    <div className="vml" data-testid="tm-vormerkliste">
+      <section className="pan" aria-label="Vorgemerkt">
+        <div className="pk">
+          <h2>Vorgemerkt</h2>
+          <span className="sp" />
+          <span className="gk">{zeilen.length} {zeilen.length === 1 ? "Vorgang" : "Vorgänge"}</span>
+        </div>
+        <div className="vml-kopf">
+          <div title="Aktuelle Kasse des Teams"><span>Kasse</span><b className="t">{betragC(daten?.kasse ?? null)}</b></div>
+          <div title="Preise vorgemerkter Käufe zählen schon jetzt gegen das Budget. Gebucht wird erst bei der Ausführung im Fenster."><span>Reserviert für Käufe</span><b className="t minus">{reserviert > 0 ? `−${betragC(reserviert).replace("−", "")}` : betragC(0)}</b></div>
+          <div title="Kasse minus Reservierung"><span>Frei</span><b className="t plus">{betragC(daten?.frei ?? null)}</b></div>
+        </div>
+        {zeilen.length === 0 ? (
+          <div className="hin" data-testid="tm-vormerkliste-leer" title="Kauf, Verkauf und Verlängerung gehen jederzeit: ist gerade kein Fenster offen, wird vorgemerkt und im nächsten Fenster (Saisonmitte, Saisonwechsel) ausgeführt, zum Preis von dann, ohne Abschlag.">
+            Nichts vorgemerkt.
+          </div>
+        ) : (
+          <ul className="vml-liste">
+            {zeilen.map((z) => (
+              <li key={z.id} data-testid="tm-vormerkzeile" data-art={z.art}>
+                <span className={`tag ${z.art === "verkauf" ? "w" : ""}`}>{ART_TEXT[z.art]}</span>
+                <b className="vml-name">{z.spielerName}</b>
+                <span className="vml-wann">läuft {z.fensterText}</span>
+                <span className="vml-detail t">{z.detail ?? ""}</span>
+                <span className="vml-betrag t">{z.reserviert != null ? `reserviert ${betragC(z.reserviert)}` : ""}</span>
+                <span className="sp" />
+                <button type="button" className="knopf klein" disabled={!props.darfVerwalten || busy === z.id} onClick={() => void storno(z)} data-testid="tm-vormerk-storno">
+                  Stornieren
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {daten?.regelAktiv === false ? <div className="hin w">Die Vormerk-Regel ist in diesem Spielstand aus.</div> : null}
+      </section>
+    </div>
+  );
+}

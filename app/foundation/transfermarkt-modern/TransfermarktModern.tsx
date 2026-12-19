@@ -64,6 +64,7 @@ import type { AngleichPlan, KaufPruefung } from "@/lib/market/transfermarkt-geld
 import VergleichDialog from "./VergleichDialog";
 import VerhandlungsTisch from "./VerhandlungsTisch";
 import { postJson, schreibKontext, useMarktFeed } from "./tm-daten";
+import VormerkListe from "./VormerkListe";
 import { betragC, begrenze, de, jeSpieltag, rangText } from "./tm-format";
 import type { TransfermarktModernProps } from "./tm-typen";
 import "./transfermarkt-modern.css";
@@ -72,7 +73,7 @@ import { PassendText } from "@/components/foundation/PassendText";
 
 export type { TransfermarktModernProps } from "./tm-typen";
 
-type Ansicht = "markt" | "verkauf" | "vertraege" | "draft";
+type Ansicht = "markt" | "verkauf" | "vertraege" | "vorgemerkt" | "draft";
 type SortKey = "eignung" | "hebt" | "abloese" | "schnaeppchen" | "gehalt" | "potenzial" | "value" | "pow" | "spe" | "men" | "soc" | "fit" | "marketability" | "name";
 type Zeile = { item: TransfermarktFreeAgentItem; sicht: SpielerSicht };
 
@@ -186,6 +187,8 @@ const KAUF_VORMERK_GRUND: Record<string, string> = {
   kein_kauffenster_mehr_in_dieser_saison: "In dieser Saison kommt kein Kauffenster mehr. Gekauft wird wieder zum Saisonstart.",
   spieler_nicht_frei: "Der Spieler ist nicht mehr frei.",
   schon_vorgemerkt: "Der Spieler ist schon vorgemerkt.",
+  player_sold_this_season_unavailable: "Der Spieler ist nach seinem Abgang für alle Teams gesperrt, bis das Fenster der nächsten Saison offen ist.",
+  budget_reicht_nicht: "Das Budget reicht nicht: Preis von heute, abzüglich dessen, was für andere Vormerkungen schon reserviert ist.",
 };
 
 export default function TransfermarktModern(props: TransfermarktModernProps) {
@@ -207,6 +210,19 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   // Kein Sofort-Kauf: bezahlt wird erst im Fenster, zum Preis dieses Zeitpunkts mit den Standard-Konditionen.
   const [kaufVormerk, setKaufVormerk] = useState<KaufVormerkAntwort | null>(null);
   const [kaufVormerkFehler, setKaufVormerkFehler] = useState<string | null>(null);
+  /** Zahl der Vormerkungen (Plakette am Reiter „Vorgemerkt“), von der Liste gemeldet. */
+  const [vormerkAnzahl, setVormerkAnzahl] = useState(0);
+  async function zaehleVormerkungen() {
+    try {
+      const { daten } = await postJson<{ zeilen?: unknown[] }>(
+        "/api/transfermarkt/vormerkungen",
+        schreibKontext({ saveId: defaultSaveId, teamId, aktion: "lesen", source }, { teamId, controlMode, roomContext: props.roomContext }),
+      );
+      setVormerkAnzahl(daten.zeilen?.length ?? 0);
+    } catch {
+      // Ohne Zahl bleibt die Plakette weg.
+    }
+  }
   async function ladeKaufVormerkung(aktion: "lesen" | "vormerken" | "zuruecknehmen", playerId?: string) {
     try {
       const { daten } = await postJson<KaufVormerkAntwort>(
@@ -217,6 +233,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
         ),
       );
       setKaufVormerk(daten);
+      void zaehleVormerkungen();
       setKaufVormerkFehler(aktion !== "lesen" && daten.success === false ? (KAUF_VORMERK_GRUND[daten.error ?? ""] ?? "Vormerken hat nicht geklappt.") : null);
     } catch {
       setKaufVormerkFehler("Vormerken hat nicht geklappt.");
@@ -225,6 +242,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   useEffect(() => {
     if (source !== "sqlite" || !defaultSaveId || defaultSaveId === "loading-save" || !teamId) return;
     void ladeKaufVormerkung("lesen");
+    void zaehleVormerkungen();
   }, [defaultSaveId, teamId, source, transferWindow?.canBuy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nebelAus = props.nebelAus === true;
@@ -562,10 +580,12 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 ["markt", "Markt"],
                 ["verkauf", "Verkauf"],
                 ["vertraege", "Verträge"],
+                ["vorgemerkt", "Vorgemerkt"],
               ] as Array<[Ansicht, string]>
             ).map(([id, label]) => (
               <button key={id} type="button" className={ansicht === id ? "an" : ""} onClick={() => setAnsicht(id)} data-testid={`tm-reiter-${id}`}>
                 {label}
+                {id === "vorgemerkt" && vormerkAnzahl > 0 ? <small> {vormerkAnzahl}</small> : null}
               </button>
             ))}
             <button type="button" onClick={() => props.onOpenHistory?.()} data-testid="tm-reiter-historie">Historie</button>
@@ -870,6 +890,17 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             )}
           </section>
         </div>
+      )}
+
+      {ansicht === "vorgemerkt" && (
+        <VormerkListe
+          saveId={defaultSaveId}
+          teamId={teamId}
+          controlMode={controlMode}
+          roomContext={props.roomContext}
+          darfVerwalten={darfVerwalten}
+          onAnzahl={setVormerkAnzahl}
+        />
       )}
 
       {(ansicht === "verkauf" || ansicht === "vertraege") && (

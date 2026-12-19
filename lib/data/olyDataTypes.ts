@@ -4854,6 +4854,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** TRANSFER_IMMER (19.12., lib/resolve/transfer-immer.ts): Wechselliste der laufenden Saison. */
+  transferImmer?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUFSTIEG_PLAYOFF (19.12., lib/resolve/aufstieg-playoff.ts): Wechselliste der laufenden Saison. */
   aufstiegPlayoff?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TRANSFERLISTE_REGEL (19.12., lib/resolve/transferliste-regel.ts): Wechselliste der laufenden Saison. */
@@ -4921,6 +4923,24 @@ export type SeasonState = {
     vorgemerktAm: string | null;
     /** Marktwert beim Vormerken, nur fuer die Anzeige „Wert damals“. */
     marktwertDamals: number | null;
+    /** TRANSFER_IMMER (19.12.): im Budget reservierter Betrag (Preisschaetzung beim Vormerken, C); gebucht wird erst bei der Ausfuehrung. */
+    reserviert?: number | null;
+  }>;
+  /**
+   * VERLAENGERUNG VORMERKEN (19.12., lib/contracts/verlaengerung-vormerkung.ts, Stempel `transferImmer`): ein Vertrag, den ein Team verlaengern will, solange
+   * die Verlaengerung noch zu ist (letzter Spieltag gespielt bis vor den Vertraegen des Saisonendes). Ausgefuehrt wird mit dem Schritt
+   * `season_end_management`, nach der Vertragsalterung, zu den Standard-Konditionen des Vertragsdienstes. Je Team getrennt, zuruecknehmbar.
+   */
+  verlaengerungVormerkungen?: Array<{
+    id: string;
+    teamId: string;
+    /** Kader-Eintrag (`rosters[].id`), nicht die Spieler-ID. */
+    activePlayerId: string;
+    playerId: string;
+    seasonId: string;
+    vorgemerktAm: string | null;
+    /** Gewuenschte neue Laufzeit in Saisons (1 bis 5). */
+    laufzeit: number;
   }>;
   /** KI_DRAFT_KLEIN_BUDGET (18.12., lib/resolve/ki-draft-klein-budget.ts): Wechselliste der laufenden Saison. */
   kiDraftKleinBudget?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
