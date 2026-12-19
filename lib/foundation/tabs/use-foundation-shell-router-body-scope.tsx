@@ -333,6 +333,7 @@ import {
   prefetchPlayerDirectoryData,
   prefetchSeasonStandingsData,
 } from "@/lib/foundation/foundation-panel-prefetch";
+import { vorladeArenaDateien } from "@/lib/foundation/battle-arena/arena-vorladen";
 import { pauseFoundationNavigationSideEffects } from "@/lib/foundation/navigation-coalescing";
 import {
   canFoundationNavigateBack,
@@ -5604,6 +5605,10 @@ export function useFoundationShellRouterBodyScope({
       return;
     }
     prefetchFoundationDefaultPanels();
+    // Arena-Dateien (Hülle, Skripte, Motor ~2,5 MB) ein paar Sekunden nach dem Start im Leerlauf in den Cache holen, damit der erste
+    // Klick auf die Arena sie nicht erst dann laden muss (19.12., Arena-Start). `rel=prefetch` läuft mit niedrigster Priorität.
+    const vorladeTimer = window.setTimeout(() => vorladeArenaDateien(), 6000);
+    return () => window.clearTimeout(vorladeTimer);
   }, [activeSaveId, isFoundationBootstrapState]);
 
   useEffect(() => {
