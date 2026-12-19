@@ -1,6 +1,6 @@
 # KI-Draft mit Claude (Stempel `kiDraftClaude`)
 
-Stand 18.12. Chris: „das kannst du eigentlich dann wie vorgeschlagen schon mal umsetzen“. **Standard AUS**, bis Chris einschaltet. Messwerkzeug dazu: `docs/regeln/ki-draft-vergleich.md`.
+Stand 18.12. Chris: „das kannst du eigentlich dann wie vorgeschlagen schon mal umsetzen“. **Standard AUS im Code; auf dem Server seit 19.12. in `docker-compose.yml` AN** (Chris: „Drafts mit der API, wenn ich sie als Spieler mache“), wirksam erst mit `ANTHROPIC_API_KEY` in `deploy/hetzner/.env`. Messwerkzeug dazu: `docs/regeln/ki-draft-vergleich.md`.
 
 ## Was es tut
 
@@ -27,6 +27,10 @@ Modul `lib/draft/claude-draft.ts` (API, Zwischenspeicher, Vorrechnen, gewichtete
 | `OLY_KI_DRAFT_CLAUDE_MODELL` | `claude-sonnet-5-5` | Modell |
 
 **Code-Passung** (Näherung, gemessen wird sie erst am fertigen Kader): Anteil der Spieler, die zur Team-Story passen (gern gepickt oder Themen-Treffer, kein Verstoß), unter den bisherigen Draft-Picks des Teams und den drei Favoriten, die der Code jetzt vorn hat.
+
+## Wer darf (19.12.)
+
+Maßgeblich ist der **Ersteller des Spielstands** (`saves.created_by`, ändert sich nie). Spielstände, deren Ersteller mit einem Eintrag aus `OLY_KI_DRAFT_CLAUDE_NICHT_FUER` beginnt (Standard `franky`, Kleinschreibung, Kommaliste, `-` = keine Sperre), fragen nie Claude: `bereiteClaudeVor` liefert `ersteller_gesperrt`, `laufeKiZuegeMitClaude` fällt auf die Code-KI zurück. Chris' Spiele (`user_local`) und Solo ohne Login sind frei. Test `tests/claude-draft-ersteller.test.ts`. Franky als Mitspieler in Chris' Spiel sperrt nichts (zählt nur der Ersteller).
 
 ## Monatsdeckel
 
