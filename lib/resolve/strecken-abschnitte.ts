@@ -25,6 +25,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 import { stempleZeitfahrenRundfahrt, zeitfahrenRundfahrtFuer } from "@/lib/resolve/zeitfahren-rundfahrt";
+import { stempleZeitfahrenEtappenProfil } from "@/lib/resolve/zeitfahren-etappen-profil";
 
 export type StreckenAbschnitte = "aus" | "abschnitte";
 
@@ -59,11 +60,12 @@ export function stempleStreckenAbschnitte<T extends Pick<GameState, "seasonState
 }
 
 /**
- * Die beiden Stempel der Rundfahrt in EINEM Aufruf (neues Spiel, Saisonwechsel, Lade-Migration): erst `zeitfahrenRundfahrt`, dann `streckenAbschnitte`.
+ * Die drei Stempel der Rundfahrt in EINEM Aufruf (neues Spiel, Saisonwechsel, Lade-Migration): erst `zeitfahrenRundfahrt`, dann `streckenAbschnitte`, dann
+ * `zeitfahrenEtappenProfil` (19.12.).
  * Die drei Stempel-Ketten rufen nur diese Funktion; so bleibt die Reihenfolge an einer Stelle.
  */
 export function stempleRundfahrtUndAbschnitte<T extends Pick<GameState, "seasonState" | "season"> & { scenarioMeta?: { gameMode?: string | null } | null }>(gameState: T): T {
-  return stempleStreckenAbschnitte(stempleZeitfahrenRundfahrt(gameState));
+  return stempleZeitfahrenEtappenProfil(stempleStreckenAbschnitte(stempleZeitfahrenRundfahrt(gameState)));
 }
 
 /**

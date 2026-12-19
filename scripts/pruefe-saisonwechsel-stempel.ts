@@ -111,6 +111,7 @@ import { budgetHebelFuer } from "@/lib/resolve/budget-hebel";
 import { dreiPunkteFuer } from "@/lib/resolve/drei-punkte";
 import { zeitfahrenRundfahrtFuer } from "@/lib/resolve/zeitfahren-rundfahrt";
 import { streckenAbschnitteFuer } from "@/lib/resolve/strecken-abschnitte";
+import { zeitfahrenEtappenProfilFuer } from "@/lib/resolve/zeitfahren-etappen-profil";
 import { trainingsWunschFuer } from "@/lib/resolve/trainings-wunsch";
 import { saisonZuwachsDeckelFuer } from "@/lib/resolve/saison-zuwachs-deckel";
 import { scoutAuftragRegelFuer } from "@/lib/resolve/scout-auftrag-regel";
@@ -278,6 +279,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("dreiPunkte", "dreiPunkte", dreiPunkteFuer(gs, md)),
     z("zeitfahrenRundfahrt", "zeitfahrenRundfahrt", zeitfahrenRundfahrtFuer(gs, md)),
     z("streckenAbschnitte", "streckenAbschnitte", streckenAbschnitteFuer(gs, md)),
+    z("zeitfahrenEtappenProfil", "zeitfahrenEtappenProfil", zeitfahrenEtappenProfilFuer(gs, md)),
     z("wertungsSkalen (pp/ergebnis/tagesanker)", "wertungsSkalen", `pp=${ppSkalaModus(gs, md)} ergebnis=${ergebnisSkalaVersionFuer(gs)} tagesanker=${ppTagesankerFuer(gs, md)}`),
     z("sponsorRegel", "sponsorRegel", sponsorRegelFuer(gs)),
     z("formkartenRegel", "formkartenRegel", formkartenRegelFuer(gs)),

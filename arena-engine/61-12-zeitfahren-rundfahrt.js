@@ -15,6 +15,7 @@
   const ZF_RF_ETAPPEN_N=3;
   let ZF_RF_QA=null;                       // nur Messhebel/Test: erzwungener Satz (Array aus drei Etappen) oder null
   let zfRfSatz=null, zfRfIdx=0, zfRfSaat0=0, zfRfUebergang=false;
+  let ZF_EP_QA=null, zfEpFlag=false;   // ETAPPEN-PROFIL (Stempel zeitfahrenEtappenProfil, 19.12.): Messhebel null|true|false und das Umschlag-Feld des laufenden Spiels (nur mit Rundfahrt)
   let ZF_AB_QA=null, zfAbFlag=false;       // S1 (Stempel streckenAbschnitte): Messhebel null|true|false und das Umschlag-Feld des laufenden Spiels (nur mit Rundfahrt, s. unten)
   const zfRfSoloPunkte=new Map();          // R5 (Solo): Schluessel -> Summe der Punkte aller abgeschlossenen Etappen
   const zfRfVorher=new Map();              // Schluessel -> Summe der Zeiten aller abgeschlossenen Etappen (Sim-s)
@@ -47,9 +48,10 @@
     if(zfRfUebergang){ zfRfUebergang=false; return; }
     zfRfSatz=zfRfSatzLesen(); zfRfIdx=0; zfRfSaat0=normalisiereSaat(saat); zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null;
     zfAbFlag=ZF_AB_QA!=null?!!ZF_AB_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.streckenAbschnitte==="abschnitte");
+    zfEpFlag=ZF_EP_QA!=null?!!ZF_EP_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenEtappenProfil==="neu");
   }
   // Aufruf in bauSpurt() fuer jede andere Bahn: kein Rundfahrt-Zustand ausserhalb des Zeitfahrens.
-  function zfRfAus(){ zfAbsListe=null; zfRfSatz=null; zfAbFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null; zfRfVorgeladen=null; }
+  function zfRfAus(){ zfAbsListe=null; zfRfSatz=null; zfAbFlag=false; zfEpFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null; zfRfVorgeladen=null; }
   // Streckentyp der laufenden Etappe (zfTypWaehlen in 61-11 fragt zuerst hier).
   // S1 STRECKEN-ABSCHNITTE (Stempel streckenAbschnitte, Konzept docs/design/strecken-abschnitte-14-12.md): NUR in einer Rundfahrt UND mit Umschlag-Feld. Ohne beides liefert zfAbAn() falsch und jede Stelle,
   // die danach fragt, bleibt bit-gleich (Fingerabdruck). Wirkung: Karte 104 x 72 (61-09), Weg als Spuren (Start/Ziel 6, danach 3), Massenstart 6 x 2 nach Slots (hier), Einzelstart des Zeitfahrens von Slot 6 bis Slot 1.
@@ -118,11 +120,11 @@
   // Stufe einer Steigung fuer Anzeige (Profil-Beschriftung): ab 5 m Berg, darunter Huegel (die festen 4 m der Klassik bleiben Huegel). Reine Anzeige, liest nur die Zone.
   const zfRfBergStufe=(z)=>z&&z.art==="steigung"?((z.h??50)*0.08>=5?"berg":"huegel"):null;
   // Sichern/Zurueck fuer MOTOREN["time-trial"] (83-02): ein Mess- oder Endstand-Lauf mitten in einem Live-Rennen darf dessen Stand nicht zerstoeren.
-  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),solo:new Map(zfRfSoloPunkte),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,lade:zfRfLadePruefen,ab:zfAbFlag,abQa:ZF_AB_QA,abs:zfAbsSichern()}; }
+  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),solo:new Map(zfRfSoloPunkte),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,lade:zfRfLadePruefen,ab:zfAbFlag,abQa:ZF_AB_QA,pf:zfEpFlag,abs:zfAbsSichern()}; }
   function zfRfZurueck(a){
     if(!a){ zfRfAus(); return; }
     zfAbsZurueck(a.abs);
-    zfRfSatz=a.satz; zfRfIdx=a.idx; zfRfSaat0=a.saat0; zfRfUebergang=a.uebergang; zfAbFlag=!!a.ab;
+    zfRfSatz=a.satz; zfRfIdx=a.idx; zfRfSaat0=a.saat0; zfRfUebergang=a.uebergang; zfAbFlag=!!a.ab; zfEpFlag=!!a.pf;
     zfRfVorher.clear(); for(const [k,v] of a.vorher)zfRfVorher.set(k,v);
     zfRfSoloPunkte.clear(); for(const [k,v] of (a.solo||[]))zfRfSoloPunkte.set(k,v);
     zfRfEtappenZeit.length=0; for(const m of a.zeit)zfRfEtappenZeit.push(m);
@@ -964,4 +966,94 @@
     for(const u of LAEUFER)for(const o of LAEUFER){ if(u===o)continue; const w=zfBzWert(u,o); if(Math.abs(w)<ZF_BZ.schwelle)continue; paare.push({von:u.n,zu:o.n,wert:w,stufe:zfBzStufe(w).wort,posten:+zfBzPosten(u,o).toFixed(3)}); }
     return {da:zfBzDa(),wirkt:zfBzWirkt(),paare,faden:R?R.faden.map(f=>({a:f.a.n,b:f.b.n,art:f.art,wort:f.wort,t0:+f.t0.toFixed(2),bis:+f.bis.toFixed(2)})):[],zaehler:R?{...R.z}:null,
       pers:LAEUFER.map(u=>({id:u.id,n:u.n,pers:zfBzPers(u).key,fuehrFaktor:ZF_BZ_FUEHR[zfBzPers(u).key]||1}))};
+  }
+
+  // ==================== ETAPPEN-PROFIL (19.12.): jede Etappe der Rundfahrt belohnt andere Faehigkeiten ====================
+  // Anlass (Chris 19.12.): in allen drei Rennen enden die Platzierungen exakt gleich, obwohl die Etappen von der Beschaffenheit her verschieden sein sollen. Befund (PR #2580): alle Etappen lesen
+  // dasselbe Rezept (BAHN_ART["time-trial"].rezept), der Streckentyp (61-11) verschiebt nur Kosten; rho Etappe 1 zu 2 = 0,95, Top 3 gleich. NUR in der Rundfahrt UND mit Umschlag-Feld
+  // `formatByDisciplineId.zeitfahrenEtappenProfil` ("neu", Stempel zeitfahrenEtappenProfil, lib/resolve/zeitfahren-etappen-profil.ts); ohne beides ist zfEpAn() falsch, spurtWerte (62-07) liest das
+  // Basisrezept und jede Zahl bleibt bit-gleich (Fingerabdruck). Kein rr(), kein neues Feld am Laeufer: die Wirkung geht allein ueber die acht Subskill-Mischungen (u.ANTRITT, u.ENDTEMPO, ...).
+  // TABELLE: je Streckentyp und Subskill, wie viele Gewichtspunkte von einem Attribut zum anderen wandern (ZF_EP_ROH, Summe je Subskill und Typ 0). Danach wird der Mittelwert ueber die 9 Etappen
+  // der drei Saetze (ZF_EP_ZAEHLER: flach 3, Kopfstein 2, bergig 2, Dirt 1, Klassik 1) abgezogen: im Durchschnitt vieler Spiele bleibt jedes Attribut so schwer wie in der Matrix (Pflicht aus CLAUDE.md,
+  // "die Matrixgewichte muessen in der Mechanik ankommen"), nur die einzelne Etappe kippt. Health hat im Zeitfahren Matrixgewicht 0 und kommt darum nicht vor; es werden nur Attribute verschoben, die im Basisrezept des Subskills schon stehen (sonst waere der Mittelwert-Abgleich nur mit negativen Gewichten moeglich).
+  const ZF_EP_ZAEHLER=Object.freeze({flach:3,kopfstein:2,bergig:2,dirt:1,klassisch:1});
+  const ZF_EP_ROH=Object.freeze({
+    // flach: Tempo und Sprint (Speed, Power) tragen, Linie und Gespuer zaehlen weniger
+    flach:Object.freeze({
+      ANTRITT:{speed:9,power:-4,dexterity:-3,awareness:-2}, ENDTEMPO:{speed:8,stamina:-4,intelligence:-3,dexterity:-1},
+      TECHNIK:{intelligence:6,dexterity:-2,awareness:-4}, WENDIGKEIT:{speed:6,dexterity:-3,awareness:-3},
+      STEHEN:{stamina:0,intelligence:2,awareness:-1,dexterity:-1}, WUCHT:{torment:-4,dexterity:2,awareness:2},
+      ROBUST:{awareness:-2,dexterity:-2,stamina:2,intelligence:2}, GESPUER:{dexterity:-4,awareness:4}}),
+    // bergig: Ausdauer und Kraft (Stamina, Power), Tempo allein hilft am Berg wenig
+    bergig:Object.freeze({
+      ANTRITT:{speed:-14,power:12,dexterity:4,awareness:-2}, ENDTEMPO:{speed:-14,stamina:18,intelligence:-6,dexterity:2},
+      TECHNIK:{intelligence:-8,dexterity:4,awareness:4}, WENDIGKEIT:{speed:4,dexterity:-2,awareness:-2},
+      STEHEN:{stamina:5,intelligence:-3,awareness:-3,dexterity:-2,torment:3}, WUCHT:{torment:8,dexterity:-4,awareness:-4},
+      ROBUST:{stamina:6,intelligence:-6,awareness:2,dexterity:-2}, GESPUER:{dexterity:2,awareness:-2}}),
+    // Kopfstein: Fahrsicherheit und Linie (Dexterity, Awareness), Speed kostet auf den Steinen
+    kopfstein:Object.freeze({
+      ANTRITT:{speed:-10,power:-2,dexterity:10,awareness:2}, ENDTEMPO:{speed:-6,stamina:-2,intelligence:0,dexterity:8},
+      TECHNIK:{intelligence:-6,dexterity:8,awareness:-2}, WENDIGKEIT:{speed:-4,dexterity:6,awareness:-2},
+      STEHEN:{stamina:0,intelligence:-4,awareness:3,dexterity:2,torment:-1}, WUCHT:{torment:-2,dexterity:4,awareness:-2},
+      ROBUST:{dexterity:12,awareness:2,stamina:-6,intelligence:-8}, GESPUER:{dexterity:4,awareness:-4}}),
+    // Dirt: Gespuer und Wille (Dexterity, Torment) und Puste (Stamina), der lockere Pfad zehrt
+    dirt:Object.freeze({
+      ANTRITT:{speed:-6,power:8,dexterity:0,awareness:-2}, ENDTEMPO:{speed:-6,stamina:8,intelligence:-6,dexterity:4},
+      TECHNIK:{intelligence:-4,dexterity:2,awareness:2}, WENDIGKEIT:{speed:-4,dexterity:0,awareness:4},
+      STEHEN:{stamina:3,intelligence:-3,awareness:-1,dexterity:-1,torment:2}, WUCHT:{torment:8,dexterity:-4,awareness:-4},
+      ROBUST:{awareness:2,dexterity:-2,stamina:4,intelligence:-4}, GESPUER:{dexterity:2,awareness:-2}}),
+    klassisch:Object.freeze({})
+  });
+  const ZF_EP_TYPFAKTOR=Object.freeze({flach:2.4,kopfstein:2.4,bergig:1.7,dirt:2.6,klassisch:1});   // Wie stark die Tabellenzeilen des Typs wirken (gemessen, s. Doku); die Mittelwert-Abgleichung kommt danach
+  // ART der Etappe (zweite Achse): das Zeitfahren (allein gegen die Uhr, Einteilung und Kopf) und die Feld-Etappen (Massenstart, Position, Antritt) lesen die Subskills anders; so enden auch zwei Etappen
+  // desselben Streckentyps (z. B. Zeitfahren flach und Feld flach im Satz "Klassiker") nicht gleich. Gleiche Abgleichung: 3 von 9 Etappen sind Zeitfahren, 6 Feld.
+  const ZF_EP_ART_ZAEHLER=Object.freeze({zeitfahren:3,feld:6});
+  const ZF_EP_ART_ROH=Object.freeze({
+    zeitfahren:Object.freeze({
+      ANTRITT:{speed:-4,power:-3,dexterity:5,awareness:2}, ENDTEMPO:{speed:-2,stamina:3,intelligence:2,dexterity:-3},
+      STEHEN:{stamina:2,intelligence:6,awareness:-4,dexterity:-4}, GESPUER:{dexterity:4,awareness:-4}}),
+    feld:Object.freeze({})
+  });
+  const ZF_EP_ART_FAKTOR=Object.freeze({zeitfahren:3,feld:1});
+  const ZF_EP_STAERKE=1.3;   // Faktor auf alle Delta-Zahlen (1 = Tabellen wie geschrieben); Messhebel ZF_EP_STAERKE_QA
+  let ZF_EP_STAERKE_QA=null, ZF_EP_DELTA=null, ZF_EP_DELTA_ST=null;
+  // Abgleichung: Delta[schluessel][subskill][attribut] = faktor*roh - Mittelwert ueber die Etappen der Saetze (gewichtet mit zaehler). Im Mittel vieler Spiele ist jedes Delta 0.
+  function zfEpAbgleich(roh,zaehler,faktor,st){
+    const ks=Object.keys(zaehler), summeN=ks.reduce((a,k)=>a+zaehler[k],0), mittel={}, d={};
+    for(const k of ks)for(const sk of Object.keys(roh[k]))for(const at of Object.keys(roh[k][sk])){
+      mittel[sk]=mittel[sk]||{}; mittel[sk][at]=(mittel[sk][at]||0)+zaehler[k]*faktor[k]*roh[k][sk][at]/summeN;
+    }
+    for(const k of ks){
+      d[k]={};
+      for(const sk of Object.keys(mittel)){
+        d[k][sk]={};
+        for(const at of Object.keys(mittel[sk]))d[k][sk][at]=st*(faktor[k]*((roh[k][sk]||{})[at]||0)-mittel[sk][at]);
+      }
+    }
+    return d;
+  }
+  // Ergebnis {typ:{...}, art:{...}}; einmal gerechnet, bei geaenderter Staerke (Messhebel) neu.
+  function zfEpDelta(){
+    const st=ZF_EP_STAERKE_QA!=null?ZF_EP_STAERKE_QA:ZF_EP_STAERKE;
+    if(ZF_EP_DELTA&&ZF_EP_DELTA_ST===st)return ZF_EP_DELTA;
+    ZF_EP_DELTA_ST=st;
+    return (ZF_EP_DELTA={typ:zfEpAbgleich(ZF_EP_ROH,ZF_EP_ZAEHLER,ZF_EP_TYPFAKTOR,st),art:zfEpAbgleich(ZF_EP_ART_ROH,ZF_EP_ART_ZAEHLER,ZF_EP_ART_FAKTOR,st)});
+  }
+  const zfEpAn=()=>zfRfAn()&&zfEpFlag;
+  // Das Rezept der laufenden Etappe: Basis + Delta des Streckentyps + Delta der Art (nie unter 0); Subskills ohne Delta bleiben das Basisobjekt. Aufruf nur aus spurtWerte (62-07).
+  function zfEpRezept(R){
+    const e=zfRfSatz&&zfRfSatz[zfRfIdx]; if(!e)return R;
+    const D=zfEpDelta(), teile=[D.typ[e.typ],D.art[e.art]];
+    const o={...R};
+    for(const dt of teile){
+      if(!dt)continue;
+      for(const sk of Object.keys(dt)){
+        if(!R[sk])continue;
+        const m={...o[sk]};
+        for(const at of Object.keys(dt[sk]))m[at]=(m[at]||0)+dt[sk][at];
+        o[sk]=m;
+      }
+    }
+    for(const sk of Object.keys(o))if(o[sk]!==R[sk])for(const at of Object.keys(o[sk]))if(o[sk][at]<0)o[sk][at]=0;
+    return o;
   }
