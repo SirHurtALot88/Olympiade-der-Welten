@@ -276,6 +276,8 @@ export type SeasonStandingsV2ClientProps = {
    * deshalb in den Zweig „Saison läuft" (Befund B5).
    */
   isSeasonEnded?: boolean;
+  /** Regel `aufstiegPlayoff` = "neu": der Saisonstand markiert die Playoff-Plätze (2 fest, 2 Playoff je Liga). */
+  aufstiegPlayoff?: boolean;
   seasonOptions: SeasonV2Option[];
   selectedTeamSummary: SeasonV2TeamSummary | null;
   leaderTeam: SeasonV2StandingsRow | null;
