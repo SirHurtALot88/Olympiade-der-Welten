@@ -41,7 +41,7 @@ import {
   resolveProjectedRankWithTiePolicy,
   type StandingsTieBreakItem,
 } from "@/lib/standings/standings-tiebreaker-policy";
-import { summiereSaisonVerhaeltnis } from "@/lib/standings/standings-verhaeltnis";
+import { summiereSaisonSeitenstand, summiereSaisonVerhaeltnis } from "@/lib/standings/standings-verhaeltnis";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 
 /**
@@ -159,6 +159,7 @@ export function zieheSaisonstandPunkteNach(
   // sonst vergaebe diese Nachbuchung die Raenge nach einer anderen Regel als die Buchung selbst.
   // `null` fuer jeden Save ohne Duell-Verhaeltnis -> unveraendertes Verhalten.
   const verhaeltnisJeTeam = summiereSaisonVerhaeltnis(gameState, seasonId);
+  const seitenstandJeTeam = summiereSaisonSeitenstand(gameState, seasonId);
 
   // LIGA-SPLIT (16.10., Befund aus dem 2-Liga-Smoke-Test): Raenge je Liga getrennt vergeben, statt
   // einen gemeinsamen Rang 1..32 ueber beide Ligen zu ziehen. Ohne aktiven Split (jeder heutige
@@ -175,6 +176,7 @@ export function zieheSaisonstandPunkteNach(
       matchdayRank: null,
       cash: team.cash ?? null,
       verhaeltnis: verhaeltnisJeTeam ? verhaeltnisJeTeam.get(team.teamId) ?? 0 : null,
+      erzielt: seitenstandJeTeam ? seitenstandJeTeam.get(team.teamId)?.fuer ?? 0 : null,
     })),
   );
 
