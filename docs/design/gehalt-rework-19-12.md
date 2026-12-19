@@ -1,6 +1,6 @@
 # Gehalt neu: Die Forderung entsteht aus der Lage des Spielers
 
-Stand 19.12.2026, zweite Fassung nach Chris' Rückmeldung von 17:55 (Altstar-Verzicht kleiner und nur begründet, Forderungen sind nicht immer bekannt). Nur Konzept, kein Spielcode, nichts gemessen. Alle Zahlen sind Startwerte. Die Beispielzahlen sind mit der Spielerdatei (`data/generated/oly-player-stats.json`, 2.984 Spieler) von Hand nachgerechnet, nicht im Spiel gelaufen.
+Stand 19.12.2026, dritte Fassung (Besitzstand-Zeile erst ab 5 %, Einsatzzeit und Waage große gegen kleine Teams, siehe Abschnitt 3.2 und 11) nach Chris' Rückmeldungen von 17:55 bis 17:26 UTC; zweite Fassung nach Chris' Rückmeldung von 17:55 (Altstar-Verzicht kleiner und nur begründet, Forderungen sind nicht immer bekannt). Nur Konzept, kein Spielcode, nichts gemessen. Alle Zahlen sind Startwerte. Die Beispielzahlen sind mit der Spielerdatei (`data/generated/oly-player-stats.json`, 2.984 Spieler) von Hand nachgerechnet, nicht im Spiel gelaufen.
 
 Gelesen dafür: `transferwelt/gesamtkonzept.md` (Abschnitte 5 bis 8, 13, 14, 18), `transferwelt/gehalt-fm-vergleich.md`, `alter/konzept.md` (Abschnitte 3, 4, 9, 13), `docs/regeln/gehaltskurve.md`, `forderung-aufschlag.md` (PR #2571), `handgeld.md` (PR #2577), `lib/player-formulas/salary-engine.ts`, gezielt `lib/morale/player-morale-service.ts` und `lib/contracts/vertragswert.ts`.
 
@@ -79,11 +79,16 @@ Danach kommen wie heute Laufzeit-Forderung, Vertragsform und Vertrauensbruch daz
 
 | Grund | Bedingung | Wirkung |
 |---|---|---|
-| **Ruf und Spielzeit** | gilt für alle. Ruf des Teams gegen seinen Anspruch (Scheibe R1, darin stecken Tabellenplatz, Titel und Kaderstärke) und sein Rang im Kader (die besten 6) | −5 % bis +5 %. Bis 23 Jahre −8 % bis +8 %, und die Spielzeit zählt mehr als der Ruf |
+| **Ruf und Spielzeit** | gilt für alle. Ruf des Teams gegen seinen Anspruch (Scheibe R1, darin stecken Tabellenplatz, Titel und Kaderstärke) und sein Rang im Kader (die besten 6) | −3 % bis +1,5 %. Bis 23 Jahre −5 % bis +2,5 %, und die Spielzeit zählt mehr als der Ruf. Ein zu kleines Team schlägt nur halb so stark auf, wie ein Team über dem Anspruch Rabatt gibt. Wer spielen will, bekommt den Stammplatz-Rabatt nur in der Zeile Einsatzzeit, auf der Bank wird er teurer |
 | **Titelhunger** | nur wenn alle drei stimmen: Seine Werte sind **stark gesunken** (Marktwert mindestens 15 % unter seinem besten Saison-Marktwert der letzten drei Saisons), er ist **ehrgeizig** (Persönlichkeitswert Ehrgeiz ab 60), und das Team steht **klar über** seinem Anspruch | bis −8 % |
 | **Treue** | nur beim eigenen Verein: mindestens zwei Saisons da, **loyal** (Loyalität ab 60), Moral gut | −3 % bis −7 % |
-| **Schmerzensgeld** | Team deutlich zu klein für ihn, oder er ist unzufrieden bzw. will weg | bis +10 % |
+| **Einsatzzeit** (neu 19.12.) | nur wer spielen will (Ehrgeiz ab 60, kein Ego-Typ) und nur mit Stammplatz (Platz 1 bis 4). Gemessen an seinem Rang im stärksten Team der Liga: je 6 Plätze besser gibt die vollen 10 % | bis −10 % (Bank in der Spitze, Stammspieler im kleinen Team) |
+| **Schmerzensgeld** | er ist unzufrieden bzw. will weg. Ein zu kleines Team allein löst keins mehr aus | +6 % |
 | **Ego-Typ** | Rampenlicht hoch und Teamgeist niedrig | **kein Rabatt**, aus keinem Grund. Er hängt außerdem stärker am alten Gehalt (Stolz 0,8) |
+
+**Waage (Chris 19.12.):** Heute zahlen kleine Teams im Schnitt mehr als große. Das soll sich die Waage halten: Einsatzzeit-Rabatt und der halbierte Aufschlag für kleine Teams heben sich im Liga-Schnitt auf. Am Abbild vom 19.12. gemessen (Forderung ÷ Marktgehalt an die 10 stärksten gegen die 10 schwächsten Teams): alle +0,6 %, Stars +0,7 %, „will spielen“ +3,1 % (auf der Bank wird, wer spielen will, teurer), übrige −0,5 %. Ziel: ungefähr gleich, große Teams für Stars eher leicht teurer.
+
+**Besitzstand in der Anzeige:** Die Zeile „Hängt am alten Gehalt“ steht erst ab 5 % des Marktgehalts da. Kleinere Beträge rechnen mit, sind aber kein eigener Grund (sonst wirkt es, als hänge jeder am alten Gehalt). Der Stolz schmilzt mit der Standzeit: Runde 3 bis 7 nimmt er ab, ab Runde 7 fordert er nur noch Marktgehalt mit Reiz, Nachfrage und Ego, ab Runde 8 sinkt es weiter. Diese „Untergrenze in der Verhandlung“ zeigt die Tabelle je Spieler.
 
 Alle Rabatte zusammen: **höchstens 20 %**. Im Normalfall sind es 0 bis 5 %. Einen Verzicht für ein gutes Team gibt es also nur bei einem Spieler, der wirklich abgebaut hat und vom Typ her dazu passt. Wer noch stark ist, verlangt sein Geld. Die genaue Zuordnung der neun Persönlichkeitswerte legt die erste Bau-Scheibe fest.
 
@@ -185,6 +190,8 @@ Leiter-Werte aus der Tabelle oben, alles gerundet. „Heute“ ist das Gehalt, d
 | Nachfrage und Ego | +16 % (2 Interessenten, etwas Ego) | 0 | 0 | 0 | +21 % (2 Interessenten, Ego) |
 | **Forderung** | **15,6** | **18,9** | **13,0** | **9,5** | **32,9** |
 | Heute zum Vergleich | 10,6, aber erst in 2 Jahren | 16 bis 17 von jedem Verein | 10,4 für immer | 10,3 | 17,9 |
+
+**Hinweis zur dritten Fassung:** Die Beispielzahlen stammen aus der zweiten Fassung. Seitdem schlägt ein zu kleines Team nur halb so stark auf und Schmerzensgeld gibt es nur bei Unzufriedenheit (+6 %). Beispiel 5 liegt deshalb bei etwa 32 statt 32,9, wenn er unzufrieden ist, sonst bei etwa 30. Die Tests rechnen mit den neuen Werten.
 
 **Was dann passiert:**
 
@@ -299,6 +306,7 @@ G0 bis G2 und N1 können sofort starten und ändern nichts am Spiel. Du siehst d
 - Kein Handgeld bei Nachverhandlung.
 - Der Boden liegt beim 0,60-Fachen des Marktgehalts. Tiefer geht keiner, sonst kippt das Gefüge unten.
 - Die Tagesvarianz in der Forderung fällt weg.
+- Chris 19.12. (17:26 UTC): kleine Teams sollen nicht mehr zahlen als große. Einsatzzeit-Rabatt bis −10 % für Spieler, die spielen wollen; Aufschlag für kleine Teams halbiert; Schmerzensgeld nur noch bei Unzufriedenheit. Gemessen in `scripts/gehalts-lage-tabelle.ts` (Abschnitt Waage).
 - Kein Spielervermittler, keine Prämien je Einsatz (wie im FM-Vergleich schon begründet).
 - Die eigene Forderung der eigenen Spieler ist immer bekannt. Bei Gelisteten ist die Ablöse bekannt und die Gehaltsforderung eine enge Spanne.
 - Eine Anfrage zählt als Interessent. Wer nur neugierig ist, treibt den Preis.
