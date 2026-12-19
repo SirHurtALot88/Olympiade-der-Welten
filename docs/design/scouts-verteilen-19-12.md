@@ -17,8 +17,8 @@ Anlass (Chris, 18.12.): Scouts als Größe, die man auf Aufträge verteilt; ohne
 
 ## 3. Poolgröße und Pflichtfilter
 - **Poolgröße live im Formular:** „Suchfeld 412 Spieler, mit 4 Scouts etwa 52 Spieltage“ (Suchfeld geteilt durch Scouts mal Sichtungen). Ab etwa 40 Spieltagen (zwei Saisons) steht eine gelbe Warnung „zu groß, Filter enger setzen“; ab 100 Spieltagen lässt sich der Auftrag nicht starten.
-- **Pflichtfilter vor dem Start:** Marktwert bis, Gehalt bis, Fit ab. Das Formular füllt sie vor: Marktwert bis = frei verfügbares Transferbudget, Gehalt bis = frei im Gehaltstopf, Fit ab = 0. Der Mensch ändert sie, löschen geht nicht (leer = Vorgabe).
-- **Was „Fit“ heißt (zu bestätigen, Frage 2):** der Zuwachs des Schnitts deiner besten sechs in der Leitachse bzw. Disziplin des Auftrags (die Spalte „Top 6“ der Fundliste). Für den Filter zählt nur, was öffentlich ist; er rechnet mit den öffentlichen Achsen und der Bereichsmitte, nie mit verdeckten Werten, damit Filtern nichts verrät.
+- **Pflichtfilter vor dem Start:** Marktwert bis, Gehalt bis, Fit ab (Team-Passung). Das Formular füllt sie vor: Marktwert bis = frei verfügbares Transferbudget, Gehalt bis = frei im Gehaltstopf, Fit ab = 0. Der Mensch ändert sie, löschen geht nicht (leer = Vorgabe).
+- **Was „Fit“ heißt (Chris 19.12.):** die Team-Passung, der Wert am Transfermarkt aus Gesinnung, Traits usw. (`team-fit-matrix`, `transfermarkt-fit`), der auch die Verlängerungsbereitschaft steuert. Der Filter „Fit ab“ filtert nur nach dem Teil, den das Team sichtbar hat (Nebel: Spieler mit unbekanntem Fit werden nicht über den Filter verraten, sondern wie bei allen verdeckten Werten erst nach der Sichtung bewertet). Die Spalte „Top 6“ (Zuwachs der besten sechs auf der Leitachse) bleibt in der Fundliste als Zusatzinfo, ist aber kein Filter.
 - Die Filter wirken wie bisher auf das Suchfeld und damit auf die Dauer; der Pflichtfilter ersetzt kein neues Konzept, er macht die vorhandenen Filter verbindlich.
 
 ## 4. Bauscheiben (je ein kleiner PR, Stempel `scoutTrupp`, Rückweg `OLY_SCOUT_TRUPP=alt`)
@@ -32,7 +32,7 @@ Anlass (Chris, 18.12.): Scouts als Größe, die man auf Aufträge verteilt; ohne
 1. Gebühr: Trupp gehört zum Office (kostenlos) oder kostet jeder Scout über 5 etwas?
    **Entschieden (PM 19.12.):** Bis 5 Scouts kostet der Trupp nichts, jeder Scout darüber kostet eine kleine Gebühr je Spieltag (0,02 C, Zahl nur in `scout-auftrag-tabelle.ts`, bei Stufe 5 also 0,2 C je Spieltag). Die alte Gebühr je Auftrag entfällt unter dem Stempel.
 2. „Fit ab“: ist das der Top-6-Zuwachs der Leitachse (Vorschlag) oder etwas anderes (z. B. Rang im Kader einer Disziplin)?
-   **Entschieden (PM 19.12.):** Top-6-Zuwachs auf der Leitachse (Scheibe 4).
+   **Entschieden (Chris 19.12., korrigiert den PM-Entscheid):** „Fit“ ist die **Team-Passung**, der vorhandene Wert am Transfermarkt aus Gesinnung, Traits, Rasse und Unterklasse (`lib/market/team-fit-matrix.ts`, `lib/market/transfermarkt-fit.ts`), der auch bestimmt, wie lange jemand verlängern will. Der Filter „Fit ab“ (Scheibe 4) nutzt diesen Wert, **mit Nebel**: er filtert nur so weit, wie der Wert für das Team sichtbar ist (nie nach verdeckten Anteilen). Der Top-6-Zuwachs der Leitachse bleibt als eigene Spalte der Fundliste, ist aber nicht mehr der Filter.
 3. Sichtungen je Scout: 2 (Vorschlag) oder 1 mit mehr Scouts?
    **Entschieden (PM 19.12.):** 2 Sichtungen je Scout (`SCOUT_SICHTUNGEN_JE_SCOUT`).
 4. Streifzug auch in Kader anderer Teams, oder nur freie Spieler?
