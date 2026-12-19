@@ -1272,7 +1272,9 @@ function buildLocalTransfermarktBuyPreviewFromContext(
     });
     if (!vorstand.ok && vorstand.reason && !blockingReasons.includes(vorstand.reason)) handgeldBlocker.push(vorstand.reason);
   }
-  const blockingReasonsMitVerdikt = festkonditionen ? [...blockingReasons] : [...blockingReasons, ...verdiktBlocker(negotiationPreview.verdict), ...klauselBlocker, ...handgeldBlocker];
+  // Die Handgeld-Blocker kommen in die Liste, bevor sie mit dem Verdikt zusammengefuehrt wird (die Zeile darunter ist durch `tests/verdikt-riegel.test.ts` festgeschrieben).
+  for (const blocker of handgeldBlocker) if (!blockingReasons.includes(blocker)) blockingReasons.push(blocker);
+  const blockingReasonsMitVerdikt = festkonditionen ? [...blockingReasons] : [...blockingReasons, ...verdiktBlocker(negotiationPreview.verdict), ...klauselBlocker];
   const canBuy = blockingReasonsMitVerdikt.length === 0;
 
   return {
