@@ -1,6 +1,7 @@
 import type { GamePhase, GameState } from "@/lib/data/olyDataTypes";
 import { istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemeinsam";
 import { istMittelFensterOffen } from "@/lib/market/transfer-mitte-fenster";
+import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 
 export const LOCAL_TRANSFER_WINDOW_PHASE = "manual_transfer_window";
@@ -131,9 +132,23 @@ export function isGemeinsamesTransferfensterOffen(gameState: GameState) {
   return istTransferfensterGemeinsam() && isEarlySeasonTransferSetup(gameState);
 }
 
+/**
+ * FENSTER ZUM SAISONWECHSEL (Chris 19.12., Stempel `transferWechsel`): nach den Vertraegen des Saisonendes ist auch Kaufen offen
+ * (Station `transfer_sell_phase` bis `next_season_ready`). Gesperrt bleibt es nur, solange die Saisonwechsel-Buchung selbst laeuft:
+ * der Schritt schreibt Kasse, Kader und Vertraege in einem Zug, ein Kauf mittendrin wuerde gegen ihn laufen.
+ */
+export function isWechselFensterOffen(gameState: GameState) {
+  return istWechselFensterOffen(gameState) && !isSeasonTransitionBookingRunning(gameState);
+}
+
 export function isTransferBuyPhaseOpen(gameState: GameState) {
   const phase = gameState.gamePhase ?? "season_active";
-  return TRANSFER_BUY_PHASES.has(phase) || isEarlySeasonTransferSetup(gameState) || istMittelFensterOffen(gameState);
+  return (
+    TRANSFER_BUY_PHASES.has(phase) ||
+    isEarlySeasonTransferSetup(gameState) ||
+    istMittelFensterOffen(gameState) ||
+    isWechselFensterOffen(gameState)
+  );
 }
 
 export type TransferWindowAction = "buy_players" | "sell_players";
@@ -173,12 +188,16 @@ export function getTransferWindowStatus(gameState: GameState) {
   const isSeasonStartSetup = isEarlySeasonTransferSetup(gameState);
   /** Fenster zur Saisonmitte (Stempel `transferMitte`): Kauf und Verkauf, KEIN Saisonstart-Setup. */
   const isMitteFenster = istMittelFensterOffen(gameState);
+  /** Fenster zum Saisonwechsel (Stempel `transferWechsel`): Kaufen und Verkaufen nach den Vertraegen des Saisonendes. */
+  const isWechselFenster = isWechselFensterOffen(gameState);
   // Beschriftung aus canSell/canBuy abgeleitet statt aus der Phase aufgezaehlt: sonst heisst
   // `preseason_management` weiter „Transferfenster offen", obwohl dort nur noch verkauft werden
   // darf — genau die Vermischung, die gemeldet wurde.
   const gemeinsam = istTransferfensterGemeinsam();
   const label = isMitteFenster
     ? "Transferfenster Saisonmitte"
+    : isWechselFenster
+    ? "Transferfenster Saisonwechsel"
     : !open
     ? gemeinsam && isSeasonEndManagementOpen(gameState)
       ? "Vertragsphase"
@@ -204,6 +223,8 @@ export function getTransferWindowStatus(gameState: GameState) {
     isSeasonStartSetup,
     /** Zweites Fenster nach der Haelfte der Spieltage (Stempel `transferMitte`). Eigenes Feld, damit der Saisonstart-Ablauf (Draft, KI-Lauf der Folgesaison) sie nicht fuer sich haelt. */
     isMitteFenster,
+    /** Fenster zum Saisonwechsel (Stempel `transferWechsel`). Eigenes Feld: der Saisonstart-Ablauf (Draft, KI-Lauf der Folgesaison) haelt es nicht fuer sich. */
+    isWechselFenster,
     /** Kauf UND Verkauf im selben Fenster (Schalter `OLY_TRANSFERFENSTER_GEMEINSAM`, Standard AN). */
     gemeinsamesFenster: gemeinsam,
     explicitWindowPhase: LOCAL_TRANSFER_WINDOW_PHASE,

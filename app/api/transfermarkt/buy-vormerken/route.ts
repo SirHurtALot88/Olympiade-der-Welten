@@ -3,7 +3,8 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 
 import { istMittelFensterOffen, mittelSpieltagNummer, transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
-import { kaufVormerkungenFuer, mittelFensterLiegtVoraus, merkeKaufVor, nimmKaufVormerkungZurueck } from "@/lib/market/kauf-vormerkung";
+import { kaufVormerkungenFuer, mittelFensterLiegtVoraus, merkeKaufVor, naechstesKaufFenster, nimmKaufVormerkungZurueck } from "@/lib/market/kauf-vormerkung";
+import { transferWechselAktiv } from "@/lib/market/transfer-wechsel-fenster";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
@@ -46,11 +47,13 @@ export async function POST(request: Request) {
     const gameState = save.gameState;
 
     const antwortLesen = (stand: typeof gameState) => ({
-      regelAktiv: transferMitteAktiv(stand),
+      regelAktiv: transferMitteAktiv(stand) || transferWechselAktiv(stand),
       fensterZurMitteOffen: istMittelFensterOffen(stand),
       mittelSpieltag: mittelSpieltagNummer(stand),
       vormerkungen: kaufVormerkungenFuer(stand, teamId),
       mittelFensterLiegtVoraus: mittelFensterLiegtVoraus(stand),
+      /** Welches Fenster eine Vormerkung jetzt ausfuehren wuerde: "mitte", "wechsel" oder null (keines mehr / gerade offen). */
+      naechstesFenster: naechstesKaufFenster(stand),
     });
 
     if (aktion === "lesen") return NextResponse.json({ success: true, ...antwortLesen(gameState) });
