@@ -969,6 +969,7 @@ export type TransfermarktSellSummary = {
   teamSeasonStateUpdated?: boolean;
   transferId?: string | null;
   pricingPolicyMultiplier?: number | null;
+  abloese?: import("@/lib/market/abloese-modell").AbloeseAnzeige | null;
   coaching?: {
     doctrinePersona: string;
     doctrineHint: string;

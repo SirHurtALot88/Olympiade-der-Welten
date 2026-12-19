@@ -288,6 +288,7 @@
 .tmk .fw .z.sum span{color:var(--creme);font-weight:600}
 .tmk .fw .z.sum b{font-size:calc(1.5 * var(--u));color:var(--creme)}
 .tmk .fw .z.sum.neg b{color:var(--warn)}
+.tmk .fw .z.richtpreis{border-top:1px dashed var(--linie-2);margin-top:calc(.35 * var(--u));padding-top:calc(.35 * var(--u));cursor:help}
 .tmk .rw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(.35 * var(--u)) calc(.8 * var(--u))}
 .tmk .rw div{display:flex;justify-content:space-between;align-items:baseline;gap:calc(.4 * var(--u));font-size:calc(.9 * var(--u));padding:calc(.14 * var(--u)) 0;border-top:1px solid rgba(244,230,196,.07);white-space:nowrap}
 .tmk .rw div span{color:var(--tinte);overflow:hidden;text-overflow:ellipsis}

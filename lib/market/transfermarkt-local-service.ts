@@ -46,6 +46,7 @@ import {
 } from "@/lib/market/anti-rebuy-guard";
 import { assessFreeAgentDispositionTowardTeam } from "@/lib/morale/player-morale-service";
 import { buildTransfermarktSaleFactorBreakdown, normalizeVisibleRosterMoney } from "@/lib/market/transfermarkt-sale-factor";
+import { abloeseAnzeige, abloeseFuer } from "@/lib/market/abloese-modell";
 import { buildTransfermarktSellCoachingView } from "@/lib/market/transfermarkt-sell-coaching-service";
 import { applySellBoardReactionToGameState } from "@/lib/market/transfermarkt-sell-board-reaction";
 import { applySellPricingPolicyToBreakdown } from "@/lib/market/transfermarkt-sell-pricing-policy";
@@ -3648,6 +3649,11 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
     projectedReadinessAfterSell: readinessPreview.projectedReadinessAfterSell,
     coaching,
     pricingPolicyMultiplier: priced.policy.combinedMultiplier,
+    // Richtpreis der Ablöse (P1a): nur Anzeige, nur beim eigenen Team und nur bei eingeschaltetem Neubau.
+    abloese:
+      player && activePlayer && activePlayer.teamId === params.teamId
+        ? abloeseAnzeige(abloeseFuer(gameState, player, activePlayer))
+        : null,
   };
 }
 
