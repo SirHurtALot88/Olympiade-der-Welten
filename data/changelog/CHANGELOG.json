@@ -2,6 +2,15 @@
   "hinweis": "GENERIERT — nicht von Hand editieren. Quellen: die changelog:-Zeilen in data/bug-reports/triage/*.md und die Eintragsdateien in data/changelog/eintraege/ (abgeloest, aber weiter gelesen: data/changelog/eintraege.json). Neu bauen: npm run changelog:bauen.",
   "eintraege": [
     {
+      "datum": "2026-12-19",
+      "seite": null,
+      "pr": null,
+      "text": "Eine automatische Fehlermeldung zu einem fehlgeschlagenen <link>-Ladevorgang (z. B. Stylesheet/Prefetch) nannte bisher keine Ressource -- das Protokoll liest jetzt auch href aus, wenn src/currentSrc fehlen.",
+      "quelle": "triage",
+      "gewicht": "feinschliff",
+      "version": null
+    },
+    {
       "datum": "2026-12-17",
       "seite": null,
       "pr": null,

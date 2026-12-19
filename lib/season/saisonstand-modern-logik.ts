@@ -7,11 +7,12 @@
  * Form-Kästchen, Ranglinien je Liga, Heatmap-Anteile. React-frei, damit alles ohne Rendering prüfbar ist.
  */
 import { LEAGUE_SIZE, ligaGroesseAusAnzahl, RELEGATION_COUNT, type LeagueTier } from "@/lib/season/league-split";
+import { playoffZone } from "@/lib/season/aufstieg-playoff";
 import type { SpieltagsUebersicht } from "@/lib/foundation/season-matchday-fixtures-overview";
 import { addierePunkte, bilanzNachVierteln, formatPunkte, leiterPunkte, istStaffelGrossGroesse } from "@/lib/standings/punkte-format";
 
 /** Titel (Liga 1, Platz 1), Aufstieg (Liga 2, Plätze 1–3), Abstieg (Liga 1, Plätze 14–16). */
-export type SaisonstandZone = "titel" | "aufstieg" | "abstieg";
+export type SaisonstandZone = "titel" | "aufstieg" | "abstieg" | "playoff";
 
 /** Das Minimum, das die Logik an einer Tabellenzeile liest. */
 export type SaisonstandZeile = {
@@ -28,8 +29,14 @@ export function bestimmeZone(
   rank: number | null | undefined,
   /** Teams in der Liga (16 im bisherigen Spiel, 20 im Liga-Format 40); ohne Angabe die bisherigen 16. */
   ligaGroesse: number = LEAGUE_SIZE,
+  /** Regel `aufstiegPlayoff` = "neu" (`lib/resolve/aufstieg-playoff.ts`): 2 feste Auf-/Absteiger, dazu zwei Playoff-Plätze je Liga. */
+  mitPlayoff = false,
 ): SaisonstandZone | null {
   if (!tier || rank == null || !Number.isFinite(rank)) return null;
+  if (mitPlayoff) {
+    if (tier === "liga1" && rank === 1) return "titel";
+    return playoffZone(tier, rank, ligaGroesse);
+  }
   if (tier === "liga1") {
     if (rank === 1) return "titel";
     if (rank > ligaGroesse - RELEGATION_COUNT) return "abstieg";
@@ -42,6 +49,7 @@ export const ZONEN_TEXT: Record<SaisonstandZone, string> = {
   titel: "Meisterschaft",
   aufstieg: "Aufstieg in Liga 1",
   abstieg: "Abstieg in Liga 2",
+  playoff: "Auf-/Abstiegs-Playoff (Best of 3 gegen das Team der anderen Liga)",
 };
 
 /** Saisonende: aus den Zonen werden die Marken „Meister", „Aufstieg", „Abstieg". */
@@ -49,6 +57,7 @@ export const ZONEN_MARKE_ENDE: Record<SaisonstandZone, string> = {
   titel: "Meister",
   aufstieg: "Aufstieg",
   abstieg: "Abstieg",
+  playoff: "Playoff",
 };
 
 /** Teams je Liga aus den Tabellenzeilen: die Liga-1-Zeilen, sonst die bisherigen 16. */

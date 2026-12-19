@@ -455,6 +455,7 @@ export default function LegacyResolveLabClient({
         purchasePrice: null,
         currentValue: null,
         expectedSellValue: null,
+        abloese: null,
         lastTransfer: null,
       },
       transferHistory: [],
