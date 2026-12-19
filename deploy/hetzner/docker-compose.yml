@@ -344,8 +344,8 @@ services:
       OLY_SHOWCASE: ${OLY_SHOWCASE:-alt}
       # schub-duell-regel (lib/resolve/schub-duell-regel.ts): leer = aus (Standard), "an" = Schub-Duell ab dem naechsten Saisonwechsel, "aus" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SCHUB_DUELL: ${OLY_SCHUB_DUELL:-}
-      # staffel-format (lib/resolve/staffel-format.ts): leer = AUS (Vierergruppen wie bisher), "gross" = ein Rennen je Liga mit 16 Teams (laufender Spielstand ab dem naechsten Saisonwechsel), "alt"/"alt-sofort" = Rueckweg ab dem naechsten gewerteten Spieltag.
-      OLY_STAFFEL_FORMAT: ${OLY_STAFFEL_FORMAT:-}
+      # staffel-format (lib/resolve/staffel-format.ts): Standard AN seit 20.12. (Grosse Staffel: ein Rennen je Liga mit 16 oder 20 Teams, im 40er-Spiel zwei Rennen mit je 20 Laeufern; neue Spiele ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel). "alt" = Rueckweg ab dem naechsten gewerteten Spieltag (Vierergruppen wie bisher), "alt-sofort" = Notbremse. Eine nicht leere Zeile in deploy/hetzner/.env ueberstimmt den Standard.
+      OLY_STAFFEL_FORMAT: ${OLY_STAFFEL_FORMAT:-gross}
       # ki-draft-claude (lib/resolve/ki-draft-claude.ts, Doku docs/regeln/ki-draft-claude.md): Standard AN seit 19.12. (Chris: Drafts mit der API,
       # wenn er sie spielt), "alt" = Rueckweg. Die KI-Teams lassen Claude ihre Top 3 waehlen (Neues Spiel; laufender Spielstand ab dem naechsten
       # Saisonwechsel). Ohne ANTHROPIC_API_KEY pickt immer die Code-KI. Spielstaende, die Franky erstellt hat, sind gesperrt (OLY_KI_DRAFT_CLAUDE_NICHT_FUER).
