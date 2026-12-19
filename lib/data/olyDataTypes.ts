@@ -222,6 +222,28 @@ export type KiMerklisteEintrag = {
   stand: string | null;
 };
 
+/** KB1a (19.12.): ein Gebot eines KI-Teams auf einen Spieler eines fremden Teams, gerechnet im Fenster-/Spieltagsabschluss. Noch keine Buchung. */
+export type KiGebot = {
+  teamId: string;
+  playerId: string;
+  besitzerTeamId: string;
+  /** Was der Käufer zahlen würde (C). */
+  betrag: number;
+  richtpreis: number;
+  marktwert: number;
+  /** Zahlungsbereitschaft des Käufers (C), `betrag` liegt darunter oder gleich. */
+  zahlungsbereitschaft: number;
+  /** 0 bis 1, Wissensstufe / 5; 1 ohne Nebel. */
+  wissensgrad: number;
+  /** Höchstes Gebot der Mitbieter, `null` allein. */
+  zweitesGebot: number | null;
+  mitbieter: number;
+  stufe: number | null;
+  /** Disziplin mit dem größten Nutzen für den Käufer. */
+  disziplinId: string | null;
+  stand: string | null;
+};
+
 export type GameInboxItem = {
   itemId: string;
   saveId: string;
@@ -4839,6 +4861,10 @@ export type SeasonState = {
   /** VERHANDLUNG_REGEL (18.12., lib/resolve/verhandlung-regel.ts): Wechselliste der laufenden Saison. */
   /** ABLOESE_MODELL (19.12., lib/resolve/abloese-modell.ts): Wechselliste der laufenden Saison. */
   abloeseModell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KAEUFER_GEBOT (19.12., lib/resolve/kaeufer-gebot.ts): Wechselliste der laufenden Saison (Standard alt, wirkt nur mit verhandlungRegel neu). */
+  kaeuferGebot?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KB1a (19.12., lib/ai/kaeufer-gebot.ts): die Gebote der KI-Teams des letzten Fenster-/Spieltagsabschlusses (nur mit Stempel kaeuferGebot neu). */
+  kiGebote?: { seasonId: string; matchdayId: string | null; gebote: KiGebot[]; verloren: number } | null;
   verhandlungRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCOUT_TEMPO (18.12., lib/resolve/scout-tempo.ts): Wechselliste der laufenden Saison. */
   scoutTempo?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
