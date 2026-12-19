@@ -62,7 +62,7 @@
 .tue-name {
   min-width: 0;
 }
-.tue-name h1 {
+.tue-name h2 {
   margin: 0;
   font: 400 calc(2.2 * var(--tsu)) / 1.05 var(--bc-haus);
   color: var(--bc-creme);

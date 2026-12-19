@@ -832,7 +832,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   const newLookBreadcrumbData =
     activeView === "trainingCompact" && trainingLook === "modern" && breadcrumbBasis
       ? { group: "Team · Training und Gebäude", view: "Entwicklung" }
-      : breadcrumbBasis;
+      : // Fremdes Team (Überblick, F1): der Seitentitel heißt „Teamprofil“, nicht nur „Team“.
+        activeView === "teamProfile" && breadcrumbBasis && !teamProfileCanManage
+        ? { ...breadcrumbBasis, view: "Teamprofil" }
+        : breadcrumbBasis;
   // Regieband (18.11.): goldene Kopfzeile (Gruppe, bei Teamseiten das Team) über dem Seitentitel.
   const newLookBreadcrumb = newLookBreadcrumbData ? (
     <nav className="foundation-shell-breadcrumb nl-breadcrumb" aria-label="Brotkrumen-Navigation" data-testid="foundation-breadcrumb">

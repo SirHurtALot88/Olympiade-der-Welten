@@ -98,6 +98,7 @@ describe("Teamprofil Überblick (fremde Teams)", () => {
     expect(m.kaderwert).toBe(90);
     expect(m.kaderwertRang).toBe(2);
     expect(m.spielerZahl).toBe(3);
+    expect(m.transferAnzahl).toBeGreaterThanOrEqual(m.transfers.length);
   });
 
   it("Kasse und Gehaltssumme fremder Teams stehen nur als Bereich, nie als wahrer Wert", () => {

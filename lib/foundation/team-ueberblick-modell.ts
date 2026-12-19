@@ -110,6 +110,8 @@ export type TeamUeberblickModell = {
   tabelle: UeberblickTabellenZeile[];
   transfers: UeberblickTransfer[];
   transferSaldo: number | null;
+  /** Anzahl aller Wechsel (alle Saisons), auf die sich `transferSaldo` bezieht; die Liste zeigt nur die letzten. */
+  transferAnzahl: number;
   staerken: UeberblickDisziplinStaerke[];
 };
 
@@ -315,6 +317,7 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
     tabelle,
     transfers,
     transferSaldo: hatTransfers ? (summe?.transferSaldo ?? null) : null,
+    transferAnzahl: summe?.zeilen.length ?? 0,
     staerken,
   };
 }

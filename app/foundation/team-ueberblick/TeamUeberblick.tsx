@@ -134,7 +134,7 @@ export default function TeamUeberblick({ modell, team, onClose, onOpenPlayer, on
             <span className="tue-logo tue-logo--leer">{logo.initials}</span>
           )}
           <div className="tue-name">
-            <h1>{modell.teamName}</h1>
+            <h2>{modell.teamName}</h2>
             <p>
               <span>Olympiade</span>
               {modell.ligaName ? <span>{modell.ligaName}</span> : null}
@@ -369,8 +369,8 @@ export default function TeamUeberblick({ modell, team, onClose, onOpenPlayer, on
               })}
             </div>
             {modell.transferSaldo != null ? (
-              <div className="tue-fuss" title="Erlöse minus Ablösen aller Wechsel dieses Teams">
-                Transfersaldo gesamt <b className="bc-t">{modell.transferSaldo >= 0 ? "+" : "−"}{f1(Math.abs(modell.transferSaldo))} C</b>
+              <div className="tue-fuss" title={`Erlöse minus Ablösen aller ${modell.transferAnzahl} Wechsel dieses Teams in allen Saisons, nicht nur der hier gezeigten`}>
+                Saldo aller {modell.transferAnzahl} Wechsel <b className="bc-t">{modell.transferSaldo >= 0 ? "+" : "−"}{f1(Math.abs(modell.transferSaldo))} C</b>
               </div>
             ) : null}
           </BcPanel>
