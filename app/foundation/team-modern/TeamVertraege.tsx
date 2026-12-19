@@ -36,6 +36,8 @@ export type VertragsZeile = {
   name: string;
   className: string;
   race: string | null;
+  /** Alter in Jahren (Regel `alterRegel`, `alterVonSpieler`); `null`, solange es keins gibt. */
+  alter: number | null;
   portrait: { src: string | null; initials: string };
   rest: number;
   /** Jahresgehalt (C je Saison), nur beim eigenen Team sichtbar. */
@@ -110,6 +112,7 @@ export default function TeamVertraege({
   kasse: number | null;
 }) {
   const mitForderungen = eigenesTeam && (forderungen?.size ?? 0) > 0;
+  const mitAlter = zeilen.some((z) => z.alter != null);
   const summeGehalt = zeilen.reduce((s, z) => s + (z.gehaltRoh ?? 0), 0);
   const stand = useMemo(
     () => auslaufStand(zeilen.map((z) => ({ restSaisons: z.rest, gehalt: z.gehaltRoh, plan: z.plan }))),
@@ -117,6 +120,7 @@ export default function TeamVertraege({
   );
   const spalten = {
     name: { wert: (z: VertragsZeile) => z.name, standard: "auf" as const },
+    alter: { wert: (z: VertragsZeile) => z.alter, standard: "ab" as const },
     lz: { wert: (z: VertragsZeile) => z.rest, standard: "auf" as const },
     geh: { wert: (z: VertragsZeile) => z.gehalt, standard: "ab" as const },
     mw: { wert: (z: VertragsZeile) => z.mw },
@@ -169,6 +173,7 @@ export default function TeamVertraege({
             <thead>
               <tr>
                 {th("name", "Spieler", "Name", true)}
+                {mitAlter ? th("alter", "Alter", "Alter in Jahren (alte zuerst)") : null}
                 {th("lz", "Laufzeit", "Restlaufzeit in Saisons (kurz zuerst)")}
                 {eigenesTeam ? th("geh", "Gehalt / Saison", "Gehalt je Saison, klein je Spieltag") : <th title="Gehalt je Saison: gescoutete Spieler exakt, sonst in Stufen zu 4 C">Gehalt / Saison</th>}
                 {eigenesTeam ? <th title="Anteil des Spielergehalts an der Gehaltssumme des Kaders">Anteil</th> : null}
@@ -223,6 +228,7 @@ export default function TeamVertraege({
                         </span>
                       </span>
                     </td>
+                    {mitAlter ? <td className="bc-t" data-testid="team-vertrag-alter">{z.alter ?? "—"}</td> : null}
                     <td>
                       <Laufzeit rest={z.rest} />
                     </td>

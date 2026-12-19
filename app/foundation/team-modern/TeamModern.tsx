@@ -56,6 +56,7 @@ import TeamLiga, { baueLigaZeilen } from "./TeamLiga";
 import TeamProfil from "./TeamProfil";
 import TeamTransfers from "./TeamTransfers";
 import TeamVertraege, { type VertragsZeile } from "./TeamVertraege";
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { ForderungsMarke } from "@/app/foundation/shared/ForderungsMarke";
 import { buildTeamPlayerDemandMap } from "@/lib/morale/player-demands-service";
 import { offeneForderungenVon, type ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
@@ -353,6 +354,7 @@ export default function TeamModern(props: TeamModernProps) {
         name: player.name,
         className: player.className,
         race: player.race ?? null,
+        alter: alterVonSpieler(gameState, player.id),
         portrait: { src: portrait.src, initials: portrait.initials },
         rest: entry.contractLength,
         gehalt: s.gehalt,

@@ -46,6 +46,8 @@ import { createPersistenceService } from "@/lib/persistence/persistence-service"
 import type { PersistenceService, PersistedSaveGame } from "@/lib/persistence/types";
 import { AI_OWNER_ID, DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID, applyChrisFrankyOwnershipToTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { baueRegelstand, type Regelstand } from "@/lib/game/neues-spiel-regelstand";
+import { stempleAlterRegel } from "@/lib/resolve/alter-regel";
+import { ergaenzeLebenslaeufe } from "@/lib/alter/lebenslauf";
 import { RAMONA_OWNER_ID, defaultDelegationStufeForOwner, isDelegationStufe } from "@/lib/foundation/team-delegation";
 import { formatGermanDateTime } from "@/lib/utils/format-datetime";
 import {
@@ -785,7 +787,11 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
   // BUDGET-GESPRAECH (23.11.): ab Saison 1 gelten die zwei Toepfe samt Vorstands-Quote. KI-Teams und Menschen mit delegiertem Vorstand
   // fuehren ihr Gespraech sofort (dieselbe Regel wie der Mensch); wer selbst verhandelt, unterschreibt vor dem Draft.
   // Vorab-Zusage (flach, solange es keine Kader gibt): die KI-Kaufplanung des Drafts rechnet mit 90 % des vorlaeufigen Grundbetrags.
-  const gameState: GameState = fuehreKiBudgetGespraecheAus(stempleVorlaeufig(chooseSponsorOfferForAiTeams(gameStateWithSponsorOffers)));
+  // ALTER (19.12., lib/alter/lebenslauf.ts): ab Saison 1 hat jeder Spieler ein Alter und einen verdeckten Lebenslauf (Regel `alterRegel`, Rueckweg OLY_ALTER=aus).
+  const gameState: GameState = ergaenzeLebenslaeufe(
+    input.saveId ?? "season-1-new-game-preview",
+    stempleAlterRegel(fuehreKiBudgetGespraecheAus(stempleVorlaeufig(chooseSponsorOfferForAiTeams(gameStateWithSponsorOffers)))),
+  );
 
   const preview: NewGameSetupPreview = {
     mode: "preview",

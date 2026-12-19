@@ -25,6 +25,7 @@ import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild
 import type { PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
 import { charakterAnzeigeFuer, type CharakterAnzeige } from "@/lib/persoenlichkeit/persoenlichkeit-anzeige";
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 
 export type SpielerprofilModell = {
   gameState: GameState | null;
@@ -50,6 +51,8 @@ export type SpielerprofilModell = {
    * (dann sieht das Profil aus wie bisher). Zahlen nur bei Spielern des Teams des aktiven Managers, fremde je nach Aufdeckung nur Begriff und Beiwort.
    */
   charakter: CharakterAnzeige | null;
+  /** Alter in Jahren (Regel `alterRegel`); `null`, solange es keins gibt (Regel aus, Spielstand ohne Lebenslauf, kein Spielstand-Kontext). */
+  alter: number | null;
 };
 
 /**
@@ -82,6 +85,7 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
     const spieler = regelAn ? gameState?.players.find((eintrag) => eintrag.id === data.playerId) ?? null : null;
     const eigen = Boolean(data.teamId && betrachterTeamId && data.teamId === betrachterTeamId);
     const charakter = spieler ? charakterAnzeigeFuer(spieler, eigen, data.revealConfidencePct) : null;
+    const alter = gameState ? alterVonSpieler(gameState, data.playerId) : null;
     return {
       gameState,
       nebel,
@@ -99,6 +103,7 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
       disziplinLabel: (id: string) => namen.get(id) ?? id,
       kaderIds,
       charakter,
+      alter,
     };
   }, [data, gameState, betrachterTeamId]);
 }
