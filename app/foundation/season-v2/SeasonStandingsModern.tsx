@@ -69,7 +69,7 @@ import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 type Zeile = SeasonV2StandingsRow;
 type Ansicht = "tabelle" | "matrix" | "verlauf" | "bestenliste";
 type Satz = "sport" | "verein";
-type SortKey = "rank" | "team" | "verh" | "points" | "pow" | "spe" | "men" | "soc" | "kader" | "mw" | "cash" | "sponsor" | "salary" | "gebaeude" | "transfer" | "guv" | "formRest" | "injuries" | "bew" | "sun" | "form" | "abst";
+type SortKey = "rank" | "team" | "verh" | "erg" | "points" | "pow" | "spe" | "men" | "soc" | "kader" | "mw" | "cash" | "sponsor" | "salary" | "gebaeude" | "transfer" | "guv" | "formRest" | "injuries" | "bew" | "sun" | "form" | "abst";
 
 const ZAHL = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 });
 const zahl = (w: number | null | undefined) => (w == null || !Number.isFinite(w) ? "–" : ZAHL.format(w));
@@ -175,6 +175,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   const hatLiga = useMemo(() => standingsRows.some((z) => z.leagueTier != null), [standingsRows]);
   const hatWertung = useMemo(() => standingsRows.some((z) => z.points != null && Number.isFinite(z.points)), [standingsRows]);
   const hatVerhaeltnis = useMemo(() => standingsRows.some((z) => z.verhaeltnis != null), [standingsRows]);
+  const hatSeitenstand = useMemo(() => standingsRows.some((z) => z.erzielt != null && z.kassiert != null), [standingsRows]);
   const nachLiga = useMemo(() => teileNachLiga(standingsRows), [standingsRows]);
 
   const [ansicht, setAnsicht] = useState<Ansicht>("tabelle");
@@ -317,6 +318,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         case "rank": return z.rank ?? Number.POSITIVE_INFINITY;
         case "team": return z.teamName;
         case "verh": return z.verhaeltnis ?? Number.NEGATIVE_INFINITY;
+        case "erg": return z.erzielt ?? Number.NEGATIVE_INFINITY;
         case "points": return z.points ?? Number.NEGATIVE_INFINITY;
         case "pow": case "spe": case "men": case "soc": return bereichWert(z, sort.key) ?? Number.NEGATIVE_INFINITY;
         case "kader": return z.rosterCount;
@@ -507,6 +509,16 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       { key: "team", kopf: "Team", breite: "minmax(0,1fr)", ...sk("team", "asc"), render: teamZelle },
       { key: "sun", kopf: BILANZ_KOPF, breite: phone ? "72px" : "84px", rechts: true, ...sk("sun"), render: bilanzZelle },
       ...(hatVerhaeltnis && !phone ? [{ key: "verh", kopf: "Verh.", breite: "52px", rechts: true, ...sk("verh"), render: (z: Zeile) => <span className="bc-t">{z.verhaeltnis == null ? "–" : <Delta wert={z.verhaeltnis} nk={1} />}</span> } as BcTableColumn<Zeile>] : []),
+      ...(hatSeitenstand && !phone
+        ? [{
+            key: "erg", kopf: "Σ Erg.", breite: "64px", rechts: true, ...sk("erg"),
+            render: (z: Zeile) => (
+              <span className="bc-t" title={z.erzielt != null && z.kassiert != null ? `Summe aller Disziplin-Ergebnisse: ${zahl(z.erzielt)} erzielt, ${zahl(z.kassiert)} kassiert (Diff ${zahl(z.erzielt - z.kassiert)})` : undefined}>
+                {z.erzielt == null || z.kassiert == null ? "–" : `${zahl(z.erzielt)}:${zahl(z.kassiert)}`}
+              </span>
+            ),
+          } as BcTableColumn<Zeile>]
+        : []),
       ...(formSinnvoll ? [{ key: "form", kopf: "Form", breite: phone ? "76px" : "100px", ...sk("form"), render: formZelle } as BcTableColumn<Zeile>] : []),
       ...(hatFormPunkte && !phone ? [{ key: "formpkt", kopf: "Formpkt.", breite: "76px", rechts: true, ...sk("formRest"), render: formPunkteZelle } as BcTableColumn<Zeile>] : []),
       ...(hatVerletzungen && !phone ? [{ key: "verl", kopf: "Verl.", breite: "46px", rechts: true, ...sk("injuries"), render: verletzungenZelle } as BcTableColumn<Zeile>] : []),
@@ -517,7 +529,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       { key: "pkt", kopf: "Pkt", breite: "52px", rechts: true, ...sk("points"), render: (z) => <strong className="ssm-pkt bc-t">{zahl(z.points)}</strong> },
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phone, hatWertung, hatVerhaeltnis, hatVerletzungen, formSinnvoll, hatFormPunkte, formPunkteVon, teamBilanzByTeamId, sort, aktiveLiga, isSeasonEnded, rivalTeamIds, formVon, bereichsRaenge, hatSparkline, hatGegner, linienJeTeam, gegnerVon, standingsRows, nachLiga, bereichWert]);
+  }, [phone, hatWertung, hatVerhaeltnis, hatSeitenstand, hatVerletzungen, formSinnvoll, hatFormPunkte, formPunkteVon, teamBilanzByTeamId, sort, aktiveLiga, isSeasonEnded, rivalTeamIds, formVon, bereichsRaenge, hatSparkline, hatGegner, linienJeTeam, gegnerVon, standingsRows, nachLiga, bereichWert]);
 
   const spaltenVerein = useMemo<BcTableColumn<Zeile>[]>(() => {
     const sk = (key: SortKey, d: "asc" | "desc" = "desc") => ({ onKopf: () => klickSort(key, d), aktiv: sort.key === key });
