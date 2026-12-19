@@ -22,6 +22,7 @@ import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { buildTeamObjectiveOverview } from "@/lib/board/team-season-objectives-service";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { rollenText } from "@/lib/draft/claude-draft-rollen";
+import { gesinnungPasst, gesinnungsCode, TEAM_STORY } from "@/lib/ai/organic-squad/draft-story";
 import type { LigaDraftKiBewertung } from "@/lib/draft/liga-draft-ki";
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -105,9 +106,19 @@ const liste = (a: unknown): string[] => (Array.isArray(a) ? a.map((x) => String(
 export type Geschichte = {
   teamId: string;
   text: string;
-  bevorzugt: { rassen: string[]; klassen: string[]; eigenschaften: string[] };
-  gemieden: { rassen: string[]; klassen: string[]; eigenschaften: string[]; hardNoGos: string[] };
+  bevorzugt: { rassen: string[]; klassen: string[]; eigenschaften: string[]; unterklassen: string[]; gesinnung: string[] };
+  gemieden: { rassen: string[]; klassen: string[]; eigenschaften: string[]; hardNoGos: string[]; unterklassen: string[]; gesinnung: string[] };
+  /** Harter Ausschluss aus der Story-Tabelle (Death Peaches, Project Suicide): solche Spieler kommen nicht in die Favoritenliste. */
+  ausgeschlossen: { rassen: string[]; klassen: string[]; eigenschaften: string[]; unterklassen: string[]; gesinnung: string[] };
 };
+
+/** Gesinnungs-Muster der Story-Tabelle in Klartext fuer den Auftrag (`c-b` -> `chaotisch-boese`, `*-g` -> `jede Ordnung, gut`). */
+function gesinnungKlartext(muster: string): string {
+  const [o, m] = muster.toLowerCase().split("-");
+  const ordnung = o === "r" ? "rechtschaffen" : o === "c" ? "chaotisch" : o === "n" ? "neutral" : "jede Ordnung";
+  const moral = m === "g" ? "gut" : m === "b" ? "boese" : m === "n" ? "neutral" : "jede Moral";
+  return `${ordnung}, ${moral} (${muster.toUpperCase()})`;
+}
 
 export function teamGeschichte(gs: GameState, teamId: string): Geschichte {
   const team = gs.teams.find((t) => t.teamId === teamId)!;
@@ -115,13 +126,42 @@ export function teamGeschichte(gs: GameState, teamId: string): Geschichte {
   const identitaet = gs.teamIdentities.find((i) => i.teamId === teamId);
   const gm = getTeamGeneralManager(gs, teamId);
   const ziel = getTeamThemeCompositionTarget(team);
-  const bevorzugt = { rassen: liste(p?.preferredRaces), klassen: liste(p?.preferredClasses), eigenschaften: liste(p?.preferredTraits) };
-  const gemieden = {
-    rassen: [...liste(p?.avoidedRaces), ...liste(p?.dislikedRaces)],
-    klassen: [...liste(p?.avoidedClasses), ...liste(p?.dislikedClasses)],
-    eigenschaften: liste(p?.dislikedTraits),
-    hardNoGos: [...liste(p?.hardNoGos), ...liste(p?.lockedNoGos)],
+  // Teams mit eigenen Gewichten in der Story-Tabelle (Death Peaches, Project Suicide) zeigen Claude auch die Listen des Code-Drafts
+  // (Unterklassen, Eigenschaften, Rassen, Gesinnung): eine Wahrheit fuer Code und Claude. Andere Teams bleiben beim Strategieprofil.
+  const story = TEAM_STORY[teamId]?.gewichte != null ? TEAM_STORY[teamId] : undefined;
+  const bevorzugt = {
+    rassen: [...liste(p?.preferredRaces), ...liste(story?.gernRassen)],
+    klassen: [...liste(p?.preferredClasses), ...liste(story?.gernKlassen)],
+    eigenschaften: [...liste(p?.preferredTraits), ...liste(story?.gernEigen)],
+    unterklassen: liste(story?.gernUnter),
+    gesinnung: liste(story?.gernGesinnung),
   };
+  const gemieden = {
+    rassen: [...liste(p?.avoidedRaces), ...liste(p?.dislikedRaces), ...liste(story?.meidenRassen)],
+    klassen: [...liste(p?.avoidedClasses), ...liste(p?.dislikedClasses), ...liste(story?.meidenKlassen)],
+    eigenschaften: [...liste(p?.dislikedTraits), ...liste(story?.meidenEigen)],
+    hardNoGos: [...liste(p?.hardNoGos), ...liste(p?.lockedNoGos)],
+    unterklassen: liste(story?.meidenUnter),
+    gesinnung: liste(story?.meidenGesinnung),
+  };
+  const ausgeschlossen = {
+    rassen: liste(story?.ausschluss?.rassen),
+    klassen: liste(story?.ausschluss?.klassen),
+    eigenschaften: liste(story?.ausschluss?.eigen),
+    unterklassen: liste(story?.ausschluss?.unter),
+    gesinnung: liste(story?.ausschluss?.gesinnung),
+  };
+  // Die Story-Tabelle gewinnt: was sie ausschliesst oder meidet, steht nicht zugleich als Vorliebe da (z. B. Publikumsliebling beim GM von Project Suicide).
+  if (story) {
+    const gesperrt = new Set(
+      [...gemieden.rassen, ...gemieden.klassen, ...gemieden.eigenschaften, ...gemieden.unterklassen, ...ausgeschlossen.rassen, ...ausgeschlossen.klassen, ...ausgeschlossen.eigenschaften, ...ausgeschlossen.unterklassen].map(lc),
+    );
+    const ohneGesperrte = (l: string[]) => l.filter((x) => !gesperrt.has(lc(x)));
+    bevorzugt.rassen = ohneGesperrte(bevorzugt.rassen);
+    bevorzugt.klassen = ohneGesperrte(bevorzugt.klassen);
+    bevorzugt.eigenschaften = ohneGesperrte(bevorzugt.eigenschaften);
+    bevorzugt.unterklassen = ohneGesperrte(bevorzugt.unterklassen);
+  }
   const z: string[] = [`Team: ${team.name}`];
   if (p?.strategySummary) z.push(`Story: ${String(p.strategySummary)}`);
   if (p?.fantasyTheme || p?.loreTheme) z.push(`Thema: ${[p?.fantasyTheme, p?.loreTheme].filter(Boolean).join(" / ")}`);
@@ -136,11 +176,20 @@ export function teamGeschichte(gs: GameState, teamId: string): Geschichte {
   for (const l of [
     zeile("Vorliebe-Liste (Rassen)", bevorzugt.rassen),
     zeile("Vorliebe-Liste (Klassen)", bevorzugt.klassen),
+    zeile("Vorliebe-Liste (Unterklassen)", bevorzugt.unterklassen),
     zeile("Vorliebe-Liste (Eigenschaften)", bevorzugt.eigenschaften),
+    zeile("Vorliebe-Liste (Gesinnung)", bevorzugt.gesinnung.map(gesinnungKlartext)),
     zeile("Meiden-Liste (Rassen)", gemieden.rassen),
     zeile("Meiden-Liste (Klassen)", gemieden.klassen),
+    zeile("Meiden-Liste (Unterklassen)", gemieden.unterklassen),
     zeile("Meiden-Liste (Eigenschaften)", gemieden.eigenschaften),
+    zeile("Meiden-Liste (Gesinnung)", gemieden.gesinnung.map(gesinnungKlartext)),
     zeile("Harte No-Gos", gemieden.hardNoGos),
+    zeile("AUSGESCHLOSSEN (Unterklassen, nie wählen)", ausgeschlossen.unterklassen),
+    zeile("AUSGESCHLOSSEN (Eigenschaften, nie wählen)", ausgeschlossen.eigenschaften),
+    zeile("AUSGESCHLOSSEN (Rassen, nie wählen)", ausgeschlossen.rassen),
+    zeile("AUSGESCHLOSSEN (Klassen, nie wählen)", ausgeschlossen.klassen),
+    zeile("AUSGESCHLOSSEN (Gesinnung, nie wählen)", ausgeschlossen.gesinnung.map(gesinnungKlartext)),
   ])
     if (l) z.push(l);
   if (ziel) {
@@ -149,7 +198,7 @@ export function teamGeschichte(gs: GameState, teamId: string): Geschichte {
         `Primär-Tags ${ziel.primaryThemeTags.join("/") || "-"}; Sekundär ${ziel.secondaryThemeTags.join("/") || "-"}; Weich ${ziel.softPreferredTags.join("/") || "-"}; Meiden ${ziel.avoidTags.join("/") || "-"}`,
     );
   }
-  return { teamId, text: z.join("\n"), bevorzugt, gemieden };
+  return { teamId, text: z.join("\n"), bevorzugt, gemieden, ausgeschlossen };
 }
 
 /** Finanzlage, Vorstand-Freigabe, Vorstandsziele und Kaderziel: das, was ein menschlicher Manager auf seinen eigenen Seiten sieht. */
@@ -228,6 +277,20 @@ function sichtbareTags(spieler: Player, traitsBekannt: boolean): Set<string> {
   return new Set(derivePlayerThemeTags({ ...spieler, traitsPositive: [], traitsNegative: [] }).playerThemeTags);
 }
 
+/** Steht der Spieler auf der Ausschluss-Liste des Teams? Eigenschaften zählen nur, wenn sie dem Team bekannt sind (Nebel). */
+export function istAusgeschlossen(g: Geschichte, spieler: Player, traitsBekannt: boolean): boolean {
+  const a = g.ausgeschlossen;
+  const inListe = (l: string[], w: string) => l.some((x) => lc(x) === w);
+  const traits = traitsBekannt ? [...(spieler.traitsPositive ?? []), ...(spieler.traitsNegative ?? [])].map(lc) : [];
+  return (
+    inListe(a.rassen, lc(spieler.race)) ||
+    inListe(a.klassen, lc(spieler.className)) ||
+    (spieler.subclasses ?? []).some((u) => inListe(a.unterklassen, lc(u))) ||
+    traits.some((t) => inListe(a.eigenschaften, t)) ||
+    gesinnungPasst(gesinnungsCode(spieler.alignment), new Set(a.gesinnung.map(lc)))
+  );
+}
+
 export function storyUrteil(gs: GameState, g: Geschichte, spieler: Player, traitsBekannt: boolean): { primaer: boolean; bevorzugt: boolean; verstoss: boolean } {
   const team = gs.teams.find((t) => t.teamId === g.teamId)!;
   const ziel = getTeamThemeCompositionTarget(team);
@@ -237,11 +300,16 @@ export function storyUrteil(gs: GameState, g: Geschichte, spieler: Player, trait
   const rasse = lc(spieler.race);
   const klasse = lc(spieler.className);
   const traits = traitsBekannt ? [...(spieler.traitsPositive ?? []), ...(spieler.traitsNegative ?? [])].map(lc) : [];
+  const unter = (spieler.subclasses ?? []).map(lc);
+  const gesinnung = gesinnungsCode(spieler.alignment);
   const inListe = (l: string[], w: string) => l.some((x) => lc(x) === w);
-  const bevorzugt = inListe(g.bevorzugt.rassen, rasse) || inListe(g.bevorzugt.klassen, klasse) || traits.some((t) => inListe(g.bevorzugt.eigenschaften, t)) || primaer;
+  const bevorzugt = inListe(g.bevorzugt.rassen, rasse) || inListe(g.bevorzugt.klassen, klasse) || unter.some((u) => inListe(g.bevorzugt.unterklassen, u)) || traits.some((t) => inListe(g.bevorzugt.eigenschaften, t)) || primaer;
   const verstoss =
     inListe(g.gemieden.rassen, rasse) ||
     inListe(g.gemieden.klassen, klasse) ||
+    istAusgeschlossen(g, spieler, traitsBekannt) ||
+    unter.some((u) => inListe(g.gemieden.unterklassen, u)) ||
+    gesinnungPasst(gesinnung, new Set(g.gemieden.gesinnung.map(lc))) ||
     traits.some((t) => inListe(g.gemieden.eigenschaften, t)) ||
     inListe(g.gemieden.hardNoGos, rasse) ||
     inListe(g.gemieden.hardNoGos, klasse) ||
@@ -323,6 +391,23 @@ export function baueTeamBlock(gs: GameState, teamId: string, plan: { optTarget: 
   return `${g.text}${rolle ? `\n\nRolle des Teams (Vorgabe des Spielleiters, gilt für deine Wahl): ${rolle}` : ""}\n\nLage:\n${teamLage(gs, teamId, plan)}`;
 }
 
+/** Favoritenliste ohne Ausgeschlossene (Death Peaches, Project Suicide); bleiben weniger als drei, bleibt die Liste unverändert (nie leer fragen). */
+export function kandidatenOhneAusschluss(
+  gs: GameState,
+  g: Geschichte,
+  kontext: KiSichtKontext | null,
+  top: LigaDraftKiBewertung["top"],
+  spielerById: Map<string, Player>,
+): LigaDraftKiBewertung["top"] {
+  const hatAusschluss = Object.values(g.ausgeschlossen).some((l) => l.length > 0);
+  if (!hatAusschluss) return top;
+  const rest = top.filter((k) => {
+    const s = spielerById.get(k.playerId);
+    return !s || !istAusgeschlossen(g, s, wissensStufe(kontext, s.id) >= 5);
+  });
+  return rest.length >= 3 ? rest : top;
+}
+
 export function baueDraftAuftrag(input: { gameState: GameState; teamId: string; bewertung: LigaDraftKiBewertung; pickNr: number; gesamtNr: number; geschichte?: Geschichte }): string {
   const { gameState: gs, teamId, bewertung } = input;
   const optik = ladeOptik();
@@ -332,6 +417,8 @@ export function baueDraftAuftrag(input: { gameState: GameState; teamId: string; 
   return (
     `${baueTeamBlock(gs, teamId, bewertung, g)}\n\nStand: Pick ${input.pickNr} dieses Teams (Gesamt-Pick ${input.gesamtNr}).\n` +
     `Bisheriger Kader: ${kaderText(gs, teamId, spielerById)}${optik ? "\n(Optik-Beschreibungen sind angegeben.)" : ""}\n\nFavoritenliste (Reihenfolge der Logik, #1 = beste):\n` +
-    bewertung.top.map((k, idx) => kandidatZeile(gs, g, kontext, optik, idx + 1, k, spielerById)).join("\n")
+    kandidatenOhneAusschluss(gs, g, kontext, bewertung.top, spielerById)
+      .map((k, idx) => kandidatZeile(gs, g, kontext, optik, idx + 1, k, spielerById))
+      .join("\n")
   );
 }
