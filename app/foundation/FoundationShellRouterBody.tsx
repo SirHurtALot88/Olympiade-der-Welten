@@ -2231,6 +2231,9 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 leagueHeatPools={leaguePlayerHeatPools}
                 darfVerwalten={Boolean(teamProfileCanManage)}
                 control={teamProfileControl ?? null}
+                standRows={foundationTeamsViewHostProps.seasonStandRows}
+                meinTeamId={activeManagerTeamId ?? null}
+                viewerOwnerId={effectiveActiveOwnerId ?? null}
                 onOpenTeamTab={(teamId, tab) => {
                   foundationTeamsViewHostProps.onSelectTeam?.(teamId);
                   foundationTeamsViewHostProps.setSelectedTeamDetailTab?.(tab);
