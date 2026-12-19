@@ -95,11 +95,21 @@ function beschreibeEventZiel(ziel: unknown): string | null {
   if (!ziel || typeof ziel !== "object" || !("tagName" in ziel) || typeof (ziel as { tagName?: unknown }).tagName !== "string") {
     return null;
   }
-  const element = ziel as { tagName: string; id?: unknown; src?: unknown; currentSrc?: unknown };
-  const quelle = typeof element.src === "string" ? element.src : typeof element.currentSrc === "string" ? element.currentSrc : null;
+  const element = ziel as { tagName: string; id?: unknown; src?: unknown; currentSrc?: unknown; href?: unknown };
+  const quelle =
+    typeof element.src === "string"
+      ? element.src
+      : typeof element.currentSrc === "string"
+        ? element.currentSrc
+        : null;
+  // GEMELDET (`zp76u4`, „Spieltag · Taktik"): die erste Fassung kannte nur `src`/`currentSrc` — bei
+  // einem <link> (das seine Ressource ueber `href` traegt, nicht `src`) blieb die Meldung bei
+  // `<link>` ohne jeden Hinweis darauf, WELCHE Datei nicht lud. `<a>` traegt ihre Ressource ebenso
+  // ueber `href`.
+  const ressource = quelle ?? (typeof element.href === "string" ? element.href : null);
   const attribute = [
     typeof element.id === "string" && element.id ? `id="${element.id}"` : null,
-    quelle ? `src="${quelle}"` : null,
+    ressource ? `${quelle ? "src" : "href"}="${ressource}"` : null,
   ]
     .filter((wert): wert is string => wert != null)
     .join(" ");
