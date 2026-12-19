@@ -68,7 +68,7 @@ Wirkt nur mit Welt, Stempel `schattenWelt` und Fenster zur Saisonmitte (`transfe
 - Nicht gebaut: Rückfluss von Geld aus unserer Liga ins Ausland (nur der Deckel begrenzt den Zufluss), Angebote nach Saisonende, Gerüchte/Anfragen vorab, Anzeige in Saisonstand und Teamprofil.
 
 Probe am Abbild (`scripts/schatten/probe-angebote.ts`, eine Saison, 40 Teams): 4 Angebote in Welle 1, 3 in Welle 2, 6 Verkäufe vollzogen (Liga-Deckel erreicht), Volumen 258 von 336 C, kein Doppelbesitz, kein Klub im Minus,
-Auslands-Kassen 14.354 → 14.418 (neutral), Handel 20 Käufe je Runde. **Kosten:** jeder vollzogene Verkauf braucht etwa 1,3 s (voller Spielstand wird geschrieben), im ungünstigsten Fall 6 Verkäufe ≈ 9 s einmal im Jahr beim Öffnen des Fensters.
+Auslands-Kassen 14.354 → 14.418 (neutral), Handel 20 Käufe je Runde. **Kosten:** alle angenommenen Angebote laufen in einem gemeinsamen Laufkontext und werden mit EINEM Schreibvorgang gespeichert (vorher je Verkauf zwei, ~1,3 s). Messung am Abbild: Welle 2 samt 6 Verkäufen und Handel 9,5 s → 3,0 s, gleiches Ergebnis.
 Wertungs-Fingerabdruck bewegt sich nicht (nur Moral-Gründe und Transfers).
 
 ## Offen (Folge-Scheiben)

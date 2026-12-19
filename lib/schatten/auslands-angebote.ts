@@ -23,7 +23,12 @@ import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service"
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { buildExpectedSellValueForRosterEntry } from "@/lib/market/transfermarkt-expected-sell-value";
-import { executeLocalTransfermarktSell } from "@/lib/market/transfermarkt-local-service";
+import {
+  createLocalTransfermarktRunContext,
+  executeLocalTransfermarktSell,
+  flushLocalTransfermarktRunContext,
+  type LocalTransfermarktRunContext,
+} from "@/lib/market/transfermarkt-local-service";
 import { istMittelFensterOffen, mittelSpieltagNummer, transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import type { PersistenceService } from "@/lib/persistence/types";
@@ -288,20 +293,23 @@ export function verfalleAuslandsAngebote(gameState: GameState): GameState {
 
 export type AuslandsVollzug = { angebotId: string; ergebnis: "vollzogen" | "entfallen"; grund?: string; erloes?: number };
 
-/** Vollzieht ein angenommenes Angebot. Laeuft nur, solange ein Verkaufsfenster offen ist (der Aufrufer prueft das). */
-function vollziehe(saveId: string, persistence: PersistenceService, angebotId: string): AuslandsVollzug {
-  const speichere = (gameState: GameState) => persistence.saveSingleplayerState(saveId, gameState);
+/**
+ * Vollzieht ein angenommenes Angebot. Laeuft nur, solange ein Verkaufsfenster offen ist (der Aufrufer prueft das).
+ * Alle Schritte laufen im gemeinsamen Laufkontext (`ctx`): der Spielstand wird erst vom Aufrufer einmal geschrieben, nicht je Verkauf
+ * zweimal (ein Schreibvorgang kostet ~1 s).
+ */
+function vollziehe(ctx: LocalTransfermarktRunContext, angebotId: string): AuslandsVollzug {
+  const saveId = ctx.save.saveId;
+  const speichere = (gameState: GameState) => {
+    ctx.save = { ...ctx.save, gameState };
+    ctx.deferredWrites += 1;
+  };
   const entfalle = (grund: string): AuslandsVollzug => {
-    const save = persistence.getSaveById(saveId);
-    if (save) {
-      const a = auslandsAngebote(save.gameState).find((x) => x.id === angebotId);
-      if (a) speichere(ersetze(save.gameState, { ...a, status: "entfallen", grund }));
-    }
+    const a = auslandsAngebote(ctx.save.gameState).find((x) => x.id === angebotId);
+    if (a) speichere(ersetze(ctx.save.gameState, { ...a, status: "entfallen", grund }));
     return { angebotId, ergebnis: "entfallen", grund };
   };
-  const save = persistence.getSaveById(saveId);
-  if (!save) return { angebotId, ergebnis: "entfallen", grund: "kein_spielstand" };
-  const gs = save.gameState;
+  const gs = ctx.save.gameState;
   const angebot = auslandsAngebote(gs).find((a) => a.id === angebotId);
   if (!angebot || angebot.status !== "angenommen") return { angebotId, ergebnis: "entfallen", grund: "nicht_angenommen" };
   const eintrag = gs.rosters.find((r) => r.id === angebot.activePlayerId && r.teamId === angebot.teamId);
@@ -317,12 +325,12 @@ function vollziehe(saveId: string, persistence: PersistenceService, angebotId: s
     activePlayerId: angebot.activePlayerId,
     transferSource: "auslandsangebot",
     idempotencyKey: `auslandsangebot:${angebot.id}`,
+    localRunContext: ctx,
+    deferPersist: true,
   });
   if (!verkauf.activePlayerRemoved) return entfalle(verkauf.blockingReasons?.[0] ?? "verkauf_nicht_moeglich");
 
-  const nachher = persistence.getSaveById(saveId);
-  if (!nachher) return { angebotId, ergebnis: "vollzogen" };
-  const g = nachher.gameState;
+  const g = ctx.save.gameState;
   const brutto = verkauf.salePrice ?? angebot.vk;
   const delta = runde(angebot.betrag - brutto);
   const erloes = runde((verkauf.netProceeds ?? brutto) + delta);
@@ -371,7 +379,11 @@ export function vollziehAngenommene(input: { saveId: string; persistence: Persis
   if (!save) return [];
   const angenommen = auslandsAngebote(save.gameState).filter((a) => a.status === "angenommen");
   if (angenommen.length === 0 || !isTransferSellPhaseOpen(save.gameState)) return [];
-  return angenommen.map((a) => vollziehe(input.saveId, input.persistence, a.id));
+  // Ein Laufkontext fuer alle: ein einziger Schreibvorgang am Ende (vorher je Verkauf zwei, etwa 1,3 s).
+  const ctx = createLocalTransfermarktRunContext({ save, persistence: input.persistence });
+  const ergebnisse = angenommen.map((a) => vollziehe(ctx, a.id));
+  if (ctx.deferredWrites > 0) flushLocalTransfermarktRunContext(ctx);
+  return ergebnisse;
 }
 
 /**
