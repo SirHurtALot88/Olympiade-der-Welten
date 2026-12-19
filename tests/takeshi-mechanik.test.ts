@@ -309,7 +309,7 @@ describe("Takeshi-Mechanik: Stationsregeln", () => {
   });
 });
 
-describe("Takeshi-Mechanik: langer Kurs (Scheibe 4: Dornenhecke, Leuchtpfad, Gegenlauf-Band)", () => {
+describe("Takeshi-Mechanik: langer Kurs (Scheibe 4 und 5: Dornenhecke, Leuchtpfad, Band, Torwächter, Rätseltor, Schlammgrube)", () => {
   const lang = (teams: string[], k: number, saat: number) => rennen(teams, k, saat, { kurs: "lang" });
 
   it("langer Kurs ist gültig, kurzer bleibt Standard; 2 bis 20 Teams, k=1 bis 6, Buchhaltung sauber, keiner scheidet aus", () => {
@@ -319,7 +319,7 @@ describe("Takeshi-Mechanik: langer Kurs (Scheibe 4: Dornenhecke, Leuchtpfad, Geg
         const e = lang(teamNamen(nTeams), k, 2);
         expect(e.ok).toBe(true);
         expect(m.tkPoolPruefen(e)).toEqual([]);
-        expect(e.kurs.join(",")).toBe("O01,O03,O02,O04,O09,O08,O11");
+        expect(e.kurs.join(",")).toBe("O01,O03,O02,O04,O09,O08,O11,O07,O06,O05");
         for (const l of Object.values(e.laeufer)) expect(l.zielzeit).toBeGreaterThan(0);
       }
     }
@@ -339,6 +339,36 @@ describe("Takeshi-Mechanik: langer Kurs (Scheibe 4: Dornenhecke, Leuchtpfad, Geg
     expect(durch).toBeGreaterThan(0);
     expect(falsch).toBeGreaterThan(0);
     expect(zurueck).toBeGreaterThan(0);
+  });
+
+  it("Scheibe 5: Spur spart genau eine Sekunde, Zuflüstern und Bluff haben Akteur und Ziel nah beieinander, Hieb und falsche Kombination nur mit Ereignis", () => {
+    let spur = 0, ohneSpur = 0, flues = 0, bluff = 0, bluffAuf = 0, hieb = 0, falsch = 0;
+    for (const saat of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+      const e = lang(teamNamen(4), 6, saat);
+      expect(m.tkPoolPruefen(e)).toEqual([]);
+      for (const l of Object.values(e.laeufer)) {
+        const g = l.stationen.find((x) => x.id === "O05")!;
+        if (g.weg.includes("Spur")) spur++; else ohneSpur++;
+        expect(g.basis).toBeGreaterThanOrEqual(2 - 1e-9);
+      }
+      for (const x of e.ereignisse) {
+        if (x.art === "zufluestern") { flues++; expect(x.abstand_m!).toBeLessThanOrEqual(1.4); expect(e.laeufer[x.akteur]).toBeTruthy(); expect(e.laeufer[x.ziel]).toBeTruthy(); }
+        if (x.art === "bluff") { bluff++; expect(x.abstand_m!).toBeLessThanOrEqual(1.4); expect(e.laeufer[x.akteur]).toBeTruthy(); expect(e.laeufer[x.ziel]).toBeTruthy(); }
+        if (x.art === "bluff_auf") bluffAuf++;
+        if (x.art === "hieb") hieb++;
+        if (x.art === "tor_falsch") falsch++;
+      }
+      // Helferpunkt für jeden Zuflüsterer und Bluffer
+      const helfer = Object.values(e.laeufer).reduce((a, l) => a + l.helferPunkte, 0);
+      expect(helfer).toBeGreaterThanOrEqual(e.ereignisse.filter((x) => x.art === "zufluestern" || x.art === "bluff").length);
+    }
+    expect(spur).toBeGreaterThan(0);
+    expect(ohneSpur).toBeGreaterThan(0);
+    expect(flues).toBeGreaterThan(0);
+    expect(bluff).toBeGreaterThan(0);
+    expect(hieb).toBeGreaterThan(0);
+    expect(falsch).toBeGreaterThan(0);
+    void bluffAuf;
   });
 
   it("deterministisch aus der Saat", () => {

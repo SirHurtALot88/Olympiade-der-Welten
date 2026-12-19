@@ -1032,6 +1032,13 @@
       "inhalt": "Takeshi Iso-Stationen Dornenhecke, Leuchtpfad, Gegenlauf-Band (hash-aus, Scheibe 4): Planer (Schlangen, Spuren, Szene), Kulisse, Prop, Vordergrund, Einblender-Texte; nur im langen Kurs"
     },
     {
+      "datei": "61-20-takeshi-iso-stationen-o05-o07.js",
+      "anker": "  // <hash-aus> TAKESHI ISO-STATIONEN O07 O06 O05 (Iso-Bau Scheibe 5, 19.12.): Torwaechter, Raetseltor, Schlammgrube im langen Kurs; reine Anzeige und Planer, kein rr(), nichts an Spieler- oder Laeuferobjekten, nichts beim Laden; zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi Iso-Stationen Torwaechter, Raetseltor, Schlammgrube (hash-aus, Scheibe 5): Planer (Warteschlangen, Zufluestern, Bluff), Kulisse, Prop, Vordergrund, Einblender-Texte; nur im langen Kurs"
+    },
+    {
       "datei": "64-06-zeitfahren-schritt.js",
       "anker": "  // ============ ZEITFAHREN: DER SCHRITT KOM",
       "davor": 0,

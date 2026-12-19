@@ -94,6 +94,7 @@
     tknSchlangen(X,"O09",(x)=>x.st.O09.info.art==="umweg"?"u":"h");
     tknSchlangen(X,"O08",(x)=>"p"+x.st.O08.info.feld);
     tknSchlangen(X,"O11",(x)=>"b"+x.st.O11.info.bahn);
+    if(X[0].st.O07)tkoVorrechnen(ctx,X);                          // Scheibe 5 (61-20): Torwaechter, Raetseltor, Schlammgrube
   }
 
   // ---- Szene: Listen der Aktionen fuer die Zeichnung ----
@@ -109,6 +110,7 @@
       if(Bn.tSlip!=null)N.band.rutsch.push({t:Bn.tSlip,wer:x.i,bahn:Bn.bahn,muede:Bn.muede});
       N.band.auf.push({t0:Bn.start,t1:x.st.O11.bis});
     }
+    if(X[0].st.O07)N.o=tkoSzene(plan,X);                          // Scheibe 5 (61-20)
     return N;
   }
   // Rahmenpunkte der neuen Ereignisse fuer die Regie
@@ -117,8 +119,11 @@
     if(e.art==="dornen_durch")return [[G.dornen.cx,G.dornen.gy,1.5]];
     if(e.art==="platte_falsch")return [[zr.gx,zr.gy,0.6]];
     if(e.art==="band_zurueck")return [[(G.band.x0+G.band.x1)/2,zr.gy,0.8]];
-    return [];
+    return tkoRahmen(e,zr);                                       // Scheibe 5 (61-20)
   }
+  // alle Ereignis-Arten dieses Moduls und von 61-20 (Regie in 61-18 fragt hier)
+  const TKN_ARTEN=Object.freeze({dornen_durch:"O09",platte_falsch:"O08",band_zurueck:"O11",tor_falsch:"O06",zufluestern:"O06",bluff:"O07",hieb:"O07"});
+  const tkrNeueArt=(a)=>!!TKN_ARTEN[a];
   // Einblender-Texte der neuen Ereignisse (aus tkrEinblenderText)
   function tkrEinblenderTextNeu(e,t,Z,vor){
     switch(e.art){
@@ -142,6 +147,7 @@
     for(const [x,y,n,s] of [[111,6.6,"busch",1.7],[121,6.4,"fels_klein",1.8],[130.5,6.2,"busch",1.6],[140.8,6.6,"pflanze",1.6],[150.5,6.4,"fels_klein",1.8],[160.5,6.2,"busch",1.7],
       [109.5,18.8,"fels_klein",1.8],[123.5,19.2,"busch",1.7],[133,18.4,"pflanze",1.6],[142.5,18.8,"busch",1.6],[153,19,"fels_klein",1.7],[162,18.6,"pflanze",1.6]])
       add(n,x,y,s,{flip:kernHash(x|0,y|0,saat)<0.5,schatten:0.6});
+    tkoStatisch(add,fans,saat);                                    // Scheibe 5 (61-20)
   }
 
   // Hecke, Platten und Band (Prop-Aufruf aus tkiStationProp)
@@ -159,9 +165,19 @@
       ctx.scale(-1,1);
       const x0=-(iw-fx)*k, y0=-fy*k;
       if(luecke>1){
-        // links und rechts der Luecke die Hecke ganz, in der Luecke nur die unteren 28 % (Stuempfe)
-        for(const [a,b] of [[x0-4,-luecke/2],[luecke/2,x0+w+4]]){ ctx.save(); ctx.beginPath(); ctx.rect(a,y0-4,b-a,h+8); ctx.clip(); ctx.drawImage(e.im,x0,y0,w,h); ctx.restore(); }
-        ctx.save(); ctx.beginPath(); ctx.rect(-luecke/2,y0+h*0.72,luecke,h*0.3); ctx.clip(); ctx.drawImage(e.im,x0,y0,w,h); ctx.restore();
+        // Luecke mit ausgefransten Raendern (je Zeile andere Breite links und rechts), unten Stuempfe verschieden hoch, davor ein paar abgebrochene Zweige am Boden
+        const rows=14, rh=(h+8)/rows, hw=luecke/2, ys=(i)=>y0-4+i*rh, bl=(i)=>hw*(0.74+0.55*kernHash(i,5,77)), br=(i)=>hw*(0.74+0.55*kernHash(i,6,77));
+        const kante=()=>{ ctx.moveTo(-bl(0),ys(0)); for(let i=1;i<=rows;i++)ctx.lineTo(-bl(i),ys(i)); for(let i=rows;i>=0;i--)ctx.lineTo(br(i),ys(i)); ctx.closePath(); };
+        ctx.save(); ctx.beginPath(); ctx.rect(x0-4,y0-4,w+8,h+8); kante(); ctx.clip("evenodd"); ctx.drawImage(e.im,x0,y0,w,h); ctx.restore();
+        const iu=Math.round(rows*0.72);
+        ctx.save(); ctx.beginPath();
+        ctx.moveTo(-bl(rows),ys(rows)); for(let i=rows-1;i>=iu;i--)ctx.lineTo(-bl(i),ys(i));
+        const nz=9; for(let c=0;c<=nz;c++){ const fx=-bl(iu)+(bl(iu)+br(iu))*c/nz, top=ys(iu)-rh*(0.1+1.7*kernHash(c,9,77))*(c%2?0.6:1); ctx.lineTo(fx,top); }
+        for(let i=iu;i<=rows;i++)ctx.lineTo(br(i),ys(i)); ctx.closePath(); ctx.clip(); ctx.drawImage(e.im,x0,y0,w,h); ctx.restore();
+        ctx.save(); ctx.strokeStyle="#2b1e2e"; ctx.lineCap="round"; ctx.lineWidth=Math.max(2,T*0.04);
+        for(let i=0;i<9;i++){ const sx=(kernHash(i,7,77)-0.5)*(luecke*1.5+T*0.5), sy=y0+h*(0.84+0.14*kernHash(i,8,77)), ln=T*(0.10+0.14*kernHash(i,10,77)), an=kernHash(i,11,77)*3.14;
+          ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx+Math.cos(an)*ln,sy+Math.sin(an)*ln*0.5); ctx.stroke(); }
+        ctx.restore();
       } else ctx.drawImage(e.im,x0,y0,w,h);
       ctx.restore();
       return true;
@@ -182,7 +198,7 @@
       tknBandStreifen(t,N.band);
       return true;
     }
-    return false;
+    return tkoProp(p,t,plan,N);                                    // Scheibe 5 (61-20): Waechter, Raetseltor, Grube
   }
   // Plattenfeld: leuchtender Pfad im Takt jedes Eintretenden (Reihe fuer Reihe, 0,4 s je Reihe), betretene Platten gruen, falsche rot mit Funken (Vordergrund)
   function tknPlatte(k,c,farbe,a,Z,schrumpf,f){
@@ -258,7 +274,7 @@
   function tkiVordergrundNeu(t,plan,laeufer){
     const X=tkiSzene(plan), N=X.neu; if(!N)return;
     const pos=(i,tt)=>tkiLaeuferBei(plan.spuren[i],tt), G=TK_GEO;
-    for(const s of N.dornen.schmerz){ const z=pos(s.wer,s.t); tkiTrefferStern(z.gx+0.6,z.gy,1.1,s.t,t,"#ffb0a0"); tkiPopText("−10 Nerven",z.gx,z.gy,3.0,s.t,t,"#ff7a68",1.9); }
+    for(const s of N.dornen.schmerz){ const z=pos(s.wer,s.t); tkiTrefferStern(z.gx+0.6,z.gy,1.1,s.t,t,"#ffb0a0"); tkoPop("−10 Nerven",plan,s.wer,s.t,t,"#ff7a68",1.9,1.0,0); }
     if(N.dornen.tBreak0!=null){ for(let n=0;N.dornen.tBreak0+0.25+n*0.76<N.dornen.tBreak1;n++)tkiSplitter(G.dornen.cx-0.6,G.dornen.gy,N.dornen.tBreak0+0.25+n*0.76,t,"#4a5a30"); }
     if(N.dornen.tOpen!=null){ tkiSplitter(G.dornen.cx,G.dornen.gy,N.dornen.tOpen,t,"#4a5a30"); tkiPopText("Lücke!",G.dornen.cx,G.dornen.gy,3.0,N.dornen.tOpen,t,"#ffd25a",1.6); }
     for(const f of N.pfad.fehl){
@@ -266,9 +282,10 @@
       for(let n=0;f.t+n*0.7<f.tOk-0.5;n++)tkiFunken(gx,gy,TKN_Z.platte,f.t+n*0.7,t);      // Funkenregen, solange er darauf steht
       if(t>=f.t&&t<f.tOk-0.4)tknFlammen(gx,gy,TKN_Z.platte,t);
       tkiTrefferStern(gx,gy,TKN_Z.platte+0.8,f.t,t,"#ffd9a0");
-      tkiPopText("−10 Nerven",gx,gy,3.0,f.t,t,"#ff7a68",1.9);                              // gestapelt ueber dem Namensschild
-      tkiPopText("+5 s",gx,gy,3.8,f.t+0.2,t,"#ffd25a",1.9,0.95);
+      tkoPop("−10 Nerven",plan,f.wer,f.t,t,"#ff7a68",1.9,1.0,0);                            // direkt ueber dem Laeufer (folgt ihm), gestapelt
+      tkoPop("+5 s",plan,f.wer,f.t+0.2,t,"#ffd25a",1.9,0.95,1);
     }
-    for(const r of N.band.rutsch){ const z=pos(r.wer,r.t+0.4); tkiStaub(z.gx+1.0,z.gy,TKN_Z.band,r.t,t,1.0); tkiPopText("Ermüdet +"+r.muede.toFixed(1)+" s",z.gx,z.gy,3.0,r.t,t,"#ffd25a",1.8,0.9); }
+    for(const r of N.band.rutsch){ const z=pos(r.wer,r.t+0.4); tkiStaub(z.gx+1.0,z.gy,TKN_Z.band,r.t,t,1.0); tkoPop("Ermüdet +"+r.muede.toFixed(1)+" s",plan,r.wer,r.t,t,"#ffd25a",1.8,0.9,0); }
+    tkoVordergrund(t,plan,laeufer);                                // Scheibe 5 (61-20)
   }
   // </hash-aus>

@@ -24,6 +24,7 @@ const WELT = lies("61-15-takeshi-iso-welt.js");
 const ZEIT = lies("61-16-takeshi-iso-zeitplan.js");
 const RECHNUNG = lies("61-18-takeshi-iso-rechnung.js");
 const NEU = lies("61-19-takeshi-iso-stationen-neu.js");
+const NEU2 = lies("61-20-takeshi-iso-stationen-o05-o07.js");
 
 const kernHash = (a: number, b: number, c: number) => {
   let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 2147483647)) | 0;
@@ -53,7 +54,7 @@ type Pruef = {
 };
 const m = new Function(
   "kernHash",
-  `${KARTEI}\n${MECHANIK}\n${WELT}\n${ZEIT}\n${RECHNUNG}\n${NEU}\nreturn { tkPoolZufall, tkiRechnungPlanBauen, tkrPlanPruefen, tkiPlanPruefen, tkiKursWaehlen, TKI_KURS };`,
+  `${KARTEI}\n${MECHANIK}\n${WELT}\n${ZEIT}\n${RECHNUNG}\n${NEU}\n${NEU2}\nreturn { tkPoolZufall, tkiRechnungPlanBauen, tkrPlanPruefen, tkiPlanPruefen, tkiKursWaehlen, TKI_KURS };`,
 )(kernHash) as {
   tkPoolZufall: (s: number) => () => number;
   tkiRechnungPlanBauen: (o: { saat: number; laeufer: Eingabe[]; kurs?: string }) => Plan;
@@ -85,10 +86,10 @@ function kader(saat: number): Eingabe[] {
 }
 const SAATEN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 type PlanZeile = { saat: number; plan: Plan };
-// Beide Kurse: kurz (O01 bis O04, Scheibe 3c) und lang (dazu O09 Dornenhecke, O08 Leuchtpfad, O11 Band, Scheibe 4)
+// Beide Kurse: kurz (O01 bis O04, Scheibe 3c) und lang (dazu O09 Dornenhecke, O08 Leuchtpfad, O11 Band, Scheibe 4; O07, O06, O05, Scheibe 5)
 const KURSE = ["kurz", "lang"] as const;
 const planeJeKurs: Record<string, PlanZeile[]> = {};
-const STATIONEN: Record<string, number> = { kurz: 4, lang: 7 };
+const STATIONEN: Record<string, number> = { kurz: 4, lang: 10 };
 for (const kurs of KURSE) planeJeKurs[kurs] = SAATEN.map((s) => ({ saat: s, plan: m.tkiRechnungPlanBauen({ saat: s, laeufer: kader(s), kurs }) }));
 
 describe.each(KURSE)("Takeshi Iso-Rechnung (%s): gezeigt = gebucht", (kurs) => {
