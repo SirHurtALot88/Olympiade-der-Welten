@@ -124,7 +124,7 @@ Schon regelgerecht: `lib/foundation/quartile-tone.ts`, `lib/foundation/ranks-mod
 
 1. **Kern (gebaut 19.12.):** Halbstufen, `stufeFuer` mit den drei Skalen (`absolut`, `liga`, `fest`; Hilfen `stufe7GrenzenAusFeld`, `ligaFeldAusKadern`), `WertKaestchen`, `WertBalken`, `SkalaSchild` (`components/foundation/broadcast/WertKaestchen.tsx`), neue Farbtöne und `--richtung-*` in `globals.css`, Wächter `tests/farbkonzept-eine-stelle.test.ts`. Noch keine Seite umgestellt; die alten 5er-Funktionen bleiben bis zum letzten Seiten-PR. Offen: `Delta` und `HoverKarte` (Hover ist bis dahin `title`). Aufnahme der Bausteine: `scripts/aufnahme-farbkonzept-kern.tsx`.
 2. Draft (Nr. 1 bis 3), weil Chris das gemeldet hat.
-3. Team-Seite, Depth Chart, Aufstellung mit Schild „Liga“.
+3. Team-Seite, Depth Chart, Aufstellung mit Schild „Liga“. **Team-Seite gebaut 19.12.** (Kader mit Karten und Liste, Kopfkachel-Hover, Verträge, Überblick fremder Teams): OVR, Kernwerte und Marktwert im `WertKaestchen` (Skala Liga, Feld `ligaFeldJeKader` in `lib/foundation/team-seite-modell.ts`: beste sechs je Kader der Liga des gezeigten Teams), Disziplin-Rang im Überblick gegen die Plätze 1 bis Ligagröße (weniger ist besser), Schild „Liga 1“ an jeder Tafel, Hover über `HoverKarte`, `Delta` liest `--richtung-gut`/`--richtung-schlecht`. Offen auf der Team-Seite: Depth Chart, Aufstellung, PP und MVS der Karten (bleiben neutral), Gehälter (kein „gut/schlecht“ für einen Spieler), Vertrauen des Vorstands (feste Grenzen fehlen).
 4. Spielerprofil, Spielerkarte, Spielerliste mit Umschalter.
 5. Markt, Scouting, Training.
 6. Ränge, Bestenliste, altes Team-Profil.

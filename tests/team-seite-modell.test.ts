@@ -21,6 +21,7 @@ import {
   berechneEngstellenSchwellen,
   eignungsFarbe,
   ligaFarbe,
+  ligaFeldJeKader,
   ligaFelder,
   ligaRangVon,
   sichtbarerWert,
@@ -279,5 +280,27 @@ describe("Kartenzahlen: MVS, PP und Achsenwerte (Fund 28.11.)", () => {
     expect(formatAchsenWert(34.04)).toBe("34");
     expect(formatAchsenWert(53.24)).toBe("53");
     expect(formatAchsenWert(null)).toBe("—");
+  });
+});
+
+describe("Vergleichsfeld Liga fuer eine Spielerzahl (Farbkonzept, ligaFeldJeKader)", () => {
+  const rosters = [
+    ...Array.from({ length: 8 }, (_, i) => ({ teamId: "t1", playerId: `a${i}` })),
+    ...Array.from({ length: 3 }, (_, i) => ({ teamId: "t2", playerId: `b${i}` })),
+  ];
+  const gs = { rosters, seasonState: {} } as unknown as Pick<GameState, "rosters" | "seasonState">;
+  const wert = (id: string) => (id.startsWith("a") ? 90 - Number(id.slice(1)) : 50 + Number(id.slice(1)));
+
+  it("nimmt je Kader nur die besten sechs, alle Kader zusammen", () => {
+    const feld = ligaFeldJeKader(gs, "t1", wert);
+    expect(feld.length).toBe(6 + 3);
+    expect(Math.max(...feld)).toBe(90);
+    expect(feld).not.toContain(83); // a7 ist nur der achte Spieler von t1
+  });
+
+  it("laesst Spieler ohne Wert aus und zaehlt jeden Spieler nur einmal", () => {
+    const doppelt = { ...gs, rosters: [...rosters, { teamId: "t2", playerId: "a0" }] } as unknown as Pick<GameState, "rosters" | "seasonState">;
+    expect(ligaFeldJeKader(doppelt, "t1", wert).length).toBe(9);
+    expect(ligaFeldJeKader(gs, "t1", (id) => (id === "a0" ? null : wert(id))).length).toBe(9);
   });
 });
