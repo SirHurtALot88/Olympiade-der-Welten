@@ -20,7 +20,7 @@ if ! git cat-file -e "${basis}^{commit}" 2>/dev/null; then
   git fetch --quiet --no-tags --depth=1 origin "$basis" 2>/dev/null || { echo true; exit 0; }
 fi
 
-dateien="$(git diff --name-only "$basis" "$kopf" 2>/dev/null)" || { echo true; exit 0; }
+dateien="$(git diff --no-renames --name-only "$basis" "$kopf" 2>/dev/null)" || { echo true; exit 0; }
 
 if grep -q -E "$muster" <<<"$dateien"; then
   echo true
