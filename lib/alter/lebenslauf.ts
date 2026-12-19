@@ -214,6 +214,16 @@ export function ergaenzeLebenslaeufe<T extends Pick<GameState, "players" | "seas
   return { ...gameState, playerLifecycle: [...(gameState.playerLifecycle ?? []), ...neue] };
 }
 
+/**
+ * Regelphase nach Alter (Chris, 18.12.: 18-23 Wachstum, 24-29 Hochphase, ab etwa 30 Abbau). Nur ein Wort für die Anzeige;
+ * der einzelne Spieler kann abweichen (versteckter Verlaufstyp), darum sagt die Anzeige „Regel“.
+ */
+export function altersPhase(alter: number): "Wachstum" | "Hochphase" | "Abbau" {
+  if (alter < 24) return "Wachstum";
+  if (alter < 30) return "Hochphase";
+  return "Abbau";
+}
+
 /** Alter eines Eintrags in der Saison mit der laufenden Nummer `saisonNummer` (nie unter dem Basisalter). */
 export function lebenslaufAlter(eintrag: Pick<PlayerLifecycleRecord, "alterBasis" | "basisSaison">, saisonNummer: number): number {
   return eintrag.alterBasis + Math.max(0, saisonNummer - eintrag.basisSaison);

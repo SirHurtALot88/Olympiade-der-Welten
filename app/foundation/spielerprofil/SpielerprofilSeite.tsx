@@ -1,5 +1,6 @@
 "use client";
 
+import { altersPhase } from "@/lib/alter/lebenslauf";
 import { useEffect, useMemo } from "react";
 
 import { BcFormPfeil, BcIcon, BcMoralGesicht } from "@/components/foundation/broadcast";
@@ -126,6 +127,11 @@ export default function SpielerprofilSeite({
           </div>
           <span className="spr-sp" style={{ flex: 1 }} />
           <div className="spr-kopf__zustand" data-testid="spielerprofil-zustand">
+            {modell.alter != null ? (
+              <span className="spr-marke" data-testid="spielerprofil-alter-marke" title={`Regel: 18 bis 23 Wachstum, 24 bis 29 Hochphase, ab 30 Abbau. Einzelne Spieler weichen ab.`}>
+                {modell.alter} Jahre · {altersPhase(modell.alter)}
+              </span>
+            ) : null}
             {form?.formVerfuegbar ? (
               <span className="spr-zst" title={`Form: ${form.formWort}`}>
                 <BcFormPfeil stufe={form.formStufe} />
