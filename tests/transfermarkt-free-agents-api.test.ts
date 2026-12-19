@@ -68,6 +68,8 @@ describe("transfermarkt free agents api", () => {
       compactList: true,
       // Ohne `fullPool=true` bleibt es bei der Seite — der Voll-Pool ist ausdrueckliches Opt-in.
       fullPool: false,
+      // Seit TL1 (#2568) reicht die Route `transferliste=1` durch; ohne den Parameter ist es false.
+      mitTransferliste: false,
     });
     expect(listTransfermarktFreeAgents).not.toHaveBeenCalled();
     expect(body.total).toBe(1);
@@ -131,6 +133,8 @@ describe("transfermarkt free agents api", () => {
       compactList: true,
       // Der Prisma-Referenzpfad bekommt nie den Voll-Pool: er deckelt `limit` hart auf 250.
       fullPool: false,
+      // Seit TL1 (#2568) reicht die Route `transferliste=1` durch; ohne den Parameter ist es false.
+      mitTransferliste: false,
     });
     expect(listLocalTransfermarktFreeAgents).not.toHaveBeenCalled();
     expect(body.scope.saveId).toBe("save-initial");
