@@ -56,6 +56,8 @@ export function vormerkGrundText(grund: string | null | undefined): string {
   if (code === "budget_reicht_nicht") return "das Budget reicht nicht (abzüglich anderer Vormerkungen)";
   if (code === "vertrag_beendet") return "sein Vertrag ist beendet, er ist schon weg";
   if (code === "schon_vorgemerkt") return "ist schon vorgemerkt";
+  if (code === "ueberboten") return "ein anderes Team hat für ihn mehr geboten";
+  if (code === "anderes_team_zuerst") return "ein anderes Team war bei gleichem Gebot zuerst dran";
   if (code === "regel_aus") return "die Vormerk-Regel ist in diesem Spielstand aus";
   if (code === "fenster_offen_direkt_kaufen") return "das Transferfenster ist offen, dann kauft man direkt";
   if (code === "fenster_offen_direkt_verkaufen") return "das Transferfenster ist offen, dann verkauft man direkt";
