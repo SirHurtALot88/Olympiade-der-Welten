@@ -186,6 +186,9 @@ for (const { r, p } of kader) {
   if (!e) continue;
   const eSpitze = gehaltsLageFuer(gs, p, spitze.id, o, r)!;
   const eKlein = gehaltsLageFuer(gs, p, klein.id, o, r)!;
+  // Untergrenze in der Verhandlung: dieselbe Forderung nach 3 und nach 7 Marktrunden ohne Angebot (dann ist der Stolz ganz weggeschmolzen).
+  const nach3 = gehaltsLageFuer(gs, p, eigenesTeam, { ...o, marktRundenOhneAngebot: 3 }, r)!;
+  const nach7 = gehaltsLageFuer(gs, p, eigenesTeam, { ...o, marktRundenOhneAngebot: 7 }, r)!;
   reihen.push([
     p.name,
     persoenlichkeitVon(p).begriff,
@@ -195,17 +198,59 @@ for (const { r, p } of kader) {
     `${f2(e.markt.leiter)} × ${e.markt.leistung.toFixed(2)}`,
     f2(e.forderung.forderung),
     e.luecke ? `${e.luecke.luecke.toFixed(2)} ${GEHALTS_LUECKE_WORT[e.luecke.stufe]}` : "-",
+    `${f2(nach3.forderung.forderung)} / ${f2(nach7.forderung.forderung)}`,
     f2(eSpitze.forderung.forderung),
     f2(eKlein.forderung.forderung),
   ]);
   if (e.forderung.zeilen.length > 0) tipps.push(`${p.name}: ${e.forderung.zeilen.map((z) => `${z.name} ${z.anteil >= 0 ? "+" : ""}${z.anteil} % (${z.grund})`).join("; ")}`);
 }
 console.log(
-  tabelle(["Spieler", "Typ", "MW", "Gehalt heute", "Marktgehalt", "Leiter × Leistung", "Forderung (eigenes Team)", "Lücke", "an Spitzenteam", "an kleines Team"], reihen),
+  tabelle(["Spieler", "Typ", "MW", "Gehalt heute", "Marktgehalt", "Leiter × Leistung", "Forderung (eigenes Team)", "Lücke", "Untergrenze: nach 3 / nach 7 Runden", "an Spitzenteam", "an kleines Team"], reihen),
+);
+console.log(
+  "\nUntergrenze in der Verhandlung: was er nach 3 bzw. 7 Marktrunden ohne Angebot noch fordert. Der Stolz auf das alte Gehalt schmilzt mit der Standzeit (Runde 3 bis 7), danach bleibt nur noch das Marktgehalt mit Reiz, Nachfrage und Ego; erst ab Runde 8 sinkt es weiter (je Runde 3 %, Boden 60 % des Marktgehalts). Die Zahl gilt, wenn er am Markt stünde (Vereinsloser oder Gelisteter), nicht mitten im laufenden Vertrag.",
 );
 if (tipps.length) {
-  console.log("\nZeilen der Forderung an das eigene Team (nur wo etwas wirkt):");
+  console.log("\nZeilen der Forderung an das eigene Team (nur wo etwas wirkt, Besitzstand erst ab 5 %):");
   for (const t of tipps) console.log(`- ${t}`);
 }
 const kaderSummeHeute = summe(kader.map((x) => x.r.salary));
 console.log(`\nKader-Summe: heute ${f1(kaderSummeHeute)}, Marktgehalt ${f1(summe(reihen.map((r) => Number(r[4]))))}.`);
+
+// ---------------------------------------------------------------- Waage große gegen kleine Teams
+// Chris 19.12.: heute zahlen kleine Teams im Schnitt mehr als große; das soll sich die Waage halten. Gemessen wird die Forderung ÷ Marktgehalt
+// aller Spieler unter Vertrag an die 10 stärksten und die 10 schwächsten Teams (nach Kaderstärke), ohne das Team, bei dem er schon spielt.
+const nachStaerke = [...teams].map((t) => ({ id: t.teamId, rang: teamStaerkePerzentil(gs, t.teamId) })).sort((a, b) => b.rang - a.rang);
+const top10 = nachStaerke.slice(0, 10).map((t) => t.id);
+const unten10 = nachStaerke.slice(-10).map((t) => t.id);
+const mwSortiert = ligaErgebnisse.map((x) => x.e.marktwert).sort((a, b) => a - b);
+const starSchwelle = mwSortiert[Math.floor(mwSortiert.length * 0.9)] ?? Infinity;
+type Gruppe = { name: string; top: number[]; unten: number[]; spieler: number };
+const gruppen: Gruppe[] = ["alle", "Stars (oberste 10 % nach Marktwert)", "will spielen (Ehrgeiz ab 60, kein Ego-Typ)", "übrige"].map((name) => ({ name, top: [], unten: [], spieler: 0 }));
+for (const { r, p, e: eigen } of ligaErgebnisse) {
+  const pers = persoenlichkeitVon(p).werte;
+  const willSpielen = pers.EHR >= 60 && !(pers.RAM >= 60 && pers.TEA <= 40);
+  const star = eigen.marktwert >= starSchwelle;
+  const ziele = [gruppen[0]!];
+  if (star) ziele.push(gruppen[1]!);
+  if (willSpielen) ziele.push(gruppen[2]!);
+  if (!star && !willSpielen) ziele.push(gruppen[3]!);
+  for (const g of ziele) g.spieler++;
+  const faktorAn = (ids: string[]) =>
+    ids
+      .filter((id) => id !== r.teamId)
+      .map((id) => gehaltsLageFuer(gs, p, id, {}, r)!.forderung.faktor);
+  for (const g of ziele) {
+    g.top.push(...faktorAn(top10));
+    g.unten.push(...faktorAn(unten10));
+  }
+}
+const mittel = (liste: number[]) => (liste.length ? liste.reduce((s, x) => s + x, 0) / liste.length : NaN);
+ueberschrift("4. Waage: Forderung an die 10 stärksten gegen die 10 schwächsten Teams (Forderung ÷ Marktgehalt)");
+console.log(
+  tabelle(
+    ["Gruppe", "Spieler", "Ø an Top 10", "Ø an untere 10", "Unterschied (Top gegen unten)"],
+    gruppen.map((g) => [g.name, String(g.spieler), mittel(g.top).toFixed(3), mittel(g.unten).toFixed(3), `${mittel(g.top) / mittel(g.unten) - 1 >= 0 ? "+" : ""}${((mittel(g.top) / mittel(g.unten) - 1) * 100).toFixed(1)} %`]),
+  ),
+);
+console.log("\nZiel: ungefähr gleich, große Teams für Stars eher leicht teurer. Aufschlag für zu kleine Teams (Ruf) gegen Einsatzzeit-Rabatt (Stammplatz statt Bank im stärksten Team, nur wer spielen will).");

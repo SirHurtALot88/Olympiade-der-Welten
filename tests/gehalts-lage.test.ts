@@ -206,14 +206,14 @@ describe("Forderung: die fuenf Beispiele des Konzepts (Abschnitt 5)", () => {
     expect(f.forderung).toBeLessThan(10.2);
   });
 
-  it("5. Star im zu kleinen Team: Schmerzensgeld, Ego und Interessenten, etwa 33", () => {
+  it("5. Unzufriedener Star im zu kleinen Team: Schmerzensgeld, Ego und Interessenten, etwa 32", () => {
     const f = forderungFuerTeam({
       marktgehalt: 24.5,
       marktwert: 70,
       altesGehalt: 14,
       persoenlichkeit: { EHR: 80, RAM: 75, TEA: 50 },
       alter: 25,
-      team: { rufAbstand: -0.6, spielzeitRang: 1, eigenerVerein: true },
+      team: { rufAbstand: -0.6, spielzeitRang: 1, eigenerVerein: true, unzufrieden: true },
       interessenten: 2,
     });
     expect(f.zeilen.map((z) => z.schluessel)).toContain("schmerzensgeld");
@@ -238,6 +238,28 @@ describe("Forderung: Regeln", () => {
     expect(sehrBillig.forderung).toBeGreaterThanOrEqual(5.5);
   });
 
+  it("Einsatzzeit: nur wer spielen will, nur mit Stammplatz, bis -10 %, gemessen am Rang im staerksten Team", () => {
+    const basis = { marktgehalt: 10, marktwert: 40, team: { rufAbstand: 0, spielzeitRang: 2, referenzRang: 12 } };
+    const will = forderungFuerTeam({ ...basis, persoenlichkeit: { EHR: 75 } });
+    expect(will.zeilen.find((z) => z.schluessel === "einsatzzeit")?.anteil).toBe(-10);
+    expect(will.forderung).toBeCloseTo(9, 5);
+    // gleicher Rang im staerksten Team: kein Vorteil, kein Rabatt
+    expect(forderungFuerTeam({ ...basis, team: { ...basis.team, referenzRang: 2 }, persoenlichkeit: { EHR: 75 } }).zeilen.map((z) => z.schluessel)).not.toContain("einsatzzeit");
+    // nur Bank im kleinen Team (Platz 8): kein Rabatt
+    expect(forderungFuerTeam({ ...basis, team: { ...basis.team, spielzeitRang: 8 }, persoenlichkeit: { EHR: 75 } }).zeilen.map((z) => z.schluessel)).not.toContain("einsatzzeit");
+    // will nicht spielen (Ehrgeiz niedrig) und Ego-Typ: kein Einsatzzeit-Rabatt
+    expect(forderungFuerTeam({ ...basis, persoenlichkeit: { EHR: 40 } }).zeilen.map((z) => z.schluessel)).not.toContain("einsatzzeit");
+    expect(forderungFuerTeam({ ...basis, persoenlichkeit: { EHR: 75, RAM: 70, TEA: 30 } }).zeilen.map((z) => z.schluessel)).not.toContain("einsatzzeit");
+  });
+
+  it("zu kleines Team schlaegt nur halb so stark auf wie ein Team ueber dem Anspruch Rabatt gibt", () => {
+    const basis = { marktgehalt: 10, marktwert: 40, persoenlichkeit: {} };
+    const gross = forderungFuerTeam({ ...basis, team: { rufAbstand: 0.6 } });
+    const klein = forderungFuerTeam({ ...basis, team: { rufAbstand: -0.6 } });
+    expect(10 - gross.forderung).toBeCloseTo(2 * (klein.forderung - 10), 5);
+    expect(klein.zeilen.map((z) => z.schluessel)).not.toContain("schmerzensgeld");
+  });
+
   it("Ego und Interessenten zusammen hoechstens +30 %", () => {
     const f = forderungFuerTeam({ marktgehalt: 10, marktwert: 40, persoenlichkeit: { EHR: 90, RAM: 90 }, team: { rufAbstand: 0 }, interessenten: 3 });
     const summe = f.zeilen.filter((z) => z.schluessel === "interessenten" || z.schluessel === "ego").reduce((s, z) => s + z.anteil, 0);
@@ -248,6 +270,14 @@ describe("Forderung: Regeln", () => {
     const f = forderungFuerTeam({ ...ruhig, gegenangebot: 20 });
     expect(f.forderung).toBe(20);
     expect(f.gegenangebotUebernommen).toBe(true);
+  });
+
+  it("Besitzstand unter 5 % rechnet mit, bekommt aber keine eigene Zeile", () => {
+    const klein = forderungFuerTeam({ marktgehalt: 10, marktwert: 40, altesGehalt: 10.5, persoenlichkeit: {}, team: { rufAbstand: 0 } });
+    expect(klein.forderung).toBeCloseTo(10.3, 5);
+    expect(klein.zeilen.map((z) => z.schluessel)).not.toContain("besitzstand");
+    const gross = forderungFuerTeam({ marktgehalt: 10, marktwert: 40, altesGehalt: 12, persoenlichkeit: {}, team: { rufAbstand: 0 } });
+    expect(gross.zeilen.map((z) => z.schluessel)).toContain("besitzstand");
   });
 
   it("bezahltes Restgehalt halbiert den Stolz", () => {

@@ -21,6 +21,8 @@ export const GEHALTS_LAGE = {
   verlauf: { entwicklungAnteil: 0.5, entwicklungMax: 0.1, gesamtMax: 0.15 },
   /** Alters-Teil des Verlaufs; ab `letzteSaison` -15 %. */
   alter: { jung21: 0.05, jung23: 0.03, ab30: [-0.02, -0.04, -0.06, -0.08, -0.1] as readonly number[], letzteSaison: -0.15 },
+  /** Der Besitzstand wird erst ab dieser Wirkung (Anteil am Marktgehalt) als eigene Zeile genannt; darunter steckt er nur in der Forderung. */
+  besitzstandZeileAb: 0.05,
   /** Stolz auf das alte Gehalt: normal / loyal oder bescheiden / Ego-Typ. */
   stolz: { normal: 0.6, bescheiden: 0.4, ego: 0.8 },
   /** Schwellen der Persoenlichkeitswerte (1 bis 100). Startwerte, G1 legt sie fest. */
@@ -29,8 +31,10 @@ export const GEHALTS_LAGE = {
   standzeit: { vollBis: 2, stolzWegBei: 7, jeRunde: 0.03, boden: 0.6 },
   /** Reiz des Teams. */
   reiz: {
-    rufSpielzeit: 0.05,
-    rufSpielzeitJung: 0.08,
+    rufSpielzeit: 0.03,
+    rufSpielzeitJung: 0.05,
+    /** Wie stark ein zu kleines Team (Ruf unter dem Anspruch) aufschlaegt, gemessen am Rabatt eines Teams ueber dem Anspruch. */
+    rufAufschlagAnteil: 0.5,
     jungBis: 23,
     gewichtRufJung: 0.35,
     titelhungerMin: 0.04,
@@ -40,6 +44,16 @@ export const GEHALTS_LAGE = {
     treueMin: 0.03,
     treueMax: 0.07,
     schmerzMax: 0.1,
+    /**
+     * Schmerzensgeld allein fuer ein deutlich zu kleines Team. 0 = aus (Chris 19.12.: kleine Teams zahlen heute schon mehr, das soll sich die Waage halten;
+     * gemessen am Abbild: mit 0,02 war die Forderung an die unteren 10 Teams fuer Stars 1,7 % hoeher, mit 0 sind es +0,3 % zugunsten der Top 10).
+     * Das Schmerzensgeld fuer „unzufrieden bzw. will weg“ (schmerzUnzufrieden) bleibt.
+     */
+    schmerzKlein: 0.0,
+    /** Einsatzzeit (Chris 19.12.): wer spielen will, nimmt fuer einen Stammplatz bis zu 10 % weniger; gemessen gegen seinen Rang im staerksten Team. */
+    einsatzMax: 0.1,
+    einsatzStammBis: 4,
+    einsatzSpanne: 6,
     schmerzUnzufrieden: 0.06,
     rabattDeckel: 0.2,
   },
@@ -238,6 +252,8 @@ export type ForderungTeamLage = {
   rufAbstand: number;
   /** Rang des Spielers im Kader dieses Teams (1 = bester); die besten 6 zaehlen. */
   spielzeitRang?: number | null;
+  /** Rang, den er im staerksten Team der Liga haette (Vergleich fuer die Einsatzzeit); fehlt = kein Einsatzzeit-Rabatt. */
+  referenzRang?: number | null;
   eigenerVerein?: boolean;
   saisonsImVerein?: number;
   /** Moral gut (nur fuer Treue); fehlt = ja. */
@@ -302,15 +318,21 @@ export function forderungFuerTeam(eingabe: ForderungEingabe): ForderungErgebnis 
   const alt = eingabe.altesGehalt ?? null;
   const besitz = alt != null && Number.isFinite(alt) && alt > markt ? stolz * (alt - markt) : 0;
   const basis = markt + besitz;
-  if (besitz > 0 && markt > 0) zeilen.push({ schluessel: "besitzstand", name: "Hängt am alten Gehalt", anteil: prozent(besitz / markt), grund: `„Ich habe ${runde2(alt!)} verdient.“` });
+  // Kleine Besitzstaende (unter 5 % des Marktgehalts) rechnen mit, bekommen aber keine eigene Zeile: sonst sieht es aus, als haenge jeder am alten Gehalt.
+  if (besitz > 0 && markt > 0 && besitz / markt >= L.besitzstandZeileAb) zeilen.push({ schluessel: "besitzstand", name: "Hängt am alten Gehalt", anteil: prozent(besitz / markt), grund: `„Ich habe ${runde2(alt!)} verdient.“` });
 
   // --- Reiz des Teams. Positive Werte = Rabatt (billiger), je mit eigenem Grund.
   const jung = eingabe.alter != null && eingabe.alter <= L.reiz.jungBis;
   const sRuf = clamp(t.rufAbstand / 0.3, -1, 1);
-  const sZeit = t.spielzeitRang != null && Number.isFinite(t.spielzeitRang) ? clamp((6 - t.spielzeitRang) / 4, -1, 1) : null;
+  // „Will spielen“ (Ehrgeiz ab 60, kein Ego-Typ): sein Stammplatz-Rabatt steckt in der eigenen Zeile Einsatzzeit und zaehlt nicht doppelt in Ruf und Spielzeit.
+  const willSpielen = !egoTyp && wert(p, "EHR") >= L.schwelle.hoch;
+  // Den Rabatt fuer den Stammplatz bekommt er in der Zeile Einsatzzeit; auf der Bank wird er trotzdem teurer.
+  const sZeitRoh = t.spielzeitRang != null && Number.isFinite(t.spielzeitRang) ? clamp((6 - t.spielzeitRang) / 4, -1, 1) : null;
+  const sZeit = sZeitRoh == null ? null : willSpielen ? Math.min(0, sZeitRoh) : sZeitRoh;
   const amplitude = jung ? L.reiz.rufSpielzeitJung : L.reiz.rufSpielzeit;
   const gRuf = sZeit == null ? 1 : jung ? L.reiz.gewichtRufJung : 0.5;
-  const rufSpielzeit = amplitude * (gRuf * sRuf + (sZeit == null ? 0 : (1 - gRuf) * sZeit));
+  const rufSpielzeitRoh = amplitude * (gRuf * sRuf + (sZeit == null ? 0 : (1 - gRuf) * sZeit));
+  const rufSpielzeit = rufSpielzeitRoh < 0 ? rufSpielzeitRoh * L.reiz.rufAufschlagAnteil : rufSpielzeitRoh;
   const rabatte: Array<{ schluessel: string; name: string; wert: number; grund: string }> = [];
   let aufschlaege = 0;
   if (Math.abs(rufSpielzeit) > 1e-9) {
@@ -320,6 +342,10 @@ export function forderungFuerTeam(eingabe: ForderungEingabe): ForderungErgebnis 
       aufschlaege += -rufSpielzeit;
       zeilen.push({ schluessel: "rufSpielzeit", name: "Ruf und Spielzeit", anteil: prozent(-rufSpielzeit), grund });
     }
+  }
+  if (willSpielen && t.spielzeitRang != null && t.referenzRang != null && t.spielzeitRang <= L.reiz.einsatzStammBis) {
+    const w = L.reiz.einsatzMax * clamp01((t.referenzRang - t.spielzeitRang) / L.reiz.einsatzSpanne);
+    if (w > 1e-9) rabatte.push({ schluessel: "einsatzzeit", name: "Einsatzzeit", wert: w, grund: `Stammplatz (Platz ${t.spielzeitRang}), im stärksten Team wäre er Platz ${t.referenzRang}; er will spielen` });
   }
   const best = eingabe.marktwertBestwert3;
   if (!egoTyp && best != null && best > 0 && wert(p, "EHR") >= L.schwelle.hoch && t.rufAbstand >= 0.25) {
@@ -334,7 +360,7 @@ export function forderungFuerTeam(eingabe: ForderungEingabe): ForderungErgebnis 
     rabatte.push({ schluessel: "treue", name: "Treue", wert: w, grund: `seit ${t.saisonsImVerein} Saisons hier, loyal` });
   }
   const klein = clamp01((-t.rufAbstand - 0.25) / 0.25);
-  const schmerz = Math.min(L.reiz.schmerzMax, Math.max(klein * L.reiz.schmerzMax, t.unzufrieden ? L.reiz.schmerzUnzufrieden : 0));
+  const schmerz = Math.min(L.reiz.schmerzMax, Math.max(klein * L.reiz.schmerzKlein, t.unzufrieden ? L.reiz.schmerzUnzufrieden : 0));
   if (schmerz > 1e-9) {
     aufschlaege += schmerz;
     zeilen.push({ schluessel: "schmerzensgeld", name: "Schmerzensgeld", anteil: prozent(schmerz), grund: klein > 0 ? "Team deutlich zu klein für ihn" : "unzufrieden bzw. will weg" });

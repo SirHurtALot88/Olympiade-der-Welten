@@ -37,6 +37,8 @@ type Kontext = {
   teamRang: Map<string, number>;
   /** Marktwerte der Kader je Team, absteigend. */
   kaderMarktwerte: Map<string, number[]>;
+  /** Das staerkste Team (Vergleich fuer die Einsatzzeit). */
+  staerkstesTeamId: string | null;
 };
 
 const kontextCache = new WeakMap<object, { rosters: unknown; kontext: Kontext }>();
@@ -74,7 +76,8 @@ function kontextFuer(gameState: Zustand): Kontext {
   });
   const staerkeSortiert = staerke.map(([, s]) => s).sort((a, b) => a - b);
   const teamRang = new Map(staerke.map(([teamId, s]) => [teamId, gehaltskurvePerzentil(staerkeSortiert, s)] as const));
-  const kontext = { leiter, marktwerte, marktwertJeId, teamRang, kaderMarktwerte };
+  const staerkstesTeamId = [...teamRang.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  const kontext = { leiter, marktwerte, marktwertJeId, teamRang, kaderMarktwerte, staerkstesTeamId };
   kontextCache.set(liste, { rosters, kontext });
   return kontext;
 }
@@ -153,6 +156,8 @@ export function gehaltsLageFuer(
   const rufAbstand = (kontext.teamRang.get(teamId) ?? 0.5) - spielerRang;
   const kader = kontext.kaderMarktwerte.get(teamId) ?? [];
   const spielzeitRang = kader.filter((x) => x > marktwert).length + 1;
+  const spitzenKader = kontext.staerkstesTeamId ? kontext.kaderMarktwerte.get(kontext.staerkstesTeamId) : undefined;
+  const referenzRang = spitzenKader ? spitzenKader.filter((x) => x > marktwert).length + 1 : null;
   const alt = optionen.altesGehalt ?? (eintrag ? (eintrag.negotiatedAnnualSalary ?? eintrag.salary ?? null) : null);
   const saisons = eigenerVerein && eintrag ? Math.max(0, (saisonNummer(gameState.season?.id) ?? 0) - (saisonNummer(eintrag.joinedSeasonId) ?? 0)) : 0;
   const persoenlichkeit = gehaltsPersoenlichkeitVon(player);
@@ -164,7 +169,7 @@ export function gehaltsLageFuer(
     persoenlichkeit,
     alter,
     marktwertBestwert3: optionen.marktwertBestwert3 ?? null,
-    team: { rufAbstand, spielzeitRang, eigenerVerein, saisonsImVerein: saisons, unzufrieden: optionen.unzufrieden },
+    team: { rufAbstand, spielzeitRang, referenzRang, eigenerVerein, saisonsImVerein: saisons, unzufrieden: optionen.unzufrieden },
     interessenten: optionen.interessenten,
     marktRundenOhneAngebot: optionen.marktRundenOhneAngebot,
     gegenangebot: optionen.gegenangebot ?? null,
