@@ -67,6 +67,7 @@ import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 
 import PlanR2 from "./PlanR2";
 import "./training-modern.css";
+import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 
 export type TrainingModernProps = TrainingCompactClientProps & {
@@ -980,7 +981,7 @@ function SpielerAnsicht({
   const [dSort, setDSort] = useState<{
     schluessel: string;
     richtung: SortRichtung;
-  }>({ schluessel: "delta", richtung: "ab" });
+  }>({ schluessel: "name", richtung: "auf" }); // Standardreihenfolge der Disziplinen (Chris, 19.12.)
   const playerId = zeile?.playerId ?? null;
   const prognose = useMemo(() => (playerId ? prognostiziereDisziplinTraining({ gameState, playerId }) : null), [gameState, playerId]);
   const verlauf = useMemo(() => (playerId ? entpackeTrainingsVerlauf(gameState, playerId) : []), [gameState, playerId]);
@@ -1076,7 +1077,8 @@ function SpielerAnsicht({
   const dWert = (d: (typeof zeilenD)[number], s: string): number | string => {
     switch (s) {
       case "name":
-        return zielLabel(d.disziplinId);
+        // „Disziplin“ sortiert nach der Standardreihenfolge (POW, SPE, MEN, SOC), nicht nach dem Alphabet.
+        return DISZIPLINEN_GEORDNET.indexOf(d.disziplinId as never);
       case "heute":
         return d.heute;
       case "prognose":

@@ -3,9 +3,10 @@
  * damit Tests und Probe dieselben Zahlen rechnen. Konzept `gesamtkonzept.md` Abschnitt 8c „Verfügbarkeit und Ersatz“, Regel
  * `docs/regeln/kaeufer-gebot.md` (Teil KB1b). Alle Zahlen sind Startwerte, nicht gemessen.
  *
- *   zu haben        gelistet (oder KI mit Abgabedruck über 0,5, die ihn im Lauf selbst listet): Richtpreis × (1 − Abschlag),
- *                   Abschlag = 0 ohne Druck, mit Druck A: 0,40 × A + 0,10 × min(1, 4 A), höchstens 0,50; Boden 0,25 × MW.
- *   nur mit Aufpreis nicht gelistet: Richtpreis × (1 + 0,20 + 0,20 × Bedeutung), Bedeutung 0 bis 1 aus Stamm und Kaderbelastung.
+ *   zu haben        gelistet (oder KI mit Abgabedruck über 0,5, die ihn im Lauf selbst listet): der Richtpreis der Ablöse (P1b), der den
+ *                   Abgabedruck der Überzähligen schon enthält (−10 % − 40 % × A, Boden 0,25 × MW; `lib/market/abloese-modell.ts`). Die Liste
+ *                   selbst senkt nichts.
+ *   nur mit Aufpreis nicht gelistet: Richtpreis OHNE Abgabedruck × (1 + 0,20 + 0,20 × Bedeutung), Bedeutung 0 bis 1 aus Stamm und Kaderbelastung.
  *   nicht zu haben  KI-Verkäufer würde unter den Mindestkader fallen oder der Spieler ist unverzichtbar: kein Gebot.
  *   Ersatz-Deckel   ZB = min(N, Preis(Alternative mit Nutzen ≥ 80 % von N) + 0,5 × (N − N(Alternative))).
  *   Gelegenheit     gelisteter Spieler unter 80 % seines normalen Richtpreises: die Schwelle „lieber nichts tun“ sinkt um 15 %,
@@ -15,16 +16,10 @@
 /** Aufpreis für nicht gelistete Spieler: 20 % bis 40 % je nach Bedeutung für sein Team. */
 export const KV_AUFPREIS_MIN = 0.2;
 export const KV_AUFPREIS_MAX = 0.4;
-/** Abschlag für gelistete Spieler mit Abgabedruck: höchstens 50 %. */
-export const KV_ABSCHLAG_MAX = 0.5;
-/** Ab diesem Abgabedruck setzt eine KI den Spieler im Lauf selbst auf die Transferliste. */
+/** Ab diesem Abgabedruck (P1b, `abgabedruckImKader`) setzt eine KI den Spieler im Lauf selbst auf die Transferliste. */
 export const KV_AUTO_LISTE_AB = 0.5;
-/** Boden des Richtpreises bei Abgabedruck, Anteil am Marktwert (heute 0,5 bei zwei und mehr Saisons Rest). */
-export const KV_BODEN_ABGABEDRUCK = 0.25;
 /** Ein Spieler ist „nicht zu haben“, wenn er an der Spitze (Platz 1 oder 2) in mindestens so vielen Disziplinen der Einzige auf seinem Niveau ist. */
 export const KV_EINZIGER_MIN_DISZIPLINEN = 2;
-/** Gehälter über diesem Vielfachen der Kasse gelten als hohe Gehaltslast (Abgabedruck 0,8). */
-export const KV_GEHALT_LAST_MULT = 2;
 /** Eine Alternative zählt, wenn ihr Nutzen mindestens so groß ist wie dieser Anteil des gewünschten. */
 export const KV_ERSATZ_NUTZEN_ANTEIL = 0.8;
 /** Anteil des Nutzen-Mehrwerts, den der Käufer über den Preis der Alternative hinaus zahlt. */
@@ -52,19 +47,13 @@ export function kvAufpreis(bedeutung: number): number {
   return KV_AUFPREIS_MIN + (KV_AUFPREIS_MAX - KV_AUFPREIS_MIN) * klemme(bedeutung, 0, 1);
 }
 
-/** Abschlag (Anteil) bei Abgabedruck A (0 bis 1): stetig, 0 ohne Druck, 0,50 bei A = 1. */
-export function kvAbgabeAbschlag(abgabedruck: number): number {
-  const a = klemme(abgabedruck, 0, 1);
-  if (a <= 0) return 0;
-  return Math.min(KV_ABSCHLAG_MAX, 0.4 * a + 0.1 * Math.min(1, 4 * a));
-}
-
 export type KvPreisEingabe = {
+  /** Richtpreis der Ablöse (P1b) MIT dem Abgabedruck des Verkäufers. */
   richtpreis: number;
-  marktwert: number;
+  /** Derselbe Richtpreis OHNE Abgabedruck (für nicht gelistete Spieler). */
+  richtpreisOhneDruck: number;
   /** Gelistet, oder von einer KI mit Abgabedruck über der Schwelle im Lauf selbst gelistet. */
   zuHaben: boolean;
-  abgabedruck: number;
   bedeutung: number;
 };
 
@@ -78,15 +67,10 @@ export type KvPreis = {
 export function kvVerfuegbarkeitPreis(e: KvPreisEingabe): KvPreis {
   const rp = Math.max(0, e.richtpreis);
   if (!(rp > 0)) return { preis: 0, faktor: 1 };
-  if (e.zuHaben) {
-    const abschlag = kvAbgabeAbschlag(e.abgabedruck);
-    if (abschlag <= 0) return { preis: runde2(rp), faktor: 1 };
-    const boden = KV_BODEN_ABGABEDRUCK * Math.max(0, e.marktwert);
-    const preis = Math.min(rp, Math.max(boden, rp * (1 - abschlag)));
-    return { preis: runde2(preis), faktor: Math.round((preis / rp) * 1000) / 1000 };
-  }
+  if (e.zuHaben) return { preis: runde2(rp), faktor: 1 };
   const aufpreis = kvAufpreis(e.bedeutung);
-  return { preis: runde2(rp * (1 + aufpreis)), faktor: Math.round((1 + aufpreis) * 1000) / 1000 };
+  const preis = Math.max(0, e.richtpreisOhneDruck) * (1 + aufpreis);
+  return { preis: runde2(preis), faktor: Math.round((preis / rp) * 1000) / 1000 };
 }
 
 /**
@@ -98,31 +82,6 @@ export function kvBedeutung(stamm: number, kader: number, bedarf = 8): number {
   const belastung = (b: number, k: number) => (b / Math.max(0.5, k)) ** 2;
   const tiefe = klemme((belastung(bedarf, kader - 1) - belastung(bedarf, kader)) / 0.3, 0, 1);
   return Math.max(stammTeil, tiefe);
-}
-
-export type KvAbgabeEingabe = {
-  /** Wie überzählig: 1 = in keiner Disziplin unter den besten 6, 0,5 = höchstens in zwei, sonst 0 (nie Abgabedruck). */
-  ueberzaehlig: number;
-  kader: number;
-  kaderMax: number;
-  /** Jahresgehälter des Teams und seine Kasse (C). */
-  gehaltSumme: number;
-  kasse: number;
-  /** Kasse unter der Rücklage des Teams. */
-  rücklage: number;
-};
-
-/**
- * Abgabedruck A (0 bis 1) aus dem Verkäufer, nie gewürfelt. Nur Überzählige (Modell N12): ohne Überzähligkeit 0. Der höchste Grund zählt:
- * Überzähligkeit selbst 0,4, Kader am Maximum 0,7 und darüber 1,0, Gehälter über dem Doppelten der Kasse 0,8, Kasse unter der Rücklage 1,0.
- */
-export function kvAbgabedruck(e: KvAbgabeEingabe): number {
-  if (!(e.ueberzaehlig > 0)) return 0;
-  const kaderGrund = e.kader > e.kaderMax ? 1 : e.kader >= e.kaderMax ? 0.7 : 0;
-  const gehaltGrund = e.gehaltSumme > KV_GEHALT_LAST_MULT * e.kasse ? 0.8 : 0;
-  const kasseGrund = e.kasse < e.rücklage ? 1 : 0;
-  const hoechster = Math.max(0.4, kaderGrund, gehaltGrund, kasseGrund);
-  return klemme(e.ueberzaehlig * hoechster, 0, 1);
 }
 
 export type KvAlternative = {

@@ -184,6 +184,11 @@
   padding: 12px;
   display: flex;
 }
+/* Nur beim Vorstandsgespraech: Hoehe als Container, seine Einheit --vgu rechnet aus 100cqh (vorstand-gespraech.css). Container-Typ size macht den
+   Kasten zum Bezugsrahmen fuer position:fixed, deshalb nicht bei den anderen Schubladen. */
+.off-schublade__inhalt--gespraech {
+  container-type: size;
+}
 .off-kabine {
   flex: 1;
   min-height: 0;

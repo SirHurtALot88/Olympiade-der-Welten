@@ -8,26 +8,30 @@
  * gebuchte Spieltage behalten ihren Wert. Neues Spiel und Saisonwechsel stempeln, die Lade-Migration holt Alt-Staende nach.
  * Die Mechanik liegt auf dem gemeinsamen Kern (lib/resolve/regel-stempel-kern.ts).
  *
+ * 19.12. (Chris: „kann nicht 7 Seasons dauern nen Auftrag fertig zu bekommen“): dritte Fassung „schnell“ (Tempo 4 bis 9, Sichtung gibt 40
+ * Sicherheit, `SCOUT_TEMPO_SCHNELL`). „neu“ (Tempo 2 bis 8) bleibt als gültiger Wert in schon gestempelten Spielständen und im Test; ein
+ * laufender Spielstand mit „neu“ wechselt ab dem naechsten gewerteten Spieltag auf „schnell“ (Lade-Migration des Kerns).
+ *
  * SCHALTER `OLY_SCOUT_TEMPO` (Server):
- *   nicht gesetzt | "neu" | "an"      neue Regel (Standard)
- *   "alt" | "aus" | "0" | "false"     ab dem naechsten gewerteten Spieltag wieder die alte Regel
+ *   nicht gesetzt | "schnell" | "an"  neue Regel „schnell“ (Standard)
+ *   "alt" | "aus" | "0" | "false"     ab dem naechsten gewerteten Spieltag wieder die alte Regel (Tempo 1 bis 3, Sichtung 25)
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
-export type ScoutTempo = "alt" | "neu";
+export type ScoutTempo = "alt" | "neu" | "schnell";
 
 export type ScoutTempoWechsel = RegelWechsel<ScoutTempo>;
 
 export type ScoutTempoStempel = RegelStempel<ScoutTempo>;
 
-export const SCOUT_TEMPO_VORGABE: ScoutTempo = "neu";
+export const SCOUT_TEMPO_VORGABE: ScoutTempo = "schnell";
 
 const kern = definiereRegelStempel<ScoutTempo>({
   feld: "scoutTempo",
   envName: "OLY_SCOUT_TEMPO",
   altWert: "alt",
-  neuWert: "neu",
+  neuWert: "schnell",
   vorgabe: SCOUT_TEMPO_VORGABE,
 });
 

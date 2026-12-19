@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  KV_ABSCHLAG_MAX,
-  KV_BODEN_ABGABEDRUCK,
-  kvAbgabeAbschlag,
-  kvAbgabedruck,
   kvAufpreis,
   kvBedeutung,
   kvErsatzGrenze,
@@ -13,42 +9,18 @@ import {
 } from "@/lib/ai/kaeufer-verfuegbarkeit-kern";
 
 describe("KB1b Kern: Verfügbarkeit und Preis", () => {
-  it("nicht gelistet: Aufpreis 20 % bis 40 % mit der Bedeutung", () => {
+  it("nicht gelistet: Aufpreis 20 % bis 40 % mit der Bedeutung, auf den Richtpreis ohne Abgabedruck", () => {
     expect(kvAufpreis(0)).toBeCloseTo(0.2, 6);
     expect(kvAufpreis(1)).toBeCloseTo(0.4, 6);
     expect(kvAufpreis(0.5)).toBeCloseTo(0.3, 6);
-    const p = kvVerfuegbarkeitPreis({ richtpreis: 20, marktwert: 40, zuHaben: false, abgabedruck: 1, bedeutung: 1 });
+    const p = kvVerfuegbarkeitPreis({ richtpreis: 14, richtpreisOhneDruck: 20, zuHaben: false, bedeutung: 1 });
     expect(p.preis).toBeCloseTo(28, 2);
-    // Abgabedruck wirkt nur bei gelisteten Spielern.
+    expect(p.faktor).toBeCloseTo(2, 2);
   });
 
-  it("gelistet ohne Druck: kein Abschlag, kein Zuschlag", () => {
-    expect(kvAbgabeAbschlag(0)).toBe(0);
-    const p = kvVerfuegbarkeitPreis({ richtpreis: 20, marktwert: 40, zuHaben: true, abgabedruck: 0, bedeutung: 1 });
-    expect(p).toEqual({ preis: 20, faktor: 1 });
-  });
-
-  it("Abschlag wächst stetig mit dem Druck und ist bei 50 % gedeckelt", () => {
-    expect(kvAbgabeAbschlag(0.25)).toBeCloseTo(0.2, 6);
-    expect(kvAbgabeAbschlag(0.5)).toBeCloseTo(0.3, 6);
-    expect(kvAbgabeAbschlag(1)).toBeCloseTo(KV_ABSCHLAG_MAX, 6);
-    expect(kvAbgabeAbschlag(5)).toBeCloseTo(KV_ABSCHLAG_MAX, 6);
-    let letzter = 0;
-    for (let a = 0.01; a <= 1; a += 0.01) {
-      const wert = kvAbgabeAbschlag(a);
-      expect(wert).toBeGreaterThanOrEqual(letzter);
-      letzter = wert;
-    }
-  });
-
-  it("Boden 0,25 × MW bei Abgabedruck: nie darunter, nie über dem normalen Richtpreis", () => {
-    // Richtpreis 0,5 × MW (lange Laufzeit), Druck 1: 0,25 × MW.
-    const p = kvVerfuegbarkeitPreis({ richtpreis: 20, marktwert: 40, zuHaben: true, abgabedruck: 1, bedeutung: 0 });
-    expect(p.preis).toBeCloseTo(10, 2);
-    expect(p.preis).toBeGreaterThanOrEqual(KV_BODEN_ABGABEDRUCK * 40 - 1e-9);
-    // Normaler Richtpreis schon unter dem Boden (kurzer Vertrag): bleibt, wird nie angehoben.
-    const kurz = kvVerfuegbarkeitPreis({ richtpreis: 6, marktwert: 40, zuHaben: true, abgabedruck: 1, bedeutung: 0 });
-    expect(kurz.preis).toBe(6);
+  it("zu haben: der Richtpreis der Ablöse gilt unverändert (Abgabedruck steckt schon darin, kein zweiter Abschlag)", () => {
+    const p = kvVerfuegbarkeitPreis({ richtpreis: 14, richtpreisOhneDruck: 20, zuHaben: true, bedeutung: 1 });
+    expect(p).toEqual({ preis: 14, faktor: 1 });
   });
 
   it("Bedeutung: Stamm und Tiefe, 0 bis 1", () => {
@@ -57,23 +29,6 @@ describe("KB1b Kern: Verfügbarkeit und Preis", () => {
     expect(kvBedeutung(5, 14)).toBeCloseTo(0.5, 6);
     // Knapper Kader hebt die Bedeutung auch ohne Stamm.
     expect(kvBedeutung(0, 9)).toBeGreaterThan(kvBedeutung(0, 14));
-  });
-});
-
-describe("KB1b Kern: Abgabedruck nur für Überzählige", () => {
-  const basis = { ueberzaehlig: 1, kader: 12, kaderMax: 16, gehaltSumme: 50, kasse: 80, rücklage: 20 };
-  it("ohne Überzähligkeit nie Druck, egal wie schlecht es dem Verkäufer geht", () => {
-    expect(kvAbgabedruck({ ...basis, ueberzaehlig: 0, kader: 20, kasse: 1 })).toBe(0);
-  });
-  it("der höchste Grund zählt", () => {
-    expect(kvAbgabedruck(basis)).toBeCloseTo(0.4, 6);
-    expect(kvAbgabedruck({ ...basis, kader: 16 })).toBeCloseTo(0.7, 6);
-    expect(kvAbgabedruck({ ...basis, kader: 17 })).toBe(1);
-    expect(kvAbgabedruck({ ...basis, gehaltSumme: 200 })).toBeCloseTo(0.8, 6);
-    expect(kvAbgabedruck({ ...basis, kasse: 10 })).toBe(1);
-  });
-  it("halb überzählig dämpft", () => {
-    expect(kvAbgabedruck({ ...basis, ueberzaehlig: 0.5, kasse: 10 })).toBeCloseTo(0.5, 6);
   });
 });
 

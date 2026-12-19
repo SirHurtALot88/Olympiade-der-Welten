@@ -10,15 +10,14 @@
 import {
   KV_AUTO_LISTE_AB,
   KV_EINZIGER_MIN_DISZIPLINEN,
-  KV_GEHALT_LAST_MULT,
-  kvAbgabedruck,
   kvBedeutung,
   type KvStatus,
 } from "@/lib/ai/kaeufer-verfuegbarkeit-kern";
-import { ROSTER_MAX, rosterMinFuer, rosterMaxFuer } from "@/lib/ai/organic-squad/types";
+import { rosterMinFuer } from "@/lib/ai/organic-squad/types";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { isPlayerAvailabilityInjured } from "@/lib/fatigue/fatigue-injury-service";
+import { abgabedruckImKader } from "@/lib/market/abloese-modell";
 import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { LUECKE_UNVERZICHTBAR, NIVEAU_ABSTAND, NIVEAU_MINDEST } from "@/lib/market/verkaufs-passung";
 import { FEHLPLATZ_WERT, KADER_TOP_ANZAHL } from "@/lib/market/transfermarkt-kaderstaerke";
@@ -47,10 +46,6 @@ type TeamSicht = {
   ki: boolean;
   kader: number;
   kaderMin: number;
-  kaderMax: number;
-  gehaltSumme: number;
-  kasse: number;
-  ruecklage: number;
   spieler: Map<string, TeamEintrag>;
 };
 
@@ -69,7 +64,6 @@ export function neuerKvCache(gameState: GameState): KvCache {
 }
 
 function baueTeamSicht(gameState: GameState, teamId: string): TeamSicht {
-  const team = gameState.teams.find((eintrag) => eintrag.teamId === teamId);
   const spielerNachId = new Map<string, Player>(gameState.players.map((spieler) => [spieler.id, spieler] as const));
   const imTeam = gameState.rosters.filter((eintrag) => eintrag.teamId === teamId).map((eintrag) => eintrag.playerId);
   const verletzt = new Set((gameState.seasonState.playerAvailabilityState ?? []).filter((e) => isPlayerAvailabilityInjured(e)).map((e) => e.playerId));
@@ -96,19 +90,11 @@ function baueTeamSicht(gameState: GameState, teamId: string): TeamSicht {
       if (i < 2 && luecke >= LUECKE_UNVERZICHTBAR) eintrag.unverzichtbarTop2 = true;
     }
   }
-  const gehaltSumme = imTeam.reduce((summe, id) => {
-    const spieler = spielerNachId.get(id);
-    return summe + Math.max(0, spieler?.salaryDemand ?? spieler?.displaySalary ?? 0);
-  }, 0);
   return {
     teamId,
     ki: istKiTeam(gameState, teamId),
     kader: imTeam.length,
     kaderMin: rosterMinFuer(plus),
-    kaderMax: Math.min(rosterMaxFuer(plus), (team?.rosterLimit ?? ROSTER_MAX) + plus),
-    gehaltSumme,
-    kasse: team?.cash ?? 0,
-    ruecklage: Math.max(5, 0.35 * gehaltSumme),
     spieler: eintraege,
   };
 }
@@ -124,15 +110,10 @@ export function kvSichtFuer(gameState: GameState, cache: KvCache, besitzerTeamId
   }
   const eintrag = team.spieler.get(playerId);
   if (!eintrag) return null;
-  const ueberzaehlig = eintrag.stamm === 0 ? 1 : eintrag.stamm <= 2 ? 0.5 : 0;
-  const abgabedruck = kvAbgabedruck({
-    ueberzaehlig,
-    kader: team.kader,
-    kaderMax: team.kaderMax,
-    gehaltSumme: team.gehaltSumme,
-    kasse: team.kasse,
-    rücklage: team.ruecklage,
-  });
+  // ABGABEDRUCK: dieselbe Rechenstelle wie im Richtpreis der Ablöse (P1b), Überzählige gegen Wunschkader und Maximum. Kein zweiter Abschlag in KB1b.
+  const rosterEntry = gameState.rosters.find((r) => r.teamId === besitzerTeamId && r.playerId === playerId);
+  const spieler = gameState.players.find((p) => p.id === playerId);
+  const abgabedruck = rosterEntry && spieler ? abgabedruckImKader(gameState, spieler, rosterEntry) : 0;
   const gelistet = cache.gelistet.has(`${besitzerTeamId}:${playerId}`);
   const listeAuto = team.ki && abgabedruck > KV_AUTO_LISTE_AB;
   const zuHaben = gelistet || listeAuto;
@@ -151,7 +132,7 @@ export function kvSichtFuer(gameState: GameState, cache: KvCache, besitzerTeamId
       grund = "unverzichtbar bei knappem Kader";
     }
   }
-  if (grund == null && abgabedruck > 0) grund = team.kader >= team.kaderMax ? "Kader über dem Maximum" : team.kasse < team.ruecklage ? "Kasse unter der Rücklage" : team.gehaltSumme > KV_GEHALT_LAST_MULT * team.kasse ? "Gehalt belastet die Kasse" : "überzählig";
+  if (grund == null && abgabedruck > 0) grund = "überzählig (Kader über dem Wunschkader)";
   const sicht: KvSicht = { status, zuHaben, gelistet, listeAuto, abgabedruck: Math.round(abgabedruck * 100) / 100, bedeutung: Math.round(bedeutung * 100) / 100, stamm: eintrag.stamm, grund };
   cache.sichten.set(playerId, sicht);
   return sicht;

@@ -169,13 +169,11 @@ function bereiteTeamVor(
       // KB1b: Verfügbarkeit des Verkäufers. „Nicht zu haben“ gibt kein Gebot; gelistet (oder Abgabedruck) senkt, nicht gelistet hebt den Richtpreis.
       sicht = kvSichtFuer(gameState, kv.cache, zeile.eintrag.teamId, view.playerId);
       if (!sicht || sicht.status === "nicht-zu-haben") continue;
-      richtpreis = kvVerfuegbarkeitPreis({
-        richtpreis: richtpreisNormal,
-        marktwert: richtpreisErgebnis.ergebnis.marktwert,
-        zuHaben: sicht.zuHaben,
-        abgabedruck: sicht.abgabedruck,
-        bedeutung: sicht.bedeutung,
-      }).preis;
+      // Nicht gelistet: Richtpreis ohne den Abgabedruck der Ablöse (der gilt nur für gelistete), dazu der Aufpreis.
+      const ohneDruck = !sicht.zuHaben && sicht.abgabedruck > 0
+        ? abloeseFuerMitStufe(gameState, zeile.spieler, zeile.eintrag, { ohneStempel: true, saveId, abgabedruck: 0 })?.ergebnis.richtpreis ?? richtpreisNormal
+        : richtpreisNormal;
+      richtpreis = kvVerfuegbarkeitPreis({ richtpreis: richtpreisNormal, richtpreisOhneDruck: ohneDruck, zuHaben: sicht.zuHaben, bedeutung: sicht.bedeutung }).preis;
     }
     if (!(richtpreis > 0) || richtpreis > budget.frei) continue;
     const nutzen = buyUtility({ ...view, preisAbloese: richtpreis }, zustand);
