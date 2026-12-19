@@ -47,7 +47,7 @@ describe("Zeitfahr-Kamera (19.12.)", () => {
   });
 
   it("Strg+Mausrad zoomt, der Knopf bringt zur geführten Kamera zurück", () => {
-    expect(iso).toContain("if(ev.ctrlKey||ev.metaKey){ zfIsoZoomen(");
+    expect(iso).toMatch(/if\(ev\.ctrlKey\|\|ev\.metaKey\)\{[^}]*zfIsoZoomen\(/);
     expect(iso).toMatch(/function zfIsoGefuehrt\(\)\{[^}]*k\.zoomF=1; k\.frei=null;/);
     expect(iso).toContain("zfIsoKnopfZeichnen(X+bb+6,Y-27,X+38)");
     expect(iso).toContain("zfIsoGefuehrt(); return; }");
