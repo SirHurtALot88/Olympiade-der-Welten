@@ -323,7 +323,7 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 /* ---------- Karriere ---------- */
 .spr-t-karriere { grid-template-columns: minmax(0, 1fr) 24em; grid-template-rows: minmax(0, 1fr); }
 .spr-kt { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden auto; }
-.spr-kz { display: grid; grid-template-columns: 7em minmax(0, 1.2fr) 4em 5em 3.6em 4.2em 5em 11em; gap: 0.5em; align-items: center; padding: 0.35em 0.9em; border-top: 1px solid rgba(244, 230, 196, 0.06); font-size: 0.96em; white-space: nowrap; flex: none; }
+.spr-kz { display: grid; grid-template-columns: 7em minmax(0, 1.2fr) 4em 5.6em 3.6em 5.2em 7em 13em; gap: 0.5em; align-items: center; padding: 0.35em 0.9em; border-top: 1px solid rgba(244, 230, 196, 0.06); font-size: 0.96em; white-space: nowrap; flex: none; }
 .spr-kz.is-kopf { border-top: 0; font-size: 0.68em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bc-stumm); font-weight: 600; position: sticky; top: 0; background: var(--bc-flaeche-1); }
 .spr-kz > * { overflow: hidden; text-overflow: ellipsis; }
 .spr-kz > :nth-child(n + 3) { text-align: right; }
@@ -546,6 +546,10 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 .fb-band:has(.spr-slot) .foundation-subnav-item { padding: 0.4em 0.38em; letter-spacing: 0.05em; }
 .fb-band:has(.spr-slot) .fb-rechts { gap: 0.4em; }
 .spr-slot .spr-zurueck__text { display: none; }
-.spr-slot > div:has(> .spr-kopf__name) { flex: 1 1 10.5em !important; min-width: 10.5em !important; }
-.spr-slot .spr-kopf__zustand { flex: none; }
-.spr-slot .spr-marke--band { flex: none; letter-spacing: 0.02em; }
+.spr-slot > div:has(> .spr-kopf__name) { flex: 1 1 13em !important; min-width: 13em !important; }
+/* Sichtung 19.12.: Der Name schrumpfte bis auf „A“ und das Schild („Söldner …“) lief am Rand aus. Jetzt hat der Name Vorrang (mindestens 5,5 em),
+   das Schild steht hinter der Teamzeile (dort kürzt „…“ zuerst), die Marke rechts kürzt mit „…“, der volle Text steht im Hover. */
+.spr-slot .spr-kopf__name > span:first-child { flex: 0 1 auto; min-width: 5.5em; }
+.spr-slot .spr-kopf__sub .spr-schild { font-size: 0.8em; margin-left: 0.3em; vertical-align: 0.05em; }
+.spr-slot .spr-kopf__zustand { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.spr-slot .spr-marke--band { flex: 0 1 auto; min-width: 0; letter-spacing: 0.02em; overflow: hidden; text-overflow: ellipsis; }

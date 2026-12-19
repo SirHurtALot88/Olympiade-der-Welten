@@ -110,7 +110,6 @@ export default function SpielerprofilSeite({
                   <BcIcon name="ab" />
                 </button>
               </span>
-              {modell.charakter ? <CharakterSchild anzeige={modell.charakter} /> : null}
             </h2>
             <div className="spr-kopf__sub">
               {data.teamId && onOpenTeam ? (
@@ -121,6 +120,7 @@ export default function SpielerprofilSeite({
                 <b>{data.teamName ?? "Vertragslos"}</b>
               )}
               {liga ? ` · ${liga}` : ""} · {[data.className, data.race].filter(Boolean).join(" · ")}
+              {modell.charakter ? <> <CharakterSchild anzeige={modell.charakter} kompakt /></> : null}
             </div>
           </div>
           <span className="spr-sp" style={{ flex: 1 }} />
@@ -137,7 +137,7 @@ export default function SpielerprofilSeite({
                 {modell.verletzung.text}
               </span>
             ) : data.teamId ? (
-              <span className="spr-marke is-gruen">{modell.verletzung.genesend ? "genesen" : "einsatzbereit"}</span>
+              <span className="spr-marke is-gruen" title={modell.verletzung.genesend ? "genesen" : "einsatzbereit"}>{modell.verletzung.genesend ? "genesen" : "fit"}</span>
             ) : (
               <span className="spr-marke is-grau">vertragslos</span>
             )}

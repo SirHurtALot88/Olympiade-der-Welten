@@ -102,8 +102,13 @@ export function Kennzahlen({ data, modell }: Gemeinsam) {
   const raenge = modell.raenge;
   const nebel = modell.nebel;
   const gesamt = raenge?.ppGesamt ?? data.seasonPerformance?.totalPoints ?? null;
+  const HINWEIS: Record<string, string> = {
+    OVR: "OVR: Gesamtstärke des Spielers",
+    MVS: "MVS (Marktwert-Score): der Marktwert, umgerechnet auf eine ligaweit vergleichbare Skala",
+    PP: "PP (Player Points): das Leistungsmaß, gebucht über die Saison",
+  };
   const kachel = (name: string, wert: string, rang: number | null | undefined, testId: string) => (
-    <div data-testid={testId}>
+    <div data-testid={testId} title={HINWEIS[name]}>
       <strong className="spr-t">{wert}</strong>
       <small>
         {name}
@@ -570,8 +575,8 @@ export function ReiterVertrag({ data, modell, onOpenFull, aktionen }: { data: Pl
           <strong className="spr-t">{geld(data.marketValue, 1)}</strong>
         </div>
         {modell.marketability ? (
-          <div className="spr-zeile" data-testid="spielerkurzprofil-marketability" title="Marketability für dein Team (Fanprofil), Stufe nach Scouting; dieselbe Rechnung wie im Transfermarkt und im Draft">
-            <span>Marketability<small>für dein Team</small></span>
+          <div className="spr-zeile" data-testid="spielerkurzprofil-marketability" title="Vermarktbarkeit für dein Team (Fanprofil), Stufe nach Scouting; dieselbe Rechnung wie im Transfermarkt und im Draft">
+            <span>Vermarktbarkeit<small>für dein Team</small></span>
             <strong className="spr-t">{modell.marketability.text}</strong>
           </div>
         ) : null}
