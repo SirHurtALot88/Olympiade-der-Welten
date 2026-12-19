@@ -12,13 +12,14 @@ import type { GameState, ScoutAuftragStaerke, ScoutStaerkeStufe } from "@/lib/da
 import { scoutAuftragStand } from "@/lib/scouting/scout-auftraege";
 import {
   auftragTitel,
+  scoutDauer,
   SCOUT_ACHSEN_NAME,
   SCOUT_ATTRIBUT_NAME,
   SCOUT_STUFE_NAME,
   type ScoutAuftraegeAnsicht,
   type ScoutEntwurf,
 } from "@/lib/scouting/scout-auftraege-ansicht";
-import { SCOUT_STAERKEN_MAX, SCOUT_STAERKE_SCHWELLE } from "@/lib/scouting/scout-auftrag-tabelle";
+import { SCOUT_STAERKEN_MAX, SCOUT_STAERKE_SCHWELLE, SCOUT_VORSCHAU_SPIELTAGE } from "@/lib/scouting/scout-auftrag-tabelle";
 
 type Props = {
   gameState: GameState;
@@ -35,13 +36,10 @@ type Props = {
 
 const ACHSEN = ["pow", "spe", "men", "soc"] as const;
 const STUFEN = ["solide", "stark", "spitze"] as const;
-const BEREICHE = [
-  ["achse", "Achse", "POW · SPE · MEN · SOC"],
-  ["disziplin", "Disziplin", "eine der 20"],
-  ["klasse", "Klasse", "zum Beispiel Warlord"],
-  ["rasse", "Rasse", "zum Beispiel Dwarf"],
-  ["offen", "Offen", "nur Filter, alle Spieler"],
-] as const;
+
+function umschalten(liste: string[], wert: string): string[] {
+  return liste.includes(wert) ? liste.filter((x) => x !== wert) : [...liste, wert];
+}
 
 function Wahl({ an, onClick, children, farbe, titel, testid }: { an: boolean; onClick: () => void; children: React.ReactNode; farbe?: string; titel?: string; testid?: string }) {
   return (
@@ -65,6 +63,11 @@ export default function ScoutAuftragFormular({ gameState, teamId, modell, entwur
   const rassen = useMemo(() => [...new Set(gameState.players.map((p) => p.race).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de")), [gameState.players]);
   const disziplinen = useMemo(() => [...gameState.disciplines].sort((a, b) => (a.displayOrder ?? a.originalOrder ?? 0) - (b.displayOrder ?? b.originalOrder ?? 0)), [gameState.disciplines]);
 
+  const keinBereich = entwurf.achsen.length + entwurf.klassen.length + entwurf.rassen.length + entwurf.disziplinen.length === 0;
+  const achseAn = (a: (typeof ACHSEN)[number]) => entwurf.achsen.some((x) => x.achse === a);
+  const schalteAchse = (a: (typeof ACHSEN)[number]) => set({ achsen: achseAn(a) ? entwurf.achsen.filter((x) => x.achse !== a) : [...entwurf.achsen, { achse: a, ab: 60 }] });
+  const setzeAb = (a: (typeof ACHSEN)[number], ab: number) => set({ achsen: entwurf.achsen.map((x) => (x.achse === a ? { ...x, ab } : x)) });
+
   const stand = scoutAuftragStand(gameState, teamId);
   const automatik = [...stand.auftraege].reverse().find((a) => a.quelle !== "mensch");
   const voll = !aendereId && stand.auftraege.length >= modell.plaetze;
@@ -73,7 +76,7 @@ export default function ScoutAuftragFormular({ gameState, teamId, modell, entwur
   // Gratis ist der erste laufende Auftrag; ohne den bearbeiteten (bzw. ersetzten) und ohne pausierte läuft sonst schon einer.
   const andere = stand.auftraege.filter((a) => a.id !== aendereId && a.id !== ersetzt?.id && !a.pausiert);
   const gratis = andere.length === 0;
-  const tage = modell.tempo > 0 ? Math.ceil(suchfeld / modell.tempo) : 0;
+  const dauer = scoutDauer(suchfeld, modell.tempo);
 
   const staerkeAn = (s: ScoutAuftragStaerke) => entwurf.staerken.some((x) => gleicheStaerke(x, s));
   const schalteStaerke = (s: ScoutAuftragStaerke) => {
@@ -108,36 +111,46 @@ export default function ScoutAuftragFormular({ gameState, teamId, modell, entwur
           <div className="sau-schritt">
             <i>1</i>
             <div>
-              <h4>Suchbereich <small>genau einer, hier sucht der Scout</small></h4>
-              <div className="sau-wahl">
-                {BEREICHE.map(([art, titel, unter]) => (
-                  <button key={art} type="button" className={`sau-w gr${entwurf.bereichArt === art ? " an" : ""}`} aria-pressed={entwurf.bereichArt === art} onClick={() => set({ bereichArt: art })} data-testid={`sau-bereich-${art}`}>
-                    <b>{titel}</b><small>{unter}</small>
-                  </button>
-                ))}
+              <h4>Suchbereich <small>beliebig kombinierbar: zwischen den Zeilen gilt UND, innerhalb einer Zeile ODER (bei den Achsen müssen alle erreicht sein)</small></h4>
+              <div className="sau-unter">
+                <Wahl an={keinBereich} onClick={() => set({ achsen: [], klassen: [], rassen: [], disziplinen: [] })} testid="sau-bereich-alle" titel="Kein Kriterium: der Scout sucht unter allen Spielern">
+                  <b>Alle</b> <small>alle Spieler</small>
+                </Wahl>
+                <span className="sau-hinweis">{keinBereich ? "Nichts gewählt = Alle. Wähle unten ein oder mehrere Kriterien." : "Mehrere Kriterien einschränken die Suche gemeinsam."}</span>
               </div>
-              {entwurf.bereichArt === "achse" ? (
-                <div className="sau-unter">
-                  {ACHSEN.map((a) => <Wahl key={a} an={entwurf.achse === a} farbe={a} onClick={() => set({ achse: a })}>{SCOUT_ACHSEN_NAME[a]}</Wahl>)}
-                  <label className="sau-feld"><span>ab</span><input type="number" min={0} max={100} value={entwurf.ab} onChange={(e) => set({ ab: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })} data-testid="sau-ab" /></label>
-                  <span className="sau-hinweis">Die vier Achsen sieht jeder genau, der Scout muss hier nichts raten.</span>
+              <div className="sau-unter">
+                <span className="sau-lab">Achse</span>
+                <div className="sau-wahl kl">
+                  {ACHSEN.map((a) => (
+                    <Wahl key={a} an={achseAn(a)} farbe={a} onClick={() => schalteAchse(a)} testid={`sau-achse-${a}`}>{SCOUT_ACHSEN_NAME[a]}</Wahl>
+                  ))}
+                  {entwurf.achsen.map((x) => (
+                    <label key={x.achse} className="sau-feld"><span>{SCOUT_ACHSEN_NAME[x.achse]} ab</span><input type="number" min={0} max={100} value={x.ab} onChange={(e) => setzeAb(x.achse, Math.max(0, Math.min(100, Number(e.target.value) || 0)))} data-testid={`sau-ab-${x.achse}`} /></label>
+                  ))}
                 </div>
-              ) : null}
-              {entwurf.bereichArt === "disziplin" ? (
-                <div className="sau-unter">
-                  <div className="sau-wahl kl">
-                    {disziplinen.map((d) => <Wahl key={d.id} an={entwurf.disziplinId === d.id} onClick={() => set({ disziplinId: d.id })}>{d.name}</Wahl>)}
-                  </div>
+              </div>
+              <div className="sau-unter">
+                <span className="sau-lab">Klasse</span>
+                <div className="sau-wahl kl">{klassen.map((k) => <Wahl key={k} an={entwurf.klassen.includes(k)} onClick={() => set({ klassen: umschalten(entwurf.klassen, k) })} testid={`sau-klasse-${k}`}>{k}</Wahl>)}</div>
+              </div>
+              <div className="sau-unter">
+                <span className="sau-lab">Rasse</span>
+                <div className="sau-wahl kl">{rassen.map((r) => <Wahl key={r} an={entwurf.rassen.includes(r)} onClick={() => set({ rassen: umschalten(entwurf.rassen, r) })} testid={`sau-rasse-${r}`}>{r}</Wahl>)}</div>
+              </div>
+              <div className="sau-unter">
+                <span className="sau-lab">Disziplin</span>
+                <div className="sau-wahl kl">
+                  {disziplinen.map((d) => <Wahl key={d.id} an={entwurf.disziplinen.includes(d.id)} onClick={() => set({ disziplinen: umschalten(entwurf.disziplinen, d.id) })} testid={`sau-disziplin-${d.id}`}>{d.name}</Wahl>)}
+                </div>
+              </div>
+              {entwurf.disziplinen.length > 0 ? (
+                <div className="sau-unter" data-testid="sau-disziplin-stufe">
+                  <span className="sau-lab">Stufe</span>
                   <div className="sau-wahl">
                     {STUFEN.map((s) => <Wahl key={s} an={entwurf.stufe === s} onClick={() => set({ stufe: s })}>{SCOUT_STUFE_NAME[s]} <small>ab {SCOUT_STAERKE_SCHWELLE[s]}</small></Wahl>)}
                   </div>
+                  <span className="sau-hinweis">Disziplinen liegen im Nebel, der Scout prüft sie beim Sichten.</span>
                 </div>
-              ) : null}
-              {entwurf.bereichArt === "klasse" ? (
-                <div className="sau-unter"><div className="sau-wahl kl">{klassen.map((k) => <Wahl key={k} an={entwurf.className === k} onClick={() => set({ className: k })}>{k}</Wahl>)}</div></div>
-              ) : null}
-              {entwurf.bereichArt === "rasse" ? (
-                <div className="sau-unter"><div className="sau-wahl kl">{rassen.map((r) => <Wahl key={r} an={entwurf.race === r} onClick={() => set({ race: r })}>{r}</Wahl>)}</div></div>
               ) : null}
             </div>
           </div>
@@ -219,7 +232,11 @@ export default function ScoutAuftragFormular({ gameState, teamId, modell, entwur
           </div>
           <div className="sau-zwei">
             <div className="sau-vor"><span className="sau-gk">Tempo</span><strong className="bc-t">{modell.tempo} <small>je Spieltag</small></strong><p>Office {modell.buero > 0 ? `Stufe ${modell.buero}` : "nicht gebaut"}</p></div>
-            <div className="sau-vor"><span className="sau-gk">Suchfeld durch</span><strong className="bc-t">{tage} <small>Spieltage</small></strong><p>wenn nichts mehr dazukommt</p></div>
+            <div className="sau-vor" data-testid="sau-dauer-vorschau">
+              <span className="sau-gk">Nach {SCOUT_VORSCHAU_SPIELTAGE} Spieltagen</span>
+              <strong className="bc-t">{dauer.nachFuenf} <small>gesichtet</small></strong>
+              <p>{dauer.langer ? "Die vielversprechendsten zuerst; das ganze Suchfeld dauert länger als eine Saison." : `Das ganze Suchfeld ist in etwa ${dauer.spieltage} Spieltagen durch.`}</p>
+            </div>
           </div>
           <div className="sau-vor" data-testid="sau-kosten">
             <span className="sau-gk">Kosten</span>

@@ -69,13 +69,19 @@ export function potenzialSpanne(wahr: number, wissenProzent: number, anteil: num
  * Der eigene Kader sieht es genau.
  */
 export function scoutPotenzialFuer(gameState: GameState, teamId: string, player: Player, wissenProzent: number): ScoutPotenzial | null {
+  const eigen = gameState.rosters.some((r) => r.teamId === teamId && r.playerId === player.id);
+  const spanne = potenzialSpanneFuerSpieler(gameState, player, eigen ? 100 : wissenProzent);
+  if (!spanne) return null;
+  const heute = Math.round(computeCurrentAbilityScore(player.coreStats) ?? 0);
+  return { ...spanne, heute, talent: spanne.von >= heute + SCOUT_TALENT_ABSTAND };
+}
+
+/** Die Spanne eines Spielers bei `wissenProzent` Wissen, ohne Team (für Anzeigen, die nur die Intel-Zahl kennen); `null` ohne Potenzialwert. */
+export function potenzialSpanneFuerSpieler(gameState: GameState, player: Player, wissenProzent: number): { von: number; bis: number; exakt: boolean } | null {
   const record = gameState.playerPotential?.find((r) => r.playerId === player.id);
   const wahr = record?.hiddenPotentialScore;
   if (typeof wahr !== "number" || !Number.isFinite(wahr) || wahr <= 0) return null;
-  const eigen = gameState.rosters.some((r) => r.teamId === teamId && r.playerId === player.id);
-  const spanne = potenzialSpanne(wahr, eigen ? 100 : wissenProzent, fnv(`${player.id}|${gameState.season.id}`), isScoutingNebelAus(gameState));
-  const heute = Math.round(computeCurrentAbilityScore(player.coreStats) ?? 0);
-  return { ...spanne, heute, talent: spanne.von >= heute + SCOUT_TALENT_ABSTAND };
+  return potenzialSpanne(wahr, wissenProzent, fnv(`${player.id}|${gameState.season.id}`), isScoutingNebelAus(gameState));
 }
 
 /** Text der Spanne: „55–84“ bzw. genau „72“. */
