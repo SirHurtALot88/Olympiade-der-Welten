@@ -7,7 +7,7 @@
  * Klasse, Rasse, Marktwert und Gehalt sind für jeden sichtbar. Sortiert wird nach dem GEZEIGTEN Wert (Untergrenze des Bereichs).
  * MEHRSPIELER: alles für genau das übergebene Team (aktives Team des Aufrufers), nie ein festes.
  */
-import type { GameState, Player, ScoutAuftrag, ScoutAuftragBereich, ScoutAuftragStaerke, ScoutFund } from "@/lib/data/olyDataTypes";
+import type { GameState, Player, ScoutAuftrag, ScoutAuftragAchse, ScoutAuftragBereich, ScoutAuftragStaerke, ScoutAuftragSuche, ScoutFund, ScoutStaerkeStufe } from "@/lib/data/olyDataTypes";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import {
   scoutAuftraegeAktivFuer,
@@ -15,11 +15,11 @@ import {
   scoutAuftragStand,
   scoutFundWissensStufe,
   scoutSuchfeldGroesse,
-  scoutTempoNeuFuer,
+  scoutTempoModusFuer,
   scoutZielAnzeigen,
   type ScoutZielAnzeige,
 } from "@/lib/scouting/scout-auftraege";
-import { SCOUT_AUFTRAG_STUFEN, scoutAuftragStufe } from "@/lib/scouting/scout-auftrag-tabelle";
+import { SCOUT_AUFTRAG_STUFEN, SCOUT_VORSCHAU_SPIELTAGE, scoutAuftragStufe } from "@/lib/scouting/scout-auftrag-tabelle";
 import { scoutPotenzialFuer, type ScoutPotenzial } from "@/lib/scouting/scout-potenzial";
 import { scoutWissenSicherheit } from "@/lib/scouting/scout-wissen";
 import { getScoutingOfficeLevel } from "@/lib/scouting/scouting-reveal-state";
@@ -152,8 +152,37 @@ export function staerkeText(gameState: GameState, staerke: ScoutAuftragStaerke):
   }
 }
 
+/**
+ * Wie lange ein Auftrag braucht (Chris, 19.12.: „143 Spieltage“ war unlesbar). Die Saison hat 20 Spieltage: was länger dauert, wird nicht als
+ * Zahl gezeigt, sondern als „mehr als eine Saison“ plus das, was der Scout in 5 Spieltagen schafft (die vielversprechendsten zuerst).
+ */
+export type ScoutDauer = { spieltage: number; langer: boolean; nachFuenf: number };
+
+export function scoutDauer(offen: number, tempo: number): ScoutDauer {
+  const rest = Math.max(0, offen);
+  const schnitt = Math.max(1, tempo);
+  const spieltage = Math.ceil(rest / schnitt);
+  return { spieltage, langer: spieltage > SCOUT_SAISON_SPIELTAGE, nachFuenf: Math.min(rest, schnitt * SCOUT_VORSCHAU_SPIELTAGE) };
+}
+
+const SCOUT_SAISON_SPIELTAGE = 20;
+
+/** Der kombinierte Suchbereich (19.12.) als Textteile: Achsen, Klassen, Rassen, Disziplinen. Leer = „Alle“. */
+export function sucheTeile(gameState: GameState, filter: ScoutAuftrag["filter"] | undefined): Array<{ text: string; achse?: ScoutAuftragAchse }> {
+  const suche = filter?.suche;
+  const teile: Array<{ text: string; achse?: ScoutAuftragAchse }> = [];
+  if (!suche) return teile;
+  for (const a of suche.achsen ?? []) teile.push({ text: `${SCOUT_ACHSEN_NAME[a.achse]} ab ${a.ab}`, achse: a.achse });
+  if (suche.klassen?.length) teile.push({ text: suche.klassen.join(", ") });
+  if (suche.rassen?.length) teile.push({ text: suche.rassen.join(", ") });
+  if (suche.disziplinen?.ids.length) teile.push({ text: `${suche.disziplinen.ids.map((id) => disziplinName(gameState, id)).join(", ")} ${SCOUT_STUFE_NAME[suche.disziplinen.stufe]}` });
+  return teile;
+}
+
 /** Kurzer Name der Karte: der Suchbereich (der Spieler nennt Aufträge nicht selbst). */
-export function auftragTitel(gameState: GameState, auftrag: Pick<ScoutAuftrag, "bereich" | "staerken">): string {
+export function auftragTitel(gameState: GameState, auftrag: Pick<ScoutAuftrag, "bereich" | "staerken"> & Partial<Pick<ScoutAuftrag, "filter">>): string {
+  const teile = sucheTeile(gameState, auftrag.filter);
+  if (auftrag.bereich.art === "offen" && teile.length > 0) return teile.map((t) => t.text).join(" · ");
   return auftrag.bereich.art === "offen" && auftrag.staerken[0] ? staerkeText(gameState, auftrag.staerken[0]) : bereichText(gameState, auftrag.bereich);
 }
 
@@ -164,7 +193,9 @@ function geldText(wert: number): string {
 export function auftragKriterien(gameState: GameState, auftrag: Pick<ScoutAuftrag, "bereich" | "staerken" | "filter">): ScoutKriterium[] {
   const liste: ScoutKriterium[] = [];
   const achse = auftrag.bereich.art === "achse" ? auftrag.bereich.achse : undefined;
-  liste.push({ art: "bereich", titel: "Bereich", text: bereichText(gameState, auftrag.bereich), ...(achse ? { achse } : {}) });
+  const teile = sucheTeile(gameState, auftrag.filter);
+  if (auftrag.bereich.art !== "offen" || teile.length === 0) liste.push({ art: "bereich", titel: "Bereich", text: bereichText(gameState, auftrag.bereich), ...(achse ? { achse } : {}) });
+  for (const teil of teile) liste.push({ art: "bereich", titel: "Bereich", text: teil.text, ...(teil.achse ? { achse: teil.achse } : {}) });
   for (const staerke of auftrag.staerken) {
     liste.push({ art: "staerke", titel: "Stärke", text: staerkeText(gameState, staerke), ...(staerke.art === "achse" ? { achse: staerke.achse } : {}) });
   }
@@ -214,8 +245,10 @@ function top6Schnitt(werte: ReadonlyArray<{ wert: number }>): number {
 }
 
 /** Leitachse eines Auftrags: die Achse des Suchbereichs, sonst die erste Achsen-Stärke. */
-export function scoutLeitachse(auftrag: Pick<ScoutAuftrag, "bereich" | "staerken">): ScoutAchse | null {
+export function scoutLeitachse(auftrag: Pick<ScoutAuftrag, "bereich" | "staerken"> & Partial<Pick<ScoutAuftrag, "filter">>): ScoutAchse | null {
   if (auftrag.bereich.art === "achse") return auftrag.bereich.achse;
+  const gewaehlt = auftrag.filter?.suche?.achsen?.[0];
+  if (gewaehlt) return gewaehlt.achse;
   const staerke = auftrag.staerken.find((s) => s.art === "achse");
   return staerke && staerke.art === "achse" ? staerke.achse : null;
 }
@@ -284,8 +317,8 @@ export function scoutAuftragFundIds(gameState: GameState, teamId: string | null 
 export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string): ScoutAuftraegeAnsicht {
   const aktiv = scoutAuftraegeAktivFuer(gameState);
   const buero = getScoutingOfficeLevel(gameState, teamId);
-  const tempoNeu = scoutTempoNeuFuer(gameState);
-  const stufe = scoutAuftragStufe(buero, tempoNeu);
+  const tempoModus = scoutTempoModusFuer(gameState);
+  const stufe = scoutAuftragStufe(buero, tempoModus);
   const stand = scoutAuftragStand(gameState, teamId);
   const team = gameState.teams.find((t) => t.teamId === teamId);
   const spieler = new Map<string, Player>(gameState.players.map((p) => [p.id, p] as const));
@@ -339,13 +372,13 @@ export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string):
     buero,
     plaetze,
     tempo: stufe.tempo,
-    tempoJeStufe: SCOUT_AUFTRAG_STUFEN.map((_, i) => scoutAuftragStufe(i, tempoNeu).tempo),
+    tempoJeStufe: SCOUT_AUFTRAG_STUFEN.map((_, i) => scoutAuftragStufe(i, tempoModus).tempo),
     gebuehrJeSpieltag: stufe.gebuehrJeSpieltag,
     gebuehrJeSaison: Math.round(stufe.gebuehrJeSpieltag * 20 * 10) / 10,
     gebuehrHeute: Math.round(stufe.gebuehrJeSpieltag * bezahlte * 100) / 100,
     gebuehrenBisher: Math.round(gebuehrenBisher * 10) / 10,
     kasse: team?.cash ?? 0,
-    naechsteStufe: naechste ? { stufe: buero + 1, plaetze: naechste.plaetze, tempo: scoutAuftragStufe(buero + 1, tempoNeu).tempo, gebuehrJeSpieltag: naechste.gebuehrJeSpieltag } : null,
+    naechsteStufe: naechste ? { stufe: buero + 1, plaetze: naechste.plaetze, tempo: scoutAuftragStufe(buero + 1, tempoModus).tempo, gebuehrJeSpieltag: naechste.gebuehrJeSpieltag } : null,
     nebelAus: isScoutingNebelAus(gameState),
     kaderSchnitt: { pow: top6Schnitt(kader.nachAchse.pow), spe: top6Schnitt(kader.nachAchse.spe), men: top6Schnitt(kader.nachAchse.men), soc: top6Schnitt(kader.nachAchse.soc) },
     karten,
@@ -359,13 +392,13 @@ export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string):
 // ---------------------------------------------------------------------------------------------------------------------------------
 
 export type ScoutEntwurf = {
-  bereichArt: ScoutAuftragBereich["art"];
-  achse: "pow" | "spe" | "men" | "soc";
-  ab: number;
-  disziplinId: string;
-  stufe: "solide" | "stark" | "spitze";
-  className: string;
-  race: string;
+  /** Suchbereich (19.12.), alles gleichzeitig wählbar; leer = „Alle“. Achsen müssen alle erreicht sein, Klassen, Rassen und Disziplinen sind „eine davon“. */
+  achsen: Array<{ achse: ScoutAchse; ab: number }>;
+  klassen: string[];
+  rassen: string[];
+  disziplinen: string[];
+  /** Stufe für alle gewählten Disziplinen. */
+  stufe: ScoutStaerkeStufe;
   staerken: ScoutAuftragStaerke[];
   /** Zahlenfelder als Text („10,5“), leer = kein Filter. */
   marktwertVon: string;
@@ -374,13 +407,9 @@ export type ScoutEntwurf = {
   auchAndereTeams: boolean;
 };
 
-export function leererScoutEntwurf(gameState: GameState): ScoutEntwurf {
-  return {
-    bereichArt: "achse", achse: "pow", ab: 60,
-    disziplinId: gameState.disciplines[0]?.id ?? "", stufe: "stark",
-    className: gameState.players[0]?.className ?? "", race: gameState.players[0]?.race ?? "",
-    staerken: [], marktwertVon: "", marktwertBis: "", gehaltBis: "", auchAndereTeams: false,
-  };
+export function leererScoutEntwurf(_gameState: GameState): ScoutEntwurf {
+  void _gameState;
+  return { achsen: [], klassen: [], rassen: [], disziplinen: [], stufe: "stark", staerken: [], marktwertVon: "", marktwertBis: "", gehaltBis: "", auchAndereTeams: false };
 }
 
 /** Zahl aus einem Textfeld: Komma oder Punkt; leer oder unlesbar = `null`. */
@@ -391,14 +420,27 @@ export function entwurfZahl(text: string): number | null {
   return Number.isFinite(wert) && wert >= 0 ? wert : null;
 }
 
+/**
+ * Entwurf -> Auftrag. Ist genau EIN Kriterium gewählt, entsteht der klassische Suchbereich (Achse, Disziplin, Klasse oder Rasse; so bleiben
+ * Titel, Gerüchte und alte Aufträge unverändert). Bei mehreren oder keinem Kriterium ist der Bereich „offen“ und die Auswahl steht im Filter
+ * (`filter.suche`); „Alle“ heißt: nichts gewählt.
+ */
 export function entwurfZuEingabe(entwurf: ScoutEntwurf): { bereich: ScoutAuftragBereich; staerken: ScoutAuftragStaerke[]; filter: ScoutAuftrag["filter"] } {
-  let bereich: ScoutAuftragBereich;
-  switch (entwurf.bereichArt) {
-    case "achse": bereich = { art: "achse", achse: entwurf.achse, ab: entwurf.ab }; break;
-    case "disziplin": bereich = { art: "disziplin", disziplinId: entwurf.disziplinId, stufe: entwurf.stufe }; break;
-    case "klasse": bereich = { art: "klasse", className: entwurf.className }; break;
-    case "rasse": bereich = { art: "rasse", race: entwurf.race }; break;
-    default: bereich = { art: "offen" };
+  const anzahl = entwurf.achsen.length + entwurf.klassen.length + entwurf.rassen.length + entwurf.disziplinen.length;
+  let bereich: ScoutAuftragBereich = { art: "offen" };
+  let suche: ScoutAuftragSuche | undefined;
+  if (anzahl === 1) {
+    if (entwurf.achsen[0]) bereich = { art: "achse", achse: entwurf.achsen[0].achse, ab: entwurf.achsen[0].ab };
+    else if (entwurf.klassen[0]) bereich = { art: "klasse", className: entwurf.klassen[0] };
+    else if (entwurf.rassen[0]) bereich = { art: "rasse", race: entwurf.rassen[0] };
+    else if (entwurf.disziplinen[0]) bereich = { art: "disziplin", disziplinId: entwurf.disziplinen[0], stufe: entwurf.stufe };
+  } else if (anzahl > 1) {
+    suche = {
+      ...(entwurf.achsen.length ? { achsen: entwurf.achsen.map((a) => ({ achse: a.achse, ab: a.ab })) } : {}),
+      ...(entwurf.klassen.length ? { klassen: [...entwurf.klassen] } : {}),
+      ...(entwurf.rassen.length ? { rassen: [...entwurf.rassen] } : {}),
+      ...(entwurf.disziplinen.length ? { disziplinen: { ids: [...entwurf.disziplinen], stufe: entwurf.stufe } } : {}),
+    };
   }
   const filter: ScoutAuftrag["filter"] = {};
   const von = entwurfZahl(entwurf.marktwertVon);
@@ -408,17 +450,24 @@ export function entwurfZuEingabe(entwurf: ScoutEntwurf): { bereich: ScoutAuftrag
   if (bis != null) filter.marktwertBis = bis;
   if (gehalt != null) filter.gehaltBis = gehalt;
   if (entwurf.auchAndereTeams) filter.auchAndereTeams = true;
+  if (suche) filter.suche = suche;
   return { bereich, staerken: [...entwurf.staerken], filter };
 }
 
 export function auftragZuEntwurf(gameState: GameState, auftrag: Pick<ScoutAuftrag, "bereich" | "staerken" | "filter">): ScoutEntwurf {
   const entwurf = leererScoutEntwurf(gameState);
   const { bereich, filter } = auftrag;
-  entwurf.bereichArt = bereich.art;
-  if (bereich.art === "achse") { entwurf.achse = bereich.achse; entwurf.ab = bereich.ab; }
-  if (bereich.art === "disziplin") { entwurf.disziplinId = bereich.disziplinId; entwurf.stufe = bereich.stufe; }
-  if (bereich.art === "klasse") entwurf.className = bereich.className;
-  if (bereich.art === "rasse") entwurf.race = bereich.race;
+  if (bereich.art === "achse") entwurf.achsen = [{ achse: bereich.achse, ab: bereich.ab }];
+  if (bereich.art === "disziplin") { entwurf.disziplinen = [bereich.disziplinId]; entwurf.stufe = bereich.stufe; }
+  if (bereich.art === "klasse") entwurf.klassen = [bereich.className];
+  if (bereich.art === "rasse") entwurf.rassen = [bereich.race];
+  const suche = filter.suche;
+  if (suche) {
+    entwurf.achsen = (suche.achsen ?? []).map((a) => ({ achse: a.achse, ab: a.ab }));
+    entwurf.klassen = [...(suche.klassen ?? [])];
+    entwurf.rassen = [...(suche.rassen ?? [])];
+    if (suche.disziplinen) { entwurf.disziplinen = [...suche.disziplinen.ids]; entwurf.stufe = suche.disziplinen.stufe; }
+  }
   entwurf.staerken = [...auftrag.staerken];
   entwurf.marktwertVon = filter.marktwertVon != null ? String(filter.marktwertVon).replace(".", ",") : "";
   entwurf.marktwertBis = filter.marktwertBis != null ? String(filter.marktwertBis).replace(".", ",") : "";

@@ -13,7 +13,6 @@ import { getInjuryRiskPercent } from "@/lib/fatigue/fatigue-calibration";
 import { ACHSEN, achseVonAttribut, ATTRIBUT_LABEL, type AchseId } from "@/lib/foundation/spielerprofil-modell";
 import {
   officialDisciplineWeightLabels,
-  officialDisciplineWeightOrder,
   type OfficialDisciplineWeightId,
   type PlayerGeneratorAttributeKey,
 } from "@/lib/player-generator/official-discipline-weights";
@@ -47,6 +46,7 @@ import {
 } from "@/lib/training/training-mode-demand-service";
 import { getAttributesForAxis } from "@/lib/scouting/player-attribute-ceiling-service";
 import { DEVELOPMENT_MAX_ATTRIBUTE_VALUE } from "@/lib/training/training-levelup-service";
+import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
 import { baueSaisonFortschritt, spBisSaisonende } from "@/lib/training/training-heatmap";
 import { nettoSeitSaisonstart, saisonZuwachsMaxFuer } from "@/lib/training/saison-zuwachs-deckel";
@@ -727,7 +727,8 @@ export function baueDisziplinKarten(input: {
     .map((r) => spieler.get(r.playerId))
     .filter((p): p is Player => Boolean(p));
   const ich = spieler.get(playerId);
-  return officialDisciplineWeightOrder.map((id) => {
+  // Standardreihenfolge (Chris, 19.12.), nicht die Reihenfolge der Gewichtstabelle.
+  return DISZIPLINEN_GEORDNET.map((id) => {
     const eignung = ich?.disciplineRatings?.[id];
     const wert = typeof eignung === "number" && Number.isFinite(eignung) ? eignung : null;
     const besser = wert == null ? 0 : kader.filter((p) => p.id !== playerId && (p.disciplineRatings?.[id] ?? 0) > wert).length;

@@ -1,5 +1,6 @@
 "use client";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { kapitaensStilLabel } from "@/lib/foundation/anzeige-labels";
 import { useMemo, useState, type CSSProperties } from "react";
@@ -453,10 +454,7 @@ export default function TeamModern(props: TeamModernProps) {
         <span className="tsm-ini" aria-hidden="true">
           {player.name.slice(0, 1)}
         </span>
-        {portrait.src ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="tsm-art" src={portrait.src} alt="" loading="lazy" onError={(e) => ((e.currentTarget as HTMLImageElement).style.visibility = "hidden")} />
-        ) : null}
+        {portrait.src ? <OptimizedMediaImage className="tsm-art" src={portrait.src} alt="" loading="eager" fallback={<></>} /> : null}
         <i className="tsm-kfr" />
         <div className="tsm-in">
           <div className="tsm-ob">
@@ -922,7 +920,8 @@ export default function TeamModern(props: TeamModernProps) {
               const l = t ? getTeamLogoModel(t, { variant: "thumb" }) : null;
               return { src: l?.src ?? null, initials: l?.initials ?? "" };
             }}
-            onOpenTeam={(id) => (props.onSelectTeam ? props.onSelectTeam(id) : props.openTeamProfileById(id))}
+            // Fremdes Team = eigene Ansicht (Überblick) ohne Teamwechsel; nur ein Team des Betrachters wird zum gewählten Team.
+            onOpenTeam={(id) => (props.onSelectTeam && ligaZeilen.find((z) => z.teamId === id)?.eigen ? props.onSelectTeam(id) : props.openTeamProfileById(id))}
             ligaName={(l) => (l ? (formatLeagueTierLabel(l) ?? "Tabelle") : "Tabelle")}
           />
         ) : null}
