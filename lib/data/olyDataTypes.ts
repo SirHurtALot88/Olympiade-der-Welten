@@ -4878,6 +4878,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** GEHALTS_MODELL (19.12., lib/resolve/gehalts-modell.ts): Wechselliste der laufenden Saison. */
   gehaltsModell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "lage" }> } | null;
+  /** SCHATTEN_WELT (19.12., lib/resolve/schatten-welt.ts): Wechselliste der laufenden Saison. */
+  schattenWelt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** HANDGELD_REGEL (19.12., lib/resolve/handgeld-regel.ts): Wechselliste der laufenden Saison. */
   handgeldRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** Letzter Fehler im Scouting-Lauf des Spieltagsabschlusses (19.12.): `null`/fehlt = der letzte Lauf war in Ordnung. Nur Anzeige, keine Wertung. */
@@ -5635,6 +5637,11 @@ export type GameState = {
    * `MerklisteEintrag` und lib/merkliste/merkliste-service.ts.
    */
   merkliste?: MerklisteEintrag[];
+  /**
+   * SCHATTEN-WELT (T1, 19.12., lib/schatten/*, Stempel `seasonState.schattenWelt`): vier Auslands-Kontinente mit 160 Klubs, nur Zahlen. BEWUSST
+   * AUF DER OBERSTEN EBENE (ueberlebt den Saisonwechsel). Fehlt ohne Regel oder vor dem ersten Saisonwechsel mit Regel.
+   */
+  schattenWelt?: import("@/lib/schatten/schatten-typen").SchattenWeltDaten;
   season: Season;
   seasonState: SeasonState;
   matchdayState: MatchdayState;

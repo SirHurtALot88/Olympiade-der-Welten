@@ -223,30 +223,32 @@ function startTip(zeilen: KontoauszugZeile[]): string {
 
 function BewegungsBalken({ verlauf, gew, onWahl }: { verlauf: VerlaufPunkt[]; gew: number; onWahl: (i: number) => void }) {
   const n = verlauf.length;
-  const maxBetrag = Math.max(1, ...verlauf.map((p) => Math.abs(p.bewegung)));
+  const hoehe = (p: VerlaufPunkt) => p.balken ?? p.bewegung;
+  const maxBetrag = Math.max(1, ...verlauf.map((p) => Math.abs(hoehe(p))));
   return (
     <>
       <div className="fin-bal" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }} data-testid="fin-bewegung">
         {verlauf.map((p, i) => {
-          const h = (Math.abs(p.bewegung) / maxBetrag) * 100;
+          const w = hoehe(p);
+          const h = (Math.abs(w) / maxBetrag) * 100;
           return (
             <button
               key={p.id}
               type="button"
               className={`${p.gebucht ? "" : "is-prog "}${gew === i ? "is-gew" : ""}`}
               onClick={() => onWahl(i)}
-              data-bc-tip={`${p.art === "ende" ? (p.gebucht ? "Saisonabrechnung" : "Rest bis Saisonende") : p.art === "start" ? "Start" : `Spieltag ${p.label}`}: ${Cv(p.bewegung)}${p.gebucht ? "" : " (Prognose)"}${p.art === "start" ? startTip(p.zeilen) : ""}`}
-              aria-label={`${p.label}: ${Cv(p.bewegung)}`}
+              data-bc-tip={`${p.art === "ende" ? (p.gebucht ? "Saisonabrechnung" : "Saisonabschluss (Prognose), ohne die Spieltage davor") : p.art === "start" ? "Start" : `Spieltag ${p.label}`}: ${Cv(w)}${p.gebucht ? "" : " (Prognose)"}${p.art === "start" ? startTip(p.zeilen) : ""}`}
+              aria-label={`${p.label}: ${Cv(w)}`}
             >
-              {Math.abs(p.bewegung) > 0.004 ? <i className={p.bewegung < 0 ? "is-minus" : ""} style={{ height: `${Math.max(4, h)}%` }} /> : null}
+              {Math.abs(w) > 0.004 ? <i className={w < 0 ? "is-minus" : ""} style={{ height: `${Math.max(4, h)}%` }} /> : null}
             </button>
           );
         })}
       </div>
       <div className="fin-bn bc-t" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
         {verlauf.map((p) => (
-          <span key={p.id} className={vz(p.bewegung)}>
-            {Math.abs(p.bewegung) < 0.005 ? "" : zahl(p.bewegung, 1)}
+          <span key={p.id} className={vz(hoehe(p))}>
+            {Math.abs(hoehe(p)) < 0.005 ? "" : zahl(hoehe(p), 1)}
           </span>
         ))}
       </div>
@@ -263,19 +265,31 @@ function Uebersicht({ m, gew, setGew }: { m: FinanzSeiteModell; gew: number; set
           <small>Kasse jetzt</small>
           <strong className={`bc-t ${m.kasse < 0 ? "bc-delta bc-minus" : ""}`}>{C(m.kasse, 1)}</strong>
         </div>
-        <div>
+        <div data-bc-tip={`Alle Zuflüsse dieser Saison laut Kontoauszug: ${Cv(m.einnahmenBisher)}. Die einzelnen Buchungen stehen im Kontoauszug.`}>
           <small>Einnahmen bisher</small>
           <strong className="bc-t"><Delta wert={m.einnahmenBisher} nk={2} suffix="C" schwelle={0.005} /></strong>
         </div>
-        <div>
+        <div data-bc-tip={`Alle Abflüsse dieser Saison laut Kontoauszug: ${Cv(m.ausgabenBisher)}. Die einzelnen Buchungen stehen im Kontoauszug.`}>
           <small>Ausgaben bisher</small>
           <strong className="bc-t"><Delta wert={m.ausgabenBisher} nk={2} suffix="C" schwelle={0.005} /></strong>
         </div>
-        <div>
+        <div
+          data-bc-tip={
+            m.finanzen
+              ? buildOperatingGuvHoverText({ totalIncome: m.finanzen.totalIncome, totalExpenses: m.finanzen.totalExpenses, transferNet: m.finanzen.transfer?.net ?? null })
+              : "Die GuV der ganzen Saison, hochgerechnet. Die Posten stehen im Reiter GuV."
+          }
+        >
           <small>GuV Saison (Prognose)</small>
           <strong className="bc-t">{m.guvPrognose == null ? "–" : <Delta wert={m.guvPrognose} nk={2} suffix="C" schwelle={0.005} />}</strong>
         </div>
-        <div>
+        <div
+          data-bc-tip={
+            m.saisonendeGebucht
+              ? "Die Saison ist abgerechnet, das ist die Kasse nach dem Saisonende."
+              : `Kasse jetzt ${Cv(m.kasse)} plus erwartete Buchungen bis Saisonende ${Cv(m.prognoseEnde - m.kasse)}: ${(m.verlauf[m.verlauf.length - 1]?.prognosePosten ?? []).map((p) => `${p.label} ${Cv(p.betrag, 1)}`).join(" · ") || "keine Posten"}.`
+          }
+        >
           <small>Prognose Saisonende</small>
           <strong className="bc-t">{C(m.prognoseEnde, 1)}</strong>
         </div>

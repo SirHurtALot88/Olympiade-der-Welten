@@ -26,7 +26,8 @@ import { bewerteKiPick, type LigaDraftKiBewertung } from "@/lib/draft/liga-draft
 import { istTeamPickbereit, waehleKiPlatz } from "@/lib/draft/liga-draft-modell";
 import { kiDraftClaudeFuer } from "@/lib/resolve/ki-draft-claude";
 import { bucheAufruf, deckelErreicht } from "@/lib/draft/claude-draft-budget";
-import { CLAUDE_DRAFT_SYSTEM, baueDraftAuftrag, codePassung, leereOptikZwischenspeicher, teamGeschichte } from "@/lib/draft/claude-auftrag";
+import { CLAUDE_DRAFT_SYSTEM, baueDraftAuftrag, codePassung, kandidatenOhneAusschluss, leereOptikZwischenspeicher, teamGeschichte } from "@/lib/draft/claude-auftrag";
+import { baueKiSichtKontext } from "@/lib/ai/ki-nebel";
 
 export const CLAUDE_DRAFT_MODELL_STANDARD = "claude-sonnet-5-5";
 export const CLAUDE_DRAFT_ZEIT_MS_STANDARD = 4000;
@@ -321,10 +322,13 @@ async function frageEinTeam(input: { gameState: GameState; saveId: string; draft
     zwischenspeicher.set(key, { ...basis, status: "kein_kauf" });
     return;
   }
-  const favoriten = bewertung.top.map((k) => k.playerId);
-  const favoritenNutzen = bewertung.top.map((k) => k.nutzen);
   // Nur Teams mit schlechter Code-Passung fragen (Vergleichslauf 18.12.): bei den anderen bringt Claude nur Kosten und Staerkeverlust.
   const geschichte = teamGeschichte(gameState, teamId);
+  // Harter Ausschluss (Death Peaches, Project Suicide, 19.12.): Ausgeschlossene sind weder in der Frage noch unter den gueltigen Antworten.
+  const spielerNachId = new Map(gameState.players.map((p) => [p.id, p]));
+  bewertung = { ...bewertung, top: kandidatenOhneAusschluss(gameState, geschichte, baueKiSichtKontext(gameState, teamId), bewertung.top, spielerNachId) };
+  const favoriten = bewertung.top.map((k) => k.playerId);
+  const favoritenNutzen = bewertung.top.map((k) => k.nutzen);
   const bisher = draft.verlauf.filter((e) => e.teamId === teamId && e.art === "pick" && e.playerId).map((e) => e.playerId!);
   const passung = codePassung(gameState, geschichte, [...bisher, ...bewertung.top.slice(0, CLAUDE_DRAFT_RANG).map((k) => k.playerId)]);
   if (passung != null && nurSchwacheTeams() && passung * 100 >= passungsSchwelle()) {
