@@ -4,8 +4,8 @@
  * Zwei kleine Bausteine des Panels „Mein Draft“ (Chris 19.12.):
  *  - `KartenfarbenLeiste`: welche Kartenfarben (Klassenfarbe = Formkartenfarbe: rot POW, grün SPE, blau MEN, gelb SOC) der eigene
  *    Kader schon hat; ein ausgewählter Spieler zählt als „+1“ in seiner Farbe. Dieselbe Farbquelle wie `KlassenFarbTag`.
- *  - `GehaltsBudgetBlock`: das Gehaltsbudget neben der Kasse (Gehälter der Picks je Saison, frei laut Vorstand; ohne Deckel nur die
- *    Summe). Reine Anzeige, die Zahlen kommen aus `/api/draft` (`mein.freigabeGehalt`, `teams[].gehaltSumme`).
+ *  - `GehaltsBudgetBlock`: das Gehaltsbudget neben der Kasse (Gehälter der Picks je Saison, „Gehalt noch frei“ aus dem Gehaltstopf des
+ *    Vorstands, auch in Saison 1). Reine Anzeige, die Zahlen kommen aus `/api/draft` (`mein.gehaltTopf`, `teams[].gehaltSumme`).
  */
 import { FARBE, klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { betragC, de } from "./draft-format";
@@ -44,16 +44,21 @@ export function KartenfarbenLeiste({ klassen, kandidatKlasse }: { klassen: Reado
   );
 }
 
-export function GehaltsBudgetBlock({ gehaltPicks, freiVorstand }: { gehaltPicks: number; freiVorstand: number | null }) {
+export function GehaltsBudgetBlock({
+  gehaltPicks,
+  topf,
+}: {
+  gehaltPicks: number;
+  topf: { gesamt: number; ausgegeben: number; frei: number; gedeckelt: boolean };
+}) {
+  const hinweis = topf.gedeckelt
+    ? "Der Vorstand gibt dir dieses Jahresgehalt frei; was darüber liegt, sperrt er (Kaderpflicht ausgenommen)."
+    : "In Saison 1 sperrt der Vorstand noch nicht; die Zahl zeigt, wie viel Gehalt der Rahmen für dich vorsieht (Finanzseite · Budgets).";
   return (
-    <div className="kasse-block gehalt-block" data-testid="draft-gehaltsbudget" title="Gehaltsbudget je Saison: Summe der Gehälter deiner Picks und, was der Vorstand dafür noch freigibt. In Saison 1 gilt noch kein Vorstandsdeckel (Finanzseite · Budgets).">
+    <div className="kasse-block gehalt-block" data-testid="draft-gehaltsbudget" title={`Gehaltsbudget je Saison: Summe der Gehälter deiner Picks und was im Gehaltstopf noch frei ist. ${hinweis}`}>
       <h4>Gehaltsbudget <span>je Saison</span></h4>
       <div className="gz2"><span>Gehälter deiner Picks</span><b className="t">{betragC(gehaltPicks)}<span className="stumm"> · {de(gehaltPicks / 20, 2)} je Spieltag</span></b></div>
-      {freiVorstand != null ? (
-        <div className="gz2"><span>frei laut Vorstand</span><b className={`t ${freiVorstand > 0 ? "plus" : "minus"}`}>{betragC(Math.max(0, freiVorstand))}</b></div>
-      ) : (
-        <div className="gz2"><span>Vorstandsdeckel</span><b className="t">noch keiner (ab Saison 2)</b></div>
-      )}
+      <div className="gz2" data-testid="draft-gehalt-frei"><span>Gehalt noch frei</span><b className={`t ${topf.frei > 0 ? "plus" : "minus"}`}>{betragC(topf.frei)}<span className="stumm"> von {betragC(topf.gesamt)}</span></b></div>
     </div>
   );
 }
