@@ -50,6 +50,7 @@ export async function GET(request: Request) {
       maxSalary: parseOptionalNumber(searchParams.get("maxSalary")),
       scoutingLevel,
       compactList,
+      mitTransferliste: searchParams.get("transferliste") === "1",
       fullPool,
     });
 
