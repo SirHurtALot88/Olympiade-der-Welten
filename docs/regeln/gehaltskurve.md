@@ -27,11 +27,7 @@ Die Gehaltsforderung eines **neuen** Vertrags (Kauf, Draft, Verlängerung) bekom
 - Vorschau und Verhandlung: `buildContractNegotiationPreview` (Eingabe `gehaltskurveFaktor`, skaliert `baseExpectedSalary`, eigene Zeile „Gehaltskurve“ im Forderungs-Hover). Aufrufer: Kauf (`transfermarkt-local-service`) und Verlängerung (`contract-renewal-service`).
 - Grundgehalt für Draft-Festkonditionen und KI-Schnellkauf (`transfermarkt-local-service`, beide `baseSalary`).
 - KI-Wahl der Laufzeit bei Verlängerung und beim Halten (`contract-renewal-service`, `vertragswert-spielstand`), damit W den echten Preis sieht.
-- KI-Empfehlung im Kauf (`recommendContractOfferForPlayer`, Eingabe `gehaltskurveFaktor`) für die zwei Aufrufer in `transfermarkt-local-service`.
-
-## Bekannte Lücke (nächste Scheibe)
-
-Die vier KI-Planer (`ai-transfermarkt-preview-service`, `chunked-redraft-topup-service` ×2, `ai-market-plan-apply-service`) rufen `recommendContractOfferForPlayer` noch **ohne** Faktor. Das gebuchte Gehalt trägt die Kurve (der Kauf läuft über `transfermarkt-local-service`), nur die Vorab-Empfehlung der Planer sieht das Referenzgehalt ohne Kurve. Bei Standard alt ohne Wirkung.
+- KI-Empfehlung im Kauf (`recommendContractOfferForPlayer`, Eingabe `gehaltskurveFaktor`): alle sechs Aufrufer (`transfermarkt-local-service` ×2, `ai-transfermarkt-preview-service`, `chunked-redraft-topup-service` ×2, `ai-market-plan-apply-service`), damit die KI-Planer den echten Preis sehen.
 
 ## Tabelle am Abbild (19.12., nur Rechnung, kein Messlauf)
 
