@@ -47,3 +47,5 @@ Der **Ruf ist öffentlich** (Liga, Tabelle und Kaderstärke-Rang sind es schon).
 ## Offen für R1b und danach
 
 Wirkung auf Zusagen (R1b, braucht W0-Freigabe), „sucht seit X Spieltagen“, Anspruch im Verhandlungstisch, KI-Teams, die nach Ruf und Anspruch bieten. Ob die Verteilung (Anspruch gleichmäßig 0 bis 100, Ruf 22 bis 66 im Abbild von Saison 1) die richtige Spannung gibt, entscheidet Chris am Bild, bevor R1b scharf wird.
+
+**Kalibrierpflicht vor dem Scharfschalten (PM, 19.12.):** Der Anspruch muss kalibriert werden, bevor er in R1b auf Zusagen wirkt. Eigene Spieler im Vertrag dürfen nicht mehrheitlich „zu klein“ sein, Ziel grob **mindestens 80 % der eigenen Spieler „passt“** (Abbild Saison 1, Spieltag 9: bei Death Peaches nur 6 von 14 ohne Fit). Stellschrauben: Ruf-Gewichte, Anspruch-Spanne, Fit-Senkung. Messung mit `scripts/miss-vereinsruf.ts`, Saisonläufe nur nach Chris' Ja.
