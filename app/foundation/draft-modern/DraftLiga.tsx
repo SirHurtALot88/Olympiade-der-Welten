@@ -14,15 +14,18 @@
 import { useMemo, useState } from "react";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { officialDisciplineWeightLabels, officialDisciplineWeightOrder } from "@/lib/player-generator/official-discipline-weights";
+import { officialDisciplineWeightLabels } from "@/lib/player-generator/official-discipline-weights";
+import { ACHSEN_FARBE_HEX, achseDerDisziplin, DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
+import { stufenKlasse } from "@/lib/foundation/stufen-farbe";
 import type { DraftKontext } from "./draft-kontext";
-import { baueDraftKaderSicht, baueSpielerRaenge } from "./draft-liga";
+import { baueDraftKaderSicht, baueSpielerRaenge, rangStufe, teamSpaltenStufe } from "./draft-liga";
 import { betragC, de } from "./draft-format";
 import { LigaVergleichTafel } from "@/app/foundation/shared/LigaVergleichTafel";
 import { baueLigaVergleich } from "@/lib/market/liga-vergleich";
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
 
-const DISZIPLINEN = [...officialDisciplineWeightOrder];
+// Standardreihenfolge der App (Chris 19.12.): POW, SPE, MEN, SOC, je Achse wie in der Eignungsleiste des Brettes.
+const DISZIPLINEN = [...DISZIPLINEN_GEORDNET] as string[];
 const NAMEN = officialDisciplineWeightLabels as Record<string, string>;
 
 type SpaltenSchluessel = "name" | "picks" | "abloese" | "gehalt" | "mw" | "kasse";
@@ -77,6 +80,20 @@ export function DraftLiga({ k, gameState }: { k: DraftKontext; gameState: GameSt
     return kopie;
   }, [a.teams, sort]);
 
+  // Farbe je Zelle (Chris 19.12.): Rang des Teams in der Spalte nach der Liga-Regel 10/20/40/20/10 %, blau = beste. Rang 1 ist immer der
+  // beste: bei den Gehältern das günstigste Team, bei Kader-Marktwert und Kasse das höchste. Ablösen (Ausgabe) bleiben ohne Farbe.
+  const spaltenWerte = useMemo(
+    () => ({
+      gehalt: a.teams.map((t) => t.gehaltSumme),
+      mw: a.teams.map((t) => t.kaderMarktwert),
+      kasse: a.teams.map((t) => t.kasse),
+    }),
+    [a.teams],
+  );
+  const zelle = (spalte: "gehalt" | "mw" | "kasse", wert: number, hoeherIstBesser: boolean, betrag: string) => {
+    const { farbe, rang } = teamSpaltenStufe(spaltenWerte[spalte], wert, hoeherIstBesser);
+    return <span className={`t ${stufenKlasse(farbe)}`} title={`Rang ${rang} von ${a.teams.length} (1 = ${hoeherIstBesser ? "höchster Wert" : "niedrigster Wert"})`}>{betrag}</span>;
+  };
   const kopf = (spalte: SpaltenSchluessel, text: string) => (
     <button type="button" className={`drl-th${sort.spalte === spalte ? " an" : ""}`} onClick={() => setSort((s) => ({ spalte, auf: s.spalte === spalte ? !s.auf : spalte === "name" }))} data-testid={`draft-liga-sort-${spalte}`}>
       {text}{sort.spalte === spalte ? (sort.auf ? " ▲" : " ▼") : ""}
@@ -98,18 +115,27 @@ export function DraftLiga({ k, gameState }: { k: DraftKontext; gameState: GameSt
             <LigaVergleichTafel zeilen={vergleich} disziplinNamen={NAMEN} teamName={k.teamName} standardSortierung="matrix" />
           ) : sicht ? (
             <div className="drl-disz" data-testid="draft-liga-raenge">
-              {sicht.zeilen.map((z) => {
-                const anteil = Math.max(4, Math.min(100, ((z.ligaGroesse - z.rang + 1) / z.ligaGroesse) * 100));
-                const klasse = z.rang <= 5 ? "top" : z.rang > z.ligaGroesse * 0.66 ? "tief" : "";
-                return (
-                  <div key={z.disziplinId} className={`drl-dz ${klasse}`} title={`${NAMEN[z.disziplinId] ?? z.disziplinId}: Ø der besten sechs ${de(z.staerke, 1)}`}>
-                    <span>{NAMEN[z.disziplinId] ?? z.disziplinId}</span>
-                    <i><b style={{ width: `${anteil}%` }} /></i>
-                    <em className="t">{de(z.staerke, 1)}</em>
-                    <strong className="t">{z.rang}.</strong>
-                  </div>
-                );
-              })}
+              {/* Links POW und SPE, rechts MEN und SOC (Chris 19.12.); Achse als Farbstreifen und Gruppenabstand. */}
+              {[["pow", "spe"], ["men", "soc"]].map((achsen) => (
+                <div key={achsen.join("-")} className="drl-spalte">
+                  {achsen.map((achse) => (
+                    <div key={achse} className="drl-gruppe" data-achse={achse} style={{ ["--achse" as string]: ACHSEN_FARBE_HEX[achse as keyof typeof ACHSEN_FARBE_HEX] }}>
+                      {sicht.zeilen.filter((z) => achseDerDisziplin(z.disziplinId) === achse).map((z) => {
+                        const anteil = Math.max(4, Math.min(100, ((z.ligaGroesse - z.rang + 1) / z.ligaGroesse) * 100));
+                        const stufe = stufenKlasse(rangStufe(z.rang, z.ligaGroesse));
+                        return (
+                          <div key={z.disziplinId} className={`drl-dz ${stufe}`} title={`${NAMEN[z.disziplinId] ?? z.disziplinId}: Ø der besten sechs ${de(z.staerke, 1)} · Rang ${z.rang} von ${z.ligaGroesse}`}>
+                            <span>{NAMEN[z.disziplinId] ?? z.disziplinId}</span>
+                            <i><b style={{ width: `${anteil}%` }} /></i>
+                            <em className="t">{de(z.staerke, 1)}</em>
+                            <strong className="t">{z.rang}.</strong>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+              ))}
             </div>
           ) : (
             <div className="hin">Dieses Team ist nicht im Draft — keine eigene Kaderstärke.</div>
@@ -137,7 +163,10 @@ export function DraftLiga({ k, gameState }: { k: DraftKontext; gameState: GameSt
         </div>
       </section>
       <section className="pan drl-rechts">
-        <div className="pk"><h2>Teams der Liga</h2><small>Ablösen, Gehalt und Kader-Marktwert exakt (kein Nebel) · Klick auf Kopf sortiert</small></div>
+        <div className="pk"><h2>Teams der Liga</h2><small>Ablösen, Gehalt und Kader-Marktwert exakt (kein Nebel) · Klick auf Kopf sortiert</small><span className="sp" />
+          <span className="drl-skala" title="Farbe = Rang unter allen Teams in der Spalte. Rang 1 ist immer der beste: bei den Gehältern das günstigste Team, bei Kader-MW und Kasse das höchste. Ablösen sind ohne Farbe." data-testid="draft-liga-skala">
+            <b>beste</b><i className="sf-blau" /><i className="sf-gruen" /><i className="sf-gelb" /><i className="sf-orange" /><i className="sf-rot" /><b>schwächste</b>
+          </span></div>
         <div className="fb">
           <div className="drl-tab" data-testid="draft-liga-teams">
             <div className="drl-tr kopf">
@@ -152,10 +181,10 @@ export function DraftLiga({ k, gameState }: { k: DraftKontext; gameState: GameSt
                   {t.art === "mensch" ? <small>Mensch</small> : null}
                 </span>
                 <span className="t">{t.picks}</span>
-                <span className="t">{betragC(t.abloeseSumme)}</span>
-                <span className="t">{betragC(t.gehaltSumme)}</span>
-                <span className="t">{betragC(t.kaderMarktwert)}</span>
-                <span className="t">{betragC(t.kasse)}</span>
+                <span className="t" title="Ausgegebene Ablösen: kein Urteil, darum ohne Farbe (der Kader-MW daneben sagt, was dafür gekauft wurde)">{betragC(t.abloeseSumme)}</span>
+                {zelle("gehalt", t.gehaltSumme, false, betragC(t.gehaltSumme))}
+                {zelle("mw", t.kaderMarktwert, true, betragC(t.kaderMarktwert))}
+                {zelle("kasse", t.kasse, true, betragC(t.kasse))}
               </div>
             ))}
           </div>

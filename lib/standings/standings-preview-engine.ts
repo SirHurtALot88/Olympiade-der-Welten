@@ -20,7 +20,7 @@ import { resolveTeamMutatorPpsBonus } from "@/lib/foundation/player-points-total
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 import { istDuellWertung } from "@/lib/resolve/battle-mode-pps-duell";
-import { summiereSaisonVerhaeltnis } from "@/lib/standings/standings-verhaeltnis";
+import { summiereSaisonSeitenstand, summiereSaisonVerhaeltnis } from "@/lib/standings/standings-verhaeltnis";
 
 export type StandingsPreviewSource = "sqlite" | "prisma";
 export type StandingsPreviewResultStatus =
@@ -60,6 +60,8 @@ export type StandingsPreviewItem = {
    * gesetzt, sonst fehlt das Feld.
    */
   projectedVerhaeltnis?: number | null;
+  /** Saisonsumme der erzielten Seitenstaende (Stufe nach der Diff, s. `StandingsTieBreakItem.erzielt`). */
+  projectedErzielt?: number | null;
 };
 
 export type StandingsPreviewTieGroup = {
@@ -549,6 +551,10 @@ export async function buildStandingsPreview(
       zusaetzlicheMatchdayResultId: matchdayResult?.id ?? null,
     });
 
+    const seitenstandByTeamId = summiereSaisonSeitenstand(scope.save.gameState, scope.seasonId, {
+      zusaetzlicheMatchdayResultId: matchdayResult?.id ?? null,
+    });
+
     const itemsBase: StandingsPreviewWorkingItem[] = scope.save.gameState.teams.map((team) => {
       const resultRow = disciplineByTeam.get(team.teamId) ?? null;
       const standingRecord = standings[team.teamId];
@@ -627,6 +633,7 @@ export async function buildStandingsPreview(
         hasStoredResult,
         isIncomplete,
         ...(verhaeltnisByTeamId ? { projectedVerhaeltnis: verhaeltnisByTeamId.get(team.teamId) ?? 0 } : {}),
+        ...(seitenstandByTeamId ? { projectedErzielt: seitenstandByTeamId.get(team.teamId)?.fuer ?? 0 } : {}),
       };
     });
 
@@ -675,6 +682,7 @@ export async function buildStandingsPreview(
           matchdayRank: item.matchdayRank,
           cash: item.cash,
           verhaeltnis: item.projectedVerhaeltnis ?? null,
+          erzielt: item.projectedErzielt ?? null,
         })),
       ).map((group) => resolveProjectedRankWithTiePolicy(group, DEFAULT_STANDINGS_TIEBREAKER_MODE)),
     );
@@ -690,6 +698,7 @@ export async function buildStandingsPreview(
         matchdayRank: item.matchdayRank,
         cash: item.cash,
         verhaeltnis: item.projectedVerhaeltnis ?? null,
+        erzielt: item.projectedErzielt ?? null,
       })),
     ).flatMap((group) => detectStandingTieGroups(group)) as StandingsPreviewTieGroup[];
     const tieTeamIds = new Set(tieGroups.flatMap((group) => group.affectedTeams.map((team) => team.teamId)));

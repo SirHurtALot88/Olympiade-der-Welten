@@ -299,7 +299,7 @@ describe("Claude-Draft: Runde mit Menschen (Fake-API)", () => {
     // Rollentext je Team als eigener Absatz, die Staerke steht ausdruecklich im Auftrag.
     const panthers = aufrufe.find((a) => a.team.includes("Black Panthers"));
     if (panthers) expect(panthers.text).toContain("Rolle des Teams");
-    const ohneRolle = aufrufe.find((a) => !/Black Panthers|Armageddon|Terrible Teachers/.test(a.team));
+    const ohneRolle = aufrufe.find((a) => !/Black Panthers|Armageddon|Terrible Teachers|Death Peaches|Project Suicide/.test(a.team));
     expect(ohneRolle?.text).not.toContain("Rolle des Teams");
     // Kaufweg und Festkonditionen unveraendert: jeder Pick ist ein gebuchter Transfer wie sonst.
     expect(lade().seasonState.ligaDraft!.verlauf.every((e) => e.art !== "pick" || e.transferId)).toBe(true);

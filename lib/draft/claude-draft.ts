@@ -26,7 +26,8 @@ import { bewerteKiPick, type LigaDraftKiBewertung } from "@/lib/draft/liga-draft
 import { istTeamPickbereit, waehleKiPlatz } from "@/lib/draft/liga-draft-modell";
 import { kiDraftClaudeFuer } from "@/lib/resolve/ki-draft-claude";
 import { bucheAufruf, deckelErreicht } from "@/lib/draft/claude-draft-budget";
-import { CLAUDE_DRAFT_SYSTEM, baueDraftAuftrag, codePassung, leereOptikZwischenspeicher, teamGeschichte } from "@/lib/draft/claude-auftrag";
+import { CLAUDE_DRAFT_SYSTEM, baueDraftAuftrag, codePassung, kandidatenOhneAusschluss, leereOptikZwischenspeicher, teamGeschichte } from "@/lib/draft/claude-auftrag";
+import { baueKiSichtKontext } from "@/lib/ai/ki-nebel";
 
 export const CLAUDE_DRAFT_MODELL_STANDARD = "claude-sonnet-5-5";
 export const CLAUDE_DRAFT_ZEIT_MS_STANDARD = 4000;
@@ -58,7 +59,39 @@ const zeitMs = () => {
 };
 const schluessel = () => (process.env.ANTHROPIC_API_KEY ?? "").trim();
 
-export type ClaudeDraftStatus = "an" | "stempel_aus" | "kein_schluessel" | "deckel";
+export type ClaudeDraftStatus = "an" | "stempel_aus" | "kein_schluessel" | "deckel" | "ersteller_gesperrt";
+
+/**
+ * WER DARF (Chris 19.12.): „die Drafts mit der API durchführen, wenn ich sie als Spieler mache, nicht bei Franky, wenn er ein Spiel
+ * hostet oder sich eines erstellt“. Maßgeblich ist der ERSTELLER des Spielstands (`saves.created_by`, wird nie überschrieben).
+ * `OLY_KI_DRAFT_CLAUDE_NICHT_FUER` = Kommaliste von Anfängen der Besitzer-Kennung (Kleinschreibung), Standard `franky`; leer gesetzt
+ * (auf `-`) schaltet die Sperre ab. Ein Spielstand ohne bekannten Ersteller (Solo ohne Login) ist erlaubt.
+ */
+export function claudeDraftGesperrteBesitzer(): string[] {
+  const roh = process.env.OLY_KI_DRAFT_CLAUDE_NICHT_FUER;
+  const text = (roh == null || roh.trim() === "" ? "franky" : roh).trim().toLowerCase();
+  if (text === "-") return [];
+  return text.split(",").map((t) => t.trim()).filter(Boolean);
+}
+
+const erstellerZwischenspeicher = new Map<string, string | null>();
+
+/** Nur für Tests. */
+export function leereClaudeDraftErsteller(): void {
+  erstellerZwischenspeicher.clear();
+}
+
+/** Ist dieser Spielstand von einem Besitzer, für den der Claude-Draft gesperrt ist? Der Ersteller ändert sich nie, daher gemerkt. */
+export function claudeDraftErstellerGesperrt(persistence: Partial<Pick<PersistenceService, "listSaves">>, saveId: string): boolean {
+  const gesperrt = claudeDraftGesperrteBesitzer();
+  if (gesperrt.length === 0 || typeof persistence.listSaves !== "function") return false;
+  if (!erstellerZwischenspeicher.has(saveId)) {
+    const zeile = persistence.listSaves().find((x) => x.saveId === saveId);
+    erstellerZwischenspeicher.set(saveId, zeile?.createdBy ?? null);
+  }
+  const ersteller = (erstellerZwischenspeicher.get(saveId) ?? "").toLowerCase();
+  return ersteller !== "" && gesperrt.some((anfang) => ersteller.startsWith(anfang));
+}
 
 /** Darf dieser Spielstand jetzt Claude fragen? (Stempel + Schlüssel + Deckel). Rein lesend, billig. */
 export function claudeDraftStatus(gameState: Pick<GameState, "seasonState" | "season">): ClaudeDraftStatus {
@@ -289,10 +322,13 @@ async function frageEinTeam(input: { gameState: GameState; saveId: string; draft
     zwischenspeicher.set(key, { ...basis, status: "kein_kauf" });
     return;
   }
-  const favoriten = bewertung.top.map((k) => k.playerId);
-  const favoritenNutzen = bewertung.top.map((k) => k.nutzen);
   // Nur Teams mit schlechter Code-Passung fragen (Vergleichslauf 18.12.): bei den anderen bringt Claude nur Kosten und Staerkeverlust.
   const geschichte = teamGeschichte(gameState, teamId);
+  // Harter Ausschluss (Death Peaches, Project Suicide, 19.12.): Ausgeschlossene sind weder in der Frage noch unter den gueltigen Antworten.
+  const spielerNachId = new Map(gameState.players.map((p) => [p.id, p]));
+  bewertung = { ...bewertung, top: kandidatenOhneAusschluss(gameState, geschichte, baueKiSichtKontext(gameState, teamId), bewertung.top, spielerNachId) };
+  const favoriten = bewertung.top.map((k) => k.playerId);
+  const favoritenNutzen = bewertung.top.map((k) => k.nutzen);
   const bisher = draft.verlauf.filter((e) => e.teamId === teamId && e.art === "pick" && e.playerId).map((e) => e.playerId!);
   const passung = codePassung(gameState, geschichte, [...bisher, ...bewertung.top.slice(0, CLAUDE_DRAFT_RANG).map((k) => k.playerId)]);
   if (passung != null && nurSchwacheTeams() && passung * 100 >= passungsSchwelle()) {
@@ -332,8 +368,10 @@ export type ClaudeVorrechnenErgebnis = { status: ClaudeDraftStatus; gefragt: num
  * erschöpft ist, einmal neu). Wartet, bis alle Antworten da sind oder ihr Zeitlimit (Standard 2 s) abgelaufen ist, also höchstens
  * etwa so lange wie EINE Anfrage. Wirft nie: jeder Fehler ist ein Eintrag mit Rückfall auf die Code-KI.
  */
-export async function bereiteClaudeVor(input: { persistence: Pick<PersistenceService, "getSaveById">; saveId: string; gameState?: GameState }): Promise<ClaudeVorrechnenErgebnis> {
+export async function bereiteClaudeVor(input: { persistence: Pick<PersistenceService, "getSaveById"> & Partial<Pick<PersistenceService, "listSaves">>; saveId: string; gameState?: GameState }): Promise<ClaudeVorrechnenErgebnis> {
   const t0 = Date.now();
+  // Spielstand eines gesperrten Erstellers (z. B. Franky): nie fragen, nie Geld; die Code-KI pickt wie bisher.
+  if (claudeDraftErstellerGesperrt(input.persistence, input.saveId)) return { status: "ersteller_gesperrt", gefragt: 0, ms: 0 };
   const lauf = laufend.get(input.saveId);
   // Ein laufender Vorlauf desselben Spielstands: abwarten, danach nur noch das nachholen, was fehlt (ein neuer Stand wird geladen).
   if (lauf) await lauf;
@@ -370,7 +408,7 @@ export async function bereiteClaudeVor(input: { persistence: Pick<PersistenceSer
 }
 
 /** Wie `bereiteClaudeVor`, aber ohne zu warten und ohne je zu werfen („während der Mensch überlegt“). */
-export function bereiteClaudeImHintergrundVor(input: { persistence: Pick<PersistenceService, "getSaveById">; saveId: string }): void {
+export function bereiteClaudeImHintergrundVor(input: { persistence: Pick<PersistenceService, "getSaveById"> & Partial<Pick<PersistenceService, "listSaves">>; saveId: string }): void {
   void bereiteClaudeVor(input).catch((fehler) => console.warn("[claude-draft] Vorrechnen fehlgeschlagen:", fehler instanceof Error ? fehler.message : fehler));
 }
 

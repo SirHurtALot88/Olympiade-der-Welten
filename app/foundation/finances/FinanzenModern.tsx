@@ -14,6 +14,14 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { BcHero, BcReiter, BcIcon } from "@/components/foundation/broadcast";
 import { Delta } from "@/components/foundation/broadcast/Delta";
 import { apronKonjunkturKurzhinweis } from "@/lib/finance/apron-konjunktur-hinweis";
+import { apronKostetBringtText } from "@/lib/finance/apron-kostet-bringt";
+import {
+  APRON_CAP_SHARE_OF_RANK_PAYOUT,
+  APRON_LINE_1_MEDIAN_FACTOR,
+  APRON_LINE_2_MEDIAN_FACTOR,
+  APRON_RATE_ZONE_1,
+  APRON_RATE_ZONE_2,
+} from "@/lib/season/apron-service";
 import { ledgerText } from "@/lib/finance/kontoauszug-texte";
 import { buildOperatingGuvHoverText } from "@/lib/finance/guv-breakdown";
 import { buildFinanzSeiteModell, startAufteilung, type FinanzSeiteModell, type VerlaufPunkt } from "@/lib/finance/finanzseite-modell";
@@ -215,30 +223,32 @@ function startTip(zeilen: KontoauszugZeile[]): string {
 
 function BewegungsBalken({ verlauf, gew, onWahl }: { verlauf: VerlaufPunkt[]; gew: number; onWahl: (i: number) => void }) {
   const n = verlauf.length;
-  const maxBetrag = Math.max(1, ...verlauf.map((p) => Math.abs(p.bewegung)));
+  const hoehe = (p: VerlaufPunkt) => p.balken ?? p.bewegung;
+  const maxBetrag = Math.max(1, ...verlauf.map((p) => Math.abs(hoehe(p))));
   return (
     <>
       <div className="fin-bal" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }} data-testid="fin-bewegung">
         {verlauf.map((p, i) => {
-          const h = (Math.abs(p.bewegung) / maxBetrag) * 100;
+          const w = hoehe(p);
+          const h = (Math.abs(w) / maxBetrag) * 100;
           return (
             <button
               key={p.id}
               type="button"
               className={`${p.gebucht ? "" : "is-prog "}${gew === i ? "is-gew" : ""}`}
               onClick={() => onWahl(i)}
-              data-bc-tip={`${p.art === "ende" ? (p.gebucht ? "Saisonabrechnung" : "Rest bis Saisonende") : p.art === "start" ? "Start" : `Spieltag ${p.label}`}: ${Cv(p.bewegung)}${p.gebucht ? "" : " (Prognose)"}${p.art === "start" ? startTip(p.zeilen) : ""}`}
-              aria-label={`${p.label}: ${Cv(p.bewegung)}`}
+              data-bc-tip={`${p.art === "ende" ? (p.gebucht ? "Saisonabrechnung" : "Saisonabschluss (Prognose), ohne die Spieltage davor") : p.art === "start" ? "Start" : `Spieltag ${p.label}`}: ${Cv(w)}${p.gebucht ? "" : " (Prognose)"}${p.art === "start" ? startTip(p.zeilen) : ""}`}
+              aria-label={`${p.label}: ${Cv(w)}`}
             >
-              {Math.abs(p.bewegung) > 0.004 ? <i className={p.bewegung < 0 ? "is-minus" : ""} style={{ height: `${Math.max(4, h)}%` }} /> : null}
+              {Math.abs(w) > 0.004 ? <i className={w < 0 ? "is-minus" : ""} style={{ height: `${Math.max(4, h)}%` }} /> : null}
             </button>
           );
         })}
       </div>
       <div className="fin-bn bc-t" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
         {verlauf.map((p) => (
-          <span key={p.id} className={vz(p.bewegung)}>
-            {Math.abs(p.bewegung) < 0.005 ? "" : zahl(p.bewegung, 1)}
+          <span key={p.id} className={vz(hoehe(p))}>
+            {Math.abs(hoehe(p)) < 0.005 ? "" : zahl(hoehe(p), 1)}
           </span>
         ))}
       </div>
@@ -255,19 +265,31 @@ function Uebersicht({ m, gew, setGew }: { m: FinanzSeiteModell; gew: number; set
           <small>Kasse jetzt</small>
           <strong className={`bc-t ${m.kasse < 0 ? "bc-delta bc-minus" : ""}`}>{C(m.kasse, 1)}</strong>
         </div>
-        <div>
+        <div data-bc-tip={`Alle Zuflüsse dieser Saison laut Kontoauszug: ${Cv(m.einnahmenBisher)}. Die einzelnen Buchungen stehen im Kontoauszug.`}>
           <small>Einnahmen bisher</small>
           <strong className="bc-t"><Delta wert={m.einnahmenBisher} nk={2} suffix="C" schwelle={0.005} /></strong>
         </div>
-        <div>
+        <div data-bc-tip={`Alle Abflüsse dieser Saison laut Kontoauszug: ${Cv(m.ausgabenBisher)}. Die einzelnen Buchungen stehen im Kontoauszug.`}>
           <small>Ausgaben bisher</small>
           <strong className="bc-t"><Delta wert={m.ausgabenBisher} nk={2} suffix="C" schwelle={0.005} /></strong>
         </div>
-        <div>
+        <div
+          data-bc-tip={
+            m.finanzen
+              ? buildOperatingGuvHoverText({ totalIncome: m.finanzen.totalIncome, totalExpenses: m.finanzen.totalExpenses, transferNet: m.finanzen.transfer?.net ?? null })
+              : "Die GuV der ganzen Saison, hochgerechnet. Die Posten stehen im Reiter GuV."
+          }
+        >
           <small>GuV Saison (Prognose)</small>
           <strong className="bc-t">{m.guvPrognose == null ? "–" : <Delta wert={m.guvPrognose} nk={2} suffix="C" schwelle={0.005} />}</strong>
         </div>
-        <div>
+        <div
+          data-bc-tip={
+            m.saisonendeGebucht
+              ? "Die Saison ist abgerechnet, das ist die Kasse nach dem Saisonende."
+              : `Kasse jetzt ${Cv(m.kasse)} plus erwartete Buchungen bis Saisonende ${Cv(m.prognoseEnde - m.kasse)}: ${(m.verlauf[m.verlauf.length - 1]?.prognosePosten ?? []).map((p) => `${p.label} ${Cv(p.betrag, 1)}`).join(" · ") || "keine Posten"}.`
+          }
+        >
           <small>Prognose Saisonende</small>
           <strong className="bc-t">{C(m.prognoseEnde, 1)}</strong>
         </div>
@@ -1053,6 +1075,8 @@ function ApronAnsicht({ m, eigene, onOpenTeam }: { m: FinanzSeiteModell; eigene:
       team: { wert: (r) => r.teamName, standard: "auf" },
       basis: { wert: (r) => r.salaryBasis, standard: "auf" },
       abstand: { wert: (r) => r.distanceLine1, standard: "auf" },
+      zahlt: { wert: (r) => r.abgabe },
+      erhaelt: { wert: (r) => r.ausgleich },
       netto: { wert: (r) => r.nettoDelta },
     },
     null,
@@ -1065,34 +1089,52 @@ function ApronAnsicht({ m, eigene, onOpenTeam }: { m: FinanzSeiteModell; eigene:
     );
   }
   const zoneText = a.zone === "unter_linie_1" ? "unter beiden Linien" : a.zone === "zwischen_den_linien" ? "zwischen den Linien" : "über Linie 2";
-  const cols = "minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)";
+  const cols = "minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)";
   return (
     <div className="fin-tl" data-testid="fin-apron">
       <div className="fin-rech is-gross" style={{ "--n": 5 } as CSSProperties}>
-        <div>
+        <div data-bc-tip="Der Median ist das mittlere Gehalt der Liga. Beide Linien hängen an ihm: wandert der Median, wandern die Linien mit.">
           <small>Median-Gehalt der Liga</small>
           <strong className="bc-t">{C(a.medianSalary)}</strong>
         </div>
-        <div>
-          <small>Linie 1 (Median × 1,1)</small>
+        <div data-bc-tip={`1. Apron-Linie. Wer mit der Gehaltsbasis darüber liegt, zahlt ${Math.round(APRON_RATE_ZONE_1 * 100)} % des Überschusses (bis zur 2. Linie). Wer darunter liegt, bekommt einen gleichen Teil des Topfes.`}>
+          <small>1. Apron · Median × {zahl(APRON_LINE_1_MEDIAN_FACTOR, 2)}</small>
           <strong className="bc-t">{C(a.line1)}</strong>
         </div>
-        <div>
-          <small>Linie 2 (Median × 1,25)</small>
+        <div data-bc-tip={`2. Apron-Linie. Der Teil der Gehaltsbasis über dieser Linie kostet ${Math.round(APRON_RATE_ZONE_2 * 100)} % statt ${Math.round(APRON_RATE_ZONE_1 * 100)} %.`}>
+          <small>2. Apron · Median × {zahl(APRON_LINE_2_MEDIAN_FACTOR, 2)}</small>
           <strong className="bc-t">{C(a.line2)}</strong>
         </div>
-        <div className="is-su">
+        <div className="is-su" data-bc-tip="Die Gehaltsbasis ist die verhandelte Jahressumme deines Kaders, über die Laufzeit geglättet. Nur sie läuft gegen die Linien, nicht die Gehaltsspalte der Tabellen.">
           <small>Deine Gehaltsbasis</small>
           <strong className="bc-t">{C(a.salaryBasis)}</strong>
         </div>
-        <div>
+        <div data-bc-tip="Erwartetes Ergebnis am Saisonende: Ausgleich minus Abgabe, bei deinem heutigen Rang. Gebucht wird am Saisonende.">
           <small>{a.gebucht ? "Apron gebucht" : "Apron erwartet"}</small>
           <strong className="bc-t"><Delta wert={a.nettoDelta} suffix="C" schwelle={0.005} /></strong>
         </div>
       </div>
-      <div className="fin-hinweis" style={{ marginTop: 10 }}>
+      <div className="fin-hinweis" style={{ marginTop: 10 }} data-testid="fin-apron-kostet-bringt">
         <b>Du liegst {zoneText}.</b>
         <span>
+          {apronKostetBringtText({
+            zone: a.zone,
+            abgabe: a.abgabe,
+            ausgleich: a.ausgleich,
+            gedeckelt: a.gedeckelt,
+            gebucht: a.gebucht,
+            distanceLine1: a.distanceLine1,
+            distanceLine2: a.distanceLine2,
+            line1: a.line1,
+            line2: a.line2,
+            topf: a.topf,
+            zahlerCount: a.zahlerCount,
+            empfaengerCount: a.empfaengerCount,
+            konjunkturhebel: a.konjunkturhebel,
+            capAnteil: APRON_CAP_SHARE_OF_RANK_PAYOUT,
+            satzZone1: APRON_RATE_ZONE_1,
+            satzZone2: APRON_RATE_ZONE_2,
+          })}{" "}
           {apronKonjunkturKurzhinweis({ konjunkturhebel: a.konjunkturhebel, salaryFactor: a.salaryFactor })}
           {a.frozenLines ? "" : " Die Linien sind noch nicht eingefroren: sie wandern, solange das Kauffenster offen ist."}
         </span>
@@ -1101,6 +1143,8 @@ function ApronAnsicht({ m, eigene, onOpenTeam }: { m: FinanzSeiteModell; eigene:
         <FinKopf text="Team" kopf={apronKopf("team")} />
         <FinKopf text="Gehaltsbasis" kopf={apronKopf("basis")} re titel="Weniger Gehalt ist besser: der erste Klick sortiert aufsteigend" />
         <FinKopf text="Abstand Linie 1" kopf={apronKopf("abstand")} re titel="Kleiner Abstand ist besser: der erste Klick sortiert aufsteigend" />
+        <FinKopf text="Zahlt" kopf={apronKopf("zahlt")} re titel="Abgabe an den Topf, höchste zuerst" />
+        <FinKopf text="Erhält" kopf={apronKopf("erhaelt")} re titel="Anteil am Topf (nur Teams unter Linie 1), höchster zuerst" />
         <FinKopf text="Netto" kopf={apronKopf("netto")} re />
       </div>
       {ligaZeilen.map((r) => {
@@ -1114,6 +1158,8 @@ function ApronAnsicht({ m, eigene, onOpenTeam }: { m: FinanzSeiteModell; eigene:
             </span>
             <span className="fin-bt bc-t">{zahl(r.salaryBasis, 1)}</span>
             <span className={`fin-bt bc-t bc-delta ${r.distanceLine1 > 0 ? "bc-minus" : "bc-plus"}`}>{zahl(r.distanceLine1, 1)}</span>
+            <span className="fin-bt bc-t">{r.abgabe > 0 ? zahl(r.abgabe, 1) : "—"}</span>
+            <span className="fin-bt bc-t">{r.ausgleich > 0 ? zahl(r.ausgleich, 1) : "—"}</span>
             <span className="fin-bt bc-t"><Delta wert={r.nettoDelta} nk={1} suffix="C" schwelle={0.005} /></span>
           </>
         );
