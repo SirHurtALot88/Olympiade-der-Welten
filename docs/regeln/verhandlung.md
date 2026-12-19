@@ -23,12 +23,13 @@ Nur Gerüst, **keine Spielwirkung**; nichts im Spiel ändert sich.
 
 - **P1a Ablöse-Modell als Anzeige** (19.12.): `docs/regeln/abloese-modell.md`, Unterstempel `abloeseModell`, Rückweg `OLY_ABLOESE_MODELL=alt`. **P1b** (19.12.): gleiche Anzeige, Formel auf N12 umgestellt (Vertrag erst unter 1 Saison, Bracket halb, Abgabedruck nur Überzählige), kein neuer Stempel.
 - **TL1 Transferliste und Spalte Schnäppchen** (19.12.): `docs/regeln/transferliste.md`, Unterstempel `transferlisteRegel`, Rückweg `OLY_TRANSFERLISTE=alt`.
+- **H1 Handgeld und Wunschlaufzeit je Stärke** (19.12.): `docs/regeln/handgeld.md`, Unterstempel `handgeldRegel`, Standard neu seit 19.12., Rückweg `OLY_HANDGELD=alt`.
 - **KB1a Käufer-Bewertung der KI-Teams** (19.12.): `docs/regeln/kaeufer-gebot.md`, Unterstempel `kaeuferGebot` (Standard neu seit 19.12.), Rückweg `OLY_KAEUFER_GEBOT=alt`.
 - **V4 Forderungs-Aufschläge und L2 Leistung bei Verlängerung** (19.12.): `docs/regeln/forderung-aufschlag.md`, Unterstempel `forderungAufschlag` (`OLY_FORDERUNG_AUFSCHLAG`) und `verlaengerungLeistung` (`OLY_VERLAENGERUNG_LEISTUNG`), Standard neu seit 19.12.
 
 ## Standard seit 19.12. (Chris: „Wirtschaft an“, zum Testen)
 
-Auf `neu` stehen jetzt (Code-Vorgabe **und** compose-Standard, Rückweg je Schalter `=alt`): Oberschalter `OLY_VERHANDLUNG`, `OLY_KAEUFER_GEBOT`, `OLY_GEHALTSKURVE`, `OLY_FORDERUNG_AUFSCHLAG`, `OLY_VERLAENGERUNG_LEISTUNG`. Schon vorher `neu`: `OLY_ABLOESE_MODELL`, `OLY_TRANSFERLISTE`, `OLY_TRANSFER_MITTE`. Notbremse für alles: `OLY_VERHANDLUNG=alt-sofort`.
+Auf `neu` stehen jetzt (Code-Vorgabe **und** compose-Standard, Rückweg je Schalter `=alt`): Oberschalter `OLY_VERHANDLUNG`, `OLY_KAEUFER_GEBOT`, `OLY_GEHALTSKURVE`, `OLY_FORDERUNG_AUFSCHLAG`, `OLY_VERLAENGERUNG_LEISTUNG`, `OLY_HANDGELD`. Schon vorher `neu`: `OLY_ABLOESE_MODELL`, `OLY_TRANSFERLISTE`, `OLY_TRANSFER_MITTE`. Notbremse für alles: `OLY_VERHANDLUNG=alt-sofort`.
 - **Wann greift es:** neues Spiel ab Saison 1; laufender Spielstand ab dem nächsten gewerteten Spieltag (gebuchte Spieltage behalten `alt`); Gehaltskurve und Forderungs-Aufschläge nur für NEUE Verträge und Verlängerungen.
 - **Noch nicht an (nicht auf main):** `transferWechsel` (#2562), `transferImmer` (#2600), `kiVormerken` (#2604), `kaeuferVerfuegbarkeit` (#2573), `gehaltsModell` (#2598, Draft), Spielervermittler (#2601), Markt-Monitor (#2608), Ruf (#2566). Sie bekommen den Standard `neu`, wenn sie gemergt sind.
 - Eine nicht leere Zeile in `deploy/hetzner/.env` auf dem Server überstimmt den compose-Standard.
