@@ -26,3 +26,4 @@ Nur Gerüst, **keine Spielwirkung**; nichts im Spiel ändert sich.
 - **H1 Handgeld und Wunschlaufzeit je Stärke** (19.12.): `docs/regeln/handgeld.md`, Unterstempel `handgeldRegel`, Rückweg `OLY_HANDGELD=alt`.
 - **KB1a Käufer-Bewertung der KI-Teams** (19.12.): `docs/regeln/kaeufer-gebot.md`, Unterstempel `kaeuferGebot` (Standard alt), Rückweg `OLY_KAEUFER_GEBOT=alt`.
 - **V4 Forderungs-Aufschläge und L2 Leistung bei Verlängerung** (19.12.): `docs/regeln/forderung-aufschlag.md`, Unterstempel `forderungAufschlag` (`OLY_FORDERUNG_AUFSCHLAG`) und `verlaengerungLeistung` (`OLY_VERLAENGERUNG_LEISTUNG`), Standard alt.
+- **T1 Schatten-Welt** (19.12.): `docs/regeln/schatten-welt.md`, Stempel `schattenWelt` (`OLY_SCHATTEN_WELT`, Standard AN, `alt` löst die Welt am Saisonwechsel auf), eigener Schalter, nicht an `OLY_VERHANDLUNG` gebunden (keine Verhandlungswirkung, nur Daten, Wirtschaft und Entwicklung).
