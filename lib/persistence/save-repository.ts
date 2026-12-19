@@ -87,6 +87,7 @@ import { stempleRundfahrtUndAbschnitte } from "@/lib/resolve/strecken-abschnitte
 import { stempleSaisonZuwachsDeckel } from "@/lib/resolve/saison-zuwachs-deckel";
 import { stempleScoutAuftragRegel } from "@/lib/resolve/scout-auftrag-regel";
 import { stempleScoutTempo } from "@/lib/resolve/scout-tempo";
+import { stempleScoutTrupp } from "@/lib/resolve/scout-trupp";
 import { stempleKiMindestkader } from "@/lib/resolve/ki-mindestkader";
 import { stempleKiDraftKleinBudget } from "@/lib/resolve/ki-draft-klein-budget";
 import { stempleTransferMitte } from "@/lib/resolve/transfer-mitte";
@@ -94,7 +95,12 @@ import { stempleVerhandlungRegel } from "@/lib/resolve/verhandlung-regel";
 import { stempleAbloeseModell } from "@/lib/resolve/abloese-modell";
 import { stempleTransferlisteRegel } from "@/lib/resolve/transferliste-regel";
 import { stempleAufstiegPlayoff } from "@/lib/resolve/aufstieg-playoff";
+import { stempleHandgeldRegel } from "@/lib/resolve/handgeld-regel";
+import { stempleSchattenWelt } from "@/lib/resolve/schatten-welt";
 import { stempleKaeuferGebot } from "@/lib/resolve/kaeufer-gebot";
+import { stempleGehaltskurve } from "@/lib/resolve/gehaltskurve";
+import { stempleForderungAufschlag } from "@/lib/resolve/forderung-aufschlag";
+import { stempleVerlaengerungLeistung } from "@/lib/resolve/verlaengerung-leistung";
 import { stempleTransferWechsel } from "@/lib/resolve/transfer-wechsel";
 import { stempleTransferImmer } from "@/lib/resolve/transfer-immer";
 import { stempleKiDraftStory } from "@/lib/resolve/ki-draft-story";
@@ -247,6 +253,8 @@ type GameMetadata = {
   // AUSRUESTUNG (22.11., lib/ausruestung/*): Besitz je Team (Lager, Teile, Ruhm, Truhen). Wie `merkliste` auf der obersten Ebene des
   // Spielstands; ohne diese drei Stellen (Typ, Schreib- und Lesezweig) ueberlebt keine Truhe einen Kalt-Load.
   ausruestung?: GameState["ausruestung"];
+  // SCHATTEN-WELT (T1, 19.12., lib/schatten/*): Klubs, Kader und Verlauf des Auslands; oberste Ebene wie `ausruestung`.
+  schattenWelt?: GameState["schattenWelt"];
 };
 
 type PlayerSavePayload =
@@ -1486,6 +1494,8 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
     ...(gameMetadata?.merkliste ? { merkliste: gameMetadata.merkliste } : {}),
     // Ausruestung (Besitz je Team) wiederherstellen — siehe `GameMetadata`.
     ...(gameMetadata?.ausruestung ? { ausruestung: gameMetadata.ausruestung } : {}),
+    // Schatten-Welt (Ausland) wiederherstellen — siehe `GameMetadata`.
+    ...(gameMetadata?.schattenWelt ? { schattenWelt: gameMetadata.schattenWelt } : {}),
     season,
     seasonState,
     matchdayState,
@@ -1566,7 +1576,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   // SPONSOR-NAMEN (22.11.): gespeicherte Angebots-/Vertrags-/Ereignis-Namen auf die Parodienamen setzen (nur Anzeige, id bleibt).
   mark("legacy normalization done");
   // ROLLEN-ETIKETT (Chris 25.11., lib/contracts/rollen-etikett-entfernen.ts): alter Kadereintrag-Wert wird beim Laden entfernt.
-  const baselineResult = ensurePlayerBaselines(stempleTransferImmer(stempleTransferWechsel(stempleKaeuferGebot(stempleFeierNachLaden(entferneRollenEtikettNachLaden(stempleTrainingsWunsch(aktualisiereKapitaensDatensaetze(korrigiereTraitTippfehler(stempleScoutAuftragRegel(stempleKiDraftKleinBudget(stempleKiDraftStory(stempleKiMindestkader(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleSaisonZuwachsDeckel(stempleScoutTempo(stempleArenaStart(stempleAufstiegPlayoff(gameStateWithoutBaseline)))))))))))))))))))), {
+  const baselineResult = ensurePlayerBaselines(stempleTransferImmer(stempleTransferWechsel(stempleForderungAufschlag(stempleVerlaengerungLeistung(stempleGehaltskurve(stempleKaeuferGebot(stempleFeierNachLaden(entferneRollenEtikettNachLaden(stempleTrainingsWunsch(aktualisiereKapitaensDatensaetze(korrigiereTraitTippfehler(stempleScoutAuftragRegel(stempleKiDraftKleinBudget(stempleKiDraftStory(stempleKiMindestkader(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleSaisonZuwachsDeckel(stempleScoutTrupp(stempleScoutTempo(stempleArenaStart(stempleSchattenWelt(stempleHandgeldRegel(stempleAufstiegPlayoff(gameStateWithoutBaseline)))))))))))))))))))))))))), {
     sourcePlayers: loadBaselineSourcePlayers(),
     createdAt: row.created_at,
   });
@@ -1969,6 +1979,8 @@ function createPersistedSaveRecord(input: {
       merkliste: guardedGameState.merkliste,
       // Ausruestung (Besitz je Team) dauerhaft schreiben — siehe `GameMetadata`.
       ausruestung: guardedGameState.ausruestung,
+      // Schatten-Welt (Ausland) dauerhaft schreiben — siehe `GameMetadata`.
+      schattenWelt: guardedGameState.schattenWelt,
     } satisfies GameMetadata);
     replaceSingleton("mapping_reports", input.saveId, guardedGameState.mappingReport);
     replacePlayerBaselinesForSave(input.saveId, guardedGameState.playerBaselines, updatedAt);

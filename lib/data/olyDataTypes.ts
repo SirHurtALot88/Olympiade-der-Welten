@@ -2134,6 +2134,20 @@ export type ScoutAuftragFilter = {
   gehaltBis?: number | null;
   /** Standard false = nur freie Spieler; true = auch Spieler anderer Teams. */
   auchAndereTeams?: boolean;
+  /** Kombinierter Suchbereich (19.12.): mehrere Kriterien zugleich. Fehlt = es gilt `bereich`. */
+  suche?: ScoutAuftragSuche;
+};
+
+/**
+ * KOMBINIERTER SUCHBEREICH (Chris, 19.12.: „mehrere Filter setzen können, nicht nur Achse ODER Klasse ODER Rasse“). Zwischen den Arten gilt UND,
+ * innerhalb von Klassen, Rassen und Disziplinen ODER (eine der gewählten), bei Achsen müssen alle gewählten erreicht sein. Leer = „Alle“.
+ * Achsen, Klassen und Rassen sieht jeder (öffentlich); die Disziplinen liegen im Nebel und werden beim Sichten geprüft.
+ */
+export type ScoutAuftragSuche = {
+  achsen?: Array<{ achse: ScoutAuftragAchse; ab: number }>;
+  klassen?: string[];
+  rassen?: string[];
+  disziplinen?: { ids: string[]; stufe: ScoutStaerkeStufe };
 };
 
 export type ScoutFund = {
@@ -2151,6 +2165,11 @@ export type ScoutAuftrag = {
   staerken: ScoutAuftragStaerke[];
   filter: ScoutAuftragFilter;
   pausiert?: boolean;
+  /**
+   * SCOUT_TRUPP (19.12.): so viele Scouts des Trupps sind diesem Auftrag zugeteilt (0 bis Trupp-Größe). Fehlt der Wert, gilt die Standardzuteilung
+   * (so viele Scouts, wie das alte Tempo der Office-Stufe an Sichtungen brachte); ein Auftrag ohne Scout sichtet nichts. Ohne Stempel ohne Wirkung.
+   */
+  scouts?: number;
   /** Saison, in der `gesichtet`, `funde` und `knappDaneben` gelten (Wissen gilt je Saison; der Auftrag selbst übersteht den Wechsel). */
   saisonId: string;
   gestartetAm: string;
@@ -2174,7 +2193,7 @@ export type ScoutAuftragGebuehr = {
   schluessel: string;
   /** Betrag in C, positiv = abgebucht. */
   betrag: number;
-  /** Wie viele bezahlte Aufträge diesen Spieltag liefen. */
+  /** Wie viele bezahlte Aufträge diesen Spieltag liefen (mit Stempel `scoutTrupp`: wie viele Scouts über der gratis Grenze arbeiteten). */
   auftraege: number;
   zeit: string;
 };
@@ -3071,6 +3090,12 @@ export type RosterEntry = {
    * (`withNegotiatedSalaryBenchmark`) fuellen es aus dem Schedule-Durchschnitt nach.
    */
   negotiatedAnnualSalary?: number | null;
+  /**
+   * HANDGELD (H1, 19.12., `lib/contracts/handgeld.ts`, Stempel `handgeldRegel`): bei Unterschrift einmalig aus der Kasse gezahlt.
+   * `proJahr` (Betrag ÷ Laufzeit bei Unterschrift) zaehlt zur Apron-Basis, solange der Vertrag laeuft (Frage 20). Fehlt ohne Regel;
+   * eine neue Unterschrift (Verlaengerung) ersetzt den Vertrag und damit den Eintrag.
+   */
+  handgeld?: { betrag: number; proJahr: number; laufzeit: number } | null;
   upkeep: number;
   purchasePrice?: number | null;
   currentValue?: number | null;
@@ -3360,6 +3385,8 @@ export type TransferHistoryEntry = {
   /** Tatsächlicher Cash-Zufluss/-Abfluss (fee − buyoutCost). Bei "buy"/"contract_exit" i.d.R. gleich fee. */
   netCashImpact?: number | null;
   salary: number;
+  /** HANDGELD (H1): bei diesem Kauf zusaetzlich zur Ablöse aus der Kasse gezahlt (nie Teil der Ablöse). */
+  handgeld?: number | null;
   marketValue: number;
   remainingContractLength: number;
   happenedAt: string;
@@ -4854,12 +4881,26 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SCHATTEN_WELT (19.12., lib/resolve/schatten-welt.ts): Wechselliste der laufenden Saison. */
+  schattenWelt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SCOUT_TRUPP (19.12., lib/resolve/scout-trupp.ts): Wechselliste der laufenden Saison. */
+  scoutTrupp?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** HANDGELD_REGEL (19.12., lib/resolve/handgeld-regel.ts): Wechselliste der laufenden Saison. */
+  handgeldRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** Letzter Fehler im Scouting-Lauf des Spieltagsabschlusses (19.12.): `null`/fehlt = der letzte Lauf war in Ordnung. Nur Anzeige, keine Wertung. */
+  scoutLetzterFehler?: { matchdayId: string; meldung: string; zeit: string } | null;
   /** TRANSFER_IMMER (19.12., lib/resolve/transfer-immer.ts): Wechselliste der laufenden Saison. */
   transferImmer?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUFSTIEG_PLAYOFF (19.12., lib/resolve/aufstieg-playoff.ts): Wechselliste der laufenden Saison. */
   aufstiegPlayoff?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TRANSFERLISTE_REGEL (19.12., lib/resolve/transferliste-regel.ts): Wechselliste der laufenden Saison. */
   transferlisteRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VERLAENGERUNG_LEISTUNG (19.12., lib/resolve/verlaengerung-leistung.ts): Wechselliste der laufenden Saison. */
+  verlaengerungLeistung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** FORDERUNG_AUFSCHLAG (19.12., lib/resolve/forderung-aufschlag.ts): Wechselliste der laufenden Saison. */
+  forderungAufschlag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** GEHALTSKURVE (19.12., lib/resolve/gehaltskurve.ts): Wechselliste der laufenden Saison. */
+  gehaltskurve?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERHANDLUNG_REGEL (18.12., lib/resolve/verhandlung-regel.ts): Wechselliste der laufenden Saison. */
   /** ABLOESE_MODELL (19.12., lib/resolve/abloese-modell.ts): Wechselliste der laufenden Saison. */
   abloeseModell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
@@ -4871,7 +4912,7 @@ export type SeasonState = {
   /** TRANSFER_WECHSEL (19.12., lib/resolve/transfer-wechsel.ts): Wechselliste der laufenden Saison. */
   transferWechsel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCOUT_TEMPO (18.12., lib/resolve/scout-tempo.ts): Wechselliste der laufenden Saison. */
-  scoutTempo?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  scoutTempo?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" | "schnell" }> } | null;
   /** ARENA_START (18.12., lib/resolve/arena-start.ts): Wechselliste der laufenden Saison. */
   arenaStart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TRANSFER_MITTE (18.12., lib/resolve/transfer-mitte.ts): Wechselliste der laufenden Saison. */
@@ -5623,6 +5664,11 @@ export type GameState = {
    * `MerklisteEintrag` und lib/merkliste/merkliste-service.ts.
    */
   merkliste?: MerklisteEintrag[];
+  /**
+   * SCHATTEN-WELT (T1, 19.12., lib/schatten/*, Stempel `seasonState.schattenWelt`): vier Auslands-Kontinente mit 160 Klubs, nur Zahlen. BEWUSST
+   * AUF DER OBERSTEN EBENE (ueberlebt den Saisonwechsel). Fehlt ohne Regel oder vor dem ersten Saisonwechsel mit Regel.
+   */
+  schattenWelt?: import("@/lib/schatten/schatten-typen").SchattenWeltDaten;
   season: Season;
   seasonState: SeasonState;
   matchdayState: MatchdayState;

@@ -4,8 +4,10 @@ import { describe, expect, it } from "vitest";
 import ScoutAuftraegeSeite from "@/app/foundation/scouting-auftraege/ScoutAuftraegeSeite";
 
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
-import { aendereScoutAuftrag, fuehreScoutAuftraegeAus, legeScoutAuftragAn, scoutAuftragStand } from "@/lib/scouting/scout-auftraege";
+import { aendereScoutAuftrag, fuehreScoutAuftraegeAus, legeScoutAuftragAn, scoutAuftragStand, scoutSuchfeldGroesse } from "@/lib/scouting/scout-auftraege";
 import {
+  auftragKriterien,
+  auftragTitel,
   auftragZuEntwurf,
   baueScoutAuftraegeAnsicht,
   entwurfZahl,
@@ -127,7 +129,24 @@ describe("Scouting-Aufträge: Ansicht", () => {
         expect(wahr).toBeLessThanOrEqual(bis!);
       }
       expect(z.marktwert).toBe(gs.players.find((p) => p.id === z.playerId)!.marketValue);
-      expect(z.achsen.pow).toBeGreaterThan(0);
+      // Achsen (Chris, 18.12.): nur als Bereich, bis der Scout den Spieler voll kennt; der wahre Wert liegt drin, die Mitte verrät ihn nicht
+      const wahrPow = gs.players.find((p) => p.id === z.playerId)!.coreStats!.pow;
+      expect(z.achsen.pow.von).toBeLessThanOrEqual(wahrPow);
+      expect(z.achsen.pow.bis).toBeGreaterThanOrEqual(wahrPow);
+      expect(z.achsen.pow.exakt).toBe(z.achsen.pow.von === z.achsen.pow.bis);
+      if (!z.achsen.pow.exakt) expect(z.achsen.pow.text).toBe(`${z.achsen.pow.von}–${z.achsen.pow.bis}`);
+    }
+  });
+
+  it("Stärke heute und Potenzial widersprechen sich nie: das Potenzial beginnt nicht unter der Stärke heute", () => {
+    const { gs } = mitFunden();
+    // wahres Potenzial absichtlich unter der Stärke heute (der Fehler, den Chris gesehen hat)
+    gs.playerPotential = gs.players.map((p) => ({ playerId: p.id, hiddenPotentialScore: 20 })) as unknown as GameState["playerPotential"];
+    const karte = baueScoutAuftraegeAnsicht(gs, TEAM).karten[0]!;
+    for (const z of [...karte.funde, ...karte.knapp]) {
+      const pot = z.potenzial!;
+      expect(pot.von).toBeGreaterThanOrEqual(pot.heuteBis);
+      expect(pot.bis).toBeGreaterThanOrEqual(pot.von);
     }
   });
 
@@ -217,7 +236,7 @@ describe("Scouting-Aufträge: Formular-Entwurf", () => {
 
   it("macht aus dem Entwurf eine gültige Eingabe und zurück", () => {
     const gs = mitDisziplinen(spielstand());
-    const entwurf = { ...leererScoutEntwurf(gs), bereichArt: "disziplin" as const, disziplinId: DISZ, stufe: "spitze" as const, marktwertBis: "30,5", auchAndereTeams: true, staerken: [{ art: "attribut" as const, attribut: "speed" as const, stufe: "stark" as const }] };
+    const entwurf = { ...leererScoutEntwurf(gs), disziplinen: [DISZ], stufe: "spitze" as const, marktwertBis: "30,5", auchAndereTeams: true, staerken: [{ art: "attribut" as const, attribut: "speed" as const, stufe: "stark" as const }] };
     const eingabe = entwurfZuEingabe(entwurf);
     expect(eingabe).toEqual({ bereich: { art: "disziplin", disziplinId: DISZ, stufe: "spitze" }, staerken: eingabe.staerken, filter: { marktwertBis: 30.5, auchAndereTeams: true } });
     const r = legeScoutAuftragAn(gs, TEAM, eingabe);
@@ -228,6 +247,77 @@ describe("Scouting-Aufträge: Formular-Entwurf", () => {
     }
   });
 });
+
+describe("Scouting-Aufträge: kombinierbarer Suchbereich (19.12.)", () => {
+  const frei = (gs: GameState) => gs.players.filter((p) => !["p-1", "p-2"].includes(p.id));
+
+  it("„Alle“ ist der Standard: nichts gewählt heißt offener Bereich ohne Auswahl, das Suchfeld ist jeder freie Spieler", () => {
+    const gs = mitDisziplinen(spielstand());
+    const eingabe = entwurfZuEingabe(leererScoutEntwurf(gs));
+    expect(eingabe.bereich).toEqual({ art: "offen" });
+    expect(eingabe.filter.suche).toBeUndefined();
+    expect(scoutSuchfeldGroesse(gs, TEAM, eingabe)).toBe(frei(gs).length);
+  });
+
+  it("Achse UND Klasse zugleich: das Suchfeld zählt nur, wer beides erfüllt", () => {
+    const gs = mitDisziplinen(spielstand());
+    const entwurf = { ...leererScoutEntwurf(gs), achsen: [{ achse: "pow" as const, ab: 60 }], klassen: ["Krieger"] };
+    const eingabe = entwurfZuEingabe(entwurf);
+    expect(eingabe.bereich).toEqual({ art: "offen" });
+    expect(eingabe.filter.suche).toEqual({ achsen: [{ achse: "pow", ab: 60 }], klassen: ["Krieger"] });
+    const erwartet = frei(gs).filter((p) => p.className === "Krieger" && (p.coreStats?.pow ?? 0) >= 60).length;
+    expect(erwartet).toBeGreaterThan(0);
+    expect(scoutSuchfeldGroesse(gs, TEAM, eingabe)).toBe(erwartet);
+    expect(erwartet).toBeLessThan(frei(gs).filter((p) => p.className === "Krieger").length);
+  });
+
+  it("innerhalb einer Zeile gilt ODER: zwei Klassen zählen beide", () => {
+    const gs = mitDisziplinen(spielstand());
+    const eingabe = entwurfZuEingabe({ ...leererScoutEntwurf(gs), klassen: ["Krieger", "Magier"] });
+    expect(scoutSuchfeldGroesse(gs, TEAM, eingabe)).toBe(frei(gs).length);
+    expect(scoutSuchfeldGroesse(gs, TEAM, entwurfZuEingabe({ ...leererScoutEntwurf(gs), klassen: ["Krieger"], rassen: ["Elf"] }))).toBe(0);
+  });
+
+  it("ein einziges Kriterium bleibt der klassische Suchbereich (Titel, Gerüchte und alte Aufträge ändern sich nicht)", () => {
+    const gs = mitDisziplinen(spielstand());
+    expect(entwurfZuEingabe({ ...leererScoutEntwurf(gs), klassen: ["Krieger"] }).bereich).toEqual({ art: "klasse", className: "Krieger" });
+    expect(entwurfZuEingabe({ ...leererScoutEntwurf(gs), achsen: [{ achse: "spe", ab: 55 }] }).bereich).toEqual({ art: "achse", achse: "spe", ab: 55 });
+  });
+
+  it("mehrere Disziplinen sind „eine davon“: der Scout findet, wer in einer der gewählten stark ist", () => {
+    const gs = legeUndLaufe(mitDisziplinen(spielstand({ buero: 3, nebelAus: true })), { ...leererScoutEntwurf(spielstand()), disziplinen: [DISZ, "disc-b"], stufe: "stark" }, 8);
+    const auftrag = scoutAuftragStand(gs, TEAM).auftraege[0]!;
+    expect(auftrag.funde.length).toBeGreaterThan(0);
+    for (const fund of auftrag.funde) expect(gs.players.find((p) => p.id === fund.playerId)?.disciplineRatings?.[DISZ] ?? 0).toBeGreaterThanOrEqual(65);
+  });
+
+  it("der Auftrag zeigt alle Kriterien im Titel und speichert verlustfrei (Entwurf, Auftrag, Entwurf)", () => {
+    const gs = mitDisziplinen(spielstand());
+    const entwurf = { ...leererScoutEntwurf(gs), achsen: [{ achse: "pow" as const, ab: 60 }], klassen: ["Krieger", "Magier"], disziplinen: [DISZ], stufe: "spitze" as const };
+    const eingabe = entwurfZuEingabe(entwurf);
+    const r = legeScoutAuftragAn(gs, TEAM, eingabe);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const auftrag = scoutAuftragStand(r.gameState, TEAM).auftraege[0]!;
+    expect(auftragTitel(r.gameState, auftrag)).toBe("POW ab 60 · Krieger, Magier · TDM Spitze");
+    expect(auftragKriterien(r.gameState, auftrag).filter((k) => k.art === "bereich").map((k) => k.text)).toEqual(["POW ab 60", "Krieger, Magier", "TDM Spitze"]);
+    expect(entwurfZuEingabe(auftragZuEntwurf(gs, auftrag))).toEqual(eingabe);
+  });
+
+  it("ungültige Auswahl wird abgewiesen", () => {
+    const gs = mitDisziplinen(spielstand());
+    expect(legeScoutAuftragAn(gs, TEAM, { bereich: { art: "offen" }, filter: { suche: { klassen: [""] } } })).toEqual({ ok: false, fehler: "ungueltiger_filter" });
+    expect(legeScoutAuftragAn(gs, TEAM, { bereich: { art: "offen" }, filter: { suche: { achsen: [{ achse: "pow", ab: 200 }] } } })).toEqual({ ok: false, fehler: "ungueltiger_filter" });
+  });
+});
+
+function legeUndLaufe(gs: GameState, entwurf: ReturnType<typeof leererScoutEntwurf>, tage: number): GameState {
+  const r = legeScoutAuftragAn(gs, TEAM, entwurfZuEingabe(entwurf));
+  if (!r.ok) throw new Error(r.fehler);
+  let next = r.gameState;
+  for (let i = 1; i <= tage; i += 1) next = tag(next, i);
+  return next;
+}
 
 describe("Scouting-Aufträge: Seite", () => {
   const rendere = (gs: GameState, team: string | null = TEAM, kannSchreiben = true) =>
@@ -257,5 +347,17 @@ describe("Scouting-Aufträge: Seite", () => {
     const html = rendere(gs, ANDERES);
     expect(html).not.toContain('data-testid="sau-fund"');
     expect(html).toContain("Noch keine Aufträge");
+  });
+});
+
+describe("Scouting-Aufträge: Fehler im Spieltagslauf sichtbar (19.12.)", () => {
+  it("zeigt den vermerkten Fehler auf der Seite und sonst nichts", () => {
+    const gs = mitDisziplinen(spielstand());
+    const rendere = (g: GameState) => renderToStaticMarkup(<ScoutAuftraegeSeite gameState={g} teamId={TEAM} teamName="Mayhem" kannSchreiben onAendern={() => undefined} onOpenMarket={() => undefined} />);
+    expect(rendere(gs)).not.toContain("sau-lauf-fehler");
+    const mitFehler = { ...gs, seasonState: { ...gs.seasonState, scoutLetzterFehler: { matchdayId: "md-2", meldung: "kaputt", zeit: "2026-12-19T00:00:00.000Z" } } } as GameState;
+    const html = rendere(mitFehler);
+    expect(html).toContain("sau-lauf-fehler");
+    expect(html).toContain("kaputt");
   });
 });

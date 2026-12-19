@@ -124,6 +124,37 @@ export function ligaFelder(gameState: Pick<GameState, "players" | "rosters" | "d
   return felder;
 }
 
+/**
+ * Vergleichsfeld „Liga“ fuer EINE Spielerzahl (Farbkonzept Abschnitt 3, Chris 19.12.): die besten `k` Werte JEDES Kaders der Liga von
+ * `teamId` (Standard 6, wie `ligaFelder`), alle Kader zusammen. `wertVon` liefert die Zahl je Spieler (OVR, Marktwert, Kernwert).
+ * Ohne Ligatrennung zaehlen alle Kader. Verletzte zaehlen mit (es geht um die Staerke der Liga, nicht um den Spieltag).
+ * Mehrspieler: die Liga haengt nur am uebergebenen Team, nie an einem festen.
+ */
+export function ligaFeldJeKader(
+  gameState: Pick<GameState, "rosters" | "seasonState">,
+  teamId: string,
+  wertVon: (playerId: string) => number | null | undefined,
+  k: number = DEPTH_PLAETZE,
+): number[] {
+  const tier = isLeagueSplitActive(gameState as GameState) ? getLeagueOf(gameState as GameState, teamId) : null;
+  const erlaubt = tier ? new Set(getLeagueTeamIds(gameState as GameState, tier)) : null;
+  const gesehen = new Set<string>();
+  const jeKader = new Map<string, number[]>();
+  for (const eintrag of gameState.rosters) {
+    if (erlaubt && !erlaubt.has(eintrag.teamId)) continue;
+    if (gesehen.has(eintrag.playerId)) continue;
+    gesehen.add(eintrag.playerId);
+    const w = wertVon(eintrag.playerId);
+    if (!endlich(w)) continue;
+    const liste = jeKader.get(eintrag.teamId) ?? [];
+    liste.push(w);
+    jeKader.set(eintrag.teamId, liste);
+  }
+  const feld: number[] = [];
+  for (const werte of jeKader.values()) feld.push(...werte.sort((x, y) => y - x).slice(0, k));
+  return feld;
+}
+
 export function achseDerDisziplin(discipline: Pick<Discipline, "category">): TeamAchse {
   return KATEGORIE_ZU_ACHSE[discipline.category];
 }
@@ -228,7 +259,10 @@ export type DepthZelle = {
   /** Rang in der eigenen Liga in dieser Disziplin (1 = bester) und Feldgroesse; Rang nur bei exaktem Wert (Nebel). */
   ligaRang: number | null;
   ligaGroesse: number;
+  /** Haelt einen Einsatzplatz: gesund und unter den ersten `plaetze` GESUNDEN der Disziplin. Verletzte nie (Chris 18.11.). */
   einsatzplatz: boolean;
+  /** Verletzt: steht trotzdem an seiner normalen Stelle der Reihe (Chris 18.12.), ist aber nicht einsetzbar; die Bank rueckt nach. */
+  verletzt: boolean;
   muede: boolean;
   belastung: number | null;
 };
@@ -352,13 +386,19 @@ export function baueDepthChart(eingabe: DepthEingabe): DepthChartModell {
       .sort((a, b) => b.sicht.sortWert - a.sicht.sortWert || a.p.name.localeCompare(b.p.name, "de"));
     const gesund = alle.filter((x) => !verletzt.has(x.p.id));
     const faehig = gesund.filter((x) => x.sicht.sortWert >= schwelle).length;
+    // Chris 18.12.: Verletzte stehen normal in der Reihe (mit Markierung), nicht mehr ausgeblendet. Einsatz und Faehigkeit
+    // zaehlen weiter nur die Gesunden; ein Verletzter belegt keinen Einsatzplatz, der naechste Gesunde rueckt nach.
     const zellen: Array<DepthZelle | null> = [];
+    let gesundeDavor = 0;
     for (let i = 0; i < DEPTH_PLAETZE; i += 1) {
-      const eintrag = gesund[i];
+      const eintrag = alle[i];
       if (!eintrag) {
         zellen.push(null);
         continue;
       }
+      const istVerletzt = verletzt.has(eintrag.p.id);
+      const einsatz = !istVerletzt && gesundeDavor < n;
+      if (!istVerletzt) gesundeDavor += 1;
       const belastung = endlich(eintrag.p.fatigue) ? eintrag.p.fatigue : null;
       zellen.push({
         playerId: eintrag.p.id,
@@ -368,11 +408,13 @@ export function baueDepthChart(eingabe: DepthEingabe): DepthChartModell {
         farbe: ligaFarbe(eintrag.sicht.sortWert, felder.get(disziplin.id)),
         ligaRang: eingabe.stufeVon(eintrag.p.id) >= 2 && (felder.get(disziplin.id)?.length ?? 0) >= 2 ? ligaRangVon(eintrag.sicht.sortWert, felder.get(disziplin.id)!) : null,
         ligaGroesse: felder.get(disziplin.id)?.length ?? 0,
-        einsatzplatz: i < n,
+        einsatzplatz: einsatz,
+        verletzt: istVerletzt,
         muede: belastung != null && belastung >= MUEDE_AB,
         belastung,
       });
-      if (i < n) merke(startIn, eintrag.p.id, disziplin.id);
+      // Zaehlung fuer „tragende Spieler“: Verletzte zaehlen mit der Stelle, die sie ohne Verletzung haetten (Position unter den ersten n).
+      if (einsatz || (istVerletzt && i < n)) merke(startIn, eintrag.p.id, disziplin.id);
       merke(top6In, eintrag.p.id, disziplin.id);
     }
     // Verletzte, die ohne Verletzung einen Einsatzplatz haetten (liegen ueber dem n-ten Gesunden oder die Reihe ist zu kurz).

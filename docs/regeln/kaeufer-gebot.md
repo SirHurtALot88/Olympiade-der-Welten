@@ -17,7 +17,7 @@ Jedes KI-Team (nicht die Menschen) bietet für Spieler **fremder Teams** seinen 
 
 - **Gerechnet im Fenster-/Spieltagsabschluss, nie beim Klick:** nach dem mittleren Spieltag (Fenster zur Saisonmitte) und nach dem letzten (Saisonwechsel-Fenster), Hook `berechneKaeuferGeboteBeimAbschluss` in `lib/season/matchday-progress-service.ts` neben der KI-Merkliste. Eine Störung hält den Abschluss nie auf.
 - **Wirkung heute: nur der Stand `seasonState.kiGebote`** (Gebote mit Betrag, Richtpreis, ZB, Wissensgrad, Mitbieter). **Gebucht wird nichts**: den Angebotsablauf (V1) und den Bieterwettstreit (V3) gibt es noch nicht, sie lesen diese Gebote später. Der heutige KI-Kauf (freie Spieler, Draft, Nachkauf) bleibt unverändert.
-- Stempel `seasonState.kaeuferGebot` (`lib/resolve/kaeufer-gebot.ts`, **Standard alt**, Rückweg `OLY_KAEUFER_GEBOT=alt`, nur Server). **Aktiv nur, wenn der Oberschalter `verhandlungNeuFuer` wahr ist UND dieser Stempel „neu“ ist** (`kaeuferGebotAktiv`). Ohne beides bleibt der Spielstand dieselbe Referenz.
+- Stempel `seasonState.kaeuferGebot` (`lib/resolve/kaeufer-gebot.ts`, **Standard neu seit 19.12.**, Rückweg `OLY_KAEUFER_GEBOT=alt`, nur Server). **Aktiv nur, wenn der Oberschalter `verhandlungNeuFuer` wahr ist UND dieser Stempel „neu“ ist** (`kaeuferGebotAktiv`). Ohne beides bleibt der Spielstand dieselbe Referenz.
 
 ## Wo es steht
 

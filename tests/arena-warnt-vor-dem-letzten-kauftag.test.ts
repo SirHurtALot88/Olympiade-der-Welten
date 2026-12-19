@@ -166,3 +166,17 @@ describe("Die Arena zeigt sie auch wirklich an", () => {
     expect(knopf.slice(0, 600)).toContain("schließt das Transferfenster");
   });
 });
+
+describe("Die Ansage steht in der Duell-Aufstellung (19.12.), nicht auf einer Zwischenseite", () => {
+  it("kaufphasenAnsage gibt Marke und Tooltip mit Kontostand, solange die Kaufphase offen ist", async () => {
+    const { kaufphasenAnsage } = await import("@/lib/foundation/discipline-stage/kaufphasen-warnung");
+    const ansage = kaufphasenAnsage(spielstand({}));
+    expect(ansage?.kurz).toMatch(/^Schließt (das Transferfenster|die Kaufphase)$/);
+    expect(ansage?.lang).toContain("24,5 C");
+  });
+
+  it("ab Spieltag 2 gibt es keine Marke", async () => {
+    const { kaufphasenAnsage } = await import("@/lib/foundation/discipline-stage/kaufphasen-warnung");
+    expect(kaufphasenAnsage(spielstand({ currentMatchday: 2 }))).toBeNull();
+  });
+});

@@ -20,6 +20,12 @@ export type StandingsTieBreakItem = {
    * Sortierung ist bit-identisch zum Stand davor.
    */
   verhaeltnis?: number | null;
+  /**
+   * ERZIELTE PUNKTE (19.12., PM-Beschluss): Summe der eigenen Seitenstaende aller gebuchten Duelle
+   * (`summiereSaisonSeitenstand().fuer`). Stufe NACH dem Verhaeltnis (Diff), VOR `totalScore`: bei gleichen
+   * Punkten und gleicher Diff entscheidet, wer mehr erzielt hat (9:5 vor 5:1). Fehlend = Stufe uebersprungen.
+   */
+  erzielt?: number | null;
 };
 
 export type StandingTieGroup = {
@@ -56,12 +62,57 @@ function compareVerhaeltnisDesc(left: StandingsTieBreakItem, right: StandingsTie
   return (right.verhaeltnis ?? 0) - (left.verhaeltnis ?? 0);
 }
 
+/** Erzielt-Stufe, gleiche Regel wie das Verhaeltnis: nur wirksam, wenn mindestens eine Seite einen Wert traegt. */
+function compareErzieltDesc(left: StandingsTieBreakItem, right: StandingsTieBreakItem) {
+  if (left.erzielt == null && right.erzielt == null) return 0;
+  return (right.erzielt ?? 0) - (left.erzielt ?? 0);
+}
+
+/**
+ * DIE EINE VERGLEICHSKETTE FUER TABELLEN (19.12.): Punkte, dann Diff, dann mehr erzielte Punkte. Erst wenn alle drei
+ * gleich sind, ist der Platz geteilt. Jede Tabelle (Spieltagswertung, Saisonstand, Live-Tabelle, HUD) sortiert
+ * mit dieser Funktion und vergibt geteilte Plaetze mit `vergebeTabellenraenge`; kein Seitenmodul baut eine eigene Kette.
+ * Negativ = `left` steht vor `right`. Fehlende Diff/Erzielt (Manager-Save) zaehlen als gleich.
+ */
+export type TabellenKennzahlen = { punkte: number | null; diff?: number | null; erzielt?: number | null };
+
+export function vergleicheTabellenKennzahlen(left: TabellenKennzahlen, right: TabellenKennzahlen): number {
+  const punkte = (right.punkte ?? Number.NEGATIVE_INFINITY) - (left.punkte ?? Number.NEGATIVE_INFINITY);
+  if (punkte !== 0 && Number.isFinite(punkte)) return punkte;
+  if (left.diff != null || right.diff != null) {
+    const diff = (right.diff ?? 0) - (left.diff ?? 0);
+    if (diff !== 0) return diff;
+  }
+  if (left.erzielt != null || right.erzielt != null) {
+    const erzielt = (right.erzielt ?? 0) - (left.erzielt ?? 0);
+    if (erzielt !== 0) return erzielt;
+  }
+  return 0;
+}
+
+/**
+ * Plaetze (1, 1, 3, ...) fuer eine nach `vergleicheTabellenKennzahlen` sortierte Liste: gleich ist nur, wer in
+ * allen drei Kennzahlen gleich ist. Sortiert selbst NICHT (die Reihenfolge bei Gleichstand bestimmt der Aufrufer,
+ * z. B. nach Name), vergibt nur die Zahl.
+ */
+export function vergebeTabellenraenge<T>(sortiert: readonly T[], kennzahlen: (eintrag: T) => TabellenKennzahlen): number[] {
+  const raenge: number[] = [];
+  sortiert.forEach((eintrag, index) => {
+    const davor = index > 0 ? sortiert[index - 1]! : null;
+    raenge.push(davor != null && vergleicheTabellenKennzahlen(kennzahlen(davor), kennzahlen(eintrag)) === 0 ? raenge[index - 1]! : index + 1);
+  });
+  return raenge;
+}
+
 function sortForProjectedPoints(left: StandingsTieBreakItem, right: StandingsTieBreakItem) {
   const projectedDelta = compareNullableNumbersDesc(left.projectedPoints, right.projectedPoints);
   if (projectedDelta !== 0) return projectedDelta;
 
   const verhaeltnisDelta = compareVerhaeltnisDesc(left, right);
   if (verhaeltnisDelta !== 0) return verhaeltnisDelta;
+
+  const erzieltDelta = compareErzieltDesc(left, right);
+  if (erzieltDelta !== 0) return erzieltDelta;
 
   const totalScoreDelta = compareNullableNumbersDesc(left.totalScore, right.totalScore);
   if (totalScoreDelta !== 0) return totalScoreDelta;
@@ -88,6 +139,7 @@ function isProjectedPointsTieAfterScoreTieBreak(left: StandingsTieBreakItem, rig
     right.totalScore != null &&
     left.projectedPoints === right.projectedPoints &&
     compareVerhaeltnisDesc(left, right) === 0 &&
+    compareErzieltDesc(left, right) === 0 &&
     left.totalScore === right.totalScore;
 }
 
