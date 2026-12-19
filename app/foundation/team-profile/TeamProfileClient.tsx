@@ -6,12 +6,14 @@
  * gleicher Inhalt (`TeamProfil`). Die alte Fassung haengt nicht mehr im Pfad. Die anderen Reiter fuehren auf die
  * Team-Seite, mit diesem Team als gewaehltem Team.
  */
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
-import TeamUeberblick from "@/app/foundation/team-ueberblick/TeamUeberblick";
+import TeamUeberblick, { type TeamProfilReiterId } from "@/app/foundation/team-ueberblick/TeamUeberblick";
 import { getPlayerPortraitMediaModel, getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
+import { baueKaderDisziplinen, baueTeamFinanzen, baueTeamVerlauf } from "@/lib/foundation/team-reiter-modell";
 import { baueTeamUeberblick } from "@/lib/foundation/team-ueberblick-modell";
+import { saisonNr } from "@/lib/foundation/transfer-chronik";
 
 import TeamKopf, { type TeamReiterId } from "@/app/foundation/team-modern/TeamKopf";
 import TeamProfil from "@/app/foundation/team-modern/TeamProfil";
@@ -19,6 +21,8 @@ import "@/app/foundation/team-modern/team-modern.css";
 import "@/app/foundation/team-modern/team-ansichten.css";
 import type { GameState, TeamControlSettings } from "@/lib/data/olyDataTypes";
 import type { LeaguePlayerHeatPools } from "@/lib/foundation/player-league-heat";
+import type { PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
+import { ligaFeldJeKader } from "@/lib/foundation/team-seite-modell";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-types";
 import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-discipline-rank-engine";
@@ -35,7 +39,10 @@ export type TeamProfileClientProps = {
   onClose: () => void;
   onOpenPlayer: (playerId: string, activePlayerId: string) => void;
   onOpenContracts?: () => void;
+  /** Wird vom Ueberblick nicht mehr gelesen (Farbkonzept: Vergleichsfeld kommt aus `playerRatingsById`); bleibt fuer den Aufrufer. */
   leagueHeatPools?: LeaguePlayerHeatPools;
+  /** Bewertungen je Spieler (OVR) fuer das Vergleichsfeld „Liga“ der Stufenfarbe im Ueberblick; ohne sie bleibt die OVR neutral. */
+  playerRatingsById?: ReadonlyMap<string, PlayerRatingContractRow>;
   /** Voller GameState; fehlt er, liefert `FoundationStateProvider` ihn. */
   gameState?: GameState | null;
   /** Der Betrachter darf dieses Team steuern (sonst stehen Betraege und Ziele nicht da). */
@@ -53,7 +60,7 @@ export type TeamProfileClientProps = {
   viewerOwnerId?: string | null;
 };
 
-export default function TeamProfileClient({ data, onClose, onOpenPlayer, leagueHeatPools, gameState, darfVerwalten = false, control = null, onOpenTeamTab, onOpenTeam, onOpenBereich, standRows, meinTeamId = null, viewerOwnerId = null }: TeamProfileClientProps) {
+export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerRatingsById, gameState, darfVerwalten = false, control = null, onOpenTeamTab, onOpenTeam, onOpenBereich, standRows, meinTeamId = null, viewerOwnerId = null }: TeamProfileClientProps) {
   const kontext = useFoundationStateOptional();
   const gs = gameState ?? kontext?.gameState ?? null;
   const team = gs?.teams.find((t) => t.teamId === data.teamId) ?? null;
@@ -75,11 +82,24 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, leagueH
       standRows: standRows ?? [],
       meinTeamId,
       viewerOwnerId,
-      ovrPool: leagueHeatPools?.ovr ?? [],
+      ovrFeld: playerRatingsById ? ligaFeldJeKader(gs, data.teamId, (id) => playerRatingsById.get(id)?.ovrNormalized) : [],
       rangLiga: raenge.liga,
       disziplinen: buildOrderedFoundationDisciplines(gs.disciplines),
     });
-  }, [gs, team, darfVerwalten, raenge, data, standRows, meinTeamId, viewerOwnerId, leagueHeatPools]);
+  }, [gs, team, darfVerwalten, raenge, data, standRows, meinTeamId, viewerOwnerId, playerRatingsById]);
+
+  // Reiter des fremden Teams; Saisonverlauf, Kader-Matrix und Finanzen werden nur gebaut, solange ihr Reiter offen ist.
+  const [reiter, setReiter] = useState<TeamProfilReiterId>("ueberblick");
+  const reiterEingabe = useMemo(
+    () =>
+      gs && ueberblick
+        ? { gameState: gs, data, standRows: standRows ?? [], viewerOwnerId, disziplinen: buildOrderedFoundationDisciplines(gs.disciplines), kader: ueberblick.kader, ovrFeld: ueberblick.ovrFeld, ligaName: ueberblick.ligaName }
+        : null,
+    [gs, ueberblick, data, standRows, viewerOwnerId],
+  );
+  const verlauf = useMemo(() => (reiterEingabe && reiter !== "kader" ? baueTeamVerlauf(reiterEingabe) : null), [reiterEingabe, reiter]);
+  const kd = useMemo(() => (reiterEingabe && reiter === "kader" ? baueKaderDisziplinen(reiterEingabe) : null), [reiterEingabe, reiter]);
+  const fin = useMemo(() => (reiterEingabe && reiter === "finanzen" ? baueTeamFinanzen(reiterEingabe) : null), [reiterEingabe, reiter]);
 
   if (!gs || !team) {
     return (
@@ -93,6 +113,12 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, leagueH
     return (
       <TeamUeberblick
         modell={ueberblick}
+        reiter={reiter}
+        onReiter={setReiter}
+        verlauf={verlauf}
+        kd={kd}
+        fin={fin}
+        saisonNr={saisonNr(gs.season?.id)}
         team={team}
         onClose={onClose}
         onOpenPlayer={onOpenPlayer}

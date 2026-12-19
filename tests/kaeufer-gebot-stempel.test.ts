@@ -30,22 +30,21 @@ describe("kaeufer-gebot: Stempel und Rueckweg", () => {
     }
   });
 
-  it("Schalter: Standard alt, neu/an = neu, alt/aus = alt", () => {
-    expect(kaeuferGebotSchalter()).toBe("alt");
+  it("Schalter: Standard neu (seit 19.12.), neu/an = neu, alt/aus = alt", () => {
+    expect(kaeuferGebotSchalter()).toBe("neu");
     process.env.OLY_KAEUFER_GEBOT = "neu";
     expect(kaeuferGebotSchalter()).toBe("neu");
     process.env.OLY_KAEUFER_GEBOT = "alt";
     expect(kaeuferGebotSchalter()).toBe("alt");
   });
 
-  it("neues Spiel: Stempel ab Saisonbeginn (Standard alt), idempotent", () => {
+  it("neues Spiel: Stempel ab Saisonbeginn (Standard neu), idempotent", () => {
     const gs = stempleKaeuferGebot(spielstand());
-    expect(gs.seasonState.kaeuferGebot).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "alt" }] });
+    expect(gs.seasonState.kaeuferGebot).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] });
     expect(stempleKaeuferGebot(gs)).toBe(gs);
   });
 
   it("laufender Spielstand: gebuchte Spieltage bleiben alt, der naechste wechselt auf neu", () => {
-    process.env.OLY_KAEUFER_GEBOT = "neu";
     const gs = stempleKaeuferGebot(spielstand(["md-1"]));
     expect(kaeuferGebotFuer(gs, "md-1")).toBe("alt");
     expect(kaeuferGebotFuer(gs, "md-2")).toBe("neu");
@@ -61,7 +60,7 @@ describe("kaeufer-gebot: Stempel und Rueckweg", () => {
   });
 
   it("ohne Oberschalter OLY_VERHANDLUNG=neu bleibt die Regel aus, auch bei Stempel neu", () => {
-    process.env.OLY_KAEUFER_GEBOT = "neu";
+    process.env.OLY_VERHANDLUNG = "alt";
     const gs = stempleKaeuferGebot(spielstand());
     expect(kaeuferGebotFuer(gs, "md-1")).toBe("neu");
     expect(kaeuferGebotAktiv(gs as never, "md-1")).toBe(false);

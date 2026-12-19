@@ -21,7 +21,7 @@ function Wurzel() {
       <ScoutAuftraegeSeite
         gameState={gs}
         teamId={stand.teamId}
-        teamName="Death Peaches"
+        teamName={gs.teams.find((t) => t.teamId === stand.teamId)?.name ?? stand.teamId}
         kannSchreiben
         onAendern={(f) => setGs((alt) => (alt ? f(alt) : alt))}
         onOpenMarket={() => undefined}

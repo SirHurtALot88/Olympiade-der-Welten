@@ -153,11 +153,74 @@ describe("ci.yml haelt die Schalter ein", () => {
     expect(suite).toMatch(/PR-Auswahl[^\n]*\n\s+if: \$\{\{ needs\.weiche\.outputs\.volle_suite != 'true' \}\}/);
   });
 
-  it("die Persistenz-Suiten bleiben auf JEDEM PR voll (vier Shards, keine Bedingung ausser der Weiche)", () => {
+  it("die Persistenz-Suiten laufen auf main/Dispatch/volle_suite voll in vier Shards, auf PRs nur als Auswahl in zwei", () => {
     const anfang = ci.indexOf("\n  persistenz-suiten:\n");
     const job = ci.slice(anfang, ci.indexOf("\n  pps-referenz-frische:\n"));
-    expect(job).toContain("shard: [1, 2, 3, 4]");
+    expect(job).toContain("'[1,2,3,4]' || '[1,2]'");
     expect(job).not.toContain("arena_laufen");
-    expect(job).not.toContain("volle_suite");
+    expect(job).toMatch(/alle[^\n]*\n\s+if: \$\{\{ needs\.weiche\.outputs\.volle_suite == 'true' \}\}\n\s+run: npm run ci:persistenz-suiten -- --shard=\$\{\{ matrix\.shard \}\}\/4\n/);
+    expect(job).toMatch(/PR-Auswahl[^\n]*\n\s+if: \$\{\{ needs\.weiche\.outputs\.volle_suite != 'true' \}\}/);
+    expect(job).toContain("ci-pr-testauswahl.ts \"$BASIS\" --persistenz");
+    expect(job).toContain("--shard=${{ matrix.shard }}/2 --auswahl=");
+  });
+
+  it("die Persistenz-Auswahl nennt nur Persistenz-Dateien, nimmt Waechter immer mit und die Volle bleibt ohne Schalter", () => {
+    const liste = execFileSync("npx", ["tsx", "scripts/ci-pr-testauswahl.ts", "HEAD", "--persistenz"], { cwd: WURZEL, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 })
+      .split("\n")
+      .filter(Boolean);
+    expect(liste.length).toBeGreaterThan(10);
+    for (const datei of liste) {
+      const inhalt = readFileSync(join(WURZEL, datei), "utf8");
+      // Signaturen zerlegt geschrieben, sonst zaehlte diese Datei selbst als Persistenz-Suite und fiele aus der Auswahl.
+      const signaturen = ["lib/persis" + "tence/", "createPersis" + "tenceService", "OLY_APP_" + "SQLITE_PATH"];
+      expect(signaturen.some((s) => inhalt.includes(s)), datei).toBe(true);
+    }
+    // Ohne Basis (unbekannter Stand): im Zweifel alle Persistenz-Dateien, auch die schweren.
+    const alle = execFileSync("npx", ["tsx", "scripts/ci-pr-testauswahl.ts", "--persistenz"], { cwd: WURZEL, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 })
+      .split("\n")
+      .filter(Boolean);
+    expect(alle).toContain("tests/arena-vorlauf-service.test.ts");
+    expect(alle.length).toBeGreaterThan(liste.length);
+  }, 180_000);
+});
+
+describe("ci.yml spart Wartezeit (19.12., Auftrag Chris: CI-Wartezeit verkuerzen)", () => {
+  const jobs = [...ci.matchAll(/\n  ([a-z-]+):\n    (?:needs|if|runs-on):/g)].map((treffer) => treffer[1]);
+  const job = (name: string) => {
+    const anfang = ci.indexOf(`\n  ${name}:\n`);
+    expect(anfang, `Job ${name}`).toBeGreaterThan(-1);
+    const naechster = ci.slice(anfang + 1).search(/\n  [a-z-]+:\n/);
+    return ci.slice(anfang, naechster > 0 ? anfang + 1 + naechster : undefined);
+  };
+
+  it("ein geschlossener PR fuehrt keinen Job aus, verdraengt aber ueber die Concurrency-Gruppe seine alten Laeufe", () => {
+    expect(ci).toMatch(/types: \[opened, synchronize, reopened, labeled, closed\]/);
+    expect(ci).toContain("cancel-in-progress: ${{ github.ref != 'refs/heads/main'");
+    expect(jobs.length).toBeGreaterThan(10);
+    for (const name of jobs) {
+      expect(job(name), name).toContain("github.event.action != 'closed'");
+    }
+  });
+
+  it("der schlanke Checkout laesst nur Abnahme-Bilder unter docs/design weg", () => {
+    for (const name of ["weiche", "oly-lint", "test-and-smoke", "build", "seiten-waechter", "browser-smokes", "full-test-suite", "arena-chromium-tests", "persistenz-suiten", "pps-referenz-frische", "lockfile-libc-waechter"]) {
+      const text = job(name);
+      expect(text, name).toContain("filter: blob:none");
+      expect(text, name).toContain("sparse-checkout-cone-mode: false");
+      const muster = text.split("sparse-checkout: |")[1]?.split("\n").map((z) => z.trim()).filter((z) => z.startsWith("/") || z.startsWith("!"));
+      expect(muster?.[0], name).toBe("/*");
+      for (const ausschluss of muster!.slice(1)) {
+        expect(ausschluss, name).toMatch(/^!\/docs\/design\/\*\*\/\*\.(png|jpg|jpeg|webp|gif|mp4)$/);
+      }
+    }
+    // Die Docker-Probe baut ein Worktree von main und bleibt beim vollen Checkout.
+    expect(job("arena-image-chromium-probe")).not.toContain("sparse-checkout");
+  });
+
+  it("die rein informativen bzw. Lockfile-Jobs laufen auf PRs nur bei Bedarf, auf main immer", () => {
+    expect(job("pps-referenz-frische")).toContain("needs.weiche.outputs.arena_laufen == 'true'");
+    expect(job("lockfile-libc-waechter")).toContain("needs.weiche.outputs.volle_suite == 'true'");
+    expect(umfang("package-lock.json").volle_suite).toBe("true");
+    expect(umfang(null, "push").arena_laufen).toBe("true");
   });
 });

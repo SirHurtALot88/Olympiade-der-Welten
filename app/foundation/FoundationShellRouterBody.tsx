@@ -2233,6 +2233,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 onClose={closeTeamProfile}
                 onOpenPlayer={(playerId, activePlayerId) => void openPlayerDrawerById(playerId, activePlayerId)}
                 leagueHeatPools={leaguePlayerHeatPools}
+                playerRatingsById={playerRatingsById}
                 darfVerwalten={Boolean(teamProfileCanManage)}
                 control={teamProfileControl ?? null}
                 standRows={foundationTeamsViewHostProps.seasonStandRows}

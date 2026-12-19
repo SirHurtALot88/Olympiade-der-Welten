@@ -1412,6 +1412,32 @@ export type PlayerPotentialRecord = {
   modelVersion?: number;
 };
 
+/**
+ * LEBENSLAUF EINES SPIELERS (ALTER_REGEL, 19.12., Konzept alter/konzept.md, Scheibe A0): sichtbares Alter plus verdeckter Verlauf.
+ * Das Alter steht NICHT als Zahl im Spielstand, sondern als Basis (`alterBasis` in der Saison `basisSaison`); es steigt von selbst
+ * mit jeder neuen Saison (`lebenslaufAlter`, lib/alter/lebenslauf.ts). So kann kein Saisonwechsel es doppelt oder gar nicht zaehlen.
+ * Entwicklungs- und Verlaufstyp, Abbaustart, Tempo und Karriereende sind verdeckt (A0 liest nur das Alter; die Werte brauchen A2 bis A4).
+ */
+export type PlayerLifecycleRecord = {
+  playerId: string;
+  /** Alter in der Saison `basisSaison`. */
+  alterBasis: number;
+  /** Laufende Nummer der Saison ("season-3" = 3), in der `alterBasis` gilt. */
+  basisSaison: number;
+  /** Wie schnell das Potenzial aufgeholt wird (Verteilung 3/7/20/40/20/10 %). */
+  entwicklung: "wunder" | "blitz" | "schnell" | "normal" | "langsam" | "stockend";
+  /** Regel (70 %) oder Ausnahme: Fruehbluether, Fruehabbau, Spaetzuender, Dauerlaeufer. */
+  verlauf: "regel" | "fruehbluether" | "fruehabbau" | "spaetzuender" | "dauerlaeufer";
+  /** Alter, ab dem der Abbau beginnt (26 bis 38). */
+  abbauStart: number;
+  /** Anteil des Gesamtwerts, der je Abbau-Saison verloren geht (steigt spaeter je Abbaujahr). */
+  abbauTempo: number;
+  /** Alter des Karriereendes (hoechstens 40). */
+  karriereEnde: number;
+  /** Wievieltes Leben (1 = erstes; Wiedergeburt kommt mit A4). */
+  leben: number;
+};
+
 export type Team = {
   teamId: string;
   shortCode: string;
@@ -2165,6 +2191,11 @@ export type ScoutAuftrag = {
   staerken: ScoutAuftragStaerke[];
   filter: ScoutAuftragFilter;
   pausiert?: boolean;
+  /**
+   * SCOUT_TRUPP (19.12.): so viele Scouts des Trupps sind diesem Auftrag zugeteilt (0 bis Trupp-Größe). Fehlt der Wert, gilt die Standardzuteilung
+   * (so viele Scouts, wie das alte Tempo der Office-Stufe an Sichtungen brachte); ein Auftrag ohne Scout sichtet nichts. Ohne Stempel ohne Wirkung.
+   */
+  scouts?: number;
   /** Saison, in der `gesichtet`, `funde` und `knappDaneben` gelten (Wissen gilt je Saison; der Auftrag selbst übersteht den Wechsel). */
   saisonId: string;
   gestartetAm: string;
@@ -2188,7 +2219,7 @@ export type ScoutAuftragGebuehr = {
   schluessel: string;
   /** Betrag in C, positiv = abgebucht. */
   betrag: number;
-  /** Wie viele bezahlte Aufträge diesen Spieltag liefen. */
+  /** Wie viele bezahlte Aufträge diesen Spieltag liefen (mit Stempel `scoutTrupp`: wie viele Scouts über der gratis Grenze arbeiteten). */
   auftraege: number;
   zeit: string;
 };
@@ -4876,12 +4907,16 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ALTER_REGEL (19.12., lib/resolve/alter-regel.ts, Konzept alter/konzept.md): Wechselliste der laufenden Saison. */
+  alterRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLANDSANGEBOTE an unsere Teams (T5 bis T7, 19.12., lib/schatten/auslands-angebote.ts); nur mit Stempel `auslandsAngebote` „neu“. */
   auslandsAngebotListe?: import("@/lib/schatten/schatten-typen").AuslandsAngebotRecord[];
   /** AUSLANDS_ANGEBOTE (19.12., lib/resolve/auslands-angebote.ts): Wechselliste der laufenden Saison. */
   auslandsAngebote?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCHATTEN_WELT (19.12., lib/resolve/schatten-welt.ts): Wechselliste der laufenden Saison. */
   schattenWelt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SCOUT_TRUPP (19.12., lib/resolve/scout-trupp.ts): Wechselliste der laufenden Saison. */
+  scoutTrupp?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** HANDGELD_REGEL (19.12., lib/resolve/handgeld-regel.ts): Wechselliste der laufenden Saison. */
   handgeldRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** Letzter Fehler im Scouting-Lauf des Spieltagsabschlusses (19.12.): `null`/fehlt = der letzte Lauf war in Ordnung. Nur Anzeige, keine Wertung. */
@@ -5663,6 +5698,8 @@ export type GameState = {
    */
   seasonEconomyFactorGuardEvents?: SeasonEconomyFactorGuardEvent[];
   playerPotential?: PlayerPotentialRecord[];
+  /** Alter und verdeckter Lebenslauf je Spieler (ALTER_REGEL, `lib/alter/lebenslauf.ts`). Fehlt, solange die Regel nicht gilt. */
+  playerLifecycle?: PlayerLifecycleRecord[];
   playerMoraleState?: PlayerMoraleState[];
   /** Spieler-Form, nur mit `OLY_FORM_MORAL=1` gepflegt (s. `PlayerFormState`). */
   playerFormState?: PlayerFormState[];

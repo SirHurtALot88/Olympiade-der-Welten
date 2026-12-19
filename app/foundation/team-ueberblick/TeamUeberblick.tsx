@@ -17,10 +17,12 @@ import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { de } from "@/app/foundation/transfermarkt-modern/tm-format";
 import { BcPanel } from "@/components/foundation/broadcast";
 import { Delta } from "@/components/foundation/broadcast/Delta";
+import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type { Team } from "@/lib/data/olyDataTypes";
 import { formatMvsKarte, formatPpKarte } from "@/lib/foundation/team-seite-karten";
 import type { TeamAchse } from "@/lib/foundation/team-seite-modell";
+import type { TeamFinanzen, TeamKaderDisziplinen as KaderDisziplinenModell, TeamVerlauf } from "@/lib/foundation/team-reiter-modell";
 import {
   UEBERBLICK_GEFAEHRLICH,
   type TeamUeberblickModell,
@@ -28,6 +30,11 @@ import {
 } from "@/lib/foundation/team-ueberblick-modell";
 import { BILANZ_KOPF } from "@/lib/standings/standings-bilanz";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
+
+import TeamFinanzenTransfers from "./TeamFinanzenTransfers";
+import TeamKaderDisziplinen from "./TeamKaderDisziplinen";
+import TeamVerlaufPanels from "./TeamVerlauf";
+import { f1, Portrait } from "./tue-bausteine";
 
 import "@/app/foundation/team-modern/team-modern.css";
 import "@/app/foundation/team-modern/team-ansichten.css";
@@ -39,17 +46,6 @@ const ACHSEN: ReadonlyArray<{ id: TeamAchse; kuerzel: string; name: string }> = 
   { id: "men", kuerzel: "MEN", name: "Mental" },
   { id: "soc", kuerzel: "SOC", name: "Social" },
 ];
-
-const f1 = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "—" : de(Math.round(x * 10) / 10, 1));
-
-function Portrait({ src, initials, name, klasse }: { src: string | null; initials: string; name: string; klasse?: string | null }) {
-  const farbe = klassenKartenfarbe(klasse ?? null)?.farbe;
-  return (
-    <span className="tue-por" style={farbe ? ({ "--kf": farbe } as CSSProperties) : undefined}>
-      <OptimizedMediaImage src={src} alt={name} className="tue-por__bild" width={64} height={64} loading="lazy" fallbackLabel={initials} />
-    </span>
-  );
-}
 
 function KlasseIcon({ klasse }: { klasse: string | null }) {
   const ik = getClassIconSrc(klasse);
@@ -83,8 +79,23 @@ function Kachel({ titel, wert, note, hover, extra, testid }: { titel: string; we
   );
 }
 
+export type TeamProfilReiterId = "ueberblick" | "kader" | "finanzen";
+
+const REITER: ReadonlyArray<{ id: TeamProfilReiterId; text: string; hover: string }> = [
+  { id: "ueberblick", text: "Überblick", hover: "Kopf, Saisonverlauf, Kader, Tabelle, letzte Transfers und Stärken" },
+  { id: "kader", text: "Kader und Disziplinen", hover: "Wer holt wo die Punkte, Verträge und Gehaltslast" },
+  { id: "finanzen", text: "Finanzen und Transfers", hover: "Vermögen, Einnahmen und Ausgaben, Transferchronik, Arena und Sponsor (fremde Kassen im Nebel)" },
+];
+
 export type TeamUeberblickProps = {
   modell: TeamUeberblickModell;
+  reiter: TeamProfilReiterId;
+  onReiter: (id: TeamProfilReiterId) => void;
+  /** Saisonverlauf, Kader-Matrix und Finanzen werden nur gebaut, solange der jeweilige Reiter offen ist. */
+  verlauf: TeamVerlauf | null;
+  kd: KaderDisziplinenModell | null;
+  fin: TeamFinanzen | null;
+  saisonNr: number;
   team: Team;
   onClose: () => void;
   onOpenPlayer: (playerId: string, activePlayerId: string) => void;
@@ -93,7 +104,7 @@ export type TeamUeberblickProps = {
   logoVon: (teamId: string) => { src: string | null; initials: string };
 };
 
-export default function TeamUeberblick({ modell, team, onClose, onOpenPlayer, onOpenTeam, portraitVon, logoVon }: TeamUeberblickProps) {
+export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, fin, saisonNr, team, onClose, onOpenPlayer, onOpenTeam, portraitVon, logoVon }: TeamUeberblickProps) {
   const logo = getTeamLogoModel(team, { variant: "thumb" });
   const spalten = {
     name: { wert: (z: UeberblickKaderZeile) => z.name, standard: "auf" as const },
@@ -119,6 +130,9 @@ export default function TeamUeberblick({ modell, team, onClose, onOpenPlayer, on
   const gehaltText = modell.gehalt.exakt ? (modell.gehalt.wert != null ? de(modell.gehalt.wert) : "—") : (modell.gehalt.text ?? "—");
   const vorsaisonDiff =
     modell.platz != null && modell.vorsaison?.platz != null && !modell.vorsaison.ligaName ? modell.vorsaison.platz - modell.platz : null;
+  const feldName = modell.ligaName ?? "Liga";
+  // Raenge sind Liga-Werte (Rang 1 ist der beste): das Vergleichsfeld sind die Plaetze 1 bis Ligagroesse, kleiner ist besser.
+  const rangFeld = Array.from({ length: modell.ligaGroesse }, (_, i) => i + 1);
   const staerkeJeAchse = ACHSEN.map((a) => ({ ...a, zeilen: modell.staerken.filter((s) => s.achse === a.id) })).filter((a) => a.zeilen.length > 0);
 
   return (
@@ -195,17 +209,27 @@ export default function TeamUeberblick({ modell, team, onClose, onOpenPlayer, on
       </header>
 
       <nav className="tue-reiter" aria-label="Teamprofil" data-testid="team-ueberblick-reiter">
-        <button type="button" aria-current="page" className="tue-reiter__an">
-          Überblick
-        </button>
+        {REITER.map((r) => (
+          <button key={r.id} type="button" title={r.hover} aria-current={reiter === r.id ? "page" : undefined} className={reiter === r.id ? "tue-reiter__an" : undefined} onClick={() => onReiter(r.id)} data-testid={`tue-reiter-${r.id}`}>
+            {r.text}
+          </button>
+        ))}
       </nav>
 
-      <div className="tue-koerper">
+      {reiter === "kader" && kd ? <TeamKaderDisziplinen kd={kd} saisonNr={saisonNr} onOpenPlayer={onOpenPlayer} /> : null}
+      {reiter === "finanzen" && fin && verlauf ? (
+        <TeamFinanzenTransfers fin={fin} verlauf={verlauf} onOpenPlayer={onOpenPlayer} onOpenTeam={onOpenTeam} logoVon={logoVon} portraitVon={portraitVon} />
+      ) : null}
+      {reiter === "ueberblick" ? (
+      <>
+      <div className={`tue-koerper${verlauf ? " tue-koerper--drei" : ""}`}>
+        {verlauf ? <TeamVerlaufPanels verlauf={verlauf} /> : null}
         <BcPanel
           className="tue-kader"
           titel="Kader"
           kopfInhalt={
             <>
+              <SkalaSchild skala="liga" name={feldName} />
               <span className="tsm-tag">{modell.spielerZahl} Spieler</span>
               <span className="tue-hinweis">Klick auf einen Spieler öffnet sein Profil</span>
             </>
@@ -242,7 +266,9 @@ export default function TeamUeberblick({ modell, team, onClose, onOpenPlayer, on
                   <KlasseIcon klasse={z.className} />
                   <small>{[z.className, z.race].filter(Boolean).join(" · ")}</small>
                 </span>
-                <span className={`tue-zahl ${z.ovrKlasse}`}>{z.ovr != null ? de(z.ovr, 0) : "—"}</span>
+                <span className="tue-zahl">
+                  <WertKaestchen wert={z.ovr} skala="liga" feld={modell.ovrFeld} feldName={feldName} text={z.ovr != null ? de(z.ovr, 0) : "—"} />
+                </span>
                 <span className="tue-zahl tue-pp">{formatPpKarte(z.pps)}</span>
                 <span className="tue-zahl">{formatMvsKarte(z.mvs)}</span>
                 <span className="tue-dzb">
@@ -302,9 +328,9 @@ export default function TeamUeberblick({ modell, team, onClose, onOpenPlayer, on
                           ) : null,
                         )}
                       </span>
-                      <span className={`tue-gk__ovr ${z.ovrKlasse}`}>
+                      <span className="tue-gk__ovr">
                         <small>OVR</small>
-                        {z.ovr != null ? de(z.ovr, 0) : "—"}
+                        <WertKaestchen wert={z.ovr} skala="liga" feld={modell.ovrFeld} feldName={feldName} text={z.ovr != null ? de(z.ovr, 0) : "—"} />
                       </span>
                     </span>
                     <span className="tue-gk__tx">
@@ -380,6 +406,7 @@ export default function TeamUeberblick({ modell, team, onClose, onOpenPlayer, on
       <section className="tue-dzl" aria-label="Stärken nach Disziplin" data-testid="team-ueberblick-staerken">
         <div className="tue-dzl__tt">
           <h2>Stärken nach Disziplin</h2>
+          <SkalaSchild skala="liga" name={feldName} />
           <small title="Rang des Kaders in der eigenen Liga (Rang 1 ist der beste), darunter der beste Spieler der Disziplin; im Scouting-Nebel zählt nur der sichtbare Bereich">Rang in der Liga, bester Spieler</small>
         </div>
         {staerkeJeAchse.map((a) => (
@@ -394,7 +421,15 @@ export default function TeamUeberblick({ modell, team, onClose, onOpenPlayer, on
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={getDisciplineIconSrc(s.id, s.name) as string} alt="" width={22} height={22} loading="lazy" />
                   ) : null}
-                  <b className={`bc-t ${s.rangKlasse}`}>{s.rang ?? "—"}.</b>
+                  <WertKaestchen
+                    wert={s.rang}
+                    skala="liga"
+                    feld={rangFeld}
+                    wenigerIstBesser
+                    feldName={feldName}
+                    text={`${s.rang ?? "—"}.`}
+                    tip={`Rang ${s.rang ?? "—"} von ${modell.ligaGroesse} Teams im Kader dieser Disziplin`}
+                  />
                 </span>
                 <span className="z3">
                   {s.besterSpieler ? <small>{s.besterSpieler.name}</small> : <small>—</small>}
@@ -404,6 +439,8 @@ export default function TeamUeberblick({ modell, team, onClose, onOpenPlayer, on
           </div>
         ))}
       </section>
+      </>
+      ) : null}
     </div>
   );
 }
