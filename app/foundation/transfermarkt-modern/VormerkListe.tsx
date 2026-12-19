@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 import type { VormerkUebersicht, VormerkZeile } from "@/lib/market/vormerk-liste";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { postJson, schreibKontext } from "./tm-daten";
 import { betragC } from "./tm-format";
 
@@ -79,6 +80,7 @@ export default function VormerkListe(props: {
             {zeilen.map((z) => (
               <li key={z.id} data-testid="tm-vormerkzeile" data-art={z.art}>
                 <span className={`tag ${z.art === "verkauf" ? "w" : ""}`}>{ART_TEXT[z.art]}</span>
+                <OptimizedMediaImage className="vml-bild" src={z.portraitUrl} alt={z.spielerName} width={32} height={32} loading="lazy" fetchPriority="low" fallbackLabel={z.spielerName.slice(0, 2).toUpperCase()} />
                 <b className="vml-name">{z.spielerName}</b>
                 <span className="vml-wann">läuft {z.fensterText}</span>
                 <span className="vml-detail t">{z.detail ?? ""}</span>

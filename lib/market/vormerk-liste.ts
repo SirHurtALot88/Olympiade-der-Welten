@@ -5,6 +5,7 @@
  */
 import { verlaengerungVormerkungenFuer } from "@/lib/contracts/verlaengerung-vormerkung";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { kaufReserviert, kaufVormerkungenFuer, naechstesKaufFenster } from "@/lib/market/kauf-vormerkung";
 import { vormerkungenFuer } from "@/lib/market/verkauf-vormerkung";
 import { naechstesVerkaufsFenster, transferImmerAktiv, VORMERK_FENSTER_ZU } from "@/lib/market/vormerk-regel";
@@ -19,6 +20,8 @@ export type VormerkZeile = {
   /** Kader-Eintrag (nur Verkauf und Verlaengerung). */
   activePlayerId: string | null;
   spielerName: string;
+  /** Bild-URL des Spielers (Kopfbild), falls es eins gibt. */
+  portraitUrl: string | null;
   /** Wann es laeuft, ausgeschrieben („zur Saisonmitte“, „zum Saisonwechsel“, „mit den Verträgen zum Saisonende“). */
   fensterText: string;
   /** Reservierter Betrag in C (nur Kauf, nur mit Stempel). */
@@ -41,6 +44,11 @@ function spielerName(gameState: GameState, playerId: string): string {
   return gameState.players.find((spieler) => spieler.id === playerId)?.name ?? "Spieler";
 }
 
+function portraitUrl(gameState: GameState, playerId: string): string | null {
+  const spieler = gameState.players.find((eintrag) => eintrag.id === playerId);
+  return spieler ? getPlayerPortraitBrowserUrl(spieler.id, spieler.portraitUrl ?? null, spieler.portraitPath ?? null) ?? null : null;
+}
+
 function deZahl(wert: number): string {
   return wert.toFixed(1).replace(".", ",");
 }
@@ -58,6 +66,7 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
       playerId: k.playerId,
       activePlayerId: null,
       spielerName: spielerName(gameState, k.playerId),
+      portraitUrl: portraitUrl(gameState, k.playerId),
       fensterText: kaufFenster ? VORMERK_FENSTER_ZU[kaufFenster] : "im nächsten Fenster",
       reserviert: regelAktiv && k.reserviert != null ? k.reserviert : null,
       detail: k.marktwertDamals != null ? `Marktwert ${deZahl(k.marktwertDamals)} C` : null,
@@ -72,6 +81,7 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
       playerId: v.playerId,
       activePlayerId: v.activePlayerId,
       spielerName: spielerName(gameState, v.playerId),
+      portraitUrl: portraitUrl(gameState, v.playerId),
       fensterText: VORMERK_FENSTER_ZU[verkaufFenster],
       reserviert: null,
       detail: v.marktwertDamals != null ? `Wert beim Vormerken ${deZahl(v.marktwertDamals)} C` : null,
@@ -86,6 +96,7 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
       playerId: l.playerId,
       activePlayerId: l.activePlayerId,
       spielerName: spielerName(gameState, l.playerId),
+      portraitUrl: portraitUrl(gameState, l.playerId),
       fensterText: "mit den Verträgen zum Saisonende",
       reserviert: null,
       detail: `${l.laufzeit} ${l.laufzeit === 1 ? "Saison" : "Saisons"}`,

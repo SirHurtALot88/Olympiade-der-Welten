@@ -593,9 +593,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
               Draft <small>bald</small>
             </button>
           </nav>
-          <div className="tmk-bs-fenster" data-testid="tm-fenster" title="Kauf und Verkauf teilen sich ein Transferfenster">
+          <div className="tmk-bs-fenster" data-testid="tm-fenster" title={`Kauf und Verkauf teilen sich ein Transferfenster${transferWindow ? ` · Kauf ${transferWindow.canBuy ? "offen" : "zu"} · Verkauf ${transferWindow.canSell ? "offen" : "zu"}` : ""}`}>
             <b className={transferWindow?.open === false ? "zu" : "auf"}>{transferWindow ? transferWindow.phaseLabel : "Transferfenster"}</b>
-            <small>{transferWindow ? `Kauf ${transferWindow.canBuy ? "offen" : "zu"} · Verkauf ${transferWindow.canSell ? "offen" : "zu"}` : ""}</small>
           </div>
         </div>
       </FoundationBandSlot>
