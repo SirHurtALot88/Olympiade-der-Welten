@@ -1,4 +1,5 @@
 import type { TransferlisteMarktInfo } from "@/lib/market/transferliste-markt";
+import type { ForderungAnzeige } from "./tm-team";
 import { de } from "./tm-format";
 
 /** Schnäppchen-Klasse: deutlich unter dem Marktwert grün, deutlich darüber rot, dazwischen neutral. */
@@ -10,16 +11,21 @@ export function schnaeppchenKlasse(verhaeltnis: number | null): "gut" | "teuer" 
 }
 
 /**
- * Spalte „Schnäppchen“ der Marktsuche (TL1): Richtpreis ÷ Marktwert eines gelisteten Spielers, darunter der Richtpreis in C.
- * Freie Spieler kosten den Marktwert und zeigen nur einen Strich. Alle Faktoren stehen im Hover, kein Fließtext in der Zeile.
+ * Spalte „Ablöseforderung“ der Marktsuche (Chris 19.12., baut auf TL1): oben die Forderung (bei Spielern mit Vertrag der Richtpreis des Teams,
+ * bei Vereinslosen der Marktwert als Kaufpreis), darunter bei Gelisteten das Schnäppchen-Verhältnis (Richtpreis ÷ Marktwert) und der Marktwert.
+ * Alle Faktoren stehen im Hover, kein Fließtext in der Zeile.
  */
-export default function SchnaeppchenZelle({ info }: { info: TransferlisteMarktInfo | null }) {
-  if (!info) return <span className="re sn" title="Freier Spieler: kostet den Marktwert, kein Schnäppchen-Wert."><b className="t">–</b></span>;
-  const klasse = schnaeppchenKlasse(info.schnaeppchen);
+export default function ForderungZelle({ forderung, info, teuer }: { forderung: ForderungAnzeige; info: TransferlisteMarktInfo | null; teuer: boolean }) {
+  const klasse = info ? schnaeppchenKlasse(info.schnaeppchen) : "";
+  const titel = teuer ? `über deiner Kasse · ${forderung.hover}` : forderung.hover;
   return (
-    <span className={`re sn${klasse ? ` ${klasse}` : ""}`} title={info.hover} data-testid="tm-schnaeppchen">
-      <b className="t">{info.schnaeppchen == null ? "frei" : `${de(info.schnaeppchen, 2)}×`}</b>
-      <small>{de(info.richtpreis, 1)} C</small>
+    <span className={`re sn${teuer ? " zt" : ""}${klasse ? ` ${klasse}` : ""}`} title={titel} data-testid="tm-forderung">
+      <b className="t">{forderung.text}</b>
+      {info ? (
+        <small data-testid="tm-schnaeppchen">{info.schnaeppchen == null ? "ablösefrei" : `${de(info.schnaeppchen, 2)}× · MW ${de(info.marktwert, 1)}`}</small>
+      ) : (
+        <small>= Marktwert</small>
+      )}
     </span>
   );
 }

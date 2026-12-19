@@ -728,5 +728,9 @@
 .tmk .pq-k .ld-tip{left:0;top:calc(100% + .2 * var(--u))}
 /* TRANSFERLISTE (TL1): Spalte Schnäppchen = Richtpreis ÷ Marktwert, darunter der Richtpreis. */
 .tmk .mz .re.sn small{display:block;color:var(--stumm);font-size:calc(.7 * var(--u))}
-.tmk .mz .re.sn.gut b{color:var(--gut)}
-.tmk .mz .re.sn.teuer b{color:var(--warn)}
+.tmk .mz .re.sn.gut small{color:var(--gut)}
+.tmk .mz .re.sn.teuer small{color:var(--warn)}
+
+.tmk .mz .team{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(.9 * var(--u));color:var(--tinte)}
+.tmk .mz .team b{font-weight:600}
+.tmk .mz .team i{font-style:normal;color:var(--leise)}
