@@ -67,7 +67,7 @@ type FoundationTeamsViewHostProps = Omit<
   /** Ein Team aus der Liga-Uebersicht oeffnen: setzt das gewaehlte Team und den Reiter Kader. */
   onSelectTeam?: (teamId: string) => void;
   /** Sprung in Finanzen, Sponsor oder Marketing (Profil und Vertraege). */
-  onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing") => void;
+  onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing" | "office") => void;
   /** Sprung in den Transfermarkt. */
   onOpenMarkt?: () => void;
   /** Forderungen (O21): Trainingsmodus setzen / Trainingswunsch ablehnen, vorhandene Wege der Shell. */

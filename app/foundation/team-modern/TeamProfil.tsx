@@ -88,7 +88,7 @@ export default function TeamProfil({
   onOpenSpieler: (playerId: string) => void;
   onOpenTeam: (teamId: string) => void;
   onKapitaenWechseln?: () => void;
-  onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing") => void;
+  onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing" | "office") => void;
 }) {
   const teamId = team.teamId;
   const identitaet = useMemo(() => gameState.teamIdentities?.find((t) => t.teamId === teamId) ?? null, [gameState.teamIdentities, teamId]);
@@ -109,7 +109,6 @@ export default function TeamProfil({
   const grob = vertrauenGrob(data?.boardConfidence?.value ?? identitaet?.boardConfidence ?? null);
   const delegation = useMemo(() => resolveTeamDelegation(control ?? null), [control]);
   const ziele = office?.ziele ?? [];
-  const ziele5 = ziele.slice(0, 6);
 
   // Sponsor-NAME ist oeffentlich (Entscheidung 6), Beträge und Vertragsdaten nur beim eigenen Team.
   const sponsorVertrag = gameState.seasonState?.sponsorContractsByTeamId?.[teamId] ?? null;
@@ -290,22 +289,28 @@ export default function TeamProfil({
                 ))}
               </div>
               <h4 className="tsv-ueb">Ziele dieser Saison</h4>
-              {ziele5.length === 0 ? (
+              {ziele.length === 0 ? (
                 <p className="tsv-satz">Noch keine Ziele gesetzt.</p>
               ) : (
-                <ul className="tsp-ziele">
-                  {ziele5.map((z) => (
-                    <li key={z.id} className={`z-${z.anzeigeStatus}`} title={z.detail ?? z.hinweis ?? undefined}>
-                      <span className="tsp-zz" title={ZIEL_ZEICHEN[z.anzeigeStatus]?.t}>
-                        {ZIEL_ZEICHEN[z.anzeigeStatus]?.z ?? "○"}
-                      </span>
-                      <span className="tsp-zl">{z.label}</span>
-                      <b className="bc-t">{z.ist}</b>
-                    </li>
-                  ))}
-                </ul>
+                <div className="tsp-zsum" data-testid="team-ziele-summe" data-bc-tip="Die einzelnen Ziele, ihre Hinweise und das Gespräch mit dem Vorstand stehen im Office. Der Vorstand verhängt keine Strafen: er gibt weniger frei, das Geld bleibt auf dem Konto.">
+                  {(["completed", "open", "at_risk", "failed"] as const).map((st) => {
+                    const n = ziele.filter((z) => z.anzeigeStatus === st).length;
+                    return n > 0 ? (
+                      <div key={st} className={`z-${st}`}>
+                        <b className="bc-t">{n}</b>
+                        <small>{ZIEL_ZEICHEN[st]?.z} {ZIEL_ZEICHEN[st]?.t}</small>
+                      </div>
+                    ) : null;
+                  })}
+                </div>
               )}
-              <p className="tsv-satz">Der Vorstand verhängt keine Strafen. Er gibt weniger frei, das Geld bleibt auf dem Konto.</p>
+              {onOpenBereich ? (
+                <div className="tsp-bereiche">
+                  <button type="button" className="tsm-knopf" onClick={() => onOpenBereich("office")}>
+                    Ziele &amp; Gespräch im Office
+                  </button>
+                </div>
+              ) : null}
             </>
           ) : (
             <>
@@ -320,8 +325,9 @@ export default function TeamProfil({
       </BcPanel>
 
       {/* ---- Historie (Medaillen: eigener Platz) ---- */}
-      <BcPanel className="tsp-hi" titel="Historie" aktionen={<span className="tsm-u">{live ? `${ligaText ?? "Tabelle"} · ${saisonText(live.seasonId, live.seasonName)}` : "Saisons"}</span>}>
-        <div className="tsp-in">
+      <BcPanel className="tsp-hi" titel="Historie, Rivalen & Verbündete" aktionen={<span className="tsm-u">{live ? `${ligaText ?? "Tabelle"} · ${saisonText(live.seasonId, live.seasonName)}` : "Saisons"} · Skala −10 bis +10</span>}>
+        <div className="tsp-zwei">
+          <div className="tsp-in">
           <div className="tsp-hk" data-testid="team-historie">
             <div>
               <small>Platz</small>
@@ -366,12 +372,9 @@ export default function TeamProfil({
             <p className="tsv-satz">{data ? "Noch keine abgeschlossene Saison." : "Historie wird geladen …"}</p>
           )}
           <TeamProfilAwardsPlatz teamId={teamId} gameState={gameState} />
-        </div>
-      </BcPanel>
-
-      {/* ---- Rivalen & Verbuendete ---- */}
-      <BcPanel className="tsp-ri" titel="Rivalen & Verbündete" aktionen={<span className="tsm-u">Skala −10 bis +10</span>}>
-        <div className="tsp-in">
+          </div>
+          <div className="tsp-in" data-bc-tip="Ein Sieg gegen einen Rivalen hebt Moral und Fan-Stimmung stärker, eine Niederlage drückt sie stärker.">
+            <h4 className="tsv-ueb">Rivalen &amp; Verbündete</h4>
           {beziehungen.length === 0 ? (
             <p className="tsv-satz">{data ? "Noch keine Beziehungen zu anderen Teams." : "Beziehungen werden geladen …"}</p>
           ) : (
@@ -392,7 +395,8 @@ export default function TeamProfil({
               ))}
             </ul>
           )}
-          <p className="tsv-satz">Ein Sieg gegen einen Rivalen hebt Moral und Fan-Stimmung stärker, eine Niederlage drückt sie stärker.</p>
+          
+          </div>
         </div>
       </BcPanel>
 

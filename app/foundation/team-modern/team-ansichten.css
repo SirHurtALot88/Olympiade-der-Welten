@@ -688,6 +688,16 @@
   overflow: auto;
   padding: 0;
 }
+/* Historie, Rivalen & Verbündete in einer Karte über zwei Spalten (UI-Runde 1: keine leeren Flächen) */
+.tsp-hi { grid-column: span 2; }
+.tsp-zwei { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); min-height: 100%; }
+.tsp-zwei > .tsp-in + .tsp-in { border-left: 1px solid var(--bc-linie); }
+.tsp-zsum { display: flex; gap: calc(0.6 * var(--tsu)); flex-wrap: wrap; }
+.tsp-zsum > div { flex: 1 1 0; min-width: 4.5em; padding: calc(0.4 * var(--tsu)) calc(0.6 * var(--tsu)); border: 1px solid var(--bc-linie); border-radius: 7px; background: var(--bc-flaeche-2); display: flex; flex-direction: column; }
+.tsp-zsum b { font-size: calc(1.6 * var(--tsu)); line-height: 1; color: var(--bc-creme); }
+.tsp-zsum small { font-size: calc(0.74 * var(--tsu)); color: var(--bc-leise); }
+.tsp-zsum .z-completed b { color: var(--bc-gut); }
+.tsp-zsum .z-at_risk b, .tsp-zsum .z-failed b { color: var(--bc-warn); }
 .tsp-in {
   min-height: 100%;
   padding: calc(0.7 * var(--tsu)) calc(0.9 * var(--tsu));

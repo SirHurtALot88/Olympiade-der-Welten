@@ -44,7 +44,7 @@ export type TeamProfileClientProps = {
   /** Reiter der Team-Seite fuer dieses Team oeffnen. */
   onOpenTeamTab?: (teamId: string, tab: "roster" | "depth" | "contracts" | "transfer" | "kapitaen" | "liga") => void;
   onOpenTeam?: (teamId: string) => void;
-  onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing") => void;
+  onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing" | "office") => void;
   /** Saisonstand-Zeilen (Platz, Punkte, Verhältnis, Kasse, Kaderwert) für den Überblick fremder Teams. */
   standRows?: readonly TeamManagementSnapshotRow[];
   /** Das Team des Betrachters (`activeManagerTeamId`): bestimmt den Scouting-Nebel im Überblick. */

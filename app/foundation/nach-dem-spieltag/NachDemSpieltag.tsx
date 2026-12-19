@@ -155,7 +155,11 @@ export default function NachDemSpieltag(props: NachDemSpieltagProps) {
   const topId = bauchbinde[0]?.playerId ?? null;
   const erste = daten?.disziplinen[0] ?? null;
   const zeile = activeTeamMatchdaySummaryRow;
-  const [reiter, setReiter] = useState<"form" | "tag">(anfangsReiter ?? "form");
+  // Ohne Form-Meldungen (ältere Spielstände, Form aus) wäre „Form und Moral“ eine leere Seite: dann ist die Tageswertung vorgewählt.
+  // Klickt der Mensch selbst, gilt seine Wahl; beim Wechsel des Spieltags wird neu vorgewählt.
+  const [gewaehlterReiter, setReiter] = useState<"form" | "tag" | null>(null);
+  const hatFormMeldungen = (daten?.form.length ?? 0) > 0;
+  const reiter: "form" | "tag" = gewaehlterReiter ?? anfangsReiter ?? (hatFormMeldungen || !matchdaySummary.hasResult ? "form" : "tag");
   const zeigeTag = reiter === "tag" && matchdaySummary.hasResult;
   // Aus der Alt-Ansicht „Spieltagsergebnis“ übernommen (07.12.): Tagessieger und Tages-MVP, nur für einen fertigen Spieltag.
   const fertig = matchdaySummary.completion === "complete";

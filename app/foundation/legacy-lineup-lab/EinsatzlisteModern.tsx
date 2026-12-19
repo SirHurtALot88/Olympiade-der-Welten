@@ -2145,7 +2145,7 @@ export default function EinsatzlisteModern(props: Props) {
                 if (!id) return "leer" as const;
                 return verletzte.has(id) || (slotIssuesByKey.get(slot.key) ?? []).some((i) => i.tone === "blocked" && i.label !== "Hier weiter") ? ("fe" as const) : ("an" as const);
               })}
-              wert={projiziert != null ? f0(projiziert) : "–"}
+              wert={projiziert != null ? f1(projiziert) : "–"}
               wertNote={(() => {
                 const w = kartenWirkungJeSeite[s];
                 if (!w) return "erwartet";
