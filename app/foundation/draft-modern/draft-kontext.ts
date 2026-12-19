@@ -1,3 +1,4 @@
+import type { KartenfarbenLage } from "./DraftMeinKopf";
 import type { StufenSchwellen } from "@/lib/foundation/stufen-farbe";
 import type { LigaDraftAnsicht } from "@/lib/draft/liga-draft-ansicht";
 import type { TransfermarktFreeAgentItem } from "@/lib/market/transfermarkt-read-service";
@@ -36,11 +37,15 @@ export type DraftKontext = {
   toggleWunsch: (item: DraftZeile["item"]) => void;
   /** Öffnet das Spielerprofil (Kurzprofil-Drawer) über der Draft-Seite — verlässt den Draft nicht. */
   profil: (playerId: string) => void;
+  /** Budget verschieben (Regler „Transfer ↔ Gehalt“): schreibt über den Finanz-Schreibweg und lädt die Sicht neu. `undefined`: nur Ansicht. */
+  umschichten?: (betrag: number) => Promise<{ ok: boolean; meldung: string }>;
   spielerName: (playerId: string) => string;
   /** Kaderstärke je Disziplin mit Liga-Rang des eigenen Teams (live, `draft-liga.ts`); `null` ohne eigenes Team. */
   raenge: DraftKaderZeile[] | null;
   /** Eigene Spieler (inkl. Picks, die der Spielstand noch nicht kennt) für „Mein Kader in ⟨Disziplin⟩“. */
   meinKader: DraftMeinKaderSpieler[];
+  /** Kartenfarben-Lage (Liga-Ø und freie gute Spieler je Farbe), `null` ohne eigenes Team. */
+  kartenfarbenLage: KartenfarbenLage | null;
   /** Vorbereitete Kaderrechnung des eigenen Teams (live mit allen Picks) für „Wirkung auf deinen Kader“; `null` ohne eigenes Team. */
   vorbereitung: TeamVorbereitung | null;
   wahl: string | null;

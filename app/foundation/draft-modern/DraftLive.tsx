@@ -30,6 +30,8 @@ import { usePortraetVorschau, type VorschauDaten } from "@/app/foundation/shared
 import SpaltenGriff from "@/app/foundation/shared/SpaltenGriff";
 import { useSpaltenLayout, type SpaltenDef } from "@/app/foundation/shared/spalten-layout";
 import { KasseBlock, MeinKaderListe, WirkungAufKader } from "@/app/foundation/shared/MeinKaderPanel";
+import { OVR_SPALTE, ovrAusSicht } from "./draft-ovr";
+import { KartenfarbenLeiste, GehaltsBudgetBlock } from "./DraftMeinKopf";
 import { baueKasseDraft, kandidatSpanne, type EigenerSpieler, type KandidatEintrag } from "@/app/foundation/shared/mein-kader-daten";
 import { wirkungMitKandidat, type RangWirkung } from "@/lib/market/transfermarkt-kaderstaerke";
 import { spalteDisziplin, stufenKlasseFuer, stufenKlasseFuerSichtWert } from "@/lib/foundation/stufen-farbe";
@@ -569,6 +571,9 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
   const [tab, setTab] = useGemerkterFilter<"frei" | "picks">(fk("reiter"), "frei");
   const [suche, setSuche] = useGemerkterFilter(fk("suche"), "");
   const [sort, setSort] = useGemerkterFilter<SortKey>(fk("sort"), "eignung");
+  // OVR statt Disziplin (Chris 19.12.): „auto“ = OVR, solange andere picken (man sucht dann nicht gezielt), die gewählte Disziplin,
+  // sobald man selbst dran ist; ein Klick auf OVR oder eine Disziplin legt es fest.
+  const [eignungWahl, setEignungWahl] = useGemerkterFilter<"auto" | "ovr" | "disz">(fk("eignungWahl"), "auto");
   // Name und Gehalt: zweiter Klick dreht die Richtung (Name zuerst A–Z, Gehalt zuerst teuer, dann günstig = besser).
   const [sortUm, setSortUm] = useGemerkterFilter(fk("sortUm"), false);
   const klickSort2 = (key: "name" | "gehalt") => {
@@ -598,6 +603,8 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
   const vorschau = usePortraetVorschau();
   const griff = (id: string) => <SpaltenGriff layout={spalten} def={DRAFT_DEF[id]} />;
   const dran = Boolean(mein?.darfPicken);
+  const ovrAn = eignungWahl === "ovr" || (eignungWahl === "auto" && !dran);
+  const eignungVon = (z: DraftZeile) => (ovrAn ? ovrAusSicht(z.sicht) : z.sicht.disziplinen[k.disziplin]);
   const maxAbloese = mein?.maxAbloese ?? Number.POSITIVE_INFINITY;
   const zuTeuer = (z: DraftZeile) => (z.item.marketValue ?? 0) > maxAbloese + 1e-9;
 
@@ -619,7 +626,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
     const schluessel = (z: DraftZeile): number | null => {
       switch (sort) {
         case "eignung":
-          return z.sicht.disziplinen[k.disziplin]?.schaetzung ?? null;
+          return eignungVon(z)?.schaetzung ?? null;
         case "abloese":
           return z.item.marketValue ?? 0;
         case "guenstig":
@@ -647,7 +654,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
     }
     if (sort === "gehalt") return sortiereNachSicht(liste, schluessel, sortUm ? 1 : -1);
     return sortiereNachSicht(liste, schluessel, sort === "guenstig" ? 1 : -1);
-  }, [sortUm, k.zeilen, k.wunsch, k.disziplin, suche, nurLeistbar, nurWunsch, nurScouting, fitNegativ, fitMin, achsenMin, weitere, aktiveWeitere, sort, mein, maxAbloese, a.gefragt]);
+  }, [sortUm, ovrAn, k.zeilen, k.wunsch, k.disziplin, suche, nurLeistbar, nurWunsch, nurScouting, fitNegativ, fitMin, achsenMin, weitere, aktiveWeitere, sort, mein, maxAbloese, a.gefragt]);
 
   const seiten = Math.max(1, Math.ceil(gefiltert.length / ZEILEN_JE_BLATT));
   const seite = Math.min(blatt, seiten - 1);
@@ -787,11 +794,12 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
       {weitereOffen ? <WeitereFilterPanel filter={weitere} onChange={(f) => { setWeitere(f); setBlatt(0); }} /> : null}
       <div className="fl">
         <span className="gk" style={{ marginLeft: 0 }}>Eignung in</span>
+        <button type="button" className={`fc${ovrAn ? " an" : ""}`} style={{ marginRight: "calc(.55 * var(--u))" }} title="OVR = Gesamtstärke, Ø aller Eignungen (nach Scouting-Stufe). Für die Suche ohne bestimmte Disziplin; Standard, solange andere picken." aria-pressed={ovrAn} onClick={() => { setEignungWahl("ovr"); setSort("eignung"); setBlatt(0); }} data-testid="draft-eignung-ovr">OVR</button>
         <span className="dk20">
           {ACHSEN_REIHENFOLGE.map((achse) => (
             <span key={achse} className="dg" data-achse={achse} style={{ display: "inline-flex", gap: "calc(.16 * var(--u))", marginRight: "calc(.55 * var(--u))", paddingLeft: "calc(.3 * var(--u))", borderLeft: `2px solid ${ACHSEN_FARBE_HEX[achse]}` }}>
               {DISZIPLIN_NACH_ACHSE[achse].map((d) => (
-                <button type="button" key={d} className={k.disziplin === d ? "an" : ""} style={k.disziplin === d ? undefined : { borderColor: ACHSEN_FARBE_HEX[achse] }} title={`${officialDisciplineWeightLabels[d]} · ${ACHSEN_LABEL[achse]}`} onClick={() => { k.setDisziplin(d); setBlatt(0); }}>
+                <button type="button" key={d} className={!ovrAn && k.disziplin === d ? "an" : ""} style={!ovrAn && k.disziplin === d ? undefined : { borderColor: ACHSEN_FARBE_HEX[achse] }} title={`${officialDisciplineWeightLabels[d]} · ${ACHSEN_LABEL[achse]}`} onClick={() => { k.setDisziplin(d); setEignungWahl("disz"); setBlatt(0); }}>
                   {DISZIPLIN_KURZ[d] ?? d.slice(0, 3).toUpperCase()}
                 </button>
               ))}
@@ -807,7 +815,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
           <span />
           <span>{griff("por")}</span>
           <span><button type="button" className={sort === "name" ? "so" : ""} onClick={() => klickSort2("name")} title="Klick sortiert · nochmal klicken dreht die Richtung" data-testid="draft-kopf-name">Spieler{sort === "name" ? (sortUm ? " ▴" : " ▾") : ""}</button>{griff("nm")}</span>
-          <span>{sk("eignung", `Eignung ${DISZIPLIN_KURZ[k.disziplin] ?? ""}`)}{griff("eg")}</span>
+          <span>{sk("eignung", `Eignung ${ovrAn ? "OVR" : (DISZIPLIN_KURZ[k.disziplin] ?? "")}`)}{griff("eg")}</span>
           <span style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", textAlign: "center" }}>{MARKT_ACHSEN.map((x) => <i key={x} role="button" title="Achsen-Summe · Klick sortiert" className={sort === x ? "so" : ""} style={{ fontStyle: "normal", cursor: "pointer" }} onClick={() => { setSort(x); setBlatt(0); }} data-testid={`draft-kopf-${x}`}>{ACHSEN_LABEL[x]}{sort === x ? " ▾" : ""}</i>)}{griff("ax")}</span>
           <span>{sk("fit", "Fit")}{griff("fit")}</span>
           <span title="Marketability für DEIN Team (Fanprofil) · Stufe nach Scouting: 10er ungescoutet, 5er beobachtet, exakt gescoutet · dieselbe Rechnung wie im Transfermarkt">{sk("marketability", "Mkt")}{griff("mk")}</span>
@@ -820,7 +828,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
         {k.feedFehler ? <div className="drf-leerzeile w">{k.feedFehler}</div> : null}
         {sichtbar.map((z) => {
           const it = z.item;
-          const wert = z.sicht.disziplinen[k.disziplin];
+          const wert = eignungVon(z);
           const teuer = mein ? zuTeuer(z) : false;
           const g = a.gefragt[it.playerId] ?? 0;
           const bild = k.portrait(it.playerId);
@@ -835,8 +843,8 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
                 <b className="drf-pl" role="link" title="Name: wählt aus und öffnet das Profil" onClick={(e) => { e.stopPropagation(); k.nameKlick(it.playerId); }} data-testid="draft-profil-link">{it.name}</b>
                 <small><span className={`scp ${scouteKlasse(z)}`}><i /><i /></span><KlassenFarbTag className={it.className} mitAchse={false} /> · {it.race}</small>
               </span>
-              <span className="eg" title={wert ? (wert.exakt ? "Eignung (gescoutet)" : `Eignung als Stufe ${wert.text}`) : "unbekannt"}>
-                <b className={`t${wert && !wert.exakt ? " nb sf-kante" : ""} ${stufenKlasseFuerSichtWert(wert, spalteDisziplin(k.disziplin), k.stufenSchwellen)}`}>{wert ? wert.text : "?"}</b>
+              <span className="eg" title={wert ? (wert.exakt ? `${ovrAn ? "OVR" : "Eignung"} (gescoutet)` : `${ovrAn ? "OVR" : "Eignung"} als Stufe ${wert.text}`) : "unbekannt"}>
+                <b className={`t${wert && !wert.exakt ? " nb sf-kante" : ""} ${stufenKlasseFuerSichtWert(wert, ovrAn ? OVR_SPALTE : spalteDisziplin(k.disziplin), k.stufenSchwellen)}`}>{wert ? wert.text : "?"}</b>
                 <span className="bal">{wert && wert.von != null && wert.bis != null && !wert.exakt ? <u style={{ left: `${wert.von}%`, width: `${wert.bis - wert.von + 1}%` }} /> : <i style={{ width: `${wert?.schaetzung ?? 0}%` }} />}</span>
               </span>
               <span className="ax t">
@@ -1002,7 +1010,9 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
           max={a.regeln.maxPicksJeTeam}
           onProfil={k.profil}
         />
+        <KartenfarbenLeiste klassen={k.meinKader.map((s) => s.className)} kandidatKlasse={z && !k.meinKader.some((s) => s.playerId === z.item.playerId) ? z.item.className : null} lage={k.kartenfarbenLage} />
         <KasseBlock kasse={kasse} hinweis="Reserve für Pflichtplätze eingerechnet" nachLabel="Pick" titelHinweis="Gehaltsbudget: in Saison 1 ohne Vorstandsdeckel (Finanzseite · Budgets). Der Draft prüft Kasse und Pflichtplätze; der Vorstandsrahmen gilt ab Saison 2." />
+        <GehaltsBudgetBlock gehaltPicks={a.teams.find((t) => t.teamId === mein.teamId)?.gehaltSumme ?? 0} topf={mein.gehaltTopf} gehaltKandidat={z && !k.meinKader.some((s) => s.playerId === z.item.playerId) ? (z.item.salary ?? 0) : null} budget={mein.budget} onUmschichten={k.umschichten} darfVerwalten={mein.art === "mensch"} />
         <div className="autopick-zeile">
           <span title="An: bist du dran, pickt dein GM für dich.">Auto-Pick</span>
           <button type="button" className={`schalter${mein.autoPick ? " an" : ""}`} onClick={() => void aktionen.autoPick(!mein.autoPick)} title="An: bist du dran, pickt dein GM für dich." data-testid="draft-autopick">

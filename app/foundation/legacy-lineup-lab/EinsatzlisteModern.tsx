@@ -48,6 +48,7 @@ import {
 import { setzeEinsatzlisteLook } from "@/lib/lineups/einsatzliste-look";
 import { berechneDisziRang, berechneGegnerRaenge, type DisziRang, type GegnerRangZeile } from "@/lib/lineups/einsatzliste-diszi-rang";
 import { setEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-store";
+import { vorladeArenaDateien } from "@/lib/foundation/battle-arena/arena-vorladen";
 import { formationFuerSeite, type GelegteFormation } from "@/lib/lineups/formation";
 import { schaetzeGegnerAufstellung, type GegnerSchaetzung } from "@/lib/lineups/gegner-schaetzung";
 import { uebersetzeLineupFehlerListe } from "@/lib/lineups/lineup-fehlertexte";
@@ -847,6 +848,11 @@ export default function EinsatzlisteModern(props: Props) {
     });
   }, [abgabeLabel, lineupSaveCta.detail, abgegeben, gesperrt, warnAnzahl, isReadOnly, isBusy, isSavingLineup]);
   useEffect(() => () => setEinsatzlisteAbgabe(null), []);
+  // Abgegeben und startklar: die Arena-Dateien (Hülle, Skripte, Motor ~2,5 MB) schon jetzt in den Cache holen, damit der Klick
+  // auf „Zur Arena“ nicht erst dann zu laden beginnt (19.12., Arena-Start). Idempotent, nur Vorladen.
+  useEffect(() => {
+    if (abgegeben && arenaReady) vorladeArenaDateien();
+  }, [abgegeben, arenaReady]);
 
   /* ---------------- Rendern ---------------- */
   /* ---------------- Form + Moral (18.11.) ---------------- */
