@@ -30,6 +30,7 @@ import {
 } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
+import { RichtpreisAbloese } from "./RichtpreisAbloese";
 
 const EXPERTEN_ANZAHL = 6;
 
@@ -439,6 +440,7 @@ function VertragTafel({ data, onTab }: { data: PlayerDetailDrawerData; onTab: (t
         </span>
         <strong className="spr-t">{geld(data.transferContext.expectedSellValue, 1)}</strong>
       </div>
+      <RichtpreisAbloese abloese={data.transferContext.abloese} />
       <div className="spr-hinweis" data-testid="spielerprofil-freigabe-platz">
         <b>Vorstand-Freigabe</b> für Verlängerung, Gehaltserhöhung und Verkauf: {data.boardTrust ? `Vertrauen ${zahl(data.boardTrust.trustScore, 1)}.` : ""}
       </div>

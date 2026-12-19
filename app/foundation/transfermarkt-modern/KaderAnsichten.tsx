@@ -368,6 +368,12 @@ export default function KaderAnsichten(props: Props) {
                   {vorschau?.buyoutCost != null && vorschau.buyoutCost > 0 && <div className="z"><span>Vertragsablöse</span><b className="t minus">−{betragC(vorschau.buyoutCost).replace("−", "")}</b></div>}
                   <div className="z sum"><span>{heuteGeschaetzt ? "Erlös · heute geschätzt" : "Erlös"}</span><b className="t">{betragC(vorschau?.netProceeds ?? vorschau?.salePrice ?? null)}</b></div>
                   <div className="z"><span>gegen Kaufpreis</span><b className={`t ${(vorschau?.profit ?? 0) < 0 ? "minus" : "plus"}`}>{vorschau?.profit != null ? `${vorschau.profit >= 0 ? "+" : "−"}${de(Math.abs(vorschau.profit), 1)} C` : "—"}</b></div>
+                  {vorschau?.abloese ? (
+                    <div className="z richtpreis" title={vorschau.abloese.hover} data-testid="tm-verkauf-richtpreis">
+                      <span>Richtpreis Ablöse<small>Anzeige</small></span>
+                      <b className="t">{vorschau.abloese.abloesefrei ? "ablösefrei" : betragC(vorschau.abloese.richtpreis)}</b>
+                    </div>
+                  ) : null}
                 </div>
                 {props.freigabeQuote != null && (vorschau?.netProceeds ?? vorschau?.salePrice) != null && (() => {
                   const f = erloesFreigabe(vorschau?.netProceeds ?? vorschau?.salePrice ?? 0, props.freigabeQuote!);

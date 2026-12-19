@@ -4819,6 +4819,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ABLOESE_MODELL (19.12., lib/resolve/abloese-modell.ts): Wechselliste der laufenden Saison. */
+  abloeseModell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERHANDLUNG_REGEL (18.12., lib/resolve/verhandlung-regel.ts): Wechselliste der laufenden Saison. */
   verhandlungRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ARENA_START (18.12., lib/resolve/arena-start.ts): Wechselliste der laufenden Saison. */

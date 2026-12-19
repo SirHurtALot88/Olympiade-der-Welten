@@ -47,6 +47,7 @@ import type { LegacyLineupLoadedContext } from "@/lib/lineups/legacy-lineup-type
 import { normalizeTransfermarktToken } from "@/lib/market/transfermarkt-fit";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
 import { buildExpectedSellValueForRosterEntry } from "@/lib/market/transfermarkt-expected-sell-value";
+import { abloeseAnzeige, abloeseFuer, type AbloeseAnzeige } from "@/lib/market/abloese-modell";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
 import {
   clampTransferHistoryToCurrentSeason,
@@ -550,6 +551,8 @@ export type PlayerDetailDrawerData = {
     purchasePrice: number | null;
     currentValue: number | null;
     expectedSellValue: number | null;
+    /** Richtpreis der Ablöse (Scheibe P1a, nur Anzeige, nur eigener Spieler, nur bei eingeschaltetem Neubau); sonst `null`. */
+    abloese: AbloeseAnzeige | null;
     lastTransfer: {
       transferType: "buy" | "sell" | "contract_exit";
       seasonLabel: string;
@@ -1995,6 +1998,7 @@ function buildTransferContext(gameState: GameState, playerId: string, rosterEntr
     purchasePrice: rosterEntry?.purchasePrice ?? null,
     currentValue: rosterEntry?.currentValue ?? null,
     expectedSellValue: rosterEntry?.currentValue ?? rosterEntry?.purchasePrice ?? null,
+    abloese: null as AbloeseAnzeige | null,
     lastTransfer: lastTransfer
       ? {
           transferType: lastTransfer.transferType,
@@ -2788,6 +2792,11 @@ export function buildPlayerDrawerDataFromGameState(input: {
         rosterEntry && team?.teamId && rosterEntry.teamId === team.teamId
           ? (buildExpectedSellValueForRosterEntry(input.gameState, player, rosterEntry)?.grossSalePrice ?? economy.marketValue)
           : economy.marketValue,
+      // Richtpreis der Ablöse (P1a): wie der Verkaufswert nur für den eigenen Spieler; Fremde zeigen nur den Marktwert.
+      abloese:
+        rosterEntry && team?.teamId && rosterEntry.teamId === team.teamId
+          ? abloeseAnzeige(abloeseFuer(input.gameState, player, rosterEntry))
+          : null,
     },
     transferHistory: buildTransferHistory(input.gameState, player.id),
     seasonHistory,
@@ -3187,6 +3196,7 @@ export function buildPlayerDrawerDataFromLegacyContext(input: {
       purchasePrice: economy.purchasePrice,
       currentValue: economy.marketValue,
       expectedSellValue: economy.marketValue,
+      abloese: null,
       lastTransfer: null,
     },
     transferHistory: [],
