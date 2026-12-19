@@ -24,6 +24,7 @@ describe("Standardreihenfolge der Disziplinen im Training", () => {
     const heat = fs.readFileSync(path.join(process.cwd(), "app/foundation/training-modern/PlanR2.tsx"), "utf8");
     expect(heat).toContain("DISZIPLINEN_GEORDNET.indexOf(x.disziplinId");
     expect(heat).not.toMatch(/Math\.max\(\.\.\.y\.zellen/);
+    expect(heat).toContain("training-disz-icon");
     const tafel = fs.readFileSync(path.join(process.cwd(), "app/foundation/training-modern/TrainingModern.tsx"), "utf8");
     expect(tafel).toContain('{ schluessel: "name", richtung: "auf" }');
   });

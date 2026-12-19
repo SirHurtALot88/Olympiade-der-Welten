@@ -84,6 +84,7 @@ import {
   type NebelStufe,
 } from "@/lib/training/trainings-vorlieben-sicht";
 import { leiteTrainingsVorliebenAb } from "@/lib/training/trainings-vorlieben";
+import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 
@@ -742,6 +743,7 @@ function HeatmapTafel({
                     >
                       <span
                         className="dn"
+                        data-testid="training-disz-zeile"
                         {...(art !== 0
                           ? bind(
                               art > 0 ? (
@@ -762,6 +764,14 @@ function HeatmapTafel({
                             )
                           : {})}
                       >
+                        <span className="dik" data-testid="training-disz-icon">
+                          <DisziplinIkon
+                            disciplineId={z.disziplinId}
+                            label={z.label}
+                            size="calc(var(--u)*3)"
+                            rand="0"
+                          />
+                        </span>
                         <b>
                           {art !== 0 ? (
                             <em className={`vb ${art > 0 ? "l" : "u"}`}>

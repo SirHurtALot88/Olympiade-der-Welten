@@ -126,13 +126,13 @@
 .tr2 .bk .best b {color:#fff;font-size:calc(var(--u)*1)}
 .tr2 .bk .kf {font-size:calc(var(--u)*.64);letter-spacing:.1em;text-transform:uppercase;font-weight:700;padding:calc(var(--u)*.1) calc(var(--u)*.4);border-radius:calc(var(--u)*.2);background:var(--c);color:#10141c;white-space:nowrap}
 .tr2 .sph,
-.tr2 .zl {display:grid;grid-template-columns:minmax(0,1fr) repeat(3,calc(var(--u)*5.1));gap:calc(var(--u)*.3);padding:0 calc(var(--u)*.5) 0 calc(var(--u)*.6);align-items:center}
+.tr2 .zl {display:grid;grid-template-columns:minmax(calc(var(--u)*13),.72fr) repeat(3,minmax(calc(var(--u)*5.1),1fr));gap:calc(var(--u)*.3);padding:0 calc(var(--u)*.5) 0 calc(var(--u)*.6);align-items:center}
 .tr2 .sph {height:calc(var(--u)*1.4);font-size:calc(var(--u)*.62);letter-spacing:.12em;text-transform:uppercase;color:var(--stumm);font-weight:700}
 .tr2 .sph span {text-align:center}
 .tr2 .sph span:first-child {text-align:left}
 .tr2 .zln {display:grid;grid-auto-rows:minmax(0,1fr);gap:calc(var(--u)*.3);padding-bottom:calc(var(--u)*.45);min-height:0}
 .tr2 .zl {min-height:0;height:100%}
-.tr2 .zl .dn {min-width:0;display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u)*.1);border-left:calc(var(--u)*.2) solid var(--c);padding-left:calc(var(--u)*.5);height:100%}
+.tr2 .zl .dn {min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-content:center;align-items:center;column-gap:calc(var(--u)*.7);row-gap:calc(var(--u)*.2);border-left:calc(var(--u)*.2) solid var(--c);padding-left:calc(var(--u)*.5);height:100%}
 .tr2 .zl .dn b {display:flex;align-items:center;gap:calc(var(--u)*.3);font:italic 700 calc(var(--u)*1.12)/1 var(--bc-haus);color:#fff;white-space:nowrap}
 .tr2 .zl .dn b .dnn {overflow:hidden;text-overflow:ellipsis;min-width:0}
 .tr2 .zl .dn b em {font-style:normal;flex:none;display:inline-flex;align-items:center;justify-content:center}
@@ -337,3 +337,11 @@
 .tr2 .kn-wrap .kn {
   margin-top: 0;
 }
+
+/* Disziplin-Icon in der Zeile (Farbkonzept: Icon ist Teil der Kennfarbe, links vom Namen, nie nach Stufe umgefärbt); die Icons sind dunkel gemalt, klein leicht aufgehellt */
+.tr2 .zl .dn .dik {grid-row:1 / span 2;grid-column:1;display:grid;place-items:center}
+.tr2 .zl .dn .dik img {filter:brightness(1.4)}
+.tr2 .zl .dn > b {grid-column:2}
+.tr2 .zl .dn > span:not(.dik) {grid-column:2}
+.tr2 .hz b {font-size:calc(var(--u)*1.55)}
+.tr2 .hz span {font-size:calc(var(--u)*.78)}
