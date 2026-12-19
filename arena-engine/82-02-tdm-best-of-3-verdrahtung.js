@@ -386,6 +386,7 @@
   // die Stamina-Wirkung wandert also dorthin und verdoppelt sich nicht). Unter 30 Puste: Wucht und Lauftempo je -25 %. Ausdauer-Regeneration = 50 % Stamina + 30 % Determination + 20 % Will; wo die Matrix ein Attribut mit 0
   // gewichtet (Will im TDM), steht die Eignung. Zustaende in einer WeakMap, nichts am Kaempferobjekt. Rueckkehr: Vorrat wieder voll.
   const KP_ZUSTAND=new WeakMap();   // Kaempfer -> {puste, ar (Ausdauer-Regeneration 0..100), leer (gemeldet)}
+  const KP_TAKT=new WeakMap();   // T1a: Takt-Eintrag -> Puste aller Kaempfer (gerundet) am Ende dieses Taktes, nur fuer die Anzeige (Puste-Balken); nichts am Takt-Objekt selbst
   const kpZ=(k)=>{ let z=KP_ZUSTAND.get(k); if(!z){ z={puste:KZW_PUSTE.vorrat, ar:50, leer:false}; KP_ZUSTAND.set(k,z); } return z; };
   function kpAusdauerRegen(at,E){
     const W=BASIS_JE_DISC.tdm||{}, v=(a)=>(W[a]||0)>0?(at[a]||0):E;
@@ -654,7 +655,8 @@
       const schutzEnde=kaempfer.filter(k=>k.schutz);
       for(const k of schutzEnde)if(!k.raus)ereignisse.push({typ:"schutz-ende", wer:k.idx});
       if(kern)tdmTaktMarkieren(ereignisse,koKontext);
-      takte.push({t, ereignisse, ...schnapp()});
+      const tkEintrag={t, ereignisse, ...schnapp()}; takte.push(tkEintrag);
+      if(KP)KP_TAKT.set(tkEintrag,kaempfer.map(k=>Math.round(kpZ(k).puste)));
       for(const k of schutzEnde)k.schutz=false;
     }
     const verlaengert=gespielt>Q.takte, ausgeloescht=rausTakt.some(x=>x!=null);
@@ -1793,7 +1795,8 @@
       const u=U.find(x=>x.n===k.n&&x.side===k.side)||null;
       const sl=k.slot&&SLOTVON[k.slot];
       const wartet=(R.respawn&&u&&u.down&&u.downBis!=null)?Math.max(0,Math.ceil((u.downBis-t)*zeitFaktor())):null;
-      return {n:k.n, seite:k.side, rolle:tdmHudRolle(u), slot:sl?sl.label:null, ko:ko[i], gefallen:gefallen[i], raus:!!(u&&u.down),
+      const pt=gf.takte.length?KP_TAKT.get(gf.takte[Math.max(0,Math.min(takt,gf.takte.length)-1)]):null;   // T1a: Puste 0..100 am gezeigten Takt (nur mit kampfLeicht und Puste, sonst null)
+      return {n:k.n, seite:k.side, rolle:tdmHudRolle(u), slot:sl?sl.label:null, ko:ko[i], gefallen:gefallen[i], raus:!!(u&&u.down), puste:pt?(u&&u.down?KZW_PUSTE.vorrat:pt[i]):null,
         leben:u&&u.max>0?Math.max(0,Math.min(1,u.hp/u.max)):null, support:mitSupport?Math.round(sup[i]*10)/10:null, heilt:!!(u&&u.heiler),
         wartet, schutz:!!(R.respawn&&u&&!u.down&&u.invuln>t)};
     }), format:tdmKampfFormat()};
@@ -1874,6 +1877,7 @@
     // und der Hebel `tdmRespawnParameter({spielSek, taktWand, rueckSek, schutzSek, ...})` fuer die Kalibrierung (null setzt zurueck).
     tdmFormat:(v)=>{ const vorher=TDM_FORMAT_EXPLIZIT; TDM_FORMAT_EXPLIZIT=(v==="respawn"||v==="serie")?v:null; return vorher; },
     tdmKoerper:(v)=>{ const vorher=TDM_KOERPER_EXPLIZIT; TDM_KOERPER_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8a: Koerper nach Rolle ('alt' = Stand davor)
+    tdmRueckzug:(v)=>{ const vorher=TDM_RUECK_EXPLIZIT; TDM_RUECK_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // T1a: Rueckzug ohne Heiler seltener, Verfolger folgen dem Ziel ('alt' = Stand von K3)
     tdmPuste:(v)=>{ const vorher=TDM_PUSTE_EXPLIZIT; TDM_PUSTE_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // K3: Puste und Rueckzug (nur mit kampfLeicht; 'alt' = Stand von K2)
     tdmVerhalten:(v)=>{ const vorher=TDM_VERHALTEN_EXPLIZIT; TDM_VERHALTEN_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // K2: Verhalten (Halt, Lage-Bewertung, wer schiesst steht, Erreichbarkeit; nur mit kampfLeicht; 'alt' = Stand von K4)
     tdmKnaeuel:(v)=>{ const vorher=TDM_KNAEUEL_EXPLIZIT; TDM_KNAEUEL_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8f: Rollen-Abstaende und Gedraenge-Abzug in allen Phasen (Messhebel; 'alt' = Stand von P8e)
