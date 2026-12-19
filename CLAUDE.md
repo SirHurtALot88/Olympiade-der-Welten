@@ -63,7 +63,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `https://olympiade.d
 
 ## Wirtschaft: harte Vorgaben (Details `docs/regeln/wirtschaft.md`)
 
-- **Verkaufen ist immer erlaubt, keine Kadergrößen-Bremse** (Chris, 24.11., „für immer“); **Zwei Fenster (Saisonmitte, Saisonwechsel), sonst Verkauf und Kauf nur vormerken, kein Sofort, kein Abschlag** (Chris, 18./19.12.; Stempel `transferMitte`/`transferWechsel`, Rückweg `OLY_TRANSFER_MITTE|WECHSEL=alt`; `docs/regeln/transfer-mitte.md`, `transfer-wechsel.md`); Verkauf unter Marktwert erlaubt, Entscheidung ist Kosten-Nutzen. Vertragsende ist ein Verkauf zum aktuellen Verkaufswert (VK = MW × Faktor; Chris, 07.12.).
+- **Verkaufen ist immer erlaubt, keine Kadergrößen-Bremse** (Chris, 24.11., „für immer“); **Zwei Fenster (Saisonmitte, Saisonwechsel), sonst Verkauf und Kauf nur vormerken, kein Sofort, kein Abschlag** (Chris, 18./19.12.; Stempel `transferMitte`/`transferWechsel`, Rückweg `OLY_TRANSFER_MITTE|WECHSEL=alt`); Verkauf unter Marktwert erlaubt, Entscheidung ist Kosten-Nutzen. Vertragsende ist ein Verkauf zum aktuellen Verkaufswert (VK = MW × Faktor; Chris, 07.12.).
 - **Kein harter Gehaltsdeckel** (`OLY_SALARY_CEILING_V2` aus). **Der Vorstand verhängt keine Geldstrafen**, er gibt nur weniger Budget frei (Stufen nach Vertrauen); die Sperre ist hart, für Mensch und KI gleich; Rücklage nach Finanzwert ist weich.
 - **Transfer-Bilanz des Vorstands (Chris, 07.12.):** wirkt klein aufs Vertrauen (höchstens ±0,30 je Saison, Halbzeit höchstens ±0,15), nie Geldstrafe oder Verkaufssperre; Stempel `transferBilanzRegel`, Rückweg `OLY_TRANSFER_BILANZ=aus`/`aus-sofort`; Details `docs/regeln/wirtschaft.md`.
 - **Gebäude haben Bauzeit (Chris, 07.12.):** Stufe 1 bis 5 = 1/2/3/5/7 gebuchte Spieltage, bezahlt beim Baubeginn, Wirkung erst bei Fertigstellung, je Gebäude ein Bau; Stempel `bauzeitRegel`, Rückweg `OLY_BAUZEIT=aus`/`aus-sofort`; Arena-Ausbauten ohne Bauzeit; Details `docs/regeln/wirtschaft.md`.
@@ -148,7 +148,6 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Bereichs-Steckbriefe (Ziel, Leitplanken, Verbote je Bereich); Auftrag: `node scripts/agent-auftrag.mjs <bereich> "<aufgabe>"` | `docs/bereiche/README.md` | vor jedem Agentenauftrag; Agenten lesen nur ihren Steckbrief |
 | Sicherungskopie in der Dropbox | `docs/regeln/backup.md` | Backup-Skript, Wiederherstellung, Dropbox-Platz |
 | 40 Teams, 2 × 20, Startkasse, `OLY_LIGA_FORMAT` (Stempel = Teamzahl im Spielstand) | `docs/regeln/liga-format-40.md` | Teamzahl, Ligagröße, neues Spiel, Draft |
-| Fenster zur Saisonmitte, Verkauf und Kauf vormerken | `docs/regeln/transfer-mitte.md` | Verkäufe |
 | Transfer-Neubau, Verhandlungen, Oberschalter `OLY_VERHANDLUNG` (Scheiben V0 bis T) | `docs/regeln/verhandlung.md` | Angebote, Zusagen, Ablöse, Transfer-Stempel |
 | Transferfenster Mitte/Wechsel, Vormerken | `docs/regeln/transfer-mitte.md`, `transfer-wechsel.md` | Verkäufe |
 | Verlauf, Überholtes, Herleitungen (nie automatisch geladen) | `docs/CLAUDE-ALT.md` | nur zum Nachschlagen |
