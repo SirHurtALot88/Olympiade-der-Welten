@@ -69,26 +69,28 @@ describe("Spielervermittler: Preisspanne", () => {
   });
 });
 
-describe("Spielervermittler: Zusage", () => {
-  it("bucht eine verbindliche Zusage mit festem Preis in der Spanne", () => {
+describe("Spielervermittler: Auftrag", () => {
+  it("bucht einen Auftrag mit der Spanne von heute, ohne festen Preis und ohne Garantie", () => {
     const stand = spielstand();
     const erg = bucheVermittler(stand, { teamId: "T1", activePlayerId: "r2", quelle: "mensch" });
     expect(erg.ok).toBe(true);
     if (!erg.ok) return;
     const v = erg.vormerkung.vermittler!;
-    expect(v.faktor).toBeGreaterThanOrEqual(v.faktorMin);
-    expect(v.faktor).toBeLessThanOrEqual(v.faktorMax);
-    expect(v.preis).toBeCloseTo(v.mwFix * v.faktor, 1);
+    expect(v.preisMin).toBeLessThan(v.preisMax);
+    expect(v).not.toHaveProperty("preis");
+    expect(v).not.toHaveProperty("faktor");
     expect(vormerkungenFuer(erg.gameState, "T1")).toHaveLength(1);
-    // derselbe Spielstand, dieselbe Zusage (kein Wuerfel)
-    const nochmal = bucheVermittler(stand, { teamId: "T1", activePlayerId: "r2", quelle: "mensch" });
-    expect(nochmal.ok && nochmal.vormerkung.vermittler).toEqual(v);
-    // verbindlich: weder zweimal noch zuruecknehmen
-    expect(bucheVermittler(erg.gameState, { teamId: "T1", activePlayerId: "r2", quelle: "mensch" })).toEqual({ ok: false, grund: "schon_zugesagt" });
-    expect(nimmVormerkungZurueck(erg.gameState, "T1", "r2")).toBe(erg.gameState);
+    expect(bucheVermittler(erg.gameState, { teamId: "T1", activePlayerId: "r2", quelle: "mensch" })).toEqual({ ok: false, grund: "schon_beauftragt" });
   });
 
-  it("macht aus einer normalen Vormerkung eine Zusage, ohne einen zweiten Eintrag", () => {
+  it("laesst sich bis zum Fenster zuruecknehmen (keine Zusage)", () => {
+    const erg = bucheVermittler(spielstand(), { teamId: "T1", activePlayerId: "r2", quelle: "mensch" });
+    expect(erg.ok).toBe(true);
+    if (!erg.ok) return;
+    expect(vormerkungenFuer(nimmVormerkungZurueck(erg.gameState, "T1", "r2"), "T1")).toHaveLength(0);
+  });
+
+  it("macht aus einer normalen Vormerkung einen Auftrag, ohne einen zweiten Eintrag", () => {
     const stand = spielstand();
     (stand as { seasonState: { verkaufVormerkungen: unknown[] } }).seasonState.verkaufVormerkungen = [
       { id: "vormerkung-T1-r1", teamId: "T1", activePlayerId: "r1", playerId: "p1", seasonId: "season-1", vorgemerktAm: null, marktwertDamals: 20 },
@@ -106,7 +108,7 @@ describe("Spielervermittler: Zusage", () => {
     expect(vermittlerAktiv(spielstand({ stempel: "alt" }))).toBe(false);
   });
 
-  it("hoechstens drei Zusagen je Team", () => {
+  it("hoechstens drei Auftraege je Team", () => {
     let stand = spielstand();
     for (const id of ["r1", "r2", "r3"]) {
       const e = bucheVermittler(stand, { teamId: "T1", activePlayerId: id, quelle: "mensch" });

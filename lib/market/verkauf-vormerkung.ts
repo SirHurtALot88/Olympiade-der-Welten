@@ -13,6 +13,7 @@
  */
 import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
 import { transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
+import { fuehreVermittlerAuftraegeAus } from "@/lib/market/spielervermittler-markt";
 import { executeLocalTransfermarktSell } from "@/lib/market/transfermarkt-local-service";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
@@ -72,8 +73,6 @@ export function merkeVerkaufVor(
 /** Nimmt eine Vormerkung zurueck. Rein; dieselbe Referenz, wenn nichts vorgemerkt war. */
 export function nimmVormerkungZurueck(gameState: GameState, teamId: string, activePlayerId: string): GameState {
   if (!istVorgemerkt(gameState, teamId, activePlayerId)) return gameState;
-  // SPIELERVERMITTLER: eine Zusage ist verbindlich und laesst sich nicht zuruecknehmen.
-  if (vormerkungenFuer(gameState, teamId).some((v) => v.activePlayerId === activePlayerId && v.vermittler)) return gameState;
   return {
     ...gameState,
     seasonState: {
@@ -98,8 +97,10 @@ export function fuehreVerkaufsVormerkungenAus(input: {
 }): VormerkungAusfuehrung[] {
   const save = input.persistence.getSaveById(input.saveId);
   if (!save) return [];
-  const offene = save.gameState.seasonState.verkaufVormerkungen ?? [];
-  if (offene.length === 0 || !isTransferSellPhaseOpen(save.gameState)) return [];
+  const alle = save.gameState.seasonState.verkaufVormerkungen ?? [];
+  if (alle.length === 0 || !isTransferSellPhaseOpen(save.gameState)) return [];
+  // SPIELERVERMITTLER: die Auftraege mit Feld `vermittler` sucht `fuehreVermittlerAuftraegeAus` ein echtes Team (unten); hier laufen nur die normalen.
+  const offene = alle.filter((eintrag) => !eintrag.vermittler);
 
   const ergebnisse: VormerkungAusfuehrung[] = [];
   for (const vormerkung of offene) {
@@ -118,8 +119,6 @@ export function fuehreVerkaufsVormerkungenAus(input: {
       teamId: vormerkung.teamId,
       activePlayerId: vormerkung.activePlayerId,
       transferSource: "verkauf_vormerkung",
-      // SPIELERVERMITTLER: eine Zusage gilt immer, auch wenn der Stempel inzwischen auf "alt" steht (garantiert ist garantiert).
-      vermittlerPreis: vormerkung.vermittler?.preis,
       idempotencyKey: `vormerkung:${vormerkung.id}:${aktuell.gameState.season.id}:${aktuell.gameState.season.currentMatchday}`,
     });
     ergebnisse.push({
@@ -133,6 +132,7 @@ export function fuehreVerkaufsVormerkungenAus(input: {
   // Erledigte und entfallene Vormerkungen raus, die nicht ausfuehrbaren bleiben; je Verkauf eine Zeile im Verlauf.
   const nachher = input.persistence.getSaveById(input.saveId);
   if (!nachher) return ergebnisse;
+
   const erledigt = new Set(
     ergebnisse.filter((e) => e.ergebnis !== "nicht_moeglich").map((e) => `${e.teamId}:${e.activePlayerId}`),
   );
@@ -145,7 +145,7 @@ export function fuehreVerkaufsVormerkungenAus(input: {
       return {
         id: `vormerkung-log-${e.teamId}-${e.activePlayerId}-${Date.now()}`,
         type: "transfer" as const,
-        message: `${vormerkung?.vermittler ? "Vermittler-Verkauf ausgefuehrt (zugesagt)" : "Vorgemerkter Verkauf ausgefuehrt"}: ${spieler?.name ?? "Spieler"} verlaesst ${team?.name ?? e.teamId}${
+        message: `Vorgemerkter Verkauf ausgefuehrt: ${spieler?.name ?? "Spieler"} verlaesst ${team?.name ?? e.teamId}${
           e.erloes != null ? ` (Erloes ${e.erloes.toFixed(1)} C)` : ""
         }.`,
         createdAt: new Date().toISOString(),
@@ -161,5 +161,7 @@ export function fuehreVerkaufsVormerkungenAus(input: {
       ),
     },
   });
+  // SPIELERVERMITTLER (19.12.): nach den normalen Verkaeufen (Kasse) sucht der Vermittler fuer seine Auftraege ein echtes KI-Team.
+  fuehreVermittlerAuftraegeAus(input);
   return ergebnisse;
 }

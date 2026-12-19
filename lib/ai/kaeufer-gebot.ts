@@ -243,3 +243,44 @@ export function kaeuferGeboteFensterNach(spieltagNr: number, anzahlSpieltage: nu
   if (anzahlSpieltage < 4) return spieltagNr === anzahlSpieltage;
   return spieltagNr === Math.floor(anzahlSpieltage / 2) || spieltagNr === anzahlSpieltage;
 }
+
+/**
+ * SPIELERVERMITTLER (19.12.): wer von den KI-Teams will diese Spieler WIRKLICH, zu mindestens `preisMin`? Rein (schreibt nichts).
+ * Je KI-Team (nie ein Menschen-Team, nie das Verkaeuferteam) laeuft dieselbe Rechnung wie bei den Geboten (Bedarf ueber `buyUtility` gegen
+ * `stopUtility`, Kaufbudget aus Kasse, Ruecklage und Vorstands-Topf, Gehaltsgrenze, Nebel) mit der Preisuntergrenze des Vermittlers statt des
+ * Richtpreises. `zb` ist der hoechste Preis, den das Team noch zahlen wuerde (hoechstens sein freies Budget und der Deckel nach Marktwert-Stufe).
+ * Sortiert nach `zb` absteigend, Gleichstand nach Kennung. Ohne Eintrag im Ergebnis hat kein Team Bedarf UND Geld. Unabhaengig von den Stempeln
+ * `kaeuferGebot` und `verhandlung`, damit der Vermittler auch im heutigen Verkaufsweg ein echtes Team findet.
+ */
+export function vermittlerKaeufer(
+  gameState: GameState,
+  ziele: ReadonlyArray<{ playerId: string; preisMin: number }>,
+  saveId: string | null = null,
+): Map<string, Array<{ teamId: string; zb: number }>> {
+  const ergebnis = new Map<string, Array<{ teamId: string; zb: number }>>();
+  if (ziele.length === 0) return ergebnis;
+  const preisMinJeSpieler = new Map(ziele.map((ziel) => [ziel.playerId, ziel.preisMin] as const));
+  const fremde: Array<{ spieler: Player; eintrag: RosterEntry }> = [];
+  for (const eintrag of gameState.rosters) {
+    if (!preisMinJeSpieler.has(eintrag.playerId)) continue;
+    const spieler = gameState.players.find((kandidat) => kandidat.id === eintrag.playerId);
+    if (spieler) fremde.push({ spieler, eintrag });
+  }
+  const kiTeamIds = gameState.teams.map((team) => team.teamId).filter((id) => istKiTeam(gameState, id)).sort();
+  for (const teamId of kiTeamIds) {
+    const team = bereiteTeamVor(gameState, teamId, fremde, saveId);
+    if (!team) continue;
+    for (const ziel of team.ziele) {
+      const preisMin = preisMinJeSpieler.get(ziel.playerId);
+      if (preisMin == null) continue;
+      const obergrenze = Math.min(Math.max(ziel.deckelPreis, preisMin), team.budget.rest);
+      const zb = kbZahlungsbereitschaft((preis) => buyUtility({ ...ziel.view, preisAbloese: preis }, team.zustand), team.stopp, preisMin, obergrenze);
+      if (zb == null) continue;
+      const liste = ergebnis.get(ziel.playerId) ?? [];
+      liste.push({ teamId, zb });
+      ergebnis.set(ziel.playerId, liste);
+    }
+  }
+  for (const liste of ergebnis.values()) liste.sort((a, b) => b.zb - a.zb || (a.teamId < b.teamId ? -1 : 1));
+  return ergebnis;
+}

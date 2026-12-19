@@ -1,10 +1,11 @@
 /**
  * REGEL SPIELERVERMITTLER (19.12.): Verkauf ueber den Vermittler (Doku `docs/regeln/spielervermittler.md`).
  *
- * Chris 19.12. (wie im Football Manager): ein Knopf „Spielervermittler“, der eine Preisspanne am unteren Ende des Marktwerts zeigt; der
- * Verkauf ist GARANTIERT und wird im naechsten Transferfenster ausgefuehrt (kein Sofortverkauf, kein Abschlag-Sofort, Regel 18.12.).
+ * Chris 19.12. (wie im Football Manager): ein Knopf „Spielervermittler“, der eine Preisspanne am unteren Ende des Marktwerts zeigt; ausgefuehrt im
+ * naechsten Transferfenster (kein Sofortverkauf, Regel 18.12.). Chris 17:35: KEIN garantierter Verkauf, der Vermittler muss ein Team finden, das den
+ * Spieler REAL abnimmt, keine Geister-Transfers.
  *   - "neu": der Knopf ist da (nur mit Stempel `transferMitte` „neu“, weil er auf der Verkaufs-Vormerkung aufbaut).
- *   - "alt": kein Vermittler. Bereits gebuchte Vermittler-Zusagen werden trotzdem eingehalten (garantiert ist garantiert).
+ *   - "alt": kein neuer Auftrag. Schon gebuchte Auftraege laufen im Fenster noch zu Ende (Suche nach einem echten Team).
  *
  * Gezeigt = gebucht: die Regel steht IM SPIELSTAND als Wechselliste der laufenden Saison (`seasonState.spielervermittler`);
  * gebuchte Spieltage behalten ihren Wert. Neues Spiel und Saisonwechsel stempeln, die Lade-Migration holt Alt-Staende nach.

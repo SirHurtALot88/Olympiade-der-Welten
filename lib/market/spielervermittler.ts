@@ -1,19 +1,18 @@
 /**
  * SPIELERVERMITTLER (Chris 19.12., Stempel `seasonState.spielervermittler`, Regel `lib/resolve/spielervermittler.ts`, Doku `docs/regeln/spielervermittler.md`).
  *
- * Wie im Football Manager: ein Vermittler nimmt einen Spieler ab, zu einem Preis am UNTEREN Ende des Marktwerts. Der Verkauf ist GARANTIERT
- * und geht im naechsten Transferfenster raus (Saisonmitte oder Saisonende); Sofort-Verkauf gibt es nicht (Chris 18.12.).
+ * Wie im Football Manager: ein Vermittler bietet den Spieler an und sucht ihm im naechsten Transferfenster (Saisonmitte oder Saisonende) ein Team,
+ * zu einem Preis am UNTEREN Ende des Marktwerts. Sofort-Verkauf gibt es nicht (Chris 18.12.).
+ * Chris 19.12. 17:35: KEIN garantierter Verkauf und KEIN Geister-Transfer. Der Vermittler muss ein Team finden, das den Spieler REAL abnimmt.
  *
  * Aufbau auf der Verkaufs-Vormerkung (`verkauf-vormerkung.ts`): derselbe Eintrag in `seasonState.verkaufVormerkungen`, nur mit dem Feld `vermittler`.
- * Der Unterschied zur normalen Vormerkung ist die ZUSAGE:
- *   - Der Preis steht beim Buchen fest: `mwFix` (Marktwert HEUTE) x `faktor`. Faellt der Wert bis zum Fenster (Entwicklung, Verletzung), zahlt der
- *     Vermittler trotzdem; steigt er, ist es der Preis fuer die Sicherheit.
- *   - Verbindlich: kein Zuruecknehmen (sonst waere es eine kostenlose Verkaufsoption).
- * Der Faktor liegt im Bereich 55 bis 75 Prozent und haengt von der Restlaufzeit ab (lange Vertraege sind mehr wert). Das Alter fliesst ein,
- * sobald es im Spiel gefuehrt wird (`altersZuschlag`, heute 0). Die Spanne ist vier Prozentpunkte breit; wo der Faktor darin landet, wird
- * deterministisch aus dem Spielerplatz gezogen (kein Wuerfel, kein Wiederholen bis es passt).
+ * Im Fenster (`spielervermittler-markt.ts`) sucht der Vermittler unter den KI-Teams einen Kaeufer mit BEDARF (Nutzen der Kaeufer-Bewertung KB1a)
+ * und GELD (Kaufbudget, Vorstand, Kaderplatz). Nur wenn der Kauf wirklich durchgeht, wechselt der Spieler zu diesem Team, zum Preis in der Spanne
+ * (so hoch wie der Kaeufer zahlen will, hoechstens das obere Ende). Findet sich keiner, bleibt der Spieler und es gibt eine Meldung; kein Pool,
+ * kein Systemkaeufer. Menschen-Teams sind nie Kaeufer. Zuruecknehmen geht bis dahin jederzeit.
  *
- * Verletzte nimmt der Vermittler nicht (sonst koennte man Verletzte zum Gesundenpreis abgeben, Meta-Gaming).
+ * Spanne: 55 bis 75 Prozent des Marktwerts je nach Restlaufzeit (lange Vertraege sind mehr wert), vier Prozentpunkte breit. Das Alter fliesst ein,
+ * sobald es im Spiel gefuehrt wird (`altersZuschlag`, heute 0). Verletzte nimmt der Vermittler nicht (Meta-Gaming).
  * Mehrspieler: je Team getrennt, hoechstens `VERMITTLER_MAX_JE_TEAM` zugleich.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -56,7 +55,7 @@ export type VermittlerAblehnung =
   | "fenster_offen_direkt_verkaufen"
   | "spieler_nicht_im_team"
   | "verletzt"
-  | "schon_zugesagt"
+  | "schon_beauftragt"
   | "zu_viele"
   | "kein_marktwert";
 
@@ -113,22 +112,12 @@ export function vermittlerAngebotFuer(gameState: GameState, activePlayerId: stri
   };
 }
 
-/** Deterministische Zahl 0 bis 1 aus Text (kein Wuerfel): derselbe Platz in derselben Saison landet immer an derselben Stelle der Spanne. */
-function streuung(text: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return ((h >>> 0) % 10000) / 10000;
-}
-
-export function vermittlerZusagenFuer(gameState: GameState, teamId: string): VerkaufVormerkung[] {
+export function vermittlerAuftraegeFuer(gameState: GameState, teamId: string): VerkaufVormerkung[] {
   return (gameState.seasonState.verkaufVormerkungen ?? []).filter((v) => v.teamId === teamId && v.vermittler);
 }
 
 /**
- * Bucht die Zusage. Rein. Ist der Spieler schon normal vorgemerkt, wird dieselbe Vormerkung zur Zusage (ein Eintrag je Spieler).
+ * Bucht den Vermittler-Auftrag. Rein. Ist der Spieler schon normal vorgemerkt, wird dieselbe Vormerkung zum Vermittler-Auftrag (ein Eintrag je Spieler).
  * Im offenen Fenster gibt es keinen Vermittler: dort verkauft man direkt zum normalen Preis.
  */
 export function bucheVermittler(
@@ -142,19 +131,17 @@ export function bucheVermittler(
   if (istVerletzt(gameState, platz.playerId, input.teamId)) return { ok: false, grund: "verletzt" };
   const bisher = gameState.seasonState.verkaufVormerkungen ?? [];
   if (bisher.some((v) => v.teamId === input.teamId && v.activePlayerId === input.activePlayerId && v.vermittler)) {
-    return { ok: false, grund: "schon_zugesagt" };
+    return { ok: false, grund: "schon_beauftragt" };
   }
-  if (vermittlerZusagenFuer(gameState, input.teamId).length >= VERMITTLER_MAX_JE_TEAM) return { ok: false, grund: "zu_viele" };
+  if (vermittlerAuftraegeFuer(gameState, input.teamId).length >= VERMITTLER_MAX_JE_TEAM) return { ok: false, grund: "zu_viele" };
   const angebot = vermittlerAngebotFuer(gameState, input.activePlayerId);
   if (!angebot) return { ok: false, grund: "kein_marktwert" };
-  const faktor =
-    runde3(angebot.faktorMin + (angebot.faktorMax - angebot.faktorMin) * streuung(`${gameState.season.id}:${platz.id}:${platz.playerId}`));
   const vermittler = {
     mwFix: angebot.mwFix,
     faktorMin: angebot.faktorMin,
     faktorMax: angebot.faktorMax,
-    faktor,
-    preis: rundeC(angebot.mwFix * faktor),
+    preisMin: angebot.preisMin,
+    preisMax: angebot.preisMax,
     quelle: input.quelle,
   };
   const vorhanden = bisher.find((v) => v.teamId === input.teamId && v.activePlayerId === input.activePlayerId);
@@ -176,11 +163,6 @@ export function bucheVermittler(
     vormerkung,
     gameState: { ...gameState, seasonState: { ...gameState.seasonState, verkaufVormerkungen: liste } },
   };
-}
-
-/** Eine Zusage ist verbindlich; die normale Vormerkung darf nicht zurueckgenommen werden, solange das Feld steht. */
-export function istVermittlerZusage(gameState: GameState, teamId: string, activePlayerId: string): boolean {
-  return (gameState.seasonState.verkaufVormerkungen ?? []).some((v) => v.teamId === teamId && v.activePlayerId === activePlayerId && v.vermittler);
 }
 
 /**

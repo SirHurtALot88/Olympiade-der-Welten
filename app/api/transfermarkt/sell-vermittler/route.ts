@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
-import { bucheVermittler, vermittlerAktiv, vermittlerAngebotFuer, vermittlerZusagenFuer, VERMITTLER_MAX_JE_TEAM } from "@/lib/market/spielervermittler";
+import { bucheVermittler, vermittlerAktiv, vermittlerAngebotFuer, vermittlerAuftraegeFuer, VERMITTLER_MAX_JE_TEAM } from "@/lib/market/spielervermittler";
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -12,8 +12,8 @@ import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 
 /**
- * SPIELERVERMITTLER (Chris 19.12., Stempel `spielervermittler`): „lesen“ liefert die Preisspanne eines Spielers und die Zusagen des Teams;
- * „buchen“ sagt den Verkauf zu (verbindlich, geht im naechsten Fenster raus). Schreibweg wie der Verkauf: nur das eigene Team, frisch vom Server.
+ * SPIELERVERMITTLER (Chris 19.12., Stempel `spielervermittler`): „lesen“ liefert die Preisspanne eines Spielers und die Vermittler-Auftraege des Teams;
+ * „buchen“ beauftragt den Vermittler (er sucht im naechsten Fenster ein echtes KI-Team, keine Garantie). Schreibweg wie der Verkauf: nur das eigene Team, frisch vom Server.
  */
 type Body = {
   saveId?: string;
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
       fensterZurMitteOffen: istMittelFensterOffen(stand),
       mittelSpieltag: mittelSpieltagNummer(stand),
       max: VERMITTLER_MAX_JE_TEAM,
-      zusagen: vermittlerZusagenFuer(stand, teamId).map((z) => ({ activePlayerId: z.activePlayerId, playerId: z.playerId, ...z.vermittler })),
+      auftraege: vermittlerAuftraegeFuer(stand, teamId).map((z) => ({ activePlayerId: z.activePlayerId, playerId: z.playerId, ...z.vermittler })),
       angebot: activePlayerId ? vermittlerAngebotFuer(stand, activePlayerId) : null,
     });
 
