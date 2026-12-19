@@ -434,3 +434,31 @@
 
 /* Marketability (23.11.): die Kostenzeile des Drafts trägt bis zu vier Kennzahlen. */
 .tmk .kost:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* Mein Draft: Kartenfarben im Kader und Gehaltsbudget neben der Kasse (Chris 19.12.) */
+.drf .kfl { display: flex; align-items: center; gap: calc(.6 * var(--u)); flex: none; margin-top: calc(.4 * var(--u)); }
+.drf .kfl-t { flex: none; font: 700 calc(.75 * var(--u)) var(--schrift-zahl); letter-spacing: .1em; text-transform: uppercase; color: var(--leise); }
+.drf .kfl-z { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(.35 * var(--u)); }
+.drf .kfl-c { display: flex; align-items: baseline; justify-content: center; gap: calc(.4 * var(--u)); padding: calc(.2 * var(--u)) calc(.3 * var(--u)); border: 1px solid; border-radius: calc(.35 * var(--u)); font-size: calc(.9 * var(--u)); }
+.drf .kfl-c b { font-size: calc(.72 * var(--u)); letter-spacing: .08em; opacity: .85; }
+.drf .kfl-c strong { font-size: calc(1.2 * var(--u)); color: var(--creme); }
+.drf .kfl-c em { font-style: normal; font-size: calc(.78 * var(--u)); font-weight: 700; color: var(--gold); }
+.drf .kfl-c.leer { opacity: .45; }
+.drf .kasse-block.gehalt-block { margin-top: calc(.4 * var(--u)); }
+
+/* Liga-Reiter (Chris 19.12.): Meine Ränge in zwei Spalten (links POW/SPE, rechts MEN/SOC), Achse als Farbstreifen, Stufenfarbe nach Rang */
+.drf .drl-disz { grid-template-columns: 1fr 1fr; gap: 0 calc(1.4 * var(--u)); align-items: start; }
+.drf .drl-spalte { display: flex; flex-direction: column; gap: calc(.55 * var(--u)); min-width: 0; }
+.drf .drl-gruppe { display: flex; flex-direction: column; gap: calc(.2 * var(--u)); padding: calc(.25 * var(--u)) calc(.4 * var(--u)) calc(.25 * var(--u)) calc(.55 * var(--u)); border-left: calc(.22 * var(--u)) solid var(--achse); border-radius: calc(.3 * var(--u)); background: color-mix(in srgb, var(--achse) 7%, transparent); }
+.drf .drl-dz i b { background: var(--sf-farbe, var(--stufe-gelb)); }
+.drf .drl-dz strong { color: var(--sf-farbe, var(--stufe-gelb)); }
+.drf .drl-dz.top i b, .drf .drl-dz.tief i b { background: var(--sf-farbe, var(--stufe-gelb)); }
+.drf .drl-dz.top strong { color: var(--sf-farbe, var(--stufe-gelb)); }
+.drf .drl-tr > span.t.sf-blau { color: var(--stufe-blau); }
+.drf .drl-tr > span.t.sf-gruen { color: var(--stufe-gruen); }
+.drf .drl-tr > span.t.sf-gelb { color: var(--stufe-gelb); }
+.drf .drl-tr > span.t.sf-orange { color: var(--stufe-orange); }
+.drf .drl-tr > span.t.sf-rot { color: var(--stufe-rot); }
+.drf .drl-skala { display: inline-flex; align-items: center; gap: calc(.25 * var(--u)); font-size: calc(.7 * var(--u)); color: var(--leise); text-transform: uppercase; letter-spacing: .08em; }
+.drf .drl-skala i { width: calc(1.2 * var(--u)); height: calc(.5 * var(--u)); border-radius: 2px; background: var(--sf-farbe); }
+.drf .drl-skala b { font-weight: 600; }
