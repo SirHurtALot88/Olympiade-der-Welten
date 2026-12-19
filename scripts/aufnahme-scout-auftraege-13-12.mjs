@@ -85,8 +85,11 @@ try {
       if (await neu.isEnabled()) {
         await neu.click(); await page.waitForTimeout(300);
         await page.screenshot({ path: kopie("neu") }); await pruefe(page, `${daten}-neu`, w, h);
-        await page.locator('[data-testid="sau-bereich-disziplin"]').click(); await page.waitForTimeout(200);
-        await page.screenshot({ path: kopie("neu-disziplin") }); await pruefe(page, `${daten}-neu-disziplin`, w, h);
+        // Kombinierter Suchbereich (19.12.): Achse, Klasse, Rasse und Disziplin zugleich.
+        await page.locator('[data-testid="sau-achse-spe"]').click();
+        for (const id of ["sau-klasse-Sprinter", "sau-klasse-Charger", "sau-disziplin-staffel", "sau-disziplin-tdm"]) { const el = page.locator(`[data-testid="${id}"]`); if (await el.count()) await el.click(); }
+        await page.waitForTimeout(200);
+        await page.screenshot({ path: kopie("neu-kombi") }); await pruefe(page, `${daten}-neu-kombi`, w, h);
         await page.locator('[data-testid="sau-abbrechen"]').click();
       }
       // Ändern
