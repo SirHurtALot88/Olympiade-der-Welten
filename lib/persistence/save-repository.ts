@@ -46,6 +46,8 @@ import { stempleSchiriRegel } from "@/lib/resolve/schiri-regel";
 import { stemplePersoenlichkeitsRegel } from "@/lib/resolve/persoenlichkeits-regel";
 import { stempleFormkartenStaerke } from "@/lib/resolve/formkarten-staerke";
 import { stempleArenaStart } from "@/lib/resolve/arena-start";
+import { archivSaisonsFuer, stempleArchivSaisons } from "@/lib/resolve/archiv-saisons";
+import { holeArchivSaisons, schreibeArchivSaisons } from "@/lib/persistence/saison-archiv";
 import { stempleStartVertrauen } from "@/lib/resolve/start-vertrauen";
 import { stempleFormkartenRegelNachLaden } from "@/lib/resolve/formkarten-regel";
 import { stempleSponsorRegelNachLaden } from "@/lib/resolve/sponsor-regel";
@@ -177,6 +179,7 @@ export { enforceRollingSaveRetention };
 export const SAVE_CHILD_TABLES = [
   "seasons",
   "season_states",
+  "season_archiv",
   "matchday_states",
   "game_metadata",
   "teams",
@@ -812,6 +815,15 @@ function loadSingleton<T>(tableName: string, saveId: string) {
   return row ? parseJsonColumn<T>(row.payload_json) : null;
 }
 
+/**
+ * `season_states` MIT den ausgelagerten Saisons (AR1, `saison-archiv.ts`): fuer jeden Weg, der den ganzen
+ * Spielstand braucht. Ohne Marke im Hauptspielstand (alter Stand) ist es genau `loadSingleton`.
+ */
+function loadSeasonStateMitArchiv(saveId: string): SeasonState | null {
+  const seasonState = loadSingleton<SeasonState>("season_states", saveId);
+  return seasonState ? holeArchivSaisons(getDatabase(), saveId, seasonState) : null;
+}
+
 function inferCompletedGamePhase(input: {
   metadata: GameMetadata | null;
   season: Season;
@@ -948,7 +960,7 @@ function loadSaveVersionMetadata(saveId: string): SaveVersionMetadata | null {
   }
 
   const season = loadSingleton<Season>("seasons", saveId);
-  const seasonState = loadSingleton<SeasonState>("season_states", saveId);
+  const seasonState = loadSeasonStateMitArchiv(saveId);
   const matchdayState = loadSingleton<MatchdayState>("matchday_states", saveId);
   const gameMetadata = loadSingleton<GameMetadata>("game_metadata", saveId);
   if (!season || !seasonState || !matchdayState) {
@@ -1415,7 +1427,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   if (PERF_DEBUG) console.time("materializePersistedSave");
   const saveId = row.save_id;
   const season = loadSingleton<Season>("seasons", saveId);
-  const seasonState = loadSingleton<SeasonState>("season_states", saveId);
+  const seasonState = loadSeasonStateMitArchiv(saveId);
   const matchdayState = loadSingleton<MatchdayState>("matchday_states", saveId);
   const gameMetadata = loadSingleton<GameMetadata>("game_metadata", saveId);
   const mappingReport = loadSingleton<MappingReport>("mapping_reports", saveId);
@@ -1530,7 +1542,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   // Saison mit den bisherigen Wegen zu Ende (quelle "standard"). Steht INNEN von stempleHockeyModus, weil der in einer Saison mit
   // Ziehung keinen Hockey-Saisonplan mehr stempelt.
   // SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): ein Stempel fuer Hockey, Basketball, Gewichtheben, Hatz; ohne Stempel spielt die laufende Saison in der alten Spielzeit zu Ende.
-  const gameStateWithoutBaseline = stempleStartVertrauen(stempleShowcaseRegel(stempleFormkartenStaerke(stemplePersoenlichkeitsRegel(stemplePusteRegel(stempleSchiriRegel(stempleJuryRegel(stempleSpielerBeziehungen(stempleKampfLeicht(stempleStaffelFormat(stempleTdmFormat(stempleSchubDuellRegel(stempleFechtenPlanke(stempleRundfahrtUndAbschnitte(stempleKiDraftClaude(stempleKiKreditAnfrage(stempleVorstandBaufreigabe(stempleSpielzeitRegel(stempleDauerRegel(stempleKaderRegel(stempleSpeedSchachFormat(stempleWettessenFormat(stempleShowcaseFormat(stempleAwardsNachLaden(stempleClimbingRoute(stempleTakeshiKurs(stempleZeitfahrenStrecke(stempleKampfRegel(stempleKapitaensProfilNachLaden(stempleKapitaenNachLaden(migriereSponsorNamen(stempleKreditRegelNachLaden(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleArenaKern(stempleRuhmRegel(stempleAusruestungRegel(stempleArenaNachLaden(stempleMedaillenNachLaden(stempleMarketingNachLaden(stempleFormRegelNachLaden(stempleTrainingsVorliebenNachLaden(stempleEntwicklungsRegelNachLaden(stempleSponsorRegelNachLaden(stempleFormkartenRegelNachLaden(stempleWertungsModi(stempleWertungEinMass(stempleHockeyModus(stempleFormatVarianten(stempleHockeyRollen(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stelleLaufendeSaisonAufC2Um(withNegotiatedSalaryBenchmark(withNormalizedSeasonDisciplineSchedule(
+  const gameStateWithoutBaseline = stempleArchivSaisons(stempleStartVertrauen(stempleShowcaseRegel(stempleFormkartenStaerke(stemplePersoenlichkeitsRegel(stemplePusteRegel(stempleSchiriRegel(stempleJuryRegel(stempleSpielerBeziehungen(stempleKampfLeicht(stempleStaffelFormat(stempleTdmFormat(stempleSchubDuellRegel(stempleFechtenPlanke(stempleRundfahrtUndAbschnitte(stempleKiDraftClaude(stempleKiKreditAnfrage(stempleVorstandBaufreigabe(stempleSpielzeitRegel(stempleDauerRegel(stempleKaderRegel(stempleSpeedSchachFormat(stempleWettessenFormat(stempleShowcaseFormat(stempleAwardsNachLaden(stempleClimbingRoute(stempleTakeshiKurs(stempleZeitfahrenStrecke(stempleKampfRegel(stempleKapitaensProfilNachLaden(stempleKapitaenNachLaden(migriereSponsorNamen(stempleKreditRegelNachLaden(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleArenaKern(stempleRuhmRegel(stempleAusruestungRegel(stempleArenaNachLaden(stempleMedaillenNachLaden(stempleMarketingNachLaden(stempleFormRegelNachLaden(stempleTrainingsVorliebenNachLaden(stempleEntwicklungsRegelNachLaden(stempleSponsorRegelNachLaden(stempleFormkartenRegelNachLaden(stempleWertungsModi(stempleWertungEinMass(stempleHockeyModus(stempleFormatVarianten(stempleHockeyRollen(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stelleLaufendeSaisonAufC2Um(withNegotiatedSalaryBenchmark(withNormalizedSeasonDisciplineSchedule(
     withSponsorLadderInLeagueRankSpace(
     withSponsorSalaryFactorOfCurrentSeason(
     withMigratedSponsorLadders(
@@ -1554,7 +1566,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
     ),
     ),
     saveId,
-  )))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+  ))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
   // SPONSOR-NAMEN (22.11.): gespeicherte Angebots-/Vertrags-/Ereignis-Namen auf die Parodienamen setzen (nur Anzeige, id bleibt).
   mark("legacy normalization done");
   // ROLLEN-ETIKETT (Chris 25.11., lib/contracts/rollen-etikett-entfernen.ts): alter Kadereintrag-Wert wird beim Laden entfernt.
@@ -1622,7 +1634,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
 /** Load teams/players/rosters + season head without baselines, potential, or session cache. */
 export function readSliceGameStateForSave(saveId: string): GameState | null {
   const season = loadSingleton<Season>("seasons", saveId);
-  const seasonState = loadSingleton<SeasonState>("season_states", saveId);
+  const seasonState = loadSeasonStateMitArchiv(saveId);
   const matchdayState = loadSingleton<MatchdayState>("matchday_states", saveId);
   const mappingReport = loadSingleton<MappingReport>("mapping_reports", saveId);
   const gameMetadata = loadSingleton<GameMetadata>("game_metadata", saveId);
@@ -1931,7 +1943,14 @@ function createPersistedSaveRecord(input: {
     });
 
     replaceSingleton("seasons", input.saveId, guardedGameState.season);
-    replaceSingleton("season_states", input.saveId, guardedGameState.seasonState);
+    // AR1: abgeschlossene Saisons je Zeile in `season_archiv` statt bei jedem Speichern im Hauptspielstand (Stempel `archivSaisons`, Rueckweg OLY_ARCHIV=alt).
+    const archivGeschrieben = schreibeArchivSaisons(
+      database,
+      input.saveId,
+      guardedGameState.seasonState,
+      archivSaisonsFuer(guardedGameState) === "neu",
+    );
+    replaceSingleton("season_states", input.saveId, archivGeschrieben.seasonState);
     replaceSingleton("matchday_states", input.saveId, guardedGameState.matchdayState);
     const transition = guardedGameState.seasonTransition;
     replaceSingleton("game_metadata", input.saveId, {

@@ -1,6 +1,7 @@
 import type { Season, SeasonState } from "@/lib/data/olyDataTypes";
 import type { PersistedSeasonDerivationsRecord } from "@/lib/foundation/materialize-season-derivations";
 import { parseJsonSpalte } from "@/lib/persistence/blob-ablage";
+import { seasonStateOhneArchiv } from "@/lib/persistence/saison-archiv";
 import { getDatabase } from "@/lib/persistence/sqlite";
 import { readSeasonDerivationsSidecar } from "@/lib/persistence/season-derivations-sidecar";
 
@@ -102,7 +103,8 @@ export function readSaveSliceHeadProjection(saveId: string): SaveSliceHeadProjec
   return {
     saveId,
     season,
-    seasonState,
+    // AR1: dieser Kopf-Lesepfad braucht die Saison-Schnappschuesse nicht und laedt sie deshalb nie (`season_archiv` bleibt unberuehrt).
+    seasonState: seasonStateOhneArchiv(seasonState),
     contentSignature: saveRow.content_signature ?? null,
   };
 }
