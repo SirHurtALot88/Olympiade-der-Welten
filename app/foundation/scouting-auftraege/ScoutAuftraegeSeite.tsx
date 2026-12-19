@@ -72,6 +72,7 @@ const FEHLER_TEXT: Record<ScoutAuftragFehler, string> = {
   ungueltige_staerke: "Eine Stärke ist ungültig.",
   zu_viele_staerken: "Höchstens zwei Stärken je Auftrag.",
   ungueltiger_filter: "Marktwert von darf nicht über Marktwert bis liegen.",
+  zu_viele_scouts: "So viele Scouts hat dein Trupp nicht.",
   unbekannter_auftrag: "Diesen Auftrag gibt es nicht mehr.",
 };
 
@@ -278,7 +279,9 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
       <div className="scm-kpis">
         <div><small>Aufträge</small><strong className="bc-t">{karten.length}<span> / {modell.plaetze}</span></strong></div>
         <div><small>Neue Funde</small><strong className={`bc-t${modell.neueFundeGesamt ? " plus" : ""}`}>{modell.neueFundeGesamt}</strong></div>
-        <div><small>Tempo</small><strong className="bc-t">{modell.tempo}<span> je Spieltag</span></strong></div>
+        {modell.trupp.aktiv
+          ? <div data-testid="sau-trupp-kpi" title={`Scouts im Trupp (Office Stufe ${modell.buero}): ${modell.trupp.groesse}. Jeder sichtet ${modell.trupp.sichtungenJeScout} Spieler je Spieltag in dem Auftrag, dem er zugeteilt ist.`}><small>Scouts</small><strong className="bc-t">{modell.trupp.eingesetzt}<span> / {modell.trupp.groesse} im Einsatz</span></strong></div>
+          : <div><small>Tempo</small><strong className="bc-t">{modell.tempo}<span> je Spieltag</span></strong></div>}
         <div><small>Gebühr heute</small><strong className="bc-t">{modell.gebuehrHeute > 0 ? kleinGeld(modell.gebuehrHeute) : "gratis"}</strong></div>
       </div>
     </header>
@@ -297,7 +300,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
           <div className="sau-hinw warn" data-testid="sau-lauf-fehler">Scouting ist nach einem Spieltag nicht gelaufen ({gameState.seasonState.scoutLetzterFehler.matchdayId}): {gameState.seasonState.scoutLetzterFehler.meldung}</div>
         ) : null}
         {karten.length === 0 ? (
-          <p className="scm-hinw">Noch kein Auftrag. Der erste ist immer gratis, auch ohne Scouting Office.</p>
+          <p className="scm-hinw">{modell.trupp.aktiv ? `Noch kein Auftrag. Dein Trupp hat ${modell.trupp.groesse} Scouts, bis ${modell.trupp.gratisBis} kosten nichts.` : "Noch kein Auftrag. Der erste ist immer gratis, auch ohne Scouting Office."}</p>
         ) : null}
         {karten.map((karte) => (
           <article
@@ -312,7 +315,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
                 <small>
                   {karte.pausiert ? "pausiert" : karte.ruhte ? "ruht, Kasse reichte nicht" : karte.laeuft ? "läuft" : "wartet auf einen Platz"}
                   {" · "}
-                  {karte.gratis ? "gratis" : `${kleinGeld(modell.gebuehrJeSpieltag)} je Spieltag`}
+                  {karte.scouts != null ? `${karte.scouts} ${karte.scouts === 1 ? "Scout" : "Scouts"}` : karte.gratis ? "gratis" : `${kleinGeld(modell.gebuehrJeSpieltag)} je Spieltag`}
                 </small>
               </span>
               <span className={`scm-mk ${karte.quelle === "mensch" ? "g" : "n"}`}>{karte.quelle === "mensch" ? "Von Hand" : karte.quelle === "chefscout" ? "Chefscout" : "KI"}</span>
@@ -327,12 +330,12 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
               <span><b className={`bc-t${karte.fundeAnzahl ? " plus" : ""}`}>{karte.fundeAnzahl} {karte.fundeAnzahl === 1 ? "Fund" : "Funde"}</b>{karte.neueFunde ? ` · ${karte.neueFunde} neu` : ""}</span>
               <div className="sau-bn"><i style={{ width: `${karte.suchfeld > 0 ? Math.min(100, Math.round((karte.gesichtet / karte.suchfeld) * 100)) : 0}%` }} /></div>
               {(() => {
-                const dauer = scoutDauer(karte.suchfeld - karte.gesichtet, modell.tempo);
+                const dauer = scoutDauer(karte.suchfeld - karte.gesichtet, karte.tempo);
                 return dauer.langer
                   ? <span data-testid="sau-dauer">In 5 Spieltagen etwa <b className="bc-t">{dauer.nachFuenf} weitere</b>, die besten zuerst</span>
                   : <span data-testid="sau-dauer">Suchfeld durch in etwa <b className="bc-t">{dauer.spieltage} Spieltagen</b></span>;
               })()}
-              <span className="bc-t">{modell.tempo} je Spieltag</span>
+              <span className="bc-t">{karte.tempo} je Spieltag</span>
             </div>
             <div className="sau-akt">
               <button type="button" disabled={sperre} onClick={() => startAendern(karte)} data-testid="sau-aendern">{karte.quelle === "mensch" ? "Ändern" : "Übernehmen und ändern"}</button>
@@ -363,14 +366,16 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
           className="sau-preis"
           data-testid="sau-preis"
           title={
-            modell.plaetze > 1
+            modell.trupp.aktiv
+              ? `Der Trupp hat ${modell.trupp.groesse} Scouts. Bis ${modell.trupp.gratisBis} Scouts kostet er nichts, jeder weitere ${kleinGeld(modell.trupp.gebuehrJeScout)} je Spieltag. ${modell.trupp.naechsteGroesse ? `Jede Office-Stufe bringt 2 Scouts mehr (nächste Stufe: ${modell.trupp.naechsteGroesse}).` : "Das Office ist voll ausgebaut."}${modell.gebuehrenBisher > 0 ? ` Diese Saison bisher bezahlt: ${geld(modell.gebuehrenBisher)}.` : ""}`
+              : modell.plaetze > 1
               ? `${modell.gebuehrenBisher > 0 ? `Diese Saison bisher bezahlt: ${geld(modell.gebuehrenBisher)}. ` : ""}Der erste laufende Auftrag ist gratis. Jeder weitere kostet ${kleinGeld(modell.gebuehrJeSpieltag)} je Spieltag (etwa ${modell.gebuehrJeSaison.toLocaleString("de-DE", { minimumFractionDigits: 1 })} C je Saison), je höher das Office, desto weniger.`
               : "Dein erster Auftrag ist gratis, auch ohne Scouting Office. Ein Ausbau bringt weitere Plätze; jeder weitere Auftrag kostet dann eine kleine Gebühr je Spieltag, je höher das Office, desto weniger."
           }
         >
-          <b>Was Aufträge kosten</b>
+          <b>{modell.trupp.aktiv ? "Was der Trupp kostet" : "Was Aufträge kosten"}</b>
           <span>
-            {modell.plaetze > 1 ? <>Erster gratis, weitere <b className="bc-t">{kleinGeld(modell.gebuehrJeSpieltag)}</b> je Spieltag</> : "Erster Auftrag gratis"}
+            {modell.trupp.aktiv ? (modell.trupp.gebuehrJeSpieltag > 0 ? <>{modell.trupp.groesse} Scouts, bis {modell.trupp.gratisBis} gratis, <b className="bc-t">{kleinGeld(modell.trupp.gebuehrJeSpieltag)}</b> je Spieltag</> : <>{modell.trupp.groesse} Scouts, gratis</>) : modell.plaetze > 1 ? <>Erster gratis, weitere <b className="bc-t">{kleinGeld(modell.gebuehrJeSpieltag)}</b> je Spieltag</> : "Erster Auftrag gratis"}
           </span>
         </div>
         <div className="sau-schnell" data-testid="sau-schnell">
@@ -466,7 +471,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
         ) : aktuelleKarte.funde.length === 0 && aktuelleKarte.knapp.length === 0 && modell.kurzberichte.length === 0 ? (
           <div className="scm-leer" data-testid="sau-leer">
             <h3>Noch keine Funde</h3>
-            <p>{aktuelleKarte.pausiert ? "Der Auftrag ist pausiert." : `Der Scout sichtet ${modell.tempo} ${modell.tempo === 1 ? "Spieler" : "Spieler"} je Spieltag. Das Suchfeld hat ${aktuelleKarte.suchfeld} Spieler, ${aktuelleKarte.gesichtet} sind schon gesichtet.`}</p>
+            <p>{aktuelleKarte.pausiert ? "Der Auftrag ist pausiert." : `Der Auftrag sichtet ${aktuelleKarte.tempo} Spieler je Spieltag${aktuelleKarte.scouts != null ? ` (${aktuelleKarte.scouts} ${aktuelleKarte.scouts === 1 ? "Scout" : "Scouts"})` : ""}. Das Suchfeld hat ${aktuelleKarte.suchfeld} Spieler, ${aktuelleKarte.gesichtet} sind schon gesichtet.`}</p>
           </div>
         ) : (
           <>
