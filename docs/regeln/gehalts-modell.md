@@ -1,0 +1,29 @@
+# Gehalt aus der Lage (Scheiben G0 und G1, 19.12.)
+
+Quelle: Konzept `transferwelt/gehalt-rework/gehalt-rework-19-12.md` (PR #2594). Anlass (Chris 19.12.): Gehaltskurve, Aufschläge und Handgeld drehen nur am Marktwert. Junge Aufsteiger mit Billigvertrag sollen unzufrieden werden und nachverhandeln, Altstars mit sinkenden Werten Abstriche machen (nur begründet, höchstens 20 % zusammen), teure schwache Altstars nicht ewig am Markt hängen. Nicht jede Forderung ist bekannt (Scheibe N1, noch nicht gebaut).
+
+## Stand: nur Rechnung, das Spiel ändert sich nicht
+
+- Stempel `seasonState.gehaltsModell` (`alt` | `lage`), Abfrage nur `gehaltsModellFuer(gameState)` bzw. `gehaltsModellAktivFuer` (`lib/resolve/gehalts-modell.ts`). Server-Schalter `OLY_GEHALTSMODELL`: leer oder `alt` = heute (**Standard**), `lage` = neu, `alt-sofort` = Notbremse. Wirkt nur unter `OLY_VERHANDLUNG=neu`. Neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten gewerteten Spieltag.
+- **Kein Spielcode liest die Rechenstellen.** Kauf, Verlängerung, Moral und Anzeige bleiben bei G3. Gelesen wird nur von `scripts/gehalts-lage-tabelle.ts` und den Tests.
+- Keine Wertungsänderung (Arena und Fingerabdruck unberührt, keine Messläufe).
+
+## Rechenstellen
+
+| Datei | Inhalt |
+|---|---|
+| `lib/contracts/gehalts-lage.ts` | rein: Gehaltsleiter (`baueGehaltsLeiter`, `gehaltsLeiterWert`), Marktgehalt (`marktgehaltFuer`), Forderung an ein Team (`forderungFuerTeam`, mit Zeilen und Grund je Zeile), Gehaltslücke (`gehaltsLueckeFuer`). Alle Zahlen in `GEHALTS_LAGE`. |
+| `lib/contracts/gehalts-lage-spielstand.ts` | Anbindung: `gehaltsLageFuer(gameState, player, teamId, optionen)` liefert `null`, solange der Stempel alt ist. |
+
+- **Marktgehalt** = Leiter(Marktwert) × Leistung × Verlauf. Die Leiter ist die Liste „Marktwert ergibt Gehalt“, geeicht aus den heutigen Forderungen **mit Gehaltskurve L1** und **auf die Gehaltssumme der Spieler unter Vertrag** (diese Spieler sind im Schnitt etwa 7 % günstiger als ihre Marktwert-Nachbarn, am Abbild vom 19.12.). Leistung aus `bracketLeistungsFaktor` (praktisch 0,9125 bis 1,15), Verlauf aus halber Marktwert-Änderung der Vorsaison plus Alter (±15 %).
+- **Forderung** = (Marktgehalt + Stolz × Überschuss des alten Gehalts) × Reiz × (1 + Nachfrage + Ego) × Standzeit, Rahmen 0,55 bis 1,60 × Marktgehalt, ein echtes Gegenangebot darf darüber.
+- **Auslegungen** (das Konzept ließ es offen): Ego-Typ = Rampenlicht ≥ 60 und Teamgeist ≤ 40. Stolz 0,8 Ego, 0,4 genügsam (Ehrgeiz ≤ 40) oder loyal ohne Ehrgeiz, sonst 0,6 (Beispiel Altstar „ehrgeizig und loyal“ rechnet mit 0,6). Ego-Aufschlag bis +15 % ab Ehrgeiz und Rampenlicht 60, voll bei 80. Ruf-Abstand: Platzhalter, Kaderstärke-Rang des Teams minus Marktwert-Rang des Spielers (bis Ruf-Skala R1b).
+- **Nicht gerechnet, weil es die Daten noch nicht gibt:** Marktwert der Vorsaison und Bestwert der letzten drei Saisons (Titelhunger, Entwicklung), Alter (`age` ist leer), Interessenten und Standzeit-Zähler (G4). Die Eingänge sind da und mit Tests belegt, das Skript lässt sie leer.
+
+## Tabelle am Abbild
+
+`npx tsx scripts/gehalts-lage-tabelle.ts --abbild /tmp/abbild.sqlite [--team <id>] [--leistung aus] [--md]` (Abbild-Kopie, nur lesen). Zeigt Leiter, Liga-Überblick (Summe, Lücken-Stufen, Teams über den Apron-Linien) und den Kader des menschlichen Teams mit Forderung an das eigene, ein Spitzen- und ein kleines Team. Ergebnis vom 19.12. (Spielstand „CF new“, Saison 1, 3 gewertete Spieltage): `/mnt/project-files/transferwelt/gehalt-rework/gehalts-lage-tabelle-19-12.md`.
+
+## Offen (nächste Scheiben, Konzept Abschnitt 10)
+
+G2 Anzeige für eigene Spieler, N1/N2 Bekanntheit und Anfrage, G3 scharf bei Kauf und Verlängerung (alle Gehalts-Aufrufer auf die eine Funktion, L1/L2/V4-Talent stumm), G4 Standzeit, G5 Lücke als Moral, G6 Nachverhandlung, G7 KI, G8 Alter, G9 Gegenprobe (nur nach Chris' Ja). Die Leiter wird erst in G3 zum Saisonbeginn eingefroren; bis dahin rechnet `gehaltsLeiterFuer` frisch.
