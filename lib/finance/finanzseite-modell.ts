@@ -12,6 +12,9 @@
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { erwarteteSpieltagBuchung } from "@/lib/finance/finanzen-je-spieltag-erwartung";
+import { arenaAktiv } from "@/lib/arena/arena-regel";
+import { erwartungJeHeimspiel } from "@/lib/arena/arena-guv";
+import { heimSpieltage } from "@/lib/arena/arena-stand";
 import { istJeSpieltagSaison, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { kreditSaisonTilgungRaten } from "@/lib/finance/kredit-raten";
 import { buildTeamKontoauszug, type KontoauszugZeile, type TeamKontoauszug } from "@/lib/finance/kontoauszug";
@@ -31,6 +34,12 @@ export type VerlaufPunkt = {
   gebucht: boolean;
   /** Die Zeilen, die zu dieser Station gehoeren (Kontoauszug). */
   zeilen: KontoauszugZeile[];
+  /**
+   * Hoehe des Balkens in der Bewegungsleiste (19.12., Chris): beim noch ungebuchten "Ende" nur das, was zur Linie ueber den
+   * Spieltagen NOCH FEHLT (Kasse Ende minus Kasse des letzten Spieltags), weil die erwarteten Spieltagsbuchungen schon in den
+   * Spieltagsbalken stehen. Sonst gleich `bewegung`.
+   */
+  balken?: number;
   /** Nur fuer "ende": die erwarteten Posten, wenn noch nichts gebucht ist. */
   prognosePosten?: { key: string; label: string; betrag: number }[];
 };
@@ -169,13 +178,20 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   const prognoseEnde = saisonendeGebucht ? kasse : r2(kasse + erwartung);
   // Gespielte Spieltage nach heute tragen die heutige Kasse fort (flach), damit die Linie bis zum Ende sichtbar bleibt.
   // Im Modus je Spieltag laeuft die Linie mit der erwarteten Spieltagsbuchung weiter (Gehalt, Sponsor-Basis, Gebaeude).
-  const erwartetJeSpieltag = jeSpieltag && !saisonendeGebucht ? r2(erwarteteSpieltagBuchung(gameState, teamId).netto) : 0;
-  let offenerSpieltag = 0;
+  const erwartung1 = jeSpieltag && !saisonendeGebucht ? erwarteteSpieltagBuchung(gameState, teamId) : null;
+  const erwartetJeSpieltag = erwartung1 ? r2(erwartung1.netto) : 0;
+  // HEIMSPIEL (19.12., Chris): Tickets kommen nur an Heimspieltagen (im Mittel je Spieltag erwartet), die Linie zeigt sie deshalb
+  // an den Heimspieltagen voll und an den Auswaertsspieltagen gar nicht. Ohne Arena-Regel oder ohne Spielplan bleibt es beim Mittel.
+  const heimTage = erwartung1 && arenaAktiv(gameState) ? new Set(heimSpieltage(gameState, teamId)) : null;
+  const heimWert = heimTage && heimTage.size > 0 ? erwartungJeHeimspiel(gameState, teamId) : 0;
+  const ohneTickets = erwartung1 ? erwartung1.netto - erwartung1.tickets : 0;
+  let laufKasse = kasse;
   for (const p of verlauf) {
     if (p.art === "spieltag" && !p.gebucht) {
-      offenerSpieltag += 1;
-      p.kasse = r2(kasse + erwartetJeSpieltag * offenerSpieltag);
-      p.bewegung = erwartetJeSpieltag;
+      const heuteWert = heimTage && heimTage.size > 0 ? r2(ohneTickets + (heimTage.has(p.spieltag ?? -1) ? heimWert : 0)) : erwartetJeSpieltag;
+      laufKasse = r2(laufKasse + heuteWert);
+      p.kasse = laufKasse;
+      p.bewegung = heuteWert;
     }
   }
   verlauf.push({
@@ -185,6 +201,8 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
     art: "ende",
     kasse: prognoseEnde,
     bewegung: saisonendeGebucht ? endeSumme : erwartung,
+    // Chris 19.12.: der Endbalken zeigt, was zur Linie noch fehlt (nicht den Rest inklusive der Spieltage, die schon als Balken stehen).
+    balken: saisonendeGebucht ? undefined : r2(prognoseEnde - laufKasse),
     gebucht: saisonendeGebucht,
     zeilen: endeZeilen,
     prognosePosten,
