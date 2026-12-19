@@ -82,7 +82,8 @@ describe("gehaltskurve: Stempel schaltet die Wirkung", () => {
     } as never;
   };
 
-  it("Standard alt: Faktor genau 1", () => {
+  it("Rueckweg alt: Faktor genau 1", () => {
+    process.env.OLY_GEHALTSKURVE = "alt";
     const gs = stempleGehaltskurve(basis()) as { players: never[] };
     expect(gehaltskurveFaktorFuer(gs as never, gs.players[49])).toBe(1);
   });

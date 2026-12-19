@@ -42,9 +42,9 @@ describe("forderung-aufschlag und verlaengerung-leistung: Stempel, Rueckweg, Obe
     }
   });
 
-  it("Schalter: leer = alt (Standard), neu/an = neu, aus/alt = alt", () => {
-    expect(forderungAufschlagSchalter()).toBe("alt");
-    expect(verlaengerungLeistungSchalter()).toBe("alt");
+  it("Schalter: leer = neu (Standard seit 19.12.), neu/an = neu, aus/alt = alt", () => {
+    expect(forderungAufschlagSchalter()).toBe("neu");
+    expect(verlaengerungLeistungSchalter()).toBe("neu");
     process.env.OLY_FORDERUNG_AUFSCHLAG = "neu";
     process.env.OLY_VERLAENGERUNG_LEISTUNG = "an";
     expect(forderungAufschlagSchalter()).toBe("neu");
@@ -55,24 +55,32 @@ describe("forderung-aufschlag und verlaengerung-leistung: Stempel, Rueckweg, Obe
     expect(verlaengerungLeistungSchalter()).toBe("alt");
   });
 
-  it("neues Spiel: Stempel ab Saisonbeginn auf alt, idempotent, nichts aktiv", () => {
+  it("neues Spiel: Stempel ab Saisonbeginn auf neu, idempotent, mit Oberschalter aktiv", () => {
     const gs = alleStempeln(spielstand());
-    expect(gs.seasonState.forderungAufschlag).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "alt" }] });
-    expect(gs.seasonState.verlaengerungLeistung).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "alt" }] });
+    expect(gs.seasonState.forderungAufschlag).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] });
+    expect(gs.seasonState.verlaengerungLeistung).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] });
     expect(stempleForderungAufschlag(gs)).toBe(gs);
     expect(stempleVerlaengerungLeistung(gs)).toBe(gs);
+    expect(forderungAufschlagAktivFuer(gs, "md-1")).toBe(true);
+    expect(verlaengerungLeistungAktivFuer(gs, "md-1")).toBe(true);
+  });
+
+  it("neues Spiel mit Rueckweg alt: Stempel alt, nichts aktiv", () => {
+    process.env.OLY_FORDERUNG_AUFSCHLAG = "alt";
+    process.env.OLY_VERLAENGERUNG_LEISTUNG = "alt";
+    const gs = alleStempeln(spielstand());
+    expect(gs.seasonState.forderungAufschlag).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "alt" }] });
     expect(forderungAufschlagAktivFuer(gs, "md-1")).toBe(false);
     expect(verlaengerungLeistungAktivFuer(gs, "md-1")).toBe(false);
   });
 
   it("Unterstempel wirken nur mit dem Oberschalter OLY_VERHANDLUNG=neu", () => {
-    process.env.OLY_FORDERUNG_AUFSCHLAG = "neu";
-    process.env.OLY_VERLAENGERUNG_LEISTUNG = "neu";
+    process.env.OLY_VERHANDLUNG = "alt";
     const ohneOber = alleStempeln(spielstand());
     expect(forderungAufschlagFuer(ohneOber, "md-1")).toBe("neu");
     expect(forderungAufschlagAktivFuer(ohneOber, "md-1")).toBe(false);
     expect(verlaengerungLeistungAktivFuer(ohneOber, "md-1")).toBe(false);
-    process.env.OLY_VERHANDLUNG = "neu";
+    delete process.env.OLY_VERHANDLUNG;
     const mitOber = alleStempeln(spielstand());
     expect(forderungAufschlagAktivFuer(mitOber, "md-1")).toBe(true);
     expect(verlaengerungLeistungAktivFuer(mitOber, "md-1")).toBe(true);
@@ -83,19 +91,17 @@ describe("forderung-aufschlag und verlaengerung-leistung: Stempel, Rueckweg, Obe
   });
 
   it("einzeln abschaltbar: V4 an, L2 aus", () => {
-    process.env.OLY_VERHANDLUNG = "neu";
-    process.env.OLY_FORDERUNG_AUFSCHLAG = "neu";
+    process.env.OLY_VERLAENGERUNG_LEISTUNG = "alt";
     const gs = alleStempeln(spielstand());
     expect(forderungAufschlagAktivFuer(gs, "md-1")).toBe(true);
     expect(verlaengerungLeistungAktivFuer(gs, "md-1")).toBe(false);
   });
 
   it("laufender Spielstand: gebuchte Spieltage bleiben alt, der naechste wechselt", () => {
-    process.env.OLY_FORDERUNG_AUFSCHLAG = "neu";
     const gs = stempleForderungAufschlag(spielstand(["md-1"]));
     expect(forderungAufschlagFuer(gs, "md-1")).toBe("alt");
     expect(forderungAufschlagFuer(gs, "md-2")).toBe("neu");
-    expect(verlaengerungLeistungFuer(stempleVerlaengerungLeistung(spielstand(["md-1"])), "md-2")).toBe("alt");
+    expect(verlaengerungLeistungFuer(stempleVerlaengerungLeistung(spielstand(["md-1"])), "md-2")).toBe("neu");
   });
 
   it("Rueckweg: Schalter alt wirkt ab dem naechsten gewerteten Spieltag, Gebuchtes bleibt", () => {
