@@ -1,3 +1,4 @@
+import type { KartenfarbenLage } from "./DraftMeinKopf";
 import type { StufenSchwellen } from "@/lib/foundation/stufen-farbe";
 import type { LigaDraftAnsicht } from "@/lib/draft/liga-draft-ansicht";
 import type { TransfermarktFreeAgentItem } from "@/lib/market/transfermarkt-read-service";
@@ -41,6 +42,8 @@ export type DraftKontext = {
   raenge: DraftKaderZeile[] | null;
   /** Eigene Spieler (inkl. Picks, die der Spielstand noch nicht kennt) für „Mein Kader in ⟨Disziplin⟩“. */
   meinKader: DraftMeinKaderSpieler[];
+  /** Kartenfarben-Lage (Liga-Ø und freie gute Spieler je Farbe), `null` ohne eigenes Team. */
+  kartenfarbenLage: KartenfarbenLage | null;
   /** Vorbereitete Kaderrechnung des eigenen Teams (live mit allen Picks) für „Wirkung auf deinen Kader“; `null` ohne eigenes Team. */
   vorbereitung: TeamVorbereitung | null;
   wahl: string | null;

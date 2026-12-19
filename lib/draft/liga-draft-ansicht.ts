@@ -176,6 +176,8 @@ export type LigaDraftAnsicht = {
     freigabeAbloese: number;
     /** Freies Jahresgehalt laut Vorstands-Freigabe (Infinity-frei: ohne Deckel = null). */
     freigabeGehalt: number | null;
+    /** Gehaltstopf des Vorstands (19.12., Chris: „wie viel Gehalt noch frei ist“): Jahresgehalt gesamt, schon vergeben, frei. Auch in Saison 1 gerechnet (dort sperrt er nicht). */
+    gehaltTopf: { gesamt: number; ausgegeben: number; frei: number; gedeckelt: boolean };
     /** Reserve fuer die noch fehlenden Pflichtplaetze (billigste freie Spieler) nach einem Pick. */
     pflichtReserve: number;
     /** Hoechstens so viel Abloese fuer diesen Pick (Kasse − Pflichtreserve; unter dem Minimum bleibt der billigste immer). */
@@ -385,6 +387,12 @@ export function baueLigaDraftAnsicht(input: {
       pflichtReserve: Math.round(reserve * 100) / 100,
       freigabeAbloese: Math.round(Math.max(0, Math.min(kasse, vorstandAbloese)) * 100) / 100,
       freigabeGehalt: Number.isFinite(vorstandGehalt) ? Math.round(Math.max(0, vorstandGehalt) * 100) / 100 : null,
+      gehaltTopf: {
+        gesamt: Math.round(rahmen.stand.gehalt.gesamt * 100) / 100,
+        ausgegeben: Math.round(rahmen.stand.gehalt.ausgegeben * 100) / 100,
+        frei: Math.round(Math.max(0, rahmen.stand.gehalt.frei) * 100) / 100,
+        gedeckelt: rahmen.gedeckelt,
+      },
       maxAbloese:
         Math.round(
           Math.min(
