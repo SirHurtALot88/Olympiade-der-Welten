@@ -115,10 +115,13 @@ import { trainingsWunschFuer } from "@/lib/resolve/trainings-wunsch";
 import { saisonZuwachsDeckelFuer } from "@/lib/resolve/saison-zuwachs-deckel";
 import { scoutAuftragRegelFuer } from "@/lib/resolve/scout-auftrag-regel";
 import { scoutTempoFuer } from "@/lib/resolve/scout-tempo";
+import { scoutTruppFuer } from "@/lib/resolve/scout-trupp";
 import { kiMindestkaderFuer } from "@/lib/resolve/ki-mindestkader";
 import { kiDraftKleinBudgetFuer } from "@/lib/resolve/ki-draft-klein-budget";
 import { transferMitteFuer } from "@/lib/resolve/transfer-mitte";
 import { verhandlungRegelFuer } from "@/lib/resolve/verhandlung-regel";
+import { handgeldRegelFuer } from "@/lib/resolve/handgeld-regel";
+import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
 import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
 import { abloeseModellFuer } from "@/lib/resolve/abloese-modell";
 import { transferlisteRegelFuer } from "@/lib/resolve/transferliste-regel";
@@ -257,6 +260,8 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kiDraftClaude", "kiDraftClaude", kiDraftClaudeFuer(gs, md)),
     z("transferMitte", "transferMitte", transferMitteFuer(gs, md)),
     z("verhandlungRegel", "verhandlungRegel", verhandlungRegelFuer(gs, md)),
+    z("handgeldRegel", "handgeldRegel", handgeldRegelFuer(gs, md)),
+    z("schattenWelt", "schattenWelt", schattenWeltFuer(gs, md)),
     z("aufstiegPlayoff", "aufstiegPlayoff", aufstiegPlayoffFuer(gs, md)),
     z("abloeseModell", "abloeseModell", abloeseModellFuer(gs, md)),
     z("transferlisteRegel", "transferlisteRegel", transferlisteRegelFuer(gs, md)),
@@ -282,6 +287,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("saisonZuwachsDeckel", "saisonZuwachsDeckel", saisonZuwachsDeckelFuer(gs, md)),
     z("scoutAuftragRegel", "scoutAuftragRegel", scoutAuftragRegelFuer(gs, md)),
     z("scoutTempo", "scoutTempo", scoutTempoFuer(gs, md)),
+    z("scoutTrupp", "scoutTrupp", scoutTruppFuer(gs, md)),
     z("budgetHebel", "budgetHebel", budgetHebelFuer(gs, md)),
     z("dreiPunkte", "dreiPunkte", dreiPunkteFuer(gs, md)),
     z("zeitfahrenRundfahrt", "zeitfahrenRundfahrt", zeitfahrenRundfahrtFuer(gs, md)),

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import "./arena-vorstellung.css";
 import { getClassColorToken, getClassIconSrc } from "@/app/foundation/classVisuals";
@@ -14,6 +14,7 @@ import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import type { ArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
 import type { ArenaWertAufschluesselung } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 import { baueVorstellungsTafel, kulisseFuerVorstellung } from "@/lib/foundation/battle-arena/arena-vorstellung-tafel";
+import { kaufphasenAnsage } from "@/lib/foundation/discipline-stage/kaufphasen-warnung";
 import type {
   VorstellungFeldplan,
   VorstellungGegnerAufschluesselung,
@@ -168,6 +169,11 @@ function Teamkarte({ team, disziplinName }: { team: VorraumTeam; disziplinName: 
     </article>
   );
 }
+
+/** Vorgemerkter Start („Zur Arena“ während des Ladens), über Komponentenwechsel hinweg; `null` = nichts vorgemerkt. */
+const vormerkStand: { schluessel: string | null; bis: number } = { schluessel: null, bis: 0 };
+/** Ein Merker gilt höchstens so lange (ms), damit ein altes Vormerken beim späteren Zurückkommen nicht von allein startet. */
+const VORMERK_DAUER_MS = 90_000;
 
 export function ArenaLadebild({
   disziplinName,
@@ -363,7 +369,7 @@ function Stat({ team, disziplinName, mitBeschriftung }: { team: VorstellungTeam;
 }
 
 function KartenBlock({ team }: { team: VorstellungTeam }) {
-  const info = team.eigenInfo;
+  const info = team.eigenInfo ?? team.gegnerKarten;
   if (!info) {
     return (
       <div className="fk">
@@ -388,7 +394,7 @@ function KartenBlock({ team }: { team: VorstellungTeam }) {
         </div>
         <p>
           <b>Formkarte {info.karten.map((k) => k.name).join(" · ")}</b>
-          steht je Spieler in der Zeile
+          {team.eigen ? "steht je Spieler in der Zeile" : "gelegt, steht je Spieler in der Zeile"}
         </p>
       </div>
     );
@@ -398,7 +404,7 @@ function KartenBlock({ team }: { team: VorstellungTeam }) {
       <div className="k zu">–</div>
       <p>
         <b>{info.karten.length > 0 ? "Karte zählt hier nicht" : "Keine Formkarte gelegt"}</b>
-        {info.kartenHinweis ?? ""}
+        {team.eigenInfo?.kartenHinweis ?? ""}
       </p>
     </div>
   );
@@ -682,7 +688,7 @@ export function ArenaWertTabelle({ a, slotBonus }: { a: ArenaWertAufschluesselun
 }
 
 /** Aufschluesselung eines GEGNERS: nur Basis und Rolle, der Rest bleibt bis zum Anpfiff verdeckt (Chris 22.11.). */
-export function GegnerWertTabelle({ a }: { a: VorstellungGegnerAufschluesselung }) {
+export function GegnerWertTabelle({ a, karte = null }: { a: VorstellungGegnerAufschluesselung; karte?: { wert: number; farbbonus: boolean } | null }) {
   return (
     <div className="awt" data-testid="arena-gegner-wert-tabelle">
       <div className="awt-z basis">
@@ -697,7 +703,17 @@ export function GegnerWertTabelle({ a }: { a: VorstellungGegnerAufschluesselung 
         <span>Eignung im Slot</span>
         <b>{a.eignung}</b>
       </div>
-      <small>Form, Moral, Formkarte, Mutator und Intensität des Gegners bleiben bis zum Anpfiff verdeckt.</small>
+      {karte ? (
+        <div className={`awt-z karte${karte.wert > 0 ? " plus" : karte.wert < 0 ? " minus" : " null"}`} title="Seine gelegte Formkarte (Einsatzliste steht), noch nicht in der Eignung oben">
+          <span>Formkarte{karte.farbbonus ? " · Farbbonus" : ""}</span>
+          <b>{vorzeichen1(karte.wert)}</b>
+        </div>
+      ) : null}
+      <small>
+        {karte
+          ? "Form, Moral, Mutator und Intensität des Gegners bleiben bis zum Anpfiff verdeckt."
+          : "Form, Moral, Formkarte, Mutator und Intensität des Gegners bleiben bis zum Anpfiff verdeckt."}
+      </small>
     </div>
   );
 }
@@ -723,8 +739,42 @@ export function MutatorChips({ mutatoren }: { mutatoren: readonly VorstellungMut
   );
 }
 
-function SpielerZelle({ zelle, team, seite }: { zelle: VorstellungZelle | null; team: VorstellungTeam; seite: "l" | "r" | "" }) {
-  const [offen, setOffen] = useState(false);
+/**
+ * Offene Aufschluesselung (19.12., Chris: lag HINTER der Nachbarkarte): in der ganzen Vorstellung ist nur EINE offen; ihre Zeile steigt auf die Stufe
+ * --z-hover der Stapelskala (app/z-skala.css). Schluessel `zeile|teamId|playerId`.
+ */
+type PopStand = { offen: string | null; setOffen: (schluessel: string | null) => void };
+const PopKontext = createContext<PopStand | null>(null);
+const popZeile = (schluessel: string | null): number | null => {
+  if (schluessel == null) return null;
+  const nr = Number(schluessel.split("|")[0]);
+  return Number.isInteger(nr) ? nr : null;
+};
+
+function SpielerZelle({
+  zelle,
+  team,
+  seite,
+  zeile = 0,
+  zeilenAnzahl = 1,
+}: {
+  zelle: VorstellungZelle | null;
+  team: VorstellungTeam;
+  seite: "l" | "r" | "";
+  zeile?: number;
+  zeilenAnzahl?: number;
+}) {
+  const pop = useContext(PopKontext);
+  const [lokalOffen, setLokalOffen] = useState(false);
+  const schluessel = `${zeile}|${team.teamId}|${zelle?.playerId ?? ""}`;
+  const offen = pop ? pop.offen === schluessel : lokalOffen;
+  const setOffen = (fn: (alt: boolean) => boolean) => {
+    const neu = fn(offen);
+    if (pop) pop.setOffen(neu ? schluessel : null);
+    else setLokalOffen(neu);
+  };
+  // Die unteren Zeilen klappen nach oben auf, damit die Aufschluesselung am Rand der Buehne nicht abgeschnitten wird.
+  const oben = zeilenAnzahl >= 3 && (zeile === zeilenAnzahl - 1 || (zeilenAnzahl >= 5 && zeile === zeilenAnzahl - 2));
   if (!zelle) {
     return (
       <div className="spz leer" data-testid="arena-vorstellung-leer">
@@ -739,7 +789,7 @@ function SpielerZelle({ zelle, team, seite }: { zelle: VorstellungZelle | null; 
   const klassenIcon = getClassIconSrc(zelle.className);
   const blick = seite === "l" ? "east" : seite === "r" ? "west" : "south";
   const eigen = team.eigen;
-  const kartenFarbe = team.eigenInfo?.karten[0]?.farbe;
+  const kartenFarbe = (team.eigenInfo ?? team.gegnerKarten)?.karten[0]?.farbe;
   return (
     <div
       className={`spz${seite ? ` ${seite}` : ""}${eigen ? " eigen" : ""}${offen ? " pop-an" : ""}`}
@@ -769,6 +819,20 @@ function SpielerZelle({ zelle, team, seite }: { zelle: VorstellungZelle | null; 
                 +{m}
               </span>
             ))}
+          </div>
+        ) : null}
+        {!eigen && zelle.karte ? (
+          <div className="chips">
+            <span
+              className="chip karte"
+              style={{ ["--kf" as string]: team.gegnerKarten?.karten[0]?.farbe ? KLASSEN_FARBE_VAR[team.gegnerKarten.karten[0].farbe] : "var(--gold)" }}
+              title="Seine gelegte Formkarte (Einsatzliste steht): Wert dieses Spielers aus calculateFormModifierForSide"
+              data-testid="arena-gegner-karte"
+            >
+              Karte {zelle.karte.wert > 0 ? "+" : ""}
+              {zelle.karte.wert}
+              {zelle.karte.farbbonus ? " · Farbbonus" : ""}
+            </span>
           </div>
         ) : null}
         {eigen && (zelle.captain || zelle.form || zelle.moral != null || zelle.karte || zelle.verletzt) ? (
@@ -837,13 +901,13 @@ function SpielerZelle({ zelle, team, seite }: { zelle: VorstellungZelle | null; 
         ) : null}
       </div>
       {offen && zelle.aufschluesselung ? (
-        <div className="aw-pop" role="dialog" aria-label={`Aufschlüsselung ${zelle.name}`}>
+        <div className={`aw-pop${oben ? " oben" : ""}`} role="dialog" aria-label={`Aufschlüsselung ${zelle.name}`}>
           <ArenaWertTabelle a={zelle.aufschluesselung} slotBonus={zelle.slotBonus} />
         </div>
       ) : null}
       {offen && zelle.gegnerAufschluesselung ? (
-        <div className="aw-pop" role="dialog" aria-label={`Aufschlüsselung ${zelle.name}`}>
-          <GegnerWertTabelle a={zelle.gegnerAufschluesselung} />
+        <div className={`aw-pop${oben ? " oben" : ""}`} role="dialog" aria-label={`Aufschlüsselung ${zelle.name}`}>
+          <GegnerWertTabelle a={zelle.gegnerAufschluesselung} karte={zelle.karte} />
         </div>
       ) : null}
     </div>
@@ -864,6 +928,7 @@ export function ArenaVorstellung({
   bereit = true,
   ladeAnteil = null,
   ladeText = null,
+  warnung = null,
 }: {
   disziplinName: string;
   disziplinNr: number;
@@ -886,28 +951,57 @@ export function ArenaVorstellung({
   ladeAnteil?: number | null;
   /** Kurzer Ladehinweis im Knopf, z. B. „Arena wird aufgebaut“. */
   ladeText?: string | null;
+  /**
+   * Ansage vor einer unumkehrbaren Handlung (z. B. „Dieser Spieltag schließt die Kaufphase“). Steht als Marke im Kopf der
+   * Aufstellung statt auf einer eigenen Zwischenseite (19.12., Chris: der Zwischenschirm ist überflüssig).
+   */
+  warnung?: { kurz: string; lang: string } | null;
 }) {
   const art = tafel.art;
   const [gewaehlt, setGewaehlt] = useState<number | null>(null);
+  const [popOffen, setPopOffen] = useState<string | null>(null);
   // ENTER / ESC wie im Abgabe-Dialog: Enter = „Zur Arena“ (sobald geladen), Esc schliesst zuerst die Slot-Erklaerung.
   // Auf Knoepfen und Zeilen loest Enter deren eigene Aktion aus; Wiederholung durch gehaltene Taste zaehlt nicht.
-  const startRef = useRef({ bereit, onStart, gewaehlt });
-  startRef.current = { bereit, onStart, gewaehlt };
+  const startRef = useRef({ bereit, onStart, gewaehlt, popOffen });
+  startRef.current = { bereit, onStart, gewaehlt, popOffen };
+  // KEIN TOTER KLICK WÄHREND DES LADENS (19.12., Chris: „musste teilweise zweimal auf den Arena-Button drücken“): ein Klick (oder
+  // Enter) auf „Zur Arena“, solange die Arena noch lädt, wird vorgemerkt und startet sofort, wenn sie bereit ist.
+  // Der Merker überlebt den Wechsel von der Vorlauf-Aufstellung zur Aufstellung des Hosts (neue Komponente, gleiche Paarung).
+  const vormerkSchluessel = `${tafel.disciplineId}|${tafel.teams.map((team) => team.teamId).join(",")}`;
+  const [vorgemerkt, setVorgemerktZustand] = useState(() => vormerkStand.schluessel === vormerkSchluessel && Date.now() < vormerkStand.bis);
+  const setVorgemerkt = (wert: boolean) => {
+    vormerkStand.schluessel = wert ? vormerkSchluessel : null;
+    vormerkStand.bis = wert ? Date.now() + VORMERK_DAUER_MS : 0;
+    setVorgemerktZustand(wert);
+  };
+  useEffect(() => {
+    if (!bereit || !vorgemerkt) return;
+    vormerkStand.schluessel = null;
+    setVorgemerktZustand(false);
+    startRef.current.onStart();
+  }, [bereit, vorgemerkt]);
   useEffect(() => {
     const beiTaste = (event: KeyboardEvent) => {
       if (event.repeat) return;
       const ziel = event.target instanceof Element ? event.target : null;
       if (event.key === "Escape") {
-        if (startRef.current.gewaehlt != null) {
+        if (startRef.current.popOffen != null) {
+          event.preventDefault();
+          event.stopPropagation();
+          setPopOffen(null);
+        } else if (startRef.current.gewaehlt != null) {
           event.preventDefault();
           event.stopPropagation();
           setGewaehlt(null);
         }
       } else if (event.key === "Enter") {
         if (ziel?.closest("button, a, input, textarea, select, [role='button']")) return;
-        if (!startRef.current.bereit) return;
         event.preventDefault();
         event.stopPropagation();
+        if (!startRef.current.bereit) {
+          setVorgemerkt(true);
+          return;
+        }
         startRef.current.onStart();
       }
     };
@@ -923,7 +1017,7 @@ export function ArenaVorstellung({
     return (
       <div
         key={slot.slotIndex}
-        className={`zeile${gewaehlt === slot.nr ? " wahl" : ""}`}
+        className={`zeile${gewaehlt === slot.nr ? " wahl" : ""}${popZeile(popOffen) === i ? " pop-an" : ""}`}
         role="button"
         tabIndex={0}
         aria-pressed={gewaehlt === slot.nr}
@@ -939,15 +1033,15 @@ export function ArenaVorstellung({
       >
         {art === "duell" ? (
           <>
-            {tafel.teams[0] ? <SpielerZelle zelle={tafel.teams[0].zellen[i] ?? null} team={tafel.teams[0]} seite="l" /> : <div />}
+            {tafel.teams[0] ? <SpielerZelle zelle={tafel.teams[0].zellen[i] ?? null} team={tafel.teams[0]} seite="l" zeile={i} zeilenAnzahl={k} /> : <div />}
             <SlotZelle slot={slot} tafel={tafel} vergleich={vergleich} />
-            {tafel.teams[1] ? <SpielerZelle zelle={tafel.teams[1].zellen[i] ?? null} team={tafel.teams[1]} seite="r" /> : <div />}
+            {tafel.teams[1] ? <SpielerZelle zelle={tafel.teams[1].zellen[i] ?? null} team={tafel.teams[1]} seite="r" zeile={i} zeilenAnzahl={k} /> : <div />}
           </>
         ) : (
           <>
             <SlotZelle slot={slot} tafel={tafel} vergleich={vergleich} />
             {tafel.teams.map((team) => (
-              <SpielerZelle key={team.teamId} zelle={team.zellen[i] ?? null} team={team} seite="" />
+              <SpielerZelle key={team.teamId} zelle={team.zellen[i] ?? null} team={team} seite="" zeile={i} zeilenAnzahl={k} />
             ))}
           </>
         )}
@@ -959,6 +1053,7 @@ export function ArenaVorstellung({
       ? "Gleiche Zeile = gleicher Slot in allen vier Teams."
       : (tafel.zeilenHinweis ?? "Gleiche Zeile = gleicher Slot auf beiden Seiten.");
   return (
+    <PopKontext.Provider value={{ offen: popOffen, setOffen: setPopOffen }}>
     <div className="oly-vst-huelle" data-testid="arena-vorstellung" data-art={art}>
       <div className={`oly-vst${tafel.kapitaensMoment ? " mit-moment" : ""}`} style={kulisse?.bild ? { ["--bild" as string]: `url(${kulisse.bild})` } : undefined}>
         <div className="bild" aria-hidden />
@@ -1000,6 +1095,11 @@ export function ArenaVorstellung({
               <span className="marke zu">
                 <Ico n="schloss" />
                 Taktiken gesperrt
+              </span>
+            ) : null}
+            {warnung ? (
+              <span className="marke warn" data-testid="arena-vorstellung-kaufwarnung" title={warnung.lang}>
+                {warnung.kurz}
               </span>
             ) : null}
           </div>
@@ -1065,7 +1165,7 @@ export function ArenaVorstellung({
               <i style={{ background: "var(--k-yellow)" }} />
               SOC
             </span>
-            <span>Eignung: roh + Slot-Bonus, Gegner ohne Form, Moral, Karte</span>
+            <span>Eignung: roh + Slot-Bonus, Gegner ohne Form, Moral</span>
           </div>
           <button type="button" className="btn neben" data-testid="arena-vorstellung-quicksim" onClick={onQuickSim} disabled={quickSimGesperrt || !bereit}>
             <Ico n="vor" />
@@ -1076,8 +1176,8 @@ export function ArenaVorstellung({
             className={`btn haupt${bereit ? "" : " laedt"}`}
             data-testid="arena-vorstellung-start"
             data-bereit={bereit ? "1" : "0"}
-            onClick={onStart}
-            disabled={!bereit}
+            onClick={() => (bereit ? onStart() : setVorgemerkt(true))}
+            aria-busy={!bereit}
             title={bereit ? "Enter" : (ladeText ?? "Die Arena wird im Hintergrund aufgebaut")}
           >
             {bereit ? (
@@ -1096,13 +1196,14 @@ export function ArenaVorstellung({
                   style={{ ["--anteil" as string]: `${Math.round(Math.min(1, Math.max(0.04, ladeAnteil ?? 0.04)) * 100)}%` }}
                   aria-hidden
                 />
-                <span className="lt">Arena lädt{ladeText ? ` · ${ladeText}` : ""}</span>
+                <span className="lt">{vorgemerkt ? "Startet, sobald die Arena geladen ist" : `Arena lädt${ladeText ? ` · ${ladeText}` : ""}`}</span>
               </>
             )}
           </button>
         </div>
       </div>
     </div>
+    </PopKontext.Provider>
   );
 }
 
@@ -1196,5 +1297,6 @@ export function ArenaVorstellungAusSpielstand({
     [gameState, teamSchluessel, ownTeamId, disciplineId, matchdayId, art, attributeSheets, verletzungsstand, mutatoren],
   );
   const kulisse = kulisseFuerVorstellung(disciplineId, kulisseVarianteId);
-  return <ArenaVorstellung {...rest} tafel={tafel} kulisse={kulisse} listenGesperrt={tafel.listenGesperrt} />;
+  const kaufWarnung = useMemo(() => kaufphasenAnsage(gameState), [gameState]);
+  return <ArenaVorstellung {...rest} tafel={tafel} kulisse={kulisse} listenGesperrt={tafel.listenGesperrt} warnung={kaufWarnung} />;
 }

@@ -1,0 +1,82 @@
+/**
+ * SCHATTEN-WELT (T1, 19.12., Konzept `/mnt/project-files/transferwelt/gesamtkonzept.md` Abschnitt 11/11a, Doku `docs/regeln/schatten-welt.md`).
+ *
+ * Vier Kontinente mit je 40 Klubs (2 Ligen zu 20) laufen nur mit Zahlen mit: Kader als Spieler-Kennungen, Kasse, Verlauf. Keine Arena,
+ * keine Aufstellung, kein Spieltag. Die Kader bestehen aus ECHTEN Spielern des freien Pools (damit spaeter Cup und Auslandsangebote
+ * echte Spieler zeigen). Gespeichert wird bewusst klein: je Vertrag drei Zahlen.
+ */
+
+export type KontinentId = "AUR" | "SOL" | "BRU" | "VES";
+
+/** Ein Vertrag im Ausland: `p` Spieler-Kennung, `g` Jahresgehalt (C), `e` die LETZTE Saison des Vertrags (Saisonnummer, einschliesslich). */
+export type SchattenVertrag = { p: string; g: number; e: number };
+
+export type SchattenTeam = {
+  /** Kennung wie in `data/source/schatten-teams.json` ("AUR-1-01"). */
+  id: string;
+  k: KontinentId;
+  /** 1 oder 2: Liga des Kontinents. */
+  liga: 1 | 2;
+  /** Kasse in C (darf negativ werden: Schulden). */
+  kasse: number;
+  spieler: SchattenVertrag[];
+};
+
+/** Eine Zeile je Kontinent und Saison (nur Summen), die letzten fuenf Saisons bleiben. */
+export type SchattenKontinentJahr = {
+  saison: number;
+  k: KontinentId;
+  /** Kasse plus Kaderwert (Marktwert) aller Klubs des Kontinents. */
+  vermoegen: number;
+  kasse: number;
+  /** Summe der negativen Kassen (positiver Betrag). */
+  schulden: number;
+  imMinus: number;
+  teams: number;
+  /** Top-6-Marktwertsumme des besten Klubs, des Mittels der besten drei und aller Klubs, jeweils geteilt durch das beste eigene Team. */
+  top1: number;
+  top3: number;
+  schnitt: number;
+  kaderSchnitt: number;
+  /** Gehalt geteilt durch Einnahmen (Summe ueber den Kontinent). */
+  gehaltsquote: number;
+  /** Zahl der Spieler ohne Verein in der ganzen Welt am Ende der Saison. */
+  freiePool: number;
+  /** Ligafaktor, mit dem die Saison gerechnet wurde. */
+  faktor: number;
+};
+
+export type SchattenWeltDaten = {
+  version: 1;
+  /** Saisonnummer, NACH deren Ende die Welt angelegt wurde (die Klubs spielen ab der naechsten mit). */
+  angelegtNach: number;
+  /** Saisonnummer des letzten Jahresabschlusses (gegen doppelte Buchung). */
+  letzterAbschluss: number;
+  teams: SchattenTeam[];
+  verlauf: SchattenKontinentJahr[];
+};
+
+/** Statische Angaben je Klub (`data/source/schatten-teams.json`): Name und Ruf aendern sich im Spiel nicht. */
+export type SchattenTeamStamm = {
+  id: string;
+  kuerzel: string;
+  name: string;
+  kontinent: KontinentId;
+  liga: string;
+  ligaName: string;
+  ligaStufe: 1 | 2;
+  ruf: number;
+  schwerpunkt: string;
+  story: string;
+  farben: [string, string];
+};
+
+export type SchattenKontinentStamm = {
+  id: KontinentId;
+  name: string;
+  staerke: "stark" | "schwach";
+  geldkraft: number;
+  lore: string;
+  farben: [string, string];
+  ligen: Array<{ id: string; name: string; teams: number }>;
+};
