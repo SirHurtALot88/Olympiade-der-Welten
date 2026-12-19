@@ -510,7 +510,7 @@
 .tmk .kz.an .slotpips i.voll { background: var(--gold); }
 
 /* Werbeklausel (23.11., Mockup marketing-werbeklausel-aushaengeschild-23-11): drei Zeilen, Gehalt gross je Saison, klein je Spieltag */
-.tmk .wk{display:flex;flex-direction:column;gap:calc(.35 * var(--u))}
+.tmk .wkl{display:flex;flex-direction:column;gap:calc(.35 * var(--u))}
 .tmk .wk-tab{display:flex;flex-direction:column;gap:calc(.3 * var(--u))}
 .tmk .wk-z{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(4,minmax(0,1fr));gap:calc(.4 * var(--u));align-items:center;text-align:left;padding:calc(.4 * var(--u)) calc(.6 * var(--u));border-radius:calc(.4 * var(--u));border:1px solid var(--linie);background:var(--flaeche-2);color:var(--tinte);cursor:pointer}
 .tmk .wk-z:hover:not(:disabled){border-color:var(--linie-2)}

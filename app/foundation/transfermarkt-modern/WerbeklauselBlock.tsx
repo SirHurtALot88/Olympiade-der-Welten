@@ -44,7 +44,7 @@ export default function WerbeklauselBlock({ geschlecht, zeilen, gewaehlt, vonKi,
   const aktuell = zeilen.find((z) => z.klausel === gewaehlt) ?? zeilen[1]!;
   const n = Math.max(1, laufzeit);
   return (
-    <div className="wk" data-testid="wk-block">
+    <div className="wkl" data-testid="wk-block">
       <h4>Werbeklausel</h4>
       <div className="wk-tab" role="radiogroup" aria-label="Werbeklausel">
         {zeilen.map((z) => {
