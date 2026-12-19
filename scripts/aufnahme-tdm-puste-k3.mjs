@@ -65,19 +65,21 @@ try {
   // Funde: KEUCH = eine Figur ist gerade ausser Atem gegangen (Effekt keuch, frisch); WEG = ein Rueckzug ohne Heiler (Effekt ziel mit Zielpunkt statt Figur, frisch). Der Gegner steht in 300 Punkten (Regel wegNah).
   const FUNDE = {
     keuch: "(()=>{const s=A.tdmKoerperStand();const r=A.regieStand&&A.regieStand();return !!(s&&r&&/außer Atem/.test(r.text||'')&&s.fx.filter(f=>f.typ==='keuch').length===1&&s.fx.some(f=>f.typ==='keuch'&&f.alter>0.1&&f.alter<0.4));})()",
-    weg: "(()=>{const s=A.tdmKoerperStand();if(!s)return false;const r=A.regieStand&&A.regieStand();return !!(r&&/zieht sich vor/.test(r.text||'')&&s.fx.some(f=>f.typ==='ziel'&&f.ziel===-1&&f.abstand>150&&f.alter>0.05&&f.alter<0.6));})()",
+    weg: "(()=>{const s=A.tdmKoerperStand();if(!s)return false;return s.fx.some(f=>f.typ==='ziel'&&f.farbe==='#9be39b'&&f.alter>0.05&&f.alter<0.5);})()",
   };
   const welche = flag("funde", "keuch,weg").split(",");
   for (const art of welche) {
     for (let n = 1; n <= JE; n++) {
       await play(true); await tempoSetzen(TEMPO);
-      const ok = await haltWenn(FUNDE[art], 700000);
+      const ok = await haltWenn(FUNDE[art], 300000);
       protokoll.konsole.push(art + " " + n + ": " + ok);
       if (!ok) break;
+      if (flag("totale", art === "weg" ? "1" : "0") === "1") await seite.evaluate(() => window.__arena.regieKamera(false));   // Rueckzug: Totale (die Regie haelt nicht immer darauf), Akteur und Gegner stehen im Bild
       await foto(art + "-" + n + "-a");
       await tempoSetzen(1); await play(true);
       await seite.waitForTimeout(1200);
       await foto(art + "-" + n + "-b"); await play(false);
+      await seite.evaluate(() => window.__arena.regieKamera(true));
       await tempoSetzen(TEMPO);
       await play(true); await seite.waitForTimeout(2500);   // weiter bis zum naechsten Fund, nicht denselben Augenblick zweimal
     }

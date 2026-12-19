@@ -20,6 +20,9 @@ type Arena = {
   kampfLeicht: (v: unknown) => unknown;
   tdmPuste: (v: unknown) => unknown;
   tdmGefecht: (seiten: unknown[], saat: number, jeSeite?: number) => Ergebnis;
+  tdmRegieEreignisse: (g: { gefecht: Ergebnis["gefecht"]; kaempfer: Kaempfer[] }, tStart: number, zf: number) => Array<{ id: string; text: string; wichtigkeit: number; ort: unknown; meta?: { typ: string } }>;
+  regieNeu: (t: number) => { aktuell: { ereignisId: string | null; seit: number; naehe: string } };
+  regieSchritt: (z: unknown, e: unknown) => { aktuell: { ereignisId: string | null; seit: number; naehe: string } };
 };
 
 const MOCKUPS = path.resolve(process.cwd(), "public", "mockups");
@@ -90,6 +93,30 @@ describe("TDM K3: Puste und Rueckzug", () => {
     }
     expect(weg).toBeGreaterThan(0);
     expect(naheTreffer).toBeLessThanOrEqual(Math.ceil(weg * 0.1));   // Messung 19.12.: 2 % (5 von 234); der Rest ist ein zweiter Gegner an der Flanke
+    A.kampfLeicht(null);
+  }, 120_000);
+
+  it("Regie: ausser Atem und Rueckzug ohne Heiler sind Schnitt-Ereignisse (Wichtigkeit 5), Text nennt den Gegner, Kamera haelt mindestens zwei Sekunden", () => {
+    A.kampfLeicht("an");
+    const spiele = lauf(A);
+    const finde = (f: (e: Ereignis) => boolean) => spiele.find((g) => g.takte.some((tk) => tk.ereignisse.some(f)))!;
+    const wrap = (g: Ergebnis["gefecht"]) => ({ gefecht: g, kaempfer: g.kaempfer });
+    const leer = A.tdmRegieEreignisse(wrap(finde((e) => e.typ === "puste" && e.art === "leer")), 0, 1).find((x) => x.meta?.typ === "puste" && x.text.includes("außer Atem"))!;
+    const weg = A.tdmRegieEreignisse(wrap(finde((e) => e.typ === "rueckzug" && !!e.weg)), 0, 1).find((x) => x.meta?.typ === "rueckzug" && x.text.includes("zieht sich vor"))!;
+    expect(leer.wichtigkeit).toBe(5);
+    expect(weg.wichtigkeit).toBe(5);
+    for (const roh of [leer, weg]) {
+      const ev = { ...roh, ort: { gx: 14, gy: 9 }, zeit: 6 };
+      let z = A.regieNeu(0);
+      let seit: number | null = null, bis = 0;
+      for (let i = 0; i * 0.05 <= 14; i += 1) {
+        const uhr = i * 0.05;
+        z = A.regieSchritt(z, { uhr, ereignisse: [ev], sicht: { mittel: 6.6, nah: 4.4 }, ende: { knapp: false }, frei: null });
+        if (z.aktuell.ereignisId === ev.id) { if (seit === null) seit = z.aktuell.seit; bis = uhr; }
+      }
+      expect(seit, "die Regie zeigt " + roh.text).not.toBeNull();
+      expect(bis - seit!).toBeGreaterThanOrEqual(2);
+    }
     A.kampfLeicht(null);
   }, 120_000);
 });
