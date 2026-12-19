@@ -1,5 +1,8 @@
+"use client";
+
 import type { ReactNode } from "react";
 
+import { HoverKarte } from "./HoverKarte";
 import {
   SKALA_SCHILD,
   kaestchenKlasse,
@@ -15,15 +18,32 @@ import {
  * in `app/globals.css` (Block „WertKaestchen“). Stufe = Kaestchen oder Balkenfuellung, nie Streifen oder Etikett (das ist Kennfarbe).
  *
  * Nebel: gestrichelter Rahmen, der Aufrufer gibt die UNTERGRENZE als `wert`; nie ein wahrer Wert. Ohne Wert oder ohne Vergleich
- * keine Farbe (`wk-leer`), nichts erfinden. Hover: Standard ist `title` mit Stufe, Platz und Skala; `tip` ueberschreibt.
+ * keine Farbe (`wk-leer`), nichts erfinden. Hover: `HoverKarte` mit Stufe, Platz und Skala (Standard); `tip` ersetzt den Text der Karte.
  */
 type Basis = Omit<StufeFuerEingabe, "wert"> & {
   wert: number | null | undefined;
   /** Name des Vergleichsfelds im Hover, zum Beispiel „Liga 1“. */
   feldName?: string;
-  tip?: string;
+  tip?: ReactNode;
   className?: string;
 };
+
+/** Inhalt der Hover-Karte eines Kaestchens: Stufe, Skala, Platz im Vergleichsfeld (`stufeErklaerung` bleibt der Text fuer Balken). */
+function KaestchenKarte({ erg, skala, feldName, tip }: { erg: ReturnType<typeof stufeFuer>; skala: StufenSkala; feldName?: string; tip?: ReactNode }) {
+  if (!erg) return <div className="bc-hk__klein" style={{ margin: 0, padding: 0, border: 0 }}>{tip ? <>Kein Vergleich möglich · {tip}</> : "Kein Vergleich möglich"}</div>;
+  const schild = skala === "liga" && feldName ? feldName : SKALA_SCHILD[skala];
+  const wo = skala === "liga" ? `in ${feldName ?? "der Liga"}` : skala === "absolut" ? "unter allen Spielern" : "nach festen Grenzen";
+  return (
+    <>
+      <div className="bc-hk__kopf">
+        <b>{erg.name}</b>
+        <span>{schild}</span>
+      </div>
+      <div>{erg.rang && erg.n ? `Platz ${erg.rang} von ${erg.n} ${wo}` : `Stufe ${erg.stufe} von 7 ${wo}`}</div>
+      {tip ? <div className="bc-hk__klein">{tip}</div> : null}
+    </>
+  );
+}
 
 export function WertKaestchen({
   text,
@@ -43,14 +63,18 @@ export function WertKaestchen({
   const zahl = typeof stufe.wert === "number" && Number.isFinite(stufe.wert) ? Math.round(stufe.wert).toLocaleString("de-DE") : "–";
   const art = erg && nebel ? "wk-nebel" : "";
   return (
-    <span
-      className={["wk", kaestchenKlasse(erg), art, className].filter(Boolean).join(" ")}
-      style={gross ? { minWidth: "2.7em", height: "1.7em" } : undefined}
-      title={tip ?? stufeErklaerung(erg, stufe.skala, feldName)}
-      data-stufe={erg?.stufe ?? undefined}
-    >
-      {text ?? zahl}
-    </span>
+    <HoverKarte<HTMLSpanElement> inhalt={<KaestchenKarte erg={erg} skala={stufe.skala} feldName={feldName} tip={tip} />} ausrichtung="mitte">
+      {(p) => (
+        <span
+          {...p}
+          className={["wk", kaestchenKlasse(erg), art, className].filter(Boolean).join(" ")}
+          style={gross ? { minWidth: "2.7em", height: "1.7em" } : undefined}
+          data-stufe={erg?.stufe ?? undefined}
+        >
+          {text ?? zahl}
+        </span>
+      )}
+    </HoverKarte>
   );
 }
 
@@ -61,7 +85,7 @@ export function WertBalken({ max = 100, feldName, tip, className, ...stufe }: Ba
   return (
     <span
       className={["wk-balken", erg ? `wk-${erg.farbe}` : "", className].filter(Boolean).join(" ")}
-      title={tip ?? stufeErklaerung(erg, stufe.skala, feldName)}
+      title={typeof tip === "string" ? tip : stufeErklaerung(erg, stufe.skala, feldName)}
       data-stufe={erg?.stufe ?? undefined}
     >
       <i style={{ width: `${Math.round(anteil * 100)}%` }} />

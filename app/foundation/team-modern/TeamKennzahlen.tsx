@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
-import { stufenFarbe, stufenKlasse, type StufenSchwellenSpalte } from "@/lib/foundation/stufen-farbe";
+import { SkalaSchild, WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 
 /**
  * KOPFKACHELN DER TEAM-SEITE (Chris 18.12.): Kaderstärke, Kaderwert und Gehälter sind Knöpfe. Klick springt zur Vergleichsseite
@@ -27,8 +27,10 @@ export type KennzahlKarte = {
   /** Summe bzw. Kennzahl rechts im Kopf. */
   summe?: string;
   zeilen: KennzahlZeile[];
-  /** Stufenfarbe nach Liga-Schwellen (Rang-Skala 10/20/40/20/10); ohne Schwellen neutral. */
-  schwellen?: StufenSchwellenSpalte | null;
+  /** Vergleichsfeld „Liga“ (beste sechs je Kader der eigenen Liga, `ligaFeldJeKader`); ohne Feld neutral, nichts erfunden. */
+  feld?: ReadonlyArray<number> | null;
+  /** Name der Liga im Schild und in der Hover-Karte, zum Beispiel „Liga 1“. */
+  feldName?: string;
   /** Erklärzeile unten (z. B. Nebel). */
   fuss?: string;
 };
@@ -42,23 +44,25 @@ export function ListenKarte({ karte }: { karte: KennzahlKarte }) {
         <b>{karte.titel}</b>
         {sortiert.length > 0 ? <span>{sortiert.length} Spieler</span> : <span />}
         {karte.summe ? <span className="bc-t">{karte.summe}</span> : null}
+        {karte.feld ? <SkalaSchild skala="liga" name={karte.feldName} /> : null}
       </div>
-      {sortiert.map((z, i) => {
-        const klasse = z.wert != null && karte.schwellen ? stufenKlasse(stufenFarbe(z.wert, karte.schwellen)) : "";
-        return (
-          <div key={z.id} className={`bc-hk__zeile${z.verletzt ? " is-verletzt" : ""}${klasse ? ` ${klasse}` : ""}`}>
-            <span className="bc-t">{i + 1}</span>
-            <span>
-              {z.name}
-              {z.verletzt ? " · verletzt" : ""}
-            </span>
+      {sortiert.map((z, i) => (
+        <div key={z.id} className={`bc-hk__zeile${z.verletzt ? " is-verletzt" : ""}`}>
+          <span className="bc-t">{i + 1}</span>
+          <span>
+            {z.name}
+            {z.verletzt ? " · verletzt" : ""}
+          </span>
+          {karte.feld ? (
+            <WertBalken wert={z.wert} max={max} skala="liga" feld={karte.feld} feldName={karte.feldName} />
+          ) : (
             <span className="bc-hk__balken">
               <i style={{ width: `${max > 0 && z.wert != null ? Math.max(3, (z.wert / max) * 100) : 0}%` }} />
             </span>
-            <span className="bc-t">{z.text}</span>
-          </div>
-        );
-      })}
+          )}
+          {karte.feld ? <WertKaestchen wert={z.wert} skala="liga" feld={karte.feld} feldName={karte.feldName} text={z.text} /> : <span className="bc-t">{z.text}</span>}
+        </div>
+      ))}
       {karte.fuss ? <div className="bc-hk__klein">{karte.fuss}</div> : null}
     </>
   );
