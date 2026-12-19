@@ -832,7 +832,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   const newLookBreadcrumbData =
     activeView === "trainingCompact" && trainingLook === "modern" && breadcrumbBasis
       ? { group: "Team · Training und Gebäude", view: "Entwicklung" }
-      : breadcrumbBasis;
+      : // Fremdes Team (Überblick, F1): der Seitentitel heißt „Teamprofil“, nicht nur „Team“.
+        activeView === "teamProfile" && breadcrumbBasis && !teamProfileCanManage
+        ? { ...breadcrumbBasis, view: "Teamprofil" }
+        : breadcrumbBasis;
   // Regieband (18.11.): goldene Kopfzeile (Gruppe, bei Teamseiten das Team) über dem Seitentitel.
   const newLookBreadcrumb = newLookBreadcrumbData ? (
     <nav className="foundation-shell-breadcrumb nl-breadcrumb" aria-label="Brotkrumen-Navigation" data-testid="foundation-breadcrumb">
@@ -2229,8 +2232,12 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 onClose={closeTeamProfile}
                 onOpenPlayer={(playerId, activePlayerId) => void openPlayerDrawerById(playerId, activePlayerId)}
                 leagueHeatPools={leaguePlayerHeatPools}
+                playerRatingsById={playerRatingsById}
                 darfVerwalten={Boolean(teamProfileCanManage)}
                 control={teamProfileControl ?? null}
+                standRows={foundationTeamsViewHostProps.seasonStandRows}
+                meinTeamId={activeManagerTeamId ?? null}
+                viewerOwnerId={effectiveActiveOwnerId ?? null}
                 onOpenTeamTab={(teamId, tab) => {
                   foundationTeamsViewHostProps.onSelectTeam?.(teamId);
                   foundationTeamsViewHostProps.setSelectedTeamDetailTab?.(tab);

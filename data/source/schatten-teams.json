@@ -1,0 +1,2669 @@
+{
+ "stand": "2026-12-18",
+ "hinweis": "Arbeitsentwurf. Namen und Kontinente sind Vorschläge, nichts ist beschlossen. Kein Spielcode. Geldkraft = Gehaltsfaktor gegen unsere Welt (1,0).",
+ "eigeneWelt": {
+  "name": "Unsere Welt (Olympiade)",
+  "geldkraft": 1.0,
+  "ligen": [
+   "Liga 1",
+   "Liga 2"
+  ],
+  "teams": 40
+ },
+ "kontinente": [
+  {
+   "id": "AUR",
+   "name": "Aurelien",
+   "staerke": "stark",
+   "geldkraft": 1.9,
+   "lore": "Das Reich der Münzhäuser und Dampfmaschinen. Hier liegt das meiste Geld der Welt, und jede Familie von Rang hält sich ein Team wie andere sich ein Schloss.",
+   "farben": [
+    "#e3b341",
+    "#3a2a0c"
+   ],
+   "ligen": [
+    {
+     "id": "AUR-1",
+     "name": "Kronenliga",
+     "teams": 20
+    },
+    {
+     "id": "AUR-2",
+     "name": "Kupferliga",
+     "teams": 20
+    }
+   ]
+  },
+  {
+   "id": "SOL",
+   "name": "Solmara",
+   "staerke": "stark",
+   "geldkraft": 1.6,
+   "lore": "Sonnenverbranntes Land der Stierkämpfer und Festtage. Zwei Giganten beherrschen die Liga, der Rest lebt von Leidenschaft, Rivalität und lauten Tribünen.",
+   "farben": [
+    "#e5533d",
+    "#3d0e08"
+   ],
+   "ligen": [
+    {
+     "id": "SOL-1",
+     "name": "Sonnenliga",
+     "teams": 20
+    },
+    {
+     "id": "SOL-2",
+     "name": "Küstenliga",
+     "teams": 20
+    }
+   ]
+  },
+  {
+   "id": "BRU",
+   "name": "Brumeval",
+   "staerke": "schwach",
+   "geldkraft": 0.8,
+   "lore": "Land aus Nebel, Weinbergen und Akademien. Wenig Geld, viel Technik: Talente reifen hier früh und werden gern nach Aurelien oder Solmara verkauft.",
+   "farben": [
+    "#8e7cc3",
+    "#1a1530"
+   ],
+   "ligen": [
+    {
+     "id": "BRU-1",
+     "name": "Nebelliga",
+     "teams": 20
+    },
+    {
+     "id": "BRU-2",
+     "name": "Rebenliga",
+     "teams": 20
+    }
+   ]
+  },
+  {
+   "id": "VES",
+   "name": "Vesperia",
+   "staerke": "schwach",
+   "geldkraft": 0.65,
+   "lore": "Hafenland am Rand der Karte, Leuchtfeuer und Dünen. Wer hier auffällt, wird sofort von den Großen abgeworben: Vesperia ist die Quelle der Rohdiamanten.",
+   "farben": [
+    "#45b0c9",
+    "#08222b"
+   ],
+   "ligen": [
+    {
+     "id": "VES-1",
+     "name": "Hafenliga",
+     "teams": 20
+    },
+    {
+     "id": "VES-2",
+     "name": "Dünenliga",
+     "teams": 20
+    }
+   ]
+  }
+ ],
+ "teams": [
+  {
+   "id": "AUR-1-01",
+   "kuerzel": "GHO",
+   "name": "Gilded Hounds",
+   "kontinent": "AUR",
+   "liga": "AUR-1",
+   "ligaName": "Kronenliga",
+   "ligaStufe": 1,
+   "ruf": 96,
+   "schwerpunkt": "SOC",
+   "story": "Hausclub der Münzprägerei von Aurelburg; gewinnt vor allem deshalb, weil er jeden gefährlichen Gegner einfach einkauft.",
+   "farben": [
+    "#db8953",
+    "#33240f"
+   ]
+  },
+  {
+   "id": "AUR-1-02",
+   "kuerzel": "BBA",
+   "name": "Brass Barons",
+   "kontinent": "AUR",
+   "liga": "AUR-1",
+   "ligaName": "Kronenliga",
+   "ligaStufe": 1,
+   "ruf": 95,
+   "schwerpunkt": "POW",
+   "story": "Fabrikantenclub aus dem Dampfviertel, der seine Kader wie Maschinen baut: schwer, laut und kaum aufzuhalten.",
+   "farben": [
+    "#cfdb53",
+    "#28330f"
+   ]
+  },
+  {
+   "id": "AUR-1-03",
+   "kuerzel": "VVU",
+   "name": "Velvet Vultures",
+   "kontinent": "AUR",
+   "liga": "AUR-1",
+   "ligaName": "Kronenliga",
+   "ligaStufe": 1,
+   "ruf": 94,
+   "schwerpunkt": "MEN",
+   "story": "Warten geduldig, bis ein Rivale in Geldnot gerät, und holen dann dessen beste Köpfe zum Schnäppchenpreis.",
+   "farben": [
+    "#db9053",
+    "#33260f"
+   ]
+  },
+  {
+   "id": "AUR-1-04",
+   "kuerzel": "MMO",
+   "name": "Marble Monarchs",
+   "kontinent": "AUR",
+   "liga": "AUR-1",
+   "ligaName": "Kronenliga",
+   "ligaStufe": 1,
+   "ruf": 93,
+   "schwerpunkt": "SOC",
+   "story": "Spielen im weißen Stadion der Hauptstadt und lassen sich von der Königsfamilie jede Saison feierlich eröffnen.",
+   "farben": [
+    "#db8053",
+    "#33220f"
+   ]
+  },
+  {
+   "id": "AUR-1-05",
+   "kuerzel": "CCO",
+   "name": "Crown Collectors",
+   "kontinent": "AUR",
+   "liga": "AUR-1",
+   "ligaName": "Kronenliga",
+   "ligaStufe": 1,
+   "ruf": 90,
+   "schwerpunkt": "MEN",
+   "story": "Sammeln Titel wie andere Briefmarken und führen im Klubhaus eine Wand mit jedem Pokal seit der Gründung.",
+   "farben": [
+    "#dba253",
+    "#332b0f"
+   ]
+  },
+  {
+   "id": "AUR-1-06",
+   "kuerzel": "IAD",
+   "name": "Ivory Admirals",
+   "kontinent": "AUR",
+   "liga": "AUR-1",
+   "ligaName": "Kronenliga",
+   "ligaStufe": 1,
+   "ruf": 89,
+   "schwerpunkt": "SPE",
+   "story": "Flottenclub von der Nordküste: schnelle Angriffe, lange Reisen und ein Admiral, der nie ein Schiff betreten hat.",
+   "farben": [
+    "#b2db53",
+    "#21330f"
+   ]
+  },
+  {
+   "id": "AUR-1-07",
+   "kuerzel": "SSE",
+   "name": "Sterling Sentinels",
+   "kontinent": "AUR",
+   "liga": "AUR-1",
+   "ligaName": "Kronenliga",
+   "ligaStufe": 1,
+   "ruf": 85,
+   "schwerpunkt": "POW",
+   "story": "Ehemalige Wachmannschaft der Staatsbank, die nie ein Spiel verliert, in dem sie führt.",
+   "farben": [
+    "#c6db53",
+    "#26330f"
+   ]
+  },
+  {
+   "id": "AUR-1-08",
+   "kuerzel": "LLI",
+   "name": "Lustrous Lions",
+   "kontinent": "AUR",
+   "liga": "AUR-1",
+   "ligaName": "Kronenliga",
+   "ligaStufe": 1,
+   "ruf": 85,
+   "schwerpunkt": "POW",
+   "story": "Der Stolz der Goldgräberstadt Lustria, laut gefeiert und seit Jahren knapp hinter dem Titel.",
+   "farben": [
+    "#db8053",
+    "#33220f"
+   ]
+  },
+  {
+   "id": "AUR-1-09",
+   "kuerzel": "OOW",
+   "name": "Opulent Owls",
+   "kontinent": "AUR",
+   "liga": "AUR-1",
+   "ligaName": "Kronenliga",
+   "ligaStufe": 1,
+   "ruf": 81,
+   "schwerpunkt": "MEN",
+   "story": "Gelehrtenclub der Universitätsstadt; plant jeden Zug drei Spieltage im Voraus und verliert trotzdem gern gegen den Zufall.",
+   "farben": [
+    "#bbdb53",
+    "#23330f"
+   ]
+  },
+  {
+   "id": "AUR-1-10",
+   "kuerzel": "RRA",
+   "name": "Regal Ravens",
+   "kontinent": "AUR",
+   "liga": "AUR-1",
+   "ligaName": "Kronenliga",
+   "ligaStufe": 1,
+   "ruf": 80,
+   "schwerpunkt": "SPE",
+   "story": "Schwarze Silhouetten über dem Stadion: Der Club lebt von Gegenstößen und einem berüchtigten Trommler auf der Tribüne.",
+   "farben": [
+    "#db8953",
+    "#33240f"
+   ]
+  },
+  {
+   "id": "AUR-1-11",
+   "kuerzel": "HHE",
+   "name": "Haughty Heralds",
+   "kontinent": "AUR",
+   "liga": "AUR-1",
+   "ligaName": "Kronenliga",
+   "ligaStufe": 1,
+   "ruf": 78,
+   "schwerpunkt": "SOC",
+   "story": "Hofberichterstatter, die selbst zum Team wurden; kein Auftritt ohne Fanfare und Wappenrock.",
+   "farben": [
+    "#db9e53",
+    "#332a0f"
+   ]
+  },
+  {
+   "id": "AUR-1-12",
+   "kuerzel": "PPY",
+   "name": "Platinum Pythons",
+   "kontinent": "AUR",
+   "liga": "AUR-1",
+   "ligaName": "Kronenliga",
+   "ligaStufe": 1,
+   "ruf": 77,
+   "schwerpunkt": "SPE",
+   "story": "Jung, schnell und finanziert von einem Bankhaus, das auf Talente wettet statt auf Zinsen.",
+   "farben": [
+    "#db7553",
+    "#331f0f"
+   ]
+  },
+  {
+   "id": "AUR-1-13",
+   "kuerzel": "MMA",
+   "name": "Mercantile Marauders",
+   "kontinent": "AUR",
+   "liga": "AUR-1",
+   "ligaName": "Kronenliga",
+   "ligaStufe": 1,
+   "ruf": 76,
+   "schwerpunkt": "POW",
+   "story": "Händlergilde mit Raubeinen: Wer ihre Fracht stört, bekommt es in der Kurve zu spüren.",
+   "farben": [
+    "#bddb53",
+    "#24330f"
+   ]
+  },
+  {
+   "id": "AUR-1-14",
+   "kuerzel": "SST",
+   "name": "Stately Stallions",
+   "kontinent": "AUR",
+   "liga": "AUR-1",
+   "ligaName": "Kronenliga",
+   "ligaStufe": 1,
+   "ruf": 74,
+   "schwerpunkt": "SPE",
+   "story": "Zucht und Tempo vom Landgut der Familie Harrowgate, seit vier Generationen im Besitz derselben Herren.",
+   "farben": [
+    "#c9db53",
+    "#27330f"
+   ]
+  },
+  {
+   "id": "AUR-1-15",
+   "kuerzel": "BBN",
+   "name": "Bullion Bandits",
+   "kontinent": "AUR",
+   "liga": "AUR-1",
+   "ligaName": "Kronenliga",
+   "ligaStufe": 1,
+   "ruf": 72,
+   "schwerpunkt": "SOC",
+   "story": "Gegründet von einem entlaufenen Schatzmeister, der behauptet, das Vereinskonto sei nur ausgeliehen.",
+   "farben": [
+    "#db9053",
+    "#33260f"
+   ]
+  },
+  {
+   "id": "AUR-1-16",
+   "kuerzel": "DDY",
+   "name": "Ducal Dynamos",
+   "kontinent": "AUR",
+   "liga": "AUR-1",
+   "ligaName": "Kronenliga",
+   "ligaStufe": 1,
+   "ruf": 69,
+   "schwerpunkt": "POW",
+   "story": "Das Team des Herzogs von Kesselmark, das jeden Sieg mit einem Böllerschuss vom Burgwall feiert.",
+   "farben": [
+    "#dba753",
+    "#332c0f"
+   ]
+  },
+  {
+   "id": "AUR-1-17",
+   "kuerzel": "CCB",
+   "name": "Coined Cobras",
+   "kontinent": "AUR",
+   "liga": "AUR-1",
+   "ligaName": "Kronenliga",
+   "ligaStufe": 1,
+   "ruf": 69,
+   "schwerpunkt": "MEN",
+   "story": "Schleichen sich in jeden Transfer und sind bei Vertragsverhandlungen gefürchteter als auf dem Feld.",
+   "farben": [
+    "#db9753",
+    "#33280f"
+   ]
+  },
+  {
+   "id": "AUR-1-18",
+   "kuerzel": "PPE",
+   "name": "Palatial Peacocks",
+   "kontinent": "AUR",
+   "liga": "AUR-1",
+   "ligaName": "Kronenliga",
+   "ligaStufe": 1,
+   "ruf": 67,
+   "schwerpunkt": "SOC",
+   "story": "Bunt, eitel und immer ausverkauft: Das Stadion hat Logen mit Seidenvorhängen.",
+   "farben": [
+    "#db7953",
+    "#33200f"
+   ]
+  },
+  {
+   "id": "AUR-1-19",
+   "kuerzel": "SSA",
+   "name": "Silken Sabres",
+   "kontinent": "AUR",
+   "liga": "AUR-1",
+   "ligaName": "Kronenliga",
+   "ligaStufe": 1,
+   "ruf": 63,
+   "schwerpunkt": "SPE",
+   "story": "Duellantenclub der Schwertschulen; gewinnt knapp und mit Stil oder gar nicht.",
+   "farben": [
+    "#dbcd53",
+    "#2f330f"
+   ]
+  },
+  {
+   "id": "AUR-1-20",
+   "kuerzel": "IIR",
+   "name": "Imperial Ironsides",
+   "kontinent": "AUR",
+   "liga": "AUR-1",
+   "ligaName": "Kronenliga",
+   "ligaStufe": 1,
+   "ruf": 62,
+   "schwerpunkt": "POW",
+   "story": "Aufsteiger aus der Stahlstadt, dessen Fans noch immer nicht glauben, dass sie in der Kronenliga stehen.",
+   "farben": [
+    "#db6e53",
+    "#331d0f"
+   ]
+  },
+  {
+   "id": "AUR-2-01",
+   "kuerzel": "CCR",
+   "name": "Copper Crows",
+   "kontinent": "AUR",
+   "liga": "AUR-2",
+   "ligaName": "Kupferliga",
+   "ligaStufe": 2,
+   "ruf": 60,
+   "schwerpunkt": "SPE",
+   "story": "Der ewige Aufstiegskandidat aus dem Kupferdistrikt, benannt nach den Krähen auf den Schlackenhalden.",
+   "farben": [
+    "#db9053",
+    "#33260f"
+   ]
+  },
+  {
+   "id": "AUR-2-02",
+   "kuerzel": "DDR",
+   "name": "Dented Drummers",
+   "kontinent": "AUR",
+   "liga": "AUR-2",
+   "ligaName": "Kupferliga",
+   "ligaStufe": 2,
+   "ruf": 61,
+   "schwerpunkt": "SOC",
+   "story": "Spielen mit Trommeln auf der Tribüne, Beulen im Blech und mehr Herz als Budget.",
+   "farben": [
+    "#dbc453",
+    "#31330f"
+   ]
+  },
+  {
+   "id": "AUR-2-03",
+   "kuerzel": "TTI",
+   "name": "Tarnished Tigers",
+   "kontinent": "AUR",
+   "liga": "AUR-2",
+   "ligaName": "Kupferliga",
+   "ligaStufe": 2,
+   "ruf": 58,
+   "schwerpunkt": "POW",
+   "story": "Einst Meister, heute angelaufen; die Fans putzen den Pokal noch jede Woche.",
+   "farben": [
+    "#dbbd53",
+    "#33320f"
+   ]
+  },
+  {
+   "id": "AUR-2-04",
+   "kuerzel": "HHI",
+   "name": "Hungry Heirs",
+   "kontinent": "AUR",
+   "liga": "AUR-2",
+   "ligaName": "Kupferliga",
+   "ligaStufe": 2,
+   "ruf": 59,
+   "schwerpunkt": "MEN",
+   "story": "Erben ohne Erbe: Junge Adelskinder, die ihr Vermögen verspielt haben und es nun auf dem Feld zurückholen wollen.",
+   "farben": [
+    "#d6db53",
+    "#2a330f"
+   ]
+  },
+  {
+   "id": "AUR-2-05",
+   "kuerzel": "DDU",
+   "name": "Dusty Dukes",
+   "kontinent": "AUR",
+   "liga": "AUR-2",
+   "ligaName": "Kupferliga",
+   "ligaStufe": 2,
+   "ruf": 57,
+   "schwerpunkt": "POW",
+   "story": "Spielen in einem Stadion, das seit dem alten Herzog nicht mehr renoviert wurde, und lieben es.",
+   "farben": [
+    "#db7553",
+    "#331f0f"
+   ]
+  },
+  {
+   "id": "AUR-2-06",
+   "kuerzel": "CCL",
+   "name": "Clockwork Clowns",
+   "kontinent": "AUR",
+   "liga": "AUR-2",
+   "ligaName": "Kupferliga",
+   "ligaStufe": 2,
+   "ruf": 55,
+   "schwerpunkt": "SPE",
+   "story": "Zirkustruppe aus der Uhrmacherstadt; jede Bewegung sitzt, jeder Witz kommt pünktlich.",
+   "farben": [
+    "#db8b53",
+    "#33250f"
+   ]
+  },
+  {
+   "id": "AUR-2-07",
+   "kuerzel": "SSM",
+   "name": "Smoky Smelters",
+   "kontinent": "AUR",
+   "liga": "AUR-2",
+   "ligaName": "Kupferliga",
+   "ligaStufe": 2,
+   "ruf": 54,
+   "schwerpunkt": "POW",
+   "story": "Schmelzer der Hüttenwerke, die nach der Schicht trainieren und manchmal noch rußverschmiert antreten.",
+   "farben": [
+    "#dbb753",
+    "#33300f"
+   ]
+  },
+  {
+   "id": "AUR-2-08",
+   "kuerzel": "PPI",
+   "name": "Patched Pilots",
+   "kontinent": "AUR",
+   "liga": "AUR-2",
+   "ligaName": "Kupferliga",
+   "ligaStufe": 2,
+   "ruf": 53,
+   "schwerpunkt": "SPE",
+   "story": "Luftschiffer ohne Luftschiff; das Gerät wurde gepfändet, die Mannschaft blieb.",
+   "farben": [
+    "#dbd453",
+    "#2d330f"
+   ]
+  },
+  {
+   "id": "AUR-2-09",
+   "kuerzel": "CCH",
+   "name": "Chipped Chalices",
+   "kontinent": "AUR",
+   "liga": "AUR-2",
+   "ligaName": "Kupferliga",
+   "ligaStufe": 2,
+   "ruf": 51,
+   "schwerpunkt": "MEN",
+   "story": "Hüten einen angeschlagenen Wanderpokal, den sie angeblich nie zurückgegeben haben.",
+   "farben": [
+    "#dba453",
+    "#332b0f"
+   ]
+  },
+  {
+   "id": "AUR-2-10",
+   "kuerzel": "GGU",
+   "name": "Grimy Guilders",
+   "kontinent": "AUR",
+   "liga": "AUR-2",
+   "ligaName": "Kupferliga",
+   "ligaStufe": 2,
+   "ruf": 50,
+   "schwerpunkt": "SOC",
+   "story": "Zunft der Münzwechsler, die bei Heimspielen nur in kleinen Scheinen kassiert.",
+   "farben": [
+    "#db7953",
+    "#33200f"
+   ]
+  },
+  {
+   "id": "AUR-2-11",
+   "kuerzel": "BBR",
+   "name": "Bankrupt Barons",
+   "kontinent": "AUR",
+   "liga": "AUR-2",
+   "ligaName": "Kupferliga",
+   "ligaStufe": 2,
+   "ruf": 48,
+   "schwerpunkt": "POW",
+   "story": "Titel noch da, Kasse leer: Die Barone verkaufen Heimrecht in Stückchen.",
+   "farben": [
+    "#db7e53",
+    "#33210f"
+   ]
+  },
+  {
+   "id": "AUR-2-12",
+   "kuerzel": "RRI",
+   "name": "Rumbling Rivets",
+   "kontinent": "AUR",
+   "liga": "AUR-2",
+   "ligaName": "Kupferliga",
+   "ligaStufe": 2,
+   "ruf": 47,
+   "schwerpunkt": "POW",
+   "story": "Gegründet in der Werft; ihr Trainingslärm ist bis zum Hafen zu hören.",
+   "farben": [
+    "#cddb53",
+    "#28330f"
+   ]
+  },
+  {
+   "id": "AUR-2-13",
+   "kuerzel": "SSP",
+   "name": "Sooty Sparrows",
+   "kontinent": "AUR",
+   "liga": "AUR-2",
+   "ligaName": "Kupferliga",
+   "ligaStufe": 2,
+   "ruf": 46,
+   "schwerpunkt": "SPE",
+   "story": "Winzige Spieler, riesige Lunge und ein Lied, das ganz Kupfertal mitsingt.",
+   "farben": [
+    "#dba953",
+    "#332d0f"
+   ]
+  },
+  {
+   "id": "AUR-2-14",
+   "kuerzel": "CCA",
+   "name": "Cobbled Cartels",
+   "kontinent": "AUR",
+   "liga": "AUR-2",
+   "ligaName": "Kupferliga",
+   "ligaStufe": 2,
+   "ruf": 46,
+   "schwerpunkt": "MEN",
+   "story": "Ein loser Zusammenschluss von Kaufleuten, der sich auf dem Platz erstaunlich einig ist.",
+   "farben": [
+    "#dbad53",
+    "#332e0f"
+   ]
+  },
+  {
+   "id": "AUR-2-15",
+   "kuerzel": "LLO",
+   "name": "Lantern Lords",
+   "kontinent": "AUR",
+   "liga": "AUR-2",
+   "ligaName": "Kupferliga",
+   "ligaStufe": 2,
+   "ruf": 44,
+   "schwerpunkt": "SOC",
+   "story": "Die Laternenanzünder der Altstadt; abends spielen sie, morgens zünden sie wieder.",
+   "farben": [
+    "#db7953",
+    "#33200f"
+   ]
+  },
+  {
+   "id": "AUR-2-16",
+   "kuerzel": "GGE",
+   "name": "Gritty Gearheads",
+   "kontinent": "AUR",
+   "liga": "AUR-2",
+   "ligaName": "Kupferliga",
+   "ligaStufe": 2,
+   "ruf": 43,
+   "schwerpunkt": "MEN",
+   "story": "Tüftler, die ihre Taktik auf Zahnrädern aufbauen und bei Regen komplett umbauen.",
+   "farben": [
+    "#dbc453",
+    "#31330f"
+   ]
+  },
+  {
+   "id": "AUR-2-17",
+   "kuerzel": "PPR",
+   "name": "Pawnshop Princes",
+   "kontinent": "AUR",
+   "liga": "AUR-2",
+   "ligaName": "Kupferliga",
+   "ligaStufe": 2,
+   "ruf": 42,
+   "schwerpunkt": "SOC",
+   "story": "Verkaufen und leihen sich ihre Spieler im Wechsel; niemand weiß, wem der Kader gerade gehört.",
+   "farben": [
+    "#db8e53",
+    "#33250f"
+   ]
+  },
+  {
+   "id": "AUR-2-18",
+   "kuerzel": "FFA",
+   "name": "Faded Fanfares",
+   "kontinent": "AUR",
+   "liga": "AUR-2",
+   "ligaName": "Kupferliga",
+   "ligaStufe": 2,
+   "ruf": 41,
+   "schwerpunkt": "SOC",
+   "story": "Einstige Hofmusiker mit verstimmtem Blech, aber unbeirrbarem Stolz.",
+   "farben": [
+    "#dbc953",
+    "#30330f"
+   ]
+  },
+  {
+   "id": "AUR-2-19",
+   "kuerzel": "HOH",
+   "name": "Hollow Heirlooms",
+   "kontinent": "AUR",
+   "liga": "AUR-2",
+   "ligaName": "Kupferliga",
+   "ligaStufe": 2,
+   "ruf": 40,
+   "schwerpunkt": "MEN",
+   "story": "Ein Club aus Sammlern, der mehr alte Pokale als Punkte besitzt.",
+   "farben": [
+    "#dbc253",
+    "#32330f"
+   ]
+  },
+  {
+   "id": "AUR-2-20",
+   "kuerzel": "WWA",
+   "name": "Weary Wagoners",
+   "kontinent": "AUR",
+   "liga": "AUR-2",
+   "ligaName": "Kupferliga",
+   "ligaStufe": 2,
+   "ruf": 38,
+   "schwerpunkt": "POW",
+   "story": "Fuhrleute von der Handelsstraße, immer müde und trotzdem als Letzte noch auf den Beinen.",
+   "farben": [
+    "#db8e53",
+    "#33250f"
+   ]
+  },
+  {
+   "id": "SOL-1-01",
+   "kuerzel": "SMA",
+   "name": "Scarlet Matadors",
+   "kontinent": "SOL",
+   "liga": "SOL-1",
+   "ligaName": "Sonnenliga",
+   "ligaStufe": 1,
+   "ruf": 92,
+   "schwerpunkt": "SOC",
+   "story": "Der große Name Solmaras: rote Trikots, Stierkampf-Ritual vor jedem Anpfiff und Fans, die nie sitzen.",
+   "farben": [
+    "#db5385",
+    "#330f15"
+   ]
+  },
+  {
+   "id": "SOL-1-02",
+   "kuerzel": "SBU",
+   "name": "Sunburnt Bulls",
+   "kontinent": "SOL",
+   "liga": "SOL-1",
+   "ligaName": "Sonnenliga",
+   "ligaStufe": 1,
+   "ruf": 90,
+   "schwerpunkt": "POW",
+   "story": "Ewiger Rivale der Matadoren; das Derby gilt als das lauteste Spiel der bekannten Welt.",
+   "farben": [
+    "#db5390",
+    "#330f18"
+   ]
+  },
+  {
+   "id": "SOL-1-03",
+   "kuerzel": "FFL",
+   "name": "Fervent Flamencos",
+   "kontinent": "SOL",
+   "liga": "SOL-1",
+   "ligaName": "Sonnenliga",
+   "ligaStufe": 1,
+   "ruf": 88,
+   "schwerpunkt": "SPE",
+   "story": "Tänzer auf dem Platz, Tänzer auf den Rängen: Jeder Konter beginnt mit einem Hackenschlag.",
+   "farben": [
+    "#db9053",
+    "#33260f"
+   ]
+  },
+  {
+   "id": "SOL-1-04",
+   "kuerzel": "VVA",
+   "name": "Volcanic Vaqueros",
+   "kontinent": "SOL",
+   "liga": "SOL-1",
+   "ligaName": "Sonnenliga",
+   "ligaStufe": 1,
+   "ruf": 85,
+   "schwerpunkt": "POW",
+   "story": "Kommen vom Fuß des Feuerbergs und spielen, als würde die Erde hinter ihnen aufreißen.",
+   "farben": [
+    "#db5382",
+    "#330f14"
+   ]
+  },
+  {
+   "id": "SOL-1-05",
+   "kuerzel": "CCN",
+   "name": "Crimson Conquistadors",
+   "kontinent": "SOL",
+   "liga": "SOL-1",
+   "ligaName": "Sonnenliga",
+   "ligaStufe": 1,
+   "ruf": 84,
+   "schwerpunkt": "MEN",
+   "story": "Entdecker mit Karte und Plan; sie erobern ein Stadion nach dem anderen.",
+   "farben": [
+    "#db8753",
+    "#33240f"
+   ]
+  },
+  {
+   "id": "SOL-1-06",
+   "kuerzel": "SSH",
+   "name": "Sultry Sharks",
+   "kontinent": "SOL",
+   "liga": "SOL-1",
+   "ligaName": "Sonnenliga",
+   "ligaStufe": 1,
+   "ruf": 84,
+   "schwerpunkt": "SPE",
+   "story": "Küstenclub, der im Hafenbecken trainiert und jede Schwäche des Gegners wittert.",
+   "farben": [
+    "#db7353",
+    "#331e0f"
+   ]
+  },
+  {
+   "id": "SOL-1-07",
+   "kuerzel": "DDO",
+   "name": "Dazzling Dons",
+   "kontinent": "SOL",
+   "liga": "SOL-1",
+   "ligaName": "Sonnenliga",
+   "ligaStufe": 1,
+   "ruf": 80,
+   "schwerpunkt": "SOC",
+   "story": "Stets glänzend gekleidet, stets zu spät, stets mit den schönsten Toren.",
+   "farben": [
+    "#dba253",
+    "#332b0f"
+   ]
+  },
+  {
+   "id": "SOL-1-08",
+   "kuerzel": "HBH",
+   "name": "Hot-Blooded Hidalgos",
+   "kontinent": "SOL",
+   "liga": "SOL-1",
+   "ligaName": "Sonnenliga",
+   "ligaStufe": 1,
+   "ruf": 78,
+   "schwerpunkt": "POW",
+   "story": "Ritter ohne Land: Der Streit um die Kapitänsbinde ist größer als jeder Gegner.",
+   "farben": [
+    "#dba053",
+    "#332a0f"
+   ]
+  },
+  {
+   "id": "SOL-1-09",
+   "kuerzel": "TTO",
+   "name": "Thunderous Toreros",
+   "kontinent": "SOL",
+   "liga": "SOL-1",
+   "ligaName": "Sonnenliga",
+   "ligaStufe": 1,
+   "ruf": 78,
+   "schwerpunkt": "POW",
+   "story": "Mit Gewittertrommeln einmarschierend, schon beim Aufwärmen furchteinflößend.",
+   "farben": [
+    "#db537e",
+    "#330f13"
+   ]
+  },
+  {
+   "id": "SOL-1-10",
+   "kuerzel": "FFU",
+   "name": "Fiesta Furies",
+   "kontinent": "SOL",
+   "liga": "SOL-1",
+   "ligaName": "Sonnenliga",
+   "ligaStufe": 1,
+   "ruf": 77,
+   "schwerpunkt": "SOC",
+   "story": "Gegründet auf dem Dorffest von Villarosa; Niederlagen werden dort einfach nachgefeiert.",
+   "farben": [
+    "#db536e",
+    "#330f0f"
+   ]
+  },
+  {
+   "id": "SOL-1-11",
+   "kuerzel": "SBA",
+   "name": "Searing Banderillas",
+   "kontinent": "SOL",
+   "liga": "SOL-1",
+   "ligaName": "Sonnenliga",
+   "ligaStufe": 1,
+   "ruf": 75,
+   "schwerpunkt": "SPE",
+   "story": "Spitz, schnell und gefährlich im Rücken der Abwehr.",
+   "farben": [
+    "#db5360",
+    "#33120f"
+   ]
+  },
+  {
+   "id": "SOL-1-12",
+   "kuerzel": "LLA",
+   "name": "Lavish Lancers",
+   "kontinent": "SOL",
+   "liga": "SOL-1",
+   "ligaName": "Sonnenliga",
+   "ligaStufe": 1,
+   "ruf": 72,
+   "schwerpunkt": "SPE",
+   "story": "Reiterei der alten Garde: Sie greifen immer an und rechnen nie nach.",
+   "farben": [
+    "#db6e53",
+    "#331d0f"
+   ]
+  },
+  {
+   "id": "SOL-1-13",
+   "kuerzel": "TTA",
+   "name": "Tempestuous Tangos",
+   "kontinent": "SOL",
+   "liga": "SOL-1",
+   "ligaName": "Sonnenliga",
+   "ligaStufe": 1,
+   "ruf": 71,
+   "schwerpunkt": "SOC",
+   "story": "Ein Paar-Spiel aus Zuspiel und Drama; jeder Pass wird kommentiert, als wäre er eine Trennung.",
+   "farben": [
+    "#db7e53",
+    "#33210f"
+   ]
+  },
+  {
+   "id": "SOL-1-14",
+   "kuerzel": "DDE",
+   "name": "Daring Duelists",
+   "kontinent": "SOL",
+   "liga": "SOL-1",
+   "ligaName": "Sonnenliga",
+   "ligaStufe": 1,
+   "ruf": 69,
+   "schwerpunkt": "MEN",
+   "story": "Fordern bei jedem Spieltag öffentlich den Gegner heraus und halten Wort.",
+   "farben": [
+    "#db6c53",
+    "#331c0f"
+   ]
+  },
+  {
+   "id": "SOL-1-15",
+   "kuerzel": "BRB",
+   "name": "Brazen Bandoleros",
+   "kontinent": "SOL",
+   "liga": "SOL-1",
+   "ligaName": "Sonnenliga",
+   "ligaStufe": 1,
+   "ruf": 66,
+   "schwerpunkt": "SPE",
+   "story": "Landstreicher aus den Bergen, die nur zum Anpfiff in die Stadt kommen.",
+   "farben": [
+    "#db5355",
+    "#33150f"
+   ]
+  },
+  {
+   "id": "SOL-1-16",
+   "kuerzel": "SSI",
+   "name": "Sizzling Sirens",
+   "kontinent": "SOL",
+   "liga": "SOL-1",
+   "ligaName": "Sonnenliga",
+   "ligaStufe": 1,
+   "ruf": 66,
+   "schwerpunkt": "SOC",
+   "story": "Gegründet vom Hafenchor; Heimspiele beginnen mit einem Lied, dem kein Gegner widersteht.",
+   "farben": [
+    "#db537c",
+    "#330f12"
+   ]
+  },
+  {
+   "id": "SOL-1-17",
+   "kuerzel": "FEF",
+   "name": "Feisty Falcons",
+   "kontinent": "SOL",
+   "liga": "SOL-1",
+   "ligaName": "Sonnenliga",
+   "ligaStufe": 1,
+   "ruf": 63,
+   "schwerpunkt": "SPE",
+   "story": "Kleinster Verein der Sonnenliga, doch mit der größten Klappe.",
+   "farben": [
+    "#db8953",
+    "#33240f"
+   ]
+  },
+  {
+   "id": "SOL-1-18",
+   "kuerzel": "BLB",
+   "name": "Blistering Bravos",
+   "kontinent": "SOL",
+   "liga": "SOL-1",
+   "ligaName": "Sonnenliga",
+   "ligaStufe": 1,
+   "ruf": 62,
+   "schwerpunkt": "POW",
+   "story": "Hitzköpfe, die sich öfter selbst vom Platz stellen als der Schiedsrichter.",
+   "farben": [
+    "#db9953",
+    "#33280f"
+   ]
+  },
+  {
+   "id": "SOL-1-19",
+   "kuerzel": "JJA",
+   "name": "Jubilant Jaguars",
+   "kontinent": "SOL",
+   "liga": "SOL-1",
+   "ligaName": "Sonnenliga",
+   "ligaStufe": 1,
+   "ruf": 59,
+   "schwerpunkt": "SPE",
+   "story": "Immer gut gelaunt, selbst nach Niederlagen; die Spielerfrauen leiten den Fanclub.",
+   "farben": [
+    "#db6953",
+    "#331c0f"
+   ]
+  },
+  {
+   "id": "SOL-1-20",
+   "kuerzel": "PPC",
+   "name": "Proud Picadors",
+   "kontinent": "SOL",
+   "liga": "SOL-1",
+   "ligaName": "Sonnenliga",
+   "ligaStufe": 1,
+   "ruf": 59,
+   "schwerpunkt": "MEN",
+   "story": "Taktikclub im Schatten der Giganten, der jedes Jahr beweist, dass er nicht dorthin gehört.",
+   "farben": [
+    "#db5382",
+    "#330f14"
+   ]
+  },
+  {
+   "id": "SOL-2-01",
+   "kuerzel": "SSR",
+   "name": "Sleepy Sardines",
+   "kontinent": "SOL",
+   "liga": "SOL-2",
+   "ligaName": "Küstenliga",
+   "ligaStufe": 2,
+   "ruf": 57,
+   "schwerpunkt": "SOC",
+   "story": "Ein Fischerdorf, ein Platz am Strand und ein Torwart, der in Halbzeit zwei gern einnickt.",
+   "farben": [
+    "#db5389",
+    "#330f16"
+   ]
+  },
+  {
+   "id": "SOL-2-02",
+   "kuerzel": "BBU",
+   "name": "Barefoot Bullfinches",
+   "kontinent": "SOL",
+   "liga": "SOL-2",
+   "ligaName": "Küstenliga",
+   "ligaStufe": 2,
+   "ruf": 55,
+   "schwerpunkt": "SPE",
+   "story": "Barfuß aufs Feld, solange das Wetter es erlaubt; die Tribüne ist eine Düne.",
+   "farben": [
+    "#db537c",
+    "#330f12"
+   ]
+  },
+  {
+   "id": "SOL-2-03",
+   "kuerzel": "SSO",
+   "name": "Sandy Sombreros",
+   "kontinent": "SOL",
+   "liga": "SOL-2",
+   "ligaName": "Küstenliga",
+   "ligaStufe": 2,
+   "ruf": 56,
+   "schwerpunkt": "SOC",
+   "story": "Tragen die großen Hüte aus Tradition und verlieren sie bei jedem Spurt.",
+   "farben": [
+    "#db9e53",
+    "#332a0f"
+   ]
+  },
+  {
+   "id": "SOL-2-04",
+   "kuerzel": "WWI",
+   "name": "Wobbly Waiters",
+   "kontinent": "SOL",
+   "liga": "SOL-2",
+   "ligaName": "Küstenliga",
+   "ligaStufe": 2,
+   "ruf": 53,
+   "schwerpunkt": "MEN",
+   "story": "Kellner der Strandbars; sie tragen alles, nur nicht das Tablett im Strafraum.",
+   "farben": [
+    "#db7c53",
+    "#33210f"
+   ]
+  },
+  {
+   "id": "SOL-2-05",
+   "kuerzel": "LLZ",
+   "name": "Lazy Lizards",
+   "kontinent": "SOL",
+   "liga": "SOL-2",
+   "ligaName": "Küstenliga",
+   "ligaStufe": 2,
+   "ruf": 52,
+   "schwerpunkt": "MEN",
+   "story": "Warten in der Sonne, bis der Gegner müde ist, und schlagen dann zu.",
+   "farben": [
+    "#db5390",
+    "#330f18"
+   ]
+  },
+  {
+   "id": "SOL-2-06",
+   "kuerzel": "CHC",
+   "name": "Cheerful Chorizos",
+   "kontinent": "SOL",
+   "liga": "SOL-2",
+   "ligaName": "Küstenliga",
+   "ligaStufe": 2,
+   "ruf": 51,
+   "schwerpunkt": "SOC",
+   "story": "Der Metzger spendiert jede Saison eine Wurst pro Tor; die Fans kommen für die Statistik.",
+   "farben": [
+    "#db6353",
+    "#331a0f"
+   ]
+  },
+  {
+   "id": "SOL-2-07",
+   "kuerzel": "WWN",
+   "name": "Wandering Wineskins",
+   "kontinent": "SOL",
+   "liga": "SOL-2",
+   "ligaName": "Küstenliga",
+   "ligaStufe": 2,
+   "ruf": 50,
+   "schwerpunkt": "POW",
+   "story": "Fahrende Winzer, die ihr Heimstadion jedes Jahr wechseln.",
+   "farben": [
+    "#db5357",
+    "#33150f"
+   ]
+  },
+  {
+   "id": "SOL-2-08",
+   "kuerzel": "CCI",
+   "name": "Cheeky Cicadas",
+   "kontinent": "SOL",
+   "liga": "SOL-2",
+   "ligaName": "Küstenliga",
+   "ligaStufe": 2,
+   "ruf": 49,
+   "schwerpunkt": "SPE",
+   "story": "Laut, dauerhaft und im Hochsommer kaum zu überhören.",
+   "farben": [
+    "#db8053",
+    "#33220f"
+   ]
+  },
+  {
+   "id": "SOL-2-09",
+   "kuerzel": "PPA",
+   "name": "Patient Paellas",
+   "kontinent": "SOL",
+   "liga": "SOL-2",
+   "ligaName": "Küstenliga",
+   "ligaStufe": 2,
+   "ruf": 47,
+   "schwerpunkt": "MEN",
+   "story": "Gute Dinge brauchen Zeit: Spielzüge dauern hier länger als bei jedem anderen Verein.",
+   "farben": [
+    "#db5355",
+    "#33150f"
+   ]
+  },
+  {
+   "id": "SOL-2-10",
+   "kuerzel": "TTR",
+   "name": "Tanned Tortoises",
+   "kontinent": "SOL",
+   "liga": "SOL-2",
+   "ligaName": "Küstenliga",
+   "ligaStufe": 2,
+   "ruf": 46,
+   "schwerpunkt": "POW",
+   "story": "Langsam, solide, gebräunt, und nach fünfzehn Jahren immer noch in der Liga.",
+   "farben": [
+    "#db7053",
+    "#331e0f"
+   ]
+  },
+  {
+   "id": "SOL-2-11",
+   "kuerzel": "SES",
+   "name": "Seaside Shepherds",
+   "kontinent": "SOL",
+   "liga": "SOL-2",
+   "ligaName": "Küstenliga",
+   "ligaStufe": 2,
+   "ruf": 44,
+   "schwerpunkt": "SOC",
+   "story": "Schafhirten, die ihre Herde ans Meer getrieben haben und nun als Team bleiben.",
+   "farben": [
+    "#db5c53",
+    "#33180f"
+   ]
+  },
+  {
+   "id": "SOL-2-12",
+   "kuerzel": "RRN",
+   "name": "Rambling Rancheros",
+   "kontinent": "SOL",
+   "liga": "SOL-2",
+   "ligaName": "Küstenliga",
+   "ligaStufe": 2,
+   "ruf": 43,
+   "schwerpunkt": "POW",
+   "story": "Cowboys der Küstensteppe, nur gelegentlich in der Stadt.",
+   "farben": [
+    "#db9553",
+    "#33270f"
+   ]
+  },
+  {
+   "id": "SOL-2-13",
+   "kuerzel": "SMU",
+   "name": "Stubborn Mules",
+   "kontinent": "SOL",
+   "liga": "SOL-2",
+   "ligaName": "Küstenliga",
+   "ligaStufe": 2,
+   "ruf": 42,
+   "schwerpunkt": "POW",
+   "story": "Gehen nirgendwohin, wo sie nicht hinwollen, und das ist meistens das Tor.",
+   "farben": [
+    "#db9953",
+    "#33280f"
+   ]
+  },
+  {
+   "id": "SOL-2-14",
+   "kuerzel": "MMR",
+   "name": "Merry Mariachis",
+   "kontinent": "SOL",
+   "liga": "SOL-2",
+   "ligaName": "Küstenliga",
+   "ligaStufe": 2,
+   "ruf": 42,
+   "schwerpunkt": "SOC",
+   "story": "Musik vor, während und nach jedem Spiel, sogar im Elfmeterschießen.",
+   "farben": [
+    "#db5369",
+    "#33100f"
+   ]
+  },
+  {
+   "id": "SOL-2-15",
+   "kuerzel": "BBE",
+   "name": "Breezy Beachcombers",
+   "kontinent": "SOL",
+   "liga": "SOL-2",
+   "ligaName": "Küstenliga",
+   "ligaStufe": 2,
+   "ruf": 40,
+   "schwerpunkt": "SPE",
+   "story": "Strandgutsammler mit einem Auge für Schnäppchen und Fehlpässe.",
+   "farben": [
+    "#db5363",
+    "#33120f"
+   ]
+  },
+  {
+   "id": "SOL-2-16",
+   "kuerzel": "DDA",
+   "name": "Drowsy Dragons",
+   "kontinent": "SOL",
+   "liga": "SOL-2",
+   "ligaName": "Küstenliga",
+   "ligaStufe": 2,
+   "ruf": 39,
+   "schwerpunkt": "SPE",
+   "story": "Der namensgebende Drache soll im Stadiondach schlafen; wer ihn weckt, spielt besser.",
+   "farben": [
+    "#db5373",
+    "#330f10"
+   ]
+  },
+  {
+   "id": "SOL-2-17",
+   "kuerzel": "HHA",
+   "name": "Humble Hacienderos",
+   "kontinent": "SOL",
+   "liga": "SOL-2",
+   "ligaName": "Küstenliga",
+   "ligaStufe": 2,
+   "ruf": 39,
+   "schwerpunkt": "MEN",
+   "story": "Kleine Großgrundbesitzer, die jedes Jahr hoffen, einmal groß zu werden.",
+   "farben": [
+    "#db5553",
+    "#33170f"
+   ]
+  },
+  {
+   "id": "SOL-2-18",
+   "kuerzel": "DDN",
+   "name": "Dusty Donkeys",
+   "kontinent": "SOL",
+   "liga": "SOL-2",
+   "ligaName": "Küstenliga",
+   "ligaStufe": 2,
+   "ruf": 36,
+   "schwerpunkt": "POW",
+   "story": "Unermüdliche Lastträger, die sich in jedem Spiel verkaufen und selten gewinnen.",
+   "farben": [
+    "#db5377",
+    "#330f11"
+   ]
+  },
+  {
+   "id": "SOL-2-19",
+   "kuerzel": "TIT",
+   "name": "Tipsy Troubadours",
+   "kontinent": "SOL",
+   "liga": "SOL-2",
+   "ligaName": "Küstenliga",
+   "ligaStufe": 2,
+   "ruf": 35,
+   "schwerpunkt": "SOC",
+   "story": "Liedermacher nach Mitternacht; nüchtern spielen sie deutlich schlechter.",
+   "farben": [
+    "#db535e",
+    "#33130f"
+   ]
+  },
+  {
+   "id": "SOL-2-20",
+   "kuerzel": "LIL",
+   "name": "Little Lionhearts",
+   "kontinent": "SOL",
+   "liga": "SOL-2",
+   "ligaName": "Küstenliga",
+   "ligaStufe": 2,
+   "ruf": 35,
+   "schwerpunkt": "MEN",
+   "story": "Die Kleinsten der Küstenliga mit dem breitesten Brustkorb.",
+   "farben": [
+    "#dba053",
+    "#332a0f"
+   ]
+  },
+  {
+   "id": "BRU-1-01",
+   "kuerzel": "MME",
+   "name": "Misty Maestros",
+   "kontinent": "BRU",
+   "liga": "BRU-1",
+   "ligaName": "Nebelliga",
+   "ligaStufe": 1,
+   "ruf": 80,
+   "schwerpunkt": "MEN",
+   "story": "Akademie der Nebelstadt, bekannt für Pässe, die schon da sind, bevor man sie sieht.",
+   "farben": [
+    "#535adb",
+    "#140f33"
+   ]
+  },
+  {
+   "id": "BRU-1-02",
+   "kuerzel": "SFA",
+   "name": "Silken Falcons",
+   "kontinent": "BRU",
+   "liga": "BRU-1",
+   "ligaName": "Nebelliga",
+   "ligaStufe": 1,
+   "ruf": 80,
+   "schwerpunkt": "SPE",
+   "story": "Elegante Konter, benannt nach den Falken, die über den Weinbergen kreisen.",
+   "farben": [
+    "#b253db",
+    "#2f0f33"
+   ]
+  },
+  {
+   "id": "BRU-1-03",
+   "kuerzel": "PPO",
+   "name": "Pensive Poets",
+   "kontinent": "BRU",
+   "liga": "BRU-1",
+   "ligaName": "Nebelliga",
+   "ligaStufe": 1,
+   "ruf": 77,
+   "schwerpunkt": "MEN",
+   "story": "Dichter und Denker: Das Team notiert jede Taktik in Versform.",
+   "farben": [
+    "#7353db",
+    "#1e0f33"
+   ]
+  },
+  {
+   "id": "BRU-1-04",
+   "kuerzel": "CHI",
+   "name": "Chic Chameleons",
+   "kontinent": "BRU",
+   "liga": "BRU-1",
+   "ligaName": "Nebelliga",
+   "ligaStufe": 1,
+   "ruf": 75,
+   "schwerpunkt": "SOC",
+   "story": "Wechseln Trikots, Aufstellung und Stil mit jeder Saison und gewinnen trotzdem.",
+   "farben": [
+    "#9253db",
+    "#270f33"
+   ]
+  },
+  {
+   "id": "BRU-1-05",
+   "kuerzel": "VVN",
+   "name": "Vintage Vanguards",
+   "kontinent": "BRU",
+   "liga": "BRU-1",
+   "ligaName": "Nebelliga",
+   "ligaStufe": 1,
+   "ruf": 74,
+   "schwerpunkt": "POW",
+   "story": "Gereift wie guter Wein; je älter der Kader, desto besser die Saison.",
+   "farben": [
+    "#5369db",
+    "#100f33"
+   ]
+  },
+  {
+   "id": "BRU-1-06",
+   "kuerzel": "GGA",
+   "name": "Gallant Gargoyles",
+   "kontinent": "BRU",
+   "liga": "BRU-1",
+   "ligaName": "Nebelliga",
+   "ligaStufe": 1,
+   "ruf": 72,
+   "schwerpunkt": "POW",
+   "story": "Wasserspeier der Kathedrale, die nachts das Tor bewachen.",
+   "farben": [
+    "#a053db",
+    "#2a0f33"
+   ]
+  },
+  {
+   "id": "BRU-1-07",
+   "kuerzel": "FPH",
+   "name": "Foggy Philosophers",
+   "kontinent": "BRU",
+   "liga": "BRU-1",
+   "ligaName": "Nebelliga",
+   "ligaStufe": 1,
+   "ruf": 69,
+   "schwerpunkt": "MEN",
+   "story": "Debattieren stundenlang über die Taktik und gewinnen dann in der letzten Minute.",
+   "farben": [
+    "#5357db",
+    "#150f33"
+   ]
+  },
+  {
+   "id": "BRU-1-08",
+   "kuerzel": "WHA",
+   "name": "Wistful Harlequins",
+   "kontinent": "BRU",
+   "liga": "BRU-1",
+   "ligaName": "Nebelliga",
+   "ligaStufe": 1,
+   "ruf": 67,
+   "schwerpunkt": "SOC",
+   "story": "Melancholische Komödianten, die selbst im Sieg ein wenig traurig aussehen.",
+   "farben": [
+    "#b453db",
+    "#300f33"
+   ]
+  },
+  {
+   "id": "BRU-1-09",
+   "kuerzel": "SLS",
+   "name": "Sleek Sommeliers",
+   "kontinent": "BRU",
+   "liga": "BRU-1",
+   "ligaName": "Nebelliga",
+   "ligaStufe": 1,
+   "ruf": 65,
+   "schwerpunkt": "SOC",
+   "story": "Riechen den Gegner schon in der Kabine; verkosten nach dem Spiel gemeinsam den Jahrgang.",
+   "farben": [
+    "#ab53db",
+    "#2d0f33"
+   ]
+  },
+  {
+   "id": "BRU-1-10",
+   "kuerzel": "BRO",
+   "name": "Brooding Barristers",
+   "kontinent": "BRU",
+   "liga": "BRU-1",
+   "ligaName": "Nebelliga",
+   "ligaStufe": 1,
+   "ruf": 64,
+   "schwerpunkt": "MEN",
+   "story": "Anwälte, die nach jedem Foul Einspruch erheben und meistens recht bekommen.",
+   "farben": [
+    "#9753db",
+    "#280f33"
+   ]
+  },
+  {
+   "id": "BRU-1-11",
+   "kuerzel": "MMI",
+   "name": "Mournful Mimes",
+   "kontinent": "BRU",
+   "liga": "BRU-1",
+   "ligaName": "Nebelliga",
+   "ligaStufe": 1,
+   "ruf": 64,
+   "schwerpunkt": "SPE",
+   "story": "Reden nie, treffen oft; ihr Trainer führt die Besprechung mit Gesten.",
+   "farben": [
+    "#5355db",
+    "#150f33"
+   ]
+  },
+  {
+   "id": "BRU-1-12",
+   "kuerzel": "POP",
+   "name": "Poised Painters",
+   "kontinent": "BRU",
+   "liga": "BRU-1",
+   "ligaName": "Nebelliga",
+   "ligaStufe": 1,
+   "ruf": 62,
+   "schwerpunkt": "SPE",
+   "story": "Der Kader malt jedes Jahr ein Wandbild in der Stadt, das Tor-Szenen zeigt.",
+   "farben": [
+    "#536edb",
+    "#0f0f33"
+   ]
+  },
+  {
+   "id": "BRU-1-13",
+   "kuerzel": "DAD",
+   "name": "Dapper Dragoons",
+   "kontinent": "BRU",
+   "liga": "BRU-1",
+   "ligaName": "Nebelliga",
+   "ligaStufe": 1,
+   "ruf": 61,
+   "schwerpunkt": "POW",
+   "story": "Ehemalige Reiterschwadron mit tadelloser Uniform und tadelloser Disziplin.",
+   "farben": [
+    "#7553db",
+    "#1f0f33"
+   ]
+  },
+  {
+   "id": "BRU-1-14",
+   "kuerzel": "MMN",
+   "name": "Mossy Monoliths",
+   "kontinent": "BRU",
+   "liga": "BRU-1",
+   "ligaName": "Nebelliga",
+   "ligaStufe": 1,
+   "ruf": 58,
+   "schwerpunkt": "POW",
+   "story": "Moosbewachsene Wand aus Verteidigern, die seit Jahren kein Neuzugang erschüttert.",
+   "farben": [
+    "#7753db",
+    "#1f0f33"
+   ]
+  },
+  {
+   "id": "BRU-1-15",
+   "kuerzel": "NKN",
+   "name": "Nocturne Knights",
+   "kontinent": "BRU",
+   "liga": "BRU-1",
+   "ligaName": "Nebelliga",
+   "ligaStufe": 1,
+   "ruf": 55,
+   "schwerpunkt": "SPE",
+   "story": "Spielen am liebsten bei Flutlicht und Nieselregen.",
+   "farben": [
+    "#a753db",
+    "#2c0f33"
+   ]
+  },
+  {
+   "id": "BRU-1-16",
+   "kuerzel": "LLY",
+   "name": "Lyrical Lynxes",
+   "kontinent": "BRU",
+   "liga": "BRU-1",
+   "ligaName": "Nebelliga",
+   "ligaStufe": 1,
+   "ruf": 56,
+   "schwerpunkt": "SPE",
+   "story": "Das Wappen zeigt einen singenden Luchs; die Fans singen mit.",
+   "farben": [
+    "#6053db",
+    "#1a0f33"
+   ]
+  },
+  {
+   "id": "BRU-1-17",
+   "kuerzel": "RRE",
+   "name": "Refined Rebels",
+   "kontinent": "BRU",
+   "liga": "BRU-1",
+   "ligaName": "Nebelliga",
+   "ligaStufe": 1,
+   "ruf": 52,
+   "schwerpunkt": "SOC",
+   "story": "Rebellen mit Manieren: Sie brechen jede Regel, aber mit Anstand.",
+   "farben": [
+    "#8b53db",
+    "#250f33"
+   ]
+  },
+  {
+   "id": "BRU-1-18",
+   "kuerzel": "OOT",
+   "name": "Opaline Otters",
+   "kontinent": "BRU",
+   "liga": "BRU-1",
+   "ligaName": "Nebelliga",
+   "ligaStufe": 1,
+   "ruf": 50,
+   "schwerpunkt": "SPE",
+   "story": "Aus dem Flusstal, schnell im Wasser und im Umschalten.",
+   "farben": [
+    "#5360db",
+    "#120f33"
+   ]
+  },
+  {
+   "id": "BRU-1-19",
+   "kuerzel": "MMU",
+   "name": "Moody Muses",
+   "kontinent": "BRU",
+   "liga": "BRU-1",
+   "ligaName": "Nebelliga",
+   "ligaStufe": 1,
+   "ruf": 50,
+   "schwerpunkt": "SOC",
+   "story": "Inspiration kommt oder kommt nicht; an guten Tagen sind sie unschlagbar.",
+   "farben": [
+    "#c953db",
+    "#330f30"
+   ]
+  },
+  {
+   "id": "BRU-1-20",
+   "kuerzel": "SHS",
+   "name": "Sharp Satirists",
+   "kontinent": "BRU",
+   "liga": "BRU-1",
+   "ligaName": "Nebelliga",
+   "ligaStufe": 1,
+   "ruf": 48,
+   "schwerpunkt": "MEN",
+   "story": "Verspotten gegnerische Taktiken in der Stadionzeitung, noch vor dem Anpfiff.",
+   "farben": [
+    "#8753db",
+    "#240f33"
+   ]
+  },
+  {
+   "id": "BRU-2-01",
+   "kuerzel": "MVI",
+   "name": "Muddy Vintners",
+   "kontinent": "BRU",
+   "liga": "BRU-2",
+   "ligaName": "Rebenliga",
+   "ligaStufe": 2,
+   "ruf": 49,
+   "schwerpunkt": "POW",
+   "story": "Winzer im Dauerregen, die den Rasen mit Stiefeln statt Stollen betreten.",
+   "farben": [
+    "#cb53db",
+    "#330f30"
+   ]
+  },
+  {
+   "id": "BRU-2-02",
+   "kuerzel": "CCE",
+   "name": "Crooked Cellarmasters",
+   "kontinent": "BRU",
+   "liga": "BRU-2",
+   "ligaName": "Rebenliga",
+   "ligaStufe": 2,
+   "ruf": 49,
+   "schwerpunkt": "MEN",
+   "story": "Wer in den Gewölbekeller geführt wird, verliert dort angeblich die Orientierung.",
+   "farben": [
+    "#c053db",
+    "#330f33"
+   ]
+  },
+  {
+   "id": "BRU-2-03",
+   "kuerzel": "TGR",
+   "name": "Thorny Grapevines",
+   "kontinent": "BRU",
+   "liga": "BRU-2",
+   "ligaName": "Rebenliga",
+   "ligaStufe": 2,
+   "ruf": 48,
+   "schwerpunkt": "POW",
+   "story": "Zäh, stachelig, schwer zu pflücken.",
+   "farben": [
+    "#9e53db",
+    "#2a0f33"
+   ]
+  },
+  {
+   "id": "BRU-2-04",
+   "kuerzel": "RRS",
+   "name": "Rustic Rascals",
+   "kontinent": "BRU",
+   "liga": "BRU-2",
+   "ligaName": "Rebenliga",
+   "ligaStufe": 2,
+   "ruf": 47,
+   "schwerpunkt": "SOC",
+   "story": "Dorfbande, die mit dem Ball ebenso gern Unfug treibt wie Tore schießt.",
+   "farben": [
+    "#6553db",
+    "#1b0f33"
+   ]
+  },
+  {
+   "id": "BRU-2-05",
+   "kuerzel": "CRC",
+   "name": "Crumbly Cheesemakers",
+   "kontinent": "BRU",
+   "liga": "BRU-2",
+   "ligaName": "Rebenliga",
+   "ligaStufe": 2,
+   "ruf": 45,
+   "schwerpunkt": "SOC",
+   "story": "Spielen in gelben Trikots mit Löchern, eine absichtliche Anspielung aufs Wappen.",
+   "farben": [
+    "#5753db",
+    "#170f33"
+   ]
+  },
+  {
+   "id": "BRU-2-06",
+   "kuerzel": "BBK",
+   "name": "Barefoot Bakers",
+   "kontinent": "BRU",
+   "liga": "BRU-2",
+   "ligaName": "Rebenliga",
+   "ligaStufe": 2,
+   "ruf": 45,
+   "schwerpunkt": "SPE",
+   "story": "Stehen um vier Uhr auf, trainieren um fünf, backen um sechs.",
+   "farben": [
+    "#a253db",
+    "#2b0f33"
+   ]
+  },
+  {
+   "id": "BRU-2-07",
+   "kuerzel": "SSC",
+   "name": "Soggy Scarecrows",
+   "kontinent": "BRU",
+   "liga": "BRU-2",
+   "ligaName": "Rebenliga",
+   "ligaStufe": 2,
+   "ruf": 43,
+   "schwerpunkt": "POW",
+   "story": "Stehen im Strafraum und rühren sich nicht; Gegner umlaufen sie eher aus Angst.",
+   "farben": [
+    "#8b53db",
+    "#250f33"
+   ]
+  },
+  {
+   "id": "BRU-2-08",
+   "kuerzel": "GGR",
+   "name": "Gruff Gardeners",
+   "kontinent": "BRU",
+   "liga": "BRU-2",
+   "ligaName": "Rebenliga",
+   "ligaStufe": 2,
+   "ruf": 42,
+   "schwerpunkt": "POW",
+   "story": "Pflegen den Rasen selbst, deshalb ist er schlechter für Gäste als für sie.",
+   "farben": [
+    "#5353db",
+    "#160f33"
+   ]
+  },
+  {
+   "id": "BRU-2-09",
+   "kuerzel": "QQU",
+   "name": "Quaint Quills",
+   "kontinent": "BRU",
+   "liga": "BRU-2",
+   "ligaName": "Rebenliga",
+   "ligaStufe": 2,
+   "ruf": 41,
+   "schwerpunkt": "MEN",
+   "story": "Schreiber der Dorfchronik, die jedes Spiel in Schönschrift festhalten.",
+   "farben": [
+    "#7353db",
+    "#1e0f33"
+   ]
+  },
+  {
+   "id": "BRU-2-10",
+   "kuerzel": "RRO",
+   "name": "Rambunctious Roosters",
+   "kontinent": "BRU",
+   "liga": "BRU-2",
+   "ligaName": "Rebenliga",
+   "ligaStufe": 2,
+   "ruf": 38,
+   "schwerpunkt": "SPE",
+   "story": "Kräht der Hahn zum Anpfiff, ist die erste Halbzeit schon gelaufen.",
+   "farben": [
+    "#7953db",
+    "#200f33"
+   ]
+  },
+  {
+   "id": "BRU-2-11",
+   "kuerzel": "DRD",
+   "name": "Drizzly Drovers",
+   "kontinent": "BRU",
+   "liga": "BRU-2",
+   "ligaName": "Rebenliga",
+   "ligaStufe": 2,
+   "ruf": 39,
+   "schwerpunkt": "POW",
+   "story": "Viehtreiber, die Gegner zusammentreiben wie Rinder.",
+   "farben": [
+    "#9e53db",
+    "#2a0f33"
+   ]
+  },
+  {
+   "id": "BRU-2-12",
+   "kuerzel": "THT",
+   "name": "Thrifty Tailors",
+   "kontinent": "BRU",
+   "liga": "BRU-2",
+   "ligaName": "Rebenliga",
+   "ligaStufe": 2,
+   "ruf": 36,
+   "schwerpunkt": "MEN",
+   "story": "Nähen die Trikots selbst und verkaufen sie dann, um den Bus zu zahlen.",
+   "farben": [
+    "#7753db",
+    "#1f0f33"
+   ]
+  },
+  {
+   "id": "BRU-2-13",
+   "kuerzel": "HHD",
+   "name": "Hasty Hedgehogs",
+   "kontinent": "BRU",
+   "liga": "BRU-2",
+   "ligaName": "Rebenliga",
+   "ligaStufe": 2,
+   "ruf": 36,
+   "schwerpunkt": "SPE",
+   "story": "Rollen sich bei Gegenwind zusammen und kommen mit Karacho zurück.",
+   "farben": [
+    "#cb53db",
+    "#330f30"
+   ]
+  },
+  {
+   "id": "BRU-2-14",
+   "kuerzel": "BGR",
+   "name": "Bitter Grapes",
+   "kontinent": "BRU",
+   "liga": "BRU-2",
+   "ligaName": "Rebenliga",
+   "ligaStufe": 2,
+   "ruf": 34,
+   "schwerpunkt": "SOC",
+   "story": "Mannschaft mit Dauerzoff, die trotzdem jedes Jahr zusammenbleibt.",
+   "farben": [
+    "#6e53db",
+    "#1d0f33"
+   ]
+  },
+  {
+   "id": "BRU-2-15",
+   "kuerzel": "SCS",
+   "name": "Scrappy Stonemasons",
+   "kontinent": "BRU",
+   "liga": "BRU-2",
+   "ligaName": "Rebenliga",
+   "ligaStufe": 2,
+   "ruf": 34,
+   "schwerpunkt": "POW",
+   "story": "Bauten ihr eigenes Stadion, Stein für Stein, über zwölf Jahre.",
+   "farben": [
+    "#5360db",
+    "#120f33"
+   ]
+  },
+  {
+   "id": "BRU-2-16",
+   "kuerzel": "WOW",
+   "name": "Wobbly Windmills",
+   "kontinent": "BRU",
+   "liga": "BRU-2",
+   "ligaName": "Rebenliga",
+   "ligaStufe": 2,
+   "ruf": 33,
+   "schwerpunkt": "SPE",
+   "story": "Drehen sich bei Wind, stehen bei Flaute; Fans lesen am Wetterbericht das Ergebnis ab.",
+   "farben": [
+    "#5a53db",
+    "#180f33"
+   ]
+  },
+  {
+   "id": "BRU-2-17",
+   "kuerzel": "PLP",
+   "name": "Plucky Peasants",
+   "kontinent": "BRU",
+   "liga": "BRU-2",
+   "ligaName": "Rebenliga",
+   "ligaStufe": 2,
+   "ruf": 31,
+   "schwerpunkt": "SOC",
+   "story": "Das Volk gegen die Adligen: Der Verein wurde aus einem Dorfaufstand gegründet.",
+   "farben": [
+    "#c253db",
+    "#330f32"
+   ]
+  },
+  {
+   "id": "BRU-2-18",
+   "kuerzel": "LLN",
+   "name": "Lumbering Lanterns",
+   "kontinent": "BRU",
+   "liga": "BRU-2",
+   "ligaName": "Rebenliga",
+   "ligaStufe": 2,
+   "ruf": 30,
+   "schwerpunkt": "MEN",
+   "story": "Langsam, hell und gut sichtbar: kein Konter, aber nie eine Überraschung.",
+   "farben": [
+    "#b453db",
+    "#300f33"
+   ]
+  },
+  {
+   "id": "BRU-2-19",
+   "kuerzel": "STS",
+   "name": "Stubborn Stags",
+   "kontinent": "BRU",
+   "liga": "BRU-2",
+   "ligaName": "Rebenliga",
+   "ligaStufe": 2,
+   "ruf": 30,
+   "schwerpunkt": "POW",
+   "story": "Hirschbullen, die jeden Zweikampf mit dem Geweih annehmen.",
+   "farben": [
+    "#5365db",
+    "#110f33"
+   ]
+  },
+  {
+   "id": "BRU-2-20",
+   "kuerzel": "CRE",
+   "name": "Creaky Carts",
+   "kontinent": "BRU",
+   "liga": "BRU-2",
+   "ligaName": "Rebenliga",
+   "ligaStufe": 2,
+   "ruf": 28,
+   "schwerpunkt": "SOC",
+   "story": "Alte Ackerwagen, die zum Auswärtsspiel noch immer aus eigener Kraft fahren.",
+   "farben": [
+    "#6553db",
+    "#1b0f33"
+   ]
+  },
+  {
+   "id": "VES-1-01",
+   "kuerzel": "SSK",
+   "name": "Salty Skippers",
+   "kontinent": "VES",
+   "liga": "VES-1",
+   "ligaName": "Hafenliga",
+   "ligaStufe": 1,
+   "ruf": 74,
+   "schwerpunkt": "SPE",
+   "story": "Der große Name der Hafenliga, mit einem Wimpel am Spielfeldrand für jeden Titel.",
+   "farben": [
+    "#53dbbb",
+    "#0f3331"
+   ]
+  },
+  {
+   "id": "VES-1-02",
+   "kuerzel": "WIW",
+   "name": "Windswept Wanderers",
+   "kontinent": "VES",
+   "liga": "VES-1",
+   "ligaName": "Hafenliga",
+   "ligaStufe": 1,
+   "ruf": 72,
+   "schwerpunkt": "SPE",
+   "story": "Spielen angeblich jedes Heimspiel bei Gegenwind, egal auf welcher Seite.",
+   "farben": [
+    "#53a9db",
+    "#0f1e33"
+   ]
+  },
+  {
+   "id": "VES-1-03",
+   "kuerzel": "WWH",
+   "name": "Weathered Whalers",
+   "kontinent": "VES",
+   "liga": "VES-1",
+   "ligaName": "Hafenliga",
+   "ligaStufe": 1,
+   "ruf": 70,
+   "schwerpunkt": "POW",
+   "story": "Alte Walfänger, die gegen jede Strömung ankämpfen.",
+   "farben": [
+    "#53d6db",
+    "#0f2a33"
+   ]
+  },
+  {
+   "id": "VES-1-04",
+   "kuerzel": "TTT",
+   "name": "Tidal Titans",
+   "kontinent": "VES",
+   "liga": "VES-1",
+   "ligaName": "Hafenliga",
+   "ligaStufe": 1,
+   "ruf": 69,
+   "schwerpunkt": "POW",
+   "story": "Gezeitenrhythmus: Stark bei Flut, schwach bei Ebbe, im Hafenviertel legendär.",
+   "farben": [
+    "#53abdb",
+    "#0f1f33"
+   ]
+  },
+  {
+   "id": "VES-1-05",
+   "kuerzel": "BRI",
+   "name": "Brine Brawlers",
+   "kontinent": "VES",
+   "liga": "VES-1",
+   "ligaName": "Hafenliga",
+   "ligaStufe": 1,
+   "ruf": 67,
+   "schwerpunkt": "POW",
+   "story": "Salzig, derb, immer mittendrin.",
+   "farben": [
+    "#53b0db",
+    "#0f2033"
+   ]
+  },
+  {
+   "id": "VES-1-06",
+   "kuerzel": "LLU",
+   "name": "Lighthouse Lurkers",
+   "kontinent": "VES",
+   "liga": "VES-1",
+   "ligaName": "Hafenliga",
+   "ligaStufe": 1,
+   "ruf": 67,
+   "schwerpunkt": "MEN",
+   "story": "Beobachten lange und schlagen im Dunkeln zu, wie ein Leuchtfeuer, das plötzlich ausfällt.",
+   "farben": [
+    "#53c4db",
+    "#0f2533"
+   ]
+  },
+  {
+   "id": "VES-1-07",
+   "kuerzel": "STO",
+   "name": "Stormy Stevedores",
+   "kontinent": "VES",
+   "liga": "VES-1",
+   "ligaName": "Hafenliga",
+   "ligaStufe": 1,
+   "ruf": 64,
+   "schwerpunkt": "POW",
+   "story": "Hafenarbeiter, die ihre Schicht auf dem Platz fortsetzen.",
+   "farben": [
+    "#539bdb",
+    "#0f1b33"
+   ]
+  },
+  {
+   "id": "VES-1-08",
+   "kuerzel": "BAB",
+   "name": "Barnacle Bruisers",
+   "kontinent": "VES",
+   "liga": "VES-1",
+   "ligaName": "Hafenliga",
+   "ligaStufe": 1,
+   "ruf": 62,
+   "schwerpunkt": "POW",
+   "story": "Hartnäckig wie Seepocken am Schiffsrumpf: Wer sie anfasst, hängt fest.",
+   "farben": [
+    "#53dbcb",
+    "#0f3033"
+   ]
+  },
+  {
+   "id": "VES-1-09",
+   "kuerzel": "COC",
+   "name": "Coral Corsairs",
+   "kontinent": "VES",
+   "liga": "VES-1",
+   "ligaName": "Hafenliga",
+   "ligaStufe": 1,
+   "ruf": 61,
+   "schwerpunkt": "SPE",
+   "story": "Freibeuter aus dem Riffgürtel, die schnell zuschlagen und noch schneller verschwinden.",
+   "farben": [
+    "#53dba4",
+    "#0f332b"
+   ]
+  },
+  {
+   "id": "VES-1-10",
+   "kuerzel": "HHR",
+   "name": "Harpoon Harriers",
+   "kontinent": "VES",
+   "liga": "VES-1",
+   "ligaName": "Hafenliga",
+   "ligaStufe": 1,
+   "ruf": 59,
+   "schwerpunkt": "SPE",
+   "story": "Spitze Angriffe, präzise wie ein geworfener Speer.",
+   "farben": [
+    "#53d2db",
+    "#0f2933"
+   ]
+  },
+  {
+   "id": "VES-1-11",
+   "kuerzel": "DDI",
+   "name": "Driftwood Drifters",
+   "kontinent": "VES",
+   "liga": "VES-1",
+   "ligaName": "Hafenliga",
+   "ligaStufe": 1,
+   "ruf": 57,
+   "schwerpunkt": "SOC",
+   "story": "Treibholzsammler, die ihr Stadion aus Strandgut gebaut haben.",
+   "farben": [
+    "#5397db",
+    "#0f1a33"
+   ]
+  },
+  {
+   "id": "VES-1-12",
+   "kuerzel": "FFO",
+   "name": "Fathom Foxes",
+   "kontinent": "VES",
+   "liga": "VES-1",
+   "ligaName": "Hafenliga",
+   "ligaStufe": 1,
+   "ruf": 56,
+   "schwerpunkt": "MEN",
+   "story": "Listige Taucher, die die tiefen Passwege im Spielaufbau kennen.",
+   "farben": [
+    "#53d9db",
+    "#0f2b33"
+   ]
+  },
+  {
+   "id": "VES-1-13",
+   "kuerzel": "STA",
+   "name": "Stalwart Sailmakers",
+   "kontinent": "VES",
+   "liga": "VES-1",
+   "ligaName": "Hafenliga",
+   "ligaStufe": 1,
+   "ruf": 54,
+   "schwerpunkt": "SOC",
+   "story": "Segelmacher mit Zunftwappen; jede Naht sitzt, jeder Pass auch.",
+   "farben": [
+    "#53cbdb",
+    "#0f2733"
+   ]
+  },
+  {
+   "id": "VES-1-14",
+   "kuerzel": "SEA",
+   "name": "Seaworthy Seals",
+   "kontinent": "VES",
+   "liga": "VES-1",
+   "ligaName": "Hafenliga",
+   "ligaStufe": 1,
+   "ruf": 53,
+   "schwerpunkt": "SPE",
+   "story": "Verspielt, flink und selbst bei hohem Seegang nicht aus der Ruhe zu bringen.",
+   "farben": [
+    "#53c6db",
+    "#0f2633"
+   ]
+  },
+  {
+   "id": "VES-1-15",
+   "kuerzel": "FFR",
+   "name": "Fogbound Frigates",
+   "kontinent": "VES",
+   "liga": "VES-1",
+   "ligaName": "Hafenliga",
+   "ligaStufe": 1,
+   "ruf": 49,
+   "schwerpunkt": "MEN",
+   "story": "Fahren blind durch den Nebel und kommen irgendwie immer an.",
+   "farben": [
+    "#53dbdb",
+    "#0f2b33"
+   ]
+  },
+  {
+   "id": "VES-1-16",
+   "kuerzel": "DDC",
+   "name": "Dauntless Dockers",
+   "kontinent": "VES",
+   "liga": "VES-1",
+   "ligaName": "Hafenliga",
+   "ligaStufe": 1,
+   "ruf": 50,
+   "schwerpunkt": "POW",
+   "story": "Unerschrocken und unverwüstlich, besonders nach Mitternacht.",
+   "farben": [
+    "#53bddb",
+    "#0f2433"
+   ]
+  },
+  {
+   "id": "VES-1-17",
+   "kuerzel": "RRU",
+   "name": "Rope Runners",
+   "kontinent": "VES",
+   "liga": "VES-1",
+   "ligaName": "Hafenliga",
+   "ligaStufe": 1,
+   "ruf": 48,
+   "schwerpunkt": "SPE",
+   "story": "Klettern wie Matrosen im Mast und schlagen lange Pässe wie Taue.",
+   "farben": [
+    "#5382db",
+    "#0f1433"
+   ]
+  },
+  {
+   "id": "VES-1-18",
+   "kuerzel": "GUG",
+   "name": "Gull Guardians",
+   "kontinent": "VES",
+   "liga": "VES-1",
+   "ligaName": "Hafenliga",
+   "ligaStufe": 1,
+   "ruf": 44,
+   "schwerpunkt": "SOC",
+   "story": "Die Möwen zählen als zwölfter Mann, und die Fans streiten darüber, wie viele es sind.",
+   "farben": [
+    "#53dba2",
+    "#0f332b"
+   ]
+  },
+  {
+   "id": "VES-1-19",
+   "kuerzel": "MMS",
+   "name": "Mighty Mussels",
+   "kontinent": "VES",
+   "liga": "VES-1",
+   "ligaName": "Hafenliga",
+   "ligaStufe": 1,
+   "ruf": 42,
+   "schwerpunkt": "POW",
+   "story": "Eine geschlossene Schale: Wer einmal drin ist, kommt nicht mehr durch.",
+   "farben": [
+    "#53dbbb",
+    "#0f3331"
+   ]
+  },
+  {
+   "id": "VES-1-20",
+   "kuerzel": "AAC",
+   "name": "Anchor Aces",
+   "kontinent": "VES",
+   "liga": "VES-1",
+   "ligaName": "Hafenliga",
+   "ligaStufe": 1,
+   "ruf": 43,
+   "schwerpunkt": "MEN",
+   "story": "Spielen vom Ankerplatz aus, ruhig und verlässlich, selten spektakulär.",
+   "farben": [
+    "#53b0db",
+    "#0f2033"
+   ]
+  },
+  {
+   "id": "VES-2-01",
+   "kuerzel": "SAS",
+   "name": "Sandblasted Scarabs",
+   "kontinent": "VES",
+   "liga": "VES-2",
+   "ligaName": "Dünenliga",
+   "ligaStufe": 2,
+   "ruf": 44,
+   "schwerpunkt": "SPE",
+   "story": "Vom Wüstenwind geschliffen: schnell und überall zugleich.",
+   "farben": [
+    "#53cddb",
+    "#0f2833"
+   ]
+  },
+  {
+   "id": "VES-2-02",
+   "kuerzel": "HUH",
+   "name": "Humble Herrings",
+   "kontinent": "VES",
+   "liga": "VES-2",
+   "ligaName": "Dünenliga",
+   "ligaStufe": 2,
+   "ruf": 42,
+   "schwerpunkt": "SOC",
+   "story": "Der Fisch, der alles ernährt: bescheiden, zahlreich, nie allein.",
+   "farben": [
+    "#5399db",
+    "#0f1a33"
+   ]
+  },
+  {
+   "id": "VES-2-03",
+   "kuerzel": "SSL",
+   "name": "Sleepy Starfish",
+   "kontinent": "VES",
+   "liga": "VES-2",
+   "ligaName": "Dünenliga",
+   "ligaStufe": 2,
+   "ruf": 43,
+   "schwerpunkt": "SOC",
+   "story": "Rühren sich selten, aber wenn, dann in alle Richtungen.",
+   "farben": [
+    "#53dbc6",
+    "#0f3133"
+   ]
+  },
+  {
+   "id": "VES-2-04",
+   "kuerzel": "CRU",
+   "name": "Crusty Crabs",
+   "kontinent": "VES",
+   "liga": "VES-2",
+   "ligaName": "Dünenliga",
+   "ligaStufe": 2,
+   "ruf": 41,
+   "schwerpunkt": "POW",
+   "story": "Seitwärts laufen, vorwärts treffen.",
+   "farben": [
+    "#53c4db",
+    "#0f2533"
+   ]
+  },
+  {
+   "id": "VES-2-05",
+   "kuerzel": "PPL",
+   "name": "Plodding Pelicans",
+   "kontinent": "VES",
+   "liga": "VES-2",
+   "ligaName": "Dünenliga",
+   "ligaStufe": 2,
+   "ruf": 41,
+   "schwerpunkt": "POW",
+   "story": "Behäbig, doch jeder Biss sitzt, wenn der Ball im Strafraum landet.",
+   "farben": [
+    "#53dbbb",
+    "#0f3331"
+   ]
+  },
+  {
+   "id": "VES-2-06",
+   "kuerzel": "DDL",
+   "name": "Dozing Dolphins",
+   "kontinent": "VES",
+   "liga": "VES-2",
+   "ligaName": "Dünenliga",
+   "ligaStufe": 2,
+   "ruf": 38,
+   "schwerpunkt": "SPE",
+   "story": "Ein Auge halb offen: Sobald der Ball kommt, sind sie wach.",
+   "farben": [
+    "#53dba7",
+    "#0f332c"
+   ]
+  },
+  {
+   "id": "VES-2-07",
+   "kuerzel": "MMD",
+   "name": "Muddy Mudskippers",
+   "kontinent": "VES",
+   "liga": "VES-2",
+   "ligaName": "Dünenliga",
+   "ligaStufe": 2,
+   "ruf": 37,
+   "schwerpunkt": "SPE",
+   "story": "Springen aus dem Watt in den Angriff, ohne Vorwarnung.",
+   "farben": [
+    "#53a9db",
+    "#0f1e33"
+   ]
+  },
+  {
+   "id": "VES-2-08",
+   "kuerzel": "LEL",
+   "name": "Leaky Longboats",
+   "kontinent": "VES",
+   "liga": "VES-2",
+   "ligaName": "Dünenliga",
+   "ligaStufe": 2,
+   "ruf": 35,
+   "schwerpunkt": "SOC",
+   "story": "Alte Wikingerboote, die bei jedem Spiel neu geflickt werden müssen.",
+   "farben": [
+    "#53b7db",
+    "#0f2233"
+   ]
+  },
+  {
+   "id": "VES-2-09",
+   "kuerzel": "SQS",
+   "name": "Squinting Seagulls",
+   "kontinent": "VES",
+   "liga": "VES-2",
+   "ligaName": "Dünenliga",
+   "ligaStufe": 2,
+   "ruf": 34,
+   "schwerpunkt": "MEN",
+   "story": "Sehen jede Lücke aus der Luft und rufen sie laut aus.",
+   "farben": [
+    "#53a0db",
+    "#0f1c33"
+   ]
+  },
+  {
+   "id": "VES-2-10",
+   "kuerzel": "SHE",
+   "name": "Shell Seekers",
+   "kontinent": "VES",
+   "liga": "VES-2",
+   "ligaName": "Dünenliga",
+   "ligaStufe": 2,
+   "ruf": 34,
+   "schwerpunkt": "MEN",
+   "story": "Muschelsucher, die bei Ebbe Spielzüge in den Sand zeichnen.",
+   "farben": [
+    "#5399db",
+    "#0f1a33"
+   ]
+  },
+  {
+   "id": "VES-2-11",
+   "kuerzel": "RRW",
+   "name": "Rambling Rowers",
+   "kontinent": "VES",
+   "liga": "VES-2",
+   "ligaName": "Dünenliga",
+   "ligaStufe": 2,
+   "ruf": 32,
+   "schwerpunkt": "POW",
+   "story": "Ruderer, die im Takt spielen: ein Schlag, ein Schritt.",
+   "farben": [
+    "#5377db",
+    "#0f1133"
+   ]
+  },
+  {
+   "id": "VES-2-12",
+   "kuerzel": "FAF",
+   "name": "Faded Flotillas",
+   "kontinent": "VES",
+   "liga": "VES-2",
+   "ligaName": "Dünenliga",
+   "ligaStufe": 2,
+   "ruf": 31,
+   "schwerpunkt": "SOC",
+   "story": "Ehemalige Flotte, zusammengeschrumpft auf ein einziges Boot und ein Team.",
+   "farben": [
+    "#53c0db",
+    "#0f2433"
+   ]
+  },
+  {
+   "id": "VES-2-13",
+   "kuerzel": "GGO",
+   "name": "Grumpy Groupers",
+   "kontinent": "VES",
+   "liga": "VES-2",
+   "ligaName": "Dünenliga",
+   "ligaStufe": 2,
+   "ruf": 30,
+   "schwerpunkt": "MEN",
+   "story": "Mürrische Riffbarsche, die jeden Neuzugang erst einmal verscheuchen.",
+   "farben": [
+    "#53a9db",
+    "#0f1e33"
+   ]
+  },
+  {
+   "id": "VES-2-14",
+   "kuerzel": "RRF",
+   "name": "Ramshackle Rafters",
+   "kontinent": "VES",
+   "liga": "VES-2",
+   "ligaName": "Dünenliga",
+   "ligaStufe": 2,
+   "ruf": 30,
+   "schwerpunkt": "POW",
+   "story": "Floßbauer, deren Stadion so schief ist, dass Gegner es für einen Trick halten.",
+   "farben": [
+    "#53abdb",
+    "#0f1f33"
+   ]
+  },
+  {
+   "id": "VES-2-15",
+   "kuerzel": "PEP",
+   "name": "Pebble Pickers",
+   "kontinent": "VES",
+   "liga": "VES-2",
+   "ligaName": "Dünenliga",
+   "ligaStufe": 2,
+   "ruf": 27,
+   "schwerpunkt": "SPE",
+   "story": "Kleinste Mannschaft, flinkste Hände; sie sammeln erst Kiesel, dann Punkte.",
+   "farben": [
+    "#5390db",
+    "#0f1833"
+   ]
+  },
+  {
+   "id": "VES-2-16",
+   "kuerzel": "LOL",
+   "name": "Lonely Lanterns",
+   "kontinent": "VES",
+   "liga": "VES-2",
+   "ligaName": "Dünenliga",
+   "ligaStufe": 2,
+   "ruf": 26,
+   "schwerpunkt": "SOC",
+   "story": "Ein Leuchtfeuer am Dünenrand und ein Fanclub, der aus drei Leuten besteht.",
+   "farben": [
+    "#53dbbb",
+    "#0f3331"
+   ]
+  },
+  {
+   "id": "VES-2-17",
+   "kuerzel": "DUD",
+   "name": "Dune Dancers",
+   "kontinent": "VES",
+   "liga": "VES-2",
+   "ligaName": "Dünenliga",
+   "ligaStufe": 2,
+   "ruf": 25,
+   "schwerpunkt": "SPE",
+   "story": "Treten leicht auf und rutschen den Gegner aus dem Weg.",
+   "farben": [
+    "#53dbd9",
+    "#0f2c33"
+   ]
+  },
+  {
+   "id": "VES-2-18",
+   "kuerzel": "WWW",
+   "name": "Wind-Worn Wagoners",
+   "kontinent": "VES",
+   "liga": "VES-2",
+   "ligaName": "Dünenliga",
+   "ligaStufe": 2,
+   "ruf": 24,
+   "schwerpunkt": "MEN",
+   "story": "Karawanenführer, die den Ball wie eine Last durch den Sand tragen.",
+   "farben": [
+    "#53a4db",
+    "#0f1d33"
+   ]
+  },
+  {
+   "id": "VES-2-19",
+   "kuerzel": "TTU",
+   "name": "Tangled Tuna",
+   "kontinent": "VES",
+   "liga": "VES-2",
+   "ligaName": "Dünenliga",
+   "ligaStufe": 2,
+   "ruf": 22,
+   "schwerpunkt": "SOC",
+   "story": "Verheddert, aber stets in der Mitte des Schwarms zu finden.",
+   "farben": [
+    "#53c4db",
+    "#0f2533"
+   ]
+  },
+  {
+   "id": "VES-2-20",
+   "kuerzel": "KKI",
+   "name": "Kelp Kings",
+   "kontinent": "VES",
+   "liga": "VES-2",
+   "ligaName": "Dünenliga",
+   "ligaStufe": 2,
+   "ruf": 22,
+   "schwerpunkt": "MEN",
+   "story": "Herrscher über den Tang, lange unbeachtet und nun aufstrebend.",
+   "farben": [
+    "#53d2db",
+    "#0f2933"
+   ]
+  }
+ ]
+}
