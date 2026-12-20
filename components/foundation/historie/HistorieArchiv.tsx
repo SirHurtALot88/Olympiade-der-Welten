@@ -20,6 +20,7 @@ import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import HistorieBlatt from "./HistorieBlatt";
 import HistorieZeitleiste, { baueZeitleistenGlieder, type HistorieLiveSaison } from "./HistorieZeitleiste";
 import { Cv, HistorieBandKpis, HistorieSeite, Seg, ThZeile, Wappen, ZeilenMarke, fmtC, fmtVz, fmtZahl, positionText } from "./historie-bits";
+import { saisonAnzeige } from "@/lib/season/season-label";
 
 export type HistorieHostBasis = {
   gameState: GameState;
@@ -118,7 +119,7 @@ function LigaKarte({
     <section className="pan" key={`liga-${ligaNr}`} data-testid={`historie-liga-${ligaNr ?? 0}`}>
       <div className="pk">
         <h2>{ligaNr != null ? `Liga ${ligaNr}` : "Tabelle"}</h2>
-        <small>Endtabelle {saison.label}</small>
+        <small>Endtabelle {saisonAnzeige(saison.label)}</small>
         <span className="sp" />
         <Seg
           ariaLabel="Sport oder Geld"
@@ -307,7 +308,7 @@ export default function HistorieArchiv({ gameState, ownTeamId, onOpenTeam, onWec
       <div className="spalte">
         <section className="pan fix">
           <div className="pk">
-            <h2>{saison.label} in Kürze</h2>
+            <h2>{saisonAnzeige(saison.label)} in Kürze</h2>
           </div>
           <div className="pb">
             <div className="kopfpaar">

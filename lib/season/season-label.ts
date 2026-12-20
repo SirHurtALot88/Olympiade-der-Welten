@@ -36,3 +36,11 @@ export function getCanonicalSeasonLabelAtOffset(input: SeasonLabelInput, offset 
   const baseLabel = getCanonicalSeasonLabel(input);
   return offset === 0 ? baseLabel : `${baseLabel} +${offset}`;
 }
+
+/**
+ * Anzeige-Form eines Saison-Labels: „Season 3“ wird zu „Saison 3“ (die App ist deutsch). Nur fuer Texte auf dem Bildschirm;
+ * der Name im Spielstand und alle Schluessel bleiben unveraendert (`getCanonicalSeasonLabel`).
+ */
+export function saisonAnzeige(label: string | null | undefined): string {
+  return String(label ?? "").replace(/\bSeason(?=\s*\d)/gi, "Saison");
+}

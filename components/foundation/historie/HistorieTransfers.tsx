@@ -22,6 +22,7 @@ import { useHistorieDaten, type HistorieHostBasis } from "./HistorieArchiv";
 import HistorieBlatt, { type HistorieBlattDeal } from "./HistorieBlatt";
 import HistorieZeitleiste, { ZEITLEISTE_ALLE, baueZeitleistenGlieder } from "./HistorieZeitleiste";
 import { Cv, HistorieBandKpis, HistorieSeite, Seg, ThZeile, Wappen, fmtC, fmtVz } from "./historie-bits";
+import { saisonAnzeige } from "@/lib/season/season-label";
 
 export type HistorieTransfersProps = TransferHistoryV2ClientProps & {
   gameState: GameState;
@@ -208,7 +209,7 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
         id: z.transferId,
         spieler: z.playerName,
         portraitUrl: z.portraitUrl,
-        text: `${z.toTeamId === blattTeam ? "geholt" : "abgegeben"} · ${z.seasonLabel}`,
+        text: `${z.toTeamId === blattTeam ? "geholt" : "abgegeben"} · ${saisonAnzeige(z.seasonLabel)}`,
         betrag: z.fee,
       }));
   }, [filteredRows, blattTeam]);
@@ -682,7 +683,7 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
                     <span className="n">
                       <b>{z.playerName}</b>
                       <small>
-                        {namenNachId.get(teamId ?? "") ?? "—"} · {z.seasonLabel}
+                        {namenNachId.get(teamId ?? "") ?? "—"} · {saisonAnzeige(z.seasonLabel)}
                       </small>
                     </span>
                     <strong>{hoehe === "guv" ? <Cv wert={z.guv} /> : `${fmtC(z.fee)} C`}</strong>
@@ -695,7 +696,7 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
         <section className="pan">
           <div className="pk">
             <h2>{kaderaufbauAnsicht ? "Pick im Blick" : "Deal im Blick"}</h2>
-            {blick ? <small>{zeitText(blick)} · {blick.seasonLabel}</small> : null}
+            {blick ? <small>{zeitText(blick)} · {saisonAnzeige(blick.seasonLabel)}</small> : null}
             <span className="sp" />
             {blickArt && !kaderaufbauAnsicht ? <span className={`tg ${blickArt[1]}`}>{blickArt[0]}</span> : null}
           </div>
