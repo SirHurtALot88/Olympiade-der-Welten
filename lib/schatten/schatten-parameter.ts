@@ -49,6 +49,8 @@ export const TOP6_GEHALT_ANTEIL = 0.75;
 export const FUELL_MW = 12;
 /** "neu": ab diesem Marktwert ist ein freier Spieler "gut": der erste Klub, der ihn bezahlen kann, holt ihn noch im selben Fenster. */
 export const GUT_MW = 40;
+/** Wer sich als Vertragsloser selbst anbietet (Stempel `vertragsloseAngebot`), zaehlt fuer die sofortige Verpflichtung schon ab diesem Anteil von `GUT_MW` als gut genug (Gewicht, kein Zwang). */
+export const SELBST_ANGEBOT_GUT_ANTEIL = 0.5;
 /** "neu": Verlaengerungs-Wahrscheinlichkeit am Vertragsende. Wertvolle Spieler fruehzeitig, Kern meist, Schwache und zu Teure laufen aus. */
 export const VERLAENGERN_GUT = 0.95;
 export const VERLAENGERN_KERN_NEU = 0.8;

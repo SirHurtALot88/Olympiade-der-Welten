@@ -30,6 +30,7 @@ import { zeichneZielVerlauf } from "@/lib/sponsors/sponsor-sterne-verlauf";
 import { aktualisiereKiMerkliste } from "@/lib/ai/ki-merkliste";
 import { aktualisiereKaeuferGebote, kaeuferGeboteFensterNach } from "@/lib/ai/kaeufer-gebot";
 import { aktualisiereMarktForderung, marktForderungFensterNach } from "@/lib/contracts/gehalts-markt-spielstand";
+import { aktualisiereSelbstAngebote } from "@/lib/contracts/selbstangebot-spielstand";
 import { buildFrozenValuationSnapshot } from "@/lib/season/frozen-valuation-snapshot";
 import { isMatchdayResultFullyCommitted } from "@/lib/season/season-discipline-schedule";
 
@@ -130,7 +131,8 @@ function berechneKaeuferGeboteBeimAbschluss(gameState: GameState, saveId: string
 function lerneAmMarktBeimAbschluss(gameState: GameState, spieltagNr: number): GameState {
   try {
     if (!marktForderungFensterNach(spieltagNr, gameState.season.matchdayIds?.length ?? 0)) return gameState;
-    return aktualisiereMarktForderung(gameState);
+    // VERTRAGSLOSE BIETEN SICH SELBST AN (20.12.): nach dem Lernen am Markt, mit dem neuen Faktor (eigener Stempel `vertragsloseAngebot`, sonst dieselbe Referenz).
+    return aktualisiereSelbstAngebote(aktualisiereMarktForderung(gameState));
   } catch (error) {
     console.warn("[gehalts-markt] Lernen am Markt beim Abschluss uebersprungen:", error);
     return gameState;

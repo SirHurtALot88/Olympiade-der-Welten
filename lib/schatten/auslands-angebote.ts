@@ -18,6 +18,7 @@
  * DECKEL (gegen Ausbluten): je Team hoechstens `AUSLAND_MAX_VERKAUF_JE_TEAM` Verkauf und `AUSLAND_MAX_ANGEBOTE_JE_TEAM` Angebote je Saison;
  * in der ganzen Liga hoechstens `AUSLAND_MAX_VERKAUF_LIGA` Verkaeufe und `AUSLAND_VOLUMEN_ANTEIL` der Marktwert-Summe aller Kader.
  */
+import { selbstAngebotAuslandFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import type { GameLogEntry, GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
@@ -458,6 +459,7 @@ export function fuehreAuslandsAngeboteAus(input: { saveId: string; persistence: 
       seed: `schatten:${zustand.season.id}:${zustand.teams.length}`,
       geldKreislauf: geldKreislaufFuer(zustand),
       bremse: schattenBremseFuer(zustand),
+      selbstAngebot: selbstAngebotAuslandFuer(zustand),
     });
     if (gute !== zustand.schattenWelt) input.persistence.saveSingleplayerState(input.saveId, { ...zustand, schattenWelt: gute });
   }

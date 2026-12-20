@@ -12,6 +12,7 @@ import {
   GEHALT_ANTEIL_MAX,
   GEHALT_ANTEIL_START,
   GUT_MW,
+  SELBST_ANGEBOT_GUT_ANTEIL,
   KADER_MAX_NEU,
   KADER_ZIEL_NEU,
   TOP6_GEHALT_ANTEIL,
@@ -503,15 +504,23 @@ export function verpflichteGuteFreie(input: {
   rng: () => number;
   modus: GeldKreislaufModus;
   bremse?: SchattenBremseModus;
+  /**
+   * Stempel `vertragsloseAngebot` (Chris 20.12.): Spieler, die sich selbst anbieten, mit ihrem Gehaltsabschlag (höchstens 1). Das ist ein Gewicht in der Kaufentscheidung:
+   * Ihr Gehalt ist niedriger (so passt es eher unter die Grenze), und sie zaehlen schon ab der Haelfte von `GUT_MW` als gut genug. Ohne Angabe wie bisher.
+   */
+  selbstAngebot?: ReadonlyMap<string, number>;
 }): number {
   const { pool, mw } = input;
   let anzahl = 0;
+  const abschlag = (id: string) => input.selbstAngebot?.get(id) ?? 1;
+  const gutGenug = (x: SpielerMw) => x.mw >= GUT_MW || (input.selbstAngebot?.has(x.id) === true && x.mw >= GUT_MW * SELBST_ANGEBOT_GUT_ANTEIL);
   const nimm = (team: SchattenTeam, spieler: SpielerMw, ersetzt?: SchattenVertrag) => {
     const stelle = pool.findIndex((eintrag) => eintrag.id === spieler.id);
     if (stelle >= 0) pool.splice(stelle, 1);
-    team.spieler.push({ p: spieler.id, g: runde(gehaltZiel(spieler.mw, team.k)), e: input.saison + laufzeitZiehen(input.rng) });
-    bucheKonto(team.id, "handgeld", -HANDGELD_ANTEIL * gehaltZiel(spieler.mw, team.k));
-    team.kasse = runde(team.kasse - HANDGELD_ANTEIL * gehaltZiel(spieler.mw, team.k));
+    const gehaltNeu = gehaltZiel(spieler.mw, team.k) * abschlag(spieler.id);
+    team.spieler.push({ p: spieler.id, g: runde(gehaltNeu), e: input.saison + laufzeitZiehen(input.rng) });
+    bucheKonto(team.id, "handgeld", -HANDGELD_ANTEIL * gehaltNeu);
+    team.kasse = runde(team.kasse - HANDGELD_ANTEIL * gehaltNeu);
     anzahl += 1;
     if (ersetzt) {
       team.spieler = team.spieler.filter((v) => v !== ersetzt);
@@ -525,24 +534,24 @@ export function verpflichteGuteFreie(input: {
     }
   };
   const reihe = [...input.teams].sort((a, b) => b.kasse - a.kasse || (a.id < b.id ? -1 : 1));
-  for (const gut of pool.filter((x) => x.mw >= GUT_MW)) {
+  for (const gut of pool.filter(gutGenug)) {
     for (const team of reihe) {
       const stamm = input.stammVon.get(team.id);
       if (!stamm || team.spieler.length >= kaderMaxVon(team.k, input.bremse)) continue;
       const plan = input.einPlan(team.id) ?? einnahmenVon(stamm, 1);
-      const gehalt = gehaltZiel(gut.mw, team.k);
+      const gehalt = gehaltZiel(gut.mw, team.k) * abschlag(gut.id);
       if (team.spieler.reduce((a, v) => a + v.g, 0) + gehalt > GEHALT_ANTEIL_FUELLEN * plan) continue;
       if (HANDGELD_ANTEIL * gehalt > team.kasse + 0.3 * plan) continue;
       nimm(team, gut);
       break;
     }
   }
-  for (const gut of pool.filter((x) => x.mw >= GUT_MW)) {
+  for (const gut of pool.filter(gutGenug)) {
     for (const team of reihe) {
       const stamm = input.stammVon.get(team.id);
       if (!stamm || team.spieler.length === 0) continue;
       const plan = input.einPlan(team.id) ?? einnahmenVon(stamm, 1);
-      const gehalt = gehaltZiel(gut.mw, team.k);
+      const gehalt = gehaltZiel(gut.mw, team.k) * abschlag(gut.id);
       const schwach = team.spieler.reduce((a, b) => (mw(b.p) < mw(a.p) ? b : a));
       if (mw(schwach.p) * 1.5 > gut.mw) continue;
       if (team.spieler.reduce((a, v) => a + v.g, 0) - schwach.g + gehalt > GEHALT_ANTEIL_FUELLEN * plan) continue;
@@ -570,10 +579,12 @@ export function schattenGuteFreieAmFenster(input: {
   seed: string;
   geldKreislauf?: GeldKreislaufModus;
   bremse?: SchattenBremseModus;
+  /** Stempel `vertragsloseAngebot`: wer sich selbst anbietet, mit Gehaltsabschlag (siehe `verpflichteGuteFreie`). */
+  selbstAngebot?: ReadonlyMap<string, number>;
 }): SchattenWeltDaten {
   if (input.bremse !== "neu") return input.welt;
   const pool = [...input.freiePool].sort((a, b) => b.mw - a.mw || (a.id < b.id ? -1 : 1));
-  if (!pool.some((x) => x.mw >= GUT_MW)) return input.welt;
+  if (!pool.some((x) => x.mw >= GUT_MW || (input.selbstAngebot?.has(x.id) === true && x.mw >= GUT_MW * SELBST_ANGEBOT_GUT_ANTEIL))) return input.welt;
   kontoSaison(input.saison);
   const teams: SchattenTeam[] = input.welt.teams.map((alt) => ({ ...alt, spieler: alt.spieler.map((v) => ({ ...v })) }));
   const stammVon = new Map(input.stamm.map((s) => [s.id, s] as const));
@@ -590,6 +601,7 @@ export function schattenGuteFreieAmFenster(input: {
     rng: zufall(saatAus(`${input.seed}:gutefreie:${input.kennung}`)),
     modus: input.geldKreislauf ?? "alt",
     bremse: input.bremse,
+    selbstAngebot: input.selbstAngebot,
   });
   return n > 0 ? { ...input.welt, teams } : input.welt;
 }
