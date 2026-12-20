@@ -16,6 +16,7 @@
  * (GameState rein, GameState raus); persistiert wird in `app/api/finance/vorstand/route.ts` hinter `authorizeServerRoomWrite`.
  */
 
+import { weltBoerseFuer } from "@/lib/resolve/welt-boerse";
 import { getTeamObjectives } from "@/lib/board/team-season-objectives-service";
 import type {
   BudgetVereinbarungStempel,
@@ -866,6 +867,21 @@ function kiHebelWahl(gameState: GameState, teamId: string): BudgetWahl {
       const rang = zielRang ?? 99;
       wahl.gehaltsrahmen = ambition >= 8 && rang <= 4 ? "stars" : "grosszuegig";
     }
+  }
+  // Stempel weltBoerse, Baustein B (Chris 20.12., leicht): ein ehrgeiziger, finanzstarker Klub greift auch ohne Risiko-Charakter „aggressiv“ an
+  // (einen Schritt), statt die Kasse ueber der Ruecklage zu horten. Der Vorstand entscheidet weiter wie sonst (Vertrauen, Quote, Zustimmung).
+  if (
+    charakter !== "aggressiv" &&
+    (wahl.ambitionSchritt ?? 0) === 0 &&
+    weltBoerseFuer(gameState) === "neu" &&
+    ambition >= 7 &&
+    finanzwert >= 7 &&
+    vertrauen >= 6 &&
+    zielRang != null &&
+    zielRang > 1 &&
+    quoteFuerSchritt(stand0.anteil, 1, saison, S1_QUOTE_UNTERGRENZE) != null
+  ) {
+    wahl.ambitionSchritt = 1;
   }
   wahl.ambition = wahl.ambitionSchritt! > 0 ? "hoch" : wahl.ambitionSchritt! < 0 ? "tief" : "ziel";
   // Aufteilung: in den Topf, der zuerst bindet; vorsichtig 0, normal halbe Grenze, aggressiv volle (wie heute). Diszipliniert/Sparkurs: nie ins Gehalt.

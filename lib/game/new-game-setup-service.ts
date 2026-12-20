@@ -48,6 +48,7 @@ import type { PersistenceService, PersistedSaveGame } from "@/lib/persistence/ty
 import { AI_OWNER_ID, DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID, applyChrisFrankyOwnershipToTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { baueRegelstand, type Regelstand } from "@/lib/game/neues-spiel-regelstand";
 import { stempleAlterRegel } from "@/lib/resolve/alter-regel";
+import { weltBoerseUebergangAktiv } from "@/lib/resolve/welt-boerse";
 import { ergaenzeLebenslaeufe } from "@/lib/alter/lebenslauf";
 import { RAMONA_OWNER_ID, defaultDelegationStufeForOwner, isDelegationStufe } from "@/lib/foundation/team-delegation";
 import { formatGermanDateTime } from "@/lib/utils/format-datetime";
@@ -352,6 +353,8 @@ function withSeededSeasonEconomyFactorsForNewGame(gameState: GameState, saveId?:
     saveId: saveId ?? "season-1-new-game-preview",
     seasonId: gameState.season.id,
     seasonState: gameState.seasonState,
+    // Stempel weltBoerse: ein neues Spiel beginnt mit dem Boersen-Wuerfel (gleiche Wahl in der Persistenzschicht, sonst meldet der Waechter Abweichung).
+    boerse: weltBoerseUebergangAktiv(),
   });
   return { ...gameState, seasonState: { ...gameState.seasonState, seasonEconomyFactors: window } };
 }

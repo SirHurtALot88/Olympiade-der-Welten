@@ -1,4 +1,5 @@
 import type { GamePhase, SeasonEconomyFactorRecord, SeasonState } from "@/lib/data/olyDataTypes";
+import { BOERSE, boerseErwartung, boerseSchritt } from "@/lib/season/welt-boerse";
 
 export const SEASON_ECONOMY_FACTOR_WINDOW_SIZE = 5;
 
@@ -123,14 +124,59 @@ export function parseSalaryFactorPatternEnv(): number[] | null {
   return values.length > 0 ? values.map(round2) : null;
 }
 
+/**
+ * WELT-BÖRSE (Stempel weltBoerse, lib/season/welt-boerse.ts): der Faktor einer Saison aus dem der Vorsaison. Der Zufall hängt nur an der
+ * absoluten Saisonnummer (nicht an dem Zeitpunkt, zu dem gewürfelt wird), also stabil über Neuladen und Wiederholung.
+ */
+function boerseFaktorFuerSaison(saveId: string, absolutNummer: number, vorher: number) {
+  return boerseSchritt(vorher, createSeededRandom(`${saveId}:welt-boerse:${absolutNummer}`));
+}
+
+/** Zwei feste Horizonte (Aktuell, +1) und drei Prognose-Horizonte (bedingter Erwartungswert), siehe `welt-boerse.ts` Baustein C. */
+function boerseFenster(input: {
+  saveId: string;
+  seasonId: string;
+  generatedAt: string;
+  /** Faktor der laufenden Saison, wenn er schon feststeht (Fortschreibung); sonst wird er aus der Kette ab Saison 1 gewürfelt. */
+  aktuell?: number | null;
+}): SeasonEconomyFactorRecord[] {
+  const nummer = parseSeasonNumber(input.seasonId);
+  let f: number = BOERSE.mittel;
+  const kette: number[] = [];
+  for (let k = 1; k <= nummer + 1; k += 1) {
+    f = k === nummer && input.aktuell != null ? input.aktuell : boerseFaktorFuerSaison(input.saveId, k, f);
+    kette.push(f);
+  }
+  const aktuell = kette[nummer - 1]!;
+  const naechster = kette[nummer]!;
+  return Array.from({ length: SEASON_ECONOMY_FACTOR_WINDOW_SIZE }, (_, horizonIndex) => {
+    const fest = horizonIndex <= 1;
+    return {
+      seasonId: input.seasonId,
+      seasonLabel: getHorizonLabel(horizonIndex),
+      horizonIndex,
+      factor: horizonIndex === 0 ? aktuell : horizonIndex === 1 ? naechster : boerseErwartung(naechster, horizonIndex - 1),
+      source: fest ? "rolled" : "prognose",
+      rollSeed: fest ? `${input.saveId}:welt-boerse:${nummer + horizonIndex}` : null,
+      carriedFromSeasonId: null,
+      generatedAt: input.generatedAt,
+    } satisfies SeasonEconomyFactorRecord;
+  });
+}
+
 function buildSeedWindow(input: {
   saveId: string;
   seasonId: string;
   patternFactors?: number[] | null;
   generatedAt?: string;
+  /** Welt-Börse statt gleichverteiltem Würfel (nur wenn kein festes Muster vorgegeben ist). */
+  boerse?: boolean;
 }) {
   const seasonOffset = parseSeasonNumber(input.seasonId) - 1;
   const generatedAt = input.generatedAt ?? new Date().toISOString();
+  if (input.boerse && !(input.patternFactors ?? parseSalaryFactorPatternEnv())) {
+    return boerseFenster({ saveId: input.saveId, seasonId: input.seasonId, generatedAt });
+  }
   // Scripted balancing pattern (explicit param or OLY_LONG_RUN_SALARY_FACTOR_PATTERN) pins the factor;
   // otherwise every horizon is a fresh per-save random draw within the salary-factor span. This is what
   // makes a new game start on a random factor instead of the old fixed 1.09.
@@ -177,6 +223,8 @@ export function getSeasonEconomyFactorWindow(input: {
    * factor is a fresh per-save random roll within the salary-factor span.
    */
   patternFactors?: number[] | null;
+  /** Welt-Börse (Stempel weltBoerse): nur für das Seed-Fenster einer neuen Saison ohne gespeichertes Fenster. */
+  boerse?: boolean;
 }) {
   const existingWindow = normalizeWindow(input.seasonState?.seasonEconomyFactors ?? [], input.seasonId);
   if (existingWindow.length === SEASON_ECONOMY_FACTOR_WINDOW_SIZE) {
@@ -199,6 +247,11 @@ export function advanceSeasonEconomyFactorWindow(input: {
   // caller's intended value. Passing the same pattern array on every advance call lets a 10 (or
   // longer) season pattern stay in full effect for the whole run.
   patternFactors?: number[] | null;
+  /**
+   * Welt-Börse (Stempel weltBoerse): Aktuell und +1 stehen fest, +2 bis +4 sind eine Prognose; der Faktor der neuen Saison +1 wird aus dem
+   * neuen Aktuell gewürfelt (Beharrung, Einbrüche). Ein festes Muster (Balancing-Läufe) hat Vorrang.
+   */
+  boerse?: boolean;
 }) {
   const now = new Date().toISOString();
   const currentWindow = getSeasonEconomyFactorWindow({
@@ -206,6 +259,14 @@ export function advanceSeasonEconomyFactorWindow(input: {
     seasonId: input.fromSeasonId,
     seasonState: input.seasonState,
   });
+  if (input.boerse && !input.patternFactors?.length && !parseSalaryFactorPatternEnv()) {
+    const aktuell = currentWindow[1]?.factor ?? null;
+    const nextWindow = boerseFenster({ saveId: input.saveId, seasonId: input.toSeasonId, generatedAt: now, aktuell }).map((record) => ({
+      ...record,
+      carriedFromSeasonId: input.fromSeasonId,
+    }));
+    return { previousWindow: currentWindow, nextWindow, rerolledSeasonPlus4: nextWindow[SEASON_ECONOMY_FACTOR_WINDOW_SIZE - 1]! };
+  }
   const newRollSeed = `${input.saveId}:${input.toSeasonId}:season-economy-factor:new-s-plus-4`;
   // The newly-revealed horizon+4 slot corresponds to absolute season number
   // parseSeasonNumber(toSeasonId) + (WINDOW_SIZE - 1), i.e. 0-based index into patternFactors.

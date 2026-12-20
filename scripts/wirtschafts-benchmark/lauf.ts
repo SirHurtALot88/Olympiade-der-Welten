@@ -2,7 +2,7 @@
  * WIRTSCHAFTS-BENCHMARK (Chris, 20.12.): die ganze Welt (40 unsere Teams + 160 Auslandsklubs) über viele Saisons, ohne Arena, ohne API.
  *
  *   npx tsx scripts/wirtschafts-benchmark/lauf.ts [--saisons 30] [--seeds 1] [--preis abloese|konzept] [--handgeld heute|staffel]
- *       [--apron oly|alle|aus] [--pool-erloes 0.36] [--pool-abloese 1] [--schatten-bremse alt|neu] [--pool-abfindung 0.5] [--vertragsende-erloes vk] [--ohne-alter] [--ohne-einsatz] [--ohne-wiedergeburt] [--start abbild|liste] [--entwicklung neu6|neu7] [--wb-start 0.55,0.17] [--wb-pot-zug 0.1] [--wb-pot-streu 15] [--ohne-sponsor-konzept] [--entw 2,23,0.8] [--start-kader 14] [--kader-plus 0.5] [--lohnindex 0.6] [--pool-band 150,300] [--weltfaktor aus|spiel|boerse|0.8,0.85,0.9] [--ausblick 1] [--angriff ab,anteil,schwelle,sonst] [--out ordner] [--stumm]
+ *       [--apron oly|alle|aus] [--pool-erloes 0.36] [--pool-abloese 1] [--schatten-bremse alt|neu] [--pool-abfindung 0.5] [--vertragsende-erloes vk] [--ohne-alter] [--ohne-einsatz] [--ohne-wiedergeburt] [--start abbild|liste] [--entwicklung neu6|neu7] [--wb-start 0.55,0.17] [--wb-pot-zug 0.1] [--wb-pot-streu 15] [--ohne-sponsor-konzept] [--entw 2,23,0.8] [--start-kader 14] [--kader-plus 0.5] [--lohnindex 0.6] [--pool-band 150,300] [--welt-alt] [--weltfaktor aus|spiel|boerse|0.8,0.85,0.9] [--markt runter,hoch] [--fans-elast 1] [--ausblick 1] [--angriff ab,anteil,schwelle,sonst] [--out ordner] [--stumm]
  *
  * Schreibt `bericht.md`, `kennzahlen.json` und `ligen-saisons.csv` nach `--out` (Standard `outputs/wirtschafts-benchmark`, nicht im Repo).
  * 30 Saisons mit einer Saat dauern etwa eine halbe Minute. Regel zum Aktuellhalten: `docs/regeln/wirtschafts-benchmark.md`.
@@ -44,7 +44,10 @@ const extra: Partial<Parameter> = {
   wbPotZug: Number(arg("--wb-pot-zug") ?? STANDARD.wbPotZug),
   wbPotStreu: Number(arg("--wb-pot-streu") ?? STANDARD.wbPotStreu),
   sponsor: hat("--ohne-sponsor-konzept") ? null : STANDARD.sponsor,
-  weltfaktor: arg("--weltfaktor") ?? STANDARD.weltfaktor,
+  weltfaktor: arg("--weltfaktor") ?? (hat("--welt-alt") ? "spiel" : STANDARD.weltfaktor),
+  markt: hat("--welt-alt") ? { runter: 0, hoch: 0 } : arg("--markt") ? (([r, h]) => ({ runter: r!, hoch: h ?? r! }))(arg("--markt")!.split(",").map(Number)) : STANDARD.markt,
+  fansElast: Number(arg("--fans-elast") ?? (hat("--welt-alt") ? 0.7 : STANDARD.fansElast)),
+  fansTeil: hat("--welt-alt") || arg("--fans-elast") ? null : STANDARD.fansTeil,
   ausblick: Number(arg("--ausblick") ?? STANDARD.ausblick),
   kaderVerschiebung: Number(arg("--kader-plus") ?? STANDARD.kaderVerschiebung),
   startKader: arg("--start-kader") ? Number(arg("--start-kader")) : STANDARD.startKader,
@@ -125,6 +128,24 @@ for (let s = 1; s <= saisons; s++) {
   const k = faktorFolge(laeufe);
   md.push(``);
   md.push(`**Folgt die Welt dem Faktor?** Korrelation Faktor ↔ Einnahmen (gegen Einnahmen bei Faktor 1) ${f(k.rEinn, 2)}, Faktor ↔ Änderung der Weltkasse ${f(k.rDelta, 2)}; Steigung: Einnahmen ändern sich um ${f(k.steigEinn, 2)} % je 1 % Faktor (Ziel nach Chris: 1,0), Weltkasse-Änderung um ${f(k.steigDelta, 1)} Geld je 0,1 Faktor. Saisons mit Faktor unter 0,9: Weltkasse sinkt in ${k.schlechtMinus} von ${k.schlecht}; mit Faktor über 1,1: steigt in ${k.guteBerg} von ${k.gute}.`);
+}
+md.push(``);
+md.push(`## Vermögen der Welt je Saison (Kasse − Schulden + Marktwerte der Kader + Anlagen; Mittel der Saaten)`);
+md.push(``);
+md.push(`Weltfaktor = Stellschraube für das Vermögen (Stempel weltBoerse): „Änderung im Jahr“ ist das Vermögen ohne den Marktsprung zur nächsten Saison gegen das Vermögen der Vorsaison. Ziel: etwa Faktor − 1 (0,9 → −10 %, 1,24 → +24 %). Werkzeug für die Zielprüfung: \`vermoegen.ts\`.`);
+md.push(``);
+md.push(`| S | Weltfaktor | Marktindex (ab nächster Saison) | Vermögen Σ | davon Kasse | davon Kader-MW | davon Anlagen | Änderung im Jahr % | davon unsere 40 Teams Σ |`);
+md.push(`|${" ---:|".repeat(9)}`);
+for (const s of zeigeSaisons) {
+  md.push(`| ${s} | ${f(mittel((z) => z.weltFaktor, s), 2)} | ${f(mittel((z) => z.marktIndex, s), 2)} | ${f(mittel((z) => z.vermoegen.gesamt, s), 0)} | ${f(mittel((z) => z.vermoegen.kasse, s), 0)} | ${f(mittel((z) => z.vermoegen.kaderMw, s), 0)} | ${f(mittel((z) => z.vermoegen.anlagen, s), 0)} | ${p(mittel((z) => z.vermoegenAenderung, s))} | ${f(mittel((z) => z.vermoegen.oly, s), 0)} |`);
+}
+md.push(``);
+md.push(`Vermögen je Team und Liga (Mittel der Saaten, Saison ${saisons}):`);
+md.push(``);
+md.push(`| Liga | Kasse | Kader-MW | Anlagen | Vermögen |`);
+md.push(`|${" ---:|".repeat(5)}`);
+for (const L of ["OLY-1", "OLY-2", "AUR-1", "AUR-2", "SOL-1", "SOL-2", "BRU-1", "BRU-2", "VES-1", "VES-2"]) {
+  md.push(`| ${L} | ${f(mittel((z) => z.ligen[L]!.vermoegen.kasse, saisons), 1)} | ${f(mittel((z) => z.ligen[L]!.vermoegen.kaderMw, saisons), 1)} | ${f(mittel((z) => z.ligen[L]!.vermoegen.anlagen, saisons), 1)} | ${f(mittel((z) => z.ligen[L]!.vermoegen.gesamt, saisons), 1)} |`);
 }
 md.push(``);
 md.push(`## Marktwert-Entwicklung über ${saisons} Saisons`);
