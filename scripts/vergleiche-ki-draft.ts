@@ -595,8 +595,8 @@ function kaderText(gs: GS, teamId: string): string {
 let OHNE_EFFORT = false;
 
 async function frageClaude(userText: string): Promise<{ text: string; tokensEin: number; tokensAus: number; ms: number }> {
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) throw new Error("ANTHROPIC_API_KEY fehlt");
+  const key = process.env.ANTHROPIC_API_KEY || process.env.OLY_CLAUDE_KEY;
+  if (!key) throw new Error("ANTHROPIC_API_KEY (oder OLY_CLAUDE_KEY) fehlt");
   let letzter = "";
   for (let versuch = 0; versuch < 4; versuch += 1) {
     const t0 = Date.now();
@@ -653,8 +653,8 @@ function parseWahl(text: string, erlaubt: Set<string>): { playerId: string; begr
 // ------------------------------------------------------------------------------------------------------------------
 
 async function phaseLaufB(): Promise<void> {
-  if (!MOCK && !process.env.ANTHROPIC_API_KEY) {
-    console.error("ANTHROPIC_API_KEY ist nicht gesetzt. Fuer einen Probelauf ohne Claude: --mock.");
+  if (!MOCK && !process.env.ANTHROPIC_API_KEY && !process.env.OLY_CLAUDE_KEY) {
+    console.error("ANTHROPIC_API_KEY (oder OLY_CLAUDE_KEY) ist nicht gesetzt. Fuer einen Probelauf ohne Claude: --mock.");
     process.exit(2);
   }
   const optik = ladeOptik();
