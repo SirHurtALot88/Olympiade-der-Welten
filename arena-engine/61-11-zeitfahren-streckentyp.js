@@ -10,7 +10,7 @@
   // Node-Motor lesen denselben Wert (gezeigt = gebucht). Ohne Umschlagfeld bleibt es die Klassik-Strecke (BAHN_ART["time-trial"] unveraendert, bit-gleich,
   // Fingerabdruck GESAMT). Messhebel: window.__arena.zeitfahrenTyp("flach"|"bergig"|"kopfstein"|"dirt"|"klassisch"|null) vor dem Umschlag.
   // Jeder Typ ist ueberschreibend gesetzt und wird bei jedem Rennen von der Basis aus neu aufgetragen (`zfTypSetzen`), nie ueber einen alten Typ gelegt.
-  const ZF_TYP_FELDER=Object.freeze(["gelaende","kurveKosten","bergKosten","bergZehr","abfahrtBonus","belag","pflasterKosten","pflasterSkill","dirtKosten","dirtSkill","dirtZehr"]);
+  const ZF_TYP_FELDER=Object.freeze(["gelaende","kurveKosten","bergKosten","bergZehr","abfahrtBonus","belag","pflasterKosten","pflasterSkill","dirtKosten","dirtSkill","dirtZehr","startH"]);
   const ZF_TYPEN=Object.freeze({
     klassisch:Object.freeze({name:"Klassik",art:null}),
     flach:Object.freeze({name:"Flach",art:Object.freeze({
@@ -47,6 +47,8 @@
     const o=ZF_TYPEN[typ]&&ZF_TYPEN[typ].art;
     if(o)for(const k of Object.keys(o))art[k]=o[k];
     { const rp=zfRfProfil(typ); if(rp)art.gelaende=rp; }   // Rundfahrt (61-12): Berg-Etappe mit echten Bergen und Huegeln
+    { const sh=zfRfStartH(typ); if(sh)art.startH=sh; }   // 20.12. (61-12): Profil mit Start oben
+    { const sc=zfElTypScharf(typ); if(sc)for(const k of Object.keys(sc))art[k]=sc[k]; }   // 20.12. (61-12, Stempel zeitfahrenEtappenLaenge): schaerfere Kosten je Typ
     if(ZF_TYP_UEBER)for(const k of Object.keys(ZF_TYP_UEBER))art[k]=ZF_TYP_UEBER[k];
   }
   // Belag an der Stelle pos (Anteil der Strecke): {art, staerke} oder null. Plateau statt Spitze: in den ersten und letzten 17 % des Abschnitts

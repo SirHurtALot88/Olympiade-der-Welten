@@ -1,5 +1,5 @@
 // ABNAHME ZEITFAHREN = DIESES SKRIPT (14.12., docs/regeln/abnahme-arena.md, Abschnitt "Abnahme Zeitfahren"). Ein Befehl, immer dasselbe Paket:
-//   node scripts/abnahme-zeitfahren.mjs --gebiet=<hoellenschlund|frostpass|wuestenpfad|moorwald> --typ=<klassisch|flach|bergig|kopfstein|dirt> --saat=<n> [--name=<text>] [--kontakt=neu|qa|qaabprall] [--gross] [--ohne-bilder] [--max-ereignisse=8] [--ausgabe=<ordner>] [--fingerabdruck-voll]
+//   node scripts/abnahme-zeitfahren.mjs --gebiet=<hoellenschlund|frostpass|wuestenpfad|moorwald> --typ=<klassisch|flach|bergig|kopfstein|dirt> --saat=<n> [--name=<text>] [--kontakt=neu|qa|qaabprall] [--gross] [--ohne-bilder] [--max-ereignisse=8] [--ausgabe=<ordner>] [--rundfahrt [--profil=zwei|abfahrt|gipfel] [--abschnitte] [--lang] [--art=feld|zeitfahren]] [--fingerabdruck-voll]
 //   Browser nur fuer die Bilder, immer unter:  flock /tmp/oly-aufnahme.lock node scripts/abnahme-zeitfahren.mjs ...
 // Paket (Standard /mnt/project-files/abnahme/<datum>-<name>/):
 //   * 4 Bilder bei 1920x1080: start, anstieg (erste Steigung des Typs, sonst die Bruecke bei 50 %), mitte (halbe Rennzeit), ziel; mit --gross zusaetzlich 2560x1440.
@@ -38,7 +38,9 @@ if (!Number.isFinite(SAAT)) { console.error("--saat muss eine Zahl sein"); proce
 const [KULISSE, WELT] = GEBIETE[GEBIET];
 // --rundfahrt [--profil=zwei|abfahrt]: die Rundfahrt (14.12.) schaltet die Berg-Profile der Berg-Etappe ein; Etappe 1 ist die gewaehlte (Feld), danach folgen ein Zeitfahren und eine Kopfstein-Etappe.
 const RUNDFAHRT = hat("rundfahrt"), PROFIL = flag("profil", "");
-const RF_SATZ = [{ art: "feld", typ: TYP, gebiet: GEBIET, ...(PROFIL ? { profil: PROFIL } : {}) }, { art: "zeitfahren", typ: "flach", gebiet: "frostpass" }, { art: "feld", typ: "kopfstein", gebiet: "wuestenpfad" }];
+// --abschnitte: Stempel streckenAbschnitte (grosse Karte); --lang: dazu Stempel zeitfahrenEtappenLaenge (20.12., laengere Etappen, schaerfere Typen, Profil "gipfel" = Start oben); --art=zeitfahren: die gewaehlte Etappe 1 ist ein Zeitfahren statt Feld
+const LANG = hat("lang"), ABSCHNITTE = hat("abschnitte") || LANG, ART = flag("art", "feld");
+const RF_SATZ = [{ art: ART, typ: TYP, gebiet: GEBIET, ...(PROFIL ? { profil: PROFIL } : {}) }, { art: "zeitfahren", typ: "flach", gebiet: "frostpass" }, { art: "feld", typ: "kopfstein", gebiet: "wuestenpfad" }];
 const HEUTE = new Date().toISOString().slice(0, 10);
 const NAME = flag("name", `zeitfahren-${GEBIET}-${TYP}-s${SAAT}`);
 const AUSGABE = path.resolve(flag("ausgabe", path.join("/mnt/project-files/abnahme", `${HEUTE}-${NAME}`)));
@@ -51,6 +53,8 @@ const seite = await oeffneSichtSeite(path.join(PUBLIC, "mockups"));
 let spur, namenNode = new Map(), typStand = null, logNode = [];
 try {
   const A = seite.arena();
+  if (RUNDFAHRT && ABSCHNITTE) A.streckenAbschnitte(true);
+  if (RUNDFAHRT && LANG) A.zeitfahrenEtappenLaenge(true);
   if (RUNDFAHRT) A.zeitfahrenRundfahrt(RF_SATZ);   // Rundfahrt an (Stempel zeitfahrenRundfahrt=rundfahrt): Etappe 1 ist die gewaehlte Etappe, Berg-Profile aus 61-12
   if (!RUNDFAHRT) A.zeitfahrenTyp(TYP === "klassisch" ? "klassisch" : TYP);   // Messhebel, wirkt auf das naechste gebaute Rennen (Falle aus PR #2236: vor dem Bau setzen)
   spur = seite.spur({ saat: SAAT, kontakt: KONTAKT, kulisse: KULISSE, welt: WELT });
@@ -155,7 +159,7 @@ else {
       await s.addInitScript((g) => { document.addEventListener("DOMContentLoaded", () => { const st = document.createElement("style"); st.textContent = `#cv{position:fixed!important;left:0!important;top:0!important;z-index:99999!important;width:${g[0]}px!important;height:${g[1]}px!important;max-width:none!important}`; document.head.appendChild(st); }); }, [VW, VH]);
       await s.goto(`http://127.0.0.1:${server.address().port}/mockups/battle-mode.html`, { waitUntil: "domcontentloaded" });
       await s.waitForFunction(() => window.__arena && window.__arena.setDisc, null, { timeout: 60000 });
-      await s.evaluate((a) => { const A = window.__arena; A.bahnKontakt(a.kontakt); if (a.rf) A.zeitfahrenRundfahrt(a.rf); else A.zeitfahrenTyp(a.typ); A.kulisseQa(a.kulisse); }, { kontakt: KONTAKT, typ: TYP, kulisse: KULISSE, rf: RUNDFAHRT ? RF_SATZ : null });   // Typ und Kontakt VOR dem Neubau
+      await s.evaluate((a) => { const A = window.__arena; A.bahnKontakt(a.kontakt); if (a.ab) A.streckenAbschnitte(true); if (a.lang) A.zeitfahrenEtappenLaenge(true); if (a.rf) A.zeitfahrenRundfahrt(a.rf); else A.zeitfahrenTyp(a.typ); A.kulisseQa(a.kulisse); }, { kontakt: KONTAKT, typ: TYP, kulisse: KULISSE, rf: RUNDFAHRT ? RF_SATZ : null, ab: RUNDFAHRT && ABSCHNITTE, lang: RUNDFAHRT && LANG });   // Typ und Kontakt VOR dem Neubau
       await s.evaluate(() => window.__arena.setDisc("time-trial"));
       await s.evaluate(() => document.getElementById("t2").click());
       await sendungsrahmenAus(s, { countdown: true, finale: true, nachlauf: false });

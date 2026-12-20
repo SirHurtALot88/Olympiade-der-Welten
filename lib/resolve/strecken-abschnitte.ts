@@ -25,6 +25,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 import { stempleZeitfahrenRundfahrt, zeitfahrenRundfahrtFuer } from "@/lib/resolve/zeitfahren-rundfahrt";
+import { stempleZeitfahrenEtappenLaenge, zeitfahrenEtappenLaengeFuer } from "@/lib/resolve/zeitfahren-etappen-laenge";
 
 export type StreckenAbschnitte = "aus" | "abschnitte";
 
@@ -63,7 +64,7 @@ export function stempleStreckenAbschnitte<T extends Pick<GameState, "seasonState
  * Die drei Stempel-Ketten rufen nur diese Funktion; so bleibt die Reihenfolge an einer Stelle.
  */
 export function stempleRundfahrtUndAbschnitte<T extends Pick<GameState, "seasonState" | "season"> & { scenarioMeta?: { gameMode?: string | null } | null }>(gameState: T): T {
-  return stempleStreckenAbschnitte(stempleZeitfahrenRundfahrt(gameState));
+  return stempleZeitfahrenEtappenLaenge(stempleStreckenAbschnitte(stempleZeitfahrenRundfahrt(gameState)));
 }
 
 /**
@@ -85,7 +86,9 @@ export function streckenAbschnitteFuer(gameState: RegelStempelQuelle, matchdayId
  * Der Umschlag-Teil: `{ streckenAbschnitte: "abschnitte" }` nur wenn der Stempel an ist UND der Spieltag eine Rundfahrt ist -- jeder andere Umschlag
  * bleibt byte-gleich. Der Motor liest das Feld in 61-12 (`zfAbAn`).
  */
-export function streckenAbschnitteUmschlag(gameState: RegelStempelQuelle, matchdayId?: string | null): { streckenAbschnitte?: "abschnitte" } {
+export function streckenAbschnitteUmschlag(gameState: RegelStempelQuelle, matchdayId?: string | null): { streckenAbschnitte?: "abschnitte"; zeitfahrenEtappenLaenge?: "neu" } {
   if (zeitfahrenRundfahrtFuer(gameState, matchdayId) !== "rundfahrt") return {};
-  return streckenAbschnitteFuer(gameState, matchdayId) === "abschnitte" ? { streckenAbschnitte: "abschnitte" } : {};
+  if (streckenAbschnitteFuer(gameState, matchdayId) !== "abschnitte") return {};
+  // 20.12.: die Etappen-Laenge-Regel gilt nur zusammen mit den Abschnitten (Zahlen und Ziele rechnen mit der grossen Karte)
+  return zeitfahrenEtappenLaengeFuer(gameState, matchdayId) === "neu" ? { streckenAbschnitte: "abschnitte", zeitfahrenEtappenLaenge: "neu" } : { streckenAbschnitte: "abschnitte" };
 }

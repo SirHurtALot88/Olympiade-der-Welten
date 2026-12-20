@@ -224,6 +224,7 @@ export type ArenaFormatByDisciplineId = {
   zeitfahrenRundfahrt?: RundfahrtEtappe[];
   /** STRECKEN-ABSCHNITTE (14.12., lib/resolve/strecken-abschnitte.ts): groessere Karte und breiter Start der Rundfahrt; fehlt ausser in einer Rundfahrt mit Stempel (Umschlag sonst byte-gleich). */
   streckenAbschnitte?: "abschnitte";
+  zeitfahrenEtappenLaenge?: "neu";
   /** CLIMBING-ROUTE (30.11., lib/resolve/climbing-route.ts): die lange Route in drei Gebieten oder die eine Canyon-Wand ("kurz" | "lang"). */
   climbingRoute?: ClimbingRoute;
   /** TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): laengerer Parcours mit mehr Fallen ("alt" | "lang"). */

@@ -395,6 +395,9 @@ services:
       OLY_SCOUT_TRUPP: ${OLY_SCOUT_TRUPP:-}
       # alter-regel (lib/resolve/alter-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ALTER: ${OLY_ALTER:-}
+      # zeitfahren-etappen-laenge (lib/resolve/zeitfahren-etappen-laenge.ts, 20.12.): laengere Etappen der Rundfahrt (nur mit Abschnitten), schaerfere Streckentypen, Feld wird nach der Spitze zu Ende gerechnet.
+      # SERVER-STANDARD "neu" fuer neue Saisons; Rueckweg OLY_ZEITFAHREN_ETAPPEN_LAENGE=alt (ab dem naechsten gewerteten Spieltag), Notbremse "aus-sofort".
+      OLY_ZEITFAHREN_ETAPPEN_LAENGE: ${OLY_ZEITFAHREN_ETAPPEN_LAENGE:-neu}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach
