@@ -57,22 +57,22 @@ export const SPECIALIST_WING_VARIANTS: Record<
   { label: string; attributes: PlayerGeneratorAttributeName[]; focusAxis: TrainingFocusAxis }
 > = {
   power_gym: {
-    label: "Power Gym",
+    label: "Kraftraum",
     attributes: ["power", "health", "stamina", "torment"],
     focusAxis: "pow",
   },
   agility_track: {
-    label: "Agility Track",
+    label: "Parcours",
     attributes: ["speed", "dexterity", "awareness"],
     focusAxis: "spe",
   },
   mind_lab: {
-    label: "Mind Lab",
+    label: "Denklabor",
     attributes: ["intelligence", "will", "determination"],
     focusAxis: "men",
   },
   social_studio: {
-    label: "Social Studio",
+    label: "Probebühne",
     attributes: ["charisma", "spirit", "awareness"],
     focusAxis: "soc",
   },
@@ -101,7 +101,7 @@ export const FACILITY_CATALOG: FacilityCatalogEntry[] = [
   },
   {
     facilityId: "recovery_center",
-    label: "Recovery Center",
+    label: "Reha-Zentrum",
     // DIE TEXTE WAREN VERALTET: sie nannten „Basis 20", waehrend `BASE_MATCHDAY_RECOVERY` seit
     // August 2026 auf 28 steht — die Karte versprach also seit Monaten eine andere Zahl, als das
     // Spiel rechnete. Die Wahrheit steht in `RECOVERY_FLAT_BONUS_BY_LEVEL`
@@ -121,7 +121,7 @@ export const FACILITY_CATALOG: FacilityCatalogEntry[] = [
   },
   {
     facilityId: "scouting_office",
-    label: "Scouting Office",
+    label: "Scouting-Büro",
     description: "Verbessert Potential-, Wishlist-, Fit- und Economy-Informationen.",
     maxLevel: 5,
     effectType: "scouting",
@@ -136,7 +136,7 @@ export const FACILITY_CATALOG: FacilityCatalogEntry[] = [
   },
   {
     facilityId: "analytics_room",
-    label: "Analytics Room",
+    label: "Lagezentrum",
     /**
      * WAS HIER VORHER STAND UND WARUM ES WEG MUSSTE. Der Katalog bewarb bis hierher eine
      * „Forecast Quality" mit fuenf Stufen („bessere XP-Prognose", „bessere Slot-Fit-Prognose",
@@ -164,7 +164,7 @@ export const FACILITY_CATALOG: FacilityCatalogEntry[] = [
   },
   {
     facilityId: "fan_shop",
-    label: "Fan Shop",
+    label: "Fanshop",
     description: "Erzeugt langsames saisonales Cash-Income (flach, verlässlich — nicht beliebtheitsskaliert).",
     maxLevel: 5,
     effectType: "season_income",
@@ -184,7 +184,7 @@ export const FACILITY_CATALOG: FacilityCatalogEntry[] = [
   },
   {
     facilityId: "arena_upgrade",
-    label: "Arena Upgrade",
+    label: "Arena-Ausbau",
     description: "Erzeugt saisonales Arena-Cash. Basis × Beliebtheit — starke/beliebte Teams verdienen mehr.",
     maxLevel: 5,
     effectType: "season_income",
@@ -207,7 +207,7 @@ export const FACILITY_CATALOG: FacilityCatalogEntry[] = [
   },
   {
     facilityId: "academy",
-    label: "Academy",
+    label: "Akademie",
     description: "Beschleunigt die organische Entwicklung junger/Low-Tier-Spieler (F/E/D).",
     maxLevel: 5,
     effectType: "low_tier_upgrade_discount",
@@ -228,7 +228,7 @@ export const FACILITY_CATALOG: FacilityCatalogEntry[] = [
   },
   {
     facilityId: "specialist_wing",
-    label: "Specialist Wing",
+    label: "Spezialtrakt",
     description:
       "Die gewählte Variante ist die Trainings-Fokusachse des Teams (POW/SPE/MEN/SOC) und ersetzt die Trainingseinstellung. Spieler mit passender Entwicklungsroute wachsen schneller.",
     maxLevel: 5,

@@ -91,6 +91,7 @@ import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung
 
 import { ATTRIBUT_KUERZEL } from "@/lib/ui/attribut-kuerzel";
 import "./training-r2.css";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 export type Entwurf = Record<
   string,
@@ -1072,7 +1073,7 @@ function Vorschau({
             <div className="kl2">
               <KlassenFarbTag className={zeile.klasse} mitAchse={false} /> <i>· {zeile.rasse}</i>
             </div>
-            <div className="tr">{zeile.traits.join(" · ")}</div>
+            <div className="tr">{zeile.traits.map(traitAnzeige).join(" · ")}</div>
           </div>
           <div className="mo">
             <span

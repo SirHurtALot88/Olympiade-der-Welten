@@ -22,6 +22,7 @@ import { figurEinpassen, useFigurHuelle } from "./figur-huelle";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import "./spielerprofil.css";
 import { KlasseUndRasse } from "@/app/foundation/ClassIcon";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 /* ------------------------------------------------------------------ kleine Helfer */
 
@@ -229,11 +230,11 @@ export function FigurBuehne({
       </p>
       <div className="spr-fb__tr">
         {data.traitsPositive.map((trait) => (
-          <span key={`p-${trait}`}>{trait}</span>
+          <span key={`p-${trait}`}>{traitAnzeige(trait)}</span>
         ))}
         {data.traitsNegative.map((trait) => (
           <span key={`n-${trait}`} className="is-neg">
-            {trait}
+            {traitAnzeige(trait)}
           </span>
         ))}
         {data.hiddenPositiveTraitCount + data.hiddenNegativeTraitCount > 0 ? (

@@ -6,6 +6,7 @@
 // Der Modus kommt aus dem Spielstand (`isBattleModeSave(gameState)`), nie aus einer Prozessvariable.
 
 import { MUTATOR_FORM_JE_TREFFER } from "@/lib/battle/battle-mutator-organisch";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 export const MUTATOR_MANAGER_SCORE_JE_TREFFER = 6;
 export const MUTATOR_MANAGER_PP_JE_SPIELER = 0.3;
@@ -31,7 +32,7 @@ export function mutatorTexte(battleModus: boolean): MutatorTexte {
   if (battleModus) {
     const form = `+${de1(MUTATOR_FORM_JE_TREFFER)} Form je Treffer`;
     return {
-      hinweis: `◆ Spieler mit passendem Trait treten in dieser Disziplin mit besserer Form an (${form}, keine Punkte)`,
+      hinweis: `◆ Spieler mit passendem Wesenszug treten in dieser Disziplin mit besserer Form an (${form}, keine Punkte)`,
       spalteTitel: `Mutator-Treffer: ${form} für den Spieler, keine Punkte und keine PP`,
       gesamtTitel: "Gesamt = Spieltags-Punkte (der Mutator wirkt über die Form, nicht über Punkte)",
       keinBonusTitel: "Kein Mutator-Treffer in den aufgedeckten Disziplinen.",
@@ -39,7 +40,7 @@ export function mutatorTexte(battleModus: boolean): MutatorTexte {
     };
   }
   return {
-    hinweis: `◆ Spieler mit passendem Trait bekommen Bonus-Score (+${MUTATOR_MANAGER_SCORE_JE_TREFFER} je Treffer, höchstens +${MUTATOR_MANAGER_SCORE_JE_TREFFER * 2}) und Bonus-PP (+${de1(MUTATOR_MANAGER_PP_JE_SPIELER)}) gutgeschrieben`,
+    hinweis: `◆ Spieler mit passendem Wesenszug bekommen Bonus-Score (+${MUTATOR_MANAGER_SCORE_JE_TREFFER} je Treffer, höchstens +${MUTATOR_MANAGER_SCORE_JE_TREFFER * 2}) und Bonus-PP (+${de1(MUTATOR_MANAGER_PP_JE_SPIELER)}) gutgeschrieben`,
     spalteTitel: `Mutator-Bonus-PP (${de1(MUTATOR_MANAGER_PP_JE_SPIELER)}er) — dem Spieler gutgeschrieben, separat vom Team-PP`,
     gesamtTitel: "Gesamt = Spieltags-Punkte + Mutator-Bonus",
     keinBonusTitel: "Kein Mutator-Bonus in den aufgedeckten Disziplinen.",
