@@ -65,7 +65,8 @@
       case "anlauf": return {text:w+" läuft an",grund:w+" anläuft"};
       case "taumeln": return {text:z+" taumelt unter dem Schlag von "+w,grund:z+" unter dem Schlag von "+w+" taumelt"};
       case "rempler": return {text:w+" rempelt "+z+" an",grund:w+" "+z+" anrempelt"};
-      case "rueckzug": return {text:w+" zieht sich zu "+z+" zurück",grund:w+" sich zu "+z+" zurückzieht"};
+      case "rueckzug": return e.weg?{text:w+" zieht sich vor "+z+" zurück und holt Luft",grund:w+" sich vor "+z+" zurückzieht"}:{text:w+" zieht sich zu "+z+" zurück",grund:w+" sich zu "+z+" zurückzieht"};
+      case "puste": return e.art==="leer"?{text:w+" ist außer Atem",grund:w+" außer Atem ist"}:{text:w+" ist wieder bei Atem",grund:w+" wieder bei Atem ist"};
       case "ausweichen": return {text:w+" weicht "+z+" aus",grund:w+" "+z+" ausweicht"};
       case "wand": return {text:w+" haut auf die Pappwand",grund:w+" auf die Pappwand haut"};
       case "wand-bricht": return {text:w+" bricht die Pappwand: ein Durchgang entsteht",grund:w+" die Pappwand bricht und ein Durchgang entsteht"};

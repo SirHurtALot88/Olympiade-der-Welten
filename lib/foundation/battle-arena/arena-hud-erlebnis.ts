@@ -253,6 +253,8 @@ export type HudMotorStand = {
     gunst: [number, number];
     /** Gewonnene Runden (Gleichstand einer Runde = ½), wie der Seitenstand im Modus Solo-Duelle. */
     rundenSiege: [number, number];
+    /** Jury-Schlusswertung (S4, 20.12.): nur mit Doppelbuehne UND juryRegel "neu"; Mittel der drei zaehlenden Noten je Seite, Zuschlag auf die Gunst (Heim plus, Gast minus) erst nach der Ergebnistafel. */
+    jury?: { aktiv: boolean; gezeigt: [boolean, boolean]; mittel: [number, number]; ergebnis: boolean; zuschlag: number; gekippt: boolean };
   } | null;
   /** Football-Goal-Line-Stand (30.11.): Serie, Versuch, Yards bis zur Linie, Laeufer, Touchdowns je Seite (nur im Format). */
   goalline?: { serie: number; serien: number; versuch: number; versuche: number; seite: number; yards: number; laeufer: string; td: [number, number] } | null;

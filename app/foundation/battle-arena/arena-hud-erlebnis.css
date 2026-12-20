@@ -913,3 +913,25 @@ html[data-oly-arena-voll="1"][data-oly-arena-voll="1"],
 .oly-arena-buehne[data-voll="1"]:has(.oly-hud-erlebnis .zfeinb.auf) .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-zf] #p2 .arenaraum>.bbugcallout,
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-zf] #p2 .arenaraum>.bbugcallout{top:calc(var(--zf-ueberhang,0px) + .8*var(--r))!important}
 .oly-hud-erlebnis-bedien .ohe-knopf kbd:empty{display:none!important}
+
+/* ===== ZEITFAHREN, HUD-RUNDE 3 (19.12., Sichtung Runde 3, Z2 und Z3): schlanker, nie quer ueber dem laufenden Rennen (nur Anzeige) =====
+   Gesamttabelle der Regie: schmale Leiste am rechten Rand unter der Spielerspalte (Platz, Fahrer, Zeit, Abstand zum Ersten) statt eines breiten Fensters mitten ueber
+   Szene und Kamera. Die grosse Fassung mit allen Spalten steht weiter im Tab-Blatt, beim Etappenhalt und im Endstand. */
+.oly-hud-erlebnis .zftab.auto{left:auto;right:calc(.8*var(--r));transform:none;width:calc(24*var(--r));top:calc(16.5*var(--r));max-height:calc(100% - 16.5*var(--r) - 13.5*var(--r));pointer-events:none}
+.oly-hud-erlebnis .zftab.auto .zt-liste>.zt-z:nth-child(n+8):not(.fokus){display:none}
+.oly-hud-erlebnis .zftab.auto .zftab-i{--zfs:calc(2.3*var(--r)) minmax(0,1fr) calc(4.6*var(--r)) calc(3.8*var(--r)) !important;padding:calc(.45*var(--r)) calc(.7*var(--r)) calc(.5*var(--r))}
+.oly-hud-erlebnis .zftab.auto :is(.zt-kopf,.zt-z)>:is(:nth-child(n+3):nth-child(-n+6),:nth-child(n+9)){display:none}
+.oly-hud-erlebnis .zftab.auto .zt-teams{display:none}
+.oly-hud-erlebnis .zftab.auto .zt-kopf span{white-space:nowrap}
+.oly-hud-erlebnis .zftab.auto .zt-k h3{font-size:calc(1.35*var(--r))}
+.oly-hud-erlebnis .zftab.auto .zt-k h3 em{display:none}
+.oly-hud-erlebnis .zftab.auto .zt-z .fa b{font-size:calc(1*var(--r))}
+.oly-hud-erlebnis .zftab.auto .zt-z .fa .por{width:calc(1.3*var(--r));height:calc(1.3*var(--r))}
+.oly-hud-erlebnis .zftab.auto .zt-z{height:calc(1.65*var(--r));font-size:calc(.85*var(--r))}
+/* Gruppenleiste (Feld-Etappe): eine Zeile je Gruppe statt drei, die Namen der Gruppe stehen im Hover (title) und nur bei "loest ab" im Bild. */
+.oly-hud-erlebnis .zfgl{height:calc(2.1*var(--r));padding-top:calc(.3*var(--r))}
+.oly-hud-erlebnis .zfgl .gr{flex-direction:row;align-items:center;gap:calc(.45*var(--r));padding-bottom:calc(.12*var(--r))}
+.oly-hud-erlebnis .zfgl .gr b{display:none}
+.oly-hud-erlebnis .zfgl .gr:has(.dots i.aus) b{display:block}
+.oly-hud-erlebnis:has(.sb.zf):has(.zfgl) .einb{top:calc(22.2*var(--r))}
+.oly-hud-erlebnis:has(.zfgl) .zfeinb{top:calc(17.9*var(--r))}
