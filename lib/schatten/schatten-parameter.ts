@@ -13,7 +13,7 @@ export const GEHALT_GELDKRAFT_MAX = 2;
 export const LIGA2_EINNAHMEN_FAKTOR = 0.85;
 
 /** Geldkraft je Kontinent (gleich `data/source/schatten-teams.json`; hier fest, damit der Kern ohne Datei rechnet). */
-export const GELDKRAFT: Record<KontinentId, number> = { AUR: 1.9, SOL: 1.6, BRU: 0.8, VES: 0.65 };
+export const GELDKRAFT: Record<KontinentId, number> = { AUR: 1.9, SOL: 1.6, BRU: 0.8, VES: 0.65 }; // @stellschraube welt.geldkraft
 
 /**
  * KAPPE auf die Top-6-Summe (Marktwert der besten sechs) je Klub, als Anteil am BESTEN eigenen Team (Konzept 11a, Leitplanke 4:
