@@ -992,7 +992,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     <BcHero
       wappen={kopfTeam?.logoUrl ?? null}
       wappenAlt={kopfTeam?.teamName}
-      dachzeile={<>Saisonstand · {selectedSeasonLabel}{isArchived ? " · Archiv" : ""}{gesamtSpieltage > 0 ? ` · ${isSeasonEnded || (gesamtSpieltage > 0 && gespielteAnzahl >= gesamtSpieltage) ? "Endstand" : gespielteAnzahl === 0 ? `vor Spieltag 1 von ${gesamtSpieltage}` : `nach Spieltag ${gespielteAnzahl} von ${gesamtSpieltage}${spieltage?.pause && gespielteAnzahl === spieltage.pause.nachSpieltag ? " · Pause · Regeneration" : ""}`}` : ""}</>}
+      dachzeile={<>{saisonAnzeige(selectedSeasonLabel)}{isArchived ? " · Archiv" : ""}{gesamtSpieltage > 0 ? ` · ${isSeasonEnded || (gesamtSpieltage > 0 && gespielteAnzahl >= gesamtSpieltage) ? "Endstand" : gespielteAnzahl === 0 ? `vor Spieltag 1 von ${gesamtSpieltage}` : `nach Spieltag ${gespielteAnzahl} von ${gesamtSpieltage}${spieltage?.pause && gespielteAnzahl === spieltage.pause.nachSpieltag ? " · Pause · Regeneration" : ""}`}` : ""}</>}
       titel={kopfTeam?.teamName ?? "Saisonstand"}
       untertitel={<>{kopfLage ? <b>{kopfLage}</b> : null}{titelKampf ? <> · {titelKampf}</> : null}</>}
       mitte={
