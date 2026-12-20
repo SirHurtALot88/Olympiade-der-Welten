@@ -210,7 +210,7 @@ export default function LeadersModern(props: LeadersModernProps) {
           {kontinente.length > 0 ? <WeltUmschalter kontinente={kontinente} wahl={weltWahl} setze={setzeWeltWahl} /> : null}
           <BcReiter aktiv={sicht === "spieler"} onClick={() => setSicht("spieler")} eyebrow="PP-Bestenliste" titel="Spieler" symbol={<BcIcon name="team" />} wert={topSp ? z1(topSp.pp) : "–"} wertNote={topSp?.spieler.name ?? ""} />
           <BcReiter aktiv={sicht === "teams"} onClick={() => setSicht("teams")} eyebrow="Punkte · PP" titel="Teams" symbol={<BcIcon name="team" />} wert={fuehrer ? fuehrer.punkte : "–"} wertNote={fuehrer ? `${fuehrer.team.kuerzel} führt${kachelLiga ? ` Liga ${kachelLiga}` : ""}` : ""} />
-          <BcReiter aktiv={sicht === "medaillen"} onClick={() => { setSicht("medaillen"); setZeit(0); }} eyebrow="Stand heute" titel="Medaillen" symbol={<BcIcon name="krone" />} wert={eigMed ? eigMed.gold + eigMed.silber + eigMed.bronze : "–"} wertNote={eigMed && eigenesTeam ? `${eigMed.gold} Gold für ${eigenesTeam.kuerzel}` : ""} />
+          <BcReiter aktiv={sicht === "medaillen"} onClick={() => { setSicht("medaillen"); setZeit(0); }} eyebrow="Stand heute" titel="Medaillen" symbol={<BcIcon name="krone" />} wert={eigMed ? eigMed.gold + eigMed.silber + eigMed.bronze : "–"} wertNote={eigMed && eigenesTeam ? <>{eigMed.gold} Gold für <span title={eigenesTeam.name}>{eigenesTeam.kuerzel}</span></> : ""} />
           {eigeneLiga ? (
             <div className="ld-liga-wahl" data-testid="leaders-liga-wahl">
               <BcSeg

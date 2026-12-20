@@ -228,3 +228,19 @@ export const WERTUNG_PP_ZIEL_P50 = 1.1;
 export const WERTUNG_PP_ZIEL_P90 = 4.2;
 /** Wiederholungen der Stichprobe unserer Liga je Einsatzplatz (Anker der PP-Kurve). */
 export const WERTUNG_REFERENZ_ZIEHUNGEN = 16;
+
+/* ------------------------------------------------------------------ AUSLAND_BUCHUNG (Stempel `auslandBuchung`, 20.12.) */
+/**
+ * Gleiche Buchung fuer alle 200 Klubs (Chris 20.12.). "alt" = ein ersetzter Auslandsspieler geht in den freien Pool (Abfindung) und die Einnahmen sind eine freie
+ * Formel (`einnahmenVon`). "neu" = der Ersetzte geht zuerst an einen Klub, der ihn bezahlen kann (Ablöse), und die Einnahmen folgen wie bei uns einem Sponsor-Topf.
+ * Der Kern liest nie den Spielstand, der Aufrufer reicht den Wert herein.
+ */
+export type AuslandBuchungModus = "alt" | "neu";
+/** Topf je Auslandsliga = dieser Satz x Summe der Ligagehaelter (wie unser Sponsor-Topf, Konzept 15.7). */
+export const AUSLAND_TOPF_SATZ = 1;
+/** Der Topf einer Liga aendert sich je Saison hoechstens um diesen Anteil (Bremse gegen Aufschaukeln von Gehalt und Topf). */
+export const AUSLAND_TOPF_BREMSE = 0.06;
+/** Fester Ueberschuss je Klub neben dem Topf (Fans, Marketing, Bande): Anteil an Grundwert x Geldkraft x Liga-2-Faktor x Ruf-Gewicht. Eichung am Abbild (20.12.): bei 0,26 lag die Marge der reichen Ligen bei 10 % und sie hortete (Kasse +15 % je Jahr); bei 0,18 liegt sie bei 5 bis 12 % (reich unten, schwach oben). */
+export const AUSLAND_TOPF_UEBERSCHUSS = 0.18;
+/** Elastizitaet des festen Ueberschusses gegenueber dem Weltfaktor (der Topf selbst folgt voll, wie der Sponsor bei uns; Tickets 0,6 und Marketing 0,8 im Spiel). */
+export const AUSLAND_UEBERSCHUSS_ELASTIZITAET = 0.7;

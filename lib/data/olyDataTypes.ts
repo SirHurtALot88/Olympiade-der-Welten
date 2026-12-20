@@ -4965,6 +4965,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERTRAGSLOSE_ANGEBOT (20.12., lib/resolve/vertragslose-angebot.ts): Wechselliste der laufenden Saison. */
   vertragsloseAngebot?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** AUSLAND_BUCHUNG (20.12., lib/resolve/ausland-buchung.ts): Wechselliste der laufenden Saison. */
+  auslandBuchung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ZEITFAHREN_KONTAKT_NAEHE (20.12., lib/resolve/zeitfahren-kontakt-naehe.ts): Wechselliste der laufenden Saison. */
   zeitfahrenKontaktNaehe?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLAND_NIVEAU (20.12., lib/resolve/ausland-niveau.ts): Wechselliste der laufenden Saison. */

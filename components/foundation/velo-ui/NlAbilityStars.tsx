@@ -205,7 +205,7 @@ export function NlAbilityStars(props: NlAbilityStarsProps) {
       role="img"
       aria-label={ariaParts.join(", ")}
     >
-      <span className="nl-ability-metric">
+      <span className="nl-ability-metric" title="CA = Fähigkeit: wie stark der Spieler heute ist (Sterne)">
         <small className="nl-ability-metric-label">CA</small>
         {caStars != null ? (
           <StarRow min={caStars} max={caStars} uncertain={false} />
@@ -213,7 +213,7 @@ export function NlAbilityStars(props: NlAbilityStarsProps) {
           <span className="nl-ability-empty">—</span>
         )}
       </span>
-      <span className="nl-ability-metric">
+      <span className="nl-ability-metric" title="PO = Potenzial: wie stark der Spieler höchstens werden kann (Sterne)">
         <small className="nl-ability-metric-label">PO</small>
         {poRange != null ? (
           <StarRow min={poRange.min} max={poRange.max} uncertain={poUncertain} />
