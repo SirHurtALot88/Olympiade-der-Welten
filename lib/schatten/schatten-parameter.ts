@@ -68,3 +68,12 @@ export const VERLAENGERN_KERN = 0.75;
 export const KERN_GROESSE = 8;
 
 export const VERLAUF_SAISONS = 5;
+
+/**
+ * HANDSCHRIFT (20.12.): Staerke der Vorliebe beim Einkauf. Erstverteilung: Gewicht eines Klubs x exp(Staerke x Passung) (Passung -2 bis +1,4 gibt
+ * Faktor 0,14 bis 4). Auffuellen auf den Zielkader: Passung 1 gleicht diese Marktwert-Punkte Abstand zum 20er-Schnaeppchen aus.
+ * Staerke-Wahl (unter Mindestkader, Aufruesten): Marktwert x exp(Staerke x Passung). Alles weich: Preis, Kappe und Kasse entscheiden zuerst.
+ */
+export const PASSUNG_ERSTVERTEILUNG = 1;
+export const PASSUNG_AUFFUELLEN_MW = 6;
+export const PASSUNG_STARK_STAERKE = 0.35;
