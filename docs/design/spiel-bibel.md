@@ -1,6 +1,6 @@
 # Spiel-Bibel: Olympiade der Welten
 
-Stand 12.12. (Alter und Wirtschaft: 20.12. nachgezogen), **von Chris am 12.12. durchgesehen** (Kern bestätigt; Kommentatoren-Stimmen seit 12.12. fest). Verdichtet aus `docs/design/spiel-bibel-interview.md`, das Chris' Antworten wörtlich enthält; im Zweifel gilt das Interview. Pflichtlektüre für jeden Konzept-, Design- und Disziplin-Auftrag. Bugfixes und kleine Teilaufträge brauchen sie nicht.
+Stand 12.12. (Alter, Wirtschaft und Grundsatz „keine Hardcaps“: 20.12. nachgezogen), **von Chris am 12.12. durchgesehen** (Kern bestätigt; Kommentatoren-Stimmen seit 12.12. fest). Verdichtet aus `docs/design/spiel-bibel-interview.md`, das Chris' Antworten wörtlich enthält; im Zweifel gilt das Interview. Pflichtlektüre für jeden Konzept-, Design- und Disziplin-Auftrag. Bugfixes und kleine Teilaufträge brauchen sie nicht.
 
 ## Kern
 
@@ -9,6 +9,17 @@ Stand 12.12. (Alter und Wirtschaft: 20.12. nachgezogen), **von Chris am 12.12. d
 3. **Dreckiger Sport mit schwarzem Humor:** Rempler, Fouls, Verletzungen, Revanche, Schiedsrichter, Bestechung und Doping. Brutal und blutig, aber ohne Permatod.
 4. **Teams und Spieler haben Identität und Geschichte:** Rivalitäten, Stars, Legenden, Zero to Hero. Die KI spielt nach denselben Regeln und mit derselben Information wie der Mensch.
 5. **Entscheiden statt Mikromanagement:** wenige, wirksame Entscheidungen, kein No-Brainer-Knopf. Eine Saison dauert etwa drei Stunden, das Saisonende mit Transfers ist der Höhepunkt.
+
+## Grundsatz: keine harten Deckel (Chris, 20.12.)
+
+- **Keine Hardcaps.** Chris mag keine Kappen nach dem Muster „so ist das halt, das ist das Maximum“. Alles ist dynamisch und über **Bremsen und Boosts** zu einem runden System ausbalanciert. Das gilt für Training, Entwicklung, Wirtschaft, Draft und Transfers.
+- **Ausreißer sind gewollt.** Wie im Football Manager gibt es wenige Wunderkinder, die explodieren, und andere, die als Wunderkind starten und nur ordentlich werden. Nicht jeder Spieler erreicht in seiner Karriere sein Potenzial.
+- **Jedes neue Spiel entwickelt sich anders.** Die Teams picken nicht jedes Mal dieselben Leute, auch der Draft hat Variation; die Welt wandelt sich von Spiel zu Spiel. Variation darf in Tests und Messungen nicht weggeglättet werden.
+- **Messen heißt Gleichgewicht prüfen, nicht deckeln.** Zielkorridore (z. B. Liga-Schnitt der Entwicklung) werden über weiche Bremsen erreicht; ein fester Deckel ist höchstens eine Übergangslösung.
+
+## App-Vision
+
+- Später kommt zusätzlich zum Browser eine **Desktop-App mit Electron**. Der Browser bleibt, beide nutzen denselben Server. Das kommt erst nach der Wirtschaft.
 
 ## Gattung, Vorbilder, Ton
 
