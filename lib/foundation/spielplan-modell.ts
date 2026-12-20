@@ -95,6 +95,11 @@ export type SpSlot = {
   /** 1. oder 2. Durchgang der Saison. */
   durchgang: 1 | 2 | null;
   pod: boolean;
+  /**
+   * Teams je Gruppe bei Pod-Disziplinen: 4 bei der Vierergruppe, 16 oder 20 bei der grossen Staffel (ganze Liga in einem Pod); `null` ohne Pod.
+   * Nur Anzeige (20.12.): aus den Pods des Tages gelesen, nie gerechnet.
+   */
+  podGroesse: number | null;
   modus: WertungsModus | null;
   /** "Team-Score" / "Solo-Duelle", `null` bei Vierergruppen. */
   modusMarke: string | null;
@@ -352,6 +357,7 @@ export function baueSpielplanModell(input: {
         siegPunkte: siegPunkteFuer(gameState, matchdayId, roh?.playerCount ?? null),
         durchgang: (roh?.occurrenceInSeason as 1 | 2 | undefined) ?? null,
         pod,
+        podGroesse: pod ? 4 : null,
         modus,
         modusMarke: modus ? WERTUNGS_MODUS_MARKE[modus] : null,
         modusTipp: anzeige ? `${anzeige.marke}: ${anzeige.erklaerung} ${anzeige.remis}` : null,
@@ -397,6 +403,13 @@ export function baueSpielplanModell(input: {
       gewertet: pod.gespielt,
       mitglieder: pod.mitglieder.map((m) => ({ teamId: m.teamId, platz: m.platz, punkte: m.teamPoints, wert: m.wert })),
     }));
+
+    // Gruppengroesse aus den Pods des Tages (je Liga eigene Pods; die groesste zaehlt): 4, bei der grossen Staffel die ganze Liga.
+    for (const s of slots) {
+      if (!s.pod) continue;
+      const groesste = Math.max(0, ...pods.filter((pd) => pd.slot === s.slot).map((pd) => pd.mitglieder.length));
+      s.podGroesse = groesste > 0 ? groesste : 4;
+    }
 
     tage.push({ nr: spieltag, matchdayId, gewertet, aktuell: spieltag === aktuellerTag, slots, paarungen, pods });
   }

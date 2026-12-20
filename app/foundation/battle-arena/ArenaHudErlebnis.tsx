@@ -1896,8 +1896,8 @@ export default function ArenaHudErlebnis({
                   <span>{istDuellBild ? "Gegner gegenüber" : "nach Impact"}</span>
                 )}
               </div>
-              {kartenReihe(t).map(karte)}
               {kampfAn && t === 0 ? <KampfRollenLegende /> : null}
+              {kartenReihe(t).map(karte)}
             </div>
           ))
         : null}

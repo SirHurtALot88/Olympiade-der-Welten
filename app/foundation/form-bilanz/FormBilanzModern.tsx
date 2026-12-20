@@ -308,7 +308,7 @@ export default function FormBilanzModern({ gameState, teamId }: FormBilanzModern
       <header className="fbz-kopf" data-testid="form-bilanz-kopf">
         <span className="fbz-dach">
           Taktik › Form-Bilanz · {team?.name ?? eigenesTeamId} · {bilanz.seasonId.replace("season-", "Saison ")} · nach Spieltag {bilanz.spieltagAbgeschlossen}{bilanz.spieltagLaeuft != null ? ` · Tag ${bilanz.spieltagLaeuft} läuft` : ""}
-          {bilanz.tabellenRang != null ? ` · Rang ${bilanz.tabellenRang} von ${bilanz.teamAnzahl}` : ""} · Kader {bilanz.kader}
+          {bilanz.tabellenRang != null ? ` · Tabellenplatz ${bilanz.tabellenRang} von ${bilanz.teamAnzahl}` : ""} · Kader {bilanz.kader}
         </span>
         <div className="fbz-kpis">
           <div>

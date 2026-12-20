@@ -1,3 +1,5 @@
+// Altregel-Test: Notreserve (Stempel notReserve) ist hier bewusst aus; die neue Regel prüft tests/not-reserve-wirkung.test.ts.
+process.env.OLY_NOT_RESERVE = "alt";
 /**
  * BUDGET-HEBEL (13.12.): die Rechenfunktion des Budget-Gespraechs mit vier Hebeln. Stufen und Grenzen, Gegenangebot, harte Vorgaben
  * (keine Geldstrafe, kein Gehaltsdeckel, Pflichtkader nie gesperrt), Zweckbindung, KI-Wahl ueber dieselbe Funktion und der Rueckweg `alt`.

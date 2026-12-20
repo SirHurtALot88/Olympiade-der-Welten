@@ -1,3 +1,5 @@
+// Altregel-Test: Notreserve (Stempel notReserve) ist hier bewusst aus; die neue Regel prüft tests/not-reserve-wirkung.test.ts.
+process.env.OLY_NOT_RESERVE = "alt";
 /**
  * Budget-Gespraech (23.11.): zwei Toepfe und Vorstands-Quote ab Saison 1, Startvertrauen aus der Identitaet, gefuehrter Antrag,
  * Stempel, Tor vor dem Draft, Delegation. Fixture: Saison 1, zwei Menschen (H-1 selbst, H-2 delegiert) und ein KI-Team (K-1).

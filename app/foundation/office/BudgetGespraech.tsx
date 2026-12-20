@@ -28,7 +28,7 @@ import {
 } from "@/lib/finance/vorstand-budget-gespraech";
 import { AMBITION_NAME, INVESTITION_NAME } from "@/lib/finance/budget-hebel-tabellen";
 import { CHARAKTER_TEXT, gespraechCharakter } from "@/lib/finance/vorstand-gespraech";
-import { VORSTAND_STUFEN } from "@/lib/finance/vorstand-budgetfreigabe";
+import { vorstandStufenFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import { UMSCHICHT_GRENZE_ANTEIL } from "@/lib/finance/vorstand-budgetfreigabe";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 import { C, prozent, vz, zahl } from "./office-format";
@@ -189,9 +189,10 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
       </>
     );
   const skala = Math.max(30, u.preis, u.gewicht) * 1.08;
+  const stufenTab = vorstandStufenFuer(gameState);
   const stufeSchwelle = (() => {
-    const i = VORSTAND_STUFEN.findIndex((x) => Math.abs(x.anteil - u.quoteBasis) < 1e-9);
-    return i <= 0 ? null : VORSTAND_STUFEN[i - 1]!.abVertrauen;
+    const i = stufenTab.findIndex((x) => Math.abs(x.anteil - u.quoteBasis) < 1e-9);
+    return i <= 0 ? null : stufenTab[i - 1]!.abVertrauen;
   })();
 
   const links = (
@@ -291,9 +292,9 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
             <h3>Vertrauen → Freigabe</h3>
             <div className="unter">{saisonNr <= 1 ? "In Saison 1 gibt es kein Vorjahr. Das Startvertrauen ist das Vertrauen aus der Team-Identität." : "Das Vertrauen aus der abgelaufenen Saison bestimmt die Stufe."}</div>
             <div className="leiter">
-              {VORSTAND_STUFEN.map((st, i) => (
+              {stufenTab.map((st, i) => (
                 <div key={st.stufe} className={Math.abs(st.anteil - q) < 1e-9 ? "an" : ""}>
-                  <span>{i === VORSTAND_STUFEN.length - 1 ? "darunter" : `ab ${f1(st.abVertrauen)}`}</span>
+                  <span>{i === stufenTab.length - 1 ? "darunter" : `ab ${f1(st.abVertrauen)}`}</span>
                   <span>{STUFEN_NAME[st.stufe]}{Math.abs(st.anteil - q) < 1e-9 ? ` · ${team?.name} steht bei ${f1(u.vertrauen ?? 5)}` : ""}</span>
                   <b className="t">{prozent(st.anteil)}</b>
                 </div>

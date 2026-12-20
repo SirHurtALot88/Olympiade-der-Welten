@@ -31,6 +31,7 @@ import {
   buildMatchdayLeistungDetails,
 } from "@/lib/morale/form-moral-modifikator";
 import { spieltagStand } from "@/lib/season/spieltag-stand";
+import { ligaVonAusSpielstand } from "@/lib/season/liga-raenge";
 import { formRegelFuer, type FormRegelVersion } from "@/lib/resolve/form-regel";
 
 export type FormUrsache = "leistung" | "verletzung" | "training" | "erschoepfung" | "mitte";
@@ -342,7 +343,12 @@ export function baueFormBilanz(gameState: GameState, teamId: string): FormBilanz
       eigen: id === eigeneGruppe,
     }));
 
-  const rangListe = Object.entries(gameState.seasonState.standings ?? {}) as Array<[string, { points?: number }]>;
+  // Tabellenrang nur in der eigenen Liga (Runde 6, 20.12.): bei 2 × 20 Teams stand „Rang 30 von 40“, die Tabelle zeigt Platz 16 von 20.
+  const ligaVon = ligaVonAusSpielstand(gameState);
+  const eigeneLiga = ligaVon?.(teamId) ?? null;
+  const rangListe = (Object.entries(gameState.seasonState.standings ?? {}) as Array<[string, { points?: number }]>).filter(
+    ([id]) => !ligaVon || eigeneLiga == null || ligaVon(id) === eigeneLiga,
+  );
   const meinePunkte = (gameState.seasonState.standings?.[teamId] as { points?: number } | undefined)?.points;
   const tabellenRang = meinePunkte == null ? null : 1 + rangListe.filter(([, s]) => (s.points ?? 0) > meinePunkte).length;
 

@@ -17,8 +17,6 @@ import { apronKonjunkturKurzhinweis } from "@/lib/finance/apron-konjunktur-hinwe
 import { apronKostetBringtText } from "@/lib/finance/apron-kostet-bringt";
 import {
   APRON_CAP_SHARE_OF_RANK_PAYOUT,
-  APRON_LINE_1_MEDIAN_FACTOR,
-  APRON_LINE_2_MEDIAN_FACTOR,
   APRON_RATE_ZONE_1,
   APRON_RATE_ZONE_2,
 } from "@/lib/season/apron-service";
@@ -770,7 +768,7 @@ function BudgetsAnsicht({
         </div>
       </div>
 
-      {verkaufserloeseFreiAnteil(s.anteil) >= 1 ? null : s.anteil >= 1 || alle || !s.gedeckelt ? (
+      {verkaufserloeseFreiAnteil(s.anteil, gameState) >= 1 ? null : s.anteil >= 1 || alle || !s.gedeckelt ? (
         <div className="fin-sd is-aus">
           <div className="fin-kopf">
             Lockerung nach Verkäufen<small>nur unter 100 %</small>
@@ -811,7 +809,7 @@ function BudgetsAnsicht({
         </div>
       )}
 
-      <div className="fin-sd is-farbe" style={{ "--pc": "var(--bc-gold)", ...(verkaufserloeseFreiAnteil(s.anteil) >= 1 ? { gridColumn: "span 2" } : {}) } as CSSProperties}>
+      <div className="fin-sd is-farbe" style={{ "--pc": "var(--bc-gold)", ...(verkaufserloeseFreiAnteil(s.anteil, gameState) >= 1 ? { gridColumn: "span 2" } : {}) } as CSSProperties}>
         <div className="fin-kopf">
           Sonderwege<small>jetzt im Gespräch mit dem Vorstand</small>
         </div>
@@ -891,7 +889,7 @@ function BudgetsAnsicht({
         <div>
           <span>
             <b>Spieler verkaufen</b>
-            <small>{verkaufserloeseFreiAnteil(s.anteil) >= 1 ? "Erlös zu 100 % frei (gemeinsames Fenster), Gehalt voll zurück" : `Erlös × ${q0} % ins Transferbudget, Gehalt voll zurück`}</small>
+            <small>{verkaufserloeseFreiAnteil(s.anteil, gameState) >= 1 ? "Erlös zu 100 % frei (gemeinsames Fenster), Gehalt voll zurück" : `Erlös × ${Math.round(verkaufserloeseFreiAnteil(s.anteil, gameState) * 100)} % ins Transferbudget, Gehalt voll zurück`}</small>
           </span>
           <span className="fin-marke is-gold">ZURÜCK</span>
         </div>
@@ -964,7 +962,7 @@ function SponsorAnsicht({ m, gameState }: { m: FinanzSeiteModell; gameState: Gam
             ))
           )}
           <div className="fin-txt">
-            Der Sponsor ist die Hauptquelle des Gehaltsbudgets: erwartet werden <b>{C(erwartet)}</b>{terms ? " (0,92 × Anker)" : ""}. Je besser der Endrang, desto
+            Der Sponsor ist die Hauptquelle des Gehaltsbudgets: als Garantie erwartet werden <b>{C(erwartet)}</b>{terms ? " (0,92 × Anker)" : ""}; der Farb-Partner-Plan kommt in der GuV obendrauf (Seite Sponsoren). Je besser der Endrang, desto
             mehr Rangbonus kommt am Saisonende.
           </div>
         </div>
@@ -1140,11 +1138,11 @@ function ApronAnsicht({ m, eigene, onOpenTeam }: { m: FinanzSeiteModell; eigene:
           <strong className="bc-t">{C(a.medianSalary)}</strong>
         </div>
         <div data-bc-tip={`1. Apron-Linie. Wer mit der Gehaltsbasis darüber liegt, zahlt ${Math.round(APRON_RATE_ZONE_1 * 100)} % des Überschusses (bis zur 2. Linie). Wer darunter liegt, bekommt einen gleichen Teil des Topfes.`}>
-          <small>1. Apron · Median × {zahl(APRON_LINE_1_MEDIAN_FACTOR, 2)}</small>
+          <small>1. Apron · Median × {zahl(a.medianSalary > 0 ? a.line1 / a.medianSalary : 0, 2)}</small>
           <strong className="bc-t">{C(a.line1)}</strong>
         </div>
         <div data-bc-tip={`2. Apron-Linie. Der Teil der Gehaltsbasis über dieser Linie kostet ${Math.round(APRON_RATE_ZONE_2 * 100)} % statt ${Math.round(APRON_RATE_ZONE_1 * 100)} %.`}>
-          <small>2. Apron · Median × {zahl(APRON_LINE_2_MEDIAN_FACTOR, 2)}</small>
+          <small>2. Apron · Median × {zahl(a.medianSalary > 0 ? a.line2 / a.medianSalary : 0, 2)}</small>
           <strong className="bc-t">{C(a.line2)}</strong>
         </div>
         <div className="is-su" data-bc-tip="Die Gehaltsbasis ist die verhandelte Jahressumme deines Kaders, über die Laufzeit geglättet. Nur sie läuft gegen die Linien, nicht die Gehaltsspalte der Tabellen.">
@@ -1300,6 +1298,11 @@ function KontextLage({ m }: { m: FinanzSeiteModell }) {
             <div className="fin-rek" key={p.key}>
               <span>
                 <b>{p.label}</b>
+                {p.key === "sponsor" ? (
+                  <small data-testid="fin-saisonende-sponsor-erklaerung">
+                    Garantie {zahl(m.stand.herleitung.sponsorErwartung, 1)} C plus Farb-Partner-Plan {zahl(Math.max(0, p.betrag - m.stand.herleitung.sponsorErwartung), 1)} C
+                  </small>
+                ) : null}
               </span>
               <strong className="bc-t"><Delta wert={p.betrag} suffix="C" schwelle={0.05} /></strong>
             </div>
@@ -1416,7 +1419,7 @@ function KontextQuelle({ m, gew }: { m: FinanzSeiteModell; gew: number }) {
           <div className="fin-rek" key={z.key}>
             <span>
               <b>{z.label}</b>
-              <small>Erwartung aus der GuV</small>
+              <small>{z.key === "sponsor" ? "Garantie plus Farb-Partner (Plan), beim aktuellen Rang" : "Erwartung aus der GuV"}</small>
             </span>
             <strong className="bc-t"><Delta wert={z.betrag} suffix="C" schwelle={0.05} /></strong>
           </div>
@@ -1601,17 +1604,19 @@ export default function FinanzenModern({
             <BcReiter
               aktiv={ansicht === "sponsor"}
               onClick={() => setAnsicht("sponsor")}
-              eyebrow="Erwartung"
+              eyebrow="Garantie"
               titel="Sponsor"
               symbol={<BcIcon name="team" />}
               wert={zahl(s.herleitung.sponsorErwartung, 1)}
               wertNote="C je Saison"
+              titelAttr="Garantie des Vertrags (0,92 × Anker), ohne Farb-Partner. Die erwartete GuV zum Saisonende rechnet den Farb-Partner-Plan dazu und steht deshalb höher."
             />
             <BcReiter
               aktiv={ansicht === "kredite"}
               onClick={() => setAnsicht("kredite")}
               eyebrow={`${kreditKopf.anzahl} ${kreditKopf.anzahl === 1 ? "Kredit" : "Kredite"}`}
               titel="Kredite"
+              testId="fin-reiter-kredite"
               symbol={<BcIcon name="bank" />}
               wert={zahl(kreditKopf.schulden, 1)}
               wertNote="C Schulden"
@@ -1641,7 +1646,7 @@ export default function FinanzenModern({
         <section className="fin-pan" aria-label="Finanzen">
           <div className="fin-ktabs" role="tablist">
             {tabs.map(([id, label]) => (
-              <button key={id} type="button" role="tab" aria-selected={ansicht === id} className={ansicht === id ? "is-an" : ""} onClick={() => setAnsicht(id)}>
+              <button key={id} type="button" role="tab" aria-selected={ansicht === id} className={ansicht === id ? "is-an" : ""} onClick={() => setAnsicht(id)} data-testid={`fin-tab-${id}`}>
                 {label}
               </button>
             ))}
