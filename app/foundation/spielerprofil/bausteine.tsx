@@ -166,7 +166,7 @@ const KACHEL_POSEN: Pose[] = ["stand", "walk", "angriff", "treffer"];
 /** Freier Rand der Figur in der Kachel (Bruchteil von Breite/Höhe); oben Platz für die Kulissen-Schrift. */
 const KACHEL_RAND = { links: 0.06, rechts: 0.06, oben: 0.14, unten: 0.05 };
 
-function useKastenGroesse() {
+export function useKastenGroesse() {
   const ref = useRef<HTMLDivElement | null>(null);
   const [groesse, setGroesse] = useState({ b: 240, h: 320 });
   useEffect(() => {

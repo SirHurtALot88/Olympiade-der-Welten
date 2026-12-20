@@ -32,6 +32,7 @@ import { klemmeMoral, moralStufe } from "@/lib/morale/moral-anzeige";
 import { AUSLANDS_ANGEBOT_QUELLE, auslandsAngebotHoverDaten, auslandsAngebotTexte, auslandsAngeboteFuerTeam } from "@/lib/schatten/auslands-lesen";
 import { buildKiDraftClaudeDeckelMeldung } from "@/lib/foundation/inbox-ki-draft-claude";
 import { buildAufstiegPlayoffMeldung } from "@/lib/foundation/inbox-aufstieg-playoff";
+import { buildAngebotMeldungen } from "@/lib/foundation/inbox-angebote";
 import { scoutAuftraegeAktivFuer, scoutAuftragStand } from "@/lib/scouting/scout-auftraege";
 import { scoutGeruchtText } from "@/lib/scouting/scout-geruechte-text";
 
@@ -349,6 +350,7 @@ export function buildNeueMeldungenFuerTeam(input: NeueMeldungenInput): GameInbox
     ...buildKassensturzMeldungen(input),
     ...buildKiKreditAnfrageMeldungen(input),
     ...buildAuslandsAngebotMeldungen(input),
+    ...buildAngebotMeldungen(input),
     ...buildKiInteresseMeldungen(input),
     ...buildScoutFundeMeldung(input),
     ...buildScoutGeruechtMeldungen(input),

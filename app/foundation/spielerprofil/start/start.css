@@ -1,0 +1,126 @@
+/*
+ * SPIELERPROFIL, STARTSEITE (Scheibe P1, 20.12.). Vorlage: public/mockups/spielerprofil-start-19-12.html.
+ * Präfix `sps-`. Maße in `em` der Seitenwurzel `.spr` (Entwurfsmaß 120 x 67,5 em = 1920 x 1080), damit 1920x1080 und 2560x1440
+ * ohne Scrollen passen. Farben der Zahlen kommen aus den Kästchen (`WertKaestchen`), Bereichsfarben nur als Streifen und Icon.
+ */
+.spr-t-start { grid-template-columns: minmax(0, 1fr); grid-template-rows: 9.3em minmax(0, 1fr); }
+.sps-kopf {
+  display: grid;
+  grid-template-columns: 24.4em 17em minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 1.1em;
+  align-items: stretch;
+  padding: 0.65em 0.85em;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: linear-gradient(100deg, #131b2a 0%, var(--bc-flaeche-1) 55%);
+  border: 1px solid var(--bc-linie);
+  border-radius: var(--bc-r);
+}
+.sps-kopf.is-verletzt { border-color: rgba(255, 96, 88, 0.5); background: linear-gradient(100deg, rgba(255, 96, 88, 0.14), var(--bc-flaeche-1) 55%); }
+.sps-bildname { display: flex; gap: 0.8em; align-items: stretch; min-width: 0; }
+.sps-wer { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 0.32em; min-width: 0; overflow: hidden; }
+.spr .sps-kopf .sps-name { margin: 0; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 2.5em; line-height: 1; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spr .sps-kopf .sps-name.is-m { font-size: 2.05em; }
+.spr .sps-kopf .sps-name.is-l { font-size: 1.62em; }
+.sps-zeile { display: flex; align-items: center; gap: 0.55em; color: var(--bc-leise); font-size: 1em; white-space: nowrap; min-width: 0; }
+.sps-zeile .class-icon-chip { font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.92em; }
+.sps-rasse { display: inline-flex; align-items: center; gap: 0.3em; color: var(--bc-tinte); }
+.sps-kopf .spr-schild { font-size: 0.95em; }
+.sps-figur { position: relative; flex: none; width: 5.6em; border-radius: 0.45em; border: 1px solid var(--bc-linie); background: radial-gradient(90% 60% at 50% 88%, #2a3550 0%, #101622 70%); overflow: hidden; }
+.sps-figur .sps-figur__bild { position: absolute; display: block; image-rendering: pixelated; }
+.sps-kopf.is-verletzt .sps-figur__bild { filter: grayscale(0.75) brightness(0.8); }
+
+.sps-stk { display: flex; flex-direction: column; justify-content: center; gap: 0.1em; border-left: 1px solid var(--bc-linie); padding-left: 1em; min-width: 0; }
+.spr .sps-kopf h3, .spr .sps-entwicklung h3 { margin: 0; font-family: var(--bc-zahl); font-style: normal; font-size: 0.7em; letter-spacing: 0.18em; text-transform: uppercase; color: var(--bc-stumm); font-weight: 700; }
+.spr .sps-stk h3 { margin-bottom: 0.3em; }
+.sps-zl { display: flex; align-items: center; justify-content: space-between; gap: 0.6em; height: 1.62em; border-bottom: 1px solid var(--bc-linie); font-size: 1em; white-space: nowrap; min-width: 0; }
+.sps-zl:last-child { border-bottom: 0; }
+.sps-stk .sps-zl { height: 1.85em; gap: 0.45em; justify-content: flex-start; border-bottom: 0; }
+.sps-stk .sps-zl .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--bc-tinte); font-weight: 600; font-size: 1.06em; }
+.sps-stk .sps-zl .is-stumm { font-size: 0.84em; }
+.sps-leer { color: var(--bc-stumm); font-size: 0.92em; padding: 0.3em 0; }
+
+.sps-kz { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(7.7em, 1fr); gap: 0.45em; min-height: 0; min-width: 0; }
+.sps-kz > div, .sps-zu > div { border: 1px solid var(--bc-linie); border-radius: 0.45em; background: rgba(0, 0, 0, 0.22); padding: 0.45em 0.7em 0.4em; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+.sps-kz small, .sps-zu small { font-size: 0.66em; letter-spacing: 0.16em; text-transform: uppercase; color: var(--bc-stumm); font-weight: 700; white-space: nowrap; }
+.sps-kz .w { font-size: 1.9em; font-weight: 700; line-height: 1; color: var(--bc-tinte); white-space: nowrap; display: flex; align-items: center; gap: 0.4em; font-variant-numeric: tabular-nums; }
+.sps-kz .w em { font-style: normal; font-size: 0.55em; color: var(--bc-leise); font-weight: 600; }
+.sps-kz .w .wk { font-size: 0.78em; }
+.sps-kz .u { font-size: 0.86em; color: var(--bc-leise); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.15em; }
+.sps-kz .u b { color: var(--bc-tinte); }
+.sps-zu { display: grid; grid-template-columns: repeat(2, minmax(6.4em, auto)); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 0.4em; min-height: 0; }
+.sps-zu > div { padding: 0.3em 0.6em; flex-direction: row; align-items: center; gap: 0.5em; justify-content: flex-start; }
+.sps-zu .zw { display: flex; align-items: center; gap: 0.35em; margin-left: auto; font-weight: 700; font-size: 1.08em; }
+.sps-status { margin-left: auto; font-weight: 700; letter-spacing: 0.06em; font-size: 0.95em; white-space: nowrap; color: var(--bc-leise); }
+.sps-status.is-gut { color: var(--bc-gut); }
+.sps-status.is-rot { color: var(--bc-warn); }
+
+/* ---------- Unten: links Bild und Attribute, rechts das Raster ---------- */
+.sps-unten { min-height: 0; display: grid; grid-template-columns: 26em minmax(0, 1fr); gap: 0.72em; }
+.sps-links { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 0.72em; }
+.sps-raster { min-height: 0; min-width: 0; display: grid; grid-template-columns: 41em minmax(0, 1fr); grid-template-rows: 20.3em minmax(0, 1fr); gap: 0.72em; }
+.sps-raster > .sps-leistung-platz { grid-column: 1 / 3; min-height: 0; display: flex; }
+.sps-raster > .sps-leistung-platz > .spr-pan { flex: 1; }
+
+.sps-gross { position: relative; flex: 1; min-height: 0; border-radius: var(--bc-r); overflow: hidden; border: 1px solid var(--bc-linie-2); background: #000; }
+.sps-gross__bild { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; display: block; }
+.sps-gross__ersatz { display: grid; place-items: center; font-family: var(--bc-haus); font-size: 6em; color: var(--bc-creme); background: var(--bc-flaeche-3); }
+.sps-gross::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 0.14em rgba(244, 230, 196, 0.16), inset 0 -5em 4em -3em rgba(0, 0, 0, 0.55); border-radius: var(--bc-r); pointer-events: none; }
+.sps-gross.is-verletzt .sps-gross__bild { filter: grayscale(0.6) brightness(0.8); }
+.sps-nr { position: absolute; left: 0; top: 0; z-index: 1; background: var(--bc-gold); color: #17120a; font-weight: 700; font-size: 0.86em; letter-spacing: 0.06em; padding: 0.14em 0.6em 0.18em; border-bottom-right-radius: 0.35em; }
+.sps-gross__band { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; text-align: center; background: rgba(255, 96, 88, 0.85); color: #fff; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; padding: 0.2em 0; }
+
+/* ---------- Attribute ---------- */
+.sps-attribute { flex: none; }
+.sps-attribute .spr-pb { padding: 0.55em 0.85em 0.65em; overflow: hidden; }
+.sps-vier { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55em 1.1em; }
+.sps-gh { display: flex; align-items: center; justify-content: space-between; height: 1.75em; border-bottom: 1px solid var(--bc-linie-2); }
+.sps-ach { --a: var(--ax, var(--bc-leise)); display: inline-flex; align-items: center; gap: 0.35em; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.76em; color: var(--a); white-space: nowrap; }
+.sps-ach::before { content: ""; width: 0.24em; height: 0.95em; border-radius: 0.1em; background: var(--a); }
+.sps-az { display: flex; align-items: center; gap: 0.4em; height: 1.72em; border-bottom: 1px solid var(--bc-linie); font-size: 1.04em; color: var(--bc-tinte); white-space: nowrap; }
+.sps-az .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sps-az .bc-delta { font-size: 0.78em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sps-az .wk { min-width: 2.15em; }
+.sps-vier .bc-delta, .sps-zl .bc-delta, .sps-zweik .bc-delta { font-variant-numeric: tabular-nums; font-weight: 700; }
+
+/* ---------- Disziplinen (Säulen) ---------- */
+.sps-disziplinen .spr-pb { padding: 0.55em 0.85em 0.65em; overflow: hidden; }
+.sps-saeulen { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9em; }
+.sps-sg { display: flex; flex-direction: column; min-height: 0; }
+.sps-col { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.22em; align-items: end; border-bottom: 1px solid var(--bc-linie-2); position: relative; }
+.sps-sa { --f: var(--wk-f, var(--stufe-gelb)); height: 100%; position: relative; display: block; padding: 0; }
+.sps-sa i { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 0.16em 0.16em 0 0; background: var(--f); }
+/* Mitte der Skala bleibt blass (Stufe 4), die Halbstufen tragen einen Rahmen (Kästchen-Art C, FM-Art). */
+.sps-sa[data-stufe="4"] i { background: color-mix(in srgb, var(--f) 16%, #2b3344); }
+.sps-sa[data-stufe="3"] i, .sps-sa[data-stufe="5"] i { background: color-mix(in srgb, var(--f) 20%, #141a26); box-shadow: inset 0 0 0 0.09em var(--f); }
+.sps-sa u { position: absolute; left: -0.08em; right: -0.08em; height: 0.1em; background: var(--bc-creme); opacity: 0.75; }
+.sps-sa:hover i, .sps-sa:focus-visible i { filter: brightness(1.2); }
+.sps-punkt { position: absolute; bottom: 0.18em; left: 50%; transform: translateX(-50%); width: 0.5em; height: 0.5em; border-radius: 50%; background: var(--bc-creme); border: 0.09em solid #0a0e15; }
+.sps-fuss { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.22em; padding-top: 0.2em; }
+.sps-fuss .wk { min-width: 0; width: 100%; height: 1.32em; padding: 0; font-size: 0.92em; border-radius: 0.2em; }
+.sps-ik { display: grid; place-items: center; }
+.sps-ik img { filter: brightness(1.4) saturate(1.1); }
+.sps-sg .sps-ach { margin-top: 0.2em; justify-content: space-between; width: 100%; }
+
+/* ---------- Entwicklung ---------- */
+.sps-entwicklung .spr-pb { padding: 0.55em 0.85em 0.65em; gap: 0.5em; overflow: hidden; }
+.sps-mehr { color: var(--bc-gold); font-size: 0.84em; font-weight: 700; letter-spacing: 0.06em; white-space: nowrap; }
+.sps-zweik { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4em; }
+.sps-zweik > div { border: 1px solid var(--bc-linie); border-radius: 0.4em; padding: 0.3em 0.55em 0.35em; background: rgba(0, 0, 0, 0.2); min-width: 0; }
+.sps-zweik small { display: block; font-size: 0.62em; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bc-stumm); font-weight: 700; white-space: nowrap; }
+.sps-zweik b { font-size: 1.45em; line-height: 1.15; white-space: nowrap; display: block; color: var(--bc-tinte); }
+.sps-zweik b .bc-delta { font-size: inherit; }
+.sps-entwicklung .sps-zl > span:first-child { color: var(--bc-leise); }
+.sps-entwicklung .sps-zl b { color: var(--bc-tinte); display: inline-flex; align-items: center; gap: 0.35em; }
+.sps-mv { display: inline-flex; align-items: center; gap: 0.35em; color: var(--bc-tinte) !important; font-weight: 600; }
+.sps-mv::before { content: ""; width: 0.24em; height: 0.95em; border-radius: 0.1em; background: var(--ax, var(--bc-leise)); }
+
+/* ---------- Zwischenstand Leistung (bis Scheibe P2): die bisherige PP-Tafel, breit gelegt ---------- */
+.sps-leistung-platz .spr-pb { display: grid; grid-template-columns: 16em minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; column-gap: 1.4em; row-gap: 0.3em; }
+.sps-leistung-platz .spr-ppk { grid-column: 1; grid-row: 1; }
+.sps-leistung-platz .spr-ppc { grid-column: 2; grid-row: 1 / 4; margin: 0; min-height: 0; }
+.sps-leistung-platz .spr-ppx { grid-column: 2; grid-row: 4; align-self: start; }
+.sps-leistung-platz .spr-zeile { grid-column: 1; }
+.sps-leistung-platz .spr-gk { grid-column: 1 / -1; grid-row: 5; }

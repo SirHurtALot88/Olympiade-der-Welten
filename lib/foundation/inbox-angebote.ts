@@ -1,0 +1,108 @@
+/**
+ * POSTFACH-MELDUNGEN „Angebote zwischen Teams“ (20.12., Stempel `angebotVorgang`, Doku `docs/regeln/angebote.md`).
+ *
+ * Quelle ist `seasonState.angebote` (`lib/market/angebot-lesen.ts`); die Meldung ist aus dem Vorgang abgeleitet und braucht keinen eigenen Zustand.
+ *   - ALS VERKAEUFER: ein offenes Angebot an dieses Team ist eine Handeln-Meldung (Annehmen, Gegenforderung, Ablehnen); ein Team, dessen Transfers die KI
+ *     erledigt, bekommt sie nicht offen (die KI antwortet im Abschluss). Erledigte Vorgaenge stehen unter „Erledigt“.
+ *   - ALS KAEUFER: eine Gegenforderung ist eine Handeln-Meldung (Annehmen, Ablehnen); Antworten, Ausfuehrung und Scheitern stehen als Info unter „Erledigt“.
+ * Alles ist reine Info-Schwere und haelt nie einen Spieltag auf. Rein, schwere Rechnungen (Richtpreis) gibt es hier nicht: der Vorschlag fuer eine
+ * Gegenforderung kommt aus Gebot und Marktwert. Kein React.
+ */
+import type { AngebotVorgangRecord, GameInboxItem, GameState, Team } from "@/lib/data/olyDataTypes";
+import { ANGEBOT_QUELLE, ANGEBOT_STATUS_TEXT, angebotGrundText, angeboteAnVerkaeufer, angeboteVonKaeufer } from "@/lib/market/angebot-lesen";
+import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
+import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
+import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
+
+type Eingabe = { saveId: string; gameState: GameState; team: Team; createdAt: string };
+
+/** So viele erledigte Vorgaenge je Rolle zeigt das Postfach (die juengsten). */
+const ERLEDIGT_MAX = 4;
+
+function zahl(wert: number): string {
+  return wert.toFixed(1).replace(".", ",");
+}
+
+function teamName(gameState: GameState, teamId: string): string {
+  return gameState.teams.find((t) => t.teamId === teamId)?.name ?? teamId;
+}
+
+function basis(input: Eingabe) {
+  return {
+    saveId: input.saveId,
+    seasonId: input.gameState.season.id,
+    matchday: input.gameState.matchdayState.matchdayId,
+    teamId: input.team.teamId,
+    createdAt: input.createdAt,
+  };
+}
+
+function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeufer" | "kaeufer"): GameInboxItem {
+  const spieler = input.gameState.players.find((p) => p.id === angebot.playerId);
+  const name = spieler?.name ?? "Spieler";
+  const kaeufer = teamName(input.gameState, angebot.kaeuferTeamId);
+  const verkaeufer = teamName(input.gameState, angebot.verkaeuferTeamId);
+  const marktwert = spieler?.marketValue ?? 0;
+  const offen = rolle === "verkaeufer" ? angebot.status === "offen" : angebot.status === "gegenforderung";
+  let titel: string;
+  let text: string;
+  if (rolle === "verkaeufer") {
+    titel = offen ? `${kaeufer} bietet ${zahl(angebot.betrag)} C für ${name}` : `Angebot von ${kaeufer} für ${name}: ${ANGEBOT_STATUS_TEXT[angebot.status]}`;
+    text = offen
+      ? `${kaeufer} will ${name} kaufen und bietet ${zahl(angebot.betrag)} C (Marktwert ${zahl(marktwert)} C). Nimmst du an, geht er im nächsten Transferfenster (Saisonmitte oder Saisonwechsel) zu diesem Preis, abzüglich Restgehalt. Ohne Antwort verfällt das Angebot.`
+      : `${name}, ${kaeufer}, ${zahl(angebot.preis ?? angebot.betrag)} C: ${ANGEBOT_STATUS_TEXT[angebot.status]}${angebot.grund ? `. ${angebotGrundText(angebot.grund)}` : ""}.`;
+  } else if (offen) {
+    titel = `${verkaeufer} verlangt ${zahl(angebot.gegenBetrag ?? angebot.betrag)} C für ${name}`;
+    text = `Auf dein Angebot von ${zahl(angebot.betrag)} C für ${name} antwortet ${verkaeufer} mit einer Gegenforderung von ${zahl(angebot.gegenBetrag ?? angebot.betrag)} C. Nimmst du an, ist das Geld reserviert und der Wechsel läuft im nächsten Fenster. Ohne Antwort verfällt es.`;
+  } else {
+    titel = `Dein Angebot für ${name}: ${ANGEBOT_STATUS_TEXT[angebot.status]}`;
+    text = `${name} bei ${verkaeufer}, ${zahl(angebot.preis ?? angebot.betrag)} C: ${ANGEBOT_STATUS_TEXT[angebot.status]}${angebot.grund ? `. ${angebotGrundText(angebot.grund)}` : ""}.`;
+  }
+  return {
+    ...basis(input),
+    status: offen ? ("open" as const) : ("done" as const),
+    itemId: `${ANGEBOT_QUELLE}:${input.saveId}:${angebot.id}:${rolle}:${angebot.status}`,
+    category: "transfer" as const,
+    severity: "info" as const,
+    playerId: angebot.playerId,
+    title: titel,
+    description: text,
+    ctaLabel: "Zum Spieler",
+    targetView: "playerProfile",
+    targetParams: {
+      team: input.team.teamId,
+      player: angebot.playerId,
+      playerId: angebot.playerId,
+      angebotId: angebot.id,
+      angebotStatus: angebot.status,
+      rolle,
+      betrag: angebot.betrag,
+      gegenBetrag: angebot.gegenBetrag ?? null,
+      gegenVorschlag: Math.round(Math.max(marktwert, angebot.betrag * 1.1) * 10) / 10,
+      marktwert,
+      kaeufer,
+      verkaeufer,
+      spieler: name,
+    },
+    source: ANGEBOT_QUELLE,
+  };
+}
+
+export function buildAngebotMeldungen(input: Eingabe): GameInboxItem[] {
+  const gs = input.gameState;
+  if (angebotVorgangFuer(gs, gs.matchdayState?.matchdayId ?? null) !== "neu") return [];
+  const teamId = input.team.teamId;
+  const delegiert = isBereichDelegiert(getTeamControlSettings(gs, teamId), "transfers");
+  const alsVerkaeufer = angeboteAnVerkaeufer(gs, teamId).filter((a) => !(delegiert && a.status === "offen"));
+  const alsKaeufer = angeboteVonKaeufer(gs, teamId);
+  const offeneV = alsVerkaeufer.filter((a) => a.status === "offen");
+  const offeneK = alsKaeufer.filter((a) => a.status === "gegenforderung");
+  const erledigtV = alsVerkaeufer.filter((a) => a.status !== "offen").slice(0, ERLEDIGT_MAX);
+  const erledigtK = alsKaeufer.filter((a) => a.status !== "gegenforderung" && a.status !== "zurueckgenommen").slice(0, ERLEDIGT_MAX);
+  return [
+    ...offeneV.map((a) => eintrag(input, a, "verkaeufer")),
+    ...offeneK.map((a) => eintrag(input, a, "kaeufer")),
+    ...erledigtV.map((a) => eintrag(input, a, "verkaeufer")),
+    ...erledigtK.map((a) => eintrag(input, a, "kaeufer")),
+  ];
+}

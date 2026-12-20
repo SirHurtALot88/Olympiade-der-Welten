@@ -130,6 +130,7 @@ import { marktPreisGleichFuer } from "@/lib/resolve/markt-preis-gleich";
 import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
 import { auslandsAngeboteFuer } from "@/lib/resolve/auslands-angebote";
 import { schattenHandschriftFuer } from "@/lib/resolve/schatten-handschrift";
+import { vorstandFensterTopfFuer } from "@/lib/resolve/vorstand-fenster-topf";
 import { auslandsPreisFuer } from "@/lib/resolve/auslands-preis";
 import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
 import { spielervermittlerFuer } from "@/lib/resolve/spielervermittler";
@@ -144,6 +145,7 @@ import { forderungAufschlagFuer } from "@/lib/resolve/forderung-aufschlag";
 import { verlaengerungLeistungFuer } from "@/lib/resolve/verlaengerung-leistung";
 import { transferWechselFuer } from "@/lib/resolve/transfer-wechsel";
 import { kiVormerkenFuer } from "@/lib/resolve/ki-vormerken";
+import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { transferImmerFuer } from "@/lib/resolve/transfer-immer";
 import { kiDraftStoryFuer } from "@/lib/resolve/ki-draft-story";
 import { kiDraftLoreFuer } from "@/lib/resolve/ki-draft-lore";
@@ -286,6 +288,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("schattenWelt", "schattenWelt", schattenWeltFuer(gs, md)),
     z("auslandsAngebote", "auslandsAngebote", auslandsAngeboteFuer(gs, md)),
     z("schattenHandschrift", "schattenHandschrift", schattenHandschriftFuer(gs, md)),
+    z("vorstandFensterTopf", "vorstandFensterTopf", vorstandFensterTopfFuer(gs, md)),
     z("auslandsPreis", "auslandsPreis", auslandsPreisFuer(gs, md)),
     z("aufstiegPlayoff", "aufstiegPlayoff", aufstiegPlayoffFuer(gs, md)),
     z("spielervermittler", "spielervermittler", spielervermittlerFuer(gs, md)),
@@ -301,6 +304,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("transferWechsel", "transferWechsel", transferWechselFuer(gs, md)),
     z("transferImmer", "transferImmer", transferImmerFuer(gs, md)),
     z("kiVormerken", "kiVormerken", kiVormerkenFuer(gs, md)),
+    z("angebotVorgang", "angebotVorgang", angebotVorgangFuer(gs, md)),
     z("startVertrauen", "startVertrauen", startVertrauenFuer(gs, md)),
     z("kiMindestkader", "kiMindestkader", kiMindestkaderFuer(gs, md)),
     z("kiDraftStory", "kiDraftStory", kiDraftStoryFuer(gs, md)),

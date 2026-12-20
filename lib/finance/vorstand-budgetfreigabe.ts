@@ -50,6 +50,8 @@ import { projectSalaryAtPlannerTarget } from "@/lib/ai/salary-projection";
 import { berechneKiRuecklage, KI_RUECKLAGE_GEHALTS_FAKTOR } from "@/lib/finance/ki-ruecklage";
 import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
 import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
+import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
+import { vorstandFensterTopfFuer } from "@/lib/resolve/vorstand-fenster-topf";
 
 /** Untergrenze der Gehalts-Quote (Chris 18.11.: der Vorstand kuerzt das Gehaltsbudget hoechstens auf 75 %). */
 export const GEHALTS_QUOTE_UNTERGRENZE = 0.75;
@@ -501,6 +503,22 @@ export function schaetzeFreigabeNaechsteSaison(
 }
 
 /** Die Zahlen fuer Finanzseite, Transfermarkt und Spielerprofil. Fuer KI und Mensch dieselbe Funktion. */
+/** Spieltagsnummer aus einer Spieltag-Id („season-1-matchday-10“, „matchday-10“); 0 ohne Zahl (zaehlt dann als vor dem Fenster). */
+function spieltagNummerAusId(matchdayId: string | null | undefined): number {
+  const m = /matchday-(\d+)\s*$/.exec(matchdayId ?? "");
+  return m ? Number(m[1]) : 0;
+}
+
+/**
+ * FENSTER-TOPF (Stempel `vorstandFensterTopf`, 20.12.): Befund am Abbild „CF new“: 21 von 40 Teams hatten 0 C frei, weil der Draft den Topf
+ * der Saison aufgebraucht hatte und der Topf nur einmal je Saison aus der Kasse zu SAISONBEGINN gerechnet wurde. Zur Saisonmitte gibt der
+ * Vorstand deshalb einen frischen Topf frei: Quote x (Kasse zu Fensterbeginn - Ruecklage - Puffer) plus Verkaufserloese des Fensters.
+ * Gilt nur, solange das Fenster zur Saisonmitte offen ist; danach (und vorher) rechnet alles wie bisher.
+ */
+export function fensterTopfAktiv(gameState: GameState): boolean {
+  return vorstandFensterTopfFuer(gameState) === "neu" && istMittelFensterOffen(gameState);
+}
+
 export function berechneVorstandBudgetStand(gameState: GameState, teamId: string): VorstandBudgetStand {
   const zustand = lesVorstandZustand(gameState, teamId);
   const freigabe = resolveVorstandFreigabe(gameState, teamId);
@@ -514,15 +532,22 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // Kaeufe zaehlen mit `fee` (wie Kontoauszug und Cash-Abstimmung): der Nula-Kauf traegt `netCashImpact = -fee` und wuerde die Ausgaben senken.
   let kaeufe = 0;
   let verkaeufe = 0;
+  const fensterTopf = fensterTopfAktiv(gameState);
+  const fensterAb = fensterTopf ? mittelSpieltagNummer(gameState) ?? 0 : 0;
   for (const e of gameState.transferHistory ?? []) {
     if (e.seasonId !== seasonId) continue;
+    // FENSTER-TOPF (20.12.): zur Saisonmitte zaehlt nur, was ab dem Mittelspieltag gebucht wurde (Draft und Saisonstart haben ihren eigenen Topf).
+    if (fensterTopf && spieltagNummerAusId(e.matchdayId) < fensterAb) continue;
     if (e.transferType === "buy" && e.toTeamId === teamId) kaeufe += e.fee + (e.handgeld ?? 0);
     else if (e.transferType === "sell" && e.fromTeamId === teamId) verkaeufe += e.netCashImpact ?? e.fee;
   }
   let gebaeude = 0;
+  let gebaeudeSaison = 0;
   for (const ev of gameState.seasonState?.facilityEvents ?? []) {
-    if (ev.seasonId === seasonId && ev.teamId === teamId && Number.isFinite(ev.cost)) gebaeude += ev.cost;
+    if (ev.seasonId === seasonId && ev.teamId === teamId && Number.isFinite(ev.cost)) gebaeudeSaison += ev.cost;
   }
+  // Gebaeude-Ereignisse tragen keinen Spieltag: im Fensterbetrieb zaehlen sie nicht in den Topf, sie haben die Kasse schon gesenkt.
+  if (!fensterTopf) gebaeude = gebaeudeSaison;
   // FINANZEN JE SPIELTAG (22.11.): Gehalt, Sponsor-Basis und Gebaeude-Betrieb laufen je Spieltag ueber die Kasse. Sie sind
   // keine Transfer-Ausgabe und duerfen die Freigabe der Saison nicht Spieltag fuer Spieltag schrumpfen: die Quote rechnet
   // weiter auf die Kasse VOR diesen Buchungen, die harte Grenze `min(cash, ...)` unten schuetzt die echte Kasse.
@@ -533,9 +558,10 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // Die Notbremse (`OLY_VORSTAND_BAUFREIGABE=aus-sofort`) blendet sie sofort aus.
   const bauZustand = vorstandBaufreigabeNotbremse() ? undefined : zustand.baufreigabe;
   const bauGesamt = Math.max(0, bauZustand?.summe ?? 0);
-  const bauVerbaut = Math.min(bauGesamt, Math.max(0, gebaeude - (bauZustand?.gebaeudeBisher ?? gebaeude)));
+  const bauVerbaut = Math.min(bauGesamt, Math.max(0, gebaeudeSaison - (bauZustand?.gebaeudeBisher ?? gebaeudeSaison)));
   const bauOffen = Math.max(0, bauGesamt - bauVerbaut);
-  const ausgegebenTransfer = kaeufe + gebaeude - bauVerbaut;
+  // Ohne Fenster-Topf ist `gebaeude >= bauVerbaut`, die Klammer aendert dann nichts.
+  const ausgegebenTransfer = kaeufe + Math.max(0, gebaeude - bauVerbaut);
 
   // Gehaltstopf: Basis = max(erwarteter Sponsor, Zielgehalt bei Soll-Kader) = „tragbares Gehalt“.
   const gehaltsSumme0 = gameState.rosters.filter((r) => r.teamId === teamId).reduce((x, r) => x + (r.salary ?? 0), 0);
@@ -710,7 +736,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // fuer Abloesen nicht frei. Gebaeude und Arena duerfen ihn ausgeben (`gebaeude` zaehlt beide); nicht Ausgegebenes bleibt in der Kasse.
   const bindAnteil = gedeckelt && hebelWirkt ? Math.max(0, Math.min(0.15, zustand.investitionAnteil ?? 0)) : 0;
   const gebunden = bindAnteil > 0 ? r2(bindAnteil * Math.max(0, transferGesamt - verkaeufe)) : 0;
-  const gebundenOffen = Math.max(0, gebunden - (gebaeude - bauVerbaut));
+  const gebundenOffen = Math.max(0, gebunden - Math.max(0, gebaeude - bauVerbaut));
   const freiAbloese = Math.max(0, transferFrei - gebundenOffen);
   const vorgriff = gedeckelt && !alle && q0 > 1 + 1e-9 ? Math.max(0, Math.min(transferGesamt - verkaeufe * verkaufserloeseFreiAnteil(q0) + umschicht - (verfuegbar + angezapft), ruecklageZiel + gehaltspuffer)) : 0;
   const hebel: VorstandHebelStand = {
@@ -719,7 +745,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
     ruecklageAnteil: hebelRuecklage,
     gehaltAufschlag: r2(gehaltAufschlag),
     gebunden,
-    gebundenAusgegeben: r2(Math.min(gebunden, gebaeude - bauVerbaut)),
+    gebundenAusgegeben: r2(Math.min(gebunden, Math.max(0, gebaeude - bauVerbaut))),
     gebundenOffen: r2(gebundenOffen),
   };
 
@@ -783,7 +809,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
     ausgegeben: r2(ausgegebenTransfer),
     nochFrei: r2(transferFrei),
     gesperrt: r2(gesperrt),
-    gebaeudeAusgegeben: r2(gebaeude),
+    gebaeudeAusgegeben: r2(gebaeudeSaison),
     grund,
     herleitung: {
       anfangskasse: r2(anfangskasse),
