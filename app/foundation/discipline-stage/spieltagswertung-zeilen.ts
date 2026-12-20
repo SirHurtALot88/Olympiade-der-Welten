@@ -18,7 +18,6 @@
 
 import {
   applySeasonRankColumn,
-  resolveMatchdayRanks,
   type MatchdayPanelDiscipline,
   type MatchdayPanelMutatorEntry,
   type MatchdayPanelPlayerRow,
@@ -36,6 +35,7 @@ import {
 } from "@/lib/foundation/ergebnis-anzeige";
 import type { MatchdayTeamModifiers } from "@/lib/foundation/matchday-team-modifiers";
 import { teileNachLiga } from "@/lib/season/liga-raenge";
+import { vergebeTabellenraenge, vergleicheTabellenKennzahlen, type TabellenKennzahlen } from "@/lib/standings/standings-tiebreaker-policy";
 
 export type WertungsSeite = "d1" | "d2";
 export type WertungsLiga = "liga1" | "liga2";
@@ -83,6 +83,10 @@ export type WertungsZeile = {
   punkte: number;
   mutator: number;
   gesamt: number;
+  /** Diff dieses Spieltags: Summe der gebuchten ±D beider aufgedeckten Seiten, `null` ohne Duell-Verhaeltnis. */
+  diff: number | null;
+  /** Erzielte Punkte dieses Spieltags: Summe der eigenen E1-Seitenstaende (Duell) bzw. Gruppenwerte, `null` ohne. */
+  erzielt: number | null;
   form: number;
   captain: number;
   hatForm: boolean;
@@ -199,6 +203,34 @@ function seitenWerte(
   };
 }
 
+function summeOderNull(werte: Array<number | null>): number | null {
+  const da = werte.filter((w): w is number => typeof w === "number" && Number.isFinite(w));
+  return da.length > 0 ? da.reduce((a, b) => a + b, 0) : null;
+}
+
+/** Eigener Seitenstand einer Seite auf der gezeigten E1-Skala (Duell) bzw. der E1-Wert in der Gruppe; `null`, wenn nicht gebucht. */
+function erzieltVon(seite: WertungsSeitenWerte): number | null {
+  if (!seite.aufgedeckt) return null;
+  if (seite.ergebnis?.art === "duell") return seite.ergebnis.skala?.[0] ?? null;
+  if (seite.ergebnis?.art === "gruppe") return seite.ergebnis.skala ?? null;
+  return null;
+}
+
+/** Die Kennzahlen eines Tages fuer die eine Tabellen-Kette: Gesamt (Punkte), Diff, erzielte Punkte. */
+export function tagesKennzahlen(z: Pick<WertungsZeile, "gesamt" | "diff" | "erzielt">): TabellenKennzahlen {
+  return { punkte: z.gesamt, diff: z.diff, erzielt: z.erzielt };
+}
+
+/**
+ * Tagesraenge mit der einen Kette (Punkte, dann Diff, dann mehr erzielte Punkte; erst danach geteilter Platz,
+ * PM-Beschluss 19.12.). Ersetzt `resolveMatchdayRanks` (nur Gesamt) fuer die Spieltagswertung.
+ */
+export function resolveTagesraenge(zeilen: Array<Pick<WertungsZeile, "teamId" | "gesamt" | "diff" | "erzielt">>): Map<string, number> {
+  const sortiert = [...zeilen].sort((a, b) => vergleicheTabellenKennzahlen(tagesKennzahlen(a), tagesKennzahlen(b)));
+  const raenge = vergebeTabellenraenge(sortiert, tagesKennzahlen);
+  return new Map(sortiert.map((z, i) => [z.teamId, raenge[i]!] as const));
+}
+
 export function baueWertungsZeilen(eingabe: WertungsEingabe): WertungsZeile[] {
   const resultByTeam = new Map(eingabe.teamResults.map((r) => [r.teamId, r]));
   const zeilen = eingabe.standings.map((s): WertungsZeile => {
@@ -235,6 +267,8 @@ export function baueWertungsZeilen(eingabe: WertungsEingabe): WertungsZeile[] {
       punkte,
       mutator,
       gesamt: gebucht,
+      diff: summeOderNull([d1.verhaeltnis, d2.verhaeltnis]),
+      erzielt: summeOderNull([erzieltVon(d1), erzieltVon(d2)]),
       form,
       captain,
       hatForm: (d1.formLabel ?? d2.formLabel) != null,
@@ -250,7 +284,7 @@ export function baueWertungsZeilen(eingabe: WertungsEingabe): WertungsZeile[] {
 
   // Tagesrang: dieselbe Funktion wie die alte Tabelle (`total` = Gesamt). Saison-Rang nach dem Spieltag:
   // aus der Engine, sonst aus Stand + Punkten abgeleitet (`applySeasonRankColumn`, braucht currentPoints).
-  const ranks = resolveMatchdayRanks(zeilen.map((z) => ({ teamId: z.teamId, total: z.gesamt })));
+  const ranks = resolveTagesraenge(zeilen);
   const standingById = new Map(eingabe.standings.map((s) => [s.teamId, s]));
   const rankInput = zeilen.map((z) => ({
     teamId: z.teamId,
@@ -272,7 +306,7 @@ export function baueWertungsZeilen(eingabe: WertungsEingabe): WertungsZeile[] {
   const ligaRaenge = new Map<string, number>();
   if (mitLigen) {
     for (const liga of ["liga1", "liga2", null] as const) {
-      const r = resolveMatchdayRanks(zeilen.filter((z) => z.liga === liga).map((z) => ({ teamId: z.teamId, total: z.gesamt })));
+      const r = resolveTagesraenge(zeilen.filter((z) => z.liga === liga));
       r.forEach((rang, id) => ligaRaenge.set(id, rang));
     }
   }
@@ -299,7 +333,7 @@ const SORT_WERT: Record<WertungsSortierung, (z: WertungsZeile) => number> = {
   d2: (z) => z.d2.punkte ?? Number.NEGATIVE_INFINITY,
 };
 
-/** Absteigend nach dem Schlüssel; Gleichstand nach Gesamt, dann Tagesrang, dann Name (stabil, deterministisch). */
+/** Absteigend nach dem Schlüssel; Gleichstand nach der einen Kette (Gesamt, Diff, erzielt), dann Tagesrang, dann Name (stabil, deterministisch). */
 export function sortiereWertungsZeilen(
   zeilen: WertungsZeile[],
   schluessel: WertungsSortierung,
@@ -310,7 +344,7 @@ export function sortiereWertungsZeilen(
     schluessel === "name"
       ? a.name.localeCompare(b.name, "de")
       : wert(b) - wert(a) ||
-        b.gesamt - a.gesamt ||
+        vergleicheTabellenKennzahlen(tagesKennzahlen(a), tagesKennzahlen(b)) ||
         (a.tagesRang ?? 999) - (b.tagesRang ?? 999) ||
         a.name.localeCompare(b.name, "de"),
   );

@@ -23,6 +23,7 @@ import { verfalleKiKreditAnfragen } from "@/lib/ai/ki-kredit-anfrage";
 import { beantworteTermineDerKi, erzeugeTermine } from "@/lib/sponsors/sponsor-topf-termine";
 import { zeichneZielVerlauf } from "@/lib/sponsors/sponsor-sterne-verlauf";
 import { aktualisiereKiMerkliste } from "@/lib/ai/ki-merkliste";
+import { aktualisiereKaeuferGebote, kaeuferGeboteFensterNach } from "@/lib/ai/kaeufer-gebot";
 import { buildFrozenValuationSnapshot } from "@/lib/season/frozen-valuation-snapshot";
 import { isMatchdayResultFullyCommitted } from "@/lib/season/season-discipline-schedule";
 
@@ -102,16 +103,35 @@ function berechneKiMerklisteBeimAbschluss(gameState: GameState, saveId: string):
 }
 
 /**
+ * KÄUFER-BEWERTUNG (KB1a, 19.12.): die Gebote der KI-Teams für die Fenster nach dem mittleren und dem letzten Spieltag. Nur mit Stempel
+ * `kaeuferGebot` neu UND `OLY_VERHANDLUNG=neu` (Standard aus: dieselbe Referenz); schreibt nur `seasonState.kiGebote`, bucht nichts.
+ * Eine Störung hält den Abschluss nie auf.
+ */
+function berechneKaeuferGeboteBeimAbschluss(gameState: GameState, saveId: string, spieltagNr: number): GameState {
+  try {
+    if (!kaeuferGeboteFensterNach(spieltagNr, gameState.season.matchdayIds?.length ?? 0)) return gameState;
+    return aktualisiereKaeuferGebote(gameState, saveId);
+  } catch (error) {
+    console.warn("[kaeufer-gebot] Gebote beim Abschluss uebersprungen:", error);
+    return gameState;
+  }
+}
+
+/**
  * SCOUTING-AUFTRÄGE (13.12.): Chefscout, KI-Aufträge, Sichtung, Auto-Wunschliste und Gerüchte nach dem Spieltag. Hier (Server) und nicht im
  * Scouting-Dienst, weil die Bedarfsrechnung der KI an der Persistenz hängt und der Dienst auch im Browser-Bundle liegt. Ohne Stempel dieselbe
  * Referenz; eine Störung hält den Abschluss nie auf (jeder Schritt warnt selbst).
  */
 function scoutAuftraegeNachSpieltag(gameState: GameState, matchdayId: string): GameState {
   try {
-    return fuehreScoutAuftraegeMitChefscout(gameState, { matchdayId });
+    const next = fuehreScoutAuftraegeMitChefscout(gameState, { matchdayId });
+    // Ein gelungener Lauf löscht den vermerkten Fehler (nur wenn einer da war, sonst bleibt die Referenz).
+    return next.seasonState.scoutLetzterFehler ? { ...next, seasonState: { ...next.seasonState, scoutLetzterFehler: null } } : next;
   } catch (error) {
     console.warn("[scout-auftraege] Spieltag uebersprungen:", error);
-    return gameState;
+    // Nicht still schlucken (19.12.): der Grund steht im Spielstand, die Aufträge-Seite zeigt „Scouting heute nicht gelaufen“.
+    const meldung = (error instanceof Error ? error.message : String(error)).slice(0, 200);
+    return { ...gameState, seasonState: { ...gameState.seasonState, scoutLetzterFehler: { matchdayId, meldung, zeit: new Date().toISOString() } } };
   }
 }
 
@@ -417,7 +437,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // season_completed-State berechnet (noch OHNE frozenValuationSnapshot → Gates rechnen live) und
   // sorgt dafür, dass spätere Verkäufe/Roster-Änderungen die Werte der übrigen Spieler nicht mehr
   // verschieben.
-  const gameStateMitMerkliste = berechneKiMerklisteBeimAbschluss(nextGameState, prepared.saveId);
+  const gameStateMitMerkliste = berechneKaeuferGeboteBeimAbschluss(berechneKiMerklisteBeimAbschluss(nextGameState, prepared.saveId), prepared.saveId, spieltagNr);
   const finalGameState: GameState = prepared.nextMatchdayId
     ? gameStateMitMerkliste
     : {

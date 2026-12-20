@@ -36,6 +36,8 @@ import { erfuelltFitSchwelle, FIT_AUS, fitSortWert, istFitSichtbar, naechsteFitS
 import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
 import { achseDerDisziplin, ACHSEN_FARBE_HEX, DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import WeitereFilterPanel, { GeschlechtChips } from "./WeitereFilterPanel";
 import {
@@ -73,7 +75,7 @@ import { PassendText } from "@/components/foundation/PassendText";
 export type { TransfermarktModernProps } from "./tm-typen";
 
 type Ansicht = "markt" | "verkauf" | "vertraege" | "draft";
-type SortKey = "eignung" | "hebt" | "abloese" | "schnaeppchen" | "gehalt" | "potenzial" | "value" | "pow" | "spe" | "men" | "soc" | "fit" | "marketability" | "name";
+type SortKey = "eignung" | "hebt" | "abloese" | "schnaeppchen" | "gehalt" | "potenzial" | "value" | "pow" | "spe" | "men" | "soc" | "fit" | "marketability" | "name" | "alter";
 type Zeile = { item: TransfermarktFreeAgentItem; sicht: SpielerSicht };
 
 const SEITE = 15;
@@ -92,17 +94,18 @@ const SORT_LABEL: Record<SortKey, string> = {
   fit: "Fit",
   marketability: "Marketability",
   name: "Name",
+  alter: "Alter",
 };
 /** Nur diese Sortierungen stehen als Knopf in der Filterzeile; Achsen und Fit sortiert man über die Spaltenköpfe. */
-const SORT_KNOEPFE: SortKey[] = ["eignung", "hebt", "abloese", "gehalt", "potenzial", "value", "fit"];
+const SORT_KNOEPFE: SortKey[] = ["eignung", "hebt", "abloese", "gehalt", "alter", "potenzial", "value", "fit"];
 const ACHSEN_LABEL: Record<MarktAchse, string> = { pow: "POW", spe: "SPE", men: "MEN", soc: "SOC" };
 const DISZIPLINEN = [...DISZIPLINEN_GEORDNET] as string[];
-/** Sortierung der Kaderstärke-Liste: Wichtigkeit, Reihenfolge im Spielplan (Chris, 19.11.) oder feste Matrix-Reihenfolge. */
+/** Sortierung der Kaderstärke-Liste: Wichtigkeit, Reihenfolge im Spielplan (Chris, 19.11.) oder feste Standardreihenfolge (Standard seit 19.12., Chris). */
 type StaerkeSort = "wichtigkeit" | "spielplan" | "liste";
 const STAERKE_SORTEN: Array<{ id: StaerkeSort; text: string; titel: string }> = [
+  { id: "liste", text: "Standard", titel: "Feste Standardreihenfolge nach Achsen (POW, SPE, MEN, SOC), wie überall in der App" },
   { id: "wichtigkeit", text: "Wichtigkeit", titel: "Wichtigste zuerst (Auftritte × Slots)" },
   { id: "spielplan", text: "Spielplan", titel: "In der Reihenfolge, in der die Disziplinen in dieser Saison drankommen" },
-  { id: "liste", text: "Matrix", titel: "Feste Reihenfolge nach Achsen (POW, SPE, MEN, SOC)" },
 ];
 /** Mehr als 6 Einsatz-Slots je Disziplin gibt es nicht; 6 = Balken voll. */
 
@@ -111,6 +114,7 @@ export const TM_SPALTEN: SpaltenDef[] = [
   { id: "stern", standard: 1.3, min: 1.3, max: 1.3, fest: true },
   { id: "por", standard: 2.3, min: 1.6, max: 9 },
   { id: "nm", standard: 8, min: 5, max: 24, flex: true },
+  { id: "alt", standard: 2.8, min: 2.2, max: 6 },
   { id: "eg", standard: 6.6, min: 4.5, max: 12 },
   { id: "ax", standard: 9.5, min: 8, max: 20 },
   { id: "fit", standard: 3.6, min: 3, max: 8 },
@@ -280,7 +284,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     }
     setBlatt(0);
   };
-  const kopfPfeil = (k: SortKey) => (sortierung === k ? ((sortierung === "abloese" || sortierung === "schnaeppchen" || sortierung === "gehalt" || sortierung === "name") !== umgekehrt ? " ▲" : " ▼") : "");
+  const kopfPfeil = (k: SortKey) => (sortierung === k ? ((sortierung === "abloese" || sortierung === "schnaeppchen" || sortierung === "gehalt" || sortierung === "alter" || sortierung === "name") !== umgekehrt ? " ▲" : " ▼") : "");
   const [blatt, setBlatt] = useState(0);
   const [fokusId, setFokusId] = useState<string | null>(props.initialPlayerId ?? null);
   const [pins, setPins] = useState<string[]>([]);
@@ -288,7 +292,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const [neuLaden, setNeuLaden] = useState(0);
   const [hinweis, setHinweis] = useState<string | null>(null);
   const [staerkeAnsicht, setStaerkeAnsicht] = useGemerkterFilter<"kader" | "liga">(fk("staerkeAnsicht"), "kader");
-  const [staerkeSort, setStaerkeSort] = useGemerkterFilter<StaerkeSort>(fk("staerkeSort"), "wichtigkeit");
+  const [staerkeSort, setStaerkeSort] = useGemerkterFilter<StaerkeSort>(fk("staerkeSort"), "liste");
 
   const feed = useMarktFeed({
     saveId: defaultSaveId,
@@ -300,6 +304,10 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     neuLaden,
     roomContext: props.roomContext,
   });
+
+  // ALTER (19.12., Regel `alterRegel`): steht VOR der Rasse in der kleinen Zeile (bei Platzmangel faellt die Rasse hinten weg, nicht das Alter); ohne Lebenslauf nichts.
+  const alterKontext = useFoundationStateOptional()?.gameState ?? null;
+  const alterVon = (playerId: string) => (alterKontext ? alterVonSpieler(alterKontext, playerId) : null);
 
   // TRANSFERLISTE (TL1): gibt es gelistete Spieler anderer Teams, kommen Chip und Spalte „Schnäppchen“ dazu (nur bei aktiver Regel liefert der Feed welche).
   const hatListe = useMemo(() => feed.items.some((i) => i.transferliste != null), [feed.items]);
@@ -388,11 +396,13 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
         case "fit": return fitSortWert(z.item);
         // Marketability (22.11.): Sortschluessel = Mitte der Stufe (fuer alle Spieler einer Stufe gleich); Gleichstand entscheidet der Name.
         case "marketability": return z.item.marketability?.schluessel ?? null;
+        // Alter (A0): jüngste zuerst beim ersten Klick; ohne Datensatz (Regel aus) bleibt der Schlüssel leer.
+        case "alter": return alterVon(z.item.playerId);
         case "name": return 0; // alphabetisch, siehe unten
       }
     };
     // Kosten: günstig ist besser, der erste Klick auf Ablöse/Gehalt sortiert deshalb aufsteigend (Rang 1 = günstigster). Name: A–Z zuerst.
-    const aufsteigend = (sortierung === "abloese" || sortierung === "schnaeppchen" || sortierung === "gehalt" || sortierung === "name") !== umgekehrt;
+    const aufsteigend = (sortierung === "abloese" || sortierung === "schnaeppchen" || sortierung === "gehalt" || sortierung === "alter" || sortierung === "name") !== umgekehrt;
     if (sortierung === "name") {
       const alpha = [...liste].sort((x, y) => x.item.name.localeCompare(y.item.name, "de"));
       return umgekehrt ? alpha.reverse() : alpha;
@@ -626,7 +636,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
               ) : (
               <div className="ks" data-testid="tm-kaderstaerke">
                 <div className="kz kopf">
-                  <span title="Disziplin · bei „Matrix“ nach Achse gruppiert">Disziplin</span>
+                  <span title="Disziplin · bei „Standard“ nach Achse gruppiert">Disziplin</span>
                   <span title="An welchen Spieltagen die Disziplin in dieser Saison drankommt">Spieltag</span>
                   <span title="Einsatz-Slots je Auftritt (höchstens 6)">Slots</span>
                   <span title="Kaderstärke: Ø der besten 6 (Skala 20 bis 90), grün = mit dem gewählten Spieler">Stärke Ø6</span>
@@ -742,6 +752,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 <span />
                 <span>{griff("por")}</span>
                 <span className={sortierung === "name" ? "so" : ""} style={{ cursor: "pointer" }} role="button" title="Klick sortiert nach Name · nochmal klicken dreht die Richtung" onClick={() => sortiereNach("name")} data-testid="tm-kopf-name">Spieler · Weg in {disziplinNamen[disziplin]}{kopfPfeil("name")}{griff("nm")}</span>
+                <span className={`re ${sortierung === "alter" ? "so" : ""}`} style={{ cursor: "pointer" }} role="button" title="Alter in Jahren · Klick sortiert (jüngste zuerst), nochmal klicken dreht die Richtung" onClick={() => sortiereNach("alter")} data-testid="tm-kopf-alter">Alter{kopfPfeil("alter")}{griff("alt")}</span>
                 <span className={sortierung === "eignung" ? "so" : ""} style={{ cursor: "pointer" }} role="button" title="Klick sortiert · nochmal klicken dreht die Richtung" onClick={() => sortiereNach("eignung")} data-testid="tm-kopf-eignung">Eignung{kopfPfeil("eignung")}{griff("eg")}</span>
                 <span style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", textAlign: "center" }}>{MARKT_ACHSEN.map((a) => <i key={a} role="button" title="Achsen-Summe · Klick sortiert, nochmal klicken dreht die Richtung" className={sortierung === a ? "so" : ""} style={{ fontStyle: "normal", cursor: "pointer" }} onClick={() => sortiereNach(a)} data-testid={`tm-kopf-${a}`}>{ACHSEN_LABEL[a]}{kopfPfeil(a)}</i>)}{griff("ax")}</span>
                 <span className={sortierung === "fit" ? "so" : ""} style={{ cursor: "pointer" }} role="button" title="Team-Fit zu deinem Kader · Klick sortiert, nochmal klicken dreht die Richtung" onClick={() => sortiereNach("fit")} data-testid="tm-kopf-fit">Fit{kopfPfeil("fit")}{griff("fit")}</span>
@@ -769,8 +780,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     {bild ? <img className="por" src={bild} alt="" loading="lazy" data-testid="tm-portrait" onMouseEnter={(e) => vorschau.zeige(e.currentTarget, vorschauDaten(it, z.sicht, bild))} onMouseLeave={vorschau.verstecke} /> : <span className="por" />}
                     <span className="nm">
                       <b><u className="tmk-pl" role="link" title="Name: wählt aus und öffnet das Profil" onClick={(e) => { e.stopPropagation(); nameKlickAuswahlUndProfil(it.playerId, true, () => waehle(it.playerId, it.name), profilOeffnen); }} data-testid="tm-profil-link">{it.name}</u></b>
-                      <small><KlassenFarbTag className={it.className} mitAchse={false} /> · {it.race} <span className={`tag ${wege.urteil.art === "primaer" ? "g" : wege.urteil.art === "neben" ? "go" : wege.urteil.art === "kein" ? "w" : ""}`} title={wege.urteil.text}>{wege.urteil.titel}</span>{auftragsFunde.has(it.playerId) ? <span className="tag g" title="Fund aus einem Scouting-Auftrag deines Teams" data-testid="tm-auftrag-fund">Fund</span> : null}{it.transferliste ? <span className="tag go" title={it.transferliste.hover} data-testid="tm-gelistet-tag">Liste · {it.transferliste.teamKuerzel}</span> : null}</small>
+                      <small><KlassenFarbTag className={it.className} mitAchse={false} /><span className="rs" title={it.race}>· {it.race}</span><span className={`tag ${wege.urteil.art === "primaer" ? "g" : wege.urteil.art === "neben" ? "go" : wege.urteil.art === "kein" ? "w" : ""}`} title={wege.urteil.text}>{wege.urteil.titel}</span>{auftragsFunde.has(it.playerId) ? <span className="tag g" title="Fund aus einem Scouting-Auftrag deines Teams" data-testid="tm-auftrag-fund">Fund</span> : null}{it.transferliste ? <span className="tag go" title={it.transferliste.hover} data-testid="tm-gelistet-tag">Liste · {it.transferliste.teamKuerzel}</span> : null}</small>
                     </span>
+                    <span className="re" title={alterVon(it.playerId) != null ? `${alterVon(it.playerId)} Jahre alt` : "Alter noch nicht bekannt"} data-testid="tm-alter"><b className="t">{alterVon(it.playerId) ?? "—"}</b></span>
                     <span className="eg" title={wert ? (wert.exakt ? "Eignung (gescoutet)" : `Eignung als Stufe ${wert.text} (Scouting-Stufe ${z.sicht.stufe}); Scouten schärft das Bild`) : "unbekannt"}>
                       <b className={`t ${stufenKlasseFuerSichtWert(wert, spalteDisziplin(disziplin), props.stufenSchwellen)}${wert && !wert.exakt ? " sf-kante" : ""}`.trim()}>{eignungText(z.sicht, disziplin)}</b>
                       <span className="bal">

@@ -23,6 +23,8 @@ export type KontoauszugArt =
   /** Saison 1: Draft/Startkader aus dem Startbudget (Kauf negativ, Verkauf vor Spieltag 1 positiv) — kein Transfer. */
   | "kaderaufbau"
   | "transfer_kauf"
+  /** Handgeld bei Unterschrift (H1, Stempel `handgeldRegel`): einmalig zusaetzlich zur Ablöse. */
+  | "handgeld"
   | "transfer_verkauf"
   | "vertragsende_abloese"
   | "sponsor"
@@ -137,6 +139,12 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
         seasonId: e.seasonId, matchdayId: e.matchdayId ?? null, phase: phase === "saison" ? "saison" : "kaufphase",
         art: kaderaufbau ? "kaderaufbau" : "transfer_kauf", quelle: "transferHistory", text, betrag: -e.fee, zeit: e.happenedAt,
       });
+      if ((e.handgeld ?? 0) > 0) {
+        add(e.toTeamId, {
+          seasonId: e.seasonId, matchdayId: e.matchdayId ?? null, phase: phase === "saison" ? "saison" : "kaufphase",
+          art: "handgeld", quelle: "transferHistory", text: `Handgeld: ${text}`, betrag: -(e.handgeld ?? 0), zeit: e.happenedAt,
+        });
+      }
     } else if (e.transferType === "sell") {
       add(e.fromTeamId, {
         seasonId: e.seasonId, matchdayId: e.matchdayId ?? null, phase: phase === "saison" ? "saison" : "kaufphase",

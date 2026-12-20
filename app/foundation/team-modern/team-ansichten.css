@@ -34,7 +34,7 @@
   align-self: center;
   margin-left: auto;
 }
-.tsm-kopf .tsm-kpis > div {
+.tsm-kopf .tsm-kpis > :is(div, .tsm-kpi) {
   padding-top: calc(0.2 * var(--tsu));
   padding-bottom: calc(0.2 * var(--tsu));
 }
@@ -67,6 +67,16 @@
 }
 .tsv-haupt .tsm-liste {
   padding: 0 calc(0.4 * var(--tsu));
+}
+/* ALTER (19.12.): die Spalte „Alter“ kam zu einer Tabelle, die bei 1920 breit nur 12 px Luft hatte (sonst schiebt sie „Verkaufen“ aus dem Bild).
+   Etwas engerer Seitenrand je Zelle gibt die Breite zurueck; „Alter“ selbst bleibt schmal. */
+.tsv-haupt .tsm-liste th,
+.tsv-haupt .tsm-liste td {
+  padding-inline: calc(0.42 * var(--tsu));
+}
+.tsv-haupt .tsm-liste th.tsv-alter,
+.tsv-haupt .tsm-liste td.tsv-alter {
+  padding-inline: calc(0.3 * var(--tsu));
 }
 .tsv-hinweis {
   margin-left: auto;
@@ -474,7 +484,7 @@
 }
 .tsl-z {
   display: grid;
-  grid-template-columns: calc(2 * var(--tsu)) minmax(0, 1.9fr) calc(2.6 * var(--tsu)) calc(4.6 * var(--tsu)) calc(5.4 * var(--tsu)) calc(4.8 * var(--tsu)) calc(4.6 * var(--tsu)) calc(5 * var(--tsu)) minmax(0, 1fr);
+  grid-template-columns: calc(2 * var(--tsu)) minmax(0, 1.9fr) calc(2.6 * var(--tsu)) calc(4.6 * var(--tsu)) calc(5.4 * var(--tsu)) calc(5.4 * var(--tsu)) calc(4.8 * var(--tsu)) calc(5.6 * var(--tsu)) calc(4.6 * var(--tsu)) calc(5 * var(--tsu)) minmax(0, 1fr);
   align-items: center;
   column-gap: calc(0.55 * var(--tsu));
   padding: 0 calc(0.8 * var(--tsu));
@@ -614,6 +624,7 @@
   color: var(--bc-creme);
 }
 .tsl-ks,
+.tsl-ap,
 .tsl-fn,
 .tsl-ar {
   display: flex;
@@ -622,6 +633,7 @@
   line-height: 1.05;
 }
 .tsl-ks b,
+.tsl-ap b,
 .tsl-fn b,
 .tsl-ar b,
 .tsl-ka b {
@@ -630,6 +642,7 @@
   color: var(--bc-creme);
 }
 .tsl-ks small,
+.tsl-ap small,
 .tsl-fn small,
 .tsl-ar small {
   font-size: calc(0.68 * var(--tsu));

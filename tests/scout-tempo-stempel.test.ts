@@ -29,36 +29,44 @@ describe("scout-tempo: Stempel und Rueckweg", () => {
     }
   });
 
-  it("Schalter: leer = neu, alt/aus = alt", () => {
-    expect(scoutTempoSchalter()).toBe("neu");
+  it("Schalter: leer = schnell, alt/aus = alt", () => {
+    expect(scoutTempoSchalter()).toBe("schnell");
     process.env.OLY_SCOUT_TEMPO = "alt";
     expect(scoutTempoSchalter()).toBe("alt");
     process.env.OLY_SCOUT_TEMPO = "irgendwas";
-    expect(scoutTempoSchalter()).toBe("neu");
+    expect(scoutTempoSchalter()).toBe("schnell");
   });
 
   it("neues Spiel: Stempel ab Saisonbeginn, idempotent", () => {
     const gs = stempleScoutTempo(spielstand());
-    expect(gs.seasonState.scoutTempo).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] });
+    expect(gs.seasonState.scoutTempo).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "schnell" }] });
     expect(stempleScoutTempo(gs)).toBe(gs);
   });
 
   it("laufender Spielstand: gebuchte Spieltage bleiben alt, der naechste wechselt", () => {
     const gs = stempleScoutTempo(spielstand(["md-1"]));
     expect(scoutTempoFuer(gs, "md-1")).toBe("alt");
-    expect(scoutTempoFuer(gs, "md-2")).toBe("neu");
+    expect(scoutTempoFuer(gs, "md-2")).toBe("schnell");
   });
 
   it("Rueckweg: Schalter alt wirkt ab dem naechsten gewerteten Spieltag, Gebuchtes bleibt", () => {
     const gs = stempleScoutTempo(spielstand());
     process.env.OLY_SCOUT_TEMPO = "alt";
     const mitRueckweg = stempleScoutTempo({ ...gs, seasonState: { ...gs.seasonState, matchdayResults: [{ seasonId: "season-1", matchdayId: "md-1" }] } } as never);
-    expect(scoutTempoFuer(mitRueckweg, "md-1")).toBe("neu");
+    expect(scoutTempoFuer(mitRueckweg, "md-1")).toBe("schnell");
     expect(scoutTempoFuer(mitRueckweg, "md-2")).toBe("alt");
   });
 
   it("Manager-Spielstand wird ebenfalls gestempelt (gilt fuer jeden Spielmodus)", () => {
     const gs = stempleScoutTempo({ ...(spielstand() as object), scenarioMeta: { gameMode: "manager" } } as never);
+    expect(scoutTempoFuer(gs, "md-1")).toBe("schnell");
+  });
+
+  it("ein Spielstand mit dem Stempel „neu“ (18.12.) wechselt ab dem naechsten gewerteten Spieltag auf „schnell“", () => {
+    const alt = { ...(spielstand(["md-1"]) as object) } as { seasonState: Record<string, unknown> };
+    alt.seasonState = { ...alt.seasonState, scoutTempo: { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] } };
+    const gs = stempleScoutTempo(alt as never);
     expect(scoutTempoFuer(gs, "md-1")).toBe("neu");
+    expect(scoutTempoFuer(gs, "md-2")).toBe("schnell");
   });
 });

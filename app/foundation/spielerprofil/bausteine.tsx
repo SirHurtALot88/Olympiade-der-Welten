@@ -17,6 +17,7 @@ import {
   type DisziplinRang,
   type PpSpieltag,
 } from "@/lib/foundation/spielerprofil-modell";
+import GrossesPortraet from "./GrossesPortraet";
 import { figurEinpassen, useFigurHuelle } from "./figur-huelle";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import "./spielerprofil.css";
@@ -223,6 +224,7 @@ export function FigurBuehne({
       <h3>{data.name}</h3>
       <p>
         <KlasseUndRasse klasse={data.className} rasse={data.race} />
+        {modell.alter != null ? <span data-testid="spielerprofil-bild-alter"> · {modell.alter} Jahre</span> : null}
         {data.subclasses.length > 0 ? ` · ${data.subclasses.slice(0, 2).join(", ")}` : ""}
       </p>
       <div className="spr-fb__tr">
@@ -278,8 +280,7 @@ export function FigurBuehne({
         data-testid={kompakt ? "spielerprofil-figur-kompakt" : "spielerprofil-figur"}
         aria-label={`${data.name}, Porträt${sprite ? " und Pixel-Figur" : ""}`}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="spr-fb__vollbild" src={data.portraitUrl ?? undefined} alt={data.name} data-testid="spielerprofil-portrait-gross" />
+        <GrossesPortraet className="spr-fb__vollbild" ersatzKlasse="spr-fb__vollbild spr-fb__vollbild-leer" url={data.portraitUrl} name={data.name} testId="spielerprofil-portrait-gross" />
         <div className="spr-fb__ob">{!modell.nebel && rang != null ? <span className="spr-fb__rg">PP-Rang Liga #{rang}</span> : null}</div>
         <div className="spr-fb__platz" ref={ref}>{modell.verletzung.verletzt ? <div className="spr-fb__band">Verletzt</div> : null}</div>
         <div className="spr-fb__fuss">
@@ -335,8 +336,7 @@ export function FigurBuehne({
           />
         ) : (
           <div className="spr-fb__ersatz" data-testid="spielerprofil-portrait-ersatz">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {data.portraitUrl && !ohnePortrait ? <img src={data.portraitUrl} alt={data.name} /> : null}
+            {data.portraitUrl && !ohnePortrait ? <GrossesPortraet url={data.portraitUrl} name={data.name} /> : null}
             <span>{ohnePortrait ? "Noch keine Pixel-Figur." : "Noch keine Pixel-Figur — das Porträt steht an ihrer Stelle."}</span>
           </div>
         )}

@@ -8,6 +8,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { LigaDraftAnsicht } from "@/lib/draft/liga-draft-ansicht";
+import { stufeAusAnteil, type StufenFarbe } from "@/lib/foundation/stufen-farbe";
 import { baueLigaStaerken, rangGegenLiga, type LigaStaerken, type StaerkeSpieler } from "@/lib/market/transfermarkt-kaderstaerke";
 
 export type DraftKaderZeile = { disziplinId: string; staerke: number; rang: number; ligaGroesse: number };
@@ -84,4 +85,19 @@ export function baueSpielerRaenge(input: {
     ergebnis.set(id, { playerId: id, beste: beste.slice(0, input.anzahl ?? 3) });
   }
   return ergebnis;
+}
+
+/**
+ * Stufenfarbe eines Teams in einer Spalte der Teams-Tafel (Chris 19.12.): dieselbe Liga-Regel wie überall (10/20/40/20/10 %, blau = beste),
+ * gemessen am Anteil der Teams, die STRIKT besser sind. Rang 1 ist immer der beste: bei Geld, das man ausgibt (Ablösen, Gehälter),
+ * das günstigste Team, bei Kader-Marktwert und Kasse das höchste. Gleiche Werte bekommen dieselbe Farbe.
+ */
+export function teamSpaltenStufe(werte: readonly number[], wert: number, hoeherIstBesser: boolean): { farbe: StufenFarbe; rang: number } {
+  const besser = werte.filter((w) => (hoeherIstBesser ? w > wert : w < wert)).length;
+  return { farbe: stufeAusAnteil(werte.length > 0 ? besser / werte.length : 0), rang: besser + 1 };
+}
+
+/** Disziplin-Rang als Stufe (Anteil der Teams, die besser sind: Rang 1 = 0). */
+export function rangStufe(rang: number, ligaGroesse: number): StufenFarbe {
+  return stufeAusAnteil(ligaGroesse > 0 ? Math.max(0, rang - 1) / ligaGroesse : 0);
 }

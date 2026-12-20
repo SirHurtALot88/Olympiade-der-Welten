@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { legeScoutAuftragAn, fuehreScoutAuftraegeAus, scoutAuftragStand } from "@/lib/scouting/scout-auftraege";
 import { baueScoutAuftraegeAnsicht } from "@/lib/scouting/scout-auftraege-ansicht";
-import { SCOUT_AUFTRAG_STUFEN, SCOUT_TEMPO_NEU, scoutAuftragStufe } from "@/lib/scouting/scout-auftrag-tabelle";
+import { SCOUT_AUFTRAG_STUFEN, SCOUT_SICHT_SICHERHEIT_SCHNELL, SCOUT_TEMPO_NEU, SCOUT_TEMPO_SCHNELL, SCOUT_VORSCHAU_SPIELTAGE, scoutAuftragStufe } from "@/lib/scouting/scout-auftrag-tabelle";
 import { potenzialBreite, potenzialSpanne, potenzialText, scoutPotenzialFuer } from "@/lib/scouting/scout-potenzial";
 
 const TEAM = "M-M";
@@ -17,7 +17,7 @@ function spieler(nr: number): Player {
   } as unknown as Player;
 }
 
-function spielstand(tempo: "alt" | "neu" | false, buero = 0): GameState {
+function spielstand(tempo: "alt" | "neu" | "schnell" | false, buero = 0): GameState {
   const stempel = (format: string) => ({ seasonId: "season-1", wechsel: [{ ab: null, format }] });
   return {
     scenarioMeta: { gameMode: "battle" },
@@ -58,7 +58,26 @@ describe("Scout-Tempo (Stempel scoutTempo)", () => {
     expect(gesichtet(spielstand("neu"))).toBe(SCOUT_TEMPO_NEU[0]);
     expect(gesichtet(spielstand("neu", 3))).toBe(SCOUT_TEMPO_NEU[3]);
   });
+  it("„schnell“ (19.12.): ohne Office 4 Spieler je Spieltag, je Stufe einer mehr, Sichtung gibt 40 Sicherheit", () => {
+    expect([...SCOUT_TEMPO_SCHNELL]).toEqual([4, 5, 6, 7, 8, 9]);
+    SCOUT_TEMPO_SCHNELL.forEach((t, i) => expect(t).toBeGreaterThan(SCOUT_TEMPO_NEU[i]! - 1));
+    expect(scoutAuftragStufe(0, "schnell").sichtSicherheit).toBe(SCOUT_SICHT_SICHERHEIT_SCHNELL);
+    expect(scoutAuftragStufe(0, "neu").sichtSicherheit).toBe(25);
+    expect(scoutAuftragStufe(0).sichtSicherheit).toBe(25);
+    expect(gesichtet(spielstand("schnell"))).toBe(4);
+    expect(gesichtet(spielstand("schnell", 3))).toBe(7);
+  });
+  it("„schnell“: in 5 Spieltagen sind 20 Spieler gesichtet und jeder hat den 40er-Kurzbericht", () => {
+    const r = legeScoutAuftragAn(spielstand("schnell"), TEAM, { bereich: { art: "offen" } });
+    if (!r.ok) throw new Error(r.fehler);
+    let gs = r.gameState;
+    for (let tag = 1; tag <= SCOUT_VORSCHAU_SPIELTAGE; tag += 1) gs = fuehreScoutAuftraegeAus(gs, { matchdayId: `md-${tag}`, jetzt: `2026-12-18T00:00:0${tag}.000Z` });
+    expect(scoutAuftragStand(gs, TEAM).auftraege[0]!.gesichtet).toHaveLength(4 * SCOUT_VORSCHAU_SPIELTAGE);
+    const records = gs.seasonState.scoutIntelByTeamId?.[TEAM] ?? [];
+    expect(records.filter((x) => x.source === "auftrag").every((x) => x.certainty >= SCOUT_SICHT_SICHERHEIT_SCHNELL)).toBe(true);
+  });
   it("die Seite zeigt dasselbe Tempo, das gebucht wird (gezeigt = gebucht)", () => {
+    expect(baueScoutAuftraegeAnsicht(spielstand("schnell", 2), TEAM).tempo).toBe(SCOUT_TEMPO_SCHNELL[2]);
     expect(baueScoutAuftraegeAnsicht(spielstand("neu", 2), TEAM).tempo).toBe(SCOUT_TEMPO_NEU[2]);
     expect(baueScoutAuftraegeAnsicht(spielstand("alt", 2), TEAM).tempo).toBe(SCOUT_AUFTRAG_STUFEN[2]!.tempo);
   });
@@ -108,9 +127,35 @@ describe("Scout-Potenzial als Spanne (gekoppelt ans Wissen in %)", () => {
     expect(scoutPotenzialFuer(gs, TEAM, fremd, 25)).toEqual(scoutPotenzialFuer(gs, TEAM, fremd, 25));
     const eigen = scoutPotenzialFuer(gs, TEAM, gs.players.find((p) => p.id === "p-1")!, 0)!;
     expect(eigen.exakt).toBe(true);
-    expect(potenzialText(eigen)).toBe("40");
+    // wahres Potenzial 40 liegt unter der Stärke heute (49): gezeigt wird nie weniger als heute
+    expect(eigen.von).toBeGreaterThanOrEqual(eigen.heute);
+    expect(potenzialText(eigen)).toBe(String(eigen.heute));
     const sp = scoutPotenzialFuer(gs, TEAM, fremd, 25)!;
-    expect(sp.talent).toBe(sp.von >= sp.heute + 10);
+    expect(sp.talent).toBe(sp.von >= sp.heuteBis + 10);
     expect(scoutPotenzialFuer({ ...gs, playerPotential: [] } as GameState, TEAM, fremd, 25)).toBeNull();
+  });
+  it("Untergrenze (Chris, 18.12.): die Spanne liegt nie unter der Stärke heute, bleibt aber eine Spanne und enthält den wahren Wert", () => {
+    for (const wahr of [10, 30, 45, 60, 85]) {
+      for (const heuteBis of [0, 20, 44, 59, 70]) {
+        for (const wissen of [0, 25, 50, 75]) {
+          for (const anteil of [0, 0.5, 0.99]) {
+            const sp = potenzialSpanne(wahr, wissen, anteil, false, heuteBis);
+            expect(sp.von).toBeGreaterThanOrEqual(heuteBis);
+            expect(sp.bis).toBeGreaterThan(sp.von);
+            expect(sp.bis).toBeGreaterThanOrEqual(Math.min(wahr, 99));
+          }
+        }
+      }
+    }
+    expect(potenzialSpanne(72, 95, 0.4, false, 80)).toEqual({ von: 80, bis: 80, exakt: true });
+    expect(potenzialSpanne(40, 0, 0.4, true, 49)).toEqual({ von: 49, bis: 49, exakt: true });
+  });
+  it("die gezeigte Stärke heute geht als Spanne in die Untergrenze ein", () => {
+    const gs = spielstand("neu");
+    const fremd = gs.players.find((p) => p.id === "p-30")!;
+    const mit = scoutPotenzialFuer(gs, TEAM, fremd, 25, { von: 70, bis: 79 })!;
+    expect(mit.heuteVon).toBe(70);
+    expect(mit.heuteBis).toBe(79);
+    expect(mit.von).toBeGreaterThanOrEqual(79);
   });
 });
