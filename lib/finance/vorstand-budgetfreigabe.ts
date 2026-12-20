@@ -66,6 +66,15 @@ export function pflichtKaderFuer(gameState: Parameters<typeof kaderPlusFuer>[0])
 
 export type VorstandStufe = "hoch" | "standard" | "niedrig" | "knapp" | "sparauflage";
 
+/** Anzeigename der Vorstandsstufe (nie den internen Schlüssel zeigen). */
+export const VORSTAND_STUFE_NAME: Record<VorstandStufe, string> = {
+  hoch: "Hoch",
+  standard: "Standard",
+  niedrig: "Niedrig",
+  knapp: "Knapp",
+  sparauflage: "Sparauflage",
+};
+
 export const VORSTAND_STUFEN: ReadonlyArray<{ stufe: VorstandStufe; abVertrauen: number; anteil: number }> = [
   // Chris, 18.11. abends: Standard 90 %, 100 % ab 7,5; 80 % unter 5, 70 % unter 3, 50 % unter 1,5 (ersetzt 100/85/70/50).
   { stufe: "hoch", abVertrauen: 7.5, anteil: 1.0 },
@@ -678,7 +687,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
     : alle
       ? `Alles auf eine Karte: bis auf ${Math.round(ALLES_PUFFER_ANTEIL * 100)} % Puffer darf alles ausgegeben werden.`
       : freigabe.grund === "vertrauen"
-        ? `Vorstandsvertrauen ${freigabe.vertrauen!.toFixed(1).replace(".", ",")} (${freigabe.stufe}): ${prozent} % des Budgets sind zum Ausgeben freigegeben, der Rest bleibt als Puffer auf dem Konto.`
+        ? `Vorstandsvertrauen ${freigabe.vertrauen!.toFixed(1).replace(".", ",")} (Stufe: ${VORSTAND_STUFE_NAME[freigabe.stufe]}): ${prozent} % des Budgets sind zum Ausgeben freigegeben, der Rest bleibt als Puffer auf dem Konto.`
         : "Kein Vertrauenswert vorhanden: der Vorstand gibt das gesamte Budget frei.";
 
   // Gehaltstopf.

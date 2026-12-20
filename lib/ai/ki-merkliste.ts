@@ -76,7 +76,7 @@ export function berechneKiMerklisteFuerTeam(
 
   const identity = gameState.teamIdentities.find((entry) => entry.teamId === teamId);
   // Ohne draftSeed: kein Jitter, die Liste ist reine Funktion des Spielstands.
-  const frame = buildOrganicDraftFrame({ gameState, team, identity, startingSquad: startkader, candidates: kandidaten, draftSeed: null });
+  const frame = buildOrganicDraftFrame({ gameState, team, identity, startingSquad: startkader, candidates: kandidaten, draftSeed: null, marktModus: true });
   const planInput = frame.planInput;
   const zustand = buildStepTeamState(planInput, createOrganicPlanStepState(planInput));
   const stopp = stopUtility(zustand);

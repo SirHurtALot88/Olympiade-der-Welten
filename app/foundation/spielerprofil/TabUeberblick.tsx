@@ -10,7 +10,7 @@ import { moralStufe } from "@/lib/morale/moral-anzeige";
 import {
   ACHSEN,
   ATTRIBUT_LABEL,
-  PP_ZIELLINIE,
+  achseVonKategorie,
   baueRangZeilen,
   type DisziplinRang,
   type ExperteIn,
@@ -19,7 +19,6 @@ import {
 import {
   BelastungsSparkline,
   NebelBand,
-  PpBalken,
   Tafel,
   achseKlasse,
   kategorieAchse,
@@ -30,10 +29,15 @@ import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
 import { baueEntwicklungStart, kaderPlatzNachOvr } from "@/lib/foundation/spielerprofil-start-modell";
+import { baueKarriereStart, baueLeistungStart, baueRolleStart } from "@/lib/foundation/spielerprofil-leistung-modell";
+import { saisonAnzeige } from "@/lib/season/season-label";
 import { StartAttribute } from "./start/StartAttribute";
 import { StartBild } from "./start/StartBild";
 import { StartEntwicklung } from "./start/StartEntwicklung";
+import { StartKarriere } from "./start/StartKarriere";
 import { StartKopf } from "./start/StartKopf";
+import { StartLeistung } from "./start/StartLeistung";
+import { StartRolle } from "./start/StartRolle";
 import { StartSaeulen } from "./start/StartSaeulen";
 import { useStartFelder, type ProfilSkala } from "./start/start-felder";
 import "./start/start.css";
@@ -376,66 +380,20 @@ function RangReihe({ zeilen, rang, modell, disziplinId, wert }: { zeilen: RangZe
   );
 }
 
-/* ------------------------------------------------------------------ PP und Vertrag (Kurzfassung) */
-
-function PpTafel({ data, modell, onTab }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell; onTab: (tab: "performance") => void }) {
-  const raenge = modell.raenge;
-  const gesamt = raenge?.ppGesamt ?? data.seasonPerformance?.totalPoints ?? null;
-  const achseVon = (id: string) => kategorieAchse(data.disciplineValues.find((zeile) => zeile.id === id)?.category);
-  const aktuell = modell.gameState ? Number(modell.gameState.matchdayState.matchdayId.match(/(\d+)/)?.[1] ?? NaN) || null : null;
-  return (
-    <Tafel
-      titel="Player Points"
-      klein="gebucht, laufende Saison"
-      rechts={
-        <button type="button" className="spr-kn" onClick={() => onTab("performance")}>
-          Leistung ›
-        </button>
-      }
-      testId="spielerprofil-pp"
-    >
-      <div className="spr-ppk">
-        <strong className="spr-t">{zahl(gesamt, 1)}</strong>
-        <small>
-          PP in dieser Saison
-          <br />
-          {raenge?.ppGesamtLigaRang != null ? (
-            <>
-              Rang <b>#{raenge.ppGesamtLigaRang}</b> von {raenge.ppGesamtLigaVon} mit Einsatz {raenge.ligaAktiv ? "in der Liga" : "unter allen Aktiven"}
-            </>
-          ) : (
-            "noch ohne Rang"
-          )}
-        </small>
-      </div>
-      <PpBalken reihe={modell.ppReihe} achseVon={achseVon} aktuellerSpieltag={aktuell} />
-      <div className="spr-zeile">
-        <span>Einsätze</span>
-        <strong className="spr-t">{zahl(data.seasonPerformance?.appearances ?? modell.ppReihe.length, 0)}</strong>
-      </div>
-      <div className="spr-zeile">
-        <span>
-          Beste Disziplin<small>nach PP</small>
-        </span>
-        <strong>{data.seasonPerformance?.bestDisciplineLabel ?? "—"}</strong>
-      </div>
-      <span className="spr-gk">Ziellinie {PP_ZIELLINIE}: Top-Spieler einer Disziplin liegen um diesen Wert</span>
-    </Tafel>
-  );
-}
-
 export function TabUeberblick({
   data,
   modell,
   skala,
   onTab,
   onOpenDisziplin,
+  onDepthChart,
 }: {
   data: PlayerDetailDrawerData;
   modell: SpielerprofilModell;
   skala: ProfilSkala;
-  onTab: (tab: "performance" | "contract" | "development") => void;
+  onTab: (tab: "performance" | "contract" | "development" | "career") => void;
   onOpenDisziplin: (id: string) => void;
+  onDepthChart?: () => void;
 }) {
   const felder = useStartFelder(modell, skala);
   const entwicklung = useMemo(
@@ -447,6 +405,21 @@ export function TabUeberblick({
     const karte = getCachedPlayerRatingContractMap(modell.gameState);
     return kaderPlatzNachOvr(modell.gameState, data.teamId, data.playerId, (id) => karte.get(id)?.ovrNormalized);
   }, [modell.gameState, modell.nebel, data.teamId, data.playerId]);
+  // Scheibe P2: Leistung, Rolle im Kader und Karriere, alles aus gebuchten Zeilen (nur Anzeige).
+  const leistung = useMemo(() => {
+    if (!modell.gameState) return null;
+    const kategorie = new Map(data.disciplineValues.map((zeile) => [zeile.id, zeile.category] as const));
+    return baueLeistungStart(modell.gameState, data.playerId, (id) => achseVonKategorie(kategorie.get(id)));
+  }, [modell.gameState, data.playerId, data.disciplineValues]);
+  const rolle = useMemo(() => {
+    if (!modell.gameState || modell.nebel || !data.teamId) return null;
+    const raenge = modell.raenge?.disziplinen;
+    return baueRolleStart(modell.gameState, data.playerId, data.disciplineValues.map((zeile) => zeile.id), (id) => raenge?.get(id)?.kaderRang);
+  }, [modell.gameState, modell.nebel, modell.raenge, data.teamId, data.playerId, data.disciplineValues]);
+  const karriere = useMemo(
+    () => (modell.gameState ? baueKarriereStart(modell.gameState, { ...data, disziplinLaufbahn: data.disciplineValues.map((zeile) => zeile.laufbahn) }, modell.disziplinLabel, (name) => name.match(/(\d+)\s*$/)?.[1] ?? saisonAnzeige(name)) : null),
+    [modell.gameState, data, modell.disziplinLabel],
+  );
   return (
     <div className="spr-tab spr-t-start" data-testid="spielerprofil-tab-ueberblick">
       <StartKopf data={data} modell={modell} felder={felder} />
@@ -457,11 +430,12 @@ export function TabUeberblick({
         </div>
         <div className="sps-raster">
           <StartSaeulen data={data} modell={modell} felder={felder} onOpenDisziplin={onOpenDisziplin} />
-          <StartEntwicklung data={data} modell={modell} entwicklung={entwicklung} onTab={onTab} />
-          {/* Zwischenstand bis Scheibe P2 (Leistung, Karriere, Rolle im Kader): die bisherige PP-Tafel. */}
-          <div className="sps-leistung-platz">
-            <PpTafel data={data} modell={modell} onTab={onTab} />
+          <div className="sps-paar">
+            <StartEntwicklung data={data} modell={modell} entwicklung={entwicklung} onTab={onTab} />
+            <StartRolle data={data} modell={modell} felder={felder} rolle={rolle} onDepthChart={onDepthChart} />
           </div>
+          <StartLeistung modell={modell} felder={felder} leistung={leistung} onTab={onTab} />
+          <StartKarriere karriere={karriere} onTab={onTab} />
         </div>
       </div>
       {modell.nebel ? (

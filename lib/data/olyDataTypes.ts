@@ -4966,6 +4966,8 @@ export type SeasonState = {
    * Marktwerte der Folgesaison (Index mal Wirkung des Faktors der Folgesaison). Wird beim Saisonwechsel fortgeschrieben, fehlt ohne die Regel.
    */
   weltMarkt?: { seasonId: string; index: number; naechster: number } | null;
+  /** KI_LORE_MARKT (20.12., lib/resolve/ki-lore-markt.ts): Wechselliste der laufenden Saison. */
+  kiLoreMarkt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_DRAFT_TABELLE (20.12., lib/resolve/ki-draft-tabelle.ts): Wechselliste der laufenden Saison. */
   kiDraftTabelle?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ANGEBOT_VORGANG (20.12., lib/resolve/angebot-vorgang.ts): Wechselliste der laufenden Saison. */
@@ -4988,6 +4990,8 @@ export type SeasonState = {
   laufzeitTendenz?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** BASKETBALL_REBOUND (19.12., lib/resolve/basketball-rebound.ts): Wechselliste der laufenden Saison. */
   basketballRebound?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** STAFFEL_STRECKE (20.12., lib/resolve/staffel-strecke.ts): Wechselliste der laufenden Saison; Gelaende-Rundkurs der Grossen Staffel. */
+  staffelStrecke?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "gelaende" }> } | null;
   /** ALTER_REGEL (19.12., lib/resolve/alter-regel.ts, Konzept alter/konzept.md): Wechselliste der laufenden Saison. */
   alterRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLANDSANGEBOTE an unsere Teams (T5 bis T7, 19.12., lib/schatten/auslands-angebote.ts); nur mit Stempel `auslandsAngebote` „neu“. */

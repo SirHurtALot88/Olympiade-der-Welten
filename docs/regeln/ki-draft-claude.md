@@ -1,6 +1,6 @@
 # KI-Draft mit Claude (Stempel `kiDraftClaude`)
 
-Stand 18.12. Chris: „das kannst du eigentlich dann wie vorgeschlagen schon mal umsetzen“. **Standard AUS im Code; auf dem Server seit 19.12. in `docker-compose.yml` AN** (Chris: „Drafts mit der API, wenn ich sie als Spieler mache“), wirksam erst mit `ANTHROPIC_API_KEY` in `deploy/hetzner/.env`. Messwerkzeug dazu: `docs/regeln/ki-draft-vergleich.md`.
+Stand 18.12. Chris: „das kannst du eigentlich dann wie vorgeschlagen schon mal umsetzen“. **Standard AUS im Code und seit 20.12. auch auf dem Server** (`docker-compose.yml`: `${OLY_KI_DRAFT_CLAUDE:-alt}`). Chris 20.12.: Claude nimmt nicht mehr am Live-Draft teil, er dient nur als Lehrer (`docs/regeln/ki-draft-story.md`). Frueher AN (19.12.), wirksam erst mit `ANTHROPIC_API_KEY` in `deploy/hetzner/.env`. Messwerkzeug dazu: `docs/regeln/ki-draft-vergleich.md`.
 
 ## Was es tut
 
@@ -18,7 +18,7 @@ Modul `lib/draft/claude-draft.ts` (API, Zwischenspeicher, Vorrechnen, gewichtete
 
 | Variable | Standard | Wirkung |
 |---|---|---|
-| `OLY_KI_DRAFT_CLAUDE` | leer = aus | `an` = Claude wählt (Stempel `kiDraftClaude`, neues Spiel; Rückweg `alt`/`aus`) |
+| `OLY_KI_DRAFT_CLAUDE` | leer = aus (Server-Compose seit 20.12.: `alt`) | `an` = Claude wählt wieder (Stempel `kiDraftClaude`, neues Spiel; laufender Spielstand ab dem nächsten Saisonwechsel; Rückweg `alt`/`aus`) |
 | `ANTHROPIC_API_KEY` | leer | Schlüssel, nur hier. Ohne Schlüssel immer Code-KI |
 | `OLY_KI_DRAFT_CLAUDE_TEAMS` | `alle` | `alle` = jedes KI-Team fragt Claude (Chris: der Gewinn zeigt sich auch bei leichten Teams); `schwach` = nur Teams mit schlechter Code-Passung |
 | `OLY_KI_DRAFT_CLAUDE_SCHWELLE` | 70 | Prozent; nur mit `schwach`: Teams **unter** dieser Passung werden gefragt |

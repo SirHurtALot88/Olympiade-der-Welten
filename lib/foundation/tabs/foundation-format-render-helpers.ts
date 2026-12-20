@@ -507,6 +507,7 @@ const NEGOTIATION_SIGNAL_LABELS: Record<string, string> = {
   ai_release_candidates_detected: "Die KI würde einzelne Verträge auslaufen lassen.",
   manual_renewal_decisions_required: "Offene Vertragsentscheidungen warten auf dich.",
   negotiation_verdict_rejected: "Der Spieler lehnt dieses Angebot ab.",
+  pruefer_nur_lesen: "Dieser Zugang ist nur zum Ansehen: hier kann nichts verändert werden.",
   werbeklausel_vom_spieler_abgelehnt: "Diese Werbeklausel lehnt der Spieler ab.",
   // LAUFZEIT-FORDERUNG (28.11., lib/contracts/laufzeit-forderung.ts)
   laufzeit_unter_mindestlaufzeit: "Zu kurz: mehr als eine Saison unter der Mindestlaufzeit — so kommt kein Vertrag zustande.",
@@ -542,7 +543,7 @@ export function formatNegotiationSignalLabel(value: string) {
   if (typeof console !== "undefined") {
     console.warn(`[negotiation-signal] Code ohne deutsche Übersetzung: ${value} — Eintrag in NEGOTIATION_SIGNAL_LABELS ergänzen.`);
   }
-  return "Weiterer Verhandlungs-Hinweis.";
+  return "Dazu liegt keine genauere Erklärung vor.";
 }
 
 export function getNegotiationFactorTone(value: string, fallback: "positive" | "negative" | "neutral") {

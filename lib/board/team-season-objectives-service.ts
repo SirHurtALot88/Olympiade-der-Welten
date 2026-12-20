@@ -260,10 +260,13 @@ function statusForMax(value: number | null, target: number) {
 
 function formatObjectiveMoney(value: number | null | undefined) {
   if (value == null || !Number.isFinite(value)) return "—";
-  return new Intl.NumberFormat("de-DE", {
-    minimumFractionDigits: Math.abs(value) < 10 ? 1 : 0,
-    maximumFractionDigits: Math.abs(value) < 10 ? 1 : 0,
-  }).format(value);
+  // Immer eine Nachkommastelle (sonst steht 73,7 als „74“), echtes Minuszeichen.
+  return new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value).replace("-", "−");
+}
+
+function formatObjectivePercent(value: number | null | undefined) {
+  if (value == null || !Number.isFinite(value)) return "—";
+  return `${new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value)} %`;
 }
 
 function getRelativeMetricRank(input: {
@@ -348,9 +351,9 @@ function buildSalaryPressureObjective(input: {
   const leagueDetail =
     standing.rank == null
       ? "Formel: Gehalt / (Cash + Gehalt), verglichen mit der Liga. Es fehlen Cash- oder Gehaltsdaten."
-      : `Formel: Gehalt / (Cash + Gehalt), verglichen mit der Liga. Aktuell ${currentPercent}% bei ` +
+      : `Formel: Gehalt / (Cash + Gehalt), verglichen mit der Liga. Aktuell ${formatObjectivePercent(currentPercent)} bei ` +
         `${formatObjectiveMoney(salaryTotal)} Gehalt und ${formatObjectiveMoney(cash)} Cash — Rang ${standing.rank} von ` +
-        `${standing.teamCount}, Ligamedian ${medianPercent}%. Gefordert ist ein Platz ${target.bandPhrase} ` +
+        `${standing.teamCount}, Ligamedian ${formatObjectivePercent(medianPercent)}. Gefordert ist ein Platz ${target.bandPhrase} ` +
         `(Rang ${target.targetRank} oder besser).` +
         (provisional
           ? " Hochrechnung: Sponsor, Apron und Gebäude werden erst am Saisonende gebucht, bis dahin fällt Cash bei allen Teams."

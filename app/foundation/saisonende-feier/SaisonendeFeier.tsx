@@ -195,7 +195,6 @@ export default function SaisonendeFeier(props: SaisonendeFeierProps) {
         feier={feier}
         fotos={alle}
         logoFuer={logoFuer}
-        kopfReiter={kopfReiter}
       />
     );
   }
@@ -228,11 +227,11 @@ export default function SaisonendeFeier(props: SaisonendeFeierProps) {
 
 type Innen = SaisonendeFeierProps & { feier: FeierAnsicht; logoFuer: (teamId: string, code: string) => string; kopfReiter: ReactNode };
 
-function Kopf({ dach, kpis, reiter }: { dach: ReactNode; kpis: ReactNode; reiter: ReactNode }) {
+function Kopf({ dach, kpis, reiter }: { dach?: ReactNode; kpis: ReactNode; reiter?: ReactNode }) {
   return (
     <header className="sfe-kopf">
-      <span className="sfe-dach">{dach}</span>
-      {reiter}
+      {dach ? <span className="sfe-dach">{dach}</span> : null}
+      {reiter ?? <span className="sfe-sp" />}
       <div className="sfe-kpis">{kpis}</div>
     </header>
   );
@@ -640,7 +639,7 @@ function datensatzText(f: ErinnerungsFoto): string {
   return z.join("\n");
 }
 
-function Album({ feier, fotos, logoFuer, kopfReiter, viewerTeamId, fotoWunsch, onOpenFeier }: SaisonendeFeierProps & { feier: FeierAnsicht | null; fotos: ErinnerungsFoto[]; logoFuer: (teamId: string, code: string) => string; kopfReiter: ReactNode }) {
+function Album({ feier, fotos, logoFuer, viewerTeamId, fotoWunsch, onOpenFeier }: SaisonendeFeierProps & { feier: FeierAnsicht | null; fotos: ErinnerungsFoto[]; logoFuer: (teamId: string, code: string) => string }) {
   const saisons = useMemo(() => {
     const nachSaison = new Map<string, ErinnerungsFoto[]>();
     for (const f of fotos) nachSaison.set(f.saison, [...(nachSaison.get(f.saison) ?? []), f]);
@@ -661,9 +660,8 @@ function Album({ feier, fotos, logoFuer, kopfReiter, viewerTeamId, fotoWunsch, o
 
   return (
     <div className="bc sfe" data-testid="saisonende-feier" data-ansicht="galerie">
+      {/* Eine Reiterzeile: „Erinnerungsfotos“ steht schon im Historie-Band der Shell; hier nur Kennzahlen ohne zweite Reiterzeile und Brotkrumen. */}
       <Kopf
-        dach="Welt › Historie › Erinnerungsfotos"
-        reiter={kopfReiter}
         kpis={
           <>
             <Kpi titel="Fotos im Album" wert={fotos.length} sub={`aus ${saisons.length} ${saisons.length === 1 ? "Saison" : "Saisons"}`} />
