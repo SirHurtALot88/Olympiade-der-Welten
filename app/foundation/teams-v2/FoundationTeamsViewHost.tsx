@@ -61,10 +61,10 @@ type FoundationTeamsViewHostProps = Omit<
 > & {
   activeView: string;
   /** Reiter der Team-Seite: Kader, Depth Chart (neu 28.11.), Verträge, Transfers; „portraits“ ist der alte Name von Kader. */
-  selectedTeamDetailTab: "roster" | "depth" | "contracts" | "portraits" | "transfer" | "profile" | "kapitaen" | "liga";
+  selectedTeamDetailTab: "roster" | "depth" | "einsaetze" | "contracts" | "portraits" | "transfer" | "profile" | "kapitaen" | "liga";
   /** Team des Betrachters (`activeManagerTeamId`) — bestimmt den Scouting-Nebel der Team-Seite. */
   viewerTeamId?: string | null;
-  setSelectedTeamDetailTab?: (tab: "roster" | "depth" | "contracts" | "portraits" | "transfer" | "profile" | "kapitaen" | "liga") => void;
+  setSelectedTeamDetailTab?: (tab: "roster" | "depth" | "einsaetze" | "contracts" | "portraits" | "transfer" | "profile" | "kapitaen" | "liga") => void;
   /** Ein Team aus der Liga-Uebersicht oeffnen: setzt das gewaehlte Team und den Reiter Kader. */
   onSelectTeam?: (teamId: string) => void;
   /** Sprung in Finanzen, Sponsor oder Marketing (Profil und Vertraege). */

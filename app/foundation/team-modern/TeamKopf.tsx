@@ -13,11 +13,12 @@ import { BcIcon } from "@/components/foundation/broadcast";
 import { PassendText } from "@/components/foundation/PassendText";
 import type { BcIconName } from "@/components/foundation/broadcast/BcIcon";
 
-export type TeamReiterId = "roster" | "depth" | "contracts" | "transfer" | "profile" | "kapitaen" | "liga";
+export type TeamReiterId = "roster" | "depth" | "einsaetze" | "contracts" | "transfer" | "profile" | "kapitaen" | "liga";
 
 export const TEAM_REITER: ReadonlyArray<{ id: TeamReiterId; text: string; symbol: BcIconName }> = [
   { id: "roster", text: "Kader", symbol: "team" },
   { id: "depth", text: "Depth Chart", symbol: "liste" },
+  { id: "einsaetze", text: "Einsätze", symbol: "karte" },
   { id: "contracts", text: "Verträge", symbol: "bank" },
   { id: "transfer", text: "Transfers", symbol: "blitz" },
   { id: "profile", text: "Profil", symbol: "info" },
