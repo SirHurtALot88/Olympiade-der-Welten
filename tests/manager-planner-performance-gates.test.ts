@@ -27,7 +27,7 @@ describe("manager planner performance gates", () => {
     expect(source).toContain("candidateScans");
     expect(source).toContain("hardFilterCount");
     expect(source).toContain("fullBuyPreviewCount");
-    expect(source).toContain("item.marketValue > budget");
+    expect(source).toContain("(item.kaufpreis ?? item.marketValue) > budget");
     expect(source).toContain("Performance gate: avoid enriching the full market, but never take the first N rows blindly.");
   });
 

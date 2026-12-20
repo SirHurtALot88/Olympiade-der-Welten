@@ -20,6 +20,7 @@
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
+import { marktForderungsFaktorFuer } from "@/lib/contracts/gehalts-markt-spielstand";
 import { berechnePersoenlichkeitsWerte } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { forderungAufschlagAktivFuer } from "@/lib/resolve/forderung-aufschlag";
 import { verlaengerungLeistungAktivFuer } from "@/lib/resolve/verlaengerung-leistung";
@@ -299,6 +300,9 @@ export function kaufForderungsFaktorFuer(
   teamId: string | null | undefined,
 ): number {
   const kurve = gehaltskurveFaktorFuer(gameState, player);
+  // GEHALTSMARKT (20.12.): mit aktivem Stempel ersetzt der Markt-Faktor (Wesen, Reiz des Klubs, Standzeit) die V4-Aufschlaege; sonst 1 und alles wie bisher.
+  const markt = gameState ? marktForderungsFaktorFuer(gameState as never, player, teamId) : 1;
+  if (markt !== 1) return kurve * markt;
   const eingabe = forderungAufschlagEingabeFuer(gameState, player, { teamId });
   if (!eingabe || !eingabe.v4) return kurve;
   return kurve * wendeForderungAufschlagAn(1, eingabe).faktor;
