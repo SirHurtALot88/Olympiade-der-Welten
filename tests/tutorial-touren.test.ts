@@ -130,6 +130,24 @@ describe("Tutorial-Logik", () => {
     expect(istSchrittGeeignet(schritt, umfeld("prize", [schritt.ziel], g))).toBe(false);
   });
 
+  it("Kapitel Geld: auf der Finanzen-Seite kommt Geld, im Markt erst Markt, dann der Vereinslosen-Schritt", () => {
+    const fin = umfeld("finances", [z("fin-tab-sponsor"), z("fin-tab-guv"), z("fin-reiter-kredite")]);
+    const w = waehleErsteSaisonSchritt(new Set(), new Set(), fin);
+    expect(w?.kapitel.id).toBe("geld");
+    expect(w?.schritt.id).toBe("geld.quellen");
+    expect(waehleErsteSaisonSchritt(new Set(), new Set(["geld.quellen", "geld.welt"]), fin)?.schritt.id).toBe("geld.kredite");
+    const markt = umfeld("marketV2", [z("tm-geld"), z("tm-reiter-vertraege")]);
+    expect(waehleErsteSaisonSchritt(new Set(), new Set(), markt)?.schritt.id).toBe("markt.geld");
+    expect(waehleErsteSaisonSchritt(new Set(["markt"]), new Set(), markt)?.schritt.id).toBe("geld.vereinslose");
+  });
+
+  it("Seiten-Tour Finanzen steht auf Finanzen und Kredite und zeigt die sechs Finanz-Schritte", () => {
+    const da = (a: string) => a === z("finanzen-modern");
+    expect(findeSeitenTour({ activeView: "finances", zielDa: da })?.id).toBe("finanzen");
+    expect(findeSeitenTour({ activeView: "credits", zielDa: da })?.id).toBe("finanzen");
+    expect(SEITEN_TOUREN.find((t) => t.id === "finanzen")?.schritte).toHaveLength(6);
+  });
+
   it("Seiten-Tour: Office gewinnt vor der Uebersicht, wenn beide Anker stehen", () => {
     const tour = findeSeitenTour({ activeView: "homeV2", zielDa: (a) => [z("hm-hero"), z("office-modern")].includes(a) });
     expect(tour?.id).toBe("office");
