@@ -80,8 +80,9 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { apronRegelFuer } from "@/lib/resolve/apron-regel";
 import { apronScharfFuer } from "@/lib/resolve/apron-scharf";
+import { APRON_LINE_1_MEDIAN_FACTOR_LIGAGELD, APRON_LINE_2_MEDIAN_FACTOR_LIGAGELD, ligageldFuer } from "@/lib/resolve/ligageld";
 import { teamHasFormCardPool } from "@/lib/foundation/form-card-flow";
-import { SPONSOR_V3_REFERENCE_SALARY_PER_TEAM } from "@/lib/sponsor/sponsor-v3-offer-service";
+import { SPONSOR_V3_REFERENCE_SALARY_PER_TEAM, sponsorV3ReferenzGehalt } from "@/lib/sponsor/sponsor-v3-offer-service";
 import { getTeamNegotiatedSalaryTotal } from "@/lib/sponsor/sponsor-team-salary-display";
 import { entwicklungsGehaltFuerApron } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { SPONSOR_WERTUNGSTOPF, sponsorWertungsGewichte } from "@/lib/sponsor/sponsor-liga-leiter";
@@ -153,6 +154,8 @@ export const APRON_LINE_2_MEDIAN_FACTOR_SCHARF = 1.15;
 /** Die Linienfaktoren (Median x ...) dieses Spielstands: EINE Quelle fuer Linien, Anzeige und KI. */
 export function apronLinienFaktoren(gameState: GameState): { line1: number; line2: number } {
   if (apronRegelFuer(gameState) !== "neu") return { line1: APRON_LINE_1_MEDIAN_FACTOR, line2: APRON_LINE_2_MEDIAN_FACTOR };
+  // LIGAGELD (Schritt 1b, 20.12.): mit dem Ligageld liegen die Gehaelter hoeher und die Spitze streut mehr; die Linien wandern auf 1,15 und 1,35 vom Median.
+  if (ligageldFuer(gameState) === "neu") return { line1: APRON_LINE_1_MEDIAN_FACTOR_LIGAGELD, line2: APRON_LINE_2_MEDIAN_FACTOR_LIGAGELD };
   return apronScharfFuer(gameState) === "neu"
     ? { line1: APRON_LINE_1_MEDIAN_FACTOR_SCHARF, line2: APRON_LINE_2_MEDIAN_FACTOR_SCHARF }
     : { line1: APRON_LINE_1_MEDIAN_FACTOR_NEU, line2: APRON_LINE_2_MEDIAN_FACTOR_NEU };
@@ -405,10 +408,12 @@ function getLeagueDisplaySalaries(
   const measured = scope.map((teamId) => getTeamApronSalaryBase(gameState, teamId));
   const teamCount = Math.max(1, measured.length);
   const measuredSum = measured.reduce((sum, value) => sum + value, 0);
-  if (measuredSum >= teamCount * SPONSOR_V3_REFERENCE_SALARY_PER_TEAM * 0.25) {
+  // LIGAGELD: Referenz und Schutzgrenze folgen dem Gehaltsniveau des neuen Gelds (Mitte der beiden Ligen 75,5 statt 64,9).
+  const referenz = sponsorV3ReferenzGehalt(gameState);
+  if (measuredSum >= teamCount * referenz * 0.25) {
     return { salaries: measured, usedReference: false };
   }
-  return { salaries: measured.map(() => SPONSOR_V3_REFERENCE_SALARY_PER_TEAM), usedReference: true };
+  return { salaries: measured.map(() => referenz), usedReference: true };
 }
 
 /**
