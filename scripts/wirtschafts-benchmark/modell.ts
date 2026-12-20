@@ -216,7 +216,7 @@ export type Parameter = {
    * (92 − 2 je Rang), ist also träge. `fallschirm` = Anteil der Ligageld-Lücke im ersten und zweiten Jahr nach dem Abstieg. `abKlausel` / `aufKlausel` = alle laufenden
    * Gehälter des Klubs sinken beim Abstieg bzw. steigen beim Aufstieg um diesen Anteil. Wirkt nur mit `aufAb`. `null` = Sponsor-Topf wie bisher.
    */
-  ligageld: null | { tv1: number; tv2Anteil: number; sockel: number; spreiz: number; eigen: number; sicht2: number; fallschirm: [number, number]; abKlausel: number; aufKlausel: number; /** Anteil der besten 6, die nach dem Abstieg weg wollen. */ abWeg: number; /** Einmalzahlung beim Aufstieg als Anteil von `tv1` × Kraft. */ aufPraemie: number; /** Platz, als der ein Auf- oder Absteiger im ersten Jahr beim Ligageld zählt (z. B. 10 = Mittelfeld); fehlt = Aufsteiger 18–20, Absteiger 1–3. */ neuPlatz?: number; /** Chris 20.12.: Platzgeld als Preisgeld. Der Platz-Teil wird nicht nach dem Vorjahresplatz über die Saison gezahlt, sondern am Saisonende für den in dieser Saison und Liga erreichten Platz (vor dem Fenster). Geplant (Gehaltsbudget) wird mit dem Vorjahresplatz; Aufsteiger planen als 18 bis 20, Absteiger mit `neuPlatzAb`. */ preisgeld?: boolean; /** Platz, mit dem ein Absteiger plant (fehlt = `neuPlatz` bzw. 1 bis 3). */ neuPlatzAb?: number; kraft?: Partial<Record<Kontinent, number>> };
+  ligageld: null | { tv1: number; tv2Anteil: number; sockel: number; spreiz: number; eigen: number; sicht2: number; fallschirm: [number, number]; abKlausel: number; aufKlausel: number; /** Anteil der besten 6, die nach dem Abstieg weg wollen. */ abWeg: number; /** Einmalzahlung beim Aufstieg als Anteil von `tv1` × Kraft. */ aufPraemie: number; /** Platz, als der ein Auf- oder Absteiger im ersten Jahr beim Ligageld zählt (z. B. 10 = Mittelfeld); fehlt = Aufsteiger 18–20, Absteiger 1–3. */ neuPlatz?: number; /** Chris 20.12.: Platzgeld als Preisgeld. Der Platz-Teil wird nicht nach dem Vorjahresplatz über die Saison gezahlt, sondern am Saisonende für den in dieser Saison und Liga erreichten Platz (vor dem Fenster). Geplant (Gehaltsbudget) wird mit dem Vorjahresplatz; Aufsteiger planen als 18 bis 20, Absteiger mit `neuPlatzAb`. */ preisgeld?: boolean; /** Platz, mit dem ein Absteiger plant (fehlt = `neuPlatz` bzw. 1 bis 3). */ neuPlatzAb?: number; kraft?: Partial<Record<Kontinent, number>>; /** Bundesliga-Weg (Chris 21.12.): Platzgeld nach einer Mehrjahreswertung über beide Ligen statt nach einem einzelnen Platz, gezahlt während der Saison. Gewichte je Saison, jüngste zuerst (z. B. [5,4,3,2,1]); Liga-2-Platz p zählt als 20 + p. Schließt `preisgeld` aus; mit `neuPlatz` zählt ein Auf- oder Absteiger im ersten Jahr fest als dieser Platz. */ wertung?: number[] };
   /**
    * KONZEPT 20.12. (nur Modell): Lohnniveau je Leistungsklasse. Vier Klassen nach Marktwert-Rang in der Welt (fließend dazwischen); je Spieler zählt sein Arbeitgeber +1, wenn er
    * den Kader nicht voll bekommt oder über Budget zahlt, und −1, wenn der Kader voll und das Budget nicht ausgeschöpft ist. Liegt das Mittel einer Klasse um mehr als `oben` über dem Mittel
@@ -471,6 +471,8 @@ type Klub = {
   anlagen: number;
   /** Ligageld: Platz der Vorsaison in der heutigen Liga (Aufsteiger 18–20, Absteiger 1–3), fehlt = Mittel. */
   tvPlatz?: number;
+  /** Ligageld-Mehrjahreswertung: Gesamtplätze über beide Ligen (1 bis 40), jüngste Saison zuerst. */
+  hist?: number[];
   /** Ligageld: 1 = erste, 2 = zweite Saison nach dem Abstieg (Fallschirm), sonst 0/fehlt. */
   fall?: number;
   /** Tabellenplatz der Vorsaison (nur `aufAb`), fehlt = neutral. */
@@ -1667,6 +1669,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         if (A.rufRang > 0) x.c.ruf = clamp(x.c.ruf + A.rufRang * (92 - 2 * (x.platz - 1 + (x.c.stufe === 2 ? 20 : 0)) - x.c.ruf), 10, 99);
         x.c.tvPlatz = x.platz;
         x.c.fall = x.c.fall === 1 ? 2 : 0;
+        if (G.wertung) x.c.hist = [x.platz + (x.c.stufe === 2 ? 20 : 0), ...(x.c.hist ?? [])].slice(0, G.wertung.length);
       }
       for (const k of KONTINENTE) {
         const l1 = spiele.filter((x) => x.c.liga === `${k}-1`).sort((a, b) => a.platz - b.platz);
@@ -1704,6 +1707,26 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       for (const x of spiele) {
         const bewegt = zeileVon.get(x.c.i)!;
         x.c.platz = bewegt.auf || bewegt.ab ? undefined : x.platz;
+      }
+      // Mehrjahreswertung: nach dem Tausch je Liga die Klubs nach ihrem gewichteten Gesamtplatz der letzten Saisons ordnen; der Rang in dieser Reihe ist der Platz fürs Ligageld der kommenden Saison.
+      if (G?.wertung) {
+        const W = G.wertung;
+        const wert = (c: Klub) => {
+          const h = c.hist ?? [];
+          let su = 0;
+          let gw = 0;
+          h.forEach((pl, i) => {
+            su += pl * (W[i] ?? 0);
+            gw += W[i] ?? 0;
+          });
+          return gw > 0 ? su / gw : 20.5;
+        };
+        for (const L of LIGEN) {
+          const cs = klubs.filter((c) => c.liga === L.id).sort((x, y) => wert(x) - wert(y));
+          cs.forEach((c, i) => (c.tvPlatz = i + 1));
+        }
+        // Mit `neuPlatz`: ein Auf- oder Absteiger zählt in seinem ersten Jahr in der neuen Liga fest als dieser Platz (weder Hilfe noch Strafe), danach gilt die Wertung.
+        if (G.neuPlatz != null) for (const x of spiele) if (zeileVon.get(x.c.i)!.auf || zeileVon.get(x.c.i)!.ab) x.c.tvPlatz = G.neuPlatz;
       }
       if (A.rufRang > 0 && !G) for (const x of spiele) x.c.ruf = clamp(x.c.ruf + A.rufRang * (90 - 3.5 * (x.platz - 1) - x.c.ruf), 10, 99);
     }
