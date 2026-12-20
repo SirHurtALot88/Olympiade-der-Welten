@@ -1618,6 +1618,7 @@ export default function FinanzenModern({
               onClick={() => setAnsicht("kredite")}
               eyebrow={`${kreditKopf.anzahl} ${kreditKopf.anzahl === 1 ? "Kredit" : "Kredite"}`}
               titel="Kredite"
+              testId="fin-reiter-kredite"
               symbol={<BcIcon name="bank" />}
               wert={zahl(kreditKopf.schulden, 1)}
               wertNote="C Schulden"
@@ -1647,7 +1648,7 @@ export default function FinanzenModern({
         <section className="fin-pan" aria-label="Finanzen">
           <div className="fin-ktabs" role="tablist">
             {tabs.map(([id, label]) => (
-              <button key={id} type="button" role="tab" aria-selected={ansicht === id} className={ansicht === id ? "is-an" : ""} onClick={() => setAnsicht(id)}>
+              <button key={id} type="button" role="tab" aria-selected={ansicht === id} className={ansicht === id ? "is-an" : ""} onClick={() => setAnsicht(id)} data-testid={`fin-tab-${id}`}>
                 {label}
               </button>
             ))}
