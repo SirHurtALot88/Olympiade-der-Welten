@@ -26,6 +26,8 @@ export interface OrderItemView {
   ekManual: boolean;
   /** EK nach FIFO aus den erfassten Einkäufen (echter Einkaufspreis, bei mehreren Zugängen der Durchschnitt). */
   ekFifo?: boolean;
+  /** FIFO-EK beruht (teilweise) auf einem Schätz-EK aus „Gerade nachbestellt“, noch nicht von Billbee bestätigt. */
+  ekFifoGeschaetzt?: boolean;
   /** Rohmarge (VK - EK) / VK, vor Gebuehren und Porto. Die echte Positionsrechnung steht in `line`. */
   marginPct: number | null;
   /** Umsatz, EK, anteilige Kosten und Gewinn dieser Position (Summe aller Positionen = Rechnung), null bei unvollstaendiger Bestellung. */
@@ -203,6 +205,7 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext, now: Date = new Date(
       ek,
       ekEstimated: manualEk === null && fifoEk === null && frozenEk === null && realEk === null && marketValue !== null,
       ekFifo: fifoEk !== null,
+      ekFifoGeschaetzt: fifoEk !== null && !!fifo?.geschaetzt,
       ekManual: manualEk !== null,
       marginPct: ek !== null && i.unitPrice > 0 ? (i.unitPrice - ek) / i.unitPrice : null,
       line: null,

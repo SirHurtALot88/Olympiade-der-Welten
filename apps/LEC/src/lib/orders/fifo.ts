@@ -12,6 +12,8 @@ export interface FifoZugang {
   date: Date;
   qty: number;
   unitEk: number;
+  /** Schätz-EK aus „Gerade nachbestellt“, noch nicht von Billbee bestätigt. */
+  geschaetzt?: boolean;
 }
 export interface FifoVerkauf {
   key: string;
@@ -23,6 +25,8 @@ export interface FifoErgebnis {
   ek: number;
   /** Stücke, die aus Losen kamen (der Rest fiel auf den letzten bekannten EK zurück). */
   ausLosen: number;
+  /** Mindestens ein verbrauchtes Stück stammt aus einem Zugang mit Schätz-EK. */
+  geschaetzt?: boolean;
 }
 
 export function fifoEkJeVerkauf(input: { anfang: { qty: number; ek: number } | null; zugaenge: readonly FifoZugang[]; verkaeufe: readonly FifoVerkauf[] }): Map<string, FifoErgebnis> {
@@ -33,35 +37,37 @@ export function fifoEkJeVerkauf(input: { anfang: { qty: number; ek: number } | n
   ];
   // Gleicher Zeitpunkt: erst der Zugang (ein Zugang wird erst nach dem Verkauf erkannt, der Verkauf darf ihn nicht verfehlen).
   events.sort((a, b) => a.t - b.t || (a.art === b.art ? 0 : a.art === "zu" ? -1 : 1));
-  const lose: { rest: number; ek: number }[] = [];
+  const lose: { rest: number; ek: number; geschaetzt?: boolean }[] = [];
   if (input.anfang && input.anfang.qty > 0 && input.anfang.ek > 0) lose.push({ rest: input.anfang.qty, ek: input.anfang.ek });
   let letzterEk = input.anfang?.ek ?? input.zugaenge.find((z) => z.unitEk > 0)?.unitEk ?? 0;
-  const roh = new Map<string, { summe: number; qty: number; ausLosen: number }>();
+  const roh = new Map<string, { summe: number; qty: number; ausLosen: number; geschaetzt: boolean }>();
   for (const e of events) {
     if (e.zu) {
-      lose.push({ rest: e.zu.qty, ek: e.zu.unitEk });
+      lose.push({ rest: e.zu.qty, ek: e.zu.unitEk, geschaetzt: e.zu.geschaetzt });
       continue;
     }
     const v = e.ver as FifoVerkauf;
     let offen = v.qty;
     let summe = 0;
     let ausLosen = 0;
+    let geschaetzt = false;
     while (offen > 0 && lose.length > 0) {
       const l = lose[0];
       const nimm = Math.min(offen, l.rest);
       summe += nimm * l.ek;
       ausLosen += nimm;
+      if (l.geschaetzt) geschaetzt = true;
       l.rest -= nimm;
       offen -= nimm;
       letzterEk = l.ek;
       if (l.rest <= 1e-9) lose.shift();
     }
     if (offen > 0) summe += offen * letzterEk;
-    const alt = roh.get(v.key) ?? { summe: 0, qty: 0, ausLosen: 0 };
-    roh.set(v.key, { summe: alt.summe + summe, qty: alt.qty + v.qty, ausLosen: alt.ausLosen + ausLosen });
+    const alt = roh.get(v.key) ?? { summe: 0, qty: 0, ausLosen: 0, geschaetzt: false };
+    roh.set(v.key, { summe: alt.summe + summe, qty: alt.qty + v.qty, ausLosen: alt.ausLosen + ausLosen, geschaetzt: alt.geschaetzt || geschaetzt });
   }
   const out = new Map<string, FifoErgebnis>();
-  for (const [k, r] of roh) if (r.qty > 0 && r.summe > 0) out.set(k, { ek: Math.round((r.summe / r.qty) * 10000) / 10000, ausLosen: r.ausLosen });
+  for (const [k, r] of roh) if (r.qty > 0 && r.summe > 0) out.set(k, { ek: Math.round((r.summe / r.qty) * 10000) / 10000, ausLosen: r.ausLosen, ...(r.geschaetzt ? { geschaetzt: true } : {}) });
   return out;
 }
 
@@ -73,11 +79,11 @@ export const fifoKey = (ref: string, articleId: string): string => `${ref}\u0001
  * der vor der ersten EK-Änderung galt (sonst zum ersten Einkauf-EK).
  */
 export async function loadFifoEk(prisma: PrismaClient): Promise<Map<string, FifoErgebnis>> {
-  const purchases = await prisma.purchase.findMany({ orderBy: { date: "asc" }, select: { articleId: true, date: true, qty: true, unitEk: true } });
+  const purchases = await prisma.purchase.findMany({ orderBy: { date: "asc" }, select: { articleId: true, date: true, qty: true, unitEk: true, source: true } });
   const byArticle = new Map<string, FifoZugang[]>();
   for (const p of purchases) {
     const l = byArticle.get(p.articleId) ?? [];
-    l.push({ date: p.date, qty: p.qty, unitEk: p.unitEk });
+    l.push({ date: p.date, qty: p.qty, unitEk: p.unitEk, geschaetzt: p.source === "Schätzung" });
     byArticle.set(p.articleId, l);
   }
   const ids = [...byArticle.keys()];

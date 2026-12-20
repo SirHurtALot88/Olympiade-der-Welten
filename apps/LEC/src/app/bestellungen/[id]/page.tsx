@@ -70,7 +70,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   </span>
                   <br />
                   <span className="s">
-                    {i.ek !== null ? `EK ${i.ekEstimated ? "ca. " : ""}${eur(i.ek)}${i.ekEstimated ? " (Marktwert)" : i.ekManual ? " (von Hand)" : i.ekFifo ? " (FIFO, echter Einkauf)" : ""}${i.marginPct !== null ? ` · Rohmarge ${pct(i.marginPct)}` : ""}` : "EK fehlt"}
+                    {i.ek !== null ? `EK ${i.ekEstimated ? "ca. " : ""}${eur(i.ek)}${i.ekEstimated ? " (Marktwert)" : i.ekManual ? " (von Hand)" : i.ekFifo ? (i.ekFifoGeschaetzt ? " (FIFO, Schätzung, noch nicht bestätigt)" : " (FIFO, echter Einkauf)") : ""}${i.marginPct !== null ? ` · Rohmarge ${pct(i.marginPct)}` : ""}` : "EK fehlt"}
                     {i.stock !== null ? ` · Bestand ${i.stock}` : ""}
                   </span>
                   {i.line && (
