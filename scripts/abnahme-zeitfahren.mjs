@@ -183,7 +183,7 @@ else {
         const tick = () => {
           const l = A.bahnKontaktStand().log;
           if (l.length < S.n) S.n = 0;
-          while (S.n < l.length) { const e = l[S.n++]; if (arten.includes(e.art) && S.rest > 0) { S.rest--; S.ziele.push(e.t + (e.art === "abprall" ? 0.03 : 0)); if (e.art === "abprall") S.ziele.push(e.t + 0.13); } }
+          while (S.n < l.length) { const e = l[S.n++]; if (arten.includes(e.art) && S.rest > 0) { S.rest--; S.ziele.push(e.t + (e.art === "abprall" ? 0.03 : 0)); if (e.art === "abprall") S.ziele.push(e.t + 0.13); if (e.art === "raus" || e.art === "sturz") S.ziele.push(e.t + 0.15); } }
           if (S.ziele.length && !S.pausiert && A.zfProbe().rennT >= S.ziele[0]) { S.ziele.shift(); S.pausiert = true; document.getElementById("play").click(); }
           requestAnimationFrame(tick);
         };
@@ -228,6 +228,7 @@ else {
           };
           const nr = gezeigteKontakte.length + 1, nm = `ereignis-${String(nr).padStart(2, "0")}-${e.art}`, { datei, probe } = await pauseBild(nm, `Ereignis ${nr} ${e.art}`);
           if (e.art === "abprall") await pauseBild(nm + "-taumeln", `Ereignis ${nr} ${e.art}, Taumeln`);   // zweites Bild mitten im Taumeln
+          if (e.art === "raus" || e.art === "sturz") await pauseBild(nm + "-flug", `Ereignis ${nr} ${e.art}, Ziel wird weggestossen (+0,15 s)`);   // 20.12.: im ersten Bild verdeckt der Angreifer das Ziel; 0,15 s spaeter ist es schon in Bewegung und deutlich zu erkennen
           const mess = probe;   // Abstaende und Blick im Augenblick des Bildes (nicht danach)
           const namenJetzt = new Map(probe.namen);   // die Teilnehmer wechseln mit der Etappe: Namen aus dem Zustand des Bildes
           // Namen koennen doppelt vorkommen (Etappe 2 und 3 haben andere Teilnehmer als der Pruefkader): dann zaehlt der mit der Streckenposition des Ereignisses (e.pos = Position des Ziels)

@@ -60877,6 +60877,9 @@
   const ZF_ISO_WB=64, ZF_ISO_HB=44;           // Welt in Kacheln
   const ZF_ISO_HM=0.08;                       // Meter je Hoehenpunkt der alten Seitenansicht (50 -> 4 m)
   const ZF_ISO_STUFEN=Object.freeze({weit:24,mittel:42,nah:56,kontakt:72});   // S2 (PM 15.12.): "kontakt" = noch naeher, nur im Regie-Halt eines Tackles an der Engstelle. 19.12. (Chris: "Zoom zu stark"): mittel, nah, kontakt etwa 12-25 % weiter weg (vorher 48/72/96), die Totale (weit) bleibt bei 24
+  // 20.12. (PM-Sichtung 3: "bei Kontakten muss die Kamera wirklich nah ran, die Figuren sind winzig"): im Kontakt-Halt der Rundfahrt (zfKontaktMass) noch naeher als die allgemeinen Stufen:
+  // nah 56 -> 84, kontakt 72 -> 108 (Figur etwa 197 statt 131 px bei 1080). Der Deckel in zfKontaktMass (beide Figuren, zweiter Kontakt im Bild) bleibt. Nur Bild.
+  const ZF_KONTAKT_STUFEN=Object.freeze({nah:84,kontakt:108});
   const ZF_ZOOM_MIN=0.55, ZF_ZOOM_MAX=1.9;   // 19.12.: Strg+Mausrad zoomt die Regie-Stufe um diesen Faktor (nur Bild)
   const ZF_ISO_UNTEN=-3;                      // Sockel der Welt in Metern
   const ZF_ISO_PUNKTE=Object.freeze([[7,5],[19,5],[19,11],[57,11],[57,29],[30,29],[30,35],[13,35],[13,15]]);
@@ -60990,7 +60993,7 @@
   // ---- Die Umrechnung Boden (Kacheln, Meter) -> Bild; Ansicht aus KERN_ANSICHTEN.raute ---------------------------------------
   // 20.12. (PM-Sichtung): Massstab im Kontakt-Halt der Rundfahrt: die Stufe (mal Wunschzoom), aber nie so nah, dass der Abstand von Akteur und Ziel im Bild mehr als etwa 55 % der kurzen Bildkante fuellt (beide muessen im Bild bleiben) und nie so nah, dass ein zweiter Kontakt bis 4 m um den Halt ausserhalb laege (Hoehe des Bildes durch 10; bei 1080 Hoehe kein Deckel, im Messausschnitt der Spur 470 hoch etwa 47). Nur Bild.
   function zfKontaktMass(halt){
-    const Tz=(ZF_ISO_STUFEN[zfIsoK.stufe]||48)*zfIsoK.zoomF, za=zfIsoLaeuferZiel(halt.a), zb=zfIsoLaeuferZiel(halt.b), d=Math.hypot(za[0]-zb[0],za[1]-zb[1]);
+    const Tz=(ZF_KONTAKT_STUFEN[zfIsoK.stufe]||ZF_ISO_STUFEN[zfIsoK.stufe]||48)*zfIsoK.zoomF, za=zfIsoLaeuferZiel(halt.a), zb=zfIsoLaeuferZiel(halt.b), d=Math.hypot(za[0]-zb[0],za[1]-zb[1]);
     return Math.min(Tz,0.55*Math.min(W,H)/Math.max(0.5,d),H/10);   // H/10: ein zweiter Kontakt in der Naehe (bis 4 m um den Halt, zfKnFreiFuer) und die ganze Figur bleiben im Bild
   }
   function zfIsoStufe(){ return zfIsoK.T!=null?zfIsoK.T:(ZF_ISO_STUFEN[zfIsoK.stufe]||48)*zfIsoK.zoomF; }   // 19.12.: weicher Zoom (zfIsoK.T gleitet zur Stufe mal Wunschzoom)
@@ -63124,8 +63127,10 @@
       kurveKosten:0.28})}),
     bergig:Object.freeze({name:"Bergig",art:Object.freeze({
       // drei Anstiege mit zwei Abfahrten und der mittleren Kurve (dort liegt die Bruecke): Bergankunft
-      gelaende:Object.freeze([{von:0.05,bis:0.19,art:"steigung"},{von:0.19,bis:0.25,art:"abfahrt"},{von:0.42,bis:0.55,art:"kurve"},
-        {von:0.58,bis:0.72,art:"steigung"},{von:0.72,bis:0.78,art:"abfahrt"},{von:0.82,bis:0.95,art:"steigung"}]),
+      // `h` (Hoehenpunkte, 1 Punkt = 0,08 m, nur Anzeige: zfHoehe 61-06, die Rechnung liest nur die Art der Zone): Berg 5,6 m, Abfahrt 4 m, Huegel mit Abfahrt, Bergankunft ueber
+      // 8 m (zusammen 12,8 m am Ziel). Ohne `h` waren es 4 m je Anstieg: Chris 20.12., "Frostpass bergig sieht flach aus"; jetzt echte Berge wie in der Rundfahrt (61-12).
+      gelaende:Object.freeze([{von:0.05,bis:0.19,art:"steigung",h:70},{von:0.19,bis:0.25,art:"abfahrt",h:50},{von:0.42,bis:0.55,art:"kurve"},
+        {von:0.58,bis:0.72,art:"steigung",h:70},{von:0.72,bis:0.78,art:"abfahrt",h:35},{von:0.82,bis:0.95,art:"steigung",h:105}]),
       bergKosten:0.36,bergZehr:1.35})}),
     kopfstein:Object.freeze({name:"Kopfstein",art:Object.freeze({
       // die Klassik-Zonen, dazu zwei Abschnitte Knochenpflaster: rueckt die Fahrsicherheit (ROBUST) in den Vordergrund
