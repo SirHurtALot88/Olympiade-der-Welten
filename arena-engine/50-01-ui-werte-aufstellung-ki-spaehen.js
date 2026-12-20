@@ -959,6 +959,7 @@
       const c=el("button","dchip",d.label);
       c.appendChild(el("em",null,d.size+"v"+d.size));
       c.setAttribute("aria-pressed",id===disc?"true":"false");
+      c.dataset.disc=id; // Q3 (20.12.): der Host zeigt Pod-Hinweiszeilen nur zur gewaehlten Disziplin (nur Anzeige)
       c.addEventListener("click",()=>{if(id!==disc)kulisseQaId=null;disc=id;sel=null;slotFokus=null;running=false;reset();renderAll();renderOpp();});
       b.appendChild(c);
     }

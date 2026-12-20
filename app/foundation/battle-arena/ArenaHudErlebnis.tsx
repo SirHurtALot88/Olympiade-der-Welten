@@ -1097,7 +1097,12 @@ export default function ArenaHudErlebnis({
     }
     // Stand und Ergebnis
     const zahlen = stand.seiten ?? parseStand(stand.stand);
-    const mass = hudWertungsMass(disc, stand.wertungsModus ?? modus, playerCount, istPod, stand.hockeyModus ?? (regel === "shootout" ? "shootout" : null), stand.basketballFormat ?? stand.gewichthebenFormat ?? stand.footballFormat ?? (regel === "goalline" ? "goalline" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : stand.showcase ? "doppel" : null), tdmSerieFuer(gameState, disc, matchdayId));
+    // Q2 (20.12.): Regeltext ("Bei N gegen N") nennt die Zahl der Figuren, die wirklich auf dem Feld stehen -- in der Testansicht (ohne Spieltag)
+    // ist `playerCount` nur der Standardwert der Disziplin (5), gespielt wird aber mit dem vollen Kader (6 gegen 6). Im Spieltag zaehlt der Platz.
+    const n0Feld = spieler.filter((x) => x.seite === 0).length;
+    const n1Feld = spieler.filter((x) => x.seite === 1).length;
+    const anzahlRegel = matchdayId == null && n0Feld > 0 && n0Feld === n1Feld ? n0Feld : playerCount;
+    const mass = hudWertungsMass(disc, stand.wertungsModus ?? modus, anzahlRegel, istPod, stand.hockeyModus ?? (regel === "shootout" ? "shootout" : null), stand.basketballFormat ?? stand.gewichthebenFormat ?? stand.footballFormat ?? (regel === "goalline" ? "goalline" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : stand.showcase ? "doppel" : null), tdmSerieFuer(gameState, disc, matchdayId));
     let e1: [number, number] | null = null;
     if (zahlen && !istPod) {
       const [a, b] = zahlen;
@@ -1815,9 +1820,13 @@ export default function ArenaHudErlebnis({
               {stand.done && e1 ? <> · Ergebnis <b className="t">{e1[0]} : {e1[1]}</b></> : null}
             </span>
           ) : e1 && (!kampfAn || stand.done) ? (
-            <span className="e1" title="Ergebnisskala E1: 0 bis 10 je Seite, aus dem Stand jetzt">
-              {/* TDM (Runde 2): im Lauf steht nur ein Stand im Kopf (die Ausschaltungen), die Wertung erst im Endbild */}
-              {kampfAn ? "Wertung" : "Stand als Ergebnis"} <b className="t">{e1[0]} : {e1[1]}</b>
+            <span
+              className="e1 hov rechts"
+              data-hover={`Das ist die Wertung auf der Ergebnisskala E1 (0 bis 10 je Seite), so wird der Spieltag gebucht. Sie ist nicht der Spielstand im Kopf (Tore, Duelle oder Punkte): ${stand.done ? "gebucht wird" : "stünde das Spiel jetzt still, würde"} ${e1[0]} : ${e1[1]}${stand.done ? "" : " gebucht"}. Ein Gleichstand steht auf dieser Skala als 5 : 5, auch bei 0 : 0 im Kopf.`}
+            >
+              {/* TDM (Runde 2): im Lauf steht nur ein Stand im Kopf (die Ausschaltungen), die Wertung erst im Endbild.
+                  Q2 (20.12.): „Stand als Ergebnis“ widersprach dem Kopf (Spurt 5:1 gegen 10:0, Hockey 0:0 gegen 5:5), weil es eine andere Skala ist; jetzt benannt als Skala 0 bis 10. */}
+              {kampfAn ? "Wertung" : stand.done ? "Ergebnis 0–10" : "Wertung 0–10"} <b className="t">{e1[0]} : {e1[1]}</b>
             </span>
           ) : null}
           {stand.done && wiedergabe === "heute" ? (

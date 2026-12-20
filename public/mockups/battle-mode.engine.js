@@ -23864,7 +23864,10 @@
         fsPeriodenStand.push({periode:fsLive.viertel,a:fsPunkte[0]-fsPeriodenVorPunkte[0],b:fsPunkte[1]-fsPeriodenVorPunkte[1]});
         fsPeriodenVorPunkte=[fsPunkte[0],fsPunkte[1]];
       }
-      bkSfx("buzzer.mp3",0.8); bkLoopStop();
+      // Q3 (20.12.): Schlusston je Disziplin -- der Basketball-Buzzer gehoert nur Basketball; Hockey und Football
+      // (gleicher Feldspiel-Kern) pfeifen ab ueber den Katalogeintrag `pfiff` ihrer Disziplin. Nur Ton, keine Wertung.
+      if(feldspielDisc==="basketball")bkSfx("buzzer.mp3",0.8); else sfx(feldspielDisc,"pfiff",0.8);
+      bkLoopStop();
       // Fable-Fund (Runde 2, 25.08.): das Spiel endete kommentarlos — der Feed hoerte
       // mitten im Ballbesitz auf, ohne je Sieger oder Endstand zu nennen. finish()/
       // renderEndstand() sind Kampf-spezifisch (K/T/B/CC/H/S-Spalten, "wer hat mehr
@@ -36245,6 +36248,9 @@
       else if(BB().schatzsuche)ispyEnthuellungMelden(u,r,versuchBig);
       else if(BB().gauntlet)gauntletEnthuellungMelden(u,r);
       else if(BB().duett)kuerEnthuellungMelden(u,r,vorherSumme);
+      // Q3 (20.12.): ein Duell-Spieler ohne Gegenbrett (u.verlauf fehlt, z. B. der ungepaarte Rest im Speed-Schach) darf nicht in
+      // den Wettessen-Zweig darunter fallen -- sonst stehen "isst sich zum Tagesbesten"-Zeilen im Schach-Verlauf. Nur Anzeige.
+      else if(BB().duell&&!BB().wettessen){ /* kein Gegenbrett, nichts zu melden */ }
       else {
         // AUFTRITT-ZWEIG: Wettessen (die Minute sammelt sich in wettBuendel, Bewertung nach der Gruppen-Schleife); auch
         // der Rueckfall fuer Showcase vor dem ersten stepShowcase() (u.vizAct noch leer). Mauer-Zeile: wettessenMauerMelden().
@@ -42629,7 +42635,8 @@
       // die laufende 10:00-Uhr (dieselbe Quelle wettessenRestSek() wie Bauchbinde und
       // Countdown), die Canvas-Kopfuhr ist weg (ihre Zone gehoert dem Callout). Die Minute
       // steht als kleine Zeile unter der Uhr (aktualisiereBbug(), wettessenMinuteText()).
-      const restSek=wettessenRestSek(BB());
+      // Q2 (20.12.): nach dem Ende steht die gespielte Zeit (alle Gaenge), nicht die Restzeit 0:00 -- der Endstand-Kopf sagt "GESPIELT".
+      const restSek=done?BB().rundenN*60:wettessenRestSek(BB());
       document.getElementById("clock").textContent=
         Math.floor(restSek/60)+":"+String(Math.floor(restSek%60)).padStart(2,"0");
     } else if(BB().heben&&SANDSACK_PAR_SZENE){
@@ -50821,6 +50828,7 @@
       const c=el("button","dchip",d.label);
       c.appendChild(el("em",null,d.size+"v"+d.size));
       c.setAttribute("aria-pressed",id===disc?"true":"false");
+      c.dataset.disc=id; // Q3 (20.12.): der Host zeigt Pod-Hinweiszeilen nur zur gewaehlten Disziplin (nur Anzeige)
       c.addEventListener("click",()=>{if(id!==disc)kulisseQaId=null;disc=id;sel=null;slotFokus=null;running=false;reset();renderAll();renderOpp();});
       b.appendChild(c);
     }
@@ -79948,7 +79956,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Ticker eine Zeit, die der sichtbaren Kopfzeilen-Uhr klar hinterherhinkt (gemessen:
     // Hockey-Ticker "4:00 Schlusssirene" nach rund 8 Sendeminuten). Bei zeitFaktor()===1
     // (kein Dehnungsfaktor fuer diese Disziplin) aendert sich sichtbar nichts.
-    const anzeigeT=istFeldspiel(disc)?fsT*zeitFaktor():istBuehne(disc)?buehneAnzeigeT():istBahn(disc)?rennT*zeitFaktor():t*zeitFaktor();
+    // Q2 (20.12.): Wettessen stempelt die Spielzeit (Minute x von allen Gaengen, Ende = "gespielt"), nicht die Sendezeit -- vorher endete
+    // der Verlauf bei 3:00, der Kopf zeigte 6:20 (Restzeit im Gang) und der Endstand "0:00 gespielt". Nur Anzeige.
+    const anzeigeT=istFeldspiel(disc)?fsT*zeitFaktor():(istBuehne(disc)&&disc==="wettessen"&&TEILNEHMER[0])?(done?BB().rundenN:Math.max(0,TEILNEHMER[0].aktuell+1))*60:istBuehne(disc)?buehneAnzeigeT():istBahn(disc)?rennT*zeitFaktor():t*zeitFaktor();
     // MINUTENUMBRUCH (Welle-2-Fund, time-trial-einzelzeitfahren-wertung-plan-05-09.md
     // Abschnitt 1.5): vorher immer "0:"+Sekunden ohne Ueberlauf — auf der Bahn stand dort
     // "0:66"/"0:99", waehrend die Kopfzeile (updateHudBahn) korrekt "1:39" zeigt. Dieselbe
