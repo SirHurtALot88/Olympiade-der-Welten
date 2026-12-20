@@ -194,7 +194,7 @@ describe("Saison-Spotlight", () => {
   it("beschriftet das beste Attribut mit dem groessten Zuwachs, nicht mit dem ersten", () => {
     const modell = buildSaisonSpotlight({ gameState: spielstand(), teamId: "V-W" })!;
     // power +1,2 schlaegt torment +0,4 — die Reihenfolge im Array ist dieselbe.
-    expect(modell.rows[0]?.bestAttribute).toMatchObject({ attribute: "power", label: "STR", fromValue: 2, toValue: 3.2 });
+    expect(modell.rows[0]?.bestAttribute).toMatchObject({ attribute: "power", label: "POW", fromValue: 2, toValue: 3.2 });
   });
 
   it("erscheint gar nicht, wenn es keine abgeschlossene Vorsaison gibt", () => {

@@ -89,6 +89,7 @@ import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 
+import { ATTRIBUT_KUERZEL } from "@/lib/ui/attribut-kuerzel";
 import "./training-r2.css";
 
 export type Entwurf = Record<
@@ -102,20 +103,7 @@ const MODI: Array<{ id: PlayerTrainingMode; name: string }> = [
   { id: "hart", name: "Hart" },
 ];
 const MINUS = "−";
-const KURZ: Record<string, string> = {
-  power: "STR",
-  health: "VIT",
-  determination: "DET",
-  stamina: "STA",
-  speed: "SPD",
-  dexterity: "DEX",
-  awareness: "AWA",
-  intelligence: "INT",
-  will: "WIL",
-  charisma: "CHA",
-  spirit: "SPI",
-  torment: "TOR",
-};
+const KURZ = ATTRIBUT_KUERZEL;
 const MASS_TITEL: Record<HeatmapMass, string> = {
   sp: "Skillpunkte bis Saisonende",
   eignung: "Eignungszuwachs bis Saisonende",
