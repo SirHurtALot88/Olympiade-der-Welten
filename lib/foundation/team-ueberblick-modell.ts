@@ -264,7 +264,9 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
       mwDamals: z.mwDamals,
     }));
   const summe = chronik.find((s) => s.seasonId === null) ?? null;
-  const hatTransfers = (summe?.zeilen.length ?? 0) > 0;
+  // Saldo und Anzahl ohne Draft, Startkader und Startphase (Kaderaufbau ist kein Transfer, Chris 20.12.).
+  const echteWechsel = (summe?.zeilen ?? []).filter((z) => !z.kaderaufbau).length;
+  const hatTransfers = echteWechsel > 0;
 
   /* ---- Stärken nach Disziplin (Rang des Kaders in der eigenen Liga, bester Spieler) ---- */
   const rangZeile = eingabe.rangLiga.get(teamId) ?? null;
@@ -320,7 +322,7 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
     tabelle,
     transfers,
     transferSaldo: hatTransfers ? (summe?.transferSaldo ?? null) : null,
-    transferAnzahl: summe?.zeilen.length ?? 0,
+    transferAnzahl: echteWechsel,
     staerken,
   };
 }

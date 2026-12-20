@@ -671,12 +671,14 @@ span.tue-th {
 .tue-tz__fee {
   text-align: right;
   font-weight: 700;
+  line-height: 1.15;
   color: var(--bc-tinte);
   white-space: nowrap;
 }
 .tue-tz__fee small {
   display: block;
   font-weight: 500;
+  line-height: 1.15;
   font-size: calc(0.74 * var(--tsu));
   color: var(--bc-stumm);
 }
