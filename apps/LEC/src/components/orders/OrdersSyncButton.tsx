@@ -13,11 +13,13 @@ export function OrdersSyncButton() {
     setMsg(null);
     try {
       const r = await fetch("/api/orders-sync", { method: "POST" });
-      const d = (await r.json().catch(() => null)) as { error?: string; message?: string; report?: { newRefs: string[]; fetched: number } } | null;
+      const d = (await r.json().catch(() => null)) as { error?: string; message?: string; report?: { newRefs: string[]; fetched: number }; einkauf?: { linked: boolean; purchase: number | null } } | null;
       if (!r.ok) setMsg(d?.message ?? d?.error ?? "Abruf fehlgeschlagen.");
       else {
         const n = d?.report?.newRefs.length ?? 0;
-        setMsg(n > 0 ? `${n} neue Bestellung${n === 1 ? "" : "en"}` : "Keine neue Bestellung");
+        const e = d?.einkauf;
+        const ek = !e ? "" : !e.linked ? " · Einkauf: kein Tabellen-Link (Einstellungen)" : e.purchase === null ? " · Einkauf: Tabelle nicht lesbar" : ` · Einkauf ${e.purchase.toLocaleString("de-DE", { style: "currency", currency: "EUR" })}`;
+        setMsg((n > 0 ? `${n} neue Bestellung${n === 1 ? "" : "en"}` : "Keine neue Bestellung") + ek);
         router.refresh();
       }
     } catch {
