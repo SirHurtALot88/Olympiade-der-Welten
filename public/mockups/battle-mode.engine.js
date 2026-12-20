@@ -63613,7 +63613,7 @@
   // langsam nach vorn wandern und ausblenden (vier Striche neben den beiden Figuren, weiss bis 0,8 bzw. 1,0 im Feld, ein Pixelblock dick, mit kuehlem Schatten darunter, damit sie auf Schnee zu sehen sind). Sie liegen auf der Linie zum Vordermann und reichen nie ueber ihn hinaus.
   const zfRfStreifen=[];   // je Bild: Laeufer im Windschatten samt Bildort, gezeichnet nach dem Gelaende (siehe zfRfSchattenAlle)
   function zfRfSchattenMerken(u,x,y,sk,arg){ zfRfStreifen.push([u,x,y,sk,arg]); }
-  function zfRfSchattenAlle(){ const l=zfRfStreifen.splice(0,zfRfStreifen.length); if(zfRfSchattenAn()){ zfRfR6Geister(l); for(const e of l)zfRfSchattenZeichnen(e[0],e[1],e[2],e[3],e[4]); } zfBzZeichnen(l); zfKoMarkeZeichnen(l); zfSchiriZeichnen(); }   // B3b: danach die Faeden der Beziehungen (nur Anzeige)
+  function zfRfSchattenAlle(){ const l=zfRfStreifen.splice(0,zfRfStreifen.length); if(zfRfSchattenAn()){ zfRfR6Geister(l); for(const e of l)zfRfSchattenZeichnen(e[0],e[1],e[2],e[3],e[4]); } zfBzZeichnen(l); zfKoMarkeZeichnen(l); zfPaarMarkeZeichnen(l); zfSchiriZeichnen(); }   // B3b: danach die Faeden der Beziehungen (nur Anzeige)
   function zfRfSchattenZeichnen(u,x,y,sk,arg){
     zfRfR6Zeichnen(u,x,y,sk,arg);   // R6: Ring, Staub und Etikett beim Angriff
     const s=zfRfSog.get(u); if(!s||u.fertig!=null)return;
@@ -63686,7 +63686,7 @@
     const L=zfRfL(), fa=zfRfFuss(a), fu=zfRfFuss(u), dist=Math.hypot(fa[0]-fu[0],fa[1]-fu[1]), dl=(a.pos-u.pos)*L;
     return [dl,Math.sqrt(Math.max(0,dist*dist-dl*dl)),dist];
   };
-  function zfRfR6Ereignis(R,art,u,kopf,titel,zeilen){ if(stumm)return; if(R.ereignisse.length>=6)R.ereignisse.shift(); R.ereignisse.push({art,id:"r6|"+(R.nr++)+"|"+u.id,seite:u.seite,n:u.n,kopf,titel,zeilen}); }
+  function zfRfR6Ereignis(R,art,u,kopf,titel,zeilen,marke){ if(stumm)return; if(R.ereignisse.length>=6)R.ereignisse.shift(); R.ereignisse.push({art,id:"r6|"+(R.nr++)+"|"+u.id,seite:u.seite,n:u.n,kopf,titel,zeilen,markePaar:marke?[marke.p[0].id,marke.p[1].id]:undefined,markeWort:marke?marke.w:undefined}); }   // marke={p:[Akteur,Ziel],w:Wort}: nur fuer die Paar-Marke im Bild (zfPaarMarkeZeichnen), nicht fuer die Kamera
   function zfRfR6Schritt(dt){
     if(!zfRfR6An())return;
     const R=zfRfR6Rennen(), K=ZF_RF_R6, D=zfSimVon(K.dauerS), aktiv=LAEUFER.filter(u=>u.fertig==null&&!u.raus&&(u.startT||0)<=rennT&&u.pos>0.01);
@@ -63723,7 +63723,7 @@
           if(kernHash(R.saat,o.id*131+li,0x3175)>=pm)continue;
           so.atk={art:"mitgehen",t0:rennT,bis:s.atk.bis,lage,mit:u}; so.n++; mit++; R.z.mitgehen++; s.atk.gruppe.push(o);
           if(!stumm)schwebe({...laeuferSchwebeXY(o,-20),txt:"geht mit",life:1.2,_laeufer:o.id});
-          const bzz=zfBzMelde(o,u,"mit"); zfRfR6Ereignis(R,"angriff",o,"Mitgegangen",zfBzPers(o).wort+" "+o.n+" bleibt am Hinterrad von "+u.n,[["Abstand",zfRfR6Abstand(u,o)[0].toFixed(1).replace(".",",")+" m"],["Kraft",Math.round(zfRfR6Rf(o)*100)+" %"]].concat(bzz?[bzz]:[]));
+          const bzz=zfBzMelde(o,u,"mit"); zfRfR6Ereignis(R,"angriff",o,"Mitgegangen",zfBzPers(o).wort+" "+o.n+" bleibt am Hinterrad von "+u.n,[["Abstand",zfRfR6Abstand(u,o)[0].toFixed(1).replace(".",",")+" m"],["Kraft",Math.round(zfRfR6Rf(o)*100)+" %"]].concat(bzz?[bzz]:[]),{p:[o,u],w:"im Windschatten"});
         }
         if(s.atk)s.atk.mitN=mit;
       }
@@ -63743,7 +63743,7 @@
           if(solo&&kernHash(R.saat,o.id*131+7,0x6A6D)>=so.nei*0.8)continue;
           so.atk={art:"jagd",t0:rennT,bis:rennT+zfSimVon(K.jagdS),lage:a.lage,mit:u}; n++; R.z.jagd++;
           if(!stumm)schwebe({...laeuferSchwebeXY(o,-20),txt:"jagt",life:1.2,_laeufer:o.id});
-          if(n===1)zfRfR6Ereignis(R,"angriff",o,"Nachjagen",zfBzPers(o).wort+" "+o.n+" jagt "+u.n,[["Rückstand",((u.pos-o.pos)*zfRfL()).toFixed(1).replace(".",",")+" m"],["Seite",VEREIN[o.seite]?VEREIN[o.seite].kurz:""]]);
+          if(n===1)zfRfR6Ereignis(R,"angriff",o,"Nachjagen",zfBzPers(o).wort+" "+o.n+" jagt "+u.n,[["Rückstand",((u.pos-o.pos)*zfRfL()).toFixed(1).replace(".",",")+" m"],["Seite",VEREIN[o.seite]?VEREIN[o.seite].kurz:""]],{p:[o,u],w:"jagt"});
         }
       }
     }
@@ -63919,7 +63919,7 @@
           sf.aus={t0:rennT,bis:rennT+zfSimVon(K.loeseS),seite,ueber:null}; R.nAbl++;
           const naechst=g[1];
           const bza=zfBzMelde(front,naechst,"abloesung");   // B3b: Faden zum Naechsten (Freund oder Rivale), auch wenn der Einblender gerade pausiert
-          if(!stumm&&rennT-R.lastEinb>=zfSimVon(K.einbS)){ R.lastEinb=rennT; zfRfR6Ereignis(R6,"angriff",front,"Ablösung",zfBzPers(front).wort+" "+front.n+" geht aus dem Wind",[["Gruppe",(g.length>=K.feldMin?"Hauptfeld":"Gruppe")],["Übernimmt",naechst?naechst.n:"–"],["Führte",bahnRealSek(rennT-sf.fuehrt).toFixed(1).replace(".",",")+" s"]].concat(bza?[bza]:[])); }
+          if(!stumm&&rennT-R.lastEinb>=zfSimVon(K.einbS)){ R.lastEinb=rennT; zfRfR6Ereignis(R6,"angriff",front,"Ablösung",zfBzPers(front).wort+" "+front.n+" geht aus dem Wind",[["Gruppe",(g.length>=K.feldMin?"Hauptfeld":"Gruppe")],["Übernimmt",naechst?naechst.n:"–"],["Führte",bahnRealSek(rennT-sf.fuehrt).toFixed(1).replace(".",",")+" s"]].concat(bza?[bza]:[]),naechst?{p:[front,naechst],w:"löst ab"}:null); }
           R.nFuehr++;
         }
       } else if(g.length<3&&!sf.aus)sf.fuehrt=null;
@@ -64038,7 +64038,7 @@
     opt=opt||{};
     const M=MOTOREN["time-trial"], g0=M.sichern(), koV=ZF_KO_EXPLIZIT, ansV=zfAnsichtQa, weltV=zfIsoWeltQa, schritt=Math.max(1,opt.schritt||6);
     ZF_KO_EXPLIZIT=opt.kontakt===undefined?"neu":opt.kontakt; zfAnsichtQa=null; if(opt.welt!==undefined)zfIsoWeltQa=opt.welt||null;
-    stumm=!opt.laut;   // opt.laut (B3b, nur Test/Aufnahme): nicht stumm, damit Faeden und Einblender entstehen; die Rechnung bleibt dieselbe
+    zfPaarLog=[]; stumm=!opt.laut;   // opt.laut (B3b, nur Test/Aufnahme): nicht stumm, damit Faeden und Einblender entstehen; die Rechnung bleibt dieselbe
     const gesehen=new Set(), einblender=[];
     const aus={einblender,saat:saat||1337,iso:false,welt:null,feld:false,bildB:W,bildH:H,zeichenFehler:0,fenster:{bruecke:null,trichter:null},bilder:[]};
     let feldBest=null, feldBestN=0;
@@ -64065,6 +64065,7 @@
       if(!aus.beziehung)aus.beziehung=zfBzStand();
       aus.beziehung.feld=feldBest;   // Gruppenleiste der Anzeige im Bild mit der groessten Gruppe (Typ und Beziehung je Fahrer, 20.12.)
       if(!aus.schiri)aus.schiri=zfSchiriStand();
+      aus.marken=zfPaarLog.slice();   // Paar-Marken dieses Laufs (Paar, Abstaende, wie oft gezeichnet)
     } finally { stumm=false; ZF_KO_EXPLIZIT=koV; zfAnsichtQa=ansV; zfIsoWeltQa=weltV; M.zurueck(g0); }
     return aus;
   }
@@ -64242,6 +64243,86 @@
       ctx.fillStyle="#f4f8ff"; ctx.fillText(txt,mx,ty+1);
     }
     ctx.restore();
+  }
+  // PAAR-MARKE (20.12., Chris-Regel "Akteur und Ziel zusammen im Bild"): solange eine Paar-Karte steht (Support: Anschieben/Hilfe; Regie-Einblender: Abloesung, Windschatten am Hinterrad, Nachjagen, Beziehung/Hilfe mit Paar),
+  // liegt ein Ring um die Fuesse der beiden gemeinten Figuren, ein Band verbindet sie, und ein Schild nennt "AKTEUR > ZIEL" und das Wort der Karte. Das Schild sucht sich einen freien Platz (zuerst unter den Fuessen, dann tiefer oder seitlich, zuletzt ueber den Koepfen), damit es keinem Namensschild, keinem Kopf und der Karte in die Quere kommt.
+  // Nur Anzeige: liest Karte und Laeuferorte, schreibt nichts in Laeufer oder Rechnung (Fingerabdruck gleich). Im Kontakt-Halt mit Stempel zeichnet schon zfKoMarkeZeichnen dasselbe Paar: dann keine zweite Marke.
+  // Rueckweg-Hebel: Messhebel zfPaarMarke(false) (Sonde in 64-06); ohne Hebel immer an.
+  let zfPaarMarkeQa=null, zfPaarLog=[];
+  const ZF_PAAR_FARBE=Object.freeze({hilfe:"#7ee2a8",anschieben:"#7ee2a8",abloesung:"#8ec5ff",wind:"#8ec5ff",jagd:"#ff9a7a",zz:"#7ee2a8"});
+  const ZF_PAAR=Object.freeze({maxFig:2.0, blendeS:0.25});
+  function zfPaarKarten(){
+    if(zfPaarMarkeQa===false)return [];
+    const r=[], find=(id)=>LAEUFER.find(u=>u.id===id);
+    const K=typeof zfSupK!=="undefined"?zfSupK:null;
+    if(K&&K.eintrag&&K.eintrag.bis==null&&rennT<K.bis&&LAEUFER.includes(K.a)&&LAEUFER.includes(K.b))
+      r.push({key:"sup|"+K.eintrag.t+"|"+K.a.id+"|"+K.b.id,a:K.a,b:K.b,t0:K.eintrag.t,bis:K.bis,art:K.art,farbe:ZF_PAAR_FARBE[K.art],wort:K.art==="hilfe"?"hilft":"schiebt an"});
+    const E=zfRegZ&&zfRegZ.einb;
+    const meldung=typeof document!=="undefined"&&!!document.querySelector("[data-zf-meldung]");   // die HUD blendet den Regie-Einblender aus, solange eine Meldung der Engine steht (ArenaHudErlebnis): dann auch keine Marke
+    if(E&&!meldung&&rennT<E.bis&&(E.markePaar||E.paar)){
+      const ids=E.markePaar||E.paar, a=find(ids[0]), b=find(ids[1]);
+      if(a&&b&&a!==b){
+        if(E.pmT0==null)E.pmT0=rennT;
+        const wind=E.markeWort==="im Windschatten", abl=E.markeWort==="löst ab", jagd=E.markeWort==="jagt";
+        r.push({key:"reg|"+E.id,a,b,t0:E.pmT0,bis:E.bis,art:abl?"abloesung":wind?"wind":jagd?"jagd":E.art,farbe:abl?ZF_PAAR_FARBE.abloesung:wind?ZF_PAAR_FARBE.wind:jagd?ZF_PAAR_FARBE.jagd:(ZF_BZ_FARBE[E.art]||ZF_PAAR_FARBE.zz),
+          wort:E.markeWort||(E.kopf==="Anschieben"?"schiebt an":E.kopf==="Hilfe"?"zieht hoch":(E.kopf||"").toLowerCase())});
+      }
+    }
+    return r;
+  }
+  const zfPaarMarkeSteht=()=>zfPaarKarten().length>0;
+  function zfPaarMarkeZeichnen(l){
+    const kh=zfKnAn()?zfKontaktHalt():null;
+    for(const k of zfPaarKarten()){
+      if(kh&&((kh.a===k.a&&kh.b===k.b)||(kh.a===k.b&&kh.b===k.a)))continue;   // Kontakt-Marke zeichnet dasselbe schon
+      const ea=l.find(e=>e[0]===k.a), eb=l.find(e=>e[0]===k.b);
+      const fh0=ea?52.5*ea[3]:0;
+      let eintrag=zfPaarLog.find(q=>q.key===k.key);
+      if(!eintrag){ eintrag={key:k.key,art:k.art,akteur:k.a.n,ziel:k.b.n,t:+rennT.toFixed(3),bis:null,gezeichnet:0,nie:0,maxBildFig:0,maxBodenM:0,maxRechnungM:0}; zfPaarLog.push(eintrag); }
+      eintrag.bis=+k.bis.toFixed(3);
+      const fa=zfRfAn()?zfRfFuss(k.a):null, fb=zfRfAn()?zfRfFuss(k.b):null;
+      if(fa&&fb)eintrag.maxBodenM=Math.max(eintrag.maxBodenM,+Math.hypot(fa[0]-fb[0],fa[1]-fb[1]).toFixed(2));
+      eintrag.maxRechnungM=Math.max(eintrag.maxRechnungM,+(Math.abs(k.a.pos-k.b.pos)*zfRfL()).toFixed(2));
+      if(!ea||!eb){ eintrag.nie++; continue; }
+      const fh=fh0, ax=ea[1], ay=ea[2]+0.1*fh, bx=eb[1], by=eb[2]+0.1*fh;
+      if(Math.min(ax,bx)<fh*0.3||Math.max(ax,bx)>W-fh*0.3||Math.min(ay,by)<fh||Math.max(ay,by)>H){ eintrag.nie++; continue; }   // nur wenn beide ganz im Bild stehen
+      const d=Math.hypot(bx-ax,by-ay)/fh; eintrag.maxBildFig=Math.max(eintrag.maxBildFig,+d.toFixed(2));
+      if(d>ZF_PAAR.maxFig){ eintrag.nie++; continue; }   // zu weit auseinander: kein Band ueber das halbe Bild
+      eintrag.gezeichnet++;
+      const rest=k.bis-rennT, dt=rennT-k.t0, blende=Math.max(1e-3,zfSimVon(ZF_PAAR.blendeS)), alpha=Math.max(0,Math.min(1,Math.min(dt/blende+0.5,rest/blende)));
+      const rx=Math.max(18,0.4*fh), ry=rx*0.4, lw=Math.max(3,Math.round(0.06*fh)), hex=k.farbe||"#cfe3ff";   // groesser und dicker als der Teamring unter der Figur, damit die Marke sich davon abhebt
+      ctx.save(); ctx.globalAlpha=alpha*0.95; ctx.lineCap="round";
+      ctx.strokeStyle="rgba(8,10,16,0.55)"; ctx.lineWidth=lw+1.5; ctx.setLineDash([Math.max(3,0.08*fh),Math.max(3,0.08*fh)]); ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx,by); ctx.stroke();
+      ctx.strokeStyle=hex; ctx.lineWidth=lw; ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx,by); ctx.stroke(); ctx.setLineDash([]);
+      for(const q of [[ax,ay,hex],[bx,by,"#f4f8ff"]]){
+        ctx.strokeStyle="rgba(8,10,16,0.6)"; ctx.lineWidth=lw+1.5; ctx.beginPath(); ctx.ellipse(q[0],q[1],rx,ry,0,0,Math.PI*2); ctx.stroke();
+        ctx.strokeStyle=q[2]; ctx.lineWidth=lw; ctx.beginPath(); ctx.ellipse(q[0],q[1],rx,ry,0,0,Math.PI*2); ctx.stroke();
+      }
+      {   // Schild (Kuerzel wie an den Namensschildern, dazu das Wort der Karte): Platzsuche, damit es keinem Namensschild in die Quere kommt
+        const fs=Math.max(11,Math.round(0.13*fh)), txt=(kernKuerzel(k.a)+" > "+kernKuerzel(k.b)).toUpperCase()+" · "+k.wort, mx=(ax+bx)/2;
+        ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+        const w=Math.round(ctx.measureText(txt).width+fs*0.9), h=Math.round(fs*1.24), unten=Math.max(ay,by), oben=Math.min(ay,by);
+        // Namensschilder aller Figuren im Bild (geschaetzt: mittig unter dem Fuss, etwa 0,08 bis 0,42 Figurenhoehen tief, 0,3 breit je Seite)
+        const namen=l.map(e=>{ const f=52.5*e[3]; return {l:e[1]-0.3*f,r:e[1]+0.3*f,o:e[2]+0.08*f,u:e[2]+0.42*f}; });
+        const treffer=(cx,cy)=>{ let n=0; for(const r of namen)if(cx+w/2>r.l&&cx-w/2<r.r&&cy+h/2>r.o&&cy-h/2<r.u)n++; return n; };
+        const kand=[]; for(const dy of [0.5,0.78,1.06,1.34])for(const dx of [0,-1,1]) kand.push([mx+dx*(0.35*fh+w/2),unten+dy*fh]);
+        for(const dy of [1.2,1.5])for(const dx of [0,-1,1]) kand.push([mx+dx*(0.35*fh+w/2),oben-dy*fh]);   // zuletzt ueber den Koepfen
+        let best=null;
+        for(const c of kand){
+          if(c[0]-w/2<2||c[0]+w/2>W-2||c[1]-h/2<2||c[1]+h/2>H-2)continue;
+          const n=treffer(c[0],c[1]); if(!best||n<best.n){ best={x:c[0],y:c[1],n}; if(n===0)break; }
+        }
+        if(!best)best={x:Math.min(W-w/2-2,Math.max(w/2+2,mx)),y:Math.min(H-h/2-2,unten+0.5*fh),n:9};
+        const tx=best.x, ty=best.y;
+        if(Math.abs(ty-unten)>0.62*fh||Math.abs(tx-mx)>w*0.2){   // weit vom Paar weg: duenne Haltelinie zur Bandmitte
+          ctx.strokeStyle=hex; ctx.lineWidth=1.5; ctx.globalAlpha*=0.8; ctx.beginPath(); ctx.moveTo(tx,ty+(ty<unten?h/2:-h/2)); ctx.lineTo(mx,(ay+by)/2); ctx.stroke(); ctx.globalAlpha/=0.8;
+        }
+        ctx.fillStyle="rgba(12,14,20,0.96)"; ctx.fillRect(Math.round(tx-w/2),Math.round(ty-h/2),w,h);
+        ctx.strokeStyle=hex; ctx.lineWidth=1.5; ctx.strokeRect(Math.round(tx-w/2)+0.5,Math.round(ty-h/2)+0.5,w,h);
+        ctx.fillStyle="#f4f8ff"; ctx.fillText(txt,tx,ty+1);
+      }
+      ctx.restore();
+    }
   }
   const zfBzTempoPx=(fh)=>fh*0.9;
   // Lesesonde (Abnahme und Test): Beziehungen im Feld je Paar mit Wert, Posten und Stufe, laufende Faeden, Zaehler; schreibt nichts
@@ -78115,9 +78196,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const dauerS=3, f=1.15, gewinnS=dauerS*(1-1/f);
         zfKoSperre(b,zb,"geschoben",dauerS,f); zfKoSperre(a,za,"schiebt",dauerS,1-0.5*gewinnS/dauerS);
         za.supSim+=gewinnS/DS; R.hilfen++;
+        zfKoSchnittSetzen(a,b,"anschieben"); zfSupportKarteMerken(a,b,"anschieben");   // 20.12.: zuerst die Kamera, dann die Karte (feed zeigt sie nicht selbst, der Takt wartet auf beide im Bild)
         feed(a.seite,a.n+" schiebt "+b.n+" an.",true,"Support +"+gewinnS.toFixed(1).replace(".",",")+" s für "+b.n,"support");
         ereignis("anschieben",{gewinnS:+gewinnS.toFixed(2)});
-        zfKoSchnittSetzen(a,b,"anschieben"); zfBzKontakt(a,b,"anschieben");   // B3b: Kamera zuerst, dann Faden/Einblender nur wenn der Halt dasselbe Paar zeigt
+        zfBzKontakt(a,b,"anschieben");   // B3b: Kamera zuerst, dann Faden/Einblender nur wenn der Halt dasselbe Paar zeigt
       } else { R.platz++; zfKoSperre(b,zb,"platz",0.24,0.5); ereignis("platz"); }
       return;
     }
@@ -78191,9 +78273,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zb.rest=zb.rest*(1-anteil);   // dauer bleibt: der Geholfene springt im Bild ein Stueck Richtung Rueckweg
     zfKoSperre(h,zo,"hilft",0.45*gewinnS,0);
     zo.supSim+=gewinnS/DS; zfKoR.hilfen++;
-    feed(h.seite,h.n+" zieht "+b.n+" wieder hoch.",true,"Support +"+gewinnS.toFixed(1).replace(".",",")+" s für "+b.n,"support");
     zfKoR.log.push({t:+rennT.toFixed(3),art:"hilfe",a:h.n,b:b.n,abstandM:+(Math.abs(h.pos-b.pos)*zfKoMeter()).toFixed(2),gewinnS:+gewinnS.toFixed(2)});
     if(!(zfKoSchnitt&&rennT<zfKoSchnitt.bis))zfKoSchnittSetzen(h,b,"hilfe");
+    zfSupportKarteMerken(h,b,"hilfe");   // 20.12.: Karte erst, wenn Helfer und Geholfener im Bild stehen (laeuft ein anderer Halt, wartet sie darauf oder verfaellt)
+    feed(h.seite,h.n+" zieht "+b.n+" wieder hoch.",true,"Support +"+gewinnS.toFixed(1).replace(".",",")+" s für "+b.n,"support");
     zfBzKontakt(h,b,"hilfe");   // ein laufender Halt (Sturz/Rausschub) bleibt, die Hilfe steht ohnehin im selben Bild
   }
   // Impact-Gutschrift des Helfers in Punkten der Zeitfahr-Wertung (bahnRangliste): der Teil des Zeitgewinns, im selben Mass wie die Margin-Punkte.
@@ -78262,6 +78345,50 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function zfKontaktHalt(){
     const h=zfKoSchnitt;
     return (h&&zfKoAn&&bahnFokusAuto&&rennT>=h.t0&&rennT<h.bis&&h.b.fertig==null)?h:null;
+  }
+  // SUPPORT-KARTE (20.12., Chris-Regel "jede gerechnete Aktion ist sichtbar, Akteur und Ziel zusammen im Bild"; Fund: die Karte "The Dark Lady schiebt Grizz an" stand, die Kamera zeigte SER allein).
+  // Ursache: die Karte (HUD-Einblender, 3,4 s WANDZEIT) lief unabhaengig vom Kamera-Halt (2,2 Anzeige-s in RENNZEIT) und hing sich bei Tempo 4x ueber mehrere andere Szenen; zwei Support-Ereignisse zugleich
+  // liessen die Kamera beim zweiten Paar, die Karte des ersten stand weiter. Jetzt zeigt feed() die Karte der Art "support" nicht mehr selbst: der Takt (aus dem Zeichnen, 65-02) zeigt sie erst, wenn Akteur UND Ziel
+  // im Bildausschnitt stehen (dieselbe Pruefung wie der Sicht-Waechter: Fuss mindestens 0,3 Figuren vom Rand, Kopf im Bild) UND die Kamera nicht gerade ein ANDERES Paar haelt (laeuft ein Kontakt-Halt, gehoert die Szene ihm; bei Hilfe zaehlt der Halt
+  // des Geholfenen), nimmt sie weg, sobald das laenger als `aussenS` nicht mehr stimmt oder die Dauer (3,4 Anzeige-s in Rennzeit) um ist, und verwirft sie, wenn es nicht binnen `warteS` stimmt (die Zeile im Ticker und die Highlights
+  // bleiben). Sie erscheint fruehestens `ruhigS` nach dem Ereignis (ein gleichzeitiger Abprall oder ein zweites Support-Ereignis nimmt die Kamera sofort weg: sonst blitzte die Karte zwei Bilder lang). Eine Karte je Moment: ein neues Support-Ereignis loest die laufende ab.
+  // Nur Anzeige: ein Modulzustand (kein Feld am Laeufer, Fingerabdruck), kein rr(), liest nur laeuferXY. Die Spur des Sicht-Waechters liest `zfSupKLog`.
+  const ZF_SUP_KARTE=Object.freeze({anzS:3.4, warteS:0.8, aussenS:0.35, ruhigS:0.25});
+  let zfSupK=null, zfSupKLog=[], zfSupKNimmt=false;
+  const zfSupKImBild=(u)=>{ const p=laeuferXY(u), fig=64*zfIsoFigur(), x=p.x, y=p.y+16; return x>=0.3*fig&&x<=W-0.3*fig&&y-fig>=0&&y<=H; };
+  function zfSupportKarteEnde(){
+    const K=zfSupK; zfSupK=null; zfSupKNimmt=false;
+    if(!K||!K.eintrag||K.eintrag.bis!=null)return;
+    K.eintrag.bis=+rennT.toFixed(3);
+    if(!stumm){ try{ calloutAus(); hudEinblenderWeg(); }catch(err){} }
+  }
+  // gerufen von den beiden Support-Stellen (Anschieben, Hilfe) VOR feed(): merkt das Paar und sagt feed(), dass der Takt die Karte zeigt (nur Iso-Ansicht, laut)
+  function zfSupportKarteMerken(a,b,art){
+    zfSupportKarteEnde();
+    zfSupK={a,b,art,t0:rennT,warteBis:rennT+zfSimVon(ZF_SUP_KARTE.warteS),args:null,eintrag:null,aussen:0,letzt:rennT,bis:0};
+    zfSupKNimmt=!stumm&&zfIso();
+  }
+  // feed() (70-01) reicht den Text der Karte weiter; true = der Takt zeigt sie (kein sofortiges Banner)
+  function zfSupportKarteNimm(txt,caption,titel,seite){
+    if(!zfSupKNimmt||!zfSupK||zfSupK.args)return false;
+    zfSupKNimmt=false; zfSupK.args={txt,caption,titel,seite}; return true;
+  }
+  function zfSupportKarteTakt(){
+    const K=zfSupK; if(!K)return;
+    if(done||!LAEUFER.includes(K.a)||!LAEUFER.includes(K.b)||rennT<K.t0-0.5){ zfSupportKarteEnde(); return; }
+    const h=zfKontaktHalt(), haltOk=!h||(h.a===K.a&&h.b===K.b)||(h.a===K.b&&h.b===K.a)||(K.art==="hilfe"&&(h.a===K.b||h.b===K.b));
+    const beide=haltOk&&zfSupKImBild(K.a)&&zfSupKImBild(K.b);
+    if(!K.eintrag){
+      if(rennT<K.t0+zfSimVon(ZF_SUP_KARTE.ruhigS))return;
+      if(beide){
+        K.eintrag={t:+rennT.toFixed(3),bis:null,akteur:K.a.id,ziel:K.b.id,art:K.art,ereignisT:+K.t0.toFixed(3)}; zfSupKLog.push(K.eintrag);
+        K.bis=rennT+zfSimVon(ZF_SUP_KARTE.anzS); K.letzt=rennT;
+        if(!stumm&&K.args){ try{ callout(K.args.txt,K.args.caption,K.args.titel,K.args.seite,"support"); const sk=STING_FUER_KIND["support"]; if(sk)sfx("broadcast",sk,0.42); }catch(err){} }
+      } else if(rennT>=K.warteBis){ zfSupK=null; zfSupKNimmt=false; }   // die Kamera ist nicht hingeschwenkt: keine Karte ueber einem Bild ohne die beiden
+      return;
+    }
+    K.aussen=beide?0:K.aussen+Math.max(0,rennT-K.letzt); K.letzt=rennT;
+    if(rennT>=K.bis||K.aussen>=zfSimVon(ZF_SUP_KARTE.aussenS))zfSupportKarteEnde();
   }
   // Anzeige-Zustand des Opfers: Art, Fortschritt 0..1 der Sperre, Dauer in Anzeige-Sekunden; null = nicht getackelt/gestuerzt
   function zfKoAnim(u){
@@ -78444,7 +78571,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const schritt=Math.max(1,opt.schritt||3), zeichnen=opt.zeichnen!==false;
     ZF_KO_EXPLIZIT=opt.kontakt===undefined?"neu":opt.kontakt; zfAnsichtQa=null;
     if(opt.welt!==undefined)zfIsoWeltQa=opt.welt||null;
-    stumm=true;
+    stumm=true; zfSupK=null; zfSupKNimmt=false; zfSupKLog=[]; zfPaarLog=[];
     const aus={saat:saat||1337, kontakt:ZF_KO_EXPLIZIT, iso:false, welt:null, gemalt:false, weltM:0, ds:zfKoDS(), blickStufen:BLICK_STUFEN, bildB:W, bildH:H, zeichenFehler:0, schritte:0, ereignisse:[], bilder:[]};
     const finde=(n)=>LAEUFER.find(o=>o.n===n);
     try{
@@ -78483,11 +78610,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           const fw=fussWelt(u), zw=zfIsoZiel(fw.gx,fw.gy,fw.h);   // wx,wy: Fuss in Schirmeinheiten OHNE Kamera und Zoom (die Bewegungsrichtung auf dem Schirm, unabhaengig davon, wohin die Kamera schwenkt)
           jede.push({id:u.id,x:+x.toFixed(1),y:+y.toFixed(1),wx:+zw[0].toFixed(3),wy:+zw[1].toFixed(3),st,sperre:sp,blick:gz===undefined?null:gz,dd:f?+f.dd.toFixed(3):null,pos:+u.pos.toFixed(5)});
         }
-        aus.bilder.push({t:+rennT.toFixed(3),fig:+fig.toFixed(1),kamera:[+kam.x.toFixed(2),+kam.y.toFixed(2)],einstellung:kam.einstellung,stufe:kam.stufe,laeufer:jede});
+        const kh=zfKontaktHalt();
+        aus.bilder.push({t:+rennT.toFixed(3),fig:+fig.toFixed(1),kamera:[+kam.x.toFixed(2),+kam.y.toFixed(2)],einstellung:kam.einstellung,stufe:kam.stufe,halt:kh?[kh.a.id,kh.b.id]:null,laeufer:jede});
       }
-      aus.schritte=k;
+      aus.schritte=k; zfSupportKarteEnde(); aus.karten=zfSupKLog.slice(); aus.marken=zfPaarLog.slice();
     } finally {
-      stumm=false; ZF_KO_EXPLIZIT=koV; zfAnsichtQa=ansV; zfIsoWeltQa=weltV; M.zurueck(g0);
+      stumm=false; zfSupK=null; zfSupKNimmt=false; ZF_KO_EXPLIZIT=koV; zfAnsichtQa=ansV; zfIsoWeltQa=weltV; M.zurueck(g0);
     }
     return aus;
   }
@@ -78729,6 +78857,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenTimeTrial(){ return {
     // ZEITFAHREN-RUNDFAHRT (61-12): Messhebel zeitfahrenRundfahrt([{art,typ,gebiet}x3]|null) VOR dem Bau (gibt den vorigen Wert zurueck); Stand der laufenden Rundfahrt.
+    // PAAR-MARKE (20.12., 61-12): Rueckweg-Hebel false = keine Marke (Karten und Kamera bleiben); null/true = an. Lesesonde: Log der gezeigten Paar-Karten mit Abstaenden. Schreibt sonst nichts.
+    zfPaarMarke:(v)=>{ if(v!==undefined)zfPaarMarkeQa=(v===false)?false:null; return {qa:zfPaarMarkeQa,steht:zfPaarKarten().map(k=>({art:k.art,akteur:k.a.n,ziel:k.b.n,wort:k.wort,bis:+k.bis.toFixed(2)})),log:zfPaarLog.slice()}; },
     zeitfahrenRundfahrt:(satz)=>{ const vorher=ZF_RF_QA; ZF_RF_QA=Array.isArray(satz)?satz:null; return vorher; },
     zeitfahrenRundfahrtStand:()=>zfRfStand(),
     zeitfahrenKontaktNaehe:(v)=>{ const vorher=ZF_KN_QA; ZF_KN_QA=(v===true||v===false)?v:null; return vorher; },   // Kontakt-Naehe (61-12/64-06): Messhebel null|true|false VOR dem Bau (gibt den vorigen Wert zurueck)
@@ -78809,6 +78939,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Lesesonde der Iso-Regie: Stufe, Einstellung, Grund, Ansage, Kamera, Laeufer im Bild (nur Anzeige, schreibt nichts)
     // SICHT-WAECHTER (13.12.): die Spur eines ganzen Zeitfahrens fuer lib/battle/sicht-waechter.ts (opt: kontakt "neu"|"qa"|"qa1", welt, schritt, zeichnen)
     zfSichtLauf:(saat,opt)=>zfSichtLauf(saat,opt),
+    // SUPPORT-KARTE (20.12.): Lesesonde fuer Aufnahmen und Pruefungen: die gerade anstehende oder stehende Karte mit Paar, Abstaenden (Rechnung, Boden, Bild) und ob beide im Bild stehen; schreibt nichts
+    zfSupportKarte:()=>{ const K=zfSupK, h=zfKontaktHalt(); if(!K)return {karte:null,halt:h?[h.a.n,h.b.n,h.art]:null,anzahl:zfSupKLog.length};
+      const p=laeuferXY(K.a), q=laeuferXY(K.b), fa=zfRfAn()?zfRfFuss(K.a):null, fb=zfRfAn()?zfRfFuss(K.b):null;
+      return {karte:{art:K.art,akteur:K.a.n,ziel:K.b.n,steht:!!K.eintrag,ereignisT:+K.t0.toFixed(2),bis:+K.bis.toFixed(2)},halt:h?[h.a.n,h.b.n,h.art]:null,anzahl:zfSupKLog.length,rennT:+rennT.toFixed(2),
+        rechnungM:+(Math.abs(K.a.pos-K.b.pos)*zfKoMeter()).toFixed(2), bodenM:fa&&fb?+Math.hypot(fa[0]-fb[0],fa[1]-fb[1]).toFixed(2):null, bildPx:+Math.hypot(p.x-q.x,p.y-q.y).toFixed(1), figPx:+(64*zfIsoFigur()).toFixed(1),
+        imBild:[zfSupKImBild(K.a),zfSupKImBild(K.b)]}; },
     zfIsoProbe:()=>({an:zfIso(), stufe:zfIsoK.stufe, T:zfIsoStufe(), einstellung:zfIsoK.einstellung, grund:zfIsoK.grund, ansage:zfIsoK.ansage, frei:!!zfIsoK.frei, zoomF:+zfIsoK.zoomF.toFixed(3), knopf:zfIsoKnopfHit?{x:zfIsoKnopfHit.x,y:zfIsoKnopfHit.y,b:zfIsoKnopfHit.b,h:zfIsoKnopfHit.h}:null, manuell:zfIsoManuell(),
       kamera:[zfIsoK.x,zfIsoK.y], ziele:LAEUFER.map(u=>{ const z=zfIsoLaeuferZiel(u); return [u.id,+z[0].toFixed(2),+z[1].toFixed(2)]; }), folgt:zfIsoK.id, fokus:bahnFokus, auto:bahnFokusAuto, rennT, fig:+(64*zfIsoFigur()).toFixed(1), bild:zfIsoSicht.map(q=>({...q})), karte:zfIsoKarteHit?{x:zfIsoKarteHit.x,y:zfIsoKarteHit.y,b:zfIsoKarteHit.b,h:zfIsoKarteHit.h}:null}),
     // Welt-Daten fuer Pruefungen: Masse, hoechste und tiefste Stufe, Weglaenge
@@ -80685,7 +80821,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(BA().spurt&&u.fertig==null)spurtSpikesZeichnen(u,x,y,parcSpriteArg);
       ctx.restore();
       if(zfIsoAn&&zfKoAn)zfKoEffektZeichnen(u,x,y,sk0);   // BAHN-KONTAKT (H4b, Anzeige): Treffer-Blitz, Staub, Lavaspritzer
-      if(zfIsoAn&&(zfRfSchattenAn()||zfBzFadenAn()||zfSchiriZeigt()||(zfKnAn()&&zfKontaktHalt())))zfRfSchattenMerken(u,x,y,sk0,parcSpriteArg);   // R5 (61-12): feine Luftstriche zum Vordermann im Windschatten (nur Bild)
+      if(zfIsoAn&&(zfRfSchattenAn()||zfBzFadenAn()||zfSchiriZeigt()||(zfKnAn()&&zfKontaktHalt())||zfPaarMarkeSteht()))zfRfSchattenMerken(u,x,y,sk0,parcSpriteArg);   // R5 (61-12): feine Luftstriche zum Vordermann im Windschatten (nur Bild)
       if(zfIsoAn&&zfAbAn())zfSpezMarke(u,x,y,sk0,parcSpriteArg);   // S3: Pfeil ueber dem Spezialisten am Beginn seines Abschnitts (nur Bild)
       if(zfIsoAn&&zfAbsListe)zfAbsMarke(u,x,y,sk0);   // S2: Ring und Pfeil Angreifer -> Getackelter an der Engstelle (nur Bild)
       // SCHNAUFEN (Task #155): Atemwolken sammeln, gezeichnet werden sie nach der Schleife (s. dort).
@@ -80853,7 +80989,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
     }finally{ delete ctx.fillText; delete ctx.strokeText; }
     if(zfIsoAn)zfIsoSzeneRest();                          // Requisiten und Kacheln vor dem letzten Laeufer
-    if(zfIsoAn&&(zfRfSchattenAn()||zfBzFadenAn()||zfSchiriZeigt()||(zfKnAn()&&zfKontaktHalt())))zfRfSchattenAlle();       // R5 (61-12): Luftstriche ZULETZT, sonst deckt das Gelaende vor dem Laeufer sie wieder zu
+    if(zfIsoAn)zfSupportKarteTakt();                      // 64-06 (20.12.): die Support-Karte steht nur, solange Akteur und Ziel im Bild stehen (nur Anzeige)
+    if(zfIsoAn&&(zfRfSchattenAn()||zfBzFadenAn()||zfSchiriZeigt()||(zfKnAn()&&zfKontaktHalt())||zfPaarMarkeSteht()))zfRfSchattenAlle();       // R5 (61-12): Luftstriche ZULETZT, sonst deckt das Gelaende vor dem Laeufer sie wieder zu
     if(istHyroxHalle())zeichneHyroxArenaSchilder();
     // <hash-aus> O44 (13.12.): ETIKETTEN-ENTZERRUNG FUER ALLE BAHN-DISZIPLINEN (Takeshi-Pulk, Hatz, Staffel-Warteraum, Zeitfahren ...).
     // Ursache: die Stufung oben (bahnLabelVersatz) zaehlt nur Figuren-Naehe und ist nach oben gedeckelt; im dichten Startpulk lagen die
@@ -82823,7 +82960,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const titel=highlightTitel(kind);
       let vz=verzoegerungMs, pausierbar=false;
       if(!vz&&kind!=="schiri"&&typeof zfSchiriWarteMs==="function"){ vz=zfSchiriWarteMs(); pausierbar=vz>0; }   // 61-14 (Zeitfahren): waehrend das Urteil des Schiris steht, wartet jede andere grosse Meldung (eine Meldung je Moment), mit der Pause des Rennens
-      if(vz)(pausierbar?ptSet:setTimeout)(()=>callout(txt,caption,titel,side,kind),vz);
+      // SUPPORT-KARTE (Zeitfahren, 20.12., 64-06): der Takt zeigt sie erst, wenn Akteur und Ziel im Bild stehen (und nimmt sie mit dem Bild wieder weg); Ticker und Highlights oben bleiben wie sie sind
+      const kartePerTakt=kind==="support"&&typeof zfSupportKarteNimm==="function"&&zfSupportKarteNimm(txt,caption,titel,side);
+      if(kartePerTakt){ /* Takt zeigt Karte und Sting */ }
+      else if(vz)(pausierbar?ptSet:setTimeout)(()=>callout(txt,caption,titel,side,kind),vz);
       else callout(txt,caption,titel,side,kind);
       // D3 -- SENDER-STING: ZUSAETZLICH zum vorhandenen Disziplin-Ton (TON_KATALOG[disc],
       // von den Aufrufern dieser Funktion selbst schon vorher per sfx() abgefeuert), 30%
@@ -82831,7 +82971,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // Disziplin-Ton sagt WAS, der Sting sagt WIE WICHTIG"). Dieselbe Verzoegerung wie
       // der Callout oben, damit beide im selben Moment einsetzen; `sfx()` ist bereits
       // try/catch-abgesichert und ein No-Op ohne AudioContext/vor der ersten Nutzergeste.
-      const stingKey=STING_FUER_KIND[kind];
+      const stingKey=kartePerTakt?null:STING_FUER_KIND[kind];
       if(stingKey){
         if(vz)(pausierbar?ptSet:setTimeout)(()=>sfx("broadcast",stingKey,0.42),vz);
         else sfx("broadcast",stingKey,0.42);

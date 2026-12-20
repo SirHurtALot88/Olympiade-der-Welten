@@ -14,7 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   BLICK_SCHLUESSEL_WINKEL, ERWARTET_ROT, KONTAKT_ARTEN, PRUEFUNGEN, SICHT_GRENZEN,
-  pruefeBlick, pruefeKamera, pruefeNaehe, pruefeWeg,
+  pruefeBlick, pruefeKamera, pruefeKarte, pruefeNaehe, pruefeWeg,
   type Befund, type PruefName, type SichtBild, type SichtSpur,
 } from "@/lib/battle/sicht-waechter";
 
@@ -46,7 +46,7 @@ const kopie = (s: SichtSpur): SichtSpur => JSON.parse(JSON.stringify(s));
 const alleLaeufer = (s: SichtSpur, von: number, bis: number, f: (l: SichtBild["laeufer"][number]) => void) => { for (const b of s.bilder) if (b.t >= von && b.t < bis) for (const l of b.laeufer) f(l); };
 
 describe("Sicht-Waechter, Selbsttest: gute Spur gruen, kaputte Spur rot", () => {
-  it("die gute Spur besteht alle vier Pruefungen", () => {
+  it("die gute Spur besteht alle Pruefungen", () => {
     const s = gute();
     for (const [name, f] of Object.entries(PRUEFUNGEN)) expect(f(s), name).toEqual([]);
   });
@@ -150,6 +150,55 @@ describe("Sicht-Waechter, Selbsttest: gute Spur gruen, kaputte Spur rot", () => 
     });
   });
 
+  describe("Karte (Support)", () => {
+    // Gute Spur mit einem Anschieben von 1 an 2 bei t = 1,0 und der zugehoerigen Karte (steht von 1,05 bis 1,85, beide im Bild).
+    const mitKarte = () => {
+      const s = kopie(gute());
+      s.ereignisse = [{ t: 1.0, art: "anschieben", akteur: 1, ziel: 2, rechnungM: 0.5, bodenM: 1.0, bildPx: 40, dauerAnzS: 3 }];
+      s.karten = [{ t: 1.05, bis: 1.85, akteur: 1, ziel: 2, art: "anschieben", ereignisT: 1.0 }];
+      return s;
+    };
+    it("Karte mit beiden Figuren im Bild: gruen", () => { expect(pruefeKarte(mitKarte())).toEqual([]); });
+    it("Spur ohne Karten-Feld (andere Disziplinen): nichts zu pruefen", () => { expect(pruefeKarte(gute())).toEqual([]); });
+    it("die Karte steht, aber das Ziel ist aus dem Bild (der Fund vom 20.12.: Karte nennt zwei Namen, die Kamera zeigt eine andere Figur): rot", () => {
+      const s = mitKarte(); alleLaeufer(s, 1.05, 99, (l) => { if (l.id === 2) l.x = 3000; });
+      const b = pruefeKarte(s);
+      expect(b.length).toBeGreaterThan(0);
+      expect(b[0].pruefung).toBe("karte");
+      expect(b[0].text).toContain("Ziel 2");
+    });
+    it("die Karte steht, waehrend die Kamera ein ANDERES Paar im Halt haelt (beide Figuren am Bildrand noch im Bild): rot", () => {
+      const s = mitKarte(); for (const b of s.bilder) if (b.t >= 1.05 && b.t <= 1.85) b.halt = [7, 8];
+      expect(pruefeKarte(s).length).toBeGreaterThan(0);
+    });
+    it("der Akteur fehlt nur kurz am Ende (Nachlauf bis karteAussenS): erlaubt, laenger: rot", () => {
+      const kurz = mitKarte(); alleLaeufer(kurz, 1.85 - 0.05, 99, (l) => { if (l.id === 1) l.x = 3000; });
+      expect(pruefeKarte(kurz)).toEqual([]);
+      const lang = mitKarte(); alleLaeufer(lang, 1.2, 99, (l) => { if (l.id === 1) l.x = 3000; });
+      expect(pruefeKarte(lang).length).toBeGreaterThan(0);
+    });
+    it("Paar im Bild, aber keine Karte und kein anderes Support-Ereignis, das sie abgeloest haette: rot", () => {
+      const s = mitKarte(); s.karten = [];
+      const b = pruefeKarte(s);
+      expect(b).toHaveLength(1);
+      expect(b[0].text).toContain("Support-Karte fehlt");
+    });
+    it("haelt die Kamera in der Wartezeit ein ANDERES Paar (Abprall), braucht das Support-Paar keine Karte, auch wenn es im Bild steht; haelt sie dasselbe Paar, schon", () => {
+      const s = mitKarte(); s.karten = []; for (const b of s.bilder) if (b.t >= 0.9 && b.t <= 2.2) b.halt = [7, 8];
+      expect(pruefeKarte(s)).toEqual([]);
+      const gleich = mitKarte(); gleich.karten = []; for (const b of gleich.bilder) if (b.t >= 0.9 && b.t <= 2.2) b.halt = [2, 1];
+      expect(pruefeKarte(gleich)).toHaveLength(1);
+    });
+    it("ein gleichzeitiges zweites Support-Ereignis loest die Karte ab (eine Karte je Moment): gruen; steht das Paar nicht im Bild, braucht es keine Karte", () => {
+      const s = mitKarte(); s.karten = [];
+      s.ereignisse.push({ t: 1.05, art: "hilfe", akteur: 2, ziel: 1, rechnungM: 0.5, bodenM: 1.0, bildPx: 40, dauerAnzS: 1.5 });
+      s.karten = [{ t: 1.1, bis: 1.9, akteur: 2, ziel: 1, art: "hilfe", ereignisT: 1.05 }];
+      expect(pruefeKarte(s)).toEqual([]);
+      const weg = mitKarte(); weg.karten = []; alleLaeufer(weg, 0, 99, (l) => { if (l.id === 2) l.x = 3000; });
+      expect(pruefeKarte(weg)).toEqual([]);
+    });
+  });
+
   describe("Weg", () => {
     it("ein Laeufer steht ohne Grund einen Meter neben dem Weg: rot", () => {
       const s = kopie(gute()); alleLaeufer(s, 0.5, 1.5, (l) => { if (l.id === 1) l.dd = 1.0; });
@@ -191,7 +240,7 @@ const zfSpuren = (kontakt: string, saaten: number[]) => () => saaten.map((saat) 
 DISZIPLINEN.push({
   id: "time-trial", titel: "Zeitfahren Hoellenschlund",
   laeufe: [
-    { id: "neu", titel: "Spielregel (bahnKontakt neu), 8 Saaten", spuren: zfSpuren("neu", SAATEN), pruefungen: ["naehe", "blick", "kamera", "weg"], mindestEreignisse: 8 },
+    { id: "neu", titel: "Spielregel (bahnKontakt neu), 8 Saaten", spuren: zfSpuren("neu", SAATEN), pruefungen: ["naehe", "blick", "kamera", "weg", "karte"], mindestEreignisse: 8 },
     { id: "qa", titel: "Aufnahme-Hebel (bahnKontakt qa), 2 Saaten", spuren: zfSpuren("qa", SAATEN_QA), pruefungen: ["naehe"] },
   ],
 });
@@ -216,7 +265,7 @@ const feldSpuren = (l: (typeof FELD_LAEUFE)[number], naehe = true) => () => l.sa
 });
 DISZIPLINEN.push({
   id: "time-trial-feld", titel: "Zeitfahren Rundfahrt, Feld-Etappe (Stempel zeitfahrenKontaktNaehe)",
-  laeufe: FELD_LAEUFE.map((l) => ({ id: l.id, titel: `${l.gebiet} ${l.typ}, ${l.saaten.length} Saaten`, spuren: feldSpuren(l), pruefungen: ("nur" in l ? l.nur : ["naehe", "blick", "kamera", "weg"]) as PruefName[], mindestEreignisse: 6 })),
+  laeufe: FELD_LAEUFE.map((l) => ({ id: l.id, titel: `${l.gebiet} ${l.typ}, ${l.saaten.length} Saaten`, spuren: feldSpuren(l), pruefungen: ("nur" in l ? l.nur : ["naehe", "blick", "kamera", "weg", "karte"]) as PruefName[], mindestEreignisse: 6 })),
 });
 
 // GROSSE STAFFEL (Anschluss B1, 18.12.): ein ganzes Liga-Rennen (16 Teams, k=6) im Node-Motor mit der Regie-Kamera der Arena-Leinwand (1240 x 470, Zoomfaktor 1,5,
@@ -286,6 +335,17 @@ describe("Sicht-Waechter, echte Rennen", () => {
               expect(s.iso, `Saat ${s.saat}: Iso-Welt aktiv`).toBe(true);
               expect(s.bilder.length, `Saat ${s.saat}: Messbilder`).toBeGreaterThan(lauf.id.includes("-etappe") ? 200 : 300);   // Rundfahrt-Etappen 2 und 3 sind kuerzer
               expect(s.bilder.some((b) => b.laeufer.some((l) => l.blick != null)), `Saat ${s.saat}: Blick gezeichnet`).toBe(true);
+            }
+            if (lauf.pruefungen.includes("karte")) {
+              const sp = lauf.spuren();
+              for (const s of sp) expect(Array.isArray(s.karten), `Saat ${s.saat}: Spur traegt die Support-Karten`).toBe(true);
+              const support = sp.reduce((a, s) => a + s.ereignisse.filter((e) => e.art === "anschieben" || e.art === "hilfe").length, 0);
+              const karten = sp.reduce((a, s) => a + (s.karten?.length ?? 0), 0);
+              if (support >= 3) expect(karten, `${support} Support-Ereignisse, aber keine einzige Karte (die Karten-Pruefung wuerde nichts sehen)`).toBeGreaterThan(0);
+              // Paar-Marke (20.12.): zu jeder gezeigten Support-Karte liegt Ring und Band um das Paar, solange beide nah genug im Bild stehen (hoechstens 2,0 Figurenhoehen)
+              for (const s of sp) expect(Array.isArray(s.marken), `Saat ${s.saat}: Spur traegt die Paar-Marken`).toBe(true);
+              const gezeichnet = sp.reduce((a, s) => a + (s.marken ?? []).filter((m) => m.gezeichnet > 0).length, 0);
+              if (karten >= 3) expect(gezeichnet, `${karten} Support-Karten, aber keine einzige Paar-Marke gezeichnet`).toBeGreaterThan(0);
             }
             if (lauf.mindestEreignisse) {
               const n = lauf.spuren().reduce((a, s) => a + s.ereignisse.filter((e) => KONTAKT_ARTEN[e.art]).length, 0);

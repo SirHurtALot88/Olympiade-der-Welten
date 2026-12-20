@@ -39,6 +39,7 @@ import { SponsorWappen } from "@/components/foundation/sponsor/SponsorWappen";
 import { getSponsorV3Terms } from "@/lib/sponsor/sponsor-v3-offer-service";
 
 import ArenaAnsicht from "./ArenaAnsicht";
+import { GeldflussGrafik } from "./GeldflussGrafik";
 import type { ArenaAktionFn } from "@/lib/arena/arena-aktion-typen";
 
 import FinanzenKredite, { FinanzenKreditKopfRechts, type KreditAbloeseFn, type KreditAufnahmeFn } from "./FinanzenKredite";
@@ -71,7 +72,7 @@ export type FinanzenModernProps = {
   startKontext?: FinanzenKontextReiter;
 };
 
-export type FinanzenAnsicht = "uebersicht" | "kontoauszug" | "budgets" | "sponsor" | "guv" | "apron" | "arena" | "kredite";
+export type FinanzenAnsicht = "uebersicht" | "geldfluss" | "kontoauszug" | "budgets" | "sponsor" | "guv" | "apron" | "arena" | "kredite";
 type Ansicht = FinanzenAnsicht;
 export type FinanzenKontextReiter = "lage" | "quelle" | "liga";
 type KontextReiter = FinanzenKontextReiter;
@@ -1547,6 +1548,7 @@ export default function FinanzenModern({
   const ende = m.verlauf[m.verlauf.length - 1]!;
   const tabs: Array<[Ansicht, string]> = [
     ["uebersicht", "Übersicht"],
+    ["geldfluss", "Geldfluss"],
     ["kontoauszug", "Kontoauszug"],
     ["budgets", "Budgets"],
     ["sponsor", "Sponsor"],
@@ -1556,6 +1558,7 @@ export default function FinanzenModern({
   ];
   const titel: Record<Ansicht, [string, string]> = {
     uebersicht: ["Kassenverlauf", "Klick auf eine Station öffnet ihre Buchungen"],
+    geldfluss: ["Geldfluss der Saison", "Woher das Geld kommt, wohin es geht und wie groß die Lücke ist. Maus auf ein Feld zeigt die genauen Zahlen"],
     kontoauszug: ["Kontoauszug", "Jede Zeile aus den vorhandenen Buchungsquellen, nichts doppelt gerechnet"],
     budgets: ["Zwei Budgets des Vorstands", "Das Geld bleibt auf dem Konto. Begrenzt ist, was du ausgeben darfst."],
     sponsor: ["Sponsor", "Der Vertrag trägt das Gehaltsbudget"],
@@ -1586,7 +1589,7 @@ export default function FinanzenModern({
         mitte={
           <>
             <BcReiter
-              aktiv={ansicht === "uebersicht" || ansicht === "kontoauszug" || ansicht === "guv"}
+              aktiv={ansicht === "uebersicht" || ansicht === "geldfluss" || ansicht === "kontoauszug" || ansicht === "guv"}
               onClick={() => setAnsicht("uebersicht")}
               eyebrow={m.spieltag <= 0 ? "Vor Spieltag 1" : `Nach Spieltag ${m.spieltag}`}
               titel="Kasse"
@@ -1668,6 +1671,7 @@ export default function FinanzenModern({
           </div>
           <div className="fin-kb">
             {ansicht === "uebersicht" ? <Uebersicht m={m} gew={gew} setGew={wahlStation} /> : null}
+            {ansicht === "geldfluss" ? <GeldflussGrafik m={m} /> : null}
             {ansicht === "kontoauszug" ? <Kontoauszug m={m} gew={gewZeile} onZeile={setGewZeile} /> : null}
             {ansicht === "budgets" ? (
               <BudgetsAnsicht m={m} gameState={gameState} onAktion={onVorstandAktion} onOpenOffice={onOpenOffice} kannSchreiben={kannVerwalten} />
