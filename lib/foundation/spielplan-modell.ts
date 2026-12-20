@@ -304,7 +304,7 @@ export function baueSpielplanModell(input: {
   const standings = gameState.seasonState.standings ?? {};
   const bilanzen = summiereSaisonBilanz(gameState, gameState.season.id);
   const teams: SpTeam[] = gameState.teams.map((t) => {
-    const logo = getTeamLogoModel(t);
+    const logo = getTeamLogoModel(t, { variant: "preview" });
     const s = standings[t.teamId];
     const bi = bilanzen?.get(t.teamId) ?? null;
     return {
