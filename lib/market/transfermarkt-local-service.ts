@@ -53,6 +53,7 @@ import {
 import { assessFreeAgentDispositionTowardTeam } from "@/lib/morale/player-morale-service";
 import { buildTransfermarktSaleFactorBreakdown, normalizeVisibleRosterMoney } from "@/lib/market/transfermarkt-sale-factor";
 import { abloeseAnzeige, abloeseFuer } from "@/lib/market/abloese-modell";
+import { marktKaufpreisFuer } from "@/lib/market/markt-preis-gleich";
 import { buildTransfermarktSellCoachingView } from "@/lib/market/transfermarkt-sell-coaching-service";
 import { applySellBoardReactionToGameState } from "@/lib/market/transfermarkt-sell-board-reaction";
 import { applySellPricingPolicyToBreakdown } from "@/lib/market/transfermarkt-sell-pricing-policy";
@@ -509,7 +510,8 @@ export function localMarketContextCacheApproxBytesForTests() {
   return localMarketContextCacheApproxBytes;
 }
 
-const getPlayerMarketValue = (player: Player) => resolvePlayerEconomyContract({ player }).marketValue;
+// MARKT_PREIS_GLEICH (20.12.): der Kaufpreis am Markt und die Verkaufs-Deckelung lesen dieselbe Funktion (`lib/market/markt-preis-gleich.ts`).
+const getPlayerMarketValue = (player: Player) => marktKaufpreisFuer(player);
 const getPlayerSalary = (player: Player) => resolvePlayerEconomyContract({ player }).salary;
 
 function getQuickPotentialBand(score: number | null | undefined) {
