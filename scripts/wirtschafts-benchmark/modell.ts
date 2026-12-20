@@ -223,7 +223,9 @@ export type Parameter = {
    * aller Spieler, sinkt ihr Aufschlag um `schritt`, um mehr als `unten` darunter steigt er; die vier Aufschläge werden danach auf Mittel 1 gebracht. Das Welt-Lohnniveau bleibt daneben bestehen.
    * `null` = ein Lohnniveau für alle (Standard).
    */
-  lohnKlassen: null | { schritt: number; oben: number; unten: number };
+  lohnKlassen: null | { schritt: number; oben: number; unten: number; /** Weiche Bremse (kein Deckel): je Saison zieht dieser Anteil jeden Klassen-Aufschlag zurück Richtung 1; je weiter weg, desto stärker. Fehlt = 0. */ feder?: number; /** Startwerte der vier Klassen-Aufschläge (schwach → stark), fehlt = alle 1. */ start?: [number, number, number, number] };
+  /** Start unserer Liga wie im Spiel statt nach den Einnahmen der Regel: Gehaltssumme je Klub zum Start in Liga 1 / Liga 2 (Mittel der Liga, je Klub nach Einnahmen gestaffelt). `null` = 96 % der Einnahmen (Standard). */
+  startLohn: null | [number, number];
   /**
    * KONZEPT 20.12. (nur Modell): Kadertiefe vor Qualität. Ein Klub unter seinem Kaderziel hält beim Kauf und bei der Verlängerung für jeden weiteren offenen Platz
    * den Preis eines Ergänzungsspielers (`kaderReserve` × Lohnniveau der schwächsten Klasse) im Gehaltsbudget frei. 0 = aus (Standard: der Klub gibt alles für den Besten aus).
@@ -341,6 +343,7 @@ export const STANDARD: Parameter = {
   aufAb: null,
   ligageld: null,
   lohnKlassen: null,
+  startLohn: null,
   kaderReserve: 0,
   kaderPlan: null,
   gehaltsMarkt: "alt",
@@ -806,7 +809,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
 
   let lohnIndex = P.lohnIndexStart;
   // Lohnniveau je Leistungsklasse (Konzept 20.12.): Stützstellen bei den Marktwert-Rängen 12,5 / 37,5 / 62,5 / 87,5 %, dazwischen linear.
-  const klassenF = [1, 1, 1, 1];
+  const klassenF: number[] = P.lohnKlassen?.start ? [...P.lohnKlassen.start] : [1, 1, 1, 1];
   const lohnKlassenLog: number[][] = [];
   const lohnKlasseVon = (p: Spieler) => clamp(Math.floor(perzentil(p.mw) * 4), 0, 3);
   const li = (p: Spieler): number => {
@@ -1026,7 +1029,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
   } else {
   for (const c of klubs.filter((k) => k.oly)) {
       const n = Math.max(10, Math.round(12 + Math.floor(R() * 4) + P.kaderVerschiebung));
-      let budget = 0.96 * einn(c);
+      let budget = P.startLohn ? (P.startLohn[c.stufe - 1]! * einn(c)) / (summe(klubs.filter((k) => k.liga === c.liga), einn) / 20) : 0.96 * einn(c);
       for (let s = 0; s < n; s++) {
         const kand = pool0.filter((p) => !p.klub && p.mw < 70 && lohnBei(p, c) <= (budget / (n - s)) * 1.7);
         if (!kand.length) break;
@@ -1959,6 +1962,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         const d = (zahl[k] ? druck[k]! / zahl[k]! : alle) - alle;
         if (d > P.lohnKlassen.oben) klassenF[k] = klassenF[k]! * (1 - P.lohnKlassen.schritt);
         else if (d < P.lohnKlassen.unten) klassenF[k] = klassenF[k]! * (1 + P.lohnKlassen.schritt);
+        if (P.lohnKlassen.feder) klassenF[k] = Math.pow(klassenF[k]!, 1 - P.lohnKlassen.feder);
       }
       const mittelF = summe(klassenF, (x) => x) / 4;
       for (let k = 0; k < 4; k++) klassenF[k] = klassenF[k]! / mittelF;

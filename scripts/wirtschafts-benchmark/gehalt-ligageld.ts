@@ -49,6 +49,10 @@ const AUFAB_GELD = { ...AUFAB, rufWechsel: 8 };
 
 type Variante = { id: string; titel: string; extra: Partial<Parameter> };
 const B = { ligageld: geld(0.5), lohnKlassen: KLASSEN };
+/** Balance-Paket (20.12. abends): Linien der Luxusabgabe, Start-Gehaltssumme je Klub Liga 1 / Liga 2 (etwa 75 % der Einnahmen) bzw. wie im heutigen Spielstand. */
+const LINIEN_BALANCE: [number, number] = [1.15, 1.35];
+const START_BALANCE: [number, number] = [99, 48];
+const START_HEUTE: [number, number] = [83, 71];
 const VARIANTEN: Variante[] = [
   { id: "heute", titel: "Heute: Sponsor-Topf folgt den Gehältern, ein Lohnniveau für alle", extra: {} },
   { id: "a-weich", titel: "A weich: Ligageld Liga 2 = 70 % von Liga 1", extra: { ligageld: geld(0.7), lohnKlassen: KLASSEN } },
@@ -85,6 +89,11 @@ const VARIANTEN: Variante[] = [
   { id: "p-mut12-ok", titel: "Preisgeld, Aufsteiger plant mit Platz 12, keine automatische Gehaltserhöhung beim Aufstieg", extra: { ligageld: fest(1, { preisgeld: true, neuPlatzAb: 10, neuPlatz: 12, aufKlausel: 0 }), lohnKlassen: KLASSEN } },
   { id: "p-mut10-ok-plan", titel: "wie p-mut10-ok, dazu Kaderplan (Klubs unter 12 halten Gehalt frei)", extra: { ligageld: fest(1, { preisgeld: true, neuPlatzAb: 10, neuPlatz: 10, aufKlausel: 0 }), lohnKlassen: KLASSEN, kaderPlan: PLAN } },
   { id: "p-mut10-ok-55", titel: "wie p-mut10-ok, Liga 2 bekommt 55 %", extra: { ligageld: fest(1, { preisgeld: true, neuPlatzAb: 10, neuPlatz: 10, aufKlausel: 0, tv2Anteil: 0.55 }), lohnKlassen: KLASSEN } },
+  // Balance-Runde 20.12. abends (Chris: „versuch das mal zu balancen“): gleich viel Geld im Spiel wie heute, Luxusabgabe-Linien neu, leichte Bremse an der Gehaltskurve, Start passend zum Geld der Liga.
+  { id: "balance", titel: "Balance-Paket: Geld ×1,2 (Summe wie heute), Preisgeld, Aufsteiger plant mit Platz 10, Luxusabgabe-Linien 1,15 / 1,35, Lohnklassen mit leichter Bremse (4 %), Start-Gehaltssumme 99 / 48", extra: { ligageld: fest(1.2, { preisgeld: true, neuPlatzAb: 10, neuPlatz: 10 }), lohnKlassen: { ...KLASSEN, feder: 0.04 }, apronLinien: LINIEN_BALANCE, startLohn: START_BALANCE } },
+  { id: "balance-ohne-bremse", titel: "wie balance, Lohnklassen ohne Bremse", extra: { ligageld: fest(1.2, { preisgeld: true, neuPlatzAb: 10, neuPlatz: 10 }), lohnKlassen: KLASSEN, apronLinien: LINIEN_BALANCE, startLohn: START_BALANCE } },
+  { id: "balance-start-heute", titel: "wie balance, aber Start mit den heutigen Kadern (Gehaltssumme 83 / 71 wie im Spielstand)", extra: { ligageld: fest(1.2, { preisgeld: true, neuPlatzAb: 10, neuPlatz: 10 }), lohnKlassen: { ...KLASSEN, feder: 0.04 }, apronLinien: LINIEN_BALANCE, startLohn: START_HEUTE } },
+  { id: "balance-linien-alt", titel: "wie balance, aber Luxusabgabe-Linien wie heute (1,00 / 1,15)", extra: { ligageld: fest(1.2, { preisgeld: true, neuPlatzAb: 10, neuPlatz: 10 }), lohnKlassen: { ...KLASSEN, feder: 0.04 }, startLohn: START_BALANCE } },
   ...(JSON.parse(process.env.GL_EXTRA ?? "[]") as Variante[]),
 ].filter((v) => !nur || nur.includes(v.id));
 
@@ -102,6 +111,21 @@ function auswerten(laeufe: Ergebnis[], kont: string | null): Kenn {
     for (const z of log) (jeLigaSaison.get(`${z.liga}|${z.saison}`) ?? jeLigaSaison.set(`${z.liga}|${z.saison}`, []).get(`${z.liga}|${z.saison}`)!).push(z);
     const mittel = (liga: string, s: number, g: (z: AufAbZeile) => number) => mean((jeLigaSaison.get(`${liga}|${s}`) ?? []).map(g));
     for (const z of log) {
+      if (z.saison <= 5) {
+        // Die ersten fünf Saisons eines neuen Spiels (Übergang vom Start in die neue Regel).
+        add(`fLohn${z.stufe}`, z.gehaltsbudget);
+        add(`fEinn${z.stufe}`, z.einn);
+        add(`fKasse${z.stufe}`, z.kasse);
+        add(`fKredit${z.stufe}`, z.kredit ? 1 : 0);
+        add(`fSan${z.stufe}`, z.san ? 1 : 0);
+        add(`fKader${z.stufe}`, z.kader);
+        add(`fUnter12_${z.stufe}`, z.kader < 12 ? 1 : 0);
+        if (z.saison === 1) {
+          add(`f1Lohn${z.stufe}`, z.gehaltsbudget);
+          add(`f1Kasse${z.stufe}`, z.kasse);
+          add(`f1T6_${z.stufe}`, z.t6);
+        }
+      }
       if (z.saison < AB) continue;
       const L = z.stufe;
       add(`einn${L}`, z.einn);
@@ -159,6 +183,7 @@ function auswerten(laeufe: Ergebnis[], kont: string | null): Kenn {
         add(`notkredite${id.endsWith("-2") ? 2 : 1}`, l.notkredite);
         add(`gehaltSpieler${id.endsWith("-2") ? 2 : 1}`, l.gehalt);
         add(`zug${id.endsWith("-2") ? 2 : 1}`, l.zugaenge);
+        add(`apron${id.endsWith("-2") ? 2 : 1}`, l.apronAbgabe);
         // Kader und Stärke je Liga am Saisonende nach dem Fenster (für alle Varianten an derselben Stelle gemessen).
         add(`kader${id.endsWith("-2") ? 2 : 1}`, l.kader);
         add(`t6${id.endsWith("-2") ? 2 : 1}`, l.top6);
@@ -222,6 +247,15 @@ const zeilen: Array<[string, (k: Kenn) => string]> = [
   ["Absteiger: Kasse nach dem 1. Jahr unten (Veränderung)", (k) => `${f(k.abKasse!, 0)} (${k.abKasseDelta! >= 0 ? "+" : ""}${f(k.abKasseDelta!, 0)})`],
   ["Absteiger: Notkredit / Sanierung im 1. Jahr unten", (k) => `${pct(k.abKredit!)} / ${pct(k.abSan!)}`],
   ["Absteiger: Kader im 1. Jahr unten", (k) => f(k.abKader!, 1)],
+  ["Luxusabgabe der ganzen Liga je Saison, Liga 1 / Liga 2", (k) => `${f(20 * k.apron1!, 0)} / ${f(20 * k.apron2!, 0)}`],
+  ["Saison 1: Gehaltssumme Liga 1 / Liga 2", (k) => `${f(k.f1Lohn1!, 0)} / ${f(k.f1Lohn2!, 0)}`],
+  ["Saison 1: Beste 6 Liga 1 / Liga 2", (k) => `${f(k.f1T6_1!, 0)} / ${f(k.f1T6_2!, 0)}`],
+  ["Saison 1 bis 5: Gehalt in % der Einnahmen Liga 1 / Liga 2", (k) => `${pct(k.fLohn1! / k.fEinn1!)} / ${pct(k.fLohn2! / k.fEinn2!)}`],
+  ["Saison 1 bis 5: Kasse je Klub Liga 1 / Liga 2", (k) => `${f(k.fKasse1!, 0)} / ${f(k.fKasse2!, 0)}`],
+  ["Saison 1 bis 5: Notkredit Liga 1 / Liga 2", (k) => `${pct(k.fKredit1!)} / ${pct(k.fKredit2!)}`],
+  ["Saison 1 bis 5: Sanierung Liga 1 / Liga 2", (k) => `${pct(k.fSan1!)} / ${pct(k.fSan2!)}`],
+  ["Saison 1 bis 5: Kader Liga 1 / Liga 2", (k) => `${f(k.fKader1!, 1)} / ${f(k.fKader2!, 1)}`],
+  ["Saison 1 bis 5: unter 12 Spielern Liga 1 / Liga 2", (k) => `${pct(k.fUnter12_1!)} / ${pct(k.fUnter12_2!)}`],
   ["Welt-Lohnniveau (Mittel)", (k) => f(k.lohnIndex!, 2)],
   ["Lohn-Aufschlag je Leistungsklasse am Ende (schwach → stark)", (k) => (k.klasse0 === undefined ? "–" : [0, 1, 2, 3].map((i) => f(k[`klasse${i}`]!, 2)).join(" / "))],
   ["Gehalt-Inflation über 40 Saisons", (k) => pct(k.gehaltInfl!)],
