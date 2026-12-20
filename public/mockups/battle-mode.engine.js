@@ -61762,9 +61762,16 @@
     // BILDRATE (16.12.): ctx.font nur setzen, wenn sich die Schrift aendert -- derselbe Wert zum 12. Mal je Bild kostete in der App (grosse Seite) je Aufruf Millisekunden.
     const frei=[]; let marke_font=""; zfIsoMarken.sort((a,b)=>a.y-b.y||a.x-b.x);
     for(const m of zfIsoMarken){
-      const fnt="800 "+m.px+"px "+ZF_SCHRIFT; if(fnt!==marke_font){ ctx.font=fnt; marke_font=fnt; } const w=ctx.measureText(m.t).width+4; let yy=m.y;
-      for(let k=0;k<4&&frei.some(r=>Math.abs(r.x-m.x)<(r.w+w)/2&&Math.abs(r.y-yy)<m.px*0.95);k++)yy+=m.px*0.95;
-      frei.push({x:m.x,y:yy,w}); ctx.strokeText(m.t,m.x,yy); ctx.fillStyle=m.farbe; ctx.fillText(m.t,m.x,yy);
+      const fnt="800 "+m.px+"px "+ZF_SCHRIFT; if(fnt!==marke_font){ ctx.font=fnt; marke_font=fnt; } const w=ctx.measureText(m.t).width+4; let yy=m.y, xx=m.x;
+      // HUD Runde 3 (Z4): kein Schild liegt auf einem anderen. Erst nach unten (bis zu vier Stufen), dann seitlich daneben, zuletzt weiter nach unten (nur Anzeige).
+      const stoss=(x2,y2)=>frei.some(r=>Math.abs(r.x-x2)<(r.w+w)/2+2&&Math.abs(r.y-y2)<m.px*0.95);
+      for(let k=0;k<4&&stoss(xx,yy);k++)yy+=m.px*0.95;
+      if(stoss(xx,yy)){
+        const seit=[1,-1,2,-2].map(q=>q*(w*0.55+3)).find(dx=>!stoss(m.x+dx,m.y));
+        if(seit!=null){ xx=m.x+seit; yy=m.y; }
+        else for(let k=0;k<3&&stoss(xx,yy);k++)yy+=m.px*0.95;
+      }
+      frei.push({x:xx,y:yy,w}); ctx.strokeText(m.t,xx,yy); ctx.fillStyle=m.farbe; ctx.fillText(m.t,xx,yy);
     }
     ctx.restore(); zfIsoMarken=[];
   }
@@ -62980,13 +62987,18 @@
       ctx.fillText(Math.abs(k-1)<0.12?"Maßstab Höhe : Länge = 1 : 1 (echte Steilheit)":"Maßstab Höhe : Länge = "+(Math.round(k*10)/10).toString().replace(".",",")+" : 1",bandX(0)+196,yT-1);
       ctx.font="800 9px "+ZF_SCHRIFT; ctx.textAlign="center";
     }
+    let letzteKante=-1e9;   // HUD Runde 3 (Z2): Beschriftungen stossen nie aneinander (kurze Abschnitte nur mit Prozent, ueberlappende entfallen)
     for(const z of (BA().gelaende||[])){
       if(z.art!=="steigung"&&z.art!=="abfahrt")continue;
       const d=(zfHoehe(z.bis)-zfHoehe(z.von))*ZF_ISO_HM, laenge=(z.bis-z.von)*w.L, proz=Math.round(Math.abs(d)/laenge*100), m=(z.von+z.bis)/2;
       const x=bandX(m), y=Math.max(yT+11,Math.min(profY(z.von),profY(z.bis),profY(m))-9);
-      const t=(d>0?"▲ ":"▼ ")+proz+" % · "+(d>0?"+":"−")+Math.round(Math.abs(d)*10)/10+" m auf "+Math.round(laenge)+" m"+(z.h!=null&&z.art==="steigung"?(zfRfBergStufe(z)==="berg"?" · BERG":" · Hügel"):""), tw=ctx.measureText(t).width;   // Rundfahrt: Berg und Huegel benannt (61-12)
+      const t=(d>0?"▲ ":"▼ ")+proz+" % · "+(d>0?"+":"−")+Math.round(Math.abs(d)*10)/10+" m auf "+Math.round(laenge)+" m"+(z.h!=null&&z.art==="steigung"?(zfRfBergStufe(z)==="berg"?" · BERG":" · Hügel"):""), breite=bandX(z.bis)-bandX(z.von);   // Rundfahrt: Berg und Huegel benannt (61-12)
+      let txt=t, tw=ctx.measureText(txt).width;
+      if(tw+8>breite){ txt=(d>0?"▲ ":"▼ ")+proz+" %"; tw=ctx.measureText(txt).width; }
+      if(x-tw/2-4<letzteKante+3)continue;
+      letzteKante=x+tw/2+4;
       ctx.fillStyle="rgba(8,10,14,.82)"; zfRundRechteck(x-tw/2-4,y-9,tw+8,12,3); ctx.fill();
-      ctx.fillStyle=d>0?"#f0a070":"#8fc3f5"; ctx.fillText(t,x,y);
+      ctx.fillStyle=d>0?"#f0a070":"#8fc3f5"; ctx.fillText(txt,x,y);
     }
     ctx.restore();
   }
