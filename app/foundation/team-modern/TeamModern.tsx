@@ -606,11 +606,10 @@ export default function TeamModern(props: TeamModernProps) {
                   <b className="bc-t">—</b>
                 )}
               </span>
-              <span title={`Restlaufzeit in Saisons (S) · Vertragsform: ${contractShapeLabel(entry.contractShape ?? null, "ausgeglichen")}`}>
+              <span title={`Restlaufzeit in Saisons · Vertragsform: ${contractShapeLabel(entry.contractShape ?? null, "ausgeglichen")}`}>
                 <small>Vertrag</small>
                 <b className={`bc-t${entry.contractLength <= 1 ? " acht" : ""}`}>
                   {entry.contractLength === 1 ? "1 Saison" : `${entry.contractLength} Saisons`}
-                  {contractShapeLabel(entry.contractShape ?? null, "") ? `, ${contractShapeLabel(entry.contractShape ?? null, "").toLowerCase()}` : ""}
                 </b>
               </span>
             </div>

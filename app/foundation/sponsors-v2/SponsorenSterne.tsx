@@ -837,7 +837,7 @@ function Fortschritt({ z }: { z: NonNullable<SterneUebersicht["ziel"]> }) {
       <i className="m" style={{ left: pos(z.stand) }} />
       <i className="m prog" style={{ left: pos(z.prognose) }} />
       <i className="m zielm" style={{ left: pos(z.ziel) }} />
-      <span className={nahe ? "o nahe" : "o"} style={{ left: pos(z.stand) }}>
+      <span className={nahe ? "o nahe" : "o"} style={{ left: nahe ? pos(z.stand) : `clamp(3.4em, ${pos(z.stand)}, calc(100% - 3.4em))` }}>
         <small>heute</small>
         {fmt(z.stand)}
       </span>

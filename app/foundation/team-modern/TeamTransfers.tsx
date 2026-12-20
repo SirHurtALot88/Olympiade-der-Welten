@@ -144,9 +144,9 @@ function TransferTafel({
       <table>
         <colgroup>
           <col style={{ width: "9%" }} />
-          <col style={{ width: "22%" }} />
+          <col style={{ width: "28%" }} />
           <col style={{ width: "10%" }} />
-          <col style={{ width: "19%" }} />
+          <col style={{ width: "13%" }} />
           <col style={{ width: "9%" }} />
           <col style={{ width: "12%" }} />
           <col style={{ width: "10%" }} />

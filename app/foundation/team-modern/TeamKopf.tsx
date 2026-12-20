@@ -10,6 +10,7 @@
  */
 import type { ReactNode } from "react";
 import { BcIcon } from "@/components/foundation/broadcast";
+import { PassendText } from "@/components/foundation/PassendText";
 import type { BcIconName } from "@/components/foundation/broadcast/BcIcon";
 
 export type TeamReiterId = "roster" | "depth" | "contracts" | "transfer" | "profile" | "kapitaen" | "liga";
@@ -85,7 +86,7 @@ export default function TeamKopf({
             <span className="tsm-kachel__ti">{r.text}</span>
             {k ? (
               <span className="tsm-kachel__wert">
-                <strong className="bc-t">{k.wert}</strong>
+                {typeof k.wert === "string" && k.wert.length > 8 ? <PassendText as="strong" className="bc-t" mindest={0.6}>{k.wert}</PassendText> : <strong className="bc-t">{k.wert}</strong>}
                 {k.note ? <span>{k.note}</span> : null}
               </span>
             ) : null}

@@ -497,7 +497,7 @@ function Kader({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | null }) 
                 ) : null}
                 <span className="hm-rg hm-t">{i + 1}</span>
                 <span className="hm-un">
-                  <PassendText as="b">{pl.name}</PassendText>
+                  <PassendText as="b" mindest={0.72}>{pl.name}</PassendText>
                   <small>{pl.className || pl.race ? <><KlassenIkon klasse={pl.className} />{[pl.className, pl.race].filter(Boolean).join(" · ")}</> : pl.contractLength != null ? `Vertrag ${pl.contractLength} ${pl.contractLength === 1 ? "Jahr" : "Jahre"}` : "\u00a0"}</small>
                   <span className="hm-ov hm-t">
                     <strong>{pl.playerOvr != null ? ZAHL.format(pl.playerOvr) : "–"}</strong>

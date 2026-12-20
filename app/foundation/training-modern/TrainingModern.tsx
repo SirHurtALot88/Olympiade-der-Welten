@@ -13,6 +13,7 @@ import { deltaKlasse } from "@/components/foundation/broadcast/Delta";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import PlayerPixelSprite from "@/app/foundation/PlayerPixelSprite";
+import { PassendText } from "@/components/foundation/PassendText";
 import type { TrainingCompactClientProps } from "@/app/foundation/training-compact/TrainingCompactClient";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
@@ -584,7 +585,7 @@ function KaderTabelle({
         <span className="te-sp">
           <Medaillon zeile={z} klein />
           <span>
-            <strong title={z.name}>{z.name}</strong>
+            <PassendText as="strong" mindest={0.6}>{z.name}</PassendText>
             <small>
               <KlasseTag klasse={z.klasse} />
               {z.gesamt != null ? <span title="Fähigkeit (absolute Skala, nicht der Liga-OVR)">{` · ${zahl(z.gesamt, 1)}`}</span> : ""}
