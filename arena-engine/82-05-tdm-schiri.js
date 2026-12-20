@@ -556,7 +556,7 @@
     return I.klein?(f.crit?"700 14px":"600 12px"):(f.crit?"700 17px":"600 14px");
   };
   // Die Planung eines Bildes. `geom(f,I)` liefert {x,fy,hb} (Bildstelle ohne Versatz, halbe Breite samt Sicherheit); `hind` = Rechtecke {x0,x1,y0,y1} (Namen, Gesichtsmarken).
-  function tdmTbPlan(fl,geom,hind){
+  function tdmTbPlan(fl,geom,hind,weich){
     const bild=++tdmTbBildNr;
     for(let i=tdmTbFuehrer.length-1;i>=0;i--){ const L=tdmTbFuehrer[i]; if(L.f.life<=TDM_TB.fusionLeben||L.I.weg)tdmTbFuehrer.splice(i,1); }
     for(const f of fl){
@@ -588,17 +588,23 @@
         const aktion=I.k==="aktion", step=I.h+4+(aktion?2*(TDM_TB.plakettePolster-2):0);
         if(!I.platziert&&I.fyB-I.h*0.85-(aktion?TDM_TB.plakettePolster:0)<TDM_TB.oben)I.dy=(I.fyB-I.h*0.85-(aktion?TDM_TB.plakettePolster:0))-TDM_TB.oben;   // beim ersten Setzen nie ueber den oberen Bildrand hinaus (dann nach unten)
         let dy=I.dy, kb=kasten(I,dy), ok=false;
-        const frei=(k)=>!hind.some(h=>schneidet(k,h))&&!belegt.some(b=>schneidet(k,b)&&!(aktion&&b.I.k==="status"));
-        for(;dy<=TDM_TB.dyMax[I.k];dy+=step){
-          kb=kasten(I,dy);
-          if(aktion&&kb.y0<TDM_TB.oben)break;   // Plakette nie ueber den oberen Bildrand hinaus (20.12.: sonst zeigte ihr Stiel aus dem Bild)
-          if(!frei(kb))continue;
-          ok=true; break;
+        const frei=(k,mitWeich)=>!hind.some(h=>schneidet(k,h))&&!belegt.some(b=>schneidet(k,b)&&!(aktion&&b.I.k==="status"))&&!(mitWeich&&weich&&weich.some(h=>schneidet(k,h)));
+        // Sterne und Schild des Taumelns (`weich`) sind weiche Hindernisse: erst ein Platz ohne sie, nur wenn es keinen gibt, bleibt die Plakette dort, wo sie war (sie verschwindet deshalb nicht)
+        const dy0=dy;
+        for(const mitWeich of (weich&&weich.length&&aktion?[true,false]:[false])){
+          for(dy=dy0;dy<=TDM_TB.dyMax[I.k]+(mitWeich?60:0);dy+=step){
+            kb=kasten(I,dy);
+            if(aktion&&kb.y0<TDM_TB.oben)break;   // Plakette nie ueber den oberen Bildrand hinaus (20.12.: sonst zeigte ihr Stiel aus dem Bild)
+            if(!frei(kb,mitWeich))continue;
+            ok=true; break;
+          }
+          if(ok)break;
         }
         if(!ok&&aktion&&!I.platziert)for(dy=-step;dy>=-2*step;dy-=step){ kb=kasten(I,dy); if(frei(kb)){ ok=true; break; } }   // oben kein Platz mehr: unter den Kopf der Figur (kein Stiel noetig)
         if(!ok){ I.weg=true; I.grund="platz"; continue; }
         if(aktion)for(let i=belegt.length-1;i>=0;i--){ const b=belegt[i]; if(b.I.k==="status"&&schneidet(kb,b)){ b.I.weg=true; b.I.grund="verdraengt"; belegt.splice(i,1); } }   // eine neue Aktion verdraengt Status-Texte an ihrer Stelle
         I.dy=dy; I.platziert=true; I.fy=I.fyB-dy; belegt.push(kb);
+        I.ueberFx=!!(aktion&&weich&&weich.some(h=>schneidet(kb,h)));   // kein freier Platz neben Sternen und Schild: die Plakette wird nach ihnen noch einmal obenauf gezeichnet (`tdmTbNachzeichnen`)
       }
     };
     // Wo ein Text keinen Platz fand, rueckt der naechste ueber der Grenze nach (damit die Klasse nicht leer bleibt); hoechstens drei Durchgaenge
@@ -621,7 +627,7 @@
     for(const m of gesichtsMarken)hind.push({x0:m.x-m.r-2,x1:m.x+m.r+2,y0:m.y-m.r-2,y1:m.y+m.r+2});
     hind.push(tdmUhrZone());   // Uhr oben Mitte: keine Einblendung darunter (PM-Sichtung 20.12.)
     tdmTbLetzteHind=hind;
-    tdmTbPlan(floats,geom,hind);
+    tdmTbPlan(floats,geom,hind,typeof tdmTaumelKaesten==="function"?tdmTaumelKaesten(kr):null);
     tdmTbPlakettenSammeln(floats);
   }
   // EINBLENDUNGEN LESBAR (20.12.): Aktionswoerter (Abgefangen!, Pappwand bricht!, Schubser! ...) stehen auf einer dunklen Plakette mit hellem Rand in der Farbe des Worts; sie bleiben bis kurz vor Schluss voll deckend
@@ -651,7 +657,7 @@
     weg.push([rx,yb],[fx,ende]);
     return weg;
   }
-  function tdmTbZeichne(cx,f,I){
+  function tdmTbZeichne(cx,f,I,nach){
     const aktion=I.k==="aktion"&&!I.stat&&!f.ansage;
     const farbe=f.ansage?FOKUS_FARBE:f.skill?css("--home"):f.heil?css("--ok"):f.crit?css("--crit"):I.stat?"#cfe9cf":css("--ink");
     cx.globalAlpha=Math.max(0,Math.min(1,f.life/(aktion?TDM_TB.deckendBis:1)));
@@ -674,16 +680,26 @@
       cx.fillStyle=farbe; cx.fillText(I.txt,I.fx,I.fy);
     }
     cx.globalAlpha=1;
-    if(f.life>0.15)schwebeBoxenAnzeige.push({x:I.fx,y:aktion?I.fy-3:I.fy,hb:I.hb});   // Plakette ist groesser als der Text: andere Einblender weichen ihr mit aus
+    if(!nach&&f.life>0.15)schwebeBoxenAnzeige.push({x:I.fx,y:aktion?I.fy-3:I.fy,hb:I.hb});   // Plakette ist groesser als der Text: andere Einblender weichen ihr mit aus
+  }
+  // TAUMEL FREI (20.12.): findet eine Plakette keinen Platz ohne Sterne und Schild (Bildrand, Uhr), wird sie nach den Koerper-Effekten noch einmal obenauf gezeichnet; das Wort bleibt ganz lesbar.
+  function tdmTbNachzeichnen(cx){
+    let ersteSchicht=true;
+    for(const f of floats){
+      const I=tdmTbInfo.get(f); if(!I||I.weg||!I.ueberFx||I.k!=="aktion"||!(f.life>0.15))continue;
+      if(ersteSchicht){ cx.save(); cx.textAlign="center"; ersteSchicht=false; }
+      tdmTbZeichne(cx,f,I,true);
+    }
+    if(!ersteSchicht)cx.restore();
   }
   // Lesesonde (nur Anzeige, ohne Leinwand): ordnet erfundene Schwebetexte {x,fy,txt,life,crit,status,heil} und gibt je Text zurueck, ob und wo er steht; `hind` = Rechtecke.
-  function tdmTextblasenProbe(liste,hind){
+  function tdmTextblasenProbe(liste,hind,weich){
     tdmTbFuehrer.length=0;   // jede Probe beginnt ohne Vorgeschichte
     const fl=liste.map(o=>Object.assign({life:1,y:o.fy},o));
-    tdmTbPlan(fl,(f,I)=>({x:f.x,fy:f.fy,hb:f.txt.length*3.6+7}),hind||[]);
+    tdmTbPlan(fl,(f,I)=>({x:f.x,fy:f.fy,hb:f.txt.length*3.6+7}),hind||[],weich||null);
     tdmTbPlakettenSammeln(fl);
     return fl.map(f=>{ const I=tdmTbInfo.get(f), P=tdmTbPlaketten.find(b=>b.I===I);
-      return {txt:f.txt,k:I.k,p:I.p,weg:!!I.weg,anzeige:I.txt,x:I.fx,fy:I.weg?null:I.fy,hb:I.hb,h:I.h,plakette:P?[P.x0,P.x1,P.y0,P.y1]:null,stiel:P&&I.dy>I.h*0.6?tdmTbStielWeg(I,P.x0,P.x1,P.y0,P.y1):null}; });
+      return {txt:f.txt,k:I.k,p:I.p,weg:!!I.weg,ueberFx:!!I.ueberFx,anzeige:I.txt,x:I.fx,fy:I.weg?null:I.fy,hb:I.hb,h:I.h,plakette:P?[P.x0,P.x1,P.y0,P.y1]:null,stiel:P&&I.dy>I.h*0.6?tdmTbStielWeg(I,P.x0,P.x1,P.y0,P.y1):null}; });
   }
   // Nur fuer Aufnahmen (gleiche Szene vorher/nachher): stellt ein Gedraenge aus Schwebetexten um die sechs Figuren nahe der Mitte ein, so wie die Sichtung vom 18.12. es zeigte (Worte, Status, Zahlen); gibt die Anzahl zurueck.
   function tdmTextblasenSzene(){

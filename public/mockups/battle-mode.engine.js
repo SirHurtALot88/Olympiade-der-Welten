@@ -82252,7 +82252,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(bfPodAktiv()){ if(bfPodReplayAktiv())zeichneBfPodSpuren(); if(KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5ZeichneOrtNamen(); zeichneBfPodTafel(); }
     if(tdmReplayAktiv()&&tdmReplay.mitOrt)zeichneTdmZiele();
     // <hash-aus> FORMAT "RESPAWN" (P7): Wartezeit am Tor, Schutzring, Respawn-Licht; reine Anzeige.
-    if(tdmReplayAktiv()&&tdmReplay.respawn){ zeichneTdmRespawn(); zeichneTdmKoerper(); zeichneTdmBeziehung(); zeichneTdmSchiri(); }
+    if(tdmReplayAktiv()&&tdmReplay.respawn){ zeichneTdmRespawn(); zeichneTdmKoerper(); if(tdmTextblasenAktiv())tdmTbNachzeichnen(ctx); zeichneTdmBeziehung(); zeichneTdmSchiri(); }
     // </hash-aus>
     if(tdmReplayAktiv()&&tdmReplay.tafel>0)zeichneTdmTafel();
     // <hash-aus> P5 (13.12.): das kleine Fenster der Regie (82-04), nach allem anderen gezeichnet; reine Anzeige.
@@ -92147,6 +92147,28 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   // UHR OBEN MITTE (PM-Sichtung 20.12.): in der Aufnahme sitzt dort die Uhr, im Spiel das HUD; Einblender und Schilder bleiben davon weg. Leinwandpunkte, nur Anzeige.
   function tdmUhrZone(){ return {x0:W/2-105,x1:W/2+105,y0:0,y1:58}; }
+  // TAFELN OBEN (20.12.): die beiden Teamtafeln (#bbugL/#bbugR, Kopfleiste Spielerlebnis) liegen als DOM ueber der Leinwand; Texte auf der Leinwand (Rueckkehr-Hinweis am Tor) duerfen nicht darunter verschwinden.
+  // Zonen in Leinwandpunkten, aus den echten Rechtecken gemessen (halbe Sekunde zwischengespeichert); ohne Tafeln (versteckt, App-HUD) leer. Reine Anzeige.
+  let tdmTafelZonenCache=null, tdmTafelZonenMs=-1e9;
+  function tdmTafelZonen(){
+    const ms=jetztMs(); if(tdmTafelZonenCache&&ms-tdmTafelZonenMs<500)return tdmTafelZonenCache;
+    const z=[];
+    try{
+      const rc=cv.getBoundingClientRect();
+      if(rc.width>0&&rc.height>0)for(const id of ["bbugL","bbugR"]){
+        const el=document.getElementById(id), r=el&&el.getBoundingClientRect(); if(!r||!r.width||!r.height)continue;
+        const sx=W/rc.width, sy=H/rc.height, x0=(r.left-rc.left)*sx, x1=(r.right-rc.left)*sx, y0=(r.top-rc.top)*sy, y1=(r.bottom-rc.top)*sy;
+        if(x1>0&&x0<W&&y1>0&&y0<H)z.push({x0,x1,y0,y1});
+      }
+    }catch{}
+    tdmTafelZonenCache=z; tdmTafelZonenMs=ms; return z;
+  }
+  // Name im Rueckkehr-Hinweis: voll, solange er kurz genug ist, sonst "V. Nachname" (nie mitten im Wort mit Punkt abgeschnitten).
+  function tdmRespName(n){
+    n=String(n||""); if(n.length<=20)return n;
+    const t=n.split(/\s+/).filter(Boolean); if(t.length<2)return n.slice(0,19)+"\u2026";
+    const k=t[0][0]+". "+t[t.length-1]; return k.length<=20?k:k.slice(0,19)+"\u2026";
+  }
   // BEZIEHUNGEN IM TDM (B4, 15.12.): Nachlese des letzten Respawn-Gefechts -- jede Ausschaltung, Heilung und jedes Abfangen mit Namen und ABSTAND in Metern (88 Leinwandpunkte = 2 m, wie die 2-m-Regel
   // der Kontakte), damit die App daraus Spieler-Beziehungen bucht (`lib/beziehungen/begegnungen.ts`; sie prueft die Naehe noch einmal). Reine Nachlese: kein rr(), kein Feld an Kaempfer-
   // oder Protokollobjekten; wird am Anfang jedes Respawn-Gefechts geleert und von `spieleTdmGefechtMitBeziehungen` (90-03) gelesen.
@@ -92938,8 +92960,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     U.forEach((u,i)=>{
       if(!u.down||u.downBis==null||!R.tor||!R.tor[i])return;
       const rest=(u.downBis-t)*zf; if(!(rest>0))return;
-      const p=pkt(R.tor[i].x,R.tor[i].y), nm=(u.n||"").length>14?u.n.slice(0,13)+".":u.n, txt=(tdmStrafeAus.has(u)?"Zeitstrafe ":"\u21bb ")+nm+" "+Math.ceil(rest)+" s";
-      const w=ctx.measureText(txt).width+14, h=19, x0=p[0]-w/2, y0=p[1]-(kr?kr.koerperHoch:20)-h-4;
+      const p=pkt(R.tor[i].x,R.tor[i].y), nm=tdmRespName(u.n), txt=(tdmStrafeAus.has(u)?"Zeitstrafe ":"\u21bb ")+nm+" "+Math.ceil(rest)+" s";
+      const w=ctx.measureText(txt).width+14, h=19;
+      let x0=Math.max(4,Math.min(W-w-4,p[0]-w/2)), y0=p[1]-(kr?kr.koerperHoch:20)-h-4;
+      // frei lesbar (20.12.): nie unter einer Teamtafel oder der Uhr, nie ausserhalb des Bildes; sonst knapp darunter (am Tor bleibt er trotzdem)
+      for(const zn of [...tdmTafelZonen(),tdmUhrZone()])if(x0<zn.x1&&x0+w>zn.x0&&y0<zn.y1&&y0+h>zn.y0)y0=zn.y1+4;
       ctx.globalAlpha=0.92; ctx.fillStyle="rgba(10,13,19,.88)";
       ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(x0,y0,w,h,5); else ctx.rect(x0,y0,w,h); ctx.fill();
       ctx.fillStyle=kampfSeitenFarbe(u.side); ctx.fillRect(x0,y0+2,3,h-4);
@@ -93159,6 +93184,22 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     blutTreffer(null,Z,hpVorher,false);
     feedEreignis(Z.side,e.von!=null&&U[e.von]?Z.n+" wird von "+U[e.von].n+" in die Stachelfalle gestoßen.":Z.n+" läuft in die Stachelfalle.");
   }
+  // Lage von Sternen und Schild des Taumelns (Mitte der Sterne kx/ky, Groesse fg); gleiche Zahlen fuer Zeichnen und fuer die Plaketten-Planung (82-05), damit keine Plakette darunter liegt.
+  function tdmTaumelGeom(f,kr,p1){
+    const pk=kr?kernPunkt(kr,f.fig?f.fig.x:f.zx,f.fig?f.fig.y:f.zy):[p1[0],p1[1]], fg=kr?Math.max(1.9,kr.fig/1.5):1.9;
+    return {fg, kx:pk[0], ky:pk[1]-(kr?kr.koerperHoch+38*kr.fig:50)};
+  }
+  // Kasten um Sterne und Schild aller gerade laufenden Taumel-Effekte (Leinwandpunkte); die Plaketten weichen ihnen aus (TAUMEL FREI, 20.12.).
+  function tdmTaumelKaesten(kr){
+    const R=tdmReplay, kaesten=[]; if(!R||!R.respawn||!R.mitOrt||!tdmKoerperFx.length)return kaesten;
+    const ms=tdmKoerperFrier!=null?tdmKoerperFrier:jetztMs();
+    for(const f of tdmKoerperFx){
+      if(f.typ!=="taumel")continue; const a=(ms-f.ab)/f.dauer; if(!(a>=0&&a<0.95))continue;
+      const tg=tdmTaumelGeom(f,kr,kr?kernPunkt(kr,f.zx,f.zy):[f.zx,f.zy]), fg=tg.fg;
+      kaesten.push({x0:tg.kx-58*fg,x1:tg.kx+29*fg,y0:tg.ky-22*fg,y1:tg.ky+15*fg});
+    }
+    return kaesten;
+  }
   function zeichneTdmKoerper(){
     const R=tdmReplay; if(!R||!R.respawn||!R.mitOrt||disc!=="tdm"||!tdmKoerperFx.length)return;
     const kr=kernAktuell, ms=tdmKoerperFrier!=null?tdmKoerperFrier:jetztMs(), hoch=kr?kr.koerperHoch*0.55:12;
@@ -93245,7 +93286,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         }
       }else if(f.typ==="taumel"){
         // K4: drei Sterne kreisen am Kopf des Wankenden (Iso-Ellipse), links daneben ein Schild; die Fuellung zeigt die Ruestungsstufe (0 leer, 1 Bronze, 2 Stahl, 3 Gold), die Querstriche zaehlen sie.
-        const pk=kr?kernPunkt(kr,f.fig?f.fig.x:f.zx,f.fig?f.fig.y:f.zy):[p1[0],p1[1]], fg=kr?Math.max(1.9,kr.fig/1.5):1.9, kx=pk[0], ky=pk[1]-(kr?kr.koerperHoch+38*kr.fig:50), w=a*14, aus=a<0.8?1:Math.max(0,1-(a-0.8)/0.2);
+        const tg=tdmTaumelGeom(f,kr,p1), fg=tg.fg, kx=tg.kx, ky=tg.ky, w=a*14, aus=a<0.8?1:Math.max(0,1-(a-0.8)/0.2);
         ctx.globalAlpha=aus; ctx.fillStyle="#ffe27a"; ctx.strokeStyle="#3a2c05"; ctx.lineWidth=2; ctx.shadowColor="#ffd25a"; ctx.shadowBlur=8;
         for(let q=0;q<3;q++){ const ph=w+q*2.0944, sx=kx+Math.cos(ph)*22*fg, sy=ky+Math.sin(ph)*8*fg; ctx.beginPath(); for(let z=0;z<10;z++){ const rr=(z%2?2.6:6)*fg, an=-Math.PI/2+z*Math.PI/5; ctx.lineTo(sx+Math.cos(an)*rr,sy+Math.sin(an)*rr); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
         ctx.shadowBlur=0;
@@ -93644,9 +93685,19 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     tdmSchiriStand,
     tdmSchiriKern:tdmSchKernSonde,
     tdmTextblasen:(v)=>{ const vorher=TDM_TEXTBLASEN_EXPLIZIT; TDM_TEXTBLASEN_EXPLIZIT=(v==="alt"||v==="neu")?v:null; return vorher; },   // T1: Textblasen begrenzen (Messhebel; "alt" = Schwebetexte wie bisher)
+    // ENTZERREN (20.12., nur Aufnahme): Textgedraenge wie oben, dazu Sterne und Schild an den beiden Figuren mit "Abgefangen!"/"Schubser!" (Taumel) und ein Wartehinweis am Tor der ersten Figur der linken Seite; gibt die Zahl der Texte zurueck.
+    tdmEntzerrenSzene:()=>{
+      const n=tdmTextblasenSzene(); if(!n)return 0;
+      const st=U.filter(u=>u&&!u.down&&Number.isFinite(u.x)), mx=st.reduce((q,u)=>q+u.x,0)/st.length, my=st.reduce((q,u)=>q+u.y,0)/st.length;
+      const nah=st.slice().sort((a,b)=>Math.hypot(a.x-mx,a.y-my)-Math.hypot(b.x-mx,b.y-my)).slice(0,6);
+      nah.slice(0,2).forEach((Z,i)=>tdmKoerperFxLegen({typ:"taumel", ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:3200, farbe:"#f6e08a", stufe:1+i, fig:Z}));
+      const lang=U.filter(u=>u&&!u.down&&u.side===U[0].side).sort((a,b)=>(b.n||"").length-(a.n||"").length)[0];
+      if(lang){ lang.down=true; lang.downBis=t+3/zeitFaktor(); }
+      return n;
+    },
     tdmTextblasenSzene:()=>tdmTextblasenSzene(),   // T1: nur Aufnahme, stellt ein Text-Gedraenge ein
     tdmTextblasenStand:(ab)=>tdmTextblasenStand(ab),   // T1: Lesestand der gezeigten Texte je Klasse
-    tdmTextblasenProbe:(l,h)=>tdmTextblasenProbe(l,h),   // T1: Lesesonde der Ordnung (ohne Leinwand)
+    tdmTextblasenProbe:(l,h,w)=>tdmTextblasenProbe(l,h,w),   // T1: Lesesonde der Ordnung (ohne Leinwand)
     // </hash-aus>
     tdmBezStand:()=>{ const ms=jetztMs(); return {fx:tdmBezFx.filter(f=>ms<f.bis).length, chips:tdmBezFx.filter(f=>f.kopf&&ms<f.bis).map(f=>({kopf:f.kopf,zeile:f.zeile,namen:f.namen,farbe:f.farbe})), schwebe:floats.filter(f=>f.life>0).map(f=>f.txt), pers:[...tdmPersZuletzt.keys()], boxen:tdmBezBoxen.map(b=>({x:Math.round(b.x),y:Math.round(b.y),bw:Math.round(b.bw),kopf:b.kopf})), leinwand:[W,H], alter:tdmBezFx.map(f=>({a:+(((tdmKoerperFrier!=null?tdmKoerperFrier:ms)-f.ab)/(f.bis-f.ab)).toFixed(2),kopf:f.kopf}))}; },
     // </hash-aus>
@@ -94770,7 +94821,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     return I.klein?(f.crit?"700 14px":"600 12px"):(f.crit?"700 17px":"600 14px");
   };
   // Die Planung eines Bildes. `geom(f,I)` liefert {x,fy,hb} (Bildstelle ohne Versatz, halbe Breite samt Sicherheit); `hind` = Rechtecke {x0,x1,y0,y1} (Namen, Gesichtsmarken).
-  function tdmTbPlan(fl,geom,hind){
+  function tdmTbPlan(fl,geom,hind,weich){
     const bild=++tdmTbBildNr;
     for(let i=tdmTbFuehrer.length-1;i>=0;i--){ const L=tdmTbFuehrer[i]; if(L.f.life<=TDM_TB.fusionLeben||L.I.weg)tdmTbFuehrer.splice(i,1); }
     for(const f of fl){
@@ -94802,17 +94853,23 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const aktion=I.k==="aktion", step=I.h+4+(aktion?2*(TDM_TB.plakettePolster-2):0);
         if(!I.platziert&&I.fyB-I.h*0.85-(aktion?TDM_TB.plakettePolster:0)<TDM_TB.oben)I.dy=(I.fyB-I.h*0.85-(aktion?TDM_TB.plakettePolster:0))-TDM_TB.oben;   // beim ersten Setzen nie ueber den oberen Bildrand hinaus (dann nach unten)
         let dy=I.dy, kb=kasten(I,dy), ok=false;
-        const frei=(k)=>!hind.some(h=>schneidet(k,h))&&!belegt.some(b=>schneidet(k,b)&&!(aktion&&b.I.k==="status"));
-        for(;dy<=TDM_TB.dyMax[I.k];dy+=step){
-          kb=kasten(I,dy);
-          if(aktion&&kb.y0<TDM_TB.oben)break;   // Plakette nie ueber den oberen Bildrand hinaus (20.12.: sonst zeigte ihr Stiel aus dem Bild)
-          if(!frei(kb))continue;
-          ok=true; break;
+        const frei=(k,mitWeich)=>!hind.some(h=>schneidet(k,h))&&!belegt.some(b=>schneidet(k,b)&&!(aktion&&b.I.k==="status"))&&!(mitWeich&&weich&&weich.some(h=>schneidet(k,h)));
+        // Sterne und Schild des Taumelns (`weich`) sind weiche Hindernisse: erst ein Platz ohne sie, nur wenn es keinen gibt, bleibt die Plakette dort, wo sie war (sie verschwindet deshalb nicht)
+        const dy0=dy;
+        for(const mitWeich of (weich&&weich.length&&aktion?[true,false]:[false])){
+          for(dy=dy0;dy<=TDM_TB.dyMax[I.k]+(mitWeich?60:0);dy+=step){
+            kb=kasten(I,dy);
+            if(aktion&&kb.y0<TDM_TB.oben)break;   // Plakette nie ueber den oberen Bildrand hinaus (20.12.: sonst zeigte ihr Stiel aus dem Bild)
+            if(!frei(kb,mitWeich))continue;
+            ok=true; break;
+          }
+          if(ok)break;
         }
         if(!ok&&aktion&&!I.platziert)for(dy=-step;dy>=-2*step;dy-=step){ kb=kasten(I,dy); if(frei(kb)){ ok=true; break; } }   // oben kein Platz mehr: unter den Kopf der Figur (kein Stiel noetig)
         if(!ok){ I.weg=true; I.grund="platz"; continue; }
         if(aktion)for(let i=belegt.length-1;i>=0;i--){ const b=belegt[i]; if(b.I.k==="status"&&schneidet(kb,b)){ b.I.weg=true; b.I.grund="verdraengt"; belegt.splice(i,1); } }   // eine neue Aktion verdraengt Status-Texte an ihrer Stelle
         I.dy=dy; I.platziert=true; I.fy=I.fyB-dy; belegt.push(kb);
+        I.ueberFx=!!(aktion&&weich&&weich.some(h=>schneidet(kb,h)));   // kein freier Platz neben Sternen und Schild: die Plakette wird nach ihnen noch einmal obenauf gezeichnet (`tdmTbNachzeichnen`)
       }
     };
     // Wo ein Text keinen Platz fand, rueckt der naechste ueber der Grenze nach (damit die Klasse nicht leer bleibt); hoechstens drei Durchgaenge
@@ -94835,7 +94892,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(const m of gesichtsMarken)hind.push({x0:m.x-m.r-2,x1:m.x+m.r+2,y0:m.y-m.r-2,y1:m.y+m.r+2});
     hind.push(tdmUhrZone());   // Uhr oben Mitte: keine Einblendung darunter (PM-Sichtung 20.12.)
     tdmTbLetzteHind=hind;
-    tdmTbPlan(floats,geom,hind);
+    tdmTbPlan(floats,geom,hind,typeof tdmTaumelKaesten==="function"?tdmTaumelKaesten(kr):null);
     tdmTbPlakettenSammeln(floats);
   }
   // EINBLENDUNGEN LESBAR (20.12.): Aktionswoerter (Abgefangen!, Pappwand bricht!, Schubser! ...) stehen auf einer dunklen Plakette mit hellem Rand in der Farbe des Worts; sie bleiben bis kurz vor Schluss voll deckend
@@ -94865,7 +94922,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     weg.push([rx,yb],[fx,ende]);
     return weg;
   }
-  function tdmTbZeichne(cx,f,I){
+  function tdmTbZeichne(cx,f,I,nach){
     const aktion=I.k==="aktion"&&!I.stat&&!f.ansage;
     const farbe=f.ansage?FOKUS_FARBE:f.skill?css("--home"):f.heil?css("--ok"):f.crit?css("--crit"):I.stat?"#cfe9cf":css("--ink");
     cx.globalAlpha=Math.max(0,Math.min(1,f.life/(aktion?TDM_TB.deckendBis:1)));
@@ -94888,16 +94945,26 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       cx.fillStyle=farbe; cx.fillText(I.txt,I.fx,I.fy);
     }
     cx.globalAlpha=1;
-    if(f.life>0.15)schwebeBoxenAnzeige.push({x:I.fx,y:aktion?I.fy-3:I.fy,hb:I.hb});   // Plakette ist groesser als der Text: andere Einblender weichen ihr mit aus
+    if(!nach&&f.life>0.15)schwebeBoxenAnzeige.push({x:I.fx,y:aktion?I.fy-3:I.fy,hb:I.hb});   // Plakette ist groesser als der Text: andere Einblender weichen ihr mit aus
+  }
+  // TAUMEL FREI (20.12.): findet eine Plakette keinen Platz ohne Sterne und Schild (Bildrand, Uhr), wird sie nach den Koerper-Effekten noch einmal obenauf gezeichnet; das Wort bleibt ganz lesbar.
+  function tdmTbNachzeichnen(cx){
+    let ersteSchicht=true;
+    for(const f of floats){
+      const I=tdmTbInfo.get(f); if(!I||I.weg||!I.ueberFx||I.k!=="aktion"||!(f.life>0.15))continue;
+      if(ersteSchicht){ cx.save(); cx.textAlign="center"; ersteSchicht=false; }
+      tdmTbZeichne(cx,f,I,true);
+    }
+    if(!ersteSchicht)cx.restore();
   }
   // Lesesonde (nur Anzeige, ohne Leinwand): ordnet erfundene Schwebetexte {x,fy,txt,life,crit,status,heil} und gibt je Text zurueck, ob und wo er steht; `hind` = Rechtecke.
-  function tdmTextblasenProbe(liste,hind){
+  function tdmTextblasenProbe(liste,hind,weich){
     tdmTbFuehrer.length=0;   // jede Probe beginnt ohne Vorgeschichte
     const fl=liste.map(o=>Object.assign({life:1,y:o.fy},o));
-    tdmTbPlan(fl,(f,I)=>({x:f.x,fy:f.fy,hb:f.txt.length*3.6+7}),hind||[]);
+    tdmTbPlan(fl,(f,I)=>({x:f.x,fy:f.fy,hb:f.txt.length*3.6+7}),hind||[],weich||null);
     tdmTbPlakettenSammeln(fl);
     return fl.map(f=>{ const I=tdmTbInfo.get(f), P=tdmTbPlaketten.find(b=>b.I===I);
-      return {txt:f.txt,k:I.k,p:I.p,weg:!!I.weg,anzeige:I.txt,x:I.fx,fy:I.weg?null:I.fy,hb:I.hb,h:I.h,plakette:P?[P.x0,P.x1,P.y0,P.y1]:null,stiel:P&&I.dy>I.h*0.6?tdmTbStielWeg(I,P.x0,P.x1,P.y0,P.y1):null}; });
+      return {txt:f.txt,k:I.k,p:I.p,weg:!!I.weg,ueberFx:!!I.ueberFx,anzeige:I.txt,x:I.fx,fy:I.weg?null:I.fy,hb:I.hb,h:I.h,plakette:P?[P.x0,P.x1,P.y0,P.y1]:null,stiel:P&&I.dy>I.h*0.6?tdmTbStielWeg(I,P.x0,P.x1,P.y0,P.y1):null}; });
   }
   // Nur fuer Aufnahmen (gleiche Szene vorher/nachher): stellt ein Gedraenge aus Schwebetexten um die sechs Figuren nahe der Mitte ein, so wie die Sichtung vom 18.12. es zeigte (Worte, Status, Zahlen); gibt die Anzahl zurueck.
   function tdmTextblasenSzene(){
