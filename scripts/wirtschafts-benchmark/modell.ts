@@ -20,6 +20,7 @@ import { getTransfermarktBracket } from "@/lib/market/transfermarkt-fit";
 import { verkaufsfaktorFuerRang } from "@/lib/market/verkaufsfaktor-kern";
 import { berechneHandgeld } from "@/lib/contracts/handgeld";
 import { LIGA_40_TABELLE } from "@/lib/season/liga-format";
+import { BOERSE, MARKT_ELASTIZITAET, boerseSchritt, marktIndexNach } from "@/lib/season/welt-boerse";
 import { KADER_MIN as AUSLAND_KADER_MIN, KADER_MIN_UEBERSTAERKE, KAPPE_LIGA2, NOTVERKAUF_AB, TOP6_KAPPE, UEBERSTAERKE } from "@/lib/schatten/schatten-parameter";
 import { APRON_LINE_1_MEDIAN_FACTOR, APRON_LINE_2_MEDIAN_FACTOR, computeApronSettlement } from "@/lib/season/apron-service";
 import { ENTWICKLUNGS_PARAMETER_NEU6, ENTWICKLUNGS_PARAMETER_NEU7 } from "@/lib/training/entwicklung-neu";
@@ -43,7 +44,7 @@ export const ECHT_ODER_SCHALTER: ReadonlyArray<{ baustein: string; art: "echt" |
   { baustein: "Marktwert- und Gehaltskurve aus der Spielerliste", art: "echt", quelle: "data/generated/oly-player-stats.json (Kurve über Rating, wandert mit der Entwicklung)" },
   { baustein: "Sponsor-Topf unserer Ligen", art: "schalter", quelle: "Konzept 15.7: Topf = Satz × Ligagehälter + fester Überschuss (`sponsor`); der echte Topf (lib/sponsors/sponsor-topf-modell.ts) ist nicht angeschlossen" },
   { baustein: "Geldkraft, Lohnindex, Abfindung, Kredite zwischen Klubs, Investor-Rettung, Ausbau, Gehaltsbudget", art: "schalter", quelle: "Konzept 20.12. Abschnitt 15 bis 17, noch kein Code (W2 bis W5)" },
-  { baustein: "Weltfaktor (Salary-Faktor): Würfel 0,82 bis 1,24 je Saison, wirkt auf Sponsor, Fans, Marketing", art: "echt", quelle: "Spanne und Würfel wie lib/season/season-economy-factors.ts (`spiel`, nachgebaut, nicht aufgerufen); Elastizitäten Sponsor 1, Fans/Marketing 0,7 (Spiel: 0,8 und 0,6). Börsen-Faktor `boerse`, Angriff und Ausblick sind Schalter (Vorschlag 20.12., kein Code)" },
+  { baustein: "Weltfaktor (Salary-Faktor) und Welt-Börse: Würfel, Ausblick, Fans/Marketing voll elastisch", art: "echt", quelle: "lib/season/welt-boerse.ts (boerseSchritt, marktIndexNach, BOERSE); Würfel `spiel` (0,82 bis 1,24 gleichverteilt, Stempel weltBoerse = alt) nachgebaut aus lib/season/season-economy-factors.ts; Elastizität Sponsor 1, Fans/Marketing 1 (alt 0,7, Spiel 0,8/0,6). Angriff (B) ist Schalter `angriff` (im Spiel: leichte Näherung in kiHebelWahl)" },
   { baustein: "Ablöse in Raten, Weiterverkaufsbeteiligung, Leihe, Vorvertrag", art: "fehlt", quelle: "Konzept FM-Bausteine, nicht modelliert" },
 ];
 
@@ -153,8 +154,13 @@ export type Parameter = {
   angriff: null | { ab: number; anteil: number; schwelle: number; sonst: number };
   /** Elastizität von Fans und Marketing gegenüber dem Weltfaktor (Spiel: Marketing 0,8, Tickets 0,6, im Mittel etwa 0,7; Sponsor immer 1). */
   fansElast: number;
-  /** Mitte des Börsen-Faktors (Vorschlag: so, dass der Mittelwert etwa 1,03 wie im Spiel liegt). */
-  boerseMitte: number;
+  /**
+   * Zuschauer-, Merch- und Marketing-Einnahmen nach Chris (20.12.): Tickets Elastizität `ticket`, Marketing nach unten `mRunter`, nach oben `mHoch`;
+   * `tAnteil` = Anteil der Tickets an diesem Nicht-Sponsor-Teil (Annahme, nicht gemessen). null = alter Stand (alles mit `fansElast`).
+   */
+  fansTeil: { ticket: number; tAnteil: number; mRunter: number; mHoch: number } | null;
+  /** Elastizität der Marktwerte gegenüber dem Weltfaktor (0/0 = Marktwerte folgen dem Faktor nicht, so im Spiel seit Chris 20.12.; Versuch: 0,5/1 über `--markt`). */
+  markt: { runter: number; hoch: number };
   /** Je Saison den Stand jedes Klubs mitgeben (für Auswertungen je Klub, kostet Speicher). */
   klubDaten: boolean;
   /** Verschiebung des Kaderziels der normalen Plätze (additiv vor dem Runden, Entwicklungsplätze nicht mitgezählt). 0 = heute. */
@@ -242,7 +248,7 @@ export const STANDARD: Parameter = {
   reichBonus: 0.15,
   kostenGewicht: [0.35, 0.8],
   entwicklungRauschen: 0.1,
-  weltfaktor: "spiel",
+  weltfaktor: "boerse",
   ausblick: 1,
   sponsorAnteilAusland: 0.8,
   angriff: null,
@@ -250,8 +256,9 @@ export const STANDARD: Parameter = {
   kaderVerschiebung: 0,
   startKader: null,
   entw: null,
-  fansElast: 0.7,
-  boerseMitte: 1.055,
+  fansElast: 1,
+  fansTeil: { ticket: 0.5, tAnteil: 0.6, mRunter: 2, mHoch: 1 },
+  markt: MARKT_ELASTIZITAET,
 };
 
 // ── Kleinkram ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -358,6 +365,8 @@ type Klub = {
   kSais: number;
   /** Gehalts-Zusatz aus „Angriff“ dieser Saison (Jahresbetrag). */
   angr: number;
+  /** Anlagen (Gebäude, Ausbau) zum Anschaffungswert: Summe des Ausbaus ohne Abschreibung. */
+  anlagen: number;
 };
 
 export type LigaZeile = {
@@ -401,6 +410,8 @@ export type LigaZeile = {
   kasseZuEinnahmen: number;
   /** Zusatzbudget durch „Angriff“ je Team. */
   angriffGeld: number;
+  /** Reinvermögen je Team (Kasse − Schulden + Kader-Marktwerte + Anlagen) und seine Teile, Mittel der Liga; `vorSprung` = ohne den Marktsprung zur kommenden Saison. */
+  vermoegen: { kasse: number; kaderMw: number; anlagen: number; gesamt: number; vorSprung: number };
 };
 
 export type EntwPl = {
@@ -470,6 +481,14 @@ export type WeltZeile = {
   entwPl: EntwPl;
   /** Weltfaktor dieser Saison (Sponsor, Fans, Marketing). */
   weltFaktor: number;
+  /** Marktindex ab der kommenden Saison (Marktwerte der Kader = Kurve × Index; Stand nach dem Preis-Update am Saisonende). */
+  marktIndex: number;
+  /** Reinvermögen der Welt (200 Klubs): Kasse − Schulden + Kader-Marktwerte + Anlagen; `vorSprung` = ohne den Marktsprung zur kommenden Saison, `oly` = nur unsere 40 Teams. */
+  vermoegen: { kasse: number; kaderMw: number; anlagen: number; gesamt: number; vorSprung: number; oly: number };
+  /** Sprung des Marktindex zur kommenden Saison (1,10 = Marktwerte +10 %). */
+  marktSprung: number;
+  /** Änderung des Weltvermögens im Jahr dieser Saison: `vorSprung` dieser Saison gegen `vorSprung` der Vorsaison (0,1 = +10 %); Saison 1: 0. */
+  vermoegenAenderung: number;
   klubs?: Array<{ i: number; liga: string; kasse: number; einn: number; lohn: number; kader: number; kSais: number; schuld: number; wille: number; ruf: number; cc: boolean }>;
   /** Buchungen der Welt in dieser Saison (Summe 200 Klubs): Einnahmen, Gehälter, Verwaltung, Handgeld, Abfindung, Bankzins, Ausbau, Änderung der Weltkasse. */
   buchung: { einnBasis: number; einn: number; lohn: number; verw: number; hand: number; abf: number; bankzins: number; ausbau: number; kasseDelta: number };
@@ -542,9 +561,12 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       klub: null, lohn: 0, rest: 0, weg: false, liste: 0, warte: 9, geht: undefined, neuling: false, es: false, emw: 0,
     };
   });
+  let marktIndex = 1;
+  /** Sprung des Marktindex am Ende der laufenden Saison (Faktor der kommenden Saison). */
+  let letzterSprung = 1;
   const setzePreise = () => {
     for (const p of spieler) {
-      p.mw = kurve(p.rating, sortM);
+      p.mw = kurve(p.rating, sortM) * marktIndex;
       p.sal = kurve(p.rating, sortS);
     }
   };
@@ -559,30 +581,23 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     for (let n = 0; n < 20; n++) {
       const rang = olyReihe.length ? n : n;
       const ruf = clamp(90 - rang * 3.5 + norm() * (L.kont === "OLY" ? 2 : 5), 15, 98);
-      klubs.push({ i: klubs.length, liga: L.id, kont: L.kont, stufe: L.stufe, oly: L.kont === "OLY", gk: P.geldkraft[L.kont], ruf, wille: R(), kasse: 0, kader: [], kredite: [], sanierung: false, sanJahre: 0, cc: false, tb: 0, kaufte: false, kSais: 0, angr: 0 });
+      klubs.push({ i: klubs.length, liga: L.id, kont: L.kont, stufe: L.stufe, oly: L.kont === "OLY", gk: P.geldkraft[L.kont], ruf, wille: R(), kasse: 0, kader: [], kredite: [], sanierung: false, sanJahre: 0, cc: false, tb: 0, kaufte: false, kSais: 0, angr: 0, anlagen: 0 });
     }
   }
   klubs.filter((c) => c.liga === "OLY-2")[3]!.cc = true; // Cash Creators
 
   // Weltfaktor je Saison (eigener Zufallsstrom, damit alle anderen Läufe unverändert bleiben).
   const fRng = rng(P.seed * 7919 + 13);
-  const fNorm = () => {
-    let u = 0;
-    for (let i = 0; i < 6; i++) u += fRng();
-    return (u - 3) / 0.7071;
-  };
   const weltFaktoren: number[] = [];
   {
     const liste = /^[0-9.,\s]+$/.test(P.weltfaktor) && P.weltfaktor.includes(",") ? P.weltfaktor.split(",").map(Number) : null;
-    let vorher = P.boerseMitte;
+    let vorher: number = BOERSE.mittel;
     for (let s0 = 0; s0 < P.saisons + 2; s0++) {
       let f = 1;
       if (liste) f = liste[s0] ?? 1;
       else if (P.weltfaktor === "spiel") f = 0.82 + 0.42 * fRng();
       else if (P.weltfaktor === "boerse") {
-        f = P.boerseMitte + 0.55 * (vorher - P.boerseMitte) + 0.09 * fNorm();
-        if (fRng() < 0.12) f -= 0.12 + 0.13 * fRng();
-        f = clamp(f, 0.62, 1.4);
+        f = boerseSchritt(vorher, fRng);
         vorher = f;
       }
       weltFaktoren.push(Math.round(f * 100) / 100);
@@ -591,11 +606,16 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
   let weltF = 1;
   let kreditNeu = 0;
   // Elastizität: Sponsor 1, Fans/Marketing 0,7 (Spiel: Sponsor 1, Marketing 0,8, Tickets 0,6).
-  const mitF = (f: number, anteilSponsor: number) => anteilSponsor * f + (1 - anteilSponsor) * Math.pow(f, P.fansElast);
+  const fansF = (f: number): number => {
+    const t = P.fansTeil;
+    if (!t) return Math.pow(f, P.fansElast);
+    return t.tAnteil * (1 + t.ticket * (f - 1)) + (1 - t.tAnteil) * Math.max(0, 1 + (f < 1 ? t.mRunter : t.mHoch) * (f - 1));
+  };
+  const mitF = (f: number, anteilSponsor: number) => anteilSponsor * f + (1 - anteilSponsor) * fansF(f);
   const einnMit = (c: Klub, f: number): number => {
     if (c.oly) {
       const ruf = 0.8 + (0.4 * c.ruf) / 100;
-      if (P.sponsor && c.spons !== undefined) return c.spons * f + P.sponsor.mf[c.stufe - 1]! * ruf * Math.pow(f, P.fansElast);
+      if (P.sponsor && c.spons !== undefined) return c.spons * f + P.sponsor.mf[c.stufe - 1]! * ruf * fansF(f);
       return P.olyEinnahmen[c.stufe - 1]! * ruf * mitF(f, 0.8);
     }
     const l2 = c.stufe === 2 ? P.liga2[c.kont as "AUR" | "SOL" | "BRU" | "VES"] : 1;
@@ -1253,6 +1273,10 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         }
       }
     }
+    // Stempel weltBoerse: der Markt folgt dem Faktor der kommenden Saison (Marktwerte × Index), vor dem neuen Preisstand.
+    const indexAlt = marktIndex;
+    marktIndex = marktIndexNach(marktIndex, weltFaktoren[saison] ?? 1, P.markt);
+    letzterSprung = marktIndex / indexAlt;
     setzePreise();
     for (const p of absolventen) {
       if (rentner.includes(p)) continue;
@@ -1404,6 +1428,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       if (ueber > 0) {
         const a = P.ausbau * ueber;
         c.kasse -= a;
+        c.anlagen += a;
         buch.ausbau += a;
         lb[c.liga]!.ausbau += a;
         c.ruf = clamp(c.ruf + (4 * a) / einn(c), 10, 99);
@@ -1536,9 +1561,21 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         ausbau: x.ausbau / 20,
         kasseZuEinnahmen: summe(cs, (c) => c.kasse) / Math.max(1e-9, x.einn),
         angriffGeld: x.angr / 20,
+        vermoegen: (() => {
+          const kasse = (summe(cs, (c) => c.kasse) - summe(cs, schuld)) / 20;
+          const kaderMw = summe(cs, (c) => summe(c.kader, (p) => p.mw)) / 20;
+          const anlagen = summe(cs, (c) => c.anlagen) / 20;
+          return { kasse, kaderMw, anlagen, gesamt: kasse + kaderMw + anlagen, vorSprung: kasse + kaderMw / letzterSprung + anlagen };
+        })(),
       };
     }
     const alleKader = klubs.map((c) => c.kader.length);
+    const vermKasse = kasse1 - summe(klubs, schuld);
+    const vermMw = summe(klubs, (c) => summe(c.kader, (p) => p.mw));
+    const vermAnlagen = summe(klubs, (c) => c.anlagen);
+    const vermGesamt = vermKasse + vermMw + vermAnlagen;
+    const vermVor = vermKasse + vermMw / letzterSprung + vermAnlagen;
+    const vermOly = summe(klubs.filter((c) => c.oly), (c) => c.kasse - schuld(c) + summe(c.kader, (p) => p.mw) + c.anlagen);
     zeilen.push({
       saison: s,
       kasseSumme: kasse1,
@@ -1650,6 +1687,10 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         };
       })(),
       weltFaktor: weltF,
+      marktIndex,
+      vermoegen: { kasse: vermKasse, kaderMw: vermMw, anlagen: vermAnlagen, gesamt: vermGesamt, vorSprung: vermVor, oly: vermOly },
+      marktSprung: letzterSprung,
+      vermoegenAenderung: vorher ? vermVor / vorher.vermoegen.vorSprung - 1 : 0,
       klubs: P.klubDaten ? klubs.map((c) => ({ i: c.i, liga: c.liga, kasse: c.kasse, einn: einn(c), lohn: lohnSumme(c), kader: c.kader.length, kSais: c.kSais, schuld: schuld(c), wille: c.wille, ruf: c.ruf, cc: c.cc })) : undefined,
       buchung: { einnBasis: summe(klubs, einnBasis), einn: buch.einn, lohn: buch.lohn, verw: buch.verw, hand: buch.hand, abf: buch.abf, bankzins: buch.bankzins, ausbau: buch.ausbau, kasseDelta: kasse1 - kasse0 },
       kreditNeu,
