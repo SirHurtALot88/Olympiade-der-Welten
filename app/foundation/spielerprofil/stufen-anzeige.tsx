@@ -1,0 +1,171 @@
+"use client";
+
+import { WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import { stufe7GrenzenAusFeld } from "@/lib/foundation/stufen-farbe";
+import { grobBereich, type DisziplinRang } from "@/lib/foundation/spielerprofil-modell";
+import type { SpielerprofilModell } from "./use-spielerprofil-modell";
+
+/**
+ * Stufenfarben im Spielerprofil (Farbkonzept, Schritt 4, 19.12.): alle Zahlen mit Wertung laufen ueber `WertKaestchen` und `WertBalken`.
+ * - Disziplinwerte und OVR: Skala „Liga“ (beste sechs je Kader der Liga, `modell.liga`), Schild an der Tafel.
+ * - Attribute: feste Skala 0 bis 100.
+ * - Raenge: „weniger ist besser“ gegen die Plaetze 1 bis N.
+ * Nebel: gestrichelter Rahmen, es zaehlt die Untergrenze des Bereichs; der Hover nennt nie einen Platz (vorgerechnete Grenzen).
+ */
+
+const zahlText = (wert: number, stellen: number) => wert.toLocaleString("de-DE", { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
+
+export const ligaName = (modell: Pick<SpielerprofilModell, "liga">) => modell.liga?.name ?? "Liga";
+
+/** Disziplinwert als Kaestchen (Skala Liga). Im Nebel Bereich statt Zahl. */
+export function DisziplinWert({
+  wert,
+  disziplinId,
+  modell,
+  gross = false,
+  className,
+}: {
+  wert: number | null | undefined;
+  disziplinId: string;
+  modell: Pick<SpielerprofilModell, "liga" | "nebel" | "nebelBreite">;
+  gross?: boolean;
+  className?: string;
+}) {
+  const feld = modell.liga?.disziplinen.get(disziplinId);
+  const feldName = ligaName(modell);
+  if (modell.nebel) {
+    const breite = modell.nebelBreite;
+    const unten = wert != null && Number.isFinite(wert) && breite > 0 ? Math.max(0, Math.floor(wert / breite) * breite) : null;
+    return (
+      <WertKaestchen
+        wert={unten}
+        skala="liga"
+        grenzen={feld ? stufe7GrenzenAusFeld(feld) : null}
+        feldName={feldName}
+        nebel
+        gross={gross}
+        className={className}
+        text={grobBereich(wert, breite) ?? "?"}
+      />
+    );
+  }
+  return <WertKaestchen wert={wert} skala="liga" feld={feld} feldName={feldName} gross={gross} className={className} text={wert != null ? Math.round(wert).toLocaleString("de-DE") : "—"} />;
+}
+
+/** Gesamtwert (OVR) als Kaestchen (Skala Liga). Im Nebel Bereich statt Zahl. */
+export function OvrWert({
+  wert,
+  modell,
+  stellen = 0,
+  gross = false,
+  className,
+}: {
+  wert: number | null | undefined;
+  modell: Pick<SpielerprofilModell, "liga" | "nebel" | "nebelBreite">;
+  stellen?: number;
+  gross?: boolean;
+  className?: string;
+}) {
+  const feld = modell.liga?.ovr;
+  const feldName = ligaName(modell);
+  if (modell.nebel) {
+    const breite = modell.nebelBreite;
+    const unten = wert != null && Number.isFinite(wert) && breite > 0 ? Math.max(0, Math.floor(wert / breite) * breite) : null;
+    return (
+      <WertKaestchen
+        wert={unten}
+        skala="liga"
+        grenzen={feld ? stufe7GrenzenAusFeld(feld) : null}
+        feldName={feldName}
+        nebel
+        gross={gross}
+        className={className}
+        text={grobBereich(wert, breite) ?? "?"}
+      />
+    );
+  }
+  return <WertKaestchen wert={wert} skala="liga" feld={feld} feldName={feldName} gross={gross} className={className} text={wert != null ? zahlText(wert, stellen) : "—"} />;
+}
+
+/** Attribut (0 bis 100) als Kaestchen mit fester Skala. `unten` ist im Nebel die Untergrenze des Bereichs, `text` der Bereich. */
+export function AttributWert({
+  wert,
+  unten,
+  text,
+  className,
+}: {
+  wert: number | null | undefined;
+  unten?: number | null;
+  text?: string;
+  className?: string;
+}) {
+  if (wert == null) {
+    return <WertKaestchen wert={unten ?? null} skala="fest" nebel={unten != null} className={className} text={text ?? "?"} />;
+  }
+  return <WertKaestchen wert={wert} skala="fest" className={className} text={Math.round(wert).toLocaleString("de-DE")} />;
+}
+
+/** Attribut-Balken: Laenge ist der Wert, Fuellfarbe die Stufe auf der festen Skala. Ohne exakten Wert bleibt er leer. */
+export function AttributBalken({ wert, className }: { wert: number | null | undefined; className?: string }) {
+  return <WertBalken wert={wert} skala="fest" className={className} />;
+}
+
+/** Untergrenze aus einem Bereichstext wie „40–49“ (Nebel), sonst `null`. */
+export function untergrenzeAusBereich(text: string | null | undefined): number | null {
+  const treffer = text?.match(/^\s*(\d+)/);
+  return treffer ? Number(treffer[1]) : null;
+}
+
+/**
+ * Platz im Kader oder in der Liga als Kaestchen. Platz im Kader und bei dir: „weniger ist besser“ gegen die Plaetze 1 bis `von`.
+ * Liga-Platz und „Alle“: derselbe Platz kann nicht anders heissen als der Wert daneben, darum traegt er die Stufe des Disziplinwerts
+ * (`stufeVon`: Wert und Liga-Feld); der Hover nennt den Platz unter allen Spielern der Liga.
+ */
+export function RangKaestchen({
+  rang,
+  von,
+  text,
+  feldName,
+  stufeVon,
+  className,
+}: {
+  rang: number | null | undefined;
+  von: number | null | undefined;
+  text?: string;
+  feldName: string;
+  stufeVon?: { wert: number | null | undefined; feld: readonly number[] | undefined };
+  className?: string;
+}) {
+  const anzeige = text ?? (rang != null ? `#${rang}` : "—");
+  if (stufeVon) {
+    const hinweis = rang != null && von ? `Platz ${rang} von ${von} in ${feldName}` : undefined;
+    return (
+      <WertKaestchen
+        wert={stufeVon.wert}
+        skala="liga"
+        grenzen={stufeVon.feld ? stufe7GrenzenAusFeld(stufeVon.feld) : null}
+        feldName={feldName}
+        tip={hinweis}
+        className={className}
+        text={anzeige}
+      />
+    );
+  }
+  const feld = von != null && von > 0 ? Array.from({ length: von }, (_, i) => i + 1) : undefined;
+  return <WertKaestchen wert={rang} skala="liga" feld={feld} wenigerIstBesser feldName={feldName} className={className} text={anzeige} />;
+}
+
+/** Zahl und Vergleichsgroesse fuer die vier Rangzeilen der Experten-Karten (`baueRangZeilen`): Wort → Platz, Feldgroesse, Name des Felds. */
+export function rangFeld(wort: string, rang: DisziplinRang | undefined, modell: Pick<SpielerprofilModell, "liga">): { rang: number | null; von: number | null; feldName: string } {
+  if (!rang) return { rang: null, von: null, feldName: wort };
+  switch (wort) {
+    case "im Kader":
+      return { rang: rang.kaderRang, von: rang.kaderVon, feldName: "Kader" };
+    case "bei dir":
+      return { rang: rang.beiDirRang, von: rang.beiDirVon, feldName: "deinem Kader" };
+    case "Alle":
+      return { rang: rang.freiAktivRang, von: rang.aktivVon + 1, feldName: "allen Aktiven" };
+    default:
+      return { rang: rang.ligaRang, von: rang.ligaVon, feldName: ligaName(modell) };
+  }
+}

@@ -1,11 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { installiereRahmenSchreiber, ladeRahmenHerunter, RAHMEN_DAUER_S, type RahmenErgebnis } from "./arena-rahmen";
 
 /**
  * BILDRATEN-ANZEIGE der Arena (Chris 16.12.: „auf meinem PC mit echter Grafikkarte sehen, wie viele Bilder pro Sekunde die Arena schafft“).
  * Taste P schaltet sie ein und aus, der Zustand bleibt im Browser (Standard: aus). Sie gilt für jede Disziplin, weil sie die Bilder
  * der Seite zählt (requestAnimationFrame), nicht die des Motors; reine Anzeige, rührt Wertung und Motor nicht an.
+ * RUCKEL-AUFZEICHNER (20.12.): der Knopf „● 60 s“ (oder Umschalt+P) schreibt 60 s lang Bildzeit, Motor-Aufteilung, Simulationstakt und lange
+ * Aufgaben mit (arena-rahmen.ts), lädt am Ende eine JSON-Datei herunter und zeigt eine kurze Zusammenfassung. Auch per
+ * `window.__arenaRahmen.start(s)` / `.ergebnis()` für Aufnahme-Skripte.
  * Kosten: ein Zeitstempel je Bild, zweimal pro Sekunde Rechnen und Text schreiben (ohne React-Neuzeichnen). Ausgeschaltet läuft nichts.
  */
 export const BILDRATE_TASTE = "p";
@@ -67,6 +71,43 @@ export function ArenaBildrate() {
   const jetztRef = useRef<HTMLElement>(null);
   const mittelRef = useRef<HTMLElement>(null);
   const schlechtRef = useRef<HTMLElement>(null);
+  const [aufnahmeRest, setAufnahmeRest] = useState(0);
+  const [bericht, setBericht] = useState<{ zeilen: string[]; datei: string } | null>(null);
+  const letztesErgebnis = useRef<RahmenErgebnis | null>(null);
+
+  // Der Aufzeichner hängt immer an window.__arenaRahmen (inaktiv kostet er nichts), damit Aufnahme-Skripte ihn auch ohne Anzeige nutzen können.
+  useEffect(() => {
+    installiereRahmenSchreiber();
+  }, []);
+
+  const aufzeichnen = useCallback(() => {
+    const r = installiereRahmenSchreiber();
+    if (r.aktiv) {
+      const e = r.stopp();
+      setAufnahmeRest(0);
+      if (e) {
+        letztesErgebnis.current = e;
+        setBericht({ zeilen: e.zusammenfassung.text, datei: ladeRahmenHerunter(e) });
+      }
+      return;
+    }
+    setBericht(null);
+    setAufnahmeRest(RAHMEN_DAUER_S);
+    r.start(RAHMEN_DAUER_S, (e) => {
+      letztesErgebnis.current = e;
+      setAufnahmeRest(0);
+      setBericht({ zeilen: e.zusammenfassung.text, datei: ladeRahmenHerunter(e) });
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!aufnahmeRest) return;
+    const u = window.setInterval(() => {
+      const r = installiereRahmenSchreiber();
+      setAufnahmeRest(r.aktiv ? r.rest() : 0);
+    }, 1000);
+    return () => window.clearInterval(u);
+  }, [aufnahmeRest > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Gemerkter Zustand erst nach dem ersten Zeichnen lesen (Server und Browser zeigen zuerst dasselbe).
   useEffect(() => {
@@ -86,11 +127,20 @@ export function ArenaBildrate() {
       if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey || ev.key.toLowerCase() !== BILDRATE_TASTE) return;
       const z = ev.target as HTMLElement | null;
       if (z && (z.tagName === "INPUT" || z.tagName === "TEXTAREA" || z.tagName === "SELECT" || z.isContentEditable)) return;
+      if (ev.shiftKey) {
+        // Umschalt+P: Aufzeichnung starten oder beenden (Anzeige dazu einblenden).
+        setAn((alt) => {
+          if (!alt) merkeBildrateAn(true);
+          return true;
+        });
+        aufzeichnen();
+        return;
+      }
       umschalten();
     };
     window.addEventListener("keydown", taste);
     return () => window.removeEventListener("keydown", taste);
-  }, [umschalten]);
+  }, [umschalten, aufzeichnen]);
 
   useEffect(() => {
     if (!an) return;
@@ -149,6 +199,33 @@ export function ArenaBildrate() {
       <b ref={mittelRef} className="bz-w">–</b>
       <span className="bz-k">1 % schlecht</span>
       <b ref={schlechtRef} className="bz-w">–</b>
+      <button
+        type="button"
+        className="bz-rec"
+        data-testid="arena-rahmen-knopf"
+        data-aktiv={aufnahmeRest > 0 ? "1" : "0"}
+        onClick={aufzeichnen}
+        title={
+          `Ruckel-Aufzeichner (Umschalt+P): schreibt ${RAHMEN_DAUER_S} s lang je Bild die Bildzeit, die längsten Aussetzer mit Ereignis, ` +
+          "den Simulationstakt und lange Aufgaben mit und lädt am Ende eine JSON-Datei herunter. Nochmal klicken beendet früher."
+        }
+      >
+        {aufnahmeRest > 0 ? `■ ${aufnahmeRest} s` : `● ${RAHMEN_DAUER_S} s`}
+      </button>
+      {bericht ? (
+        <div className="bz-bericht" data-testid="arena-rahmen-bericht">
+          {bericht.zeilen.map((z, i) => (
+            <div key={i}>{z}</div>
+          ))}
+          <div className="bz-datei">Datei: {bericht.datei}</div>
+          <button type="button" className="bz-rec" onClick={() => letztesErgebnis.current && ladeRahmenHerunter(letztesErgebnis.current)}>
+            nochmal speichern
+          </button>
+          <button type="button" className="bz-rec" onClick={() => setBericht(null)}>
+            schließen
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -94,8 +94,22 @@ type TabellenProps = {
   tab?: boolean;
 };
 
-function Zelle({ v, kursiv }: { v: string; kursiv?: boolean }) {
-  return <span className={`t ${kursiv ? "k" : ""}`}>{v}</span>;
+function Zelle({ v, kursiv, gleich }: { v: string; kursiv?: boolean; gleich?: string }) {
+  return (
+    <span className={`t ${kursiv ? "k" : ""}`} title={gleich ? `Zeitgleich mit ${gleich}` : undefined}>
+      {v}
+      {gleich ? <i className="zgl" aria-label="zeitgleich">=</i> : null}
+    </span>
+  );
+}
+
+/** Wer ist in dieser Etappe auf die Zehntel zeitgleich mit `r`? (Anzeige: die Zeit steht auf eine Zehntelsekunde gerundet, die Wertung entscheidet genauer.) Leer = niemand. */
+export function zfZeitgleichMit(reihe: HudZfEintrag[], r: HudZfEintrag, k: number, laufend: number | null): string[] {
+  const t = r.etappen?.[k];
+  if (t == null) return [];
+  const text = zfZeitText(t);
+  // In der Etappe, die gerade läuft, zählen nur echte Zielzeiten (keine Hochrechnung)
+  return reihe.filter((o) => o !== r && o.etappen?.[k] != null && (laufend !== k + 1 || o.art === "ziel") && zfZeitText(o.etappen[k]!) === text).map((o) => o.n);
 }
 
 /** Gesamttabelle des Zeitfahrens: Platz, Fahrer, Messpunkte, Zeit, Abstände, Punkte, Impact, darunter je Team die Rechnung. */
@@ -151,6 +165,8 @@ export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende
       const t = r.etappen?.[k] ?? null;
       return t == null ? "–" : `${hoch && rf?.etappe === k + 1 ? "~" : ""}${zfZeitText(t)}`;
     };
+    // Gleichstand (Zehntel) in einer gelaufenen Etappe: kleine Marke „=“, Hover nennt den Namen; nur nach dem Ziel, nie bei Hochrechnung
+    const gleichMit = (k: number) => (r.art === "ziel" || (rf && rf.etappe > k + 1) ? zfZeitgleichMit(zf.reihe, r, k, rf?.etappe ?? null).join(" und ") : "");
     return (
       <div key={`${r.seite}|${r.n}`} className={`zt-z ${r.seite ? "g" : ""} ${r.fokus ? "fokus" : ""} ${r.art}`} data-testid="arena-zf-tabelle-zeile">
         <span className="t pl">{r.platz ?? "–"}</span>
@@ -159,9 +175,9 @@ export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende
           <ZfName n={r.n} rolle={r.rolle} />
         </span>
         <span className={`tm ${r.seite ? "g" : ""}`}>{teamKurz[r.seite]}</span>
-        {rf ? <Zelle v={etappe(0)} kursiv={rf.etappe === 1 && hoch} /> : <Zelle v={String(r.nr)} />}
-        {rf ? <Zelle v={etappe(1)} kursiv={rf.etappe === 2 && hoch} /> : mp(0)}
-        {rf ? <Zelle v={etappe(2)} kursiv={rf.etappe === 3 && hoch} /> : mp(1)}
+        {rf ? <Zelle v={etappe(0)} kursiv={rf.etappe === 1 && hoch} gleich={gleichMit(0)} /> : <Zelle v={String(r.nr)} />}
+        {rf ? <Zelle v={etappe(1)} kursiv={rf.etappe === 2 && hoch} gleich={gleichMit(1)} /> : mp(0)}
+        {rf ? <Zelle v={etappe(2)} kursiv={rf.etappe === 3 && hoch} gleich={gleichMit(2)} /> : mp(1)}
         <Zelle v={r.zeit == null ? (r.art === "wartet" ? "Rampe" : rf?.offen ? "offen" : "–") : `${hoch ? "~" : ""}${zfZeitText(r.zeit)}`} kursiv={hoch} />
         <Zelle v={r.zumErsten == null ? "–" : r.zumErsten === 0 ? "–" : `+${de1(r.zumErsten)}`} />
         <Zelle v={r.zumVorder == null ? "" : `+${de1(r.zumVorder)}`} />
@@ -173,7 +189,7 @@ export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende
   // Erklaersatz nur noch als Hover (HUD-Runde 1, Punkt 5): kein Dauertext im Bild.
   const erklText = `${
     rf
-      ? `So wird gerechnet: Es zählt die Gesamtzeit aller drei Etappen, ohne Bonussekunden. Ihr Platz bringt die Punkte (Platz 1 = ${zf.reihe.length}, letzter Platz = 1), ein Fünftel davon hängt am Zeitabstand. Ein Etappensieg ist nur eine Ehrung und bringt keine Punkte.${rf.offen ? " Noch ist nichts gelaufen: die Gesamtwertung ist offen." : ""}`
+      ? `So wird gerechnet: Es zählt die Gesamtzeit aller drei Etappen, ohne Bonussekunden. Ihr Platz bringt die Punkte (Platz 1 = ${zf.reihe.length}, letzter Platz = 1), ein Fünftel davon hängt am Zeitabstand. Ein Etappensieg ist nur eine Ehrung und bringt keine Punkte. Ein „=“ hinter einer Zeit heißt: auf die Zehntelsekunde zeitgleich, die Reihenfolge entscheidet die genauere Zeit.${rf.offen ? " Noch ist nichts gelaufen: die Gesamtwertung ist offen." : ""}`
       : `So wird gerechnet: Der Platz bringt die Punkte (Platz 1 = ${zf.reihe.length}, letzter Platz = 1). Ein Fünftel davon hängt am Zeitabstand: wer dicht am Vordermann bleibt, verliert weniger als einen ganzen Punkt, wer weit zurückliegt, mehr. Der Punkt in der Zeile ist die beste Zeit an diesem Messpunkt.`
   }${ende ? " Der Sieg in einer Disziplin mit sechs Plätzen bringt 3 Liga-Punkte." : " Solange jemand fährt, ist der Team-Score ein Zwischenstand."}`;
   return (
@@ -262,12 +278,16 @@ export function zfProfilText(e: HudZfEtappe): string {
 
 /** „Etappe 2 von 3“ mit den drei Etappen davor, darauf und danach. Sitzt im Wertungsband des Standes. */
 export function ZfEtappenLeiste({ rf }: { rf: HudZfRundfahrt }) {
+  // Solange die Etappentafel steht, ist die Engine schon bei der nächsten Etappe, die Tafel spricht aber von der gelaufenen: die Leiste folgt der Tafel (Etappenwechsel ohne Versatz zwischen Text und Bild).
+  const tafel = rf.tafel;
+  const nr = tafel ? tafel.nr : rf.etappe;
+  const stufe = (e: { nr: number; stufe?: "fertig" | "laeuft" | "offen" }) => (tafel ? (e.nr <= tafel.nr ? "fertig" : "offen") : e.stufe ?? "offen");
   return (
     <span className="zfrf" data-testid="arena-zf-etappenleiste" title={rf.modus === "solo" ? "Es zählen die Punkte: Platz 1 bekommt 12, Platz 12 einen Punkt." : "Es zählt die Gesamtzeit aller Etappen. Wer im Feld zusammen ins Ziel kommt, hat die gleiche Zeit."}>
-      <b className="zfrf-x">Etappe {rf.etappe} von {rf.von}</b>
+      <b className="zfrf-x">Etappe {nr} von {rf.von}{tafel ? " · gelaufen" : ""}</b>
       {rf.modus ? <b className="zfrf-m" data-testid="arena-zf-modus">{rf.modus === "solo" ? "Solo" : "Team"}</b> : null}
       {rf.satz.map((e) => (
-        <span key={e.nr} className={`zfrf-e ${e.stufe ?? "offen"}`} title={`Etappe ${e.nr}: ${zfEtappeKurz(e)} · ${zfProfilText(e)}`}>
+        <span key={e.nr} className={`zfrf-e ${stufe(e)}`} title={`Etappe ${e.nr}: ${zfEtappeKurz(e)} · ${zfProfilText(e)}`}>
           <i>{e.nr}</i>
           {zfEtappeKurz(e)}
         </span>
@@ -323,7 +343,7 @@ export function ZfEtappenTafel({ tafel, teamName, portrait, onWeiter }: TafelPro
                 {portrait(r.n, r.seite)}
                 <span><b>{r.n}</b>{teamName[r.seite]}</span>
                 <em className="t">{zfZeitText(r.zeit)}</em>
-                <u className="t">{r.platz === 1 ? "Sieg" : `+${de1(r.ab)}`}</u>
+                <u className="t">{r.platz === 1 ? "Sieg" : zfZeitText(r.zeit) === zfZeitText(tafel.etappe[0]!.zeit) ? "zeitgleich" : `+${de1(r.ab)}`}</u>
               </div>
             ))}
           </div>
@@ -388,28 +408,34 @@ export function ZfEtappenTafel({ tafel, teamName, portrait, onWeiter }: TafelPro
   );
 }
 
-/** Endstand der Rundfahrt: Gesamtsieger und je Etappe der Etappensieger (nur Ehrung), darüber der Tabelle im Spielende-Fenster. */
+/** Endstand der Rundfahrt: Gesamtsieger und je Etappe der Etappensieger (nur Ehrung), darüber der Tabelle im Spielende-Fenster. Zeitgleich auf die Zehntel steht dabei. */
 export function ZfRundfahrtEnde({ rf, zf, portrait }: { rf: HudZfRundfahrt; zf: HudZfStand; portrait: (n: string, seite: number) => ReactNode }) {
   const erster = zf.reihe.find((r) => r.platz === 1) ?? zf.reihe[0];
   const zweiter = zf.reihe.find((r) => r.platz === 2);
+  const solo = rf.modus === "solo";
+  const gesamtGleich = !solo && erster?.zeit != null && zweiter?.zeit != null && zfZeitText(zweiter.zeit) === zfZeitText(erster.zeit);
   return (
     <div className="zfrf-ende" data-testid="arena-zf-rundfahrt-ende">
       <div className="eh gelb">
         {erster ? portrait(erster.n, erster.seite) : null}
         <span>
           <small>Gesamtsieg nach {rf.von} Etappen</small>
-          <b>{erster?.n}{erster?.zeit != null ? <> · <i className="t">{zfZeitText(erster.zeit)}</i></> : null}</b>
-          {zweiter?.zumErsten ? <em className="t">{de1(zweiter.zumErsten)} s vor {zweiter.n}</em> : null}
+          <b className="nz"><span className="nm">{erster?.n}</span>{erster?.zeit != null ? <> · <i className="t">{zfZeitText(erster.zeit)}</i></> : null}</b>
+          {gesamtGleich ? (
+            <em className="t gl" data-testid="arena-zf-gleichstand">zeitgleich mit {zweiter!.n} · genauere Zeit entscheidet</em>
+          ) : zweiter?.zumErsten ? <em className="t">{de1(zweiter.zumErsten)} s vor {zweiter.n}</em> : null}
         </span>
       </div>
       {rf.satz.map((e, i) => {
         const w = rf.sieger[i];
+        const gleich = w ? zf.reihe.filter((r) => r.n !== w.n && r.etappen?.[i] != null && zfZeitText(r.etappen[i]!) === zfZeitText(w.zeit)).map((r) => r.n) : [];
         return (
           <div key={e.nr} className="eh">
             {w ? portrait(w.n, w.seite) : null}
             <span>
               <small>Etappe {e.nr} · {zfEtappeKurz(e)}</small>
-              <b>{w ? <>{w.n} · <i className="t">{zfZeitText(w.zeit)}</i></> : "–"}</b>
+              <b className="nz">{w ? <><span className="nm">{w.n}</span> · <i className="t">{zfZeitText(w.zeit)}</i></> : "–"}</b>
+              {gleich.length ? <em className="t gl" data-testid="arena-zf-gleichstand">zeitgleich mit {gleich.join(" und ")}</em> : null}
             </span>
           </div>
         );
@@ -422,26 +448,54 @@ export function ZfRundfahrtEnde({ rf, zf, portrait }: { rf: HudZfRundfahrt; zf: 
  * RUNDFAHRT, FELD-ETAPPE (R7, 15.12., Mockup public/mockups/zeitfahren-rundfahrt-14-12.html „Gruppenleiste“): die Gruppen auf der Strecke von vorn nach hinten (Spitze, Hauptfeld, Verfolger, Abgehängt)
  * mit Punkten in Teamfarbe (weißer Ring = Angriff, kleiner Keil = führt, Pfeil = löst gerade ab) und dem Abstand zwischen zwei Gruppen in Sekunden. Reine Anzeige, die Engine rechnet (`stand.zf.feld`).
  */
-export function ZfGruppenLeiste({ feld }: { feld: HudZfGruppe[] }) {
+export function ZfGruppenLeiste({ feld, rollen }: { feld: HudZfGruppe[]; rollen?: Map<number, HudZfRolle | null> }) {
   const klasse = (g: HudZfGruppe) => (g.name === "Spitze" || g.name === "Spitzengruppe" ? "spitze" : g.name === "Abgehängt" ? "hinten" : g.name === "Nachzügler" ? "nach" : g.name === "Verfolger" ? "verf" : "feld");
   const eng = feld.length >= 5;
   const kurz = (n: string) => (!eng ? n : n === "Spitzengruppe" ? "Spitze" : n === "Verfolger" ? "Verf." : n === "Abgehängt" ? "Abg." : n === "Nachzügler" ? "Nachz." : n);
+  // Rolle je Fahrer (Kapitän, Bergfahrer, Sprinter, Spezialist): ein Buchstabe im Punkt, Farbe wie der Rahmen am Namen (ZF_ROLLEN_FARBE), Name im Hover
+  const rolleVon = (id: number) => {
+    const r = rollen?.get(id);
+    if (!r || (!r.kap && !r.typ)) return null;
+    const buchstabe = r.kap ? "K" : r.typ === "berg" ? "B" : r.typ === "sprint" ? "S" : "U";
+    const farbe = r.kap ? ZF_ROLLEN_FARBE.kap : ZF_ROLLEN_FARBE[r.typ!];
+    const text = [r.kap ? "Kapitän" : null, r.typ === "berg" ? "Bergfahrer" : r.typ === "sprint" ? "Sprinter" : r.typ === "spez" ? "Spezialist für schlechten Untergrund" : null].filter(Boolean).join(" · ");
+    return { buchstabe, farbe, text };
+  };
+  const gibtRollen = !!rollen && feld.some((g) => g.mitglieder.some((m) => rolleVon(m.id)));
   return (
-    <div className={`zfgl${eng ? " eng" : ""}`} data-testid="arena-zf-gruppen" title="Gruppen auf der Strecke, von vorn nach hinten; die Zahl dazwischen ist der Abstand in Sekunden">
+    <div className={`zfgl${eng ? " eng" : ""}`} data-testid="arena-zf-gruppen" title="Gruppen auf der Strecke, von vorn nach hinten; die Zahl dazwischen ist der Abstand in Sekunden. Buchstabe im Punkt: K Kapitän, B Bergfahrer, S Sprinter, U Spezialist für schlechten Untergrund.">
       {feld.map((g, i) => (
         <Fragment key={`${g.name}|${g.mitglieder[0]?.id ?? i}`}>
           {i > 0 ? <span className="lue t" title={`${g.abM.toLocaleString("de-DE", { maximumFractionDigits: 1 })} m`}>{de1(g.ab)} s</span> : null}
           <div className={`gr ${klasse(g)}`}>
             <small>{kurz(g.name)} · {g.n}</small>
             <div className="dots">
-              {g.mitglieder.map((m) => (
-                <i key={m.id} className={`${m.seite ? "g" : ""} ${m.angriff ? "att" : ""} ${m.fuehrt ? "fh" : ""} ${m.aus ? "aus" : ""}`} title={`${m.n}${m.aus ? " löst ab" : m.fuehrt ? " führt" : ""} · Kraft ${m.kraft} %`} />
-              ))}
+              {g.mitglieder.map((m) => {
+                const ro = rolleVon(m.id);
+                return (
+                  <i
+                    key={m.id}
+                    className={`${m.seite ? "g" : ""} ${m.angriff ? "att" : ""} ${m.fuehrt ? "fh" : ""} ${m.aus ? "aus" : ""} ${ro ? "rl" : ""}`}
+                    style={ro ? ({ ["--rc" as string]: ro.farbe } as CSSProperties) : undefined}
+                    data-rolle={ro?.buchstabe}
+                    title={`${m.n}${ro ? ` · ${ro.text}` : ""}${m.aus ? " löst ab" : m.fuehrt ? " führt" : ""} · Kraft ${m.kraft} %`}
+                  >
+                    {ro?.buchstabe}
+                  </i>
+                );
+              })}
             </div>
             <b>{g.mitglieder.some((m) => m.aus) ? `${g.mitglieder.find((m) => m.aus)?.n} löst ab` : g.n <= 3 ? g.mitglieder.map((m) => m.n).join(" · ") : `vorn: ${g.mitglieder[0].n}`}</b>
           </div>
         </Fragment>
       ))}
+      {gibtRollen ? (
+        <span className="leg" data-testid="arena-zf-rollen-legende" aria-hidden="true">
+          {([["K", ZF_ROLLEN_FARBE.kap, "Kapitän"], ["B", ZF_ROLLEN_FARBE.berg, "Berg"], ["S", ZF_ROLLEN_FARBE.sprint, "Sprint"], ["U", ZF_ROLLEN_FARBE.spez, "Untergrund"]] as const).map(([b, f, t]) => (
+            <em key={b} style={{ ["--rc" as string]: f } as CSSProperties}><i>{b}</i>{t}</em>
+          ))}
+        </span>
+      ) : null}
     </div>
   );
 }

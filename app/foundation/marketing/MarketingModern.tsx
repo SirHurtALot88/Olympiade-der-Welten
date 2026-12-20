@@ -187,7 +187,7 @@ function KaderTabelle({
     },
     { key: "m", richtung: "ab" },
   );
-  const cols = "minmax(140px,1.3fr) minmax(150px,1.5fr) minmax(190px,1.9fr) clamp(112px,5.9vw,170px) clamp(84px,3.6vw,140px) minmax(150px,1.5fr) 92px 112px";
+  const cols = "minmax(140px,1.3fr) minmax(150px,1.5fr) minmax(190px,1.9fr) clamp(132px,6.9vw,190px) clamp(84px,3.6vw,140px) minmax(150px,1.5fr) 92px 112px";
   const summe = zeilen.reduce(
     (s, z) => ({ wg: s.wg + z.ergebnis.werbegeld, gt: s.gt + z.ergebnis.ansTeam, gs: s.gs + z.ergebnis.anIhn }),
     { wg: 0, gt: 0, gs: 0 },
@@ -198,7 +198,7 @@ function KaderTabelle({
         <SortKopf text="Spieler" kopf={kopf("name")} />
         <SortKopf text="1 · Reichweite" kopf={kopf("reichweite")} />
         <SortKopf text="2 · Passung zu den Fans" kopf={kopf("passung")} />
-        <SortKopf text="Marketability" kopf={kopf("m")} re />
+        <SortKopf text="Vermarktbarkeit" kopf={kopf("m")} re />
         <SortKopf text="Werbegeld" kopf={kopf("wg")} re />
         <SortKopf text="3 · Team-Anteil" kopf={kopf("q")} />
         <SortKopf text="ans Team" kopf={kopf("gt")} re />
@@ -367,7 +367,7 @@ function KontextSpieler({ z, u }: { z: MarketingKaderZeile | null; u: ReturnType
         <div className="mk-zl"><span>Ton gegen den Ton der Fans</span><b className={`bc-t ${tonKlasse(e.passTon)}`}>{pp(e.passTon)} %</b></div>
         <div className="mk-zl"><span>Thema: {e.themaTexte.length ? e.themaTexte.join(" · ") : "nichts, was die Fans mögen oder meiden"}</span><b className={`bc-t ${tonKlasse(e.passThema)}`}>{pp(e.passThema)} %</b></div>
         <div className="mk-zl"><span>Farbe ({farbe == null ? "ohne" : FARB_NAMEN[farbe]})</span><b className={`bc-t ${tonKlasse(e.passFarbe)}`}>{pp(e.passFarbe)} %</b></div>
-        <div className="mk-zl is-su"><span>Passung · Marketability {Math.round(e.reichweite)} × {e.passung.toLocaleString("de-DE")}</span><b className="bc-t">{Math.round(e.marketability)}</b></div>
+        <div className="mk-zl is-su"><span>Passung · Vermarktbarkeit {Math.round(e.reichweite)} × {e.passung.toLocaleString("de-DE")}</span><b className="bc-t">{Math.round(e.marketability)}</b></div>
       </div>
       <div className="mk-frage">
         <h4>3 · Wie viel davon bekommt das Team?</h4>

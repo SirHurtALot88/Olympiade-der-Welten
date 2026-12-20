@@ -166,7 +166,8 @@
       // die laufende 10:00-Uhr (dieselbe Quelle wettessenRestSek() wie Bauchbinde und
       // Countdown), die Canvas-Kopfuhr ist weg (ihre Zone gehoert dem Callout). Die Minute
       // steht als kleine Zeile unter der Uhr (aktualisiereBbug(), wettessenMinuteText()).
-      const restSek=wettessenRestSek(BB());
+      // Q2 (20.12.): nach dem Ende steht die gespielte Zeit (alle Gaenge), nicht die Restzeit 0:00 -- der Endstand-Kopf sagt "GESPIELT".
+      const restSek=done?BB().rundenN*60:wettessenRestSek(BB());
       document.getElementById("clock").textContent=
         Math.floor(restSek/60)+":"+String(Math.floor(restSek%60)).padStart(2,"0");
     } else if(BB().heben&&SANDSACK_PAR_SZENE){

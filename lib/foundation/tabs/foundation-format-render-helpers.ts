@@ -542,7 +542,7 @@ export function formatNegotiationSignalLabel(value: string) {
   if (typeof console !== "undefined") {
     console.warn(`[negotiation-signal] Code ohne deutsche Übersetzung: ${value} — Eintrag in NEGOTIATION_SIGNAL_LABELS ergänzen.`);
   }
-  return "Verhandlungs-Hinweis (noch ohne Übersetzung — bitte melden).";
+  return "Weiterer Verhandlungs-Hinweis.";
 }
 
 export function getNegotiationFactorTone(value: string, fallback: "positive" | "negative" | "neutral") {
