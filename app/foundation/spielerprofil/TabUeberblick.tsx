@@ -4,6 +4,7 @@ import { pronomen } from "@/lib/text/pronomen";
 import type { CSSProperties } from "react";
 
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
+import { SkalaSchild } from "@/components/foundation/broadcast/WertKaestchen";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { moralStufe } from "@/lib/morale/moral-anzeige";
 import {
@@ -11,8 +12,8 @@ import {
   ATTRIBUT_LABEL,
   PP_ZIELLINIE,
   gehaltJeSpieltag,
-  grobBereich,
   baueRangZeilen,
+  type DisziplinRang,
   type ExperteIn,
   type RangZeile,
 } from "@/lib/foundation/spielerprofil-modell";
@@ -31,6 +32,7 @@ import {
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { RichtpreisAbloese } from "./RichtpreisAbloese";
+import { AttributBalken, AttributWert, DisziplinWert, OvrWert, RangKaestchen, ligaName, rangFeld, untergrenzeAusBereich } from "./stufen-anzeige";
 
 const EXPERTEN_ANZAHL = 6;
 
@@ -212,16 +214,19 @@ export function AttributeTafel({ data, modell }: { data: PlayerDetailDrawerData;
     <Tafel
       titel="Attribute"
       rechts={
-        gesamt != null ? (
-          <small className="spr-atk" data-testid="spielerprofil-attribute-kopf">
-            Gesamt <b className="spr-t">{zahl(gesamt, 1)}</b>
-            {potenzial != null ? (
-              <>
-                {" · "}Potenzial <b className="spr-t is-pot">{zahl(potenzial, 1)}</b>
-              </>
-            ) : null}
-          </small>
-        ) : null
+        <>
+          {gesamt != null ? (
+            <small className="spr-atk" data-testid="spielerprofil-attribute-kopf">
+              Gesamt <OvrWert wert={gesamt} modell={modell} stellen={1} />
+              {potenzial != null ? (
+                <>
+                  {" · "}Potenzial <b className="spr-t is-pot">{zahl(potenzial, 1)}</b>
+                </>
+              ) : null}
+            </small>
+          ) : null}
+          <SkalaSchild skala="absolut" />
+        </>
       }
       klein={gesamt == null ? "zwölf Werte in vier Achsen" : undefined}
       testId="spielerprofil-attribute"
@@ -238,16 +243,12 @@ export function AttributeTafel({ data, modell }: { data: PlayerDetailDrawerData;
               {achse.attribute.map((attribut) => {
                 const zeile = zeilen.get(attribut);
                 const wert = zeile?.value ?? null;
-                const note = wert != null ? (zeile?.ratingLabel ?? null) : null;
-                const anzeige = wert != null ? zahl(wert, 0) : (zeile?.rangeLabel ?? zeile?.ratingLabel ?? "?");
+                const anzeige = zeile?.rangeLabel ?? zeile?.ratingLabel ?? "?";
                 return (
                   <div key={attribut} className="spr-at" data-attribut={attribut}>
                     <span>{ATTRIBUT_LABEL[attribut]}</span>
-                    {note ? <em className={note.startsWith("S") ? "is-top" : ""}>{note}</em> : <em className="is-leer" aria-hidden="true" />}
-                    <b className="spr-t">{anzeige}</b>
-                    <div className="spr-bn">
-                      <i style={{ width: `${wert != null ? Math.min(100, wert) : 0}%` }} />
-                    </div>
+                    <AttributWert wert={wert} unten={untergrenzeAusBereich(zeile?.rangeLabel)} text={anzeige} />
+                    <AttributBalken wert={wert} className="spr-at__balken" />
                   </div>
                 );
               })}
@@ -287,16 +288,18 @@ export function ExperteTafel({ data, modell, onOpenDisziplin }: { data: PlayerDe
   if (modell.nebel) {
     const grob = data.disciplineValues.slice(0, EXPERTEN_ANZAHL);
     return (
-      <Tafel titel="Hier ist er stark" klein="grob gescoutet" testId="spielerprofil-experte">
+      <Tafel titel="Hier ist er stark" klein="grob gescoutet" rechts={<SkalaSchild skala="liga" name={ligaName(modell)} />} testId="spielerprofil-experte">
         <div className="spr-exp" style={{ "--n": Math.max(grob.length, 1) } as CSSProperties}>
           {grob.map((zeile) => {
             const rangZeilen = baueRangZeilen(modell.raenge?.disziplinen.get(zeile.id), modell.raenge, true);
             return (
               <div key={zeile.id} className={`spr-ex ${achseKlasse(kategorieAchse(zeile.category))}`} style={kulisseStil(zeile.id)}>
                 <b className="n"><DisziplinIkon disciplineId={zeile.id} label={zeile.label} size="1.2em" />{zeile.label}</b>
-                <strong>{grobBereich(zeile.value, modell.nebelBreite) ?? "?"}</strong>
+                <strong>
+                  <DisziplinWert wert={zeile.value} disziplinId={zeile.id} modell={modell} gross />
+                </strong>
                 <span className="spr-weg" title="Bereich statt Wert, Weg unbekannt">Bereich statt Wert</span>
-                <RangReihe zeilen={rangZeilen} />
+                <RangReihe zeilen={rangZeilen} rang={modell.raenge?.disziplinen.get(zeile.id)} modell={modell} disziplinId={zeile.id} wert={zeile.value} />
               </div>
             );
           })}
@@ -306,7 +309,12 @@ export function ExperteTafel({ data, modell, onOpenDisziplin }: { data: PlayerDe
     );
   }
   return (
-    <Tafel titel="Hier ist er stark" klein={`beste ${modell.experte.length || EXPERTEN_ANZAHL} Disziplinen`} testId="spielerprofil-experte">
+    <Tafel
+      titel="Hier ist er stark"
+      klein={`beste ${modell.experte.length || EXPERTEN_ANZAHL} Disziplinen`}
+      rechts={<SkalaSchild skala="liga" name={ligaName(modell)} />}
+      testId="spielerprofil-experte"
+    >
       <div className="spr-exp" style={{ "--n": Math.max(modell.experte.length, 1) } as CSSProperties}>
         {modell.experte.map((experte) => {
           const rangZeilen = baueRangZeilen(modell.raenge?.disziplinen.get(experte.disziplinId), modell.raenge, false);
@@ -321,9 +329,11 @@ export function ExperteTafel({ data, modell, onOpenDisziplin }: { data: PlayerDe
               data-disziplin={experte.disziplinId}
             >
               <b className="n"><DisziplinIkon disciplineId={experte.disziplinId} label={experte.label} size="1.2em" />{experte.label}</b>
-              <strong className="spr-t">{zahl(experte.wert, 0)}</strong>
+              <strong className="spr-t">
+                <DisziplinWert wert={experte.wert} disziplinId={experte.disziplinId} modell={modell} gross />
+              </strong>
               <WegText experte={experte} />
-              <RangReihe zeilen={rangZeilen} />
+              <RangReihe zeilen={rangZeilen} rang={modell.raenge?.disziplinen.get(experte.disziplinId)} modell={modell} disziplinId={experte.disziplinId} wert={experte.wert} />
             </button>
           );
         })}
@@ -333,23 +343,30 @@ export function ExperteTafel({ data, modell, onOpenDisziplin }: { data: PlayerDe
   );
 }
 
-function RangReihe({ zeilen }: { zeilen: RangZeile[] }) {
+function RangReihe({ zeilen, rang, modell, disziplinId, wert }: { zeilen: RangZeile[]; rang: DisziplinRang | undefined; modell: SpielerprofilModell; disziplinId: string; wert: number | null | undefined }) {
   if (zeilen.length === 0) return null;
   return (
     <span className="spr-rang" data-testid="spielerprofil-experte-rang">
-      {zeilen.map((zeile) => (
-        <span key={zeile.wort} className={zeile.gross ? "is-gross" : undefined}>
-          {zeile.gross ? (
-            <>
-              <b className="spr-t">{zeile.wert}</b> {zeile.wort}
-            </>
-          ) : (
-            <>
-              {zeile.wort} <b className="spr-t">{zeile.wert}</b>
-            </>
-          )}
-        </span>
-      ))}
+      {zeilen.map((zeile) => {
+        // Im Nebel stehen nur grobe Woerter („obere Gruppe“), keine Zahl: dann bleibt der Text neutral.
+        const feld = modell.nebel ? null : rangFeld(zeile.wort, rang, modell);
+        const ligaWeit = zeile.wort === "Liga" || zeile.wort === "Alle";
+        const stufeVon = ligaWeit ? { wert, feld: modell.liga?.disziplinen.get(disziplinId) } : undefined;
+        const platz = feld ? <RangKaestchen rang={feld.rang} von={feld.von} text={zeile.wert} feldName={feld.feldName} stufeVon={stufeVon} /> : <b className="spr-t">{zeile.wert}</b>;
+        return (
+          <span key={zeile.wort} className={zeile.gross ? "is-gross" : undefined}>
+            {zeile.gross ? (
+              <>
+                {platz} {zeile.wort}
+              </>
+            ) : (
+              <>
+                {zeile.wort} {platz}
+              </>
+            )}
+          </span>
+        );
+      })}
     </span>
   );
 }
