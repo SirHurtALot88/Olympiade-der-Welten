@@ -58,6 +58,7 @@ import { spielzeitRegelFuer, spielzeitUmschlag, spielzeitUmschlagAlle, type Spie
 import { arenaKernFuer, arenaKernUmschlag } from "@/lib/resolve/arena-kern";
 import { tdmFormatFuer, tdmFormatUmschlag } from "@/lib/resolve/tdm-format";
 import { kampfLeichtFuer, kampfLeichtUmschlag } from "@/lib/resolve/kampf-leicht";
+import { tdmRollenAufstellungFuer, tdmRollenAufstellungUmschlag } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { showcaseJuryUmschlag, showcaseRegelFuer, showcaseRegelUmschlag } from "@/lib/resolve/showcase-regel";
 import { basketballReboundFuer, basketballReboundUmschlag } from "@/lib/resolve/basketball-rebound";
 import { fechtenPlankeFuer, fechtenPlankeUmschlag } from "@/lib/resolve/fechten-planke";
@@ -221,6 +222,8 @@ export type ArenaFormatByDisciplineId = {
   bahnKontakt?: "neu";
   /** KAMPF LEICHT (16.12., lib/resolve/kampf-leicht.ts): Ruestung/Durchdringung, Taumeln und Selbstheilung im TDM-Respawn ("an", nur TDM und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
   kampfLeicht?: "an";
+  /** TDM ROLLEN-STAFFEL (20.12., lib/resolve/tdm-rollen-aufstellung.ts): Staffel Nahkampf - Fernkampf - Heiler im TDM-Respawn ("an", nur TDM und "alle", nur mit kampfLeicht wirksam); fehlt unter "alt" (Umschlag byte-gleich). */
+  tdmRollen?: "an";
   /** SHOWCASE DOPPELBUEHNE (18.12., lib/resolve/showcase-regel.ts): nur der Rueckweg "alt" (die alte Talentshow, Acts nacheinander) reist mit, nur Showcase und "alle"; fehlt unter "neu" (der Motor rechnet die Doppelbuehne). */
   showcaseRegel?: "alt";
   /** SHOWCASE JURY-SCHLUSSWERTUNG (20.12., lib/resolve/showcase-regel.ts `showcaseJuryUmschlag`): fuenf Juroren werten am Ende, nur Showcase und "alle", nur mit Doppelbuehne UND `juryRegel` "neu"; fehlt sonst (Umschlag byte-gleich). */
@@ -237,6 +240,7 @@ export type ArenaFormatByDisciplineId = {
   staffelStrecke?: "gelaende";
   /** ZEITFAHREN-ETAPPEN-PROFIL (19.12., lib/resolve/zeitfahren-etappen-profil.ts): eigenes Rezept je Etappe der Rundfahrt; fehlt ausser in einer Rundfahrt mit Stempel (Umschlag sonst byte-gleich). */
   zeitfahrenEtappenProfil?: "neu";
+  zeitfahrenEtappenLaenge?: "neu";
   /** ZEITFAHREN-KONTAKT-NAEHE (20.12., lib/resolve/zeitfahren-kontakt-naehe.ts): Kontakt nur bei echter Naehe in der Rundfahrt; fehlt ausser in einer Rundfahrt mit Stempel (Umschlag sonst byte-gleich). */
   zeitfahrenKontaktNaehe?: "neu";
   /** CLIMBING-ROUTE (30.11., lib/resolve/climbing-route.ts): die lange Route in drei Gebieten oder die eine Canyon-Wand ("kurz" | "lang"). */
@@ -292,6 +296,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof basketballReboundFuer>[0] &
     Parameters<typeof takeshiPoolFuer>[0] &
     Parameters<typeof kampfLeichtFuer>[0] &
+    Parameters<typeof tdmRollenAufstellungFuer>[0] &
     Parameters<typeof showcaseRegelFuer>[0] &
     Parameters<typeof schiriRegelFuer>[0],
   matchdayId: string | null | undefined,
@@ -321,7 +326,10 @@ export function arenaFormatByDisciplineId(
   const mitSchiri = schiri.schiri ? { ...(mitPool ?? {}), ...schiri } : mitPool;
   // KAMPF LEICHT (16.12., K4): nur fuer TDM (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.
   const leicht = disziplin === "tdm" || disziplin === "alle" ? kampfLeichtUmschlag(gameState, matchdayId) : {};
-  const mitLeicht = leicht.kampfLeicht ? { ...(mitSchiri ?? {}), ...leicht } : mitSchiri;
+  const mitLeicht0 = leicht.kampfLeicht ? { ...(mitSchiri ?? {}), ...leicht } : mitSchiri;
+  // TDM ROLLEN-STAFFEL (20.12., T2): nur fuer TDM (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.
+  const rollen = disziplin === "tdm" || disziplin === "alle" ? tdmRollenAufstellungUmschlag(gameState, matchdayId) : {};
+  const mitLeicht = rollen.tdmRollen ? { ...(mitLeicht0 ?? {}), ...rollen } : mitLeicht0;
   // SHOWCASE DOPPELBUEHNE (18.12., S2): nur fuer Showcase (und "alle"); nur der Rueckweg "alt" reist mit, ohne Feld rechnet der Motor die Doppelbuehne.
   const sc = disziplin === "showcase" || disziplin === "alle" ? showcaseRegelUmschlag(gameState, matchdayId) : {};
   const mitSc = sc.showcaseRegel ? { ...(mitLeicht ?? {}), ...sc } : mitLeicht;

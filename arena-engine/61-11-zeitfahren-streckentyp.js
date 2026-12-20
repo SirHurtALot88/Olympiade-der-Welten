@@ -10,7 +10,7 @@
   // Node-Motor lesen denselben Wert (gezeigt = gebucht). Ohne Umschlagfeld bleibt es die Klassik-Strecke (BAHN_ART["time-trial"] unveraendert, bit-gleich,
   // Fingerabdruck GESAMT). Messhebel: window.__arena.zeitfahrenTyp("flach"|"bergig"|"kopfstein"|"dirt"|"klassisch"|null) vor dem Umschlag.
   // Jeder Typ ist ueberschreibend gesetzt und wird bei jedem Rennen von der Basis aus neu aufgetragen (`zfTypSetzen`), nie ueber einen alten Typ gelegt.
-  const ZF_TYP_FELDER=Object.freeze(["gelaende","kurveKosten","bergKosten","bergZehr","abfahrtBonus","belag","pflasterKosten","pflasterSkill","dirtKosten","dirtSkill","dirtZehr"]);
+  const ZF_TYP_FELDER=Object.freeze(["gelaende","kurveKosten","bergKosten","bergZehr","abfahrtBonus","belag","pflasterKosten","pflasterSkill","dirtKosten","dirtSkill","dirtZehr","startH"]);
   const ZF_TYPEN=Object.freeze({
     klassisch:Object.freeze({name:"Klassik",art:null}),
     flach:Object.freeze({name:"Flach",art:Object.freeze({
@@ -19,8 +19,10 @@
       kurveKosten:0.28})}),
     bergig:Object.freeze({name:"Bergig",art:Object.freeze({
       // drei Anstiege mit zwei Abfahrten und der mittleren Kurve (dort liegt die Bruecke): Bergankunft
-      gelaende:Object.freeze([{von:0.05,bis:0.19,art:"steigung"},{von:0.19,bis:0.25,art:"abfahrt"},{von:0.42,bis:0.55,art:"kurve"},
-        {von:0.58,bis:0.72,art:"steigung"},{von:0.72,bis:0.78,art:"abfahrt"},{von:0.82,bis:0.95,art:"steigung"}]),
+      // `h` (Hoehenpunkte, 1 Punkt = 0,08 m, nur Anzeige: zfHoehe 61-06, die Rechnung liest nur die Art der Zone): Berg 5,6 m, Abfahrt 4 m, Huegel mit Abfahrt, Bergankunft ueber
+      // 8 m (zusammen 12,8 m am Ziel). Ohne `h` waren es 4 m je Anstieg: Chris 20.12., "Frostpass bergig sieht flach aus"; jetzt echte Berge wie in der Rundfahrt (61-12).
+      gelaende:Object.freeze([{von:0.05,bis:0.19,art:"steigung",h:70},{von:0.19,bis:0.25,art:"abfahrt",h:50},{von:0.42,bis:0.55,art:"kurve"},
+        {von:0.58,bis:0.72,art:"steigung",h:70},{von:0.72,bis:0.78,art:"abfahrt",h:35},{von:0.82,bis:0.95,art:"steigung",h:105}]),
       bergKosten:0.36,bergZehr:1.35})}),
     kopfstein:Object.freeze({name:"Kopfstein",art:Object.freeze({
       // die Klassik-Zonen, dazu zwei Abschnitte Knochenpflaster: rueckt die Fahrsicherheit (ROBUST) in den Vordergrund
@@ -47,6 +49,8 @@
     const o=ZF_TYPEN[typ]&&ZF_TYPEN[typ].art;
     if(o)for(const k of Object.keys(o))art[k]=o[k];
     { const rp=zfRfProfil(typ); if(rp)art.gelaende=rp; }   // Rundfahrt (61-12): Berg-Etappe mit echten Bergen und Huegeln
+    { const sh=zfRfStartH(typ); if(sh)art.startH=sh; }   // 20.12. (61-12): Profil mit Start oben
+    { const sc=zfElTypScharf(typ); if(sc)for(const k of Object.keys(sc))art[k]=sc[k]; }   // 20.12. (61-12, Stempel zeitfahrenEtappenLaenge): schaerfere Kosten je Typ
     if(ZF_TYP_UEBER)for(const k of Object.keys(ZF_TYP_UEBER))art[k]=ZF_TYP_UEBER[k];
   }
   // Belag an der Stelle pos (Anteil der Strecke): {art, staerke} oder null. Plateau statt Spitze: in den ersten und letzten 17 % des Abschnitts

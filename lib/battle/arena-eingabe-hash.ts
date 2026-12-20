@@ -21,6 +21,7 @@ import { basketballReboundAktivFuer } from "@/lib/resolve/basketball-rebound";
 import { fechtenPlankeAktivFuer } from "@/lib/resolve/fechten-planke";
 import { takeshiPoolAktivFuer } from "@/lib/resolve/takeshi-pool";
 import { kampfLeichtAktivFuer } from "@/lib/resolve/kampf-leicht";
+import { tdmRollenAufstellungAktivFuer } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
@@ -205,6 +206,8 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "tdm" && schiriAktivFuer(input.gameState, input.matchdayId) ? { schiri: "an" } : {}),
       // KAMPF LEICHT (16.12., lib/resolve/kampf-leicht.ts): nur fuer TDM und nur unter "neu" -- ein Vorlauf ohne Ruestung behaelt seinen Hash.
       ...(input.disciplineId === "tdm" && kampfLeichtAktivFuer(input.gameState, input.matchdayId) ? { kampfLeicht: "an" } : {}),
+      // TDM ROLLEN-STAFFEL (20.12., lib/resolve/tdm-rollen-aufstellung.ts): nur fuer TDM und nur unter "neu" -- ein Vorlauf ohne Staffel behaelt seinen Hash.
+      ...(input.disciplineId === "tdm" && tdmRollenAufstellungAktivFuer(input.gameState, input.matchdayId) ? { tdmRollen: "an" } : {}),
       // BASKETBALL REBOUND "KRAFT" (19.12., lib/resolve/basketball-rebound.ts): nur fuer Basketball und nur unter "neu" -- ein Vorlauf mit der reinen Zweitchance behaelt seinen Hash.
       ...(input.disciplineId === "basketball" && basketballReboundAktivFuer(input.gameState, input.matchdayId) ? { basketballRebound: "kraft" } : {}),
       // FECHTEN PLANKE (15.12., lib/resolve/fechten-planke.ts): nur fuer Fechten und nur unter "neu" -- ein Vorlauf der Treffer-Treppe behaelt seinen Hash.

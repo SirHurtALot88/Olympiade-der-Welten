@@ -6,7 +6,8 @@ import { createPortal } from "react-dom";
 import "./arena-hud-erlebnis.css";
 import { maleFortsetzung } from "./arena-szenen-fortsetzung";
 import ArenaSpielende from "./ArenaSpielende";
-import { KampfRolleSymbol, KampfRollenLegende } from "./ArenaHudKampf";
+import { KampfKartenHover, KampfRolleSymbol, KampfRollenLegende } from "./ArenaHudKampf";
+import { HoverKarte, type HoverKarteAusloeser } from "@/components/foundation/broadcast/HoverKarte";
 import ArenaHudRegie from "./ArenaHudRegie";
 import { ZfEinblenderKarte, ZfEndKette, ZfName, ZfEtappenLeiste, ZfEtappenTafel, ZfGegenDieUhr, ZfGesamtTabelle, ZfGruppenLeiste, ZfRundfahrtEnde } from "./ArenaHudZeitfahren";
 import { BlattLeistungLive, BlattSpieltagLive, BlattTabelleLive, BlattVerlaufLive, gruppenWertAnzeige } from "./ArenaOverlayBlaetter";
@@ -42,7 +43,7 @@ import {
   type HudZustand,
   type NebelStufeHud,
 } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
-import { kampfFormatBanner, kampfProfilGilt, kampfPusteStufe, kampfRolleVon, kampfSupportText, kampfWartetText, type HudKampfSpieler, type HudKampfStand } from "@/lib/foundation/battle-arena/arena-hud-kampf";
+import { kampfFormatBanner, kampfHoverZeilen, kampfProfilGilt, kampfPusteStufe, kampfRolleVon, kampfSupportText, kampfWartetText, type HudKampfSpieler, type HudKampfStand } from "@/lib/foundation/battle-arena/arena-hud-kampf";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import type { GrundRoh } from "@/lib/foundation/battle-arena/arena-spielende-gruende";
 import {
@@ -1538,9 +1539,26 @@ export default function ArenaHudErlebnis({
     const fokus = flach && fokusKey[x.seite] === x.key;
     const nebelText = x.nebel && !x.nebel.exakt;
     const eignungText = x.nebel ? (x.nebel.exakt ? String(Math.round(x.nebel.mitte)) : `${x.nebel.von}–${x.nebel.bis}`) : null;
-    return (
+    // HOVER-KARTE (TDM, Chris 18.12.: Hover mit Inhalt): Rolle mit Legende, Slot, Eignung, Impact gegen Erwartung, Ausschaltungen, Support, Lage, Puste; Texte nebel-sicher wie der alte Tooltip
+    const hoverInhalt = k ? (
+      <KampfKartenHover
+        name={x.n}
+        roh={k.rolle}
+        puste={k.puste}
+        zeilen={kampfHoverZeilen({
+          k,
+          eignung: eignungText,
+          erwartung: nebelText && x.erwartungSpanne ? spanneText(x.erwartungSpanne) : de1(x.erwartung),
+          erwartungHinweis: x.erwartungHinweis ?? null,
+          impact: de1(x.impact),
+          gebucht: !!x.gebucht,
+        })}
+      />
+    ) : null;
+    const kartenKnoten = (hp: Partial<HoverKarteAusloeser<HTMLAnchorElement>> | null) => (
       <a
         key={x.key}
+        {...(hp ?? {})}
         className={`sk glas ${plusMinus} ${x.zf ? "zfk" : ""} ${x.wartet ? "wartet" : ""} ${x.dran ? "dran" : ""} ${flach && !fokus ? "flach" : ""} ${fokus ? "fokus" : ""} ${k?.raus ? "liegt" : ""} ${k?.wartet != null ? "wartet-tor" : ""} ${k?.schutz ? "geschuetzt" : ""}`}
         data-sp={x.key}
         {...(k ? { "data-rolle": rolle?.id ?? "offen" } : {})}
@@ -1550,7 +1568,7 @@ export default function ArenaHudErlebnis({
           setSortierung({ spalte: "imp", richtung: -1 });
           setBlatt("leistung");
         }}
-        title={`${x.n} · Eignung ${x.nebel ? (x.nebel.exakt ? de1(x.nebel.mitte) : `${x.nebel.von}–${x.nebel.bis}`) : "?"} · erwarteter Impact ${nebelText && x.erwartungSpanne ? spanneText(x.erwartungSpanne) : de1(x.erwartung)} (${x.erwartungHinweis}) · jetzt ${de1(x.impact)}${x.gebucht ? " (gebucht)" : ""}`}
+        title={k ? undefined : `${x.n} · Eignung ${x.nebel ? (x.nebel.exakt ? de1(x.nebel.mitte) : `${x.nebel.von}–${x.nebel.bis}`) : "?"} · erwarteter Impact ${nebelText && x.erwartungSpanne ? spanneText(x.erwartungSpanne) : de1(x.erwartung)} (${x.erwartungHinweis}) · jetzt ${de1(x.impact)}${x.gebucht ? " (gebucht)" : ""}`}
       >
         {k ? (
           rolle ? <span className="du rolle" style={{ ["--rf" as string]: rolle.farbe } as CSSProperties}>{rolle.name}</span> : null
@@ -1626,7 +1644,7 @@ export default function ArenaHudErlebnis({
           )}
           {/* PUSTE-BALKEN (T1a): nur mit der Puste-Regel (Stempel kampfLeicht); blau = bei Atem, gelb = knapp, rot unter 30 = ausser Atem (Wucht und Tempo je -25 %) */}
           {k && kampfPusteStufe(k.puste) ? (
-            <span className={`pu ${kampfPusteStufe(k.puste)}`} role="meter" aria-label="Puste" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(k.puste ?? 0)} data-testid="arena-kampf-puste" title={`Puste ${Math.round(k.puste ?? 0)} von 100${kampfPusteStufe(k.puste) === "leer" ? " · außer Atem: Schläge und Lauftempo je 25 % schwächer" : ""}`}>
+            <span className={`pu ${kampfPusteStufe(k.puste)}`} role="meter" aria-label="Puste" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(k.puste ?? 0)} data-testid="arena-kampf-puste">
               <small>Puste</small>
               <span className="pb"><i style={{ width: `${Math.max(0, Math.min(100, k.puste ?? 0))}%` }} /></span>
             </span>
@@ -1634,6 +1652,13 @@ export default function ArenaHudErlebnis({
         </span>
         {fokus && x.zf && stand.zf ? <ZfMessungen z={x.zf} zf={stand.zf} /> : null}
       </a>
+    );
+    return hoverInhalt ? (
+      <HoverKarte<HTMLAnchorElement> key={x.key} inhalt={hoverInhalt} seitlich={x.seite === 1 ? "links" : "rechts"} klasse="kk-hk">
+        {(hp) => kartenKnoten(hp)}
+      </HoverKarte>
+    ) : (
+      kartenKnoten(null)
     );
   };
   // Bei 5-6 je Seite: flache Karten, die auffaelligste (groesster Abstand zur Erwartung, On Fire zuerst) bleibt gross.
