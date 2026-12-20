@@ -964,7 +964,7 @@ function SponsorAnsicht({ m, gameState }: { m: FinanzSeiteModell; gameState: Gam
             ))
           )}
           <div className="fin-txt">
-            Der Sponsor ist die Hauptquelle des Gehaltsbudgets: erwartet werden <b>{C(erwartet)}</b>{terms ? " (0,92 × Anker)" : ""}. Je besser der Endrang, desto
+            Der Sponsor ist die Hauptquelle des Gehaltsbudgets: als Garantie erwartet werden <b>{C(erwartet)}</b>{terms ? " (0,92 × Anker)" : ""}; der Farb-Partner-Plan kommt in der GuV obendrauf (Seite Sponsoren). Je besser der Endrang, desto
             mehr Rangbonus kommt am Saisonende.
           </div>
         </div>
@@ -1416,7 +1416,7 @@ function KontextQuelle({ m, gew }: { m: FinanzSeiteModell; gew: number }) {
           <div className="fin-rek" key={z.key}>
             <span>
               <b>{z.label}</b>
-              <small>Erwartung aus der GuV</small>
+              <small>{z.key === "sponsor" ? "Garantie plus Farb-Partner (Plan), beim aktuellen Rang" : "Erwartung aus der GuV"}</small>
             </span>
             <strong className="bc-t"><Delta wert={z.betrag} suffix="C" schwelle={0.05} /></strong>
           </div>
@@ -1601,11 +1601,12 @@ export default function FinanzenModern({
             <BcReiter
               aktiv={ansicht === "sponsor"}
               onClick={() => setAnsicht("sponsor")}
-              eyebrow="Erwartung"
+              eyebrow="Garantie"
               titel="Sponsor"
               symbol={<BcIcon name="team" />}
               wert={zahl(s.herleitung.sponsorErwartung, 1)}
               wertNote="C je Saison"
+              titelAttr="Garantie des Vertrags (0,92 × Anker), ohne Farb-Partner. Die erwartete GuV zum Saisonende rechnet den Farb-Partner-Plan dazu und steht deshalb höher."
             />
             <BcReiter
               aktiv={ansicht === "kredite"}
