@@ -2207,7 +2207,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                   <div className="player-drawer-callout">
                     <strong>Spielerprofil nicht verfügbar</strong>
                     <p className="muted">
-                      Der Spieler konnte im aktuellen Save nicht geladen werden. Prüfe die URL oder wähle den Spieler erneut aus dem Kader.
+                      Der Spieler konnte im aktuellen Spielstand nicht geladen werden. Wähle ihn erneut aus dem Kader.
                     </p>
                     <button className="secondary-button" type="button" onClick={() => closeFoundationDrilldownPanel()}>
                       Zurück
