@@ -29,6 +29,8 @@ type Props = {
   kader: number | null;
   kaderMin: number;
   freiePlaetze: number | null;
+  /** Entwicklungsplaetze (20.12.): Text wie „2 Entwicklungsplätze (bis 23), 1 belegt“; null = Regel gilt nicht. */
+  entwicklungsHinweis?: string | null;
   ziel: GeldZiel | null;
   darfVerwalten: boolean;
   onAktion?: VorstandAktionFn | null;
@@ -38,7 +40,7 @@ function prozent(q: number): string {
   return `${Math.round(q * 100)} %`;
 }
 
-export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kaderMin, freiePlaetze, ziel, darfVerwalten, onAktion }: Props) {
+export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kaderMin, freiePlaetze, entwicklungsHinweis, ziel, darfVerwalten, onAktion }: Props) {
   const [bitte, setBitte] = useState(false);
   const [meldung, setMeldung] = useState<{ ton: "gut" | "acht"; text: string } | null>(null);
   const [entwurf, setEntwurf] = useState<number | null>(null);
@@ -78,7 +80,7 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
         </div>
         <div>
           <div className="gz"><span>Gehalt je Saison</span><b className="t">{betragC(teamGehalt)}<small>{betragC(jeSpieltag(teamGehalt), 2)} je Spieltag</small></b></div>
-          <div className="gz"><span>Kader</span><b className="t">{kader ?? "—"}<small>Minimum {kaderMin}{freiePlaetze != null ? ` · ${freiePlaetze} Plätze frei` : ""}</small></b></div>
+          <div className="gz"><span>Kader</span><b className="t">{kader ?? "—"}<small>Minimum {kaderMin}{freiePlaetze != null ? ` · ${freiePlaetze} Plätze frei` : ""}{entwicklungsHinweis ? ` · ${entwicklungsHinweis}` : ""}</small></b></div>
         </div>
       </div>
     );
@@ -188,7 +190,7 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
 
       <div>
         <div className="gz"><span>Gehalt des Teams je Saison</span><b className="t">{betragC(teamGehalt)}<small>{betragC(jeSpieltag(teamGehalt), 2)} je Spieltag</small></b></div>
-        <div className="gz"><span>Kader</span><b className="t">{kader ?? "—"}<small>Minimum {kaderMin}{freiePlaetze != null ? ` · ${freiePlaetze} Plätze frei` : ""}</small></b></div>
+        <div className="gz"><span>Kader</span><b className="t">{kader ?? "—"}<small>Minimum {kaderMin}{freiePlaetze != null ? ` · ${freiePlaetze} Plätze frei` : ""}{entwicklungsHinweis ? ` · ${entwicklungsHinweis}` : ""}</small></b></div>
       </div>
     </div>
   );

@@ -38,6 +38,7 @@ import { achseDerDisziplin, ACHSEN_FARBE_HEX, DISZIPLINEN_GEORDNET } from "@/lib
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { ENTWICKLUNGS_ALTER_MAX, entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import WeitereFilterPanel, { GeschlechtChips } from "./WeitereFilterPanel";
 import {
@@ -491,6 +492,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const kaderMin = feed.teamContext?.playerMin ?? team?.rosterMinTarget ?? 8;
   const kaderLimit = team?.rosterLimit ?? feed.teamContext?.playerOpt ?? null;
   const freiePlaetze = kaderLimit != null && kader != null ? Math.max(0, kaderLimit - kader) : null;
+  const entwicklungsKader = alterKontext && team ? entwicklungsKaderVon(alterKontext, team.teamId) : null;
+  const entwicklungsHinweis = entwicklungsKader && entwicklungsKader.plaetze > 0 ? `${entwicklungsKader.plaetze} Entwicklungsplätze (bis ${ENTWICKLUNGS_ALTER_MAX}), ${entwicklungsKader.belegtIds.length} belegt` : null;
   const bedarf = props.disziplinBedarf ?? {};
   const bedarfSchnitt = schnittVorkommen(bedarf);
   const slotsGesamt = Object.values(bedarf).reduce((m, e) => Math.max(m, ...e.auftritte.map((a) => a.nr)), 0);
@@ -634,6 +637,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 kader={kader}
                 kaderMin={kaderMin}
                 freiePlaetze={freiePlaetze}
+                entwicklungsHinweis={entwicklungsHinweis}
                 ziel={geldZiel}
                 darfVerwalten={darfVerwalten}
                 onAktion={props.onVorstandAktion}
