@@ -95,9 +95,9 @@ export const MARKT_SCHRITTE: readonly TourSchritt[] = [
   {
     id: "report.kader", art: "I", ziel: t("scouting-report-top6-impact"), ansichten: ANSICHT,
     titel: "Was er deinem Kader bringt",
-    was: "Dein Kader zählt in jeder Disziplin nur die besten 6. Je Achse (POW, SPE, MEN, SOC) siehst du deinen Schnitt der besten 6 vorher und mit dem Spieler, darunter die Wirkung je Disziplin.",
+    was: "Dein Kader zählt je Disziplin nur die besten 6. Je Achse (POW Kraft, SPE Tempo, MEN Kopf, SOC Ausstrahlung) siehst du deinen Schnitt vorher und mit ihm, darunter die Wirkung je Disziplin.",
     tust: "Auf die Achsen und Disziplinen mit dem größten Plus schauen.",
-    wirkt: "Gehört er nicht zu den besten 6, ändert er nichts, auch wenn er gut ist. Weißt du noch wenig über ihn, ist die Zahl nur eine Schätzung.",
+    wirkt: "Gehört er nicht zu den besten 6, ändert er nichts. Weißt du wenig über ihn, ist die Zahl nur eine Schätzung.",
   },
 
   // ---- Merkliste ----

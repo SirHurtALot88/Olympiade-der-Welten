@@ -66,7 +66,7 @@ export const TAKT_WARUM: Record<string, string> = {
   confirm_lineup: "Nur bestätigte Taktiken gehen in den Spieltag.",
   open_arena: "Hier siehst du die Duelle deines Teams.",
   run_reveal: "Die Auswertung bucht Punkte, Spieler-PP, Form, Moral und Erschöpfung.",
-  review_matchday_results: "Sieg bringt 2 Punkte, Remis 1, Niederlage 0 — hier siehst du, wie jedes Duell ausging.",
+  review_matchday_results: "Sieg bringt 2 Punkte (3 bei 5er- und 6er-Disziplinen), Remis 1, Niederlage 0 — hier siehst du, wie jedes Duell ausging.",
   open_season_standings: "Zeigt deinen Platz in der Liga und den Abstand zu Aufstieg und Abstieg.",
   matchday_facilities: "Gebäude kannst du auch zwischen den Spieltagen ausbauen, wenn die Kasse es erlaubt.",
   advance_to_next_matchday: "Schließt den Spieltag ab: Gehälter und Einnahmen werden je Spieltag gebucht.",
