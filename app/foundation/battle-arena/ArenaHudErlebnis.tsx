@@ -225,6 +225,7 @@ export const ARENA_TASTEN: ReadonlyArray<readonly [string, string]> = [
   ["1  2  3  4", "Spieltag · Tabelle · Leistung · Verlauf"],
   ["S", "Spielerkarten ein-/ausblenden"],
   ["P", "Bildraten-Anzeige ein/aus (Bilder pro Sekunde, zum Prüfen der Leistung)"],
+  ["Umschalt+P", "Ruckel-Aufzeichner: 60 s mitschreiben und als Datei speichern (zum Finden von Rucklern)"],
   ["H", "HUD klein (nur Stand und Leiste) / groß"],
   ["F", "Vollbild ein/aus"],
   ["K", "Kamera wechseln (wo es mehrere gibt)"],
