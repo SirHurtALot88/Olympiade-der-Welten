@@ -62,3 +62,9 @@ Der Draft der KI-Teams bekommt zu `themeFit` einen weichen Zusatz (`storyDelta`,
 - **Kennzahl ehrlicher** (`scripts/vergleiche-ki-draft.ts`): „Thema-Treffer“ zählt nur noch mit mindestens einem Gern-Treffer (Gern-Listen oder ein Gern-Posten der Story-Regel). Neu daneben „Thema-Tag ohne Gern-Treffer (nur neutral)“ und die alte Zählung zum Vergleich.
 - **Grenzen:** `claude-auftrag.ts` zeigt Claude die Listen nur für Teams mit `gewichte` in `TEAM_STORY` (unverändert); die Gewichte der Teams gelten sonst nur im Code-Draft. Verkäufe lesen die Tabelle weiter nicht (Hebel für später).
 - **Prüfen ohne API:** `scripts/pruefe-draft-tabelle-pool.ts <sqlite>` (genug gute kaufbare Spieler je Kaderplatz, alt gegen neu) und `scripts/lernmass-draft-claude.ts` (Rezept oben; Basis immer mit `OLY_KI_DRAFT_LORE=alt OLY_KI_DRAFT_TABELLE=alt` schreiben, dann `OLY_KI_DRAFT_TABELLE=alt|neu` vergleichen).
+
+## Claude nur noch als Lehrer (Chris, 20.12.)
+
+- **Regel:** Claude nimmt nicht mehr am Live-Draft teil. Der Code-Draft (Stempel `kiDraftLore`/`kiDraftTabelle`) pickt allein. Claude dient nur als Lehrer: die Lehrer-Skripte (`scripts/lernmass-draft-claude.ts`, `lernmass-markt-claude.ts` u. a.) bleiben unverändert nutzbar.
+- **Umsetzung:** Compose-Standard `OLY_KI_DRAFT_CLAUDE` von `an` auf `alt` (`deploy/hetzner/docker-compose.yml`). Die Vorgabe im Code (`lib/resolve/ki-draft-claude.ts`) war schon `alt`. Wiedereinschalten: `OLY_KI_DRAFT_CLAUDE=an` in `deploy/hetzner/.env`. Neue Spiele stempeln sofort; laufende Spielstände wechseln erst beim nächsten Saisonwechsel (Stempel-Regel).
+- **Wertung unverändert:** nur die Auswahl der KI-Picks ändert sich, nicht Formel oder Fingerabdruck.
