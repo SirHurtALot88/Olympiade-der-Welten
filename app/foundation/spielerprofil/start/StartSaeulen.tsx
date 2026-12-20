@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { stufeFuer, stufe7GrenzenAusFeld } from "@/lib/foundation/stufen-farbe";
@@ -8,7 +10,11 @@ import { achseVonKategorie, type AchseId } from "@/lib/foundation/spielerprofil-
 import { medianWert } from "@/lib/foundation/spielerprofil-start-modell";
 import { Tafel, achseKlasse, zahl } from "../bausteine";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
+import { NetzKoerper, NetzVergleichsWahl, useNetzDaten, type NetzAnsicht } from "./StartNetz";
 import { FeldKaestchen, type StartFelder } from "./start-felder";
+
+/** Gemerkter Wunsch (Balken oder Netz); Standard bleibt BALKEN wie bisher (Chris, 20.12.). */
+const ANSICHT_SCHLUESSEL = "oly-profil-disziplinen-ansicht";
 
 const SAEULE_MAX = 90;
 const REIHENFOLGE: readonly AchseId[] = ["pow", "spe", "men", "soc"];
@@ -33,12 +39,49 @@ export function StartSaeulen({
 }) {
   const nebel = modell.nebel;
   const ligaName = modell.liga?.name ?? "Liga";
+  const [ansicht, setAnsicht] = useState<NetzAnsicht>("balken");
+  const [gegnerId, setGegnerId] = useState<string | null>(null);
+  const [wahlOffen, setWahlOffen] = useState(false);
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(ANSICHT_SCHLUESSEL) === "netz") setAnsicht("netz");
+    } catch {
+      /* ohne Speicher bleibt es bei den Balken */
+    }
+  }, []);
+  const waehleAnsicht = (neu: NetzAnsicht) => {
+    setAnsicht(neu);
+    setWahlOffen(false);
+    try {
+      window.localStorage.setItem(ANSICHT_SCHLUESSEL, neu);
+    } catch {
+      /* egal */
+    }
+  };
+  const netz = useNetzDaten(data, modell, felder, ansicht === "netz", gegnerId);
+  const zeigtNetz = ansicht === "netz" && netz != null;
   return (
     <Tafel
       titel="Disziplinen"
       rechts={
         <>
-          {modell.liga ? (
+          {zeigtNetz ? <NetzVergleichsWahl data={data} modell={modell} gegnerId={gegnerId} setGegnerId={setGegnerId} onOffen={setWahlOffen} /> : null}
+          <span className="sps-schalter" role="group" aria-label="Disziplinen als Balken oder als Netz zeigen" data-testid="spielerprofil-disziplinen-schalter">
+            {(["balken", "netz"] as const).map((art) => (
+              <button
+                key={art}
+                type="button"
+                className={ansicht === art ? "is-an" : undefined}
+                aria-pressed={ansicht === art}
+                aria-label={art === "balken" ? "Disziplinen als Balken zeigen" : "Disziplinen als Netz zeigen"}
+                data-testid={`spielerprofil-disziplinen-${art}`}
+                onClick={() => waehleAnsicht(art)}
+              >
+                {art === "balken" ? "BALKEN" : "NETZ"}
+              </button>
+            ))}
+          </span>
+          {!zeigtNetz && modell.liga ? (
             <span className="sps-mitte" title={`Der Strich in jeder Säule ist die Mitte der ${ligaName} in dieser Disziplin: darüber ist der Spieler besser als die Hälfte der Liga`}>
               <u aria-hidden /> Mitte {ligaName}
             </span>
@@ -47,8 +90,11 @@ export function StartSaeulen({
         </>
       }
       testId="spielerprofil-disziplinen-saeulen"
-      className="sps-disziplinen"
+      className={`sps-disziplinen${zeigtNetz ? " is-netz" : ""}${wahlOffen ? " is-wahl" : ""}`}
     >
+      {zeigtNetz ? (
+        <NetzKoerper daten={netz} data={data} modell={modell} felder={felder} onOpenDisziplin={onOpenDisziplin} />
+      ) : (
       <div className="sps-saeulen">
         {REIHENFOLGE.map((achse) => {
           const gruppe = data.disciplineValues.filter((zeile) => achseVonKategorie(zeile.category) === achse);
@@ -100,6 +146,7 @@ export function StartSaeulen({
           );
         })}
       </div>
+      )}
     </Tafel>
   );
 }
