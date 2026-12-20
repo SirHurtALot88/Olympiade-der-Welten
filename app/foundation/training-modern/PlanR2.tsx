@@ -89,7 +89,9 @@ import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 
+import { ATTRIBUT_KUERZEL } from "@/lib/ui/attribut-kuerzel";
 import "./training-r2.css";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 export type Entwurf = Record<
   string,
@@ -102,20 +104,7 @@ const MODI: Array<{ id: PlayerTrainingMode; name: string }> = [
   { id: "hart", name: "Hart" },
 ];
 const MINUS = "−";
-const KURZ: Record<string, string> = {
-  power: "STR",
-  health: "VIT",
-  determination: "DET",
-  stamina: "STA",
-  speed: "SPD",
-  dexterity: "DEX",
-  awareness: "AWA",
-  intelligence: "INT",
-  will: "WIL",
-  charisma: "CHA",
-  spirit: "SPI",
-  torment: "TOR",
-};
+const KURZ = ATTRIBUT_KUERZEL;
 const MASS_TITEL: Record<HeatmapMass, string> = {
   sp: "Skillpunkte bis Saisonende",
   eignung: "Eignungszuwachs bis Saisonende",
@@ -1084,7 +1073,7 @@ function Vorschau({
             <div className="kl2">
               <KlassenFarbTag className={zeile.klasse} mitAchse={false} /> <i>· {zeile.rasse}</i>
             </div>
-            <div className="tr">{zeile.traits.join(" · ")}</div>
+            <div className="tr">{zeile.traits.map(traitAnzeige).join(" · ")}</div>
           </div>
           <div className="mo">
             <span

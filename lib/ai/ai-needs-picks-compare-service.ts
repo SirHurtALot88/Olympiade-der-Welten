@@ -3960,7 +3960,7 @@ function getStrategyMatchScore(profile: TeamStrategyProfile | null, player: Play
   }
   if (preferredTraitHits > 0) {
     score += preferredTraitHits * 0.35;
-    reasons.push(`positive Traits ${preferredTraitHits}`);
+    reasons.push(`positive Wesenszüge ${preferredTraitHits}`);
   }
   if (avoidedClassMatch) {
     score -= 1.2;
@@ -3984,7 +3984,7 @@ function getStrategyMatchScore(profile: TeamStrategyProfile | null, player: Play
   }
   if (avoidedTraitHits > 0) {
     score -= avoidedTraitHits * 0.35;
-    reasons.push(`kritische Traits ${avoidedTraitHits}`);
+    reasons.push(`kritische Wesenszüge ${avoidedTraitHits}`);
   }
   if (hardNoGoHits > 0) {
     score -= hardNoGoHits * 1.8;

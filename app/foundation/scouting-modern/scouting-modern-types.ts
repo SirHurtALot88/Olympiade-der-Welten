@@ -107,6 +107,8 @@ export type ScoutingHubV2ClientProps = {
   onReorderQueue?: (playerId: string, targetIndex: number) => void;
   onRemoveFromQueue?: (playerId: string) => void;
   report?: ScoutingReportData | null;
+  /** Sieben-Stufen-Grenzen je Spalte (pow bis soc, `d:<disziplin>`) aus den Kadern der eigenen Liga: `lib/scouting/scout-stufen-grenzen.ts`. */
+  stufenGrenzen?: Readonly<Record<string, readonly number[]>>;
   selectedReportPlayerId?: string | null;
   onSelectReportPlayer?: (playerId: string) => void;
 };

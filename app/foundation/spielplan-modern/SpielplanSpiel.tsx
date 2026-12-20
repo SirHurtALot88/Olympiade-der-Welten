@@ -17,6 +17,7 @@ import { getTeamRelationship } from "@/lib/rivalries/team-rivalries";
 import { istGrosseDisziplin } from "@/lib/resolve/drei-punkte";
 
 import { deZahl, DiszIcon, grosseDisziplinHinweis, ModusMarke, Wappen, type SpKontext } from "./spielplan-teile";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 /* ---------------------------------------------------------------------------------------------- Bausteine */
 
@@ -76,7 +77,7 @@ function DiszKarte({ ctx, tag, slot, heim, gast, ergebnis }: { ctx: SpKontext; t
   const sg = topSpieler(modell, gast.teamId, slot.disziplinId, tag.nr, tag.gewertet, n);
   const teile = (slot.formatMarke ?? slot.name).split(" · ");
   const mut = slot.mutatoren.filter(Boolean);
-  const mutTipp = mut.length ? `Mutatoren des Spieltags: ${mut.join(" und ")}${slot.mutatorTreffer[0] != null ? ` · Treffer: ${slot.mutatorTreffer[0]} und ${slot.mutatorTreffer[1]}` : ""}` : null;
+  const mutTipp = mut.length ? `Mutatoren des Spieltags: ${mut.map(traitAnzeige).join(" und ")}${slot.mutatorTreffer[0] != null ? ` · Treffer: ${slot.mutatorTreffer[0]} und ${slot.mutatorTreffer[1]}` : ""}` : null;
   const blickHeim = ctx.blickId === heim.teamId;
 
   let zl: string;

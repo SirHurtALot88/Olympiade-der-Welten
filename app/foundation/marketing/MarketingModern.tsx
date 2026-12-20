@@ -30,6 +30,7 @@ import "@/app/foundation/finances/finanzen-modern.css";
 import "./marketing-modern.css";
 import { KlasseIkon } from "@/app/foundation/ClassIcon";
 import { RasseIkon } from "@/app/foundation/RaceIcon";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 export type MarketingKontextReiter = "fan" | "spieler" | "verlauf";
 export type MarketingAnsicht = "kader" | "gesicht";
@@ -293,7 +294,7 @@ function Liste({ titel, daten, art }: { titel: string; daten: { rassen: string[]
       <h4>{titel}</h4>
       {zeile("Rassen", daten.rassen, (m) => <RasseIkon race={m} size="1.2em" />)}
       {zeile("Klassen", daten.klassen, (m) => <KlasseIkon klasse={m} size="1.2em" />)}
-      {zeile("Traits", daten.traits)}
+      {zeile("Wesenszüge", daten.traits.map(traitAnzeige))}
     </div>
   );
 }
@@ -350,12 +351,12 @@ function KontextSpieler({ z, u }: { z: MarketingKaderZeile | null; u: ReturnType
       <div className="mk-kopf">
         <span className="gk"><KlassenFarbTag className={z.className} mitAchse={false} /> · {z.race}</span>
         <h3>{z.name}</h3>
-        <p className="mk-traits">{z.traits.length ? z.traits.map((t) => <Marke key={t} text={t} />) : <Marke text="KEINE TRAITS" art="leer" />}</p>
+        <p className="mk-traits">{z.traits.length ? z.traits.map((t) => <Marke key={t} text={traitAnzeige(t)} />) : <Marke text="KEINE WESENSZÜGE" art="leer" />}</p>
       </div>
       <div className="mk-frage">
         <h4>1 · Warum fällt {pronomen(z).er} auf?</h4>
         <div className="mk-zl"><span>Leistung (Perzentil × 0,30)</span><b className="bc-t">{Math.round(e.leistung)}</b></div>
-        <div className="mk-zl"><span>Ausstrahlung aus den Traits (10 + 1,2 × {vz(e.traitSumme)})</span><b className="bc-t">{Math.round(e.ausstrahlung)}</b></div>
+        <div className="mk-zl"><span>Ausstrahlung aus den Wesenszügen (10 + 1,2 × {vz(e.traitSumme)})</span><b className="bc-t">{Math.round(e.ausstrahlung)}</b></div>
         <div className="mk-zl"><span>Typ (Klasse und Rasse)</span><b className="bc-t">{Math.round(e.typ)}</b></div>
         <div className="mk-zl"><span>Schub durch Aktionen</span><b className="bc-t">{Math.round(e.schub)}</b></div>
         <div className="mk-zl is-su"><span>Reichweite</span><b className="bc-t">{Math.round(e.reichweite)}</b></div>

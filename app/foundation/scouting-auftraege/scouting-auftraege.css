@@ -31,7 +31,7 @@
 .sau-fort b { color: var(--bc-tinte); font-weight: 600; }
 .sau-fort b.plus { color: var(--bc-gut); }
 .sau-bn { display: block; height: 0.42em; background: rgba(255, 255, 255, 0.09); transform: skewX(-14deg); grid-column: 1 / 3; }
-.sau-bn i { display: block; height: 100%; background: var(--bc-gold); }
+.sau-bn i { display: block; height: 100%; background: var(--bc-leise); }
 .sau-akt { display: flex; gap: 0.9em; font-size: 0.84em; font-weight: 600; color: var(--bc-leise); border-top: 1px solid var(--bc-linie); padding-top: 0.45em; align-items: center; }
 .sau-akt button { color: var(--bc-gold); }
 .sau-akt button:hover:not(:disabled) { text-decoration: underline; }
@@ -64,12 +64,12 @@
 .sau-wis { display: flex; flex-direction: column; gap: 0.22em; align-items: stretch; }
 .sau-wis small { font-size: 0.8em; color: var(--bc-leise); text-align: right; }
 .sau-wis .sau-bn { grid-column: auto; }
-.sau-wis .sau-bn i { background: var(--bc-gast); }
+.sau-wis .sau-bn i { background: var(--bc-leise); }
 .sau-ziele { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.2em 0.5em; }
 .sau-wert em { font-style: normal; color: var(--bc-leise); font-size: 0.8em; font-weight: 500; }
 .sau-wert.be b { display: inline-block; padding: 0.02em 0.4em; border-radius: 0.25em; border: 1px dashed var(--bc-linie-2); color: var(--bc-creme); font-weight: 600; }
 .sau-wert.ex b { color: #fff; }
-.sau-note { color: var(--bc-gold); }
+.sau-note { color: var(--bc-creme); }
 .sau-st { color: var(--bc-gold); }
 .sau-gruppe { display: flex; align-items: center; gap: 0.6em; font-size: 0.74em; letter-spacing: 0.13em; text-transform: uppercase; color: var(--bc-leise); font-weight: 700; margin: 0.8em 0 0.2em; flex: none; }
 .sau-gruppe::after { content: ""; flex: 1; height: 1px; background: var(--bc-linie); }
@@ -138,7 +138,7 @@
 .sau-pot.talent { color: var(--bc-gut); }
 .sau-potbox { display: grid; gap: 0.3em; }
 .sau-potbahn { position: relative; display: block; height: 0.8em; border-radius: 0.4em; background: var(--bc-flaeche-3); overflow: hidden; }
-.sau-potbahn i { position: absolute; top: 0; bottom: 0; border-radius: 0.4em; background: linear-gradient(90deg, rgba(240, 195, 90, 0.55), rgba(240, 195, 90, 0.9)); }
+.sau-potbahn i { position: absolute; top: 0; bottom: 0; border-radius: 0.4em; background: linear-gradient(90deg, rgba(238, 242, 248, 0.3), rgba(238, 242, 248, 0.6)); }
 .sau-potbahn u { position: absolute; top: -0.1em; bottom: -0.1em; width: 0.18em; background: #fff; text-decoration: none; transform: translateX(-50%); }
 .sau-schnell { display: flex; flex-direction: column; gap: 0.3em; padding: 0.55em 0.7em; border: 1px solid var(--bc-linie); border-radius: 0.45em; flex: none; }
 .sau-schnell > b { color: var(--bc-creme); font-size: 1.05em; }
@@ -146,9 +146,8 @@
 .sau-schnell .sau-w { flex: 1 1 0; justify-content: center; }
 .sau-schnell .sau-w:disabled { opacity: 0.45; cursor: default; }
 
-/* Achsen-Kästchen im App-Farbschema (Stufenfarbe wie im Transfermarkt: .sf-blau bis .sf-rot, Rahmen über .sf-kante) */
+/* Achsen-Kästchen: WertKaestchen (Farbkonzept, sieben Stufen, Skala Liga) */
 .sau-ak { display: flex; justify-content: center; }
-.sau-kasten { display: inline-block; min-width: 2.1em; padding: 0.12em 0.2em; text-align: center; border: 1px solid var(--bc-linie-2); border-radius: 0.3em; background: rgba(255, 255, 255, 0.04); font-weight: 700; }
 .sau-heute { color: #fff; }
 
 /* Kaderwirkung (18.12.): die Kopfzeile „Wirkung auf deinen Kader“ kommt aus der gemeinsamen Komponente des Transfermarkts (dort unter .tmk gestaltet) */
@@ -172,10 +171,8 @@
 .sau-kw-z em { font-style: normal; color: var(--bc-stumm); }
 .sau-kw-z.hebt b { color: #fff; }
 /* Achsen als Bereich */
-.sau-kasten.be { font-size: 0.9em; letter-spacing: -0.01em; }
 .sau-bandbreit { position: absolute; top: 0; bottom: 0; background: rgba(255, 255, 255, 0.34); border-radius: 0.2em; }
-.sau-ab-wert { padding: 0.05em 0.25em; border-radius: 0.25em; }
 .sau .spn { grid-template-columns: 2.6em minmax(0, 1fr) 3.9em; }
-.sau .spn b.sau-ab-wert { white-space: nowrap; font-size: 1.02em; }
+.sau .spn .wk { justify-self: end; white-space: nowrap; }
 .sau-kw-kopf, .sau-kw-z { grid-template-columns: minmax(0, 1fr) 3.4em 5.6em; }
 .sau-kw-kopf span { white-space: nowrap; }

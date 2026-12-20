@@ -76,6 +76,7 @@ import type {
 import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
 import type { SaveSummary } from "@/lib/persistence/types";
 import { formatGermanSaveTimestamp } from "@/lib/utils/format-datetime";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 export interface FoundationCockpitPanelProps {
   activeSaveId: string;
@@ -2078,8 +2079,8 @@ function FoundationCockpitPanelComponent(props: FoundationCockpitPanelProps) {
                               <td>{entry.teamName}</td>
                               <td>{formatLocalePoints(entry.baseScore, 0)}</td>
                               <td>{entry.formCardStatus === "ready" ? formatLocalePoints(entry.formCardModifier, 1) : "missing_source"}</td>
-                              <td>{entry.mutator1Label ? `${entry.mutator1Label} · ${formatLocalePoints(entry.mutator1Modifier, 1)}` : "—"}</td>
-                              <td>{entry.mutator2Label ? `${entry.mutator2Label} · ${formatLocalePoints(entry.mutator2Modifier, 1)}` : "—"}</td>
+                              <td>{entry.mutator1Label ? `${traitAnzeige(entry.mutator1Label)} · ${formatLocalePoints(entry.mutator1Modifier, 1)}` : "—"}</td>
+                              <td>{entry.mutator2Label ? `${traitAnzeige(entry.mutator2Label)} · ${formatLocalePoints(entry.mutator2Modifier, 1)}` : "—"}</td>
                               <td>{entry.captainStatus === "mapped" ? formatLocalePoints(entry.captainModifier, 1) : "missing_source"}</td>
                               <td>{entry.fatigueStatus === "mapped" ? formatLocalePoints(entry.fatigueModifier, 1) : "missing_source"}</td>
                               <td>{formatLocalePoints(entry.score, 0)}</td>
@@ -2119,8 +2120,8 @@ function FoundationCockpitPanelComponent(props: FoundationCockpitPanelProps) {
                               <td>{entry.teamName}</td>
                               <td>{formatLocalePoints(entry.baseScore, 0)}</td>
                               <td>{entry.formCardStatus === "ready" ? formatLocalePoints(entry.formCardModifier, 1) : "missing_source"}</td>
-                              <td>{entry.mutator1Label ? `${entry.mutator1Label} · ${formatLocalePoints(entry.mutator1Modifier, 1)}` : "—"}</td>
-                              <td>{entry.mutator2Label ? `${entry.mutator2Label} · ${formatLocalePoints(entry.mutator2Modifier, 1)}` : "—"}</td>
+                              <td>{entry.mutator1Label ? `${traitAnzeige(entry.mutator1Label)} · ${formatLocalePoints(entry.mutator1Modifier, 1)}` : "—"}</td>
+                              <td>{entry.mutator2Label ? `${traitAnzeige(entry.mutator2Label)} · ${formatLocalePoints(entry.mutator2Modifier, 1)}` : "—"}</td>
                               <td>{entry.captainStatus === "mapped" ? formatLocalePoints(entry.captainModifier, 1) : "missing_source"}</td>
                               <td>{entry.fatigueStatus === "mapped" ? formatLocalePoints(entry.fatigueModifier, 1) : "missing_source"}</td>
                               <td>{formatLocalePoints(entry.score, 0)}</td>
@@ -2157,7 +2158,7 @@ function FoundationCockpitPanelComponent(props: FoundationCockpitPanelProps) {
                               <td>{formatLocalePoints(entry.finalPlayerScore, 1)}</td>
                               <td>{entry.pointsAwarded != null ? formatLocalePoints(entry.pointsAwarded, 1) : "—"}</td>
                               <td>{entry.mutatorPpsBonus != null && entry.mutatorPpsBonus > 0 ? formatLocalePoints(entry.mutatorPpsBonus, 1) : "—"}</td>
-                              <td>{entry.mutatorSelectedTraitLabels?.length ? entry.mutatorSelectedTraitLabels.join(" + ") : "—"}</td>
+                              <td>{entry.mutatorSelectedTraitLabels?.length ? entry.mutatorSelectedTraitLabels.map(traitAnzeige).join(" + ") : "—"}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -2188,7 +2189,7 @@ function FoundationCockpitPanelComponent(props: FoundationCockpitPanelProps) {
                               <td>{formatLocalePoints(entry.finalPlayerScore, 1)}</td>
                               <td>{entry.pointsAwarded != null ? formatLocalePoints(entry.pointsAwarded, 1) : "—"}</td>
                               <td>{entry.mutatorPpsBonus != null && entry.mutatorPpsBonus > 0 ? formatLocalePoints(entry.mutatorPpsBonus, 1) : "—"}</td>
-                              <td>{entry.mutatorSelectedTraitLabels?.length ? entry.mutatorSelectedTraitLabels.join(" + ") : "—"}</td>
+                              <td>{entry.mutatorSelectedTraitLabels?.length ? entry.mutatorSelectedTraitLabels.map(traitAnzeige).join(" + ") : "—"}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -2216,7 +2217,7 @@ function FoundationCockpitPanelComponent(props: FoundationCockpitPanelProps) {
                               <td>{entry.playerName}</td>
                               <td>{entry.teamName}</td>
                               <td>{entry.mutatorPpsBonus != null ? formatLocalePoints(entry.mutatorPpsBonus, 1) : "—"}</td>
-                              <td>{entry.mutatorSelectedTraitLabels?.length ? entry.mutatorSelectedTraitLabels.join(" + ") : "—"}</td>
+                              <td>{entry.mutatorSelectedTraitLabels?.length ? entry.mutatorSelectedTraitLabels.map(traitAnzeige).join(" + ") : "—"}</td>
                               <td>{entry.pointsAwarded != null ? formatLocalePoints(entry.pointsAwarded, 1) : "—"}</td>
                             </tr>
                           ))}

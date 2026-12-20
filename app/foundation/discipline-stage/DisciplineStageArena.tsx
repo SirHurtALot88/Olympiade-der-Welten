@@ -148,6 +148,7 @@ import { isMutatorAlsFormAktiv, MUTATOR_FORM_JE_TREFFER } from "@/lib/battle/bat
 import { prefetchDisciplineStageMedia } from "@/lib/foundation/foundation-panel-prefetch";
 import { loescheArenaTakt, setArenaTakt } from "@/lib/foundation/arena-takt-store";
 import type { ArenaReplayAntwort, ArenaReplayZustand } from "@/lib/foundation/battle-arena/arena-replay-umschlag";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 // Disziplinen mit fertigem nativem Renderer (löst schrittweise das iframe ab).
 // Nativer Renderer je Disziplin. Engine, FX, Sounds, Ticker, Podest, Detail-
@@ -3539,7 +3540,7 @@ export default function DisciplineStageArena({
                     border: "1px solid color-mix(in srgb, var(--nl-accent) 45%, var(--nl-line))",
                   }}
                 >
-                  {m}
+                  {traitAnzeige(m)}
                 </span>
               ))}
             </div>
@@ -3939,13 +3940,13 @@ export default function DisciplineStageArena({
         ) : null}
         {mode === "random" && mutatorTraits.length > 0 ? (
           <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, flexWrap: "wrap" }}>
-            <span style={{ opacity: 0.65, fontWeight: 700 }}>Mutator-Traits (+{MUTATOR_TRAIT_BONUS}):</span>
+            <span style={{ opacity: 0.65, fontWeight: 700 }}>Mutator-Wesenszüge (+{MUTATOR_TRAIT_BONUS}):</span>
             {mutatorTraits.map((trait) => {
               const tone = POSITIVE_TRAIT_SET.has(trait.toLowerCase()) ? "var(--nl-good)" : "var(--nl-risk)";
               return (
                 <span
                   key={trait}
-                  title={`+${MUTATOR_TRAIT_BONUS} Score je Spieler mit diesem Trait`}
+                  title={`+${MUTATOR_TRAIT_BONUS} Score je Spieler mit diesem Wesenszug`}
                   style={{
                     padding: "3px 9px",
                     borderRadius: 99,
@@ -3956,7 +3957,7 @@ export default function DisciplineStageArena({
                     border: `1px solid ${tone}`,
                   }}
                 >
-                  {trait}
+                  {traitAnzeige(trait)}
                 </span>
               );
             })}

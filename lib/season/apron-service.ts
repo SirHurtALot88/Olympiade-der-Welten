@@ -81,6 +81,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { teamHasFormCardPool } from "@/lib/foundation/form-card-flow";
 import { SPONSOR_V3_REFERENCE_SALARY_PER_TEAM } from "@/lib/sponsor/sponsor-v3-offer-service";
 import { getTeamNegotiatedSalaryTotal } from "@/lib/sponsor/sponsor-team-salary-display";
+import { entwicklungsGehaltFuerApron } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { SPONSOR_WERTUNGSTOPF, sponsorWertungsGewichte } from "@/lib/sponsor/sponsor-liga-leiter";
 import {
   SEASON_ECONOMY_FACTOR_WINDOW_SIZE,
@@ -426,7 +427,10 @@ export function resolveApronTeamScope(gameState: GameState, teamId: string): rea
  * duckten sich darueber vollstaendig unter die erste Linie weg. Herleitung und Zahlen im Dateikopf.
  */
 export function getTeamApronSalaryBase(gameState: GameState, teamId: string): number {
-  return getTeamNegotiatedSalaryTotal(gameState, teamId);
+  // ENTWICKLUNGSPLAETZE (20.12.): das Gehalt der Entwicklungsspieler (Plaetze ueber dem normalen Maximum, nur junge) zaehlt nicht in die Apron-Summe,
+  // sonst bestraft die Abgabe das Entwickeln. 0 ohne Regel. Fuers Vorstandsbudget und alle anderen Summen zaehlt es voll.
+  const ohneEntwicklung = entwicklungsGehaltFuerApron(gameState, teamId);
+  return ohneEntwicklung > 0 ? Math.round((getTeamNegotiatedSalaryTotal(gameState, teamId) - ohneEntwicklung) * 10) / 10 : getTeamNegotiatedSalaryTotal(gameState, teamId);
 }
 
 /**

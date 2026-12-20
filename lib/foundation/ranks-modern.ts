@@ -55,7 +55,10 @@ export type RanksTeam = {
   teamId: string;
   name: string;
   kuerzel: string;
+  /** Wappen in mittlerer Groesse (Kopf, Profil). */
   logoSrc: string | null;
+  /** Kleines Wappen fuer die Tabellenzellen (64 px, wenige KB). */
+  logoThumb: string | null;
   initials: string;
   /** 1 oder 2, `null` ohne Liga-Split. */
   liga: 1 | 2 | null;
@@ -208,12 +211,14 @@ export function baueRanksModell(input: {
       for (const achse of RANKS_ACHSEN) punkte[achse] = null;
       for (const d of disziplinen) punkte[d.id] = null;
     }
-    const logo = getTeamLogoModel(team);
+    const logo = getTeamLogoModel(team, { variant: "preview" });
+    const logoThumb = getTeamLogoModel(team, { variant: "thumb" }).src;
     return {
       teamId: team.teamId,
       name: team.name,
       kuerzel: team.shortCode,
       logoSrc: logo.src,
+      logoThumb,
       initials: logo.initials,
       liga: ligaNr(gameState, team.teamId),
       mensch: Boolean(team.humanControlled),
