@@ -127,6 +127,7 @@ import { handgeldRegelFuer } from "@/lib/resolve/handgeld-regel";
 import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
 import { auslandsAngeboteFuer } from "@/lib/resolve/auslands-angebote";
 import { schattenHandschriftFuer } from "@/lib/resolve/schatten-handschrift";
+import { vorstandFensterTopfFuer } from "@/lib/resolve/vorstand-fenster-topf";
 import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
 import { spielervermittlerFuer } from "@/lib/resolve/spielervermittler";
 import { abloeseModellFuer } from "@/lib/resolve/abloese-modell";
@@ -279,6 +280,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("schattenWelt", "schattenWelt", schattenWeltFuer(gs, md)),
     z("auslandsAngebote", "auslandsAngebote", auslandsAngeboteFuer(gs, md)),
     z("schattenHandschrift", "schattenHandschrift", schattenHandschriftFuer(gs, md)),
+    z("vorstandFensterTopf", "vorstandFensterTopf", vorstandFensterTopfFuer(gs, md)),
     z("aufstiegPlayoff", "aufstiegPlayoff", aufstiegPlayoffFuer(gs, md)),
     z("spielervermittler", "spielervermittler", spielervermittlerFuer(gs, md)),
     z("abloeseModell", "abloeseModell", abloeseModellFuer(gs, md)),
