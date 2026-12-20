@@ -5034,6 +5034,8 @@ export type SeasonState = {
   zeitfahrenEtappenLaenge?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ALTER_REGEL (19.12., lib/resolve/alter-regel.ts, Konzept alter/konzept.md): Wechselliste der laufenden Saison. */
   alterRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** STÄRKE-ANKER (20.12., lib/resolve/staerke-anker.ts): einmal gemessener Maßstab der Anzeige „Stärke“ (Mitte aller Spieler = 60, Bester = 100). Nur Anzeige. */
+  staerkeAnker?: { gemessenIn: string | null; median: number; best: number; anzahl: number } | null;
   /** AUSLANDSANGEBOTE an unsere Teams (T5 bis T7, 19.12., lib/schatten/auslands-angebote.ts); nur mit Stempel `auslandsAngebote` „neu“. */
   auslandsAngebotListe?: import("@/lib/schatten/schatten-typen").AuslandsAngebotRecord[];
   /** AUSLANDS_ANGEBOTE (19.12., lib/resolve/auslands-angebote.ts): Wechselliste der laufenden Saison. */
