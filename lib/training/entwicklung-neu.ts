@@ -14,7 +14,7 @@
  * `setzeEntwicklungsParameterFuerMessung` (`scripts/miss-entwicklung.ts`); die Umgebung wird im Spiel nie gelesen.
  */
 
-import { entwicklungKorridorNeu4Fuer, entwicklungMinusBremseNeu5Fuer, entwicklungTempoNeu3Fuer, entwicklungVerteilungFuer, type EntwicklungsRegelQuelle } from "@/lib/resolve/entwicklung-regel";
+import { entwicklungAlterNeu6Fuer, entwicklungKorridorNeu4Fuer, entwicklungMinusBremseNeu5Fuer, entwicklungTempoNeu3Fuer, entwicklungVerteilungFuer, type EntwicklungsRegelQuelle } from "@/lib/resolve/entwicklung-regel";
 
 export type EntwicklungsParameter = {
   /** Gewichte Training / Leistung (Chris, 22.11.: 60 / 40) und fuer Spieler mit dem Merkmal Diligent (75 / 25). */
@@ -187,11 +187,18 @@ export const ENTWICKLUNGS_PARAMETER_NEU5: EntwicklungsParameter = {
   saisonMinusExponent: 2,
 };
 
+/**
+ * Stempel "neu6" (Vorgabe seit 20.12.): dieselben Parameter wie "neu5". Alter, Entfaltung, Altersabbau und der Saison-Deckel nach Alter stecken in
+ * `lib/training/entwicklung-alter.ts`, nicht hier (je Spieler statt je Liga).
+ */
+export const ENTWICKLUNGS_PARAMETER_NEU6: EntwicklungsParameter = { ...ENTWICKLUNGS_PARAMETER_NEU5 };
+
 let parameterCache: EntwicklungsParameter | null = null;
 let parameterNeu2Cache: EntwicklungsParameter | null = null;
 let parameterNeu3Cache: EntwicklungsParameter | null = null;
 let parameterNeu4Cache: EntwicklungsParameter | null = null;
 let parameterNeu5Cache: EntwicklungsParameter | null = null;
+let parameterNeu6Cache: EntwicklungsParameter | null = null;
 let messUeberschreibung: Partial<EntwicklungsParameter> = {};
 
 /**
@@ -205,6 +212,7 @@ export function setzeEntwicklungsParameterFuerMessung(ueberschreibung: Partial<E
   parameterNeu3Cache = null;
   parameterNeu4Cache = null;
   parameterNeu5Cache = null;
+  parameterNeu6Cache = null;
 }
 
 export function entwicklungsParameter(): EntwicklungsParameter {
@@ -216,6 +224,10 @@ export function entwicklungsParameter(): EntwicklungsParameter {
 /** Die Parameter der Saison: Stempel "neu2" (Verteilung, 23.11.) rechnet mit `ENTWICKLUNGS_PARAMETER_NEU2`, "neu" mit dem Stand vom 22.11. */
 export function entwicklungsParameterFuer(gameState: EntwicklungsRegelQuelle): EntwicklungsParameter {
   if (!entwicklungVerteilungFuer(gameState)) return entwicklungsParameter();
+  if (entwicklungAlterNeu6Fuer(gameState)) {
+    if (!parameterNeu6Cache) parameterNeu6Cache = { ...ENTWICKLUNGS_PARAMETER_NEU6, ...messUeberschreibung };
+    return parameterNeu6Cache;
+  }
   if (entwicklungMinusBremseNeu5Fuer(gameState)) {
     if (!parameterNeu5Cache) parameterNeu5Cache = { ...ENTWICKLUNGS_PARAMETER_NEU5, ...messUeberschreibung };
     return parameterNeu5Cache;

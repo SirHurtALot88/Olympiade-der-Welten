@@ -142,6 +142,7 @@ describe("Basketball-Regel 'rang': Anker, Hash, Motor", () => {
     const wurf = readFileSync("arena-engine/34-01-feldspiel-live-ballaktion-wurf.js", "utf8");
     expect(wurf).toMatch(/\(fsT-\(BB_ANGESPIELT\.get\(m\)\|\|0\)\)>=bbRang\.bodenNach\?zusatz:0/);
     const schritt = readFileSync("arena-engine/34-03-feldspiel-live-bewegung-schritt.js", "utf8");
-    expect(schritt).toMatch(/losGewicht\(k\.ZWEITCHANCE,bbRang\?bbRang\.rebKappa:undefined\)/);
+    // REBOUND KRAFT (19.12.): das Gewicht liest `bbRebWert(k)`, ohne Regel exakt `k.ZWEITCHANCE`.
+    expect(schritt).toMatch(/losGewicht\(bbRebWert\(k\),bbRang\?bbRang\.rebKappa:undefined\)/);
   });
 });
