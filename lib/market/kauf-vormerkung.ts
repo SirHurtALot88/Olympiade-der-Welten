@@ -12,6 +12,7 @@
  * der Haelfte in dieser Saison kein Kauffenster mehr.
  */
 import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
+import { merkeGescheitert, pruefeEinigung } from "@/lib/contracts/selbstangebot-spielstand";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
 import { istMittelFensterOffen, mittelSpieltagNummer, transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
 import { istWechselFensterOffen, wechselFensterLiegtVoraus } from "@/lib/market/transfer-wechsel-fenster";
@@ -179,6 +180,8 @@ export function fuehreKaufVormerkungenAus(input: { saveId: string; persistence: 
   const ergebnisse: KaufVormerkungAusfuehrung[] = [];
   /** Wer in diesem Durchgang welchen Spieler bekommen hat (mit Gebot): erklaert den Verlierern, warum sie leer ausgehen. */
   const genommen = new Map<string, number>();
+  /** Spieler, bei denen in diesem Durchgang eine Einigung gescheitert ist (kommt ins Buch der Vertragslosen). */
+  const gescheiterteEinigungen = new Set<string>();
   for (const vormerkung of offene) {
     const aktuell = input.persistence.getSaveById(input.saveId);
     if (!aktuell) break;
@@ -192,6 +195,14 @@ export function fuehreKaufVormerkungenAus(input: { saveId: string; persistence: 
       const grund =
         siegerGebot == null ? "spieler_nicht_mehr_frei" : siegerGebot > (vormerkung.reserviert ?? 0) + 1e-9 ? "ueberboten" : "anderes_team_zuerst";
       ergebnisse.push({ teamId: vormerkung.teamId, playerId: vormerkung.playerId, ergebnis: "entfallen", grund });
+      continue;
+    }
+    // EINIGUNG (Stempel `vertragsloseAngebot`, Chris 20.12.): das Hoechstgebot bekommt den Spieler nicht automatisch. Scheitert die Einigung, ist der Naechste dran
+    // (der Spieler bleibt frei, die Schleife geht mit der naechsten Vormerkung weiter). Ohne aktive Regel gelingt sie immer.
+    const einigung = pruefeEinigung(aktuell.gameState, vormerkung.teamId, vormerkung.playerId);
+    if (!einigung.gelingt) {
+      gescheiterteEinigungen.add(vormerkung.playerId);
+      ergebnisse.push({ teamId: vormerkung.teamId, playerId: vormerkung.playerId, ergebnis: "entfallen", grund: "einigung_gescheitert" });
       continue;
     }
     try {
@@ -247,12 +258,13 @@ export function fuehreKaufVormerkungenAus(input: { saveId: string; persistence: 
         createdAt: new Date().toISOString(),
       };
     });
+  const mitBuch = merkeGescheitert(nachher.gameState, [...gescheiterteEinigungen]);
   input.persistence.saveSingleplayerState(input.saveId, {
-    ...nachher.gameState,
-    logs: [...nachher.gameState.logs, ...zeilen],
+    ...mitBuch,
+    logs: [...mitBuch.logs, ...zeilen],
     seasonState: {
-      ...nachher.gameState.seasonState,
-      kaufVormerkungen: (nachher.gameState.seasonState.kaufVormerkungen ?? []).filter(
+      ...mitBuch.seasonState,
+      kaufVormerkungen: (mitBuch.seasonState.kaufVormerkungen ?? []).filter(
         (v) => !bearbeitet.has(`${v.teamId}:${v.playerId}`),
       ),
     },

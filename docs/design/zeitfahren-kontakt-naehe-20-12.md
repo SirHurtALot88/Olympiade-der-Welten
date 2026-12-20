@@ -53,7 +53,7 @@ Etwa **die Hälfte** der Kontakte entfällt (Frostpass flach, Saaten 7, 11, 23: 
 - Bergig: die zwei Befunde oben, beide an der Grenze (1 Punkt bzw. 4 Grad). Nicht in der CI-Liste, damit der Wächter nicht wegen Randwerten wackelt; ein eigener Fix wäre der gezeichnete Abstand unter der Pulk-Entzerrung (Kontakt-Paare ausnehmen) und die Blickrichtung aus dem tatsächlichen Schritt (Zustand je Läufer).
 - Höllenschlund Saat 41: ein Anschieben mit beiden nur in 83 % der Bilder im Bild.
 - Das Abnahme-Skript meldet weiter „Motor-Seite = Spur: NEIN“ (Live-Takt gegen feste 1/60 s, bekannt aus PR #2243); die Kontakte der Motor-Seite haben im Bericht alle Rechnungsabstand unter 2 m.
-- Etappe 2 und 3 der Rundfahrt sind seit der PM-Sichtung vom 20.12. ebenfalls als Spur im CI-Wächter (siehe unten). Der **Blick im Zeitfahren der Rundfahrt (Etappe 2)** hat eigene, ältere Befunde (Figuren zeigen „oben“, laufen aber nach rechts), auch ohne Stempel (alte Regel: 18, neue: 19); sie gehören nicht zu dieser Regel und stehen nicht in der CI-Liste.
+- Etappe 2 und 3 der Rundfahrt sind seit der PM-Sichtung vom 20.12. ebenfalls als Spur im CI-Wächter (siehe unten). Der Blick im Zeitfahren der Rundfahrt (Etappe 2) ist seit der zweiten Runde behoben (siehe „Zweite Runde“ unten).
 
 ## Nachbesserung nach PM-Sichtung (20.12., Punkt 1: Nähe im Bild)
 
@@ -66,3 +66,12 @@ Die Sichtung der Ereignisbilder (Frostpass flach, Saat 11) fiel durch: im Bild s
 5. Im Skript werden Namen jetzt mit der Streckenposition des Ereignisses auf Läufer abgebildet (Etappe 2 und 3 haben andere Teilnehmer als der Prüfkader, Namen können doppelt vorkommen).
 
 **Server-Standard in compose: „neu“** (PM-Sichtung v2 am 20.12. freigegeben); Rückweg `OLY_ZEITFAHREN_KONTAKT_NAEHE=alt`.
+
+## Zweite Runde (20.12.): Blick im Zeitfahren der Rundfahrt, Kontakt-Kamera wirklich nah
+
+Reine Anzeige, kein Stempel, Fingerabdruck der Wertung gleich Soll.
+
+1. **Blick in Etappe 2 (Zeitfahren der Rundfahrt).** Ursache: Die Läufer stehen dort seitlich versetzt zur Mittellinie (`dd` bis 6 Einheiten). In der Haarnadel fährt der Fuß eine ganz andere Bahn als die Mittellinie, die Figur schaute aber nach der Mittellinie („oben“), lief jedoch nach rechts (bis 98° daneben, Wächter 4 bis 5 Befunde je Saat). Die Blickrichtung aus der **tatsächlichen Bewegung** (WeakMap `zfBlickBew`, 61-09 `zfIsoBlick`) galt nur im Massenstart; sie gilt jetzt auch in jeder Rundfahrt-Etappe (`zfRfGridAn()||zfRfAn()`). Etappe 2, Frostpass flach, Saaten 7/11/23: Blick 4/5/5 Befunde → 0. `frostpass-flach-etappe2` prüft in der CI jetzt **Nähe und Blick**.
+2. **Kontakt-Kamera („TACKLE · nah“ war eine Totale).** Ursache: Beim Regie-Halt sprang die Bildmitte hart auf den Kontakt, der **Maßstab aber glitt** in etwa 0,3 s zur Stufe (`k.T += (Tz-k.T)*dt*3`). Das erste Bild nach dem Ereignis (und das Bild, das die Abnahme aufnimmt) stand noch im vorherigen Maßstab (Figur 76 px statt 131 px). Jetzt springt der Maßstab beim Schnitt mit (nur Rundfahrt, `zfRfGridAn()||zfAbsListe`). `zfKontaktMass(halt)` begrenzt ihn so, dass Akteur und Ziel höchstens 55 % der kurzen Bildkante füllen und ein zweiter Kontakt bis 4 m um den Halt im Bild bleibt (Höhe durch 10; bei 1080 px kein Deckel, im Messausschnitt der Spur 470 px etwa 47). Rausschub und Abprall: Stufe `kontakt` (Figur 131 px bei 1080), Anschieben und Hilfe: `nah` (102 px). Abnahme-Bericht nennt je Bild jetzt Stufe und Figurenhöhe in px.
+3. **Frostpass bergig** (Rest aus der ersten Runde, nur gemessen, nicht geändert): Saaten 3/8/13/17/41 Etappe 1: Nähe 1/0/0/0/0, Blick 0 (der eine Blick-Befund von vorher ist mit Punkt 1 verschwunden), Kamera 1 in Saat 13 (Anschieben, Ziel nur in 67 % der Bilder im Bild), Weg 0. Weiter nicht in der CI-Liste.
+4. **Bekannter Rest, Etappe 2 (Zeitfahren), Kamera:** Saat 23 Anschieben (83 %). In Saat 11 stand früher ein zweiter Kontakt (`raus`) während des Halts auf einem Treibsand-Sturz außerhalb des Bildes; mit dem engeren Deckel ist sie grün. Die Kamera dieser Etappe ist nicht in der CI-Liste.
