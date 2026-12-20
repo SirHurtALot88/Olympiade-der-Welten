@@ -329,18 +329,12 @@ function LaufendeKredite({
       <Kennzahlen k={k} />
       {k.kredite.length === 0 ? (
         <>
-          <div className="kre-leer">
+          <div
+            className="kre-leer"
+            data-bc-tip={`So wird ein Kredit getilgt: Jeder Kredit läuft in ${k.n} Raten je Saison, eine je Spieltag. Die Rate ist über die Laufzeit gleich; am Anfang steckt mehr Zins darin, am Ende mehr Tilgung. In der GuV zählt nur der Zins. Die Tilgung senkt die Kasse, ist aber kein Verlust. Vorzeitig ablösen kostet die Restschuld plus 20 % der Zinsen, die dem Geber entgehen.`}
+          >
             <strong>Kein Kredit läuft</strong>
             Das Team ist schuldenfrei. Der Rahmen von <b className="bc-t">{geld(k.rahmenFrei)}</b> steht offen (15 % der Kasse + 30 % des Kaderwerts von {z1(k.kaderwert)} C).
-          </div>
-          <div className="kre-tp kre-so">
-            <div className="kre-tpk">
-              <h3
-                data-bc-tip={`Jeder Kredit läuft in ${k.n} Raten je Saison, eine je Spieltag. Die Rate ist über die Laufzeit gleich; am Anfang steckt mehr Zins darin, am Ende mehr Tilgung. In der GuV zählt nur der Zins. Die Tilgung senkt die Kasse, ist aber kein Verlust. Vorzeitig ablösen kostet die Restschuld plus 20 % der Zinsen, die dem Geber entgehen.`}
-              >
-                So wird ein Kredit getilgt
-              </h3>
-            </div>
           </div>
         </>
       ) : (
