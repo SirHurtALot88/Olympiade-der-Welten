@@ -30,6 +30,33 @@ export const UEBERSTAERKE = 1.1;
 export const KADER_START: Record<KontinentId, number> = { AUR: 14, SOL: 14, BRU: 12, VES: 12 };
 export const KADER_ZIEL: Record<KontinentId, number> = { AUR: 14, SOL: 14, BRU: 12, VES: 12 };
 export const KADER_MIN = 12;
+/**
+ * GELD ALS BREMSE (Stempel `schattenBremse`, Chris 20.12.: keine harten Deckel). "alt" = Kappe auf die Top-6-Staerke und Kader 14/12 (oben);
+ * "neu" = keine Kappe, das Geld bremst (Gehalt gegen Einnahmen, Handgeld gegen Kasse). Der Kern liest nie den Spielstand, der Aufrufer reicht den Wert herein.
+ */
+export type SchattenBremseModus = "alt" | "neu";
+/**
+ * Zielkader "neu" (Chris 20.12.): alle 200 Klubs im Schnitt 13 bis 14 Spieler (Hoechstkader 16 = Puffer fuer spontane Kaeufe), starke Klubs eher 14/15.
+ * Bei unseren 40 Teams (~13,4) bleiben so gut 300 Spieler (rund 10 %) frei. Start = Erstverteilung, Ziel = Nachfuellen.
+ */
+export const KADER_ZIEL_NEU: Record<KontinentId, number> = { AUR: 14, SOL: 14, BRU: 13, VES: 12 };
+export const KADER_MAX_NEU = 16;
+/** "neu": beim Nachfuellen und Aufruesten darf die Gehaltssumme diesen Anteil der Einnahmen nicht uebersteigen (Luft fuer Zins, Verwaltung und Zukaeufe). */
+export const GEHALT_ANTEIL_FUELLEN = 0.9;
+/** "neu": Anteil des Gehaltsrahmens, den die besten sechs Plaetze bei der Erstverteilung beanspruchen duerfen (ersetzt die Top-6-Kappe als Rahmen des Platz-Budgets). */
+export const TOP6_GEHALT_ANTEIL = 0.75;
+/** "neu": Marktwert, mit dem die Erstverteilung das Gehalt fuer die noch offenen Kaderplaetze zuruecklegt (ein Klub plant seinen Kader, die Stars fressen nicht das ganze Budget). */
+export const FUELL_MW = 12;
+/** "neu": ab diesem Marktwert ist ein freier Spieler "gut": der erste Klub, der ihn bezahlen kann, holt ihn noch im selben Fenster. */
+export const GUT_MW = 40;
+/** "neu": Verlaengerungs-Wahrscheinlichkeit am Vertragsende. Wertvolle Spieler fruehzeitig, Kern meist, Schwache und zu Teure laufen aus. */
+export const VERLAENGERN_GUT = 0.95;
+export const VERLAENGERN_KERN_NEU = 0.8;
+export const VERLAENGERN_REST = 0.3;
+export const VERLAENGERN_ZU_TEUER = 0.3;
+/** Ein Vertrag gilt als "zu teuer fuer die Leistung", wenn das Gehalt dieses Vielfache des Ziel-Gehalts (aus dem Marktwert) uebersteigt. */
+export const ZU_TEUER_FAKTOR = 1.25;
+
 /** Bei Ueberstaerke gibt ein Klub bis zu dieser Kadergroesse Spieler ab (danach fuellt er guenstig wieder auf). */
 export const KADER_MIN_UEBERSTAERKE = 9;
 /** Anteil des freien Pools, der bei der Erstverteilung bewusst frei bleibt (~500 von ~2.400). */

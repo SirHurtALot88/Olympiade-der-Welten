@@ -14,16 +14,17 @@ import {
   HANDEL_VERKAUF_MIN_REST,
   HANDEL_VERKAUF_MIN_TOP6,
   KADER_MIN_UEBERSTAERKE,
-  KADER_ZIEL,
   PASSUNG_SCHWACH_MAX,
   PASSUNG_STARK_MIN,
   RUECKLAGE_ANTEIL,
   VERLAUF_SAISONS,
   type GeldKreislaufModus,
+  type SchattenBremseModus,
 } from "./schatten-parameter";
 import {
   einnahmenVon,
   gehaltZiel,
+  kaderMaxVon,
   kappeVon,
   laufzeitZiehen,
   poolAbgabe,
@@ -49,6 +50,8 @@ export type KaufEingabe = {
   preis: number;
   mwVon: (id: string) => number | undefined;
   unserBestes6: number;
+  /** Stempel `schattenBremse`: "neu" = keine Top-6-Kappe, Kauf bis zum Hoechstkader 16. Ohne Angabe die alte Rechnung. */
+  bremse?: SchattenBremseModus;
 };
 
 function istStark(k: SchattenTeam["k"]): boolean {
@@ -69,10 +72,10 @@ export type KaeuferSicht = {
   slotSchnitt: number;
 };
 
-export function bereiteKaeufer(input: { team: SchattenTeam; stamm: TeamStammKurz; mwVon: (id: string) => number | undefined; unserBestes6: number }): KaeuferSicht {
+export function bereiteKaeufer(input: { team: SchattenTeam; stamm: TeamStammKurz; mwVon: (id: string) => number | undefined; unserBestes6: number; bremse?: SchattenBremseModus }): KaeuferSicht {
   const { team, stamm } = input;
   const aufsteigend = team.spieler.map((v) => ({ p: v.p, mw: input.mwVon(v.p) ?? 0, g: v.g })).sort((a, b) => a.mw - b.mw);
-  const kappe = kappeVon(stamm, input.unserBestes6);
+  const kappe = kappeVon(stamm, input.unserBestes6, input.bremse);
   const mws = aufsteigend.map((v) => v.mw);
   return {
     team,
@@ -80,9 +83,9 @@ export function bereiteKaeufer(input: { team: SchattenTeam; stamm: TeamStammKurz
     einnahmen: einnahmenVon(stamm, 1),
     gehaltAlle: team.spieler.reduce((a, v) => a + v.g, 0),
     aufsteigend,
-    voll: team.spieler.length >= KADER_ZIEL[team.k],
+    voll: team.spieler.length >= kaderMaxVon(team.k, input.bremse),
     stark: istStark(team.k),
-    slotSchnitt: mws.length > 0 ? summeBesteSechs(mws) / Math.min(6, mws.length) : kappe / 6,
+    slotSchnitt: mws.length > 0 ? summeBesteSechs(mws) / Math.min(6, mws.length) : Number.isFinite(kappe) ? kappe / 6 : 0,
   };
 }
 
@@ -97,7 +100,7 @@ export function pruefeKaufMitSicht(sicht: KaeuferSicht, mwNeu: number, preis: nu
   const { team, aufsteigend } = sicht;
   const n = aufsteigend.length;
   // Billige Vorabpruefung der Passung (die genaue folgt mit dem Abgang): spart bei Tausenden Paaren fast alles.
-  if (sicht.stark ? mwNeu < 0.8 * PASSUNG_STARK_MIN * sicht.slotSchnitt : mwNeu > 1.3 * PASSUNG_SCHWACH_MAX * sicht.slotSchnitt) return { ok: false, grund: "passung" };
+  if (n > 0 && (sicht.stark ? mwNeu < 0.8 * PASSUNG_STARK_MIN * sicht.slotSchnitt : mwNeu > 1.3 * PASSUNG_SCHWACH_MAX * sicht.slotSchnitt)) return { ok: false, grund: "passung" };
   const gehaltNeu = gehaltZiel(mwNeu, team.k);
   const wertungen = aufsteigend.map((v) => v.mw);
   const abgaenge: Array<number | null> = sicht.voll ? [] : [null];
@@ -112,7 +115,7 @@ export function pruefeKaufMitSicht(sicht: KaeuferSicht, mwNeu: number, preis: nu
       letzterGrund = "kappe";
       continue;
     }
-    const slotSchnitt = rest.length > 0 ? summeBesteSechs(rest) / Math.min(6, rest.length) : sicht.kappe / 6;
+    const slotSchnitt = rest.length > 0 ? summeBesteSechs(rest) / Math.min(6, rest.length) : Number.isFinite(sicht.kappe) ? sicht.kappe / 6 : mwNeu;
     if (sicht.stark ? mwNeu < PASSUNG_STARK_MIN * slotSchnitt : mwNeu > PASSUNG_SCHWACH_MAX * slotSchnitt) {
       letzterGrund = "passung";
       continue;
@@ -134,7 +137,7 @@ export function pruefeKaufMitSicht(sicht: KaeuferSicht, mwNeu: number, preis: nu
 }
 
 export function pruefeKauf(e: KaufEingabe): KaufPruefung {
-  return pruefeKaufMitSicht(bereiteKaeufer({ team: e.team, stamm: e.stamm, mwVon: e.mwVon, unserBestes6: e.unserBestes6 }), e.mw, e.preis);
+  return pruefeKaufMitSicht(bereiteKaeufer({ team: e.team, stamm: e.stamm, mwVon: e.mwVon, unserBestes6: e.unserBestes6, bremse: e.bremse }), e.mw, e.preis);
 }
 
 /**
@@ -216,6 +219,8 @@ export function schattenHandelsrunde(input: {
   seed: string;
   /** Stempel `geldKreislauf` (Scheibe W1); ohne Angabe die alte Rechnung. */
   geldKreislauf?: GeldKreislaufModus;
+  /** Stempel `schattenBremse` (ohne Angabe: alte Rechnung mit Kappe). */
+  bremse?: SchattenBremseModus;
 }): HandelErgebnis {
   if (input.welt.letzteHandelsrunde === input.kennung) return { welt: input.welt, kaeufe: 0, volumen: 0, freigesetzt: [] };
   kontoSaison(input.saison);
@@ -238,7 +243,7 @@ export function schattenHandelsrunde(input: {
     const kaeufer = teams[nachId.get(kaeuferAlt.id)!]!;
     if (!stamm || gekauft.has(kaeufer.id)) continue;
     const faktor = HANDEL_PREIS_FAKTOR[kaeufer.k];
-    const sicht = bereiteKaeufer({ team: kaeufer, stamm, mwVon: input.mwVon, unserBestes6: input.unserBestes6 });
+    const sicht = bereiteKaeufer({ team: kaeufer, stamm, mwVon: input.mwVon, unserBestes6: input.unserBestes6, bremse: input.bremse });
     let beste: { verkaeufer: SchattenTeam; vertragIndex: number; mw: number; preis: number; ersetzt: string | null } | null = null;
     for (const verkaeufer of teams) {
       if (verkaeufer.id === kaeufer.id || verkauft.has(verkaeufer.id) || verkaeufer.spieler.length - 1 < KADER_MIN_UEBERSTAERKE) continue;

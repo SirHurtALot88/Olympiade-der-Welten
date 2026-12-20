@@ -1,4 +1,5 @@
 import { stempleDraftPicksS1 } from "@/lib/contracts/draft-pick-markierung";
+import { legeSchattenWeltBeiStart } from "@/lib/schatten/schatten-spielstand";
 import type { GameState, LeagueSetupTeamWarning } from "@/lib/data/olyDataTypes";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import { runAiPicksExecutePreview, type AiPicksRunResult } from "@/lib/ai/ai-picks-run-service";
@@ -362,7 +363,10 @@ function schreibeLigaSetupStatus(
     }
     try {
       persistence.saveSingleplayerState(saveId, {
-        ...(status === "ready" ? stempleDraftPicksS1(save.gameState) : save.gameState),
+        // SCHATTEN-WELT (20.12.): nach dem Blocklauf-Draft (alle Kader gefuellt) entsteht die Welt aus dem uebrigen Pool.
+        ...(status === "ready"
+          ? legeSchattenWeltBeiStart({ ...stempleDraftPicksS1(save.gameState), seasonState: { ...save.gameState.seasonState, leagueSetupStatus: "ready" } })
+          : save.gameState),
         seasonState: {
           ...save.gameState.seasonState,
           leagueSetupStatus: status,
