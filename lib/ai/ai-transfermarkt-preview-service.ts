@@ -830,7 +830,7 @@ function buildStrategicAiPreviewScope(input: {
     if (input.globallyExcludedPlayerIds.has(item.playerId)) continue;
     if (input.recentlySoldPlayerIds.has(item.playerId)) continue;
     if (item.marketValue == null || item.salary == null) continue;
-    if (item.marketValue > budget) {
+    if ((item.kaufpreis ?? item.marketValue) > budget) {
       if (stage0SkippedTargets.length < 5) {
         stage0SkippedTargets.push({
           playerId: item.playerId,
@@ -958,7 +958,7 @@ export function buildBudgetWideAffordableScope(input: {
     if (input.globallyExcludedPlayerIds.has(item.playerId)) continue;
     if (input.recentlySoldPlayerIds.has(item.playerId)) continue;
     if (item.marketValue == null || item.salary == null) continue;
-    if (item.marketValue > budget) {
+    if ((item.kaufpreis ?? item.marketValue) > budget) {
       if (stage0SkippedTargets.length < 5) {
         stage0SkippedTargets.push({
           playerId: item.playerId,
@@ -1036,7 +1036,7 @@ function enrichCandidateForTeam(input: {
     affordabilityStatus:
       input.item.marketValue == null
         ? null
-        : input.team.cash >= input.item.marketValue
+        : input.team.cash >= (input.item.kaufpreis ?? input.item.marketValue)
           ? "affordable"
           : "too_expensive",
     rosterPressureStatus:
@@ -1273,7 +1273,7 @@ function buildCandidatePreview(
   const blockingReasons: string[] = [];
   if (item.marketValue == null || item.marketValue <= 0) blockingReasons.push("market_value_missing");
   if (item.salary == null || item.salary <= 0) blockingReasons.push("salary_demand_missing");
-  if (teamCash != null && item.marketValue != null && teamCash < item.marketValue) blockingReasons.push("insufficient_cash");
+  if (teamCash != null && item.marketValue != null && teamCash < (item.kaufpreis ?? item.marketValue)) blockingReasons.push("insufficient_cash");
 
   const canBuy = blockingReasons.length === 0;
   return {
@@ -1281,7 +1281,7 @@ function buildCandidatePreview(
     blockingReasons,
     warnings: [] as string[],
     cashBefore: teamCash,
-    cashAfter: canBuy && teamCash != null && item.marketValue != null ? teamCash - item.marketValue : teamCash,
+    cashAfter: canBuy && teamCash != null && item.marketValue != null ? teamCash - (item.kaufpreis ?? item.marketValue) : teamCash,
     salaryBefore: teamSalary,
     salaryAfter: canBuy && teamSalary != null && item.salary != null ? teamSalary + item.salary : teamSalary,
     rosterBefore: rosterCount,

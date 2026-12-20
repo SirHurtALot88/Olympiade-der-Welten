@@ -34,17 +34,17 @@ export function teamPrestigeFuer(gameState: Zustand, teamId: string): number {
   return klubPrestigeFuer(teamStaerkePerzentil(gameState, teamId), 1, liga40Zeile(teamId)?.liga === "liga2");
 }
 
-function marktwertVon(player: Player): number | null {
+export function marktwertVon(player: Player): number | null {
   const m = resolvePlayerEconomyContract({ player }).marketValue;
   return typeof m === "number" && Number.isFinite(m) && m > 0 ? m : null;
 }
 
-function istVertragslos(gameState: Zustand, playerId: string): boolean {
+export function istVertragslos(gameState: Zustand, playerId: string): boolean {
   return !(gameState.rosters ?? []).some((r) => r.playerId === playerId);
 }
 
 /** Standzeit-Faktor aus dem Lern-Buch; ein Vertragsloser ohne Eintrag startet bei `1 + Startaufschlag`, ein Spieler unter Vertrag bei 1. */
-function standFaktorFuer(gameState: Zustand, player: Player, marktwert: number): number {
+export function standFaktorFuer(gameState: Zustand, player: Player, marktwert: number): number {
   if (!istVertragslos(gameState, player.id)) return 1;
   const gemerkt = gameState.seasonState.marktForderung?.stand?.[player.id];
   if (typeof gemerkt === "number" && Number.isFinite(gemerkt) && gemerkt > 0) return gemerkt;
@@ -75,25 +75,33 @@ export function marktForderungFensterNach(spieltagNr: number, anzahlSpieltage: n
   return spieltagNr === Math.floor(anzahlSpieltage / 2) || spieltagNr === anzahlSpieltage;
 }
 
-type KlubLage = { teamId: string; raumRelativ: (basisGehalt: number) => number; bedarf: number; kasse01: number };
+export type KlubLage = { teamId: string; raumRelativ: (basisGehalt: number) => number; bedarf: number; kasse01: number };
+
+/** Lage eines Klubs fuer die Zahlungsbereitschaft (Gehaltsraum, Bedarf, Kasse); `null` ohne Platz im Kader oder ohne freien Gehaltsraum. Fuer KI- und Menschen-Teams gleich. */
+export function klubLageVon(gameState: GameState, teamId: string): KlubLage | null {
+  const team = (gameState.teams ?? []).find((t) => t.teamId === teamId);
+  if (!team) return null;
+  const kader = (gameState.rosters ?? []).filter((r) => r.teamId === team.teamId).length;
+  if (kader >= 16) return null;
+  const raum = resolveTeamApronSalaryCeiling(gameState, team.teamId) - getProjectedTeamApronSalaryBase(gameState, team.teamId);
+  if (!(raum > 0)) return null;
+  const gehaltsSumme = Math.max(1, (gameState.rosters ?? []).filter((r) => r.teamId === team.teamId).reduce((s, r) => s + (r.negotiatedAnnualSalary ?? r.salary ?? 0), 0));
+  const cash = typeof team.cash === "number" && Number.isFinite(team.cash) ? team.cash : 0;
+  return {
+    teamId: team.teamId,
+    raumRelativ: (basis) => raum / Math.max(1e-6, basis),
+    bedarf: kader < 12 ? 1 : 0.5,
+    kasse01: Math.min(1, Math.max(0, (cash / gehaltsSumme - 0.5) / 1)),
+  };
+}
 
 function klubLagen(gameState: GameState): KlubLage[] {
   const lagen: KlubLage[] = [];
   for (const team of gameState.teams ?? []) {
-    // Gleiche Prüfung wie `istKiTeam` (lib/ai/ki-merkliste.ts), ohne dessen schwere Importkette (Datenbank) ins Browser-Bündel zu ziehen.
+    // Gleiche Pruefung wie `istKiTeam` (lib/ai/ki-merkliste.ts), ohne dessen schwere Importkette (Datenbank) ins Browser-Buendel zu ziehen.
     if ((getTeamControlSettings(gameState, team.teamId)?.controlMode ?? (team.humanControlled ? "manual" : "ai")) !== "ai") continue;
-    const kader = (gameState.rosters ?? []).filter((r) => r.teamId === team.teamId).length;
-    if (kader >= 16) continue;
-    const raum = resolveTeamApronSalaryCeiling(gameState, team.teamId) - getProjectedTeamApronSalaryBase(gameState, team.teamId);
-    if (!(raum > 0)) continue;
-    const gehaltsSumme = Math.max(1, (gameState.rosters ?? []).filter((r) => r.teamId === team.teamId).reduce((s, r) => s + (r.negotiatedAnnualSalary ?? r.salary ?? 0), 0));
-    const cash = typeof team.cash === "number" && Number.isFinite(team.cash) ? team.cash : 0;
-    lagen.push({
-      teamId: team.teamId,
-      raumRelativ: (basis) => raum / Math.max(1e-6, basis),
-      bedarf: kader < 12 ? 1 : 0.5,
-      kasse01: Math.min(1, Math.max(0, (cash / gehaltsSumme - 0.5) / 1)),
-    });
+    const lage = klubLageVon(gameState, team.teamId);
+    if (lage) lagen.push(lage);
   }
   return lagen;
 }

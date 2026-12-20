@@ -23,6 +23,7 @@
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { projectSalaryAtPlannerTarget } from "@/lib/ai/salary-projection";
+import { notReserveRuecklageFaktorFuer } from "@/lib/resolve/not-reserve";
 
 /** Anteil am Budget bei Finanzwert 1. */
 export const KI_RUECKLAGE_Q_MIN = 0.05;
@@ -71,14 +72,17 @@ export function berechneKiRuecklage(input: {
   zielgehalt: number;
   /** Saison-Nummer (1, 2, ...). Ab 2 zaehlt die Gehaltsbasis; fehlt sie, gilt Saison 1 (bit-gleich zu vorher). */
   saison?: number | null;
+  /** Stempel `notReserve` (20.12.): Faktor auf die Rücklage nach Finanzwert, 1 = alt. Der Aufrufer liest ihn mit `notReserveRuecklageFaktorFuer(gameState)`. */
+  faktor?: number;
 }): KiRuecklageErgebnis {
+  const faktor = Number.isFinite(input.faktor) && (input.faktor as number) > 0 ? (input.faktor as number) : 1;
   const finanzwert = normalisiereFinanzwert(input.finances);
   const quote = ruecklagenQuote(input.finances);
   const budget = Math.max(0, Number.isFinite(input.budget) ? input.budget : 0);
   const zielgehalt = Math.max(0, Number.isFinite(input.zielgehalt) ? input.zielgehalt : 0);
   if ((input.saison ?? 1) >= 2 && process.env.OLY_RUECKLAGE_GEHALT_S2 !== "0") {
     return {
-      ruecklage: Math.round(quote * zielgehalt * 100) / 100,
+      ruecklage: Math.round(faktor * quote * zielgehalt * 100) / 100,
       quote,
       finanzwert,
       budget,
@@ -91,7 +95,7 @@ export function berechneKiRuecklage(input: {
   const gehaltsUntergrenze = KI_RUECKLAGE_GEHALTS_FAKTOR * zielgehalt;
   const bindend = gehaltsUntergrenze > ausQuote ? "gehalt" : "quote";
   return {
-    ruecklage: Math.round(Math.max(ausQuote, gehaltsUntergrenze) * 100) / 100,
+    ruecklage: Math.round(faktor * Math.max(ausQuote, gehaltsUntergrenze) * 100) / 100,
     quote,
     finanzwert,
     budget,
@@ -120,5 +124,6 @@ export function resolveKiRuecklageFuerTeam(
     budget: eingaben.cash + eingaben.rosterMarketValue,
     zielgehalt,
     saison: Number(/(\d+)\s*$/.exec(gameState.season?.id ?? "")?.[1] ?? 1),
+    faktor: notReserveRuecklageFaktorFuer(gameState),
   });
 }

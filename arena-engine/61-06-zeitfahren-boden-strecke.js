@@ -73,7 +73,7 @@
   // Innerhalb einer Zone sanft (smoothstep), damit die Strasse keine Knicke hat.
   const ZF_SEITE_STEIG=50, ZF_SEITE_ABF=25;
   function zfHoehe(pos){
-    const zonen=BA().gelaende; let h=0;
+    const zonen=BA().gelaende; let h=BA().startH||0;   // startH (20.12., 61-12): Profil mit Start oben
     for(const z of zonen){
       if(pos<=z.von)return h;
       const d=z.art==="steigung"?(z.h??ZF_SEITE_STEIG):z.art==="abfahrt"?-(z.h??ZF_SEITE_ABF):0;   // z.h (Rundfahrt, 61-12): eigene Hoehe der Zone, sonst die festen 50/25

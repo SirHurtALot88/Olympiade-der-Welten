@@ -72,7 +72,7 @@ describe("Ergebnis: nur E1 groß, der Rohwert nur im Hover (Chris 24.11. Nr. 11)
   const andere = TSX["SpielplanAndere.tsx"]!;
   const spiel = TSX["SpielplanSpiel.tsx"]!;
   it("rohText steht nur in Hover-Attributen (data-bc-tip), nie im sichtbaren Text", () => {
-    expect(andere).toMatch(/data-bc-tip=\{slot\.pod \? "Platz in der Vierergruppe" : \(rohText\(e\?\.roh\)/);
+    expect(andere).toMatch(/data-bc-tip=\{art === "alle" \? `[^`]*` : slot\.pod \? "Platz in der Vierergruppe" : \(rohText\(e\?\.roh\)/);
     expect(spiel).toMatch(/mittelTipp = \[rohText\(e\?\.roh\)/);
     expect(andere + spiel).not.toMatch(/<small[^>]*>\{roh/);
   });

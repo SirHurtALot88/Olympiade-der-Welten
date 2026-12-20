@@ -30,6 +30,7 @@ import { getTransfermarktPortraitModel } from "@/lib/market/transfermarkt-lab";
 import { besteEignungMitPp } from "@/lib/market/verhandlung-eignung";
 
 import { istGrosseDisziplin } from "@/lib/resolve/drei-punkte";
+import { KuerzelHover } from "@/components/ui/GameTerm";
 import { bedarfUrteil, schnittVorkommen, sortiereDisziplinen, slotsKurz, spielplanKurz, spielplanLang } from "@/lib/market/transfermarkt-disziplin-bedarf";
 import { erfuelltFitSchwelle, FIT_AUS, fitSortWert, istFitSichtbar, naechsteFitSchwelle, zaehleFitAusgeblendet } from "@/lib/market/transfermarkt-fit";
 
@@ -62,7 +63,7 @@ import { baueLigaVergleich } from "@/lib/market/liga-vergleich";
 import { FitZelle } from "@/app/foundation/shared/FitMarke";
 import KaderAnsichten from "./KaderAnsichten";
 import SchnaeppchenZelle from "./SchnaeppchenZelle";
-import { forderungAnzeige, teamAnzeige, vertragAnzeige } from "./tm-team";
+import { abloeseFuerKauf, forderungAnzeige, teamAnzeige, vertragAnzeige } from "./tm-team";
 import GeldFreigabeTafel, { type GeldZiel } from "./GeldFreigabeTafel";
 import type { AngleichPlan, KaufPruefung } from "@/lib/market/transfermarkt-geld-freigabe";
 import VergleichDialog from "./VergleichDialog";
@@ -392,9 +393,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     // „bezahlbar“ = die Topf-Logik des Kaufwegs: Ablöse aus dem Transfertopf UND Gehalt aus dem Gehaltstopf (28.11.); ohne Freigabe-Daten die Kasse.
     if (nurBezahlbar) {
       liste = geld
-        ? liste.filter((z) => geld.pruefe({ fee: z.item.marketValue, salary: z.item.salary }).passt)
+        ? liste.filter((z) => geld.pruefe({ fee: abloeseFuerKauf(z.item), salary: z.item.salary }).passt)
         : cash != null
-          ? liste.filter((z) => (z.item.marketValue ?? Infinity) <= cash)
+          ? liste.filter((z) => (abloeseFuerKauf(z.item) ?? Infinity) <= cash)
           : liste;
     }
     if (nurHebt) liste = liste.filter((z) => {
@@ -497,7 +498,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const bedarf = props.disziplinBedarf ?? {};
   const bedarfSchnitt = schnittVorkommen(bedarf);
   const slotsGesamt = Object.values(bedarf).reduce((m, e) => Math.max(m, ...e.auftritte.map((a) => a.nr)), 0);
-  const fokusAblöse = fokus?.item.marketValue ?? null;
+  const fokusAblöse = fokus ? abloeseFuerKauf(fokus.item) : null;
   const kannKaufen = Boolean(darfVerwalten && (transferWindow?.canBuy ?? true) && source === "sqlite");
   const kaufVormerkenMoeglich = Boolean(darfVerwalten && source === "sqlite" && !props.ligaDraftLaeuft && !(transferWindow?.canBuy ?? true) && kaufVormerk?.regelAktiv && (kaufVormerk.naechstesFenster ?? (kaufVormerk.mittelFensterLiegtVoraus ? "mitte" : null)));
   const vormerkFensterName = kaufVormerk?.naechstesFenster === "wechsel" ? "zum Saisonwechsel" : "zur Saisonmitte";
@@ -513,19 +514,19 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
         ? "Referenzmodus: kein Kauf möglich."
         : null;
   // Kauf-Vorschau des gewählten Spielers: aus welchem Topf was bezahlt wird und ob es passt (dieselbe Rechnung wie der Kaufweg).
-  const fokusPruefung = useMemo<KaufPruefung | null>(() => (geld && fokus ? geld.pruefe({ fee: fokus.item.marketValue, salary: fokus.item.salary }) : null), [geld, fokus]);
-  const fokusPlan = useMemo<AngleichPlan | null>(() => (geld && fokus && fokusPruefung && !fokusPruefung.passt ? geld.plane({ fee: fokus.item.marketValue, salary: fokus.item.salary }) : null), [geld, fokus, fokusPruefung]);
+  const fokusPruefung = useMemo<KaufPruefung | null>(() => (geld && fokus ? geld.pruefe({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary }) : null), [geld, fokus]);
+  const fokusPlan = useMemo<AngleichPlan | null>(() => (geld && fokus && fokusPruefung && !fokusPruefung.passt ? geld.plane({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary }) : null), [geld, fokus, fokusPruefung]);
   const fokusSperre = fokusPruefung && !fokusPruefung.passt ? fokusPruefung.text : null;
   const ueberKasse = fokusPruefung ? !fokusPruefung.passt : fokusAblöse != null && cash != null && fokusAblöse > cash;
   // Ziel des Knopfs „Budget angleichen“: der bewusst gewählte Spieler, sonst der teuerste Wunsch auf der Merkliste, sonst der erste der Liste.
   const geldZiel = useMemo<GeldZiel | null>(() => {
     const gewaehlt = fokusId ? zeilen.find((z) => z.item.playerId === fokusId) : null;
-    if (gewaehlt) return { name: gewaehlt.item.name, fee: gewaehlt.item.marketValue, salary: gewaehlt.item.salary, herkunft: "ausgewaehlt" };
+    if (gewaehlt) return { name: gewaehlt.item.name, fee: abloeseFuerKauf(gewaehlt.item), salary: gewaehlt.item.salary, herkunft: "ausgewaehlt" };
     const wunsch = zeilen
       .filter((z) => merkliste.has(z.item.playerId))
       .reduce<(typeof zeilen)[number] | undefined>((best, z) => (!best || (z.item.marketValue ?? 0) > (best.item.marketValue ?? 0) ? z : best), undefined);
-    if (wunsch) return { name: wunsch.item.name, fee: wunsch.item.marketValue, salary: wunsch.item.salary, herkunft: "merkliste" };
-    return fokus ? { name: fokus.item.name, fee: fokus.item.marketValue, salary: fokus.item.salary, herkunft: "ausgewaehlt" } : null;
+    if (wunsch) return { name: wunsch.item.name, fee: abloeseFuerKauf(wunsch.item), salary: wunsch.item.salary, herkunft: "merkliste" };
+    return fokus ? { name: fokus.item.name, fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, herkunft: "ausgewaehlt" } : null;
   }, [zeilen, fokusId, fokus, merkliste]);
   async function budgetAngleichen(plan: AngleichPlan) {
     if (!props.onVorstandAktion) return;
@@ -550,7 +551,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const eigeneFuerPanelAnzahl = eigeneFuerPanel.length;
   const kasseAnsicht = baueKasseMarkt({
     frei: geld ? Math.max(0, geld.daten.transfer.frei) : Math.max(0, cash ?? 0),
-    preis: fokus ? (fokus.item.marketValue ?? null) : null,
+    preis: fokus ? abloeseFuerKauf(fokus.item) : null,
   });
 
   const disziplinNamen = officialDisciplineWeightLabels as Record<string, string>;
@@ -673,7 +674,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 <div className="kz kopf">
                   <span title="Disziplin · bei „Standard“ nach Achse gruppiert">Disziplin</span>
                   <span title="An welchen Spieltagen die Disziplin in dieser Saison drankommt">Spieltag</span>
-                  <span title="Einsatz-Slots je Auftritt (höchstens 6)">Slots</span>
+                  <span title="Einsatz-Slots je Auftritt (höchstens 6)"><KuerzelHover kuerzel="Slots" /></span>
                   <span title="Kaderstärke: Ø der besten 6 (Skala 20 bis 90), grün = mit dem gewählten Spieler">Stärke Ø6</span>
                   <span title="Rang in der Liga · 1 = stärkstes Team">Rang</span>
                   <span title="Rang mit dem gewählten Spieler im Kader">{fokus ? "mit Zugang" : ""}</span>
@@ -727,7 +728,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
           <section className="pan" id="m-liste" aria-label="Markt">
             <div className="fl">
               <input placeholder="Name, Klasse, Rasse" value={suche} onChange={(e) => { setSuche(e.target.value); setBlatt(0); }} aria-label="Suche" data-testid="tm-suche" />
-              <span className="diszi" title={fokusBedarf.text}><DisziplinIkon disciplineId={disziplin} label={disziplinNamen[disziplin]} size="1.3em" />{disziplinNamen[disziplin]}<small style={{ color: "var(--leise)" }} title="Spieltage, an denen die Disziplin drankommt, und Einsatzplätze (Slots) je Auftritt">{bedarf[disziplin] ? `${spielplanKurz(bedarf[disziplin]).replace(/^ST /, "Spieltag ")} · Slots ${slotsKurz(bedarf[disziplin])}` : ""}</small></span>
+              <span className="diszi" title={fokusBedarf.text}><DisziplinIkon disciplineId={disziplin} label={disziplinNamen[disziplin]} size="1.3em" />{disziplinNamen[disziplin]}<small style={{ color: "var(--leise)" }} title="Spieltage, an denen die Disziplin drankommt, und Einsatzplätze (Slots) je Auftritt">{bedarf[disziplin] ? <>{spielplanKurz(bedarf[disziplin]).replace(/^ST /, "Spieltag ")} · <KuerzelHover kuerzel="Slots" /> {slotsKurz(bedarf[disziplin])}</> : ""}</small></span>
               <button type="button" className={`fc${nurBezahlbar ? " an" : ""}`} onClick={() => { setNurBezahlbar((v) => !v); setBlatt(0); }}>bezahlbar</button>
               <button type="button" className={`fc${nurHebt ? " an" : ""}`} onClick={() => { setNurHebt((v) => !v); setBlatt(0); }} title="Könnte den Kaderrang heben (obere Grenze der sichtbaren Spanne)">kann meinen Rang heben</button>
               <button type="button" className={`fc${nurMerkliste ? " an" : ""}`} onClick={() => { setNurMerkliste((v) => !v); setBlatt(0); }}>★ Wunschliste</button>
@@ -842,10 +843,19 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     <span className="re" title={it.marketability ? (it.marketability.exakt ? "Vermarktbarkeit für dein Team (gescoutet)" : `Vermarktbarkeit für dein Team als Stufe ${it.marketability.text} (Scouting-Stufe ${it.marketability.stufe}); Scouten schärft das Bild`) : "Marketing gilt in dieser Saison noch nicht"} data-testid="tm-marketability"><b className="t">{it.marketability ? it.marketability.text : "—"}</b></span>
                     <span className={`re fo ${teuer ? "zt" : ""}`} title={`${forderung.hover}${teuer ? " Das liegt über deiner Kasse." : ""}`} data-testid="tm-forderung">
                       <b className="t">{forderung.text}</b>
-                      {forderung.handgeld > 0 ? <small>+ {de(forderung.handgeld, 1)} Handgeld</small> : it.transferliste ? <small>MW {de(it.marketValue ?? 0, 1)}</small> : null}
+                      {forderung.handgeld > 0 ? <small>+ {de(forderung.handgeld, 1)} Handgeld</small> : it.transferliste || forderung.betrag === 0 ? <small>MW {de(it.marketValue ?? 0, 1)}</small> : null}
                     </span>
                     {hatListe ? <SchnaeppchenZelle info={it.transferliste ?? null} /> : null}
-                    <span className="re"><b className="t">{de(it.salary ?? 0, 1)}</b><small style={{ display: "block", color: "var(--stumm)", fontSize: "calc(.7 * var(--u))" }}>{de(jeSpieltag(it.salary) ?? 0, 2)}/Spieltag</small></span>
+                    {it.forderungMarkt ? (
+                      <span className="re" title={it.forderungMarkt.hover} data-testid="tm-gehalt-jetzt">
+                        <b className="t">{de(it.forderungMarkt.jetzt, 1)}</b>
+                        <small style={{ display: "block", color: "var(--stumm)", fontSize: "calc(.7 * var(--u))" }}>
+                          <s>{de(it.forderungMarkt.normal, 1)}</s> · jetzt
+                        </small>
+                      </span>
+                    ) : (
+                      <span className="re"><b className="t">{de(it.salary ?? 0, 1)}</b><small style={{ display: "block", color: "var(--stumm)", fontSize: "calc(.7 * var(--u))" }}>{de(jeSpieltag(it.salary) ?? 0, 2)}/Spieltag</small></span>
+                    )}
                     <RangAnzeige w={w} />
                     <span className="ak">
                       {istFokus ? (
@@ -960,7 +970,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
           cash={cash}
           teamGehalt={teamGehalt}
           kaderMin={kaderMin}
-          freigabeQuote={null /* Verkaufserlöse sind im gemeinsamen Fenster zu 100 % frei (verkaufserloeseFreiAnteil, Server-Schalter): hier keine eigene Quote rechnen */}
+          freigabeQuote={null /* Verkaufserlöse sind im gemeinsamen Fenster je nach Stempel frei (verkaufserloeseFreiAnteil): hier keine eigene Quote rechnen */}
           darfVerwalten={darfVerwalten}
           kannVerkaufen={Boolean(darfVerwalten && (transferWindow?.canSell ?? true))}
           verkaufSperre={!darfVerwalten ? "Dieses Team ist nur zum Ansehen freigegeben." : !(transferWindow?.canSell ?? true) ? `Transferfenster: ${transferWindow?.phaseLabel ?? "geschlossen"}.` : null}
@@ -1006,7 +1016,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             teamGehalt={teamGehalt}
             kader={kader}
             kaderMin={kaderMin}
-            gesperrtGrund={kaufSperre ?? (z.item.marketValue != null && cash != null && z.item.marketValue > cash ? "Die Kasse reicht nicht für diese Ablöse. Erst verkaufen, dann verhandeln." : null)}
+            gesperrtGrund={kaufSperre ?? (abloeseFuerKauf(z.item) != null && cash != null && (abloeseFuerKauf(z.item) ?? 0) > cash ? "Die Kasse reicht nicht für diese Ablöse. Erst verkaufen, dann verhandeln." : null)}
             geld={geld}
             onVorstandAktion={props.onVorstandAktion ?? null}
             darfVerwalten={darfVerwalten}
@@ -1162,9 +1172,13 @@ function FokusSpieler(props: {
       </div>
       <div className="fb">
         <div className="kost">
-          <div title={forderungAnzeige(it).hover}><small>Ablöse</small><strong className={`t ${props.ueberKasse ? "minus" : ""}`}>{forderungAnzeige(it).text}{forderungAnzeige(it).betrag != null ? " C" : ""}</strong><em>{it.transferliste ? `Richtpreis · MW ${de(it.marketValue ?? 0, 1)} C` : "fest = Marktwert"}{forderungAnzeige(it).handgeld > 0 ? ` · + ${de(forderungAnzeige(it).handgeld, 1)} Handgeld` : ""}</em></div>
+          <div title={forderungAnzeige(it).hover}><small>Ablöse</small><strong className={`t ${props.ueberKasse ? "minus" : ""}`}>{forderungAnzeige(it).text}{forderungAnzeige(it).betrag != null ? " C" : ""}</strong><em>{it.transferliste ? `Richtpreis · MW ${de(it.marketValue ?? 0, 1)} C` : forderungAnzeige(it).betrag === 0 ? `vereinslos · MW ${de(it.marketValue ?? 0, 1)} C` : "fest = Marktwert"}{forderungAnzeige(it).handgeld > 0 ? ` · + ${de(forderungAnzeige(it).handgeld, 1)} Handgeld` : ""}</em></div>
           <div title={vertrag.hover} data-testid="tm-fokus-vertrag"><small>Vertrag</small><strong className={`t${vertrag.art === "vereinslos" ? " frei" : vertrag.letztesJahr ? " aus" : ""}`}>{vertrag.art === "vereinslos" ? "○ frei" : vertrag.bisSaison != null ? `S${vertrag.bisSaison}` : "—"}</strong><em>{vertrag.art === "vereinslos" ? "kein Vertrag, neu verhandelbar" : `bis Ende Saison ${vertrag.bisSaison ?? "?"}${vertrag.letztesJahr ? " · läuft aus" : ""}`}</em></div>
-          <div><small>Forderung</small><strong className="t">{de(it.salary ?? 0, 1)} C</strong><em>je Saison · {de(jeSpieltag(it.salary) ?? 0, 2)} C je Spieltag</em></div>
+          {it.forderungMarkt ? (
+            <div title={it.forderungMarkt.hover} data-testid="tm-fokus-forderung-jetzt"><small>Forderung jetzt</small><strong className="t">{de(it.forderungMarkt.jetzt, 1)} C</strong><em>normal <s>{de(it.forderungMarkt.normal, 1)} C</s> · je Saison</em></div>
+          ) : (
+            <div><small>Forderung</small><strong className="t">{de(it.salary ?? 0, 1)} C</strong><em>je Saison · {de(jeSpieltag(it.salary) ?? 0, 2)} C je Spieltag</em></div>
+          )}
           <div><small>≈ PP</small><strong className="t">{pp ? pp.text.replace("≈ ", "") : "—"}</strong><em>je Einsatz in {disziplinNamen[disziplin]} · Näherung</em></div>
         </div>
         {props.kaufSperre ? <div className="hin w" title={props.vormerkenMoeglich ? `Bezahlt wird erst im Fenster ${props.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen. Bis dahin kann die KI den Spieler holen.` : undefined}>{props.kaufSperre}</div> : props.freigabeSperre ? (
@@ -1180,7 +1194,7 @@ function FokusSpieler(props: {
               )
             ) : null}
           </div>
-        ) : props.ueberKasse ? <div className="hin w"><b>Über deiner Kasse:</b> es fehlen {betragC((it.marketValue ?? 0) - (props.cash ?? 0))}.</div> : <div className="hin">{props.freigabeAktiv ? "Passt: Ablöse aus dem Transfertopf, Gehalt aus dem Gehaltstopf." : "Passt in die Kasse."}</div>}
+        ) : props.ueberKasse ? <div className="hin w"><b>Über deiner Kasse:</b> es fehlen {betragC((abloeseFuerKauf(it) ?? 0) - (props.cash ?? 0))}.</div> : <div className="hin">{props.freigabeAktiv ? "Passt: Ablöse aus dem Transfertopf, Gehalt aus dem Gehaltstopf." : "Passt in die Kasse."}</div>}
         <div className="akt">
           <button type="button" className={`knopf haupt${props.kannKaufen ? "" : " zu"}`} disabled={!props.kannKaufen} onClick={props.onVerhandeln} data-testid="tm-verhandeln-oeffnen">Verhandeln</button>
           {props.vormerkenMoeglich ? (

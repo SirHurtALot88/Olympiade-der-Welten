@@ -12,7 +12,7 @@ import { baueDiszZeilen, SP_ACHSE_KURZ, SP_ACHSE_NAME, SP_ACHSEN, type SpAchse, 
 import { WERTUNGS_MODUS_MARKE, type WertungsModus } from "@/lib/resolve/wertungs-modus";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
-import { DiszIcon, deZahl, kuerzelVon, type SpKontext } from "./spielplan-teile";
+import { DiszIcon, deZahl, kuerzelVon, PodZeichen, type SpKontext } from "./spielplan-teile";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 type Key = "orig" | "reihenfolge" | "name" | "achse" | "format" | "wertung" | "t1" | "p1" | "t2" | "p2" | "m1" | "m2" | "rang" | "punkte" | "medaille";
@@ -31,7 +31,7 @@ const SPALTEN: Array<{ key: Key; kopf: string; breite: string; tipp?: string; re
   { key: "m1", kopf: "Mutator 1", breite: "minmax(calc(var(--spu) * 5.2),1fr)", tipp: "Erster gewürfelter Mutator, je Durchgang (Treffer nach der Wertung)" },
   { key: "m2", kopf: "Mutator 2", breite: "minmax(calc(var(--spu) * 5.2),1fr)", tipp: "Zweiter gewürfelter Mutator, je Durchgang" },
   { key: "rang", kopf: "Rang", breite: "calc(var(--spu) * 3.6)", rechts: true, tipp: "Kaderstärke-Rang in der Liga (Mittel der besten sechs). Rang 1 ist der beste." },
-  { key: "punkte", kopf: "Punkte", breite: "calc(var(--spu) * 5)", rechts: true, tipp: "Punkte in dieser Disziplin (2 je Sieg, 1 je Remis)" },
+  { key: "punkte", kopf: "Punkte", breite: "calc(var(--spu) * 5)", rechts: true, tipp: "Punkte in dieser Disziplin (Sieg 3 Punkte bei 5 oder 6 Plätzen, sonst 2; Remis 1)" },
   { key: "medaille", kopf: "Medaillen-Kurs", breite: "calc(var(--spu) * 6.8)", rechts: true, tipp: "Kurs: Platz in der Disziplin-Wertung der Liga heute. Vergeben wird am Saisonende." },
 ];
 
@@ -133,7 +133,14 @@ export default function SpielplanDisziplinen({ ctx, achse, setAchse }: { ctx: Sp
       case "achse":
         return <b className={`ac a-${z.disziplin.achse}`}>{SP_ACHSE_KURZ[z.disziplin.achse]}</b>;
       case "format": {
-        if (z.disziplin.pod) return <span className="spl-tag go">Vierergruppe</span>;
+        if (z.disziplin.pod) {
+          return (
+            <span className="spl-tag pod vier" data-bc-tip={z.disziplin.id === "staffel" ? "Vierergruppe: vier Teams gleichzeitig, Platz 1 bis 4. Hat die Liga 16 oder 20 Teams und gilt das große Format, startet die Staffel stattdessen mit allen Teams der Liga gemeinsam." : "Vierergruppe: vier Teams gleichzeitig, Platz 1 bis 4 (2-1-0-0 Punkte)"} tabIndex={0}>
+              <PodZeichen art="vier" />
+              Vierergruppe
+            </span>
+          );
+        }
         // FORMAT JE SPIEL (29.11.): je Termin das gezogene Format („Shootout · Feldspiel“), Varianten in Gold.
         if (z.termine.some((t) => t.formatName)) {
           return (

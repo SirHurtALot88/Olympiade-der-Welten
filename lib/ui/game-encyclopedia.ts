@@ -1,4 +1,5 @@
 import { siegRegelKurz } from "@/lib/resolve/drei-punkte";
+import { GAME_ENCYCLOPEDIA_ERGAENZUNG } from "@/lib/ui/game-encyclopedia-ergaenzung";
 
 export type GameEncyclopediaEntry = {
   id: string;
@@ -22,7 +23,7 @@ export const GAME_ENCYCLOPEDIA_CATEGORIES: GameEncyclopediaEntry["category"][] =
   "System",
 ];
 
-export const GAME_ENCYCLOPEDIA_ENTRIES: GameEncyclopediaEntry[] = [
+const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
   {
     id: "ovr",
     term: "OVR",
@@ -405,7 +406,7 @@ export const GAME_ENCYCLOPEDIA_ENTRIES: GameEncyclopediaEntry[] = [
     short: "Transfer-/Investitionstopf und Gehaltstopf.",
     meaning:
       "Dein Geld ist in zwei Töpfe aufgeteilt. Aus dem Transfer- und Investitionstopf bezahlst du Ablösen und Gebäude, aus dem Gehaltstopf neue Verträge und Gehaltserhöhungen. Dazu behältst du eine Rücklage.",
-    factors: ["Transfer-/Investitionstopf: Ablösen und Gebäude", "Gehaltstopf: Gehälter; der Vorstand kürzt ihn höchstens auf 75 %", "Gehalt eines verkauften Spielers fließt zu 100 % in den Gehaltstopf zurück", "Rücklage nach Finanzwert des Teams (hoher Finanzwert: 15–25 %, niedriger: 5–10 %); in Saison 1 halb so hoch", "ab Saison 2 richtet sich die Rücklage nach den Gehaltskosten"],
+    factors: ["Transfer-/Investitionstopf: Ablösen und Gebäude", "Gehaltstopf: Gehälter; der Vorstand kürzt ihn höchstens auf 75 %", "Gehalt eines verkauften Spielers fließt zu 100 % in den Gehaltstopf zurück", "Rücklage nach Finanzwert des Teams (hoher Finanzwert: 15–25 %, niedriger: 5–10 %); in Saison 1 halb so hoch. Mit Notreserve-Regel (neue Spiele) nur drei Viertel davon, ohne festen Gehaltspuffer", "ab Saison 2 richtet sich die Rücklage nach den Gehaltskosten"],
     usage: "Plane Käufe und Gehälter getrennt: ein voller Transfertopf hilft nicht, wenn der Gehaltstopf fehlt.",
   },
   {
@@ -566,7 +567,7 @@ export const GAME_ENCYCLOPEDIA_ENTRIES: GameEncyclopediaEntry[] = [
   {
     id: "punkte",
     term: "Duellpunkte",
-    aliases: ["punkte", "points", "saisonpunkte", "tagespunkte", "season points", "matchday points", "bonuspunkte", "duellpunkte", "duell", "sieg", "remis", "niederlage", "tabellenpunkte", "ergebnisskala", "punkteverhältnis", "7 : 4"],
+    aliases: ["punkte", "points", "saisonpunkte", "tagespunkte", "season points", "matchday points", "bonuspunkte", "duellpunkte", "duell", "sieg", "remis", "niederlage", "tabellenpunkte", "3p-2p-u-n", "ergebnisskala", "punkteverhältnis", "7 : 4"],
     category: "Spieltag",
     short: `${siegRegelKurz()}, Remis 1, Niederlage 0 — je Disziplin, zwei Disziplinen je Spieltag.`,
     meaning:
@@ -593,6 +594,9 @@ export const GAME_ENCYCLOPEDIA_ENTRIES: GameEncyclopediaEntry[] = [
     caveat: "Nicht mit dem Spieltag-Push (Schonen/Normal/Push) verwechseln — das ist die Einsatzstufe, nicht das Training.",
   },
 ];
+
+/** Basis plus Ergänzung (Attribut-Kürzel und Systembegriffe, Tutorial T1, 20.12.). */
+export const GAME_ENCYCLOPEDIA_ENTRIES: GameEncyclopediaEntry[] = [...GAME_ENCYCLOPEDIA_BASIS, ...GAME_ENCYCLOPEDIA_ERGAENZUNG];
 
 export function normalizeGameEncyclopediaTerm(term: string) {
   return (

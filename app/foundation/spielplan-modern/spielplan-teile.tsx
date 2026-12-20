@@ -76,6 +76,60 @@ export function Wappen({ team, klasse }: { team: Pick<SpTeam, "logoSrc" | "initi
   );
 }
 
+/** Art der Gruppe einer Pod-Disziplin (20.12.): `vier` = Vierergruppe, `alle` = grosse Staffel (die ganze Liga startet gemeinsam), sonst `null` (Duell). */
+export type PodArt = "vier" | "alle" | null;
+
+export function podArt(slot: Partial<Pick<SpSlot, "pod" | "podGroesse">>): PodArt {
+  if (!slot.pod) return null;
+  return (slot.podGroesse ?? 4) > 4 ? "alle" : "vier";
+}
+
+/** Text der Gruppen-Marke: „4ER“ bzw. „ALLE“. */
+export const podKurz = (art: PodArt) => (art === "alle" ? "ALLE" : art === "vier" ? "4ER" : "");
+
+/** Satz fuer den Hover: was die Gruppe fuer diese Disziplin bedeutet. */
+export function podErklaerung(slot: Partial<Pick<SpSlot, "pod" | "podGroesse" | "name">>): string {
+  const art = podArt(slot);
+  if (art === "alle") return `${slot.name ?? "Diese Disziplin"}: alle ${slot.podGroesse} Teams der Liga starten gemeinsam, keine Paarung. Es zählt der Platz im ganzen Feld.`;
+  if (art === "vier") return `${slot.name ?? "Diese Disziplin"}: Vierergruppe, vier Teams gleichzeitig, Platz 1 bis 4 (2-1-0-0 Punkte). Die Paarung gibt nur das Heimrecht.`;
+  return "";
+}
+
+/** Name eines Spieltags ganz ohne Duell (beide Disziplinen Pod) in der Wegliste. */
+export function nurGruppenName(slots: ReadonlyArray<Partial<Pick<SpSlot, "pod" | "podGroesse">>>): string {
+  return slots.some((s) => podArt(s) === "alle") ? "Gruppe + alle" : "4er-Gruppen";
+}
+
+/** Kleines Zeichen der Gruppe: vier Punkte im Quadrat (Vierergruppe) bzw. ein Ring aus vielen Punkten (alle Teams). */
+export function PodZeichen({ art }: { art: Exclude<PodArt, null> }) {
+  return art === "alle" ? (
+    <svg className="spl-podz" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+      {Array.from({ length: 8 }).map((_, i) => (
+        <circle key={i} cx={6 + 4.2 * Math.cos((i * Math.PI) / 4)} cy={6 + 4.2 * Math.sin((i * Math.PI) / 4)} r="1.15" />
+      ))}
+    </svg>
+  ) : (
+    <svg className="spl-podz" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+      <circle cx="3.2" cy="3.2" r="1.8" />
+      <circle cx="8.8" cy="3.2" r="1.8" />
+      <circle cx="3.2" cy="8.8" r="1.8" />
+      <circle cx="8.8" cy="8.8" r="1.8" />
+    </svg>
+  );
+}
+
+/** Marke einer Pod-Disziplin (Zeichen und „4ER“ / „ALLE“), ueberall gleich: Weg, Andere Spiele, Lage, Kalender. */
+export function PodMarke({ slot, kompakt, tipp }: { slot: Partial<Pick<SpSlot, "pod" | "podGroesse" | "name">>; kompakt?: boolean; tipp?: string }) {
+  const art = podArt(slot);
+  if (!art) return null;
+  return (
+    <span className={`spl-pm ${art}${kompakt ? " k" : ""}`} data-bc-tip={tipp ?? podErklaerung(slot)} tabIndex={0}>
+      <PodZeichen art={art} />
+      {kompakt ? null : podKurz(art)}
+    </span>
+  );
+}
+
 /** Kleine Disziplin-Marke in Achsenfarbe (mit Kuerzel). */
 /** Hover-Zusatz für Disziplinen mit 5 oder 6 Plätzen: der Sieg bringt 3 Punkte (bzw. erst ab der nächsten Saison, solange die Regel nicht gilt). */
 export function grosseDisziplinHinweis(slot: { spieler?: number | null; siegPunkte?: number }): string {
@@ -83,29 +137,33 @@ export function grosseDisziplinHinweis(slot: { spieler?: number | null; siegPunk
   return slot.siegPunkte === 3 ? " · 5 oder 6 Plätze: Sieg = 3 Punkte" : " · 5 oder 6 Plätze: 3 Punkte für den Sieg ab der nächsten Saison";
 }
 
-export function DiszMarke({ slot, extra, zusatz, erg, tipp }: { slot: Pick<SpSlot, "disziplinId" | "name" | "achse" | "pod" | "modus" | "modusMarke"> & Partial<Pick<SpSlot, "formatMarke" | "formatVariante" | "spieler" | "siegPunkte">>; extra?: string; zusatz?: string; erg?: number | null; tipp?: string }) {
+export function DiszMarke({ slot, extra, zusatz, erg, tipp, kompakt }: { slot: Pick<SpSlot, "disziplinId" | "name" | "achse" | "pod" | "modus" | "modusMarke"> & Partial<Pick<SpSlot, "formatMarke" | "formatVariante" | "spieler" | "siegPunkte" | "podGroesse">>; extra?: string; zusatz?: string; erg?: number | null; tipp?: string; kompakt?: boolean }) {
   // FORMAT JE SPIEL (29.11.): eine Variante traegt die Gold-Kante (`fv`), der Titel nennt die Marke („Hockey · Shootout“).
   // `erg`: Punkte dieses Einsatzes in einer gewerteten Zeile, die Marke traegt dann den Ausgang (e2 gruen, e1 gelb, e0 rot).
-  const titel = `${slot.formatMarke ?? slot.name}${slot.pod ? " · Vierergruppe" : slot.modusMarke ? ` · ${slot.modusMarke}` : ""}${grosseDisziplinHinweis(slot)}`;
+  const art = podArt(slot);
+  const titel = `${slot.formatMarke ?? slot.name}${art === "alle" ? ` · alle ${slot.podGroesse} Teams` : slot.pod ? " · Vierergruppe" : slot.modusMarke ? ` · ${slot.modusMarke}` : ""}${grosseDisziplinHinweis(slot)}`;
   return (
     <span
-      className={`spl-dt a-${slot.achse}${slot.pod ? " pod" : ""}${slot.formatVariante ? " fv" : ""}${istGrosseDisziplin(slot.spieler) ? " gross" : ""}${erg != null ? ` e${Math.min(2, erg)}` : ""}`}
+      className={`spl-dt a-${slot.achse}${slot.pod ? ` pod ${art}` : ""}${slot.formatVariante ? " fv" : ""}${istGrosseDisziplin(slot.spieler) ? " gross" : ""}${erg != null ? ` e${Math.min(2, erg)}` : ""}`}
       {...(tipp ? { "data-bc-tip": tipp, tabIndex: 0 } : { title: titel })}
     >
       <DisziplinIkon disciplineId={slot.disziplinId} label={slot.name} size="1.15em" rand="0.2em" />
       {kuerzelVon(slot.disziplinId, slot.name)}
       {zusatz ? <small>{zusatz}</small> : null}
       {extra ? <small>{extra}</small> : null}
+      {art ? <PodMarke slot={slot} kompakt={kompakt} /> : null}
     </span>
   );
 }
 
 /** Wertungsmodus als Marke: genau "Team-Score" oder "Solo-Duelle"; Vierergruppen tragen "Vierergruppe". */
-export function ModusMarke({ slot, kurz }: { slot: Pick<SpSlot, "pod" | "modus" | "modusMarke" | "modusTipp">; kurz?: boolean }) {
+export function ModusMarke({ slot, kurz }: { slot: Pick<SpSlot, "pod" | "modus" | "modusMarke" | "modusTipp"> & Partial<Pick<SpSlot, "podGroesse" | "name">>; kurz?: boolean }) {
   if (slot.pod) {
+    const art = podArt(slot);
     return (
-      <span className="spl-tag go" data-bc-tip="Vierergruppe: vier Teams, Platz 1 bis 4 (2-1-0-0 Punkte)">
-        {kurz ? "4er" : "Vierergruppe"}
+      <span className={`spl-tag pod ${art}`} data-bc-tip={podErklaerung(slot)} tabIndex={0}>
+        <PodZeichen art={art ?? "vier"} />
+        {art === "alle" ? (kurz ? "alle" : `Alle ${slot.podGroesse} Teams`) : kurz ? "4er" : "Vierergruppe · 4 Teams"}
       </span>
     );
   }
