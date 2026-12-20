@@ -229,6 +229,13 @@ export type Parameter = {
    * den Preis eines Ergänzungsspielers (`kaderReserve` × Lohnniveau der schwächsten Klasse) im Gehaltsbudget frei. 0 = aus (Standard: der Klub gibt alles für den Besten aus).
    */
   kaderReserve: number;
+  /**
+   * KONZEPT 20.12. (nur Modell): Kaderplan „erst `min` Plätze, dann Qualität“. (a) Beim Kauf und bei der Verlängerung bleibt für jeden offenen Platz bis `min` der Preis
+   * eines günstigen Ergänzungsspielers (20-%-Stelle der Forderungen im freien Pool) im Gehaltsbudget frei. (b) Umbau: reicht der Raum trotzdem nicht, setzt der Klub
+   * seine am Marktwert gemessen teuersten Verträge (höchstens `umbauMax`) auf die Liste und darf sie auch am Mindestkader verkaufen. (c) Am Fensterende füllt er aus dem
+   * freien Pool bis `min` auf, solange Gehaltsbudget und Kasse reichen (kein Zwang). `null` = aus (Standard).
+   */
+  kaderPlan: null | { min: number; umbauMax: number };
   /** Verschiebung des Kaderziels der normalen Plätze (additiv vor dem Runden, Entwicklungsplätze nicht mitgezählt). 0 = heute. */
   kaderVerschiebung: number;
   /**
@@ -335,6 +342,7 @@ export const STANDARD: Parameter = {
   ligageld: null,
   lohnKlassen: null,
   kaderReserve: 0,
+  kaderPlan: null,
   gehaltsMarkt: "alt",
   gutMw: 40,
   kaderVerschiebung: 0,
@@ -464,6 +472,8 @@ type Klub = {
   fall?: number;
   /** Tabellenplatz der Vorsaison (nur `aufAb`), fehlt = neutral. */
   platz?: number;
+  /** Kaderplan: in diesem Fenster im Umbau (darf auch am Mindestkader verkaufen). */
+  umbau?: boolean;
 };
 
 export type LigaZeile = {
@@ -1125,7 +1135,11 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
   let fensterZaehler = 0;
 
   // Kadertiefe vor Qualität (Schalter `kaderReserve`): Gehaltsraum, der für die übrigen offenen Plätze frei bleibt (`dazu` = Plätze, die der aktuelle Kauf selbst füllt).
-  const kaderRuecklage = (c: Klub, dazu: number) => (P.kaderReserve > 0 ? Math.max(0, ziel(c) - normN(c) - dazu) * P.kaderReserve * lohnIndex * klassenF[0]! : 0);
+  let billigLohn = 0;
+  const kaderRuecklage = (c: Klub, dazu: number) => {
+    if (P.kaderPlan) return Math.max(0, P.kaderPlan.min - normN(c) - dazu) * billigLohn;
+    return P.kaderReserve > 0 ? Math.max(0, ziel(c) - normN(c) - dazu) * P.kaderReserve * lohnIndex * klassenF[0]! : 0;
+  };
   // Verlängerung des eigenen Spielers: Platz im Gehaltsbudget und (Gehaltsmarkt) Zahlungsbereitschaft mit Haltewert-Aufschlag für wertvolle Spieler.
   const kannVerlaengern = (p: Spieler, c: Klub, neu: number) => {
     if (!markt) return lohnSumme(c) - p.lohn + neu <= wb(c) * 1.03 - kaderRuecklage(c, 0);
@@ -1140,8 +1154,13 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     fensterZaehler++;
     baueBrackets();
     for (const p of spieler) if (!p.klub) p.warte++;
+    if (P.kaderPlan) {
+      const fo = frei().map((p) => p.sal * li(p) * (markt ? p.stand : 1)).sort((a, b) => a - b);
+      billigLohn = fo.length ? fo[Math.floor(0.2 * fo.length)]! : lohnIndex;
+    }
     for (const c of klubs) {
       const z = ziel(c);
+      c.umbau = false;
       const nachWert = c.kader.filter((p) => !p.es).sort((a, b) => b.mw - a.mw);
       if (E) for (const p of c.kader) if (p.es) {
         p.liste = 0;
@@ -1184,6 +1203,22 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
           if (ueber <= 0 || c.kader.length <= 10) break;
           p.liste = 2;
           ueber -= p.lohn;
+        }
+      }
+      if (P.kaderPlan && normN(c) < P.kaderPlan.min) {
+        // Umbau: fehlt der Gehaltsraum für die offenen Plätze, gehen die am Marktwert gemessen teuersten Verträge auf die Liste.
+        let fehlt = (P.kaderPlan.min - normN(c)) * billigLohn - (wb(c) - lohnB(c));
+        if (fehlt > 0) {
+          const teuer = c.kader.filter((p) => !p.es && p.liste === 0).sort((a, b) => b.lohn / Math.max(1, b.mw) - a.lohn / Math.max(1, a.mw));
+          let n = 0;
+          for (const p of teuer) {
+            if (fehlt <= 0 || n >= P.kaderPlan.umbauMax) break;
+            if (p.lohn <= billigLohn * 1.5) continue;
+            p.liste = 2;
+            fehlt -= p.lohn - billigLohn;
+            n++;
+          }
+          if (n) c.umbau = true;
         }
       }
       c.tb = c.sanierung ? 0 : Math.max(0, c.kasse - ruecklage(c)) * (P.tbAnteil ?? 0.5 + 0.4 * c.wille);
@@ -1313,7 +1348,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         const k = liste[0]!.k;
         const S = reservation(p, k);
         if (normN(k) >= 16) continue;
-        if (c.kader.length <= 10) continue;
+        if (c.kader.length <= 10 && !(c.umbau && p.liste === 2 && c.kader.length >= 9)) continue;
         let preis = liste.length === 1 ? S + P.einzelBieter * (liste[0]!.V - S) : Math.max(S, liste[1]!.V) + P.mehrBieter * (liste[0]!.V - Math.max(S, liste[1]!.V));
         const hgK = handgeldKauf(p, k);
         if (preis + hgK > k.tb + liste[0]!.erloes) {
@@ -1386,6 +1421,28 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         zaehleGutFrei(p, c, hg);
         Tz.gesamt++;
         Tz.ausPool++;
+      }
+    // Kaderplan: bis `min` aus dem Pool auffüllen, solange Gehaltsbudget und Kasse reichen (der beste bezahlbare Freie je Platz).
+    if (P.kaderPlan)
+      for (const c of klubs) {
+        if (c.sanierung) continue;
+        let f: Spieler[] | null = null;
+        while (normN(c) < P.kaderPlan.min) {
+          f ??= frei().sort((a, b) => b.mw - a.mw);
+          const lf = (wb(c) - lohnB(c)) / (P.kaderPlan.min - normN(c));
+          const p = f.find((q) => !q.klub && lohnBei(q, c) <= lf);
+          if (!p) break;
+          const hg = handgeldFrei(p, c, 1);
+          if (hg > Math.max(0, c.kasse)) break;
+          c.kasse -= hg;
+          buch.hand += hg;
+          lb[c.liga]!.hand += hg;
+          lb[c.liga]!.zug++;
+          verpflichte(p, c);
+          zaehleGutFrei(p, c, hg);
+          Tz.gesamt++;
+          Tz.ausPool++;
+        }
       }
   };
 
@@ -1721,6 +1778,9 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
 
     entwickeln(s);
 
+    // Mit `ligageld` steht die Tabelle vor dem Vertragsende fest: der Kader der Saison entscheidet, und Verlängerungen und Fenster laufen schon mit dem Geld der neuen Liga.
+    if (P.aufAb && P.ligageld) aufAbSchritt(s);
+
     // Vertragsende: verlängern oder ablösefrei in den Pool
     baueBrackets();
     for (const c of klubs) {
@@ -1764,7 +1824,6 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       }
     }
     const poolStart = frei().length;
-    if (P.aufAb && P.ligageld) aufAbSchritt(s);
     fenster(P.rundenEnde, "ende");
 
     // Auflösung gegen Abfindung

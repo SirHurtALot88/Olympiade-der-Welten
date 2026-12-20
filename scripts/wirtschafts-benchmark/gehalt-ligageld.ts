@@ -4,7 +4,7 @@
  *   npx tsx scripts/wirtschafts-benchmark/gehalt-ligageld.ts [--seeds 6] [--nur id,id] [--out ordner]
  *
  * Vergleicht den heutigen Stand (Sponsor-Topf folgt den Gehältern) mit dem Konzept „Ligageld + eigenes Geld + Lohnniveau je Leistungsklasse“
- * (`Parameter.ligageld`, `Parameter.lohnKlassen`, beide Standard aus). 40 Saisons Konjunkturszenario wie `liga1-liga2.ts`, Auswertung ab Saison 8.
+ * (`Parameter.ligageld`, `Parameter.lohnKlassen`, beide Standard aus). 40 Saisons Konjunkturszenario wie `liga1-liga2.ts`, Auswertung ab Saison 12. Kader und Stärke je Liga werden am Saisonende nach dem Fenster gemessen.
  * Schreibt `tabellen.md` und `kennzahlen.json`.
  */
 import fs from "node:fs";
@@ -37,6 +37,14 @@ const geld = (tv2Anteil: number, mehr: Partial<NonNullable<Parameter["ligageld"]
   tv1: 70, tv2Anteil, sockel: 0.6, spreiz: 0.8, eigen: 35, sicht2: 0.65, fallschirm: [0, 0], abKlausel: 0, aufKlausel: 0.1, abWeg: 0.75, aufPraemie: 0.5, neuPlatz: 10, kraft: KRAFT, ...mehr,
 });
 const KLASSEN = { schritt: 0.04, oben: 0.08, unten: -0.08 };
+/** Geldkraft der Kontinente (Chris 20.12. „passt“). */
+const KRAFT_NEU = { OLY: 1, AUR: 1.7, SOL: 1.35, BRU: 0.9, VES: 0.75 };
+/**
+ * Entschieden (Chris 20.12. 21:06): 2 zu 1 zwischen den Ligen, Platzgeld steil (Sockel 50 %, Ligageld Platz 1 = 3 × Platz 20), kein Fallschirm, keine Extrahilfe für
+ * Aufsteiger (zählen beim Platzgeld als 18 bis 20, Absteiger als 1 bis 3, keine Prämie), neue Geldkraft. `mal` hebt Ligageld und eigenes Geld aller Klubs gemeinsam an.
+ */
+const fest = (mal = 1, mehr: Partial<NonNullable<Parameter["ligageld"]>> = {}) => geld(0.5, { tv1: 70 * mal, eigen: 35 * mal, sockel: 0.5, spreiz: 1, neuPlatz: undefined, aufPraemie: 0, kraft: KRAFT_NEU, ...mehr });
+const PLAN = { min: 12, umbauMax: 2 };
 const AUFAB_GELD = { ...AUFAB, rufWechsel: 8 };
 
 type Variante = { id: string; titel: string; extra: Partial<Parameter> };
@@ -53,6 +61,15 @@ const VARIANTEN: Variante[] = [
   { id: "b-mehr-zufall", titel: "B, aber mehr Zufall in der Tabelle (Rangtreue Stärke zu Tabelle rund 0,7 statt 0,8)", extra: { ...B, aufAb: { ...AUFAB_GELD, rauschen: 0.12 } } },
   { id: "b-steil", titel: "B, aber das Ligageld hängt stärker am Platz (Sockel 50 %, Platz 1 bekommt das Dreifache von Platz 20)", extra: { ...B, ligageld: geld(0.5, { sockel: 0.5, spreiz: 1 }) } },
   { id: "b-kadertiefe", titel: "B, aber Klubs halten Geld für Ergänzungsspieler frei", extra: { ...B, kaderReserve: 2 } },
+  { id: "e-fest", titel: "Entschieden: 2 zu 1, steiles Platzgeld, keine Extrahilfe, neue Geldkraft (ohne Kaderplan)", extra: { ligageld: fest(), lohnKlassen: KLASSEN } },
+  { id: "e-plan", titel: "Entschieden + Kaderplan: erst 12 Plätze füllen, dann Qualität", extra: { ligageld: fest(), lohnKlassen: KLASSEN, kaderPlan: PLAN } },
+  { id: "e-plan-geld120", titel: "Entschieden + Kaderplan + 20 % mehr Geld für alle (gleich viel Geld im Spiel wie heute)", extra: { ligageld: fest(1.2), lohnKlassen: KLASSEN, kaderPlan: PLAN } },
+  { id: "e-geld120", titel: "Entschieden + 20 % mehr Geld für alle, ohne Kaderplan", extra: { ligageld: fest(1.2), lohnKlassen: KLASSEN } },
+  { id: "e-plan-neutral", titel: "Entschieden + Kaderplan, aber Auf- und Absteiger zählen beim Platzgeld als Mitte (Platz 10)", extra: { ligageld: fest(1, { neuPlatz: 10 }), lohnKlassen: KLASSEN, kaderPlan: PLAN } },
+  { id: "e-neutral", titel: "Entschieden, aber Auf- und Absteiger zählen beim Platzgeld als Mitte (Platz 10), ohne Kaderplan", extra: { ligageld: fest(1, { neuPlatz: 10 }), lohnKlassen: KLASSEN } },
+  { id: "e-neutral-weich", titel: "wie e-neutral, aber weiche Landung (Fallschirm 50 % / 25 %, Gehälter sinken beim Abstieg um 25 %)", extra: { ligageld: fest(1, { neuPlatz: 10, fallschirm: [0.5, 0.25], abKlausel: 0.25 }), lohnKlassen: KLASSEN } },
+  { id: "e-neutral-normal", titel: "wie e-neutral, aber Platzgeld normal (Sockel 60 %, Ligageld Platz 1 = 1,9 × Platz 20)", extra: { ligageld: fest(1, { neuPlatz: 10, sockel: 0.6, spreiz: 0.8 }), lohnKlassen: KLASSEN } },
+  { id: "e-fest-normal", titel: "wie e-fest (Neulinge als Letzte bzw. Erste), aber Platzgeld normal", extra: { ligageld: fest(1, { sockel: 0.6, spreiz: 0.8 }), lohnKlassen: KLASSEN } },
   ...(JSON.parse(process.env.GL_EXTRA ?? "[]") as Variante[]),
 ].filter((v) => !nur || nur.includes(v.id));
 
@@ -74,13 +91,10 @@ function auswerten(laeufe: Ergebnis[], kont: string | null): Kenn {
       const L = z.stufe;
       add(`einn${L}`, z.einn);
       add(`lohn${L}`, z.gehaltsbudget);
-      add(`kader${L}`, z.kader);
-      add(`t6${L}`, z.t6);
       add(`kasse${L}`, z.kasse);
       add(`minus${L}`, z.kasse < 0 ? 1 : 0);
       add(`kredit${L}`, z.kredit ? 1 : 0);
       add(`san${L}`, z.san ? 1 : 0);
-      add(`min10_${L}`, z.kader <= 10 ? 1 : 0);
       if (z.platz === 1) add(`einnP1_${L}`, z.einn);
       if (z.platz === 20) add(`einnP20_${L}`, z.einn);
       if (z.platz <= 3) add(`t6oben${L}`, z.t6);
@@ -130,8 +144,15 @@ function auswerten(laeufe: Ergebnis[], kont: string | null): Kenn {
         add(`notkredite${id.endsWith("-2") ? 2 : 1}`, l.notkredite);
         add(`gehaltSpieler${id.endsWith("-2") ? 2 : 1}`, l.gehalt);
         add(`zug${id.endsWith("-2") ? 2 : 1}`, l.zugaenge);
+        // Kader und Stärke je Liga am Saisonende nach dem Fenster (für alle Varianten an derselben Stelle gemessen).
+        add(`kader${id.endsWith("-2") ? 2 : 1}`, l.kader);
+        add(`t6${id.endsWith("-2") ? 2 : 1}`, l.top6);
+        add(`min10_${id.endsWith("-2") ? 2 : 1}`, l.kaderMind10);
+        add(`unter12_${id.endsWith("-2") ? 2 : 1}`, l.kaderMind11);
       }
       add("lohnIndex", w.lohnIndex);
+      add("pool", w.pool);
+      if (w.saison >= FAKTOREN.length - 3) add("lohnIndexEnde", w.lohnIndex);
       add("pleiten", w.pleiten);
     }
     const kl = e.lohnKlassenLog;
@@ -150,7 +171,7 @@ for (const v of VARIANTEN) {
   const welt = auswerten(laeufe, null);
   const kont = Object.fromEntries(["AUR", "SOL", "OLY", "BRU", "VES"].map((k) => [k, k === "OLY" ? oly : auswerten(laeufe, k)]));
   erg.push({ v, oly, welt, kont });
-  json[v.id] = { titel: v.titel, oly, welt, kontinente: Object.fromEntries(Object.entries(kont).map(([k, w]) => [k, { einn1: w.einn1, einn2: w.einn2, t61: w.t61, t62: w.t62, kader1: w.kader1, kader2: w.kader2, kasse1: w.kasse1, kasse2: w.kasse2 }])) };
+  json[v.id] = { titel: v.titel, oly, welt, kontinente: Object.fromEntries(Object.entries(kont).map(([k, w]) => [k, { einn1: w.einn1, einn2: w.einn2, t61: w.t61, t62: w.t62, kader1: w.kader1, kader2: w.kader2, unter12_1: w.unter12_1, unter12_2: w.unter12_2, kasse1: w.kasse1, kasse2: w.kasse2 }])) };
   console.error(`${v.id}: ${seeds} Läufe, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 }
 
