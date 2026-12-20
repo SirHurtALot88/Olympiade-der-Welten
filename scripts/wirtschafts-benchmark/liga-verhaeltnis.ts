@@ -51,6 +51,7 @@ export const VARS: Var[] = [
   mk("T4-L2lohn85", "T4 plus Gehaltsniveau Liga 2 ×0,85", { s2: 0.8, m2: 17, tv1: 6, tv2: 4, sp: 0.5, l2: 0.75, lohnL2: 0.85 }),
   mk("T4-L2lohn70", "T4 plus Gehaltsniveau Liga 2 ×0,70", { s2: 0.8, m2: 17, tv1: 6, tv2: 4, sp: 0.5, l2: 0.75, lohnL2: 0.7 }),
   mk("T6", "Nur L1 reicher: Sponsor/Zuschlag wie heute, TV 70/0, Spreizung 0,5", { tv1: 70, tv2: 0, sp: 0.5 }),
+  mk("T7", "TV-schwer: Sponsor L1 80 % / L2 50 %, Zuschlag 25/12, TV 30/12, Spreizung 0,5", { s1: 0.8, s2: 0.5, m2: 12, tv1: 30, tv2: 12, sp: 0.5, l2: 0.65 }),
   mk("T5", "Sponsor L1 95 % / L2 70 %, Zuschlag (Fans) 30/20, TV 8/4, Spreizung 0,5", { s1: 0.95, s2: 0.7, m1: 30, m2: 20, tv1: 8, tv2: 4, sp: 0.5, l2: 0.8 }),
 ];
 
