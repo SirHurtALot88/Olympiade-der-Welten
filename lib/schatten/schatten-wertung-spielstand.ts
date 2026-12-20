@@ -190,4 +190,15 @@ export function schattenPlaetze(gameState: Pick<GameState, "schattenWelt">): num
   return w && w.bisSpieltag > 0 ? plaetzeAusTabelle(w.tabelle, SCHATTEN_STAMM) : null;
 }
 
+/** Paarungen (Heim, Gast als Klub-Kennungen) einer Liga an einem Spieltag; leer ohne Welt. Gleicher Plan wie die Wertung (gezeigt = gebucht). */
+export function schattenPaarungen(gameState: Pick<GameState, "season" | "schattenWelt">, kontinent: KontinentId, ligaStufe: 1 | 2, spieltag: number): readonly WertungPaarung[] {
+  const welt = gameState.schattenWelt;
+  if (!welt) return [];
+  try {
+    return paarungenDerSaison(gameState, welt).get(`${kontinent}-${ligaStufe}`)?.get(spieltag) ?? [];
+  } catch {
+    return [];
+  }
+}
+
 export type { SchattenTeamStamm };

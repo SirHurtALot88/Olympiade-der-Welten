@@ -303,7 +303,7 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
                         "Stufe " + r.bau.zielStufe + " bezahlt"
                       ) : r.level < MAX_STUFE ? (
                         <>
-                          Stufe {r.level + 1}: <b className="bc-t" style={{ color: sperrGrund(f, r.upgradeCost ?? 0) ? "var(--bc-warn)" : "var(--bc-creme)" }}>{C(r.upgradeCost)}</b>
+                          Stufe {r.level + 1}: <b className="bc-t" style={{ color: "var(--bc-creme)" }}>{C(r.upgradeCost)}</b>
                           {r.nextBauzeit ? <> · {bauzeitText(r.nextBauzeit.spieltage)}</> : null}
                         </>
                       ) : (

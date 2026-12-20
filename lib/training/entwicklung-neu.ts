@@ -233,7 +233,7 @@ export function entwicklungsParameter(): EntwicklungsParameter {
 }
 
 /** Die Parameter der Saison: Stempel "neu2" (Verteilung, 23.11.) rechnet mit `ENTWICKLUNGS_PARAMETER_NEU2`, "neu" mit dem Stand vom 22.11. */
-export function entwicklungsParameterFuer(gameState: EntwicklungsRegelQuelle): EntwicklungsParameter {
+export function entwicklungsParameterFuer(gameState: EntwicklungsRegelQuelle): EntwicklungsParameter { // @stellschraube entwicklung.tempo
   if (!entwicklungVerteilungFuer(gameState)) return entwicklungsParameter();
   if (entwicklungAlterStufeFuer(gameState) === "neu7") {
     if (!parameterNeu7Cache) parameterNeu7Cache = { ...ENTWICKLUNGS_PARAMETER_NEU7, ...messUeberschreibung };

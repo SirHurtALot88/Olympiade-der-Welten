@@ -17,8 +17,6 @@ import { apronKonjunkturKurzhinweis } from "@/lib/finance/apron-konjunktur-hinwe
 import { apronKostetBringtText } from "@/lib/finance/apron-kostet-bringt";
 import {
   APRON_CAP_SHARE_OF_RANK_PAYOUT,
-  APRON_LINE_1_MEDIAN_FACTOR,
-  APRON_LINE_2_MEDIAN_FACTOR,
   APRON_RATE_ZONE_1,
   APRON_RATE_ZONE_2,
 } from "@/lib/season/apron-service";
@@ -1140,11 +1138,11 @@ function ApronAnsicht({ m, eigene, onOpenTeam }: { m: FinanzSeiteModell; eigene:
           <strong className="bc-t">{C(a.medianSalary)}</strong>
         </div>
         <div data-bc-tip={`1. Apron-Linie. Wer mit der Gehaltsbasis darüber liegt, zahlt ${Math.round(APRON_RATE_ZONE_1 * 100)} % des Überschusses (bis zur 2. Linie). Wer darunter liegt, bekommt einen gleichen Teil des Topfes.`}>
-          <small>1. Apron · Median × {zahl(APRON_LINE_1_MEDIAN_FACTOR, 2)}</small>
+          <small>1. Apron · Median × {zahl(a.medianSalary > 0 ? a.line1 / a.medianSalary : 0, 2)}</small>
           <strong className="bc-t">{C(a.line1)}</strong>
         </div>
         <div data-bc-tip={`2. Apron-Linie. Der Teil der Gehaltsbasis über dieser Linie kostet ${Math.round(APRON_RATE_ZONE_2 * 100)} % statt ${Math.round(APRON_RATE_ZONE_1 * 100)} %.`}>
-          <small>2. Apron · Median × {zahl(APRON_LINE_2_MEDIAN_FACTOR, 2)}</small>
+          <small>2. Apron · Median × {zahl(a.medianSalary > 0 ? a.line2 / a.medianSalary : 0, 2)}</small>
           <strong className="bc-t">{C(a.line2)}</strong>
         </div>
         <div className="is-su" data-bc-tip="Die Gehaltsbasis ist die verhandelte Jahressumme deines Kaders, über die Laufzeit geglättet. Nur sie läuft gegen die Linien, nicht die Gehaltsspalte der Tabellen.">
