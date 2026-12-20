@@ -63,6 +63,7 @@ import {
   type LigaAnsicht,
 } from "@/lib/season/saisonstand-modern-logik";
 import type { SpieltagsPaarung } from "@/lib/foundation/season-matchday-fixtures-overview";
+import { besteFuerTeams } from "@/lib/season/saisonstand-disziplin-beste";
 import "./saisonstand-modern.css";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 
@@ -153,6 +154,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     teamStrengthRankByTeamId,
     teamStrengthValueByTeamId,
     topPlayers,
+    playerRows,
     disciplineLeaders,
     spieltage,
     verlauf,
@@ -885,14 +887,24 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   const teamKurz = (id: string) => standingsRows.find((z) => z.teamId === id);
   /* ------------------------------ Bestenliste ------------------------------ */
   const teamCode = (id: string) => standingsRows.find((z) => z.teamId === id)?.teamCode ?? "";
+  // Die Bestenliste folgt dem Liga-Umschalter: nur Spieler der angezeigten Liga (Gesamt/ohne Liga: alle), Ränge je Liga neu gezählt.
+  const bestenTeamIds = useMemo(() => (hatLiga && aktiveLiga !== "gesamt" ? new Set(zeilenFuer(aktiveLiga).map((z) => z.teamId)) : null), [hatLiga, aktiveLiga, zeilenFuer]);
+  const bestenLigaText = hatLiga && aktiveLiga !== "gesamt" ? ` · ${aktiveLiga === "liga2" ? "Liga 2" : "Liga 1"}` : "";
+  const bestenMatchwinner = useMemo(() => (matchwinner ?? []).filter((m) => !bestenTeamIds || bestenTeamIds.has(m.teamId)).slice(0, 12), [matchwinner, bestenTeamIds]);
+  const bestenDisziplinen = useMemo(() => besteFuerTeams(disciplineLeaders, bestenTeamIds).slice(0, 8), [disciplineLeaders, bestenTeamIds]);
+  const bestenSpieler = useMemo(() => {
+    const quelle = playerRows && playerRows.length > 0 ? playerRows : topPlayers;
+    const gefiltert = quelle.filter((p) => !bestenTeamIds || (p.teamId != null && bestenTeamIds.has(p.teamId))).slice(0, 10);
+    return gefiltert.map((p, i) => ({ ...p, rangAnzeige: bestenTeamIds ? i + 1 : p.rank }));
+  }, [playerRows, topPlayers, bestenTeamIds]);
   const bestenliste = (
     <div className="ssm-best" data-testid="ssm-bestenliste">
-      <BcPanel className="ssm-tafel" titel="Matchwinner" kopfInhalt={<span className="ssm-pan-sub">Teambester in einem gewonnenen Einsatz</span>}>
-        {!matchwinner || matchwinner.length === 0 ? (
-          <div className="ssm-leer">Noch keine Matchwinner — sie entstehen mit dem ersten gewerteten Einsatz.</div>
+      <BcPanel className="ssm-tafel" titel="Matchwinner" kopfInhalt={<span className="ssm-pan-sub">Teambester in einem gewonnenen Einsatz{bestenLigaText}</span>}>
+        {bestenMatchwinner.length === 0 ? (
+          <div className="ssm-leer">Noch keine Matchwinner{bestenLigaText ? " in dieser Liga" : ""} — sie entstehen mit dem ersten gewerteten Einsatz.</div>
         ) : (
           <ol className="ssm-liste">
-            {matchwinner.map((m, i) => (
+            {bestenMatchwinner.map((m, i) => (
               <li key={m.playerId}>
                 <button type="button" onClick={() => onOpenPlayer(m.playerId)}>
                   <span className="ssm-liste__rang bc-t">{i + 1}</span>
@@ -906,12 +918,12 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
           </ol>
         )}
       </BcPanel>
-      <BcPanel className="ssm-tafel" titel="Disziplin-Beste" kopfInhalt={<span className="ssm-pan-sub">höchster Beitrag je Disziplin</span>}>
-        {disciplineLeaders.length === 0 ? (
-          <div className="ssm-leer">Für diese Saison liegen keine Einsatz-Daten vor.</div>
+      <BcPanel className="ssm-tafel" titel="Disziplin-Beste" kopfInhalt={<span className="ssm-pan-sub">höchster Beitrag je Disziplin{bestenLigaText}</span>}>
+        {bestenDisziplinen.length === 0 ? (
+          <div className="ssm-leer">{isArchived ? "Für diese Saison liegen keine Einsatz-Daten vor." : `Noch keine Einsatz-Daten${bestenLigaText ? " in dieser Liga" : ""} — sie entstehen mit dem ersten gewerteten Einsatz.`}</div>
         ) : (
           <ol className="ssm-liste">
-            {disciplineLeaders.map((l) => (
+            {bestenDisziplinen.map((l) => (
               <li key={l.disciplineId}>
                 <button type="button" onClick={() => onOpenPlayer(l.playerId)}>
                   <span className="ssm-liste__rang">{l.disciplineName}</span>
@@ -924,13 +936,13 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
           </ol>
         )}
       </BcPanel>
-      {topPlayers.length > 0 ? (
-        <BcPanel className="ssm-tafel" titel="Spieler nach PPs">
+      {bestenSpieler.length > 0 ? (
+        <BcPanel className="ssm-tafel" titel="Spieler nach PPs" kopfInhalt={bestenLigaText ? <span className="ssm-pan-sub">{bestenLigaText.replace(" · ", "")}</span> : undefined}>
           <ol className="ssm-liste">
-            {topPlayers.slice(0, 10).map((p) => (
+            {bestenSpieler.map((p) => (
               <li key={p.playerId}>
                 <button type="button" onClick={() => onOpenPlayer(p.playerId)}>
-                  <span className="ssm-liste__rang bc-t">{p.rank}</span>
+                  <span className="ssm-liste__rang bc-t">{p.rangAnzeige}</span>
                   <Portrait url={p.portraitUrl} name={p.name} />
                   <span className="ssm-liste__name">{p.name}<em>{p.teamCode ?? ""}</em></span>
                   <strong className="bc-t">{zahl(p.pps)}</strong>
