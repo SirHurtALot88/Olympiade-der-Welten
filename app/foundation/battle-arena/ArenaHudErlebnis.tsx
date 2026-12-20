@@ -42,7 +42,7 @@ import {
   type HudZustand,
   type NebelStufeHud,
 } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
-import { kampfFormatBanner, kampfProfilGilt, kampfRolleVon, kampfSupportText, kampfWartetText, type HudKampfSpieler, type HudKampfStand } from "@/lib/foundation/battle-arena/arena-hud-kampf";
+import { kampfFormatBanner, kampfProfilGilt, kampfPusteStufe, kampfRolleVon, kampfSupportText, kampfWartetText, type HudKampfSpieler, type HudKampfStand } from "@/lib/foundation/battle-arena/arena-hud-kampf";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import type { GrundRoh } from "@/lib/foundation/battle-arena/arena-spielende-gruende";
 import {
@@ -316,7 +316,7 @@ function ZfRangband({ zf }: { zf: HudZfStand }) {
   const etappeIdx = (zf.rundfahrt?.etappe ?? 1) - 1;
   return (
     <>
-      {zf.feld && zf.feld.length ? <ZfGruppenLeiste feld={zf.feld} /> : null}
+      {zf.feld && zf.feld.length ? <ZfGruppenLeiste feld={zf.feld} rollen={new Map(zf.reihe.map((r) => [r.id, r.rolle ?? null] as const))} /> : null}
       <div className="zfband" data-testid="arena-zf-band" title={zfBandHinweis(zf)} style={{ gridTemplateColumns: `repeat(${Math.max(1, zf.reihe.length)}, minmax(0, 1fr))` }}>
         {zf.reihe.map((r, i) => {
           // Solo (R7): Punkte stehen vorn, die Zahl in der Mitte ist die Zeit dieser Etappe (nicht die Gesamtzeit)
@@ -1623,6 +1623,13 @@ export default function ArenaHudErlebnis({
           ) : (
             <Spark werte={x.verlauf} erwartung={x.erwartung} farbe={FARBE[x.zustand]} />
           )}
+          {/* PUSTE-BALKEN (T1a): nur mit der Puste-Regel (Stempel kampfLeicht); blau = bei Atem, gelb = knapp, rot unter 30 = ausser Atem (Wucht und Tempo je -25 %) */}
+          {k && kampfPusteStufe(k.puste) ? (
+            <span className={`pu ${kampfPusteStufe(k.puste)}`} role="meter" aria-label="Puste" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(k.puste ?? 0)} data-testid="arena-kampf-puste" title={`Puste ${Math.round(k.puste ?? 0)} von 100${kampfPusteStufe(k.puste) === "leer" ? " · außer Atem: Schläge und Lauftempo je 25 % schwächer" : ""}`}>
+              <small>Puste</small>
+              <span className="pb"><i style={{ width: `${Math.max(0, Math.min(100, k.puste ?? 0))}%` }} /></span>
+            </span>
+          ) : null}
         </span>
         {fokus && x.zf && stand.zf ? <ZfMessungen z={x.zf} zf={stand.zf} /> : null}
       </a>
@@ -1815,9 +1822,15 @@ export default function ArenaHudErlebnis({
               className="e1 hov rechts"
               tabIndex={0}
               data-testid="arena-hud-showcase-stand"
-              data-hover={`Runden = gewonnene Runden (Gleichstand ½), Gunst = Summe der Publikum-Gunst aller bisher gezeigten Durchgänge. Der Spielstand oben zeigt ${(stand.wertungsModus ?? modus) === "solo" ? "die gewonnenen Runden" : "die Gunst-Summe"}.${stand.done && e1 ? " Das Ergebnis steht auf der Ergebnisskala E1 (0 bis 10 je Seite), wie gebucht." : ""}`}
+              data-hover={`Runden = gewonnene Runden (Gleichstand ½), Gunst = Summe der Publikum-Gunst aller bisher gezeigten Durchgänge. Der Spielstand oben zeigt ${(stand.wertungsModus ?? modus) === "solo" ? "die gewonnenen Runden" : "die Gunst-Summe"}.${stand.done && e1 ? " Das Ergebnis steht auf der Ergebnisskala E1 (0 bis 10 je Seite), wie gebucht." : ""}${stand.showcase.jury ? " Jury = Mittel der drei mittleren Noten von fünf Juroren (beste und schlechteste fallen weg). Sie verschiebt den Endstand um höchstens 6 % der Gunst; nur ein knappes Publikum-Ergebnis kann kippen." : ""}`}
             >
               Runden <b className="t">{stand.showcase.rundenSiege.map((v) => zahlText(v)).join(" : ")}</b> · Gunst <b className="t">{stand.showcase.gunst.join(" : ")}</b>
+              {stand.showcase.jury && (stand.showcase.jury.gezeigt[0] || stand.showcase.jury.gezeigt[1]) ? (
+                <>
+                  {" "}· Jury <b className="t" data-testid="arena-hud-showcase-jury">{stand.showcase.jury.mittel.map((v) => String(v.toFixed(1)).replace(".", ",")).join(" : ")}</b>
+                  {stand.showcase.jury.ergebnis ? ` (${stand.showcase.jury.zuschlag >= 0 ? "+" : "−"}${Math.abs(stand.showcase.jury.zuschlag)} Gunst${stand.showcase.jury.gekippt ? ", kippt" : ""})` : ""}
+                </>
+              ) : null}
               {stand.done && e1 ? <> · Ergebnis <b className="t">{e1[0]} : {e1[1]}</b></> : null}
             </span>
           ) : e1 && (!kampfAn || stand.done) ? (
@@ -2177,7 +2190,7 @@ export default function ArenaHudErlebnis({
       formatText={[
         formatAnzeige?.kurzName ?? null,
         stand.zf?.rundfahrt ? `Rundfahrt · ${stand.zf.rundfahrt.von} Etappen` : null,
-        istPod ? (stand.staffelGross ? "Große Staffel" : "Vierergruppe") : zfStarter ? `${zfStarter[0]} gegen ${zfStarter[1]}` : anzahlGespielt ? `${anzahlGespielt} gegen ${anzahlGespielt}` : null,
+        istPod ? (stand.staffelGross ? "Große Staffel" : "Vierergruppe") : zfStarter ? `${zfStarter[0]} gegen ${zfStarter[1]} Fahrer${zfStarter[0] !== zfStarter[1] ? " (ungleich besetzt)" : ""}` : anzahlGespielt ? `${anzahlGespielt} gegen ${anzahlGespielt}` : null,
       ].filter(Boolean).join(" · ") || null}
       massMarke={{ zeichen: mass.zeichen, marke: mass.marke }}
       dauer={stand.zf?.rundfahrt ? null : kampfStand?.format?.gespieltSek ? `${Math.floor(kampfStand.format.gespieltSek / 60)}:${String(kampfStand.format.gespieltSek % 60).padStart(2, "0")}` : /^\d+:\d{2}/.test(stand.uhr ?? "") ? stand.uhr.split(" ")[0]! : null}
