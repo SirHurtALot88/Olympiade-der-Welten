@@ -359,11 +359,11 @@ export default function KaderAnsichten(props: Props) {
           <div className="mz kopf">
             {kopfSpalten ? (
               <>
-                <span /><SK k={kopf("name")}>Spieler</SK><SK k={kopf("stamm")}>Stamm in</SK><SK k={kopf("mw")} re>Marktwert</SK><SK k={kopf("gehalt")} re>je Saison</SK><SK k={kopf("gehalt")} re>je Spieltag</SK><SK k={kopf("pp")}>Saison-PP</SK><span title="Form folgt mit Form/Moral">Form</span><span /><SK k={kopf("laufzeit")}>Restlaufzeit</SK>
+                <span /><SK k={kopf("name")}>Spieler</SK><SK k={kopf("stamm")}>Stamm in</SK><SK k={kopf("mw")} re>Marktwert</SK><SK k={kopf("gehalt")} re>je Saison</SK><SK k={kopf("gehalt")} re>je Spieltag</SK><SK k={kopf("pp")}>Saison-PP</SK><span /><SK k={kopf("laufzeit")}>Restlaufzeit</SK>
               </>
             ) : (
               <>
-                <span /><SK k={kopf("name")}>Spieler</SK><SK k={kopf("pp")}>Saison-PP</SK><SK k={kopf("gehalt")} re>je Saison</SK><SK k={kopf("gehalt")} re>je Spieltag</SK><span title="Form folgt mit Form/Moral">Form</span><span /><SK k={kopf("laufzeit")}>Laufzeit</SK><SK k={kopf("status")}>Status</SK><span />
+                <span /><SK k={kopf("name")}>Spieler</SK><SK k={kopf("pp")}>Saison-PP</SK><SK k={kopf("gehalt")} re>je Saison</SK><SK k={kopf("gehalt")} re>je Spieltag</SK><span /><SK k={kopf("laufzeit")}>Laufzeit</SK><SK k={kopf("status")}>Status</SK><span />
               </>
             )}
           </div>
@@ -394,7 +394,6 @@ export default function KaderAnsichten(props: Props) {
                     <span className="re"><b className="t">{de(r.salary ?? 0, 1)}</b></span>
                     <span className="re klein">{de(jeSpieltag(r.salary) ?? 0, 2)}</span>
                     {pp}
-                    <span className="null" title="Form folgt mit Form/Moral">–</span>
                     <span />
                     <Laufzeit n={r.contractLength} />
                   </>
@@ -403,7 +402,6 @@ export default function KaderAnsichten(props: Props) {
                     {pp}
                     <span className="re"><b className="t">{de(r.salary ?? 0, 1)}</b></span>
                     <span className="re klein">{de(jeSpieltag(r.salary) ?? 0, 2)}</span>
-                    <span className="null" title="Form folgt mit Form/Moral">–</span>
                     <span />
                     <Laufzeit n={r.contractLength} />
                     <span><span className={`tag ${aus ? "a" : "g"}`}>{aus ? "läuft aus" : "läuft"}</span></span>
@@ -537,7 +535,7 @@ export default function KaderAnsichten(props: Props) {
                     </div>
                   ))}
                 </div>
-                <div className="hin">Gebunden aus laufenden Verträgen, in C je Saison. Die Linien der Apron-Abgabe zeigt dieser Kasten mit Finanzen V2.</div>
+                <div className="hin">Gebunden aus laufenden Verträgen, in C je Saison.</div>
                 <h4>Läuft nach dieser Saison aus</h4>
                 <div className="rw" style={{ gridTemplateColumns: "1fr" }}>
                   {auslaufend.length === 0 && <div><span>Kein Vertrag läuft aus.</span></div>}
@@ -548,7 +546,7 @@ export default function KaderAnsichten(props: Props) {
                     </div>
                   ))}
                 </div>
-                <div className="hin">Die Verhandlung läuft am selben Tisch wie ein Kauf: Gehalt je Saison, Laufzeit, Vertragsform, Reaktion, dann Unterschrift.</div>
+                <div className="hin">Eine Verlängerung verhandelst du wie einen Kauf: Gehalt je Saison, Laufzeit, Vertragsform, dann Unterschrift.</div>
               </div>
             </>
           )

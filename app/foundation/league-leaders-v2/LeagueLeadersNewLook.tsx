@@ -735,8 +735,35 @@ export default function LeagueLeadersNewLook({
         }
       >
         {footprint.hasTeam ? <OwnTeamFootprintSummary footprint={footprint} onOpenPlayer={onOpenPlayer} /> : null}
+        {nurMehrsaison ? (
+          // Historie: die Shell trägt schon die EINE Reiterzeile; Ansicht und Liga stehen hier als Filter in einer Zeile.
+          <div className="nl-leaders-filterzeile" data-testid="rekorde-filterzeile">
+            <label className="nl-alltime-discipline-focus">
+              <span>Ansicht</span>
+              <select value={subTab} onChange={(event) => setSubTab(event.target.value as NlLeagueLeadersSubTab)} aria-label="Rekorde-Ansicht" data-testid="rekorde-ansicht">
+                {NL_LEADERS_SUBTABS.filter((t) => t.id !== "leaders").map((t) => (
+                  <option key={t.id} value={t.id}>{t.label.replace("🏆 ", "")}</option>
+                ))}
+              </select>
+            </label>
+            {hasLeagueSplit && (subTab === "leaders" || subTab === "allTimeDisciplines") ? (
+              <NlSubTabs
+                items={[
+                  { id: "liga1", label: "Liga 1" },
+                  { id: "liga2", label: "Liga 2" },
+                  { id: "alle", label: "Beide Ligen" },
+                ]}
+                activeId={leagueFilter}
+                onSelect={(id) => setLeagueFilter(id as LeagueTier | "alle")}
+                aria-label="Liga wählen"
+                className="nl-leaders-subtabs nl-leaders-league-tabs"
+              />
+            ) : null}
+          </div>
+        ) : (
+          <>
         <NlSubTabs
-          items={nurMehrsaison ? NL_LEADERS_SUBTABS.filter((t) => t.id !== "leaders") : NL_LEADERS_SUBTABS}
+          items={NL_LEADERS_SUBTABS}
           activeId={subTab}
           onSelect={(id) => setSubTab(id as NlLeagueLeadersSubTab)}
           aria-label="Liga-Leaders Ansicht"
@@ -755,6 +782,8 @@ export default function LeagueLeadersNewLook({
             className="nl-leaders-subtabs nl-leaders-league-tabs"
           />
         ) : null}
+          </>
+        )}
       </NlCard>
 
       {subTab === "records" ? (
@@ -1139,9 +1168,9 @@ function LeagueRecordsPanel({
     return (
       <div className="nl-records" data-testid="nl-league-records">
         {seasonBestsSection}
-        <NlCard className="nl-records-empty-card" title="All-Time-Rekorde & Hall of Fame">
+        <NlCard className="nl-records-empty-card" title="Rekorde über alle Saisons">
           <p className="nl-records-empty-text">
-            Noch keine All-Time-Rekorde — sobald die erste Saison archiviert ist, erscheinen hier ligaweite Bestmarken über alle Saisons.
+            Noch keine Rekorde: Nach der ersten abgeschlossenen Saison stehen hier die ligaweiten Bestmarken über alle Saisons.
           </p>
         </NlCard>
       </div>
