@@ -42,7 +42,7 @@ describe("Spielpause (Viertel/Drittel/Halbzeit) haelt das Spiel an", () => {
     expect(loop).toContain("if(!spielpauseHalt)acc+=dt*wirksamesTempo()/anzeigeBremse();");
     expect(loop).toContain("if(!spielpauseHalt)stepFloats();");
     // Die Ticks selbst (Festschritt 1/60) bleiben, die Sondenwege (Wertung) kennen die Haltung nicht.
-    expect(loop).toContain("while(acc>=1/60){anzeigeSechzigstel(zf);acc-=1/60;}");
+    expect(loop).toMatch(/while\(acc>=1\/60\)\{anzeigeSechzigstel\(zf\);acc-=1\/60;(rmTicks\+\+;)?\}/);
     const halt = teil("function spielpauseHaelt()", "// SCHIEDSRICHTER");
     expect(halt).toContain("sondenAktiv||done");
   });
