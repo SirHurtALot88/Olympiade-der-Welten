@@ -967,7 +967,7 @@ function SponsorAnsicht({ m, gameState }: { m: FinanzSeiteModell; gameState: Gam
           {tvGeld ? (
             <div className="fin-rek" data-testid="fin-sponsor-tv-geld">
               <span>
-                <b>Darin: TV-Gelder der Liga</b>
+                <b>Davon: TV-Gelder der Liga</b>
                 <small>{tvGeld.note ?? "Ligageld: Sockel plus Preisgeld"} · in der GuV ein eigener Posten, nicht Teil des Vertrags</small>
               </span>
               <strong className="bc-t"><Delta wert={tvGeld.amount} nk={1} suffix="C" schwelle={0.05} /></strong>

@@ -404,11 +404,19 @@ export function tvGeldAusPosten(posten: readonly SeasonGuvPosten[] | null | unde
   return p ? { betrag: p.amount, note: p.note ?? null } : null;
 }
 
-/** Die Sponsor-Zahl OHNE TV-Gelder (Gesamtsumme minus TV-Posten), fuer Spalten, die beide getrennt zeigen. Ohne TV-Posten unveraendert. */
-export function sponsorOhneTvGeld(sponsorTotal: number | null | undefined, posten: readonly SeasonGuvPosten[] | null | undefined): number | null {
+/**
+ * TV-Gelder einer Tabellenzeile: das eigene Feld `tvGeldCash` (kommt fuer ALLE Teams der Liga, TV-Gelder sind Ligageld und stehen nicht im Nebel),
+ * sonst der Posten der GuV (nur wo die GuV-Posten sichtbar sind). `null` ohne Ligageld.
+ */
+export function tvGeldVonZeile(zeile: { tvGeldCash?: number | null; guvPosten?: readonly SeasonGuvPosten[] | null }): number | null {
+  if (zeile.tvGeldCash != null && Number.isFinite(zeile.tvGeldCash)) return zeile.tvGeldCash;
+  return tvGeldAusPosten(zeile.guvPosten)?.betrag ?? null;
+}
+
+/** Die Sponsor-Zahl OHNE TV-Gelder (Gesamtsumme minus TV), fuer Spalten, die beide getrennt zeigen. Ohne TV unveraendert. */
+export function sponsorOhneTvGeld(sponsorTotal: number | null | undefined, tvGeld: number | null | undefined): number | null {
   if (sponsorTotal == null || !Number.isFinite(sponsorTotal)) return null;
-  const tv = tvGeldAusPosten(posten);
-  return tv ? round2(sponsorTotal - tv.betrag) : sponsorTotal;
+  return tvGeld != null && Number.isFinite(tvGeld) ? round2(sponsorTotal - tvGeld) : sponsorTotal;
 }
 
 /**

@@ -15,7 +15,7 @@
  * Ansetzungen, Pods), D Disziplin-Matrix, E Saisonverlauf, F „Was auf dem Spiel steht" und Matchwinner.
  * NICHT gebaut (keine Datenquelle oder offen): G Zeitregler, Papierform-Prozent, Rekorde, Spieler-Form.
  */
-import { sponsorOhneTvGeld, tvGeldAusPosten } from "@/lib/finance/season-end-guv";
+import { sponsorOhneTvGeld, tvGeldAusPosten, tvGeldVonZeile } from "@/lib/finance/season-end-guv";
 import { PassendText } from "@/components/foundation/PassendText";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 
@@ -80,6 +80,11 @@ type Zeile = SeasonV2StandingsRow;
 type Ansicht = "tabelle" | "matrix" | "verlauf" | "bestenliste";
 type Satz = "sport" | "verein";
 type SortKey = "rank" | "team" | "tv" | "verh" | "erg" | "points" | "pow" | "spe" | "men" | "soc" | "kader" | "mw" | "cash" | "sponsor" | "salary" | "gebaeude" | "transfer" | "guv" | "formRest" | "injuries" | "bew" | "sun" | "form" | "abst";
+
+/** Hover der TV-Gelder-Zelle: die Notiz des GuV-Postens (Sockel, Preisgeld, Platz), wo die Posten sichtbar sind; sonst die Kurzerklaerung. */
+function tvGeldHinweis(z: SeasonV2StandingsRow): string {
+  return tvGeldAusPosten(z.guvPosten)?.note ?? "TV-Gelder der Liga: Sockel plus Preisgeld nach Platz";
+}
 
 const ZAHL = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 });
 const zahl = (w: number | null | undefined) => (w == null || !Number.isFinite(w) ? "–" : ZAHL.format(w));
@@ -349,8 +354,8 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         case "kader": return z.rosterCount;
         case "mw": return z.marketValueTotal ?? Number.NEGATIVE_INFINITY;
         case "cash": return z.kasse?.sortWert ?? Number.NEGATIVE_INFINITY;
-        case "tv": return tvGeldAusPosten(z.guvPosten)?.betrag ?? Number.NEGATIVE_INFINITY;
-        case "sponsor": return sponsorOhneTvGeld(z.sponsorTotal, z.guvPosten) ?? Number.NEGATIVE_INFINITY;
+        case "tv": return tvGeldVonZeile(z) ?? Number.NEGATIVE_INFINITY;
+        case "sponsor": return sponsorOhneTvGeld(z.sponsorTotal, tvGeldVonZeile(z)) ?? Number.NEGATIVE_INFINITY;
         case "salary": return z.salaryTotal ?? Number.NEGATIVE_INFINITY;
         case "gebaeude": return z.buildingCost ?? Number.NEGATIVE_INFINITY;
         case "transfer": return z.transferNet ?? Number.NEGATIVE_INFINITY;
@@ -395,7 +400,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   const hatSparkline = useMemo(() => [...linienJeTeam.values()].some((r) => r.filter((x) => x != null).length >= 2), [linienJeTeam]);
   const hatGegner = gegnerVon.size > 0;
   // TV-Gelder (Ligageld): eigene Spalte nur, wenn die GuV den Posten fuehrt; "Sponsoren" zeigt dann den Rest (Summe bleibt gleich).
-  const hatTvGeld = useMemo(() => standingsRows.some((z) => tvGeldAusPosten(z.guvPosten) != null), [standingsRows]);
+  const hatTvGeld = useMemo(() => standingsRows.some((z) => tvGeldVonZeile(z) != null), [standingsRows]);
   const hatVerletzungen = useMemo(() => standingsRows.some((z) => z.injuries != null && Number.isFinite(z.injuries)), [standingsRows]);
   const gesamtPlatz = (z: Zeile) => (z.rank == null ? null : z.leagueTier === "liga2" ? z.rank + ligaGroesse : z.rank);
 
@@ -568,9 +573,9 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       { key: "cash", kopf: "Cash", breite: phone ? "74px" : "84px", rechts: true, ...sk("cash"), render: (z) => z.kasse && !z.kasse.exakt ? <span title="Fremde Kasse nur als Spanne">{z.kasse.spanneText}</span> : <span className={(z.kasse?.wert ?? 0) < 0 ? "is-neg" : undefined}>{geld(z.kasse?.wert ?? null, true)}</span> },
       ...(phone ? [] : [
         ...(hatTvGeld
-          ? [{ key: "tv", kopf: <span data-bc-tip="TV-Gelder der Liga: Sockel plus Preisgeld nach Platz (Ligageld)">TV-Gelder</span>, breite: "84px", rechts: true, ...sk("tv"), render: (z: Zeile) => { const tv = tvGeldAusPosten(z.guvPosten); return <span data-bc-tip={tv?.note ?? undefined}>{geld(tv?.betrag ?? null)}</span>; } } as BcTableColumn<Zeile>]
+          ? [{ key: "tv", kopf: <span data-bc-tip="TV-Gelder der Liga: Sockel plus Preisgeld nach Platz (Ligageld)">TV-Gelder</span>, breite: "84px", rechts: true, ...sk("tv"), render: (z: Zeile) => <span data-bc-tip={tvGeldHinweis(z)}>{geld(tvGeldVonZeile(z))}</span> } as BcTableColumn<Zeile>]
           : []),
-        { key: "sponsor", kopf: "Sponsoren", breite: "84px", rechts: true, ...sk("sponsor"), render: (z: Zeile) => geld(sponsorOhneTvGeld(z.sponsorTotal, z.guvPosten)) } as BcTableColumn<Zeile>,
+        { key: "sponsor", kopf: "Sponsoren", breite: "84px", rechts: true, ...sk("sponsor"), render: (z: Zeile) => geld(sponsorOhneTvGeld(z.sponsorTotal, tvGeldVonZeile(z))) } as BcTableColumn<Zeile>,
         { key: "salary", kopf: "Gehälter", breite: "84px", rechts: true, ...sk("salary"), render: (z: Zeile) => <span data-bc-tip={kaderTip(z, "salary")}>{geld(z.salaryTotal)}</span> } as BcTableColumn<Zeile>,
         { key: "gebaeude", kopf: "Gebäude", breite: "76px", rechts: true, ...sk("gebaeude"), render: (z: Zeile) => geld(z.buildingCost) } as BcTableColumn<Zeile>,
         { key: "transfer", kopf: "Transfers", breite: "84px", rechts: true, ...sk("transfer"), render: (z: Zeile) => <span className="bc-t">{z.transferNet == null ? "—" : <Delta wert={z.transferNet} nk={1} suffix="C" />}</span> } as BcTableColumn<Zeile>,

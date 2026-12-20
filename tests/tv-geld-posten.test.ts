@@ -98,7 +98,7 @@ describe("TV-Gelder als eigener GuV-Posten (nur Anzeige, Summe gleich)", () => {
     const modell = buildFinancesViewModel(neu, teamId);
     expect(modell.status).toBe("ready");
     if (modell.status !== "ready") return;
-    const fin = modell.team.guvPosten.find((p) => p.key === "tvgeld");
+    const fin = (modell.team.guvPosten ?? []).find((p) => p.key === "tvgeld");
     const res = resolveSeasonGuvByTeam(neu).get(teamId)!.posten.find((p) => p.key === "tvgeld");
     expect(fin).toBeTruthy();
     expect(res).toBeTruthy();

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { stempleFinanzenJeSpieltagBeimAnlegen } from "@/lib/finance/finanzen-je-spieltag";
-import { buildSeasonGuv, sponsorOhneTvGeld, tvGeldAusPosten } from "@/lib/finance/season-end-guv";
+import { buildSeasonGuv, sponsorOhneTvGeld, tvGeldAusPosten, tvGeldVonZeile } from "@/lib/finance/season-end-guv";
 import { buildSponsorHover } from "@/lib/foundation/saisonstand-team-hover";
 import { createSingleplayerGameState } from "@/lib/game-state/singleplayer-state";
 import { stempleMedaillenBeimAnlegen } from "@/lib/medaillen/medaillen-regel";
@@ -26,11 +26,18 @@ describe("TV-Gelder: Anzeige-Helfer (Spalten, Hover)", () => {
     expect(tvGeldAusPosten(null)).toBeNull();
   });
 
-  it("sponsorOhneTvGeld: Gesamtsumme minus TV; ohne TV-Posten unveraendert; TV + Rest = Gesamt", () => {
-    expect(sponsorOhneTvGeld(60, mitTv.posten)).toBe(20);
-    expect(sponsorOhneTvGeld(60, ohneTv.posten)).toBe(60);
-    expect(sponsorOhneTvGeld(null, mitTv.posten)).toBeNull();
-    expect((tvGeldAusPosten(mitTv.posten)?.betrag ?? 0) + (sponsorOhneTvGeld(60, mitTv.posten) ?? 0)).toBe(60);
+  it("tvGeldVonZeile: eigenes Feld (auch ohne sichtbare Posten, z. B. fremde Teams) vor dem Posten, sonst null", () => {
+    expect(tvGeldVonZeile({ tvGeldCash: 12.5, guvPosten: null })).toBe(12.5);
+    expect(tvGeldVonZeile({ tvGeldCash: null, guvPosten: mitTv.posten })).toBe(40);
+    expect(tvGeldVonZeile({ guvPosten: ohneTv.posten })).toBeNull();
+    expect(tvGeldVonZeile({})).toBeNull();
+  });
+
+  it("sponsorOhneTvGeld: Gesamtsumme minus TV; ohne TV unveraendert; TV + Rest = Gesamt", () => {
+    expect(sponsorOhneTvGeld(60, 40)).toBe(20);
+    expect(sponsorOhneTvGeld(60, null)).toBe(60);
+    expect(sponsorOhneTvGeld(null, 40)).toBeNull();
+    expect(40 + (sponsorOhneTvGeld(60, 40) ?? 0)).toBe(60);
     expect(mitTv.guv).toBe(ohneTv.guv);
   });
 
