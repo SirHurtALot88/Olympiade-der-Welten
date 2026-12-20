@@ -23,6 +23,7 @@
  * abwesende Menschen. Kein Exklusivrecht: zwei Teams können denselben Spieler finden.
  * STEMPEL: nur mit `scoutAuftragRegelFuer(...) === "neu"` (Rückweg `OLY_SCOUT_AUFTRAEGE=aus`); dann entfallen die passiven Scouts.
  */
+import { LORE_MARKT, loreMarktPassung } from "@/lib/ai/organic-squad/draft-story";
 import { baueKiSichtKontext, kiNebelBreite, kiSichtAufSpieler, kiWissensStufe, type KiSichtKontext } from "@/lib/ai/ki-nebel";
 import type {
   GameState,
@@ -801,7 +802,10 @@ function laufeTeam(gameState: GameState, teamId: string, schluessel: string, jet
       for (const player of gameState.players) {
         if (schon.has(player.id)) continue;
         if (!erfuelltOeffentliches(player, bereich, auftrag.staerken, auftrag.filter, suchKontext)) continue;
-        kandidaten.push({ player, wert: suchzielWert(player, bereich, ziele, sichtKontext) });
+        // LORE-MARKT (Stempel `kiLoreMarkt`): beim Chefscout und bei der KI sichtet der Scout passende Spieler der Team-Geschichte zuerst
+        // (nur die Reihenfolge des Suchfelds; Filter, Ziel und Fund-Urteil bleiben). Eigene Auftraege des Menschen bleiben unberuehrt.
+        const lore = auftrag.quelle === "mensch" ? 0 : loreMarktPassung(gameState, teamId, player) * LORE_MARKT.sichtungPunkteJePassung;
+        kandidaten.push({ player, wert: suchzielWert(player, bereich, ziele, sichtKontext) + lore });
       }
     }
     kandidaten.sort((a, b) => {

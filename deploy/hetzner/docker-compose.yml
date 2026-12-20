@@ -426,6 +426,8 @@ services:
       OLY_ABLOESE_BRACKET: ${OLY_ABLOESE_BRACKET:-}
       # schatten-handschrift (lib/resolve/schatten-handschrift.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SCHATTEN_HANDSCHRIFT: ${OLY_SCHATTEN_HANDSCHRIFT:-}
+      # ki-lore-markt (lib/resolve/ki-lore-markt.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KI_LORE_MARKT: ${OLY_KI_LORE_MARKT:-}
       # laufzeit-tendenz (lib/resolve/laufzeit-tendenz.ts, docs/regeln/laufzeit-tendenz.md): leer = neu (Standard seit 20.12.: Laufzeit als Tendenz statt harter Ablehnung, Fit und Teamruf als Hebel, nur mit OLY_VERHANDLUNG=neu), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_LAUFZEIT_TENDENZ: ${OLY_LAUFZEIT_TENDENZ:-neu}
     volumes:

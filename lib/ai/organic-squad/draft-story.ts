@@ -30,6 +30,7 @@ import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles"
 import { ermittleSpielerHoehe } from "@/lib/player-generator/provisional-height";
 import { kiDraftLoreFuer } from "@/lib/resolve/ki-draft-lore";
 import { kiDraftStoryFuer } from "@/lib/resolve/ki-draft-story";
+import { kiLoreMarktFuer } from "@/lib/resolve/ki-lore-markt";
 
 /** Beste Disziplin, ab der ein Spieler als einsetzbar gilt (etwa das untere 2,5 %-Perzentil des Pools, 18.12.). */
 export const EINSETZBAR_MIN = 42;
@@ -876,9 +877,40 @@ export function storyVerstoss(kontext: StoryKontext, spieler: Player, optik: Map
 }
 
 /**
- * Ist der Zusatz für diesen Aufruf an? Nur im Draft (Draft-Saat gesetzt; Merkliste und Chefscout bauen den Rahmen ohne Saat) und
- * nur mit Stempel `neu`.
+ * Ist der Zusatz für diesen Aufruf an? Im Draft (Draft-Saat gesetzt) mit Stempel `kiDraftStory` `neu`; Merkliste, Käufer-Gebot und Chefscout
+ * bauen den Rahmen ohne Saat und bekommen ihn mit `marktModus` und Stempel `kiLoreMarkt` `neu` (ohne Jitter, reine Funktion des Spielstands).
  */
-export function storyAktiv(gameState: GameState, draftSeed: string | null | undefined): boolean {
-  return draftSeed != null && kiDraftStoryFuer(gameState) === "neu";
+export function storyAktiv(gameState: GameState, draftSeed: string | null | undefined, marktModus = false): boolean {
+  if (kiDraftStoryFuer(gameState) !== "neu") return false;
+  return draftSeed != null || (marktModus && loreMarktAktiv(gameState));
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// MARKT (Stempel `kiLoreMarkt`, 20.12.): dieselbe Passung beim Verkaufen, Merken und Sichten
+// ------------------------------------------------------------------------------------------------------------------
+
+/** Zahlen der Markt-Regel (Daten statt Faktor). Die Passung (`storyDelta`) wird auf +-`passungDeckel` begrenzt. */
+export const LORE_MARKT = {
+  passungDeckel: 3,
+  /** Verkauf: Anteil des Marktwerts je Passungspunkt, der den Kosten-Nutzen-Vorteil verschiebt (höchstens 3 x 3 % = 9 % MW). */
+  verkaufJePassung: 0.03,
+  /** Sichtung des Chefscouts: Punkte (Disziplinwert) je Passungspunkt, nur für die Reihenfolge des Suchfelds. */
+  sichtungPunkteJePassung: 1.5,
+} as const;
+
+/** Wirkt die Markt-Regel? Sie braucht die Draft-Geschichte (`kiDraftStory` neu), sonst gibt es keine Passung. */
+export function loreMarktAktiv(gameState: GameState): boolean {
+  return kiLoreMarktFuer(gameState) === "neu" && kiDraftStoryFuer(gameState) === "neu";
+}
+
+/** Passung eines Spielers zur Geschichte eines Teams, begrenzt auf +-`passungDeckel` (0 ohne aktive Regel). */
+export function loreMarktPassung(gameState: GameState, teamId: string, spieler: Player): number {
+  if (!loreMarktAktiv(gameState)) return 0;
+  const delta = storyDelta(baueStoryKontext(gameState, teamId), spieler, ladeSpielerOptik());
+  return Math.max(-LORE_MARKT.passungDeckel, Math.min(LORE_MARKT.passungDeckel, delta));
+}
+
+/** Verkauf: Verschiebung des Vorteils in C. Passt der Spieler, bleibt er eher (negativ), passt er nicht, geht er eher (positiv). */
+export function loreVerkaufsAnpassung(passung: number, marktwert: number): number {
+  return -passung * LORE_MARKT.verkaufJePassung * Math.max(0, marktwert) || 0;
 }

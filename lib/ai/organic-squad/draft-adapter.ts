@@ -11,7 +11,7 @@
  */
 
 import { kiDraftKleinBudgetFuer } from "@/lib/resolve/ki-draft-klein-budget";
-import { baueStoryKontext, ladeSpielerOptik, storyAktiv, storyDelta } from "@/lib/ai/organic-squad/draft-story";
+import { baueStoryKontext, ladeSpielerOptik, loreMarktAktiv, loreMarktPassung, loreVerkaufsAnpassung, storyAktiv, storyDelta } from "@/lib/ai/organic-squad/draft-story";
 import { projectCashFlow } from "@/lib/ai/organic-squad/cash-flow-forecast";
 import { classifyCompositionLane, deriveCompositionCounts } from "@/lib/ai/organic-squad/composition-plan";
 import { computeDisciplineNeeds, deriveNeedAxisWeights } from "@/lib/ai/organic-squad/discipline-need";
@@ -426,6 +426,11 @@ export type OrganicDraftPlanInput = {
   /** Optional per-(save, team) seed for the reproducible buy-utility jitter (see draft-builder.ts). */
   draftSeed?: string | null;
   /**
+   * Markt-Modus (Stempel `kiLoreMarkt`, 20.12.): Merkliste, Kaeufer-Gebot und Chefscout rechnen ohne Draft-Saat (kein Jitter) und bekommen
+   * den Story-Zusatz der Team-Geschichte trotzdem.
+   */
+  marktModus?: boolean;
+  /**
    * Liga-Draft im Einzelschritt (lib/draft/liga-draft-ki.ts): die Superstar-Lizenz wird EINMAL zu Draft-Beginn
    * vergeben und dann festgehalten. Sonst würde sie mit jedem Pick neu ausgewürfelt (die Lizenzrechnung liest Kasse und
    * Kader ALLER Teams), und ein Team könnte seine Lizenz mitten im Draft verlieren. `undefined` = wie bisher rechnen.
@@ -650,7 +655,7 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
   const kiSicht = baueKiSichtKontext(input.gameState, input.team.teamId);
   // DRAFT-GESCHICHTE (18.12., Stempel kiDraftStory): weiche Gern-/Meiden-Hinweise aus Eigenschaften, Groesse, Bildbeschreibung
   // und Fuellern, nur im Draft (Saat gesetzt). Aus = themeFit wie bisher, bit-gleich.
-  const story = storyAktiv(input.gameState, input.draftSeed) ? { kontext: baueStoryKontext(input.gameState, input.team.teamId), optik: ladeSpielerOptik() } : null;
+  const story = storyAktiv(input.gameState, input.draftSeed, input.marktModus) ? { kontext: baueStoryKontext(input.gameState, input.team.teamId), optik: ladeSpielerOptik() } : null;
   const themeFitMitStory = (player: Player): number | undefined => {
     const basis = computeThemeFit(input.gameState, input.team, player, ctx.themeRuntimeContext);
     if (!story) return basis;
@@ -1135,7 +1140,7 @@ export type OrganicSellDecision = {
    * Warum der Abgang sich lohnt (nur mit Stempel `verkaufSchwellen`): `kosten_nutzen` = die Abwaegung (`abwaegung`) ergab einen
    * positiven Vorteil; `upgrade_churn` = Upgrade-Tausch. Fuer Protokoll und Messung.
    */
-  abgangsGrund?: "kosten_nutzen" | "cash_verkauf" | "ausgleich" | "umbau" | "tausch_kredit" | "upgrade_churn";
+  abgangsGrund?: "kosten_nutzen" | "cash_verkauf" | "ausgleich" | "umbau" | "tausch_kredit" | "upgrade_churn" | "lore";
   /** Bei `umbau`: der durchgerechnete Plan (Verkauf + Nachkauf gegen Halten + Nachkauf). */
   umbau?: UmbauPlan;
   /** Die Abwaegung im Moment der Entscheidung (nur mit Stempel `verkaufSchwellen`), alle Posten in C. */
@@ -1517,6 +1522,7 @@ export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSel
             .map((view, index) => [view.playerId, index] as const)
         : [],
     );
+  const loreMarkt = loreMarktAktiv(input.gameState);
   if (schwellen) {
     /**
      * KOSTEN-NUTZEN-RUNDE (Stempel `verkaufSchwellen`, Chris 24.11.: „es ist immer Kosten-Nutzen-Verhaeltnis. Wenn du jetzt einen
@@ -1604,7 +1610,7 @@ export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSel
         const restgehalt = buyoutByPlayerId.get(view.playerId) ?? 0;
         if (!restgehaltVerkaufErlaubt(view.marketValue, preis, restgehalt)) continue;
         const staerkeVerhaeltnis = (staerke.get(view.playerId) ?? 0) / referenzMedian;
-        const a = verkaufsAbwaegung({
+        const abwaegung = verkaufsAbwaegung({
           marktwert: view.marketValue,
           preis,
           restgehalt,
@@ -1621,6 +1627,12 @@ export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSel
           zufall: input.draftSeed ? draftUnit(`${input.draftSeed}:${view.playerId}:abwaegung`) : 0.5,
           vertragswert: vertragswertFuer(view, leistungsFaktor, staerkeVerhaeltnis),
         });
+        // LORE-MARKT (Stempel `kiLoreMarkt`): wer zur Geschichte des Teams passt, bleibt eher, wer nicht passt, geht eher. Weiche
+        // Verschiebung in C (hoechstens 9 % des Marktwerts); Preis, Erloes und Staerke-Rechnung bleiben, wie sie sind.
+        const loreSpieler = loreMarkt ? playerById.get(view.playerId) : undefined;
+        const lorePassung = loreSpieler ? loreMarktPassung(input.gameState, input.team.teamId, loreSpieler) : 0;
+        const loreAnpassung = lorePassung !== 0 ? loreVerkaufsAnpassung(lorePassung, view.marketValue) : 0;
+        const a = loreAnpassung !== 0 ? { ...abwaegung, vorteil: abwaegung.vorteil + loreAnpassung, lore: loreAnpassung } : abwaegung;
         if (!bestAbwaegung || a.vorteil > bestAbwaegung.vorteil) {
           best = view;
           bestAbwaegung = a;
@@ -1643,7 +1655,9 @@ export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSel
           ? "cash_verkauf"
           : a.ausgleich > 0 && a.vorteil - a.ausgleich <= 0
             ? "ausgleich"
-            : "kosten_nutzen";
+            : (a.lore ?? 0) > 0 && a.vorteil - (a.lore ?? 0) <= 0
+              ? "lore"
+              : "kosten_nutzen";
       decisions.push({ playerId: best.playerId, step: decisions.length, utility: a.vorteil, abgangsGrund, abwaegung: a });
     }
 

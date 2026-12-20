@@ -4929,6 +4929,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_LORE_MARKT (20.12., lib/resolve/ki-lore-markt.ts): Wechselliste der laufenden Saison. */
+  kiLoreMarkt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ZEITFAHREN_ETAPPEN_PROFIL (19.12., lib/resolve/zeitfahren-etappen-profil.ts): Wechselliste der laufenden Saison. */
   zeitfahrenEtappenProfil?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_DRAFT_LORE (20.12., lib/resolve/ki-draft-lore.ts): Wechselliste der laufenden Saison. */
