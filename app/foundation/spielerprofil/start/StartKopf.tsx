@@ -134,7 +134,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
       <div className="sps-kz" data-testid="spielerprofil-kennzahlen">
         <Kennzahl
           klein="Stärke · Potenzial"
-          unter={ligaPlatz ? <>{felder.skala === "liga" ? felder.feldName : (modell.liga?.name ?? "Liga")}: <b>Platz {ligaPlatz.platz}</b> von {ligaPlatz.von}</> : nebel ? "grob gescoutet" : null}
+          unter={ligaPlatz ? <span title="Vergleichsfeld der Stärke: die besten 6 Spieler jedes Kaders der Liga. Die Leistungs-Rangliste (PP) zählt dagegen alle Spieler mit Einsatz.">{felder.skala === "liga" ? felder.feldName : (modell.liga?.name ?? "Liga")}: {ligaPlatz.platz <= ligaPlatz.von ? <><b>Platz {ligaPlatz.platz}</b> von {ligaPlatz.von}</> : <>außerhalb der besten {ligaPlatz.von}</>}</span> : nebel ? "grob gescoutet" : null}
         >
           <FeldKaestchen wert={nebel ? data.ovr : ovr} feld={felder.ovr} felder={felder} modell={modell} stellen={1} gross />
           {!nebel && ovr != null && data.potential != null && data.potential > ovr ? <em>bis {zahl(data.potential, 1)}</em> : null}
