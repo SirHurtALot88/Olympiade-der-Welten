@@ -23,6 +23,10 @@
  */
 import { describe, expect, it } from "vitest";
 
+// GELD_KREISLAUF (Scheibe W1): diese Datei prueft die ALTE Regel (Restgehalt beim Verkauf, Verkaufswert am Vertragsende), also ist der Stempel
+// auf "alt" gepinnt. Die neue Regel prueft `tests/geld-kreislauf-w1.test.ts`.
+process.env.OLY_GELD_KREISLAUF = "alt";
+
 import { buildTeamContractSeasonTable } from "@/lib/market/contract-negotiation-preview";
 import { buildExpectedSellValueByPlayerId } from "@/lib/market/transfermarkt-expected-sell-value";
 import { createSingleplayerGameState } from "@/lib/game-state/singleplayer-state";

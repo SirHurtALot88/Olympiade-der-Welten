@@ -47,6 +47,17 @@ Der Draft der KI-Teams bekommt zu `themeFit` einen weichen Zusatz (`storyDelta`,
 - **Wiederholung** (4 Drafts, `scripts/messe-draft-wiederholung.mjs`): 50 % aller Picks sind Spieler, die in allen vier Drafts gezogen werden; 9,2 % der Picks sind derselbe Spieler im selben Team in allen vier; Teams im Schnitt 19,6 % gleicher Kader (Riptide Rivers 44 %, Blazing Beasts 39 %).
 - **Käufe/Verkäufe** (`scripts/auswerte-kaeufe-lore.ts`, Mittelfenster nach Spieltag 10): Zugänge passen im Schnitt 1,35 (Story-Wert), Abgänge 1,62, der Kader fällt von 1,61 auf 1,55. Verkäufe achten also nicht auf die Geschichte (Silver Soldiers verkaufen Bots und kaufen einen Fisch). Offen: Story-Wert auch in die Verkaufsentscheidung.
 
+## Markt: Käufe und Verkäufe nach Lore (Stempel `kiLoreMarkt`, Chris 20.12.)
+
+- **Anlass:** Nach dem Lore-Draft passte die Geschichte im Fenster nicht mehr (Mittelfenster nach Spieltag 10: Silver Soldiers verkauften Bots und kauften einen Fisch, Peaches verkauften einen Voidborn; Passung Käufe 1,35, Verkäufe 1,62, Kader 1,61 → 1,55). Befund: `/mnt/project-files/ki-draft-story/lore-kaufen-verkaufen-befund.md`.
+- **Dieselbe Passung wie im Draft** (`storyDelta`, Regeln `TEAM_STORY`/`TEAM_LORE`), nur weich und mit Deckel (±3, `LORE_MARKT` in `draft-story.ts`). Stärke zählt weiter; Preis- und Erlösrechnung und `lib/market/angebot-vorgang.ts` sind nicht berührt.
+  1. **Verkauf** (`planOrganicSellsForTeam`, Kosten-Nutzen-Runde): der Vorteil verschiebt sich um Passung × 3 % × Marktwert (höchstens ±9 % MW). Wer passt, bleibt eher; wer nicht passt, geht eher. Abgangsgrund `lore`, wenn nur die Verschiebung den Ausschlag gab. Kernschutz, frisch Verlängerte und Restgehalt-Regeln bleiben davor. Die alte Nutzen-Runde (`verkaufSchwellen` alt) ist nicht angefasst.
+  2. **Merkliste und Käufer-Gebot** (`buildOrganicDraftFrame` mit `marktModus`): der Story-Zusatz gilt auch ohne Draft-Saat, ohne Jitter, reine Funktion des Spielstands. Im Fenster-Kauf wirkte er schon über die Draft-Saat.
+  3. **Chefscout und KI-Sichtung** (`scout-auftraege.ts`): beim automatischen Auftrag (Quelle `chefscout`/`ki`) sichtet der Scout Passende zuerst (1,5 Punkte je Passungspunkt auf die Reihenfolge des Suchfelds). Filter, Suchziel und Fund-Urteil bleiben; eigene Aufträge des Menschen bleiben unberührt.
+- **Stempel:** `seasonState.kiLoreMarkt`, Abfrage nur `kiLoreMarktFuer`; wirkt nur zusammen mit `kiDraftStory` neu. Neues Spiel ab Saison 1, laufender Spielstand ab nächstem gewerteten Spieltag. Rückweg `OLY_KI_LORE_MARKT=alt`.
+- **Probe** (`scripts/probe-lore-markt.ts` am Abbild, 39 KI-Teams, Spielstart-Zustand): Merkliste Passung der besten fünf Ø −0,37 → 0,11 (Silver Soldiers −0,97 → 1,25, Peaches Suicide −1,28 → 1,59); Verkauf: 36 → 30 Abgänge, die passenden Spieler bleiben (Golden Guardians 4 → 0, alle mit Passung 1,2 bis 2,4). Nicht gemessen: ein ganzer Saisonlauf (nur nach Chris' Ja).
+- **Offen:** Vier Teams kaufen nicht, weil das Vorstandsbudget nicht freigegeben ist (keine Lore-Frage); Kaderstruktur-Lore (Black Panthers, Terrible Teachers) bleibt Handarbeit.
+
 ## Tabellen-Nachschärfung der schweren Teams (Stempel `kiDraftTabelle`, Chris 20.12.)
 
 - **Anlass:** Auswertung `lore-fehlgriffe-20-12.md` (Projektordner `ki-draft-story/`). Chris: „die Tabelle ist der Hebel“, besserer Fit statt mehr Einschränkung, Peaches nicht komplett beschränken. Echte „mag nicht“-Treffer waren selten; das Problem waren Picks ohne jeden Gern-Treffer (Peaches: Pflanze, Mondelfe, brave Magierin), die im Bericht trotzdem als „Thema-Treffer“ zählten.
@@ -62,3 +73,9 @@ Der Draft der KI-Teams bekommt zu `themeFit` einen weichen Zusatz (`storyDelta`,
 - **Kennzahl ehrlicher** (`scripts/vergleiche-ki-draft.ts`): „Thema-Treffer“ zählt nur noch mit mindestens einem Gern-Treffer (Gern-Listen oder ein Gern-Posten der Story-Regel). Neu daneben „Thema-Tag ohne Gern-Treffer (nur neutral)“ und die alte Zählung zum Vergleich.
 - **Grenzen:** `claude-auftrag.ts` zeigt Claude die Listen nur für Teams mit `gewichte` in `TEAM_STORY` (unverändert); die Gewichte der Teams gelten sonst nur im Code-Draft. Verkäufe lesen die Tabelle weiter nicht (Hebel für später).
 - **Prüfen ohne API:** `scripts/pruefe-draft-tabelle-pool.ts <sqlite>` (genug gute kaufbare Spieler je Kaderplatz, alt gegen neu) und `scripts/lernmass-draft-claude.ts` (Rezept oben; Basis immer mit `OLY_KI_DRAFT_LORE=alt OLY_KI_DRAFT_TABELLE=alt` schreiben, dann `OLY_KI_DRAFT_TABELLE=alt|neu` vergleichen).
+
+## Claude nur noch als Lehrer (Chris, 20.12.)
+
+- **Regel:** Claude nimmt nicht mehr am Live-Draft teil. Der Code-Draft (Stempel `kiDraftLore`/`kiDraftTabelle`) pickt allein. Claude dient nur als Lehrer: die Lehrer-Skripte (`scripts/lernmass-draft-claude.ts`, `lernmass-markt-claude.ts` u. a.) bleiben unverändert nutzbar.
+- **Umsetzung:** Compose-Standard `OLY_KI_DRAFT_CLAUDE` von `an` auf `alt` (`deploy/hetzner/docker-compose.yml`). Die Vorgabe im Code (`lib/resolve/ki-draft-claude.ts`) war schon `alt`. Wiedereinschalten: `OLY_KI_DRAFT_CLAUDE=an` in `deploy/hetzner/.env`. Neue Spiele stempeln sofort; laufende Spielstände wechseln erst beim nächsten Saisonwechsel (Stempel-Regel).
+- **Wertung unverändert:** nur die Auswahl der KI-Picks ändert sich, nicht Formel oder Fingerabdruck.

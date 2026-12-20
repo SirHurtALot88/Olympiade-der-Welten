@@ -134,7 +134,7 @@ function bereiteTeamVor(
   const kandidaten = fremde.filter((zeile) => zeile.eintrag.teamId !== teamId).map((zeile) => zeile.spieler);
   if (kandidaten.length === 0) return null;
   const identity = gameState.teamIdentities.find((eintrag) => eintrag.teamId === teamId);
-  const frame = buildOrganicDraftFrame({ gameState, team, identity, startingSquad: startkader, candidates: kandidaten, draftSeed: null });
+  const frame = buildOrganicDraftFrame({ gameState, team, identity, startingSquad: startkader, candidates: kandidaten, draftSeed: null, marktModus: true });
   const plan = frame.planInput;
   const zustand = buildStepTeamState(plan, createOrganicPlanStepState(plan));
   const stopp = stopUtility(zustand);

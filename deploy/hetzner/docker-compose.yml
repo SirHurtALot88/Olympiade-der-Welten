@@ -353,10 +353,10 @@ services:
       OLY_TAKESHI_POOL: ${OLY_TAKESHI_POOL:-pool}
       # staffel-format (lib/resolve/staffel-format.ts): Standard AN seit 20.12. (Grosse Staffel: ein Rennen je Liga mit 16 oder 20 Teams, im 40er-Spiel zwei Rennen mit je 20 Laeufern; neue Spiele ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel). "alt" = Rueckweg ab dem naechsten gewerteten Spieltag (Vierergruppen wie bisher), "alt-sofort" = Notbremse. Eine nicht leere Zeile in deploy/hetzner/.env ueberstimmt den Standard.
       OLY_STAFFEL_FORMAT: ${OLY_STAFFEL_FORMAT:-gross}
-      # ki-draft-claude (lib/resolve/ki-draft-claude.ts, Doku docs/regeln/ki-draft-claude.md): Standard AN seit 19.12. (Chris: Drafts mit der API,
-      # wenn er sie spielt), "alt" = Rueckweg. Die KI-Teams lassen Claude ihre Top 3 waehlen (Neues Spiel; laufender Spielstand ab dem naechsten
-      # Saisonwechsel). Ohne ANTHROPIC_API_KEY pickt immer die Code-KI. Spielstaende, die Franky erstellt hat, sind gesperrt (OLY_KI_DRAFT_CLAUDE_NICHT_FUER).
-      OLY_KI_DRAFT_CLAUDE: ${OLY_KI_DRAFT_CLAUDE:-an}
+      # ki-draft-claude (lib/resolve/ki-draft-claude.ts, Doku docs/regeln/ki-draft-claude.md): Standard AUS seit 20.12. (Chris 20.12.: Claude
+      # nimmt nicht mehr am Live-Draft teil, er dient nur als Lehrer fuer den Code-Draft). "an" = Claude waehlt wieder (Neues Spiel; laufender
+      # Spielstand ab dem naechsten Saisonwechsel). Ohne ANTHROPIC_API_KEY pickt immer die Code-KI. Spielstaende, die Franky erstellt hat, sind gesperrt (OLY_KI_DRAFT_CLAUDE_NICHT_FUER).
+      OLY_KI_DRAFT_CLAUDE: ${OLY_KI_DRAFT_CLAUDE:-alt}
       # Besitzer-Anfaenge (Kommaliste, Kleinschreibung), deren Spielstaende NIE Claude fragen; leer = "franky", "-" = keine Sperre.
       OLY_KI_DRAFT_CLAUDE_NICHT_FUER: ${OLY_KI_DRAFT_CLAUDE_NICHT_FUER:-}
       # Schluessel NUR aus deploy/hetzner/.env, nie im Repo. Ohne Schluessel waehlt immer die Code-KI.
@@ -426,6 +426,8 @@ services:
       OLY_ABLOESE_BRACKET: ${OLY_ABLOESE_BRACKET:-}
       # schatten-handschrift (lib/resolve/schatten-handschrift.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SCHATTEN_HANDSCHRIFT: ${OLY_SCHATTEN_HANDSCHRIFT:-}
+      # ki-lore-markt (lib/resolve/ki-lore-markt.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KI_LORE_MARKT: ${OLY_KI_LORE_MARKT:-}
       # angebot-vorgang (lib/resolve/angebot-vorgang.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ANGEBOT_VORGANG: ${OLY_ANGEBOT_VORGANG:-}
       # vorstand-fenster-topf (lib/resolve/vorstand-fenster-topf.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
@@ -436,6 +438,8 @@ services:
       OLY_KI_DRAFT_TABELLE: ${OLY_KI_DRAFT_TABELLE:-}
       # auslands-preis (lib/resolve/auslands-preis.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_AUSLANDS_PREIS: ${OLY_AUSLANDS_PREIS:-}
+      # geld-kreislauf (lib/resolve/geld-kreislauf.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_GELD_KREISLAUF: ${OLY_GELD_KREISLAUF:-}
       # laufzeit-tendenz (lib/resolve/laufzeit-tendenz.ts, docs/regeln/laufzeit-tendenz.md): leer = neu (Standard seit 20.12.: Laufzeit als Tendenz statt harter Ablehnung, Fit und Teamruf als Hebel, nur mit OLY_VERHANDLUNG=neu), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_LAUFZEIT_TENDENZ: ${OLY_LAUFZEIT_TENDENZ:-neu}
       # staffel-strecke (lib/resolve/staffel-strecke.ts): Standard "gelaende" (Rundkurs mit Steigungen, Engstellen, Belag); "alt" = Rueckweg (flaches Oval), neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel. Nicht leere Zeile in .env ueberstimmt.

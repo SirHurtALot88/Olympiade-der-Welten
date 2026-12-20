@@ -34,6 +34,7 @@ import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { auslandsAngeboteFuer } from "@/lib/resolve/auslands-angebote";
 import { auslandsPreisFuer } from "@/lib/resolve/auslands-preis";
+import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { kontoSaison } from "@/lib/schatten/kontobuch";
 import { bereiteKaeufer, bucheKauf, handelAddieren, pruefeKauf, pruefeKaufMitSicht, schattenHandelsrunde } from "@/lib/schatten/auslands-kern";
@@ -371,6 +372,8 @@ function vollziehe(ctx: LocalTransfermarktRunContext, angebotId: string): Auslan
       vertragsEnde: angebot.vertragsEnde,
       mwVon,
       konto: { gegenpartei: `uns:${angebot.teamId}`, gruppe: `angebot:${angebot.id}` },
+      geldKreislauf: geldKreislaufFuer(g),
+      saison: parseSeasonNumber(g.season.id),
     });
     welt = { ...welt, teams: welt.teams.map((t) => (t.id === weltTeam.id ? gebucht.team : t)) };
     welt = handelAddieren(welt, parseSeasonNumber(g.season.id), { vonUns: 1, vonUnsVolumen: angebot.betrag });
@@ -440,6 +443,7 @@ export function fuehreAuslandsAngeboteAus(input: { saveId: string; persistence: 
       saison,
       kennung: `${saison}:mitte`,
       seed: `schatten:${zustand.season.id}:${zustand.teams.length}`,
+      geldKreislauf: geldKreislaufFuer(zustand),
     });
     if (handel.welt !== zustand.schattenWelt) input.persistence.saveSingleplayerState(input.saveId, { ...zustand, schattenWelt: handel.welt });
   }

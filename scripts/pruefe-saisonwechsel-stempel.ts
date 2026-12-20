@@ -128,6 +128,7 @@ import { abloeseBracketFuer } from "@/lib/resolve/abloese-bracket";
 import { handgeldRegelFuer } from "@/lib/resolve/handgeld-regel";
 import { laufzeitTendenzFuer } from "@/lib/resolve/laufzeit-tendenz";
 import { marktPreisGleichFuer } from "@/lib/resolve/markt-preis-gleich";
+import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
 import { auslandsAngeboteFuer } from "@/lib/resolve/auslands-angebote";
 import { schattenHandschriftFuer } from "@/lib/resolve/schatten-handschrift";
@@ -150,6 +151,7 @@ import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { transferImmerFuer } from "@/lib/resolve/transfer-immer";
 import { kiDraftStoryFuer } from "@/lib/resolve/ki-draft-story";
 import { kiDraftLoreFuer } from "@/lib/resolve/ki-draft-lore";
+import { kiLoreMarktFuer } from "@/lib/resolve/ki-lore-markt";
 import { kiDraftTabelleFuer } from "@/lib/resolve/ki-draft-tabelle";
 
 const t0 = Date.now();
@@ -286,6 +288,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("handgeldRegel", "handgeldRegel", handgeldRegelFuer(gs, md)),
     z("laufzeitTendenz", "laufzeitTendenz", laufzeitTendenzFuer(gs, md)),
     z("marktPreisGleich", "marktPreisGleich", marktPreisGleichFuer(gs, md)),
+    z("geldKreislauf", "geldKreislauf", geldKreislaufFuer(gs, md)),
     z("abloeseBracket", "abloeseBracket", abloeseBracketFuer(gs, md)),
     z("schattenWelt", "schattenWelt", schattenWeltFuer(gs, md)),
     z("auslandsAngebote", "auslandsAngebote", auslandsAngeboteFuer(gs, md)),
@@ -311,6 +314,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kiMindestkader", "kiMindestkader", kiMindestkaderFuer(gs, md)),
     z("kiDraftStory", "kiDraftStory", kiDraftStoryFuer(gs, md)),
     z("kiDraftLore", "kiDraftLore", kiDraftLoreFuer(gs, md)),
+    z("kiLoreMarkt", "kiLoreMarkt", kiLoreMarktFuer(gs, md)),
     z("kiDraftTabelle", "kiDraftTabelle", kiDraftTabelleFuer(gs, md)),
     z("kiDraftKleinBudget", "kiDraftKleinBudget", kiDraftKleinBudgetFuer(gs, md)),
     z("spielerBeziehungenRegel", "spielerBeziehungenRegel", spielerBeziehungenRegelFuer(gs, md)),
