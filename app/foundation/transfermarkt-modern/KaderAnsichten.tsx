@@ -381,7 +381,7 @@ export default function KaderAnsichten(props: Props) {
               </span>
             );
             const pp = (
-              <span className="ppz t" title="Saison-PP des Spielers, in Klammern der Liga-Rang">
+              <span className="ppz t" title="Saison-PP des Spielers; die Zahl mit # dahinter ist sein Platz in der Liga nach Saison-PP (1 = bester)">
                 {l.pps != null ? de(l.pps, 1) : "—"}{l.rang != null && <small style={{ color: "var(--stumm)", marginLeft: "calc(.3 * var(--u))" }}>#{l.rang}</small>}
               </span>
             );
