@@ -104,6 +104,8 @@ export type Parameter = {
   auslandSponsor: null | { satz: number; mf: [number, number]; bremse: number; art: "ueberschuss" | "alles"; gkExp: number };
   /** Faktor auf die alte Einnahmen-Rechnung der Auslandsklubs, wirkt nur auf die Erstverteilung (Ausgangsbasis); danach folgt der Topf den Gehältern. */
   auslandBasis: number;
+  /** Erstverteilung der Auslandsklubs: höchstes Gehalt eines Spielers als Vielfaches des Durchschnitts je offenem Platz (0 = alt: der Beste, den der Klub bezahlen kann). */
+  auslandPlan: number;
   /** Gehaltsbudget in Anteilen der Einnahmen: unsere Liga (min, Spanne) und Ausland (min, Spanne). */
   gehaltsbudgetOly: [number, number];
   gehaltsbudgetAusland: [number, number];
@@ -192,6 +194,7 @@ export const STANDARD: Parameter = {
   sponsor: { satz: 1, mf: [25, 21], bremse: 0.06 },
   auslandSponsor: null,
   auslandBasis: 1,
+  auslandPlan: 0,
   gehaltsbudgetOly: [0.72, 0.12],
   gehaltsbudgetAusland: [0.72, 0.12],
   lohnIndexStart: 0.8,
@@ -694,7 +697,8 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       if (c.kader.length >= zielStart.get(c)!) continue;
       const offen = zielStart.get(c)! - c.kader.length;
       const rest = 0.88 * einn(c) - lohnSumme(c);
-      const grenze = rest - (offen - 1) * 1.6;
+      // Kader planen wie das Spiel (`FUELL_MW`): für die offenen Plätze bleibt Geld, kein Einzelner frisst den Rahmen (`auslandPlan` = Vielfaches des Durchschnitts je offenem Platz, 0 = alt).
+      const grenze = P.auslandPlan > 0 ? Math.min(rest - (offen - 1) * 1.6, (rest / offen) * P.auslandPlan) : rest - (offen - 1) * 1.6;
       const p = pool0.find((q) => !q.klub && lohnBei(q, c) <= Math.max(grenze, 0) && (runde > 5 || R() < 0.75));
       if (p) verpflichte(p, c);
     }

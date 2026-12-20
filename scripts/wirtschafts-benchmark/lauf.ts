@@ -2,7 +2,7 @@
  * WIRTSCHAFTS-BENCHMARK (Chris, 20.12.): die ganze Welt (40 unsere Teams + 160 Auslandsklubs) über viele Saisons, ohne Arena, ohne API.
  *
  *   npx tsx scripts/wirtschafts-benchmark/lauf.ts [--saisons 30] [--seeds 1] [--preis abloese|konzept] [--handgeld heute|staffel]
- *       [--apron oly|alle|aus] [--pool-erloes 0.36] [--pool-abfindung 0.5] [--vertragsende-erloes vk] [--ohne-alter] [--ohne-einsatz] [--ohne-wiedergeburt] [--start abbild|liste] [--entwicklung neu6|neu7] [--wb-start 0.55,0.17] [--wb-pot-zug 0.1] [--wb-pot-streu 15] [--ohne-sponsor-konzept] [--ausland-sponsor aus|ueberschuss|alles] [--ausland-mf 25,21] [--ausland-bremse 0.06] [--ausland-gk-exp 1] [--ausland-basis 1] [--weltfaktor aus|spiel|boerse|0.8,0.85,0.9] [--ausblick 1] [--angriff ab,anteil,schwelle,sonst] [--out ordner] [--stumm]
+ *       [--apron oly|alle|aus] [--pool-erloes 0.36] [--pool-abfindung 0.5] [--vertragsende-erloes vk] [--ohne-alter] [--ohne-einsatz] [--ohne-wiedergeburt] [--start abbild|liste] [--entwicklung neu6|neu7] [--wb-start 0.55,0.17] [--wb-pot-zug 0.1] [--wb-pot-streu 15] [--ohne-sponsor-konzept] [--ausland-sponsor aus|ueberschuss|alles] [--ausland-mf 25,21] [--ausland-bremse 0.06] [--ausland-gk-exp 1] [--ausland-basis 1] [--ausland-plan 0] [--weltfaktor aus|spiel|boerse|0.8,0.85,0.9] [--ausblick 1] [--angriff ab,anteil,schwelle,sonst] [--out ordner] [--stumm]
  *
  * Schreibt `bericht.md`, `kennzahlen.json` und `ligen-saisons.csv` nach `--out` (Standard `outputs/wirtschafts-benchmark`, nicht im Repo).
  * 30 Saisons mit einer Saat dauern etwa eine halbe Minute. Regel zum Aktuellhalten: `docs/regeln/wirtschafts-benchmark.md`.
@@ -44,6 +44,7 @@ const extra: Partial<Parameter> = {
   sponsor: hat("--ohne-sponsor-konzept") ? null : STANDARD.sponsor,
   auslandSponsor: ((art) => (art === "ueberschuss" || art === "alles" ? { satz: STANDARD.sponsor?.satz ?? 1, mf: (arg("--ausland-mf") ?? "25,21").split(",").map(Number) as [number, number], bremse: Number(arg("--ausland-bremse") ?? 0.06), art, gkExp: Number(arg("--ausland-gk-exp") ?? 1) } : STANDARD.auslandSponsor))(arg("--ausland-sponsor")),
   auslandBasis: Number(arg("--ausland-basis") ?? STANDARD.auslandBasis),
+  auslandPlan: Number(arg("--ausland-plan") ?? STANDARD.auslandPlan),
   weltfaktor: arg("--weltfaktor") ?? STANDARD.weltfaktor,
   ausblick: Number(arg("--ausblick") ?? STANDARD.ausblick),
   angriff: arg("--angriff") ? (([ab, anteil, schwelle, sonst]) => ({ ab: ab!, anteil: anteil!, schwelle: schwelle!, sonst: sonst ?? 0 }))(arg("--angriff")!.split(",").map(Number)) : STANDARD.angriff,
