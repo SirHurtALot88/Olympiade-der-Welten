@@ -24,3 +24,14 @@ describe("Rasse Fish heißt Aqua (Chris 20.12.)", () => {
     expect(normalisiereSpielerRasse(ohne)).toBe(ohne);
   });
 });
+
+describe("Riley Le Rogue ist Mensch (Chris 20.12.)", () => {
+  it("korrigiert Unknown beim Laden auf Human, auch im Baseline-Katalog", () => {
+    expect(normalisiereSpielerRasse({ id: "player-0154-riley-le-rouge", race: "Unknown" }).race).toBe("Human");
+    expect(normalisiereSpielerRasse({ playerId: "player-0154-riley-le-rouge", race: "Unknown" }).race).toBe("Human");
+  });
+
+  it("lässt den anderen Riley (Elf) unverändert", () => {
+    expect(normalisiereSpielerRasse({ id: "player-0263-riley", race: "Elf" }).race).toBe("Elf");
+  });
+});
