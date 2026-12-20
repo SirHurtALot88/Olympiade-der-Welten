@@ -108,7 +108,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
   const logo = getTeamLogoModel(team, { variant: "thumb" });
   const spalten = {
     name: { wert: (z: UeberblickKaderZeile) => z.name, standard: "auf" as const },
-    ovr: { wert: (z: UeberblickKaderZeile) => z.ovr },
+    ovr: { wert: (z: UeberblickKaderZeile) => z.ovrLiga ?? z.ovr },
     pp: { wert: (z: UeberblickKaderZeile) => z.pps },
     mvs: { wert: (z: UeberblickKaderZeile) => z.mvs },
     dz: { wert: (z: UeberblickKaderZeile) => z.staerkste?.sortWert ?? null },
@@ -229,8 +229,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
           titel="Kader"
           kopfInhalt={
             <>
-              <SkalaSchild skala="absolut" />
-              {modell.ovrSicht.liga.size > 0 ? <SkalaSchild skala="liga" name={`${feldName}*`} /> : null}
+              <SkalaSchild skala="liga" name={feldName} />
               <span className="tsm-tag">{modell.spielerZahl} Spieler</span>
               <span className="tue-hinweis">Klick auf einen Spieler öffnet sein Profil</span>
             </>
@@ -241,7 +240,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
             <div className="tue-kr tue-kr--kopf" role="row">
               <span />
               {th("name", "Spieler", "Name", true)}
-              {th("ovr", "OVR", "Gesamtwert über alle Spieler im Spiel; die Zahl mit * ist der OVR nur in der Liga")}
+              {th("ovr", "OVR Liga", "OVR Liga: Gesamtwert gemessen an der eigenen Liga (bester Stammspieler = 100), Farbe = Stufe in der Liga. Grau dahinter: OVR Welt (W), gemessen an allen Spielern im Spiel")}
               {th("pp", "PP", "Player Points der Saison")}
               {th("mvs", "MVS", "Marktwert-Score")}
               {th("dz", "Stärkste Disziplin", "Beste Eignung des Spielers, im Scouting-Nebel nur als Bereich", true)}
@@ -330,7 +329,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
                         )}
                       </span>
                       <span className="tue-gk__ovr">
-                        <small>OVR</small>
+                        <small>OVR Liga</small>
                         <OvrPaar ovr={z.ovr} ovrLiga={z.ovrLiga} sicht={modell.ovrSicht} />
                       </span>
                     </span>
@@ -396,8 +395,8 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
               })}
             </div>
             {modell.transferSaldo != null ? (
-              <div className="tue-fuss" title={`Erlöse minus Ablösen aller ${modell.transferAnzahl} Wechsel dieses Teams in allen Saisons, nicht nur der hier gezeigten`}>
-                Saldo aller {modell.transferAnzahl} Wechsel <b className="bc-t">{modell.transferSaldo >= 0 ? "+" : "−"}{f1(Math.abs(modell.transferSaldo))} C</b>
+              <div className="tue-fuss" title={`Erlöse minus Ablösen aller ${modell.transferAnzahl} Wechsel dieses Teams in allen Saisons ohne Draft und Startkader, nicht nur der hier gezeigten`}>
+                Saldo aller {modell.transferAnzahl} Wechsel ohne Draft und Startkader <b className="bc-t">{modell.transferSaldo >= 0 ? "+" : "−"}{f1(Math.abs(modell.transferSaldo))} C</b>
               </div>
             ) : null}
           </BcPanel>

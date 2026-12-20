@@ -234,6 +234,14 @@ function kontoJeSaison(gameState: GameState): KontoJeSaison {
   return out;
 }
 
+/** Ablöse-Saldo (Erlöse minus Ablösen) über Transferzeilen. Kaderaufbau (Startkader, Startphase) ist kein Transfer und zählt nicht mit. */
+function transferSaldoVon(zeilen: readonly TransferZeile[]): number {
+  const echte = zeilen.filter((z) => !z.kaderaufbau);
+  const kauf = echte.filter((z) => z.art === "zugang").reduce((a, z) => a + z.abloese, 0);
+  const verkauf = echte.filter((z) => z.art !== "zugang").reduce((a, z) => a + (z.netto ?? z.abloese), 0);
+  return r2(verkauf - kauf);
+}
+
 /** Alle Buchungen der Saison, auch der Kaderaufbau (so bewegt sich die Kasse). */
 const saldoVon = (s: GruppenSumme) => GUV_REIHENFOLGE.reduce((a, id) => a + s[id], 0);
 /** Das Ergebnis der Saison: ohne Kaderaufbau (Startkader aus dem Startbudget, Chris 18.11.: kein Transfer). */
@@ -313,7 +321,7 @@ export function baueTransferChronik(gameState: GameState, teamId: string, eigen:
 
   const aufbau = kaderaufbauIds(gameState);
   const jeSaison: ChronikSaison[] = ids.map((seasonId) => {
-    const zeilen = transferZeilen(gameState, teamId, seasonId).map((z) => (aufbau.has(z.id) && z.art === "zugang" ? { ...z, weg: "Draft" } : z));
+    const zeilen = transferZeilen(gameState, teamId, seasonId).map((z) => (aufbau.has(z.id) ? { ...z, kaderaufbau: true, weg: z.art === "zugang" ? "Draft" : z.weg } : z));
     const skala = transferFarbSkala(gameState, seasonId);
     const summe = konto.get(teamId)?.get(seasonId) ?? leereSumme();
     const pools = new Map<GuvGruppeId, number[]>();
@@ -350,7 +358,7 @@ export function baueTransferChronik(gameState: GameState, teamId: string, eigen:
       kasseStart: eigen && ende != null ? r2(ende - ergebnisVon(summe)) : null,
       zugaenge: zeilen.filter((z) => z.art === "zugang").length,
       abgaenge: zeilen.filter((z) => z.art !== "zugang").length,
-      transferSaldo: r2(verkauf - kauf),
+      transferSaldo: transferSaldoVon(zeilen),
     };
   });
 
@@ -377,7 +385,7 @@ export function baueTransferChronik(gameState: GameState, teamId: string, eigen:
     kasseStart: eigen ? (erste?.kasseStart ?? null) : null,
     zugaenge: alleZeilen.filter((z) => z.art === "zugang").length,
     abgaenge: alleZeilen.filter((z) => z.art !== "zugang").length,
-    transferSaldo: r2(verkauf - kauf),
+    transferSaldo: transferSaldoVon(alleZeilen),
     vorgemerkt: null,
   };
   return [...jeSaison, summeEintrag];

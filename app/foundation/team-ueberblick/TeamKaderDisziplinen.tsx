@@ -40,7 +40,7 @@ export default function TeamKaderDisziplinen({
       wert: (z: TeamKaderDisziplinen["zeilen"][number]) => z.name,
       standard: "auf" as const,
     },
-    ovr: { wert: (z: TeamKaderDisziplinen["zeilen"][number]) => z.ovr },
+    ovr: { wert: (z: TeamKaderDisziplinen["zeilen"][number]) => z.ovrLiga ?? z.ovr },
     summe: { wert: (z: TeamKaderDisziplinen["zeilen"][number]) => z.summe },
   };
   const { sortiert, kopf } = useTabellenSortierung(kd.zeilen, spaltenSort, {
@@ -115,8 +115,8 @@ export default function TeamKaderDisziplinen({
               {th("name", "Spieler", "Name", true)}
               {th(
                 "ovr",
-                "OVR",
-                "Gesamtwert, Farbe = Stufe im Vergleich zu allen Spielern der Liga",
+                "OVR Liga",
+                "OVR Liga: Gesamtwert gemessen an der eigenen Liga (bester Stammspieler = 100), Farbe = Stufe in der Liga. Grau dahinter: OVR Welt (W), gemessen an allen Spielern im Spiel",
               )}
             </span>
             {gruppen.flatMap((g) =>
