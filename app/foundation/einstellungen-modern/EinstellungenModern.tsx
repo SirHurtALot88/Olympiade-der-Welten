@@ -262,7 +262,7 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
             ))}
           </div>
           <p className="ein-txt">
-            <b>{teams.length - kiAnzahl} Klubs</b> bei {menschTeams.size} Menschen, <b>{kiAnzahl}</b> bei der KI. Wer welchen Klub hat, steht seit dem Anlegen fest.
+            <b>{teams.length - kiAnzahl} {teams.length - kiAnzahl === 1 ? "Klub" : "Klubs"}</b> bei {menschTeams.size === 1 ? "einem Menschen" : `${menschTeams.size} Menschen`}, <b>{kiAnzahl}</b> bei der KI. Wer welchen Klub hat, steht seit dem Anlegen fest.
           </p>
           <div className="ein-ab">
             <b>So läuft ein Spieltag</b>
@@ -338,8 +338,13 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
             ["Spielmodus", "Beim Anlegen gewählt, danach fest.", formatFoundationSaveModeLabel(meta?.saveMode ?? resolveFoundationSaveMode(activeSaveSummary ?? { saveId: activeSaveId }))],
             ["Liga-Aufteilung", `Zwei Ligen zu je ${ligaGroesseFuer(gs)} Teams, Auf- und Abstieg am Saisonende.`, `2 × ${ligaGroesseFuer(gs)}`],
             ["Sitze am Tisch", "Beim Anlegen festgelegt, Delegation jederzeit änderbar.", `${menschTeams.size} ${menschTeams.size === 1 ? "Mensch" : "Menschen"}`],
-            ["Sandbox / Testsave", "Markiert den Spielstand als Test; er liegt unter „Tests und Sandbox“.", String(meta?.scenarioType ?? "").startsWith("sandbox") ? "ja" : "nein"],
-            ["Test-Schreibzugriffe", "Diagnose-Werkzeuge dürfen in diesen Spielstand schreiben. Nur für Testsaves.", meta?.allowTestWrites ? "erlaubt" : "gesperrt"],
+            // Entwickler-Zeilen nur in Test-Spielständen (im normalen Spiel nur Rauschen).
+            ...(String(meta?.scenarioType ?? "").startsWith("sandbox") || meta?.allowTestWrites
+              ? [
+                  ["Sandbox / Testsave", "Markiert den Spielstand als Test; er liegt unter „Tests und Sandbox“.", String(meta?.scenarioType ?? "").startsWith("sandbox") ? "ja" : "nein"],
+                  ["Test-Schreibzugriffe", "Diagnose-Werkzeuge dürfen in diesen Spielstand schreiben. Nur für Testsaves.", meta?.allowTestWrites ? "erlaubt" : "gesperrt"],
+                ]
+              : []),
           ].map(([k, t, w]) => (
             <div key={k} className="ein-rg">
               <span>

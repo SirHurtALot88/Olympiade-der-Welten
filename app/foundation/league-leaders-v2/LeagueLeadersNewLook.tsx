@@ -1167,9 +1167,9 @@ function LeagueRecordsPanel({
     return (
       <div className="nl-records" data-testid="nl-league-records">
         {seasonBestsSection}
-        <NlCard className="nl-records-empty-card" title="All-Time-Rekorde & Hall of Fame">
+        <NlCard className="nl-records-empty-card" title="Rekorde über alle Saisons">
           <p className="nl-records-empty-text">
-            Noch keine All-Time-Rekorde — sobald die erste Saison archiviert ist, erscheinen hier ligaweite Bestmarken über alle Saisons.
+            Noch keine Rekorde: Nach der ersten abgeschlossenen Saison stehen hier die ligaweiten Bestmarken über alle Saisons.
           </p>
         </NlCard>
       </div>

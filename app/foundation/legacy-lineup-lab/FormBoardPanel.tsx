@@ -355,7 +355,7 @@ export default function FormBoardPanel({
         <span className={draft ? "is-ready" : "is-warning"}>Gespeichert {draft ? "✓" : "⚠"}</span>
       </div>
       <p className="legacy-lineup-form-board-hint">
-        Beide Slots sind optional. F1 ± · F2 nur positiv. {farbregelNeu ? "Farbmatch (Karte = Disziplin-Bereich): voller Wert für alle, dazu ein Zusatz für Spieler dieser Klassenfarbe." : "Farbmatch (Karte = Disziplin-Bereich) verdoppelt den Kartenwert."}
+        Beide Slots sind optional. F1 ± · F2 nur positiv. {farbregelNeu ? "Farbmatch (Karte = Disziplin-Bereich): voller Wert für alle, dazu ein Zusatz für Spieler dieser Klassenfarbe." : "Farbmatch (Karte = Disziplin-Bereich) verdoppelt den Kartenwert."}{" "}
         Negative bis Saisonende abwerfen — offene Negative kosten Strafpunkte.
       </p>
       {/*

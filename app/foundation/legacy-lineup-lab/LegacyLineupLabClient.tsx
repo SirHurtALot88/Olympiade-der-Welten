@@ -860,7 +860,7 @@ function formatFormPlanImpact(
 ) {
   const impact = getFormCardEffectiveValue(primary, disciplineColor, regeln) + getFormCardEffectiveValue(secondary, disciplineColor, regeln);
   const zusatz = kartenEffekt(primary, disciplineColor, regeln).traegerZusatz + kartenEffekt(secondary, disciplineColor, regeln).traegerZusatz;
-  const zusatzText = Math.abs(zusatz) >= 0.05 ? ` (+${formatScore(zusatz)} Farbträger)` : "";
+  const zusatzText = Math.abs(zusatz) >= 0.05 ? ` (${zusatz > 0 ? "+" : ""}${formatScore(zusatz)} Farbträger)` : "";
   if (Math.abs(impact) < 0.05) return `±0${zusatzText}`;
   return `${impact > 0 ? "+" : ""}${formatScore(impact)}${zusatzText}`;
 }

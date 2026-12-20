@@ -578,7 +578,7 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
                 <span className="ausr2-mini">
                   <MiniTeil teil={z.plaetze[0]} />
                   <MiniTeil teil={z.plaetze[1]} />
-                  <i className="ausr2-rund" title="Verbrauchsplatz (kommt später)" />
+                  <i className="ausr2-rund" title="Verbrauchsplatz (noch gesperrt)" />
                 </span>
                 {z.jeDisziplin.map((j) => (
                   <span key={j.disziplinId} className={`ausr2-z t ${ton(j.delta)}${j.aufgestellt ? "" : " ausr2-bank"}`}>
@@ -590,7 +590,7 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
           })}
         </div>
         <div className="kf">
-          <span>Eckig: Ausrüstung · rund: Verbrauch (später)</span>
+          <span>Eckig: Ausrüstung · rund: Verbrauchsplatz (gesperrt)</span>
           <span className="sp" />
           <span>blass = nicht aufgestellt</span>
         </div>
@@ -630,7 +630,7 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
         <div className="ausr2-verb" data-testid="verbrauchsplatz">
           <i />
           <span>
-            <b>Platz 3 · Verbrauch</b> (Trank, Schleifstein, Einweg-Teile): kommt später, in Phase 2 gesperrt
+            <b>Platz 3 · Verbrauch</b> (Trank, Schleifstein, Einweg-Teile): noch gesperrt
           </span>
         </div>
         {eigen && sperre ? (
@@ -829,7 +829,7 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
                 <span className="gk">Teile</span>
               </span>
               <p>
-                Die Zahlen rechts gelten <b>für {spieler.name}</b> am nächsten Spieltag. Zerlegen bringt <b>1 / 2 / 4 / 8 Teile</b>. Heute: Truhe aufwerten (8 oder 16). <em>Später: Schmiede.</em>
+                Die Zahlen rechts gelten <b>für {spieler.name}</b> am nächsten Spieltag. Zerlegen bringt <b>1 / 2 / 4 / 8 Teile</b>. Teile setzt du ein, um eine Truhe aufzuwerten (8 oder 16).
               </p>
             </div>
           </>

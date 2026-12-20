@@ -327,8 +327,8 @@ export default function RuhmTruhenAnsicht({
                 </span>
                 <span className="dis" />
                 <span className="z t"><Delta wert={RUHM_ANTRITT} nk={0} /></span>
-                <span className="z null">?</span>
-                <span className="z null">?</span>
+                <span className="z null" title="Punkte und Favorit stehen erst nach dem Spieltag fest">–</span>
+                <span className="z null" title="Punkte und Favorit stehen erst nach dem Spieltag fest">–</span>
                 <span className="su t">≥ {RUHM_ANTRITT}</span>
               </div>
             ) : null}

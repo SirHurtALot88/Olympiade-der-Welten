@@ -261,13 +261,16 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
       setSortAuf(key === "name");
     }
   };
-  const sortiert = (liste: ScoutFundZeile[]) =>
-    [...liste].sort((a, b) => {
-      const x = sortWert(a, sortKey);
-      const y = sortWert(b, sortKey);
+  const sortiert = (liste: ScoutFundZeile[]) => {
+    // Hat kein Fund eine Note (Auftrag ohne Ziel), wirkt die Standard-Sortierung „Note“ nicht: dann nach Potenzial ordnen.
+    const wirkKey: SortKey = sortKey === "note" && liste.every((z) => z.ziele.length === 0 || z.note === 0) ? "pot" : sortKey;
+    return [...liste].sort((a, b) => {
+      const x = sortWert(a, wirkKey);
+      const y = sortWert(b, wirkKey);
       const d = typeof x === "string" ? x.localeCompare(y as string, "de") : (x as number) - (y as number);
       return (sortAuf ? d : -d) || a.name.localeCompare(b.name, "de");
     });
+  };
   const kopf = (key: SortKey, text: string, klasse = "") => (
     <button type="button" className={`${klasse}${sortKey === key ? " is-an" : ""}`} onClick={() => klickSort(key)} data-testid={`sau-sort-${key}`}>
       {text}{sortKey === key ? (sortAuf ? " ▲" : " ▼") : ""}
@@ -335,7 +338,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
                 const dauer = scoutDauer(karte.suchfeld - karte.gesichtet, karte.tempo);
                 return dauer.langer
                   ? <span data-testid="sau-dauer">In 5 Spieltagen etwa <b className="bc-t">{dauer.nachFuenf} weitere</b>, die besten zuerst</span>
-                  : <span data-testid="sau-dauer">Suchfeld durch in etwa <b className="bc-t">{dauer.spieltage} Spieltagen</b></span>;
+                  : <span data-testid="sau-dauer">Suchfeld durch in etwa <b className="bc-t">{dauer.spieltage} {dauer.spieltage === 1 ? "Spieltag" : "Spieltagen"}</b></span>;
               })()}
               <span className="bc-t">{karte.tempo} je Spieltag</span>
             </div>
