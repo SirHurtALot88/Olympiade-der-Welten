@@ -27,4 +27,10 @@ describe("Ausruestung-Verlauf: Spieltag-Nummer statt roher ID", () => {
     expect(verlaufAnzeige({ spieltag: 4, text: "Holztruhe geöffnet: x" }, IDS)).toEqual({ kopf: "Spieltag 4", text: "Holztruhe geöffnet: x" });
     expect(verlaufAnzeige({ spieltag: 0, text: "Start" }, IDS).kopf).toBe("Vor dem ersten Spieltag");
   });
+
+  it("zeigt alte Umlaut-Ersatzschreibung im Verlauf deutsch (Runde 5), der Spielstand bleibt", () => {
+    const eintrag = { spieltag: 3, text: "Ausgeruestet: Verstärkte Robe des Pfaus an Elythra" };
+    expect(verlaufAnzeige(eintrag, IDS).text).toBe("Ausgerüstet: Verstärkte Robe des Pfaus an Elythra");
+    expect(eintrag.text.startsWith("Ausgeruestet")).toBe(true);
+  });
 });
