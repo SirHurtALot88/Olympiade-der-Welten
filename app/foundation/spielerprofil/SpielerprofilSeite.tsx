@@ -1,7 +1,7 @@
 "use client";
 
 import { altersPhase } from "@/lib/alter/lebenslauf";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { BcFormPfeil, BcIcon, BcMoralGesicht } from "@/components/foundation/broadcast";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
@@ -22,6 +22,7 @@ import { TabUeberblick } from "./TabUeberblick";
 import { TabVertrag, type VertragsAktionen } from "./TabVertrag";
 import { useSpielerMerken } from "./use-spieler-merken";
 import { useSpielerprofilModell } from "./use-spielerprofil-modell";
+import type { ProfilSkala } from "./start/start-felder";
 import "./spielerprofil.css";
 
 export type SpielerprofilSeiteProps = {
@@ -60,6 +61,8 @@ export default function SpielerprofilSeite({
   onStartDisziplin,
 }: SpielerprofilSeiteProps) {
   const modell = useSpielerprofilModell(data);
+  // Skala der Startseite (Mockup 19.12.): Absolut ist der Standard, der Schalter sitzt im Regieband.
+  const [skala, setSkala] = useState<ProfilSkala>("absolut");
   const merken = useSpielerMerken(data.playerId, ownerId);
   const position = modell.kaderIds.indexOf(data.playerId);
   const vorher = position > 0 ? modell.kaderIds[position - 1] : null;
@@ -94,6 +97,42 @@ export default function SpielerprofilSeite({
       {/* Regieband des App-Rahmens: Name, Blättern und Zustand stehen im Seiten-Slot, die Reiter im Unterreiter-Platz
           des Bands (von der Shell gezeichnet). Ohne Band (Tests) bleibt der Slot leer. */}
       <FoundationBandSlot>
+        {activeTab === "overview" ? (
+          <div className="bc spr-slot spr-slot--start" data-testid="spielerprofil-kopf">
+            {onClose ? (
+              <button type="button" className="spr-zurueck" aria-label="Zurück" title="Zurück" onClick={onClose} data-testid="spielerprofil-zurueck">
+                <BcIcon name="links" /> <span className="spr-zurueck__text">Zurück</span>
+              </button>
+            ) : null}
+            <span className="spr-blaettern spr-blaettern--start" role="group" aria-label="Im Kader blättern">
+              <button type="button" disabled={!vorher} onClick={() => vorher && onNavigatePlayer?.(vorher)} aria-label="Vorheriger Spieler" title="Vorheriger Spieler (↑)">
+                <BcIcon name="auf" />
+              </button>
+              {position >= 0 ? (
+                <span className="spr-blaettern__stand">
+                  <b>{position + 1}</b> von {modell.kaderIds.length} im Kader
+                </span>
+              ) : null}
+              <button type="button" disabled={!nachher} onClick={() => nachher && onNavigatePlayer?.(nachher)} aria-label="Nächster Spieler" title="Nächster Spieler (↓)">
+                <BcIcon name="ab" />
+              </button>
+            </span>
+            <span className="spr-gk">Skala</span>
+            <div className="spr-seg" role="group" aria-label="Skala der Farben" data-testid="spielerprofil-skala">
+              <button type="button" className={skala === "absolut" ? "is-an" : undefined} aria-pressed={skala === "absolut"} onClick={() => setSkala("absolut")} title="Vergleich mit allen Spielern im Spiel">
+                Absolut
+              </button>
+              <button type="button" className={skala === "liga" ? "is-an" : undefined} aria-pressed={skala === "liga"} onClick={() => setSkala("liga")} title="Vergleich mit den besten sechs je Kader der eigenen Liga">
+                {modell.liga?.name ?? "Liga"}
+              </button>
+            </div>
+            {merken.verfuegbar && !aktionen.steuerbar ? (
+              <button type="button" className="spr-kn" aria-pressed={merken.gemerkt} onClick={merken.umschalten} data-testid="spielerprofil-merken">
+                {merken.gemerkt ? "Gescoutet" : "Scouten"}
+              </button>
+            ) : null}
+          </div>
+        ) : (
         <div className={`bc spr-slot${modell.verletzung.verletzt ? " is-verletzt" : ""}`} data-testid="spielerprofil-kopf">
           {onClose ? (
             <button type="button" className="spr-zurueck" aria-label="Zurück" title="Zurück" onClick={onClose} data-testid="spielerprofil-zurueck">
@@ -158,11 +197,13 @@ export default function SpielerprofilSeite({
             ) : null}
           </div>
         </div>
+        )}
       </FoundationBandSlot>
       {activeTab === "overview" ? (
         <TabUeberblick
           data={data}
           modell={modell}
+          skala={skala}
           onTab={onTabChange}
           onOpenDisziplin={(id) => {
             onStartDisziplin?.(id);

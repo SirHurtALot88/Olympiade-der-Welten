@@ -61,7 +61,7 @@ import { baueLigaVergleich } from "@/lib/market/liga-vergleich";
 import { FitZelle } from "@/app/foundation/shared/FitMarke";
 import KaderAnsichten from "./KaderAnsichten";
 import SchnaeppchenZelle from "./SchnaeppchenZelle";
-import { forderungAnzeige, teamAnzeige } from "./tm-team";
+import { forderungAnzeige, teamAnzeige, vertragAnzeige } from "./tm-team";
 import GeldFreigabeTafel, { type GeldZiel } from "./GeldFreigabeTafel";
 import type { AngleichPlan, KaufPruefung } from "@/lib/market/transfermarkt-geld-freigabe";
 import VergleichDialog from "./VergleichDialog";
@@ -116,20 +116,20 @@ const STAERKE_SORTEN: Array<{ id: StaerkeSort; text: string; titel: string }> = 
 export const TM_SPALTEN: SpaltenDef[] = [
   { id: "stern", standard: 1.3, min: 1.3, max: 1.3, fest: true },
   { id: "por", standard: 2.3, min: 1.6, max: 9 },
-  { id: "nm", standard: 8, min: 5, max: 24, flex: true },
+  { id: "nm", standard: 12.6, min: 9, max: 24, flex: true },
   { id: "team", standard: 4.6, min: 3.4, max: 14 },
-  { id: "alt", standard: 2.4, min: 2, max: 6 },
-  { id: "eg", standard: 6.6, min: 4.5, max: 12 },
-  { id: "ax", standard: 8.7, min: 8, max: 20 },
-  { id: "fit", standard: 3.1, min: 3, max: 8 },
-  { id: "mk", standard: 3.6, min: 3, max: 8 },
-  { id: "abl", standard: 4.8, min: 3.4, max: 9 },
+  { id: "alt", standard: 2.2, min: 2, max: 6 },
+  { id: "eg", standard: 5.6, min: 4.5, max: 12 },
+  { id: "ax", standard: 7.0, min: 7.0, max: 20 },
+  { id: "fit", standard: 2.8, min: 2.7, max: 8 },
+  { id: "mk", standard: 3.2, min: 3, max: 8 },
+  { id: "abl", standard: 4.4, min: 3.4, max: 9 },
   { id: "geh", standard: 4.3, min: 3.6, max: 10 },
   { id: "rang", standard: 4.9, min: 4, max: 10 },
   { id: "ak", standard: 10.2, min: 8, max: 18 },
 ];
 /** Mit Transferliste (TL1) kommt die Spalte „Schnäppchen“ hinter der Ablöse dazu; ohne aktive Regel bleibt die Tabelle wie sie war. */
-const TM_SPALTEN_MIT_LISTE: SpaltenDef[] = TM_SPALTEN.flatMap((d) => (d.id === "abl" ? [d, { id: "sn", standard: 4.8, min: 3.8, max: 9 }] : [d]));
+const TM_SPALTEN_MIT_LISTE: SpaltenDef[] = TM_SPALTEN.flatMap((d) => (d.id === "abl" ? [d, { id: "sn", standard: 4.2, min: 3.8, max: 9 }] : [d]));
 const TM_DEF = Object.fromEntries(TM_SPALTEN_MIT_LISTE.map((d) => [d.id, d]));
 
 function rangGegenLigaFuer(staerken: Record<string, Record<string, number>>, teamId: string, disziplinId: string): number {
@@ -807,6 +807,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 const w = wirkungJeZeile.get(it.playerId)!;
                 const wege = bauWege(z.sicht, disziplin);
                 const teamZelle = teamAnzeige(it);
+                const vertrag = vertragAnzeige(it);
                 const forderung = forderungAnzeige(it);
                 const teuer = cash != null && forderung.gesamt != null && forderung.gesamt > cash;
                 const bild = bildUrlVon(it);
@@ -817,9 +818,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     {bild ? <img className="por" src={bild} alt="" loading="lazy" data-testid="tm-portrait" onMouseEnter={(e) => vorschau.zeige(e.currentTarget, vorschauDaten(it, z.sicht, bild))} onMouseLeave={vorschau.verstecke} /> : <span className="por" />}
                     <span className="nm">
                       <b><u className="tmk-pl" role="link" title="Name: wählt aus und öffnet das Profil" onClick={(e) => { e.stopPropagation(); nameKlickAuswahlUndProfil(it.playerId, true, () => waehle(it.playerId, it.name), profilOeffnen); }} data-testid="tm-profil-link">{it.name}</u></b>
-                      <small><KlassenFarbTag className={it.className} mitAchse={false} /><span className="rs" title={it.race}>· {it.race}</span><span className={`tag ${wege.urteil.art === "primaer" ? "g" : wege.urteil.art === "neben" ? "go" : wege.urteil.art === "kein" ? "w" : ""}`} title={wege.urteil.text}>{wege.urteil.titel}</span>{auftragsFunde.has(it.playerId) ? <span className="tag g" title="Fund aus einem Scouting-Auftrag deines Teams" data-testid="tm-auftrag-fund">Fund</span> : null}{it.transferliste ? <span className="tag go" title={it.transferliste.hover} data-testid="tm-gelistet-tag">Liste · {it.transferliste.teamKuerzel}</span> : null}</small>
+                      <small><KlassenFarbTag className={it.className} mitAchse={false} /><span className="rs" title={it.race}>· {it.race}</span><span className={`tag ${wege.urteil.art === "primaer" ? "g" : wege.urteil.art === "neben" ? "go" : wege.urteil.art === "kein" ? "w" : ""}`} title={wege.urteil.text}>{wege.urteil.titel}</span>{auftragsFunde.has(it.playerId) ? <span className="tag g" title="Fund aus einem Scouting-Auftrag deines Teams" data-testid="tm-auftrag-fund">Fund</span> : null}{it.transferliste ? <span className="tag go" title={it.transferliste.hover} data-testid="tm-gelistet-tag">Liste</span> : null}</small>
                     </span>
-                    <span className={`team${teamZelle.art === "vereinslos" ? " frei" : ""}`} title={teamZelle.hover} data-testid="tm-team">{teamZelle.art === "team" ? <b>{teamZelle.text}</b> : <i>{teamZelle.text}</i>}</span>
+                    <span className={`team${teamZelle.art === "vereinslos" ? " frei" : ""}`} title={teamZelle.hover} data-testid="tm-team">{teamZelle.art === "team" ? <b>{teamZelle.text}</b> : <i>{teamZelle.text}</i>}<small className={`vt${vertrag.art === "vereinslos" ? " frei" : vertrag.letztesJahr ? " aus" : ""}`} title={vertrag.hover} data-testid="tm-vertrag">{vertrag.kurz}</small></span>
                     <span className="re" title={alterVon(it.playerId) != null ? `${alterVon(it.playerId)} Jahre alt` : "Alter noch nicht bekannt"} data-testid="tm-alter"><b className="t">{alterVon(it.playerId) ?? "—"}</b></span>
                     <span className="eg" title={wert ? (wert.exakt ? "Eignung (gescoutet)" : `Eignung als Stufe ${wert.text} (Scouting-Stufe ${z.sicht.stufe}); Scouten schärft das Bild`) : "unbekannt"}>
                       <b className={`t ${stufenKlasseFuerSichtWert(wert, spalteDisziplin(disziplin), props.stufenSchwellen)}${wert && !wert.exakt ? " sf-kante" : ""}`.trim()}>{eignungText(z.sicht, disziplin)}</b>
@@ -1139,6 +1140,7 @@ function FokusSpieler(props: {
   const wert = z.sicht.disziplinen[disziplin];
   const pp = erwartetePpSpanne(wert);
   const kandidat: KandidatEintrag | null = wert && wert.schaetzung != null ? { playerId: it.playerId, name: it.name, className: it.className, portraitUrl: bild, wert: wert.schaetzung, text: wert.text } : null;
+  const vertrag = vertragAnzeige(it);
   const potenzial = it.potentialRange ? `${it.potentialRange.min}–${it.potentialRange.max}` : "—";
 
   return (
@@ -1157,6 +1159,7 @@ function FokusSpieler(props: {
       <div className="fb">
         <div className="kost">
           <div title={forderungAnzeige(it).hover}><small>Ablöse</small><strong className={`t ${props.ueberKasse ? "minus" : ""}`}>{forderungAnzeige(it).text}{forderungAnzeige(it).betrag != null ? " C" : ""}</strong><em>{it.transferliste ? `Richtpreis · MW ${de(it.marketValue ?? 0, 1)} C` : "fest = Marktwert"}{forderungAnzeige(it).handgeld > 0 ? ` · + ${de(forderungAnzeige(it).handgeld, 1)} Handgeld` : ""}</em></div>
+          <div title={vertrag.hover} data-testid="tm-fokus-vertrag"><small>Vertrag</small><strong className={`t${vertrag.art === "vereinslos" ? " frei" : vertrag.letztesJahr ? " aus" : ""}`}>{vertrag.art === "vereinslos" ? "○ frei" : vertrag.bisSaison != null ? `S${vertrag.bisSaison}` : "—"}</strong><em>{vertrag.art === "vereinslos" ? "kein Vertrag, neu verhandelbar" : `bis Ende Saison ${vertrag.bisSaison ?? "?"}${vertrag.letztesJahr ? " · läuft aus" : ""}`}</em></div>
           <div><small>Forderung</small><strong className="t">{de(it.salary ?? 0, 1)} C</strong><em>je Saison · {de(jeSpieltag(it.salary) ?? 0, 2)} C je Spieltag</em></div>
           <div><small>≈ PP</small><strong className="t">{pp ? pp.text.replace("≈ ", "") : "—"}</strong><em>je Einsatz in {disziplinNamen[disziplin]} · Näherung</em></div>
         </div>

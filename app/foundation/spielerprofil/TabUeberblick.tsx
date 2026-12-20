@@ -1,7 +1,7 @@
 "use client";
 
 import { pronomen } from "@/lib/text/pronomen";
-import type { CSSProperties } from "react";
+import { useMemo, type CSSProperties } from "react";
 
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
 import { SkalaSchild } from "@/components/foundation/broadcast/WertKaestchen";
@@ -11,27 +11,32 @@ import {
   ACHSEN,
   ATTRIBUT_LABEL,
   PP_ZIELLINIE,
-  gehaltJeSpieltag,
   baueRangZeilen,
   type DisziplinRang,
   type ExperteIn,
   type RangZeile,
 } from "@/lib/foundation/spielerprofil-modell";
 import {
-  FigurBuehne,
   BelastungsSparkline,
   NebelBand,
   PpBalken,
   Tafel,
   achseKlasse,
-  geld,
   kategorieAchse,
   kulisseStil,
   zahl,
 } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
-import { RichtpreisAbloese } from "./RichtpreisAbloese";
+import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
+import { baueEntwicklungStart, kaderPlatzNachOvr } from "@/lib/foundation/spielerprofil-start-modell";
+import { StartAttribute } from "./start/StartAttribute";
+import { StartBild } from "./start/StartBild";
+import { StartEntwicklung } from "./start/StartEntwicklung";
+import { StartKopf } from "./start/StartKopf";
+import { StartSaeulen } from "./start/StartSaeulen";
+import { useStartFelder, type ProfilSkala } from "./start/start-felder";
+import "./start/start.css";
 import { AttributBalken, AttributWert, DisziplinWert, OvrWert, RangKaestchen, ligaName, rangFeld, untergrenzeAusBereich } from "./stufen-anzeige";
 
 const EXPERTEN_ANZAHL = 6;
@@ -419,78 +424,45 @@ function PpTafel({ data, modell, onTab }: { data: PlayerDetailDrawerData; modell
   );
 }
 
-function VertragTafel({ data, onTab }: { data: PlayerDetailDrawerData; onTab: (tab: "contract") => void }) {
-  const jeSpieltag = gehaltJeSpieltag(data.salary);
-  return (
-    <Tafel
-      titel="Vertrag"
-      klein={data.teamName ?? "vertragslos"}
-      rechts={
-        <button type="button" className="spr-kn" onClick={() => onTab("contract")}>
-          Vertrag ›
-        </button>
-      }
-      testId="spielerprofil-vertrag-kurz"
-    >
-      <div className="spr-vz">
-        <div>
-          <strong className="spr-t">{geld(data.salary, 1)}</strong>
-          <small>Gehalt je Saison</small>
-          <small data-testid="spielerprofil-gehalt-spieltag-kurz">{geld(jeSpieltag, 2)} je Spieltag</small>
-        </div>
-        <div>
-          <strong className="spr-t">{data.contractLength != null ? `${data.contractLength} J.` : "—"}</strong>
-          <small>Restlaufzeit</small>
-        </div>
-      </div>
-      <div className="spr-zeile">
-        <span>Marktwert</span>
-        <strong className="spr-t">{geld(data.marketValue, 1)}</strong>
-      </div>
-      <div className="spr-zeile">
-        <span>Kaufpreis</span>
-        <strong className="spr-t">{geld(data.purchasePrice, 1)}</strong>
-      </div>
-      <div className="spr-zeile">
-        <span>
-          Verkaufswert<small>erwartet</small>
-        </span>
-        <strong className="spr-t">{geld(data.transferContext.expectedSellValue, 1)}</strong>
-      </div>
-      <RichtpreisAbloese abloese={data.transferContext.abloese} />
-      <div className="spr-hinweis" data-testid="spielerprofil-freigabe-platz">
-        <b>Vorstand-Freigabe</b> für Verlängerung, Gehaltserhöhung und Verkauf: {data.boardTrust ? `Vertrauen ${zahl(data.boardTrust.trustScore, 1)}.` : ""}
-      </div>
-    </Tafel>
-  );
-}
-
 export function TabUeberblick({
   data,
   modell,
+  skala,
   onTab,
   onOpenDisziplin,
 }: {
   data: PlayerDetailDrawerData;
   modell: SpielerprofilModell;
-  onTab: (tab: "performance" | "contract") => void;
+  skala: ProfilSkala;
+  onTab: (tab: "performance" | "contract" | "development") => void;
   onOpenDisziplin: (id: string) => void;
 }) {
+  const felder = useStartFelder(modell, skala);
+  const entwicklung = useMemo(
+    () => (modell.gameState && !modell.nebel ? baueEntwicklungStart(modell.gameState, data.playerId) : null),
+    [modell.gameState, modell.nebel, data.playerId],
+  );
+  const kaderPlatz = useMemo(() => {
+    if (!modell.gameState || modell.nebel) return null;
+    const karte = getCachedPlayerRatingContractMap(modell.gameState);
+    return kaderPlatzNachOvr(modell.gameState, data.teamId, data.playerId, (id) => karte.get(id)?.ovrNormalized);
+  }, [modell.gameState, modell.nebel, data.teamId, data.playerId]);
   return (
-    <div className="spr-tab spr-t-ueberblick" data-testid="spielerprofil-tab-ueberblick">
-      <FigurBuehne data={data} modell={modell} />
-      <div className="spr-zust">
-        <FormKarte modell={modell} />
-        <MoralKarte data={data} modell={modell} />
-        <EinsatzKarte data={data} modell={modell} />
-      </div>
-      <div className="spr-mitte">
-        <AttributeTafel data={data} modell={modell} />
-        <ExperteTafel data={data} modell={modell} onOpenDisziplin={onOpenDisziplin} />
-      </div>
-      <div className="spr-rechts">
-        <PpTafel data={data} modell={modell} onTab={onTab} />
-        <VertragTafel data={data} onTab={onTab} />
+    <div className="spr-tab spr-t-start" data-testid="spielerprofil-tab-ueberblick">
+      <StartKopf data={data} modell={modell} felder={felder} />
+      <div className="sps-unten">
+        <div className="sps-links">
+          <StartBild data={data} modell={modell} kaderPlatz={kaderPlatz} />
+          <StartAttribute data={data} modell={modell} entwicklung={entwicklung} />
+        </div>
+        <div className="sps-raster">
+          <StartSaeulen data={data} modell={modell} felder={felder} onOpenDisziplin={onOpenDisziplin} />
+          <StartEntwicklung data={data} modell={modell} entwicklung={entwicklung} onTab={onTab} />
+          {/* Zwischenstand bis Scheibe P2 (Leistung, Karriere, Rolle im Kader): die bisherige PP-Tafel. */}
+          <div className="sps-leistung-platz">
+            <PpTafel data={data} modell={modell} onTab={onTab} />
+          </div>
+        </div>
       </div>
       {modell.nebel ? (
         <div style={{ gridColumn: "1 / -1" }}>
