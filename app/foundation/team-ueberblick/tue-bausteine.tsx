@@ -77,7 +77,7 @@ export function OvrPaar({ ovr, ovrLiga, sicht }: { ovr: number | null; ovrLiga: 
               <span>{ligaName}</span>
             </div>
             <div>{zeile(liga, `in ${ligaName}`)}</div>
-            <div className="bc-hk__klein">* Nur an der Liga gemessen: Bester der Liga = 100</div>
+            <div className="bc-hk__klein">* An den Stammspielern der Liga gemessen (Bester = 100)</div>
           </>
         ) : null}
       </>

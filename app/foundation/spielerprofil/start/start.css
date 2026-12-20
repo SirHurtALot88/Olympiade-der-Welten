@@ -148,7 +148,7 @@
 .sps-bn::before { content: ""; width: 0.24em; height: 0.95em; border-radius: 0.1em; background: var(--ax, var(--bc-leise)); }
 .sps-bz b { text-align: right; font-weight: 700; color: var(--bc-tinte); }
 .sps-rg { color: var(--bc-leise); font-size: 0.88em; text-align: right; }
-.sps-bz .wk-balken { height: 0.7em; }
+.sps-bz { --balken-hoehe: 0.7em; }
 
 .sps-vwrap { flex: 1; min-height: 3.5em; display: flex; flex-direction: column; }
 .sps-verlauf { flex: 1; min-height: 3.5em; display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 0.14em; align-items: end; border-bottom: 1px solid var(--bc-linie-2); position: relative; }
