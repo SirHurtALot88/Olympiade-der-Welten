@@ -41,10 +41,10 @@ describe("Plan Runde 2: Heatmap und Vorlieben im Aussehen", () => {
     expect(quelle).toContain("training-heat-band-");
   });
 
-  it("beste Zelle gold, gewählte Zelle weißer Doppelrahmen, beides unterscheidbar", () => {
-    expect(css).toMatch(/\.tr2 \.hz\.best \{[^}]*var\(--gold\)/);
-    expect(css).toMatch(/\.tr2 \.hz\.an \{[^}]*solid #fff/);
-    expect(css).toMatch(/\.tr2 \.hz\.an\.best \{[^}]*#fff[^}]*var\(--gold\)/);
+  it("gewählte Zelle gold (Bedienung), beste Zelle weiß, beides unterscheidbar (Farbkonzept 20.12.)", () => {
+    expect(css).toMatch(/\.tr2 \.hz\.an \{[^}]*solid var\(--gold\)/);
+    expect(css).toMatch(/\.tr2 \.hz\.best \{[^}]*#fff/);
+    expect(css).toMatch(/\.tr2 \.hz\.an\.best \{[^}]*var\(--gold\)[^}]*#fff/);
     expect(quelle).toContain("★ Beste");
     expect(quelle).toContain("Gewählt");
   });

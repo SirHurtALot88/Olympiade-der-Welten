@@ -219,7 +219,7 @@ type FaktorQuelle = SponsorRegelQuelle & { seasonState?: { seasonEconomyFactors?
  * Grundwert des Stempels x Liga-Faktor der Saison (`seasonEconomyFactors[0]`): Sponsor voll, Arena und Marketing mit ihrer Elastizitaet
  * (Chris 07.12.: „trifft die bereiche unterschiedlich“), Medaillen nie („Medaillen geben immer den gleichen wert und sind konstant!“).
  */
-export function einnahmenFaktorFuer(gameState: FaktorQuelle, bereich: "sponsor" | "arena" | "marketing" = "sponsor"): number {
+export function einnahmenFaktorFuer(gameState: FaktorQuelle, bereich: "sponsor" | "arena" | "marketing" = "sponsor"): number { // @stellschraube wirtschaft.konjunktur
   if (!einnahmenFaktorAktiv(gameState)) return 1;
   const f = (gameState as { seasonState?: { seasonEconomyFactors?: Array<{ factor?: number }> | null } | null })?.seasonState?.seasonEconomyFactors?.[0]?.factor;
   const roh = typeof f === "number" && Number.isFinite(f) && f > 0 ? f : 1;
