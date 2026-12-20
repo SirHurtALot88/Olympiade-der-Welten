@@ -155,9 +155,12 @@ export default function LeadersModern(props: LeadersModernProps) {
   if (!m || !medaillen) return <div className="bc ld" data-testid="leaders-modern" />;
 
   const gespielt = medaillen.gespielt;
-  const ligaT = alleTeams.filter((z) => z.team.liga === eigeneLiga);
+  // Kopfkacheln folgen dem Liga-Umschalter: Liga 2 gewählt heißt bester Spieler und Führender der Liga 2 (nicht der eigenen / beider Ligen).
+  // „Beide Ligen": bester Spieler über alle, Teams bleiben je Liga getrennt (Punkte verschiedener Ligen sind nicht vergleichbar), dann die eigene.
+  const kachelLiga: number | null = aktiveLiga === "andere" && eigeneLiga != null ? 3 - eigeneLiga : eigeneLiga;
+  const ligaT = alleTeams.filter((z) => z.team.liga === kachelLiga);
   const fuehrer = [...ligaT].sort((a, b) => b.punkte - a.punkte)[0] ?? null;
-  const topSp = [...alleSpieler].sort((a, b) => b.pp - a.pp)[0] ?? null;
+  const topSp = [...alleSpieler].filter((z) => inLiga(teamVon.get(z.spieler.teamId)?.liga ?? null)).sort((a, b) => b.pp - a.pp)[0] ?? null;
   const eigMed = ownTeamId ? medaillen.jeTeam.get(ownTeamId) : null;
   const kulisse = einsatzlisteKulisseBild("basketball");
   const hatDaten = m.gespielteSpieltage.length > 0;
@@ -186,7 +189,7 @@ export default function LeadersModern(props: LeadersModernProps) {
       mitte={
         <>
           <BcReiter aktiv={sicht === "spieler"} onClick={() => setSicht("spieler")} eyebrow="PP-Bestenliste" titel="Spieler" symbol={<BcIcon name="team" />} wert={topSp ? z1(topSp.pp) : "–"} wertNote={topSp?.spieler.name ?? ""} />
-          <BcReiter aktiv={sicht === "teams"} onClick={() => setSicht("teams")} eyebrow="Punkte · PP" titel="Teams" symbol={<BcIcon name="team" />} wert={fuehrer ? fuehrer.punkte : "–"} wertNote={fuehrer ? `${fuehrer.team.kuerzel} führt${eigeneLiga ? ` Liga ${eigeneLiga}` : ""}` : ""} />
+          <BcReiter aktiv={sicht === "teams"} onClick={() => setSicht("teams")} eyebrow="Punkte · PP" titel="Teams" symbol={<BcIcon name="team" />} wert={fuehrer ? fuehrer.punkte : "–"} wertNote={fuehrer ? `${fuehrer.team.kuerzel} führt${kachelLiga ? ` Liga ${kachelLiga}` : ""}` : ""} />
           <BcReiter aktiv={sicht === "medaillen"} onClick={() => { setSicht("medaillen"); setZeit(0); }} eyebrow="Stand heute" titel="Medaillen" symbol={<BcIcon name="krone" />} wert={eigMed ? eigMed.gold + eigMed.silber + eigMed.bronze : "–"} wertNote={eigMed && eigenesTeam ? `${eigMed.gold} Gold für ${eigenesTeam.kuerzel}` : ""} />
         </>
       }
